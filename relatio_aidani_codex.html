@@ -2115,9 +2115,11 @@
     height: 0.18em;
     pointer-events: none;
     overflow: visible;
-    /* Вертикальная позиция задаётся per-context ниже. Дефолт —
-       для Kells (основной текст). */
+    /* Вертикальная позиция по умолчанию (до вычисления в JS);
+       точная посадка — placeTituli(): линия встаёт на --tit-gap
+       выше верхней точки букв, независимо от метрик шрифта. */
     top: 0.08em;
+    --tit-gap: 0.10em;
   }
 
   abbr.med .tit .titulus-svg path {
@@ -7574,9 +7576,104 @@ function decorateTituli(root) {
     svg.appendChild(path);
     tit.appendChild(svg);
   }
+  try { placeTituli(root); } catch (e) {}
 }
 
 window.decorateTituli = decorateTituli;
+
+// ── Вертикальная посадка titulus по фактическому начертанию ──
+// Абсолютно позиционированный SVG отсчитывается от верха «области
+// содержимого» строчного .tit, а её высоту браузер берёт из
+// вертикальных метрик шрифта. У 0800 Kells эти метрики расходятся:
+// hhea.ascent = 0.750em, а usWinAscent = 1.118em, и разные
+// браузеры и системы берут разные значения. Поэтому фиксированный
+// top: 0.08em на одной системе ставит линию над буквами, а на
+// другой — поперёк заглавных (D, N, I достигают 0.727em).
+// Здесь top вычисляется так, чтобы линия стояла на --tit-gap выше
+// верхней точки самих букв сокращения, на любой системе.
+const tituliAscentCache = new Map();
+let tituliCanvasCtx = null;
+
+function tituliFontKey(cs) {
+  return cs.fontStyle + '|' + cs.fontWeight + '|' + cs.fontFamily;
+}
+
+// Высота области содержимого над базовой линией (em) — в том виде,
+// в каком её считает именно этот браузер.
+function tituliLayoutAscent(cs) {
+  const key = tituliFontKey(cs);
+  if (tituliAscentCache.has(key)) return tituliAscentCache.get(key);
+  const probe = document.createElement('span');
+  probe.style.cssText = 'position:absolute;left:-9999px;top:0;' +
+    'visibility:hidden;white-space:nowrap;line-height:normal;' +
+    'font-size:100px;font-style:' + cs.fontStyle +
+    ';font-weight:' + cs.fontWeight + ';font-family:' + cs.fontFamily;
+  probe.textContent = 'H';
+  const mark = document.createElement('span');
+  mark.style.cssText = 'display:inline-block;width:0;height:0;' +
+    'vertical-align:baseline';
+  probe.appendChild(mark);
+  document.body.appendChild(probe);
+  const asc = (mark.getBoundingClientRect().top -
+               probe.getBoundingClientRect().top) / 100;
+  probe.remove();
+  // Кэшируем только когда шрифт уже загружен, иначе метрики
+  // были бы от запасного шрифта.
+  let loaded = true;
+  try {
+    loaded = document.fonts ? document.fonts.check(
+      cs.fontStyle + ' ' + cs.fontWeight + ' 100px ' + cs.fontFamily) : true;
+  } catch (e) {}
+  if (loaded) tituliAscentCache.set(key, asc);
+  return asc;
+}
+
+// Верхняя точка начертания букв сокращения над базовой линией (em).
+function tituliInkAscent(cs, text) {
+  if (!tituliCanvasCtx) {
+    tituliCanvasCtx = document.createElement('canvas').getContext('2d');
+  }
+  const ctx = tituliCanvasCtx;
+  ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' 100px ' + cs.fontFamily;
+  const m = ctx.measureText(text);
+  return (m.actualBoundingBoxAscent || 70) / 100;
+}
+
+function placeTituli(root) {
+  const svgs = (root || document).querySelectorAll('abbr.med .tit > .titulus-svg');
+  for (let i = 0; i < svgs.length; i++) {
+    const svg = svgs[i];
+    const tit = svg.parentNode;
+    const text = (tit.textContent || '').trim();
+    if (!text) continue;
+    const cs = getComputedStyle(tit);
+    const scs = getComputedStyle(svg);
+    if (scs.display === 'none') continue;
+    const gap = parseFloat(scs.getPropertyValue('--tit-gap')) || 0.10;
+    const fs = parseFloat(cs.fontSize) || 16;
+    const h = (parseFloat(scs.height) || fs * 0.18) / fs;
+    const top = tituliLayoutAscent(cs) - tituliInkAscent(cs, text) - gap - h / 2;
+    svg.style.top = top.toFixed(3) + 'em';
+  }
+}
+window.placeTituli = placeTituli;
+
+(function scheduleTituliPlacement() {
+  function run() { try { placeTituli(document); } catch (e) {} }
+  function later() {
+    run();
+    // Вёрстка листов идёт асинхронно; повторяем, когда она закончится.
+    setTimeout(run, 1500);
+    setTimeout(run, 5000);
+    setTimeout(run, 12000);
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(later, later);
+    try { document.fonts.addEventListener('loadingdone', run); } catch (e) {}
+  } else {
+    window.addEventListener('load', later);
+  }
+})();
 
 window.applyAbbreviations = applyAbbreviations;
 
