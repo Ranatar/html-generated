@@ -7646,6 +7646,10 @@ function placeTituli(root) {
     const tit = svg.parentNode;
     const text = (tit.textContent || '').trim();
     if (!text) continue;
+    // Сокращение, где черта уже набрана комбинируемым знаком
+    // (dn̄i в приписке Бернарда), оставляем при CSS-позиции:
+    // SVG там лишь подхватывает этот знак.
+    if (/[\u0300-\u036f]/.test(text)) { svg.style.top = ''; continue; }
     const cs = getComputedStyle(tit);
     const scs = getComputedStyle(svg);
     if (scs.display === 'none') continue;
