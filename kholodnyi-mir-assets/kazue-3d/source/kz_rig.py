@@ -133,6 +133,23 @@ def bind_transfer(mesh_obj, source_obj, arm):
     arm_mod.object = arm
 
 
+def transfer_weights(obj, source):
+    """Веса скелета на сетку obj — с ближайшей точки поверхности source."""
+    for g in source.vertex_groups:
+        if g.name not in obj.vertex_groups:
+            obj.vertex_groups.new(name=g.name)
+    mod = obj.modifiers.new("WeightTransfer", "DATA_TRANSFER")
+    mod.object = source
+    mod.use_vert_data = True
+    mod.data_types_verts = {"VGROUP_WEIGHTS"}
+    mod.vert_mapping = "POLYINTERP_NEAREST"
+    mod.layers_vgroup_select_src = "ALL"
+    mod.layers_vgroup_select_dst = "NAME"
+    U.select_only(obj)
+    bpy.ops.object.datalayout_transfer(modifier=mod.name)
+    U.apply_modifier(obj, mod)
+
+
 def nearest_bone_per_point(points, deform_only=True):
     """Для каждой точки — имя ближайшей кости (по расстоянию до отрезка)."""
     table = bone_table()

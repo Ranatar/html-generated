@@ -4,6 +4,7 @@
 import * as THREE from '../vendor/three/build/three.module.js';
 import { OrbitControls } from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import { OutlineEffect } from '../vendor/three/examples/jsm/effects/OutlineEffect.js';
+import { RoomEnvironment } from '../vendor/three/examples/jsm/environments/RoomEnvironment.js';
 
 // Рост по контракту; используется, если габарит модели посчитать не удалось.
 const FALLBACK_HEIGHT = 1.58;
@@ -14,6 +15,12 @@ const CAMERA_FLIGHT_TIME = 0.6;
 // ---------------------------------------------------------------------------
 // Пресеты освещения. Цвета — sRGB-строки; three переводит их в линейное
 // пространство сам (ColorManagement включён по умолчанию).
+//
+// Изображение проходит тонокоррекцию AgX (как в Blender по умолчанию): тёмные
+// цвета остаются тёмными, яркие — без выжигания. Свет неба (hemisphere) держим
+// слабым: в toon-режиме он один освещает теневую сторону, и при большой силе
+// осветлял чёрные волосы до серо-сиреневых.
+// environment — сила отражений окружения (работает только в режиме PBR).
 // ---------------------------------------------------------------------------
 export const LIGHT_PRESETS = [
   {
@@ -22,12 +29,13 @@ export const LIGHT_PRESETS = [
     note: 'рассеянное небо, солнце спереди-сбоку',
     background: ['#b9c6cf', '#e6dcc6'],      // сверху вниз: бледное небо → пыльный бетон
     grid: ['#7d8794', '#a3a9a8'],
-    hemisphere: { sky: '#dfe8f0', ground: '#8a7a62', intensity: 1.4 },
+    hemisphere: { sky: '#dfe8f0', ground: '#8a7a62', intensity: 0.75 },
     lights: [
-      { type: 'directional', color: '#fff3e0', intensity: 2.4, position: [2.0, 4.0, 3.0], shadow: true },
-      { type: 'directional', color: '#c8d6e8', intensity: 0.6, position: [-3.0, 2.0, -2.0] }
+      { type: 'directional', color: '#fff3e0', intensity: 3.2, position: [2.0, 4.0, 3.0], shadow: true },
+      { type: 'directional', color: '#c8d6e8', intensity: 0.8, position: [-3.0, 2.0, -2.0] }
     ],
-    exposure: 1.0
+    environment: 0.55,
+    exposure: 1.15
   },
   {
     id: 'canteen',
@@ -35,15 +43,16 @@ export const LIGHT_PRESETS = [
     note: 'тёплая лампа сверху, тёмные углы',
     background: ['#15120f', '#3a2c20'],
     grid: ['#5a4632', '#3a2e24'],
-    hemisphere: { sky: '#2a3348', ground: '#1a120c', intensity: 0.35 },
+    hemisphere: { sky: '#2a3348', ground: '#1a120c', intensity: 0.25 },
     lights: [
       // Лампа под абажуром над головой.
       { type: 'spot', color: '#ffc27a', intensity: 4.5, position: [0.15, 2.55, 0.35],
         target: [0, 0.9, 0], angle: 0.75, penumbra: 0.55, decay: 2, distance: 8, shadow: true },
       // Слабый холодный отсвет окна.
-      { type: 'directional', color: '#6f86b0', intensity: 0.35, position: [-3.0, 1.5, 2.0] }
+      { type: 'directional', color: '#6f86b0', intensity: 0.45, position: [-3.0, 1.5, 2.0] }
     ],
-    exposure: 1.0
+    environment: 0.12,
+    exposure: 1.25
   },
   {
     id: 'launch',
@@ -51,15 +60,16 @@ export const LIGHT_PRESETS = [
     note: 'оранжевый контровой свет, холодный пульт спереди',
     background: ['#0b1018', '#3b1f12'],
     grid: ['#6b3a1e', '#2a2f3a'],
-    hemisphere: { sky: '#1c2636', ground: '#0d0a08', intensity: 0.45 },
+    hemisphere: { sky: '#1c2636', ground: '#0d0a08', intensity: 0.30 },
     lights: [
       // Зарево пуска за спиной — контровой.
       { type: 'directional', color: '#ff8a2a', intensity: 4.2, position: [0.6, 2.2, -3.5], shadow: true },
       { type: 'directional', color: '#ff6a1a', intensity: 1.4, position: [-2.5, 1.0, -2.5] },
       // Свечение пульта спереди-снизу.
-      { type: 'directional', color: '#7fa6c9', intensity: 0.9, position: [0.0, 0.6, 3.0] }
+      { type: 'directional', color: '#7fa6c9', intensity: 1.1, position: [0.0, 0.6, 3.0] }
     ],
-    exposure: 1.05
+    environment: 0.15,
+    exposure: 1.2
   }
 ];
 
@@ -73,12 +83,18 @@ export function createStage(container) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NoToneMapping;  // toon-ступени без тонокоррекции читаются чище
+  renderer.toneMapping = THREE.AgXToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
+
+  // Окружение для отражений в режиме PBR: «комната» с источниками света,
+  // заранее свёрнутая в карту PMREM. Toon-материалы его не используют.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
 
   const camera = new THREE.PerspectiveCamera(30, container.clientWidth / container.clientHeight, 0.05, 100);
   camera.position.set(0, 1.0, 4.2);
@@ -95,9 +111,12 @@ export function createStage(container) {
   // --- Контур ----------------------------------------------------------------
   // Толщину OutlineEffect читает из material.userData.outlineParameters каждого
   // материала — это делает materials.js; здесь только сам эффект.
+  // Цвет контура OutlineEffect задаётся в линейном пространстве: прежние
+  // (0.08, 0.07, 0.1) на экране давали серо-сиреневый (79, 74, 89) и закрашивали
+  // волосы — у каждой пряди свой контур. Эти значения дают тёмную линию ≈ (26, 22, 30).
   const outline = new OutlineEffect(renderer, {
     defaultThickness: 0.004,
-    defaultColor: [0.08, 0.07, 0.1],
+    defaultColor: [0.010, 0.008, 0.013],
     defaultAlpha: 1.0
   });
   let outlineEnabled = true;
@@ -202,6 +221,7 @@ export function createStage(container) {
     backgroundTexture = makeGradientTexture(preset.background[0], preset.background[1]);
     scene.background = backgroundTexture;
     renderer.toneMappingExposure = preset.exposure;
+    scene.environmentIntensity = preset.environment !== undefined ? preset.environment : 0.5;
     rebuildGrid(preset.grid);
     currentPresetId = preset.id;
     return preset;

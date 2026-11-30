@@ -47,3 +47,40 @@ def project_front_uv(obj):
         for li in poly.loop_indices:
             co = me.vertices[me.loops[li].vertex_index].co
             uv.data[li].uv = ((co.x - x0) / (x1 - x0), (co.z - z0) / (z1 - z0))
+
+
+# ---------------------------------------------------------------------------
+# Нормали лица для toon-затенения
+# ---------------------------------------------------------------------------
+
+# Эллипсоид, нормали которого переносятся на лицо: тогда ступени toon-света
+# ложатся на лицо крупными чистыми формами, как в рисованной анимации,
+# а мелкий рельеф (нос, надбровья, губы) не даёт пятен теней.
+FACE_PROXY_CENTER = np.array([0.0, 0.020, 1.452])
+FACE_PROXY_RADII = np.array([0.074, 0.096, 0.112])
+
+
+def _smoothstep(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def toon_face_normals(objs):
+    """
+    Пользовательские нормали лица: смесь собственных нормалей и нормалей
+    эллипсоида FACE_PROXY. Вес смеси — 1 на лице, плавно 0 к шее, ушам
+    и линии волос, поэтому швов с остальной кожей нет.
+    """
+    for obj in objs:
+        me = obj.data
+        v = U.vertices_np(obj)
+        n_own = U.normals_np(obj)
+        q = (v - FACE_PROXY_CENTER) / FACE_PROXY_RADII ** 2
+        n_ell = q / np.linalg.norm(q, axis=1)[:, None]
+        facing = -n_ell[:, 1]  # насколько точка смотрит вперёд
+        w = _smoothstep(0.05, 0.45, facing) \
+            * _smoothstep(1.352, 1.382, v[:, 2]) \
+            * (1.0 - _smoothstep(1.515, 1.545, v[:, 2]))
+        n = n_own * (1 - w[:, None]) + n_ell * w[:, None]
+        n /= np.linalg.norm(n, axis=1)[:, None]
+        me.normals_split_custom_set_from_vertices([tuple(x) for x in n])

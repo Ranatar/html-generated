@@ -35,6 +35,7 @@ import kz_blender_util as U  # noqa: E402
 import kz_body as B  # noqa: E402
 import kz_rig as R  # noqa: E402
 import kz_clothes as CL  # noqa: E402
+import kz_clothes_more as CM  # noqa: E402
 import kz_face as F  # noqa: E402
 import kz_hair as H  # noqa: E402
 import kz_materials as M  # noqa: E402
@@ -54,23 +55,28 @@ def log(msg, t0=[time.time()]):
 
 
 def transfer_weights(obj, source):
-    """Веса скелета на деталь одежды — с ближайшей точки тела."""
-    for g in source.vertex_groups:
-        if g.name not in obj.vertex_groups:
-            obj.vertex_groups.new(name=g.name)
-    mod = obj.modifiers.new("WeightTransfer", "DATA_TRANSFER")
-    mod.object = source
-    mod.use_vert_data = True
-    mod.data_types_verts = {"VGROUP_WEIGHTS"}
-    mod.vert_mapping = "POLYINTERP_NEAREST"
-    mod.layers_vgroup_select_src = "ALL"
-    mod.layers_vgroup_select_dst = "NAME"
-    U.select_only(obj)
-    bpy.ops.object.datalayout_transfer(modifier=mod.name)
-    U.apply_modifier(obj, mod)
+    """Веса скелета на деталь одежды — с ближайшей точки поверхности source."""
+    R.transfer_weights(obj, source)
 
 
-def assemble(name, parts, materials, body, arm, collection, weight_source=None):
+def rebind_to_body(obj, body, smooth_repeat=3):
+    """
+    Веса вещи заново — по ближайшей точке тела в окончательном положении вершин.
+    Оболочки снимаются с тела вместе с весами, но потом сглаживаются и
+    отодвигаются, и вершина уходит от «своей» точки тела на сантиметры; если
+    оставить унаследованные веса, слои разной толщины в позах расходятся.
+    """
+    for g in list(obj.vertex_groups):
+        obj.vertex_groups.remove(g)
+    R.transfer_weights(obj, body)
+    if smooth_repeat:
+        U.select_only(obj)
+        bpy.ops.object.mode_set(mode="WEIGHT_PAINT")
+        bpy.ops.object.vertex_group_smooth(group_select_mode="ALL", factor=0.5, repeat=smooth_repeat)
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def assemble(name, parts, materials, body, arm, collection, weight_source=None, rebind=True):
     """
     Собирает одну сетку для манифеста из частей: у каждой части свой материал
     (materials — список имён по частям или одно имя на все).
@@ -80,6 +86,13 @@ def assemble(name, parts, materials, body, arm, collection, weight_source=None):
     """
     if isinstance(materials, str):
         materials = [materials] * len(parts)
+    if rebind:
+        # все части вещи получают веса с тела по своему положению
+        for obj in parts:
+            for mod in list(obj.modifiers):
+                obj.modifiers.remove(mod)
+            if not obj.get("kz_weights_ready"):
+                rebind_to_body(obj, body)
     if weight_source is None:
         weight_source = parts[0] if len(parts[0].vertex_groups) else body
     for obj, mat_name in zip(parts, materials):
@@ -200,22 +213,75 @@ def build(preview=False):
     meshes["Boots"] = assemble("Boots", CL.build_boots(info, work)["Boots"], "Boots",
                                body, arm, col("Outfit_Boots"))
 
+    log("гардероб: приём")
+    suit = CM.build_suit(info, work)
+    meshes["Jacket"] = assemble("Jacket", suit["Jacket"] + suit["Jacket_Buttons"],
+                                ["Jacket"] * len(suit["Jacket"]) + ["Jacket_Buttons"] * len(suit["Jacket_Buttons"]),
+                                body, arm, col("Outfit_Jacket"))
+    meshes["Skirt"] = assemble("Skirt", suit["Skirt"], "Skirt", body, arm, col("Outfit_Skirt"))
+    meshes["Necklace"] = assemble("Necklace", CM.build_necklace(info, work)["Necklace"], "Necklace",
+                                  body, arm, col("Outfit_Necklace"))
+
+    log("гардероб: пляж")
+    bikini = CM.build_bikini(info, work)
+    meshes["Bikini_Top"] = assemble("Bikini_Top", bikini["Bikini_Top"], "Bikini",
+                                    body, arm, col("Outfit_BikiniTop"))
+    meshes["Bikini_Bottom"] = assemble("Bikini_Bottom", bikini["Bikini_Bottom"], "Bikini",
+                                       body, arm, col("Outfit_BikiniBottom"))
+    meshes["Sandals"] = assemble("Sandals", CM.build_sandals(info, work)["Sandals"], "Sandals",
+                                 body, arm, col("Outfit_Sandals"))
+
+    log("гардероб: дома")
+    meshes["HomeTrousers"] = assemble("HomeTrousers", CM.build_home_trousers(info, work)["HomeTrousers"],
+                                      "HomeTrousers", body, arm, col("Outfit_HomeTrousers"))
+    card = CM.build_cardigan(info, work, under=[meshes["HomeTrousers"]])
+    meshes["Cardigan"] = assemble("Cardigan", card["Cardigan"] + card["Cardigan_Buttons"],
+                                  ["Cardigan"] * len(card["Cardigan"]) + ["Cardigan_Buttons"] * len(card["Cardigan_Buttons"]),
+                                  body, arm, col("Outfit_Cardigan"))
+    meshes["Slippers"] = assemble("Slippers", CM.build_slippers(info, work)["Slippers"], "Slippers",
+                                  body, arm, col("Outfit_Slippers"))
+
+    log("гардероб: халат")
+    lab = CM.build_labcoat(info, work, under=[meshes["Shirt"], meshes["Trousers"]])
+    lab_parts = lab["LabCoat"] + lab["LabCoat_Lower"] + lab["LabCoat_Buttons"] + lab["LabCoat_Stitch"]
+    lab_mats = (["LabCoat"] * (len(lab["LabCoat"]) + len(lab["LabCoat_Lower"]))
+                + ["LabCoat_Buttons"] * len(lab["LabCoat_Buttons"]) + ["Stitch"] * len(lab["LabCoat_Stitch"]))
+    meshes["LabCoat"] = assemble("LabCoat", lab_parts, lab_mats, body, arm, col("Outfit_LabCoat"))
+
     log("тело: части")
     B.freeze_normals(body)
     parts = B.split_parts(body, regions, col("Body"))
     for region, obj in parts.items():
-        meshes[obj.name] = assemble(obj.name, [obj], "Skin", body, arm, col("Body"))
+        meshes[obj.name] = assemble(obj.name, [obj], "Skin", body, arm, col("Body"), rebind=False)
 
     log("лицо")
     head = meshes["Body_Head"]
     for name, obj in F.build_face_decals(head, col("Face")).items():
-        meshes[name] = assemble(name, [obj], name, body, arm, col("Face"))
+        meshes[name] = assemble(name, [obj], name, body, arm, col("Face"), rebind=False)
+
+    log("лицо: нормали для toon-затенения")
+    F.toon_face_normals([meshes["Body_Head"]] + [meshes[n] for n in F.REGIONS])
 
     log("волосы")
     hair = H.build_hair(col("Hair"))
     hair.data.materials.append(bpy.data.materials["Hair"])
     R.bind_rigid(hair, arm, "head")
     meshes["Hair"] = hair
+
+    log("шляпа")
+    hat = CM.build_hat(col("Outfit_Hat"))
+    for name, parts_ in (("Hat", hat["Hat"]), ("Hat_Band", hat["Hat_Band"])):
+        for o in parts_:
+            o.data.materials.append(bpy.data.materials[name])
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in hat["Hat"] + hat["Hat_Band"]:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = hat["Hat"][0]
+    bpy.ops.object.join()
+    hat_obj = bpy.context.view_layer.objects.active
+    hat_obj.name = hat_obj.data.name = "Hat"
+    R.bind_rigid(hat_obj, arm, "head")
+    meshes["Hat"] = hat_obj
 
     # исходное тело и рабочая коллекция больше не нужны
     bpy.data.objects.remove(body, do_unlink=True)
@@ -231,9 +297,10 @@ def build(preview=False):
     PS.record_all(arm)
 
     # в .blend по умолчанию надет комплект «Ночная смена»
-    for name in ("Outfit_Coverall", "Outfit_Patch", "Outfit_Belt", "Outfit_Gloves", "Outfit_Boots"):
-        cols[name].hide_viewport = True
-        cols[name].hide_render = True
+    for name in cols:
+        if name.startswith("Outfit_") and name not in ("Outfit_Shirt", "Outfit_Trousers", "Outfit_Shoes"):
+            cols[name].hide_viewport = True
+            cols[name].hide_render = True
 
     if preview:
         log("пробные рендеры")

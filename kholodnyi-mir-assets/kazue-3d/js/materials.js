@@ -122,6 +122,9 @@ export class MaterialManager {
     };
     for (const [mesh, original] of this.meshOriginals) {
       mesh.material = Array.isArray(original) ? original.map(pick) : pick(original);
+      // Тень модели на саму себя — только в PBR: в toon-режиме она дробит
+      // чистые ступени света на «грязные» пятна.
+      mesh.receiveShadow = this.mode === SHADING_PBR;
     }
     for (const material of this.allMaterials()) {
       material.wireframe = this.wireframe;

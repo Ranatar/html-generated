@@ -138,9 +138,8 @@ def export_all(model_dir, meshes, arm):
     export_fbx(model_dir)
     export_obj(model_dir, arm)
     # в .blend: надет комплект «Ночная смена», поза «Стоит»
-    for name in ("Outfit_Coverall", "Outfit_Patch", "Outfit_Belt", "Outfit_Gloves", "Outfit_Boots"):
-        col = bpy.data.collections.get(name)
-        if col:
+    for col in bpy.data.collections:
+        if col.name.startswith("Outfit_") and col.name not in ("Outfit_Shirt", "Outfit_Trousers", "Outfit_Shoes"):
             col.hide_viewport = True
             col.hide_render = True
     PS.pose_stand(arm)
@@ -155,6 +154,10 @@ OUTFITS_FOR_PREVIEW = {
     "canteen": ["Outfit_Shirt", "Outfit_Trousers", "Outfit_Shoes"],
     "downpour": ["Outfit_Coverall", "Outfit_Patch", "Outfit_Belt", "Outfit_Gloves", "Outfit_Boots"],
     "underwear": [],
+    "reception": ["Outfit_Jacket", "Outfit_Skirt", "Outfit_Necklace", "Outfit_Shoes"],
+    "beach": ["Outfit_BikiniTop", "Outfit_BikiniBottom", "Outfit_Hat", "Outfit_Sandals"],
+    "home": ["Outfit_Cardigan", "Outfit_HomeTrousers", "Outfit_Slippers"],
+    "labcoat": ["Outfit_Shirt", "Outfit_Trousers", "Outfit_Shoes", "Outfit_LabCoat"],
 }
 
 
@@ -166,6 +169,10 @@ def preview_renders(out_dir, arm, cols):
             if name.startswith("Outfit_"):
                 col.hide_render = name not in visible
                 col.hide_viewport = name not in visible
+        # бельё видно только без одежды (в просмотрщике его скрывают вещи)
+        under = bpy.data.collections.get("Underwear")
+        if under:
+            under.hide_render = under.hide_viewport = bool(visible)
         for pose in ("Pose_A", "Pose_Stand"):
             PS.POSE_BUILDERS[pose](arm)
             prefix = os.path.join(out_dir, "%s_%s" % (outfit, pose))

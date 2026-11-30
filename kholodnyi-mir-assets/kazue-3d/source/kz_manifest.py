@@ -27,13 +27,14 @@ BODY_PARTS = [
     {"id": "Body_UpperArms", "name": "Плечи", "meshes": ["Body_UpperArms"]},
     {"id": "Body_Hands", "name": "Кисти", "meshes": ["Body_Hands"]},
     {"id": "Body_Legs", "name": "Ноги", "meshes": ["Body_Legs"]},
+    {"id": "Body_Forearms", "name": "Предплечья", "meshes": ["Body_Forearms"]},
     {"id": "Body_Feet", "name": "Стопы", "meshes": ["Body_Feet"]},
     {"id": "Under_Top", "name": "Майка", "meshes": ["Under_Top"]},
     {"id": "Under_Shorts", "name": "Шорты", "meshes": ["Under_Shorts"]},
 ]
 
 ALWAYS_VISIBLE = [
-    "Body_Head", "Body_Neckline", "Body_Forearms",
+    "Body_Head", "Body_Neckline",
     "Face_Eyes", "Face_Brows", "Face_Mouth", "Hair",
 ]
 
@@ -42,8 +43,114 @@ SLOTS = [
     {"id": "bottom", "name": "Низ"},
     {"id": "feet", "name": "Обувь"},
     {"id": "hands", "name": "Руки"},
+    {"id": "outer", "name": "Поверх"},
     {"id": "waist", "name": "Пояс"},
     {"id": "badge", "name": "Знаки"},
+    {"id": "head", "name": "Головной убор"},
+    {"id": "neck", "name": "Украшения"},
+]
+
+# Вещи дополнительного гардероба — не с кадров, придуманы в духе мира сериала
+EXTRA_GARMENTS = [
+    {
+        "id": "jacket",
+        "name": "Жакет",
+        "description": "Приталенный тёмно-синий жакет с лацканами, баской и клапанами карманов, на трёх пуговицах.",
+        "slots": ["top"],
+        "meshes": ["Jacket"],
+        "hides": ["Body_Torso", "Body_UpperArms", "Body_Forearms", "Under_Top"],
+        "requires": [],
+    },
+    {
+        "id": "skirt",
+        "name": "Юбка-карандаш",
+        "description": "Ниже колена, из той же ткани, что жакет.",
+        "slots": ["bottom"],
+        "meshes": ["Skirt"],
+        "hides": ["Under_Shorts"],
+        "requires": [],
+    },
+    {
+        "id": "necklace",
+        "name": "Жемчужная нить",
+        "description": "Короткая нить жемчуга к официальному костюму.",
+        "slots": ["neck"],
+        "meshes": ["Necklace"],
+        "hides": [],
+        "requires": [],
+    },
+    {
+        "id": "bikini_top",
+        "name": "Лиф купальника",
+        "description": "Бандо в горошек, по моде 1950-х.",
+        "slots": ["top"],
+        "meshes": ["Bikini_Top"],
+        "hides": ["Under_Top"],
+        "requires": [],
+    },
+    {
+        "id": "bikini_bottom",
+        "name": "Трусики купальника",
+        "description": "Высокая посадка, в горошек.",
+        "slots": ["bottom"],
+        "meshes": ["Bikini_Bottom"],
+        "hides": ["Under_Shorts"],
+        "requires": [],
+    },
+    {
+        "id": "hat",
+        "name": "Соломенная шляпа",
+        "description": "Широкие поля, красная лента.",
+        "slots": ["head"],
+        "meshes": ["Hat"],
+        "hides": [],
+        "requires": [],
+    },
+    {
+        "id": "sandals",
+        "name": "Сандалии",
+        "description": "Кожаная подошва, ремешки через пальцы и вокруг щиколотки.",
+        "slots": ["feet"],
+        "meshes": ["Sandals"],
+        "hides": [],
+        "requires": [],
+    },
+    {
+        "id": "cardigan",
+        "name": "Вязаный кардиган",
+        "description": "Свободный, на пуговицах, с мягкими манжетами.",
+        "slots": ["top"],
+        "meshes": ["Cardigan"],
+        "hides": ["Body_Torso", "Body_UpperArms", "Body_Forearms", "Under_Top"],
+        "requires": [],
+    },
+    {
+        "id": "home_trousers",
+        "name": "Фланелевые брюки",
+        "description": "Широкие домашние брюки в клетку, с манжетами-резинками.",
+        "slots": ["bottom"],
+        "meshes": ["HomeTrousers"],
+        "hides": ["Body_Legs", "Under_Shorts"],
+        "requires": [],
+    },
+    {
+        "id": "slippers",
+        "name": "Тапочки",
+        "description": "Войлочные, без задника.",
+        "slots": ["feet"],
+        "meshes": ["Slippers"],
+        "hides": [],
+        "requires": [],
+    },
+    {
+        "id": "labcoat",
+        "name": "Белый халат",
+        "description": "Рабочий халат до колен с поясом, нагрудным и боковыми карманами — поверх рубашки и брюк.",
+        "slots": ["outer"],
+        "meshes": ["LabCoat"],
+        "hides": ["Body_Torso", "Body_UpperArms", "Body_Forearms", "Under_Top"],
+        "requires": [],
+    },
 ]
 
 GARMENTS = [
@@ -115,6 +222,12 @@ GARMENTS = [
         "meshes": ["Shoes"],
         "hides": ["Body_Feet"],
         "requires": [],
+        "variants": [
+            {"id": "brown", "name": "Коричневые", "material": "Shoes",
+             "texture": "model/textures/leather_shoes.png"},
+            {"id": "black", "name": "Чёрные", "material": "Shoes",
+             "texture": "model/textures/leather_shoes_black.png"},
+        ],
     },
     {
         "id": "boots",
@@ -134,7 +247,7 @@ OUTFITS = [
         "source": "кадр 04, библия",
         "description": "Светлая рубашка с закатанными рукавами, тёмные брюки, туфли — как в столовой после смены.",
         "garments": ["shirt", "trousers", "shoes"],
-        "variants": {"shirt": "white"},
+        "variants": {"shirt": "white", "shoes": "brown"},
     },
     {
         "id": "launch",
@@ -142,7 +255,7 @@ OUTFITS = [
         "source": "кадр 07",
         "description": "Та же рубашка в тёплом свете пуска за окном диспетчерской.",
         "garments": ["shirt", "trousers", "shoes"],
-        "variants": {"shirt": "rose"},
+        "variants": {"shirt": "rose", "shoes": "brown"},
     },
     {
         "id": "downpour",
@@ -157,6 +270,39 @@ OUTFITS = [
         "source": "служебный",
         "description": "Базовое тело с бельём — для проверки и для подгонки своей одежды в редакторе.",
         "garments": [],
+    },
+]
+
+EXTRA_OUTFITS = [
+    {
+        "id": "reception",
+        "name": "Официальный приём",
+        "source": "придумано (не с кадров)",
+        "description": "Тёмно-синий костюм с юбкой-карандашом, жемчуг, чёрные туфли — на приёме делегаций.",
+        "garments": ["jacket", "skirt", "necklace", "shoes"],
+        "variants": {"shoes": "black"},
+    },
+    {
+        "id": "beach",
+        "name": "Пляж",
+        "source": "придумано (не с кадров)",
+        "description": "Раздельный купальник по моде 1950-х, соломенная шляпа, сандалии — мадагаскарский берег.",
+        "garments": ["bikini_top", "bikini_bottom", "hat", "sandals"],
+    },
+    {
+        "id": "home",
+        "name": "Дома",
+        "source": "придумано (не с кадров)",
+        "description": "Вязаный кардиган, фланелевые брюки, тапочки.",
+        "garments": ["cardigan", "home_trousers", "slippers"],
+    },
+    {
+        "id": "labcoat_outfit",
+        "name": "В халате",
+        "source": "придумано (не с кадров)",
+        "description": "Белый халат поверх рубашки и брюк — для работы в диспетчерской.",
+        "garments": ["shirt", "trousers", "shoes", "labcoat"],
+        "variants": {"shirt": "white", "shoes": "brown"},
     },
 ]
 
@@ -177,8 +323,8 @@ def manifest():
         "bodyParts": BODY_PARTS,
         "alwaysVisible": ALWAYS_VISIBLE,
         "slots": SLOTS,
-        "garments": GARMENTS,
-        "outfits": OUTFITS,
+        "garments": GARMENTS + EXTRA_GARMENTS,
+        "outfits": OUTFITS[:3] + EXTRA_OUTFITS + OUTFITS[3:],
         "poses": POSES,
         "defaultOutfit": "canteen",
         "defaultPose": "stand",

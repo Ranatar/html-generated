@@ -249,6 +249,18 @@ LAYER_PAIRS = [
     ("Body_Hands", "Gloves", "кисти в перчатках"),
     ("Body_Feet", "Shoes", "стопы в туфлях"),
     ("Body_Feet", "Boots", "стопы в ботинках"),
+    # дополнительный гардероб
+    ("Skirt", "Jacket", "юбка под баской жакета"),
+    ("Body_Legs", "Skirt", "ноги под юбкой"),
+    ("Body_Torso", "Bikini_Top", "корпус под лифом купальника"),
+    ("Body_Legs", "Bikini_Bottom", "бёдра под купальником"),
+    ("Hair", "Hat", "волосы под шляпой"),
+    ("HomeTrousers", "Cardigan", "домашние брюки под кардиганом"),
+    ("Body_Torso", "Cardigan", "корпус под кардиганом"),
+    ("Shirt", "LabCoat", "рубашка под халатом"),
+    ("Trousers", "LabCoat", "брюки под халатом"),
+    ("Body_Forearms", "Jacket", "предплечья в рукавах жакета"),
+    ("Body_Forearms", "LabCoat", "предплечья в рукавах халата"),
 ]
 
 

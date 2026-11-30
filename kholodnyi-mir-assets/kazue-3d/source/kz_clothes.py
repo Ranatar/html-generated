@@ -339,7 +339,8 @@ def collar(shell_obj, name, collection, width_back=0.026, width_front=0.040, lif
     rows = []
     for p, n, a in zip(pts, nrm, away):
         front = np.clip(-(p[1] - center[1]) / 0.04, 0.0, 1.0)
-        w = width_back + (width_front - width_back) * front
+        # широкие лацканы — только спереди, по бокам и сзади воротник узкий
+        w = width_back + (width_front - width_back) * front ** 2
         stand = (1.0 - front) * 0.010
         up = np.array([0.0, 0.0, 1.0])
         p0 = p + n * 0.0008

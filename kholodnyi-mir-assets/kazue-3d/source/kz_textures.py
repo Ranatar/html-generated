@@ -243,7 +243,7 @@ def draw_hair(path, w=64, h=512):
     base = np.array(P.PALETTE["hair"], dtype=np.float64)
     hi = np.array(P.PALETTE["hair_highlight"], dtype=np.float64)
     # блик на высоте ~1.545 м (v ≈ 0.82)
-    band = np.exp(-((v - 0.80) / 0.035) ** 2) * 0.9
+    band = np.exp(-((v - 0.80) / 0.045) ** 2) * 0.85
     # к кончикам чуть светлее и теплее — рассеяние на концах прядей
     tips = np.clip((0.25 - v) / 0.25, 0, 1) * 0.25
     col = base[None, None, :] * (1 - band[..., None]) + hi[None, None, :] * band[..., None]
@@ -371,6 +371,61 @@ def draw_stitch(path, w=512, h=512):
 
 
 # ---------------------------------------------------------------------------
+# Ткани дополнительного гардероба
+# ---------------------------------------------------------------------------
+
+def polka(path, base, dot=(244, 240, 232), size=512, cells=12, radius=0.22):
+    """Ткань в горошек (купальник): бесшовная решётка со сдвигом рядов."""
+    S = 3
+    W = size * S
+    img = Image.new("RGB", (W, W), base)
+    d = ImageDraw.Draw(img)
+    step = W / cells
+    r = step * radius
+    for row in range(-1, cells + 1):
+        for col in range(-1, cells + 1):
+            cx = (col + 0.5 * (row % 2)) * step + step / 2
+            cy = row * step + step / 2
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=dot)
+    img.resize((size, size), Image.LANCZOS).save(path, optimize=True)
+
+
+def plaid(path, base, size=1024, seed=31):
+    """Фланель в клетку (домашние брюки): мягкие полосы двух ширин."""
+    y, x = np.mgrid[0:size, 0:size] / size
+    col = np.array(base, dtype=np.float64)[None, None, :].repeat(size, 0).repeat(size, 1)
+    for freq, width, tint in ((8, 0.18, (-28, -24, -20)), (8, 0.05, (40, 36, 30)), (24, 0.08, (-14, -10, -8))):
+        bx = (np.cos(2 * math.pi * freq * x) > math.cos(math.pi * width)).astype(float)
+        by = (np.cos(2 * math.pi * freq * y) > math.cos(math.pi * width)).astype(float)
+        k = np.clip(bx + by, 0, 1.5)[..., None] * 0.6
+        col = col + k * np.array(tint)[None, None, :]
+    fuzz = np.random.default_rng(seed).normal(0, 4, (size, size, 1))
+    Image.fromarray(np.clip(col + fuzz, 0, 255).astype(np.uint8), "RGB").save(path, optimize=True)
+
+
+def knit(path, base, size=512, seed=41):
+    """Вязка «косичкой»: вертикальные петли."""
+    y, x = np.mgrid[0:size, 0:size] / size
+    loops = 0.5 + 0.5 * np.cos(2 * math.pi * 40 * x) * np.cos(2 * math.pi * 30 * y + np.cos(2 * math.pi * 40 * x))
+    k = 0.90 + 0.14 * loops
+    noise = np.random.default_rng(seed).normal(0, 0.02, (size, size))
+    col = np.array(base, dtype=np.float64)[None, None, :] * (k + noise)[..., None]
+    Image.fromarray(np.clip(col, 0, 255).astype(np.uint8), "RGB").save(path, optimize=True)
+
+
+def straw(path, base, size=512, seed=51):
+    """Плетёная солома: шахматное плетение с лёгким разбросом тона."""
+    y, x = np.mgrid[0:size, 0:size] / size
+    n = 24
+    cell = (np.floor(x * n) + np.floor(y * n)) % 2
+    along = np.where(cell > 0, np.cos(2 * math.pi * n * y), np.cos(2 * math.pi * n * x))
+    k = 0.86 + 0.12 * (0.5 + 0.5 * along) + 0.05 * cell
+    noise = np.random.default_rng(seed).normal(0, 0.03, (size, size))
+    col = np.array(base, dtype=np.float64)[None, None, :] * (k + noise)[..., None]
+    Image.fromarray(np.clip(col, 0, 255).astype(np.uint8), "RGB").save(path, optimize=True)
+
+
+# ---------------------------------------------------------------------------
 
 def build_all(out_dir):
     os.makedirs(out_dir, exist_ok=True)
@@ -391,6 +446,16 @@ def build_all(out_dir):
     leather(j("leather_belt.png"), pal["belt"], seed=23)
     draw_patch(j("patch_flag.png"))
     draw_stitch(j("stitch.png"))
+    # дополнительный гардероб
+    leather(j("leather_shoes_black.png"), pal["shoes_black"], seed=24)
+    fabric(j("suit.png"), pal["suit"], weave=220, twill=True, roughness=0.05, seed=61)
+    polka(j("bikini.png"), pal["bikini"])
+    straw(j("straw.png"), pal["straw"])
+    leather(j("leather_sandals.png"), pal["sandals"], seed=25)
+    knit(j("knit.png"), pal["knit"])
+    plaid(j("flannel.png"), pal["flannel"])
+    fabric(j("slippers.png"), pal["slippers"], weave=50, roughness=0.18, seed=62, size=512)
+    fabric(j("labcoat.png"), pal["labcoat"], weave=160, roughness=0.04, seed=63)
 
 
 if __name__ == "__main__":
