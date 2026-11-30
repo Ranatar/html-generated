@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кадзуэ Осанаи — просмотрщик модели</title>
+  <link rel="stylesheet" href="css/viewer.css">
+  <!-- Все модули подключаются относительными путями (vendor/three/...), importmap не нужен. -->
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+
+  <!-- Холст WebGL создаёт scene.js и кладёт сюда. -->
+  <div id="viewport"></div>
+
+  <!--
+    Сообщение на случай, если модули не запустились вовсе (страница открыта с file://
+    или браузер слишком стар). Оно появляется с задержкой через CSS-анимацию,
+    а js/main.js удаляет его сразу после старта, так что при нормальной работе его не видно.
+  -->
+  <div id="boot-warning" class="overlay overlay--delayed">
+    <div class="card">
+      <h1 class="card__title">Просмотрщик не запустился</h1>
+      <p>Скорее всего, страница открыта прямо с диска (адрес начинается с <code>file://</code>).
+        Браузер не загружает ES-модули и файлы модели без веб-сервера.</p>
+      <p>Запустите локальный сервер в папке просмотрщика:</p>
+      <ul>
+        <li>двойной щелчок по <code>serve.bat</code> (Windows);</li>
+        <li>или в консоли: <code>python serve.py</code>;</li>
+        <li>или: <code>node serve.mjs</code>,</li>
+      </ul>
+      <p>и откройте в браузере <code>http://localhost:8000/</code>.</p>
+    </div>
+  </div>
+
+  <!-- Индикатор загрузки и сообщения об ошибках (управляет js/ui.js). -->
+  <div id="loading" class="overlay" hidden>
+    <div class="card">
+      <h1 class="card__title" id="loading-title">Загрузка</h1>
+      <p id="loading-text">Подготовка…</p>
+      <div class="progress"><div class="progress__bar" id="loading-bar"></div></div>
+      <div id="loading-details" class="card__details"></div>
+    </div>
+  </div>
+
+  <!-- Правая панель; содержимое строит js/ui.js по манифесту. -->
+  <aside id="panel" class="panel">
+    <button type="button" id="panel-toggle" class="panel__toggle" title="Свернуть / развернуть панель (клавиша H)">
+      <span class="panel__toggle-mark"></span>
+    </button>
+    <div class="panel__scroll">
+      <header class="panel__header">
+        <div class="panel__doc-no">Карточка персонажа</div>
+        <div class="panel__name" id="panel-name">—</div>
+        <div class="panel__sub">Просмотрщик модели · «Холодный мир»</div>
+      </header>
+      <div id="panel-body"></div>
+    </div>
+    <footer class="panel__status" id="status" aria-live="polite"></footer>
+  </aside>
+
+</body>
+</html>

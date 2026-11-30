@@ -1,0 +1,655 @@
+/*
+  Просмотрщик модели персонажа.
+  Палитра — по мотивам инженерного документа 1950-х: бумажный беж,
+  тёмно-синие чернила, приглушённый красный штемпель.
+  Без вложенности CSS и прочего, чего нет в Firefox 115 / Chrome 109.
+*/
+
+:root {
+  --paper: #e8dec6;
+  --paper-dim: #bfb399;
+  --paper-faint: rgba(232, 222, 198, 0.14);
+  --ink: #161d2a;
+  --navy: #1e293b;
+  --navy-2: #26354d;
+  --navy-3: #31445f;
+  --red: #a8473b;
+  --red-dim: #84392f;
+  --line: rgba(232, 222, 198, 0.18);
+
+  --panel-width: 344px;
+
+  --font: "Segoe UI", Tahoma, "Noto Sans", "DejaVu Sans", Arial, sans-serif;
+  --font-doc: Georgia, "Times New Roman", "Liberation Serif", serif;
+  --font-mono: Consolas, "Courier New", "DejaVu Sans Mono", monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--paper);
+  font: 13px/1.4 var(--font);
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.95em;
+  padding: 0 3px;
+  background: rgba(30, 41, 59, 0.08);
+  border-radius: 2px;
+}
+
+/* --- Холст ---------------------------------------------------------------- */
+
+#viewport {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: var(--panel-width);
+  transition: right 0.25s ease;
+}
+
+body.panel-collapsed #viewport {
+  right: 0;
+}
+
+#viewport canvas {
+  display: block;
+  outline: none;
+}
+
+/* --- Перекрывающие карточки: загрузка, ошибки, предупреждение ------------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(22, 29, 42, 0.86);
+}
+
+.overlay[hidden] {
+  display: none;
+}
+
+/* Запасное сообщение из index.html: появляется, только если JS так и не запустился. */
+.overlay--delayed {
+  opacity: 0;
+  pointer-events: none;
+  animation: appear 0.3s ease 1.5s forwards;
+}
+
+@keyframes appear {
+  to {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.card {
+  width: 100%;
+  max-width: 520px;
+  padding: 22px 26px 20px;
+  background: var(--paper);
+  color: var(--navy);
+  border: 1px solid #a89c82;
+  border-top: 6px solid var(--navy);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+.card p {
+  margin: 0 0 8px;
+}
+
+.card ul {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+
+.card__title {
+  margin: 0 0 12px;
+  padding-bottom: 6px;
+  font: 600 19px/1.25 var(--font-doc);
+  border-bottom: 1px solid rgba(30, 41, 59, 0.25);
+}
+
+.overlay--error .card {
+  border-top-color: var(--red);
+}
+
+.overlay--error .card__title {
+  color: var(--red-dim);
+}
+
+.overlay--error .progress {
+  display: none;
+}
+
+.card__details {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #3c4a60;
+}
+
+.card__details p {
+  margin: 0 0 4px;
+}
+
+.card__details pre {
+  margin: 0;
+  max-height: 160px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-family: var(--font-mono);
+}
+
+.progress {
+  position: relative;
+  height: 6px;
+  margin-top: 12px;
+  overflow: hidden;
+  background: rgba(30, 41, 59, 0.15);
+}
+
+.progress__bar {
+  height: 100%;
+  width: 0;
+  background: var(--red);
+  transition: width 0.2s ease;
+}
+
+.progress__bar--indeterminate {
+  width: 30%;
+  animation: indeterminate 1.1s ease-in-out infinite;
+}
+
+@keyframes indeterminate {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(340%); }
+}
+
+/* --- Правая панель ---------------------------------------------------------- */
+
+.panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  width: var(--panel-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--navy);
+  border-left: 1px solid var(--line);
+  transition: transform 0.25s ease;
+}
+
+.panel.is-collapsed {
+  transform: translateX(100%);
+}
+
+.panel__toggle {
+  position: absolute;
+  top: 14px;
+  left: -28px;
+  width: 28px;
+  height: 44px;
+  padding: 0;
+  cursor: pointer;
+  background: var(--navy);
+  border: 1px solid var(--line);
+  border-right: none;
+}
+
+.panel__toggle:hover {
+  background: var(--navy-2);
+}
+
+/* Стрелка из рамки: смотрит вправо (свернуть) или влево (развернуть). */
+.panel__toggle-mark {
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin: 0 auto;
+  border-top: 2px solid var(--paper);
+  border-right: 2px solid var(--paper);
+  transform: translateX(-2px) rotate(45deg);
+}
+
+.panel.is-collapsed .panel__toggle-mark {
+  transform: translateX(2px) rotate(-135deg);
+}
+
+.panel__scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 0 16px 16px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--navy-3) transparent;
+}
+
+.panel__header {
+  margin: 0 -16px 4px;
+  padding: 16px 16px 12px;
+  background: var(--paper);
+  color: var(--navy);
+  border-bottom: 3px double var(--red-dim);
+}
+
+.panel__doc-no {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--red-dim);
+}
+
+.panel__name {
+  margin-top: 2px;
+  font: 600 22px/1.2 var(--font-doc);
+}
+
+.panel__sub {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: #4a566b;
+}
+
+.panel__status {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 8px 16px;
+  font-size: 12px;
+  color: var(--paper-dim);
+  border-top: 1px solid var(--line);
+  background: var(--ink);
+}
+
+.panel__status[data-kind="error"] {
+  color: #e7a497;
+}
+
+/* --- Разделы ------------------------------------------------------------- */
+
+.section {
+  border-bottom: 1px solid var(--line);
+}
+
+.section__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 0 9px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--paper);
+  user-select: none;
+}
+
+.section__title::-webkit-details-marker {
+  display: none;
+}
+
+/* Красный квадратик-штемпель; у закрытого раздела — пустой. */
+.section__title::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--red);
+}
+
+.section[open] > .section__title::before {
+  background: var(--red);
+}
+
+.section__body {
+  padding: 0 0 12px;
+}
+
+.hint {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: var(--paper-dim);
+}
+
+/* --- Кнопки ---------------------------------------------------------------- */
+
+.chip,
+.seg__btn,
+.btn,
+.listbtn,
+.outfit {
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.chip:hover,
+.seg__btn:hover,
+.btn:hover,
+.listbtn:hover,
+.outfit:hover {
+  background: var(--navy-2);
+  border-color: rgba(232, 222, 198, 0.35);
+}
+
+.chip:focus-visible,
+.seg__btn:focus-visible,
+.btn:focus-visible,
+.listbtn:focus-visible,
+.outfit:focus-visible,
+.panel__toggle:focus-visible,
+.section__title:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 1px;
+}
+
+/* Выбранное — «бумажная» заливка с синими чернилами. */
+.chip.is-active,
+.seg__btn.is-active,
+.listbtn.is-active,
+.outfit.is-active {
+  background: var(--paper);
+  border-color: var(--paper);
+  color: var(--navy);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.chip {
+  padding: 4px 9px;
+}
+
+.chip--none {
+  font-style: italic;
+  color: var(--paper-dim);
+}
+
+.chip--none.is-active {
+  font-style: italic;
+}
+
+.chip__mark {
+  margin-left: 2px;
+  color: var(--red);
+}
+
+.chip.is-active .chip__mark {
+  color: var(--red-dim);
+}
+
+.seg {
+  display: inline-flex;
+}
+
+.seg--wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.seg:not(.seg--wrap) .seg__btn + .seg__btn {
+  margin-left: -1px;
+}
+
+.seg__btn {
+  padding: 4px 10px;
+}
+
+.btn {
+  padding: 6px 10px;
+  text-align: center;
+}
+
+.btn--accent {
+  width: 100%;
+  margin-top: 8px;
+  background: var(--red-dim);
+  border-color: var(--red);
+  color: var(--paper);
+}
+
+.btn--accent:hover {
+  background: var(--red);
+  border-color: var(--red);
+}
+
+/* --- Комплекты ------------------------------------------------------------- */
+
+.outfits {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.outfit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 7px 10px 8px;
+  text-align: left;
+}
+
+.outfit__name {
+  font: 600 14px/1.3 var(--font-doc);
+}
+
+.outfit__source {
+  margin-top: 1px;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #d88a7c;
+}
+
+.outfit.is-active .outfit__source {
+  color: var(--red-dim);
+}
+
+.outfit__desc {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--paper-dim);
+}
+
+.outfit.is-active .outfit__desc {
+  color: #3c4a60;
+}
+
+/* --- Слоты гардероба ----------------------------------------------------- */
+
+.slot + .slot {
+  margin-top: 10px;
+}
+
+.slot__name {
+  margin-bottom: 4px;
+  font-size: 11.5px;
+  color: var(--paper-dim);
+}
+
+.variants {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 6px;
+  padding: 5px 0 0 10px;
+  border-left: 2px solid var(--red-dim);
+}
+
+.variants[hidden] {
+  display: none;
+}
+
+.variants__label {
+  font-size: 11.5px;
+  color: var(--paper-dim);
+}
+
+.variants .seg {
+  flex-wrap: wrap;
+}
+
+.variants .seg__btn {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+/* --- Ряды настроек ----------------------------------------------------------- */
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.row__label {
+  color: var(--paper-dim);
+}
+
+.checks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.check input,
+.range input {
+  accent-color: var(--red);
+  margin: 0;
+}
+
+.range {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.range input {
+  width: 130px;
+}
+
+.range input:disabled {
+  opacity: 0.4;
+}
+
+.range__value {
+  min-width: 26px;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--paper-dim);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.listbtn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.listbtn__note {
+  font-size: 11.5px;
+  color: var(--paper-dim);
+}
+
+.listbtn.is-active .listbtn__note {
+  color: #3c4a60;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+/* --- О персонаже ------------------------------------------------------------- */
+
+.about {
+  padding: 10px 12px;
+  background: var(--paper);
+  color: var(--navy);
+  border-left: 4px solid var(--red-dim);
+}
+
+.about__name {
+  font: 600 15px/1.3 var(--font-doc);
+}
+
+.about__summary {
+  margin: 6px 0 0;
+}
+
+.about__label {
+  margin-top: 8px;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--red-dim);
+}
+
+.about__sources {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+
+/* --- Узкие окна: панель поверх холста ------------------------------------------ */
+
+@media (max-width: 760px) {
+  #viewport {
+    right: 0;
+  }
+
+  .panel {
+    width: min(var(--panel-width), 88vw);
+  }
+}
