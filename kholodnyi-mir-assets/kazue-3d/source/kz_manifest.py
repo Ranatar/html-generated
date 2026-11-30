@@ -149,7 +149,7 @@ EXTRA_GARMENTS = [
         "description": "Рабочий халат до колен с поясом, нагрудным и боковыми карманами — поверх рубашки и брюк.",
         "slots": ["outer"],
         "meshes": ["LabCoat"],
-        "hides": ["Body_Torso", "Body_UpperArms", "Body_Forearms", "Under_Top"],
+        "hides": ["Body_Torso", "Body_UpperArms", "Under_Top"],
         "requires": [],
     },
 ]

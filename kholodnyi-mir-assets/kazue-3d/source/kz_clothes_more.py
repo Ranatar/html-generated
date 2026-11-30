@@ -429,7 +429,18 @@ def build_labcoat(info, collection, under=()):
 
     def offset(v):
         arms = np.clip((np.abs(v[:, 0]) - 0.17) / 0.06, 0, 1) * 0.010
-        return neck_taper(v, 0.0175 + arms, keep=0.55)
+        off = neck_taper(v, 0.0175 + arms, keep=0.55)
+        # рукав сужается от локтя к манжете: у запястья запас ~9 мм, а не 27 —
+        # иначе в широкий раструб видно внутренность рукава
+        for side in (1, -1):
+            J = P.joints(side)
+            sel = v[:, 0] * side > 0.22
+            if not np.any(sel):
+                continue
+            _, t = U.point_segment_distance(v[sel], J["elbow"], J["wrist"])
+            k = np.clip((t - 0.15) / 0.75, 0, 1)
+            off[sel] = off[sel] * (1 - k) + 0.009 * k
+        return off
 
     top = CL.shell(info, "LabCoat", m, offset, collection, smooth_repeat=12, gap=0.0080,
                    thickness=0.0020,
