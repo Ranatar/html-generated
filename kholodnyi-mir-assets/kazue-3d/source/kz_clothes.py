@@ -641,7 +641,7 @@ def build_shirt(info, collection):
     t = info.arm_t()
     m = info.mask(["torso", "upper_arm", "neckline"]) \
         | info.mask(["head"], zmax=L["neck_base"] + 0.03) \
-        | (np.isin(info.regions, ["forearm"]) & (t < L["sleeve_t"] + 0.12)) \
+        | (np.isin(info.regions, ["forearm", "wrist"]) & (t < L["sleeve_t"] + 0.12)) \
         | info.mask(["lower"], zmin=L["shirt_hem"])
     obj = shell(info, "Shirt", m, _loose_torso(0.0065, 0.007, tuck=True), collection,
                 smooth_repeat=8, gap=0.0030,
@@ -706,7 +706,7 @@ def build_coverall(info, collection):
     t = info.arm_t()
     m = info.mask(["torso", "upper_arm", "neckline"]) \
         | info.mask(["head"], zmax=L["neck_base"] + 0.03) \
-        | (np.isin(info.regions, ["forearm"]) & (t < L["sleeve_t"] + 0.12)) \
+        | (np.isin(info.regions, ["forearm", "wrist"]) & (t < L["sleeve_t"] + 0.12)) \
         | info.mask(["lower", "feet"], zmin=L["coverall_hem"] - 0.03)
 
     def offset(v):
@@ -769,7 +769,7 @@ def build_belt(coverall, collection):
 
 def build_gloves(info, collection):
     t = info.arm_t()
-    m = info.mask(["hand"]) | (np.isin(info.regions, ["forearm"]) & (t > L["glove_t"] - 0.12))
+    m = info.mask(["hand"]) | (np.isin(info.regions, ["forearm", "wrist"]) & (t > L["glove_t"] - 0.12))
     obj = shell(info, "Gloves", m, 0.0026, collection, smooth_repeat=1, gap=0.0018,
                 thickness=0.0012, cuts=[cut_arms(L["glove_t"], keep="hand")])
     finish_shell(obj)

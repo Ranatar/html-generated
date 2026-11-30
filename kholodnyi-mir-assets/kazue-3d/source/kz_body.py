@@ -74,7 +74,7 @@ def import_body(npz_path, collection):
 def face_regions(obj):
     """
     Метка области для каждой грани тела:
-      head, neckline, torso, upper_arm, forearm, hand, lower, feet.
+      head, neckline, torso, upper_arm, forearm, wrist, hand, lower, feet.
     """
     centers = U.face_centers_np(obj)
     bones, _ = R.nearest_bone_per_point(centers)
@@ -109,6 +109,7 @@ def face_regions(obj):
             _, t = U.point_segment_distance(centers[sel], J["elbow"], J["wrist"])
             idx = np.where(sel)[0]
             regions[idx[t < P.LEVELS["sleeve_t"]]] = "upper_arm"
+            regions[idx[t > P.LEVELS["wrist_t"]]] = "wrist"
     # вырез рубашки: шея и V на груди остаются видимыми
     regions[neckline_mask(centers) & np.isin(regions, ["torso", "head"])] = "neckline"
     regions[(regions == "head") & (z < P.LEVELS["neck_base"])] = "neckline"
@@ -132,6 +133,7 @@ BODY_PARTS = {
     "torso": "Body_Torso",
     "upper_arm": "Body_UpperArms",
     "forearm": "Body_Forearms",
+    "wrist": "Body_Wrists",
     "hand": "Body_Hands",
     "lower": "Body_Legs",
     "feet": "Body_Feet",

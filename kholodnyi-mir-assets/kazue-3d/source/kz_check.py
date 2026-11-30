@@ -262,6 +262,10 @@ LAYER_PAIRS = [
     ("Trousers", "LabCoat", "брюки под халатом"),
     ("Body_Forearms", "Jacket", "предплечья в рукавах жакета"),
     ("Body_Forearms", "LabCoat", "предплечья в рукавах халата"),
+    ("Body_Wrists", "Jacket", "запястья у манжет жакета"),
+    ("Body_Wrists", "Cardigan", "запястья у манжет кардигана"),
+    ("Body_Wrists", "LabCoat", "запястья у манжет халата"),
+    ("Body_Wrists", "Gloves", "запястья под крагами перчаток"),
 ]
 
 

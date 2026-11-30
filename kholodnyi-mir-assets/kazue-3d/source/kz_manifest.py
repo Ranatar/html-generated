@@ -28,6 +28,7 @@ BODY_PARTS = [
     {"id": "Body_Hands", "name": "Кисти", "meshes": ["Body_Hands"]},
     {"id": "Body_Legs", "name": "Ноги", "meshes": ["Body_Legs"]},
     {"id": "Body_Forearms", "name": "Предплечья", "meshes": ["Body_Forearms"]},
+    {"id": "Body_Wrists", "name": "Запястья", "meshes": ["Body_Wrists"]},
     {"id": "Body_Feet", "name": "Стопы", "meshes": ["Body_Feet"]},
     {"id": "Under_Top", "name": "Майка", "meshes": ["Under_Top"]},
     {"id": "Under_Shorts", "name": "Шорты", "meshes": ["Under_Shorts"]},
@@ -211,7 +212,7 @@ GARMENTS = [
         "description": "Светлые тканевые перчатки (кадр 06).",
         "slots": ["hands"],
         "meshes": ["Gloves"],
-        "hides": ["Body_Hands"],
+        "hides": ["Body_Hands", "Body_Wrists"],
         "requires": [],
     },
     {

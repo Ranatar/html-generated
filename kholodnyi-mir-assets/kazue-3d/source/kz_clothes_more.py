@@ -192,7 +192,7 @@ def long_sleeve_mask(info, t_end=0.93):
     t = info.arm_t()
     return info.mask(["torso", "upper_arm", "neckline"]) \
         | info.mask(["head"], zmax=L["neck_base"] + 0.03) \
-        | (np.isin(info.regions, ["forearm"]) & (t < t_end + 0.06))
+        | (np.isin(info.regions, ["forearm", "wrist"]) & (t < t_end + 0.06))
 
 
 # ---------------------------------------------------------------------------

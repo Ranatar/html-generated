@@ -47,6 +47,13 @@
       ]
     },
     {
+      "id": "Body_Wrists",
+      "name": "Запястья",
+      "meshes": [
+        "Body_Wrists"
+      ]
+    },
+    {
       "id": "Body_Feet",
       "name": "Стопы",
       "meshes": [
@@ -293,7 +300,8 @@
         "Gloves"
       ],
       "hides": [
-        "Body_Hands"
+        "Body_Hands",
+        "Body_Wrists"
       ],
       "requires": [],
       "poses": [
