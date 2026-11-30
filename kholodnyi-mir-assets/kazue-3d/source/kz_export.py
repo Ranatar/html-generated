@@ -142,7 +142,7 @@ def export_all(model_dir, meshes, arm):
         if col.name.startswith("Outfit_") and col.name not in ("Outfit_Shirt", "Outfit_Trousers", "Outfit_Shoes"):
             col.hide_viewport = True
             col.hide_render = True
-    PS.pose_stand(arm)
+    PS.POSE_BUILDERS["Pose_Stand"](arm)
     save_blend(model_dir)
 
 
@@ -179,6 +179,6 @@ def preview_renders(out_dir, arm, cols):
             PV.render_view(prefix + "_front.png", (0, -4.0, 0.85), (0, 0, 0.80), ortho_scale=1.75)
             PV.render_view(prefix + "_34.png", (2.2, -3.2, 1.1), (0, 0, 0.80), lens=55)
             PV.render_view(prefix + "_back.png", (0.8, 4.0, 1.0), (0, 0, 0.80), lens=55)
-        PS.pose_stand(arm)
+        PS.POSE_BUILDERS["Pose_Stand"](arm)
         PV.render_view(os.path.join(out_dir, "%s_face.png" % outfit), (0.35, -1.15, 1.48),
                        (0, 0, 1.45), lens=100)

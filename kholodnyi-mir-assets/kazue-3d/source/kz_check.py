@@ -97,7 +97,7 @@ def body_objects():
 # ---------------------------------------------------------------------------
 
 def proportions(arm):
-    PS.pose_stand(arm)
+    PS.POSE_BUILDERS["Pose_Stand"](arm)
     bpy.context.view_layer.update()
     parts = {o.name: evaluated(o) for o in body_objects()}
     allv = np.vstack([p[0] for p in parts.values()])
@@ -111,7 +111,8 @@ def proportions(arm):
     feet = parts["Body_Feet"][0]
     left_foot = feet[feet[:, 0] > 0]
 
-    chin = head[(np.abs(head[:, 0]) < 0.01) & (head[:, 1] < -0.02)][:, 2].min()
+    # подбородок — нижняя из выступающих вперёд точек лица (шея под челюстью глубже)
+    chin = head[(np.abs(head[:, 0]) < 0.01) & (head[:, 1] < -0.045)][:, 2].min()
     tor = parts["Body_Torso"][0]
     breast = tor[(tor[:, 2] > 1.05) & (tor[:, 2] < 1.25)]
     nipple_z = breast[np.argmin(breast[:, 1])][2]

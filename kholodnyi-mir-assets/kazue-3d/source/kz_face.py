@@ -16,7 +16,7 @@ LIFT = 0.0005  # подъём над кожей, м
 REGIONS = {
     "Face_Brows": (-0.060, 0.060, 1.4775, 1.4990),
     "Face_Eyes": (-0.062, 0.062, 1.4440, 1.4775),
-    "Face_Mouth": (-0.060, 0.060, 1.3820, 1.4440),
+    "Face_Mouth": (-0.060, 0.060, 1.3900, 1.4440),
 }
 
 
@@ -56,8 +56,8 @@ def project_front_uv(obj):
 # Эллипсоид, нормали которого переносятся на лицо: тогда ступени toon-света
 # ложатся на лицо крупными чистыми формами, как в рисованной анимации,
 # а мелкий рельеф (нос, надбровья, губы) не даёт пятен теней.
-FACE_PROXY_CENTER = np.array([0.0, 0.020, 1.452])
-FACE_PROXY_RADII = np.array([0.074, 0.096, 0.112])
+FACE_PROXY_CENTER = np.array([0.0, 0.020, 1.458])
+FACE_PROXY_RADII = np.array([0.075, 0.096, 0.104])
 
 
 def _smoothstep(e0, e1, x):
@@ -65,22 +65,41 @@ def _smoothstep(e0, e1, x):
     return t * t * (3 - 2 * t)
 
 
+NECK_AXIS = np.array([0.0, 0.016])  # ось шеи в плоскости XY
+
+
 def toon_face_normals(objs):
     """
-    Пользовательские нормали лица: смесь собственных нормалей и нормалей
-    эллипсоида FACE_PROXY. Вес смеси — 1 на лице, плавно 0 к шее, ушам
-    и линии волос, поэтому швов с остальной кожей нет.
+    Пользовательские нормали лица и шеи для toon-затенения.
+    Поле нормалей «образца»: на шее — цилиндр вокруг оси шеи, на лице — эллипсоид
+    FACE_PROXY, между ними (под подбородком) плавный переход. Вес смеси с
+    собственными нормалями — 1 на лице и шее, 0 к ушам, затылку и линии волос,
+    поэтому швов с остальной кожей нет. Тени тогда ложатся крупными формами,
+    без пятен от носа, губ и линии челюсти.
     """
     for obj in objs:
         me = obj.data
         v = U.vertices_np(obj)
         n_own = U.normals_np(obj)
+        z = v[:, 2]
         q = (v - FACE_PROXY_CENTER) / FACE_PROXY_RADII ** 2
         n_ell = q / np.linalg.norm(q, axis=1)[:, None]
-        facing = -n_ell[:, 1]  # насколько точка смотрит вперёд
-        w = _smoothstep(0.05, 0.45, facing) \
-            * _smoothstep(1.352, 1.382, v[:, 2]) \
-            * (1.0 - _smoothstep(1.515, 1.545, v[:, 2]))
-        n = n_own * (1 - w[:, None]) + n_ell * w[:, None]
+        facing = -n_ell[:, 1]
+        # лицевая часть доворачивается вперёд: граница тени уходит к краю щеки,
+        # а не режет лицо по диагонали (приём рисованной анимации)
+        front_bias = 0.55 * _smoothstep(0.2, 0.7, facing)
+        n_ell = n_ell + np.array([0.0, -1.0, 0.0]) * front_bias[:, None]
+        n_ell /= np.linalg.norm(n_ell, axis=1)[:, None]
+        n_cyl = np.zeros_like(v)
+        n_cyl[:, :2] = v[:, :2] - NECK_AXIS
+        n_cyl /= np.maximum(np.linalg.norm(n_cyl, axis=1), 1e-9)[:, None]
+        t = _smoothstep(1.372, 1.402, z)  # 0 — шея, 1 — лицо
+        n_proxy = n_cyl * (1 - t)[:, None] + n_ell * t[:, None]
+        n_proxy /= np.linalg.norm(n_proxy, axis=1)[:, None]
+        w_face = _smoothstep(0.05, 0.45, facing) * t
+        # шея — начиная с её основания (ниже 1,30 м — грудь, её нормали не трогаем)
+        w_neck = _smoothstep(1.300, 1.325, z) * (1 - t)
+        w = np.clip(w_face + w_neck, 0.0, 1.0) * (1.0 - _smoothstep(1.515, 1.545, z))
+        n = n_own * (1 - w[:, None]) + n_proxy * w[:, None]
         n /= np.linalg.norm(n, axis=1)[:, None]
         me.normals_split_custom_set_from_vertices([tuple(x) for x in n])

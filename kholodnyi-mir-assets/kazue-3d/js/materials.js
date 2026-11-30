@@ -15,16 +15,18 @@ export const SHADING_PBR = 'pbr';
  * Ступенчатая карта освещённости для MeshToonMaterial.
  *
  * three берёт из неё значение по координате dot(N, L) * 0.5 + 0.5, то есть
- * левая половина карты — сторона, отвёрнутая от света. Её держим в нуле:
- * иначе контровой свет «просвечивает» персонажа насквозь, а тень даёт только
- * HemisphereLight (он через карту не проходит). Правая половина — ступени.
+ * левая половина карты — сторона, отвёрнутая от света. Её держим низкой (15%):
+ * при нуле тень при слабом небе превращается в чёрный провал (под подбородком
+ * в «Ночной столовой»), а при большем значении контровой свет «просвечивает»
+ * персонажа насквозь. Правая половина — ступени.
  * Карта из 8 текселей: 4 на тень, 4 на освещённую сторону.
  *
  * steps — число видимых ступеней вместе с тенью (3 или 4).
  */
 function makeGradientMap(steps) {
   const lit = steps === 3 ? [0.5, 1, 1, 1] : [0.38, 0.7, 0.7, 1];
-  const levels = [0, 0, 0, 0].concat(lit).map((v) => Math.round(v * 255));
+  const shadow = 0.15;
+  const levels = [shadow, shadow, shadow, shadow].concat(lit).map((v) => Math.round(v * 255));
   const data = new Uint8Array(levels);
   const texture = new THREE.DataTexture(data, levels.length, 1, THREE.RedFormat);
   texture.minFilter = THREE.NearestFilter;

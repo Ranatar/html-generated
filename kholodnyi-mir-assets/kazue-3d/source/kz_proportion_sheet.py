@@ -33,7 +33,7 @@ def render_views(blend, tmp):
         hidden = col.name.startswith("Outfit_")
         col.hide_render = hidden
         col.hide_viewport = hidden
-    PS.pose_stand(arm)
+    PS.POSE_BUILDERS["Pose_Stand"](arm)
     PV.setup_render(width=W, height=H, samples=16)
     front = os.path.join(tmp, "_front.png")
     side = os.path.join(tmp, "_side.png")

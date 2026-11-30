@@ -94,7 +94,7 @@ def bezier(p0, p1, p2, p3, n=24):
 # Лицо
 # ---------------------------------------------------------------------------
 
-EYE_X = 0.0305
+EYE_X = 0.0320
 EYE_Z = P.CENTER["eye_line"]
 EYE_SIZE = 2048  # глаза — крупнее разрешение, они видны в портрете
 
@@ -119,10 +119,13 @@ def _eye_shape(side):
     """
     s = side
     cx, cz = EYE_X * s, EYE_Z
-    inner = (cx - 0.0128 * s, cz - 0.0012)
-    outer = (cx + 0.0142 * s, cz + 0.0022)
-    upper = bezier(inner, (cx - 0.0090 * s, cz + 0.0098), (cx + 0.0070 * s, cz + 0.0110), outer, n=40)
-    lower = bezier(inner, (cx - 0.0070 * s, cz - 0.0090), (cx + 0.0080 * s, cz - 0.0086), outer, n=40)
+    k = 1.15  # глаз крупнее — как на кадре 06
+    inner = (cx - 0.0128 * k * s, cz - 0.0012 * k)
+    outer = (cx + 0.0142 * k * s, cz + 0.0022 * k)
+    upper = bezier(inner, (cx - 0.0090 * k * s, cz + 0.0098 * k), (cx + 0.0070 * k * s, cz + 0.0110 * k),
+                   outer, n=40)
+    lower = bezier(inner, (cx - 0.0070 * k * s, cz - 0.0090 * k), (cx + 0.0080 * k * s, cz - 0.0086 * k),
+                   outer, n=40)
     return upper, lower
 
 
@@ -148,7 +151,7 @@ def draw_eyes(path):
         inside.polygon(upper + shade[::-1], SCLERA_SHADE)
         # радужка: крупная, сверху темнее; верх уходит под веко
         icx, icz = cx - 0.0004 * s, cz + 0.0006
-        rx, rz = 0.0068, 0.0082
+        rx, rz = 0.0079, 0.0094
         steps = 24
         for i in range(steps):
             t = i / (steps - 1)
@@ -162,7 +165,7 @@ def draw_eyes(path):
         inside.img = Image.alpha_composite(inside.img, ring.img)
         inside.draw = ImageDraw.Draw(inside.img)
         # зрачок
-        inside.ellipse(icx, icz + 0.0004, 0.0033, 0.0041, PUPIL)
+        inside.ellipse(icx, icz + 0.0004, 0.0039, 0.0047, PUPIL)
         # тень века на радужке
         lid_shadow = [(x, z - 0.0014) for x, z in upper]
         inside.polygon(upper + lid_shadow[::-1], (14, 14, 20, 230))
@@ -171,8 +174,8 @@ def draw_eyes(path):
         c.draw = ImageDraw.Draw(c.img)
 
         # блики: крупный сверху со стороны света (для обоих глаз — слева на текстуре)
-        c.ellipse(icx - 0.0028, icz + 0.0030, 0.0021, 0.0019, (255, 255, 255, 255))
-        c.ellipse(icx + 0.0030, icz - 0.0036, 0.0010, 0.0009, (255, 255, 255, 220))
+        c.ellipse(icx - 0.0032, icz + 0.0034, 0.0024, 0.0022, (255, 255, 255, 255))
+        c.ellipse(icx + 0.0034, icz - 0.0040, 0.0011, 0.0010, (255, 255, 255, 220))
 
         # верхнее веко: толстая линия, к внешнему углу толще, с росчерком вниз
         n = len(upper)
@@ -206,11 +209,11 @@ def draw_eyes(path):
 def draw_brows(path):
     """Брови — тонкие короткие штрихи с изломом, высоко над глазом (кадр 06)."""
     c = FaceCanvas()
-    z = EYE_Z + 0.0215
+    z = EYE_Z + 0.0225
     for side in (1, -1):
         s = side
-        pts = bezier((0.0145 * s, z - 0.0010), (0.0230 * s, z + 0.0026),
-                     (0.0350 * s, z + 0.0030), (0.0445 * s, z - 0.0018), n=30)
+        pts = bezier((0.0160 * s, z - 0.0010), (0.0250 * s, z + 0.0026),
+                     (0.0370 * s, z + 0.0030), (0.0470 * s, z - 0.0018), n=30)
         n = len(pts)
         widths = [0.0002 + 0.0013 * math.sin(math.pi * min(0.95, 0.12 + i / n)) ** 0.8 for i in range(n)]
         c.stroke(pts, widths, rgba("brow", 240))
@@ -220,7 +223,7 @@ def draw_brows(path):
 def draw_mouth(path):
     """Ноздри двумя точками, маленький рот и короткий штрих нижней губы (кадр 06)."""
     c = FaceCanvas()
-    nz = EYE_Z - 0.0300
+    nz = EYE_Z - 0.0265
     for s in (1, -1):
         c.ellipse(0.0034 * s, nz, 0.00085, 0.00065, (120, 76, 66, 230))
     z = P.CENTER["mouth_line"]

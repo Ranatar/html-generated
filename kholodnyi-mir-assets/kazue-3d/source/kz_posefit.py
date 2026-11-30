@@ -66,9 +66,28 @@ def _bbox_filter(inner, outer_v, margin=0.02):
     return v[keep], n[keep], f
 
 
+MIN_EDGE = 0.003  # рёбра короче 3 мм (кромка толщины ткани) в растяжении не учитываются
+
+
 def _strain(rest_v, posed_v, faces):
-    lo, hi, _, _ = K.skin_strain(rest_v, posed_v, faces)
-    return lo, hi
+    """
+    0,5 и 99,5 процентили отношения длин рёбер (поза / покой).
+    Короткие рёбра кромки толщины не учитываются: миллиметровый сдвиг даёт на них
+    огромное «растяжение», которого на глаз не видно.
+    """
+    edges = set()
+    for f in faces:
+        for i in range(len(f)):
+            a, b = f[i], f[(i + 1) % len(f)]
+            edges.add((min(a, b), max(a, b)))
+    e = np.array(list(edges))
+    l0 = np.linalg.norm(rest_v[e[:, 0]] - rest_v[e[:, 1]], axis=1)
+    l1 = np.linalg.norm(posed_v[e[:, 0]] - posed_v[e[:, 1]], axis=1)
+    keep = l0 > MIN_EDGE
+    if keep.sum() < 20:  # мелкие детали (жемчуг) — все рёбра
+        keep = l0 > 1e-6
+    r = l1[keep] / l0[keep]
+    return float(np.percentile(r, 0.5)), float(np.percentile(r, 99.5))
 
 
 def _covered_parts(rest_body, rest_garment_meshes):

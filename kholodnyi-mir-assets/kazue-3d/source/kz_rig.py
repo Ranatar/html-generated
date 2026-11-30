@@ -227,6 +227,7 @@ def reset_pose(arm):
 
 def key_pose(arm, frame):
     """Ставит ключи всем костям (поворот, положение) на кадре frame."""
+    update_half_joints(arm)
     for pb in arm.pose.bones:
         if pb.rotation_mode != "QUATERNION":
             q = pb.matrix_basis.to_quaternion()
@@ -254,3 +255,75 @@ def stash_action(arm, act):
     strip.name = act.name
     track.mute = True
     arm.animation_data.action = None
+
+
+# ---------------------------------------------------------------------------
+# Полусуставы (корректирующие кости) в тазобедренных и плечевых суставах
+# ---------------------------------------------------------------------------
+#
+# При линейном скиннинге кожа в сгибе сустава смешивает две кости, и на больших
+# углах (бедро вперёд на 90°, рука вниз из A-позы) складка схлопывается:
+# у паха кожа продавливается, у подмышки сжимается. Полусустав — кость в том же
+# суставе, которая поворачивается на половину угла дочерней кости; вершинам
+# переходной полосы часть веса отдаётся ей, и сгиб получается округлым.
+# Её поворот вычисляется при постановке позы и запекается в ключи — поэтому
+# полусуставы работают в любом формате (glTF, FBX), без логики в просмотрщике.
+
+HALF_JOINTS = [
+    # (полукость, родитель, дочерняя кость, кости «со стороны тела»)
+    ("thigh_half.L", "hips", "thigh.L", ("hips", "spine")),
+    ("thigh_half.R", "hips", "thigh.R", ("hips", "spine")),
+    ("upper_arm_half.L", "shoulder.L", "upper_arm.L", ("shoulder.L", "upper_chest", "chest")),
+    ("upper_arm_half.R", "shoulder.R", "upper_arm.R", ("shoulder.R", "upper_chest", "chest")),
+]
+
+
+def add_half_joints(arm, body, share=1.0):
+    """
+    Добавляет полукости и переносит на них веса переходной полосы тела:
+    у вершины с весами a (дочерняя кость) и p (кости со стороны тела)
+    m = min(a, p) · share; полукость получает 2m, дочерняя и телесные теряют по m.
+    """
+    U.select_only(arm)
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = arm.data.edit_bones
+    for name, parent, child, _ in HALF_JOINTS:
+        src = eb[child]
+        b = eb.new(name)
+        b.head = src.head.copy()
+        b.tail = src.head + (src.tail - src.head) * 0.35
+        b.roll = src.roll
+        b.parent = eb[parent]
+        b.use_deform = True
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    groups = {g.name: g for g in body.vertex_groups}
+    for name, _, child, torso in HALF_JOINTS:
+        half = body.vertex_groups.new(name=name)
+        gi_child = groups[child].index
+        gi_torso = {groups[t].index: t for t in torso if t in groups}
+        for v in body.data.vertices:
+            w = {g.group: g.weight for g in v.groups}
+            a = w.get(gi_child, 0.0)
+            p = sum(w.get(i, 0.0) for i in gi_torso)
+            m = min(a, p) * share
+            if m <= 1e-4:
+                continue
+            half.add([v.index], 2 * m, "REPLACE")
+            groups[child].add([v.index], a - m, "REPLACE")
+            for i, tname in gi_torso.items():
+                wi = w.get(i, 0.0)
+                if wi > 0:
+                    groups[tname].add([v.index], wi - m * wi / p, "REPLACE")
+
+
+def update_half_joints(arm):
+    """Ставит каждой полукости половину поворота её дочерней кости."""
+    for name, _, child, _ in HALF_JOINTS:
+        if name not in arm.pose.bones:
+            continue
+        q = arm.pose.bones[child].matrix_basis.to_quaternion()
+        hb = arm.pose.bones[name]
+        hb.rotation_mode = "QUATERNION"
+        hb.rotation_quaternion = Quaternion().slerp(q, 0.5)
+    _update()

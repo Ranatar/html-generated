@@ -316,6 +316,15 @@ def record_all(arm):
     R.reset_pose(arm)
 
 
+def _with_half_joints(builder):
+    """Поза + полусуставы (для проверок, превью и экспорта по POSE_BUILDERS)."""
+    def wrapped(arm, *args, **kwargs):
+        builder(arm, *args, **kwargs)
+        R.update_half_joints(arm)
+    wrapped.__name__ = builder.__name__
+    return wrapped
+
+
 POSE_BUILDERS = {
     "Pose_A": R.reset_pose,
     "Pose_Stand": pose_stand,
@@ -328,8 +337,10 @@ POSE_BUILDERS = {
     "Swim_Crawl": pose_swim,
 }
 
+POSE_BUILDERS = {name: _with_half_joints(fn) for name, fn in POSE_BUILDERS.items()}
+
 # Для проверки совместимости: циклы — по нескольким фазам
 LOOP_SAMPLES = {
-    "Swim_Crawl": [lambda arm, k=k: pose_swim(arm, 2 * math.pi * k / 4) for k in range(4)],
-    "Idle_Breath": [pose_stand],
+    "Swim_Crawl": [_with_half_joints(lambda arm, k=k: pose_swim(arm, 2 * math.pi * k / 4)) for k in range(4)],
+    "Idle_Breath": [POSE_BUILDERS["Pose_Stand"]],
 }

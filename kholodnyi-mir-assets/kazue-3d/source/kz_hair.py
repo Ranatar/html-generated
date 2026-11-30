@@ -60,7 +60,8 @@ def sph(theta, phi):
 def bang_path(phi, layer, n=22, length_jitter=0.0):
     """Прядь чёлки: от макушки вперёд по лбу до уровня бровей."""
     t_root = math.radians(8 + 4 * layer)
-    end_z = P.CENTER["brow_line"] - 0.004 + 0.006 * (abs(phi) / math.radians(55)) ** 2 + length_jitter
+    # кончики чёлки — у верхнего края бровей, брови видны из-под прядей (кадр 06)
+    end_z = P.CENTER["brow_line"] + 0.0045 + 0.006 * (abs(phi) / math.radians(55)) ** 2 + length_jitter
     offset = 0.010 - 0.003 * layer
     pts = []
     theta = t_root
@@ -91,7 +92,7 @@ def long_path(phi, layer, n=30, length_jitter=0.0):
     offset = 0.011 - 0.004 * layer
     back = math.cos(phi)  # 1 спереди, -1 сзади
     # каре: сзади чуть короче, у лица — по линию подбородка
-    end_z = 1.372 + 0.012 * max(0.0, -back) - 0.006 * max(0.0, back) + length_jitter
+    end_z = 1.378 + 0.012 * max(0.0, -back) - 0.006 * max(0.0, back) + length_jitter
     pts = []
     theta = t_root
     best_r = 0.0

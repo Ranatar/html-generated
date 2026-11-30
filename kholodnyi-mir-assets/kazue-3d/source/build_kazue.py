@@ -173,6 +173,8 @@ def build(preview=False):
     arm = R.build_armature(root)
     R.bind_auto(body, arm)
     regions = B.face_regions(body)
+    log("полусуставы в тазу и плечах")
+    R.add_half_joints(arm, body)
     info = CL.BodyInfo(body, regions)
 
     work = col("_work")
@@ -262,7 +264,7 @@ def build(preview=False):
         meshes[name] = assemble(name, [obj], name, body, arm, col("Face"), rebind=False)
 
     log("лицо: нормали для toon-затенения")
-    F.toon_face_normals([meshes["Body_Head"]] + [meshes[n] for n in F.REGIONS])
+    F.toon_face_normals([meshes["Body_Head"], meshes["Body_Neckline"]] + [meshes[n] for n in F.REGIONS])
 
     log("волосы")
     hair = H.build_hair(col("Hair"))
