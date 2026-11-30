@@ -183,7 +183,16 @@ export function buildPanel({ manifest, wardrobe, poses, lightPresets, actions, i
     const button = el('button', { type: 'button', class: 'chip', title: title || null, onclick: () => actions.toggleGarment(g.id) },
       g.name,
       needs.length ? el('span', { class: 'chip__mark', 'aria-hidden': 'true' }, '*') : null);
-    refreshers.push(() => button.classList.toggle('is-active', wardrobe.isEquipped(g.id)));
+    refreshers.push(() => {
+      const on = wardrobe.isEquipped(g.id);
+      button.classList.toggle('is-active', on);
+      // Вещь, не подходящая к текущей позе, отмечена; объяснение — во всплывающей подсказке.
+      const fits = wardrobe.allowsPose(g.id, poses.currentId);
+      button.classList.toggle('is-blocked', !on && !fits);
+      button.title = [title || null,
+        !fits ? 'В этой позе не надевается: ' + wardrobe.poseNote(g.id, poses.currentId) : null]
+        .filter(Boolean).join('\n') || '';
+    });
     return button;
   }
 
@@ -227,8 +236,25 @@ export function buildPanel({ manifest, wardrobe, poses, lightPresets, actions, i
     for (const p of poses.poses) {
       if (!p.available) seg.buttons.get(p.id).disabled = true;
     }
-    refreshers.push(() => seg.highlight(poses.currentId));
-    body.appendChild(section('Поза', true, seg.node));
+    const poseHint = el('p', { class: 'hint' });
+    refreshers.push(() => {
+      seg.highlight(poses.currentId);
+      // Позы, которые не допускает надетое, отмечены; почему — в подсказке.
+      const blocked = [];
+      for (const p of poses.poses) {
+        const button = seg.buttons.get(p.id);
+        const blockers = wardrobe.poseBlockers(p.id);
+        button.classList.toggle('is-blocked', blockers.length > 0);
+        button.title = blockers.length
+          ? 'Не подходит к надетому: ' + blockers.map((b) => `${b.name} — ${b.note}`).join('; ')
+          : (p.available ? 'Клип ' + p.clip : 'Клипа ' + p.clip + ' нет в модели');
+        if (blockers.length) blocked.push(p.name);
+      }
+      poseHint.textContent = blocked.length
+        ? 'К надетому не подходят: ' + blocked.join(', ') + '. Подробности — в подсказке на кнопке.'
+        : '';
+    });
+    body.appendChild(section('Поза', true, seg.node, poseHint));
   }
 
   // --- Отображение -------------------------------------------------------------

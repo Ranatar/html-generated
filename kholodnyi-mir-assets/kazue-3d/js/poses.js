@@ -1,6 +1,7 @@
 // Позы: клипы анимации glTF через AnimationMixer с плавным переходом.
 //
-// Поза в манифесте: { "id", "name", "clip", "loop"? }.
+// Поза в манифесте: { "id", "name", "clip", "loop"?, "floor"? }.
+//  - "floor": false — поза без опоры на пол (плавание): просмотрщик скрывает пол.
 //  - без loop: клип проигрывается один раз и держит последний кадр
 //    (LoopOnce + clampWhenFinished) — подходит и для клипов из одного кадра;
 //  - "loop": true — зацикленный клип (например, дыхание), LoopRepeat.
@@ -16,10 +17,18 @@ export class PoseController {
     this.poses = [];
     this.actions = new Map();
     this.currentId = null;
+    this.listeners = [];
 
     for (const spec of posesSpec || []) {
       const clip = this.clipsByName.get(spec.clip);
-      const pose = { id: spec.id, name: spec.name || spec.id, clip: spec.clip, loop: !!spec.loop, available: !!clip };
+      const pose = {
+        id: spec.id,
+        name: spec.name || spec.id,
+        clip: spec.clip,
+        loop: !!spec.loop,
+        floor: spec.floor !== false,
+        available: !!clip
+      };
       this.poses.push(pose);
       if (!clip) {
         console.warn(`[poses] Клип «${spec.clip}» для позы «${spec.id}» не найден в модели. Есть: ${[...this.clipsByName.keys()].join(', ') || 'ничего'}`);
@@ -66,7 +75,13 @@ export class PoseController {
     if (instant) this.mixer.update(0);
 
     this.currentId = id;
+    for (const listener of this.listeners) listener(this.poses.find((p) => p.id === id));
     return true;
+  }
+
+  /** Подписка на смену позы: listener(pose). */
+  onChange(listener) {
+    this.listeners.push(listener);
   }
 
   update(dt) {

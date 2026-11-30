@@ -42,6 +42,7 @@ import kz_materials as M  # noqa: E402
 import kz_poses as PS  # noqa: E402
 import kz_export as EX  # noqa: E402
 import kz_manifest as MF  # noqa: E402
+import kz_posefit as PF  # noqa: E402
 
 
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
@@ -76,7 +77,8 @@ def rebind_to_body(obj, body, smooth_repeat=3):
         bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def assemble(name, parts, materials, body, arm, collection, weight_source=None, rebind=True):
+def assemble(name, parts, materials, body, arm, collection, weight_source=None, rebind=True,
+             weight_smooth=3):
     """
     Собирает одну сетку для манифеста из частей: у каждой части свой материал
     (materials — список имён по частям или одно имя на все).
@@ -92,7 +94,7 @@ def assemble(name, parts, materials, body, arm, collection, weight_source=None, 
             for mod in list(obj.modifiers):
                 obj.modifiers.remove(mod)
             if not obj.get("kz_weights_ready"):
-                rebind_to_body(obj, body)
+                rebind_to_body(obj, body, smooth_repeat=weight_smooth)
     if weight_source is None:
         weight_source = parts[0] if len(parts[0].vertex_groups) else body
     for obj, mat_name in zip(parts, materials):
@@ -306,9 +308,12 @@ def build(preview=False):
         log("пробные рендеры")
         EX.preview_renders(os.path.join(MODEL_DIR, "preview"), arm, cols)
 
+    log("совместимость вещей с позами")
+    fit = PF.analyse(arm, os.path.join(ROOT, "docs", "pose_fit.json"))
+
     log("экспорт")
     EX.export_all(MODEL_DIR, meshes, arm)
-    MF.write_manifest(os.path.join(ROOT, "outfits.json"))
+    MF.write_manifest(os.path.join(ROOT, "outfits.json"), fit)
     log("готово")
 
 

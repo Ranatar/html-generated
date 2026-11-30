@@ -7,7 +7,10 @@
 //    автоматически вместе с ним, а при снятии требуемого снимается и зависимый;
 //  - часть тела скрыта, если её id есть в hides хотя бы одного надетого гармента;
 //  - alwaysVisible видны всегда;
-//  - variants меняют текстуру материала с именем material.
+//  - variants меняют текстуру материала с именем material;
+//  - poses — позы, в которых вещь допустима (нет поля — во всех), poseNotes —
+//    почему в остальных нет; поза недоступна, если её не допускает хоть одна
+//    надетая вещь (списки считает сборка модели, source/kz_posefit.py).
 
 export class Wardrobe {
   /**
@@ -31,7 +34,9 @@ export class Wardrobe {
         meshes: g.meshes || [],
         hides: g.hides || [],
         requires: g.requires || [],
-        variants: g.variants || []
+        variants: g.variants || [],
+        poses: Array.isArray(g.poses) ? g.poses : null,
+        poseNotes: g.poseNotes || {}
       });
     }
     this.outfits = manifest.outfits || [];
@@ -127,6 +132,29 @@ export class Wardrobe {
 
   isEquipped(id) {
     return this.equipped.has(id);
+  }
+
+  /** Допускает ли вещь позу. */
+  allowsPose(garmentId, poseId) {
+    const g = this.garments.get(garmentId);
+    if (!g || !g.poses || !poseId) return true;
+    return g.poses.includes(poseId);
+  }
+
+  /** Почему вещь не допускает позу (текст из манифеста). */
+  poseNote(garmentId, poseId) {
+    const g = this.garments.get(garmentId);
+    return (g && g.poseNotes[poseId]) || 'не подходит к этой позе';
+  }
+
+  /**
+   * Надетые вещи, которые не допускают позу (с учётом extra — вещей,
+   * которые сейчас наденут): [{ id, name, note }].
+   */
+  poseBlockers(poseId, garmentIds = null) {
+    const ids = garmentIds ? [...garmentIds] : [...this.equipped];
+    return ids.filter((id) => !this.allowsPose(id, poseId))
+      .map((id) => ({ id, name: this.nameOf(id), note: this.poseNote(id, poseId) }));
   }
 
   /** Гарменты, которые могут занимать слот (комбинезон попадает и в «Верх», и в «Низ»). */

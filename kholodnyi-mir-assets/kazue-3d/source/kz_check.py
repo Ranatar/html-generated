@@ -264,7 +264,7 @@ LAYER_PAIRS = [
 ]
 
 
-def poke_through(inner, outer, depth=0.005, body_bvh=None):
+def poke_through(inner, outer, depth=0.005, body_bvh=None, min_depth=0.0):
     """
     Сколько вершин inner проступило сквозь outer и насколько (мм).
     Луч идёт от вершины внутрь (против её нормали): если на глубине до depth
@@ -285,7 +285,7 @@ def poke_through(inner, outer, depth=0.005, body_bvh=None):
         hit, nb, _, t = bvh.ray_cast(Vector(p) - n * 1e-4, -n, depth)
         if hit is None:
             continue
-        if Vector(nb).dot(n) > 0.3:  # лицевая сторона ткани, смотрит туда же, куда кожа
+        if Vector(nb).dot(n) > 0.3 and t >= min_depth:  # лицевая сторона ткани
             count += 1
             worst = max(worst, t)
     return count, worst

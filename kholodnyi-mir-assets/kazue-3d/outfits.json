@@ -144,7 +144,21 @@
           "material": "Shirt",
           "texture": "model/textures/shirt_rose.png"
         }
-      ]
+      ],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "door",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "swim": "в воде — только купальник или бельё"
+      }
     },
     {
       "id": "trousers",
@@ -160,7 +174,21 @@
         "Body_Legs",
         "Under_Shorts"
       ],
-      "requires": []
+      "requires": [],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "door",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "swim": "в воде — только купальник или бельё"
+      }
     },
     {
       "id": "coverall",
@@ -180,7 +208,21 @@
         "Under_Top",
         "Under_Shorts"
       ],
-      "requires": []
+      "requires": [],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "door",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "swim": "в воде — только купальник или бельё"
+      }
     },
     {
       "id": "patch",
@@ -195,7 +237,21 @@
       "hides": [],
       "requires": [
         "coverall"
-      ]
+      ],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "door",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "swim": "в воде — только купальник или бельё"
+      }
     },
     {
       "id": "belt",
@@ -210,7 +266,21 @@
       "hides": [],
       "requires": [
         "coverall"
-      ]
+      ],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "door",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "swim": "в воде — только купальник или бельё"
+      }
     },
     {
       "id": "gloves",
@@ -225,7 +295,21 @@
       "hides": [
         "Body_Hands"
       ],
-      "requires": []
+      "requires": [],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "door",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "swim": "в воде — только купальник или бельё"
+      }
     },
     {
       "id": "shoes",
@@ -254,7 +338,21 @@
           "material": "Shoes",
           "texture": "model/textures/leather_shoes_black.png"
         }
-      ]
+      ],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "door",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "swim": "в воде — только купальник или бельё"
+      }
     },
     {
       "id": "boots",
@@ -269,7 +367,21 @@
       "hides": [
         "Body_Feet"
       ],
-      "requires": []
+      "requires": [],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "door",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "swim": "в воде — только купальник или бельё"
+      }
     },
     {
       "id": "jacket",
@@ -287,7 +399,21 @@
         "Body_Forearms",
         "Under_Top"
       ],
-      "requires": []
+      "requires": [],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "door",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "swim": "в воде — только купальник или бельё"
+      }
     },
     {
       "id": "skirt",
@@ -302,7 +428,21 @@
       "hides": [
         "Under_Shorts"
       ],
-      "requires": []
+      "requires": [],
+      "poses": [
+        "stand",
+        "breath",
+        "window",
+        "draw",
+        "apose"
+      ],
+      "poseNotes": {
+        "kneel": "сквозь вещь проступает тело (114 вершин); ткань растягивается до 233% длины (тело под ней — до 151%); ткань сминается до 37% длины (тело под ней — до 50%)",
+        "sit": "сквозь вещь проступает тело (77 вершин); ткань растягивается до 307% длины (тело под ней — до 179%); ткань сминается до 20% длины (тело под ней — до 37%)",
+        "door": "ткань растягивается до 509% длины (тело под ней — до 138%)",
+        "hide": "ткань растягивается до 484% длины (тело под ней — до 160%)",
+        "swim": "в воде — только купальник или бельё; ткань растягивается до 741% длины (тело под ней — до 171%)"
+      }
     },
     {
       "id": "necklace",
@@ -315,7 +455,21 @@
         "Necklace"
       ],
       "hides": [],
-      "requires": []
+      "requires": [],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "door",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "swim": "в воде — только купальник или бельё"
+      }
     },
     {
       "id": "bikini_top",
@@ -330,7 +484,19 @@
       "hides": [
         "Under_Top"
       ],
-      "requires": []
+      "requires": [],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "door",
+        "hide",
+        "swim",
+        "apose"
+      ]
     },
     {
       "id": "bikini_bottom",
@@ -345,7 +511,21 @@
       "hides": [
         "Under_Shorts"
       ],
-      "requires": []
+      "requires": [],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "door",
+        "swim",
+        "apose"
+      ],
+      "poseNotes": {
+        "sit": "ткань растягивается до 309% длины (тело под ней — до 179%); ткань сминается до 26% длины (тело под ней — до 37%)",
+        "hide": "ткань растягивается до 249% длины (тело под ней — до 160%)"
+      }
     },
     {
       "id": "hat",
@@ -358,7 +538,21 @@
         "Hat"
       ],
       "hides": [],
-      "requires": []
+      "requires": [],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "door",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "swim": "в воде — только купальник или бельё"
+      }
     },
     {
       "id": "sandals",
@@ -371,7 +565,21 @@
         "Sandals"
       ],
       "hides": [],
-      "requires": []
+      "requires": [],
+      "poses": [
+        "stand",
+        "breath",
+        "window",
+        "draw",
+        "sit",
+        "door",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "kneel": "ткань растягивается до 192% длины (тело под ней — до 140%)",
+        "swim": "в воде — только купальник или бельё"
+      }
     },
     {
       "id": "cardigan",
@@ -389,7 +597,21 @@
         "Body_Forearms",
         "Under_Top"
       ],
-      "requires": []
+      "requires": [],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "door",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "swim": "в воде — только купальник или бельё"
+      }
     },
     {
       "id": "home_trousers",
@@ -405,7 +627,21 @@
         "Body_Legs",
         "Under_Shorts"
       ],
-      "requires": []
+      "requires": [],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "door",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "swim": "в воде — только купальник или бельё; ткань растягивается до 211% длины (тело под ней — до 148%)"
+      }
     },
     {
       "id": "slippers",
@@ -418,7 +654,21 @@
         "Slippers"
       ],
       "hides": [],
-      "requires": []
+      "requires": [],
+      "poses": [
+        "stand",
+        "breath",
+        "window",
+        "draw",
+        "sit",
+        "door",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "kneel": "ткань растягивается до 188% длины (тело под ней — до 140%)",
+        "swim": "в воде — только купальник или бельё"
+      }
     },
     {
       "id": "labcoat",
@@ -436,7 +686,21 @@
         "Body_Forearms",
         "Under_Top"
       ],
-      "requires": []
+      "requires": [],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "apose"
+      ],
+      "poseNotes": {
+        "door": "ткань растягивается до 221% длины (тело под ней — до 145%)",
+        "hide": "ткань растягивается до 250% длины (тело под ней — до 172%)",
+        "swim": "в воде — только купальник или бельё; ткань растягивается до 293% длины (тело под ней — до 204%)"
+      }
     }
   ],
   "outfits": [
@@ -511,6 +775,16 @@
       ]
     },
     {
+      "id": "swimming",
+      "name": "Купание",
+      "source": "придумано (не с кадров)",
+      "description": "Только купальник — для плавания (шляпу и сандалии в воду не берут).",
+      "garments": [
+        "bikini_top",
+        "bikini_bottom"
+      ]
+    },
+    {
       "id": "home",
       "name": "Дома",
       "source": "придумано (не с кадров)",
@@ -571,6 +845,28 @@
       "id": "draw",
       "name": "Над чертежом (кадр 04)",
       "clip": "Pose_Draw"
+    },
+    {
+      "id": "sit",
+      "name": "Сидит за столом (кадр 04)",
+      "clip": "Pose_Sit"
+    },
+    {
+      "id": "door",
+      "name": "За дверью (сцена 24)",
+      "clip": "Pose_Door"
+    },
+    {
+      "id": "hide",
+      "name": "Прячет вещь",
+      "clip": "Pose_Hide"
+    },
+    {
+      "id": "swim",
+      "name": "Плавание кролем",
+      "clip": "Swim_Crawl",
+      "loop": true,
+      "floor": false
     },
     {
       "id": "apose",

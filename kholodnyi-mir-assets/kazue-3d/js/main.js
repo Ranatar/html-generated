@@ -175,6 +175,8 @@ async function main() {
   stage.setModel(root);
 
   // Начальная поза — сразу, без перехода; от неё считается габарит для камеры.
+  // Позы без опоры (плавание) — без пола.
+  poses.onChange((pose) => stage.setGroundVisible(!pose || pose.floor));
   const defaultPose = manifest.defaultPose || (poses.poses.find((p) => p.available) || {}).id;
   if (defaultPose) poses.setPose(defaultPose, true);
 
@@ -201,16 +203,55 @@ async function main() {
     }
   };
 
+  const poseName = (id) => {
+    const p = poses.poses.find((x) => x.id === id);
+    return p ? p.name : id;
+  };
+  const blockersText = (blockers) => blockers.map((b) => `«${b.name}» (${b.note})`).join(', ');
+
+  /** Первая доступная поза для набора вещей: предпочтительно поза по умолчанию. */
+  const fittingPose = (ids) => {
+    const order = [manifest.defaultPose].concat(poses.poses.map((p) => p.id));
+    return order.find((pid) => pid && poses.actions.has(pid) && wardrobe.poseBlockers(pid, ids).length === 0) || null;
+  };
+
   const actions = {
-    toggleGarment: guard((id) => setStatus(...describeReport(wardrobe, wardrobe.toggle(id)))),
+    toggleGarment: guard((id) => {
+      // Вещь, которая не допускает текущую позу, не надеваем — объясняем почему.
+      if (!wardrobe.isEquipped(id) && !wardrobe.allowsPose(id, poses.currentId)) {
+        setStatus(`«${wardrobe.nameOf(id)}» не надевается в позе «${poseName(poses.currentId)}»: `
+          + wardrobe.poseNote(id, poses.currentId) + '. Смените позу.', 'error');
+        return;
+      }
+      setStatus(...describeReport(wardrobe, wardrobe.toggle(id)));
+    }),
     clearSlot: guard((slotId) => setStatus(...describeReport(wardrobe, wardrobe.clearSlot(slotId)))),
     applyOutfit: guard(async (id) => {
       const outfit = wardrobe.outfits.find((o) => o.id === id);
       await wardrobe.applyOutfit(id);
-      setStatus('Комплект: ' + (outfit ? outfit.name : id));
+      let message = 'Комплект: ' + (outfit ? outfit.name : id);
+      // Если комплект не допускает текущую позу — переходим в подходящую.
+      const blockers = wardrobe.poseBlockers(poses.currentId);
+      if (blockers.length > 0) {
+        const from = poses.currentId;
+        const to = fittingPose(wardrobe.equipped);
+        if (to) {
+          poses.setPose(to);
+          message += `. Поза «${poseName(from)}» к нему не подходит — ${blockersText(blockers)}; `
+            + `поза сменена на «${poseName(to)}»`;
+        }
+      }
+      setStatus(message);
     }),
     setVariant: guard((garmentId, variantId) => wardrobe.setVariant(garmentId, variantId)),
-    setPose: guard((id) => { poses.setPose(id); }),
+    setPose: guard((id) => {
+      const blockers = wardrobe.poseBlockers(id);
+      if (blockers.length > 0) {
+        setStatus(`Поза «${poseName(id)}» не подходит к надетому: ${blockersText(blockers)}.`, 'error');
+        return;
+      }
+      poses.setPose(id);
+    }),
     setShading: guard((mode) => materials.setMode(mode)),
     setSteps: guard((n) => materials.setGradientSteps(n)),
     setOutline: guard((on) => stage.setOutlineEnabled(on)),

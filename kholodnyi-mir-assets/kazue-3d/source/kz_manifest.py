@@ -290,6 +290,13 @@ EXTRA_OUTFITS = [
         "garments": ["bikini_top", "bikini_bottom", "hat", "sandals"],
     },
     {
+        "id": "swimming",
+        "name": "Купание",
+        "source": "придумано (не с кадров)",
+        "description": "Только купальник — для плавания (шляпу и сандалии в воду не берут).",
+        "garments": ["bikini_top", "bikini_bottom"],
+    },
+    {
         "id": "home",
         "name": "Дома",
         "source": "придумано (не с кадров)",
@@ -312,8 +319,17 @@ POSES = [
     {"id": "kneel", "name": "У канала (кадр 06)", "clip": "Pose_Kneel"},
     {"id": "window", "name": "У окна (кадр 07)", "clip": "Pose_Window"},
     {"id": "draw", "name": "Над чертежом (кадр 04)", "clip": "Pose_Draw"},
+    {"id": "sit", "name": "Сидит за столом (кадр 04)", "clip": "Pose_Sit"},
+    {"id": "door", "name": "За дверью (сцена 24)", "clip": "Pose_Door"},
+    {"id": "hide", "name": "Прячет вещь", "clip": "Pose_Hide"},
+    {"id": "swim", "name": "Плавание кролем", "clip": "Swim_Crawl", "loop": True, "floor": False},
     {"id": "apose", "name": "A-поза (исходная)", "clip": "Pose_A"},
 ]
+
+# Для проверки совместимости поз (kz_posefit): какие части тела не проверять
+# на проступание сквозь вещи — по умолчанию проверяются все видимые.
+ALWAYS_HIDDEN_FOR_CHECK = []
+SKIP_FOR_CHECK = []
 
 
 def manifest():
@@ -331,7 +347,18 @@ def manifest():
     }
 
 
-def write_manifest(path):
+def write_manifest(path, pose_fit=None):
+    """
+    pose_fit — (allowed, notes) из kz_posefit.analyse: у каждой вещи появляются
+    поля poses (допустимые позы) и poseNotes (почему в остальных — нет).
+    """
+    data = manifest()
+    if pose_fit:
+        allowed, notes = pose_fit
+        for g in data["garments"]:
+            g["poses"] = allowed.get(g["id"], [p["id"] for p in POSES])
+            if notes.get(g["id"]):
+                g["poseNotes"] = notes[g["id"]]
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(manifest(), f, ensure_ascii=False, indent=2)
+        json.dump(data, f, ensure_ascii=False, indent=2)
         f.write("\n")

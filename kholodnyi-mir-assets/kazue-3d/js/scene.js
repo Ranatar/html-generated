@@ -135,6 +135,8 @@ export function createStage(container) {
 
   let grid = null;
   let gridVisible = true;
+  // Пол (тень и сетка) скрывается в позах без опоры — например, в плавании.
+  let groundVisible = true;
 
   function rebuildGrid(colors) {
     if (grid) {
@@ -147,7 +149,7 @@ export function createStage(container) {
     grid.material.opacity = 0.55;
     grid.material.depthWrite = false;
     grid.position.y = 0.0005;  // чуть выше тени, чтобы не мерцало
-    grid.visible = gridVisible;
+    grid.visible = gridVisible && groundVisible;
     scene.add(grid);
   }
 
@@ -394,7 +396,12 @@ export function createStage(container) {
     isOutlineEnabled: () => outlineEnabled,
     setGridVisible(on) {
       gridVisible = !!on;
-      if (grid) grid.visible = gridVisible;
+      if (grid) grid.visible = gridVisible && groundVisible;
+    },
+    setGroundVisible(on) {
+      groundVisible = !!on;
+      ground.visible = groundVisible;
+      if (grid) grid.visible = gridVisible && groundVisible;
     },
     setAutoRotate(on) { controls.autoRotate = !!on; },
     onFrame,
