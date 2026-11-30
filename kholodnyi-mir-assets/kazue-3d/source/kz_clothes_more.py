@@ -78,11 +78,14 @@ def hull_radius(points2d, center, angles):
 
 
 def hull_loft(info, name, z_top, z_bottom, offset_fn, collection, rows=44, segments=80,
-              xlimit=0.24, gap=0.006, thickness=0.0018):
+              xlimit=0.24, gap=0.006, thickness=0.0018, uv_unit=False):
     """
     Трубка ткани по выпуклой оболочке горизонтальных сечений тела от z_top
     до z_bottom. offset_fn(z, angle) — запас ткани от оболочки, м.
     Руки в A-позе отсекаются по |x| < xlimit.
+    uv_unit=True — развёртка 0..1 (u — по окружности, v — от подола (0) к верху (1);
+    в UV низ картинки — v = 0): узор, нарисованный внизу текстуры, ложится
+    у подола; иначе — плитка 4 повтора на метр.
     """
     verts = U.vertices_np(info.obj)
     verts = verts[np.abs(verts[:, 0]) < xlimit]
@@ -104,7 +107,10 @@ def hull_loft(info, name, z_top, z_bottom, offset_fn, collection, rows=44, segme
         for k, a in enumerate(angles):
             r = radii[i, k] + offset_fn(z, a)
             pts.append((center[0] + math.sin(a) * r, center[1] - math.cos(a) * r, z))
-            uvs.append((k / segments * 4.0, (z_top - z) * 4.0))
+            if uv_unit:
+                uvs.append((k / segments, (z - z_bottom) / (z_top - z_bottom)))
+            else:
+                uvs.append((k / segments * 4.0, (z_top - z) * 4.0))
     faces = []
     for i in range(rows - 1):
         for k in range(segments):
@@ -186,6 +192,53 @@ def clear_over(obj, under, gap, reach=0.03, smooth_repeat=2):
     U.set_vertices_np(obj, verts)
     if moved and smooth_repeat:
         U.smooth(obj, factor=0.3, repeat=smooth_repeat)
+
+
+def cover_under_points(obj, under, gap, radius=0.018, iterations=3):
+    """
+    Обратная проверка к clear_over: каждая вершина нижних вещей under, оказавшаяся
+    снаружи obj (или ближе gap к его поверхности), расталкивает вершины obj вокруг
+    ближайшей точки — с плавным спадом на радиусе radius. Ловит узкие детали
+    (валики закатанных рукавов, пуговицы), мимо которых проходят лучи clear_over.
+    """
+    from mathutils.kdtree import KDTree
+    pts = []
+    for u in under:
+        if u is None:
+            continue
+        mw = u.matrix_world
+        pts += [tuple(mw @ v.co) for v in u.data.vertices]
+    if not pts:
+        return
+    pts = np.array(pts)
+    for _ in range(iterations):
+        tree = bvh_of(obj)
+        verts = U.vertices_np(obj)
+        kd = KDTree(len(verts))
+        for i, co in enumerate(verts):
+            kd.insert(Vector(co), i)
+        kd.balance()
+        push = np.zeros_like(verts)
+        magnitude = np.zeros(len(verts))
+        count = 0
+        for p in pts:
+            loc, n, _, dist = tree.find_nearest(Vector(p), 0.03)
+            if loc is None:
+                continue
+            d = (Vector(p) - loc).dot(n)
+            if d < -gap:
+                continue
+            need = d + gap
+            count += 1
+            for co, idx, r in kd.find_range(loc, radius):
+                m = need * (1.0 - r / radius) ** 2
+                if m > magnitude[idx]:
+                    magnitude[idx] = m
+                    push[idx] = np.array(n) * m
+        if not count:
+            break
+        U.set_vertices_np(obj, verts + push)
+        U.smooth(obj, factor=0.25, repeat=1)
 
 
 def long_sleeve_mask(info, t_end=0.93):
@@ -315,8 +368,9 @@ def build_hat(collection):
 
 def build_sandals(info, collection):
     ball_y = P.joints(1)["ball"][1]
-    sole_mask = info.mask(["feet"], zmax=0.040)
-    sole = CL.shell(info, "Sandals", sole_mask, 0.0045, collection, smooth_repeat=3, gap=0.003,
+    last = CL.LastInfo.get(info, collection)
+    sole_mask = last.mask(["feet"], zmax=0.040)
+    sole = CL.shell(last, "Sandals", sole_mask, 0.0045, collection, smooth_repeat=3, gap=0.003,
                     thickness=0.0, cuts=[CL.cut_above(0.016)])
     CL.flatten_sole(sole, below=0.010)
     U.solidify(sole, 0.004, offset=-1.0)
@@ -407,8 +461,9 @@ def _hem_cuffs(obj, collection, radius=0.0055):
 
 
 def build_slippers(info, collection):
-    m = info.mask(["feet"], zmax=0.075)
-    obj = CL.shell(info, "Slippers", m, 0.0060, collection, smooth_repeat=4, gap=0.0045,
+    last = CL.LastInfo.get(info, collection)
+    m = last.mask(["feet"], zmax=0.075)
+    obj = CL.shell(last, "Slippers", m, 0.0060, collection, smooth_repeat=4, gap=0.0045,
                    thickness=0.0,
                    cuts=[CL.cut_above(0.060),
                          CL.Cut([((0, 0.005, 0), (0, 1, 0), None)],

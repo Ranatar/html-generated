@@ -682,9 +682,67 @@ def build_trousers(info, collection):
     return {"Trousers": [obj, band]}
 
 
+class LastInfo(BodyInfo):
+    """
+    «Колодки» — источник оболочек обуви вместо граней тела: голени и гладкие
+    стопы без пальцев (kz_sdf.shoe_last), сетка marching cubes. Обувь, снятая с
+    тела с пальцами, повторяла бы их (бугры на носке, зубчатая подошва).
+    Зазор оболочки по-прежнему отсчитывается от настоящего тела (bvh тела),
+    веса потом переносятся с тела по ближайшей точке (как у всей одежды).
+    """
+
+    _cache = None
+
+    def __init__(self, body_info, collection, voxel=0.0022, z_top=0.30):
+        import kz_sdf
+        from skimage import measure
+        lo = np.array([-0.17, -0.165, -0.004])
+        hi = np.array([0.17, 0.105, z_top + 0.01])
+        n = np.ceil((hi - lo) / voxel).astype(int) + 1
+        xs, ys, zs = (np.linspace(lo[k], lo[k] + voxel * (n[k] - 1), n[k]) for k in range(3))
+        grid = np.stack(np.meshgrid(xs, ys, zs, indexing="ij"), -1).reshape(-1, 3).astype(np.float32)
+        field = np.full(len(grid), 1.0, np.float32)
+        for side in (1, -1):
+            sel = grid[:, 0] * side > -0.01
+            pts = grid[sel]
+            leg = kz_sdf.leg_shapes(side)[0]
+            d = kz_sdf.smin(leg.distance(pts), kz_sdf.shoe_last(side).distance(pts), 0.012)
+            field[sel] = np.minimum(field[sel], d)
+        field = field.reshape(n)
+        # срез сверху — открытая труба голени, чтобы верх не замыкался
+        field[:, :, -1] = 1.0
+        verts, faces, _, _ = measure.marching_cubes(field, 0.0, spacing=(voxel,) * 3)
+        verts = verts + lo
+        obj = U.mesh_from_arrays("ShoeLast_Source", verts.astype(np.float64), faces[:, ::-1], collection)
+        U.decimate(obj, 16000)
+        U.shade_smooth(obj)
+        centers = U.face_centers_np(obj)
+        regions = np.where(centers[:, 2] < 0.09, "feet", "lower")
+        self.obj = obj
+        self.regions = regions
+        self.centers = centers
+        self.bones, _ = R.nearest_bone_per_point(centers)
+        self.bvh = body_info.bvh
+        self.body_info = body_info
+
+    @classmethod
+    def get(cls, body_info, collection):
+        if cls._cache is None or cls._cache.body_info is not body_info:
+            cls._cache = cls(body_info, collection)
+        return cls._cache
+
+    @classmethod
+    def discard(cls):
+        """Удалить сетку-источник из сцены (после постройки всей обуви)."""
+        if cls._cache is not None:
+            bpy.data.objects.remove(cls._cache.obj, do_unlink=True)
+            cls._cache = None
+
+
 def build_footwear(info, collection, name, top, offset, texture_mat_count=2):
+    info = LastInfo.get(info, collection)
     m = info.mask(["feet", "lower"], zmax=top + 0.03)
-    obj = shell(info, name, m, offset, collection, smooth_repeat=4, gap=offset * 0.7,
+    obj = shell(info, name, m, offset, collection, smooth_repeat=4, gap=min(offset * 0.7, 0.002),
                 cuts=[cut_above(top)])
     flatten_sole(obj, below=0.010)
     finish_shell(obj)

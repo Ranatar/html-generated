@@ -1,5 +1,6 @@
 // Точка входа просмотрщика: загрузка манифеста и модели, сборка сцены,
-// гардероба, поз и панели.
+// гардероба, поз, выражений и панели. Здесь же — связки между ними:
+// блокировка поз вещами, реквизит и выражение, которые приносит поза.
 //
 // Манифест по умолчанию — outfits.json рядом с index.html. Другой можно
 // указать параметром адреса: index.html?manifest=путь/к/outfits.json
@@ -11,6 +12,7 @@ import { createStage, LIGHT_PRESETS } from './scene.js';
 import { MaterialManager, SHADING_TOON } from './materials.js';
 import { Wardrobe } from './wardrobe.js';
 import { PoseController } from './poses.js';
+import { ExpressionController } from './expressions.js';
 import { buildPanel, showLoading, setLoadingProgress, hideLoading, showFatal, setStatus } from './ui.js';
 
 const DEFAULT_MANIFEST = 'outfits.json';
@@ -117,6 +119,16 @@ function describeReport(wardrobe, report) {
   return [parts.join('. '), 'info'];
 }
 
+/** «Реквизит: надет …; снят …» — для сообщений о смене позы и комплекта. */
+function describeProps(wardrobe, report) {
+  const added = report.added.filter((id) => wardrobe.isProp(id));
+  const removed = report.removed.filter((id) => wardrobe.isProp(id));
+  const parts = [];
+  if (added.length) parts.push('надет ' + added.map((id) => '«' + wardrobe.nameOf(id) + '»').join(', '));
+  if (removed.length) parts.push('снят ' + removed.map((id) => '«' + wardrobe.nameOf(id) + '»').join(', '));
+  return parts.length ? 'Реквизит: ' + parts.join('; ') : '';
+}
+
 async function main() {
   if (location.protocol === 'file:') {
     showFatal('Нужен локальный сервер',
@@ -163,6 +175,7 @@ async function main() {
 
   const wardrobe = new Wardrobe(manifest, root, materials, resolveUrl);
   const poses = new PoseController(root, gltf.animations || [], manifest.poses);
+  const expressions = new ExpressionController(manifest, materials, resolveUrl);
 
   // Показ скелета: SkeletonHelper сам собирает все кости внутри корня.
   let skinned = null;
@@ -180,11 +193,15 @@ async function main() {
   const defaultPose = manifest.defaultPose || (poses.poses.find((p) => p.available) || {}).id;
   if (defaultPose) poses.setPose(defaultPose, true);
 
-  // Начальный комплект.
+  // Начальный комплект (с реквизитом начальной позы).
+  const startPose = poses.pose(poses.currentId);
   const defaultOutfit = manifest.defaultOutfit || (wardrobe.outfits[0] && wardrobe.outfits[0].id);
   const outfitReady = defaultOutfit
-    ? wardrobe.applyOutfit(defaultOutfit)
-    : Promise.resolve(wardrobe.updateVisibility());
+    ? wardrobe.applyOutfit(defaultOutfit, startPose)
+    : Promise.resolve(startPose ? wardrobe.syncPose(startPose.id, startPose.props) : wardrobe.updateVisibility());
+  // Начальное выражение — defaultExpression; у начальной позы оно приоритетнее
+  // её собственного expression: манифест явно задаёт, с каким лицом открываться.
+  const expressionReady = expressions.defaultId ? expressions.set(expressions.defaultId) : Promise.resolve();
 
   stage.measureModel();
   stage.setView('full', true);
@@ -215,9 +232,27 @@ async function main() {
     return order.find((pid) => pid && poses.actions.has(pid) && wardrobe.poseBlockers(pid, ids).length === 0) || null;
   };
 
+  /**
+   * Переход в позу со всем, что она приносит: реквизит (неподходящий снимается,
+   * её props надеваются) и выражение. Проверку блокировки делает вызывающий.
+   * Возвращает отчёт гардероба о реквизите.
+   */
+  const enterPose = (id) => {
+    if (!poses.setPose(id)) return wardrobe.newReport();
+    const pose = poses.pose(id);
+    const report = wardrobe.syncPose(id, pose.props);
+    if (pose.expression) {
+      expressions.set(pose.expression).catch((err) => {
+        console.error(err);
+        setStatus(err.message, 'error');
+      });
+    }
+    return report;
+  };
+
   const actions = {
     toggleGarment: guard((id) => {
-      // Вещь, которая не допускает текущую позу, не надеваем — объясняем почему.
+      // Вещь (и реквизит), которая не допускает текущую позу, не надеваем — объясняем почему.
       if (!wardrobe.isEquipped(id) && !wardrobe.allowsPose(id, poses.currentId)) {
         setStatus(`«${wardrobe.nameOf(id)}» не надевается в позе «${poseName(poses.currentId)}»: `
           + wardrobe.poseNote(id, poses.currentId) + '. Смените позу.', 'error');
@@ -228,20 +263,27 @@ async function main() {
     clearSlot: guard((slotId) => setStatus(...describeReport(wardrobe, wardrobe.clearSlot(slotId)))),
     applyOutfit: guard(async (id) => {
       const outfit = wardrobe.outfits.find((o) => o.id === id);
-      await wardrobe.applyOutfit(id);
+      // Реквизит текущей позы надевается вместе с комплектом (CONTRACT.md, «Реквизит»).
+      const report = await wardrobe.applyOutfit(id, poses.pose(poses.currentId));
       let message = 'Комплект: ' + (outfit ? outfit.name : id);
-      // Если комплект не допускает текущую позу — переходим в подходящую.
+      // Если комплект не допускает текущую позу — переходим в подходящую
+      // (вместе с её реквизитом и выражением).
       const blockers = wardrobe.poseBlockers(poses.currentId);
+      let poseReport = null;
       if (blockers.length > 0) {
         const from = poses.currentId;
         const to = fittingPose(wardrobe.equipped);
         if (to) {
-          poses.setPose(to);
+          poseReport = enterPose(to);
           message += `. Поза «${poseName(from)}» к нему не подходит — ${blockersText(blockers)}; `
             + `поза сменена на «${poseName(to)}»`;
         }
       }
-      setStatus(message);
+      const props = describeProps(wardrobe, {
+        added: report.added.concat(poseReport ? poseReport.added : []),
+        removed: report.removed.concat(poseReport ? poseReport.removed : [])
+      });
+      setStatus(message + (props ? '. ' + props : ''));
     }),
     setVariant: guard((garmentId, variantId) => wardrobe.setVariant(garmentId, variantId)),
     setPose: guard((id) => {
@@ -250,8 +292,11 @@ async function main() {
         setStatus(`Поза «${poseName(id)}» не подходит к надетому: ${blockersText(blockers)}.`, 'error');
         return;
       }
-      poses.setPose(id);
+      const report = enterPose(id);
+      const props = describeProps(wardrobe, report);
+      if (props) setStatus(props);
     }),
+    setExpression: guard((id) => expressions.set(id)),
     setShading: guard((mode) => materials.setMode(mode)),
     setSteps: guard((n) => materials.setGradientSteps(n)),
     setOutline: guard((on) => stage.setOutlineEnabled(on)),
@@ -269,22 +314,25 @@ async function main() {
     })
   };
 
-  ui = buildPanel({ manifest, wardrobe, poses, lightPresets: LIGHT_PRESETS, actions, initial });
+  ui = buildPanel({ manifest, wardrobe, poses, expressions, lightPresets: LIGHT_PRESETS, actions, initial });
   wardrobe.onChange(() => ui.refresh());
+  expressions.onChange(() => ui.refresh());
 
   stage.start();
   hideLoading();
 
-  try {
-    await outfitReady;
-  } catch (err) {
-    console.error(err);
-    setStatus(err.message, 'error');
+  for (const job of [outfitReady, expressionReady]) {
+    try {
+      await job;
+    } catch (err) {
+      console.error(err);
+      setStatus(err.message, 'error');
+    }
   }
   ui.refresh();
 
-  // Ручка для отладки из консоли браузера.
-  window.kazueViewer = { THREE, stage, manifest, gltf, materials, wardrobe, poses, skeletonHelper, ready: true };
+  // Ручка для отладки из консоли браузера; actions — те же действия, что у панели.
+  window.kazueViewer = { THREE, stage, manifest, gltf, materials, wardrobe, poses, expressions, actions, skeletonHelper, ready: true };
 }
 
 main().catch((err) => {

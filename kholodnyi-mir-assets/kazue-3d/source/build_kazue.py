@@ -36,6 +36,7 @@ import kz_body as B  # noqa: E402
 import kz_rig as R  # noqa: E402
 import kz_clothes as CL  # noqa: E402
 import kz_clothes_more as CM  # noqa: E402
+import kz_clothes_extra as CX  # noqa: E402
 import kz_face as F  # noqa: E402
 import kz_hair as H  # noqa: E402
 import kz_materials as M  # noqa: E402
@@ -244,6 +245,7 @@ def build(preview=False):
                                   body, arm, col("Outfit_Cardigan"))
     meshes["Slippers"] = assemble("Slippers", CM.build_slippers(info, work)["Slippers"], "Slippers",
                                   body, arm, col("Outfit_Slippers"))
+    CL.LastInfo.discard()  # сетка колодок больше не нужна
 
     log("гардероб: халат")
     lab = CM.build_labcoat(info, work, under=[meshes["Shirt"], meshes["Trousers"]])
@@ -251,6 +253,34 @@ def build(preview=False):
     lab_mats = (["LabCoat"] * (len(lab["LabCoat"]) + len(lab["LabCoat_Lower"]))
                 + ["LabCoat_Buttons"] * len(lab["LabCoat_Buttons"]) + ["Stitch"] * len(lab["LabCoat_Stitch"]))
     meshes["LabCoat"] = assemble("LabCoat", lab_parts, lab_mats, body, arm, col("Outfit_LabCoat"))
+
+    log("гардероб: дождевик, рабочая куртка")
+    under = [meshes["Shirt"], meshes["Trousers"]]
+    rc = CX.build_raincoat(info, work, under=under)
+    meshes["Raincoat"] = assemble("Raincoat", rc["Raincoat"] + rc["Raincoat_Buttons"],
+                                  ["Raincoat"] * len(rc["Raincoat"]) + ["Raincoat_Buttons"] * len(rc["Raincoat_Buttons"]),
+                                  body, arm, col("Outfit_Raincoat"))
+    wj = CX.build_work_jacket(info, work, under=under)
+    meshes["WorkJacket"] = assemble(
+        "WorkJacket", wj["WorkJacket"] + wj["WorkJacket_Buttons"] + wj["WorkJacket_Stitch"],
+        ["WorkJacket"] * len(wj["WorkJacket"]) + ["WorkJacket_Buttons"] * len(wj["WorkJacket_Buttons"])
+        + ["Stitch"] * len(wj["WorkJacket_Stitch"]),
+        body, arm, col("Outfit_WorkJacket"))
+
+    log("гардероб: кимоно")
+    ki = CX.build_kimono(info, work)
+    kimono_parts = ki["Kimono"] + ki["Kimono_Robe"] + ki["Kimono_Juban"] + ki["Kimono_Tamoto"]
+    kimono_mats = (["Kimono", "Kimono_Collar"] + ["Kimono_Pattern", "Kimono_Collar"]
+                   + ["Kimono_Juban", "Kimono_Juban"] + ["Kimono_Pattern"] * len(ki["Kimono_Tamoto"]))
+    obi = CX.build_obi(info, ki["Kimono"][0], ki["Kimono_Robe"][0], work)
+    meshes["Obi"] = assemble("Obi", obi["Obi"] + obi["Obi_Obiage"] + obi["Obi_Obijime"],
+                             ["Obi"] * len(obi["Obi"]) + ["Obi_Obiage"] + ["Obi_Obijime"] * len(obi["Obi_Obijime"]),
+                             body, arm, col("Outfit_Obi"))
+    meshes["Kimono"] = assemble("Kimono", kimono_parts, kimono_mats, body, arm, col("Outfit_Kimono"))
+    tz = CX.build_tabi_zori(info, work)
+    meshes["TabiZori"] = assemble("TabiZori", tz["Tabi"] + tz["Zori"] + tz["Zori_Strap"],
+                                  ["Tabi"] + ["Zori"] * len(tz["Zori"]) + ["Zori_Strap"] * len(tz["Zori_Strap"]),
+                                  body, arm, col("Outfit_TabiZori"))
 
     log("тело: части")
     B.freeze_normals(body)
@@ -272,6 +302,14 @@ def build(preview=False):
     R.bind_rigid(hair, arm, "head")
     meshes["Hair"] = hair
 
+    log("капюшон дождевика")
+    hood = CX.build_hood(info, col("Outfit_RaincoatHood"), hair)
+    # капюшон — жёстко на голове, как волосы (веса по шее растягивали бы его)
+    for o in hood["Raincoat_Hood"]:
+        o.vertex_groups.new(name="head").add(list(range(len(o.data.vertices))), 1.0, "REPLACE")
+    meshes["Raincoat_Hood"] = assemble("Raincoat_Hood", hood["Raincoat_Hood"], "Raincoat",
+                                       body, arm, col("Outfit_RaincoatHood"), rebind=False)
+
     log("шляпа")
     hat = CM.build_hat(col("Outfit_Hat"))
     for name, parts_ in (("Hat", hat["Hat"]), ("Hat_Band", hat["Hat_Band"])):
@@ -286,6 +324,11 @@ def build(preview=False):
     hat_obj.name = hat_obj.data.name = "Hat"
     R.bind_rigid(hat_obj, arm, "head")
     meshes["Hat"] = hat_obj
+
+    log("реквизит")
+    import kz_props as PR
+    for name, obj in PR.build_all(arm, col, assemble).items():
+        meshes[name] = obj
 
     # исходное тело и рабочая коллекция больше не нужны
     bpy.data.objects.remove(body, do_unlink=True)

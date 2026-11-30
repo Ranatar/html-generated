@@ -1,5 +1,6 @@
 // Интерфейс: индикатор загрузки, правая панель (комплекты, гардероб по слотам,
-// варианты, позы, отображение, свет, камера, снимок, «О персонаже»)
+// варианты, реквизит, позы, выражение, отображение, свет, камера, снимок,
+// «О персонаже»)
 // и строка состояния. Логики гардероба здесь нет — только вызовы actions
 // и отрисовка состояния, которое отдаёт Wardrobe.
 
@@ -127,7 +128,7 @@ function segmented(options, onpick) {
 /**
  * Строит панель. actions — функции из main.js; возвращает { refresh }.
  */
-export function buildPanel({ manifest, wardrobe, poses, lightPresets, actions, initial }) {
+export function buildPanel({ manifest, wardrobe, poses, expressions, lightPresets, actions, initial }) {
   const body = document.getElementById('panel-body');
   body.textContent = '';
 
@@ -201,17 +202,24 @@ export function buildPanel({ manifest, wardrobe, poses, lightPresets, actions, i
     return slot ? slot.name : id;
   }
 
-  for (const slot of wardrobe.slots) {
+  /** Строка слота: «нет», кнопки вещей и ряды вариантов. */
+  function slotRow(slot) {
     const garments = wardrobe.garmentsForSlot(slot.id);
     const none = el('button', { type: 'button', class: 'chip chip--none', onclick: () => actions.clearSlot(slot.id) }, 'нет');
     refreshers.push(() => none.classList.toggle('is-active', wardrobe.occupantsOf(slot.id).length === 0));
     const chips = el('div', { class: 'chips' }, none, garments.map(garmentButton));
     // Варианты показываем в первом слоте гармента, чтобы комбинезон не повторялся.
     const variants = garments.filter((g) => g.variants.length > 0 && g.slots[0] === slot.id).map(variantRow);
-    slotsBox.appendChild(el('div', { class: 'slot' },
+    return el('div', { class: 'slot' },
       el('div', { class: 'slot__name' }, slot.name || slot.id),
       chips,
-      variants));
+      variants);
+  }
+
+  // Слоты реквизита ("kind": "prop") — отдельным разделом ниже.
+  const propSlots = wardrobe.slots.filter((slot) => wardrobe.isPropSlot(slot.id));
+  for (const slot of wardrobe.slots) {
+    if (!wardrobe.isPropSlot(slot.id)) slotsBox.appendChild(slotRow(slot));
   }
 
   const slotless = wardrobe.slotlessGarments();
@@ -224,6 +232,14 @@ export function buildPanel({ manifest, wardrobe, poses, lightPresets, actions, i
   const hasRequires = [...wardrobe.garments.values()].some((g) => g.requires.length > 0);
   body.appendChild(section('Гардероб', true, slotsBox,
     hasRequires ? el('p', { class: 'hint' }, '* надевается вместе с тем, что требует; снимается вместе с ним') : null));
+
+  // --- Реквизит ------------------------------------------------------------------
+  if (propSlots.length > 0) {
+    const propsBox = el('div', { class: 'slots' }, propSlots.map(slotRow));
+    body.appendChild(section('Реквизит', true, propsBox,
+      el('p', { class: 'hint' }, 'Реквизит приходит вместе с позой и снимается, когда новая поза его не допускает. '
+        + 'Вручную надевается только в подходящих позах; неподходящие зачёркнуты.')));
+  }
 
   // --- Позы --------------------------------------------------------------------
   if (poses.poses.length > 0) {
@@ -245,9 +261,15 @@ export function buildPanel({ manifest, wardrobe, poses, lightPresets, actions, i
         const button = seg.buttons.get(p.id);
         const blockers = wardrobe.poseBlockers(p.id);
         button.classList.toggle('is-blocked', blockers.length > 0);
-        button.title = blockers.length
+        // Что поза приносит с собой: реквизит и выражение.
+        const brings = [
+          p.props.length ? 'Реквизит: ' + p.props.map((id) => wardrobe.nameOf(id)).join(', ') : null,
+          p.expression && expressions ? 'Выражение: ' + expressions.nameOf(p.expression) : null
+        ].filter(Boolean);
+        button.title = (blockers.length
           ? 'Не подходит к надетому: ' + blockers.map((b) => `${b.name} — ${b.note}`).join('; ')
-          : (p.available ? 'Клип ' + p.clip : 'Клипа ' + p.clip + ' нет в модели');
+          : (p.available ? 'Клип ' + p.clip : 'Клипа ' + p.clip + ' нет в модели'))
+          + (brings.length ? '\n' + brings.join('\n') : '');
         if (blockers.length) blocked.push(p.name);
       }
       poseHint.textContent = blocked.length
@@ -255,6 +277,19 @@ export function buildPanel({ manifest, wardrobe, poses, lightPresets, actions, i
         : '';
     });
     body.appendChild(section('Поза', true, seg.node, poseHint));
+  }
+
+  // --- Выражение -----------------------------------------------------------------
+  if (expressions && expressions.expressions.length > 0) {
+    const seg = segmented(expressions.expressions.map((e) => ({
+      id: e.id,
+      name: e.name,
+      title: e.source ? 'Источник: ' + e.source : null
+    })), (id) => actions.setExpression(id));
+    seg.node.classList.add('seg--wrap');
+    refreshers.push(() => seg.highlight(expressions.currentId));
+    body.appendChild(section('Выражение', true, seg.node,
+      el('p', { class: 'hint' }, 'Поза может сама выставить выражение; потом его можно сменить вручную.')));
   }
 
   // --- Отображение -------------------------------------------------------------

@@ -111,11 +111,15 @@ def _lerp(c0, c1, t):
     return tuple(int(round(c0[i] + (c1[i] - c0[i]) * t)) for i in range(4))
 
 
-def _eye_shape(side):
+def _eye_shape(side, openness=1.0, smile=0.0):
     """
     Контур одного глаза: верхнее и нижнее веко (списки точек x, z).
     Глаз круглый и крупный, внешний угол чуть приподнят (кадр 06).
     side = +1 — левый глаз персонажа (+X, справа на текстуре).
+
+    openness — раскрытие (1 — обычное, 0 — веки сомкнуты): верхнее веко
+    опускается к линии, соединяющей уголки глаза;
+    smile — «улыбка глазами»: нижнее веко приподнимается и уплощается.
     """
     s = side
     cx, cz = EYE_X * s, EYE_Z
@@ -126,6 +130,14 @@ def _eye_shape(side):
                    outer, n=40)
     lower = bezier(inner, (cx - 0.0070 * k * s, cz - 0.0090 * k), (cx + 0.0080 * k * s, cz - 0.0086 * k),
                    outer, n=40)
+    if openness != 1.0 or smile != 0.0:
+        n = len(upper)
+        mid = [(inner[0] + (outer[0] - inner[0]) * i / (n - 1),
+                inner[1] + (outer[1] - inner[1]) * i / (n - 1)) for i in range(n)]
+        up_k = openness * (1.0 - 0.12 * smile)
+        low_k = 1.0 - 0.75 * smile
+        upper = [(ux, mz + (uz - mz) * up_k) for (ux, uz), (mx, mz) in zip(upper, mid)]
+        lower = [(lx, mz + (lz - mz) * low_k) for (lx, lz), (mx, mz) in zip(lower, mid)]
     return upper, lower
 
 
@@ -135,12 +147,38 @@ def _clip(layer, mask_pts, canvas):
     return Image.composite(layer.img, Image.new("RGBA", layer.img.size), mask)
 
 
-def draw_eyes(path):
+def _draw_closed_eye(c, side, smile=0.0):
+    """Закрытый глаз: дуга сомкнутых век выпуклостью вниз, ресницы у внешнего угла."""
+    s = side
+    cx, cz = EYE_X * s, EYE_Z
+    k = 1.15
+    inner = (cx - 0.0128 * k * s, cz - 0.0004)
+    outer = (cx + 0.0142 * k * s, cz + 0.0012)
+    sag = -0.0040 if smile <= 0 else 0.0030  # при улыбке дуга выгибается вверх
+    arc = bezier(inner, (cx - 0.0060 * s, cz + sag), (cx + 0.0060 * s, cz + sag), outer, n=36)
+    n = len(arc)
+    widths = [0.0005 + 0.0010 * math.sin(math.pi * min(0.97, 0.15 + i / n)) for i in range(n)]
+    c.stroke(arc, widths, INK)
+    for k2, (dx, dz) in enumerate(((0.0010, -0.0020), (0.0018, -0.0016), (0.0024, -0.0008))):
+        px, pz = arc[int(n * (0.70 + 0.09 * k2))]
+        c.stroke([(px, pz), (px + dx * s, pz + dz)], [0.0005, 0.0002], INK)
+    crease = [(x, z + 0.0034) for x, z in arc[12:-4]]
+    c.stroke(crease, np.linspace(0.0002, 0.0004, len(crease)), SKIN_LINE)
+
+
+def draw_eyes(path, openness=1.0, look=(0.0, 0.0), smile=0.0, closed=False):
+    """
+    Глаза. look — смещение радужки (dx, dz) в метрах (+dx — к левому плечу
+    персонажа, +dz — вверх); раскрытие и улыбка — см. _eye_shape.
+    """
     c = FaceCanvas(EYE_SIZE)
     for side in (1, -1):
         s = side
+        if closed:
+            _draw_closed_eye(c, side, smile)
+            continue
         cx, cz = EYE_X * s, EYE_Z
-        upper, lower = _eye_shape(side)
+        upper, lower = _eye_shape(side, openness, smile)
         opening = upper + lower[::-1]
 
         # --- всё, что внутри глаза, рисуем на слое и обрезаем веками ---
@@ -150,7 +188,7 @@ def draw_eyes(path):
         shade = [(x, z - 0.0022) for x, z in upper]
         inside.polygon(upper + shade[::-1], SCLERA_SHADE)
         # радужка: крупная, сверху темнее; верх уходит под веко
-        icx, icz = cx - 0.0004 * s, cz + 0.0006
+        icx, icz = cx - 0.0004 * s + look[0], cz + 0.0006 + look[1]
         rx, rz = 0.0079, 0.0094
         steps = 24
         for i in range(steps):
@@ -166,16 +204,16 @@ def draw_eyes(path):
         inside.draw = ImageDraw.Draw(inside.img)
         # зрачок
         inside.ellipse(icx, icz + 0.0004, 0.0039, 0.0047, PUPIL)
+        # блики: крупный сверху со стороны света (для обоих глаз — слева на
+        # текстуре); внутри глаза — чтобы прикрытое веко их срезало
+        inside.ellipse(icx - 0.0032, icz + 0.0034, 0.0024, 0.0022, (255, 255, 255, 255))
+        inside.ellipse(icx + 0.0034, icz - 0.0040, 0.0011, 0.0010, (255, 255, 255, 220))
         # тень века на радужке
         lid_shadow = [(x, z - 0.0014) for x, z in upper]
         inside.polygon(upper + lid_shadow[::-1], (14, 14, 20, 230))
         clipped = _clip(inside, opening, c)
         c.img = Image.alpha_composite(c.img, clipped)
         c.draw = ImageDraw.Draw(c.img)
-
-        # блики: крупный сверху со стороны света (для обоих глаз — слева на текстуре)
-        c.ellipse(icx - 0.0032, icz + 0.0034, 0.0024, 0.0022, (255, 255, 255, 255))
-        c.ellipse(icx + 0.0034, icz - 0.0040, 0.0011, 0.0010, (255, 255, 255, 220))
 
         # верхнее веко: толстая линия, к внешнему углу толще, с росчерком вниз
         n = len(upper)
@@ -190,50 +228,150 @@ def draw_eyes(path):
             px, pz = upper[int(n * (0.72 + 0.09 * k))]
             c.stroke([(px, pz), (px + dx * s, pz + dz)], [0.0006, 0.0002], INK)
 
-        # складка века — тонкая линия над веком, внешние две трети
+        # складка века — тонкая линия над веком, внешние две трети; при
+        # опущенном веке складка остаётся на месте (веко уходит под неё)
+        base_upper, _ = _eye_shape(side)
         crease = [(x, z + 0.0024 + 0.0004 * math.sin(math.pi * i / 24))
-                  for i, (x, z) in enumerate(upper[14:-2])]
+                  for i, (x, z) in enumerate(base_upper[14:-2])]
         c.stroke(crease, np.linspace(0.0002, 0.00045, len(crease)), SKIN_LINE)
 
         # нижнее веко: короткая тонкая линия у внешнего угла и штрих у внутреннего
         outer_low = lower[int(len(lower) * 0.55):]
-        c.stroke(outer_low, np.linspace(0.0002, 0.0006, len(outer_low)), (50, 36, 36, 235))
+        c.stroke(outer_low, np.linspace(0.0002, 0.0006 + 0.0004 * smile, len(outer_low)),
+                 (50, 36, 36, 235))
         inner_low = lower[2:7]
         c.stroke(inner_low, [0.0003] * len(inner_low), (120, 80, 74, 200))
+        if smile > 0:
+            # щёчная складка под нижним веком — признак улыбки глазами
+            cheek = [(x, z - 0.0026) for x, z in lower[12:34]]
+            c.stroke(cheek, [0.0003] * len(cheek), (190, 130, 118, 150))
         # слёзный уголок
         ix, iz = upper[0]
         c.ellipse(ix + 0.0010 * s, iz - 0.0004, 0.0008, 0.0006, (214, 150, 140, 200))
     c.save(path)
 
 
-def draw_brows(path):
-    """Брови — тонкие короткие штрихи с изломом, высоко над глазом (кадр 06)."""
+def draw_brows(path, inner=0.0, outer=0.0):
+    """
+    Брови — тонкие короткие штрихи с изломом, высоко над глазом (кадр 06).
+    inner / outer — подъём внутреннего и внешнего конца, м (минус — опустить:
+    нахмуриться внутренним концом, «грустные» брови — подъём внутреннего).
+    """
     c = FaceCanvas()
     z = EYE_Z + 0.0225
     for side in (1, -1):
         s = side
-        pts = bezier((0.0160 * s, z - 0.0010), (0.0250 * s, z + 0.0026),
-                     (0.0370 * s, z + 0.0030), (0.0470 * s, z - 0.0018), n=30)
+        pts = bezier((0.0160 * s, z - 0.0010 + inner), (0.0250 * s, z + 0.0026 + inner * 0.7 + outer * 0.3),
+                     (0.0370 * s, z + 0.0030 + inner * 0.3 + outer * 0.7), (0.0470 * s, z - 0.0018 + outer),
+                     n=30)
         n = len(pts)
         widths = [0.0002 + 0.0013 * math.sin(math.pi * min(0.95, 0.12 + i / n)) ** 0.8 for i in range(n)]
         c.stroke(pts, widths, rgba("brow", 240))
     c.save(path)
 
 
-def draw_mouth(path):
-    """Ноздри двумя точками, маленький рот и короткий штрих нижней губы (кадр 06)."""
+MOUTH_LINE = (98, 56, 54, 240)
+MOUTH_INSIDE = (92, 38, 44, 255)
+TONGUE = (176, 92, 96, 255)
+
+
+def draw_mouth(path, shape="neutral", open_amount=0.0):
+    """
+    Ноздри двумя точками и рот. shape:
+      neutral — маленький рот и короткий штрих нижней губы (кадр 06);
+      smile   — уголки приподняты (кадр 07);
+      down    — уголки чуть опущены (взгляд вниз, кадр 04);
+      open    — рот приоткрыт на open_amount метров (говорит).
+    """
     c = FaceCanvas()
     nz = EYE_Z - 0.0265
     for s in (1, -1):
         c.ellipse(0.0034 * s, nz, 0.00085, 0.00065, (120, 76, 66, 230))
     z = P.CENTER["mouth_line"]
-    line = bezier((-0.0068, z - 0.0004), (-0.0025, z + 0.0004), (0.0025, z + 0.0004),
-                  (0.0068, z - 0.0004), n=24)
-    c.stroke(line, [0.0005 + 0.0004 * math.sin(math.pi * i / 23) for i in range(24)], (98, 56, 54, 240))
-    lip = bezier((-0.0032, z - 0.0040), (-0.0012, z - 0.0046), (0.0012, z - 0.0046),
-                 (0.0032, z - 0.0040), n=16)
+    if shape == "open":
+        w = 0.0058
+        h = max(open_amount, 0.0015)
+        top = bezier((-w, z), (-w * 0.4, z + 0.0006), (w * 0.4, z + 0.0006), (w, z), n=24)
+        bottom = bezier((w, z), (w * 0.5, z - h * 1.1), (-w * 0.5, z - h * 1.1), (-w, z), n=24)
+        c.polygon(top + bottom, MOUTH_INSIDE)
+        tongue = bezier((w * 0.6, z - h * 0.55), (w * 0.3, z - h * 0.95), (-w * 0.3, z - h * 0.95),
+                        (-w * 0.6, z - h * 0.55), n=16)
+        c.polygon(tongue, TONGUE)
+        c.stroke(top, [0.0005 + 0.0003 * math.sin(math.pi * i / 23) for i in range(24)], MOUTH_LINE)
+        c.stroke(bottom, [0.0003] * 24, (120, 66, 64, 220))
+        lip = bezier((-0.0030, z - h - 0.0028), (-0.0012, z - h - 0.0034), (0.0012, z - h - 0.0034),
+                     (0.0030, z - h - 0.0028), n=16)
+        c.stroke(lip, [0.0006] * 16, (176, 116, 100, 150))
+        c.save(path)
+        return
+    if shape == "smile":
+        line = bezier((-0.0076, z + 0.0014), (-0.0030, z - 0.0010), (0.0030, z - 0.0010),
+                      (0.0076, z + 0.0014), n=24)
+        lip_z = z - 0.0044
+    elif shape == "down":
+        line = bezier((-0.0062, z - 0.0010), (-0.0022, z + 0.0004), (0.0022, z + 0.0004),
+                      (0.0062, z - 0.0010), n=24)
+        lip_z = z - 0.0040
+    else:
+        line = bezier((-0.0068, z - 0.0004), (-0.0025, z + 0.0004), (0.0025, z + 0.0004),
+                      (0.0068, z - 0.0004), n=24)
+        lip_z = z - 0.0040
+    c.stroke(line, [0.0005 + 0.0004 * math.sin(math.pi * i / 23) for i in range(24)], MOUTH_LINE)
+    lip = bezier((-0.0032, lip_z), (-0.0012, lip_z - 0.0006), (0.0012, lip_z - 0.0006),
+                 (0.0032, lip_z), n=16)
     c.stroke(lip, [0.0006] * 16, (176, 116, 100, 170))
     c.save(path)
+
+
+# ---------------------------------------------------------------------------
+# Выражения лица: наборы параметров для трёх текстур-декалей
+# ---------------------------------------------------------------------------
+
+EXPRESSIONS = [
+    {"id": "calm", "name": "Спокойное", "source": "кадр 06 — обычное лицо",
+     "eyes": {}, "brows": {}, "mouth": {}},
+    {"id": "smile", "name": "Улыбка", "source": "кадр 07 — лёгкая улыбка",
+     "eyes": {"smile": 0.55, "openness": 0.92}, "brows": {"inner": 0.0010, "outer": 0.0006},
+     "mouth": {"shape": "smile"}},
+    {"id": "listen", "name": "Прислушивается", "source": "карточка 24 — слушает у двери",
+     "eyes": {"look": (0.0032, 0.0004), "openness": 1.04}, "brows": {"inner": 0.0016, "outer": 0.0004},
+     "mouth": {}},
+    {"id": "downcast", "name": "Взгляд вниз", "source": "кадр 04 — опущенный взгляд",
+     "eyes": {"look": (0.0, -0.0030), "openness": 0.62}, "brows": {"inner": 0.0018, "outer": -0.0010},
+     "mouth": {"shape": "down"}},
+    {"id": "focus", "name": "Сосредоточенное", "source": "работа за пультом, карточки 12–14",
+     "eyes": {"openness": 0.84, "look": (0.0, -0.0008)}, "brows": {"inner": -0.0016, "outer": 0.0004},
+     "mouth": {}},
+    {"id": "speak", "name": "Говорит", "source": "переговоры по рации, карточка 28",
+     "eyes": {}, "brows": {"inner": 0.0008, "outer": 0.0004},
+     "mouth": {"shape": "open", "open_amount": 0.0046}},
+    {"id": "closed", "name": "Глаза закрыты", "source": "сон / вслушивается с закрытыми глазами",
+     "eyes": {"closed": True}, "brows": {"inner": 0.0004}, "mouth": {}},
+]
+
+
+def expression_files(expr):
+    """Имена файлов трёх текстур выражения (спокойное — базовые файлы)."""
+    if expr["id"] == "calm":
+        return {"Face_Eyes": "face_eyes.png", "Face_Brows": "face_brows.png", "Face_Mouth": "face_mouth.png"}
+    files = {}
+    for mat, key, base in (("Face_Eyes", "eyes", "face_eyes"), ("Face_Brows", "brows", "face_brows"),
+                           ("Face_Mouth", "mouth", "face_mouth")):
+        files[mat] = (base + "_" + expr["id"] + ".png") if expr[key] else (base + ".png")
+    return files
+
+
+def draw_expressions(out_dir):
+    for expr in EXPRESSIONS:
+        if expr["id"] == "calm":
+            continue
+        files = expression_files(expr)
+        if expr["eyes"]:
+            draw_eyes(os.path.join(out_dir, files["Face_Eyes"]), **expr["eyes"])
+        if expr["brows"]:
+            draw_brows(os.path.join(out_dir, files["Face_Brows"]), **expr["brows"])
+        if expr["mouth"]:
+            draw_mouth(os.path.join(out_dir, files["Face_Mouth"]), **expr["mouth"])
 
 
 # ---------------------------------------------------------------------------
@@ -430,12 +568,110 @@ def straw(path, base, size=512, seed=51):
 
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# Кимоно и оби
+# ---------------------------------------------------------------------------
+
+def _sakura(draw, cx, cy, r, petal, center, ss):
+    """Цветок сакуры: пять округлых лепестков с вырезом и серединка."""
+    for k in range(5):
+        a = -math.pi / 2 + 2 * math.pi * k / 5
+        px, py = cx + math.cos(a) * r * 0.55, cy + math.sin(a) * r * 0.55
+        rr = r * 0.48
+        draw.ellipse([px - rr, py - rr, px + rr, py + rr], fill=petal)
+        # выемка на конце лепестка
+        nx, ny = cx + math.cos(a) * r * 1.02, cy + math.sin(a) * r * 1.02
+        nr = r * 0.13
+        draw.ellipse([nx - nr, ny - nr, nx + nr, ny + nr], fill=None)
+    cr = r * 0.20
+    draw.ellipse([cx - cr, cy - cr, cx + cr, cy + cr], fill=center)
+
+
+def kimono_pattern(path, base, size=2048, seed=71):
+    """
+    Узор кимоно: верх картинки — однотонное индиго, низ — сакура и волны (в UV низ
+    картинки — v = 0 — приходится на подол и нижний край рукавов-тамото).
+    Верх — однотонное индиго с лёгкой фактурой, к низу — рассыпь сакуры,
+    у самого края — золотые волны сэйгаиха. По u узор зациклен.
+    """
+    fabric(path, base, weave=180, roughness=0.05, seed=seed, size=size)
+    img = Image.open(path).convert("RGBA")
+    ss = 2
+    big = img.resize((size * ss, size * ss), Image.BICUBIC)
+    layer = Image.new("RGBA", big.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    W = size * ss
+    rng = np.random.default_rng(seed)
+    # волны сэйгаиха: ряды концентрических полукружий в полосе v 0.80..0.97
+    gold = (214, 182, 112, 255)
+    r0 = W / 64
+    row = 0
+    v = 0.80 * W
+    while v < 0.97 * W:
+        offset = (r0 if row % 2 else 0)
+        x = -2 * r0 + offset
+        while x < W + 2 * r0:
+            for k, frac in enumerate((1.0, 0.75, 0.5, 0.25)):
+                rr = r0 * frac
+                col = gold if k % 2 == 0 else (base[0], base[1], base[2], 255)
+                for xx in (x, x - W, x + W):
+                    d.pieslice([xx - rr, v - rr, xx + rr, v + rr], 180, 360, fill=col)
+            x += 2 * r0
+        v += r0 * 0.5
+        row += 1
+    # сакура: плотность растёт к низу, в полосе волн — крупнее
+    petals = [(244, 238, 236, 255), (236, 184, 192, 255), (250, 214, 220, 255)]
+    for _ in range(240):
+        v = 0.45 + 0.52 * rng.random()
+        if rng.random() > min(1.0, (v - 0.42) / 0.45) * 0.75:
+            continue
+        x = rng.random() * W
+        y = v * W
+        r = W * (0.010 + 0.012 * rng.random()) * (1.0 + 0.6 * (v > 0.78))
+        petal = petals[rng.integers(len(petals))]
+        for xx in (x, x - W, x + W):
+            _sakura(d, xx, y, r, petal, (214, 160, 70, 255), ss)
+    big = Image.alpha_composite(big, layer)
+    big.resize((size, size), Image.LANCZOS).convert("RGB").save(path, optimize=True)
+
+
+def obi_brocade(path, base, size=1024, seed=81):
+    """Парча оби: золотистая основа и узор «кикко» (шестиугольники) потемнее."""
+    fabric(path, base, weave=240, roughness=0.08, seed=seed, size=size)
+    img = Image.open(path).convert("RGB")
+    d = ImageDraw.Draw(img)
+    dark = tuple(int(c * 0.72) for c in base)
+    light = tuple(min(255, int(c * 1.14)) for c in base)
+    r = size / 16
+    h = r * math.sqrt(3) / 2
+    row = 0
+    y = 0.0
+    while y < size + h:
+        x = (r * 1.5 if row % 2 else 0.0)
+        while x < size + r:
+            pts = [(x + r * math.cos(math.pi / 3 * k), y + r * math.sin(math.pi / 3 * k)) for k in range(6)]
+            d.polygon(pts, outline=dark)
+            inner = [(x + r * 0.55 * math.cos(math.pi / 3 * k), y + r * 0.55 * math.sin(math.pi / 3 * k))
+                     for k in range(6)]
+            d.polygon(inner, outline=light)
+            x += r * 3
+        y += h
+        row += 1
+    img.save(path, optimize=True)
+
+
+def rubber(path, color, size=512, seed=91):
+    """Прорезиненная ткань плаща: ровная, с мелкой зернистостью и бликами складок."""
+    fabric(path, color, weave=120, roughness=0.03, seed=seed, size=size)
+
+
 def build_all(out_dir):
     os.makedirs(out_dir, exist_ok=True)
     j = lambda name: os.path.join(out_dir, name)
     draw_eyes(j("face_eyes.png"))
     draw_brows(j("face_brows.png"))
     draw_mouth(j("face_mouth.png"))
+    draw_expressions(out_dir)
     draw_hair(j("hair.png"))
     pal = P.PALETTE
     fabric(j("shirt_white.png"), pal["shirt_white"], weave=110, roughness=0.07, seed=11)
@@ -459,6 +695,13 @@ def build_all(out_dir):
     plaid(j("flannel.png"), pal["flannel"])
     fabric(j("slippers.png"), pal["slippers"], weave=50, roughness=0.18, seed=62, size=512)
     fabric(j("labcoat.png"), pal["labcoat"], weave=160, roughness=0.04, seed=63)
+    # третья очередь
+    rubber(j("raincoat.png"), pal["raincoat"])
+    fabric(j("work_jacket.png"), pal["work_jacket"], weave=190, twill=True, roughness=0.09, seed=64)
+    fabric(j("kimono_plain.png"), pal["kimono"], weave=180, roughness=0.05, seed=65)
+    kimono_pattern(j("kimono_pattern.png"), pal["kimono"])
+    obi_brocade(j("obi.png"), pal["obi"])
+    fabric(j("tabi.png"), pal["tabi"], weave=120, roughness=0.05, seed=66, size=512)
 
 
 if __name__ == "__main__":

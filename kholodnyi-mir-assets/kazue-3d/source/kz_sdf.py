@@ -152,7 +152,7 @@ class Shape:
         return lo, hi
 
     def distance(self, pts):
-        if self.kind == "loft":
+        if self.kind == "loft":  # HeadLoft или Loft
             return self.params.distance(pts)
         if self.kind == "cone":
             a, b, ra, rb = self.params
@@ -340,28 +340,198 @@ def hand_shapes(side):
     return shapes
 
 
+class Loft:
+    """
+    Общий «лофт»: тело, заданное сечениями вдоль параметра t (координата по оси
+    axis — 'z' для ноги, 'y' для стопы). На каждом t сечение — половинки
+    суперэллипсов: по ширине a (по оси across), вперёд f и назад b (по оси depth)
+    от центра center(t). Профили сглажены монотонным сплайном PCHIP.
+    Расстояние приближённое, но вблизи поверхности точное — для гладкой формы
+    без «узлов» на стыках, которые даёт мягкое объединение отдельных примитивов.
+    """
+
+    def __init__(self, axis, profile, center, across=0, depth=1, exponent=2.2,
+                 front_sign=-1.0):
+        from scipy.interpolate import PchipInterpolator
+        self.axis = {"x": 0, "y": 1, "z": 2}[axis]
+        self.across = across
+        self.depth = depth
+        self.e = exponent
+        self.front_sign = front_sign
+        t = np.array([r[0] for r in profile])
+        order = np.argsort(t)
+        t = t[order]
+        rows = [profile[i] for i in order]
+        self.t0, self.t1 = t[0], t[-1]
+        self.fa = PchipInterpolator(t, [r[1] for r in rows])
+        self.ff = PchipInterpolator(t, [r[2] for r in rows])
+        self.fb = PchipInterpolator(t, [r[3] for r in rows])
+        ct = np.array([c[0] for c in center])
+        co = np.argsort(ct)
+        self.fcx = PchipInterpolator(ct[co], [center[i][1] for i in co])
+        self.fcy = PchipInterpolator(ct[co], [center[i][2] for i in co])
+        self.pad = max(max(r[1], r[2], r[3]) for r in profile)
+
+    def bbox(self):
+        lo = np.full(3, np.inf)
+        hi = np.full(3, -np.inf)
+        for tt in np.linspace(self.t0, self.t1, 24):
+            c = np.zeros(3)
+            c[self.axis] = tt
+            c[self.across] = self.fcx(tt)
+            c[self.depth] = self.fcy(tt)
+            lo = np.minimum(lo, c - self.pad)
+            hi = np.maximum(hi, c + self.pad)
+        return lo, hi
+
+    def distance(self, p):
+        t = p[..., self.axis]
+        tc = np.clip(t, self.t0, self.t1)
+        u = p[..., self.across] - self.fcx(tc)
+        w = p[..., self.depth] - self.fcy(tc)
+        a = np.maximum(self.fa(tc), 1e-4)
+        f = np.maximum(self.ff(tc), 1e-4)
+        b = np.maximum(self.fb(tc), 1e-4)
+        dep = np.where(w * self.front_sign > 0, f, b)
+        r = (np.abs(u / a) ** self.e + np.abs(w / dep) ** self.e) ** (1.0 / self.e)
+        d = (r - 1.0) * np.minimum(a, dep)
+        d = np.maximum(d, np.maximum(self.t0 - t, t - self.t1))
+        return d.astype(np.float32)
+
+
+# Профиль ноги по высоте: (z, полуширина, перёд, зад) — бедро сужается к колену,
+# у колена выступает надколенник, ниже — икра (сзади), тонкое место над щиколоткой
+# и лодыжки. Одна непрерывная форма — без утолщений на стыке бедра и голени.
+LEG_PROFILE = [
+    (0.060, 0.0270, 0.0250, 0.0270),
+    (0.078, 0.0290, 0.0265, 0.0290),   # лодыжки
+    (0.100, 0.0245, 0.0230, 0.0245),   # тонкое место над щиколоткой
+    (0.140, 0.0262, 0.0240, 0.0265),
+    (0.200, 0.0310, 0.0275, 0.0335),
+    (0.260, 0.0375, 0.0315, 0.0440),
+    (0.320, 0.0430, 0.0355, 0.0540),   # икра
+    (0.360, 0.0450, 0.0375, 0.0560),
+    (0.400, 0.0440, 0.0395, 0.0500),
+    (0.435, 0.0425, 0.0430, 0.0420),
+    (0.460, 0.0430, 0.0470, 0.0395),   # колено, надколенник спереди
+    (0.490, 0.0445, 0.0455, 0.0420),
+    (0.540, 0.0500, 0.0485, 0.0480),
+    (0.620, 0.0580, 0.0555, 0.0570),
+    (0.700, 0.0650, 0.0615, 0.0645),
+    (0.780, 0.0705, 0.0655, 0.0715),
+    (0.840, 0.0720, 0.0660, 0.0740),
+    (0.870, 0.0705, 0.0645, 0.0725),   # дальше бедро уходит внутрь таза
+    (0.900, 0.0650, 0.0590, 0.0670),
+    (0.930, 0.0545, 0.0490, 0.0570),
+    (0.960, 0.0400, 0.0360, 0.0420),
+]
+
+
 def leg_shapes(side):
     J = P.joints(side)
-    hip, knee, ankle = _v(J["hip"]), _v(J["knee"]), _v(J["ankle"])
     s = side
-    calf_c = knee + (ankle - knee) * 0.30
-    return [
-        cone(hip + _v((0.002 * s, 0, 0.010)), knee, 0.075, 0.041, k=0.04),
-        ell((0.086 * s, 0.000, 0.745), (0.060, 0.063, 0.120), k=0.04),
-        cone(knee, calf_c, 0.041, 0.045, k=0.03),
-        cone(calf_c, ankle, 0.046, 0.029, k=0.03),
-        ell(calf_c + _v((0, 0.020, 0.010)), (0.040, 0.040, 0.085), k=0.03),
+    hip, knee, ankle = J["hip"], J["knee"], J["ankle"]
+    # ось ноги: от сустава бедра через колено к лодыжке; бедро у паха чуть
+    # смещено наружу — внутренняя сторона бёдер не слипается
+    center = [
+        (0.060, ankle[0], ankle[1] - 0.002),
+        (ankle[2], ankle[0], ankle[1]),
+        (0.30, 0.094 * s, 0.006),
+        (knee[2], knee[0], knee[1]),
+        (0.62, 0.088 * s, 0.000),
+        (0.84, 0.090 * s, 0.006),
+        (0.90, 0.084 * s, 0.006),
+        (0.96, 0.074 * s, 0.006),
     ]
+    loft = Loft("z", LEG_PROFILE, center, across=0, depth=1, exponent=2.15)
+    return [Shape("loft", loft, k=0.035)]
+
+
+def _foot_sections(side, last=False):
+    """
+    Сечения лофта стопы: (y, полуширина, высота над центром, глубина под
+    центром) и центры (y, x, z). last=True — «колодка» для обуви: те же
+    сечения, продлённые вперёд гладким носком, закрывающим пальцы.
+    """
+    J = P.joints(side)
+    s = side
+    ax = J["ankle"][0]
+    # (y, полуширина, высота над центром, глубина под центром): центр сечения
+    # по высоте задаётся отдельно — подошва остаётся у пола
+    profile = [
+        (0.066, 0.0160, 0.0180, 0.0180),   # пятка сзади
+        (0.050, 0.0240, 0.0270, 0.0270),
+        (0.025, 0.0290, 0.0330, 0.0310),
+        (0.000, 0.0320, 0.0330, 0.0300),   # под лодыжкой
+        (-0.035, 0.0360, 0.0255, 0.0230),  # подъём, свод
+        (-0.070, 0.0420, 0.0175, 0.0165),
+        (-0.095, 0.0450, 0.0130, 0.0130),  # плюсна у основания пальцев
+        (-0.105, 0.0440, 0.0110, 0.0110),
+    ]
+    center = [
+        (0.066, ax, 0.0190),
+        (0.050, ax, 0.0280),
+        (0.025, ax, 0.0320),
+        (0.000, ax + 0.001 * s, 0.0310),
+        (-0.035, ax + 0.002 * s, 0.0250),
+        (-0.070, ax + 0.002 * s, 0.0175),
+        (-0.095, ax + 0.002 * s, 0.0135),
+        (-0.105, ax + 0.002 * s, 0.0115),
+    ]
+    if last:
+        # колодка: задняя часть — как у стопы, передняя (от свода) — своя,
+        # плавно сходящаяся к закруглённому носку; просторнее стопы, чтобы пальцы
+        # из неё не выходили (иначе зазор от тела выдавливает на носке складку)
+        front = [
+            # (y, полуширина, верх, низ, центр по z, смещение центра к большому пальцу)
+            (-0.070, 0.0455, 0.0193, 0.0185, 0.0175, 0.000),
+            (-0.095, 0.0485, 0.0150, 0.0150, 0.0138, 0.000),
+            (-0.110, 0.0475, 0.0126, 0.0130, 0.0120, 0.002),
+            (-0.122, 0.0430, 0.0112, 0.0118, 0.0110, 0.004),
+            (-0.132, 0.0335, 0.0098, 0.0104, 0.0102, 0.006),
+            (-0.139, 0.0190, 0.0078, 0.0080, 0.0096, 0.008),
+            (-0.142, 0.0060, 0.0040, 0.0040, 0.0094, 0.009),
+        ]
+        profile = [r for r in profile if r[0] > -0.060] + [r[:4] for r in front]
+        center = [c for c in center if c[0] > -0.060] + \
+            [(y, ax + (0.002 - shift) * s, cz) for y, _, _, _, cz, shift in front]
+    return profile, center
+
+
+def shoe_last(side):
+    """Колодка — гладкая стопа без пальцев (по ней строится обувь)."""
+    profile, center = _foot_sections(side, last=True)
+    return Loft("y", profile, center, across=0, depth=2, exponent=2.6, front_sign=1.0)
 
 
 def foot_shapes(side):
+    """
+    Стопа — лофт вдоль её длины (ось -Y — к носку): пятка, свод, подъём, плюсна;
+    сечение по ширине (X) и высоте (Z, от пола). Отдельно — пять пальцев.
+    """
     J = P.joints(side)
-    ankle, ball, toe, heel = (_v(J[k]) for k in ("ankle", "ball", "toe", "heel"))
-    return [
-        ell(heel, (0.030, 0.032, 0.030), k=0.015),
-        cone(ankle + _v((0, 0, -0.025)), ball, 0.033, 0.025, k=0.015),
-        ell((toe + ball) / 2 + _v((0, 0, -0.002)), (0.039, 0.034, 0.017), k=0.012),
+    s = side
+    ax = J["ankle"][0]
+    profile, center = _foot_sections(side)
+    loft = Loft("y", profile, center, across=0, depth=2, exponent=2.6, front_sign=1.0)
+    shapes = [Shape("loft", loft, k=0.012)]
+
+    # пальцы: от плюсны вперёд; большой — с внутренней стороны (к оси тела)
+    toes = [
+        # (смещение по X от оси стопы наружу, длина, радиус у основания, радиус у кончика)
+        (-0.0245, 0.026, 0.0110, 0.0098),
+        (-0.0065, 0.022, 0.0076, 0.0066),
+        (0.0070, 0.019, 0.0072, 0.0062),
+        (0.0190, 0.016, 0.0068, 0.0058),
+        (0.0300, 0.012, 0.0064, 0.0054),
     ]
+    for dx, length, r0, r1 in toes:
+        x = ax + 0.002 * s + dx * s
+        y0 = -0.098 + abs(dx) * 0.18
+        base = (x, y0, max(r0, 0.0090))
+        tip = (x + 0.0015 * s * np.sign(dx), y0 - length, r1 + 0.0006)
+        shapes.append(cone(base, tip, r0, r1, k=0.0022 if r0 < 0.009 else 0.0035))
+    return shapes
 
 
 def all_shapes():

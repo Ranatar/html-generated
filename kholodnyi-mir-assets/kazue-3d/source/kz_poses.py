@@ -19,6 +19,9 @@
                  заглядывает в щель, подавшись вперёд и вбок;
   Swim_Crawl   — плавание кролем (цикл 1,5 с): гребок, поворот корпуса,
                  работа ног, вдох в сторону.
+
+Позы с реквизитом (Pose_Console, Pose_Listen, Pose_Bedside, Pose_Dig,
+Pose_Carry, Pose_Radio, Pose_Phone, Pose_Road) — в kz_poses_more.
 """
 
 import math
@@ -313,6 +316,8 @@ def record_all(arm):
     _record(arm, "Pose_Door", pose_door)
     _record_breath(arm)
     _record_swim(arm)
+    for name, builder in _MORE.POSES.items():
+        _record(arm, name, builder)
     R.reset_pose(arm)
 
 
@@ -337,6 +342,10 @@ POSE_BUILDERS = {
     "Swim_Crawl": pose_swim,
 }
 
+# позы с реквизитом — в отдельном модуле (он сам использует этот)
+import kz_poses_more as _MORE  # noqa: E402
+
+POSE_BUILDERS.update(_MORE.POSES)
 POSE_BUILDERS = {name: _with_half_joints(fn) for name, fn in POSE_BUILDERS.items()}
 
 # Для проверки совместимости: циклы — по нескольким фазам

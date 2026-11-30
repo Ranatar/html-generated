@@ -1,16 +1,33 @@
 // Гардероб: логика слотов, requires, hides, вариантов и готовых комплектов
 // по манифесту outfits.json (см. CONTRACT.md), и видимость сеток модели.
 //
+import { CoverSeams } from './cover.js';
+
 // Правила контракта:
 //  - надевание гармента снимает все другие, пересекающиеся с ним по слотам;
 //  - requires — без этих гарментов данный не надевается; здесь они надеваются
 //    автоматически вместе с ним, а при снятии требуемого снимается и зависимый;
-//  - часть тела скрыта, если её id есть в hides хотя бы одного надетого гармента;
+//  - часть тела, чей id есть в hides хотя бы одного надетого гармента, остаётся
+//    видимой, но утапливается внутрь на manifest.coverInset метров (0.006 по
+//    умолчанию) и теряет контур (CONTRACT.md, «Тело под одеждой»); у гармента с
+//    "hideMode": "hide" его hides скрывают части целиком — запасной режим;
 //  - alwaysVisible видны всегда;
 //  - variants меняют текстуру материала с именем material;
 //  - poses — позы, в которых вещь допустима (нет поля — во всех), poseNotes —
 //    почему в остальных нет; поза недоступна, если её не допускает хоть одна
-//    надетая вещь (списки считает сборка модели, source/kz_posefit.py).
+//    надетая вещь (списки считает сборка модели, source/kz_posefit.py);
+//  - реквизит (CONTRACT.md, «Реквизит») — гарменты с "autoRemove": true, обычно в слотах
+//    с "kind": "prop". Позы он не блокирует: при смене позы неподходящий реквизит
+//    снимается (syncPose), а реквизит из poses[].props надевается. При смене
+//    комплекта надетый реквизит остаётся, если его слот не занят комплектом.
+
+/** Глубина утапливания укрытых частей тела по умолчанию, м. */
+export const DEFAULT_COVER_INSET = 0.006;
+/**
+ * Ширина перехода от шва с открытой частью тела до полной глубины, м
+ * (manifest.coverFade — необязательное поле просмотрщика; см. cover.js).
+ */
+export const DEFAULT_COVER_FADE = 0.02;
 
 export class Wardrobe {
   /**
@@ -36,9 +53,19 @@ export class Wardrobe {
         requires: g.requires || [],
         variants: g.variants || [],
         poses: Array.isArray(g.poses) ? g.poses : null,
-        poseNotes: g.poseNotes || {}
+        poseNotes: g.poseNotes || {},
+        autoRemove: g.autoRemove === true,
+        hideMode: g.hideMode === 'hide' ? 'hide' : 'inset'
       });
     }
+    /** id слота → вид ("prop" у слотов реквизита, иначе "garment"). */
+    this.slotKinds = new Map(this.slots.map((s) => [s.id, s.kind === 'prop' ? 'prop' : 'garment']));
+    this.coverInset = typeof manifest.coverInset === 'number' && manifest.coverInset >= 0
+      ? manifest.coverInset
+      : DEFAULT_COVER_INSET;
+    this.coverFade = typeof manifest.coverFade === 'number' && manifest.coverFade >= 0
+      ? manifest.coverFade
+      : DEFAULT_COVER_FADE;
     this.outfits = manifest.outfits || [];
     this.bodyParts = new Map();
     for (const part of manifest.bodyParts || []) {
@@ -55,6 +82,7 @@ export class Wardrobe {
 
     this.indexMeshes(root);
     this.validate();
+    this.prepareCoverInset();
   }
 
   // --- Служебное -------------------------------------------------------------
@@ -106,6 +134,49 @@ export class Wardrobe {
     return names.map((n) => this.meshObject(n)).filter(Boolean);
   }
 
+  /** Сами сетки внутри объекта (узел с несколькими примитивами — группа сеток). */
+  static meshesOf(obj) {
+    const list = [];
+    obj.traverse((o) => { if (o.isMesh) list.push(o); });
+    return list;
+  }
+
+  /**
+   * Все ссылки на части тела, которыми управляет гардероб: id из bodyParts
+   * и имена сеток, на которые hides ссылается напрямую.
+   */
+  bodyRefs() {
+    const refs = new Set(this.bodyParts.keys());
+    for (const g of this.garments.values()) {
+      for (const ref of g.hides) refs.add(ref);
+    }
+    return refs;
+  }
+
+  /** Даёт собственные материалы с утапливанием всем сеткам, которые может укрыть одежда. */
+  prepareCoverInset() {
+    const covered = new Set();
+    for (const g of this.garments.values()) {
+      if (g.hideMode !== 'inset') continue;
+      for (const ref of g.hides) {
+        for (const obj of this.resolveBodyRef(ref)) {
+          for (const mesh of Wardrobe.meshesOf(obj)) covered.add(mesh);
+        }
+      }
+    }
+    this.coverableMeshes = covered;
+    this.materials.enableCoverInset([...covered]);
+
+    // Швы ищем и с частями, которые сами не утапливаются (голова, шея из alwaysVisible).
+    const others = new Set();
+    for (const ref of [...this.bodyRefs(), ...(this.manifest.alwaysVisible || [])]) {
+      for (const obj of this.resolveBodyRef(ref)) {
+        for (const mesh of Wardrobe.meshesOf(obj)) if (!covered.has(mesh)) others.add(mesh);
+      }
+    }
+    this.seams = new CoverSeams([...covered], [...others], this.coverFade);
+  }
+
   validate() {
     const slotIds = new Set(this.slots.map((s) => s.id));
     for (const g of this.garments.values()) {
@@ -134,6 +205,17 @@ export class Wardrobe {
     return this.equipped.has(id);
   }
 
+  /** Реквизит: снимается сам при смене позы и позы не блокирует. */
+  isProp(id) {
+    const g = this.garments.get(id);
+    return !!(g && g.autoRemove);
+  }
+
+  /** Слот реквизита (по "kind": "prop" в manifest.slots). */
+  isPropSlot(slotId) {
+    return this.slotKinds.get(slotId) === 'prop';
+  }
+
   /** Допускает ли вещь позу. */
   allowsPose(garmentId, poseId) {
     const g = this.garments.get(garmentId);
@@ -148,12 +230,13 @@ export class Wardrobe {
   }
 
   /**
-   * Надетые вещи, которые не допускают позу (с учётом extra — вещей,
-   * которые сейчас наденут): [{ id, name, note }].
+   * Вещи, которые не допускают позу: из надетых или из списка garmentIds
+   * (вещи, которые сейчас наденут) — [{ id, name, note }]. Реквизит не в счёт:
+   * при смене позы он снимается сам.
    */
   poseBlockers(poseId, garmentIds = null) {
     const ids = garmentIds ? [...garmentIds] : [...this.equipped];
-    return ids.filter((id) => !this.allowsPose(id, poseId))
+    return ids.filter((id) => !this.isProp(id) && !this.allowsPose(id, poseId))
       .map((id) => ({ id, name: this.nameOf(id), note: this.poseNote(id, poseId) }));
   }
 
@@ -185,12 +268,16 @@ export class Wardrobe {
     return acc;
   }
 
-  /** Комплект, в точности совпадающий с надетым, — для подсветки кнопки. */
+  /**
+   * Комплект, совпадающий с надетым, — для подсветки кнопки. Реквизит, которого
+   * нет в комплекте (карандаш позы), совпадению не мешает.
+   */
   matchingOutfit() {
+    const worn = [...this.equipped].filter((id) => !this.isProp(id));
     for (const outfit of this.outfits) {
       const ids = new Set(outfit.garments || []);
-      if (ids.size !== this.equipped.size) continue;
-      if ([...ids].every((id) => this.equipped.has(id))) return outfit.id;
+      if (![...ids].every((id) => this.equipped.has(id))) continue;
+      if (worn.every((id) => ids.has(id))) return outfit.id;
     }
     return null;
   }
@@ -289,17 +376,62 @@ export class Wardrobe {
     return report;
   }
 
-  /** Надевает готовый комплект целиком; варианты — из комплекта, остальные как в модели. */
-  async applyOutfit(outfitId) {
+  /**
+   * Приводит реквизит к позе: снимает надетый реквизит, который её не допускает,
+   * и надевает реквизит позы (propIds — её props). Реквизит позы, который сам
+   * позу не допускает (противоречие в манифесте), не надевается — с предупреждением.
+   */
+  syncPoseInternal(poseId, propIds, report) {
+    for (const id of [...this.equipped]) {
+      if (this.isProp(id) && this.equipped.has(id) && !this.allowsPose(id, poseId)) this.unequipInternal(id, report);
+    }
+    for (const id of propIds || []) {
+      if (!this.garments.has(id)) {
+        this.warnOnce('poseprop:' + poseId + id, `Поза «${poseId}» ссылается на неизвестный реквизит «${id}»`);
+        continue;
+      }
+      if (!this.allowsPose(id, poseId)) {
+        this.warnOnce('posepropfit:' + poseId + id, `Реквизит «${id}» из props позы «${poseId}» не допускает эту позу — пропускаю`);
+        continue;
+      }
+      this.equipInternal(id, report);
+    }
+  }
+
+  /** Публичная обёртка syncPoseInternal: вызывается при каждой смене позы. */
+  syncPose(poseId, propIds) {
+    const report = this.newReport();
+    this.syncPoseInternal(poseId, propIds, report);
+    this.updateVisibility();
+    this.emit();
+    return report;
+  }
+
+  /**
+   * Надевает готовый комплект целиком; варианты — из комплекта, остальные как в модели.
+   * pose — { id, props } текущей позы: надетый реквизит, чей слот комплект не занял,
+   * остаётся, а реквизит позы надевается снова (см. syncPoseInternal).
+   */
+  async applyOutfit(outfitId, pose = null) {
     const outfit = this.outfits.find((o) => o.id === outfitId);
     if (!outfit) {
       this.warnOnce('outfit:' + outfitId, `Комплект «${outfitId}» не найден в манифесте`);
       return this.newReport();
     }
     const report = this.newReport();
+    const keptProps = [...this.equipped].filter((id) => this.isProp(id));
     for (const id of [...this.equipped]) this.unequipInternal(id, report);
     report.removed = [];
     for (const id of outfit.garments || []) this.equipInternal(id, report);
+    // Реквизит возвращаем, только если не отберёт слот у вещи комплекта.
+    for (const id of keptProps) {
+      const g = this.garments.get(id);
+      if (g.slots.some((s) => this.occupantsOf(s).length > 0)) continue;
+      this.equipInternal(id, report);
+    }
+    if (pose && pose.id) this.syncPoseInternal(pose.id, pose.props, report);
+    // В отчёт комплекта не пишем возвращённый реквизит — он и был надет.
+    report.added = report.added.filter((id) => !keptProps.includes(id));
     this.updateVisibility();
 
     const chosen = outfit.variants || {};
@@ -382,24 +514,50 @@ export class Wardrobe {
       if (obj) obj.visible = on;
     }
 
-    // 2. Части тела: видны, пока их не скрыл надетый гармент.
+    // 2. Части тела. Укрытая (в hides надетого гармента) остаётся видимой,
+    //    но утапливается; скрывается целиком только у гармента с hideMode "hide".
+    //    hides может ссылаться и прямо на имя сетки, а не на id части тела.
     const hidden = new Set();
+    const covered = new Set();
     for (const id of this.equipped) {
-      for (const ref of this.garments.get(id).hides) hidden.add(ref);
+      const g = this.garments.get(id);
+      for (const ref of g.hides) (g.hideMode === 'hide' ? hidden : covered).add(ref);
     }
-    for (const partId of this.bodyParts.keys()) {
-      for (const obj of this.resolveBodyRef(partId)) obj.visible = !hidden.has(partId);
-    }
-    // hides может ссылаться и прямо на имя сетки, а не на id части тела.
-    for (const ref of hidden) {
-      if (!this.bodyParts.has(ref)) {
-        for (const obj of this.resolveBodyRef(ref)) obj.visible = false;
+    const state = new Map();  // объект → { hidden, covered }
+    for (const ref of this.bodyRefs()) {
+      for (const obj of this.resolveBodyRef(ref)) {
+        const s = state.get(obj) || { hidden: false, covered: false };
+        s.hidden = s.hidden || hidden.has(ref);
+        s.covered = s.covered || covered.has(ref);
+        state.set(obj, s);
       }
     }
 
-    // 3. alwaysVisible — поверх всего.
+    // 3. alwaysVisible — поверх всего (утапливание при этом сохраняется).
     for (const ref of this.manifest.alwaysVisible || []) {
-      for (const obj of this.resolveBodyRef(ref)) obj.visible = true;
+      for (const obj of this.resolveBodyRef(ref)) {
+        const s = state.get(obj) || { hidden: false, covered: false };
+        s.hidden = false;
+        state.set(obj, s);
+      }
     }
+
+    const exposed = new Set();
+    for (const [obj, s] of state) {
+      obj.visible = !s.hidden;
+      const depth = s.covered && !s.hidden ? this.coverInset : 0;
+      for (const mesh of Wardrobe.meshesOf(obj)) {
+        this.materials.setCoverInset(mesh, depth);
+        if (!s.hidden && depth === 0) exposed.add(mesh);
+      }
+    }
+    // Швы с открытыми частями — без утапливания (см. cover.js).
+    this.seams.update((mesh) => exposed.has(mesh));
+  }
+
+  /** Утоплена ли сейчас часть тела (id или имя сетки) — для отладки и проверок. */
+  isCovered(ref) {
+    return this.resolveBodyRef(ref).some((obj) =>
+      Wardrobe.meshesOf(obj).some((mesh) => this.materials.coverInsetOf(mesh) > 0));
   }
 }

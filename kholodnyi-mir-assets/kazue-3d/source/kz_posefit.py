@@ -109,7 +109,7 @@ def _covered_parts(rest_body, rest_garment_meshes):
 
 
 def analyse(arm, out_path=None):
-    garments = MF.GARMENTS + MF.EXTRA_GARMENTS
+    garments = MF.GARMENTS + MF.EXTRA_GARMENTS + MF.STORY_GARMENTS
     body_parts = [o.name for o in K.body_objects()]
     garment_meshes = sorted({m for g in garments for m in g["meshes"]})
     names = body_parts + garment_meshes + ["Hair"]
@@ -137,7 +137,9 @@ def analyse(arm, out_path=None):
             body_strain = {p: _strain(rest_body[p][0], ev[p][0], rest_body[p][2]) for p in body_parts}
             for g in garments:
                 hides = set(g["hides"]) | set(MF.ALWAYS_HIDDEN_FOR_CHECK)
-                inner = [p for p in body_parts if p not in hides and p not in MF.SKIP_FOR_CHECK]
+                folded = MF.FOLDED_ELBOW_POSES.get(pid, [])
+                inner = [p for p in body_parts
+                         if p not in hides and p not in MF.SKIP_FOR_CHECK and p not in folded]
                 if any(m.startswith("Hat") for m in g["meshes"]):
                     inner.append("Hair")
                 w = worst[g["id"]]
@@ -198,6 +200,7 @@ def analyse(arm, out_path=None):
             json.dump({
                 "пороги": {
                     "проступание, вершин": POKE_LIMIT,
+                    "сгиб локтя — не считаются": MF.FOLDED_ELBOW_POSES,
                     "проступание, мин. глубина, м": POKE_DEPTH,
                     "растяжение: во сколько раз сильнее тела под вещью": STRETCH_RATIO,
                     "сжатие: во сколько раз сильнее тела под вещью": SQUASH_RATIO,

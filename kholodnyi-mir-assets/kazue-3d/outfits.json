@@ -1,5 +1,6 @@
 {
   "model": "model/kazue.gltf",
+  "coverInset": 0.006,
   "character": {
     "name": "Кадзуэ Осанаи",
     "summary": "Япония, около 28 лет, специалист по наведению на международном космодроме на Мадагаскаре. Компетентный инженер. Верит, что люди могут работать сообща, не отказываясь от верности своей стране. Облик: прямые чёрные волосы до подбородка, светлая рубашка с закатанными рукавами.",
@@ -119,6 +120,16 @@
     {
       "id": "neck",
       "name": "Украшения"
+    },
+    {
+      "id": "ears",
+      "name": "Гарнитура",
+      "kind": "prop"
+    },
+    {
+      "id": "prop_r",
+      "name": "В правой руке",
+      "kind": "prop"
     }
   ],
   "garments": [
@@ -159,6 +170,14 @@
         "window",
         "draw",
         "sit",
+        "console",
+        "listen",
+        "bedside",
+        "dig",
+        "carry",
+        "radio",
+        "phone",
+        "road",
         "door",
         "hide",
         "apose"
@@ -189,6 +208,14 @@
         "window",
         "draw",
         "sit",
+        "console",
+        "listen",
+        "bedside",
+        "dig",
+        "carry",
+        "radio",
+        "phone",
+        "road",
         "door",
         "hide",
         "apose"
@@ -223,6 +250,14 @@
         "window",
         "draw",
         "sit",
+        "console",
+        "listen",
+        "bedside",
+        "dig",
+        "carry",
+        "radio",
+        "phone",
+        "road",
         "door",
         "hide",
         "apose"
@@ -252,6 +287,14 @@
         "window",
         "draw",
         "sit",
+        "console",
+        "listen",
+        "bedside",
+        "dig",
+        "carry",
+        "radio",
+        "phone",
+        "road",
         "door",
         "hide",
         "apose"
@@ -281,6 +324,14 @@
         "window",
         "draw",
         "sit",
+        "console",
+        "listen",
+        "bedside",
+        "dig",
+        "carry",
+        "radio",
+        "phone",
+        "road",
         "door",
         "hide",
         "apose"
@@ -311,6 +362,14 @@
         "window",
         "draw",
         "sit",
+        "console",
+        "listen",
+        "bedside",
+        "dig",
+        "carry",
+        "radio",
+        "phone",
+        "road",
         "door",
         "hide",
         "apose"
@@ -354,6 +413,14 @@
         "window",
         "draw",
         "sit",
+        "console",
+        "listen",
+        "bedside",
+        "dig",
+        "carry",
+        "radio",
+        "phone",
+        "road",
         "door",
         "hide",
         "apose"
@@ -383,6 +450,14 @@
         "window",
         "draw",
         "sit",
+        "console",
+        "listen",
+        "bedside",
+        "dig",
+        "carry",
+        "radio",
+        "phone",
+        "road",
         "door",
         "hide",
         "apose"
@@ -415,6 +490,14 @@
         "window",
         "draw",
         "sit",
+        "console",
+        "listen",
+        "bedside",
+        "dig",
+        "carry",
+        "radio",
+        "phone",
+        "road",
         "door",
         "hide",
         "apose"
@@ -442,14 +525,22 @@
         "breath",
         "window",
         "draw",
+        "listen",
+        "carry",
+        "radio",
+        "phone",
         "apose"
       ],
       "poseNotes": {
-        "kneel": "сквозь вещь проступает тело (114 вершин); ткань сминается до 37% длины (тело под ней — до 55%)",
-        "sit": "сквозь вещь проступает тело (83 вершин); ткань сминается до 26% длины (тело под ней — до 43%)",
-        "door": "ткань растягивается до 378% длины (тело под ней — до 139%)",
-        "hide": "ткань растягивается до 358% длины (тело под ней — до 167%)",
-        "swim": "в воде — только купальник или бельё; ткань растягивается до 510% длины (тело под ней — до 167%)"
+        "kneel": "сквозь вещь проступает тело (104 вершин); ткань растягивается до 198% длины (тело под ней — до 150%); ткань сминается до 34% длины (тело под ней — до 56%)",
+        "sit": "сквозь вещь проступает тело (79 вершин); ткань сминается до 26% длины (тело под ней — до 42%)",
+        "console": "сквозь вещь проступает тело (79 вершин); ткань сминается до 26% длины (тело под ней — до 42%)",
+        "bedside": "сквозь вещь проступает тело (73 вершин); ткань сминается до 29% длины (тело под ней — до 41%)",
+        "dig": "ткань растягивается до 864% длины (тело под ней — до 139%)",
+        "road": "ткань растягивается до 741% длины (тело под ней — до 139%)",
+        "door": "ткань растягивается до 355% длины (тело под ней — до 138%)",
+        "hide": "ткань растягивается до 339% длины (тело под ней — до 167%)",
+        "swim": "в воде — только купальник или бельё; ткань растягивается до 482% длины (тело под ней — до 168%)"
       }
     },
     {
@@ -471,6 +562,14 @@
         "window",
         "draw",
         "sit",
+        "console",
+        "listen",
+        "bedside",
+        "dig",
+        "carry",
+        "radio",
+        "phone",
+        "road",
         "door",
         "hide",
         "apose"
@@ -493,6 +592,7 @@
         "Under_Top"
       ],
       "requires": [],
+      "hideMode": "hide",
       "poses": [
         "stand",
         "breath",
@@ -500,11 +600,21 @@
         "window",
         "draw",
         "sit",
+        "console",
+        "listen",
+        "bedside",
+        "dig",
+        "carry",
+        "radio",
+        "phone",
+        "road",
         "door",
         "hide",
-        "swim",
         "apose"
-      ]
+      ],
+      "poseNotes": {
+        "swim": "сквозь вещь проступает тело (56 вершин)"
+      }
     },
     {
       "id": "bikini_bottom",
@@ -520,6 +630,7 @@
         "Under_Shorts"
       ],
       "requires": [],
+      "hideMode": "hide",
       "poses": [
         "stand",
         "breath",
@@ -527,6 +638,14 @@
         "window",
         "draw",
         "sit",
+        "console",
+        "listen",
+        "bedside",
+        "dig",
+        "carry",
+        "radio",
+        "phone",
+        "road",
         "door",
         "hide",
         "swim",
@@ -552,6 +671,14 @@
         "window",
         "draw",
         "sit",
+        "console",
+        "listen",
+        "bedside",
+        "dig",
+        "carry",
+        "radio",
+        "phone",
+        "road",
         "door",
         "hide",
         "apose"
@@ -579,6 +706,14 @@
         "window",
         "draw",
         "sit",
+        "console",
+        "listen",
+        "bedside",
+        "dig",
+        "carry",
+        "radio",
+        "phone",
+        "road",
         "door",
         "hide",
         "apose"
@@ -611,6 +746,14 @@
         "window",
         "draw",
         "sit",
+        "console",
+        "listen",
+        "bedside",
+        "dig",
+        "carry",
+        "radio",
+        "phone",
+        "road",
         "door",
         "hide",
         "apose"
@@ -641,6 +784,14 @@
         "window",
         "draw",
         "sit",
+        "console",
+        "listen",
+        "bedside",
+        "dig",
+        "carry",
+        "radio",
+        "phone",
+        "road",
         "door",
         "hide",
         "apose"
@@ -668,12 +819,20 @@
         "window",
         "draw",
         "sit",
+        "console",
+        "listen",
+        "bedside",
+        "dig",
+        "carry",
+        "radio",
+        "phone",
+        "road",
         "door",
         "hide",
         "apose"
       ],
       "poseNotes": {
-        "swim": "в воде — только купальник или бельё"
+        "swim": "в воде — только купальник или бельё; сквозь вещь проступает тело (32 вершин)"
       }
     },
     {
@@ -699,13 +858,382 @@
         "window",
         "draw",
         "sit",
+        "console",
+        "bedside",
+        "carry",
         "door",
         "hide",
         "apose"
       ],
       "poseNotes": {
+        "listen": "сквозь вещь проступает тело (42 вершин)",
+        "dig": "ткань растягивается до 338% длины (тело под ней — до 169%)",
+        "radio": "сквозь вещь проступает тело (36 вершин)",
+        "phone": "сквозь вещь проступает тело (36 вершин)",
+        "road": "ткань растягивается до 285% длины (тело под ней — до 175%)",
         "swim": "в воде — только купальник или бельё"
       }
+    },
+    {
+      "id": "raincoat",
+      "name": "Дождевик",
+      "description": "Прорезиненный плащ ниже колена с поясом, клапанами карманов и крупными пуговицами — для тропических ливней.",
+      "slots": [
+        "outer"
+      ],
+      "meshes": [
+        "Raincoat"
+      ],
+      "hides": [
+        "Body_Torso",
+        "Body_UpperArms",
+        "Body_Forearms",
+        "Under_Top",
+        "Under_Shorts"
+      ],
+      "requires": [],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "console",
+        "listen",
+        "carry",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "bedside": "сквозь вещь проступает тело (64 вершин)",
+        "dig": "ткань растягивается до 380% длины (тело под ней — до 169%)",
+        "radio": "сквозь вещь проступает тело (40 вершин)",
+        "phone": "сквозь вещь проступает тело (49 вершин)",
+        "road": "ткань растягивается до 325% длины (тело под ней — до 175%)",
+        "door": "ткань растягивается до 198% длины (тело под ней — до 152%)",
+        "swim": "в воде — только купальник или бельё"
+      }
+    },
+    {
+      "id": "raincoat_hood",
+      "name": "Капюшон",
+      "description": "Капюшон дождевика поверх волос.",
+      "slots": [
+        "head"
+      ],
+      "meshes": [
+        "Raincoat_Hood"
+      ],
+      "hides": [],
+      "requires": [
+        "raincoat"
+      ],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "console",
+        "listen",
+        "bedside",
+        "dig",
+        "carry",
+        "radio",
+        "road",
+        "door",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "phone": "сквозь вещь проступает тело (55 вершин)",
+        "swim": "в воде — только купальник или бельё; сквозь вещь проступает тело (32 вершин)"
+      }
+    },
+    {
+      "id": "work_jacket",
+      "name": "Рабочая куртка",
+      "description": "Послевоенная куртка из выцветшего синего твила, до бедра, с манжетами и нагрудными карманами — как у инженеров площадки.",
+      "slots": [
+        "outer"
+      ],
+      "meshes": [
+        "WorkJacket"
+      ],
+      "hides": [
+        "Body_Torso",
+        "Body_UpperArms",
+        "Body_Forearms",
+        "Under_Top"
+      ],
+      "requires": [],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "console",
+        "listen",
+        "dig",
+        "carry",
+        "radio",
+        "road",
+        "door",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "bedside": "сквозь вещь проступает тело (39 вершин)",
+        "phone": "сквозь вещь проступает тело (31 вершин)",
+        "swim": "в воде — только купальник или бельё; сквозь вещь проступает тело (57 вершин)"
+      }
+    },
+    {
+      "id": "kimono",
+      "name": "Кимоно",
+      "description": "Тёмное индиго, сакура и волны сэйгаиха у подола и на рукавах-тамото, белый воротник нижнего кимоно.",
+      "slots": [
+        "top",
+        "bottom"
+      ],
+      "meshes": [
+        "Kimono"
+      ],
+      "hides": [
+        "Body_Torso",
+        "Body_UpperArms",
+        "Body_Forearms",
+        "Body_Legs",
+        "Under_Top",
+        "Under_Shorts"
+      ],
+      "requires": [],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "console",
+        "carry",
+        "radio",
+        "phone",
+        "apose"
+      ],
+      "poseNotes": {
+        "listen": "сквозь вещь проступает тело (64 вершин)",
+        "bedside": "сквозь вещь проступает тело (34 вершин)",
+        "dig": "ткань растягивается до 727% длины (тело под ней — до 169%)",
+        "road": "ткань растягивается до 693% длины (тело под ней — до 175%)",
+        "door": "ткань растягивается до 328% длины (тело под ней — до 152%)",
+        "hide": "ткань растягивается до 291% длины (тело под ней — до 177%)",
+        "swim": "в воде — только купальник или бельё; ткань растягивается до 530% длины (тело под ней — до 260%)"
+      }
+    },
+    {
+      "id": "obi",
+      "name": "Оби",
+      "description": "Золотистая парча с узором «кикко», бант о-тайко на спине, розовое обиагэ и красный шнур обидзимэ.",
+      "slots": [
+        "waist"
+      ],
+      "meshes": [
+        "Obi"
+      ],
+      "hides": [],
+      "requires": [
+        "kimono"
+      ],
+      "poses": [
+        "stand",
+        "breath",
+        "kneel",
+        "window",
+        "draw",
+        "sit",
+        "console",
+        "dig",
+        "carry",
+        "radio",
+        "phone",
+        "road",
+        "door",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "listen": "сквозь вещь проступает тело (53 вершин)",
+        "bedside": "сквозь вещь проступает тело (40 вершин)",
+        "swim": "в воде — только купальник или бельё"
+      }
+    },
+    {
+      "id": "tabi_zori",
+      "name": "Таби и дзори",
+      "description": "Белые носки таби и сандалии дзори с бордовыми ремешками-ханао.",
+      "slots": [
+        "feet"
+      ],
+      "meshes": [
+        "TabiZori"
+      ],
+      "hides": [
+        "Body_Feet"
+      ],
+      "requires": [],
+      "poses": [
+        "stand",
+        "breath",
+        "window",
+        "draw",
+        "sit",
+        "console",
+        "listen",
+        "dig",
+        "carry",
+        "radio",
+        "phone",
+        "road",
+        "door",
+        "hide",
+        "apose"
+      ],
+      "poseNotes": {
+        "kneel": "уходит под пол на 13 мм",
+        "bedside": "уходит под пол на 13 мм",
+        "swim": "в воде — только купальник или бельё"
+      }
+    },
+    {
+      "id": "pencil",
+      "name": "Карандаш",
+      "description": "Пишет в журнале смены, ведёт линию по чертежу.",
+      "slots": [
+        "prop_r"
+      ],
+      "meshes": [
+        "Pencil"
+      ],
+      "poses": [
+        "draw",
+        "console"
+      ],
+      "hides": [],
+      "requires": [],
+      "autoRemove": true
+    },
+    {
+      "id": "headset",
+      "name": "Гарнитура",
+      "description": "Наушники диспетчера с микрофоном на штанге.",
+      "slots": [
+        "ears"
+      ],
+      "meshes": [
+        "Headset"
+      ],
+      "poses": [
+        "console",
+        "sit",
+        "draw",
+        "window",
+        "stand",
+        "breath",
+        "apose"
+      ],
+      "hides": [],
+      "requires": [],
+      "autoRemove": true
+    },
+    {
+      "id": "handset",
+      "name": "Телефонная трубка",
+      "description": "Карболитовая трубка с витым шнуром (карточка 39).",
+      "slots": [
+        "prop_r"
+      ],
+      "meshes": [
+        "Handset"
+      ],
+      "poses": [
+        "phone"
+      ],
+      "hides": [],
+      "requires": [],
+      "autoRemove": true
+    },
+    {
+      "id": "radio_mic",
+      "name": "Тангента рации",
+      "description": "Ручной микрофон с витым шнуром к поясу (карточка 28).",
+      "slots": [
+        "prop_r"
+      ],
+      "meshes": [
+        "RadioMic"
+      ],
+      "poses": [
+        "radio"
+      ],
+      "hides": [],
+      "requires": [],
+      "autoRemove": true
+    },
+    {
+      "id": "shovel",
+      "name": "Лопата",
+      "description": "Штыковая лопата с деревянным черенком (карточка 33).",
+      "slots": [
+        "prop_r"
+      ],
+      "meshes": [
+        "Shovel"
+      ],
+      "poses": [
+        "dig"
+      ],
+      "hides": [],
+      "requires": [],
+      "autoRemove": true
+    },
+    {
+      "id": "archive_box",
+      "name": "Архивный ящик",
+      "description": "Картонный ящик с верёвочной ручкой и ярлыком (карточка 33).",
+      "slots": [
+        "prop_r"
+      ],
+      "meshes": [
+        "ArchiveBox"
+      ],
+      "poses": [
+        "carry"
+      ],
+      "hides": [],
+      "requires": [],
+      "autoRemove": true
+    },
+    {
+      "id": "flashlight",
+      "name": "Фонарь",
+      "description": "Армейский фонарь в оливковой краске (карточка 18).",
+      "slots": [
+        "prop_r"
+      ],
+      "meshes": [
+        "Flashlight"
+      ],
+      "poses": [
+        "road"
+      ],
+      "hides": [],
+      "requires": [],
+      "autoRemove": true
     }
   ],
   "outfits": [
@@ -750,6 +1278,48 @@
         "belt",
         "gloves",
         "boots"
+      ]
+    },
+    {
+      "id": "rain",
+      "name": "Под ливнем",
+      "source": "библия: тропические ливни на Мадагаскаре",
+      "description": "Дождевик с капюшоном поверх рубашки и брюк, рабочие ботинки.",
+      "garments": [
+        "shirt",
+        "trousers",
+        "boots",
+        "raincoat",
+        "raincoat_hood"
+      ],
+      "variants": {
+        "shirt": "white"
+      }
+    },
+    {
+      "id": "postwar",
+      "name": "Рабочая куртка",
+      "source": "библия: рабочие куртки инженеров площадки",
+      "description": "Послевоенная рабочая куртка, светлая рубашка, тёмные брюки, ботинки.",
+      "garments": [
+        "shirt",
+        "trousers",
+        "boots",
+        "work_jacket"
+      ],
+      "variants": {
+        "shirt": "white"
+      }
+    },
+    {
+      "id": "court",
+      "name": "Аудиенция при дворе",
+      "source": "библия: Кадзуэ просит императора о частном разговоре",
+      "description": "Кимоно с узором у подола, парчовый оби с о-тайко, таби и дзори.",
+      "garments": [
+        "kimono",
+        "obi",
+        "tabi_zori"
       ]
     },
     {
@@ -844,17 +1414,89 @@
     {
       "id": "window",
       "name": "У окна (кадр 07)",
-      "clip": "Pose_Window"
+      "clip": "Pose_Window",
+      "expression": "smile"
     },
     {
       "id": "draw",
       "name": "Над чертежом (кадр 04)",
-      "clip": "Pose_Draw"
+      "clip": "Pose_Draw",
+      "props": [
+        "pencil"
+      ],
+      "expression": "focus"
     },
     {
       "id": "sit",
       "name": "Сидит за столом (кадр 04)",
-      "clip": "Pose_Sit"
+      "clip": "Pose_Sit",
+      "expression": "downcast"
+    },
+    {
+      "id": "console",
+      "name": "За пультом",
+      "clip": "Pose_Console",
+      "props": [
+        "headset",
+        "pencil"
+      ],
+      "expression": "focus"
+    },
+    {
+      "id": "listen",
+      "name": "Слушает у двери (карточка 24)",
+      "clip": "Pose_Listen",
+      "expression": "listen"
+    },
+    {
+      "id": "bedside",
+      "name": "У кровати (карточка 23)",
+      "clip": "Pose_Bedside",
+      "expression": "calm"
+    },
+    {
+      "id": "dig",
+      "name": "Копает (карточка 33)",
+      "clip": "Pose_Dig",
+      "props": [
+        "shovel"
+      ],
+      "expression": "focus"
+    },
+    {
+      "id": "carry",
+      "name": "Несёт ящик (карточка 33)",
+      "clip": "Pose_Carry",
+      "props": [
+        "archive_box"
+      ]
+    },
+    {
+      "id": "radio",
+      "name": "По рации (карточка 28)",
+      "clip": "Pose_Radio",
+      "props": [
+        "radio_mic"
+      ],
+      "expression": "speak"
+    },
+    {
+      "id": "phone",
+      "name": "У телефона (карточка 39)",
+      "clip": "Pose_Phone",
+      "props": [
+        "handset"
+      ],
+      "expression": "listen"
+    },
+    {
+      "id": "road",
+      "name": "Дорога под холмом (карточка 18)",
+      "clip": "Pose_Road",
+      "props": [
+        "flashlight"
+      ],
+      "expression": "listen"
     },
     {
       "id": "door",
@@ -879,6 +1521,79 @@
       "clip": "Pose_A"
     }
   ],
+  "expressions": [
+    {
+      "id": "calm",
+      "name": "Спокойное",
+      "source": "кадр 06 — обычное лицо",
+      "textures": {
+        "Face_Eyes": "model/textures/face_eyes.png",
+        "Face_Brows": "model/textures/face_brows.png",
+        "Face_Mouth": "model/textures/face_mouth.png"
+      }
+    },
+    {
+      "id": "smile",
+      "name": "Улыбка",
+      "source": "кадр 07 — лёгкая улыбка",
+      "textures": {
+        "Face_Eyes": "model/textures/face_eyes_smile.png",
+        "Face_Brows": "model/textures/face_brows_smile.png",
+        "Face_Mouth": "model/textures/face_mouth_smile.png"
+      }
+    },
+    {
+      "id": "listen",
+      "name": "Прислушивается",
+      "source": "карточка 24 — слушает у двери",
+      "textures": {
+        "Face_Eyes": "model/textures/face_eyes_listen.png",
+        "Face_Brows": "model/textures/face_brows_listen.png",
+        "Face_Mouth": "model/textures/face_mouth.png"
+      }
+    },
+    {
+      "id": "downcast",
+      "name": "Взгляд вниз",
+      "source": "кадр 04 — опущенный взгляд",
+      "textures": {
+        "Face_Eyes": "model/textures/face_eyes_downcast.png",
+        "Face_Brows": "model/textures/face_brows_downcast.png",
+        "Face_Mouth": "model/textures/face_mouth_downcast.png"
+      }
+    },
+    {
+      "id": "focus",
+      "name": "Сосредоточенное",
+      "source": "работа за пультом, карточки 12–14",
+      "textures": {
+        "Face_Eyes": "model/textures/face_eyes_focus.png",
+        "Face_Brows": "model/textures/face_brows_focus.png",
+        "Face_Mouth": "model/textures/face_mouth.png"
+      }
+    },
+    {
+      "id": "speak",
+      "name": "Говорит",
+      "source": "переговоры по рации, карточка 28",
+      "textures": {
+        "Face_Eyes": "model/textures/face_eyes.png",
+        "Face_Brows": "model/textures/face_brows_speak.png",
+        "Face_Mouth": "model/textures/face_mouth_speak.png"
+      }
+    },
+    {
+      "id": "closed",
+      "name": "Глаза закрыты",
+      "source": "сон / вслушивается с закрытыми глазами",
+      "textures": {
+        "Face_Eyes": "model/textures/face_eyes_closed.png",
+        "Face_Brows": "model/textures/face_brows_closed.png",
+        "Face_Mouth": "model/textures/face_mouth.png"
+      }
+    }
+  ],
+  "defaultExpression": "calm",
   "defaultOutfit": "canteen",
   "defaultPose": "stand"
 }

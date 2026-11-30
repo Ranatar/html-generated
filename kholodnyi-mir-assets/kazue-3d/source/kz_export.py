@@ -158,6 +158,21 @@ OUTFITS_FOR_PREVIEW = {
     "beach": ["Outfit_BikiniTop", "Outfit_BikiniBottom", "Outfit_Hat", "Outfit_Sandals"],
     "home": ["Outfit_Cardigan", "Outfit_HomeTrousers", "Outfit_Slippers"],
     "labcoat": ["Outfit_Shirt", "Outfit_Trousers", "Outfit_Shoes", "Outfit_LabCoat"],
+    "rain": ["Outfit_Shirt", "Outfit_Trousers", "Outfit_Boots", "Outfit_Raincoat", "Outfit_RaincoatHood"],
+    "postwar": ["Outfit_Shirt", "Outfit_Trousers", "Outfit_Boots", "Outfit_WorkJacket"],
+    "court": ["Outfit_Kimono", "Outfit_Obi", "Outfit_TabiZori"],
+}
+
+# Позы с реквизитом для превью: в «Ночной смене», с реквизитом позы
+PROP_POSES_FOR_PREVIEW = {
+    "Pose_Console": ["Outfit_Prop_Headset", "Outfit_Prop_Pencil"],
+    "Pose_Listen": [],
+    "Pose_Bedside": [],
+    "Pose_Dig": ["Outfit_Prop_Shovel"],
+    "Pose_Carry": ["Outfit_Prop_ArchiveBox"],
+    "Pose_Radio": ["Outfit_Prop_RadioMic"],
+    "Pose_Phone": ["Outfit_Prop_Handset"],
+    "Pose_Road": ["Outfit_Prop_Flashlight"],
 }
 
 
@@ -182,3 +197,12 @@ def preview_renders(out_dir, arm, cols):
         PS.POSE_BUILDERS["Pose_Stand"](arm)
         PV.render_view(os.path.join(out_dir, "%s_face.png" % outfit), (0.35, -1.15, 1.48),
                        (0, 0, 1.45), lens=100)
+    for pose, props in PROP_POSES_FOR_PREVIEW.items():
+        visible = OUTFITS_FOR_PREVIEW["canteen"] + props
+        for name, col in cols.items():
+            if name.startswith("Outfit_"):
+                col.hide_render = name not in visible
+                col.hide_viewport = name not in visible
+        PS.POSE_BUILDERS[pose](arm)
+        PV.render_view(os.path.join(out_dir, "props_%s_34.png" % pose), (1.6, -2.6, 1.15), (0, -0.1, 0.80),
+                       lens=50)

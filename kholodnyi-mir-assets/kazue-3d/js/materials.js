@@ -1,10 +1,17 @@
 // Материалы: замена исходных PBR-материалов glTF на toon (MeshToonMaterial)
-// и обратно, каркас, толщина контура, смена текстур вариантов одежды.
+// и обратно, каркас, толщина контура, смена текстур (варианты одежды,
+// выражения лица) и утапливание частей тела под одеждой.
 //
 // Каждая сетка держит пару материалов: исходный (из glTF) и toon-двойник.
 // Двойник создаётся один раз на исходный материал (общий для всех сеток,
 // которые этот материал разделяют), так что смена варианта текстуры
 // правится в одном месте и видна в обоих режимах.
+//
+// Исключение — сетки частей тела, которые одежда может укрыть (CONTRACT.md, «Тело под одеждой»).
+// У каждой из них собственные копии материалов (и PBR, и toon) с «утапливанием»:
+// вершины в шейдере сдвигаются внутрь вдоль скиннингованной нормали, чтобы кожа
+// под тканью не проступала, но в вырезах и манжетах тело оставалось на месте.
+// Глубина — uniform, общий для обеих копий сетки; меняется без перекомпиляции.
 
 import * as THREE from '../vendor/three/build/three.module.js';
 
@@ -67,6 +74,33 @@ function makeToonTwin(source, gradientMap) {
   return toon;
 }
 
+/** Ключ программы для материалов с утапливанием: их шейдер отличается от обычного. */
+const COVER_INSET_PROGRAM_KEY = 'kazue-cover-inset-v2';
+
+/**
+ * Встраивает утапливание в шейдер материала. uniform — объект { value: метры
+ * в локальных единицах сетки }, общий для всех материалов одной сетки.
+ *
+ * После <skinning_vertex> в transformed — скиннингованная позиция, а в objectNormal
+ * (его считает <skinnormal_vertex> раньше) — скиннингованная нормаль; обе в локальных
+ * координатах сетки. У сетки без скелета include ничего не делает, сдвиг всё равно верный.
+ *
+ * coverWeight — вершинный множитель глубины 0…1 (cover.js): у шва с открытой
+ * соседней частью тела он гасит сдвиг, чтобы по шву не открылась щель.
+ */
+function installCoverInset(material, uniform) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uCoverInset = uniform;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uCoverInset;\nattribute float coverWeight;')
+      .replace('#include <skinning_vertex>',
+        '#include <skinning_vertex>\n\ttransformed -= normalize( objectNormal ) * ( uCoverInset * coverWeight );');
+  };
+  // Без своего ключа three отдал бы этому материалу уже собранную программу
+  // обычного материала того же типа (и наоборот) — и onBeforeCompile не сработал бы.
+  material.customProgramCacheKey = () => COVER_INSET_PROGRAM_KEY;
+}
+
 export class MaterialManager {
   constructor(root) {
     this.root = root;
@@ -88,6 +122,8 @@ export class MaterialManager {
     this.textureCache = new Map();
     /** Имя материала → метка последнего запроса смены текстуры. */
     this.pendingTexture = new Map();
+    /** Сетка части тела → { uniform, scale, materials } — утапливание под одеждой. */
+    this.coverStates = new Map();
 
     this.collect();
     this.apply();
@@ -106,6 +142,70 @@ export class MaterialManager {
       }
       this.meshOriginals.set(obj, obj.material);
     });
+  }
+
+  /**
+   * Готовит сетки к утапливанию: каждой — свои копии материалов (PBR и toon)
+   * со встроенным сдвигом. Повторный вызов для той же сетки ничего не делает.
+   * Копии регистрируются как обычные пары, поэтому режимы, каркас, толщина контура
+   * и варианты текстур (поиск по имени материала) работают с ними как с прочими.
+   */
+  enableCoverInset(meshes) {
+    let changed = false;
+    for (const mesh of meshes) {
+      if (!mesh.isMesh || this.coverStates.has(mesh)) continue;
+      const source = this.meshOriginals.get(mesh);
+      if (!source) continue;
+
+      // Глубина задаётся в метрах мира, а сдвигается в локальных единицах сетки.
+      mesh.updateWorldMatrix(true, false);
+      const scale = mesh.matrixWorld.getMaxScaleOnAxis() || 1;
+      const uniform = { value: 0 };
+      const own = [];
+
+      const copy = (material) => {
+        const original = material.clone();
+        original.name = material.name;
+        installCoverInset(original, uniform);
+        const toon = makeToonTwin(original, this.gradientMap);
+        installCoverInset(toon, uniform);
+        this.pairs.set(original.uuid, { original, toon });
+        // «Как в модели» — текстура исходного материала из glTF, а не текущая.
+        const modelMap = this.originalMaps.has(material.uuid) ? this.originalMaps.get(material.uuid) : material.map;
+        this.originalMaps.set(original.uuid, modelMap || null);
+        own.push(original, toon);
+        return original;
+      };
+
+      this.meshOriginals.set(mesh, Array.isArray(source) ? source.map(copy) : copy(source));
+      this.coverStates.set(mesh, { uniform, scale, materials: own });
+      changed = true;
+    }
+    if (changed) this.apply();
+  }
+
+  /**
+   * Глубина утапливания сетки в метрах (0 — не утоплена). У утопленной сетки
+   * контур выключен: OutlineEffect строит обводку по неутопленной форме,
+   * и она проступила бы сквозь ткань.
+   */
+  setCoverInset(mesh, depth) {
+    const state = this.coverStates.get(mesh);
+    if (!state) return false;
+    const inset = depth > 0 ? depth : 0;
+    state.uniform.value = inset / state.scale;
+    for (const material of state.materials) {
+      material.userData.outlineParameters = Object.assign(material.userData.outlineParameters || {}, {
+        visible: inset === 0
+      });
+    }
+    return true;
+  }
+
+  /** Текущая глубина утапливания сетки в метрах (для отладки и проверок). */
+  coverInsetOf(mesh) {
+    const state = this.coverStates.get(mesh);
+    return state ? state.uniform.value * state.scale : 0;
   }
 
   /** Все материалы обоих наборов — для массовых правок. */
@@ -177,6 +277,10 @@ export class MaterialManager {
     return found;
   }
 
+  hasMaterial(name) {
+    return this.findByName(name).length > 0;
+  }
+
   loadTexture(url) {
     if (!this.textureCache.has(url)) {
       const promise = this.textureLoader.loadAsync(url).then((texture) => {
@@ -204,7 +308,7 @@ export class MaterialManager {
   async setMaterialTexture(materialName, url) {
     const pairs = this.findByName(materialName);
     if (pairs.length === 0) {
-      console.warn(`[materials] Материал «${materialName}» не найден в модели — вариант не применён`);
+      console.warn(`[materials] Материал «${materialName}» не найден в модели — текстура не применена`);
       return false;
     }
     // Если пользователь быстро щёлкает варианты, побеждает последний запрос,

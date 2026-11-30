@@ -1,7 +1,10 @@
 // Позы: клипы анимации glTF через AnimationMixer с плавным переходом.
 //
-// Поза в манифесте: { "id", "name", "clip", "loop"?, "floor"? }.
-//  - "floor": false — поза без опоры на пол (плавание): просмотрщик скрывает пол.
+// Поза в манифесте: { "id", "name", "clip", "loop"?, "floor"?, "props"?, "expression"? }.
+//  - "floor": false — поза без опоры на пол (плавание): просмотрщик скрывает пол;
+//  - "props": [id вещей-реквизита] — надеваются вместе с позой (CONTRACT.md, «Реквизит»);
+//  - "expression": id выражения — выставляется при выборе позы (п. 2).
+//    Реквизит и выражение применяет main.js (enterPose); здесь они только хранятся.
 //  - без loop: клип проигрывается один раз и держит последний кадр
 //    (LoopOnce + clampWhenFinished) — подходит и для клипов из одного кадра;
 //  - "loop": true — зацикленный клип (например, дыхание), LoopRepeat.
@@ -27,6 +30,8 @@ export class PoseController {
         clip: spec.clip,
         loop: !!spec.loop,
         floor: spec.floor !== false,
+        props: Array.isArray(spec.props) ? spec.props : [],
+        expression: typeof spec.expression === 'string' ? spec.expression : null,
         available: !!clip
       };
       this.poses.push(pose);
@@ -77,6 +82,11 @@ export class PoseController {
     this.currentId = id;
     for (const listener of this.listeners) listener(this.poses.find((p) => p.id === id));
     return true;
+  }
+
+  /** Описание позы по id (или null). */
+  pose(id) {
+    return this.poses.find((p) => p.id === id) || null;
   }
 
   /** Подписка на смену позы: listener(pose). */
