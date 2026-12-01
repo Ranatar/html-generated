@@ -1,0 +1,9 @@
+{
+  "name": "trivid",
+  "displayName": "Тривид",
+  "description": "Объём по трём видам: предпросмотр поворота и лист направлений из спрайта 2N×2N в раскладке Тривида.",
+  "version": "1.0.0",
+  "author": { "name": "Ranatar" },
+  "categories": ["Scripts"],
+  "contributes": { "scripts": [{ "path": "./trivid.lua" }] }
+}
