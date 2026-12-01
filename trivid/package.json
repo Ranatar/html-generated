@@ -1,15 +1,19 @@
 {
   "name": "trivid",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Тривид — объём по трём видам: редактор и рендер пиксельных спрайтов",
   "private": true,
   "license": "SEE LICENSE IN ../LICENSE",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test test/core.test.mjs",
+    "test": "node --test test/core.test.mjs test/golden.test.mjs",
+    "golden:update": "UPDATE=1 node --test test/golden.test.mjs",
+    "compat": "eslint --no-eslintrc -c compat.eslintrc.json src --ext .js",
     "sheets": "node cli.mjs"
   },
   "devDependencies": {
-    "esbuild": "^0.24.0"
+    "esbuild": "^0.24.0",
+    "eslint": "^8.57.0",
+    "eslint-plugin-compat": "^4.2.0"
   }
 }

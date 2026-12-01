@@ -8,247 +8,330 @@
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: мастерская — точно, сухо; инструмент открыт посреди работы.
-   IDEA: чертёжный лист в трёх проекциях (вид сверху над фронтальным, профиль справа).
-   PICTURE: сам холст трёх видов и живой спрайт рядом.
+   IDEA: чертёжный лист в трёх проекциях, объём в пустой четверти листа.
+   PICTURE: сам холст и живой спрайт с восемью ракурсами.
    COLOUR and TYPE: графит, серая клетка прозрачности, один киноварный акцент; Golos Text.
-   LAYOUT: инструменты слева, лист в центре, предпросмотр и вкладки справа; на узком — столбиком. */
-:root{color-scheme:light;--bg:#e7e5e0;--panel:#f5f4f1;--line:#cfccc4;--ink:#1b1d21;--mute:#62656c;--acc:#c8432b;--accbg:#f6d9d2;--btn:#e9e7e2;--sheet:#d9d6cf}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#16181c;--panel:#1f2227;--line:#30343b;--ink:#e6e4df;--mute:#9a9ea6;--acc:#ef6a4c;--accbg:#3a221d;--btn:#272b31;--sheet:#24272d}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#16181c;--panel:#1f2227;--line:#30343b;--ink:#e6e4df;--mute:#9a9ea6;--acc:#ef6a4c;--accbg:#3a221d;--btn:#272b31;--sheet:#24272d}
+   LAYOUT: строка меню; слева инструменты и палитра; лист в центре; справа сворачиваемая панель. */
+:root{color-scheme:light;--bg:#e7e5e0;--panel:#f5f4f1;--line:#cfccc4;--ink:#1b1d21;--mute:#62656c;--acc:#c8432b;--accbg:#f6d9d2;--btn:#e9e7e2;--sheet:#d9d6cf;--pop:#fbfaf8}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#16181c;--panel:#1f2227;--line:#30343b;--ink:#e6e4df;--mute:#9a9ea6;--acc:#ef6a4c;--accbg:#3a221d;--btn:#272b31;--sheet:#24272d;--pop:#262a30}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#16181c;--panel:#1f2227;--line:#30343b;--ink:#e6e4df;--mute:#9a9ea6;--acc:#ef6a4c;--accbg:#3a221d;--btn:#272b31;--sheet:#24272d;--pop:#262a30}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Golos Text",system-ui,sans-serif;overflow-x:clip}
-header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:10px max(1.6vw,12px) 4px}
-h1{font-size:22px;line-height:1.05;margin:0;font-weight:700}
-header p{margin:0;color:var(--mute);font-size:14px;flex:1}
-header .b{height:32px}
-.app{display:grid;grid-template-columns:58px minmax(0,1fr) 380px;gap:10px;padding:6px max(1.6vw,12px) 14px;height:calc(100vh - 50px);min-height:660px}
-.tools{display:flex;flex-direction:column;gap:5px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;overflow:auto}
-.tools hr{width:100%;border:0;border-top:1px solid var(--line);margin:2px 0}
-.tb{width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid transparent;border-radius:8px;background:var(--btn);color:var(--ink);cursor:pointer;padding:0;font:600 13px "Golos Text",sans-serif}
-.tb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.tb[aria-pressed=true]{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
-.tb:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.center{display:flex;flex-direction:column;gap:8px;min-height:0}
-.sheet{flex:1;min-height:300px;background:var(--sheet);border:1px solid var(--line);border-radius:10px;position:relative;overflow:hidden}
-#ed{position:absolute;inset:0;touch-action:none;cursor:crosshair;display:block}
-.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 9px}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Golos Text",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,select,input{font:inherit}
+.hide{display:none!important}
+/* строка меню */
+.menubar{display:flex;align-items:center;gap:2px;padding:4px 10px;border-bottom:1px solid var(--line);background:var(--panel);flex:none;position:relative;z-index:20}
+.brand{font-weight:700;font-size:16px;margin-right:10px;letter-spacing:.01em}
+.brand i{font-style:normal;color:var(--acc)}
+.mb{height:30px;border:0;background:none;color:var(--ink);padding:0 10px;border-radius:6px;cursor:pointer;font-weight:500}
+.mb:hover,.mb[aria-expanded=true]{background:var(--btn)}
+.drop{position:absolute;top:100%;margin-top:2px;min-width:250px;background:var(--pop);border:1px solid var(--line);border-radius:9px;padding:5px;box-shadow:0 10px 30px rgba(0,0,0,.22);display:flex;flex-direction:column}
+.drop button{display:flex;justify-content:space-between;gap:20px;text-align:left;border:0;background:none;color:var(--ink);padding:6px 10px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.drop button:hover,.drop button:focus-visible{background:var(--accbg);color:var(--acc);outline:0}
+.drop button kbd{color:var(--mute)}
+.drop hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.pname{height:28px;border:1px solid transparent;background:none;color:var(--ink);border-radius:6px;padding:0 8px;width:200px;margin-left:10px;font-weight:500}
+.pname:hover,.pname:focus{border-color:var(--line);background:var(--btn)}
 .grow{flex:1}
-.pal{display:flex;flex-wrap:wrap;gap:4px}
-.sw{width:26px;height:26px;border-radius:6px;border:2px solid var(--line);cursor:pointer;padding:0;font:600 11px "Golos Text",sans-serif;color:#fff;text-shadow:0 0 2px #000}
-.sw[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--accbg)}
-button.b,select,input[type=number],input[type=text]{height:34px;border:1px solid var(--line);background:var(--btn);color:var(--ink);border-radius:7px;padding:0 9px;font:500 14px "Golos Text",sans-serif}
+kbd{font:600 11.5px "Golos Text",sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--btn);white-space:nowrap;color:var(--ink)}
+.drop kbd{border:0;background:none;padding:0;font-weight:500}
+/* раскладка */
+.app{flex:1;display:grid;grid-template-columns:112px minmax(0,1fr) 372px;gap:8px;padding:8px 10px 8px;min-height:0}
+.app.collapsed{grid-template-columns:112px minmax(0,1fr) 0}
+.app.collapsed .side{display:none}
+.left{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px}
+.tools{display:grid;grid-template-columns:repeat(2,46px);gap:4px;justify-content:center}
+.tb{width:46px;height:40px;display:grid;place-items:center;border:1px solid transparent;border-radius:8px;background:var(--btn);color:var(--ink);cursor:pointer;padding:0}
+.tb svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tb[aria-pressed=true]{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
+.left hr{width:100%;border:0;border-top:1px solid var(--line);margin:0}
+.cur2{position:relative;width:62px;height:48px;margin:2px auto 0}
+.cur2 .c1,.cur2 .c2{position:absolute;width:34px;height:34px;border-radius:7px;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
+.cur2 .c1{left:0;top:0;z-index:1}.cur2 .c2{right:0;bottom:0}
+.cur2 .c2.none{background:repeating-linear-gradient(45deg,#aaa 0 4px,#ddd 4px 8px)}
+.pal{display:grid;grid-template-columns:repeat(4,22px);gap:3px;justify-content:center}
+.sw{width:22px;height:22px;border-radius:5px;border:2px solid transparent;box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.sw.c2m{outline:2px dashed var(--mute);outline-offset:1px}
+.palbtns{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+.mini{height:28px;min-width:28px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--btn);color:var(--ink);cursor:pointer;font-weight:600;font-size:12.5px}
+.mini[aria-pressed=true]{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
+input[type=color].pc{width:100%;height:28px;border:1px solid var(--line);border-radius:6px;padding:1px;background:var(--btn);cursor:pointer}
+.center{display:flex;flex-direction:column;gap:6px;min-height:0}
+.ctx{display:flex;flex-wrap:wrap;row-gap:4px;gap:6px;align-items:center;min-height:40px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 8px}
+.ctx .lbl{font-weight:600;margin-right:4px}
+.ctx .sep{width:1px;align-self:stretch;background:var(--line);margin:2px 2px}
+.sheet{flex:1;min-height:260px;background:var(--sheet);border:1px solid var(--line);border-radius:10px;position:relative;overflow:hidden;color:var(--ink)}
+#ed{position:absolute;inset:0;touch-action:none;cursor:crosshair;display:block}
+.status{display:flex;gap:14px;color:var(--mute);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;padding:0 4px;min-height:18px}
+.status b{color:var(--ink);font-weight:600}
+.status span{overflow:hidden;text-overflow:ellipsis}
+button.b,select,input[type=number],input[type=text]{height:30px;border:1px solid var(--line);background:var(--btn);color:var(--ink);border-radius:7px;padding:0 8px;font-weight:500;font-size:13.5px}
 button.b{cursor:pointer;white-space:nowrap}
 button.b:hover{border-color:var(--mute)}
 button.b.acc{background:var(--acc);border-color:var(--acc);color:#fff}
 button.b[aria-pressed=true]{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
-input[type=number]{width:62px;padding:0 4px}
-input[type=color]{width:34px;height:34px;border:1px solid var(--line);border-radius:7px;padding:2px;background:var(--btn);cursor:pointer}
-.status{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.side{display:flex;flex-direction:column;gap:10px;min-height:0}
-.side>.card:first-child{flex:none}
-.panes{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:4px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.card h2{font-size:14px;margin:12px 0 6px;font-weight:600}.card h2:first-child{margin-top:2px}
-.pv{position:relative;aspect-ratio:1;width:min(100%,46vh);margin:0 auto;border-radius:8px;overflow:hidden;cursor:grab;touch-action:none;background:#999}
+input[type=number]{width:58px;padding:0 4px}
+input[type=color]{width:30px;height:30px;border:1px solid var(--line);border-radius:7px;padding:2px;background:var(--btn);cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* правая панель */
+.side{display:flex;flex-direction:column;gap:8px;min-height:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.card h2{font-size:13.5px;margin:12px 0 5px;font-weight:600}.card h2:first-child{margin-top:2px}
+.pvcard{flex:none}
+.pv{position:relative;aspect-ratio:1;width:min(100%,40vh);margin:0 auto;border-radius:8px;overflow:hidden;cursor:grab;touch-action:none;background:#999}
 .pv canvas{position:absolute;inset:0;width:100%;height:100%}
-.pv.vox{cursor:cell}
-.row{display:grid;grid-template-columns:104px minmax(0,1fr) 46px;gap:8px;align-items:center;margin:5px 0;font-size:13.5px}
+.pv.vox{cursor:cell}.pv.light{cursor:crosshair}
+.pvbar{display:flex;align-items:center;gap:5px;margin-top:6px;flex-wrap:wrap}
+.strip{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-top:6px}
+.strip button{aspect-ratio:1;border:1px solid var(--line);border-radius:6px;background:#9a9a9a;padding:0;cursor:pointer;position:relative;overflow:hidden}
+.strip button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.strip canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
+.strip span{position:absolute;left:2px;bottom:0;font:600 9.5px "Golos Text",sans-serif;color:#fff;text-shadow:0 0 2px #000}
+.tabs{display:flex;gap:3px}
+.tabs button{flex:1;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--btn);color:var(--ink);cursor:pointer;font-weight:500;font-size:13px;padding:0 4px}
+.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.panes{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:4px}
+.row{display:grid;grid-template-columns:108px minmax(0,1fr) 44px;gap:8px;align-items:center;margin:4px 0;font-size:13px}
 .row output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
 .row input[type=range]{width:100%;accent-color:var(--acc)}
-.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:5px 0}
-.seg button{flex:1 1 auto;height:34px;border:0;background:var(--btn);color:var(--ink);font:500 13px "Golos Text",sans-serif;cursor:pointer;border-left:1px solid var(--line);padding:0 8px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:4px 0}
+.seg button{flex:1 1 auto;height:30px;border:0;background:var(--btn);color:var(--ink);font-size:12.5px;font-weight:500;cursor:pointer;border-left:1px solid var(--line);padding:0 7px}
 .seg button:first-child{border-left:0}
 .seg button[aria-pressed=true]{background:var(--accbg);color:var(--acc);font-weight:600}
-.chk{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:5px 0;flex-wrap:wrap}
-.chk input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ctx .seg{margin:0}
+.chk{display:flex;align-items:center;gap:7px;font-size:13px;margin:4px 0;flex-wrap:wrap}
+label.chk{flex-wrap:nowrap}
+.chk input[type=checkbox]{flex:none;width:17px;height:17px;accent-color:var(--acc);margin:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .grid2 .b{width:100%}
-.tabs{display:flex;gap:4px;position:sticky;top:0;z-index:2;background:var(--bg);padding-bottom:2px}
-.tabs button{flex:1;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--btn);color:var(--ink);font:500 14px "Golos Text",sans-serif;cursor:pointer}
-.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
-.hide{display:none!important}
-.note{color:var(--mute);font-size:12.5px;margin:6px 0 0}
-.parts{display:flex;flex-direction:column;gap:6px}
-.part{border:1px solid var(--line);border-radius:8px;padding:6px 8px;display:grid;gap:5px}
-.part.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
-.part .top{display:flex;gap:6px;align-items:center}
-.part .top input[type=text]{flex:1;height:30px}
-.part .mid{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px}
-.part .mid select{height:30px;font-size:13px}
-.part .mid input[type=number]{height:30px;width:54px}
-.part .off{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mute)}
-.part .off input{height:30px;width:58px}
-.mini{height:30px;min-width:30px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--btn);color:var(--ink);cursor:pointer;font:600 13px "Golos Text",sans-serif}
-.dirs{display:grid;grid-template-columns:repeat(3,44px);gap:4px;justify-content:start}
-.dirs button{height:36px}
+.note{color:var(--mute);font-size:12px;margin:6px 0 0}
+.styles{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.styles button{height:auto;min-height:44px;text-align:left;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--btn);color:var(--ink);cursor:pointer;font-size:12.5px;line-height:1.25}
+.styles button b{display:block;font-size:13px}
+.styles button[aria-pressed=true]{border-color:var(--acc);background:var(--accbg)}
+details.more{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+details.more summary{cursor:pointer;font-weight:600;font-size:13px;padding:3px 0}
+/* части */
+.parts{display:flex;flex-direction:column;gap:4px}
+.part{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:4px 6px;cursor:pointer;background:var(--btn)}
+.part.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset;background:var(--panel)}
+.part img,.part .ph{width:36px;height:36px;border-radius:5px;background:#9a9a9a;image-rendering:pixelated;object-fit:contain;display:block}
+.part .nm{display:flex;flex-direction:column;line-height:1.2}
+.part .nm b{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.part .nm small{color:var(--mute);font-size:11.5px}
+.part .ic{display:flex;gap:2px}
+.part .ic button{width:26px;height:26px;border:1px solid transparent;border-radius:6px;background:none;color:var(--mute);cursor:pointer;padding:0;font-size:13px}
+.part .ic button[aria-pressed=true]{color:var(--acc);border-color:var(--acc);background:var(--accbg)}
+.part .ic button[data-a=vis][aria-pressed=true]{color:var(--ink);border-color:transparent;background:none}
+.part .ic button[data-a=vis][aria-pressed=false]{opacity:.35}
+.part .ic button:disabled{opacity:.25;cursor:default}
+.prop{display:grid;grid-template-columns:96px minmax(0,1fr);gap:5px 8px;align-items:center;font-size:13px;margin-top:6px}
+.prop .v3{display:flex;gap:4px}
+.prop .v3 input{width:100%;min-width:0;height:28px}
+.prop select,.prop input[type=text]{height:28px;width:100%}
+/* кадры */
+.frames{display:flex;gap:4px;overflow-x:auto;padding:4px 0}
+.fr{flex:none;width:44px;height:52px;border:1px solid var(--line);border-radius:6px;background:var(--btn);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink);padding:0}
+.fr.cur{border-color:var(--acc);background:var(--accbg);color:var(--acc)}
+.fr i{width:9px;height:9px;transform:rotate(45deg);border:1.5px solid currentColor;display:block}
+.fr i.k{background:currentColor}
 #slice{width:100%;aspect-ratio:1;image-rendering:pixelated;border-radius:8px;touch-action:none;cursor:crosshair;background:#999}
-.projs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
-.proj{border:1px solid var(--line);border-radius:8px;padding:4px;cursor:pointer;background:var(--btn);text-align:left;color:var(--ink);font:500 12.5px "Golos Text",sans-serif}
+.projs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.proj{border:1px solid var(--line);border-radius:8px;padding:4px;cursor:pointer;background:var(--btn);text-align:left;color:var(--ink);font-size:12px}
 .proj img{width:100%;aspect-ratio:1;object-fit:contain;image-rendering:pixelated;background:#999;border-radius:5px;display:block}
 .proj.cur{border-color:var(--acc)}
 .proj span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 2px 0}
-dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:min(720px,94vw);padding:18px 20px}
+/* диалоги */
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:min(760px,94vw);padding:18px 20px}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog h2{margin:0 0 10px;font-size:18px}
-.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
-.keys kbd{font:600 12.5px "Golos Text",sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--btn);white-space:nowrap}
-#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13.5px}
+#cmdk{padding:0;width:min(560px,94vw);top:12vh;margin-top:0}
+#cmdk input{width:100%;height:46px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;font-size:15px;padding:0 14px}
+#cmdk input:focus-visible{outline:0}
+#cmdlist{max-height:50vh;overflow:auto;padding:5px}
+#cmdlist button{display:flex;width:100%;justify-content:space-between;gap:14px;border:0;background:none;color:var(--ink);text-align:left;padding:7px 10px;border-radius:6px;cursor:pointer}
+#cmdlist button small{color:var(--mute)}
+#cmdlist button[aria-selected=true]{background:var(--accbg);color:var(--acc)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 14px}
+.steps div{border:1px solid var(--line);border-radius:10px;padding:10px}
+.steps b{display:block;color:var(--acc);font-size:22px;line-height:1}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.gal button{border:1px solid var(--line);border-radius:10px;background:var(--btn);color:var(--ink);padding:6px;cursor:pointer;text-align:left;font-size:13px}
+.gal button:hover{border-color:var(--acc)}
+.gal canvas{width:100%;aspect-ratio:1;image-rendering:pixelated;background:#9a9a9a;border-radius:6px;display:block;margin-bottom:4px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99}
 #toast.on{opacity:1}
-@media(max-width:1100px){.app{grid-template-columns:58px minmax(0,1fr);height:auto}.side{grid-column:1/-1}.panes{overflow:visible}.sheet{min-height:min(92vw,640px)}}
-@media(max-width:600px){.app{grid-template-columns:minmax(0,1fr)}.tools{flex-direction:row;flex-wrap:wrap}.tools hr{display:none}.sheet{min-height:94vw}}
+@media(max-width:1100px){
+  body{display:block}
+  .app,.app.collapsed{grid-template-columns:112px minmax(0,1fr);height:auto}
+  .app.collapsed .side{display:flex}
+  .side{grid-column:1/-1}.panes{overflow:visible}
+  .sheet{min-height:min(88vw,620px)}
+  .pv{width:min(100%,420px)}
+}
+@media(max-width:820px){#cmdbtn .lbl{display:none}.pname{width:140px}}
+@media(max-width:620px){
+  .menubar{flex-wrap:wrap;row-gap:2px}#menus{order:3;width:100%}.mb{padding:0 7px}.pname{order:4;width:100%;margin:0}
+  .app,.app.collapsed{grid-template-columns:minmax(0,1fr)}
+  .left{flex-direction:row;flex-wrap:wrap;align-items:flex-start}
+  .tools{grid-template-columns:repeat(8,40px)}.tb{width:40px}
+  .sheet{min-height:94vw}
+  .steps{grid-template-columns:1fr}
+}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 </head>
 <body>
-<header><h1>Тривид</h1><p>Объём по трём видам: части, глубина, тела вращения, правка вокселей и пиксельные ракурсы 2:1.</p><button class="b" id="help">Клавиши ?</button></header>
-<div class="app">
-  <nav class="tools" id="tools" aria-label="Инструменты"></nav>
+<header class="menubar" id="menubar">
+  <span class="brand">Три<i>вид</i></span>
+  <nav id="menus" style="display:flex;gap:2px;flex-wrap:wrap"></nav>
+  <input class="pname" id="pname" aria-label="Название проекта" placeholder="Название">
+  <span class="grow"></span>
+  <button class="mb" id="cmdbtn" title="Палитра команд"><span class="lbl">Команды </span><kbd>Ctrl K</kbd></button>
+  <button class="mb" id="sidebtn" title="Свернуть правую панель (Tab)" aria-label="Правая панель">⇥</button>
+</header>
+<div class="app" id="app">
+  <aside class="left" aria-label="Инструменты и палитра">
+    <div class="tools" id="tools"></div>
+    <hr>
+    <div class="cur2"><button class="c1" id="c1" title="Основной цвет — левая кнопка"></button><button class="c2" id="c2" title="Второй цвет — правая кнопка; щелчок меняет местами"></button></div>
+    <div class="pal" id="pal"></div>
+    <input type="color" class="pc" id="palcol" title="Изменить выбранный цвет">
+    <div class="palbtns"><button class="mini" id="paladd" title="Добавить цвет">+</button><button class="mini" id="palramp" title="Рампа из выбранного цвета: тени и свет в палитру">рампа</button></div>
+  </aside>
   <section class="center">
+    <div class="ctx" id="ctx"></div>
     <div class="sheet" id="sheet"><canvas id="ed" aria-label="Холст трёх видов"></canvas></div>
-    <div class="bar">
-      <div class="pal" id="pal"></div>
-      <input type="color" id="palcol" title="Изменить выбранный цвет">
-      <button class="mini" id="paladd" title="Добавить цвет">+</button>
-      <span class="grow"></span>
-      <span class="status" id="status">—</span>
-    </div>
-    <div class="bar">
-      <div class="seg" style="margin:0" id="layer"><button data-v="col" aria-pressed="true">Цвет</button><button data-v="ins">Глубина</button></div>
-      <label class="chk" id="insbox" style="margin:0">глубина <input type="number" id="insval" min="0" max="63" value="2"></label>
-      <select id="vsel" title="Вид для операций"><option value="front">Спереди</option><option value="side">Сбоку</option><option value="top">Сверху</option></select>
-      <button class="b" data-op="clear">Очистить</button>
-      <button class="b" data-op="fh" title="Отразить по горизонтали">⇆</button>
-      <button class="b" data-op="fv" title="Отразить по вертикали">⇅</button>
-      <select id="copyto"><option value="">Копировать в…</option><option value="front">→ спереди</option><option value="side">→ сбоку</option><option value="top">→ сверху</option></select>
-      <span class="grow"></span>
-      <button class="b" id="fitbtn" title="Вписать холст (двойной щелчок по виду — работать с ним крупно)">Вписать</button>
-      <label class="chk" style="margin:0">Сетка <select id="gsize"><option>16</option><option>24</option><option selected>32</option><option>48</option><option>64</option></select></label>
-    </div>
-    <div class="bar" id="selbar">
-      <span class="status" style="color:var(--ink)">Фрагмент:</span>
-      <button class="b" data-tr="cw" title="Повернуть на 90° по часовой">⟳ 90°</button>
-      <button class="b" data-tr="ccw" title="Повернуть на 90° против часовой">⟲ 90°</button>
-      <button class="b" data-tr="fh">⇆</button><button class="b" data-tr="fv">⇅</button>
-      <select id="floatto"><option value="">Перенести в вид…</option><option value="front">спереди</option><option value="side">сбоку</option><option value="top">сверху</option></select>
-      <button class="b" id="commit">Применить</button>
-      <span class="grow"></span>
-      <span class="status" id="selinfo"></span>
-    </div>
-    <div class="bar">
-      <button class="mini" id="fprev" aria-label="Предыдущий кадр">◀</button>
-      <span class="status" style="color:var(--ink)" id="finfo">Кадр 1 / 1</span>
-      <button class="mini" id="fnext" aria-label="Следующий кадр">▶</button>
-      <button class="b" id="fadd" title="Дублировать кадр">+ кадр</button>
-      <button class="b" id="fdel">− кадр</button>
-      <button class="b" id="fplay" aria-pressed="false">Играть</button>
-      <label class="chk" style="margin:0">к/с <input type="number" id="fps" min="1" max="30" value="8"></label>
-      <label class="chk" style="margin:0"><input type="checkbox" id="onion"> калька прошлого</label>
-      <span class="grow"></span>
-      <label class="chk" style="margin:0"><input type="checkbox" id="ovdead" checked> мёртвые</label>
-      <label class="chk" style="margin:0"><input type="checkbox" id="ovproj" checked> проекция</label>
-      <label class="chk" style="margin:0"><input type="checkbox" id="ovguides" checked> направляющие</label>
-    </div>
+    <div class="status" id="status"></div>
   </section>
-  <aside class="side">
-    <div class="card">
+  <aside class="side" id="side">
+    <div class="card pvcard">
       <div class="pv" id="pvwrap"><canvas id="pvbg"></canvas><canvas id="pv" aria-label="Предпросмотр объёма"></canvas><canvas id="pvov"></canvas></div>
-      <div class="chk" style="justify-content:space-between">
-        <span class="chk" style="margin:0"><input type="checkbox" id="spin"> Вращать</span>
-        <span class="chk" style="margin:0"><input type="checkbox" id="floor" checked> Пол и оси</span>
-        <span class="chk" style="margin:0">× <button class="mini" id="zout" aria-label="Отдалить">−</button><output id="zoomv">1</output><button class="mini" id="zin" aria-label="Приблизить">+</button></span>
+      <div class="strip" id="strip" aria-label="Восемь направлений"></div>
+      <div class="pvbar">
+        <div class="seg" id="pvmode" style="margin:0;flex:1"><button data-v="orbit" aria-pressed="true" title="Тянуть — поворот; щелчок — выбрать часть">Поворот</button><button data-v="light" title="Тянуть — точечный свет по карте нормалей">Свет</button><button data-v="add" title="Щелчок по грани — добавить воксель">+ воксель</button><button data-v="del" title="Щелчок — убрать воксель">−</button><button data-v="paint" title="Щелчок — перекрасить воксель">✎</button></div>
+        <button class="mini" id="zout" aria-label="Отдалить">−</button><output id="zoomv" style="font-variant-numeric:tabular-nums">1</output><button class="mini" id="zin" aria-label="Приблизить">+</button>
       </div>
-      <div class="seg" id="voxtool" title="Правка вокселей щелчком в предпросмотре"><button data-v="off" aria-pressed="true">Поворот</button><button data-v="add">+ воксель</button><button data-v="del">− воксель</button><button data-v="paint">Покрасить</button></div>
     </div>
+    <div class="tabs" role="tablist"><button data-tab="style" aria-selected="true">Стиль</button><button data-tab="parts">Части</button><button data-tab="anim">Кадры</button><button data-tab="vox">Срез</button><button data-tab="out">Выход</button></div>
     <div class="panes">
-    <div class="tabs" role="tablist"><button data-tab="show" aria-selected="true">Показ</button><button data-tab="parts">Части</button><button data-tab="vox">Воксели</button><button data-tab="files">Файлы</button></div>
-    <div class="card" data-pane="show">
-      <div class="seg" id="cam"><button data-v="free" aria-pressed="true">Свободная камера</button><button data-v="pixel">Пиксельная 2:1</button></div>
-      <div id="freebox">
+    <div class="card" data-pane="style">
+      <div class="styles" id="styles"></div>
+      <div class="chk" style="margin-top:6px"><button class="b" id="stsave">Сохранить свой стиль</button><span class="grow"></span><label class="chk" style="margin:0"><input type="checkbox" id="spin"> Вращать</label></div>
+      <details class="more" id="fine"><summary>Тонкая настройка</summary>
+      <div class="seg" id="cam"><button data-v="pixel" aria-pressed="true">Пиксельная 2:1</button><button data-v="free">Свободная камера</button></div>
+      <div id="freebox" class="hide">
         <div class="row"><span>Поворот</span><input type="range" id="rot" min="0" max="359" value="45"><output id="rotv">45°</output></div>
         <div class="row"><span>Наклон</span><input type="range" id="pitch" min="0" max="90" value="30"><output id="pitchv">30°</output></div>
         <div class="row"><span>Пикс. на воксель</span><input type="range" id="ppu" min="1" max="4" value="2"><output id="ppuv">2</output></div>
+        <label class="chk"><input type="checkbox" id="aa"> Сглаживание края 2×2 (без новых цветов)</label>
       </div>
-      <div id="pixbox" class="hide">
-        <div class="chk"><div class="dirs" id="dirs"></div><span class="note" style="margin:0">Восемь ракурсов: диагонали 2:1 и прямые ¾.</span></div>
+      <div id="pixbox">
         <div class="row"><span>Плитка, k</span><input type="range" id="k" min="1" max="4" value="1"><output id="kv">1</output></div>
         <div class="row"><span>Высота вокселя</span><input type="range" id="hm" min="1" max="3" value="2"><output id="hmv">2k</output></div>
       </div>
       <h2>Режим</h2>
-      <div class="seg" id="mode"><button data-v="lit">Свет</button><button data-v="flat">Цвет</button><button data-v="normal" aria-pressed="true">Нормали</button><button data-v="depth">Глубина</button><button data-v="ao">AO</button><button data-v="mask">Маска</button><button data-v="shadow">Тень</button></div>
+      <div class="seg" id="mode"><button data-v="lit">Свет</button><button data-v="tones">Три тона</button><button data-v="flat">Цвет</button><button data-v="normal">Нормали</button><button data-v="depth">Глубина</button><button data-v="ao">AO</button><button data-v="mask">Части</button><button data-v="shadow">Тень</button></div>
       <div class="seg" id="nmode"><button data-v="face" aria-pressed="true">Грани</button><button data-v="slope">Скаты</button></div>
       <div class="row" id="srow"><span>Радиус ската</span><input type="range" id="srad" min="1" max="3" value="2"><output id="sradv">2</output></div>
       <div id="litbox">
-        <h2>Свет и тон</h2>
+        <h2>Свет и рампы</h2>
         <div class="row"><span>Азимут</span><input type="range" id="laz" min="-180" max="180" value="-40"><output id="lazv">−40°</output></div>
         <div class="row"><span>Высота</span><input type="range" id="lel" min="0" max="90" value="45"><output id="lelv">45°</output></div>
         <div class="row"><span>Рассеянный</span><input type="range" id="amb" min="0" max="80" value="30"><output id="ambv">30%</output></div>
-        <div class="row"><span>Затенение углов</span><input type="range" id="ao" min="0" max="100" value="0"><output id="aov">0%</output></div>
+        <div class="row"><span>Затенение углов</span><input type="range" id="ao" min="0" max="100" value="40"><output id="aov">40%</output></div>
         <div class="row"><span>Ступени тона</span><input type="range" id="steps" min="0" max="8" value="4"><output id="stepsv">4</output></div>
+        <div class="seg" id="ramp"><button data-v="gen" aria-pressed="true" title="Рампа в OKLCH со сдвигом оттенка">Рампы со сдвигом</button><button data-v="pal" title="Ступени из соседних цветов палитры">Рампы палитры</button><button data-v="off">Без рамп</button></div>
+        <div class="row"><span>Сдвиг оттенка</span><input type="range" id="hue" min="0" max="60" value="25"><output id="huev">25°</output></div>
+        <label class="chk"><input type="checkbox" id="clean"> Кластеры не мельче <input type="number" id="cleanMin" min="1" max="6" value="2" style="width:48px;height:26px"> пикс.</label>
+        <label class="chk"><input type="checkbox" id="rim"> Светлая кромка сверху</label>
         <label class="chk"><input type="checkbox" id="dither"> Дизеринг (Bayer 4×4)</label>
         <label class="chk"><input type="checkbox" id="snapPal"> Привязать к палитре</label>
         <label class="chk"><input type="checkbox" id="shadow"> Собственная тень</label>
         <label class="chk"><input type="checkbox" id="floorShadow"> Тень на полу</label>
         <label class="chk">Цвет вместо чёрного <input type="color" id="mat" value="#b9b2a6"></label>
         <h2>Контур</h2>
-        <div class="seg" id="outline"><button data-v="none" aria-pressed="true">Нет</button><button data-v="solid">Сплошной</button><button data-v="selout">Sel-out</button></div>
+        <div class="seg" id="outline"><button data-v="none">Нет</button><button data-v="ramp" aria-pressed="true">Из рампы</button><button data-v="solid">Сплошной</button><button data-v="selout">Sel-out</button></div>
         <label class="chk">Цвет сплошного <input type="color" id="outc" value="#16141c"></label>
         <label class="chk"><input type="checkbox" id="inner"> Внутренний контур</label>
-        <label class="chk"><input type="checkbox" id="cleanup"> Чистка одиночных пикселей</label>
+        <label class="chk"><input type="checkbox" id="cleanup"> Чистка одиночных пикселей силуэта</label>
       </div>
       <label class="chk" id="flipbox"><input type="checkbox" id="flipg"> Зелёный вниз (DirectX)</label>
+      </details>
     </div>
     <div class="card hide" data-pane="parts">
       <div class="parts" id="parts"></div>
-      <div class="grid2" style="margin-top:8px"><button class="b" id="padd">+ Часть</button><button class="b" id="pdup">Дублировать</button></div>
-      <label class="chk" style="margin-top:8px"><input type="checkbox" id="sym"> Симметрия по X (зеркало при рисовании)</label>
+      <div class="grid2" style="margin-top:6px"><button class="b" id="padd">+ Часть</button><button class="b" id="pdup">Дублировать</button></div>
+      <div id="pprops"></div>
       <p class="note" id="symnote"></p>
-      <p class="note">Часть «вычесть» вырезает свой объём из уже собранных. Тело вращения берёт профиль из вида спереди, вид сверху его подрезает. Смещение — в вокселях, своё в каждом кадре.</p>
+    </div>
+    <div class="card hide" data-pane="anim">
+      <div class="frames" id="frames"></div>
+      <div class="chk"><button class="b" id="fplay" aria-pressed="false">Играть</button><button class="b" id="fadd" title="Дублировать кадр">+ кадр</button><button class="b" id="fdel">− кадр</button><label class="chk" style="margin:0">к/с <input type="number" id="fps" min="1" max="30" value="8"></label></div>
+      <div class="chk"><label class="chk" style="margin:0"><input type="checkbox" id="fkey"> Ключ части в этом кадре</label></div>
+      <div class="chk">Между ключами <select id="ease"><option value="smooth">плавно</option><option value="linear">равномерно</option></select><label class="chk" style="margin:0"><input type="checkbox" id="loop"> по кругу</label></div>
+      <label class="chk"><input type="checkbox" id="onion"> Калька соседних кадров (красная — прошлый, зелёная — следующий)</label>
+      <p class="note">Ключ — кадр, где положение и поворот части заданы вручную. В остальных кадрах они считаются между ближайшими ключами. Силуэты частей у каждого кадра свои.</p>
     </div>
     <div class="card hide" data-pane="vox">
       <h2>Срез по высоте</h2>
       <canvas id="slice" aria-label="Срез объёма"></canvas>
       <div class="row"><span>Высота Y</span><input type="range" id="sy" min="0" max="31" value="0"><output id="syv">0</output></div>
       <p class="note">Левая кнопка ставит воксель текущим цветом, правая убирает. Точкой отмечены ручные правки; бледным — слой ниже.</p>
-      <div class="chk"><span class="status" id="editinfo">Правок: 0</span><span class="grow"></span><button class="b" id="clearedits">Сбросить правки кадра</button></div>
+      <div class="chk"><span class="note" style="margin:0" id="editinfo">Правок: 0</span><span class="grow"></span><button class="b" id="clearedits">Сбросить правки кадра</button></div>
     </div>
-    <div class="card hide" data-pane="files">
-      <h2>Проекты</h2>
-      <div class="projs" id="projs"></div>
-      <div class="chk"><input type="text" id="pname" placeholder="Название" style="flex:1"><button class="b" id="pnew">Новый</button><button class="b" id="pcopy">Копия</button><button class="b" id="pdel">Удалить</button></div>
-      <select id="ex" style="width:100%"><option value="">Открыть пример…</option><option value="chair">Стул</option><option value="rotunda">Ротонда (стены + купол вращения)</option><option value="man">Человечек из частей</option></select>
-      <h2>Экспорт</h2>
-      <div class="row"><span>Масштаб PNG</span><input type="range" id="xs" min="1" max="8" value="1"><output id="xsv">×1</output></div>
+    <div class="card hide" data-pane="out">
+      <h2>Лист спрайтов</h2>
       <div class="row"><span>Направлений</span><input type="range" id="dirsN" min="1" max="16" value="8"><output id="dirsNv">8</output></div>
       <div class="row"><span>Первый угол</span><input type="range" id="dir0" min="0" max="315" step="45" value="0"><output id="dir0v">0°</output></div>
+      <div class="row"><span>Масштаб</span><input type="range" id="xs" min="1" max="8" value="1"><output id="xsv">×1</output></div>
+      <div class="row"><span>Отступ, пикс.</span><input type="range" id="pad" min="0" max="8" value="0"><output id="padv">0</output></div>
+      <div class="chk">Раскладка <select id="slayout"><option value="dirRows">направление — строка</option><option value="dirCols">направление — столбец</option></select></div>
       <div class="chk">Нормали для <select id="preset"><option value="gl">Godot, Unity (OpenGL, Y+)</option><option value="dx">Unreal (DirectX, Y−)</option></select></div>
+      <label class="chk"><input type="checkbox" id="trim" checked> Обрезать пустые поля (одна рамка на весь лист)</label>
+      <label class="chk"><input type="checkbox" id="aoalpha"> Затенение углов в альфе карты нормалей</label>
+      <div class="chk">Папка Godot <input type="text" id="gdpath" value="res://sprites/" style="flex:1"></div>
       <div class="grid2">
-        <button class="b acc" id="xframe">Кадр PNG</button>
-        <button class="b acc" id="xsheet">Лист + JSON (ZIP)</button>
-        <button class="b" id="xmaps">Карты кадра (ZIP)</button>
-        <button class="b" id="xgif">GIF поворота</button>
-        <button class="b" id="xanim">GIF анимации</button>
-        <button class="b" id="xmodel">Модель .vox .obj .glTF (ZIP)</button>
-        <button class="b" id="xlay">Чертёж части PNG</button>
-        <button class="b" id="xjson">Проект JSON</button>
-        <button class="b" id="xpal">Палитра .gpl (ZIP)</button>
-        <button class="b" id="xase">Расширение Aseprite (ZIP)</button>
+        <button class="b acc" id="xsheet">Лист + JSON</button>
+        <button class="b acc" id="xgodot">Godot 4 (.tres)</button>
+        <button class="b" id="xframe">Кадр PNG</button>
+        <button class="b" id="xmaps">Карты кадра</button>
+        <button class="b" id="xwebp">WebP анимации</button>
+        <button class="b" id="xgif">GIF анимации</button>
+        <button class="b" id="xturn">GIF поворота</button>
+        <button class="b" id="xmodel">.vox .obj .glTF</button>
       </div>
-      <h2>Импорт</h2>
-      <div class="grid2">
-        <button class="b" id="iopen">Проект или чертёж…</button>
-        <button class="b" id="ivox">.vox → новая часть…</button>
-        <button class="b" id="ipal">Палитра .gpl / PNG…</button>
-        <button class="b" id="iref">Подложка для вида…</button>
-      </div>
-      <div class="row"><span>Подложка</span><input type="range" id="refop" min="0" max="100" value="45"><output id="refopv">45%</output></div>
-      <div class="chk"><select id="refview"><option value="front">спереди</option><option value="side">сбоку</option><option value="top">сверху</option></select><button class="b" id="refclear">Убрать подложку</button></div>
-      <input type="file" id="file" class="hide">
-      <p class="note">Чертёж — PNG 2N×2N в раскладке холста; удобно рисовать виды в Aseprite. .vox, .obj и .gltf упакованы в ZIP: так их пропускает загрузчик страницы. Файл расширения переименуйте из .zip в .aseprite-extension.</p>
+      <p class="note" id="xnote">Всё упаковывается в ZIP: так файлы проходят через загрузчик страницы.</p>
+      <h2>Проекты</h2>
+      <div class="projs" id="projs"></div>
     </div>
     </div>
   </aside>
 </div>
-<dialog id="helpdlg"><h2>Клавиши</h2><div class="keys" id="keys"></div><p class="note">Колесо — масштаб, пробел или средняя кнопка — панорама, двойной щелчок по виду — работать с ним крупно. На планшете: щипок — масштаб, касание двумя пальцами — отмена; при стилусе ладонь не рисует.</p><form method="dialog"><button class="b acc">Закрыть</button></form></dialog>
+<dialog id="helpdlg"><h2>Клавиши</h2><div class="keys" id="keys"></div><p class="note">Колесо — масштаб, пробел или средняя кнопка — панорама, двойной щелчок по виду — работать с ним крупно. На планшете: щипок — масштаб, касание двумя пальцами — отмена; при стилусе ладонь не рисует.</p><form method="dialog" style="margin-top:12px"><button class="b acc">Закрыть</button></form></dialog>
+<dialog id="cmdk" aria-label="Палитра команд"><input id="cmdq" placeholder="Что сделать? Например: «лист», «зеркало», «кадр»" autocomplete="off"><div id="cmdlist" role="listbox"></div></dialog>
+<dialog id="welcome"><h2>Тривид: объём из трёх рисунков</h2>
+  <div class="steps">
+    <div><b>1</b>Нарисуйте предмет <i>спереди</i>, <i>сбоку</i> и <i>сверху</i>. Пустой вид объём не ограничивает.</div>
+    <div><b>2</b>Справа сразу виден готовый спрайт. Сложные формы собирайте из частей: повтор, вращение, примитивы.</div>
+    <div><b>3</b>«Выход» → лист спрайтов на 8 направлений с картой нормалей или ресурс Godot.</div>
+  </div>
+  <h2 style="font-size:15px">Начать с примера</h2>
+  <div class="gal" id="gal"></div>
+  <form method="dialog" style="margin-top:14px;display:flex;gap:8px"><button class="b" value="blank">Чистый лист 32³</button><span class="grow"></span><button class="b acc" value="keep">Продолжить</button></form>
+</dialog>
+<dialog id="sildlg"><h2>Силуэт из картинки</h2>
+  <canvas id="silpv" style="width:220px;height:220px;image-rendering:pixelated;background:#9a9a9a;border-radius:8px;display:block;margin:0 auto 10px"></canvas>
+  <div class="chk">В вид <select id="silview"><option value="front">спереди</option><option value="side">сбоку</option><option value="top">сверху</option></select></div>
+  <div class="row"><span>Порог яркости</span><input type="range" id="silthr" min="10" max="250" value="200"><output id="silthrv">200</output></div>
+  <label class="chk"><input type="checkbox" id="silone"> Одним текущим цветом</label>
+  <p class="note">Прозрачный фон берётся по альфе; без альфы — всё темнее порога. Картинка вписывается в вид и ставится на пол.</p>
+  <form method="dialog" style="margin-top:12px;display:flex;gap:8px"><span class="grow"></span><button class="b" value="no">Отмена</button><button class="b acc" value="ok">Поставить</button></form>
+</dialog>
+<input type="file" id="file" class="hide">
 <div id="toast" role="status"></div>
 <script>window.TRIVID_WORKER_URL = 'worker.js';</script>
 <script src="app.js"></script>

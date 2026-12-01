@@ -8,7 +8,9 @@ self.onmessage = e => {
   if (m.type === 'vol') { vols.set(m.key, m.vol); if (vols.size > 64) vols.delete(vols.keys().next().value); return; }
   if (m.type === 'render') {
     const v = vols.get(m.key); if (!v) { self.postMessage({ type: 'miss', req: m.req }); return; }
-    const cam = makeCamera(v.N, m.s, m.angle), out = render(v, cam, m.s, m.palette);
-    self.postMessage({ type: 'done', req: m.req, W: out.W, H: out.H, rgba: out.rgba, hitI: out.hitI, face: out.face }, [out.rgba.buffer, out.hitI.buffer, out.face.buffer]);
+    const t0 = performance.now(), cam = makeCamera({ W: v.W, H: v.H, D: v.D }, m.s, m.angle), out = render(v, cam, m.s, m.palette);
+    const msg = { type: 'done', req: m.req, tag: m.tag, W: out.W, H: out.H, rgba: out.rgba, hitI: out.hitI, face: out.face, pid: out.pid, ms: performance.now() - t0 }, tr = [out.rgba.buffer, out.hitI.buffer, out.face.buffer, out.pid.buffer];
+    if (out.nrm) { msg.nrm = out.nrm; msg.alb = out.alb; tr.push(out.nrm.buffer, out.alb.buffer); }
+    self.postMessage(msg, tr);
   }
 };
