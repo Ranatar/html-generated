@@ -245,22 +245,18 @@ TEMPLATE = r"""<!doctype html>
     line-height: 1.6;
   }
   .sans { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  .layout {
-    display: grid;
-    grid-template-columns: 240px minmax(0, 760px);
-    gap: 40px;
-    max-width: 1080px;
-    margin: 0 auto;
-    padding: 40px 24px 80px;
-  }
+  .layout { max-width: 872px; margin: 0 auto; padding: 0 24px 80px; }
   nav.toc {
-    position: sticky; top: 24px; align-self: start;
+    position: sticky; top: 0; z-index: 10;
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px;
+    margin: 0 -24px 28px; padding: 12px 24px;
+    background: var(--bg); border-bottom: 1px solid var(--rule);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 14px; line-height: 1.45;
   }
-  nav.toc .toc-title { font-weight: 600; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
-  nav.toc ol { list-style: none; padding: 0; margin: 0; }
-  nav.toc li { margin: 6px 0; }
+  nav.toc .toc-title { font-weight: 600; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; color: var(--muted); }
+  nav.toc ol { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  nav.toc li { margin: 0; white-space: nowrap; }
   nav.toc a { color: var(--ink); text-decoration: none; border-bottom: 1px solid transparent; }
   nav.toc a:hover { color: var(--accent); border-bottom-color: var(--accent); }
   main { background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 48px 56px 56px; }
@@ -272,7 +268,7 @@ TEMPLATE = r"""<!doctype html>
     border-bottom: 2px solid var(--accent);
     box-shadow: 0 3px 0 -1px var(--gold);
   }
-  h2 { font-size: 26px; line-height: 1.25; margin: 52px 0 12px; font-weight: 600; scroll-margin-top: 24px; }
+  h2 { font-size: 26px; line-height: 1.25; margin: 52px 0 12px; font-weight: 600; scroll-margin-top: 90px; }
   section.scene h2::before { content: "❦"; color: var(--gold); margin-right: 10px; font-size: .8em; vertical-align: 2px; }
   p { margin: 0 0 14px; }
   .lead { font-size: 18px; }
@@ -304,7 +300,7 @@ TEMPLATE = r"""<!doctype html>
     padding: 1px 7px; border-radius: 10px; vertical-align: 2px; white-space: nowrap;
   }
   /* ---- кадры в тексте ---- */
-  .frame { margin: 26px 0 30px; scroll-margin-top: 24px; }
+  .frame { margin: 26px 0 30px; scroll-margin-top: 90px; }
   .frame-link { display: block; border-radius: 4px; overflow: hidden; border: 1px solid var(--rule); background: var(--code-bg); aspect-ratio: 4 / 3; }
   .frame-link img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
   .frame-link:hover img, .frame-link:focus-visible img { transform: scale(1.03); }
@@ -329,8 +325,8 @@ TEMPLATE = r"""<!doctype html>
   .lb-next { right: 14px; top: 42%; }
   body.lb-lock { overflow: hidden; }
   @media (max-width: 900px) {
-    .layout { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 20px 16px 60px; }
-    nav.toc { position: static; background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 16px 20px; }
+    .layout { padding: 0 16px 60px; }
+    nav.toc { position: static; margin: 0 -16px 20px; padding: 12px 16px; }
     main { padding: 28px 20px 36px; }
     header.title h1 { font-size: 28px; }
     h2 { font-size: 22px; }
