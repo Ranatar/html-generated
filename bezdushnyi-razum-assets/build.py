@@ -2,7 +2,8 @@
 """Собирает bezdushnyi-razum-scenario.html из Markdown-экспорта сценария.
 
 Источник: source/bezdushnyi-razum.md (экспорт документа Claude Docs).
-Кадры: frames/*.png, подписи и привязка к сценам — frames.json.
+Кадры: frames/*.png; подписи и место в тексте — frames.json
+(поле "after": фрагмент абзаца, после которого встаёт кадр; должен встречаться в документе один раз).
 Превью frames/thumbs/*.jpg (960×720) создаются, если их нет.
 
 Запуск из корня репозитория или из этой папки:
@@ -97,8 +98,8 @@ def render_table(rows):
     return "\n".join(out)
 
 
-def render_blocks(lines):
-    out, para, i = [], [], 0
+def render_blocks(lines, frames=()):
+    out, i = [], 0
     while i < len(lines):
         ln = lines[i]
         if ln.startswith("- "):
@@ -117,6 +118,7 @@ def render_blocks(lines):
             continue
         if ln.strip():
             out.append(render_paragraph(ln.strip()))
+            out += [render_frame(n, f) for n, f in frames if f["after"] in ln]
         i += 1
     return "\n".join(out)
 
@@ -159,34 +161,16 @@ def parse(md):
     return title, byline, sections
 
 
-# ---------- галерея ----------
-def render_gallery(frames):
-    out = ['<section id="gallery">', "<h2>Кадры</h2>",
-           f'<p class="lead">{len(frames)} кадров в порядке серии, сгенерированы по сценарию в GPT Image. '
-           "Кадр открывается в просмотрщике, стрелки листают, Esc закрывает.</p>",
-           '<div class="gallery">']
-    for i, f in enumerate(frames, 1):
-        no = f"{i:02d}"
-        alt = html.escape(f["title"])
-        out.append(
-            f'<figure class="frame" id="frame-{i}">\n'
+# ---------- кадры ----------
+def render_frame(n, f):
+    alt = html.escape(f["title"])
+    return (f'<figure class="frame" id="frame-{n}">\n'
             f'  <a class="frame-link" href="{ASSETS}/frames/{f["file"]}.png">'
             f'<img src="{ASSETS}/frames/thumbs/{f["file"]}.jpg" width="960" height="720" loading="lazy" alt="{alt}"></a>\n'
-            f'  <figcaption><span class="frame-no">{no}</span> <span class="tag">{html.escape(f["tag"])}</span>'
+            f'  <figcaption><span class="frame-no">{n:02d}</span> <span class="tag">{html.escape(f["tag"])}</span>'
             f'<strong class="frame-title">{html.escape(f["title"])}</strong>'
-            f'<span class="frame-text">{html.escape(f["text"])}</span> '
-            f'<a class="scene-link" href="#scene-{f["scene"]}">к сцене →</a></figcaption>\n'
+            f'<span class="frame-text">{html.escape(f["text"])}</span></figcaption>\n'
             f"</figure>")
-    out += ["</div>", "</section>"]
-    return "\n".join(out)
-
-
-def scene_frames_line(sid, frames):
-    if not sid.startswith("scene-"):
-        return ""
-    n = int(sid.split("-")[1])
-    refs = [f'<a href="#frame-{i}">{i:02d}</a>' for i, f in enumerate(frames, 1) if f["scene"] == n]
-    return f'<p class="scene-frames">Кадры: {", ".join(refs)}</p>' if refs else ""
 
 
 # ---------- сборка ----------
@@ -195,22 +179,26 @@ def build():
     make_thumbs(frames)
     title, byline, sections = parse(SOURCE.read_text(encoding="utf-8"))
 
+    numbered = list(enumerate(frames, 1))
+    placed = set()
     toc, body = [], []
     for s in sections:
-        if s["id"] == "notes":
-            toc.append('<li><a href="#gallery">Кадры</a></li>')
-            body.append(render_gallery(frames))
         toc.append(f'<li><a href="#{s["id"]}">{html.escape(toc_label(s["title"], s["id"]))}</a></li>')
         cls = ' class="scene"' if s["id"].startswith("scene-") else ""
+        here = [(n, f) for n, f in numbered if any(f["after"] in ln for ln in s["lines"])]
+        placed |= {n for n, _ in here}
         body.append(f'<section id="{s["id"]}"{cls}>\n<h2>{inline(s["title"])}</h2>\n'
-                    f'{scene_frames_line(s["id"], frames)}\n{render_blocks(s["lines"])}\n</section>')
+                    f'{render_blocks(s["lines"], here)}\n</section>')
+    missing = [f["file"] for n, f in numbered if n not in placed]
+    if missing:
+        raise SystemExit(f"не нашлось места в тексте для кадров: {missing}")
 
     page = (TEMPLATE.replace("{{TITLE}}", html.escape(title))
             .replace("{{BYLINE}}", html.escape(byline))
             .replace("{{TOC}}", "\n    ".join(toc))
             .replace("{{BODY}}", "\n\n".join(body)))
     OUT.write_text(page, encoding="utf-8")
-    print(f"{OUT.name}: {len(sections)} разделов, {len(frames)} кадров")
+    print(f"{OUT.name}: {len(sections)} разделов, {len(placed)} кадров в тексте")
 
 
 TEMPLATE = r"""<!doctype html>
@@ -294,9 +282,6 @@ TEMPLATE = r"""<!doctype html>
   strong { font-weight: 600; }
   a { color: var(--accent); }
   /* ---- сценарная запись ---- */
-  .scene-frames { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 13px; color: var(--muted); margin: -4px 0 18px; }
-  .scene-frames a { text-decoration: none; font-variant-numeric: tabular-nums; }
-  .scene-frames a:hover { text-decoration: underline; }
   p.action { font-style: italic; color: var(--muted); border-left: 2px solid var(--gold); padding-left: 14px; margin: 18px 0; }
   p.action em { font-style: normal; }
   p.line { margin: 0 0 12px 24px; text-indent: -24px; }
@@ -318,20 +303,18 @@ TEMPLATE = r"""<!doctype html>
     color: var(--accent); background: var(--accent-soft);
     padding: 1px 7px; border-radius: 10px; vertical-align: 2px; white-space: nowrap;
   }
-  /* ---- галерея кадров ---- */
-  .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 24px; margin: 12px 0 24px; }
-  .frame { margin: 0; scroll-margin-top: 24px; }
+  /* ---- кадры в тексте ---- */
+  .frame { margin: 26px 0 30px; scroll-margin-top: 24px; }
   .frame-link { display: block; border-radius: 4px; overflow: hidden; border: 1px solid var(--rule); background: var(--code-bg); aspect-ratio: 4 / 3; }
   .frame-link img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
   .frame-link:hover img, .frame-link:focus-visible img { transform: scale(1.03); }
   .frame-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .frame:target .frame-link { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .frame figcaption { font-size: 15px; line-height: 1.5; margin-top: 10px; }
+  .frame figcaption { font-size: 14px; line-height: 1.5; margin-top: 10px; color: var(--muted); }
+  .frame figcaption .frame-title { color: var(--ink); }
   .frame-no { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 2px; }
   .frame-title { display: block; font-size: 16px; margin: 4px 0 3px; }
   .frame-text { display: block; }
-  .scene-link { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 13px; text-decoration: none; white-space: nowrap; }
-  .scene-link:hover { text-decoration: underline; }
   .lightbox { position: fixed; inset: 0; z-index: 100; display: none; background: rgba(14, 10, 12, .94); color: #ece3e5; }
   .lightbox.open { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
   .lb-stage { display: flex; align-items: center; justify-content: center; min-height: 0; padding: 48px 72px 12px; }
@@ -351,7 +334,6 @@ TEMPLATE = r"""<!doctype html>
     main { padding: 28px 20px 36px; }
     header.title h1 { font-size: 28px; }
     h2 { font-size: 22px; }
-    .gallery { grid-template-columns: minmax(0, 1fr); }
     .lb-stage { padding: 56px 8px 8px; }
     .lb-prev, .lb-next { top: 12px; }
     .lb-next { left: 66px; right: auto; }

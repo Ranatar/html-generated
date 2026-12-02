@@ -79,9 +79,6 @@
   strong { font-weight: 600; }
   a { color: var(--accent); }
   /* ---- сценарная запись ---- */
-  .scene-frames { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 13px; color: var(--muted); margin: -4px 0 18px; }
-  .scene-frames a { text-decoration: none; font-variant-numeric: tabular-nums; }
-  .scene-frames a:hover { text-decoration: underline; }
   p.action { font-style: italic; color: var(--muted); border-left: 2px solid var(--gold); padding-left: 14px; margin: 18px 0; }
   p.action em { font-style: normal; }
   p.line { margin: 0 0 12px 24px; text-indent: -24px; }
@@ -103,20 +100,18 @@
     color: var(--accent); background: var(--accent-soft);
     padding: 1px 7px; border-radius: 10px; vertical-align: 2px; white-space: nowrap;
   }
-  /* ---- галерея кадров ---- */
-  .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 24px; margin: 12px 0 24px; }
-  .frame { margin: 0; scroll-margin-top: 24px; }
+  /* ---- кадры в тексте ---- */
+  .frame { margin: 26px 0 30px; scroll-margin-top: 24px; }
   .frame-link { display: block; border-radius: 4px; overflow: hidden; border: 1px solid var(--rule); background: var(--code-bg); aspect-ratio: 4 / 3; }
   .frame-link img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
   .frame-link:hover img, .frame-link:focus-visible img { transform: scale(1.03); }
   .frame-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .frame:target .frame-link { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .frame figcaption { font-size: 15px; line-height: 1.5; margin-top: 10px; }
+  .frame figcaption { font-size: 14px; line-height: 1.5; margin-top: 10px; color: var(--muted); }
+  .frame figcaption .frame-title { color: var(--ink); }
   .frame-no { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 2px; }
   .frame-title { display: block; font-size: 16px; margin: 4px 0 3px; }
   .frame-text { display: block; }
-  .scene-link { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 13px; text-decoration: none; white-space: nowrap; }
-  .scene-link:hover { text-decoration: underline; }
   .lightbox { position: fixed; inset: 0; z-index: 100; display: none; background: rgba(14, 10, 12, .94); color: #ece3e5; }
   .lightbox.open { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
   .lb-stage { display: flex; align-items: center; justify-content: center; min-height: 0; padding: 48px 72px 12px; }
@@ -136,7 +131,6 @@
     main { padding: 28px 20px 36px; }
     header.title h1 { font-size: 28px; }
     h2 { font-size: 22px; }
-    .gallery { grid-template-columns: minmax(0, 1fr); }
     .lb-stage { padding: 56px 8px 8px; }
     .lb-prev, .lb-next { top: 12px; }
     .lb-next { left: 66px; right: auto; }
@@ -168,7 +162,6 @@
     <li><a href="#scene-6">6. Ночь накануне Трианона</a></li>
     <li><a href="#scene-7">7. Малый Трианон</a></li>
     <li><a href="#scene-8">8. «Регентство» и отъезд</a></li>
-    <li><a href="#gallery">Кадры</a></li>
     <li><a href="#notes">Примечания</a></li>
   </ol>
 </nav>
@@ -181,7 +174,6 @@
 
 <section id="passport">
 <h2>Паспорт серии</h2>
-
 <p>Отдельная серия-вставка: весна — лето 1783 года, между возвращением Ферзена из Америки и делом об ожерелье. Хронометраж около 24 минут, восемь сцен. Главный вопрос серии — кто сидит внутри ящика, и у каждого героя он свой.</p>
 <ul>
 <li><strong>Название:</strong> «Бездушный разум» (по заглавию писем Виндиша о Турке).</li>
@@ -194,8 +186,11 @@
 
 <section id="scene-1" class="scene">
 <h2>Пролог и сцена 1. Версаль, апрель 1783. Досмотр</h2>
-<p class="scene-frames">Кадры: <a href="#frame-1">01</a>, <a href="#frame-2">02</a></p>
 <p class="action">Затемнение. На чёрном фоне медленно поворачивается голова в тюрбане — только силуэт, глаза поблёскивают.</p>
+<figure class="frame" id="frame-1">
+  <a class="frame-link" href="bezdushnyi-razum-assets/frames/01-prologue-silhouette.png"><img src="bezdushnyi-razum-assets/frames/thumbs/01-prologue-silhouette.jpg" width="960" height="720" loading="lazy" alt="Силуэт в темноте"></a>
+  <figcaption><span class="frame-no">01</span> <span class="tag">Пролог</span><strong class="frame-title">Силуэт в темноте</strong><span class="frame-text">Первый кадр серии. На чёрном фоне голова в тюрбане медленно поворачивается. Контровой свет обводит профиль с усами, кисточку и меховой ворот, а лица не видно. Светится только стеклянный глаз.</span></figcaption>
+</figure>
 <p class="line"><span class="who">РАССКАЗЧИК (з. к.)</span>: Весной 1783 года из Вены прибыл человек, который вёз с собой мыслящую машину. Тринадцать лет назад он построил её для императрицы Марии-Терезии. Теперь сын императрицы послал машину к её дочери.</p>
 <p class="action">Мраморный двор Версаля. Утро. Слуги снимают с телеги длинный ящик в рогоже. Рядом КЕМПЕЛЕН — сухощавый, немолодой, в дорожном сюртуке; за ним жена, двое детей и АНТОН, крепкий слуга с хитроватым лицом. Подъезжают ОСКАР и АНДРЕ верхом.</p>
 <p class="line"><span class="who">ОСКАР</span>: Господин фон Кемпелен? Оскар Франсуа де Жарже, командир королевской гвардии. Прежде чем ваша машина окажется рядом с Её Величеством, я её осмотрю.</p>
@@ -206,6 +201,10 @@
 <p class="line"><span class="who">ОСКАР</span>: Ни оружия, ни пороха. Механизм.</p>
 <p class="line"><span class="who">АНДРЕ</span> <em class="paren">(тихо, наклонившись к тюрбану)</em>: Оскар. Понюхай.</p>
 <p class="action">Оскар подходит. Крупный план: из складки тюрбана тянется тончайшая струйка — едва заметная в солнечном луче.</p>
+<figure class="frame" id="frame-2">
+  <a class="frame-link" href="bezdushnyi-razum-assets/frames/02-smell-the-turban.png"><img src="bezdushnyi-razum-assets/frames/thumbs/02-smell-the-turban.jpg" width="960" height="720" loading="lazy" alt="«Оскар. Понюхай»"></a>
+  <figcaption><span class="frame-no">02</span> <span class="tag">Сцена 1</span><strong class="frame-title">«Оскар. Понюхай»</strong><span class="frame-text">Досмотр в южном крыле Версаля. Все дверцы шкафа открыты, внутри колёса и цилиндры. Андре наклонился к тюрбану и подзывает Оскар: из складки тянется струйка свечного дыма. Кемпелен уже заметил их взгляды, Антон стоит со свечой.</span></figcaption>
+</figure>
 <p class="line"><span class="who">АНДРЕ</span>: Свечной дым. Свечу Антон держал у шкафа, а пахнет из головы.</p>
 <p class="line"><span class="who">ОСКАР</span> <em class="paren">(негромко)</em>: Значит, внутри что-то горит. Или кто-то.</p>
 <p class="action">Кемпелен замечает их взгляд. Секундная пауза — он отводит глаза первым.</p>
@@ -216,11 +215,14 @@
 
 <section id="scene-2" class="scene">
 <h2>Сцена 2. Зеркальная галерея. Показ при дворе</h2>
-<p class="scene-frames">Кадры: <a href="#frame-3">03</a></p>
 <p class="action">Вечер. Свечи в люстрах. Придворные полукругом. МАРИЯ-АНТУАНЕТТА в кресле, рядом ГЕРЦОГИНЯ ДЕ ПОЛИНЬЯК с веером. Оскар стоит в шаге от шкафа, рука на эфесе. Андре — за спиной Турка, среди лакеев.</p>
 <p class="line"><span class="who">КЕМПЕЛЕН</span>: Ваше Величество, этот шахматист имел честь играть перед вашей августейшей матушкой в Шёнбрунне.</p>
 <p class="line"><span class="who">МАРИЯ-АНТУАНЕТТА</span> <em class="paren">(оживляясь)</em>: В Шёнбрунне? Я помню... Мне было четырнадцать, я уже уехала. Сёстры писали о каком-то турке, который отвечает на вопросы. Я думала, они выдумывают, чтобы мне было завидно.</p>
 <p class="action">Она смеётся — по-девичьи, как давно не смеялась при дворе. Оскар замечает это.</p>
+<figure class="frame" id="frame-3">
+  <a class="frame-link" href="bezdushnyi-razum-assets/frames/03-queen-laughs.png"><img src="bezdushnyi-razum-assets/frames/thumbs/03-queen-laughs.jpg" width="960" height="720" loading="lazy" alt="Королева вспоминает Шёнбрунн"></a>
+  <figcaption><span class="frame-no">03</span> <span class="tag">Сцена 2</span><strong class="frame-title">Королева вспоминает Шёнбрунн</strong><span class="frame-text">Зеркальная галерея, вечер. Партия ещё не началась. Мария-Антуанетта смеётся по-девичьи, Полиньяк холодно улыбается за веером, Кемпелен кланяется. Оскар держит руку на эфесе, Андре стоит среди лакеев за Турком.</span></figcaption>
+</figure>
 <p class="line"><span class="who">ПОЛИНЬЯК</span>: Пусть он сыграет с кем-нибудь. С кем-нибудь, кого не жаль проиграть.</p>
 <p class="action">Вызывается МОЛОДОЙ ПРИДВОРНЫЙ. Антон заводит рукоятку сбоку шкафа — громкий треск пружины. Турок поворачивает голову налево, направо, поднимает руку и берёт пешку. Ахи придворных. Партия идёт быстро. Монтаж: рука Турка, лицо придворного, бледнеющее с каждым ходом.</p>
 <p class="action">Андре не смотрит на доску. Он смотрит на Турка. Перед каждым ходом — короткая пауза, почти неуловимая, будто кто-то прислушивается. Затем рука идёт.</p>
@@ -242,7 +244,6 @@
 
 <section id="scene-3" class="scene">
 <h2>Сцена 3. Париж, отель д'Алигр. Май</h2>
-<p class="scene-frames">Кадры: <a href="#frame-4">04</a></p>
 <p class="action">Улица Орлеан-Сент-Оноре. Шум, торговки, кареты. Оскар и Андре в штатском спешиваются у скромного особняка. Над воротами афиша: «Автомат-шахматист господина де Кемпелена. Ежедневно».</p>
 <p class="action">Комната, превращённая в мастерскую. Чертежи, мехи, трубки, слоновая кость. Турка здесь нет — он на показах. Кемпелен в фартуке, с напильником.</p>
 <p class="line"><span class="who">КЕМПЕЛЕН</span>: Полковник. Вы пришли без мундира — значит, не по службе?</p>
@@ -252,6 +253,10 @@
 <p class="action">Долгая пауза. Кемпелен подходит к столу, на котором лежит странный предмет: кожаные мехи, деревянная коробка, резиновый раструб, похожий на рот.</p>
 <p class="line"><span class="who">КЕМПЕЛЕН</span>: Знаете, что это? Это то, ради чего я на самом деле живу. Машина, которая говорит. Без обмана, без единого человека внутри. Пока она умеет немного.</p>
 <p class="action">Он нажимает на мехи, прикрывает раструб ладонью. Из машины выходит глухой, нечеловеческий, но различимый звук: «Ма-ма». Андре вздрагивает.</p>
+<figure class="frame" id="frame-4">
+  <a class="frame-link" href="bezdushnyi-razum-assets/frames/04-speaking-machine.png"><img src="bezdushnyi-razum-assets/frames/thumbs/04-speaking-machine.jpg" width="960" height="720" loading="lazy" alt="Говорящая машина"></a>
+  <figcaption><span class="frame-no">04</span> <span class="tag">Сцена 3</span><strong class="frame-title">Говорящая машина</strong><span class="frame-text">Мастерская в отеле д&#x27;Алигр, день. Оскар пришла спросить, кто сидит в ящике, а Кемпелен вместо ответа показывает то, ради чего живёт: мехи, коробку и резиновый рот. Андре вздрагивает от звука.</span></figcaption>
+</figure>
 <p class="line"><span class="who">КЕМПЕЛЕН</span>: Тринадцать лет все спрашивают меня про Турка. Академия, императоры, газетчики. Никто не спросил про неё. Турок — игрушка, полковник. Я сделал его за полгода, на спор с императрицей. А он съел мою жизнь.</p>
 <p class="line"><span class="who">ОСКАР</span>: Вы не ответили.</p>
 <p class="line"><span class="who">КЕМПЕЛЕН</span>: Не ответил. <em class="paren">(Смотрит ей в глаза.)</em> Я даю вам слово дворянина: в ящике нет никого, кто желал бы зла королеве. И больше ничего не могу дать. Это не моя тайна.</p>
@@ -268,7 +273,6 @@
 
 <section id="scene-4" class="scene">
 <h2>Сцена 4. Кафе «Регентство». Тот же вечер</h2>
-<p class="scene-frames">Кадры: <a href="#frame-5">05</a></p>
 <p class="action">Дым трубок, зеркала, мраморные столики, за каждым — доска. Гул, стук фигур. В глубине зала, отгороженный канатом, стоит Турок: его привезли на один вечер, на матч с завсегдатаями. Антон собирает плату у входа. Андре в простом кафтане протискивается к канату.</p>
 <p class="line"><span class="who">ЗАВСЕГДАТАЙ</span>: Господин Филидор играть не стал. Сказал, что не садится за доску с мебелью. Так что против ящика выходит его ученик.</p>
 <p class="line"><span class="who">ВТОРОЙ ЗАВСЕГДАТАЙ</span>: Какой он ему ученик! Бернар у Филидора разве что кофе таскал.</p>
@@ -277,6 +281,10 @@
 <p class="action">Смех. Партия начинается. Бернар играет странно: первые ходы он делает быстро и необычно — ранний выпад ферзевой пешкой. Андре замечает, что пауза у Турка перед ответом становится длиннее, чем при дворе.</p>
 <p class="action">Ход за ходом. Бернар ставит ловушку — жертвует слона. Турок медлит. Берёт слона. Через три хода — мат Турку. Зал взрывается. Антон бледнеет, быстро задёргивает занавес у шкафа.</p>
 <p class="line"><span class="who">БЕРНАР</span> <em class="paren">(встаёт, громко)</em>: Ваш Турок любит жадничать, господа. Отдай ему фигуру — и он её съест, как съел бы её любой голодный человек.</p>
+<figure class="frame" id="frame-5">
+  <a class="frame-link" href="bezdushnyi-razum-assets/frames/05-mate-at-regence.png"><img src="bezdushnyi-razum-assets/frames/thumbs/05-mate-at-regence.jpg" width="960" height="720" loading="lazy" alt="Мат в «Регентстве»"></a>
+  <figcaption><span class="frame-no">05</span> <span class="tag">Сцена 4</span><strong class="frame-title">Мат в «Регентстве»</strong><span class="frame-text">Бернар обыграл Турка и обращается к залу. Антон в панике задёргивает занавес у шкафа. Андре у каната смотрит не на доску, а на победителя.</span></figcaption>
+</figure>
 <p class="action">Андре догоняет Бернара у выхода, на улице.</p>
 <p class="line"><span class="who">АНДРЕ</span>: Ты знал, как он ответит. Ещё до первого хода.</p>
 <p class="line"><span class="who">БЕРНАР</span> <em class="paren">(оглядывает его с головы до ног)</em>: Лакей, а глаз острый. Чей ты?</p>
@@ -291,7 +299,6 @@
 
 <section id="scene-5" class="scene">
 <h2>Сцена 5. Возвращение Ферзена. Пасси и отель д'Алигр. Июнь</h2>
-<p class="scene-frames">Кадры: <a href="#frame-6">06</a>, <a href="#frame-7">07</a></p>
 <p class="action">Версаль, конюшенный двор. Оскар на стрельбище целится из пистолета. Выстрел — в центр мишени. За спиной голос.</p>
 <p class="line"><span class="who">ФЕРЗЕН</span>: Ваша рука не дрогнула за все эти годы, Оскар.</p>
 <p class="action">Оскар оборачивается. ФЕРЗЕН — загорелый, в мундире без украшений, с дорожной пылью на сапогах. Пауза. Оскар держит лицо, но пистолет опускает слишком медленно. Андре у коновязи отворачивается.</p>
@@ -306,22 +313,33 @@
 <p class="action">Турок ставит мат. Франклин смеётся и аплодирует противнику.</p>
 <p class="line"><span class="who">ФРАНКЛИН</span>: Проиграть машине не стыдно. Стыдно было бы проиграть, не узнав, кто её придумал. <em class="paren">(Кемпелену, тише.)</em> Покажите мне лучше то, о чём вы писали. Говорящую.</p>
 <p class="action">Кемпелен оживает — впервые за серию по-настоящему. Уводит Франклина в мастерскую. Оскар и Ферзен остаются вдвоём у Турка.</p>
+<figure class="frame" id="frame-6">
+  <a class="frame-link" href="bezdushnyi-razum-assets/frames/06-franklin-asks.png"><img src="bezdushnyi-razum-assets/frames/thumbs/06-franklin-asks.jpg" width="960" height="720" loading="lazy" alt="Франклин спрашивает о говорящей"></a>
+  <figcaption><span class="frame-no">06</span> <span class="tag">Сцена 5</span><strong class="frame-title">Франклин спрашивает о говорящей</strong><span class="frame-text">Франклин проиграл и отвернулся от доски к Кемпелену. Тот впервые за серию оживает по-настоящему. Турок забыт, Оскар и Ферзен смотрят издали, Антон ждёт у двери.</span></figcaption>
+</figure>
 <p class="line"><span class="who">ФЕРЗЕН</span>: Он вам не нравится. Турок.</p>
 <p class="line"><span class="who">ОСКАР</span>: Мне не нравится, что королева верит ему больше, чем мне.</p>
 <p class="line"><span class="who">ФЕРЗЕН</span> <em class="paren">(тихо)</em>: Её Величество в последние годы верит немногому. Если ей нужно чудо, Оскар, пусть оно у неё будет. Я приехал, чтобы быть рядом с ней. Хотя бы этому чуду не мешайте.</p>
 <p class="action">Оскар смотрит на него. Камера уходит на её руку, лежащую на крышке шкафа. Под ладонью — едва слышный стук, как будто кто-то внутри переложил вес.</p>
+<figure class="frame" id="frame-7">
+  <a class="frame-link" href="bezdushnyi-razum-assets/frames/07-oscar-fersen-at-turk.png"><img src="bezdushnyi-razum-assets/frames/thumbs/07-oscar-fersen-at-turk.jpg" width="960" height="720" loading="lazy" alt="Вдвоём у Турка"></a>
+  <figcaption><span class="frame-no">07</span> <span class="tag">Сцена 5</span><strong class="frame-title">Вдвоём у Турка</strong><span class="frame-text">Ферзен смотрит в окно и говорит, что вернулся ради королевы. Ладонь Оскар лежит на крышке шкафа. На доске осталась позиция с поваленным королём из предыдущего кадра.</span></figcaption>
+</figure>
 <p class="line"><span class="who">ОСКАР</span> <em class="paren">(внутренний голос)</em>: Ты приехал ради неё. Я знала. Тот, кто в ящике, хотя бы знает, ради чего он молчит.</p>
 </section>
 
 <section id="scene-6" class="scene">
 <h2>Сцена 6. Ночь накануне Трианона. Ящик открыт</h2>
-<p class="scene-frames">Кадры: <a href="#frame-8">08</a></p>
 <p class="action">Отель д'Алигр, поздно ночью. Мастерская освещена одной свечой. Турок стоит под чехлом. Кемпелен впускает Оскар и Андре и, не говоря ни слова, уходит к себе. Дверь за ним закрывается.</p>
 <p class="line"><span class="who">АНДРЕ</span>: Он нас ждал.</p>
 <p class="line"><span class="who">ОСКАР</span>: Он сказал, что тайна не его. Значит, спрашивать надо не его.</p>
 <p class="action">Оскар снимает чехол. Подходит к шкафу. Стучит костяшками пальцев по крышке — три раза, как стучат в дверь.</p>
 <p class="line"><span class="who">ОСКАР</span>: Говорит командир королевской гвардии. Нас двое, и мы без оружия. <em class="paren">(Отстёгивает шпагу, кладёт на стол.)</em> Завтра вы будете в двух шагах от королевы Франции. Я должна увидеть ваше лицо.</p>
 <p class="action">Долгая тишина. Потом — скрип. Задняя стенка шкафа сдвигается. Изнутри, с трудом, неловко, выбирается человек: ОПЕРАТОР. Лет тридцати пяти, очень худой, бледный от темноты, в залатанном, но тщательно вычищенном мундире чужой армии. Одна нога у него не сгибается. В руке огарок свечи.</p>
+<figure class="frame" id="frame-8">
+  <a class="frame-link" href="bezdushnyi-razum-assets/frames/08-box-opened.png"><img src="bezdushnyi-razum-assets/frames/thumbs/08-box-opened.jpg" width="960" height="720" loading="lazy" alt="Ящик открыт"></a>
+  <figcaption><span class="frame-no">08</span> <span class="tag">Сцена 6</span><strong class="frame-title">Ящик открыт</strong><span class="frame-text">Ночь накануне Трианона. Чехол сброшен, задняя стенка шкафа сдвинута, оператор с огарком выбирается наружу. Шпага Оскар лежит на столе.</span></figcaption>
+</figure>
 <p class="line"><span class="who">ОПЕРАТОР</span> <em class="paren">(выпрямляется, насколько может, по-военному)</em>: Мадам. Или мне следует говорить — полковник?</p>
 <p class="line"><span class="who">ОСКАР</span>: Как вам будет угодно. Кто вы?</p>
 <p class="line"><span class="who">ОПЕРАТОР</span>: Никто, полковник. В этом и состоит моя служба.</p>
@@ -347,7 +365,6 @@
 
 <section id="scene-7" class="scene">
 <h2>Сцена 7. Малый Трианон. Партия королевы</h2>
-<p class="scene-frames">Кадры: <a href="#frame-9">09</a>, <a href="#frame-10">10</a>, <a href="#frame-11">11</a></p>
 <p class="action">Летний день. Салон Малого Трианона, окна в сад открыты. Узкий круг: королева, Полиньяк, несколько дам, Ферзен у окна. Турок стоит посреди комнаты. Оскар — вплотную к шкафу, по правую руку от Турка. Андре — у дверей. Кемпелен и Антон держатся в стороне.</p>
 <p class="line"><span class="who">ПОЛИНЬЯК</span>: Ваше Величество, вы позволите полковнику стоять так близко? Можно подумать, она боится, что кукла вас укусит.</p>
 <p class="line"><span class="who">МАРИЯ-АНТУАНЕТТА</span> <em class="paren">(весело)</em>: Пусть стоит. Оскар охраняет меня даже от шахмат.</p>
@@ -359,6 +376,10 @@
 <p class="line"><span class="who">МАРИЯ-АНТУАНЕТТА</span> <em class="paren">(смеётся)</em>: Ах, строгий! Посмотрим, хватит ли у тебя смелости во второй раз.</p>
 <p class="action">Она снова делает неверный ход — дерзко, глядя прямо в стеклянные глаза Турка. Пауза — дольше, чем обычно. Оскар чувствует ладонью, как внутри шкафа замер человек.</p>
 <p class="action">Турок медленно поднимает руку — и одним движением сметает все фигуры с доски. Фигуры раскатываются по паркету. Мёртвая тишина.</p>
+<figure class="frame" id="frame-9">
+  <a class="frame-link" href="bezdushnyi-razum-assets/frames/09-pieces-on-parquet.png"><img src="bezdushnyi-razum-assets/frames/thumbs/09-pieces-on-parquet.jpg" width="960" height="720" loading="lazy" alt="Фигуры на паркете"></a>
+  <figcaption><span class="frame-no">09</span> <span class="tag">Сцена 7</span><strong class="frame-title">Фигуры на паркете</strong><span class="frame-text">Турок только что смёл фигуры с доски. Королева ошеломлена, дамы замерли с веерами. Оскар спокойно держит руку на крышке шкафа, Кемпелен побледнел, Ферзен у окна смотрит на королеву.</span></figcaption>
+</figure>
 <p class="line"><span class="who">ПОЛИНЬЯК</span> <em class="paren">(вскакивает)</em>: Какая дерзость! Господин де Кемпелен, ваша машина...</p>
 <p class="action">Кемпелен делает шаг вперёд, открывает рот — и не находит слов. Оскар, не двигаясь, держит руку на крышке шкафа. Её лицо спокойно. Королева долго смотрит на пустую доску.</p>
 <p class="action">И вдруг начинает смеяться — не так, как в зеркальной галерее, а тихо и по-настоящему.</p>
@@ -368,12 +389,19 @@
 <p class="action">Королева смотрит на неё — и понимает. Очень мягко:</p>
 <p class="line"><span class="who">МАРИЯ-АНТУАНЕТТА</span>: Да. Приказала. <em class="paren">(Поднимается, поправляет юбку. Говорит в сторону Турка, громче, чем нужно, для всех.)</em> Передайте тому, кого там нет: королева Франции благодарит его за честную партию. И ещё — что моя мать была бы им довольна.</p>
 <p class="action">Она уходит в сад. Дамы и Полиньяк — за ней, перешёптываясь. Ферзен задерживается у окна, провожая королеву взглядом. Оскар смотрит на Ферзена. Андре смотрит на Оскар. Камера проходит по цепочке этих взглядов и останавливается на стеклянных глазах Турка — он смотрит прямо в объектив.</p>
+<figure class="frame" id="frame-10">
+  <a class="frame-link" href="bezdushnyi-razum-assets/frames/10-chain-of-gazes.png"><img src="bezdushnyi-razum-assets/frames/thumbs/10-chain-of-gazes.jpg" width="960" height="720" loading="lazy" alt="Цепочка взглядов"></a>
+  <figcaption><span class="frame-no">10</span> <span class="tag">Сцена 7</span><strong class="frame-title">Цепочка взглядов</strong><span class="frame-text">Королева уходит в сад. Ферзен провожает её взглядом, Оскар смотрит на Ферзена, Андре — на Оскар. На паркете ещё лежат фигуры.</span></figcaption>
+</figure>
 <p class="action">Из щели под тюрбаном тянется тонкая струйка свечного дыма.</p>
+<figure class="frame" id="frame-11">
+  <a class="frame-link" href="bezdushnyi-razum-assets/frames/11-turk-eyes.png"><img src="bezdushnyi-razum-assets/frames/thumbs/11-turk-eyes.jpg" width="960" height="720" loading="lazy" alt="Глаза Турка"></a>
+  <figcaption><span class="frame-no">11</span> <span class="tag">Сцена 7</span><strong class="frame-title">Глаза Турка</strong><span class="frame-text">Камера останавливается на стеклянных глазах Турка: он смотрит прямо в объектив. Из щели под тюрбаном тянется тонкая струйка свечного дыма.</span></figcaption>
+</figure>
 </section>
 
 <section id="scene-8" class="scene">
 <h2>Сцена 8. «Регентство» и отъезд. Развязка</h2>
-<p class="scene-frames">Кадры: <a href="#frame-12">12</a>, <a href="#frame-13">13</a></p>
 <p class="action">Кафе «Регентство», поздний вечер того же дня. Полупусто. Бернар сидит у печки с чернильницей, рядом стопка только что отпечатанных листков. Входит Андре, садится напротив.</p>
 <p class="line"><span class="who">БЕРНАР</span>: Опять ты. Пришёл купить моё молчание? Оно не продаётся.</p>
 <p class="line"><span class="who">АНДРЕ</span>: Нет. Рассказать, что было сегодня в Трианоне.</p>
@@ -381,10 +409,18 @@
 <p class="line"><span class="who">БЕРНАР</span> <em class="paren">(медленно)</em>: Перед королевой. Смёл фигуры перед королевой. <em class="paren">(Смеётся — впервые без яда.)</em> Значит, во всём Версале единственный свободный человек сидел в ящике.</p>
 <p class="line"><span class="who">АНДРЕ</span>: Если ты напечатаешь свой листок, кончится и это.</p>
 <p class="action">Бернар долго смотрит на стопку. Потом берёт её и неторопливо, лист за листом, кормит ими печку. Огонь освещает его лицо снизу.</p>
+<figure class="frame" id="frame-12">
+  <a class="frame-link" href="bezdushnyi-razum-assets/frames/12-pamphlets-in-stove.png"><img src="bezdushnyi-razum-assets/frames/thumbs/12-pamphlets-in-stove.jpg" width="960" height="720" loading="lazy" alt="Памфлеты в печке"></a>
+  <figcaption><span class="frame-no">12</span> <span class="tag">Сцена 8</span><strong class="frame-title">Памфлеты в печке</strong><span class="frame-text">Бернар выслушал рассказ о Трианоне и лист за листом кормит печку своим памфлетом. Андре молча смотрит на него. Похожие друг на друга, они уже идут разными путями.</span></figcaption>
+</figure>
 <p class="line"><span class="who">БЕРНАР</span>: Я хотел разоблачить двор, а не голодного. В этот раз перепутал. Не беда. <em class="paren">(Встаёт, надевает шляпу.)</em> Про тех, кто снаружи ящика, я ещё напишу. Передай своей госпоже.</p>
 <p class="line"><span class="who">АНДРЕ</span>: Откуда ты знаешь про госпожу?</p>
 <p class="line"><span class="who">БЕРНАР</span> <em class="paren">(уже у двери)</em>: Лакей, у которого есть господин, смотрит в пол. А ты смотришь так, будто тебе есть кого защищать.</p>
 <p class="action">Уходит. Андре смотрит на огонь. На одном из недогоревших листков ещё читается: «Человек в ящике». Лист согнуто чернеет.</p>
+<figure class="frame" id="frame-13">
+  <a class="frame-link" href="bezdushnyi-razum-assets/frames/13-homme-dans-la-boite.png"><img src="bezdushnyi-razum-assets/frames/thumbs/13-homme-dans-la-boite.jpg" width="960" height="720" loading="lazy" alt="«L&#x27;Homme dans la boîte»"></a>
+  <figcaption><span class="frame-no">13</span> <span class="tag">Сцена 8</span><strong class="frame-title">«L&#x27;Homme dans la boîte»</strong><span class="frame-text">Бернар ушёл. Андре один у печки. На недогоревшем листке ещё читается заглавие «Человек в ящике».</span></figcaption>
+</figure>
 <p class="action">Осень. Двор отеля д'Алигр. Ящик с Турком снова зашит в рогожу, его грузят на телегу. Кемпелен прощается с Оскар. Андре держит лошадей.</p>
 <p class="line"><span class="who">КЕМПЕЛЕН</span>: Лондон, потом германские земли. Император хочет, чтобы чудо увидела вся Европа. <em class="paren">(Пауза.)</em> Вы не спросили его имени, полковник. Он сказал мне, что вы спросили — и не стали настаивать.</p>
 <p class="line"><span class="who">ОСКАР</span>: Если бы я его узнала, мне пришлось бы доложить. А если не знаю — докладывать нечего.</p>
@@ -400,68 +436,8 @@
 <p class="action">Затемнение. Конец серии.</p>
 </section>
 
-<section id="gallery">
-<h2>Кадры</h2>
-<p class="lead">13 кадров в порядке серии, сгенерированы по сценарию в GPT Image. Кадр открывается в просмотрщике, стрелки листают, Esc закрывает.</p>
-<div class="gallery">
-<figure class="frame" id="frame-1">
-  <a class="frame-link" href="bezdushnyi-razum-assets/frames/01-prologue-silhouette.png"><img src="bezdushnyi-razum-assets/frames/thumbs/01-prologue-silhouette.jpg" width="960" height="720" loading="lazy" alt="Силуэт в темноте"></a>
-  <figcaption><span class="frame-no">01</span> <span class="tag">Пролог</span><strong class="frame-title">Силуэт в темноте</strong><span class="frame-text">Первый кадр серии. На чёрном фоне голова в тюрбане медленно поворачивается. Контровой свет обводит профиль с усами, кисточку и меховой ворот, а лица не видно. Светится только стеклянный глаз.</span> <a class="scene-link" href="#scene-1">к сцене →</a></figcaption>
-</figure>
-<figure class="frame" id="frame-2">
-  <a class="frame-link" href="bezdushnyi-razum-assets/frames/02-smell-the-turban.png"><img src="bezdushnyi-razum-assets/frames/thumbs/02-smell-the-turban.jpg" width="960" height="720" loading="lazy" alt="«Оскар. Понюхай»"></a>
-  <figcaption><span class="frame-no">02</span> <span class="tag">Сцена 1</span><strong class="frame-title">«Оскар. Понюхай»</strong><span class="frame-text">Досмотр в южном крыле Версаля. Все дверцы шкафа открыты, внутри колёса и цилиндры. Андре наклонился к тюрбану и подзывает Оскар: из складки тянется струйка свечного дыма. Кемпелен уже заметил их взгляды, Антон стоит со свечой.</span> <a class="scene-link" href="#scene-1">к сцене →</a></figcaption>
-</figure>
-<figure class="frame" id="frame-3">
-  <a class="frame-link" href="bezdushnyi-razum-assets/frames/03-queen-laughs.png"><img src="bezdushnyi-razum-assets/frames/thumbs/03-queen-laughs.jpg" width="960" height="720" loading="lazy" alt="Королева вспоминает Шёнбрунн"></a>
-  <figcaption><span class="frame-no">03</span> <span class="tag">Сцена 2</span><strong class="frame-title">Королева вспоминает Шёнбрунн</strong><span class="frame-text">Зеркальная галерея, вечер. Партия ещё не началась. Мария-Антуанетта смеётся по-девичьи, Полиньяк холодно улыбается за веером, Кемпелен кланяется. Оскар держит руку на эфесе, Андре стоит среди лакеев за Турком.</span> <a class="scene-link" href="#scene-2">к сцене →</a></figcaption>
-</figure>
-<figure class="frame" id="frame-4">
-  <a class="frame-link" href="bezdushnyi-razum-assets/frames/04-speaking-machine.png"><img src="bezdushnyi-razum-assets/frames/thumbs/04-speaking-machine.jpg" width="960" height="720" loading="lazy" alt="Говорящая машина"></a>
-  <figcaption><span class="frame-no">04</span> <span class="tag">Сцена 3</span><strong class="frame-title">Говорящая машина</strong><span class="frame-text">Мастерская в отеле д&#x27;Алигр, день. Оскар пришла спросить, кто сидит в ящике, а Кемпелен вместо ответа показывает то, ради чего живёт: мехи, коробку и резиновый рот. Андре вздрагивает от звука.</span> <a class="scene-link" href="#scene-3">к сцене →</a></figcaption>
-</figure>
-<figure class="frame" id="frame-5">
-  <a class="frame-link" href="bezdushnyi-razum-assets/frames/05-mate-at-regence.png"><img src="bezdushnyi-razum-assets/frames/thumbs/05-mate-at-regence.jpg" width="960" height="720" loading="lazy" alt="Мат в «Регентстве»"></a>
-  <figcaption><span class="frame-no">05</span> <span class="tag">Сцена 4</span><strong class="frame-title">Мат в «Регентстве»</strong><span class="frame-text">Бернар обыграл Турка и обращается к залу. Антон в панике задёргивает занавес у шкафа. Андре у каната смотрит не на доску, а на победителя.</span> <a class="scene-link" href="#scene-4">к сцене →</a></figcaption>
-</figure>
-<figure class="frame" id="frame-6">
-  <a class="frame-link" href="bezdushnyi-razum-assets/frames/06-franklin-asks.png"><img src="bezdushnyi-razum-assets/frames/thumbs/06-franklin-asks.jpg" width="960" height="720" loading="lazy" alt="Франклин спрашивает о говорящей"></a>
-  <figcaption><span class="frame-no">06</span> <span class="tag">Сцена 5</span><strong class="frame-title">Франклин спрашивает о говорящей</strong><span class="frame-text">Франклин проиграл и отвернулся от доски к Кемпелену. Тот впервые за серию оживает по-настоящему. Турок забыт, Оскар и Ферзен смотрят издали, Антон ждёт у двери.</span> <a class="scene-link" href="#scene-5">к сцене →</a></figcaption>
-</figure>
-<figure class="frame" id="frame-7">
-  <a class="frame-link" href="bezdushnyi-razum-assets/frames/07-oscar-fersen-at-turk.png"><img src="bezdushnyi-razum-assets/frames/thumbs/07-oscar-fersen-at-turk.jpg" width="960" height="720" loading="lazy" alt="Вдвоём у Турка"></a>
-  <figcaption><span class="frame-no">07</span> <span class="tag">Сцена 5</span><strong class="frame-title">Вдвоём у Турка</strong><span class="frame-text">Ферзен смотрит в окно и говорит, что вернулся ради королевы. Ладонь Оскар лежит на крышке шкафа. На доске осталась позиция с поваленным королём из предыдущего кадра.</span> <a class="scene-link" href="#scene-5">к сцене →</a></figcaption>
-</figure>
-<figure class="frame" id="frame-8">
-  <a class="frame-link" href="bezdushnyi-razum-assets/frames/08-box-opened.png"><img src="bezdushnyi-razum-assets/frames/thumbs/08-box-opened.jpg" width="960" height="720" loading="lazy" alt="Ящик открыт"></a>
-  <figcaption><span class="frame-no">08</span> <span class="tag">Сцена 6</span><strong class="frame-title">Ящик открыт</strong><span class="frame-text">Ночь накануне Трианона. Чехол сброшен, задняя стенка шкафа сдвинута, оператор с огарком выбирается наружу. Шпага Оскар лежит на столе.</span> <a class="scene-link" href="#scene-6">к сцене →</a></figcaption>
-</figure>
-<figure class="frame" id="frame-9">
-  <a class="frame-link" href="bezdushnyi-razum-assets/frames/09-pieces-on-parquet.png"><img src="bezdushnyi-razum-assets/frames/thumbs/09-pieces-on-parquet.jpg" width="960" height="720" loading="lazy" alt="Фигуры на паркете"></a>
-  <figcaption><span class="frame-no">09</span> <span class="tag">Сцена 7</span><strong class="frame-title">Фигуры на паркете</strong><span class="frame-text">Турок только что смёл фигуры с доски. Королева ошеломлена, дамы замерли с веерами. Оскар спокойно держит руку на крышке шкафа, Кемпелен побледнел, Ферзен у окна смотрит на королеву.</span> <a class="scene-link" href="#scene-7">к сцене →</a></figcaption>
-</figure>
-<figure class="frame" id="frame-10">
-  <a class="frame-link" href="bezdushnyi-razum-assets/frames/10-chain-of-gazes.png"><img src="bezdushnyi-razum-assets/frames/thumbs/10-chain-of-gazes.jpg" width="960" height="720" loading="lazy" alt="Цепочка взглядов"></a>
-  <figcaption><span class="frame-no">10</span> <span class="tag">Сцена 7</span><strong class="frame-title">Цепочка взглядов</strong><span class="frame-text">Королева уходит в сад. Ферзен провожает её взглядом, Оскар смотрит на Ферзена, Андре — на Оскар. На паркете ещё лежат фигуры.</span> <a class="scene-link" href="#scene-7">к сцене →</a></figcaption>
-</figure>
-<figure class="frame" id="frame-11">
-  <a class="frame-link" href="bezdushnyi-razum-assets/frames/11-turk-eyes.png"><img src="bezdushnyi-razum-assets/frames/thumbs/11-turk-eyes.jpg" width="960" height="720" loading="lazy" alt="Глаза Турка"></a>
-  <figcaption><span class="frame-no">11</span> <span class="tag">Сцена 7</span><strong class="frame-title">Глаза Турка</strong><span class="frame-text">Камера останавливается на стеклянных глазах Турка: он смотрит прямо в объектив. Из щели под тюрбаном тянется тонкая струйка свечного дыма.</span> <a class="scene-link" href="#scene-7">к сцене →</a></figcaption>
-</figure>
-<figure class="frame" id="frame-12">
-  <a class="frame-link" href="bezdushnyi-razum-assets/frames/12-pamphlets-in-stove.png"><img src="bezdushnyi-razum-assets/frames/thumbs/12-pamphlets-in-stove.jpg" width="960" height="720" loading="lazy" alt="Памфлеты в печке"></a>
-  <figcaption><span class="frame-no">12</span> <span class="tag">Сцена 8</span><strong class="frame-title">Памфлеты в печке</strong><span class="frame-text">Бернар выслушал рассказ о Трианоне и лист за листом кормит печку своим памфлетом. Андре молча смотрит на него. Похожие друг на друга, они уже идут разными путями.</span> <a class="scene-link" href="#scene-8">к сцене →</a></figcaption>
-</figure>
-<figure class="frame" id="frame-13">
-  <a class="frame-link" href="bezdushnyi-razum-assets/frames/13-homme-dans-la-boite.png"><img src="bezdushnyi-razum-assets/frames/thumbs/13-homme-dans-la-boite.jpg" width="960" height="720" loading="lazy" alt="«L&#x27;Homme dans la boîte»"></a>
-  <figcaption><span class="frame-no">13</span> <span class="tag">Сцена 8</span><strong class="frame-title">«L&#x27;Homme dans la boîte»</strong><span class="frame-text">Бернар ушёл. Андре один у печки. На недогоревшем листке ещё читается заглавие «Человек в ящике».</span> <a class="scene-link" href="#scene-8">к сцене →</a></figcaption>
-</figure>
-</div>
-</section>
-
 <section id="notes">
 <h2>Примечания: история и вымысел</h2>
-
 <p>Каркас серии держится на документах 1783 года, а всё, что происходит внутри ящика, придумано.</p>
 <div class="table-wrap"><table>
 <thead><tr>
