@@ -11,6 +11,9 @@
 с ожидаемым именем файла. Достаточно положить PNG и пересобрать страницу.
 Поле "bible" — номер карточки в библии сериала (или null для новых кадров серии).
 Превью thumbs/*.jpg (960×540) создаются рядом с кадром, если их нет.
+Если рядом лежит episode-NN-prompts.md (раздел «## NN. Заголовок» на кадр, строка
+«**Приложить:**» и блок ```text с запросом), под пустой карточкой выводится
+раскрывающийся запрос для генерации кадра с миниатюрами прилагаемых кадров.
 
 Запуск из корня репозитория или из любой папки:
     python3 kholodnyi-mir-assets/episodes/build.py          # серия 1
@@ -185,6 +188,38 @@ def parse(md):
     return title, byline, sections
 
 
+# ---------- запросы для генерации ----------
+def parse_prompts(path):
+    """{номер кадра: (имена прилагаемых файлов, пояснение, текст запроса)}"""
+    if not path.exists():
+        return {}
+    prompts = {}
+    for chunk in re.split(r"^## ", path.read_text(encoding="utf-8"), flags=re.M)[1:]:
+        no = int(chunk.split(".", 1)[0])
+        attach = re.search(r"^\*\*Приложить:\*\* (.*)$", chunk, re.M)
+        files = re.findall(r"`([^`]+\.png)`", attach.group(1)) if attach else []
+        note = re.sub(r"`[^`]+`(, )?", "", attach.group(1)).lstrip(". ") if attach else ""
+        text = re.search(r"```text\n(.*?)\n```", chunk, re.S).group(1)
+        prompts[no] = (files, note, text)
+    return prompts
+
+
+def render_prompt(p):
+    files, note, text = p
+    refs = "".join(
+        f'<a href="{url(FRAMES_DIR / name)}" title="{html.escape(name)}">'
+        f'<img src="{url(FRAMES_DIR / "thumbs" / (Path(name).stem + ".jpg"))}" alt="{html.escape(name)}" loading="lazy"></a>'
+        for name in files)
+    return ('  <details class="prompt"><summary>Запрос для GPT Image</summary>\n'
+            f'    <div class="prompt-refs"><span>Приложить:</span>{refs}</div>\n'
+            f'    <p class="prompt-note">{html.escape(note)}</p>\n'
+            f'    <button class="copy" type="button">Копировать запрос</button>\n'
+            f'    <pre>{html.escape(text)}</pre>\n  </details>\n')
+
+
+PROMPTS = {}
+
+
 # ---------- кадры ----------
 def render_frame(n, f):
     png, thumb = frame_paths(f)
@@ -203,7 +238,7 @@ def render_frame(n, f):
             f'  <div class="slate" role="img" aria-label="Кадра пока нет: {title}">'
             f'<span class="slate-word">Нет изображения</span>'
             f'<span class="slate-file">{html.escape(url(png))}</span></div>\n'
-            f'{caption}</figure>')
+            f'{caption}{render_prompt(PROMPTS[n]) if n in PROMPTS else ""}</figure>')
 
 
 # ---------- сборка ----------
@@ -213,6 +248,8 @@ def build(num):
     frames = json.loads((HERE / f"episode-{nn}-frames.json").read_text(encoding="utf-8"))
     out = ROOT / f"kholodnyi-mir-episode-{nn}.html"
     make_thumbs(frames)
+    PROMPTS.clear()
+    PROMPTS.update(parse_prompts(HERE / f"episode-{nn}-prompts.md"))
     title, byline, sections = parse(source.read_text(encoding="utf-8"))
 
     numbered = list(enumerate(frames, 1))
@@ -375,6 +412,15 @@ TEMPLATE = r"""<!doctype html>
   .slate-word, .slate-file { position: relative; z-index: 1; background: var(--paper); padding: 3px 10px; border-radius: 2px; font-family: var(--mono); }
   .slate-word { font-size: 14px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--accent); }
   .slate-file { font-size: 11px; }
+  details.prompt { margin-top: 10px; font-family: var(--sans); font-size: 13px; color: var(--muted); }
+  details.prompt summary { cursor: pointer; color: var(--steel); width: max-content; }
+  details.prompt summary::marker { color: var(--accent); }
+  .prompt-refs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; }
+  .prompt-refs img { display: block; width: 112px; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--rule); border-radius: 2px; }
+  .prompt-note { margin: 4px 0 8px; }
+  details.prompt pre { white-space: pre-wrap; margin: 8px 0 0; padding: 12px 14px; background: var(--th-bg); border: 1px solid var(--rule); border-radius: 3px; font-family: var(--mono); font-size: 12px; line-height: 1.55; color: var(--ink); max-height: 360px; overflow: auto; }
+  button.copy { font: inherit; font-size: 12px; color: var(--paper); background: var(--steel); border: 0; border-radius: 2px; padding: 4px 10px; cursor: pointer; }
+  button.copy:hover, button.copy:focus-visible { background: var(--accent); outline: none; }
   .frame figcaption { font-size: 14px; line-height: 1.5; margin-top: 10px; color: var(--muted); }
   .frame figcaption .frame-title { color: var(--ink); }
   .frame-no { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 2px; }
@@ -413,7 +459,7 @@ TEMPLATE = r"""<!doctype html>
     h2 { break-after: avoid; }
     tr, .frame, p.line { break-inside: avoid; }
     .frame-link img { transform: none !important; }
-    .lightbox { display: none !important; }
+    .lightbox, details.prompt { display: none !important; }
   }
 </style>
 </head>
@@ -447,6 +493,14 @@ TEMPLATE = r"""<!doctype html>
   <button class="lb-btn lb-next" type="button" aria-label="Следующий кадр">›</button>
 </div>
 <script>
+document.querySelectorAll('button.copy').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var text = b.parentNode.querySelector('pre').textContent, label = b.textContent;
+    function done() { b.textContent = 'Скопировано'; setTimeout(function () { b.textContent = label; }, 1500); }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done);
+    else { var r = document.createRange(); r.selectNodeContents(b.parentNode.querySelector('pre')); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); document.execCommand('copy'); sel.removeAllRanges(); done(); }
+  });
+});
 (function () {
   var links = Array.prototype.slice.call(document.querySelectorAll('.frame-link'));
   var total = document.querySelectorAll('.frame').length;
