@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>«Холодный мир» — серия 1. «Звук без изображения»</title>
+<style>
+  :root {
+    --bg: #e7e4dd;
+    --paper: #f9f7f2;
+    --ink: #1b1e21;
+    --muted: #5f656b;
+    --rule: #d2cdc3;
+    --accent: #a3271d;
+    --accent-soft: #f2dcd7;
+    --steel: #2f5a74;
+    --steel-soft: #dde7ed;
+    --th-bg: #eeebe4;
+    --panel: #1c2328;
+    --panel-ink: #d6dde1;
+    --panel-muted: #8b979e;
+    --slate-a: #d9d5cc;
+    --slate-b: #cfcac0;
+    --mono: ui-monospace, "SF Mono", "PT Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121517;
+      --paper: #1a1e21;
+      --ink: #e3e5e3;
+      --muted: #9aa2a7;
+      --rule: #343a3e;
+      --accent: #e3735f;
+      --accent-soft: #3b2421;
+      --steel: #82b3d1;
+      --steel-soft: #1f2d36;
+      --th-bg: #22272a;
+      --panel: #0c0f11;
+      --panel-ink: #d6dde1;
+      --panel-muted: #7d8a91;
+      --slate-a: #22272a;
+      --slate-b: #1d2124;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "PT Serif", Georgia, "Times New Roman", serif;
+    font-size: 17px;
+    line-height: 1.6;
+  }
+  /* ---- верхняя панель ---- */
+  nav.bar {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--panel); color: var(--panel-ink);
+    font-family: var(--sans); font-size: 14px; line-height: 1.45;
+    box-shadow: 0 1px 0 rgba(0,0,0,.25);
+  }
+  .bar-inner { max-width: 920px; margin: 0 auto; padding: 10px 24px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
+  .on-air { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--panel-ink); white-space: nowrap; }
+  .on-air::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #d8392b; box-shadow: 0 0 6px #d8392b; margin-right: 8px; vertical-align: 1px; }
+  .bar a { color: var(--panel-ink); text-decoration: none; border-bottom: 1px solid transparent; }
+  .bar a:hover, .bar a:focus-visible { color: #fff; border-bottom-color: #d8392b; outline: none; }
+  .bar .bible-link { color: var(--panel-muted); white-space: nowrap; }
+  .bar ol { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .bar li { margin: 0; white-space: nowrap; }
+  /* ---- лист ---- */
+  .layout { max-width: 920px; margin: 0 auto; padding: 28px 24px 80px; }
+  main { background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: 48px 56px 56px; }
+  header.title .series { font-family: var(--mono); font-size: 13px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+  header.title h1 { font-size: 36px; line-height: 1.2; margin: 0 0 10px; font-weight: 600; }
+  header.title .byline {
+    font-family: var(--sans); font-size: 14px; color: var(--muted);
+    display: flex; flex-wrap: wrap; gap: 4px 18px; justify-content: space-between;
+    margin-bottom: 32px; padding-bottom: 22px;
+    border-bottom: 3px double var(--steel);
+  }
+  .stats { font-family: var(--mono); font-size: 12px; }
+  h2 { font-size: 25px; line-height: 1.25; margin: 54px 0 14px; font-weight: 600; scroll-margin-top: 70px; }
+  .scene-label { display: block; font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  section.scene h2 { border-top: 1px solid var(--rule); padding-top: 18px; }
+  p { margin: 0 0 14px; }
+  ul { margin: 0 0 16px; padding-left: 26px; }
+  li { margin: 6px 0; }
+  li::marker { color: var(--accent); }
+  strong { font-weight: 600; }
+  a { color: var(--steel); }
+  /* ---- сценарная запись ---- */
+  p.action { font-style: italic; color: var(--muted); border-left: 2px solid var(--steel); padding-left: 14px; margin: 18px 0; }
+  p.action em { font-style: normal; }
+  .loc { font-family: var(--mono); font-style: normal; font-size: 12px; font-weight: 600; letter-spacing: .12em; color: var(--accent); }
+  p.line { margin: 0 0 12px 24px; text-indent: -24px; }
+  .who { font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: .05em; color: var(--steel); }
+  em.paren { color: var(--muted); }
+  /* ---- таблица ---- */
+  .table-wrap { overflow-x: auto; margin: 8px 0 20px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.45; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--rule); }
+  th { font-family: var(--sans); font-size: 13px; font-weight: 600; background: var(--th-bg); border-bottom: 2px solid var(--rule); }
+  td:nth-child(2) { white-space: nowrap; font-family: var(--mono); font-size: 13px; color: var(--steel); }
+  /* ---- кадры ---- */
+  .tag { display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 2px 7px; border-radius: 2px; vertical-align: 2px; white-space: nowrap; }
+  .bible-ref, .new-ref { font-family: var(--sans); font-size: 12px; margin-left: 6px; white-space: nowrap; }
+  .bible-ref { color: var(--steel); text-decoration: none; border-bottom: 1px solid var(--steel-soft); }
+  .bible-ref:hover { border-bottom-color: var(--steel); }
+  .new-ref { color: var(--muted); }
+  .frame { margin: 26px 0 30px; scroll-margin-top: 70px; }
+  .frame-link, .slate { display: block; border-radius: 3px; overflow: hidden; border: 1px solid var(--rule); aspect-ratio: 16 / 9; }
+  .frame-link { background: var(--th-bg); }
+  .frame-link img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
+  .frame-link:hover img, .frame-link:focus-visible img { transform: scale(1.03); }
+  .frame-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .frame:target .frame-link, .frame:target .slate { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .slate {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    border-style: dashed; border-width: 2px;
+    background: repeating-linear-gradient(135deg, var(--slate-a) 0 14px, var(--slate-b) 14px 28px);
+    color: var(--muted);
+  }
+  .slate::before, .slate::after { content: ""; position: absolute; background: var(--rule); }
+  .slate::before { left: 50%; top: 18%; bottom: 18%; width: 1px; }
+  .slate::after { top: 50%; left: 30%; right: 30%; height: 1px; }
+  .slate-word, .slate-file { position: relative; z-index: 1; background: var(--paper); padding: 3px 10px; border-radius: 2px; font-family: var(--mono); }
+  .slate-word { font-size: 14px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--accent); }
+  .slate-file { font-size: 11px; }
+  .frame figcaption { font-size: 14px; line-height: 1.5; margin-top: 10px; color: var(--muted); }
+  .frame figcaption .frame-title { color: var(--ink); }
+  .frame-no { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 2px; }
+  .frame-title { display: block; font-size: 16px; margin: 4px 0 3px; }
+  .frame-text { display: block; }
+  /* ---- просмотр ---- */
+  .lightbox { position: fixed; inset: 0; z-index: 100; display: none; background: rgba(10, 12, 14, .95); color: #e3e5e3; }
+  .lightbox.open { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+  .lb-stage { display: flex; align-items: center; justify-content: center; min-height: 0; padding: 48px 72px 12px; }
+  .lb-stage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 2px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  .lb-caption { max-width: 900px; max-height: 44vh; overflow: auto; margin: 0 auto; padding: 4px 24px 24px; font-size: 15px; line-height: 1.5; }
+  .lb-caption .lb-head { font-family: var(--mono); font-size: 12px; letter-spacing: .04em; color: #9aa2a7; margin-bottom: 4px; }
+  .lb-caption strong { font-size: 17px; color: #fff; }
+  .lb-btn { position: absolute; background: rgba(255,255,255,.08); color: #fff; border: 0; border-radius: 50%; width: 44px; height: 44px; font-size: 22px; line-height: 44px; cursor: pointer; font-family: var(--sans); }
+  .lb-btn:hover, .lb-btn:focus-visible { background: rgba(255,255,255,.2); outline: none; }
+  .lb-close { top: 12px; right: 14px; }
+  .lb-prev { left: 14px; top: 42%; }
+  .lb-next { right: 14px; top: 42%; }
+  body.lb-lock { overflow: hidden; }
+  @media (max-width: 900px) {
+    nav.bar { position: static; }
+    .bar-inner { padding: 10px 16px; }
+    .layout { padding: 16px 12px 60px; }
+    main { padding: 28px 20px 36px; }
+    header.title h1 { font-size: 28px; }
+    h2 { font-size: 22px; }
+    .lb-stage { padding: 56px 8px 8px; }
+    .lb-prev, .lb-next { top: 12px; }
+    .lb-next { left: 66px; right: auto; }
+  }
+  @media print {
+    body { background: #fff; color: #000; font-size: 11pt; }
+    nav.bar { display: none; }
+    .layout { padding: 0; }
+    main { border: none; padding: 0; }
+    h2 { break-after: avoid; }
+    tr, .frame, p.line { break-inside: avoid; }
+    .frame-link img { transform: none !important; }
+    .lightbox { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<nav class="bar" aria-label="Содержание">
+  <div class="bar-inner">
+    <span class="on-air">Холодный мир</span>
+    <a class="bible-link" href="kholodnyi-mir-bible.html">← библия сериала</a>
+    <ol>
+      <li><a href="#passport">Паспорт</a></li>
+      <li><a href="#prologue">Пролог</a></li>
+      <li><a href="#scene-1">1. Рассвет после ливня</a></li>
+      <li><a href="#scene-2">2. Последняя репетиция</a></li>
+      <li><a href="#scene-3">3. Перед церемонией</a></li>
+      <li><a href="#scene-4">4. Дар новой эпохе</a></li>
+      <li><a href="#scene-5">5. Четыре секунды</a></li>
+      <li><a href="#scene-6">6. После ритуала</a></li>
+      <li><a href="#scene-7">7. Ночная столовая</a></li>
+      <li><a href="#scene-8">8. Кто дома</a></li>
+      <li><a href="#preview">Анонс</a></li>
+      <li><a href="#notes">Библия и серия</a></li>
+    </ol>
+  </div>
+</nav>
+<div class="layout">
+<main>
+<header class="title">
+  <div class="series">«Холодный мир»</div>
+  <h1>Серия 1. «Звук без изображения»</h1>
+  <div class="byline"><span>Сценарий серии · 3 декабря 2026 · Nyankonyan</span><span class="stats">Кадров 15: готово 5, ждут 10</span></div>
+</header>
+
+<section id="passport">
+<h2>Паспорт серии</h2>
+<p>Первая серия первого кура. Хронометраж около 24 минут: пролог, восемь сцен и анонс. Серия охватывает один день, коронацию Сумихито с прямой трансляцией с Мадагаскара, и смотрит на него с двух концов одной линии связи: из павильона, куда приходит изображение, и со станции, откуда его отправляют.</p>
+<ul>
+<li><strong>Название:</strong> «Звук без изображения». Так проходят четыре секунды коронационного эфира, когда картинка со стройки замирает, а голоса остаются.</li>
+<li><strong>Место в сериале:</strong> серия 1 из 39, хронология I.1 и завязки I.2–I.5 из <a href="kholodnyi-mir-bible.html#chron-1">библии сериала</a>. Пятеро ещё не друзья. Они впервые оказываются в одной смене, и мир впервые их слышит.</li>
+<li><strong>Тема:</strong> отрепетированное и живое. Державы дарят друг другу общее дело, как дарят папку в переплёте. На площадке общее дело выглядит иначе: человеку подсказывают, где лежит ключ.</li>
+<li><strong>Точка зрения:</strong> эфир. Павильон видит то, что ему отправили, станция на Мадагаскаре решает, что отправить.</li>
+<li><strong>Музыка:</strong> <a href="kholodnyi-mir-bible.html#track-cold-peace-op">опенинг</a> после пролога; речитация на одном тоне из <a href="kholodnyi-mir-bible.html#track-gernot-theme">темы Гернота</a>, когда сановник уводит мальчика; «Старик» из <a href="kholodnyi-mir-bible.html#track-ussr-theme">темы СССР</a> в ночном монтаже.</li>
+</ul>
+<p><strong>Действующие лица.</strong> На Мадагаскаре: Циури Равелуджауна, дежурный инженер островной стороны; Отавиу Сикейра, связист; Кадзуэ Осанаи, специалист по наведению; Ортвин Рёмер и Тихон Кулагин, инженеры; представитель международной дирекции; наблюдатель делегации Рейха; городская диспетчерша (голос). В Японии: Сумихито; Евграф Ракитин; Феликс Тэлбот; Гернот; сановник конклава; министр двора; переводчик; помощник Тэлбота; придворные. Рассказчик (з. к.).</p>
+</section>
+
+<section id="prologue" class="scene">
+<h2><span class="scene-label">Пролог</span>Хроника</h2>
+<p class="action">Затемнение. В темноте металлический скрип: кто-то с усилием проворачивает штурвал гермодвери. Щель света.</p>
+<p class="action">Чёрно-белая кинохроника, зерно, царапины на плёнке. Убежище: люди сидят на скамьях вдоль стен, у каждого на коленях противогазная сумка. Ребёнок в маске смотрит прямо в объектив. Солдаты задраивают гермодверь изнутри.</p>
+<figure class="frame frame-missing" id="frame-1">
+  <div class="slate" role="img" aria-label="Кадра пока нет: Хроника: гермодверь"><span class="slate-word">Нет изображения</span><span class="slate-file">kholodnyi-mir-assets/frames/ep01/01-shelter-door.png</span></div>
+  <figcaption><span class="frame-no">01</span> <span class="tag">Пролог</span> <span class="new-ref">новый кадр</span><strong class="frame-title">Хроника: гермодверь</strong><span class="frame-text">Чёрно-белая зернистая кинохроника. Солдаты в противогазах изнутри задраивают круглую гермодверь убежища, вдоль стен на скамьях сидят люди с противогазными сумками на коленях, ребёнок в маске смотрит прямо в объектив. Эту дверь Ракитин хранит на фотографии.</span></figcaption>
+</figure>
+<p class="line"><span class="who">РАССКАЗЧИК (з. к.)</span>: Прошлая война кончилась не победой. Она кончилась тем, что воевать стало нечем и негде. После газа четыре державы поделили то, что осталось, и договорились больше не делить.</p>
+<p class="action">Хроника: длинный стол, четыре флага, четыре руки по очереди ставят подписи. Портовые краны грузят зерно на корабль под чужим флагом.</p>
+<p class="line"><span class="who">РАССКАЗЧИК (з. к.)</span>: Этот мир назвали холодным. Он держался почти полвека: на торговых портах, на гермодверях и на памяти тех, кто ещё помнил газ.</p>
+<p class="action">Плёнка становится цветной. Красная земля, океан, на холме разметочные колья. Островитяне и иностранцы в одинаковых касках тянут мерную ленту.</p>
+<p class="line"><span class="who">РАССКАЗЧИК (з. к.)</span>: Потом один старый солдат предложил построить на нейтральном острове то, чего у державы в одиночку быть не может. Дорогу наверх, общую для всех четырёх.</p>
+<p class="action">Удар колокола. Опенинг.</p>
+</section>
+
+<section id="scene-1" class="scene">
+<h2><span class="scene-label">Сцена 1</span>Мадагаскар. Рассвет после ливня</h2>
+<p class="action">Холм над площадкой. Ночной ливень только что кончился, с листьев банана ещё капает. ЦИУРИ РАВЕЛУДЖАУНА, около тридцати, тёмная кожа, короткие тугие кудри, выцветшая бирюзовая рабочая куртка, папка под мышкой, стоит на краю склона и смотрит вниз.</p>
+<p class="action">Внизу космодром. Новый ангар вырос прямо над стенами старых ремонтных цехов, у цистерн ржавеют трубы, тепловоз тащит платформы по раскисшей красной земле. У океана пустая стартовая башня, за ней город.</p>
+<figure class="frame" id="frame-2">
+  <a class="frame-link" href="kholodnyi-mir-assets/frames/03-spaceport-after-rain.png"><img src="kholodnyi-mir-assets/frames/thumbs/03-spaceport-after-rain.jpg" width="960" height="540" loading="lazy" alt="Площадка после ливня"></a>
+  <figcaption><span class="frame-no">02</span> <span class="tag">Сцена 1</span> <a class="bible-ref" href="kholodnyi-mir-bible.html#frame-3" title="Карточка в библии сериала">библия № 3</a><strong class="frame-title">Площадка после ливня</strong><span class="frame-text">Первый кадр Мадагаскара в сериале. Циури с папкой под мышкой стоит на склоне над космодромом. Новый ангар вырос над старыми ремонтными цехами, тепловоз идёт по раскисшей красной земле, у океана пустая стартовая башня, на берегу город. На этот склон Циури вернётся в ночь удара.</span></figcaption>
+</figure>
+<p class="line"><span class="who">ЦИУРИ</span> <em class="paren">(в рацию)</em>: Говорит дежурная островной стороны. За ночь прошло сорок миллиметров. Кабельные каналы у старых цехов под водой. К мачте трансляции иду пешком.</p>
+<p class="line"><span class="who">ГОРОДСКАЯ ДИСПЕТЧЕРША</span> <em class="paren">(по рации)</em>: Принято, Циури. Город смотрит коронацию в девять. Не сломайте нам телевизор.</p>
+<p class="action">Циури спускается по тропе, которую явно знает ногами. Не глядя, переступает корень, придерживается за один и тот же ствол, на скользком месте ставит ногу боком.</p>
+<p class="action">Мачта трансляции стоит на насыпи у башни: решётчатая опора, наверху телекамера под брезентовым козырьком, внизу серый шкаф релейной аппаратуры. Перед шкафом на корточках ТИХОН КУЛАГИН: около сорока, короткие тёмные волосы с проседью на висках, усталое лицо, серая рабочая куртка. Рядом стоит ОРТВИН РЁМЕР: около двадцати семи, худощавый, светлые волосы коротко острижены, тёмно-серая куртка застёгнута до горла. Шагах в двадцати под зонтом НАБЛЮДАТЕЛЬ делегации Рейха в гражданском плаще. Он ничего не делает, только смотрит.</p>
+<p class="line"><span class="who">КУЛАГИН</span>: Шкаф набрал воды. Клеммы пока сухие.</p>
+<p class="line"><span class="who">ЦИУРИ</span>: «Пока» — это до девяти или до десяти?</p>
+<p class="line"><span class="who">КУЛАГИН</span>: До первой капли с козырька.</p>
+<p class="action">Рёмер молча показывает наверх. Брезент над камерой провис, в нём стоит лужа.</p>
+<p class="line"><span class="who">ЦИУРИ</span>: Козырёк не трогать, сольёте всё в шкаф. Отвод сделаем после эфира. Если реле закоротит во время трансляции, шкаф под напряжением не открывать. Сначала зовёте меня.</p>
+<p class="line"><span class="who">КУЛАГИН</span>: На весь мир будем звать?</p>
+<p class="line"><span class="who">ЦИУРИ</span>: На весь мир. Мне всё равно, кто слушает.</p>
+<p class="action">Она делает пометку в папке и уходит к станции. Кулагин смотрит ей вслед, потом на Рёмера.</p>
+<p class="line"><span class="who">КУЛАГИН</span> <em class="paren">(медленно, как говорят с иностранцем)</em>: Ключи у тебя?</p>
+<p class="action">Рёмер отвечает не словами. Он трогает носком ботинка брезентовую сумку с инструментом и коротко смотрит на наблюдателя. Кулагин ловит этот взгляд и больше ничего не спрашивает.</p>
+<figure class="frame frame-missing" id="frame-3">
+  <div class="slate" role="img" aria-label="Кадра пока нет: Шкаф у мачты"><span class="slate-word">Нет изображения</span><span class="slate-file">kholodnyi-mir-assets/frames/ep01/03-relay-cabinet.png</span></div>
+  <figcaption><span class="frame-no">03</span> <span class="tag">Сцена 1</span> <span class="new-ref">новый кадр</span><strong class="frame-title">Шкаф у мачты</strong><span class="frame-text">Насыпь у башни, мокрая решётчатая мачта, телекамера под провисшим брезентовым козырьком. Кулагин сидит на корточках у серого релейного шкафа, Рёмер стоит рядом, носок его ботинка у сумки с инструментом, взгляд на наблюдателя. Циури с папкой уже повернулась к станции. На втором плане, шагах в двадцати, наблюдатель под зонтом.</span></figcaption>
+</figure>
+</section>
+
+<section id="scene-2" class="scene">
+<h2><span class="scene-label">Сцена 2</span>Станция связи. Последняя репетиция</h2>
+<p class="action">Аппаратная станции дальней связи: пульты, ряды ламп, катушечные магнитофоны, телетайп. Над пультом два монитора. На «ОТПРАВЛЯЕМ» вид с мачты на площадку, на «ВОЗВРАТЕ» картинка из коронационного павильона, которую станция получает обратно по той же цепи. На возврате пока пустой павильон, красное сукно, слуги поправляют кисти занавесей.</p>
+<p class="action">За звуковым пультом ОТАВИУ СИКЕЙРА: около тридцати, волнистые каштановые волосы, песочная куртка нараспашку, наушники. Под рукой у него фейдеры «МАЧТА» и «МУЗЫКА», рядом переключатель «РЕЗЕРВ».</p>
+<p class="action">У стола с картой площадки стоит КАДЗУЭ ОСАНАИ: около двадцати восьми, прямые чёрные волосы до подбородка, светлая рубашка с закатанными рукавами. К трансляции специалист по наведению отношения не имеет. Делегация звала её смотреть церемонию в своём зале, при флаге. Она попросилась сюда.</p>
+<p class="action">ПРЕДСТАВИТЕЛЬ ДИРЕКЦИИ, немолодой, в отглаженной рубашке с бейджем международной дирекции, держит лист хронометража.</p>
+<p class="line"><span class="who">ПРЕДСТАВИТЕЛЬ ДИРЕКЦИИ</span>: Повторяю для всех. На четырнадцатой минуте дар, на пятнадцатой площадка. Сорок секунд под музыку. Если цепь рвётся, на первой же секунде уходим на резерв.</p>
+<p class="line"><span class="who">СИКЕЙРА</span>: Резерв — это вчерашняя репетиция.</p>
+<p class="line"><span class="who">ПРЕДСТАВИТЕЛЬ ДИРЕКЦИИ</span>: Резерв — это хорошая картинка. Вчера светило солнце и на башне стоял макет. Белый, красивый, весь мир бы его запомнил. Сегодня у вас лужи и голая башня.</p>
+<p class="line"><span class="who">КАДЗУЭ</span>: Макет опустили из-за штормового предупреждения. Ветер положил бы его на кабели.</p>
+<p class="line"><span class="who">ПРЕДСТАВИТЕЛЬ ДИРЕКЦИИ</span>: Я не говорю, что это неправильно. Я говорю, что на резерве он есть.</p>
+<p class="line"><span class="who">СИКЕЙРА</span>: Сегодня там люди.</p>
+<p class="line"><span class="who">ПРЕДСТАВИТЕЛЬ ДИРЕКЦИИ</span>: Люди в кадре не предусмотрены. Предусмотрена площадка.</p>
+<p class="action">Сикейра не спорит. Он поворачивает ручку, и в наушниках становится слышна мачта: капли по брезенту, далёкий тепловоз, чей-то кашель. Он слушает это так, как другие слушают музыку.</p>
+<p class="action">Входит Циури, мокрая по колено, и встаёт у силового щита за спиной Сикейры.</p>
+<p class="line"><span class="who">ЦИУРИ</span>: Шкаф у мачты на моём щите. Если что, питание снимаю отсюда.</p>
+<p class="action">На возврате в павильон вносят на подушке высокий чёрный головной убор. Кадзуэ невольно выпрямляется.</p>
+<figure class="frame frame-missing" id="frame-4">
+  <div class="slate" role="img" aria-label="Кадра пока нет: Два монитора"><span class="slate-word">Нет изображения</span><span class="slate-file">kholodnyi-mir-assets/frames/ep01/04-station-monitors.png</span></div>
+  <figcaption><span class="frame-no">04</span> <span class="tag">Сцена 2</span> <span class="new-ref">новый кадр</span><strong class="frame-title">Два монитора</strong><span class="frame-text">Аппаратная станции: катушечные магнитофоны, ряды ламп, телетайп. На мониторе «ОТПРАВЛЯЕМ» мокрая площадка, на мониторе «ВОЗВРАТ» красный коронационный павильон, куда вносят чёрный головной убор. Сикейра в наушниках у звукового пульта, представитель дирекции с листом хронометража, мокрая по колено Циури у силового щита. Кадзуэ у карты невольно выпрямилась перед экраном.</span></figcaption>
+</figure>
+<p class="line"><span class="who">СИКЕЙРА</span> <em class="paren">(не оборачиваясь)</em>: Ваш император?</p>
+<p class="line"><span class="who">КАДЗУЭ</span>: Его убор. Сам он выйдет позже. <em class="paren">(Пауза.)</em> Я сказала делегации, что отсюда видно и его, и площадку.</p>
+<p class="line"><span class="who">СИКЕЙРА</span>: И что лучше видно?</p>
+<p class="action">Кадзуэ не отвечает.</p>
+</section>
+
+<section id="scene-3" class="scene">
+<h2><span class="scene-label">Сцена 3</span>Императорский дворец. Перед церемонией</h2>
+<p class="action">Япония. Галерея перед парадным павильоном. Утро, чистое небо, за стенами шум толпы, похожий на прибой. Делегации ждут выхода, каждая у своей колонны.</p>
+<p class="action">ЕВГРАФ РАКИТИН, семьдесят лет: редкие седые волосы, тяжёлые веки, глубокие морщины, крепкая, слегка согнувшаяся фигура, тёмный костюм без наград. Обеими руками он держит папку в тёмном переплёте с золотым тиснением.</p>
+<p class="action">ФЕЛИКС ТЭЛБОТ, сорок пять лет, тёмные уложенные волосы с сединой у висков, безупречный серый костюм, разговаривает с помощником, не понижая голоса.</p>
+<p class="action">Чуть поодаль ГЕРНОТ, пятнадцать лет: светловолосый, худощавый, с явно подростковым лицом. Белая закрытая туника с высоким воротом, узкая тёмная накидка, на груди небольшой геометрический государственный знак. За его плечом САНОВНИК конклава, высокий, в тёмном. Ладонь сановника лежит у Гернота на плече, не тяжело, но всё время.</p>
+<p class="line"><span class="who">ТЭЛБОТ</span> <em class="paren">(помощнику)</em>: Сорок секунд с площадки — это сорок секунд нашей связи на всех экранах мира. Проследите, чтобы в титрах стояла станция, а не дирекция.</p>
+<p class="action">Ракитин подходит к Герноту. Сановник чуть наклоняет голову: протокол это позволяет. Переводчик Ракитина шепчет ему титул, и Ракитин старательно и неуклюже повторяет его по-немецки.</p>
+<p class="line"><span class="who">РАКИТИН</span>: Рад видеть вас в добром здравии.</p>
+<p class="line"><span class="who">ГЕРНОТ</span> <em class="paren">(заученно)</em>: Народ Рейха приветствует народ Союза в день, когда мир обретает новую эпоху.</p>
+<p class="line"><span class="who">РАКИТИН</span>: Народ Союза благодарит. <em class="paren">(Тот же ровный протокольный голос, но он смотрит Герноту прямо в глаза и едва заметно кивает, как кивают ученику у доски.)</em> Вы хорошо выучили. Сегодня будет долго. Если устанете стоять, смотрите на экран. Там будет остров.</p>
+<p class="action">Переводчик переводит. Гернот впервые за утро поднимает глаза на лицо Ракитина.</p>
+<p class="line"><span class="who">САНОВНИК</span>: Правитель не устаёт, господин Ракитин. Устают люди.</p>
+<figure class="frame frame-missing" id="frame-5">
+  <div class="slate" role="img" aria-label="Кадра пока нет: Протокольный разговор"><span class="slate-word">Нет изображения</span><span class="slate-file">kholodnyi-mir-assets/frames/ep01/05-protocol.png</span></div>
+  <figcaption><span class="frame-no">05</span> <span class="tag">Сцена 3</span> <span class="new-ref">новый кадр</span><strong class="frame-title">Протокольный разговор</strong><span class="frame-text">Галерея дворца, утро. Ракитин с папкой в тёмном переплёте стоит перед Гернотом. Лицо у него протокольно ровное, но он смотрит мальчику в глаза и едва заметно кивает. Ладонь сановника лежит у Гернота на плече, сановник смотрит на Ракитина сверху вниз. На заднем плане Тэлбот диктует помощнику.</span></figcaption>
+</figure>
+<p class="action">Ракитин кивает сановнику с той же протокольной вежливостью и возвращается к своей колонне. Звучит гонг.</p>
+</section>
+
+<section id="scene-4" class="scene">
+<h2><span class="scene-label">Сцена 4</span>Коронация. Дар новой эпохе</h2>
+<p class="action">Парадный павильон. Красные колонны, белые занавеси с хризантемами. За открытой стороной павильона площадь, до горизонта заполненная людьми. Слева на деревянной раме огромный экран, на нём прямая трансляция со стройки на Мадагаскаре: краны, решётчатая башня, океан, люди в касках.</p>
+<p class="action">СУМИХИТО, двадцать пять лет: короткие чёрные волосы, тонкое молодое лицо, прямая осанка; многослойные придворные одежды тёмного красновато-коричневого цвета, высокий чёрный головной убор. Ритуальная часть закончена, начинается публичная.</p>
+<p class="line"><span class="who">МИНИСТР ДВОРА</span>: Дар государей трёх держав Его Величеству в первый год эры Синко.</p>
+<p class="action">Ракитин, Тэлбот и Гернот выходят вперёд. Сановник идёт за Гернотом на полшага и не отпускает его плеча. Ракитин протягивает папку, на обложке герб общей космической программы.</p>
+<p class="line"><span class="who">РАКИТИН</span>: Ваше Величество. Мы принесли вам не карту и не договор. Мы принесли место, где люди четырёх держав впервые работают вместе. Оно ещё строится. Посмотрите.</p>
+<p class="action">Он поворачивается к экрану, и весь павильон поворачивается за ним. На экране площадка, утро, блестят лужи. Сумихито смотрит на экран, потом на дарителей.</p>
+<figure class="frame" id="frame-6">
+  <a class="frame-link" href="kholodnyi-mir-assets/frames/01-coronation-gift.png"><img src="kholodnyi-mir-assets/frames/thumbs/01-coronation-gift.jpg" width="960" height="540" loading="lazy" alt="Дар новой эпохе"></a>
+  <figcaption><span class="frame-no">06</span> <span class="tag">Сцена 4</span> <a class="bible-ref" href="kholodnyi-mir-bible.html#frame-1" title="Карточка в библии сериала">библия № 1</a><strong class="frame-title">Дар новой эпохе</strong><span class="frame-text">Ракитин протягивает папку, рядом Тэлбот и Гернот, которого сановник держит за плечо. На огромном экране прямая трансляция с Мадагаскара: краны, решётчатая башня, океан. За павильоном до горизонта толпа. Сумихито смотрит на дарителей. Через несколько секунд картинка на экране замрёт.</span></figcaption>
+</figure>
+<p class="action">Звучит торжественная отрепетированная музыка трансляции. Камера на мачте медленно панорамирует к башне. Башня пустая. Тэлбот едва заметно морщится.</p>
+<p class="action">И изображение замирает. Кадр застыл на середине панорамы: кран, полбашни, смазанный край облака. Музыка продолжает играть над неподвижной картинкой, и от этого становится только хуже.</p>
+<p class="action">В павильоне никто не шевелится. Площадь смотрит на остановившийся остров.</p>
+</section>
+
+<section id="scene-5" class="scene">
+<h2><span class="scene-label">Сцена 5</span>Четыре секунды</h2>
+<p class="action">Сцена длится четыре секунды эфира. Монтаж растягивает их, переходя между станцией, мачтой и павильоном.</p>
+<p class="action"><span class="loc">СТАНЦИЯ</span>. На «ОТПРАВЛЯЕМ» тот же застывший кадр. На пульте мигает красная лампа «ЦЕПЬ».</p>
+<p class="line"><span class="who">ПРЕДСТАВИТЕЛЬ ДИРЕКЦИИ</span>: Резерв. Сикейра, резерв!</p>
+<p class="action">Его рука ложится на переключатель. Сикейра не отталкивает её. Он кладёт свою ладонь сверху, не силой, а так, как кладут руку на руку человеку, который собирается сказать лишнее.</p>
+<figure class="frame frame-missing" id="frame-7">
+  <div class="slate" role="img" aria-label="Кадра пока нет: Рука на руке"><span class="slate-word">Нет изображения</span><span class="slate-file">kholodnyi-mir-assets/frames/ep01/07-hand-on-hand.png</span></div>
+  <figcaption><span class="frame-no">07</span> <span class="tag">Сцена 5</span> <span class="new-ref">новый кадр</span><strong class="frame-title">Рука на руке</strong><span class="frame-text">Крупный план пульта. Рука представителя дирекции лежит на переключателе «РЕЗЕРВ», ладонь Сикейры сверху. Другой рукой Сикейра поднимает фейдер «МАЧТА». На мониторе за ними застывший кадр, мигает красная лампа «ЦЕПЬ».</span></figcaption>
+</figure>
+<p class="line"><span class="who">СИКЕЙРА</span>: Изображения нет. Звук есть. Мачта на линии.</p>
+<p class="action">Другой рукой он опускает фейдер «МУЗЫКА» и поднимает «МАЧТА».</p>
+<p class="action"><span class="loc">МАЧТА</span>. Над шкафом пахнет палёным лаком. Кулагин держит ладонь на дверце, но не открывает. Наблюдатель под зонтом делает шаг ближе.</p>
+<p class="line"><span class="who">КУЛАГИН</span> <em class="paren">(в рацию)</em>: Станция. Реле.</p>
+<p class="line"><span class="who">ЦИУРИ</span> <em class="paren">(по рации)</em>: Питание шкафа снято. Открывай.</p>
+<p class="action">Кулагин распахивает дверцу. На дне шкафа вода, одна клемма почернела. Он шарит рукой по брезенту вокруг себя, не глядя.</p>
+<p class="line"><span class="who">КУЛАГИН</span>: Ключ дай. На двадцать два.</p>
+<p class="action">Рёмер, не наклоняясь, отвечает по-немецки, быстро и буднично.</p>
+<p class="line"><span class="who">РЁМЕР</span>: Unter deinem Knie.</p>
+<p class="action">Кулагин не понимает слов, но понимает жест подбородком. Смотрит вниз: ключ лежит у него под коленом, на мокром брезенте. Он хмыкает.</p>
+<figure class="frame frame-missing" id="frame-8">
+  <div class="slate" role="img" aria-label="Кадра пока нет: Под коленом"><span class="slate-word">Нет изображения</span><span class="slate-file">kholodnyi-mir-assets/frames/ep01/08-under-the-knee.png</span></div>
+  <figcaption><span class="frame-no">08</span> <span class="tag">Сцена 5</span> <span class="new-ref">новый кадр</span><strong class="frame-title">Под коленом</strong><span class="frame-text">Открытый релейный шкаф, вода на дне, почерневшая клемма. Кулагин смотрит вниз: ключ лежит у него под коленом на мокром брезенте. Рёмер стоит над ним и показывает подбородком. С козырька капает, на втором плане наблюдатель под зонтом.</span></figcaption>
+</figure>
+<p class="line"><span class="who">КУЛАГИН</span>: Ага. Данке.</p>
+<p class="action"><span class="loc">ПАВИЛЬОН</span>. Картинка всё ещё стоит. Но из динамиков вместо музыки идут капли по брезенту, далёкий гудок тепловоза и два мужских голоса: «Ключ дай. На двадцать два». — «Unter deinem Knie».</p>
+<p class="action">Павильон замирает по-другому: так слушают не церемонию, а соседей за стеной. Переводчик за плечом Сумихито открывает рот, подбирая слова.</p>
+<p class="action">Гернот улыбается. Раньше переводчика и раньше всех: в павильоне только он понял немецкую половину. Улыбка короткая, мальчишеская, и сразу гаснет, потому что ладонь сановника у него на плече становится тяжелее.</p>
+<figure class="frame frame-missing" id="frame-9">
+  <div class="slate" role="img" aria-label="Кадра пока нет: Улыбка раньше перевода"><span class="slate-word">Нет изображения</span><span class="slate-file">kholodnyi-mir-assets/frames/ep01/09-gernot-smiles.png</span></div>
+  <figcaption><span class="frame-no">09</span> <span class="tag">Сцена 5</span> <span class="new-ref">новый кадр</span><strong class="frame-title">Улыбка раньше перевода</strong><span class="frame-text">Павильон слушает застывший экран со стройкой. Среди замерших взрослых улыбается один Гернот, коротко, по-мальчишески. Переводчик за плечом Сумихито ещё подбирает слова. Пальцы сановника на плече Гернота сжимаются.</span></figcaption>
+</figure>
+<p class="line"><span class="who">ПЕРЕВОДЧИК</span> <em class="paren">(вполголоса, Сумихито)</em>: Один инженер просит ключ. Другой отвечает, что ключ у него под коленом.</p>
+<p class="action">Сумихито смотрит на застывший экран. Уголок его губ дёргается: не то улыбка, не то интерес. В свите Тэлбота кто-то коротко смеётся и тут же замолкает.</p>
+<p class="action"><span class="loc">МАЧТА</span>. Кулагин затягивает гайку. Рёмер через плечо подаёт ему сухую ветошь. Наблюдатель под зонтом что-то записывает.</p>
+<p class="line"><span class="who">КУЛАГИН</span> <em class="paren">(в рацию)</em>: Давай питание.</p>
+<p class="line"><span class="who">ЦИУРИ</span> <em class="paren">(у щита)</em>: Даю. Три, два...</p>
+<p class="action"><span class="loc">СТАНЦИЯ</span>. Лампа «ЦЕПЬ» гаснет. «ОТПРАВЛЯЕМ» оживает: площадка, лужи, пустая башня и в правом нижнем углу чья-то спина в серой куртке, присевшая у шкафа.</p>
+<p class="line"><span class="who">ПРЕДСТАВИТЕЛЬ ДИРЕКЦИИ</span> <em class="paren">(тихо, почти с ужасом)</em>: Люди в кадре.</p>
+<p class="line"><span class="who">СИКЕЙРА</span>: Люди в кадре.</p>
+<p class="action">Он плавно возвращает музыку. Только теперь он убирает свою ладонь с руки представителя дирекции.</p>
+<p class="action">Кадзуэ смотрит не на «ОТПРАВЛЯЕМ», а на возврат. В павильоне император чуть подался к экрану. Он не гневается, он смотрит. Кадзуэ выдыхает и только тут замечает, что всё это время держала руки сложенными перед собой, как на церемонии.</p>
+<p class="action"><span class="loc">ПАВИЛЬОН</span>. Изображение вернулось, музыка поднимается. Ракитин, не оборачиваясь к экрану, едва заметно кивает сам себе.</p>
+</section>
+
+<section id="scene-6" class="scene">
+<h2><span class="scene-label">Сцена 6</span>После ритуала</h2>
+<p class="action">Внутренний зал дворца. Золотые ширмы с соснами и Фудзи, придворные стоят рядами. Сумихито на троне. На столе, покрытом парчой с хризантемами, модель ракеты у стартовой башни, подарок трёх держав, и раскрытая папка.</p>
+<figure class="frame" id="frame-10">
+  <a class="frame-link" href="kholodnyi-mir-assets/frames/02-sumihito-rocket-model.png"><img src="kholodnyi-mir-assets/frames/thumbs/02-sumihito-rocket-model.jpg" width="960" height="540" loading="lazy" alt="Модель на парче"></a>
+  <figcaption><span class="frame-no">10</span> <span class="tag">Сцена 6</span> <a class="bible-ref" href="kholodnyi-mir-bible.html#frame-2" title="Карточка в библии сериала">библия № 2</a><strong class="frame-title">Модель на парче</strong><span class="frame-text">Внутренний зал после ритуала: золотые ширмы с соснами и Фудзи, придворные рядами. Сумихито на троне в тёмно-красных одеждах. На столе с хризантемами модель ракеты у стартовой башни и папка дара. Во взгляде императора любопытство и чувство открывшейся возможности.</span></figcaption>
+</figure>
+<p class="line"><span class="who">МИНИСТР ДВОРА</span>: Ваше Величество, дирекция космодрома приносит извинения за перерыв в трансляции.</p>
+<p class="line"><span class="who">СУМИХИТО</span>: Не нужно. За весь день я впервые услышал то, чего не репетировали. <em class="paren">(Смотрит на модель.)</em> Они дарят нам место за общим столом. Как будто прошлую партию доиграли до конца.</p>
+<p class="line"><span class="who">МИНИСТР ДВОРА</span> <em class="paren">(осторожно)</em>: Её доиграли газом, Ваше Величество.</p>
+<p class="line"><span class="who">СУМИХИТО</span>: Её прервали газом. Это не одно и то же.</p>
+<p class="action">Министр опускает глаза. Сумихито снова смотрит на модель, без угрозы и с любопытством, как смотрят на открывшуюся дверь.</p>
+<p class="action">Приёмная галерея. Делегации прощаются. Сумихито идёт вдоль строя гостей и у каждого задерживается на положенное время. У Гернота дольше положенного.</p>
+<p class="line"><span class="who">СУМИХИТО</span> <em class="paren">(через переводчика)</em>: Вы улыбнулись, когда пропала картинка. Раньше, чем мой переводчик.</p>
+<p class="line"><span class="who">ГЕРНОТ</span> <em class="paren">(после паузы, будто проверяя, можно ли)</em>: Он сказал: «Под твоим коленом». Ключ лежал у того человека под коленом.</p>
+<p class="line"><span class="who">СУМИХИТО</span>: Тогда скажите мне. Если бы вы сами работали там, на острове, какую работу вы бы выбрали?</p>
+<p class="action">Гернот открывает рот. По лицу видно, что ответ у него есть и что этот ответ его собственный. Это первый вопрос за весь день, на который он мог бы ответить от себя.</p>
+<p class="line"><span class="who">САНОВНИК</span> <em class="paren">(мягко, прежде чем Гернот успевает вдохнуть)</em>: Правителю пора отдыхать, Ваше Величество. Утром в посольстве обряд благодарения.</p>
+<p class="action">Ладонь на плече. Гернот закрывает рот и кланяется по протоколу. В музыке звучит один тон, повторяемый без мелодии: речитация из темы Гернота. Сумихито смотрит ему вслед с тем же выражением, с каким смотрел на модель.</p>
+<figure class="frame frame-missing" id="frame-11">
+  <div class="slate" role="img" aria-label="Кадра пока нет: Вопрос"><span class="slate-word">Нет изображения</span><span class="slate-file">kholodnyi-mir-assets/frames/ep01/11-the-question.png</span></div>
+  <figcaption><span class="frame-no">11</span> <span class="tag">Сцена 6</span> <span class="new-ref">новый кадр</span><strong class="frame-title">Вопрос</strong><span class="frame-text">Приёмная галерея. Сумихито остановился перед Гернотом дольше положенного. Гернот уже начал отвечать: рот приоткрыт, взгляд свой, не заученный. Сановник склоняется к нему с другой стороны, ладонь на плече мальчика. Переводчик между ними замер на полуслове.</span></figcaption>
+</figure>
+<p class="action">У выхода, где ждут машины, Тэлбот догоняет Ракитина.</p>
+<p class="line"><span class="who">ТЭЛБОТ</span>: Неплохо вышло, господин Ракитин. Звук с мачты держала наша связь. Станция Панамерики.</p>
+<p class="line"><span class="who">РАКИТИН</span>: Чинил наш инженер.</p>
+<p class="line"><span class="who">ТЭЛБОТ</span> <em class="paren">(спокойно улыбаясь)</em>: Значит, общий успех. Как и задумано.</p>
+<p class="line"><span class="who">РАКИТИН</span>: А кто держал звук? Как его зовут?</p>
+<p class="action">Тэлбот оборачивается к помощнику. Тот листает блокнот.</p>
+<p class="line"><span class="who">ПОМОЩНИК</span>: Си... Сикуэйра. Бразильская смена.</p>
+<p class="line"><span class="who">ТЭЛБОТ</span>: Наш человек. <em class="paren">(Ракитину.)</em> Хорошего пути.</p>
+<p class="action">Ракитин садится в машину и вполголоса, по слогам, повторяет: «Си-кей-ра». У него получается с первого раза.</p>
+</section>
+
+<section id="scene-7" class="scene">
+<h2><span class="scene-label">Сцена 7</span>Мадагаскар. Ночная столовая</h2>
+<p class="action">Вечер, снова дождь. Столовая для смен: длинные столы, жестяные кружки, хлеб, чайник, лампа в эмалированном абажуре. На полке маленький телевизор без звука показывает вечерний выпуск: рукопожатие лидеров. За окном под дождём подсвечена стартовая башня, и на ней опять стоит белый макет ракеты, поднятый к вечеру для фотографов.</p>
+<p class="action">Пятеро сидят за одним столом не из дружбы: остальные столы уже убраны. Кулагин с кружкой. Кадзуэ разложила карту площадки. Сикейра с наушниками на шее. Рёмер ест молча. Циури, подперев голову рукой, смотрит в телевизор.</p>
+<figure class="frame" id="frame-12">
+  <a class="frame-link" href="kholodnyi-mir-assets/frames/04-night-canteen.png"><img src="kholodnyi-mir-assets/frames/thumbs/04-night-canteen.jpg" width="960" height="540" loading="lazy" alt="Ночная столовая"></a>
+  <figcaption><span class="frame-no">12</span> <span class="tag">Сцена 7</span> <a class="bible-ref" href="kholodnyi-mir-bible.html#frame-4" title="Карточка в библии сериала">библия № 4</a><strong class="frame-title">Ночная столовая</strong><span class="frame-text">Первый вечер пятерых за одним столом: Кулагин с кружкой, Кадзуэ над картой площадки, Сикейра с наушниками на шее, Рёмер и Циури. По телевизору без звука показывают рукопожатие лидеров. За окном под дождём подсвечена башня с макетом ракеты, поднятым к вечеру для фотографов.</span></figcaption>
+</figure>
+<p class="action">На экране площадка: солнце, сухая земля, на башне белый макет. Под картинкой торжественная музыка.</p>
+<p class="line"><span class="who">СИКЕЙРА</span>: Это вчера.</p>
+<p class="line"><span class="who">КУЛАГИН</span>: Что вчера?</p>
+<p class="line"><span class="who">СИКЕЙРА</span>: Картинка. Это репетиция. Сегодня у нас с утра лужи, а там солнце. И ракета на башне.</p>
+<p class="action">Все смотрят. Выпуск идёт дальше: Ракитин передаёт папку, Сумихито кивает. Ни застывшего кадра, ни голосов.</p>
+<p class="line"><span class="who">ЦИУРИ</span>: Нас вырезали.</p>
+<p class="line"><span class="who">КУЛАГИН</span> <em class="paren">(пожимает плечами)</em>: И правильно. Что там слушать? Двое ищут ключ.</p>
+<p class="line"><span class="who">СИКЕЙРА</span>: Там слушали. Весь павильон слушал, я видел на возврате.</p>
+<p class="action">Рёмер перестаёт жевать. Секунду смотрит на экран, где его голоса нет, и продолжает есть. Это облегчение, и замечает его только Кулагин.</p>
+<p class="line"><span class="who">КАДЗУЭ</span>: Император не рассердился. <em class="paren">(Спохватывается, что сказала это вслух.)</em> Я смотрела на возврат.</p>
+<p class="line"><span class="who">СИКЕЙРА</span>: Вы бы переключили на резерв?</p>
+<p class="line"><span class="who">КАДЗУЭ</span>: Да. Это была коронация. <em class="paren">(Пауза.)</em> А потом он наклонился к экрану. Не к резерву.</p>
+<p class="action">Циури кивает на окно, на подсвеченный макет.</p>
+<p class="line"><span class="who">ЦИУРИ</span>: Утром её не было, к вечеру поставили.</p>
+<p class="line"><span class="who">КУЛАГИН</span> <em class="paren">(отхлёбывает чай)</em>: Пустую. Для телевизора всегда ставят пустую.</p>
+<p class="action">Кадзуэ ведёт карандашом по карте.</p>
+<p class="line"><span class="who">КАДЗУЭ</span>: Завтра тягачу нужна дорога к новому ангару в обход цехов. Вот здесь, через ложбину под холмом. На карте там пусто.</p>
+<p class="line"><span class="who">ЦИУРИ</span> <em class="paren">(не глядя на карту)</em>: На карте.</p>
+<p class="action">Кадзуэ поднимает глаза. Циури ничего не объясняет, допивает чай и встаёт.</p>
+<p class="line"><span class="who">ЦИУРИ</span>: Моя смена едет в город. Кто знает, держит ли дорога после такого дождя?</p>
+<p class="line"><span class="who">СИКЕЙРА</span>: Узнаю.</p>
+<p class="action">Она уходит. Сикейра надевает наушники.</p>
+</section>
+
+<section id="scene-8" class="scene">
+<h2><span class="scene-label">Сцена 8</span>Ночь. Кто дома</h2>
+<p class="action">Ночной монтаж. Звучит «Старик» из темы СССР, камерно.</p>
+<p class="action"><span class="loc">МОСКВА</span>. Следующая ночь, кабинет Ракитина. Он стоит у окна, за стеклом ночной город с высоткой, в стекле его собственное отражение. На столе под лампой чертёж космодрома. Рука Ракитина лежит рядом со старой фотографией: молодые солдаты у гермодвери убежища. Та же дверь, что в прологе.</p>
+<figure class="frame" id="frame-13">
+  <a class="frame-link" href="kholodnyi-mir-assets/frames/08-rakitin-night-study.png"><img src="kholodnyi-mir-assets/frames/thumbs/08-rakitin-night-study.jpg" width="960" height="540" loading="lazy" alt="Кабинет Ракитина"></a>
+  <figcaption><span class="frame-no">13</span> <span class="tag">Сцена 8</span> <a class="bible-ref" href="kholodnyi-mir-bible.html#frame-8" title="Карточка в библии сериала">библия № 8</a><strong class="frame-title">Кабинет Ракитина</strong><span class="frame-text">Москва, ночь. Ракитин стоит у окна, в стекле его отражение. Рука лежит рядом с фотографией солдат у гермодвери, той же, что в прологовой хронике. На столе под лампой чертёж космодрома.</span></figcaption>
+</figure>
+<p class="line"><span class="who">РАКИТИН</span> <em class="paren">(в телефон)</em>: И найдите мне ту запись. Без музыки. Где про ключ.</p>
+<p class="action">Он кладёт трубку и долго смотрит на фотографию.</p>
+<p class="action"><span class="loc">ЯПОНИЯ</span>. Посольская резиденция, ночь. На низком столе аккуратно сложена белая туника. Гернот в рубашке, слишком большой для его плеч, сидит на краю постели. Из приёмника идут вечерние новости на немецком: репортаж о коронации.</p>
+<p class="action">Гернот слушает, наклонившись к приёмнику. Диктор перечисляет: дар, папка, остров. О ключе ни слова. Выпуск кончается, а Гернот ещё ждёт, глядя на светящуюся шкалу, будто нужное место просто сдвинулось на другую волну. Потом выключает приёмник.</p>
+<figure class="frame frame-missing" id="frame-14">
+  <div class="slate" role="img" aria-label="Кадра пока нет: Другая волна"><span class="slate-word">Нет изображения</span><span class="slate-file">kholodnyi-mir-assets/frames/ep01/14-radio.png</span></div>
+  <figcaption><span class="frame-no">14</span> <span class="tag">Сцена 8</span> <span class="new-ref">новый кадр</span><strong class="frame-title">Другая волна</strong><span class="frame-text">Комната в посольской резиденции, ночь. На низком столе сложенная белая туника. Гернот в слишком большой рубашке сидит на краю постели, наклонившись к приёмнику, светится только шкала. Он ждёт места, которое из выпуска вырезали.</span></figcaption>
+</figure>
+<p class="action"><span class="loc">СТАНЦИЯ</span>. Дневная смена ушла. Сикейра один в аппаратной, в наушниках. Перед ним журнал выхода с площадки, пять фамилий. Ставить отметки ему никто не поручал.</p>
+<p class="line"><span class="who">КУЛАГИН</span> <em class="paren">(по рации, сонно)</em>: Кулагин. Вне площадки.</p>
+<p class="action">Сикейра ставит галочку.</p>
+<p class="action">Два коротких щелчка тангенты, без слов. Сикейра секунду медлит, потом ставит галочку напротив фамилии Рёмера.</p>
+<p class="line"><span class="who">КАДЗУЭ</span> <em class="paren">(по рации)</em>: Осанаи, вне площадки. <em class="paren">(Пауза. Тише: она забыла отпустить тангенту.)</em> Тадаима.</p>
+<p class="action">Сикейра не знает этого слова. Он записывает его на полях журнала латинскими буквами, как слышит, — tadaima — и ставит галочку.</p>
+<p class="action">Последняя строка пуста: Равелуджауна. Сикейра ждёт. Дождь по крыше. Минута, другая. Он никого не вызывает, просто ждёт.</p>
+<p class="line"><span class="who">ГОРОДСКАЯ ДИСПЕТЧЕРША</span> <em class="paren">(по рации)</em>: Станция, город. Равелуджауна в городе, с ней вся смена. Дорога держит. Телевизор нам не сломали.</p>
+<p class="line"><span class="who">СИКЕЙРА</span>: Спасибо, город.</p>
+<p class="action">Он ставит последнюю галочку и только теперь снимает наушники.</p>
+<figure class="frame frame-missing" id="frame-15">
+  <div class="slate" role="img" aria-label="Кадра пока нет: Пять галочек"><span class="slate-word">Нет изображения</span><span class="slate-file">kholodnyi-mir-assets/frames/ep01/15-five-ticks.png</span></div>
+  <figcaption><span class="frame-no">15</span> <span class="tag">Сцена 8</span> <span class="new-ref">новый кадр</span><strong class="frame-title">Пять галочек</strong><span class="frame-text">Пустая ночная аппаратная, по стеклу течёт дождь. Сикейра снимает наушники. Перед ним журнал выхода с пятью фамилиями и пятью галочками, на полях карандашом написано «tadaima».</span></figcaption>
+</figure>
+<p class="line"><span class="who">РАССКАЗЧИК (з. к.)</span>: В тот день трансляцию с Мадагаскара видел весь мир. Четыре секунды звука без изображения не вошли ни в один вечерний выпуск ни одной из четырёх держав. Их запомнили несколько человек. Этого хватило, чтобы однажды ночью пятеро оказались у одного окна.</p>
+<p class="action">Затемнение. Эндинг.</p>
+</section>
+
+<section id="preview" class="scene">
+<h2><span class="scene-label">Анонс</span>Анонс следующей серии</h2>
+<p class="line"><span class="who">ЦИУРИ (з. к.)</span>: Ливень кончился, а вода осталась. На карте под холмом пусто, а оттуда мне отвечают по именам. В следующей серии «Холодного мира» — «Дорога под холмом». Кадзуэ, возьми фонарь.</p>
+</section>
+
+<section id="notes">
+<h2>Примечания: библия и серия</h2>
+<p>Каркас серии взят из первой главы хронологии. Остальное — постановка сценария и заделы на дальнейшие серии.</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Элемент</th>
+<th>Статус</th>
+<th>Комментарий</th>
+</tr></thead><tbody>
+<tr><td>Дар папки, замерший экран, Сикейра удерживает звук, просьба о ключе, улыбка Гернота раньше переводчика, вопрос Сумихито и вмешательство сановника</td><td>По библии</td><td>Хронология I.1, кадры № 1 и № 2</td></tr>
+<tr><td>Отрепетированный международный эфир и резервная запись</td><td>По библии</td><td>Раздел «Космодром и правило пуска». В серии резервом служит вчерашняя репетиция</td></tr>
+<tr><td>Право островного дежурного останавливать работы</td><td>По библии</td><td>Там же. Шкаф у мачты на щите Циури — постановка</td></tr>
+<tr><td>Протокольная беседа Ракитина с Гернотом и поддержка интонацией</td><td>По библии</td><td>Раздел «Персонажи», Ракитин</td></tr>
+<tr><td>«Прошлую партию прервали газом»</td><td>По библии</td><td>Сумихито считает прошлую войну недоигранной</td></tr>
+<tr><td>Ключ «под коленом» и немецкая реплика Рёмера</td><td>Вымысел серии</td><td>Объясняет, почему Гернот понял раньше переводчика. Передача ключа на глазах у наблюдателя остаётся за I.3 (кадр № 5)</td></tr>
+<tr><td>Макет ракеты, опущенный на время шторма; вечерние новости на репетиционной картинке без голосов</td><td>Вымысел серии</td><td>Тот же приём сокращённого повтора отзовётся в эфире Гернота (II.8)</td></tr>
+<tr><td>Ночная столовая (кадр № 4) и кабинет Ракитина (кадр № 8)</td><td>Перенос</td><td>В библии кадры отнесены к I.3. В серии 1 они показывают первый вечер, телевизор в столовой как раз передаёт рукопожатие лидеров</td></tr>
+<tr><td>Ложбина, «пустая на карте»</td><td>Задел</td><td>I.2, следующая серия, карточка № 18</td></tr>
+<tr><td>Тропа Циури, пройденная «ногами»</td><td>Задел</td><td>III.5, карточка № 29: тот же склон в ночь удара</td></tr>
+<tr><td>Сикейра молча ждёт сигнала от каждого</td><td>По библии</td><td>Раздел «Постановочные решения». Журнал с галочками — постановка</td></tr>
+<tr><td>«Тадаима» Кадзуэ</td><td>Задел</td><td>III.4, карточка № 28: короткое слово, которым она даёт понять, что добралась домой</td></tr>
+<tr><td>Тэлбот не спрашивает, как зовут Сикейру</td><td>Задел</td><td>I.5, карточка № 19 «Как его зовут»</td></tr>
+<tr><td>Два щелчка Рёмера вместо голоса</td><td>Вымысел серии</td><td>Он работает под надзором; в эфире его голос уже прозвучал однажды</td></tr>
+</tbody></table></div>
+<p><strong>Материалы:</strong> <a href="kholodnyi-mir-bible.html">библия сериала</a> · <a href="kholodnyi-mir-bible.html#scene-index">индекс сцен раскадровки</a> · <a href="kholodnyi-mir-bible.html#track-cold-peace-op">опенинг</a> · <a href="kholodnyi-mir-bible.html#track-ussr-theme">тема СССР</a> · <a href="kholodnyi-mir-bible.html#track-gernot-theme">тема Гернота</a></p>
+</section>
+
+</main>
+</div>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Просмотр кадра">
+  <div class="lb-stage"><img id="lb-img" alt=""></div>
+  <div class="lb-caption" tabindex="0"><div class="lb-head" id="lb-head"></div><strong id="lb-title"></strong><div id="lb-text"></div></div>
+  <button class="lb-btn lb-close" type="button" aria-label="Закрыть">×</button>
+  <button class="lb-btn lb-prev" type="button" aria-label="Предыдущий кадр">‹</button>
+  <button class="lb-btn lb-next" type="button" aria-label="Следующий кадр">›</button>
+</div>
+<script>
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('.frame-link'));
+  var total = document.querySelectorAll('.frame').length;
+  var lb = document.getElementById('lightbox'), img = document.getElementById('lb-img');
+  var head = document.getElementById('lb-head'), title = document.getElementById('lb-title'), text = document.getElementById('lb-text');
+  var cur = 0, lastFocus = null;
+  if (!links.length) return;
+  function show(i) {
+    cur = (i + links.length) % links.length;
+    var a = links[cur], fig = a.closest('figure');
+    var ref = fig.querySelector('.bible-ref');
+    img.src = a.getAttribute('href');
+    img.alt = fig.querySelector('.frame-title').textContent;
+    head.textContent = 'Кадр № ' + fig.querySelector('.frame-no').textContent + ' из ' + total + ' · ' +
+      fig.querySelector('.tag').textContent + (ref ? ' · ' + ref.textContent : '');
+    title.textContent = fig.querySelector('.frame-title').textContent;
+    text.textContent = fig.querySelector('.frame-text').textContent;
+    [cur - 1, cur + 1].forEach(function (j) { var n = links[(j + links.length) % links.length]; (new Image()).src = n.getAttribute('href'); });
+  }
+  function open(i) { lastFocus = document.activeElement; show(i); lb.classList.add('open'); document.body.classList.add('lb-lock'); lb.querySelector('.lb-close').focus(); }
+  function close() { lb.classList.remove('open'); document.body.classList.remove('lb-lock'); img.removeAttribute('src'); if (lastFocus) lastFocus.focus(); }
+  links.forEach(function (a, i) { a.addEventListener('click', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    open(i);
+  }); });
+  lb.querySelector('.lb-close').addEventListener('click', close);
+  lb.querySelector('.lb-prev').addEventListener('click', function () { show(cur - 1); });
+  lb.querySelector('.lb-next').addEventListener('click', function () { show(cur + 1); });
+  lb.addEventListener('click', function (e) { if (e.target === lb || e.target.classList.contains('lb-stage')) close(); });
+  document.addEventListener('keydown', function (e) {
+    if (!lb.classList.contains('open')) return;
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); show(cur + (e.key === 'ArrowLeft' ? -1 : 1)); }
+    else if (e.key === 'Tab') {
+      var buttons = lb.querySelectorAll('.lb-btn, [tabindex="0"]');
+      var first = buttons[0], last = buttons[buttons.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+  var sx = null;
+  lb.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
+  lb.addEventListener('touchend', function (e) { if (sx === null) return; var dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1)); sx = null; });
+})();
+</script>
+</body>
+</html>
