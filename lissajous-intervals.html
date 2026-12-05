@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Интервалы в фигурах Лиссажу · консонанс, фаза, строй</title>
+<style>
+:root{--bg:#0a0f15;--panel:#0f1720;--panel2:#142030;--line:#223244;--line2:#2e4258;--text:#dbe5ee;--muted:#8fa2b5;--ph:#7af5b5;--ph2:#3fbf86;--amb:#f5c062;--rose:#f08a8a;--sky:#8ec5ff;--mono:"JetBrains Mono",Consolas,"DejaVu Sans Mono",monospace;--serif:Georgia,"PT Serif","Times New Roman",serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.65 var(--serif)}
+a{color:var(--sky)}
+h1,h2,h3{font-weight:normal;line-height:1.25;margin:0}
+h1{font-size:clamp(30px,4.4vw,50px);letter-spacing:.01em}
+h2{font-size:28px;margin:0 0 .6em;color:#fff}
+h2 .no{font-family:var(--mono);font-size:15px;color:var(--ph);margin-right:.6em;vertical-align:.25em}
+h3{font-size:20px;margin:1.2em 0 .4em;color:#f0f4f8}
+p{margin:.55em 0}
+code,.mono{font-family:var(--mono);font-size:.86em}
+var{font-style:italic}
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:40px;max-width:1320px;margin:0 auto;padding:0 28px}
+header.hero{max-width:1320px;margin:0 auto;padding:44px 28px 10px}
+.kicker{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ph)}
+.lead{font-size:19px;color:#c4d1dd;max-width:880px}
+nav.toc{position:sticky;top:18px;align-self:start;font-size:15px;padding-top:30px}
+nav.toc a{display:block;color:var(--muted);text-decoration:none;padding:4px 0 4px 12px;border-left:1px solid var(--line)}
+nav.toc a:hover{color:#fff}
+nav.toc a.on{color:var(--ph);border-left-color:var(--ph)}
+main section{padding:34px 0 26px;border-bottom:1px solid var(--line)}
+main section:last-child{border-bottom:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.lab{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+.scopebox{position:relative;background:#050a0e;border:1px solid var(--line2);border-radius:14px;padding:10px}
+canvas{display:block;width:100%}
+.scope{aspect-ratio:1/1}
+.wave{height:120px;margin-top:8px}
+.ctl{display:grid;grid-template-columns:120px minmax(0,1fr) 72px;gap:8px 10px;align-items:center;font-size:14px;font-family:var(--mono);color:var(--muted)}
+.ctl output{color:var(--text);text-align:right}
+input[type=range]{width:100%;accent-color:var(--ph)}
+select,input[type=number],button{font:14px var(--mono);background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}
+button:hover{border-color:var(--ph2)}
+button.on,.ivbtn.on{background:#173a2c;border-color:var(--ph);color:#d9ffe9}
+.ivgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.ivbtn{padding:6px 2px;font-size:12px;line-height:1.25;text-align:center}
+.ivbtn b{display:block;font-weight:normal;font-size:14px;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.chk{display:inline-flex;gap:6px;align-items:center;font:13px var(--mono);color:var(--muted);margin-right:10px;cursor:pointer}
+.chk input{accent-color:var(--ph)}
+.readout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.ro{background:var(--panel2);border-radius:10px;padding:8px 10px}
+.ro span{display:block;font:12px var(--mono);color:var(--muted)}
+.ro b{font:500 17px var(--mono);color:#fff;font-weight:normal}
+.ro.wide{grid-column:1/-1}
+.note{font-size:15px;color:var(--muted)}
+.callout{border-left:3px solid var(--ph);background:#0e1b18;padding:10px 16px;margin:14px 0;border-radius:0 10px 10px 0}
+.callout.amb{border-left-color:var(--amb);background:#1d1910}
+.formula{font-family:var(--serif);font-size:20px;text-align:center;margin:14px 0;color:#fff}
+.formula small{font-size:15px;color:var(--muted)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;cursor:pointer;transition:border-color .15s}
+.card:hover{border-color:var(--ph2)}
+.card canvas{aspect-ratio:1/1;background:#050a0e;border-radius:8px}
+.card .t{font-size:15px;margin-top:6px;color:#fff}
+.card .m{font:12px/1.5 var(--mono);color:var(--muted)}
+.card .m i{font-style:normal;color:var(--amb)}
+table{border-collapse:collapse;width:100%;font:13px var(--mono)}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:normal}
+td.good{color:var(--ph)} td.mid{color:var(--amb)} td.bad{color:var(--rose)}
+.tblwrap{overflow-x:auto}
+.quiz-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
+.quiz-opts button.ok{background:#173a2c;border-color:var(--ph)}
+.quiz-opts button.no{background:#3a1a1a;border-color:var(--rose)}
+.timeline{border-left:1px solid var(--line2);margin:10px 0 0 8px;padding-left:18px}
+.timeline div{position:relative;margin:0 0 12px}
+.timeline div:before{content:"";position:absolute;left:-23px;top:9px;width:9px;height:9px;border-radius:50%;background:var(--ph)}
+.timeline b{font-family:var(--mono);font-weight:normal;color:var(--ph);margin-right:8px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:6px 18px;font-size:16px}
+.kv div:nth-child(odd){color:var(--muted)}
+footer{max-width:1320px;margin:0 auto;padding:20px 28px 50px;color:var(--muted);font-size:14px}
+@media (max-width:1000px){.wrap{grid-template-columns:1fr}nav.toc{display:none}.lab,.two{grid-template-columns:1fr}.ivgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="kicker">акустика · геометрия · теория строя</div>
+  <h1>Интервалы в фигурах Лиссажу</h1>
+  <p class="lead">Два чистых тона подаются на две оси: один ведёт точку по горизонтали, другой по вертикали. Получается кривая, форма которой целиком определяется отношением частот интервала. Консонанс выглядит как простая неподвижная фигура, расстройка заставляет её вращаться, тембр её искажает. Ниже лаборатория и подробный разбор того, что именно видно на такой картинке.</p>
+</header>
+
+<div class="wrap">
+<nav class="toc" id="toc">
+  <a href="#lab">Лаборатория</a>
+  <a href="#principle">1. Принцип</a>
+  <a href="#reading">2. Как читать фигуру</a>
+  <a href="#atlas">3. Атлас интервалов</a>
+  <a href="#phase">4. Фаза и Чебышёв</a>
+  <a href="#tuning">5. Строй и дрейф</a>
+  <a href="#consonance">6. Простота и консонанс</a>
+  <a href="#timbre">7. Тембр и обертоны</a>
+  <a href="#symmetry">8. Обращение, октавы, оси</a>
+  <a href="#chords">9. Аккорды в 3D</a>
+  <a href="#harmonograph">10. Гармонограф</a>
+  <a href="#quiz">11. Тренажёр</a>
+  <a href="#history">12. История и практика</a>
+  <a href="#ref">13. Справка по формулам</a>
+</nav>
+
+<main>
+
+<!-- ============ LAB ============ -->
+<section id="lab">
+  <h2><span class="no">00</span>Лаборатория</h2>
+  <div class="lab">
+    <div>
+      <div class="scopebox"><canvas id="scope" class="scope"></canvas></div>
+      <div class="scopebox" style="margin-top:10px;padding:6px 10px"><canvas id="wave" class="wave"></canvas></div>
+      <p class="note">Зелёным показан тон X (горизонталь), янтарным тон Y (вертикаль). Нижняя осциллограмма охватывает три периода тона Y.</p>
+    </div>
+    <div class="panel">
+      <div class="ivgrid" id="ivgrid"></div>
+      <div class="row">
+        <span class="note mono">своё отношение</span>
+        <input type="number" id="cp" min="1" max="64" value="7" style="width:64px">
+        <span>:</span>
+        <input type="number" id="cq" min="1" max="64" value="4" style="width:64px">
+        <button id="capply">Применить</button>
+      </div>
+      <div class="row">
+        <span class="note mono">строй</span>
+        <select id="tuning">
+          <option value="just">Чистый (5-предельный)</option>
+          <option value="pyth">Пифагоров</option>
+          <option value="mean">Среднетоновый ¼ коммы</option>
+          <option value="equal">Равномерный 12-ТЕТ</option>
+        </select>
+      </div>
+      <div class="ctl">
+        <label>Тон Y, Гц</label><input type="range" id="base" min="55" max="880" step="1" value="220"><output id="baseO">220</output>
+        <label>Расстройка X</label><input type="range" id="detune" min="-50" max="50" step="0.5" value="0"><output id="detO">0 ц</output>
+        <label>Фаза Φ</label><input type="range" id="phi" min="0" max="360" step="1" value="90"><output id="phiO">90°</output>
+        <label>Обертоны</label><input type="range" id="harm" min="0" max="1" step="0.01" value="0"><output id="harmO">0</output>
+        <label>Скорость времени</label>
+        <select id="tscale"><option value="1">1× (реально)</option><option value="0.5">½</option><option value="0.2">⅕</option><option value="0.1">1/10</option><option value="0.03">1/30</option></select><span></span>
+        <label>Громкость</label><input type="range" id="vol" min="0" max="1" step="0.01" value="0.35"><output id="volO">35%</output>
+      </div>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="marks" checked>касания</label>
+        <label class="chk"><input type="checkbox" id="swap">поменять оси</label>
+        <label class="chk"><input type="checkbox" id="gonio">гониометр M/S</label>
+        <label class="chk"><input type="checkbox" id="pause">пауза</label>
+      </div>
+      <div class="row">
+        <button id="snd">▶ Звук (стерео: X слева, Y справа)</button>
+      </div>
+      <div class="readout" id="readout"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 1 ============ -->
+<section id="principle">
+  <h2><span class="no">01</span>Принцип</h2>
+  <p>Фигура Лиссажу — это траектория точки, на которую одновременно действуют два гармонических колебания по перпендикулярным осям:</p>
+  <div class="formula"><var>x</var>(<var>t</var>) = <var>A</var> cos(2π<var>f</var><sub>X</sub><var>t</var>),&nbsp;&nbsp; <var>y</var>(<var>t</var>) = <var>B</var> cos(2π<var>f</var><sub>Y</sub><var>t</var> + <var>ψ</var>)</div>
+  <p>Если подать на оси два звука музыкального интервала, отношение <var>f</var><sub>X</sub> : <var>f</var><sub>Y</sub> оказывается отношением частот этого интервала, например 3 : 2 для квинты. Отсюда несколько следствий, на которых держится весь метод.</p>
+  <div class="two">
+    <div>
+      <h3>Видно отношение, а не высоту</h3>
+      <p>Подставим <var>f</var><sub>X</sub> = <var>p g</var>, <var>f</var><sub>Y</sub> = <var>q g</var>, где <var>g</var> — общая основная частота (если такая есть). Сделаем замену <var>u</var> = 2π<var>g t</var>. Тогда <var>x</var> = cos(<var>p u</var>), <var>y</var> = cos(<var>q u</var> + <var>ψ</var>), и частота <var>g</var> из формы кривой исчезает: она влияет только на скорость обхода. Ля–ми и до–соль в чистом строе рисуют одну и ту же фигуру, так что транспозиция для фигуры невидима.</p>
+      <h3>Замкнутость требует рационального отношения</h3>
+      <p>Кривая возвращается в исходную точку, когда оба колебания одновременно совершают целое число периодов. Тон X успевает сделать <var>p</var> периодов, тон Y — <var>q</var>, а время возврата равно 1/<var>g</var> = <var>q</var>/<var>f</var><sub>Y</sub>. Если отношение иррационально, такого момента нет: кривая никогда не замыкается и со временем плотно заполняет весь прямоугольник (правый рисунок).</p>
+    </div>
+    <div>
+      <div class="scopebox"><canvas id="construct" style="aspect-ratio:1/1"></canvas></div>
+      <p class="note">Построение для текущего интервала лаборатории. Снизу тон X (время идёт вниз), слева тон Y (время идёт влево). Точка складывает их проекции.</p>
+    </div>
+  </div>
+  <div class="two" style="margin-top:14px">
+    <div class="scopebox"><canvas id="irr" style="aspect-ratio:1/1"></canvas></div>
+    <div>
+      <h3>Рациональное и иррациональное</h3>
+      <div class="row">
+        <select id="irrSel">
+          <option value="1.5">3/2 — чистая квинта</option>
+          <option value="1.4983070768766815">2^(7/12) — равномерная квинта</option>
+          <option value="1.4142135623730951">√2 — тритон 12-ТЕТ</option>
+          <option value="1.618033988749895">φ = 1,618… — золотое сечение</option>
+          <option value="1.2599210498948732">2^(1/3) — большая терция 12-ТЕТ</option>
+        </select>
+        <button id="irrReset">Сначала</button>
+      </div>
+      <p>Кривая рисуется без стирания, так что видно всё, что точка успела пройти. При 3/2 она навсегда остаётся на одной и той же линии. Равномерная квинта отличается от 3/2 всего на две тысячных, и сначала её не отличить от чистой, но след медленно расползается. При √2 и φ прямоугольник заштриховывается быстро.</p>
+      <p class="note">Строго говоря, любая частота, заданная в компьютере, рациональна. Важно другое: если знаменатель отношения огромен, фигура замыкается через время, далеко превосходящее любое наблюдение.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section id="reading">
+  <h2><span class="no">02</span>Как читать фигуру</h2>
+  <p>Отношение частот считывается прямо с рисунка. За один полный обход (<var>u</var> от 0 до 2π) координата <var>x</var> = cos(<var>p u</var>) достигает максимума ровно <var>p</var> раз, а <var>y</var> — ровно <var>q</var> раз. Каждый максимум даёт касание стороны прямоугольника:</p>
+  <div class="formula"><var>f</var><sub>X</sub> : <var>f</var><sub>Y</sub> = (касания правой стороны) : (касания верхней стороны)<br><small>или, равносильно, число петель по горизонтали к числу петель по вертикали</small></div>
+  <p>В лаборатории касания отмечены точками: зелёными на правой стороне, янтарными на верхней. У квинты 3 : 2 справа три касания, сверху два. У большой терции 5 : 4 их пять и четыре.</p>
+  <div class="callout">Правило верно, только если дробь несократима (у 6 : 4 и 3 : 2 одна и та же фигура) и фигура не вырождена. В вырожденном положении (§4) кривая проходится туда и обратно, и касания уходят в углы и концы дуг, где их легко посчитать неверно. Поэтому при измерениях частоту обычно чуть расстраивают: фигура начинает медленно поворачиваться, и в какой-то момент все петли становятся видны.</div>
+  <h3>Что ещё видно</h3>
+  <div class="kv">
+    <div>Число самопересечений</div><div>У невырожденной фигуры с несократимыми <var>p</var>, <var>q</var> оно равно 2<var>pq</var> − <var>p</var> − <var>q</var>. У квинты получается 7, у терции 31, у секунды 9 : 8 уже 127.</div>
+    <div>Длина обхода</div><div>Растёт примерно пропорционально <var>p</var> + <var>q</var>, поэтому сложные интервалы сливаются в штриховку.</div>
+    <div>Амплитуды</div><div>Громкость тонов только растягивает фигуру по осям и ничего не меняет в её топологии.</div>
+    <div>Направление обхода</div><div>Зависит от знака фазы. На неподвижной картинке его не видно, при дрейфе он задаёт направление вращения.</div>
+  </div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section id="atlas">
+  <h2><span class="no">03</span>Атлас интервалов</h2>
+  <p>Ниже все интервалы в пределах октавы в 5-предельном чистом строе и несколько интервалов с числом 7. Щелчок по карточке открывает интервал в лаборатории. Если включить «оживить», каждая фигура начнёт дрейфовать с той скоростью, которую задаёт выбранный строй при нижнем тоне 220 Гц.</p>
+  <div class="row">
+    <span class="note mono">строй атласа</span>
+    <select id="atlasTuning">
+      <option value="just">Чистый</option><option value="pyth">Пифагоров</option><option value="mean">Среднетоновый ¼ коммы</option><option value="equal">Равномерный</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="atlasLive">оживить</label>
+    <label class="chk"><input type="checkbox" id="atlasExtra" checked>септимальные и составные</label>
+  </div>
+  <div class="gallery" id="gallery"></div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section id="phase">
+  <h2><span class="no">04</span>Фаза, вырождение и многочлены Чебышёва</h2>
+  <p>Отношение задаёт тип фигуры, а фаза — её конкретный облик внутри этого типа. Удобный параметр фазы, не зависящий от выбора начала отсчёта времени, равен <var>Φ</var> = <var>p</var>·<var>ψ</var> (при <var>x</var> = cos <var>pu</var>, <var>y</var> = cos(<var>qu</var>+<var>ψ</var>)). Сдвиг <var>t</var> → <var>t</var> + <var>c</var> его не меняет, а при изменении <var>Φ</var> на 2π фигура возвращается к себе.</p>
+  <div class="two">
+    <div>
+      <div class="scopebox"><canvas id="cheb" style="aspect-ratio:1/1"></canvas></div>
+    </div>
+    <div>
+      <div class="row">
+        <span class="note mono">отношение</span>
+        <select id="chebN">
+          <option value="1,1">1 : 1 унисон</option><option value="2,1" selected>2 : 1 октава</option><option value="3,1">3 : 1 дуодецима</option><option value="4,1">4 : 1 две октавы</option><option value="5,1">5 : 1</option><option value="3,2">3 : 2 квинта</option><option value="4,3">4 : 3 кварта</option><option value="5,4">5 : 4 терция</option>
+        </select>
+      </div>
+      <div class="ctl"><label>Фаза Φ</label><input type="range" id="chebPhi" min="0" max="360" step="1" value="0"><output id="chebPhiO">0°</output></div>
+      <div class="row"><label class="chk"><input type="checkbox" id="chebPoly" checked>показать алгебраическую кривую</label><button id="chebAnim">Вращать</button></div>
+      <p id="chebTxt" class="note"></p>
+    </div>
+  </div>
+  <h3>Вырождение</h3>
+  <p>При <var>Φ</var> = 0 или π замкнутая петля сплющивается в незамкнутую дугу, которую точка проходит туда и обратно. Для унисона это диагональный отрезок (тоны в фазе или в противофазе), для октавы — парабола, для 3 : 1 — кубическая кривая. В общем виде: если <var>x</var> = cos <var>pu</var>, <var>y</var> = cos <var>qu</var>, то</p>
+  <div class="formula"><var>T</var><sub><var>q</var></sub>(<var>x</var>) = cos <var>pqu</var> = <var>T</var><sub><var>p</var></sub>(<var>y</var>),</div>
+  <p>где <var>T</var><sub><var>n</var></sub>(cos <var>θ</var>) = cos <var>nθ</var> — многочлены Чебышёва. Для отношений 1 : <var>n</var> кривая буквально является графиком <var>T</var><sub><var>n</var></sub>. В лаборатории по горизонтали отложен верхний тон, поэтому этот график лежит на боку: <var>x</var> = <var>T</var><sub><var>n</var></sub>(<var>y</var>). Пунктир на рисунке — эта алгебраическая кривая. Вырожденная фигура лежит на ней целиком, а при других фазах петля от неё отходит.</p>
+  <p>Для унисона полная картина такова: при сдвиге фаз 0 получается отрезок по главной диагонали, при 90° круг (при равных амплитудах), при 180° отрезок по побочной диагонали, а между ними эллипсы. На этом основан классический способ измерения сдвига фаз: sin <var>ψ</var> равен отношению отрезка, отсекаемого эллипсом на оси, к полному размаху.</p>
+</section>
+
+<!-- ============ 5 ============ -->
+<section id="tuning">
+  <h2><span class="no">05</span>Строй и дрейф: как темперация становится вращением</h2>
+  <p>Пусть отношение частот лишь близко к <var>p</var> : <var>q</var>, например равномерная квинта 1,4983 вместо 1,5. Тогда фигуру можно описывать как фигуру <var>p</var> : <var>q</var> с медленно ползущей фазой:</p>
+  <div class="formula"><var>Φ</var>(<var>t</var>) = <var>Φ</var><sub>0</sub> + 2π (<var>p f</var><sub>Y</sub> − <var>q f</var><sub>X</sub>) <var>t</var>,&nbsp;&nbsp; <var>f</var><sub>дрейфа</sub> = |<var>p f</var><sub>Y</sub> − <var>q f</var><sub>X</sub>|</div>
+  <p>Фигура непрерывно перебирает все свои фазовые облики, включая вырожденные, и делает полный цикл за 1/<var>f</var><sub>дрейфа</sub> секунд. Это та же частота, с которой бьются совпадающие гармоники: <var>q</var>-я гармоника X и <var>p</var>-я гармоника Y. Слух и глаз здесь регистрируют одно и то же явление. Частота дрейфа растёт пропорционально высоте: октавой выше фигура вертится вдвое быстрее, хотя отклонение в центах то же самое.</p>
+  <div class="callout amb">Пример: от A 220 Гц равномерная квинта равна 329,628 Гц. Тогда 3·220 − 2·329,628 = 0,74 Гц, и полный оборот фигуры занимает около 1,35 с. Равномерная большая терция (+13,7 цента) даёт 5·220 − 4·277,18 = −8,73 Гц, то есть почти девять оборотов в секунду: фигура мерцает. Октава во всех четырёх строях чистая и стоит неподвижно.</div>
+  <div class="row">
+    <span class="note mono">нижний тон</span>
+    <select id="tblBase"><option>110</option><option selected>220</option><option>261.63</option><option>440</option></select>
+    <span class="note mono">Гц · отклонение в центах / частота дрейфа в Гц</span>
+  </div>
+  <div class="tblwrap"><table id="tuneTable"></table></div>
+  <p class="note">Цвет показывает, насколько быстро вращается фигура: зелёный — медленнее 1 Гц (заметно глазу как спокойное перекатывание), янтарный — 1–6 Гц, красный — быстрее (фигура дрожит и расплывается). Целью считается ближайшее 5-предельное отношение. Поэтому у пифагоровых терций дрейф большой: их 81/64 рационально, но отстоит от 5/4 на синтоническую комму (21,5 цента), и именно эту комму глаз видит как вращение.</p>
+  <p>Отсюда понятно, почему чистая фигура служит идеальным индикатором настройки. Лиссажу в 1850-е годы сравнивал камертоны именно так: если фигура неподвижна, частоты стоят в точном отношении, а скорость вращения прямо даёт разность в герцах.</p>
+</section>
+
+<!-- ============ 6 ============ -->
+<section id="consonance">
+  <h2><span class="no">06</span>Простота фигуры и консонанс</h2>
+  <p>Чем меньше числа <var>p</var> и <var>q</var>, тем короче, симметричнее и проще для глаза кривая. Классическая теория консонанса связывает с той же простотой и благозвучие. Сложность отношения измеряется несколькими способами:</p>
+  <div class="kv">
+    <div>Сумма <var>p</var> + <var>q</var></div><div>Грубая мера, пропорциональная длине кривой.</div>
+    <div>Высота Тенни log<sub>2</sub>(<var>p q</var>)</div><div>«Гармоническое расстояние» Джеймса Тенни. Её экспонента 2<sup>высота</sup> = <var>pq</var> пропорциональна числу пересечений и касаний.</div>
+    <div>Gradus suavitatis Эйлера</div><div>Из «Опыта новой теории музыки» (1739): для <var>n</var> = ∏ <var>p<sub>i</sub></var><sup><var>e<sub>i</sub></var></sup> степень равна 1 + Σ <var>e<sub>i</sub></var>(<var>p<sub>i</sub></var> − 1), а для интервала <var>p</var> : <var>q</var> берётся <var>n</var> = НОК(<var>p</var>, <var>q</var>).</div>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <span class="note mono">мера</span>
+    <select id="consMetric"><option value="tenney">высота Тенни</option><option value="euler">степень Эйлера</option><option value="sum">p + q</option></select>
+  </div>
+  <div class="scopebox"><canvas id="consChart" style="height:340px"></canvas></div>
+  <p>По этим мерам порядок получается почти школьный: унисон, октава, квинта, кварта, затем сексты и терции, затем секунды и септимы, тритон замыкает список. Именно в таком порядке фигуры в атласе становятся всё запутаннее.</p>
+  <div class="callout amb">Это иллюстрация, а не объяснение. Ощущение консонанса зависит ещё и от спектра звука, регистра и критических полос слуха (кривая шероховатости Пломпа и Левелта, 1965), а также от стиля и привычки. Фигура Лиссажу показывает чистую арифметику отношения двух синусоид и не зависит от регистра. Слух от регистра зависит: большая терция 5 : 4 в низком регистре звучит мутно, а в среднем чисто, хотя фигура в обоих случаях одна и та же. Сложность отношения и шероховатость — разные оси описания.</div>
+</section>
+
+<!-- ============ 7 ============ -->
+<section id="timbre">
+  <h2><span class="no">07</span>Тембр и обертоны</h2>
+  <p>Описанная арифметика верна только для синусоид. У реального инструмента каждый тон содержит гармоники 2<var>f</var>, 3<var>f</var>, … На ось подаётся уже их сумма, и кривая покрывается мелкой рябью или, при сильных обертонах, превращается в узор с острыми углами. Отношение по-прежнему можно прочитать по общему контуру, но подсчёт касаний становится ненадёжным.</p>
+  <div class="two">
+    <div class="scopebox"><canvas id="timbreA" style="aspect-ratio:1/1"></canvas></div>
+    <div class="scopebox"><canvas id="timbreB" style="aspect-ratio:1/1"></canvas></div>
+  </div>
+  <div class="ctl" style="margin-top:10px"><label>Обертоны справа</label><input type="range" id="timbreH" min="0" max="1" step="0.01" value="0.6"><output id="timbreHO">0.60</output></div>
+  <p class="note">Слева квинта на синусоидах, справа она же на тонах с гармониками до 6-й (амплитуда <var>n</var>-й гармоники ∝ <var>h</var><sup><var>n</var>−1</sup>/<var>n</var>, примерно как у смягчённой пилы). Регулятор «Обертоны» в лаборатории влияет и на звук: оба генератора получают тот же спектр.</p>
+  <p>Поэтому в демонстрациях XIX века брали камертоны, чей звук очень близок к синусоиде, а сегодня берут генераторы. На записанной музыке фигура на гониометре превращается в облако, и по нему судят уже не об интервалах, а о стереофазе и корреляции каналов.</p>
+</section>
+
+<!-- ============ 8 ============ -->
+<section id="symmetry">
+  <h2><span class="no">08</span>Обращение, октавы, выбор осей</h2>
+  <div class="kv">
+    <div>Перестановка осей</div><div>Если поменять тоны местами, фигура отразится относительно диагонали <var>y</var> = <var>x</var>. Квинта 3 : 2 становится фигурой 2 : 3: три петли теперь лежат по вертикали. Проверить можно флажком «поменять оси».</div>
+    <div>Обращение интервала</div><div>Музыкальное обращение (квинта ↔ кварта) переносит нижний тон на октаву вверх: 3 : 2 → 4 : 3. Для фигуры это совсем другая кривая, а не отражение. Октавной эквивалентности фигура Лиссажу не знает: 3 : 2, 3 : 1 и 3 : 4 выглядят по-разному.</div>
+    <div>Составные интервалы</div><div>Добавление октавы удваивает одно из чисел, если оно нечётно в паре (5 : 4 → 5 : 2), и фигура упрощается. Децима 5 : 2 проще терции 5 : 4, дуодецима 3 : 1 проще квинты. Это согласуется с тем, что широкое расположение аккорда звучит прозрачнее.</div>
+    <div>Знак фазы</div><div>Замена <var>Φ</var> → −<var>Φ</var> отражает фигуру по одной из осей. Сдвиг на π переводит вырожденную дугу в её зеркальную копию.</div>
+    <div>Поворот на 45° (M/S)</div><div>В звукорежиссуре гониометр рисует не (L, R), а (L − R, L + R): моно становится вертикальной линией. Флажок «гониометр M/S» в лаборатории показывает ту же фигуру в такой системе, то есть повёрнутой на 45°.</div>
+  </div>
+</section>
+
+<!-- ============ 9 ============ -->
+<section id="chords">
+  <h2><span class="no">09</span>Аккорды: трёхмерные фигуры Лиссажу</h2>
+  <p>Три тона требуют трёх осей. Кривая (cos <var>au</var>, cos(<var>bu</var>+<var>ψ</var><sub>1</sub>), cos(<var>cu</var>+<var>ψ</var><sub>2</sub>)) лежит в кубе и замкнута, когда отношение <var>a</var> : <var>b</var> : <var>c</var> целочисленное. Мажорное трезвучие 4 : 5 : 6 даёт сравнительно простой «клубок», минорное 10 : 12 : 15 заметно сложнее. Это та же старая асимметрия мажора и минора в теории обертонов, только в пространственном виде. Фигуру можно вращать мышью.</p>
+  <div class="two">
+    <div class="scopebox"><canvas id="chord3d" style="aspect-ratio:1/1;cursor:grab"></canvas></div>
+    <div>
+      <div class="row">
+        <select id="chordSel"></select>
+        <select id="chordTuning"><option value="just">чистый строй</option><option value="equal">равномерный</option></select>
+      </div>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="chordSpin" checked>автоповорот</label>
+        <button id="chordSnd">▶ Звук</button>
+      </div>
+      <div class="readout" id="chordRO"></div>
+      <p class="note">В равномерном строе обе фазы дрейфуют с частотами |<var>b f</var><sub>1</sub> − <var>a f</var><sub>2</sub>| и |<var>c f</var><sub>1</sub> − <var>a f</var><sub>3</sub>| от нижнего тона 220 Гц. Мажорная терция в равномерном строе даёт быстрое «дыхание» клубка, а квинта почти его не трогает. Проекции куба на грани — обычные двумерные фигуры трёх интервалов внутри аккорда.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10 ============ -->
+<section id="harmonograph">
+  <h2><span class="no">10</span>Гармонограф: интервал с затуханием</h2>
+  <p>Гармонограф — механическая родня фигур Лиссажу, популярная во второй половине XIX века. Два маятника водят перо (или стол) по двум осям, а их частоты настраиваются в музыкальные отношения подвижными грузами. Маятники затухают, поэтому фигура не повторяется, а сворачивается к центру. Малая расстройка поворачивает каждый следующий виток, и получаются характерные спиральные «розетки». По сути это тот же дрейф фазы из §5, развёрнутый в бумагу.</p>
+  <div class="two">
+    <div class="scopebox" style="background:#f3ecdf"><canvas id="harmo" style="aspect-ratio:1/1"></canvas></div>
+    <div>
+      <div class="row">
+        <select id="hgRatio"><option value="1,1">1 : 1</option><option value="2,1">2 : 1</option><option value="3,2" selected>3 : 2</option><option value="4,3">4 : 3</option><option value="5,4">5 : 4</option><option value="5,3">5 : 3</option><option value="6,5">6 : 5</option><option value="3,1">3 : 1</option></select>
+        <button id="hgDraw">Нарисовать</button>
+        <button id="hgSave">Сохранить PNG</button>
+      </div>
+      <div class="ctl">
+        <label>Расстройка</label><input type="range" id="hgDet" min="-40" max="40" step="0.5" value="6"><output id="hgDetO">6 ц</output>
+        <label>Затухание</label><input type="range" id="hgDamp" min="0.0005" max="0.02" step="0.0005" value="0.004"><output id="hgDampO">0.004</output>
+        <label>Фаза</label><input type="range" id="hgPhi" min="0" max="360" step="1" value="90"><output id="hgPhiO">90°</output>
+        <label>Вращение стола</label><input type="range" id="hgRot" min="0" max="1" step="0.01" value="0"><output id="hgRotO">0</output>
+      </div>
+      <p class="note">Расстройка в центах относится к маятнику X. При нулевой расстройке витки ложатся друг в друга, при большой рисунок превращается в спираль-розетку. Вращение стола имитирует третий, круговой маятник.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 11 ============ -->
+<section id="quiz">
+  <h2><span class="no">11</span>Тренажёр: узнать интервал по фигуре</h2>
+  <div class="two">
+    <div class="scopebox"><canvas id="quizC" style="aspect-ratio:1/1"></canvas></div>
+    <div>
+      <div class="row">
+        <select id="quizLvl"><option value="easy">лёгкий: ч1, м3, б3, ч4, ч5, ч8</option><option value="full">все интервалы октавы</option></select>
+        <button id="quizNext">Новая фигура</button>
+        <button id="quizSnd">▶ Послушать</button>
+      </div>
+      <div class="quiz-opts" id="quizOpts"></div>
+      <p id="quizMsg" class="note" style="min-height:3em"></p>
+      <p class="mono note" id="quizScore">0 / 0</p>
+      <p class="note">Подсказка: сосчитайте касания правой и верхней сторон. Фаза каждый раз случайная, но не вырожденная, и оси могут быть переставлены.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 12 ============ -->
+<section id="history">
+  <h2><span class="no">12</span>История и практика</h2>
+  <div class="timeline">
+    <div><b>1815</b>Натаниел Боудич изучает кривые составного маятника. В англоязычной литературе их иногда называют кривыми Боудича.</div>
+    <div><b>1827</b>Чарльз Уитстон строит калейдофон: блестящая бусина на конце колеблющегося стержня вычерчивает в воздухе световые фигуры.</div>
+    <div><b>1844</b>Хью Блэкберн описывает маятник на Y-образном подвесе с разными длинами по двум осям — прообраз гармонографа.</div>
+    <div><b>1857</b>Жюль Антуан Лиссажу публикует «Мемуар об оптическом изучении колебательных движений». Луч света отражается от зеркалец на двух перпендикулярно колеблющихся камертонах и рисует фигуру на экране. Метод становится стандартным способом сравнения камертонов.</div>
+    <div><b>1860-е</b>Гельмгольц изучает колебания струн вибрационным микроскопом, основанным на том же принципе. Тиндаль в лекциях «О звуке» делает фигуры Лиссажу знаменитыми.</div>
+    <div><b>XX век</b>Электронно-лучевой осциллограф в режиме XY превращает метод в рутинное измерение: неизвестную частоту сравнивают с эталонной по неподвижной фигуре. В звукозаписи появляется гониометр (векторскоп) для контроля стереофазы. Фигура 1 : 3 становится логотипом Австралийской радиовещательной корпорации ABC.</div>
+  </div>
+  <h3>Как увидеть фигуру на настоящем приборе</h3>
+  <p>Кнопка «Звук» в лаборатории выводит тон X в левый канал, а тон Y в правый. Если подключить линейный выход к осциллографу в режиме XY (левый канал на вход X, правый на Y), прибор нарисует ту же фигуру, что и страница. Подойдёт и программный гониометр в любом звуковом редакторе, только там картинка будет повёрнута на 45°. Нужен выход без обработки «пространственного звука», иначе фазы каналов исказятся.</p>
+  <p class="note">Страница синтезирует звук в браузере (Web Audio API). Внешние библиотеки не нужны, файл полностью автономен.</p>
+</section>
+
+<!-- ============ 13 ============ -->
+<section id="ref">
+  <h2><span class="no">13</span>Справка по формулам</h2>
+  <div class="kv">
+    <div>Параметризация</div><div><var>x</var> = cos <var>pu</var>, <var>y</var> = cos(<var>qu</var> + <var>Φ</var>/<var>p</var>), <var>u</var> ∈ [0, 2π), НОД(<var>p</var>, <var>q</var>) = 1</div>
+    <div>Период фигуры</div><div>1/<var>g</var> = <var>p</var>/<var>f</var><sub>X</sub> = <var>q</var>/<var>f</var><sub>Y</sub></div>
+    <div>Касания сторон</div><div>правая: <var>p</var>, верхняя: <var>q</var> (для невырожденной фигуры)</div>
+    <div>Самопересечения</div><div>2<var>pq</var> − <var>p</var> − <var>q</var> (невырожденная)</div>
+    <div>Вырождение</div><div><var>Φ</var> ≡ 0 (mod π); кривая <var>T</var><sub><var>q</var></sub>(<var>x</var>) = ±<var>T</var><sub><var>p</var></sub>(<var>y</var>)</div>
+    <div>Частота дрейфа</div><div>|<var>p f</var><sub>Y</sub> − <var>q f</var><sub>X</sub>| = частота биений совпадающих гармоник</div>
+    <div>Центы</div><div>1200·log<sub>2</sub>(<var>f</var><sub>X</sub>/<var>f</var><sub>Y</sub>)</div>
+    <div>Высота Тенни</div><div>log<sub>2</sub>(<var>p q</var>)</div>
+    <div>Степень Эйлера</div><div>Γ(НОК(<var>p</var>, <var>q</var>)), Γ(∏<var>p<sub>i</sub></var><sup><var>e<sub>i</sub></var></sup>) = 1 + Σ<var>e<sub>i</sub></var>(<var>p<sub>i</sub></var> − 1)</div>
+    <div>Унисон и сдвиг фаз</div><div>sin <var>ψ</var> = (отрезок на оси)/(полный размах)</div>
+    <div>Гониометр</div><div>горизонталь (L − R)/2, вертикаль (L + R)/2</div>
+  </div>
+</section>
+
+</main>
+</div>
+<footer>Одностраничный автономный документ: canvas и Web Audio, без внешних зависимостей.</footer>
+
+<script>
+"use strict";
+const TAU = Math.PI * 2;
+const $ = id => document.getElementById(id);
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { const t = a % b; a = b; b = t; } return a; }
+function lcm(a, b) { return a / gcd(a, b) * b; }
+function eulerGradus(n) { let g = 1, m = n; for (let d = 2; d * d <= m; d++) while (m % d === 0) { g += d - 1; m /= d; } if (m > 1) g += m - 1; return g; }
+function fmt(x, d) { return (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d).replace('.', ','); }
+function sgn(x, d) { return (x > 0 ? '+' : x < 0 ? '−' : '±') + fmt(Math.abs(x), d); }
+
+const SEMI = [
+  { k: 0, name: 'Унисон', s: 'ч1', just: [1, 1] },
+  { k: 1, name: 'Малая секунда', s: 'м2', just: [16, 15] },
+  { k: 2, name: 'Большая секунда', s: 'б2', just: [9, 8] },
+  { k: 3, name: 'Малая терция', s: 'м3', just: [6, 5] },
+  { k: 4, name: 'Большая терция', s: 'б3', just: [5, 4] },
+  { k: 5, name: 'Чистая кварта', s: 'ч4', just: [4, 3] },
+  { k: 6, name: 'Тритон', s: 'тт', just: [45, 32] },
+  { k: 7, name: 'Чистая квинта', s: 'ч5', just: [3, 2] },
+  { k: 8, name: 'Малая секста', s: 'м6', just: [8, 5] },
+  { k: 9, name: 'Большая секста', s: 'б6', just: [5, 3] },
+  { k: 10, name: 'Малая септима', s: 'м7', just: [9, 5] },
+  { k: 11, name: 'Большая септима', s: 'б7', just: [15, 8] },
+  { k: 12, name: 'Октава', s: 'ч8', just: [2, 1] }
+];
+const EXTRA = [
+  { name: 'Гармоническая септима', s: '7:4', just: [7, 4] },
+  { name: 'Септимальный тритон', s: '7:5', just: [7, 5] },
+  { name: 'Септимальная м. терция', s: '7:6', just: [7, 6] },
+  { name: 'Децима', s: '5:2', just: [5, 2] },
+  { name: 'Дуодецима', s: '3:1', just: [3, 1] },
+  { name: 'Две октавы', s: '4:1', just: [4, 1] }
+];
+const FIFTHS = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5];
+const TUN_NAMES = { just: 'чистый', pyth: 'пифагоров', mean: 'среднетоновый', equal: 'равномерный' };
+function tuningCents(k, t) {
+  if (k === 0) return 0;
+  if (k === 12) return 1200;
+  if (t === 'just') { const j = SEMI[k].just; return 1200 * Math.log2(j[0] / j[1]); }
+  if (t === 'equal') return 100 * k;
+  const F = t === 'pyth' ? 1200 * Math.log2(1.5) : 1200 * Math.log2(5) / 4;
+  let c = FIFTHS[k] * F;
+  return ((c % 1200) + 1200) % 1200;
+}
+
+/* ---------- canvas helpers ---------- */
+function prep(c) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const g = c.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { g, w, h };
+}
+function scopeGrid(g, w, h, m, div) {
+  g.fillStyle = '#050a0e'; g.fillRect(0, 0, w, h);
+  const s = Math.min(w, h) - 2 * m, ox = (w - s) / 2, oy = (h - s) / 2;
+  g.strokeStyle = 'rgba(122,245,181,0.07)'; g.lineWidth = 1;
+  g.beginPath();
+  for (let i = 0; i <= div; i++) { const a = ox + s * i / div, b = oy + s * i / div; g.moveTo(a, oy); g.lineTo(a, oy + s); g.moveTo(ox, b); g.lineTo(ox + s, b); }
+  g.stroke();
+  g.strokeStyle = 'rgba(122,245,181,0.16)';
+  g.beginPath(); g.moveTo(ox + s / 2, oy); g.lineTo(ox + s / 2, oy + s); g.moveTo(ox, oy + s / 2); g.lineTo(ox + s, oy + s / 2); g.stroke();
+  return { ox, oy, s };
+}
+function harmCoefs(h) { const a = []; let sum = 0; for (let n = 1; n <= 6; n++) { const v = n === 1 ? 1 : Math.pow(h, n - 1) / n; a.push(v); sum += v; } return a.map(v => v / sum); }
+function signal(a, th) { let s = 0; for (let n = 0; n < a.length; n++) if (a[n] > 1e-4) s += a[n] * Math.cos((n + 1) * th); return s; }
+function traceCurve(g, box, P, Q, psi, coefs, opts) {
+  opts = opts || {};
+  const N = opts.N || Math.min(14000, Math.max(700, (P + Q) * 140 * (coefs && coefs[1] > 0.01 ? 3 : 1)));
+  const r = box.s / 2 * (opts.scale || 0.94), cx = box.ox + box.s / 2, cy = box.oy + box.s / 2;
+  g.beginPath();
+  for (let i = 0; i <= N; i++) {
+    const u = TAU * i / N;
+    let X = coefs ? signal(coefs, P * u) : Math.cos(P * u);
+    let Y = coefs ? signal(coefs, Q * u + psi) : Math.cos(Q * u + psi);
+    if (opts.gonio) { const L = X, R = Y; X = (L - R) / 2; Y = (L + R) / 2; }
+    const px = cx + r * X, py = cy - r * Y;
+    if (i) g.lineTo(px, py); else g.moveTo(px, py);
+  }
+}
+function glowStroke(g, color, wide, thin) {
+  g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+  g.strokeStyle = color; g.globalAlpha = 0.18; g.lineWidth = wide; g.stroke();
+  g.globalAlpha = 1; g.lineWidth = thin; g.stroke(); g.restore();
+}
+
+/* ---------- audio ---------- */
+const Audio = {
+  ctx: null, nodes: [], master: null,
+  ensure() {
+    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = 0; this.master.connect(this.ctx.destination); }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    return this.ctx;
+  },
+  wave(h) {
+    const a = harmCoefs(h), re = new Float32Array(7), im = new Float32Array(7);
+    for (let n = 0; n < 6; n++) re[n + 1] = a[n];
+    return this.ctx.createPeriodicWave(re, im);
+  },
+  start(freqs, pans, h, vol) {
+    this.ensure(); this.stopNow();
+    const ctx = this.ctx, pw = this.wave(h);
+    freqs.forEach((f, i) => {
+      const o = ctx.createOscillator(); o.setPeriodicWave(pw); o.frequency.value = f;
+      const gn = ctx.createGain(); gn.gain.value = 1 / freqs.length * 1.6;
+      let out = gn;
+      if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pans[i]; gn.connect(p); out = p; }
+      o.connect(gn); out.connect(this.master); o.start();
+      this.nodes.push({ o, gn });
+    });
+    const t = ctx.currentTime; this.master.gain.cancelScheduledValues(t); this.master.gain.setValueAtTime(0, t); this.master.gain.linearRampToValueAtTime(vol * 0.5, t + 0.08);
+  },
+  set(freqs, h, vol) {
+    if (!this.ctx || !this.nodes.length) return;
+    const t = this.ctx.currentTime, pw = h === undefined ? null : this.wave(h);
+    this.nodes.forEach((n, i) => { if (freqs[i] !== undefined) n.o.frequency.setTargetAtTime(freqs[i], t, 0.02); if (pw) n.o.setPeriodicWave(pw); });
+    if (vol !== undefined) this.master.gain.setTargetAtTime(vol * 0.5, t, 0.03);
+  },
+  stopNow() { this.nodes.forEach(n => { try { n.o.stop(); n.o.disconnect(); } catch (e) {} }); this.nodes = []; },
+  stop() {
+    if (!this.ctx || !this.nodes.length) return;
+    const t = this.ctx.currentTime, old = this.nodes; this.nodes = [];
+    this.master.gain.setTargetAtTime(0, t, 0.03);
+    setTimeout(() => old.forEach(n => { try { n.o.stop(); n.o.disconnect(); } catch (e) {} }), 250);
+  },
+  owner: null
+};
+function claimAudio(owner) { if (Audio.owner && Audio.owner !== owner && Audio.owner.onLost) Audio.owner.onLost(); Audio.owner = owner; }
+
+/* ---------- visibility & loop ---------- */
+const visible = new Map();
+const io = new IntersectionObserver(es => es.forEach(e => visible.set(e.target, e.isIntersecting)), { rootMargin: '100px' });
+function watch(el) { visible.set(el, false); io.observe(el); }
+function isVis(el) { return visible.get(el) !== false; }
+const frames = [];
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  for (const f of frames) f(dt, now);
+  requestAnimationFrame(loop);
+}
+
+/* ================= LAB ================= */
+const S = { mode: 'semi', k: 7, cp: 7, cq: 4, tuning: 'just', base: 220, detune: 0, Phi: 90, harm: 0, swap: false, gonio: false, marks: true, pause: false, tscale: 1, vol: 0.35, time: 0, sound: false };
+function labInfo() {
+  let p, q, name, s;
+  if (S.mode === 'semi') { [p, q] = SEMI[S.k].just; name = SEMI[S.k].name; s = SEMI[S.k].s; }
+  else { const g = gcd(S.cp, S.cq); p = S.cp / g; q = S.cq / g; name = 'Отношение ' + p + ' : ' + q; s = p + ':' + q; }
+  const justC = 1200 * Math.log2(p / q);
+  const tunC = S.mode === 'semi' ? tuningCents(S.k, S.tuning) : justC;
+  const cents = tunC + S.detune;
+  const fY = S.base, fX = S.base * Math.pow(2, cents / 1200);
+  const drift = p * fY - q * fX;
+  return { p, q, name, s, justC, cents, fX, fY, drift };
+}
+function buildIvGrid() {
+  const el = $('ivgrid'); el.innerHTML = '';
+  SEMI.forEach(iv => {
+    const b = document.createElement('button'); b.className = 'ivbtn'; b.dataset.k = iv.k;
+    b.innerHTML = '<b>' + iv.s + '</b>' + iv.just[0] + ':' + iv.just[1];
+    b.title = iv.name;
+    b.onclick = () => { S.mode = 'semi'; S.k = iv.k; labChanged(); };
+    el.appendChild(b);
+  });
+}
+function labChanged() {
+  document.querySelectorAll('.ivbtn').forEach(b => b.classList.toggle('on', S.mode === 'semi' && +b.dataset.k === S.k));
+  if (S.sound) { const I = labInfo(); Audio.set([I.fX, I.fY], S.harm, S.vol); }
+  updateReadout(); drawConstructReset();
+}
+const scopeC = $('scope'), waveC = $('wave');
+watch(scopeC); watch(waveC);
+const trail = document.createElement('canvas');
+let lastMarks = { r: 0, t: 0 };
+function labGeom(I) {
+  // horizontal / vertical integer multipliers and freqs
+  if (!S.swap) return { P: I.p, Q: I.q, fH: I.fX, fV: I.fY, colH: '#7af5b5' };
+  return { P: I.q, Q: I.p, fH: I.fY, fV: I.fX };
+}
+function labPsi(I, Gm) {
+  // Φ_eff = Φ0 + 2π (P fV − Q fH) t ; ψ = Φ/P
+  const Phi = S.Phi * Math.PI / 180 + TAU * (Gm.P * Gm.fV - Gm.Q * Gm.fH) * S.time;
+  return Phi / Gm.P;
+}
+function drawScope() {
+  const { g, w, h } = prep(scopeC);
+  const I = labInfo(), Gm = labGeom(I), psi = labPsi(I, Gm);
+  const dpr = scopeC.width / w;
+  if (trail.width !== scopeC.width || trail.height !== scopeC.height) { trail.width = scopeC.width; trail.height = scopeC.height; }
+  const tg = trail.getContext('2d');
+  tg.setTransform(1, 0, 0, 1, 0, 0);
+  tg.globalCompositeOperation = 'destination-out';
+  tg.fillStyle = 'rgba(0,0,0,' + (Math.abs(I.drift) > 1e-6 && !S.pause ? 0.3 : 1) + ')';
+  tg.fillRect(0, 0, trail.width, trail.height);
+  tg.globalCompositeOperation = 'source-over';
+  tg.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const box = scopeGrid(g, w, h, 18, 8);
+  const coefs = S.harm > 0.005 ? harmCoefs(S.harm) : null;
+  traceCurve(tg, box, Gm.P, Gm.Q, psi, coefs, { gonio: S.gonio });
+  glowStroke(tg, '#7af5b5', 6, 1.4);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(trail, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // markers
+  const r = box.s / 2 * 0.94, cx = box.ox + box.s / 2, cy = box.oy + box.s / 2;
+  if (S.marks && !coefs && !S.gonio) {
+    const R = [], T = [];
+    const add = (arr, x, y) => { if (!arr.some(a => Math.hypot(a[0] - x, a[1] - y) < 2e-3)) arr.push([x, y]); };
+    for (let k = 0; k < Gm.P; k++) { const u = TAU * k / Gm.P; add(R, 1, Math.cos(Gm.Q * u + psi)); }
+    for (let k = 0; k < Gm.Q; k++) { const u = (TAU * k - psi) / Gm.Q; add(T, Math.cos(Gm.P * u), 1); }
+    g.fillStyle = '#7af5b5'; R.forEach(a => { g.beginPath(); g.arc(cx + r * a[0], cy - r * a[1], 4, 0, TAU); g.fill(); });
+    g.fillStyle = '#f5c062'; T.forEach(a => { g.beginPath(); g.arc(cx + r * a[0], cy - r * a[1], 4, 0, TAU); g.fill(); });
+    g.strokeStyle = 'rgba(122,245,181,.35)'; g.setLineDash([3, 4]); g.strokeRect(cx - r, cy - r, 2 * r, 2 * r); g.setLineDash([]);
+    lastMarks = { r: R.length, t: T.length };
+  } else lastMarks = null;
+  g.font = '12px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+  g.fillStyle = 'rgba(122,245,181,.75)';
+  g.fillText(I.s + '  ' + I.p + ':' + I.q + (S.swap ? '  (оси переставлены)' : '') + (S.gonio ? '  M/S' : ''), 12, 16);
+}
+function drawWave() {
+  const { g, w, h } = prep(waveC);
+  g.fillStyle = '#050a0e'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(122,245,181,.12)'; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
+  const I = labInfo(), coefs = harmCoefs(S.harm);
+  const win = 3 / I.fY, N = 900, t0 = S.time;
+  [[I.fX, '#7af5b5', 0], [I.fY, '#f5c062', S.Phi * Math.PI / 180 / I.p]].forEach(([f, col, ph]) => {
+    g.beginPath();
+    for (let i = 0; i <= N; i++) { const t = t0 + win * i / N; const v = signal(coefs, TAU * f * t + (col === '#f5c062' ? ph : 0)); const x = w * i / N, y = h / 2 - v * (h / 2 - 8); if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+    g.strokeStyle = col; g.lineWidth = 1.4; g.stroke();
+  });
+}
+function updateReadout() {
+  const I = labInfo();
+  const dev = I.cents - I.justC;
+  const drift = Math.abs(I.drift);
+  const per = drift > 1e-6 ? (1 / drift) : Infinity;
+  const pq = I.p * I.q;
+  const cells = [
+    ['Интервал', I.name],
+    ['Отношение-цель', I.p + ' : ' + I.q],
+    ['Чистый интервал', fmt(I.justC, 2) + ' ц'],
+    ['Фактически', fmt(I.cents, 2) + ' ц (' + sgn(dev, 2) + ')'],
+    ['Частоты X / Y', fmt(I.fX, 2) + ' / ' + fmt(I.fY, 2) + ' Гц'],
+    ['Дрейф фигуры', drift < 1e-6 ? 'нет, фигура стоит' : fmt(drift, 3) + ' Гц'],
+    ['Полный оборот', per === Infinity ? '∞' : (per >= 1 ? fmt(per, 2) + ' с' : fmt(per * 1000, 0) + ' мс')],
+    ['Касания правая / верх', lastMarks ? (lastMarks.r + ' / ' + lastMarks.t) : '—'],
+    ['Высота Тенни', fmt(Math.log2(pq), 3)],
+    ['Степень Эйлера · p+q', eulerGradus(lcm(I.p, I.q)) + ' · ' + (I.p + I.q)],
+    ['Самопересечения (общ. фаза)', I.p === 1 && I.q === 1 ? '0' : String(2 * pq - I.p - I.q)],
+    ['Период фигуры', fmt(1000 * I.q / I.fY, 2) + ' мс']
+  ];
+  $('readout').innerHTML = cells.map(c => '<div class="ro"><span>' + c[0] + '</span><b>' + c[1] + '</b></div>').join('');
+}
+function bindRange(id, outId, key, f) {
+  const el = $(id);
+  el.addEventListener('input', () => { S[key] = parseFloat(el.value); if (outId) $(outId).textContent = f(S[key]); labChanged(); });
+}
+bindRange('base', 'baseO', 'base', v => String(v));
+bindRange('detune', 'detO', 'detune', v => (v > 0 ? '+' : '') + fmt(v, 1).replace(',0', '') + ' ц');
+bindRange('phi', 'phiO', 'Phi', v => v + '°');
+bindRange('harm', 'harmO', 'harm', v => fmt(v, 2));
+bindRange('vol', 'volO', 'vol', v => Math.round(v * 100) + '%');
+$('tuning').onchange = e => { S.tuning = e.target.value; labChanged(); };
+$('tscale').onchange = e => { S.tscale = parseFloat(e.target.value); };
+['marks', 'swap', 'gonio', 'pause'].forEach(k => $(k).onchange = e => { S[k] = e.target.checked; labChanged(); });
+$('capply').onclick = () => {
+  const p = Math.max(1, Math.min(64, parseInt($('cp').value) || 1)), q = Math.max(1, Math.min(64, parseInt($('cq').value) || 1));
+  $('cp').value = p; $('cq').value = q; S.mode = 'custom'; S.cp = p; S.cq = q; labChanged();
+};
+const labOwner = { onLost() { S.sound = false; $('snd').classList.remove('on'); $('snd').textContent = '▶ Звук (стерео: X слева, Y справа)'; } };
+$('snd').onclick = () => {
+  if (S.sound) { Audio.stop(); labOwner.onLost(); Audio.owner = null; return; }
+  claimAudio(labOwner);
+  const I = labInfo(); Audio.start([I.fX, I.fY], [-1, 1], S.harm, S.vol);
+  S.sound = true; $('snd').classList.add('on'); $('snd').textContent = '■ Остановить звук';
+};
+function loadLab(k, extraRatio) {
+  if (extraRatio) { S.mode = 'custom'; S.cp = extraRatio[0]; S.cq = extraRatio[1]; $('cp').value = S.cp; $('cq').value = S.cq; }
+  else { S.mode = 'semi'; S.k = k; }
+  labChanged(); $('lab').scrollIntoView({ behavior: 'smooth' });
+}
+let roTimer = 0;
+frames.push(dt => {
+  if (!S.pause) S.time += dt * S.tscale;
+  if (isVis(scopeC)) drawScope();
+  if (isVis(waveC)) drawWave();
+  roTimer += dt; if (roTimer > 0.25) { roTimer = 0; updateReadout(); }
+});
+
+/* ================= 1: construction ================= */
+const conC = $('construct'); watch(conC);
+let conU = 0, conPts = [];
+function drawConstructReset() { conU = 0; conPts = []; }
+frames.push(dt => {
+  if (!isVis(conC)) return;
+  const { g, w, h } = prep(conC);
+  g.fillStyle = '#050a0e'; g.fillRect(0, 0, w, h);
+  const I = labInfo(), Gm = labGeom(I), psi = S.Phi * Math.PI / 180 / Gm.P;
+  const m = 14, side = (w - 3 * m) * 0.64, strip = w - 3 * m - side;
+  const sx = m + strip + m, sy = m, cx = sx + side / 2, cy = sy + side / 2, r = side / 2 * 0.92;
+  const speed = TAU / (6 + 1.2 * Math.max(Gm.P, Gm.Q));
+  conU += dt * speed;
+  if (conU > TAU) { conU -= TAU; conPts = []; }
+  // frames
+  g.strokeStyle = 'rgba(122,245,181,.18)'; g.strokeRect(sx, sy, side, side);
+  g.strokeRect(sx, sy + side + m, side, strip); g.strokeRect(m, sy, strip, side);
+  // x-signal below: value horizontal, time downward (window = last 1 rad of u span scaled)
+  const span = TAU / Math.max(1, Math.min(Gm.P, Gm.Q)) * 0.9;
+  g.beginPath();
+  for (let i = 0; i <= 200; i++) { const du = span * i / 200, u = conU - du; const X = Math.cos(Gm.P * u); const px = cx + r * X, py = sy + side + m + strip * i / 200; if (i) g.lineTo(px, py); else g.moveTo(px, py); }
+  glowStroke(g, '#7af5b5', 4, 1.2);
+  g.beginPath();
+  for (let i = 0; i <= 200; i++) { const du = span * i / 200, u = conU - du; const Y = Math.cos(Gm.Q * u + psi); const px = m + strip - strip * i / 200, py = cy - r * Y; if (i) g.lineTo(px, py); else g.moveTo(px, py); }
+  glowStroke(g, '#f5c062', 4, 1.2);
+  // full ghost curve
+  traceCurve(g, { ox: sx + side / 2 - side / 2, oy: sy, s: side }, Gm.P, Gm.Q, psi, null, { scale: 0.92 });
+  g.strokeStyle = 'rgba(122,245,181,.08)'; g.lineWidth = 1; g.stroke();
+  // traced part
+  const X = Math.cos(Gm.P * conU), Y = Math.cos(Gm.Q * conU + psi);
+  const px = cx + r * X, py = cy - r * Y;
+  conPts.push([px, py]);
+  g.beginPath(); conPts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); glowStroke(g, '#7af5b5', 5, 1.5);
+  g.setLineDash([3, 4]); g.strokeStyle = 'rgba(122,245,181,.5)'; g.beginPath(); g.moveTo(px, py); g.lineTo(px, sy + side + m); g.stroke();
+  g.strokeStyle = 'rgba(245,192,98,.5)'; g.beginPath(); g.moveTo(px, py); g.lineTo(m + strip, py); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(px, py, 4, 0, TAU); g.fill();
+  g.fillStyle = '#7af5b5'; g.beginPath(); g.arc(px, sy + side + m, 3.5, 0, TAU); g.fill();
+  g.fillStyle = '#f5c062'; g.beginPath(); g.arc(m + strip, py, 3.5, 0, TAU); g.fill();
+  g.font = '12px Consolas,monospace'; g.fillStyle = 'rgba(219,229,238,.7)';
+  g.fillText('X = cos ' + Gm.P + 'u', sx + 6, sy + side + m + strip - 8);
+  g.save(); g.translate(m + 14, sy + side - 6); g.rotate(-Math.PI / 2); g.fillText('Y = cos(' + Gm.Q + 'u + ψ)', 0, 0); g.restore();
+  g.fillText(Gm.P + ' : ' + Gm.Q, m + 6, sy + side + m + 18);
+});
+
+/* ================= 1: irrational ================= */
+const irrC = $('irr'); watch(irrC);
+const irrBuf = document.createElement('canvas');
+let irrU = 0, irrR = 1.5;
+function irrReset() { irrU = 0; irrBuf.width = 0; }
+$('irrSel').onchange = e => { irrR = parseFloat(e.target.value); irrReset(); };
+$('irrReset').onclick = irrReset;
+frames.push(dt => {
+  if (!isVis(irrC)) return;
+  const { g, w, h } = prep(irrC);
+  const dpr = irrC.width / w;
+  if (irrBuf.width !== irrC.width) { irrBuf.width = irrC.width; irrBuf.height = irrC.height; }
+  const bg = irrBuf.getContext('2d'); bg.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const s = Math.min(w, h) - 30, ox = (w - s) / 2, oy = (h - s) / 2, r = s / 2, cx = ox + r, cy = oy + r;
+  const du = dt * 9, steps = 60;
+  bg.strokeStyle = 'rgba(122,245,181,0.55)'; bg.lineWidth = 0.8;
+  bg.beginPath();
+  for (let i = 0; i <= steps; i++) { const u = irrU + du * i / steps; const x = cx + r * Math.cos(irrR * u), y = cy - r * Math.cos(u + 0.7); if (i) bg.lineTo(x, y); else bg.moveTo(x, y); }
+  bg.stroke();
+  irrU += du;
+  scopeGrid(g, w, h, 15, 8);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(irrBuf, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.font = '12px Consolas,monospace'; g.fillStyle = 'rgba(219,229,238,.7)';
+  g.fillText('периодов тона Y: ' + Math.floor(irrU / TAU), 10, h - 10);
+});
+
+/* ================= 3: atlas ================= */
+const gal = $('gallery'); const cards = [];
+function buildAtlas() {
+  gal.innerHTML = ''; cards.length = 0;
+  const items = SEMI.map(iv => ({ iv, k: iv.k })).concat($('atlasExtra').checked ? EXTRA.map(iv => ({ iv, k: -1 })) : []);
+  items.forEach(it => {
+    const d = document.createElement('div'); d.className = 'card';
+    const c = document.createElement('canvas'); d.appendChild(c);
+    const t = document.createElement('div'); t.className = 't'; t.textContent = it.iv.name; d.appendChild(t);
+    const m = document.createElement('div'); m.className = 'm'; d.appendChild(m);
+    d.onclick = () => it.k >= 0 ? loadLab(it.k) : loadLab(0, it.iv.just);
+    gal.appendChild(d); watch(c);
+    cards.push({ c, m, it, phase: 0.6 + Math.random() * 0.8 });
+  });
+  updateAtlasMeta();
+}
+function atlasInfo(it, tun) {
+  const [p, q] = it.iv.just; const jc = 1200 * Math.log2(p / q);
+  const tc = it.k >= 0 ? tuningCents(it.k, tun) : jc;
+  const fY = 220, fX = 220 * Math.pow(2, tc / 1200);
+  return { p, q, jc, dev: tc - jc, drift: p * fY - q * fX };
+}
+function updateAtlasMeta() {
+  const tun = $('atlasTuning').value;
+  cards.forEach(cd => {
+    const A = atlasInfo(cd.it, tun);
+    cd.m.innerHTML = A.p + ':' + A.q + ' · ' + fmt(A.jc, 1) + ' ц<br>' + (cd.it.k < 0 ? 'вне 12 ступеней' : TUN_NAMES[tun] + ': <i>' + sgn(A.dev, 1) + ' ц</i>, дрейф ' + fmt(Math.abs(A.drift), 2) + ' Гц') + '<br>Тенни ' + fmt(Math.log2(A.p * A.q), 2) + ' · Эйлер ' + eulerGradus(lcm(A.p, A.q));
+  });
+}
+$('atlasTuning').onchange = updateAtlasMeta;
+$('atlasExtra').onchange = buildAtlas;
+let atlasT = 0;
+frames.push(dt => {
+  const live = $('atlasLive').checked; if (live) atlasT += dt;
+  const tun = $('atlasTuning').value;
+  cards.forEach(cd => {
+    if (!isVis(cd.c)) return;
+    if (!live && cd.drawn === tun + '|static') return;
+    const { g, w, h } = prep(cd.c);
+    const box = scopeGrid(g, w, h, 8, 4);
+    const A = atlasInfo(cd.it, tun);
+    const psi = (cd.phase + (live ? TAU * A.drift * atlasT : 0)) / A.p;
+    traceCurve(g, box, A.p, A.q, psi, null, {});
+    glowStroke(g, '#7af5b5', 4, 1.1);
+    cd.drawn = live ? '' : tun + '|static';
+  });
+});
+$('atlasTuning').addEventListener('change', () => cards.forEach(c => c.drawn = ''));
+window.addEventListener('resize', () => cards.forEach(c => c.drawn = ''));
+
+/* ================= 4: chebyshev ================= */
+const chC = $('cheb'); watch(chC);
+let chAnim = false;
+function chebT(n, x) { let a = 1, b = x; if (n === 0) return 1; for (let i = 1; i < n; i++) { const c = 2 * x * b - a; a = b; b = c; } return b; }
+$('chebPhi').oninput = e => $('chebPhiO').textContent = e.target.value + '°';
+$('chebAnim').onclick = () => { chAnim = !chAnim; $('chebAnim').classList.toggle('on', chAnim); };
+frames.push(dt => {
+  if (!isVis(chC)) return;
+  if (chAnim) { const el = $('chebPhi'); el.value = (parseFloat(el.value) + dt * 30) % 360; $('chebPhiO').textContent = Math.round(el.value) + '°'; }
+  const [P, Q] = $('chebN').value.split(',').map(Number);
+  const Phi = parseFloat($('chebPhi').value) * Math.PI / 180;
+  const { g, w, h } = prep(chC);
+  const box = scopeGrid(g, w, h, 18, 8);
+  const r = box.s / 2 * 0.94, cx = box.ox + box.s / 2, cy = box.oy + box.s / 2;
+  if ($('chebPoly').checked) {
+    // implicit curve T_Q(x) = T_P(y) and = −T_P(y): marching via sign grid
+    const n = 220;
+    [[1, 'rgba(245,192,98,.75)'], [-1, 'rgba(142,197,255,.45)']].forEach(([sg, col]) => {
+      g.fillStyle = col;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        const x0 = -1 + 2 * i / n, x1 = -1 + 2 * (i + 1) / n, y0 = -1 + 2 * j / n, y1 = -1 + 2 * (j + 1) / n;
+        const F = (x, y) => chebT(Q, x) - sg * chebT(P, y);
+        const a = F(x0, y0), b = F(x1, y0), c = F(x0, y1), d = F(x1, y1);
+        if (Math.min(a, b, c, d) < 0 && Math.max(a, b, c, d) > 0) g.fillRect(cx + r * x0, cy - r * y1, Math.max(1, r * 2 / n), Math.max(1, r * 2 / n));
+      }
+    });
+  }
+  traceCurve(g, box, P, Q, Phi / P, null, {});
+  glowStroke(g, '#7af5b5', 6, 1.5);
+  const deg = Math.abs(Math.sin(Phi)) < 0.02;
+  let txt = P + ' : ' + Q + '. ';
+  if (P === 1 && Q === 1) txt += deg ? 'Сдвиг фаз 0 или 180°: отрезок, фигура вырождена.' : 'Эллипс; при Φ = 90° это окружность.';
+  else txt += deg ? 'Φ ≡ 0 (mod π): фигура вырождена и целиком лежит на алгебраической кривой T' + sub(Q) + '(x) = ' + (Math.cos(Phi) > 0 ? '' : '−') + 'T' + sub(P) + '(y).' : 'Невырожденная петля: касаний справа ' + P + ', сверху ' + Q + '.';
+  if (Q === 1 && P > 1) txt += ' Здесь T₁(x) = x, поэтому кривая — это график x = ±T' + sub(P) + '(y).';
+  $('chebTxt').textContent = txt + ' Жёлтый пунктир: знак «+», голубой: знак «−».';
+});
+function sub(n) { return String(n).split('').map(d => '₀₁₂₃₄₅₆₇₈₉'[+d]).join(''); }
+
+/* ================= 5: tuning table ================= */
+function buildTable() {
+  const base = parseFloat($('tblBase').value);
+  const tuns = ['just', 'pyth', 'mean', 'equal'];
+  let html = '<tr><th>интервал</th><th>цель</th><th>ц (чистый)</th>' + tuns.slice(1).map(t => '<th colspan="2">' + TUN_NAMES[t] + '</th>').join('') + '</tr>';
+  SEMI.forEach(iv => {
+    const [p, q] = iv.just, jc = 1200 * Math.log2(p / q);
+    html += '<tr><td>' + iv.name + '</td><td>' + p + ':' + q + '</td><td>' + fmt(jc, 1) + '</td>';
+    tuns.slice(1).forEach(t => {
+      const c = tuningCents(iv.k, t), fX = base * Math.pow(2, c / 1200), dr = Math.abs(p * base - q * fX);
+      const cls = dr < 1 ? 'good' : dr < 6 ? 'mid' : 'bad';
+      html += '<td>' + sgn(c - jc, 1) + '</td><td class="' + cls + '">' + fmt(dr, 2) + '</td>';
+    });
+    html += '</tr>';
+  });
+  $('tuneTable').innerHTML = html;
+}
+$('tblBase').onchange = buildTable;
+
+/* ================= 6: consonance chart ================= */
+const consC = $('consChart'); watch(consC);
+let consDirty = true;
+$('consMetric').onchange = () => consDirty = true;
+window.addEventListener('resize', () => consDirty = true);
+frames.push(() => {
+  if (!consDirty || !isVis(consC)) return; consDirty = false;
+  const { g, w, h } = prep(consC);
+  g.fillStyle = '#050a0e'; g.fillRect(0, 0, w, h);
+  const met = $('consMetric').value;
+  const pts = SEMI.map(iv => ({ n: iv.s, r: iv.just, main: true })).concat(EXTRA.slice(0, 3).map(iv => ({ n: iv.s, r: iv.just, main: false })));
+  const val = r => met === 'tenney' ? Math.log2(r[0] * r[1]) : met === 'euler' ? eulerGradus(lcm(r[0], r[1])) : r[0] + r[1];
+  const vmax = Math.max.apply(null, pts.map(p => val(p.r))) * 1.08;
+  const L = 52, R = 18, T = 18, B = 40, W = w - L - R, H = h - T - B;
+  g.strokeStyle = 'rgba(143,162,181,.25)'; g.fillStyle = 'rgba(143,162,181,.9)'; g.font = '12px Consolas,monospace';
+  g.beginPath();
+  for (let c = 0; c <= 1200; c += 100) { const x = L + W * c / 1200; g.moveTo(x, T); g.lineTo(x, T + H); g.fillText(String(c), x - 10, T + H + 16); }
+  const step = vmax > 40 ? 10 : vmax > 15 ? 5 : 2;
+  for (let v = 0; v <= vmax; v += step) { const y = T + H - H * v / vmax; g.moveTo(L, y); g.lineTo(L + W, y); g.fillText(String(v), 10, y + 4); }
+  g.stroke();
+  g.fillText('центы', L + W - 44, T + H + 32);
+  g.fillText(met === 'tenney' ? 'log₂(pq)' : met === 'euler' ? 'Γ' : 'p+q', 10, T - 4 + 10);
+  pts.forEach(p => {
+    const c = 1200 * Math.log2(p.r[0] / p.r[1]), v = val(p.r);
+    const x = L + W * c / 1200, y = T + H - H * v / vmax;
+    g.fillStyle = p.main ? '#7af5b5' : '#8ec5ff';
+    g.beginPath(); g.arc(x, y, 5, 0, TAU); g.fill();
+    g.fillStyle = '#dbe5ee'; g.fillText(p.n + ' ' + p.r[0] + ':' + p.r[1], x + 7, y - 6);
+  });
+});
+
+/* ================= 7: timbre ================= */
+const tA = $('timbreA'), tB = $('timbreB'); watch(tA); watch(tB);
+let timbreDirty = true;
+$('timbreH').oninput = e => { $('timbreHO').textContent = fmt(+e.target.value, 2); timbreDirty = true; };
+window.addEventListener('resize', () => timbreDirty = true);
+frames.push(() => {
+  if (!timbreDirty || !(isVis(tA) || isVis(tB))) return; timbreDirty = false;
+  [[tA, 0], [tB, parseFloat($('timbreH').value)]].forEach(([c, hh]) => {
+    const { g, w, h } = prep(c); const box = scopeGrid(g, w, h, 12, 6);
+    traceCurve(g, box, 3, 2, 1.1 / 3, hh > 0.005 ? harmCoefs(hh) : null, { N: 6000 });
+    glowStroke(g, '#7af5b5', 5, 1.2);
+    g.font = '12px Consolas,monospace'; g.fillStyle = 'rgba(219,229,238,.7)'; g.fillText(hh ? 'с обертонами, h = ' + fmt(hh, 2) : 'синусоиды', 10, 18);
+  });
+});
+
+/* ================= 9: 3D chords ================= */
+const CHORDS = [
+  { n: 'Мажорное трезвучие', r: [4, 5, 6], e: [0, 4, 7] },
+  { n: 'Минорное трезвучие', r: [10, 12, 15], e: [0, 3, 7] },
+  { n: 'Квартсекстаккорд (мажор)', r: [3, 4, 5], e: [0, 5, 9] },
+  { n: 'Секстаккорд (мажор)', r: [5, 6, 8], e: [0, 3, 8] },
+  { n: 'Задержание sus4', r: [6, 8, 9], e: [0, 5, 7] },
+  { n: 'Пустая квинта с октавой', r: [2, 3, 4], e: [0, 7, 12] },
+  { n: 'Увеличенное трезвучие', r: [16, 20, 25], e: [0, 4, 8] },
+  { n: 'Уменьшённое трезвучие', r: [25, 30, 36], e: [0, 3, 6] },
+  { n: 'Септимальный «натуральный» 4:5:7', r: [4, 5, 7], e: [0, 4, 10] }
+];
+const chSel = $('chordSel');
+CHORDS.forEach((c, i) => { const o = document.createElement('option'); o.value = i; o.textContent = c.n + ' ' + c.r.join(':'); chSel.appendChild(o); });
+const c3 = $('chord3d'); watch(c3);
+let yaw = 0.6, pitch = 0.45, drag = null, c3t = 0, chordSound = false;
+c3.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY, yaw, pitch]; c3.setPointerCapture(e.pointerId); c3.style.cursor = 'grabbing'; });
+c3.addEventListener('pointermove', e => { if (!drag) return; yaw = drag[2] + (e.clientX - drag[0]) * 0.01; pitch = Math.max(-1.5, Math.min(1.5, drag[3] + (e.clientY - drag[1]) * 0.01)); });
+c3.addEventListener('pointerup', () => { drag = null; c3.style.cursor = 'grab'; });
+function chordFreqs() {
+  const C = CHORDS[+chSel.value], tun = $('chordTuning').value, f0 = 220;
+  return tun === 'just' ? C.r.map(v => f0 * v / C.r[0]) : C.e.map(s => f0 * Math.pow(2, s / 12));
+}
+function chordRO() {
+  const C = CHORDS[+chSel.value], F = chordFreqs(), [a, b, c] = C.r;
+  const d1 = Math.abs(b * F[0] - a * F[1]), d2 = Math.abs(c * F[0] - a * F[2]);
+  $('chordRO').innerHTML = [['Отношение', C.r.join(' : ')], ['Частоты, Гц', F.map(f => fmt(f, 1)).join(' · ')], ['Дрейф ψ₁', fmt(d1, 2) + ' Гц'], ['Дрейф ψ₂', fmt(d2, 2) + ' Гц'], ['Высота Тенни (сумма пар)', fmt(Math.log2(a * b / gcd(a, b) / gcd(a, b)) + Math.log2(a * c / gcd(a, c) / gcd(a, c)) + Math.log2(b * c / gcd(b, c) / gcd(b, c)), 2)], ['НОК (период)', String(lcm(lcm(a, b), c))]].map(x => '<div class="ro"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('');
+  if (chordSound) Audio.set(chordFreqs());
+}
+chSel.onchange = chordRO; $('chordTuning').onchange = chordRO;
+const chordOwner = { onLost() { chordSound = false; $('chordSnd').classList.remove('on'); $('chordSnd').textContent = '▶ Звук'; } };
+$('chordSnd').onclick = () => {
+  if (chordSound) { Audio.stop(); chordOwner.onLost(); Audio.owner = null; return; }
+  claimAudio(chordOwner); Audio.start(chordFreqs(), [-0.5, 0, 0.5], 0, 0.35);
+  chordSound = true; $('chordSnd').classList.add('on'); $('chordSnd').textContent = '■ Остановить';
+};
+frames.push(dt => {
+  if (!isVis(c3)) return;
+  c3t += dt;
+  if ($('chordSpin').checked && !drag) yaw += dt * 0.25;
+  const C = CHORDS[+chSel.value], F = chordFreqs(), [a, b, c] = C.r;
+  const psi1 = 0.9 + TAU * (b * F[0] - a * F[1]) / a * c3t * 0.2, psi2 = 2.1 + TAU * (c * F[0] - a * F[2]) / a * c3t * 0.2;
+  const { g, w, h } = prep(c3);
+  g.fillStyle = '#050a0e'; g.fillRect(0, 0, w, h);
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const S3 = Math.min(w, h) * 0.29, cx0 = w / 2, cy0 = h / 2;
+  const proj = (x, y, z) => { const x1 = cy * x + sy * z, z1 = -sy * x + cy * z; const y1 = cp * y - sp * z1, z2 = sp * y + cp * z1; const k = 3.2 / (3.2 + z2); return [cx0 + S3 * x1 * k, cy0 - S3 * y1 * k, z2]; };
+  // cube
+  g.strokeStyle = 'rgba(122,245,181,.13)'; g.lineWidth = 1;
+  const V = []; for (let i = 0; i < 8; i++) V.push(proj(i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1));
+  g.beginPath(); for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) { const d = i ^ j; if (d === 1 || d === 2 || d === 4) { g.moveTo(V[i][0], V[i][1]); g.lineTo(V[j][0], V[j][1]); } } g.stroke();
+  const N = Math.min(9000, (a + b + c) * 160), pts = [];
+  for (let i = 0; i <= N; i++) { const u = TAU * i / N; pts.push(proj(Math.cos(a * u), Math.cos(b * u + psi1), Math.cos(c * u + psi2))); }
+  g.lineCap = 'round'; g.lineWidth = 1.5;
+  for (let i = 0; i < N; i += 6) {
+    const z = pts[i][2], al = Math.max(0.15, Math.min(1, 0.65 - z * 0.35));
+    g.strokeStyle = 'rgba(122,245,181,' + al.toFixed(3) + ')';
+    g.beginPath(); g.moveTo(pts[i][0], pts[i][1]); for (let j = 1; j <= 6 && i + j <= N; j++) g.lineTo(pts[i + j][0], pts[i + j][1]); g.stroke();
+  }
+  g.font = '12px Consolas,monospace'; g.fillStyle = 'rgba(219,229,238,.7)';
+  g.fillText(C.r.join(':') + ($('chordTuning').value === 'equal' ? '  12-ТЕТ, время ×0,2' : ''), 10, 18);
+});
+
+/* ================= 10: harmonograph ================= */
+const hgC = $('harmo');
+function hgOut() {
+  $('hgDetO').textContent = (+$('hgDet').value > 0 ? '+' : '') + $('hgDet').value + ' ц';
+  $('hgDampO').textContent = (+$('hgDamp').value).toFixed(4).replace('.', ',');
+  $('hgPhiO').textContent = $('hgPhi').value + '°';
+  $('hgRotO').textContent = fmt(+$('hgRot').value, 2);
+}
+function drawHarmo() {
+  hgOut();
+  const { g, w, h } = prep(hgC);
+  g.fillStyle = '#f3ecdf'; g.fillRect(0, 0, w, h);
+  const [P, Q] = $('hgRatio').value.split(',').map(Number);
+  const det = Math.pow(2, +$('hgDet').value / 1200), d = +$('hgDamp').value, ph = +$('hgPhi').value * Math.PI / 180, rot = +$('hgRot').value;
+  const r = Math.min(w, h) * 0.44, cx = w / 2, cy = h / 2;
+  const Tmax = Math.min(6000, 7 / d), dt = 0.1 / Math.max(P, Q);
+  const n = Math.floor(Tmax / dt);
+  let prev = null;
+  g.lineWidth = 0.6; g.lineCap = 'round';
+  const chunk = 400;
+  for (let i0 = 0; i0 < n; i0 += chunk) {
+    const frac = i0 / n;
+    const hue = 200 + 120 * frac;
+    g.strokeStyle = 'hsla(' + hue + ',55%,' + (22 + 18 * frac) + '%,0.55)';
+    g.beginPath();
+    for (let i = i0; i <= Math.min(n, i0 + chunk); i++) {
+      const t = i * dt, e = Math.exp(-d * t);
+      let x = Math.sin(TAU * P * det * t * 0.05 + ph) * e, y = Math.sin(TAU * Q * t * 0.05) * e;
+      if (rot > 0) { const er = Math.exp(-d * 0.7 * t), a = TAU * 0.0107 * t; x = x * (1 - rot * 0.35) + rot * 0.35 * Math.cos(a) * er; y = y * (1 - rot * 0.35) + rot * 0.35 * Math.sin(a) * er; }
+      const px = cx + r * x, py = cy - r * y;
+      if (i === i0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.stroke();
+  }
+}
+['hgRatio', 'hgDet', 'hgDamp', 'hgPhi', 'hgRot'].forEach(id => $(id).addEventListener(id === 'hgRatio' ? 'change' : 'change', drawHarmo));
+['hgDet', 'hgDamp', 'hgPhi', 'hgRot'].forEach(id => $(id).addEventListener('input', hgOut));
+$('hgDraw').onclick = drawHarmo;
+$('hgSave').onclick = () => { const a = document.createElement('a'); a.download = 'harmonograph-' + $('hgRatio').value.replace(',', '-') + '.png'; a.href = hgC.toDataURL('image/png'); a.click(); };
+
+/* ================= 11: quiz ================= */
+const qC = $('quizC'); watch(qC);
+const QZ = { cur: null, ok: 0, all: 0, answered: false, sound: false };
+function quizPool() { return $('quizLvl').value === 'easy' ? [0, 3, 4, 5, 7, 12] : SEMI.map(s => s.k); }
+function quizNew() {
+  const pool = quizPool(); let k;
+  do { k = pool[Math.floor(Math.random() * pool.length)]; } while (QZ.cur && k === QZ.cur.k && pool.length > 1);
+  let Phi = 0; while (Math.abs(Math.sin(Phi)) < 0.35) Phi = Math.random() * TAU;
+  QZ.cur = { k, Phi, swap: Math.random() < 0.3 }; QZ.answered = false; QZ.drawn = false;
+  $('quizMsg').textContent = '';
+  const box = $('quizOpts'); box.innerHTML = '';
+  pool.forEach(kk => { const b = document.createElement('button'); b.textContent = SEMI[kk].name; b.onclick = () => quizAnswer(kk, b); box.appendChild(b); });
+  if (QZ.sound) quizSound(true);
+}
+function quizAnswer(k, btn) {
+  if (QZ.answered) return; QZ.answered = true; QZ.all++;
+  const right = k === QZ.cur.k; if (right) QZ.ok++;
+  btn.classList.add(right ? 'ok' : 'no');
+  if (!right) [...$('quizOpts').children].forEach(b => { if (b.textContent === SEMI[QZ.cur.k].name) b.classList.add('ok'); });
+  const [p, q] = SEMI[QZ.cur.k].just;
+  $('quizMsg').textContent = (right ? 'Верно. ' : 'Нет, это ' + SEMI[QZ.cur.k].name.toLowerCase() + '. ') + 'Отношение ' + p + ' : ' + q + (QZ.cur.swap ? ', оси переставлены: справа ' + q + ' касаний, сверху ' + p + '.' : ': справа ' + p + ' касаний, сверху ' + q + '.');
+  $('quizScore').textContent = QZ.ok + ' / ' + QZ.all;
+}
+const quizOwner = { onLost() { QZ.sound = false; $('quizSnd').classList.remove('on'); $('quizSnd').textContent = '▶ Послушать'; } };
+function quizSound(restart) {
+  const [p, q] = SEMI[QZ.cur.k].just;
+  if (restart) { Audio.set([220 * p / q, 220]); return; }
+  if (QZ.sound) { Audio.stop(); quizOwner.onLost(); Audio.owner = null; return; }
+  claimAudio(quizOwner); Audio.start([220 * p / q, 220], [-0.6, 0.6], 0, 0.35);
+  QZ.sound = true; $('quizSnd').classList.add('on'); $('quizSnd').textContent = '■ Тише';
+}
+$('quizSnd').onclick = () => quizSound(false);
+$('quizNext').onclick = quizNew;
+$('quizLvl').onchange = () => { QZ.cur = null; quizNew(); };
+window.addEventListener('resize', () => QZ.drawn = false);
+frames.push(() => {
+  if (!QZ.cur || QZ.drawn || !isVis(qC)) return; QZ.drawn = true;
+  const { g, w, h } = prep(qC); const box = scopeGrid(g, w, h, 16, 8);
+  let [p, q] = SEMI[QZ.cur.k].just; if (QZ.cur.swap) [p, q] = [q, p];
+  traceCurve(g, box, p, q, QZ.cur.Phi / p, null, {});
+  glowStroke(g, '#7af5b5', 6, 1.4);
+  const r = box.s / 2 * 0.94, cx = box.ox + box.s / 2, cy = box.oy + box.s / 2;
+  g.strokeStyle = 'rgba(122,245,181,.3)'; g.setLineDash([3, 4]); g.strokeRect(cx - r, cy - r, 2 * r, 2 * r); g.setLineDash([]);
+});
+
+/* ================= TOC ================= */
+const tocLinks = [...document.querySelectorAll('#toc a')];
+const secObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) tocLinks.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-40% 0px -55% 0px' });
+document.querySelectorAll('main section').forEach(s => secObs.observe(s));
+
+/* ================= init ================= */
+buildIvGrid(); labChanged(); buildAtlas(); buildTable(); chordRO(); quizNew(); drawHarmo();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
