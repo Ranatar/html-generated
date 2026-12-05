@@ -727,6 +727,31 @@
           transition: none !important;
         }
       }
+      /* мобильная шторка: кнопка и подпись в видимой полосе свёрнутой панели */
+      @media (max-width: 720px) {
+        #panel-toggle {
+          top: auto;
+          bottom: 10px;
+        }
+        #panel:not(.open) #panel-head,
+        #panel:not(.open) #panel-scroll {
+          visibility: hidden;
+        }
+        #panel:not(.open)::before {
+          content: "Спирограф";
+          position: absolute;
+          left: 18px;
+          bottom: 16px;
+          font-size: 12px;
+          font-weight: 600;
+          letter-spacing: 0.22em;
+          text-transform: uppercase;
+          color: var(--text);
+        }
+        #panel-scroll {
+          padding-bottom: 56px;
+        }
+      }
     </style>
   </head>
   <body>
