@@ -801,6 +801,210 @@
           padding-bottom: 56px;
         }
       }
+      /* ---------- v2: лист, приборы, шкала времени, запись ---------- */
+      :root {
+        --desk: #08090d; /* стол вокруг листа */
+        --rec: #d0533f;
+      }
+      body.light {
+        --desk: #cfc9bb;
+      }
+      #stage {
+        background: var(--desk);
+      }
+      #c-ghost {
+        position: absolute;
+        inset: 0;
+        display: block;
+        pointer-events: none;
+      }
+      #hint {
+        bottom: 58px;
+      }
+      .pend-info {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        color: var(--muted);
+        line-height: 1.55;
+        margin: -2px 0 10px;
+      }
+      .pend-info b {
+        color: var(--text);
+        font-weight: 500;
+      }
+      .pend-info .bad {
+        color: var(--danger);
+      }
+      .mini-btn {
+        font-family: var(--mono);
+        font-size: 11px;
+        background: var(--panel-2);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 6px 8px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .mini-btn:hover {
+        border-color: var(--brass-dim);
+      }
+      .mini-btn:focus-visible {
+        outline: none;
+        box-shadow: var(--focus);
+      }
+      /* приборы */
+      #instr {
+        position: absolute;
+        right: 14px;
+        top: 14px;
+        width: 322px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        z-index: 4;
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--muted);
+        box-shadow: 0 6px 22px rgba(0, 0, 0, 0.25);
+      }
+      #instr-hdr {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 9px 12px;
+        cursor: pointer;
+        user-select: none;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        font-size: 10px;
+        color: var(--brass);
+      }
+      #instr.closed .instr-body {
+        display: none;
+      }
+      .instr-body {
+        padding: 0 12px 12px;
+      }
+      .instr-rows {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 3px 10px;
+        margin-bottom: 8px;
+      }
+      .instr-rows .v {
+        color: var(--text);
+        text-align: right;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .instr-rows .v.ok {
+        color: var(--patina);
+      }
+      .instr-rows .v.warn {
+        color: var(--brass);
+      }
+      .instr-cap {
+        font-size: 10px;
+        margin: 8px 0 4px;
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      #c-phase,
+      #c-strip {
+        display: block;
+        width: 100%;
+        border: 1px solid var(--line-soft);
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.18);
+      }
+      body.light #c-phase,
+      body.light #c-strip {
+        background: rgba(255, 255, 255, 0.5);
+      }
+      #c-phase {
+        height: 150px;
+      }
+      #c-strip {
+        height: 84px;
+        cursor: pointer;
+      }
+      .legend i {
+        font-style: normal;
+        margin-left: 6px;
+      }
+      /* шкала времени */
+      #timeline {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        bottom: 12px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 6px 10px;
+        z-index: 4;
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--muted);
+      }
+      #timeline input[type="range"] {
+        flex: 1;
+        min-width: 60px;
+      }
+      #tl-t {
+        min-width: 150px;
+        text-align: right;
+        color: var(--text);
+        white-space: nowrap;
+      }
+      #tl-src {
+        color: var(--brass);
+        white-space: nowrap;
+      }
+      #rec-ind {
+        position: absolute;
+        top: 14px;
+        left: 14px;
+        z-index: 5;
+        display: none;
+        background: var(--rec);
+        color: #fff;
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        padding: 5px 10px;
+        border-radius: 6px;
+        animation: recblink 1.2s steps(2, start) infinite;
+      }
+      #rec-ind.on {
+        display: block;
+      }
+      @keyframes recblink {
+        to {
+          opacity: 0.55;
+        }
+      }
+      @media (max-width: 720px) {
+        #instr {
+          width: auto;
+          left: 10px;
+          right: 10px;
+          top: 8px;
+        }
+        #tl-t {
+          min-width: 0;
+        }
+        #tl-src,
+        #timeline .tl-env {
+          display: none;
+        }
+      }
     </style>
   </head>
   <body>
@@ -842,6 +1046,14 @@
                 <span class="k">поворот фигуры</span
                 ><span class="v" id="rd-drift">—</span>
               </div>
+              <div class="r" title="Насколько при начальном размахе частоты X и Y уходят от отношения малых колебаний: период маятника растёт с размахом как 1 + θ²/16">
+                <span class="k">уход от размаха</span
+                ><span class="v" id="rd-nonlin">—</span>
+              </div>
+              <div class="r">
+                <span class="k">рисунок</span
+                ><span class="v" id="rd-size">—</span>
+              </div>
               <div class="r">
                 <span class="k">остаток размаха</span
                 ><span class="v" id="rd-left">—</span>
@@ -857,9 +1069,14 @@
                 <div class="formula-eq" id="formula-eq">—</div>
                 <table class="spec-tbl" id="spec-tbl"></table>
                 <div class="formula-note">
-                  T½ — время, за которое размах падает вдвое. L — длина
-                  математического маятника с таким периодом (L = g·T²/4π²). Стол движется против пера, поэтому его вклад
-                  входит со знаком «−». Симметрия, каллиграфия и выцветание —
+                  Подвес — шар радиуса r на невесомом стержне, центр шара на
+                  расстоянии h от оси; I = m(h² + 2r²/5), поэтому κ = g·h/(h² + 2r²/5),
+                  а ℓ — длина математического маятника с тем же периодом.
+                  f₀ — частота малых колебаний, f(θ₀) — при начальном размахе
+                  (полный эллиптический интеграл K). Круговой подвес — сферический
+                  маятник, считается в трёхмерных координатах груза. T½ — время, за
+                  которое вязкое затухание вдвое уменьшает размах. Стол движется против пера, поэтому его вклад
+                  входит со знаком «−». Перо: x = Σ ±aᵢ·sin θᵢ (мм). Симметрия, каллиграфия и выцветание —
                   модификаторы отображения, в x(t), y(t) не входят.
                 </div>
               </div>
@@ -907,6 +1124,42 @@
             </div>
             <div id="color-gradient" style="display: none"></div>
             <div id="calli-param" style="margin-top: 4px"></div>
+          </div>
+
+          <!-- ЛИСТ -->
+          <div class="section">
+            <h2>Лист</h2>
+            <div class="field">
+              <label for="sel-sheet">Формат</label>
+              <select id="sel-sheet" title="Размер листа в миллиметрах; рисунок строится в настоящих миллиметрах">
+                <option value="A5">A5 · 148 × 210 мм</option>
+                <option value="A4" selected>A4 · 210 × 297 мм</option>
+                <option value="A3">A3 · 297 × 420 мм</option>
+                <option value="A2">A2 · 420 × 594 мм</option>
+                <option value="S200">Квадрат 200 × 200 мм</option>
+                <option value="S300">Квадрат 300 × 300 мм</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="seg small" id="seg-orient" role="group" aria-label="Ориентация листа">
+                <button type="button" data-o="portrait" aria-pressed="true">Книжная</button>
+                <button type="button" data-o="landscape" aria-pressed="false">Альбомная</button>
+              </div>
+            </div>
+            <div id="sheet-params"></div>
+            <label class="check" title="Масштабировать рисунок так, чтобы он заполнил лист за вычетом полей. Без этого флажка рисунок в натуральную величину: размах пера = плечо × sin θ"
+              ><input type="checkbox" id="chk-fit" /><span class="box"></span
+              >Вписать рисунок в лист</label
+            >
+            <div class="field">
+              <label>Цвет листа</label>
+              <div class="row">
+                <input type="color" id="c-bg" value="#12141b" title="Цвет бумаги" />
+                <button class="btn" id="btn-paper" style="flex: 1" title="Переключить тёмный лист с латунной тушью и светлую бумагу с синими чернилами">
+                  Бумага ↔ тушь
+                </button>
+              </div>
+            </div>
           </div>
 
           <!-- АНИМАЦИЯ -->
@@ -975,7 +1228,8 @@
               </div>
               <div id="live-sliders"></div>
               <div class="formula-note">
-                Живой слой рисуется поверх композиции; плотность точек
+                Живой слой всегда считается в идеальной модели (синусы) — физику
+                каждый кадр заново не пересчитываем. Живой слой рисуется поверх композиции; плотность точек
                 ограничена для плавности. Дрейф фазы — это то, что делает с
                 фигурой малая расстройка частот.
               </div>
@@ -1130,25 +1384,20 @@
               >Направляющие в экспорт</label
             >
             <div class="field">
-              <label>Фон листа</label>
-              <div class="row">
-                <input type="color" id="c-bg" value="#12141b" />
-                <button class="btn" id="btn-paper" style="flex: 1">
-                  Бумага ↔ тушь
-                </button>
-              </div>
-            </div>
-            <div class="field">
-              <label for="sel-pngscale">Разрешение PNG</label>
-              <select id="sel-pngscale">
-                <option value="1">×1 (экран)</option>
-                <option value="2">×2</option>
-                <option value="4">×4 (плакат)</option>
+              <label for="sel-dpi">Разрешение PNG (лист целиком)</label>
+              <select id="sel-dpi" title="Точек на дюйм; PNG содержит лист выбранного формата">
+                <option value="96">96 dpi (экран)</option>
+                <option value="150" selected>150 dpi</option>
+                <option value="300">300 dpi (печать)</option>
+                <option value="600">600 dpi</option>
               </select>
             </div>
             <div class="btns">
               <button class="btn" id="btn-png">Экспорт PNG</button>
-              <button class="btn" id="btn-svg">Экспорт SVG</button>
+              <button class="btn" id="btn-svg" title="SVG в миллиметрах со всеми цветами, толщинами и выцветанием">Экспорт SVG</button>
+              <button class="btn wide" id="btn-svg-plot" title="SVG в миллиметрах для перьевого плоттера: каждая линия — один непрерывный путь без заливки и прозрачности, слои — слоями Inkscape, толщина = перо">
+                SVG для плоттера
+              </button>
               <button class="btn" id="btn-savejson">Сохранить JSON</button>
               <button class="btn" id="btn-loadjson">Загрузить JSON</button>
               <button class="btn" id="btn-rec">● Записать WebM</button>
@@ -1193,6 +1442,7 @@
       <!-- СЦЕНА -->
       <main id="stage">
         <canvas id="c-guides"></canvas>
+        <canvas id="c-ghost"></canvas>
         <canvas id="c-draw"></canvas>
         <canvas id="c-overlay"></canvas>
         <div id="hint">
@@ -1200,13 +1450,43 @@
           <b>Ctrl+Z</b> отменить
         </div>
         <div id="toast" role="status" aria-live="polite"></div>
+        <div id="rec-ind">⏺ ИДЁТ ЗАПИСЬ</div>
+        <div id="instr">
+          <div id="instr-hdr" title="Свернуть или развернуть приборы">
+            <span>Приборы</span><span id="instr-tgl">▾</span>
+          </div>
+          <div class="instr-body">
+            <div class="instr-rows" id="instr-rows"></div>
+            <div class="instr-cap">
+              <span title="Каждый маятник за последние полтора периода: по горизонтали θ, по вертикали θ′/ω₀, в масштабе текущего размаха. Малые колебания — круг; большой размах сплющивает его по краям, сухое трение даёт изломы у точек поворота">фазовые портреты θ–θ′</span
+              ><span class="legend" id="phase-legend"></span>
+            </div>
+            <canvas id="c-phase"></canvas>
+            <div class="instr-cap">
+              <span id="strip-cap" title="Φ = b·φX − a·φY по всему времени черчения, где a:b — ближайшая простая дробь к отношению частот X и Y. Горизонталь — фигура стоит; наклон — фигура поворачивается; изгиб — частоты меняются с размахом. Щелчок — перейти к моменту">разность фаз</span
+              ><span id="strip-rate"></span>
+            </div>
+            <canvas id="c-strip"></canvas>
+          </div>
+        </div>
+        <div id="timeline">
+          <span id="tl-src" title="Что показывает шкала: черчение, выбранный слой или контур активной конфигурации">—</span>
+          <button class="mini-btn" id="tl-start" title="К началу" aria-label="К началу">⏮</button>
+          <input type="range" id="tl-range" min="0" max="1000" step="1" value="1000" aria-label="Время" title="Перетащите, чтобы увидеть рисунок и маятники в любой момент" />
+          <span id="tl-t">—</span>
+          <button class="mini-btn tl-env" data-env="0.5" title="Перейти к моменту, когда общий размах упал вдвое">½</button>
+          <button class="mini-btn tl-env" data-env="0.25" title="Размах упал вчетверо">¼</button>
+          <button class="mini-btn tl-env" data-env="0.1" title="Остался десятый размаха">⅒</button>
+          <button class="mini-btn" id="tl-end" title="К концу (весь рисунок)" aria-label="К концу">⏭</button>
+        </div>
       </main>
     </div>
     <script>
       "use strict";
       /* ============================================================================
    ГАРМОНОГРАФ — родственник spirograph.html (тот же «чертёжный плоттер»).
-   Один файл, без сети. Canvas 2D, три наложенных слоя: направляющие, чертёж, оверлей.
+   Один файл, без сети. Canvas 2D, четыре наложенных слоя: лист с направляющими,
+   призрак другой модели, чертёж, оверлей (перо и подвесы). Единицы листа — миллиметры.
    Модель: перо относительно листа = Σ затухающих гармонических колебаний подвесов.
      боковой маятник X:  x += s·A·e^{−d t}·sin(2πf t + φ)
      боковой маятник Y:  y += s·A·e^{−d t}·sin(2πf t + φ)
@@ -1291,14 +1571,17 @@
         return {
           kind: kind || "x", // "x" | "y" | "rot"
           carrier: "pen", // "pen" | "table"
+          tune: "ratio", // "ratio" — груз ставится по p:q; "weight" — груз вручную
           p: p || 1,
           q: q || 1,
-          detune: 0, // центы
-          amp: 1, // доля
+          detune: 0, // центы (только при настройке по отношению)
+          h: 990, // мм, положение центра груза от оси (при настройке грузом)
+          theta0: 10, // градусы, начальный размах
+          arm: 300, // мм, плечо: перо/стол смещается на arm·sin θ
           phase: 0, // градусы
-          phase2: 90, // только для круговых: сдвиг фаз между осями
-          ecc: 1, // только для круговых: отношение размахов y/x
-          damp: 0.006, // 1/с
+          phase2: 90, // только круговые: сдвиг фаз между осями
+          ecc: 1, // только круговые: отношение размахов y/x
+          damp: 0.006, // 1/с, вязкое затухание размаха (γ = 2d)
         };
       }
       function defaultConfig() {
@@ -1307,11 +1590,17 @@
         a.phase = 90;
         const b = defaultPendulum("y", 1, 1);
         return {
+          v: 2,
+          model: "phys", // "phys" — уравнения маятника; "ideal" — синусы
           T0: 2, // базовый период, с
           duration: 420, // время черчения в секундах маятников
-          rotation: 0, // поворот рисунка, градусы
+          rotation: 0, // поворот листа, градусы
+          ballR: 40, // мм, радиус груза
+          ampCorr: false, // подбирать груз под период при начальном размахе
+          dry: 0, // рад/с², сухое трение в осях
+          pen: 0, // рад/с², трение пера о бумагу (на плече 300 мм)
           pendulums: [a, b],
-          lineWidth: 0.7,
+          lineWidth: 0.3, // мм
           color: {
             mode: "solid",
             solid: "#c9a24b",
@@ -1321,7 +1610,7 @@
             light: 60,
           },
           calligraphy: 0,
-          fade: 0.35, // выцветание чернил к концу
+          fade: 0.35,
           symmetry: { count: 1, mirror: false },
         };
       }
@@ -1345,6 +1634,10 @@
           easing: "linear",
         },
         preview: true,
+        previewBuild: null,
+        previewCut: null,
+        ghost: false,
+        sheet: { format: "A4", orient: "portrait", margin: 12, fit: false },
         guides: { on: false, kind: "grid", cells: 10, rings: 5, rays: 12, frame: true },
         live: {
           on: false,
@@ -1386,7 +1679,7 @@
         },
         history: { stack: [], index: -1, limit: 60 },
         editDirty: false,
-        view: { W: 0, H: 0, scale: 1, cx: 0, cy: 0 },
+        view: { W: 0, H: 0, scale: 1, cx: 0, cy: 0, k: 1, sw: 210, sh: 297 },
       };
 
       /* ------------------------------ DOM-ссылки ------------------------------ */
@@ -1410,50 +1703,128 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         return ctx;
       }
+      const cGhost = $("c-ghost");
+      let ctxGhost = null;
 
       /* -------------------- Физика: метаданные конфигурации ------------------- */
-      function pendFreq(cfg, P) {
+      /* ============================================================================
+   Физика маятников
+   Подвес — шар радиуса r на невесомом стержне, центр на расстоянии h от оси:
+       I = m(h² + 2r²/5),  θ'' = −κ·sin θ − γ·θ' − μ·sgn θ' − (трение пера),
+       κ = g·h/(h² + 2r²/5),  γ = 2d (d — скорость затухания размаха).
+   Круговой подвес — сферический маятник: единичный вектор n направления на груз,
+       n'' = κ·(ĝ − (ĝ·n)n) − |n'|²·n − γn' − μ·n'/|n'| − (трение пера),
+   интегрируется в трёх координатах (без особенности у нижней точки).
+   Перо относительно листа: x = Σ ±aᵢ·sin θᵢ (боковые X), y — аналогично;
+   круговой даёт ±a·nₓ и ±a·n_y. Знак «−» — подвес двигает стол.
+   Трение пера: сила постоянной величины против скорости пера относительно листа;
+   она связывает все подвесы. Интегрирование RK4 с постоянным шагом.
+   ========================================================================== */
+      const G_MM = 9806.65; // мм/с²
+      const ARM_REF = 300; // мм, плечо, к которому отнесено трение пера
+      const STEPS_PER_PERIOD = 160;
+      const MAX_STEPS = 2500000;
+      const EPS_W = 0.002; // рад/с — сглаживание знака в сухом трении
+      const EPS_V = 0.5; // мм/с — то же для трения пера
+      const PREVIEW_N = 60000;
+      function ellipK(k) {
+        let a = 1,
+          b = Math.sqrt(Math.max(0, 1 - k * k));
+        for (let i = 0; i < 30; i++) {
+          const an = (a + b) / 2;
+          b = Math.sqrt(a * b);
+          a = an;
+          if (Math.abs(a - b) < 1e-15) break;
+        }
+        return Math.PI / (2 * a);
+      }
+      // T(θ₀) / T(малых колебаний) для плоского маятника
+      function ampFactor(theta0) {
+        const k = Math.sin(theta0 / 2);
+        return k < 1e-9 ? 1 : (2 * ellipK(k)) / Math.PI;
+      }
+      function targetFreq(cfg, P) {
         return ((P.p / P.q) * Math.pow(2, (P.detune || 0) / 1200)) / cfg.T0;
+      }
+      // положение груза h (мм), дающее частоту f; reachable=false, если с таким шаром нельзя
+      function weightForFreq(cfg, P, f) {
+        const r = cfg.ballR;
+        let w = TAU * f;
+        if (cfg.ampCorr && P.kind !== "rot") w *= ampFactor((P.theta0 * Math.PI) / 180);
+        const L = G_MM / (w * w);
+        const disc = L * L - 1.6 * r * r;
+        return disc > 0
+          ? { h: (L + Math.sqrt(disc)) / 2, reachable: true }
+          : { h: L / 2, reachable: false };
+      }
+      function pendKappa(cfg, h) {
+        const r = cfg.ballR;
+        return (G_MM * h) / (h * h + 0.4 * r * r);
+      }
+      function pendInfo(cfg, P) {
+        let h,
+          reachable = true;
+        if (P.tune === "weight") h = P.h;
+        else {
+          const wf = weightForFreq(cfg, P, targetFreq(cfg, P));
+          h = wf.h;
+          reachable = wf.reachable;
+        }
+        const kappa = pendKappa(cfg, h),
+          ws = Math.sqrt(kappa),
+          fs = ws / TAU;
+        const th0 = (P.theta0 * Math.PI) / 180;
+        return {
+          src: P,
+          kind: P.kind,
+          h,
+          reachable,
+          kappa,
+          ws,
+          fs,
+          fa: P.kind === "rot" ? fs : fs / ampFactor(th0),
+          lEq: (h * h + 0.4 * cfg.ballR * cfg.ballR) / h,
+          th0,
+          arm: P.arm,
+          A: P.arm * Math.sin(th0),
+          sgn: P.carrier === "table" ? -1 : 1,
+          ph: (P.phase * Math.PI) / 180,
+          ph2: ((P.phase2 || 0) * Math.PI) / 180,
+          ecc: P.kind === "rot" ? (P.ecc == null ? 1 : P.ecc) : 0,
+          d: Math.max(0, P.damp || 0),
+        };
+      }
+      // ближайшая простая дробь a/b к x (b ≤ maxDen), предпочитая малые знаменатели
+      function nearestFrac(x, maxDen) {
+        maxDen = maxDen || 16;
+        let best = null;
+        for (let b = 1; b <= maxDen; b++) {
+          const a = Math.max(1, Math.round(x * b));
+          if (gcd(a, b) !== 1) continue;
+          const c = 1200 * Math.log2(x / (a / b));
+          if (!best || Math.abs(c) < Math.abs(best.cents) - 1e-9) best = { a, b, cents: c };
+          if (Math.abs(c) < 50) return { a, b, cents: c };
+        }
+        return best;
       }
       function curveMeta(cfg) {
         const pends = (cfg.pendulums || [])
-          .filter((P) => P && P.amp > 0)
-          .map((P) => {
-            const f = pendFreq(cfg, P);
-            return {
-              src: P,
-              kind: P.kind,
-              f,
-              w: TAU * f,
-              amp: P.amp,
-              sgn: P.carrier === "table" ? -1 : 1,
-              ph: (P.phase * Math.PI) / 180,
-              ph2: ((P.phase2 || 0) * Math.PI) / 180,
-              ecc: P.kind === "rot" ? (P.ecc == null ? 1 : P.ecc) : 0,
-              d: Math.max(0, P.damp || 0),
-            };
-          });
+          .filter((P) => P && P.theta0 > 0 && P.arm > 0)
+          .map((P) => pendInfo(cfg, P));
         let ax = 0,
           ay = 0,
-          fmax = 0,
-          sumA = 0,
-          sumEnd = 0;
+          fmax = 0;
         for (const P of pends) {
-          if (P.kind === "x" || P.kind === "rot") ax += P.amp;
-          if (P.kind === "y") ay += P.amp;
-          if (P.kind === "rot") ay += P.amp * P.ecc;
-          fmax = Math.max(fmax, P.f);
-          sumA += P.amp;
-          sumEnd += P.amp * Math.exp(-P.d * cfg.duration);
+          if (P.kind === "x" || P.kind === "rot") ax += P.A;
+          if (P.kind === "y") ay += P.A;
+          if (P.kind === "rot") ay += P.A * P.ecc;
+          fmax = Math.max(fmax, P.fs);
         }
         const rotDeg = (((cfg.rotation || 0) % 360) + 360) % 360;
-        const maxR =
-          Math.max(
-            1e-6,
-            rotDeg % 90 === 0
-              ? Math.max(ax, ay)
-              : Math.hypot(Math.max(ax, 1e-6), Math.max(ay, 1e-6)),
-          ) || 1;
+        const maxR = Math.max(
+          1e-3,
+          rotDeg % 90 === 0 ? Math.max(ax, ay) : Math.hypot(ax, ay),
+        );
         let N = Math.ceil(cfg.duration * Math.max(fmax, 0.05) * PTS_PER_CYCLE);
         N = Math.max(2000, N);
         let densityReduced = false;
@@ -1461,23 +1832,29 @@
           N = N_HARD;
           densityReduced = true;
         }
-        // интервал X:Y и дрейф (поворот) фигуры
         const px = pends.find((P) => P.kind === "x" || P.kind === "rot");
         const py =
           pends.find((P) => P.kind === "y" && P !== px) ||
           pends.find((P) => P.kind === "rot" && P !== px);
         let interval = null;
         if (px && py) {
-          let a = px.src.p * py.src.q,
-            b = px.src.q * py.src.p;
-          const g = gcd(a, b);
-          a /= g;
-          b /= g;
-          const drift = Math.abs(b * px.f - a * py.f);
-          interval = { a, b, drift, name: ratioName(a, b) };
+          const fr = nearestFrac(px.fs / py.fs, 16);
+          const a = fr.a,
+            b = fr.b;
+          interval = {
+            a,
+            b,
+            drift: Math.abs(b * px.fs - a * py.fs),
+            cents: fr.cents,
+            name: ratioName(a, b),
+            nonlin:
+              cfg.model === "ideal"
+                ? 0
+                : 1200 * Math.log2(px.fa / py.fa / (px.fs / py.fs)),
+            ix: pends.indexOf(px),
+            iy: pends.indexOf(py),
+          };
         }
-        // самый «медленный» период для подсказок
-        const fmin = pends.reduce((m, P) => Math.min(m, P.f), Infinity);
         return {
           pends,
           ax,
@@ -1486,71 +1863,391 @@
           N,
           T: cfg.duration,
           fmax,
-          fmin,
-          left: sumA ? sumEnd / sumA : 0,
           interval,
           densityReduced,
           rot: (rotDeg * Math.PI) / 180,
+          unreachable: pends.some((P) => !P.reachable),
         };
       }
       // положение пера в момент t (единицы амплитуд, y вверх)
-      function penAt(m, t) {
-        let x = 0,
-          y = 0;
-        for (const P of m.pends) {
-          const e = P.d ? Math.exp(-P.d * t) : 1;
-          const a = P.w * t + P.ph;
-          const v = P.sgn * P.amp * e;
-          if (P.kind === "x") x += v * Math.sin(a);
-          else if (P.kind === "y") y += v * Math.sin(a);
-          else {
-            x += v * Math.sin(a);
-            y += v * P.ecc * Math.sin(a + P.ph2);
-          }
-        }
-        if (m.rot) {
-          const c = Math.cos(m.rot),
-            s = Math.sin(m.rot);
-          return [x * c - y * s, x * s + y * c];
-        }
-        return [x, y];
+      /* --------- Моделирование: физика (RK4) или идеальные синусы --------- */
+      const simCache = new Map();
+      function simKey(cfg, N) {
+        return JSON.stringify([
+          cfg.model, cfg.T0, cfg.duration, cfg.rotation, cfg.ballR, cfg.ampCorr,
+          cfg.dry, cfg.pen, cfg.pendulums, N,
+        ]);
       }
-      function envelopeAt(m, t) {
-        let s = 0,
-          s0 = 0;
-        for (const P of m.pends) {
-          s += P.amp * Math.exp(-P.d * t);
-          s0 += P.amp;
-        }
-        return s0 ? s / s0 : 0;
-      }
-
-      /* -------------------- Вид и предвычисление точек ------------------------ */
-      function recomputeView(basisCfg) {
-        const W = stage.clientWidth,
-          H = stage.clientHeight;
-        let maxR = 1e-6;
-        if (state.layers.length) {
-          for (const L of state.layers)
-            maxR = Math.max(maxR, (L.meta || curveMeta(L.config)).maxR);
-        } else if (basisCfg) maxR = Math.max(maxR, curveMeta(basisCfg).maxR);
-        const scale = (Math.min(W, H) / 2 - MARGIN) / maxR;
-        state.view = { W, H, scale, cx: W / 2, cy: H / 2 };
-      }
-      function buildPoints(cfg, capN) {
+      function simulate(cfg, capN) {
         const m = curveMeta(cfg);
         let N = m.N;
         if (capN && N > capN) N = capN;
-        const { cx, cy, scale: s } = state.view;
-        const dt = m.T / N;
-        const pts = new Array(N + 1);
-        for (let i = 0; i <= N; i++) {
-          const p = penAt(m, i * dt);
-          pts[i] = [cx + p[0] * s, cy - p[1] * s];
+        const key = simKey(cfg, N);
+        if (simCache.has(key)) {
+          const v = simCache.get(key);
+          simCache.delete(key);
+          simCache.set(key, v);
+          return v;
         }
+        const sim = cfg.model === "ideal" ? simIdeal(cfg, m, N) : simPhys(cfg, m, N);
+        // поворот листа
+        if (m.rot) {
+          const c = Math.cos(m.rot),
+            s = Math.sin(m.rot);
+          for (let i = 0; i <= N; i++) {
+            const x = sim.X[i],
+              y = sim.Y[i];
+            sim.X[i] = x * c - y * s;
+            sim.Y[i] = x * s + y * c;
+          }
+        }
+        let x0 = Infinity,
+          x1 = -Infinity,
+          y0 = Infinity,
+          y1 = -Infinity;
+        for (let i = 0; i <= N; i++) {
+          const x = sim.X[i],
+            y = sim.Y[i];
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+        sim.bbox = { x0, x1, y0, y1 };
+        sim.maxAbs = Math.max(Math.abs(x0), Math.abs(x1), Math.abs(y0), Math.abs(y1), 1e-3);
+        simCache.set(key, sim);
+        while (simCache.size > 8) simCache.delete(simCache.keys().next().value);
+        return sim;
+      }
+      function simAlloc(m, N, T) {
+        const n = m.pends.length;
+        const mk = () => Array.from({ length: n }, () => new Float32Array(N + 1));
+        return {
+          m,
+          N,
+          T,
+          dt: T / N,
+          X: new Float64Array(N + 1),
+          Y: new Float64Array(N + 1),
+          th: mk(), // плоские: θ; круговые: наклон по x
+          th2: mk(), // круговые: наклон по y
+          om: mk(), // скорость θ′ (круговые: по x)
+          amp: mk(), // размах, рад (по энергии — точно и для нелинейного)
+          env: new Float32Array(N + 1),
+          cross: m.pends.map(() => []), // моменты прохода через низ «вперёд»
+        };
+      }
+      function finishEnv(sim) {
+        const { m, N } = sim;
+        let e0 = 0;
+        m.pends.forEach((P, j) => (e0 += Math.pow(P.arm * Math.sin(sim.amp[j][0]), 2)));
+        e0 = Math.sqrt(e0) || 1;
+        for (let i = 0; i <= N; i++) {
+          let e = 0;
+          m.pends.forEach((P, j) => (e += Math.pow(P.arm * Math.sin(sim.amp[j][i]), 2)));
+          sim.env[i] = Math.sqrt(e) / e0;
+        }
+      }
+      function simIdeal(cfg, m, N) {
+        const T = cfg.duration,
+          sim = simAlloc(m, N, T);
+        m.pends.forEach((P, j) => {
+          const w = P.ws;
+          for (let i = 0; i <= N; i++) {
+            const t = i * sim.dt,
+              e = Math.exp(-P.d * t),
+              a = w * t + P.ph;
+            const sn = Math.sin(a),
+              cs = Math.cos(a);
+            sim.th[j][i] = P.th0 * e * sn;
+            sim.om[j][i] = P.th0 * e * (w * cs - P.d * sn);
+            sim.amp[j][i] = P.th0 * e;
+            const v = P.sgn * P.A * e;
+            if (P.kind === "x") sim.X[i] += v * sn;
+            else if (P.kind === "y") sim.Y[i] += v * sn;
+            else {
+              const sn2 = Math.sin(a + P.ph2);
+              sim.th2[j][i] = P.th0 * P.ecc * e * sn2;
+              sim.X[i] += v * sn;
+              sim.Y[i] += v * P.ecc * sn2;
+            }
+          }
+          const c = sim.cross[j];
+          for (let k = Math.ceil(P.ph / TAU); ; k++) {
+            const t = (TAU * k - P.ph) / w;
+            if (t > T) break;
+            if (t >= 0) c.push(t);
+          }
+        });
+        finishEnv(sim);
+        return sim;
+      }
+      function simPhys(cfg, m, N) {
+        const T = cfg.duration,
+          sim = simAlloc(m, N, T);
+        const P_ = m.pends,
+          n = P_.length;
+        const off = [];
+        let dim = 0;
+        for (const P of P_) {
+          off.push(dim);
+          dim += P.kind === "rot" ? 6 : 2;
+        }
+        const y = new Float64Array(dim);
+        // начальные условия: то же, что в идеальной модели при t = 0
+        P_.forEach((P, j) => {
+          const o = off[j];
+          if (P.kind !== "rot") {
+            y[o] = P.th0 * Math.sin(P.ph);
+            y[o + 1] = P.th0 * P.ws * Math.cos(P.ph);
+          } else {
+            const axn = P.th0 * Math.sin(P.ph),
+              ayn = P.ecc * P.th0 * Math.sin(P.ph + P.ph2);
+            const vx = P.th0 * P.ws * Math.cos(P.ph),
+              vy = P.ecc * P.th0 * P.ws * Math.cos(P.ph + P.ph2);
+            let nx = Math.sin(axn),
+              ny = Math.sin(ayn);
+            const s2 = nx * nx + ny * ny;
+            if (s2 > 0.98) {
+              const k = Math.sqrt(0.98 / s2);
+              nx *= k;
+              ny *= k;
+            }
+            const nz = -Math.sqrt(1 - nx * nx - ny * ny);
+            let wx = vx * Math.cos(axn),
+              wy = vy * Math.cos(ayn),
+              wz = 0;
+            const dp = wx * nx + wy * ny + wz * nz;
+            wx -= dp * nx;
+            wy -= dp * ny;
+            wz -= dp * nz;
+            y.set([nx, ny, nz, wx, wy, wz], o);
+          }
+        });
+        const gam = P_.map((P) => 2 * P.d),
+          mu = cfg.dry || 0,
+          pk = cfg.pen || 0;
+        function deriv(s, out) {
+          let vx = 0,
+            vy = 0;
+          if (pk > 0) {
+            for (let j = 0; j < n; j++) {
+              const P = P_[j],
+                o = off[j];
+              if (P.kind === "rot") {
+                vx += P.sgn * P.arm * s[o + 3];
+                vy += P.sgn * P.arm * s[o + 4];
+              } else {
+                const v = P.sgn * P.arm * Math.cos(s[o]) * s[o + 1];
+                if (P.kind === "x") vx += v;
+                else vy += v;
+              }
+            }
+          }
+          const sp = Math.sqrt(vx * vx + vy * vy + EPS_V * EPS_V),
+            ux = vx / sp,
+            uy = vy / sp;
+          for (let j = 0; j < n; j++) {
+            const P = P_[j],
+              o = off[j],
+              g = gam[j];
+            if (P.kind !== "rot") {
+              const th = s[o],
+                om = s[o + 1];
+              let a = -P.kappa * Math.sin(th) - g * om;
+              if (mu) a -= (mu * om) / Math.sqrt(om * om + EPS_W * EPS_W);
+              if (pk) a -= pk * ((P.sgn * P.arm) / ARM_REF) * Math.cos(th) * (P.kind === "x" ? ux : uy);
+              out[o] = om;
+              out[o + 1] = a;
+            } else {
+              const nx = s[o],
+                ny = s[o + 1],
+                nz = s[o + 2],
+                wx = s[o + 3],
+                wy = s[o + 4],
+                wz = s[o + 5];
+              const v2 = wx * wx + wy * wy + wz * wz;
+              // κ·(ĝ − (ĝ·n)n), ĝ = (0,0,−1), ĝ·n = −nz
+              let axx = P.kappa * (nz * nx) - v2 * nx - g * wx,
+                ayy = P.kappa * (nz * ny) - v2 * ny - g * wy,
+                azz = P.kappa * (-1 + nz * nz) - v2 * nz - g * wz;
+              if (mu) {
+                const k = mu / Math.sqrt(v2 + EPS_W * EPS_W);
+                axx -= k * wx;
+                ayy -= k * wy;
+                azz -= k * wz;
+              }
+              if (pk) {
+                const k = -pk * ((P.sgn * P.arm) / ARM_REF);
+                let fx = k * ux,
+                  fy = k * uy,
+                  fz = 0;
+                const dp = fx * nx + fy * ny + fz * nz;
+                axx += fx - dp * nx;
+                ayy += fy - dp * ny;
+                azz += fz - dp * nz;
+              }
+              out[o] = wx;
+              out[o + 1] = wy;
+              out[o + 2] = wz;
+              out[o + 3] = axx;
+              out[o + 4] = ayy;
+              out[o + 5] = azz;
+            }
+          }
+        }
+        // шаг: не меньше STEPS_PER_PERIOD на период самого быстрого и целое число шагов на отсчёт
+        const fmax = Math.max(...P_.map((P) => P.fs), 0.05);
+        let hI = 1 / (fmax * STEPS_PER_PERIOD);
+        if (T / hI > MAX_STEPS) hI = T / MAX_STEPS;
+        const dts = T / N;
+        const sub = Math.max(1, Math.ceil(dts / hI));
+        const h = dts / sub;
+        const k1 = new Float64Array(dim),
+          k2 = new Float64Array(dim),
+          k3 = new Float64Array(dim),
+          k4 = new Float64Array(dim),
+          tmp = new Float64Array(dim);
+        const prevLead = new Float64Array(n);
+        const lead = (j) => y[off[j]]; // θ или nₓ — по ним ищем проход через низ
+        function record(i) {
+          let X = 0,
+            Y = 0;
+          for (let j = 0; j < n; j++) {
+            const P = P_[j],
+              o = off[j];
+            if (P.kind !== "rot") {
+              const th = y[o],
+                om = y[o + 1];
+              sim.th[j][i] = th;
+              sim.om[j][i] = om;
+              const E = 0.5 * om * om + P.kappa * (1 - Math.cos(th));
+              sim.amp[j][i] = Math.acos(clamp(1 - E / P.kappa, -1, 1));
+              const v = P.sgn * P.arm * Math.sin(th);
+              if (P.kind === "x") X += v;
+              else Y += v;
+            } else {
+              const nx = y[o],
+                ny = y[o + 1],
+                nz = y[o + 2];
+              const v2 = y[o + 3] * y[o + 3] + y[o + 4] * y[o + 4] + y[o + 5] * y[o + 5];
+              sim.th[j][i] = Math.asin(clamp(nx, -1, 1));
+              sim.th2[j][i] = Math.asin(clamp(ny, -1, 1));
+              sim.om[j][i] = y[o + 3];
+              const E = 0.5 * v2 + P.kappa * (1 + nz);
+              sim.amp[j][i] = Math.acos(clamp(1 - E / P.kappa, -1, 1));
+              X += P.sgn * P.arm * nx;
+              Y += P.sgn * P.arm * ny;
+            }
+          }
+          sim.X[i] = X;
+          sim.Y[i] = Y;
+        }
+        record(0);
+        for (let j = 0; j < n; j++) prevLead[j] = lead(j);
+        let t = 0;
+        for (let i = 1; i <= N; i++) {
+          for (let s = 0; s < sub; s++) {
+            deriv(y, k1);
+            for (let q = 0; q < dim; q++) tmp[q] = y[q] + 0.5 * h * k1[q];
+            deriv(tmp, k2);
+            for (let q = 0; q < dim; q++) tmp[q] = y[q] + 0.5 * h * k2[q];
+            deriv(tmp, k3);
+            for (let q = 0; q < dim; q++) tmp[q] = y[q] + h * k3[q];
+            deriv(tmp, k4);
+            for (let q = 0; q < dim; q++) y[q] += (h / 6) * (k1[q] + 2 * k2[q] + 2 * k3[q] + k4[q]);
+            // связь |n| = 1 и n·n′ = 0 для круговых
+            for (let j = 0; j < n; j++) {
+              if (P_[j].kind !== "rot") continue;
+              const o = off[j];
+              const L = Math.hypot(y[o], y[o + 1], y[o + 2]) || 1;
+              y[o] /= L;
+              y[o + 1] /= L;
+              y[o + 2] /= L;
+              const dp = y[o] * y[o + 3] + y[o + 1] * y[o + 4] + y[o + 2] * y[o + 5];
+              y[o + 3] -= dp * y[o];
+              y[o + 4] -= dp * y[o + 1];
+              y[o + 5] -= dp * y[o + 2];
+            }
+            t += h;
+            for (let j = 0; j < n; j++) {
+              const v = lead(j),
+                pv = prevLead[j];
+              if (pv < 0 && v >= 0) sim.cross[j].push(t - h + (h * -pv) / (v - pv));
+              prevLead[j] = v;
+            }
+          }
+          record(i);
+        }
+        finishEnv(sim);
+        sim.steps = N * sub;
+        return sim;
+      }
+      // измеренная частота подвеса j около момента t (по соседним проходам через низ)
+      function measFreq(sim, j, t) {
+        const c = sim.cross[j];
+        if (!c || c.length < 2) return null;
+        let lo = 0,
+          hi = c.length - 1;
+        if (t <= c[1]) return 1 / (c[1] - c[0]);
+        if (t >= c[hi]) return 1 / (c[hi] - c[hi - 1]);
+        while (hi - lo > 1) {
+          const mid = (lo + hi) >> 1;
+          if (c[mid] <= t) lo = mid;
+          else hi = mid;
+        }
+        return 1 / (c[lo + 1] - c[lo]);
+      }
+      function phaseAt(sim, j, i) {
+        const P = sim.m.pends[j];
+        return Math.atan2(sim.th[j][i], sim.om[j][i] / P.ws);
+      }
+
+      /* -------------------- Вид и предвычисление точек ------------------------ */
+      const SHEETS = {
+        A5: [148, 210],
+        A4: [210, 297],
+        A3: [297, 420],
+        A2: [420, 594],
+        S200: [200, 200],
+        S300: [300, 300],
+      };
+      function sheetDims() {
+        const sh = state.sheet;
+        const d = SHEETS[sh.format] || SHEETS.A4;
+        const land = sh.orient === "landscape";
+        return { w: land ? d[1] : d[0], h: land ? d[0] : d[1] };
+      }
+      function fitFactor(basisCfg) {
+        if (!state.sheet.fit) return 1;
+        const { w, h } = sheetDims();
+        let maxR = 1e-3;
+        const list = state.layers.length ? state.layers.map((L) => L.config) : basisCfg ? [basisCfg] : [];
+        for (const c of list) maxR = Math.max(maxR, simulate(c, PREVIEW_N).maxAbs);
+        return Math.max(0.01, (Math.min(w, h) / 2 - state.sheet.margin) / maxR);
+      }
+      function recomputeView(basisCfg) {
+        const W = stage.clientWidth,
+          H = stage.clientHeight;
+        const { w, h } = sheetDims();
+        const bottom = 58; // место под шкалу времени
+        const ins = $("instr");
+        const right = ins && !ins.classList.contains("closed") && W - 2 * MARGIN - 340 > 420 ? 340 : 0;
+        const scale = Math.max(0.05, Math.min((W - 2 * MARGIN - right) / w, (H - MARGIN - bottom) / h));
+        const cx = (W - right) / 2,
+          cy = (H - bottom + MARGIN) / 2;
+        state.view = { W, H, scale, cx, cy, k: fitFactor(basisCfg || state.active), sw: w, sh: h };
+      }
+      function buildPoints(cfg, capN) {
+        const sim = simulate(cfg, capN);
+        const { cx, cy, scale, k } = state.view;
+        const N = sim.N,
+          s = scale * k;
+        const pts = new Array(N + 1);
+        for (let i = 0; i <= N; i++) pts[i] = [cx + sim.X[i] * s, cy - sim.Y[i] * s];
         const widths = computeWidths(pts, cfg);
-        const cfield = computeField(pts, cfg, m, dt);
-        return { pts, meta: m, dt, widths, cfield };
+        const cfield = computeField(pts, cfg, sim);
+        return { pts, meta: sim.m, dt: sim.dt, widths, cfield, sim };
       }
       // каллиграфия: медленное перо — толще (как настоящая тушь у точек поворота)
       function computeWidths(pts, cfg) {
@@ -1581,15 +2278,18 @@
         }
         return w;
       }
-      function computeField(pts, cfg, m, dt) {
+      function computeField(pts, cfg, sim) {
         const mode = cfg.color.mode;
         const n = pts.length;
         if (n < 3) return null;
         const f = new Float64Array(n);
         if (mode === "envelope") {
-          for (let i = 0; i < n; i++) f[i] = 1 - envelopeAt(m, i * dt);
-          let mx = f[n - 1] || 1;
-          for (let i = 0; i < n; i++) f[i] = mx ? f[i] / mx : 0;
+          let mx = 0;
+          for (let i = 0; i < n; i++) {
+            f[i] = 1 - sim.env[Math.min(i, sim.env.length - 1)];
+            if (f[i] > mx) mx = f[i];
+          }
+          if (mx > 0) for (let i = 0; i < n; i++) f[i] /= mx;
           return f;
         }
         if (mode !== "velocity" && mode !== "curvature") return null;
@@ -1598,10 +2298,7 @@
           for (let i = 1; i < n - 1; i++)
             raw[i] =
               (Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) +
-                Math.hypot(
-                  pts[i + 1][0] - pts[i][0],
-                  pts[i + 1][1] - pts[i][1],
-                )) *
+                Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1])) *
               0.5;
         } else {
           for (let i = 1; i < n - 1; i++) {
@@ -1671,15 +2368,16 @@
         if (to <= from) return;
         lwMul = lwMul || 1;
         baseAlpha = baseAlpha == null ? 1 : baseAlpha;
+        const pxPerMm = state.view.scale;
+        const lw = (mm) => Math.max(0.3, mm * pxPerMm * lwMul);
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
         const n = pts.length;
-        const fast =
-          cfg.color.mode === "solid" && !(cfg.calligraphy > 0) && !(cfg.fade > 0);
+        const fast = cfg.color.mode === "solid" && !(cfg.calligraphy > 0) && !(cfg.fade > 0);
         forEachSymmetry(ctx, cfg, () => {
           if (fast) {
             ctx.globalAlpha = baseAlpha;
-            ctx.lineWidth = cfg.lineWidth * lwMul;
+            ctx.lineWidth = lw(cfg.lineWidth);
             ctx.strokeStyle = cfg.color.solid;
             ctx.beginPath();
             ctx.moveTo(pts[from][0], pts[from][1]);
@@ -1691,9 +2389,7 @@
                 mid = (a + b) >> 1;
               ctx.globalAlpha = baseAlpha * alphaAt(cfg, mid, n);
               ctx.strokeStyle = colorAt(cfg, mid, n, field);
-              ctx.lineWidth =
-                (widths ? widths[Math.min(mid, widths.length - 1)] : cfg.lineWidth) *
-                lwMul;
+              ctx.lineWidth = lw(widths ? widths[Math.min(mid, widths.length - 1)] : cfg.lineWidth);
               ctx.beginPath();
               ctx.moveTo(pts[a][0], pts[a][1]);
               for (let i = a + 1; i <= b; i++) ctx.lineTo(pts[i][0], pts[i][1]);
@@ -1714,15 +2410,18 @@
       function kindLabel(k) {
         return k === "x" ? "X" : k === "y" ? "Y" : "круг";
       }
+      const PEND_COLORS = ["#c9a24b", "#63b3a1", "#8ec5ff", "#e08aa6"];
       function drawMechanism(layer, i) {
         clearOver();
-        if (!state.anim.showMech) return;
-        const m = layer.meta,
-          t = i * layer.dt;
+        if (!state.anim.showMech || !layer || !layer.sim) return;
+        const sim = layer.sim,
+          m = sim.m;
+        i = clamp(i, 0, sim.N);
+        const t = i * sim.dt;
         const pen = layer.pts[Math.min(i, layer.pts.length - 1)];
-        const { W, H } = state.view;
+        const { W, H, scale, k, cx, cy } = state.view;
         const light = state.theme === "light";
-        // перекрестие пера
+        const mono = getComputedStyle(document.body).getPropertyValue("--mono");
         ctxOver.save();
         ctxOver.setLineDash([3, 5]);
         ctxOver.lineWidth = 1;
@@ -1734,152 +2433,180 @@
         ctxOver.lineTo(W, pen[1]);
         ctxOver.stroke();
         ctxOver.restore();
-        // огибающая (рамка текущего размаха)
-        const env = envelopeAt(m, t),
-          s = state.view.scale;
+        // текущий размах по осям (по энергии каждого подвеса)
+        let ex = 0,
+          ey = 0;
+        m.pends.forEach((P, j) => {
+          const a = P.arm * Math.sin(sim.amp[j][i]);
+          if (P.kind !== "y") ex += a;
+          if (P.kind === "y") ey += a;
+          if (P.kind === "rot") ey += a * P.ecc;
+        });
         ctxOver.strokeStyle = PATINA + "0.35)";
         ctxOver.lineWidth = 1;
-        ctxOver.strokeRect(
-          state.view.cx - m.ax * env * s,
-          state.view.cy - Math.max(m.ay, 1e-6) * env * s,
-          2 * m.ax * env * s,
-          2 * Math.max(m.ay, 1e-6) * env * s,
-        );
-        // перо
+        if (!m.rot) ctxOver.strokeRect(cx - ex * k * scale, cy - ey * k * scale, 2 * ex * k * scale, 2 * ey * k * scale);
         ctxOver.beginPath();
         ctxOver.arc(pen[0], pen[1], 4, 0, TAU);
         ctxOver.fillStyle = light ? "#3a2f12" : "#f3ead2";
         ctxOver.fill();
-        // маятники — схематические подвесы в нижнем левом углу
+        // подвесы: стержень, груз на высоте h, настоящий угол
         const gw = 86,
-          gh = 96,
+          gh = 104,
           x0 = 16,
-          y0 = H - gh - 46;
-        m.pends.forEach((P, k) => {
-          const gx = x0 + k * (gw + 8);
-          ctxOver.fillStyle = light ? "rgba(255,255,255,.75)" : "rgba(18,20,27,.72)";
+          y0 = H - gh - 86;
+        const hMax = Math.max(...m.pends.map((P) => P.h)) * 1.08;
+        m.pends.forEach((P, j) => {
+          const gx = x0 + j * (gw + 8);
+          ctxOver.fillStyle = light ? "rgba(255,255,255,.8)" : "rgba(18,20,27,.78)";
           ctxOver.strokeStyle = BRASS + "0.35)";
           ctxOver.lineWidth = 1;
           ctxOver.fillRect(gx, y0, gw, gh);
           ctxOver.strokeRect(gx, y0, gw, gh);
-          const e = P.d ? Math.exp(-P.d * t) : 1;
-          const ph = P.w * t + P.ph;
-          const col = P.sgn < 0 ? PATINA : BRASS;
+          const col = PEND_COLORS[j % 4];
           if (P.kind === "rot") {
-            // вид сверху: орбита груза
             const ox = gx + gw / 2,
-              oy = y0 + 38,
-              R = 26;
-            ctxOver.strokeStyle = col + "0.3)";
+              oy = y0 + 40,
+              R = 28 / Math.max(P.th0, 1e-3);
+            ctxOver.strokeStyle = col;
+            ctxOver.globalAlpha = 0.35;
             ctxOver.beginPath();
-            for (let j = 0; j <= 48; j++) {
-              const u = (j / 48) * TAU;
-              const px = ox + R * e * Math.sin(u),
-                py = oy - R * e * P.ecc * Math.sin(u + P.ph2);
-              if (j) ctxOver.lineTo(px, py);
-              else ctxOver.moveTo(px, py);
+            const span = Math.min(i, Math.round(1.3 / (P.fs * sim.dt)));
+            for (let q = i - span; q <= i; q++) {
+              const X = ox + R * sim.th[j][q],
+                Y = oy - R * sim.th2[j][q];
+              if (q === i - span) ctxOver.moveTo(X, Y);
+              else ctxOver.lineTo(X, Y);
             }
             ctxOver.stroke();
-            const bx = ox + R * e * Math.sin(ph),
-              by = oy - R * e * P.ecc * Math.sin(ph + P.ph2);
-            ctxOver.strokeStyle = col + "0.8)";
+            ctxOver.globalAlpha = 1;
+            const bx = ox + R * sim.th[j][i],
+              by = oy - R * sim.th2[j][i];
             ctxOver.beginPath();
             ctxOver.moveTo(ox, oy);
             ctxOver.lineTo(bx, by);
             ctxOver.stroke();
             ctxOver.beginPath();
             ctxOver.arc(bx, by, 5, 0, TAU);
-            ctxOver.fillStyle = col + "0.95)";
+            ctxOver.fillStyle = col;
             ctxOver.fill();
           } else {
-            // вид сбоку: стержень качается
             const pivx = gx + gw / 2,
               pivy = y0 + 8,
-              Lr = 50;
-            const th = 0.5 * e * Math.sin(ph);
-            const bx = pivx + Lr * Math.sin(th),
-              by = pivy + Lr * Math.cos(th);
+              Lr = 62;
+            const th = sim.th[j][i];
+            const hr = (Lr * P.h) / hMax;
             ctxOver.strokeStyle = BRASS + "0.25)";
             ctxOver.beginPath();
             ctxOver.moveTo(gx + 8, pivy);
             ctxOver.lineTo(gx + gw - 8, pivy);
             ctxOver.stroke();
-            ctxOver.strokeStyle = col + "0.85)";
+            ctxOver.strokeStyle = col;
             ctxOver.beginPath();
             ctxOver.moveTo(pivx, pivy);
-            ctxOver.lineTo(bx, by);
+            ctxOver.lineTo(pivx + Lr * Math.sin(th), pivy + Lr * Math.cos(th));
             ctxOver.stroke();
             ctxOver.beginPath();
-            ctxOver.arc(bx, by, 6, 0, TAU);
-            ctxOver.fillStyle = col + "0.95)";
+            ctxOver.arc(pivx + hr * Math.sin(th), pivy + hr * Math.cos(th), 6, 0, TAU);
+            ctxOver.fillStyle = col;
             ctxOver.fill();
           }
-          ctxOver.font = "10px " + getComputedStyle(document.body).getPropertyValue("--mono");
+          ctxOver.font = "10px " + mono;
           ctxOver.fillStyle = light ? "#26262a" : "#e9e7df";
           ctxOver.fillText(
-            kindLabel(P.kind) + " " + P.src.p + ":" + P.src.q + (P.sgn < 0 ? " ст" : ""),
+            kindLabel(P.kind) + " " + (P.src.tune === "weight" ? "груз" : P.src.p + ":" + P.src.q) + (P.sgn < 0 ? " ст" : ""),
             gx + 5,
             y0 + gh - 18,
           );
           ctxOver.fillStyle = light ? "#7a7668" : "#8b90a0";
-          ctxOver.fillText(Math.round(e * 100) + "% размаха", gx + 5, y0 + gh - 6);
+          ctxOver.fillText("θ " + ruNum((sim.amp[j][i] * 180) / Math.PI, 2) + "°", gx + 5, y0 + gh - 6);
         });
-        ctxOver.font = "10.5px " + getComputedStyle(document.body).getPropertyValue("--mono");
-        ctxOver.fillStyle = light ? "#7a7668" : "#8b90a0";
-        ctxOver.fillText("t = " + ruNum(t, 1) + " с", x0, y0 - 8);
       }
 
       /* ---------------------- Предпросмотр контура ---------------------------- */
       function drawPreview() {
         if (state.live.on) return;
         clearOver();
-        if (!state.preview || state.anim.running) return;
+        if (state.anim.running) return;
         const cfg = state.active;
-        const { pts, widths, cfield } = buildPoints(cfg, 60000);
-        strokePolyline(
-          ctxOver,
-          pts,
-          { ...cfg, lineWidth: Math.max(0.4, cfg.lineWidth * 0.7) },
-          null,
-          widths,
-          cfield,
-          1,
-          0.28,
-        );
+        if (!curveMeta(cfg).pends.length) {
+          state.previewBuild = null;
+          drawGhost();
+          syncTimeline();
+          return;
+        }
+        const b = buildPoints(cfg, PREVIEW_N);
+        state.previewBuild = b;
+        if (state.preview || state.previewCut != null) {
+          if (state.previewCut != null) drawMechanism(b, state.previewCut);
+          strokePolyline(
+            ctxOver,
+            b.pts,
+            { ...cfg, lineWidth: Math.max(0.1, cfg.lineWidth * 0.7) },
+            state.previewCut,
+            b.widths,
+            b.cfield,
+            1,
+            state.previewCut == null ? 0.28 : 0.6,
+          );
+        }
+        drawGhost();
+        syncTimeline();
       }
 
       /* ---------------------- Направляющие ------------------------------------ */
-      function drawGuides(ctx, view, lwMul) {
-        lwMul = lwMul || 1;
-        const { W, H, cx, cy } = view;
+      function drawGuides(ctx, view, opts) {
+        opts = opts || {};
+        const { W, H, cx, cy, scale, sw, sh } = view;
         ctx.clearRect(0, 0, W, H);
-        if (!state.guides.on) return;
-        const R = Math.min(W, H) / 2 - MARGIN * lwMul;
-        if (R <= 0) return;
+        const x0 = cx - (sw / 2) * scale,
+          y0 = cy - (sh / 2) * scale,
+          pw = sw * scale,
+          ph = sh * scale;
+        if (opts.paper !== false) {
+          ctx.fillStyle = state.background;
+          ctx.fillRect(x0, y0, pw, ph);
+        }
+        if (opts.guides === false || !state.guides.on) return;
+        const lwMul = opts.lwMul || 1;
+        const mg = state.sheet.margin * scale;
+        const gx0 = x0 + mg,
+          gy0 = y0 + mg,
+          gx1 = x0 + pw - mg,
+          gy1 = y0 + ph - mg;
         ctx.save();
+        ctx.beginPath();
+        ctx.rect(gx0, gy0, gx1 - gx0, gy1 - gy0);
+        ctx.clip();
         ctx.lineWidth = 1 * lwMul;
         if (state.guides.kind === "grid") {
-          const cells = Math.max(2, state.guides.cells | 0);
-          const step = (2 * R) / cells;
-          for (let k = 0; k <= cells * 5; k++) {
-            const major = k % 5 === 0;
-            ctx.strokeStyle = major
-              ? "rgba(139,144,160,0.2)"
-              : "rgba(139,144,160,0.07)";
-            const o = -R + (k * step) / 5;
+          const stepMm = Math.max(1, state.guides.cells);
+          const sub = stepMm * scale >= 25 ? 5 : 1;
+          const st = (stepMm * scale) / sub;
+          const kMin = Math.floor((gx0 - cx) / st),
+            kMax = Math.ceil((gx1 - cx) / st);
+          for (let q = kMin; q <= kMax; q++) {
+            ctx.strokeStyle = q % sub === 0 ? "rgba(139,144,160,0.22)" : "rgba(139,144,160,0.08)";
             ctx.beginPath();
-            ctx.moveTo(cx + o, cy - R);
-            ctx.lineTo(cx + o, cy + R);
-            ctx.moveTo(cx - R, cy + o);
-            ctx.lineTo(cx + R, cy + o);
+            ctx.moveTo(cx + q * st, gy0);
+            ctx.lineTo(cx + q * st, gy1);
+            ctx.stroke();
+          }
+          const jMin = Math.floor((gy0 - cy) / st),
+            jMax = Math.ceil((gy1 - cy) / st);
+          for (let q = jMin; q <= jMax; q++) {
+            ctx.strokeStyle = q % sub === 0 ? "rgba(139,144,160,0.22)" : "rgba(139,144,160,0.08)";
+            ctx.beginPath();
+            ctx.moveTo(gx0, cy + q * st);
+            ctx.lineTo(gx1, cy + q * st);
             ctx.stroke();
           }
         } else {
+          const R = Math.min(gx1 - gx0, gy1 - gy0) / 2;
           const rings = Math.max(1, state.guides.rings | 0);
           ctx.strokeStyle = "rgba(139,144,160,0.18)";
-          for (let k = 1; k <= rings; k++) {
+          for (let q = 1; q <= rings; q++) {
             ctx.beginPath();
-            ctx.arc(cx, cy, (R * k) / rings, 0, TAU);
+            ctx.arc(cx, cy, (R * q) / rings, 0, TAU);
             ctx.stroke();
           }
           const rays = Math.max(0, state.guides.rays | 0);
@@ -1894,50 +2621,48 @@
         }
         ctx.strokeStyle = "rgba(201,162,75,0.22)";
         ctx.beginPath();
-        ctx.moveTo(cx - R, cy);
-        ctx.lineTo(cx + R, cy);
-        ctx.moveTo(cx, cy - R);
-        ctx.lineTo(cx, cy + R);
+        ctx.moveTo(gx0, cy);
+        ctx.lineTo(gx1, cy);
+        ctx.moveTo(cx, gy0);
+        ctx.lineTo(cx, gy1);
         ctx.stroke();
-        if (state.guides.frame) {
-          ctx.strokeStyle = "rgba(139,144,160,0.22)";
-          ctx.strokeRect(cx - R, cy - R, 2 * R, 2 * R);
-        }
         ctx.restore();
+        if (state.guides.frame) {
+          ctx.strokeStyle = "rgba(139,144,160,0.3)";
+          ctx.lineWidth = 1 * lwMul;
+          ctx.strokeRect(gx0, gy0, gx1 - gx0, gy1 - gy0);
+        }
       }
       function drawGuidesScreen() {
-        if (ctxGuides) drawGuides(ctxGuides, state.view, 1);
+        if (ctxGuides) drawGuides(ctxGuides, state.view, {});
       }
-      function svgGuides(cx, cy, W, H) {
+      // направляющие в миллиметрах листа (для SVG)
+      function svgGuides(w, h) {
         if (!state.guides.on) return "";
-        const R = Math.min(W, H) / 2 - MARGIN;
-        if (R <= 0) return "";
+        const mg = state.sheet.margin,
+          cx = w / 2,
+          cy = h / 2;
         const ln = (x1, y1, x2, y2, col, op) =>
-          `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${col}" stroke-opacity="${op}" stroke-width="1"/>`;
+          `<line x1="${x1.toFixed(3)}" y1="${y1.toFixed(3)}" x2="${x2.toFixed(3)}" y2="${y2.toFixed(3)}" stroke="${col}" stroke-opacity="${op}" stroke-width="0.15"/>`;
         let s = '<g fill="none">';
         if (state.guides.kind === "grid") {
-          const cells = Math.max(2, state.guides.cells | 0),
-            step = (2 * R) / cells;
-          for (let k = 0; k <= cells * 5; k++) {
-            const op = k % 5 === 0 ? 0.2 : 0.07,
-              o = -R + (k * step) / 5;
-            s += ln(cx + o, cy - R, cx + o, cy + R, "#8b90a0", op);
-            s += ln(cx - R, cy + o, cx + R, cy + o, "#8b90a0", op);
-          }
+          const st = Math.max(1, state.guides.cells);
+          for (let x = cx - Math.floor((cx - mg) / st) * st; x <= w - mg + 1e-6; x += st) s += ln(x, mg, x, h - mg, "#8b90a0", 0.25);
+          for (let y = cy - Math.floor((cy - mg) / st) * st; y <= h - mg + 1e-6; y += st) s += ln(mg, y, w - mg, y, "#8b90a0", 0.25);
         } else {
+          const R = Math.min(w, h) / 2 - mg;
           const rings = Math.max(1, state.guides.rings | 0);
-          for (let k = 1; k <= rings; k++)
-            s += `<circle cx="${cx}" cy="${cy}" r="${((R * k) / rings).toFixed(2)}" stroke="#8b90a0" stroke-opacity="0.18" stroke-width="1"/>`;
+          for (let q = 1; q <= rings; q++)
+            s += `<circle cx="${cx}" cy="${cy}" r="${((R * q) / rings).toFixed(3)}" stroke="#8b90a0" stroke-opacity="0.2" stroke-width="0.15"/>`;
           const rays = Math.max(0, state.guides.rays | 0);
           for (let j = 0; j < rays; j++) {
             const a = (j * TAU) / rays;
-            s += ln(cx, cy, cx + R * Math.cos(a), cy + R * Math.sin(a), "#8b90a0", 0.14);
+            s += ln(cx, cy, cx + R * Math.cos(a), cy + R * Math.sin(a), "#8b90a0", 0.16);
           }
         }
-        s += ln(cx - R, cy, cx + R, cy, "#c9a24b", 0.22);
-        s += ln(cx, cy - R, cx, cy + R, "#c9a24b", 0.22);
+        s += ln(mg, cy, w - mg, cy, "#c9a24b", 0.3) + ln(cx, mg, cx, h - mg, "#c9a24b", 0.3);
         if (state.guides.frame)
-          s += `<rect x="${(cx - R).toFixed(2)}" y="${(cy - R).toFixed(2)}" width="${(2 * R).toFixed(2)}" height="${(2 * R).toFixed(2)}" stroke="#8b90a0" stroke-opacity="0.22" stroke-width="1" fill="none"/>`;
+          s += `<rect x="${mg}" y="${mg}" width="${w - 2 * mg}" height="${h - 2 * mg}" stroke="#8b90a0" stroke-opacity="0.3" stroke-width="0.2" fill="none"/>`;
         return s + "</g>";
       }
 
@@ -1949,19 +2674,23 @@
         L.dt = b.dt;
         L.widths = b.widths;
         L.cfield = b.cfield;
+        L.sim = b.sim;
+        if (L.cut != null && L.cut >= b.pts.length - 1) L.cut = null;
       }
       function repaintAll() {
         recomputeView(state.active);
+        drawGuidesScreen();
         clearDraw();
         for (const L of state.layers) {
           rebuildLayer(L);
           if (L.visible === false) continue;
           const op = L.opacity == null ? 1 : L.opacity;
-          if (L.done)
-            strokePolyline(ctxDraw, L.pts, L.config, null, L.widths, L.cfield, 1, op);
+          if (L.done) strokePolyline(ctxDraw, L.pts, L.config, L.cut, L.widths, L.cfield, 1, op);
           else if (L === state.anim.layer)
             strokePolyline(ctxDraw, L.pts, L.config, state.anim.tIndex, L.widths, L.cfield, 1, op);
         }
+        drawGhost();
+        syncTimeline();
       }
 
       /* ------------------------- Анимация ------------------------------------- */
@@ -1971,6 +2700,7 @@
         if (mode === "inout") return 0.15 + 1.7 * (1 - Math.abs(2 * p - 1));
         return 1;
       }
+      let instrTick = 0;
       function frame(now) {
         if (!state.anim.running) return;
         const layer = state.anim.layer;
@@ -1991,20 +2721,12 @@
         state.anim.lastNow = now;
         const end = Math.min(state.anim.tIndex + step, n - 1);
         if (end > state.anim.tIndex)
-          strokeRange(
-            ctxDraw,
-            layer.pts,
-            state.anim.tIndex,
-            end,
-            layer.config,
-            layer.widths,
-            layer.cfield,
-            1,
-            layer.opacity == null ? 1 : layer.opacity,
-          );
+          strokeRange(ctxDraw, layer.pts, state.anim.tIndex, end, layer.config, layer.widths, layer.cfield, 1,
+            layer.opacity == null ? 1 : layer.opacity);
         state.anim.tIndex = end;
         drawMechanism(layer, end);
         if (state.audio.on && state.audio.active) audioFrame(layer, end);
+        if (++instrTick % 4 === 0) syncTimeline();
         if (end >= n - 1) {
           layer.done = true;
           state.anim.running = false;
@@ -2040,6 +2762,7 @@
           toast("Нет ни одного маятника с ненулевым размахом", true);
           return;
         }
+        state.previewCut = null;
         const cfg = JSON.parse(JSON.stringify(state.active));
         const layer = {
           id: newLayerId(),
@@ -2049,6 +2772,8 @@
           dt: 0,
           widths: null,
           cfield: null,
+          sim: null,
+          cut: null,
           done: false,
           name: nextLayerName(),
           visible: true,
@@ -2057,7 +2782,6 @@
         state.layers.push(layer);
         state.selectedId = layer.id;
         renderLayerList();
-        recomputeView(state.active);
         repaintAll();
         state.anim.layer = layer;
         state.anim.tIndex = 0;
@@ -2074,17 +2798,8 @@
       function finishCurrent() {
         const layer = state.anim.layer;
         if (!layer) return;
-        strokeRange(
-          ctxDraw,
-          layer.pts,
-          state.anim.tIndex,
-          layer.pts.length - 1,
-          layer.config,
-          layer.widths,
-          layer.cfield,
-          1,
-          layer.opacity == null ? 1 : layer.opacity,
-        );
+        strokeRange(ctxDraw, layer.pts, state.anim.tIndex, layer.pts.length - 1, layer.config, layer.widths,
+          layer.cfield, 1, layer.opacity == null ? 1 : layer.opacity);
         layer.done = true;
         state.anim.running = false;
         state.anim.layer = null;
@@ -2094,6 +2809,7 @@
         renderLayerList();
         syncHash();
         audioStop();
+        syncTimeline();
       }
       function pauseResume() {
         if (!state.anim.layer) return;
@@ -2144,9 +2860,9 @@
       }
       function setBackground(c) {
         state.background = c;
-        stage.style.background = c;
         const bg = $("c-bg");
         if (bg) bg.value = c;
+        if (ctxGuides) drawGuidesScreen();
       }
       function historyRestore(snap) {
         historyLock = true;
@@ -2214,6 +2930,7 @@
         audioStop();
         state.layers = [];
         state.selectedId = null;
+        state.previewCut = null;
         resetEditState();
         recomputeView(state.active);
         clearDraw();
@@ -2235,7 +2952,8 @@
         const P = defaultPendulum(kind, r[0], r[1]);
         P.detune = Math.random() < 0.7 ? round2(rand(-8, 8)) : 0;
         P.phase = randInt(0, 359);
-        P.amp = round2(rand(0.45, 1));
+        P.theta0 = round2(rand(5, 14));
+        P.arm = randInt(200, 380);
         P.damp = round2(rand(0.002, 0.012) * 1000) / 1000;
         if (kind === "rot") {
           P.phase2 = pick([90, 90, 60, 120, 270]);
@@ -2260,6 +2978,8 @@
         a.pendulums = pend;
         a.duration = randInt(240, 720);
         a.rotation = Math.random() < 0.3 ? randInt(0, 359) : 0;
+        a.dry = Math.random() < 0.3 ? round2(rand(0.0002, 0.0015) * 10000) / 10000 : 0;
+        a.pen = Math.random() < 0.3 ? round2(rand(0.001, 0.006) * 10000) / 10000 : 0;
         const h = randInt(0, 359);
         a.color.mode = pick(["solid", "solid", "gradient", "envelope"]);
         a.color.solid = hslToHex(h, 62, 62);
@@ -2267,63 +2987,50 @@
         a.color.hueSpan = pick([120, 200, 300, -240]);
         a.calligraphy = Math.random() < 0.3 ? round2(rand(0.3, 0.9)) : 0;
         a.fade = round2(rand(0, 0.6));
-        a.lineWidth = round2(rand(0.4, 1.1));
-        a.symmetry = {
-          count: Math.random() < 0.18 ? randInt(2, 6) : 1,
-          mirror: Math.random() < 0.15,
-        };
+        a.lineWidth = round2(rand(0.15, 0.45));
+        a.symmetry = { count: Math.random() < 0.18 ? randInt(2, 6) : 1, mirror: Math.random() < 0.15 };
         syncUIFromActive();
         onActiveChanged();
       }
 
       /* ------------------------- Экспорт / импорт ----------------------------- */
-      function exportPNG() {
-        const transparent = $("chk-transparent").checked;
-        const mult = clamp(+($("sel-pngscale").value || 1), 1, 4);
-        if (mult <= 1) {
-          const tmp = document.createElement("canvas");
-          tmp.width = cDraw.width;
-          tmp.height = cDraw.height;
-          const tctx = tmp.getContext("2d");
-          if (!transparent) {
-            tctx.fillStyle = state.background;
-            tctx.fillRect(0, 0, tmp.width, tmp.height);
-          }
-          if (state.guides.on && $("chk-guides-export").checked)
-            tctx.drawImage(cGuides, 0, 0);
-          tctx.drawImage(cDraw, 0, 0);
-          downloadURL(tmp.toDataURL("image/png"), "harmonograph.png");
-          return;
+      // лист целиком в выбранном dpi; линии — в своих миллиметрах
+      function renderSheetCanvas(dpi, transparent, withGuides) {
+        const { w, h } = sheetDims();
+        let pxmm = dpi / 25.4;
+        const lim = Math.min(16000 / Math.max(w, h), Math.sqrt(120e6 / (w * h)));
+        let reduced = false;
+        if (pxmm > lim) {
+          pxmm = lim;
+          reduced = true;
         }
+        const W = Math.round(w * pxmm),
+          H = Math.round(h * pxmm);
+        const cvs = document.createElement("canvas");
+        cvs.width = W;
+        cvs.height = H;
+        const ctx = cvs.getContext("2d");
         const sv = state.view;
-        const tmp = document.createElement("canvas");
-        tmp.width = Math.round(sv.W * mult);
-        tmp.height = Math.round(sv.H * mult);
-        const tctx = tmp.getContext("2d");
-        if (!transparent) {
-          tctx.fillStyle = state.background;
-          tctx.fillRect(0, 0, tmp.width, tmp.height);
-        }
-        state.view = {
-          W: sv.W * mult,
-          H: sv.H * mult,
-          scale: sv.scale * mult,
-          cx: sv.cx * mult,
-          cy: sv.cy * mult,
-        };
+        state.view = { W, H, scale: pxmm, cx: W / 2, cy: H / 2, k: sv.k, sw: w, sh: h };
         try {
-          if (state.guides.on && $("chk-guides-export").checked)
-            drawGuides(tctx, state.view, mult);
+          drawGuides(ctx, state.view, { paper: !transparent, guides: withGuides, lwMul: pxmm / 4 });
           for (const L of state.layers) {
             if (L.visible === false) continue;
             const b = buildPoints(L.config);
-            strokePolyline(tctx, b.pts, L.config, null, b.widths, b.cfield, mult,
-              L.opacity == null ? 1 : L.opacity);
+            const upto = L.cut == null ? null : L.cut;
+            strokePolyline(ctx, b.pts, L.config, upto, b.widths, b.cfield, 1, L.opacity == null ? 1 : L.opacity);
           }
         } finally {
           state.view = sv;
         }
-        downloadURL(tmp.toDataURL("image/png"), "harmonograph@" + mult + "x.png");
+        return { cvs, dpi: Math.round(pxmm * 25.4), reduced };
+      }
+      function exportPNG() {
+        if (state.anim.layer) finishCurrent();
+        const dpi = +($("sel-dpi").value || 150);
+        const r = renderSheetCanvas(dpi, $("chk-transparent").checked, $("chk-guides-export").checked);
+        downloadURL(r.cvs.toDataURL("image/png"), `harmonograph-${state.sheet.format}-${r.dpi}dpi.png`);
+        if (r.reduced) toast(`Слишком большой лист для ${dpi} dpi — сохранено в ${r.dpi} dpi`, true);
       }
       const SVG_MAX = 9000;
       function symCopies(cfg) {
@@ -2349,58 +3056,130 @@
           s += ` L ${pts[i][0].toFixed(2)} ${pts[i][1].toFixed(2)}`;
         return s;
       }
+      // точки слоя в миллиметрах листа (начало — левый верхний угол), до отреза
+      function layerMM(L, copy, stride) {
+        const sim = L.sim || simulate(L.config);
+        const { w, h } = sheetDims(),
+          k = state.view.k;
+        const end = L.cut == null ? sim.N : L.cut;
+        const co = Math.cos(copy.rot),
+          si = Math.sin(copy.rot);
+        const out = [];
+        for (let i = 0; i <= end; i += stride) {
+          let x = sim.X[i] * k,
+            y = -sim.Y[i] * k;
+          if (copy.mir) x = -x;
+          out.push([w / 2 + x * co - y * si, h / 2 + x * si + y * co]);
+        }
+        if ((end % stride) !== 0) {
+          let x = sim.X[end] * k,
+            y = -sim.Y[end] * k;
+          if (copy.mir) x = -x;
+          out.push([w / 2 + x * co - y * si, h / 2 + x * si + y * co]);
+        }
+        return out;
+      }
+      function pathMM(pts, a, b) {
+        let s = `M${pts[a][0].toFixed(3)} ${pts[a][1].toFixed(3)}`;
+        for (let i = a + 1; i <= b; i++) s += `L${pts[i][0].toFixed(3)} ${pts[i][1].toFixed(3)}`;
+        return s;
+      }
       function exportSVG() {
-        const { W, H, cx, cy } = state.view;
+        if (state.anim.layer) finishCurrent();
+        const { w, h } = sheetDims();
         const parts = [
-          `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`,
+          `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}">`,
         ];
-        if (!$("chk-transparent").checked)
-          parts.push(`<rect width="100%" height="100%" fill="${state.background}"/>`);
-        if (state.guides.on && $("chk-guides-export").checked)
-          parts.push(svgGuides(cx, cy, W, H));
+        if (!$("chk-transparent").checked) parts.push(`<rect width="${w}" height="${h}" fill="${state.background}"/>`);
+        if (state.guides.on && $("chk-guides-export").checked) parts.push(svgGuides(w, h));
         for (const L of state.layers) {
           if (L.visible === false) continue;
-          const src = L.pts,
-            cfg = L.config;
+          if (!L.sim) rebuildLayer(L);
+          const cfg = L.config,
+            n = L.pts.length;
           const op = L.opacity == null ? 1 : L.opacity;
-          if (op < 1) parts.push(`<g opacity="${op.toFixed(3)}">`);
-          const stride = Math.max(1, Math.ceil((src.length - 1) / SVG_MAX));
+          parts.push(`<g${op < 1 ? ` opacity="${op.toFixed(3)}"` : ""}>`);
+          const stride = Math.max(1, Math.ceil(n / 9000));
           const cap = `fill="none" stroke-linejoin="round" stroke-linecap="round"`;
           for (const c of symCopies(cfg)) {
-            const pts = [];
-            for (let i = 0; i < src.length; i += stride) pts.push(xform(src[i], c, cx, cy));
-            const n = pts.length;
-            if (n < 2) continue;
+            const pts = layerMM(L, c, stride);
+            const m = pts.length;
+            if (m < 2) continue;
             if (cfg.color.mode === "solid" && !(cfg.calligraphy > 0) && !(cfg.fade > 0)) {
-              parts.push(
-                `<path d="${pathD(pts, 0, n - 1)}" stroke="${cfg.color.solid}" stroke-width="${cfg.lineWidth}" ${cap}/>`,
-              );
+              parts.push(`<path d="${pathMM(pts, 0, m - 1)}" stroke="${cfg.color.solid}" stroke-width="${cfg.lineWidth}" ${cap}/>`);
             } else {
-              const step = Math.max(2, Math.floor((n - 1) / 160));
-              for (let a = 0; a < n - 1; a += step) {
-                const b = Math.min(a + step, n - 1),
-                  mid = ((a + b) >> 1) * stride;
-                const col = colorAt(cfg, mid, src.length, L.cfield);
-                const w = L.widths
-                  ? L.widths[Math.min(mid, L.widths.length - 1)]
-                  : cfg.lineWidth;
-                const al = alphaAt(cfg, mid, src.length);
+              const step = Math.max(2, Math.floor((m - 1) / 180));
+              for (let a = 0; a < m - 1; a += step) {
+                const b = Math.min(a + step, m - 1),
+                  mid = Math.min(((a + b) >> 1) * stride, n - 1);
+                const col = colorAt(cfg, mid, n, L.cfield);
+                const wd = L.widths ? L.widths[Math.min(mid, L.widths.length - 1)] : cfg.lineWidth;
+                const al = alphaAt(cfg, mid, n);
                 parts.push(
-                  `<path d="${pathD(pts, a, b)}" stroke="${col}" stroke-width="${w.toFixed(2)}"${al < 1 ? ` stroke-opacity="${al.toFixed(3)}"` : ""} ${cap}/>`,
+                  `<path d="${pathMM(pts, a, b)}" stroke="${col}" stroke-width="${wd.toFixed(3)}"${al < 1 ? ` stroke-opacity="${al.toFixed(3)}"` : ""} ${cap}/>`,
                 );
               }
             }
           }
-          if (op < 1) parts.push("</g>");
+          parts.push("</g>");
         }
         parts.push("</svg>");
         downloadBlob(parts.join("\n"), "harmonograph.svg", "image/svg+xml");
       }
+      // для перьевого плоттера: одна непрерывная линия на копию, без заливок и прозрачности,
+      // точки прорежены до шага ≥ 0,05 мм, каждый слой — слой Inkscape (смена пера)
+      function exportPlotterSVG() {
+        if (state.anim.layer) finishCurrent();
+        const { w, h } = sheetDims();
+        const MIN_STEP = 0.05;
+        const parts = [
+          `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}">`,
+        ];
+        let total = 0,
+          npts = 0,
+          nl = 0;
+        state.layers.forEach((L, li) => {
+          if (L.visible === false) return;
+          if (!L.sim) rebuildLayer(L);
+          nl++;
+          const cfg = L.config;
+          const col = cfg.color.mode === "solid" ? cfg.color.solid : "#000000";
+          parts.push(
+            `<g inkscape:groupmode="layer" inkscape:label="${escapeHtml((li + 1) + " " + (L.name || "Слой"))}" id="layer${li + 1}">`,
+          );
+          for (const c of symCopies(cfg)) {
+            const raw = layerMM(L, c, 1);
+            if (raw.length < 2) continue;
+            const pts = [raw[0]];
+            for (let i = 1; i < raw.length; i++) {
+              const p = pts[pts.length - 1],
+                d = Math.hypot(raw[i][0] - p[0], raw[i][1] - p[1]);
+              if (d >= MIN_STEP || i === raw.length - 1) {
+                pts.push(raw[i]);
+                total += d;
+              }
+            }
+            npts += pts.length;
+            parts.push(
+              `<path d="${pathMM(pts, 0, pts.length - 1)}" fill="none" stroke="${col}" stroke-width="${cfg.lineWidth}" stroke-linecap="round" stroke-linejoin="round"/>`,
+            );
+          }
+          parts.push("</g>");
+        });
+        parts.push("</svg>");
+        if (!nl) {
+          toast("Нечего выгружать — начертите хотя бы один слой");
+          return;
+        }
+        downloadBlob(parts.join("\n"), `harmonograph-plotter-${state.sheet.format}.svg`, "image/svg+xml");
+        toast(`Плоттер: ${nl} слоёв, ${npts.toLocaleString("ru-RU")} точек, путь пера ≈ ${ruNum(total / 1000, 1)} м`);
+      }
       function compositionData() {
         return {
           app: "harmonograph",
-          version: 1,
+          version: 2,
           background: state.background,
+          sheet: { ...state.sheet },
           layers: state.layers.map(layerRecord),
         };
       }
@@ -2424,8 +3203,8 @@
           return;
         }
         clearAll({ history: false });
-        if (data.background && /^#[0-9a-fA-F]{6}$/.test(data.background))
-          setBackground(data.background);
+        if (data.background && /^#[0-9a-fA-F]{6}$/.test(data.background)) setBackground(data.background);
+        if (data.sheet) applySheet(data.sheet);
         for (const item of data.layers) {
           const cfg = validateConfig(item.config);
           if (!cfg) continue;
@@ -2437,11 +3216,10 @@
             dt: 0,
             widths: null,
             cfield: null,
+            sim: null,
+            cut: null,
             done: true,
-            name:
-              typeof item.name === "string" && item.name
-                ? item.name.slice(0, 60)
-                : nextLayerName(),
+            name: typeof item.name === "string" && item.name ? item.name.slice(0, 60) : nextLayerName(),
             visible: item.visible !== false,
             opacity: item.opacity == null ? 1 : clamp(+item.opacity, 0, 1),
           });
@@ -2458,16 +3236,21 @@
         if (!isFinite(v)) v = def;
         return clamp(v, lo, hi);
       }
-      function validatePendulum(P) {
+      function validatePendulum(P, legacy) {
         if (!P || typeof P !== "object") return null;
         const kind = ["x", "y", "rot"].includes(P.kind) ? P.kind : "x";
+        // версия 1: размах задавался долей «amp» — переводим в угол
+        const theta0 = P.theta0 != null ? P.theta0 : legacy && P.amp != null ? 10 * P.amp : 10;
         return {
           kind,
           carrier: P.carrier === "table" ? "table" : "pen",
+          tune: P.tune === "weight" ? "weight" : "ratio",
           p: Math.round(num(P.p, 1, 1, 32)),
           q: Math.round(num(P.q, 1, 1, 32)),
           detune: num(P.detune, 0, -100, 100),
-          amp: num(P.amp, 1, 0, 1),
+          h: num(P.h, 990, 20, 3000),
+          theta0: num(theta0, 10, 0, 40),
+          arm: num(P.arm, 300, 20, 800),
           phase: num(P.phase, 0, 0, 360),
           phase2: num(P.phase2, 90, 0, 360),
           ecc: num(P.ecc, 1, 0, 1),
@@ -2476,23 +3259,29 @@
       }
       function validateConfig(c) {
         if (!c || typeof c !== "object") return null;
+        const legacy = c.v !== 2;
         const pend = (Array.isArray(c.pendulums) ? c.pendulums : [])
           .slice(0, 4)
-          .map(validatePendulum)
+          .map((P) => validatePendulum(P, legacy))
           .filter(Boolean);
         if (!pend.length) return null;
         const cc = c.color || {};
         const ns = c.symmetry || {};
         return {
+          v: 2,
+          model: c.model === "ideal" ? "ideal" : legacy ? "ideal" : "phys",
           T0: num(c.T0, 2, 0.5, 6),
           duration: num(c.duration, 420, 20, 2400),
           rotation: num(c.rotation, 0, 0, 360),
+          ballR: num(c.ballR, 40, 5, 120),
+          ampCorr: !!c.ampCorr,
+          dry: num(c.dry, 0, 0, 0.005),
+          pen: num(c.pen, 0, 0, 0.02),
           pendulums: pend,
-          lineWidth: num(c.lineWidth, 0.7, 0.2, 6),
+          // версия 1 мерила перо в экранных пикселях
+          lineWidth: legacy ? clamp(num(c.lineWidth, 0.7, 0.2, 6) * 0.4, 0.05, 2) : num(c.lineWidth, 0.3, 0.05, 2),
           color: {
-            mode: ["gradient", "velocity", "curvature", "envelope"].includes(cc.mode)
-              ? cc.mode
-              : "solid",
+            mode: ["gradient", "velocity", "curvature", "envelope"].includes(cc.mode) ? cc.mode : "solid",
             solid: /^#[0-9a-fA-F]{6}$/.test(cc.solid || "") ? cc.solid : "#c9a24b",
             hueStart: num(cc.hueStart, 30, 0, 360),
             hueSpan: num(cc.hueSpan, 200, -720, 720),
@@ -2501,10 +3290,7 @@
           },
           calligraphy: num(c.calligraphy, 0, 0, 1),
           fade: num(c.fade, 0, 0, 0.95),
-          symmetry: {
-            count: Math.round(num(ns.count, 1, 1, 12)),
-            mirror: !!ns.mirror,
-          },
+          symmetry: { count: Math.round(num(ns.count, 1, 1, 12)), mirror: !!ns.mirror },
         };
       }
       function downloadURL(url, name) {
@@ -2600,10 +3386,12 @@
         rec.canvas = cvs;
         rec.ctx = cx;
         rec.chunks = [];
+        const desk = getComputedStyle(document.body).getPropertyValue("--desk").trim() || "#08090d";
         const compose = () => {
-          cx.fillStyle = state.background;
+          cx.fillStyle = desk;
           cx.fillRect(0, 0, cvs.width, cvs.height);
-          if (state.guides.on) cx.drawImage(cGuides, 0, 0);
+          cx.drawImage(cGuides, 0, 0);
+          cx.drawImage(cGhost, 0, 0);
           cx.drawImage(cDraw, 0, 0);
           if (state.anim.showMech || state.live.on) cx.drawImage(cOver, 0, 0);
           rec.raf = requestAnimationFrame(compose);
@@ -2616,7 +3404,7 @@
         }
         let recorder;
         try {
-          recorder = new MediaRecorder(stream, { mimeType: pickMime() });
+          recorder = new MediaRecorder(stream, { mimeType: pickMime(), videoBitsPerSecond: 8e6 });
         } catch (e) {
           recorder = new MediaRecorder(stream);
         }
@@ -2635,9 +3423,8 @@
         };
         rec.recorder = recorder;
         rec.active = true;
-        recorder.start();
+        recorder.start(250);
         syncRecButton();
-        toast("Идёт запись…");
       }
       function stopRecording() {
         const rec = state.rec;
@@ -2655,6 +3442,7 @@
         const b = $("btn-rec");
         b.textContent = state.rec.active ? "■ Стоп записи" : "● Записать WebM";
         b.classList.toggle("ghost-danger", state.rec.active);
+        $("rec-ind").classList.toggle("on", state.rec.active);
       }
 
       /* ============================================================================
@@ -2720,15 +3508,17 @@
           A.traceGain = null;
         }
       }
-      function voiceFreq(P) {
+      // голос подвеса: базовая нота × (частота подвеса × T₀); при «измеренной» частоте
+      // слышно, как нелинейный маятник чуть повышается по мере затухания
+      function voiceFreq(P, fNow, T0) {
         const A = state.audio;
-        let r = (P.src.p / P.src.q) * Math.pow(2, (P.src.detune || 0) / 1200);
+        let r = (fNow || P.fs) * T0;
         if (A.temper) r = Math.pow(2, Math.round(12 * Math.log2(r)) / 12);
         return clamp(A.f0 * r, 20, 5000);
       }
       function audioStart(layer) {
         const A = state.audio;
-        if (!A.on || !ensureAudio()) return;
+        if (!A.on || !ensureAudio() || !layer.sim) return;
         audioStopVoices();
         A.active = true;
         A.lastTick = -1;
@@ -2737,20 +3527,21 @@
         A.master.gain.cancelScheduledValues(now);
         A.master.gain.setValueAtTime(Math.max(0.0001, A.master.gain.value), now);
         A.master.gain.linearRampToValueAtTime(A.volume, now + 0.12);
+        const m = layer.sim.m;
         if (A.mode === "chord") {
-          const sum = layer.meta.pends.reduce((s, P) => s + P.amp, 0) || 1;
-          for (const P of layer.meta.pends) {
+          const sum = m.pends.reduce((s, P) => s + P.A, 0) || 1;
+          m.pends.forEach((P, j) => {
             const osc = ctx.createOscillator();
             osc.type = A.wave;
-            osc.frequency.value = voiceFreq(P);
+            osc.frequency.value = voiceFreq(P, null, layer.config.T0);
             const g = ctx.createGain();
             g.gain.value = 0;
             osc.connect(g);
             g.connect(A.master);
             osc.start(now);
-            g.gain.linearRampToValueAtTime(P.amp / sum, now + 0.12);
-            A.nodes.push({ osc, gain: g, P, w: P.amp / sum });
-          }
+            g.gain.linearRampToValueAtTime(P.A / sum, now + 0.12);
+            A.nodes.push({ osc, gain: g, P, j, w: P.A / sum });
+          });
         } else if (A.mode === "trace") {
           const osc = ctx.createOscillator();
           osc.type = A.wave;
@@ -2798,32 +3589,30 @@
       }
       function audioFrame(layer, idx) {
         const A = state.audio;
-        if (!A.ctx || !A.active) return;
-        const pen = layer.pts[idx],
+        if (!A.ctx || !A.active || !layer.sim) return;
+        const sim = layer.sim,
+          pen = layer.pts[idx],
           now = A.ctx.currentTime,
-          t = idx * layer.dt;
+          t = idx * sim.dt;
         if (A.pan)
-          A.pan.pan.setTargetAtTime(
-            clamp((pen[0] - state.view.cx) / (state.view.W / 2 || 1), -1, 1),
-            now,
-            0.03,
-          );
+          A.pan.pan.setTargetAtTime(clamp((pen[0] - state.view.cx) / (state.view.W / 2 || 1), -1, 1), now, 0.03);
         if (A.mode === "chord") {
-          for (const v of A.nodes) v.gain.gain.setTargetAtTime(v.w * Math.exp(-v.P.d * t), now, 0.05);
+          for (const v of A.nodes) {
+            const a0 = sim.amp[v.j][0] || 1;
+            v.gain.gain.setTargetAtTime(v.w * (sim.amp[v.j][idx] / a0), now, 0.05);
+            v.osc.frequency.setTargetAtTime(voiceFreq(v.P, measFreq(sim, v.j, t), layer.config.T0), now, 0.1);
+          }
         } else if (A.mode === "trace" && A.traceOsc) {
-          const rad = Math.hypot(pen[0] - state.view.cx, pen[1] - state.view.cy) / (state.view.scale || 1);
-          A.traceOsc.frequency.setTargetAtTime(
-            A.f0 * (1 + 2 * clamp(rad / (layer.meta.maxR || 1), 0, 1)),
-            now,
-            0.02,
-          );
-          A.traceGain.gain.setTargetAtTime(0.8 * envelopeAt(layer.meta, t) + 0.05, now, 0.05);
+          const rad = Math.hypot(sim.X[idx], sim.Y[idx]) / (sim.maxAbs || 1);
+          A.traceOsc.frequency.setTargetAtTime(A.f0 * (1 + 2 * clamp(rad, 0, 1)), now, 0.02);
+          A.traceGain.gain.setTargetAtTime(0.8 * sim.env[idx] + 0.05, now, 0.05);
         } else if (A.mode === "ticks") {
-          const P = layer.meta.pends[0];
-          const k = Math.floor(t * P.f);
+          const c = sim.cross[0] || [];
+          let k = 0;
+          while (k < c.length && c[k] <= t) k++;
           if (k > A.lastTick) {
             A.lastTick = k;
-            playTick(envelopeAt(layer.meta, t));
+            if (k > 0) playTick(sim.env[idx]);
           }
         }
       }
@@ -2880,30 +3669,49 @@
    UI: генерация контролов и связывание
    ========================================================================== */
       const GLOBAL_PARAMS = [
-        { key: "T0", label: "Базовый период T₀", min: 0.5, max: 6, step: 0.05, fmt: (v) => ruNum(v, 2) + " с" },
-        { key: "duration", label: "Длительность черчения", min: 20, max: 2400, step: 10, fmt: (v) => v + " с" },
-        { key: "rotation", label: "Поворот листа", min: 0, max: 360, step: 1, fmt: (v) => v + "°" },
-        { key: "lineWidth", label: "Толщина пера", min: 0.2, max: 6, step: 0.05, fmt: (v) => ruNum(v, 2) },
+        { key: "T0", label: "Базовый период T₀", min: 0.5, max: 6, step: 0.05, fmt: (v) => ruNum(v, 2) + " с",
+          tip: "Период маятника с отношением 1:1. Частота подвеса p:q = (p/q)/T₀. При T₀ = 2 с груз висит почти в метре от оси" },
+        { key: "duration", label: "Длительность черчения", min: 20, max: 2400, step: 10, fmt: (v) => v + " с",
+          tip: "Сколько секунд маятников длится рисунок" },
+        { key: "rotation", label: "Поворот листа", min: 0, max: 360, step: 1, fmt: (v) => v + "°",
+          tip: "Лист повёрнут относительно осей подвесов" },
+        { key: "ballR", label: "Радиус груза r", min: 5, max: 120, step: 1, fmt: (v) => v + " мм",
+          tip: "Груз — шар: I = m(h² + 2r²/5). Чем больше шар, тем ниже его надо подвесить для той же частоты" },
+        { key: "dry", label: "Сухое трение в осях μ", min: 0, max: 0.005, step: 0.0001, fmt: (v) => (v ? ruNum(v, 4) + " рад/с²" : "нет"),
+          tip: "Кулоново трение в подшипниках: θ″ += −μ·sgn θ′. Размах падает не экспоненциально, а на 4μ/ω² за период — и маятник останавливается за конечное время" },
+        { key: "pen", label: "Трение пера о бумагу", min: 0, max: 0.02, step: 0.0005, fmt: (v) => (v ? ruNum(v, 4) + " рад/с²" : "нет"),
+          tip: "Сила постоянной величины против скорости пера относительно листа (на плече 300 мм). Действует сразу на все подвесы и связывает их" },
       ];
       const GRAD_PARAMS = [
-        { path: "hueStart", label: "Hue старт", min: 0, max: 360, step: 1, fmt: (v) => v + "°" },
-        { path: "hueSpan", label: "Hue диапазон", min: -720, max: 720, step: 1, fmt: (v) => v + "°" },
+        { path: "hueStart", label: "Hue старт", min: 0, max: 360, step: 1, fmt: (v) => v + "°", tip: "Оттенок в начале шкалы" },
+        { path: "hueSpan", label: "Hue диапазон", min: -720, max: 720, step: 1, fmt: (v) => v + "°", tip: "На сколько градусов оттенка проворачивается шкала" },
         { path: "sat", label: "Насыщенность", min: 0, max: 100, step: 1, fmt: (v) => v + "%" },
         { path: "light", label: "Светлота", min: 0, max: 100, step: 1, fmt: (v) => v + "%" },
       ];
       const PEND_FIELDS = {
-        detune: { label: "Расстройка", min: -50, max: 50, step: 0.1, fmt: (v) => (v > 0 ? "+" : "") + ruNum(v, 1) + " ц" },
-        amp: { label: "Размах", min: 0, max: 1, step: 0.01, fmt: (v) => Math.round(v * 100) + "%" },
-        phase: { label: "Фаза φ", min: 0, max: 360, step: 1, fmt: (v) => v + "°" },
-        damp: { label: "Затухание d", min: 0, max: 0.05, step: 0.0005, fmt: (v) => ruNum(v, 4) + " 1/с" },
-        phase2: { label: "Сдвиг фаз X↔Y φ₂", min: 0, max: 360, step: 1, fmt: (v) => v + "°" },
-        ecc: { label: "Эллиптичность ε", min: 0, max: 1, step: 0.01, fmt: (v) => ruNum(v, 2) },
+        detune: { label: "Расстройка", min: -50, max: 50, step: 0.1, fmt: (v) => (v > 0 ? "+" : "") + ruNum(v, 1) + " ц",
+          tip: "Сдвиг частоты от p:q в центах (1200·log₂). Даёт поворот фигуры с частотой |b·fX − a·fY|" },
+        h: { label: "Груз: расстояние h от оси", min: 50, max: 2500, step: 0.5, fmt: (v) => ruNum(v, 1) + " мм",
+          tip: "Центр шара на расстоянии h от оси; κ = g·h/(h² + 2r²/5). Ниже груз — медленнее маятник" },
+        theta0: { label: "Начальный размах θ₀", min: 0.5, max: 35, step: 0.1, fmt: (v) => ruNum(v, 1) + "°",
+          tip: "Наибольший угол в начале. Период растёт с размахом: T ≈ T₀(1 + θ₀²/16); при 10° это около 3 центов" },
+        arm: { label: "Плечо a", min: 20, max: 800, step: 1, fmt: (v) => v + " мм",
+          tip: "Перо или стол смещаются на a·sin θ. Размах на листе = a·sin θ₀" },
+        phase: { label: "Фаза φ", min: 0, max: 360, step: 1, fmt: (v) => v + "°",
+          tip: "Начальная фаза: θ(0) = θ₀·sin φ, θ′(0) = θ₀·ω·cos φ" },
+        damp: { label: "Затухание d", min: 0, max: 0.05, step: 0.0005, fmt: (v) => ruNum(v, 4) + " 1/с",
+          tip: "Вязкое трение: θ″ += −2d·θ′, размах ∝ e^(−d·t)" },
+        phase2: { label: "Сдвиг фаз X↔Y φ₂", min: 0, max: 360, step: 1, fmt: (v) => v + "°",
+          tip: "Круговой подвес: 90° — груз ходит по кругу/эллипсу, 0° и 180° — качается по прямой" },
+        ecc: { label: "Эллиптичность ε", min: 0, max: 1, step: 0.01, fmt: (v) => ruNum(v, 2),
+          tip: "Отношение размахов круговых колебаний по y и по x" },
       };
       const refs = {};
 
       function makeField(container, label, cfg, getVal, setVal, onChange) {
         const wrap = document.createElement("div");
         wrap.className = "field";
+        if (cfg.tip) wrap.title = cfg.tip;
         const lab = document.createElement("label");
         const span = document.createElement("span");
         span.textContent = label;
@@ -2962,7 +3770,7 @@
         });
         numEl.addEventListener("blur", reflect);
         reflect();
-        return { reflect, range, num: numEl, val, cfg };
+        return { reflect, range, num: numEl, val, cfg, wrap };
       }
       function makeSeg(options, current, onPick, small) {
         const seg = document.createElement("div");
@@ -2995,6 +3803,25 @@
       }
 
       // --- список маятников ---
+      function pendInfoText(P) {
+        const cfg = state.active,
+          I = pendInfo(cfg, P);
+        const lines = [];
+        lines.push(
+          `f₀ <b>${ruNum(I.fs, 4)}</b> Гц` +
+            (P.kind === "rot" ? "" : ` · при θ₀ <b>${ruNum(I.fa, 4)}</b>`) +
+            ` · T₀ ${ruNum(1 / I.fs, 3)} с`,
+        );
+        lines.push(`груз h <b>${ruNum(I.h, 1)}</b> мм · ℓ ${ruNum(I.lEq, 1)} мм · на листе ±${ruNum(I.A, 1)} мм`);
+        if (P.tune === "weight") {
+          const base = 1 / cfg.T0,
+            fr = nearestFrac(I.fs / base, 16);
+          lines.push(`к 1:1 это ≈ <b>${fr.a}:${fr.b}</b> ${fr.cents >= 0 ? "+" : "−"}${ruNum(Math.abs(fr.cents), 1)} ц`);
+        }
+        if (!I.reachable)
+          lines.push(`<span class="bad">с шаром r = ${cfg.ballR} мм такая частота недостижима — груз поднят до предела</span>`);
+        return lines.join("<br>");
+      }
       function renderPendulums() {
         const box = $("pend-list");
         box.innerHTML = "";
@@ -3006,10 +3833,10 @@
           head.className = "harm-head";
           const ttl = document.createElement("span");
           ttl.innerHTML = "Маятник " + (idx + 1) + ' <span class="pend-kind"></span>';
+          ttl.style.color = PEND_COLORS[idx % 4];
           const kindEl = ttl.querySelector(".pend-kind");
           const setKindLabel = () =>
-            (kindEl.textContent =
-              "· " + kindLabel(P.kind) + (P.carrier === "table" ? " · стол" : " · перо"));
+            (kindEl.textContent = "· " + kindLabel(P.kind) + (P.carrier === "table" ? " · стол" : " · перо"));
           setKindLabel();
           const del = iconBtn("✕", "Удалить маятник", "del");
           del.addEventListener("click", () => {
@@ -3023,39 +3850,52 @@
           });
           head.append(ttl, del);
           wrap.appendChild(head);
+          const info = document.createElement("div");
+          info.className = "pend-info";
+          wrap.appendChild(info);
+          const refreshInfo = () => (info.innerHTML = pendInfoText(P));
+          refreshInfo();
+          const changed = () => {
+            refreshInfo();
+            onActiveChanged();
+          };
 
           const f1 = document.createElement("div");
           f1.className = "field";
+          f1.title = "Боковой маятник качается в одной плоскости; круговой (сферический) — в двух";
           f1.appendChild(
-            makeSeg(
-              [["x", "Боковой X"], ["y", "Боковой Y"], ["rot", "Круговой"]],
-              P.kind,
-              (v) => {
-                P.kind = v;
-                renderPendulums();
-                onActiveChanged();
-              },
-              true,
-            ),
+            makeSeg([["x", "Боковой X"], ["y", "Боковой Y"], ["rot", "Круговой"]], P.kind, (v) => {
+              P.kind = v;
+              renderPendulums();
+              onActiveChanged();
+            }, true),
           );
           wrap.appendChild(f1);
           const f2 = document.createElement("div");
           f2.className = "field";
+          f2.title = "Подвес ведёт перо или стол с листом; стол движется навстречу, поэтому его вклад со знаком «−»";
           f2.appendChild(
-            makeSeg(
-              [["pen", "Ведёт перо"], ["table", "Ведёт стол"]],
-              P.carrier,
-              (v) => {
-                P.carrier = v;
-                setKindLabel();
-                onActiveChanged();
-              },
-              true,
-            ),
+            makeSeg([["pen", "Ведёт перо"], ["table", "Ведёт стол"]], P.carrier, (v) => {
+              P.carrier = v;
+              setKindLabel();
+              onActiveChanged();
+            }, true),
           );
           wrap.appendChild(f2);
+          const f3 = document.createElement("div");
+          f3.className = "field";
+          f3.title = "По отношению — груз ставится сам так, чтобы частота была (p/q)/T₀; грузом — вы двигаете груз, а приборы показывают, к какой дроби это близко";
+          f3.appendChild(
+            makeSeg([["ratio", "Настройка по p:q"], ["weight", "Двигать груз"]], P.tune, (v) => {
+              if (v === "weight" && P.tune !== "weight") P.h = round2(pendInfo(state.active, P).h);
+              P.tune = v;
+              renderPendulums();
+              onActiveChanged();
+            }, true),
+          );
+          wrap.appendChild(f3);
 
-          // отношение частот p:q
+          // отношение p:q (цель настройки)
           const rr = document.createElement("div");
           rr.className = "ratio-row";
           const sel = document.createElement("select");
@@ -3093,16 +3933,14 @@
             P.p = a;
             P.q = b;
             syncRatio();
-            onActiveChanged();
+            changed();
           });
           const onNum = () => {
-            const a = Math.round(clamp(+ip.value || 1, 1, 32)),
-              b = Math.round(clamp(+iq.value || 1, 1, 32));
-            P.p = a;
-            P.q = b;
-            const key = a + ":" + b;
+            P.p = Math.round(clamp(+ip.value || 1, 1, 32));
+            P.q = Math.round(clamp(+iq.value || 1, 1, 32));
+            const key = P.p + ":" + P.q;
             sel.value = RATIOS.some((r) => r[0] + ":" + r[1] === key) ? key : "";
-            onActiveChanged();
+            changed();
           };
           ip.addEventListener("input", onNum);
           iq.addEventListener("input", onNum);
@@ -3112,51 +3950,110 @@
           syncRatio();
           const rl = document.createElement("div");
           rl.className = "field";
+          rl.title = "Частота подвеса = (p/q)/T₀; например, 3:2 к подвесу 1:1 — квинта";
           const rlab = document.createElement("label");
-          rlab.innerHTML = "<span>Частота: T₀-база × p/q</span>";
+          rlab.innerHTML = P.tune === "weight" ? "<span>Цель для «подстроить»: p : q</span>" : "<span>Частота: (p : q) / T₀</span>";
           rl.append(rlab, rr);
           wrap.appendChild(rl);
 
-          const keys = ["detune", "amp", "phase", "damp"];
+          const keys = [];
+          if (P.tune === "weight") {
+            const hf = makeField(wrap, PEND_FIELDS.h.label, PEND_FIELDS.h, () => P.h, (v) => (P.h = v), changed);
+            const row = document.createElement("div");
+            row.className = "row";
+            row.style.margin = "-4px 0 11px";
+            const bt = document.createElement("button");
+            bt.className = "mini-btn";
+            bt.style.flex = "1";
+            bt.textContent = "Подстроить груз к p : q";
+            bt.title = "Поставить груз так, чтобы частота была (p/q)/T₀ (с учётом размаха, если включена поправка)";
+            bt.addEventListener("click", () => {
+              const wf = weightForFreq(state.active, P, targetFreq(state.active, { ...P, detune: 0 }));
+              P.h = round2(wf.h);
+              hf.reflect();
+              changed();
+              toast(wf.reachable ? `Груз на ${ruNum(P.h, 1)} мм — ровно ${P.p}:${P.q}` : "Недостижимо с таким шаром", !wf.reachable);
+            });
+            row.appendChild(bt);
+            wrap.appendChild(row);
+          } else keys.push("detune");
+          keys.push("theta0", "arm", "phase", "damp");
           if (P.kind === "rot") keys.push("phase2", "ecc");
-          keys.forEach((k) =>
-            makeField(wrap, PEND_FIELDS[k].label, PEND_FIELDS[k], () => P[k], (v) => (P[k] = v)),
-          );
+          keys.forEach((k) => makeField(wrap, PEND_FIELDS[k].label, PEND_FIELDS[k], () => P[k], (v) => (P[k] = v), changed));
           box.appendChild(wrap);
         });
         $("btn-pend-add").disabled = list.length >= 4;
       }
+      function refreshPendInfos() {
+        const rows = $("pend-list").querySelectorAll(".pend-info");
+        state.active.pendulums.forEach((P, i) => {
+          if (rows[i]) rows[i].innerHTML = pendInfoText(P);
+        });
+      }
 
       function buildUI() {
         const gp = $("global-params");
-        GLOBAL_PARAMS.forEach((p) => {
-          refs[p.key] = makeField(gp, p.label, p, () => state.active[p.key], (v) => (state.active[p.key] = v));
+        // модель
+        const mf = document.createElement("div");
+        mf.className = "field";
+        mf.title = "Физическая — уравнения маятника с sin θ, шаром на стержне и трением (RK4). Идеальная — затухающие синусы, как в учебнике";
+        refs.modelSeg = makeSeg([["phys", "Физическая модель"], ["ideal", "Идеальные синусы"]], state.active.model, (v) => {
+          state.active.model = v;
+          onActiveChanged();
         });
+        mf.appendChild(refs.modelSeg);
+        gp.appendChild(mf);
+        GLOBAL_PARAMS.forEach((p) => {
+          refs[p.key] = makeField(gp, p.label, p, () => state.active[p.key], (v) => (state.active[p.key] = v), () => {
+            refreshPendInfos();
+            onActiveChanged();
+          });
+        });
+        const mkCheck = (id, text, tip, get, set) => {
+          const lab = document.createElement("label");
+          lab.className = "check";
+          lab.title = tip;
+          lab.innerHTML = `<input type="checkbox" id="${id}" /><span class="box"></span>${text}`;
+          gp.appendChild(lab);
+          const inp = lab.querySelector("input");
+          inp.checked = get();
+          inp.addEventListener("change", () => set(inp.checked));
+          return inp;
+        };
+        refs.ampCorr = mkCheck(
+          "chk-ampcorr",
+          "Поправка длины на размах",
+          "Подбирать груз так, чтобы точным был период при начальном размахе θ₀ (через эллиптический интеграл), а не при малых колебаниях. Для круговых подвесов — по малым колебаниям",
+          () => state.active.ampCorr,
+          (v) => {
+            state.active.ampCorr = v;
+            refreshPendInfos();
+            onActiveChanged();
+          },
+        );
+        refs.ghost = mkCheck(
+          "chk-ghost",
+          "Призрак другой модели",
+          "Полупрозрачная копия того же рисунка, посчитанная в другой модели (физическая ↔ идеальная) — видно, где они расходятся",
+          () => state.ghost,
+          (v) => {
+            state.ghost = v;
+            drawGhost();
+          },
+        );
         const gc = $("color-gradient");
         GRAD_PARAMS.forEach((p) => {
           refs["g_" + p.path] = makeField(gc, p.label, p, () => state.active.color[p.path], (v) => (state.active.color[p.path] = v));
         });
-        refs.calli = makeField(
-          $("calli-param"),
-          "Каллиграфия (тушь на поворотах)",
-          { min: 0, max: 1, step: 0.01, fmt: (v) => (v ? ruNum(v, 2) : "выкл") },
-          () => state.active.calligraphy,
-          (v) => (state.active.calligraphy = v),
-        );
-        refs.fade = makeField(
-          $("calli-param"),
-          "Выцветание к концу",
-          { min: 0, max: 0.95, step: 0.01, fmt: (v) => (v ? Math.round(v * 100) + "%" : "выкл") },
-          () => state.active.fade,
-          (v) => (state.active.fade = v),
-        );
-        refs.sym = makeField(
-          $("sym-param"),
-          "Копий симметрии",
-          { min: 1, max: 12, step: 1, fmt: (v) => (v > 1 ? "×" + v : "выкл") },
-          () => state.active.symmetry.count,
-          (v) => (state.active.symmetry.count = v),
-        );
+        refs.calli = makeField($("calli-param"), "Каллиграфия (тушь на поворотах)",
+          { min: 0, max: 1, step: 0.01, fmt: (v) => (v ? ruNum(v, 2) : "выкл"), tip: "Медленное перо оставляет более толстую линию" },
+          () => state.active.calligraphy, (v) => (state.active.calligraphy = v));
+        refs.fade = makeField($("calli-param"), "Выцветание к концу",
+          { min: 0, max: 0.95, step: 0.01, fmt: (v) => (v ? Math.round(v * 100) + "%" : "выкл"), tip: "Прозрачность линии растёт от начала к концу рисунка" },
+          () => state.active.fade, (v) => (state.active.fade = v));
+        refs.sym = makeField($("sym-param"), "Копий симметрии",
+          { min: 1, max: 12, step: 1, fmt: (v) => (v > 1 ? "×" + v : "выкл"), tip: "Повёрнутые копии вокруг центра листа — модификатор отображения, не физика" },
+          () => state.active.symmetry.count, (v) => (state.active.symmetry.count = v));
         $("chk-mirror").addEventListener("change", (e) => {
           state.active.symmetry.mirror = e.target.checked;
           onActiveChanged();
@@ -3171,35 +4068,23 @@
           const P = defaultPendulum(!has("x") ? "x" : !has("y") ? "y" : "rot", 1, 1);
           if (P.kind === "rot") {
             P.carrier = "table";
-            P.amp = 0.5;
+            P.theta0 = 5;
             P.detune = 3;
           }
           L.push(P);
           renderPendulums();
           onActiveChanged();
         });
-
         // анимация
         const ac = $("anim-params");
-        refs.speed = makeField(
-          ac,
-          "Скорость",
-          { min: 1, max: 800, step: 1, fmt: (v) => v + " сегм/кадр" },
-          () => state.anim.speed,
-          (v) => (state.anim.speed = v),
-          () => {},
-        );
-        refs.timeMul = makeField(
-          ac,
-          "Ускорение времени",
-          { min: 1, max: 120, step: 1, fmt: (v) => "×" + v },
-          () => state.anim.timeMul,
-          (v) => (state.anim.timeMul = v),
-          () => {},
-        );
+        refs.speed = makeField(ac, "Скорость", { min: 1, max: 800, step: 1, fmt: (v) => v + " сегм/кадр" },
+          () => state.anim.speed, (v) => (state.anim.speed = v), () => {});
+        refs.timeMul = makeField(ac, "Ускорение времени",
+          { min: 1, max: 120, step: 1, fmt: (v) => "×" + v, tip: "Во сколько раз быстрее, чем качались бы настоящие маятники" },
+          () => state.anim.timeMul, (v) => (state.anim.timeMul = v), () => {});
         const tempoUI = () => {
-          refs.speed.range.closest(".field").style.display = state.anim.tempo === "seg" ? "" : "none";
-          refs.timeMul.range.closest(".field").style.display = state.anim.tempo === "real" ? "" : "none";
+          refs.speed.wrap.style.display = state.anim.tempo === "seg" ? "" : "none";
+          refs.timeMul.wrap.style.display = state.anim.tempo === "real" ? "" : "none";
           document.querySelectorAll("#seg-tempo button").forEach((b) =>
             b.setAttribute("aria-pressed", String(b.dataset.tempo === state.anim.tempo)),
           );
@@ -3219,28 +4104,15 @@
         });
         $("chk-preview").addEventListener("change", (e) => {
           state.preview = e.target.checked;
-          if (state.preview) drawPreview();
-          else if (!state.anim.running) clearOver();
+          if (!state.anim.running) drawPreview();
         });
-
         // звук
         const auc = $("audio-sliders");
-        refs.a_volume = makeField(
-          auc,
-          "Громкость",
-          { min: 0, max: 1, step: 0.01, fmt: (v) => Math.round(v * 100) + "%" },
-          () => state.audio.volume,
-          (v) => setAudioVolume(v),
-          () => {},
-        );
-        refs.a_f0 = makeField(
-          auc,
-          "Базовая нота (p:q = 1:1)",
-          { min: 40, max: 440, step: 1, fmt: (v) => v + " Гц" },
-          () => state.audio.f0,
-          (v) => (state.audio.f0 = v),
-          () => {},
-        );
+        refs.a_volume = makeField(auc, "Громкость", { min: 0, max: 1, step: 0.01, fmt: (v) => Math.round(v * 100) + "%" },
+          () => state.audio.volume, (v) => setAudioVolume(v), () => {});
+        refs.a_f0 = makeField(auc, "Базовая нота (p:q = 1:1)",
+          { min: 40, max: 440, step: 1, fmt: (v) => v + " Гц", tip: "Подвес с частотой 1/T₀ звучит этой нотой, остальные — в своих отношениях" },
+          () => state.audio.f0, (v) => (state.audio.f0 = v), () => {});
         $("chk-audio").addEventListener("change", (e) => {
           state.audio.on = e.target.checked;
           $("audio-params").style.display = e.target.checked ? "" : "none";
@@ -3256,36 +4128,24 @@
         $("sel-awave").addEventListener("change", (e) => (state.audio.wave = e.target.value));
         $("chk-temper").addEventListener("change", (e) => (state.audio.temper = e.target.checked));
         if (!audioSupported()) $("chk-audio").disabled = true;
-
         // живой режим
         const lc = $("live-sliders");
-        refs.live_period = makeField(
-          lc,
-          "Период",
-          { min: 0.5, max: 20, step: 0.1, fmt: (v) => ruNum(v, 1) + " с" },
-          () => state.live.period,
-          (v) => (state.live.period = v),
-          () => {},
-        );
-        refs.live_amp = makeField(
-          lc,
-          "Амплитуда",
-          { min: 0, max: 1, step: 0.01, fmt: (v) => Math.round(v * 100) + "%" },
-          () => state.live.amp,
-          (v) => (state.live.amp = v),
-          () => {},
-        );
+        refs.live_period = makeField(lc, "Период", { min: 0.5, max: 20, step: 0.1, fmt: (v) => ruNum(v, 1) + " с" },
+          () => state.live.period, (v) => (state.live.period = v), () => {});
+        refs.live_amp = makeField(lc, "Амплитуда", { min: 0, max: 1, step: 0.01, fmt: (v) => Math.round(v * 100) + "%" },
+          () => state.live.amp, (v) => (state.live.amp = v), () => {});
         $("sel-live-target").value = state.live.target;
         $("sel-live-wave").value = state.live.wave;
         $("sel-live-target").addEventListener("change", (e) => (state.live.target = e.target.value));
         $("sel-live-wave").addEventListener("change", (e) => (state.live.wave = e.target.value));
         $("chk-live").addEventListener("change", (e) => setLive(e.target.checked));
-
         // тема / запись / ссылка
-        $("btn-theme").addEventListener("click", () => setTheme(state.theme === "light" ? "dark" : "light"));
+        $("btn-theme").addEventListener("click", () => {
+          setTheme(state.theme === "light" ? "dark" : "light");
+          drawPhasePanel();
+        });
         $("btn-rec").addEventListener("click", toggleRecord);
         $("btn-share").addEventListener("click", copyShareLink);
-
         // цвет
         $("sel-cmode").addEventListener("change", (e) => {
           state.active.color.mode = e.target.value;
@@ -3297,22 +4157,21 @@
           onActiveChanged();
         });
         $("c-bg").addEventListener("input", (e) => setBackground(e.target.value));
-        $("c-bg").addEventListener("change", () => syncHash());
+        $("c-bg").addEventListener("change", () => {
+          syncHash();
+          pushHistory();
+        });
         $("btn-paper").addEventListener("click", () => {
           const paper = state.background.toLowerCase() !== "#f1eadb";
           setBackground(paper ? "#f1eadb" : "#12141b");
-          if (paper && state.active.color.mode === "solid" && state.active.color.solid.toLowerCase() === "#c9a24b") {
-            state.active.color.solid = "#27325a";
-            $("c-solid").value = "#27325a";
-            onActiveChanged();
-          } else if (!paper && state.active.color.solid.toLowerCase() === "#27325a") {
-            state.active.color.solid = "#c9a24b";
-            $("c-solid").value = "#c9a24b";
-            onActiveChanged();
-          }
+          const c = state.active.color;
+          if (paper && c.mode === "solid" && c.solid.toLowerCase() === "#c9a24b") c.solid = "#27325a";
+          else if (!paper && c.solid.toLowerCase() === "#27325a") c.solid = "#c9a24b";
+          $("c-solid").value = c.solid;
+          onActiveChanged();
           syncHash();
+          pushHistory();
         });
-
         // пресеты
         const sel = $("sel-preset");
         PRESETS.forEach((p, i) => {
@@ -3325,13 +4184,13 @@
           const i = +e.target.value;
           if (e.target.value === "" || !PRESETS[i]) return;
           if (state.editing) exitEdit();
-          state.active = validateConfig(PRESETS[i].config);
+          state.active = validateConfig({ v: 2, ...PRESETS[i].config });
+          state.previewCut = null;
           syncUIFromActive();
           onActiveChanged();
           e.target.value = "";
           toast(PRESETS[i].note || PRESETS[i].name);
         });
-
         // кнопки
         $("btn-draw").addEventListener("click", () => (state.editing ? updateLayer() : commitLayer()));
         $("btn-done").addEventListener("click", exitEdit);
@@ -3343,6 +4202,7 @@
         $("btn-clear").addEventListener("click", () => clearAll());
         $("btn-png").addEventListener("click", exportPNG);
         $("btn-svg").addEventListener("click", exportSVG);
+        $("btn-svg-plot").addEventListener("click", exportPlotterSVG);
         $("btn-savejson").addEventListener("click", exportJSON);
         $("btn-loadjson").addEventListener("click", () => $("file-json").click());
         $("file-json").addEventListener("change", (e) => {
@@ -3353,17 +4213,19 @@
           rd.readAsText(f);
           e.target.value = "";
         });
-
         // направляющие
         const gs = $("guides-sliders");
-        refs.g_cells = makeField(gs, "Клеток по стороне", { min: 2, max: 40, step: 1, fmt: (v) => v }, () => state.guides.cells, (v) => (state.guides.cells = v), drawGuidesScreen);
-        refs.g_rings = makeField(gs, "Колец", { min: 1, max: 12, step: 1, fmt: (v) => v }, () => state.guides.rings, (v) => (state.guides.rings = v), drawGuidesScreen);
-        refs.g_rays = makeField(gs, "Лучей", { min: 0, max: 24, step: 1, fmt: (v) => v }, () => state.guides.rays, (v) => (state.guides.rays = v), drawGuidesScreen);
+        refs.g_cells = makeField(gs, "Клетка", { min: 1, max: 50, step: 1, fmt: (v) => v + " мм", tip: "Шаг крупной клетки; мелкая — пятая часть, если хватает места" },
+          () => state.guides.cells, (v) => (state.guides.cells = v), drawGuidesScreen);
+        refs.g_rings = makeField(gs, "Колец", { min: 1, max: 12, step: 1, fmt: (v) => v },
+          () => state.guides.rings, (v) => (state.guides.rings = v), drawGuidesScreen);
+        refs.g_rays = makeField(gs, "Лучей", { min: 0, max: 24, step: 1, fmt: (v) => v },
+          () => state.guides.rays, (v) => (state.guides.rays = v), drawGuidesScreen);
         const gkindUI = () => {
           const grid = state.guides.kind === "grid";
-          refs.g_cells.range.closest(".field").style.display = grid ? "" : "none";
-          refs.g_rings.range.closest(".field").style.display = grid ? "none" : "";
-          refs.g_rays.range.closest(".field").style.display = grid ? "none" : "";
+          refs.g_cells.wrap.style.display = grid ? "" : "none";
+          refs.g_rings.wrap.style.display = grid ? "none" : "";
+          refs.g_rays.wrap.style.display = grid ? "none" : "";
           document.querySelectorAll("#seg-gkind button").forEach((b) =>
             b.setAttribute("aria-pressed", String(b.dataset.g === state.guides.kind)),
           );
@@ -3386,7 +4248,6 @@
           state.guides.frame = e.target.checked;
           drawGuidesScreen();
         });
-
         // скрещивание
         $("btn-breed").addEventListener("click", () => {
           const a = state.layers.find((L) => L.id === $("sel-parentA").value);
@@ -3450,6 +4311,11 @@
       function syncUIFromActive() {
         GLOBAL_PARAMS.forEach((p) => refs[p.key].reflect());
         GRAD_PARAMS.forEach((p) => refs["g_" + p.path].reflect());
+        refs.modelSeg.querySelectorAll("button").forEach((b) =>
+          b.setAttribute("aria-pressed", String(b.dataset.v === state.active.model)),
+        );
+        refs.ampCorr.checked = !!state.active.ampCorr;
+        refs.ghost.checked = !!state.ghost;
         $("c-solid").value = state.active.color.solid;
         $("sel-cmode").value = state.active.color.mode;
         updateColorPanels();
@@ -3457,6 +4323,7 @@
         refs.calli.reflect();
         refs.fade.reflect();
         refs.sym.reflect();
+        if (refs.pen) refs.pen.reflect();
         $("chk-mirror").checked = !!state.active.symmetry.mirror;
         $("sel-ease").value = state.anim.easing;
         refreshMeta();
@@ -3471,61 +4338,91 @@
         $("rd-count").textContent = m.pends.length + " · T = " + Math.round(m.T) + " с";
         const iv = m.interval;
         const ri = $("rd-interval"),
-          rdr = $("rd-drift");
+          rdr = $("rd-drift"),
+          rnl = $("rd-nonlin");
         if (iv) {
-          ri.textContent = iv.a + " : " + iv.b + (iv.name ? " (" + iv.name + ")" : "");
+          ri.textContent =
+            "≈ " + iv.a + " : " + iv.b + (iv.name ? " (" + iv.name + ")" : "") +
+            (Math.abs(iv.cents) >= 0.05 ? " " + (iv.cents > 0 ? "+" : "−") + ruNum(Math.abs(iv.cents), 1) + " ц" : "");
           ri.className = "v";
-          if (iv.a > 64 || iv.b > 64) {
-            rdr.textContent = "— (сложное отношение)";
-            rdr.className = "v dim";
-          } else if (iv.drift < 1e-9) {
-            rdr.textContent = "нет — точный строй";
+          if (iv.drift < 1e-9) {
+            rdr.textContent = state.active.model === "ideal" ? "нет — точный строй" : "нет при малых колебаниях";
             rdr.className = "v ok";
           } else {
             const per = 1 / iv.drift;
             rdr.textContent = fmtDuration(per) + " · " + ruNum(m.T / per, 1) + " об.";
             rdr.className = "v warn";
           }
+          if (state.active.model === "ideal") {
+            rnl.textContent = "— (идеальная модель)";
+            rnl.className = "v dim";
+          } else {
+            rnl.textContent = (iv.nonlin >= 0 ? "+" : "−") + ruNum(Math.abs(iv.nonlin), 2) + " ц в начале";
+            rnl.className = Math.abs(iv.nonlin) < 0.3 ? "v ok" : "v warn";
+          }
         } else {
           ri.textContent = "нужны оси X и Y";
           ri.className = "v dim";
           rdr.textContent = "—";
           rdr.className = "v dim";
+          rnl.textContent = "—";
+          rnl.className = "v dim";
         }
-        const left = $("rd-left");
-        left.textContent = Math.round(m.left * 100) + "%";
-        left.className = m.left < 0.08 ? "v ok" : "v warn";
-        $("rd-pts").textContent =
-          (m.N + 1).toLocaleString("ru-RU") + (m.densityReduced ? " (плотн. ↓)" : "");
+        const left = $("rd-left"),
+          size = $("rd-size");
+        if (m.pends.length) {
+          const sim = simulate(state.active, PREVIEW_N);
+          const e = sim.env[sim.N];
+          left.textContent = Math.round(e * 100) + "%";
+          left.className = e < 0.08 ? "v ok" : "v warn";
+          const k = state.sheet.fit ? state.view.k || 1 : 1;
+          size.textContent = `${ruNum((sim.bbox.x1 - sim.bbox.x0) * k, 0)} × ${ruNum((sim.bbox.y1 - sim.bbox.y0) * k, 0)} мм`;
+        } else {
+          left.textContent = "—";
+          size.textContent = "—";
+        }
+        $("rd-pts").textContent = (m.N + 1).toLocaleString("ru-RU") + (m.densityReduced ? " (плотн. ↓)" : "");
+        if (m.unreachable) toastOnce("Есть подвес, чью частоту нельзя получить с таким шаром — см. карточку маятника");
         updateFormula(m);
       }
+      let lastToastMsg = "";
+      function toastOnce(msg) {
+        if (msg === lastToastMsg) return;
+        lastToastMsg = msg;
+        toast(msg, true);
+        setTimeout(() => (lastToastMsg = ""), 8000);
+      }
       function updateFormula(m) {
-        const xs = m.pends.filter((P) => P.kind !== "y").map((P, i) => P),
-          ys = m.pends.filter((P) => P.kind !== "x");
-        const idx = (P) => m.pends.indexOf(P) + 1;
-        const list = (arr, ax) =>
+        const phys = state.active.model !== "ideal";
+        const lines = [];
+        if (phys) {
+          lines.push("θᵢ″ = −κᵢ·sin θᵢ − 2dᵢ·θᵢ′");
+          if (state.active.dry) lines.push("      − μ·sgn θᵢ′");
+          if (state.active.pen) lines.push("      − (трение пера)");
+          lines.push("κᵢ = g·hᵢ / (hᵢ² + 2r²/5)");
+        } else lines.push("θᵢ = θ₀ᵢ·e^(−dᵢt)·sin(2πf₀ᵢt + φᵢ)");
+        const term = (arr, axis) =>
           arr.length
             ? arr
-                .map((P) => (P.sgn < 0 ? "− " : "+ ") + (ax === "y" && P.kind === "rot" ? "ε" : "") + "M" + idx(P))
+                .map((P) => {
+                  const j = m.pends.indexOf(P) + 1;
+                  return (P.sgn < 0 ? "− " : "+ ") + "a" + j + "·" + (P.kind === "rot" ? (axis === "x" ? "nₓ" : "n_y") : "sin θ") + j;
+                })
                 .join(" ")
                 .replace(/^\+ /, "")
             : "0";
-        $("formula-eq").textContent =
-          "Mᵢ(t) = Aᵢ·e^(−dᵢt)·sin(2πfᵢt + φᵢ)\n" +
-          "у круговых в y: + φ₂ᵢ, размах ×εᵢ\n\n" +
-          "x(t) = " + list(xs, "x") + "\n" +
-          "y(t) = " + list(ys, "y") +
-          (m.rot ? "\nлист повёрнут на " + Math.round((m.rot * 180) / Math.PI) + "°" : "");
-        let html =
-          "<tr><th>M</th><th>ось</th><th>A</th><th>f, Гц</th><th>φ</th><th>d</th></tr>";
+        lines.push("");
+        lines.push("x = " + term(m.pends.filter((P) => P.kind !== "y"), "x"));
+        lines.push("y = " + term(m.pends.filter((P) => P.kind !== "x"), "y"));
+        if (m.rot) lines.push("лист повёрнут на " + Math.round((m.rot * 180) / Math.PI) + "°");
+        $("formula-eq").textContent = lines.join("\n");
+        let html = "<tr><th>№</th><th>ось</th><th>f₀, Гц</th><th>f(θ₀)</th><th>h, мм</th><th>ℓ, мм</th></tr>";
         m.pends.forEach((P, i) => {
-          html += `<tr><td>${i + 1}</td><td>${kindLabel(P.kind)}${P.sgn < 0 ? " ст" : ""}</td><td>${ruNum(P.amp, 2)}</td><td>${ruNum(P.f, 4)}</td><td>${Math.round((P.ph * 180) / Math.PI)}°</td><td>${ruNum(P.d, 4)}</td></tr>`;
+          html += `<tr><td>${i + 1}</td><td>${kindLabel(P.kind)}${P.sgn < 0 ? " ст" : ""}</td><td>${ruNum(P.fs, 4)}</td><td>${P.kind === "rot" ? "—" : ruNum(P.fa, 4)}</td><td>${ruNum(P.h, 1)}</td><td>${ruNum(P.lEq, 1)}</td></tr>`;
         });
-        html += "<tr><th>M</th><th>p:q</th><th>T, с</th><th>L, м</th><th>T½, с</th><th></th></tr>";
+        html += "<tr><th>№</th><th>θ₀</th><th>a, мм</th><th>±мм</th><th>d</th><th>T½, с</th></tr>";
         m.pends.forEach((P, i) => {
-          const T = 1 / P.f,
-            L = (G_ACC * T * T) / (4 * Math.PI * Math.PI);
-          html += `<tr><td>${i + 1}</td><td>${P.src.p}:${P.src.q}</td><td>${ruNum(T, 3)}</td><td>${ruNum(L, 3)}</td><td>${P.d ? Math.round(Math.LN2 / P.d) : "∞"}</td><td></td></tr>`;
+          html += `<tr><td>${i + 1}</td><td>${ruNum(P.src.theta0, 1)}°</td><td>${P.arm}</td><td>${ruNum(P.A, 1)}</td><td>${ruNum(P.d, 4)}</td><td>${P.d ? Math.round(Math.LN2 / P.d) : "∞"}</td></tr>`;
         });
         $("spec-tbl").innerHTML = html;
       }
@@ -3547,95 +4444,76 @@
         {
           name: "Квинта 3 : 2",
           note: "Квинта, чуть расстроенная: витки медленно поворачиваются",
-          config: {
-            T0: 2, duration: 420,
-            pendulums: [P("x", 3, 2, { detune: 2, phase: 90 }), P("y", 1, 1)],
-            lineWidth: 0.7, fade: 0.35, color: { mode: "solid", solid: "#c9a24b" },
-          },
+          config: { pendulums: [P("x", 3, 2, { detune: 2, phase: 90 }), P("y", 1, 1)], lineWidth: 0.25, fade: 0.35,
+            color: { mode: "solid", solid: "#c9a24b" } },
+        },
+        {
+          name: "Квинта без расстройки: уход от размаха",
+          note: "Точная 3:2 по малым колебаниям. В физической модели размах 22° сам сдвигает частоты, и фигура всё равно поворачивается. Включите призрак — идеальная модель стоит на месте",
+          config: { duration: 360, pendulums: [P("x", 3, 2, { theta0: 22, arm: 160, phase: 90, damp: 0.004 }), P("y", 1, 1, { theta0: 8, arm: 420, damp: 0.004 })],
+            lineWidth: 0.25, fade: 0.3, color: { mode: "envelope", hueStart: 30, hueSpan: 180, sat: 60, light: 62 } },
         },
         {
           name: "Октава-бабочка 2 : 1",
-          config: {
-            T0: 2, duration: 500,
-            pendulums: [P("x", 2, 1, { detune: 0.6, phase: 0, damp: 0.004 }), P("y", 1, 1, { damp: 0.004 })],
-            lineWidth: 0.6, fade: 0.3,
-            color: { mode: "gradient", hueStart: 190, hueSpan: 140, sat: 60, light: 62 },
-          },
+          config: { duration: 500, pendulums: [P("x", 2, 1, { detune: 0.6, phase: 0, damp: 0.004 }), P("y", 1, 1, { damp: 0.004 })],
+            lineWidth: 0.22, fade: 0.3, color: { mode: "gradient", hueStart: 190, hueSpan: 140, sat: 60, light: 62 } },
         },
         {
           name: "Большая терция 5 : 4",
-          config: {
-            T0: 2, duration: 600,
-            pendulums: [P("x", 5, 4, { phase: 30, damp: 0.003 }), P("y", 1, 1, { damp: 0.004 })],
-            lineWidth: 0.5, fade: 0.2, color: { mode: "envelope", hueStart: 20, hueSpan: 160, sat: 62, light: 62 },
-          },
+          config: { duration: 600, pendulums: [P("x", 5, 4, { phase: 30, damp: 0.003 }), P("y", 1, 1, { damp: 0.004 })],
+            lineWidth: 0.2, fade: 0.2, color: { mode: "envelope", hueStart: 20, hueSpan: 160, sat: 62, light: 62 } },
         },
         {
           name: "Гармоническая септима 7 : 4",
-          config: {
-            T0: 2, duration: 520,
-            pendulums: [P("x", 7, 4, { phase: 60, damp: 0.004, detune: 0.8 }), P("y", 1, 1, { damp: 0.005 })],
-            lineWidth: 0.5, fade: 0.3, color: { mode: "solid", solid: "#8ec9d9" },
-          },
+          config: { duration: 520, pendulums: [P("x", 7, 4, { phase: 60, damp: 0.004, detune: 0.8 }), P("y", 1, 1, { damp: 0.005 })],
+            lineWidth: 0.2, fade: 0.3, color: { mode: "solid", solid: "#8ec9d9" } },
+        },
+        {
+          name: "Сухое трение: маятники останавливаются",
+          note: "Трение в осях убавляет размах на 4μ/ω² за период — линейно, а не по экспоненте; рисунок обрывается в конечный момент",
+          config: { duration: 440, dry: 0.003, pendulums: [P("x", 3, 2, { phase: 90, damp: 0.0005, detune: 2 }), P("y", 1, 1, { damp: 0.0005 })],
+            lineWidth: 0.25, fade: 0.1, color: { mode: "envelope", hueStart: 200, hueSpan: -170, sat: 60, light: 62 } },
+        },
+        {
+          name: "Перо по бумаге: связанные подвесы",
+          note: "Трение пера тормозит подвесы через общую скорость пера — X и Y затухают не независимо",
+          config: { duration: 420, pen: 0.006, pendulums: [P("x", 4, 3, { phase: 60, damp: 0.001, detune: 1.5 }), P("y", 1, 1, { damp: 0.001 })],
+            lineWidth: 0.25, fade: 0.2, color: { mode: "velocity", hueStart: 170, hueSpan: 160, sat: 58, light: 62 } },
         },
         {
           name: "Затухающая спираль (круговой)",
-          note: "Круговой маятник: точный унисон X и Y со сдвигом 90° — круг, сжимающийся к центру",
-          config: {
-            T0: 2, duration: 520,
-            pendulums: [P("rot", 1, 1, { phase2: 90, damp: 0.006 }), P("x", 1, 1, { amp: 0.25, detune: 4, damp: 0.003 })],
-            lineWidth: 0.6, fade: 0.25, color: { mode: "gradient", hueStart: 260, hueSpan: -200, sat: 60, light: 64 },
-          },
+          note: "Сферический маятник: груз ходит по кругу, а орбита при большом размахе прецессирует",
+          config: { duration: 520, pendulums: [P("rot", 1, 1, { phase2: 90, damp: 0.006, theta0: 14 }), P("x", 1, 1, { theta0: 3, detune: 4, damp: 0.003 })],
+            lineWidth: 0.22, fade: 0.25, color: { mode: "gradient", hueStart: 260, hueSpan: -200, sat: 60, light: 64 } },
         },
         {
           name: "Розетка: перо против стола",
           note: "Два круговых подвеса — перо и стол — почти в унисон; расстройка рисует розетку",
-          config: {
-            T0: 2, duration: 700,
-            pendulums: [
-              P("rot", 1, 1, { amp: 1, phase2: 90, damp: 0.003 }),
-              P("rot", 1, 1, { carrier: "table", amp: 0.8, phase2: 270, detune: 14, damp: 0.0025, phase: 30 }),
-            ],
-            lineWidth: 0.45, fade: 0.2, color: { mode: "solid", solid: "#e0a3c0" },
-          },
+          config: { duration: 700, pendulums: [P("rot", 1, 1, { phase2: 90, damp: 0.003 }),
+            P("rot", 1, 1, { carrier: "table", theta0: 8, phase2: 270, detune: 14, damp: 0.0025, phase: 30 })],
+            lineWidth: 0.18, fade: 0.2, color: { mode: "solid", solid: "#e0a3c0" } },
         },
         {
           name: "Три маятника: квинта + стол",
-          config: {
-            T0: 2, duration: 640,
-            pendulums: [
-              P("x", 3, 2, { phase: 90, damp: 0.004 }),
-              P("y", 1, 1, { damp: 0.004 }),
-              P("rot", 1, 1, { carrier: "table", amp: 0.45, detune: 5, damp: 0.003 }),
-            ],
-            lineWidth: 0.5, fade: 0.3,
-            color: { mode: "velocity", hueStart: 160, hueSpan: 160, sat: 60, light: 62 },
-          },
+          config: { duration: 640, pendulums: [P("x", 3, 2, { phase: 90, damp: 0.004 }), P("y", 1, 1, { damp: 0.004 }),
+            P("rot", 1, 1, { carrier: "table", theta0: 4.5, detune: 5, damp: 0.003 })],
+            lineWidth: 0.2, fade: 0.3, color: { mode: "velocity", hueStart: 160, hueSpan: 160, sat: 60, light: 62 } },
         },
         {
           name: "Кварта 4 : 3 с поворотом листа",
-          config: {
-            T0: 2, duration: 480, rotation: 45,
-            pendulums: [P("x", 4, 3, { detune: 3, phase: 0, damp: 0.005 }), P("y", 1, 1, { damp: 0.005 })],
-            lineWidth: 0.6, fade: 0.4, color: { mode: "solid", solid: "#63b3a1" },
-          },
+          config: { duration: 480, rotation: 45, pendulums: [P("x", 4, 3, { detune: 3, damp: 0.005 }), P("y", 1, 1, { damp: 0.005 })],
+            lineWidth: 0.25, fade: 0.4, color: { mode: "solid", solid: "#63b3a1" } },
         },
         {
           name: "Каллиграфия: октава",
-          config: {
-            T0: 2, duration: 300,
-            pendulums: [P("x", 2, 1, { phase: 10, damp: 0.007, detune: 1 }), P("y", 1, 1, { damp: 0.007 })],
-            lineWidth: 1.2, calligraphy: 0.85, fade: 0.2, color: { mode: "solid", solid: "#c9a24b" },
-          },
+          config: { duration: 300, pendulums: [P("x", 2, 1, { phase: 10, damp: 0.007, detune: 1 }), P("y", 1, 1, { damp: 0.007 })],
+            lineWidth: 0.5, calligraphy: 0.85, fade: 0.2, color: { mode: "solid", solid: "#c9a24b" } },
         },
         {
           name: "Калейдоскоп: унисон",
-          config: {
-            T0: 2, duration: 300,
-            pendulums: [P("x", 1, 1, { phase: 50, damp: 0.006, detune: 6 }), P("y", 1, 1, { damp: 0.008 })],
-            lineWidth: 0.3, fade: 0.55, symmetry: { count: 4, mirror: true },
-            color: { mode: "gradient", hueStart: 30, hueSpan: 300, sat: 58, light: 62 },
-          },
+          config: { duration: 300, pendulums: [P("x", 1, 1, { phase: 50, damp: 0.006, detune: 6 }), P("y", 1, 1, { damp: 0.008 })],
+            lineWidth: 0.12, fade: 0.55, symmetry: { count: 4, mirror: true },
+            color: { mode: "gradient", hueStart: 30, hueSpan: 300, sat: 58, light: 62 } },
         },
       ];
 
@@ -3674,11 +4552,13 @@
           const W = stage.clientWidth,
             H = stage.clientHeight;
           ctxGuides = fitCanvas(cGuides, W, H);
+          ctxGhost = fitCanvas(cGhost, W, H);
           ctxDraw = fitCanvas(cDraw, W, H);
           ctxOver = fitCanvas(cOver, W, H);
           repaintAll();
-          drawGuidesScreen();
           if (!state.anim.running) drawPreview();
+          sizeInstrCanvases();
+          syncTimeline();
         }, 150);
       }
       window.addEventListener("resize", onResize);
@@ -3710,7 +4590,10 @@
         return `linear-gradient(90deg, hsl(${h0},${c.sat}%,${c.light}%), hsl(${h1},${c.sat}%,${c.light}%))`;
       }
       function layerSub(cfg) {
-        return cfg.pendulums.map((P) => P.p + ":" + P.q).join(" · ");
+        return (
+          (cfg.model === "ideal" ? "ид · " : "") +
+          cfg.pendulums.map((P) => (P.tune === "weight" ? "груз" : P.p + ":" + P.q)).join(" · ")
+        );
       }
       function renderLayerList() {
         const box = $("layer-list");
@@ -3961,6 +4844,7 @@
       }
       function breedConfigs(a, b) {
         const n = Math.max(a.pendulums.length, b.pendulums.length);
+        const avg = (x, y, k) => (x[k] + y[k]) / 2;
         const pend = [];
         for (let i = 0; i < n; i++) {
           const x = a.pendulums[i],
@@ -3970,23 +4854,32 @@
             pend.push({
               kind: r.kind,
               carrier: Math.random() < 0.5 ? x.carrier : y.carrier,
+              tune: r.tune,
               p: r.p,
               q: r.q,
-              detune: (x.detune + y.detune) / 2,
-              amp: (x.amp + y.amp) / 2,
-              phase: Math.round((x.phase + y.phase) / 2),
-              phase2: Math.round((x.phase2 + y.phase2) / 2),
-              ecc: (x.ecc + y.ecc) / 2,
-              damp: (x.damp + y.damp) / 2,
+              h: avg(x, y, "h"),
+              detune: avg(x, y, "detune"),
+              theta0: avg(x, y, "theta0"),
+              arm: avg(x, y, "arm"),
+              phase: Math.round(avg(x, y, "phase")),
+              phase2: Math.round(avg(x, y, "phase2")),
+              ecc: avg(x, y, "ecc"),
+              damp: avg(x, y, "damp"),
             });
           } else pend.push(JSON.parse(JSON.stringify(x || y)));
         }
         const ca = a.color,
           cb = b.color;
         return validateConfig({
+          v: 2,
+          model: Math.random() < 0.5 ? a.model : b.model,
           T0: (a.T0 + b.T0) / 2,
           duration: Math.round((a.duration + b.duration) / 2),
           rotation: Math.round(((a.rotation || 0) + (b.rotation || 0)) / 2),
+          ballR: (a.ballR + b.ballR) / 2,
+          ampCorr: a.ampCorr || b.ampCorr,
+          dry: (a.dry + b.dry) / 2,
+          pen: (a.pen + b.pen) / 2,
           pendulums: pend.slice(0, 4),
           lineWidth: (a.lineWidth + b.lineWidth) / 2,
           calligraphy: ((a.calligraphy || 0) + (b.calligraphy || 0)) / 2,
@@ -4146,16 +5039,19 @@
       }
       function liveModulatedConfig(elapsed) {
         const cfg = JSON.parse(JSON.stringify(state.active));
+        cfg.model = "ideal"; // живой слой — без пересчёта физики на каждом кадре
         const w = liveWave(elapsed),
           a = state.live.amp,
           tg = state.live.target,
           P0 = cfg.pendulums[0];
         const saw = state.live.wave === "saw";
         if (tg === "phase") P0.phase = (((P0.phase + (saw ? 360 * w : 180 * a * w)) % 360) + 360) % 360;
-        else if (tg === "detune") P0.detune = clamp(P0.detune + 20 * a * (saw ? 2 * w - 1 : w), -100, 100);
-        else if (tg === "damp")
+        else if (tg === "detune") {
+          if (P0.tune === "weight") P0.h = clamp(P0.h * (1 + 0.01 * a * (saw ? 2 * w - 1 : w)), 20, 3000);
+          else P0.detune = clamp(P0.detune + 20 * a * (saw ? 2 * w - 1 : w), -100, 100);
+        } else if (tg === "damp")
           cfg.pendulums.forEach((Q) => (Q.damp = clamp(Q.damp * (1 + a * (saw ? 2 * w - 1 : w)), 0, 0.05)));
-        else if (tg === "lineWidth") cfg.lineWidth = clamp(cfg.lineWidth * (1 + a * (saw ? 2 * w - 1 : w)), 0.2, 6);
+        else if (tg === "lineWidth") cfg.lineWidth = clamp(cfg.lineWidth * (1 + a * (saw ? 2 * w - 1 : w)), 0.05, 2);
         return cfg;
       }
       function liveFrame(now) {
@@ -4207,15 +5103,357 @@
         else stopLive();
       }
 
+      /* ============================================================================
+   Лист, призрак, приборы и шкала времени
+   ========================================================================== */
+      function applySheet(s) {
+        const sh = state.sheet;
+        if (s.format && SHEETS[s.format]) sh.format = s.format;
+        if (s.orient === "landscape" || s.orient === "portrait") sh.orient = s.orient;
+        if (s.margin != null && isFinite(+s.margin)) sh.margin = clamp(+s.margin, 0, 60);
+        if (s.fit != null) sh.fit = !!s.fit;
+        syncSheetUI();
+      }
+      function syncSheetUI() {
+        if (!$("sel-sheet")) return;
+        $("sel-sheet").value = state.sheet.format;
+        $("chk-fit").checked = state.sheet.fit;
+        document.querySelectorAll("#seg-orient button").forEach((b) =>
+          b.setAttribute("aria-pressed", String(b.dataset.o === state.sheet.orient)),
+        );
+        if (refs.margin) refs.margin.reflect();
+      }
+      function sheetChanged() {
+        repaintAll();
+        if (!state.anim.running) drawPreview();
+        refreshMeta();
+        syncHash();
+      }
+      function buildSheetUI() {
+        $("sel-sheet").addEventListener("change", (e) => {
+          state.sheet.format = e.target.value;
+          sheetChanged();
+        });
+        $("seg-orient").addEventListener("click", (e) => {
+          const b = e.target.closest("button");
+          if (!b) return;
+          state.sheet.orient = b.dataset.o;
+          syncSheetUI();
+          sheetChanged();
+        });
+        $("chk-fit").addEventListener("change", (e) => {
+          state.sheet.fit = e.target.checked;
+          sheetChanged();
+        });
+        const sp = $("sheet-params");
+        refs.margin = makeField(sp, "Поля", { min: 0, max: 60, step: 1, fmt: (v) => v + " мм", tip: "Отступ от края листа — для сетки и для «вписать в лист»" },
+          () => state.sheet.margin, (v) => (state.sheet.margin = v), sheetChanged);
+        refs.pen = makeField(sp, "Перо (толщина линии)", { min: 0.05, max: 2, step: 0.01, fmt: (v) => ruNum(v, 2) + " мм",
+          tip: "Толщина линии в миллиметрах листа; в SVG для плоттера — ширина пера" },
+          () => state.active.lineWidth, (v) => (state.active.lineWidth = v));
+        syncSheetUI();
+      }
+      // призрак: тот же рисунок в другой модели, полупрозрачно
+      function ghostSourceCfg() {
+        const src = tlSource();
+        if (src && src.kind !== "preview") return src.b.config || src.L.config;
+        return state.active;
+      }
+      function drawGhost() {
+        if (!ctxGhost) return;
+        ctxGhost.clearRect(0, 0, state.view.W, state.view.H);
+        if (!state.ghost || state.live.on) return;
+        const base = ghostSourceCfg();
+        if (!base || !curveMeta(base).pends.length) return;
+        const cfg = JSON.parse(JSON.stringify(base));
+        cfg.model = base.model === "ideal" ? "phys" : "ideal";
+        cfg.color = { ...cfg.color, mode: "solid", solid: cfg.model === "ideal" ? "#63b3a1" : "#e08aa6" };
+        cfg.calligraphy = 0;
+        cfg.fade = 0;
+        cfg.lineWidth = Math.max(0.08, base.lineWidth * 0.8);
+        const b = buildPoints(cfg, PREVIEW_N);
+        const src = tlSource();
+        const upto = src ? src.idx : null;
+        const frac = src && src.b.pts && src.b.pts.length > 1 ? upto / (src.b.pts.length - 1) : 1;
+        strokePolyline(ctxGhost, b.pts, cfg, Math.round(frac * (b.pts.length - 1)), null, null, 1, 0.45);
+      }
+      // источник для шкалы времени и приборов
+      function tlSource() {
+        if (state.anim.layer && state.anim.layer.sim)
+          return { kind: "anim", L: state.anim.layer, b: state.anim.layer, idx: state.anim.tIndex };
+        const L = selectedLayer();
+        if (L && L.done && L.sim && L.visible !== false)
+          return { kind: "layer", L, b: L, idx: L.cut == null ? L.pts.length - 1 : L.cut };
+        if (state.previewBuild)
+          return {
+            kind: "preview",
+            b: state.previewBuild,
+            idx: state.previewCut == null ? state.previewBuild.pts.length - 1 : state.previewCut,
+          };
+        return null;
+      }
+      function syncTimeline() {
+        const src = tlSource();
+        const r = $("tl-range");
+        if (!r) return;
+        if (!src) {
+          $("tl-src").textContent = "—";
+          $("tl-t").textContent = "—";
+          r.disabled = true;
+          updateInstruments(null);
+          return;
+        }
+        r.disabled = false;
+        const N = src.b.pts.length - 1;
+        r.max = N;
+        r.value = src.idx;
+        $("tl-src").textContent =
+          src.kind === "anim" ? "черчение" : src.kind === "layer" ? src.L.name || "слой" : "контур";
+        const t = src.idx * src.b.sim.dt;
+        $("tl-t").textContent = `t = ${ruNum(t, 1)} / ${Math.round(src.b.sim.T)} с`;
+        updateInstruments(src);
+      }
+      function scrubTo(idx) {
+        const src = tlSource();
+        if (!src) return;
+        const N = src.b.pts.length - 1;
+        idx = clamp(Math.round(idx), 0, N);
+        if (src.kind === "anim") {
+          if (state.anim.running) {
+            state.anim.running = false;
+            audioDuck(true);
+          }
+          state.anim.tIndex = idx;
+          repaintAll();
+          drawMechanism(src.L, idx);
+          syncAnimButtons();
+        } else if (src.kind === "layer") {
+          src.L.cut = idx >= N ? null : idx;
+          repaintAll();
+          if (idx < N) drawMechanism(src.L, idx);
+          else clearOver();
+        } else {
+          state.previewCut = idx >= N ? null : idx;
+          drawPreview();
+        }
+        syncTimeline();
+        drawGhost();
+      }
+      function jumpEnv(level) {
+        const src = tlSource();
+        if (!src) return;
+        const env = src.b.sim.env;
+        let i = 0;
+        while (i < env.length - 1 && env[i] > level) i++;
+        scrubTo(i);
+        if (env[i] > level) toast(`Размах не упал до ${Math.round(level * 100)}% за время черчения`);
+      }
+      // --- приборы ---
+      function sizeInstrCanvases() {
+        const dpr = window.devicePixelRatio || 1;
+        for (const id of ["c-phase", "c-strip"]) {
+          const c = $(id);
+          const w = c.clientWidth || 274,
+            h = c.clientHeight || 100;
+          c.width = Math.round(w * dpr);
+          c.height = Math.round(h * dpr);
+          c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        stripCache.key = null;
+      }
+      function buildInstrUI() {
+        $("instr-hdr").addEventListener("click", () => {
+          $("instr").classList.toggle("closed");
+          $("instr-tgl").textContent = $("instr").classList.contains("closed") ? "▸" : "▾";
+          if (!$("instr").classList.contains("closed")) sizeInstrCanvases();
+          repaintAll();
+          if (!state.anim.running) drawPreview();
+        });
+        $("tl-range").addEventListener("input", (e) => scrubTo(+e.target.value));
+        $("tl-start").addEventListener("click", () => scrubTo(0));
+        $("tl-end").addEventListener("click", () => scrubTo(1e12));
+        document.querySelectorAll("#timeline .tl-env").forEach((b) =>
+          b.addEventListener("click", () => jumpEnv(+b.dataset.env)),
+        );
+        $("c-strip").addEventListener("click", (e) => {
+          const src = tlSource();
+          if (!src) return;
+          const r = e.currentTarget.getBoundingClientRect();
+          scrubTo(((e.clientX - r.left) / r.width) * (src.b.pts.length - 1));
+        });
+        sizeInstrCanvases();
+      }
+      let lastInstrSrc = null;
+      function updateInstruments(src) {
+        lastInstrSrc = src;
+        if ($("instr").classList.contains("closed")) return;
+        const rows = [];
+        if (!src) {
+          $("instr-rows").innerHTML = '<span>нет данных</span><span class="v">—</span>';
+          drawPhasePanel();
+          return;
+        }
+        const sim = src.b.sim,
+          m = sim.m,
+          i = clamp(src.idx, 0, sim.N),
+          t = i * sim.dt;
+        rows.push(["время t", ruNum(t, 1) + " с"]);
+        rows.push(["общий размах", Math.round(sim.env[i] * 100) + "%"]);
+        const fnow = m.pends.map((P, j) => measFreq(sim, j, t) || P.fs);
+        const still = m.pends.map((P, j) => sim.amp[j][i] < STOPPED);
+        m.pends.forEach((P, j) => {
+          if (still[j]) {
+            rows.push([`<span style="color:${PEND_COLORS[j % 4]}">●</span> ${j + 1}: θ · f`, "стоит"]);
+            return;
+          }
+          const dc = 1200 * Math.log2(fnow[j] / P.fs);
+          rows.push([
+            `<span style="color:${PEND_COLORS[j % 4]}">●</span> ${j + 1}: θ · f`,
+            `${ruNum((sim.amp[j][i] * 180) / Math.PI, 2)}° · ${ruNum(fnow[j], 4)}${Math.abs(dc) >= 0.05 ? " " + (dc > 0 ? "+" : "−") + ruNum(Math.abs(dc), 1) + "ц" : ""}`,
+          ]);
+        });
+        const iv = m.interval;
+        if (iv && (still[iv.ix] || still[iv.iy])) rows.push(["X : Y сейчас", "— (подвес стоит)"]);
+        else if (iv) {
+          const r = fnow[iv.ix] / fnow[iv.iy];
+          const dc = 1200 * Math.log2(r / (iv.a / iv.b));
+          rows.push(["X : Y сейчас", `${ruNum(r, 5)} ≈ ${iv.a}:${iv.b} ${dc >= 0 ? "+" : "−"}${ruNum(Math.abs(dc), 2)}ц`]);
+          const dr = Math.abs(iv.b * fnow[iv.ix] - iv.a * fnow[iv.iy]);
+          rows.push(["поворот фигуры", dr < 1e-6 ? "стоит" : `${ruNum(dr * 1000, 2)} мГц · ${fmtDuration(1 / dr)}`]);
+        }
+        $("instr-rows").innerHTML = rows.map((r) => `<span>${r[0]}</span><span class="v">${r[1]}</span>`).join("");
+        drawPhasePanel();
+      }
+      const STOPPED = 0.0015; // рад: меньше — подвес считаем остановившимся
+      const stripCache = { key: null, data: null };
+      function drawPhasePanel() {
+        const src = lastInstrSrc;
+        const light = state.theme === "light";
+        const grid = light ? "rgba(0,0,0,.12)" : "rgba(255,255,255,.1)";
+        // фазовые портреты
+        const cp = $("c-phase"),
+          gp = cp.getContext("2d");
+        const w = cp.clientWidth,
+          h = cp.clientHeight;
+        gp.clearRect(0, 0, w, h);
+        gp.strokeStyle = grid;
+        gp.beginPath();
+        gp.moveTo(w / 2, 4);
+        gp.lineTo(w / 2, h - 4);
+        gp.moveTo(4, h / 2);
+        gp.lineTo(w - 4, h / 2);
+        gp.stroke();
+        const legend = $("phase-legend");
+        if (!src) {
+          legend.textContent = "";
+          const cs = $("c-strip");
+          cs.getContext("2d").clearRect(0, 0, cs.clientWidth, cs.clientHeight);
+          return;
+        }
+        const sim = src.b.sim,
+          m = sim.m,
+          i = clamp(src.idx, 0, sim.N);
+        const R = Math.min(w, h) / 2 - 8;
+        legend.innerHTML = m.pends.map((P, j) => `<i style="color:${PEND_COLORS[j % 4]}">●${j + 1}</i>`).join("");
+        m.pends.forEach((P, j) => {
+          const span = Math.min(i, Math.max(20, Math.round(1.6 / (P.fs * sim.dt))));
+          let am = 1e-9;
+          for (let q = i - span; q <= i; q++) am = Math.max(am, Math.abs(sim.th[j][q]), Math.abs(sim.om[j][q] / P.ws));
+          const sc = R / am;
+          gp.strokeStyle = PEND_COLORS[j % 4];
+          gp.globalAlpha = 0.85;
+          gp.lineWidth = 1.2;
+          gp.beginPath();
+          for (let q = i - span; q <= i; q++) {
+            const X = w / 2 + sc * sim.th[j][q],
+              Y = h / 2 - (sc * sim.om[j][q]) / P.ws;
+            if (q === i - span) gp.moveTo(X, Y);
+            else gp.lineTo(X, Y);
+          }
+          gp.stroke();
+          gp.globalAlpha = 1;
+          gp.fillStyle = PEND_COLORS[j % 4];
+          gp.beginPath();
+          gp.arc(w / 2 + sc * sim.th[j][i], h / 2 - (sc * sim.om[j][i]) / P.ws, 2.6, 0, TAU);
+          gp.fill();
+        });
+        // полоса разности фаз
+        const cs = $("c-strip"),
+          gs = cs.getContext("2d");
+        const sw = cs.clientWidth,
+          shh = cs.clientHeight;
+        gs.clearRect(0, 0, sw, shh);
+        const iv = m.interval;
+        if (!iv) {
+          $("strip-cap").textContent = "разность фаз (нужны оси X и Y)";
+          $("strip-rate").textContent = "";
+          return;
+        }
+        $("strip-cap").textContent = `Φ = ${iv.b}·φ${iv.ix + 1} − ${iv.a}·φ${iv.iy + 1}`;
+        const key = sim.m.pends.map((P) => P.fs).join() + "|" + sim.N + "|" + sim.T + "|" + sw + "|" + (src.b.config ? JSON.stringify(src.b.config.pendulums) : "");
+        if (stripCache.key !== key) {
+          const cols = Math.max(50, Math.floor(sw));
+          const data = new Float32Array(cols);
+          for (let c = 0; c < cols; c++) {
+            const q = Math.round((c / (cols - 1)) * sim.N);
+            if (sim.amp[iv.ix][q] < STOPPED || sim.amp[iv.iy][q] < STOPPED) {
+              data[c] = NaN;
+              continue;
+            }
+            let v = iv.b * phaseAt(sim, iv.ix, q) - iv.a * phaseAt(sim, iv.iy, q);
+            v = v - TAU * Math.floor(v / TAU);
+            data[c] = v;
+          }
+          stripCache.key = key;
+          stripCache.data = data;
+          // средняя скорость ухода Φ по всей длине (с развёрткой)
+          let tot = 0;
+          for (let c = 1; c < cols; c++) {
+            if (isNaN(data[c]) || isNaN(data[c - 1])) continue;
+            let d = data[c] - data[c - 1];
+            if (d > Math.PI) d -= TAU;
+            if (d < -Math.PI) d += TAU;
+            tot += d;
+          }
+          stripCache.rate = tot / TAU / sim.T;
+        }
+        const data = stripCache.data,
+          cols = data.length;
+        gs.strokeStyle = grid;
+        gs.beginPath();
+        gs.moveTo(0, shh / 2);
+        gs.lineTo(sw, shh / 2);
+        gs.stroke();
+        gs.fillStyle = light ? "#a9812c" : "#c9a24b";
+        for (let c = 0; c < cols; c++) {
+          if (isNaN(data[c])) continue;
+          const X = (c / (cols - 1)) * sw,
+            Y = shh - 4 - (data[c] / TAU) * (shh - 8);
+          gs.fillRect(X - 0.8, Y - 0.8, 1.6, 1.6);
+        }
+        const xc = (i / sim.N) * sw;
+        gs.strokeStyle = light ? "#26262a" : "#e9e7df";
+        gs.lineWidth = 1.5;
+        gs.beginPath();
+        gs.moveTo(xc, 0);
+        gs.lineTo(xc, shh);
+        gs.stroke();
+        gs.lineWidth = 1;
+        const rate = stripCache.rate;
+        $("strip-rate").textContent = Math.abs(rate) < 1e-5 ? "стоит" : `≈ ${ruNum(Math.abs(rate) * sim.T, 1)} об. за рисунок`;
+      }
       /* ------------------------------ Init ------------------------------------ */
       function init() {
         const W = stage.clientWidth,
           H = stage.clientHeight;
         ctxGuides = fitCanvas(cGuides, W, H);
+        ctxGhost = fitCanvas(cGhost, W, H);
         ctxDraw = fitCanvas(cDraw, W, H);
         ctxOver = fitCanvas(cOver, W, H);
         setBackground(state.background);
         buildUI();
+        buildSheetUI();
+        buildInstrUI();
         syncUIFromActive();
         renderLayerList();
         recomputeView(state.active);
@@ -4225,13 +5463,17 @@
           $("btn-rec").disabled = true;
           $("btn-rec").title = "Не поддерживается браузером";
         }
+        if (window.innerWidth <= 720) {
+          $("instr").classList.add("closed");
+          $("instr-tgl").textContent = "▸";
+        }
         const loaded = loadFromHash();
+        drawGuidesScreen();
         if (!loaded) drawPreview();
         syncAnimButtons();
         if (!state.history.stack.length) pushHistory();
         updateHistoryButtons();
         syncEditUI();
-        drawGuidesScreen();
         renderGallery();
       }
       window.addEventListener("hashchange", () => {
