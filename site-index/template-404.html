@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Страница переехала или не найдена — html-generated</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/html-generated/site-index/img/icon-32.png">
 <!-- Файл собран скриптом site-index/build.py из site-index/redirects.json и catalog.json. -->
 <script>
-try{var th=localStorage.getItem('hg-theme');if(th==='light'||th==='dark')document.documentElement.setAttribute('data-theme',th)}catch(e){}
+try{var th=localStorage.getItem('hg-theme');if(th==='day'||th==='light')document.documentElement.setAttribute('data-theme','day')}catch(e){}
 (function(){
   var R={{DATA}};
   var path=location.pathname, base='/';
@@ -35,21 +36,29 @@ try{var th=localStorage.getItem('hg-theme');if(th==='light'||th==='dark')documen
 })();
 </script>
 <style>
-:root{--bg:#f3eee4;--ink:#26221e;--muted:#6c6358;--rule:#d9cfbf;--accent:#8b2e20;
+:root{--bg:#0c0f2b;--ink:#efe8d6;--muted:#a4a7cb;--gold:#e8c983;
+  --iris:linear-gradient(90deg,#4f6cf7,#8b7cf6 38%,#c58cf0 68%,#e8c983);
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,"PT Serif",Georgia,serif;
   --sans:"Segoe UI","PT Sans",-apple-system,"Helvetica Neue",Arial,sans-serif;--mono:Consolas,"PT Mono",Menlo,monospace}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1a1816;--ink:#ebe4d7;--muted:#a39888;--rule:#3a342e;--accent:#e0957a}}
-:root[data-theme=dark]{--bg:#1a1816;--ink:#ebe4d7;--muted:#a39888;--rule:#3a342e;--accent:#e0957a}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans)}
-main{max-width:640px;margin:0 auto;padding:18vh 24px 40px}
-h1{font:400 44px/1.1 var(--serif);margin:0 0 14px}
+:root[data-theme=day]{--bg:#f4efe2;--ink:#1d2150;--muted:#5d6089;--gold:#8a6420}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.55 var(--sans);min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:
+  radial-gradient(ellipse 60% 45% at 75% 15%,rgba(122,92,214,.28),transparent 70%),{{STARS}},var(--bg);
+  background-size:auto,640px 640px,auto}
+:root[data-theme=day] body::before{background:radial-gradient(ellipse 60% 45% at 75% 10%,rgba(232,201,131,.3),transparent 70%),var(--bg)}
+main{max-width:640px;margin:0 auto;padding:16vh 24px 40px;text-align:center}
+img{width:150px;height:150px;filter:drop-shadow(0 0 20px rgba(139,124,246,.35));opacity:.9}
+h1{font:400 44px/1.1 var(--serif);margin:22px 0 14px}
+h1::after{content:"";display:block;height:1px;background:var(--iris);margin:18px auto 0;width:60%}
 p{margin:0 0 12px;color:var(--muted)}
 code{font:14px var(--mono);color:var(--ink);word-break:break-all}
-a{color:var(--accent)}
+a{color:var(--gold)}
 </style>
 </head>
 <body>
 <main>
+  <img src="/html-generated/site-index/img/logo-320.webp" alt="" id="logo">
   <h1>Такой страницы нет</h1>
   <p id="what">Адрес не найден ни среди нынешних страниц, ни среди переехавших.</p>
   <p>Все страницы — в <a id="home" href="/html-generated/">оглавлении</a>, там есть поиск.</p>
@@ -61,7 +70,7 @@ a{color:var(--accent)}
     w.appendChild(document.createTextNode('Адрес '));
     var c=document.createElement('code');c.textContent=rel;w.appendChild(c);
     w.appendChild(document.createTextNode(' не найден ни среди нынешних страниц, ни среди переехавших.'));}
-  if(!/^\/html-generated(\/|$)/.test(location.pathname)) document.getElementById('home').setAttribute('href','/');
+  if(!/^\/html-generated(\/|$)/.test(location.pathname)){document.getElementById('home').setAttribute('href','/');document.getElementById('logo').setAttribute('src','/site-index/img/logo-320.webp')}
 })();
 </script>
 </body>

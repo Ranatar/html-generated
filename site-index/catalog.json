@@ -1,6 +1,6 @@
 {
   "title": "html-generated",
-  "subtitle": "Одностраничные HTML-проекты: математика, физика, философия, Толкин, игры, мистификации",
+  "subtitle": "Сгенерированные миры — прошедшие, нынешние, ещё не наступившие и невообразимые: симуляции, мистификации, исследования, игры",
   "sections": [
     {
       "id": "complex",
@@ -13,7 +13,9 @@
           "desc": "Главный визуализатор: портрет, прообраз и образ, две функции, инструменты аналитического продолжения.",
           "tags": [
             "визуализатор"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "tool"
         },
         {
           "path": "complex/fixed-complex-visualization-v21.html",
@@ -21,7 +23,9 @@
           "desc": "Ранний визуализатор с настройкой холста и экспортом.",
           "tags": [
             "визуализатор"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "tool"
         },
         {
           "path": "complex/domain-coloring-visualization.html",
@@ -29,7 +33,9 @@
           "desc": "Значение функции — цветом: аргумент в оттенок, модуль в яркость.",
           "tags": [
             "метод"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "study"
         },
         {
           "path": "complex/3d-surface-visualization.html",
@@ -38,7 +44,9 @@
           "tags": [
             "метод",
             "3D"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "study"
         },
         {
           "path": "complex/level-curves-visualization.html",
@@ -46,7 +54,9 @@
           "desc": "Кривые постоянной вещественной и мнимой части, модуля и аргумента.",
           "tags": [
             "метод"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "study"
         },
         {
           "path": "complex/conformal-mapping-visualization.html",
@@ -54,7 +64,9 @@
           "desc": "Как f переносит сетки, окружности и лучи из плоскости z.",
           "tags": [
             "метод"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "study"
         },
         {
           "path": "complex/vector-field-visualization.html",
@@ -62,7 +74,9 @@
           "desc": "f(z) как поле стрелок и линий тока.",
           "tags": [
             "метод"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "study"
         },
         {
           "path": "complex/riemann-surface-visualization.html",
@@ -71,7 +85,9 @@
           "tags": [
             "метод",
             "3D"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "study"
         },
         {
           "path": "complex/animation-methods-visualization.html",
@@ -79,7 +95,9 @@
           "desc": "Время как добавочное измерение: деформация, параметры, потоки.",
           "tags": [
             "метод"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "study"
         },
         {
           "path": "complex/complex-aesthetics-page-v3.html",
@@ -87,7 +105,9 @@
           "desc": "Карта понятий и исследователь фракталов (Мандельброт, Жюлиа) при ней.",
           "tags": [
             "эссе"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "study"
         },
         {
           "path": "complex/complex_trinity.html",
@@ -95,7 +115,9 @@
           "desc": "Статья: w = (z³−i)/z в domain coloring как богословская визуализация.",
           "tags": [
             "статья"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "study"
         }
       ]
     },
@@ -109,7 +131,9 @@
           "desc": "Семь систем, где возникает π: бильярд Гальперина, делимость, фракталы, электрические цепи.",
           "tags": [
             "интерактив"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "simulation"
         },
         {
           "path": "math/chuvstvennost-continuuma.html",
@@ -117,7 +141,9 @@
           "desc": "Очерк по философии математики: фигурные числа, счёт и мера, Кантор.",
           "tags": [
             "эссе"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "study"
         },
         {
           "path": "math/rgb-cube-rot.html",
@@ -125,7 +151,9 @@
           "desc": "Цветовой куб, вписанный в сферу и развёрнутый картографическими проекциями.",
           "tags": [
             "3D"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "tool"
         },
         {
           "path": "archive/rgb-cube-try.html",
@@ -134,7 +162,9 @@
           "status": "draft",
           "tags": [
             "3D"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "tool"
         }
       ]
     },
@@ -149,7 +179,9 @@
           "desc": "Чертёжный плоттер гипо- и эпициклоид: колёса, симметрия, спектр.",
           "tags": [
             "плоттер"
-          ]
+          ],
+          "era": "present",
+          "kind": "simulation"
         },
         {
           "path": "instruments/harmonograph.html",
@@ -157,7 +189,9 @@
           "desc": "Маятниковый плоттер на плоскости: физическая модель подвеса, затухание, лист в мм.",
           "tags": [
             "плоттер"
-          ]
+          ],
+          "era": "present",
+          "kind": "simulation"
         },
         {
           "path": "instruments/harmonograph3d.html",
@@ -166,7 +200,9 @@
           "tags": [
             "3D",
             "плоттер"
-          ]
+          ],
+          "era": "present",
+          "kind": "simulation"
         },
         {
           "path": "instruments/lissajous-intervals.html",
@@ -175,7 +211,9 @@
           "tags": [
             "звук",
             "теория"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "study"
         },
         {
           "path": "instruments/kulman3d.html",
@@ -183,7 +221,9 @@
           "desc": "Координатный чертёжный прибор: траверса, каретка, головка, противовес.",
           "tags": [
             "3D"
-          ]
+          ],
+          "era": "present",
+          "kind": "simulation"
         },
         {
           "path": "instruments/clockwork3d.html",
@@ -191,7 +231,9 @@
           "desc": "Гиревые напольные часы: честный ходовой ряд, спуск Грэхема, регулировка.",
           "tags": [
             "3D"
-          ]
+          ],
+          "era": "present",
+          "kind": "simulation"
         },
         {
           "path": "instruments/pendulum-wave.html",
@@ -199,7 +241,9 @@
           "desc": "Независимые маятники расходятся и снова собираются в строй («маятник Чеботаева»).",
           "tags": [
             "3D"
-          ]
+          ],
+          "era": "present",
+          "kind": "simulation"
         },
         {
           "path": "instruments/double-pendulum.html",
@@ -207,7 +251,9 @@
           "desc": "Хаотическая система: пресеты, фазовые портреты, звук, запись видео.",
           "tags": [
             "хаос"
-          ]
+          ],
+          "era": "present",
+          "kind": "simulation"
         }
       ]
     },
@@ -221,7 +267,9 @@
           "desc": "Реакция–диффузия Грея — Скотта: пресеты, окраска, запись видео.",
           "tags": [
             "симуляция"
-          ]
+          ],
+          "era": "present",
+          "kind": "simulation"
         },
         {
           "path": "physics/wave_sim.html",
@@ -230,7 +278,9 @@
           "tags": [
             "симуляция",
             "WebGL"
-          ]
+          ],
+          "era": "present",
+          "kind": "simulation"
         },
         {
           "path": "physics/waves/wave_lab.html",
@@ -239,7 +289,9 @@
           "tags": [
             "симуляция",
             "WebGL"
-          ]
+          ],
+          "era": "present",
+          "kind": "simulation"
         },
         {
           "path": "physics/kaleidoscope.html",
@@ -247,7 +299,9 @@
           "desc": "Зеркала, тяжесть, стёкла — физика осколков в трубе.",
           "tags": [
             "симуляция"
-          ]
+          ],
+          "era": "present",
+          "kind": "simulation"
         },
         {
           "path": "physics/atomic-models-history.html",
@@ -255,7 +309,9 @@
           "desc": "От Демокрита до квантовой механики, интерактивный обзор.",
           "tags": [
             "история науки"
-          ]
+          ],
+          "era": "past",
+          "kind": "study"
         },
         {
           "path": "physics/cosmological-game-ext__.html",
@@ -264,7 +320,9 @@
           "tags": [
             "игра",
             "3D"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "game"
         }
       ]
     },
@@ -278,26 +336,34 @@
           "desc": "Объёмная «Жизнь» с наборами правил (4555, 5766, «Амёба», «Кристаллы»).",
           "tags": [
             "3D"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "simulation"
         },
         {
           "path": "life/game-life-color-imp.html",
           "title": "Цветная «Жизнь»",
           "desc": "Клетки наследуют смешанный цвет родителей; большая версия.",
-          "tags": []
+          "tags": [],
+          "era": "timeless",
+          "kind": "simulation"
         },
         {
           "path": "life/game-life-color-complete.html",
           "title": "Цветная «Жизнь» (ранняя)",
           "desc": "Первая, меньшая версия той же идеи.",
           "status": "variant",
-          "tags": []
+          "tags": [],
+          "era": "timeless",
+          "kind": "simulation"
         },
         {
           "path": "life/hobbes_war_game.html",
           "title": "Война всех против всех",
           "desc": "«Жизнь» по Гоббсу: ксенофобы против мирных.",
-          "tags": []
+          "tags": [],
+          "era": "timeless",
+          "kind": "simulation"
         },
         {
           "path": "life/falling_life.html",
@@ -305,7 +371,9 @@
           "desc": "Тетрис, скрещённый с «Жизнью» Конвея.",
           "tags": [
             "игра"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "game"
         }
       ]
     },
@@ -319,7 +387,9 @@
           "desc": "Голосоведение, лады, ритмы, арпеджио, нотный стан, круг квинт.",
           "tags": [
             "звук"
-          ]
+          ],
+          "era": "present",
+          "kind": "tool"
         },
         {
           "path": "sound/musical-sequence-analysis.html",
@@ -327,7 +397,9 @@
           "desc": "Разбор 36-нотной обиходной последовательности: структура, гармония, математика.",
           "tags": [
             "звук"
-          ]
+          ],
+          "era": "present",
+          "kind": "study"
         },
         {
           "path": "sound/vinilograf.html",
@@ -335,7 +407,9 @@
           "desc": "Лаборатория механической звукозаписи: нарезка лаковой матрицы и воспроизведение.",
           "tags": [
             "звук"
-          ]
+          ],
+          "era": "past",
+          "kind": "simulation"
         },
         {
           "path": "sound/oscilloscope_avant_garde.html",
@@ -343,7 +417,9 @@
           "desc": "Стилизованный аналоговый осциллограф со звуком и фигурами Лиссажу.",
           "tags": [
             "звук"
-          ]
+          ],
+          "era": "present",
+          "kind": "simulation"
         },
         {
           "path": "sound/retro_oscilloscope.html",
@@ -352,7 +428,9 @@
           "status": "variant",
           "tags": [
             "звук"
-          ]
+          ],
+          "era": "present",
+          "kind": "simulation"
         },
         {
           "path": "sound/oscilloscope-lissajous.html",
@@ -361,7 +439,9 @@
           "status": "variant",
           "tags": [
             "звук"
-          ]
+          ],
+          "era": "present",
+          "kind": "simulation"
         }
       ]
     },
@@ -377,7 +457,9 @@
           "tags": [
             "граф",
             "D3"
-          ]
+          ],
+          "era": "past",
+          "kind": "tool"
         },
         {
           "path": "philosophy/graph/philosophy_graph/philosophy_graph_v3.html",
@@ -386,7 +468,9 @@
           "status": "variant",
           "tags": [
             "граф"
-          ]
+          ],
+          "era": "past",
+          "kind": "tool"
         },
         {
           "path": "philosophy/graph/philosophy_graph/split/index.html",
@@ -395,7 +479,9 @@
           "tags": [
             "граф",
             "проект"
-          ]
+          ],
+          "era": "past",
+          "kind": "tool"
         },
         {
           "path": "philosophy/philosynth/philosynth.html",
@@ -403,7 +489,9 @@
           "desc": "Генератор философских концепций на Claude API, с 3D/2D-графом. Нужен свой API-ключ.",
           "tags": [
             "Claude API"
-          ]
+          ],
+          "era": "present",
+          "kind": "tool"
         },
         {
           "path": "philosophy/philosynth/philosynth-v2.html",
@@ -412,7 +500,9 @@
           "status": "variant",
           "tags": [
             "Claude API"
-          ]
+          ],
+          "era": "present",
+          "kind": "tool"
         },
         {
           "path": "philosophy/philosynth/philosynth-gallery.html",
@@ -420,7 +510,9 @@
           "desc": "Галерея снимков веб-сервиса PhiloSynth, прогнанного вживую. Тяжёлая (≈12 МБ).",
           "tags": [
             "отчёт"
-          ]
+          ],
+          "era": "present",
+          "kind": "study"
         },
         {
           "path": "philosophy/graph/russian-philosophy-network-ext.html",
@@ -429,7 +521,9 @@
           "tags": [
             "граф",
             "D3"
-          ]
+          ],
+          "era": "past",
+          "kind": "study"
         },
         {
           "path": "philosophy/graph/philosophy_diagrams.html",
@@ -437,7 +531,9 @@
           "desc": "Философы на плоскости «идеализм–материализм × номинализм–реализм».",
           "tags": [
             "диаграммы"
-          ]
+          ],
+          "era": "past",
+          "kind": "study"
         },
         {
           "path": "philosophy/graph/philosophers-coordinates.html",
@@ -445,7 +541,9 @@
           "desc": "Серия диаграмм: философы на плоскостях разных оппозиций.",
           "tags": [
             "диаграммы"
-          ]
+          ],
+          "era": "past",
+          "kind": "study"
         },
         {
           "path": "philosophy/graph/coordinates_truth.html",
@@ -453,7 +551,9 @@
           "desc": "Карта эпистемологических позиций по двум осям.",
           "tags": [
             "диаграммы"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "study"
         }
       ]
     },
@@ -467,7 +567,9 @@
           "desc": "Марк Аврелий, Бергсон, Рорти.",
           "tags": [
             "синтез"
-          ]
+          ],
+          "era": "future",
+          "kind": "study"
         },
         {
           "path": "philosophy/philosynth/documents/PS-6933-6RIK-vmeschayuschiy-razlom-rgG2.html",
@@ -475,7 +577,9 @@
           "desc": "Юнг + «Грамматика самоотрицания», с генеалогическим древом.",
           "tags": [
             "синтез"
-          ]
+          ],
+          "era": "future",
+          "kind": "study"
         },
         {
           "path": "philosophy/philosynth/documents/PS-4470-O3Z5-Parmenides-Levinas-rgG2.html",
@@ -483,7 +587,9 @@
           "desc": "Парменид и Левинас.",
           "tags": [
             "синтез"
-          ]
+          ],
+          "era": "future",
+          "kind": "study"
         },
         {
           "path": "philosophy/philosynth/documents/PS-6361-FEAG.html",
@@ -491,7 +597,9 @@
           "desc": "Интегративный метод.",
           "tags": [
             "синтез"
-          ]
+          ],
+          "era": "future",
+          "kind": "study"
         },
         {
           "path": "philosophy/philosynth/documents/PS-8413-M5KF.html",
@@ -499,7 +607,9 @@
           "desc": "Творческий метод.",
           "tags": [
             "синтез"
-          ]
+          ],
+          "era": "future",
+          "kind": "study"
         },
         {
           "path": "philosophy/philosynth/documents/PS-3504-QQV5.html",
@@ -507,7 +617,9 @@
           "desc": "Деконструктивный метод.",
           "tags": [
             "синтез"
-          ]
+          ],
+          "era": "future",
+          "kind": "study"
         },
         {
           "path": "philosophy/philosynth/documents/shankara-deleuze_.html",
@@ -515,7 +627,9 @@
           "desc": "Творческий метод.",
           "tags": [
             "синтез"
-          ]
+          ],
+          "era": "future",
+          "kind": "study"
         },
         {
           "path": "philosophy/philosynth/documents/descartes-deleuze.html",
@@ -523,7 +637,9 @@
           "desc": "Герменевтический метод.",
           "tags": [
             "синтез"
-          ]
+          ],
+          "era": "future",
+          "kind": "study"
         },
         {
           "path": "philosophy/philosynth/documents/philosynth-2026-03-11-doc.html",
@@ -531,7 +647,9 @@
           "desc": "Самый ранний сохранённый документ.",
           "tags": [
             "синтез"
-          ]
+          ],
+          "era": "future",
+          "kind": "study"
         }
       ]
     },
@@ -545,7 +663,9 @@
           "desc": "Лейбниц и Гартман; переработанная редакция трактата.",
           "tags": [
             "трактат"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "study"
         },
         {
           "path": "philosophy/treatises/stratified_monadology_full.html",
@@ -553,7 +673,9 @@
           "desc": "Первая полная редакция.",
           "tags": [
             "трактат"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "study"
         },
         {
           "path": "philosophy/treatises/stratified_monadology_complete_diagram.html",
@@ -561,7 +683,9 @@
           "desc": "Полная системная схема к трактату.",
           "tags": [
             "диаграмма"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "study"
         },
         {
           "path": "philosophy/treatises/hegel_topology.html",
@@ -569,7 +693,9 @@
           "desc": "Формалистическое прочтение Гегеля, его пределы и следствия.",
           "tags": [
             "статья"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "study"
         },
         {
           "path": "philosophy/treatises/providence.html",
@@ -577,7 +703,9 @@
           "desc": "Христологическая критика акселерационизма: Ник Ланд как вывернутый гносис.",
           "tags": [
             "статья"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "study"
         }
       ]
     },
@@ -592,7 +720,9 @@
           "desc": "Материалы к реконструкции истории и доктрины.",
           "tags": [
             "мистификация"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "philosophy/petra-dubrava/petra_dubrava_context.html",
@@ -600,7 +730,9 @@
           "desc": "Историко-политический контекст архива.",
           "tags": [
             "мистификация"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "philosophy/petra-dubrava/petra_dubrava_material_corpus.html",
@@ -608,7 +740,9 @@
           "desc": "Материальное источниковедение: корпус носителей с отсутствующими референтами.",
           "tags": [
             "мистификация"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "philosophy/petra-dubrava/differance-kak-operezhenie.html",
@@ -616,7 +750,9 @@
           "desc": "Из «Аспирантского вестника Петра-Дубравы»: Деррида через уравнение опережающего типа.",
           "tags": [
             "статья"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "philosophy/petra-dubrava/synaisthematic.html",
@@ -624,7 +760,9 @@
           "desc": "Издание лаборатории при петра-дубравской кафедре: ассесмент, орган, бестиарий, метасловарь.",
           "tags": [
             "интерактив"
-          ]
+          ],
+          "era": "unimaginable",
+          "kind": "hoax"
         }
       ]
     },
@@ -638,7 +776,9 @@
           "desc": "Синестезия эмоций и математических структур.",
           "tags": [
             "интерактив"
-          ]
+          ],
+          "era": "unimaginable",
+          "kind": "art"
         },
         {
           "path": "experimental/meta-praxiomatics.html",
@@ -647,7 +787,9 @@
           "tags": [
             "интерактив",
             "3D"
-          ]
+          ],
+          "era": "unimaginable",
+          "kind": "art"
         },
         {
           "path": "experimental/schizography-ext-snd-ext-slow-math.html",
@@ -656,7 +798,9 @@
           "tags": [
             "звук",
             "генеративное"
-          ]
+          ],
+          "era": "unimaginable",
+          "kind": "art"
         },
         {
           "path": "experimental/schizography-ext-snd-ext-slow-math1.html",
@@ -665,7 +809,9 @@
           "status": "variant",
           "tags": [
             "генеративное"
-          ]
+          ],
+          "era": "unimaginable",
+          "kind": "art"
         },
         {
           "path": "experimental/schizography-ext-snd-ext-slow1.html",
@@ -674,7 +820,9 @@
           "status": "variant",
           "tags": [
             "генеративное"
-          ]
+          ],
+          "era": "unimaginable",
+          "kind": "art"
         },
         {
           "path": "experimental/schizography-proto-language.html",
@@ -682,7 +830,9 @@
           "desc": "Самостоятельный прототип: архетипы на плоскости невыразимого.",
           "tags": [
             "генеративное"
-          ]
+          ],
+          "era": "unimaginable",
+          "kind": "art"
         },
         {
           "path": "experimental/anthropological-garden__ext.html",
@@ -690,7 +840,9 @@
           "desc": "Архитектурно-символическое пространство духовных традиций, с путями посетителя; полная версия.",
           "tags": [
             "3D"
-          ]
+          ],
+          "era": "unimaginable",
+          "kind": "art"
         },
         {
           "path": "experimental/anthropological-garden__.html",
@@ -699,14 +851,18 @@
           "status": "variant",
           "tags": [
             "3D"
-          ]
+          ],
+          "era": "unimaginable",
+          "kind": "art"
         },
         {
           "path": "experimental/anthropological-garden.html",
           "title": "Сад согласований (исходный)",
           "desc": "Первая, плоская версия: матрица согласований.",
           "status": "variant",
-          "tags": []
+          "tags": [],
+          "era": "unimaginable",
+          "kind": "art"
         },
         {
           "path": "experimental/garden-soundscapes-html.html",
@@ -714,19 +870,25 @@
           "desc": "Генеративная музыка для зон Сада согласований.",
           "tags": [
             "звук"
-          ]
+          ],
+          "era": "unimaginable",
+          "kind": "art"
         },
         {
           "path": "experimental/hyperdimensional-philosophy.html",
           "title": "Гиперпространственная философия",
           "desc": "n-мерные многогранники как формы мышления.",
-          "tags": []
+          "tags": [],
+          "era": "unimaginable",
+          "kind": "study"
         },
         {
           "path": "experimental/n-dimensional-politics.html",
           "title": "Политическая гиперметрия",
           "desc": "Многогранники и политические структуры в постевклидовом пространстве.",
-          "tags": []
+          "tags": [],
+          "era": "unimaginable",
+          "kind": "study"
         },
         {
           "path": "experimental/iching-divination.html",
@@ -734,13 +896,17 @@
           "desc": "Традиционный метод с 50 стеблями тысячелистника, шаг за шагом.",
           "tags": [
             "3D"
-          ]
+          ],
+          "era": "past",
+          "kind": "tool"
         },
         {
           "path": "experimental/krolichya-nora.html",
           "title": "Кроличья нора",
           "desc": "Зум-указатель совпадений: «материалистическая диалектика совпадений».",
-          "tags": []
+          "tags": [],
+          "era": "unimaginable",
+          "kind": "art"
         }
       ]
     },
@@ -754,7 +920,9 @@
           "desc": "Бюрократическая форма регистрации воспоминания, которого не было.",
           "tags": [
             "пародия"
-          ]
+          ],
+          "era": "present",
+          "kind": "hoax"
         },
         {
           "path": "parody/wish-spec.html",
@@ -762,7 +930,9 @@
           "desc": "Система технической спецификации желаний, ISO 9001-Ж.",
           "tags": [
             "пародия"
-          ]
+          ],
+          "era": "present",
+          "kind": "hoax"
         },
         {
           "path": "parody/personometer-pl7.html",
@@ -770,7 +940,9 @@
           "desc": "Прибор анализа личности.",
           "tags": [
             "прибор"
-          ]
+          ],
+          "era": "present",
+          "kind": "hoax"
         },
         {
           "path": "parody/philosophometer.html",
@@ -778,7 +950,9 @@
           "desc": "Прибор анализа мышления.",
           "tags": [
             "прибор"
-          ]
+          ],
+          "era": "present",
+          "kind": "hoax"
         },
         {
           "path": "parody/pseudophilosophy_generator.html",
@@ -786,7 +960,9 @@
           "desc": "Псевдофилософия по пресетам; расширенная версия.",
           "tags": [
             "генератор"
-          ]
+          ],
+          "era": "present",
+          "kind": "hoax"
         },
         {
           "path": "parody/pseudoscience_generator.html",
@@ -795,7 +971,9 @@
           "status": "variant",
           "tags": [
             "генератор"
-          ]
+          ],
+          "era": "present",
+          "kind": "hoax"
         },
         {
           "path": "parody/enhanced-gender-synthesizer.html",
@@ -803,7 +981,9 @@
           "desc": "Геометрический синтез символов из библиотеки.",
           "tags": [
             "генератор"
-          ]
+          ],
+          "era": "unimaginable",
+          "kind": "art"
         },
         {
           "path": "parody/redhead_aliens.html",
@@ -811,7 +991,9 @@
           "desc": "Выпуск вымышленного таблоида.",
           "tags": [
             "пародия"
-          ]
+          ],
+          "era": "present",
+          "kind": "hoax"
         },
         {
           "path": "parody/canada_geese_drones.html",
@@ -819,7 +1001,9 @@
           "desc": "Следующий выпуск того же таблоида.",
           "tags": [
             "пародия"
-          ]
+          ],
+          "era": "present",
+          "kind": "hoax"
         },
         {
           "path": "parody/geolympiad.html",
@@ -828,7 +1012,9 @@
           "tags": [
             "пародия",
             "Claude API"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "parody/imperial_recruitment.html",
@@ -836,7 +1022,9 @@
           "desc": "Вербовочный сайт Галактической Империи.",
           "tags": [
             "пародия"
-          ]
+          ],
+          "era": "future",
+          "kind": "hoax"
         }
       ]
     },
@@ -851,7 +1039,9 @@
           "desc": "Рукопись постранично, с инициалами, рамками и настоящими средневековыми шрифтами. Главная редакция.",
           "tags": [
             "кодекс"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "tolkien/aidan/relatio_aidani_ru.html",
@@ -859,7 +1049,9 @@
           "desc": "Перевод кодекса на церковно-книжный русский.",
           "tags": [
             "перевод"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "tolkien/aidan/relatio_aidani_la.html",
@@ -867,7 +1059,9 @@
           "desc": "Латинский текст кодекса.",
           "tags": [
             "перевод"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "tolkien/aidan/relatio_aidani_en.html",
@@ -875,7 +1069,9 @@
           "desc": "Английский перевод кодекса.",
           "tags": [
             "перевод"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "tolkien/aidan/relatio_aidani_synthetica.html",
@@ -883,7 +1079,9 @@
           "desc": "Studia Codicologica Insularia III: гипотетическая реконструкция первоначального слоя.",
           "tags": [
             "аппарат"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "tolkien/aidan/historia_codicis_R.html",
@@ -891,7 +1089,9 @@
           "desc": "Studia IV: судьба рукописи от острова Ì до критического издания.",
           "tags": [
             "аппарат"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "tolkien/aidan/de_testimonio_tolkienis.html",
@@ -899,7 +1099,9 @@
           "desc": "Studia V: соотношение легендариума Толкина и кодекса R, четыре гипотезы.",
           "tags": [
             "аппарат"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "tolkien/aidan/conspectus_parallelorum.html",
@@ -907,21 +1109,27 @@
           "desc": "Приложение к Studia V: таблица всех параллелей кодекса и корпуса Толкина.",
           "tags": [
             "аппарат"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "tolkien/aidan/relatio_aidani_decorative.html",
           "title": "Relatio, декоративная редакция",
           "desc": "Промежуточная ступень между простым текстом и кодексом.",
           "status": "variant",
-          "tags": []
+          "tags": [],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "tolkien/aidan/relatio_aidani.html",
           "title": "Relatio, первая редакция",
           "desc": "Исходный текст без кодикологического оформления.",
           "status": "variant",
-          "tags": []
+          "tags": [],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "archive/codex/illumination_playground_.html",
@@ -930,7 +1138,9 @@
           "status": "draft",
           "tags": [
             "стенд"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "archive/codex/codex_no_wbr_test.html",
@@ -939,7 +1149,9 @@
           "status": "draft",
           "tags": [
             "тест"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "archive/codex/v1_no_wordwbr.html",
@@ -948,7 +1160,9 @@
           "status": "draft",
           "tags": [
             "тест"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "archive/codex/v2_no_abbrsource.html",
@@ -956,7 +1170,9 @@
           "status": "draft",
           "tags": [
             "тест"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "archive/codex/v3_only_render.html",
@@ -964,7 +1180,9 @@
           "status": "draft",
           "tags": [
             "тест"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "archive/codex/v4_soft_hyphen.html",
@@ -972,7 +1190,9 @@
           "status": "draft",
           "tags": [
             "тест"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "archive/codex/v5_no_abbr.html",
@@ -980,7 +1200,9 @@
           "status": "draft",
           "tags": [
             "тест"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "archive/codex/v6_no_phase0.html",
@@ -988,7 +1210,9 @@
           "status": "draft",
           "tags": [
             "тест"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "archive/codex/v7_minimal.html",
@@ -996,7 +1220,9 @@
           "status": "draft",
           "tags": [
             "тест"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "archive/codex/v8_before_xbrowser.html",
@@ -1004,7 +1230,9 @@
           "status": "draft",
           "tags": [
             "тест"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "archive/codex/v8_pre_xbrowser.html",
@@ -1012,7 +1240,9 @@
           "status": "draft",
           "tags": [
             "тест"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "archive/codex/v9_pre_xbrowser_old_css.html",
@@ -1020,7 +1250,9 @@
           "status": "draft",
           "tags": [
             "тест"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "archive/codex/v10_v9_plus_wbr.html",
@@ -1028,7 +1260,9 @@
           "status": "draft",
           "tags": [
             "тест"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "archive/codex/v11_v9_no_hyphens.html",
@@ -1036,7 +1270,9 @@
           "status": "draft",
           "tags": [
             "тест"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "archive/codex/v12_v9_plus_softhyphen.html",
@@ -1044,7 +1280,9 @@
           "status": "draft",
           "tags": [
             "тест"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         }
       ]
     },
@@ -1058,7 +1296,9 @@
           "desc": "Интерактивная новелла о создании Сильмариллов; большая поздняя версия с 27 концовками.",
           "tags": [
             "игра"
-          ]
+          ],
+          "era": "past",
+          "kind": "game"
         },
         {
           "path": "tolkien/silmaril-game-v2.html",
@@ -1067,7 +1307,9 @@
           "status": "variant",
           "tags": [
             "игра"
-          ]
+          ],
+          "era": "past",
+          "kind": "game"
         },
         {
           "path": "tolkien/silmaril-game-enhanced.html",
@@ -1076,7 +1318,9 @@
           "status": "variant",
           "tags": [
             "игра"
-          ]
+          ],
+          "era": "past",
+          "kind": "game"
         },
         {
           "path": "tolkien/feanor_alternative_legendarium.html",
@@ -1084,7 +1328,9 @@
           "desc": "Альтернативный легендариум: что, если бы Феанор учился не у Ауле.",
           "tags": [
             "исследование"
-          ]
+          ],
+          "era": "past",
+          "kind": "study"
         },
         {
           "path": "tolkien/tolkien_hills.html",
@@ -1092,7 +1338,9 @@
           "desc": "Классификация, терминология, историко-лингвистический комментарий.",
           "tags": [
             "справочник"
-          ]
+          ],
+          "era": "past",
+          "kind": "hoax"
         },
         {
           "path": "tolkien/nq-bible-eldano.html",
@@ -1100,7 +1348,9 @@
           "desc": "Сверка лексики: пробелы словаря, кандидаты, полная таблица.",
           "tags": [
             "лингвистика"
-          ]
+          ],
+          "era": "present",
+          "kind": "study"
         }
       ]
     },
@@ -1114,7 +1364,9 @@
           "desc": "Экономическая стратегия: псайкеры, Чёрные корабли, флот.",
           "tags": [
             "игра"
-          ]
+          ],
+          "era": "future",
+          "kind": "game"
         },
         {
           "path": "wh40k/cogitatio.html",
@@ -1122,7 +1374,9 @@
           "desc": "Анимация-орнамент Механикус в духе «кода Матрицы».",
           "tags": [
             "анимация"
-          ]
+          ],
+          "era": "future",
+          "kind": "art"
         },
         {
           "path": "wh40k/ritus.html",
@@ -1130,7 +1384,9 @@
           "desc": "Тот же орнамент в форме обряда.",
           "tags": [
             "анимация"
-          ]
+          ],
+          "era": "future",
+          "kind": "art"
         },
         {
           "path": "wh40k/manifestum_sacrum.html",
@@ -1138,7 +1394,9 @@
           "desc": "Инвентаризация окружения Claude, изложенная как обряд Адептус Механикус.",
           "tags": [
             "отчёт"
-          ]
+          ],
+          "era": "present",
+          "kind": "study"
         },
         {
           "path": "wh40k/environment_report_cyber.html",
@@ -1146,7 +1404,9 @@
           "desc": "Та же инвентаризация в стиле киберпанк.",
           "tags": [
             "отчёт"
-          ]
+          ],
+          "era": "present",
+          "kind": "study"
         }
       ]
     },
@@ -1160,7 +1420,9 @@
           "desc": "Мир, персонажи, история войны, раскадровка, музыка.",
           "tags": [
             "аниме"
-          ]
+          ],
+          "era": "future",
+          "kind": "art"
         },
         {
           "path": "series/kholodnyi-mir-episode-01.html",
@@ -1168,7 +1430,9 @@
           "desc": "Сценарий первой серии с кадрами.",
           "tags": [
             "аниме"
-          ]
+          ],
+          "era": "future",
+          "kind": "art"
         },
         {
           "path": "series/kholodnyi-mir-assets/kazue-3d/index.html",
@@ -1177,7 +1441,9 @@
           "tags": [
             "3D",
             "проект"
-          ]
+          ],
+          "era": "future",
+          "kind": "tool"
         },
         {
           "path": "series/bezdushnyi-razum-scenario.html",
@@ -1185,7 +1451,9 @@
           "desc": "Сценарий серии о Турке Кемпелена с раскадровкой.",
           "tags": [
             "сценарий"
-          ]
+          ],
+          "era": "past",
+          "kind": "art"
         }
       ]
     },
@@ -1199,7 +1467,9 @@
           "desc": "Стратегия в реальном времени из символов Юникода, есть режим ИИ против ИИ.",
           "tags": [
             "RTS"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "game"
         },
         {
           "path": "games/isometric_strategy.html",
@@ -1207,7 +1477,9 @@
           "desc": "Ресурсы, здания, юниты на изометрической карте.",
           "tags": [
             "RTS"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "game"
         },
         {
           "path": "games/dialectica.html",
@@ -1215,7 +1487,9 @@
           "desc": "Философский рогалик-шутер: оружие — аргументы, враги — заблуждения.",
           "tags": [
             "шутер"
-          ]
+          ],
+          "era": "unimaginable",
+          "kind": "game"
         }
       ]
     },
@@ -1229,7 +1503,9 @@
           "desc": "Кинематографическая анимация в SVG.",
           "tags": [
             "анимация"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "art"
         },
         {
           "path": "visual/volga-light-animation.html",
@@ -1237,7 +1513,9 @@
           "desc": "Анимация: лёд и небо над Волгой.",
           "tags": [
             "анимация"
-          ]
+          ],
+          "era": "present",
+          "kind": "art"
         },
         {
           "path": "visual/mansion.html",
@@ -1245,7 +1523,9 @@
           "desc": "Виртуальный тур по особняку: экстерьер и комнаты.",
           "tags": [
             "3D"
-          ]
+          ],
+          "era": "present",
+          "kind": "art"
         }
       ]
     },
@@ -1260,7 +1540,9 @@
           "tags": [
             "карта",
             "проект"
-          ]
+          ],
+          "era": "future",
+          "kind": "simulation"
         },
         {
           "path": "geo/maps/globe.html",
@@ -1268,7 +1550,9 @@
           "desc": "Картографический стенд: глобус в любую проекцию, параметры, детализация суши Natural Earth.",
           "tags": [
             "карта"
-          ]
+          ],
+          "era": "present",
+          "kind": "tool"
         },
         {
           "path": "geo/maps/kruzhochek.html",
@@ -1276,7 +1560,9 @@
           "desc": "Цветовое тело «Кружочка» 2017 года (RGB-куб, конус HSL) через движок проекций: тянешь мышью — меняется аспект.",
           "tags": [
             "карта"
-          ]
+          ],
+          "era": "present",
+          "kind": "tool"
         },
         {
           "path": "geo/maps/map-projections-formulae.html",
@@ -1284,7 +1570,9 @@
           "desc": "Формулы проекций с иллюстрациями.",
           "tags": [
             "справочник"
-          ]
+          ],
+          "era": "present",
+          "kind": "study"
         }
       ]
     },
@@ -1298,7 +1586,9 @@
           "desc": "Редактор объёма по трём видам для пиксельных спрайтов; одностраничная версия.",
           "tags": [
             "редактор"
-          ]
+          ],
+          "era": "present",
+          "kind": "tool"
         },
         {
           "path": "tools/trivid/site/index.html",
@@ -1307,7 +1597,9 @@
           "tags": [
             "редактор",
             "проект"
-          ]
+          ],
+          "era": "present",
+          "kind": "tool"
         },
         {
           "path": "tools/tpm/tpm2-model.html",
@@ -1315,7 +1607,9 @@
           "desc": "Компоновочная модель тенгварской пишущей машинки (~680 деталей): печать кликом по клавише, разнесённый вид.",
           "tags": [
             "тенгвар"
-          ]
+          ],
+          "era": "future",
+          "kind": "simulation"
         },
         {
           "path": "tools/iass-spec.html",
@@ -1323,7 +1617,9 @@
           "desc": "Конланг v0.6: физика восприятия, картина мира, фонология.",
           "tags": [
             "конланг"
-          ]
+          ],
+          "era": "unimaginable",
+          "kind": "study"
         },
         {
           "path": "tools/russian_generator.html",
@@ -1331,7 +1627,9 @@
           "desc": "С причастиями, деепричастиями и всеми грамматическими категориями.",
           "tags": [
             "генератор"
-          ]
+          ],
+          "era": "present",
+          "kind": "tool"
         },
         {
           "path": "tools/uvb76-svodnyy-zhurnal.html",
@@ -1339,7 +1637,9 @@
           "desc": "Открытые журналы эфира «Жужжалки» 1976–2026: поиск, фильтры, экспорт. Тяжёлая (≈6 МБ).",
           "tags": [
             "данные"
-          ]
+          ],
+          "era": "present",
+          "kind": "study"
         }
       ]
     },
@@ -1353,9 +1653,59 @@
           "desc": "Поэтический цикл.",
           "tags": [
             "стихи"
-          ]
+          ],
+          "era": "timeless",
+          "kind": "art"
         }
       ]
     }
+  ],
+  "eras": [
+    [
+      "past",
+      "Прошлое"
+    ],
+    [
+      "present",
+      "Настоящее"
+    ],
+    [
+      "future",
+      "Будущее и иное"
+    ],
+    [
+      "timeless",
+      "Вне времени"
+    ],
+    [
+      "unimaginable",
+      "Невообразимое"
+    ]
+  ],
+  "kinds": [
+    [
+      "simulation",
+      "симуляция"
+    ],
+    [
+      "study",
+      "исследование"
+    ],
+    [
+      "hoax",
+      "мистификация"
+    ],
+    [
+      "game",
+      "игра"
+    ],
+    [
+      "tool",
+      "инструмент"
+    ],
+    [
+      "art",
+      "произведение"
+    ]
   ]
 }
