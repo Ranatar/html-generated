@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}} — оглавление</title>
+<meta name="description" content="{{SUBTITLE}}">
+<!-- Файл собран скриптом site-index/build.py из site-index/catalog.json. Правьте каталог, а не этот файл. -->
+<style>
+:root{
+  --bg:#f3eee4; --card:#fbf8f1; --ink:#26221e; --muted:#6c6358; --rule:#d9cfbf;
+  --accent:#8b2e20; --accent-soft:#f1e1d8; --tag:#ebe4d7; --code:#5a5147;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"PT Serif",Georgia,"Times New Roman",serif;
+  --sans:"Segoe UI","PT Sans",-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --mono:Consolas,"PT Mono","DejaVu Sans Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#1a1816; --card:#23201d; --ink:#ebe4d7; --muted:#a39888; --rule:#3a342e;
+        --accent:#e0957a; --accent-soft:#3a2720; --tag:#2f2a25; --code:#bfb3a2;}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);-webkit-text-size-adjust:100%}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+header.top{padding:56px 0 28px;border-bottom:1px solid var(--rule)}
+header.top h1{font:400 clamp(40px,6vw,68px)/1 var(--serif);margin:0;letter-spacing:-.01em}
+header.top h1 b{color:var(--accent);font-weight:400}
+header.top .sub{font:italic 19px/1.4 var(--serif);color:var(--muted);margin:14px 0 0;max-width:46em}
+header.top .stats{margin:18px 0 0;font-size:14px;color:var(--muted)}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:12px;padding-bottom:12px}
+.bar input[type=search]{flex:1 1 280px;min-width:0;font:inherit;color:var(--ink);background:var(--card);
+  border:1px solid var(--rule);border-radius:6px;padding:9px 12px;outline:none}
+.bar input[type=search]:focus{border-color:var(--accent)}
+.bar label{font-size:14px;color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer;user-select:none}
+.bar input[type=checkbox]{accent-color:var(--accent);margin:0}
+.bar .found{font-size:14px;color:var(--muted);min-width:9em;text-align:right}
+nav.toc{columns:3 260px;column-gap:32px;padding:28px 0 8px;margin:0}
+nav.toc a{display:flex;justify-content:space-between;gap:12px;break-inside:avoid;text-decoration:none;
+  padding:5px 0;border-bottom:1px dotted var(--rule);font:17px/1.3 var(--serif)}
+nav.toc a span{color:var(--muted);font:13px var(--sans);align-self:flex-end}
+nav.toc a:hover{color:var(--accent)}
+nav.toc a.empty{opacity:.35}
+.sec{padding:36px 0 8px;scroll-margin-top:64px}
+.sec h2{font:400 30px/1.15 var(--serif);margin:0 0 4px;display:flex;align-items:baseline;gap:14px}
+.sec h2::after{content:"";flex:1;border-bottom:1px solid var(--rule);transform:translateY(-6px)}
+.sec .intro{margin:6px 0 0;color:var(--muted);font:italic 16px/1.45 var(--serif);max-width:52em}
+.items{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.item{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:14px 16px 12px;display:flex;flex-direction:column}
+.item:hover{border-color:var(--accent)}
+.item .ttl{font:600 17px/1.3 var(--serif);text-decoration:none}
+.item .ttl:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.item .desc{margin:6px 0 10px;font-size:14.5px;line-height:1.45;flex:1}
+.item .meta{margin:0;font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.item code{font:12px var(--mono);color:var(--code);word-break:break-all;width:100%}
+.tag{background:var(--tag);border-radius:3px;padding:0 6px;line-height:19px}
+.badge{display:inline-block;margin-left:8px;white-space:nowrap;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;
+  padding:1px 7px;border-radius:3px;vertical-align:2px;background:var(--accent-soft);color:var(--accent)}
+.s-variant,.s-draft{background:transparent}
+.s-variant .ttl,.s-draft .ttl{font-weight:400}
+.s-draft{border-style:dashed}
+body.hide-drafts .s-draft,body.hide-variants .s-variant,.item.miss,.sec.miss{display:none}
+footer{margin:48px 0 0;padding:22px 0 40px;border-top:1px solid var(--rule);font-size:13.5px;color:var(--muted)}
+footer code{font:12.5px var(--mono)}
+@media (max-width:560px){.wrap{padding:0 14px}.items{grid-template-columns:1fr}header.top{padding-top:32px}}
+</style>
+<noscript><style>body.hide-drafts .s-draft{display:flex}.bar{display:none}</style></noscript>
+</head>
+<body class="hide-drafts">
+<header class="top"><div class="wrap">
+  <h1>html<b>·</b>generated</h1>
+  <p class="sub">{{SUBTITLE}}</p>
+  <p class="stats">{{STATS}}</p>
+</div></header>
+<div class="bar"><div class="wrap">
+  <input type="search" id="q" placeholder="Поиск по названию, описанию, файлу, метке…" autocomplete="off">
+  <label><input type="checkbox" id="showVariants" checked> варианты</label>
+  <label><input type="checkbox" id="showDrafts"> черновики и тесты</label>
+  <span class="found" id="found"></span>
+</div></div>
+<main class="wrap">
+  <nav class="toc" id="toc">{{NAV}}</nav>
+  {{SECTIONS}}
+  <footer>
+    Оглавление собирается из <code>site-index/catalog.json</code> командой <code>python site-index/build.py</code>.
+    Даты — первого и последнего коммита, затронувшего файл.
+    <a href="https://github.com/Ranatar/html-generated">Репозиторий на GitHub</a>.
+  </footer>
+</main>
+<script>
+(function(){
+  var body=document.body, q=document.getElementById('q'), found=document.getElementById('found');
+  var sv=document.getElementById('showVariants'), sd=document.getElementById('showDrafts');
+  var items=[].slice.call(document.querySelectorAll('.item'));
+  var secs=[].slice.call(document.querySelectorAll('.sec'));
+  function store(k,v){try{localStorage.setItem('hg-'+k,v)}catch(e){}}
+  function read(k){try{return localStorage.getItem('hg-'+k)}catch(e){return null}}
+  if(read('variants')==='0') sv.checked=false;
+  if(read('drafts')==='1') sd.checked=true;
+  function apply(){
+    body.classList.toggle('hide-variants',!sv.checked);
+    body.classList.toggle('hide-drafts',!sd.checked);
+    var words=q.value.toLowerCase().split(/\s+/).filter(Boolean), n=0;
+    items.forEach(function(li){
+      var hay=li.getAttribute('data-q'), ok=true;
+      for(var i=0;i<words.length;i++) if(hay.indexOf(words[i])<0){ok=false;break}
+      li.classList.toggle('miss',!ok);
+      var st=li.getAttribute('data-status');
+      var shown=ok && (st==='main' || (st==='variant'&&sv.checked) || (st==='draft'&&sd.checked));
+      li.setAttribute('data-shown',shown?'1':'0');
+      if(shown) n++;
+    });
+    secs.forEach(function(s){
+      var vis=!!s.querySelector('.item[data-shown="1"]');
+      s.classList.toggle('miss',!vis);
+      var a=document.querySelector('nav.toc a[href="#'+s.id+'"]');
+      if(a) a.classList.toggle('empty',!vis);
+    });
+    found.textContent=words.length?('найдено: '+n):'';
+  }
+  q.addEventListener('input',apply);
+  sv.addEventListener('change',function(){store('variants',sv.checked?'1':'0');apply()});
+  sd.addEventListener('change',function(){store('drafts',sd.checked?'1':'0');apply()});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}
+    if(e.key==='Escape'&&document.activeElement===q){q.value='';apply()}
+  });
+  apply();
+})();
+</script>
+</body>
+</html>
