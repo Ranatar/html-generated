@@ -6,6 +6,7 @@
 <title>Страница переехала или не найдена — html-generated</title>
 <!-- Файл собран скриптом site-index/build.py из site-index/redirects.json и catalog.json. -->
 <script>
+try{var th=localStorage.getItem('hg-theme');if(th==='light'||th==='dark')document.documentElement.setAttribute('data-theme',th)}catch(e){}
 (function(){
   var R={{DATA}};
   var path=location.pathname, base='/';
@@ -37,7 +38,8 @@
 :root{--bg:#f3eee4;--ink:#26221e;--muted:#6c6358;--rule:#d9cfbf;--accent:#8b2e20;
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,"PT Serif",Georgia,serif;
   --sans:"Segoe UI","PT Sans",-apple-system,"Helvetica Neue",Arial,sans-serif;--mono:Consolas,"PT Mono",Menlo,monospace}
-@media (prefers-color-scheme:dark){:root{--bg:#1a1816;--ink:#ebe4d7;--muted:#a39888;--rule:#3a342e;--accent:#e0957a}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1a1816;--ink:#ebe4d7;--muted:#a39888;--rule:#3a342e;--accent:#e0957a}}
+:root[data-theme=dark]{--bg:#1a1816;--ink:#ebe4d7;--muted:#a39888;--rule:#3a342e;--accent:#e0957a}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans)}
 main{max-width:640px;margin:0 auto;padding:18vh 24px 40px}
 h1{font:400 44px/1.1 var(--serif);margin:0 0 14px}
