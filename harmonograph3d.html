@@ -530,7 +530,7 @@
         </div>
       </div>
 
-      <div id="hint" class="overlay">тащить — облёт · колесо — приближение · правый клик — сдвиг</div>
+      <div id="hint" class="overlay">груз: тащить — оттянуть и отпустить · вдоль стержня или с Shift — сдвинуть груз · перо: клик — поднять/опустить<br />фон: тащить — облёт · колесо — приближение · правый клик — сдвиг</div>
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -547,7 +547,8 @@
    Этап 2: площадка с листом на кардане стола, рычаг пера (кардан на X, ползун на Y),
    настоящая кинематика пера и «идеальный рычаг», подъёмник пера, трение пера.
    Этап 3: чернила — плитки CanvasTexture, толщина по скорости пера, растекание,
-   перерисовка по точкам.
+   перерисовка по точкам. Этап 4: руки — оттянуть груз (плоскость качания или
+   сфера кардана), сдвинуть груз по стержню, подъёмник пера; мышь и палец.
    Единица сцены — миллиметр; ось Y вверх, пол на y = 0, зритель по умолчанию
    смотрит с +Z (спереди), задняя кромка столешницы — со стороны −Z.
    ========================================================================== */
@@ -1363,7 +1364,7 @@
         for (let i = 0; i < 3; i++) {
           const st = S.pend[i];
           if (st.held && S.t + h >= P.pend[i].delay) st.held = false;
-          _act[i] = P.pend[i].on && !st.held;
+          _act[i] = P.pend[i].on && !st.held && !st.hand; // в руке — стоит, где держат
         }
         rk4(h);
         for (let i = 0; i < 3; i++) postStep(i, h);
@@ -2370,6 +2371,10 @@
           cam.tween = null;
         };
         el.addEventListener("mousedown", (e) => {
+          if (e.button === 0 && handDown(e.clientX, e.clientY, e.shiftKey)) {
+            e.preventDefault();
+            return;
+          }
           drag = e.button === 0;
           pan = e.button === 2;
           lx = e.clientX;
@@ -2378,12 +2383,18 @@
         });
         addEventListener("mouseup", () => {
           drag = pan = false;
+          handUp();
         });
         addEventListener("mousemove", (e) => {
           const dx = e.clientX - lx,
             dy = e.clientY - ly;
           lx = e.clientX;
           ly = e.clientY;
+          if (HAND.active) {
+            handMove(e.clientX, e.clientY);
+            return;
+          }
+          if (!drag && !pan && e.target === el) handHover(e.clientX, e.clientY);
           if (drag) {
             cam.theta -= dx * 0.006;
             cam.phi = Math.max(0.0001, Math.min(2.96, cam.phi - dy * 0.006));
@@ -2411,15 +2422,26 @@
           "touchstart",
           (e) => {
             stopAuto();
+            if (e.touches.length === 1 && handDown(e.touches[0].clientX, e.touches[0].clientY, false)) {
+              pt = null;
+              e.preventDefault(); // без «мышиных» событий-двойников: иначе щелчок по перу сработал бы дважды
+              return;
+            }
+            if (HAND.active) handUp();
             if (e.touches.length === 1) pt = { x: e.touches[0].clientX, y: e.touches[0].clientY };
             else if (e.touches.length === 2)
               pd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
           },
-          { passive: true },
+          { passive: false },
         );
         el.addEventListener(
           "touchmove",
           (e) => {
+            if (HAND.active) {
+              e.preventDefault();
+              if (e.touches.length === 1) handMove(e.touches[0].clientX, e.touches[0].clientY);
+              return;
+            }
             if (e.touches.length === 1 && pt) {
               const dx = e.touches[0].clientX - pt.x,
                 dy = e.touches[0].clientY - pt.y;
@@ -2432,8 +2454,11 @@
               pd = nd;
             }
           },
-          { passive: true },
+          { passive: false },
         );
+        el.addEventListener("touchend", (e) => {
+          if (HAND.active && e.touches.length === 0) handUp();
+        });
       })();
 
       /* ----------------------------------------------------------------------------
@@ -2491,6 +2516,7 @@
    ---------------------------------------------------------------------------- */
       const fmtRu = (x, d) => x.toFixed(d).replace(".", ",").replace("-", "−");
       let curPend = 0;
+      const PANEL = { refresh: null }; // обновить сводку открытого маятника (для сдвига груза рукой)
       function pendInfoHTML(i) {
         const p = P.pend[i],
           M = MECH[i];
@@ -2538,6 +2564,7 @@
           hCtl.s.max = MECH[i].hMax.toFixed(1);
           hCtl.show();
         };
+        PANEL.refresh = refresh;
         if (i > 0 || true) {
           const tg = document.createElement("div");
           tg.className = "togs";
@@ -2681,6 +2708,250 @@
         poseRig();
       });
 
+      /* ============================================================================
+   Руки (этап 4). Щелчок по грузу хватает маятник:
+     · оттянуть — луч из камеры пересекается с плоскостью качания (призма) или со
+       сферой радиуса h вокруг оси (кардан); маятник держат рукой в этом
+       положении (скорость нуль, остальные качаются дальше), при отпускании он
+       стартует из него же без скорости;
+     · сдвинуть груз по стержню — у неподвижного маятника, когда ведём мышь
+       вдоль стержня (или с Shift); h, частота и ближайшая дробь меняются на лету.
+   Щелчок по перу или его подъёмнику опускает и поднимает перо. Пальцем — так же.
+   ========================================================================== */
+      const raycaster = new THREE.Raycaster();
+      const _ndc = new THREE.Vector2(),
+        _q = new THREE.Vector3(),
+        _pv = new THREE.Vector3(),
+        _nv = new THREE.Vector3();
+      const HAND = { active: false, i: -1, mode: null, x0: 0, y0: 0, grabbed: false, info: "" };
+      S.lastRelease = null;
+      function setRay(cx, cy) {
+        const r = renderer.domElement.getBoundingClientRect();
+        _ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+        raycaster.setFromCamera(_ndc, camera);
+        return raycaster.ray;
+      }
+      function grabTargets() {
+        const list = [];
+        for (let i = 0; i < 3; i++) {
+          const r = RIG[i];
+          if (!r) continue;
+          r.weight.traverse((o) => {
+            if (o.isMesh) {
+              o.userData.grab = { kind: "weight", i };
+              list.push(o);
+            }
+          });
+        }
+        PENG.traverse((o) => {
+          if (o.isMesh) {
+            o.userData.grab = { kind: "pen" };
+            list.push(o);
+          }
+        });
+        return list;
+      }
+      function pickAt(cx, cy) {
+        setRay(cx, cy);
+        const hits = raycaster.intersectObjects(grabTargets(), false);
+        return hits.length ? hits[0].object.userData.grab : null;
+      }
+      function pivotOf(i) {
+        return _pv.set(PX[i], PIVOT_Y, PZ[i]);
+      }
+      // угол(ы) подвеса i, на которые указывает луч
+      function anglesFromRay(i, ray) {
+        const p = P.pend[i],
+          M = MECH[i],
+          piv = pivotOf(i);
+        const lim = M.thStop * 0.999;
+        if (p.susp === "prism") {
+          const N = i === 1 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+          const dn = ray.direction.dot(N);
+          let Q;
+          if (Math.abs(dn) > 0.2) {
+            const t = piv.clone().sub(ray.origin).dot(N) / dn;
+            Q = ray.origin.clone().addScaledVector(ray.direction, t);
+          } else {
+            // смотрим почти вдоль плоскости качания: берём плоскость лицом к камере
+            const Nc = ray.direction.clone().negate();
+            const t = piv.clone().sub(ray.origin).dot(Nc) / ray.direction.dot(Nc);
+            Q = ray.origin.clone().addScaledVector(ray.direction, t);
+          }
+          const sw = i === 1 ? Q.z - piv.z : Q.x - piv.x;
+          let th = Math.atan2(sw, piv.y - Q.y);
+          th = Math.max(-lim, Math.min(lim, th));
+          return { th };
+        }
+        // кардан: сфера радиуса h
+        const R = p.h;
+        const oc = ray.origin.clone().sub(piv);
+        const b = oc.dot(ray.direction),
+          c = oc.lengthSq() - R * R,
+          disc = b * b - c;
+        let d;
+        if (disc >= 0) {
+          // из двух точек сферы берём ближнюю к нынешнему положению груза: сверху луч
+          // входит в сферу далеко от груза, а выходит — у него
+          const cur = rodDir(i, _nv).clone().multiplyScalar(R);
+          const d1 = ray.origin.clone().addScaledVector(ray.direction, -b - Math.sqrt(disc)).sub(piv),
+            d2 = ray.origin.clone().addScaledVector(ray.direction, -b + Math.sqrt(disc)).sub(piv);
+          d = d1.distanceToSquared(cur) <= d2.distanceToSquared(cur) ? d1 : d2;
+        } else d = ray.origin.clone().addScaledVector(ray.direction, -b).sub(piv);
+        d.normalize();
+        // наклон от вертикали не больше упора; выше оси груз не поднять
+        let tau = Math.acos(Math.max(-1, Math.min(1, -d.y)));
+        const hx = d.x,
+          hz = d.z,
+          hl = Math.hypot(hx, hz) || 1;
+        if (tau > lim) tau = lim;
+        const nx = (Math.sin(tau) * hx) / hl,
+          ny = -Math.cos(tau),
+          nz = (Math.sin(tau) * hz) / hl;
+        return { b: Math.asin(nx), a: Math.atan2(-nz, -ny) };
+      }
+      function tiltDeg(i) {
+        const st = S.pend[i];
+        const t = P.pend[i].susp === "prism" ? st.th : Math.acos(Math.cos(st.a) * Math.cos(st.b));
+        return (t * 180) / Math.PI;
+      }
+      function holdAt(i, ang) {
+        const st = S.pend[i];
+        st.hand = true;
+        st.held = false;
+        if (ang.th != null) {
+          st.th = ang.th;
+          st.om = 0;
+        } else {
+          st.a = ang.a;
+          st.b = ang.b;
+          st.ad = st.bd = 0;
+        }
+        st.hit = false;
+      }
+      function rodScreenDir(i) {
+        const st = S.pend[i];
+        const piv = pivotOf(i).clone();
+        const w = piv.clone().addScaledVector(rodDir(i, _nv), P.pend[i].h);
+        piv.project(camera);
+        w.project(camera);
+        const dx = w.x - piv.x,
+          dy = -(w.y - piv.y);
+        const l = Math.hypot(dx, dy) || 1;
+        return [dx / l, dy / l];
+      }
+      function slideFromRay(i, ray) {
+        // ближайшая к лучу точка прямой стержня: h = параметр вдоль n от оси
+        const piv = pivotOf(i).clone(),
+          n = rodDir(i, _nv).clone();
+        const w0 = piv.clone().sub(ray.origin);
+        const a = n.dot(n),
+          b = n.dot(ray.direction),
+          c = ray.direction.dot(ray.direction),
+          d = n.dot(w0),
+          e = ray.direction.dot(w0);
+        const den = a * c - b * b;
+        if (Math.abs(den) < 1e-9) return;
+        const s = (b * e - c * d) / den;
+        const M = MECH[i];
+        P.pend[i].h = Math.max(M.hMin, Math.min(M.hMax, s));
+        if (PANEL.refresh && curPend === i) PANEL.refresh();
+        else {
+          refreshMech();
+          poseWeight(i);
+        }
+      }
+      function handInfo() {
+        const i = HAND.i,
+          name = PEND_NAMES[i];
+        if (HAND.mode === "pull") return name + " оттянут на " + fmtRu(Math.abs(tiltDeg(i)), 2) + "°";
+        if (HAND.mode === "slide") {
+          const M = MECH[i];
+          if (!M.stable) return "груз " + name + ": h " + fmtRu(P.pend[i].h, 1) + " мм · неустойчив";
+          const fr = nearestFrac(M.fs * P.T0, 12);
+          return "груз " + name + ": h " + fmtRu(P.pend[i].h, 1) + " мм · " + fmtRu(M.fs, 4) + " Гц ≈ " + fr.a + ":" + fr.b + " " + (fr.cents >= 0 ? "+" : "−") + fmtRu(Math.abs(fr.cents), 1) + " ц";
+        }
+        return "";
+      }
+      // true — событие забрала рука (облёт не начинать)
+      function handDown(cx, cy, shift) {
+        const g = pickAt(cx, cy);
+        if (!g) return false;
+        setSpin(false);
+        cam.tween = null;
+        if (g.kind === "pen") {
+          setPen(!S.pen.down);
+          S.pen.autoLifted = false;
+          return true;
+        }
+        const i = g.i;
+        HAND.active = true;
+        HAND.i = i;
+        HAND.x0 = cx;
+        HAND.y0 = cy;
+        HAND.grabbed = false;
+        const moving = P.pend[i].on && !S.pend[i].held && MECH[i].stable && amplitude(i) > (0.5 * Math.PI) / 180;
+        HAND.mode = !P.pend[i].on || shift ? "slide" : moving ? "pull" : null; // null — решит первое движение
+        if (curPend !== i) {
+          curPend = i;
+          renderPendPanel();
+        }
+        renderer.domElement.style.cursor = "grabbing";
+        return true;
+      }
+      function handMove(cx, cy) {
+        if (!HAND.active) return;
+        const i = HAND.i;
+        if (!HAND.mode) {
+          const mx = cx - HAND.x0,
+            my = cy - HAND.y0,
+            ml = Math.hypot(mx, my);
+          if (ml < 6) return;
+          const r = rodScreenDir(i);
+          HAND.mode = Math.abs(mx * r[0] + my * r[1]) > 0.85 * ml ? "slide" : "pull";
+        }
+        const ray = setRay(cx, cy);
+        if (HAND.mode === "pull") {
+          if (!MECH[i].stable) return;
+          holdAt(i, anglesFromRay(i, ray));
+          HAND.grabbed = true;
+        } else slideFromRay(i, ray);
+        HAND.info = handInfo();
+      }
+      function handUp() {
+        if (!HAND.active) return;
+        const i = HAND.i,
+          st = S.pend[i];
+        if (HAND.mode === "pull" && HAND.grabbed) {
+          st.hand = false;
+          st.cross = [];
+          st.lead = leadOf(i, st);
+          S.lastRelease = {
+            i,
+            t: S.t,
+            th: st.th,
+            a: st.a,
+            b: st.b,
+            tilt: tiltDeg(i),
+          };
+        }
+        if (HAND.mode === "slide") renderPendPanel();
+        HAND.active = false;
+        HAND.mode = null;
+        renderer.domElement.style.cursor = "";
+      }
+      function handHover(cx, cy) {
+        if (HAND.active) return;
+        const g = pickAt(cx, cy);
+        renderer.domElement.style.cursor = g ? (g.kind === "pen" ? "pointer" : "grab") : "";
+      }
+      function handRows() {
+        if (HAND.active && HAND.mode) return [["рука", HAND.info || handInfo(), false]];
+        const L = S.lastRelease;
+        if (L && S.t - L.t < 8) return [["рука", PEND_NAMES[L.i] + " отпущен с " + fmtRu(Math.abs(L.tilt), 2) + "° при t = " + fmtRu(L.t, 2) + " с", false]];
+        return [];
+      }
+
       /* ----------------------------------------------------------------------------
    Пульт рычага и пера (этап 2)
    ---------------------------------------------------------------------------- */
@@ -2785,6 +3056,10 @@
             rows.push([name, st.hit ? "неустойчив · лежит на упоре" : "неустойчив · заваливается", true]);
             continue;
           }
+          if (st.hand) {
+            rows.push([name, "в руке · " + fmtRu(Math.abs(tiltDeg(i)), 2) + "°", false]);
+            continue;
+          }
           if (st.held) {
             rows.push([name, "держат до t = " + fmtRu(p.delay, 2) + " с", false]);
             continue;
@@ -2806,6 +3081,7 @@
           const dr = Math.abs(fr.b * fNow[0] - fr.a * fNow[1]);
           rows.push(["поворот фигуры", dr < 1e-6 ? "стоит" : fmtRu(dr * 1000, 2) + " мГц · раз в " + (1 / dr >= 60 ? fmtRu(1 / dr / 60, 1) + " мин" : fmtRu(1 / dr, 1) + " с"), false]);
         }
+        rows.push(...handRows());
         rows.push(...penRows());
         return rows;
       }
@@ -3009,6 +3285,18 @@
         clearSheet();
       };
       window.__penAmp = () => penAmplitude();
+      // этап 4: экранные координаты груза и пера, последнее отпускание рукой
+      window.__screenOf = (what) => {
+        scene.updateMatrixWorld(true);
+        const v = new THREE.Vector3();
+        if (what === "pen") PENG.children[1].getWorldPosition(v);
+        else RIG[what].weight.getWorldPosition(v);
+        v.project(camera);
+        const r = renderer.domElement.getBoundingClientRect();
+        return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
+      };
+      window.__lastRelease = () => S.lastRelease;
+      window.__hand = () => ({ active: HAND.active, i: HAND.i, mode: HAND.mode, info: HAND.info });
       // этап 3: чернила
       window.__ink = () => ({ n: INK.n, drawn: INK.drawn, flushes: INK.flushes.length, tiles: INK.tiles.length, q: INK.q, pxmm: INK.pxmm, stat: { ...INK.stat } });
       window.__inkStatReset = () => Object.assign(INK.stat, { frames: 0, uploads: 0 });
