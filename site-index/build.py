@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Собирает index.html и README.md в корне репозитория из site-index/catalog.json.
+"""Собирает index.html, README.md и 404.html в корне репозитория из site-index/catalog.json.
 
 Запуск из любого места:  python site-index/build.py
 Python 3.8+, без сторонних пакетов. Даты берутся из истории git
 (первый и последний коммит, затронувший файл), размеры — с диска.
 
 Проверки: каждый путь каталога существует; каждая .html в корне
-(кроме index.html и 404.html) есть в каталоге — иначе сборка
-перечисляет пропущенные и завершается с кодом 1.
+и в каждой папке, где лежат записи каталога, есть в каталоге — иначе
+сборка перечисляет пропущенные и завершается с кодом 1.
+404.html строится из site-index/redirects.json: старые адреса страниц
+(до раскладки по папкам 2026-12-08) переводятся на новые.
 """
 import html
 import json
@@ -75,10 +77,17 @@ def load():
             it.setdefault("status", "main")
             it.setdefault("tags", [])
             it.setdefault("desc", "")
-    for name in sorted(os.listdir(ROOT)):
-        if name.endswith(".html") and name not in ("index.html", "404.html") \
-                and name not in seen:
-            problems.append("нет в каталоге: " + name)
+    # каждая .html в корне и в папках, где лежат записи каталога, должна быть в каталоге
+    dirs = {""} | {os.path.dirname(p) for p in seen}
+    for d in sorted(dirs):
+        full = os.path.join(ROOT, d)
+        if not os.path.isdir(full):
+            continue
+        for name in sorted(os.listdir(full)):
+            rel = (d + "/" + name) if d else name
+            if name.endswith(".html") and rel not in ("index.html", "404.html") \
+                    and rel not in seen:
+                problems.append("нет в каталоге: " + rel)
     return cat, problems
 
 
@@ -128,6 +137,20 @@ def render_index(cat):
                .replace("{{SECTIONS}}", "".join(secs)))
 
 
+def render_404(cat):
+    """404.html: старые адреса Pages (до раскладки по папкам) ведут на новые."""
+    red_path = os.path.join(HERE, "redirects.json")
+    red = {"files": {}, "folders": {}, "fonts": {}}
+    if os.path.isfile(red_path):
+        with open(red_path, encoding="utf-8") as f:
+            red = json.load(f)
+    red["paths"] = [it["path"] for sec in cat["sections"] for it in sec["items"]]
+    data = json.dumps(red, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    with open(os.path.join(HERE, "template-404.html"), encoding="utf-8") as f:
+        tpl = f.read()
+    return tpl.replace("{{DATA}}", data)
+
+
 def md_link(text, path):
     return "[{}]({})".format(text.replace("[", "\\[").replace("]", "\\]"), quote(path))
 
@@ -137,7 +160,14 @@ def render_readme(cat):
            "Оглавление с поиском: **[{0}]({0})** (это `index.html` в корне).".format(PAGES_URL),
            "Ссылки ниже ведут на исходники; открыть страницу — через оглавление или",
            "`{}<имя файла>`.".format(PAGES_URL), "",
-           "Оглавление собирается из `site-index/catalog.json`: `python site-index/build.py`.", ""]
+           "## Как устроено", "",
+           "Страницы разложены по тематическим папкам — тем же разделам, что в оглавлении;",
+           "отслужившие черновики лежат в `archive/`, общие шрифты — в `fonts/`.",
+           "Чтобы добавить страницу: положить файл в подходящую папку, дописать запись",
+           "в `site-index/catalog.json` и выполнить `python site-index/build.py` —",
+           "он пересоберёт `index.html`, этот README и `404.html` и откажется собирать,",
+           "если какая-то страница не попала в каталог или запись ведёт на несуществующий файл.",
+           "`404.html` переводит старые адреса (до раскладки по папкам) на новые.", ""]
     for sec in cat["sections"]:
         out += ["## " + sec["title"], ""]
         for it in sec["items"]:
@@ -159,8 +189,10 @@ def main():
         f.write(render_index(cat))
     with open(os.path.join(ROOT, "README.md"), "w", encoding="utf-8", newline="\n") as f:
         f.write(render_readme(cat))
+    with open(os.path.join(ROOT, "404.html"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(render_404(cat))
     n = sum(len(s["items"]) for s in cat["sections"])
-    print("index.html и README.md собраны: {} записей в {} разделах".format(n, len(cat["sections"])))
+    print("index.html, README.md и 404.html собраны: {} записей в {} разделах".format(n, len(cat["sections"])))
 
 
 if __name__ == "__main__":

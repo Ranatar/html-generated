@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Страница переехала или не найдена — html-generated</title>
+<!-- Файл собран скриптом site-index/build.py из site-index/redirects.json и catalog.json. -->
+<script>
+(function(){
+  var R={{DATA}};
+  var path=location.pathname, base='/';
+  var m=path.match(/^\/html-generated(\/|$)/);
+  if(m) base='/html-generated/';
+  var rel=path.slice(base.length);
+  try{rel=decodeURIComponent(rel)}catch(e){}
+  var slash=/\/$/.test(rel)?'/':'';
+  rel=rel.replace(/\/+$/,'');
+  function find(p){
+    if(R.files[p]) return R.files[p];
+    if(R.fonts[p]) return R.fonts[p];
+    var best='';
+    for(var k in R.folders) if((p===k||p.indexOf(k+'/')===0)&&k.length>best.length) best=k;
+    if(best) return R.folders[best]+p.slice(best.length);
+    // последний шанс: то же имя файла в новом месте, если оно единственное
+    var name=p.split('/').pop(), hits=R.paths.filter(function(x){return x.split('/').pop()===name});
+    return hits.length===1&&hits[0]!==p?hits[0]:'';
+  }
+  var to=rel?find(rel):'';
+  if(to){
+    location.replace(base+to.split('/').map(encodeURIComponent).join('/')+slash+location.search+location.hash);
+    return;
+  }
+  window.__notFound=rel;
+})();
+</script>
+<style>
+:root{--bg:#f3eee4;--ink:#26221e;--muted:#6c6358;--rule:#d9cfbf;--accent:#8b2e20;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"PT Serif",Georgia,serif;
+  --sans:"Segoe UI","PT Sans",-apple-system,"Helvetica Neue",Arial,sans-serif;--mono:Consolas,"PT Mono",Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1816;--ink:#ebe4d7;--muted:#a39888;--rule:#3a342e;--accent:#e0957a}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans)}
+main{max-width:640px;margin:0 auto;padding:18vh 24px 40px}
+h1{font:400 44px/1.1 var(--serif);margin:0 0 14px}
+p{margin:0 0 12px;color:var(--muted)}
+code{font:14px var(--mono);color:var(--ink);word-break:break-all}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Такой страницы нет</h1>
+  <p id="what">Адрес не найден ни среди нынешних страниц, ни среди переехавших.</p>
+  <p>Все страницы — в <a id="home" href="/html-generated/">оглавлении</a>, там есть поиск.</p>
+</main>
+<script>
+(function(){
+  var rel=window.__notFound;
+  if(rel){var w=document.getElementById('what');w.textContent='';
+    w.appendChild(document.createTextNode('Адрес '));
+    var c=document.createElement('code');c.textContent=rel;w.appendChild(c);
+    w.appendChild(document.createTextNode(' не найден ни среди нынешних страниц, ни среди переехавших.'));}
+  if(!/^\/html-generated(\/|$)/.test(location.pathname)) document.getElementById('home').setAttribute('href','/');
+})();
+</script>
+</body>
+</html>
