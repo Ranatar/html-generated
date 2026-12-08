@@ -309,6 +309,44 @@
       #instr.collapsed .body {
         display: none;
       }
+      #instr {
+        max-height: calc(100vh - 150px);
+        overflow-y: auto;
+      }
+      .viz {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .viz > div {
+        flex: 1;
+        min-width: 0;
+      }
+      .viz canvas,
+      #cStrip {
+        display: block;
+        width: 100%;
+        height: 120px;
+        background: rgba(8, 10, 13, 0.55);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+      }
+      #cStrip {
+        height: 38px;
+        margin-top: 4px;
+      }
+      .vcap {
+        display: flex;
+        justify-content: space-between;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 10px;
+        color: var(--mut);
+        margin-top: 8px;
+        gap: 8px;
+      }
+      .vcap i {
+        font-style: normal;
+      }
       #instr h2 {
         font-family: "IBM Plex Mono", monospace;
         font-size: 11px;
@@ -488,6 +526,36 @@
           </div>
         </div>
 
+        <h2 class="next">Звук и запись</h2>
+        <div class="togs" style="margin-top: 0">
+          <div class="tog" id="tSound" title="Хор маятников: каждый звучит нотой «базовая × f·T₀», громкость — по его размаху. Звук идёт и в запись">звук</div>
+          <div class="tog on" id="tRustle" title="Шорох пера по бумаге: громче и выше, когда перо быстрее">шорох пера</div>
+          <div class="tog" id="tTicks" title="Щелчок на каждом проходе маятника через низ">тики</div>
+        </div>
+        <div class="ctl">
+          <label>Громкость <span class="v" id="vVol"></span></label>
+          <input id="sVol" type="range" min="0" max="1" step="0.01" />
+        </div>
+        <div class="ctl">
+          <label title="Нота, которой звучит маятник с периодом T₀ (отношение 1:1)">Базовая нота <span class="v" id="vF0"></span></label>
+          <input id="sF0" type="range" min="110" max="440" step="1" />
+        </div>
+        <div class="btns">
+          <div class="btn" id="bRec" title="Записать сцену в WebM (30 кадров/с, со звуком, если он включён)">● Записать WebM</div>
+        </div>
+
+        <h2 class="next">Лист: экспорт</h2>
+        <div class="seg three" style="margin-bottom: 0">
+          <div class="btn" data-dpi="150">150 dpi</div>
+          <div class="btn" data-dpi="300">300 dpi</div>
+          <div class="btn" data-dpi="600">600 dpi</div>
+        </div>
+        <div class="btns">
+          <div class="btn" id="bPng" title="Лист заново по сохранённым точкам пера в выбранном разрешении">PNG</div>
+          <div class="btn" id="bSvg" title="SVG в миллиметрах: толщина по скорости, капли растекания, бумага">SVG</div>
+          <div class="btn" id="bSvgPlot" title="SVG для перьевого плоттера: каждый штрих — один путь, без заливок и прозрачности, толщина = перо, слой Inkscape">плоттер</div>
+        </div>
+
         <h2 class="next">Время</h2>
         <div class="ctl">
           <label title="Во сколько раз модельное время идёт быстрее настоящего">Скорость показа <span class="v" id="vSpd">1×</span></label>
@@ -516,6 +584,18 @@
         <h2 id="instrHdr"><span>Приборы</span><span id="instrTgl">▾</span></h2>
         <div class="body">
           <div class="rows" id="iRows"></div>
+          <div class="viz">
+            <div>
+              <div class="vcap"><span title="Координата качания по горизонтали, её скорость, делённая на ω₀, — по вертикали; хвост — 1,6 периода; у каждого маятника свой масштаб, кольца вложены. Окружность — гармоническое качание, сплюснутая — нелинейность или биения кардана">фазы</span><span><i style="color: #d9b25a">X</i> <i style="color: #7cc3b0">Y</i> <i style="color: #9cb8e8">стол</i></span></div>
+              <canvas id="cPhase"></canvas>
+            </div>
+            <div id="thumbBox">
+              <div class="vcap"><span title="Лист целиком; кружок — перо (красный — на бумаге)">лист</span></div>
+              <canvas id="cThumb"></canvas>
+            </div>
+          </div>
+          <div class="vcap"><span id="stripCap" title="Φ = b·φX − a·φY, где a:b — ближайшая дробь к отношению частот. По горизонтали — время (до двух минут), по вертикали — Φ от 0 до 2π">разность фаз X и Y</span><span id="stripRate"></span></div>
+          <canvas id="cStrip"></canvas>
           <div class="rows" style="margin-top: 8px">
             <div class="k" title="Шаг интегрирования постоянный; за кадр делается столько шагов, сколько набежало модельного времени">шаг, шагов за кадр</div>
             <div class="val" id="rSteps">—</div>
@@ -526,7 +606,7 @@
             <div class="k">отрисовка</div>
             <div class="val" id="rDraw">—</div>
           </div>
-          <div class="note">Частота — по последним двум проходам через низ; центы — от частоты малых колебаний. Курс рычага — его поворот в плане от положения покоя. «Перо − идеальный» — расстояние на листе между настоящим рычагом и линейной формулой: на малых углах оно растёт как θ². Фазовые портреты и полоса разности фаз — на этапе 5.</div>
+          <div class="note">Частота — по последним двум проходам через низ; центы — от частоты малых колебаний. Курс рычага — его поворот в плане от положения покоя. «Перо − идеальный» — расстояние на листе между настоящим рычагом и линейной формулой: на малых углах оно растёт как θ². Полоса разности фаз: ровная — фигура стоит, наклонная — фигура проворачивается.</div>
         </div>
       </div>
 
@@ -549,6 +629,9 @@
    Этап 3: чернила — плитки CanvasTexture, толщина по скорости пера, растекание,
    перерисовка по точкам. Этап 4: руки — оттянуть груз (плоскость качания или
    сфера кардана), сдвинуть груз по стержню, подъёмник пера; мышь и палец.
+   Этап 5: фазовые портреты, полоса разности фаз, κ, миниатюра листа; хор
+   маятников, шорох пера и тики; запись WebM со звуком; PNG по dpi, SVG, SVG
+   для плоттера.
    Единица сцены — миллиметр; ось Y вверх, пол на y = 0, зритель по умолчанию
    смотрит с +Z (спереди), задняя кромка столешницы — со стороны −Z.
    ========================================================================== */
@@ -1127,6 +1210,8 @@
         S.pend = [0, 1, 2].map(initPend);
         phAccum = 0;
         armPen();
+        histReset();
+        if (typeof AUD !== "undefined" && AUD.on) audioRearm();
       }
       // производные: s = [θ, θ'] (призма) или [α, β, α', β'] (кардан)
       function derivPrism(i, th, om) {
@@ -1357,6 +1442,7 @@
           const tc = S.t + h * (-st.lead / (ld - st.lead));
           st.cross.push(tc);
           if (st.cross.length > 64) st.cross.shift();
+          st.nCross = (st.nCross || 0) + 1;
         }
         st.lead = ld;
       }
@@ -1371,6 +1457,7 @@
         S.t += h;
         S.steps++;
         penStep();
+        histSample();
       }
       // направление стержня к грузу (единичный вектор, мир)
       function rodDir(i, out) {
@@ -1616,7 +1703,11 @@
       function penStep() {
         const pen = S.pen;
         if (!pen.down && pen.lowerAt != null && S.t >= pen.lowerAt) setPen(true);
-        if (!pen.down) return;
+        if (!pen.down) {
+          pen.px = null;
+          pen.v = 0;
+          return;
+        }
         if (P.pen.liftAmp > 0 && S.t > pen.armedLift && (S.steps & 63) === 0 && penAmplitude() < P.pen.liftAmp) {
           setPen(false);
           pen.autoLifted = true;
@@ -1630,6 +1721,10 @@
           m = id ? KIN.ideal : KIN.real,
           g = id ? KIN.real : KIN.ideal;
         const newStroke = mT.last === null;
+        // скорость пера по бумаге (модельная) — для шороха
+        if (pen.px != null) pen.v = Math.hypot(m[0] - pen.px, m[1] - pen.pz) / H_STEP;
+        pen.px = m[0];
+        pen.pz = m[1];
         if (traceAdd(mT, m[0], m[1], true)) inkAdd(m[0], m[1], newStroke);
         traceAdd(gT, g[0], g[1], false);
         const dev = Math.hypot(KIN.real[0] - KIN.ideal[0], KIN.real[1] - KIN.ideal[1]);
@@ -1849,6 +1944,8 @@
             INK.tiles.push(t);
           }
       }
+      // куда рисовать: живой лист или холст экспорта PNG ({ tiles, pxmm, W, H })
+      let DT = INK;
       // путь в пикселях листа → во все плитки, которых касается его рамка
       const _path = [];
       let _pathW = 0;
@@ -1868,7 +1965,7 @@
           if (y > y1) y1 = y;
         }
         const pad = _pathW;
-        for (const t of INK.tiles) {
+        for (const t of DT.tiles) {
           if (x1 + pad < t.x0 || x0 - pad > t.x0 + t.w || y1 + pad < t.y0 || y0 - pad > t.y0 + t.h) continue;
           const g = t.ctx;
           g.setTransform(1, 0, 0, 1, -t.x0, -t.y0);
@@ -1885,7 +1982,7 @@
         }
       }
       function inkBlot(x, y, r) {
-        for (const t of INK.tiles) {
+        for (const t of DT.tiles) {
           if (x + r < t.x0 || x - r > t.x0 + t.w || y + r < t.y0 || y - r > t.y0 + t.h) continue;
           const g = t.ctx;
           g.setTransform(1, 0, 0, 1, -t.x0, -t.y0);
@@ -1901,9 +1998,9 @@
       // нарисовать точки [a, b): штрихи одной толщины (с шагом ½ пикселя) — одним путём
       function inkDrawRange(a, b) {
         if (b <= a) return;
-        const k = INK.pxmm,
-          ox = INK.W / 2,
-          oz = INK.H / 2;
+        const k = DT.pxmm,
+          ox = DT.W / 2,
+          oz = DT.H / 2;
         _path.length = 0;
         _pathW = 0;
         for (let i = a; i < b; i++) {
@@ -2952,6 +3049,610 @@
         return [];
       }
 
+      /* ============================================================================
+   Этап 5. Полные приборы, звук, запись, экспорт.
+   ========================================================================== */
+      /* --- История для фазовых портретов и полосы разности фаз ------------------
+         Портрет: (q, q'/ω₀) каждого подвеса — его координата качания: у призмы θ,
+         у кардана X и стола — β (вдоль x), у кардана Y — α (вдоль z). Отсчёт —
+         каждые 10 мс модельного времени, хранится 512 последних (5 с).
+         Полоса: Φ = b·φX − a·φY, φ = atan2(q, q'/ω₀), a:b — ближайшая дробь к
+         fX/fY; отсчёт каждые 0,1 с, 1200 последних (2 мин). Если Φ стоит —
+         фигура неподвижна; полный оборот Φ — фигура «провернулась» один раз. */
+      const HIST_N = 512,
+        HIST_DT = 0.01,
+        STRIP_N = 1200,
+        STRIP_DT = 0.1;
+      const HIST = {
+        q: [0, 1, 2].map(() => new Float32Array(HIST_N)),
+        v: [0, 1, 2].map(() => new Float32Array(HIST_N)),
+        n: 0,
+        next: 0,
+        phi: new Float32Array(STRIP_N),
+        tPhi: new Float32Array(STRIP_N),
+        nPhi: 0,
+        nextPhi: 0,
+        frac: null,
+      };
+      function swingCoord(i, out) {
+        const st = S.pend[i];
+        if (P.pend[i].susp === "prism") {
+          out[0] = st.th;
+          out[1] = st.om;
+        } else if (i === 1) {
+          out[0] = -st.a;
+          out[1] = -st.ad;
+        } else {
+          out[0] = st.b;
+          out[1] = st.bd;
+        }
+        return out;
+      }
+      const _sc = [0, 0];
+      function phaseOf(i) {
+        swingCoord(i, _sc);
+        return Math.atan2(_sc[0], _sc[1] / (MECH[i].ws || 1));
+      }
+      function histReset() {
+        HIST.n = HIST.nPhi = 0;
+        HIST.next = HIST.nextPhi = S.t;
+        HIST.frac = null;
+      }
+      function histSample() {
+        if (S.t >= HIST.next) {
+          const k = HIST.n % HIST_N;
+          for (let i = 0; i < 3; i++) {
+            swingCoord(i, _sc);
+            HIST.q[i][k] = _sc[0];
+            HIST.v[i][k] = _sc[1] / (MECH[i].ws || 1);
+          }
+          HIST.n++;
+          HIST.next += HIST_DT;
+        }
+        if (S.t >= HIST.nextPhi) {
+          HIST.nextPhi += STRIP_DT;
+          const fx = measFreq(0),
+            fy = measFreq(1);
+          if (!fx || !fy || !P.pend[1].on || amplitude(0) < 0.0015 || amplitude(1) < 0.0015) return;
+          const fr = nearestFrac(fx / fy, 12);
+          if (!HIST.frac || HIST.frac.a !== fr.a || HIST.frac.b !== fr.b) {
+            HIST.frac = fr;
+            HIST.nPhi = 0; // другая дробь — другая Φ, полоса начинается заново
+          }
+          let ph = fr.b * phaseOf(0) - fr.a * phaseOf(1);
+          ph -= 2 * Math.PI * Math.floor(ph / (2 * Math.PI));
+          const k = HIST.nPhi % STRIP_N;
+          HIST.phi[k] = ph;
+          HIST.tPhi[k] = S.t;
+          HIST.nPhi++;
+        }
+      }
+      // средняя скорость ухода Φ по полосе (с развёрткой), оборотов в секунду
+      function phiRate() {
+        const n = Math.min(HIST.nPhi, STRIP_N);
+        if (n < 20) return null;
+        const i0 = HIST.nPhi - n;
+        let tot = 0;
+        let prev = HIST.phi[i0 % STRIP_N];
+        for (let j = i0 + 1; j < HIST.nPhi; j++) {
+          const v = HIST.phi[j % STRIP_N];
+          let d = v - prev;
+          if (d > Math.PI) d -= 2 * Math.PI;
+          if (d < -Math.PI) d += 2 * Math.PI;
+          tot += d;
+          prev = v;
+        }
+        const T = HIST.tPhi[(HIST.nPhi - 1) % STRIP_N] - HIST.tPhi[i0 % STRIP_N];
+        return T > 0 ? tot / (2 * Math.PI) / T : null;
+      }
+      const PEND_COLORS = ["#d9b25a", "#7cc3b0", "#9cb8e8"];
+      function fitCanvas(c) {
+        const dpr = Math.min(devicePixelRatio || 1, 2),
+          w = c.clientWidth,
+          h = c.clientHeight;
+        if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+          c.width = Math.round(w * dpr);
+          c.height = Math.round(h * dpr);
+        }
+        const g = c.getContext("2d");
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return [g, w, h];
+      }
+      function drawPortraits() {
+        const c = document.getElementById("cPhase");
+        if (!c.clientWidth) return;
+        const [g, w, h] = fitCanvas(c);
+        g.clearRect(0, 0, w, h);
+        g.strokeStyle = "rgba(255,255,255,.1)";
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(w / 2, 4);
+        g.lineTo(w / 2, h - 4);
+        g.moveTo(4, h / 2);
+        g.lineTo(w - 4, h / 2);
+        g.stroke();
+        const n = Math.min(HIST.n, HIST_N);
+        if (n < 3) return;
+        const R = Math.min(w, h) / 2 - 6;
+        for (let i = 0; i < 3; i++) {
+          if (!P.pend[i].on || !MECH[i].stable) continue;
+          // хвост — 1,6 периода этого подвеса
+          const span = Math.min(n, Math.max(20, Math.round(1.6 / (MECH[i].fs * HIST_DT))));
+          let am = 1e-6;
+          for (let j = HIST.n - span; j < HIST.n; j++) {
+            const k = j % HIST_N;
+            am = Math.max(am, Math.abs(HIST.q[i][k]), Math.abs(HIST.v[i][k]));
+          }
+          const sc = (R * [1, 0.74, 0.48][i]) / am; // кольца вложены: X снаружи, стол внутри
+          g.strokeStyle = PEND_COLORS[i];
+          g.globalAlpha = 0.85;
+          g.lineWidth = 1.2;
+          g.beginPath();
+          for (let j = HIST.n - span; j < HIST.n; j++) {
+            const k = j % HIST_N,
+              X = w / 2 + sc * HIST.q[i][k],
+              Y = h / 2 - sc * HIST.v[i][k];
+            if (j === HIST.n - span) g.moveTo(X, Y);
+            else g.lineTo(X, Y);
+          }
+          g.stroke();
+          g.globalAlpha = 1;
+          const k = (HIST.n - 1) % HIST_N;
+          g.fillStyle = PEND_COLORS[i];
+          g.beginPath();
+          g.arc(w / 2 + sc * HIST.q[i][k], h / 2 - sc * HIST.v[i][k], 2.6, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+      function drawStrip() {
+        const c = document.getElementById("cStrip");
+        if (!c.clientWidth) return;
+        const [g, w, h] = fitCanvas(c);
+        g.clearRect(0, 0, w, h);
+        g.strokeStyle = "rgba(255,255,255,.08)";
+        g.strokeRect(0.5, 0.5, w - 1, h - 1);
+        const cap = document.getElementById("stripCap"),
+          rate = document.getElementById("stripRate");
+        const n = Math.min(HIST.nPhi, STRIP_N);
+        if (!HIST.frac || n < 2) {
+          cap.textContent = "разность фаз X и Y";
+          rate.textContent = "нужны два качающихся маятника";
+          return;
+        }
+        cap.textContent = `Φ = ${HIST.frac.b}·φX − ${HIST.frac.a}·φY`;
+        // время по горизонтали — вся полоса (до 2 мин), Φ — по вертикали
+        const i0 = HIST.nPhi - n,
+          t0 = HIST.tPhi[i0 % STRIP_N],
+          t1 = HIST.tPhi[(HIST.nPhi - 1) % STRIP_N],
+          T = Math.max(t1 - t0, 1e-6);
+        g.fillStyle = "#d9b25a";
+        for (let j = i0; j < HIST.nPhi; j++) {
+          const k = j % STRIP_N;
+          const x = 2 + ((HIST.tPhi[k] - t0) / T) * (w - 4),
+            y = h - 2 - (HIST.phi[k] / (2 * Math.PI)) * (h - 4);
+          g.fillRect(x - 0.8, y - 0.8, 1.6, 1.6);
+        }
+        const r = phiRate();
+        rate.textContent =
+          r == null ? "" : Math.abs(r) < 1e-4 ? "Φ стоит — фигура неподвижна" : `Φ: оборот за ${fmtRu(1 / Math.abs(r) >= 60 ? 1 / Math.abs(r) / 60 : 1 / Math.abs(r), 1)} ${1 / Math.abs(r) >= 60 ? "мин" : "с"} (${r > 0 ? "+" : "−"}${fmtRu(Math.abs(r) * 1000, 2)} мГц)`;
+      }
+      function drawThumb() {
+        const box = document.getElementById("thumbBox");
+        const show = currentView !== "sheet";
+        box.style.display = show ? "" : "none";
+        if (!show) return;
+        const c = document.getElementById("cThumb");
+        const [W, H] = sheetDims();
+        const cw = c.clientWidth,
+          ch = Math.round((cw * H) / W);
+        if (c.clientHeight !== ch) c.style.height = ch + "px";
+        const [g, w, h] = fitCanvas(c);
+        for (const t of INK.tiles) {
+          const k = w / (INK.W * INK.pxmm);
+          g.drawImage(t.canvas, 0, 0, t.w, t.h, t.x0 * k, t.y0 * k, t.w * k + 0.5, t.h * k + 0.5);
+        }
+        // перо
+        const m = P.lever.ideal ? KIN.ideal : KIN.real;
+        const x = ((m[0] + W / 2) / W) * w,
+          y = ((m[1] + H / 2) / H) * h;
+        g.strokeStyle = S.pen.down ? "#d0533f" : "#7d8794";
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.arc(x, y, 3.2, 0, Math.PI * 2);
+        g.stroke();
+      }
+      function stage5Rows() {
+        const ks = [0, 1, 2].map((i) => (!P.pend[i].on ? "—" : MECH[i].stable ? fmtRu(MECH[i].kappa, 2) : "неуст."));
+        return [["κ X · Y · стол, 1/с²", ks.join(" · "), MECH.some((M, i) => P.pend[i].on && !M.stable)]];
+      }
+
+      /* --- Звук: хор маятников, шорох пера, тики ---------------------------------
+         Голос подвеса — нота «базовая × f·T₀» (f — измеренная частота, пока её нет —
+         частота малых колебаний), громкость — по размаху относительно начального.
+         Шорох — шум через полосовой фильтр, громкость и высота — по скорости пера
+         относительно бумаги, пока перо опущено. Тики — щелчок на каждом проходе
+         подвеса через низ (у X выше, у стола ниже). Всё идёт и в запись WebM. */
+      const AUD = { on: false, rustle: true, ticks: false, vol: 0.5, f0: 220, ctx: null, master: null, dest: null, voices: [], noise: null, crossSeen: [0, 0, 0], amp0: [1, 1, 1] };
+      function audioInit() {
+        if (AUD.ctx) {
+          if (AUD.ctx.state === "suspended") AUD.ctx.resume();
+          return true;
+        }
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return false;
+        const ctx = new Ctx();
+        const master = ctx.createGain();
+        master.gain.value = 0;
+        const comp = ctx.createDynamicsCompressor();
+        master.connect(comp);
+        comp.connect(ctx.destination);
+        const dest = ctx.createMediaStreamDestination ? ctx.createMediaStreamDestination() : null;
+        if (dest) comp.connect(dest);
+        AUD.ctx = ctx;
+        AUD.master = master;
+        AUD.dest = dest;
+        for (let i = 0; i < 3; i++) {
+          const o = ctx.createOscillator();
+          o.type = "triangle";
+          o.frequency.value = AUD.f0;
+          const g = ctx.createGain();
+          g.gain.value = 0;
+          o.connect(g);
+          g.connect(master);
+          o.start();
+          AUD.voices.push({ o, g });
+        }
+        // шум для шороха: 2 с белого шума по кругу
+        const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        let seed = 7;
+        for (let k = 0; k < d.length; k++) {
+          seed = (seed * 16807) % 2147483647;
+          d[k] = (seed / 2147483647) * 2 - 1;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        const bp = ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = 2500;
+        bp.Q.value = 0.9;
+        const ng = ctx.createGain();
+        ng.gain.value = 0;
+        src.connect(bp);
+        bp.connect(ng);
+        ng.connect(master);
+        src.start();
+        AUD.noise = { src, bp, g: ng };
+        if (ctx.state === "suspended") ctx.resume();
+        return true;
+      }
+      function audioSetOn(v) {
+        AUD.on = v;
+        if (v && !audioInit()) {
+          AUD.on = false;
+          return false;
+        }
+        if (AUD.ctx) {
+          const now = AUD.ctx.currentTime;
+          AUD.master.gain.cancelScheduledValues(now);
+          AUD.master.gain.setTargetAtTime(v ? AUD.vol : 0, now, 0.08);
+        }
+        audioRearm();
+        return true;
+      }
+      // после «Отпустить»: громкость голосов отсчитывается от нового начального размаха
+      function audioRearm() {
+        for (let i = 0; i < 3; i++) {
+          const a = P.pend[i].on && MECH[i].stable ? MECH[i].th0 : 0;
+          AUD.amp0[i] = Math.max(a, (1 * Math.PI) / 180);
+          AUD.crossSeen[i] = S.pend[i] ? S.pend[i].nCross || 0 : 0;
+        }
+      }
+      function playTick(i) {
+        const ctx = AUD.ctx,
+          now = ctx.currentTime;
+        const o = ctx.createOscillator();
+        o.type = "sine";
+        o.frequency.value = AUD.f0 * [8, 6, 4][i];
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.25, now + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0005, now + 0.09);
+        o.connect(g);
+        g.connect(AUD.master);
+        o.start(now);
+        o.stop(now + 0.1);
+      }
+      function audioFrame() {
+        if (!AUD.on || !AUD.ctx) return;
+        const now = AUD.ctx.currentTime,
+          running = S.running && SPEED > 0;
+        for (let i = 0; i < 3; i++) {
+          const v = AUD.voices[i],
+            p = P.pend[i],
+            M = MECH[i],
+            st = S.pend[i];
+          let gain = 0;
+          if (running && p.on && M.stable && !st.held) {
+            const a = amplitude(i);
+            gain = a === a ? (0.28 * Math.min(1, a / AUD.amp0[i])) : 0;
+            const f = measFreq(i) || M.fs;
+            v.o.frequency.setTargetAtTime(Math.max(20, Math.min(5000, AUD.f0 * f * P.T0)), now, 0.08);
+          }
+          v.g.gain.setTargetAtTime(gain, now, 0.06);
+          const nc = st.nCross || 0;
+          if (AUD.ticks && running && nc > AUD.crossSeen[i]) playTick(i);
+          AUD.crossSeen[i] = nc;
+        }
+        // шорох: скорость пера по бумаге в настоящем времени
+        const vReal = S.pen.down && running ? S.pen.v * Math.min(SPEED, 4) : 0;
+        const ng = AUD.rustle ? 0.5 * Math.min(1, vReal / 300) : 0;
+        AUD.noise.g.gain.setTargetAtTime(ng, now, 0.05);
+        AUD.noise.bp.frequency.setTargetAtTime(1200 + Math.min(5000, 8 * vReal), now, 0.05);
+      }
+
+      /* --- Запись WebM: сцена со звуком ------------------------------------------- */
+      const REC = { active: false, recorder: null, chunks: [], t0: 0, frames: 0, lastBlob: null };
+      function recSupported() {
+        return typeof MediaRecorder !== "undefined" && typeof renderer.domElement.captureStream === "function";
+      }
+      function pickMime() {
+        for (const m of ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"])
+          if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
+        return "video/webm";
+      }
+      function downloadBlob(blob, name) {
+        const u = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = u;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(u), 3000);
+      }
+      function recStart() {
+        if (!recSupported()) {
+          flash("bRec", "Запись не поддерживается");
+          return;
+        }
+        let stream = renderer.domElement.captureStream(30);
+        if (AUD.on && AUD.dest) {
+          const at = AUD.dest.stream.getAudioTracks();
+          if (at.length) stream = new MediaStream([...stream.getVideoTracks(), ...at]);
+        }
+        let r;
+        try {
+          r = new MediaRecorder(stream, { mimeType: pickMime(), videoBitsPerSecond: 8e6 });
+        } catch (e) {
+          r = new MediaRecorder(stream);
+        }
+        REC.chunks = [];
+        r.ondataavailable = (e) => {
+          if (e.data && e.data.size) REC.chunks.push(e.data);
+        };
+        r.onstop = () => {
+          const blob = new Blob(REC.chunks, { type: "video/webm" });
+          REC.lastBlob = blob;
+          REC.active = false;
+          REC.recorder = null;
+          syncRec();
+          if (!window.__noDownload) downloadBlob(blob, "harmonograph3d.webm");
+        };
+        REC.recorder = r;
+        REC.active = true;
+        REC.t0 = performance.now();
+        REC.frames = 0;
+        r.start(250);
+        syncRec();
+      }
+      function recStop() {
+        if (REC.recorder && REC.recorder.state !== "inactive") REC.recorder.stop();
+      }
+      function syncRec() {
+        const b = document.getElementById("bRec");
+        b.textContent = REC.active ? "■ Остановить запись" : "● Записать WebM";
+        b.classList.toggle("on", REC.active);
+        document.getElementById("recInd").style.display = REC.active ? "block" : "none";
+      }
+      function flash(id, text) {
+        const b = document.getElementById(id),
+          old = b.dataset.label || b.textContent;
+        b.dataset.label = old;
+        b.textContent = text;
+        setTimeout(() => (b.textContent = old), 1800);
+      }
+
+      /* --- Экспорт листа -----------------------------------------------------------
+         PNG: лист заново по сохранённым точкам (теми же порциями, что живой) на
+         холсте выбранного dpi. SVG: в миллиметрах, путь на каждую толщину (шаг
+         0,01 мм), капли — кружками, всё обрезано листом. SVG для плоттера: штрих
+         между подъёмами пера — один путь, без заливок и прозрачности, точки не
+         ближе 0,05 мм, участки за краем листа выкинуты, толщина = перо. */
+      let exportDpi = 300;
+      function exportPNG() {
+        const [W, H] = sheetDims();
+        const pxmm = exportDpi / 25.4;
+        const w = Math.round(W * pxmm),
+          h = Math.round(H * pxmm);
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        const tile = { x0: 0, y0: 0, w, h, canvas, ctx, dirty: false };
+        inkFillPaper(tile);
+        const keep = DT;
+        DT = { tiles: [tile], pxmm, W, H };
+        try {
+          let prev = 0;
+          for (const f of INK.flushes) {
+            inkDrawRange(prev, f);
+            prev = f;
+          }
+          if (INK.n > prev) inkDrawRange(prev, INK.n);
+        } finally {
+          DT = keep;
+        }
+        return canvas;
+      }
+      function savePNG() {
+        const c = exportPNG();
+        c.toBlob((b) => b && downloadBlob(b, `harmonograph3d-${P.sheet}-${exportDpi}dpi.png`), "image/png");
+      }
+      const f2 = (x) => (Math.round(x * 100) / 100).toString();
+      // штрихи в мм листа (начало координат — левый верхний угол): [[x, y, w, flags], …]
+      function inkStrokes() {
+        const [W, H] = sheetDims();
+        const out = [];
+        let cur = null;
+        for (let i = 0; i < INK.n; i++) {
+          inkGet(i, INK_P);
+          if (INK_P[3] & 1 || !cur) {
+            cur = [];
+            out.push(cur);
+          }
+          cur.push([INK_P[0] + W / 2, INK_P[1] + H / 2, INK_P[2], INK_P[3]]);
+        }
+        return out;
+      }
+      function svgHead(W, H, extra) {
+        return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg"${extra || ""} width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}">`;
+      }
+      function buildSVG() {
+        const [W, H] = sheetDims();
+        const parts = [svgHead(W, H), `<title>Гармонограф в объёме — лист ${SHEETS[P.sheet][2]}</title>`, `<defs><clipPath id="sheet"><rect width="${W}" height="${H}"/></clipPath></defs>`];
+        parts.push(`<rect width="${W}" height="${H}" fill="${PAPER_COLOR}"/>`);
+        parts.push(`<g clip-path="url(#sheet)" fill="none" stroke="${INK_COLOR}" stroke-linecap="round" stroke-linejoin="round">`);
+        let paths = 0;
+        const blots = [];
+        for (const st of inkStrokes()) {
+          let d = "",
+            wq = -1,
+            last = null,
+            lastOut = null;
+          const flush = () => {
+            if (d && d.indexOf("L") > 0) {
+              parts.push(`<path stroke-width="${f2(wq)}" d="${d}"/>`);
+              paths++;
+            }
+            d = "";
+          };
+          for (const p of st) {
+            if (p[3] & 2) blots.push(p);
+            const q = Math.max(0.01, Math.round(p[2] * 100) / 100);
+            if (q !== wq) {
+              flush();
+              wq = q;
+              if (last) {
+                d = `M${f2(last[0])} ${f2(last[1])}`;
+                lastOut = last;
+              }
+            }
+            if (!d) {
+              d = `M${f2(p[0])} ${f2(p[1])}`;
+              lastOut = p;
+            } else if (!lastOut || Math.hypot(p[0] - lastOut[0], p[1] - lastOut[1]) >= 0.05) {
+              d += `L${f2(p[0])} ${f2(p[1])}`;
+              lastOut = p;
+            }
+            last = p;
+          }
+          flush();
+        }
+        parts.push("</g>");
+        if (blots.length) {
+          parts.push(`<g clip-path="url(#sheet)" fill="${INK_COLOR}" fill-opacity="0.14">`);
+          for (const b of blots) parts.push(`<circle cx="${f2(b[0])}" cy="${f2(b[1])}" r="${f2(1.15 * b[2])}"/>`);
+          parts.push("</g>");
+        }
+        parts.push("</svg>");
+        return { svg: parts.join("\n"), paths, blots: blots.length };
+      }
+      function buildPlotterSVG() {
+        const [W, H] = sheetDims();
+        const parts = [svgHead(W, H, ' xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"')];
+        parts.push(`<g inkscape:groupmode="layer" inkscape:label="1 перо ${fmtRu(INK.w0, 2)} мм" id="layer1">`);
+        let paths = 0,
+          npts = 0,
+          len = 0;
+        const inside = (p) => p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H;
+        for (const st of inkStrokes()) {
+          let run = [];
+          const out = () => {
+            if (run.length > 1) {
+              parts.push(`<path d="M${run.map((p) => f2(p[0]) + " " + f2(p[1])).join("L")}" fill="none" stroke="#000000" stroke-width="${INK.w0}" stroke-linecap="round" stroke-linejoin="round"/>`);
+              paths++;
+              npts += run.length;
+            }
+            run = [];
+          };
+          for (const p of st) {
+            if (!inside(p)) {
+              out();
+              continue;
+            }
+            const l = run[run.length - 1];
+            if (!l) run.push(p);
+            else {
+              const d = Math.hypot(p[0] - l[0], p[1] - l[1]);
+              if (d >= 0.05) {
+                run.push(p);
+                len += d;
+              }
+            }
+          }
+          out();
+        }
+        parts.push("</g>", "</svg>");
+        return { svg: parts.join("\n"), paths, npts, len };
+      }
+      function saveSVG(plot) {
+        if (!INK.n) {
+          flash(plot ? "bSvgPlot" : "bSvg", "Лист пуст");
+          return;
+        }
+        const r = plot ? buildPlotterSVG() : buildSVG();
+        downloadBlob(new Blob([r.svg], { type: "image/svg+xml" }), plot ? `harmonograph3d-plotter-${P.sheet}.svg` : `harmonograph3d-${P.sheet}.svg`);
+        if (plot) flash("bSvgPlot", `${r.paths} штрих. · путь ${fmtRu(r.len / 1000, 1)} м`);
+      }
+      function initStage5Panel() {
+        tog("tSound", false, (v) => {
+          if (!audioSetOn(v)) {
+            document.getElementById("tSound").classList.remove("on");
+          }
+        });
+        tog("tRustle", AUD.rustle, (v) => (AUD.rustle = v));
+        tog("tTicks", AUD.ticks, (v) => (AUD.ticks = v));
+        const bind = (id, vid, get, set, fmt) => {
+          const el = document.getElementById(id),
+            v = document.getElementById(vid);
+          el.value = get();
+          v.textContent = fmt(get());
+          el.addEventListener("input", () => {
+            set(+el.value);
+            v.textContent = fmt(+el.value);
+          });
+        };
+        bind("sVol", "vVol", () => AUD.vol, (x) => {
+          AUD.vol = x;
+          if (AUD.on && AUD.ctx) AUD.master.gain.setTargetAtTime(x, AUD.ctx.currentTime, 0.05);
+        }, (x) => Math.round(x * 100) + " %");
+        bind("sF0", "vF0", () => AUD.f0, (x) => (AUD.f0 = x), (x) => x + " Гц");
+        document.getElementById("bRec").addEventListener("click", () => (REC.active ? recStop() : recStart()));
+        document.querySelectorAll("[data-dpi]").forEach((b) =>
+          b.addEventListener("click", () => {
+            exportDpi = +b.dataset.dpi;
+            document.querySelectorAll("[data-dpi]").forEach((x) => x.classList.toggle("on", x === b));
+          }),
+        );
+        document.querySelector(`[data-dpi="${exportDpi}"]`).classList.add("on");
+        document.getElementById("bPng").addEventListener("click", savePNG);
+        document.getElementById("bSvg").addEventListener("click", () => saveSVG(false));
+        document.getElementById("bSvgPlot").addEventListener("click", () => saveSVG(true));
+        syncRec();
+      }
+
       /* ----------------------------------------------------------------------------
    Пульт рычага и пера (этап 2)
    ---------------------------------------------------------------------------- */
@@ -3081,6 +3782,7 @@
           const dr = Math.abs(fr.b * fNow[0] - fr.a * fNow[1]);
           rows.push(["поворот фигуры", dr < 1e-6 ? "стоит" : fmtRu(dr * 1000, 2) + " мГц · раз в " + (1 / dr >= 60 ? fmtRu(1 / dr / 60, 1) + " мин" : fmtRu(1 / dr, 1) + " с"), false]);
         }
+        rows.push(...stage5Rows());
         rows.push(...handRows());
         rows.push(...penRows());
         return rows;
@@ -3146,6 +3848,10 @@
         document.getElementById("rMs").textContent = HUD.ms.toFixed(2);
         const inf = renderer.info.render;
         document.getElementById("rDraw").textContent = inf.calls + " выз. · " + (inf.triangles / 1000).toFixed(1) + " тыс. треуг.";
+        if (!document.getElementById("instr").classList.contains("collapsed")) {
+          drawStrip();
+          drawThumb();
+        }
       }
 
       /* ----------------------------------------------------------------------------
@@ -3170,6 +3876,7 @@
       buildRig();
       renderPendPanel();
       initLeverPanel();
+      initStage5Panel();
       // на узком экране приборы свёрнуты, чтобы не заслонять пульт (раскладка — этап 6)
       if (innerWidth < 760) {
         document.getElementById("instr").classList.add("collapsed");
@@ -3179,6 +3886,7 @@
       setSpin(true);
       applyCamera();
 
+      const instrEl = document.getElementById("instr");
       let last = performance.now();
       function animate(now) {
         requestAnimationFrame(animate);
@@ -3204,7 +3912,9 @@
         syncTraceLines();
         inkFlush();
         inkUpload(now);
+        audioFrame();
         renderer.render(scene, camera);
+        if (!instrEl.classList.contains("collapsed")) drawPortraits();
         updateHUD(wall, performance.now() - t0, steps);
       }
       requestAnimationFrame(animate);
@@ -3285,6 +3995,18 @@
         clearSheet();
       };
       window.__penAmp = () => penAmplitude();
+      // этап 5
+      window.__noDownload = false;
+      window.__svg = (plot) => (plot ? buildPlotterSVG() : buildSVG());
+      window.__png = (dpi) => {
+        exportDpi = dpi;
+        const c = exportPNG();
+        return { w: c.width, h: c.height, url: c.toDataURL("image/png") };
+      };
+      window.__phi = () => ({ n: HIST.nPhi, frac: HIST.frac, rate: phiRate() });
+      window.__rec = (v) => (v ? recStart() : recStop());
+      window.__recBlob = () => (REC.lastBlob ? REC.lastBlob.size : null);
+      window.__aud = () => ({ on: AUD.on, state: AUD.ctx && AUD.ctx.state, f: AUD.voices.map((v) => v.o.frequency.value), g: AUD.voices.map((v) => v.g.gain.value), noise: AUD.noise && AUD.noise.g.gain.value });
       // этап 4: экранные координаты груза и пера, последнее отпускание рукой
       window.__screenOf = (what) => {
         scene.updateMatrixWorld(true);
