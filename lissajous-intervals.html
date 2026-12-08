@@ -105,6 +105,7 @@ main{min-width:0}
 <header class="hero">
   <div class="kicker">акустика · геометрия · теория строя</div>
   <h1>Интервалы в фигурах Лиссажу</h1>
+  <div class="kicker" style="margin-top:8px;text-transform:none;letter-spacing:.06em">гармонограф: <a href="harmonograph.html">на плоскости</a> · <a href="harmonograph3d.html">в объёме</a></div>
   <p class="lead">Два чистых тона подаются на две оси: один ведёт точку по горизонтали, другой по вертикали. Получается кривая, форма которой целиком определяется отношением частот интервала. Консонанс выглядит как простая неподвижная фигура, расстройка заставляет её вращаться, тембр её искажает. Ниже лаборатория и подробный разбор того, что именно видно на такой картинке.</p>
 </header>
 
@@ -417,6 +418,14 @@ main{min-width:0}
       <p class="note">Расстройка в центах относится к маятнику X. При нулевой расстройке витки ложатся друг в друга, при большой рисунок превращается в спираль-розетку. Вращение стола имитирует третий, круговой маятник.</p>
     </div>
   </div>
+
+  <h3>Настоящий маятник</h3>
+  <p>Рисунок выше — идеальные затухающие синусы. У живого прибора к ним добавляются три поправки. Все три видны в <a href="harmonograph3d.html">гармонографе в объёме</a>: там маятники составные (стержень, груз-диск, верхушка над осью), а рычаг пера настоящий. В <a href="harmonograph.html">плоской версии</a> рычаг идеальный, зато больше простора для оформления.</p>
+  <p><b>Период зависит от размаха.</b> Маятник с размахом <var>θ</var><sub>0</sub> качается медленнее, чем при малых колебаниях: <var>T</var>(<var>θ</var><sub>0</sub>) = <var>T</var><sub>0</sub>·2<var>K</var>(sin <var>θ</var><sub>0</sub>/2)/π, где <var>K</var> — полный эллиптический интеграл. В центах это −0,8 ц при 5°, −3,3 ц при 10° и −13,2 ц при 20°. Пока оба маятника качаются с одинаковым размахом, интервал не страдает: оба уходят вниз на одни и те же центы. Но если X начинает с 10°, а Y с 4°, квинта занижена на 2,8 ц. При <var>f</var><sub>X</sub> = 0,75 Гц фигура тогда проворачивается раз в семь минут. По мере затухания сдвиг тает вместе с размахом, и поворот замедляется: это дрейф фазы из §5, только с переменной скоростью.</p>
+  <div class="scopebox" style="padding:10px 12px"><canvas id="ampShift" style="height:220px"></canvas></div>
+  <p class="note">Сдвиг частоты плоского маятника от размаха, в центах от частоты малых колебаний; точки — 5°, 10°, 20°, 30°. Маятник на кардане при плоском качании идёт по той же кривой. Если же груз ходит по кругу (конический маятник), частота, наоборот, растёт: <var>ω</var><sup>2</sup> = <var>κ</var>/cos <var>θ</var>.</p>
+  <p><b>У маятника есть потолок частоты.</b> Частоту настраивают грузом на стержне, но у составного маятника она растёт не беспредельно. Чем ближе груз к оси, тем больше в балансе значат сам стержень и всё, что над осью, и где-то при <var>h</var> ≈ 150–250 мм частота достигает максимума. Со сплошным стальным стержнем ⌀12 мм этот потолок при грузе 2–5 кг лежит около 0,67–0,81 Гц. При <var>T</var><sub>0</sub> = 2 с (унисон — 0,5 Гц) квинта на 0,75 Гц оказывается у самого предела, а октава на 1 Гц недостижима вовсе. С лёгкой алюминиевой трубкой 16×1 мм и грузом 5 кг диапазон — 0,48–1,04 Гц, от унисона до октавы. Поэтому живые гармонографы и держатся простых отношений внутри октавы. Для 7:4 или 3:1 нужен другой прибор: короче базовый период или маятники разной длины.</p>
+  <p><b>Рычаг искажает фигуру.</b> Перо на рычаге, который одним концом лежит на кардане одного маятника, а другим — на ползуне второго, повторяет формулу <var>x</var> = Σ ±<var>a<sub>i</sub></var> sin <var>θ<sub>i</sub></var> только при малых углах. Рычаг поворачивается в плане, наклоняется, верхушки маятников опускаются, лист на столе тоже наклоняется. Расхождение с формулой растёт как <var>θ</var><sup>2</sup>: при 0,1° оно составляет 0,07 % размаха, при 1° — 0,7 %, при 10° — около 7 %. Отсюда лёгкая несимметричность живых рисунков, которой нет у идеальных.</p>
 </section>
 
 <!-- ============ 11 ============ -->
@@ -1332,6 +1341,40 @@ function drawHarmo() {
 ['hgRatio', 'hgDet', 'hgDamp', 'hgPhi', 'hgRot'].forEach(id => $(id).addEventListener(id === 'hgRatio' ? 'change' : 'change', drawHarmo));
 ['hgDet', 'hgDamp', 'hgPhi', 'hgRot'].forEach(id => $(id).addEventListener('input', hgOut));
 $('hgDraw').onclick = drawHarmo;
+/* сдвиг частоты от размаха: −1200·log₂(2K(sin θ/2)/π) */
+function ellipK(k) {
+  let a = 1, b = Math.sqrt(1 - k * k);
+  for (let i = 0; i < 30; i++) { const an = (a + b) / 2; b = Math.sqrt(a * b); a = an; if (Math.abs(a - b) < 1e-15) break; }
+  return Math.PI / (2 * a);
+}
+const ampCents = (deg) => { const k = Math.sin(deg * Math.PI / 360); return k < 1e-9 ? 0 : -1200 * Math.log2(2 * ellipK(k) / Math.PI); };
+function drawAmpShift() {
+  const c = $('ampShift'); if (!c || !c.clientWidth) return;
+  const { g, w, h } = prep(c);
+  g.clearRect(0, 0, w, h);
+  const L = 54, R = 16, T = 12, B = 34, X0 = 0, X1 = 30, Y0 = 0, Y1 = -32;
+  const X = (d) => L + (d - X0) / (X1 - X0) * (w - L - R), Y = (v) => T + (v - Y0) / (Y1 - Y0) * (h - T - B);
+  g.font = '12px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+  g.strokeStyle = 'rgba(143,162,181,0.18)'; g.fillStyle = '#8fa2b5'; g.lineWidth = 1;
+  g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let v = 0; v >= -30; v -= 10) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(w - R, Y(v)); g.stroke(); g.fillText((v ? '−' + (-v) : '0') + ' ц', L - 8, Y(v)); }
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  for (let d = 0; d <= 30; d += 5) g.fillText(d + '°', X(d), h - B + 8);
+  g.strokeStyle = '#f5c062'; g.lineWidth = 2; g.beginPath();
+  for (let d = 0; d <= 30.001; d += 0.25) { const x = X(d), y = Y(ampCents(d)); if (d === 0) g.moveTo(x, y); else g.lineTo(x, y); }
+  g.stroke();
+  g.fillStyle = '#f5c062'; g.textAlign = 'left'; g.textBaseline = 'bottom';
+  for (const d of [5, 10, 20, 30]) {
+    const v = ampCents(d), x = X(d), y = Y(v);
+    g.beginPath(); g.arc(x, y, 3.5, 0, TAU); g.fill();
+    const lab = v.toFixed(1).replace('.', ',').replace('-', '−') + ' ц', right = x + 7 + g.measureText(lab).width > w - 4;
+    g.fillStyle = '#dbe5ee'; g.textAlign = right ? 'right' : 'left'; g.fillText(lab, right ? x - 7 : x + 7, y - 3); g.fillStyle = '#f5c062';
+  }
+  g.fillStyle = '#8fa2b5'; g.textAlign = 'right'; g.textBaseline = 'top';
+  g.fillText('размах θ₀', w - R, h - 16);
+}
+drawAmpShift();
+window.addEventListener('resize', drawAmpShift);
 $('hgSave').onclick = () => { const a = document.createElement('a'); a.download = 'harmonograph-' + $('hgRatio').value.replace(',', '-') + '.png'; a.href = hgC.toDataURL('image/png'); a.click(); };
 
 /* ================= 11: quiz ================= */

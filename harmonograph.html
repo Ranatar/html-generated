@@ -1434,8 +1434,9 @@
             сам лист под пером. Частоты задаются музыкальными отношениями p : q;
             малая расстройка поворачивает каждый виток, затухание сворачивает
             рисунок к центру.<br />
-            См. также: <a href="spirograph.html">Спирограф</a> ·
-            <a href="lissajous-intervals.html">Интервалы в фигурах Лиссажу</a>
+            См. также: <a href="harmonograph3d.html">Гармонограф в объёме</a> ·
+            <a href="lissajous-intervals.html#harmonograph">Интервалы в фигурах Лиссажу</a> ·
+            <a href="spirograph.html">Спирограф</a>
           </div>
         </div>
       </aside>
@@ -1595,6 +1596,7 @@
           model: "phys", // "phys" — уравнения маятника; "ideal" — синусы
           T0: 2, // базовый период, с
           duration: 420, // время черчения в секундах маятников
+          start: 0, // с: перо опускается на лист в этот момент (слой — отрезок [start, duration])
           rotation: 0, // поворот листа, градусы
           ballR: 40, // мм, радиус груза
           ampCorr: false, // подбирать груз под период при начальном размахе
@@ -2365,7 +2367,14 @@
         }
       }
       const CHUNK = 6; // сегментов с общим стилем (цвет/толщина/прозрачность)
+      // номер первой точки слоя: перо опускается в cfg.start (точки идут через T/N)
+      function startIndex(cfg, n) {
+        const st = cfg && cfg.start > 0 ? Math.min(cfg.start, cfg.duration) : 0;
+        return st ? Math.round((st / cfg.duration) * (n - 1)) : 0;
+      }
       function strokeRange(ctx, pts, from, to, cfg, widths, field, lwMul, baseAlpha) {
+        const s0 = startIndex(cfg, pts.length);
+        if (from < s0) from = s0;
         if (to <= from) return;
         lwMul = lwMul || 1;
         baseAlpha = baseAlpha == null ? 1 : baseAlpha;
@@ -3066,13 +3075,15 @@
         const co = Math.cos(copy.rot),
           si = Math.sin(copy.rot);
         const out = [];
-        for (let i = 0; i <= end; i += stride) {
+        const i0 = startIndex(L.config, sim.N + 1);
+        if (end <= i0) return out;
+        for (let i = i0; i <= end; i += stride) {
           let x = sim.X[i] * k,
             y = -sim.Y[i] * k;
           if (copy.mir) x = -x;
           out.push([w / 2 + x * co - y * si, h / 2 + x * si + y * co]);
         }
-        if ((end % stride) !== 0) {
+        if (((end - i0) % stride) !== 0) {
           let x = sim.X[end] * k,
             y = -sim.Y[end] * k;
           if (copy.mir) x = -x;
@@ -3112,7 +3123,7 @@
               const step = Math.max(2, Math.floor((m - 1) / 180));
               for (let a = 0; a < m - 1; a += step) {
                 const b = Math.min(a + step, m - 1),
-                  mid = Math.min(((a + b) >> 1) * stride, n - 1);
+                  mid = Math.min(startIndex(cfg, n) + ((a + b) >> 1) * stride, n - 1);
                 const col = colorAt(cfg, mid, n, L.cfield);
                 const wd = L.widths ? L.widths[Math.min(mid, L.widths.length - 1)] : cfg.lineWidth;
                 const al = alphaAt(cfg, mid, n);
@@ -3273,6 +3284,7 @@
           model: c.model === "ideal" ? "ideal" : legacy ? "ideal" : "phys",
           T0: num(c.T0, 2, 0.5, 6),
           duration: num(c.duration, 420, 20, 2400),
+          start: num(c.start, 0, 0, 2400),
           rotation: num(c.rotation, 0, 0, 360),
           ballR: num(c.ballR, 40, 5, 120),
           ampCorr: !!c.ampCorr,
@@ -3684,6 +3696,8 @@
           tip: "Период маятника с отношением 1:1. Частота подвеса p:q = (p/q)/T₀. При T₀ = 2 с груз висит почти в метре от оси" },
         { key: "duration", label: "Длительность черчения", min: 20, max: 2400, step: 10, fmt: (v) => v + " с",
           tip: "Сколько секунд маятников длится рисунок" },
+        { key: "start", label: "Перо опускается в", min: 0, max: 2400, step: 5, fmt: (v) => (v ? v + " с" : "сразу"),
+          tip: "Маятники качаются с нуля, а перо касается листа только с этого момента: слой — отрезок рисунка от «опускается в» до конца длительности. Так делают смену перьев: несколько слоёв с одной настройкой, каждый со своим отрезком и цветом" },
         { key: "rotation", label: "Поворот листа", min: 0, max: 360, step: 1, fmt: (v) => v + "°",
           tip: "Лист повёрнут относительно осей подвесов" },
         { key: "ballR", label: "Радиус груза r", min: 5, max: 120, step: 1, fmt: (v) => v + " мм",
@@ -4015,7 +4029,7 @@
         mf.appendChild(refs.modelSeg);
         gp.appendChild(mf);
         GLOBAL_PARAMS.forEach((p) => {
-          refs[p.key] = makeField(gp, p.label, p, () => state.active[p.key], (v) => (state.active[p.key] = v), () => {
+          refs[p.key] = makeField(gp, p.label, p, () => (state.active[p.key] == null ? 0 : state.active[p.key]), (v) => (state.active[p.key] = v), () => {
             refreshPendInfos();
             onActiveChanged();
           });

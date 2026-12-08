@@ -88,6 +88,22 @@
         margin-top: 7px;
         line-height: 1.45;
       }
+      #titlebar .links {
+        pointer-events: auto;
+        margin-top: 6px;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11px;
+        letter-spacing: 1px;
+        color: var(--mut);
+      }
+      #titlebar .links a {
+        color: var(--brass-dim);
+        text-decoration: none;
+        border-bottom: 1px dotted var(--brass-dim);
+      }
+      #titlebar .links a:hover {
+        color: var(--brass);
+      }
       #recInd {
         display: none;
         margin-top: 8px;
@@ -535,6 +551,10 @@
           Два маятника под столешницей ведут рычаг с пером, третий на кардане качает стол с листом. Рисунок — след
           пера относительно бумаги.
         </div>
+        <div class="links">
+          <a href="lissajous-intervals.html#harmonograph" title="Интервалы в фигурах Лиссажу: теория, лаборатория, раздел о гармонографе">теория</a> ·
+          <a href="harmonograph.html" title="Плоский гармонограф: идеальный рычаг, слои, цвета, симметрия">на плоскости</a>
+        </div>
         <div id="recInd">⏺ ИДЁТ ЗАПИСЬ</div>
       </div>
 
@@ -678,6 +698,11 @@
           <div class="btn primary" id="bRelease" title="Оттянуть все маятники на θ₀ и отпустить (каждый — со своей задержкой)">Отпустить</div>
           <div class="btn" id="bPause">Пауза</div>
         </div>
+        <div class="btns">
+          <div class="btn" id="bFinish" title="Досчитать рисунок до конца без анимации: пока перо не поднимется по порогу размаха, маятники не остановятся или не пройдёт 30 минут модельного времени. Щелчок во время счёта — остановить">Дочертить сразу</div>
+          <div class="btn" id="bReset" title="Вернуть прибор к начальному состоянию: квинта по умолчанию, грузы по целям, рычаг, перо, кремовая бумага и тушь, чистый лист. Звук, вид и качество не меняются">Сброс</div>
+        </div>
+        <div class="pinfo" id="speedNote" style="display: none"></div>
 
         <h2 class="next">Вид</h2>
         <div class="seg">
@@ -800,6 +825,15 @@
       };
 
       let SPEED = 1;
+      /* Автоограничение скорости (план, раздел 8): если машина не успевает считать,
+         скорость показа снижается так, чтобы физика занимала не больше ~40 %
+         времени; цена модельной секунды меряется по ходу (скользящее среднее). */
+      const SPEEDLIM = { cost: 0, limited: false, eff: 1, scale: 1 };
+      function effSpeed() {
+        if (!SPEEDLIM.cost) return SPEED;
+        const lim = 400 / SPEEDLIM.cost; // мс счёта на модельную секунду → предел, ×
+        return Math.min(SPEED, Math.max(0.05, lim));
+      }
       let phAccum = 0;
 
       /* ----------------------------------------------------------------------------
@@ -1998,6 +2032,8 @@
         pens: [], // перья этого листа: { color, w0 }; номер пера хранится в точке
       };
       // номер нынешнего пера (цвет + номинальная толщина) в списке перьев листа
+      // смены пера по ходу рисунка: [{ pen, t }] — для переноса в 2D слоями по времени
+      INK.penLog = [];
       function inkPenIndex() {
         let i = INK.pens.findIndex((q) => q.color === P.ink && q.w0 === INK.w0);
         if (i < 0) {
@@ -2048,7 +2084,9 @@
         c[o] = x;
         c[o + 1] = z;
         c[o + 2] = w;
-        c[o + 3] = flags + 16 * inkPenIndex(); // биты 0–1 — флаги, выше — номер пера
+        const pen = inkPenIndex();
+        if (flags & 1 && (!INK.penLog.length || INK.penLog[INK.penLog.length - 1].pen !== pen)) INK.penLog.push({ pen, t: S.t });
+        c[o + 3] = flags + 16 * pen; // биты 0–1 — флаги, выше — номер пера
         INK.n++;
         return true;
       }
@@ -2225,6 +2263,7 @@
         INK.flushes = [];
         INK.chunks = INK.chunks.slice(0, 1);
         INK.pens = [];
+        INK.penLog = [];
         for (const t of INK.tiles) inkFillPaper(t);
       }
       // заливка изменённых плиток в видеопамять — не чаще 18 (экономно — 10) раз в секунду
@@ -2753,10 +2792,8 @@
       }
       // 0..100 → 0…≈120×, 33 ↔ 1×
       const speedOf = (x) => (x <= 0 ? 0 : Math.pow(x / 33, 2.6));
-      slider("sSpd", "vSpd", (x) => {
-        const sp = speedOf(x);
-        return sp < 1 ? sp.toFixed(2) + "×" : sp < 10 ? sp.toFixed(1) + "×" : Math.round(sp) + "×";
-      }, (x) => {
+      const fmtSpeed = (sp) => (sp < 1 ? sp.toFixed(2) + "×" : sp < 10 ? sp.toFixed(1) + "×" : Math.round(sp) + "×");
+      slider("sSpd", "vSpd", (x) => fmtSpeed(speedOf(x)), (x) => {
         SPEED = speedOf(x);
       });
       tog("tSpin", true, (v) => setSpin(v));
@@ -3908,13 +3945,30 @@
           symmetry: { count: 1, mirror: false },
         };
       }
+      // слои для 2D: одно перо — один слой; несколько перьев — слой на перо со своим
+      // отрезком времени [start, duration] (в плоской версии слой пишет с t = start)
+      function v2Layers() {
+        const base = v2Config();
+        const log = INK.penLog.filter((e) => INK.pens[e.pen]);
+        if (log.length < 2) return [{ name: "Гармонограф в объёме", visible: true, opacity: 1, config: base }];
+        return log.map((e, k) => {
+          const pd = INK.pens[e.pen];
+          const end = k + 1 < log.length ? log[k + 1].t : Math.max(S.t, e.t + 60, base.duration);
+          const cfg = JSON.parse(JSON.stringify(base));
+          cfg.color.solid = pd.color;
+          cfg.lineWidth = pd.w0;
+          cfg.start = Math.round(e.t * 10) / 10;
+          cfg.duration = Math.max(20, Math.ceil(end));
+          return { name: `Перо ${k + 1} · ${pd.color}`, visible: true, opacity: 1, config: cfg };
+        });
+      }
       function compositionData() {
         return {
           app: "harmonograph",
           version: 2,
           background: P.paper,
           sheet: { format: SHEET_V2[P.sheet] || "A4", orient: P.sheet === "s200" || P.sheet === "s300" ? "portrait" : "landscape", margin: 12, fit: false },
-          layers: [{ name: "Гармонограф в объёме", visible: true, opacity: 1, config: v2Config() }],
+          layers: v2Layers(),
           device: deviceData(),
         };
       }
@@ -4154,12 +4208,70 @@
         });
         document.getElementById("bLink").addEventListener("click", copyLink);
         document.getElementById("b2D").addEventListener("click", open2D);
+        document.getElementById("bFinish").addEventListener("click", finishDrawing);
+        document.getElementById("bReset").addEventListener("click", resetDevice);
         // мобильная раскладка: пульт — выдвижная панель
         const mt = document.getElementById("mobToggle");
         mt.addEventListener("click", () => {
           document.body.classList.toggle("ctlOpen");
           mt.textContent = document.body.classList.contains("ctlOpen") ? "✕ Пульт" : "☰ Пульт";
         });
+      }
+
+      /* --- «Дочертить сразу» и «Сброс» (план, 6.1) --------------------------------
+         Досчёт идёт порциями по ~60 мс счёта между кадрами, чтобы страница
+         не замирала: после каждой порции чернила дорисовываются и заливаются, на
+         кнопке — модельное время. Конец: перо поднялось по порогу размаха (после
+         того как опускалось), размах пера меньше 0,02 мм или прошло 30 минут. */
+      const FINISH = { active: false, cancel: false };
+      const FINISH_T = 1800;
+      function finishDone() {
+        if (S.pen.autoLifted) return true;
+        if (S.t > FINISH_T) return true;
+        if (S.pen.lowerAt == null && !S.pen.down && !P.pen.auto && S.t > 5) return penAmplitude() < 0.02;
+        return S.pen.lowerAt == null && penAmplitude() < 0.02;
+      }
+      function finishDrawing() {
+        const b = document.getElementById("bFinish");
+        if (FINISH.active) {
+          FINISH.cancel = true;
+          return;
+        }
+        FINISH.active = true;
+        FINISH.cancel = false;
+        b.classList.add("on");
+        const t0 = performance.now();
+        const slice = () => {
+          // порция — сколько успеем за ~60 мс (кратно 1 модельной секунде), потом кадр
+          const ts = performance.now(),
+            n = Math.round(1 / H_STEP);
+          do {
+            for (let k = 0; k < n && !finishDone(); k++) physicsStep(H_STEP);
+          } while (!finishDone() && performance.now() - ts < 60);
+          inkFlush();
+          b.textContent = "Черчу… t = " + Math.round(S.t) + " с";
+          if (FINISH.cancel || finishDone()) {
+            FINISH.active = false;
+            b.classList.remove("on");
+            b.textContent = FINISH.cancel ? "Остановлено" : "Готово за " + fmtRu((performance.now() - t0) / 1000, 1) + " с";
+            FINISH.last = { t: S.t, ms: performance.now() - t0, cancel: FINISH.cancel };
+            setTimeout(() => (b.textContent = "Дочертить сразу"), 2200);
+            return;
+          }
+          setTimeout(slice, 0);
+        };
+        slice();
+      }
+      function resetDevice() {
+        if (FINISH.active) FINISH.cancel = true;
+        Object.assign(P, JSON.parse(JSON.stringify(P_DEFAULT)));
+        INK.w0 = 0.3;
+        refreshMech();
+        for (let i = 0; i < 3; i++) tune(i);
+        rebuildAll();
+        MAT.inkBand.color.set(P.ink).convertSRGBToLinear();
+        document.getElementById("presetSel").value = "";
+        document.getElementById("presetTip").textContent = "";
       }
 
       /* ----------------------------------------------------------------------------
@@ -4428,6 +4540,10 @@
           drawStrip();
           drawThumb();
         }
+        const sn = document.getElementById("speedNote");
+        sn.style.display = SPEEDLIM.limited ? "" : "none";
+        if (SPEEDLIM.limited)
+          sn.innerHTML = `<span class="bad">скорость ограничена: ${fmtSpeed(SPEED)} → ${fmtSpeed(SPEEDLIM.eff)} — машина не успевает считать</span>`;
       }
 
       /* ----------------------------------------------------------------------------
@@ -4483,12 +4599,20 @@
         stepTween(wall);
         applyCamera();
         let steps = 0;
-        if (S.running) {
-          phAccum = Math.min(phAccum + wall * SPEED, CATCHUP * Math.max(1, SPEED));
+        if (S.running && !FINISH.active) {
+          const sp = effSpeed();
+          SPEEDLIM.eff = sp;
+          SPEEDLIM.limited = sp < SPEED * 0.97;
+          phAccum = Math.min(phAccum + wall * sp, CATCHUP * Math.max(1, sp));
+          const tp = performance.now();
           while (phAccum >= H_STEP) {
             physicsStep(H_STEP);
             phAccum -= H_STEP;
             steps++;
+          }
+          if (steps >= 40) {
+            const c = ((performance.now() - tp) / (steps * H_STEP)) * SPEEDLIM.scale;
+            SPEEDLIM.cost = SPEEDLIM.cost ? 0.9 * SPEEDLIM.cost + 0.1 * c : c;
           }
         }
         poseRig();
@@ -4581,6 +4705,14 @@
       window.__penAmp = () => penAmplitude();
       // этап 6
       window.__preset = (id) => applyPreset(id);
+      window.__finish = () => finishDrawing();
+      window.__finishState = () => ({ active: FINISH.active, last: FINISH.last || null, t: S.t, pen: { ...S.pen } });
+      window.__reset = () => resetDevice();
+      window.__speedLim = (o) => {
+        if (o) Object.assign(SPEEDLIM, o);
+        return { ...SPEEDLIM, speed: SPEED };
+      };
+      window.__v2Layers = () => v2Layers();
       window.__paper = (c) => setPaper(c);
       window.__ink2 = (c) => setInk(c);
       window.__pens = () => INK.pens.slice();
