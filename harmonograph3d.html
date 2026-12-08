@@ -251,6 +251,9 @@
       .seg.four {
         grid-template-columns: repeat(4, 1fr);
       }
+      .seg.two {
+        grid-template-columns: repeat(2, 1fr);
+      }
       .pinfo {
         font-family: "IBM Plex Mono", monospace;
         font-size: 10.5px;
@@ -473,7 +476,17 @@
           <label title="Вес пера с грузиком на бумаге. Трение о бумагу μ·m·g (μ = 0,25) направлено против скорости пера относительно листа и связывает все три маятника, как сухое трение">Прижим пера, г <span class="v" id="vPress"></span></label>
           <input id="sPress" type="range" min="0" max="30" step="0.5" />
         </div>
-        <div class="stub" style="margin-top: 10px">Чернила — на этапе 3; пока перо оставляет тонкую линию по точкам, из которых чернила будут расти.</div>
+        <div class="ctl">
+          <label title="Номинальная толщина линии. На быстром ходу линия тоньше (0,8 номинала), там, где перо замедляется, — до полутора номиналов: медленное перо отдаёт больше чернил">Толщина пера, мм <span class="v" id="vPenW"></span></label>
+          <input id="sPenW" type="range" min="0.2" max="0.5" step="0.05" />
+        </div>
+        <div class="ctl">
+          <label title="Высокое: лист 4096 точек по длинной стороне, плитками 1024², заливка до 18 раз в секунду. Экономное — для слабых машин: одна текстура 2048², заливка 10 раз в секунду. Переключение перерисовывает лист по сохранённым точкам">Качество чернил</label>
+          <div class="seg two" id="inkQ">
+            <div class="btn" data-ink="high">высокое</div>
+            <div class="btn" data-ink="eco">экономное</div>
+          </div>
+        </div>
 
         <h2 class="next">Время</h2>
         <div class="ctl">
@@ -533,6 +546,8 @@
    стержни, грузы-диски, призмы и кардан, их механика и базовые приборы.
    Этап 2: площадка с листом на кардане стола, рычаг пера (кардан на X, ползун на Y),
    настоящая кинематика пера и «идеальный рычаг», подъёмник пера, трение пера.
+   Этап 3: чернила — плитки CanvasTexture, толщина по скорости пера, растекание,
+   перерисовка по точкам.
    Единица сцены — миллиметр; ось Y вверх, пол на y = 0, зритель по умолчанию
    смотрит с +Z (спереди), задняя кромка столешницы — со стороны −Z.
    ========================================================================== */
@@ -1552,7 +1567,7 @@
         if (L) {
           const dx = x - L[0],
             dz = z - L[1];
-          if (dx * dx + dz * dz < TRACE_MIN2) return;
+          if (dx * dx + dz * dz < TRACE_MIN2) return false;
         }
         const [W, H] = sheetDims();
         const inside = Math.abs(x) <= W / 2 && Math.abs(z) <= H / 2;
@@ -1575,6 +1590,7 @@
           T.n++;
         }
         T.last = [x, z, inside];
+        return true;
       }
       function clearSheet() {
         for (const k of ["real", "ideal"]) {
@@ -1586,6 +1602,7 @@
         DRAW.maxX = DRAW.maxZ = -Infinity;
         DRAW.off = DRAW.on = 0;
         S.pen.devMax = 0;
+        inkClear();
       }
       function setPen(v) {
         S.pen.down = v;
@@ -1605,8 +1622,15 @@
           return;
         }
         kinematics(KIN);
-        traceAdd(TR.real, KIN.real[0], KIN.real[1], !P.lever.ideal);
-        traceAdd(TR.ideal, KIN.ideal[0], KIN.ideal[1], P.lever.ideal);
+        // выбранная модель пишет чернилами, вторая — тонким следом-призраком
+        const id = P.lever.ideal,
+          mT = id ? TR.ideal : TR.real,
+          gT = id ? TR.real : TR.ideal,
+          m = id ? KIN.ideal : KIN.real,
+          g = id ? KIN.real : KIN.ideal;
+        const newStroke = mT.last === null;
+        if (traceAdd(mT, m[0], m[1], true)) inkAdd(m[0], m[1], newStroke);
+        traceAdd(gT, g[0], g[1], false);
         const dev = Math.hypot(KIN.real[0] - KIN.ideal[0], KIN.real[1] - KIN.ideal[1]);
         if (dev > pen.devMax) pen.devMax = dev;
       }
@@ -1671,7 +1695,7 @@
       MAT.paper = new THREE.MeshStandardMaterial({ color: 0xeee7d6, metalness: 0, roughness: 0.93, envMapIntensity: 0.35 });
       MAT.penBody = new THREE.MeshStandardMaterial({ color: 0x15171b, metalness: 0.2, roughness: 0.45 });
       MAT.inkLine = new THREE.LineBasicMaterial({ color: 0x1b2740 });
-      MAT.ghostLine = new THREE.LineBasicMaterial({ color: 0xc79f49, transparent: true, opacity: 0.75 });
+      MAT.ghostLine = new THREE.LineBasicMaterial({ color: 0xc79f49, transparent: true, opacity: 0.4, depthWrite: false });
       const PLATFORM = new THREE.Group(); // площадка: ребёнок верхушки маятника стола
       const SHEETG = new THREE.Group(); // лист и след на нём; координаты — мм листа
       SHEETG.position.y = SHEET_E - TOP[2].e;
@@ -1693,16 +1717,288 @@
       })();
       const SHEET_PARTS = new THREE.Group();
       SHEETG.add(SHEET_PARTS);
+      /* ============================================================================
+   Чернила (этап 3). Лист — холст в мм листа, разбитый на плитки 1024² со своими
+   CanvasTexture (в r128 needsUpdate перезаливает текстуру целиком, поэтому
+   заливаются только плитки, которых коснулось перо, и не чаще 18 раз в секунду).
+   Экономный режим — одна текстура 2048² и 10 заливок в секунду.
+   Точки пера хранятся в мм: x, z, толщина, флаги (начало штриха, капля). Каждый
+   кадр новые точки рисуются одной «порцией»; границы порций тоже записываются,
+   и перерисовка по точкам повторяет живое черчение операция в операцию.
+   Толщина следа зависит от скорости пера относительно бумаги:
+       w = w₀·(0,8 + 0,7·e^(−v/60 мм/с)) —
+   медленное перо успевает отдать больше чернил. Где перо почти стоит
+   (v < 8 мм/с, в том числе в точке касания) или резко поворачивает (> 30°),
+   чернила чуть растекаются — полупрозрачная капля шире линии.
+   ========================================================================== */
+      const INK_CHUNK = 65536;
+      const INK_COLOR = "#1c2436",
+        PAPER_COLOR = "#eee7d6";
+      const INK = {
+        q: "high", // "high" — плитки 1024² на 4096 по длинной стороне; "eco" — одна 2048²
+        pxmm: 1,
+        W: 0,
+        H: 0,
+        T: 1024,
+        tiles: [],
+        chunks: [],
+        n: 0,
+        cap: 6000000, // точек; дальше перо перестаёт писать (≈ 100 МБ)
+        drawn: 0,
+        flushes: [],
+        tLast: 0,
+        w0: 0.3, // толщина пера, мм
+        lastUpload: -1e9,
+        stat: { frames: 0, uploads: 0, secFrames: 0, secUploads: 0, perFrame: 0, secT: 0 },
+      };
+      const INK_P = new Float32Array(4),
+        INK_Q = new Float32Array(4);
+      function inkGet(i, out) {
+        const c = INK.chunks[i >> 16],
+          o = (i & 65535) * 4;
+        out[0] = c[o];
+        out[1] = c[o + 1];
+        out[2] = c[o + 2];
+        out[3] = c[o + 3];
+        return out;
+      }
+      function inkAdd(x, z, newStroke) {
+        if (INK.n >= INK.cap) return false;
+        const k = INK.n >> 16;
+        if (!INK.chunks[k]) INK.chunks[k] = new Float32Array(INK_CHUNK * 4);
+        let v = 0,
+          flags = newStroke || INK.n === 0 ? 1 : 0;
+        if (!flags) {
+          inkGet(INK.n - 1, INK_P);
+          const dt = S.t - INK.tLast;
+          const dx = x - INK_P[0],
+            dz = z - INK_P[1];
+          v = dt > 0 ? Math.sqrt(dx * dx + dz * dz) / dt : 0;
+          // поворот: угол между прошлым и новым отрезком
+          if (INK.n >= 2 && !(INK_P[3] & 1)) {
+            inkGet(INK.n - 2, INK_Q);
+            const ax = INK_P[0] - INK_Q[0],
+              az = INK_P[1] - INK_Q[1];
+            const cr = ax * dz - az * dx,
+              dt2 = ax * dx + az * dz;
+            if (Math.abs(Math.atan2(cr, dt2)) > 0.52) flags |= 2;
+          }
+        }
+        if (v < 8) flags |= 2;
+        INK.tLast = S.t;
+        const w = INK.w0 * (0.8 + 0.7 * Math.exp(-v / 60));
+        const c = INK.chunks[k],
+          o = (INK.n & 65535) * 4;
+        c[o] = x;
+        c[o + 1] = z;
+        c[o + 2] = w;
+        c[o + 3] = flags;
+        INK.n++;
+        return true;
+      }
+      function inkDisposeTiles() {
+        for (const t of INK.tiles) {
+          SHEET_PARTS.remove(t.mesh);
+          t.mesh.geometry.dispose();
+          t.tex.dispose();
+          t.mesh.material.dispose();
+        }
+        INK.tiles = [];
+      }
+      function inkFillPaper(t) {
+        const g = t.ctx;
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalAlpha = 1;
+        g.fillStyle = PAPER_COLOR;
+        g.fillRect(0, 0, t.canvas.width, t.canvas.height);
+        t.dirty = true;
+      }
+      function inkBuild() {
+        inkDisposeTiles();
+        const [W, H] = sheetDims();
+        const SIZE = INK.q === "high" ? 4096 : 2048;
+        INK.T = INK.q === "high" ? 1024 : 2048;
+        INK.W = W;
+        INK.H = H;
+        INK.pxmm = SIZE / Math.max(W, H);
+        const T = INK.T,
+          Wpx = Math.round(W * INK.pxmm),
+          Hpx = Math.round(H * INK.pxmm);
+        for (let y0 = 0; y0 < Hpx; y0 += T)
+          for (let x0 = 0; x0 < Wpx; x0 += T) {
+            const w = Math.min(T, Wpx - x0),
+              h = Math.min(T, Hpx - y0);
+            const canvas = document.createElement("canvas");
+            canvas.width = T; // плитка всегда степень двойки — ради mip-уровней в WebGL1
+            canvas.height = T;
+            const ctx = canvas.getContext("2d");
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.encoding = THREE.sRGBEncoding;
+            tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+            const geo = new THREE.PlaneGeometry(w / INK.pxmm, h / INK.pxmm);
+            const uv = geo.attributes.uv;
+            for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / T, 1 - ((1 - uv.getY(i)) * h) / T);
+            const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, metalness: 0, roughness: 0.93, envMapIntensity: 0.35 }));
+            mesh.rotation.x = -Math.PI / 2;
+            mesh.position.set(-W / 2 + (x0 + w / 2) / INK.pxmm, 0, -H / 2 + (y0 + h / 2) / INK.pxmm);
+            mesh.receiveShadow = true;
+            SHEET_PARTS.add(mesh);
+            const t = { x0, y0, w, h, canvas, ctx, tex, mesh, dirty: true };
+            inkFillPaper(t);
+            INK.tiles.push(t);
+          }
+      }
+      // путь в пикселях листа → во все плитки, которых касается его рамка
+      const _path = [];
+      let _pathW = 0;
+      function inkStrokePath() {
+        const n = _path.length / 2;
+        if (n < 2) return;
+        let x0 = Infinity,
+          x1 = -Infinity,
+          y0 = Infinity,
+          y1 = -Infinity;
+        for (let i = 0; i < _path.length; i += 2) {
+          const x = _path[i],
+            y = _path[i + 1];
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+        const pad = _pathW;
+        for (const t of INK.tiles) {
+          if (x1 + pad < t.x0 || x0 - pad > t.x0 + t.w || y1 + pad < t.y0 || y0 - pad > t.y0 + t.h) continue;
+          const g = t.ctx;
+          g.setTransform(1, 0, 0, 1, -t.x0, -t.y0);
+          g.globalAlpha = 1;
+          g.strokeStyle = INK_COLOR;
+          g.lineWidth = _pathW;
+          g.lineCap = "round";
+          g.lineJoin = "round";
+          g.beginPath();
+          g.moveTo(_path[0], _path[1]);
+          for (let i = 2; i < _path.length; i += 2) g.lineTo(_path[i], _path[i + 1]);
+          g.stroke();
+          t.dirty = true;
+        }
+      }
+      function inkBlot(x, y, r) {
+        for (const t of INK.tiles) {
+          if (x + r < t.x0 || x - r > t.x0 + t.w || y + r < t.y0 || y - r > t.y0 + t.h) continue;
+          const g = t.ctx;
+          g.setTransform(1, 0, 0, 1, -t.x0, -t.y0);
+          g.globalAlpha = 0.14;
+          g.fillStyle = INK_COLOR;
+          g.beginPath();
+          g.arc(x, y, r, 0, Math.PI * 2);
+          g.fill();
+          g.globalAlpha = 1;
+          t.dirty = true;
+        }
+      }
+      // нарисовать точки [a, b): штрихи одной толщины (с шагом ½ пикселя) — одним путём
+      function inkDrawRange(a, b) {
+        if (b <= a) return;
+        const k = INK.pxmm,
+          ox = INK.W / 2,
+          oz = INK.H / 2;
+        _path.length = 0;
+        _pathW = 0;
+        for (let i = a; i < b; i++) {
+          inkGet(i, INK_P);
+          const px = (INK_P[0] + ox) * k,
+            py = (INK_P[1] + oz) * k;
+          const wq = Math.max(0.5, Math.round(INK_P[2] * k * 2) / 2);
+          if (INK_P[3] & 1) {
+            inkStrokePath();
+            _path.length = 0;
+            _path.push(px, py);
+            _pathW = wq;
+            continue;
+          }
+          if (_path.length === 0) {
+            // продолжение штриха из прошлой порции: начинаем с предыдущей точки
+            inkGet(i - 1, INK_Q);
+            _path.push((INK_Q[0] + ox) * k, (INK_Q[1] + oz) * k);
+            _pathW = wq;
+          } else if (wq !== _pathW) {
+            const lx = _path[_path.length - 2],
+              ly = _path[_path.length - 1];
+            inkStrokePath();
+            _path.length = 0;
+            _path.push(lx, ly);
+            _pathW = wq;
+          }
+          _path.push(px, py);
+        }
+        inkStrokePath();
+        _path.length = 0;
+        for (let i = a; i < b; i++) {
+          inkGet(i, INK_P);
+          if (INK_P[3] & 2) inkBlot((INK_P[0] + ox) * k, (INK_P[1] + oz) * k, Math.max(1, 1.15 * INK_P[2] * k));
+        }
+      }
+      function inkFlush() {
+        if (INK.n > INK.drawn) {
+          inkDrawRange(INK.drawn, INK.n);
+          INK.drawn = INK.n;
+          INK.flushes.push(INK.n);
+        }
+      }
+      // перерисовать лист заново по сохранённым точкам и границам порций
+      function inkRedraw() {
+        for (const t of INK.tiles) inkFillPaper(t);
+        let prev = 0;
+        for (const f of INK.flushes) {
+          inkDrawRange(prev, f);
+          prev = f;
+        }
+        INK.drawn = prev;
+      }
+      function inkClear() {
+        INK.n = 0;
+        INK.drawn = 0;
+        INK.flushes = [];
+        INK.chunks = INK.chunks.slice(0, 1);
+        for (const t of INK.tiles) inkFillPaper(t);
+      }
+      // заливка изменённых плиток в видеопамять — не чаще 18 (экономно — 10) раз в секунду
+      function inkUpload(now) {
+        const st = INK.stat;
+        let up = 0;
+        if (now - INK.lastUpload >= (INK.q === "high" ? 1000 / 18 : 100) - 1) {
+          for (const t of INK.tiles)
+            if (t.dirty) {
+              t.tex.needsUpdate = true;
+              t.dirty = false;
+              up++;
+            }
+          if (up) INK.lastUpload = now;
+        }
+        st.frames++;
+        st.uploads += up;
+        st.secFrames++;
+        st.secUploads += up;
+        if (now - st.secT >= 1000) {
+          st.perFrame = st.secUploads / st.secFrames;
+          st.secFrames = st.secUploads = 0;
+          st.secT = now;
+        }
+      }
       function buildSheet() {
         while (SHEET_PARTS.children.length) {
           const c = SHEET_PARTS.children.pop();
           c.geometry && c.geometry.dispose();
+          if (c.material && c.material.map) {
+            c.material.map.dispose();
+            c.material.dispose();
+          }
         }
+        INK.tiles = []; // плитки только что убраны вместе с остальными деталями листа
         const [W, H] = sheetDims();
-        const paper = new THREE.Mesh(new THREE.PlaneGeometry(W, H), MAT.paper);
-        paper.rotation.x = -Math.PI / 2;
-        paper.receiveShadow = true;
-        SHEET_PARTS.add(paper);
+        inkBuild();
+        inkRedraw();
         // зажимы по углам листа
         for (const sx of [-1, 1])
           for (const sz of [-1, 1]) {
@@ -1731,7 +2027,7 @@
           const T = TR[k],
             main = (k === "ideal") === P.lever.ideal;
           T.line.material = main ? MAT.inkLine : MAT.ghostLine;
-          T.line.visible = main || showGhost;
+          T.line.visible = !main && showGhost; // выбранная модель видна чернилами
           T.line.position.y = main ? 0.4 : 0.3;
           if (T.sent !== T.n) {
             const attr = T.line.geometry.attributes.position;
@@ -1838,8 +2134,17 @@
         const r = { root, swing: null, outer: null, inner: null, weight: null, top: null };
         // качающаяся часть: стержень, груз, верхушка (общая для обоих подвесов)
         const body = new THREE.Group();
-        const rod = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(ROD.rOut, ROD.rOut, ROD.L1 + ROD.L2, 20, 1, false), MAT.rod));
-        rod.position.y = (ROD.L2 - ROD.L1) / 2;
+        // у стола верх трубки уходит в ступицу площадки: рисуем его до низа ступицы
+        // (масса этих 2 см трубки — грамм десять, в механике она оставлена как есть)
+        const L2v = i === 2 ? Math.min(ROD.L2, top.e - 30) : ROD.L2;
+        const rod = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(ROD.rOut, ROD.rOut, ROD.L1 + L2v, 20, 1, false), MAT.rod));
+        rod.position.y = (L2v - ROD.L1) / 2;
+        if (L2v < ROD.L2) {
+          // шкала остаётся в мм от оси: укороченный верх отрезает кусок текстуры
+          const uv = rod.geometry.attributes.uv,
+            f = (ROD.L1 + L2v) / (ROD.L1 + ROD.L2);
+          for (let k = 0; k < uv.count; k++) uv.setY(k, uv.getY(k) * f);
+        }
         body.add(rod);
         const weight = new THREE.Group();
         const disk = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(WEIGHT_R, WEIGHT_R, 1, 48), MAT.lead));
@@ -2419,9 +2724,22 @@
         bind("sLevB", "vLevB", () => P.lever.eB, (x) => (P.lever.eB = x), (x) => String(x), leverChanged);
         bind("sPenD", "vPenD", () => P.pen.delay, (x) => (P.pen.delay = x), (x) => fmtRu(x, 1));
         bind("sPenL", "vPenL", () => P.pen.liftAmp, (x) => (P.pen.liftAmp = x), (x) => (x ? fmtRu(x, 1) : "не поднимать"));
+        bind("sPenW", "vPenW", () => INK.w0, (x) => (INK.w0 = x), (x) => fmtRu(x, 2));
+        const syncInkQ = () => document.querySelectorAll("[data-ink]").forEach((b) => b.classList.toggle("on", b.dataset.ink === INK.q));
+        document.querySelectorAll("[data-ink]").forEach((b) =>
+          b.addEventListener("click", () => {
+            if (INK.q === b.dataset.ink) return;
+            INK.q = b.dataset.ink;
+            inkBuild();
+            inkRedraw();
+            syncInkQ();
+          }),
+        );
+        syncInkQ();
         bind("sPress", "vPress", () => P.pen.press, (x) => (P.pen.press = x), (x) => (x ? fmtRu(x, 1) : "без трения"));
         tog("tIdeal", P.lever.ideal, (v) => {
           P.lever.ideal = v;
+          TR.real.last = TR.ideal.last = null; // перо «перескакивает» на другую модель — новый штрих
           syncTraceLines();
         });
         tog("tGhost", true, (v) => {
@@ -2515,6 +2833,15 @@
           const over = DRAW.off > 0;
           rows.push(["рисунок, мм", fmtRu(w, 0) + " × " + fmtRu(hh, 0) + (over ? " · не помещается в " + SHEETS[P.sheet][2] : ""), over]);
         }
+        const full = INK.n >= INK.cap;
+        rows.push([
+          "чернила: точек · плиток/кадр",
+          (INK.n >= 1e6 ? fmtRu(INK.n / 1e6, 2) + " млн" : INK.n >= 1e3 ? fmtRu(INK.n / 1e3, 1) + " тыс." : String(INK.n)) +
+            " · " +
+            fmtRu(INK.stat.perFrame, 2) +
+            (full ? " · память точек полна" : ""),
+          full,
+        ]);
         return rows;
       }
 
@@ -2599,6 +2926,8 @@
         poseRig();
         poseLever();
         syncTraceLines();
+        inkFlush();
+        inkUpload(now);
         renderer.render(scene, camera);
         updateHUD(wall, performance.now() - t0, steps);
       }
@@ -2680,6 +3009,49 @@
         clearSheet();
       };
       window.__penAmp = () => penAmplitude();
+      // этап 3: чернила
+      window.__ink = () => ({ n: INK.n, drawn: INK.drawn, flushes: INK.flushes.length, tiles: INK.tiles.length, q: INK.q, pxmm: INK.pxmm, stat: { ...INK.stat } });
+      window.__inkStatReset = () => Object.assign(INK.stat, { frames: 0, uploads: 0 });
+      window.__inkFlush = () => inkFlush();
+      // кадр «эталонной машины»: досчитать dt·скорость, нарисовать порцию, залить по расписанию
+      window.__inkFrame = (now, modelDt) => {
+        const n = Math.round(modelDt / H_STEP);
+        for (let k = 0; k < n; k++) physicsStep(H_STEP);
+        inkFlush();
+        inkUpload(now);
+      };
+      // отпечаток всех плиток (FNV-1a по пикселям) и доля не-бумажных пикселей
+      window.__inkHash = () => {
+        let h = 2166136261 >>> 0,
+          ink = 0,
+          tot = 0;
+        for (const t of INK.tiles) {
+          const d = t.ctx.getImageData(0, 0, t.w, t.h).data;
+          for (let i = 0; i < d.length; i += 4) {
+            h = Math.imul(h ^ d[i] ^ (d[i + 1] << 8) ^ (d[i + 2] << 16), 16777619) >>> 0;
+            if (d[i] < 200) ink++;
+            tot++;
+          }
+        }
+        return { h, ink, tot };
+      };
+      window.__inkRedraw = () => inkRedraw();
+      window.__inkQuality = (q) => {
+        INK.q = q;
+        inkBuild();
+        inkRedraw();
+      };
+      // наибольший разрыв между соседними точками одного штриха, мм
+      window.__inkMaxGap = () => {
+        let g = 0;
+        for (let i = 1; i < INK.n; i++) {
+          inkGet(i, INK_P);
+          if (INK_P[3] & 1) continue;
+          inkGet(i - 1, INK_Q);
+          g = Math.max(g, Math.hypot(INK_P[0] - INK_Q[0], INK_P[1] - INK_Q[1]));
+        }
+        return g;
+      };
       window.__pause = (v) => {
         S.running = !v;
       };
