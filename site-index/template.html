@@ -254,7 +254,7 @@ footer code{font:12.5px var(--mono)}
   function apply(){
     body.classList.toggle('hide-variants',!sv.checked);
     body.classList.toggle('hide-drafts',!sd.checked);
-    var words=q.value.toLowerCase().split(/\s+/).filter(Boolean), n=0;
+    var words=q.value.toLowerCase().replace(/й/g,'и').replace(/ё/g,'е').split(/\s+/).filter(Boolean), n=0;
     items.forEach(function(li){
       var hay=li.getAttribute('data-q'), ok=true;
       for(var i=0;i<words.length;i++) if(hay.indexOf(words[i])<0){ok=false;break}

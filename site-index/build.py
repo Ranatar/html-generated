@@ -225,7 +225,12 @@ def stars_json():
     return json.dumps([[x, y, r] for x, y, r, _ in star_list()], separators=(",", ":"))
 
 
-def render_item(it, labels):
+def fold(s):
+    """Для поиска: нижний регистр, й → и, ё → е (так же сворачивает запрос скрипт страницы)."""
+    return s.lower().replace("й", "и").replace("ё", "е")
+
+
+def render_item(it, labels, sec_title=""):
     href = quote(it["path"])
     st = it["status"]
     badge = ""
@@ -236,7 +241,7 @@ def render_item(it, labels):
     if it["last"] and it["last"] != it["first"]:
         when += " · правка " + human_date(it["last"])
     era_l, kind_l = labels["era"][it["era"]], labels["kind"][it["kind"]]
-    search = " ".join([it["title"], it["desc"], it["path"], era_l, kind_l] + it["tags"]).lower()
+    search = fold(" ".join([it["title"], it["desc"], it["path"], era_l, kind_l, sec_title] + it["tags"]))
     return (
         '<li class="item s-{st}" data-status="{st}" data-era="{era}" data-kind="{kind}" data-q="{q}">'
         '{sig}<div class="body">'
@@ -403,7 +408,7 @@ def render_index(cat, threads):
         secs.append(
             '<section id="{id}" class="sec" data-sec="{id}"><h2>{title}</h2>{intro}<ul class="items">{items}</ul></section>'
             .format(id=sec["id"], title=esc(sec["title"]), intro=intro,
-                    items="".join(render_item(it, labels) for it in sec["items"])))
+                    items="".join(render_item(it, labels, sec["title"]) for it in sec["items"])))
     era_chips = ['<button type="button" class="chip" data-era="" aria-pressed="true">все времена</button>']
     for k, lab in cat["eras"]:
         era_chips.append('<button type="button" class="chip" data-era="{0}" aria-pressed="false">'
