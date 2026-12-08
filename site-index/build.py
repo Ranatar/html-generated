@@ -239,7 +239,138 @@ def render_item(it, labels):
                              when=esc(when), size=human_size(it["size"]), tags=tags)
 
 
-def render_index(cat):
+MONTHS_SHORT = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"]
+
+
+def resolve_threads(cat, problems):
+    """Нити родства: пары путей; концы задаются окончанием пути и должны находиться однозначно."""
+    paths = [it["path"] for sec in cat["sections"] for it in sec["items"]]
+    out = []
+    for a, b in cat.get("threads", []):
+        ends = []
+        for x in (a, b):
+            hits = [p for p in paths if p == x or p.endswith("/" + x)]
+            if len(hits) != 1:
+                problems.append("нить: «{}» находится {} раз".format(x, len(hits)))
+            ends.append(hits[0] if hits else None)
+        if None not in ends:
+            out.append(tuple(ends))
+    return out
+
+
+def render_sky(cat, threads):
+    """Карта неба: сектор — раздел, радиус — дата появления, величина — объём страницы."""
+    import math
+    from datetime import date
+    R0, R1 = 245.0, 880.0
+    days = [it["first"] for s in cat["sections"] for it in s["items"] if it["first"]]
+    d0 = date.fromisoformat(min(days))
+    d1 = date.fromisoformat(max(max(days), max(it["last"] for s in cat["sections"] for it in s["items"] if it["last"])))
+    span = max(1, (d1 - d0).days)
+
+    def rad(iso):
+        return R0 + (R1 - R0) * ((date.fromisoformat(iso) - d0).days / span)
+
+    weights = [math.sqrt(len(s["items"])) + 1.2 for s in cat["sections"]]
+    gap = math.radians(2.2)
+    total = 2 * math.pi - gap * len(weights)
+    pos = {}
+    parts = []
+    # кольца времени — по кварталам
+    rings = []
+    y, m = d0.year, ((d0.month - 1) // 3 + 1) * 3 + 1
+    while True:
+        if m > 12:
+            y, m = y + 1, m - 12
+        d = date(y, m, 1)
+        if d > d1:
+            break
+        r = rad(d.isoformat())
+        rings.append('<circle r="{:.1f}" class="ring"/>'.format(r))
+        if r - R0 > 70:  # у самого первого кольца подпись съела бы дату начала
+            rings.append('<text class="ring-l" x="0" y="{0:.1f}" transform="rotate(-90 0 {0:.1f})">{1} {2}</text>'.format(-r - 8, MONTHS_SHORT[m - 1], y))
+        m += 3
+    rings.append('<circle r="{:.1f}" class="ring edge"/>'.format(R1))
+    rings.append('<text class="ring-l" x="0" y="{0:.1f}" transform="rotate(-90 0 {0:.1f})">{1}</text>'.format(-R0 + 4, human_date(d0.isoformat())))
+    rings.append('<circle r="{:.1f}" class="ring"/>'.format(R0))
+    a = -math.pi / 2 + gap / 2
+    secs_svg, labels = [], []
+    for sec, w in zip(cat["sections"], weights):
+        width = total * w / sum(weights)
+        items = sorted(sec["items"], key=lambda it: (it["first"], it["path"]))
+        n = len(items)
+        pts = []
+        groups = {}
+        for i, it in enumerate(items):
+            groups.setdefault(it["first"], []).append(i)
+        for day, idx in groups.items():
+            if len(idx) == 1:
+                i = idx[0]
+                it = items[i]
+                ang = a + width * (i + 0.5) / n
+                r = rad(day) + ((_seed(it["path"]) % 13) - 6)
+                pts.append((r * math.cos(ang), r * math.sin(ang), it))
+                continue
+            # ровесники одного дня — скопление «подсолнухом» вокруг точки своей даты
+            ang = a + width * (sum(idx) / len(idx) + 0.5) / n
+            spread = 15.0
+            rc = rad(day) + spread * math.sqrt(len(idx)) * 0.6
+            cx, cy = rc * math.cos(ang), rc * math.sin(ang)
+            for k, i in enumerate(idx):
+                rr_ = spread * math.sqrt(k + 0.5)
+                th = k * 2.39996 + ang
+                pts.append((cx + rr_ * math.cos(th), cy + rr_ * math.sin(th), items[i]))
+        for x, y, it in pts:
+            pos[it["path"]] = (x, y)
+        pts.sort(key=lambda p: (p[2]["first"], p[2]["path"]))
+        # созвездие — по порядку появления, только основные и варианты
+        line = [(x, y) for x, y, it in pts if it["status"] != "draft"]
+        cons = ""
+        if len(line) > 1:
+            cons = '<path class="cons" d="M' + "L".join("{:.1f} {:.1f}".format(x, y) for x, y in line) + '"/>'
+        stars = []
+        for x, y, it in pts:
+            size_kb = max(1, it["size"] / 1024)
+            rr = 2.6 + 2.3 * math.log10(size_kb)
+            spark = ""
+            if size_kb > 400:
+                L = rr * 2.6
+                spark = '<path class="spark" d="M{x:.1f} {y1:.1f}V{y2:.1f}M{x1:.1f} {y:.1f}H{x2:.1f}"/>'.format(
+                    x=x, y=y, y1=y - L, y2=y + L, x1=x - L, x2=x + L)
+            stars.append(
+                '<a class="star s-{st}" href="{href}" data-path="{path}" data-era="{era}" data-kind="{kind}">'
+                '<title>{title}</title>{spark}<circle class="halo" cx="{x:.1f}" cy="{y:.1f}" r="{h:.1f}"/>'
+                '<circle class="core" cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}"/></a>'.format(
+                    st=it["status"], href=quote(it["path"]), path=esc(it["path"]), era=it["era"], kind=it["kind"],
+                    title=esc(it["title"]), spark=spark, x=x, y=y, r=rr, h=rr * 2.4))
+        secs_svg.append('<g class="const" data-sec="{0}">{1}{2}</g>'.format(sec["id"], cons, "".join(stars)))
+        mid = a + width / 2
+        deg = math.degrees(mid)
+        flip = 90 < (deg % 360) < 270
+        lx, ly = (R1 + 34) * math.cos(mid), (R1 + 34) * math.sin(mid)
+        rot = deg + (180 if flip else 0)
+        labels.append('<text class="sec-l" data-sec="{id}" x="{x:.1f}" y="{y:.1f}" transform="rotate({r:.1f} {x:.1f} {y:.1f})" '
+                      'text-anchor="{an}" dominant-baseline="middle">{t}</text>'.format(
+                          id=sec["id"], x=lx, y=ly, r=rot, an="end" if flip else "start", t=esc(sec["short"])))
+        labels.append('<path class="sec-arc" data-sec="{id}" d="M{x1:.1f} {y1:.1f}A{R:.0f} {R:.0f} 0 0 1 {x2:.1f} {y2:.1f}"/>'.format(
+            id=sec["id"], R=R1 + 14, x1=(R1 + 14) * math.cos(a), y1=(R1 + 14) * math.sin(a),
+            x2=(R1 + 14) * math.cos(a + width), y2=(R1 + 14) * math.sin(a + width)))
+        a += width + gap
+    th = []
+    for p1, p2 in threads:
+        (x1, y1), (x2, y2) = pos[p1], pos[p2]
+        mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+        k = 0.82  # дуга прогибается к центру неба
+        th.append('<path class="thread" data-a="{a}" data-b="{b}" d="M{x1:.1f} {y1:.1f}Q{cx:.1f} {cy:.1f} {x2:.1f} {y2:.1f}"/>'.format(
+            a=esc(p1), b=esc(p2), x1=x1, y1=y1, x2=x2, y2=y2, cx=mx * k, cy=my * k))
+    center = ('<image href="site-index/img/logo-320.webp" x="-150" y="-150" width="300" height="300" class="hub"/>')
+    return ('<svg id="skymap" viewBox="-1080 -1080 2160 2160" role="img" aria-label="Карта неба: разделы — созвездия, страницы — звёзды">'
+            '<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>'
+            '<g id="skyview">' + "".join(rings) + '<g class="threads">' + "".join(th) + '</g>' + center
+            + "".join(labels) + "".join(secs_svg) + '</g></svg>')
+
+
+def render_index(cat, threads):
     labels = {"era": dict(cat["eras"]), "kind": dict(cat["kinds"])}
     secs, nav = [], []
     total = {"main": 0, "variant": 0, "draft": 0}
@@ -280,6 +411,7 @@ def render_index(cat):
                .replace("{{STARS}}", starfield())
                .replace("{{ERA_CHIPS}}", "".join(era_chips))
                .replace("{{KIND_CHIPS}}", "".join(kind_chips))
+               .replace("{{SKY}}", render_sky(cat, threads))
                .replace("{{NAV}}", "".join(nav))
                .replace("{{SECTIONS}}", "".join(secs)))
 
@@ -327,13 +459,14 @@ def render_readme(cat):
 
 def main():
     cat, problems = load()
+    threads = resolve_threads(cat, problems) if not problems else []
     if problems:
         print("Каталог не сходится с репозиторием:")
         for p in problems:
             print("  - " + p)
         sys.exit(1)
     with open(os.path.join(ROOT, "index.html"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(render_index(cat))
+        f.write(render_index(cat, threads))
     with open(os.path.join(ROOT, "README.md"), "w", encoding="utf-8", newline="\n") as f:
         f.write(render_readme(cat))
     with open(os.path.join(ROOT, "404.html"), "w", encoding="utf-8", newline="\n") as f:

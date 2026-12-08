@@ -119,7 +119,8 @@
           "era": "timeless",
           "kind": "study"
         }
-      ]
+      ],
+      "short": "Комплексное"
     },
     {
       "id": "math",
@@ -166,7 +167,8 @@
           "era": "timeless",
           "kind": "tool"
         }
-      ]
+      ],
+      "short": "Математика"
     },
     {
       "id": "instruments",
@@ -255,7 +257,8 @@
           "era": "present",
           "kind": "simulation"
         }
-      ]
+      ],
+      "short": "Приборы"
     },
     {
       "id": "physics",
@@ -324,7 +327,8 @@
           "era": "timeless",
           "kind": "game"
         }
-      ]
+      ],
+      "short": "Физика"
     },
     {
       "id": "life",
@@ -375,7 +379,8 @@
           "era": "timeless",
           "kind": "game"
         }
-      ]
+      ],
+      "short": "Автоматы"
     },
     {
       "id": "sound",
@@ -443,7 +448,8 @@
           "era": "present",
           "kind": "simulation"
         }
-      ]
+      ],
+      "short": "Звук"
     },
     {
       "id": "philosophy-graph",
@@ -555,7 +561,8 @@
           "era": "timeless",
           "kind": "study"
         }
-      ]
+      ],
+      "short": "Граф и PhiloSynth"
     },
     {
       "id": "philosynth-docs",
@@ -651,7 +658,8 @@
           "era": "future",
           "kind": "study"
         }
-      ]
+      ],
+      "short": "Синтезы"
     },
     {
       "id": "treatises",
@@ -707,7 +715,8 @@
           "era": "timeless",
           "kind": "study"
         }
-      ]
+      ],
+      "short": "Трактаты"
     },
     {
       "id": "petra-dubrava",
@@ -764,7 +773,8 @@
           "era": "unimaginable",
           "kind": "hoax"
         }
-      ]
+      ],
+      "short": "Петра-Дубрава"
     },
     {
       "id": "experimental",
@@ -908,7 +918,8 @@
           "era": "unimaginable",
           "kind": "art"
         }
-      ]
+      ],
+      "short": "Эксперимент"
     },
     {
       "id": "parody",
@@ -1026,7 +1037,8 @@
           "era": "future",
           "kind": "hoax"
         }
-      ]
+      ],
+      "short": "Мистификации"
     },
     {
       "id": "aidan",
@@ -1284,7 +1296,8 @@
           "era": "past",
           "kind": "hoax"
         }
-      ]
+      ],
+      "short": "Кодекс Айдана"
     },
     {
       "id": "tolkien",
@@ -1352,7 +1365,8 @@
           "era": "present",
           "kind": "study"
         }
-      ]
+      ],
+      "short": "Толкин"
     },
     {
       "id": "wh40k",
@@ -1408,7 +1422,8 @@
           "era": "present",
           "kind": "study"
         }
-      ]
+      ],
+      "short": "Warhammer"
     },
     {
       "id": "series",
@@ -1455,7 +1470,8 @@
           "era": "past",
           "kind": "art"
         }
-      ]
+      ],
+      "short": "Сериалы"
     },
     {
       "id": "games",
@@ -1491,7 +1507,8 @@
           "era": "unimaginable",
           "kind": "game"
         }
-      ]
+      ],
+      "short": "Игры"
     },
     {
       "id": "visual",
@@ -1527,7 +1544,8 @@
           "era": "present",
           "kind": "art"
         }
-      ]
+      ],
+      "short": "Анимации"
     },
     {
       "id": "maps",
@@ -1574,7 +1592,8 @@
           "era": "present",
           "kind": "study"
         }
-      ]
+      ],
+      "short": "Карты"
     },
     {
       "id": "tools",
@@ -1641,7 +1660,8 @@
           "era": "present",
           "kind": "study"
         }
-      ]
+      ],
+      "short": "Инструменты"
     },
     {
       "id": "poetry",
@@ -1657,7 +1677,8 @@
           "era": "timeless",
           "kind": "art"
         }
-      ]
+      ],
+      "short": "Стихи"
     }
   ],
   "eras": [
@@ -1706,6 +1727,424 @@
     [
       "art",
       "произведение"
+    ]
+  ],
+  "threads": [
+    [
+      "spirograph.html",
+      "harmonograph.html"
+    ],
+    [
+      "harmonograph.html",
+      "harmonograph3d.html"
+    ],
+    [
+      "lissajous-intervals.html",
+      "harmonograph.html"
+    ],
+    [
+      "lissajous-intervals.html",
+      "harmonograph3d.html"
+    ],
+    [
+      "lissajous-intervals.html",
+      "oscilloscope_avant_garde.html"
+    ],
+    [
+      "harmonograph3d.html",
+      "kulman3d.html"
+    ],
+    [
+      "harmonograph3d.html",
+      "clockwork3d.html"
+    ],
+    [
+      "harmonograph3d.html",
+      "pendulum-wave.html"
+    ],
+    [
+      "double-pendulum.html",
+      "pendulum-wave.html"
+    ],
+    [
+      "wave_sim.html",
+      "waves/wave_lab.html"
+    ],
+    [
+      "oscilloscope-lissajous.html",
+      "retro_oscilloscope.html"
+    ],
+    [
+      "retro_oscilloscope.html",
+      "oscilloscope_avant_garde.html"
+    ],
+    [
+      "garden-soundscapes-html.html",
+      "music_generator.html"
+    ],
+    [
+      "philosophy_graph.html",
+      "philosophy_graph/philosophy_graph_v3.html"
+    ],
+    [
+      "philosophy_graph/philosophy_graph_v3.html",
+      "philosophy_graph/split/index.html"
+    ],
+    [
+      "philosynth-v2.html",
+      "philosynth.html"
+    ],
+    [
+      "philosynth.html",
+      "philosynth-gallery.html"
+    ],
+    [
+      "philosophy_graph.html",
+      "philosynth.html"
+    ],
+    [
+      "philosynth.html",
+      "PS-7173-MW5O-Aurelius-Bergson-Rorty-rgG2-v2-3.html"
+    ],
+    [
+      "philosynth.html",
+      "PS-6933-6RIK-vmeschayuschiy-razlom-rgG2.html"
+    ],
+    [
+      "philosynth.html",
+      "PS-4470-O3Z5-Parmenides-Levinas-rgG2.html"
+    ],
+    [
+      "philosynth.html",
+      "PS-6361-FEAG.html"
+    ],
+    [
+      "philosynth.html",
+      "PS-8413-M5KF.html"
+    ],
+    [
+      "philosynth.html",
+      "PS-3504-QQV5.html"
+    ],
+    [
+      "philosynth.html",
+      "shankara-deleuze_.html"
+    ],
+    [
+      "philosynth.html",
+      "descartes-deleuze.html"
+    ],
+    [
+      "philosynth.html",
+      "philosynth-2026-03-11-doc.html"
+    ],
+    [
+      "PS-4470-O3Z5-Parmenides-Levinas-rgG2.html",
+      "PS-6933-6RIK-vmeschayuschiy-razlom-rgG2.html"
+    ],
+    [
+      "philosophy_diagrams.html",
+      "philosophers-coordinates.html"
+    ],
+    [
+      "philosophers-coordinates.html",
+      "coordinates_truth.html"
+    ],
+    [
+      "philosophy_graph.html",
+      "russian-philosophy-network-ext.html"
+    ],
+    [
+      "stratified_monadology_full.html",
+      "stratified_monadology_revised.html"
+    ],
+    [
+      "stratified_monadology_full.html",
+      "stratified_monadology_complete_diagram.html"
+    ],
+    [
+      "petra_dubrava_school.html",
+      "petra_dubrava_context.html"
+    ],
+    [
+      "petra_dubrava_school.html",
+      "petra_dubrava_material_corpus.html"
+    ],
+    [
+      "petra_dubrava_school.html",
+      "differance-kak-operezhenie.html"
+    ],
+    [
+      "petra_dubrava_school.html",
+      "synaisthematic.html"
+    ],
+    [
+      "synesthematix.html",
+      "synaisthematic.html"
+    ],
+    [
+      "schizography-proto-language.html",
+      "schizography-ext-snd-ext-slow1.html"
+    ],
+    [
+      "schizography-ext-snd-ext-slow1.html",
+      "schizography-ext-snd-ext-slow-math1.html"
+    ],
+    [
+      "schizography-ext-snd-ext-slow-math1.html",
+      "schizography-ext-snd-ext-slow-math.html"
+    ],
+    [
+      "anthropological-garden.html",
+      "anthropological-garden__.html"
+    ],
+    [
+      "anthropological-garden__.html",
+      "anthropological-garden__ext.html"
+    ],
+    [
+      "anthropological-garden__ext.html",
+      "garden-soundscapes-html.html"
+    ],
+    [
+      "hyperdimensional-philosophy.html",
+      "n-dimensional-politics.html"
+    ],
+    [
+      "pseudoscience_generator.html",
+      "pseudophilosophy_generator.html"
+    ],
+    [
+      "redhead_aliens.html",
+      "canada_geese_drones.html"
+    ],
+    [
+      "personometer-pl7.html",
+      "philosophometer.html"
+    ],
+    [
+      "relatio_aidani.html",
+      "relatio_aidani_decorative.html"
+    ],
+    [
+      "relatio_aidani_decorative.html",
+      "relatio_aidani_codex.html"
+    ],
+    [
+      "relatio_aidani_codex.html",
+      "relatio_aidani_ru.html"
+    ],
+    [
+      "relatio_aidani_codex.html",
+      "relatio_aidani_la.html"
+    ],
+    [
+      "relatio_aidani_codex.html",
+      "relatio_aidani_en.html"
+    ],
+    [
+      "relatio_aidani_codex.html",
+      "relatio_aidani_synthetica.html"
+    ],
+    [
+      "relatio_aidani_codex.html",
+      "illumination_playground_.html"
+    ],
+    [
+      "relatio_aidani_codex.html",
+      "codex_no_wbr_test.html"
+    ],
+    [
+      "relatio_aidani_synthetica.html",
+      "historia_codicis_R.html"
+    ],
+    [
+      "historia_codicis_R.html",
+      "de_testimonio_tolkienis.html"
+    ],
+    [
+      "de_testimonio_tolkienis.html",
+      "conspectus_parallelorum.html"
+    ],
+    [
+      "codex_no_wbr_test.html",
+      "v1_no_wordwbr.html"
+    ],
+    [
+      "v1_no_wordwbr.html",
+      "v2_no_abbrsource.html"
+    ],
+    [
+      "v2_no_abbrsource.html",
+      "v3_only_render.html"
+    ],
+    [
+      "v3_only_render.html",
+      "v4_soft_hyphen.html"
+    ],
+    [
+      "v4_soft_hyphen.html",
+      "v5_no_abbr.html"
+    ],
+    [
+      "v5_no_abbr.html",
+      "v6_no_phase0.html"
+    ],
+    [
+      "v6_no_phase0.html",
+      "v7_minimal.html"
+    ],
+    [
+      "v7_minimal.html",
+      "v8_before_xbrowser.html"
+    ],
+    [
+      "v8_before_xbrowser.html",
+      "v8_pre_xbrowser.html"
+    ],
+    [
+      "v8_pre_xbrowser.html",
+      "v9_pre_xbrowser_old_css.html"
+    ],
+    [
+      "v9_pre_xbrowser_old_css.html",
+      "v10_v9_plus_wbr.html"
+    ],
+    [
+      "v10_v9_plus_wbr.html",
+      "v11_v9_no_hyphens.html"
+    ],
+    [
+      "v11_v9_no_hyphens.html",
+      "v12_v9_plus_softhyphen.html"
+    ],
+    [
+      "silmaril-game-enhanced.html",
+      "silmaril-game-v2.html"
+    ],
+    [
+      "silmaril-game-v2.html",
+      "silm_game.html"
+    ],
+    [
+      "feanor_alternative_legendarium.html",
+      "silm_game.html"
+    ],
+    [
+      "de_testimonio_tolkienis.html",
+      "tolkien_hills.html"
+    ],
+    [
+      "cogitatio.html",
+      "ritus.html"
+    ],
+    [
+      "manifestum_sacrum.html",
+      "environment_report_cyber.html"
+    ],
+    [
+      "astronomican_game.html",
+      "imperial_recruitment.html"
+    ],
+    [
+      "kholodnyi-mir-bible.html",
+      "kholodnyi-mir-episode-01.html"
+    ],
+    [
+      "kholodnyi-mir-bible.html",
+      "kazue-3d/index.html"
+    ],
+    [
+      "complex-atlas.html",
+      "fixed-complex-visualization-v21.html"
+    ],
+    [
+      "complex-atlas.html",
+      "domain-coloring-visualization.html"
+    ],
+    [
+      "complex-atlas.html",
+      "3d-surface-visualization.html"
+    ],
+    [
+      "complex-atlas.html",
+      "level-curves-visualization.html"
+    ],
+    [
+      "complex-atlas.html",
+      "conformal-mapping-visualization.html"
+    ],
+    [
+      "complex-atlas.html",
+      "vector-field-visualization.html"
+    ],
+    [
+      "complex-atlas.html",
+      "riemann-surface-visualization.html"
+    ],
+    [
+      "complex-atlas.html",
+      "animation-methods-visualization.html"
+    ],
+    [
+      "domain-coloring-visualization.html",
+      "complex_trinity.html"
+    ],
+    [
+      "complex-aesthetics-page-v3.html",
+      "complex-atlas.html"
+    ],
+    [
+      "maps/globe.html",
+      "maps/kruzhochek.html"
+    ],
+    [
+      "maps/globe.html",
+      "maps/map-projections-formulae.html"
+    ],
+    [
+      "maps/globe.html",
+      "webmap/index.html"
+    ],
+    [
+      "rgb-cube-rot.html",
+      "rgb-cube-try.html"
+    ],
+    [
+      "rgb-cube-rot.html",
+      "maps/kruzhochek.html"
+    ],
+    [
+      "trivid.html",
+      "trivid/site/index.html"
+    ],
+    [
+      "tpm/tpm2-model.html",
+      "nq-bible-eldano.html"
+    ],
+    [
+      "game-life-color-complete.html",
+      "game-life-color-imp.html"
+    ],
+    [
+      "game-life-color-imp.html",
+      "3d-game-of-life-enhanced.html"
+    ],
+    [
+      "game-life-color-imp.html",
+      "hobbes_war_game.html"
+    ],
+    [
+      "game-life-color-imp.html",
+      "falling_life.html"
+    ],
+    [
+      "dialectica.html",
+      "philosynth.html"
+    ],
+    [
+      "glyphcraft.html",
+      "isometric_strategy.html"
     ]
   ]
 }

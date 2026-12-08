@@ -136,6 +136,52 @@ nav.toc a.empty{opacity:.3}
 .s-draft{opacity:.72;border-style:dashed}.s-draft .ttl{font-weight:400}
 body.hide-drafts .s-draft,body.hide-variants .s-variant,.item.miss,.sec.miss{display:none}
 
+
+/* небо */
+.view{display:flex;border:1px solid var(--rule);border-radius:999px;overflow:hidden;background:var(--card)}
+.view button{font:13px var(--sans);color:var(--muted);background:transparent;border:0;padding:6px 12px;cursor:pointer}
+.view button[aria-pressed=true]{background:var(--gold);color:var(--bg)}
+#sky{display:none;position:relative;margin:18px 0 0}
+body.sky-mode #sky{display:block}
+body.sky-mode nav.toc,body.sky-mode .sec{display:none}
+.skybox{position:relative;width:100%;max-width:1100px;margin:0 auto;aspect-ratio:1;touch-action:none;cursor:grab;user-select:none}
+.skybox.drag{cursor:grabbing}
+#skymap{width:100%;height:100%;display:block;overflow:visible}
+#skymap .ring{fill:none;stroke:var(--gold);stroke-opacity:.18;stroke-width:1;stroke-dasharray:2 6}
+#skymap .ring.edge{stroke-opacity:.35;stroke-dasharray:none}
+#skymap .ring-l{fill:var(--muted);font:17px var(--sans);text-anchor:start;dominant-baseline:middle;opacity:.8;paint-order:stroke;stroke:var(--bg);stroke-width:5px}
+#skymap .sec-l{fill:var(--sec);font:29px var(--serif);letter-spacing:.02em;cursor:default}
+#skymap .sec-arc{fill:none;stroke:var(--sec);stroke-width:2;stroke-opacity:.55}
+#skymap .cons{fill:none;stroke:var(--sec);stroke-opacity:.38;stroke-width:1.2}
+#skymap .thread{fill:none;stroke:var(--gold);stroke-opacity:.3;stroke-width:1.1;stroke-dasharray:5 5}
+#skymap .hub{opacity:.95}
+#skymap .star .core{fill:var(--sec)}
+#skymap .star .halo{fill:var(--sec);opacity:.28;filter:url(#glow)}
+#skymap .star .spark{stroke:var(--sec);stroke-width:1;opacity:.6}
+#skymap .star.s-variant .core{fill:none;stroke:var(--sec);stroke-width:1.6}
+#skymap .star.s-draft .core{fill:none;stroke:var(--sec);stroke-width:1;stroke-dasharray:2 2}
+#skymap .star{cursor:pointer;transition:opacity .2s}
+#skymap .star:hover .core,#skymap .star:focus .core{fill:#fff8e6}
+#skymap .star:focus{outline:none}
+#skymap .star.dim{opacity:.12}
+#skymap .star.gone{display:none}
+#skymap.focus .const,#skymap.focus .thread,#skymap.focus .sec-l,#skymap.focus .sec-arc{opacity:.18}
+#skymap.focus .const.on,#skymap.focus .sec-l.on,#skymap.focus .sec-arc.on{opacity:1}
+#skymap.focus .thread.on{opacity:1;stroke-opacity:.75}
+:root[data-theme=day] #skymap .star .halo{opacity:.18}
+:root[data-theme=day] #skymap .ring{stroke-opacity:.25}
+:root[data-theme=day] #skymap .thread{stroke-opacity:.35}
+.sky-tools{position:absolute;right:0;top:0;display:flex;flex-direction:column;gap:6px;z-index:2}
+.sky-tools button{width:34px;height:34px;border-radius:50%;border:1px solid var(--rule);background:var(--card);color:var(--ink);font:18px/1 var(--sans);cursor:pointer}
+.sky-tools button:hover{border-color:var(--gold)}
+.sky-legend{max-width:1100px;margin:10px auto 0;text-align:center;font:italic 15px/1.5 var(--serif);color:var(--muted)}
+.sky-tip{position:fixed;z-index:20;pointer-events:none;max-width:320px;background:var(--card-hi);border:1px solid var(--sec);border-radius:10px;
+  padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.35);opacity:0;transition:opacity .12s;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.sky-tip.on{opacity:1}
+.sky-tip b{display:block;font:600 16px/1.3 var(--serif);margin:2px 0 4px}
+.sky-tip i{font:11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--sec);font-style:normal}
+.sky-tip span{display:block;font-size:13.5px;line-height:1.4}
+.sky-tip small{display:block;margin-top:6px;color:var(--muted);font-size:12px}
 footer{margin:56px 0 0;padding:22px 0 44px;position:relative;font-size:13.5px;color:var(--muted)}
 footer::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--iris);opacity:.5}
 footer code{font:12.5px var(--mono)}
@@ -162,6 +208,7 @@ footer code{font:12.5px var(--mono)}
   <label><input type="checkbox" id="showVariants" checked> варианты</label>
   <label><input type="checkbox" id="showDrafts"> черновики</label>
   <span class="found" id="found"></span>
+  <span class="view" role="group" aria-label="Вид" id="view"><button type="button" data-v="cards">карточки</button><button type="button" data-v="sky">небо</button></span>
   <span class="theme" role="group" aria-label="Тема оформления" id="theme"><button type="button" data-t="night">ночь</button><button type="button" data-t="day">день</button></span>
 </div></div>
 <main class="wrap">
@@ -169,6 +216,14 @@ footer code{font:12.5px var(--mono)}
     <div class="axis" role="group" aria-label="Время мира"><span class="lab">Время мира</span>{{ERA_CHIPS}}</div>
     <div class="axis" role="group" aria-label="Род вещи"><span class="lab">Род вещи</span>{{KIND_CHIPS}}</div>
   </div>
+  <section id="sky" aria-label="Карта неба">
+    <div class="skybox" id="skybox">
+      <div class="sky-tools"><button type="button" id="zin" title="Ближе" aria-label="Ближе">+</button><button type="button" id="zout" title="Дальше" aria-label="Дальше">−</button><button type="button" id="zreset" title="Всё небо" aria-label="Всё небо">○</button></div>
+      {{SKY}}
+    </div>
+    <p class="sky-legend">Каждый раздел — созвездие, каждая страница — звезда. От центра к краю — время появления, от первого дня репозитория до сегодня; величина звезды — объём страницы; пустые кольца — ранние варианты; пунктир — нити родства. Колесо или кнопки — приблизить, перетаскивание — сдвинуть.</p>
+    <div class="sky-tip" id="tip"></div>
+  </section>
   <nav class="toc" id="toc">{{NAV}}</nav>
   {{SECTIONS}}
   <footer>
@@ -210,6 +265,7 @@ footer code{font:12.5px var(--mono)}
       if(a) a.classList.toggle('empty',!vis);
     });
     found.textContent=(words.length||era||kind)?('найдено: '+n):'';
+    if(typeof skyApply==='function') skyApply();
   }
   function chips(attr,set){
     var all=[].slice.call(document.querySelectorAll('.chip[data-'+attr+']'));
@@ -234,6 +290,81 @@ footer code{font:12.5px var(--mono)}
     store('theme',v); showTheme();
   });
   showTheme();
+
+  /* ---- небо ---- */
+  var info={};
+  items.forEach(function(li){
+    var a=li.querySelector('.ttl'), p=decodeURIComponent(a.getAttribute('href'));
+    info[p]={li:li,title:a.textContent,axes:li.querySelector('.axes').firstChild.textContent,
+      desc:li.querySelector('.desc').textContent,when:li.querySelector('.meta span').textContent};
+  });
+  var svg=document.getElementById('skymap'), view=document.getElementById('skyview'), box=document.getElementById('skybox'), tip=document.getElementById('tip');
+  var stars=[].slice.call(svg.querySelectorAll('.star')), threads=[].slice.call(svg.querySelectorAll('.thread'));
+  stars.forEach(function(s){var t=s.querySelector('title'); if(t) t.parentNode.removeChild(t)}); // своя подсказка вместо системной
+  function skyApply(){
+    stars.forEach(function(s){
+      var i=info[s.getAttribute('data-path')], st=i?i.li.getAttribute('data-status'):'main';
+      var hidden=(st==='draft'&&!sd.checked)||(st==='variant'&&!sv.checked);
+      s.classList.toggle('gone',hidden);
+      s.classList.toggle('dim',!!i&&i.li.classList.contains('miss'));
+    });
+  }
+  var Z={k:1,x:0,y:0};
+  function setView(){view.setAttribute('transform','translate('+Z.x+' '+Z.y+') scale('+Z.k+')')}
+  function zoomAt(f,cx,cy){ // cx,cy — в координатах неба
+    var k=Math.max(1,Math.min(6,Z.k*f)); f=k/Z.k;
+    Z.x=cx-(cx-Z.x)*f; Z.y=cy-(cy-Z.y)*f; Z.k=k;
+    if(k===1){Z.x=0;Z.y=0}
+    setView();
+  }
+  function toSky(e){var r=svg.getBoundingClientRect(), s=2160/r.width; return [(e.clientX-r.left)*s-1080,(e.clientY-r.top)*s-1080]}
+  box.addEventListener('wheel',function(e){e.preventDefault();var p=toSky(e);zoomAt(e.deltaY<0?1.25:0.8,p[0],p[1])},{passive:false});
+  document.getElementById('zin').onclick=function(){zoomAt(1.4,0,0)};
+  document.getElementById('zout').onclick=function(){zoomAt(1/1.4,0,0)};
+  document.getElementById('zreset').onclick=function(){Z={k:1,x:0,y:0};setView()};
+  var drag=null, moved=false;
+  box.addEventListener('pointerdown',function(e){if(e.target.closest('.sky-tools'))return;drag={x:e.clientX,y:e.clientY,zx:Z.x,zy:Z.y};moved=false});
+  window.addEventListener('pointermove',function(e){
+    if(!drag) return; var r=svg.getBoundingClientRect(), s=2160/r.width;
+    var dx=(e.clientX-drag.x)*s, dy=(e.clientY-drag.y)*s;
+    if(Math.abs(dx)+Math.abs(dy)>6){moved=true;box.classList.add('drag')}
+    if(moved&&Z.k>1){Z.x=drag.zx+dx;Z.y=drag.zy+dy;setView()}
+  });
+  window.addEventListener('pointerup',function(){drag=null;setTimeout(function(){box.classList.remove('drag')},0)});
+  svg.addEventListener('click',function(e){if(moved){e.preventDefault();moved=false}},true);
+  function focusOn(path,sec){
+    svg.classList.add('focus');
+    [].forEach.call(svg.querySelectorAll('.const,.sec-l,.sec-arc'),function(g){g.classList.toggle('on',g.getAttribute('data-sec')===sec)});
+    threads.forEach(function(t){t.classList.toggle('on',!!path&&(t.getAttribute('data-a')===path||t.getAttribute('data-b')===path))});
+  }
+  function unfocus(){svg.classList.remove('focus')}
+  function showTip(s,x,y){
+    var i=info[s.getAttribute('data-path')]; if(!i) return;
+    tip.setAttribute('data-sec',s.parentNode.getAttribute('data-sec'));
+    tip.innerHTML='';
+    [['i',i.axes],['b',i.title],['span',i.desc],['small',i.when]].forEach(function(p){var el=document.createElement(p[0]);el.textContent=p[1];tip.appendChild(el)});
+    var w=320, left=Math.min(window.innerWidth-w-12,x+16), top=y+18;
+    if(top+150>window.innerHeight) top=y-160;
+    tip.style.left=Math.max(8,left)+'px'; tip.style.top=Math.max(8,top)+'px'; tip.classList.add('on');
+  }
+  stars.forEach(function(s){
+    s.addEventListener('mouseenter',function(e){focusOn(s.getAttribute('data-path'),s.parentNode.getAttribute('data-sec'));showTip(s,e.clientX,e.clientY)});
+    s.addEventListener('mousemove',function(e){showTip(s,e.clientX,e.clientY)});
+    s.addEventListener('mouseleave',function(){unfocus();tip.classList.remove('on')});
+    s.addEventListener('focus',function(){var r=s.getBoundingClientRect();focusOn(s.getAttribute('data-path'),s.parentNode.getAttribute('data-sec'));showTip(s,r.right,r.bottom)});
+    s.addEventListener('blur',function(){unfocus();tip.classList.remove('on')});
+  });
+  [].forEach.call(svg.querySelectorAll('.sec-l'),function(l){
+    l.addEventListener('mouseenter',function(){focusOn(null,l.getAttribute('data-sec'))});
+    l.addEventListener('mouseleave',unfocus);
+  });
+  var viewBox=document.getElementById('view');
+  function setMode(v){
+    body.classList.toggle('sky-mode',v==='sky');
+    [].forEach.call(viewBox.querySelectorAll('button'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-v')===v?'true':'false')});
+  }
+  viewBox.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var v=b.getAttribute('data-v');store('view',v);setMode(v)});
+  setMode(read('view')==='sky'||location.hash==='#sky'?'sky':'cards');
   q.addEventListener('input',apply);
   sv.addEventListener('change',function(){store('variants',sv.checked?'1':'0');apply()});
   sd.addEventListener('change',function(){store('drafts',sd.checked?'1':'0');apply()});
