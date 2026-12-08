@@ -340,10 +340,10 @@ def render_sky(cat, threads):
                     x=x, y=y, y1=y - L, y2=y + L, x1=x - L, x2=x + L)
             stars.append(
                 '<a class="star s-{st}" href="{href}" data-path="{path}" data-era="{era}" data-kind="{kind}">'
-                '<title>{title}</title>{spark}<circle class="halo" cx="{x:.1f}" cy="{y:.1f}" r="{h:.1f}"/>'
+                '<title>{title}</title>{spark}<circle class="halo" cx="{x:.1f}" cy="{y:.1f}" r="{h:.1f}" fill="url(#h-{sid})"/>'
                 '<circle class="core" cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}"/></a>'.format(
                     st=it["status"], href=quote(it["path"]), path=esc(it["path"]), era=it["era"], kind=it["kind"],
-                    title=esc(it["title"]), spark=spark, x=x, y=y, r=rr, h=rr * 2.4))
+                    title=esc(it["title"]), spark=spark, x=x, y=y, r=rr, h=rr * 3.2, sid=sec["id"]))
         secs_svg.append('<g class="const" data-sec="{0}">{1}{2}</g>'.format(sec["id"], cons, "".join(stars)))
         mid = a + width / 2
         deg = math.degrees(mid)
@@ -366,7 +366,10 @@ def render_sky(cat, threads):
             a=esc(p1), b=esc(p2), x1=x1, y1=y1, x2=x2, y2=y2, cx=mx * k, cy=my * k))
     center = ('<image href="site-index/img/logo-320.webp" x="-150" y="-150" width="300" height="300" class="hub"/>')
     return ('<svg id="skymap" viewBox="-1080 -1080 2160 2160" role="img" aria-label="Карта неба: разделы — созвездия, страницы — звёзды">'
-            '<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>'
+            '<defs>' + "".join(
+                '<radialGradient id="h-{0}"><stop offset="0" stop-color="{1}" stop-opacity=".55"/>'
+                '<stop offset=".35" stop-color="{1}" stop-opacity=".22"/><stop offset="1" stop-color="{1}" stop-opacity="0"/></radialGradient>'
+                .format(sid, c) for sid, c in SECTION_ACCENT.items()) + '</defs>'
             '<g id="skyview">' + "".join(rings) + '<g class="threads">' + "".join(th) + '</g>' + center
             + "".join(labels) + "".join(secs_svg) + '</g></svg>')
 
