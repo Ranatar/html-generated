@@ -858,7 +858,10 @@
       appEl.appendChild(renderer.domElement);
 
       const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 10, 40000);
+      // ближняя плоскость 40 мм (ближе камера не подходит: приближение не меньше 150 мм):
+      // при 24-битной глубине это 0,15–0,2 мм различимости на 10–12 м — без мерцания
+      // близко лежащих поверхностей (лист над фанерой, латунные накладки на столешнице)
+      const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 40, 40000);
 
       function makeEnv() {
         const c = document.createElement("canvas");
@@ -1133,7 +1136,7 @@
         ]) {
           const plate = shadowed(new THREE.Mesh(new THREE.RingGeometry(d / 2 + 2, d / 2 + 22, 48), MAT.brass));
           plate.rotation.x = -Math.PI / 2;
-          plate.position.set(p.x, D.topY + 0.6, p.z);
+          plate.position.set(p.x, D.topY + 1.5, p.z); // зазор над столешницей — против мерцания глубины
           FRAME.add(plate);
           const lip = new THREE.Mesh(new THREE.CylinderGeometry(d / 2 + 22, d / 2 + 22, 1.2, 48, 1, true), MAT.brass);
           lip.position.set(p.x, D.topY, p.z);
@@ -1964,7 +1967,11 @@
       PLATFORM.add(SHEETG);
       (function buildPlatform() {
         const s = DIM.platform;
+        // фанера 10 мм опущена на 1 мм: её верх на 4 мм, лист — на 5,2 мм над серединой площадки.
+        // Зазор 1,2 мм вместо 0,2 мм: иначе на расстоянии не хватает точности буфера глубины,
+        // и лист «мигает» древесиной площадки (z-fighting). Физика листа (SHEET_E) не меняется.
         const ply = shadowed(new THREE.Mesh(new THREE.BoxGeometry(s, 10, s), MAT.woodTop));
+        ply.position.y = -1;
         PLATFORM.add(ply);
         for (const [w, d, x, z] of [
           [s + 8, 8, 0, s / 2],
@@ -2132,7 +2139,7 @@
             const geo = new THREE.PlaneGeometry(w / INK.pxmm, h / INK.pxmm);
             const uv = geo.attributes.uv;
             for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / T, 1 - ((1 - uv.getY(i)) * h) / T);
-            const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, color: 0xc4c4c4, metalness: 0, roughness: 0.93, envMapIntensity: 0.35 }) /* бумага под ярким светом не должна выцветать: крафт остаётся крафтом */);
+            const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, color: 0xc4c4c4, metalness: 0, roughness: 0.93, envMapIntensity: 0.35, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }) /* бумага под ярким светом не должна выцветать: крафт остаётся крафтом */);
             mesh.rotation.x = -Math.PI / 2;
             mesh.position.set(-W / 2 + (x0 + w / 2) / INK.pxmm, 0, -H / 2 + (y0 + h / 2) / INK.pxmm);
             mesh.receiveShadow = true;
@@ -2318,7 +2325,7 @@
         g.setDrawRange(0, 0);
         const line = new THREE.LineSegments(g, mat);
         line.frustumCulled = false;
-        line.position.y = 0.35;
+        line.position.y = 0.8;
         SHEETG.add(line);
         T.line = line;
       }
@@ -2331,7 +2338,7 @@
             main = (k === "ideal") === P.lever.ideal;
           T.line.material = main ? MAT.inkLine : MAT.ghostLine;
           T.line.visible = !main && showGhost; // выбранная модель видна чернилами
-          T.line.position.y = main ? 0.4 : 0.3;
+          T.line.position.y = main ? 0.9 : 0.8; // след над бумагой с запасом по точности глубины
           if (T.sent !== T.n) {
             const attr = T.line.geometry.attributes.position;
             if (T.n < T.sent) T.sent = 0;
@@ -2349,7 +2356,7 @@
         new THREE.MeshBasicMaterial({ color: 0xc79f49, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }),
       );
       GHOSTMARK.rotation.x = -Math.PI / 2;
-      GHOSTMARK.position.y = 0.6;
+      GHOSTMARK.position.y = 1.1;
       SHEETG.add(GHOSTMARK);
 
       // рычаг: трубка от A до конца за пером; гильза держателя на конце
