@@ -152,6 +152,7 @@ def section_css():
     for sid, c in SECTION_ACCENT.items():
         out.append('[data-sec="{0}"]{{--sec:{1}}}'.format(sid, c))
         out.append('[data-theme=day] [data-sec="{0}"]{{--sec:{1}}}'.format(sid, day_tone(c)))
+        out.append('[data-theme=day] #sky [data-sec="{0}"]{{--sec:{1}}}'.format(sid, c))  # небо всегда ночное
     return "\n".join(out)
 
 

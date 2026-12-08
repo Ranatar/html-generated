@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="site-index/img/icon-32.png">
 <link rel="apple-touch-icon" href="site-index/img/icon-180.png">
 <!-- Файл собран скриптом site-index/build.py из site-index/catalog.json. Правьте каталог, а не этот файл. -->
-<script>try{var th=localStorage.getItem('hg-theme');if(th==='day'||th==='light')document.documentElement.setAttribute('data-theme','day')}catch(e){}</script>
+<script>try{if(localStorage.getItem('hg-theme')==='day')document.documentElement.setAttribute('data-theme','day')}catch(e){}</script>
 <style>
 :root{
   --bg:#0c0f2b; --ink:#efe8d6; --muted:#a4a7cb; --gold:#e8c983; --rule:rgba(232,201,131,.17);
@@ -168,9 +168,13 @@ body.sky-mode nav.toc,body.sky-mode .sec{display:none}
 #skymap.focus .const,#skymap.focus .thread,#skymap.focus .sec-l,#skymap.focus .sec-arc{opacity:.18}
 #skymap.focus .const.on,#skymap.focus .sec-l.on,#skymap.focus .sec-arc.on{opacity:1}
 #skymap.focus .thread.on{opacity:1;stroke-opacity:.75}
-:root[data-theme=day] #skymap .star .halo{opacity:.18}
-:root[data-theme=day] #skymap .ring{stroke-opacity:.25}
-:root[data-theme=day] #skymap .thread{stroke-opacity:.35}
+:root[data-theme=day] #sky{
+  --bg:#0c0f2b; --ink:#efe8d6; --muted:#a4a7cb; --gold:#e8c983; --rule:rgba(232,201,131,.17);
+  --card:rgba(20,25,68,.58); --card-hi:rgba(28,34,88,.92); color:var(--ink);
+  border-radius:22px;padding:14px 14px 18px;
+  background:radial-gradient(ellipse 60% 45% at 78% 12%,rgba(122,92,214,.32),transparent 70%),
+    radial-gradient(ellipse 55% 50% at 12% 75%,rgba(60,88,214,.26),transparent 70%),{{STARS}},#0c0f2b;
+  background-size:auto,auto,640px 640px,auto;box-shadow:0 18px 50px rgba(29,33,80,.35)}
 .sky-tools{position:absolute;right:0;top:0;display:flex;flex-direction:column;gap:6px;z-index:2}
 .sky-tools button{width:34px;height:34px;border-radius:50%;border:1px solid var(--rule);background:var(--card);color:var(--ink);font:18px/1 var(--sans);cursor:pointer}
 .sky-tools button:hover{border-color:var(--gold)}
