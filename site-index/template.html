@@ -49,6 +49,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     radial-gradient(ellipse 60% 45% at 80% 8%,rgba(232,201,131,.30),transparent 70%),
     radial-gradient(ellipse 55% 50% at 10% 75%,rgba(139,124,246,.10),transparent 70%),
     var(--bg)}
+#live{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+:root[data-theme=day] #live{display:none}
 a{color:inherit}
 .wrap{max-width:1200px;margin:0 auto;padding:0 24px}
 
@@ -200,6 +202,7 @@ footer code{font:12.5px var(--mono)}
 <noscript><style>body.hide-drafts .s-draft{display:flex}.bar,.axes-panel{display:none}</style></noscript>
 </head>
 <body class="hide-drafts">
+<canvas id="live" aria-hidden="true"></canvas>
 <header class="top"><div class="wrap mast">
   <img class="emblem" src="site-index/img/logo-320.webp" srcset="site-index/img/logo-320.webp 320w, site-index/img/logo-640.webp 640w" sizes="210px" alt="Эмблема: древо из раскрытой книги, звезда, призма, луна и профиль в кольце орбит" width="210" height="210">
   <div>
@@ -404,6 +407,101 @@ footer code{font:12.5px var(--mono)}
     if(e.key==='Escape'&&document.activeElement===q){q.value='';apply()}
   });
   apply();
+})();
+</script>
+<script>
+/* Живое небо: звёзды фона загораются у курсора и связываются в созвездие, гаснущее следом;
+   поверх дрейфуют блуждающие огни, тянутся к курсору и сплетаются друг с другом и со звёздами. */
+(function(){
+  var STARS={{STARS_JSON}}, TILE=640;
+  var cv=document.getElementById('live'); if(!cv||!cv.getContext) return;
+  var ctx=cv.getContext('2d'), root=document.documentElement;
+  var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var W=0,H=0,dpr=1;
+  function resize(){dpr=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+  resize(); addEventListener('resize',function(){resize();seed()});
+  // свечение — заранее нарисованные спрайты, без shadowBlur
+  function sprite(rgb){var c=document.createElement('canvas');c.width=c.height=64;var g=c.getContext('2d');
+    var gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba('+rgb+',1)');gr.addColorStop(.18,'rgba('+rgb+',.75)');
+    gr.addColorStop(.45,'rgba('+rgb+',.18)');gr.addColorStop(1,'rgba('+rgb+',0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return c}
+  var SPR={gold:sprite('232,201,131'),violet:sprite('169,155,255'),blue:sprite('130,170,255'),white:sprite('255,246,220')};
+  var mx=-1e4,my=-1e4,lastMove=-1e9;
+  addEventListener('pointermove',function(e){mx=e.clientX;my=e.clientY;lastMove=performance.now();wake()},{passive:true});
+  document.addEventListener('pointerleave',function(){mx=my=-1e4});
+  // блуждающие огни
+  var P=[];
+  function seed(){
+    var n=Math.round(Math.min(90,Math.max(36,W*H/15000)));
+    while(P.length<n) P.push(spawn(true)); P.length=n;
+  }
+  function spawn(any){var r=Math.random();
+    return {x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5,
+      s:1+Math.random()*1.4,c:r<.72?'gold':(r<.88?'violet':'blue'),life:0,max:500+Math.random()*700,ph:any?Math.random():0}}
+  seed(); P.forEach(function(p){p.life=p.ph*p.max});
+  // звёзды у курсора: ключ — номер звезды и плитка
+  var lit={};
+  var R_LIT=170, R_LINK=125, R_PP=105, R_PS=95, FADE=1400;
+  function litStars(now){
+    if(mx<-1e3) return;
+    var tx0=Math.floor((mx-R_LIT)/TILE), tx1=Math.floor((mx+R_LIT)/TILE), ty0=Math.floor((my-R_LIT)/TILE), ty1=Math.floor((my+R_LIT)/TILE);
+    for(var tx=tx0;tx<=tx1;tx++) for(var ty=ty0;ty<=ty1;ty++) for(var i=0;i<STARS.length;i++){
+      var s=STARS[i], x=s[0]+tx*TILE, y=s[1]+ty*TILE, dx=x-mx, dy=y-my;
+      if(dx*dx+dy*dy<R_LIT*R_LIT){var k=i+':'+tx+':'+ty, o=lit[k]; if(o) o.t=now; else lit[k]={x:x,y:y,r:s[2],t:now}}
+    }
+  }
+  function line(x1,y1,x2,y2,a){ctx.globalAlpha=a;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+  var running=false;
+  function wake(){if(!running&&!document.hidden){running=true;requestAnimationFrame(frame)}}
+  document.addEventListener('visibilitychange',function(){if(!document.hidden) wake()});
+  function frame(now){
+    if(root.getAttribute('data-theme')==='day'){running=false;ctx.clearRect(0,0,W,H);return}
+    var sky=document.body.classList.contains('sky-mode')?.45:1;
+    ctx.clearRect(0,0,W,H);
+    litStars(now);
+    // угасание звёзд
+    var L=[];
+    for(var k in lit){var o=lit[k], f=1-(now-o.t)/FADE; if(f<=0){delete lit[k];continue} o.f=f; L.push(o)}
+    // огни: движение
+    if(!still) for(var i=0;i<P.length;i++){var p=P[i];
+      var dx=mx-p.x, dy=my-p.y, d2=dx*dx+dy*dy;
+      if(d2<150*150&&d2>1){var d=Math.sqrt(d2), f=(150-d)/150*.045; p.vx+=dx/d*f; p.vy+=dy/d*f}
+      p.vx*=.985; p.vy*=.985; var sp=Math.sqrt(p.vx*p.vx+p.vy*p.vy); if(sp>1.6){p.vx*=1.6/sp;p.vy*=1.6/sp}
+      if(sp<.08){p.vx+=(Math.random()-.5)*.05;p.vy+=(Math.random()-.5)*.05}
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<-20) p.x=W+20; else if(p.x>W+20) p.x=-20; if(p.y<-20) p.y=H+20; else if(p.y>H+20) p.y=-20;
+      if(++p.life>p.max){P[i]=spawn(false)}
+    }
+    // сетка ячеек для поиска соседей
+    var C=R_PP, grid={};
+    for(i=0;i<P.length;i++){var q=P[i], key=((q.x/C)|0)+','+((q.y/C)|0); (grid[key]||(grid[key]=[])).push(i)}
+    ctx.lineWidth=1; ctx.strokeStyle='rgb(232,201,131)';
+    // нити между огнями
+    for(i=0;i<P.length;i++){var a=P[i], cx=(a.x/C)|0, cy=(a.y/C)|0, la=alphaOf(a);
+      for(var gx=cx-1;gx<=cx+1;gx++) for(var gy=cy-1;gy<=cy+1;gy++){var cell=grid[gx+','+gy]; if(!cell) continue;
+        for(var j=0;j<cell.length;j++){var b=P[cell[j]]; if(cell[j]<=i) continue;
+          var ex=a.x-b.x, ey=a.y-b.y, e2=ex*ex+ey*ey; if(e2<R_PP*R_PP) line(a.x,a.y,b.x,b.y,.2*(1-Math.sqrt(e2)/R_PP)*Math.min(la,alphaOf(b))*sky)}}}
+    // созвездие у курсора: каждая звезда — к двум ближайшим
+    for(i=0;i<L.length;i++){var s=L[i], n1=null,n2=null,d1=1e9,d2_=1e9;
+      for(j=0;j<L.length;j++){if(i===j) continue; var t=L[j], ddx=s.x-t.x, ddy=s.y-t.y, dd=ddx*ddx+ddy*ddy;
+        if(dd<d1){d2_=d1;n2=n1;d1=dd;n1=t}else if(dd<d2_){d2_=dd;n2=t}}
+      if(n1&&d1<R_LINK*R_LINK) line(s.x,s.y,n1.x,n1.y,.55*Math.min(s.f,n1.f)*sky);
+      if(n2&&d2_<R_LINK*R_LINK) line(s.x,s.y,n2.x,n2.y,.32*Math.min(s.f,n2.f)*sky);
+      // огни рядом со звездой тоже тянут к ней нить
+      for(j=0;j<P.length;j++){var pp=P[j], fx=pp.x-s.x, fy=pp.y-s.y, ff=fx*fx+fy*fy;
+        if(ff<R_PS*R_PS) line(s.x,s.y,pp.x,pp.y,.28*(1-Math.sqrt(ff)/R_PS)*s.f*alphaOf(pp)*sky)}
+    }
+    // свечение
+    for(i=0;i<L.length;i++){var z=L[i], sz=(z.r*7+6)*(.6+.4*z.f); ctx.globalAlpha=z.f*.85*sky; ctx.drawImage(SPR.white,z.x-sz/2,z.y-sz/2,sz,sz)}
+    for(i=0;i<P.length;i++){var o2=P[i], sz2=o2.s*9; ctx.globalAlpha=alphaOf(o2)*.9*sky; ctx.drawImage(SPR[o2.c],o2.x-sz2/2,o2.y-sz2/2,sz2,sz2)}
+    ctx.globalAlpha=1;
+    // в покое при «уменьшить движение» — засыпаем, когда созвездие догасло
+    if(still&&!L.length&&now-lastMove>FADE){running=false;return}
+    requestAnimationFrame(frame);
+  }
+  function alphaOf(p){var u=p.life/p.max; return Math.max(0,Math.min(1,Math.min(u*6,(1-u)*4)))}
+  // переключение темы: проснуться при возврате в ночь
+  new MutationObserver(function(){wake()}).observe(root,{attributes:true,attributeFilter:['data-theme']});
+  wake();
 })();
 </script>
 </body>

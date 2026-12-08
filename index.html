@@ -111,6 +111,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     radial-gradient(ellipse 60% 45% at 80% 8%,rgba(232,201,131,.30),transparent 70%),
     radial-gradient(ellipse 55% 50% at 10% 75%,rgba(139,124,246,.10),transparent 70%),
     var(--bg)}
+#live{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+:root[data-theme=day] #live{display:none}
 a{color:inherit}
 .wrap{max-width:1200px;margin:0 auto;padding:0 24px}
 
@@ -262,6 +264,7 @@ footer code{font:12.5px var(--mono)}
 <noscript><style>body.hide-drafts .s-draft{display:flex}.bar,.axes-panel{display:none}</style></noscript>
 </head>
 <body class="hide-drafts">
+<canvas id="live" aria-hidden="true"></canvas>
 <header class="top"><div class="wrap mast">
   <img class="emblem" src="site-index/img/logo-320.webp" srcset="site-index/img/logo-320.webp 320w, site-index/img/logo-640.webp 640w" sizes="210px" alt="Эмблема: древо из раскрытой книги, звезда, призма, луна и профиль в кольце орбит" width="210" height="210">
   <div>
@@ -466,6 +469,101 @@ footer code{font:12.5px var(--mono)}
     if(e.key==='Escape'&&document.activeElement===q){q.value='';apply()}
   });
   apply();
+})();
+</script>
+<script>
+/* Живое небо: звёзды фона загораются у курсора и связываются в созвездие, гаснущее следом;
+   поверх дрейфуют блуждающие огни, тянутся к курсору и сплетаются друг с другом и со звёздами. */
+(function(){
+  var STARS=[[125,194,0.6],[182,459,1.1],[482,219,0.6],[437,539,0.75],[535,42,0.75],[71,99,1.4],[411,354,0.9],[404,558,0.75],[175,567,1.4],[188,335,0.6],[427,385,0.9],[187,573,0.75],[561,400,1.1],[452,63,0.9],[485,232,1.9],[11,447,0.75],[199,154,0.9],[442,14,1.4],[433,311,0.9],[477,526,1.4],[543,309,1.9],[238,144,0.6],[37,248,1.4],[132,493,0.5],[520,334,0.75],[615,411,0.9],[354,358,0.75],[453,148,0.9],[553,80,1.4],[32,620,1.1],[344,205,0.9],[389,166,1.1],[563,244,0.75],[448,88,0.75],[455,207,0.5],[84,152,1.1],[60,292,1.1],[146,493,1.9],[406,150,1.4],[284,221,1.4],[206,103,0.5],[359,483,0.6],[220,166,1.4],[270,3,1.4],[29,444,0.75],[399,80,1.4],[549,87,0.75],[241,541,0.6],[127,180,0.75],[494,322,0.5],[25,28,0.6],[368,567,1.4],[128,515,1.4],[24,530,1.1],[229,504,1.1],[147,221,0.75],[601,366,1.4],[61,602,0.6],[411,467,0.9],[463,1,1.1],[258,16,1.9],[539,87,0.5],[90,384,0.9],[388,211,0.9],[80,414,1.1],[443,575,0.75],[165,636,1.1],[184,369,0.75],[519,483,1.1],[133,474,0.6],[577,117,0.9],[334,391,0.75],[36,40,0.5],[68,311,0.6],[12,320,0.6],[166,87,0.75],[102,622,0.75],[263,274,0.75],[229,40,0.9],[314,126,0.6],[352,77,0.75],[429,607,0.9],[107,176,0.6],[348,238,0.5],[447,408,1.4],[602,441,1.1],[226,551,0.9],[445,9,1.1],[61,260,1.4],[341,348,0.75],[476,450,0.75],[426,549,0.5],[33,344,0.9],[507,566,1.9],[551,129,1.1],[424,217,0.6],[137,126,1.4],[438,508,0.5],[292,41,0.6],[476,580,0.9],[25,249,0.9],[415,582,0.75],[136,451,1.4],[538,522,0.6],[464,131,0.5],[534,366,0.5],[239,574,0.6],[360,129,0.6],[519,320,0.9],[416,333,0.9],[34,107,0.75],[416,0,0.6],[83,51,1.4],[83,138,0.5],[11,557,0.6],[85,559,1.1],[282,142,0.75],[448,203,0.9],[80,298,0.75],[108,312,1.4],[502,315,1.4],[637,541,0.9],[38,638,0.6],[208,21,1.4],[242,505,0.9],[438,624,0.9],[544,413,0.6],[164,254,0.9],[584,562,0.9],[125,496,0.9],[345,158,1.9],[504,99,0.5],[457,589,0.9],[394,330,1.1],[601,46,0.5],[122,408,0.9],[486,122,1.1],[478,386,0.75],[193,558,0.6],[133,47,0.5],[621,221,1.9],[322,631,0.75],[521,260,1.1],[547,354,0.6],[408,352,1.4],[263,612,1.9],[413,270,0.9],[634,615,0.75],[78,132,1.9],[601,503,0.5],[429,183,1.4],[13,636,0.9],[110,137,0.5],[542,124,0.75],[78,180,0.6],[11,54,0.9],[77,178,1.4],[26,276,1.1],[35,263,0.75],[613,588,0.5],[344,609,0.75],[275,452,1.4],[550,406,0.75],[26,329,1.4],[495,245,0.5],[170,329,0.6],[278,381,1.9],[106,321,0.9],[64,70,0.9],[378,612,0.5],[43,509,0.9],[572,187,1.1],[92,152,1.9],[168,313,0.75],[442,227,1.1],[510,290,0.75],[128,576,0.6],[401,38,0.75],[212,60,1.4],[484,358,0.75],[441,354,0.9],[639,455,1.4],[139,624,0.5],[89,593,1.4],[139,295,0.6],[539,306,0.6],[633,626,1.1],[479,230,0.9],[136,37,0.6],[197,400,0.75],[198,536,0.75],[380,176,0.9],[636,66,0.5],[19,375,1.4],[571,216,0.9],[249,301,1.1],[253,267,1.4],[264,467,0.6],[340,165,0.9],[269,161,0.9],[489,509,0.9],[474,276,0.5],[600,440,1.4],[460,254,0.9],[446,422,0.6],[567,256,0.5],[71,155,1.1],[414,391,1.4],[275,427,0.6],[597,313,1.1]], TILE=640;
+  var cv=document.getElementById('live'); if(!cv||!cv.getContext) return;
+  var ctx=cv.getContext('2d'), root=document.documentElement;
+  var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var W=0,H=0,dpr=1;
+  function resize(){dpr=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+  resize(); addEventListener('resize',function(){resize();seed()});
+  // свечение — заранее нарисованные спрайты, без shadowBlur
+  function sprite(rgb){var c=document.createElement('canvas');c.width=c.height=64;var g=c.getContext('2d');
+    var gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba('+rgb+',1)');gr.addColorStop(.18,'rgba('+rgb+',.75)');
+    gr.addColorStop(.45,'rgba('+rgb+',.18)');gr.addColorStop(1,'rgba('+rgb+',0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return c}
+  var SPR={gold:sprite('232,201,131'),violet:sprite('169,155,255'),blue:sprite('130,170,255'),white:sprite('255,246,220')};
+  var mx=-1e4,my=-1e4,lastMove=-1e9;
+  addEventListener('pointermove',function(e){mx=e.clientX;my=e.clientY;lastMove=performance.now();wake()},{passive:true});
+  document.addEventListener('pointerleave',function(){mx=my=-1e4});
+  // блуждающие огни
+  var P=[];
+  function seed(){
+    var n=Math.round(Math.min(90,Math.max(36,W*H/15000)));
+    while(P.length<n) P.push(spawn(true)); P.length=n;
+  }
+  function spawn(any){var r=Math.random();
+    return {x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5,
+      s:1+Math.random()*1.4,c:r<.72?'gold':(r<.88?'violet':'blue'),life:0,max:500+Math.random()*700,ph:any?Math.random():0}}
+  seed(); P.forEach(function(p){p.life=p.ph*p.max});
+  // звёзды у курсора: ключ — номер звезды и плитка
+  var lit={};
+  var R_LIT=170, R_LINK=125, R_PP=105, R_PS=95, FADE=1400;
+  function litStars(now){
+    if(mx<-1e3) return;
+    var tx0=Math.floor((mx-R_LIT)/TILE), tx1=Math.floor((mx+R_LIT)/TILE), ty0=Math.floor((my-R_LIT)/TILE), ty1=Math.floor((my+R_LIT)/TILE);
+    for(var tx=tx0;tx<=tx1;tx++) for(var ty=ty0;ty<=ty1;ty++) for(var i=0;i<STARS.length;i++){
+      var s=STARS[i], x=s[0]+tx*TILE, y=s[1]+ty*TILE, dx=x-mx, dy=y-my;
+      if(dx*dx+dy*dy<R_LIT*R_LIT){var k=i+':'+tx+':'+ty, o=lit[k]; if(o) o.t=now; else lit[k]={x:x,y:y,r:s[2],t:now}}
+    }
+  }
+  function line(x1,y1,x2,y2,a){ctx.globalAlpha=a;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+  var running=false;
+  function wake(){if(!running&&!document.hidden){running=true;requestAnimationFrame(frame)}}
+  document.addEventListener('visibilitychange',function(){if(!document.hidden) wake()});
+  function frame(now){
+    if(root.getAttribute('data-theme')==='day'){running=false;ctx.clearRect(0,0,W,H);return}
+    var sky=document.body.classList.contains('sky-mode')?.45:1;
+    ctx.clearRect(0,0,W,H);
+    litStars(now);
+    // угасание звёзд
+    var L=[];
+    for(var k in lit){var o=lit[k], f=1-(now-o.t)/FADE; if(f<=0){delete lit[k];continue} o.f=f; L.push(o)}
+    // огни: движение
+    if(!still) for(var i=0;i<P.length;i++){var p=P[i];
+      var dx=mx-p.x, dy=my-p.y, d2=dx*dx+dy*dy;
+      if(d2<150*150&&d2>1){var d=Math.sqrt(d2), f=(150-d)/150*.045; p.vx+=dx/d*f; p.vy+=dy/d*f}
+      p.vx*=.985; p.vy*=.985; var sp=Math.sqrt(p.vx*p.vx+p.vy*p.vy); if(sp>1.6){p.vx*=1.6/sp;p.vy*=1.6/sp}
+      if(sp<.08){p.vx+=(Math.random()-.5)*.05;p.vy+=(Math.random()-.5)*.05}
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<-20) p.x=W+20; else if(p.x>W+20) p.x=-20; if(p.y<-20) p.y=H+20; else if(p.y>H+20) p.y=-20;
+      if(++p.life>p.max){P[i]=spawn(false)}
+    }
+    // сетка ячеек для поиска соседей
+    var C=R_PP, grid={};
+    for(i=0;i<P.length;i++){var q=P[i], key=((q.x/C)|0)+','+((q.y/C)|0); (grid[key]||(grid[key]=[])).push(i)}
+    ctx.lineWidth=1; ctx.strokeStyle='rgb(232,201,131)';
+    // нити между огнями
+    for(i=0;i<P.length;i++){var a=P[i], cx=(a.x/C)|0, cy=(a.y/C)|0, la=alphaOf(a);
+      for(var gx=cx-1;gx<=cx+1;gx++) for(var gy=cy-1;gy<=cy+1;gy++){var cell=grid[gx+','+gy]; if(!cell) continue;
+        for(var j=0;j<cell.length;j++){var b=P[cell[j]]; if(cell[j]<=i) continue;
+          var ex=a.x-b.x, ey=a.y-b.y, e2=ex*ex+ey*ey; if(e2<R_PP*R_PP) line(a.x,a.y,b.x,b.y,.2*(1-Math.sqrt(e2)/R_PP)*Math.min(la,alphaOf(b))*sky)}}}
+    // созвездие у курсора: каждая звезда — к двум ближайшим
+    for(i=0;i<L.length;i++){var s=L[i], n1=null,n2=null,d1=1e9,d2_=1e9;
+      for(j=0;j<L.length;j++){if(i===j) continue; var t=L[j], ddx=s.x-t.x, ddy=s.y-t.y, dd=ddx*ddx+ddy*ddy;
+        if(dd<d1){d2_=d1;n2=n1;d1=dd;n1=t}else if(dd<d2_){d2_=dd;n2=t}}
+      if(n1&&d1<R_LINK*R_LINK) line(s.x,s.y,n1.x,n1.y,.55*Math.min(s.f,n1.f)*sky);
+      if(n2&&d2_<R_LINK*R_LINK) line(s.x,s.y,n2.x,n2.y,.32*Math.min(s.f,n2.f)*sky);
+      // огни рядом со звездой тоже тянут к ней нить
+      for(j=0;j<P.length;j++){var pp=P[j], fx=pp.x-s.x, fy=pp.y-s.y, ff=fx*fx+fy*fy;
+        if(ff<R_PS*R_PS) line(s.x,s.y,pp.x,pp.y,.28*(1-Math.sqrt(ff)/R_PS)*s.f*alphaOf(pp)*sky)}
+    }
+    // свечение
+    for(i=0;i<L.length;i++){var z=L[i], sz=(z.r*7+6)*(.6+.4*z.f); ctx.globalAlpha=z.f*.85*sky; ctx.drawImage(SPR.white,z.x-sz/2,z.y-sz/2,sz,sz)}
+    for(i=0;i<P.length;i++){var o2=P[i], sz2=o2.s*9; ctx.globalAlpha=alphaOf(o2)*.9*sky; ctx.drawImage(SPR[o2.c],o2.x-sz2/2,o2.y-sz2/2,sz2,sz2)}
+    ctx.globalAlpha=1;
+    // в покое при «уменьшить движение» — засыпаем, когда созвездие догасло
+    if(still&&!L.length&&now-lastMove>FADE){running=false;return}
+    requestAnimationFrame(frame);
+  }
+  function alphaOf(p){var u=p.life/p.max; return Math.max(0,Math.min(1,Math.min(u*6,(1-u)*4)))}
+  // переключение темы: проснуться при возврате в ночь
+  new MutationObserver(function(){wake()}).observe(root,{attributes:true,attributeFilter:['data-theme']});
+  wake();
 })();
 </script>
 </body>

@@ -199,20 +199,30 @@ def sigil(it):
             ).format(outer=outer, ch="".join(chords), nodes=nodes, core=ERA_CORE[it["era"]])
 
 
-def starfield():
-    """Плитка звёздного неба (детерминированная) — data:URI для фона ночи."""
+def star_list():
+    """Звёзды фоновой плитки 640×640 (детерминированно): (x, y, r, яркость)."""
     import random
-    from urllib.parse import quote as q
     rnd = random.Random(1145)
-    stars = []
+    out = []
     for _ in range(210):
         x, y = rnd.uniform(0, 640), rnd.uniform(0, 640)
         r = rnd.choice([0.5, 0.6, 0.75, 0.9, 1.1, 1.4]) if rnd.random() < 0.94 else 1.9
         o = rnd.uniform(0.3, 0.85)
-        stars.append('<circle cx="{:.0f}" cy="{:.0f}" r="{}" fill-opacity="{:.2f}"/>'.format(x, y, r, o))
+        out.append((round(x), round(y), r, round(o, 2)))
+    return out
+
+
+def starfield():
+    """Плитка звёздного неба — data:URI для фона ночи."""
+    from urllib.parse import quote as q
+    stars = ['<circle cx="{}" cy="{}" r="{}" fill-opacity="{:.2f}"/>'.format(x, y, r, o) for x, y, r, o in star_list()]
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" fill="#fff6dc">'
            + "".join(stars) + "</svg>")
     return "url(\"data:image/svg+xml," + q(svg, safe=" =:/.,-") + "\")"
+
+
+def stars_json():
+    return json.dumps([[x, y, r] for x, y, r, _ in star_list()], separators=(",", ":"))
 
 
 def render_item(it, labels):
@@ -413,6 +423,7 @@ def render_index(cat, threads):
                .replace("{{STATS}}", esc(stats))
                .replace("{{SECTION_CSS}}", section_css())
                .replace("{{STARS}}", starfield())
+               .replace("{{STARS_JSON}}", stars_json())
                .replace("{{ERA_CHIPS}}", "".join(era_chips))
                .replace("{{KIND_CHIPS}}", "".join(kind_chips))
                .replace("{{SKY}}", render_sky(cat, threads))
