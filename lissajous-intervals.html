@@ -82,6 +82,7 @@ td.good{color:var(--ph)} td.mid{color:var(--amb)} td.bad{color:var(--rose)}
 .kv div:nth-child(odd){color:var(--muted)}
 footer{max-width:1320px;margin:0 auto;padding:20px 28px 50px;color:var(--muted);font-size:14px}
 .kb-wrap{overflow-x:auto;margin:14px 0 6px;padding-bottom:4px}
+.kbslot{margin-top:18px;padding-top:6px;border-top:1px dashed var(--line2)}
 .kb{position:relative;height:160px;min-width:640px;user-select:none;-webkit-user-select:none;touch-action:none}
 .kb .kw,.kb .kk{position:absolute;top:0;box-sizing:border-box;cursor:pointer;transition:background .06s}
 .kb .kw{height:160px;background:#ebe5d5;border:1px solid #8f887a;border-radius:0 0 7px 7px}
@@ -184,6 +185,8 @@ main{min-width:0}
 <section id="keys">
   <h2><span class="no">♪</span>Клавиатура: сыграть интервал или аккорд</h2>
   <p>Две нажатые клавиши дают плоскую фигуру, три — объёмную; объёмную можно вращать мышью. Нижняя нота — опорная: остальные сравниваются с ней по ближайшему чистому отношению, отсюда целые числа <var>a</var> : <var>b</var> : <var>c</var>. В выбранном строе фигура либо стоит (чистый строй), либо дышит с частотой биений совпадающих гармоник. Играть можно мышью, пальцем или с клавиатуры компьютера: нижний ряд <span class="mono">Z S X D C V G B H N J M</span> — первая октава, верхний <span class="mono">Q 2 W 3 E R 5 T 6 Y 7 U I</span> — вторая.</p>
+  <p class="note" id="kbAway" hidden>Клавиатура сейчас раскрыта в <a href="#chords">разделе 9</a>, у аккордов. <button id="kbBack">Вернуть сюда</button></p>
+  <div id="kbBody">
   <div class="kb-wrap"><div class="kb" id="kb" aria-label="Клавиатура"></div></div>
   <div class="row">
     <label class="chk" title="Нажатие включает и выключает ноту — так собирается аккорд. Без флажка нота звучит, пока клавиша нажата"><input type="checkbox" id="kbLatch" checked>фиксировать нажатые</label>
@@ -216,6 +219,7 @@ main{min-width:0}
       <p class="note" id="kbNote"></p>
     </div>
   </div>
+  </div><!-- /kbBody -->
 </section>
 
 <!-- ============ 1 ============ -->
@@ -389,12 +393,13 @@ main{min-width:0}
         <label class="chk"><input type="checkbox" id="chordSpin" checked>автоповорот</label>
         <label class="chk" title="Проекции кривой на дальние грани куба"><input type="checkbox" id="chordShadow" checked>тени на гранях</label>
         <button id="chordSnd">▶ Звук</button>
-        <button id="chordKb" title="Нажать этот аккорд на клавиатуре (от C4) и перейти к ней">♪ На клавиатуре</button>
+        <button id="chordKb" title="Раскрыть здесь же клавиатуру с этим аккордом (от C4); выбор аккорда в списке нажимает его на клавиатуре">♪ На клавиатуре</button>
       </div>
       <div class="readout" id="chordRO"></div>
       <p class="note">В равномерном строе обе фазы дрейфуют с частотами |<var>b f</var><sub>1</sub> − <var>a f</var><sub>2</sub>| и |<var>c f</var><sub>1</sub> − <var>a f</var><sub>3</sub>| от нижнего тона 220 Гц. Мажорная терция в равномерном строе даёт быстрое «дыхание» клубка, а квинта почти его не трогает. Тени на дальних гранях куба — проекции кривой: обычные двумерные фигуры трёх интервалов внутри аккорда (для мажора это 5:4, 3:2 и 6:5).</p>
     </div>
   </div>
+  <div id="chordKbSlot" class="kbslot" hidden></div>
 </section>
 
 <!-- ============ 10 ============ -->
@@ -1025,7 +1030,8 @@ function chordRO() {
   $('chordRO').innerHTML = [['Отношение', C.r.join(' : ')], ['Частоты, Гц', F.map(f => fmt(f, 1)).join(' · ')], ['Дрейф ψ₁', fmt(d1, 2) + ' Гц'], ['Дрейф ψ₂', fmt(d2, 2) + ' Гц'], ['Высота Тенни (сумма пар)', fmt(Math.log2(a * b / gcd(a, b) / gcd(a, b)) + Math.log2(a * c / gcd(a, c) / gcd(a, c)) + Math.log2(b * c / gcd(b, c) / gcd(b, c)), 2)], ['НОК (период)', String(lcm(lcm(a, b), c))]].map(x => '<div class="ro"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('');
   if (chordSound) Audio.set(chordFreqs());
 }
-chSel.onchange = chordRO; $('chordTuning').onchange = chordRO;
+chSel.onchange = () => { chordRO(); if (kbIsAway()) chordPress(); };
+$('chordTuning').onchange = () => { chordRO(); if (kbIsAway()) chordPress(); };
 const chordOwner = { onLost() { chordSound = false; $('chordSnd').classList.remove('on'); $('chordSnd').textContent = '▶ Звук'; } };
 $('chordSnd').onclick = () => {
   if (chordSound) { Audio.stop(); chordOwner.onLost(); Audio.owner = null; return; }
@@ -1292,15 +1298,34 @@ frames.push(dt => {
   const psi1 = KB.ph[0] + TAU * (F3[1] - b * F3[0] / a) * KB.t, psi2 = KB.ph[1] + TAU * (F3[2] - c * F3[0] / a) * KB.t;
   draw3D(g, w, h, [a, b, c], [psi1, psi2], KB.cam, { shadows: $('kbShadow').checked, label: n3.map(midiName).join(' ') + '  ' + a + ':' + b + ':' + c + '  ' + tl });
 });
-// из раздела 9 — на клавиатуру
-function chordToKeyboard() {
+// из раздела 9: та же клавиатура раскрывается прямо под аккордами (её узлы переносятся
+// в раздел 9 и обратно — один инструмент, одно состояние, без перехода по странице)
+function chordPress() {
   const C = CHORDS[+chSel.value];
   if ($('kbOct').value !== '3') { $('kbOct').value = '3'; KB.startOct = 3; buildKeyboard(); }
   KB.held = new Set(C.e.map(d => 60 + d));
   $('kbTuning').value = $('chordTuning').value === 'just' ? 'just' : 'equal';
   kbChanged();
-  $('keys').scrollIntoView({ behavior: 'smooth' });
 }
+function kbIsAway() { return !$('chordKbSlot').hidden; }
+function kbHome() {
+  if (!kbIsAway()) return;
+  $('keys').appendChild($('kbBody'));
+  $('chordKbSlot').hidden = true;
+  $('kbAway').hidden = true;
+  $('chordKb').textContent = '♪ На клавиатуре';
+}
+function chordToKeyboard() {
+  if (kbIsAway()) { kbHome(); return; }
+  const slot = $('chordKbSlot');
+  slot.appendChild($('kbBody'));
+  slot.hidden = false;
+  $('kbAway').hidden = false;
+  $('chordKb').textContent = '▴ Свернуть клавиатуру';
+  chordPress();
+  slot.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+$('kbBack').onclick = () => { kbHome(); $('keys').scrollIntoView({ behavior: 'smooth' }); };
 buildKeyboard(); kbReadout();
 
 /* ================= 10: harmonograph ================= */
