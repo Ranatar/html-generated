@@ -254,6 +254,33 @@
       .seg.two {
         grid-template-columns: repeat(2, 1fr);
       }
+      .swatches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      .sw {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 2px solid var(--line);
+        cursor: pointer;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+      }
+      .sw.on {
+        border-color: var(--brass);
+        box-shadow: 0 0 0 2px rgba(199, 159, 73, 0.35);
+      }
+      .swatches input[type="color"] {
+        width: 30px;
+        height: 24px;
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: none;
+        cursor: pointer;
+      }
       .pinfo {
         font-family: "IBM Plex Mono", monospace;
         font-size: 10.5px;
@@ -562,6 +589,14 @@
             <div class="btn" data-sheet="s300">300²</div>
           </div>
         </div>
+        <div class="ctl">
+          <label title="Цвет бумаги. Меняется весь лист, рисунок перерисовывается по сохранённым точкам">Бумага <span class="v" id="vPaper"></span></label>
+          <div class="swatches" id="paperSw"></div>
+        </div>
+        <div class="ctl">
+          <label title="Перо, которое стоит в держателе. Смена пера поднимает перо и ставит другое: уже нарисованное остаётся своим цветом, дальше пишет новое. На плоттер каждое перо уходит отдельным слоем">Чернила <span class="v" id="vInk"></span></label>
+          <div class="swatches" id="inkSw"></div>
+        </div>
         <div class="btns">
           <div class="btn" id="bPen" title="Подъёмник: опустить перо на бумагу или поднять">Опустить перо</div>
           <div class="btn" id="bSheet" title="Снять исписанный лист и положить чистый">Новый лист</div>
@@ -723,7 +758,8 @@
    Этап 5: фазовые портреты, полоса разности фаз, κ, миниатюра листа; хор
    маятников, шорох пера и тики; запись WebM со звуком; PNG по dpi, SVG, SVG
    для плоттера. Этап 6: пресеты, JSON и ссылка, перенос в 2D и обратно,
-   мобильная раскладка, формулы.
+   мобильная раскладка, формулы. После: цвет бумаги и смена перьев (цвет
+   чернил), перо помнится в каждой точке; SVG и плоттер — по перьям.
    Единица сцены — миллиметр; ось Y вверх, пол на y = 0, зритель по умолчанию
    смотрит с +Z (спереди), задняя кромка столешницы — со стороны −Z.
    ========================================================================== */
@@ -1136,6 +1172,8 @@
         lever: { L: 590, eB: 200, ideal: false }, // длина до пера от A; высота опоры на Y; модель
         pen: { auto: true, delay: 0, liftAmp: 1, press: 4 }, // автоопускание, задержка, порог подъёма (мм), прижим (г)
         sheet: "A4",
+        paper: "#eee7d6", // цвет бумаги
+        ink: "#1c2436", // цвет чернил пера, которое стоит сейчас
       };
       const P_DEFAULT = JSON.parse(JSON.stringify(P)); // для пресетов и переноса из 2D
 
@@ -1883,6 +1921,7 @@
    ---------------------------------------------------------------------------- */
       MAT.paper = new THREE.MeshStandardMaterial({ color: 0xeee7d6, metalness: 0, roughness: 0.93, envMapIntensity: 0.35 });
       MAT.penBody = new THREE.MeshStandardMaterial({ color: 0x15171b, metalness: 0.2, roughness: 0.45 });
+      MAT.inkBand = new THREE.MeshStandardMaterial({ color: 0x1c2436, metalness: 0.1, roughness: 0.4 });
       MAT.inkLine = new THREE.LineBasicMaterial({ color: 0x1b2740 });
       MAT.ghostLine = new THREE.LineBasicMaterial({ color: 0xc79f49, transparent: true, opacity: 0.4, depthWrite: false });
       const PLATFORM = new THREE.Group(); // площадка: ребёнок верхушки маятника стола
@@ -1921,8 +1960,25 @@
    чернила чуть растекаются — полупрозрачная капля шире линии.
    ========================================================================== */
       const INK_CHUNK = 65536;
-      const INK_COLOR = "#1c2436",
-        PAPER_COLOR = "#eee7d6";
+      // бумага и перья: готовые материалы плюс любой цвет
+      const PAPERS = [
+        ["#f7f4ec", "белая"],
+        ["#eee7d6", "кремовая"],
+        ["#c9a57a", "крафт"],
+        ["#cdd9e3", "голубая"],
+        ["#16171a", "чёрная"],
+      ];
+      const INKS = [
+        ["#1c2436", "тушь"],
+        ["#1d3c8c", "синие"],
+        ["#a52a2a", "красные"],
+        ["#1f5e3a", "зелёные"],
+        ["#6b4423", "сепия"],
+        ["#d4af37", "золотая гелевая"],
+        ["#c8ccd2", "серебряная гелевая"],
+        ["#f4f4ef", "белая гелевая"],
+      ];
+      const isHex = (c) => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c);
       const INK = {
         q: "high", // "high" — плитки 1024² на 4096 по длинной стороне; "eco" — одна 2048²
         pxmm: 1,
@@ -1939,7 +1995,18 @@
         w0: 0.3, // толщина пера, мм
         lastUpload: -1e9,
         stat: { frames: 0, uploads: 0, secFrames: 0, secUploads: 0, perFrame: 0, secT: 0 },
+        pens: [], // перья этого листа: { color, w0 }; номер пера хранится в точке
       };
+      // номер нынешнего пера (цвет + номинальная толщина) в списке перьев листа
+      function inkPenIndex() {
+        let i = INK.pens.findIndex((q) => q.color === P.ink && q.w0 === INK.w0);
+        if (i < 0) {
+          INK.pens.push({ color: P.ink, w0: INK.w0 });
+          i = INK.pens.length - 1;
+        }
+        return i;
+      }
+      const penColorOf = (flags) => (INK.pens[flags >> 4] || { color: P.ink }).color;
       const INK_P = new Float32Array(4),
         INK_Q = new Float32Array(4);
       function inkGet(i, out) {
@@ -1981,7 +2048,7 @@
         c[o] = x;
         c[o + 1] = z;
         c[o + 2] = w;
-        c[o + 3] = flags;
+        c[o + 3] = flags + 16 * inkPenIndex(); // биты 0–1 — флаги, выше — номер пера
         INK.n++;
         return true;
       }
@@ -1998,7 +2065,7 @@
         const g = t.ctx;
         g.setTransform(1, 0, 0, 1, 0, 0);
         g.globalAlpha = 1;
-        g.fillStyle = PAPER_COLOR;
+        g.fillStyle = P.paper;
         g.fillRect(0, 0, t.canvas.width, t.canvas.height);
         t.dirty = true;
       }
@@ -2027,7 +2094,7 @@
             const geo = new THREE.PlaneGeometry(w / INK.pxmm, h / INK.pxmm);
             const uv = geo.attributes.uv;
             for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / T, 1 - ((1 - uv.getY(i)) * h) / T);
-            const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, metalness: 0, roughness: 0.93, envMapIntensity: 0.35 }));
+            const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, color: 0xc4c4c4, metalness: 0, roughness: 0.93, envMapIntensity: 0.35 }) /* бумага под ярким светом не должна выцветать: крафт остаётся крафтом */);
             mesh.rotation.x = -Math.PI / 2;
             mesh.position.set(-W / 2 + (x0 + w / 2) / INK.pxmm, 0, -H / 2 + (y0 + h / 2) / INK.pxmm);
             mesh.receiveShadow = true;
@@ -2041,7 +2108,8 @@
       let DT = INK;
       // путь в пикселях листа → во все плитки, которых касается его рамка
       const _path = [];
-      let _pathW = 0;
+      let _pathW = 0,
+        _pathC = "#000";
       function inkStrokePath() {
         const n = _path.length / 2;
         if (n < 2) return;
@@ -2063,7 +2131,7 @@
           const g = t.ctx;
           g.setTransform(1, 0, 0, 1, -t.x0, -t.y0);
           g.globalAlpha = 1;
-          g.strokeStyle = INK_COLOR;
+          g.strokeStyle = _pathC;
           g.lineWidth = _pathW;
           g.lineCap = "round";
           g.lineJoin = "round";
@@ -2074,13 +2142,13 @@
           t.dirty = true;
         }
       }
-      function inkBlot(x, y, r) {
+      function inkBlot(x, y, r, col) {
         for (const t of DT.tiles) {
           if (x + r < t.x0 || x - r > t.x0 + t.w || y + r < t.y0 || y - r > t.y0 + t.h) continue;
           const g = t.ctx;
           g.setTransform(1, 0, 0, 1, -t.x0, -t.y0);
           g.globalAlpha = 0.14;
-          g.fillStyle = INK_COLOR;
+          g.fillStyle = col;
           g.beginPath();
           g.arc(x, y, r, 0, Math.PI * 2);
           g.fill();
@@ -2088,7 +2156,7 @@
           t.dirty = true;
         }
       }
-      // нарисовать точки [a, b): штрихи одной толщины (с шагом ½ пикселя) — одним путём
+      // нарисовать точки [a, b): штрихи одной толщины (с шагом ½ пикселя) и одного пера — одним путём
       function inkDrawRange(a, b) {
         if (b <= a) return;
         const k = DT.pxmm,
@@ -2101,11 +2169,13 @@
           const px = (INK_P[0] + ox) * k,
             py = (INK_P[1] + oz) * k;
           const wq = Math.max(0.5, Math.round(INK_P[2] * k * 2) / 2);
+          const pc = penColorOf(INK_P[3]);
           if (INK_P[3] & 1) {
             inkStrokePath();
             _path.length = 0;
             _path.push(px, py);
             _pathW = wq;
+            _pathC = pc;
             continue;
           }
           if (_path.length === 0) {
@@ -2113,13 +2183,15 @@
             inkGet(i - 1, INK_Q);
             _path.push((INK_Q[0] + ox) * k, (INK_Q[1] + oz) * k);
             _pathW = wq;
-          } else if (wq !== _pathW) {
+            _pathC = pc;
+          } else if (wq !== _pathW || pc !== _pathC) {
             const lx = _path[_path.length - 2],
               ly = _path[_path.length - 1];
             inkStrokePath();
             _path.length = 0;
             _path.push(lx, ly);
             _pathW = wq;
+            _pathC = pc;
           }
           _path.push(px, py);
         }
@@ -2127,7 +2199,7 @@
         _path.length = 0;
         for (let i = a; i < b; i++) {
           inkGet(i, INK_P);
-          if (INK_P[3] & 2) inkBlot((INK_P[0] + ox) * k, (INK_P[1] + oz) * k, Math.max(1, 1.15 * INK_P[2] * k));
+          if (INK_P[3] & 2) inkBlot((INK_P[0] + ox) * k, (INK_P[1] + oz) * k, Math.max(1, 1.15 * INK_P[2] * k), penColorOf(INK_P[3]));
         }
       }
       function inkFlush() {
@@ -2152,6 +2224,7 @@
         INK.drawn = 0;
         INK.flushes = [];
         INK.chunks = INK.chunks.slice(0, 1);
+        INK.pens = [];
         for (const t of INK.tiles) inkFillPaper(t);
       }
       // заливка изменённых плиток в видеопамять — не чаще 18 (экономно — 10) раз в секунду
@@ -2276,6 +2349,10 @@
         const w = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 10, 22), MAT.brass));
         w.position.y = 80;
         PENG.add(w);
+        // кольцо цвета чернил — видно, какое перо стоит
+        const band = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 7, 18), MAT.inkBand));
+        band.position.y = 18;
+        PENG.add(band);
         // рычажок подъёмника на гильзе
         const lifter = shadowed(new THREE.Mesh(new THREE.BoxGeometry(26, 3, 6), MAT.brass));
         lifter.position.set(-16, 66, 0);
@@ -3615,8 +3692,8 @@
       function buildSVG() {
         const [W, H] = sheetDims();
         const parts = [svgHead(W, H), `<title>Гармонограф в объёме — лист ${SHEETS[P.sheet][2]}</title>`, `<defs><clipPath id="sheet"><rect width="${W}" height="${H}"/></clipPath></defs>`];
-        parts.push(`<rect width="${W}" height="${H}" fill="${PAPER_COLOR}"/>`);
-        parts.push(`<g clip-path="url(#sheet)" fill="none" stroke="${INK_COLOR}" stroke-linecap="round" stroke-linejoin="round">`);
+        parts.push(`<rect width="${W}" height="${H}" fill="${P.paper}"/>`);
+        parts.push(`<g clip-path="url(#sheet)" fill="none" stroke-linecap="round" stroke-linejoin="round">`);
         let paths = 0;
         const blots = [];
         for (const st of inkStrokes()) {
@@ -3624,9 +3701,10 @@
             wq = -1,
             last = null,
             lastOut = null;
+          const col = penColorOf(st[0][3]); // штрих пишется одним пером: смена пера начинает новый
           const flush = () => {
             if (d && d.indexOf("L") > 0) {
-              parts.push(`<path stroke-width="${f2(wq)}" d="${d}"/>`);
+              parts.push(`<path stroke="${col}" stroke-width="${f2(wq)}" d="${d}"/>`);
               paths++;
             }
             d = "";
@@ -3655,8 +3733,8 @@
         }
         parts.push("</g>");
         if (blots.length) {
-          parts.push(`<g clip-path="url(#sheet)" fill="${INK_COLOR}" fill-opacity="0.14">`);
-          for (const b of blots) parts.push(`<circle cx="${f2(b[0])}" cy="${f2(b[1])}" r="${f2(1.15 * b[2])}"/>`);
+          parts.push(`<g clip-path="url(#sheet)" fill-opacity="0.14">`);
+          for (const b of blots) parts.push(`<circle fill="${penColorOf(b[3])}" cx="${f2(b[0])}" cy="${f2(b[1])}" r="${f2(1.15 * b[2])}"/>`);
           parts.push("</g>");
         }
         parts.push("</svg>");
@@ -3665,16 +3743,21 @@
       function buildPlotterSVG() {
         const [W, H] = sheetDims();
         const parts = [svgHead(W, H, ' xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"')];
-        parts.push(`<g inkscape:groupmode="layer" inkscape:label="1 перо ${fmtRu(INK.w0, 2)} мм" id="layer1">`);
+        // каждое перо — свой слой Inkscape (смена пера на плоттере), в порядке первого касания
+        const layers = new Map();
         let paths = 0,
           npts = 0,
           len = 0;
         const inside = (p) => p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H;
         for (const st of inkStrokes()) {
           let run = [];
+          const pen = st[0][3] >> 4,
+            pd = INK.pens[pen] || { color: P.ink, w0: INK.w0 };
+          if (!layers.has(pen)) layers.set(pen, []);
+          const L = layers.get(pen);
           const out = () => {
             if (run.length > 1) {
-              parts.push(`<path d="M${run.map((p) => f2(p[0]) + " " + f2(p[1])).join("L")}" fill="none" stroke="#000000" stroke-width="${INK.w0}" stroke-linecap="round" stroke-linejoin="round"/>`);
+              L.push(`<path d="M${run.map((p) => f2(p[0]) + " " + f2(p[1])).join("L")}" fill="none" stroke="${pd.color}" stroke-width="${pd.w0}" stroke-linecap="round" stroke-linejoin="round"/>`);
               paths++;
               npts += run.length;
             }
@@ -3697,8 +3780,15 @@
           }
           out();
         }
-        parts.push("</g>", "</svg>");
-        return { svg: parts.join("\n"), paths, npts, len };
+        let li = 0;
+        for (const [pen, L] of layers) {
+          if (!L.length) continue;
+          const pd = INK.pens[pen] || { color: P.ink, w0: INK.w0 };
+          li++;
+          parts.push(`<g inkscape:groupmode="layer" inkscape:label="${li} перо ${pd.color} ${fmtRu(pd.w0, 2)} мм" id="layer${li}">`, ...L, "</g>");
+        }
+        parts.push("</svg>");
+        return { svg: parts.join("\n"), paths, npts, len, layers: li };
       }
       function saveSVG(plot) {
         if (!INK.n) {
@@ -3778,6 +3868,8 @@
           lever: { ...P.lever },
           pen: { ...P.pen, w0: INK.w0 },
           sheet: P.sheet,
+          paper: P.paper,
+          ink: P.ink,
         };
       }
       // конфигурация слоя плоской версии, равносильная прибору
@@ -3810,7 +3902,7 @@
           pen: P.pen.press > 0 ? Math.round(((LEV.mu * P.pen.press * 1e-3 * G_MM * 300) / MECH[0].I) * 1e5) / 1e5 : 0,
           pendulums: pends,
           lineWidth: INK.w0,
-          color: { mode: "solid", solid: INK_COLOR, hueStart: 30, hueSpan: 200, sat: 65, light: 60 },
+          color: { mode: "solid", solid: P.ink, hueStart: 30, hueSpan: 200, sat: 65, light: 60 },
           calligraphy: 0.5,
           fade: 0,
           symmetry: { count: 1, mirror: false },
@@ -3820,7 +3912,7 @@
         return {
           app: "harmonograph",
           version: 2,
-          background: PAPER_COLOR,
+          background: P.paper,
           sheet: { format: SHEET_V2[P.sheet] || "A4", orient: P.sheet === "s200" || P.sheet === "s300" ? "portrait" : "landscape", margin: 12, fit: false },
           layers: [{ name: "Гармонограф в объёме", visible: true, opacity: 1, config: v2Config() }],
           device: deviceData(),
@@ -3858,6 +3950,8 @@
         P.pen.press = numIn(pn.press, P.pen.press, 0, 30);
         INK.w0 = numIn(pn.w0, INK.w0, 0.2, 0.5);
         if (SHEETS[d.sheet]) P.sheet = d.sheet;
+        if (isHex(d.paper)) P.paper = d.paper.toLowerCase();
+        if (isHex(d.ink)) P.ink = d.ink.toLowerCase();
       }
       // слой плоской версии → прибор
       function applyV2(data) {
@@ -3893,6 +3987,9 @@
         take(0, px, true);
         take(1, py, false);
         take(2, tab, true);
+        // фон 2D — бумага, сплошной цвет слоя — перо (градиенты и прочие режимы окраски в объёме не бывают)
+        if (isHex(data.background)) P.paper = data.background.toLowerCase();
+        if (cfg.color && cfg.color.mode === "solid" && isHex(cfg.color.solid)) P.ink = cfg.color.solid.toLowerCase();
         const fmt = data.sheet && data.sheet.format;
         P.sheet = fmt === "A5" ? "A5" : fmt === "S200" ? "s200" : fmt === "S300" ? "s300" : "A4";
         refreshMech();
@@ -3934,6 +4031,7 @@
         set("tAuto", P.pen.auto);
         syncSheetSel();
         syncTraceLines();
+        syncColors();
         document.getElementById("levInfo").innerHTML = levInfoHTML();
       }
       function b64enc(s) {
@@ -4028,7 +4126,8 @@
       function applyPreset(id) {
         const pr = PRESETS.find((x) => x.id === id);
         if (!pr) return;
-        Object.assign(P, JSON.parse(JSON.stringify(P_DEFAULT)));
+        const keep = { paper: P.paper, ink: P.ink };
+        Object.assign(P, JSON.parse(JSON.stringify(P_DEFAULT)), keep); // бумага и перо — не часть пресета
         INK.w0 = 0.3;
         pr.set();
         refreshMech();
@@ -4090,6 +4189,63 @@
         poseLever();
         document.getElementById("levInfo").innerHTML = levInfoHTML();
       }
+      /* --- Бумага и перья ---------------------------------------------------------
+         Бумага — цвет всего листа: при смене лист перерисовывается по точкам.
+         Перо — цвет и номинальная толщина; каждая точка помнит своё перо, поэтому
+         смена пера — как на живом приборе: перо поднимают, ставят другое и
+         опускают; нарисованное остаётся своим цветом, плоттер получает слой на перо. */
+      function penSwap() {
+        // новый штрих: следующая точка начнётся с касания новым пером
+        TR.real.last = TR.ideal.last = null;
+        S.pen.px = null;
+        MAT.inkBand.color.set(P.ink).convertSRGBToLinear();
+      }
+      function setPaper(c) {
+        P.paper = c.toLowerCase();
+        inkRedraw();
+        syncColors();
+      }
+      function setInk(c) {
+        c = c.toLowerCase();
+        if (c === P.ink) return;
+        P.ink = c;
+        penSwap();
+        syncColors();
+      }
+      function buildSwatches(id, list, get, set) {
+        const box = document.getElementById(id);
+        box.innerHTML = "";
+        for (const [c, name] of list) {
+          const d = document.createElement("div");
+          d.className = "sw";
+          d.dataset.c = c;
+          d.title = name;
+          d.style.background = c;
+          d.addEventListener("click", () => set(c));
+          box.appendChild(d);
+        }
+        const inp = document.createElement("input");
+        inp.type = "color";
+        inp.title = "Свой цвет";
+        inp.addEventListener("input", () => set(inp.value));
+        box.appendChild(inp);
+      }
+      function colorName(list, c) {
+        const f = list.find((x) => x[0] === c);
+        return f ? f[1] : c;
+      }
+      function syncColors() {
+        for (const [id, c, list, vid] of [
+          ["paperSw", P.paper, PAPERS, "vPaper"],
+          ["inkSw", P.ink, INKS, "vInk"],
+        ]) {
+          const box = document.getElementById(id);
+          box.querySelectorAll(".sw").forEach((d) => d.classList.toggle("on", d.dataset.c === c));
+          box.querySelector("input").value = c;
+          document.getElementById(vid).textContent = colorName(list, c);
+        }
+        MAT.inkBand.color.set(P.ink).convertSRGBToLinear();
+      }
       function initLeverPanel() {
         const bind = (id, vid, get, set, fmt, after) => {
           const el = document.getElementById(id),
@@ -4106,11 +4262,17 @@
             if (after) after();
           });
         };
+        buildSwatches("paperSw", PAPERS, () => P.paper, setPaper);
+        buildSwatches("inkSw", INKS, () => P.ink, setInk);
+        syncColors();
         bind("sLevL", "vLevL", () => P.lever.L, (x) => (P.lever.L = x), (x) => String(x), leverChanged);
         bind("sLevB", "vLevB", () => P.lever.eB, (x) => (P.lever.eB = x), (x) => String(x), leverChanged);
         bind("sPenD", "vPenD", () => P.pen.delay, (x) => (P.pen.delay = x), (x) => fmtRu(x, 1));
         bind("sPenL", "vPenL", () => P.pen.liftAmp, (x) => (P.pen.liftAmp = x), (x) => (x ? fmtRu(x, 1) : "не поднимать"));
-        bind("sPenW", "vPenW", () => INK.w0, (x) => (INK.w0 = x), (x) => fmtRu(x, 2));
+        bind("sPenW", "vPenW", () => INK.w0, (x) => {
+          INK.w0 = x;
+          penSwap(); // другая толщина — другое перо
+        }, (x) => fmtRu(x, 2));
         const syncInkQ = () => document.querySelectorAll("[data-ink]").forEach((b) => b.classList.toggle("on", b.dataset.ink === INK.q));
         document.querySelectorAll("[data-ink]").forEach((b) =>
           b.addEventListener("click", () => {
@@ -4419,6 +4581,9 @@
       window.__penAmp = () => penAmplitude();
       // этап 6
       window.__preset = (id) => applyPreset(id);
+      window.__paper = (c) => setPaper(c);
+      window.__ink2 = (c) => setInk(c);
+      window.__pens = () => INK.pens.slice();
       window.__presets = () => PRESETS.map((p) => p.id);
       window.__comp = () => compositionData();
       window.__shareURL = () => location.href.split("#")[0] + "#h=" + b64enc(JSON.stringify(compositionData()));
