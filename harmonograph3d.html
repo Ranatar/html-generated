@@ -244,6 +244,56 @@
         letter-spacing: 0.3px;
         text-transform: none;
       }
+      .seg.three {
+        grid-template-columns: repeat(3, 1fr);
+        margin-bottom: 10px;
+      }
+      .pinfo {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 10.5px;
+        line-height: 1.6;
+        color: var(--mut);
+        margin: 10px 0 4px;
+      }
+      .pinfo b {
+        color: var(--enamel);
+        font-weight: 500;
+      }
+      .pinfo .bad,
+      #instr .rows .val.bad {
+        color: var(--rec);
+      }
+      select.sel,
+      .row input[type="number"] {
+        padding: 6px 8px;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11px;
+        color: var(--text);
+        background: rgba(20, 26, 32, 0.85);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        outline: none;
+      }
+      select.sel option {
+        background: var(--ink2);
+      }
+      .row {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .row select.sel {
+        flex: 1;
+        min-width: 0;
+      }
+      .row input[type="number"] {
+        width: 44px;
+        text-align: center;
+      }
+      .row .colon {
+        color: var(--mut);
+        font-family: "IBM Plex Mono", monospace;
+      }
       #instr {
         left: 22px;
         bottom: 20px;
@@ -355,9 +405,29 @@
 
       <div id="controls" class="panel">
         <h2>Устройство</h2>
-        <div class="stub" title="Этапы по плану harmonograph3d-plan.md">
-          Рама готова. Маятники с грузами появятся на этапе 1, стол, рычаг и перо — на этапе 2, чернила — на этапе 3.
+        <div class="seg three" id="pSel">
+          <div class="btn on" data-p="0" title="Боковой маятник X: качается вдоль x, ведёт рычаг пера">маятник X</div>
+          <div class="btn" data-p="1" title="Боковой маятник Y: качается вдоль z, второй конец рычага">маятник Y</div>
+          <div class="btn" data-p="2" title="Маятник на кардане под столом с листом">стол</div>
         </div>
+        <div id="pBox"></div>
+
+        <h2 class="next">Общее</h2>
+        <div class="ctl">
+          <label title="Период подвеса с отношением 1:1; цель p:q — частота (p/q)/T₀">Период 1:1, T₀ <span class="v" id="vT0">2</span></label>
+          <input id="sT0" type="range" min="1.2" max="2.05" step="0.01" value="2" />
+        </div>
+        <div class="ctl">
+          <label title="Кулоново трение в подшипниках: θ'' += −μ·sgn θ'. Размах убывает на 4μ/ω² за период, и маятник останавливается за конечное время">Сухое трение в осях μ, рад/с² <span class="v" id="vMu">0</span></label>
+          <input id="sMu" type="range" min="0" max="0.005" step="0.0001" value="0" />
+        </div>
+        <div class="togs">
+          <div class="tog" id="tCorr" title="«Подстроить» ставит груз так, чтобы точным был период при начальном размахе θ₀ (через эллиптический интеграл), а не при малых колебаниях. Для кардана — по малым колебаниям">поправка на размах</div>
+        </div>
+        <div class="btns">
+          <div class="btn" id="bTuneAll" title="Поставить все три груза по их целям p:q">Подстроить все</div>
+        </div>
+        <div class="stub" style="margin-top: 12px">Стол с листом, рычаг и перо появятся на этапе 2, чернила — на этапе 3.</div>
 
         <h2 class="next">Время</h2>
         <div class="ctl">
@@ -365,8 +435,8 @@
           <input id="sSpd" type="range" min="0" max="100" step="1" value="33" />
         </div>
         <div class="btns">
+          <div class="btn primary" id="bRelease" title="Оттянуть все маятники на θ₀ и отпустить (каждый — со своей задержкой)">Отпустить</div>
           <div class="btn" id="bPause">Пауза</div>
-          <div class="btn" id="bReset" title="Обнулить модельное время">Сначала</div>
         </div>
 
         <h2 class="next">Вид</h2>
@@ -380,16 +450,15 @@
         <div class="togs">
           <div class="tog on" id="tSpin">авто-облёт</div>
           <div class="tog on" id="tShadow" title="Мягкие тени; на слабой машине можно выключить">тени</div>
-          <div class="tog on" id="tGhost" title="Пунктирный контур стола с листом и точка пера — где они будут на следующих этапах">контур стола</div>
+          <div class="tog on" id="tGhost" title="Пунктирный контур площадки с листом (едет вместе с маятником стола) и точка пера — где они будут на этапе 2">контур стола</div>
         </div>
       </div>
 
       <div id="instr" class="panel">
         <h2 id="instrHdr"><span>Приборы</span><span id="instrTgl">▾</span></h2>
         <div class="body">
-          <div class="rows">
-            <div class="k">время, с</div>
-            <div class="val" id="rT">—</div>
+          <div class="rows" id="iRows"></div>
+          <div class="rows" style="margin-top: 8px">
             <div class="k" title="Шаг интегрирования постоянный; за кадр делается столько шагов, сколько набежало модельного времени">шаг, шагов за кадр</div>
             <div class="val" id="rSteps">—</div>
             <div class="k">кадров в секунду</div>
@@ -399,7 +468,7 @@
             <div class="k">отрисовка</div>
             <div class="val" id="rDraw">—</div>
           </div>
-          <div class="note">Приборы маятников — размахи, частоты, ближайшая дробь, фазовые портреты — появятся вместе с маятниками.</div>
+          <div class="note">Частота — по последним двум проходам через низ; центы — от частоты малых колебаний. Фазовые портреты и полоса разности фаз — на этапе 5.</div>
         </div>
       </div>
 
@@ -414,8 +483,9 @@
    План: harmonograph3d-plan.md. Схема прибора А: столешница на четырёх ножках,
    в ней три отверстия. Два задних — для боковых маятников X и Y (их верхушки
    поведут рычаг пера), центральное — для кругового маятника на кардане, который
-   несёт стол с листом. Этот этап: сцена, свет, окружение, пол, рама, панели
-   серии, облёт и виды, цикл кадра с постоянным шагом интегрирования.
+   несёт стол с листом. Этап 0: сцена, свет, окружение, пол, рама, панели серии,
+   облёт и виды, цикл кадра с постоянным шагом. Этап 1: составные маятники —
+   стержни, грузы-диски, призмы и кардан, их механика и базовые приборы.
    Единица сцены — миллиметр; ось Y вверх, пол на y = 0, зритель по умолчанию
    смотрит с +Z (спереди), задняя кромка столешницы — со стороны −Z.
    ========================================================================== */
@@ -435,8 +505,8 @@
         legInset: 26, // отступ ножки от края
         apronH: 90, // царга под столешницей
         apronT: 22,
-        stretcherY: 70, // проножки: у самого пола, ниже нижнего положения грузов
-        stretcherH: 46,
+        stretcherY: 26, // проножки: у самого пола — ниже нижнего конца стержней (72 мм)
+        stretcherH: 36,
         holeXY: 64, // ⌀ отверстий под маятники X и Y
         holeTable: 84, // ⌀ отверстия под маятник стола
         // оси маятников в плане. Груз отходит на h·sin θ ≈ 170 мм (h ≈ 1 м, θ = 10°):
@@ -448,17 +518,8 @@
         platformY: 1150 + 160, // ориентировочная высота листа (этап 2)
       };
 
-      /* ----------------------------------------------------------------------------
-   Состояние модели (на этапе 0 — только часы)
-   ---------------------------------------------------------------------------- */
-      const S = { t: 0, running: true, steps: 0 };
       let SPEED = 1;
       let phAccum = 0;
-      function physicsStep(h) {
-        // этап 1: здесь будет RK4 маятников
-        S.t += h;
-        S.steps++;
-      }
 
       /* ----------------------------------------------------------------------------
    THREE: рендерер, сцена, камера (как в clockwork3d и pendulum-wave)
@@ -758,34 +819,565 @@
       }
       buildFrame();
 
-      /* Контур будущего стола с листом и точка пера — ориентир для видов. */
+      /* ============================================================================
+   Маятники (этап 1). Каждый — составной маятник на оси в PIVOT_Y:
+     · стержень — алюминиевая трубка 16×1 мм, ниже оси L1, выше оси L2;
+     · груз — свинцовый диск радиуса R, толщина t = m/(ρπR²), центр на h под осью,
+       плоскость диска горизонтальна, стержень проходит через его центр;
+     · верхушка на высоте e над осью: у X и Y — головка под рычаг пера (этап 2),
+       у стола — кардан и площадка 320 мм с листом.
+   Момент силы тяжести G·g·sin θ, где G = m_w·h + λ(L1² − L2²)/2 − m_top·e (кг·мм),
+   момент инерции I = m_w(h² + R²/4 + t²/12) + λ(L1³ + L2³)/3 + m_top·e² + I_top.
+   Призма (ножевая опора) — одна степень свободы:
+       θ'' = −κ·sin θ − 2d·θ' − μ·sgn θ',  κ = g·G/I.
+   Кардан — две оси: внешнее кольцо поворачивается на α вокруг x, внутренняя ось
+   на β вокруг своей z. Направление стержня к грузу
+       n = (sin β, −cos α·cos β, −sin α·cos β).
+   Тело осесимметрично: I⊥ = I, I_a — момент вокруг стержня. Лагранжиан
+       T = ½[(I⊥cos²β + I_a sin²β)·α'² + I⊥·β'²],  V = −g·G·cos α·cos β
+   даёт
+       A·α'' + A'·α'·β' = −gG·sin α·cos β,         A = I⊥cos²β + I_a sin²β,
+       I⊥·β'' − ½A'·α'² = −gG·cos α·sin β,          A' = 2(I_a − I⊥)·sin β·cos β.
+   Если G ≤ 0, маятник неустойчив и заваливается — до упора стержня в край
+   отверстия столешницы (угол θ_stop), где удар почти неупругий.
+   ========================================================================== */
+      const G_MM = 9806.65; // мм/с²
+      const ROD = { L1: 1100, L2: 150, rOut: 8, rIn: 7, rho: 2.7e-6 }; // кг/мм³
+      const ROD_LAM = Math.PI * (ROD.rOut * ROD.rOut - ROD.rIn * ROD.rIn) * ROD.rho; // кг/мм
+      const LEAD = 11.34e-6; // кг/мм³
+      const WEIGHT_R = 60; // мм
+      const PIVOT_Y = DIM.topY + 22; // ось подвеса над столешницей
+      const EPS_W = 0.002; // рад/с — сглаживание знака в сухом трении
+      const RESTITUTION = 0.15; // удар стержня о край отверстия
+      const PEND_NAMES = ["X", "Y", "стол"];
+      const PEND_POS = [DIM.pendX, DIM.pendY, DIM.pendT];
+      const HOLE_R = [DIM.holeXY / 2, DIM.holeXY / 2, DIM.holeTable / 2];
+      // верхушки: головка под рычаг 0,25 кг; у стола — площадка 0,9 кг (фанера 10 мм
+      // с латунной рамкой) плюс головка кардана 0,15 кг
+      const TOP = [
+        { m: 0.25, e: 150, I: 0, Ia: 0 },
+        { m: 0.25, e: 150, I: 0, Ia: 0 },
+        { m: 1.05, e: 140, I: (0.9 * DIM.platform * DIM.platform) / 12, Ia: (0.9 * DIM.platform * DIM.platform) / 6 },
+      ];
+      const RATIOS = [
+        [1, 1, "унисон"],
+        [9, 8, "б. секунда"],
+        [6, 5, "м. терция"],
+        [5, 4, "б. терция"],
+        [4, 3, "кварта"],
+        [3, 2, "квинта"],
+        [8, 5, "м. секста"],
+        [5, 3, "б. секста"],
+        [7, 4, "гарм. септима"],
+        [2, 1, "октава"],
+      ];
+      const P = {
+        T0: 2, // период подвеса 1:1, с
+        mu: 0, // сухое трение в осях, рад/с²
+        ampCorr: false,
+        pend: [
+          { on: true, susp: "prism", mw: 5, h: 0, p: 3, q: 2, det: 2, th0: 10, dir: 0, push: 0, delay: 0, d: 0.004 },
+          { on: true, susp: "prism", mw: 5, h: 0, p: 1, q: 1, det: 0, th0: 10, dir: 0, push: 0, delay: 0.5, d: 0.004 },
+          { on: true, susp: "cardan", mw: 8, h: 0, p: 1, q: 1, det: 4, th0: 4, dir: 0, push: 1, delay: 0, d: 0.003 },
+        ],
+      };
+
+      function ellipK(k) {
+        let a = 1,
+          b = Math.sqrt(Math.max(0, 1 - k * k));
+        for (let i = 0; i < 30; i++) {
+          const an = 0.5 * (a + b);
+          b = Math.sqrt(a * b);
+          a = an;
+          if (Math.abs(a - b) < 1e-15) break;
+        }
+        return Math.PI / (2 * a);
+      }
+      // T(θ₀)/T(малых колебаний) плоского маятника
+      function ampFactor(th) {
+        const k = Math.sin(th / 2);
+        return k < 1e-9 ? 1 : (2 * ellipK(k)) / Math.PI;
+      }
+      function gcd(a, b) {
+        a = Math.abs(a);
+        b = Math.abs(b);
+        while (b) [a, b] = [b, a % b];
+        return a || 1;
+      }
+      // ближайшая простая дробь a/b (b ≤ maxDen), с предпочтением малых знаменателей
+      function nearestFrac(x, maxDen) {
+        let best = null;
+        for (let b = 1; b <= (maxDen || 12); b++) {
+          const a = Math.max(1, Math.round(x * b));
+          if (gcd(a, b) !== 1) continue;
+          const c = 1200 * Math.log2(x / (a / b));
+          if (!best || Math.abs(c) < Math.abs(best.cents) - 1e-9) best = { a, b, cents: c };
+          if (Math.abs(c) < 50) return { a, b, cents: c };
+        }
+        return best;
+      }
+      function weightThickness(mw) {
+        return mw / (LEAD * Math.PI * WEIGHT_R * WEIGHT_R);
+      }
+      // механические постоянные подвеса i при текущих параметрах
+      function mech(i) {
+        const p = P.pend[i],
+          top = TOP[i];
+        const t = weightThickness(p.mw);
+        const qw = (WEIGHT_R * WEIGHT_R) / 4 + (t * t) / 12;
+        const C = (ROD_LAM * (ROD.L1 * ROD.L1 - ROD.L2 * ROD.L2)) / 2 - top.m * top.e;
+        const I0 = (ROD_LAM * (Math.pow(ROD.L1, 3) + Math.pow(ROD.L2, 3))) / 3 + top.m * top.e * top.e + top.I;
+        const G = p.mw * p.h + C;
+        const I = p.mw * (p.h * p.h + qw) + I0;
+        const Ia =
+          (p.mw * WEIGHT_R * WEIGHT_R) / 2 +
+          (ROD_LAM * (ROD.L1 + ROD.L2) * (ROD.rOut * ROD.rOut + ROD.rIn * ROD.rIn)) / 2 +
+          top.Ia;
+        const kappa = (G_MM * G) / I;
+        const stable = G > 0;
+        const ws = stable ? Math.sqrt(kappa) : 0;
+        const fs = ws / (2 * Math.PI);
+        const th0 = (p.th0 * Math.PI) / 180;
+        // упор: стержень касается нижней кромки отверстия, которая на 22 + topT мм ниже оси
+        const thStop = Math.atan((HOLE_R[i] - ROD.rOut) / (22 + DIM.topT));
+        return {
+          t,
+          qw,
+          C,
+          I0,
+          G,
+          I,
+          Ia,
+          kappa,
+          stable,
+          ws,
+          fs,
+          fa: p.susp === "prism" && stable ? fs / ampFactor(th0) : fs,
+          lEq: stable ? I / G : Infinity,
+          hMin: 40,
+          hMax: ROD.L1 - t / 2 - 10,
+          thStop,
+          th0,
+        };
+      }
+      function targetFreq(i) {
+        const p = P.pend[i];
+        return ((p.p / p.q) * Math.pow(2, p.det / 1200)) / P.T0;
+      }
+      // положение груза h, дающее частоту f (больший корень квадратного уравнения —
+      // обычный «груз внизу»); reachable=false, если частоту получить нельзя
+      function weightForFreq(i, f) {
+        const p = P.pend[i];
+        const M = mech(i);
+        let w = 2 * Math.PI * f;
+        if (P.ampCorr && p.susp === "prism") w *= ampFactor(M.th0);
+        const w2 = w * w;
+        const a = w2 * p.mw,
+          b = -G_MM * p.mw,
+          c = w2 * (p.mw * M.qw + M.I0) - G_MM * M.C;
+        const disc = b * b - 4 * a * c;
+        if (disc < 0) return { h: clampH((-b / (2 * a)), M), reachable: false, why: "быстрее предела" };
+        const h = (-b + Math.sqrt(disc)) / (2 * a);
+        if (h > M.hMax) return { h: M.hMax, reachable: false, why: "медленнее предела" };
+        if (h < M.hMin) return { h: M.hMin, reachable: false, why: "быстрее предела" };
+        return { h, reachable: true };
+      }
+      function clampH(h, M) {
+        return Math.max(M.hMin, Math.min(M.hMax, h));
+      }
+      function tune(i) {
+        const r = weightForFreq(i, targetFreq(i));
+        P.pend[i].h = r.h; // без округления: 0,1 мм груза — это сотые доли цента
+        return r;
+      }
+
+      /* ----------------------------------------------------------------------------
+   Состояние и интегратор
+   ---------------------------------------------------------------------------- */
+      const S = { t: 0, running: true, steps: 0, pend: [] };
+      let MECH = [];
+      function refreshMech() {
+        MECH = [0, 1, 2].map(mech);
+      }
+      // начальное состояние подвеса i: отклонён на θ₀ и (у кардана) подтолкнут поперёк
+      function initPend(i) {
+        const p = P.pend[i],
+          M = MECH[i];
+        const st = { held: p.delay > 0, hit: false, cross: [], lead: 0, a: 0, b: 0, ad: 0, bd: 0, th: 0, om: 0 };
+        const th0 = Math.min(M.th0, M.thStop * 0.999);
+        if (p.susp === "prism") {
+          st.th = th0;
+          st.om = 0;
+        } else {
+          const psi = (p.dir * Math.PI) / 180;
+          // направление стержня, наклонённого на θ₀ к азимуту ψ (0 — к +x)
+          const dx = Math.sin(th0) * Math.cos(psi),
+            dy = -Math.cos(th0),
+            dz = Math.sin(th0) * Math.sin(psi);
+          st.b = Math.asin(dx);
+          st.a = Math.atan2(-dz, -dy);
+          // толчок поперёк отклонения: горизонтальная скорость конца единичного стержня ε·θ₀·ω₀
+          const v = p.push * th0 * (M.ws || 0);
+          const vx = -v * Math.sin(psi),
+            vz = v * Math.cos(psi);
+          const cb = Math.cos(st.b),
+            ca = Math.cos(st.a),
+            sa = Math.sin(st.a),
+            sb = Math.sin(st.b);
+          st.bd = vx / cb;
+          st.ad = (sa * sb * st.bd - vz) / (ca * cb);
+        }
+        st.lead = leadOf(i, st);
+        return st;
+      }
+      function leadOf(i, st) {
+        return P.pend[i].susp === "prism" ? st.th : Math.sin(st.b);
+      }
+      function release() {
+        refreshMech();
+        S.t = 0;
+        S.pend = [0, 1, 2].map(initPend);
+        phAccum = 0;
+      }
+      // производные: s = [θ, θ'] (призма) или [α, β, α', β'] (кардан)
+      function derivPrism(i, th, om) {
+        const M = MECH[i],
+          p = P.pend[i];
+        let acc = -M.kappa * Math.sin(th) - 2 * p.d * om;
+        if (P.mu) acc -= (P.mu * om) / Math.sqrt(om * om + EPS_W * EPS_W);
+        return acc;
+      }
+      function derivCardan(i, a, b, ad, bd, out) {
+        const M = MECH[i],
+          p = P.pend[i];
+        const sb = Math.sin(b),
+          cb = Math.cos(b),
+          sa = Math.sin(a),
+          ca = Math.cos(a);
+        const A = M.I * cb * cb + M.Ia * sb * sb;
+        const Ad = 2 * (M.Ia - M.I) * sb * cb;
+        const gG = G_MM * M.G;
+        let add = (-gG * sa * cb - Ad * ad * bd) / A - 2 * p.d * ad;
+        let bdd = (0.5 * Ad * ad * ad - gG * ca * sb) / M.I - 2 * p.d * bd;
+        if (P.mu) {
+          add -= (P.mu * ad) / Math.sqrt(ad * ad + EPS_W * EPS_W);
+          bdd -= (P.mu * bd) / Math.sqrt(bd * bd + EPS_W * EPS_W);
+        }
+        out[0] = add;
+        out[1] = bdd;
+      }
+      const _k = new Float64Array(8),
+        _o = new Float64Array(2);
+      function stepPend(i, h) {
+        const st = S.pend[i],
+          p = P.pend[i];
+        if (!p.on || st.held) return;
+        if (p.susp === "prism") {
+          const x0 = st.th,
+            v0 = st.om;
+          const a1 = derivPrism(i, x0, v0);
+          const x1 = x0 + 0.5 * h * v0,
+            v1 = v0 + 0.5 * h * a1;
+          const a2 = derivPrism(i, x1, v1);
+          const x2 = x0 + 0.5 * h * v1,
+            v2 = v0 + 0.5 * h * a2;
+          const a3 = derivPrism(i, x2, v2);
+          const x3 = x0 + h * v2,
+            v3 = v0 + h * a3;
+          const a4 = derivPrism(i, x3, v3);
+          st.th = x0 + (h / 6) * (v0 + 2 * v1 + 2 * v2 + v3);
+          st.om = v0 + (h / 6) * (a1 + 2 * a2 + 2 * a3 + a4);
+          const lim = MECH[i].thStop;
+          if (Math.abs(st.th) > lim) {
+            const s = Math.sign(st.th);
+            st.th = s * lim;
+            if (st.om * s > 0) st.om = -RESTITUTION * st.om;
+            st.hit = true;
+          }
+        } else {
+          const a0 = st.a,
+            b0 = st.b,
+            ad0 = st.ad,
+            bd0 = st.bd;
+          derivCardan(i, a0, b0, ad0, bd0, _o);
+          const k1a = _o[0],
+            k1b = _o[1];
+          derivCardan(i, a0 + 0.5 * h * ad0, b0 + 0.5 * h * bd0, ad0 + 0.5 * h * k1a, bd0 + 0.5 * h * k1b, _o);
+          const k2a = _o[0],
+            k2b = _o[1];
+          const ad1 = ad0 + 0.5 * h * k1a,
+            bd1 = bd0 + 0.5 * h * k1b;
+          derivCardan(i, a0 + 0.5 * h * ad1, b0 + 0.5 * h * bd1, ad0 + 0.5 * h * k2a, bd0 + 0.5 * h * k2b, _o);
+          const k3a = _o[0],
+            k3b = _o[1];
+          const ad2 = ad0 + 0.5 * h * k2a,
+            bd2 = bd0 + 0.5 * h * k2b;
+          derivCardan(i, a0 + h * ad2, b0 + h * bd2, ad0 + h * k3a, bd0 + h * k3b, _o);
+          const k4a = _o[0],
+            k4b = _o[1];
+          const ad3 = ad0 + h * k3a,
+            bd3 = bd0 + h * k3b;
+          st.a = a0 + (h / 6) * (ad0 + 2 * ad1 + 2 * ad2 + ad3);
+          st.b = b0 + (h / 6) * (bd0 + 2 * bd1 + 2 * bd2 + bd3);
+          st.ad = ad0 + (h / 6) * (k1a + 2 * k2a + 2 * k3a + k4a);
+          st.bd = bd0 + (h / 6) * (k1b + 2 * k2b + 2 * k3b + k4b);
+          // упор: наклон стержня от вертикали cos τ = cos α·cos β
+          const lim = MECH[i].thStop;
+          const tau = Math.acos(Math.max(-1, Math.min(1, Math.cos(st.a) * Math.cos(st.b))));
+          if (tau > lim) {
+            const k = lim / tau;
+            const outward = st.a * st.ad + st.b * st.bd > 0;
+            st.a *= k;
+            st.b *= k;
+            if (outward) {
+              st.ad *= -RESTITUTION;
+              st.bd *= -RESTITUTION;
+            }
+            st.hit = true;
+          }
+        }
+        // проход через низ «вперёд» — для измерения частоты
+        const ld = leadOf(i, st);
+        if (st.lead < 0 && ld >= 0) {
+          const tc = S.t + h * (-st.lead / (ld - st.lead));
+          st.cross.push(tc);
+          if (st.cross.length > 64) st.cross.shift();
+        }
+        st.lead = ld;
+      }
+      function physicsStep(h) {
+        for (let i = 0; i < 3; i++) {
+          const st = S.pend[i];
+          if (st.held && S.t + h >= P.pend[i].delay) st.held = false;
+          stepPend(i, h);
+        }
+        S.t += h;
+        S.steps++;
+      }
+      // направление стержня к грузу (единичный вектор, мир)
+      function rodDir(i, out) {
+        const st = S.pend[i];
+        if (P.pend[i].susp === "prism") {
+          if (i === 1) out.set(0, -Math.cos(st.th), Math.sin(st.th));
+          // маятник Y качается вдоль z
+          else out.set(Math.sin(st.th), -Math.cos(st.th), 0);
+        } else out.set(Math.sin(st.b), -Math.cos(st.a) * Math.cos(st.b), -Math.sin(st.a) * Math.cos(st.b));
+        return out;
+      }
+      // размах по энергии (точен и для нелинейного маятника), рад
+      function amplitude(i) {
+        const st = S.pend[i],
+          M = MECH[i];
+        if (!M.stable) return NaN;
+        if (P.pend[i].susp === "prism") {
+          const E = 0.5 * st.om * st.om + M.kappa * (1 - Math.cos(st.th));
+          return Math.acos(Math.max(-1, Math.min(1, 1 - E / M.kappa)));
+        }
+        const cb = Math.cos(st.b),
+          sb = Math.sin(st.b);
+        const A = M.I * cb * cb + M.Ia * sb * sb;
+        const Ek = 0.5 * (A * st.ad * st.ad + M.I * st.bd * st.bd);
+        const gG = G_MM * M.G;
+        const V = gG * (1 - Math.cos(st.a) * cb);
+        return Math.acos(Math.max(-1, Math.min(1, 1 - (Ek + V) / gG)));
+      }
+      function measFreq(i) {
+        const c = S.pend[i].cross;
+        if (c.length < 2) return null;
+        return 1 / (c[c.length - 1] - c[c.length - 2]);
+      }
+
+      /* Контур будущей площадки с листом (едет с маятником стола) и точка пера. */
       const GHOST = new THREE.Group();
-      scene.add(GHOST);
-      const PEN = new THREE.Vector3(DIM.pendT.x, DIM.platformY + 2, DIM.pendT.z);
+      const PEN = new THREE.Vector3(DIM.pendT.x, PIVOT_Y + TOP[2].e + 2, DIM.pendT.z);
       (function buildGhost() {
-        const h = DIM.platform / 2,
-          y = DIM.platformY,
-          c = DIM.pendT;
+        const h = DIM.platform / 2;
         const pts = [
-          new THREE.Vector3(c.x - h, y, c.z - h),
-          new THREE.Vector3(c.x + h, y, c.z - h),
-          new THREE.Vector3(c.x + h, y, c.z + h),
-          new THREE.Vector3(c.x - h, y, c.z + h),
-          new THREE.Vector3(c.x - h, y, c.z - h),
+          new THREE.Vector3(-h, 0, -h),
+          new THREE.Vector3(h, 0, -h),
+          new THREE.Vector3(h, 0, h),
+          new THREE.Vector3(-h, 0, h),
+          new THREE.Vector3(-h, 0, -h),
         ];
         const sq = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), MAT.ghost);
         sq.computeLineDistances();
         GHOST.add(sq);
-        const post = new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(c.x, DIM.topY, c.z), new THREE.Vector3(c.x, y, c.z)]),
-          MAT.ghost,
-        );
-        post.computeLineDistances();
-        GHOST.add(post);
-        const dot = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 12), new THREE.MeshBasicMaterial({ color: 0xc79f49 }));
-        dot.position.copy(PEN);
-        GHOST.add(dot);
       })();
+      const PENDOT = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 12), new THREE.MeshBasicMaterial({ color: 0xc79f49 }));
+      PENDOT.position.copy(PEN);
+      scene.add(PENDOT);
+      /* ----------------------------------------------------------------------------
+   Подвесы на сцене. Для каждого маятника группа оси в точке (x, PIVOT_Y, z):
+     призма: неподвижные латунные опоры с V-вырезом + качающаяся группа
+             (стальной нож поперёк плоскости качания, обойма, стержень, груз, верхушка);
+     кардан: неподвижные стойки → внешнее кольцо (поворот α вокруг x) →
+             внутренняя ось (поворот β вокруг z) → стержень, груз, верхушка.
+   Повороты групп берутся прямо из состояния интегратора.
+   ---------------------------------------------------------------------------- */
+      MAT.alu = new THREE.MeshStandardMaterial({ color: 0xc9ced6, metalness: 0.9, roughness: 0.32 });
+      MAT.lead = new THREE.MeshStandardMaterial({ color: 0x1f2226, metalness: 0.45, roughness: 0.68, envMapIntensity: 0.7 }); // цвет в r128 линейный, поэтому темнее, чем кажется по hex
+      MAT.knife = new THREE.MeshStandardMaterial({ color: 0xaab7c4, metalness: 0.98, roughness: 0.18 });
+      function makeRodTexture() {
+        // шкала вдоль стержня: метки через 10 мм, длинные через 50, цифры через 100 (h от оси)
+        const len = ROD.L1 + ROD.L2,
+          H = 4096,
+          W = 128;
+        const c = document.createElement("canvas");
+        c.width = W;
+        c.height = H;
+        const g = c.getContext("2d");
+        g.fillStyle = "#c9ced6";
+        g.fillRect(0, 0, W, H);
+        const yOf = (mmFromTop) => (mmFromTop / len) * H; // сверху холста — верхний конец стержня
+        g.fillStyle = "#2a2f36";
+        for (let h = 0; h <= ROD.L1; h += 10) {
+          const y = yOf(ROD.L2 + h);
+          const big = h % 100 === 0,
+            mid = h % 50 === 0;
+          g.fillRect(0, y - (big ? 2 : 1), big ? W : mid ? W * 0.6 : W * 0.35, big ? 4 : 2);
+          if (big && h > 0) {
+            g.font = "bold 26px IBM Plex Mono, monospace";
+            g.fillText(String(h / 10), W * 0.45, y + 30);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        return tex;
+      }
+      MAT.rod = new THREE.MeshStandardMaterial({ map: makeRodTexture(), metalness: 0.75, roughness: 0.36 });
+
+      const RIG = [];
+      function buildPendulum(i) {
+        if (RIG[i]) {
+          scene.remove(RIG[i].root);
+          RIG[i].root.traverse((o) => o.geometry && o.geometry.dispose());
+        }
+        const p = P.pend[i],
+          pos = PEND_POS[i],
+          top = TOP[i];
+        const root = new THREE.Group();
+        root.position.set(pos.x, PIVOT_Y, pos.z);
+        scene.add(root);
+        const r = { root, swing: null, outer: null, inner: null, weight: null, top: null };
+        // качающаяся часть: стержень, груз, верхушка (общая для обоих подвесов)
+        const body = new THREE.Group();
+        const rod = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(ROD.rOut, ROD.rOut, ROD.L1 + ROD.L2, 20, 1, false), MAT.rod));
+        rod.position.y = (ROD.L2 - ROD.L1) / 2;
+        body.add(rod);
+        const weight = new THREE.Group();
+        const disk = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(WEIGHT_R, WEIGHT_R, 1, 48), MAT.lead));
+        weight.add(disk);
+        const collar = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 1, 24), MAT.brass));
+        weight.add(collar);
+        const index = new THREE.Mesh(new THREE.TorusGeometry(WEIGHT_R + 0.6, 1.2, 6, 64), MAT.brass);
+        index.rotation.x = Math.PI / 2;
+        weight.add(index);
+        weight.userData = { disk, collar };
+        body.add(weight);
+        r.weight = weight;
+        // верхушка
+        if (i < 2) {
+          const head = shadowed(new THREE.Mesh(new THREE.BoxGeometry(34, 26, 34), MAT.brass));
+          head.position.y = top.e;
+          body.add(head);
+          const ball = shadowed(new THREE.Mesh(new THREE.SphereGeometry(9, 20, 14), MAT.knife));
+          ball.position.y = top.e + 20;
+          body.add(ball);
+          r.top = head;
+        } else {
+          const mast = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(22, 26, 22, 32), MAT.brass));
+          mast.position.y = top.e - 14;
+          body.add(mast);
+          r.top = mast;
+          // площадка стола будет на этапе 2; пока её контур едет вместе с маятником
+          GHOST.position.set(0, top.e, 0);
+          body.add(GHOST);
+        }
+        if (p.susp === "prism") {
+          // ось качания: у X — вдоль z, у Y — вдоль x
+          const alongZ = i !== 1;
+          const swing = new THREE.Group();
+          swing.add(body);
+          const knife = shadowed(new THREE.Mesh(new THREE.BoxGeometry(alongZ ? 10 : 110, 12, alongZ ? 110 : 10), MAT.knife));
+          // нож — трёхгранник ребром вниз; лишнее прячет обойма
+          knife.rotation[alongZ ? "z" : "x"] = Math.PI / 4;
+          swing.add(knife);
+          const yoke = shadowed(new THREE.Mesh(new THREE.BoxGeometry(alongZ ? 30 : 46, 40, alongZ ? 46 : 30), MAT.brass));
+          yoke.position.y = 6;
+          swing.add(yoke);
+          root.add(swing);
+          r.swing = swing;
+          // неподвижные опоры с V-вырезом по обе стороны от отверстия
+          for (const s of [-1, 1]) {
+            const blk = shadowed(new THREE.Mesh(new THREE.BoxGeometry(alongZ ? 34 : 22, 22, alongZ ? 22 : 34), MAT.brass));
+            blk.position.set(alongZ ? 0 : s * 50, -11, alongZ ? s * 50 : 0);
+            root.add(blk);
+          }
+        } else {
+          const R = HOLE_R[i] + 8;
+          const outer = new THREE.Group();
+          const ring = shadowed(new THREE.Mesh(new THREE.TorusGeometry(R, 4, 10, 56), MAT.brass));
+          ring.rotation.x = Math.PI / 2;
+          outer.add(ring);
+          // цапфы внешнего кольца вдоль x — в стойках
+          for (const s of [-1, 1]) {
+            const pin = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.5, 22, 12), MAT.knife));
+            pin.rotation.z = Math.PI / 2;
+            pin.position.x = s * (R + 7);
+            outer.add(pin);
+            const post = shadowed(new THREE.Mesh(new THREE.BoxGeometry(14, 34, 18), MAT.brass));
+            post.position.set(s * (R + 16), -5, 0);
+            root.add(post);
+          }
+          const inner = new THREE.Group();
+          // цапфы внутренней оси вдоль z и муфта на стержне
+          for (const s of [-1, 1]) {
+            const pin = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(3, 3, R - 10, 12), MAT.knife));
+            pin.rotation.x = Math.PI / 2;
+            pin.position.z = s * ((R - 10) / 2 + 10);
+            inner.add(pin);
+          }
+          const hub = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(13, 13, 24, 24), MAT.brass));
+          inner.add(hub);
+          inner.add(body);
+          outer.add(inner);
+          root.add(outer);
+          r.outer = outer;
+          r.inner = inner;
+        }
+        RIG[i] = r;
+        root.visible = p.on;
+        poseWeight(i);
+      }
+      function poseWeight(i) {
+        const r = RIG[i],
+          M = MECH[i],
+          p = P.pend[i];
+        r.weight.position.y = -p.h;
+        r.weight.userData.disk.scale.y = M.t;
+        r.weight.userData.collar.scale.y = M.t + 16;
+      }
+      function poseRig() {
+        for (let i = 0; i < 3; i++) {
+          const r = RIG[i],
+            st = S.pend[i];
+          if (!r) continue;
+          r.root.visible = P.pend[i].on;
+          if (P.pend[i].susp === "prism") {
+            // X: поворот вокруг z на θ; Y: вокруг x на −θ (см. rodDir)
+            if (i === 1) r.swing.rotation.x = -st.th;
+            else r.swing.rotation.z = st.th;
+          } else {
+            r.outer.rotation.x = st.a;
+            r.inner.rotation.z = st.b;
+          }
+        }
+      }
+      function buildRig() {
+        for (let i = 0; i < 3; i++) buildPendulum(i);
+        poseRig();
+      }
 
       /* ----------------------------------------------------------------------------
    Самодельный облёт и приближение (как в pendulum-wave) + плавные виды
@@ -816,11 +1408,11 @@
         return (span / 2) / Math.tan(f / 2) * 1.12;
       }
       const VIEWS = {
-        oblique: () => ({ theta: 0.9, phi: 1.18, r: fitRadius(1900), t: [0, 760, 0] }),
+        oblique: () => ({ theta: 0.9, phi: 1.2, r: fitRadius(1950), t: [0, 700, 0] }),
         top: () => ({ theta: Math.PI / 2, phi: 0.03, r: fitRadius(DIM.topW + 120), t: [0, DIM.topY, 0] }),
         along: () => ({ theta: 0.06, phi: 1.5, r: fitRadius(1700), t: [0, 820, 0] }),
         pen: () => ({ theta: Math.PI / 2 + 0.25, phi: 0.62, r: 620, t: [PEN.x, PEN.y, PEN.z], follow: true }),
-        sheet: () => ({ theta: Math.PI / 2, phi: 0.001, r: fitRadius(DIM.platform + 120), t: [DIM.pendT.x, DIM.platformY, DIM.pendT.z] }),
+        sheet: () => ({ theta: Math.PI / 2, phi: 0.001, r: fitRadius(DIM.platform + 120), t: [PEN.x, PEN.y, PEN.z] }),
       };
       let currentView = "oblique";
       function setView(name, instant) {
@@ -979,14 +1571,13 @@
           if (o.material) o.material.needsUpdate = true;
         });
       });
-      tog("tGhost", true, (v) => (GHOST.visible = v));
+      tog("tGhost", true, (v) => {
+        GHOST.visible = v;
+        PENDOT.visible = v;
+      });
       document.getElementById("bPause").addEventListener("click", (e) => {
         S.running = !S.running;
         e.target.textContent = S.running ? "Пауза" : "Пуск";
-      });
-      document.getElementById("bReset").addEventListener("click", () => {
-        S.t = 0;
-        phAccum = 0;
       });
       document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view, false)));
       document.getElementById("instrHdr").addEventListener("click", () => {
@@ -994,6 +1585,240 @@
         el.classList.toggle("collapsed");
         document.getElementById("instrTgl").textContent = el.classList.contains("collapsed") ? "▸" : "▾";
       });
+
+      /* ----------------------------------------------------------------------------
+   Пульт маятников (этап 1): выбор подвеса и его параметры
+   ---------------------------------------------------------------------------- */
+      const fmtRu = (x, d) => x.toFixed(d).replace(".", ",").replace("-", "−");
+      let curPend = 0;
+      function pendInfoHTML(i) {
+        const p = P.pend[i],
+          M = MECH[i];
+        if (!M.stable)
+          return `<span class="bad">неустойчив: момент тяжести ${fmtRu(M.G, 0)} кг·мм ≤ 0 — верхушка перевешивает груз; маятник завалится до упора</span>`;
+        const fr = nearestFrac(M.fs * P.T0, 12);
+        const lines = [
+          `f₀ <b>${fmtRu(M.fs, 4)}</b> Гц` + (p.susp === "prism" ? ` · при θ₀ ${fmtRu(M.fa, 4)}` : "") + ` · ℓ ${fmtRu(M.lEq, 0)} мм`,
+          `к 1:1 (T₀) это ≈ <b>${fr.a}:${fr.b}</b> ${fr.cents >= 0 ? "+" : "−"}${fmtRu(Math.abs(fr.cents), 1)} ц · κ ${fmtRu(M.kappa, 2)} 1/с²`,
+          `груз ${fmtRu(M.t, 0)} мм толщиной · упор при ${fmtRu((M.thStop * 180) / Math.PI, 1)}°`,
+        ];
+        return lines.join("<br>");
+      }
+      function mkCtl(parent, label, tip, min, max, step, get, set, fmt, onChange) {
+        const w = document.createElement("div");
+        w.className = "ctl";
+        w.innerHTML = `<label${tip ? ` title="${tip}"` : ""}>${label} <span class="v"></span></label><input type="range" min="${min}" max="${max}" step="${step}" />`;
+        const v = w.querySelector(".v"),
+          s = w.querySelector("input");
+        const show = () => {
+          s.value = get();
+          v.textContent = fmt(get());
+        };
+        s.addEventListener("input", () => {
+          set(+s.value);
+          v.textContent = fmt(+s.value);
+          if (onChange) onChange();
+        });
+        show();
+        parent.appendChild(w);
+        return { w, s, show };
+      }
+      function renderPendPanel() {
+        const box = document.getElementById("pBox");
+        box.innerHTML = "";
+        document.querySelectorAll("#pSel .btn").forEach((b) => b.classList.toggle("on", +b.dataset.p === curPend));
+        const i = curPend,
+          p = P.pend[i];
+        const info = document.createElement("div");
+        info.className = "pinfo";
+        const refresh = () => {
+          refreshMech();
+          info.innerHTML = pendInfoHTML(i);
+          poseWeight(i);
+          hCtl.s.max = MECH[i].hMax.toFixed(1);
+          hCtl.show();
+        };
+        if (i > 0 || true) {
+          const tg = document.createElement("div");
+          tg.className = "togs";
+          tg.style.marginTop = "0";
+          const t1 = document.createElement("div");
+          t1.className = "tog" + (p.on ? " on" : "");
+          t1.textContent = i === 0 ? "в работе (всегда)" : "в работе";
+          t1.title = i === 0 ? "Маятник X ведёт рычаг пера — он есть всегда" : "Снять маятник с прибора или вернуть";
+          if (i > 0)
+            t1.addEventListener("click", () => {
+              p.on = !p.on;
+              t1.classList.toggle("on", p.on);
+              S.pend[i] = initPend(i);
+              RIG[i].root.visible = p.on;
+            });
+          tg.appendChild(t1);
+          if (i < 2) {
+            for (const [v, lab, tip] of [
+              ["prism", "призма", "Ножевая опора: маятник качается в одной плоскости"],
+              ["cardan", "кардан", "Карданов подвес: маятник может ходить по эллипсу"],
+            ]) {
+              const t = document.createElement("div");
+              t.className = "tog" + (p.susp === v ? " on" : "");
+              t.textContent = lab;
+              t.title = tip;
+              t.addEventListener("click", () => {
+                if (p.susp === v) return;
+                p.susp = v;
+                refreshMech();
+                buildPendulum(i);
+                S.pend[i] = initPend(i);
+                renderPendPanel();
+              });
+              tg.appendChild(t);
+            }
+          }
+          box.appendChild(tg);
+        }
+        box.appendChild(info);
+        mkCtl(box, "Масса груза, кг", "Свинцовый диск ⌀120 мм; толщина растёт с массой", 1, 10, 0.1, () => p.mw, (x) => (p.mw = x), (x) => fmtRu(x, 1), refresh);
+        const hCtl = mkCtl(
+          box,
+          "Груз: h от оси, мм",
+          "Расстояние от оси подвеса до центра груза. Ниже груз — медленнее маятник, но у самой оси частота снова падает: составной маятник быстрее всего при h ≈ 150–250 мм",
+          40,
+          MECH[i].hMax.toFixed(1),
+          0.5,
+          () => p.h,
+          (x) => (p.h = x),
+          (x) => fmtRu(x, 1),
+          refresh,
+        );
+        // цель настройки
+        const row = document.createElement("div");
+        row.className = "ctl";
+        row.innerHTML =
+          '<label title="Куда ставить груз кнопкой «подстроить»: частота (p/q)/T₀ с расстройкой">Цель настройки p : q</label><div class="row"><select class="sel"></select><input type="number" min="1" max="16" step="1" /><span class="colon">:</span><input type="number" min="1" max="16" step="1" /></div>';
+        const sel = row.querySelector("select"),
+          [ip, iq] = row.querySelectorAll("input");
+        sel.innerHTML = '<option value="">интервал…</option>' + RATIOS.map((r) => `<option value="${r[0]}:${r[1]}">${r[0]}:${r[1]} ${r[2]}</option>`).join("");
+        const syncR = () => {
+          ip.value = p.p;
+          iq.value = p.q;
+          const k = p.p + ":" + p.q;
+          sel.value = RATIOS.some((r) => r[0] + ":" + r[1] === k) ? k : "";
+        };
+        syncR();
+        sel.addEventListener("change", () => {
+          if (!sel.value) return;
+          [p.p, p.q] = sel.value.split(":").map(Number);
+          syncR();
+        });
+        const onNum = () => {
+          p.p = Math.max(1, Math.min(16, Math.round(+ip.value || 1)));
+          p.q = Math.max(1, Math.min(16, Math.round(+iq.value || 1)));
+          const k = p.p + ":" + p.q;
+          sel.value = RATIOS.some((r) => r[0] + ":" + r[1] === k) ? k : "";
+        };
+        ip.addEventListener("input", onNum);
+        iq.addEventListener("input", onNum);
+        box.appendChild(row);
+        mkCtl(box, "Расстройка цели, ц", "Сдвиг цели от p:q в центах (1200·log₂)", -50, 50, 0.1, () => p.det, (x) => (p.det = x), (x) => (x > 0 ? "+" : "") + fmtRu(x, 1));
+        const bt = document.createElement("div");
+        bt.className = "btns";
+        bt.innerHTML = '<div class="btn" title="Поставить груз так, чтобы частота малых колебаний (или при θ₀, если включена поправка) была ровно целью">Подстроить груз</div>';
+        bt.firstChild.addEventListener("click", () => {
+          const r = tune(i);
+          refresh();
+          bt.firstChild.textContent = r.reachable ? "Подстроено" : "Недостижимо: " + r.why;
+          setTimeout(() => (bt.firstChild.textContent = "Подстроить груз"), 1600);
+        });
+        box.appendChild(bt);
+        const maxTh = Math.floor((MECH[i].thStop * 180) / Math.PI - 1);
+        mkCtl(box, "Начальный угол θ₀", "Насколько оттянуть маятник перед отпусканием (действует при следующем «Отпустить»)", 0, maxTh, 0.5, () => p.th0, (x) => (p.th0 = x), (x) => fmtRu(x, 1) + "°", () => {
+          refreshMech();
+          info.innerHTML = pendInfoHTML(i);
+        });
+        if (p.susp === "cardan") {
+          mkCtl(box, "Направление отклонения", "Куда оттянут груз: 0° — к +x (вправо), 90° — к зрителю", 0, 360, 1, () => p.dir, (x) => (p.dir = x), (x) => x + "°");
+          mkCtl(box, "Толчок поперёк ε", "Скорость поперёк отклонения при отпускании, в долях кругового движения: 0 — просто отпустить, ±1 — груз пойдёт по кругу", -1, 1, 0.01, () => p.push, (x) => (p.push = x), (x) => fmtRu(x, 2));
+        }
+        mkCtl(box, "Отпустить через, с", "Маятник держат рукой и отпускают позже остальных — так задаётся разность фаз", 0, 10, 0.05, () => p.delay, (x) => (p.delay = x), (x) => fmtRu(x, 2));
+        mkCtl(box, "Затухание d, 1/с", "Вязкое трение: θ'' += −2d·θ', размах убывает как e^(−d·t)", 0, 0.02, 0.0005, () => p.d, (x) => (p.d = x), (x) => fmtRu(x, 4));
+        info.innerHTML = pendInfoHTML(i);
+      }
+      document.querySelectorAll("#pSel .btn").forEach((b) =>
+        b.addEventListener("click", () => {
+          curPend = +b.dataset.p;
+          renderPendPanel();
+        }),
+      );
+      slider("sT0", "vT0", (x) => fmtRu(x, 2) + " с", (x) => {
+        P.T0 = x;
+        refreshMech();
+        renderPendPanel();
+      });
+      slider("sMu", "vMu", (x) => (x ? fmtRu(x, 4) : "нет"), (x) => (P.mu = x));
+      tog("tCorr", false, (v) => {
+        P.ampCorr = v;
+        renderPendPanel();
+      });
+      document.getElementById("bTuneAll").addEventListener("click", () => {
+        const bad = [];
+        for (let i = 0; i < 3; i++) {
+          const r = tune(i);
+          if (!r.reachable) bad.push(PEND_NAMES[i]);
+        }
+        refreshMech();
+        for (let i = 0; i < 3; i++) poseWeight(i);
+        renderPendPanel();
+        const b = document.getElementById("bTuneAll");
+        b.textContent = bad.length ? "Недостижимо: " + bad.join(", ") : "Подстроено";
+        setTimeout(() => (b.textContent = "Подстроить все"), 1600);
+      });
+      document.getElementById("bRelease").addEventListener("click", () => {
+        release();
+        poseRig();
+      });
+
+      /* ----------------------------------------------------------------------------
+   Приборы маятников
+   ---------------------------------------------------------------------------- */
+      function instrRows() {
+        const rows = [["время, с", S.t.toFixed(2), false], ["подвес", "размах · частота", false]];
+        const fNow = [null, null, null];
+        for (let i = 0; i < 3; i++) {
+          const p = P.pend[i],
+            st = S.pend[i],
+            M = MECH[i];
+          const name = PEND_NAMES[i];
+          if (!p.on) {
+            rows.push([name, "снят", false]);
+            continue;
+          }
+          if (!M.stable) {
+            rows.push([name, st.hit ? "неустойчив · лежит на упоре" : "неустойчив · заваливается", true]);
+            continue;
+          }
+          if (st.held) {
+            rows.push([name, "держат до t = " + fmtRu(p.delay, 2) + " с", false]);
+            continue;
+          }
+          const amp = (amplitude(i) * 180) / Math.PI;
+          const f = measFreq(i);
+          fNow[i] = f;
+          let v = "θ " + fmtRu(amp, 2) + "°";
+          if (f) {
+            const dc = 1200 * Math.log2(f / M.fs);
+            v += " · " + fmtRu(f, 4) + " Гц" + (Math.abs(dc) >= 0.05 ? " " + (dc > 0 ? "+" : "−") + fmtRu(Math.abs(dc), 1) + " ц" : "");
+          } else v += " · считаю период…";
+          rows.push([name, v, st.hit]);
+        }
+        if (fNow[0] && fNow[1]) {
+          const r = fNow[0] / fNow[1],
+            fr = nearestFrac(r, 12);
+          rows.push(["X : Y сейчас", fmtRu(r, 5) + " ≈ " + fr.a + ":" + fr.b + " " + (fr.cents >= 0 ? "+" : "−") + fmtRu(Math.abs(fr.cents), 2) + " ц", false]);
+          const dr = Math.abs(fr.b * fNow[0] - fr.a * fNow[1]);
+          rows.push(["поворот фигуры", dr < 1e-6 ? "стоит" : fmtRu(dr * 1000, 2) + " мГц · раз в " + (1 / dr >= 60 ? fmtRu(1 / dr / 60, 1) + " мин" : fmtRu(1 / dr, 1) + " с"), false]);
+        }
+        return rows;
+      }
 
       /* ----------------------------------------------------------------------------
    Приборы (этап 0: часы и замеры кадра)
@@ -1004,13 +1829,15 @@
         HUD.frames++;
         HUD.msSum += cpuMs;
         HUD.stepsFrame = steps;
-        if (HUD.acc < 0.5) return;
+        if (HUD.acc < 0.25) return;
         HUD.fps = HUD.frames / HUD.acc;
         HUD.ms = HUD.msSum / HUD.frames;
         HUD.acc = 0;
         HUD.frames = 0;
         HUD.msSum = 0;
-        document.getElementById("rT").textContent = S.t.toFixed(2);
+        document.getElementById("iRows").innerHTML = instrRows()
+          .map((r) => `<div class="k">${r[0]}</div><div class="val${r[2] ? " bad" : ""}">${r[1]}</div>`)
+          .join("");
         document.getElementById("rSteps").textContent = (H_STEP * 1000).toFixed(0) + " мс · " + HUD.stepsFrame;
         const f = document.getElementById("rFps");
         f.textContent = HUD.fps.toFixed(0);
@@ -1033,6 +1860,12 @@
         }
       });
 
+      // начальная настройка: грузы по целям, отпускание с задержками
+      refreshMech();
+      for (let i = 0; i < 3; i++) tune(i);
+      release();
+      buildRig();
+      renderPendPanel();
       setView("oblique", true);
       setSpin(true);
       applyCamera();
@@ -1057,13 +1890,57 @@
             steps++;
           }
         }
+        poseRig();
         renderer.render(scene, camera);
         updateHUD(wall, performance.now() - t0, steps);
       }
       requestAnimationFrame(animate);
 
       // крючки для проверки из консоли / автоматических прогонов
-      window.__state = () => ({ t: S.t, steps: S.steps, view: currentView, fps: HUD.fps, ms: HUD.ms });
+      window.__state = () => ({
+        t: S.t,
+        steps: S.steps,
+        view: currentView,
+        fps: HUD.fps,
+        ms: HUD.ms,
+        pend: S.pend.map((st, i) => ({ ...st, cross: st.cross.slice(), amp: amplitude(i), f: measFreq(i) })),
+        mech: MECH.map((m) => ({ ...m })),
+        P: JSON.parse(JSON.stringify(P)),
+      });
+      // перескочить вперёд на sec модельных секунд (без отрисовки)
+      window.__advance = (sec) => {
+        const n = Math.round(sec / H_STEP);
+        for (let k = 0; k < n; k++) physicsStep(H_STEP);
+        poseRig();
+      };
+      window.__set = (o, i) => {
+        if (i == null) Object.assign(P, o);
+        else Object.assign(P.pend[i], o);
+        refreshMech();
+        buildRig();
+        renderPendPanel();
+      };
+      window.__tune = (i) => {
+        const r = tune(i);
+        refreshMech();
+        poseWeight(i);
+        return r;
+      };
+      window.__release = () => {
+        release();
+        poseRig();
+      };
+      // направление стержня по сцене (мировые координаты групп) и по физике
+      window.__rodCheck = (i) => {
+        poseRig();
+        scene.updateMatrixWorld(true);
+        const g = RIG[i].weight.parent;
+        const q = new THREE.Quaternion();
+        g.getWorldQuaternion(q);
+        const vs = new THREE.Vector3(0, -1, 0).applyQuaternion(q);
+        const vp = rodDir(i, new THREE.Vector3());
+        return { scene: vs.toArray(), phys: vp.toArray(), err: vs.distanceTo(vp) };
+      };
       window.__view = (name) => setView(name, true);
       window.__pause = (v) => {
         S.running = !v;
