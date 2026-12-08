@@ -1402,6 +1402,7 @@
               <button class="btn" id="btn-loadjson">Загрузить JSON</button>
               <button class="btn" id="btn-rec">● Записать WebM</button>
               <button class="btn" id="btn-share">Скопировать ссылку</button>
+              <button class="btn wide" id="btn-3d" title="Открыть выбранный слой (или текущую настройку) в объёмном гармонографе: маятники станут составными, грузы встанут по p:q, рычаг пера — настоящий. Рисунок будет похож, но не совпадёт">Открыть в 3D</button>
             </div>
             <input
               type="file"
@@ -3336,6 +3337,16 @@
           return false;
         }
       }
+      // в объёмную версию: первым слоем — выбранный, без слоёв — текущая настройка;
+      // harmonograph3d.html читает первый слой и не трогает остальное
+      function openIn3D() {
+        const data = compositionData();
+        const sel = state.layers.find((L) => L.id === state.selectedId);
+        if (sel) data.layers = [layerRecord(sel)];
+        else if (!data.layers.length) data.layers = [{ name: "Текущая настройка", visible: true, opacity: 1, config: JSON.parse(JSON.stringify(state.active)) }];
+        const base = location.href.split("#")[0].replace(/harmonograph\.html$/, "harmonograph3d.html");
+        window.open(base + "#h=" + b64enc(JSON.stringify(data)), "_blank");
+      }
       function copyShareLink() {
         syncHash();
         const url = location.href;
@@ -4146,6 +4157,7 @@
         });
         $("btn-rec").addEventListener("click", toggleRecord);
         $("btn-share").addEventListener("click", copyShareLink);
+        $("btn-3d").addEventListener("click", openIn3D);
         // цвет
         $("sel-cmode").addEventListener("change", (e) => {
           state.active.color.mode = e.target.value;

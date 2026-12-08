@@ -407,24 +407,88 @@
         font-size: 13px;
         line-height: 1.7;
       }
+      .formulas {
+        margin-top: 16px;
+        font-family: Georgia, serif;
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: var(--text);
+      }
+      .formulas summary {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11px;
+        letter-spacing: 2px;
+        color: var(--brass-dim);
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      .formulas p {
+        margin-top: 8px;
+      }
+      .formulas b {
+        color: var(--brass);
+        font-weight: 600;
+      }
+      #mobToggle {
+        display: none;
+      }
       @media (max-width: 760px) {
+        #titlebar {
+          top: 10px;
+          left: 12px;
+        }
+        #titlebar h1 {
+          font-size: 19px;
+        }
+        #titlebar .sub {
+          font-size: 9px;
+          letter-spacing: 2px;
+        }
         #titlebar .tag {
           display: none;
         }
+        /* пульт — выдвижная панель снизу, по кнопке */
         #controls {
           top: auto;
-          bottom: 12px;
-          right: 10px;
-          left: 10px;
+          bottom: 0;
+          right: 0;
+          left: 0;
           width: auto;
-          max-height: 42vh;
+          max-height: 64vh;
+          border-radius: 14px 14px 0 0;
+          transform: translateY(105%);
+          transition: transform 0.25s ease;
+          padding-bottom: 64px;
+        }
+        body.ctlOpen #controls {
+          transform: none;
+        }
+        #mobToggle {
+          display: block;
+          position: fixed;
+          right: 12px;
+          bottom: 12px;
+          z-index: 5;
+          pointer-events: auto;
+          font-family: "IBM Plex Mono", monospace;
+          font-size: 12px;
+          letter-spacing: 1px;
+          padding: 10px 14px;
+          border-radius: 10px;
+          border: 1px solid var(--brass);
+          color: var(--brass);
+          background: rgba(12, 15, 19, 0.9);
+        }
+        #instr .viz canvas {
+          height: 96px;
         }
         #instr {
           left: 10px;
           right: 10px;
           width: auto;
           bottom: auto;
-          top: 78px;
+          top: 64px;
+          max-height: calc(100vh - 140px);
         }
         #hint {
           display: none;
@@ -448,7 +512,10 @@
       </div>
 
       <div id="controls" class="panel">
-        <h2>Устройство</h2>
+        <h2>Пресет</h2>
+        <select class="sel" id="presetSel" style="width: 100%"></select>
+        <div class="pinfo" id="presetTip" style="margin-top: 6px"></div>
+        <h2 class="next">Устройство</h2>
         <div class="seg three" id="pSel">
           <div class="btn on" data-p="0" title="Боковой маятник X: качается вдоль x, ведёт рычаг пера">маятник X</div>
           <div class="btn" data-p="1" title="Боковой маятник Y: качается вдоль z, второй конец рычага">маятник Y</div>
@@ -556,6 +623,17 @@
           <div class="btn" id="bSvgPlot" title="SVG для перьевого плоттера: каждый штрих — один путь, без заливок и прозрачности, толщина = перо, слой Inkscape">плоттер</div>
         </div>
 
+        <h2 class="next">Сохранение и перенос</h2>
+        <div class="btns">
+          <div class="btn" id="bJson" title="Файл JSON в общем формате с плоской версией: слой для 2D плюс блок device с полным состоянием прибора">JSON</div>
+          <div class="btn" id="bLoad" title="Загрузить JSON — свой (состояние до положения грузов) или из плоской версии (грузы ставятся по p:q)">Загрузить</div>
+        </div>
+        <div class="btns">
+          <div class="btn" id="bLink" title="Ссылка с состоянием прибора в адресе (#h=…): открывается с теми же грузами, подвесами, рычагом и листом">Ссылка</div>
+          <div class="btn" id="b2D" title="Открыть ту же настройку в плоской версии (harmonograph.html). Там рычаг идеальный, а фазы вместо задержек: рисунок будет похож, но не совпадёт">Открыть в 2D</div>
+        </div>
+        <input type="file" id="fJson" accept="application/json,.json" style="display: none" />
+
         <h2 class="next">Время</h2>
         <div class="ctl">
           <label title="Во сколько раз модельное время идёт быстрее настоящего">Скорость показа <span class="v" id="vSpd">1×</span></label>
@@ -578,6 +656,18 @@
           <div class="tog on" id="tSpin">авто-облёт</div>
           <div class="tog on" id="tShadow" title="Мягкие тени; на слабой машине можно выключить">тени</div>
         </div>
+        <details class="formulas">
+          <summary>Формулы</summary>
+          <p><b>Составной маятник.</b> Момент тяжести G = m·h + λ(L₁² − L₂²)/2 − m<sub>в</sub>·e, момент инерции I = m(h² + R²/4 + t²/12) + λ(L₁³ + L₂³)/3 + m<sub>в</sub>·e² + I<sub>в</sub>; κ = g·G/I, f₀ = √κ/2π. При G ≤ 0 маятник неустойчив.</p>
+          <p><b>Призма.</b> θ″ = −κ·sin θ − 2d·θ′ − μ·sgn θ′ − (трение пера); период растёт с размахом: T(θ₀) = T₀·2K(sin θ₀/2)/π.</p>
+          <p><b>Кардан.</b> n = (sin β, −cos α cos β, −sin α cos β); A = I·cos²β + I<sub>a</sub>·sin²β; A·α″ + A′·α′β′ = −gG·sin α cos β, I·β″ − ½A′·α′² = −gG·cos α sin β.</p>
+          <p><b>Рычаг.</b> A = ось X − e<sub>A</sub>·n<sub>X</sub>, B = ось Y − e<sub>B</sub>·n<sub>Y</sub>, конец E = A + L·(B − A)/|B − A|; кончик пера — пересечение вертикали через E с плоскостью листа, в координатах листа Rᵀ = Rz(−β)·Rx(−α).</p>
+          <p><b>Идеальный рычаг.</b> Вдоль рычага — ход A, поперёк — (1 − k)·ход A + k·ход B, k = L/|AB|; лист — ход верхушки стола; итог x = Σ ±aᵢ·sin θᵢ.</p>
+          <p><b>Трение пера.</b> F = μ<sub>б</sub>·m<sub>пр</sub>·g против скорости пера по бумаге; момент на маятник Q = −F·(û·∂r/∂q).</p>
+          <p><b>Чернила.</b> w = w₀·(0,8 + 0,7·e<sup>−v/60</sup>), v — скорость пера, мм/с.</p>
+          <p><b>Разность фаз.</b> φ = atan2(q, q′/ω₀), Φ = b·φ<sub>X</sub> − a·φ<sub>Y</sub>, a:b ≈ f<sub>X</sub>/f<sub>Y</sub>; фигура проворачивается с частотой |b·f<sub>X</sub> − a·f<sub>Y</sub>|.</p>
+          <p><b>Звук.</b> Голос маятника — f<sub>зв</sub> = f<sub>баз</sub>·f·T₀.</p>
+        </details>
       </div>
 
       <div id="instr" class="panel">
@@ -610,6 +700,7 @@
         </div>
       </div>
 
+      <div id="mobToggle" class="overlay">☰ Пульт</div>
       <div id="hint" class="overlay">груз: тащить — оттянуть и отпустить · вдоль стержня или с Shift — сдвинуть груз · перо: клик — поднять/опустить<br />фон: тащить — облёт · колесо — приближение · правый клик — сдвиг</div>
     </div>
 
@@ -631,7 +722,8 @@
    сфера кардана), сдвинуть груз по стержню, подъёмник пера; мышь и палец.
    Этап 5: фазовые портреты, полоса разности фаз, κ, миниатюра листа; хор
    маятников, шорох пера и тики; запись WebM со звуком; PNG по dpi, SVG, SVG
-   для плоттера.
+   для плоттера. Этап 6: пресеты, JSON и ссылка, перенос в 2D и обратно,
+   мобильная раскладка, формулы.
    Единица сцены — миллиметр; ось Y вверх, пол на y = 0, зритель по умолчанию
    смотрит с +Z (спереди), задняя кромка столешницы — со стороны −Z.
    ========================================================================== */
@@ -1045,6 +1137,7 @@
         pen: { auto: true, delay: 0, liftAmp: 1, press: 4 }, // автоопускание, задержка, порог подъёма (мм), прижим (г)
         sheet: "A4",
       };
+      const P_DEFAULT = JSON.parse(JSON.stringify(P)); // для пресетов и переноса из 2D
 
       function ellipK(k) {
         let a = 1,
@@ -3629,6 +3722,10 @@
             v = document.getElementById(vid);
           el.value = get();
           v.textContent = fmt(get());
+          SYNC.push(() => {
+            el.value = get();
+            v.textContent = fmt(get());
+          });
           el.addEventListener("input", () => {
             set(+el.value);
             v.textContent = fmt(+el.value);
@@ -3651,6 +3748,319 @@
         document.getElementById("bSvg").addEventListener("click", () => saveSVG(false));
         document.getElementById("bSvgPlot").addEventListener("click", () => saveSVG(true));
         syncRec();
+      }
+
+      /* ============================================================================
+   Этап 6. Пресеты, JSON и ссылка, перенос в 2D и обратно.
+   Формат — общий с harmonograph.html: { app: "harmonograph", version: 2, sheet,
+   layers: [{ config }] } плюс блок device с полным состоянием прибора (массы и
+   положения грузов, подвесы, рычаг, перо, лист). Плоская версия читает layers и
+   не замечает device; объёмная берёт device, а если его нет (пришло из 2D) —
+   строит прибор из первого слоя: грузы ставятся по p:q, рычаг и площадка по
+   умолчанию, фаза φ переводится в задержку отпускания:
+       θ = θ₀·sin(ωt + φ) в 2D  ↔  отпущен из θ₀ при t = d:  φ = 90° − 360°·f·d.
+   В 2D рычаг идеальный, поэтому рисунки похожи, но не совпадают.
+   ========================================================================== */
+      const SYNC = []; // обновить ползунки и переключатели по P
+      const SHEET_V2 = { A5: "A5", A4: "A4", s200: "S200", s300: "S300" };
+      const numIn = (v, def, lo, hi) => {
+        v = +v;
+        if (!isFinite(v)) v = def;
+        return Math.max(lo, Math.min(hi, v));
+      };
+      const mod360 = (x) => ((x % 360) + 360) % 360;
+      function deviceData() {
+        return {
+          pend: P.pend.map((p) => ({ ...p })),
+          T0: P.T0,
+          mu: P.mu,
+          ampCorr: P.ampCorr,
+          lever: { ...P.lever },
+          pen: { ...P.pen, w0: INK.w0 },
+          sheet: P.sheet,
+        };
+      }
+      // конфигурация слоя плоской версии, равносильная прибору
+      function v2Config() {
+        const pends = [];
+        const f = (i) => MECH[i].fs || 1 / P.T0;
+        const base = (i, kind, carrier, arm, flip) => {
+          const p = P.pend[i];
+          // знак: в объёме перо уходит против груза X (верхушка над осью) — это сдвиг фазы на 180°
+          const ph = mod360(90 - 360 * f(i) * p.delay + (flip ? 180 : 0));
+          return { kind, carrier, tune: "ratio", p: p.p, q: p.q, detune: p.det, h: p.h, theta0: p.th0, arm: Math.round(arm * 10) / 10, phase: Math.round(ph * 10) / 10, phase2: 90, ecc: 1, damp: p.d };
+        };
+        const kX = P.pend[0].susp === "prism" ? "x" : "rot";
+        if (P.pend[0].on) pends.push(base(0, kX, "pen", LEV.eA, true));
+        if (P.pend[1].on) pends.push(Object.assign(base(1, P.pend[1].susp === "prism" ? "y" : "rot", "pen", LK.k * P.lever.eB, false), P.pend[1].susp === "prism" ? {} : { ecc: 0 }));
+        if (P.pend[2].on) {
+          const p = P.pend[2];
+          pends.push(Object.assign(base(2, "rot", "table", SHEET_E, true), { ecc: Math.abs(p.push), phase2: p.push >= 0 ? 90 : 270 }));
+        }
+        return {
+          v: 2,
+          model: "phys",
+          T0: P.T0,
+          duration: 420,
+          rotation: 0,
+          ballR: WEIGHT_R,
+          ampCorr: P.ampCorr,
+          dry: P.mu,
+          // трение пера 2D отнесено к плечу 300 мм: μ_пера = F·300/I маятника X
+          pen: P.pen.press > 0 ? Math.round(((LEV.mu * P.pen.press * 1e-3 * G_MM * 300) / MECH[0].I) * 1e5) / 1e5 : 0,
+          pendulums: pends,
+          lineWidth: INK.w0,
+          color: { mode: "solid", solid: INK_COLOR, hueStart: 30, hueSpan: 200, sat: 65, light: 60 },
+          calligraphy: 0.5,
+          fade: 0,
+          symmetry: { count: 1, mirror: false },
+        };
+      }
+      function compositionData() {
+        return {
+          app: "harmonograph",
+          version: 2,
+          background: PAPER_COLOR,
+          sheet: { format: SHEET_V2[P.sheet] || "A4", orient: P.sheet === "s200" || P.sheet === "s300" ? "portrait" : "landscape", margin: 12, fit: false },
+          layers: [{ name: "Гармонограф в объёме", visible: true, opacity: 1, config: v2Config() }],
+          device: deviceData(),
+        };
+      }
+      function applyDevice(d) {
+        const susp = (v) => (v === "cardan" ? "cardan" : "prism");
+        (Array.isArray(d.pend) ? d.pend : []).slice(0, 3).forEach((q, i) => {
+          if (!q || typeof q !== "object") return;
+          const p = P.pend[i];
+          p.on = i === 0 ? true : q.on !== false;
+          p.susp = i === 2 ? "cardan" : susp(q.susp);
+          p.mw = numIn(q.mw, p.mw, 1, 10);
+          p.h = numIn(q.h, p.h, 40, ROD.L1);
+          p.p = Math.round(numIn(q.p, p.p, 1, 16));
+          p.q = Math.round(numIn(q.q, p.q, 1, 16));
+          p.det = numIn(q.det, p.det, -50, 50);
+          p.th0 = numIn(q.th0, p.th0, 0, 34);
+          p.dir = numIn(q.dir, p.dir, 0, 360);
+          p.push = numIn(q.push, p.push, -1, 1);
+          p.delay = numIn(q.delay, p.delay, 0, 10);
+          p.d = numIn(q.d, p.d, 0, 0.3);
+        });
+        P.T0 = numIn(d.T0, P.T0, 1.2, 2.05);
+        P.mu = numIn(d.mu, P.mu, 0, 0.005);
+        P.ampCorr = !!d.ampCorr;
+        const lv = d.lever || {};
+        P.lever.L = numIn(lv.L, P.lever.L, 520, 660);
+        P.lever.eB = numIn(lv.eB, P.lever.eB, 160, 260);
+        P.lever.ideal = !!lv.ideal;
+        const pn = d.pen || {};
+        P.pen.auto = pn.auto !== false;
+        P.pen.delay = numIn(pn.delay, P.pen.delay, 0, 20);
+        P.pen.liftAmp = numIn(pn.liftAmp, P.pen.liftAmp, 0, 10);
+        P.pen.press = numIn(pn.press, P.pen.press, 0, 30);
+        INK.w0 = numIn(pn.w0, INK.w0, 0.2, 0.5);
+        if (SHEETS[d.sheet]) P.sheet = d.sheet;
+      }
+      // слой плоской версии → прибор
+      function applyV2(data) {
+        const cfg = data.layers && data.layers[0] && data.layers[0].config;
+        if (!cfg || !Array.isArray(cfg.pendulums)) return false;
+        Object.assign(P, JSON.parse(JSON.stringify(P_DEFAULT)));
+        P.T0 = numIn(cfg.T0, 2, 1.2, 2.05);
+        P.mu = numIn(cfg.dry, 0, 0, 0.005);
+        P.ampCorr = !!cfg.ampCorr;
+        INK.w0 = numIn(cfg.lineWidth, 0.3, 0.2, 0.5);
+        const pens = cfg.pendulums.filter((q) => q && q.carrier !== "table");
+        const tab = cfg.pendulums.find((q) => q && q.carrier === "table" && q.kind === "rot");
+        const px = pens.find((q) => q.kind === "x") || pens.find((q) => q.kind === "rot");
+        const py = pens.find((q) => q.kind === "y" && q !== px) || pens.find((q) => q.kind === "rot" && q !== px);
+        const take = (i, q, flip) => {
+          const p = P.pend[i];
+          if (!q) {
+            p.on = i === 0;
+            return;
+          }
+          p.on = true;
+          if (i < 2) p.susp = q.kind === "rot" ? "cardan" : "prism";
+          p.p = Math.round(numIn(q.p, 1, 1, 16));
+          p.q = Math.round(numIn(q.q, 1, 1, 16));
+          p.det = numIn(q.detune, 0, -50, 50);
+          p.th0 = numIn(q.theta0, 10, 0, 30);
+          p.d = numIn(q.damp, 0.004, 0, 0.3);
+          if (i === 2 || q.kind === "rot") p.push = q.ecc == null ? 1 : numIn(q.ecc, 1, 0, 1) * (mod360(q.phase2 || 90) > 180 ? -1 : 1);
+          // задержка из фазы: φ = 90° − 360°·f·d (+180°, где в объёме знак обратный)
+          const fT = ((p.p / p.q) * Math.pow(2, p.det / 1200)) / P.T0;
+          p.delay = Math.round((mod360(90 + (flip ? 180 : 0) - numIn(q.phase, 0, 0, 360)) / 360 / fT) * 1000) / 1000;
+        };
+        take(0, px, true);
+        take(1, py, false);
+        take(2, tab, true);
+        const fmt = data.sheet && data.sheet.format;
+        P.sheet = fmt === "A5" ? "A5" : fmt === "S200" ? "s200" : fmt === "S300" ? "s300" : "A4";
+        refreshMech();
+        for (let i = 0; i < 3; i++) tune(i);
+        return true;
+      }
+      function applyData(data) {
+        if (!data || data.app !== "harmonograph") return false;
+        if (data.device) {
+          applyDevice(data.device);
+          return true;
+        }
+        return applyV2(data);
+      }
+      // после смены состояния целиком: механика, сцена, лист, пульт
+      function rebuildAll() {
+        refreshMech();
+        refreshLever();
+        buildRig();
+        buildSheet();
+        clearSheet();
+        release();
+        poseRig();
+        poseLever();
+        renderPendPanel();
+        syncControls();
+      }
+      function syncControls() {
+        for (const f of SYNC) f();
+        const sT = document.getElementById("sT0");
+        sT.value = P.T0;
+        document.getElementById("vT0").textContent = fmtRu(P.T0, 2) + " с";
+        const sM = document.getElementById("sMu");
+        sM.value = P.mu;
+        document.getElementById("vMu").textContent = P.mu ? fmtRu(P.mu, 4) : "нет";
+        const set = (id, v) => document.getElementById(id).classList.toggle("on", !!v);
+        set("tCorr", P.ampCorr);
+        set("tIdeal", P.lever.ideal);
+        set("tAuto", P.pen.auto);
+        syncSheetSel();
+        syncTraceLines();
+        document.getElementById("levInfo").innerHTML = levInfoHTML();
+      }
+      function b64enc(s) {
+        return btoa(unescape(encodeURIComponent(s)));
+      }
+      function b64dec(s) {
+        return decodeURIComponent(escape(atob(s)));
+      }
+      function shareURL(page) {
+        return (page || location.pathname) + "#h=" + b64enc(JSON.stringify(compositionData()));
+      }
+      function readHash() {
+        const m = (location.hash || "").match(/^#?h=(.+)$/);
+        if (!m) return null;
+        try {
+          return JSON.parse(b64dec(m[1]));
+        } catch (e) {
+          return null;
+        }
+      }
+      function copyLink() {
+        const url = location.href.split("#")[0] + "#h=" + b64enc(JSON.stringify(compositionData()));
+        history.replaceState(null, "", url);
+        const done = () => flash("bLink", "Скопировано");
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => prompt("Скопируйте ссылку:", url));
+        else prompt("Скопируйте ссылку:", url);
+      }
+      function open2D() {
+        const base = location.href.split("#")[0].replace(/harmonograph3d\.html$/, "harmonograph.html");
+        window.open(base + "#h=" + b64enc(JSON.stringify(compositionData())), "_blank");
+      }
+      function loadJSONFile(file) {
+        const r = new FileReader();
+        r.onload = () => {
+          let data = null;
+          try {
+            data = JSON.parse(r.result);
+          } catch (e) {}
+          if (applyData(data)) {
+            rebuildAll();
+            flash("bLoad", data.device ? "Загружено" : "Из 2D: грузы по p:q");
+          } else flash("bLoad", "Не гармонограф");
+        };
+        r.readAsText(file);
+      }
+
+      /* --- Пресеты ---------------------------------------------------------------
+         Каждый — правка состояния по умолчанию; грузы ставятся по целям p:q. Все,
+         кроме «опрокидывания», рисуют без предупреждений: перо на листе, стержни не
+         бьются об упор, маятники устойчивы. */
+      const PRESETS = [
+        { id: "fifth", name: "Квинта 3:2", tip: "X 3:2 с расстройкой +2 ц, Y 1:1 на четверть периода позже, стол — малый круг: фигура медленно проворачивается", set: () => {} },
+        {
+          id: "octave",
+          name: "Октава 2:1",
+          tip: "X 2:1 с расстройкой +1 ц: восьмёрка-«бабочка», которая проворачивается раз в несколько минут",
+          set: () => {
+            Object.assign(P.pend[0], { p: 2, q: 1, det: 1, th0: 9, delay: 0 });
+            Object.assign(P.pend[1], { p: 1, q: 1, det: 0, th0: 7, delay: 0.25 });
+            Object.assign(P.pend[2], { th0: 3, det: 3 });
+          },
+        },
+        {
+          id: "rosette",
+          name: "Розетка",
+          tip: "Перо ходит по кругу (X и Y в унисон со сдвигом в четверть периода), стол — по кругу навстречу и чуть быстрее: эллипс медленно поворачивается, и петли складываются в розетку",
+          set: () => {
+            Object.assign(P.pend[0], { p: 1, q: 1, det: 0, th0: 7, delay: 0 });
+            Object.assign(P.pend[1], { p: 1, q: 1, det: 0, th0: 4, delay: 0.5 });
+            Object.assign(P.pend[2], { p: 1, q: 1, det: 30, th0: 9, push: -1, dir: 0, d: 0.003 }); // стол по кругу навстречу перу
+          },
+        },
+        {
+          id: "dry",
+          name: "Сухое трение",
+          tip: "Квинта почти без вязкого затухания, но с сухим трением в осях: размах убывает линейно, витки идут через равные промежутки, и рисунок обрывается за конечное время",
+          set: () => {
+            P.mu = 0.0015;
+            for (let i = 0; i < 3; i++) P.pend[i].d = 0.0005;
+          },
+        },
+        {
+          id: "topple",
+          name: "Опрокидывание",
+          tip: "Груз стола 1 кг у самой оси: тяжёлая площадка над осью перевешивает, маятник неустойчив и заваливается до упора — как на живом приборе",
+          tuneSkip: [2],
+          set: () => {
+            Object.assign(P.pend[2], { mw: 1, h: 40, th0: 2, push: 0 });
+          },
+        },
+      ];
+      function applyPreset(id) {
+        const pr = PRESETS.find((x) => x.id === id);
+        if (!pr) return;
+        Object.assign(P, JSON.parse(JSON.stringify(P_DEFAULT)));
+        INK.w0 = 0.3;
+        pr.set();
+        refreshMech();
+        for (let i = 0; i < 3; i++) if (!(pr.tuneSkip || []).includes(i)) tune(i);
+        rebuildAll();
+      }
+      function initStage6Panel() {
+        const sel = document.getElementById("presetSel");
+        sel.innerHTML = '<option value="">пресет…</option>' + PRESETS.map((p) => `<option value="${p.id}" title="${p.tip}">${p.name}</option>`).join("");
+        sel.addEventListener("change", () => {
+          if (!sel.value) return;
+          applyPreset(sel.value);
+          const pr = PRESETS.find((x) => x.id === sel.value);
+          document.getElementById("presetTip").textContent = pr.tip;
+        });
+        document.getElementById("bJson").addEventListener("click", () =>
+          downloadBlob(new Blob([JSON.stringify(compositionData(), null, 2)], { type: "application/json" }), "harmonograph3d.json"),
+        );
+        const file = document.getElementById("fJson");
+        document.getElementById("bLoad").addEventListener("click", () => file.click());
+        file.addEventListener("change", () => {
+          if (file.files[0]) loadJSONFile(file.files[0]);
+          file.value = "";
+        });
+        document.getElementById("bLink").addEventListener("click", copyLink);
+        document.getElementById("b2D").addEventListener("click", open2D);
+        // мобильная раскладка: пульт — выдвижная панель
+        const mt = document.getElementById("mobToggle");
+        mt.addEventListener("click", () => {
+          document.body.classList.toggle("ctlOpen");
+          mt.textContent = document.body.classList.contains("ctlOpen") ? "✕ Пульт" : "☰ Пульт";
+        });
       }
 
       /* ----------------------------------------------------------------------------
@@ -3686,6 +4096,10 @@
             v = document.getElementById(vid);
           el.value = get();
           v.textContent = fmt(get());
+          SYNC.push(() => {
+            el.value = get();
+            v.textContent = fmt(get());
+          });
           el.addEventListener("input", () => {
             set(+el.value);
             v.textContent = fmt(+el.value);
@@ -3870,13 +4284,21 @@
       // начальная настройка: грузы по целям, отпускание с задержками
       refreshMech();
       refreshLever();
-      for (let i = 0; i < 3; i++) tune(i);
+      // состояние из ссылки (#h=…): своё — до положения грузов, из 2D — грузы по p:q
+      const HASH_DATA = readHash();
+      const fromHash = !!(HASH_DATA && applyData(HASH_DATA));
+      if (fromHash) {
+        refreshMech();
+        refreshLever();
+      } else for (let i = 0; i < 3; i++) tune(i);
       buildSheet();
       release();
       buildRig();
       renderPendPanel();
       initLeverPanel();
       initStage5Panel();
+      initStage6Panel();
+      syncControls();
       // на узком экране приборы свёрнуты, чтобы не заслонять пульт (раскладка — этап 6)
       if (innerWidth < 760) {
         document.getElementById("instr").classList.add("collapsed");
@@ -3995,6 +4417,16 @@
         clearSheet();
       };
       window.__penAmp = () => penAmplitude();
+      // этап 6
+      window.__preset = (id) => applyPreset(id);
+      window.__presets = () => PRESETS.map((p) => p.id);
+      window.__comp = () => compositionData();
+      window.__shareURL = () => location.href.split("#")[0] + "#h=" + b64enc(JSON.stringify(compositionData()));
+      window.__applyData = (d) => {
+        const ok = applyData(d);
+        if (ok) rebuildAll();
+        return ok;
+      };
       // этап 5
       window.__noDownload = false;
       window.__svg = (plot) => (plot ? buildPlotterSVG() : buildSVG());
