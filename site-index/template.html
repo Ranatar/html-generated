@@ -446,13 +446,17 @@ footer code{font:12.5px var(--mono)}
     var tx0=Math.floor((mx-R_LIT)/TILE), tx1=Math.floor((mx+R_LIT)/TILE), ty0=Math.floor((my-R_LIT)/TILE), ty1=Math.floor((my+R_LIT)/TILE);
     for(var tx=tx0;tx<=tx1;tx++) for(var ty=ty0;ty<=ty1;ty++) for(var i=0;i<STARS.length;i++){
       var s=STARS[i], x=s[0]+tx*TILE, y=s[1]+ty*TILE, dx=x-mx, dy=y-my;
-      if(dx*dx+dy*dy<R_LIT*R_LIT){var k=i+':'+tx+':'+ty, o=lit[k]; if(o) o.t=now; else lit[k]={x:x,y:y,r:s[2],t:now}}
+      if(dx*dx+dy*dy<R_LIT*R_LIT&&!inSky(x,y,12)){var k=i+':'+tx+':'+ty, o=lit[k]; if(o) o.t=now; else lit[k]={x:x,y:y,r:s[2],t:now}}
     }
   }
   // Карта экрана, где лежит текст: ячейки 12 px; над ними всё рисуется в TEXT_DIM раз слабее.
   var CELL=12, GW=0, GH=0, MASK=null, maskDirty=true, maskAt=0;
   var TEXTY='.item,nav.toc a,.sec h2,.sec .intro,header.top h1,header.top .sub,header.top .stats,.emblem,.chip,.axis .lab,.bar,footer,.sky-legend,.sky-tools,.sky-tip';
+  var SKY=null; // {x,y,r} — круг карты неба, пока открыт вид «небо»
   function buildMask(){
+    SKY=null;
+    if(document.body.classList.contains('sky-mode')){var sb=document.getElementById('skybox');
+      if(sb){var q=sb.getBoundingClientRect(); if(q.width) SKY={x:q.left+q.width/2,y:q.top+q.height/2,r:q.width/2*(1000/1080)}}}
     GW=Math.ceil(W/CELL)+1; GH=Math.ceil(H/CELL)+1; MASK=new Uint8Array(GW*GH);
     var els=document.querySelectorAll(TEXTY);
     for(var i=0;i<els.length;i++){var r=els[i].getBoundingClientRect();
@@ -462,7 +466,8 @@ footer code{font:12.5px var(--mono)}
     }
     maskDirty=false;
   }
-  function dimAt(x,y){if(!MASK) return 1; var cx=(x/CELL)|0, cy=(y/CELL)|0; if(cx<0||cy<0||cx>=GW||cy>=GH) return 1; return MASK[cy*GW+cx]?TEXT_DIM:1}
+  function inSky(x,y,pad){if(!SKY) return false; var dx=x-SKY.x, dy=y-SKY.y, r=SKY.r+(pad||0); return dx*dx+dy*dy<r*r}
+  function dimAt(x,y){if(inSky(x,y,0)) return 0; if(!MASK) return 1; var cx=(x/CELL)|0, cy=(y/CELL)|0; if(cx<0||cy<0||cx>=GW||cy>=GH) return 1; return MASK[cy*GW+cx]?TEXT_DIM:1}
   function dimLine(x1,y1,x2,y2){return Math.min(dimAt(x1,y1),dimAt(x2,y2),dimAt((x1+x2)/2,(y1+y2)/2))}
   ['scroll','resize','click','input','keyup'].forEach(function(ev){addEventListener(ev,function(){maskDirty=true;wake()},{passive:true})});
   function line(x1,y1,x2,y2,a){a*=dimLine(x1,y1,x2,y2); if(a<.01) return; ctx.globalAlpha=a;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
@@ -509,7 +514,7 @@ footer code{font:12.5px var(--mono)}
     }
     // свечение
     for(i=0;i<L.length;i++){var z=L[i], sz=(z.r*7+6)*(.6+.4*z.f); ctx.globalAlpha=z.f*.85*sky*dimAt(z.x,z.y); ctx.drawImage(SPR.white,z.x-sz/2,z.y-sz/2,sz,sz)}
-    for(i=0;i<P.length;i++){var o2=P[i], sz2=o2.s*9; ctx.globalAlpha=alphaOf(o2)*.9*sky*(dimAt(o2.x,o2.y)<1?.45:1); ctx.drawImage(SPR[o2.c],o2.x-sz2/2,o2.y-sz2/2,sz2,sz2)}
+    for(i=0;i<P.length;i++){var o2=P[i], sz2=o2.s*9; var dm=dimAt(o2.x,o2.y); if(dm===0) continue; ctx.globalAlpha=alphaOf(o2)*.9*sky*(dm<1?.45:1); ctx.drawImage(SPR[o2.c],o2.x-sz2/2,o2.y-sz2/2,sz2,sz2)}
     ctx.globalAlpha=1;
     // в покое при «уменьшить движение» — засыпаем, когда созвездие догасло
     if(still&&!L.length&&now-lastMove>FADE){running=false;return}
