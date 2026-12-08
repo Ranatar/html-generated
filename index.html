@@ -481,7 +481,7 @@ footer code{font:12.5px var(--mono)}
   var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   var W=0,H=0,dpr=1;
   function resize(){dpr=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
-  resize(); addEventListener('resize',function(){resize();seed()});
+  resize(); addEventListener('resize',function(){resize();seed();maskDirty=true});
   // свечение — заранее нарисованные спрайты, без shadowBlur
   function sprite(rgb){var c=document.createElement('canvas');c.width=c.height=64;var g=c.getContext('2d');
     var gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba('+rgb+',1)');gr.addColorStop(.18,'rgba('+rgb+',.75)');
@@ -502,7 +502,7 @@ footer code{font:12.5px var(--mono)}
   seed(); P.forEach(function(p){p.life=p.ph*p.max});
   // звёзды у курсора: ключ — номер звезды и плитка
   var lit={};
-  var R_LIT=170, R_LINK=125, R_PP=105, R_PS=95, FADE=1400;
+  var R_LIT=95, R_LINK=90, R_PP=95, R_PS=70, FADE=1200, R_PULL=110, TEXT_DIM=.22;
   function litStars(now){
     if(mx<-1e3) return;
     var tx0=Math.floor((mx-R_LIT)/TILE), tx1=Math.floor((mx+R_LIT)/TILE), ty0=Math.floor((my-R_LIT)/TILE), ty1=Math.floor((my+R_LIT)/TILE);
@@ -511,13 +511,30 @@ footer code{font:12.5px var(--mono)}
       if(dx*dx+dy*dy<R_LIT*R_LIT){var k=i+':'+tx+':'+ty, o=lit[k]; if(o) o.t=now; else lit[k]={x:x,y:y,r:s[2],t:now}}
     }
   }
-  function line(x1,y1,x2,y2,a){ctx.globalAlpha=a;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+  // Карта экрана, где лежит текст: ячейки 12 px; над ними всё рисуется в TEXT_DIM раз слабее.
+  var CELL=12, GW=0, GH=0, MASK=null, maskDirty=true, maskAt=0;
+  var TEXTY='.item,nav.toc a,.sec h2,.sec .intro,header.top h1,header.top .sub,header.top .stats,.emblem,.chip,.axis .lab,.bar,footer,.sky-legend,.sky-tools,.sky-tip';
+  function buildMask(){
+    GW=Math.ceil(W/CELL)+1; GH=Math.ceil(H/CELL)+1; MASK=new Uint8Array(GW*GH);
+    var els=document.querySelectorAll(TEXTY);
+    for(var i=0;i<els.length;i++){var r=els[i].getBoundingClientRect();
+      if(r.bottom<0||r.top>H||r.right<0||r.left>W||r.width===0) continue;
+      var x0=Math.max(0,(r.left/CELL)|0), x1=Math.min(GW-1,(r.right/CELL)|0), y0=Math.max(0,(r.top/CELL)|0), y1=Math.min(GH-1,(r.bottom/CELL)|0);
+      for(var y=y0;y<=y1;y++) MASK.fill(1,y*GW+x0,y*GW+x1+1);
+    }
+    maskDirty=false;
+  }
+  function dimAt(x,y){if(!MASK) return 1; var cx=(x/CELL)|0, cy=(y/CELL)|0; if(cx<0||cy<0||cx>=GW||cy>=GH) return 1; return MASK[cy*GW+cx]?TEXT_DIM:1}
+  function dimLine(x1,y1,x2,y2){return Math.min(dimAt(x1,y1),dimAt(x2,y2),dimAt((x1+x2)/2,(y1+y2)/2))}
+  ['scroll','resize','click','input','keyup'].forEach(function(ev){addEventListener(ev,function(){maskDirty=true;wake()},{passive:true})});
+  function line(x1,y1,x2,y2,a){a*=dimLine(x1,y1,x2,y2); if(a<.01) return; ctx.globalAlpha=a;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
   var running=false;
   function wake(){if(!running&&!document.hidden){running=true;requestAnimationFrame(frame)}}
   document.addEventListener('visibilitychange',function(){if(!document.hidden) wake()});
   function frame(now){
     if(root.getAttribute('data-theme')==='day'){running=false;ctx.clearRect(0,0,W,H);return}
     var sky=document.body.classList.contains('sky-mode')?.45:1;
+    if(maskDirty&&now-maskAt>90){buildMask();maskAt=now}
     ctx.clearRect(0,0,W,H);
     litStars(now);
     // угасание звёзд
@@ -526,7 +543,7 @@ footer code{font:12.5px var(--mono)}
     // огни: движение
     if(!still) for(var i=0;i<P.length;i++){var p=P[i];
       var dx=mx-p.x, dy=my-p.y, d2=dx*dx+dy*dy;
-      if(d2<150*150&&d2>1){var d=Math.sqrt(d2), f=(150-d)/150*.045; p.vx+=dx/d*f; p.vy+=dy/d*f}
+      if(d2<R_PULL*R_PULL&&d2>1){var d=Math.sqrt(d2), f=(R_PULL-d)/R_PULL*.045; p.vx+=dx/d*f; p.vy+=dy/d*f}
       p.vx*=.985; p.vy*=.985; var sp=Math.sqrt(p.vx*p.vx+p.vy*p.vy); if(sp>1.6){p.vx*=1.6/sp;p.vy*=1.6/sp}
       if(sp<.08){p.vx+=(Math.random()-.5)*.05;p.vy+=(Math.random()-.5)*.05}
       p.x+=p.vx; p.y+=p.vy;
@@ -553,8 +570,8 @@ footer code{font:12.5px var(--mono)}
         if(ff<R_PS*R_PS) line(s.x,s.y,pp.x,pp.y,.28*(1-Math.sqrt(ff)/R_PS)*s.f*alphaOf(pp)*sky)}
     }
     // свечение
-    for(i=0;i<L.length;i++){var z=L[i], sz=(z.r*7+6)*(.6+.4*z.f); ctx.globalAlpha=z.f*.85*sky; ctx.drawImage(SPR.white,z.x-sz/2,z.y-sz/2,sz,sz)}
-    for(i=0;i<P.length;i++){var o2=P[i], sz2=o2.s*9; ctx.globalAlpha=alphaOf(o2)*.9*sky; ctx.drawImage(SPR[o2.c],o2.x-sz2/2,o2.y-sz2/2,sz2,sz2)}
+    for(i=0;i<L.length;i++){var z=L[i], sz=(z.r*7+6)*(.6+.4*z.f); ctx.globalAlpha=z.f*.85*sky*dimAt(z.x,z.y); ctx.drawImage(SPR.white,z.x-sz/2,z.y-sz/2,sz,sz)}
+    for(i=0;i<P.length;i++){var o2=P[i], sz2=o2.s*9; ctx.globalAlpha=alphaOf(o2)*.9*sky*(dimAt(o2.x,o2.y)<1?.45:1); ctx.drawImage(SPR[o2.c],o2.x-sz2/2,o2.y-sz2/2,sz2,sz2)}
     ctx.globalAlpha=1;
     // в покое при «уменьшить движение» — засыпаем, когда созвездие догасло
     if(still&&!L.length&&now-lastMove>FADE){running=false;return}
