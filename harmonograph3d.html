@@ -1,0 +1,1080 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Гармонограф в объёме · harmonograph · 3D</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --ink: #0c0f13;
+        --ink2: #11151b;
+        --brass: #c79f49;
+        --brass-dim: #9c7b34;
+        --steel: #94badd;
+        --enamel: #f1e7cf;
+        --line: #2a323c;
+        --text: #cdd6e2;
+        --mut: #7d8794;
+        --rec: #d0533f;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        height: 100%;
+        background: radial-gradient(1200px 800px at 70% -10%, #182029 0%, var(--ink) 60%);
+        color: var(--text);
+        font-family: Georgia, "Times New Roman", serif;
+        overflow: hidden;
+      }
+      #app {
+        position: fixed;
+        inset: 0;
+      }
+      canvas {
+        display: block;
+      }
+      .overlay {
+        position: fixed;
+        pointer-events: none;
+        font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+      }
+      #titlebar,
+      #controls,
+      #instr {
+        position: fixed;
+      }
+      .panel {
+        pointer-events: auto;
+        background: rgba(12, 15, 19, 0.72);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        backdrop-filter: blur(6px);
+      }
+      #titlebar {
+        top: 18px;
+        left: 22px;
+      }
+      #titlebar h1 {
+        font-family: Georgia, serif;
+        font-weight: 600;
+        font-size: 25px;
+        letter-spacing: 0.3px;
+        color: #eadfbf;
+      }
+      #titlebar h1 b {
+        color: var(--brass);
+      }
+      #titlebar .sub {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11px;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: var(--brass-dim);
+        margin-bottom: 6px;
+      }
+      #titlebar .tag {
+        font-family: Georgia, serif;
+        font-style: italic;
+        color: var(--mut);
+        font-size: 13px;
+        max-width: 440px;
+        margin-top: 7px;
+        line-height: 1.45;
+      }
+      #recInd {
+        display: none;
+        margin-top: 8px;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11px;
+        letter-spacing: 2px;
+        color: var(--rec);
+        animation: recPulse 1.4s ease-in-out infinite;
+      }
+      @keyframes recPulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.35;
+        }
+      }
+      #controls {
+        right: 20px;
+        top: 18px;
+        width: 282px;
+        padding: 14px 16px 16px;
+        max-height: calc(100vh - 70px);
+        overflow-y: auto;
+      }
+      #controls h2 {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11px;
+        letter-spacing: 2px;
+        color: var(--brass-dim);
+        text-transform: uppercase;
+        margin-bottom: 10px;
+      }
+      #controls h2.next {
+        margin-top: 16px;
+      }
+      .stub {
+        font-family: Georgia, serif;
+        font-style: italic;
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: var(--mut);
+        border-left: 2px solid var(--line);
+        padding: 2px 0 2px 10px;
+      }
+      .ctl {
+        margin: 9px 0;
+      }
+      .ctl label {
+        display: flex;
+        justify-content: space-between;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11px;
+        color: var(--mut);
+        margin-bottom: 4px;
+        letter-spacing: 0.5px;
+      }
+      .ctl label[title] {
+        cursor: help;
+      }
+      .ctl label .v {
+        color: var(--brass);
+      }
+      input[type="range"] {
+        width: 100%;
+        -webkit-appearance: none;
+        height: 3px;
+        border-radius: 3px;
+        background: #2c343d;
+        outline: none;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: var(--brass);
+        cursor: pointer;
+        box-shadow: 0 0 0 3px rgba(199, 159, 73, 0.18);
+      }
+      input[type="range"]::-moz-range-thumb {
+        width: 13px;
+        height: 13px;
+        border: none;
+        border-radius: 50%;
+        background: var(--brass);
+        cursor: pointer;
+      }
+      .togs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin-top: 11px;
+      }
+      .tog {
+        pointer-events: auto;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 10.5px;
+        letter-spacing: 0.5px;
+        padding: 6px 9px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        color: var(--mut);
+        cursor: pointer;
+        user-select: none;
+        background: rgba(20, 26, 32, 0.6);
+      }
+      .tog.on {
+        color: var(--ink);
+        background: var(--brass);
+        border-color: var(--brass);
+      }
+      .btns {
+        display: flex;
+        gap: 7px;
+        margin-top: 12px;
+      }
+      .btn {
+        pointer-events: auto;
+        flex: 1;
+        text-align: center;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11px;
+        letter-spacing: 1px;
+        padding: 8px 0;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        color: var(--text);
+        cursor: pointer;
+        user-select: none;
+        background: rgba(20, 26, 32, 0.7);
+        text-transform: uppercase;
+      }
+      .btn:hover {
+        border-color: var(--brass-dim);
+      }
+      .btn.primary {
+        border-color: var(--brass);
+        color: var(--brass);
+      }
+      .btn.on {
+        border-color: var(--brass);
+        color: var(--brass);
+      }
+      .seg {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 5px;
+      }
+      .seg .btn {
+        padding: 7px 0;
+        font-size: 10.5px;
+        letter-spacing: 0.3px;
+        text-transform: none;
+      }
+      #instr {
+        left: 22px;
+        bottom: 20px;
+        width: 330px;
+        padding: 12px 14px;
+      }
+      #instr.collapsed .body {
+        display: none;
+      }
+      #instr h2 {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11px;
+        letter-spacing: 2px;
+        color: var(--brass-dim);
+        text-transform: uppercase;
+        margin-bottom: 8px;
+        display: flex;
+        justify-content: space-between;
+        cursor: pointer;
+      }
+      #instr .rows {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 3px 10px;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 11.5px;
+      }
+      #instr .rows .k {
+        color: var(--mut);
+      }
+      #instr .rows .val {
+        color: var(--enamel);
+        text-align: right;
+      }
+      #instr .rows .val.hit {
+        color: var(--brass);
+      }
+      #instr .note {
+        margin-top: 9px;
+        font-family: Georgia, serif;
+        font-style: italic;
+        font-size: 12px;
+        color: var(--mut);
+        line-height: 1.45;
+      }
+      #hint {
+        right: 20px;
+        bottom: 18px;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 10.5px;
+        color: var(--mut);
+        letter-spacing: 0.5px;
+        text-align: right;
+        line-height: 1.7;
+      }
+      #boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 0 30px;
+        font-family: "IBM Plex Mono", monospace;
+        color: var(--brass-dim);
+        letter-spacing: 2px;
+        font-size: 13px;
+        line-height: 1.7;
+      }
+      @media (max-width: 760px) {
+        #titlebar .tag {
+          display: none;
+        }
+        #controls {
+          top: auto;
+          bottom: 12px;
+          right: 10px;
+          left: 10px;
+          width: auto;
+          max-height: 42vh;
+        }
+        #instr {
+          left: 10px;
+          right: 10px;
+          width: auto;
+          bottom: auto;
+          top: 78px;
+        }
+        #hint {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="boot">СТРОГАЕМ СТОЛЕШНИЦУ…</div>
+
+    <div class="overlay">
+      <div id="titlebar">
+        <div class="sub">Harmonograph · маятники, рычаг и перо</div>
+        <h1>Гармонограф <b>в объёме</b></h1>
+        <div class="tag">
+          Два маятника под столешницей ведут рычаг с пером, третий на кардане качает стол с листом. Рисунок — след
+          пера относительно бумаги.
+        </div>
+        <div id="recInd">⏺ ИДЁТ ЗАПИСЬ</div>
+      </div>
+
+      <div id="controls" class="panel">
+        <h2>Устройство</h2>
+        <div class="stub" title="Этапы по плану harmonograph3d-plan.md">
+          Рама готова. Маятники с грузами появятся на этапе 1, стол, рычаг и перо — на этапе 2, чернила — на этапе 3.
+        </div>
+
+        <h2 class="next">Время</h2>
+        <div class="ctl">
+          <label title="Во сколько раз модельное время идёт быстрее настоящего">Скорость показа <span class="v" id="vSpd">1×</span></label>
+          <input id="sSpd" type="range" min="0" max="100" step="1" value="33" />
+        </div>
+        <div class="btns">
+          <div class="btn" id="bPause">Пауза</div>
+          <div class="btn" id="bReset" title="Обнулить модельное время">Сначала</div>
+        </div>
+
+        <h2 class="next">Вид</h2>
+        <div class="seg">
+          <div class="btn" data-view="oblique" title="Прибор целиком наискось">наискось</div>
+          <div class="btn" data-view="top" title="Прибор сверху">сверху</div>
+          <div class="btn" data-view="along" title="Вдоль столешницы, почти горизонтально">вдоль</div>
+          <div class="btn" data-view="pen" title="Камера над пером, следует за ним">за пером</div>
+          <div class="btn" data-view="sheet" title="Лист во весь экран, сверху">лист</div>
+        </div>
+        <div class="togs">
+          <div class="tog on" id="tSpin">авто-облёт</div>
+          <div class="tog on" id="tShadow" title="Мягкие тени; на слабой машине можно выключить">тени</div>
+          <div class="tog on" id="tGhost" title="Пунктирный контур стола с листом и точка пера — где они будут на следующих этапах">контур стола</div>
+        </div>
+      </div>
+
+      <div id="instr" class="panel">
+        <h2 id="instrHdr"><span>Приборы</span><span id="instrTgl">▾</span></h2>
+        <div class="body">
+          <div class="rows">
+            <div class="k">время, с</div>
+            <div class="val" id="rT">—</div>
+            <div class="k" title="Шаг интегрирования постоянный; за кадр делается столько шагов, сколько набежало модельного времени">шаг, шагов за кадр</div>
+            <div class="val" id="rSteps">—</div>
+            <div class="k">кадров в секунду</div>
+            <div class="val" id="rFps">—</div>
+            <div class="k" title="Сколько времени занимает расчёт и отрисовка одного кадра на процессоре">кадр, мс</div>
+            <div class="val" id="rMs">—</div>
+            <div class="k">отрисовка</div>
+            <div class="val" id="rDraw">—</div>
+          </div>
+          <div class="note">Приборы маятников — размахи, частоты, ближайшая дробь, фазовые портреты — появятся вместе с маятниками.</div>
+        </div>
+      </div>
+
+      <div id="hint" class="overlay">тащить — облёт · колесо — приближение · правый клик — сдвиг</div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+      "use strict";
+      /* ============================================================================
+   Гармонограф в объёме (Three.js r128) — этап 0: каркас
+   План: harmonograph3d-plan.md. Схема прибора А: столешница на четырёх ножках,
+   в ней три отверстия. Два задних — для боковых маятников X и Y (их верхушки
+   поведут рычаг пера), центральное — для кругового маятника на кардане, который
+   несёт стол с листом. Этот этап: сцена, свет, окружение, пол, рама, панели
+   серии, облёт и виды, цикл кадра с постоянным шагом интегрирования.
+   Единица сцены — миллиметр; ось Y вверх, пол на y = 0, зритель по умолчанию
+   смотрит с +Z (спереди), задняя кромка столешницы — со стороны −Z.
+   ========================================================================== */
+      const THREE = window.THREE;
+      const H_STEP = 1 / 500; // шаг интегрирования, с
+      const CATCHUP = 0.5; // сколько модельного времени максимум досчитываем за кадр, с
+
+      /* ----------------------------------------------------------------------------
+   Размеры прибора, мм. Столешница выше, чем в черновике плана (900 мм): маятнику
+   с периодом 2 с нужна приведённая длина ≈ 0,99 м, грузу — место под столом.
+   ---------------------------------------------------------------------------- */
+      const DIM = {
+        topY: 1150, // верх столешницы
+        topW: 700, // столешница квадратная
+        topT: 28, // толщина
+        legW: 54, // сечение ножки
+        legInset: 26, // отступ ножки от края
+        apronH: 90, // царга под столешницей
+        apronT: 22,
+        stretcherY: 70, // проножки: у самого пола, ниже нижнего положения грузов
+        stretcherH: 46,
+        holeXY: 64, // ⌀ отверстий под маятники X и Y
+        holeTable: 84, // ⌀ отверстия под маятник стола
+        // оси маятников в плане. Груз отходит на h·sin θ ≈ 170 мм (h ≈ 1 м, θ = 10°):
+        // X качается вдоль x, Y — вдоль z, и ни тот ни другой не должен задеть ножку
+        pendX: { x: -170, z: -200 },
+        pendY: { x: 170, z: -200 },
+        pendT: { x: 0, z: 40 },
+        platform: 320, // площадка стола (этап 2)
+        platformY: 1150 + 160, // ориентировочная высота листа (этап 2)
+      };
+
+      /* ----------------------------------------------------------------------------
+   Состояние модели (на этапе 0 — только часы)
+   ---------------------------------------------------------------------------- */
+      const S = { t: 0, running: true, steps: 0 };
+      let SPEED = 1;
+      let phAccum = 0;
+      function physicsStep(h) {
+        // этап 1: здесь будет RK4 маятников
+        S.t += h;
+        S.steps++;
+      }
+
+      /* ----------------------------------------------------------------------------
+   THREE: рендерер, сцена, камера (как в clockwork3d и pendulum-wave)
+   ---------------------------------------------------------------------------- */
+      const appEl = document.getElementById("app");
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
+      } catch (e) {
+        document.getElementById("boot").innerHTML =
+          "WebGL недоступен в этом браузере.<br>Включите аппаратное ускорение или откройте страницу в Chrome / Firefox.";
+        throw e;
+      }
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      appEl.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 10, 40000);
+
+      function makeEnv() {
+        const c = document.createElement("canvas");
+        c.width = 16;
+        c.height = 256;
+        const g = c.getContext("2d");
+        const grd = g.createLinearGradient(0, 0, 0, 256);
+        grd.addColorStop(0.0, "#2b3440");
+        grd.addColorStop(0.45, "#171d24");
+        grd.addColorStop(0.55, "#10151b");
+        grd.addColorStop(1.0, "#05070a");
+        g.fillStyle = grd;
+        g.fillRect(0, 0, 16, 256);
+        const tex = new THREE.CanvasTexture(c);
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+        const env = pmrem.fromEquirectangular(tex).texture;
+        tex.dispose();
+        pmrem.dispose();
+        return env;
+      }
+      scene.environment = makeEnv();
+
+      scene.add(new THREE.HemisphereLight(0x9fb4cc, 0x14181d, 0.55));
+      const key = new THREE.DirectionalLight(0xfff1d6, 1.15);
+      key.position.set(1100, 3000, 1600);
+      key.target.position.set(0, 700, 0);
+      key.castShadow = true;
+      key.shadow.mapSize.set(2048, 2048);
+      key.shadow.bias = -0.0004;
+      key.shadow.normalBias = 0.8;
+      {
+        const sc = key.shadow.camera;
+        sc.left = -1100;
+        sc.right = 1100;
+        sc.top = 1300;
+        sc.bottom = -1300;
+        sc.near = 500;
+        sc.far = 6000;
+      }
+      scene.add(key);
+      scene.add(key.target);
+      const fill = new THREE.DirectionalLight(0x9ec0ff, 0.35);
+      fill.position.set(-1500, 700, 1000);
+      scene.add(fill);
+      const rim = new THREE.DirectionalLight(0xffd9a0, 0.5);
+      rim.position.set(300, 1000, -2300);
+      scene.add(rim);
+
+      /* ----------------------------------------------------------------------------
+   Материалы и текстуры (процедурные, без внешних файлов)
+   ---------------------------------------------------------------------------- */
+      function makeFloorFade() {
+        const c = document.createElement("canvas");
+        c.width = c.height = 256;
+        const g = c.getContext("2d");
+        const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+        grd.addColorStop(0.0, "#ffffff");
+        grd.addColorStop(0.45, "#bbbbbb");
+        grd.addColorStop(1.0, "#000000");
+        g.fillStyle = grd;
+        g.fillRect(0, 0, 256, 256);
+        return new THREE.CanvasTexture(c);
+      }
+      // свой генератор, чтобы волокна дерева были одинаковыми при каждой загрузке
+      let seed = 20261208;
+      function rnd() {
+        seed = (seed * 48271) % 2147483647;
+        return (seed - 1) / 2147483646;
+      }
+      // волокна ореха: основа, годичные полосы с мягкой волной, поры, пара сучков
+      function makeWoodTexture(w, h, base, dark, light) {
+        const c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        const g = c.getContext("2d");
+        g.fillStyle = base;
+        g.fillRect(0, 0, w, h);
+        const knots = [];
+        for (let k = 0; k < 2; k++) knots.push({ x: rnd() * w, y: rnd() * h, r: 18 + rnd() * 26 });
+        const bend = (x, y) => {
+          let d = 0;
+          for (const kn of knots) {
+            const dx = (x - kn.x) / (kn.r * 3),
+              dy = (y - kn.y) / kn.r;
+            d += (kn.r * 0.9) / (1 + dx * dx + dy * dy) * Math.sign(y - kn.y || 1);
+          }
+          return d;
+        };
+        for (let i = 0; i < 170; i++) {
+          const y0 = rnd() * h,
+            amp = 2 + rnd() * 6,
+            fr = 0.002 + rnd() * 0.004,
+            ph = rnd() * 6.28;
+          g.strokeStyle = rnd() < 0.62 ? dark : light;
+          g.globalAlpha = 0.05 + rnd() * 0.16;
+          g.lineWidth = 0.6 + rnd() * 2.4;
+          g.beginPath();
+          for (let x = 0; x <= w; x += 8) {
+            const y = y0 + amp * Math.sin(x * fr * 6.28 + ph) + bend(x, y0);
+            if (x) g.lineTo(x, y);
+            else g.moveTo(x, y);
+          }
+          g.stroke();
+        }
+        g.globalAlpha = 0.18;
+        g.fillStyle = dark;
+        for (let i = 0; i < 2600; i++) g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 5, 0.8);
+        for (const kn of knots) {
+          for (let r = kn.r; r > 2; r -= 3) {
+            g.globalAlpha = 0.12;
+            g.strokeStyle = dark;
+            g.lineWidth = 1.4;
+            g.beginPath();
+            g.ellipse(kn.x, kn.y, r * 1.9, r * 0.55, 0, 0, 6.283);
+            g.stroke();
+          }
+        }
+        g.globalAlpha = 1;
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        return tex;
+      }
+      const woodTopTex = makeWoodTexture(2048, 1024, "#4a2e1a", "#1e120a", "#7a5232");
+      const woodLegTex = makeWoodTexture(1024, 256, "#43291a", "#1a0f08", "#6c4529");
+      const MAT = {
+        brass: new THREE.MeshStandardMaterial({ color: 0xc69a44, metalness: 0.95, roughness: 0.34 }),
+        steel: new THREE.MeshStandardMaterial({ color: 0x8fb0d6, metalness: 0.96, roughness: 0.2, envMapIntensity: 1.15 }),
+        woodTop: new THREE.MeshStandardMaterial({ map: woodTopTex, metalness: 0.0, roughness: 0.48, envMapIntensity: 0.55 }),
+        woodLeg: new THREE.MeshStandardMaterial({ map: woodLegTex, metalness: 0.0, roughness: 0.55, envMapIntensity: 0.5 }),
+        holeRim: new THREE.MeshStandardMaterial({ color: 0x1a0f08, metalness: 0.0, roughness: 0.8 }),
+        floor: new THREE.MeshStandardMaterial({
+          color: 0x0b0e12,
+          metalness: 0.0,
+          roughness: 0.95,
+          envMapIntensity: 0.15,
+          transparent: true,
+          alphaMap: makeFloorFade(),
+        }),
+        ghost: new THREE.LineDashedMaterial({ color: 0xc79f49, dashSize: 14, gapSize: 9, transparent: true, opacity: 0.55 }),
+      };
+
+      const floor = new THREE.Mesh(new THREE.CircleGeometry(4200, 72), MAT.floor);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -0.5;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      /* ----------------------------------------------------------------------------
+   Рама: столешница с отверстиями и фаской, ножки, царги, проножки
+   ---------------------------------------------------------------------------- */
+      const FRAME = new THREE.Group();
+      scene.add(FRAME);
+      function shadowed(m) {
+        m.castShadow = true;
+        m.receiveShadow = true;
+        return m;
+      }
+      function buildFrame() {
+        const D = DIM,
+          hw = D.topW / 2;
+        // столешница: квадрат с тремя круглыми отверстиями, выдавленный вверх
+        const shape = new THREE.Shape();
+        const rr = 14; // скругление углов в плане
+        shape.moveTo(-hw + rr, -hw);
+        shape.lineTo(hw - rr, -hw);
+        shape.quadraticCurveTo(hw, -hw, hw, -hw + rr);
+        shape.lineTo(hw, hw - rr);
+        shape.quadraticCurveTo(hw, hw, hw - rr, hw);
+        shape.lineTo(-hw + rr, hw);
+        shape.quadraticCurveTo(-hw, hw, -hw, hw - rr);
+        shape.lineTo(-hw, -hw + rr);
+        shape.quadraticCurveTo(-hw, -hw, -hw + rr, -hw);
+        // в плане фигура лежит в XY; после поворота −90° вокруг X её y станет −z
+        const hole = (p, d) => {
+          const h = new THREE.Path();
+          h.absarc(p.x, -p.z, d / 2, 0, Math.PI * 2, true);
+          shape.holes.push(h);
+        };
+        hole(D.pendX, D.holeXY);
+        hole(D.pendY, D.holeXY);
+        hole(D.pendT, D.holeTable);
+        const bevel = 3;
+        const geo = new THREE.ExtrudeGeometry(shape, {
+          depth: D.topT - 2 * bevel,
+          bevelEnabled: true,
+          bevelThickness: bevel,
+          bevelSize: bevel,
+          bevelSegments: 2,
+          curveSegments: 40,
+        });
+        geo.rotateX(-Math.PI / 2);
+        geo.translate(0, D.topY - D.topT + bevel, 0);
+        // UV: координаты в плане (мм) → [0,1] по столешнице, волокна вдоль X
+        const pos = geo.attributes.position,
+          uv = geo.attributes.uv;
+        for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + hw) / D.topW, (pos.getZ(i) + hw) / D.topW);
+        uv.needsUpdate = true;
+        geo.computeVertexNormals();
+        FRAME.add(shadowed(new THREE.Mesh(geo, MAT.woodTop)));
+        // тёмные кольца-торцы в отверстиях (чтобы дыры читались сверху)
+        for (const [p, d] of [
+          [D.pendX, D.holeXY],
+          [D.pendY, D.holeXY],
+          [D.pendT, D.holeTable],
+        ]) {
+          const ring = new THREE.Mesh(new THREE.CylinderGeometry(d / 2 - 0.5, d / 2 - 0.5, D.topT - 1, 40, 1, true), MAT.holeRim);
+          ring.material.side = THREE.BackSide;
+          ring.position.set(p.x, D.topY - D.topT / 2, p.z);
+          FRAME.add(ring);
+        }
+        // ножки: брус, волокна вдоль длины
+        const legH = D.topY - D.topT;
+        const legGeo = new THREE.BoxGeometry(D.legW, legH, D.legW);
+        // переворачиваем UV боковых граней, чтобы волокна шли по высоте
+        {
+          const uvL = legGeo.attributes.uv;
+          for (let i = 0; i < uvL.count; i++) uvL.setXY(i, uvL.getY(i) * 3, uvL.getX(i) * 0.25);
+        }
+        const off = hw - D.legInset - D.legW / 2;
+        const legs = [];
+        for (const sx of [-1, 1])
+          for (const sz of [-1, 1]) {
+            const leg = shadowed(new THREE.Mesh(legGeo, MAT.woodLeg));
+            leg.position.set(sx * off, legH / 2, sz * off);
+            FRAME.add(leg);
+            legs.push(leg);
+          }
+        // царги по периметру под столешницей
+        const span = 2 * off - D.legW;
+        const apronGeo = new THREE.BoxGeometry(span, D.apronH, D.apronT);
+        {
+          const uvA = apronGeo.attributes.uv;
+          for (let i = 0; i < uvA.count; i++) uvA.setXY(i, uvA.getX(i) * 2, uvA.getY(i) * 0.3);
+        }
+        const ay = D.topY - D.topT - D.apronH / 2;
+        const aIn = off - D.legW / 2 + D.apronT / 2 + 4;
+        for (const s of [-1, 1]) {
+          const a1 = shadowed(new THREE.Mesh(apronGeo, MAT.woodLeg));
+          a1.position.set(0, ay, s * aIn);
+          FRAME.add(a1);
+          const a2 = shadowed(new THREE.Mesh(apronGeo, MAT.woodLeg));
+          a2.rotation.y = Math.PI / 2;
+          a2.position.set(s * aIn, ay, 0);
+          FRAME.add(a2);
+        }
+        // проножки: только боковые и у самого пола — маятник Y выходит грузом за заднюю
+        // кромку, поэтому поперечной сзади нет, спереди проход к грузам свободен
+        const strGeo = new THREE.BoxGeometry(span, D.stretcherH, 30);
+        for (const s of [-1, 1]) {
+          const st = shadowed(new THREE.Mesh(strGeo, MAT.woodLeg));
+          st.rotation.y = Math.PI / 2;
+          st.position.set(s * off, D.stretcherY, 0);
+          FRAME.add(st);
+        }
+        // латунные накладки у отверстий — посадочные места будущих подвесов
+        for (const [p, d] of [
+          [D.pendX, D.holeXY],
+          [D.pendY, D.holeXY],
+          [D.pendT, D.holeTable],
+        ]) {
+          const plate = shadowed(new THREE.Mesh(new THREE.RingGeometry(d / 2 + 2, d / 2 + 22, 48), MAT.brass));
+          plate.rotation.x = -Math.PI / 2;
+          plate.position.set(p.x, D.topY + 0.6, p.z);
+          FRAME.add(plate);
+          const lip = new THREE.Mesh(new THREE.CylinderGeometry(d / 2 + 22, d / 2 + 22, 1.2, 48, 1, true), MAT.brass);
+          lip.position.set(p.x, D.topY, p.z);
+          FRAME.add(lip);
+        }
+      }
+      buildFrame();
+
+      /* Контур будущего стола с листом и точка пера — ориентир для видов. */
+      const GHOST = new THREE.Group();
+      scene.add(GHOST);
+      const PEN = new THREE.Vector3(DIM.pendT.x, DIM.platformY + 2, DIM.pendT.z);
+      (function buildGhost() {
+        const h = DIM.platform / 2,
+          y = DIM.platformY,
+          c = DIM.pendT;
+        const pts = [
+          new THREE.Vector3(c.x - h, y, c.z - h),
+          new THREE.Vector3(c.x + h, y, c.z - h),
+          new THREE.Vector3(c.x + h, y, c.z + h),
+          new THREE.Vector3(c.x - h, y, c.z + h),
+          new THREE.Vector3(c.x - h, y, c.z - h),
+        ];
+        const sq = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), MAT.ghost);
+        sq.computeLineDistances();
+        GHOST.add(sq);
+        const post = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(c.x, DIM.topY, c.z), new THREE.Vector3(c.x, y, c.z)]),
+          MAT.ghost,
+        );
+        post.computeLineDistances();
+        GHOST.add(post);
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 12), new THREE.MeshBasicMaterial({ color: 0xc79f49 }));
+        dot.position.copy(PEN);
+        GHOST.add(dot);
+      })();
+
+      /* ----------------------------------------------------------------------------
+   Самодельный облёт и приближение (как в pendulum-wave) + плавные виды
+   ---------------------------------------------------------------------------- */
+      const cam = {
+        target: new THREE.Vector3(0, 800, 0),
+        theta: 0.9,
+        phi: 1.18,
+        radius: 3600,
+        autoSpin: true,
+        tween: null,
+        follow: false, // вид «за пером»: цель следует за пером
+      };
+      function applyCamera() {
+        if (cam.follow && !cam.tween) cam.target.copy(PEN);
+        const s = Math.sin(cam.phi),
+          x = Math.cos(cam.theta) * s,
+          z = Math.sin(cam.theta) * s,
+          y = Math.cos(cam.phi);
+        camera.position.set(cam.target.x + cam.radius * x, cam.target.y + cam.radius * y, cam.target.z + cam.radius * z);
+        camera.lookAt(cam.target);
+      }
+      // радиус, при котором объект размера span целиком в кадре по меньшей стороне
+      function fitRadius(span) {
+        const vfov = (camera.fov * Math.PI) / 180;
+        const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
+        const f = Math.min(vfov, hfov);
+        return (span / 2) / Math.tan(f / 2) * 1.12;
+      }
+      const VIEWS = {
+        oblique: () => ({ theta: 0.9, phi: 1.18, r: fitRadius(1900), t: [0, 760, 0] }),
+        top: () => ({ theta: Math.PI / 2, phi: 0.03, r: fitRadius(DIM.topW + 120), t: [0, DIM.topY, 0] }),
+        along: () => ({ theta: 0.06, phi: 1.5, r: fitRadius(1700), t: [0, 820, 0] }),
+        pen: () => ({ theta: Math.PI / 2 + 0.25, phi: 0.62, r: 620, t: [PEN.x, PEN.y, PEN.z], follow: true }),
+        sheet: () => ({ theta: Math.PI / 2, phi: 0.001, r: fitRadius(DIM.platform + 120), t: [DIM.pendT.x, DIM.platformY, DIM.pendT.z] }),
+      };
+      let currentView = "oblique";
+      function setView(name, instant) {
+        const v = VIEWS[name]();
+        currentView = name;
+        document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === name));
+        const to = { theta: v.theta, phi: v.phi, radius: v.r, tx: v.t[0], ty: v.t[1], tz: v.t[2] };
+        let dth = to.theta - cam.theta;
+        dth = Math.atan2(Math.sin(dth), Math.cos(dth));
+        to.theta = cam.theta + dth;
+        cam.follow = !!v.follow;
+        setSpin(false);
+        if (instant) {
+          cam.theta = to.theta;
+          cam.phi = to.phi;
+          cam.radius = to.radius;
+          cam.target.set(to.tx, to.ty, to.tz);
+          cam.tween = null;
+          return;
+        }
+        cam.tween = {
+          from: { theta: cam.theta, phi: cam.phi, radius: cam.radius, tx: cam.target.x, ty: cam.target.y, tz: cam.target.z },
+          to,
+          t: 0,
+        };
+      }
+      function stepTween(dt) {
+        const tw = cam.tween;
+        if (!tw) return;
+        tw.t = Math.min(1, tw.t + dt / 0.9);
+        const e = tw.t < 0.5 ? 2 * tw.t * tw.t : 1 - Math.pow(-2 * tw.t + 2, 2) / 2;
+        const L = (a, b) => a + (b - a) * e;
+        cam.theta = L(tw.from.theta, tw.to.theta);
+        cam.phi = L(tw.from.phi, tw.to.phi);
+        cam.radius = L(tw.from.radius, tw.to.radius);
+        cam.target.set(L(tw.from.tx, tw.to.tx), L(tw.from.ty, tw.to.ty), L(tw.from.tz, tw.to.tz));
+        if (tw.t >= 1) cam.tween = null;
+      }
+      function setSpin(v) {
+        cam.autoSpin = v;
+        document.getElementById("tSpin").classList.toggle("on", v);
+        if (v) cam.tween = null;
+      }
+      (function bindOrbit() {
+        const el = renderer.domElement;
+        let drag = false,
+          pan = false,
+          lx = 0,
+          ly = 0;
+        const stopAuto = () => {
+          setSpin(false);
+          cam.tween = null;
+        };
+        el.addEventListener("mousedown", (e) => {
+          drag = e.button === 0;
+          pan = e.button === 2;
+          lx = e.clientX;
+          ly = e.clientY;
+          stopAuto();
+        });
+        addEventListener("mouseup", () => {
+          drag = pan = false;
+        });
+        addEventListener("mousemove", (e) => {
+          const dx = e.clientX - lx,
+            dy = e.clientY - ly;
+          lx = e.clientX;
+          ly = e.clientY;
+          if (drag) {
+            cam.theta -= dx * 0.006;
+            cam.phi = Math.max(0.0001, Math.min(2.96, cam.phi - dy * 0.006));
+          } else if (pan) {
+            cam.follow = false;
+            const k = cam.radius * 0.0016;
+            cam.target.x -= dx * k * Math.sin(cam.theta);
+            cam.target.z += dx * k * Math.cos(cam.theta);
+            cam.target.y += dy * k;
+          }
+        });
+        el.addEventListener("contextmenu", (e) => e.preventDefault());
+        el.addEventListener(
+          "wheel",
+          (e) => {
+            e.preventDefault();
+            cam.tween = null;
+            cam.radius = Math.max(150, Math.min(12000, cam.radius * (1 + Math.sign(e.deltaY) * 0.08)));
+          },
+          { passive: false },
+        );
+        let pt = null,
+          pd = 0;
+        el.addEventListener(
+          "touchstart",
+          (e) => {
+            stopAuto();
+            if (e.touches.length === 1) pt = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            else if (e.touches.length === 2)
+              pd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          },
+          { passive: true },
+        );
+        el.addEventListener(
+          "touchmove",
+          (e) => {
+            if (e.touches.length === 1 && pt) {
+              const dx = e.touches[0].clientX - pt.x,
+                dy = e.touches[0].clientY - pt.y;
+              pt = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+              cam.theta -= dx * 0.006;
+              cam.phi = Math.max(0.0001, Math.min(2.96, cam.phi - dy * 0.006));
+            } else if (e.touches.length === 2) {
+              const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+              if (pd) cam.radius = Math.max(150, Math.min(12000, (cam.radius * pd) / nd));
+              pd = nd;
+            }
+          },
+          { passive: true },
+        );
+      })();
+
+      /* ----------------------------------------------------------------------------
+   Пульт
+   ---------------------------------------------------------------------------- */
+      function tog(id, on, fn) {
+        const el = document.getElementById(id);
+        el.classList.toggle("on", on);
+        el.addEventListener("click", () => {
+          on = !el.classList.contains("on");
+          el.classList.toggle("on", on);
+          fn(on);
+        });
+      }
+      function slider(id, vid, fmt, fn) {
+        const s = document.getElementById(id),
+          v = document.getElementById(vid);
+        const upd = (commit) => {
+          v.textContent = fmt(+s.value);
+          fn(+s.value, commit);
+        };
+        s.addEventListener("input", () => upd(false));
+        s.addEventListener("change", () => upd(true));
+        v.textContent = fmt(+s.value);
+      }
+      // 0..100 → 0…≈120×, 33 ↔ 1×
+      const speedOf = (x) => (x <= 0 ? 0 : Math.pow(x / 33, 2.6));
+      slider("sSpd", "vSpd", (x) => {
+        const sp = speedOf(x);
+        return sp < 1 ? sp.toFixed(2) + "×" : sp < 10 ? sp.toFixed(1) + "×" : Math.round(sp) + "×";
+      }, (x) => {
+        SPEED = speedOf(x);
+      });
+      tog("tSpin", true, (v) => setSpin(v));
+      tog("tShadow", true, (v) => {
+        renderer.shadowMap.enabled = v;
+        scene.traverse((o) => {
+          if (o.material) o.material.needsUpdate = true;
+        });
+      });
+      tog("tGhost", true, (v) => (GHOST.visible = v));
+      document.getElementById("bPause").addEventListener("click", (e) => {
+        S.running = !S.running;
+        e.target.textContent = S.running ? "Пауза" : "Пуск";
+      });
+      document.getElementById("bReset").addEventListener("click", () => {
+        S.t = 0;
+        phAccum = 0;
+      });
+      document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view, false)));
+      document.getElementById("instrHdr").addEventListener("click", () => {
+        const el = document.getElementById("instr");
+        el.classList.toggle("collapsed");
+        document.getElementById("instrTgl").textContent = el.classList.contains("collapsed") ? "▸" : "▾";
+      });
+
+      /* ----------------------------------------------------------------------------
+   Приборы (этап 0: часы и замеры кадра)
+   ---------------------------------------------------------------------------- */
+      const HUD = { acc: 0, frames: 0, fps: 0, msSum: 0, ms: 0, stepsFrame: 0 };
+      function updateHUD(dt, cpuMs, steps) {
+        HUD.acc += dt;
+        HUD.frames++;
+        HUD.msSum += cpuMs;
+        HUD.stepsFrame = steps;
+        if (HUD.acc < 0.5) return;
+        HUD.fps = HUD.frames / HUD.acc;
+        HUD.ms = HUD.msSum / HUD.frames;
+        HUD.acc = 0;
+        HUD.frames = 0;
+        HUD.msSum = 0;
+        document.getElementById("rT").textContent = S.t.toFixed(2);
+        document.getElementById("rSteps").textContent = (H_STEP * 1000).toFixed(0) + " мс · " + HUD.stepsFrame;
+        const f = document.getElementById("rFps");
+        f.textContent = HUD.fps.toFixed(0);
+        f.classList.toggle("hit", HUD.fps < 50);
+        document.getElementById("rMs").textContent = HUD.ms.toFixed(2);
+        const inf = renderer.info.render;
+        document.getElementById("rDraw").textContent = inf.calls + " выз. · " + (inf.triangles / 1000).toFixed(1) + " тыс. треуг.";
+      }
+
+      /* ----------------------------------------------------------------------------
+   Пуск
+   ---------------------------------------------------------------------------- */
+      addEventListener("resize", () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+        if (!cam.tween && !cam.autoSpin) {
+          const v = VIEWS[currentView]();
+          cam.radius = v.r;
+        }
+      });
+
+      setView("oblique", true);
+      setSpin(true);
+      applyCamera();
+
+      let last = performance.now();
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const t0 = performance.now();
+        window.__frames = (window.__frames || 0) + 1;
+        if (window.__frames === 1) last = now;
+        const wall = Math.min(0.25, (now - last) / 1000);
+        last = now;
+        if (cam.autoSpin) cam.theta += wall * 0.12;
+        stepTween(wall);
+        applyCamera();
+        let steps = 0;
+        if (S.running) {
+          phAccum = Math.min(phAccum + wall * SPEED, CATCHUP * Math.max(1, SPEED));
+          while (phAccum >= H_STEP) {
+            physicsStep(H_STEP);
+            phAccum -= H_STEP;
+            steps++;
+          }
+        }
+        renderer.render(scene, camera);
+        updateHUD(wall, performance.now() - t0, steps);
+      }
+      requestAnimationFrame(animate);
+
+      // крючки для проверки из консоли / автоматических прогонов
+      window.__state = () => ({ t: S.t, steps: S.steps, view: currentView, fps: HUD.fps, ms: HUD.ms });
+      window.__view = (name) => setView(name, true);
+      window.__pause = (v) => {
+        S.running = !v;
+      };
+      window.__speed = (v) => {
+        SPEED = v;
+      };
+      window.__DIM = DIM;
+      window.__READY = true;
+      const boot = document.getElementById("boot");
+      if (boot) boot.style.display = "none";
+    </script>
+  </body>
+</html>
