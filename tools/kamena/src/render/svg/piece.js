@@ -4,7 +4,7 @@
 import { METALS, GROUNDS, CASES, dissolves } from '../../data/grammar.js';
 import { LEX } from '../../data/lexicon.js';
 import { analyze } from '../../core/analyze.js';
-import { layout, R0 } from '../../core/layout.js';
+import { PLATE_M, hangPoints, layout, R0 } from '../../core/layout.js';
 import { stoneSVG, hatchDefs, mix, outlinePath } from './stone.js';
 
 const f = (n) => Math.round(n * 100) / 100;
@@ -30,22 +30,26 @@ export function renderPiece(u, opts = {}) {
   for (const is of opts.issues || []) if (issueIds[is.level]) is.ids.forEach(id => issueIds[is.level].add(id));
 
   const bb = L.bbox;
-  // место под якорь, каплю и силуэт изделия
-  const extraTop = (u.anchor === '↥' ? 30 : 0) + (u.frame.item === 'pendant' || u.frame.item === 'necklace' || u.frame.item === 'earrings' || u.frame.item === 'crown' ? 26 : 0);
-  const extraBottom = (u.terminator === '!' ? 34 : 0) + (u.frame.motto ? 30 : 0) + (u.frame.case ? (u.frame.motto ? 36 : 14) : 0);
-  const extraLeft = u.anchor === '⟐' || u.terminator === '⟐' ? 26 : 0;
-  const x0 = bb.x0 - PAD - extraLeft, y0 = bb.y0 - PAD - extraTop, x1 = bb.x1 + PAD + (u.terminator === '⟐' ? 26 : 0), y1 = bb.y1 + PAD + extraBottom;
+  // подвесные элементы: где крепятся и докуда простираются
+  const HP = hangPoints(L, u.frame.ground);
+  const hang = hangGeometry(u, HP);
+  const pm = PLATE_M;
+  // содержимое: пластина (или камни) и подвесные элементы; футляр — вокруг всего этого
+  const cb = { x0: Math.min(bb.x0 - pm, hang.x0), y0: Math.min(bb.y0 - pm, hang.y0), x1: Math.max(bb.x1 + pm, hang.x1), y1: Math.max(bb.y1 + pm, hang.y1) };
+  const caseM = u.frame.case ? 12 : 0;
+  const mottoH = u.frame.motto ? 34 : 0;
+  const x0 = cb.x0 - 10 - caseM, y0 = cb.y0 - 10 - caseM, x1 = cb.x1 + 10 + caseM, y1 = cb.y1 + 10 + caseM + mottoH;
   const W = x1 - x0, H = y1 - y0;
 
   const defs = [eng ? hatchDefs(hp) : ''];
   const layers = { ground: [], item: [], guides: [], under: [], joins: [], stones: [], over: [], marks: [] };
 
   // подложка
-  layers.ground.push(groundSVG(u.frame.ground, bb.x0 - PAD * 0.7, bb.y0 - PAD * 0.7, bb.x1 + PAD * 0.7, bb.y1 + PAD * 0.7, eng, defs, uid, hp));
+  layers.ground.push(groundSVG(u.frame.ground, bb.x0 - pm, bb.y0 - pm, bb.x1 + pm, bb.y1 + pm, eng, defs, uid, hp));
 
   // силуэт изделия
   // у сочетания высказываний (§5.7) силуэт одного изделия не рисуется: частей несколько
-  if (u.body.type !== 'marshal') layers.item.push(itemSVG(u.frame.item, bb, M, eng));
+  if (u.body.type !== 'marshal') layers.item.push(itemSVG(u.frame.item, bb, M, eng, hang));
 
   // кольца и розетки — металлическая основа
   for (const rg of L.rings) {
@@ -108,19 +112,20 @@ export function renderPiece(u, opts = {}) {
   }
 
   // якорь и капля
-  if (u.anchor === '↥') layers.over.push(bailSVG(0, bb.y0 - 6, M));
-  if (u.anchor === '⟐') layers.over.push(claspSVG(bb.x0 - 12, (bb.y0 + bb.y1) / 2, M));
-  if (u.terminator === '⟐') layers.over.push(claspSVG(bb.x1 + 12, (bb.y0 + bb.y1) / 2, M));
-  if (u.terminator === '!') layers.over.push(dropSVG(0, bb.y1 + 4, M, eng));
+  if (hang.bail) layers.over.push(bailSVG(hang.bail.x, hang.bail.y, M));
+  if (hang.jump) layers.over.push(`<circle cx="${f(hang.jump.x)}" cy="${f(hang.jump.y - 4)}" r="4" fill="none" stroke="${M.fill}" stroke-width="1.8"/>`);
+  if (hang.claspL) layers.over.push(claspSVG(hang.claspL.x, hang.claspL.y, M, -1));
+  if (hang.claspR) layers.over.push(claspSVG(hang.claspR.x, hang.claspR.y, M, 1));
+  if (hang.drop) layers.over.push(dropSVG(hang.drop.x, hang.drop.y, M, eng));
 
   // девиз — гравировка на обороте: показан лентой под изделием
   if (u.frame.motto) {
-    const y = bb.y1 + PAD * 0.7 + (u.terminator === '!' ? 34 : 0) + 18 + (u.frame.case ? 22 : 0);
-    layers.marks.push(`<g class="kn-motto"><path d="M${f(-Math.max(80, u.frame.motto.length * 4.2))},${f(y - 11)}h${f(2 * Math.max(80, u.frame.motto.length * 4.2))}l-8,10l8,10h${f(-2 * Math.max(80, u.frame.motto.length * 4.2))}l8,-10z" fill="${eng ? '#fbf7ee' : '#2a2418'}" stroke="${eng ? '#1a1410' : M.fill}" stroke-width="1"/><text x="0" y="${f(y + 4)}" text-anchor="middle" font-size="12" font-style="italic" font-family="Spectral, Georgia, serif" fill="${eng ? '#1a1410' : M.hi}">на обороте: «${escText(u.frame.motto)}»</text></g>`);
+    const y = cb.y1 + caseM + 26, mx = (cb.x0 + cb.x1) / 2, hw = Math.max(80, u.frame.motto.length * 4.2);
+    layers.marks.push(`<g class="kn-motto"><path d="M${f(mx - hw)},${f(y - 11)}h${f(2 * hw)}l-8,10l8,10h${f(-2 * hw)}l8,-10z" fill="${eng ? '#fbf7ee' : '#2a2418'}" stroke="${eng ? '#1a1410' : M.fill}" stroke-width="1"/><text x="${f(mx)}" y="${f(y + 4)}" text-anchor="middle" font-size="12" font-style="italic" font-family="Spectral, Georgia, serif" fill="${eng ? '#1a1410' : M.hi}">на обороте: «${escText(u.frame.motto)}»</text></g>`);
   }
   // футляр — рамка рамки
   if (u.frame.case) {
-    const c = u.frame.case, gx0 = bb.x0 - PAD * 0.7 - 10, gy0 = bb.y0 - PAD * 0.7 - 10, gx1 = bb.x1 + PAD * 0.7 + 10, gy1 = bb.y1 + PAD * 0.7 + 10;
+    const c = u.frame.case, gx0 = cb.x0 - 8, gy0 = cb.y0 - 8, gx1 = cb.x1 + 8, gy1 = cb.y1 + 8;
     const col = eng ? '#1a1410' : c === 'velvet' ? '#6a1a2a' : c === 'casket' ? '#6b4528' : '#cfe2ef';
     const w = c === 'vitrine' ? 2 : 8;
     layers.ground.unshift(`<rect x="${f(gx0)}" y="${f(gy0)}" width="${f(gx1 - gx0)}" height="${f(gy1 - gy0)}" rx="18" fill="none" stroke="${col}" stroke-width="${w}"${c === 'vitrine' ? ' stroke-opacity="0.7"' : ''}/>` + (c === 'casket' ? `<rect x="${f((gx0 + gx1) / 2 - 10)}" y="${f(gy1 - 4)}" width="20" height="10" rx="2" fill="${eng ? '#fff' : '#c9a24a'}" stroke="${col}"/>` : '') + (c === 'vitrine' ? `<path d="M${f(gx0 + 14)},${f(gy0 + 6)}L${f(gx0 + 60)},${f(gy0 + 6)}" stroke="#fff" stroke-opacity="0.6" stroke-width="2"/>` : ''));
@@ -132,7 +137,7 @@ export function renderPiece(u, opts = {}) {
   // зеркальная подложка: в ней отражается само изделие — второе лицо, обращённость (§7)
   let reflection = '';
   if (u.frame.ground === 'mirror' && !eng) {
-    const gx0 = bb.x0 - PAD * 0.7, gy0 = bb.y0 - PAD * 0.7, gx1 = bb.x1 + PAD * 0.7, gy1 = bb.y1 + PAD * 0.7;
+    const gx0 = bb.x0 - pm, gy0 = bb.y0 - pm, gx1 = bb.x1 + pm, gy1 = bb.y1 + pm;
     const cid = pre + 'mclip';
     defs.push(`<clipPath id="${cid}"><rect x="${f(gx0)}" y="${f(gy0)}" width="${f(gx1 - gx0)}" height="${f(gy1 - gy0)}" rx="14"/></clipPath>`);
     reflection = `<g clip-path="url(#${cid})" opacity="0.22" pointer-events="none"><g transform="translate(${f(R0 * 0.35)},${f(R0 * 0.5)})">${layers.under.join('')}${layers.stones.join('').replace(/data-id="[^"]*"/g, '')}</g></g>`;
@@ -263,14 +268,39 @@ function crackSVG(s) {
 function bailSVG(x, y, M) {
   return `<g transform="translate(${f(x)},${f(y)})"><path d="M0,0L0,-8" stroke="${M.fill}" stroke-width="3"/><ellipse cy="-17" rx="7" ry="10" fill="none" stroke="${M.fill}" stroke-width="3.4"/><ellipse cy="-17" rx="7" ry="10" fill="none" stroke="${M.hi}" stroke-width="0.8" stroke-opacity="0.7"/></g>`;
 }
-function claspSVG(x, y, M) {
-  return `<g transform="translate(${f(x)},${f(y)})"><path d="M0,-9L7,0L0,9L-7,0Z" fill="${M.fill}" stroke="${M.hi}" stroke-width="0.8"/><circle r="2" fill="${M.hi}"/></g>`;
+// Подвесные элементы (§5.1): ушко над верхней точкой крепления, на нём — цепочка (подвеска) или
+// швенза (серьги); без ушка цепочка цепляется за малое колечко. Капля висит под нижней точкой,
+// замки — у левого и правого края. Ожерелье — цепь от замка к замку поверх изделия.
+export function hangGeometry(u, HP) {
+  const g = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  const grow = (x0, y0, x1, y1) => { g.x0 = Math.min(g.x0, x0); g.y0 = Math.min(g.y0, y0); g.x1 = Math.max(g.x1, x1); g.y1 = Math.max(g.y1, y1); };
+  const item = u.frame.item;
+  let hook = null;   // где вешается цепочка/швенза
+  if (u.anchor === '↥') { g.bail = { x: HP.top.x, y: HP.top.y }; hook = { x: HP.top.x, y: HP.top.y - 27 }; grow(HP.top.x - 8, HP.top.y - 28, HP.top.x + 8, HP.top.y); }
+  else if (item === 'pendant' || item === 'earrings') { g.jump = { x: HP.top.x, y: HP.top.y }; hook = { x: HP.top.x, y: HP.top.y - 8 }; grow(HP.top.x - 5, HP.top.y - 9, HP.top.x + 5, HP.top.y); }
+  if (u.anchor === '⟐') { g.claspL = { x: HP.left.x - 8, y: HP.left.y }; grow(HP.left.x - 23, HP.left.y - 10, HP.left.x, HP.left.y + 10); }
+  if (u.terminator === '⟐') { g.claspR = { x: HP.right.x + 8, y: HP.right.y }; grow(HP.right.x, HP.right.y - 10, HP.right.x + 23, HP.right.y + 10); }
+  if (u.terminator === '!') { g.drop = { x: HP.bottom.x, y: HP.bottom.y }; grow(HP.bottom.x - 9, HP.bottom.y, HP.bottom.x + 9, HP.bottom.y + 30); }
+  if (hook && item === 'pendant') { g.chain = { x: hook.x, y: hook.y }; grow(hook.x - 42, hook.y - 30, hook.x + 42, hook.y); }
+  if (hook && item === 'earrings') { g.hook = { x: hook.x, y: hook.y }; grow(hook.x - 4, hook.y - 24, hook.x + 22, hook.y); }
+  if (item === 'necklace') {
+    const a = g.claspL ? { x: g.claspL.x - 7, y: g.claspL.y } : HP.left, b = g.claspR ? { x: g.claspR.x + 7, y: g.claspR.y } : HP.right;
+    const top = Math.min(HP.top.y, a.y, b.y) - 46;
+    g.necklace = { a, b, top };
+    grow(Math.min(a.x, b.x) - 22, top + 8, Math.max(a.x, b.x) + 22, Math.max(a.y, b.y));
+  }
+  if (!isFinite(g.x0)) { g.x0 = g.y0 = Infinity; g.x1 = g.y1 = -Infinity; }
+  return g;
+}
+
+function claspSVG(x, y, M, side = -1) {
+  return `<g transform="translate(${f(x)},${f(y)})"><path d="M${f(-side * 7)},0H0" stroke="${M.fill}" stroke-width="2"/><path d="M0,-9L7,0L0,9L-7,0Z" fill="${M.fill}" stroke="${M.hi}" stroke-width="0.8"/><circle r="2" fill="${M.hi}"/></g>`;
 }
 function dropSVG(x, y, M, eng) {
   return `<g transform="translate(${f(x)},${f(y)})"><path d="M0,0L0,6" stroke="${M.fill}" stroke-width="2"/><path d="M0,6C7,16 8,24 0,28C-8,24 -7,16 0,6Z" fill="${eng ? '#fff' : '#cfe2ef'}" stroke="${eng ? '#1a1410' : M.fill}" stroke-width="1.6"/><path d="M-2,14Q-4,19 -2,23" stroke="#fff" stroke-opacity="0.8" fill="none"/></g>`;
 }
 
-function itemSVG(item, bb, M, eng) {
+function itemSVG(item, bb, M, eng, hang) {
   if (!item) return '';
   const cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2;
   const w = bb.x1 - bb.x0, h = bb.y1 - bb.y0;
@@ -278,11 +308,11 @@ function itemSVG(item, bb, M, eng) {
   switch (item) {
     case 'ring': { const R = Math.max(w, h) / 2 + 18; return `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(R)}" ${st} stroke-width="9"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(R)}" stroke="${M.hi}" stroke-opacity="0.35" fill="none" stroke-width="1.4"/>`; }
     case 'signet': return `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(w / 2 + 20)}" ry="${f(h / 2 + 16)}" fill="${eng ? 'none' : M.deep}" fill-opacity="0.35" ${st.replace('fill="none" ', '')} stroke-width="3"/>`;
-    case 'pendant': return `<path d="M${f(cx - 40)},${f(bb.y0 - 62)}L${f(cx)},${f(bb.y0 - 34)}L${f(cx + 40)},${f(bb.y0 - 62)}" ${st} stroke-width="1.6" stroke-dasharray="3 2"/>`;
-    case 'necklace': return `<path d="M${f(bb.x0 - 24)},${f(bb.y0 - 30)}Q${f(cx)},${f(bb.y0 + 10)} ${f(bb.x1 + 24)},${f(bb.y0 - 30)}" ${st} stroke-width="1.6" stroke-dasharray="3 2"/>`;
+    case 'pendant': { const c = hang.chain; return c ? `<path d="M${f(c.x - 40)},${f(c.y - 28)}L${f(c.x)},${f(c.y)}L${f(c.x + 40)},${f(c.y - 28)}" ${st} stroke-width="1.6" stroke-dasharray="3 2"/>` : ''; }
+    case 'necklace': { const n = hang.necklace; return `<path d="M${f(n.a.x)},${f(n.a.y)}C${f(n.a.x - 22)},${f(n.top)} ${f(n.b.x + 22)},${f(n.top)} ${f(n.b.x)},${f(n.b.y)}" ${st} stroke-width="1.6" stroke-dasharray="3 2"/>`; }
     case 'brooch': return `<path d="M${f(bb.x0 - 14)},${f(cy + h * 0.18)}L${f(bb.x1 + 14)},${f(cy + h * 0.18)}" ${st} stroke-width="3"/><circle cx="${f(bb.x1 + 14)}" cy="${f(cy + h * 0.18)}" r="3" fill="${eng ? '#1a1410' : M.fill}"/>`;
     case 'crown': { let p = `M${f(bb.x0 - 10)},${f(bb.y0 - 8)}`; const k = 5; for (let i = 0; i <= k; i++) { const xx = bb.x0 - 10 + (w + 20) * i / k; p += `L${f(xx)},${f(bb.y0 - (i % 2 ? 8 : 30))}`; } return `<path d="${p}" ${st} stroke-width="2.4"/>`; }
-    case 'earrings': return `<path d="M${f(cx)},${f(bb.y0 - 4)}C${f(cx)},${f(bb.y0 - 30)} ${f(cx + 20)},${f(bb.y0 - 30)} ${f(cx + 16)},${f(bb.y0 - 14)}" ${st} stroke-width="2.4"/>`;
+    case 'earrings': { const k = hang.hook; return k ? `<path d="M${f(k.x)},${f(k.y)}C${f(k.x)},${f(k.y - 26)} ${f(k.x + 20)},${f(k.y - 26)} ${f(k.x + 16)},${f(k.y - 10)}" ${st} stroke-width="2.4"/>` : ''; }
     case 'fibula': return `<path d="M${f(bb.x0 - 18)},${f(bb.y1 + 8)}Q${f(cx)},${f(bb.y1 + 26)} ${f(bb.x1 + 18)},${f(bb.y1 + 8)}" ${st} stroke-width="3"/>`;
     case 'reliquary': return `<path d="M${f(bb.x0 - 16)},${f(bb.y1 + 14)}V${f(cy)}A${f(w / 2 + 16)},${f(w / 2 + 16)} 0 0,1 ${f(bb.x1 + 16)},${f(cy)}V${f(bb.y1 + 14)}Z" ${st} stroke-width="3"/>`;
   }

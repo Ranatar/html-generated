@@ -9,6 +9,28 @@ export const R0 = 40;          // радиус камня ранга 1
 const GAP = 14;                // зазор между соседями
 const PHI = 0.618;
 
+// Поле изделия (пластина подложки) выступает за камни на PLATE_M единиц — одинаково в SVG и в Витрине.
+export const PLATE_M = 24;
+
+// Точки крепления подвесных элементов: ушко и цепочка — сверху, капля — снизу, замки — слева и справа.
+// На подложке крепят к краю пластины посередине; без подложки — к крайнему камню (к его оправе),
+// при равенстве — к тому, что ближе к оси изделия.
+export function hangPoints(L, ground) {
+  const bb = L.bbox, cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2;
+  if ((ground && ground !== 'none') || !L.stones.length) {
+    const m = ground && ground !== 'none' ? PLATE_M : 0;
+    return { top: { x: cx, y: bb.y0 - m }, bottom: { x: cx, y: bb.y1 + m }, left: { x: bb.x0 - m, y: cy }, right: { x: bb.x1 + m, y: cy }, onPlate: m > 0 };
+  }
+  const pick = (score) => L.stones.reduce((b, s) => {
+    if (!b) return s;
+    const d = score(s) - score(b);
+    return d < -0.5 || (Math.abs(d) <= 0.5 && Math.abs(s.x - cx) < Math.abs(b.x - cx) - 0.5) ? s : b;
+  }, null);
+  const t = pick(s => s.y - s.r), b = pick(s => -(s.y + s.r)), l = pick(s => s.x - s.r), r = pick(s => -(s.x + s.r));
+  const e = 1.08; // край оправы
+  return { top: { x: t.x, y: t.y - t.r * e }, bottom: { x: b.x, y: b.y + b.r * e }, left: { x: l.x - l.r * e, y: l.y }, right: { x: r.x + r.r * e, y: r.y }, onPlate: false };
+}
+
 export function rankScale(rank) { return Math.max(0.3, Math.pow(PHI, Math.max(0, (rank || 1) - 1)) * (rank > 1 ? 0.92 : 1)); }
 
 export function layout(u, info = analyze(u)) {
@@ -16,7 +38,30 @@ export function layout(u, info = analyze(u)) {
   const res = place(u.body, 1, info, L, 0);
   shift(res, -cx(res.bbox), -cy(res.bbox));
   L.bbox = res.bbox;
+  pinJoins(L);
   return L;
+}
+
+// Соединение связывает две единицы, а металл кладут между двумя ближайшими их камнями: если единица —
+// группа, кольцо или розетка, линия от края до края рамок может уйти в пустоту. Поэтому после
+// раскладки концы каждого соединения переносятся на края ближайшей пары камней (sa, sb).
+function stonesOf(p) { return p.st ? [p] : (p.members || []).filter(m => m.st); }
+function pinJoins(L) {
+  for (const j of L.joins) {
+    const pair = j.__pair || j.refs;
+    if (!pair) continue;
+    const A = stonesOf(pair[0]), B = stonesOf(pair[1]);
+    let best = null, bd = Infinity;
+    for (const a of A) for (const b of B) {
+      if (a === b) continue;
+      const d = Math.hypot(b.x - a.x, b.y - a.y) - a.r - b.r;
+      if (d < bd) { bd = d; best = [a, b]; }
+    }
+    if (!best) continue;
+    const [a, b] = best, l = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l;
+    j.x1 = a.x + ux * a.r; j.y1 = a.y + uy * a.r; j.x2 = b.x - ux * b.r; j.y2 = b.y - uy * b.r;
+    j.sa = a; j.sb = b;
+  }
 }
 
 // Каждый place возвращает { bbox, members:[объекты с x,y для сдвига], anchor:{x,y,r} }
@@ -89,7 +134,7 @@ function place(n, scale, info, L, depth) {
       const half0 = Math.max(w[0], w[2]);
       const xs = [-(w[1] / 2 + GAP * 1.6 + half0 / 2), 0, (w[1] / 2 + GAP * 1.6 + half0 / 2)];
       parts.forEach((p, i) => shift(p, xs[i] - cx(p.bbox), -cy(p.bbox)));
-      for (let i = 0; i < 2; i++) { const j = Object.assign({ op: { kind: 'axis' } }, edgeLine(parts[i], parts[i + 1])); L.joins.push(j); parts[i].members.push(j); }
+      for (let i = 0; i < 2; i++) { const j = Object.assign({ op: { kind: 'axis' } }, edgeLine(parts[i], parts[i + 1])); L.joins.push(j); parts[i].members.push(j); j.__pair = [parts[i], parts[i + 1]]; }
       if (n.counter) {
         const k = { x1: cx(parts[0].bbox), y1: parts[0].bbox.y0 - 6, x2: cx(parts[2].bbox), y2: parts[2].bbox.y0 - 6, peak: Math.min(parts[0].bbox.y0, parts[1].bbox.y0, parts[2].bbox.y0) - 26 };
         L.counters.push(k); parts[0].members.push(k);
@@ -136,7 +181,7 @@ function place(n, scale, info, L, depth) {
       });
       // звенья кольца — соединения между соседями (и замыкание у замкнутого)
       for (let i = 0; i < k - 1; i++) pushJoin(L, n.seq.ops[i], items[i], items[i + 1], 'ring', n.seq.id, i);
-      if (!n.open && k > 2) { const j = Object.assign({ op: { kind: 'ringclose' } }, edgeLine(items[k - 1], items[0])); L.joins.push(j); items[k - 1].members.push(j); }
+      if (!n.open && k > 2) { const j = Object.assign({ op: { kind: 'ringclose' } }, edgeLine(items[k - 1], items[0])); L.joins.push(j); items[k - 1].members.push(j); j.__pair = [items[k - 1], items[0]]; }
       const ext = R + Math.max(...sizes);
       const ring = { kind: n.open ? 'ringOpen' : 'ring', node: n, x: 0, y: 0, R, span, start };
       L.rings.push(ring);

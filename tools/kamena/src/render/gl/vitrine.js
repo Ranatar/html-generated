@@ -8,7 +8,8 @@
 // перекрывается металлом и перекрывает его.
 
 import { LEX } from '../../data/lexicon.js';
-import { layout } from '../../core/layout.js';
+import { layout, hangPoints, PLATE_M } from '../../core/layout.js';
+import { hangGeometry } from '../svg/piece.js';
 import { planeTable, CUT_KIND, BELOW } from './cuts.js';
 import { palette } from '../svg/stone.js';
 
@@ -19,14 +20,15 @@ const T3 = () => globalThis.KamenaThree;
 
 const ENV_GLSL = `
 uniform vec3 uLight;          // спектр источника (день / лампа / свеча)
+uniform float uBox;           // яркость софтбоксов: 1 — для отражений, меньше — для фона
 vec3 env(vec3 d){
   // «фотостудия»: тёмный купол, три софтбокса и мягкий пол (ось z — вверх)
   vec3 c = mix(vec3(0.10,0.105,0.12), vec3(0.42,0.43,0.46), smoothstep(-0.3,0.9,d.z));
   vec3 L1 = normalize(vec3(-0.5,0.4,0.8)), L2 = normalize(vec3(0.7,-0.2,0.6)), L3 = normalize(vec3(0.1,0.9,0.3));
-  c += vec3(3.2) * smoothstep(0.965,0.985,dot(d,L1));
-  c += vec3(1.8) * smoothstep(0.97,0.99,dot(d,L2));
-  c += vec3(1.1) * smoothstep(0.93,0.97,dot(d,L3));
-  c += vec3(0.5) * smoothstep(0.995,0.999,abs(d.x)) * step(0.,d.z);
+  c += uBox * vec3(3.2) * smoothstep(0.965,0.985,dot(d,L1));
+  c += uBox * vec3(1.8) * smoothstep(0.97,0.99,dot(d,L2));
+  c += uBox * vec3(1.1) * smoothstep(0.93,0.97,dot(d,L3));
+  c += uBox * vec3(0.5) * smoothstep(0.995,0.999,abs(d.x)) * step(0.,d.z);
   return c * uLight;
 }`;
 
@@ -237,13 +239,14 @@ function gemOf(st, x, y, r, opts, lift = 0) {
 export function buildScene(u, result, opts) {
   const L = layout(u, result.info);
   const S = 1 / 40;
-  const out = { gems: [], tubes: [], tori: [], boxes: [], shields: [], plate: null, ground: u.frame.ground, metal: u.frame.metal, caseKind: u.frame.case || null, motto: u.frame.motto || null, pendant: u.anchor === '↥', bail: null };
+  const out = { gems: [], tubes: [], loops: [], tori: [], boxes: [], shields: [], plate: null, ground: u.frame.ground, metal: u.frame.metal, caseKind: u.frame.case || null, motto: u.frame.motto || null, pendant: u.anchor === '↥', bail: null };
   if (opts.view === 'stone') {
     const pick = L.stones.find(s => s.st.id === opts.selected) || L.stones.slice().sort((a, b) => b.r - a.r)[0];
     if (pick) out.gems.push(gemOf(pick.st, 0, 0, 1, opts));
     out.plate = [-2.2, -2.2, 2.2, 2.2];
     out.ground = u.frame.ground; out.caseKind = null; out.motto = null; out.pendant = false;
-    out.size = 4.4; out.center = [0, 0];
+    if (!u.frame.ground || u.frame.ground === 'none') out.plate = null;
+    out.size = 4.4; out.center = [0, 0]; out.box = [-2.2, -2.2, 2.2, 2.2]; out.hang = {}; out.hanging = false;
     return out;
   }
   const inInset = (s) => L.insets.some(ins => s.x >= ins.bbox.x0 && s.x <= ins.bbox.x1 && s.y >= ins.bbox.y0 && s.y <= ins.bbox.y1);
@@ -251,17 +254,56 @@ export function buildScene(u, result, opts) {
     const r = s.r * S * (s.st.setting === 'bez' || s.st.setting === 'flu' ? 0.9 : 1);
     out.gems.push(gemOf(s.st, s.x * S, -s.y * S, r, opts, inInset(s) ? 0.07 : 0));
   }
-  const zOf = (x, y) => { let best = null, d = Infinity; for (const g of out.gems) { const q = Math.hypot(g.x - x, g.y - y); if (q < d) { d = q; best = g; } } return best ? Math.max(0.05, best.z - best.r * 0.15) : 0.1; };
+  const byId = (s) => out.gems.find(g => g.id && g.id === s.st.id) || null;
+  const near = (x, y) => { let best = null, d = Infinity; for (const g of out.gems) { const q = Math.hypot(g.x - x, g.y - y); if (q < d) { d = q; best = g; } } return best && d < best.r * 2.2 ? best : null; };
+  // Соединение в раскладке идёт от края до края камней. В объёме металл должен войти в оправу,
+  // иначе пайку и проволоку целиком скрывают обечайки и бусина-медиум: концы заводятся внутрь оправы.
+  const intoSetting = (p, q, g) => {
+    if (!g) return p;
+    const dx = q[0] - g.x, dy = q[1] - g.y, l = Math.hypot(dx, dy) || 1;
+    return [g.x + dx / l * g.r * 0.75, g.y + dy / l * g.r * 0.75];
+  };
   for (const j of L.joins) {
     const op = j.op || {};
     if (op.kind !== 'join') continue;
-    const a = [j.x1 * S, -j.y1 * S], b = [j.x2 * S, -j.y2 * S];
-    const z = Math.min(zOf(...a), zOf(...b));
+    let a = [j.x1 * S, -j.y1 * S], b = [j.x2 * S, -j.y2 * S];
+    const ga = (j.sa && byId(j.sa)) || near(...a), gb = (j.sb && byId(j.sb)) || near(...b);
+    const zOf = (g) => (g ? Math.max(0.05, Math.min(g.z - g.r * 0.12, g.r * 0.5)) : 0.08);
+    const z = Math.min(zOf(ga), zOf(gb));
+    if (op.join !== '~') { const a2 = intoSetting(a, b, ga), b2 = intoSetting(b, a, gb); a = a2; b = b2; }
     if (op.join === '~') out.tubes.push({ a: [...a, z], b: [...b, z], r: 0.03, chain: true });
-    else out.tubes.push({ a: [...a, z], b: [...b, z], r: op.join === '=' || op.join === '=med' ? 0.07 : op.join === '⋈' ? 0.06 : 0.028 });
+    else if (op.join === '-') { out.tubes.push({ a: [...a, z], b: [...b, z], r: 0.022 }); out.loops.push({ x: (j.x2 * S), y: -j.y2 * S, z, R: 3 * S }); }
+    else out.tubes.push({ a: [...a, z], b: [...b, z], r: op.join === '=' || op.join === '=med' ? 0.075 : op.join === '⋈' ? 0.05 : 0.03 });
+    if (op.join === '⋈') out.boxes.push({ x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, z, w: 0.3, h: 0.2, d: 0.14, rot: Math.atan2(b[1] - a[1], b[0] - a[0]) });
     if (op.join === '=med' && op.via && out.gems.length < MAXI) {
       const st = { id: null, mat: op.via, color: null, cut: 'bea', orient: { flip: '↑', axis: null, tremble: false }, setting: 'wir' };
       out.gems.push(gemOf(st, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 7 * S, opts, z - 7 * S * 1.08));
+    }
+  }
+  // Без подложки камни держит только металл: там, где камни лишь соседствуют (·, ⇑, ↝, ось, замыкание
+  // кольца), ставится тонкий каркас, а спутники розетки соединяются с её средником спицами.
+  const bare = !u.frame.ground || u.frame.ground === 'none';
+  if (bare) {
+    for (const j of L.joins) {
+      const op = j.op || {};
+      if (op.kind !== 'geo' && op.kind !== 'axis' && op.kind !== 'ringclose') continue;
+      const a = [j.x1 * S, -j.y1 * S], b = [j.x2 * S, -j.y2 * S];
+      const ga = (j.sa && byId(j.sa)) || near(...a), gb = (j.sb && byId(j.sb)) || near(...b);
+      if (!ga || !gb || ga === gb) continue;
+      const z = Math.min(Math.max(0.05, Math.min(ga.z - ga.r * 0.12, ga.r * 0.5)), Math.max(0.05, Math.min(gb.z - gb.r * 0.12, gb.r * 0.5)));
+      out.tubes.push({ a: [...intoSetting(a, b, ga), z], b: [...intoSetting(b, a, gb), z], r: 0.022 });
+    }
+    for (const rg of L.rings) {
+      if (rg.kind !== 'rosette') continue;
+      const cx = rg.x * S, cy = -rg.y * S, R = rg.R * S;
+      const mid = near(cx, cy);
+      if (!mid) continue;
+      for (const g of out.gems) {
+        const d = Math.hypot(g.x - cx, g.y - cy);
+        if (g === mid || d < R * 0.4 || d > R * 1.6) continue;
+        const z = Math.max(0.05, Math.min(g.z, mid.z) - 0.08);
+        out.tubes.push({ a: [...intoSetting([cx, cy], [g.x, g.y], mid), z], b: [...intoSetting([g.x, g.y], [cx, cy], g), z], r: 0.025 });
+      }
     }
   }
   for (const rg of L.rings) {
@@ -278,11 +320,38 @@ export function buildScene(u, result, opts) {
     out.boxes.push({ x: (d.x1 + d.x2) / 2 * S, y: -(d.y1 + d.y2) / 2 * S, z: 0.04, w: d.x1 === d.x2 ? 0.09 : len, h: d.x1 === d.x2 ? len : 0.09, d: 0.08 });
   }
   for (const ins of L.insets) out.shields.push({ x0: ins.bbox.x0 * S - 0.25, x1: ins.bbox.x1 * S + 0.25, y0: -ins.bbox.y1 * S - 0.25, y1: -ins.bbox.y0 * S + 0.25 });
-  const bb = L.bbox, pad = 22 * S;
+  const bb = L.bbox, pad = PLATE_M * S;
   out.plate = [bb.x0 * S - pad, -bb.y1 * S - pad, bb.x1 * S + pad, -bb.y0 * S + pad];
-  if (out.pendant) out.bail = { x: (out.plate[0] + out.plate[2]) / 2, y: -(bb.y0 - 18) * S, R: 9 * S };
-  out.size = Math.max(out.plate[2] - out.plate[0], out.plate[3] - out.plate[1]);
-  out.center = [(out.plate[0] + out.plate[2]) / 2, (out.plate[1] + out.plate[3]) / 2];
+  // подвесные элементы — те же точки крепления, что в SVG
+  const hg = hangGeometry(u, hangPoints(L, u.frame.ground));
+  const P = (p) => [p.x * S, -p.y * S];
+  if (!u.frame.ground || u.frame.ground === 'none') out.plate = null;
+  out.hang = {
+    bail: hg.bail && P(hg.bail), jump: hg.jump && P(hg.jump), claspL: hg.claspL && P(hg.claspL), claspR: hg.claspR && P(hg.claspR),
+    drop: hg.drop && P(hg.drop), hook: (hg.chain || hg.hook) ? P(hg.chain || hg.hook) : (hg.bail ? [hg.bail.x * S, -(hg.bail.y - 27) * S] : hg.jump ? [hg.jump.x * S, -(hg.jump.y - 8) * S] : null),
+    earrings: !!hg.hook, chain: !!hg.chain,
+    necklace: hg.necklace && { a: P(hg.necklace.a), b: P(hg.necklace.b), top: -hg.necklace.top * S },
+  };
+  if (out.hang.drop && out.gems.length < MAXI) {
+    const st = { id: null, mat: 'CRY', color: null, cut: 'bea', orient: { flip: '↑', axis: null, tremble: false }, setting: 'wir' };
+    const r = 8 * S;
+    out.gems.push(Object.assign(gemOf(st, out.hang.drop[0], out.hang.drop[1] - 18 * S, r, opts, 0.1 - r * 1.08), { dropBead: true }));
+  }
+  // висит ли изделие: на ушке, на колечке подвески или на швензе серьги
+  out.hanging = !!out.hang.hook;
+  out.pendant = out.hanging;
+  // охват содержимого (сцена, единицы Витрины; y вверх)
+  const ext = { x0: bb.x0 * S - pad, x1: bb.x1 * S + pad, y0: -bb.y1 * S - pad, y1: -bb.y0 * S + pad };
+  const ex = (x, y) => { ext.x0 = Math.min(ext.x0, x); ext.x1 = Math.max(ext.x1, x); ext.y0 = Math.min(ext.y0, y); ext.y1 = Math.max(ext.y1, y); };
+  if (out.hang.drop) ex(out.hang.drop[0], out.hang.drop[1] - 30 * S);
+  if (out.hang.hook) ex(out.hang.hook[0], out.hang.hook[1]);
+  if (out.hang.claspL) ex(out.hang.claspL[0] - 10 * S, out.hang.claspL[1]);
+  if (out.hang.claspR) ex(out.hang.claspR[0] + 10 * S, out.hang.claspR[1]);
+  if (out.hang.necklace) ex(out.hang.necklace.a[0], out.hang.necklace.top);
+  out.ext = ext;
+  out.box = [ext.x0, ext.y0, ext.x1, ext.y1];
+  out.size = Math.max(ext.x1 - ext.x0, ext.y1 - ext.y0);
+  out.center = [(ext.x0 + ext.x1) / 2, (ext.y0 + ext.y1) / 2];
   return out;
 }
 
@@ -402,7 +471,7 @@ function gemMesh(g, planes) {
       uKind: { value: new THREE.Vector4(g.kind, 0, 0, 0) }, uAbsA: { value: new THREE.Vector4(...g.absA) }, uAbsB: { value: new THREE.Vector4(...g.absB) },
       uOpt: { value: new THREE.Vector4(...g.opt) }, uBase: { value: new THREE.Vector3(...g.base) },
       uPlanes: { value: planes.flat }, uStart: { value: planes.start }, uCount: { value: planes.counts },
-      uLight: { value: new THREE.Vector3(1, 1, 1) },
+      uLight: { value: new THREE.Vector3(1, 1, 1) }, uBox: { value: 1 },
     },
   });
   const m = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.6, 2.6), mat);
@@ -439,87 +508,138 @@ function shieldShape(s) {
 
 function buildThree(sc, opts) {
   const THREE = T3();
-  const root = new THREE.Group();          // всё изделие (качается, если это подвеска)
+  const root = new THREE.Group();          // изделие в собственных координатах (плоскость xy, лицо к +z)
   const metal = metalMat(sc.metal);
-  const [px0, py0, px1, py1] = sc.plate;
+  const [bx0, by0, bx1, by1] = sc.box;
   // пластина поля
-  if (sc.ground && sc.ground !== 'none') {
+  if (sc.plate) {
+    const [px0, py0, px1, py1] = sc.plate;
     const params = { color: 0xffffff, map: groundTexture(sc.ground), metalness: 0, roughness: 0.55 };
-    if (sc.ground === 'gold') Object.assign(params, { metalness: 1, roughness: 0.42, color: lin('#c99a3e') });
+    if (sc.ground === 'gold') Object.assign(params, { metalness: 1, roughness: 0.38, color: lin('#e2b552'), map: null });
     if (sc.ground === 'mirror') Object.assign(params, { metalness: 1, roughness: 0.04, map: null, color: lin('#dfe4ea') });
     if (sc.ground === 'black') Object.assign(params, { roughness: 0.32 });
     if (sc.ground === 'nacre') Object.assign(params, { roughness: 0.25 });
     if (sc.ground === 'crystal') Object.assign(params, { transparent: true, opacity: 0.45, roughness: 0.05 });
     const plate = new THREE.Mesh(new THREE.BoxGeometry(px1 - px0, py1 - py0, 0.08), new THREE.MeshStandardMaterial(params));
     plate.position.set((px0 + px1) / 2, (py0 + py1) / 2, -0.04);
-    plate.receiveShadow = true;
     root.add(plate);
-    // кант пластины металлом изделия
     const w = px1 - px0, h = py1 - py0;
     for (const [x, y, bw, bh] of [[(px0 + px1) / 2, py0, w + 0.06, 0.06], [(px0 + px1) / 2, py1, w + 0.06, 0.06], [px0, (py0 + py1) / 2, 0.06, h], [px1, (py0 + py1) / 2, 0.06, h]]) {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.1), metal); b.position.set(x, y, -0.03); b.castShadow = b.receiveShadow = true; root.add(b);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.1), metal); b.position.set(x, y, -0.03); root.add(b);
+    }
+    // девиз — гравировка на обороте пластины: видна, если изделие повернуть или оно висит
+    if (sc.motto) {
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w * 0.85, 0.16 * sc.motto.length + 0.8), Math.min(w * 0.85, 0.16 * sc.motto.length + 0.8) / 8), new THREE.MeshStandardMaterial({ map: textTexture('«' + sc.motto + '»'), roughness: 0.45, metalness: 0.6 }));
+      pl.position.set((px0 + px1) / 2, (py0 + py1) / 2, -0.083); pl.rotation.y = Math.PI;
+      root.add(pl);
     }
   }
-  // металл
+  // соединения
   for (const t of sc.tubes) root.add(t.chain ? chain(t.a, t.b, t.r, metal) : tube(t.a, t.b, t.r, metal));
+  for (const l of sc.loops) { const m = new THREE.Mesh(new THREE.TorusGeometry(Math.max(0.05, l.R), 0.018, 8, 24), metal); m.position.set(l.x, l.y, l.z); m.rotation.x = Math.PI / 2; root.add(m); }
   for (const t of sc.tori) {
     const m = new THREE.Mesh(new THREE.TorusGeometry(t.R, t.tube, 12, 120, t.arc), metal);
     m.position.set(t.x, t.y, t.z); m.rotation.z = t.start; root.add(m);
   }
-  for (const b of sc.boxes) { const m = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), metal); m.position.set(b.x, b.y, b.z); root.add(m); }
-  for (const s of sc.shields) {
-    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shieldShape(s), { depth: 0.06, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 }), metal);
-    root.add(m);
+  for (const b of sc.boxes) { const m = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), metal); m.position.set(b.x, b.y, b.z); if (b.rot) m.rotation.z = b.rot; root.add(m); }
+  for (const s of sc.shields) root.add(new THREE.Mesh(new THREE.ExtrudeGeometry(shieldShape(s), { depth: 0.06, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 }), metal));
+  // подвесные элементы
+  const H = sc.hang || {}, S = 1 / 40, zc = 0.04;
+  if (H.bail) {
+    const [x, y] = H.bail;
+    root.add(tube([x, y - 0.02, zc], [x, y + 7 * S, zc], 0.04, metal));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(8.5 * S, 0.045, 12, 40), metal);
+    ring.position.set(x, y + 17 * S, zc); ring.scale.set(0.72, 1, 1); root.add(ring);
   }
-  if (sc.bail) {
-    const bl = new THREE.Mesh(new THREE.TorusGeometry(sc.bail.R * 0.8, 0.05, 12, 40), metal);
-    bl.position.set(sc.bail.x, sc.bail.y, sc.bail.R * 0.6); bl.rotation.x = Math.PI / 2; bl.rotation.y = Math.PI / 2;
-    root.add(bl);
-    root.add(tube([sc.bail.x, py1, 0.03], [sc.bail.x, sc.bail.y - sc.bail.R * 0.2, 0.06], 0.05, metal));
+  if (H.jump) { const ring = new THREE.Mesh(new THREE.TorusGeometry(4 * S, 0.025, 10, 28), metal); ring.position.set(H.jump[0], H.jump[1] + 4 * S, zc); root.add(ring); }
+  for (const [c, side] of [[H.claspL, -1], [H.claspR, 1]]) {
+    if (!c) continue;
+    root.add(tube([c[0] - side * 7 * S, c[1], zc], [c[0], c[1], zc], 0.03, metal));
+    const d = new THREE.Mesh(new THREE.BoxGeometry(10 * S, 10 * S, 0.1), metal); d.position.set(c[0], c[1], zc); d.rotation.z = Math.PI / 4; root.add(d);
+  }
+  if (H.drop) root.add(tube([H.drop[0], H.drop[1] + 0.02, 0.1], [H.drop[0], H.drop[1] - 10 * S, 0.1], 0.025, metal));
+  if (H.earrings && H.hook) {
+    // швенза: дуга-крючок над колечком
+    const hk = new THREE.Mesh(new THREE.TorusGeometry(10 * S, 0.022, 8, 40, Math.PI * 1.35), metal);
+    hk.position.set(H.hook[0] + 10 * S, H.hook[1] + 4 * S, zc); hk.rotation.z = Math.PI * 0.62; root.add(hk);
+  }
+  if (H.necklace) {
+    // цепь ожерелья — от замка к замку поверх изделия (кубическая кривая, как в SVG)
+    const { a, b, top } = H.necklace;
+    const c1 = [a[0] - 22 * S, top], c2 = [b[0] + 22 * S, top];
+    const pt = (k) => { const u = k, v = 1 - u; return [v * v * v * a[0] + 3 * v * v * u * c1[0] + 3 * v * u * u * c2[0] + u * u * u * b[0], v * v * v * a[1] + 3 * v * v * u * c1[1] + 3 * v * u * u * c2[1] + u * u * u * b[1]]; };
+    let prev = pt(0);
+    for (let k = 1; k <= 36; k++) { const q = pt(k / 36); root.add(chain([...prev, zc], [...q, zc], 0.022, metal)); prev = q; }
   }
   // камни и их оправы
-  const planes = R.planes;
   const gems = [];
-  for (const g of sc.gems) { root.add(settingMesh(g, metal)); const m = gemMesh(g, planes); gems.push(m); root.add(m); }
+  for (const g of sc.gems) { if (!g.dropBead) root.add(settingMesh(g, metal)); const m = gemMesh(g, R.planes); gems.push(m); root.add(m); }
   root.traverse(o => { if (o.isMesh && !o.userData.gem && o.material && !o.material.isShaderMaterial && o.material.colorWrite !== false) { o.castShadow = true; o.receiveShadow = true; } });
 
   const all = new THREE.Group();
-  // качание подвески — вокруг ушка
   const pivot = new THREE.Group();
-  if (sc.pendant && sc.bail) { pivot.position.set(sc.bail.x, sc.bail.y, 0); root.position.set(-sc.bail.x, -sc.bail.y, 0); }
-  pivot.add(root); all.add(pivot);
-
-  // футляр
-  if (sc.caseKind) {
-    const m = 0.45, cx = (px0 + px1) / 2, cy = (py0 + py1) / 2, W = px1 - px0 + 2 * m, H = py1 - py0 + 2 * m;
-    const inner = sc.caseKind === 'velvet' ? new THREE.MeshStandardMaterial({ color: lin('#6a1a2a'), roughness: 1 }) : sc.caseKind === 'casket' ? new THREE.MeshStandardMaterial({ color: lin('#4a2a14'), roughness: 0.6, map: groundTexture('wood') }) : null;
-    if (inner) {
-      const bed = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.1), inner); bed.position.set(cx, cy, -0.14); bed.receiveShadow = true; all.add(bed);
-      const wall = sc.caseKind === 'casket' ? inner : new THREE.MeshStandardMaterial({ color: lin('#3a0d16'), roughness: 0.9 });
-      const hgt = sc.caseKind === 'casket' ? 0.55 : 0.3;
-      for (const [x, y, bw, bh] of [[cx, cy - H / 2, W + 0.16, 0.16], [cx, cy + H / 2, W + 0.16, 0.16], [cx - W / 2, cy, 0.16, H], [cx + W / 2, cy, 0.16, H]]) {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, hgt), wall); b.position.set(x, y, hgt / 2 - 0.19); b.castShadow = b.receiveShadow = true; all.add(b);
+  let tableZ = sc.caseKind ? -0.2 : -0.09, center, size = sc.size;
+  if (sc.hanging) {
+    // Изделие висит: плоскость изделия встаёт вертикально лицом к зрителю (−y), точка подвеса —
+    // наверху, качание — маятником в собственной плоскости. Подставка — перекладина на двух стойках.
+    const [hx, hy] = H.hook;
+    const lift = 0.35, hookZ = hy - by0 + lift;
+    const mount = new THREE.Group(); mount.rotation.x = Math.PI / 2;
+    root.position.set(-hx, -hy, 0);
+    mount.add(root); pivot.add(mount);
+    pivot.position.set(hx, 0, hookZ);
+    all.add(pivot);
+    const rodZ = H.earrings ? hookZ + 12 * S : hookZ + Math.max(0.8, (bx1 - bx0) * 0.25);
+    const halfW = Math.max(0.9, (bx1 - bx0) / 2 + 0.5);
+    const wood = new THREE.MeshStandardMaterial({ color: lin('#3a2616'), roughness: 0.55, map: groundTexture('wood') });
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, halfW * 2, 20), wood); rod.rotation.z = Math.PI / 2; rod.position.set(hx, 0, rodZ); all.add(rod);
+    for (const sx of [-1, 1]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, rodZ, 16), wood); post.rotation.x = Math.PI / 2; post.position.set(hx + sx * halfW, 0, rodZ / 2); all.add(post);
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.05, 24), wood); foot.rotation.x = Math.PI / 2; foot.position.set(hx + sx * halfW, 0, 0.025); all.add(foot);
+    }
+    if (!H.earrings) {
+      // цепочка: две ветви от точки подвеса к перекладине
+      for (const sx of [-1, 1]) all.add(chain([hx, 0, hookZ], [hx + sx * 0.45, 0, rodZ - 0.03], 0.022, metal));
+    }
+    all.traverse(o => { if (o.isMesh && o.material && !o.material.isShaderMaterial && o.material.colorWrite !== false) { o.castShadow = true; o.receiveShadow = true; } });
+    tableZ = 0;
+    center = [(bx0 + bx1) / 2, 0, hookZ - hy + (by0 + by1) / 2];
+    size = Math.max(bx1 - bx0, rodZ, halfW * 2);
+  } else {
+    pivot.add(root); all.add(pivot);
+    center = [(bx0 + bx1) / 2, (by0 + by1) / 2, 0.2];
+    // футляр
+    if (sc.caseKind) {
+      const m = 0.45, cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2, W = bx1 - bx0 + 2 * m, Hh = by1 - by0 + 2 * m;
+      const inner = sc.caseKind === 'velvet' ? new THREE.MeshStandardMaterial({ color: lin('#6a1a2a'), roughness: 1 }) : sc.caseKind === 'casket' ? new THREE.MeshStandardMaterial({ color: lin('#4a2a14'), roughness: 0.6, map: groundTexture('wood') }) : null;
+      if (inner) {
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(W, Hh, 0.1), inner); bed.position.set(cx, cy, -0.14); bed.receiveShadow = true; all.add(bed);
+        const wall = sc.caseKind === 'casket' ? inner : new THREE.MeshStandardMaterial({ color: lin('#3a0d16'), roughness: 0.9 });
+        const hgt = sc.caseKind === 'casket' ? 0.55 : 0.3;
+        for (const [x, y, bw, bh] of [[cx, cy - Hh / 2, W + 0.16, 0.16], [cx, cy + Hh / 2, W + 0.16, 0.16], [cx - W / 2, cy, 0.16, Hh], [cx + W / 2, cy, 0.16, Hh]]) {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, hgt), wall); b.position.set(x, y, hgt / 2 - 0.19); b.castShadow = b.receiveShadow = true; all.add(b);
+        }
+        if (sc.caseKind === 'casket') { const lock = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.2), metal); lock.position.set(cx, cy - Hh / 2 - 0.1, 0.12); all.add(lock); }
+      } else {
+        const glass = new THREE.MeshStandardMaterial({ color: 0xddeeff, transparent: true, opacity: 0.12, roughness: 0.02, metalness: 0, depthWrite: false });
+        const hgt = 1.2;
+        const box = new THREE.Mesh(new THREE.BoxGeometry(W, Hh, hgt), glass); box.position.set(cx, cy, hgt / 2 - 0.08); box.renderOrder = 2; all.add(box);
+        const base = new THREE.Mesh(new THREE.BoxGeometry(W + 0.1, Hh + 0.1, 0.08), new THREE.MeshStandardMaterial({ color: lin('#1c1c22'), roughness: 0.4 })); base.position.set(cx, cy, -0.12); base.receiveShadow = true; all.add(base);
       }
-      if (sc.caseKind === 'casket') { const lock = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.2), metal); lock.position.set(cx, cy - H / 2 - 0.1, 0.12); all.add(lock); }
-    } else {
-      const glass = new THREE.MeshStandardMaterial({ color: 0xddeeff, transparent: true, opacity: 0.12, roughness: 0.02, metalness: 0, depthWrite: false });
-      const hgt = 1.2;
-      const box = new THREE.Mesh(new THREE.BoxGeometry(W, H, hgt), glass); box.position.set(cx, cy, hgt / 2 - 0.08); box.renderOrder = 2; all.add(box);
-      const base = new THREE.Mesh(new THREE.BoxGeometry(W + 0.1, H + 0.1, 0.08), new THREE.MeshStandardMaterial({ color: lin('#1c1c22'), roughness: 0.4 })); base.position.set(cx, cy, -0.12); base.receiveShadow = true; all.add(base);
+    }
+    // лежащее изделие: девиз виден только на обороте, поэтому он повторён табличкой перед изделием
+    if (sc.motto && sc.plate) {
+      const w = Math.min((bx1 - bx0) * 0.8, 0.16 * sc.motto.length + 0.8), h = w / 8;
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: textTexture('«' + sc.motto + '»'), roughness: 0.45, metalness: 0.6 }));
+      pl.position.set((bx0 + bx1) / 2, by0 - (sc.caseKind ? 0.24 : h * 0.8), sc.caseKind ? -0.03 : 0.02); pl.rotation.x = 0.5;
+      all.add(pl);
     }
   }
-  // девиз — табличка у нижнего края (на обороте её не видно, поэтому она вынесена вперёд)
-  if (sc.motto) {
-    const w = Math.min((px1 - px0) * 0.8, 0.16 * sc.motto.length + 0.8), h = w / 8;
-    const pl = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: textTexture('«' + sc.motto + '»'), roughness: 0.45, metalness: 0.6 }));
-    pl.position.set((px0 + px1) / 2, py0 - (sc.caseKind ? 0.24 : h * 0.8), sc.caseKind ? -0.03 : 0.02); pl.rotation.x = 0.5;
-    all.add(pl);
-  }
   // стол
-  const table = new THREE.Mesh(new THREE.CircleGeometry(sc.size * 3, 64), new THREE.MeshStandardMaterial({ color: lin('#1a1b20'), roughness: 0.85 }));
-  table.position.set(sc.center[0], sc.center[1], sc.caseKind ? -0.2 : -0.09); table.receiveShadow = true;
+  const table = new THREE.Mesh(new THREE.CircleGeometry(size * 2.2 + 1.5, 64), new THREE.MeshStandardMaterial({ color: lin('#1a1b20'), roughness: 0.85 }));
+  table.position.set(center[0], center[1], tableZ); table.receiveShadow = true;
   all.add(table);
-  return { all, pivot, gems };
+  return { all, pivot, gems, center, size, hanging: !!sc.hanging };
 }
 
 function setupRenderer(cv) {
@@ -539,15 +659,17 @@ function setupRenderer(cv) {
   const T = planeTable();
   const planes = { count: T.planes.length, flat: new Float32Array(T.planes.flat()), start: T.start.slice(), counts: T.count.slice() };
   // окружение: та же «фотостудия», что в шейдере камня, — и как фон, и как отражения металла
-  const envMat = new THREE.ShaderMaterial({ vertexShader: ENV_VS, fragmentShader: ENV_FS, side: THREE.BackSide, depthWrite: false, uniforms: { uLight: { value: new THREE.Vector3(1, 1, 1) } } });
+  const envMat = new THREE.ShaderMaterial({ vertexShader: ENV_VS, fragmentShader: ENV_FS, side: THREE.BackSide, depthWrite: false, uniforms: { uLight: { value: new THREE.Vector3(1, 1, 1) }, uBox: { value: 1 } } });
+  // фон — та же студия, но софтбоксы приглушены: в отражениях они нужны, на заднике мешают
+  const skyMat = envMat.clone(); skyMat.uniforms.uBox.value = 0.12;
   const envScene = new THREE.Scene();
   envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), envMat));
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 48, 24), envMat);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 48, 24), skyMat);
   const key = new THREE.DirectionalLight(0xffffff, 1.6);
-  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.01;
+  key.castShadow = true; key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.01;
   const fill = new THREE.AmbientLight(0xffffff, 0.08);
-  R = { renderer, camera, controls, planes, envMat, envScene, pmrem, sky, key, fill, envTex: null, lightKey: null, built: null, scene: null, raf: 0, dirty: true };
+  R = { renderer, camera, controls, planes, envMat, skyMat, envScene, pmrem, sky, key, fill, envTex: null, lightKey: null, built: null, scene: null, raf: 0, dirty: true };
   controls.addEventListener('change', () => { R.dirty = true; });
   return R;
 }
@@ -557,7 +679,7 @@ function applyLight(light) {
   const L = LIGHTS[light] || LIGHTS.day;
   if (R.lightKey === light) return;
   R.lightKey = light;
-  R.envMat.uniforms.uLight.value.set(...L);
+  R.envMat.uniforms.uLight.value.set(...L); R.skyMat.uniforms.uLight.value.set(...L);
   if (R.envTex) R.envTex.dispose();
   R.envTex = R.pmrem.fromScene(R.envScene, 0.02).texture;
   R.key.color.setRGB(L[0], L[1], L[2]);
@@ -594,20 +716,22 @@ export function vitrineUpdate(u, result, opts) {
   scene.add(R.built.all);
   R.sc = sc;
   // ключевой свет и тени — по размеру изделия
-  const c = sc.center, s = sc.size;
-  R.key.position.set(c[0] - 0.5 * s * 2, c[1] + 0.4 * s * 2, 0.8 * s * 2);
-  R.key.target.position.set(c[0], c[1], 0);
-  const sh = R.key.shadow.camera; sh.left = -s; sh.right = s; sh.top = s; sh.bottom = -s; sh.near = 0.01; sh.far = s * 6; sh.updateProjectionMatrix();
+  const c = R.built.center, s = R.built.size, hanging = R.built.hanging;
+  const kd = hanging ? [-0.5, -0.6, 0.75] : [-0.5, 0.4, 0.8];
+  R.key.position.set(c[0] + kd[0] * s * 2, c[1] + kd[1] * s * 2, c[2] + kd[2] * s * 2);
+  R.key.target.position.set(c[0], c[1], hanging ? 0 : c[2]);
+  const sf = s * 3 + 2.5, sh = R.key.shadow.camera; sh.left = -sf; sh.right = sf; sh.top = sf; sh.bottom = -sf; sh.near = 0.01; sh.far = s * 10 + 6; sh.updateProjectionMatrix();
   if (!keepCam) {
-    const d = s * (view === 'stone' ? 1.3 : 1.25), yaw = -0.6, pitch = 0.95;
-    R.camera.position.set(c[0] + Math.cos(yaw) * Math.cos(pitch) * d, c[1] + Math.sin(yaw) * Math.cos(pitch) * d, Math.sin(pitch) * d);
-    R.controls.target.set(c[0], c[1], 0.2);
+    const d = s * (view === 'stone' ? 1.3 : hanging ? 1.45 : 1.25), yaw = hanging ? -Math.PI / 2 + 0.4 : -0.6, pitch = hanging ? 0.22 : 0.95;
+    R.camera.position.set(c[0] + Math.cos(yaw) * Math.cos(pitch) * d, c[1] + Math.sin(yaw) * Math.cos(pitch) * d, c[2] + Math.sin(pitch) * d);
+    R.controls.target.set(c[0], c[1], c[2]);
     R.controls.maxDistance = s * 5;
+    R.controls.maxPolarAngle = hanging ? 1.75 : 1.48;
     R.controls.update();
   }
-  R.animated = sc.pendant || sc.gems.some(g => g.tremble || g.absB[3] === 1);
+  R.animated = sc.hanging || sc.gems.some(g => g.tremble || g.absB[3] === 1);
   const n = sc.gems.length;
-  if (state.infoEl) state.infoEl.textContent = view === 'stone' ? 'Лупа: один камень. Поверните плеохроичный камень осью (↺) или смените свет — цвет изменится по физике.' : `Изделие: ${n} камн${n % 10 === 1 && n % 100 !== 11 ? 'ень' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'я' : 'ей')}${result.info.stones.length > MAXI ? ` (показаны первые ${MAXI})` : ''}${sc.pendant ? '; подвеска покачивается на ушке' : ''}.`;
+  if (state.infoEl) state.infoEl.textContent = view === 'stone' ? 'Лупа: один камень. Поверните плеохроичный камень осью (↺) или смените свет — цвет изменится по физике.' : `Изделие: ${n} камн${n % 10 === 1 && n % 100 !== 11 ? 'ень' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'я' : 'ей')}${result.info.stones.length > MAXI ? ` (показаны первые ${MAXI})` : ''}${sc.hanging ? (sc.hang.earrings ? '; серьга висит на швензе' : sc.hang.bail ? '; подвеска висит на ушке' : '; подвеска висит на колечке') + ' и покачивается' : ''}.`;
   R.dirty = true;
 }
 
@@ -641,6 +765,6 @@ function draw() {
     m.material.uniforms.uTime.value = time;
     m.material.uniforms.uLight.value.set(...L);
   }
-  if (R.sc.pendant) R.built.pivot.rotation.x = 0.05 * Math.sin(time * 2.1);
+  if (R.built.hanging) R.built.pivot.rotation.y = 0.045 * Math.sin(time * 2.1);
   R.renderer.render(R.scene, R.camera);
 }

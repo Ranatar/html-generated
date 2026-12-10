@@ -6309,6 +6309,22 @@ void main() {
   var R0 = 40;
   var GAP = 14;
   var PHI = 0.618;
+  var PLATE_M = 24;
+  function hangPoints(L2, ground) {
+    const bb = L2.bbox, cx2 = (bb.x0 + bb.x1) / 2, cy2 = (bb.y0 + bb.y1) / 2;
+    if (ground && ground !== "none" || !L2.stones.length) {
+      const m = ground && ground !== "none" ? PLATE_M : 0;
+      return { top: { x: cx2, y: bb.y0 - m }, bottom: { x: cx2, y: bb.y1 + m }, left: { x: bb.x0 - m, y: cy2 }, right: { x: bb.x1 + m, y: cy2 }, onPlate: m > 0 };
+    }
+    const pick2 = (score2) => L2.stones.reduce((b2, s) => {
+      if (!b2) return s;
+      const d = score2(s) - score2(b2);
+      return d < -0.5 || Math.abs(d) <= 0.5 && Math.abs(s.x - cx2) < Math.abs(b2.x - cx2) - 0.5 ? s : b2;
+    }, null);
+    const t = pick2((s) => s.y - s.r), b = pick2((s) => -(s.y + s.r)), l = pick2((s) => s.x - s.r), r = pick2((s) => -(s.x + s.r));
+    const e = 1.08;
+    return { top: { x: t.x, y: t.y - t.r * e }, bottom: { x: b.x, y: b.y + b.r * e }, left: { x: l.x - l.r * e, y: l.y }, right: { x: r.x + r.r * e, y: r.y }, onPlate: false };
+  }
   function rankScale(rank) {
     return Math.max(0.3, Math.pow(PHI, Math.max(0, (rank || 1) - 1)) * (rank > 1 ? 0.92 : 1));
   }
@@ -6317,7 +6333,35 @@ void main() {
     const res = place(u.body, 1, info, L2, 0);
     shift(res, -cx(res.bbox), -cy(res.bbox));
     L2.bbox = res.bbox;
+    pinJoins(L2);
     return L2;
+  }
+  function stonesOf(p) {
+    return p.st ? [p] : (p.members || []).filter((m) => m.st);
+  }
+  function pinJoins(L2) {
+    for (const j of L2.joins) {
+      const pair = j.__pair || j.refs;
+      if (!pair) continue;
+      const A = stonesOf(pair[0]), B = stonesOf(pair[1]);
+      let best = null, bd = Infinity;
+      for (const a2 of A) for (const b2 of B) {
+        if (a2 === b2) continue;
+        const d = Math.hypot(b2.x - a2.x, b2.y - a2.y) - a2.r - b2.r;
+        if (d < bd) {
+          bd = d;
+          best = [a2, b2];
+        }
+      }
+      if (!best) continue;
+      const [a, b] = best, l = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / l, uy = (b.y - a.y) / l;
+      j.x1 = a.x + ux * a.r;
+      j.y1 = a.y + uy * a.r;
+      j.x2 = b.x - ux * b.r;
+      j.y2 = b.y - uy * b.r;
+      j.sa = a;
+      j.sb = b;
+    }
   }
   function place(n, scale, info, L2, depth) {
     switch (n.type) {
@@ -6391,6 +6435,7 @@ void main() {
           const j = Object.assign({ op: { kind: "axis" } }, edgeLine(parts[i], parts[i + 1]));
           L2.joins.push(j);
           parts[i].members.push(j);
+          j.__pair = [parts[i], parts[i + 1]];
         }
         if (n.counter) {
           const k = { x1: cx(parts[0].bbox), y1: parts[0].bbox.y0 - 6, x2: cx(parts[2].bbox), y2: parts[2].bbox.y0 - 6, peak: Math.min(parts[0].bbox.y0, parts[1].bbox.y0, parts[2].bbox.y0) - 26 };
@@ -6445,6 +6490,7 @@ void main() {
           const j = Object.assign({ op: { kind: "ringclose" } }, edgeLine(items[k - 1], items[0]));
           L2.joins.push(j);
           items[k - 1].members.push(j);
+          j.__pair = [items[k - 1], items[0]];
         }
         const ext = R2 + Math.max(...sizes);
         const ring2 = { kind: n.open ? "ringOpen" : "ring", node: n, x: 0, y: 0, R: R2, span, start: start2 };
@@ -6991,7 +7037,6 @@ void main() {
 
   // src/render/svg/piece.js
   var f2 = (n) => Math.round(n * 100) / 100;
-  var PAD = 34;
   var METAL_HATCH = { Au: "dots", Ag: "none", Pt: "crosses", Cu: "copper", Ni: "grid-dots", El: "dots-sparse" };
   var GROUND_HATCH = { gold: "dots", black: "grid", nacre: "nacre", crystal: "crystal", none: null, wood: "diag-cross", bone: "bone", mirror: "mirror" };
   function renderPiece(u, opts2 = {}) {
@@ -7008,15 +7053,18 @@ void main() {
     const issueIds = { assemble: /* @__PURE__ */ new Set(), apophatic: /* @__PURE__ */ new Set() };
     for (const is of opts2.issues || []) if (issueIds[is.level]) is.ids.forEach((id) => issueIds[is.level].add(id));
     const bb = L2.bbox;
-    const extraTop = (u.anchor === "↥" ? 30 : 0) + (u.frame.item === "pendant" || u.frame.item === "necklace" || u.frame.item === "earrings" || u.frame.item === "crown" ? 26 : 0);
-    const extraBottom = (u.terminator === "!" ? 34 : 0) + (u.frame.motto ? 30 : 0) + (u.frame.case ? u.frame.motto ? 36 : 14 : 0);
-    const extraLeft = u.anchor === "⟐" || u.terminator === "⟐" ? 26 : 0;
-    const x0 = bb.x0 - PAD - extraLeft, y0 = bb.y0 - PAD - extraTop, x1 = bb.x1 + PAD + (u.terminator === "⟐" ? 26 : 0), y1 = bb.y1 + PAD + extraBottom;
+    const HP = hangPoints(L2, u.frame.ground);
+    const hang = hangGeometry(u, HP);
+    const pm = PLATE_M;
+    const cb = { x0: Math.min(bb.x0 - pm, hang.x0), y0: Math.min(bb.y0 - pm, hang.y0), x1: Math.max(bb.x1 + pm, hang.x1), y1: Math.max(bb.y1 + pm, hang.y1) };
+    const caseM = u.frame.case ? 12 : 0;
+    const mottoH = u.frame.motto ? 34 : 0;
+    const x0 = cb.x0 - 10 - caseM, y0 = cb.y0 - 10 - caseM, x1 = cb.x1 + 10 + caseM, y1 = cb.y1 + 10 + caseM + mottoH;
     const W = x1 - x0, H = y1 - y0;
     const defs = [eng ? hatchDefs(hp) : ""];
     const layers = { ground: [], item: [], guides: [], under: [], joins: [], stones: [], over: [], marks: [] };
-    layers.ground.push(groundSVG(u.frame.ground, bb.x0 - PAD * 0.7, bb.y0 - PAD * 0.7, bb.x1 + PAD * 0.7, bb.y1 + PAD * 0.7, eng, defs, uid2, hp));
-    if (u.body.type !== "marshal") layers.item.push(itemSVG(u.frame.item, bb, M, eng));
+    layers.ground.push(groundSVG(u.frame.ground, bb.x0 - pm, bb.y0 - pm, bb.x1 + pm, bb.y1 + pm, eng, defs, uid2, hp));
+    if (u.body.type !== "marshal") layers.item.push(itemSVG(u.frame.item, bb, M, eng, hang));
     for (const rg of L2.rings) {
       if (rg.kind === "ring") layers.under.push(`<circle cx="${f2(rg.x)}" cy="${f2(rg.y)}" r="${f2(rg.R)}" fill="none" stroke="${M.fill}" stroke-width="3.2"/><circle cx="${f2(rg.x)}" cy="${f2(rg.y)}" r="${f2(rg.R)}" fill="none" stroke="${M.hi}" stroke-width="0.8" stroke-opacity="0.8"/>`);
       else if (rg.kind === "ringOpen") {
@@ -7067,16 +7115,17 @@ void main() {
         return `<circle cx="${f2(Math.cos(a) * g.r)}" cy="${f2(Math.sin(a) * g.r)}" r="${f2(Math.max(2, g.r * 0.12))}" fill="${M.fill}"/>`;
       }).join("") + `<text y="${f2(g.r * 0.3)}" text-anchor="middle" font-size="${f2(g.r * 0.9)}" fill="${eng ? "#1a1410" : M.hi}" font-family="serif">?</text></g>`);
     }
-    if (u.anchor === "↥") layers.over.push(bailSVG(0, bb.y0 - 6, M));
-    if (u.anchor === "⟐") layers.over.push(claspSVG(bb.x0 - 12, (bb.y0 + bb.y1) / 2, M));
-    if (u.terminator === "⟐") layers.over.push(claspSVG(bb.x1 + 12, (bb.y0 + bb.y1) / 2, M));
-    if (u.terminator === "!") layers.over.push(dropSVG(0, bb.y1 + 4, M, eng));
+    if (hang.bail) layers.over.push(bailSVG(hang.bail.x, hang.bail.y, M));
+    if (hang.jump) layers.over.push(`<circle cx="${f2(hang.jump.x)}" cy="${f2(hang.jump.y - 4)}" r="4" fill="none" stroke="${M.fill}" stroke-width="1.8"/>`);
+    if (hang.claspL) layers.over.push(claspSVG(hang.claspL.x, hang.claspL.y, M, -1));
+    if (hang.claspR) layers.over.push(claspSVG(hang.claspR.x, hang.claspR.y, M, 1));
+    if (hang.drop) layers.over.push(dropSVG(hang.drop.x, hang.drop.y, M, eng));
     if (u.frame.motto) {
-      const y = bb.y1 + PAD * 0.7 + (u.terminator === "!" ? 34 : 0) + 18 + (u.frame.case ? 22 : 0);
-      layers.marks.push(`<g class="kn-motto"><path d="M${f2(-Math.max(80, u.frame.motto.length * 4.2))},${f2(y - 11)}h${f2(2 * Math.max(80, u.frame.motto.length * 4.2))}l-8,10l8,10h${f2(-2 * Math.max(80, u.frame.motto.length * 4.2))}l8,-10z" fill="${eng ? "#fbf7ee" : "#2a2418"}" stroke="${eng ? "#1a1410" : M.fill}" stroke-width="1"/><text x="0" y="${f2(y + 4)}" text-anchor="middle" font-size="12" font-style="italic" font-family="Spectral, Georgia, serif" fill="${eng ? "#1a1410" : M.hi}">на обороте: «${escText(u.frame.motto)}»</text></g>`);
+      const y = cb.y1 + caseM + 26, mx = (cb.x0 + cb.x1) / 2, hw = Math.max(80, u.frame.motto.length * 4.2);
+      layers.marks.push(`<g class="kn-motto"><path d="M${f2(mx - hw)},${f2(y - 11)}h${f2(2 * hw)}l-8,10l8,10h${f2(-2 * hw)}l8,-10z" fill="${eng ? "#fbf7ee" : "#2a2418"}" stroke="${eng ? "#1a1410" : M.fill}" stroke-width="1"/><text x="${f2(mx)}" y="${f2(y + 4)}" text-anchor="middle" font-size="12" font-style="italic" font-family="Spectral, Georgia, serif" fill="${eng ? "#1a1410" : M.hi}">на обороте: «${escText(u.frame.motto)}»</text></g>`);
     }
     if (u.frame.case) {
-      const c = u.frame.case, gx0 = bb.x0 - PAD * 0.7 - 10, gy0 = bb.y0 - PAD * 0.7 - 10, gx1 = bb.x1 + PAD * 0.7 + 10, gy1 = bb.y1 + PAD * 0.7 + 10;
+      const c = u.frame.case, gx0 = cb.x0 - 8, gy0 = cb.y0 - 8, gx1 = cb.x1 + 8, gy1 = cb.y1 + 8;
       const col = eng ? "#1a1410" : c === "velvet" ? "#6a1a2a" : c === "casket" ? "#6b4528" : "#cfe2ef";
       const w = c === "vitrine" ? 2 : 8;
       layers.ground.unshift(`<rect x="${f2(gx0)}" y="${f2(gy0)}" width="${f2(gx1 - gx0)}" height="${f2(gy1 - gy0)}" rx="18" fill="none" stroke="${col}" stroke-width="${w}"${c === "vitrine" ? ' stroke-opacity="0.7"' : ""}/>` + (c === "casket" ? `<rect x="${f2((gx0 + gx1) / 2 - 10)}" y="${f2(gy1 - 4)}" width="20" height="10" rx="2" fill="${eng ? "#fff" : "#c9a24a"}" stroke="${col}"/>` : "") + (c === "vitrine" ? `<path d="M${f2(gx0 + 14)},${f2(gy0 + 6)}L${f2(gx0 + 60)},${f2(gy0 + 6)}" stroke="#fff" stroke-opacity="0.6" stroke-width="2"/>` : ""));
@@ -7084,7 +7133,7 @@ void main() {
     const tint = opts2.light === "candle" ? `<rect x="${f2(x0)}" y="${f2(y0)}" width="${f2(W)}" height="${f2(H)}" fill="#ff9a40" fill-opacity="0.09" pointer-events="none"/>` : opts2.light === "lamp" ? `<rect x="${f2(x0)}" y="${f2(y0)}" width="${f2(W)}" height="${f2(H)}" fill="#ffc070" fill-opacity="0.05" pointer-events="none"/>` : "";
     let reflection = "";
     if (u.frame.ground === "mirror" && !eng) {
-      const gx0 = bb.x0 - PAD * 0.7, gy0 = bb.y0 - PAD * 0.7, gx1 = bb.x1 + PAD * 0.7, gy1 = bb.y1 + PAD * 0.7;
+      const gx0 = bb.x0 - pm, gy0 = bb.y0 - pm, gx1 = bb.x1 + pm, gy1 = bb.y1 + pm;
       const cid = pre + "mclip";
       defs.push(`<clipPath id="${cid}"><rect x="${f2(gx0)}" y="${f2(gy0)}" width="${f2(gx1 - gx0)}" height="${f2(gy1 - gy0)}" rx="14"/></clipPath>`);
       reflection = `<g clip-path="url(#${cid})" opacity="0.22" pointer-events="none"><g transform="translate(${f2(R0 * 0.35)},${f2(R0 * 0.5)})">${layers.under.join("")}${layers.stones.join("").replace(/data-id="[^"]*"/g, "")}</g></g>`;
@@ -7215,13 +7264,64 @@ void main() {
   function bailSVG(x, y, M) {
     return `<g transform="translate(${f2(x)},${f2(y)})"><path d="M0,0L0,-8" stroke="${M.fill}" stroke-width="3"/><ellipse cy="-17" rx="7" ry="10" fill="none" stroke="${M.fill}" stroke-width="3.4"/><ellipse cy="-17" rx="7" ry="10" fill="none" stroke="${M.hi}" stroke-width="0.8" stroke-opacity="0.7"/></g>`;
   }
-  function claspSVG(x, y, M) {
-    return `<g transform="translate(${f2(x)},${f2(y)})"><path d="M0,-9L7,0L0,9L-7,0Z" fill="${M.fill}" stroke="${M.hi}" stroke-width="0.8"/><circle r="2" fill="${M.hi}"/></g>`;
+  function hangGeometry(u, HP) {
+    const g = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    const grow = (x0, y0, x1, y1) => {
+      g.x0 = Math.min(g.x0, x0);
+      g.y0 = Math.min(g.y0, y0);
+      g.x1 = Math.max(g.x1, x1);
+      g.y1 = Math.max(g.y1, y1);
+    };
+    const item = u.frame.item;
+    let hook = null;
+    if (u.anchor === "↥") {
+      g.bail = { x: HP.top.x, y: HP.top.y };
+      hook = { x: HP.top.x, y: HP.top.y - 27 };
+      grow(HP.top.x - 8, HP.top.y - 28, HP.top.x + 8, HP.top.y);
+    } else if (item === "pendant" || item === "earrings") {
+      g.jump = { x: HP.top.x, y: HP.top.y };
+      hook = { x: HP.top.x, y: HP.top.y - 8 };
+      grow(HP.top.x - 5, HP.top.y - 9, HP.top.x + 5, HP.top.y);
+    }
+    if (u.anchor === "⟐") {
+      g.claspL = { x: HP.left.x - 8, y: HP.left.y };
+      grow(HP.left.x - 23, HP.left.y - 10, HP.left.x, HP.left.y + 10);
+    }
+    if (u.terminator === "⟐") {
+      g.claspR = { x: HP.right.x + 8, y: HP.right.y };
+      grow(HP.right.x, HP.right.y - 10, HP.right.x + 23, HP.right.y + 10);
+    }
+    if (u.terminator === "!") {
+      g.drop = { x: HP.bottom.x, y: HP.bottom.y };
+      grow(HP.bottom.x - 9, HP.bottom.y, HP.bottom.x + 9, HP.bottom.y + 30);
+    }
+    if (hook && item === "pendant") {
+      g.chain = { x: hook.x, y: hook.y };
+      grow(hook.x - 42, hook.y - 30, hook.x + 42, hook.y);
+    }
+    if (hook && item === "earrings") {
+      g.hook = { x: hook.x, y: hook.y };
+      grow(hook.x - 4, hook.y - 24, hook.x + 22, hook.y);
+    }
+    if (item === "necklace") {
+      const a = g.claspL ? { x: g.claspL.x - 7, y: g.claspL.y } : HP.left, b = g.claspR ? { x: g.claspR.x + 7, y: g.claspR.y } : HP.right;
+      const top = Math.min(HP.top.y, a.y, b.y) - 46;
+      g.necklace = { a, b, top };
+      grow(Math.min(a.x, b.x) - 22, top + 8, Math.max(a.x, b.x) + 22, Math.max(a.y, b.y));
+    }
+    if (!isFinite(g.x0)) {
+      g.x0 = g.y0 = Infinity;
+      g.x1 = g.y1 = -Infinity;
+    }
+    return g;
+  }
+  function claspSVG(x, y, M, side = -1) {
+    return `<g transform="translate(${f2(x)},${f2(y)})"><path d="M${f2(-side * 7)},0H0" stroke="${M.fill}" stroke-width="2"/><path d="M0,-9L7,0L0,9L-7,0Z" fill="${M.fill}" stroke="${M.hi}" stroke-width="0.8"/><circle r="2" fill="${M.hi}"/></g>`;
   }
   function dropSVG(x, y, M, eng) {
     return `<g transform="translate(${f2(x)},${f2(y)})"><path d="M0,0L0,6" stroke="${M.fill}" stroke-width="2"/><path d="M0,6C7,16 8,24 0,28C-8,24 -7,16 0,6Z" fill="${eng ? "#fff" : "#cfe2ef"}" stroke="${eng ? "#1a1410" : M.fill}" stroke-width="1.6"/><path d="M-2,14Q-4,19 -2,23" stroke="#fff" stroke-opacity="0.8" fill="none"/></g>`;
   }
-  function itemSVG(item, bb, M, eng) {
+  function itemSVG(item, bb, M, eng, hang) {
     if (!item) return "";
     const cx2 = (bb.x0 + bb.x1) / 2, cy2 = (bb.y0 + bb.y1) / 2;
     const w = bb.x1 - bb.x0, h = bb.y1 - bb.y0;
@@ -7233,10 +7333,14 @@ void main() {
       }
       case "signet":
         return `<ellipse cx="${f2(cx2)}" cy="${f2(cy2)}" rx="${f2(w / 2 + 20)}" ry="${f2(h / 2 + 16)}" fill="${eng ? "none" : M.deep}" fill-opacity="0.35" ${st2.replace('fill="none" ', "")} stroke-width="3"/>`;
-      case "pendant":
-        return `<path d="M${f2(cx2 - 40)},${f2(bb.y0 - 62)}L${f2(cx2)},${f2(bb.y0 - 34)}L${f2(cx2 + 40)},${f2(bb.y0 - 62)}" ${st2} stroke-width="1.6" stroke-dasharray="3 2"/>`;
-      case "necklace":
-        return `<path d="M${f2(bb.x0 - 24)},${f2(bb.y0 - 30)}Q${f2(cx2)},${f2(bb.y0 + 10)} ${f2(bb.x1 + 24)},${f2(bb.y0 - 30)}" ${st2} stroke-width="1.6" stroke-dasharray="3 2"/>`;
+      case "pendant": {
+        const c = hang.chain;
+        return c ? `<path d="M${f2(c.x - 40)},${f2(c.y - 28)}L${f2(c.x)},${f2(c.y)}L${f2(c.x + 40)},${f2(c.y - 28)}" ${st2} stroke-width="1.6" stroke-dasharray="3 2"/>` : "";
+      }
+      case "necklace": {
+        const n = hang.necklace;
+        return `<path d="M${f2(n.a.x)},${f2(n.a.y)}C${f2(n.a.x - 22)},${f2(n.top)} ${f2(n.b.x + 22)},${f2(n.top)} ${f2(n.b.x)},${f2(n.b.y)}" ${st2} stroke-width="1.6" stroke-dasharray="3 2"/>`;
+      }
       case "brooch":
         return `<path d="M${f2(bb.x0 - 14)},${f2(cy2 + h * 0.18)}L${f2(bb.x1 + 14)},${f2(cy2 + h * 0.18)}" ${st2} stroke-width="3"/><circle cx="${f2(bb.x1 + 14)}" cy="${f2(cy2 + h * 0.18)}" r="3" fill="${eng ? "#1a1410" : M.fill}"/>`;
       case "crown": {
@@ -7248,8 +7352,10 @@ void main() {
         }
         return `<path d="${p}" ${st2} stroke-width="2.4"/>`;
       }
-      case "earrings":
-        return `<path d="M${f2(cx2)},${f2(bb.y0 - 4)}C${f2(cx2)},${f2(bb.y0 - 30)} ${f2(cx2 + 20)},${f2(bb.y0 - 30)} ${f2(cx2 + 16)},${f2(bb.y0 - 14)}" ${st2} stroke-width="2.4"/>`;
+      case "earrings": {
+        const k = hang.hook;
+        return k ? `<path d="M${f2(k.x)},${f2(k.y)}C${f2(k.x)},${f2(k.y - 26)} ${f2(k.x + 20)},${f2(k.y - 26)} ${f2(k.x + 16)},${f2(k.y - 10)}" ${st2} stroke-width="2.4"/>` : "";
+      }
       case "fibula":
         return `<path d="M${f2(bb.x0 - 18)},${f2(bb.y1 + 8)}Q${f2(cx2)},${f2(bb.y1 + 26)} ${f2(bb.x1 + 18)},${f2(bb.y1 + 8)}" ${st2} stroke-width="3"/>`;
       case "reliquary":
@@ -8134,14 +8240,15 @@ void main() {
   var T3 = () => globalThis.KamenaThree;
   var ENV_GLSL = `
 uniform vec3 uLight;          // спектр источника (день / лампа / свеча)
+uniform float uBox;           // яркость софтбоксов: 1 — для отражений, меньше — для фона
 vec3 env(vec3 d){
   // «фотостудия»: тёмный купол, три софтбокса и мягкий пол (ось z — вверх)
   vec3 c = mix(vec3(0.10,0.105,0.12), vec3(0.42,0.43,0.46), smoothstep(-0.3,0.9,d.z));
   vec3 L1 = normalize(vec3(-0.5,0.4,0.8)), L2 = normalize(vec3(0.7,-0.2,0.6)), L3 = normalize(vec3(0.1,0.9,0.3));
-  c += vec3(3.2) * smoothstep(0.965,0.985,dot(d,L1));
-  c += vec3(1.8) * smoothstep(0.97,0.99,dot(d,L2));
-  c += vec3(1.1) * smoothstep(0.93,0.97,dot(d,L3));
-  c += vec3(0.5) * smoothstep(0.995,0.999,abs(d.x)) * step(0.,d.z);
+  c += uBox * vec3(3.2) * smoothstep(0.965,0.985,dot(d,L1));
+  c += uBox * vec3(1.8) * smoothstep(0.97,0.99,dot(d,L2));
+  c += uBox * vec3(1.1) * smoothstep(0.93,0.97,dot(d,L3));
+  c += uBox * vec3(0.5) * smoothstep(0.995,0.999,abs(d.x)) * step(0.,d.z);
   return c * uLight;
 }`;
   var ENV_VS = `varying vec3 vDir;
@@ -8355,7 +8462,7 @@ void main(){
   function buildScene(u, result2, opts2) {
     const L2 = layout(u, result2.info);
     const S = 1 / 40;
-    const out = { gems: [], tubes: [], tori: [], boxes: [], shields: [], plate: null, ground: u.frame.ground, metal: u.frame.metal, caseKind: u.frame.case || null, motto: u.frame.motto || null, pendant: u.anchor === "↥", bail: null };
+    const out = { gems: [], tubes: [], loops: [], tori: [], boxes: [], shields: [], plate: null, ground: u.frame.ground, metal: u.frame.metal, caseKind: u.frame.case || null, motto: u.frame.motto || null, pendant: u.anchor === "↥", bail: null };
     if (opts2.view === "stone") {
       const pick2 = L2.stones.find((s) => s.st.id === opts2.selected) || L2.stones.slice().sort((a, b) => b.r - a.r)[0];
       if (pick2) out.gems.push(gemOf(pick2.st, 0, 0, 1, opts2));
@@ -8364,8 +8471,12 @@ void main(){
       out.caseKind = null;
       out.motto = null;
       out.pendant = false;
+      if (!u.frame.ground || u.frame.ground === "none") out.plate = null;
       out.size = 4.4;
       out.center = [0, 0];
+      out.box = [-2.2, -2.2, 2.2, 2.2];
+      out.hang = {};
+      out.hanging = false;
       return out;
     }
     const inInset = (s) => L2.insets.some((ins) => s.x >= ins.bbox.x0 && s.x <= ins.bbox.x1 && s.y >= ins.bbox.y0 && s.y <= ins.bbox.y1);
@@ -8373,7 +8484,8 @@ void main(){
       const r = s.r * S * (s.st.setting === "bez" || s.st.setting === "flu" ? 0.9 : 1);
       out.gems.push(gemOf(s.st, s.x * S, -s.y * S, r, opts2, inInset(s) ? 0.07 : 0));
     }
-    const zOf = (x, y) => {
+    const byId = (s) => out.gems.find((g) => g.id && g.id === s.st.id) || null;
+    const near = (x, y) => {
       let best = null, d = Infinity;
       for (const g of out.gems) {
         const q = Math.hypot(g.x - x, g.y - y);
@@ -8382,18 +8494,58 @@ void main(){
           best = g;
         }
       }
-      return best ? Math.max(0.05, best.z - best.r * 0.15) : 0.1;
+      return best && d < best.r * 2.2 ? best : null;
+    };
+    const intoSetting = (p, q, g) => {
+      if (!g) return p;
+      const dx = q[0] - g.x, dy = q[1] - g.y, l = Math.hypot(dx, dy) || 1;
+      return [g.x + dx / l * g.r * 0.75, g.y + dy / l * g.r * 0.75];
     };
     for (const j of L2.joins) {
       const op = j.op || {};
       if (op.kind !== "join") continue;
-      const a = [j.x1 * S, -j.y1 * S], b = [j.x2 * S, -j.y2 * S];
-      const z = Math.min(zOf(...a), zOf(...b));
+      let a = [j.x1 * S, -j.y1 * S], b = [j.x2 * S, -j.y2 * S];
+      const ga = j.sa && byId(j.sa) || near(...a), gb = j.sb && byId(j.sb) || near(...b);
+      const zOf = (g) => g ? Math.max(0.05, Math.min(g.z - g.r * 0.12, g.r * 0.5)) : 0.08;
+      const z = Math.min(zOf(ga), zOf(gb));
+      if (op.join !== "~") {
+        const a2 = intoSetting(a, b, ga), b2 = intoSetting(b, a, gb);
+        a = a2;
+        b = b2;
+      }
       if (op.join === "~") out.tubes.push({ a: [...a, z], b: [...b, z], r: 0.03, chain: true });
-      else out.tubes.push({ a: [...a, z], b: [...b, z], r: op.join === "=" || op.join === "=med" ? 0.07 : op.join === "⋈" ? 0.06 : 0.028 });
+      else if (op.join === "-") {
+        out.tubes.push({ a: [...a, z], b: [...b, z], r: 0.022 });
+        out.loops.push({ x: j.x2 * S, y: -j.y2 * S, z, R: 3 * S });
+      } else out.tubes.push({ a: [...a, z], b: [...b, z], r: op.join === "=" || op.join === "=med" ? 0.075 : op.join === "⋈" ? 0.05 : 0.03 });
+      if (op.join === "⋈") out.boxes.push({ x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, z, w: 0.3, h: 0.2, d: 0.14, rot: Math.atan2(b[1] - a[1], b[0] - a[0]) });
       if (op.join === "=med" && op.via && out.gems.length < MAXI) {
         const st2 = { id: null, mat: op.via, color: null, cut: "bea", orient: { flip: "↑", axis: null, tremble: false }, setting: "wir" };
         out.gems.push(gemOf(st2, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 7 * S, opts2, z - 7 * S * 1.08));
+      }
+    }
+    const bare = !u.frame.ground || u.frame.ground === "none";
+    if (bare) {
+      for (const j of L2.joins) {
+        const op = j.op || {};
+        if (op.kind !== "geo" && op.kind !== "axis" && op.kind !== "ringclose") continue;
+        const a = [j.x1 * S, -j.y1 * S], b = [j.x2 * S, -j.y2 * S];
+        const ga = j.sa && byId(j.sa) || near(...a), gb = j.sb && byId(j.sb) || near(...b);
+        if (!ga || !gb || ga === gb) continue;
+        const z = Math.min(Math.max(0.05, Math.min(ga.z - ga.r * 0.12, ga.r * 0.5)), Math.max(0.05, Math.min(gb.z - gb.r * 0.12, gb.r * 0.5)));
+        out.tubes.push({ a: [...intoSetting(a, b, ga), z], b: [...intoSetting(b, a, gb), z], r: 0.022 });
+      }
+      for (const rg of L2.rings) {
+        if (rg.kind !== "rosette") continue;
+        const cx2 = rg.x * S, cy2 = -rg.y * S, R2 = rg.R * S;
+        const mid = near(cx2, cy2);
+        if (!mid) continue;
+        for (const g of out.gems) {
+          const d = Math.hypot(g.x - cx2, g.y - cy2);
+          if (g === mid || d < R2 * 0.4 || d > R2 * 1.6) continue;
+          const z = Math.max(0.05, Math.min(g.z, mid.z) - 0.08);
+          out.tubes.push({ a: [...intoSetting([cx2, cy2], [g.x, g.y], mid), z], b: [...intoSetting([g.x, g.y], [cx2, cy2], g), z], r: 0.025 });
+        }
       }
     }
     for (const rg of L2.rings) {
@@ -8410,11 +8562,45 @@ void main(){
       out.boxes.push({ x: (d.x1 + d.x2) / 2 * S, y: -(d.y1 + d.y2) / 2 * S, z: 0.04, w: d.x1 === d.x2 ? 0.09 : len, h: d.x1 === d.x2 ? len : 0.09, d: 0.08 });
     }
     for (const ins of L2.insets) out.shields.push({ x0: ins.bbox.x0 * S - 0.25, x1: ins.bbox.x1 * S + 0.25, y0: -ins.bbox.y1 * S - 0.25, y1: -ins.bbox.y0 * S + 0.25 });
-    const bb = L2.bbox, pad = 22 * S;
+    const bb = L2.bbox, pad = PLATE_M * S;
     out.plate = [bb.x0 * S - pad, -bb.y1 * S - pad, bb.x1 * S + pad, -bb.y0 * S + pad];
-    if (out.pendant) out.bail = { x: (out.plate[0] + out.plate[2]) / 2, y: -(bb.y0 - 18) * S, R: 9 * S };
-    out.size = Math.max(out.plate[2] - out.plate[0], out.plate[3] - out.plate[1]);
-    out.center = [(out.plate[0] + out.plate[2]) / 2, (out.plate[1] + out.plate[3]) / 2];
+    const hg = hangGeometry(u, hangPoints(L2, u.frame.ground));
+    const P = (p) => [p.x * S, -p.y * S];
+    if (!u.frame.ground || u.frame.ground === "none") out.plate = null;
+    out.hang = {
+      bail: hg.bail && P(hg.bail),
+      jump: hg.jump && P(hg.jump),
+      claspL: hg.claspL && P(hg.claspL),
+      claspR: hg.claspR && P(hg.claspR),
+      drop: hg.drop && P(hg.drop),
+      hook: hg.chain || hg.hook ? P(hg.chain || hg.hook) : hg.bail ? [hg.bail.x * S, -(hg.bail.y - 27) * S] : hg.jump ? [hg.jump.x * S, -(hg.jump.y - 8) * S] : null,
+      earrings: !!hg.hook,
+      chain: !!hg.chain,
+      necklace: hg.necklace && { a: P(hg.necklace.a), b: P(hg.necklace.b), top: -hg.necklace.top * S }
+    };
+    if (out.hang.drop && out.gems.length < MAXI) {
+      const st2 = { id: null, mat: "CRY", color: null, cut: "bea", orient: { flip: "↑", axis: null, tremble: false }, setting: "wir" };
+      const r = 8 * S;
+      out.gems.push(Object.assign(gemOf(st2, out.hang.drop[0], out.hang.drop[1] - 18 * S, r, opts2, 0.1 - r * 1.08), { dropBead: true }));
+    }
+    out.hanging = !!out.hang.hook;
+    out.pendant = out.hanging;
+    const ext = { x0: bb.x0 * S - pad, x1: bb.x1 * S + pad, y0: -bb.y1 * S - pad, y1: -bb.y0 * S + pad };
+    const ex = (x, y) => {
+      ext.x0 = Math.min(ext.x0, x);
+      ext.x1 = Math.max(ext.x1, x);
+      ext.y0 = Math.min(ext.y0, y);
+      ext.y1 = Math.max(ext.y1, y);
+    };
+    if (out.hang.drop) ex(out.hang.drop[0], out.hang.drop[1] - 30 * S);
+    if (out.hang.hook) ex(out.hang.hook[0], out.hang.hook[1]);
+    if (out.hang.claspL) ex(out.hang.claspL[0] - 10 * S, out.hang.claspL[1]);
+    if (out.hang.claspR) ex(out.hang.claspR[0] + 10 * S, out.hang.claspR[1]);
+    if (out.hang.necklace) ex(out.hang.necklace.a[0], out.hang.necklace.top);
+    out.ext = ext;
+    out.box = [ext.x0, ext.y0, ext.x1, ext.y1];
+    out.size = Math.max(ext.x1 - ext.x0, ext.y1 - ext.y0);
+    out.center = [(ext.x0 + ext.x1) / 2, (ext.y0 + ext.y1) / 2];
     return out;
   }
   var R = null;
@@ -8601,7 +8787,8 @@ void main(){
         uPlanes: { value: planes.flat },
         uStart: { value: planes.start },
         uCount: { value: planes.counts },
-        uLight: { value: new THREE.Vector3(1, 1, 1) }
+        uLight: { value: new THREE.Vector3(1, 1, 1) },
+        uBox: { value: 1 }
       }
     });
     const m = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.6, 2.6), mat);
@@ -8641,27 +8828,38 @@ void main(){
     const THREE = T3();
     const root = new THREE.Group();
     const metal = metalMat(sc.metal);
-    const [px0, py0, px1, py1] = sc.plate;
-    if (sc.ground && sc.ground !== "none") {
+    const [bx0, by0, bx1, by1] = sc.box;
+    if (sc.plate) {
+      const [px0, py0, px1, py1] = sc.plate;
       const params = { color: 16777215, map: groundTexture(sc.ground), metalness: 0, roughness: 0.55 };
-      if (sc.ground === "gold") Object.assign(params, { metalness: 1, roughness: 0.42, color: lin("#c99a3e") });
+      if (sc.ground === "gold") Object.assign(params, { metalness: 1, roughness: 0.38, color: lin("#e2b552"), map: null });
       if (sc.ground === "mirror") Object.assign(params, { metalness: 1, roughness: 0.04, map: null, color: lin("#dfe4ea") });
       if (sc.ground === "black") Object.assign(params, { roughness: 0.32 });
       if (sc.ground === "nacre") Object.assign(params, { roughness: 0.25 });
       if (sc.ground === "crystal") Object.assign(params, { transparent: true, opacity: 0.45, roughness: 0.05 });
       const plate = new THREE.Mesh(new THREE.BoxGeometry(px1 - px0, py1 - py0, 0.08), new THREE.MeshStandardMaterial(params));
       plate.position.set((px0 + px1) / 2, (py0 + py1) / 2, -0.04);
-      plate.receiveShadow = true;
       root.add(plate);
       const w = px1 - px0, h = py1 - py0;
       for (const [x, y, bw, bh] of [[(px0 + px1) / 2, py0, w + 0.06, 0.06], [(px0 + px1) / 2, py1, w + 0.06, 0.06], [px0, (py0 + py1) / 2, 0.06, h], [px1, (py0 + py1) / 2, 0.06, h]]) {
         const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.1), metal);
         b.position.set(x, y, -0.03);
-        b.castShadow = b.receiveShadow = true;
         root.add(b);
+      }
+      if (sc.motto) {
+        const pl = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w * 0.85, 0.16 * sc.motto.length + 0.8), Math.min(w * 0.85, 0.16 * sc.motto.length + 0.8) / 8), new THREE.MeshStandardMaterial({ map: textTexture("«" + sc.motto + "»"), roughness: 0.45, metalness: 0.6 }));
+        pl.position.set((px0 + px1) / 2, (py0 + py1) / 2, -0.083);
+        pl.rotation.y = Math.PI;
+        root.add(pl);
       }
     }
     for (const t of sc.tubes) root.add(t.chain ? chain(t.a, t.b, t.r, metal) : tube(t.a, t.b, t.r, metal));
+    for (const l of sc.loops) {
+      const m = new THREE.Mesh(new THREE.TorusGeometry(Math.max(0.05, l.R), 0.018, 8, 24), metal);
+      m.position.set(l.x, l.y, l.z);
+      m.rotation.x = Math.PI / 2;
+      root.add(m);
+    }
     for (const t of sc.tori) {
       const m = new THREE.Mesh(new THREE.TorusGeometry(t.R, t.tube, 12, 120, t.arc), metal);
       m.position.set(t.x, t.y, t.z);
@@ -8671,25 +8869,57 @@ void main(){
     for (const b of sc.boxes) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), metal);
       m.position.set(b.x, b.y, b.z);
+      if (b.rot) m.rotation.z = b.rot;
       root.add(m);
     }
-    for (const s of sc.shields) {
-      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shieldShape(s), { depth: 0.06, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 }), metal);
-      root.add(m);
+    for (const s of sc.shields) root.add(new THREE.Mesh(new THREE.ExtrudeGeometry(shieldShape(s), { depth: 0.06, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 }), metal));
+    const H = sc.hang || {}, S = 1 / 40, zc = 0.04;
+    if (H.bail) {
+      const [x, y] = H.bail;
+      root.add(tube([x, y - 0.02, zc], [x, y + 7 * S, zc], 0.04, metal));
+      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(8.5 * S, 0.045, 12, 40), metal);
+      ring2.position.set(x, y + 17 * S, zc);
+      ring2.scale.set(0.72, 1, 1);
+      root.add(ring2);
     }
-    if (sc.bail) {
-      const bl = new THREE.Mesh(new THREE.TorusGeometry(sc.bail.R * 0.8, 0.05, 12, 40), metal);
-      bl.position.set(sc.bail.x, sc.bail.y, sc.bail.R * 0.6);
-      bl.rotation.x = Math.PI / 2;
-      bl.rotation.y = Math.PI / 2;
-      root.add(bl);
-      root.add(tube([sc.bail.x, py1, 0.03], [sc.bail.x, sc.bail.y - sc.bail.R * 0.2, 0.06], 0.05, metal));
+    if (H.jump) {
+      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(4 * S, 0.025, 10, 28), metal);
+      ring2.position.set(H.jump[0], H.jump[1] + 4 * S, zc);
+      root.add(ring2);
     }
-    const planes = R.planes;
+    for (const [c, side] of [[H.claspL, -1], [H.claspR, 1]]) {
+      if (!c) continue;
+      root.add(tube([c[0] - side * 7 * S, c[1], zc], [c[0], c[1], zc], 0.03, metal));
+      const d = new THREE.Mesh(new THREE.BoxGeometry(10 * S, 10 * S, 0.1), metal);
+      d.position.set(c[0], c[1], zc);
+      d.rotation.z = Math.PI / 4;
+      root.add(d);
+    }
+    if (H.drop) root.add(tube([H.drop[0], H.drop[1] + 0.02, 0.1], [H.drop[0], H.drop[1] - 10 * S, 0.1], 0.025, metal));
+    if (H.earrings && H.hook) {
+      const hk = new THREE.Mesh(new THREE.TorusGeometry(10 * S, 0.022, 8, 40, Math.PI * 1.35), metal);
+      hk.position.set(H.hook[0] + 10 * S, H.hook[1] + 4 * S, zc);
+      hk.rotation.z = Math.PI * 0.62;
+      root.add(hk);
+    }
+    if (H.necklace) {
+      const { a, b, top } = H.necklace;
+      const c1 = [a[0] - 22 * S, top], c2 = [b[0] + 22 * S, top];
+      const pt2 = (k) => {
+        const u = k, v = 1 - u;
+        return [v * v * v * a[0] + 3 * v * v * u * c1[0] + 3 * v * u * u * c2[0] + u * u * u * b[0], v * v * v * a[1] + 3 * v * v * u * c1[1] + 3 * v * u * u * c2[1] + u * u * u * b[1]];
+      };
+      let prev = pt2(0);
+      for (let k = 1; k <= 36; k++) {
+        const q = pt2(k / 36);
+        root.add(chain([...prev, zc], [...q, zc], 0.022, metal));
+        prev = q;
+      }
+    }
     const gems = [];
     for (const g of sc.gems) {
-      root.add(settingMesh(g, metal));
-      const m = gemMesh(g, planes);
+      if (!g.dropBead) root.add(settingMesh(g, metal));
+      const m = gemMesh(g, R.planes);
       gems.push(m);
       root.add(m);
     }
@@ -8701,58 +8931,97 @@ void main(){
     });
     const all = new THREE.Group();
     const pivot = new THREE.Group();
-    if (sc.pendant && sc.bail) {
-      pivot.position.set(sc.bail.x, sc.bail.y, 0);
-      root.position.set(-sc.bail.x, -sc.bail.y, 0);
-    }
-    pivot.add(root);
-    all.add(pivot);
-    if (sc.caseKind) {
-      const m = 0.45, cx2 = (px0 + px1) / 2, cy2 = (py0 + py1) / 2, W = px1 - px0 + 2 * m, H = py1 - py0 + 2 * m;
-      const inner = sc.caseKind === "velvet" ? new THREE.MeshStandardMaterial({ color: lin("#6a1a2a"), roughness: 1 }) : sc.caseKind === "casket" ? new THREE.MeshStandardMaterial({ color: lin("#4a2a14"), roughness: 0.6, map: groundTexture("wood") }) : null;
-      if (inner) {
-        const bed = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.1), inner);
-        bed.position.set(cx2, cy2, -0.14);
-        bed.receiveShadow = true;
-        all.add(bed);
-        const wall = sc.caseKind === "casket" ? inner : new THREE.MeshStandardMaterial({ color: lin("#3a0d16"), roughness: 0.9 });
-        const hgt = sc.caseKind === "casket" ? 0.55 : 0.3;
-        for (const [x, y, bw, bh] of [[cx2, cy2 - H / 2, W + 0.16, 0.16], [cx2, cy2 + H / 2, W + 0.16, 0.16], [cx2 - W / 2, cy2, 0.16, H], [cx2 + W / 2, cy2, 0.16, H]]) {
-          const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, hgt), wall);
-          b.position.set(x, y, hgt / 2 - 0.19);
-          b.castShadow = b.receiveShadow = true;
-          all.add(b);
+    let tableZ = sc.caseKind ? -0.2 : -0.09, center, size = sc.size;
+    if (sc.hanging) {
+      const [hx, hy] = H.hook;
+      const lift = 0.35, hookZ = hy - by0 + lift;
+      const mount = new THREE.Group();
+      mount.rotation.x = Math.PI / 2;
+      root.position.set(-hx, -hy, 0);
+      mount.add(root);
+      pivot.add(mount);
+      pivot.position.set(hx, 0, hookZ);
+      all.add(pivot);
+      const rodZ = H.earrings ? hookZ + 12 * S : hookZ + Math.max(0.8, (bx1 - bx0) * 0.25);
+      const halfW = Math.max(0.9, (bx1 - bx0) / 2 + 0.5);
+      const wood = new THREE.MeshStandardMaterial({ color: lin("#3a2616"), roughness: 0.55, map: groundTexture("wood") });
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, halfW * 2, 20), wood);
+      rod.rotation.z = Math.PI / 2;
+      rod.position.set(hx, 0, rodZ);
+      all.add(rod);
+      for (const sx of [-1, 1]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, rodZ, 16), wood);
+        post.rotation.x = Math.PI / 2;
+        post.position.set(hx + sx * halfW, 0, rodZ / 2);
+        all.add(post);
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.05, 24), wood);
+        foot.rotation.x = Math.PI / 2;
+        foot.position.set(hx + sx * halfW, 0, 0.025);
+        all.add(foot);
+      }
+      if (!H.earrings) {
+        for (const sx of [-1, 1]) all.add(chain([hx, 0, hookZ], [hx + sx * 0.45, 0, rodZ - 0.03], 0.022, metal));
+      }
+      all.traverse((o) => {
+        if (o.isMesh && o.material && !o.material.isShaderMaterial && o.material.colorWrite !== false) {
+          o.castShadow = true;
+          o.receiveShadow = true;
         }
-        if (sc.caseKind === "casket") {
-          const lock = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.2), metal);
-          lock.position.set(cx2, cy2 - H / 2 - 0.1, 0.12);
-          all.add(lock);
+      });
+      tableZ = 0;
+      center = [(bx0 + bx1) / 2, 0, hookZ - hy + (by0 + by1) / 2];
+      size = Math.max(bx1 - bx0, rodZ, halfW * 2);
+    } else {
+      pivot.add(root);
+      all.add(pivot);
+      center = [(bx0 + bx1) / 2, (by0 + by1) / 2, 0.2];
+      if (sc.caseKind) {
+        const m = 0.45, cx2 = (bx0 + bx1) / 2, cy2 = (by0 + by1) / 2, W = bx1 - bx0 + 2 * m, Hh = by1 - by0 + 2 * m;
+        const inner = sc.caseKind === "velvet" ? new THREE.MeshStandardMaterial({ color: lin("#6a1a2a"), roughness: 1 }) : sc.caseKind === "casket" ? new THREE.MeshStandardMaterial({ color: lin("#4a2a14"), roughness: 0.6, map: groundTexture("wood") }) : null;
+        if (inner) {
+          const bed = new THREE.Mesh(new THREE.BoxGeometry(W, Hh, 0.1), inner);
+          bed.position.set(cx2, cy2, -0.14);
+          bed.receiveShadow = true;
+          all.add(bed);
+          const wall = sc.caseKind === "casket" ? inner : new THREE.MeshStandardMaterial({ color: lin("#3a0d16"), roughness: 0.9 });
+          const hgt = sc.caseKind === "casket" ? 0.55 : 0.3;
+          for (const [x, y, bw, bh] of [[cx2, cy2 - Hh / 2, W + 0.16, 0.16], [cx2, cy2 + Hh / 2, W + 0.16, 0.16], [cx2 - W / 2, cy2, 0.16, Hh], [cx2 + W / 2, cy2, 0.16, Hh]]) {
+            const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, hgt), wall);
+            b.position.set(x, y, hgt / 2 - 0.19);
+            b.castShadow = b.receiveShadow = true;
+            all.add(b);
+          }
+          if (sc.caseKind === "casket") {
+            const lock = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.2), metal);
+            lock.position.set(cx2, cy2 - Hh / 2 - 0.1, 0.12);
+            all.add(lock);
+          }
+        } else {
+          const glass = new THREE.MeshStandardMaterial({ color: 14544639, transparent: true, opacity: 0.12, roughness: 0.02, metalness: 0, depthWrite: false });
+          const hgt = 1.2;
+          const box2 = new THREE.Mesh(new THREE.BoxGeometry(W, Hh, hgt), glass);
+          box2.position.set(cx2, cy2, hgt / 2 - 0.08);
+          box2.renderOrder = 2;
+          all.add(box2);
+          const base = new THREE.Mesh(new THREE.BoxGeometry(W + 0.1, Hh + 0.1, 0.08), new THREE.MeshStandardMaterial({ color: lin("#1c1c22"), roughness: 0.4 }));
+          base.position.set(cx2, cy2, -0.12);
+          base.receiveShadow = true;
+          all.add(base);
         }
-      } else {
-        const glass = new THREE.MeshStandardMaterial({ color: 14544639, transparent: true, opacity: 0.12, roughness: 0.02, metalness: 0, depthWrite: false });
-        const hgt = 1.2;
-        const box2 = new THREE.Mesh(new THREE.BoxGeometry(W, H, hgt), glass);
-        box2.position.set(cx2, cy2, hgt / 2 - 0.08);
-        box2.renderOrder = 2;
-        all.add(box2);
-        const base = new THREE.Mesh(new THREE.BoxGeometry(W + 0.1, H + 0.1, 0.08), new THREE.MeshStandardMaterial({ color: lin("#1c1c22"), roughness: 0.4 }));
-        base.position.set(cx2, cy2, -0.12);
-        base.receiveShadow = true;
-        all.add(base);
+      }
+      if (sc.motto && sc.plate) {
+        const w = Math.min((bx1 - bx0) * 0.8, 0.16 * sc.motto.length + 0.8), h = w / 8;
+        const pl = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: textTexture("«" + sc.motto + "»"), roughness: 0.45, metalness: 0.6 }));
+        pl.position.set((bx0 + bx1) / 2, by0 - (sc.caseKind ? 0.24 : h * 0.8), sc.caseKind ? -0.03 : 0.02);
+        pl.rotation.x = 0.5;
+        all.add(pl);
       }
     }
-    if (sc.motto) {
-      const w = Math.min((px1 - px0) * 0.8, 0.16 * sc.motto.length + 0.8), h = w / 8;
-      const pl = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: textTexture("«" + sc.motto + "»"), roughness: 0.45, metalness: 0.6 }));
-      pl.position.set((px0 + px1) / 2, py0 - (sc.caseKind ? 0.24 : h * 0.8), sc.caseKind ? -0.03 : 0.02);
-      pl.rotation.x = 0.5;
-      all.add(pl);
-    }
-    const table = new THREE.Mesh(new THREE.CircleGeometry(sc.size * 3, 64), new THREE.MeshStandardMaterial({ color: lin("#1a1b20"), roughness: 0.85 }));
-    table.position.set(sc.center[0], sc.center[1], sc.caseKind ? -0.2 : -0.09);
+    const table = new THREE.Mesh(new THREE.CircleGeometry(size * 2.2 + 1.5, 64), new THREE.MeshStandardMaterial({ color: lin("#1a1b20"), roughness: 0.85 }));
+    table.position.set(center[0], center[1], tableZ);
     table.receiveShadow = true;
     all.add(table);
-    return { all, pivot, gems };
+    return { all, pivot, gems, center, size, hanging: !!sc.hanging };
   }
   function setupRenderer(cv) {
     const THREE = T3();
@@ -8775,18 +9044,20 @@ void main(){
     controls.minDistance = 0.4;
     const T2 = planeTable();
     const planes = { count: T2.planes.length, flat: new Float32Array(T2.planes.flat()), start: T2.start.slice(), counts: T2.count.slice() };
-    const envMat = new THREE.ShaderMaterial({ vertexShader: ENV_VS, fragmentShader: ENV_FS, side: THREE.BackSide, depthWrite: false, uniforms: { uLight: { value: new THREE.Vector3(1, 1, 1) } } });
+    const envMat = new THREE.ShaderMaterial({ vertexShader: ENV_VS, fragmentShader: ENV_FS, side: THREE.BackSide, depthWrite: false, uniforms: { uLight: { value: new THREE.Vector3(1, 1, 1) }, uBox: { value: 1 } } });
+    const skyMat = envMat.clone();
+    skyMat.uniforms.uBox.value = 0.12;
     const envScene = new THREE.Scene();
     envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), envMat));
     const pmrem = new THREE.PMREMGenerator(renderer);
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 48, 24), envMat);
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 48, 24), skyMat);
     const key = new THREE.DirectionalLight(16777215, 1.6);
     key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.mapSize.set(4096, 4096);
     key.shadow.bias = -4e-4;
     key.shadow.normalBias = 0.01;
     const fill = new THREE.AmbientLight(16777215, 0.08);
-    R = { renderer, camera, controls, planes, envMat, envScene, pmrem, sky, key, fill, envTex: null, lightKey: null, built: null, scene: null, raf: 0, dirty: true };
+    R = { renderer, camera, controls, planes, envMat, skyMat, envScene, pmrem, sky, key, fill, envTex: null, lightKey: null, built: null, scene: null, raf: 0, dirty: true };
     controls.addEventListener("change", () => {
       R.dirty = true;
     });
@@ -8798,6 +9069,7 @@ void main(){
     if (R.lightKey === light) return;
     R.lightKey = light;
     R.envMat.uniforms.uLight.value.set(...L2);
+    R.skyMat.uniforms.uLight.value.set(...L2);
     if (R.envTex) R.envTex.dispose();
     R.envTex = R.pmrem.fromScene(R.envScene, 0.02).texture;
     R.key.color.setRGB(L2[0], L2[1], L2[2]);
@@ -8837,27 +9109,29 @@ void main(){
     R.built = buildThree(sc, opts2);
     scene.add(R.built.all);
     R.sc = sc;
-    const c = sc.center, s = sc.size;
-    R.key.position.set(c[0] - 0.5 * s * 2, c[1] + 0.4 * s * 2, 0.8 * s * 2);
-    R.key.target.position.set(c[0], c[1], 0);
-    const sh = R.key.shadow.camera;
-    sh.left = -s;
-    sh.right = s;
-    sh.top = s;
-    sh.bottom = -s;
+    const c = R.built.center, s = R.built.size, hanging = R.built.hanging;
+    const kd = hanging ? [-0.5, -0.6, 0.75] : [-0.5, 0.4, 0.8];
+    R.key.position.set(c[0] + kd[0] * s * 2, c[1] + kd[1] * s * 2, c[2] + kd[2] * s * 2);
+    R.key.target.position.set(c[0], c[1], hanging ? 0 : c[2]);
+    const sf = s * 3 + 2.5, sh = R.key.shadow.camera;
+    sh.left = -sf;
+    sh.right = sf;
+    sh.top = sf;
+    sh.bottom = -sf;
     sh.near = 0.01;
-    sh.far = s * 6;
+    sh.far = s * 10 + 6;
     sh.updateProjectionMatrix();
     if (!keepCam) {
-      const d = s * (view === "stone" ? 1.3 : 1.25), yaw = -0.6, pitch = 0.95;
-      R.camera.position.set(c[0] + Math.cos(yaw) * Math.cos(pitch) * d, c[1] + Math.sin(yaw) * Math.cos(pitch) * d, Math.sin(pitch) * d);
-      R.controls.target.set(c[0], c[1], 0.2);
+      const d = s * (view === "stone" ? 1.3 : hanging ? 1.45 : 1.25), yaw = hanging ? -Math.PI / 2 + 0.4 : -0.6, pitch = hanging ? 0.22 : 0.95;
+      R.camera.position.set(c[0] + Math.cos(yaw) * Math.cos(pitch) * d, c[1] + Math.sin(yaw) * Math.cos(pitch) * d, c[2] + Math.sin(pitch) * d);
+      R.controls.target.set(c[0], c[1], c[2]);
       R.controls.maxDistance = s * 5;
+      R.controls.maxPolarAngle = hanging ? 1.75 : 1.48;
       R.controls.update();
     }
-    R.animated = sc.pendant || sc.gems.some((g) => g.tremble || g.absB[3] === 1);
+    R.animated = sc.hanging || sc.gems.some((g) => g.tremble || g.absB[3] === 1);
     const n = sc.gems.length;
-    if (state2.infoEl) state2.infoEl.textContent = view === "stone" ? "Лупа: один камень. Поверните плеохроичный камень осью (↺) или смените свет — цвет изменится по физике." : `Изделие: ${n} камн${n % 10 === 1 && n % 100 !== 11 ? "ень" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "я" : "ей"}${result2.info.stones.length > MAXI ? ` (показаны первые ${MAXI})` : ""}${sc.pendant ? "; подвеска покачивается на ушке" : ""}.`;
+    if (state2.infoEl) state2.infoEl.textContent = view === "stone" ? "Лупа: один камень. Поверните плеохроичный камень осью (↺) или смените свет — цвет изменится по физике." : `Изделие: ${n} камн${n % 10 === 1 && n % 100 !== 11 ? "ень" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "я" : "ей"}${result2.info.stones.length > MAXI ? ` (показаны первые ${MAXI})` : ""}${sc.hanging ? (sc.hang.earrings ? "; серьга висит на швензе" : sc.hang.bail ? "; подвеска висит на ушке" : "; подвеска висит на колечке") + " и покачивается" : ""}.`;
     R.dirty = true;
   }
   function closeVitrine() {
@@ -8897,7 +9171,7 @@ void main(){
       m.material.uniforms.uTime.value = time;
       m.material.uniforms.uLight.value.set(...L2);
     }
-    if (R.sc.pendant) R.built.pivot.rotation.x = 0.05 * Math.sin(time * 2.1);
+    if (R.built.hanging) R.built.pivot.rotation.y = 0.045 * Math.sin(time * 2.1);
     R.renderer.render(R.scene, R.camera);
   }
 
