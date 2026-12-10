@@ -4578,7 +4578,7 @@ void main(){
     }
     return s;
   }
-  var LIGHTS = { day: [1, 1, 1], lamp: [1.05, 0.74, 0.48], candle: [1.1, 0.62, 0.3] };
+  var LIGHTS = { day: [1, 1, 1], lamp: [1.1, 0.56, 0.3], candle: [1.15, 0.42, 0.17] };
   var SETCODE = { bez: 1, flu: 2, pra: 3, pav: 1, chn: 1, ten: 1, wir: 0 };
   var LUSTER = { adamantine: 5, metallic: 5, vitreous: 4, pearly: 3, silky: 3, waxy: 2, resinous: 2 };
   var EFFECT = { play: 1, adularescence: 2, labradorescence: 3, aventurescence: 4 };
@@ -4621,7 +4621,7 @@ void main(){
         absB = absorbOf(col(ax.find((a) => a !== chosen) || chosen), 1.3);
       }
       if (e.effect === "alexandrite") {
-        absA = [0.55, 0.22, 1.6];
+        absA = opts2.light === "lamp" || opts2.light === "candle" ? [0.22, 1.05, 1.25] : [0.75, 0.32, 0.75];
         absB = absA;
       }
       const opaque = e.optic === "opaque" ? 1 : e.optic === "translucent" ? 0.35 : 0;

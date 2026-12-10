@@ -270,7 +270,7 @@ function compile(type, src) {
   return s;
 }
 
-const LIGHTS = { day: [1, 1, 1], lamp: [1.05, 0.74, 0.48], candle: [1.1, 0.62, 0.3] };
+const LIGHTS = { day: [1, 1, 1], lamp: [1.1, 0.56, 0.3], candle: [1.15, 0.42, 0.17] };
 const SETCODE = { bez: 1, flu: 2, pra: 3, pav: 1, chn: 1, ten: 1, wir: 0 };
 const LUSTER = { adamantine: 5, metallic: 5, vitreous: 4, pearly: 3, silky: 3, waxy: 2, resinous: 2 };
 const EFFECT = { play: 1, adularescence: 2, labradorescence: 3, aventurescence: 4 };
@@ -311,7 +311,10 @@ function buildScene(u, result, opts) {
       absA = absorbOf(col(chosen), 1.3);
       absB = absorbOf(col(ax.find(a => a !== chosen) || chosen), 1.3);
     }
-    if (e.effect === 'alexandrite') { absA = [0.55, 0.22, 1.6]; absB = absA; }
+    // александрит: его смена цвета — спектральная (поглощение в жёлто-зелёной полосе), и в трёх
+    // каналах RGB её не воспроизвести. Поэтому кривая поглощения подобрана под источник:
+    // при дневном свете камень пропускает зелёное, при лампе и свече — красное.
+    if (e.effect === 'alexandrite') { absA = (opts.light === 'lamp' || opts.light === 'candle') ? [0.22, 1.05, 1.25] : [0.75, 0.32, 0.75]; absB = absA; }
     const opaque = e.optic === 'opaque' ? 1 : e.optic === 'translucent' ? 0.35 : 0;
     const axisAngle = st.orient.axis === 'b' ? Math.PI / 2 : st.orient.axis === 'c' ? Math.PI / 4 : 0;
     let effect = EFFECT[e.effect] || 0;
