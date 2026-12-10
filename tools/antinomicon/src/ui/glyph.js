@@ -1,5 +1,5 @@
 // Знаки значений: t — сплошное золото, f — серебряное кольцо, b — две половины, n — пунктир, e — перечёркнутое кольцо.
-// Форма различает значения и без цвета (тема «гравюра»).
+// Форма различает значения и без цвета; в теме «гравюра» истинная половина b — штриховка.
 import { s } from './dom.js';
 
 export const GLYPH_TITLE = { t: 'только истинно', f: 'только ложно', b: 'и истинно, и ложно', n: 'ни истинно, ни ложно', e: 'пусто (ни один из четырёх)' };
@@ -12,7 +12,7 @@ export function glyphSvg(g, r = 7, cx = 0, cy = 0) {
     case 't': grp.append(s('circle', { r, fill: 'var(--t)', stroke: 'var(--t)', 'stroke-width': 1.2 })); break;
     case 'f': grp.append(s('circle', { r, fill: 'var(--fdark)', stroke: 'var(--fcol)', 'stroke-width': 2 })); break;
     case 'b':
-      grp.append(s('path', { d: `M0,${-r}A${r},${r} 0 0 0 0,${r}Z`, fill: 'var(--t)' }));
+      grp.append(s('path', { d: `M0,${-r}A${r},${r} 0 0 0 0,${r}Z`, style: 'fill: var(--bhalf)' }));
       grp.append(s('path', { d: `M0,${-r}A${r},${r} 0 0 1 0,${r}Z`, fill: 'var(--fdark)' }));
       grp.append(s('circle', { r, fill: 'none', stroke: 'var(--fcol)', 'stroke-width': 1.4 }));
       grp.append(s('line', { x1: 0, y1: -r, x2: 0, y2: r, stroke: 'var(--t)', 'stroke-width': 1 }));

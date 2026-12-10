@@ -3,9 +3,10 @@ import { h, s, clear } from './dom.js';
 import { S, emit } from './state.js';
 import { glyphSvg, glyphEl, GLYPH_TITLE } from './glyph.js';
 import { logicInfo } from '../core/logics.js';
-import { modelsFor, skyFor, userLogicsFrom } from '../core/analyze.js';
+import { modelsFor, userLogicsFrom } from '../core/analyze.js';
+import { computeSky } from './compute.js';
 import { buildTableau } from '../core/tableau.js';
-import { show, key } from '../core/formula.js';
+import { show, key, hasStatus } from '../core/formula.js';
 import { dossierAtoms, premisesOf } from '../core/dossier.js';
 import { filterLabel } from '../core/chunks.js';
 import { logicName } from './right.js';
@@ -143,7 +144,21 @@ let skyCache = { key: '', data: null };
 function skyView(field, note) {
   const ids = S.logics.filter((x) => x !== 'CP' && x !== 'DISC');
   const ck = JSON.stringify([S.d.statements.map((x) => x.role + x.src + (x.chunk || '')), S.d.queries.map((x) => x.src), ids, S.d.mode]);
-  if (skyCache.key !== ck) skyCache = { key: ck, data: skyFor(S.d, ids, { userSpecs: S.userSpecs }) };
+  if (skyCache.key !== ck) {
+    skyCache = { key: ck, data: null, err: null };
+    const myKey = ck;
+    computeSky(S.d, ids, S.userSpecs).then((data) => {
+      if (skyCache.key !== myKey) return;
+      skyCache.data = data;
+      if (S.view === 'sky') emit('view');
+    }).catch((e) => { if (skyCache.key === myKey) { skyCache.err = e.message; if (S.view === 'sky') emit('view'); } });
+  }
+  if (!skyCache.data) {
+    clear(field);
+    field.append(h('div', { class: 'field-msg' }, skyCache.err ? 'Небо не посчиталось: ' + skyCache.err : 'Небо считается…'));
+    note.textContent = '';
+    return;
+  }
   const data = skyCache.data;
   const id = ids.includes(S.sel.logic) ? S.sel.logic : ids[0];
   const lit = data.lit[id];
@@ -220,27 +235,68 @@ function tableauView(field, note) {
   if (!q || !q.formula) { field.append(h('div', { class: 'field-msg' }, 'Выберите вопрос справа.')); note.textContent = ''; return; }
   const prem = S.d.mode === 'chunks' ? S.d.statements.filter((x) => x.role === 'axiom' && x.formula).map((x) => x.formula) : premisesOf(S.d);
   if (prem.concat([q.formula]).some(hasCons)) { field.append(h('div', { class: 'field-msg' }, 'В FDE, K3 и LP нет связки ∘.')); return; }
+  if (prem.concat([q.formula]).some(hasStatus)) { field.append(h('div', { class: 'field-msg' }, 'Для предикатов статуса таблиц нет: Прист (2010) даёт для них систему правил, а не таблицы. Вердикт — справа, контрпример — на решётке.')); return; }
   const t = buildTableau(id, prem, q.formula, 900);
-  const box = h('div', { class: 'tab-tree' });
-  let order = 0;
-  const tree = (n) => {
-    const el = h('div', { class: 'tn' });
-    if (n.f) {
-      order++;
-      const hide = order > tabStep;
-      el.append(h('div', { class: 'tn-node' + (n.rule === 'посылка' ? ' r-premise' : '') + (n.closed ? ' closed' : '') + (hide ? ' hide' : '') }, show(n.f) + ' , ' + n.s, n.rule && n.rule !== 'посылка' ? h('span', { class: 'rl' }, n.rule) : null));
-      if (n.closed && !hide) el.append(h('div', { class: 'tn-close', title: n.closed }, '× ' + n.closed));
-      if (n.open && !hide) el.append(h('div', { class: 'tn-open' }, '○ открыта'));
-    }
-    if (n.children.length === 1) { const c = tree(n.children[0]); while (c.firstChild) el.append(c.firstChild); }
-    else if (n.children.length > 1) el.append(h('div', { class: 'tn-kids' }, n.children.map(tree)));
-    return el;
-  };
-  box.append(tree(t.root));
-  field.append(box);
+  field.append(tableauSvg(t.root));
   const info = t.overflow ? 'Дерево слишком велико (больше 900 узлов) — вердикт смотрите справа.' : t.valid ? 'Все ветви закрыты: следует в ' + id + '.' : 'Есть открытая ветвь: не следует в ' + id + '. Контрмодель с ветви: ' + Object.entries(t.model || {}).map(([a, v]) => a + ' = ' + L(id).glyph[v]).join(', ') + '.';
   note.textContent = info + ' Знак «+» — формула истинна, «−» — не истинна. Ветвь закрывается, если на ней A+ и A−' + (id === 'K3' ? ', или A+ и ¬A+' : id === 'LP' ? ', или A− и ¬A−' : '') + '.';
 }
+// Дерево таблиц в SVG: цепочки узлов, на ветвлениях — поддеревья рядом.
+const CH = 7.7, LH = 21, GAP = 26;
+function blocks(n) {
+  const b = { lines: [], kids: [] };
+  let cur = n;
+  for (;;) {
+    if (cur.f) b.lines.push(cur);
+    if (cur.children.length === 1) { cur = cur.children[0]; continue; }
+    if (cur.children.length > 1) b.kids = cur.children.map(blocks);
+    break;
+  }
+  return b;
+}
+const lineText = (n) => show(n.f) + ' , ' + n.s;
+function measure(b) {
+  const own = Math.max(60, ...b.lines.map((n) => (lineText(n).length + (n.rule && n.rule !== 'посылка' ? n.rule.length + 2 : 0)) * CH + 20));
+  const kidsW = b.kids.reduce((a, k) => a + measure(k), 0) + GAP * Math.max(0, b.kids.length - 1);
+  b.w = Math.max(own, kidsW);
+  b.ownH = b.lines.length * LH + (b.lines.some((n) => n.closed || n.open) ? LH : 0);
+  return b.w;
+}
+function height(b) { return b.ownH + (b.kids.length ? 18 + Math.max(...b.kids.map(height)) : 0); }
+function tableauSvg(root) {
+  const b = blocks(root);
+  measure(b);
+  const Wt = b.w + 40, Ht = height(b) + 40;
+  const svg = s('svg', { viewBox: `0 0 ${Wt} ${Ht}`, class: 'tableau', role: 'img', style: `width:${Math.max(Wt, 300)}px;height:${Ht}px` });
+  let order = 0;
+  const draw = (b, x, y) => {
+    const cx = x + b.w / 2;
+    let yy = y;
+    for (const n of b.lines) {
+      order++;
+      const hide = order > tabStep;
+      const g = s('g', { class: 'tn' + (hide ? ' hide' : '') + (n.closed ? ' closed' : '') });
+      g.append(s('text', { x: cx, y: yy + 14, 'text-anchor': 'middle', class: 'tn-f', text: lineText(n) }));
+      if (n.rule && n.rule !== 'посылка') g.append(s('text', { x: cx + lineText(n).length * CH / 2 + 8, y: yy + 14, class: 'tn-rule', text: n.rule }));
+      svg.append(g);
+      yy += LH;
+      if (!hide && n.closed) { svg.append(s('text', { x: cx, y: yy + 14, 'text-anchor': 'middle', class: 'tn-x', text: '× ' + n.closed })); yy += LH; }
+      if (!hide && n.open) { svg.append(s('text', { x: cx, y: yy + 14, 'text-anchor': 'middle', class: 'tn-o', text: '○ открыта' })); yy += LH; }
+    }
+    if (!b.kids.length) return;
+    const top = y + b.ownH + 4;
+    const total = b.kids.reduce((a, k) => a + k.w, 0) + GAP * (b.kids.length - 1);
+    let kx = cx - total / 2;
+    const centers = b.kids.map((k) => { const c = kx + k.w / 2; kx += k.w + GAP; return c; });
+    svg.append(s('line', { class: 'tn-edge', x1: centers[0], y1: top + 6, x2: centers[centers.length - 1], y2: top + 6 }));
+    svg.append(s('line', { class: 'tn-edge', x1: cx, y1: top - 2, x2: cx, y2: top + 6 }));
+    kx = cx - total / 2;
+    for (const k of b.kids) { draw(k, kx, top + 14); kx += k.w + GAP; }
+  };
+  draw(b, 20, 16);
+  return svg;
+}
+
 function hasCons(f) { return f.t === 'cons' || (f.a && hasCons(f.a)) || (f.b && hasCons(f.b)); }
 
 // ── отсеки ──

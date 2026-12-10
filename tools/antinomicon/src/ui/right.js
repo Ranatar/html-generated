@@ -92,7 +92,10 @@ function detail() {
   }
   const L = logicInfo(id) || S.userSpecs.find((u) => u.id === id);
   box.append(h('h3', null, (L ? L.name : id)));
-  for (const line of res.explain[id] || []) box.append(h('p', null, line));
+  for (const line of res.explain[id] || []) {
+    const m = /правило «([^»]+)»/.exec(line);
+    box.append(h('p', null, line, m ? h('button', { class: 'btn small', style: { marginLeft: '6px' }, onclick: () => { S.atlasFocus = m[1]; S.tab = 'atlas'; emit('tab'); } }, 'в атлас') : null));
+  }
   const r = res.verdicts[id];
   const tools = h('div', { class: 'tools' });
   if (r && r.valid === false && r.counter) tools.append(h('button', { class: 'btn small', onclick: () => { S.view = 'lattice'; S.latticeSource = 'counter'; emit('view'); } }, 'контрпример на решётке'));

@@ -46,7 +46,7 @@ export const SPECS = {
   FDE: {
     id: 'FDE', name: 'FDE Белнапа–Данна', short: 'FDE', ...fde, designated: [2, 3],
     note: 'Четыре значения: только истинно, только ложно, и то и другое, ни то ни другое. Тавтологий нет.',
-    source: 'Belnap 1977; Priest 2008, гл. 8',
+    source: 'Belnap 1977; Priest 2008, гл. 8; предикаты статуса — Priest 2010, §3.2',
   },
   RM3: {
     id: 'RM3', name: 'RM3', short: 'RM3', ...kleene3, glyph: ['f', 'b', 't'], designated: [1, 2],
@@ -68,7 +68,7 @@ export const SPECS = {
     cons: [2, 0, 2],
     ownImpName: 'импликация LFI1',
     note: 'Логика формальной противоречивости с табличным ∘: ∘A истинно, когда A не пресыщено. Из A, ¬A, ∘A следует всё.',
-    source: 'Carnielli, Marcos, de Amo 2000 (не из присланных источников)',
+    source: 'Carnielli, Marcos, de Amo 2000, §2–3 (∘ = ¬•)',
   },
   FDEe: {
     id: 'FDEe', name: 'Катушкоти: FDE с пустотой', short: 'FDEφ',
@@ -77,7 +77,7 @@ export const SPECS = {
     and: table(5, (a, b) => (a === 4 || b === 4) ? 4 : fdeMeet(a, b)),
     or: table(5, (a, b) => (a === 4 || b === 4) ? 4 : fdeJoin(a, b)),
     top: 3, bot: 0,
-    note: 'Пятое значение e — «ни один из четырёх углов» (пустота): входит e — выходит e.',
+    note: 'Пятое значение e — «ни один из четырёх углов» (пустота): входит e — выходит e. Углы выражаются предикатами статуса T⟨A⟩, F⟨A⟩, B⟨A⟩, N⟨A⟩, E⟨A⟩.',
     source: 'Priest 2010, 4.2',
   },
 };
@@ -97,7 +97,7 @@ export const EXTRA = {
   C1: {
     id: 'C1', name: 'C1 да Косты', short: 'C1', kind: 'c1',
     note: 'Двузначные оценки с особыми условиями для ¬: ¬A может быть истинно вместе с A. ∘A — сокращение ¬(A ∧ ¬A); при ∘A противоречие взрывает.',
-    source: 'da Costa 1974; семантика — da Costa & Alves 1977', values: ['0', '1', '1, ¬1'], glyph: ['f', 't', 'b'],
+    source: 'da Costa 1974; семантика и квазиматрицы — da Costa & Alves 1977', values: ['0', '1', '1, ¬1'], glyph: ['f', 't', 'b'],
     ownImpName: 'импликация C1 (классическая позитивная)',
   },
   D2: {

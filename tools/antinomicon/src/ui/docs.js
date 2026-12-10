@@ -21,7 +21,7 @@ export function renderAtlas(root) {
   const pop = h('div', { class: 'pop', hidden: true });
   const table = h('table', { class: 'atlas' },
     h('thead', null, h('tr', null, h('th', null, 'Схема'), ids.map((id) => h('th', { title: (logicInfo(id) || {}).name || id }, logicName(id))))),
-    h('tbody', null, rows.map((row) => h('tr', null,
+    h('tbody', null, rows.map((row) => h('tr', { class: S.atlasFocus === row.rule.name ? 'focus-row' : null, id: 'rule-' + row.rule.id },
       h('td', { class: 'r' }, h('span', null, row.rule.name), h('span', { class: 'f' }, (row.prem.length ? row.prem.map((f) => show(f)).join(', ') : '') + ' ⊨ ' + show(row.concl))),
       ids.map((id) => {
         const r = row.cells[id];
@@ -42,6 +42,11 @@ export function renderAtlas(root) {
     h('div', { class: 'atlas-wrap' }, table),
     h('h2', { style: { marginTop: '22px' } }, 'Логики'),
     h('div', { class: 'cards' }, ids.map((id) => logicCard(id, userLogics))));
+  if (S.atlasFocus) {
+    const row = root.querySelector('tr.focus-row');
+    if (row) setTimeout(() => row.scrollIntoView({ block: 'center' }), 30);
+    S.atlasFocus = null;
+  }
 }
 
 function logicCard(id, userLogics) {
@@ -79,7 +84,7 @@ export function helpBody() {
     h('h3', null, 'Три способа ввода'),
     h('p', null, 'Теория — противоречие утверждает сама теория (Лжец, движение). Свидетели — разные источники говорят разное (Белнап, Яськовский). Отсеки — теория собрана из непротиворечивых частей, между которыми по каналам переходит только разрешённое (Браун и Прист).'),
     h('h3', null, 'Связки'),
-    h('p', null, '¬ (~) не; ∧ (&) и; ∨ (|) или; ⊃ (->) материальная импликация ¬A ∨ B; ≡ (<->) материальная эквиваленция; → (=>) своя импликация логики (в RM3, Ł3, LFI1, C1 и D2 она своя, в остальных совпадает с ⊃); ↔ (<=>) своя эквиваленция; ∘ (@) «непротиворечиво» — только в LFI1 и C1; ⊤ и ⊥ — истина и ложь. Атомы — строчные латинские буквы и цифры.'),
+    h('p', null, '¬ (~) не; ∧ (&) и; ∨ (|) или; ⊃ (->) материальная импликация ¬A ∨ B; ≡ (<->) материальная эквиваленция; → (=>) своя импликация логики (в RM3, Ł3, LFI1, C1 и D2 она своя, в остальных совпадает с ⊃); ↔ (<=>) своя эквиваленция; ∘ (@) «непротиворечиво» — только в LFI1 и C1; ⊤ и ⊥ — истина и ложь. В FDE и FDEφ есть предикаты статуса катушкоти: Tr⟨A⟩ «A истинно», T⟨A⟩ «только истинно», F⟨A⟩ «только ложно», B⟨A⟩ «и то и другое», N⟨A⟩ «ни то ни другое», E⟨A⟩ «пусто» (в ASCII — T<A> и т. п., буква вплотную к скобке). Атомы — строчные латинские буквы и цифры.'),
     h('h3', null, 'Что на поле'),
     h('p', null, 'Решётка значений — по горизонтали истинность, по вертикали информация (сколько сказано); атомы стоят у своих значений в выбранной модели или контрпримере. Небо следствий — формулы конечного языка-кандидата: горит то, что следует. Дерево таблиц — таблицы Приста для FDE, K3 и LP. Отсеки — граф отсеков и каналов.'),
     h('h3', null, 'Логики'),

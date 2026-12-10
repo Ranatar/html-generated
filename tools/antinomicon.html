@@ -172,6 +172,14 @@ textarea.text { width: 100%; min-height: 220px; background: var(--field); color:
 .sky-line { stroke: var(--line); stroke-width: 0.7; opacity: 0.6; }
 .sky-tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 2px 6px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; }
 
+.field > svg.tableau { width: auto; height: auto; margin: 10px auto; }
+.tableau text { fill: var(--ink); font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+.tableau .tn-rule { fill: var(--dim); font-family: 'Spectral', serif; font-size: 11px; font-style: italic; }
+.tableau .closed .tn-f { text-decoration: line-through; }
+.tableau .tn-x { fill: var(--warn); font-size: 12px; }
+.tableau .tn-o { fill: var(--ok); font-size: 12px; }
+.tableau .hide { visibility: hidden; }
+.tableau .tn-edge { stroke: var(--line); stroke-width: 1.2; }
 .tab-tree { padding: 14px; font-family: 'JetBrains Mono', monospace; font-size: 13px; }
 .tn { display: flex; flex-direction: column; align-items: center; }
 .tn-node { padding: 1px 8px; border-radius: 4px; white-space: nowrap; }
@@ -207,6 +215,7 @@ table.atlas td.c.yes { color: var(--ok); }
 table.atlas td.c.no { color: var(--warn); }
 table.atlas td.c.na { color: var(--dim); }
 table.atlas td.c:hover { background: var(--accent-bg); }
+table.atlas tr.focus-row td { background: var(--accent-bg); }
 .atlas-wrap { overflow: auto; }
 .pop { background: var(--card); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin: 8px 0; max-width: 820px; font-size: 14px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; margin-top: 14px; }
@@ -262,14 +271,14 @@ body.theme-night {
   --bg: #0d1020; --bar: #121632; --panel: #11152b; --board: radial-gradient(ellipse at 50% 35%, #1b2147 0%, #0d1020 75%);
   --ink: #e9e5d8; --dim: #9aa0bd; --line: #2a3060; --accent: #d9b25a; --accent-bg: #3a3220;
   --btn: #171c3a; --field: #0b0e1c; --card: #151a36; --warn: #e48a6a; --ok: #8fcf9c;
-  --t: #d9b25a; --fcol: #aab4c8; --fdark: #2a3150; --star-off: #3a4170;
+  --t: #d9b25a; --fcol: #aab4c8; --fdark: #2a3150; --star-off: #3a4170; --bhalf: #d9b25a;
 }
 /* Гравюра: светлый лист, значения различаются штриховкой. */
 body.theme-engraving {
   --bg: #f4efe2; --bar: #efe8d6; --panel: #f8f4ea; --board: #fbf8ef;
   --ink: #1a1410; --dim: #6a5c48; --line: #cfc3a6; --accent: #8a1c12; --accent-bg: #ead9b8;
   --btn: #f8f3e6; --field: #fffdf6; --card: #fffdf6; --warn: #8a1c12; --ok: #2f6b3a;
-  --t: #1a1410; --fcol: #1a1410; --fdark: #fffdf6; --star-off: #d8ccb0;
+  --t: #1a1410; --fcol: #1a1410; --fdark: #fffdf6; --star-off: #d8ccb0; --bhalf: url(#hatch);
 }
 body.theme-engraving h1, body.theme-engraving h2 { color: var(--accent); }
 body.theme-engraving .star.on { filter: none; fill: var(--ink); }
@@ -278,6 +287,7 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
 </style>
 </head>
 <body class="theme-night">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="3" height="3" patternTransform="rotate(45)"><rect width="3" height="3" fill="#fffdf6"/><line x1="0" y1="0" x2="0" y2="3" stroke="#1a1410" stroke-width="1.3"/></pattern></defs></svg>
 <header class="top">
   <div class="brand"><span class="brand-sign" aria-hidden="true"></span><h1>Антиномикон <small>параконсистентная машина</small></h1></div>
   <nav class="tabs" role="tablist">
@@ -443,7 +453,9 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
     ["⊤", "top"],
     ["⊥", "bot"],
     ["(", "lp"],
-    [")", "rp"]
+    [")", "rp"],
+    ["⟩", "rang"],
+    [">", "rang"]
   ];
   var FormulaError = class extends Error {
     constructor(msg, pos) {
@@ -458,6 +470,12 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
       const c = src[i];
       if (/\s/.test(c)) {
         i++;
+        continue;
+      }
+      const st = /^(Tr|Fa|T|F|B|N|E)(<|⟨)/.exec(src.slice(i));
+      if (st && !/^(<-|<=)/.test(src.slice(i + st[1].length))) {
+        out.push({ k: "st", s: st[1], pos: i, len: st[0].length });
+        i += st[0].length;
         continue;
       }
       let hit = null;
@@ -500,6 +518,13 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
         p++;
         return { t: t.k, a: primary() };
       }
+      if (t.k === "st") {
+        p++;
+        const f2 = expr(0);
+        if (peek().k !== "rang") throw new FormulaError("Не хватает закрывающей угловой скобки ⟩ у " + t.s + "⟨…⟩", peek().pos);
+        p++;
+        return { t: "st", s: t.s, a: f2 };
+      }
       if (t.k === "atom") {
         p++;
         return { t: "atom", n: t.n };
@@ -516,7 +541,7 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
         return f2;
       }
       if (t.k === "end") throw new FormulaError("Формула оборвалась: ждали атом или скобку", t.pos);
-      throw new FormulaError("Здесь ждали атом, отрицание или скобку, а стоит «" + (OPS[t.k] ? OPS[t.k].sym : t.k === "rp" ? ")" : t.k) + "»", t.pos);
+      throw new FormulaError("Здесь ждали атом, отрицание или скобку, а стоит «" + (OPS[t.k] ? OPS[t.k].sym : t.k === "rp" ? ")" : t.k === "rang" ? "⟩" : t.k) + "»", t.pos);
     }
     function expr(minPrec) {
       let left = primary();
@@ -534,7 +559,7 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
     const f = expr(0);
     if (peek().k !== "end") {
       const t = peek();
-      throw new FormulaError(t.k === "rp" ? "Лишняя закрывающая скобка" : "Лишнее после конца формулы", t.pos);
+      throw new FormulaError(t.k === "rp" ? "Лишняя закрывающая скобка" : t.k === "rang" ? "Лишняя угловая скобка ⟩" : "Лишнее после конца формулы", t.pos);
     }
     return f;
   }
@@ -551,6 +576,8 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
         case "not":
         case "cons":
           return sym(f2.t) + go(f2.a, 9);
+        case "st":
+          return f2.s + (style === "ascii" ? "<" + go(f2.a, 0) + ">" : "⟨" + go(f2.a, 0) + "⟩");
         default: {
           const op = OPS[f2.t];
           const s2 = go(f2.a, op.prec, "l") + " " + sym(f2.t) + " " + go(f2.b, op.prec, "r");
@@ -572,6 +599,12 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
     const s2 = /* @__PURE__ */ new Set();
     for (const f of list) atomsOf(f, s2);
     return [...s2].sort();
+  }
+  function hasCons(f) {
+    return f.t === "cons" || (f.a ? hasCons(f.a) : false) || (f.b ? hasCons(f.b) : false);
+  }
+  function hasStatus(f) {
+    return f.t === "st" || (f.a ? hasStatus(f.a) : false) || (f.b ? hasStatus(f.b) : false);
   }
   function connectivesOf(f, acc = /* @__PURE__ */ new Set()) {
     if (f.t !== "atom") acc.add(f.t);
@@ -997,7 +1030,7 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
       mode: "theory",
       tag: "теория",
       logics: ["FDE", "FDEe", "LP", "K3", "CL"],
-      lesson: "Четыре угла Нагарджуны — «есть», «нет», «и есть и нет», «ни есть ни нет» — это ровно четыре значения FDE. Отрицание всех четырёх Прист (2010) понимает как пятое значение — пустоту e: она заражает всё, во что входит. Поэтому из «нирвана достигнута» не следует даже «нирвана достигнута или Татхагата существует после смерти».",
+      lesson: "Четыре угла Нагарджуны — «есть», «нет», «и есть и нет», «ни есть ни нет» — это ровно четыре значения FDE. Отрицание всех четырёх Прист (2010) понимает как пятое значение — пустоту e: она заражает всё, во что входит. Поэтому из «нирвана достигнута» не следует даже «нирвана достигнута или Татхагата существует после смерти». Сами углы выражаются предикатами статуса: T⟨A⟩, F⟨A⟩, B⟨A⟩, N⟨A⟩ и E⟨A⟩ — «пусто».",
       text: `название: Катушкоти
 режим: теория
 вступление: «Победитель, ушедший в нирвану, не называется ни существующим, ни несуществующим; ни тем и другим, ни ни тем ни другим» (MMK XXV: 17).
@@ -1006,9 +1039,21 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
 утв: n
 вопрос: n | s -- добавление: в FDE проходит, в FDEφ — нет
 вопрос: s | ~s -- исключённое третье
+вопрос: T<s> | F<s> | B<s> | N<s> -- четыре угла: в FDE исчерпывают, в FDEφ — нет
+вопрос: T<s> | F<s> | B<s> | N<s> | E<s> -- пять статусов исчерпывают и в FDEφ
+вопрос: ~(B<s> & N<s>) -- углы исключают друг друга
 логики: FDE FDEe LP K3 CL
 `,
-      expect: [["n | s", "FDE", true], ["n | s", "FDEe", false], ["s | ~s", "LP", true], ["s | ~s", "FDE", false]]
+      expect: [
+        ["n | s", "FDE", true],
+        ["n | s", "FDEe", false],
+        ["s | ~s", "LP", true],
+        ["s | ~s", "FDE", false],
+        ["T<s> | F<s> | B<s> | N<s>", "FDE", true],
+        ["T<s> | F<s> | B<s> | N<s>", "FDEe", false],
+        ["T<s> | F<s> | B<s> | N<s> | E<s>", "FDEe", true],
+        ["~(B<s> & N<s>)", "FDEe", true]
+      ]
     },
     {
       id: "electrum",
@@ -1163,6 +1208,8 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
       paraconsistent: null,
       ownImpName: spec.ownImpName || ""
     };
+    const pri = { f: 0, t: 1, b: 2, n: 3, e: 4 };
+    m.order = spec.values.map((_, i) => i).sort((a, b) => (pri[m.glyph[a]] ?? 5) - (pri[m.glyph[b]] ?? 5) || a - b);
     m.imp = [];
     m.iff = [];
     m.oiffT = [];
@@ -1329,7 +1376,7 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
       ...fde,
       designated: [2, 3],
       note: "Четыре значения: только истинно, только ложно, и то и другое, ни то ни другое. Тавтологий нет.",
-      source: "Belnap 1977; Priest 2008, гл. 8"
+      source: "Belnap 1977; Priest 2008, гл. 8; предикаты статуса — Priest 2010, §3.2"
     },
     RM3: {
       id: "RM3",
@@ -1366,7 +1413,7 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
       cons: [2, 0, 2],
       ownImpName: "импликация LFI1",
       note: "Логика формальной противоречивости с табличным ∘: ∘A истинно, когда A не пресыщено. Из A, ¬A, ∘A следует всё.",
-      source: "Carnielli, Marcos, de Amo 2000 (не из присланных источников)"
+      source: "Carnielli, Marcos, de Amo 2000, §2–3 (∘ = ¬•)"
     },
     FDEe: {
       id: "FDEe",
@@ -1380,7 +1427,7 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
       or: table(5, (a, b) => a === 4 || b === 4 ? 4 : fdeJoin(a, b)),
       top: 3,
       bot: 0,
-      note: "Пятое значение e — «ни один из четырёх углов» (пустота): входит e — выходит e.",
+      note: "Пятое значение e — «ни один из четырёх углов» (пустота): входит e — выходит e. Углы выражаются предикатами статуса T⟨A⟩, F⟨A⟩, B⟨A⟩, N⟨A⟩, E⟨A⟩.",
       source: "Priest 2010, 4.2"
     }
   };
@@ -1404,7 +1451,7 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
       short: "C1",
       kind: "c1",
       note: "Двузначные оценки с особыми условиями для ¬: ¬A может быть истинно вместе с A. ∘A — сокращение ¬(A ∧ ¬A); при ∘A противоречие взрывает.",
-      source: "da Costa 1974; семантика — da Costa & Alves 1977",
+      source: "da Costa 1974; семантика и квазиматрицы — da Costa & Alves 1977",
       values: ["0", "1", "1, ¬1"],
       glyph: ["f", "t", "b"],
       ownImpName: "импликация C1 (классическая позитивная)"
@@ -1434,13 +1481,70 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
       this.k = k;
     }
   };
-  function prepare(m, premises, conclusion) {
+  function lowerStatus(m, formulas) {
+    const pseudo = [];
+    const byName = /* @__PURE__ */ new Map();
+    const prim = (s2, a) => {
+      const node = { t: "st", s: s2, a };
+      const name = show(node);
+      if (!byName.has(name)) {
+        byName.set(name, true);
+        pseudo.push({ name, s: s2, arg: a });
+      }
+      return { t: "atom", n: name };
+    };
+    const go = (f) => {
+      if (f.t === "st") {
+        const a = go(f.a);
+        const tr = () => prim("Tr", a), fa = () => prim("Tr", Not(a));
+        switch (f.s) {
+          case "Tr":
+            return tr();
+          case "Fa":
+            return fa();
+          case "T":
+            return And(tr(), Not(fa()));
+          case "F":
+            return And(Not(tr()), fa());
+          case "B":
+            return And(tr(), fa());
+          case "N":
+            return m.glyph.includes("e") ? And(And(Not(tr()), Not(fa())), Not(prim("E", a))) : And(Not(tr()), Not(fa()));
+          case "E":
+            return prim("E", a);
+        }
+      }
+      if (!f.a) return f;
+      return { ...f, a: go(f.a), b: f.b && go(f.b) };
+    };
+    const out = formulas.map((f) => f && hasStatus(f) ? go(f) : f);
+    return { formulas: out, pseudo };
+  }
+  function prepare(m, premises0, conclusion0) {
+    const low = lowerStatus(m, conclusion0 ? premises0.concat([conclusion0]) : premises0);
+    const premises = conclusion0 ? low.formulas.slice(0, -1) : low.formulas;
+    const conclusion = conclusion0 ? low.formulas[low.formulas.length - 1] : null;
+    const pseudoNames = new Set(low.pseudo.map((x) => x.name));
     const all = conclusion ? premises.concat([conclusion]) : premises.slice();
     const freq = /* @__PURE__ */ new Map();
     for (const f of all) for (const a of atomsOf(f)) freq.set(a, (freq.get(a) || 0) + 1);
-    const atoms = atomsOfAll(all).sort((x, y) => freq.get(y) - freq.get(x) || (x < y ? -1 : 1));
-    if (Math.pow(m.k, atoms.length) > LIMIT) throw new TooBig(atoms.length, m.k);
+    const real = atomsOfAll(all.concat(low.pseudo.map((x) => x.arg))).filter((a) => !pseudoNames.has(a)).sort((x, y) => (freq.get(y) || 0) - (freq.get(x) || 0) || (x < y ? -1 : 1));
+    const atoms = real.concat(low.pseudo.map((x) => x.name));
+    if (Math.pow(m.k, real.length) * Math.pow(2, low.pseudo.length) > LIMIT) throw new TooBig(atoms.length, m.k);
     const index = Object.fromEntries(atoms.map((a, i) => [a, i]));
+    const domains = atoms.map(() => null);
+    const g = (x) => m.glyph.indexOf(x);
+    low.pseudo.forEach((ps) => {
+      const fn = compileM(m, ps.arg, index);
+      const d = index[ps.name];
+      if (ps.s === "Tr") {
+        const yes = [g("t"), g("b")].filter((x) => x >= 0), no = [g("f")];
+        domains[d] = (v) => m.isD[fn(v)] ? yes : no;
+      } else {
+        const isE = [g("t")], notE = [g("f"), g("b")].filter((x) => x >= 0);
+        domains[d] = (v) => m.glyph[fn(v)] === "e" ? isE : notE;
+      }
+    });
     const at = (f) => {
       let d = -1;
       for (const a of atomsOf(f)) d = Math.max(d, index[a]);
@@ -1460,10 +1564,10 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
       if (d < 0) ground.push(item);
       else checks[d].push(item);
     }
-    return { atoms, index, checks, ground };
+    return { atoms, index, checks, ground, domains };
   }
   function search(m, premises, conclusion, visit) {
-    const { atoms, checks, ground } = prepare(m, premises, conclusion);
+    const { atoms, checks, ground, domains } = prepare(m, premises, conclusion);
     const ok = (item, v2) => m.isD[item.fn(v2)] === item.premise;
     const v = new Array(atoms.length).fill(0);
     for (const it of ground) if (!ok(it, v)) return { atoms, stopped: false };
@@ -1474,8 +1578,10 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
         if (visit(v)) stopped = true;
         return;
       }
-      for (let x = 0; x < m.k && !stopped; x++) {
-        v[d] = x;
+      const dom = domains[d] ? domains[d](v) : null;
+      const count = dom ? dom.length : m.k;
+      for (let j = 0; j < count && !stopped; j++) {
+        v[d] = dom ? dom[j] : m.order[j];
         let good = true;
         for (const it of checks[d]) if (!ok(it, v)) {
           good = false;
@@ -1492,6 +1598,7 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
     const used = /* @__PURE__ */ new Set();
     for (const f of formulas) connectivesOf(f, used);
     if (used.has("cons") && !m.cons) return "в " + m.short + " нет связки ∘";
+    if (used.has("st") && !(m.glyph.includes("b") && m.glyph.includes("n"))) return "предикаты статуса определены только в FDE и FDEφ (Priest 2010)";
     return null;
   }
   function entailsM(m, premises, conclusion) {
@@ -1556,21 +1663,24 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
   }
 
   // src/core/c1.js
+  var TOP_ATOM = "__top";
+  var TOP = { t: "cimp", a: { t: "atom", n: TOP_ATOM }, b: { t: "atom", n: TOP_ATOM } };
+  var circ = (a) => Not(And(a, Not(a)));
   function toC1(f) {
     switch (f.t) {
       case "atom":
-      case "top":
-      case "bot":
         return f;
+      case "top":
+        return TOP;
+      case "bot":
+        return And(Not(TOP), circ(TOP));
       case "not":
         return Not(toC1(f.a));
       case "and":
       case "or":
         return { t: f.t, a: toC1(f.a), b: toC1(f.b) };
-      case "cons": {
-        const a = toC1(f.a);
-        return Not(And(a, Not(a)));
-      }
+      case "cons":
+        return circ(toC1(f.a));
       case "imp":
         return Or(Not(toC1(f.a)), toC1(f.b));
       case "iff": {
@@ -1584,109 +1694,106 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
         return And({ t: "cimp", a, b }, { t: "cimp", a: b, b: a });
       }
       default:
-        throw new Error("C1: неизвестный узел " + f.t);
+        throw new Error("C1: связка " + f.t + " не определена");
     }
   }
-  var k1 = (f) => f.t === "cimp" ? "(" + k1(f.a) + " => " + k1(f.b) + ")" : f.t === "atom" ? f.n : f.t === "top" ? "T" : f.t === "bot" ? "F" : f.t === "not" ? "~" + k1(f.a) : "(" + k1(f.a) + (f.t === "and" ? " & " : " | ") + k1(f.b) + ")";
-  var circ = (a) => Not(And(a, Not(a)));
-  function collect(f, map) {
-    const k = k1(f);
-    if (map.has(k)) return map.get(k);
-    if (f.a) collect(f.a, map);
-    if (f.b) collect(f.b, map);
-    const node = { f, k, i: -1 };
-    map.set(k, node);
-    return node;
-  }
-  function c1Search(premises, conclusion, visit) {
-    const P = premises.map(toC1), C = conclusion ? toC1(conclusion) : null;
+  var k1 = (f) => f.t === "cimp" ? "(" + k1(f.a) + " => " + k1(f.b) + ")" : f.t === "atom" ? f.n : f.t === "not" ? "~" + k1(f.a) : "(" + k1(f.a) + (f.t === "and" ? " & " : " | ") + k1(f.b) + ")";
+  var sizeOf = (f) => 1 + (f.a ? sizeOf(f.a) : 0) + (f.b ? sizeOf(f.b) : 0);
+  function quasiNodes(F) {
     const map = /* @__PURE__ */ new Map();
-    for (const f of P) collect(f, map);
-    if (C) collect(C, map);
-    const base = [...map.values()].map((n) => n.f);
-    for (const f of base) collect(circ(f), map);
-    const nodes = [...map.values()];
-    nodes.sort((x, y) => sizeOf(x.f) - sizeOf(y.f));
+    const add = (f) => {
+      const k = k1(f);
+      if (!map.has(k)) map.set(k, { f, k });
+      return map.get(k);
+    };
+    (function walk(f) {
+      add(f);
+      if (f.a) walk(f.a);
+      if (f.b) walk(f.b);
+    })(F);
+    const rootK = k1(F);
+    for (const n of [...map.values()]) if (n.k !== rootK) add(Not(n.f));
+    const nodes = [...map.values()].sort((x, y) => sizeOf(x.f) - sizeOf(y.f));
     nodes.forEach((n, i) => {
       n.i = i;
     });
-    const idx2 = (f) => map.get(k1(f)).i;
-    for (const n of nodes) {
-      if (n.f.a) n.ia = idx2(n.f.a);
-      if (n.f.b) n.ib = idx2(n.f.b);
-    }
-    const cons = nodes.map(() => []);
-    const add = (members, fn) => {
-      const at = Math.max(...members);
-      cons[at].push(fn);
+    const idx2 = (f) => {
+      const n = map.get(k1(f));
+      return n ? n.i : -1;
     };
     for (const n of nodes) {
       const f = n.f;
-      if (f.t === "not" && f.a.t === "not") {
-        const a = idx2(f.a.a), i = n.i;
-        add([a, i], (v2) => !(v2[i] === 1 && v2[a] === 0));
-      }
-      const ck = k1(circ(f));
-      if (map.has(ck)) {
-        const b = n.i, nb = idx2(Not(f)), c = map.get(ck).i;
-        add([b, nb, c], (v2) => !(v2[c] === 1 && v2[b] === 1 && v2[nb] === 1));
-      }
-      if ((f.t === "and" || f.t === "or" || f.t === "cimp") && map.has(ck)) {
-        const ka = k1(circ(f.a)), kb = k1(circ(f.b));
-        if (map.has(ka) && map.has(kb)) {
-          const ca = map.get(ka).i, cb = map.get(kb).i, c = map.get(ck).i;
-          add([ca, cb, c], (v2) => !(v2[ca] === 1 && v2[cb] === 1 && v2[c] === 0));
+      if (f.a) n.ia = idx2(f.a);
+      if (f.b) n.ib = idx2(f.b);
+      if (f.t === "not") {
+        const x = f.a;
+        if (x.t === "not") {
+          n.kind = "nn";
+          n.iB = idx2(x.a);
+          n.iNB = idx2(x);
+        } else if (x.t === "atom") n.kind = "na";
+        else {
+          const contra = x.t === "and" && (x.b.t === "not" && k1(x.b.a) === k1(x.a) || x.a.t === "not" && k1(x.a.a) === k1(x.b));
+          n.kind = contra ? "ncontra" : "nbin";
+          n.iB = idx2(x.a);
+          n.iNB = idx2(Not(x.a));
+          n.iC = idx2(x.b);
+          n.iNC = idx2(Not(x.b));
         }
       }
     }
-    P.forEach((f) => {
-      const i = idx2(f);
-      cons[i].push((v2) => v2[i] === 1);
-    });
-    if (C) {
-      const i = idx2(C);
-      cons[i].push((v2) => v2[i] === 0);
-    }
+    return { nodes, root: map.get(rootK).i };
+  }
+  function quasiLines(F, wantRoot, visit) {
+    const { nodes, root } = quasiNodes(F);
     const v = new Array(nodes.length).fill(-1);
     let stopped = false;
+    const glut = (i, j) => i >= 0 && j >= 0 && v[i] === 1 && v[j] === 1;
     function choices(n) {
       const f = n.f;
       switch (f.t) {
         case "atom":
-          return [0, 1];
-        case "top":
-          return [1];
-        case "bot":
-          return [0];
+          return f.n === TOP_ATOM ? [0, 1] : [0, 1];
         case "and":
           return [v[n.ia] & v[n.ib]];
         case "or":
           return [v[n.ia] | v[n.ib]];
         case "cimp":
           return [v[n.ia] === 0 || v[n.ib] === 1 ? 1 : 0];
-        case "not":
-          return v[n.ia] === 0 ? [1] : [0, 1];
+        case "not": {
+          if (v[n.ia] === 0) return [1];
+          if (n.kind === "na") return [0, 1];
+          if (n.kind === "nn") return v[n.iB] === v[n.iNB] ? [0, 1] : [0];
+          if (n.kind === "ncontra") return [0];
+          return glut(n.iB, n.iNB) || glut(n.iC, n.iNC) ? [0, 1] : [0];
+        }
         default:
           throw new Error(f.t);
       }
     }
     function rec(d) {
+      if (stopped) return;
       if (d === nodes.length) {
-        if (visit(v, nodes)) stopped = true;
+        if (wantRoot === null || v[root] === wantRoot) {
+          if (visit(v, nodes)) stopped = true;
+        }
         return;
       }
       for (const x of choices(nodes[d])) {
-        if (stopped) return;
         v[d] = x;
-        if (cons[d].every((fn) => fn(v))) rec(d + 1);
+        rec(d + 1);
+        if (stopped) return;
       }
       v[d] = -1;
     }
     rec(0);
-    return { nodes };
+    return { nodes, root };
   }
-  function sizeOf(f) {
-    return 1 + (f.a ? sizeOf(f.a) : 0) + (f.b ? sizeOf(f.b) : 0);
+  var conj = (list) => list.length ? list.reduce((a, b) => And(a, b)) : TOP;
+  function c1Search(premises, conclusion, visit) {
+    const P = premises.map(toC1);
+    if (conclusion) return quasiLines({ t: "cimp", a: conj(P), b: toC1(conclusion) }, 0, visit);
+    return quasiLines(conj(P), 1, visit);
   }
   function entailsC1(premises, conclusion) {
     let counter = null;
@@ -1699,7 +1806,7 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
   function c1Display(v, nodes) {
     const val = {}, neg = {};
     for (const n of nodes) {
-      if (n.f.t === "atom") val[n.f.n] = v[n.i];
+      if (n.f.t === "atom" && n.f.n !== TOP_ATOM) val[n.f.n] = v[n.i];
       if (n.f.t === "not" && n.f.a.t === "atom") neg[n.f.a.n] = v[n.i];
     }
     const out = {};
@@ -1747,8 +1854,8 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
         throw new Error("D2: связка " + f.t + " не определена");
     }
   }
-  function hasCons(f) {
-    return f.t === "cons" || f.a && hasCons(f.a) || f.b && hasCons(f.b);
+  function hasCons2(f) {
+    return f.t === "cons" || f.a && hasCons2(f.a) || f.b && hasCons2(f.b);
   }
   function valuations(atoms) {
     const out = [];
@@ -1774,7 +1881,7 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
   }
   function entailsD2(premises, conclusion) {
     const all = conclusion ? premises.concat([conclusion]) : premises;
-    if (all.some(hasCons)) return { na: "в D2 нет связки ∘" };
+    if (all.some(hasCons2)) return { na: "в D2 нет связки ∘" };
     const atoms = atomsOfAll(all);
     if (atoms.length > D2_ATOM_LIMIT) return { na: "слишком много атомов для D2" };
     const M = /* @__PURE__ */ new Map();
@@ -1804,7 +1911,7 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
   }
   function discussionAccepts(witnessSets2, query) {
     const all = witnessSets2.flat().concat([query]);
-    if (all.some(hasCons)) return { na: "в D2 нет связки ∘" };
+    if (all.some(hasCons2)) return { na: "в D2 нет связки ∘" };
     const atoms = atomsOfAll(all);
     if (atoms.length > D2_ATOM_LIMIT) return { na: "слишком много атомов" };
     const M = /* @__PURE__ */ new Map();
@@ -1877,8 +1984,160 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
     { id: "otrans", name: "Транзитивность своей импликации", prem: ["p => q", "q => r"], concl: "p => r" },
     { id: "vq", name: "Verum ex quodlibet", prem: ["q"], concl: "p | ~p", note: "Тавтология следует из чего угодно." },
     { id: "cexp", name: "Взрыв при непротиворечивости", prem: ["p", "~p", "@p"], concl: "q", note: "Логики формальной противоречивости: взрыв возвращается, если A помечено как непротиворечивое." },
+    { id: "koti4", name: "Четыре угла исчерпывают", prem: [], concl: "T<p> | F<p> | B<p> | N<p>", note: "Катушкоти: C1 у Приста (2010). В FDEφ — нет: есть ещё пустота." },
+    { id: "koti5", name: "Пять статусов исчерпывают", prem: [], concl: "T<p> | F<p> | B<p> | N<p> | E<p>", note: "E1 у Приста (2010)." },
+    { id: "tschema", name: "T-схема", prem: ["p"], concl: "Tr<p>", note: "Из A следует «A истинно»." },
+    { id: "tcontra", name: "Контрапозиция T-схемы", prem: ["~p"], concl: "~Tr<p>", note: "Прист её не принимает: иначе углы сливаются." },
     { id: "dsc", name: "Силлогизм при непротиворечивости", prem: ["p | q", "~p", "@p"], concl: "q", note: "Восстановление классики через ∘." }
   ];
+
+  // src/core/tableau.js
+  var TABLEAU_LOGICS = ["FDE", "K3", "LP"];
+  function rewrite(f) {
+    switch (f.t) {
+      case "oimp":
+        return { t: "imp", a: rewrite(f.a), b: rewrite(f.b) };
+      case "oiff":
+        return { t: "iff", a: rewrite(f.a), b: rewrite(f.b) };
+      default:
+        return f.a ? { ...f, a: rewrite(f.a), b: f.b && rewrite(f.b) } : f;
+    }
+  }
+  function rule(f, s2) {
+    const pos = s2 === "+";
+    if (f.t === "and") return pos ? { kind: "seq", out: [[f.a, "+"], [f.b, "+"]], name: "∧+" } : { kind: "split", out: [[[f.a, "−"]], [[f.b, "−"]]], name: "∧−" };
+    if (f.t === "or") return pos ? { kind: "split", out: [[[f.a, "+"]], [[f.b, "+"]]], name: "∨+" } : { kind: "seq", out: [[f.a, "−"], [f.b, "−"]], name: "∨−" };
+    if (f.t === "not") {
+      const g = f.a;
+      if (g.t === "not") return { kind: "seq", out: [[g.a, s2]], name: "¬¬" };
+      if (g.t === "and") return { kind: "seq", out: [[Or(Not(g.a), Not(g.b)), s2]], name: "¬∧" };
+      if (g.t === "or") return { kind: "seq", out: [[And(Not(g.a), Not(g.b)), s2]], name: "¬∨" };
+    }
+    return null;
+  }
+  function closes(logic, branchLits, f, s2) {
+    const k = key(f);
+    const e = branchLits.get(k) || {};
+    if (s2 === "+" && e.minus) return "A+ / A−";
+    if (s2 === "−" && e.plus) return "A+ / A−";
+    if (f.t === "top" && s2 === "−") return "⊤−";
+    if (f.t === "bot" && s2 === "+") return "⊥+";
+    if (f.t === "not" && f.a.t === "top" && s2 === "+") return "¬⊤+";
+    if (f.t === "not" && f.a.t === "bot" && s2 === "−") return "¬⊥−";
+    if (logic === "K3" && s2 === "+") {
+      const other = f.t === "not" ? key(f.a) : key(Not(f));
+      if ((branchLits.get(other) || {}).plus) return "A+ / ¬A+ (K3)";
+    }
+    if (logic === "LP" && s2 === "−") {
+      const other = f.t === "not" ? key(f.a) : key(Not(f));
+      if ((branchLits.get(other) || {}).minus) return "A− / ¬A− (LP)";
+    }
+    return null;
+  }
+  var nid = 0;
+  function buildTableau(logic, premises, conclusion, maxNodes = 600, stopOnOpen = false) {
+    nid = 0;
+    const init2 = premises.map((p) => [rewrite(toNNFBase(rewrite(p))), "+"]);
+    if (conclusion) init2.push([rewrite(toNNFBase(rewrite(conclusion))), "−"]);
+    const root = { id: nid++, f: null, s: null, children: [] };
+    let count = 0;
+    let overflow = false;
+    function addChain(parent, items, branch, ruleName2, fromId) {
+      let tip = parent;
+      for (const [f, s2] of items) {
+        const node = { id: nid++, f, s: s2, rule: ruleName2, from: fromId, children: [], closed: null };
+        count++;
+        tip.children.push(node);
+        tip = node;
+        const reason = closes(logic, branch.lits, f, s2);
+        const k = key(f);
+        const e = branch.lits.get(k) || {};
+        branch.lits.set(k, s2 === "+" ? { ...e, plus: true } : { ...e, minus: true });
+        if (rule(f, s2)) branch.todo.push([f, s2, node.id]);
+        if (reason) {
+          node.closed = reason;
+          return { tip, closed: true };
+        }
+      }
+      return { tip, closed: false };
+    }
+    const branches = [];
+    const start = { todo: [], lits: /* @__PURE__ */ new Map() };
+    const r0 = addChain(root, init2, start, "посылка", null);
+    const work = r0.closed ? [] : [{ ...start, tip: r0.tip }];
+    while (work.length) {
+      if (count > maxNodes) {
+        overflow = true;
+        break;
+      }
+      const b = work.pop();
+      let idx2 = b.todo.findIndex(([f2, s3]) => rule(f2, s3).kind === "seq");
+      if (idx2 < 0) idx2 = 0;
+      if (!b.todo.length) {
+        b.tip.open = true;
+        branches.push(b);
+        if (stopOnOpen) break;
+        continue;
+      }
+      const [f, s2, id] = b.todo.splice(idx2, 1)[0];
+      const r = rule(f, s2);
+      if (r.kind === "seq") {
+        const res = addChain(b.tip, r.out, b, r.name, id);
+        if (!res.closed) work.push({ ...b, tip: res.tip });
+      } else {
+        for (let i = r.out.length - 1; i >= 0; i--) {
+          const nb = { todo: b.todo.slice(), lits: new Map(b.lits) };
+          const res = addChain(b.tip, r.out[i], nb, r.name, id);
+          if (!res.closed) work.push({ ...nb, tip: res.tip });
+        }
+      }
+    }
+    const openBranches = branches.map((b) => counterFromLits(b.lits));
+    const model = openBranches.length ? concreteModel(logic, openBranches, premises, conclusion) : null;
+    return { root, open: openBranches, model, valid: !overflow && openBranches.length === 0, overflow: overflow && openBranches.length === 0, size: count };
+  }
+  function counterFromLits(lits) {
+    const tr = /* @__PURE__ */ new Set(), fa = /* @__PURE__ */ new Set(), seen = /* @__PURE__ */ new Set();
+    for (const [k, e] of lits) {
+      if (/^[a-z][a-z0-9_]*$/.test(k)) {
+        seen.add(k);
+        if (e.plus) tr.add(k);
+      }
+      const m = /^~([a-z][a-z0-9_]*)$/.exec(k);
+      if (m) {
+        seen.add(m[1]);
+        if (e.plus) fa.add(m[1]);
+      }
+    }
+    const out = {};
+    for (const a of seen) out[a] = tr.has(a) && fa.has(a) ? "b" : tr.has(a) ? "t" : fa.has(a) ? "f" : "n";
+    return out;
+  }
+  var GLYPH_TO_VAL = { FDE: { f: 0, n: 1, b: 2, t: 3 }, K3: { f: 0, n: 1, t: 2 }, LP: { f: 0, b: 1, t: 2 } };
+  function concreteModel(logic, open, premises, conclusion) {
+    const m = MATRIX[logic], map = GLYPH_TO_VAL[logic];
+    const atoms = atomsOfAll(conclusion ? premises.concat([conclusion]) : premises);
+    const good = (val) => premises.every((f) => m.isD[evalM(m, f, val)]) && (!conclusion || !m.isD[evalM(m, conclusion, val)]);
+    for (const o of open) {
+      const val = {}, loose = [];
+      for (const a of atoms) {
+        const g = o[a] || "n";
+        if (map[g] === void 0) loose.push(a);
+        else val[a] = map[g];
+      }
+      const opts = Object.values(map);
+      const rec = (i) => {
+        if (i === loose.length) return good(val);
+        for (const x of opts) {
+          val[loose[i]] = x;
+          if (rec(i + 1)) return true;
+        }
+        return false;
+      };
+      if (loose.length <= 8 && rec(0)) return { ...val };
+    }
+    return null;
+  }
 
   // src/core/engine.js
   function entails(id, premises, conclusion, userLogics = {}) {
@@ -1886,6 +2145,7 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
       const m = MATRIX[id] || userLogics[id];
       if (m) return entailsM(m, premises, conclusion);
       if (id === "LPm") return entailsLPm(premises, conclusion);
+      if ((id === "C1" || id === "D2") && premises.concat(conclusion ? [conclusion] : []).some(hasStatus)) return { na: "предикаты статуса определены только в FDE и FDEφ (Priest 2010)" };
       if (id === "C1") return entailsC1(premises, conclusion);
       if (id === "D2") {
         const r = entailsD2(premises, conclusion);
@@ -1893,8 +2153,13 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
       }
       return { na: "неизвестная логика " + id };
     } catch (e) {
-      if (e instanceof TooBig) return { na: "слишком много атомов (" + e.n + ")", big: true };
-      throw e;
+      if (!(e instanceof TooBig)) throw e;
+      const all = conclusion ? premises.concat([conclusion]) : premises;
+      if (TABLEAU_LOGICS.includes(id) && conclusion && !all.some(hasCons) && !all.some(hasStatus)) {
+        const t = buildTableau(id, premises, conclusion, 4e4, true);
+        if (!t.overflow) return t.valid ? { valid: true, via: "tableau" } : { valid: false, counter: t.model || void 0, via: "tableau" };
+      }
+      return { na: "слишком много атомов (" + e.n + ")" + (TABLEAU_LOGICS.includes(id) ? ", и дерево таблиц тоже слишком велико" : "; сузьте вопрос или проверьте его в FDE, K3, LP — там решают таблицы"), big: true };
     }
   }
   function modelsOf(id, formulas, extraAtoms = [], max = 400, userLogics = {}) {
@@ -1917,6 +2182,7 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
         const r = lpmModels(formulas.concat(pad), []);
         return { atoms: r.atoms, free: [], list: r.list.slice(0, max).map((v) => Object.fromEntries(r.atoms.map((a, i) => [a, v[i]]))), quarantine: r.quarantine, truncated: r.list.length > max };
       }
+      if (id === "C1" && formulas.some(hasStatus)) return { na: "предикаты статуса определены только в FDE и FDEφ" };
       if (id === "C1") {
         const list = [];
         const seen = /* @__PURE__ */ new Set();
@@ -2007,7 +2273,15 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
         continue;
       }
       try {
-        if (m && !unsupported(m, formulas.concat(lang.stars.map((s2) => s2.f)))) {
+        const statusInside = formulas.concat(lang.stars.map((st) => st.f)).some(hasStatus);
+        if (m && statusInside && !unsupported(m, formulas)) {
+          const res = {};
+          for (const st of lang.stars) {
+            const r = entails(id, formulas, st.f, userLogics);
+            res[st.k] = r.na ? null : r.valid;
+          }
+          lit[id] = { stars: res };
+        } else if (m && !unsupported(m, formulas.concat(lang.stars.map((s2) => s2.f)))) {
           const allAtoms = lang.atoms;
           const pad = allAtoms.filter((a) => !atomsOfAll(formulas).includes(a));
           const models = [];
@@ -2050,6 +2324,49 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
   }
 
   // src/core/explain.js
+  function brokenRule(logicId, premises, conclusion, r, userLogics = {}) {
+    if (!conclusion || !r || r.valid !== false) return null;
+    const pk = new Set(premises.map(key));
+    const has = (f) => pk.has(key(f));
+    const m = MATRIX[logicId === "LPm" ? "LP" : logicId] || userLogics[logicId];
+    const val = r.counter && m && !premises.concat([conclusion]).some(hasStatus) ? r.counter : null;
+    const des = (f) => {
+      try {
+        return val ? m.isD[evalM(m, f, val)] : null;
+      } catch (e) {
+        return null;
+      }
+    };
+    const gl = (f) => {
+      try {
+        return val ? m.glyph[evalM(m, f, val)] : null;
+      } catch (e) {
+        return null;
+      }
+    };
+    const notOf = (f) => ({ t: "not", a: f });
+    for (const p of premises) {
+      if (p.t === "not" && has(p.a)) return "explosion";
+      if (p.t === "and" && (p.b.t === "not" && key(p.b.a) === key(p.a) || p.a.t === "not" && key(p.a.a) === key(p.b))) return "explosion1";
+    }
+    for (const p of premises) {
+      if (p.t === "imp" && has(p.a) && key(p.b) === key(conclusion)) return "mp";
+      if (p.t === "oimp" && has(p.a) && key(p.b) === key(conclusion)) return "omp";
+      if (p.t === "imp" && has(notOf(p.b)) && key(conclusion) === key(notOf(p.a))) return "mt";
+      if (p.t === "or" && (has(notOf(p.a)) && key(p.b) === key(conclusion) || has(notOf(p.b)) && key(p.a) === key(conclusion))) return "ds";
+      if (p.t === "or" && p.a.t === "not" && has(p.a.a) && key(p.b) === key(conclusion)) return "ds";
+    }
+    if (conclusion.t === "or" && conclusion.b.t === "not" && key(conclusion.b.a) === key(conclusion.a)) return "lem";
+    if (conclusion.t === "not" && conclusion.a.t === "and" && conclusion.a.b.t === "not" && key(conclusion.a.b.a) === key(conclusion.a.a)) return "lnc";
+    if (conclusion.t === "and" && has(conclusion.a) && has(conclusion.b)) return "adj";
+    if (conclusion.t === "or" && (has(conclusion.a) || has(conclusion.b)) && (gl(conclusion.a) === "e" || gl(conclusion.b) === "e")) return "add";
+    if (conclusion.t === "imp" && premises.some((p) => p.t === "imp" && key(p.a) === key(conclusion.a)) && premises.some((p) => p.t === "imp" && key(p.b) === key(conclusion.b))) return "trans";
+    return null;
+  }
+  function ruleName(id) {
+    const r = RULES.find((x) => x.id === id);
+    return r ? r.name : id;
+  }
   function glyphOf(logicId, v, userLogics = {}) {
     const L2 = logicInfo(logicId) || userLogics[logicId];
     return L2 && L2.glyph ? L2.glyph[v] : "?";
@@ -2070,6 +2387,10 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
         const ws = r.worlds.map((w, i) => "участник " + (i + 1) + ": " + Object.keys(w).sort().map((a) => (w[a] ? "" : "¬") + a).join(" "));
         lines.push("В " + name + " не принимается. Дискуссия-контрпример — " + ws.join("; ") + ".");
         lines.push("Каждая посылка держится кем-то, но вывода не держится никто.");
+        if (opts.clValid) {
+          const rule2 = brokenRule(logicId, premises, conclusion, r, opts.userLogics);
+          lines.push(rule2 ? "В классике это следует. Здесь не работает правило «" + ruleName(rule2) + "» — см. атлас правил." : "В классике это следует: расходятся участники, а не логика внутри каждого.");
+        }
       }
       return lines;
     }
@@ -2077,6 +2398,7 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
       if (opts.trivial) lines.push("Посылки не имеют ни одной модели в " + name + ": теория тривиальна, из неё следует всё.");
       else if (!conclusion) lines.push("Модели есть.");
       else lines.push("Следует в " + name + ": нет оценки, где все посылки обозначены, а вывод — нет.");
+      if (r.via === "tableau") lines.push("Перебор оценок здесь слишком велик — ответ дали таблицы Приста: все ветви закрыты.");
       if (logicId === "LPm" && r.quarantine && r.quarantine.length) lines.push(quarantineText(r.quarantine));
       return lines;
     }
@@ -2091,6 +2413,11 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
     if (empt.length) lines.push("…и на пустоте: " + empt.join(", ") + " — значение e заражает всё, во что входит.");
     if (conclusion) lines.push("Посылки здесь обозначены, а вывод «" + show(conclusion) + "» — нет.");
     if (logicId === "LPm" && r.quarantine) lines.push(quarantineText(r.quarantine));
+    if (opts.clValid && logicId !== "CL") {
+      const rule2 = brokenRule(logicId, premises, conclusion, r, opts.userLogics);
+      lines.push(rule2 ? "В классике это следует. Здесь не работает правило «" + ruleName(rule2) + "» — см. атлас правил." : "В классике это следует; расхождение держится на значениях контрпримера.");
+    }
+    if (r.via === "tableau") lines.push("Перебор оценок здесь слишком велик — ответ дали таблицы Приста.");
     return lines;
   }
   function quarantineText(q) {
@@ -2218,9 +2545,11 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
       out.queries = d.queries.filter((q) => q.formula).map((q) => {
         const v = {};
         const ex = {};
+        const cl = entails("CL", prem, q.formula);
+        const clValid = !cl.na && cl.valid && !out.trivial.CL;
         for (const id of logics) {
-          v[id] = entails(id, prem, q.formula, userLogics);
-          ex[id] = explain(id, prem, q.formula, v[id], { userLogics, trivial: out.trivial[id] });
+          v[id] = id === "CL" ? cl : entails(id, prem, q.formula, userLogics);
+          ex[id] = explain(id, prem, q.formula, v[id], { userLogics, trivial: out.trivial[id], clValid });
         }
         return { id: q.id, formula: q.formula, text: q.text, verdicts: v, explain: ex };
       });
@@ -2424,7 +2753,7 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
         grp.append(s("circle", { r, fill: "var(--fdark)", stroke: "var(--fcol)", "stroke-width": 2 }));
         break;
       case "b":
-        grp.append(s("path", { d: `M0,${-r}A${r},${r} 0 0 0 0,${r}Z`, fill: "var(--t)" }));
+        grp.append(s("path", { d: `M0,${-r}A${r},${r} 0 0 0 0,${r}Z`, style: "fill: var(--bhalf)" }));
         grp.append(s("path", { d: `M0,${-r}A${r},${r} 0 0 1 0,${r}Z`, fill: "var(--fdark)" }));
         grp.append(s("circle", { r, fill: "none", stroke: "var(--fcol)", "stroke-width": 1.4 }));
         grp.append(s("line", { x1: 0, y1: -r, x2: 0, y2: r, stroke: "var(--t)", "stroke-width": 1 }));
@@ -2449,8 +2778,28 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
 
   // src/ui/left.js
   var lastFx = null;
-  var PALETTE = [["¬", "¬"], ["∧", " ∧ "], ["∨", " ∨ "], ["⊃", " ⊃ "], ["≡", " ≡ "], ["→", " → "], ["↔", " ↔ "], ["∘", "∘"], ["(", "("], [")", ")"], ["⊤", "⊤"], ["⊥", "⊥"]];
-  var PAL_TITLE = { "¬": "не (~)", "∧": "и (&)", "∨": "или (|)", "⊃": "материальная импликация ¬A ∨ B (->)", "≡": "материальная эквиваленция (<->)", "→": "своя импликация логики (=>)", "↔": "своя эквиваленция (<=>)", "∘": "A непротиворечиво (@) — LFI1, C1", "⊤": "истина", "⊥": "ложь" };
+  var PALETTE = [
+    ["¬", "¬"],
+    ["∧", " ∧ "],
+    ["∨", " ∨ "],
+    ["⊃", " ⊃ "],
+    ["≡", " ≡ "],
+    ["→", " → "],
+    ["↔", " ↔ "],
+    ["∘", "∘"],
+    ["(", "("],
+    [")", ")"],
+    ["⊤", "⊤"],
+    ["⊥", "⊥"],
+    ["Tr⟨", "Tr⟨"],
+    ["T⟨", "T⟨"],
+    ["F⟨", "F⟨"],
+    ["B⟨", "B⟨"],
+    ["N⟨", "N⟨"],
+    ["E⟨", "E⟨"],
+    ["⟩", "⟩"]
+  ];
+  var PAL_TITLE = { "¬": "не (~)", "∧": "и (&)", "∨": "или (|)", "⊃": "материальная импликация ¬A ∨ B (->)", "≡": "материальная эквиваленция (<->)", "→": "своя импликация логики (=>)", "↔": "своя эквиваленция (<=>)", "∘": "A непротиворечиво (@) — LFI1, C1", "⊤": "истина", "⊥": "ложь", "Tr⟨": "Tr⟨A⟩ — «A истинно» (FDE, FDEφ)", "T⟨": "T⟨A⟩ — угол «только истинно»", "F⟨": "F⟨A⟩ — угол «только ложно»", "B⟨": "B⟨A⟩ — угол «и то и другое»", "N⟨": "N⟨A⟩ — угол «ни то ни другое»", "E⟨": "E⟨A⟩ — «пусто» (FDEφ)", "⟩": "закрыть предикат статуса" };
   function insertAtCursor(text) {
     const el = lastFx;
     if (!el || !document.body.contains(el)) return;
@@ -3024,7 +3373,14 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
     }
     const L2 = logicInfo(id) || S.userSpecs.find((u) => u.id === id);
     box.append(h("h3", null, L2 ? L2.name : id));
-    for (const line of res.explain[id] || []) box.append(h("p", null, line));
+    for (const line of res.explain[id] || []) {
+      const m = /правило «([^»]+)»/.exec(line);
+      box.append(h("p", null, line, m ? h("button", { class: "btn small", style: { marginLeft: "6px" }, onclick: () => {
+        S.atlasFocus = m[1];
+        S.tab = "atlas";
+        emit("tab");
+      } }, "в атлас") : null));
+    }
     const r = res.verdicts[id];
     const tools = h("div", { class: "tools" });
     if (r && r.valid === false && r.counter) tools.append(h("button", { class: "btn small", onclick: () => {
@@ -3104,151 +3460,57 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
     root.scrollTop = scroll;
   }
 
-  // src/core/tableau.js
-  function rewrite(f) {
-    switch (f.t) {
-      case "oimp":
-        return { t: "imp", a: rewrite(f.a), b: rewrite(f.b) };
-      case "oiff":
-        return { t: "iff", a: rewrite(f.a), b: rewrite(f.b) };
-      default:
-        return f.a ? { ...f, a: rewrite(f.a), b: f.b && rewrite(f.b) } : f;
-    }
-  }
-  function rule(f, s2) {
-    const pos = s2 === "+";
-    if (f.t === "and") return pos ? { kind: "seq", out: [[f.a, "+"], [f.b, "+"]], name: "∧+" } : { kind: "split", out: [[[f.a, "−"]], [[f.b, "−"]]], name: "∧−" };
-    if (f.t === "or") return pos ? { kind: "split", out: [[[f.a, "+"]], [[f.b, "+"]]], name: "∨+" } : { kind: "seq", out: [[f.a, "−"], [f.b, "−"]], name: "∨−" };
-    if (f.t === "not") {
-      const g = f.a;
-      if (g.t === "not") return { kind: "seq", out: [[g.a, s2]], name: "¬¬" };
-      if (g.t === "and") return { kind: "seq", out: [[Or(Not(g.a), Not(g.b)), s2]], name: "¬∧" };
-      if (g.t === "or") return { kind: "seq", out: [[And(Not(g.a), Not(g.b)), s2]], name: "¬∨" };
-    }
-    return null;
-  }
-  function closes(logic, branchLits, f, s2) {
-    const k = key(f);
-    const e = branchLits.get(k) || {};
-    if (s2 === "+" && e.minus) return "A+ / A−";
-    if (s2 === "−" && e.plus) return "A+ / A−";
-    if (f.t === "top" && s2 === "−") return "⊤−";
-    if (f.t === "bot" && s2 === "+") return "⊥+";
-    if (f.t === "not" && f.a.t === "top" && s2 === "+") return "¬⊤+";
-    if (f.t === "not" && f.a.t === "bot" && s2 === "−") return "¬⊥−";
-    if (logic === "K3" && s2 === "+") {
-      const other = f.t === "not" ? key(f.a) : key(Not(f));
-      if ((branchLits.get(other) || {}).plus) return "A+ / ¬A+ (K3)";
-    }
-    if (logic === "LP" && s2 === "−") {
-      const other = f.t === "not" ? key(f.a) : key(Not(f));
-      if ((branchLits.get(other) || {}).minus) return "A− / ¬A− (LP)";
-    }
-    return null;
-  }
-  var nid = 0;
-  function buildTableau(logic, premises, conclusion, maxNodes = 600) {
-    nid = 0;
-    const init2 = premises.map((p) => [rewrite(toNNFBase(rewrite(p))), "+"]);
-    if (conclusion) init2.push([rewrite(toNNFBase(rewrite(conclusion))), "−"]);
-    const root = { id: nid++, f: null, s: null, children: [] };
-    let count = 0;
-    let overflow = false;
-    function addChain(parent, items, branch, ruleName, fromId) {
-      let tip = parent;
-      for (const [f, s2] of items) {
-        const node = { id: nid++, f, s: s2, rule: ruleName, from: fromId, children: [], closed: null };
-        count++;
-        tip.children.push(node);
-        tip = node;
-        const reason = closes(logic, branch.lits, f, s2);
-        const k = key(f);
-        const e = branch.lits.get(k) || {};
-        branch.lits.set(k, s2 === "+" ? { ...e, plus: true } : { ...e, minus: true });
-        if (rule(f, s2)) branch.todo.push([f, s2, node.id]);
-        if (reason) {
-          node.closed = reason;
-          return { tip, closed: true };
-        }
+  // src/ui/compute.js
+  var worker = null;
+  var failed = false;
+  var seq = 0;
+  var pending = /* @__PURE__ */ new Map();
+  function getWorker() {
+    if (worker || failed) return worker;
+    try {
+      const src = true ? '(()=>{var ot={not:{sym:"¬",ascii:"~",arity:1},cons:{sym:"∘",ascii:"@",arity:1},and:{sym:"∧",ascii:"&",arity:2,prec:4},or:{sym:"∨",ascii:"|",arity:2,prec:3},imp:{sym:"⊃",ascii:"->",arity:2,prec:2,right:!0},oimp:{sym:"→",ascii:"=>",arity:2,prec:2,right:!0},iff:{sym:"≡",ascii:"<->",arity:2,prec:1},oiff:{sym:"↔",ascii:"<=>",arity:2,prec:1}};function I(t,n="uni"){let e=a=>n==="ascii"?ot[a].ascii:ot[a].sym;function r(a,o,s){switch(a.t){case"atom":return a.n;case"top":return n==="ascii"?"T":"⊤";case"bot":return n==="ascii"?"F":"⊥";case"not":case"cons":return e(a.t)+r(a.a,9);case"st":return a.s+(n==="ascii"?"<"+r(a.a,0)+">":"⟨"+r(a.a,0)+"⟩");default:{let i=ot[a.t],c=r(a.a,i.prec,"l")+" "+e(a.t)+" "+r(a.b,i.prec,"r");return i.prec<o||i.prec===o&&(s===(i.right?"l":"r")||o===1)||a.t==="and"&&o===3?"("+c+")":c}}}return r(t,0)}var w=t=>I(t,"ascii");function K(t,n=new Set){return t.t==="atom"&&n.add(t.n),t.a&&K(t.a,n),t.b&&K(t.b,n),n}function v(t){let n=new Set;for(let e of t)K(e,n);return[...n].sort()}function W(t){return t.t==="cons"||(t.a?W(t.a):!1)||(t.b?W(t.b):!1)}function R(t){return t.t==="st"||(t.a?R(t.a):!1)||(t.b?R(t.b):!1)}function X(t,n=new Set){return t.t!=="atom"&&n.add(t.t),t.a&&X(t.a,n),t.b&&X(t.b,n),n}function Y(t,n=new Map){let e=w(t);return n.has(e)||(t.a&&Y(t.a,n),t.b&&Y(t.b,n),n.set(e,t)),n}var D=t=>({t:"atom",n:t}),m=t=>({t:"not",a:t}),A=(t,n)=>({t:"and",a:t,b:n}),P=(t,n)=>({t:"or",a:t,b:n});function F(t){switch(t.t){case"atom":case"top":case"bot":return t;case"not":return m(F(t.a));case"and":case"or":return{t:t.t,a:F(t.a),b:F(t.b)};case"imp":return P(m(F(t.a)),F(t.b));case"iff":{let n=F(t.a),e=F(t.b);return A(P(m(n),e),P(m(e),n))}default:return{t:t.t,a:t.a&&F(t.a),b:t.b&&F(t.b)}}}function ht(t){return t.statements.filter(n=>n.role==="axiom"&&n.formula&&!n.chunk).map(n=>n.formula)}function H(t){let n=t.values.length,e={kind:"matrix",id:t.id,name:t.name,short:t.short||t.id,note:t.note||"",values:t.values,glyph:t.glyph,designated:t.designated.slice(),isD:t.values.map((o,s)=>t.designated.includes(s)),not:t.not,and:t.and,or:t.or,oimp:t.oimp||null,cons:t.cons||null,top:t.top,bot:t.bot,k:n,source:t.source||"",paraconsistent:null,ownImpName:t.ownImpName||""},r={f:0,t:1,b:2,n:3,e:4};e.order=t.values.map((o,s)=>s).sort((o,s)=>(r[e.glyph[o]]??5)-(r[e.glyph[s]]??5)||o-s),e.imp=[],e.iff=[],e.oiffT=[];for(let o=0;o<n;o++){e.imp[o]=[],e.iff[o]=[],e.oiffT[o]=[];for(let s=0;s<n;s++)e.imp[o][s]=e.or[e.not[o]][s]}let a=e.oimp||e.imp;for(let o=0;o<n;o++)for(let s=0;s<n;s++)e.iff[o][s]=e.and[e.imp[o][s]][e.imp[s][o]],e.oiffT[o][s]=e.and[a[o][s]][a[s][o]];return e}function y(t,n,e){switch(n.t){case"atom":return e[n.n];case"top":return t.top;case"bot":return t.bot;case"not":return t.not[y(t,n.a,e)];case"cons":return t.cons[y(t,n.a,e)];case"and":return t.and[y(t,n.a,e)][y(t,n.b,e)];case"or":return t.or[y(t,n.a,e)][y(t,n.b,e)];case"imp":return t.imp[y(t,n.a,e)][y(t,n.b,e)];case"iff":return t.iff[y(t,n.a,e)][y(t,n.b,e)];case"oimp":return(t.oimp||t.imp)[y(t,n.a,e)][y(t,n.b,e)];case"oiff":return t.oiffT[y(t,n.a,e)][y(t,n.b,e)];default:throw new Error("неизвестный узел "+n.t)}}function N(t,n,e){switch(n.t){case"atom":{let r=e[n.n];return a=>a[r]}case"top":{let r=t.top;return()=>r}case"bot":{let r=t.bot;return()=>r}case"not":{let r=N(t,n.a,e),a=t.not;return o=>a[r(o)]}case"cons":{let r=N(t,n.a,e),a=t.cons;return o=>a[r(o)]}default:{let r=N(t,n.a,e),a=N(t,n.b,e),o=n.t==="oimp"?t.oimp||t.imp:n.t==="oiff"?t.oiffT:t[n.t];return s=>o[r(s)][a(s)]}}}var dt=t=>Array.from({length:t},(n,e)=>e),B=(t,n)=>dt(t).map(e=>dt(t).map(r=>n(e,r))),$={values:["0","½","1"],not:[2,1,0],and:B(3,Math.min),or:B(3,Math.max),top:2,bot:0},J=(t,n)=>t===n||t===0||n===3;function bt(t,n){return J(t,n)?t:J(n,t)?n:0}function kt(t,n){return J(t,n)?n:J(n,t)?t:3}var Ft={values:["f","n","b","t"],glyph:["f","n","b","t"],not:[3,1,2,0],and:B(4,bt),or:B(4,kt),top:3,bot:0},gt={CL:{id:"CL",name:"Классическая логика",short:"CL",values:["0","1"],glyph:["f","t"],designated:[1],not:[1,0],and:B(2,Math.min),or:B(2,Math.max),top:1,bot:0,note:"Эталон. Из противоречия здесь следует всё."},K3:{id:"K3",name:"K3 Клини",short:"K3",...$,glyph:["f","n","t"],designated:[2],note:"Третье значение — лакуна: ни истинно, ни ложно. Взрыв остаётся, пропадает исключённое третье.",source:"Priest 2008, 7.3"},LP:{id:"LP",name:"LP Приста",short:"LP",...$,glyph:["f","b","t"],designated:[1,2],note:"Те же таблицы, что у K3, но третье значение — пресыщение: и истинно, и ложно. Взрыва нет.",source:"Priest 1979; 2008, 7.4"},FDE:{id:"FDE",name:"FDE Белнапа–Данна",short:"FDE",...Ft,designated:[2,3],note:"Четыре значения: только истинно, только ложно, и то и другое, ни то ни другое. Тавтологий нет.",source:"Belnap 1977; Priest 2008, гл. 8; предикаты статуса — Priest 2010, §3.2"},RM3:{id:"RM3",name:"RM3",short:"RM3",...$,glyph:["f","b","t"],designated:[1,2],oimp:[[2,2,2],[0,1,2],[0,0,2]],ownImpName:"импликация RM3",note:"LP со своей импликацией →, для которой modus ponens верен.",source:"Priest 2008, 7.4.6"},L3:{id:"L3",name:"Ł3 Лукасевича",short:"Ł3",...$,glyph:["f","n","t"],designated:[2],oimp:[[2,2,2],[1,2,2],[0,1,2]],ownImpName:"импликация Лукасевича",note:"Контраст: «третье» здесь не «оба», и противоречие по-прежнему взрывает.",source:"Priest 2008, 7.3.8"},LFI1:{id:"LFI1",name:"LFI1",short:"LFI1",...$,glyph:["f","b","t"],designated:[1,2],oimp:[[2,2,2],[0,1,2],[0,1,2]],cons:[2,0,2],ownImpName:"импликация LFI1",note:"Логика формальной противоречивости с табличным ∘: ∘A истинно, когда A не пресыщено. Из A, ¬A, ∘A следует всё.",source:"Carnielli, Marcos, de Amo 2000, §2–3 (∘ = ¬•)"},FDEe:{id:"FDEe",name:"Катушкоти: FDE с пустотой",short:"FDEφ",values:["f","n","b","t","e"],glyph:["f","n","b","t","e"],designated:[2,3],not:[3,1,2,0,4],and:B(5,(t,n)=>t===4||n===4?4:bt(t,n)),or:B(5,(t,n)=>t===4||n===4?4:kt(t,n)),top:3,bot:0,note:"Пятое значение e — «ни один из четырёх углов» (пустота): входит e — выходит e. Углы выражаются предикатами статуса T⟨A⟩, F⟨A⟩, B⟨A⟩, N⟨A⟩, E⟨A⟩.",source:"Priest 2010, 4.2"}},C={};for(let t in gt)C[t]=H(gt[t]);var Pt=2e7,G=class extends Error{constructor(n,e){super("Слишком много атомов: "+n+" (оценок "+e+"^"+n+")"),this.n=n,this.k=e}};function St(t,n){let e=[],r=new Map,a=(i,c)=>{let u=I({t:"st",s:i,a:c});return r.has(u)||(r.set(u,!0),e.push({name:u,s:i,arg:c})),{t:"atom",n:u}},o=i=>{if(i.t==="st"){let c=o(i.a),l=()=>a("Tr",c),u=()=>a("Tr",m(c));switch(i.s){case"Tr":return l();case"Fa":return u();case"T":return A(l(),m(u()));case"F":return A(m(l()),u());case"B":return A(l(),u());case"N":return t.glyph.includes("e")?A(A(m(l()),m(u())),m(a("E",c))):A(m(l()),m(u()));case"E":return a("E",c)}}return i.a?{...i,a:o(i.a),b:i.b&&o(i.b)}:i};return{formulas:n.map(i=>i&&R(i)?o(i):i),pseudo:e}}function Nt(t,n,e){let r=St(t,e?n.concat([e]):n),a=e?r.formulas.slice(0,-1):r.formulas,o=e?r.formulas[r.formulas.length-1]:null,s=new Set(r.pseudo.map(h=>h.name)),i=o?a.concat([o]):a.slice(),c=new Map;for(let h of i)for(let d of K(h))c.set(d,(c.get(d)||0)+1);let l=v(i.concat(r.pseudo.map(h=>h.arg))).filter(h=>!s.has(h)).sort((h,d)=>(c.get(d)||0)-(c.get(h)||0)||(h<d?-1:1)),u=l.concat(r.pseudo.map(h=>h.name));if(Math.pow(t.k,l.length)*Math.pow(2,r.pseudo.length)>Pt)throw new G(u.length,t.k);let p=Object.fromEntries(u.map((h,d)=>[h,d])),g=u.map(()=>null),f=h=>t.glyph.indexOf(h);r.pseudo.forEach(h=>{let d=N(t,h.arg,p),M=p[h.name];if(h.s==="Tr"){let E=[f("t"),f("b")].filter(x=>x>=0),L=[f("f")];g[M]=x=>t.isD[d(x)]?E:L}else{let E=[f("t")],L=[f("f"),f("b")].filter(x=>x>=0);g[M]=x=>t.glyph[d(x)]==="e"?E:L}});let k=h=>{let d=-1;for(let M of K(h))d=Math.max(d,p[M]);return d},j=u.map(()=>[]),b=[];if(a.forEach((h,d)=>{let M={fn:N(t,h,p),premise:!0,i:d},E=k(h);E<0?b.push(M):j[E].push(M)}),o){let h={fn:N(t,o,p),premise:!1},d=k(o);d<0?b.push(h):j[d].push(h)}return{atoms:u,index:p,checks:j,ground:b,domains:g}}function U(t,n,e,r){let{atoms:a,checks:o,ground:s,domains:i}=Nt(t,n,e),c=(f,k)=>t.isD[f.fn(k)]===f.premise,l=new Array(a.length).fill(0);for(let f of s)if(!c(f,l))return{atoms:a,stopped:!1};let u=a.length,p=!1;function g(f){if(f===u){r(l)&&(p=!0);return}let k=i[f]?i[f](l):null,j=k?k.length:t.k;for(let b=0;b<j&&!p;b++){l[f]=k?k[b]:t.order[b];let h=!0;for(let d of o[f])if(!c(d,l)){h=!1;break}h&&g(f+1)}}return g(0),{atoms:a,stopped:p}}var _t=(t,n)=>Object.fromEntries(t.map((e,r)=>[e,n[r]]));function V(t,n){let e=new Set;for(let r of n)X(r,e);return e.has("cons")&&!t.cons?"в "+t.short+" нет связки ∘":e.has("st")&&!(t.glyph.includes("b")&&t.glyph.includes("n"))?"предикаты статуса определены только в FDE и FDEφ (Priest 2010)":null}function Z(t,n,e){let r=V(t,e?n.concat([e]):n);if(r)return{na:r};let a=null,{atoms:o}=U(t,n,e,s=>(a=s.slice(),!0));return a?{valid:!1,counter:_t(o,a)}:{valid:!0}}var Q=C.LP,jt=1;function Rt(t,n){let e=n.map(l=>P(D(l),m(D(l)))),r=[],{atoms:a}=U(Q,t.concat(e),null,l=>(r.push(l.slice()),!1)),o=r.map(l=>l.reduce((u,p,g)=>p===jt?u|1<<g:u,0)),s=[...new Set(o)],i=s.filter(l=>!s.some(u=>u!==l&&(u&l)===u)),c=new Set(i);return{atoms:a,models:r,masks:o,minimal:i,minSet:c}}function wt(t,n){let e=V(Q,t.concat(n?[n]:[]));if(e)return{na:e};let r=v(n?[n]:[]),a=Rt(t,r);if(a.atoms.length>24)return{na:"слишком много атомов для LPm"};let o=Object.fromEntries(a.atoms.map((i,c)=>[i,c])),s=n?N(Q,n,o):null;for(let i=0;i<a.models.length;i++)if(a.minSet.has(a.masks[i])&&s&&!Q.isD[s(a.models[i])])return{valid:!1,counter:Object.fromEntries(a.atoms.map((c,l)=>[c,a.models[i][l]])),quarantine:xt(a)};return{valid:!0,quarantine:xt(a)}}function xt(t){return t.minimal.map(n=>t.atoms.filter((e,r)=>n&1<<r))}var nt="__top",tt={t:"cimp",a:{t:"atom",n:nt},b:{t:"atom",n:nt}},yt=t=>m(A(t,m(t)));function O(t){switch(t.t){case"atom":return t;case"top":return tt;case"bot":return A(m(tt),yt(tt));case"not":return m(O(t.a));case"and":case"or":return{t:t.t,a:O(t.a),b:O(t.b)};case"cons":return yt(O(t.a));case"imp":return P(m(O(t.a)),O(t.b));case"iff":{let n=O(t.a),e=O(t.b);return A(P(m(n),e),P(m(e),n))}case"oimp":return{t:"cimp",a:O(t.a),b:O(t.b)};case"oiff":{let n=O(t.a),e=O(t.b);return A({t:"cimp",a:n,b:e},{t:"cimp",a:e,b:n})}default:throw new Error("C1: связка "+t.t+" не определена")}}var S=t=>t.t==="cimp"?"("+S(t.a)+" => "+S(t.b)+")":t.t==="atom"?t.n:t.t==="not"?"~"+S(t.a):"("+S(t.a)+(t.t==="and"?" & ":" | ")+S(t.b)+")",et=t=>1+(t.a?et(t.a):0)+(t.b?et(t.b):0);function It(t){let n=new Map,e=s=>{let i=S(s);return n.has(i)||n.set(i,{f:s,k:i}),n.get(i)};(function s(i){e(i),i.a&&s(i.a),i.b&&s(i.b)})(t);let r=S(t);for(let s of[...n.values()])s.k!==r&&e(m(s.f));let a=[...n.values()].sort((s,i)=>et(s.f)-et(i.f));a.forEach((s,i)=>{s.i=i});let o=s=>{let i=n.get(S(s));return i?i.i:-1};for(let s of a){let i=s.f;if(i.a&&(s.ia=o(i.a)),i.b&&(s.ib=o(i.b)),i.t==="not"){let c=i.a;if(c.t==="not")s.kind="nn",s.iB=o(c.a),s.iNB=o(c);else if(c.t==="atom")s.kind="na";else{let l=c.t==="and"&&(c.b.t==="not"&&S(c.b.a)===S(c.a)||c.a.t==="not"&&S(c.a.a)===S(c.b));s.kind=l?"ncontra":"nbin",s.iB=o(c.a),s.iNB=o(m(c.a)),s.iC=o(c.b),s.iNC=o(m(c.b))}}}return{nodes:a,root:n.get(r).i}}function Lt(t,n,e){let{nodes:r,root:a}=It(t),o=new Array(r.length).fill(-1),s=!1,i=(u,p)=>u>=0&&p>=0&&o[u]===1&&o[p]===1;function c(u){let p=u.f;switch(p.t){case"atom":return p.n===nt?[0,1]:[0,1];case"and":return[o[u.ia]&o[u.ib]];case"or":return[o[u.ia]|o[u.ib]];case"cimp":return[o[u.ia]===0||o[u.ib]===1?1:0];case"not":return o[u.ia]===0?[1]:u.kind==="na"?[0,1]:u.kind==="nn"?o[u.iB]===o[u.iNB]?[0,1]:[0]:u.kind==="ncontra"?[0]:i(u.iB,u.iNB)||i(u.iC,u.iNC)?[0,1]:[0];default:throw new Error(p.t)}}function l(u){if(!s){if(u===r.length){(n===null||o[a]===n)&&e(o,r)&&(s=!0);return}for(let p of c(r[u]))if(o[u]=p,l(u+1),s)return;o[u]=-1}}return l(0),{nodes:r,root:a}}var At=t=>t.length?t.reduce((n,e)=>A(n,e)):tt;function Mt(t,n,e){let r=t.map(O);return n?Lt({t:"cimp",a:At(r),b:O(n)},0,e):Lt(At(r),1,e)}function vt(t,n){let e=null;return Mt(t,n,(r,a)=>(e=Et(r,a),!0)),e?{valid:!1,counter:e}:{valid:!0}}function Et(t,n){let e={},r={};for(let o of n)o.f.t==="atom"&&o.f.n!==nt&&(e[o.f.n]=t[o.i]),o.f.t==="not"&&o.f.a.t==="atom"&&(r[o.f.a.n]=t[o.i]);let a={};for(let o in e)a[o]=e[o]===0?0:r[o]===1?2:1;return a}var Bt=14;function rt(t,n=new Map){return t.t==="oimp"&&n.set(w(t.a),t.a),t.t==="oiff"&&(n.set(w(t.a),t.a),n.set(w(t.b),t.b)),t.a&&rt(t.a,n),t.b&&rt(t.b,n),n}function q(t,n,e){switch(t.t){case"atom":return n[t.n];case"top":return 1;case"bot":return 0;case"not":return 1-q(t.a,n,e);case"and":return q(t.a,n,e)&q(t.b,n,e);case"or":return q(t.a,n,e)|q(t.b,n,e);case"imp":return 1-q(t.a,n,e)|q(t.b,n,e);case"iff":return q(t.a,n,e)===q(t.b,n,e)?1:0;case"oimp":return 1-e.get(w(t.a))|q(t.b,n,e);case"oiff":{let r=e.get(w(t.a)),a=e.get(w(t.b));return(1-r|q(t.b,n,e))&(1-a|r)}default:throw new Error("D2: связка "+t.t+" не определена")}}function st(t){return t.t==="cons"||t.a&&st(t.a)||t.b&&st(t.b)}function zt(t){let n=[],e=t.length;for(let r=0;r<1<<e;r++){let a={};t.forEach((o,s)=>{a[o]=r>>s&1}),n.push(a)}return n}function Kt(t){let n=[...t.keys()],e=[];for(let r=0;r<1<<n.length;r++){let a=new Map;n.forEach((o,s)=>a.set(o,r>>s&1)),e.push(a)}return e}function Dt(t,n){let e=n?t.concat([n]):t;if(e.some(st))return{na:"в D2 нет связки ∘"};let r=v(e);if(r.length>Bt)return{na:"слишком много атомов для D2"};let a=new Map;for(let s of e)rt(s,a);if(a.size>10)return{na:"слишком много дискуссивных импликаций"};let o=zt(r);for(let s of Kt(a)){let i=[...a].filter(([g])=>s.get(g)===0).map(([,g])=>g),c=[...a].filter(([g])=>s.get(g)===1).map(([,g])=>g),l=o.filter(g=>i.every(f=>q(f,g,s)===0)&&(!n||q(n,g,s)===0));if(!l.length)continue;let u=[],p=!0;for(let g of c.concat(t)){let f=l.find(k=>q(g,k,s)===1);if(!f){p=!1;break}u.includes(f)||u.push(f)}if(p)return u.length||u.push(l[0]),{valid:!1,worlds:u,atoms:r}}return{valid:!0}}var ct=["FDE","K3","LP"];function _(t){switch(t.t){case"oimp":return{t:"imp",a:_(t.a),b:_(t.b)};case"oiff":return{t:"iff",a:_(t.a),b:_(t.b)};default:return t.a?{...t,a:_(t.a),b:t.b&&_(t.b)}:t}}function at(t,n){let e=n==="+";if(t.t==="and")return e?{kind:"seq",out:[[t.a,"+"],[t.b,"+"]],name:"∧+"}:{kind:"split",out:[[[t.a,"−"]],[[t.b,"−"]]],name:"∧−"};if(t.t==="or")return e?{kind:"split",out:[[[t.a,"+"]],[[t.b,"+"]]],name:"∨+"}:{kind:"seq",out:[[t.a,"−"],[t.b,"−"]],name:"∨−"};if(t.t==="not"){let r=t.a;if(r.t==="not")return{kind:"seq",out:[[r.a,n]],name:"¬¬"};if(r.t==="and")return{kind:"seq",out:[[P(m(r.a),m(r.b)),n]],name:"¬∧"};if(r.t==="or")return{kind:"seq",out:[[A(m(r.a),m(r.b)),n]],name:"¬∨"}}return null}function Gt(t,n,e,r){let a=w(e),o=n.get(a)||{};if(r==="+"&&o.minus||r==="−"&&o.plus)return"A+ / A−";if(e.t==="top"&&r==="−")return"⊤−";if(e.t==="bot"&&r==="+")return"⊥+";if(e.t==="not"&&e.a.t==="top"&&r==="+")return"¬⊤+";if(e.t==="not"&&e.a.t==="bot"&&r==="−")return"¬⊥−";if(t==="K3"&&r==="+"){let s=e.t==="not"?w(e.a):w(m(e));if((n.get(s)||{}).plus)return"A+ / ¬A+ (K3)"}if(t==="LP"&&r==="−"){let s=e.t==="not"?w(e.a):w(m(e));if((n.get(s)||{}).minus)return"A− / ¬A− (LP)"}return null}var it=0;function Ot(t,n,e,r=600,a=!1){it=0;let o=n.map(b=>[_(F(_(b))),"+"]);e&&o.push([_(F(_(e))),"−"]);let s={id:it++,f:null,s:null,children:[]},i=0,c=!1;function l(b,h,d,M,E){let L=b;for(let[x,T]of h){let z={id:it++,f:x,s:T,rule:M,from:E,children:[],closed:null};i++,L.children.push(z),L=z;let ft=Gt(t,d.lits,x,T),pt=w(x),mt=d.lits.get(pt)||{};if(d.lits.set(pt,T==="+"?{...mt,plus:!0}:{...mt,minus:!0}),at(x,T)&&d.todo.push([x,T,z.id]),ft)return z.closed=ft,{tip:L,closed:!0}}return{tip:L,closed:!1}}let u=[],p={todo:[],lits:new Map},g=l(s,o,p,"посылка",null),f=g.closed?[]:[{...p,tip:g.tip}];for(;f.length;){if(i>r){c=!0;break}let b=f.pop(),h=b.todo.findIndex(([x,T])=>at(x,T).kind==="seq");if(h<0&&(h=0),!b.todo.length){if(b.tip.open=!0,u.push(b),a)break;continue}let[d,M,E]=b.todo.splice(h,1)[0],L=at(d,M);if(L.kind==="seq"){let x=l(b.tip,L.out,b,L.name,E);x.closed||f.push({...b,tip:x.tip})}else for(let x=L.out.length-1;x>=0;x--){let T={todo:b.todo.slice(),lits:new Map(b.lits)},z=l(b.tip,L.out[x],T,L.name,E);z.closed||f.push({...T,tip:z.tip})}}let k=u.map(b=>Vt(b.lits)),j=k.length?Ut(t,k,n,e):null;return{root:s,open:k,model:j,valid:!c&&k.length===0,overflow:c&&k.length===0,size:i}}function Vt(t){let n=new Set,e=new Set,r=new Set;for(let[o,s]of t){/^[a-z][a-z0-9_]*$/.test(o)&&(r.add(o),s.plus&&n.add(o));let i=/^~([a-z][a-z0-9_]*)$/.exec(o);i&&(r.add(i[1]),s.plus&&e.add(i[1]))}let a={};for(let o of r)a[o]=n.has(o)&&e.has(o)?"b":n.has(o)?"t":e.has(o)?"f":"n";return a}var $t={FDE:{f:0,n:1,b:2,t:3},K3:{f:0,n:1,t:2},LP:{f:0,b:1,t:2}};function Ut(t,n,e,r){let a=C[t],o=$t[t],s=v(r?e.concat([r]):e),i=c=>e.every(l=>a.isD[y(a,l,c)])&&(!r||!a.isD[y(a,r,c)]);for(let c of n){let l={},u=[];for(let f of s){let k=c[f]||"n";o[k]===void 0?u.push(f):l[f]=o[k]}let p=Object.values(o),g=f=>{if(f===u.length)return i(l);for(let k of p)if(l[u[f]]=k,g(f+1))return!0;return!1};if(u.length<=8&&g(0))return{...l}}return null}function lt(t,n,e,r={}){try{let a=C[t]||r[t];return a?Z(a,n,e):t==="LPm"?wt(n,e):(t==="C1"||t==="D2")&&n.concat(e?[e]:[]).some(R)?{na:"предикаты статуса определены только в FDE и FDEφ (Priest 2010)"}:t==="C1"?vt(n,e):t==="D2"?Dt(n,e):{na:"неизвестная логика "+t}}catch(a){if(!(a instanceof G))throw a;let o=e?n.concat([e]):n;if(ct.includes(t)&&e&&!o.some(W)&&!o.some(R)){let s=Ot(t,n,e,4e4,!0);if(!s.overflow)return s.valid?{valid:!0,via:"tableau"}:{valid:!1,counter:s.model||void 0,via:"tableau"}}return{na:"слишком много атомов ("+a.n+")"+(ct.includes(t)?", и дерево таблиц тоже слишком велико":"; сузьте вопрос или проверьте его в FDE, K3, LP — там решают таблицы"),big:!0}}}function Ht(t,n=[]){let e=v(t.concat(n)),r=new Map,a=(o,s,i)=>{let c=w(o);r.has(c)||r.set(c,{f:o,k:c,group:s,kind:i})};for(let o of e)a(D(o),o,"lit"),a(m(D(o)),o,"lit");for(let o of t.concat(n))for(let[,s]of Y(o))a(s,Jt(s)||"·","sub");for(let o of e)a(A(D(o),m(D(o))),o,"contra");if(e.length<=10)for(let o=0;o<e.length;o++)for(let s=o+1;s<e.length;s++)for(let i of[D(e[o]),m(D(e[o]))])for(let c of[D(e[s]),m(D(e[s]))])a(A(i,c),e[o],"pair");return{atoms:e,stars:[...r.values()]}}function Jt(t){return v([t])[0]}var ut={C1:8,LPm:11,D2:12};function qt(t,n,e=[],r={},a=6e3){let o=Ht(n,e),s={},i=Date.now();for(let c of t){let l=C[c]||r[c];if(ut[c]&&o.atoms.length>ut[c]){s[c]={na:"небо "+c+" считается до "+ut[c]+" атомов"};continue}if(Date.now()-i>a){s[c]={na:"не успели посчитать — слишком большое досье"};continue}try{let u=n.concat(o.stars.map(p=>p.f)).some(R);if(l&&u&&!V(l,n)){let p={};for(let g of o.stars){let f=lt(c,n,g.f,r);p[g.k]=f.na?null:f.valid}s[c]={stars:p}}else if(l&&!V(l,n.concat(o.stars.map(p=>p.f)))){let g=o.atoms.filter(d=>!v(n).includes(d)),f=[],k=[],{atoms:j}=U(l,n,null,d=>(k.push(d.slice()),k.length>2e5));if(k.length>2e5){s[c]={na:"слишком много моделей"};continue}for(let d of k){let M=[Object.fromEntries(j.map((E,L)=>[E,d[L]]))];for(let E of g)M=M.flatMap(L=>Array.from({length:l.k},(x,T)=>({...L,[E]:T})));if(f.push(...M),f.length>4e5)break}let b={},h=f.length>0;for(let d of o.stars)b[d.k]=f.every(M=>l.isD[Zt(l,d.f,M)]);s[c]={stars:b,trivial:!h}}else if(l)s[c]={na:"связка ∘ не определена"};else{let p={};for(let g of o.stars){let f=lt(c,n,g.f,r);p[g.k]=f.na?null:f.valid}s[c]={stars:p}}}catch(u){if(u instanceof G)s[c]={na:"слишком много атомов"};else throw u}}return{...o,lit:s}}function Zt(t,n,e){return y(t,n,e)}var Hn=C.FDE;var ee=C.CL;function nn(t=[]){let n={};for(let e of t)n[e.id]=H(e);return n}function Ct(t,n,e={}){let r=nn(e.userSpecs),a=t.mode==="chunks"?t.statements.filter(o=>o.role==="axiom"&&o.formula).map(o=>o.formula):ht(t);return qt(n,a,t.queries.filter(o=>o.formula).map(o=>o.formula),r)}self.onmessage=t=>{let{id:n,task:e,d:r,logics:a,userSpecs:o}=t.data;try{e==="sky"?self.postMessage({id:n,ok:Ct(r,a,{userSpecs:o})}):self.postMessage({id:n,error:"неизвестная задача "+e})}catch(s){self.postMessage({id:n,error:String(s&&s.message||s)})}};})();\n' : null;
+      if (!src || typeof Worker === "undefined") {
+        failed = true;
+        return null;
       }
-      return { tip, closed: false };
-    }
-    const branches = [];
-    const start = { todo: [], lits: /* @__PURE__ */ new Map() };
-    const r0 = addChain(root, init2, start, "посылка", null);
-    const work = r0.closed ? [] : [{ ...start, tip: r0.tip }];
-    while (work.length) {
-      if (count > maxNodes) {
-        overflow = true;
-        break;
-      }
-      const b = work.pop();
-      let idx2 = b.todo.findIndex(([f2, s3]) => rule(f2, s3).kind === "seq");
-      if (idx2 < 0) idx2 = 0;
-      if (!b.todo.length) {
-        b.tip.open = true;
-        branches.push(b);
-        continue;
-      }
-      const [f, s2, id] = b.todo.splice(idx2, 1)[0];
-      const r = rule(f, s2);
-      if (r.kind === "seq") {
-        const res = addChain(b.tip, r.out, b, r.name, id);
-        if (!res.closed) work.push({ ...b, tip: res.tip });
-      } else {
-        for (let i = r.out.length - 1; i >= 0; i--) {
-          const nb = { todo: b.todo.slice(), lits: new Map(b.lits) };
-          const res = addChain(b.tip, r.out[i], nb, r.name, id);
-          if (!res.closed) work.push({ ...nb, tip: res.tip });
-        }
-      }
-    }
-    const openBranches = branches.map((b) => counterFromLits(b.lits));
-    const model = openBranches.length ? concreteModel(logic, openBranches, premises, conclusion) : null;
-    return { root, open: openBranches, model, valid: !overflow && openBranches.length === 0, overflow, size: count };
-  }
-  function counterFromLits(lits) {
-    const tr = /* @__PURE__ */ new Set(), fa = /* @__PURE__ */ new Set(), seen = /* @__PURE__ */ new Set();
-    for (const [k, e] of lits) {
-      if (/^[a-z][a-z0-9_]*$/.test(k)) {
-        seen.add(k);
-        if (e.plus) tr.add(k);
-      }
-      const m = /^~([a-z][a-z0-9_]*)$/.exec(k);
-      if (m) {
-        seen.add(m[1]);
-        if (e.plus) fa.add(m[1]);
-      }
-    }
-    const out = {};
-    for (const a of seen) out[a] = tr.has(a) && fa.has(a) ? "b" : tr.has(a) ? "t" : fa.has(a) ? "f" : "n";
-    return out;
-  }
-  var GLYPH_TO_VAL = { FDE: { f: 0, n: 1, b: 2, t: 3 }, K3: { f: 0, n: 1, t: 2 }, LP: { f: 0, b: 1, t: 2 } };
-  function concreteModel(logic, open, premises, conclusion) {
-    const m = MATRIX[logic], map = GLYPH_TO_VAL[logic];
-    const atoms = atomsOfAll(conclusion ? premises.concat([conclusion]) : premises);
-    const good = (val) => premises.every((f) => m.isD[evalM(m, f, val)]) && (!conclusion || !m.isD[evalM(m, conclusion, val)]);
-    for (const o of open) {
-      const val = {}, loose = [];
-      for (const a of atoms) {
-        const g = o[a] || "n";
-        if (map[g] === void 0) loose.push(a);
-        else val[a] = map[g];
-      }
-      const opts = Object.values(map);
-      const rec = (i) => {
-        if (i === loose.length) return good(val);
-        for (const x of opts) {
-          val[loose[i]] = x;
-          if (rec(i + 1)) return true;
-        }
-        return false;
+      const url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
+      worker = new Worker(url);
+      worker.onmessage = (e) => {
+        const p = pending.get(e.data.id);
+        if (!p) return;
+        pending.delete(e.data.id);
+        if (e.data.error) p.reject(new Error(e.data.error));
+        else p.resolve(e.data.ok);
       };
-      if (loose.length <= 8 && rec(0)) return { ...val };
+      worker.onerror = () => {
+        failed = true;
+        worker = null;
+        for (const [, p] of pending) p.fallback();
+        pending.clear();
+      };
+    } catch (e) {
+      failed = true;
+      worker = null;
     }
-    return null;
+    return worker;
   }
+  function computeSky(d, logics, userSpecs) {
+    const sync = () => skyFor(d, logics, { userSpecs });
+    const w = getWorker();
+    if (!w) return Promise.resolve().then(sync);
+    return new Promise((resolve, reject) => {
+      const id = ++seq;
+      pending.set(id, { resolve, reject, fallback: () => {
+        try {
+          resolve(sync());
+        } catch (e) {
+          reject(e);
+        }
+      } });
+      w.postMessage({ id, task: "sky", d, logics, userSpecs });
+    });
+  }
+  var workerState = () => worker ? "поток" : failed ? "главный поток" : "ещё не запущен";
 
   // src/ui/field.js
   var W = 820;
@@ -3418,7 +3680,26 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
   function skyView(field, note) {
     const ids = S.logics.filter((x) => x !== "CP" && x !== "DISC");
     const ck = JSON.stringify([S.d.statements.map((x) => x.role + x.src + (x.chunk || "")), S.d.queries.map((x) => x.src), ids, S.d.mode]);
-    if (skyCache.key !== ck) skyCache = { key: ck, data: skyFor(S.d, ids, { userSpecs: S.userSpecs }) };
+    if (skyCache.key !== ck) {
+      skyCache = { key: ck, data: null, err: null };
+      const myKey = ck;
+      computeSky(S.d, ids, S.userSpecs).then((data2) => {
+        if (skyCache.key !== myKey) return;
+        skyCache.data = data2;
+        if (S.view === "sky") emit("view");
+      }).catch((e) => {
+        if (skyCache.key === myKey) {
+          skyCache.err = e.message;
+          if (S.view === "sky") emit("view");
+        }
+      });
+    }
+    if (!skyCache.data) {
+      clear(field);
+      field.append(h("div", { class: "field-msg" }, skyCache.err ? "Небо не посчиталось: " + skyCache.err : "Небо считается…"));
+      note.textContent = "";
+      return;
+    }
     const data = skyCache.data;
     const id = ids.includes(S.sel.logic) ? S.sel.logic : ids[0];
     const lit = data.lit[id];
@@ -3519,35 +3800,95 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
       return;
     }
     const prem = S.d.mode === "chunks" ? S.d.statements.filter((x) => x.role === "axiom" && x.formula).map((x) => x.formula) : premisesOf(S.d);
-    if (prem.concat([q.formula]).some(hasCons2)) {
+    if (prem.concat([q.formula]).some(hasCons3)) {
       field.append(h("div", { class: "field-msg" }, "В FDE, K3 и LP нет связки ∘."));
       return;
     }
+    if (prem.concat([q.formula]).some(hasStatus)) {
+      field.append(h("div", { class: "field-msg" }, "Для предикатов статуса таблиц нет: Прист (2010) даёт для них систему правил, а не таблицы. Вердикт — справа, контрпример — на решётке."));
+      return;
+    }
     const t = buildTableau(id, prem, q.formula, 900);
-    const box = h("div", { class: "tab-tree" });
-    let order = 0;
-    const tree = (n) => {
-      const el = h("div", { class: "tn" });
-      if (n.f) {
-        order++;
-        const hide = order > tabStep;
-        el.append(h("div", { class: "tn-node" + (n.rule === "посылка" ? " r-premise" : "") + (n.closed ? " closed" : "") + (hide ? " hide" : "") }, show(n.f) + " , " + n.s, n.rule && n.rule !== "посылка" ? h("span", { class: "rl" }, n.rule) : null));
-        if (n.closed && !hide) el.append(h("div", { class: "tn-close", title: n.closed }, "× " + n.closed));
-        if (n.open && !hide) el.append(h("div", { class: "tn-open" }, "○ открыта"));
-      }
-      if (n.children.length === 1) {
-        const c = tree(n.children[0]);
-        while (c.firstChild) el.append(c.firstChild);
-      } else if (n.children.length > 1) el.append(h("div", { class: "tn-kids" }, n.children.map(tree)));
-      return el;
-    };
-    box.append(tree(t.root));
-    field.append(box);
+    field.append(tableauSvg(t.root));
     const info = t.overflow ? "Дерево слишком велико (больше 900 узлов) — вердикт смотрите справа." : t.valid ? "Все ветви закрыты: следует в " + id + "." : "Есть открытая ветвь: не следует в " + id + ". Контрмодель с ветви: " + Object.entries(t.model || {}).map(([a, v]) => a + " = " + L(id).glyph[v]).join(", ") + ".";
     note.textContent = info + " Знак «+» — формула истинна, «−» — не истинна. Ветвь закрывается, если на ней A+ и A−" + (id === "K3" ? ", или A+ и ¬A+" : id === "LP" ? ", или A− и ¬A−" : "") + ".";
   }
-  function hasCons2(f) {
-    return f.t === "cons" || f.a && hasCons2(f.a) || f.b && hasCons2(f.b);
+  var CH = 7.7;
+  var LH = 21;
+  var GAP = 26;
+  function blocks(n) {
+    const b = { lines: [], kids: [] };
+    let cur = n;
+    for (; ; ) {
+      if (cur.f) b.lines.push(cur);
+      if (cur.children.length === 1) {
+        cur = cur.children[0];
+        continue;
+      }
+      if (cur.children.length > 1) b.kids = cur.children.map(blocks);
+      break;
+    }
+    return b;
+  }
+  var lineText = (n) => show(n.f) + " , " + n.s;
+  function measure(b) {
+    const own = Math.max(60, ...b.lines.map((n) => (lineText(n).length + (n.rule && n.rule !== "посылка" ? n.rule.length + 2 : 0)) * CH + 20));
+    const kidsW = b.kids.reduce((a, k) => a + measure(k), 0) + GAP * Math.max(0, b.kids.length - 1);
+    b.w = Math.max(own, kidsW);
+    b.ownH = b.lines.length * LH + (b.lines.some((n) => n.closed || n.open) ? LH : 0);
+    return b.w;
+  }
+  function height(b) {
+    return b.ownH + (b.kids.length ? 18 + Math.max(...b.kids.map(height)) : 0);
+  }
+  function tableauSvg(root) {
+    const b = blocks(root);
+    measure(b);
+    const Wt = b.w + 40, Ht = height(b) + 40;
+    const svg = s("svg", { viewBox: `0 0 ${Wt} ${Ht}`, class: "tableau", role: "img", style: `width:${Math.max(Wt, 300)}px;height:${Ht}px` });
+    let order = 0;
+    const draw = (b2, x, y) => {
+      const cx = x + b2.w / 2;
+      let yy = y;
+      for (const n of b2.lines) {
+        order++;
+        const hide = order > tabStep;
+        const g = s("g", { class: "tn" + (hide ? " hide" : "") + (n.closed ? " closed" : "") });
+        g.append(s("text", { x: cx, y: yy + 14, "text-anchor": "middle", class: "tn-f", text: lineText(n) }));
+        if (n.rule && n.rule !== "посылка") g.append(s("text", { x: cx + lineText(n).length * CH / 2 + 8, y: yy + 14, class: "tn-rule", text: n.rule }));
+        svg.append(g);
+        yy += LH;
+        if (!hide && n.closed) {
+          svg.append(s("text", { x: cx, y: yy + 14, "text-anchor": "middle", class: "tn-x", text: "× " + n.closed }));
+          yy += LH;
+        }
+        if (!hide && n.open) {
+          svg.append(s("text", { x: cx, y: yy + 14, "text-anchor": "middle", class: "tn-o", text: "○ открыта" }));
+          yy += LH;
+        }
+      }
+      if (!b2.kids.length) return;
+      const top = y + b2.ownH + 4;
+      const total = b2.kids.reduce((a, k) => a + k.w, 0) + GAP * (b2.kids.length - 1);
+      let kx = cx - total / 2;
+      const centers = b2.kids.map((k) => {
+        const c = kx + k.w / 2;
+        kx += k.w + GAP;
+        return c;
+      });
+      svg.append(s("line", { class: "tn-edge", x1: centers[0], y1: top + 6, x2: centers[centers.length - 1], y2: top + 6 }));
+      svg.append(s("line", { class: "tn-edge", x1: cx, y1: top - 2, x2: cx, y2: top + 6 }));
+      kx = cx - total / 2;
+      for (const k of b2.kids) {
+        draw(k, kx, top + 14);
+        kx += k.w + GAP;
+      }
+    };
+    draw(b, 20, 16);
+    return svg;
+  }
+  function hasCons3(f) {
+    return f.t === "cons" || f.a && hasCons3(f.a) || f.b && hasCons3(f.b);
   }
   var cpRound = Infinity;
   function chunksView(field, note) {
@@ -3701,7 +4042,7 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
       h("thead", null, h("tr", null, h("th", null, "Схема"), ids.map((id) => h("th", { title: (logicInfo(id) || {}).name || id }, logicName(id))))),
       h("tbody", null, rows.map((row) => h(
         "tr",
-        null,
+        { class: S.atlasFocus === row.rule.name ? "focus-row" : null, id: "rule-" + row.rule.id },
         h("td", { class: "r" }, h("span", null, row.rule.name), h("span", { class: "f" }, (row.prem.length ? row.prem.map((f) => show(f)).join(", ") : "") + " ⊨ " + show(row.concl))),
         ids.map((id) => {
           const r = row.cells[id];
@@ -3725,6 +4066,11 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
       h("h2", { style: { marginTop: "22px" } }, "Логики"),
       h("div", { class: "cards" }, ids.map((id) => logicCard(id, userLogics)))
     );
+    if (S.atlasFocus) {
+      const row = root.querySelector("tr.focus-row");
+      if (row) setTimeout(() => row.scrollIntoView({ block: "center" }), 30);
+      S.atlasFocus = null;
+    }
   }
   function logicCard(id, userLogics) {
     const L2 = logicInfo(id) || S.userSpecs.find((u) => u.id === id);
@@ -3770,7 +4116,7 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
       h("h3", null, "Три способа ввода"),
       h("p", null, "Теория — противоречие утверждает сама теория (Лжец, движение). Свидетели — разные источники говорят разное (Белнап, Яськовский). Отсеки — теория собрана из непротиворечивых частей, между которыми по каналам переходит только разрешённое (Браун и Прист)."),
       h("h3", null, "Связки"),
-      h("p", null, "¬ (~) не; ∧ (&) и; ∨ (|) или; ⊃ (->) материальная импликация ¬A ∨ B; ≡ (<->) материальная эквиваленция; → (=>) своя импликация логики (в RM3, Ł3, LFI1, C1 и D2 она своя, в остальных совпадает с ⊃); ↔ (<=>) своя эквиваленция; ∘ (@) «непротиворечиво» — только в LFI1 и C1; ⊤ и ⊥ — истина и ложь. Атомы — строчные латинские буквы и цифры."),
+      h("p", null, "¬ (~) не; ∧ (&) и; ∨ (|) или; ⊃ (->) материальная импликация ¬A ∨ B; ≡ (<->) материальная эквиваленция; → (=>) своя импликация логики (в RM3, Ł3, LFI1, C1 и D2 она своя, в остальных совпадает с ⊃); ↔ (<=>) своя эквиваленция; ∘ (@) «непротиворечиво» — только в LFI1 и C1; ⊤ и ⊥ — истина и ложь. В FDE и FDEφ есть предикаты статуса катушкоти: Tr⟨A⟩ «A истинно», T⟨A⟩ «только истинно», F⟨A⟩ «только ложно», B⟨A⟩ «и то и другое», N⟨A⟩ «ни то ни другое», E⟨A⟩ «пусто» (в ASCII — T<A> и т. п., буква вплотную к скобке). Атомы — строчные латинские буквы и цифры."),
       h("h3", null, "Что на поле"),
       h("p", null, "Решётка значений — по горизонтали истинность, по вертикали информация (сколько сказано); атомы стоят у своих значений в выбранной модели или контрпримере. Небо следствий — формулы конечного языка-кандидата: горит то, что следует. Дерево таблиц — таблицы Приста для FDE, K3 и LP. Отсеки — граф отсеков и каналов."),
       h("h3", null, "Логики"),
@@ -4267,9 +4613,10 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
     const cs = getComputedStyle(document.body);
     const vars = ["--bg", "--ink", "--dim", "--line", "--accent", "--t", "--fcol", "--fdark", "--panel", "--card", "--warn", "--ok", "--star-off", "--accent-bg"];
     let xml = new XMLSerializer().serializeToString(clone2);
-    for (const v of vars) xml = xml.split("var(" + v + ")").join(cs.getPropertyValue(v).trim());
-    const style = "<style>text{font-family:Georgia,serif;fill:" + cs.getPropertyValue("--ink").trim() + "}.lat-node{fill:" + cs.getPropertyValue("--panel").trim() + ";stroke:" + cs.getPropertyValue("--line").trim() + "}.lat-edge{stroke:" + cs.getPropertyValue("--line").trim() + ";stroke-width:1.4}.star.on{fill:" + cs.getPropertyValue("--accent").trim() + "}.star.off{fill:" + cs.getPropertyValue("--star-off").trim() + "}.atom-chip rect{fill:" + cs.getPropertyValue("--card").trim() + ";stroke:" + cs.getPropertyValue("--line").trim() + "}.box{fill:" + cs.getPropertyValue("--card").trim() + ";stroke:" + cs.getPropertyValue("--line").trim() + "}.ch{stroke:" + cs.getPropertyValue("--dim").trim() + ";fill:none}</style>";
-    xml = xml.replace(/^<svg([^>]*)>/, (m, attrs) => "<svg" + (attrs.includes("xmlns=") ? attrs : attrs + ' xmlns="http://www.w3.org/2000/svg"') + '><rect width="100%" height="100%" fill="' + cs.getPropertyValue("--bg").trim() + '"/>' + style);
+    for (const v of vars.concat(["--bhalf"])) xml = xml.split("var(" + v + ")").join(cs.getPropertyValue(v).trim());
+    const hatch = '<defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="3" height="3" patternTransform="rotate(45)"><rect width="3" height="3" fill="#fffdf6"/><line x1="0" y1="0" x2="0" y2="3" stroke="#1a1410" stroke-width="1.3"/></pattern></defs>';
+    const style = "<style>text{font-family:Georgia,serif;fill:" + cs.getPropertyValue("--ink").trim() + "}.lat-node{fill:" + cs.getPropertyValue("--panel").trim() + ";stroke:" + cs.getPropertyValue("--line").trim() + "}.lat-edge{stroke:" + cs.getPropertyValue("--line").trim() + ";stroke-width:1.4}.star.on{fill:" + cs.getPropertyValue("--accent").trim() + "}.star.off{fill:" + cs.getPropertyValue("--star-off").trim() + "}.atom-chip rect{fill:" + cs.getPropertyValue("--card").trim() + ";stroke:" + cs.getPropertyValue("--line").trim() + "}.box{fill:" + cs.getPropertyValue("--card").trim() + ";stroke:" + cs.getPropertyValue("--line").trim() + "}.ch{stroke:" + cs.getPropertyValue("--dim").trim() + ";fill:none}.tableau text,.tn-f{font-family:monospace;font-size:13px}.tn-rule{font-size:11px;font-style:italic}.tn-x{fill:#c0533a}.tn-o{fill:#4f9a5f}.hide{visibility:hidden}.tn-edge{stroke:" + cs.getPropertyValue("--line").trim() + "}</style>";
+    xml = xml.replace(/^<svg([^>]*)>/, (m, attrs) => "<svg" + (attrs.includes("xmlns=") ? attrs : attrs + ' xmlns="http://www.w3.org/2000/svg"') + '><rect width="100%" height="100%" fill="' + cs.getPropertyValue("--bg").trim() + '"/>' + hatch + style);
     download(fname(".svg"), xml, "image/svg+xml");
   }
 
@@ -4381,6 +4728,7 @@ body.theme-engraving .brand-sign { background: linear-gradient(90deg, var(--ink)
     if (kind === "all") saveHash();
   });
   function init() {
+    window.antinomiconWorker = workerState;
     const stored = (() => {
       try {
         return localStorage.getItem("antinomicon-theme");

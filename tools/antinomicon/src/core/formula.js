@@ -3,7 +3,10 @@
 //       {t:'and'|'or'|'imp'|'iff'|'oimp'|'oiff', a, b}
 //   imp/iff — материальные (¬A ∨ B и его двусторонний вариант) во всех логиках;
 //   oimp/oiff — «своя» импликация логики (RM3, Ł3, LFI1, C1, D2 — Cd/Ed; где своей нет — материальная);
-//   cons — ∘A, «A непротиворечиво» (LFI1, C1).
+//   cons — ∘A, «A непротиворечиво» (LFI1, C1);
+//   {t:'st', s, a} — предикаты статуса катушкоти (Priest 2010): Tr⟨A⟩ «A истинно», Fa⟨A⟩ = Tr⟨¬A⟩,
+//     T⟨A⟩ = Tr⟨A⟩ ∧ ¬Fa⟨A⟩, F⟨A⟩ = ¬Tr⟨A⟩ ∧ Fa⟨A⟩, B⟨A⟩ = Tr⟨A⟩ ∧ Fa⟨A⟩, N⟨A⟩ = ¬Tr⟨A⟩ ∧ ¬Fa⟨A⟩ (∧ ¬E⟨A⟩ в FDEφ),
+//     E⟨A⟩ «A пусто» — только в FDE и FDEφ.
 
 export const OPS = {
   not: { sym: '¬', ascii: '~', arity: 1 },
@@ -21,8 +24,9 @@ const TOKENS = [
   ['↔', 'oiff'], ['≡', 'iff'], ['→', 'oimp'], ['⊃', 'imp'],
   ['¬', 'not'], ['~', 'not'], ['∘', 'cons'], ['@', 'cons'], ['°', 'cons'],
   ['∧', 'and'], ['&', 'and'], ['∨', 'or'], ['|', 'or'],
-  ['⊤', 'top'], ['⊥', 'bot'], ['(', 'lp'], [')', 'rp'],
+  ['⊤', 'top'], ['⊥', 'bot'], ['(', 'lp'], [')', 'rp'], ['⟩', 'rang'], ['>', 'rang'],
 ];
+export const STATUS = ['Tr', 'Fa', 'T', 'F', 'B', 'N', 'E'];
 
 export class FormulaError extends Error {
   constructor(msg, pos) { super(msg); this.pos = pos; }
@@ -34,6 +38,12 @@ function tokenize(src) {
   while (i < src.length) {
     const c = src[i];
     if (/\s/.test(c)) { i++; continue; }
+    const st = /^(Tr|Fa|T|F|B|N|E)(<|⟨)/.exec(src.slice(i));
+    if (st && !/^(<-|<=)/.test(src.slice(i + st[1].length))) {
+      out.push({ k: 'st', s: st[1], pos: i, len: st[0].length });
+      i += st[0].length;
+      continue;
+    }
     let hit = null;
     for (const [s, k] of TOKENS) if (src.startsWith(s, i)) { hit = [s, k]; break; }
     if (hit) { out.push({ k: hit[1], pos: i, len: hit[0].length }); i += hit[0].length; continue; }
@@ -60,6 +70,13 @@ export function parseFormula(src) {
   function primary() {
     const t = peek();
     if (t.k === 'not' || t.k === 'cons') { p++; return { t: t.k, a: primary() }; }
+    if (t.k === 'st') {
+      p++;
+      const f = expr(0);
+      if (peek().k !== 'rang') throw new FormulaError('Не хватает закрывающей угловой скобки ⟩ у ' + t.s + '⟨…⟩', peek().pos);
+      p++;
+      return { t: 'st', s: t.s, a: f };
+    }
     if (t.k === 'atom') { p++; return { t: 'atom', n: t.n }; }
     if (t.k === 'top' || t.k === 'bot') { p++; return { t: t.k }; }
     if (t.k === 'lp') {
@@ -70,7 +87,7 @@ export function parseFormula(src) {
       return f;
     }
     if (t.k === 'end') throw new FormulaError('Формула оборвалась: ждали атом или скобку', t.pos);
-    throw new FormulaError('Здесь ждали атом, отрицание или скобку, а стоит «' + (OPS[t.k] ? OPS[t.k].sym : t.k === 'rp' ? ')' : t.k) + '»', t.pos);
+    throw new FormulaError('Здесь ждали атом, отрицание или скобку, а стоит «' + (OPS[t.k] ? OPS[t.k].sym : t.k === 'rp' ? ')' : t.k === 'rang' ? '⟩' : t.k) + '»', t.pos);
   }
   function expr(minPrec) {
     let left = primary();
@@ -88,7 +105,7 @@ export function parseFormula(src) {
   const f = expr(0);
   if (peek().k !== 'end') {
     const t = peek();
-    throw new FormulaError(t.k === 'rp' ? 'Лишняя закрывающая скобка' : 'Лишнее после конца формулы', t.pos);
+    throw new FormulaError(t.k === 'rp' ? 'Лишняя закрывающая скобка' : t.k === 'rang' ? 'Лишняя угловая скобка ⟩' : 'Лишнее после конца формулы', t.pos);
   }
   return f;
 }
@@ -102,6 +119,7 @@ export function show(f, style = 'uni') {
       case 'top': return style === 'ascii' ? 'T' : '⊤';
       case 'bot': return style === 'ascii' ? 'F' : '⊥';
       case 'not': case 'cons': return sym(f.t) + go(f.a, 9);
+      case 'st': return f.s + (style === 'ascii' ? '<' + go(f.a, 0) + '>' : '⟨' + go(f.a, 0) + '⟩');
       default: {
         const op = OPS[f.t];
         const s = go(f.a, op.prec, 'l') + ' ' + sym(f.t) + ' ' + go(f.b, op.prec, 'r');
@@ -127,6 +145,9 @@ export function atomsOfAll(list) {
   for (const f of list) atomsOf(f, s);
   return [...s].sort();
 }
+
+export function hasCons(f) { return f.t === 'cons' || (f.a ? hasCons(f.a) : false) || (f.b ? hasCons(f.b) : false); }
+export function hasStatus(f) { return f.t === 'st' || (f.a ? hasStatus(f.a) : false) || (f.b ? hasStatus(f.b) : false); }
 
 export function connectivesOf(f, acc = new Set()) {
   if (f.t !== 'atom') acc.add(f.t);

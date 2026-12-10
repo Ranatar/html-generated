@@ -55,7 +55,7 @@ function closes(logic, branchLits, f, s) {
 let nid = 0;
 
 // Строит дерево. Узел дерева: { id, f, s, from, rule, children: [], closed: reason|null, open: bool }
-export function buildTableau(logic, premises, conclusion, maxNodes = 600) {
+export function buildTableau(logic, premises, conclusion, maxNodes = 600, stopOnOpen = false) {
   nid = 0;
   const init = premises.map((p) => [rewrite(toNNFBase(rewrite(p))), '+']);
   if (conclusion) init.push([rewrite(toNNFBase(rewrite(conclusion))), '−']);
@@ -89,7 +89,7 @@ export function buildTableau(logic, premises, conclusion, maxNodes = 600) {
     // сначала неветвящиеся правила
     let idx = b.todo.findIndex(([f, s]) => rule(f, s).kind === 'seq');
     if (idx < 0) idx = 0;
-    if (!b.todo.length) { b.tip.open = true; branches.push(b); continue; }
+    if (!b.todo.length) { b.tip.open = true; branches.push(b); if (stopOnOpen) break; continue; }
     const [f, s, id] = b.todo.splice(idx, 1)[0];
     const r = rule(f, s);
     if (r.kind === 'seq') {
@@ -105,7 +105,7 @@ export function buildTableau(logic, premises, conclusion, maxNodes = 600) {
   }
   const openBranches = branches.map((b) => counterFromLits(b.lits));
   const model = openBranches.length ? concreteModel(logic, openBranches, premises, conclusion) : null;
-  return { root, open: openBranches, model, valid: !overflow && openBranches.length === 0, overflow, size: count };
+  return { root, open: openBranches, model, valid: !overflow && openBranches.length === 0, overflow: overflow && openBranches.length === 0, size: count };
 }
 
 // Контрмодель с открытой ветви (Priest 8.3.8): p,+ → p истинно; ¬p,+ → p ложно.

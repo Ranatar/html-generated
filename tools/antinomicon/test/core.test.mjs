@@ -73,9 +73,9 @@ test('таблица 7.5.2 Приста: условные в K3, Ł3, LP, RM3 (�
   });
 });
 
-test('таблицы Приста совпадают с перебором (FDE, K3, LP; 3000 случайных вопросов)', () => {
+test('таблицы Приста совпадают с перебором (FDE, K3, LP; 5000 случайных вопросов)', () => {
   const r = rnd(11);
-  for (let i = 0; i < 3000; i++) {
+  for (let i = 0; i < 5000; i++) {
     const n = 1 + Math.floor(r() * 3);
     const prem = Array.from({ length: n }, () => randFormula(r, ['p', 'q', 'r'], 3));
     const concl = randFormula(r, ['p', 'q', 'r'], 3);
@@ -123,6 +123,22 @@ test('C1: схемы, не общезначимые по Теореме 2 da Cos
     '(p => q) => ((p => ~q) => ~p)', 'p => ~~p', '(p <=> ~p) => q', '(p <=> ~p) => ~q', '~(p & ~p)', '(p | q) & ~p => q',
     'p | q => (~p => q)', '(p => q) => (~q => ~p)', 'p <=> ~~p'];
   for (const s of bad) assert.equal(entailsC1([], P(s)).valid, false, 'C1 ⊭ ' + s);
+});
+
+test('C1: квазиматрицы da Costa & Alves 1977 — примеры и свойства из статьи', () => {
+  assert.equal(entailsC1([], P('~(p | q) => ~p & ~q')).valid, false); // пример 1: не общезначима
+  assert.equal(entailsC1([], P('~(p & q) => ~p | ~q')).valid, true); // пример 2: общезначима
+  assert.equal(entailsC1([], P('@(p & ~p)')).valid, true); // §4: (A ∧ ¬A)° общезначима в C1
+  assert.equal(entailsC1([], P('@(~p & p)')).valid, true);
+  assert.equal(entailsC1([], P('((p => q) => p) => p')).valid, true); // закон Пирса (позитивная классика)
+  // сильное отрицание ¬*A = ¬A ∧ A° ведёт себя классически
+  const sn = (a) => '(~(' + a + ') & @(' + a + '))';
+  assert.equal(entailsC1([], P('(p => q) => ((p => ' + sn('q') + ') => ' + sn('p') + ')')).valid, true);
+  assert.equal(entailsC1([], P(sn('p') + ' => (p => q)')).valid, true);
+  assert.equal(entailsC1([], P('p | ' + sn('p'))).valid, true);
+  // Лемма 4: v(A°) = 0 ⇔ v(A) = v(¬A) = 1
+  assert.equal(entailsC1([P('~@p')], P('p & ~p')).valid, true);
+  assert.equal(entailsC1([P('p & ~p')], P('~@p')).valid, true);
 });
 
 test('C1: Теорема 3 и 5 da Costa (выводимые схемы)', () => {
@@ -241,4 +257,42 @@ test('загадки решаемы и честны', () => {
       assert.equal(E(z.logic, [z.ref], z.concl).valid, false, z.id + ' ref один');
     }
   }
+});
+
+test('LFI1 сверена с Carnielli, Marcos, de Amo 2000 (§2–3)', () => {
+  const m = MATRIX.LFI1;
+  // матрицы §3 (значения 0, ½, 1 → индексы 0, 1, 2); • A = 1 − |2v(A) − 1|, ∘ := ¬•
+  const inc = [0, 2, 0];
+  for (let a = 0; a < 3; a++) {
+    assert.equal(m.not[a], 2 - a);
+    assert.equal(m.cons[a], m.not[inc[a]]);
+    for (let b = 0; b < 3; b++) {
+      assert.equal(m.and[a][b], Math.min(a, b));
+      assert.equal(m.or[a][b], Math.max(a, b));
+      assert.equal(m.oimp[a][b], a === 0 ? 2 : b);
+    }
+  }
+  assert.deepEqual(m.designated, [1, 2]);
+  no('LFI1', ['p & ~p'], 'q'); // Замечание 2.4: (A ∧ ¬A) → B не выполняется
+  yes('LFI1', ['p & ~p & @p'], 'q'); // а (A ∧ ¬A ∧ ¬•A) → B — выполняется
+  yes('LFI1', [], '~(p & ~p)'); // ¬(A ∧ ¬A) — тавтология
+  no('LFI1', [], '@p'); // ¬•A — нет
+  yes('LFI1', ['@~p'], '@p'); yes('LFI1', ['@p'], '@~p'); // Факт 2.2: •¬A ⇔ •A
+  yes('LFI1', ['p', '~p & @p'], 'q'); // ∼A = ¬A ∧ ¬•A — сильное отрицание
+  yes('LFI1', ['~(p => q)'], 'p & ~q'); yes('LFI1', ['p & ~q'], '~(p => q)'); // (1.6)
+  yes('LFI1', ['~(p & q)'], '~p | ~q'); yes('LFI1', ['~(p | q)'], '~p & ~q'); // (1.4), (1.5)
+});
+
+test('Катушкоти: предикаты статуса (Priest 2010, §3.2, §4.2)', () => {
+  yes('FDE', [], 'T<p> | F<p> | B<p> | N<p>'); // C1 в FDES
+  no('FDEe', [], 'T<p> | F<p> | B<p> | N<p>'); // в FDEφS четыре угла могут не исчерпать
+  yes('FDEe', [], 'T<p> | F<p> | B<p> | N<p> | E<p>'); // E1
+  const S = ['T', 'F', 'B', 'N', 'E'];
+  for (const a of S) for (const b of S) if (a < b) yes('FDEe', [], '~(' + a + '<p> & ' + b + '<p>)'); // E2: углы попарно исключают друг друга
+  for (const a of ['T', 'F', 'B', 'N']) for (const b of ['T', 'F', 'B', 'N']) if (a < b) yes('FDE', [], '~(' + a + '<p> & ' + b + '<p>)'); // C2
+  yes('FDE', ['p'], 'Tr<p>'); yes('FDE', ['Tr<p>'], 'p'); // T-схема как взаимное следование
+  no('FDE', ['~p'], '~Tr<p>'); // но не контрапозиция (A = b, Tr⟨A⟩ = t)
+  yes('FDE', [], 'Tr<p> | ~Tr<p>'); yes('FDEe', [], 'E<p> | ~E<p>'); // правила T и E
+  assert.equal(entails('LP', [], P('Tr<p>')).na !== undefined, true); // вне FDE и FDEφ — не определены
+  assert.equal(entails('C1', [], P('Tr<p>')).na !== undefined, true);
 });

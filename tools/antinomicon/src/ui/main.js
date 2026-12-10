@@ -11,6 +11,7 @@ import { renderPuzzles } from './puzzles.js';
 import { exportReport, exportText, exportSvg } from './export.js';
 import { CASES } from '../data/cases.js';
 import { toast, copyText } from './dom.js';
+import { workerState } from './compute.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -77,6 +78,7 @@ onChange((kind) => {
 });
 
 function init() {
+  window.antinomiconWorker = workerState; // для проверки: где считается небо
   const stored = (() => { try { return localStorage.getItem('antinomicon-theme'); } catch (e) { return null; } })();
   if (stored === 'engraving') { document.body.className = 'theme-engraving'; S.theme = 'engraving'; }
   if (!loadHash()) loadText(CASES[0].text, { keepHistory: true });

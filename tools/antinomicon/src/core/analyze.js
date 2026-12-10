@@ -36,9 +36,11 @@ export function analyze(d, opts = {}) {
     out.queries = d.queries.filter((q) => q.formula).map((q) => {
       const v = {};
       const ex = {};
+      const cl = entails('CL', prem, q.formula);
+      const clValid = !cl.na && cl.valid && !out.trivial.CL;
       for (const id of logics) {
-        v[id] = entails(id, prem, q.formula, userLogics);
-        ex[id] = explain(id, prem, q.formula, v[id], { userLogics, trivial: out.trivial[id] });
+        v[id] = id === 'CL' ? cl : entails(id, prem, q.formula, userLogics);
+        ex[id] = explain(id, prem, q.formula, v[id], { userLogics, trivial: out.trivial[id], clValid });
       }
       return { id: q.id, formula: q.formula, text: q.text, verdicts: v, explain: ex };
     });

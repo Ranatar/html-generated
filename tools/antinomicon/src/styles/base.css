@@ -163,6 +163,14 @@ textarea.text { width: 100%; min-height: 220px; background: var(--field); color:
 .sky-line { stroke: var(--line); stroke-width: 0.7; opacity: 0.6; }
 .sky-tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 2px 6px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; }
 
+.field > svg.tableau { width: auto; height: auto; margin: 10px auto; }
+.tableau text { fill: var(--ink); font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+.tableau .tn-rule { fill: var(--dim); font-family: 'Spectral', serif; font-size: 11px; font-style: italic; }
+.tableau .closed .tn-f { text-decoration: line-through; }
+.tableau .tn-x { fill: var(--warn); font-size: 12px; }
+.tableau .tn-o { fill: var(--ok); font-size: 12px; }
+.tableau .hide { visibility: hidden; }
+.tableau .tn-edge { stroke: var(--line); stroke-width: 1.2; }
 .tab-tree { padding: 14px; font-family: 'JetBrains Mono', monospace; font-size: 13px; }
 .tn { display: flex; flex-direction: column; align-items: center; }
 .tn-node { padding: 1px 8px; border-radius: 4px; white-space: nowrap; }
@@ -198,6 +206,7 @@ table.atlas td.c.yes { color: var(--ok); }
 table.atlas td.c.no { color: var(--warn); }
 table.atlas td.c.na { color: var(--dim); }
 table.atlas td.c:hover { background: var(--accent-bg); }
+table.atlas tr.focus-row td { background: var(--accent-bg); }
 .atlas-wrap { overflow: auto; }
 .pop { background: var(--card); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin: 8px 0; max-width: 820px; font-size: 14px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; margin-top: 14px; }

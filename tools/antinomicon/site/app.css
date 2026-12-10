@@ -163,6 +163,14 @@ textarea.text { width: 100%; min-height: 220px; background: var(--field); color:
 .sky-line { stroke: var(--line); stroke-width: 0.7; opacity: 0.6; }
 .sky-tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 2px 6px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; }
 
+.field > svg.tableau { width: auto; height: auto; margin: 10px auto; }
+.tableau text { fill: var(--ink); font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+.tableau .tn-rule { fill: var(--dim); font-family: 'Spectral', serif; font-size: 11px; font-style: italic; }
+.tableau .closed .tn-f { text-decoration: line-through; }
+.tableau .tn-x { fill: var(--warn); font-size: 12px; }
+.tableau .tn-o { fill: var(--ok); font-size: 12px; }
+.tableau .hide { visibility: hidden; }
+.tableau .tn-edge { stroke: var(--line); stroke-width: 1.2; }
 .tab-tree { padding: 14px; font-family: 'JetBrains Mono', monospace; font-size: 13px; }
 .tn { display: flex; flex-direction: column; align-items: center; }
 .tn-node { padding: 1px 8px; border-radius: 4px; white-space: nowrap; }
@@ -198,6 +206,7 @@ table.atlas td.c.yes { color: var(--ok); }
 table.atlas td.c.no { color: var(--warn); }
 table.atlas td.c.na { color: var(--dim); }
 table.atlas td.c:hover { background: var(--accent-bg); }
+table.atlas tr.focus-row td { background: var(--accent-bg); }
 .atlas-wrap { overflow: auto; }
 .pop { background: var(--card); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin: 8px 0; max-width: 820px; font-size: 14px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; margin-top: 14px; }
@@ -253,14 +262,14 @@ body.theme-night {
   --bg: #0d1020; --bar: #121632; --panel: #11152b; --board: radial-gradient(ellipse at 50% 35%, #1b2147 0%, #0d1020 75%);
   --ink: #e9e5d8; --dim: #9aa0bd; --line: #2a3060; --accent: #d9b25a; --accent-bg: #3a3220;
   --btn: #171c3a; --field: #0b0e1c; --card: #151a36; --warn: #e48a6a; --ok: #8fcf9c;
-  --t: #d9b25a; --fcol: #aab4c8; --fdark: #2a3150; --star-off: #3a4170;
+  --t: #d9b25a; --fcol: #aab4c8; --fdark: #2a3150; --star-off: #3a4170; --bhalf: #d9b25a;
 }
 /* Гравюра: светлый лист, значения различаются штриховкой. */
 body.theme-engraving {
   --bg: #f4efe2; --bar: #efe8d6; --panel: #f8f4ea; --board: #fbf8ef;
   --ink: #1a1410; --dim: #6a5c48; --line: #cfc3a6; --accent: #8a1c12; --accent-bg: #ead9b8;
   --btn: #f8f3e6; --field: #fffdf6; --card: #fffdf6; --warn: #8a1c12; --ok: #2f6b3a;
-  --t: #1a1410; --fcol: #1a1410; --fdark: #fffdf6; --star-off: #d8ccb0;
+  --t: #1a1410; --fcol: #1a1410; --fdark: #fffdf6; --star-off: #d8ccb0; --bhalf: url(#hatch);
 }
 body.theme-engraving h1, body.theme-engraving h2 { color: var(--accent); }
 body.theme-engraving .star.on { filter: none; fill: var(--ink); }

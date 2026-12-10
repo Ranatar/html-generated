@@ -14,6 +14,9 @@ export function makeMatrix(spec) {
     top: spec.top, bot: spec.bot, k, source: spec.source || '', paraconsistent: null,
     ownImpName: spec.ownImpName || '',
   };
+  // порядок перебора: сначала классические значения — контрпримеры выходят «как можно классичнее»
+  const pri = { f: 0, t: 1, b: 2, n: 3, e: 4 };
+  m.order = spec.values.map((_, i) => i).sort((a, b) => ((pri[m.glyph[a]] ?? 5) - (pri[m.glyph[b]] ?? 5)) || a - b);
   m.imp = []; m.iff = []; m.oiffT = [];
   for (let a = 0; a < k; a++) {
     m.imp[a] = []; m.iff[a] = []; m.oiffT[a] = [];

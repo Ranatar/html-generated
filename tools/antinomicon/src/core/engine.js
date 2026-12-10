@@ -4,14 +4,17 @@ import { entailsM, search, TooBig, unsupported } from './entail.js';
 import { entailsLPm, lpmModels } from './lpm.js';
 import { entailsC1, c1Search, c1Display } from './c1.js';
 import { entailsD2 } from './d2.js';
-import { parseFormula, atomsOfAll, key, show, subformulas, A, Not, And, Or } from './formula.js';
+import { parseFormula, atomsOfAll, key, show, subformulas, A, Not, And, Or, hasStatus } from './formula.js';
 import { RULES } from '../data/rules.js';
+import { buildTableau, TABLEAU_LOGICS } from './tableau.js';
+import { hasCons } from './formula.js';
 
 export function entails(id, premises, conclusion, userLogics = {}) {
   try {
     const m = MATRIX[id] || userLogics[id];
     if (m) return entailsM(m, premises, conclusion);
     if (id === 'LPm') return entailsLPm(premises, conclusion);
+    if ((id === 'C1' || id === 'D2') && premises.concat(conclusion ? [conclusion] : []).some(hasStatus)) return { na: 'предикаты статуса определены только в FDE и FDEφ (Priest 2010)' };
     if (id === 'C1') return entailsC1(premises, conclusion);
     if (id === 'D2') {
       const r = entailsD2(premises, conclusion);
@@ -19,8 +22,14 @@ export function entails(id, premises, conclusion, userLogics = {}) {
     }
     return { na: 'неизвестная логика ' + id };
   } catch (e) {
-    if (e instanceof TooBig) return { na: 'слишком много атомов (' + e.n + ')', big: true };
-    throw e;
+    if (!(e instanceof TooBig)) throw e;
+    // Перебор слишком велик: для FDE, K3, LP решают таблицы Приста — они не перебирают оценки.
+    const all = conclusion ? premises.concat([conclusion]) : premises;
+    if (TABLEAU_LOGICS.includes(id) && conclusion && !all.some(hasCons) && !all.some(hasStatus)) {
+      const t = buildTableau(id, premises, conclusion, 40000, true);
+      if (!t.overflow) return t.valid ? { valid: true, via: 'tableau' } : { valid: false, counter: t.model || undefined, via: 'tableau' };
+    }
+    return { na: 'слишком много атомов (' + e.n + ')' + (TABLEAU_LOGICS.includes(id) ? ', и дерево таблиц тоже слишком велико' : '; сузьте вопрос или проверьте его в FDE, K3, LP — там решают таблицы'), big: true };
   }
 }
 
@@ -49,6 +58,7 @@ export function modelsOf(id, formulas, extraAtoms = [], max = 400, userLogics = 
       const r = lpmModels(formulas.concat(pad), []);
       return { atoms: r.atoms, free: [], list: r.list.slice(0, max).map((v) => Object.fromEntries(r.atoms.map((a, i) => [a, v[i]]))), quarantine: r.quarantine, truncated: r.list.length > max };
     }
+    if (id === 'C1' && formulas.some(hasStatus)) return { na: 'предикаты статуса определены только в FDE и FDEφ' };
     if (id === 'C1') {
       const list = [];
       const seen = new Set();
@@ -128,7 +138,12 @@ export function sky(ids, formulas, queries = [], userLogics = {}, budgetMs = 600
     if (SKY_LIMITS[id] && lang.atoms.length > SKY_LIMITS[id]) { lit[id] = { na: 'небо ' + id + ' считается до ' + SKY_LIMITS[id] + ' атомов' }; continue; }
     if (Date.now() - t0 > budgetMs) { lit[id] = { na: 'не успели посчитать — слишком большое досье' }; continue; }
     try {
-      if (m && !unsupported(m, formulas.concat(lang.stars.map((s) => s.f)))) {
+      const statusInside = formulas.concat(lang.stars.map((st) => st.f)).some(hasStatus);
+      if (m && statusInside && !unsupported(m, formulas)) {
+        const res = {};
+        for (const st of lang.stars) { const r = entails(id, formulas, st.f, userLogics); res[st.k] = r.na ? null : r.valid; }
+        lit[id] = { stars: res };
+      } else if (m && !unsupported(m, formulas.concat(lang.stars.map((s) => s.f)))) {
         const allAtoms = lang.atoms;
         const pad = allAtoms.filter((a) => !atomsOfAll(formulas).includes(a));
         const models = [];
