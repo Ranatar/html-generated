@@ -21,11 +21,11 @@ export function reportMd() {
     const cols = S.logics.slice();
     if (a.mode === 'chunks') cols.unshift('CP');
     out.push('## Вердикты', '');
-    out.push('| вопрос | ' + cols.map((c) => c === 'CP' ? 'отсеки' : logicName(c)).join(' | ') + (a.mode === 'witnesses' ? ' | дискуссия' : '') + ' |');
-    out.push('|' + '---|'.repeat(cols.length + 1 + (a.mode === 'witnesses' ? 1 : 0)));
+    out.push('| вопрос | ' + cols.map((c) => c === 'CP' ? 'отсеки' : logicName(c)).join(' | ') + (a.mode === 'witnesses' ? ' | дискуссия | Белнап' : '') + ' |');
+    out.push('|' + '---|'.repeat(cols.length + 1 + (a.mode === 'witnesses' ? 2 : 0)));
     a.queries.forEach((q, i) => {
       const cells = cols.map((c) => { const r = q.verdicts[c]; return !r || r.na ? '—' : r.valid ? '✓' : '✗'; });
-      if (a.mode === 'witnesses') { const d = a.discussion[i]; cells.push(d.na ? '—' : d.accepted ? '✓' : '✗'); }
+      if (a.mode === 'witnesses') { const d = a.discussion[i]; cells.push(d.na ? '—' : d.accepted ? '✓' : '✗'); const b = a.belnapQ[i]; cells.push(b.na ? '—' : { 3: 'да', 0: 'нет', 2: 'да и нет', 1: 'не знаю' }[b.value]); }
       out.push('| `' + show(q.formula) + '` | ' + cells.join(' | ') + ' |');
     });
     out.push('');

@@ -296,3 +296,22 @@ test('Катушкоти: предикаты статуса (Priest 2010, §3.2,
   assert.equal(entails('LP', [], P('Tr<p>')).na !== undefined, true); // вне FDE и FDEφ — не определены
   assert.equal(entails('C1', [], P('Tr<p>')).na !== undefined, true);
 });
+
+import { belnapAnswer, silencingSets } from '../src/core/witnesses.js';
+test('Белнап: четырёхзначный ответ и составные сообщения', () => {
+  const told = ['p | q', '~p', 'p & r'].map(P);
+  assert.equal(belnapAnswer(told, P('p')).value, 2); // да и нет
+  assert.equal(belnapAnswer(told, P('p | q')).value, 3); // да
+  assert.equal(belnapAnswer(told, P('q')).value, 1); // не знаю: из p ∨ q при противоречивом p q не следует
+  assert.equal(belnapAnswer(told, P('~r')).value, 0); // нет
+  // ответ по литералам совпадает с прежними значениями Белнапа
+  assert.equal(belnapAnswer([P('d'), P('~d'), P('g')], P('d')).value, 2);
+  assert.equal(belnapAnswer([P('d'), P('~d'), P('g')], P('g')).value, 3);
+  assert.equal(belnapAnswer([P('d')], P('w')).value, 1);
+  // кто вносит противоречие: наименьшие наборы источников
+  const src = [{ id: 'a', formulas: [P('p | q')] }, { id: 'b', formulas: [P('~p')] }, { id: 'c', formulas: [P('p & r')] }];
+  assert.deepEqual(silencingSets(src, P('p')), [['b'], ['c']]);
+  // протокол: h ∧ c у Белнапа «да и нет», а в дискуссии Яськовского не принят
+  const prot = ['h', 'l', '~h', 'c', 'l', '~c'].map(P);
+  assert.equal(belnapAnswer(prot, P('h & c')).value, 2);
+});

@@ -28,6 +28,16 @@ function cell(id, r, q, extra = {}) {
     h('b', null, mark), extra.label || logicName(id) + (triv ? '·' : ''));
 }
 
+const ANS = { 3: 'да', 0: 'нет', 2: 'да и нет', 1: 'не знаю' };
+const GL = ['f', 'n', 'b', 't'];
+function belnapCell(r, q) {
+  const cls = ['v', 'cp'];
+  if (S.sel.query === q.id && S.sel.logic === 'BEL') cls.push('on');
+  const title = r.na ? 'Белнап: ' + r.na : 'Белнап: компьютеру сказано — «' + ANS[r.value] + '»';
+  return h('button', { class: cls.join(' '), title, onclick: (e) => { e.stopPropagation(); S.sel.query = q.id; S.sel.logic = 'BEL'; emit('select'); } },
+    r.na ? h('b', null, '—') : h('b', null, glyphEl(GL[r.value], 13)), 'Белнап');
+}
+
 function queryCard(q) {
   const a = S.analysis;
   const res = a.queries.find((x) => x.id === q.id);
@@ -44,6 +54,7 @@ function queryCard(q) {
     const cl = res.verdicts.CL;
     if (a.mode === 'chunks') row.append(cell('CP', res.verdicts.CP, q, { cp: true, label: 'отсеки' }));
     if (a.mode === 'witnesses') {
+      row.append(belnapCell(a.belnapQ[a.queries.indexOf(res)], q));
       const disc = a.discussion[a.queries.indexOf(res)];
       row.append(cell('DISC', disc, q, { cp: true, label: 'дискуссия' }));
     }
@@ -76,6 +87,23 @@ function detail() {
       const cl = res.verdicts.CL;
       if (cl && cl.valid && !r.broken) box.append(h('p', { class: 'lede' }, 'Классическая логика на всей теории сразу тоже «выводит» это — но вместе с чем угодно: теория в целом противоречива.'));
     }
+    return box;
+  }
+  if (id === 'BEL') {
+    const r = a.belnapQ[a.queries.indexOf(res)];
+    box.append(h('h3', null, 'Как должен думать компьютер (Белнап)'));
+    if (r.na) { box.append(h('p', null, r.na)); return box; }
+    box.append(h('p', null, glyphEl(GL[r.value], 15), ' Ответ: «' + ANS[r.value] + '». ' + {
+      3: 'Из сказанного следует «' + show(q.formula) + '», а его отрицание — нет.',
+      0: 'Из сказанного следует отрицание «' + show(q.formula) + '», а оно само — нет.',
+      2: 'Из сказанного следует и «' + show(q.formula) + '», и его отрицание. Машина сообщает о противоречии, но не выводит из него ничего лишнего.',
+      1: 'Из сказанного не следует ни «' + show(q.formula) + '», ни его отрицание: об этом машине ничего не сказали.',
+    }[r.value]));
+    if (r.value === 2 && r.sets && r.sets.length) box.append(h('p', null, 'Противоречие уходит, если не слушать ' + r.sets.map((set) => set.join(' и ')).join(', или ') + '.'));
+    if (r.value === 2 && r.sets === null) box.append(h('p', { class: 'lede' }, 'Источников больше десяти — наборы виноватых не перебираются.'));
+    box.append(h('p', { class: 'lede' }, 'Ответ — нижняя грань по информации во всех установках, совместимых со сказанным: «да» — если вопрос сказан истинным во всех, «нет» — если ложным, оба — если и то и другое. Сводится к двум проверкам FDE: следует ли вопрос и следует ли его отрицание.'));
+    const disc = a.discussion[a.queries.indexOf(res)];
+    if (disc && !disc.na && r.value === 2 && disc.accepted === false) box.append(h('p', { class: 'lede' }, 'Сравните с дискуссией Яськовского: там этот вопрос не принят — никто из свидетелей не держится его целиком.'));
     return box;
   }
   if (id === 'DISC') {

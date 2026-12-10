@@ -32,6 +32,40 @@ export function witnessSets(witnesses, reports, extra = []) {
   });
 }
 
+// Ответ компьютера Белнапа на вопрос A (Belnap 1977, «How a computer should think», §I): значение A в эпистемическом
+// состоянии — нижняя грань по информационному порядку его значений во всех установках, совместимых со сказанным.
+// Начинаем с пустого знания, сообщения — «сказано истинно» (утверждение) или «сказано ложно» (отрицание);
+// значения FDE монотонны по информации, поэтому «во всех установках A истинно» ⇔ сказанное ⊨FDE A,
+// а «во всех установках A ложно» ⇔ сказанное ⊨FDE ¬A. Отсюда четыре ответа: да (t), нет (f), да и нет (b), не знаю (n).
+export const ANSWER = { 3: 'да', 0: 'нет', 2: 'да и нет', 1: 'не знаю' };
+export function belnapAnswer(told, q) {
+  const yes = entailsM(FDE, told, q), no = entailsM(FDE, told, Not(q));
+  if (yes.na || no.na) return { na: yes.na || no.na };
+  return { value: yes.valid && no.valid ? 2 : yes.valid ? 3 : no.valid ? 0 : 1, yes: yes.valid, no: no.valid };
+}
+
+// Кто вносит противоречие: наименьшие наборы источников, без которых ответ перестаёт быть «да и нет».
+// sources: [{ id, formulas }]; перебор подмножеств по возрастанию размера (до 10 источников).
+export function silencingSets(sources, q, limit = 10) {
+  const n = sources.length;
+  if (n > limit) return null;
+  const found = [];
+  for (let size = 1; size <= n; size++) {
+    const rec = (start, chosen) => {
+      if (chosen.length === size) {
+        if (found.some((f) => f.every((x) => chosen.includes(x)))) return;
+        const told = sources.filter((_, i) => !chosen.includes(i)).flatMap((x) => x.formulas);
+        const r = belnapAnswer(told, q);
+        if (!r.na && r.value !== 2) found.push(chosen.slice());
+        return;
+      }
+      for (let i = start; i < n; i++) { chosen.push(i); rec(i + 1, chosen); chosen.pop(); }
+    };
+    rec(0, []);
+  }
+  return found.map((f) => f.map((i) => sources[i].id));
+}
+
 // Минимальные наборы свидетелей, без которых атом перестаёт быть пресыщенным (b):
 // это все пары «кто сказал да» × «кто сказал нет»; убрать надо всех с одной стороны.
 export function culprits(bv) {

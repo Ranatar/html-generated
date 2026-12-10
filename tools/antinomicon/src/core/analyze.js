@@ -3,7 +3,8 @@ import { premisesOf, dossierAtoms } from './dossier.js';
 import { entails, modelsOf, sky as skyOf } from './engine.js';
 import { LOGIC_ORDER } from './logics.js';
 import { explain } from './explain.js';
-import { belnapValues, witnessSets, culprits } from './witnesses.js';
+import { belnapValues, witnessSets, belnapAnswer, silencingSets } from './witnesses.js';
+import { A } from './formula.js';
 import { discussionAccepts, witnessConsistent } from './d2.js';
 import { permeate, chunkEntails } from './chunks.js';
 import { makeMatrix } from './matrix.js';
@@ -59,8 +60,22 @@ export function analyze(d, opts = {}) {
     const atomNames = atoms.map((a) => a.n);
     const bv = belnapValues(atomNames, reports);
     const sets = witnessSets(d.witnesses, reports, extra);
+    // источники: свидетели и, если есть, утверждения без свидетеля
+    const loose = d.statements.filter((s) => !s.witness && !s.chunk && s.role === 'axiom' && s.formula).map((s) => s.formula);
+    const sources = d.witnesses.map((w, i) => ({ id: w.id, formulas: sets[i] })).filter((x) => x.formulas.length);
+    if (loose.length) sources.push({ id: 'без свидетеля', formulas: loose });
+    const told = sources.flatMap((x) => x.formulas);
+    // значение атома — ответ Белнапа о нём (с учётом и составных сообщений)
+    for (const a of atomNames) {
+      const r = belnapAnswer(told, A(a));
+      if (!r.na) bv[a].value = r.value;
+    }
     out.belnap = bv;
-    out.culprits = culprits(bv);
+    out.culprits = atomNames.filter((a) => bv[a].value === 2).map((a) => ({ atom: a, yes: bv[a].yes, no: bv[a].no, sets: silencingSets(sources, A(a)) }));
+    out.belnapQ = d.queries.filter((q) => q.formula).map((q) => {
+      const r = belnapAnswer(told, q.formula);
+      return r.na ? r : { ...r, sets: r.value === 2 ? silencingSets(sources, q.formula) : null };
+    });
     out.extra = extra;
     out.perWitness = d.witnesses.map((w, i) => ({ id: w.id, name: w.name, consistent: witnessConsistent(sets[i]), count: sets[i].length }));
     out.discussion = d.queries.filter((q) => q.formula).map((q) => discussionAccepts(sets.filter((s) => s.length), q.formula));

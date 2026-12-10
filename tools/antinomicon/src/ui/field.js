@@ -65,7 +65,7 @@ function drawLattice(svg, logicId, valuation, opts = {}) {
     const v = valuation[a];
     (groups[v] = groups[v] || []).push(a);
   }
-  const texts = new Map(S.d.atoms.map((a) => [a.n, a.text]));
+  const texts = new Map(S.d.atoms.map((a) => [a.n, a.text]).concat(Object.entries(opts.labels || {})));
   const t0 = (a) => { const t = texts.get(a) || ''; return t.length > 30 ? t.slice(0, 29) + '…' : t; };
   for (const v in groups) {
     const [x, y] = pos[v] || [W / 2, H / 2];
@@ -91,7 +91,7 @@ function drawLattice(svg, logicId, valuation, opts = {}) {
 function svgRoot() { return s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'lattice', role: 'img' }); }
 
 function latticeView(field, note) {
-  const id = S.sel.logic === 'CP' || S.sel.logic === 'DISC' ? 'LP' : S.sel.logic;
+  const id = ['CP', 'DISC', 'BEL'].includes(S.sel.logic) ? 'LP' : S.sel.logic;
   const info = L(id);
   const a = S.analysis;
   const q = a.queries && a.queries.find((x) => x.id === S.sel.query);
@@ -142,7 +142,7 @@ function latticeView(field, note) {
 // ── небо ──
 let skyCache = { key: '', data: null };
 function skyView(field, note) {
-  const ids = S.logics.filter((x) => x !== 'CP' && x !== 'DISC');
+  const ids = S.logics.filter((x) => !['CP', 'DISC', 'BEL'].includes(x));
   const ck = JSON.stringify([S.d.statements.map((x) => x.role + x.src + (x.chunk || '')), S.d.queries.map((x) => x.src), ids, S.d.mode]);
   if (skyCache.key !== ck) {
     skyCache = { key: ck, data: null, err: null };
@@ -370,14 +370,23 @@ function witnessView(field, note) {
   const a = S.analysis;
   clear(field);
   if (!a.belnap) return;
-  const val = {};
+  const val = {}, labels = {};
   for (const k in a.belnap) val[k] = a.belnap[k].value;
+  // вопросы тоже ставятся на ромб — по ответу Белнапа
+  a.queries.forEach((q, i) => {
+    const r = a.belnapQ[i];
+    if (!r || r.na || (q.formula.t === 'atom' && val[q.formula.n] !== undefined)) return;
+    const name = '? ' + show(q.formula);
+    val[name] = r.value;
+    labels[name] = q.text || 'вопрос';
+  });
   const svg = svgRoot();
-  drawLattice(svg, 'FDE', val, { focus: Object.keys(val).filter((k) => val[k] === 2) });
+  drawLattice(svg, 'FDE', val, { focus: Object.keys(val).filter((k) => val[k] === 2), labels });
   field.append(svg);
-  const lines = a.culprits.map((c) => c.atom + ': «да» — ' + c.yes.join(', ') + '; «нет» — ' + c.no.join(', '));
-  const silent = Object.keys(val).filter((k) => val[k] === 1);
-  note.textContent = 'Белнап: каждый атом получает значение по сказанному о нём. ' + (lines.length ? 'Противоречие вносят — ' + lines.join('; ') + '. ' : 'Противоречий нет. ') + (silent.length ? 'Никто не сказал: ' + silent.join(', ') + '.' : '') + (a.extra && a.extra.length ? ' Составные утверждения учитываются в столбцах логик, но не в этой картинке.' : '');
+  const fmt = (sets) => sets && sets.length ? sets.map((x) => x.join(' и ')).join(', или ') : '';
+  const lines = a.culprits.map((c) => c.atom + ' — не слушать ' + (fmt(c.sets) || (c.yes.join(', ') + ' или ' + c.no.join(', '))));
+  const silent = Object.keys(a.belnap).filter((k) => a.belnap[k].value === 1);
+  note.textContent = 'Белнап: атомы и вопросы стоят у ответа компьютера — «да» (t), «нет» (f), «да и нет» (b), «не знаю» (n); учитываются и составные сообщения. ' + (lines.length ? 'Противоречие уходит, если ' + lines.join('; ') + '. ' : 'Противоречий нет. ') + (silent.length ? 'Ничего не сказано о: ' + silent.join(', ') + '.' : '');
 }
 
 export function renderField() {

@@ -33,8 +33,8 @@ export function loadText(text, opts = {}) {
   S.sel.query = d.queries.length ? d.queries[0].id : null;
   if (!S.logics.includes(S.sel.logic)) S.sel.logic = S.logics.includes('LP') ? 'LP' : S.logics[0];
   if (d.mode === 'chunks') S.sel.logic = 'CP';
-  else if (d.mode === 'witnesses') S.sel.logic = 'DISC';
-  else if (S.sel.logic === 'CP' || S.sel.logic === 'DISC') S.sel.logic = S.logics.includes('LP') ? 'LP' : S.logics[0];
+  else if (d.mode === 'witnesses') S.sel.logic = 'BEL';
+  else if (S.sel.logic === 'CP' || S.sel.logic === 'DISC' || S.sel.logic === 'BEL') S.sel.logic = S.logics.includes('LP') ? 'LP' : S.logics[0];
   S.modelIdx = 0;
   S.latticeSource = 'models';
   if (d.mode === 'chunks') S.view = 'chunks';
