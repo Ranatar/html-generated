@@ -3,7 +3,7 @@
 // Опись говорит, что лежит на верстаке, а не что сказано.
 
 import { LEX } from '../data/lexicon.js';
-import { CUTS, SETTINGS, METALS, GROUNDS, ITEMS, WEAR, MELODIES, CASES } from '../data/grammar.js';
+import { CUTS, SETTINGS, METALS, GROUNDS, ITEMS, WEAR, MELODIES, CASES, groundOf } from '../data/grammar.js';
 import { analyze } from './analyze.js';
 
 const JOIN_WORD = { '=': 'пайкой', '~': 'на цепочке', '-': 'на проволоке', '⋈': 'на шарнире' };
@@ -11,7 +11,7 @@ const JOIN_WORD = { '=': 'пайкой', '~': 'на цепочке', '-': 'на 
 export function describe(u, info = analyze(u)) {
   const f = u.frame;
   const head = [];
-  head.push(`${GROUNDS[f.ground].describe}, ${METALS[f.metal].describe}`);
+  head.push(`${groundOf(f).describe}, ${METALS[f.metal].describe}`);
   if (f.item) head.push(ITEMS[f.item].name);
   if (f.wear) head.push('носится ' + WEAR[f.wear].name);
   if (f.case) head.push(CASES[f.case].describe);

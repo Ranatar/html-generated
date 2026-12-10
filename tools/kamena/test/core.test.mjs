@@ -135,7 +135,7 @@ function randomUtterance(r) {
     for (let k = 1; k < n; k++) parts.push(pick([g, g, '=', '~', '-', '⋈', '=·CRY·']), ring && r() < 0.2 ? '__' : node(d));
     return parts.join(' ');
   };
-  const frame = `⟦GROUND: ${pick(['gold', 'black', 'nacre', 'crystal', 'none', 'wood', 'bone', 'mirror'])}; METAL: ${pick(['Au', 'Ag', 'Pt', 'Cu', 'Ni', 'El'])}` +
+  const frame = `⟦GROUND: ${pick(['gold', 'black', 'nacre', 'crystal', 'none', 'wood', 'bone', 'mirror', 'enamel[blu]', 'enamel[red]', 'enamel[irid]'])}; METAL: ${pick(['Au', 'Ag', 'Pt', 'Cu', 'Ni', 'El'])}` +
     (r() < 0.15 ? '; MOTTO: "Всё течёт"' : '') + (r() < 0.15 ? '; CASE: ' + pick(['velvet', 'casket', 'vitrine']) : '') + '⟧';
   const m = r();
   const text = m < 0.08 ? seq(0) + ' ‖ ' + seq(1) : m < 0.14 ? '⊞{' + [seq(1), seq(1), seq(1), seq(1)].join(' ; ') + '}' : m < 0.2 ? seq(0) + ' ⊡(' + seq(1) + ')' : seq(0);
@@ -189,4 +189,20 @@ test('Камена 1.3: гнездо ⊚ — вставки внутри нос�
   assert.ok(processText('⟦GROUND: gold; METAL: Au⟧ TOP[blu].fac{bez}[1] ⊚(RUB.bri{flu})').issues.some(i => i.code === 'inlay-cleavage'));
   assert.ok(processText('⟦GROUND: gold; METAL: Au⟧ SAP.fac{bez}[2] ⊚(RUB.bri{flu}[1])').issues.some(i => i.code === 'inlay-rank'));
   assert.ok(processText('⟦GROUND: gold; METAL: Au⟧ SAP.fac{bez}[1] ⊚(RUB.bri{ten})').issues.some(i => i.code === 'inlay-setting'));
+});
+
+test('Камена 1.4: эмалевое поле enamel[цвет]', () => {
+  const r = processText('⟦GROUND: enamel[blu]; METAL: Ag⟧ SAP.fac{bez}[1] ⊙ {RUB.fac{bez}[2], EME.fac{bez}[2]}');
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.canonical, '⟦GROUND: enamel[blu]; METAL: Ag⟧ SAP.fac{bez}[1] ⊙ {RUB.fac{bez}[2], EME.fac{bez}[2]}');
+  assert.match(r.translation, /^Как должно: было бы так:/);
+  assert.match(r.description, /^На поле синей эмали, в серебре/);
+  assert.match(r.reading.frameGloss, /GROUND=enamel\[blu\] → ДОЛЖ/);
+  // цвет обязателен и только у эмали
+  assert.ok(processText('⟦GROUND: enamel; METAL: Au⟧ SAP.fac{bez}').errors.length);
+  assert.ok(processText('⟦GROUND: gold[blu]; METAL: Au⟧ SAP.fac{bez}').errors.length);
+  // контраст: серебро на белой эмали и золото на жёлтой растворяются; на синей — нет
+  assert.ok(processText('⟦GROUND: enamel[wht]; METAL: Ag⟧ SAP.fac{bez}').issues.some(i => i.code === 'dissolve'));
+  assert.ok(processText('⟦GROUND: enamel[yel]; METAL: Au⟧ SAP.fac{bez}').issues.some(i => i.code === 'dissolve'));
+  assert.ok(!processText('⟦GROUND: enamel[blu]; METAL: Ag⟧ SAP.fac{bez}').issues.some(i => i.code === 'dissolve'));
 });

@@ -74,15 +74,42 @@ export const GROUNDS = {
   wood:    { name: 'дерево', world: 'смертное, тварное', gloss: 'ТВАР', tone: 'brown', describe: 'На деревянном поле' },
   bone:    { name: 'кость', world: 'смертное, тварное', gloss: 'ТВАР', tone: 'white', describe: 'На костяном поле' },
   mirror:  { name: 'зеркало', world: 'обращение к адресату, второе лицо', gloss: '2', tone: 'mirror', describe: 'На зеркале' },
+  enamel:  { name: 'эмаль', world: 'по цвету эмали (§7.2)', gloss: 'ЭМ', tone: 'color', describe: 'На эмалевом поле' },
 };
+
+// Эмалевое поле (с версии 1.4, §7.2): цвет поля — геральдическая тинктура; мир задаётся полем мелодии.
+// fem/gen — формы прилагательного для «синяя эмаль» / «на поле синей эмали»; fill — цвет поля на рисунке.
+export const ENAMELS = {
+  red:  { fem: 'красная', gen: 'красной', world: 'страстное, жертвенное: сказано кровью', gloss: 'СТРАСТ', prefix: 'Всем сердцем: ', fill: '#9a2230' },
+  orn:  { fem: 'оранжевая', gen: 'оранжевой', world: 'рассветное, пороговое: накануне', gloss: 'КАНУН', prefix: 'Накануне: ', fill: '#c8641e' },
+  yel:  { fem: 'жёлтая', gen: 'жёлтой', world: 'просвещённое: явленное уму', gloss: 'ЯВЛ', prefix: 'Ясно: ', fill: '#d8a422', tone: 'gold' },
+  grn:  { fem: 'зелёная', gen: 'зелёной', world: 'чаемое: надежда, обетование', gloss: 'ЧАЯН', prefix: 'Чаемо: ', fill: '#1f7a50' },
+  blu:  { fem: 'синяя', gen: 'синей', world: 'должное: норма, «как должно быть» (деонтический мир)', gloss: 'ДОЛЖ', prefix: 'Как должно: ', fill: '#1b2b64' },
+  vio:  { fem: 'фиолетовая', gen: 'фиолетовой', world: 'обрядовое: литургическое, воздержное', gloss: 'ОБРЯД', prefix: 'По обряду: ', fill: '#4e2470' },
+  wht:  { fem: 'белая', gen: 'белой', world: 'чистое: невинное, нетронутое', gloss: 'ЧИСТ', prefix: 'Чисто: ', fill: '#ece8e0', tone: 'white' },
+  blk:  { fem: 'чёрная', gen: 'чёрной', world: 'траурное: скорбь', gloss: 'СКОРБ', prefix: 'Скорбно: ', fill: '#141418', tone: 'black' },
+  pnk:  { fem: 'розовая', gen: 'розовой', world: 'нежное: интимное, детское', gloss: 'НЕЖ', prefix: 'Нежно: ', fill: '#e3a0b2' },
+  brn:  { fem: 'коричневая', gen: 'коричневой', world: 'родовое: земля, память рода', gloss: 'РОД', prefix: 'По роду: ', fill: '#6b4528' },
+  smk:  { fem: 'дымчатая', gen: 'дымчатой', world: 'сумеречное: полусон', gloss: 'СУМ', prefix: 'В сумерках: ', fill: '#6a6460' },
+  irid: { fem: 'переливчатая', gen: 'переливчатой', world: 'многозначное: переливается смыслами', gloss: 'ПЕРЕЛ', prefix: 'Двояко: ', fill: '#5a7aa8' },
+};
+
+// Подложка рамки с учётом цвета эмали: { name, world, gloss, tone, describe }.
+export function groundOf(f) {
+  const g = GROUNDS[f.ground];
+  if (f.ground !== 'enamel') return g;
+  const e = ENAMELS[f.groundColor] || ENAMELS.blu;
+  return Object.assign({}, g, { name: e.fem + ' эмаль', world: e.world, gloss: e.gloss, tone: e.tone || 'color', describe: `На поле ${e.gen} эмали`, prefix: e.prefix });
+}
 export const GROUND_SYNONYMS = { jet: 'black', '—': 'none', '-': 'none', 'crystal-plate': 'crystal' };
 
 // Металл «растворяется» на подложке того же тона (§6.5).
 // Золото на золотом фоне — окладное исключение: золотой фон иконы и золотой оклад не сливаются.
-export function dissolves(metal, ground) {
-  const m = METALS[metal], g = GROUNDS[ground];
+export function dissolves(metal, ground, groundColor) {
+  const m = METALS[metal], g = ground === 'enamel' ? groundOf({ ground, groundColor }) : GROUNDS[ground];
   if (!m || !g) return false;
   if (m.tone === 'white' && g.tone === 'white') return true;
+  if (ground === 'enamel' && m.tone === 'gold' && g.tone === 'gold') return true;  // золото на жёлтой эмали: окладного исключения нет
   if (m.tone === 'black' && g.tone === 'black') return true;
   return false;
 }
@@ -160,3 +187,7 @@ export const GLOSS_ABBR = {
   ФЕН: 'феноменальный индикатив', РЕФЛ: 'саморефлексия', ТВАР: 'тварный регистр', '2': 'второе лицо', 'Q-ЗАГ': 'изделие для расспросов',
   АНАФ: 'анафора', ЦИКЛ: 'цикл', ХИАЗМ: 'перемена цветов: корень в огласовке противоположного края',
 };
+
+// глоссы эмалевых миров (§7.2)
+for (const e of Object.values(ENAMELS)) GLOSS_ABBR[e.gloss] = 'эмалевое поле: ' + e.world;
+GLOSS_ABBR.ЭМ = 'эмалевое поле (§7.2)';

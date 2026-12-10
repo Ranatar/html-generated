@@ -12,6 +12,7 @@ import { layout, hangPoints, PLATE_M } from '../../core/layout.js';
 import { hangGeometry } from '../svg/piece.js';
 import { planeTable, CUT_KIND, BELOW } from './cuts.js';
 import { palette } from '../svg/stone.js';
+import { ENAMELS } from '../../data/grammar.js';
 
 const MAXI = 64;
 const T3 = () => globalThis.KamenaThree;
@@ -248,7 +249,7 @@ function surfaceHeight(kind, rho) {
 export function buildScene(u, result, opts) {
   const L = layout(u, result.info);
   const S = 1 / 40;
-  const out = { gems: [], tubes: [], loops: [], tori: [], boxes: [], shields: [], plate: null, ground: u.frame.ground, metal: u.frame.metal, caseKind: u.frame.case || null, motto: u.frame.motto || null, pendant: u.anchor === '↥', bail: null };
+  const out = { gems: [], tubes: [], loops: [], tori: [], boxes: [], shields: [], plate: null, ground: u.frame.ground, groundColor: u.frame.groundColor || null, metal: u.frame.metal, caseKind: u.frame.case || null, motto: u.frame.motto || null, pendant: u.anchor === '↥', bail: null };
   if (opts.view === 'stone') {
     const pick = L.stones.find(s => s.st.id === opts.selected) || L.stones.slice().sort((a, b) => b.r - a.r)[0];
     if (pick) out.gems.push(gemOf(pick.st, 0, 0, 1, opts));
@@ -539,6 +540,8 @@ function buildThree(sc, opts) {
     if (sc.ground === 'black') Object.assign(params, { roughness: 0.7, envMapIntensity: 0.35 });
     if (sc.ground === 'nacre') Object.assign(params, { roughness: 0.25 });
     if (sc.ground === 'crystal') Object.assign(params, { transparent: true, opacity: 0.45, roughness: 0.05 });
+    // эмаль — стекловидное поле тинктуры: гладкое и блестящее
+    if (sc.ground === 'enamel') Object.assign(params, { map: null, color: lin((ENAMELS[sc.groundColor] || ENAMELS.blu).fill), roughness: 0.12, metalness: 0, envMapIntensity: 0.8 });
     const plate = new THREE.Mesh(new THREE.BoxGeometry(px1 - px0, py1 - py0, 0.08), new THREE.MeshStandardMaterial(params));
     plate.position.set((px0 + px1) / 2, (py0 + py1) / 2, -0.04);
     root.add(plate);

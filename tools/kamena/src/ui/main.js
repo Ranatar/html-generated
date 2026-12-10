@@ -180,6 +180,7 @@ function wire() {
     const v = k === 'motto' ? (e.target.value.replace(/"/g, '\'').trim() || null) : (e.target.value || null);
     if (k === 'anchor') edit(u => E.setAnchor(u, v));
     else if (k === 'terminator') edit(u => E.setTerminator(u, v));
+    else if (k === 'ground') edit(u => E.setFrame(u, v === 'enamel' ? { ground: v, groundColor: u.frame.groundColor || 'blu' } : { ground: v, groundColor: null }));
     else edit(u => E.setFrame(u, { [k]: v }));
   });
 
@@ -396,7 +397,7 @@ function flash(sel, text) { const b = $(sel), t = b.textContent; b.textContent =
 function start() {
   state.theme = loadPref('theme', 'night');
   state.light = loadPref('light', 'day');
-  $('#ver').textContent = 'Camena 1.3';
+  $('#ver').textContent = 'Camena 1.4';
   wire();
   renderTray();
   onChange(renderAll);

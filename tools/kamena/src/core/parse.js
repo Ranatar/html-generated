@@ -113,6 +113,16 @@ class Parser {
         const g = GROUND_SYNONYMS[val] || val;
         if (!GROUNDS[g]) this.fail(`неизвестная подложка «${val}»`, vAt, this.i);
         frame.ground = g;
+        // эмаль (§7.2): цвет поля обязателен — enamel[blu]
+        if (this.s[this.i] === '[') {
+          const cAt = this.i;
+          this.i++;
+          const c = this.word(/^[a-z]+/);
+          if (!c || !MELODIES[c]) this.fail(`неизвестный цвет эмали «${c || ''}»`, cAt, this.i);
+          this.expect(']', '«]» после цвета эмали');
+          if (g !== 'enamel') this.fail('цвет пишется только у эмалевой подложки: enamel[blu]', cAt, this.i);
+          frame.groundColor = c;
+        } else if (g === 'enamel') this.fail('у эмали нужен цвет поля: enamel[blu], enamel[red]…', vAt, this.i);
       } else if (K === 'METAL') {
         if (!METALS[val]) this.fail(`неизвестный металл «${val}»`, vAt, this.i);
         frame.metal = val;

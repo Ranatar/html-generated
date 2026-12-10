@@ -2,7 +2,7 @@
 // Каждая функция перерисовывает свою панель целиком из состояния — так проще держать их в согласии.
 
 import { LEX, LEXICON, FIELDS, FAMILIES, hardnessClass } from '../data/lexicon.js';
-import { CUTS, SETTINGS, METALS, GROUNDS, ITEMS, WEAR, JOINS, MELODIES, ORIENTS, GLOSS_ABBR, GEOMETRIES, CASES, MARSHAL } from '../data/grammar.js';
+import { CUTS, SETTINGS, METALS, GROUNDS, ITEMS, WEAR, JOINS, MELODIES, ORIENTS, GLOSS_ABBR, GEOMETRIES, CASES, MARSHAL, ENAMELS } from '../data/grammar.js';
 import { serialize, LEVELS } from '../core/index.js';
 import { find, ancestors } from '../core/edit.js';
 import { stoneSVG } from '../render/svg/stone.js';
@@ -41,7 +41,8 @@ export function frameBarHTML(u) {
   const f = u.frame;
   const sel = (name, val, entries, empty) => `<select data-frame="${name}">${empty ? `<option value="">${empty}</option>` : ''}${entries.map(([k, v]) => `<option value="${k}"${k === val ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
   return [
-    `<label>подложка ${sel('ground', f.ground, Object.entries(GROUNDS).map(([k, g]) => [k, g.name]))}</label>`,
+    `<label>подложка ${sel('ground', f.ground, Object.entries(GROUNDS).map(([k, g]) => [k, g.name]))}</label>` +
+      (f.ground === 'enamel' ? ` <label>цвет эмали ${sel('groundColor', f.groundColor || 'blu', Object.entries(ENAMELS).map(([k, e]) => [k, `${e.fem} — ${e.world.split(':')[0]}`]))}</label>` : ''),
     `<label>металл ${sel('metal', f.metal, Object.entries(METALS).map(([k, m]) => [k, `${m.name} — ${m.mood}`]))}</label>`,
     `<label>изделие ${sel('item', f.item || '', Object.entries(ITEMS).map(([k, i]) => [k, i.name]), '—')}</label>`,
     `<label>носить ${sel('wear', f.wear || '', Object.entries(WEAR).map(([k, w]) => [k, w.name]), '—')}</label>`,

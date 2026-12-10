@@ -85,7 +85,7 @@ export function exportSTL(u, result) {
   const tris = stlTriangles(u, result);
   const buf = new ArrayBuffer(84 + tris.length * 50);
   const dv = new DataView(buf);
-  const head = 'Kamena relief (Camena 1.3)';
+  const head = 'Kamena relief (Camena 1.4)';
   for (let i = 0; i < 80; i++) dv.setUint8(i, i < head.length ? head.charCodeAt(i) : 32);
   dv.setUint32(80, tris.length, true);
   let o = 84;

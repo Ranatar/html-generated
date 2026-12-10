@@ -4,7 +4,7 @@ const GEO_SIGN = { line: '·', stack: '⇑', spiral: '↝' };
 
 export function serialize(u) {
   const f = u.frame;
-  let s = `⟦GROUND: ${f.ground}; METAL: ${f.metal}`;
+  let s = `⟦GROUND: ${f.ground}${f.groundColor ? '[' + f.groundColor + ']' : ''}; METAL: ${f.metal}`;
   if (f.item) s += `; ITEM: ${f.item}`;
   if (f.wear) s += `; WEAR: ${f.wear}`;
   if (f.motto) s += `; MOTTO: "${f.motto.replace(/"/g, '\'')}"`;

@@ -6,7 +6,7 @@
 // Каждое замечание: { level, code, msg, ids:[id камней/узлов], ref }
 
 import { LEX } from '../data/lexicon.js';
-import { CUTS, dissolves, METALS, GROUNDS } from '../data/grammar.js';
+import { CUTS, dissolves, METALS, groundOf } from '../data/grammar.js';
 import { analyze, headStones } from './analyze.js';
 import { matchIdiom } from './idiom.js';
 
@@ -91,10 +91,10 @@ export function validate(u, info = analyze(u)) {
   }
 
   // контраст металла и подложки (Г-1)
-  if (dissolves(u.frame.metal, u.frame.ground)) {
+  if (dissolves(u.frame.metal, u.frame.ground, u.frame.groundColor)) {
     const vids = info.vertex.map(s => s.id);
-    if (vids.length && info.hypotactic) add('marked', 'enquerre', `Оправа вершины растворяется: ${METALS[u.frame.metal].name} на поле «${GROUNDS[u.frame.ground].name}». Изделие для расспросов — оно спрашивает адресата «почему?»`, vids, '§6.5');
-    else add('marked', 'dissolve', `${cap(METALS[u.frame.metal].name)} сливается с полем «${GROUNDS[u.frame.ground].name}»: оправы немы, падеж и тема-рема читаются как намёк`, [], '§6.5');
+    if (vids.length && info.hypotactic) add('marked', 'enquerre', `Оправа вершины растворяется: ${METALS[u.frame.metal].name} на поле «${groundOf(u.frame).name}». Изделие для расспросов — оно спрашивает адресата «почему?»`, vids, '§6.5');
+    else add('marked', 'dissolve', `${cap(METALS[u.frame.metal].name)} сливается с полем «${groundOf(u.frame).name}»: оправы немы, падеж и тема-рема читаются как намёк`, [], '§6.5');
   }
 
   // золото и прозрачность (D.3)

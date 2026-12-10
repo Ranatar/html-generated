@@ -1,7 +1,7 @@
 // Чтение высказывания по алгоритму §10.5: восемь шагов, поморфемный глосс, прагматика.
 
 import { LEX, FAMILIES } from '../data/lexicon.js';
-import { CUTS, SETTINGS, METALS, GROUNDS, ITEMS, WEAR, JOINS, MELODIES, GEOMETRIES, DIALECTS, LUSTER_REGISTER, CASES, MARSHAL } from '../data/grammar.js';
+import { CUTS, SETTINGS, METALS, GROUNDS, ITEMS, WEAR, JOINS, MELODIES, GEOMETRIES, DIALECTS, LUSTER_REGISTER, CASES, MARSHAL, groundOf } from '../data/grammar.js';
 import { analyze } from './analyze.js';
 import { matchIdiom } from './idiom.js';
 
@@ -34,7 +34,7 @@ const POSSIBLE = new Set(['MOO', 'OPA', 'LAB']);
 export function read(u, opts = {}) {
   const info = opts.info || analyze(u);
   const f = u.frame;
-  const G = GROUNDS[f.ground], M = METALS[f.metal];
+  const G = groundOf(f), M = METALS[f.metal];
   const steps = [];
   const stones = info.stones.filter(r => r.ctx.role !== 'cadence');
 
@@ -96,7 +96,7 @@ export function read(u, opts = {}) {
   // 8. Глосс
   const gloss = stones.map(r => glossStone(r, info, opts, u));
   const dir = u.anchor === '↥' && hasStack ? 'читать снизу вверх' : u.anchor ? 'читать от якоря' : 'вне времени';
-  const frameGloss = `GROUND=${f.ground} → ${G.gloss} ; METAL=${f.metal} → ${M.gloss} ; ${dir}`;
+  const frameGloss = `GROUND=${f.ground}${f.groundColor ? '[' + f.groundColor + ']' : ''} → ${G.gloss} ; METAL=${f.metal} → ${M.gloss} ; ${dir}`;
   steps.push({ n: 8, title: 'Глосс', ids: [], text: gloss.map(g => g.gloss).join('  ') });
 
   // прагматика
@@ -168,7 +168,7 @@ function containsStone(n, id) {
 
 export function pragmatics(u, info, opts = {}) {
   const f = u.frame, stones = info.stones.filter(r => r.ctx.role !== 'cadence').map(r => r.stone);
-  const G = GROUNDS[f.ground], M = METALS[f.metal];
+  const G = groundOf(f), M = METALS[f.metal];
   // лицо
   const persons = new Set();
   if (f.ground === 'mirror') persons.add(2);

@@ -4,6 +4,7 @@
 import { LEX } from '../data/lexicon.js';
 import { analyze } from './analyze.js';
 import { lexeme } from './read.js';
+import { groundOf } from '../data/grammar.js';
 
 const C = { nom: 0, gen: 1, dat: 2, acc: 3, ins: 4, prep: 5 };
 
@@ -14,7 +15,7 @@ export function translate(u, opts = {}) {
   const info = opts.info || analyze(u);
   const ctx = { info, opts };
   let body = T(u.body, 'nom', ctx);
-  let pre = GROUND_PREFIX[u.frame.ground] + METAL_PREFIX[u.frame.metal];
+  let pre = (u.frame.ground === 'enamel' ? groundOf(u.frame).prefix : GROUND_PREFIX[u.frame.ground]) + METAL_PREFIX[u.frame.metal];
   let s = pre ? pre + body : cap(body);
   s = cap(s);
   const question = /\?$/.test(s);

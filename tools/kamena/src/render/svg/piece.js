@@ -1,7 +1,7 @@
 // Изделие целиком: подложка → силуэт изделия → кольца и группы → соединения → оправы →
 // камни → якорь и капля. Возвращает строку SVG; камни помечены data-id для выбора.
 
-import { METALS, GROUNDS, CASES, dissolves } from '../../data/grammar.js';
+import { METALS, GROUNDS, CASES, MELODIES, ENAMELS, dissolves } from '../../data/grammar.js';
 import { LEX } from '../../data/lexicon.js';
 import { analyze } from '../../core/analyze.js';
 import { PLATE_M, hangPoints, layout, R0 } from '../../core/layout.js';
@@ -25,7 +25,7 @@ export function renderPiece(u, opts = {}) {
   const hp = pre + 'h';  // свои узоры штриховки у каждого рисунка: узоры из скрытого SVG браузер не применяет
   const ro = Object.assign({}, opts, { uid, hatch: hp });
   const M = metalPaint(u.frame.metal, eng, hp);
-  const mute = dissolves(u.frame.metal, u.frame.ground);
+  const mute = dissolves(u.frame.metal, u.frame.ground, u.frame.groundColor);
   const issueIds = { assemble: new Set(), apophatic: new Set() };
   for (const is of opts.issues || []) if (issueIds[is.level]) is.ids.forEach(id => issueIds[is.level].add(id));
 
@@ -45,7 +45,7 @@ export function renderPiece(u, opts = {}) {
   const layers = { ground: [], item: [], guides: [], under: [], joins: [], stones: [], over: [], marks: [] };
 
   // подложка
-  layers.ground.push(groundSVG(u.frame.ground, bb.x0 - pm, bb.y0 - pm, bb.x1 + pm, bb.y1 + pm, eng, defs, uid, hp));
+  layers.ground.push(groundSVG(u.frame.ground === 'enamel' ? 'enamel:' + (u.frame.groundColor || 'blu') : u.frame.ground, bb.x0 - pm, bb.y0 - pm, bb.x1 + pm, bb.y1 + pm, eng, defs, uid, hp));
 
   // силуэт изделия
   // у сочетания высказываний (§5.7) силуэт одного изделия не рисуется: частей несколько
@@ -66,7 +66,7 @@ export function renderPiece(u, opts = {}) {
   for (const d of L.dividers) layers.under.push(`<path d="M${f(d.x1)},${f(d.y1)}L${f(d.x2)},${f(d.y2)}" stroke="${M.fill}" stroke-width="4" stroke-linecap="round"/><path d="M${f(d.x1)},${f(d.y1)}L${f(d.x2)},${f(d.y2)}" stroke="${M.hi}" stroke-width="1" stroke-opacity="0.6"/>`);
   for (const ins of L.insets) {
     const b = ins.bbox, m = 10;
-    layers.under.push(`<path d="M${f(b.x0 - m)},${f(b.y0 - m)}H${f(b.x1 + m)}V${f((b.y0 + b.y1) / 2)}Q${f(b.x1 + m)},${f(b.y1 + m)} ${f((b.x0 + b.x1) / 2)},${f(b.y1 + m * 1.6)}Q${f(b.x0 - m)},${f(b.y1 + m)} ${f(b.x0 - m)},${f((b.y0 + b.y1) / 2)}Z" fill="${eng ? '#fbf7ee' : groundTint(u.frame.ground)}" stroke="${M.fill}" stroke-width="3"/>`);
+    layers.under.push(`<path d="M${f(b.x0 - m)},${f(b.y0 - m)}H${f(b.x1 + m)}V${f((b.y0 + b.y1) / 2)}Q${f(b.x1 + m)},${f(b.y1 + m)} ${f((b.x0 + b.x1) / 2)},${f(b.y1 + m * 1.6)}Q${f(b.x0 - m)},${f(b.y1 + m)} ${f(b.x0 - m)},${f((b.y0 + b.y1) / 2)}Z" fill="${eng ? '#fbf7ee' : (u.frame.ground === 'enamel' ? (ENAMELS[u.frame.groundColor] || ENAMELS.blu).fill : groundTint(u.frame.ground))}" stroke="${M.fill}" stroke-width="3"/>`);
   }
   // перемена цветов: перекрёстная дуга над осью
   for (const k of L.counters) {
@@ -323,6 +323,14 @@ function groundSVG(g, x0, y0, x1, y1, eng, defs, uid, hp) {
   if (g === 'none') return '';
   const w = x1 - x0, h = y1 - y0, rx = 14;
   const R = (fill, extra = '') => `<rect x="${f(x0)}" y="${f(y0)}" width="${f(w)}" height="${f(h)}" rx="${rx}" fill="${fill}" ${extra}/>`;
+  if (g.startsWith('enamel:')) {
+    // эмаль: поле тинктуры; в гравюре — геральдическая штриховка цвета (лазурь — горизонтали)
+    const c = g.slice(7);
+    if (eng) { const h = MELODIES[c] && MELODIES[c].hatch; return R(h && h !== 'none' ? `url(#${hp}-${h})` : '#fbf7ee', 'stroke="#1a1410" stroke-width="1.2"'); }
+    const id = 'kn-gr' + uid(), fill = (ENAMELS[c] || ENAMELS.blu).fill;
+    defs.push(`<radialGradient id="${id}" cx="0.45" cy="0.4" r="0.8"><stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/><stop offset="0.6" stop-color="#ffffff" stop-opacity="0.03"/><stop offset="1" stop-color="#000000" stop-opacity="0.18"/></radialGradient>`);
+    return R(fill, 'stroke="rgba(0,0,0,0.35)" stroke-width="1"') + R(`url(#${id})`) + `<path d="M${f(x0 + 12)},${f(y0 + 9)}L${f(x0 + w * 0.35)},${f(y0 + 9)}" stroke="#fff" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round"/>`;
+  }
   if (eng) {
     const hatch = GROUND_HATCH[g];
     return R(hatch ? `url(#${hp}-${hatch})` : '#fbf7ee', 'stroke="#1a1410" stroke-width="1.2"');

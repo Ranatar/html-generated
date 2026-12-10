@@ -57,13 +57,35 @@
     none: { name: "без подложки", world: "модус возможного, сомнение, сон", gloss: "ПОТ", tone: "none", describe: "Без подложки, в воздухе" },
     wood: { name: "дерево", world: "смертное, тварное", gloss: "ТВАР", tone: "brown", describe: "На деревянном поле" },
     bone: { name: "кость", world: "смертное, тварное", gloss: "ТВАР", tone: "white", describe: "На костяном поле" },
-    mirror: { name: "зеркало", world: "обращение к адресату, второе лицо", gloss: "2", tone: "mirror", describe: "На зеркале" }
+    mirror: { name: "зеркало", world: "обращение к адресату, второе лицо", gloss: "2", tone: "mirror", describe: "На зеркале" },
+    enamel: { name: "эмаль", world: "по цвету эмали (§7.2)", gloss: "ЭМ", tone: "color", describe: "На эмалевом поле" }
   };
+  var ENAMELS = {
+    red: { fem: "красная", gen: "красной", world: "страстное, жертвенное: сказано кровью", gloss: "СТРАСТ", prefix: "Всем сердцем: ", fill: "#9a2230" },
+    orn: { fem: "оранжевая", gen: "оранжевой", world: "рассветное, пороговое: накануне", gloss: "КАНУН", prefix: "Накануне: ", fill: "#c8641e" },
+    yel: { fem: "жёлтая", gen: "жёлтой", world: "просвещённое: явленное уму", gloss: "ЯВЛ", prefix: "Ясно: ", fill: "#d8a422", tone: "gold" },
+    grn: { fem: "зелёная", gen: "зелёной", world: "чаемое: надежда, обетование", gloss: "ЧАЯН", prefix: "Чаемо: ", fill: "#1f7a50" },
+    blu: { fem: "синяя", gen: "синей", world: "должное: норма, «как должно быть» (деонтический мир)", gloss: "ДОЛЖ", prefix: "Как должно: ", fill: "#1b2b64" },
+    vio: { fem: "фиолетовая", gen: "фиолетовой", world: "обрядовое: литургическое, воздержное", gloss: "ОБРЯД", prefix: "По обряду: ", fill: "#4e2470" },
+    wht: { fem: "белая", gen: "белой", world: "чистое: невинное, нетронутое", gloss: "ЧИСТ", prefix: "Чисто: ", fill: "#ece8e0", tone: "white" },
+    blk: { fem: "чёрная", gen: "чёрной", world: "траурное: скорбь", gloss: "СКОРБ", prefix: "Скорбно: ", fill: "#141418", tone: "black" },
+    pnk: { fem: "розовая", gen: "розовой", world: "нежное: интимное, детское", gloss: "НЕЖ", prefix: "Нежно: ", fill: "#e3a0b2" },
+    brn: { fem: "коричневая", gen: "коричневой", world: "родовое: земля, память рода", gloss: "РОД", prefix: "По роду: ", fill: "#6b4528" },
+    smk: { fem: "дымчатая", gen: "дымчатой", world: "сумеречное: полусон", gloss: "СУМ", prefix: "В сумерках: ", fill: "#6a6460" },
+    irid: { fem: "переливчатая", gen: "переливчатой", world: "многозначное: переливается смыслами", gloss: "ПЕРЕЛ", prefix: "Двояко: ", fill: "#5a7aa8" }
+  };
+  function groundOf(f3) {
+    const g = GROUNDS[f3.ground];
+    if (f3.ground !== "enamel") return g;
+    const e = ENAMELS[f3.groundColor] || ENAMELS.blu;
+    return Object.assign({}, g, { name: e.fem + " эмаль", world: e.world, gloss: e.gloss, tone: e.tone || "color", describe: `На поле ${e.gen} эмали`, prefix: e.prefix });
+  }
   var GROUND_SYNONYMS = { jet: "black", "—": "none", "-": "none", "crystal-plate": "crystal" };
-  function dissolves(metal, ground) {
-    const m = METALS[metal], g = GROUNDS[ground];
+  function dissolves(metal, ground, groundColor) {
+    const m = METALS[metal], g = ground === "enamel" ? groundOf({ ground, groundColor }) : GROUNDS[ground];
     if (!m || !g) return false;
     if (m.tone === "white" && g.tone === "white") return true;
+    if (ground === "enamel" && m.tone === "gold" && g.tone === "gold") return true;
     if (m.tone === "black" && g.tone === "black") return true;
     return false;
   }
@@ -177,6 +199,8 @@
     ЦИКЛ: "цикл",
     ХИАЗМ: "перемена цветов: корень в огласовке противоположного края"
   };
+  for (const e of Object.values(ENAMELS)) GLOSS_ABBR[e.gloss] = "эмалевое поле: " + e.world;
+  GLOSS_ABBR.ЭМ = "эмалевое поле (§7.2)";
 
   // src/core/parse.js
   var GEO_OPS = { "·": "line", "⇑": "stack", "↝": "spiral" };
@@ -308,6 +332,15 @@
           const g = GROUND_SYNONYMS[val] || val;
           if (!GROUNDS[g]) this.fail(`неизвестная подложка «${val}»`, vAt, this.i);
           frame.ground = g;
+          if (this.s[this.i] === "[") {
+            const cAt = this.i;
+            this.i++;
+            const c = this.word(/^[a-z]+/);
+            if (!c || !MELODIES[c]) this.fail(`неизвестный цвет эмали «${c || ""}»`, cAt, this.i);
+            this.expect("]", "«]» после цвета эмали");
+            if (g !== "enamel") this.fail("цвет пишется только у эмалевой подложки: enamel[blu]", cAt, this.i);
+            frame.groundColor = c;
+          } else if (g === "enamel") this.fail("у эмали нужен цвет поля: enamel[blu], enamel[red]…", vAt, this.i);
         } else if (K === "METAL") {
           if (!METALS[val]) this.fail(`неизвестный металл «${val}»`, vAt, this.i);
           frame.metal = val;
@@ -539,7 +572,7 @@
   var GEO_SIGN = { line: "·", stack: "⇑", spiral: "↝" };
   function serialize(u) {
     const f3 = u.frame;
-    let s = `⟦GROUND: ${f3.ground}; METAL: ${f3.metal}`;
+    let s = `⟦GROUND: ${f3.ground}${f3.groundColor ? "[" + f3.groundColor + "]" : ""}; METAL: ${f3.metal}`;
     if (f3.item) s += `; ITEM: ${f3.item}`;
     if (f3.wear) s += `; WEAR: ${f3.wear}`;
     if (f3.motto) s += `; MOTTO: "${f3.motto.replace(/"/g, "'")}"`;
@@ -1809,9 +1842,9 @@
     {
       id: "herb",
       title: "Герб Mírë Nolmeo",
-      ref: "образец, §5.8 (1.3)",
-      note: "Центр — опал в дрожащей оправе ≈ («возможное неразрешимое»): цветной витраж вокруг алмаза — это игра опала-арлекина, а не огонь алмаза. В опале высверлены гнёзда (§5.8): в средине алмаз («бытие»), а в трёх точках, где сходятся все цвета (нули фазового портрета), — трёхцветные триллианты полихромного турмалина («переключаемая полярность»). Мягкий опал несёт и вставки, и весь герб — это законно только в ≈. Восемь коротких лучей — горный хрусталь без огранки в младшем ранге [3]: лучи не доходят до края, как и отказ от притязаний на королевский ранг. Восемь самоцветов ранга [2] стоят парами противоположностей: сапфир — солнечный камень (должное и явленная радость), аметист — изумруд (воздержность и рост), морион — хрусталь (затенённая и прозрачная передача), рубин — аквамарин («я» и даль). По краю — восемь лунных кабошонов [4] («возможное», сон). Орбиты розетки идут изнутри наружу в порядке записи. Металл — серебро (сослагательное, рефлексия), поле — чёрное. Звёзды по углам — металлический орнамент, не словокамни.",
-      text: "⟦GROUND: black; METAL: Ag⟧ OPA.cab≈{bez}[1] ⊚(DIA.bri{bez}[3], TUW.fac{flu}[4], TUW.fac{flu}[4], TUW.fac{flu}[4]) ⊙ {" + [
+      ref: "образец, §5.8 (1.3), §7.2 (1.4)",
+      note: "Центр — опал в дрожащей оправе ≈ («возможное неразрешимое»): цветной витраж вокруг алмаза — это игра опала-арлекина, а не огонь алмаза. В опале высверлены гнёзда (§5.8): в средине алмаз («бытие»), а в трёх точках, где сходятся все цвета (нули фазового портрета), — трёхцветные триллианты полихромного турмалина («переключаемая полярность»). Мягкий опал несёт и вставки, и весь герб — это законно только в ≈. Восемь коротких лучей — горный хрусталь без огранки в младшем ранге [3]: лучи не доходят до края, как и отказ от притязаний на королевский ранг. Восемь самоцветов ранга [2] стоят парами противоположностей: сапфир — солнечный камень (должное и явленная радость), аметист — изумруд (воздержность и рост), морион — хрусталь (затенённая и прозрачная передача), рубин — аквамарин («я» и даль). По краю — восемь лунных кабошонов [4] («возможное», сон). Орбиты розетки идут изнутри наружу в порядке записи. Поле — синяя эмаль (§7.2, версия 1.4): мир должного, «как должно быть»; металл — серебро (сослагательное, рефлексия): «как должно бы быть». Чёрный ромб вокруг круглого поля — с верёвочной каймой и звёздами по углам — оформление вне поля, не словокамни.",
+      text: "⟦GROUND: enamel[blu]; METAL: Ag⟧ OPA.cab≈{bez}[1] ⊚(DIA.bri{bez}[3], TUW.fac{flu}[4], TUW.fac{flu}[4], TUW.fac{flu}[4]) ⊙ {" + [
         ...Array(8).fill("CRY.raw{flu}[3]"),
         "SAP.fac{bez}[2]",
         "AME.fac{bez}[2]",
@@ -1823,7 +1856,7 @@
         "AQU.fac{bez}[2]",
         ...Array(8).fill("MOO.cab{bez}[4]")
       ].join(", ") + "}",
-      translation: "Есть неразрешимое — может быть, — и в нём бытие и три точки, где переключается полярность; от него, не достигая края, прозрачные лучи; вокруг — должное и радость, воздержность и рост, тень и прозрачность, я и даль; а по самому краю — восемь возможных снов."
+      translation: "Как должно бы быть: есть неразрешимое — может быть, — и в нём бытие и три точки, где переключается полярность; от него, не достигая края, прозрачные лучи; вокруг — должное и радость, воздержность и рост, тень и прозрачность, я и даль; а по самому краю — восемь возможных снов."
     },
     // Образцы версии 1.2 (§5.6, §5.7, §7.1)
     {
@@ -2028,10 +2061,10 @@
         if (e && e.cleavage === "perfect") add("assemble", "drop-cleavage", `${e.name} со спайностью расколется под каплей «!»`, [last.id], "§1.8");
       }
     }
-    if (dissolves(u.frame.metal, u.frame.ground)) {
+    if (dissolves(u.frame.metal, u.frame.ground, u.frame.groundColor)) {
       const vids = info.vertex.map((s) => s.id);
-      if (vids.length && info.hypotactic) add("marked", "enquerre", `Оправа вершины растворяется: ${METALS[u.frame.metal].name} на поле «${GROUNDS[u.frame.ground].name}». Изделие для расспросов — оно спрашивает адресата «почему?»`, vids, "§6.5");
-      else add("marked", "dissolve", `${cap(METALS[u.frame.metal].name)} сливается с полем «${GROUNDS[u.frame.ground].name}»: оправы немы, падеж и тема-рема читаются как намёк`, [], "§6.5");
+      if (vids.length && info.hypotactic) add("marked", "enquerre", `Оправа вершины растворяется: ${METALS[u.frame.metal].name} на поле «${groundOf(u.frame).name}». Изделие для расспросов — оно спрашивает адресата «почему?»`, vids, "§6.5");
+      else add("marked", "dissolve", `${cap(METALS[u.frame.metal].name)} сливается с полем «${groundOf(u.frame).name}»: оправы немы, падеж и тема-рема читаются как намёк`, [], "§6.5");
     }
     if (u.frame.ground === "gold") {
       const v = info.vertex.find((s) => LEX[s.mat] && LEX[s.mat].optic === "transparent" && LEX[s.mat].melody === "wht");
@@ -2115,7 +2148,7 @@
   function read(u, opts2 = {}) {
     const info = opts2.info || analyze(u);
     const f3 = u.frame;
-    const G2 = GROUNDS[f3.ground], M = METALS[f3.metal];
+    const G2 = groundOf(f3), M = METALS[f3.metal];
     const steps = [];
     const stones = info.stones.filter((r) => r.ctx.role !== "cadence");
     steps.push({
@@ -2162,7 +2195,7 @@
     steps.push({ n: 7, title: "Огранки и цвета", ids: stones.map((r) => r.stone.id), text: cutTexts.join(". ") + "." });
     const gloss = stones.map((r) => glossStone(r, info, opts2, u));
     const dir = u.anchor === "↥" && hasStack ? "читать снизу вверх" : u.anchor ? "читать от якоря" : "вне времени";
-    const frameGloss = `GROUND=${f3.ground} → ${G2.gloss} ; METAL=${f3.metal} → ${M.gloss} ; ${dir}`;
+    const frameGloss = `GROUND=${f3.ground}${f3.groundColor ? "[" + f3.groundColor + "]" : ""} → ${G2.gloss} ; METAL=${f3.metal} → ${M.gloss} ; ${dir}`;
     steps.push({ n: 8, title: "Глосс", ids: [], text: gloss.map((g) => g.gloss).join("  ") });
     const prag = pragmatics(u, info, opts2);
     const cadRec = info.stones.find((r) => r.ctx.role === "cadence");
@@ -2232,7 +2265,7 @@
   }
   function pragmatics(u, info, opts2 = {}) {
     const f3 = u.frame, stones = info.stones.filter((r) => r.ctx.role !== "cadence").map((r) => r.stone);
-    const G2 = GROUNDS[f3.ground], M = METALS[f3.metal];
+    const G2 = groundOf(f3), M = METALS[f3.metal];
     const persons = /* @__PURE__ */ new Set();
     if (f3.ground === "mirror") persons.add(2);
     for (const s of stones) {
@@ -2305,7 +2338,7 @@
   function describe(u, info = analyze(u)) {
     const f3 = u.frame;
     const head = [];
-    head.push(`${GROUNDS[f3.ground].describe}, ${METALS[f3.metal].describe}`);
+    head.push(`${groundOf(f3).describe}, ${METALS[f3.metal].describe}`);
     if (f3.item) head.push(ITEMS[f3.item].name);
     if (f3.wear) head.push("носится " + WEAR[f3.wear].name);
     if (f3.case) head.push(CASES[f3.case].describe);
@@ -2389,7 +2422,7 @@
     const info = opts2.info || analyze(u);
     const ctx = { info, opts: opts2 };
     let body = T(u.body, "nom", ctx);
-    let pre = GROUND_PREFIX[u.frame.ground] + METAL_PREFIX[u.frame.metal];
+    let pre = (u.frame.ground === "enamel" ? groundOf(u.frame).prefix : GROUND_PREFIX[u.frame.ground]) + METAL_PREFIX[u.frame.metal];
     let s = pre ? pre + body : cap4(body);
     s = cap4(s);
     const question = /\?$/.test(s);
@@ -3700,7 +3733,7 @@
     const hp = pre + "h";
     const ro = Object.assign({}, opts2, { uid: uid2, hatch: hp });
     const M = metalPaint(u.frame.metal, eng, hp);
-    const mute = dissolves(u.frame.metal, u.frame.ground);
+    const mute = dissolves(u.frame.metal, u.frame.ground, u.frame.groundColor);
     const issueIds = { assemble: /* @__PURE__ */ new Set(), apophatic: /* @__PURE__ */ new Set() };
     for (const is of opts2.issues || []) if (issueIds[is.level]) is.ids.forEach((id) => issueIds[is.level].add(id));
     const bb = L2.bbox;
@@ -3714,7 +3747,7 @@
     const W = x1 - x0, H = y1 - y0;
     const defs = [eng ? hatchDefs(hp) : ""];
     const layers = { ground: [], item: [], guides: [], under: [], joins: [], stones: [], over: [], marks: [] };
-    layers.ground.push(groundSVG(u.frame.ground, bb.x0 - pm, bb.y0 - pm, bb.x1 + pm, bb.y1 + pm, eng, defs, uid2, hp));
+    layers.ground.push(groundSVG(u.frame.ground === "enamel" ? "enamel:" + (u.frame.groundColor || "blu") : u.frame.ground, bb.x0 - pm, bb.y0 - pm, bb.x1 + pm, bb.y1 + pm, eng, defs, uid2, hp));
     if (u.body.type !== "marshal") layers.item.push(itemSVG(u.frame.item, bb, M, eng, hang));
     for (const rg of L2.rings) {
       if (rg.kind === "ring") layers.under.push(`<circle cx="${f2(rg.x)}" cy="${f2(rg.y)}" r="${f2(rg.R)}" fill="none" stroke="${M.fill}" stroke-width="3.2"/><circle cx="${f2(rg.x)}" cy="${f2(rg.y)}" r="${f2(rg.R)}" fill="none" stroke="${M.hi}" stroke-width="0.8" stroke-opacity="0.8"/>`);
@@ -3729,7 +3762,7 @@
     for (const d of L2.dividers) layers.under.push(`<path d="M${f2(d.x1)},${f2(d.y1)}L${f2(d.x2)},${f2(d.y2)}" stroke="${M.fill}" stroke-width="4" stroke-linecap="round"/><path d="M${f2(d.x1)},${f2(d.y1)}L${f2(d.x2)},${f2(d.y2)}" stroke="${M.hi}" stroke-width="1" stroke-opacity="0.6"/>`);
     for (const ins of L2.insets) {
       const b = ins.bbox, m = 10;
-      layers.under.push(`<path d="M${f2(b.x0 - m)},${f2(b.y0 - m)}H${f2(b.x1 + m)}V${f2((b.y0 + b.y1) / 2)}Q${f2(b.x1 + m)},${f2(b.y1 + m)} ${f2((b.x0 + b.x1) / 2)},${f2(b.y1 + m * 1.6)}Q${f2(b.x0 - m)},${f2(b.y1 + m)} ${f2(b.x0 - m)},${f2((b.y0 + b.y1) / 2)}Z" fill="${eng ? "#fbf7ee" : groundTint(u.frame.ground)}" stroke="${M.fill}" stroke-width="3"/>`);
+      layers.under.push(`<path d="M${f2(b.x0 - m)},${f2(b.y0 - m)}H${f2(b.x1 + m)}V${f2((b.y0 + b.y1) / 2)}Q${f2(b.x1 + m)},${f2(b.y1 + m)} ${f2((b.x0 + b.x1) / 2)},${f2(b.y1 + m * 1.6)}Q${f2(b.x0 - m)},${f2(b.y1 + m)} ${f2(b.x0 - m)},${f2((b.y0 + b.y1) / 2)}Z" fill="${eng ? "#fbf7ee" : u.frame.ground === "enamel" ? (ENAMELS[u.frame.groundColor] || ENAMELS.blu).fill : groundTint(u.frame.ground)}" stroke="${M.fill}" stroke-width="3"/>`);
     }
     for (const k of L2.counters) {
       const mx = (k.x1 + k.x2) / 2;
@@ -4018,6 +4051,16 @@
     if (g === "none") return "";
     const w = x1 - x0, h = y1 - y0, rx = 14;
     const R2 = (fill, extra = "") => `<rect x="${f2(x0)}" y="${f2(y0)}" width="${f2(w)}" height="${f2(h)}" rx="${rx}" fill="${fill}" ${extra}/>`;
+    if (g.startsWith("enamel:")) {
+      const c = g.slice(7);
+      if (eng) {
+        const h2 = MELODIES[c] && MELODIES[c].hatch;
+        return R2(h2 && h2 !== "none" ? `url(#${hp}-${h2})` : "#fbf7ee", 'stroke="#1a1410" stroke-width="1.2"');
+      }
+      const id2 = "kn-gr" + uid2(), fill = (ENAMELS[c] || ENAMELS.blu).fill;
+      defs.push(`<radialGradient id="${id2}" cx="0.45" cy="0.4" r="0.8"><stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/><stop offset="0.6" stop-color="#ffffff" stop-opacity="0.03"/><stop offset="1" stop-color="#000000" stop-opacity="0.18"/></radialGradient>`);
+      return R2(fill, 'stroke="rgba(0,0,0,0.35)" stroke-width="1"') + R2(`url(#${id2})`) + `<path d="M${f2(x0 + 12)},${f2(y0 + 9)}L${f2(x0 + w * 0.35)},${f2(y0 + 9)}" stroke="#fff" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round"/>`;
+    }
     if (eng) {
       const hatch = GROUND_HATCH[g];
       return R2(hatch ? `url(#${hp}-${hatch})` : "#fbf7ee", 'stroke="#1a1410" stroke-width="1.2"');
@@ -4216,7 +4259,7 @@
     const f3 = u.frame;
     const sel = (name, val, entries, empty) => `<select data-frame="${name}">${empty ? `<option value="">${empty}</option>` : ""}${entries.map(([k, v]) => `<option value="${k}"${k === val ? " selected" : ""}>${esc(v)}</option>`).join("")}</select>`;
     return [
-      `<label>подложка ${sel("ground", f3.ground, Object.entries(GROUNDS).map(([k, g]) => [k, g.name]))}</label>`,
+      `<label>подложка ${sel("ground", f3.ground, Object.entries(GROUNDS).map(([k, g]) => [k, g.name]))}</label>` + (f3.ground === "enamel" ? ` <label>цвет эмали ${sel("groundColor", f3.groundColor || "blu", Object.entries(ENAMELS).map(([k, e]) => [k, `${e.fem} — ${e.world.split(":")[0]}`]))}</label>` : ""),
       `<label>металл ${sel("metal", f3.metal, Object.entries(METALS).map(([k, m]) => [k, `${m.name} — ${m.mood}`]))}</label>`,
       `<label>изделие ${sel("item", f3.item || "", Object.entries(ITEMS).map(([k, i]) => [k, i.name]), "—")}</label>`,
       `<label>носить ${sel("wear", f3.wear || "", Object.entries(WEAR).map(([k, w]) => [k, w.name]), "—")}</label>`,
@@ -4411,7 +4454,7 @@
     const idioms = IDIOMS.map((i) => card(i, opts2, (r) => `
     <p class="tr">${idiomMode2[i.id] === "literal" ? "Пословно: " + esc(r.translation) : esc(i.meaning)}</p>
     <div class="seg small" role="group"><button data-idiom="${i.id}" data-way="idiom" aria-pressed="${idiomMode2[i.id] !== "literal"}">идиоматически</button><button data-idiom="${i.id}" data-way="literal" aria-pressed="${idiomMode2[i.id] === "literal"}">пословно</button></div>`)).join("");
-    return `<h2>Образцовые тексты</h2><p class="lead">Пять текстов спецификации (§11), герб Mírë Nolmeo и четыре образца версии 1.2 (хиазм, союз, родословная, притязание) — по грамматике Camena 1.3; в гербе центр — опал с гнёздами (§5.8, версия 1.3).</p><div class="cards">${samples}</div>
+    return `<h2>Образцовые тексты</h2><p class="lead">Пять текстов спецификации (§11), герб Mírë Nolmeo и четыре образца версии 1.2 (хиазм, союз, родословная, притязание) — по грамматике Camena 1.4; в гербе центр — опал с гнёздами (§5.8), поле — синяя эмаль (§7.2).</p><div class="cards">${samples}</div>
   <h2 style="margin-top:22px">Идиомы</h2><p class="lead">Застывшие композиции (§9.5): их значение не складывается из значений камней. Малый каденционный знак делает идиому «своей», не разрушая её (§9.6).</p><div class="cards">${idioms}</div>`;
   }
   function apoHTML(opts2, opened) {
@@ -4614,7 +4657,7 @@
     const tris = stlTriangles(u, result2);
     const buf = new ArrayBuffer(84 + tris.length * 50);
     const dv = new DataView(buf);
-    const head = "Kamena relief (Camena 1.3)";
+    const head = "Kamena relief (Camena 1.4)";
     for (let i = 0; i < 80; i++) dv.setUint8(i, i < head.length ? head.charCodeAt(i) : 32);
     dv.setUint32(80, tris.length, true);
     let o = 84;
@@ -5125,7 +5168,7 @@ void main(){
   function buildScene(u, result2, opts2) {
     const L2 = layout(u, result2.info);
     const S = 1 / 40;
-    const out = { gems: [], tubes: [], loops: [], tori: [], boxes: [], shields: [], plate: null, ground: u.frame.ground, metal: u.frame.metal, caseKind: u.frame.case || null, motto: u.frame.motto || null, pendant: u.anchor === "↥", bail: null };
+    const out = { gems: [], tubes: [], loops: [], tori: [], boxes: [], shields: [], plate: null, ground: u.frame.ground, groundColor: u.frame.groundColor || null, metal: u.frame.metal, caseKind: u.frame.case || null, motto: u.frame.motto || null, pendant: u.anchor === "↥", bail: null };
     if (opts2.view === "stone") {
       const pick2 = L2.stones.find((s) => s.st.id === opts2.selected) || L2.stones.slice().sort((a, b) => b.r - a.r)[0];
       if (pick2) out.gems.push(gemOf(pick2.st, 0, 0, 1, opts2));
@@ -5510,6 +5553,7 @@ void main(){
       if (sc.ground === "black") Object.assign(params, { roughness: 0.7, envMapIntensity: 0.35 });
       if (sc.ground === "nacre") Object.assign(params, { roughness: 0.25 });
       if (sc.ground === "crystal") Object.assign(params, { transparent: true, opacity: 0.45, roughness: 0.05 });
+      if (sc.ground === "enamel") Object.assign(params, { map: null, color: lin((ENAMELS[sc.groundColor] || ENAMELS.blu).fill), roughness: 0.12, metalness: 0, envMapIntensity: 0.8 });
       const plate = new THREE.Mesh(new THREE.BoxGeometry(px1 - px0, py1 - py0, 0.08), new THREE.MeshStandardMaterial(params));
       plate.position.set((px0 + px1) / 2, (py0 + py1) / 2, -0.04);
       root.add(plate);
@@ -6055,6 +6099,7 @@ void main(){
       const v = k === "motto" ? e.target.value.replace(/"/g, "'").trim() || null : e.target.value || null;
       if (k === "anchor") edit((u) => setAnchor(u, v));
       else if (k === "terminator") edit((u) => setTerminator(u, v));
+      else if (k === "ground") edit((u) => setFrame(u, v === "enamel" ? { ground: v, groundColor: u.frame.groundColor || "blu" } : { ground: v, groundColor: null }));
       else edit((u) => setFrame(u, { [k]: v }));
     });
     $("#inspector").addEventListener("click", (e) => {
@@ -6365,7 +6410,7 @@ void main(){
   function start() {
     state.theme = loadPref("theme", "night");
     state.light = loadPref("light", "day");
-    $("#ver").textContent = "Camena 1.3";
+    $("#ver").textContent = "Camena 1.4";
     wire();
     renderTray();
     onChange(renderAll);
