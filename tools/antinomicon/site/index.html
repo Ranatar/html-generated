@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Антиномикон — параконсистентная машина</title>
+<meta name="description" content="Машина для рассуждения в противоречивых теориях: LP, FDE, K3, RM3, LPm, C1, D2, катушкоти, порция и просачивание. Что следует, когда противоречие уже есть.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Ccircle r='8' fill='%23121633' stroke='%23d9b25a' stroke-width='1.2'/%3E%3Cpath d='M0-8A8 8 0 0 0 0 8Z' fill='%23d9b25a'/%3E%3Cpath d='M0-8A8 8 0 0 1 0 8Z' fill='%23aab4c8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="theme-night">
+<header class="top">
+  <div class="brand"><span class="brand-sign" aria-hidden="true"></span><h1>Антиномикон <small>параконсистентная машина</small></h1></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-mode="dossier" aria-selected="true">Досье</button>
+    <button role="tab" data-mode="atlas" aria-selected="false">Атлас правил</button>
+    <button role="tab" data-mode="matrix" aria-selected="false">Своя логика</button>
+    <button role="tab" data-mode="cases" aria-selected="false">Казусы</button>
+    <button role="tab" data-mode="puzzles" aria-selected="false">Загадки</button>
+  </nav>
+  <div class="top-tools">
+    <button id="linkBtn" class="tool" title="Скопировать ссылку на досье">⎘ ссылка</button>
+    <button id="themeBtn" class="tool" title="Тема: ночь / гравюра">☾</button>
+    <button id="helpBtn" class="tool" title="Как читать">?</button>
+  </div>
+</header>
+
+<main id="dossier" class="mode dossier">
+  <aside class="left" id="left"></aside>
+  <section class="center">
+    <div class="view-bar" id="viewBar"></div>
+    <div class="field" id="field"></div>
+    <p class="field-note" id="fieldNote"></p>
+  </section>
+  <aside class="right" id="right"></aside>
+</main>
+<main id="atlas" class="mode doc" hidden></main>
+<main id="matrix" class="mode doc" hidden></main>
+<main id="cases" class="mode doc" hidden></main>
+<main id="puzzles" class="mode doc" hidden></main>
+
+<div class="modal" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal-card">
+    <button class="modal-x" data-close aria-label="Закрыть">×</button>
+    <h2 id="helpTitle">Как читать Антиномикон</h2>
+    <div id="helpBody"></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

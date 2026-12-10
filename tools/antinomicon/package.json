@@ -1,0 +1,18 @@
+{
+  "name": "antinomicon",
+  "version": "1.0.0",
+  "description": "Антиномикон — параконсистентная машина",
+  "private": true,
+  "type": "module",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "compat": "eslint --no-eslintrc -c compat.eslintrc.json src --ext .js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "eslint": "^8.57.0",
+    "eslint-plugin-compat": "^4.2.0"
+  }
+}

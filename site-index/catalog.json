@@ -1665,6 +1665,29 @@
           "status": "variant"
         },
         {
+          "path": "tools/antinomicon.html",
+          "title": "Антиномикон — параконсистентная машина",
+          "desc": "Что следует, когда противоречие уже есть: досье теории, свидетелей или отсеков — и вердикты одиннадцати логик (LP, FDE, K3, RM3, LPm, LFI1, C1, D2, катушкоти…) с контрпримерами на решётке значений, небом следствий и таблицами Приста. Атлас правил, своя логика, казусы, загадки.",
+          "tags": [
+            "логика",
+            "интерактив"
+          ],
+          "era": "unimaginable",
+          "kind": "tool"
+        },
+        {
+          "path": "tools/antinomicon/site/index.html",
+          "title": "Антиномикон, файлами",
+          "desc": "Та же машина с исходниками ядра, данными и тестами.",
+          "tags": [
+            "логика",
+            "проект"
+          ],
+          "era": "unimaginable",
+          "kind": "tool",
+          "status": "variant"
+        },
+        {
           "path": "tools/russian_generator.html",
           "title": "Генератор русских предложений",
           "desc": "С причастиями, деепричастиями и всеми грамматическими категориями.",
@@ -2181,6 +2204,22 @@
     [
       "kamena.html",
       "kamena/site/index.html"
+    ],
+    [
+      "antinomicon.html",
+      "kamena.html"
+    ],
+    [
+      "antinomicon.html",
+      "dialectica.html"
+    ],
+    [
+      "antinomicon.html",
+      "synaisthematic.html"
+    ],
+    [
+      "antinomicon.html",
+      "antinomicon/site/index.html"
     ]
   ]
 }
