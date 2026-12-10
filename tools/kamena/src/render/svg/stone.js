@@ -81,7 +81,7 @@ export function stoneSVG(st, x, y, r, opts) {
   const uid = opts.uid();
   const eng = opts.theme === 'engraving';
   const mel = melodyOf(st) || (lexeme(st, opts).axis ? 'irid' : 'wht');
-  const fill = (c) => eng ? `url(#kn-h-${MELODIES[mel] ? MELODIES[mel].hatch : 'none'})` : c;
+  const fill = (c) => eng ? `url(#${opts.hatch || 'kn-h'}-${MELODIES[mel] ? MELODIES[mel].hatch : 'none'})` : c;
   const line = eng ? '#1a1410' : (e && e.optic === 'opaque' && P.base < '#606060' ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.82)');
   const lw = f(Math.max(0.6, r * 0.035));
   const flip = st.orient.flip === '↓';
@@ -276,8 +276,8 @@ function effectSVG(st, e, r, P, opts) {
 }
 
 // Узоры штриховки для темы «гравюра» (система Петра Санты, §7 плана) — вставляются в <defs> один раз.
-export function hatchDefs() {
-  const P = (id, body, w = 6, h = 6) => `<pattern id="kn-h-${id}" patternUnits="userSpaceOnUse" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#fbf7ee"/>${body}</pattern>`;
+export function hatchDefs(prefix = 'kn-h') {
+  const P = (id, body, w = 6, h = 6) => `<pattern id="${prefix}-${id}" patternUnits="userSpaceOnUse" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#fbf7ee"/>${body}</pattern>`;
   const s = 'stroke="#1a1410" stroke-width="0.7"';
   return [
     P('vertical', `<path d="M3,0V6" ${s}/>`),

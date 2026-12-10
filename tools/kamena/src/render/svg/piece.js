@@ -21,8 +21,9 @@ export function renderPiece(u, opts = {}) {
   let n = 0;
   const pre = opts.idPrefix || 'k';
   const uid = () => pre + (++n);
-  const ro = Object.assign({}, opts, { uid });
-  const M = metalPaint(u.frame.metal, eng);
+  const hp = pre + 'h';  // свои узоры штриховки у каждого рисунка: узоры из скрытого SVG браузер не применяет
+  const ro = Object.assign({}, opts, { uid, hatch: hp });
+  const M = metalPaint(u.frame.metal, eng, hp);
   const mute = dissolves(u.frame.metal, u.frame.ground);
   const issueIds = { assemble: new Set(), apophatic: new Set() };
   for (const is of opts.issues || []) if (issueIds[is.level]) is.ids.forEach(id => issueIds[is.level].add(id));
@@ -35,11 +36,11 @@ export function renderPiece(u, opts = {}) {
   const x0 = bb.x0 - PAD - extraLeft, y0 = bb.y0 - PAD - extraTop, x1 = bb.x1 + PAD + (u.terminator === '⟐' ? 26 : 0), y1 = bb.y1 + PAD + extraBottom;
   const W = x1 - x0, H = y1 - y0;
 
-  const defs = [eng ? hatchDefs() : ''];
+  const defs = [eng ? hatchDefs(hp) : ''];
   const layers = { ground: [], item: [], guides: [], under: [], joins: [], stones: [], over: [], marks: [] };
 
   // подложка
-  layers.ground.push(groundSVG(u.frame.ground, bb.x0 - PAD * 0.7, bb.y0 - PAD * 0.7, bb.x1 + PAD * 0.7, bb.y1 + PAD * 0.7, eng, defs, uid));
+  layers.ground.push(groundSVG(u.frame.ground, bb.x0 - PAD * 0.7, bb.y0 - PAD * 0.7, bb.x1 + PAD * 0.7, bb.y1 + PAD * 0.7, eng, defs, uid, hp));
 
   // силуэт изделия
   layers.item.push(itemSVG(u.frame.item, bb, M, eng));
@@ -121,9 +122,9 @@ export function renderPiece(u, opts = {}) {
   };
 }
 
-function metalPaint(metal, eng) {
+function metalPaint(metal, eng, hp) {
   const m = METALS[metal];
-  if (eng) return { fill: `url(#kn-h-${METAL_HATCH[metal]})`, hi: '#1a1410', deep: '#1a1410', stroke: '#1a1410', plain: '#1a1410' };
+  if (eng) return { fill: `url(#${hp}-${METAL_HATCH[metal]})`, hi: '#1a1410', deep: '#1a1410', stroke: '#1a1410', plain: '#1a1410' };
   return { fill: m.color, hi: m.hi, deep: m.deep, stroke: m.deep, plain: m.color };
 }
 
@@ -250,13 +251,13 @@ function itemSVG(item, bb, M, eng) {
   return '';
 }
 
-function groundSVG(g, x0, y0, x1, y1, eng, defs, uid) {
+function groundSVG(g, x0, y0, x1, y1, eng, defs, uid, hp) {
   if (g === 'none') return '';
   const w = x1 - x0, h = y1 - y0, rx = 14;
   const R = (fill, extra = '') => `<rect x="${f(x0)}" y="${f(y0)}" width="${f(w)}" height="${f(h)}" rx="${rx}" fill="${fill}" ${extra}/>`;
   if (eng) {
     const hatch = GROUND_HATCH[g];
-    return R(hatch ? `url(#kn-h-${hatch})` : '#fbf7ee', 'stroke="#1a1410" stroke-width="1.2"');
+    return R(hatch ? `url(#${hp}-${hatch})` : '#fbf7ee', 'stroke="#1a1410" stroke-width="1.2"');
   }
   const id = 'kn-gr' + uid();
   switch (g) {

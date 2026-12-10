@@ -3093,7 +3093,7 @@
     const uid2 = opts2.uid();
     const eng = opts2.theme === "engraving";
     const mel = melodyOf(st) || (lexeme(st, opts2).axis ? "irid" : "wht");
-    const fill = (c) => eng ? `url(#kn-h-${MELODIES[mel] ? MELODIES[mel].hatch : "none"})` : c;
+    const fill = (c) => eng ? `url(#${opts2.hatch || "kn-h"}-${MELODIES[mel] ? MELODIES[mel].hatch : "none"})` : c;
     const line = eng ? "#1a1410" : e && e.optic === "opaque" && P.base < "#606060" ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.82)";
     const lw = f(Math.max(0.6, r * 0.035));
     const flip = st.orient.flip === "↓";
@@ -3309,8 +3309,8 @@
         return "";
     }
   }
-  function hatchDefs() {
-    const P = (id, body, w = 6, h = 6) => `<pattern id="kn-h-${id}" patternUnits="userSpaceOnUse" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#fbf7ee"/>${body}</pattern>`;
+  function hatchDefs(prefix = "kn-h") {
+    const P = (id, body, w = 6, h = 6) => `<pattern id="${prefix}-${id}" patternUnits="userSpaceOnUse" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#fbf7ee"/>${body}</pattern>`;
     const s = 'stroke="#1a1410" stroke-width="0.7"';
     return [
       P("vertical", `<path d="M3,0V6" ${s}/>`),
@@ -3340,8 +3340,9 @@
     let n = 0;
     const pre = opts2.idPrefix || "k";
     const uid2 = () => pre + ++n;
-    const ro = Object.assign({}, opts2, { uid: uid2 });
-    const M = metalPaint(u.frame.metal, eng);
+    const hp = pre + "h";
+    const ro = Object.assign({}, opts2, { uid: uid2, hatch: hp });
+    const M = metalPaint(u.frame.metal, eng, hp);
     const mute = dissolves(u.frame.metal, u.frame.ground);
     const issueIds = { assemble: /* @__PURE__ */ new Set(), apophatic: /* @__PURE__ */ new Set() };
     for (const is of opts2.issues || []) if (issueIds[is.level]) is.ids.forEach((id) => issueIds[is.level].add(id));
@@ -3351,9 +3352,9 @@
     const extraLeft = u.anchor === "⟐" || u.terminator === "⟐" ? 26 : 0;
     const x0 = bb.x0 - PAD - extraLeft, y0 = bb.y0 - PAD - extraTop, x1 = bb.x1 + PAD + (u.terminator === "⟐" ? 26 : 0), y1 = bb.y1 + PAD + extraBottom;
     const W = x1 - x0, H = y1 - y0;
-    const defs = [eng ? hatchDefs() : ""];
+    const defs = [eng ? hatchDefs(hp) : ""];
     const layers = { ground: [], item: [], guides: [], under: [], joins: [], stones: [], over: [], marks: [] };
-    layers.ground.push(groundSVG(u.frame.ground, bb.x0 - PAD * 0.7, bb.y0 - PAD * 0.7, bb.x1 + PAD * 0.7, bb.y1 + PAD * 0.7, eng, defs, uid2));
+    layers.ground.push(groundSVG(u.frame.ground, bb.x0 - PAD * 0.7, bb.y0 - PAD * 0.7, bb.x1 + PAD * 0.7, bb.y1 + PAD * 0.7, eng, defs, uid2, hp));
     layers.item.push(itemSVG(u.frame.item, bb, M, eng));
     for (const rg of L2.rings) {
       if (rg.kind === "ring") layers.under.push(`<circle cx="${f2(rg.x)}" cy="${f2(rg.y)}" r="${f2(rg.R)}" fill="none" stroke="${M.fill}" stroke-width="3.2"/><circle cx="${f2(rg.x)}" cy="${f2(rg.y)}" r="${f2(rg.R)}" fill="none" stroke="${M.hi}" stroke-width="0.8" stroke-opacity="0.8"/>`);
@@ -3421,9 +3422,9 @@
       viewBox: [x0, y0, W, H]
     };
   }
-  function metalPaint(metal, eng) {
+  function metalPaint(metal, eng, hp) {
     const m = METALS[metal];
-    if (eng) return { fill: `url(#kn-h-${METAL_HATCH[metal]})`, hi: "#1a1410", deep: "#1a1410", stroke: "#1a1410", plain: "#1a1410" };
+    if (eng) return { fill: `url(#${hp}-${METAL_HATCH[metal]})`, hi: "#1a1410", deep: "#1a1410", stroke: "#1a1410", plain: "#1a1410" };
     return { fill: m.color, hi: m.hi, deep: m.deep, stroke: m.deep, plain: m.color };
   }
   function stoneInset(setting) {
@@ -3562,13 +3563,13 @@
     }
     return "";
   }
-  function groundSVG(g, x0, y0, x1, y1, eng, defs, uid2) {
+  function groundSVG(g, x0, y0, x1, y1, eng, defs, uid2, hp) {
     if (g === "none") return "";
     const w = x1 - x0, h = y1 - y0, rx = 14;
     const R = (fill, extra = "") => `<rect x="${f2(x0)}" y="${f2(y0)}" width="${f2(w)}" height="${f2(h)}" rx="${rx}" fill="${fill}" ${extra}/>`;
     if (eng) {
       const hatch = GROUND_HATCH[g];
-      return R(hatch ? `url(#kn-h-${hatch})` : "#fbf7ee", 'stroke="#1a1410" stroke-width="1.2"');
+      return R(hatch ? `url(#${hp}-${hatch})` : "#fbf7ee", 'stroke="#1a1410" stroke-width="1.2"');
     }
     const id = "kn-gr" + uid2();
     switch (g) {
