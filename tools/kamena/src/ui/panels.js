@@ -66,7 +66,10 @@ export function inspectorHTML(u, id, opts, issues) {
   const myIssues = (issues || []).filter(i => i.ids.includes(st.id));
   const btn = (attr, val, label, on, dis, title) => `<button data-${attr}="${esc(val)}"${on ? ' class="on"' : ''}${dis ? ' disabled' : ''}${title ? ` title="${esc(title)}"` : ''}>${label}</button>`;
   const cutBtns = Object.keys(CUTS).map(c => btn('cut', c, CUTS[c].name, st.cut === c, !e.cuts.includes(c), e.cuts.includes(c) ? `${CUTS[c].pos}; ${CUTS[c].aspect}` : `${e.name} так не режут (§4.5)`)).join('');
-  const setBtns = Object.keys(SETTINGS).map(s => btn('setting', s, SETTINGS[s].name, st.setting === s, false, SETTINGS[s].meaning)).join('');
+  const guest = h.key === 'inlays', cadence = h.key === 'cadence';
+  const GUEST_SETTINGS = ['flu', 'bez', 'pra'];
+  const setBtns = Object.keys(SETTINGS).map(s => btn('setting', s, SETTINGS[s].name, st.setting === s, guest && !GUEST_SETTINGS.includes(s), guest && !GUEST_SETTINGS.includes(s) ? 'в гнезде камня — только заподлицо, глухая или крапановая оправа (§5.8)' : SETTINGS[s].meaning)).join('');
+  const role = guest ? `<div class="mean">Вставка в гнезде: ${esc((LEX[h.parent.mat] || {}).name || h.parent.mat)} — носитель (§5.8)</div>` : cadence ? '<div class="mean">Каденционный знак (§9.6)</div>' : '';
   const pleo = e.pleo ? ['a', 'b', 'c'].filter(a => e.pleo[a]).map(a => btn('axis', a, '↺' + a, st.orient.axis === a, false, e.pleo[a].gloss.replace(/-/g, ' '))).join('') + btn('axis', '', 'нет', !st.orient.axis) : '';
   const colors = e.colors ? e.colors.map(c => btn('color', c, `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${colorDot(c)}"></i> ${MELODIES[c].name}`, st.color === c, false, MELODIES[c].melody + ': ' + MELODIES[c].meaning)).join('') : '';
   const rankOpts = ['', 1, 2, 3, 4, 5].map(r => `<option value="${r}"${(st.rank == null ? '' : st.rank) === r ? ' selected' : ''}>${r === '' ? 'по соседям' : r}</option>`).join('');
@@ -74,6 +77,7 @@ export function inspectorHTML(u, id, opts, issues) {
   return `
   <div class="insp-title">${miniStone(st.mat, opts, 40, { cut: st.cut, color: st.color, orient: st.orient })}<div><b>${esc(e.name)}</b> <code>${e.code}</code><small>${esc(FIELDS[e.field])} · «${esc(e.gloss.replace(/-/g, ' '))}» · ${esc(FAMILIES[e.family])}</small>
   <small>Моос ${e.mohs[0] === e.mohs[1] ? e.mohs[0] : e.mohs.join('–')}${e.cleavage === 'perfect' ? ' · совершенная спайность' : ''} · ${({ transparent: 'прозрачный', translucent: 'просвечивает', opaque: 'непрозрачный' })[e.optic]}${e.organic ? ' · органика' : ''}</small></div></div>
+  ${role}
   <div class="row"><span>вид</span><select data-mat>${LEXICON.map(x => `<option value="${x.code}"${x.code === st.mat ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
   ${e.colors ? `<div class="row"><span>цвет</span><div class="opts">${colors}</div></div>` : ''}
   <div class="row"><span>огранка</span><div class="opts">${cutBtns}</div></div>
@@ -85,15 +89,14 @@ export function inspectorHTML(u, id, opts, issues) {
   <div class="row"><span>ранг</span><select data-rank>${rankOpts}</select></div>
   ${myIssues.length ? `<ul class="issues">${myIssues.map(i => `<li class="lv-${i.level}"><span class="lv lv-${i.level}">${LEVELS[i.level]}</span>${esc(i.msg)}</li>`).join('')}</ul>` : ''}
   <div class="btnrow">
-    <button data-act="left" title="Переставить влево (←)">←</button><button data-act="right" title="Переставить вправо (→)">→</button>
-    <button data-act="dup">дублировать</button><button data-act="remove" title="Delete">убрать</button>
+    ${cadence ? '' : '<button data-act="left" title="Переставить влево (←)">←</button><button data-act="right" title="Переставить вправо (→)">→</button><button data-act="dup">дублировать</button>'}<button data-act="remove" title="Delete">убрать</button>
   </div>
-  <div class="btnrow">
+  ${guest || cadence ? '' : `<div class="btnrow">
     <button data-wrap="group">в группу</button><button data-wrap="ring">в кольцо</button><button data-wrap="ringOpen">в открытое кольцо</button>
     <button data-wrap="rosette">центр розетки</button><button data-wrap="axial">медиатор оси</button>${h.node.type === 'stone' ? '<button data-wrap="pave">паве</button>' : ''}
     <button data-act="cadence" title="Малый знак, делающий идиому своей (§9.6)">+ каденция</button>
-    ${h.node.type === 'stone' && h.key !== 'inlays' && h.key !== 'cadence' ? '<button data-act="inlay" title="Высверлить в камне гнездо и вставить в него камень (§5.8); затем смените вид вставки в лотке">+ гнездо ⊚</button>' : ''}
-  </div>`;
+    ${h.node.type === 'stone' ? '<button data-act="inlay" title="Высверлить в камне гнездо и вставить в него камень (§5.8); затем смените вид вставки в лотке">+ гнездо ⊚</button>' : ''}
+  </div>`}`;
 }
 
 function colorDot(c) { return ({ red: '#b3202f', orn: '#e2701e', yel: '#e8b21e', grn: '#23865a', blu: '#2f5aa8', vio: '#8e3a8a', wht: '#e9eef2', blk: '#1b1b20', pnk: '#e7a9b6', brn: '#8a5a3a', smk: '#8a7a6a', irid: 'linear-gradient(90deg,#4ad6a0,#5aa0ff,#ff6a8a)' })[c]; }
@@ -183,7 +186,7 @@ export function stepsHTML(steps, cur) {
 }
 
 export function abbrHTML() {
-  return Object.entries(GLOSS_ABBR).map(([k, v]) => `<div><code>${esc(k)}</code> — ${esc(v)}</div>`).join('');
+  return Object.entries(GLOSS_ABBR).sort((a, b) => a[0].localeCompare(b[0], 'ru')).map(([k, v]) => `<div><code>${esc(k)}</code> — ${esc(v)}</div>`).join('');
 }
 
 export { serialize };

@@ -4281,7 +4281,10 @@
     const myIssues = (issues || []).filter((i) => i.ids.includes(st2.id));
     const btn = (attr, val, label, on, dis, title) => `<button data-${attr}="${esc(val)}"${on ? ' class="on"' : ""}${dis ? " disabled" : ""}${title ? ` title="${esc(title)}"` : ""}>${label}</button>`;
     const cutBtns = Object.keys(CUTS).map((c) => btn("cut", c, CUTS[c].name, st2.cut === c, !e.cuts.includes(c), e.cuts.includes(c) ? `${CUTS[c].pos}; ${CUTS[c].aspect}` : `${e.name} так не режут (§4.5)`)).join("");
-    const setBtns = Object.keys(SETTINGS).map((s) => btn("setting", s, SETTINGS[s].name, st2.setting === s, false, SETTINGS[s].meaning)).join("");
+    const guest = h.key === "inlays", cadence = h.key === "cadence";
+    const GUEST_SETTINGS = ["flu", "bez", "pra"];
+    const setBtns = Object.keys(SETTINGS).map((s) => btn("setting", s, SETTINGS[s].name, st2.setting === s, guest && !GUEST_SETTINGS.includes(s), guest && !GUEST_SETTINGS.includes(s) ? "в гнезде камня — только заподлицо, глухая или крапановая оправа (§5.8)" : SETTINGS[s].meaning)).join("");
+    const role = guest ? `<div class="mean">Вставка в гнезде: ${esc((LEX[h.parent.mat] || {}).name || h.parent.mat)} — носитель (§5.8)</div>` : cadence ? '<div class="mean">Каденционный знак (§9.6)</div>' : "";
     const pleo = e.pleo ? ["a", "b", "c"].filter((a) => e.pleo[a]).map((a) => btn("axis", a, "↺" + a, st2.orient.axis === a, false, e.pleo[a].gloss.replace(/-/g, " "))).join("") + btn("axis", "", "нет", !st2.orient.axis) : "";
     const colors = e.colors ? e.colors.map((c) => btn("color", c, `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${colorDot(c)}"></i> ${MELODIES[c].name}`, st2.color === c, false, MELODIES[c].melody + ": " + MELODIES[c].meaning)).join("") : "";
     const rankOpts = ["", 1, 2, 3, 4, 5].map((r) => `<option value="${r}"${(st2.rank == null ? "" : st2.rank) === r ? " selected" : ""}>${r === "" ? "по соседям" : r}</option>`).join("");
@@ -4289,6 +4292,7 @@
     return `
   <div class="insp-title">${miniStone(st2.mat, opts2, 40, { cut: st2.cut, color: st2.color, orient: st2.orient })}<div><b>${esc(e.name)}</b> <code>${e.code}</code><small>${esc(FIELDS[e.field])} · «${esc(e.gloss.replace(/-/g, " "))}» · ${esc(FAMILIES[e.family])}</small>
   <small>Моос ${e.mohs[0] === e.mohs[1] ? e.mohs[0] : e.mohs.join("–")}${e.cleavage === "perfect" ? " · совершенная спайность" : ""} · ${{ transparent: "прозрачный", translucent: "просвечивает", opaque: "непрозрачный" }[e.optic]}${e.organic ? " · органика" : ""}</small></div></div>
+  ${role}
   <div class="row"><span>вид</span><select data-mat>${LEXICON.map((x) => `<option value="${x.code}"${x.code === st2.mat ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
   ${e.colors ? `<div class="row"><span>цвет</span><div class="opts">${colors}</div></div>` : ""}
   <div class="row"><span>огранка</span><div class="opts">${cutBtns}</div></div>
@@ -4300,15 +4304,14 @@
   <div class="row"><span>ранг</span><select data-rank>${rankOpts}</select></div>
   ${myIssues.length ? `<ul class="issues">${myIssues.map((i) => `<li class="lv-${i.level}"><span class="lv lv-${i.level}">${LEVELS[i.level]}</span>${esc(i.msg)}</li>`).join("")}</ul>` : ""}
   <div class="btnrow">
-    <button data-act="left" title="Переставить влево (←)">←</button><button data-act="right" title="Переставить вправо (→)">→</button>
-    <button data-act="dup">дублировать</button><button data-act="remove" title="Delete">убрать</button>
+    ${cadence ? "" : '<button data-act="left" title="Переставить влево (←)">←</button><button data-act="right" title="Переставить вправо (→)">→</button><button data-act="dup">дублировать</button>'}<button data-act="remove" title="Delete">убрать</button>
   </div>
-  <div class="btnrow">
+  ${guest || cadence ? "" : `<div class="btnrow">
     <button data-wrap="group">в группу</button><button data-wrap="ring">в кольцо</button><button data-wrap="ringOpen">в открытое кольцо</button>
     <button data-wrap="rosette">центр розетки</button><button data-wrap="axial">медиатор оси</button>${h.node.type === "stone" ? '<button data-wrap="pave">паве</button>' : ""}
     <button data-act="cadence" title="Малый знак, делающий идиому своей (§9.6)">+ каденция</button>
-    ${h.node.type === "stone" && h.key !== "inlays" && h.key !== "cadence" ? '<button data-act="inlay" title="Высверлить в камне гнездо и вставить в него камень (§5.8); затем смените вид вставки в лотке">+ гнездо ⊚</button>' : ""}
-  </div>`;
+    ${h.node.type === "stone" ? '<button data-act="inlay" title="Высверлить в камне гнездо и вставить в него камень (§5.8); затем смените вид вставки в лотке">+ гнездо ⊚</button>' : ""}
+  </div>`}`;
   }
   function colorDot(c) {
     return { red: "#b3202f", orn: "#e2701e", yel: "#e8b21e", grn: "#23865a", blu: "#2f5aa8", vio: "#8e3a8a", wht: "#e9eef2", blk: "#1b1b20", pnk: "#e7a9b6", brn: "#8a5a3a", smk: "#8a7a6a", irid: "linear-gradient(90deg,#4ad6a0,#5aa0ff,#ff6a8a)" }[c];
@@ -4406,7 +4409,7 @@
     return steps.map((s, k) => `<li data-step="${k}"${k === cur ? ' class="cur"' : ""}><b>${esc(s.title)}.</b> ${esc(s.text)}</li>`).join("");
   }
   function abbrHTML() {
-    return Object.entries(GLOSS_ABBR).map(([k, v]) => `<div><code>${esc(k)}</code> — ${esc(v)}</div>`).join("");
+    return Object.entries(GLOSS_ABBR).sort((a, b) => a[0].localeCompare(b[0], "ru")).map(([k, v]) => `<div><code>${esc(k)}</code> — ${esc(v)}</div>`).join("");
   }
 
   // src/ui/modes.js
@@ -5919,7 +5922,13 @@ void main(){
     document.body.className = "theme-" + state.theme;
     $("#themeBtn").textContent = state.theme === "night" ? "☾" : "✎";
     $$("[data-light]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.light === state.light)));
-    if (reason !== "select") result = processAst(state.ast, { light: state.light });
+    if (reason !== "select") {
+      result = processAst(state.ast, { light: state.light });
+      if (reason !== "tr" && stepCur >= 0) {
+        stepCur = -1;
+        $("#stepBtn").textContent = "по шагам ▸";
+      }
+    }
     renderBench(reason);
     if (mode !== "bench") renderMode();
     if (!$("#vitrine").hidden) vitrineUpdate(state.ast, result, { light: state.light, selected: state.selected });
@@ -5983,6 +5992,7 @@ void main(){
     }
   }
   function setMode(m) {
+    if (m !== mode && !$("#vitrine").hidden) closeV();
     mode = m;
     $$(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === m)));
     ["bench", "dict", "samples", "apo", "riddles"].forEach((id) => {
@@ -6016,6 +6026,16 @@ void main(){
   }
   function wire() {
     $$(".tabs button").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+    $(".tabs").addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const tabs = $$(".tabs button"), i = tabs.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const nb = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+      nb.focus();
+      setMode(nb.dataset.mode);
+    });
     $$("[data-light]").forEach((b) => b.addEventListener("click", () => setLight(b.dataset.light)));
     $("#themeBtn").addEventListener("click", () => {
       setTheme(state.theme === "night" ? "engraving" : "night");
@@ -6217,6 +6237,7 @@ void main(){
         const id = b.dataset.load;
         const item = SAMPLES.find((s) => s.id === id) || IDIOMS.find((s) => s.id === id) || APOPHATIC.find((s) => s.id === id);
         if (item) {
+          buildRiddle = null;
           const r0 = parse(item.text || item.start);
           if (r0.ast && item.translation) setUserTr(item.translation, r0.ast);
           loadText(item.text || item.start, { note: item.note || (item.aim ? `Опыт апофатики: ${item.aim} ${item.hint}` : null) });
@@ -6291,7 +6312,11 @@ void main(){
       }
     });
     document.addEventListener("keydown", (e) => {
-      if (e.target.matches("textarea, input, select")) return;
+      if (e.target.matches("textarea, input, select") || e.target.closest(".tabs")) return;
+      if (!$("#vitrine").hidden) {
+        if (e.key === "Escape") closeV();
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         e.shiftKey ? redo() : undo();
@@ -6310,7 +6335,14 @@ void main(){
       }
     });
     $("#vitrineBtn").addEventListener("click", () => {
+      if (!$("#vitrine").hidden) {
+        closeV();
+        return;
+      }
+      if (mode !== "bench") setMode("bench");
+      placeVitrine();
       $("#vitrine").hidden = false;
+      $("#vitrineBtn").setAttribute("aria-pressed", "true");
       const ok = openVitrine($("#vitCanvas"), state.ast, result, { light: state.light, selected: state.selected, info: $("#vitInfo") });
       if (!ok) {
         $("#vitInfo").textContent = "WebGL недоступен в этом браузере — Витрина не может показать изделие. Наборщик работает и без неё.";
@@ -6324,8 +6356,15 @@ void main(){
   }
   function closeV() {
     $("#vitrine").hidden = true;
+    $("#vitrineBtn").setAttribute("aria-pressed", "false");
     closeVitrine();
   }
+  function placeVitrine() {
+    $("#vitrine").style.top = $("header.top").offsetHeight + "px";
+  }
+  window.addEventListener("resize", () => {
+    if (!$("#vitrine").hidden) placeVitrine();
+  });
   function idForWrap(id) {
     const h = find(state.ast, id);
     return h && h.key === "stone" ? h.parent.id : id;

@@ -34,6 +34,7 @@ a { color: var(--accent); }
 .top-tools { margin-left: auto; display: flex; gap: 10px; align-items: center; }
 .tool { background: var(--btn); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; }
 .tool:hover { border-color: var(--accent); }
+.tool[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-bg); }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .seg button { background: var(--btn); color: var(--dim); border: 0; padding: 4px 9px; }
 .seg button + button { border-left: 1px solid var(--line); }
@@ -230,7 +231,10 @@ abbr { text-decoration: none; border-bottom: 1px dotted currentColor; cursor: he
 
 /* узкий экран: панели вкладками */
 @media (max-width: 1100px) {
-  .mode.bench { grid-template-columns: 1fr; }
+  html, body { height: auto; }
+  .mode.bench { grid-template-columns: 1fr; flex: none; }
+  .board { min-height: 58vh; }
+  .center { overflow: visible; }
   .left, .right, .center { max-height: none; border: 0; }
   .left { order: 2; } .center { order: 1; } .right { order: 3; }
   .tray-list { max-height: 30vh; }

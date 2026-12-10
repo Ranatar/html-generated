@@ -34,7 +34,11 @@ function renderAll(reason) {
   document.body.className = 'theme-' + state.theme;
   $('#themeBtn').textContent = state.theme === 'night' ? '☾' : '✎';
   $$('[data-light]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.light === state.light)));
-  if (reason !== 'select') result = processAst(state.ast, { light: state.light });
+  if (reason !== 'select') {
+    result = processAst(state.ast, { light: state.light });
+    // изделие изменилось — пошаговый разбор начинается заново
+    if (reason !== 'tr' && stepCur >= 0) { stepCur = -1; $('#stepBtn').textContent = 'по шагам ▸'; }
+  }
   renderBench(reason);
   if (mode !== 'bench') renderMode();
   if (!$('#vitrine').hidden) vitrineUpdate(state.ast, result, { light: state.light, selected: state.selected });
@@ -93,6 +97,8 @@ function renderMode() {
 }
 
 function setMode(m) {
+  // Витрина показывает изделие верстака: при переходе в другой режим она закрывается
+  if (m !== mode && !$('#vitrine').hidden) closeV();
   mode = m;
   $$('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === m)));
   ['bench', 'dict', 'samples', 'apo', 'riddles'].forEach(id => { $('#' + id).hidden = id !== m; });
@@ -128,6 +134,15 @@ function badTargets(mat) {
 function wire() {
   // вкладки
   $$('.tabs button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  // вкладки с клавиатуры: ← → по вкладкам, как в любом списке вкладок
+  $('.tabs').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const tabs = $$('.tabs button'), i = tabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    e.preventDefault(); e.stopPropagation();
+    const nb = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+    nb.focus(); setMode(nb.dataset.mode);
+  });
   $$('[data-light]').forEach(b => b.addEventListener('click', () => setLight(b.dataset.light)));
   $('#themeBtn').addEventListener('click', () => { setTheme(state.theme === 'night' ? 'engraving' : 'night'); renderTray(); });
   $('#helpBtn').addEventListener('click', () => { $('#abbr').innerHTML = P.abbrHTML(); $('#help').hidden = false; });
@@ -279,6 +294,7 @@ function wire() {
       const id = b.dataset.load;
       const item = SAMPLES.find(s => s.id === id) || IDIOMS.find(s => s.id === id) || APOPHATIC.find(s => s.id === id);
       if (item) {
+        buildRiddle = null;   // загрузка другого изделия снимает загадку «соберите»
         const r0 = parse(item.text || item.start);
         if (r0.ast && item.translation) setUserTr(item.translation, r0.ast);
         loadText(item.text || item.start, { note: item.note || (item.aim ? `Опыт апофатики: ${item.aim} ${item.hint}` : null) });
@@ -319,7 +335,9 @@ function wire() {
 
   // клавиши
   document.addEventListener('keydown', (e) => {
-    if (e.target.matches('textarea, input, select')) return;
+    if (e.target.matches('textarea, input, select') || e.target.closest('.tabs')) return;
+    // пока открыта Витрина, правка верстака с клавиатуры не идёт: изделие не видно
+    if (!$('#vitrine').hidden) { if (e.key === 'Escape') closeV(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
     else if (mode === 'bench' && state.selected && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); act('remove'); }
@@ -330,7 +348,11 @@ function wire() {
 
   // витрина
   $('#vitrineBtn').addEventListener('click', () => {
+    if (!$('#vitrine').hidden) { closeV(); return; }   // кнопка — переключатель
+    if (mode !== 'bench') setMode('bench');
+    placeVitrine();
     $('#vitrine').hidden = false;
+    $('#vitrineBtn').setAttribute('aria-pressed', 'true');
     const ok = openVitrine($('#vitCanvas'), state.ast, result, { light: state.light, selected: state.selected, info: $('#vitInfo') });
     if (!ok) { $('#vitInfo').textContent = 'WebGL недоступен в этом браузере — Витрина не может показать изделие. Наборщик работает и без неё.'; }
   });
@@ -341,7 +363,10 @@ function wire() {
   }));
 }
 
-function closeV() { $('#vitrine').hidden = true; closeVitrine(); }
+function closeV() { $('#vitrine').hidden = true; $('#vitrineBtn').setAttribute('aria-pressed', 'false'); closeVitrine(); }
+// Витрина ложится под шапку; на узком экране шапка выше — в две строки
+function placeVitrine() { $('#vitrine').style.top = $('header.top').offsetHeight + 'px'; }
+window.addEventListener('resize', () => { if (!$('#vitrine').hidden) placeVitrine(); });
 
 function idForWrap(id) {
   // обёртывать паве, а не камень внутри него
