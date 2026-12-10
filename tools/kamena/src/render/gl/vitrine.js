@@ -10,6 +10,7 @@ import { planeTable, CUT_KIND, BELOW } from './cuts.js';
 import { palette } from '../svg/stone.js';
 
 const MAXI = 48;
+const MAXC = 160;   // металлические «капсулы»: пайка, цепи, проволока, обод кольца, ушко, рельсы канала
 let gl = null, prog = null, canvas = null, raf = 0, state = null, uni = {}, dirty = true, t0 = 0;
 
 const VS = `#version 300 es
@@ -33,6 +34,9 @@ uniform int uStart[8]; uniform int uCount[8];
 uniform vec4 uGround;         // цвет подложки rgb, тип
 uniform vec4 uPlate;          // x0 y0 x1 y1 пластины
 uniform vec3 uMetal;
+uniform int uNC;
+uniform vec4 uCapA[${MAXC}];  // начало отрезка xyz, радиус
+uniform vec4 uCapB[${MAXC}];  // конец отрезка xyz
 
 const float INF = 1e9;
 
@@ -103,12 +107,35 @@ bool hitSphere(vec3 o, vec3 d, vec3 C, float R, out float tn, out vec3 nn){
   tn = t; nn = normalize(o + d*t - C); return true;
 }
 
-struct Hit { float t; int id; vec3 n; int part; };  // part: 0 камень, 1 металл, 2 пластина
+struct Hit { float t; int id; vec3 n; int part; };
+
+// капсула (отрезок с радиусом) — по И. Квилесу
+float capT(vec3 ro, vec3 rd, vec3 pa, vec3 pb, float r){
+  vec3 ba = pb - pa, oa = ro - pa;
+  float baba = dot(ba,ba), bard = dot(ba,rd), baoa = dot(ba,oa), rdoa = dot(rd,oa), oaoa = dot(oa,oa);
+  float a = baba - bard*bard, b = baba*rdoa - baoa*bard, c = baba*oaoa - baoa*baoa - r*r*baba;
+  float h = b*b - a*c;
+  if (h >= 0.){
+    float t = (-b - sqrt(h))/a; float y = baoa + t*bard;
+    if (y > 0. && y < baba) return t;
+    vec3 oc = (y <= 0.) ? oa : ro - pb;
+    b = dot(rd,oc); c = dot(oc,oc) - r*r; h = b*b - c;
+    if (h > 0.) return -b - sqrt(h);
+  }
+  return -1.;
+}
+vec3 capN(vec3 p, vec3 a, vec3 b){ vec3 ba = b - a, pa = p - a; float h = clamp(dot(pa,ba)/dot(ba,ba), 0., 1.); return normalize(pa - h*ba); }  // part: 0 камень, 1 металл, 2 пластина
 
 Hit trace(vec3 ro, vec3 rd){
   Hit h; h.t = INF; h.id = -1; h.part = -1;
   // пластина z = 0
   if (abs(rd.z) > 1e-6){ float t = -ro.z/rd.z; vec3 p = ro + rd*t; if (t > 1e-4 && p.x>uPlate.x && p.x<uPlate.z && p.y>uPlate.y && p.y<uPlate.w && uGround.w > -0.5){ h.t = t; h.n = vec3(0.,0.,1.); h.part = 2; } }
+  for (int c=0; c<${MAXC}; c++){
+    if (c>=uNC) break;
+    vec4 A = uCapA[c]; vec3 B = uCapB[c].xyz;
+    float t = capT(ro, rd, A.xyz, B, A.w);
+    if (t > 1e-4 && t < h.t){ h.t = t; h.id = -1; h.part = 1; h.n = capN(ro + rd*t, A.xyz, B); }
+  }
   for (int i=0; i<${MAXI}; i++){
     if (i>=uN) break;
     vec4 P = uPos[i];
@@ -329,12 +356,41 @@ function buildScene(u, result, opts) {
       base: [...hexRGB(pal.base), 0],
     };
   });
+  // металл между камнями: соединения, ободья колец, рельсы канала, ушко
+  const caps = [];
+  const zOf = (x, y) => { let best = null, d = Infinity; for (const s of L.stones) { const q = Math.hypot(s.x - x, s.y - y); if (q < d) { d = q; best = s; } } return best ? best.r * S * 0.5 : 0.3; };
+  const cap = (x1, y1, z1, x2, y2, z2, r) => { if (caps.length < MAXC) caps.push([[x1 * S, -y1 * S, z1, r], [x2 * S, -y2 * S, z2, 0]]); };
+  if (opts.view !== 'stone') {
+    for (const j of L.joins) {
+      const op = j.op || {};
+      if (op.kind !== 'join') continue;
+      const z = Math.min(zOf(j.x1, j.y1), zOf(j.x2, j.y2));
+      if (op.join === '~') {
+        const k = Math.max(2, Math.round(Math.hypot(j.x2 - j.x1, j.y2 - j.y1) / 7));
+        for (let i = 0; i < k; i++) { const a = i / k, b = (i + 0.85) / k; cap(j.x1 + (j.x2 - j.x1) * a, j.y1 + (j.y2 - j.y1) * a, z + (i % 2 ? 0.02 : -0.02), j.x1 + (j.x2 - j.x1) * b, j.y1 + (j.y2 - j.y1) * b, z, 0.035); }
+      } else cap(j.x1, j.y1, z, j.x2, j.y2, z, op.join === '=' || op.join === '=med' ? 0.085 : op.join === '⋈' ? 0.07 : 0.03);
+    }
+    for (const rg of L.rings) {
+      if (rg.kind !== 'ring' && rg.kind !== 'ringOpen') continue;
+      const span = rg.kind === 'ring' ? Math.PI * 2 : rg.span, a0 = rg.kind === 'ring' ? 0 : rg.start, k = 40;
+      for (let i = 0; i < k; i++) { const a = a0 + span * i / k, b = a0 + span * (i + 1) / k; cap(rg.x + Math.cos(a) * rg.R, rg.y + Math.sin(a) * rg.R, 0.06, rg.x + Math.cos(b) * rg.R, rg.y + Math.sin(b) * rg.R, 0.06, 0.06); }
+    }
+    for (const g of L.groups) {
+      if (g.node.setting !== 'chn') continue;
+      const b = g.bbox;
+      cap(b.x0 - 6, b.y0 - 3, 0.12, b.x1 + 6, b.y0 - 3, 0.12, 0.07); cap(b.x0 - 6, b.y1 + 3, 0.12, b.x1 + 6, b.y1 + 3, 0.12, 0.07);
+    }
+    if (u.anchor === '↥') {
+      const cx = 0, cy = L.bbox.y0 - 18, R = 9;
+      for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, b = (i + 1) / 16 * Math.PI * 2; caps.push([[(cx + Math.sin(a) * R * 0.7) * S, -(cy - Math.cos(a) * R) * S, 0.08, 0.05], [(cx + Math.sin(b) * R * 0.7) * S, -(cy - Math.cos(b) * R) * S, 0.08, 0]]); }
+    }
+  }
   const bb = L.bbox;
   const pad = 22 * S;
   const plate = opts.view === 'stone' ? [-2.2, -2.2, 2.2, 2.2] : [bb.x0 * S - pad, -bb.y1 * S - pad, bb.x1 * S + pad, -bb.y0 * S + pad];
   const gr = GROUNDC[u.frame.ground] || GROUNDC.none;
   const size = Math.max(plate[2] - plate[0], plate[3] - plate[1]);
-  return { inst, plate, ground: [...gr[0], gr[1]], metal: hexRGB(({ Au: '#d9a93a', Ag: '#c8ccd2', Pt: '#b8bcc0', Cu: '#c98a5a', Ni: '#3a3a40', El: '#d6c27a' })[u.frame.metal]), size, center: [(plate[0] + plate[2]) / 2, (plate[1] + plate[3]) / 2], animated: inst.some(i => i.kind[3] || i.absB[3] === 1) };
+  return { inst, caps, plate, ground: [...gr[0], gr[1]], metal: hexRGB(({ Au: '#d9a93a', Ag: '#c8ccd2', Pt: '#b8bcc0', Cu: '#c98a5a', Ni: '#3a3a40', El: '#d6c27a' })[u.frame.metal]), size, center: [(plate[0] + plate[2]) / 2, (plate[1] + plate[3]) / 2], animated: inst.some(i => i.kind[3] || i.absB[3] === 1) };
 }
 
 const cam = { yaw: -0.6, pitch: 0.95, dist: 1 };
@@ -353,7 +409,7 @@ export function openVitrine(cv, u, result, opts) {
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ['uRes', 'uTime', 'uEye', 'uTarget', 'uFov', 'uLight', 'uN', 'uPos', 'uKind', 'uAbsA', 'uAbsB', 'uOpt', 'uBase', 'uPlanes', 'uStart', 'uCount', 'uGround', 'uPlate', 'uMetal']) uni[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['uNC', 'uCapA', 'uCapB', 'uRes', 'uTime', 'uEye', 'uTarget', 'uFov', 'uLight', 'uN', 'uPos', 'uKind', 'uAbsA', 'uAbsB', 'uOpt', 'uBase', 'uPlanes', 'uStart', 'uCount', 'uGround', 'uPlate', 'uMetal']) uni[n] = gl.getUniformLocation(prog, n);
     gl.uniform4fv(uni.uPlanes, new Float32Array(T.planes.flat()));
     gl.uniform1iv(uni.uStart, new Int32Array(T.start));
     gl.uniform1iv(uni.uCount, new Int32Array(T.count));
@@ -416,6 +472,10 @@ function draw() {
   gl.uniform4fv(uni.uGround, sc.ground);
   gl.uniform4fv(uni.uPlate, sc.plate);
   gl.uniform3fv(uni.uMetal, sc.metal);
+  const ca = new Float32Array(MAXC * 4), cb = new Float32Array(MAXC * 4);
+  sc.caps.forEach((c, i) => { ca.set(c[0], i * 4); cb.set(c[1], i * 4); });
+  gl.uniform1i(uni.uNC, sc.caps.length);
+  gl.uniform4fv(uni.uCapA, ca); gl.uniform4fv(uni.uCapB, cb);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 

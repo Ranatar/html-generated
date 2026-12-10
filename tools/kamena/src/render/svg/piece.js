@@ -104,9 +104,18 @@ export function renderPiece(u, opts = {}) {
   const tint = opts.light === 'candle' ? `<rect x="${f(x0)}" y="${f(y0)}" width="${f(W)}" height="${f(H)}" fill="#ff9a40" fill-opacity="0.09" pointer-events="none"/>`
     : opts.light === 'lamp' ? `<rect x="${f(x0)}" y="${f(y0)}" width="${f(W)}" height="${f(H)}" fill="#ffc070" fill-opacity="0.05" pointer-events="none"/>` : '';
 
+  // зеркальная подложка: в ней отражается само изделие — второе лицо, обращённость (§7)
+  let reflection = '';
+  if (u.frame.ground === 'mirror' && !eng) {
+    const gx0 = bb.x0 - PAD * 0.7, gy0 = bb.y0 - PAD * 0.7, gx1 = bb.x1 + PAD * 0.7, gy1 = bb.y1 + PAD * 0.7;
+    const cid = pre + 'mclip';
+    defs.push(`<clipPath id="${cid}"><rect x="${f(gx0)}" y="${f(gy0)}" width="${f(gx1 - gx0)}" height="${f(gy1 - gy0)}" rx="14"/></clipPath>`);
+    reflection = `<g clip-path="url(#${cid})" opacity="0.22" pointer-events="none"><g transform="translate(${f(R0 * 0.35)},${f(R0 * 0.5)})">${layers.under.join('')}${layers.stones.join('').replace(/data-id="[^"]*"/g, '')}</g></g>`;
+  }
   const body = [
     `<defs>${defs.join('')}</defs>`,
     `<g class="kn-ground">${layers.ground.join('')}</g>`,
+    reflection,
     `<g class="kn-item">${layers.item.join('')}</g>`,
     `<g class="kn-guides">${layers.guides.join('')}</g>`,
     `<g class="kn-under">${layers.under.join('')}</g>`,
@@ -197,7 +206,8 @@ function joinSVG(j, M, eng, uid, ro) {
       return `<path d="M${f(x1)},${f(y1)}L${f(x2)},${f(y2)}" stroke="${M.fill}" stroke-width="7" stroke-linecap="round"/><path d="M${f(x1)},${f(y1)}L${f(x2)},${f(y2)}" stroke="${M.hi}" stroke-width="1.4" stroke-opacity="0.8" transform="translate(-1,-1.5)"/>`;
     case '=med': {
       const bead = stoneSVG({ id: 'med' + uid(), mat: op.via, color: null, cut: 'bea', orient: { flip: '↑', axis: null, tremble: false }, setting: 'bez' }, mx, my, 7, ro);
-      return `<path d="M${f(x1)},${f(y1)}L${f(x2)},${f(y2)}" stroke="${M.fill}" stroke-width="7" stroke-linecap="round"/>` + `<defs>${bead.defs}</defs>` + bead.svg;
+      // бусина-медиум — часть соединения, а не словокамень: её нельзя выбрать как камень
+      return `<path d="M${f(x1)},${f(y1)}L${f(x2)},${f(y2)}" stroke="${M.fill}" stroke-width="7" stroke-linecap="round"/>` + `<defs>${bead.defs}</defs>` + bead.svg.replace(/class="kn-stone[^"]*"/, 'class="kn-medbead"').replace(/data-id="[^"]*"/, '');
     }
     case '~': {
       const k = Math.max(2, Math.floor(len / 8));

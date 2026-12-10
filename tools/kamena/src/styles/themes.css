@@ -3,8 +3,8 @@ body.theme-night {
   --bg: #12151d; --bar: #181c27; --board: radial-gradient(ellipse at 50% 40%, #232a3a 0%, #151923 70%);
   --ink: #e9e5d8; --dim: #9a96ac; --line: #2c3142; --accent: #d6ac4e; --accent-bg: #3a3220;
   --btn: #1d2230; --field: #10131a; --warn: #e2906a; --lac: rgba(255,255,255,0.05); --vit: #0b0d12;
-  --card: #f3ead6; --card-ink: #2a2016; --card-dim: #7a6a52; --card-accent: #7a4a12; --card-line: #d6c8a8;
-  --card-field: #fbf6ea; --card-hl: #f0dba6;
+  --card: #1a1f2c; --card-ink: #e9e5d8; --card-dim: #9a96ac; --card-accent: #d6ac4e; --card-line: #2f3547;
+  --card-field: #141824; --card-hl: #3a3220;
 }
 /* Гравюра: светлый лист ювелирного каталога, цвета — геральдической штриховкой. */
 body.theme-engraving {

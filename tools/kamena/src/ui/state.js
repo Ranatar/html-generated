@@ -8,7 +8,8 @@ export const state = {
   selected: null,
   light: 'day',
   theme: 'night',
-  userTr: '',
+  trans: {},            // свои переводы по редакциям: каноническая нотация → текст
+  trPrev: null,          // перевод прежней редакции, если у новой своего нет
   note: null,            // пояснение к загруженному образцу (например, черновик герба)
   past: [], future: [],
   listeners: [],
@@ -21,6 +22,14 @@ function emit(reason) { for (const fn of state.listeners) fn(reason); }
 
 export function commit(ast, opts = {}) {
   if (!ast) return;
+  // перевод привязан к редакции изделия: при правке он не «прилипает» к новому смыслу
+  if (state.ast) {
+    const oldKey = serialize(state.ast), newKey = serialize(ast);
+    if (oldKey !== newKey) {
+      if (state.trans[oldKey] && !state.trans[newKey]) state.trPrev = state.trans[oldKey];
+      else if (state.trans[newKey]) state.trPrev = null;
+    }
+  }
   if (state.ast && !opts.noHistory) {
     state.past.push(serialize(state.ast));
     if (state.past.length > MAX_HISTORY) state.past.shift();
@@ -58,7 +67,14 @@ export function redo() {
 export function select(id) { state.selected = id; emit('select'); }
 export function setLight(l) { state.light = l; savePref('light', l); emit('light'); }
 export function setTheme(t) { state.theme = t; savePref('theme', t); emit('theme'); }
-export function setUserTr(t) { state.userTr = t; writeHash(); }
+export function currentTr() { return state.ast ? (state.trans[serialize(state.ast)] || '') : ''; }
+export function setUserTr(t, ast = state.ast) {
+  if (!ast) return;
+  const k = serialize(ast);
+  if (t) state.trans[k] = t; else delete state.trans[k];
+  if (t) state.trPrev = null;
+  writeHash();
+}
 
 // ── адрес страницы ──
 let hashTimer = null;
@@ -67,7 +83,8 @@ function writeHash() {
   hashTimer = setTimeout(() => {
     if (!state.ast) return;
     let h = 'n=' + encodeURIComponent(serialize(state.ast));
-    if (state.userTr) h += '&tr=' + encodeURIComponent(state.userTr);
+    const tr = state.trans[serialize(state.ast)];
+    if (tr) h += '&tr=' + encodeURIComponent(tr);
     try { history.replaceState(null, '', '#' + h); } catch (e) { location.hash = h; }
   }, 250);
 }

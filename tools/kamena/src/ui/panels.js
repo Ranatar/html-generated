@@ -32,7 +32,7 @@ export function trayHTML(group, query, opts) {
   const keys = Object.keys(groups);
   if (!keys.length) return '<p class="empty">Ничего не нашлось.</p>';
   return keys.map(k => `<div class="tray-group"><h4>${esc(k)}</h4><div class="chips">` +
-    groups[k].map(e => `<span class="chip h-${hardnessClass(e)}" draggable="true" data-mat="${e.code}" title="${esc(e.name)} — ${esc(e.gloss.replace(/-/g, ' '))}; твёрдость ${e.mohs.join('–')}${e.organic ? '; органика' : ''}">${miniStone(e.code, opts)}${esc(e.name)}<span class="hc">${HC[hardnessClass(e)]}</span></span>`).join('') +
+    groups[k].map(e => `<span class="chip h-${hardnessClass(e)}" draggable="true" data-mat="${e.code}" title="${esc(e.name)} — ${esc(e.gloss.replace(/-/g, ' '))}; твёрдость ${e.mohs.join('–')}${e.organic ? '; органика' : ''}; огранки: ${esc(e.cuts.map(c => CUTS[c].name).join(', '))}">${miniStone(e.code, opts)}${esc(e.name)}<span class="hc">${HC[hardnessClass(e)]}</span></span>`).join('') +
     '</div></div>').join('');
 }
 

@@ -176,6 +176,12 @@ abbr { text-decoration: none; border-bottom: 1px dotted currentColor; cursor: he
 .matrix td svg { width: 30px; height: 30px; display: block; margin: 0 auto 1px; }
 .matrix td b { display: block; font-size: 11.5px; font-weight: 500; }
 .matrix td i { display: block; font-size: 10.5px; color: var(--dim); }
+.fields { columns: 3 300px; column-gap: 24px; }
+.field { break-inside: avoid; margin-bottom: 12px; }
+.field h4 { font-family: 'Spectral SC', serif; font-weight: 400; color: var(--accent); margin: 0 0 4px; font-size: 13px; }
+.fchip { display: flex; align-items: center; gap: 6px; color: var(--ink); text-decoration: none; font-size: 13px; padding: 1px 0; }
+.fchip svg { width: 22px; height: 22px; flex: none; }
+.fchip:hover b { color: var(--accent); }
 .idx { border-collapse: collapse; font-size: 12.5px; margin-top: 10px; }
 .idx th, .idx td { border-bottom: 1px solid var(--line); padding: 3px 8px; text-align: left; }
 .idx th { color: var(--dim); font-family: 'Spectral SC', serif; font-weight: 400; cursor: pointer; }

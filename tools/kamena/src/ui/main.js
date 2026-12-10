@@ -5,7 +5,7 @@ import * as E from '../core/edit.js';
 import { LEX } from '../data/lexicon.js';
 import { SAMPLES, IDIOMS, APOPHATIC } from '../data/texts.js';
 import { renderPiece } from '../render/svg/piece.js';
-import { state, onChange, commit, loadText, undo, redo, select, setLight, setTheme, setUserTr, readHash, loadPref } from './state.js';
+import { state, onChange, commit, loadText, undo, redo, select, setLight, setTheme, setUserTr, currentTr, readHash, loadPref } from './state.js';
 import * as P from './panels.js';
 import { dictHTML, samplesHTML, apoHTML } from './modes.js';
 import { exportSVG, exportPNG, exportSTL } from './export.js';
@@ -51,7 +51,10 @@ function renderBench(reason) {
   $('#describe').textContent = result.description;
   $('#gloss').innerHTML = P.glossHTML(result.reading);
   $('#translate').textContent = result.translation;
-  if (document.activeElement !== $('#userTr')) $('#userTr').value = state.userTr || '';
+  if (document.activeElement !== $('#userTr')) $('#userTr').value = currentTr();
+  const prev = !currentTr() && state.trPrev;
+  $('#trPrev').hidden = !prev;
+  if (prev) $('#trPrev').innerHTML = `Перевод прежней редакции: «${P.esc(state.trPrev)}». Изделие изменилось — перевод мог перестать ему соответствовать. <button class="mini" id="trKeep">перенести сюда</button>`;
   $('#prag').innerHTML = P.pragHTML(result.reading.pragmatics);
   $('#issues').innerHTML = P.issuesHTML(result.issues);
   $('#steps').innerHTML = P.stepsHTML(result.reading.steps, stepCur);
@@ -222,7 +225,8 @@ function wire() {
       commit(r.ast, { select: null, reason: 'text', note: null });
     }, 450);
   });
-  $('#userTr').addEventListener('input', (e) => setUserTr(e.target.value));
+  $('#userTr').addEventListener('input', (e) => { setUserTr(e.target.value); $('#trPrev').hidden = true; });
+  $('#trPrev').addEventListener('click', (e) => { if (e.target.id === 'trKeep') { setUserTr(state.trPrev); renderBench('tr'); } });
   $('#undoBtn').addEventListener('click', undo);
   $('#redoBtn').addEventListener('click', redo);
   $('#linkBtn').addEventListener('click', async () => {
@@ -255,8 +259,9 @@ function wire() {
       const id = b.dataset.load;
       const item = SAMPLES.find(s => s.id === id) || IDIOMS.find(s => s.id === id) || APOPHATIC.find(s => s.id === id);
       if (item) {
+        const r0 = parse(item.text || item.start);
+        if (r0.ast && item.translation) setUserTr(item.translation, r0.ast);
         loadText(item.text || item.start, { note: item.note || (item.aim ? `Опыт апофатики: ${item.aim} ${item.hint}` : null) });
-        state.userTr = item.translation || '';
         setMode('bench');
       }
       return;
@@ -361,8 +366,11 @@ function start() {
   onChange(renderAll);
   const h = readHash();
   let ok = false;
-  if (h && h.text) { state.userTr = h.tr || ''; ok = !loadText(h.text, { noHistory: true }); }
-  if (!ok) { state.userTr = SAMPLES[0].translation; loadText(DEFAULT, { noHistory: true }); }
+  if (h && h.text) { const r0 = parse(h.text); if (r0.ast && h.tr) setUserTr(h.tr, r0.ast); ok = !loadText(h.text, { noHistory: true }); }
+  if (!ok) { setUserTr(SAMPLES[0].translation, parse(DEFAULT).ast); loadText(DEFAULT, { noHistory: true }); }
+  // свои переводы прежних сеансов (только удобство; главное хранилище — ссылка)
+  try { const saved = JSON.parse(localStorage.getItem('kamena.trans') || '{}'); for (const k of Object.keys(saved)) if (!state.trans[k]) state.trans[k] = saved[k]; renderBench('tr'); } catch (e) { /* нет хранилища */ }
+  window.addEventListener('beforeunload', () => { try { localStorage.setItem('kamena.trans', JSON.stringify(state.trans)); } catch (e) { /* нет хранилища */ } });
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

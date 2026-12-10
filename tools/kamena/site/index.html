@@ -65,8 +65,9 @@
       <h3>Опись</h3><p id="describe" class="pp-text"></p>
       <h3>Глосс</h3><div id="gloss" class="gloss"></div>
       <h3>Подстрочник</h3><p id="translate" class="pp-text tr"></p>
-      <label class="pp-label" for="userTr">Ваш перевод</label>
-      <textarea id="userTr" rows="2" placeholder="художественный перевод — сохраняется вместе с изделием"></textarea>
+      <label class="pp-label" for="userTr">Свой перевод <small>— к этой редакции изделия; уходит в ссылку вместе с ним</small></label>
+      <textarea id="userTr" rows="2" placeholder="напишите вольный перевод этого изделия"></textarea>
+      <div id="trPrev" class="draftnote" hidden></div>
       <h3>Прагматика</h3><dl id="prag" class="prag"></dl>
       <h3>Замечания</h3><ul id="issues" class="issues"></ul>
       <h3>Разбор <button id="stepBtn" class="mini">по шагам ▸</button></h3><ol id="steps" class="steps"></ol>

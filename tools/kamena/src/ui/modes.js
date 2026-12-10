@@ -28,6 +28,9 @@ export function dictHTML(opts) {
   <p class="lead">Строки — минеральные семьи (консонантные корни), столбцы — мелодии (огласовки). Заполненная клетка — лексема; заштрихованная — лакуна языка: такого слова нет, потому что нет такого минерала. Щелчок по камню кладёт его на верстак.</p>
   <div style="overflow:auto"><table class="matrix">${head}${rows}</table></div>
   ${special.length ? `<p class="lead" style="margin-top:12px">Вне матрицы — лексемы, цвет которых зависит от света или выбирается поворотом: ${special.map(e => `<a href="#" data-mat="${e.code}">${esc(e.name)}</a>`).join(', ')}.</p>` : ''}
+  <h2 style="margin-top:20px">По смысловым полям</h2>
+  <p class="lead">Лексикон §3: одно поле собирает камни разных корней — так видно, чем «закон» сапфира отличается от «дали» аквамарина.</p>
+  <div class="fields">${Object.keys(FIELDS).filter(f => LEXICON.some(e => e.field === f)).map(f => `<div class="field"><h4>${esc(FIELDS[f])}</h4>${LEXICON.filter(e => e.field === f).map(e => `<a href="#" class="fchip" data-mat="${e.code}">${miniStone(e.code, opts, 22)}<span><b>${esc(e.name)}</b> — ${esc(e.gloss.replace(/-/g, ' '))}</span></a>`).join('')}</div>`).join('')}</div>
   <h2 style="margin-top:20px">Индекс корней и физика</h2>
   <table class="idx"><tr><th>код</th><th>вид</th><th>значение</th><th>поле</th><th>Моос</th><th>спайность</th><th>оптика</th><th>допустимые огранки</th></tr>${idx}</table>`;
 }
