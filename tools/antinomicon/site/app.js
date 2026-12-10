@@ -3939,15 +3939,18 @@
     download(fname(".txt"), currentText());
   }
   function exportSvg() {
-    const svg = document.querySelector("#field svg");
-    if (!svg) return;
+    const svg = document.querySelector("#field > svg");
+    if (!svg) {
+      toast("На этом виде поля нет рисунка — откройте решётку, небо или отсеки");
+      return;
+    }
     const clone2 = svg.cloneNode(true);
     const cs = getComputedStyle(document.body);
     const vars = ["--bg", "--ink", "--dim", "--line", "--accent", "--t", "--fcol", "--fdark", "--panel", "--card", "--warn", "--ok", "--star-off", "--accent-bg"];
     let xml = new XMLSerializer().serializeToString(clone2);
     for (const v of vars) xml = xml.split("var(" + v + ")").join(cs.getPropertyValue(v).trim());
     const style = "<style>text{font-family:Georgia,serif;fill:" + cs.getPropertyValue("--ink").trim() + "}.lat-node{fill:" + cs.getPropertyValue("--panel").trim() + ";stroke:" + cs.getPropertyValue("--line").trim() + "}.lat-edge{stroke:" + cs.getPropertyValue("--line").trim() + ";stroke-width:1.4}.star.on{fill:" + cs.getPropertyValue("--accent").trim() + "}.star.off{fill:" + cs.getPropertyValue("--star-off").trim() + "}.atom-chip rect{fill:" + cs.getPropertyValue("--card").trim() + ";stroke:" + cs.getPropertyValue("--line").trim() + "}.box{fill:" + cs.getPropertyValue("--card").trim() + ";stroke:" + cs.getPropertyValue("--line").trim() + "}.ch{stroke:" + cs.getPropertyValue("--dim").trim() + ";fill:none}</style>";
-    xml = xml.replace(/^<svg([^>]*)>/, (m, attrs) => "<svg" + attrs + ' xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="' + cs.getPropertyValue("--bg").trim() + '"/>' + style);
+    xml = xml.replace(/^<svg([^>]*)>/, (m, attrs) => "<svg" + (attrs.includes("xmlns=") ? attrs : attrs + ' xmlns="http://www.w3.org/2000/svg"') + '><rect width="100%" height="100%" fill="' + cs.getPropertyValue("--bg").trim() + '"/>' + style);
     download(fname(".svg"), xml, "image/svg+xml");
   }
 
