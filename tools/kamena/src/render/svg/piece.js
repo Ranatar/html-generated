@@ -32,7 +32,7 @@ export function renderPiece(u, opts = {}) {
   const bb = L.bbox;
   // место под якорь, каплю и силуэт изделия
   const extraTop = (u.anchor === '↥' ? 30 : 0) + (u.frame.item === 'pendant' || u.frame.item === 'necklace' || u.frame.item === 'earrings' || u.frame.item === 'crown' ? 26 : 0);
-  const extraBottom = (u.terminator === '!' ? 34 : 0) + (u.frame.motto ? 30 : 0) + (u.frame.case ? 14 : 0);
+  const extraBottom = (u.terminator === '!' ? 34 : 0) + (u.frame.motto ? 30 : 0) + (u.frame.case ? (u.frame.motto ? 36 : 14) : 0);
   const extraLeft = u.anchor === '⟐' || u.terminator === '⟐' ? 26 : 0;
   const x0 = bb.x0 - PAD - extraLeft, y0 = bb.y0 - PAD - extraTop, x1 = bb.x1 + PAD + (u.terminator === '⟐' ? 26 : 0), y1 = bb.y1 + PAD + extraBottom;
   const W = x1 - x0, H = y1 - y0;
@@ -115,7 +115,7 @@ export function renderPiece(u, opts = {}) {
 
   // девиз — гравировка на обороте: показан лентой под изделием
   if (u.frame.motto) {
-    const y = bb.y1 + PAD * 0.7 + (u.terminator === '!' ? 34 : 0) + 18;
+    const y = bb.y1 + PAD * 0.7 + (u.terminator === '!' ? 34 : 0) + 18 + (u.frame.case ? 22 : 0);
     layers.marks.push(`<g class="kn-motto"><path d="M${f(-Math.max(80, u.frame.motto.length * 4.2))},${f(y - 11)}h${f(2 * Math.max(80, u.frame.motto.length * 4.2))}l-8,10l8,10h${f(-2 * Math.max(80, u.frame.motto.length * 4.2))}l8,-10z" fill="${eng ? '#fbf7ee' : '#2a2418'}" stroke="${eng ? '#1a1410' : M.fill}" stroke-width="1"/><text x="0" y="${f(y + 4)}" text-anchor="middle" font-size="12" font-style="italic" font-family="Spectral, Georgia, serif" fill="${eng ? '#1a1410' : M.hi}">на обороте: «${escText(u.frame.motto)}»</text></g>`);
   }
   // футляр — рамка рамки
