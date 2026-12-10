@@ -5381,7 +5381,7 @@ void main(){
       const params = { color: 16777215, map: groundTexture(sc.ground), metalness: 0, roughness: 0.55 };
       if (sc.ground === "gold") Object.assign(params, { metalness: 1, roughness: 0.38, color: lin("#e2b552"), map: null });
       if (sc.ground === "mirror") Object.assign(params, { metalness: 1, roughness: 0.04, map: null, color: lin("#dfe4ea") });
-      if (sc.ground === "black") Object.assign(params, { roughness: 0.32 });
+      if (sc.ground === "black") Object.assign(params, { roughness: 0.7, envMapIntensity: 0.35 });
       if (sc.ground === "nacre") Object.assign(params, { roughness: 0.25 });
       if (sc.ground === "crystal") Object.assign(params, { transparent: true, opacity: 0.45, roughness: 0.05 });
       const plate = new THREE.Mesh(new THREE.BoxGeometry(px1 - px0, py1 - py0, 0.08), new THREE.MeshStandardMaterial(params));
