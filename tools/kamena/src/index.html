@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Камена · наборщик — язык камней</title>
+<meta name="description" content="Ювелирный верстак языка Камена: изделие из камней собирается и тут же читается — опись, глосс, подстрочник. Физика как грамматика.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Cpath d='M-8,-3.3L-3.3,-8H3.3L8,-3.3V3.3L3.3,8H-3.3L-8,3.3Z' fill='%232f5aa8' stroke='%23fff' stroke-width='1'/%3E%3Cpath d='M-4.4,-1.8L-1.8,-4.4H1.8L4.4,-1.8V1.8L1.8,4.4H-1.8L-4.4,1.8Z' fill='%236f95d6'/%3E%3C/svg%3E">
+<style>/*CSS*/</style>
+</head>
+<body class="theme-night">
+<header class="top">
+  <div class="brand"><span class="brand-gem" aria-hidden="true"></span><h1>Камена <small>наборщик</small></h1><span class="ver" id="ver"></span></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-mode="bench" aria-selected="true">Верстак</button>
+    <button role="tab" data-mode="dict">Словарь</button>
+    <button role="tab" data-mode="samples">Образцы</button>
+    <button role="tab" data-mode="apo">Апофатика</button>
+  </nav>
+  <div class="top-tools">
+    <div class="seg" role="group" aria-label="Свет">
+      <button data-light="day" title="Дневной свет">☀</button><button data-light="lamp" title="Лампа накаливания">◐</button><button data-light="candle" title="Свеча">✦</button>
+    </div>
+    <button id="vitrineBtn" class="tool" title="Витрина: изделие в объёме">◈ Витрина</button>
+    <button id="themeBtn" class="tool" title="Тема: ночь / гравюра">☾</button>
+    <button id="helpBtn" class="tool" title="Как читать">?</button>
+  </div>
+</header>
+
+<main id="bench" class="mode bench">
+  <aside class="left">
+    <section class="tray">
+      <div class="tray-head">
+        <h2>Лоток</h2>
+        <div class="seg small" role="group" aria-label="Группировка">
+          <button data-group="field" aria-pressed="true">по полям</button><button data-group="family" aria-pressed="false">по семьям</button>
+        </div>
+      </div>
+      <input id="traySearch" type="search" placeholder="найти камень или смысл…" autocomplete="off">
+      <div id="tray" class="tray-list"></div>
+      <p class="hint">Щелчок — заменить выбранный камень или добавить в изделие. Камень можно перетащить на верстак.</p>
+    </section>
+    <section class="inspector" id="inspector"></section>
+  </aside>
+
+  <section class="center">
+    <div class="frame-bar" id="frameBar"></div>
+    <div class="board" id="board"><div class="piece" id="piece"></div></div>
+    <div class="struct-bar" id="structBar"></div>
+    <details class="tree" id="treeBox"><summary>Дерево структуры</summary><div id="tree"></div></details>
+  </section>
+
+  <aside class="right passport" id="passport">
+    <div class="pp-card">
+      <h2>Паспорт изделия</h2>
+      <label class="pp-label" for="notation">Нотация</label>
+      <textarea id="notation" spellcheck="false" rows="4"></textarea>
+      <div id="parseError" class="perr" hidden></div>
+      <div class="pp-actions">
+        <button id="undoBtn" title="Отменить (Ctrl+Z)">↶</button><button id="redoBtn" title="Повторить (Ctrl+Y)">↷</button>
+        <button id="linkBtn" title="Скопировать ссылку на изделие">⎘ ссылка</button>
+        <button id="svgBtn" title="Сохранить SVG">⤓ SVG</button><button id="pngBtn" title="Сохранить PNG">⤓ PNG</button><button id="stlBtn" title="Рельеф для печати">⤓ STL</button>
+      </div>
+      <div id="idiomBox"></div>
+      <h3>Опись</h3><p id="describe" class="pp-text"></p>
+      <h3>Глосс</h3><div id="gloss" class="gloss"></div>
+      <h3>Подстрочник</h3><p id="translate" class="pp-text tr"></p>
+      <label class="pp-label" for="userTr">Ваш перевод</label>
+      <textarea id="userTr" rows="2" placeholder="художественный перевод — сохраняется вместе с изделием"></textarea>
+      <h3>Прагматика</h3><dl id="prag" class="prag"></dl>
+      <h3>Замечания</h3><ul id="issues" class="issues"></ul>
+      <h3>Разбор <button id="stepBtn" class="mini">по шагам ▸</button></h3><ol id="steps" class="steps"></ol>
+    </div>
+  </aside>
+</main>
+
+<main id="dict" class="mode doc" hidden></main>
+<main id="samples" class="mode doc" hidden></main>
+<main id="apo" class="mode doc" hidden></main>
+
+<div id="vitrine" class="vitrine" hidden>
+  <div class="vit-head"><h2>Витрина</h2><span id="vitInfo"></span><button id="vitClose" class="tool">✕</button></div>
+  <canvas id="vitCanvas"></canvas>
+  <div class="vit-tools">
+    <div class="seg" role="group" aria-label="Что показывать"><button data-vview="piece" aria-pressed="true">изделие</button><button data-vview="stone" aria-pressed="false">лупа: выбранный камень</button></div>
+    <span class="vit-hint">Мышь — вращать, колесо — ближе/дальше. Свет — переключателем вверху.</span>
+  </div>
+</div>
+
+<div id="help" class="help" hidden>
+  <div class="help-card">
+    <button class="tool help-x" id="helpClose">✕</button>
+    <h2>Как читать изделие</h2>
+    <p>Камена — язык, в котором словоформа — камень. Вид минерала — корень, цвет — огласовка, огранка — часть речи, оправа — падеж, металл — наклонение, подложка — модальный мир, геометрия — синтаксис. Что нельзя собрать механически, того язык не может сказать.</p>
+    <p>Справа — паспорт: <b>опись</b> (что лежит), <b>глосс</b> (поморфемно), <b>подстрочник</b> (что сказано). Замечания четырёх уровней: <span class="lv lv-assemble">не собирается</span> <span class="lv lv-grammar">не читается</span> <span class="lv lv-apophatic">апофатика</span> <span class="lv lv-marked">маркировано</span>.</p>
+    <p>Спецификация — <a href="https://github.com/Ranatar/Synthesises-of-concepts/blob/main/essays/kamena.md" target="_blank" rel="noopener">Camena 1.1</a>. Ctrl+Z / Ctrl+Y — отмена и повтор; Delete — убрать выбранный камень; ← → — переставить.</p>
+    <div id="abbr" class="abbr"></div>
+  </div>
+</div>
+
+<script>/*APP*/</script>
+</body>
+</html>

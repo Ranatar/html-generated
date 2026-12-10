@@ -1,0 +1,18 @@
+/* Ночная тема (по умолчанию): тёмное сукно, латунь, кремовый ярлык геммолога. */
+body.theme-night {
+  --bg: #12151d; --bar: #181c27; --board: radial-gradient(ellipse at 50% 40%, #232a3a 0%, #151923 70%);
+  --ink: #e9e5d8; --dim: #9a96ac; --line: #2c3142; --accent: #d6ac4e; --accent-bg: #3a3220;
+  --btn: #1d2230; --field: #10131a; --warn: #e2906a; --lac: rgba(255,255,255,0.05); --vit: #0b0d12;
+  --card: #f3ead6; --card-ink: #2a2016; --card-dim: #7a6a52; --card-accent: #7a4a12; --card-line: #d6c8a8;
+  --card-field: #fbf6ea; --card-hl: #f0dba6;
+}
+/* Гравюра: светлый лист ювелирного каталога, цвета — геральдической штриховкой. */
+body.theme-engraving {
+  --bg: #f4efe2; --bar: #efe8d6; --board: #f8f4ea;
+  --ink: #1a1410; --dim: #6a5c48; --line: #cfc3a6; --accent: #8a1c12; --accent-bg: #ead9b8;
+  --btn: #f8f3e6; --field: #fffdf6; --warn: #8a1c12; --lac: rgba(26,20,16,0.07); --vit: #e9e2d0;
+  --card: #fffdf6; --card-ink: #1a1410; --card-dim: #6a5c48; --card-accent: #8a1c12; --card-line: #cfc3a6;
+  --card-field: #f8f3e6; --card-hl: #f0e0b8;
+}
+body.theme-engraving h1, body.theme-engraving h2 { color: var(--accent); }
+body.theme-engraving .pp-card { box-shadow: none; border: 1px solid var(--line); }

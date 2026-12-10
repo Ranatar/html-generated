@@ -1,0 +1,73 @@
+// Образцовые тексты (§11), идиомы (§9.5), опыты апофатики (Прил. D) и герб Mírë Nolmeo.
+// Нотация — по грамматике Camena 1.1.
+
+export const SAMPLES = [
+  { id: 's1', title: 'Подвеска «Восхождение души»', ref: '§11.1',
+    text: '⟦GROUND: gold; METAL: Au; ITEM: pendant⟧ ↥ ONX.cab{bez}[3] ⇑ AME.fac{bez}[3] =·CRY· RUB.bri{pra}[1] ⇑ SAP.stp{bez}[2]',
+    translation: 'Живая душа, умеряясь, восходит от смерти к вечному закону.' },
+  { id: 's2', title: 'Перстень-печатка «Заверяю»', ref: '§11.2',
+    text: '⟦GROUND: none; METAL: Pt; ITEM: signet⟧ CAR.int{flu}[1]',
+    translation: 'Сим удостоверяю своим словом.' },
+  { id: 's3', title: 'Траурная брошь «Помню»', ref: '§11.3',
+    text: '⟦GROUND: black; METAL: Ni; ITEM: brooch⟧ PER.cab{bez}[1] ~ PER.cab{bez}[1] ~ PER.cab{bez}[1]',
+    translation: 'Тебя нет — и я помню, помню, помню.' },
+  { id: 's4', title: 'Ожерелье-максима «Вечное возвращение»', ref: '§11.4',
+    text: '⟦GROUND: gold; METAL: Au; ITEM: necklace⟧ ◯[ALM.cab{bez} · EME.stp{bez} · SAP.stp{bez} · AME.fac{bez} · ALM.cab{bez}]',
+    translation: 'Из памяти — становление, из становления — закон, из закона — порог, и вновь память.' },
+  { id: 's5', title: '«Квантовая» подвеска', ref: '§11.5',
+    text: '⟦GROUND: crystal; METAL: Ag; ITEM: pendant⟧ ↥ CRY.raw{wir}[2] - OPA.cab≈{pra}[1] ↝ (AMB.bea{chn} ↝ AMB.bea{chn} ↝ AMB.bea{chn}){chn}[3]',
+    translation: 'По стеклянному канату, что сам ещё не сказан, скользит возможная мышь — а следом, спиралью, тянется янтарная колония минувших полудней.' },
+  { id: 'herb', title: 'Герб Mírë Nolmeo', ref: 'образец',
+    draft: true,
+    note: 'Предварительное прочтение: лексемы синего, жёлтого, красного, бирюзового, фиолетового и зелёного камней, металл, подложка и оправы ещё выбираются (В-13).',
+    text: '⟦GROUND: black; METAL: Ag⟧ DIA.bri{bez}[1] ⊙ {SAP.fac{pra}[2], AME.fac{pra}[2], MRN.fac{pra}[2], RUB.fac{pra}[2], SUN.fac{pra}[2], EME.fac{pra}[2], CRY.fac{pra}[2], AQU.fac{pra}[2]}',
+    translation: null },
+];
+
+// Идиомы §9.5. pattern — каноническая подпись (см. core/idiom.js).
+export const IDIOMS = [
+  { id: 'i1', title: 'Алмаз-солитер в кольце', meaning: '«Клянусь / да» (брачный перформатив)',
+    text: '⟦GROUND: none; METAL: Au; ITEM: ring⟧ ◯[DIA.bri{pra}[1]]' },
+  { id: 'i2', title: 'Печатка-интальо на сердолике', meaning: '«Заверено моим словом»',
+    text: '⟦GROUND: none; METAL: Pt; ITEM: signet⟧ CAR.int{flu}[1]' },
+  { id: 'i3', title: 'Три жемчужины в ряд на серебре', meaning: '«Помню» (элегическая формула)',
+    text: '⟦GROUND: none; METAL: Ag⟧ PER.cab{bez} · PER.cab{bez} · PER.cab{bez}' },
+  { id: 'i4', title: 'Крест из лазурита на золоте', meaning: 'Сакральная цитата, «во имя»',
+    text: '⟦GROUND: gold; METAL: Au⟧ LAP.cab{bez} ⇑ (LAP.cab{bez} · LAP.cab{bez} · LAP.cab{bez}) ⇑ LAP.cab{bez}' },
+  { id: 'i5', title: 'Оникс в чернёной оправе, один', meaning: 'Категорическое «нет / никогда»',
+    text: '⟦GROUND: black; METAL: Ni⟧ ONX.cab{bez}[1]' },
+];
+
+// Опыты апофатики: start — с чего начать; aim — что пытаемся сказать; lesson — что показывает материя.
+export const APOPHATIC = [
+  { id: 'd1', ref: 'D.1', title: 'Сделать слёзы субъектом',
+    aim: 'Поставить жемчуг вершиной, от которой зависит другое слово.',
+    start: '⟦GROUND: gold; METAL: Au⟧ PER.cab{bez}[1] - CRY.fac{wir}[2]',
+    hint: 'Переставьте жемчуг в дрожащую оправу (≈): в модусе возможного преходящее может стать вершиной.',
+    fix: '⟦GROUND: gold; METAL: Au⟧ PER.cab≈{bez}[1] - CRY.fac{wir}[2]',
+    lesson: 'Язык не умеет сделать преходящее субъектом в индикативе: мягкий корень не держит нагрузки. Но помыслить его субъектом можно — на пружине, в модусе возможного.' },
+  { id: 'd2', ref: 'D.2', title: 'Сказать «время необходимо»',
+    aim: 'Спаять янтарь и жемчуг жёсткой пайкой «=».',
+    start: '⟦GROUND: gold; METAL: Au⟧ AMB.cab{bez}[1] = PER.cab{bez}[1]',
+    hint: 'Замените пайку цепью «~»: органическое соединяется только контингентно.',
+    fix: '⟦GROUND: gold; METAL: Au⟧ AMB.cab{bez}[1] ~ PER.cab{bez}[1]',
+    lesson: 'Органика плавится под пайкой. Нет высказывания «время необходимо» — есть только «время, или…».' },
+  { id: 'd3', ref: 'D.3', title: 'Вечная истина, прозрачно доказанная',
+    aim: 'Поставить прозрачный алмаз на золотой фон — утвердить вечное и сделать его явным.',
+    start: '⟦GROUND: gold; METAL: Au⟧ DIA.bri{bez}[1]',
+    hint: 'Посмотрите сквозь камень: за ним только золото. Исправить это нельзя — можно лишь сменить фон, и тогда истина перестанет быть вечной.',
+    fix: '⟦GROUND: crystal; METAL: Au⟧ DIA.bri{bez}[1]',
+    lesson: 'Золотой фон догматичен и непрозрачен: сквозь прозрачный камень видно лишь золото. Высшая истина остаётся запечатанной — её нельзя одновременно утвердить как вечную и сделать доказанной.' },
+  { id: 'd4', ref: 'D.4', title: 'Обратиться к «ты» без зеркала',
+    aim: 'Сказать что-то адресату на любой подложке, кроме зеркала.',
+    start: '⟦GROUND: nacre; METAL: Au⟧ RUB.cab{bez}[1] - SAP.fac{wir}[2]',
+    hint: 'Смените подложку на зеркало: только оно делает изделие обращённым.',
+    fix: '⟦GROUND: mirror; METAL: Au⟧ RUB.cab{bez}[1] - SAP.fac{wir}[2]',
+    lesson: 'Второе лицо кодируется лишь зеркалом. Без него монолог тяготеет к «я» и «он».' },
+  { id: 'd5', ref: 'D.5', title: 'Сделать прошлое событием',
+    aim: 'Огранить жемчуг бриллиантом.',
+    start: '⟦GROUND: black; METAL: Ag⟧ PER.bri{bez}[1]',
+    hint: 'Верните жемчугу кабошон или нанижите его бусиной.',
+    fix: '⟦GROUND: black; METAL: Ag⟧ PER.cab{bez}[1]',
+    lesson: 'Жемчуг не гранят. У прошлого нет событийного вида: оно не «действует», а лежит.' },
+];

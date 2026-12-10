@@ -1641,6 +1641,30 @@
           "kind": "study"
         },
         {
+          "path": "tools/kamena.html",
+          "title": "Камена — наборщик",
+          "desc": "Ювелирный верстак языка камней: изделие собирается и тут же читается — опись, глосс, подстрочник; что нельзя собрать, того нельзя сказать. Витрина в объёме.",
+          "tags": [
+            "конланг",
+            "интерактив",
+            "3D"
+          ],
+          "era": "unimaginable",
+          "kind": "tool"
+        },
+        {
+          "path": "tools/kamena/site/index.html",
+          "title": "Камена — наборщик, файлами",
+          "desc": "Та же программа с исходниками, данными языка и тестами.",
+          "tags": [
+            "конланг",
+            "проект"
+          ],
+          "era": "unimaginable",
+          "kind": "tool",
+          "status": "variant"
+        },
+        {
           "path": "tools/russian_generator.html",
           "title": "Генератор русских предложений",
           "desc": "С причастиями, деепричастиями и всеми грамматическими категориями.",
@@ -2145,6 +2169,18 @@
     [
       "glyphcraft.html",
       "isometric_strategy.html"
+    ],
+    [
+      "kamena.html",
+      "iass-spec.html"
+    ],
+    [
+      "kamena.html",
+      "synaisthematic.html"
+    ],
+    [
+      "kamena.html",
+      "kamena/site/index.html"
     ]
   ]
 }

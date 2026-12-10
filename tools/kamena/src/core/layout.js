@@ -1,0 +1,233 @@
+// Раскладка изделия на плоскости: геометрия — это синтаксис (§5), поэтому положение
+// каждого камня выводится из конструкции, а не задаётся рукой.
+// Результат: { stones:[{st,x,y,r,rank}], gaps:[{x,y,r,id}], joins:[{op,x1,y1,x2,y2,via}],
+//              groups:[{node,bbox}], bbox:{x0,y0,x1,y1} }
+
+import { analyze } from './analyze.js';
+
+export const R0 = 40;          // радиус камня ранга 1
+const GAP = 14;                // зазор между соседями
+const PHI = 0.618;
+
+export function rankScale(rank) { return Math.max(0.3, Math.pow(PHI, Math.max(0, (rank || 1) - 1)) * (rank > 1 ? 0.92 : 1)); }
+
+export function layout(u, info = analyze(u)) {
+  const L = { stones: [], gaps: [], joins: [], groups: [], rings: [], paves: [] };
+  const res = place(u.body, 1, info, L, 0);
+  shift(res, -cx(res.bbox), -cy(res.bbox));
+  L.bbox = res.bbox;
+  return L;
+}
+
+// Каждый place возвращает { bbox, members:[объекты с x,y для сдвига], anchor:{x,y,r} }
+function place(n, scale, info, L, depth) {
+  switch (n.type) {
+    case 'stone': {
+      const rank = info.effRank.get(n.id) || n.rank || 1;
+      const r = R0 * scale;
+      const o = { st: n, x: 0, y: 0, r, rank };
+      L.stones.push(o);
+      const out = { bbox: { x0: -r, y0: -r, x1: r, y1: r }, members: [o], anchor: o };
+      return withCadence(n, out, scale, info, L, depth);
+    }
+    case 'gap': {
+      const o = { id: n.id, x: 0, y: 0, r: R0 * scale * 0.8 };
+      L.gaps.push(o);
+      return { bbox: { x0: -o.r, y0: -o.r, x1: o.r, y1: o.r }, members: [o], anchor: o };
+    }
+    case 'pave': {
+      const r = R0 * scale * 0.34;
+      const cells = hexCells(n.n, r * 2.15);
+      const objs = cells.map(([x, y], k) => ({ st: n.stone, x, y, r, rank: n.stone.rank || 1, paveIndex: k, pave: n }));
+      L.stones.push(...objs);
+      const ext = Math.max(...cells.map(([x, y]) => Math.hypot(x, y))) + r;
+      const frame = { node: n, x: 0, y: 0, r: ext + 6 };
+      L.paves.push(frame);
+      const out = { bbox: { x0: -ext, y0: -ext, x1: ext, y1: ext }, members: objs.concat([frame]), anchor: { x: 0, y: 0, r: ext } };
+      return withCadence(n, out, scale, info, L, depth);
+    }
+    case 'rosette': {
+      const c = place(n.center, scale, info, L, depth + 1);
+      const rays = n.rays.map(ray => place(ray, scale * rankScale(info.effRank.get(ray.id) || ownRankOf(ray) || 2), info, L, depth + 1));
+      const rc = half(c.bbox);
+      const rmax = Math.max(...rays.map(x => half(x.bbox)));
+      const k = rays.length;
+      // радиус кольца лучей: не меньше центра + зазор, и так, чтобы соседние лучи не касались
+      const R = Math.max(rc + GAP * 2.2 + rmax, k > 1 ? (rmax * 2 + GAP) / (2 * Math.sin(Math.PI / k)) : 0);
+      const start = -Math.PI / 2 - (k % 2 === 0 ? Math.PI / k : 0);
+      rays.forEach((ray, i) => {
+        const a = start + i * 2 * Math.PI / k;
+        shift(ray, Math.cos(a) * R - cx(ray.bbox), Math.sin(a) * R - cy(ray.bbox));
+      });
+      shift(c, -cx(c.bbox), -cy(c.bbox));
+      const ext = R + rmax;
+      const out = { bbox: { x0: -ext, y0: -ext, x1: ext, y1: ext }, members: c.members.concat(...rays.map(x => x.members)), anchor: c.anchor };
+      L.rings.push({ kind: 'rosette', node: n, x: 0, y: 0, R, member: out });
+      out.members.push(L.rings[L.rings.length - 1]);
+      return withCadence(n, out, scale, info, L, depth);
+    }
+    case 'axial': {
+      const parts = [n.a, n.m, n.b].map(p => place(p, scale * (p === n.m ? 1 : 0.85), info, L, depth + 1));
+      const w = parts.map(p => p.bbox.x1 - p.bbox.x0);
+      const half0 = Math.max(w[0], w[2]);
+      const xs = [-(w[1] / 2 + GAP * 1.6 + half0 / 2), 0, (w[1] / 2 + GAP * 1.6 + half0 / 2)];
+      parts.forEach((p, i) => shift(p, xs[i] - cx(p.bbox), -cy(p.bbox)));
+      for (let i = 0; i < 2; i++) { const j = Object.assign({ op: { kind: 'axis' } }, edgeLine(parts[i], parts[i + 1])); L.joins.push(j); parts[i].members.push(j); }
+      const out = merge(parts);
+      out.anchor = parts[1].anchor;
+      return withCadence(n, out, scale, info, L, depth);
+    }
+    case 'ring': {
+      const items = n.seq.items.map(it => place(it, scale * rankScale(info.effRank.get(it.id) || 1) / rankScale(minRank(n.seq, info)), info, L, depth + 1));
+      const sizes = items.map(it => half(it.bbox));
+      const circ = sizes.reduce((s, x) => s + 2.3 * x + GAP * 1.6, 0);
+      const span = n.open ? Math.PI * 2 * (300 / 360) : Math.PI * 2;
+      const R = Math.max(R0 * scale * 1.2, circ / span);
+      const k = items.length;
+      const step = n.open ? span / Math.max(1, k - 1) : span / k;
+      const start = n.open ? -Math.PI / 2 - span / 2 + Math.PI : -Math.PI / 2;
+      items.forEach((it, i) => {
+        const a = start + i * step;
+        shift(it, Math.cos(a) * R - cx(it.bbox), Math.sin(a) * R - cy(it.bbox));
+      });
+      // звенья кольца — соединения между соседями (и замыкание у замкнутого)
+      for (let i = 0; i < k - 1; i++) pushJoin(L, n.seq.ops[i], items[i], items[i + 1], 'ring', n.seq.id, i);
+      if (!n.open && k > 2) { const j = Object.assign({ op: { kind: 'ringclose' } }, edgeLine(items[k - 1], items[0])); L.joins.push(j); items[k - 1].members.push(j); }
+      const ext = R + Math.max(...sizes);
+      const ring = { kind: n.open ? 'ringOpen' : 'ring', node: n, x: 0, y: 0, R, span, start };
+      L.rings.push(ring);
+      const out = { bbox: { x0: -ext, y0: -ext, x1: ext, y1: ext }, members: [].concat(...items.map(x => x.members), [ring]), anchor: { x: 0, y: 0, r: ext } };
+      return withCadence(n, out, scale, info, L, depth);
+    }
+    case 'seq': {
+      const mr = rankScale(minRank(n, info));
+      const inner = n.items.map(it => place(it, scale * rankScale(info.effRank.get(it.id) || 1) / mr, info, L, depth + 1));
+      if (n.geo === 'stack') {
+        // снизу вверх: первый внизу
+        let y = 0;
+        inner.forEach((it, i) => {
+          const h = it.bbox.y1 - it.bbox.y0;
+          shift(it, -cx(it.bbox), y - it.bbox.y1);
+          y -= h + GAP;
+        });
+      } else if (n.geo === 'spiral') {
+        // архимедова спираль: первый в центре, дальше — по виткам наружу
+        let theta = 0;
+        const a = (R0 * scale) * 0.55;
+        let prev = null;
+        inner.forEach((it, i) => {
+          if (i === 0) { shift(it, -cx(it.bbox), -cy(it.bbox)); prev = it; return; }
+          const need = half(prev.bbox) + half(it.bbox) + GAP;
+          // шагаем по углу, пока точка не отойдёт от предыдущей на нужное расстояние
+          let x, y, guard = 0;
+          do {
+            theta += 0.08;
+            const r = a * (1.6 + theta);
+            x = Math.cos(theta - Math.PI / 2) * r; y = Math.sin(theta - Math.PI / 2) * r;
+            guard++;
+          } while (Math.hypot(x - cx(prev.bbox), y - cy(prev.bbox)) < need && guard < 2000);
+          shift(it, x - cx(it.bbox), y - cy(it.bbox));
+          prev = it;
+        });
+      } else {
+        let x = 0;
+        inner.forEach(it => {
+          const w = it.bbox.x1 - it.bbox.x0;
+          shift(it, x - it.bbox.x0, -cy(it.bbox));
+          x += w + GAP;
+        });
+      }
+      for (let i = 0; i < inner.length - 1; i++) pushJoin(L, n.ops[i], inner[i], inner[i + 1], n.geo, n.id, i);
+      const out = merge(inner);
+      const h = info.seqHead.get(n.id);
+      out.anchor = h != null ? inner[h].anchor : inner[0].anchor;
+      if (n.group) {
+        const g = { node: n, bbox: Object.assign({}, out.bbox), x: 0, y: 0 };
+        L.groups.push(g);
+        out.members.push(g);
+      }
+      return withCadence(n, out, scale, info, L, depth);
+    }
+  }
+  return { bbox: { x0: 0, y0: 0, x1: 0, y1: 0 }, members: [], anchor: { x: 0, y: 0, r: 0 } };
+}
+
+function withCadence(n, out, scale, info, L, depth) {
+  if (!n.cadence) return out;
+  const r = R0 * scale * 0.28;
+  const o = { st: n.cadence, x: out.bbox.x1 + r * 0.2, y: out.bbox.y1 + r * 0.2, r, rank: 9, cadence: true };
+  L.stones.push(o);
+  L.joins.push({ op: { kind: 'join', join: '-' }, x1: out.bbox.x1 - r * 0.6, y1: out.bbox.y1 - r * 0.6, x2: o.x - r * 0.7, y2: o.y - r * 0.7, refs: [out, o] });
+  const j = L.joins[L.joins.length - 1];
+  out.members.push(o, j);
+  out.bbox = { x0: out.bbox.x0, y0: out.bbox.y0, x1: o.x + r, y1: o.y + r };
+  return out;
+}
+
+function pushJoin(L, op, A, B, geo, seqId, k) {
+  if (!op) return;
+  const line = edgeLine(A, B);
+  const j = Object.assign({ op, geo, seqId, k }, line);
+  L.joins.push(j);
+  A.members.push(j);   // двигается вместе с левой единицей — затем поправим общей сдвижкой
+  j.__pair = [A, B];
+}
+
+function ownRankOf(n) { return n.rank != null ? n.rank : (n.type === 'stone' ? n.rank : null); }
+function minRank(q, info) { const rs = q.items.filter(x => x.type !== 'gap').map(it => info.effRank.get(it.id) || 1); return rs.length ? Math.min(...rs) : 1; }
+
+function edgeLine(A, B) {
+  const a = A.anchor, b = B.anchor;
+  const ax = cx(A.bbox), ay = cy(A.bbox), bx = cx(B.bbox), by = cy(B.bbox);
+  const d = Math.hypot(bx - ax, by - ay) || 1;
+  const ux = (bx - ax) / d, uy = (by - ay) / d;
+  const ra = rayExit(A.bbox, ux, uy), rb = rayExit(B.bbox, -ux, -uy);
+  return { x1: ax + ux * ra, y1: ay + uy * ra, x2: bx - ux * rb, y2: by - uy * rb };
+}
+
+// расстояние от центра прямоугольника до его края вдоль направления, с поправкой на округлость
+function rayExit(b, ux, uy) {
+  const hw = (b.x1 - b.x0) / 2, hh = (b.y1 - b.y0) / 2;
+  const tx = Math.abs(ux) > 1e-6 ? hw / Math.abs(ux) : Infinity;
+  const ty = Math.abs(uy) > 1e-6 ? hh / Math.abs(uy) : Infinity;
+  return Math.min(tx, ty, Math.hypot(hw, hh)) * (Math.min(hw, hh) / Math.max(hw, hh) > 0.8 ? 0.98 : 1);
+}
+
+function hexCells(n, d) {
+  const out = [[0, 0]];
+  for (let ring = 1; out.length < n; ring++) {
+    for (let side = 0; side < 6 && out.length < n; side++) {
+      for (let k = 0; k < ring && out.length < n; k++) {
+        const a0 = Math.PI / 3 * side, a1 = Math.PI / 3 * (side + 1);
+        const x0 = Math.cos(a0) * ring * d, y0 = Math.sin(a0) * ring * d;
+        const x1 = Math.cos(a1) * ring * d, y1 = Math.sin(a1) * ring * d;
+        out.push([x0 + (x1 - x0) * k / ring, y0 + (y1 - y0) * k / ring]);
+      }
+    }
+  }
+  return out;
+}
+
+function merge(parts) {
+  const bb = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  for (const p of parts) { bb.x0 = Math.min(bb.x0, p.bbox.x0); bb.y0 = Math.min(bb.y0, p.bbox.y0); bb.x1 = Math.max(bb.x1, p.bbox.x1); bb.y1 = Math.max(bb.y1, p.bbox.y1); }
+  return { bbox: bb, members: [].concat(...parts.map(p => p.members)) };
+}
+
+function shift(o, dx, dy) {
+  if (!dx && !dy) return;
+  const seen = new Set();
+  for (const m of o.members) {
+    if (seen.has(m)) continue;
+    seen.add(m);
+    if (m.x != null && m.x1 == null) { m.x += dx; m.y += dy; }
+    if (m.x1 != null) { m.x1 += dx; m.y1 += dy; m.x2 += dx; m.y2 += dy; }
+    if (m.bbox && !m.members) { m.bbox.x0 += dx; m.bbox.x1 += dx; m.bbox.y0 += dy; m.bbox.y1 += dy; }
+  }
+  o.bbox.x0 += dx; o.bbox.x1 += dx; o.bbox.y0 += dy; o.bbox.y1 += dy;
+  if (o.anchor && !o.members.includes(o.anchor)) { o.anchor.x += dx; o.anchor.y += dy; }
+}
+
+function cx(b) { return (b.x0 + b.x1) / 2; }
+function cy(b) { return (b.y0 + b.y1) / 2; }
+function half(b) { return Math.max(b.x1 - b.x0, b.y1 - b.y0) / 2; }
