@@ -75,7 +75,8 @@
     axial: { name: "ось", op: "∣", construction: "оппозиция и синтез" },
     ring: { name: "замкнутое кольцо", op: "◯", construction: "максима, цикл" },
     ringOpen: { name: "открытое кольцо", op: "◡", construction: "незавершённое; вопрос" },
-    pave: { name: "паве", op: "▦", construction: "множественное" }
+    pave: { name: "паве", op: "▦", construction: "множественное" },
+    inlay: { name: "гнездо", op: "⊚", construction: "вмещение: вставка внутри носителя" }
   };
   var ITEMS = {
     pendant: { name: "подвеска", illoc: "утверждение, носимое при себе" },
@@ -121,6 +122,7 @@
     resinous: "смиренный, обыденный"
   };
   var GLOSS_ABBR = {
+    ВНУТР: "вставка в гнезде камня-носителя (⊚, §5.8)",
     СТАТ: "стативный вид",
     СОБ: "событийный (перфектив)",
     ПРОП: "пропозициональный аорист",
@@ -444,7 +446,25 @@
         this.expect(")", "«)» в конце паве");
         return { type: "pave", id: newId(), stone: st2, n: Math.max(2, Math.min(200, +n)), span: [start2, this.i] };
       }
-      if (/[A-Z]/.test(c)) return this.stone();
+      if (/[A-Z]/.test(c)) {
+        const st2 = this.stone();
+        const save = this.i;
+        this.ws();
+        if (this.eat("⊚")) {
+          this.expect("(", "«(» после ⊚");
+          const inlays = [this.stone()];
+          for (; ; ) {
+            this.ws();
+            if (!this.eat(",")) break;
+            inlays.push(this.stone());
+          }
+          this.ws();
+          this.expect(")", "«)» в конце гнёзд");
+          st2.inlays = inlays;
+          st2.span = [start2, this.i];
+        } else this.i = save;
+        return st2;
+      }
       this.fail(`неожиданный знак «${c}»`);
     }
     bar() {
@@ -556,7 +576,7 @@
     let s;
     switch (n.type) {
       case "stone":
-        s = stoneText(n);
+        s = stoneText(n) + (n.inlays && n.inlays.length ? " ⊚(" + n.inlays.map(stoneText).join(", ") + ")" : "");
         break;
       case "gap":
         s = "__";
@@ -1638,6 +1658,17 @@
           const rec = { stone: n, ctx, path: ctx.path };
           info.stones.push(rec);
           info.byId.set(n.id, rec);
+          if (n.inlays && n.inlays.length) {
+            info.constructions.push({ node: n, kind: "inlay" });
+            const hostRank = info.effRank.get(n.id) || n.rank || 1;
+            n.inlays.forEach((g, k) => {
+              info.effRank.set(g.id, g.rank != null ? g.rank : hostRank + 1);
+              const grec = { stone: g, ctx: Object.assign({}, ctx, { role: "inlay", host: n, index: k, path: ctx.path + "⊚" + k }), path: ctx.path + "⊚" + k };
+              info.stones.push(grec);
+              info.byId.set(g.id, grec);
+            });
+            addDep(n, n.inlays.length);
+          }
           if (n.cadence) walkCadence(n);
           return;
         }
@@ -1778,10 +1809,21 @@
     {
       id: "herb",
       title: "Герб Mírë Nolmeo",
-      ref: "образец",
-      note: "Центр — алмаз («быть»), вокруг которого играет фазовый витраж. Восемь коротких кристальных лучей — горный хрусталь без огранки в младшем ранге [3]: лучи не доходят до края, как и отказ от притязаний на королевский ранг. Восемь самоцветов ранга [2] стоят парами противоположностей: сапфир — солнечный камень (должное и явленная радость), аметист — изумруд (воздержность и рост), морион — хрусталь (затенённая и прозрачная передача), рубин — аквамарин («я» и даль). Металл — серебро (сослагательное, рефлексия), поле — чёрное. Точки у камней и звёзды по углам — эмалевый и металлический орнамент, не словокамни.",
-      text: "⟦GROUND: black; METAL: Ag⟧ DIA.bri{bez}[1] ⊙ {CRY.raw{flu}[3], CRY.raw{flu}[3], CRY.raw{flu}[3], CRY.raw{flu}[3], CRY.raw{flu}[3], CRY.raw{flu}[3], CRY.raw{flu}[3], CRY.raw{flu}[3], SAP.fac{bez}[2], AME.fac{bez}[2], MRN.fac{bez}[2], RUB.fac{bez}[2], SUN.fac{bez}[2], EME.fac{bez}[2], CRY.fac{bez}[2], AQU.fac{bez}[2]}",
-      translation: "Есть бытие — и в нём, не достигая края, прозрачные лучи; а вокруг — должное и радость, воздержность и рост, тень и прозрачность, я и даль."
+      ref: "образец, §5.8 (1.3)",
+      note: "Центр — опал в дрожащей оправе ≈ («возможное неразрешимое»): цветной витраж вокруг алмаза — это игра опала-арлекина, а не огонь алмаза. В опале высверлены гнёзда (§5.8): в средине алмаз («бытие»), а в трёх точках, где сходятся все цвета (нули фазового портрета), — трёхцветные триллианты полихромного турмалина («переключаемая полярность»). Мягкий опал несёт и вставки, и весь герб — это законно только в ≈. Восемь коротких лучей — горный хрусталь без огранки в младшем ранге [3]: лучи не доходят до края, как и отказ от притязаний на королевский ранг. Восемь самоцветов ранга [2] стоят парами противоположностей: сапфир — солнечный камень (должное и явленная радость), аметист — изумруд (воздержность и рост), морион — хрусталь (затенённая и прозрачная передача), рубин — аквамарин («я» и даль). По краю — восемь лунных кабошонов [4] («возможное», сон). Орбиты розетки идут изнутри наружу в порядке записи. Металл — серебро (сослагательное, рефлексия), поле — чёрное. Звёзды по углам — металлический орнамент, не словокамни.",
+      text: "⟦GROUND: black; METAL: Ag⟧ OPA.cab≈{bez}[1] ⊚(DIA.bri{bez}[3], TUW.fac{flu}[4], TUW.fac{flu}[4], TUW.fac{flu}[4]) ⊙ {" + [
+        ...Array(8).fill("CRY.raw{flu}[3]"),
+        "SAP.fac{bez}[2]",
+        "AME.fac{bez}[2]",
+        "MRN.fac{bez}[2]",
+        "RUB.fac{bez}[2]",
+        "SUN.fac{bez}[2]",
+        "EME.fac{bez}[2]",
+        "CRY.fac{bez}[2]",
+        "AQU.fac{bez}[2]",
+        ...Array(8).fill("MOO.cab{bez}[4]")
+      ].join(", ") + "}",
+      translation: "Есть неразрешимое — может быть, — и в нём бытие и три точки, где переключается полярность; от него, не достигая края, прозрачные лучи; вокруг — должное и радость, воздержность и рост, тень и прозрачность, я и даль; а по самому краю — восемь возможных снов."
     },
     // Образцы версии 1.2 (§5.6, §5.7, §7.1)
     {
@@ -1943,6 +1985,15 @@
       if (st2.orient.axis) {
         if (!e.pleo) add("grammar", "axis-nonpleo", `${e.name} не плеохроичен: поворот ↺${st2.orient.axis} ничего не выбирает`, [st2.id], "§1.3");
         else if (!e.pleo[st2.orient.axis]) add("grammar", "axis-missing", `у вида ${e.name} нет оси ${st2.orient.axis}`, [st2.id], "Прил. A.1");
+      }
+      if (st2.inlays && st2.inlays.length) {
+        if (e.cleavage === "perfect") add("assemble", "inlay-cleavage", `${e.name} с совершенной спайностью: под сверлом расколется — гнезда в нём не высверлить`, [st2.id], "§5.8");
+        if (st2.cut === "raw") add("assemble", "inlay-raw", `${e.name} без огранки: гнездо сверлят в обработанном камне`, [st2.id], "§5.8");
+      }
+      if (rec.ctx.role === "inlay") {
+        const host = rec.ctx.host, hr = info.effRank.get(host.id) || host.rank || 1, gr = info.effRank.get(st2.id);
+        if (gr <= hr) add("grammar", "inlay-rank", `вставка (ранг ${gr}) не может быть старше носителя (ранг ${hr}) или равна ему: вмещённое подчинено вмещающему`, [st2.id, host.id], "§5.8");
+        if (!["flu", "bez", "pra"].includes(st2.setting)) add("assemble", "inlay-setting", `в гнезде камня — только заподлицо {flu}, глухая {bez} или крапановая {pra} оправа`, [st2.id], "§5.8");
       }
       if (st2.setting === "ten" && e.mohs[0] < 9) add("assemble", "tension", `${e.name} (твёрдость ${fmtMohs(e)}) раскрошится в напряжённой оправе: нужна твёрдость 9–10`, [st2.id], "§1.1.1");
       if (rec.load && e.mohs[0] < 7 && !st2.orient.tremble) {
@@ -2154,6 +2205,7 @@
     if (s.orient.tremble) parts.push("ПОТ");
     if (s.orient.axis) parts.push("↺" + s.orient.axis);
     if (chiasm) parts.push("ХИАЗМ");
+    if (rec.ctx.role === "inlay") parts.push("ВНУТР");
     const idx = info.stones.indexOf(rec);
     const earlier = info.stones.slice(0, idx).find((r) => r.stone.mat === s.mat && r.ctx.role !== "cadence");
     if (earlier && rec.ctx.role !== "cadence") {
@@ -2282,6 +2334,7 @@
     switch (n.type) {
       case "stone":
         t = stoneDescribe(n, info);
+        if (n.inlays && n.inlays.length) t += `; в гнёздах, высверленных в нём, — ${n.inlays.map((g) => stoneDescribe(g, info)).join("; ")}`;
         break;
       case "gap":
         t = "пустой крапан";
@@ -2357,6 +2410,7 @@
     switch (n.type) {
       case "stone":
         t = word(n, kase, ctx);
+        if (n.inlays && n.inlays.length) t += ", а внутри — " + listAnd(countSame(n.inlays.map((g) => word(g, "nom", ctx))));
         break;
       case "gap":
         t = "что?";
@@ -2365,7 +2419,7 @@
         t = "множество — " + word(n.stone, "nom", ctx);
         break;
       case "rosette":
-        t = `${T(n.center, "nom", ctx)} — это ${listAnd(n.rays.map((r) => T(r, "nom", ctx)))}`;
+        t = `${T(n.center, "nom", ctx)} — это ${listAnd(countSame(n.rays.map((r) => T(r, "nom", ctx))))}`;
         break;
       case "axial":
         t = n.counter ? `${T(n.a, "nom", ctx)}, обернувшись подобием ${T(n.b, "gen", ctx)}, и ${T(n.b, "nom", ctx)}, обернувшись подобием ${T(n.a, "gen", ctx)}, примиряются в ${T(n.m, "prep", ctx)}` : `${T(n.a, "nom", ctx)} и ${T(n.b, "nom", ctx)}, примирённые в ${T(n.m, "prep", ctx)}`;
@@ -2502,6 +2556,16 @@
     else t += ", и из " + T(items[items.length - 1], "gen", ctx) + " — снова " + T(items[0], "nom", ctx);
     return t;
   }
+  function countSame(words) {
+    const out = [];
+    for (const w of words) {
+      const last = out[out.length - 1];
+      if (last && last.w === w) last.n++;
+      else out.push({ w, n: 1 });
+    }
+    const ADV = { 2: "дважды", 3: "трижды", 4: "четырежды", 5: "пятикратно", 6: "шестикратно", 7: "семикратно", 8: "восьмикратно" };
+    return out.map((x) => x.n > 1 ? (ADV[x.n] || x.n + " раз") + " " + x.w : x.w);
+  }
   function listAnd(a) {
     return a.length <= 1 ? a[0] || "" : a.slice(0, -1).join(", ") + " и " + a[a.length - 1];
   }
@@ -2544,6 +2608,7 @@
         return;
       }
       if (n.cadence) visit(n.cadence, n, "cadence", null);
+      if (n.inlays) n.inlays.forEach((x, i) => visit(x, n, "inlays", i));
       switch (n.type) {
         case "seq":
           n.items.forEach((x, i) => visit(x, n, "items", i));
@@ -2657,6 +2722,12 @@
       return v;
     }
     if (h.key === "cadence") return v;
+    if (h.key === "inlays") {
+      if (node2.type !== "stone") return v;
+      if (!["flu", "bez", "pra"].includes(node2.setting)) node2.setting = "flu";
+      h.parent.inlays.splice(h.index + 1, 0, node2);
+      return v;
+    }
     const seq = { type: "seq", id: newId(), geo: "line", items: [h.node, node2], ops: [opFor({ geo: "line" }, op)], setting: null, rank: null, group: h.key !== "body" };
     setChild(h.parent, h.key, h.index, seq);
     return v;
@@ -2689,6 +2760,11 @@
     const { parent, key, index } = h;
     if (key === "cadence") {
       delete parent.cadence;
+      return v;
+    }
+    if (key === "inlays") {
+      parent.inlays.splice(index, 1);
+      if (!parent.inlays.length) delete parent.inlays;
       return v;
     }
     if (key === "body") return v;
@@ -2732,9 +2808,17 @@
     setChild(h.parent, h.key, h.index, node2);
     if (h.key === "body" && node2.type === "seq") node2.group = false;
   }
+  function addInlay(u, id, mat = "CRY") {
+    const v = clone(u), h = find(v, id);
+    if (!h || h.node.type !== "stone" || h.key === "inlays" || h.key === "cadence") return v;
+    const host = h.node;
+    const g = makeStone(mat, { setting: "flu", cut: LEX[mat] && LEX[mat].cuts.includes("bri") ? "bri" : LEX[mat] ? LEX[mat].defaultCut : "cab", rank: null });
+    host.inlays = (host.inlays || []).concat([g]);
+    return v;
+  }
   function wrap(u, id, kind) {
     const v = clone(u), h = find(v, id);
-    if (!h) return v;
+    if (!h || h.key === "inlays" || h.key === "cadence") return v;
     const n = h.node;
     const copy = () => {
       const c = clone(n);
@@ -2819,7 +2903,7 @@
   function move(u, id, dir) {
     const v = clone(u), h = find(v, id);
     if (!h) return v;
-    const arr = h.key === "items" ? h.parent.items : h.key === "rays" ? h.parent.rays : null;
+    const arr = h.key === "items" ? h.parent.items : h.key === "rays" ? h.parent.rays : h.key === "inlays" ? h.parent.inlays : null;
     if (!arr) return v;
     const j = h.index + dir;
     if (j < 0 || j >= arr.length) return v;
@@ -2910,6 +2994,25 @@
       j.sb = b;
     }
   }
+  function placeInlays(n, o, info, L2, out) {
+    const gs = n.inlays.map((g) => ({ g, rank: info.effRank.get(g.id) || g.rank || o.rank + 1 }));
+    const top = Math.min(...gs.map((x) => x.rank));
+    const centre = gs.filter((x) => x.rank === top).length === 1 && gs.length > 1 ? gs.find((x) => x.rank === top) : gs.length === 1 ? gs[0] : null;
+    const ring2 = gs.filter((x) => x !== centre);
+    const scaleOf = (rk) => Math.min(1, rankScale(rk) / rankScale(o.rank));
+    if (centre) {
+      const s = { st: centre.g, x: 0, y: 0, r: o.r * 0.26 * Math.max(0.6, scaleOf(centre.rank) / scaleOf(top)), rank: centre.rank, inlayOf: o };
+      L2.stones.push(s);
+      out.members.push(s);
+    }
+    ring2.forEach((x, k) => {
+      const a = -Math.PI / 2 + k * 2 * Math.PI / ring2.length;
+      const rr = o.r * (centre ? 0.5 : ring2.length > 1 ? 0.42 : 0);
+      const s = { st: x.g, x: Math.cos(a) * rr, y: Math.sin(a) * rr, r: o.r * (centre ? 0.15 : 0.2) * Math.max(0.6, Math.min(1.4, scaleOf(x.rank) / scaleOf(top))), rank: x.rank, inlayOf: o };
+      L2.stones.push(s);
+      out.members.push(s);
+    });
+  }
   function place(n, scale, info, L2, depth) {
     switch (n.type) {
       case "stone": {
@@ -2918,6 +3021,7 @@
         const o = { st: n, x: 0, y: 0, r, rank };
         L2.stones.push(o);
         const out = { bbox: { x0: -r, y0: -r, x1: r, y1: r }, members: [o], anchor: o };
+        if (n.inlays && n.inlays.length) placeInlays(n, o, info, L2, out);
         return withCadence(n, out, scale, info, L2, depth);
       }
       case "gap": {
@@ -2941,7 +3045,7 @@
         const rankOf = (ray) => info.effRank.get(ray.id) || ownRankOf(ray) || 2;
         const rays = n.rays.map((ray) => place(ray, scale * rankScale(rankOf(ray)), info, L2, depth + 1));
         const rc = half(c.bbox);
-        const orbitRanks = [...new Set(n.rays.map(rankOf))].sort((a, b) => b - a);
+        const orbitRanks = [...new Set(n.rays.map(rankOf))];
         let inner = rc + GAP * 1.6, R2 = 0, ext = rc;
         const orbits = orbitRanks.map((rk) => ({ rk, idx: n.rays.map((r, i) => rankOf(r) === rk ? i : -1).filter((i) => i >= 0) }));
         orbits.forEach((ob, oi) => {
@@ -4160,6 +4264,7 @@
     <button data-wrap="group">в группу</button><button data-wrap="ring">в кольцо</button><button data-wrap="ringOpen">в открытое кольцо</button>
     <button data-wrap="rosette">центр розетки</button><button data-wrap="axial">медиатор оси</button>${h.node.type === "stone" ? '<button data-wrap="pave">паве</button>' : ""}
     <button data-act="cadence" title="Малый знак, делающий идиому своей (§9.6)">+ каденция</button>
+    ${h.node.type === "stone" && h.key !== "inlays" && h.key !== "cadence" ? '<button data-act="inlay" title="Высверлить в камне гнездо и вставить в него камень (§5.8); затем смените вид вставки в лотке">+ гнездо ⊚</button>' : ""}
   </div>`;
   }
   function colorDot(c) {
@@ -4211,6 +4316,7 @@
       const cad = n.cadence ? `<li>+ каденция: ${lab(n.cadence)}</li>` : "";
       switch (n.type) {
         case "stone":
+          return `<li>${lab(n)}${n.inlays && n.inlays.length ? `<ul>${n.inlays.map((g) => `<li>⊚ ${lab(g)}</li>`).join("")}</ul>` : ""}</li>${cad}`;
         case "gap":
         case "pave":
           return `<li>${lab(n)}</li>${cad}`;
@@ -4305,7 +4411,7 @@
     const idioms = IDIOMS.map((i) => card(i, opts2, (r) => `
     <p class="tr">${idiomMode2[i.id] === "literal" ? "Пословно: " + esc(r.translation) : esc(i.meaning)}</p>
     <div class="seg small" role="group"><button data-idiom="${i.id}" data-way="idiom" aria-pressed="${idiomMode2[i.id] !== "literal"}">идиоматически</button><button data-idiom="${i.id}" data-way="literal" aria-pressed="${idiomMode2[i.id] === "literal"}">пословно</button></div>`)).join("");
-    return `<h2>Образцовые тексты</h2><p class="lead">Пять текстов спецификации (§11), герб Mírë Nolmeo и четыре образца версии 1.2 (хиазм, союз, родословная, притязание) — по грамматике Camena 1.2.</p><div class="cards">${samples}</div>
+    return `<h2>Образцовые тексты</h2><p class="lead">Пять текстов спецификации (§11), герб Mírë Nolmeo и четыре образца версии 1.2 (хиазм, союз, родословная, притязание) — по грамматике Camena 1.3; в гербе центр — опал с гнёздами (§5.8, версия 1.3).</p><div class="cards">${samples}</div>
   <h2 style="margin-top:22px">Идиомы</h2><p class="lead">Застывшие композиции (§9.5): их значение не складывается из значений камней. Малый каденционный знак делает идиому «своей», не разрушая её (§9.6).</p><div class="cards">${idioms}</div>`;
   }
   function apoHTML(opts2, opened) {
@@ -4508,7 +4614,7 @@
     const tris = stlTriangles(u, result2);
     const buf = new ArrayBuffer(84 + tris.length * 50);
     const dv = new DataView(buf);
-    const head = "Kamena relief (Camena 1.2)";
+    const head = "Kamena relief (Camena 1.3)";
     for (let i = 0; i < 80; i++) dv.setUint8(i, i < head.length ? head.charCodeAt(i) : 32);
     dv.setUint32(80, tris.length, true);
     let o = 84;
@@ -5006,6 +5112,16 @@ void main(){
       base: hexRGB(pal.base)
     };
   }
+  function surfaceHeight(kind, rho) {
+    const dome = (h) => {
+      const R2 = (1 + h * h) / (2 * h);
+      return Math.sqrt(Math.max(0, R2 * R2 - rho * rho)) - (R2 - h);
+    };
+    if (kind === 8) return dome(0.55);
+    if (kind === 10) return dome(0.22);
+    if (kind === 9) return Math.sqrt(Math.max(0, 1 - rho * rho));
+    return Math.max(0.02, 0.3 - 0.4 * Math.max(0, rho - 0.55));
+  }
   function buildScene(u, result2, opts2) {
     const L2 = layout(u, result2.info);
     const S = 1 / 40;
@@ -5029,7 +5145,17 @@ void main(){
     const inInset = (s) => L2.insets.some((ins) => s.x >= ins.bbox.x0 && s.x <= ins.bbox.x1 && s.y >= ins.bbox.y0 && s.y <= ins.bbox.y1);
     for (const s of L2.stones.slice(0, MAXI)) {
       const r = s.r * S * (s.st.setting === "bez" || s.st.setting === "flu" ? 0.9 : 1);
-      out.gems.push(gemOf(s.st, s.x * S, -s.y * S, r, opts2, inInset(s) ? 0.07 : 0));
+      const g = gemOf(s.st, s.x * S, -s.y * S, r, opts2, inInset(s) ? 0.07 : 0);
+      if (s.inlayOf) {
+        const host = out.gems.find((h) => h.id === s.inlayOf.st.id);
+        if (host) {
+          const rho = Math.min(0.98, Math.hypot(g.x - host.x, g.y - host.y) / host.r);
+          g.z = host.z + host.r * surfaceHeight(host.kind, rho) - g.r * 0.04;
+          g.guest = true;
+          host.tremble = false;
+        }
+      }
+      out.gems.push(g);
     }
     const byId = (s) => out.gems.find((g) => g.id && g.id === s.st.id) || null;
     const near = (x, y) => {
@@ -5465,7 +5591,13 @@ void main(){
     }
     const gems = [];
     for (const g of sc.gems) {
-      if (!g.dropBead) root.add(settingMesh(g, metal));
+      if (g.guest) {
+        if (g.setting !== "flu") {
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(g.r * 1.04, g.r * 0.09, 8, 36), metal);
+          rim.position.set(g.x, g.y, g.z + g.r * 0.02);
+          root.add(rim);
+        }
+      } else if (!g.dropBead) root.add(settingMesh(g, metal));
       const m = gemMesh(g, R.planes);
       gems.push(m);
       root.add(m);
@@ -6171,6 +6303,14 @@ void main(){
       case "cadence":
         if (id) edit((u) => addCadence(u, id, "RUB"));
         break;
+      case "inlay":
+        if (id) {
+          const before = state.ast;
+          edit((u) => addInlay(u, id, "CRY"));
+          const h = find(state.ast, id);
+          if (h && h.node.inlays && state.ast !== before) select(h.node.inlays[h.node.inlays.length - 1].id);
+        }
+        break;
       case "add": {
         const st2 = makeStone("CRY");
         edit((u) => insertAfter(u, id ? idForWrap(id) : null, st2), st2.id);
@@ -6225,7 +6365,7 @@ void main(){
   function start() {
     state.theme = loadPref("theme", "night");
     state.light = loadPref("light", "day");
-    $("#ver").textContent = "Camena 1.2";
+    $("#ver").textContent = "Camena 1.3";
     wire();
     renderTray();
     onChange(renderAll);

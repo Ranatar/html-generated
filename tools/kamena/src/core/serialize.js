@@ -44,7 +44,7 @@ function seqText(q) {
 export function node(n, nested) {
   let s;
   switch (n.type) {
-    case 'stone': s = stoneText(n); break;
+    case 'stone': s = stoneText(n) + (n.inlays && n.inlays.length ? ' ⊚(' + n.inlays.map(stoneText).join(', ') + ')' : ''); break;
     case 'gap': s = '__'; break;
     case 'pave': s = `▦(${stoneText(n.stone)}×${n.n})`; break;
     case 'ring': s = (n.open ? '◡[' : '◯[') + seqText(n.seq) + ']'; break;

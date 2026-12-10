@@ -55,7 +55,7 @@ export function samplesHTML(opts, idiomMode) {
   const idioms = IDIOMS.map(i => card(i, opts, (r) => `
     <p class="tr">${idiomMode[i.id] === 'literal' ? 'Пословно: ' + esc(r.translation) : esc(i.meaning)}</p>
     <div class="seg small" role="group"><button data-idiom="${i.id}" data-way="idiom" aria-pressed="${idiomMode[i.id] !== 'literal'}">идиоматически</button><button data-idiom="${i.id}" data-way="literal" aria-pressed="${idiomMode[i.id] === 'literal'}">пословно</button></div>`)).join('');
-  return `<h2>Образцовые тексты</h2><p class="lead">Пять текстов спецификации (§11), герб Mírë Nolmeo и четыре образца версии 1.2 (хиазм, союз, родословная, притязание) — по грамматике Camena 1.2.</p><div class="cards">${samples}</div>
+  return `<h2>Образцовые тексты</h2><p class="lead">Пять текстов спецификации (§11), герб Mírë Nolmeo и четыре образца версии 1.2 (хиазм, союз, родословная, притязание) — по грамматике Camena 1.3; в гербе центр — опал с гнёздами (§5.8, версия 1.3).</p><div class="cards">${samples}</div>
   <h2 style="margin-top:22px">Идиомы</h2><p class="lead">Застывшие композиции (§9.5): их значение не складывается из значений камней. Малый каденционный знак делает идиому «своей», не разрушая её (§9.6).</p><div class="cards">${idioms}</div>`;
 }
 

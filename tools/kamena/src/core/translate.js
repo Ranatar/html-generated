@@ -35,10 +35,13 @@ function word(st, kase, ctx) {
 function T(n, kase, ctx) {
   let t;
   switch (n.type) {
-    case 'stone': t = word(n, kase, ctx); break;
+    case 'stone':
+      t = word(n, kase, ctx);
+      if (n.inlays && n.inlays.length) t += ', а внутри — ' + listAnd(countSame(n.inlays.map(g => word(g, 'nom', ctx))));
+      break;
     case 'gap': t = 'что?'; break;
     case 'pave': t = 'множество — ' + word(n.stone, 'nom', ctx); break;
-    case 'rosette': t = `${T(n.center, 'nom', ctx)} — это ${listAnd(n.rays.map(r => T(r, 'nom', ctx)))}`; break;
+    case 'rosette': t = `${T(n.center, 'nom', ctx)} — это ${listAnd(countSame(n.rays.map(r => T(r, 'nom', ctx))))}`; break;
     case 'axial':
       t = n.counter
         ? `${T(n.a, 'nom', ctx)}, обернувшись подобием ${T(n.b, 'gen', ctx)}, и ${T(n.b, 'nom', ctx)}, обернувшись подобием ${T(n.a, 'gen', ctx)}, примиряются в ${T(n.m, 'prep', ctx)}`
@@ -171,5 +174,15 @@ function ringText(r, ctx) {
   return t;
 }
 
+// одинаковые слова подряд сворачиваются: «трижды …»
+function countSame(words) {
+  const out = [];
+  for (const w of words) {
+    const last = out[out.length - 1];
+    if (last && last.w === w) last.n++; else out.push({ w, n: 1 });
+  }
+  const ADV = { 2: 'дважды', 3: 'трижды', 4: 'четырежды', 5: 'пятикратно', 6: 'шестикратно', 7: 'семикратно', 8: 'восьмикратно' };
+  return out.map(x => (x.n > 1 ? (ADV[x.n] || x.n + ' раз') + ' ' + x.w : x.w));
+}
 function listAnd(a) { return a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' и ' + a[a.length - 1]; }
 function cap(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }

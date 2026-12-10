@@ -56,6 +56,17 @@ export function analyze(u) {
       case 'stone': {
         const rec = { stone: n, ctx, path: ctx.path };
         info.stones.push(rec); info.byId.set(n.id, rec);
+        if (n.inlays && n.inlays.length) {
+          // гнездо (§5.8): вставки — зависимые носителя, по умолчанию на ранг младше его
+          info.constructions.push({ node: n, kind: 'inlay' });
+          const hostRank = info.effRank.get(n.id) || n.rank || 1;
+          n.inlays.forEach((g, k) => {
+            info.effRank.set(g.id, g.rank != null ? g.rank : hostRank + 1);
+            const grec = { stone: g, ctx: Object.assign({}, ctx, { role: 'inlay', host: n, index: k, path: ctx.path + '⊚' + k }), path: ctx.path + '⊚' + k };
+            info.stones.push(grec); info.byId.set(g.id, grec);
+          });
+          addDep(n, n.inlays.length);
+        }
         if (n.cadence) walkCadence(n);
         return;
       }

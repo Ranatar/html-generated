@@ -64,6 +64,26 @@ function pinJoins(L) {
   }
 }
 
+// Гнездо (§5.8): вставки лежат внутри носителя. Если старшая вставка одна — она в средине,
+// остальные — по кругу на половине радиуса, первая — сверху. Размер — по рангу, но не больше гнезда.
+function placeInlays(n, o, info, L, out) {
+  const gs = n.inlays.map(g => ({ g, rank: info.effRank.get(g.id) || g.rank || o.rank + 1 }));
+  const top = Math.min(...gs.map(x => x.rank));
+  const centre = gs.filter(x => x.rank === top).length === 1 && gs.length > 1 ? gs.find(x => x.rank === top) : (gs.length === 1 ? gs[0] : null);
+  const ring = gs.filter(x => x !== centre);
+  const scaleOf = (rk) => Math.min(1, rankScale(rk) / rankScale(o.rank));
+  if (centre) {
+    const s = { st: centre.g, x: 0, y: 0, r: o.r * 0.26 * Math.max(0.6, scaleOf(centre.rank) / scaleOf(top)), rank: centre.rank, inlayOf: o };
+    L.stones.push(s); out.members.push(s);
+  }
+  ring.forEach((x, k) => {
+    const a = -Math.PI / 2 + k * 2 * Math.PI / ring.length;
+    const rr = o.r * (centre ? 0.5 : (ring.length > 1 ? 0.42 : 0));
+    const s = { st: x.g, x: Math.cos(a) * rr, y: Math.sin(a) * rr, r: o.r * (centre ? 0.15 : 0.2) * Math.max(0.6, Math.min(1.4, scaleOf(x.rank) / scaleOf(top))), rank: x.rank, inlayOf: o };
+    L.stones.push(s); out.members.push(s);
+  });
+}
+
 // Каждый place возвращает { bbox, members:[объекты с x,y для сдвига], anchor:{x,y,r} }
 function place(n, scale, info, L, depth) {
   switch (n.type) {
@@ -73,6 +93,7 @@ function place(n, scale, info, L, depth) {
       const o = { st: n, x: 0, y: 0, r, rank };
       L.stones.push(o);
       const out = { bbox: { x0: -r, y0: -r, x1: r, y1: r }, members: [o], anchor: o };
+      if (n.inlays && n.inlays.length) placeInlays(n, o, info, L, out);
       return withCadence(n, out, scale, info, L, depth);
     }
     case 'gap': {
@@ -96,8 +117,9 @@ function place(n, scale, info, L, depth) {
       const rankOf = (ray) => info.effRank.get(ray.id) || ownRankOf(ray) || 2;
       const rays = n.rays.map(ray => place(ray, scale * rankScale(rankOf(ray)), info, L, depth + 1));
       const rc = half(c.bbox);
-      // лучи разного ранга ложатся на разные орбиты: младшие (больший номер ранга) — ближе к центру
-      const orbitRanks = [...new Set(n.rays.map(rankOf))].sort((a, b) => b - a);
+      // лучи разного ранга ложатся на разные орбиты — изнутри наружу в порядке записи:
+      // какой ранг встретился в списке раньше, та орбита и ближе к центру (§5.2)
+      const orbitRanks = [...new Set(n.rays.map(rankOf))];
       let inner = rc + GAP * 1.6, R = 0, ext = rc;
       const orbits = orbitRanks.map(rk => ({ rk, idx: n.rays.map((r, i) => (rankOf(r) === rk ? i : -1)).filter(i => i >= 0) }));
       orbits.forEach((ob, oi) => {

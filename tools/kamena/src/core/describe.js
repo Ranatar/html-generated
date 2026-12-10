@@ -40,7 +40,10 @@ export function stoneDescribe(st, info) {
 function nodeText(n, info) {
   let t;
   switch (n.type) {
-    case 'stone': t = stoneDescribe(n, info); break;
+    case 'stone':
+      t = stoneDescribe(n, info);
+      if (n.inlays && n.inlays.length) t += `; в гнёздах, высверленных в нём, — ${n.inlays.map(g => stoneDescribe(g, info)).join('; ')}`;
+      break;
     case 'gap': t = 'пустой крапан'; break;
     case 'pave': t = `поле паве из ${n.n}: ${stoneDescribe(n.stone, info)}`; break;
     case 'rosette': t = `в центре ${nodeText(n.center, info)}; вокруг лучами — ${n.rays.map(r => nodeText(r, info)).join('; ')}`; break;

@@ -91,6 +91,7 @@ export function inspectorHTML(u, id, opts, issues) {
     <button data-wrap="group">в группу</button><button data-wrap="ring">в кольцо</button><button data-wrap="ringOpen">в открытое кольцо</button>
     <button data-wrap="rosette">центр розетки</button><button data-wrap="axial">медиатор оси</button>${h.node.type === 'stone' ? '<button data-wrap="pave">паве</button>' : ''}
     <button data-act="cadence" title="Малый знак, делающий идиому своей (§9.6)">+ каденция</button>
+    ${h.node.type === 'stone' && h.key !== 'inlays' && h.key !== 'cadence' ? '<button data-act="inlay" title="Высверлить в камне гнездо и вставить в него камень (§5.8); затем смените вид вставки в лотке">+ гнездо ⊚</button>' : ''}
   </div>`;
 }
 
@@ -142,7 +143,8 @@ export function treeHTML(u, sel) {
   const walk = (n) => {
     const cad = n.cadence ? `<li>+ каденция: ${lab(n.cadence)}</li>` : '';
     switch (n.type) {
-      case 'stone': case 'gap': case 'pave': return `<li>${lab(n)}</li>${cad}`;
+      case 'stone': return `<li>${lab(n)}${n.inlays && n.inlays.length ? `<ul>${n.inlays.map(g => `<li>⊚ ${lab(g)}</li>`).join('')}</ul>` : ''}</li>${cad}`;
+      case 'gap': case 'pave': return `<li>${lab(n)}</li>${cad}`;
       case 'seq': return `<li>${n.group ? 'группа' : ''} ${GEOMETRIES[n.geo].name}${n.setting ? ' {' + n.setting + '}' : ''}${n.rank != null ? ' [' + n.rank + ']' : ''}<ul>${n.items.map((it, k) => (k ? `<li class="op">${opLabel(n.ops[k - 1], n.geo)}</li>` : '') + walk(it)).join('')}</ul></li>${cad}`;
       case 'ring': return `<li>${n.open ? 'открытое кольцо ◡' : 'кольцо ◯'}<ul>${n.seq.items.map((it, k) => (k ? `<li class="op">${opLabel(n.seq.ops[k - 1], 'line')}</li>` : '') + walk(it)).join('')}</ul></li>${cad}`;
       case 'rosette': return `<li>розетка ⊙<ul><li>центр<ul>${walk(n.center)}</ul></li><li>лучи<ul>${n.rays.map(walk).join('')}</ul></li></ul></li>${cad}`;

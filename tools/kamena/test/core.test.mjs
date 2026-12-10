@@ -121,7 +121,7 @@ function randomUtterance(r) {
   };
   const node = (d) => {
     const k = d > 2 ? 0 : Math.floor(r() * 7);
-    if (k <= 1) return stone();
+    if (k <= 1) return stone() + (r() < 0.15 ? ' ⊚(' + [stone(), stone()].slice(0, 1 + Math.floor(r() * 2)).join(', ') + ')' : '');
     if (k === 2) return '(' + seq(d + 1) + ')' + (r() < 0.5 ? '{chn}' : '') + (r() < 0.5 ? '[2]' : '');
     if (k === 3) return stone() + ' ⊙ {' + [node(d + 1), node(d + 1)].join(', ') + '}';
     if (k === 4) return '[' + node(d + 1) + ' ∣ ' + node(d + 1) + ' ∣ ' + node(d + 1) + ']' + (r() < 0.4 ? '⇄' : '');
@@ -175,4 +175,18 @@ test('Камена 1.2: хиазм, сочетание высказываний,
   assert.match(q.translation, /наследуя/);
   const p = processText('⟦GROUND: gold; METAL: Au⟧ SAP.stp{bez}[1] ⊙ {RUB.fac{pra}[2], EME.fac{pra}[2]} ⊡(CAR.int{flu}[1])');
   assert.match(p.translation, /притязая на «слово»/);
+});
+
+test('Камена 1.3: гнездо ⊚ — вставки внутри носителя', () => {
+  const h = processText('⟦GROUND: black; METAL: Ag⟧ OPA.cab≈{bez}[1] ⊚(DIA.bri{bez}[3], TUW.fac{flu}[4], TUW.fac{flu}[4], TUW.fac{flu}[4])');
+  assert.deepEqual(h.errors, []);
+  assert.deepEqual(h.issues, []);
+  assert.equal(h.canonical, '⟦GROUND: black; METAL: Ag⟧ OPA.cab≈{bez}[1] ⊚(DIA.bri{bez}[3], TUW.fac{flu}[4], TUW.fac{flu}[4], TUW.fac{flu}[4])');
+  assert.match(h.reading.gloss[1].gloss, /-ВНУТР$/);
+  assert.match(h.translation, /а внутри — бытие и трижды переключаемая полярность/);
+  // мягкий носитель без ≈ — апофатика D1; спайность — не собирается; старшая вставка — не читается
+  assert.ok(processText('⟦GROUND: black; METAL: Ag⟧ OPA.cab{bez}[1] ⊚(DIA.bri{flu})').issues.some(i => i.code === 'D1'));
+  assert.ok(processText('⟦GROUND: gold; METAL: Au⟧ TOP[blu].fac{bez}[1] ⊚(RUB.bri{flu})').issues.some(i => i.code === 'inlay-cleavage'));
+  assert.ok(processText('⟦GROUND: gold; METAL: Au⟧ SAP.fac{bez}[2] ⊚(RUB.bri{flu}[1])').issues.some(i => i.code === 'inlay-rank'));
+  assert.ok(processText('⟦GROUND: gold; METAL: Au⟧ SAP.fac{bez}[1] ⊚(RUB.bri{ten})').issues.some(i => i.code === 'inlay-setting'));
 });

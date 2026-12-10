@@ -13,6 +13,7 @@ export function find(u, id) {
     if (!n || hit) return;
     if (n.id === id) { hit = { node: n, parent, key, index }; return; }
     if (n.cadence) visit(n.cadence, n, 'cadence', null);
+    if (n.inlays) n.inlays.forEach((x, i) => visit(x, n, 'inlays', i));
     switch (n.type) {
       case 'seq': n.items.forEach((x, i) => visit(x, n, 'items', i)); break;
       case 'ring': visit(n.seq, n, 'seq', null); break;
@@ -116,6 +117,12 @@ export function insertAfter(u, id, node, op = { kind: 'geo', geo: 'line' }) {
     return v;
   }
   if (h.key === 'cadence') return v;
+  if (h.key === 'inlays') {
+    if (node.type !== 'stone') return v;
+    if (!['flu', 'bez', 'pra'].includes(node.setting)) node.setting = 'flu';
+    h.parent.inlays.splice(h.index + 1, 0, node);
+    return v;
+  }
   const seq = { type: 'seq', id: newId(), geo: 'line', items: [h.node, node], ops: [opFor({ geo: 'line' }, op)], setting: null, rank: null, group: h.key !== 'body' };
   setChild(h.parent, h.key, h.index, seq);
   return v;
@@ -137,6 +144,7 @@ export function remove(u, id) {
   if (!h) return v;
   const { parent, key, index } = h;
   if (key === 'cadence') { delete parent.cadence; return v; }
+  if (key === 'inlays') { parent.inlays.splice(index, 1); if (!parent.inlays.length) delete parent.inlays; return v; }
   if (key === 'body') return v; // последний камень не удаляется
   if (key === 'stone') return remove(v, parent.id); // паве целиком
   if (key === 'items') {
@@ -177,10 +185,20 @@ function replace(v, id, node) {
   if (h.key === 'body' && node.type === 'seq') node.group = false;
 }
 
+// Гнездо (§5.8): высверлить в камне ещё одно гнездо и вставить в него горный хрусталь заподлицо.
+export function addInlay(u, id, mat = 'CRY') {
+  const v = clone(u), h = find(v, id);
+  if (!h || h.node.type !== 'stone' || h.key === 'inlays' || h.key === 'cadence') return v;
+  const host = h.node;
+  const g = makeStone(mat, { setting: 'flu', cut: LEX[mat] && LEX[mat].cuts.includes('bri') ? 'bri' : (LEX[mat] ? LEX[mat].defaultCut : 'cab'), rank: null });  // ранг вставки по умолчанию — на ступень младше носителя (analyze)
+  host.inlays = (host.inlays || []).concat([g]);
+  return v;
+}
+
 // Обернуть узел в новую конструкцию.
 export function wrap(u, id, kind) {
   const v = clone(u), h = find(v, id);
-  if (!h) return v;
+  if (!h || h.key === 'inlays' || h.key === 'cadence') return v;  // вставку в гнезде не оборачивают
   const n = h.node;
   const copy = () => { const c = clone(n); renew(c); return c; };
   let w;
@@ -239,7 +257,7 @@ export function fillGap(u, gapId, mat) {
 export function move(u, id, dir) {
   const v = clone(u), h = find(v, id);
   if (!h) return v;
-  const arr = h.key === 'items' ? h.parent.items : h.key === 'rays' ? h.parent.rays : null;
+  const arr = h.key === 'items' ? h.parent.items : h.key === 'rays' ? h.parent.rays : h.key === 'inlays' ? h.parent.inlays : null;
   if (!arr) return v;
   const j = h.index + dir;
   if (j < 0 || j >= arr.length) return v;

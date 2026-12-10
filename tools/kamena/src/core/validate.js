@@ -41,6 +41,16 @@ export function validate(u, info = analyze(u)) {
       if (!e.pleo) add('grammar', 'axis-nonpleo', `${e.name} не плеохроичен: поворот ↺${st.orient.axis} ничего не выбирает`, [st.id], '§1.3');
       else if (!e.pleo[st.orient.axis]) add('grammar', 'axis-missing', `у вида ${e.name} нет оси ${st.orient.axis}`, [st.id], 'Прил. A.1');
     }
+    // гнездо (§5.8)
+    if (st.inlays && st.inlays.length) {
+      if (e.cleavage === 'perfect') add('assemble', 'inlay-cleavage', `${e.name} с совершенной спайностью: под сверлом расколется — гнезда в нём не высверлить`, [st.id], '§5.8');
+      if (st.cut === 'raw') add('assemble', 'inlay-raw', `${e.name} без огранки: гнездо сверлят в обработанном камне`, [st.id], '§5.8');
+    }
+    if (rec.ctx.role === 'inlay') {
+      const host = rec.ctx.host, hr = info.effRank.get(host.id) || host.rank || 1, gr = info.effRank.get(st.id);
+      if (gr <= hr) add('grammar', 'inlay-rank', `вставка (ранг ${gr}) не может быть старше носителя (ранг ${hr}) или равна ему: вмещённое подчинено вмещающему`, [st.id, host.id], '§5.8');
+      if (!['flu', 'bez', 'pra'].includes(st.setting)) add('assemble', 'inlay-setting', `в гнезде камня — только заподлицо {flu}, глухая {bez} или крапановая {pra} оправа`, [st.id], '§5.8');
+    }
     // напряжённая оправа
     if (st.setting === 'ten' && e.mohs[0] < 9) add('assemble', 'tension', `${e.name} (твёрдость ${fmtMohs(e)}) раскрошится в напряжённой оправе: нужна твёрдость 9–10`, [st.id], '§1.1.1');
     // нагрузка

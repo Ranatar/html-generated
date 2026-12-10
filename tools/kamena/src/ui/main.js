@@ -356,6 +356,7 @@ function act(a) {
     case 'right': if (id) edit(u => E.move(u, idForWrap(id), 1), id); break;
     case 'dup': if (id) edit(u => E.duplicate(u, idForWrap(id))); break;
     case 'cadence': if (id) edit(u => E.addCadence(u, id, 'RUB')); break;
+    case 'inlay': if (id) { const before = state.ast; edit(u => E.addInlay(u, id, 'CRY')); const h = E.find(state.ast, id); if (h && h.node.inlays && state.ast !== before) select(h.node.inlays[h.node.inlays.length - 1].id); } break;
     case 'add': {
       const st = E.makeStone('CRY');
       edit(u => E.insertAfter(u, id ? idForWrap(id) : null, st), st.id);
@@ -395,7 +396,7 @@ function flash(sel, text) { const b = $(sel), t = b.textContent; b.textContent =
 function start() {
   state.theme = loadPref('theme', 'night');
   state.light = loadPref('light', 'day');
-  $('#ver').textContent = 'Camena 1.2';
+  $('#ver').textContent = 'Camena 1.3';
   wire();
   renderTray();
   onChange(renderAll);

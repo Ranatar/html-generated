@@ -138,6 +138,7 @@ export function glossStone(rec, info, opts, u) {
   if (s.orient.tremble) parts.push('ПОТ');
   if (s.orient.axis) parts.push('↺' + s.orient.axis);
   if (chiasm) parts.push('ХИАЗМ');
+  if (rec.ctx.role === 'inlay') parts.push('ВНУТР');
   // повтор вида: цикл, анафора, итератив
   const idx = info.stones.indexOf(rec);
   const earlier = info.stones.slice(0, idx).find(r => r.stone.mat === s.mat && r.ctx.role !== 'cadence');

@@ -244,7 +244,22 @@ class Parser {
       this.expect(')', '«)» в конце паве');
       return { type: 'pave', id: newId(), stone: st, n: Math.max(2, Math.min(200, +n)), span: [start, this.i] };
     }
-    if (/[A-Z]/.test(c)) return this.stone();
+    if (/[A-Z]/.test(c)) {
+      const st = this.stone();
+      // гнездо (§5.8): в камне-носителе высверлены гнёзда под вставки
+      const save = this.i;
+      this.ws();
+      if (this.eat('⊚')) {
+        this.expect('(', '«(» после ⊚');
+        const inlays = [this.stone()];
+        for (;;) { this.ws(); if (!this.eat(',')) break; inlays.push(this.stone()); }
+        this.ws();
+        this.expect(')', '«)» в конце гнёзд');
+        st.inlays = inlays;
+        st.span = [start, this.i];
+      } else this.i = save;
+      return st;
+    }
     this.fail(`неожиданный знак «${c}»`);
   }
 

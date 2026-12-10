@@ -235,6 +235,15 @@ function gemOf(st, x, y, r, opts, lift = 0) {
   };
 }
 
+// Высота верха огранки над рундистом (в радиусах) на расстоянии rho от оси — для гнёзд.
+function surfaceHeight(kind, rho) {
+  const dome = (h) => { const R = (1 + h * h) / (2 * h); return Math.sqrt(Math.max(0, R * R - rho * rho)) - (R - h); };
+  if (kind === 8) return dome(0.55);
+  if (kind === 10) return dome(0.22);
+  if (kind === 9) return Math.sqrt(Math.max(0, 1 - rho * rho));
+  return Math.max(0.02, 0.3 - 0.4 * Math.max(0, rho - 0.55));
+}
+
 // Сцена изделия: камни, металл (соединения, ободья, рельсы, ушко, линии деления, щиток), пластина, футляр.
 export function buildScene(u, result, opts) {
   const L = layout(u, result.info);
@@ -252,7 +261,17 @@ export function buildScene(u, result, opts) {
   const inInset = (s) => L.insets.some(ins => s.x >= ins.bbox.x0 && s.x <= ins.bbox.x1 && s.y >= ins.bbox.y0 && s.y <= ins.bbox.y1);
   for (const s of L.stones.slice(0, MAXI)) {
     const r = s.r * S * (s.st.setting === 'bez' || s.st.setting === 'flu' ? 0.9 : 1);
-    out.gems.push(gemOf(s.st, s.x * S, -s.y * S, r, opts, inInset(s) ? 0.07 : 0));
+    const g = gemOf(s.st, s.x * S, -s.y * S, r, opts, inInset(s) ? 0.07 : 0);
+    if (s.inlayOf) {
+      // вставка в гнезде (§5.8): рундист — вровень с поверхностью носителя в этой точке
+      const host = out.gems.find(h => h.id === s.inlayOf.st.id);
+      if (host) {
+        const rho = Math.min(0.98, Math.hypot(g.x - host.x, g.y - host.y) / host.r);
+        g.z = host.z + host.r * surfaceHeight(host.kind, rho) - g.r * 0.04;
+        g.guest = true; host.tremble = false;   // носитель с гнёздами не дрожит в Витрине: вставки сидят в нём
+      }
+    }
+    out.gems.push(g);
   }
   const byId = (s) => out.gems.find(g => g.id && g.id === s.st.id) || null;
   const near = (x, y) => { let best = null, d = Infinity; for (const g of out.gems) { const q = Math.hypot(g.x - x, g.y - y); if (q < d) { d = q; best = g; } } return best && d < best.r * 2.2 ? best : null; };
@@ -573,7 +592,13 @@ function buildThree(sc, opts) {
   }
   // камни и их оправы
   const gems = [];
-  for (const g of sc.gems) { if (!g.dropBead) root.add(settingMesh(g, metal)); const m = gemMesh(g, R.planes); gems.push(m); root.add(m); }
+  for (const g of sc.gems) {
+    if (g.guest) {
+      // гнездо: у глухой и крапановой оправы — тонкий ободок по краю гнезда, у «заподлицо» — ничего
+      if (g.setting !== 'flu') { const rim = new THREE.Mesh(new THREE.TorusGeometry(g.r * 1.04, g.r * 0.09, 8, 36), metal); rim.position.set(g.x, g.y, g.z + g.r * 0.02); root.add(rim); }
+    } else if (!g.dropBead) root.add(settingMesh(g, metal));
+    const m = gemMesh(g, R.planes); gems.push(m); root.add(m);
+  }
   root.traverse(o => { if (o.isMesh && !o.userData.gem && o.material && !o.material.isShaderMaterial && o.material.colorWrite !== false) { o.castShadow = true; o.receiveShadow = true; } });
 
   const all = new THREE.Group();
