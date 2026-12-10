@@ -7,6 +7,8 @@ export function serialize(u) {
   let s = `⟦GROUND: ${f.ground}; METAL: ${f.metal}`;
   if (f.item) s += `; ITEM: ${f.item}`;
   if (f.wear) s += `; WEAR: ${f.wear}`;
+  if (f.motto) s += `; MOTTO: "${f.motto.replace(/"/g, '\'')}"`;
+  if (f.case) s += `; CASE: ${f.case}`;
   s += '⟧';
   if (u.anchor) s += ' ' + u.anchor;
   s += ' ' + node(u.body, false);
@@ -46,7 +48,12 @@ export function node(n, nested) {
     case 'gap': s = '__'; break;
     case 'pave': s = `▦(${stoneText(n.stone)}×${n.n})`; break;
     case 'ring': s = (n.open ? '◡[' : '◯[') + seqText(n.seq) + ']'; break;
-    case 'axial': s = `[${node(n.a, false)} ∣ ${node(n.m, false)} ∣ ${node(n.b, false)}]`; break;
+    case 'axial': s = `[${node(n.a, false)} ∣ ${node(n.m, false)} ∣ ${node(n.b, false)}]` + (n.counter ? '⇄' : ''); break;
+    case 'marshal':
+      if (n.mode === 'quarter') s = '⊞{' + n.parts.map(p => node(p, false)).join(' ; ') + '}';
+      else if (n.mode === 'impale') s = node(n.parts[0], false) + ' ‖ ' + node(n.parts[1], false);
+      else s = node(n.parts[0], false) + ' ⊡(' + node(n.parts[1], false) + ')';
+      break;
     case 'rosette': s = `${node(n.center, true)} ⊙ {${n.rays.map(r => node(r, false)).join(', ')}}`; break;
     case 'seq': {
       const body = seqText(n);

@@ -11,6 +11,7 @@ export function headStones(n, info) {
     case 'gap': return [];
     case 'rosette': return headStones(n.center, info);
     case 'axial': return headStones(n.m, info);
+    case 'marshal': return n.mode === 'impale' ? n.parts.flatMap(p => headStones(p, info)) : headStones(n.parts[0], info);
     case 'ring': return seqHeads(n.seq, info);
     case 'seq': return seqHeads(n, info);
     default: return [];
@@ -73,11 +74,15 @@ export function analyze(u) {
         addDep(n.center, n.rays.length);
         if (n.cadence) walkCadence(n);
         return;
+      case 'marshal':
+        info.constructions.push({ node: n, kind: n.mode });
+        n.parts.forEach((p, k) => walk(p, Object.assign({}, ctx, { role: 'part', part: k, path: ctx.path + '§' + k })));
+        return;
       case 'axial':
         info.constructions.push({ node: n, kind: 'axial' });
-        walk(n.a, Object.assign({}, ctx, { role: 'thesis', path: ctx.path + '∣a' }));
+        walk(n.a, Object.assign({}, ctx, { role: 'thesis', axial: n, side: 'a', path: ctx.path + '∣a' }));
         walk(n.m, Object.assign({}, ctx, { role: 'mediator', path: ctx.path + '∣m' }));
-        walk(n.b, Object.assign({}, ctx, { role: 'antithesis', path: ctx.path + '∣b' }));
+        walk(n.b, Object.assign({}, ctx, { role: 'antithesis', axial: n, side: 'b', path: ctx.path + '∣b' }));
         addDep(n.m, 2);
         if (n.cadence) walkCadence(n);
         return;
@@ -152,6 +157,7 @@ export function analyze(u) {
   // вершина всего высказывания
   info.vertex = headStones(u.body, info);
   info.hypotactic = info.seqHead.size > 0 || info.constructions.some(c => c.kind === 'rosette' || c.kind === 'axial');
+  info.marshal = u.body.type === 'marshal' ? u.body.mode : null;
   return info;
 }
 

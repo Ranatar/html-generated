@@ -2,7 +2,7 @@
 // Каждая функция перерисовывает свою панель целиком из состояния — так проще держать их в согласии.
 
 import { LEX, LEXICON, FIELDS, FAMILIES, hardnessClass } from '../data/lexicon.js';
-import { CUTS, SETTINGS, METALS, GROUNDS, ITEMS, WEAR, JOINS, MELODIES, ORIENTS, GLOSS_ABBR, GEOMETRIES } from '../data/grammar.js';
+import { CUTS, SETTINGS, METALS, GROUNDS, ITEMS, WEAR, JOINS, MELODIES, ORIENTS, GLOSS_ABBR, GEOMETRIES, CASES, MARSHAL } from '../data/grammar.js';
 import { serialize, LEVELS } from '../core/index.js';
 import { find, ancestors } from '../core/edit.js';
 import { stoneSVG } from '../render/svg/stone.js';
@@ -47,6 +47,8 @@ export function frameBarHTML(u) {
     `<label>носить ${sel('wear', f.wear || '', Object.entries(WEAR).map(([k, w]) => [k, w.name]), '—')}</label>`,
     `<label>якорь ${sel('anchor', u.anchor || '', [['↥', 'ушко ↥'], ['⟐', 'замок ⟐']], 'нет')}</label>`,
     `<label>конец ${sel('terminator', u.terminator || '', [['⟐', 'замок ⟐'], ['!', 'капля !']], 'нет')}</label>`,
+    `<label>футляр ${sel('case', f.case || '', Object.entries(CASES).map(([k, c]) => [k, c.name]), '—')}</label>`,
+    `<label>девиз <input data-frame="motto" type="text" value="${esc(f.motto || '')}" placeholder="гравировка на обороте" style="width:170px"></label>`,
   ].join('');
 }
 
@@ -114,11 +116,16 @@ export function structBarHTML(u, id) {
     } else if (n.type === 'rosette') {
       parts.push(`<span>розетка</span><button class="mini" data-addray="${n.id}">+ луч</button>`);
     } else if (n.type === 'axial') {
-      parts.push(`<span>ось A ∣ M ∣ B</span>`);
+      parts.push(`<label><input type="checkbox" data-counter="${n.id}"${n.counter ? ' checked' : ''}> ось с переменой цветов ⇄</label>`);
+    } else if (n.type === 'marshal') {
+      parts.push(`<span>текст: ${esc(MARSHAL[n.mode].name)}</span>`);
     }
     if (!chain.length) break;
   }
   parts.push(`<button class="mini" data-act="add" title="Добавить горный хрусталь после выбранного камня — затем смените вид в лотке">+ камень</button>`);
+  // уровень текста (§5.7): сочетание высказываний
+  parts.push(`<span class="sep">текст:</span>` + Object.entries(MARSHAL).map(([k, m]) => `<button class="mini${u.body.type === 'marshal' && u.body.mode === k ? ' on' : ''}" data-marshal="${k}" title="${esc(m.meaning)}">${m.sign} ${esc(m.name)}</button>`).join('') +
+    (u.body.type === 'marshal' ? '<button class="mini" data-marshal="">одно высказывание</button>' : ''));
   return parts.join('');
 }
 
@@ -139,7 +146,8 @@ export function treeHTML(u, sel) {
       case 'seq': return `<li>${n.group ? 'группа' : ''} ${GEOMETRIES[n.geo].name}${n.setting ? ' {' + n.setting + '}' : ''}${n.rank != null ? ' [' + n.rank + ']' : ''}<ul>${n.items.map((it, k) => (k ? `<li class="op">${opLabel(n.ops[k - 1], n.geo)}</li>` : '') + walk(it)).join('')}</ul></li>${cad}`;
       case 'ring': return `<li>${n.open ? 'открытое кольцо ◡' : 'кольцо ◯'}<ul>${n.seq.items.map((it, k) => (k ? `<li class="op">${opLabel(n.seq.ops[k - 1], 'line')}</li>` : '') + walk(it)).join('')}</ul></li>${cad}`;
       case 'rosette': return `<li>розетка ⊙<ul><li>центр<ul>${walk(n.center)}</ul></li><li>лучи<ul>${n.rays.map(walk).join('')}</ul></li></ul></li>${cad}`;
-      case 'axial': return `<li>ось ∣<ul><li>A<ul>${walk(n.a)}</ul></li><li>M<ul>${walk(n.m)}</ul></li><li>B<ul>${walk(n.b)}</ul></li></ul></li>${cad}`;
+      case 'marshal': return `<li>${esc(MARSHAL[n.mode].name)} ${MARSHAL[n.mode].sign}<ul>${n.parts.map((p, k) => `<li>часть ${k + 1}<ul>${walk(p)}</ul></li>`).join('')}</ul></li>`;
+      case 'axial': return `<li>ось ∣${n.counter ? ' ⇄' : ''}<ul><li>A<ul>${walk(n.a)}</ul></li><li>M<ul>${walk(n.m)}</ul></li><li>B<ul>${walk(n.b)}</ul></li></ul></li>${cad}`;
     }
     return '';
   };
@@ -158,7 +166,7 @@ export function glossHTML(reading) {
 
 export function pragHTML(p) {
   const row = (k, v) => `<dt>${k}</dt><dd>${esc(v)}</dd>`;
-  return row('иллокуция', p.illocution.join(', ')) + row('мир', p.world) + row('наклонение', p.mood) + row('залог', p.voice) +
+  return (p.text ? row('текст', p.text) : '') + row('иллокуция', p.illocution.join(', ')) + row('хранение', p.keeping) + (p.motto ? row('девиз', '«' + p.motto + '» — на обороте, для владельца') : '') + row('мир', p.world) + row('наклонение', p.mood) + row('залог', p.voice) +
     row('время', p.time) + row('лицо', p.persons.length ? p.persons.join(', ') : 'нет — монолог без адресата') + row('регистр', p.register) + row('строй', p.dialect);
 }
 

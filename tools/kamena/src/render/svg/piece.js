@@ -1,7 +1,7 @@
 // Изделие целиком: подложка → силуэт изделия → кольца и группы → соединения → оправы →
 // камни → якорь и капля. Возвращает строку SVG; камни помечены data-id для выбора.
 
-import { METALS, GROUNDS, dissolves } from '../../data/grammar.js';
+import { METALS, GROUNDS, CASES, dissolves } from '../../data/grammar.js';
 import { LEX } from '../../data/lexicon.js';
 import { analyze } from '../../core/analyze.js';
 import { layout, R0 } from '../../core/layout.js';
@@ -10,8 +10,9 @@ import { stoneSVG, hatchDefs, mix, outlinePath } from './stone.js';
 const f = (n) => Math.round(n * 100) / 100;
 const PAD = 34;
 
-const METAL_HATCH = { Au: 'dots', Ag: 'none', Pt: 'none', Cu: 'vertical-dots', Ni: 'grid', El: 'dots' };
-const GROUND_HATCH = { gold: 'dots', black: 'grid', nacre: 'wavy', crystal: 'none', none: null, wood: 'diag-cross', bone: 'none', mirror: 'horizontal' };
+// одна краска — одна штриховка: золото = жёлтый (Or), серебро = белый (Argent); прочие металлы различимы
+const METAL_HATCH = { Au: 'dots', Ag: 'none', Pt: 'crosses', Cu: 'copper', Ni: 'grid-dots', El: 'dots-sparse' };
+const GROUND_HATCH = { gold: 'dots', black: 'grid', nacre: 'nacre', crystal: 'crystal', none: null, wood: 'diag-cross', bone: 'bone', mirror: 'mirror' };
 
 // opts: { light, theme, selectedId, issues, idPrefix, showGuides, interactive }
 export function renderPiece(u, opts = {}) {
@@ -31,7 +32,7 @@ export function renderPiece(u, opts = {}) {
   const bb = L.bbox;
   // место под якорь, каплю и силуэт изделия
   const extraTop = (u.anchor === '↥' ? 30 : 0) + (u.frame.item === 'pendant' || u.frame.item === 'necklace' || u.frame.item === 'earrings' || u.frame.item === 'crown' ? 26 : 0);
-  const extraBottom = u.terminator === '!' ? 34 : 0;
+  const extraBottom = (u.terminator === '!' ? 34 : 0) + (u.frame.motto ? 30 : 0) + (u.frame.case ? 14 : 0);
   const extraLeft = u.anchor === '⟐' || u.terminator === '⟐' ? 26 : 0;
   const x0 = bb.x0 - PAD - extraLeft, y0 = bb.y0 - PAD - extraTop, x1 = bb.x1 + PAD + (u.terminator === '⟐' ? 26 : 0), y1 = bb.y1 + PAD + extraBottom;
   const W = x1 - x0, H = y1 - y0;
@@ -43,7 +44,8 @@ export function renderPiece(u, opts = {}) {
   layers.ground.push(groundSVG(u.frame.ground, bb.x0 - PAD * 0.7, bb.y0 - PAD * 0.7, bb.x1 + PAD * 0.7, bb.y1 + PAD * 0.7, eng, defs, uid, hp));
 
   // силуэт изделия
-  layers.item.push(itemSVG(u.frame.item, bb, M, eng));
+  // у сочетания высказываний (§5.7) силуэт одного изделия не рисуется: частей несколько
+  if (u.body.type !== 'marshal') layers.item.push(itemSVG(u.frame.item, bb, M, eng));
 
   // кольца и розетки — металлическая основа
   for (const rg of L.rings) {
@@ -55,6 +57,17 @@ export function renderPiece(u, opts = {}) {
     } else if (rg.kind === 'rosette' && opts.showGuides !== false) {
       layers.guides.push(`<circle cx="${f(rg.x)}" cy="${f(rg.y)}" r="${f(rg.R)}" fill="none" stroke="${eng ? '#1a1410' : M.hi}" stroke-opacity="${eng ? 0.5 : 0.28}" stroke-width="1" stroke-dasharray="2 5"/>`);
     }
+  }
+  // уровень текста: линии деления поля (рассечение, четверочастие) и щиток претензии
+  for (const d of L.dividers) layers.under.push(`<path d="M${f(d.x1)},${f(d.y1)}L${f(d.x2)},${f(d.y2)}" stroke="${M.fill}" stroke-width="4" stroke-linecap="round"/><path d="M${f(d.x1)},${f(d.y1)}L${f(d.x2)},${f(d.y2)}" stroke="${M.hi}" stroke-width="1" stroke-opacity="0.6"/>`);
+  for (const ins of L.insets) {
+    const b = ins.bbox, m = 10;
+    layers.under.push(`<path d="M${f(b.x0 - m)},${f(b.y0 - m)}H${f(b.x1 + m)}V${f((b.y0 + b.y1) / 2)}Q${f(b.x1 + m)},${f(b.y1 + m)} ${f((b.x0 + b.x1) / 2)},${f(b.y1 + m * 1.6)}Q${f(b.x0 - m)},${f(b.y1 + m)} ${f(b.x0 - m)},${f((b.y0 + b.y1) / 2)}Z" fill="${eng ? '#fbf7ee' : groundTint(u.frame.ground)}" stroke="${M.fill}" stroke-width="3"/>`);
+  }
+  // перемена цветов: перекрёстная дуга над осью
+  for (const k of L.counters) {
+    const mx = (k.x1 + k.x2) / 2;
+    layers.over.push(`<path d="M${f(k.x1)},${f(k.y1)}Q${f(mx)},${f(k.peak)} ${f(k.x2)},${f(k.y2)}" fill="none" stroke="${eng ? '#1a1410' : M.hi}" stroke-width="1.6" stroke-dasharray="5 3"/><text x="${f(mx)}" y="${f(k.peak + 4)}" text-anchor="middle" font-size="16" fill="${eng ? '#1a1410' : M.hi}">⇄</text>`);
   }
   // паве: металлическая площадка
   for (const p of L.paves) layers.under.push(`<circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f(p.r)}" fill="${M.fill}"${mute ? ' fill-opacity="0.45"' : ''}/><circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f(p.r)}" fill="none" stroke="${M.hi}" stroke-width="1"/>`);
@@ -80,7 +93,7 @@ export function renderPiece(u, opts = {}) {
     const set = settingSVG(s, M, mute, eng);
     layers.under.push(set.under);
     const flags = { assemble: issueIds.assemble.has(s.st.id), apophatic: issueIds.apophatic.has(s.st.id) };
-    const r = stoneSVG(s.st, s.x, s.y, s.r * stoneInset(s.st.setting), Object.assign({}, ro, { selected: opts.selectedId === s.st.id, flags }));
+    const r = stoneSVG(s.st, s.x, s.y, s.r * stoneInset(s.st.setting), Object.assign({}, ro, { selected: opts.selectedId === s.st.id, flags, rot: s.rot }));
     defs.push(r.defs);
     layers.stones.push(r.svg);
     layers.over.push(set.over);
@@ -100,6 +113,18 @@ export function renderPiece(u, opts = {}) {
   if (u.terminator === '⟐') layers.over.push(claspSVG(bb.x1 + 12, (bb.y0 + bb.y1) / 2, M));
   if (u.terminator === '!') layers.over.push(dropSVG(0, bb.y1 + 4, M, eng));
 
+  // девиз — гравировка на обороте: показан лентой под изделием
+  if (u.frame.motto) {
+    const y = bb.y1 + PAD * 0.7 + (u.terminator === '!' ? 34 : 0) + 18;
+    layers.marks.push(`<g class="kn-motto"><path d="M${f(-Math.max(80, u.frame.motto.length * 4.2))},${f(y - 11)}h${f(2 * Math.max(80, u.frame.motto.length * 4.2))}l-8,10l8,10h${f(-2 * Math.max(80, u.frame.motto.length * 4.2))}l8,-10z" fill="${eng ? '#fbf7ee' : '#2a2418'}" stroke="${eng ? '#1a1410' : M.fill}" stroke-width="1"/><text x="0" y="${f(y + 4)}" text-anchor="middle" font-size="12" font-style="italic" font-family="Spectral, Georgia, serif" fill="${eng ? '#1a1410' : M.hi}">на обороте: «${escText(u.frame.motto)}»</text></g>`);
+  }
+  // футляр — рамка рамки
+  if (u.frame.case) {
+    const c = u.frame.case, gx0 = bb.x0 - PAD * 0.7 - 10, gy0 = bb.y0 - PAD * 0.7 - 10, gx1 = bb.x1 + PAD * 0.7 + 10, gy1 = bb.y1 + PAD * 0.7 + 10;
+    const col = eng ? '#1a1410' : c === 'velvet' ? '#6a1a2a' : c === 'casket' ? '#6b4528' : '#cfe2ef';
+    const w = c === 'vitrine' ? 2 : 8;
+    layers.ground.unshift(`<rect x="${f(gx0)}" y="${f(gy0)}" width="${f(gx1 - gx0)}" height="${f(gy1 - gy0)}" rx="18" fill="none" stroke="${col}" stroke-width="${w}"${c === 'vitrine' ? ' stroke-opacity="0.7"' : ''}/>` + (c === 'casket' ? `<rect x="${f((gx0 + gx1) / 2 - 10)}" y="${f(gy1 - 4)}" width="20" height="10" rx="2" fill="${eng ? '#fff' : '#c9a24a'}" stroke="${col}"/>` : '') + (c === 'vitrine' ? `<path d="M${f(gx0 + 14)},${f(gy0 + 6)}L${f(gx0 + 60)},${f(gy0 + 6)}" stroke="#fff" stroke-opacity="0.6" stroke-width="2"/>` : ''));
+  }
   // свет
   const tint = opts.light === 'candle' ? `<rect x="${f(x0)}" y="${f(y0)}" width="${f(W)}" height="${f(H)}" fill="#ff9a40" fill-opacity="0.09" pointer-events="none"/>`
     : opts.light === 'lamp' ? `<rect x="${f(x0)}" y="${f(y0)}" width="${f(W)}" height="${f(H)}" fill="#ffc070" fill-opacity="0.05" pointer-events="none"/>` : '';
@@ -131,6 +156,9 @@ export function renderPiece(u, opts = {}) {
   };
 }
 
+function escText(s) { return String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]); }
+function groundTint(g) { return ({ gold: '#c9962e', black: '#141416', nacre: '#eee8e0', crystal: 'rgba(210,232,248,0.25)', wood: '#6b4528', bone: '#ece2c8', mirror: '#c9d0d6', none: 'rgba(0,0,0,0.35)' })[g] || '#141416'; }
+
 function metalPaint(metal, eng, hp) {
   const m = METALS[metal];
   if (eng) return { fill: `url(#${hp}-${METAL_HATCH[metal]})`, hi: '#1a1410', deep: '#1a1410', stroke: '#1a1410', plain: '#1a1410' };
@@ -142,7 +170,7 @@ function stoneInset(setting) { return setting === 'flu' ? 0.9 : setting === 'pav
 function settingSVG(s, M, mute, eng) {
   const { x, y, r } = s;
   const op = mute ? ' opacity="0.38"' : '';
-  const T = `transform="translate(${f(x)},${f(y)})"`;
+  const T = `transform="translate(${f(x)},${f(y)})${s.rot ? ` rotate(${f(s.rot)})` : ''}"`;
   const line = eng ? ' stroke="#1a1410" stroke-width="0.8"' : '';
   let under = '', over = '';
   switch (s.st.setting) {

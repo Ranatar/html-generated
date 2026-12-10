@@ -8,6 +8,7 @@ import { renderPiece } from '../render/svg/piece.js';
 import { state, onChange, commit, loadText, undo, redo, select, setLight, setTheme, setUserTr, currentTr, readHash, loadPref } from './state.js';
 import * as P from './panels.js';
 import { dictHTML, samplesHTML, apoHTML } from './modes.js';
+import { newRiddle, riddlesHTML, checkBuild } from './riddles.js';
 import { exportSVG, exportPNG, exportSTL } from './export.js';
 import { openVitrine, closeVitrine, vitrineUpdate } from '../render/gl/vitrine.js';
 
@@ -22,6 +23,9 @@ let trayGroup = 'field';
 let trayQuery = '';
 const idiomMode = {};
 const apoOpened = {};
+let riddle = null;
+const score = { ok: 0, all: 0 };
+let buildRiddle = null;   // загадка «соберите», решаемая на верстаке
 
 function opts() { return { theme: state.theme, light: state.light }; }
 
@@ -64,8 +68,20 @@ function renderBench(reason) {
   }
   if (state.note) idiom += `<div class="draftnote">${P.esc(state.note)}</div>`;
   $('#idiomBox').innerHTML = idiom;
+  renderRiddleBar();
   $('#undoBtn').disabled = !state.past.length;
   $('#redoBtn').disabled = !state.future.length;
+}
+
+function renderRiddleBar() {
+  const bar = $('#riddleBar');
+  if (!buildRiddle) { bar.hidden = true; return; }
+  bar.hidden = false;
+  const solved = checkBuild(buildRiddle, result.translation);
+  bar.className = 'riddle-bar' + (solved ? ' solved' : '');
+  bar.innerHTML = `<b>Загадка:</b> соберите изделие, которое скажет «${P.esc(buildRiddle.ps[buildRiddle.answer].translation)}» ` +
+    (solved ? '<span class="ok">— получилось!</span> <button class="mini" data-rdone="1">к загадкам</button>' : '<button class="mini" data-rdone="0">сдаться</button>');
+  if (solved && !buildRiddle.counted) { buildRiddle.counted = true; score.ok++; score.all++; }
 }
 
 function renderMode() {
@@ -73,12 +89,13 @@ function renderMode() {
   if (mode === 'dict') m.innerHTML = dictHTML(opts());
   if (mode === 'samples') m.innerHTML = samplesHTML(opts(), idiomMode);
   if (mode === 'apo') m.innerHTML = apoHTML(opts(), apoOpened);
+  if (mode === 'riddles') { if (!riddle) riddle = newRiddle(); m.innerHTML = riddlesHTML(riddle, score, opts()); }
 }
 
 function setMode(m) {
   mode = m;
   $$('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === m)));
-  ['bench', 'dict', 'samples', 'apo'].forEach(id => { $('#' + id).hidden = id !== m; });
+  ['bench', 'dict', 'samples', 'apo', 'riddles'].forEach(id => { $('#' + id).hidden = id !== m; });
   if (m !== 'bench') renderMode();
 }
 
@@ -160,7 +177,7 @@ function wire() {
   // рамка
   $('#frameBar').addEventListener('change', (e) => {
     const k = e.target.dataset.frame; if (!k) return;
-    const v = e.target.value || null;
+    const v = k === 'motto' ? (e.target.value.replace(/"/g, '\'').trim() || null) : (e.target.value || null);
     if (k === 'anchor') edit(u => E.setAnchor(u, v));
     else if (k === 'terminator') edit(u => E.setTerminator(u, v));
     else edit(u => E.setFrame(u, { [k]: v }));
@@ -194,6 +211,7 @@ function wire() {
     if (d.grank !== undefined) edit(u => E.setNode(u, d.grank, { rank: t.value === '' ? null : +t.value }));
     if (d.ringopen) edit(u => E.setNode(u, d.ringopen, { open: t.value === '1' }));
     if (d.pave) edit(u => E.setPaveCount(u, d.pave, +t.value));
+    if (d.counter) edit(u => E.setNode(u, d.counter, { counter: t.checked }));
   });
   $('#structBar').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -203,6 +221,7 @@ function wire() {
       edit(u => { const v = E.clone(u); const h = E.find(v, b.dataset.addray); h.node.rays.push(st); return v; }, st.id);
     }
     if (b.dataset.act === 'add') act('add');
+    if (b.dataset.marshal !== undefined) edit(u => (b.dataset.marshal ? E.marshal(u, b.dataset.marshal) : E.unmarshal(u)), null);
   });
 
   // дерево
@@ -265,6 +284,22 @@ function wire() {
         setMode('bench');
       }
       return;
+    }
+    const rk = e.target.closest('[data-rkind]');
+    if (rk) { riddle = newRiddle(rk.dataset.rkind); renderMode(); return; }
+    const ra = e.target.closest('[data-rans]');
+    if (ra && riddle && riddle.chosen == null) { riddle.chosen = +ra.dataset.rans; score.all++; if (riddle.chosen === riddle.answer) score.ok++; renderMode(); return; }
+    if (e.target.closest('[data-rnext]')) { riddle = newRiddle(riddle && riddle.kind); renderMode(); return; }
+    if (e.target.closest('[data-rshow]')) { riddle.shown = true; renderMode(); return; }
+    if (e.target.closest('[data-rbuild]')) {
+      buildRiddle = riddle;
+      loadText('⟦GROUND: nacre; METAL: Au⟧ CRY.fac{bez}', { note: null });
+      setMode('bench'); return;
+    }
+    const rdn = e.target.closest('[data-rdone]');
+    if (rdn) {
+      if (rdn.dataset.rdone === '0' && !buildRiddle.counted) { score.all++; buildRiddle.counted = true; }
+      buildRiddle = null; riddle = newRiddle('build'); renderBench(); setMode('riddles'); return;
     }
     const o = e.target.closest('[data-open]');
     if (o) { apoOpened[o.dataset.open] = true; renderMode(); return; }
@@ -360,7 +395,7 @@ function flash(sel, text) { const b = $(sel), t = b.textContent; b.textContent =
 function start() {
   state.theme = loadPref('theme', 'night');
   state.light = loadPref('light', 'day');
-  $('#ver').textContent = 'Camena 1.1';
+  $('#ver').textContent = 'Camena 1.2';
   wire();
   renderTray();
   onChange(renderAll);

@@ -19,6 +19,7 @@ export function find(u, id) {
       case 'rosette': visit(n.center, n, 'center', null); n.rays.forEach((x, i) => visit(x, n, 'rays', i)); break;
       case 'axial': visit(n.a, n, 'a', null); visit(n.m, n, 'm', null); visit(n.b, n, 'b', null); break;
       case 'pave': visit(n.stone, n, 'stone', null); break;
+      case 'marshal': n.parts.forEach((x, i) => visit(x, n, 'parts', i)); break;
     }
   };
   visit(u.body, u, 'body', null);
@@ -157,6 +158,12 @@ export function remove(u, id) {
     return v;
   }
   if (key === 'seq') return remove(v, parent.id);
+  if (key === 'parts') {
+    // сочетание из одной части перестаёт быть сочетанием
+    parent.parts.splice(index, 1);
+    if (parent.parts.length === 1 || parent.mode !== 'quarter') replace(v, parent.id, parent.parts[0]);
+    return v;
+  }
   return v;
 }
 
@@ -189,6 +196,18 @@ export function wrap(u, id, kind) {
   setChild(h.parent, h.key, h.index, w);
   return v;
 }
+
+// Уровень текста (§5.7): тело изделия становится частью сочетания; новые части — копии.
+export function marshal(u, mode) {
+  const v = clone(u);
+  let b = v.body;
+  if (b.type === 'marshal') b = b.parts[0];
+  const copy = () => { const c = clone(b); renew(c); return c; };
+  const parts = mode === 'quarter' ? [b, copy(), copy(), copy()] : [b, copy()];
+  v.body = { type: 'marshal', id: newId(), mode, parts };
+  return v;
+}
+export function unmarshal(u) { const v = clone(u); if (v.body.type === 'marshal') v.body = v.body.parts[0]; return v; }
 
 export function setPaveCount(u, id, count) { return setNode(u, id, { n: Math.max(2, Math.min(60, count | 0)) }); }
 

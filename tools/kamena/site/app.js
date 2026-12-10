@@ -9,7 +9,7 @@
     vio: { name: "фиолетовый", melody: "modus", meaning: "медиация, воздержность", hatch: "diag-sinister" },
     wht: { name: "бесцветный", melody: "esse", meaning: "связка, бытие, истина", hatch: "none" },
     blk: { name: "чёрный", melody: "non", meaning: "отрицание, ночь, апофатика", hatch: "grid" },
-    pnk: { name: "розовый", melody: "incip", meaning: "нежность, зачаток", hatch: "vertical-sparse" },
+    pnk: { name: "розовый", melody: "incip", meaning: "нежность, зачаток", hatch: "vertical-dashed" },
     brn: { name: "коричневый", melody: "humus", meaning: "хтоника, память, прошлое", hatch: "diag-cross" },
     smk: { name: "дымчатый", melody: "umbra", meaning: "затенённое, полусон", hatch: "horizontal-dots" },
     irid: { name: "иризирующий", melody: "labi", meaning: "многозначность, ирреалис", hatch: "wavy" }
@@ -95,6 +95,16 @@
     wrist: { name: "на запястье", meaning: "деятельное, инструментальное" },
     nape: { name: "на шее сзади", meaning: "служебное, пунктуационное" }
   };
+  var CASES = {
+    velvet: { name: "бархатный футляр", meaning: "сокровенное: для одного, хранимое", describe: "в бархатном футляре" },
+    casket: { name: "ларец", meaning: "завещаемое: для потомков, наследуемое", describe: "в ларце" },
+    vitrine: { name: "витрина", meaning: "выставленное: для всех, показываемое", describe: "под стеклом витрины" }
+  };
+  var MARSHAL = {
+    impale: { name: "рассечение", sign: "‖", meaning: "союз, договор: два высказывания равного права" },
+    quarter: { name: "четверочастие", sign: "⊞", meaning: "родословная формул: первая четверть наследует остальные" },
+    pretence: { name: "щиток претензии", sign: "⊡", meaning: "высказывание внутри высказывания: притязание" }
+  };
   var DIALECTS = {
     north: { name: "Северная", note: "элегическое и апофатическое" },
     east: { name: "Восточная", note: "космологическое, орнаментально-письменное" },
@@ -162,7 +172,8 @@
     "2": "второе лицо",
     "Q-ЗАГ": "изделие для расспросов",
     АНАФ: "анафора",
-    ЦИКЛ: "цикл"
+    ЦИКЛ: "цикл",
+    ХИАЗМ: "перемена цветов: корень в огласовке противоположного края"
   };
 
   // src/core/parse.js
@@ -234,25 +245,60 @@
         this.i += 1;
         anchor = "⟐";
       }
-      const body = this.seq(false);
+      const body = this.text();
       let terminator = null;
       if (this.eat("⟐")) terminator = "⟐";
       else if (this.eat("!")) terminator = "!";
       this.ws();
       if (this.i < this.s.length) this.fail("лишний текст после высказывания", this.i, this.s.length);
-      return { type: "utterance", frame, anchor, body: unwrap(body), terminator, span: [start2, this.i] };
+      return { type: "utterance", frame, anchor, body, terminator, span: [start2, this.i] };
+    }
+    // Уровень текста (§5.7, с версии 1.2): одно высказывание или сочетание нескольких.
+    text() {
+      this.ws();
+      const start2 = this.i;
+      if (this.eat("⊞{")) {
+        const parts = [unwrap(this.seq(false))];
+        for (let k = 0; k < 3; k++) {
+          this.expect(";", "«;» между четвертями");
+          parts.push(unwrap(this.seq(false)));
+        }
+        this.expect("}", "«}» в конце четверочастия");
+        return { type: "marshal", id: newId(), mode: "quarter", parts, span: [start2, this.i] };
+      }
+      const a = unwrap(this.seq(false));
+      if (this.eat("‖")) {
+        const b = unwrap(this.seq(false));
+        return { type: "marshal", id: newId(), mode: "impale", parts: [a, b], span: [start2, this.i] };
+      }
+      if (this.eat("⊡(")) {
+        const b = unwrap(this.seq(false));
+        this.expect(")", "«)» в конце щитка претензии");
+        return { type: "marshal", id: newId(), mode: "pretence", parts: [a, b], span: [start2, this.i] };
+      }
+      return a;
     }
     frame() {
       this.ws();
       const at = this.i;
       if (!this.eat("⟦")) this.fail("высказывание начинается с рамки ⟦GROUND: …; METAL: …⟧");
-      const frame = { ground: null, metal: null, item: null, wear: null };
+      const frame = { ground: null, metal: null, item: null, wear: null, motto: null, case: null };
       for (; ; ) {
         const key = this.word(/^[A-Za-z]+/);
         if (!key) this.fail("ожидался ключ рамки: GROUND, METAL, ITEM или WEAR");
         this.expect(":", "«:» после ключа рамки");
         this.ws();
         const vAt = this.i;
+        if (key.toUpperCase() === "MOTTO") {
+          if (!this.eat('"')) this.fail('девиз пишется в кавычках: MOTTO: "текст"');
+          const end = this.s.indexOf('"', this.i);
+          if (end < 0) this.fail("нет закрывающей кавычки девиза", vAt, this.s.length);
+          frame.motto = this.s.slice(this.i, end);
+          this.i = end + 1;
+          if (this.eat(";")) continue;
+          if (this.eat("⟧")) break;
+          this.fail("ожидалось «;» или «⟧»");
+        }
         const val = this.word(/^(crystal-plate|[A-Za-z]+|—|-)/);
         if (!val) this.fail("ожидалось значение ключа " + key);
         const K = key.toUpperCase();
@@ -266,6 +312,9 @@
         } else if (K === "ITEM") {
           if (!ITEMS[val]) this.fail(`неизвестное изделие «${val}»`, vAt, this.i);
           frame.item = val;
+        } else if (K === "CASE") {
+          if (!CASES[val]) this.fail(`неизвестный футляр «${val}»`, vAt, this.i);
+          frame.case = val;
         } else if (K === "WEAR") {
           if (!WEAR[val]) this.fail(`неизвестное место ношения «${val}»`, vAt, this.i);
           frame.wear = val;
@@ -332,8 +381,8 @@
         node2 = { type: "rosette", id: newId(), center: node2, rays, span: [start2, this.i] };
       }
       if (this.eat("+")) {
-        const st = this.stone();
-        node2.cadence = st;
+        const st2 = this.stone();
+        node2.cadence = st2;
         node2.span = [start2, this.i];
       }
       return node2;
@@ -374,7 +423,8 @@
         this.bar();
         const b = this.seq(false);
         this.expect("]", "«]» в конце оси");
-        return { type: "axial", id: newId(), a: unwrap(a), m: unwrap(m), b: unwrap(b), span: [start2, this.i] };
+        const counter = this.s[this.i] === "⇄" ? (this.i++, true) : false;
+        return { type: "axial", id: newId(), a: unwrap(a), m: unwrap(m), b: unwrap(b), counter, span: [start2, this.i] };
       }
       if (c === "◯" || c === "◡") {
         this.i++;
@@ -387,12 +437,12 @@
       if (c === "▦") {
         this.i++;
         this.expect("(", "«(» после ▦");
-        const st = this.stone();
+        const st2 = this.stone();
         if (!this.eat("×") && !this.eat("x")) this.fail("ожидалось «×» в паве");
         const n = this.word(/^\d+/);
         if (!n) this.fail("ожидалось число камней в паве");
         this.expect(")", "«)» в конце паве");
-        return { type: "pave", id: newId(), stone: st, n: Math.max(2, Math.min(200, +n)), span: [start2, this.i] };
+        return { type: "pave", id: newId(), stone: st2, n: Math.max(2, Math.min(200, +n)), span: [start2, this.i] };
       }
       if (/[A-Z]/.test(c)) return this.stone();
       this.fail(`неожиданный знак «${c}»`);
@@ -416,8 +466,8 @@
       if (this.s[this.i] !== ".") this.fail("ожидалась огранка: «.cab», «.bri», «.stp»…", this.i);
       this.i++;
       const cAt = this.i;
-      const cut = this.word(/^[a-z]{3}/);
-      if (!cut || !CUTS[cut]) this.fail(`неизвестная огранка «${cut || ""}»`, cAt, this.i + 1);
+      const cut2 = this.word(/^[a-z]{3}/);
+      if (!cut2 || !CUTS[cut2]) this.fail(`неизвестная огранка «${cut2 || ""}»`, cAt, this.i + 1);
       const orient = { flip: "↑", axis: null, tremble: false };
       let seenFlip = false;
       for (; ; ) {
@@ -441,7 +491,7 @@
       const setting = this.optSetting();
       if (!setting) this.fail("у камня нет оправы: оправа обязательна (§5.5, правило 2)", start2, this.i);
       const rank = this.optRank();
-      return { type: "stone", id: newId(), mat, color, cut, orient, setting, rank, span: [start2, this.i] };
+      return { type: "stone", id: newId(), mat, color, cut: cut2, orient, setting, rank, span: [start2, this.i] };
     }
     optSetting() {
       if (this.s[this.i] !== "{") return null;
@@ -472,22 +522,24 @@
     let s = `⟦GROUND: ${f3.ground}; METAL: ${f3.metal}`;
     if (f3.item) s += `; ITEM: ${f3.item}`;
     if (f3.wear) s += `; WEAR: ${f3.wear}`;
+    if (f3.motto) s += `; MOTTO: "${f3.motto.replace(/"/g, "'")}"`;
+    if (f3.case) s += `; CASE: ${f3.case}`;
     s += "⟧";
     if (u.anchor) s += " " + u.anchor;
     s += " " + node(u.body, false);
     if (u.terminator) s += " " + u.terminator;
     return s;
   }
-  function stoneText(st) {
-    let s = st.mat;
-    if (st.color) s += `[${st.color}]`;
-    s += "." + st.cut;
-    const o = st.orient || {};
+  function stoneText(st2) {
+    let s = st2.mat;
+    if (st2.color) s += `[${st2.color}]`;
+    s += "." + st2.cut;
+    const o = st2.orient || {};
     if (o.flip === "↓") s += "↓";
     if (o.axis) s += "↺" + o.axis;
     if (o.tremble) s += "≈";
-    s += `{${st.setting}}`;
-    if (st.rank != null) s += `[${st.rank}]`;
+    s += `{${st2.setting}}`;
+    if (st2.rank != null) s += `[${st2.rank}]`;
     return s;
   }
   function opText(op, geo) {
@@ -516,7 +568,12 @@
         s = (n.open ? "◡[" : "◯[") + seqText(n.seq) + "]";
         break;
       case "axial":
-        s = `[${node(n.a, false)} ∣ ${node(n.m, false)} ∣ ${node(n.b, false)}]`;
+        s = `[${node(n.a, false)} ∣ ${node(n.m, false)} ∣ ${node(n.b, false)}]` + (n.counter ? "⇄" : "");
+        break;
+      case "marshal":
+        if (n.mode === "quarter") s = "⊞{" + n.parts.map((p) => node(p, false)).join(" ; ") + "}";
+        else if (n.mode === "impale") s = node(n.parts[0], false) + " ‖ " + node(n.parts[1], false);
+        else s = node(n.parts[0], false) + " ⊡(" + node(n.parts[1], false) + ")";
         break;
       case "rosette":
         s = `${node(n.center, true)} ⊙ {${n.rays.map((r) => node(r, false)).join(", ")}}`;
@@ -1528,6 +1585,8 @@
         return headStones(n.center, info);
       case "axial":
         return headStones(n.m, info);
+      case "marshal":
+        return n.mode === "impale" ? n.parts.flatMap((p) => headStones(p, info)) : headStones(n.parts[0], info);
       case "ring":
         return seqHeads(n.seq, info);
       case "seq":
@@ -1571,7 +1630,7 @@
       // { node, kind }
     };
     function addDep(headNode, count) {
-      for (const st of headStones(headNode, info)) info.deps.set(st.id, (info.deps.get(st.id) || 0) + count);
+      for (const st2 of headStones(headNode, info)) info.deps.set(st2.id, (info.deps.get(st2.id) || 0) + count);
     }
     function walk(n, ctx) {
       switch (n.type) {
@@ -1599,11 +1658,15 @@
           addDep(n.center, n.rays.length);
           if (n.cadence) walkCadence(n);
           return;
+        case "marshal":
+          info.constructions.push({ node: n, kind: n.mode });
+          n.parts.forEach((p, k) => walk(p, Object.assign({}, ctx, { role: "part", part: k, path: ctx.path + "§" + k })));
+          return;
         case "axial":
           info.constructions.push({ node: n, kind: "axial" });
-          walk(n.a, Object.assign({}, ctx, { role: "thesis", path: ctx.path + "∣a" }));
+          walk(n.a, Object.assign({}, ctx, { role: "thesis", axial: n, side: "a", path: ctx.path + "∣a" }));
           walk(n.m, Object.assign({}, ctx, { role: "mediator", path: ctx.path + "∣m" }));
-          walk(n.b, Object.assign({}, ctx, { role: "antithesis", path: ctx.path + "∣b" }));
+          walk(n.b, Object.assign({}, ctx, { role: "antithesis", axial: n, side: "b", path: ctx.path + "∣b" }));
           addDep(n.m, 2);
           if (n.cadence) walkCadence(n);
           return;
@@ -1652,11 +1715,11 @@
       }
       q.ops.forEach((op, k) => {
         if (op.kind !== "join") return;
-        const L2 = q.items[k], R = q.items[k + 1];
-        info.joins.push({ op, left: L2, right: R, seq: q });
+        const L2 = q.items[k], R2 = q.items[k + 1];
+        info.joins.push({ op, left: L2, right: R2, seq: q });
         if (op.join === "-") {
           const rl = eff[k], rr = eff[k + 1];
-          const head = rr < rl ? R : L2;
+          const head = rr < rl ? R2 : L2;
           addDep(head, 1);
         }
       });
@@ -1671,6 +1734,7 @@
     }
     info.vertex = headStones(u.body, info);
     info.hypotactic = info.seqHead.size > 0 || info.constructions.some((c) => c.kind === "rosette" || c.kind === "axial");
+    info.marshal = u.body.type === "marshal" ? u.body.mode : null;
     return info;
   }
 
@@ -1715,10 +1779,38 @@
       id: "herb",
       title: "Герб Mírë Nolmeo",
       ref: "образец",
-      draft: true,
-      note: "Предварительное прочтение: лексемы синего, жёлтого, красного, бирюзового, фиолетового и зелёного камней, металл, подложка и оправы ещё выбираются (В-13).",
-      text: "⟦GROUND: black; METAL: Ag⟧ DIA.bri{bez}[1] ⊙ {SAP.fac{pra}[2], AME.fac{pra}[2], MRN.fac{pra}[2], RUB.fac{pra}[2], SUN.fac{pra}[2], EME.fac{pra}[2], CRY.fac{pra}[2], AQU.fac{pra}[2]}",
-      translation: null
+      note: "Центр — алмаз («быть»), вокруг которого играет фазовый витраж. Восемь коротких кристальных лучей — горный хрусталь без огранки в младшем ранге [3]: лучи не доходят до края, как и отказ от притязаний на королевский ранг. Восемь самоцветов ранга [2] стоят парами противоположностей: сапфир — солнечный камень (должное и явленная радость), аметист — изумруд (воздержность и рост), морион — хрусталь (затенённая и прозрачная передача), рубин — аквамарин («я» и даль). Металл — серебро (сослагательное, рефлексия), поле — чёрное. Точки у камней и звёзды по углам — эмалевый и металлический орнамент, не словокамни.",
+      text: "⟦GROUND: black; METAL: Ag⟧ DIA.bri{bez}[1] ⊙ {CRY.raw{flu}[3], CRY.raw{flu}[3], CRY.raw{flu}[3], CRY.raw{flu}[3], CRY.raw{flu}[3], CRY.raw{flu}[3], CRY.raw{flu}[3], CRY.raw{flu}[3], SAP.fac{bez}[2], AME.fac{bez}[2], MRN.fac{bez}[2], RUB.fac{bez}[2], SUN.fac{bez}[2], EME.fac{bez}[2], CRY.fac{bez}[2], AQU.fac{bez}[2]}",
+      translation: "Есть бытие — и в нём, не достигая края, прозрачные лучи; а вокруг — должное и радость, воздержность и рост, тень и прозрачность, я и даль."
+    },
+    // Образцы версии 1.2 (§5.6, §5.7, §7.1)
+    {
+      id: "s6",
+      title: "Брошь-хиазм «Закон и жизнь»",
+      ref: "§5.6, §7.1 (1.2)",
+      text: '⟦GROUND: nacre; METAL: Au; ITEM: brooch; MOTTO: "Всё течёт"; CASE: velvet⟧ [SAP.fac{bez}[2] ∣ DIA.bri{bez}[1] ∣ RUB.fac{bez}[2]]⇄',
+      translation: "Закон оживает, жизнь становится законом — и оба сходятся в том, что есть. А на обороте, для одного владельца: «всё течёт»."
+    },
+    {
+      id: "s7",
+      title: "Обручальная пара «Союз»",
+      ref: "§5.7 (1.2)",
+      text: "⟦GROUND: none; METAL: Au; ITEM: ring⟧ ◯[DIA.bri{pra}[1]] ‖ ◯[RUB.bri{pra}[1]]",
+      translation: "«Да» бытия — и «да» живой души: две клятвы равного права."
+    },
+    {
+      id: "s8",
+      title: "Родовой знак «Наследие»",
+      ref: "§5.7 (1.2)",
+      text: "⟦GROUND: black; METAL: Ag; CASE: casket⟧ ⊞{ONX.cab{bez}[1] ; PER.cab{bez}[1] ; AMB.cab{bez}[1] ; JET.cab{bez}[1]}",
+      translation: "Молчание наследует прожитое, прошлое в смоле и траур — и всё это ляжет в ларец для потомков."
+    },
+    {
+      id: "s9",
+      title: "Медальон «Притязание»",
+      ref: "§5.7 (1.2)",
+      text: "⟦GROUND: gold; METAL: Au; ITEM: pendant⟧ ↥ SAP.stp{bez}[1] ⊙ {RUB.fac{pra}[2], EME.fac{pra}[2]} ⊡(CAR.int{flu}[1])",
+      translation: "Закон, определяемый жизнью и становлением, притязает на то, чтобы стать словом."
     }
   ];
   var IDIOMS = [
@@ -1833,30 +1925,30 @@
     const out = [];
     const add = (level, code, msg, ids, ref) => out.push({ level, code, msg, ids: ids || [], ref: ref || null });
     for (const rec of info.stones) {
-      const st = rec.stone, e = LEX[st.mat];
+      const st2 = rec.stone, e = LEX[st2.mat];
       if (!e) {
-        add("grammar", "unknown-mat", `неизвестный вид «${st.mat}»`, [st.id], "Прил. A");
+        add("grammar", "unknown-mat", `неизвестный вид «${st2.mat}»`, [st2.id], "Прил. A");
         continue;
       }
       if (e.colors) {
-        if (!st.color) add("grammar", "color-missing", `${e.name}: вид многоцветен, нужен цвет — ${e.colors.map((c) => "[" + c + "]").join(" ")}`, [st.id], "§10.1");
-        else if (!e.colors.includes(st.color)) add("grammar", "color-bad", `${e.name} не бывает цвета [${st.color}]`, [st.id], "§10.1");
-      } else if (st.color) {
-        add("grammar", "color-lexicalized", `${e.name}: цвет лексикализован, [${st.color}] писать нельзя` + hintForColor(st.mat, st.color), [st.id], "§5.5, правило 3");
+        if (!st2.color) add("grammar", "color-missing", `${e.name}: вид многоцветен, нужен цвет — ${e.colors.map((c) => "[" + c + "]").join(" ")}`, [st2.id], "§10.1");
+        else if (!e.colors.includes(st2.color)) add("grammar", "color-bad", `${e.name} не бывает цвета [${st2.color}]`, [st2.id], "§10.1");
+      } else if (st2.color) {
+        add("grammar", "color-lexicalized", `${e.name}: цвет лексикализован, [${st2.color}] писать нельзя` + hintForColor(st2.mat, st2.color), [st2.id], "§5.5, правило 3");
       }
-      if (!e.cuts.includes(st.cut)) {
-        add("assemble", "cut", `${e.name} не режут огранкой «${CUTS[st.cut].name}»; допустимы: ${e.cuts.map((c) => CUTS[c].name).join(", ")}`, [st.id], "§4.5");
-        if (e.organic && (st.cut === "bri" || st.cut === "fac" || st.cut === "stp")) add("apophatic", "D5", "Прошлое не может быть событием: оно лежит или нанизано (Прил. D.5)", [st.id], "Прил. D.5");
+      if (!e.cuts.includes(st2.cut)) {
+        add("assemble", "cut", `${e.name} не режут огранкой «${CUTS[st2.cut].name}»; допустимы: ${e.cuts.map((c) => CUTS[c].name).join(", ")}`, [st2.id], "§4.5");
+        if (e.organic && (st2.cut === "bri" || st2.cut === "fac" || st2.cut === "stp")) add("apophatic", "D5", "Прошлое не может быть событием: оно лежит или нанизано (Прил. D.5)", [st2.id], "Прил. D.5");
       }
-      if (st.orient.axis) {
-        if (!e.pleo) add("grammar", "axis-nonpleo", `${e.name} не плеохроичен: поворот ↺${st.orient.axis} ничего не выбирает`, [st.id], "§1.3");
-        else if (!e.pleo[st.orient.axis]) add("grammar", "axis-missing", `у вида ${e.name} нет оси ${st.orient.axis}`, [st.id], "Прил. A.1");
+      if (st2.orient.axis) {
+        if (!e.pleo) add("grammar", "axis-nonpleo", `${e.name} не плеохроичен: поворот ↺${st2.orient.axis} ничего не выбирает`, [st2.id], "§1.3");
+        else if (!e.pleo[st2.orient.axis]) add("grammar", "axis-missing", `у вида ${e.name} нет оси ${st2.orient.axis}`, [st2.id], "Прил. A.1");
       }
-      if (st.setting === "ten" && e.mohs[0] < 9) add("assemble", "tension", `${e.name} (твёрдость ${fmtMohs(e)}) раскрошится в напряжённой оправе: нужна твёрдость 9–10`, [st.id], "§1.1.1");
-      if (rec.load && e.mohs[0] < 7 && !st.orient.tremble) {
-        add("apophatic", "D1", `${e.name} (твёрдость ${fmtMohs(e)}) несёт ${rec.dependents} зависим${plural(rec.dependents, "ое", "ых", "ых")} в индикативе. Мягкий корень не держит нагрузки — кроме как в дрожащей оправе ≈`, [st.id], "§1.1.1, Прил. D.1");
+      if (st2.setting === "ten" && e.mohs[0] < 9) add("assemble", "tension", `${e.name} (твёрдость ${fmtMohs(e)}) раскрошится в напряжённой оправе: нужна твёрдость 9–10`, [st2.id], "§1.1.1");
+      if (rec.load && e.mohs[0] < 7 && !st2.orient.tremble) {
+        add("apophatic", "D1", `${e.name} (твёрдость ${fmtMohs(e)}) несёт ${rec.dependents} зависим${plural(rec.dependents, "ое", "ых", "ых")} в индикативе. Мягкий корень не держит нагрузки — кроме как в дрожащей оправе ≈`, [st2.id], "§1.1.1, Прил. D.1");
       }
-      if (e.service) add("marked", "service", `${e.name} — служебный минерал без лексического значения`, [st.id], "Прил. A");
+      if (e.service) add("marked", "service", `${e.name} — служебный минерал без лексического значения`, [st2.id], "Прил. A");
     }
     for (const t of info.ties) {
       const ids = t.idx.map((k) => t.seq.items[k].id);
@@ -1865,12 +1957,12 @@
     for (const j of info.joins) {
       if (j.op.join !== "=" && j.op.join !== "=med") continue;
       for (const side of [j.left, j.right]) {
-        for (const st of headStones(side, info)) {
-          const e = LEX[st.mat];
+        for (const st2 of headStones(side, info)) {
+          const e = LEX[st2.mat];
           if (e && e.heatSensitive) {
-            add("assemble", "heat", `${e.name} ${e.organic ? "плавится" : "растрескается"} под пайкой «${j.op.join === "=med" ? "=·" + j.op.via + "·" : "="}»; органика и опал соединяются только цепью «~»`, [st.id], "§1.8, Прил. D.2");
+            add("assemble", "heat", `${e.name} ${e.organic ? "плавится" : "растрескается"} под пайкой «${j.op.join === "=med" ? "=·" + j.op.via + "·" : "="}»; органика и опал соединяются только цепью «~»`, [st2.id], "§1.8, Прил. D.2");
             if (e.organic && !out.some((x) => x.code === "D2" && x.join === j)) {
-              add("apophatic", "D2", "Нет высказывания «время необходимо» — только «время, или…»", [st.id], "Прил. D.2");
+              add("apophatic", "D2", "Нет высказывания «время необходимо» — только «время, или…»", [st2.id], "Прил. D.2");
               out[out.length - 1].join = j;
             }
           }
@@ -1904,10 +1996,16 @@
     const dialects = new Set(Object.keys(dcount).filter((d) => dcount[d] >= 2));
     if (dialects.size > 1) add("marked", "dialect", "Смешение диалектов: " + [...dialects].map((d) => ({ north: "северный", east: "восточный", south: "южный", mainland: "материковый" })[d]).join(", "), [], "§9.4");
     for (const rec of info.stones.filter((r) => r.ctx.role === "cadence")) {
-      const st = rec.stone, of = rec.ctx.of;
-      if (st.setting !== "flu" && st.setting !== "wir") add("grammar", "cadence-setting", "Каденционный знак ставится в заглублённую {flu} или проволочную {wir} оправу", [st.id], "§9.6");
+      const st2 = rec.stone, of = rec.ctx.of;
+      if (st2.setting !== "flu" && st2.setting !== "wir") add("grammar", "cadence-setting", "Каденционный знак ставится в заглублённую {flu} или проволочную {wir} оправу", [st2.id], "§9.6");
       const idiom = matchIdiom({ frame: u.frame, body: stripCadence(of) });
-      if (!idiom) add("marked", "cadence-no-idiom", "Каденционный знак при неидиоматической композиции: различать нечего", [st.id], "§9.6");
+      if (!idiom) add("marked", "cadence-no-idiom", "Каденционный знак при неидиоматической композиции: различать нечего", [st2.id], "§9.6");
+    }
+    for (const c of info.constructions) {
+      if (c.kind !== "axial" || !c.node.counter) continue;
+      const ha = headStones(c.node.a, info)[0], hb = headStones(c.node.b, info)[0];
+      const ma = ha && (ha.color || LEX[ha.mat] && LEX[ha.mat].melody), mb = hb && (hb.color || LEX[hb.mat] && LEX[hb.mat].melody);
+      if (ma && ma === mb) add("marked", "counter-same", "Перемена цветов без различия: у краёв оси одна мелодия, хиазм ничего не меняет", [ha.id, hb.id], "§5.6");
     }
     const order = { assemble: 0, grammar: 1, apophatic: 2, marked: 3 };
     out.sort((a, b) => order[a.level] - order[b.level]);
@@ -1941,24 +2039,24 @@
   }
 
   // src/core/read.js
-  function lexeme(st, opts2 = {}) {
-    const e = LEX[st.mat];
-    if (!e) return { gloss: st.mat, tr: [st.mat, st.mat, st.mat, st.mat, st.mat, st.mat], color: "#888" };
-    if (st.orient && st.orient.axis && e.pleo && e.pleo[st.orient.axis]) {
-      const p = e.pleo[st.orient.axis];
-      return { gloss: p.gloss, tr: p.tr, color: p.color || e.render.base, axis: st.orient.axis };
+  function lexeme(st2, opts2 = {}) {
+    const e = LEX[st2.mat];
+    if (!e) return { gloss: st2.mat, tr: [st2.mat, st2.mat, st2.mat, st2.mat, st2.mat, st2.mat], color: "#888" };
+    if (st2.orient && st2.orient.axis && e.pleo && e.pleo[st2.orient.axis]) {
+      const p = e.pleo[st2.orient.axis];
+      return { gloss: p.gloss, tr: p.tr, color: p.color || e.render.base, axis: st2.orient.axis };
     }
     if (e.alex) {
       const a = opts2.light === "lamp" || opts2.light === "candle" ? e.alex.lamp : e.alex.day;
       return { gloss: a.gloss, tr: a.tr, color: a.color };
     }
-    if (st.mat === "SPL" && st.color === "blk" && e.trBlk) return { gloss: "плотное-«нет»", tr: e.trBlk, color: "#151518" };
+    if (st2.mat === "SPL" && st2.color === "blk" && e.trBlk) return { gloss: "плотное-«нет»", tr: e.trBlk, color: "#151518" };
     return { gloss: e.gloss, tr: e.tr, color: e.render.base };
   }
-  function melodyOf(st) {
-    const e = LEX[st.mat];
+  function melodyOf(st2) {
+    const e = LEX[st2.mat];
     if (!e) return null;
-    return st.color || e.melody;
+    return st2.color || e.melody;
   }
   var PAST = /* @__PURE__ */ new Set(["PER", "AMB", "ALM", "PYR", "AGT", "JET"]);
   var FUTURE = /* @__PURE__ */ new Set(["EME", "TSA", "DEM", "CHR", "PDT", "MOR"]);
@@ -1973,7 +2071,7 @@
       n: 1,
       title: "Рамка",
       ids: [],
-      text: `Подложка — ${G2.name}: ${G2.world}. Металл — ${M.name}: наклонение ${M.mood}, залог ${M.voice}.` + (f3.item ? ` Изделие — ${ITEMS[f3.item].name}: ${ITEMS[f3.item].illoc}.` : "") + (f3.wear ? ` Носится ${WEAR[f3.wear].name}: ${WEAR[f3.wear].meaning}.` : "")
+      text: `Подложка — ${G2.name}: ${G2.world}. Металл — ${M.name}: наклонение ${M.mood}, залог ${M.voice}.` + (f3.item ? ` Изделие — ${ITEMS[f3.item].name}: ${ITEMS[f3.item].illoc}.` : "") + (f3.wear ? ` Носится ${WEAR[f3.wear].name}: ${WEAR[f3.wear].meaning}.` : "") + (f3.case ? ` Хранится: ${CASES[f3.case].name} — ${CASES[f3.case].meaning}.` : "") + (f3.motto ? ` На обороте гравирован девиз «${f3.motto}» — словесная речь рядом с каменной.` : "")
     });
     const hasStack = info.constructions.some((c) => c.kind === "stack");
     let anchorText;
@@ -1989,7 +2087,7 @@
       text: info.hypotactic && info.vertex.length ? `Вершина — ${vNames.join(", ")}: синтаксический корень, управляет остальными.` : `Вершины нет: все камни равны — паратаксис${vNames.length ? " (" + vNames.join(", ") + ")" : ""}.`
     });
     const kinds = info.constructions.map((c) => c.kind);
-    const geoText = kinds.length ? [...new Set(kinds)].map((k) => `${GEOMETRIES[k].name} — ${GEOMETRIES[k].construction}`).join("; ") + "." : "Одиночный камень: высказывание из одного слова.";
+    const geoText = kinds.length ? [...new Set(kinds)].map((k) => MARSHAL[k] ? `уровень текста: ${MARSHAL[k].name} — ${MARSHAL[k].meaning}` : `${GEOMETRIES[k].name} — ${GEOMETRIES[k].construction}`).join("; ") + "." + (info.constructions.some((c) => c.kind === "axial" && c.node.counter) ? " Ось с переменой цветов: хиазм — каждый край читается в огласовке другого." : "") : "Одиночный камень: высказывание из одного слова.";
     steps.push({ n: 4, title: "Геометрия", ids: [], text: cap2(geoText) });
     steps.push({
       n: 5,
@@ -2031,20 +2129,31 @@
     }
     return { steps, gloss, frameGloss, pragmatics: prag, idiom, cadence, info };
   }
-  function cadenceOwner(st) {
+  function cadenceOwner(st2) {
     const m = { RUB: "моя", CAR: "моим словом", SAP: "по закону, ничья лично", PER: "памятная", ALX: "здешняя, сейчас", AQU: "издалека", JET: "траурная" };
-    return m[st.mat] || "«" + (LEX[st.mat] ? LEX[st.mat].gloss : st.mat) + "»";
+    return m[st2.mat] || "«" + (LEX[st2.mat] ? LEX[st2.mat].gloss : st2.mat) + "»";
   }
   function glossStone(rec, info, opts2, u) {
     const s = rec.stone, L2 = lexeme(s, opts2);
     const parts = [L2.gloss];
-    const mel = s.color ? MELODIES[s.color].melody : null;
+    let mel = s.color ? MELODIES[s.color].melody : null;
+    let chiasm = false;
+    if (rec.ctx.axial && rec.ctx.axial.counter) {
+      const other = rec.ctx.side === "a" ? rec.ctx.axial.b : rec.ctx.axial.a;
+      const os = other && other.type === "stone" ? other : null;
+      const om = os && (os.color || LEX[os.mat] && LEX[os.mat].melody);
+      if (om) {
+        mel = MELODIES[om].melody;
+        chiasm = true;
+      }
+    }
     if (mel) parts[0] += "." + mel;
     parts.push(CUTS[s.cut].gloss);
     parts.push(SETTINGS[s.setting].gloss);
     if (s.orient.flip === "↓") parts.push("ИРОН");
     if (s.orient.tremble) parts.push("ПОТ");
     if (s.orient.axis) parts.push("↺" + s.orient.axis);
+    if (chiasm) parts.push("ХИАЗМ");
     const idx = info.stones.indexOf(rec);
     const earlier = info.stones.slice(0, idx).find((r) => r.stone.mat === s.mat && r.ctx.role !== "cadence");
     if (earlier && rec.ctx.role !== "cadence") {
@@ -2115,6 +2224,9 @@
     }
     const dtop = Object.entries(dcnt).sort((a, b) => b[1] - a[1])[0];
     return {
+      keeping: f3.case ? CASES[f3.case].meaning : f3.wear ? "носится " + WEAR[f3.wear].name : "носится",
+      motto: f3.motto || null,
+      text: u.body.type === "marshal" ? MARSHAL[u.body.mode].name + ": " + MARSHAL[u.body.mode].meaning : null,
       persons: [...persons].map((p) => typeof p === "number" ? p + "-е лицо" : p),
       time,
       mood,
@@ -2125,11 +2237,11 @@
       world: G2.world
     };
   }
-  function nameOf(st) {
-    const e = LEX[st.mat];
-    if (!e) return st.mat;
+  function nameOf(st2) {
+    const e = LEX[st2.mat];
+    if (!e) return st2.mat;
     let n = e.name.toLowerCase();
-    if (st.color && e.colors) n += " " + MELODIES[st.color].name.replace(/ый$/, "ый");
+    if (st2.color && e.colors) n += " " + MELODIES[st2.color].name.replace(/ый$/, "ый");
     return n;
   }
   function cap2(s) {
@@ -2144,23 +2256,25 @@
     head.push(`${GROUNDS[f3.ground].describe}, ${METALS[f3.metal].describe}`);
     if (f3.item) head.push(ITEMS[f3.item].name);
     if (f3.wear) head.push("носится " + WEAR[f3.wear].name);
+    if (f3.case) head.push(CASES[f3.case].describe);
     if (u.anchor === "↥") head.push("ушком вверх");
     if (u.anchor === "⟐") head.push("от замка");
     let s = head.join("; ") + ". " + cap3(nodeText(u.body, info)) + ".";
     if (u.terminator === "!") s += " Внизу — капля.";
     if (u.terminator === "⟐") s += " В конце — замок.";
+    if (f3.motto) s += ` На обороте гравировка: «${f3.motto}».`;
     return s.replace(/\s+/g, " ").replace(/ ,/g, ",");
   }
-  function stoneDescribe(st, info) {
-    const e = LEX[st.mat];
-    let t = e ? e.name.toLowerCase() : st.mat;
-    if (st.color && e && e.colors) t = MELODIES[st.color].name + " " + t;
-    t += " " + CUTS[st.cut].describe + " " + SETTINGS[st.setting].describe;
-    if (st.orient.flip === "↓") t += ", перевёрнутый калеттой вверх";
-    if (st.orient.axis) t += `, повёрнутый по оси ${st.orient.axis}`;
-    if (st.orient.tremble) t += ", на дрожащем штифте";
-    if (info && info.vertex && info.vertex.includes(st) && info.hypotactic) t += " — вершина";
-    else if (st.rank != null) t += ` (ранг ${st.rank})`;
+  function stoneDescribe(st2, info) {
+    const e = LEX[st2.mat];
+    let t = e ? e.name.toLowerCase() : st2.mat;
+    if (st2.color && e && e.colors) t = MELODIES[st2.color].name + " " + t;
+    t += " " + CUTS[st2.cut].describe + " " + SETTINGS[st2.setting].describe;
+    if (st2.orient.flip === "↓") t += ", перевёрнутый калеттой вверх";
+    if (st2.orient.axis) t += `, повёрнутый по оси ${st2.orient.axis}`;
+    if (st2.orient.tremble) t += ", на дрожащем штифте";
+    if (info && info.vertex && info.vertex.includes(st2) && info.hypotactic) t += " — вершина";
+    else if (st2.rank != null) t += ` (ранг ${st2.rank})`;
     return t;
   }
   function nodeText(n, info) {
@@ -2179,7 +2293,12 @@
         t = `в центре ${nodeText(n.center, info)}; вокруг лучами — ${n.rays.map((r) => nodeText(r, info)).join("; ")}`;
         break;
       case "axial":
-        t = `по оси: слева ${nodeText(n.a, info)}; в средине ${nodeText(n.m, info)}; справа ${nodeText(n.b, info)}`;
+        t = `по оси${n.counter ? " с переменой цветов" : ""}: слева ${nodeText(n.a, info)}; в средине ${nodeText(n.m, info)}; справа ${nodeText(n.b, info)}`;
+        break;
+      case "marshal":
+        if (n.mode === "impale") t = `рассечено надвое: слева — ${nodeText(n.parts[0], info)}; справа — ${nodeText(n.parts[1], info)}`;
+        else if (n.mode === "quarter") t = `четверочастно: ${n.parts.map((p, k) => `${["в первой", "во второй", "в третьей", "в четвёртой"][k]} четверти — ${nodeText(p, info)}`).join("; ")}`;
+        else t = `${nodeText(n.parts[0], info)}; поверх — щиток претензии: ${nodeText(n.parts[1], info)}`;
         break;
       case "ring":
         t = (n.open ? "разомкнутым кольцом: " : "замкнутым кольцом: ") + seqText2(n.seq, info);
@@ -2222,14 +2341,15 @@
     s = cap4(s);
     const question = /\?$/.test(s);
     if (!question) s += u.terminator === "!" || u.frame.metal === "Cu" ? "!" : ".";
+    if (u.frame.motto) s += ` На обороте: «${u.frame.motto}».`;
     return s.replace(/\s+/g, " ").replace(/ ,/g, ",");
   }
-  function word(st, kase, ctx) {
-    const L2 = lexeme(st, ctx.opts);
+  function word(st2, kase, ctx) {
+    const L2 = lexeme(st2, ctx.opts);
     let w = L2.tr[C[kase]];
-    if (st.orient.flip === "↓") w = "«" + w + "»";
-    if (st.orient.tremble) w = "возможное " + w;
-    if (LEX[st.mat] && LEX[st.mat].service) w = "(служебный " + LEX[st.mat].name.toLowerCase() + ")";
+    if (st2.orient.flip === "↓") w = "«" + w + "»";
+    if (st2.orient.tremble) w = "возможное " + w;
+    if (LEX[st2.mat] && LEX[st2.mat].service) w = "(служебный " + LEX[st2.mat].name.toLowerCase() + ")";
     return w;
   }
   function T(n, kase, ctx) {
@@ -2248,7 +2368,12 @@
         t = `${T(n.center, "nom", ctx)} — это ${listAnd(n.rays.map((r) => T(r, "nom", ctx)))}`;
         break;
       case "axial":
-        t = `${T(n.a, "nom", ctx)} и ${T(n.b, "nom", ctx)}, примирённые в ${T(n.m, "prep", ctx)}`;
+        t = n.counter ? `${T(n.a, "nom", ctx)}, обернувшись подобием ${T(n.b, "gen", ctx)}, и ${T(n.b, "nom", ctx)}, обернувшись подобием ${T(n.a, "gen", ctx)}, примиряются в ${T(n.m, "prep", ctx)}` : `${T(n.a, "nom", ctx)} и ${T(n.b, "nom", ctx)}, примирённые в ${T(n.m, "prep", ctx)}`;
+        break;
+      case "marshal":
+        if (n.mode === "impale") t = `${T(n.parts[0], "nom", ctx)}; и в союзе с этим — ${T(n.parts[1], "nom", ctx)}`;
+        else if (n.mode === "quarter") t = `${T(n.parts[0], "nom", ctx)} — наследуя ${T(n.parts[1], "acc", ctx)}, ${T(n.parts[2], "acc", ctx)} и ${T(n.parts[3], "acc", ctx)}`;
+        else t = `${T(n.parts[0], "nom", ctx)} — притязая на «${T(n.parts[1], "nom", ctx)}»`;
         break;
       case "ring":
         t = ringText(n, ctx);
@@ -2262,9 +2387,9 @@
     if (n.cadence) t += " (" + cadWord(n.cadence) + ")";
     return t;
   }
-  function cadWord(st) {
+  function cadWord(st2) {
     const m = { RUB: "моё", CAR: "моим словом", SAP: "по закону", PER: "на память", ALX: "здесь и сейчас", AQU: "издалека", JET: "в трауре" };
-    return m[st.mat] || "по-своему";
+    return m[st2.mat] || "по-своему";
   }
   function units(q, ctx) {
     const info = ctx.info;
@@ -2272,13 +2397,13 @@
     const out = q.items.map((it, k) => ({ node: it, k, deps: [], dependentOf: null }));
     q.ops.forEach((op, k) => {
       if (op.kind === "join" && op.join === "-") {
-        const L2 = out[k], R = out[k + 1];
+        const L2 = out[k], R2 = out[k + 1];
         if (eff[k + 1] < eff[k]) {
-          R.deps.push(L2);
-          L2.dependentOf = R;
+          R2.deps.push(L2);
+          L2.dependentOf = R2;
         } else {
-          L2.deps.push(R);
-          R.dependentOf = L2;
+          L2.deps.push(R2);
+          R2.dependentOf = L2;
         }
       }
     });
@@ -2361,13 +2486,13 @@
       const parts = items.map((it) => it.type === "gap" ? "…" : T(it, "nom", ctx));
       const gi = items.findIndex((it) => it.type === "gap");
       if (gi >= 0) {
-        const L2 = items[gi - 1], R = items[gi + 1];
-        const between = [L2, R].filter((x) => x && x.type !== "gap").map((x) => T(x, "ins", ctx));
+        const L2 = items[gi - 1], R2 = items[gi + 1];
+        const between = [L2, R2].filter((x) => x && x.type !== "gap").map((x) => T(x, "ins", ctx));
         return parts.filter((p) => p !== "…").join(", ") + (between.length === 2 ? ` — а что между ${between[0]} и ${between[1]}?` : " — а что ещё?");
       }
       return parts.join(", ") + " — и круг не замкнут";
     }
-    if (items.length === 1) return T(items[0], "nom", ctx) + ", замкнутое в круг";
+    if (items.length === 1) return T(items[0], "nom", ctx) + " в замкнутом круге";
     const firstMat = items[0].type === "stone" ? items[0].mat : null;
     const lastMat = items[items.length - 1].type === "stone" ? items[items.length - 1].mat : null;
     let t = "";
@@ -2438,6 +2563,9 @@
         case "pave":
           visit(n.stone, n, "stone", null);
           break;
+        case "marshal":
+          n.parts.forEach((x, i) => visit(x, n, "parts", i));
+          break;
       }
     };
     visit(u.body, u, "body", null);
@@ -2463,24 +2591,24 @@
   function setMaterial(u, id, mat) {
     const v = clone(u), h = find(v, id);
     if (!h || h.node.type !== "stone") return v;
-    const st = h.node, e = LEX[mat];
-    st.mat = mat;
+    const st2 = h.node, e = LEX[mat];
+    st2.mat = mat;
     if (e) {
-      if (!e.cuts.includes(st.cut)) st.cut = e.defaultCut;
+      if (!e.cuts.includes(st2.cut)) st2.cut = e.defaultCut;
       if (e.colors) {
-        if (!e.colors.includes(st.color)) st.color = e.colors[0];
-      } else st.color = null;
-      if (st.orient.axis && (!e.pleo || !e.pleo[st.orient.axis])) st.orient.axis = null;
+        if (!e.colors.includes(st2.color)) st2.color = e.colors[0];
+      } else st2.color = null;
+      if (st2.orient.axis && (!e.pleo || !e.pleo[st2.orient.axis])) st2.orient.axis = null;
     }
     return v;
   }
   function setStone(u, id, patch) {
     const v = clone(u), h = find(v, id);
     if (!h) return v;
-    const st = h.node.type === "pave" ? h.node.stone : h.node;
+    const st2 = h.node.type === "pave" ? h.node.stone : h.node;
     for (const k of Object.keys(patch)) {
-      if (k === "orient") st.orient = Object.assign({}, st.orient, patch.orient);
-      else st[k] = patch[k];
+      if (k === "orient") st2.orient = Object.assign({}, st2.orient, patch.orient);
+      else st2[k] = patch[k];
     }
     return v;
   }
@@ -2587,6 +2715,11 @@
       return v;
     }
     if (key === "seq") return remove(v, parent.id);
+    if (key === "parts") {
+      parent.parts.splice(index, 1);
+      if (parent.parts.length === 1 || parent.mode !== "quarter") replace(v, parent.id, parent.parts[0]);
+      return v;
+    }
     return v;
   }
   function lineOf(nodes) {
@@ -2637,6 +2770,24 @@
         return v;
     }
     setChild(h.parent, h.key, h.index, w);
+    return v;
+  }
+  function marshal(u, mode2) {
+    const v = clone(u);
+    let b = v.body;
+    if (b.type === "marshal") b = b.parts[0];
+    const copy = () => {
+      const c = clone(b);
+      renew(c);
+      return c;
+    };
+    const parts = mode2 === "quarter" ? [b, copy(), copy(), copy()] : [b, copy()];
+    v.body = { type: "marshal", id: newId(), mode: mode2, parts };
+    return v;
+  }
+  function unmarshal(u) {
+    const v = clone(u);
+    if (v.body.type === "marshal") v.body = v.body.parts[0];
     return v;
   }
   function setPaveCount(u, id, count) {
@@ -2692,13 +2843,13 @@
     return insertAfter(u, id, c);
   }
   function ancestors(u, id) {
-    const chain = [];
+    const chain2 = [];
     let cur = find(u, id);
     while (cur && cur.parent && cur.parent.type !== "utterance") {
-      chain.push(cur.parent);
+      chain2.push(cur.parent);
       cur = find(u, cur.parent.id);
     }
-    return chain;
+    return chain2;
   }
 
   // src/core/layout.js
@@ -2709,7 +2860,7 @@
     return Math.max(0.3, Math.pow(PHI, Math.max(0, (rank || 1) - 1)) * (rank > 1 ? 0.92 : 1));
   }
   function layout(u, info = analyze(u)) {
-    const L2 = { stones: [], gaps: [], joins: [], groups: [], rings: [], paves: [] };
+    const L2 = { stones: [], gaps: [], joins: [], groups: [], rings: [], paves: [], dividers: [], insets: [], counters: [] };
     const res = place(u.body, 1, info, L2, 0);
     shift(res, -cx(res.bbox), -cy(res.bbox));
     L2.bbox = res.bbox;
@@ -2743,20 +2894,37 @@
       }
       case "rosette": {
         const c = place(n.center, scale, info, L2, depth + 1);
-        const rays = n.rays.map((ray) => place(ray, scale * rankScale(info.effRank.get(ray.id) || ownRankOf(ray) || 2), info, L2, depth + 1));
+        const rankOf = (ray) => info.effRank.get(ray.id) || ownRankOf(ray) || 2;
+        const rays = n.rays.map((ray) => place(ray, scale * rankScale(rankOf(ray)), info, L2, depth + 1));
         const rc = half(c.bbox);
-        const rmax = Math.max(...rays.map((x) => half(x.bbox)));
-        const k = rays.length;
-        const R = Math.max(rc + GAP * 2.2 + rmax, k > 1 ? (rmax * 2 + GAP) / (2 * Math.sin(Math.PI / k)) : 0);
-        const start2 = -Math.PI / 2 - (k % 2 === 0 ? Math.PI / k : 0);
-        rays.forEach((ray, i) => {
-          const a = start2 + i * 2 * Math.PI / k;
-          shift(ray, Math.cos(a) * R - cx(ray.bbox), Math.sin(a) * R - cy(ray.bbox));
+        const orbitRanks = [...new Set(n.rays.map(rankOf))].sort((a, b) => b - a);
+        let inner = rc + GAP * 1.6, R2 = 0, ext = rc;
+        const orbits = orbitRanks.map((rk) => ({ rk, idx: n.rays.map((r, i) => rankOf(r) === rk ? i : -1).filter((i) => i >= 0) }));
+        orbits.forEach((ob, oi) => {
+          const k = ob.idx.length;
+          const rmax = Math.max(...ob.idx.map((i) => half(rays[i].bbox)));
+          const Ro = Math.max(inner + rmax, k > 1 ? (rmax * 2 + GAP) / (2 * Math.sin(Math.PI / k)) : 0);
+          ob.R = Ro;
+          ob.k = k;
+          inner = Ro + rmax + GAP * 1.4;
+          ext = Math.max(ext, Ro + rmax);
+          R2 = Ro;
         });
+        let base = null;
+        for (let oi = orbits.length - 1; oi >= 0; oi--) {
+          const ob = orbits[oi];
+          const step2 = 2 * Math.PI / ob.k;
+          const start2 = base == null ? -Math.PI / 2 - (ob.k % 2 === 0 ? Math.PI / ob.k : 0) : base + Math.PI / ob.k;
+          base = start2;
+          ob.idx.forEach((ri, j) => {
+            const a = start2 + j * step2;
+            shift(rays[ri], Math.cos(a) * ob.R - cx(rays[ri].bbox), Math.sin(a) * ob.R - cy(rays[ri].bbox));
+            for (const m of rays[ri].members) if (m.st && m.st.cut === "raw") m.rot = a * 180 / Math.PI + 90;
+          });
+        }
         shift(c, -cx(c.bbox), -cy(c.bbox));
-        const ext = R + rmax;
         const out = { bbox: { x0: -ext, y0: -ext, x1: ext, y1: ext }, members: c.members.concat(...rays.map((x) => x.members)), anchor: c.anchor };
-        L2.rings.push({ kind: "rosette", node: n, x: 0, y: 0, R, member: out });
+        L2.rings.push({ kind: "rosette", node: n, x: 0, y: 0, R: R2, member: out });
         out.members.push(L2.rings[L2.rings.length - 1]);
         return withCadence(n, out, scale, info, L2, depth);
       }
@@ -2771,22 +2939,53 @@
           L2.joins.push(j);
           parts[i].members.push(j);
         }
+        if (n.counter) {
+          const k = { x1: cx(parts[0].bbox), y1: parts[0].bbox.y0 - 6, x2: cx(parts[2].bbox), y2: parts[2].bbox.y0 - 6, peak: Math.min(parts[0].bbox.y0, parts[1].bbox.y0, parts[2].bbox.y0) - 26 };
+          L2.counters.push(k);
+          parts[0].members.push(k);
+        }
         const out = merge(parts);
+        if (n.counter) out.bbox.y0 = Math.min(out.bbox.y0, L2.counters[L2.counters.length - 1].peak - 16);
         out.anchor = parts[1].anchor;
         return withCadence(n, out, scale, info, L2, depth);
+      }
+      case "marshal": {
+        const parts = n.parts.map((p, k) => place(p, n.mode === "pretence" && k === 1 ? scale * 0.5 : scale, info, L2, depth + 1));
+        if (n.mode === "impale") {
+          const g = GAP * 3;
+          shift(parts[0], -parts[0].bbox.x1 - g / 2, -cy(parts[0].bbox));
+          shift(parts[1], -parts[1].bbox.x0 + g / 2, -cy(parts[1].bbox));
+          const h = Math.max(parts[0].bbox.y1 - parts[0].bbox.y0, parts[1].bbox.y1 - parts[1].bbox.y0) / 2 + GAP;
+          const d = { x1: 0, y1: -h, x2: 0, y2: h };
+          L2.dividers.push(d);
+        } else if (n.mode === "quarter") {
+          const w = Math.max(...parts.map((p) => p.bbox.x1 - p.bbox.x0)) + GAP * 3, h = Math.max(...parts.map((p) => p.bbox.y1 - p.bbox.y0)) + GAP * 3;
+          parts.forEach((p, k) => shift(p, (k % 2 ? w / 2 : -w / 2) - cx(p.bbox), (k < 2 ? -h / 2 : h / 2) - cy(p.bbox)));
+          L2.dividers.push({ x1: 0, y1: -h, x2: 0, y2: h }, { x1: -w, y1: 0, x2: w, y2: 0 });
+        } else {
+          shift(parts[0], -cx(parts[0].bbox), -cy(parts[0].bbox));
+          const ih = parts[1].bbox.y1 - parts[1].bbox.y0;
+          shift(parts[1], -cx(parts[1].bbox), parts[0].bbox.y1 - ih * 0.35 - cy(parts[1].bbox));
+          const ins = { node: n.parts[1], bbox: Object.assign({}, parts[1].bbox), x: 0, y: 0 };
+          L2.insets.push(ins);
+          parts[1].members.push(ins);
+        }
+        const out = merge(parts);
+        out.anchor = parts[0].anchor;
+        return out;
       }
       case "ring": {
         const items = n.seq.items.map((it) => place(it, scale * rankScale(info.effRank.get(it.id) || 1) / rankScale(minRank(n.seq, info)), info, L2, depth + 1));
         const sizes = items.map((it) => half(it.bbox));
         const circ = sizes.reduce((s, x) => s + 2.3 * x + GAP * 1.6, 0);
         const span = n.open ? Math.PI * 2 * (300 / 360) : Math.PI * 2;
-        const R = Math.max(R0 * scale * 1.2, circ / span);
+        const R2 = Math.max(R0 * scale * 1.2, circ / span);
         const k = items.length;
         const step2 = n.open ? span / Math.max(1, k - 1) : span / k;
         const start2 = n.open ? -Math.PI / 2 - span / 2 + Math.PI : -Math.PI / 2;
         items.forEach((it, i) => {
           const a = start2 + i * step2;
-          shift(it, Math.cos(a) * R - cx(it.bbox), Math.sin(a) * R - cy(it.bbox));
+          shift(it, Math.cos(a) * R2 - cx(it.bbox), Math.sin(a) * R2 - cy(it.bbox));
         });
         for (let i = 0; i < k - 1; i++) pushJoin(L2, n.seq.ops[i], items[i], items[i + 1], "ring", n.seq.id, i);
         if (!n.open && k > 2) {
@@ -2794,8 +2993,8 @@
           L2.joins.push(j);
           items[k - 1].members.push(j);
         }
-        const ext = R + Math.max(...sizes);
-        const ring2 = { kind: n.open ? "ringOpen" : "ring", node: n, x: 0, y: 0, R, span, start: start2 };
+        const ext = R2 + Math.max(...sizes);
+        const ring2 = { kind: n.open ? "ringOpen" : "ring", node: n, x: 0, y: 0, R: R2, span, start: start2 };
         L2.rings.push(ring2);
         const out = { bbox: { x0: -ext, y0: -ext, x1: ext, y1: ext }, members: [].concat(...items.map((x) => x.members), [ring2]), anchor: { x: 0, y: 0, r: ext } };
         return withCadence(n, out, scale, info, L2, depth);
@@ -3000,11 +3199,11 @@
     smk: "#8a7a6a",
     irid: "#dfe6ea"
   };
-  function palette(st, opts2) {
-    const e = LEX[st.mat];
-    const lx = lexeme(st, opts2);
+  function palette(st2, opts2) {
+    const e = LEX[st2.mat];
+    const lx = lexeme(st2, opts2);
     let base = e ? e.render.base : "#888888", deep = e ? e.render.deep : "#444444", hi = e ? e.render.hi : "#cccccc";
-    const override = st.color && e && e.colors ? COLOR_OF_MELODY[st.color] : lx.color && lx.color !== base ? lx.color : null;
+    const override = st2.color && e && e.colors ? COLOR_OF_MELODY[st2.color] : lx.color && lx.color !== base ? lx.color : null;
     if (override) {
       base = override;
       deep = mix(override, "#000000", 0.45);
@@ -3021,9 +3220,9 @@
     }
     return { base, deep, hi };
   }
-  function outlinePath(st, r) {
-    const e = LEX[st.mat];
-    switch (st.cut) {
+  function outlinePath(st2, r) {
+    const e = LEX[st2.mat];
+    switch (st2.cut) {
       case "fac":
         return poly(ring(8, r, Math.PI / 8));
       case "stp":
@@ -3032,7 +3231,7 @@
       case "cam":
         return ellipsePath(r, r * 0.8);
       case "raw":
-        return poly(rawShape(e, r, st.id));
+        return poly(rawShape(e, r, st2.id));
       default:
         return ellipsePath(r, r);
     }
@@ -3081,42 +3280,42 @@
     if (habit === "dodeca") return ring(6, r * 0.95, 0);
     if (habit === "hex") return [[-r * 0.42, r * 0.95], [-r * 0.42, -r * 0.35], [0, -r], [r * 0.42, -r * 0.35], [r * 0.42, r * 0.95]];
     if (habit === "rhomb") return [[-r * 0.9, -r * 0.3], [r * 0.3, -r * 0.8], [r * 0.9, r * 0.3], [-r * 0.3, r * 0.8]];
-    const rnd = rand(hash(id || "x"));
+    const rnd2 = rand(hash(id || "x"));
     return ring(7, r, 0).map(([x, y]) => {
-      const k = 0.72 + rnd() * 0.28;
+      const k = 0.72 + rnd2() * 0.28;
       return [x * k, y * k];
     });
   }
-  function stoneSVG(st, x, y, r, opts2) {
-    const e = LEX[st.mat];
-    const P = palette(st, opts2);
+  function stoneSVG(st2, x, y, r, opts2) {
+    const e = LEX[st2.mat];
+    const P = palette(st2, opts2);
     const uid2 = opts2.uid();
     const eng = opts2.theme === "engraving";
-    const mel = melodyOf(st) || (lexeme(st, opts2).axis ? "irid" : "wht");
-    const fill = (c) => eng ? `url(#${opts2.hatch || "kn-h"}-${MELODIES[mel] ? MELODIES[mel].hatch : "none"})` : c;
+    const mel = melodyOf(st2) || (st2.mat === "ALX" ? opts2.light === "lamp" || opts2.light === "candle" ? "red" : "grn" : st2.mat === "TUW" ? "tuw" : "irid");
+    const fill = (c) => eng ? `url(#${opts2.hatch || "kn-h"}-${MELODIES[mel] ? MELODIES[mel].hatch : mel === "tuw" ? "split" : "none"})` : c;
     const line = eng ? "#1a1410" : e && e.optic === "opaque" && P.base < "#606060" ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.82)";
     const lw = f(Math.max(0.6, r * 0.035));
-    const flip = st.orient.flip === "↓";
+    const flip = st2.orient.flip === "↓";
     const opa = eng ? 1 : e && e.optic === "transparent" ? 0.84 : e && e.optic === "translucent" ? 0.94 : 1;
     const clip = `kn-c${uid2}`;
     const out = [];
     const defs = [];
     const cls = ["kn-stone"];
-    if (st.orient.tremble) cls.push("kn-tremble");
+    if (st2.orient.tremble) cls.push("kn-tremble");
     if (opts2.flags && opts2.flags.assemble) cls.push("kn-broken");
     if (opts2.flags && opts2.flags.apophatic) cls.push("kn-sag");
     if (opts2.selected) cls.push("kn-sel");
-    out.push(`<g class="${cls.join(" ")}" data-id="${st.id}" transform="translate(${f(x)},${f(y)})">`);
+    out.push(`<g class="${cls.join(" ")}" data-id="${st2.id}" transform="translate(${f(x)},${f(y)})${opts2.rot ? ` rotate(${f(opts2.rot)})` : ""}">`);
     out.push(`<g class="kn-body">`);
-    const outline = outlinePath(st, r);
+    const outline = outlinePath(st2, r);
     defs.push(`<clipPath id="${clip}"><path d="${outline}"/></clipPath>`);
     if (!eng) out.push(`<path d="${outline}" transform="translate(${f(r * 0.06)},${f(r * 0.09)})" fill="rgba(0,0,0,0.35)"/>`);
     const g = [];
     const L2 = (d) => g.push(`<path d="${d}" fill="none" stroke="${line}" stroke-width="${lw}" stroke-linejoin="round"/>`);
     const F = (d, c, o = 1) => g.push(`<path d="${d}" fill="${fill(c)}"${o < 1 ? ` fill-opacity="${o}"` : ""}/>`);
-    const faceted = ["fac", "bri", "stp", "ros"].includes(st.cut);
+    const faceted = ["fac", "bri", "stp", "ros"].includes(st2.cut);
     if (faceted && flip) {
-      const out8 = st.cut === "stp" ? stepOutline(r, 1) : ring(st.cut === "fac" ? 8 : 16, r, st.cut === "fac" ? Math.PI / 8 : 0);
+      const out8 = st2.cut === "stp" ? stepOutline(r, 1) : ring(st2.cut === "fac" ? 8 : 16, r, st2.cut === "fac" ? Math.PI / 8 : 0);
       out8.forEach((p, i) => {
         const q = out8[(i + 1) % out8.length];
         F(poly([[0, 0], p, q]), i % 2 ? P.deep : mix(P.base, P.deep, 0.35), opa);
@@ -3124,7 +3323,7 @@
       F(outline, P.base, 1e-4);
       out8.forEach((p) => L2(`M0,0L${pt(p[0], p[1])}`));
       L2(outline);
-    } else if (st.cut === "fac") {
+    } else if (st2.cut === "fac") {
       const O = ring(8, r, Math.PI / 8), T2 = ring(8, r * 0.56, Math.PI / 8);
       O.forEach((p, i) => {
         const q = O[(i + 1) % 8];
@@ -3134,7 +3333,7 @@
       L2(poly(O));
       L2(poly(T2));
       O.forEach((p, i) => L2(`M${pt(p[0], p[1])}L${pt(T2[i][0], T2[i][1])}`));
-    } else if (st.cut === "bri") {
+    } else if (st2.cut === "bri") {
       const T2 = ring(8, r * 0.5, Math.PI / 8), S = ring(8, r * 0.76, 0), G2 = ring(8, r, Math.PI / 8), H = ring(8, r, 0);
       F(ellipsePath(r, r), P.deep, opa);
       for (let i = 0; i < 8; i++) {
@@ -3153,7 +3352,7 @@
         L2(`M${pt(S[i][0], S[i][1])}L${pt(G2[i][0], G2[i][1])}L${pt(s[0], s[1])}`);
         L2(`M${pt(s[0], s[1])}L${pt(H[(i + 1) % 8][0], H[(i + 1) % 8][1])}`);
       }
-    } else if (st.cut === "stp") {
+    } else if (st2.cut === "stp") {
       const A = stepOutline(r, 1), B = stepOutline(r, 0.78), C2 = stepOutline(r, 0.56);
       F(poly(A), P.deep, opa);
       F(poly(B), P.base, opa);
@@ -3162,7 +3361,7 @@
       L2(poly(B));
       L2(poly(C2));
       A.forEach((p, i) => L2(`M${pt(p[0], p[1])}L${pt(C2[i][0], C2[i][1])}`));
-    } else if (st.cut === "ros") {
+    } else if (st2.cut === "ros") {
       const Hx = ring(6, r * 0.55, -Math.PI / 2), Ox = ring(12, r, -Math.PI / 2);
       F(ellipsePath(r, r), P.deep, opa);
       Hx.forEach((p, i) => F(poly([[0, 0], p, Hx[(i + 1) % 6]]), i % 2 ? mix(P.base, P.hi, 0.45) : P.base, opa));
@@ -3174,47 +3373,47 @@
         L2(`M${pt(p[0], p[1])}L${pt(Ox[i * 2 + 1][0], Ox[i * 2 + 1][1])}L${pt(Hx[(i + 1) % 6][0], Hx[(i + 1) % 6][1])}`);
         L2(`M${pt(p[0], p[1])}L${pt(Ox[i * 2][0], Ox[i * 2][1])}`);
       });
-    } else if (st.cut === "cab" || st.cut === "bea") {
+    } else if (st2.cut === "cab" || st2.cut === "bea") {
       const gid = `kn-g${uid2}`;
       if (!eng) defs.push(`<radialGradient id="${gid}" cx="0.38" cy="0.34" r="0.72"><stop offset="0" stop-color="${P.hi}"/><stop offset="0.55" stop-color="${P.base}"/><stop offset="1" stop-color="${P.deep}"/></radialGradient>`);
-      if (flip && st.cut === "cab") {
+      if (flip && st2.cut === "cab") {
         F(ellipsePath(r, r), mix(P.base, P.deep, 0.3), opa);
         L2(ellipsePath(r * 0.82, r * 0.82));
       } else {
         g.push(`<path d="${ellipsePath(r, r)}" fill="${eng ? fill(P.base) : "url(#" + gid + ")"}"${opa < 1 ? ` fill-opacity="${opa}"` : ""}/>`);
       }
-      if (st.cut === "bea") {
+      if (st2.cut === "bea") {
         g.push(`<circle r="${f(r * 0.13)}" fill="${eng ? "#fff" : "rgba(0,0,0,0.55)"}" stroke="${eng ? "#1a1410" : "none"}" stroke-width="${lw}"/>`);
       }
       if (eng) L2(ellipsePath(r, r));
-    } else if (st.cut === "raw") {
-      const pts = rawShape(e, r, st.id);
+    } else if (st2.cut === "raw") {
+      const pts = rawShape(e, r, st2.id);
       F(poly(pts), P.base, opa);
       F(poly([pts[0], pts[1], [0, 0]]), mix(P.base, P.hi, 0.4), opa);
       F(poly([pts[pts.length - 1], pts[0], [0, 0]]), mix(P.base, P.deep, 0.3), opa);
       L2(poly(pts));
       pts.forEach((p) => L2(`M0,0L${pt(p[0] * 0.55, p[1] * 0.55)}`));
-    } else if (st.cut === "int" || st.cut === "cam") {
+    } else if (st2.cut === "int" || st2.cut === "cam") {
       F(ellipsePath(r, r * 0.8), P.base, opa);
       if (!eng) F(ellipsePath(r * 0.86, r * 0.68), mix(P.base, P.hi, 0.15), opa);
-      const gl2 = glyph(e, r * 0.55);
-      if (st.cut === "int") {
-        g.push(`<path d="${gl2}" fill="none" stroke="${eng ? "#1a1410" : mix(P.deep, "#000000", 0.3)}" stroke-width="${f(r * 0.13)}" stroke-linecap="round" stroke-linejoin="round"/>`);
-        if (!eng) g.push(`<path d="${gl2}" transform="translate(${f(-r * 0.03)},${f(-r * 0.03)})" fill="none" stroke="${mix(P.deep, "#000", 0.55)}" stroke-width="${f(r * 0.06)}" stroke-linecap="round"/>`);
+      const gl = glyph(e, r * 0.55);
+      if (st2.cut === "int") {
+        g.push(`<path d="${gl}" fill="none" stroke="${eng ? "#1a1410" : mix(P.deep, "#000000", 0.3)}" stroke-width="${f(r * 0.13)}" stroke-linecap="round" stroke-linejoin="round"/>`);
+        if (!eng) g.push(`<path d="${gl}" transform="translate(${f(-r * 0.03)},${f(-r * 0.03)})" fill="none" stroke="${mix(P.deep, "#000", 0.55)}" stroke-width="${f(r * 0.06)}" stroke-linecap="round"/>`);
       } else {
-        if (!eng) g.push(`<path d="${gl2}" transform="translate(${f(r * 0.04)},${f(r * 0.05)})" fill="none" stroke="rgba(0,0,0,0.45)" stroke-width="${f(r * 0.14)}" stroke-linecap="round" stroke-linejoin="round"/>`);
-        g.push(`<path d="${gl2}" fill="none" stroke="${eng ? "#1a1410" : mix(P.hi, "#ffffff", 0.4)}" stroke-width="${f(r * 0.13)}" stroke-linecap="round" stroke-linejoin="round"/>`);
+        if (!eng) g.push(`<path d="${gl}" transform="translate(${f(r * 0.04)},${f(r * 0.05)})" fill="none" stroke="rgba(0,0,0,0.45)" stroke-width="${f(r * 0.14)}" stroke-linecap="round" stroke-linejoin="round"/>`);
+        g.push(`<path d="${gl}" fill="none" stroke="${eng ? "#1a1410" : mix(P.hi, "#ffffff", 0.4)}" stroke-width="${f(r * 0.13)}" stroke-linecap="round" stroke-linejoin="round"/>`);
       }
       L2(ellipsePath(r, r * 0.8));
     }
     out.push(`<g clip-path="url(#${clip})">`);
     out.push(...g);
     if (!eng) {
-      out.push(effectSVG(st, e, r, P, opts2));
-      out.push(lusterSVG(e, r, flip, st.cut));
+      out.push(effectSVG(st2, e, r, P, opts2));
+      out.push(lusterSVG(e, r, flip, st2.cut));
     }
     out.push("</g>");
-    if (!eng) out.push(sparkSVG(st, e, r));
+    if (!eng) out.push(sparkSVG(st2, e, r));
     out.push("</g>");
     out.push(`<path class="kn-hit" d="${outline}" fill="transparent"/>`);
     out.push("</g>");
@@ -3245,7 +3444,7 @@
         return ring(8, s * 0.85, -Math.PI / 2).map((p, i) => (i ? "L" : "M") + pt(p[0] * (i % 2 ? 0.45 : 1), p[1] * (i % 2 ? 0.45 : 1))).join("") + "Z";
     }
   }
-  function lusterSVG(e, r, flip, cut) {
+  function lusterSVG(e, r, flip, cut2) {
     if (!e) return "";
     const k = flip ? 0.6 : 1;
     switch (e.luster) {
@@ -3271,26 +3470,26 @@
     return `<path d="${poly(p.map(([a, b]) => [a + x, b + y]))}" fill="#fff" fill-opacity="0.92"/>`;
   }
   var SPECTRUM = ["#ff4a4a", "#ffb02a", "#f6f04a", "#4ae07a", "#4ab0ff", "#9a6aff"];
-  function sparkSVG(st, e, r) {
-    if (!e || !e.dispersion || e.optic === "opaque" || !["fac", "bri", "stp", "ros"].includes(st.cut)) return "";
+  function sparkSVG(st2, e, r) {
+    if (!e || !e.dispersion || e.optic === "opaque" || !["fac", "bri", "stp", "ros"].includes(st2.cut)) return "";
     const n = Math.round(e.dispersion * 190);
     if (n < 1) return "";
-    const rnd = rand(hash(st.id + "s"));
+    const rnd2 = rand(hash(st2.id + "s"));
     let s = "";
     for (let i = 0; i < n; i++) {
-      const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * r * 0.8;
-      s += `<circle class="kn-spark" style="animation-delay:${f(rnd() * 3)}s" cx="${f(Math.cos(a) * d)}" cy="${f(Math.sin(a) * d)}" r="${f(Math.max(0.8, r * 0.045))}" fill="${SPECTRUM[i % SPECTRUM.length]}"/>`;
+      const a = rnd2() * Math.PI * 2, d = Math.sqrt(rnd2()) * r * 0.8;
+      s += `<circle class="kn-spark" style="animation-delay:${f(rnd2() * 3)}s" cx="${f(Math.cos(a) * d)}" cy="${f(Math.sin(a) * d)}" r="${f(Math.max(0.8, r * 0.045))}" fill="${SPECTRUM[i % SPECTRUM.length]}"/>`;
     }
     return s;
   }
-  function effectSVG(st, e, r, P, opts2) {
+  function effectSVG(st2, e, r, P, opts2) {
     if (!e) return "";
-    const rnd = rand(hash(st.id + "e"));
+    const rnd2 = rand(hash(st2.id + "e"));
     switch (e.effect) {
       case "play": {
         const cols = ["#4ad6a0", "#5aa0ff", "#ff6a8a", "#ffd24a", "#b07aff"];
         let s = "";
-        for (let i = 0; i < 5; i++) s += `<ellipse class="kn-drift" style="animation-delay:${f(-i * 1.7)}s" cx="${f((rnd() - 0.5) * r)}" cy="${f((rnd() - 0.5) * r)}" rx="${f(r * (0.22 + rnd() * 0.2))}" ry="${f(r * (0.12 + rnd() * 0.12))}" transform="rotate(${Math.round(rnd() * 180)})" fill="${cols[i]}" fill-opacity="0.55"/>`;
+        for (let i = 0; i < 5; i++) s += `<ellipse class="kn-drift" style="animation-delay:${f(-i * 1.7)}s" cx="${f((rnd2() - 0.5) * r)}" cy="${f((rnd2() - 0.5) * r)}" rx="${f(r * (0.22 + rnd2() * 0.2))}" ry="${f(r * (0.12 + rnd2() * 0.12))}" transform="rotate(${Math.round(rnd2() * 180)})" fill="${cols[i]}" fill-opacity="0.55"/>`;
         return s;
       }
       case "adularescence":
@@ -3300,8 +3499,8 @@
       case "aventurescence": {
         let s = "";
         for (let i = 0; i < 18; i++) {
-          const a = rnd() * 6.28, d = Math.sqrt(rnd()) * r * 0.85;
-          s += `<rect x="${f(Math.cos(a) * d)}" y="${f(Math.sin(a) * d)}" width="${f(r * 0.06)}" height="${f(r * 0.03)}" transform="rotate(${Math.round(rnd() * 180)} ${f(Math.cos(a) * d)} ${f(Math.sin(a) * d)})" fill="#ffe0b0" fill-opacity="0.9"/>`;
+          const a = rnd2() * 6.28, d = Math.sqrt(rnd2()) * r * 0.85;
+          s += `<rect x="${f(Math.cos(a) * d)}" y="${f(Math.sin(a) * d)}" width="${f(r * 0.06)}" height="${f(r * 0.03)}" transform="rotate(${Math.round(rnd2() * 180)} ${f(Math.cos(a) * d)} ${f(Math.sin(a) * d)})" fill="#ffe0b0" fill-opacity="0.9"/>`;
         }
         return s;
       }
@@ -3321,7 +3520,16 @@
       P("dots", `<circle cx="3" cy="3" r="0.8" fill="#1a1410"/>`),
       P("none", ""),
       P("vertical-dots", `<path d="M1.5,0V6" ${s}/><circle cx="4.5" cy="3" r="0.7" fill="#1a1410"/>`),
-      P("vertical-sparse", `<path d="M3,0V10" ${s}/>`, 10, 10),
+      P("vertical-dashed", `<path d="M3,0V2.2M3,3.6V6" ${s}/>`),
+      P("split", `<path d="M0,0L6,6M-3,3L3,9M3,-3L9,3" ${s}/><path d="M1.5,0V1.5M4.5,3V4.5" ${s}/>`),
+      P("crosses", `<path d="M2,3H4M3,2V4" stroke="#1a1410" stroke-width="0.6"/>`),
+      P("dots-sparse", `<circle cx="5" cy="5" r="0.8" fill="#1a1410"/>`, 10, 10),
+      P("copper", `<path d="M1.5,0V2M4.5,3V5" ${s}/><circle cx="1.5" cy="4.2" r="0.55" fill="#1a1410"/><circle cx="4.5" cy="1.2" r="0.55" fill="#1a1410"/>`),
+      P("grid-dots", `<path d="M3,0V6M0,3H6" ${s}/><circle cx="0.8" cy="0.8" r="0.55" fill="#1a1410"/>`),
+      P("nacre", `<path d="M0,5Q2.5,3 5,5T10,5" fill="none" ${s}/>`, 10, 10),
+      P("crystal", `<path d="M0,0L2,2M5,5L7,7" ${s}/>`, 10, 10),
+      P("bone", `<path d="M1,5H4" ${s}/>`, 10, 10),
+      P("mirror", `<path d="M0,3H10M0,4.4H10" stroke="#1a1410" stroke-width="0.45"/>`, 10, 10),
       P("diag-cross", `<path d="M0,0L6,6M6,0L0,6" ${s}/>`),
       P("horizontal-dots", `<path d="M0,1.5H6" ${s}/><circle cx="3" cy="4.5" r="0.7" fill="#1a1410"/>`),
       P("wavy", `<path d="M0,3Q1.5,1 3,3T6,3" fill="none" ${s}/>`)
@@ -3331,8 +3539,8 @@
   // src/render/svg/piece.js
   var f2 = (n) => Math.round(n * 100) / 100;
   var PAD = 34;
-  var METAL_HATCH = { Au: "dots", Ag: "none", Pt: "none", Cu: "vertical-dots", Ni: "grid", El: "dots" };
-  var GROUND_HATCH = { gold: "dots", black: "grid", nacre: "wavy", crystal: "none", none: null, wood: "diag-cross", bone: "none", mirror: "horizontal" };
+  var METAL_HATCH = { Au: "dots", Ag: "none", Pt: "crosses", Cu: "copper", Ni: "grid-dots", El: "dots-sparse" };
+  var GROUND_HATCH = { gold: "dots", black: "grid", nacre: "nacre", crystal: "crystal", none: null, wood: "diag-cross", bone: "bone", mirror: "mirror" };
   function renderPiece(u, opts2 = {}) {
     const info = opts2.info || analyze(u);
     const L2 = layout(u, info);
@@ -3348,14 +3556,14 @@
     for (const is of opts2.issues || []) if (issueIds[is.level]) is.ids.forEach((id) => issueIds[is.level].add(id));
     const bb = L2.bbox;
     const extraTop = (u.anchor === "↥" ? 30 : 0) + (u.frame.item === "pendant" || u.frame.item === "necklace" || u.frame.item === "earrings" || u.frame.item === "crown" ? 26 : 0);
-    const extraBottom = u.terminator === "!" ? 34 : 0;
+    const extraBottom = (u.terminator === "!" ? 34 : 0) + (u.frame.motto ? 30 : 0) + (u.frame.case ? 14 : 0);
     const extraLeft = u.anchor === "⟐" || u.terminator === "⟐" ? 26 : 0;
     const x0 = bb.x0 - PAD - extraLeft, y0 = bb.y0 - PAD - extraTop, x1 = bb.x1 + PAD + (u.terminator === "⟐" ? 26 : 0), y1 = bb.y1 + PAD + extraBottom;
     const W = x1 - x0, H = y1 - y0;
     const defs = [eng ? hatchDefs(hp) : ""];
     const layers = { ground: [], item: [], guides: [], under: [], joins: [], stones: [], over: [], marks: [] };
     layers.ground.push(groundSVG(u.frame.ground, bb.x0 - PAD * 0.7, bb.y0 - PAD * 0.7, bb.x1 + PAD * 0.7, bb.y1 + PAD * 0.7, eng, defs, uid2, hp));
-    layers.item.push(itemSVG(u.frame.item, bb, M, eng));
+    if (u.body.type !== "marshal") layers.item.push(itemSVG(u.frame.item, bb, M, eng));
     for (const rg of L2.rings) {
       if (rg.kind === "ring") layers.under.push(`<circle cx="${f2(rg.x)}" cy="${f2(rg.y)}" r="${f2(rg.R)}" fill="none" stroke="${M.fill}" stroke-width="3.2"/><circle cx="${f2(rg.x)}" cy="${f2(rg.y)}" r="${f2(rg.R)}" fill="none" stroke="${M.hi}" stroke-width="0.8" stroke-opacity="0.8"/>`);
       else if (rg.kind === "ringOpen") {
@@ -3365,6 +3573,15 @@
       } else if (rg.kind === "rosette" && opts2.showGuides !== false) {
         layers.guides.push(`<circle cx="${f2(rg.x)}" cy="${f2(rg.y)}" r="${f2(rg.R)}" fill="none" stroke="${eng ? "#1a1410" : M.hi}" stroke-opacity="${eng ? 0.5 : 0.28}" stroke-width="1" stroke-dasharray="2 5"/>`);
       }
+    }
+    for (const d of L2.dividers) layers.under.push(`<path d="M${f2(d.x1)},${f2(d.y1)}L${f2(d.x2)},${f2(d.y2)}" stroke="${M.fill}" stroke-width="4" stroke-linecap="round"/><path d="M${f2(d.x1)},${f2(d.y1)}L${f2(d.x2)},${f2(d.y2)}" stroke="${M.hi}" stroke-width="1" stroke-opacity="0.6"/>`);
+    for (const ins of L2.insets) {
+      const b = ins.bbox, m = 10;
+      layers.under.push(`<path d="M${f2(b.x0 - m)},${f2(b.y0 - m)}H${f2(b.x1 + m)}V${f2((b.y0 + b.y1) / 2)}Q${f2(b.x1 + m)},${f2(b.y1 + m)} ${f2((b.x0 + b.x1) / 2)},${f2(b.y1 + m * 1.6)}Q${f2(b.x0 - m)},${f2(b.y1 + m)} ${f2(b.x0 - m)},${f2((b.y0 + b.y1) / 2)}Z" fill="${eng ? "#fbf7ee" : groundTint(u.frame.ground)}" stroke="${M.fill}" stroke-width="3"/>`);
+    }
+    for (const k of L2.counters) {
+      const mx = (k.x1 + k.x2) / 2;
+      layers.over.push(`<path d="M${f2(k.x1)},${f2(k.y1)}Q${f2(mx)},${f2(k.peak)} ${f2(k.x2)},${f2(k.y2)}" fill="none" stroke="${eng ? "#1a1410" : M.hi}" stroke-width="1.6" stroke-dasharray="5 3"/><text x="${f2(mx)}" y="${f2(k.peak + 4)}" text-anchor="middle" font-size="16" fill="${eng ? "#1a1410" : M.hi}">⇄</text>`);
     }
     for (const p of L2.paves) layers.under.push(`<circle cx="${f2(p.x)}" cy="${f2(p.y)}" r="${f2(p.r)}" fill="${M.fill}"${mute ? ' fill-opacity="0.45"' : ""}/><circle cx="${f2(p.x)}" cy="${f2(p.y)}" r="${f2(p.r)}" fill="none" stroke="${M.hi}" stroke-width="1"/>`);
     for (const g of L2.groups) {
@@ -3384,7 +3601,7 @@
       const set = settingSVG(s, M, mute, eng);
       layers.under.push(set.under);
       const flags = { assemble: issueIds.assemble.has(s.st.id), apophatic: issueIds.apophatic.has(s.st.id) };
-      const r = stoneSVG(s.st, s.x, s.y, s.r * stoneInset(s.st.setting), Object.assign({}, ro, { selected: opts2.selectedId === s.st.id, flags }));
+      const r = stoneSVG(s.st, s.x, s.y, s.r * stoneInset(s.st.setting), Object.assign({}, ro, { selected: opts2.selectedId === s.st.id, flags, rot: s.rot }));
       defs.push(r.defs);
       layers.stones.push(r.svg);
       layers.over.push(set.over);
@@ -3401,6 +3618,16 @@
     if (u.anchor === "⟐") layers.over.push(claspSVG(bb.x0 - 12, (bb.y0 + bb.y1) / 2, M));
     if (u.terminator === "⟐") layers.over.push(claspSVG(bb.x1 + 12, (bb.y0 + bb.y1) / 2, M));
     if (u.terminator === "!") layers.over.push(dropSVG(0, bb.y1 + 4, M, eng));
+    if (u.frame.motto) {
+      const y = bb.y1 + PAD * 0.7 + (u.terminator === "!" ? 34 : 0) + 18;
+      layers.marks.push(`<g class="kn-motto"><path d="M${f2(-Math.max(80, u.frame.motto.length * 4.2))},${f2(y - 11)}h${f2(2 * Math.max(80, u.frame.motto.length * 4.2))}l-8,10l8,10h${f2(-2 * Math.max(80, u.frame.motto.length * 4.2))}l8,-10z" fill="${eng ? "#fbf7ee" : "#2a2418"}" stroke="${eng ? "#1a1410" : M.fill}" stroke-width="1"/><text x="0" y="${f2(y + 4)}" text-anchor="middle" font-size="12" font-style="italic" font-family="Spectral, Georgia, serif" fill="${eng ? "#1a1410" : M.hi}">на обороте: «${escText(u.frame.motto)}»</text></g>`);
+    }
+    if (u.frame.case) {
+      const c = u.frame.case, gx0 = bb.x0 - PAD * 0.7 - 10, gy0 = bb.y0 - PAD * 0.7 - 10, gx1 = bb.x1 + PAD * 0.7 + 10, gy1 = bb.y1 + PAD * 0.7 + 10;
+      const col = eng ? "#1a1410" : c === "velvet" ? "#6a1a2a" : c === "casket" ? "#6b4528" : "#cfe2ef";
+      const w = c === "vitrine" ? 2 : 8;
+      layers.ground.unshift(`<rect x="${f2(gx0)}" y="${f2(gy0)}" width="${f2(gx1 - gx0)}" height="${f2(gy1 - gy0)}" rx="18" fill="none" stroke="${col}" stroke-width="${w}"${c === "vitrine" ? ' stroke-opacity="0.7"' : ""}/>` + (c === "casket" ? `<rect x="${f2((gx0 + gx1) / 2 - 10)}" y="${f2(gy1 - 4)}" width="20" height="10" rx="2" fill="${eng ? "#fff" : "#c9a24a"}" stroke="${col}"/>` : "") + (c === "vitrine" ? `<path d="M${f2(gx0 + 14)},${f2(gy0 + 6)}L${f2(gx0 + 60)},${f2(gy0 + 6)}" stroke="#fff" stroke-opacity="0.6" stroke-width="2"/>` : ""));
+    }
     const tint = opts2.light === "candle" ? `<rect x="${f2(x0)}" y="${f2(y0)}" width="${f2(W)}" height="${f2(H)}" fill="#ff9a40" fill-opacity="0.09" pointer-events="none"/>` : opts2.light === "lamp" ? `<rect x="${f2(x0)}" y="${f2(y0)}" width="${f2(W)}" height="${f2(H)}" fill="#ffc070" fill-opacity="0.05" pointer-events="none"/>` : "";
     let reflection = "";
     if (u.frame.ground === "mirror" && !eng) {
@@ -3430,6 +3657,12 @@
       viewBox: [x0, y0, W, H]
     };
   }
+  function escText(s) {
+    return String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  }
+  function groundTint(g) {
+    return { gold: "#c9962e", black: "#141416", nacre: "#eee8e0", crystal: "rgba(210,232,248,0.25)", wood: "#6b4528", bone: "#ece2c8", mirror: "#c9d0d6", none: "rgba(0,0,0,0.35)" }[g] || "#141416";
+  }
   function metalPaint(metal, eng, hp) {
     const m = METALS[metal];
     if (eng) return { fill: `url(#${hp}-${METAL_HATCH[metal]})`, hi: "#1a1410", deep: "#1a1410", stroke: "#1a1410", plain: "#1a1410" };
@@ -3441,7 +3674,7 @@
   function settingSVG(s, M, mute, eng) {
     const { x, y, r } = s;
     const op = mute ? ' opacity="0.38"' : "";
-    const T2 = `transform="translate(${f2(x)},${f2(y)})"`;
+    const T2 = `transform="translate(${f2(x)},${f2(y)})${s.rot ? ` rotate(${f2(s.rot)})` : ""}"`;
     const line = eng ? ' stroke="#1a1410" stroke-width="0.8"' : "";
     let under = "", over = "";
     switch (s.st.setting) {
@@ -3539,20 +3772,20 @@
     if (!item) return "";
     const cx2 = (bb.x0 + bb.x1) / 2, cy2 = (bb.y0 + bb.y1) / 2;
     const w = bb.x1 - bb.x0, h = bb.y1 - bb.y0;
-    const st = `stroke="${eng ? "#1a1410" : M.fill}" fill="none" stroke-opacity="${eng ? 0.7 : 0.55}"`;
+    const st2 = `stroke="${eng ? "#1a1410" : M.fill}" fill="none" stroke-opacity="${eng ? 0.7 : 0.55}"`;
     switch (item) {
       case "ring": {
-        const R = Math.max(w, h) / 2 + 18;
-        return `<circle cx="${f2(cx2)}" cy="${f2(cy2)}" r="${f2(R)}" ${st} stroke-width="9"/><circle cx="${f2(cx2)}" cy="${f2(cy2)}" r="${f2(R)}" stroke="${M.hi}" stroke-opacity="0.35" fill="none" stroke-width="1.4"/>`;
+        const R2 = Math.max(w, h) / 2 + 18;
+        return `<circle cx="${f2(cx2)}" cy="${f2(cy2)}" r="${f2(R2)}" ${st2} stroke-width="9"/><circle cx="${f2(cx2)}" cy="${f2(cy2)}" r="${f2(R2)}" stroke="${M.hi}" stroke-opacity="0.35" fill="none" stroke-width="1.4"/>`;
       }
       case "signet":
-        return `<ellipse cx="${f2(cx2)}" cy="${f2(cy2)}" rx="${f2(w / 2 + 20)}" ry="${f2(h / 2 + 16)}" fill="${eng ? "none" : M.deep}" fill-opacity="0.35" ${st.replace('fill="none" ', "")} stroke-width="3"/>`;
+        return `<ellipse cx="${f2(cx2)}" cy="${f2(cy2)}" rx="${f2(w / 2 + 20)}" ry="${f2(h / 2 + 16)}" fill="${eng ? "none" : M.deep}" fill-opacity="0.35" ${st2.replace('fill="none" ', "")} stroke-width="3"/>`;
       case "pendant":
-        return `<path d="M${f2(cx2 - 40)},${f2(bb.y0 - 62)}L${f2(cx2)},${f2(bb.y0 - 34)}L${f2(cx2 + 40)},${f2(bb.y0 - 62)}" ${st} stroke-width="1.6" stroke-dasharray="3 2"/>`;
+        return `<path d="M${f2(cx2 - 40)},${f2(bb.y0 - 62)}L${f2(cx2)},${f2(bb.y0 - 34)}L${f2(cx2 + 40)},${f2(bb.y0 - 62)}" ${st2} stroke-width="1.6" stroke-dasharray="3 2"/>`;
       case "necklace":
-        return `<path d="M${f2(bb.x0 - 24)},${f2(bb.y0 - 30)}Q${f2(cx2)},${f2(bb.y0 + 10)} ${f2(bb.x1 + 24)},${f2(bb.y0 - 30)}" ${st} stroke-width="1.6" stroke-dasharray="3 2"/>`;
+        return `<path d="M${f2(bb.x0 - 24)},${f2(bb.y0 - 30)}Q${f2(cx2)},${f2(bb.y0 + 10)} ${f2(bb.x1 + 24)},${f2(bb.y0 - 30)}" ${st2} stroke-width="1.6" stroke-dasharray="3 2"/>`;
       case "brooch":
-        return `<path d="M${f2(bb.x0 - 14)},${f2(cy2 + h * 0.18)}L${f2(bb.x1 + 14)},${f2(cy2 + h * 0.18)}" ${st} stroke-width="3"/><circle cx="${f2(bb.x1 + 14)}" cy="${f2(cy2 + h * 0.18)}" r="3" fill="${eng ? "#1a1410" : M.fill}"/>`;
+        return `<path d="M${f2(bb.x0 - 14)},${f2(cy2 + h * 0.18)}L${f2(bb.x1 + 14)},${f2(cy2 + h * 0.18)}" ${st2} stroke-width="3"/><circle cx="${f2(bb.x1 + 14)}" cy="${f2(cy2 + h * 0.18)}" r="3" fill="${eng ? "#1a1410" : M.fill}"/>`;
       case "crown": {
         let p = `M${f2(bb.x0 - 10)},${f2(bb.y0 - 8)}`;
         const k = 5;
@@ -3560,53 +3793,53 @@
           const xx = bb.x0 - 10 + (w + 20) * i / k;
           p += `L${f2(xx)},${f2(bb.y0 - (i % 2 ? 8 : 30))}`;
         }
-        return `<path d="${p}" ${st} stroke-width="2.4"/>`;
+        return `<path d="${p}" ${st2} stroke-width="2.4"/>`;
       }
       case "earrings":
-        return `<path d="M${f2(cx2)},${f2(bb.y0 - 4)}C${f2(cx2)},${f2(bb.y0 - 30)} ${f2(cx2 + 20)},${f2(bb.y0 - 30)} ${f2(cx2 + 16)},${f2(bb.y0 - 14)}" ${st} stroke-width="2.4"/>`;
+        return `<path d="M${f2(cx2)},${f2(bb.y0 - 4)}C${f2(cx2)},${f2(bb.y0 - 30)} ${f2(cx2 + 20)},${f2(bb.y0 - 30)} ${f2(cx2 + 16)},${f2(bb.y0 - 14)}" ${st2} stroke-width="2.4"/>`;
       case "fibula":
-        return `<path d="M${f2(bb.x0 - 18)},${f2(bb.y1 + 8)}Q${f2(cx2)},${f2(bb.y1 + 26)} ${f2(bb.x1 + 18)},${f2(bb.y1 + 8)}" ${st} stroke-width="3"/>`;
+        return `<path d="M${f2(bb.x0 - 18)},${f2(bb.y1 + 8)}Q${f2(cx2)},${f2(bb.y1 + 26)} ${f2(bb.x1 + 18)},${f2(bb.y1 + 8)}" ${st2} stroke-width="3"/>`;
       case "reliquary":
-        return `<path d="M${f2(bb.x0 - 16)},${f2(bb.y1 + 14)}V${f2(cy2)}A${f2(w / 2 + 16)},${f2(w / 2 + 16)} 0 0,1 ${f2(bb.x1 + 16)},${f2(cy2)}V${f2(bb.y1 + 14)}Z" ${st} stroke-width="3"/>`;
+        return `<path d="M${f2(bb.x0 - 16)},${f2(bb.y1 + 14)}V${f2(cy2)}A${f2(w / 2 + 16)},${f2(w / 2 + 16)} 0 0,1 ${f2(bb.x1 + 16)},${f2(cy2)}V${f2(bb.y1 + 14)}Z" ${st2} stroke-width="3"/>`;
     }
     return "";
   }
   function groundSVG(g, x0, y0, x1, y1, eng, defs, uid2, hp) {
     if (g === "none") return "";
     const w = x1 - x0, h = y1 - y0, rx = 14;
-    const R = (fill, extra = "") => `<rect x="${f2(x0)}" y="${f2(y0)}" width="${f2(w)}" height="${f2(h)}" rx="${rx}" fill="${fill}" ${extra}/>`;
+    const R2 = (fill, extra = "") => `<rect x="${f2(x0)}" y="${f2(y0)}" width="${f2(w)}" height="${f2(h)}" rx="${rx}" fill="${fill}" ${extra}/>`;
     if (eng) {
       const hatch = GROUND_HATCH[g];
-      return R(hatch ? `url(#${hp}-${hatch})` : "#fbf7ee", 'stroke="#1a1410" stroke-width="1.2"');
+      return R2(hatch ? `url(#${hp}-${hatch})` : "#fbf7ee", 'stroke="#1a1410" stroke-width="1.2"');
     }
     const id = "kn-gr" + uid2();
     switch (g) {
       case "gold":
         defs.push(`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8892a"/><stop offset="0.45" stop-color="#e6c066"/><stop offset="1" stop-color="#a87a1e"/></linearGradient>`);
         defs.push(`<pattern id="${id}p" patternUnits="userSpaceOnUse" width="9" height="9"><path d="M0,9L9,0" stroke="#7a5a10" stroke-opacity="0.18" stroke-width="0.8"/></pattern>`);
-        return R(`url(#${id})`) + R(`url(#${id}p)`);
+        return R2(`url(#${id})`) + R2(`url(#${id}p)`);
       case "black":
         defs.push(`<radialGradient id="${id}" cx="0.5" cy="0.45" r="0.7"><stop offset="0" stop-color="#26262c"/><stop offset="1" stop-color="#0c0c0e"/></radialGradient>`);
-        return R(`url(#${id})`, 'stroke="#000" stroke-width="1"');
+        return R2(`url(#${id})`, 'stroke="#000" stroke-width="1"');
       case "nacre":
         defs.push(`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0.6"><stop offset="0" stop-color="#f4eee6"/><stop offset="0.35" stop-color="#e4eef4"/><stop offset="0.7" stop-color="#f3e4ee"/><stop offset="1" stop-color="#eaf2e6"/></linearGradient>`);
-        return R(`url(#${id})`, 'stroke="#d8d0c4" stroke-width="1"');
+        return R2(`url(#${id})`, 'stroke="#d8d0c4" stroke-width="1"');
       case "crystal":
         defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" width="16" height="16"><path d="M16,0H0V16" fill="none" stroke="#9fc4dc" stroke-opacity="0.35" stroke-width="0.6"/></pattern>`);
-        return R(`url(#${id})`) + R("rgba(210,232,248,0.16)", 'stroke="rgba(255,255,255,0.65)" stroke-width="1.4"') + `<path d="M${f2(x0 + 10)},${f2(y0 + 8)}L${f2(x0 + w * 0.4)},${f2(y0 + 8)}" stroke="#fff" stroke-opacity="0.5" stroke-width="2" stroke-linecap="round"/>`;
+        return R2(`url(#${id})`) + R2("rgba(210,232,248,0.16)", 'stroke="rgba(255,255,255,0.65)" stroke-width="1.4"') + `<path d="M${f2(x0 + 10)},${f2(y0 + 8)}L${f2(x0 + w * 0.4)},${f2(y0 + 8)}" stroke="#fff" stroke-opacity="0.5" stroke-width="2" stroke-linecap="round"/>`;
       case "wood": {
-        let s = R("#6b4528");
+        let s = R2("#6b4528");
         for (let i = 0; i < 9; i++) s += `<path d="M${f2(x0)},${f2(y0 + h * (i + 0.5) / 9)}Q${f2(x0 + w / 2)},${f2(y0 + h * (i + 0.5) / 9 + (i % 2 ? 6 : -6))} ${f2(x1)},${f2(y0 + h * (i + 0.5) / 9)}" stroke="#4a2e18" stroke-opacity="0.5" fill="none"/>`;
         return s;
       }
       case "bone": {
-        let s = R("#ece2c8", 'stroke="#c8bb98" stroke-width="1"');
+        let s = R2("#ece2c8", 'stroke="#c8bb98" stroke-width="1"');
         for (let i = 0; i < 6; i++) s += `<path d="M${f2(x0 + 6)},${f2(y0 + h * (i + 0.5) / 6)}H${f2(x1 - 6)}" stroke="#d6caa8" stroke-opacity="0.6"/>`;
         return s;
       }
       case "mirror":
         defs.push(`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#aeb6bd"/><stop offset="0.5" stop-color="#eef2f5"/><stop offset="1" stop-color="#9aa3ab"/></linearGradient>`);
-        return R(`url(#${id})`, 'stroke="#7a838a" stroke-width="1.5"') + `<path d="M${f2(x0 + w * 0.15)},${f2(y1 - 8)}L${f2(x0 + w * 0.45)},${f2(y0 + 8)}M${f2(x0 + w * 0.3)},${f2(y1 - 8)}L${f2(x0 + w * 0.55)},${f2(y0 + 8)}" stroke="#fff" stroke-opacity="0.55" stroke-width="5"/>`;
+        return R2(`url(#${id})`, 'stroke="#7a838a" stroke-width="1.5"') + `<path d="M${f2(x0 + w * 0.15)},${f2(y1 - 8)}L${f2(x0 + w * 0.45)},${f2(y0 + 8)}M${f2(x0 + w * 0.3)},${f2(y1 - 8)}L${f2(x0 + w * 0.55)},${f2(y0 + 8)}" stroke="#fff" stroke-opacity="0.55" stroke-width="5"/>`;
     }
     return "";
   }
@@ -3751,8 +3984,8 @@
   var mini = 0;
   function miniStone(mat, opts2 = {}, size = 20, extra = {}) {
     const e = LEX[mat];
-    const st = Object.assign({ id: "m" + mat + ++mini, mat, color: e && e.colors ? e.colors[0] : null, cut: e ? e.defaultCut : "cab", orient: { flip: "↑", axis: null, tremble: false }, setting: "bez" }, extra);
-    const r = stoneSVG(st, size / 2, size / 2, size * 0.42, { theme: opts2.theme, light: opts2.light, uid: () => "mi" + ++mini });
+    const st2 = Object.assign({ id: "m" + mat + ++mini, mat, color: e && e.colors ? e.colors[0] : null, cut: e ? e.defaultCut : "cab", orient: { flip: "↑", axis: null, tremble: false }, setting: "bez" }, extra);
+    const r = stoneSVG(st2, size / 2, size / 2, size * 0.42, { theme: opts2.theme, light: opts2.light, uid: () => "mi" + ++mini });
     return `<svg viewBox="0 0 ${size} ${size}" aria-hidden="true"><defs>${r.defs}</defs>${r.svg}</svg>`;
   }
   var HC = { bearing: "9–10", full: "7–8", limited: "5–7", peripheral: "<5" };
@@ -3778,7 +4011,9 @@
       `<label>изделие ${sel("item", f3.item || "", Object.entries(ITEMS).map(([k, i]) => [k, i.name]), "—")}</label>`,
       `<label>носить ${sel("wear", f3.wear || "", Object.entries(WEAR).map(([k, w]) => [k, w.name]), "—")}</label>`,
       `<label>якорь ${sel("anchor", u.anchor || "", [["↥", "ушко ↥"], ["⟐", "замок ⟐"]], "нет")}</label>`,
-      `<label>конец ${sel("terminator", u.terminator || "", [["⟐", "замок ⟐"], ["!", "капля !"]], "нет")}</label>`
+      `<label>конец ${sel("terminator", u.terminator || "", [["⟐", "замок ⟐"], ["!", "капля !"]], "нет")}</label>`,
+      `<label>футляр ${sel("case", f3.case || "", Object.entries(CASES).map(([k, c]) => [k, c.name]), "—")}</label>`,
+      `<label>девиз <input data-frame="motto" type="text" value="${esc(f3.motto || "")}" placeholder="гравировка на обороте" style="width:170px"></label>`
     ].join("");
   }
   function inspectorHTML(u, id, opts2, issues) {
@@ -3787,28 +4022,28 @@
     if (!h || h.node.type !== "stone" && h.node.type !== "pave") {
       return `<h2>Камень</h2><p class="empty">Выберите камень на верстаке, чтобы задать огранку, ориентацию, оправу и ранг. Нового — возьмите из лотка.</p>`;
     }
-    const st = h.node.type === "pave" ? h.node.stone : h.node;
-    const e = LEX[st.mat];
-    if (!e) return `<p class="empty">Неизвестный вид ${esc(st.mat)}</p>`;
-    const myIssues = (issues || []).filter((i) => i.ids.includes(st.id));
+    const st2 = h.node.type === "pave" ? h.node.stone : h.node;
+    const e = LEX[st2.mat];
+    if (!e) return `<p class="empty">Неизвестный вид ${esc(st2.mat)}</p>`;
+    const myIssues = (issues || []).filter((i) => i.ids.includes(st2.id));
     const btn = (attr, val, label, on, dis, title) => `<button data-${attr}="${esc(val)}"${on ? ' class="on"' : ""}${dis ? " disabled" : ""}${title ? ` title="${esc(title)}"` : ""}>${label}</button>`;
-    const cutBtns = Object.keys(CUTS).map((c) => btn("cut", c, CUTS[c].name, st.cut === c, !e.cuts.includes(c), e.cuts.includes(c) ? `${CUTS[c].pos}; ${CUTS[c].aspect}` : `${e.name} так не режут (§4.5)`)).join("");
-    const setBtns = Object.keys(SETTINGS).map((s) => btn("setting", s, SETTINGS[s].name, st.setting === s, false, SETTINGS[s].meaning)).join("");
-    const pleo = e.pleo ? ["a", "b", "c"].filter((a) => e.pleo[a]).map((a) => btn("axis", a, "↺" + a, st.orient.axis === a, false, e.pleo[a].gloss.replace(/-/g, " "))).join("") + btn("axis", "", "нет", !st.orient.axis) : "";
-    const colors = e.colors ? e.colors.map((c) => btn("color", c, `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${colorDot(c)}"></i> ${MELODIES[c].name}`, st.color === c, false, MELODIES[c].melody + ": " + MELODIES[c].meaning)).join("") : "";
-    const rankOpts = ["", 1, 2, 3, 4, 5].map((r) => `<option value="${r}"${(st.rank == null ? "" : st.rank) === r ? " selected" : ""}>${r === "" ? "по соседям" : r}</option>`).join("");
+    const cutBtns = Object.keys(CUTS).map((c) => btn("cut", c, CUTS[c].name, st2.cut === c, !e.cuts.includes(c), e.cuts.includes(c) ? `${CUTS[c].pos}; ${CUTS[c].aspect}` : `${e.name} так не режут (§4.5)`)).join("");
+    const setBtns = Object.keys(SETTINGS).map((s) => btn("setting", s, SETTINGS[s].name, st2.setting === s, false, SETTINGS[s].meaning)).join("");
+    const pleo = e.pleo ? ["a", "b", "c"].filter((a) => e.pleo[a]).map((a) => btn("axis", a, "↺" + a, st2.orient.axis === a, false, e.pleo[a].gloss.replace(/-/g, " "))).join("") + btn("axis", "", "нет", !st2.orient.axis) : "";
+    const colors = e.colors ? e.colors.map((c) => btn("color", c, `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${colorDot(c)}"></i> ${MELODIES[c].name}`, st2.color === c, false, MELODIES[c].melody + ": " + MELODIES[c].meaning)).join("") : "";
+    const rankOpts = ["", 1, 2, 3, 4, 5].map((r) => `<option value="${r}"${(st2.rank == null ? "" : st2.rank) === r ? " selected" : ""}>${r === "" ? "по соседям" : r}</option>`).join("");
     const parentKinds = ancestors(u, h.node.id).map((a) => a.type);
     return `
-  <div class="insp-title">${miniStone(st.mat, opts2, 40, { cut: st.cut, color: st.color, orient: st.orient })}<div><b>${esc(e.name)}</b> <code>${e.code}</code><small>${esc(FIELDS[e.field])} · «${esc(e.gloss.replace(/-/g, " "))}» · ${esc(FAMILIES[e.family])}</small>
+  <div class="insp-title">${miniStone(st2.mat, opts2, 40, { cut: st2.cut, color: st2.color, orient: st2.orient })}<div><b>${esc(e.name)}</b> <code>${e.code}</code><small>${esc(FIELDS[e.field])} · «${esc(e.gloss.replace(/-/g, " "))}» · ${esc(FAMILIES[e.family])}</small>
   <small>Моос ${e.mohs[0] === e.mohs[1] ? e.mohs[0] : e.mohs.join("–")}${e.cleavage === "perfect" ? " · совершенная спайность" : ""} · ${{ transparent: "прозрачный", translucent: "просвечивает", opaque: "непрозрачный" }[e.optic]}${e.organic ? " · органика" : ""}</small></div></div>
-  <div class="row"><span>вид</span><select data-mat>${LEXICON.map((x) => `<option value="${x.code}"${x.code === st.mat ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
+  <div class="row"><span>вид</span><select data-mat>${LEXICON.map((x) => `<option value="${x.code}"${x.code === st2.mat ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
   ${e.colors ? `<div class="row"><span>цвет</span><div class="opts">${colors}</div></div>` : ""}
   <div class="row"><span>огранка</span><div class="opts">${cutBtns}</div></div>
-  <div class="mean">${esc(CUTS[st.cut].pos)}${CUTS[st.cut].aspect !== "—" ? ", " + esc(CUTS[st.cut].aspect) : ""}</div>
-  <div class="row"><span>ориентация</span><div class="opts">${btn("flip", "↑", "↑ площадкой", st.orient.flip === "↑", false, "утверждение")}${btn("flip", "↓", "↓ калеттой", st.orient.flip === "↓", false, "ирония или вопрос")}${btn("tremble", st.orient.tremble ? "0" : "1", "≈ дрожит", st.orient.tremble, false, "модус возможного; снимает нагрузку")}</div></div>
+  <div class="mean">${esc(CUTS[st2.cut].pos)}${CUTS[st2.cut].aspect !== "—" ? ", " + esc(CUTS[st2.cut].aspect) : ""}</div>
+  <div class="row"><span>ориентация</span><div class="opts">${btn("flip", "↑", "↑ площадкой", st2.orient.flip === "↑", false, "утверждение")}${btn("flip", "↓", "↓ калеттой", st2.orient.flip === "↓", false, "ирония или вопрос")}${btn("tremble", st2.orient.tremble ? "0" : "1", "≈ дрожит", st2.orient.tremble, false, "модус возможного; снимает нагрузку")}</div></div>
   ${e.pleo ? `<div class="row"><span>ось</span><div class="opts">${pleo}</div></div>` : ""}
   <div class="row"><span>оправа</span><div class="opts">${setBtns}</div></div>
-  <div class="mean">${esc(SETTINGS[st.setting].meaning)}</div>
+  <div class="mean">${esc(SETTINGS[st2.setting].meaning)}</div>
   <div class="row"><span>ранг</span><select data-rank>${rankOpts}</select></div>
   ${myIssues.length ? `<ul class="issues">${myIssues.map((i) => `<li class="lv-${i.level}"><span class="lv lv-${i.level}">${LEVELS[i.level]}</span>${esc(i.msg)}</li>`).join("")}</ul>` : ""}
   <div class="btnrow">
@@ -3825,8 +4060,8 @@
     return { red: "#b3202f", orn: "#e2701e", yel: "#e8b21e", grn: "#23865a", blu: "#2f5aa8", vio: "#8e3a8a", wht: "#e9eef2", blk: "#1b1b20", pnk: "#e7a9b6", brn: "#8a5a3a", smk: "#8a7a6a", irid: "linear-gradient(90deg,#4ad6a0,#5aa0ff,#ff6a8a)" }[c];
   }
   function structBarHTML(u, id) {
-    const chain = id ? ancestors(u, id) : [];
-    const nodes = chain.length ? chain : [u.body];
+    const chain2 = id ? ancestors(u, id) : [];
+    const nodes = chain2.length ? chain2 : [u.body];
     const parts = [];
     for (const n of nodes) {
       if (n.type === "seq") {
@@ -3843,11 +4078,14 @@
       } else if (n.type === "rosette") {
         parts.push(`<span>розетка</span><button class="mini" data-addray="${n.id}">+ луч</button>`);
       } else if (n.type === "axial") {
-        parts.push(`<span>ось A ∣ M ∣ B</span>`);
+        parts.push(`<label><input type="checkbox" data-counter="${n.id}"${n.counter ? " checked" : ""}> ось с переменой цветов ⇄</label>`);
+      } else if (n.type === "marshal") {
+        parts.push(`<span>текст: ${esc(MARSHAL[n.mode].name)}</span>`);
       }
-      if (!chain.length) break;
+      if (!chain2.length) break;
     }
     parts.push(`<button class="mini" data-act="add" title="Добавить горный хрусталь после выбранного камня — затем смените вид в лотке">+ камень</button>`);
+    parts.push(`<span class="sep">текст:</span>` + Object.entries(MARSHAL).map(([k, m]) => `<button class="mini${u.body.type === "marshal" && u.body.mode === k ? " on" : ""}" data-marshal="${k}" title="${esc(m.meaning)}">${m.sign} ${esc(m.name)}</button>`).join("") + (u.body.type === "marshal" ? '<button class="mini" data-marshal="">одно высказывание</button>' : ""));
     return parts.join("");
   }
   function treeHTML(u, sel) {
@@ -3876,8 +4114,10 @@
           return `<li>${n.open ? "открытое кольцо ◡" : "кольцо ◯"}<ul>${n.seq.items.map((it, k) => (k ? `<li class="op">${opLabel(n.seq.ops[k - 1], "line")}</li>` : "") + walk(it)).join("")}</ul></li>${cad}`;
         case "rosette":
           return `<li>розетка ⊙<ul><li>центр<ul>${walk(n.center)}</ul></li><li>лучи<ul>${n.rays.map(walk).join("")}</ul></li></ul></li>${cad}`;
+        case "marshal":
+          return `<li>${esc(MARSHAL[n.mode].name)} ${MARSHAL[n.mode].sign}<ul>${n.parts.map((p, k) => `<li>часть ${k + 1}<ul>${walk(p)}</ul></li>`).join("")}</ul></li>`;
         case "axial":
-          return `<li>ось ∣<ul><li>A<ul>${walk(n.a)}</ul></li><li>M<ul>${walk(n.m)}</ul></li><li>B<ul>${walk(n.b)}</ul></li></ul></li>${cad}`;
+          return `<li>ось ∣${n.counter ? " ⇄" : ""}<ul><li>A<ul>${walk(n.a)}</ul></li><li>M<ul>${walk(n.m)}</ul></li><li>B<ul>${walk(n.b)}</ul></li></ul></li>${cad}`;
       }
       return "";
     };
@@ -3901,7 +4141,7 @@
   }
   function pragHTML(p) {
     const row = (k, v) => `<dt>${k}</dt><dd>${esc(v)}</dd>`;
-    return row("иллокуция", p.illocution.join(", ")) + row("мир", p.world) + row("наклонение", p.mood) + row("залог", p.voice) + row("время", p.time) + row("лицо", p.persons.length ? p.persons.join(", ") : "нет — монолог без адресата") + row("регистр", p.register) + row("строй", p.dialect);
+    return (p.text ? row("текст", p.text) : "") + row("иллокуция", p.illocution.join(", ")) + row("хранение", p.keeping) + (p.motto ? row("девиз", "«" + p.motto + "» — на обороте, для владельца") : "") + row("мир", p.world) + row("наклонение", p.mood) + row("залог", p.voice) + row("время", p.time) + row("лицо", p.persons.length ? p.persons.join(", ") : "нет — монолог без адресата") + row("регистр", p.register) + row("строй", p.dialect);
   }
   function issuesHTML(issues) {
     if (!issues.length) return '<li class="ok">Изделие собирается и читается без замечаний.</li>';
@@ -3959,7 +4199,7 @@
     const idioms = IDIOMS.map((i) => card(i, opts2, (r) => `
     <p class="tr">${idiomMode2[i.id] === "literal" ? "Пословно: " + esc(r.translation) : esc(i.meaning)}</p>
     <div class="seg small" role="group"><button data-idiom="${i.id}" data-way="idiom" aria-pressed="${idiomMode2[i.id] !== "literal"}">идиоматически</button><button data-idiom="${i.id}" data-way="literal" aria-pressed="${idiomMode2[i.id] === "literal"}">пословно</button></div>`)).join("");
-    return `<h2>Образцовые тексты</h2><p class="lead">Пять текстов спецификации (§11) и герб Mírë Nolmeo — по грамматике Camena 1.1.</p><div class="cards">${samples}</div>
+    return `<h2>Образцовые тексты</h2><p class="lead">Пять текстов спецификации (§11), герб Mírë Nolmeo и четыре образца версии 1.2 (хиазм, союз, родословная, притязание) — по грамматике Camena 1.2.</p><div class="cards">${samples}</div>
   <h2 style="margin-top:22px">Идиомы</h2><p class="lead">Застывшие композиции (§9.5): их значение не складывается из значений камней. Малый каденционный знак делает идиому «своей», не разрушая её (§9.6).</p><div class="cards">${idioms}</div>`;
   }
   function apoHTML(opts2, opened) {
@@ -3967,7 +4207,7 @@
       const r = processText(a.start, { light: opts2.light });
       const p = renderPiece(r.ast, { theme: opts2.theme, light: opts2.light, issues: r.issues, info: r.info, idPrefix: "a" + a.id + "_" });
       const bad = r.issues.filter((i) => i.level !== "marked");
-      const verdict = bad.length ? bad.map((i) => `<span class="lv lv-${i.level}">${LEVELS[i.level]}</span>${esc(i.msg)}`).join("<br>") : "Изделие собирается — но посмотрите, что оно на самом деле говорит.";
+      const verdict2 = bad.length ? bad.map((i) => `<span class="lv lv-${i.level}">${LEVELS[i.level]}</span>${esc(i.msg)}`).join("<br>") : "Изделие собирается — но посмотрите, что оно на самом деле говорит.";
       let fixPart = "";
       if (opened[a.id] && a.fix) {
         const rf = processText(a.fix, { light: opts2.light });
@@ -3978,13 +4218,113 @@
       <div class="art">${p.svg}</div>
       <h3>${esc(a.title)}</h3><span class="ref">Прил. ${esc(a.ref)}</span>
       <p>${esc(a.aim)}</p>
-      <p class="verdict">${verdict}</p>
+      <p class="verdict">${verdict2}</p>
       <p class="ref">Подстрочник: ${esc(r.translation)}</p>
       ${fixPart}
       <div class="actions"><button data-load="${a.id}">попробовать на верстаке</button>${opened[a.id] ? "" : `<button data-open="${a.id}">что говорит материя</button>`}</div>
     </div>`;
     }).join("");
     return `<h2>Апофатика</h2><p class="lead">То, что Камена структурно сказать не может, — её выразительный предел (Прил. D). Здесь можно попробовать сказать невозможное и увидеть, в каком месте материя отказывается.</p><div class="cards">${cards}</div>`;
+  }
+
+  // src/ui/riddles.js
+  var POOL = LEXICON.filter((e) => !e.service && !e.colors && e.mohs[0] >= 7 && !e.pleo && e.code !== "ALX").map((e) => e.code);
+  var FRAMES = ["⟦GROUND: nacre; METAL: Au⟧", "⟦GROUND: gold; METAL: Au⟧", "⟦GROUND: black; METAL: Ag⟧", "⟦GROUND: none; METAL: Pt⟧", "⟦GROUND: mirror; METAL: Au⟧", "⟦GROUND: wood; METAL: Cu⟧"];
+  function rnd(n) {
+    return Math.floor(Math.random() * n);
+  }
+  function pick(a) {
+    return a[rnd(a.length)];
+  }
+  function distinct(k) {
+    const s = /* @__PURE__ */ new Set();
+    while (s.size < k) s.add(pick(POOL));
+    return [...s];
+  }
+  var cut = (m) => ["CAR", "ONX", "AGT", "CHA", "CHR", "RQZ"].includes(m) ? "cab" : "fac";
+  var st = (m, set, rank) => `${m}.${cut(m)}{${set}}` + (rank ? `[${rank}]` : "");
+  var TEMPLATES = [
+    () => {
+      const [c, a, b] = distinct(3);
+      return `${st(c, "bez", 1)} ⊙ {${st(a, "pra", 2)}, ${st(b, "pra", 2)}}`;
+    },
+    () => {
+      const [a, b, c] = distinct(3);
+      return `${st(a, "bez")} ⇑ ${st(b, "bez")} ⇑ ${st(c, "bez")}`;
+    },
+    () => {
+      const [a, b] = distinct(2);
+      return `${st(a, "bez", 1)} - ${st(b, "wir", 2)}`;
+    },
+    () => {
+      const [a, b, c] = distinct(3);
+      return `◯[${st(a, "bez")} · ${st(b, "bez")} · ${st(c, "bez")} · ${st(a, "bez")}]`;
+    },
+    () => {
+      const [a, m, b] = distinct(3);
+      return `[${st(a, "bez", 2)} ∣ ${st(m, "bez", 1)} ∣ ${st(b, "bez", 2)}]`;
+    },
+    () => {
+      const [a, b] = distinct(2);
+      return `${st(a, "bez")} ~ ${st(b, "bez")}`;
+    },
+    () => {
+      const [a, b, c] = distinct(3);
+      return `${st(a, "bez")} ↝ ${st(b, "bez")} ↝ ${st(c, "bez")}`;
+    }
+  ];
+  function makePiece() {
+    for (let k = 0; k < 20; k++) {
+      const text = pick(FRAMES) + " " + pick(TEMPLATES)();
+      const r = processText(text);
+      if (r.ast && !r.issues.some((i) => i.level !== "marked")) return { text, translation: r.translation, r };
+    }
+    return null;
+  }
+  function triple() {
+    const out = [];
+    let guard = 0;
+    while (out.length < 3 && guard++ < 60) {
+      const p = makePiece();
+      if (p && !out.some((o) => o.translation === p.translation)) out.push(p);
+    }
+    return out;
+  }
+  function newRiddle(kind) {
+    const ps = triple();
+    const answer = rnd(ps.length);
+    return { kind: kind || pick(["what", "which", "build"]), ps, answer, chosen: null };
+  }
+  function art(p, opts2, prefix) {
+    const svg = renderPiece(p.r.ast, { theme: opts2.theme, light: opts2.light, issues: p.r.issues, info: p.r.info, idPrefix: prefix, showGuides: false }).svg;
+    return `<div class="art">${svg}</div>`;
+  }
+  function riddlesHTML(rd, score2, opts2) {
+    const head = `<h2>Загадки</h2><p class="lead">Ответ проверяется чтением: верно любое изделие, которое говорит то же самое. Счёт: <b>${score2.ok}</b> из <b>${score2.all}</b>.</p>
+    <div class="seg" role="group" style="margin-bottom:12px"><button data-rkind="what" aria-pressed="${rd.kind === "what"}">что сказано?</button><button data-rkind="which" aria-pressed="${rd.kind === "which"}">какое изделие?</button><button data-rkind="build" aria-pressed="${rd.kind === "build"}">соберите</button></div>`;
+    const target = rd.ps[rd.answer];
+    if (rd.kind === "what") {
+      return head + `<div class="riddle"><div class="card">${art(target, opts2, "rq")}<p>Что говорит это изделие?</p>
+      <div class="ropts">${rd.ps.map((p, k) => `<button data-rans="${k}" class="${rd.chosen == null ? "" : k === rd.answer ? "right" : k === rd.chosen ? "wrong" : ""}">${esc(p.translation)}</button>`).join("")}</div>
+      ${verdict(rd)}</div></div>`;
+    }
+    if (rd.kind === "which") {
+      return head + `<div class="riddle"><p class="tr big">«${esc(target.translation)}»</p><p>Какое изделие это говорит?</p>
+      <div class="cards">${rd.ps.map((p, k) => `<div class="card ${rd.chosen == null ? "" : k === rd.answer ? "right" : k === rd.chosen ? "wrong" : ""}">${art(p, opts2, "rw" + k)}<div class="actions"><button data-rans="${k}">это</button></div></div>`).join("")}</div>
+      ${verdict(rd)}</div>`;
+    }
+    return head + `<div class="riddle"><p>Соберите на верстаке изделие, которое скажет:</p><p class="tr big">«${esc(target.translation)}»</p>
+    <p class="ref">Подойдёт любое изделие с таким подстрочником — не обязательно задуманное. Подсказка: в задуманном ${target.r.info.stones.length} камн${target.r.info.stones.length < 5 ? "я" : "ей"}.</p>
+    <div class="actions"><button data-rbuild="1">собрать на верстаке</button><button data-rshow="1">показать задуманное</button></div>
+    ${rd.shown ? `<div class="card" style="max-width:420px">${art(target, opts2, "rs")}<p class="ref mono">${esc(target.text)}</p></div>` : ""}</div>`;
+  }
+  function verdict(rd) {
+    if (rd.chosen == null) return "";
+    const ok = rd.chosen === rd.answer;
+    return `<p class="verdict ${ok ? "right" : "wrong"}">${ok ? "Верно." : "Неверно — верный ответ отмечен."} <button data-rnext="1">следующая</button></p>`;
+  }
+  function checkBuild(rd, translation) {
+    return rd && rd.kind === "build" && translation === rd.ps[rd.answer].translation;
   }
 
   // src/ui/export.js
@@ -4062,7 +4402,7 @@
     const tris = stlTriangles(u, result2);
     const buf = new ArrayBuffer(84 + tris.length * 50);
     const dv = new DataView(buf);
-    const head = "Kamena relief (Camena 1.1)";
+    const head = "Kamena relief (Camena 1.2)";
     for (let i = 0; i < 80; i++) dv.setUint8(i, i < head.length ? head.charCodeAt(i) : 32);
     dv.setUint32(80, tris.length, true);
     let o = 84;
@@ -4137,14 +4477,14 @@
       quad(T2, a0[i], a0[j], a1[j], a1[i]);
     }
   }
-  function torusFlat(T2, x, y, z, R, w, h, span, off) {
+  function torusFlat(T2, x, y, z, R2, w, h, span, off) {
     const n = 64;
     const k = Math.max(3, Math.round(n * span / (Math.PI * 2)));
     for (let i = 0; i < k; i++) {
       const a0 = off + span * i / k, a1 = off + span * (i + 1) / k;
       const P = (a, rr, zz) => [x + Math.cos(a) * rr, y + Math.sin(a) * rr, zz];
-      const lo = [P(a0, R - w / 2, z), P(a0, R + w / 2, z), P(a0, R + w / 2, z + h), P(a0, R - w / 2, z + h)];
-      const hi = [P(a1, R - w / 2, z), P(a1, R + w / 2, z), P(a1, R + w / 2, z + h), P(a1, R - w / 2, z + h)];
+      const lo = [P(a0, R2 - w / 2, z), P(a0, R2 + w / 2, z), P(a0, R2 + w / 2, z + h), P(a0, R2 - w / 2, z + h)];
+      const hi = [P(a1, R2 - w / 2, z), P(a1, R2 + w / 2, z), P(a1, R2 + w / 2, z + h), P(a1, R2 - w / 2, z + h)];
       for (let q = 0; q < 4; q++) quad(T2, lo[q], lo[(q + 1) % 4], hi[(q + 1) % 4], hi[q]);
       if (i === 0) quad(T2, lo[3], lo[2], lo[1], lo[0]);
       if (i === k - 1) quad(T2, hi[0], hi[1], hi[2], hi[3]);
@@ -4156,17 +4496,17 @@
     const b = [[x1 + nx, y1 + ny, z], [x2 + nx, y2 + ny, z], [x2 - nx, y2 - ny, z], [x1 - nx, y1 - ny, z]];
     loft(T2, b, b.map((p) => [p[0], p[1], z + h]));
   }
-  function stoneSolid(T2, st, e, x, y, z, r) {
-    const flip = st.orient && st.orient.flip === "↓";
-    const n = st.cut === "fac" ? 8 : st.cut === "bri" ? 16 : st.cut === "ros" ? 12 : 32;
-    const off = st.cut === "fac" ? Math.PI / 8 : 0;
-    switch (st.cut) {
+  function stoneSolid(T2, st2, e, x, y, z, r) {
+    const flip = st2.orient && st2.orient.flip === "↓";
+    const n = st2.cut === "fac" ? 8 : st2.cut === "bri" ? 16 : st2.cut === "ros" ? 12 : 32;
+    const off = st2.cut === "fac" ? Math.PI / 8 : 0;
+    switch (st2.cut) {
       case "cab":
       case "bea":
       case "int":
       case "cam": {
-        const ry = st.cut === "int" || st.cut === "cam" ? 0.8 : 1;
-        const hgt = st.cut === "bea" ? r : st.cut === "int" || st.cut === "cam" ? r * 0.3 : r * 0.55;
+        const ry = st2.cut === "int" || st2.cut === "cam" ? 0.8 : 1;
+        const hgt = st2.cut === "bea" ? r : st2.cut === "int" || st2.cut === "cam" ? r * 0.3 : r * 0.55;
         const rings = 6;
         let prev = circle(x, y, z, r, 32).map((p) => [x + (p[0] - x), y + (p[1] - y) * ry, p[2]]);
         for (let i = 0; i < 32; i++) T2([x, y, z], prev[(i + 1) % 32], prev[i]);
@@ -4196,7 +4536,7 @@
       }
       default: {
         const g0 = circle(x, y, z, r, n, off), g1 = circle(x, y, z + r * 0.08, r, n, off);
-        const top = flip ? circle(x, y, z + r * 0.85, r * 0.05, n, off) : circle(x, y, z + r * 0.38, r * (st.cut === "ros" ? 0.05 : 0.55), n, off);
+        const top = flip ? circle(x, y, z + r * 0.85, r * 0.05, n, off) : circle(x, y, z + r * 0.38, r * (st2.cut === "ros" ? 0.05 : 0.55), n, off);
         loft(T2, g0, g1);
         loft(T2, g1, top);
       }
@@ -4337,45 +4677,12 @@
   var BELOW = { 0: 0.44, 1: 0.45, 2: 0.42, 3: 0.03, 4: 0.4, 5: 0.6, 6: 0.55, 7: 0.68, 8: 0, 9: 1, 10: 0 };
 
   // src/render/gl/vitrine.js
-  var MAXI = 48;
-  var MAXC = 160;
-  var gl = null;
-  var prog = null;
-  var canvas = null;
-  var raf = 0;
-  var state2 = null;
-  var uni = {};
-  var dirty = true;
-  var t0 = 0;
-  var VS = `#version 300 es
-in vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
-  function fs(nPlanes) {
-    return `#version 300 es
-precision highp float;
-out vec4 outc;
-uniform vec2 uRes; uniform float uTime;
-uniform vec3 uEye, uTarget; uniform float uFov;
+  var MAXI = 64;
+  var T3 = () => globalThis.KamenaThree;
+  var ENV_GLSL = `
 uniform vec3 uLight;          // спектр источника (день / лампа / свеча)
-uniform int uN;
-uniform vec4 uPos[${MAXI}];   // центр рундиста xyz, радиус
-uniform vec4 uKind[${MAXI}];  // тип огранки, переворот, угол оси, дрожь
-uniform vec4 uAbsA[${MAXI}];  // поглощение (ось a) rgb, непрозрачность 0..1
-uniform vec4 uAbsB[${MAXI}];  // поглощение (ось c) rgb, эффект
-uniform vec4 uOpt[${MAXI}];   // n, дисперсия, блеск, оправа
-uniform vec4 uBase[${MAXI}];  // цвет поверхности rgb, металл 0/1
-uniform vec4 uPlanes[${nPlanes}];
-uniform int uStart[8]; uniform int uCount[8];
-uniform vec4 uGround;         // цвет подложки rgb, тип
-uniform vec4 uPlate;          // x0 y0 x1 y1 пластины
-uniform vec3 uMetal;
-uniform int uNC;
-uniform vec4 uCapA[${MAXC}];  // начало отрезка xyz, радиус
-uniform vec4 uCapB[${MAXC}];  // конец отрезка xyz
-
-const float INF = 1e9;
-
 vec3 env(vec3 d){
-  // «фотостудия»: тёмный купол, три софтбокса и мягкий пол
+  // «фотостудия»: тёмный купол, три софтбокса и мягкий пол (ось z — вверх)
   vec3 c = mix(vec3(0.10,0.105,0.12), vec3(0.42,0.43,0.46), smoothstep(-0.3,0.9,d.z));
   vec3 L1 = normalize(vec3(-0.5,0.4,0.8)), L2 = normalize(vec3(0.7,-0.2,0.6)), L3 = normalize(vec3(0.1,0.9,0.3));
   c += vec3(3.2) * smoothstep(0.965,0.985,dot(d,L1));
@@ -4383,21 +4690,33 @@ vec3 env(vec3 d){
   c += vec3(1.1) * smoothstep(0.93,0.97,dot(d,L3));
   c += vec3(0.5) * smoothstep(0.995,0.999,abs(d.x)) * step(0.,d.z);
   return c * uLight;
-}
+}`;
+  var ENV_VS = `varying vec3 vDir;
+void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`;
+  var ENV_FS = `varying vec3 vDir;
+${ENV_GLSL}
+void main(){ gl_FragColor = vec4(env(normalize(vDir)), 1.);
+#include <tonemapping_fragment>
+#include <encodings_fragment>
+}`;
+  var GEM_VS = `varying vec3 vLocal;
+void main(){ vLocal = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`;
+  function gemFS(nPlanes) {
+    return `varying vec3 vLocal;
+uniform mat4 modelMatrix;
+uniform mat4 projectionMatrix;
+uniform mat4 uInv;
+uniform float uTime;
+uniform vec4 uKind;   // тип огранки, -, -, фаза
+uniform vec4 uAbsA;   // поглощение (ось a) rgb, непрозрачность
+uniform vec4 uAbsB;   // поглощение (ось c) rgb, эффект
+uniform vec4 uOpt;    // n, дисперсия, блеск, -
+uniform vec3 uBase;   // цвет поверхности
+uniform vec4 uPlanes[${nPlanes}];
+uniform int uStart[8]; uniform int uCount[8];
+${ENV_GLSL}
+const float INF = 1e9;
 
-mat3 rotZ(float a){ float c=cos(a), s=sin(a); return mat3(c,s,0., -s,c,0., 0.,0.,1.); }
-mat3 rotX(float a){ float c=cos(a), s=sin(a); return mat3(1.,0.,0., 0.,c,s, 0.,-s,c); }
-
-// локальная система камня
-mat3 frameOf(int i){
-  vec4 k = uKind[i];
-  float tr = k.w > 0.5 ? 0.06*sin(uTime*3.3 + float(i)) : 0.;
-  mat3 m = rotZ(k.z) * rotX(tr);
-  if (k.y > 0.5) m = m * rotX(3.14159265);
-  return m;
-}
-
-// пересечение луча с выпуклым многогранником снаружи: t входа и нормаль
 bool hitPoly(int kind, vec3 o, vec3 d, out float tn, out vec3 nn){
   float tin = -INF, tout = INF; vec3 nin = vec3(0.);
   int s = uStart[kind], c = uCount[kind];
@@ -4412,7 +4731,6 @@ bool hitPoly(int kind, vec3 o, vec3 d, out float tn, out vec3 nn){
   if (tin > tout || tout < 0.) return false;
   tn = tin; nn = nin; return tin > 1e-4;
 }
-// выход изнутри
 float exitPoly(int kind, vec3 o, vec3 d, out vec3 nn){
   float tout = INF; int s = uStart[kind], c = uCount[kind];
   for (int k=0; k<64; k++){
@@ -4423,15 +4741,12 @@ float exitPoly(int kind, vec3 o, vec3 d, out vec3 nn){
   }
   return tout;
 }
-// купол кабошона: сфера через рундист и вершину h, отсечённая плоскостью z=0
 bool hitCab(vec3 o, vec3 d, float h, out float tn, out vec3 nn){
   float R = (1.+h*h)/(2.*h); vec3 C = vec3(0.,0.,h-R);
   vec3 oc = o - C; float b = dot(oc,d), cc = dot(oc,oc) - R*R, D = b*b - cc;
   if (D < 0.) return false;
-  float sq = sqrt(D), t1 = -b - sq, t2 = -b + sq;
-  // вход сверху по сфере
+  float sq = sqrt(D), t1 = -b - sq;
   if (t1 > 1e-4){ vec3 p = o + d*t1; if (p.z >= 0.){ tn = t1; nn = normalize(p - C); return true; } }
-  // вход через основание
   if (abs(d.z) > 1e-6){ float tb = -o.z/d.z; vec3 p = o + d*tb; if (tb > 1e-4 && dot(p.xy,p.xy) <= 1. && d.z > 0.){ tn = tb; nn = vec3(0.,0.,-1.); return true; } }
   return false;
 }
@@ -4440,118 +4755,37 @@ bool hitSphere(vec3 o, vec3 d, vec3 C, float R, out float tn, out vec3 nn){
   if (D < 0.) return false; float t = -b - sqrt(D); if (t < 1e-4) return false;
   tn = t; nn = normalize(o + d*t - C); return true;
 }
-
-struct Hit { float t; int id; vec3 n; int part; };
-
-// капсула (отрезок с радиусом) — по И. Квилесу
-float capT(vec3 ro, vec3 rd, vec3 pa, vec3 pb, float r){
-  vec3 ba = pb - pa, oa = ro - pa;
-  float baba = dot(ba,ba), bard = dot(ba,rd), baoa = dot(ba,oa), rdoa = dot(rd,oa), oaoa = dot(oa,oa);
-  float a = baba - bard*bard, b = baba*rdoa - baoa*bard, c = baba*oaoa - baoa*baoa - r*r*baba;
-  float h = b*b - a*c;
-  if (h >= 0.){
-    float t = (-b - sqrt(h))/a; float y = baoa + t*bard;
-    if (y > 0. && y < baba) return t;
-    vec3 oc = (y <= 0.) ? oa : ro - pb;
-    b = dot(rd,oc); c = dot(oc,oc) - r*r; h = b*b - c;
-    if (h > 0.) return -b - sqrt(h);
-  }
-  return -1.;
-}
-vec3 capN(vec3 p, vec3 a, vec3 b){ vec3 ba = b - a, pa = p - a; float h = clamp(dot(pa,ba)/dot(ba,ba), 0., 1.); return normalize(pa - h*ba); }  // part: 0 камень, 1 металл, 2 пластина
-
-Hit trace(vec3 ro, vec3 rd){
-  Hit h; h.t = INF; h.id = -1; h.part = -1;
-  // пластина z = 0
-  if (abs(rd.z) > 1e-6){ float t = -ro.z/rd.z; vec3 p = ro + rd*t; if (t > 1e-4 && p.x>uPlate.x && p.x<uPlate.z && p.y>uPlate.y && p.y<uPlate.w && uGround.w > -0.5){ h.t = t; h.n = vec3(0.,0.,1.); h.part = 2; } }
-  for (int c=0; c<${MAXC}; c++){
-    if (c>=uNC) break;
-    vec4 A = uCapA[c]; vec3 B = uCapB[c].xyz;
-    float t = capT(ro, rd, A.xyz, B, A.w);
-    if (t > 1e-4 && t < h.t){ h.t = t; h.id = -1; h.part = 1; h.n = capN(ro + rd*t, A.xyz, B); }
-  }
-  for (int i=0; i<${MAXI}; i++){
-    if (i>=uN) break;
-    vec4 P = uPos[i];
-    vec3 oc = ro - P.xyz; float b = dot(oc,rd), cc = dot(oc,oc) - 2.2*P.w*P.w;
-    if (b*b - cc < 0.) continue;
-    // металл: подставка-цилиндр под камнем (кроме бусин)
-    int kind = int(uKind[i].x + 0.5);
-    float set = uOpt[i].w;
-    if (set > 0.5 && kind != 9){
-      float rr = P.w * (set > 1.5 && set < 2.5 ? 0.9 : 1.08);
-      // боковина вертикального цилиндра от 0 до высоты рундиста
-      vec2 o2 = ro.xy - P.xy, d2 = rd.xy;
-      float a = dot(d2,d2), bb = dot(o2,d2), c2 = dot(o2,o2) - rr*rr, D2 = bb*bb - a*c2;
-      if (D2 > 0. && a > 1e-8 && (set < 2.5 || set > 3.5)){
-        float t = (-bb - sqrt(D2))/a; vec3 p = ro + rd*t;
-        float zlo = set > 1.5 && set < 2.5 ? 0. : P.z - P.w*0.32;
-        if (t > 1e-4 && t < h.t && p.z > zlo && p.z < P.z + P.w*0.04){ h.t = t; h.id = i; h.part = 1; h.n = normalize(vec3(p.xy - P.xy, 0.)); }
-      }
-      if (abs(rd.z) > 1e-6 && (set < 2.5 || set > 3.5)){ float t = (P.z + P.w*0.04 - ro.z)/rd.z; vec3 p = ro + rd*t; float q = length(p.xy - P.xy); if (t > 1e-4 && t < h.t && q < rr && q > P.w*0.9){ h.t = t; h.id = i; h.part = 1; h.n = vec3(0.,0.,1.); } }
-      if (set > 2.5 && set < 3.5){ // крапаны: лапки-сферы у рундиста и под ними
-        for (int k=0;k<6;k++){ float a2 = 0.5236 + float(k)*1.0472; vec3 C = P.xyz + vec3(cos(a2),sin(a2),0.)*P.w*0.98 + vec3(0.,0.,P.w*0.08); float t; vec3 n; if (hitSphere(ro,rd,C,P.w*0.12,t,n) && t < h.t){ h.t=t; h.id=i; h.part=1; h.n=n; }
-          vec3 C2 = P.xyz + vec3(cos(a2),sin(a2),0.)*P.w*0.8 - vec3(0.,0.,P.w*0.3); if (hitSphere(ro,rd,C2,P.w*0.09,t,n) && t < h.t){ h.t=t; h.id=i; h.part=1; h.n=n; } }
-      }
-    }
-    mat3 F = frameOf(i);
-    vec3 lo = transpose(F) * ((ro - P.xyz)/P.w), ld = transpose(F) * rd;
-    float t; vec3 n; bool ok;
-    if (kind == 8) ok = hitCab(lo, ld, 0.55, t, n);
-    else if (kind == 9) ok = hitSphere(lo, ld, vec3(0.), 1., t, n);
-    else if (kind == 10) ok = hitCab(lo, ld, 0.22, t, n);
-    else ok = hitPoly(kind, lo, ld, t, n);
-    if (ok && t*P.w < h.t){ h.t = t*P.w; h.id = i; h.part = 0; h.n = F*n; }
-  }
-  return h;
-}
-
 float fresnel(float c, float n){ float r0 = (1.-n)/(1.+n); r0*=r0; return r0 + (1.-r0)*pow(1.-c,5.); }
 
-vec3 groundCol(vec3 p, vec3 rd){
-  vec3 c = uGround.rgb;
-  int g = int(uGround.w + 0.5);
-  if (g == 0){ c *= 0.85 + 0.15*sin(p.x*9.+p.y*9.); }          // золото
-  if (g == 3){ c = mix(c, vec3(0.75), step(0.97, fract(p.x*2.))+step(0.97, fract(p.y*2.))); } // хрусталь: сетка
-  if (g == 4){ c *= 0.85 + 0.15*sin(p.y*18. + sin(p.x*3.)*2.); } // дерево
-  if (g == 6){ c = env(reflect(rd, vec3(0.,0.,1.)))*0.8 + c*0.2; } // зеркало
-  return c;
-}
-
-vec3 shadeSurface(vec3 p, vec3 n, vec3 rd, vec3 base, float lus, float metal){
+vec3 shadeSurface(vec3 n, vec3 rd, vec3 base, float lus){
   vec3 L = normalize(vec3(-0.5,0.4,0.8));
   float dif = max(dot(n,L),0.)*0.75 + 0.25;
-  vec3 r = reflect(rd,n);
   float f = fresnel(max(dot(-rd,n),0.), 1.55);
   float sp = lus > 4.5 ? 0.7 : (lus > 3.5 ? 0.35 : (lus > 1.5 ? 0.12 : 0.25));
-  if (metal > 0.5) return base * (env(r)*0.9 + 0.12) ;
-  return base * dif * uLight + env(r) * (f + sp*0.3);
+  return base * dif * uLight + env(reflect(rd,n)) * (f + sp*0.3);
 }
 
-// преломление внутри камня для одного канала; возвращает свет, вышедший наружу
-float inner(int i, vec3 lo, vec3 ld, float n, int kind, vec4 absA, vec4 absB, int ch, mat3 F){
+// свет, вышедший из камня наружу, для одного канала (ch); F — поворот камня в мир
+float inner(vec3 lo, vec3 ld, float n, int kind, int ch, mat3 F){
   float through = 1.; float acc = 0.;
   vec3 o = lo, d = ld;
   for (int b=0; b<6; b++){
     vec3 nn = vec3(0.,0.,1.); float t;
     if (kind >= 8){
-      // купол: выход по сфере или основанию (приближённо — сферой)
       float h = kind == 10 ? 0.22 : (kind == 9 ? 1. : 0.55);
       float R = kind == 9 ? 1. : (1.+h*h)/(2.*h); vec3 C = kind == 9 ? vec3(0.) : vec3(0.,0.,h-R);
       vec3 oc = o - C; float bb = dot(oc,d), cc = dot(oc,oc)-R*R; t = -bb + sqrt(max(bb*bb-cc,0.)); nn = normalize(o + d*t - C);
       if (kind != 9 && (o + d*t).z < 0. && abs(d.z) > 1e-5){ t = -o.z/d.z; nn = vec3(0.,0.,-1.); }
     } else t = exitPoly(kind, o, d, nn);
-    // поглощение: по оси c — плеохроизм
     float ca = abs(d.z);
-    vec3 ab = mix(absA.rgb, absB.rgb, ca*ca);
+    vec3 ab = mix(uAbsA.rgb, uAbsB.rgb, ca*ca);
     float a = ch == 0 ? ab.r : (ch == 1 ? ab.g : ab.b);
     through *= exp(-a * t * 1.1);
     o = o + d*t;
     vec3 r = refract(d, -nn, n);
     if (dot(r,r) < 1e-6){ d = reflect(d, -nn); continue; }
     float fr = fresnel(abs(dot(d,nn)), n);
-    vec3 wd = F * r;
-    vec3 e = env(wd);
+    vec3 e = env(normalize(F * r));
     acc += through * (1.-fr) * (ch == 0 ? e.r : (ch == 1 ? e.g : e.b));
     through *= fr;
     d = reflect(d, -nn);
@@ -4568,77 +4802,54 @@ vec3 playColor(vec3 lp, vec3 rd){
 }
 
 void main(){
-  vec2 uv = (gl_FragCoord.xy - 0.5*uRes)/uRes.y;
-  vec3 fw = normalize(uTarget - uEye), rt = normalize(cross(fw, vec3(0.,0.,1.))), up = cross(rt, fw);
-  vec3 rd = normalize(fw + (uv.x*rt + uv.y*up)*uFov);
-  vec3 ro = uEye;
+  int kind = int(uKind.x + 0.5);
+  vec3 ro = (uInv * vec4(cameraPosition, 1.)).xyz;
+  vec3 ld = normalize(vLocal - ro);
+  float t; vec3 n; bool ok;
+  if (kind == 8) ok = hitCab(ro, ld, 0.55, t, n);
+  else if (kind == 9) ok = hitSphere(ro, ld, vec3(0.), 1., t, n);
+  else if (kind == 10) ok = hitCab(ro, ld, 0.22, t, n);
+  else ok = hitPoly(kind, ro, ld, t, n);
+  if (!ok) discard;
+  vec3 lp = ro + ld*t;
+  mat3 M = mat3(modelMatrix);
+  mat3 F = mat3(normalize(M[0]), normalize(M[1]), normalize(M[2]));
+  vec3 rd = normalize(F * ld), nw = normalize(F * n);
+  float c = max(dot(-rd,nw),0.);
+  vec3 surf = shadeSurface(nw, rd, uBase, uOpt.z);
   vec3 col;
-  Hit h = trace(ro, rd);
-  if (h.part < 0){ col = env(rd); }
+  if (uAbsA.a > 0.5) col = surf;
   else {
-    vec3 p = ro + rd*h.t;
-    if (h.part == 2){
-      col = groundCol(p, rd) * (0.55 + 0.45*max(dot(h.n, normalize(vec3(-0.5,0.4,0.8))),0.)) * uLight;
-      // тени камней — грубо: луч к главному софтбоксу
-      Hit s = trace(p + h.n*1e-3, normalize(vec3(-0.5,0.4,0.8)));
-      if (s.part == 0 || s.part == 1) col *= 0.55;
-    } else if (h.part == 1){
-      col = shadeSurface(p, h.n, rd, uMetal, 5., 1.);
-    } else {
-      int i = h.id;
-      vec4 P = uPos[i]; vec4 K = uKind[i]; vec4 A = uAbsA[i]; vec4 B = uAbsB[i]; vec4 O = uOpt[i]; vec4 BA = uBase[i];
-      int kind = int(K.x + 0.5);
-      mat3 F = frameOf(i);
-      vec3 n = h.n;
-      float c = max(dot(-rd,n),0.);
-      vec3 surf = shadeSurface(p, n, rd, BA.rgb, O.z, 0.);
-      if (A.a > 0.5){
-        col = surf;
-      } else {
-        vec3 lo = transpose(F) * ((p - P.xyz)/P.w), ld = transpose(F)*rd, ln = transpose(F)*n;
-        float fr = fresnel(c, O.x);
-        vec3 refl = env(reflect(rd,n)) * fr;
-        vec3 tr;
-        for (int ch=0; ch<3; ch++){
-          float nch = O.x + O.y * (float(ch) - 1.) * 1.6;
-          vec3 d = refract(ld, ln, 1./nch);
-          float v = inner(i, lo + d*1e-4, d, nch, kind, A, B, ch, F);
-          if (ch==0) tr.r = v; else if (ch==1) tr.g = v; else tr.b = v;
-        }
-        col = refl + tr * (1.-fr);
-        // просвечивающие: часть света рассеивается в толще
-        col = mix(col, surf, A.a * 1.6);
-      }
-      // эффекты
-      int ef = int(B.a + 0.5);
-      vec3 lp = transpose(F) * ((p - P.xyz)/P.w);
-      if (ef == 1) col += playColor(lp, rd) * 0.65;                                                     // игра опала
-      if (ef == 2) col += vec3(0.5,0.65,1.) * pow(max(dot(reflect(rd,n), vec3(0.,0.,1.)),0.),6.) * 0.9; // адуляресценция
-      if (ef == 3) col += vec3(0.15,0.55,0.9) * smoothstep(0.75,0.95, dot(reflect(rd,n), normalize(vec3(0.3,-0.2,0.9))));
-      if (ef == 4) col += vec3(1.,0.75,0.45) * step(0.985, fract(sin(dot(floor(lp*40.), vec3(12.9898,78.233,37.719)))*43758.5453)) * 1.5;
-      if (ef == 5) col += vec3(1.,0.85,0.95) * pow(1.-c, 3.) * 0.35;                                    // перламутр
+    float fr = fresnel(c, uOpt.x);
+    vec3 refl = env(reflect(rd,nw)) * fr;
+    vec3 tr;
+    for (int ch=0; ch<3; ch++){
+      float nch = uOpt.x + uOpt.y * (float(ch) - 1.) * 1.6;
+      vec3 d = refract(ld, n, 1./nch);
+      float v = inner(lp + d*1e-4, d, nch, kind, ch, F);
+      if (ch==0) tr.r = v; else if (ch==1) tr.g = v; else tr.b = v;
     }
+    col = refl + tr * (1.-fr);
+    col = mix(col, surf, uAbsA.a * 1.6);
   }
-  col = col / (1. + col*0.35);
-  col = pow(col, vec3(1./2.2));
-  outc = vec4(col, 1.);
+  int ef = int(uAbsB.a + 0.5);
+  if (ef == 1) col += playColor(lp, rd) * 0.65;
+  if (ef == 2) col += vec3(0.5,0.65,1.) * pow(max(dot(reflect(rd,nw), vec3(0.,0.,1.)),0.),6.) * 0.9;
+  if (ef == 3) col += vec3(0.15,0.55,0.9) * smoothstep(0.75,0.95, dot(reflect(rd,nw), normalize(vec3(0.3,-0.2,0.9))));
+  if (ef == 4) col += vec3(1.,0.75,0.45) * step(0.985, fract(sin(dot(floor(lp*40.), vec3(12.9898,78.233,37.719)))*43758.5453)) * 1.5;
+  if (ef == 5) col += vec3(1.,0.85,0.95) * pow(1.-c, 3.) * 0.35;
+  vec4 clip = projectionMatrix * viewMatrix * modelMatrix * vec4(lp, 1.);
+  gl_FragDepth = clamp(clip.z / clip.w * 0.5 + 0.5, 0., 1.);
+  gl_FragColor = vec4(col, 1.);
+#include <tonemapping_fragment>
+#include <encodings_fragment>
 }`;
   }
-  function compile(type, src) {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-      console.error(gl.getShaderInfoLog(s));
-      return null;
-    }
-    return s;
-  }
   var LIGHTS = { day: [1, 1, 1], lamp: [1.1, 0.56, 0.3], candle: [1.15, 0.42, 0.17] };
-  var SETCODE = { bez: 1, flu: 2, pra: 3, pav: 1, chn: 1, ten: 1, wir: 0 };
   var LUSTER = { adamantine: 5, metallic: 5, vitreous: 4, pearly: 3, silky: 3, waxy: 2, resinous: 2 };
   var EFFECT = { play: 1, adularescence: 2, labradorescence: 3, aventurescence: 4 };
-  var GROUNDC = { gold: [[0.78, 0.6, 0.22], 0], black: [[0.05, 0.05, 0.06], 1], nacre: [[0.9, 0.88, 0.86], 2], crystal: [[0.55, 0.62, 0.68], 3], wood: [[0.36, 0.22, 0.12], 4], bone: [[0.88, 0.84, 0.72], 5], mirror: [[0.7, 0.72, 0.75], 6], none: [[0.1, 0.1, 0.12], -1] };
+  var METALC = { Au: "#d9a93a", Ag: "#c8ccd2", Pt: "#b8bcc0", Cu: "#c98a5a", Ni: "#3a3a40", El: "#d6c27a" };
+  var GROUNDC = { gold: "#c79a38", black: "#0d0d10", nacre: "#e6e1da", crystal: "#9fb3c2", wood: "#5c3a1f", bone: "#e0d6bc", mirror: "#b5bcc4" };
   function hexRGB(h) {
     const v = parseInt(h.slice(1), 16);
     return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255];
@@ -4647,143 +4858,503 @@ void main(){
     return hexRGB(hex).map((c) => -Math.log(Math.max(0.03, Math.min(0.99, c * 1.05 + 0.02))) * k);
   }
   function rawKind(code) {
-    const octa = ["DIA", "SPL"], cube2 = ["PYT", "FLU"], dode = ["ALM", "PYR", "TSA", "SPE", "DEM"];
-    if (octa.includes(code)) return CUT_KIND.raw_octa;
-    if (cube2.includes(code)) return CUT_KIND.raw_cube;
-    if (dode.includes(code)) return CUT_KIND.raw_dodeca;
+    if (["DIA", "SPL"].includes(code)) return CUT_KIND.raw_octa;
+    if (["PYT", "FLU"].includes(code)) return CUT_KIND.raw_cube;
+    if (["ALM", "PYR", "TSA", "SPE", "DEM"].includes(code)) return CUT_KIND.raw_dodeca;
     return CUT_KIND.raw_hex;
+  }
+  function gemOf(st2, x, y, r, opts2, lift = 0) {
+    const e = LEX[st2.mat] || {};
+    const kind = st2.cut === "raw" ? rawKind(st2.mat) : CUT_KIND[st2.cut];
+    const z = r * (BELOW[kind] != null ? BELOW[kind] : 0.4) + r * 0.08 + lift;
+    const pal = palette(st2, { light: "day" });
+    let absA = absorbOf(pal.base, 1.3), absB = absA;
+    if (e.pleo) {
+      const ax = Object.keys(e.pleo);
+      const col = (k) => e.pleo[k] && e.pleo[k].color || pal.base;
+      const chosen = st2.orient.axis || "a";
+      absA = absorbOf(col(chosen), 1.3);
+      absB = absorbOf(col(ax.find((a) => a !== chosen) || chosen), 1.3);
+    }
+    if (e.effect === "alexandrite") {
+      absA = opts2.light === "lamp" || opts2.light === "candle" ? [0.22, 1.05, 1.25] : [0.75, 0.32, 0.75];
+      absB = absA;
+    }
+    let effect = EFFECT[e.effect] || 0;
+    if (e.luster === "pearly") effect = 5;
+    return {
+      id: st2.id,
+      x,
+      y,
+      z,
+      r,
+      kind,
+      setting: st2.setting,
+      flip: st2.orient.flip === "↓",
+      axisAngle: st2.orient.axis === "b" ? Math.PI / 2 : st2.orient.axis === "c" ? Math.PI / 4 : 0,
+      tremble: !!st2.orient.tremble,
+      absA: [...absA, e.optic === "opaque" ? 1 : e.optic === "translucent" ? 0.35 : 0],
+      absB: [...absB, effect],
+      opt: [e.ri ? (e.ri[0] + e.ri[1]) / 2 : 1.55, (e.dispersion || 0.01) * 0.6, LUSTER[e.luster] || 4, 0],
+      base: hexRGB(pal.base)
+    };
   }
   function buildScene(u, result2, opts2) {
     const L2 = layout(u, result2.info);
-    let items = L2.stones;
-    if (opts2.view === "stone") {
-      const pick = items.find((s) => s.st.id === opts2.selected) || items.slice().sort((a, b) => b.r - a.r)[0];
-      items = pick ? [Object.assign({}, pick, { x: 0, y: 0, r: 40 })] : [];
-    }
-    items = items.slice(0, MAXI);
     const S = 1 / 40;
-    const inst = items.map((s) => {
-      const st = s.st, e = LEX[st.mat] || {};
-      const kind = st.cut === "raw" ? rawKind(st.mat) : CUT_KIND[st.cut];
-      const r = s.r * S * (st.setting === "bez" || st.setting === "flu" ? 0.9 : 1);
-      const z = r * (BELOW[kind] != null ? BELOW[kind] : 0.4) + r * 0.08;
-      const pal = palette(st, { light: "day" });
-      let absA = absorbOf(pal.base, 1.3), absB = absA;
-      if (e.pleo) {
-        const ax = Object.keys(e.pleo);
-        const col = (k) => e.pleo[k] && e.pleo[k].color || pal.base;
-        const chosen = st.orient.axis || "a";
-        absA = absorbOf(col(chosen), 1.3);
-        absB = absorbOf(col(ax.find((a) => a !== chosen) || chosen), 1.3);
-      }
-      if (e.effect === "alexandrite") {
-        absA = opts2.light === "lamp" || opts2.light === "candle" ? [0.22, 1.05, 1.25] : [0.75, 0.32, 0.75];
-        absB = absA;
-      }
-      const opaque = e.optic === "opaque" ? 1 : e.optic === "translucent" ? 0.35 : 0;
-      const axisAngle = st.orient.axis === "b" ? Math.PI / 2 : st.orient.axis === "c" ? Math.PI / 4 : 0;
-      let effect = EFFECT[e.effect] || 0;
-      if (e.luster === "pearly") effect = 5;
-      const n = e.ri ? (e.ri[0] + e.ri[1]) / 2 : 1.55;
-      return {
-        pos: [s.x * S, -s.y * S, z, r],
-        kind: [kind, st.orient.flip === "↓" ? 1 : 0, axisAngle + (opts2.view === "stone" ? 0 : 0), st.orient.tremble ? 1 : 0],
-        absA: [...absA, opaque],
-        absB: [...absB, effect],
-        opt: [n, (e.dispersion || 0.01) * 0.6, LUSTER[e.luster] || 4, SETCODE[st.setting] != null ? SETCODE[st.setting] : 1],
-        base: [...hexRGB(pal.base), 0]
-      };
-    });
-    const caps = [];
+    const out = { gems: [], tubes: [], tori: [], boxes: [], shields: [], plate: null, ground: u.frame.ground, metal: u.frame.metal, caseKind: u.frame.case || null, motto: u.frame.motto || null, pendant: u.anchor === "↥", bail: null };
+    if (opts2.view === "stone") {
+      const pick2 = L2.stones.find((s) => s.st.id === opts2.selected) || L2.stones.slice().sort((a, b) => b.r - a.r)[0];
+      if (pick2) out.gems.push(gemOf(pick2.st, 0, 0, 1, opts2));
+      out.plate = [-2.2, -2.2, 2.2, 2.2];
+      out.ground = u.frame.ground;
+      out.caseKind = null;
+      out.motto = null;
+      out.pendant = false;
+      out.size = 4.4;
+      out.center = [0, 0];
+      return out;
+    }
+    const inInset = (s) => L2.insets.some((ins) => s.x >= ins.bbox.x0 && s.x <= ins.bbox.x1 && s.y >= ins.bbox.y0 && s.y <= ins.bbox.y1);
+    for (const s of L2.stones.slice(0, MAXI)) {
+      const r = s.r * S * (s.st.setting === "bez" || s.st.setting === "flu" ? 0.9 : 1);
+      out.gems.push(gemOf(s.st, s.x * S, -s.y * S, r, opts2, inInset(s) ? 0.07 : 0));
+    }
     const zOf = (x, y) => {
       let best = null, d = Infinity;
-      for (const s of L2.stones) {
-        const q = Math.hypot(s.x - x, s.y - y);
+      for (const g of out.gems) {
+        const q = Math.hypot(g.x - x, g.y - y);
         if (q < d) {
           d = q;
-          best = s;
+          best = g;
         }
       }
-      return best ? best.r * S * 0.5 : 0.3;
+      return best ? Math.max(0.05, best.z - best.r * 0.15) : 0.1;
     };
-    const cap5 = (x1, y1, z1, x2, y2, z2, r) => {
-      if (caps.length < MAXC) caps.push([[x1 * S, -y1 * S, z1, r], [x2 * S, -y2 * S, z2, 0]]);
-    };
-    if (opts2.view !== "stone") {
-      for (const j of L2.joins) {
-        const op = j.op || {};
-        if (op.kind !== "join") continue;
-        const z = Math.min(zOf(j.x1, j.y1), zOf(j.x2, j.y2));
-        if (op.join === "~") {
-          const k = Math.max(2, Math.round(Math.hypot(j.x2 - j.x1, j.y2 - j.y1) / 7));
-          for (let i = 0; i < k; i++) {
-            const a = i / k, b = (i + 0.85) / k;
-            cap5(j.x1 + (j.x2 - j.x1) * a, j.y1 + (j.y2 - j.y1) * a, z + (i % 2 ? 0.02 : -0.02), j.x1 + (j.x2 - j.x1) * b, j.y1 + (j.y2 - j.y1) * b, z, 0.035);
-          }
-        } else cap5(j.x1, j.y1, z, j.x2, j.y2, z, op.join === "=" || op.join === "=med" ? 0.085 : op.join === "⋈" ? 0.07 : 0.03);
-      }
-      for (const rg of L2.rings) {
-        if (rg.kind !== "ring" && rg.kind !== "ringOpen") continue;
-        const span = rg.kind === "ring" ? Math.PI * 2 : rg.span, a0 = rg.kind === "ring" ? 0 : rg.start, k = 40;
-        for (let i = 0; i < k; i++) {
-          const a = a0 + span * i / k, b = a0 + span * (i + 1) / k;
-          cap5(rg.x + Math.cos(a) * rg.R, rg.y + Math.sin(a) * rg.R, 0.06, rg.x + Math.cos(b) * rg.R, rg.y + Math.sin(b) * rg.R, 0.06, 0.06);
-        }
-      }
-      for (const g of L2.groups) {
-        if (g.node.setting !== "chn") continue;
-        const b = g.bbox;
-        cap5(b.x0 - 6, b.y0 - 3, 0.12, b.x1 + 6, b.y0 - 3, 0.12, 0.07);
-        cap5(b.x0 - 6, b.y1 + 3, 0.12, b.x1 + 6, b.y1 + 3, 0.12, 0.07);
-      }
-      if (u.anchor === "↥") {
-        const cx2 = 0, cy2 = L2.bbox.y0 - 18, R = 9;
-        for (let i = 0; i < 16; i++) {
-          const a = i / 16 * Math.PI * 2, b = (i + 1) / 16 * Math.PI * 2;
-          caps.push([[(cx2 + Math.sin(a) * R * 0.7) * S, -(cy2 - Math.cos(a) * R) * S, 0.08, 0.05], [(cx2 + Math.sin(b) * R * 0.7) * S, -(cy2 - Math.cos(b) * R) * S, 0.08, 0]]);
-        }
+    for (const j of L2.joins) {
+      const op = j.op || {};
+      if (op.kind !== "join") continue;
+      const a = [j.x1 * S, -j.y1 * S], b = [j.x2 * S, -j.y2 * S];
+      const z = Math.min(zOf(...a), zOf(...b));
+      if (op.join === "~") out.tubes.push({ a: [...a, z], b: [...b, z], r: 0.03, chain: true });
+      else out.tubes.push({ a: [...a, z], b: [...b, z], r: op.join === "=" || op.join === "=med" ? 0.07 : op.join === "⋈" ? 0.06 : 0.028 });
+      if (op.join === "=med" && op.via && out.gems.length < MAXI) {
+        const st2 = { id: null, mat: op.via, color: null, cut: "bea", orient: { flip: "↑", axis: null, tremble: false }, setting: "wir" };
+        out.gems.push(gemOf(st2, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 7 * S, opts2, z - 7 * S * 1.08));
       }
     }
-    const bb = L2.bbox;
-    const pad = 22 * S;
-    const plate = opts2.view === "stone" ? [-2.2, -2.2, 2.2, 2.2] : [bb.x0 * S - pad, -bb.y1 * S - pad, bb.x1 * S + pad, -bb.y0 * S + pad];
-    const gr = GROUNDC[u.frame.ground] || GROUNDC.none;
-    const size = Math.max(plate[2] - plate[0], plate[3] - plate[1]);
-    return { inst, caps, plate, ground: [...gr[0], gr[1]], metal: hexRGB({ Au: "#d9a93a", Ag: "#c8ccd2", Pt: "#b8bcc0", Cu: "#c98a5a", Ni: "#3a3a40", El: "#d6c27a" }[u.frame.metal]), size, center: [(plate[0] + plate[2]) / 2, (plate[1] + plate[3]) / 2], animated: inst.some((i) => i.kind[3] || i.absB[3] === 1) };
+    for (const rg of L2.rings) {
+      if (rg.kind !== "ring" && rg.kind !== "ringOpen") continue;
+      out.tori.push({ x: rg.x * S, y: -rg.y * S, z: 0.06, R: rg.R * S, tube: 0.05, arc: rg.kind === "ring" ? Math.PI * 2 : rg.span, start: rg.kind === "ring" ? 0 : -(rg.start + rg.span) });
+    }
+    for (const g of L2.groups) {
+      if (g.node.setting !== "chn") continue;
+      const b = g.bbox;
+      for (const yy of [b.y0 - 3, b.y1 + 3]) out.boxes.push({ x: (b.x0 + b.x1) / 2 * S, y: -yy * S, z: 0.11, w: (b.x1 - b.x0 + 12) * S, h: 0.1, d: 0.2 });
+    }
+    for (const d of L2.dividers) {
+      const len = Math.hypot(d.x2 - d.x1, d.y2 - d.y1) * S;
+      out.boxes.push({ x: (d.x1 + d.x2) / 2 * S, y: -(d.y1 + d.y2) / 2 * S, z: 0.04, w: d.x1 === d.x2 ? 0.09 : len, h: d.x1 === d.x2 ? len : 0.09, d: 0.08 });
+    }
+    for (const ins of L2.insets) out.shields.push({ x0: ins.bbox.x0 * S - 0.25, x1: ins.bbox.x1 * S + 0.25, y0: -ins.bbox.y1 * S - 0.25, y1: -ins.bbox.y0 * S + 0.25 });
+    const bb = L2.bbox, pad = 22 * S;
+    out.plate = [bb.x0 * S - pad, -bb.y1 * S - pad, bb.x1 * S + pad, -bb.y0 * S + pad];
+    if (out.pendant) out.bail = { x: (out.plate[0] + out.plate[2]) / 2, y: -(bb.y0 - 18) * S, R: 9 * S };
+    out.size = Math.max(out.plate[2] - out.plate[0], out.plate[3] - out.plate[1]);
+    out.center = [(out.plate[0] + out.plate[2]) / 2, (out.plate[1] + out.plate[3]) / 2];
+    return out;
   }
-  var cam = { yaw: -0.6, pitch: 0.95, dist: 1 };
+  var R = null;
+  var state2 = null;
+  var t0 = 0;
+  function lin(hex) {
+    return new (T3()).Color(hex).convertSRGBToLinear();
+  }
+  function metalMat(metal) {
+    const THREE = T3();
+    return new THREE.MeshStandardMaterial({ color: lin(METALC[metal] || METALC.Au), metalness: 1, roughness: metal === "Ni" ? 0.45 : 0.22, side: THREE.DoubleSide });
+  }
+  function groundTexture(kind) {
+    const THREE = T3();
+    const c = document.createElement("canvas");
+    c.width = c.height = 256;
+    const g = c.getContext("2d");
+    g.fillStyle = GROUNDC[kind] || "#222";
+    g.fillRect(0, 0, 256, 256);
+    if (kind === "gold") {
+      for (let y = 0; y < 256; y += 4) {
+        g.strokeStyle = `rgba(255,240,200,${0.08 + 0.08 * Math.sin(y * 0.3)})`;
+        g.beginPath();
+        for (let x = 0; x <= 256; x += 8) g.lineTo(x, y + 2 * Math.sin(x * 0.05 + y));
+        g.stroke();
+      }
+    }
+    if (kind === "wood") {
+      for (let y = 0; y < 256; y += 3) {
+        g.strokeStyle = `rgba(30,15,5,${0.15 + 0.15 * Math.sin(y * 0.21)})`;
+        g.beginPath();
+        for (let x = 0; x <= 256; x += 8) g.lineTo(x, y + 6 * Math.sin(x * 0.02 + y * 0.05));
+        g.stroke();
+      }
+    }
+    if (kind === "nacre") {
+      const gr = g.createLinearGradient(0, 0, 256, 256);
+      gr.addColorStop(0, "rgba(255,210,230,0.35)");
+      gr.addColorStop(0.5, "rgba(200,240,235,0.35)");
+      gr.addColorStop(1, "rgba(230,220,255,0.35)");
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 256, 256);
+    }
+    if (kind === "bone") {
+      for (let k = 0; k < 400; k++) {
+        g.fillStyle = "rgba(120,100,60,0.06)";
+        g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 6, 1);
+      }
+    }
+    if (kind === "crystal") {
+      g.strokeStyle = "rgba(255,255,255,0.35)";
+      for (let k = 0; k <= 256; k += 32) {
+        g.beginPath();
+        g.moveTo(k, 0);
+        g.lineTo(k, 256);
+        g.moveTo(0, k);
+        g.lineTo(256, k);
+        g.stroke();
+      }
+    }
+    const tx = new THREE.CanvasTexture(c);
+    tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+    tx.encoding = THREE.sRGBEncoding;
+    return tx;
+  }
+  function textTexture(text, w = 1024, h = 128) {
+    const THREE = T3();
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const g = c.getContext("2d");
+    g.fillStyle = "#d8c48e";
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = "#7a6430";
+    g.lineWidth = 6;
+    g.strokeRect(8, 8, w - 16, h - 16);
+    g.fillStyle = "#3a2c12";
+    g.font = `italic ${h * 0.42}px Spectral, Georgia, serif`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(text, w / 2, h / 2, w * 0.94);
+    const tx = new THREE.CanvasTexture(c);
+    tx.encoding = THREE.sRGBEncoding;
+    return tx;
+  }
+  function tube(a, b, r, mat) {
+    const THREE = T3();
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), len = A.distanceTo(B);
+    const grp = new THREE.Group();
+    const cyl2 = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 14), mat);
+    cyl2.position.copy(A).add(B).multiplyScalar(0.5);
+    cyl2.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+    grp.add(cyl2);
+    for (const P of [A, B]) {
+      const s = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), mat);
+      s.position.copy(P);
+      grp.add(s);
+    }
+    return grp;
+  }
+  function chain(a, b, r, mat) {
+    const THREE = T3();
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), dir = B.clone().sub(A), len = dir.length();
+    dir.normalize();
+    const k = Math.max(2, Math.round(len / 0.12));
+    const grp = new THREE.Group();
+    const geo = new THREE.TorusGeometry(len / k * 0.55, r * 0.55, 8, 18);
+    const side = new THREE.Vector3(0, 0, 1).cross(dir).normalize();
+    for (let i = 0; i < k; i++) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.copy(A).addScaledVector(dir, (i + 0.5) * len / k);
+      const basis = new THREE.Matrix4().makeBasis(dir, i % 2 ? side : new THREE.Vector3(0, 0, 1), i % 2 ? new THREE.Vector3(0, 0, 1) : side.clone().multiplyScalar(-1));
+      m.quaternion.setFromRotationMatrix(basis);
+      m.scale.set(1.25, 1, 1);
+      grp.add(m);
+    }
+    return grp;
+  }
+  function settingMesh(g, mat) {
+    const THREE = T3();
+    const grp = new THREE.Group();
+    const r = g.r, z = g.z;
+    if (g.kind === 9 && g.setting !== "wir") return grp;
+    if (g.setting === "bez" || g.setting === "pav" || g.setting === "chn" || g.setting === "ten" || g.setting === "flu") {
+      const flush = g.setting === "flu";
+      const top = z + r * 0.05, lo = flush ? 4e-3 : Math.max(4e-3, z - r * 0.34), rr = flush ? r * 0.98 : r * 1.08;
+      const prof = [new THREE.Vector2(r * 0.9, top), new THREE.Vector2(rr, top), new THREE.Vector2(rr + r * 0.03, (top + lo) / 2), new THREE.Vector2(rr, lo), new THREE.Vector2(r * 0.6, lo)];
+      const lathe = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), mat);
+      lathe.rotation.x = Math.PI / 2;
+      lathe.position.set(g.x, g.y, 0);
+      grp.add(lathe);
+      if (!flush && lo > 0.02) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.7, lo, 24), mat);
+        post.rotation.x = Math.PI / 2;
+        post.position.set(g.x, g.y, lo / 2);
+        grp.add(post);
+      }
+    } else if (g.setting === "pra") {
+      const gal = new THREE.Mesh(new THREE.TorusGeometry(r * 0.78, r * 0.06, 8, 40), mat);
+      gal.position.set(g.x, g.y, Math.max(0.03, z - r * 0.32));
+      grp.add(gal);
+      for (let k = 0; k < 6; k++) {
+        const a = Math.PI / 6 + k * Math.PI / 3, c = Math.cos(a), s = Math.sin(a);
+        const tip = [g.x + c * r * 0.98, g.y + s * r * 0.98, z + r * 0.1];
+        const mid = [g.x + c * r * 0.8, g.y + s * r * 0.8, z - r * 0.32];
+        const foot = [g.x + c * r * 0.55, g.y + s * r * 0.55, 0];
+        grp.add(tube(tip, mid, r * 0.07, mat));
+        grp.add(tube(mid, foot, r * 0.07, mat));
+        const t = new THREE.Mesh(new THREE.SphereGeometry(r * 0.12, 12, 8), mat);
+        t.position.set(...tip);
+        grp.add(t);
+      }
+    } else if (g.setting === "wir") {
+      for (let k = 0; k < 2; k++) {
+        const w = new THREE.Mesh(new THREE.TorusGeometry(r * 1.02, r * 0.035, 8, 48), mat);
+        w.position.set(g.x, g.y, z);
+        w.rotation.set(k ? 0.5 : -0.5, k ? 0.3 : -0.3, 0);
+        grp.add(w);
+      }
+    }
+    grp.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    return grp;
+  }
+  function gemMesh(g, planes) {
+    const THREE = T3();
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: GEM_VS,
+      fragmentShader: gemFS(planes.count),
+      side: THREE.BackSide,
+      // задние грани куба: камень виден и когда камера внутри куба
+      uniforms: {
+        uInv: { value: new THREE.Matrix4() },
+        uTime: { value: 0 },
+        uKind: { value: new THREE.Vector4(g.kind, 0, 0, 0) },
+        uAbsA: { value: new THREE.Vector4(...g.absA) },
+        uAbsB: { value: new THREE.Vector4(...g.absB) },
+        uOpt: { value: new THREE.Vector4(...g.opt) },
+        uBase: { value: new THREE.Vector3(...g.base) },
+        uPlanes: { value: planes.flat },
+        uStart: { value: planes.start },
+        uCount: { value: planes.counts },
+        uLight: { value: new THREE.Vector3(1, 1, 1) }
+      }
+    });
+    const m = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.6, 2.6), mat);
+    m.position.set(g.x, g.y, g.z);
+    m.scale.setScalar(g.r);
+    m.userData.gem = g;
+    m.onBeforeRender = () => {
+      mat.uniforms.uInv.value.copy(m.matrixWorld).invert();
+    };
+    const proxy = new THREE.Mesh(new THREE.SphereGeometry(0.95, 16, 10), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+    proxy.scale.set(1, 1, g.kind === 9 ? 1 : 0.55);
+    proxy.castShadow = true;
+    m.add(proxy);
+    return m;
+  }
+  function orientGem(m, time) {
+    const THREE = T3();
+    const g = m.userData.gem;
+    const tr = g.tremble ? 0.06 * Math.sin(time * 3.3 + g.x * 7) : 0;
+    const q = new THREE.Matrix4().makeRotationZ(g.axisAngle).multiply(new THREE.Matrix4().makeRotationX(tr));
+    if (g.flip) q.multiply(new THREE.Matrix4().makeRotationX(Math.PI));
+    m.quaternion.setFromRotationMatrix(q);
+  }
+  function shieldShape(s) {
+    const THREE = T3();
+    const sh = new THREE.Shape();
+    const mx = (s.x0 + s.x1) / 2, my = (s.y0 + s.y1) / 2;
+    sh.moveTo(s.x0, s.y1);
+    sh.lineTo(s.x1, s.y1);
+    sh.lineTo(s.x1, my);
+    sh.quadraticCurveTo(s.x1, s.y0, mx, s.y0 - (s.y1 - s.y0) * 0.12);
+    sh.quadraticCurveTo(s.x0, s.y0, s.x0, my);
+    sh.lineTo(s.x0, s.y1);
+    return sh;
+  }
+  function buildThree(sc, opts2) {
+    const THREE = T3();
+    const root = new THREE.Group();
+    const metal = metalMat(sc.metal);
+    const [px0, py0, px1, py1] = sc.plate;
+    if (sc.ground && sc.ground !== "none") {
+      const params = { color: 16777215, map: groundTexture(sc.ground), metalness: 0, roughness: 0.55 };
+      if (sc.ground === "gold") Object.assign(params, { metalness: 1, roughness: 0.42, color: lin("#c99a3e") });
+      if (sc.ground === "mirror") Object.assign(params, { metalness: 1, roughness: 0.04, map: null, color: lin("#dfe4ea") });
+      if (sc.ground === "black") Object.assign(params, { roughness: 0.32 });
+      if (sc.ground === "nacre") Object.assign(params, { roughness: 0.25 });
+      if (sc.ground === "crystal") Object.assign(params, { transparent: true, opacity: 0.45, roughness: 0.05 });
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(px1 - px0, py1 - py0, 0.08), new THREE.MeshStandardMaterial(params));
+      plate.position.set((px0 + px1) / 2, (py0 + py1) / 2, -0.04);
+      plate.receiveShadow = true;
+      root.add(plate);
+      const w = px1 - px0, h = py1 - py0;
+      for (const [x, y, bw, bh] of [[(px0 + px1) / 2, py0, w + 0.06, 0.06], [(px0 + px1) / 2, py1, w + 0.06, 0.06], [px0, (py0 + py1) / 2, 0.06, h], [px1, (py0 + py1) / 2, 0.06, h]]) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.1), metal);
+        b.position.set(x, y, -0.03);
+        b.castShadow = b.receiveShadow = true;
+        root.add(b);
+      }
+    }
+    for (const t of sc.tubes) root.add(t.chain ? chain(t.a, t.b, t.r, metal) : tube(t.a, t.b, t.r, metal));
+    for (const t of sc.tori) {
+      const m = new THREE.Mesh(new THREE.TorusGeometry(t.R, t.tube, 12, 120, t.arc), metal);
+      m.position.set(t.x, t.y, t.z);
+      m.rotation.z = t.start;
+      root.add(m);
+    }
+    for (const b of sc.boxes) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), metal);
+      m.position.set(b.x, b.y, b.z);
+      root.add(m);
+    }
+    for (const s of sc.shields) {
+      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shieldShape(s), { depth: 0.06, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 }), metal);
+      root.add(m);
+    }
+    if (sc.bail) {
+      const bl = new THREE.Mesh(new THREE.TorusGeometry(sc.bail.R * 0.8, 0.05, 12, 40), metal);
+      bl.position.set(sc.bail.x, sc.bail.y, sc.bail.R * 0.6);
+      bl.rotation.x = Math.PI / 2;
+      bl.rotation.y = Math.PI / 2;
+      root.add(bl);
+      root.add(tube([sc.bail.x, py1, 0.03], [sc.bail.x, sc.bail.y - sc.bail.R * 0.2, 0.06], 0.05, metal));
+    }
+    const planes = R.planes;
+    const gems = [];
+    for (const g of sc.gems) {
+      root.add(settingMesh(g, metal));
+      const m = gemMesh(g, planes);
+      gems.push(m);
+      root.add(m);
+    }
+    root.traverse((o) => {
+      if (o.isMesh && !o.userData.gem && o.material && !o.material.isShaderMaterial && o.material.colorWrite !== false) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    const all = new THREE.Group();
+    const pivot = new THREE.Group();
+    if (sc.pendant && sc.bail) {
+      pivot.position.set(sc.bail.x, sc.bail.y, 0);
+      root.position.set(-sc.bail.x, -sc.bail.y, 0);
+    }
+    pivot.add(root);
+    all.add(pivot);
+    if (sc.caseKind) {
+      const m = 0.45, cx2 = (px0 + px1) / 2, cy2 = (py0 + py1) / 2, W = px1 - px0 + 2 * m, H = py1 - py0 + 2 * m;
+      const inner = sc.caseKind === "velvet" ? new THREE.MeshStandardMaterial({ color: lin("#6a1a2a"), roughness: 1 }) : sc.caseKind === "casket" ? new THREE.MeshStandardMaterial({ color: lin("#4a2a14"), roughness: 0.6, map: groundTexture("wood") }) : null;
+      if (inner) {
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.1), inner);
+        bed.position.set(cx2, cy2, -0.14);
+        bed.receiveShadow = true;
+        all.add(bed);
+        const wall = sc.caseKind === "casket" ? inner : new THREE.MeshStandardMaterial({ color: lin("#3a0d16"), roughness: 0.9 });
+        const hgt = sc.caseKind === "casket" ? 0.55 : 0.3;
+        for (const [x, y, bw, bh] of [[cx2, cy2 - H / 2, W + 0.16, 0.16], [cx2, cy2 + H / 2, W + 0.16, 0.16], [cx2 - W / 2, cy2, 0.16, H], [cx2 + W / 2, cy2, 0.16, H]]) {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, hgt), wall);
+          b.position.set(x, y, hgt / 2 - 0.19);
+          b.castShadow = b.receiveShadow = true;
+          all.add(b);
+        }
+        if (sc.caseKind === "casket") {
+          const lock = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.2), metal);
+          lock.position.set(cx2, cy2 - H / 2 - 0.1, 0.12);
+          all.add(lock);
+        }
+      } else {
+        const glass = new THREE.MeshStandardMaterial({ color: 14544639, transparent: true, opacity: 0.12, roughness: 0.02, metalness: 0, depthWrite: false });
+        const hgt = 1.2;
+        const box2 = new THREE.Mesh(new THREE.BoxGeometry(W, H, hgt), glass);
+        box2.position.set(cx2, cy2, hgt / 2 - 0.08);
+        box2.renderOrder = 2;
+        all.add(box2);
+        const base = new THREE.Mesh(new THREE.BoxGeometry(W + 0.1, H + 0.1, 0.08), new THREE.MeshStandardMaterial({ color: lin("#1c1c22"), roughness: 0.4 }));
+        base.position.set(cx2, cy2, -0.12);
+        base.receiveShadow = true;
+        all.add(base);
+      }
+    }
+    if (sc.motto) {
+      const w = Math.min((px1 - px0) * 0.8, 0.16 * sc.motto.length + 0.8), h = w / 8;
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: textTexture("«" + sc.motto + "»"), roughness: 0.45, metalness: 0.6 }));
+      pl.position.set((px0 + px1) / 2, py0 - (sc.caseKind ? 0.24 : h * 0.8), sc.caseKind ? -0.03 : 0.02);
+      pl.rotation.x = 0.5;
+      all.add(pl);
+    }
+    const table = new THREE.Mesh(new THREE.CircleGeometry(sc.size * 3, 64), new THREE.MeshStandardMaterial({ color: lin("#1a1b20"), roughness: 0.85 }));
+    table.position.set(sc.center[0], sc.center[1], sc.caseKind ? -0.2 : -0.09);
+    table.receiveShadow = true;
+    all.add(table);
+    return { all, pivot, gems };
+  }
+  function setupRenderer(cv) {
+    const THREE = T3();
+    const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
+    if (!renderer.capabilities.isWebGL2) {
+      renderer.dispose();
+      return null;
+    }
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const camera = new THREE.PerspectiveCamera(44, 1, 0.01, 400);
+    camera.up.set(0, 0, 1);
+    const controls = new THREE.OrbitControls(camera, cv);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.12;
+    controls.maxPolarAngle = 1.48;
+    controls.minDistance = 0.4;
+    const T2 = planeTable();
+    const planes = { count: T2.planes.length, flat: new Float32Array(T2.planes.flat()), start: T2.start.slice(), counts: T2.count.slice() };
+    const envMat = new THREE.ShaderMaterial({ vertexShader: ENV_VS, fragmentShader: ENV_FS, side: THREE.BackSide, depthWrite: false, uniforms: { uLight: { value: new THREE.Vector3(1, 1, 1) } } });
+    const envScene = new THREE.Scene();
+    envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), envMat));
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 48, 24), envMat);
+    const key = new THREE.DirectionalLight(16777215, 1.6);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.bias = -4e-4;
+    key.shadow.normalBias = 0.01;
+    const fill = new THREE.AmbientLight(16777215, 0.08);
+    R = { renderer, camera, controls, planes, envMat, envScene, pmrem, sky, key, fill, envTex: null, lightKey: null, built: null, scene: null, raf: 0, dirty: true };
+    controls.addEventListener("change", () => {
+      R.dirty = true;
+    });
+    return R;
+  }
+  function applyLight(light) {
+    const THREE = T3();
+    const L2 = LIGHTS[light] || LIGHTS.day;
+    if (R.lightKey === light) return;
+    R.lightKey = light;
+    R.envMat.uniforms.uLight.value.set(...L2);
+    if (R.envTex) R.envTex.dispose();
+    R.envTex = R.pmrem.fromScene(R.envScene, 0.02).texture;
+    R.key.color.setRGB(L2[0], L2[1], L2[2]);
+    R.fill.color.setRGB(L2[0], L2[1], L2[2]);
+    if (R.scene) R.scene.environment = R.envTex;
+  }
   function openVitrine(cv, u, result2, opts2) {
-    canvas = cv;
-    if (!gl) {
-      gl = cv.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
-      if (!gl) return false;
-      const T2 = planeTable();
-      const v = compile(gl.VERTEX_SHADER, VS), f3 = compile(gl.FRAGMENT_SHADER, fs(T2.planes.length));
-      if (!v || !f3) {
-        gl = null;
-        return false;
-      }
-      prog = gl.createProgram();
-      gl.attachShader(prog, v);
-      gl.attachShader(prog, f3);
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-        console.error(gl.getProgramInfoLog(prog));
-        gl = null;
-        return false;
-      }
-      gl.useProgram(prog);
-      const buf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      const loc = gl.getAttribLocation(prog, "p");
-      gl.enableVertexAttribArray(loc);
-      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      for (const n of ["uNC", "uCapA", "uCapB", "uRes", "uTime", "uEye", "uTarget", "uFov", "uLight", "uN", "uPos", "uKind", "uAbsA", "uAbsB", "uOpt", "uBase", "uPlanes", "uStart", "uCount", "uGround", "uPlate", "uMetal"]) uni[n] = gl.getUniformLocation(prog, n);
-      gl.uniform4fv(uni.uPlanes, new Float32Array(T2.planes.flat()));
-      gl.uniform1iv(uni.uStart, new Int32Array(T2.start));
-      gl.uniform1iv(uni.uCount, new Int32Array(T2.count));
-      wireMouse(cv);
+    if (!T3()) return false;
+    if (!R || R.renderer.domElement !== cv) {
+      if (!setupRenderer(cv)) return false;
     }
     t0 = performance.now();
     vitrineUpdate(u, result2, opts2);
@@ -4791,96 +5362,90 @@ void main(){
     return true;
   }
   function vitrineUpdate(u, result2, opts2) {
-    if (!gl) return;
+    if (!R) return;
+    const THREE = T3();
     const view = opts2.view || state2 && state2.view || "piece";
-    state2 = Object.assign({}, opts2, { view, scene: buildScene(u, result2, Object.assign({}, opts2, { view })) });
+    const keepCam = state2 && state2.view === view && !opts2.view;
+    state2 = Object.assign({}, state2 || {}, opts2, { view });
     if (opts2.info) state2.infoEl = opts2.info;
-    const sc = state2.scene;
-    cam.dist = sc.size * (view === "stone" ? 1.3 : 1.25);
-    if (state2.infoEl) state2.infoEl.textContent = view === "stone" ? "Лупа: один камень. Поверните плеохроичный камень осью (↺) или смените свет — цвет изменится по физике." : `Изделие: ${sc.inst.length} камн${sc.inst.length % 10 === 1 && sc.inst.length % 100 !== 11 ? "ень" : sc.inst.length % 10 >= 2 && sc.inst.length % 10 <= 4 && (sc.inst.length % 100 < 10 || sc.inst.length % 100 >= 20) ? "я" : "ей"}${result2.info.stones.length > MAXI ? ` (показаны первые ${MAXI})` : ""}.`;
-    dirty = true;
+    const sc = buildScene(u, result2, Object.assign({}, opts2, { view }));
+    if (R.scene) R.scene.traverse((o) => {
+      if (o.isMesh && o !== R.sky) {
+        o.geometry.dispose();
+        if (o.material.map) o.material.map.dispose();
+        o.material.dispose();
+      }
+    });
+    const scene = new THREE.Scene();
+    scene.add(R.sky, R.key, R.key.target, R.fill);
+    R.scene = scene;
+    applyLight(state2.light);
+    scene.environment = R.envTex;
+    R.built = buildThree(sc, opts2);
+    scene.add(R.built.all);
+    R.sc = sc;
+    const c = sc.center, s = sc.size;
+    R.key.position.set(c[0] - 0.5 * s * 2, c[1] + 0.4 * s * 2, 0.8 * s * 2);
+    R.key.target.position.set(c[0], c[1], 0);
+    const sh = R.key.shadow.camera;
+    sh.left = -s;
+    sh.right = s;
+    sh.top = s;
+    sh.bottom = -s;
+    sh.near = 0.01;
+    sh.far = s * 6;
+    sh.updateProjectionMatrix();
+    if (!keepCam) {
+      const d = s * (view === "stone" ? 1.3 : 1.25), yaw = -0.6, pitch = 0.95;
+      R.camera.position.set(c[0] + Math.cos(yaw) * Math.cos(pitch) * d, c[1] + Math.sin(yaw) * Math.cos(pitch) * d, Math.sin(pitch) * d);
+      R.controls.target.set(c[0], c[1], 0.2);
+      R.controls.maxDistance = s * 5;
+      R.controls.update();
+    }
+    R.animated = sc.pendant || sc.gems.some((g) => g.tremble || g.absB[3] === 1);
+    const n = sc.gems.length;
+    if (state2.infoEl) state2.infoEl.textContent = view === "stone" ? "Лупа: один камень. Поверните плеохроичный камень осью (↺) или смените свет — цвет изменится по физике." : `Изделие: ${n} камн${n % 10 === 1 && n % 100 !== 11 ? "ень" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "я" : "ей"}${result2.info.stones.length > MAXI ? ` (показаны первые ${MAXI})` : ""}${sc.pendant ? "; подвеска покачивается на ушке" : ""}.`;
+    R.dirty = true;
   }
   function closeVitrine() {
-    cancelAnimationFrame(raf);
-    raf = 0;
+    if (R) {
+      cancelAnimationFrame(R.raf);
+      R.raf = 0;
+    }
   }
   function loop() {
-    cancelAnimationFrame(raf);
+    cancelAnimationFrame(R.raf);
     const frame = () => {
-      raf = requestAnimationFrame(frame);
-      if (!state2 || !canvas.isConnected || canvas.closest("[hidden]")) return;
-      if (!dirty && !state2.scene.animated) return;
+      R.raf = requestAnimationFrame(frame);
+      const cv = R.renderer.domElement;
+      if (!state2 || !cv.isConnected || cv.closest("[hidden]")) return;
+      R.controls.update();
+      if (!R.dirty && !R.animated) return;
       draw();
-      dirty = false;
+      R.dirty = false;
     };
-    raf = requestAnimationFrame(frame);
+    R.raf = requestAnimationFrame(frame);
   }
   function draw() {
-    const sc = state2.scene;
+    const cv = R.renderer.domElement;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const w = Math.max(2, Math.floor(canvas.clientWidth * dpr * 0.75)), h = Math.max(2, Math.floor(canvas.clientHeight * dpr * 0.75));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
+    const w = Math.max(2, cv.clientWidth), h = Math.max(2, cv.clientHeight);
+    R.renderer.setPixelRatio(dpr);
+    const size = R.renderer.getSize(new (T3()).Vector2());
+    if (size.x !== w || size.y !== h) {
+      R.renderer.setSize(w, h, false);
+      R.camera.aspect = w / h;
+      R.camera.updateProjectionMatrix();
     }
-    gl.viewport(0, 0, w, h);
-    const n = sc.inst.length;
-    const pack = (k, len) => {
-      const a = new Float32Array(MAXI * len);
-      sc.inst.forEach((it, i) => a.set(it[k], i * len));
-      return a;
-    };
-    gl.uniform2f(uni.uRes, w, h);
-    gl.uniform1f(uni.uTime, (performance.now() - t0) / 1e3);
-    const c = sc.center;
-    const eye = [c[0] + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist, c[1] + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist, Math.sin(cam.pitch) * cam.dist];
-    gl.uniform3fv(uni.uEye, eye);
-    gl.uniform3fv(uni.uTarget, [c[0], c[1], 0.2]);
-    gl.uniform1f(uni.uFov, 0.8);
-    gl.uniform3fv(uni.uLight, LIGHTS[state2.light] || LIGHTS.day);
-    gl.uniform1i(uni.uN, n);
-    gl.uniform4fv(uni.uPos, pack("pos", 4));
-    gl.uniform4fv(uni.uKind, pack("kind", 4));
-    gl.uniform4fv(uni.uAbsA, pack("absA", 4));
-    gl.uniform4fv(uni.uAbsB, pack("absB", 4));
-    gl.uniform4fv(uni.uOpt, pack("opt", 4));
-    gl.uniform4fv(uni.uBase, pack("base", 4));
-    gl.uniform4fv(uni.uGround, sc.ground);
-    gl.uniform4fv(uni.uPlate, sc.plate);
-    gl.uniform3fv(uni.uMetal, sc.metal);
-    const ca = new Float32Array(MAXC * 4), cb = new Float32Array(MAXC * 4);
-    sc.caps.forEach((c2, i) => {
-      ca.set(c2[0], i * 4);
-      cb.set(c2[1], i * 4);
-    });
-    gl.uniform1i(uni.uNC, sc.caps.length);
-    gl.uniform4fv(uni.uCapA, ca);
-    gl.uniform4fv(uni.uCapB, cb);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-  }
-  function wireMouse(cv) {
-    let drag = null;
-    cv.addEventListener("pointerdown", (e) => {
-      drag = { x: e.clientX, y: e.clientY };
-      cv.setPointerCapture(e.pointerId);
-      cv.style.cursor = "grabbing";
-    });
-    cv.addEventListener("pointermove", (e) => {
-      if (!drag) return;
-      cam.yaw -= (e.clientX - drag.x) * 8e-3;
-      cam.pitch = Math.max(0.12, Math.min(1.52, cam.pitch + (e.clientY - drag.y) * 6e-3));
-      drag = { x: e.clientX, y: e.clientY };
-      dirty = true;
-    });
-    cv.addEventListener("pointerup", () => {
-      drag = null;
-      cv.style.cursor = "grab";
-    });
-    cv.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      cam.dist *= Math.exp(e.deltaY * 1e-3);
-      dirty = true;
-    }, { passive: false });
+    const time = (performance.now() - t0) / 1e3;
+    const L2 = LIGHTS[state2.light] || LIGHTS.day;
+    for (const m of R.built.gems) {
+      orientGem(m, time);
+      m.material.uniforms.uTime.value = time;
+      m.material.uniforms.uLight.value.set(...L2);
+    }
+    if (R.sc.pendant) R.built.pivot.rotation.x = 0.05 * Math.sin(time * 2.1);
+    R.renderer.render(R.scene, R.camera);
   }
 
   // src/ui/main.js
@@ -4894,6 +5459,9 @@ void main(){
   var trayQuery = "";
   var idiomMode = {};
   var apoOpened = {};
+  var riddle = null;
+  var score = { ok: 0, all: 0 };
+  var buildRiddle = null;
   function opts() {
     return { theme: state.theme, light: state.light };
   }
@@ -4934,19 +5502,40 @@ void main(){
     }
     if (state.note) idiom += `<div class="draftnote">${esc(state.note)}</div>`;
     $("#idiomBox").innerHTML = idiom;
+    renderRiddleBar();
     $("#undoBtn").disabled = !state.past.length;
     $("#redoBtn").disabled = !state.future.length;
+  }
+  function renderRiddleBar() {
+    const bar2 = $("#riddleBar");
+    if (!buildRiddle) {
+      bar2.hidden = true;
+      return;
+    }
+    bar2.hidden = false;
+    const solved = checkBuild(buildRiddle, result.translation);
+    bar2.className = "riddle-bar" + (solved ? " solved" : "");
+    bar2.innerHTML = `<b>Загадка:</b> соберите изделие, которое скажет «${esc(buildRiddle.ps[buildRiddle.answer].translation)}» ` + (solved ? '<span class="ok">— получилось!</span> <button class="mini" data-rdone="1">к загадкам</button>' : '<button class="mini" data-rdone="0">сдаться</button>');
+    if (solved && !buildRiddle.counted) {
+      buildRiddle.counted = true;
+      score.ok++;
+      score.all++;
+    }
   }
   function renderMode() {
     const m = $("#" + mode);
     if (mode === "dict") m.innerHTML = dictHTML(opts());
     if (mode === "samples") m.innerHTML = samplesHTML(opts(), idiomMode);
     if (mode === "apo") m.innerHTML = apoHTML(opts(), apoOpened);
+    if (mode === "riddles") {
+      if (!riddle) riddle = newRiddle();
+      m.innerHTML = riddlesHTML(riddle, score, opts());
+    }
   }
   function setMode(m) {
     mode = m;
     $$(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === m)));
-    ["bench", "dict", "samples", "apo"].forEach((id) => {
+    ["bench", "dict", "samples", "apo", "riddles"].forEach((id) => {
       $("#" + id).hidden = id !== m;
     });
     if (m !== "bench") renderMode();
@@ -4963,8 +5552,8 @@ void main(){
     const h = id ? find(state.ast, id) : null;
     if (h && h.node.type === "stone") return edit((u) => setMaterial(u, id, mat), id);
     if (h && h.node.type === "gap") return edit((u) => fillGap(u, id, mat));
-    const st = makeStone(mat);
-    edit((u) => insertAfter(u, null, st), st.id);
+    const st2 = makeStone(mat);
+    edit((u) => insertAfter(u, null, st2), st2.id);
   }
   function badTargets(mat) {
     const bad = /* @__PURE__ */ new Set();
@@ -5057,7 +5646,7 @@ void main(){
     $("#frameBar").addEventListener("change", (e) => {
       const k = e.target.dataset.frame;
       if (!k) return;
-      const v = e.target.value || null;
+      const v = k === "motto" ? e.target.value.replace(/"/g, "'").trim() || null : e.target.value || null;
       if (k === "anchor") edit((u) => setAnchor(u, v));
       else if (k === "terminator") edit((u) => setTerminator(u, v));
       else edit((u) => setFrame(u, { [k]: v }));
@@ -5090,21 +5679,23 @@ void main(){
       if (d.grank !== void 0) edit((u) => setNode(u, d.grank, { rank: t.value === "" ? null : +t.value }));
       if (d.ringopen) edit((u) => setNode(u, d.ringopen, { open: t.value === "1" }));
       if (d.pave) edit((u) => setPaveCount(u, d.pave, +t.value));
+      if (d.counter) edit((u) => setNode(u, d.counter, { counter: t.checked }));
     });
     $("#structBar").addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (!b) return;
       if (b.dataset.addgap) edit((u) => addGap(u, b.dataset.addgap));
       if (b.dataset.addray) {
-        const st = makeStone("CRY", { rank: 2, setting: "pra" });
+        const st2 = makeStone("CRY", { rank: 2, setting: "pra" });
         edit((u) => {
           const v = clone(u);
           const h = find(v, b.dataset.addray);
-          h.node.rays.push(st);
+          h.node.rays.push(st2);
           return v;
-        }, st.id);
+        }, st2.id);
       }
       if (b.dataset.act === "add") act("add");
+      if (b.dataset.marshal !== void 0) edit((u) => b.dataset.marshal ? marshal(u, b.dataset.marshal) : unmarshal(u), null);
     });
     $("#tree").addEventListener("click", (e) => {
       const n = e.target.closest(".tnode");
@@ -5182,6 +5773,48 @@ void main(){
         }
         return;
       }
+      const rk = e.target.closest("[data-rkind]");
+      if (rk) {
+        riddle = newRiddle(rk.dataset.rkind);
+        renderMode();
+        return;
+      }
+      const ra = e.target.closest("[data-rans]");
+      if (ra && riddle && riddle.chosen == null) {
+        riddle.chosen = +ra.dataset.rans;
+        score.all++;
+        if (riddle.chosen === riddle.answer) score.ok++;
+        renderMode();
+        return;
+      }
+      if (e.target.closest("[data-rnext]")) {
+        riddle = newRiddle(riddle && riddle.kind);
+        renderMode();
+        return;
+      }
+      if (e.target.closest("[data-rshow]")) {
+        riddle.shown = true;
+        renderMode();
+        return;
+      }
+      if (e.target.closest("[data-rbuild]")) {
+        buildRiddle = riddle;
+        loadText("⟦GROUND: nacre; METAL: Au⟧ CRY.fac{bez}", { note: null });
+        setMode("bench");
+        return;
+      }
+      const rdn = e.target.closest("[data-rdone]");
+      if (rdn) {
+        if (rdn.dataset.rdone === "0" && !buildRiddle.counted) {
+          score.all++;
+          buildRiddle.counted = true;
+        }
+        buildRiddle = null;
+        riddle = newRiddle("build");
+        renderBench();
+        setMode("riddles");
+        return;
+      }
       const o = e.target.closest("[data-open]");
       if (o) {
         apoOpened[o.dataset.open] = true;
@@ -5198,12 +5831,12 @@ void main(){
       if (c) {
         e.preventDefault();
         const mat = c.dataset.mat, color = c.dataset.color;
-        const st = makeStone(mat, color ? { color } : {});
+        const st2 = makeStone(mat, color ? { color } : {});
         setMode("bench");
         if (state.selected) {
           putMaterial(mat);
           if (color) edit((u) => setStone(u, state.selected, { color }));
-        } else edit((u) => insertAfter(u, null, st), st.id);
+        } else edit((u) => insertAfter(u, null, st2), st2.id);
       }
     });
     document.addEventListener("keydown", (e) => {
@@ -5265,8 +5898,8 @@ void main(){
         if (id) edit((u) => addCadence(u, id, "RUB"));
         break;
       case "add": {
-        const st = makeStone("CRY");
-        edit((u) => insertAfter(u, id ? idForWrap(id) : null, st), st.id);
+        const st2 = makeStone("CRY");
+        edit((u) => insertAfter(u, id ? idForWrap(id) : null, st2), st2.id);
         break;
       }
     }
@@ -5318,7 +5951,7 @@ void main(){
   function start() {
     state.theme = loadPref("theme", "night");
     state.light = loadPref("light", "day");
-    $("#ver").textContent = "Camena 1.1";
+    $("#ver").textContent = "Camena 1.2";
     wire();
     renderTray();
     onChange(renderAll);

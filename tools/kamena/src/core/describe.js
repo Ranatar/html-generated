@@ -3,7 +3,7 @@
 // Опись говорит, что лежит на верстаке, а не что сказано.
 
 import { LEX } from '../data/lexicon.js';
-import { CUTS, SETTINGS, METALS, GROUNDS, ITEMS, WEAR, MELODIES } from '../data/grammar.js';
+import { CUTS, SETTINGS, METALS, GROUNDS, ITEMS, WEAR, MELODIES, CASES } from '../data/grammar.js';
 import { analyze } from './analyze.js';
 
 const JOIN_WORD = { '=': 'пайкой', '~': 'на цепочке', '-': 'на проволоке', '⋈': 'на шарнире' };
@@ -14,11 +14,13 @@ export function describe(u, info = analyze(u)) {
   head.push(`${GROUNDS[f.ground].describe}, ${METALS[f.metal].describe}`);
   if (f.item) head.push(ITEMS[f.item].name);
   if (f.wear) head.push('носится ' + WEAR[f.wear].name);
+  if (f.case) head.push(CASES[f.case].describe);
   if (u.anchor === '↥') head.push('ушком вверх');
   if (u.anchor === '⟐') head.push('от замка');
   let s = head.join('; ') + '. ' + cap(nodeText(u.body, info)) + '.';
   if (u.terminator === '!') s += ' Внизу — капля.';
   if (u.terminator === '⟐') s += ' В конце — замок.';
+  if (f.motto) s += ` На обороте гравировка: «${f.motto}».`;
   return s.replace(/\s+/g, ' ').replace(/ ,/g, ',');
 }
 
@@ -42,7 +44,12 @@ function nodeText(n, info) {
     case 'gap': t = 'пустой крапан'; break;
     case 'pave': t = `поле паве из ${n.n}: ${stoneDescribe(n.stone, info)}`; break;
     case 'rosette': t = `в центре ${nodeText(n.center, info)}; вокруг лучами — ${n.rays.map(r => nodeText(r, info)).join('; ')}`; break;
-    case 'axial': t = `по оси: слева ${nodeText(n.a, info)}; в средине ${nodeText(n.m, info)}; справа ${nodeText(n.b, info)}`; break;
+    case 'axial': t = `по оси${n.counter ? ' с переменой цветов' : ''}: слева ${nodeText(n.a, info)}; в средине ${nodeText(n.m, info)}; справа ${nodeText(n.b, info)}`; break;
+    case 'marshal':
+      if (n.mode === 'impale') t = `рассечено надвое: слева — ${nodeText(n.parts[0], info)}; справа — ${nodeText(n.parts[1], info)}`;
+      else if (n.mode === 'quarter') t = `четверочастно: ${n.parts.map((p, k) => `${['в первой', 'во второй', 'в третьей', 'в четвёртой'][k]} четверти — ${nodeText(p, info)}`).join('; ')}`;
+      else t = `${nodeText(n.parts[0], info)}; поверх — щиток претензии: ${nodeText(n.parts[1], info)}`;
+      break;
     case 'ring': t = (n.open ? 'разомкнутым кольцом: ' : 'замкнутым кольцом: ') + seqText(n.seq, info); break;
     case 'seq': {
       const pre = { line: 'в ряд: ', stack: 'снизу вверх: ', spiral: 'спиралью: ' }[n.geo];

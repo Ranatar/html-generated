@@ -1,7 +1,7 @@
 // Разбор линейной записи Камены 1.1 (§5.5) рекурсивным спуском.
 // Результат: { ast, errors }. Ошибки разбора привязаны к позиции в тексте: { at, end, msg }.
 
-import { GROUNDS, GROUND_SYNONYMS, METALS, ITEMS, WEAR, CUTS, SETTINGS, MELODIES } from '../data/grammar.js';
+import { GROUNDS, GROUND_SYNONYMS, METALS, ITEMS, WEAR, CUTS, SETTINGS, MELODIES, CASES } from '../data/grammar.js';
 
 const GEO_OPS = { '·': 'line', '⇑': 'stack', '↝': 'spiral' };
 const JOIN_OPS = ['=', '~', '-', '⋈'];
@@ -53,26 +53,59 @@ class Parser {
       // замок в начале строки — якорь; в конце — терминатор
       this.i += 1; anchor = '⟐';
     }
-    const body = this.seq(false);
+    const body = this.text();
     let terminator = null;
     if (this.eat('⟐')) terminator = '⟐';
     else if (this.eat('!')) terminator = '!';
     this.ws();
     if (this.i < this.s.length) this.fail('лишний текст после высказывания', this.i, this.s.length);
-    return { type: 'utterance', frame, anchor, body: unwrap(body), terminator, span: [start, this.i] };
+    return { type: 'utterance', frame, anchor, body, terminator, span: [start, this.i] };
+  }
+
+  // Уровень текста (§5.7, с версии 1.2): одно высказывание или сочетание нескольких.
+  text() {
+    this.ws();
+    const start = this.i;
+    if (this.eat('⊞{')) {
+      const parts = [unwrap(this.seq(false))];
+      for (let k = 0; k < 3; k++) { this.expect(';', '«;» между четвертями'); parts.push(unwrap(this.seq(false))); }
+      this.expect('}', '«}» в конце четверочастия');
+      return { type: 'marshal', id: newId(), mode: 'quarter', parts, span: [start, this.i] };
+    }
+    const a = unwrap(this.seq(false));
+    if (this.eat('‖')) {
+      const b = unwrap(this.seq(false));
+      return { type: 'marshal', id: newId(), mode: 'impale', parts: [a, b], span: [start, this.i] };
+    }
+    if (this.eat('⊡(')) {
+      const b = unwrap(this.seq(false));
+      this.expect(')', '«)» в конце щитка претензии');
+      return { type: 'marshal', id: newId(), mode: 'pretence', parts: [a, b], span: [start, this.i] };
+    }
+    return a;
   }
 
   frame() {
     this.ws();
     const at = this.i;
     if (!this.eat('⟦')) this.fail('высказывание начинается с рамки ⟦GROUND: …; METAL: …⟧');
-    const frame = { ground: null, metal: null, item: null, wear: null };
+    const frame = { ground: null, metal: null, item: null, wear: null, motto: null, case: null };
     for (;;) {
       const key = this.word(/^[A-Za-z]+/);
       if (!key) this.fail('ожидался ключ рамки: GROUND, METAL, ITEM или WEAR');
       this.expect(':', '«:» после ключа рамки');
       this.ws();
       const vAt = this.i;
+      if (key.toUpperCase() === 'MOTTO') {
+        if (!this.eat('"')) this.fail('девиз пишется в кавычках: MOTTO: "текст"');
+        const end = this.s.indexOf('"', this.i);
+        if (end < 0) this.fail('нет закрывающей кавычки девиза', vAt, this.s.length);
+        frame.motto = this.s.slice(this.i, end);
+        this.i = end + 1;
+        if (this.eat(';')) continue;
+        if (this.eat('⟧')) break;
+        this.fail('ожидалось «;» или «⟧»');
+      }
       const val = this.word(/^(crystal-plate|[A-Za-z]+|—|-)/);
       if (!val) this.fail('ожидалось значение ключа ' + key);
       const K = key.toUpperCase();
@@ -86,6 +119,9 @@ class Parser {
       } else if (K === 'ITEM') {
         if (!ITEMS[val]) this.fail(`неизвестное изделие «${val}»`, vAt, this.i);
         frame.item = val;
+      } else if (K === 'CASE') {
+        if (!CASES[val]) this.fail(`неизвестный футляр «${val}»`, vAt, this.i);
+        frame.case = val;
       } else if (K === 'WEAR') {
         if (!WEAR[val]) this.fail(`неизвестное место ношения «${val}»`, vAt, this.i);
         frame.wear = val;
@@ -187,7 +223,8 @@ class Parser {
       const m = this.seq(false); this.bar();
       const b = this.seq(false);
       this.expect(']', '«]» в конце оси');
-      return { type: 'axial', id: newId(), a: unwrap(a), m: unwrap(m), b: unwrap(b), span: [start, this.i] };
+      const counter = this.s[this.i] === '⇄' ? (this.i++, true) : false;
+      return { type: 'axial', id: newId(), a: unwrap(a), m: unwrap(m), b: unwrap(b), counter, span: [start, this.i] };
     }
     if (c === '◯' || c === '◡') {
       this.i++;

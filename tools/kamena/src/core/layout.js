@@ -12,7 +12,7 @@ const PHI = 0.618;
 export function rankScale(rank) { return Math.max(0.3, Math.pow(PHI, Math.max(0, (rank || 1) - 1)) * (rank > 1 ? 0.92 : 1)); }
 
 export function layout(u, info = analyze(u)) {
-  const L = { stones: [], gaps: [], joins: [], groups: [], rings: [], paves: [] };
+  const L = { stones: [], gaps: [], joins: [], groups: [], rings: [], paves: [], dividers: [], insets: [], counters: [] };
   const res = place(u.body, 1, info, L, 0);
   shift(res, -cx(res.bbox), -cy(res.bbox));
   L.bbox = res.bbox;
@@ -48,19 +48,36 @@ function place(n, scale, info, L, depth) {
     }
     case 'rosette': {
       const c = place(n.center, scale, info, L, depth + 1);
-      const rays = n.rays.map(ray => place(ray, scale * rankScale(info.effRank.get(ray.id) || ownRankOf(ray) || 2), info, L, depth + 1));
+      const rankOf = (ray) => info.effRank.get(ray.id) || ownRankOf(ray) || 2;
+      const rays = n.rays.map(ray => place(ray, scale * rankScale(rankOf(ray)), info, L, depth + 1));
       const rc = half(c.bbox);
-      const rmax = Math.max(...rays.map(x => half(x.bbox)));
-      const k = rays.length;
-      // радиус кольца лучей: не меньше центра + зазор, и так, чтобы соседние лучи не касались
-      const R = Math.max(rc + GAP * 2.2 + rmax, k > 1 ? (rmax * 2 + GAP) / (2 * Math.sin(Math.PI / k)) : 0);
-      const start = -Math.PI / 2 - (k % 2 === 0 ? Math.PI / k : 0);
-      rays.forEach((ray, i) => {
-        const a = start + i * 2 * Math.PI / k;
-        shift(ray, Math.cos(a) * R - cx(ray.bbox), Math.sin(a) * R - cy(ray.bbox));
+      // лучи разного ранга ложатся на разные орбиты: младшие (больший номер ранга) — ближе к центру
+      const orbitRanks = [...new Set(n.rays.map(rankOf))].sort((a, b) => b - a);
+      let inner = rc + GAP * 1.6, R = 0, ext = rc;
+      const orbits = orbitRanks.map(rk => ({ rk, idx: n.rays.map((r, i) => (rankOf(r) === rk ? i : -1)).filter(i => i >= 0) }));
+      orbits.forEach((ob, oi) => {
+        const k = ob.idx.length;
+        const rmax = Math.max(...ob.idx.map(i => half(rays[i].bbox)));
+        const Ro = Math.max(inner + rmax, k > 1 ? (rmax * 2 + GAP) / (2 * Math.sin(Math.PI / k)) : 0);
+        ob.R = Ro; ob.k = k;
+        inner = Ro + rmax + GAP * 1.4;
+        ext = Math.max(ext, Ro + rmax);
+        R = Ro;
       });
+      // внешняя орбита — как прежде; каждая внутренняя сдвинута на полшага от следующей внешней
+      let base = null;
+      for (let oi = orbits.length - 1; oi >= 0; oi--) {
+        const ob = orbits[oi];
+        const step = 2 * Math.PI / ob.k;
+        const start = base == null ? -Math.PI / 2 - (ob.k % 2 === 0 ? Math.PI / ob.k : 0) : base + Math.PI / ob.k;
+        base = start;
+        ob.idx.forEach((ri, j) => {
+          const a = start + j * step;
+          shift(rays[ri], Math.cos(a) * ob.R - cx(rays[ri].bbox), Math.sin(a) * ob.R - cy(rays[ri].bbox));
+          for (const m of rays[ri].members) if (m.st && m.st.cut === 'raw') m.rot = a * 180 / Math.PI + 90;
+        });
+      }
       shift(c, -cx(c.bbox), -cy(c.bbox));
-      const ext = R + rmax;
       const out = { bbox: { x0: -ext, y0: -ext, x1: ext, y1: ext }, members: c.members.concat(...rays.map(x => x.members)), anchor: c.anchor };
       L.rings.push({ kind: 'rosette', node: n, x: 0, y: 0, R, member: out });
       out.members.push(L.rings[L.rings.length - 1]);
@@ -73,9 +90,36 @@ function place(n, scale, info, L, depth) {
       const xs = [-(w[1] / 2 + GAP * 1.6 + half0 / 2), 0, (w[1] / 2 + GAP * 1.6 + half0 / 2)];
       parts.forEach((p, i) => shift(p, xs[i] - cx(p.bbox), -cy(p.bbox)));
       for (let i = 0; i < 2; i++) { const j = Object.assign({ op: { kind: 'axis' } }, edgeLine(parts[i], parts[i + 1])); L.joins.push(j); parts[i].members.push(j); }
+      if (n.counter) {
+        const k = { x1: cx(parts[0].bbox), y1: parts[0].bbox.y0 - 6, x2: cx(parts[2].bbox), y2: parts[2].bbox.y0 - 6, peak: Math.min(parts[0].bbox.y0, parts[1].bbox.y0, parts[2].bbox.y0) - 26 };
+        L.counters.push(k); parts[0].members.push(k);
+      }
       const out = merge(parts);
+      if (n.counter) out.bbox.y0 = Math.min(out.bbox.y0, L.counters[L.counters.length - 1].peak - 16);
       out.anchor = parts[1].anchor;
       return withCadence(n, out, scale, info, L, depth);
+    }
+    case 'marshal': {
+      const parts = n.parts.map((p, k) => place(p, n.mode === 'pretence' && k === 1 ? scale * 0.5 : scale, info, L, depth + 1));
+      if (n.mode === 'impale') {
+        const g = GAP * 3;
+        shift(parts[0], -parts[0].bbox.x1 - g / 2, -cy(parts[0].bbox));
+        shift(parts[1], -parts[1].bbox.x0 + g / 2, -cy(parts[1].bbox));
+        const h = Math.max(parts[0].bbox.y1 - parts[0].bbox.y0, parts[1].bbox.y1 - parts[1].bbox.y0) / 2 + GAP;
+        const d = { x1: 0, y1: -h, x2: 0, y2: h }; L.dividers.push(d);
+      } else if (n.mode === 'quarter') {
+        const w = Math.max(...parts.map(p => p.bbox.x1 - p.bbox.x0)) + GAP * 3, h = Math.max(...parts.map(p => p.bbox.y1 - p.bbox.y0)) + GAP * 3;
+        parts.forEach((p, k) => shift(p, (k % 2 ? w / 2 : -w / 2) - cx(p.bbox), (k < 2 ? -h / 2 : h / 2) - cy(p.bbox)));
+        L.dividers.push({ x1: 0, y1: -h, x2: 0, y2: h }, { x1: -w, y1: 0, x2: w, y2: 0 });
+      } else {
+        shift(parts[0], -cx(parts[0].bbox), -cy(parts[0].bbox));
+        const ih = parts[1].bbox.y1 - parts[1].bbox.y0;
+        shift(parts[1], -cx(parts[1].bbox), parts[0].bbox.y1 - ih * 0.35 - cy(parts[1].bbox));
+        const ins = { node: n.parts[1], bbox: Object.assign({}, parts[1].bbox), x: 0, y: 0 }; L.insets.push(ins); parts[1].members.push(ins);
+      }
+      const out = merge(parts);
+      out.anchor = parts[0].anchor;
+      return out;
     }
     case 'ring': {
       const items = n.seq.items.map(it => place(it, scale * rankScale(info.effRank.get(it.id) || 1) / rankScale(minRank(n.seq, info)), info, L, depth + 1));

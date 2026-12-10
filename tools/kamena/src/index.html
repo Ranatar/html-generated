@@ -16,6 +16,7 @@
     <button role="tab" data-mode="dict">Словарь</button>
     <button role="tab" data-mode="samples">Образцы</button>
     <button role="tab" data-mode="apo">Апофатика</button>
+    <button role="tab" data-mode="riddles">Загадки</button>
   </nav>
   <div class="top-tools">
     <div class="seg" role="group" aria-label="Свет">
@@ -45,6 +46,7 @@
 
   <section class="center">
     <div class="frame-bar" id="frameBar"></div>
+    <div class="riddle-bar" id="riddleBar" hidden></div>
     <div class="board" id="board"><div class="piece" id="piece"></div></div>
     <div class="struct-bar" id="structBar"></div>
     <details class="tree" id="treeBox"><summary>Дерево структуры</summary><div id="tree"></div></details>
@@ -78,6 +80,7 @@
 <main id="dict" class="mode doc" hidden></main>
 <main id="samples" class="mode doc" hidden></main>
 <main id="apo" class="mode doc" hidden></main>
+<main id="riddles" class="mode doc" hidden></main>
 
 <div id="vitrine" class="vitrine" hidden>
   <div class="vit-head"><h2>Витрина</h2><span id="vitInfo"></span><button id="vitClose" class="tool">✕</button></div>
@@ -94,7 +97,7 @@
     <h2>Как читать изделие</h2>
     <p>Камена — язык, в котором словоформа — камень. Вид минерала — корень, цвет — огласовка, огранка — часть речи, оправа — падеж, металл — наклонение, подложка — модальный мир, геометрия — синтаксис. Что нельзя собрать механически, того язык не может сказать.</p>
     <p>Справа — паспорт: <b>опись</b> (что лежит), <b>глосс</b> (поморфемно), <b>подстрочник</b> (что сказано). Замечания четырёх уровней: <span class="lv lv-assemble">не собирается</span> <span class="lv lv-grammar">не читается</span> <span class="lv lv-apophatic">апофатика</span> <span class="lv lv-marked">маркировано</span>.</p>
-    <p>Спецификация — <a href="https://github.com/Ranatar/Synthesises-of-concepts/blob/main/essays/kamena.md" target="_blank" rel="noopener">Camena 1.1</a>. Ctrl+Z / Ctrl+Y — отмена и повтор; Delete — убрать выбранный камень; ← → — переставить.</p>
+    <p>Спецификация — <a href="https://github.com/Ranatar/Synthesises-of-concepts/blob/main/essays/kamena.md" target="_blank" rel="noopener">Camena 1.2</a>. Ctrl+Z / Ctrl+Y — отмена и повтор; Delete — убрать выбранный камень; ← → — переставить.</p>
     <div id="abbr" class="abbr"></div>
   </div>
 </div>

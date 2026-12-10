@@ -124,7 +124,7 @@ function randomUtterance(r) {
     if (k <= 1) return stone();
     if (k === 2) return '(' + seq(d + 1) + ')' + (r() < 0.5 ? '{chn}' : '') + (r() < 0.5 ? '[2]' : '');
     if (k === 3) return stone() + ' ⊙ {' + [node(d + 1), node(d + 1)].join(', ') + '}';
-    if (k === 4) return '[' + node(d + 1) + ' ∣ ' + node(d + 1) + ' ∣ ' + node(d + 1) + ']';
+    if (k === 4) return '[' + node(d + 1) + ' ∣ ' + node(d + 1) + ' ∣ ' + node(d + 1) + ']' + (r() < 0.4 ? '⇄' : '');
     if (k === 5) { const open = r() < 0.5; return (open ? '◡[' : '◯[') + seq(d + 1, open) + ']'; }
     return '▦(' + stone() + '×' + (2 + Math.floor(r() * 9)) + ')';
   };
@@ -135,8 +135,11 @@ function randomUtterance(r) {
     for (let k = 1; k < n; k++) parts.push(pick([g, g, '=', '~', '-', '⋈', '=·CRY·']), ring && r() < 0.2 ? '__' : node(d));
     return parts.join(' ');
   };
-  const frame = `⟦GROUND: ${pick(['gold', 'black', 'nacre', 'crystal', 'none', 'wood', 'bone', 'mirror'])}; METAL: ${pick(['Au', 'Ag', 'Pt', 'Cu', 'Ni', 'El'])}⟧`;
-  return frame + (r() < 0.3 ? ' ↥' : '') + ' ' + seq(0) + (r() < 0.2 ? ' !' : '');
+  const frame = `⟦GROUND: ${pick(['gold', 'black', 'nacre', 'crystal', 'none', 'wood', 'bone', 'mirror'])}; METAL: ${pick(['Au', 'Ag', 'Pt', 'Cu', 'Ni', 'El'])}` +
+    (r() < 0.15 ? '; MOTTO: "Всё течёт"' : '') + (r() < 0.15 ? '; CASE: ' + pick(['velvet', 'casket', 'vitrine']) : '') + '⟧';
+  const m = r();
+  const text = m < 0.08 ? seq(0) + ' ‖ ' + seq(1) : m < 0.14 ? '⊞{' + [seq(1), seq(1), seq(1), seq(1)].join(' ; ') + '}' : m < 0.2 ? seq(0) + ' ⊡(' + seq(1) + ')' : seq(0);
+  return frame + (r() < 0.3 ? ' ↥' : '') + ' ' + text + (r() < 0.2 ? ' !' : '');
 }
 
 test('круговой тест: parse(serialize(x)) ≡ x на 500 случайных изделиях', () => {
@@ -156,4 +159,20 @@ test('круговой тест: parse(serialize(x)) ≡ x на 500 случай
     ok++;
   }
   assert.equal(ok, 500);
+});
+
+test('Камена 1.2: хиазм, сочетание высказываний, девиз и футляр', () => {
+  const a = processText('⟦GROUND: nacre; METAL: Au; MOTTO: "Всё течёт"; CASE: velvet⟧ [SAP.fac{bez}[2] ∣ DIA.bri{bez}[1] ∣ RUB.fac{bez}[2]]⇄');
+  assert.deepEqual(a.errors, []);
+  assert.equal(a.reading.gloss[0].gloss, 'закон.vita-ПРЕД-ОПРЕД-ХИАЗМ');
+  assert.match(a.translation, /На обороте: «Всё течёт»/);
+  assert.equal(a.reading.pragmatics.keeping, 'сокровенное: для одного, хранимое');
+  const same = processText('⟦GROUND: nacre; METAL: Au⟧ [SAP.fac{bez}[2] ∣ DIA.bri{bez}[1] ∣ AQU.fac{bez}[2]]⇄');
+  assert.ok(same.issues.some(i => i.code === 'counter-same'));
+  const imp = processText('⟦GROUND: gold; METAL: Au⟧ ◯[DIA.bri{pra}[1]] ‖ ◯[RUB.bri{pra}[1]]');
+  assert.equal(imp.ast.body.type, 'marshal'); assert.match(imp.translation, /в союзе с этим/);
+  const q = processText('⟦GROUND: black; METAL: Ag⟧ ⊞{ONX.cab{bez}[1] ; PER.cab{bez}[1] ; AMB.cab{bez}[1] ; JET.cab{bez}[1]}');
+  assert.match(q.translation, /наследуя/);
+  const p = processText('⟦GROUND: gold; METAL: Au⟧ SAP.stp{bez}[1] ⊙ {RUB.fac{pra}[2], EME.fac{pra}[2]} ⊡(CAR.int{flu}[1])');
+  assert.match(p.translation, /притязая на «слово»/);
 });

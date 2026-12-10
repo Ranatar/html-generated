@@ -13,6 +13,7 @@
   "devDependencies": {
     "esbuild": "^0.24.0",
     "eslint": "^8.57.0",
-    "eslint-plugin-compat": "^4.2.0"
+    "eslint-plugin-compat": "^4.2.0",
+    "three": "^0.128.0"
   }
 }

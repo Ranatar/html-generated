@@ -110,6 +110,14 @@ export function validate(u, info = analyze(u)) {
     if (!idiom) add('marked', 'cadence-no-idiom', 'Каденционный знак при неидиоматической композиции: различать нечего', [st.id], '§9.6');
   }
 
+  // перемена цветов без различия мелодий (§5.6)
+  for (const c of info.constructions) {
+    if (c.kind !== 'axial' || !c.node.counter) continue;
+    const ha = headStones(c.node.a, info)[0], hb = headStones(c.node.b, info)[0];
+    const ma = ha && (ha.color || (LEX[ha.mat] && LEX[ha.mat].melody)), mb = hb && (hb.color || (LEX[hb.mat] && LEX[hb.mat].melody));
+    if (ma && ma === mb) add('marked', 'counter-same', 'Перемена цветов без различия: у краёв оси одна мелодия, хиазм ничего не меняет', [ha.id, hb.id], '§5.6');
+  }
+
   const order = { assemble: 0, grammar: 1, apophatic: 2, marked: 3 };
   out.sort((a, b) => order[a.level] - order[b.level]);
   return out;

@@ -19,6 +19,7 @@ export function translate(u, opts = {}) {
   s = cap(s);
   const question = /\?$/.test(s);
   if (!question) s += (u.terminator === '!' || u.frame.metal === 'Cu') ? '!' : '.';
+  if (u.frame.motto) s += ` На обороте: «${u.frame.motto}».`;
   return s.replace(/\s+/g, ' ').replace(/ ,/g, ',');
 }
 
@@ -38,7 +39,16 @@ function T(n, kase, ctx) {
     case 'gap': t = 'что?'; break;
     case 'pave': t = 'множество — ' + word(n.stone, 'nom', ctx); break;
     case 'rosette': t = `${T(n.center, 'nom', ctx)} — это ${listAnd(n.rays.map(r => T(r, 'nom', ctx)))}`; break;
-    case 'axial': t = `${T(n.a, 'nom', ctx)} и ${T(n.b, 'nom', ctx)}, примирённые в ${T(n.m, 'prep', ctx)}`; break;
+    case 'axial':
+      t = n.counter
+        ? `${T(n.a, 'nom', ctx)}, обернувшись подобием ${T(n.b, 'gen', ctx)}, и ${T(n.b, 'nom', ctx)}, обернувшись подобием ${T(n.a, 'gen', ctx)}, примиряются в ${T(n.m, 'prep', ctx)}`
+        : `${T(n.a, 'nom', ctx)} и ${T(n.b, 'nom', ctx)}, примирённые в ${T(n.m, 'prep', ctx)}`;
+      break;
+    case 'marshal':
+      if (n.mode === 'impale') t = `${T(n.parts[0], 'nom', ctx)}; и в союзе с этим — ${T(n.parts[1], 'nom', ctx)}`;
+      else if (n.mode === 'quarter') t = `${T(n.parts[0], 'nom', ctx)} — наследуя ${T(n.parts[1], 'acc', ctx)}, ${T(n.parts[2], 'acc', ctx)} и ${T(n.parts[3], 'acc', ctx)}`;
+      else t = `${T(n.parts[0], 'nom', ctx)} — притязая на «${T(n.parts[1], 'nom', ctx)}»`;
+      break;
     case 'ring': t = ringText(n, ctx); break;
     case 'seq': t = seqText(n, kase, ctx); break;
     default: t = '';
@@ -150,7 +160,7 @@ function ringText(r, ctx) {
     }
     return parts.join(', ') + ' — и круг не замкнут';
   }
-  if (items.length === 1) return T(items[0], 'nom', ctx) + ', замкнутое в круг';
+  if (items.length === 1) return T(items[0], 'nom', ctx) + ' в замкнутом круге';
   const firstMat = items[0].type === 'stone' ? items[0].mat : null;
   const lastMat = items[items.length - 1].type === 'stone' ? items[items.length - 1].mat : null;
   let t = '';

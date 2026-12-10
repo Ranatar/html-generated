@@ -80,8 +80,9 @@ export function stoneSVG(st, x, y, r, opts) {
   const P = palette(st, opts);
   const uid = opts.uid();
   const eng = opts.theme === 'engraving';
-  const mel = melodyOf(st) || (lexeme(st, opts).axis ? 'irid' : 'wht');
-  const fill = (c) => eng ? `url(#${opts.hatch || 'kn-h'}-${MELODIES[mel] ? MELODIES[mel].hatch : 'none'})` : c;
+  // без лексикализованной мелодии: александрит штрихуется по свету, полихромный турмалин — двойной штриховкой
+  const mel = melodyOf(st) || (st.mat === 'ALX' ? ((opts.light === 'lamp' || opts.light === 'candle') ? 'red' : 'grn') : st.mat === 'TUW' ? 'tuw' : 'irid');
+  const fill = (c) => eng ? `url(#${opts.hatch || 'kn-h'}-${MELODIES[mel] ? MELODIES[mel].hatch : mel === 'tuw' ? 'split' : 'none'})` : c;
   const line = eng ? '#1a1410' : (e && e.optic === 'opaque' && P.base < '#606060' ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.82)');
   const lw = f(Math.max(0.6, r * 0.035));
   const flip = st.orient.flip === '↓';
@@ -95,7 +96,7 @@ export function stoneSVG(st, x, y, r, opts) {
   if (opts.flags && opts.flags.apophatic) cls.push('kn-sag');
   if (opts.selected) cls.push('kn-sel');
 
-  out.push(`<g class="${cls.join(' ')}" data-id="${st.id}" transform="translate(${f(x)},${f(y)})">`);
+  out.push(`<g class="${cls.join(' ')}" data-id="${st.id}" transform="translate(${f(x)},${f(y)})${opts.rot ? ` rotate(${f(opts.rot)})` : ''}">`);
   out.push(`<g class="kn-body">`);
   const outline = outlinePath(st, r);
   defs.push(`<clipPath id="${clip}"><path d="${outline}"/></clipPath>`);
@@ -288,7 +289,16 @@ export function hatchDefs(prefix = 'kn-h') {
     P('dots', `<circle cx="3" cy="3" r="0.8" fill="#1a1410"/>`),
     P('none', ''),
     P('vertical-dots', `<path d="M1.5,0V6" ${s}/><circle cx="4.5" cy="3" r="0.7" fill="#1a1410"/>`),
-    P('vertical-sparse', `<path d="M3,0V10" ${s}/>`, 10, 10),
+    P('vertical-dashed', `<path d="M3,0V2.2M3,3.6V6" ${s}/>`),
+    P('split', `<path d="M0,0L6,6M-3,3L3,9M3,-3L9,3" ${s}/><path d="M1.5,0V1.5M4.5,3V4.5" ${s}/>`),
+    P('crosses', `<path d="M2,3H4M3,2V4" stroke="#1a1410" stroke-width="0.6"/>`),
+    P('dots-sparse', `<circle cx="5" cy="5" r="0.8" fill="#1a1410"/>`, 10, 10),
+    P('copper', `<path d="M1.5,0V2M4.5,3V5" ${s}/><circle cx="1.5" cy="4.2" r="0.55" fill="#1a1410"/><circle cx="4.5" cy="1.2" r="0.55" fill="#1a1410"/>`),
+    P('grid-dots', `<path d="M3,0V6M0,3H6" ${s}/><circle cx="0.8" cy="0.8" r="0.55" fill="#1a1410"/>`),
+    P('nacre', `<path d="M0,5Q2.5,3 5,5T10,5" fill="none" ${s}/>`, 10, 10),
+    P('crystal', `<path d="M0,0L2,2M5,5L7,7" ${s}/>`, 10, 10),
+    P('bone', `<path d="M1,5H4" ${s}/>`, 10, 10),
+    P('mirror', `<path d="M0,3H10M0,4.4H10" stroke="#1a1410" stroke-width="0.45"/>`, 10, 10),
     P('diag-cross', `<path d="M0,0L6,6M6,0L0,6" ${s}/>`),
     P('horizontal-dots', `<path d="M0,1.5H6" ${s}/><circle cx="3" cy="4.5" r="0.7" fill="#1a1410"/>`),
     P('wavy', `<path d="M0,3Q1.5,1 3,3T6,3" fill="none" ${s}/>`),

@@ -1,7 +1,7 @@
 // Чтение высказывания по алгоритму §10.5: восемь шагов, поморфемный глосс, прагматика.
 
 import { LEX, FAMILIES } from '../data/lexicon.js';
-import { CUTS, SETTINGS, METALS, GROUNDS, ITEMS, WEAR, JOINS, MELODIES, GEOMETRIES, DIALECTS, LUSTER_REGISTER } from '../data/grammar.js';
+import { CUTS, SETTINGS, METALS, GROUNDS, ITEMS, WEAR, JOINS, MELODIES, GEOMETRIES, DIALECTS, LUSTER_REGISTER, CASES, MARSHAL } from '../data/grammar.js';
 import { analyze } from './analyze.js';
 import { matchIdiom } from './idiom.js';
 
@@ -42,7 +42,9 @@ export function read(u, opts = {}) {
   steps.push({ n: 1, title: 'Рамка', ids: [],
     text: `Подложка — ${G.name}: ${G.world}. Металл — ${M.name}: наклонение ${M.mood}, залог ${M.voice}.` +
       (f.item ? ` Изделие — ${ITEMS[f.item].name}: ${ITEMS[f.item].illoc}.` : '') +
-      (f.wear ? ` Носится ${WEAR[f.wear].name}: ${WEAR[f.wear].meaning}.` : '') });
+      (f.wear ? ` Носится ${WEAR[f.wear].name}: ${WEAR[f.wear].meaning}.` : '') +
+      (f.case ? ` Хранится: ${CASES[f.case].name} — ${CASES[f.case].meaning}.` : '') +
+      (f.motto ? ` На обороте гравирован девиз «${f.motto}» — словесная речь рядом с каменной.` : '') });
 
   // 2. Якорь
   const hasStack = info.constructions.some(c => c.kind === 'stack');
@@ -62,7 +64,8 @@ export function read(u, opts = {}) {
   // 4. Геометрия
   const kinds = info.constructions.map(c => c.kind);
   const geoText = kinds.length
-    ? [...new Set(kinds)].map(k => `${GEOMETRIES[k].name} — ${GEOMETRIES[k].construction}`).join('; ') + '.'
+    ? [...new Set(kinds)].map(k => MARSHAL[k] ? `уровень текста: ${MARSHAL[k].name} — ${MARSHAL[k].meaning}` : `${GEOMETRIES[k].name} — ${GEOMETRIES[k].construction}`).join('; ') + '.' +
+      (info.constructions.some(c => c.kind === 'axial' && c.node.counter) ? ' Ось с переменой цветов: хиазм — каждый край читается в огласовке другого.' : '')
     : 'Одиночный камень: высказывание из одного слова.';
   steps.push({ n: 4, title: 'Геометрия', ids: [], text: cap(geoText) });
 
@@ -119,13 +122,22 @@ function cadenceOwner(st) {
 export function glossStone(rec, info, opts, u) {
   const s = rec.stone, L = lexeme(s, opts);
   const parts = [L.gloss];
-  const mel = s.color ? MELODIES[s.color].melody : null;
+  let mel = s.color ? MELODIES[s.color].melody : null;
+  // хиазм: корень края оси читается в огласовке противоположного края (§5.6)
+  let chiasm = false;
+  if (rec.ctx.axial && rec.ctx.axial.counter) {
+    const other = rec.ctx.side === 'a' ? rec.ctx.axial.b : rec.ctx.axial.a;
+    const os = other && other.type === 'stone' ? other : null;
+    const om = os && (os.color || (LEX[os.mat] && LEX[os.mat].melody));
+    if (om) { mel = MELODIES[om].melody; chiasm = true; }
+  }
   if (mel) parts[0] += '.' + mel;
   parts.push(CUTS[s.cut].gloss);
   parts.push(SETTINGS[s.setting].gloss);
   if (s.orient.flip === '↓') parts.push('ИРОН');
   if (s.orient.tremble) parts.push('ПОТ');
   if (s.orient.axis) parts.push('↺' + s.orient.axis);
+  if (chiasm) parts.push('ХИАЗМ');
   // повтор вида: цикл, анафора, итератив
   const idx = info.stones.indexOf(rec);
   const earlier = info.stones.slice(0, idx).find(r => r.stone.mat === s.mat && r.ctx.role !== 'cadence');
@@ -199,6 +211,9 @@ export function pragmatics(u, info, opts = {}) {
   for (const s of stones) { const d = LEX[s.mat] && LEX[s.mat].dialect; if (d) dcnt[d] = (dcnt[d] || 0) + 1; }
   const dtop = Object.entries(dcnt).sort((a, b) => b[1] - a[1])[0];
   return {
+    keeping: f.case ? CASES[f.case].meaning : (f.wear ? 'носится ' + WEAR[f.wear].name : 'носится'),
+    motto: f.motto || null,
+    text: u.body.type === 'marshal' ? MARSHAL[u.body.mode].name + ': ' + MARSHAL[u.body.mode].meaning : null,
     persons: [...persons].map(p => typeof p === 'number' ? p + '-е лицо' : p),
     time, mood, voice: M.voice, illocution: ill, register,
     dialect: dtop ? DIALECTS[dtop[0]].name + ' (' + DIALECTS[dtop[0]].note + ')' : '—',
