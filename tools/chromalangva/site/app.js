@@ -227,8 +227,8 @@
   }
   var cmaxCache = /* @__PURE__ */ new Map();
   function maxChroma(L, h) {
-    const key = Math.round(L * 1e3) + ":" + Math.round(h * 10);
-    if (cmaxCache.has(key)) return cmaxCache.get(key);
+    const key2 = Math.round(L * 1e3) + ":" + Math.round(h * 10);
+    if (cmaxCache.has(key2)) return cmaxCache.get(key2);
     let lo = 0, hi = 0.5;
     if (L <= 0 || L >= 1) return 0;
     for (let i = 0; i < 40; i++) {
@@ -236,7 +236,7 @@
       if (inGamutLin(oklabToLinRgb(oklchToOklab([L, mid, h])))) lo = mid;
       else hi = mid;
     }
-    cmaxCache.set(key, lo);
+    cmaxCache.set(key2, lo);
     return lo;
   }
   var JND = 0.02;
@@ -248,12 +248,12 @@
     let lo = 0, hi = C;
     while (hi - lo > 1e-4) {
       const mid = (lo + hi) / 2;
-      const lab = oklchToOklab([L, mid, h]);
-      if (inGamutLin(oklabToLinRgb(lab))) {
+      const lab2 = oklchToOklab([L, mid, h]);
+      if (inGamutLin(oklabToLinRgb(lab2))) {
         lo = mid;
         continue;
       }
-      if (deltaE(clip([L, mid, h]), lab) < JND) lo = mid;
+      if (deltaE(clip([L, mid, h]), lab2) < JND) lo = mid;
       else hi = mid;
     }
     return [L, lo, h];
@@ -267,10 +267,10 @@
     deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
     tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [4733e-6, 0.691367, 0.3039]]
   };
-  function simulateOklab(lab, kind) {
-    if (!kind) return lab;
+  function simulateOklab(lab2, kind) {
+    if (!kind) return lab2;
     const m = CVD[kind];
-    const rgb = oklabToLinRgb(lab).map((v) => Math.min(1, Math.max(0, v)));
+    const rgb = oklabToLinRgb(lab2).map((v) => Math.min(1, Math.max(0, v)));
     const out = m.map((row) => Math.min(1, Math.max(0, row[0] * rgb[0] + row[1] * rgb[1] + row[2] * rgb[2])));
     return linRgbToOklab(out);
   }
@@ -348,6 +348,7 @@
     const { L } = layerLC(id);
     return [L, rowCmax(id, L), stemHue(id, step)];
   }
+  var layerLab = (id, step = 1) => oklchToOklab(layerLch(id, step));
   var achroByCode = (code) => ACHRO.find((a) => a.code === code);
 
   // src/core/lexicon.js
@@ -479,7 +480,16 @@
   var ORDER = [...WORDS.map((w) => w[0]), ...DERIVED.map((w) => w[0])];
   var ALL = ORDER.map((id) => LEX.get(id));
   var base = (b) => b.root + (b.step > 1 ? "^" + b.step : "");
+  var layerText = (l) => l.kind === "bnd" ? base(l.from) + ">" + base(l.to) : l.tone || l.type || base(l);
+  function canon(w) {
+    const s = base(w.body) + "." + w.sil + w.layers.map((l) => " +" + l.kind + ":" + layerText(l)).join("");
+    return w.fused && w.fused.length ? [s, ...w.fused.map(canon)].join(" & ") : s;
+  }
   var layerKey = (l) => l.kind + ":" + (l.kind === "bnd" ? base(l.from) + ">" + base(l.to) : l.tone || l.type || (l.root === "vio" ? base(l) : l.root));
+  function key(w) {
+    const own = w.body.root + "." + w.sil + "|" + w.layers.map(layerKey).sort().join(",");
+    return w.fused && w.fused.length ? own + "&" + w.fused.map(key).join("&") : own;
+  }
   function specMerges() {
     const simple = ALL.filter((w) => !(w.fused && w.fused.length));
     const group = (f) => {
@@ -1475,12 +1485,30 @@
     if (d < THRESHOLDS.sure) return "disputed";
     return "distinct";
   }
+  var MARK = { neutralized: "—", disputed: "±", distinct: "+" };
   var neighbours = (i) => [(i + 7) % 8, (i + 1) % 8];
   function categoryDistance(id, row, mod) {
     const i = ROOTS.findIndex((r) => r.id === id);
     const me = bodyLab(id, 1, row, mod);
     return Math.min(...neighbours(i).map((j) => deltaE(me, bodyLab(ROOTS[j].id, 1, row, mod))));
   }
+  function modalitySteps(id, row) {
+    return MODS.slice(1).map((m, k) => deltaE(bodyLab(id, 1, row, MODS[k]), bodyLab(id, 1, row, m)));
+  }
+  function stemInBody(id, row, mod) {
+    const p = bodyLab(id, 1, row, mod);
+    return Math.min(deltaE(p, bodyLab(id, 2, row, mod)), deltaE(p, bodyLab(id, 3, row, mod)));
+  }
+  function cvdPairs(kind, labOf, limit) {
+    const labs = ROOTS.map((r) => simulateOklab(labOf(r.id), kind));
+    const out = [];
+    for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) {
+      const d = deltaE(labs[i], labs[j]);
+      if (d < limit) out.push({ a: ROOTS[i].id, b: ROOTS[j].id, d });
+    }
+    return out;
+  }
+  var cvdBodies = (kind) => cvdPairs(kind, (id) => bodyLab(id, 1, "neu", "re"), THRESHOLDS.sure);
 
   // src/core/index.js
   var CAT = Object.fromEntries(ROOTS.map((r) => [r.id, r.cat]));
@@ -1499,16 +1527,16 @@
     const out = [];
     for (const f of r.fields) {
       if (!f.word || !f.category) continue;
-      const name = lemma(f.word);
+      const name2 = lemma(f.word);
       const v = verdict(categoryDistance(f.category, f.row, f.mod));
-      if (v === "neutralized") out.push({ level: "unreadable", field: f.id, text: `«${name}»: в клетке «${ROW_WORD[f.row]}, ${MOD_WORD[f.mod]}» категория (${CAT[f.category]}) глазом не различима` });
-      else if (v === "disputed") out.push({ level: "disputed", field: f.id, text: `«${name}»: категория в этой клетке различима лишь рядом с соседями` });
-      if (["pot", "opt", "dub"].includes(f.mod) && !(r.frame && r.frame.tune)) out.push({ level: "disputed", field: f.id, text: `«${name}»: модальность (${MOD_WORD[f.mod]}) на ненастроенном листе читается только регистрово` });
+      if (v === "neutralized") out.push({ level: "unreadable", field: f.id, text: `«${name2}»: в клетке «${ROW_WORD[f.row]}, ${MOD_WORD[f.mod]}» категория (${CAT[f.category]}) глазом не различима` });
+      else if (v === "disputed") out.push({ level: "disputed", field: f.id, text: `«${name2}»: категория в этой клетке различима лишь рядом с соседями` });
+      if (["pot", "opt", "dub"].includes(f.mod) && !(r.frame && r.frame.tune)) out.push({ level: "disputed", field: f.id, text: `«${name2}»: модальность (${MOD_WORD[f.mod]}) на ненастроенном листе читается только регистрово` });
       if (f.spec !== "bsc" && f.node.lex.kind === "word") {
         const m = merges()[f.spec].get(f.node.lex.id);
-        if (m && m.length) out.push({ level: "unreadable", field: f.id, text: `«${name}» в ${f.spec === "cte" ? "сути" : "облике"} сливается с: ${m.map((id) => lemma(lookup(id))).join(", ")}` });
+        if (m && m.length) out.push({ level: "unreadable", field: f.id, text: `«${name2}» в ${f.spec === "cte" ? "сути" : "облике"} сливается с: ${m.map((id) => lemma(lookup(id))).join(", ")}` });
       }
-      if (f.word.layers.length + (f.tense ? 1 : 0) + (f.negHalo ? 1 : 0) > 4) out.push({ level: "disputed", field: f.id, text: `«${name}»: на поле больше четырёх знаков — читается тяжело` });
+      if (f.word.layers.length + (f.tense ? 1 : 0) + (f.negHalo ? 1 : 0) > 4) out.push({ level: "disputed", field: f.id, text: `«${name2}»: на поле больше четырёх знаков — читается тяжело` });
     }
     return out;
   }
@@ -1854,8 +1882,8 @@
     writeHash();
     emit("redo");
   }
-  function setView(key, val) {
-    state[key] = val;
+  function setView(key2, val) {
+    state[key2] = val;
     emit("view");
   }
   var timer = null;
@@ -2392,8 +2420,8 @@
       out.push(a);
       for (let k = 1; k < 4; k++) {
         const t = k / 4, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
-        const key = `${Math.round(x * 4)}:${Math.round(y * 4)}`;
-        out.push([x + (hash(key) / 4294967296 - 0.5) * amp, y + (hash(key + "y") / 4294967296 - 0.5) * amp]);
+        const key2 = `${Math.round(x * 4)}:${Math.round(y * 4)}`;
+        out.push([x + (hash(key2) / 4294967296 - 0.5) * amp, y + (hash(key2 + "y") / 4294967296 - 0.5) * amp]);
       }
     }
     return out;
@@ -2931,15 +2959,15 @@
   }
   function sprite(cache2, fd, box, s, opt) {
     const anim = animated(fd) && !opt.still;
-    const key = spriteKey(fd, box, s, opt.eye);
-    if (!anim && cache2 && cache2.has(key)) return cache2.get(key);
+    const key2 = spriteKey(fd, box, s, opt.eye);
+    if (!anim && cache2 && cache2.has(key2)) return cache2.get(key2);
     const { w, h } = spriteSize(fd, box);
     const c = makeCanvas(Math.ceil(w * s), Math.ceil(h * s));
     const g = c.getContext("2d");
     g.setTransform(s, 0, 0, s, w * s / 2, h * s / 2);
     drawField(g, fd, box, opt);
     const out = { canvas: c, w, h };
-    if (!anim && cache2) cache2.set(key, out);
+    if (!anim && cache2) cache2.set(key2, out);
     return out;
   }
   function fit(L, W, H, margin = 24) {
@@ -3373,8 +3401,8 @@
         const taken = [];
         for (const f of R.fields) {
           const q = L.fields[f.id], s = toScreen(q.x, q.y + q.hh);
-          const name = f.word ? lemma(f.word) : f.numeral ? String(f.numeral.value) : f.carrier ? f.carrier.text : f.gap ? "?" : f.swatch ? "=" + f.swatch : "";
-          const label = (f.role ? f.role.toUpperCase() + " · " : "") + name;
+          const name2 = f.word ? lemma(f.word) : f.numeral ? String(f.numeral.value) : f.carrier ? f.carrier.text : f.gap ? "?" : f.swatch ? "=" + f.swatch : "";
+          const label = (f.role ? f.role.toUpperCase() + " · " : "") + name2;
           const w = g.measureText(label).width + 8;
           const box = [s.x - w / 2, s.y + 3, s.x + w / 2, s.y + 18];
           if (taken.some((b) => box[0] < b[2] && b[0] < box[2] && box[1] < b[3] && b[1] < box[3])) continue;
@@ -3620,8 +3648,8 @@
   // src/ui/swatch.js
   var memo = /* @__PURE__ */ new Map();
   function swatch(text, px = 24, opt = {}) {
-    const key = text + "|" + px + "|" + (opt.still === false ? "m" : "s") + "|" + (opt.eye || "");
-    let src = memo.get(key);
+    const key2 = text + "|" + px + "|" + (opt.still === false ? "m" : "s") + "|" + (opt.eye || "");
+    let src = memo.get(key2);
     if (!src) {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       src = document.createElement("canvas");
@@ -3636,7 +3664,7 @@
         drawField(g, fd, box, { still: true, eye: opt.eye });
       } catch (e) {
       }
-      memo.set(key, src);
+      memo.set(key2, src);
     }
     const c = document.createElement("canvas");
     c.width = src.width;
@@ -3725,15 +3753,15 @@ ${w.why || ""}`))));
         car.value = "Вена";
         car.className = "car";
         car.title = "надпись носителя";
-        const lab = document.createElement("select");
-        lab.className = "car-l";
+        const lab2 = document.createElement("select");
+        lab2.className = "car-l";
         for (const [v, t] of [["place", "место"], ["being", "лицо"], ["thing", "вещь"]]) {
           const o = document.createElement("option");
           o.value = v;
           o.textContent = t;
-          lab.append(o);
+          lab2.append(o);
         }
-        const cchip = () => chip({ id: `"${car.value.replace(/"/g, "")}"@${lab.value}` }, "носитель", "имя собственное: надпись в белой рамке", `"${car.value.replace(/"/g, "") || "…"}"@${lab.value}`);
+        const cchip = () => chip({ id: `"${car.value.replace(/"/g, "")}"@${lab2.value}` }, "носитель", "имя собственное: надпись в белой рамке", `"${car.value.replace(/"/g, "") || "…"}"@${lab2.value}`);
         let cc = cchip();
         const upd = () => {
           const c2 = cchip();
@@ -3741,8 +3769,8 @@ ${w.why || ""}`))));
           cc = c2;
         };
         car.addEventListener("input", upd);
-        lab.addEventListener("change", upd);
-        num.append(car, lab, cc);
+        lab2.addEventListener("change", upd);
+        num.append(car, lab2, cc);
         const sw = ROOTS.map((r) => chip({ id: "=" + r.id }, "", `образчик цвета: ${r.name}`, "=" + r.id));
         list.append(group("число, вопрос, имя, образчик", [num, ...sw]));
       }
@@ -4014,16 +4042,16 @@ ${w.why || ""}`))));
       }
     }
     const btns = el("div", "btnrow");
-    const mk = (t, f, title) => {
+    const mk2 = (t, f, title) => {
       const b = el("button", null, t);
       b.onclick = f;
       if (title) b.title = title;
       btns.append(b);
     };
-    mk("✕ удалить", () => act2.remove(e.addr), "Удалить поле со всеми его зависимыми (Delete)");
+    mk2("✕ удалить", () => act2.remove(e.addr), "Удалить поле со всеми его зависимыми (Delete)");
     if (e.core && !e.embedded) {
-      mk("| сочинить", () => act2.coordinate(e.line), "Второе ядро в той же строке, через вертикальный шов");
-      mk("＋ строка", () => act2.newline(), "Новое высказывание ниже, через шов");
+      mk2("| сочинить", () => act2.coordinate(e.line), "Второе ядро в той же строке, через вертикальный шов");
+      mk2("＋ строка", () => act2.newline(), "Новое высказывание ниже, через шов");
     }
     host.append(btns);
     host.append(el("p", "hint", "Поменять слово: щёлкните другое в лотке. Перенос поля через границу сектора меняет его роль."));
@@ -4125,10 +4153,10 @@ ${w.why || ""}`))));
         }
         for (const n of all) {
           const li = document.createElement("li");
-          const [name, cls] = LEVEL[n.level] || [n.level, ""];
+          const [name2, cls] = LEVEL[n.level] || [n.level, ""];
           li.className = cls;
           const b = document.createElement("b");
-          b.textContent = name + ": ";
+          b.textContent = name2 + ": ";
           li.append(b, document.createTextNode(n.text));
           if (n.field) {
             li.classList.add("link");
@@ -4380,6 +4408,671 @@ ${w.why || ""}`))));
     }
   ];
 
+  // src/core/lexicography.js
+  var EYES = ["protan", "deutan", "tritan"];
+  var EYE_NAME = { protan: "протаноп", deutan: "дейтераноп", tritan: "тританоп" };
+  var clone3 = (o) => JSON.parse(JSON.stringify(o));
+  var say2 = (w) => lemma(w).replace(/\./g, " ");
+  function checkWord(w) {
+    const problems = [];
+    if (w.layers.length > 3) problems.push(`слоёв ${w.layers.length}: больше трёх поле не читается`);
+    for (const l of w.layers) if (l.kind === "acc" && l.root === w.body.root && w.body.root !== "vio") problems.push("вкладка своего корня неотличима от тела (кроме фиолетового)");
+    const roots = w.layers.filter((l) => l.kind === "acc" || l.kind === "spk").map((l) => l.root + ":" + l.kind);
+    if (new Set(roots).size < roots.length) problems.push("два одинаковых слоя");
+    for (const l of w.layers) if (l.kind === "bnd" && l.from.root !== l.to.root) problems.push("полосы — только внутри одного корня");
+    const k = key(w);
+    const merges2 = ALL.filter((x) => key(x) === k && x.id !== w.id);
+    const near = [];
+    for (const x of ALL) {
+      if (x.id === w.id || x.fused && x.fused.length || x.body.root !== w.body.root) continue;
+      const sameLayers = layerSig(x) === layerSig(w);
+      if (x.sil !== w.sil && sameLayers) near.push({ w: x, by: "силуэт", d: null });
+      else if (x.sil === w.sil && !sameLayers) {
+        const diff = oneLayerDiff(w, x);
+        if (diff) near.push({ w: x, by: diff.how || (diff.pair ? "цвет слоя" : "слой"), d: diff.d, eyes: diff.eyes, pair: diff.pair });
+      }
+    }
+    near.sort((a, b) => (a.d ?? 1) - (b.d ?? 1));
+    return { problems, merges: merges2, near };
+  }
+  var layerSig = (w) => w.layers.map((l) => l.kind + ":" + (l.root || l.tone || l.type || l.from && l.from.root)).sort().join(",");
+  function oneLayerDiff(a, b) {
+    const A = a.layers.map((l) => l.kind + ":" + (l.root || l.tone || l.type)), B = b.layers.map((l) => l.kind + ":" + (l.root || l.tone || l.type));
+    const onlyA = A.filter((x) => !B.includes(x)), onlyB = B.filter((x) => !A.includes(x));
+    if (onlyA.length > 1 || onlyB.length > 1 || !onlyA.length && !onlyB.length) return null;
+    if (onlyA.length === 1 && onlyB.length === 1) {
+      const [ka, ra] = onlyA[0].split(":"), [kb, rb] = onlyB[0].split(":");
+      if (ka !== kb) return { d: null, how: "вид слоя (вкладка ↔ вкрапления)" };
+      if (!ROOTS.some((r) => r.id === ra) || !ROOTS.some((r) => r.id === rb)) return { d: null };
+      const la = layerLab(ra), lb = layerLab(rb);
+      return { d: deltaE(la, lb), eyes: Object.fromEntries(EYES.map((e) => [e, deltaE(simulateOklab(la, e), simulateOklab(lb, e))])), pair: [ra, rb] };
+    }
+    return { d: null };
+  }
+  function wordFromFormula(f, row = "neu") {
+    try {
+      const w = parseFormula(f);
+      w.row = row;
+      w.id = "·новое";
+      w.ru = "новое слово";
+      w.f = f;
+      return { w };
+    } catch (e) {
+      return { error: e.message };
+    }
+  }
+  var RULE_NAME = { ABSTR: "отвлечение", CONCR: "воплощение", AGENT: "деятель", INSTR: "орудие", PLACE: "место", DIM: "умаление", AUG: "усиление", ANT: "противоположное" };
+  function applyRule(w, rule) {
+    const out = RULES[rule](clone3(w));
+    const same = ALL.find((x) => key(x) === key(out));
+    return { w: out, formula: canon(out), same };
+  }
+  function experiments() {
+    const out = [];
+    const merges2 = specMerges();
+    const pairOf = (g, spec) => {
+      let a = g[0], b = g[1];
+      for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) if (g[i].body.step === g[j].body.step) {
+        a = g[i];
+        b = g[j];
+        i = g.length;
+        break;
+      }
+      const row = a.row || "neu";
+      return [`${a.id}.${row}.${spec}`, `${b.id}.${row}.${spec}`, a, b];
+    };
+    const sameStep = (g) => g.some((x, i) => g.some((y, j) => j > i && x.body.step === y.body.step));
+    for (const g of merges2.cte.filter(sameStep).slice(0, 3)) {
+      const [a, b, wa, wb] = pairOf(g, "cte");
+      out.push({ group: "Суть безразлична к форме", a, b, measure: 0, note: `«${say2(wa)}» и «${say2(wb)}» различаются только силуэтом, а у сути силуэта нет` });
+    }
+    for (const g of merges2.csv.filter(sameStep).slice(0, 3)) {
+      const [a, b, wa, wb] = pairOf(g, "csv");
+      out.push({ group: "Облик безразличен к содержанию", a, b, measure: 0, note: `«${say2(wa)}» и «${say2(wb)}» различаются только слоями, а у облика слоёв нет` });
+    }
+    const roots = ROOTS.map((r) => r.id);
+    for (let i = 0; i < 8; i++) {
+      const a = roots[i], b = roots[(i + 1) % 8];
+      for (const row of ["abs", "neu", "con"]) {
+        const d = deltaE(bodyLab(a, 1, row, "irr"), bodyLab(b, 1, row, "irr"));
+        if (d < THRESHOLDS.neutralized && out.filter((x) => x.group === "Ирреалис стирает категорию").length < 4) out.push({ group: "Ирреалис стирает категорию", a: `#(${a}.cir).${row}.irr`, b: `#(${b}.cir).${row}.irr`, measure: d, note: `${ROOTS[i].cat} и ${ROOTS[(i + 1) % 8].cat}: в ирреалисе хрома почти исчезает, тон не держится` });
+      }
+    }
+    for (const id of ["blu", "red"]) out.push({ group: "Ступень тела не различает", a: `#(${id}.cir)`, b: `#(${id}^3.cir)`, measure: stemInBody(id, "neu", "re"), note: "ступени тела стоят у порога: различение доверено силуэту и слоям" });
+    {
+      const MODS2 = ["re", "pot", "opt", "dub", "irr"];
+      const st = modalitySteps("red", "neu");
+      const k = st.indexOf(Math.min(...st));
+      out.push({ group: "Модальность — только при сравнении", a: `fly.${MODS2[k]} { ag: bird }`, b: `fly.${MODS2[k + 1]} { ag: bird }`, measure: st[k], register: true, note: "соседние ступени модальности различимы рядом, но не по памяти: потому камертон" });
+    }
+    for (const e of EYES) for (const p of cvdBodies(e).slice(0, 2)) out.push({ group: `Глаз дихромата: ${EYE_NAME[e]}`, a: `#(${p.a}.cir)`, b: `#(${p.b}.cir)`, eye: e, measure: p.d, note: `${ROOTS.find((r) => r.id === p.a).cat} и ${ROOTS.find((r) => r.id === p.b).cat} для ${EYE_NAME[e]}а почти совпадают` });
+    return out.map((x) => ({ ...x, verdict: x.register && verdict(x.measure) === "distinct" ? "disputed" : verdict(x.measure) }));
+  }
+  function readabilityMap() {
+    return ROOTS.map((r) => ({
+      root: r.id,
+      cat: r.cat,
+      rows: ["abs", "neu", "con"].map((row) => ({ row, cat: ["re", "pot", "opt", "dub", "irr"].map((m) => verdict(categoryDistance(r.id, row, m))), mod: modalitySteps(r.id, row).map(verdict) }))
+    }));
+  }
+
+  // src/core/eyes.js
+  var lab = (lch) => oklchToOklab(toGamutOklch(lch));
+  var name = (f) => f.word ? lemma(f.word).replace(/\./g, " ") : f.numeral ? String(f.numeral.value) : "?";
+  var CAT2 = { red: "процесс", orn: "отношение", yel: "качество", grn: "место", cyn: "коммуникация", blu: "сущность", vio: "время", mag: "аффект" };
+  function eyeReport(R, eye) {
+    const items = [];
+    const fs = R.fields.filter((f) => f.body && f.word);
+    for (let i = 0; i < fs.length; i++) for (let j = i + 1; j < fs.length; j++) {
+      const a = fs[i], b = fs[j];
+      if (a.category === b.category) continue;
+      const d0 = deltaE(lab(a.body), lab(b.body));
+      const d1 = deltaE(simulateOklab(lab(a.body), eye), simulateOklab(lab(b.body), eye));
+      if (d0 >= THRESHOLDS.sure && d1 < THRESHOLDS.sure) items.push({ kind: "bodies", a: a.id, b: b.id, d0, d1, text: `«${name(a)}» (${CAT2[a.category]}) и «${name(b)}» (${CAT2[b.category]}): тела почти одного цвета` });
+    }
+    for (const f of fs) {
+      const B = simulateOklab(lab(f.body), eye);
+      for (const l of f.layers) {
+        if (!l.lch) continue;
+        const d0 = deltaE(lab(f.body), lab(l.lch));
+        const d1 = deltaE(B, simulateOklab(lab(l.lch), eye));
+        if (d0 >= THRESHOLDS.sure && d1 < THRESHOLDS.sure) items.push({ kind: "layer", a: f.id, d0, d1, text: `«${name(f)}»: ${l.kind === "spk" ? "вкрапления" : "вкладка"} (${CAT2[l.root]}) почти не видны на теле` });
+      }
+      if (f.tense) {
+        const d1 = deltaE(B, simulateOklab(lab(f.tense.lch), eye));
+        if (d1 < THRESHOLDS.sure) items.push({ kind: "tense", a: f.id, d0: deltaE(lab(f.body), lab(f.tense.lch)), d1, text: `«${name(f)}»: полоса времени теряется на теле` });
+      }
+    }
+    return items;
+  }
+  function tenseUnder(eye, tenseLch) {
+    const L = Object.fromEntries(Object.entries(tenseLch).map(([k, v]) => [k, simulateOklab(lab(v), eye)]));
+    return { pst_now: deltaE(L.pst, L.now), now_fut: deltaE(L.now, L.fut), pst_fut: deltaE(L.pst, L.fut) };
+  }
+
+  // src/ui/modes.js
+  var el2 = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  var say3 = (w) => lemma(w).replace(/\./g, " ");
+  var ROW_NAME = { abs: "отвлечённая (светлая)", neu: "средняя", con: "вещественная (тёмная)" };
+  var RULES2 = Object.keys(RULE_NAME);
+  var fmt = (d) => d == null ? "—" : d.toFixed(3).replace(".", ",");
+  function sheetCanvas(text, W, H, opt = {}) {
+    const c = el2("canvas", "thumb");
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const P2 = processText(text);
+    const L = P2.errors.length ? null : layout(P2.realized);
+    if (L && opt.autoH) H = Math.min(opt.maxH || 900, Math.max(160, Math.round((W - 24) * (L.bbox.y1 - L.bbox.y0) / (L.bbox.x1 - L.bbox.x0)) + 24));
+    c.width = W * dpr;
+    c.height = H * dpr;
+    c.style.width = W + "px";
+    c.style.height = H + "px";
+    if (!L) return c;
+    const v = fit(L, W, H, opt.margin || 12);
+    v.k = Math.min(v.k, opt.maxK || 1);
+    const bw = L.bbox.x1 - L.bbox.x0, bh = L.bbox.y1 - L.bbox.y0;
+    v.ox = W / 2 - v.k * (L.bbox.x0 + bw / 2);
+    v.oy = H / 2 - v.k * (L.bbox.y0 + bh / 2);
+    drawSheet(c.getContext("2d"), P2.realized, L, { still: true, view: v, dpr, eye: opt.eye, cache: spriteCache() });
+    return c;
+  }
+  function renderDict(host, ctx) {
+    host.innerHTML = "";
+    const wrap2 = el2("div", "dict");
+    const grid = el2("div", "dict-grid");
+    const side = el2("div", "dict-side");
+    wrap2.append(grid, side);
+    host.append(wrap2);
+    const only = ctx.only ? new Set(ctx.only) : null;
+    grid.append(el2("h2", null, only ? "Слова этого листа" : "Словарь: сектор тона × светлота"));
+    grid.append(el2("p", "hint", "Столбец — корень (категория), строка — светлота тела (абстрактность). В клетке слова различаются силуэтом и слоями; щелчок — статья и соседи. Пустые клетки — свободные места языка."));
+    if (only) {
+      const b = el2("button", "mini", "весь словарь");
+      b.onclick = () => renderDict(host, { ...ctx, only: null });
+      grid.append(b);
+    }
+    const t = el2("table", "sector");
+    const hr = el2("tr");
+    hr.append(el2("th"));
+    for (const r of ROOTS) {
+      const th = el2("th");
+      th.append(swatch(`#(${r.id}.cir)`, 18), el2("span", null, " " + r.cat));
+      hr.append(th);
+    }
+    t.append(hr);
+    for (const row of Object.keys(ROWS)) {
+      const tr = el2("tr");
+      tr.append(el2("th", "rowh", ROW_NAME[row]));
+      for (const r of ROOTS) {
+        const td = el2("td");
+        const ws = ALL.filter((w) => w.body.root === r.id && (w.row || "neu") === row && !(w.fused && w.fused.length) && (!only || only.has(w.id)));
+        for (const w of ws) {
+          const b = el2("button", "wbtn");
+          b.title = `${w.id} · ${w.f}`;
+          b.append(swatch(w.id, 26), el2("span", null, say3(w)));
+          b.onclick = () => article(side, w, ctx);
+          td.append(b);
+        }
+        if (!ws.length) td.classList.add("void");
+        tr.append(td);
+      }
+      t.append(tr);
+    }
+    grid.append(t);
+    lexicographer(side, ctx);
+  }
+  function article(side, w, ctx) {
+    side.innerHTML = "";
+    const card = el2("div", "pp-card");
+    const h = el2("div", "insp-title");
+    h.append(swatch(w.id, 72));
+    const tt = el2("div");
+    tt.append(el2("b", null, say3(w)), el2("small", null, w.id + " · " + w.f));
+    h.append(tt);
+    card.append(h);
+    if (w.why) card.append(el2("p", "pp-text", w.why));
+    card.append(el2("p", "pp-text mono", "состав: " + canon(w)));
+    const r = checkWord(w);
+    neighbours2(card, r);
+    const bb = el2("div", "btnrow");
+    const b1 = el2("button", null, "на холст");
+    b1.onclick = () => ctx.toCanvas(w.id);
+    bb.append(b1);
+    const b2 = el2("button", null, "в словообразование");
+    b2.onclick = () => ctx.toDeriv(w.id);
+    bb.append(b2);
+    const b3 = el2("button", null, "в лексикограф");
+    b3.onclick = () => lexicographer(side, ctx, canon(w), w.row);
+    bb.append(b3);
+    card.append(bb);
+    side.append(card);
+  }
+  function neighbours2(card, r) {
+    if (r.problems.length) {
+      card.append(el2("h3", null, "Нарушения состава"));
+      const ul = el2("ul", "notes");
+      for (const p of r.problems) {
+        const li = el2("li", "lv-0");
+        li.append(el2("b", null, "не годится: "), document.createTextNode(p));
+        ul.append(li);
+      }
+      card.append(ul);
+    }
+    card.append(el2("h3", null, "Сливается с"));
+    card.append(el2("p", "pp-text", r.merges.length ? r.merges.map((x) => `«${say3(x)}» (${x.id})`).join(", ") + " — то же поле: ступень тела не различает" : "ни с чем — такого поля в словаре нет"));
+    card.append(el2("h3", null, "Соседи — отличие в одном канале"));
+    if (!r.near.length) {
+      card.append(el2("p", "pp-text", "соседей нет"));
+      return;
+    }
+    const t = el2("table", "near");
+    const hd = el2("tr");
+    for (const x of ["", "слово", "чем отличается", "ΔE", "прот.", "дейт.", "трит."]) hd.append(el2("th", null, x));
+    t.append(hd);
+    for (const n of r.near.slice(0, 12)) {
+      const tr = el2("tr");
+      const td0 = el2("td");
+      td0.append(swatch(n.w.id, 22));
+      tr.append(td0);
+      tr.append(el2("td", null, say3(n.w)), el2("td", null, n.by + (n.pair ? ` (${n.pair.join(" ↔ ")})` : "")), el2("td", mk(n.d), fmt(n.d)));
+      for (const e of EYES) tr.append(el2("td", mk(n.eyes && n.eyes[e]), fmt(n.eyes && n.eyes[e])));
+      t.append(tr);
+    }
+    card.append(t);
+  }
+  var mk = (d) => d == null ? "" : d < 0.02 ? "v-n" : d < 0.04 ? "v-d" : "v-ok";
+  function lexicographer(side, ctx, f0 = "blu.cir +acc:yel", row0 = "neu") {
+    side.innerHTML = "";
+    const card = el2("div", "pp-card");
+    card.append(el2("h2", null, "Лексикограф"));
+    card.append(el2("p", "hint", "Соберите новое слово: основа, силуэт, до трёх слоёв. Проверка покажет нарушения состава и с кем слово сливается — у себя и в глазах дихроматов."));
+    const st = { root: "blu", step: 1, sil: "cir", row: row0, layers: [] };
+    const m = /^([a-z]{3})(?:\^(\d))?\.([a-z]{3})(.*)$/.exec(f0);
+    if (m) {
+      st.root = m[1];
+      st.step = +(m[2] || 1);
+      st.sil = m[3];
+      for (const p of m[4].trim().split(/\s+/).filter(Boolean)) {
+        const q = /^\+([a-z]+):([a-z]{3})(?:\^(\d))?$/.exec(p);
+        if (q) st.layers.push({ kind: q[1], root: q[2], step: +(q[3] || 1) });
+      }
+    }
+    const formula = () => `${st.root}${st.step > 1 ? "^" + st.step : ""}.${st.sil}` + st.layers.map((l) => ` +${l.kind}:${l.root}${l.step > 1 ? "^" + l.step : ""}`).join("");
+    const out = el2("div");
+    const ctl = el2("div");
+    card.append(ctl, out);
+    side.append(card);
+    const seg = (label, opts, cur, set) => {
+      const r = el2("div", "row");
+      r.append(el2("span", null, label));
+      const o = el2("div", "opts");
+      for (const [v, t, sw] of opts) {
+        const b = el2("button", v === cur ? "on" : "");
+        if (sw) b.append(swatch(sw, 18));
+        b.append(document.createTextNode(t));
+        b.onclick = () => {
+          set(v);
+          draw();
+        };
+        o.append(b);
+      }
+      r.append(o);
+      return r;
+    };
+    function draw() {
+      ctl.innerHTML = "";
+      ctl.append(seg("корень", ROOTS.map((r2) => [r2.id, r2.cat, `#(${r2.id}.cir)`]), st.root, (v) => {
+        st.root = v;
+      }));
+      const range = el2("div", "row");
+      range.append(el2("span", null, "ступень"));
+      const rin = el2("input");
+      rin.type = "range";
+      rin.min = 1;
+      rin.max = 3;
+      rin.step = 1;
+      rin.value = st.step;
+      rin.oninput = () => {
+        st.step = +rin.value;
+        draw();
+      };
+      range.append(rin);
+      ctl.append(range);
+      ctl.append(seg("силуэт", Object.entries(SILHOUETTES).map(([k, v]) => [k, v.name, `#(${st.root}.${k})`]), st.sil, (v) => {
+        st.sil = v;
+      }));
+      ctl.append(seg("строка", Object.keys(ROWS).map((k) => [k, ROW_NAME[k].split(" ")[0]]), st.row, (v) => {
+        st.row = v;
+      }));
+      st.layers.forEach((l, i) => {
+        const r2 = el2("div", "row");
+        r2.append(el2("span", null, "слой " + (i + 1)));
+        const o = el2("div", "opts");
+        for (const k of ["acc", "spk"]) {
+          const b2 = el2("button", l.kind === k ? "on" : "", k === "acc" ? "вкладка" : "вкрапления");
+          b2.onclick = () => {
+            l.kind = k;
+            draw();
+          };
+          o.append(b2);
+        }
+        for (const rr2 of ROOTS) {
+          const b2 = el2("button", l.root === rr2.id ? "on" : "");
+          b2.append(swatch(`#(${rr2.id}.cir)`, 14));
+          b2.title = rr2.cat;
+          b2.onclick = () => {
+            l.root = rr2.id;
+            draw();
+          };
+          o.append(b2);
+        }
+        const x = el2("button", null, "✕");
+        x.onclick = () => {
+          st.layers.splice(i, 1);
+          draw();
+        };
+        o.append(x);
+        r2.append(o);
+        ctl.append(r2);
+      });
+      if (st.layers.length < 4) {
+        const b2 = el2("button", "mini", "+ слой");
+        b2.onclick = () => {
+          st.layers.push({ kind: "acc", root: st.root === "yel" ? "red" : "yel", step: 1 });
+          draw();
+        };
+        ctl.append(b2);
+      }
+      out.innerHTML = "";
+      const f = formula();
+      const r = wordFromFormula(f, st.row);
+      const prev = el2("div", "lexprev");
+      prev.append(swatch(`#(${f}).${st.row}`, 110));
+      for (const e of EYES) {
+        const d = el2("div", "eyeprev");
+        d.append(swatch(`#(${f}).${st.row}`, 48, { eye: e }), el2("small", null, EYE_NAME[e]));
+        prev.append(d);
+      }
+      out.append(prev, el2("p", "pp-text mono", f));
+      if (r.error) {
+        out.append(el2("p", "perr", r.error));
+        return;
+      }
+      neighbours2(out, checkWord(r.w));
+      const b = el2("button", "mini", "на холст");
+      b.onclick = () => ctx.toCanvas(`#(${f}).${st.row}`);
+      out.append(b);
+    }
+    draw();
+  }
+  function renderDeriv(host, ctx) {
+    host.innerHTML = "";
+    const box = el2("div", "doc-page");
+    box.append(el2("h2", null, "Словообразование"));
+    box.append(el2("p", "hint", "Правило — функция над формулой, а не таблица готовых слов: возьмите слово и посмотрите, как меняется поле под каждым правилом и совпадает ли результат с готовым словом словаря."));
+    const sel = el2("select");
+    for (const r of ROOTS) {
+      const g = el2("optgroup");
+      g.label = r.cat;
+      for (const w of ALL.filter((x) => x.body.root === r.id && !x.derived)) {
+        const o = el2("option", null, say3(w) + " · " + w.id);
+        o.value = w.id;
+        g.append(o);
+      }
+      sel.append(g);
+    }
+    sel.value = ctx.word && lookup(ctx.word) ? ctx.word : "friend";
+    const out = el2("div");
+    box.append(el2("label", "pick", "слово "), sel, out);
+    host.append(box);
+    function draw() {
+      out.innerHTML = "";
+      const w = lookup(sel.value);
+      const head = el2("div", "insp-title");
+      head.append(swatch(w.id, 72));
+      const tt = el2("div");
+      tt.append(el2("b", null, say3(w)), el2("small", null, canon(w)));
+      head.append(tt);
+      out.append(head);
+      const t = el2("table", "deriv");
+      const hd = el2("tr");
+      for (const x of ["правило", "поле", "формула", "в словаре"]) hd.append(el2("th", null, x));
+      t.append(hd);
+      for (const rule of RULES2) {
+        const r = applyRule(w, rule);
+        const tr = el2("tr");
+        tr.append(el2("td", null, `${RULE_NAME[rule]} (${rule})`));
+        const td = el2("td");
+        td.append(swatch(`${w.id}+${rule.toLowerCase()}`, 46));
+        tr.append(td);
+        tr.append(el2("td", "mono", r.formula));
+        const td2 = el2("td");
+        if (r.same) {
+          const b = el2("button", "mini", `= «${say3(r.same)}»`);
+          b.onclick = () => {
+            sel.value = r.same.id;
+            draw();
+          };
+          td2.append(b);
+        } else td2.append(el2("span", "hint", "нового слова в словаре нет"));
+        const go = el2("button", "mini", "на холст");
+        go.onclick = () => ctx.toCanvas(`${w.id}+${rule.toLowerCase()}`);
+        td2.append(go);
+        tr.append(td2);
+        t.append(tr);
+      }
+      out.append(t);
+      out.append(el2("h3", null, "Сращение: два поля с общим контуром"));
+      const s2 = el2("select");
+      for (const x of ALL.filter((y) => !y.derived)) {
+        const o = el2("option", null, say3(x));
+        o.value = x.id;
+        s2.append(o);
+      }
+      s2.value = "stone";
+      const s3 = el2("select");
+      const o0 = el2("option", null, "— без отношения на шве");
+      o0.value = "";
+      s3.append(o0);
+      for (const x of ALL.filter((y) => y.body.root === "orn")) {
+        const o = el2("option", null, say3(x));
+        o.value = x.id;
+        s3.append(o);
+      }
+      const res = el2("div", "fuse");
+      const upd = () => {
+        res.innerHTML = "";
+        const txt = `${w.id}&${s3.value ? `[${s3.value}]` : ""}${s2.value}`;
+        res.append(swatch(txt, 90, { zoom: 1.1 }), el2("span", "mono", txt));
+        const b = el2("button", "mini", "на холст");
+        b.onclick = () => ctx.toCanvas(txt);
+        res.append(b);
+      };
+      s2.onchange = upd;
+      s3.onchange = upd;
+      out.append(el2("span", null, `«${say3(w)}» & `), s2, s3, res);
+      upd();
+    }
+    sel.onchange = draw;
+    draw();
+  }
+  function renderSamples(host, ctx) {
+    host.innerHTML = "";
+    const box = el2("div", "doc-page");
+    box.append(el2("h2", null, "Образцы спецификации"));
+    const fm = SAMPLES.find((s) => s.id === "forest-morning");
+    if (fm) {
+      box.append(el2("h3", null, "Связный текст «Утро в лесу» и его дуга"));
+      box.append(el2("p", "hint", "Дуга — по строкам: средняя «теплота» тел (тёплые тона — процесс, отношение, аффект; холодные — сущность, коммуникация) и средняя насыщенность. Словами её описывает §9.6."));
+      box.append(arc(fm.text));
+    }
+    const grid = el2("div", "samples");
+    for (const s of SAMPLES) {
+      const card = el2("div", "scard");
+      card.append(el2("b", null, s.title || s.id));
+      card.append(sheetCanvas(s.text, 300, 170, { maxK: 0.75 }));
+      card.append(el2("p", "mono small", s.text.length > 160 ? s.text.slice(0, 160) + "…" : s.text));
+      const P2 = processText(s.text);
+      card.append(el2("p", "tr small", P2.interlinear && P2.interlinear.length > 200 ? P2.interlinear.slice(0, 200) + "…" : P2.interlinear));
+      const bb = el2("div", "btnrow");
+      for (const [t, f] of [["на холст", () => ctx.toCanvas(s.text, true)], ["глазами", () => ctx.toEyes(s.text)], ["слова", () => ctx.toDict(P2.realized.fields.filter((x) => x.word).map((x) => x.word.id))]]) {
+        const b = el2("button", null, t);
+        b.onclick = f;
+        bb.append(b);
+      }
+      card.append(bb);
+      grid.append(card);
+    }
+    box.append(grid);
+    host.append(box);
+  }
+  function arcData(text) {
+    const P2 = processText(text);
+    const rows = /* @__PURE__ */ new Map();
+    for (const f of P2.realized.fields) {
+      if (!f.body) continue;
+      if (!rows.has(f.line)) rows.set(f.line, []);
+      rows.get(f.line).push(f.body);
+    }
+    return [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([line2, bs]) => ({
+      line: line2,
+      warmth: bs.reduce((s, [, , h]) => s + Math.cos((h - 40) * Math.PI / 180), 0) / bs.length,
+      chroma: bs.reduce((s, [, C]) => s + C, 0) / bs.length
+    }));
+  }
+  function arc(text) {
+    const d = arcData(text);
+    const W = 520, H = 170, c = el2("canvas", "arc");
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = W * dpr;
+    c.height = H * dpr;
+    c.style.width = W + "px";
+    c.style.height = H + "px";
+    const g = c.getContext("2d");
+    g.scale(dpr, dpr);
+    const x = (i) => 40 + i * (W - 70) / Math.max(1, d.length - 1);
+    const yW = (v) => H - 28 - (v + 1) / 2 * (H - 50);
+    const yC = (v) => H - 28 - v / 0.2 * (H - 50);
+    g.strokeStyle = "#3a3f50";
+    g.lineWidth = 1;
+    for (let i = 0; i < d.length; i++) {
+      g.beginPath();
+      g.moveTo(x(i), 12);
+      g.lineTo(x(i), H - 28);
+      g.stroke();
+    }
+    g.fillStyle = "#9a98aa";
+    g.font = "11px sans-serif";
+    g.textAlign = "center";
+    d.forEach((p, i) => g.fillText("строка " + (i + 1), x(i), H - 10));
+    const line2 = (key2, y, col, label) => {
+      g.strokeStyle = col;
+      g.lineWidth = 2.5;
+      g.beginPath();
+      d.forEach((p, i) => i ? g.lineTo(x(i), y(p[key2])) : g.moveTo(x(i), y(p[key2])));
+      g.stroke();
+      d.forEach((p, i) => {
+        g.fillStyle = col;
+        g.beginPath();
+        g.arc(x(i), y(p[key2]), 3.5, 0, Math.PI * 2);
+        g.fill();
+      });
+      g.textAlign = "left";
+      g.fillText(label, x(0) + 6, y(d[0][key2]) - 8);
+    };
+    line2("warmth", yW, "#e5703f", "теплота");
+    line2("chroma", yC, "#6fa6e8", "насыщенность");
+    return c;
+  }
+  function renderNeutral(host, ctx) {
+    host.innerHTML = "";
+    const box = el2("div", "doc-page");
+    box.append(el2("h2", null, "Нейтрализации: сказать неразличимое"));
+    box.append(el2("p", "hint", "Каждый опыт — две записи, разные по смыслу, на экране совпадающие или почти совпадающие. ΔE — расстояние в OKLab; меньше 0,02 — неразличимо («—»), до 0,04 — спорно («±»)."));
+    let group = null, list = null;
+    for (const x of experiments()) {
+      if (x.group !== group) {
+        group = x.group;
+        box.append(el2("h3", null, group));
+        list = el2("div", "pairs");
+        box.append(list);
+      }
+      const p = el2("div", "pair");
+      const a = el2("div", "pcell");
+      a.append(swatch(x.a, 70, { eye: x.eye, zoom: 1 }), el2("span", "mono small", x.a));
+      const b = el2("div", "pcell");
+      b.append(swatch(x.b, 70, { eye: x.eye, zoom: 1 }), el2("span", "mono small", x.b));
+      const m = el2("div", "pmeas");
+      m.append(el2("b", "v-" + (x.verdict === "neutralized" ? "n" : x.verdict === "disputed" ? "d" : "ok"), `${MARK[x.verdict]} ΔE ${fmt(x.measure)}`), el2("p", "small", x.note));
+      const go = el2("button", "mini", "на холст");
+      go.onclick = () => ctx.toCanvas(`${x.a}
+/
+${x.b}`, true);
+      m.append(go);
+      p.append(a, b, m);
+      list.append(p);
+    }
+    box.append(el2("h3", null, "Карта «тон × светлота»: где категория ещё различима"));
+    box.append(el2("p", "hint", "В клетке — пять ступеней модальности слева направо (реалис → ирреалис): различима ли категория от соседних корней."));
+    const t = el2("table", "rmap");
+    const hd = el2("tr");
+    hd.append(el2("th"));
+    for (const row of Object.keys(ROWS)) hd.append(el2("th", null, ROW_NAME[row]));
+    t.append(hd);
+    for (const r of readabilityMap()) {
+      const tr = el2("tr");
+      const th = el2("th");
+      th.append(swatch(`#(${r.root}.cir)`, 16), document.createTextNode(" " + r.cat));
+      tr.append(th);
+      for (const row of r.rows) {
+        const td = el2("td");
+        for (const v of row.cat) td.append(el2("span", "cell v-" + (v === "neutralized" ? "n" : v === "disputed" ? "d" : "ok"), MARK[v]));
+        tr.append(td);
+      }
+      t.append(tr);
+    }
+    box.append(t);
+    host.append(box);
+  }
+  function renderEyes(host, ctx) {
+    host.innerHTML = "";
+    const box = el2("div", "doc-page");
+    box.append(el2("h2", null, "Глаза: тот же лист глазами дихроматов"));
+    box.append(el2("p", "hint", "Матрицы Machado–Oliveira–Fernandes (2009), полная выраженность. Под каждым листом — что этот глаз прочтёт иначе. Бесцветное (гравюрное) письмо Хромалангвы — следующий этап."));
+    const P2 = processText(ctx.text);
+    if (P2.errors.length) {
+      box.append(el2("p", "perr", P2.errors.join("; ")));
+      host.append(box);
+      return;
+    }
+    const g = el2("div", "eyes");
+    for (const eye of [null, ...EYES]) {
+      const c = el2("div", "eyecard");
+      c.append(el2("b", null, eye ? EYE_NAME[eye] : "обычное зрение"));
+      c.append(sheetCanvas(ctx.text, 460, 300, { eye, maxK: 1, autoH: true, maxH: 820 }));
+      if (eye) {
+        const items = eyeReport(P2.realized, eye);
+        const ul = el2("ul", "notes");
+        if (!items.length) ul.append(el2("li", "ok", "Читает этот лист так же."));
+        for (const it of items) {
+          const li = el2("li", it.d1 < 0.02 ? "lv-1" : "lv-2");
+          li.append(el2("b", null, (it.d1 < 0.02 ? "не читает" : "спорно") + ` (ΔE ${fmt(it.d1)}): `), document.createTextNode(it.text));
+          ul.append(li);
+        }
+        const tu = tenseUnder(eye, { pst: layerLch("vio", 2), now: layerLch("vio", 1), fut: layerLch("vio", 3) });
+        ul.append(el2("li", "lv-3", `время: прошедшее ↔ настоящее ${fmt(tu.pst_now)}, настоящее ↔ будущее ${fmt(tu.now_fut)}`));
+        c.append(ul);
+      }
+      g.append(c);
+    }
+    box.append(g);
+    host.append(box);
+  }
+
   // src/ui/main.js
   var $ = (id) => document.getElementById(id);
   var P = null;
@@ -4420,6 +5113,12 @@ ${w.why || ""}`))));
     coordinate: (line2) => edit((t) => addCoordinate(t, line2, newField({ kind: "gap" }))),
     newline: () => edit((t) => addLine(t, newField({ kind: "gap" })))
   };
+  function fieldFrom(item) {
+    if (!item.text) return fieldOf(item.id);
+    const h = parse(item.text).lines[0].clauses[0].head;
+    h.deps = [];
+    return h;
+  }
   function place(item, tg) {
     const w = lookup(item.id);
     const root = w ? w.body.root : null;
@@ -4428,6 +5127,13 @@ ${w.why || ""}`))));
         const e = find(t, tg.addr);
         if (root === "orn" && e && e.dep) {
           setDep(t, tg.addr, { rel: item.id });
+          return tg.addr;
+        }
+        if (item.text) {
+          const f = fieldFrom(item);
+          setLex(t, tg.addr, f.lex);
+          e.node.deriv = f.deriv;
+          Object.assign(e.node.gram, f.gram);
           return tg.addr;
         }
         setLex(t, tg.addr, lexOf(item.id));
@@ -4441,17 +5147,18 @@ ${w.why || ""}`))));
         const clause2 = tg.role === "rel" || root === "red" && tg.role === "caus";
         const head = find(t, tg.addr);
         if (head && head.node.lex.kind === "gap" && head.core && !head.node.deps.length && !clause2) {
-          setLex(t, tg.addr, lexOf(item.id));
+          setLex(t, tg.addr, fieldFrom(item).lex);
           return tg.addr;
         }
-        return addDep(t, tg.addr, tg.role, fieldOf(item.id), { clause: clause2 });
+        return addDep(t, tg.addr, tg.role, fieldFrom(item), { clause: clause2 });
       }
       const w0 = walk(t);
       if (w0.length === 1 && w0[0].node.lex.kind === "gap") {
-        setLex(t, "0.0", lexOf(item.id));
+        const f = fieldFrom(item);
+        t.lines[0].clauses[0].head = f;
         return "0.0";
       }
-      return addLine(t, fieldOf(item.id));
+      return addLine(t, fieldFrom(item));
     });
   }
   function pick(item) {
@@ -4462,7 +5169,7 @@ ${w.why || ""}`))));
     const w0 = walk(t);
     const gap = w0.find((e) => e.node.lex.kind === "gap");
     if (gap) return place(item, { kind: "onto", addr: gap.addr });
-    const w = lookup(item.id);
+    const w = item.text ? null : lookup(item.id);
     const core = w0.find((e) => e.core && !e.embedded);
     const root = w ? w.body.root : "blu";
     const role = { blu: core.node.deps.some((d) => d.role === "ag") ? "pt" : "ag", yel: "mod", grn: "circ", vio: "circ", cyn: "pt", mag: "mod", orn: "circ", red: "pt" }[root] || "pt";
@@ -4545,17 +5252,50 @@ ${w.why || ""}`))));
       ss.value = "";
     };
     $("clearBtn").onclick = () => commit("_", { sel: "0.0", why: "load" });
-    const tog = (id, key) => {
+    const tog = (id, key2) => {
       const b = $(id);
-      b.setAttribute("aria-pressed", String(state[key]));
+      b.setAttribute("aria-pressed", String(state[key2]));
       b.onclick = () => {
-        setView(key, !state[key]);
-        b.setAttribute("aria-pressed", String(state[key]));
+        setView(key2, !state[key2]);
+        b.setAttribute("aria-pressed", String(state[key2]));
       };
     };
     tog("schemaBtn", "schema");
     tog("motionBtn", "motion");
     $("helpBtn").onclick = () => $("help").toggleAttribute("hidden");
+    let mode = "canvas";
+    const MODE_EL = { canvas: "canvas", dict: "dict", deriv: "deriv", samples: "samplesMode", neutral: "neutral", eyes: "eyes" };
+    const mctx = (extra = {}) => ({
+      text: state.text,
+      ...extra,
+      toCanvas: (x, isText) => {
+        setMode("canvas");
+        if (isText) commit(processText(x).canonical, { sel: null, why: "load" });
+        else pick(/^[a-z_]+$/.test(x) ? { id: x } : { id: x, text: x });
+      },
+      toDeriv: (id) => setMode("deriv", { word: id }),
+      toDict: (ids) => setMode("dict", { only: ids }),
+      toEyes: (text) => {
+        commit(processText(text).canonical, { sel: null, why: "load" });
+        setMode("eyes");
+      }
+    });
+    function setMode(m, extra) {
+      mode = m;
+      for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.mode === m));
+      for (const [k, id] of Object.entries(MODE_EL)) $(id).hidden = k !== m;
+      const c = mctx(extra);
+      if (m === "dict") renderDict($("dict"), c);
+      if (m === "deriv") renderDeriv($("deriv"), c);
+      if (m === "samples") renderSamples($("samplesMode"), c);
+      if (m === "neutral") renderNeutral($("neutral"), c);
+      if (m === "eyes") renderEyes($("eyes"), c);
+      if (m === "canvas") {
+        sheet.refit();
+        sheet.draw();
+      }
+    }
+    for (const b of document.querySelectorAll(".tabs button")) b.onclick = () => setMode(b.dataset.mode);
     function refresh(why) {
       P = processText(state.text);
       if (P.errors.length) {
@@ -4566,6 +5306,7 @@ ${w.why || ""}`))));
       else sheet.draw();
       passport.show(P, state.text, { keepRecord: why === "typed" });
       renderInspector($("inspector"), { text: state.text, sel: state.sel, act });
+      if (mode === "eyes" && why !== "select" && why !== "view") renderEyes($("eyes"), mctx());
     }
     onChange(refresh);
     document.addEventListener("keydown", (ev) => {
@@ -4608,7 +5349,7 @@ ${w.why || ""}`))));
         setTimeout(() => URL.revokeObjectURL(a.href), 2e3);
       });
     }
-    window.__chroma = { state, sheet, act, place, pick, moveField, cycleLink, serialize };
+    window.__chroma = { state, sheet, act, place, pick, moveField, cycleLink, serialize, setMode: (m, x) => setMode(m, x) };
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();

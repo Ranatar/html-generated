@@ -100,6 +100,44 @@ for (const smp of SAMPLES) {
 await p2.goto(file + '#t=' + encodeURIComponent(SAMPLES.find((x) => x.id === 'forest-morning').text));
 await p2.waitForTimeout(300);
 await p2.screenshot({ path: path.join(out, 'e2e-forest.png') });
+// 10. режимы: каждый открывается с любого образца
+const tabs = ['dict', 'deriv', 'samples', 'neutral', 'eyes', 'canvas'];
+for (const smp of SAMPLES.filter((_, i) => i % 6 === 0)) {
+  await p2.evaluate((t) => { location.hash = '#t=' + encodeURIComponent(t); }, smp.text);
+  await p2.waitForTimeout(60);
+  for (const m of tabs) await p2.click(`.tabs button[data-mode="${m}"]`);
+}
+check(true, 'все режимы открываются с образцов');
+for (const m of ['dict', 'deriv', 'samples', 'neutral', 'eyes']) {
+  await p2.click(`.tabs button[data-mode="${m}"]`);
+  await p2.waitForTimeout(150);
+  await p2.screenshot({ path: path.join(out, `mode-${m}.png`), fullPage: false });
+}
+// 11. лексикограф ловит слияние: «синее^3, лучи, жёлтые вкрапления» — это звезда
+await p2.click('.tabs button[data-mode="dict"]');
+await p2.evaluate(() => {
+  const side = document.querySelector('.dict-side');
+  const btns = [...side.querySelectorAll('button')];
+  btns.find((b) => b.textContent === 'лучи').click();
+});
+await p2.evaluate(() => { const r = document.querySelector('.dict-side input[type=range]'); r.value = 3; r.dispatchEvent(new Event('input')); });
+await p2.evaluate(() => {
+  const side = document.querySelector('.dict-side');
+  [...side.querySelectorAll('button')].find((b) => b.textContent === 'вкладка').parentElement.querySelectorAll('button')[1].click();
+});
+await p2.evaluate(() => {
+  const side = document.querySelector('.dict-side');
+  const row = [...side.querySelectorAll('.row')].find((r) => r.textContent.startsWith('слой 1'));
+  [...row.querySelectorAll('button')].find((b) => b.title === 'качество').click();
+});
+const merged = await p2.evaluate(() => document.querySelector('.dict-side').textContent);
+check(/blu\^3\.ray \+spk:yel/.test(merged) && /«звезда»/.test(merged), 'лексикограф: blu^3.ray +spk:yel сливается со «звездой»');
+await p2.screenshot({ path: path.join(out, 'mode-lexicographer.png') });
+// 12. из образцов — «глазами»
+await p2.click('.tabs button[data-mode="samples"]');
+await p2.locator('.scard').nth(4).locator('button', { hasText: 'глазами' }).click();
+await p2.waitForTimeout(150);
+check(await p2.locator('#eyes .eyecard').count() === 4, 'образец открыт в режиме «Глаза»: четыре листа');
 check(!errors.length, 'ошибок страницы нет' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 process.exitCode = ok ? 0 : 1;

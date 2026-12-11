@@ -10,6 +10,7 @@ import { createPassport } from './passport.js';
 import { SAMPLES } from '../data/texts.js';
 import { layout } from '../core/layout.js';
 import { drawSheet, fit } from '../render/canvas/sheet.js';
+import { renderDict, renderDeriv, renderSamples, renderNeutral, renderEyes } from './modes.js';
 
 const $ = (id) => document.getElementById(id);
 let P = null;              // обработанная запись
@@ -31,6 +32,14 @@ const act = {
   newline: () => edit((t) => E.addLine(t, E.newField({ kind: 'gap' }))),
 };
 
+// Поле из записи одного поля (слово, формула, производное, с признаками)
+function fieldFrom(item) {
+  if (!item.text) return E.fieldOf(item.id);
+  const h = parse(item.text).lines[0].clauses[0].head;
+  h.deps = [];
+  return h;
+}
+
 // Слово из лотка: на поле — заменить; рядом с головой — зависимым по стороне; на шов — союз; в пустоту — новая строка
 function place(item, tg) {
   const w = lookup(item.id);
@@ -40,6 +49,7 @@ function place(item, tg) {
       const e = E.find(t, tg.addr);
       // отношение на зависимое поле садится на его связку
       if (root === 'orn' && e && e.dep) { E.setDep(t, tg.addr, { rel: item.id }); return tg.addr; }
+      if (item.text) { const f = fieldFrom(item); E.setLex(t, tg.addr, f.lex); e.node.deriv = f.deriv; Object.assign(e.node.gram, f.gram); return tg.addr; }
       E.setLex(t, tg.addr, E.lexOf(item.id));
       return tg.addr;
     }
@@ -48,13 +58,13 @@ function place(item, tg) {
       // процесс в определительное — придаточное; на пустом ядре — заменить
       const clause = tg.role === 'rel' || (root === 'red' && tg.role === 'caus');
       const head = E.find(t, tg.addr);
-      if (head && head.node.lex.kind === 'gap' && head.core && !head.node.deps.length && !clause) { E.setLex(t, tg.addr, E.lexOf(item.id)); return tg.addr; }
-      return E.addDep(t, tg.addr, tg.role, E.fieldOf(item.id), { clause });
+      if (head && head.node.lex.kind === 'gap' && head.core && !head.node.deps.length && !clause) { E.setLex(t, tg.addr, fieldFrom(item).lex); return tg.addr; }
+      return E.addDep(t, tg.addr, tg.role, fieldFrom(item), { clause });
     }
     // новая строка (или первое слово)
     const w0 = E.walk(t);
-    if (w0.length === 1 && w0[0].node.lex.kind === 'gap') { E.setLex(t, '0.0', E.lexOf(item.id)); return '0.0'; }
-    return E.addLine(t, E.fieldOf(item.id));
+    if (w0.length === 1 && w0[0].node.lex.kind === 'gap') { const f = fieldFrom(item); t.lines[0].clauses[0].head = f; return '0.0'; }
+    return E.addLine(t, fieldFrom(item));
   });
 }
 
@@ -67,7 +77,7 @@ function pick(item) {
   const w0 = E.walk(t);
   const gap = w0.find((e) => e.node.lex.kind === 'gap');
   if (gap) return place(item, { kind: 'onto', addr: gap.addr });
-  const w = lookup(item.id);
+  const w = item.text ? null : lookup(item.id);
   const core = w0.find((e) => e.core && !e.embedded);
   const root = w ? w.body.root : 'blu';
   const role = { blu: core.node.deps.some((d) => d.role === 'ag') ? 'pt' : 'ag', yel: 'mod', grn: 'circ', vio: 'circ', cyn: 'pt', mag: 'mod', orn: 'circ', red: 'pt' }[root] || 'pt';
@@ -133,6 +143,30 @@ function boot() {
   tog('schemaBtn', 'schema'); tog('motionBtn', 'motion');
   $('helpBtn').onclick = () => $('help').toggleAttribute('hidden');
 
+  // ── режимы ──
+  let mode = 'canvas';
+  const MODE_EL = { canvas: 'canvas', dict: 'dict', deriv: 'deriv', samples: 'samplesMode', neutral: 'neutral', eyes: 'eyes' };
+  const mctx = (extra = {}) => ({
+    text: state.text, ...extra,
+    toCanvas: (x, isText) => { setMode('canvas'); if (isText) commit(processText(x).canonical, { sel: null, why: 'load' }); else pick(/^[a-z_]+$/.test(x) ? { id: x } : { id: x, text: x }); },
+    toDeriv: (id) => setMode('deriv', { word: id }),
+    toDict: (ids) => setMode('dict', { only: ids }),
+    toEyes: (text) => { commit(processText(text).canonical, { sel: null, why: 'load' }); setMode('eyes'); },
+  });
+  function setMode(m, extra) {
+    mode = m;
+    for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', String(b.dataset.mode === m));
+    for (const [k, id] of Object.entries(MODE_EL)) $(id).hidden = k !== m;
+    const c = mctx(extra);
+    if (m === 'dict') renderDict($('dict'), c);
+    if (m === 'deriv') renderDeriv($('deriv'), c);
+    if (m === 'samples') renderSamples($('samplesMode'), c);
+    if (m === 'neutral') renderNeutral($('neutral'), c);
+    if (m === 'eyes') renderEyes($('eyes'), c);
+    if (m === 'canvas') { sheet.refit(); sheet.draw(); }
+  }
+  for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => setMode(b.dataset.mode);
+
   function refresh(why) {
     P = processText(state.text);
     if (P.errors.length) { passport.error(P.errors.join('; ')); return; }
@@ -140,6 +174,7 @@ function boot() {
     else sheet.draw();
     passport.show(P, state.text, { keepRecord: why === 'typed' });
     renderInspector($('inspector'), { text: state.text, sel: state.sel, act });
+    if (mode === 'eyes' && why !== 'select' && why !== 'view') renderEyes($('eyes'), mctx());
   }
   onChange(refresh);
 
@@ -167,7 +202,7 @@ function boot() {
     c.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'chromalangva.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
   }
   // для проверок
-  window.__chroma = { state, sheet, act, place, pick, moveField, cycleLink, serialize };
+  window.__chroma = { state, sheet, act, place, pick, moveField, cycleLink, serialize, setMode: (m, x) => setMode(m, x) };
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

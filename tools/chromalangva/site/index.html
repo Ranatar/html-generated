@@ -13,6 +13,11 @@
   <div class="brand"><span class="brand-mark" aria-hidden="true"></span><h1>Хромалангва <small>холст</small></h1><span class="ver">язык 2.3</span></div>
   <nav class="tabs" role="tablist">
     <button role="tab" data-mode="canvas" aria-selected="true">Холст</button>
+    <button role="tab" data-mode="dict" aria-selected="false">Словарь</button>
+    <button role="tab" data-mode="deriv" aria-selected="false">Словообразование</button>
+    <button role="tab" data-mode="samples" aria-selected="false">Образцы</button>
+    <button role="tab" data-mode="neutral" aria-selected="false">Нейтрализации</button>
+    <button role="tab" data-mode="eyes" aria-selected="false">Глаза</button>
   </nav>
   <div class="top-tools">
     <button id="helpBtn" class="tool" title="Как читать">?</button>
@@ -48,6 +53,11 @@
 
   <aside class="right" id="passport"></aside>
 </main>
+<main id="dict" class="mode doc" hidden></main>
+<main id="deriv" class="mode doc" hidden></main>
+<main id="samplesMode" class="mode doc" hidden></main>
+<main id="neutral" class="mode doc" hidden></main>
+<main id="eyes" class="mode doc" hidden></main>
 <script src="app.js"></script>
 </body>
 </html>
