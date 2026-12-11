@@ -127,7 +127,8 @@ export function drawSheet(ctx, R, L, opt = {}) {
 function ends(l) {
   const dx = l.x2 - l.x1, dy = l.y2 - l.y1, d = Math.hypot(dx, dy) || 1;
   const ux = dx / d, uy = dy / d;
-  const a = l.r1 * 0.8, b = l.r2 * 0.8;
+  // концы заходят под контур на 2 px: поле ложится поверх связки без щели
+  const a = l.e1 !== undefined ? Math.max(0, l.e1 - 2) : l.r1 * 0.8, b = l.e2 !== undefined ? Math.max(0, l.e2 - 2) : l.r2 * 0.8;
   return { x1: l.x1 + ux * a, y1: l.y1 + uy * a, x2: l.x2 - ux * b, y2: l.y2 - uy * b, ux, uy, len: d - a - b };
 }
 const colorOf = (f, hex) => hex(f && f.body ? f.body : f && f.lch ? f.lch : [0.7, 0, 0]);
@@ -217,7 +218,7 @@ function branch(ctx, ls, byId, hex, rels) {
   let ux = 0, uy = 0;
   es.forEach((e) => { ux += e.ux; uy += e.uy; });
   const d = Math.hypot(ux, uy) || 1; ux /= d; uy /= d;
-  const r0 = ls[0].r1 * 0.8, minLen = Math.min(...es.map((e) => e.len));
+  const r0 = ls[0].e1 !== undefined ? Math.max(0, ls[0].e1 - 4) : ls[0].r1 * 0.8, minLen = Math.min(...es.map((e) => e.len));
   const sx = ls[0].x1 + ux * r0, sy = ls[0].y1 + uy * r0;
   const bx = sx + ux * minLen * 0.4, by = sy + uy * minLen * 0.4;
   const reverse = ls[0].reverse;

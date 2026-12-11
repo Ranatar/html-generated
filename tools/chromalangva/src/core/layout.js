@@ -228,6 +228,21 @@ export function layout(R) {
     for (const [x, y] of silhouette(f.word.sil, p.r, null, f.ess === 'rpv')) m = Math.max(m, x * ux + y * uy);
     return m;
   }
+  // Луч из центра поля в направлении (ux, uy): где он в последний раз пересекает контур силуэта
+  function reach(id, ux, uy) {
+    const f = byId.get(id), p = layoutBox(f);
+    if (!f.word || f.spec === 'cte' || (f.fused && f.fused.length)) return p.r * 0.85;
+    const poly = silhouette(f.word.sil, p.r, null, f.ess === 'rpv');
+    let best = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const [ax, ay] = poly[i], [bx, by] = poly[(i + 1) % poly.length];
+      const ex = bx - ax, ey = by - ay, den = ux * ey - uy * ex;
+      if (Math.abs(den) < 1e-9) continue;
+      const t = (ax * ey - ay * ex) / den, s = (ax * uy - ay * ux) / den;
+      if (t > best && s >= 0 && s <= 1) best = t;
+    }
+    return best || p.r * 0.8;
+  }
   function tryContact(g, child, okAnchor, l) {
     const H = child.pos.get(l.from), F = g.pos.get(l.to);
     const base = (ROLE_ANGLE[l.role] ?? Math.PI) + Math.PI;
@@ -313,7 +328,11 @@ export function layout(R) {
       const p = rayRectExit(cx, cy, a.x, a.y, fr);
       x2 = p.x; y2 = p.y; r2 = 0;
     }
-    out.links.push({ ...l, x1: a.x, y1: a.y, r1: l.role === 'alt' ? a.hw : a.r, x2, y2, r2: l.role === 'alt' ? b.hw : r2, toFrame: !!toFrame, touching: l.type === 'contact' ? contactGap(l, a, b) <= 3 : undefined });
+    // концы связки — на самом контуре силуэта по линии центров (от края до края), а не на круге
+    const d = Math.hypot(x2 - a.x, y2 - a.y) || 1, ux = (x2 - a.x) / d, uy = (y2 - a.y) / d;
+    const e1 = l.role === 'alt' ? undefined : reach(l.from, ux, uy);
+    const e2 = l.role === 'alt' ? undefined : toFrame ? 0 : reach(l.to, -ux, -uy);
+    out.links.push({ ...l, x1: a.x, y1: a.y, r1: l.role === 'alt' ? a.hw : a.r, x2, y2, r2: l.role === 'alt' ? b.hw : r2, e1, e2, toFrame: !!toFrame, touching: l.type === 'contact' ? contactGap(l, a, b) <= 3 : undefined });
   }
   // зазор между контурами при касании (опорные функции силуэтов)
   function contactGap(l, a, b) {

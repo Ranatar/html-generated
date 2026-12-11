@@ -2394,6 +2394,20 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       for (const [x, y2] of silhouette(f.word.sil, p.r, null, f.ess === "rpv")) m = Math.max(m, x * ux + y2 * uy);
       return m;
     }
+    function reach(id, ux, uy) {
+      const f = byId.get(id), p = layoutBox(f);
+      if (!f.word || f.spec === "cte" || f.fused && f.fused.length) return p.r * 0.85;
+      const poly = silhouette(f.word.sil, p.r, null, f.ess === "rpv");
+      let best = 0;
+      for (let i = 0; i < poly.length; i++) {
+        const [ax, ay] = poly[i], [bx, by] = poly[(i + 1) % poly.length];
+        const ex = bx - ax, ey = by - ay, den = ux * ey - uy * ex;
+        if (Math.abs(den) < 1e-9) continue;
+        const t = (ax * ey - ay * ex) / den, s = (ax * uy - ay * ux) / den;
+        if (t > best && s >= 0 && s <= 1) best = t;
+      }
+      return best || p.r * 0.8;
+    }
     function tryContact(g, child, okAnchor, l) {
       const H = child.pos.get(l.from), F = g.pos.get(l.to);
       const base2 = (ROLE_ANGLE[l.role] ?? Math.PI) + Math.PI;
@@ -2479,7 +2493,10 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
         y2 = p.y;
         r2 = 0;
       }
-      out.links.push({ ...l, x1: a.x, y1: a.y, r1: l.role === "alt" ? a.hw : a.r, x2, y2, r2: l.role === "alt" ? b.hw : r2, toFrame: !!toFrame, touching: l.type === "contact" ? contactGap(l, a, b) <= 3 : void 0 });
+      const d = Math.hypot(x2 - a.x, y2 - a.y) || 1, ux = (x2 - a.x) / d, uy = (y2 - a.y) / d;
+      const e1 = l.role === "alt" ? void 0 : reach(l.from, ux, uy);
+      const e2 = l.role === "alt" ? void 0 : toFrame ? 0 : reach(l.to, -ux, -uy);
+      out.links.push({ ...l, x1: a.x, y1: a.y, r1: l.role === "alt" ? a.hw : a.r, x2, y2, r2: l.role === "alt" ? b.hw : r2, e1, e2, toFrame: !!toFrame, touching: l.type === "contact" ? contactGap(l, a, b) <= 3 : void 0 });
     }
     function contactGap(l, a, b) {
       const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
@@ -4262,7 +4279,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
   function ends(l) {
     const dx = l.x2 - l.x1, dy = l.y2 - l.y1, d = Math.hypot(dx, dy) || 1;
     const ux = dx / d, uy = dy / d;
-    const a = l.r1 * 0.8, b = l.r2 * 0.8;
+    const a = l.e1 !== void 0 ? Math.max(0, l.e1 - 2) : l.r1 * 0.8, b = l.e2 !== void 0 ? Math.max(0, l.e2 - 2) : l.r2 * 0.8;
     return { x1: l.x1 + ux * a, y1: l.y1 + uy * a, x2: l.x2 - ux * b, y2: l.y2 - uy * b, ux, uy, len: d - a - b };
   }
   var colorOf = (f, hex) => hex(f && f.body ? f.body : f && f.lch ? f.lch : [0.7, 0, 0]);
@@ -4383,7 +4400,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     const d = Math.hypot(ux, uy) || 1;
     ux /= d;
     uy /= d;
-    const r0 = ls[0].r1 * 0.8, minLen = Math.min(...es.map((e) => e.len));
+    const r0 = ls[0].e1 !== void 0 ? Math.max(0, ls[0].e1 - 4) : ls[0].r1 * 0.8, minLen = Math.min(...es.map((e) => e.len));
     const sx = ls[0].x1 + ux * r0, sy = ls[0].y1 + uy * r0;
     const bx = sx + ux * minLen * 0.4, by = sy + uy * minLen * 0.4;
     const reverse = ls[0].reverse;
