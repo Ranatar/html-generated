@@ -83,5 +83,16 @@ T.counts=`${ALL.length} статей: ${ALL.filter(w=>!/^[A-Z]/.test(w.f)&&!w.f.
   ];
   T.identify = ['| Канал | ΔE | Опознание поодиночке | Что ниже порога | Двойник |', '|---|---|---|---|---|', ...rows.map(([n, d, note, dbl]) => `| ${n} | ${f(d)} | ${mk(d)} | ${note} | ${dbl} |`)].join('\n');
 }
+// скоропись (2.5): знак тона и проба модальности — из тех же данных, что рисует перо
+{
+  const { HATCH, HATCH_NAME } = await import('../../src/render/canvas/engrave.js');
+  const { MOD_DASH } = await import('../../src/render/canvas/hand.js');
+  const SIGN = { red: '│', orn: '·│', yel: ':', grn: '\\', cyn: '−̣', blu: '−', vio: '/', mag: '×' };
+  T.handTone = ['| Корень | Штриховка гравюры | Знак тона | Отвлечённая · средняя · вещественная |', '|---|---|---|---|',
+    ...ROOTS.map((r) => { const h = HATCH[r.id]; const unit = h.dots === 'only' ? 'пара точек' : h.lines.length > 1 ? 'крест' : h.dots ? 'штрих с точкой' : 'штрих'; return `| ${r.name} | ${HATCH_NAME[r.id].replace(/\\/g, '\\\\')} | \`${SIGN[r.id]}\` | ${unit}: 1 · 2 · 3 |`; })].join('\n');
+  const MN = { pot: ['потенциалис', 'штриховая черта'], opt: ['оптатив', 'точечная черта'], dub: ['дубитатив', 'две редкие точки'], irr: ['ирреалис', 'одна короткая черта — обрыв'] };
+  T.handMod = ['| Модальность | Проба над знаком | Рисунок (штрих : пробел) |', '|---|---|---|', '| реалис | нет пробы | — |',
+    ...Object.entries(MN).map(([k, [n, d]]) => `| ${n} | ${d} | ${MOD_DASH[k].join(' : ')} |`)].join('\n');
+}
 export default T;
 

@@ -21,6 +21,16 @@ export function createSheetView(host, hooks) {
   host.append(wrap);
   const cache = spriteCache();
   let R = null, L = null, P = null, view = null, addrs = new Map(), idOf = new Map(), anim = false;
+  let lastView = 'sheet';
+  // Вид: лист или лента (строками / столбцами); длина строки ленты — по холсту
+  const RIBBON_K = 0.6;
+  function layoutOpt() {
+    const v = hooks.view ? hooks.view() : 'sheet';
+    if (v === 'sheet') return {};
+    const r = wrap.getBoundingClientRect();
+    const len = (v === 'v' ? r.height : r.width) - 72;
+    return { ribbon: true, dir: v, width: Math.max(500, len / RIBBON_K) };
+  }
   let drag = null;          // { kind: 'tray'|'field', ... , target }
   let hover = null;
   let raf = 0, t0 = performance.now();
@@ -38,7 +48,8 @@ export function createSheetView(host, hooks) {
     P = processed;
     if (!P || !P.realized) return;
     R = P.realized;
-    L = layout(R);
+    lastView = hooks.view ? hooks.view() : 'sheet';
+    L = layout(R, layoutOpt());
     addrs = new Map(); idOf = new Map();
     const w = walk(P.tree);
     const byNode = new Map(w.map((e) => [e.node, e]));
@@ -50,8 +61,8 @@ export function createSheetView(host, hooks) {
   function refit() {
     const { W, H } = size();
     view = fit(L, W, H, 36);
-    // крупнее 1,35 не нужно; мельче 0,72 — не прочесть: тогда лист прокручивается
-    view.k = Math.max(0.72, Math.min(view.k, 1.35));
+    // крупнее 1,35 не нужно; мельче 0,72 — не прочесть: тогда лист прокручивается (лента мельче: она строка письма)
+    view.k = L.ribbon ? Math.max(0.45, Math.min(view.k, RIBBON_K * 1.25)) : Math.max(0.72, Math.min(view.k, 1.35));
     const bw = L.bbox.x1 - L.bbox.x0, bh = L.bbox.y1 - L.bbox.y0;
     view.ox = W / 2 - view.k * (L.bbox.x0 + bw / 2);
     view.oy = bh * view.k + 72 > H ? 36 - view.k * L.bbox.y0 : H / 2 - view.k * (L.bbox.y0 + bh / 2);
@@ -60,13 +71,14 @@ export function createSheetView(host, hooks) {
 
   function draw() {
     if (!R) return;
+    if (hooks.view && hooks.view() !== lastView) { lastView = hooks.view(); L = layout(R, layoutOpt()); refit(); }
     const ctx = cv.getContext('2d');
     const still = !hooks.motion();
     const t = (performance.now() - t0) / 1000;
     drawSheet(ctx, R, L, { cache, view, dpr: dpr(), still, t, eye: hooks.eye && hooks.eye(), theme: hooks.theme && hooks.theme() });
     drawOverlay();
     cancelAnimationFrame(raf);
-    if (anim && !still && !(hooks.theme && hooks.theme() === 'engraving')) raf = requestAnimationFrame(draw);
+    if (anim && !still && !(hooks.theme && ['engraving', 'ink', 'pencil'].includes(hooks.theme()))) raf = requestAnimationFrame(draw);
   }
 
   // ── координаты ──
@@ -170,7 +182,7 @@ export function createSheetView(host, hooks) {
     const W = ov.width / dpr(), H = ov.height / dpr();
     svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     if (!hooks.schema() || !R) { svg.innerHTML = ''; return; }
-    const engr = hooks.theme && hooks.theme() === 'engraving';
+    const engr = hooks.theme && ['engraving', 'ink', 'pencil'].includes(hooks.theme());
     const ink = engr ? '#1a1410' : '#e4e6ee', bg = engr ? 'rgba(251,247,238,0.88)' : 'rgba(10,12,18,0.66)';
     const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const parts = [];
@@ -322,7 +334,7 @@ export function createSheetView(host, hooks) {
     // программная цель — для проверок без мыши
     targetAtScreen: (cx, cy) => targetAt(toSheet(cx, cy)),
     screenOf: (addr) => { const id = idOf.get(addr); if (!id) return null; const q = L.fields[id]; const r = cv.getBoundingClientRect(); const s = toScreen(q.x, q.y); return { x: s.x + r.left, y: s.y + r.top, r: q.r * view.k }; },
-    layoutInfo: () => ({ L, R, view }),
+    layoutInfo: () => ({ L, R, view, opt: layoutOpt() }),
     SIDE,
   };
 }

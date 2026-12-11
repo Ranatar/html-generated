@@ -12,6 +12,7 @@ import { renderDict, renderDeriv, renderSamples, renderNeutral, renderEyes } fro
 import { renderDialects, renderRiddles } from './modes2.js';
 import { exportPng, schemaSvg, exportWebm } from './export.js';
 import { solvesDraw } from '../core/riddles.js';
+import { isLight } from '../render/canvas/field.js';
 
 const $ = (id) => document.getElementById(id);
 let P = null;              // обработанная запись
@@ -132,7 +133,7 @@ function cycleLink(addr) {
 // ── страница ──
 function boot() {
   const sheet = createSheetView($('board'), {
-    motion: () => state.motion, schema: () => state.schema, selected: () => state.sel, theme: () => state.theme,
+    motion: () => state.motion, schema: () => state.schema, selected: () => state.sel, theme: () => state.theme, view: () => state.view,
     select: (a) => select(a), dragging: () => dragItem,
     drop: (item, tg) => place(item, tg), moveField, cycleLink,
   });
@@ -144,9 +145,9 @@ function boot() {
       commit(r.canonical, { sel: null, why: 'typed' });
     },
     undo, redo,
-    png: () => exportPng(P.realized, { theme: state.theme }),
-    svg: () => schemaSvg(P.realized, { theme: state.theme }),
-    webm: () => exportWebm(P.realized, { theme: state.theme }).catch((e) => passport.error(e.message)),
+    png: () => exportPng(P.realized, { theme: state.theme, layout: sheet.layoutInfo().opt }),
+    svg: () => schemaSvg(P.realized, { theme: state.theme, layout: sheet.layoutInfo().opt }),
+    webm: () => exportWebm(P.realized, { theme: state.theme, layout: sheet.layoutInfo().opt }).catch((e) => passport.error(e.message)),
     layout: () => sheet.layoutInfo().L,
     focusField: (id) => { const f = P.realized.fields.find((x) => x.id === id); const e = f && E.walk(P.tree).find((x) => x.node === f.node); if (e) select(e.addr); },
   });
@@ -159,15 +160,21 @@ function boot() {
   const tog = (id, key) => { const b = $(id); b.setAttribute('aria-pressed', String(state[key])); b.onclick = () => { setView(key, !state[key]); b.setAttribute('aria-pressed', String(state[key])); }; };
   tog('schemaBtn', 'schema'); tog('motionBtn', 'motion');
   $('helpBtn').onclick = () => $('help').toggleAttribute('hidden');
+  const THEMES = ['night', 'engraving', 'ink', 'pencil'];
   const applyTheme = () => {
-    document.body.classList.toggle('theme-engraving', state.theme === 'engraving');
-    document.body.classList.toggle('theme-night', state.theme !== 'engraving');
-    $('themeBtn').textContent = state.theme === 'engraving' ? '☾ ночь' : '✒ гравюра';
+    // светлая страница — у гравюры и скорописи
+    document.body.classList.toggle('theme-engraving', isLight(state.theme));
+    document.body.classList.toggle('theme-night', !isLight(state.theme));
+    document.body.dataset.theme = state.theme;
+    $('themeSel').value = state.theme;
     try { localStorage.setItem('chromalangva.theme', state.theme); } catch (e) { /* без памяти */ }
   };
-  try { const t = localStorage.getItem('chromalangva.theme'); if (t) state.theme = t; } catch (e) { /* без памяти */ }
+  try { const t = localStorage.getItem('chromalangva.theme'); if (THEMES.includes(t)) state.theme = t; } catch (e) { /* без памяти */ }
+  try { const v = localStorage.getItem('chromalangva.view'); if (['sheet', 'h', 'v'].includes(v)) state.view = v; } catch (e) { /* без памяти */ }
   applyTheme();
-  $('themeBtn').onclick = () => { state.theme = state.theme === 'engraving' ? 'night' : 'engraving'; applyTheme(); createTray($('tray'), { pick, dragStart: (it) => { dragItem = it; }, dragEnd: () => { dragItem = null; } }); setView('theme', state.theme); if (mode !== 'canvas') setMode(mode); };
+  $('themeSel').onchange = () => { state.theme = $('themeSel').value; applyTheme(); createTray($('tray'), { pick, dragStart: (it) => { dragItem = it; }, dragEnd: () => { dragItem = null; } }); setView('theme', state.theme); if (mode !== 'canvas') setMode(mode); };
+  $('viewSel').value = state.view;
+  $('viewSel').onchange = () => { try { localStorage.setItem('chromalangva.view', $('viewSel').value); } catch (e) { /* без памяти */ } setView('view', $('viewSel').value); };
 
   // ── режимы ──
   let mode = 'canvas';

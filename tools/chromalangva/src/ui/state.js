@@ -8,7 +8,8 @@ export const state = {
   past: [], future: [],
   schema: true,         // подписи схемы поверх листа
   motion: true,         // подвижные формы
-  theme: 'night',       // ночь или гравюра
+  theme: 'night',       // письмо: night (цвет), engraving (гравюра), ink, pencil (скоропись)
+  view: 'sheet',        // вид: sheet (лист), h (лента строками), v (лента столбцами-бустрофедоном)
   listeners: [],
 };
 

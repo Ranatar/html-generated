@@ -193,7 +193,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     <button role="tab" data-mode="riddles" aria-selected="false">Загадки</button>
   </nav>
   <div class="top-tools">
-    <button id="themeBtn" class="tool" title="Тема: ночь или гравюра — бесцветное письмо штриховкой">✒ гравюра</button>
+    <label class="tool sel" title="Письмо: цвет; гравюра — бесцветное письмо штриховкой; скоропись — рукописная форма тушью или цветными карандашами">✒ <select id="themeSel"><option value="night">цвет</option><option value="engraving">гравюра</option><option value="ink">скоропись тушью</option><option value="pencil">скоропись карандашами</option></select></label>
     <button id="helpBtn" class="tool" title="Как читать">?</button>
   </div>
 </header>
@@ -218,6 +218,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     <div class="frame-bar">
       <label>образец <select id="samples"><option value="">— выбрать —</option></select></label>
       <button id="clearBtn" class="mini" title="Чистый лист">чистый лист</button>
+      <label title="Лист — двумерная форма; лента — линейная: стороны прижаты к строке (запад и восток в строке, север над ней, юг под ней)">вид <select id="viewSel"><option value="sheet">лист</option><option value="h">лента →</option><option value="v">лента ⇅ столбцами</option></select></label>
       <span class="sep"></span>
       <button id="schemaBtn" class="mini tgl" title="Подписи ролей и слов поверх листа">схема</button>
       <button id="motionBtn" class="mini tgl" title="Подвижные формы: прогрессив, вспышка, колебание, пульсация «или»">движение</button>
@@ -1516,11 +1517,11 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       case "chex": {
         pts.push([0, 0]);
         const dirs = [[1, 0], [0.5, 0.866], [-0.5, 0.866], [-1, 0], [-0.5, -0.866], [0.5, -0.866]];
-        for (let ring2 = 1; ring2 < k; ring2++) {
-          let x = ring2, y = 0;
+        for (let ring3 = 1; ring3 < k; ring3++) {
+          let x = ring3, y = 0;
           for (let side = 0; side < 6; side++) {
             const [dx, dy] = dirs[(side + 2) % 6];
-            for (let s = 0; s < ring2; s++) {
+            for (let s = 0; s < ring3; s++) {
               pts.push([x, y]);
               x += dx;
               y += dy;
@@ -1551,8 +1552,8 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     groups.forEach((g, gi) => {
       const xs2 = g.map((p) => p[0]);
       const w = Math.max(...xs2) - Math.min(...xs2);
-      const shift3 = x0 - Math.min(...xs2);
-      for (const [x, y] of g) placed.push({ x: x + shift3, y, group: gi });
+      const shift4 = x0 - Math.min(...xs2);
+      for (const [x, y] of g) placed.push({ x: x + shift4, y, group: gi });
       x0 += w + 1.6;
     });
     const xs = placed.map((p) => p.x), ys = placed.map((p) => p.y);
@@ -2239,7 +2240,13 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     into.ops.push(...g.ops);
     into.shapes.push(...g.shapes);
   }
-  function layout(R) {
+  function layout(R, opt = {}) {
+    const RB = !!opt.ribbon;
+    const GAP_ = RB ? 12 : GAP;
+    const snap = (a) => {
+      const k = Math.round(a / (Math.PI / 2));
+      return k * (Math.PI / 2);
+    };
     const byId = new Map(R.fields.map((f) => [f.id, f]));
     const layoutBox = (f) => fieldBox(f);
     const kids = /* @__PURE__ */ new Map();
@@ -2280,12 +2287,32 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       }
       const childScale = fd.core ? 1 : 0.6;
       for (const [role, ls] of byRole) {
-        const axis = ROLE_ANGLE[role] ?? Math.PI / 2;
+        const axis0 = ROLE_ANGLE[role] ?? Math.PI / 2;
+        const axis = RB ? role === "rel" ? 0 : snap(axis0) : axis0;
+        if (RB && Math.abs(Math.sin(axis)) > 0.5 && ls.length > 1 && !ls.some((l) => byId.get(l.to).focus)) {
+          const row = emptyGroup();
+          let rx = 0;
+          ls.forEach((l, k) => {
+            const child = frameByCore.has(l.to) && byId.get(l.to).frame !== fd.frame ? frameGroup(frameByCore.get(l.to)) : subtree(l.to, scale * 0.85);
+            const an = child.anchor || child.pos.get(l.to);
+            shiftGroup(child, -an.x, -an.y);
+            const cb = bboxOf(child.shapes);
+            shiftGroup(child, k ? rx + GAP_ - cb.x0 : 0, 0);
+            rx = bboxOf(child.shapes).x1;
+            mergeGroup(row, child);
+          });
+          const rb = bboxOf(row.shapes);
+          shiftGroup(row, -(rb.x0 + rb.x1) / 2, 0);
+          row.anchor = { x: 0, y: 0 };
+          row.span = true;
+          place2(g, row, null, axis, box.r, childScale);
+          continue;
+        }
         ls.forEach((l, k) => {
-          const spread = ls.length > 1 ? -FAN + 2 * FAN * k / (ls.length - 1) : 0;
+          const spread = ls.length > 1 && !RB ? -FAN + 2 * FAN * k / (ls.length - 1) : 0;
           const a = axis + spread;
           const child = frameByCore.has(l.to) && byId.get(l.to).frame !== fd.frame ? frameGroup(frameByCore.get(l.to)) : subtree(l.to, scale * 0.85);
-          if (contactPlace(g, child, (anchor) => {
+          if (!RB && contactPlace(g, child, (anchor) => {
             let d = Math.atan2(anchor.y, anchor.x) - axis;
             d = Math.atan2(Math.sin(d), Math.cos(d));
             return Math.abs(d) <= SECTOR_HALF - 0.02;
@@ -2308,7 +2335,15 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     function clauseGroup(coreId) {
       const g = subtree(coreId, 1);
       const ops = opsByCore.get(coreId) || [];
-      if (ops.length) {
+      if (ops.length && RB) {
+        let x = bboxOf(g.shapes).x0 - 14;
+        [...ops].reverse().forEach((o) => {
+          const ox = x - OP_R;
+          g.ops.push({ ...o, x: ox, y: 0, r: OP_R });
+          g.shapes.push({ x: ox, y: 0, r: OP_R + RULER * 0.7, op: true });
+          x = ox - OP_R - RULER * 0.7 - 6;
+        });
+      } else if (ops.length) {
         const c = g.pos.get(coreId);
         let top = c.y - c.r;
         for (const s of g.shapes) {
@@ -2330,9 +2365,21 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       const anchor = child.anchor || { x: child.pos.get(rootId).x, y: child.pos.get(rootId).y };
       shiftGroup(child, -anchor.x, -anchor.y);
       const cb = bboxOf(child.shapes);
+      if (child.span) {
+        const half = Math.sin(a) < 0 ? cb.y1 : -cb.y0;
+        let dd = headR + half + GAP_ * scale;
+        const dy2 = Math.sin(a) < 0 ? -1 : 1;
+        for (let it = 0; it < 400; it++) {
+          if (!child.shapes.some((s) => g.shapes.some((t) => hit(moveShape(s, 0, dy2 * dd), t, 8)))) break;
+          dd += 6;
+        }
+        shiftGroup(child, 0, dy2 * dd);
+        mergeGroup(g, child);
+        return;
+      }
       const ext2 = Math.abs(Math.cos(a)) * Math.max(-cb.x0, cb.x1) + Math.abs(Math.sin(a)) * Math.max(-cb.y0, cb.y1);
       const halfAlong = child.anchor ? ext2 : Math.min(ext2, (child.pos.get(rootId) || { r: 0 }).r);
-      let d = headR + halfAlong + GAP * scale;
+      let d = headR + halfAlong + GAP_ * scale;
       const dx = Math.cos(a), dy = Math.sin(a);
       for (let iter = 0; iter < 400; iter++) {
         const moved = child.shapes.map((s) => moveShape(s, dx * d, dy * d));
@@ -2435,14 +2482,15 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       const cores = [];
       ln.cores.forEach((cid, j) => {
         const cg = clauseGroup(cid);
-        if (j > 0 && contactPlace(lg, cg, null, true)) {
+        if (j > 0 && !RB && contactPlace(lg, cg, null, true)) {
           x = bboxOf(lg.shapes).x1;
           return;
         }
         const b = bboxOf(cg.shapes);
-        const dx = j === 0 ? 0 : x + CLAUSE_GAP - b.x0;
+        const cgap = RB ? 30 : CLAUSE_GAP;
+        const dx = j === 0 ? 0 : x + cgap - b.x0;
         shiftGroup(cg, dx, 0);
-        if (j > 0) cores.push({ seamX: x + CLAUSE_GAP / 2 });
+        if (j > 0) cores.push({ seamX: x + cgap / 2 });
         mergeGroup(lg, cg);
         x = bboxOf(lg.shapes).x1;
       });
@@ -2454,31 +2502,118 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       }
       return { lg, vseams: cores, expr };
     });
-    const widths = lineGroups.map(({ lg }) => bboxOf(lg.shapes));
-    lineGroups.forEach(({ lg, vseams, expr }, i) => {
-      const b = widths[i];
-      const dx = -(b.x0 + b.x1) / 2;
-      const dy = y - b.y0;
-      shiftGroup(lg, dx, dy);
-      if (expr) {
-        expr.x += dx;
-        expr.y += dy;
-        out.exprs.push({ ...expr, line: i });
-      }
-      const nb = bboxOf(lg.shapes);
-      for (const v of vseams) out.seams.push({ kind: "v", x0: v.seamX + dx, x1: v.seamX + dx, y0: nb.y0, y1: nb.y1, line: i });
-      out.lines.push({ index: i, y0: nb.y0, y1: nb.y1, x0: nb.x0, x1: nb.x1 });
-      for (const [k, v] of lg.pos) out.fields[k] = v;
-      out.frames.push(...lg.frames);
-      out.ops.push(...lg.ops);
-      y = nb.y1 + LINE_GAP;
-    });
-    const all = out.lines.length ? out.lines.reduce((b, l) => ({ x0: Math.min(b.x0, l.x0), x1: Math.max(b.x1, l.x1), y0: Math.min(b.y0, l.y0), y1: Math.max(b.y1, l.y1) }), { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }) : { x0: 0, y0: 0, x1: 0, y1: 0 };
-    R.lines.forEach((ln, i) => {
-      if (i === R.lines.length - 1) return;
-      const sy = (out.lines[i].y1 + out.lines[i + 1].y0) / 2;
-      out.seams.push({ kind: "h", x0: all.x0 - 20, x1: all.x1 + 20, y0: sy, y1: sy, line: i, connector: ln.seamAfter && ln.seamAfter.word ? ln.seamAfter.word : null });
-    });
+    let all;
+    if (RB) all = ribbonAssemble(lineGroups);
+    else {
+      const widths = lineGroups.map(({ lg }) => bboxOf(lg.shapes));
+      lineGroups.forEach(({ lg, vseams, expr }, i) => {
+        const b = widths[i];
+        const dx = -(b.x0 + b.x1) / 2;
+        const dy = y - b.y0;
+        shiftGroup(lg, dx, dy);
+        if (expr) {
+          expr.x += dx;
+          expr.y += dy;
+          out.exprs.push({ ...expr, line: i });
+        }
+        const nb = bboxOf(lg.shapes);
+        for (const v of vseams) out.seams.push({ kind: "v", x0: v.seamX + dx, x1: v.seamX + dx, y0: nb.y0, y1: nb.y1, line: i });
+        out.lines.push({ index: i, y0: nb.y0, y1: nb.y1, x0: nb.x0, x1: nb.x1 });
+        for (const [k, v] of lg.pos) out.fields[k] = v;
+        out.frames.push(...lg.frames);
+        out.ops.push(...lg.ops);
+        y = nb.y1 + LINE_GAP;
+      });
+      all = out.lines.length ? out.lines.reduce((b, l) => ({ x0: Math.min(b.x0, l.x0), x1: Math.max(b.x1, l.x1), y0: Math.min(b.y0, l.y0), y1: Math.max(b.y1, l.y1) }), { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }) : { x0: 0, y0: 0, x1: 0, y1: 0 };
+      R.lines.forEach((ln, i) => {
+        if (i === R.lines.length - 1) return;
+        const sy = (out.lines[i].y1 + out.lines[i + 1].y0) / 2;
+        out.seams.push({ kind: "h", x0: all.x0 - 20, x1: all.x1 + 20, y0: sy, y1: sy, line: i, connector: ln.seamAfter && ln.seamAfter.word ? ln.seamAfter.word : null });
+      });
+    }
+    function ribbonAssemble(groups) {
+      const V = opt.dir === "v", width = opt.width || 1400, SEP = 34, ROW_GAP = 30;
+      const rows = [];
+      let cur = null;
+      groups.forEach((G, i) => {
+        const b = bboxOf(G.lg.shapes), w = b.x1 - b.x0 + (i ? SEP : 0);
+        if (!cur || cur.items.length && cur.w + w > width) {
+          cur = { items: [], w: 0 };
+          rows.push(cur);
+        }
+        cur.items.push({ G, i, b });
+        cur.w += w;
+      });
+      let ry = 0;
+      const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+      rows.forEach((row, ri) => {
+        const up = Math.max(...row.items.map((it) => -it.b.y0)), down = Math.max(...row.items.map((it) => it.b.y1));
+        const base2 = V ? ry - down : ry + up;
+        ry = V ? base2 - up - ROW_GAP : base2 + down + ROW_GAP;
+        let x = 0;
+        const pts = [], rects = [], segs = [], sents = [];
+        for (const { G, i, b } of row.items) {
+          if (i) {
+            const bx = x + SEP / 2, prev = R.lines[i - 1];
+            const sm = { kind: "bar", x0: bx, x1: bx, y0: base2 - up, y1: base2 + down, line: i - 1, connector: prev.seamAfter && prev.seamAfter.word ? prev.seamAfter.word : null, cx: bx, cy: base2 - up - 12 };
+            out.seams.push(sm);
+            segs.push(sm);
+            x += SEP;
+          }
+          const dx = x - b.x0, dy = base2;
+          shiftGroup(G.lg, dx, dy);
+          for (const [k, v] of G.lg.pos) {
+            out.fields[k] = v;
+            pts.push(v);
+          }
+          out.frames.push(...G.lg.frames);
+          rects.push(...G.lg.frames);
+          out.ops.push(...G.lg.ops);
+          pts.push(...G.lg.ops);
+          if (G.expr) {
+            const e = { ...G.expr, x: G.expr.x + dx, y: G.expr.y + dy, line: i };
+            out.exprs.push(e);
+            pts.push(e);
+          }
+          const nb = bboxOf(G.lg.shapes);
+          for (const v of G.vseams) {
+            const sm = { kind: "v", x0: v.seamX + dx, x1: v.seamX + dx, y0: nb.y0, y1: nb.y1, line: i };
+            out.seams.push(sm);
+            segs.push(sm);
+          }
+          const ln = { index: i, ...nb };
+          out.lines.push(ln);
+          sents.push(ln);
+          x = nb.x1;
+        }
+        const mx = V && ri % 2 ? (X) => x - X : (X) => X;
+        const rot = V ? (X, Y) => [-Y, mx(X)] : (X, Y) => [X, Y];
+        for (const p of pts) [p.x, p.y] = rot(p.x, p.y);
+        for (const q of [...rects, ...sents]) {
+          const a = rot(q.x0, q.y0), c = rot(q.x1, q.y1);
+          q.x0 = Math.min(a[0], c[0]);
+          q.x1 = Math.max(a[0], c[0]);
+          q.y0 = Math.min(a[1], c[1]);
+          q.y1 = Math.max(a[1], c[1]);
+        }
+        for (const sm of segs) {
+          [sm.x0, sm.y0] = rot(sm.x0, sm.y0);
+          [sm.x1, sm.y1] = rot(sm.x1, sm.y1);
+          if (sm.cx != null) {
+            [sm.cx, sm.cy] = rot(sm.cx, sm.cy);
+            if (V) sm.cx += 0;
+          }
+        }
+        for (const q of sents) {
+          box.x0 = Math.min(box.x0, q.x0);
+          box.x1 = Math.max(box.x1, q.x1);
+          box.y0 = Math.min(box.y0, q.y0);
+          box.y1 = Math.max(box.y1, q.y1);
+        }
+      });
+      out.ribbon = { dir: V ? "v" : "h", rows: rows.length };
+      return box.x0 < Infinity ? box : { x0: 0, y0: 0, x1: 0, y1: 0 };
+    }
     const frameRect = new Map(out.frames.map((f) => [f.core, f]));
     for (const l of R.links) {
       const a = out.fields[l.from], b = out.fields[l.to];
@@ -2496,7 +2631,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       const d = Math.hypot(x2 - a.x, y2 - a.y) || 1, ux = (x2 - a.x) / d, uy = (y2 - a.y) / d;
       const e1 = l.role === "alt" ? void 0 : reach(l.from, ux, uy);
       const e2 = l.role === "alt" ? void 0 : toFrame ? 0 : reach(l.to, -ux, -uy);
-      out.links.push({ ...l, x1: a.x, y1: a.y, r1: l.role === "alt" ? a.hw : a.r, x2, y2, r2: l.role === "alt" ? b.hw : r2, e1, e2, toFrame: !!toFrame, touching: l.type === "contact" ? contactGap(l, a, b) <= 3 : void 0 });
+      out.links.push({ ...l, x1: a.x, y1: a.y, r1: l.role === "alt" ? a.hw : a.r, x2, y2, r2: l.role === "alt" ? b.hw : r2, e1, e2, toFrame: !!toFrame, touching: l.type === "contact" ? contactGap(l, a, b) <= 3 : void 0, arc: RB && l.type === "contact" && contactGap(l, a, b) > 3 });
     }
     function contactGap(l, a, b) {
       const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
@@ -2942,7 +3077,9 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     motion: true,
     // подвижные формы
     theme: "night",
-    // ночь или гравюра
+    // письмо: night (цвет), engraving (гравюра), ink, pencil (скоропись)
+    view: "sheet",
+    // вид: sheet (лист), h (лента строками), v (лента столбцами-бустрофедоном)
     listeners: []
   };
   var MAX = 300;
@@ -3518,20 +3655,20 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     ctx.stroke();
     ctx.restore();
   }
-  function operatorEngraved(ctx, poly, L, ring2) {
+  function operatorEngraved(ctx, poly, L, ring3) {
     ctx.save();
     ctx.beginPath();
     poly.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
     ctx.closePath();
-    if (ring2) {
+    if (ring3) {
       const inner = poly.map(([x, y]) => [x * 0.66, y * 0.66]);
       inner.slice().reverse().forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
       ctx.closePath();
     }
     ctx.fillStyle = PAPER;
-    ctx.fill(ring2 ? "evenodd" : "nonzero");
+    ctx.fill(ring3 ? "evenodd" : "nonzero");
     ctx.save();
-    ctx.clip(ring2 ? "evenodd" : "nonzero");
+    ctx.clip(ring3 ? "evenodd" : "nonzero");
     if (L < 0.12) {
       ctx.fillStyle = INK;
       ctx.fillRect(-60, -60, 120, 120);
@@ -3556,6 +3693,555 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     ctx.lineWidth = 1.1;
     ctx.strokeStyle = INK;
     ctx.stroke();
+    ctx.restore();
+  }
+
+  // src/render/canvas/hand.js
+  var HAND_INK = "#23232e";
+  var HAND_PAPER = "#fbf8f0";
+  var GRAPHITE = "#6a6a72";
+  var isHand = (theme) => theme === "ink" || theme === "pencil";
+  var TILT2 = { 1: 0, 2: -15, 3: 15 };
+  var ROW_STROKES = { abs: 1, neu: 2, con: 3 };
+  var MOD_DASH = { pot: [5, 3], opt: [0.1, 3.6], dub: [0.1, 9], irr: [2.5, 30] };
+  var pencilMemo = /* @__PURE__ */ new Map();
+  function pencil(root) {
+    if (!pencilMemo.has(root)) {
+      const c = layerLch(root, 1);
+      pencilMemo.set(root, c ? oklchToHex([Math.min(c[0], 0.66), c[1], c[2]]) : GRAPHITE);
+    }
+    return pencilMemo.get(root);
+  }
+  var inkOf = (theme) => theme === "pencil" ? (root) => root && HATCH[root] ? pencil(root) : GRAPHITE : () => HAND_INK;
+  function wobble(seed) {
+    const r = rng("w" + seed), a = r() * 6.28, b = r() * 6.28, c = r() * 6.28;
+    return (s) => 0.5 * Math.sin(s / 9 + a) + 0.32 * Math.sin(s / 4.3 + b) + 0.18 * Math.sin(s / 2.1 + c);
+  }
+  function pen(ctx, pts, { closed = false, amp = 0.9, seed } = {}) {
+    if (pts.length < 2) return;
+    const P2 = closed ? [...pts, pts[0]] : pts;
+    const w = wobble(seed ?? hash(P2.slice(0, 2).flat().map((v) => Math.round(v)).join(",")));
+    ctx.beginPath();
+    let s = 0, first = true;
+    for (let i = 0; i < P2.length - 1; i++) {
+      const [x0, y0] = P2[i], [x1, y1] = P2[i + 1];
+      const d = Math.hypot(x1 - x0, y1 - y0);
+      if (!d) continue;
+      const nx = -(y1 - y0) / d, ny = (x1 - x0) / d, n = Math.max(1, Math.ceil(d / 3));
+      for (let k = first ? 0 : 1; k <= n; k++) {
+        const t = k / n, o = amp * w(s + t * d);
+        const x = x0 + (x1 - x0) * t + nx * o, y = y0 + (y1 - y0) * t + ny * o;
+        if (first) {
+          ctx.moveTo(x, y);
+          first = false;
+        } else ctx.lineTo(x, y);
+      }
+      s += d;
+    }
+    if (closed) ctx.closePath();
+    ctx.stroke();
+  }
+  var ring2 = (r, cx = 0, cy = 0, n = 40) => Array.from({ length: n }, (_, i) => [cx + r * Math.cos(i / n * Math.PI * 2), cy + r * Math.sin(i / n * Math.PI * 2)]);
+  var rectPts = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  var shift2 = (poly, dx, dy, k = 1) => poly.map(([x, y]) => [x * k + dx, y * k + dy]);
+  function dot(ctx, x, y, r) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function toneMark(ctx, root, { step = 1, row = "neu", x = 0, y = 0, len = 14, color = HAND_INK, width = 1.7, strokes } = {}) {
+    const h = HATCH[root];
+    if (!h) return;
+    const n = strokes || ROW_STROKES[row] || 2, gap = Math.max(3, len * 0.34);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = "round";
+    const dirOf = (a0) => {
+      const a = (a0 + TILT2[step]) * Math.PI / 180;
+      return [Math.cos(a), Math.sin(a)];
+    };
+    for (const a0 of h.lines || []) {
+      const [dx, dy] = dirOf(a0), nx = -dy, ny = dx;
+      for (let k = 0; k < n; k++) {
+        const o = (k - (n - 1) / 2) * gap, cx = x + nx * o, cy = y + ny * o;
+        pen(ctx, [[cx - dx * len / 2, cy - dy * len / 2], [cx + dx * len / 2, cy + dy * len / 2]], { amp: 0.45, seed: root + k + a0 });
+        if (h.dots) dot(ctx, cx + nx * gap * 0.5, cy + ny * gap * 0.5, width * 0.95);
+      }
+    }
+    if (h.dots === "only") {
+      const [dx, dy] = dirOf(90), nx = -dy, ny = dx;
+      for (let k = 0; k < n; k++) {
+        const o = (k - (n - 1) / 2) * gap;
+        for (const t of [-0.26, 0.26]) dot(ctx, x + nx * o + dx * len * t, y + ny * o + dy * len * t, width * 1.05);
+      }
+    }
+    ctx.restore();
+  }
+  function modMark(ctx, mod, x, y, color = HAND_INK, w = 18) {
+    if (!MOD_DASH[mod]) return;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = "round";
+    ctx.setLineDash(MOD_DASH[mod]);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + w, y);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function drawFieldHand(ctx, fd, box, opt = {}) {
+    const ink = inkOf(opt.theme), r = box.base || box.r;
+    const gr = ink(null);
+    ctx.save();
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    if (fd.gap) {
+      ctx.strokeStyle = gr;
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 4]);
+      pen(ctx, ring2(r * 0.82), { closed: true });
+    } else if (fd.swatch) {
+      ctx.strokeStyle = gr;
+      ctx.lineWidth = 1.4;
+      pen(ctx, rectPts(-14, -10, 14, 10), { closed: true });
+      pen(ctx, rectPts(-18, -14, 18, 14), { closed: true });
+      toneMark(ctx, fd.swatch, { len: 12, color: ink(fd.swatch), row: "neu" });
+    } else if (fd.carrier) {
+      const w = box.hw, h = box.hh, root = fd.carrier.label === "place" ? "grn" : "blu";
+      ctx.strokeStyle = gr;
+      ctx.lineWidth = 1.4;
+      pen(ctx, rectPts(-w, -h, w, h), { closed: true });
+      pen(ctx, [[-w + 9, -h], [-w + 9, h]]);
+      toneMark(ctx, root, { x: -w + 4.5, len: 9, color: ink(root), strokes: 1, width: 1.3 });
+      ctx.fillStyle = HAND_INK;
+      ctx.font = 'italic 13px "PT Serif", Georgia, serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(fd.carrier.text, 5, 1);
+    } else if (fd.unknown) {
+      ctx.strokeStyle = gr;
+      ctx.lineWidth = 1.6;
+      pen(ctx, ring2(r * 0.8), { closed: true });
+      ctx.fillStyle = gr;
+      ctx.font = `${Math.round(r * 0.8)}px serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("?", 0, 2);
+    } else if (fd.numeral) numeral2(ctx, fd, box, ink);
+    else word2(ctx, fd, box, ink, opt.theme);
+    ctx.restore();
+  }
+  function word2(ctx, fd, box, ink, theme) {
+    const r = box.base || box.r;
+    const parts = [{ w: fd.word, layers: fd.layers }, ...(fd.fused || []).map((p) => ({ w: p.word, layers: p.layers }))];
+    const n = parts.length;
+    const xs = parts.map((_, i) => n === 1 ? 0 : -box.hw + r + i * 1.3 * r);
+    const polys = parts.map((p, i) => shift2(fd.spec === "cte" ? blob(r, fd.id + ":" + i) : silhouette(p.w.sil, r, null, fd.ess === "rpv"), xs[i], 0));
+    const red = fd.word.body.root === "red";
+    parts.forEach((p, i) => {
+      const poly = polys[i], base2 = poly.map(([x, y]) => [x - xs[i], y]), col = ink(p.w.body.root), seed = fd.id + ":" + i;
+      ctx.strokeStyle = col;
+      ctx.fillStyle = col;
+      const halos = p.layers.filter((l) => l.kind === "halo").map((l) => l.tone);
+      if (fd.negHalo && i === 0) halos.push("blk");
+      for (const tone of halos) {
+        ctx.save();
+        ctx.strokeStyle = ink(null);
+        if (tone === "wht") {
+          ctx.lineWidth = 1.1;
+          ctx.setLineDash([1, 4]);
+          pen(ctx, shift2(base2, xs[i], 0, 1.2), { closed: true, seed: seed + "hw" });
+        } else {
+          ctx.lineWidth = 3.6;
+          pen(ctx, shift2(base2, xs[i], 0, 1.15), { closed: true, seed: seed + "hb" });
+        }
+        ctx.restore();
+      }
+      if (red && fd.spec !== "cte") {
+        ctx.save();
+        ctx.lineWidth = 0.9;
+        if (fd.aspect === "ipf") for (const k of [1.08, 1.17]) pen(ctx, shift2(base2, xs[i], 0, k), { closed: true, seed: seed + k });
+        if (fd.aspect === "hab") {
+          ctx.setLineDash([7, 4]);
+          for (const k of [1.2, 1.38]) pen(ctx, shift2(base2, xs[i], 0, k), { closed: true, seed: seed + k });
+        }
+        if (fd.aspect === "prog") {
+          ctx.lineWidth = 1.3;
+          [-0.35, 0, 0.35].forEach((t, j) => pen(ctx, [[xs[i] - r * (1.15 + j * 0.06), t * r], [xs[i] - r * (1.55 + j * 0.12), t * r]], { seed: seed + "pg" + j }));
+        }
+        ctx.restore();
+      }
+      if (fd.spec === "cte") {
+        ctx.save();
+        ctx.lineWidth = 1;
+        ctx.setLineDash([1, 3.5]);
+        pen(ctx, poly, { closed: true, seed });
+        ctx.restore();
+      } else edgeHand(ctx, poly, red ? fd : {}, fd.aspect === "pf" ? 3 : 1.6, seed);
+      const acc = p.layers.find((l) => l.kind === "acc");
+      const a = acc ? ACC_AT[p.w.sil] || ACC_AT.cir : null;
+      const mx = xs[i] + (a ? -a[0] * r * 0.55 : 0), my = a ? -a[1] * r * 0.55 : 0;
+      const body = { step: p.w.body.step, row: fd.row, color: col };
+      if (fd.spec === "csv") {
+        for (const k of [0, Math.floor(poly.length / 3), Math.floor(2 * poly.length / 3)]) toneMark(ctx, p.w.body.root, { ...body, x: poly[k][0], y: poly[k][1], len: r * 0.32, strokes: 1 });
+      } else toneMark(ctx, p.w.body.root, { ...body, x: mx, y: my, len: r * 0.52 });
+      if (fd.person && fd.person !== "p3") {
+        const rnd = rng(fd.id + "ph");
+        let k = 0, tries = 0;
+        while (k < 9 && tries++ < 900) {
+          const x = (rnd() * 2 - 1) * r, y = (rnd() * 2 - 1) * r, d = Math.hypot(x, y) / r;
+          const zone = fd.person === "p1" ? d < 0.42 : fd.person === "p2" ? y > 0.25 * r : fd.person === "incl" ? Math.hypot(x, y + 0.12 * r) < 0.3 * r || y > 0.55 * r : [[-0.4, -0.3], [0.4, -0.2], [-0.02, 0.42]].some(([u, v]) => Math.hypot(x / r - u, y / r - v) < 0.18);
+          if (zone && inside(base2, x, y)) {
+            ctx.fillStyle = ink(null);
+            dot(ctx, xs[i] + x, y, 1.5);
+            k++;
+          }
+        }
+      }
+      if (fd.num && fd.num !== "sg") {
+        ctx.save();
+        ctx.beginPath();
+        poly.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        ctx.closePath();
+        ctx.clip();
+        ctx.strokeStyle = ink(null);
+        ctx.lineWidth = 1;
+        if (fd.sep === "fused") for (const q of thin(grains(fd.num, fd.sim, r, fd.id + "grain").filter((q2) => inside(base2, q2.x, q2.y)), fd.num === "pl" ? 18 : 10)) pen(ctx, ring2(q.s / 2, xs[i] + q.x, q.y, 12), { closed: true, amp: 0.3 });
+        else {
+          let cells = voronoi(textureSeeds(fd.num, fd.sim || "same", r, fd.id), r * 1.4);
+          if (fd.sim === "fuzzy") cells = cells.map((c) => roughen(c, r * 0.16));
+          if (fd.sep === "apart") ctx.setLineDash([5, 3]);
+          cells.forEach((c, k) => pen(ctx, shift2(c, xs[i], 0), { closed: true, amp: 0.5, seed: seed + "c" + k }));
+        }
+        ctx.restore();
+      }
+      let accN = 0;
+      for (const l of p.layers) {
+        if (l.kind === "acc") {
+          const q = fd.spec === "cte" ? accN ? [-0.32, -0.28, 0.3] : [0.22, 0.18, 0.42] : (accN ? ACC2_AT : ACC_AT)[p.w.sil] || ACC_AT.cir;
+          accN++;
+          const x = xs[i] + q[0] * r, y = q[1] * r, rr2 = q[2] * r * 0.8;
+          ctx.save();
+          ctx.strokeStyle = ink(l.root);
+          ctx.lineWidth = 1.3;
+          pen(ctx, ring2(rr2, x, y, 18), { closed: true, amp: 0.4 });
+          ctx.restore();
+          toneMark(ctx, l.root, { step: l.step, x, y, len: rr2 * 1.1, strokes: 1, color: ink(l.root), width: 1.4 });
+        } else if (l.kind === "spk") {
+          const rnd = rng(fd.id + ":spk:" + (l.root || l.tone));
+          let k = 0, tries = 0;
+          while (k < 4 && tries++ < 400) {
+            const x = xs[i] + (rnd() * 2 - 1) * r * 0.8, y = (rnd() * 2 - 1) * r * 0.8;
+            if (!inside(poly, x, y) || Math.hypot(x - mx, y - my) < r * 0.35) continue;
+            if (l.tone === "blk") {
+              ctx.fillStyle = HAND_INK;
+              dot(ctx, x, y, 2.2);
+            } else toneMark(ctx, l.root, { x, y, len: r * 0.17, strokes: 1, color: ink(l.root), width: 1.3 });
+            k++;
+          }
+        } else if (l.kind === "bnd") {
+          ctx.save();
+          ctx.strokeStyle = ink(null);
+          ctx.lineWidth = 1;
+          pen(ctx, [[xs[i] - r * 0.9, -0.17 * r], [xs[i] + r * 0.9, -0.17 * r]]);
+          pen(ctx, [[xs[i] - r * 0.9, 0.17 * r], [xs[i] + r * 0.9, 0.17 * r]]);
+          ctx.restore();
+          toneMark(ctx, l.from.root, { step: l.from.step, x: xs[i] - r * 0.45, len: r * 0.26, strokes: 1, color: ink(l.from.root), width: 1.3 });
+          toneMark(ctx, l.to.root, { step: l.to.step, x: xs[i] + r * 0.45, len: r * 0.26, strokes: 1, color: ink(l.to.root), width: 1.3 });
+        } else if (l.kind === "rim") {
+          ctx.save();
+          ctx.strokeStyle = ink(null);
+          if (l.type === "lgt") {
+            ctx.lineWidth = 1;
+            ctx.setLineDash([1, 3]);
+            pen(ctx, shift2(base2, xs[i], 0, 0.86), { closed: true });
+          } else if (l.type === "dbl") {
+            ctx.lineWidth = 1;
+            pen(ctx, shift2(base2, xs[i], 0, 0.88), { closed: true });
+            pen(ctx, shift2(base2, xs[i], 0, 0.78), { closed: true });
+          } else {
+            ctx.lineWidth = 3;
+            pen(ctx, shift2(base2, xs[i], 0, 0.88), { closed: true });
+          }
+          ctx.restore();
+        }
+      }
+      if (fd.tense) {
+        const w = fd.tense.remote ? 0.52 * r : 0.22 * r;
+        const tilt = { 1: 0, 2: -22 * Math.PI / 180, 3: 22 * Math.PI / 180 }[fd.tense.step];
+        ctx.save();
+        ctx.beginPath();
+        poly.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        ctx.closePath();
+        ctx.clip();
+        ctx.translate(xs[i], 0);
+        ctx.rotate(tilt);
+        ctx.strokeStyle = ink("vio");
+        ctx.lineWidth = 1.5;
+        for (const sx of [-w / 2, w / 2]) pen(ctx, [[sx, -1.4 * r], [sx, 1.4 * r]], { seed: seed + "t" + sx });
+        ctx.lineWidth = 1;
+        for (let yy = -1.4 * r; yy <= 1.4 * r; yy += 7) pen(ctx, [[-w / 2, yy], [w / 2, yy]], { amp: 0.15 });
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.strokeStyle = ink(null);
+      ctx.lineWidth = 1;
+      if (fd.evid === "rep") for (const [u, v] of [[-0.35, 0.3], [0.05, -0.38], [0.38, 0.32]]) pen(ctx, rectPts(xs[i] + u * r - 3, v * r - 3, xs[i] + u * r + 3, v * r + 3), { closed: true, amp: 0.3 });
+      if (fd.evid === "prsm") for (const d of [-0.3, 0.3]) {
+        const pts = [];
+        for (let t = -0.7; t <= 0.7; t += 0.05) pts.push([xs[i] + (d + t * 0.5) * r, t * r + 0.08 * r * Math.sin(t * 9)]);
+        pen(ctx, pts, { amp: 0.2 });
+      }
+      if (fd.evid === "inf") {
+        const nm = normals(poly);
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([2, 2, 6, 2]);
+        pen(ctx, poly.map(([x, y], k) => [x + nm[k][0] * 5, y + nm[k][1] * 5]), { closed: true, amp: 0.3 });
+      }
+      ctx.restore();
+    });
+    (fd.seams || []).forEach((rel, i) => {
+      if (!rel) return;
+      const w = lookup(rel);
+      if (!w) return;
+      ctx.save();
+      ctx.translate((xs[i] + xs[i + 1]) / 2, 0);
+      miniHand(ctx, w, 12, theme);
+      ctx.restore();
+    });
+    modMark(ctx, fd.mod, box.hw * 0.2, -box.hh - 8, ink(fd.word.body.root), Math.max(18, r * 0.5));
+  }
+  var thin = (a, n) => a.length <= n ? a : a.filter((_, i) => i % Math.ceil(a.length / n) === 0);
+  function edgeHand(ctx, poly, fd, width, seed) {
+    const nm = normals(poly);
+    ctx.save();
+    ctx.lineWidth = width;
+    pen(ctx, poly, { closed: true, seed });
+    if (fd.phase) {
+      let pts = poly.map(([x, y], i) => [x + nm[i][0] * 4, y + nm[i][1] * 4]);
+      if (fd.phase === "fluc") pts = pts.map(([x, y], i) => {
+        const a = 2.6 * Math.sin(i / poly.length * Math.PI * 2 * 12);
+        return [x + nm[i][0] * a, y + nm[i][1] * a];
+      });
+      ctx.lineWidth = 1.3;
+      if (fd.phase === "iter") ctx.setLineDash([7, 6]);
+      else if (fd.phase === "intm") ctx.setLineDash([18, 6, 4, 6, 10, 6]);
+      else if (fd.phase === "freq") {
+        ctx.setLineDash([0.1, 4.5]);
+        ctx.lineWidth = 2.4;
+      }
+      if (fd.phase !== "punc") pen(ctx, pts, { closed: true, amp: 0.4, seed: seed + "ph" });
+      ctx.setLineDash([]);
+      if (fd.phase === "punc") {
+        ctx.lineWidth = 1.3;
+        for (let i = 0; i < poly.length; i += 14) pen(ctx, [[poly[i][0] + nm[i][0] * 3, poly[i][1] + nm[i][1] * 3], [poly[i][0] + nm[i][0] * 10, poly[i][1] + nm[i][1] * 10]], { amp: 0.2 });
+      }
+    }
+    ctx.restore();
+  }
+  function numeral2(ctx, fd, box, ink) {
+    const r = box.base, cells = fd.numeral.cells, R = r * 0.92, hw = box.hw - (r - R);
+    const outline = [];
+    if (cells.length === 1) outline.push(...ring2(R, 0, 0, 44));
+    else {
+      for (let a = -90; a <= 90; a += 10) outline.push([hw - R + R * Math.cos(a * Math.PI / 180), R * Math.sin(a * Math.PI / 180)]);
+      for (let a = 90; a <= 270; a += 10) outline.push([-hw + R + R * Math.cos(a * Math.PI / 180), R * Math.sin(a * Math.PI / 180)]);
+    }
+    const col = ink("yel");
+    ctx.strokeStyle = col;
+    ctx.fillStyle = col;
+    ctx.lineWidth = 1.6;
+    pen(ctx, outline, { closed: true, seed: fd.id });
+    const cx = (i) => cells.length === 1 ? 0 : -hw + R + i * 1.9 * r;
+    ctx.lineWidth = 1.1;
+    for (let i = 1; i < cells.length; i++) {
+      const x = (cx(i - 1) + cx(i)) / 2;
+      pen(ctx, [[x, -R * 0.8], [x, R * 0.8]]);
+    }
+    cells.forEach((c, i) => {
+      const far = Math.max(0.01, ...c.points.map((p) => Math.hypot(p.x, p.y)));
+      const p0 = c.pitch || 1, k = Math.min(R * 1.3, R * 0.84 / (far + p0 * 0.36)), pr = Math.max(1.4, Math.min(r * 0.11, p0 * k * 0.3));
+      for (const p of c.points) dot(ctx, cx(i) + p.x * k, p.y * k, pr);
+    });
+    modMark(ctx, fd.mod, box.hw * 0.45, -box.hh - 7, col);
+  }
+  function miniHand(ctx, w, r, theme) {
+    const ink = inkOf(theme), col = ink(w.body.root);
+    const poly = silhouette(w.sil, r);
+    ctx.save();
+    ctx.fillStyle = HAND_PAPER;
+    ctx.beginPath();
+    poly.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.3;
+    pen(ctx, poly, { closed: true, amp: 0.4 });
+    toneMark(ctx, w.body.root, { step: w.body.step, len: r * 0.6, strokes: 1, color: col, width: 1.3 });
+    for (const l of w.layers) if (l.kind === "acc") {
+      const a = ACC_AT[w.sil] || ACC_AT.cir;
+      ctx.strokeStyle = ink(l.root);
+      ctx.lineWidth = 1;
+      pen(ctx, ring2(a[2] * r * 0.7, a[0] * r, a[1] * r, 12), { closed: true, amp: 0.2 });
+    }
+    ctx.restore();
+  }
+  function handLink(ctx, e, l, theme) {
+    const ink = inkOf(theme), col = ink(null);
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.fillStyle = col;
+    ctx.lineWidth = 1.3;
+    ctx.lineCap = "round";
+    const at = (s, o = 0) => [e.x1 + e.ux * s - e.uy * o, e.y1 + e.uy * s + e.ux * o];
+    const type = l.role === "alt" ? "pulse" : l.type || "stretch";
+    if (type === "pulse") {
+      ctx.setLineDash([6, 4]);
+      pen(ctx, [at(0, -2), at(e.len, -2)], { amp: 0.3 });
+      ctx.setLineDash([2, 8]);
+      pen(ctx, [at(0, 2), at(e.len, 2)], { amp: 0.3 });
+    } else if (type === "bridge") {
+      for (let s = 0; s <= e.len; s += 8) dot(ctx, ...at(s), 1.5);
+    } else if (type === "spiral") {
+      const pts = [];
+      for (let s = 0; s <= e.len; s += 1.5) pts.push(at(s, 5 * Math.sin(s / 10 * Math.PI * 2)));
+      pen(ctx, pts, { amp: 0.2 });
+    } else if (l.twoWay) {
+      const m = e.len / 2;
+      pen(ctx, [at(0, -6), at(m, -1.5), at(e.len, -6)], { amp: 0.3 });
+      pen(ctx, [at(0, 6), at(m, 1.5), at(e.len, 6)], { amp: 0.3 });
+    } else {
+      const [w1, w2] = l.reverse ? [1.5, 6] : [6, 1.5];
+      pen(ctx, [at(0, -w1), at(e.len, -w2)], { amp: 0.35 });
+      pen(ctx, [at(0, w1), at(e.len, w2)], { amp: 0.35 });
+      pen(ctx, [at(0, -w1), at(0, w1)], { amp: 0.2 });
+    }
+    ctx.restore();
+  }
+  function handFrame(ctx, f, theme) {
+    const { x0, y0, x1, y1 } = f, col = inkOf(theme)(null);
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = f.register === "say" ? 2 : 1.3;
+    const reg = f.register;
+    if (reg === "aside") {
+      const cy = (y0 + y1) / 2, h = (y1 - y0) / 2, arc3 = (cx, a0) => Array.from({ length: 17 }, (_, i) => {
+        const a = a0 + i / 16 * Math.PI;
+        return [cx + 10 * Math.cos(a), cy + h * Math.sin(a)];
+      });
+      pen(ctx, arc3(x0 + 10, Math.PI / 2));
+      pen(ctx, arc3(x1 - 10, -Math.PI / 2));
+    } else {
+      const k = 8, pts = [[x0 + k, y0], [x1 - k, y0], [x1, y0 + k], [x1, y1 - k], [x1 - k, y1], [x0 + k, y1], [x0, y1 - k], [x0, y0 + k]];
+      if (reg === "eg") ctx.setLineDash([6, 5]);
+      if (reg === "think") {
+        const w = x1 - x0, h = y1 - y0, per = 2 * (w + h), pts2 = [];
+        for (let s = 0; s < per; s += 3) {
+          let x, y, nx, ny, q = s;
+          if (q < w) {
+            x = x0 + q;
+            y = y0;
+            nx = 0;
+            ny = -1;
+          } else if ((q -= w) < h) {
+            x = x1;
+            y = y0 + q;
+            nx = 1;
+            ny = 0;
+          } else if ((q -= h) < w) {
+            x = x1 - q;
+            y = y1;
+            nx = 0;
+            ny = 1;
+          } else {
+            q -= w;
+            x = x0;
+            y = y1 - q;
+            nx = -1;
+            ny = 0;
+          }
+          const a = 3 * Math.sin(s / 16 * Math.PI * 2);
+          pts2.push([x + nx * a, y + ny * a]);
+        }
+        pen(ctx, pts2, { closed: true, amp: 0.3 });
+      } else pen(ctx, pts, { closed: true, amp: 0.6 });
+      if (reg === "say" && f.tailTo) {
+        const T = f.tailTo, up = T.y < y0 - 10, ey = up ? y0 : y1, dy = up ? -1 : 1, sx = T.x < (x0 + x1) / 2 ? -1 : 1;
+        const cx = Math.max(x0 + 22, Math.min(x1 - 22, T.x));
+        ctx.setLineDash([]);
+        pen(ctx, [[cx - 8, ey], [cx + sx * 18, ey + dy * 18], [cx + 8, ey]]);
+      }
+    }
+    ctx.restore();
+  }
+  function handSeam(ctx, sm, theme) {
+    const col = inkOf(theme)(null);
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.4;
+    if (sm.kind === "bar") {
+      const dx = sm.x1 - sm.x0, dy = sm.y1 - sm.y0, d = Math.hypot(dx, dy) || 1, nx = -dy / d * 2.5, ny = dx / d * 2.5;
+      pen(ctx, [[sm.x0 + nx, sm.y0 + ny], [sm.x1 + nx, sm.y1 + ny]]);
+      pen(ctx, [[sm.x0 - nx, sm.y0 - ny], [sm.x1 - nx, sm.y1 - ny]]);
+    } else pen(ctx, [[sm.x0, sm.y0], [sm.x1, sm.y1]]);
+    ctx.restore();
+  }
+  function handOperator(ctx, op2, poly, theme) {
+    const col = inkOf(theme)(null), L = op2.tone.L;
+    ctx.save();
+    ctx.translate(op2.x, op2.y);
+    ctx.strokeStyle = col;
+    ctx.fillStyle = col;
+    ctx.lineWidth = 1.4;
+    pen(ctx, poly, { closed: true, amp: 0.4 });
+    if (op2.illoc === "ver") pen(ctx, poly.map(([x, y]) => [x * 0.66, y * 0.66]), { closed: true, amp: 0.3 });
+    ctx.save();
+    ctx.beginPath();
+    poly.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    ctx.clip();
+    if (L < 0.12) {
+      ctx.fill();
+    } else if (L < 0.95) {
+      const s = 3 + (L - 0.12) * 9;
+      ctx.lineWidth = 1;
+      for (let o = -op2.r; o <= op2.r; o += s) {
+        pen(ctx, [[o, -op2.r], [o + op2.r * 0.3, op2.r]], { amp: 0.3 });
+        if (L < 0.66) pen(ctx, [[-op2.r, o], [op2.r, o + op2.r * 0.3]], { amp: 0.3 });
+      }
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+  function contactArc(ctx, e, color, handTheme) {
+    const mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2, d = Math.hypot(e.x2 - e.x1, e.y2 - e.y1);
+    let nx = -e.uy, ny = e.ux;
+    if (ny > 0 || Math.abs(ny) < 1e-6 && nx > 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    const h = Math.min(60, 18 + d * 0.18), cx = mx + nx * h, cy = my + ny * h;
+    const pts = [];
+    for (let t = 0; t <= 1.0001; t += 0.05) {
+      const u = 1 - t;
+      pts.push([u * u * e.x1 + 2 * u * t * cx + t * t * e.x2, u * u * e.y1 + 2 * u * t * cy + t * t * e.y2]);
+    }
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([]);
+    if (handTheme) pen(ctx, pts, { amp: 0.4 });
+    else {
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      ctx.stroke();
+    }
+    dot(ctx, e.x1, e.y1, 2.6);
+    dot(ctx, e.x2, e.y2, 2.6);
     ctx.restore();
   }
 
@@ -3631,7 +4317,8 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       return memo2.get(k);
     };
   }
-  var sheetLch = (theme) => theme === "engraving" ? [0.96, 0.012, 85] : [SHEET_L, 0.012, 270];
+  var sheetLch = (theme) => theme === "engraving" ? [0.96, 0.012, 85] : isHand(theme) ? [0.978, 0.01, 90] : [SHEET_L, 0.012, 270];
+  var isLight = (theme) => theme === "engraving" || isHand(theme);
   var PAD = (r) => r * 0.5 + 12;
   var TENSE_TILT = { 1: 0, 2: -22 * Math.PI / 180, 3: 22 * Math.PI / 180 };
   var withC = ([L, C, h], k) => [L, C * k, h];
@@ -3641,14 +4328,19 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     poly.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
     ctx.closePath();
   }
-  var shift2 = (poly, dx, dy, k = 1) => poly.map(([x, y]) => [x * k + dx, y * k + dy]);
+  var shift3 = (poly, dx, dy, k = 1) => poly.map(([x, y]) => [x * k + dx, y * k + dy]);
   function spriteSize(fd, box) {
     const p = PAD(box.base || box.r);
     return { w: Math.ceil(2 * (box.hw + p)), h: Math.ceil(2 * (box.hh + p)) };
   }
   var animated = (fd) => !!(fd && (fd.aspect === "prog" || fd.phase === "punc" || fd.phase === "fluc"));
   function drawField(ctx, fd, box, opt = {}) {
-    if (opt.theme === "engraving") return drawFieldEngraved(ctx, fd, box);
+    if (opt.theme === "engraving" || isHand(opt.theme)) {
+      if (opt.theme === "engraving") drawFieldEngraved(ctx, fd, box);
+      else drawFieldHand(ctx, fd, box, opt);
+      if (fd.ext && fd.ext !== "whole") extent(ctx, fd.ext, box, box.base || box.r, fd.id);
+      return;
+    }
     const hex = opt.hex || palette(opt.eye, opt.dia);
     const r = box.base || box.r;
     ctx.save();
@@ -3702,7 +4394,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     const parts = [{ w: fd.word, body: fd.body, layers: fd.layers }, ...(fd.fused || []).map((p) => ({ w: p.word, body: p.body, layers: p.layers }))];
     const n = parts.length;
     const xs = parts.map((_, i) => n === 1 ? 0 : -box.hw + r + i * 1.3 * r);
-    const polys = parts.map((p, i) => shift2(fd.spec === "cte" ? blob(r, fd.id + ":" + i) : silhouette(p.w.sil, r, opt.silStyle, fd.ess === "rpv"), xs[i], 0));
+    const polys = parts.map((p, i) => shift3(fd.spec === "cte" ? blob(r, fd.id + ":" + i) : silhouette(p.w.sil, r, opt.silStyle, fd.ess === "rpv"), xs[i], 0));
     const red = fd.word.body.root === "red";
     const edgeColor = withL(fd.body, -0.14);
     const t = opt.still ? 0 : opt.t || 0;
@@ -3741,7 +4433,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
         ctx.lineWidth = 1.6;
         ctx.strokeStyle = hex(fd.body);
         polys.forEach((poly, i) => [1.16, 1.32].forEach((k) => {
-          path2(ctx, shift2(poly.map(([x, y]) => [x - xs[i], y]), xs[i], 0, k));
+          path2(ctx, shift3(poly.map(([x, y]) => [x - xs[i], y]), xs[i], 0, k));
           ctx.stroke();
         }));
       }
@@ -3770,7 +4462,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
             for (let j = 0; j < 2; j++) {
               const f = (t * 0.6 + j * 0.5) % 1;
               ctx.lineWidth = 2.4 * (1 - f) + 0.3;
-              path2(ctx, shift2(base2, xs[i], 0, 1.05 + 0.4 * f));
+              path2(ctx, shift3(base2, xs[i], 0, 1.05 + 0.4 * f));
               ctx.stroke();
             }
           }
@@ -3835,7 +4527,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
           ctx.stroke();
           if (l.type === "dbl") {
             ctx.lineWidth = 2.5;
-            path2(ctx, shift2(polys[i].map(([x, y]) => [x - xs[i], y]), xs[i], 0, 0.8));
+            path2(ctx, shift3(polys[i].map(([x, y]) => [x - xs[i], y]), xs[i], 0, 0.8));
             ctx.stroke();
           }
         }
@@ -3913,7 +4605,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       const seeds = textureSeeds(fd.num, fd.sim || "same", r, fd.id);
       let cells = voronoi(seeds, r * 1.4);
       if (fd.sim === "fuzzy") cells = cells.map((c) => roughen(c, r * 0.16));
-      cells = cells.map((c) => shift2(c, x0, 0));
+      cells = cells.map((c) => shift3(c, x0, 0));
       if (fd.sep === "fused") {
         const dark = hex(withL(body, -0.1)), light = hex(withL(body, 0.08));
         for (const q of grains(fd.num, fd.sim, r, fd.id + "grain")) {
@@ -4104,6 +4796,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
   }
   function miniWord(ctx, w, r, hex, theme) {
     if (theme === "engraving") return miniEngraved(ctx, w, r);
+    if (isHand(theme)) return miniHand(ctx, w, r, theme);
     const body = [0.62, 0, 0];
     const lch = layerLch(w.body.root, w.body.step);
     const poly = silhouette(w.sil, r);
@@ -4152,7 +4845,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     return JSON.stringify([fd.id, fd.word && fd.word.id, fd.body, fd.layers, (fd.fused || []).map((p) => p.body), fd.seams, fd.row, fd.mod, fd.aspect, fd.phase, fd.num, fd.sep, fd.sim, fd.def, fd.person, fd.evid, fd.spec, fd.ess, fd.ext, fd.negHalo, fd.tense, fd.numeral && fd.numeral.value, fd.carrier, fd.swatch, fd.gap, fd.unknown, box.r, s, eye, theme]);
   }
   function sprite(cache2, fd, box, s, opt, fr = {}) {
-    const anim = animated(fd) && !opt.still && opt.theme !== "engraving";
+    const anim = animated(fd) && !opt.still && opt.theme !== "engraving" && !isHand(opt.theme);
     const key2 = spriteKey(fd, box, s, opt.eye, opt.theme) + (fr.dia || "") + (fr.reg || "");
     if (!anim && cache2 && cache2.has(key2)) return cache2.get(key2);
     const { w, h } = spriteSize(fd, box);
@@ -4172,6 +4865,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
   function drawSheet(ctx, R, L, opt = {}) {
     const t0 = typeof performance !== "undefined" ? performance.now() : 0;
     const eng = opt.theme === "engraving";
+    const hand = isHand(opt.theme);
     const fr = R.frame || {};
     const dia = DIALECTS[fr.dia] ? fr.dia : null;
     const hex0 = palette(opt.eye, dia);
@@ -4200,10 +4894,24 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       }
       return d;
     };
-    [...L.frames].sort((a, b) => depth(a) - depth(b)).forEach((f) => frame(ctx, f, eng ? () => "#fbf7ee" : hex, sheet, depth(f), eng));
+    [...L.frames].sort((a, b) => depth(a) - depth(b)).forEach((f) => hand ? handFrame(ctx, f, opt.theme) : frame(ctx, f, eng ? () => "#fbf7ee" : hex, sheet, depth(f), eng));
     for (const sm of L.seams) {
+      if (hand) {
+        handSeam(ctx, sm, opt.theme);
+        continue;
+      }
       ctx.strokeStyle = eng ? INK : hex([0.78, 0, 0]);
       ctx.lineWidth = eng ? 1.4 : 2;
+      if (sm.kind === "bar") {
+        const dx = sm.x1 - sm.x0, dy = sm.y1 - sm.y0, d = Math.hypot(dx, dy) || 1, nx = -dy / d * 2.5, ny = dx / d * 2.5;
+        for (const k of [1, -1]) {
+          ctx.beginPath();
+          ctx.moveTo(sm.x0 + k * nx, sm.y0 + k * ny);
+          ctx.lineTo(sm.x1 + k * nx, sm.y1 + k * ny);
+          ctx.stroke();
+        }
+        continue;
+      }
       ctx.beginPath();
       ctx.moveTo(sm.x0, sm.y0);
       ctx.lineTo(sm.x1, sm.y1);
@@ -4219,19 +4927,32 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     for (const ls of groups.values()) {
       const plain = ls.filter((l) => (l.type || "stretch") === "stretch" && !l.twoWay && l.role !== "alt" && !(byId.get(l.to) || {}).focus);
       const lh = eng ? () => INK : hex0;
+      const lineCol = hand ? inkOf(opt.theme)(null) : eng ? INK : hex0([0.8, 0, 0]);
       if (sci) {
-        for (const l of ls) if (l.type !== "contact") seamLink(ctx, l, eng ? INK : hex0([0.8, 0, 0]), rels);
+        for (const l of ls) if (l.type !== "contact") seamLink(ctx, l, lineCol, rels);
+        else if (l.arc) contactArc(ctx, ends(l), lineCol, hand);
         continue;
       }
       ctx.save();
       LINK_K = linkK;
-      if (plain.length > 1) branch(ctx, plain, byId, lh, rels);
+      const collinear = L.ribbon && plain.length > 1 && plain.every((l) => Math.abs(ends(l).ux) > 0.9) || L.ribbon && plain.length > 1 && plain.every((l) => Math.abs(ends(l).uy) > 0.9 && plain.every((m) => Math.abs(m.x2 - l.x2) < 1));
+      const branched = plain.length > 1 && !collinear && !hand;
+      if (branched) branch(ctx, plain, byId, lh, rels);
       for (const l of ls) {
         if (l.type === "contact") {
-          if (!l.touching) contactBridge(ctx, l, eng ? INK : hex0([0.8, 0, 0]));
+          if (l.arc) contactArc(ctx, ends(l), lineCol, hand);
+          else if (!l.touching) contactBridge(ctx, l, lineCol);
           continue;
         }
-        if (!plain.includes(l) || plain.length === 1) link(ctx, l, byId, lh, t, rels, eng);
+        if (hand) {
+          handLink(ctx, ends(l), l, opt.theme);
+          if (l.relWord) {
+            const e = ends(l);
+            rels.push({ x: (e.x1 + e.x2) / 2, y: (e.y1 + e.y2) / 2, word: l.relWord });
+          }
+          continue;
+        }
+        if (!branched || !plain.includes(l)) link(ctx, l, byId, lh, t, rels, eng);
       }
       ctx.restore();
       LINK_K = 1;
@@ -4243,7 +4964,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       if (f.focus && f.word) {
         ctx.save();
         ctx.translate(p.x, p.y);
-        ctx.fillStyle = eng ? "#f4efe2" : hex0(sheet);
+        ctx.fillStyle = hand ? HAND_PAPER : eng ? "#f4efe2" : hex0(sheet);
         ctx.beginPath();
         silhouette(f.word.sil, p.r * 1.12, null, f.ess === "rpv").forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
         ctx.closePath();
@@ -4261,7 +4982,8 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     }
     for (const sm of L.seams) if (sm.connector) {
       ctx.save();
-      ctx.translate(sm.x0 + 44, sm.y0);
+      if (sm.cx != null) ctx.translate(sm.cx, sm.cy);
+      else ctx.translate(sm.x0 + 44, sm.y0);
       miniWord(ctx, sm.connector, 16, hex0, opt.theme);
       ctx.restore();
     }
@@ -4271,9 +4993,10 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       miniWord(ctx, e.word, e.r, hex0, opt.theme);
       ctx.restore();
     }
-    for (const op2 of L.ops) operator(ctx, op2, hex0, eng);
+    for (const op2 of L.ops) if (hand) handOperator(ctx, op2, silhouette(OP_SIL[op2.illoc] || "cir", op2.r), opt.theme);
+    else operator(ctx, op2, hex0, eng);
     ctx.restore();
-    if (fr.tune && !eng && !opt.noFork) tuningFork(ctx, W, H, dpr, hex0, eng);
+    if (fr.tune && !eng && !hand && !opt.noFork) tuningFork(ctx, W, H, dpr, hex0, eng);
     return { ms: typeof performance !== "undefined" ? performance.now() - t0 : 0, view };
   }
   function ends(l) {
@@ -4589,6 +5312,15 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     host.append(wrap3);
     const cache2 = spriteCache();
     let R = null, L = null, P2 = null, view = null, addrs = /* @__PURE__ */ new Map(), idOf = /* @__PURE__ */ new Map(), anim = false;
+    let lastView = "sheet";
+    const RIBBON_K = 0.6;
+    function layoutOpt() {
+      const v = hooks.view ? hooks.view() : "sheet";
+      if (v === "sheet") return {};
+      const r = wrap3.getBoundingClientRect();
+      const len = (v === "v" ? r.height : r.width) - 72;
+      return { ribbon: true, dir: v, width: Math.max(500, len / RIBBON_K) };
+    }
     let drag = null;
     let hover = null;
     let raf = 0, t0 = performance.now();
@@ -4608,7 +5340,8 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       P2 = processed;
       if (!P2 || !P2.realized) return;
       R = P2.realized;
-      L = layout(R);
+      lastView = hooks.view ? hooks.view() : "sheet";
+      L = layout(R, layoutOpt());
       addrs = /* @__PURE__ */ new Map();
       idOf = /* @__PURE__ */ new Map();
       const w = walk(P2.tree);
@@ -4627,7 +5360,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     function refit() {
       const { W, H } = size();
       view = fit(L, W, H, 36);
-      view.k = Math.max(0.72, Math.min(view.k, 1.35));
+      view.k = L.ribbon ? Math.max(0.45, Math.min(view.k, RIBBON_K * 1.25)) : Math.max(0.72, Math.min(view.k, 1.35));
       const bw = L.bbox.x1 - L.bbox.x0, bh = L.bbox.y1 - L.bbox.y0;
       view.ox = W / 2 - view.k * (L.bbox.x0 + bw / 2);
       view.oy = bh * view.k + 72 > H ? 36 - view.k * L.bbox.y0 : H / 2 - view.k * (L.bbox.y0 + bh / 2);
@@ -4635,13 +5368,18 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     }
     function draw2() {
       if (!R) return;
+      if (hooks.view && hooks.view() !== lastView) {
+        lastView = hooks.view();
+        L = layout(R, layoutOpt());
+        refit();
+      }
       const ctx = cv.getContext("2d");
       const still = !hooks.motion();
       const t = (performance.now() - t0) / 1e3;
       drawSheet(ctx, R, L, { cache: cache2, view, dpr: dpr(), still, t, eye: hooks.eye && hooks.eye(), theme: hooks.theme && hooks.theme() });
       drawOverlay();
       cancelAnimationFrame(raf);
-      if (anim && !still && !(hooks.theme && hooks.theme() === "engraving")) raf = requestAnimationFrame(draw2);
+      if (anim && !still && !(hooks.theme && ["engraving", "ink", "pencil"].includes(hooks.theme()))) raf = requestAnimationFrame(draw2);
     }
     const toSheet = (cx, cy) => {
       const r = cv.getBoundingClientRect();
@@ -4714,7 +5452,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       g.setTransform(dpr(), 0, 0, dpr(), 0, 0);
       const accent = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#d6ac4e";
       schemaLayer();
-      const ring2 = (id, style, dash) => {
+      const ring3 = (id, style, dash) => {
         const q = L.fields[id];
         if (!q) return;
         const s = toScreen(q.x, q.y);
@@ -4733,7 +5471,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
         g.restore();
       };
       const sel = hooks.selected();
-      if (typeof sel === "string" && idOf.has(sel)) ring2(idOf.get(sel), accent, [5, 4]);
+      if (typeof sel === "string" && idOf.has(sel)) ring3(idOf.get(sel), accent, [5, 4]);
       if (sel && sel.seam != null) {
         const s = L.seams.find((x) => x.kind === "h" && x.line === sel.seam);
         if (s) {
@@ -4746,10 +5484,10 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
           g.stroke();
         }
       }
-      if (hover && !drag) ring2(hover, "rgba(255,255,255,0.35)");
+      if (hover && !drag) ring3(hover, "rgba(255,255,255,0.35)");
       if (drag && drag.target) {
         const tg = drag.target;
-        if (tg.kind === "onto") ring2(tg.id, accent);
+        if (tg.kind === "onto") ring3(tg.id, accent);
         if (tg.kind === "dep") sectors(g, tg, accent);
         if (tg.kind === "seam") {
           const s = L.seams.find((x) => x.kind === "h" && x.line === tg.index);
@@ -4788,7 +5526,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
         svg.innerHTML = "";
         return;
       }
-      const engr = hooks.theme && hooks.theme() === "engraving";
+      const engr = hooks.theme && ["engraving", "ink", "pencil"].includes(hooks.theme());
       const ink = engr ? "#1a1410" : "#e4e6ee", bg = engr ? "rgba(251,247,238,0.88)" : "rgba(10,12,18,0.66)";
       const esc = (x) => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;");
       const parts = [];
@@ -4979,7 +5717,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
         const s = toScreen(q.x, q.y);
         return { x: s.x + r.left, y: s.y + r.top, r: q.r * view.k };
       },
-      layoutInfo: () => ({ L, R, view }),
+      layoutInfo: () => ({ L, R, view, opt: layoutOpt() }),
       SIDE: SIDE2
     };
   }
@@ -4987,7 +5725,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
   // src/ui/swatch.js
   var memo = /* @__PURE__ */ new Map();
   function swatch(text, px = 24, opt = {}) {
-    const theme = opt.theme || (document.body.classList.contains("theme-engraving") ? "engraving" : "night");
+    const theme = opt.theme || document.body.dataset.theme || (document.body.classList.contains("theme-engraving") ? "engraving" : "night");
     const key2 = text + "|" + px + "|" + (opt.still === false ? "m" : "s") + "|" + (opt.eye || "") + "|" + theme;
     let src = memo.get(key2);
     if (!src) {
@@ -5375,9 +6113,9 @@ ${w.why || ""}`))));
       for (const gcode of GRADES) {
         const a = ACHRO.find((x) => x.code === gcode);
         const b = el("button", curGr === gcode ? "on" : "");
-        const dot = el("i", "gdot");
-        dot.style.background = oklchToHex([a.L, 0, 0]);
-        b.append(dot, document.createTextNode(gcode));
+        const dot2 = el("i", "gdot");
+        dot2.style.background = oklchToHex([a.L, 0, 0]);
+        b.append(dot2, document.createTextNode(gcode));
         b.title = `${a.name}: ${a.sense}`;
         b.onclick = () => act2.ops(e.addr, [{ illoc: curIl === "asr" ? null : curIl, grade: gcode }]);
         o2.append(b);
@@ -5991,7 +6729,7 @@ ${w.why || ""}`))));
     const bw = L.bbox.x1 - L.bbox.x0, bh = L.bbox.y1 - L.bbox.y0;
     v.ox = W / 2 - v.k * (L.bbox.x0 + bw / 2);
     v.oy = H / 2 - v.k * (L.bbox.y0 + bh / 2);
-    drawSheet(c.getContext("2d"), P2.realized, L, { still: true, view: v, dpr, eye: opt.eye, cache: spriteCache(), theme: document.body.classList.contains("theme-engraving") ? "engraving" : "night" });
+    drawSheet(c.getContext("2d"), P2.realized, L, { still: true, view: v, dpr, eye: opt.eye, cache: spriteCache(), theme: opt.theme || document.body.dataset.theme || (document.body.classList.contains("theme-engraving") ? "engraving" : "night") });
     const byNode = new Map(walk(P2.tree).map((e) => [e.node, e.addr]));
     c.hitAt = (ev) => {
       const rc = c.getBoundingClientRect();
@@ -6504,10 +7242,7 @@ ${x.b}`, true);
     }
     const ec = el2("div", "eyecard");
     ec.append(el2("b", null, "гравюра — бесцветное письмо"));
-    const prev = document.body.classList.contains("theme-engraving");
-    document.body.classList.add("theme-engraving");
-    ec.append(sheetCanvas(ctx.text, 460, 300, { maxK: 1, autoH: true, maxH: 820 }));
-    if (!prev) document.body.classList.remove("theme-engraving");
+    ec.append(sheetCanvas(ctx.text, 460, 300, { maxK: 1, autoH: true, maxH: 820, theme: "engraving" }));
     ec.append(el2("p", "small", "Тон — штриховка, светлота строки — шаг штриха, модальность — его непрерывность, ступень — наклон (§1.9)."));
     g.append(ec);
     const tc = el2("div", "eyecard");
@@ -6809,7 +7544,7 @@ ${x.b}`, true);
     return { c, view: fit(L, W, H, margin * scale) };
   }
   function exportPng(R, opt = {}) {
-    const L = layout(R);
+    const L = layout(R, opt.layout || {});
     const { c, view } = canvasFor(R, L);
     drawSheet(c.getContext("2d"), R, L, { still: true, view, theme: opt.theme, cache: spriteCache() });
     return new Promise((res) => c.toBlob((b) => {
@@ -6818,7 +7553,7 @@ ${x.b}`, true);
     }, "image/png"));
   }
   function schemaSvg(R, opt = {}) {
-    const L = layout(R);
+    const L = layout(R, opt.layout || {});
     const hex = palette(null);
     const eng = opt.theme === "engraving";
     const ink = eng ? "#1a1410" : "#d8d6cc";
@@ -6854,7 +7589,7 @@ ${x.b}`, true);
     return svg;
   }
   function exportWebm(R, opt = {}) {
-    const L = layout(R);
+    const L = layout(R, opt.layout || {});
     const { c, view } = canvasFor(R, L, 1.5);
     c.style.position = "fixed";
     c.style.left = "-99999px";
@@ -6884,7 +7619,7 @@ ${x.b}`, true);
       rec.start(250);
       const frame2 = () => {
         const t = (performance.now() - t0) / 1e3;
-        drawSheet(ctx, R, L, { view, t, cache: cache2, theme: opt.theme === "engraving" ? "night" : opt.theme });
+        drawSheet(ctx, R, L, { view, t, cache: cache2, theme: opt.theme === "engraving" || opt.theme === "ink" || opt.theme === "pencil" ? "night" : opt.theme });
         if (t < seconds) requestAnimationFrame(frame2);
         else rec.stop();
       };
@@ -7046,6 +7781,7 @@ ${x.b}`, true);
       schema: () => state.schema,
       selected: () => state.sel,
       theme: () => state.theme,
+      view: () => state.view,
       select: (a) => select(a),
       dragging: () => dragItem,
       drop: (item, tg) => place(item, tg),
@@ -7068,9 +7804,9 @@ ${x.b}`, true);
       },
       undo,
       redo,
-      png: () => exportPng(P.realized, { theme: state.theme }),
-      svg: () => schemaSvg(P.realized, { theme: state.theme }),
-      webm: () => exportWebm(P.realized, { theme: state.theme }).catch((e) => passport.error(e.message)),
+      png: () => exportPng(P.realized, { theme: state.theme, layout: sheet.layoutInfo().opt }),
+      svg: () => schemaSvg(P.realized, { theme: state.theme, layout: sheet.layoutInfo().opt }),
+      webm: () => exportWebm(P.realized, { theme: state.theme, layout: sheet.layoutInfo().opt }).catch((e) => passport.error(e.message)),
       layout: () => sheet.layoutInfo().L,
       focusField: (id) => {
         const f = P.realized.fields.find((x) => x.id === id);
@@ -7102,10 +7838,12 @@ ${x.b}`, true);
     tog("schemaBtn", "schema");
     tog("motionBtn", "motion");
     $("helpBtn").onclick = () => $("help").toggleAttribute("hidden");
+    const THEMES = ["night", "engraving", "ink", "pencil"];
     const applyTheme = () => {
-      document.body.classList.toggle("theme-engraving", state.theme === "engraving");
-      document.body.classList.toggle("theme-night", state.theme !== "engraving");
-      $("themeBtn").textContent = state.theme === "engraving" ? "☾ ночь" : "✒ гравюра";
+      document.body.classList.toggle("theme-engraving", isLight(state.theme));
+      document.body.classList.toggle("theme-night", !isLight(state.theme));
+      document.body.dataset.theme = state.theme;
+      $("themeSel").value = state.theme;
       try {
         localStorage.setItem("chromalangva.theme", state.theme);
       } catch (e) {
@@ -7113,12 +7851,17 @@ ${x.b}`, true);
     };
     try {
       const t = localStorage.getItem("chromalangva.theme");
-      if (t) state.theme = t;
+      if (THEMES.includes(t)) state.theme = t;
+    } catch (e) {
+    }
+    try {
+      const v = localStorage.getItem("chromalangva.view");
+      if (["sheet", "h", "v"].includes(v)) state.view = v;
     } catch (e) {
     }
     applyTheme();
-    $("themeBtn").onclick = () => {
-      state.theme = state.theme === "engraving" ? "night" : "engraving";
+    $("themeSel").onchange = () => {
+      state.theme = $("themeSel").value;
       applyTheme();
       createTray($("tray"), { pick: pick2, dragStart: (it) => {
         dragItem = it;
@@ -7127,6 +7870,14 @@ ${x.b}`, true);
       } });
       setView("theme", state.theme);
       if (mode !== "canvas") setMode(mode);
+    };
+    $("viewSel").value = state.view;
+    $("viewSel").onchange = () => {
+      try {
+        localStorage.setItem("chromalangva.view", $("viewSel").value);
+      } catch (e) {
+      }
+      setView("view", $("viewSel").value);
     };
     let mode = "canvas";
     const MODE_EL = { canvas: "canvas", dict: "dict", deriv: "deriv", samples: "samplesMode", neutral: "neutral", eyes: "eyes", dialects: "dialects", riddles: "riddles" };

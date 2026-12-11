@@ -4,6 +4,7 @@
 import { drawField, spriteSize, animated, palette, sheetLch, miniWord } from './field.js';
 import { silhouette } from './shapes.js';
 import { INK, operatorEngraved } from './engrave.js';
+import { isHand, HAND_PAPER, inkOf, handLink, handFrame, handSeam, handOperator, contactArc } from './hand.js';
 import { bodyLch, layerLch, ROOT_IDS as ROOTS_T } from '../../data/phonology.js';
 import { DIALECTS } from '../../core/dialects.js';
 import { ROLE_GLOSS } from '../../core/gloss.js';
@@ -23,7 +24,7 @@ function spriteKey(fd, box, s, eye, theme) {
   return JSON.stringify([fd.id, fd.word && fd.word.id, fd.body, fd.layers, (fd.fused || []).map((p) => p.body), fd.seams, fd.row, fd.mod, fd.aspect, fd.phase, fd.num, fd.sep, fd.sim, fd.def, fd.person, fd.evid, fd.spec, fd.ess, fd.ext, fd.negHalo, fd.tense, fd.numeral && fd.numeral.value, fd.carrier, fd.swatch, fd.gap, fd.unknown, box.r, s, eye, theme]);
 }
 function sprite(cache, fd, box, s, opt, fr = {}) {
-  const anim = animated(fd) && !opt.still && opt.theme !== 'engraving';
+  const anim = animated(fd) && !opt.still && opt.theme !== 'engraving' && !isHand(opt.theme);
   const key = spriteKey(fd, box, s, opt.eye, opt.theme) + (fr.dia || '') + (fr.reg || '');
   if (!anim && cache && cache.has(key)) return cache.get(key);
   const { w, h } = spriteSize(fd, box);
@@ -46,6 +47,7 @@ export function fit(L, W, H, margin = 24) {
 export function drawSheet(ctx, R, L, opt = {}) {
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
   const eng = opt.theme === 'engraving';
+  const hand = isHand(opt.theme);
   const fr = R.frame || {};
   const dia = DIALECTS[fr.dia] ? fr.dia : null;
   const hex0 = palette(opt.eye, dia);
@@ -68,11 +70,18 @@ export function drawSheet(ctx, R, L, opt = {}) {
 
   // рамки вложений: от внешних к внутренним
   const depth = (f) => { let d = 0, p = f.parent; const m = new Map(L.frames.map((x) => [x.id, x])); while (p) { d++; p = m.get(p) && m.get(p).parent; } return d; };
-  [...L.frames].sort((a, b) => depth(a) - depth(b)).forEach((f) => frame(ctx, f, eng ? () => '#fbf7ee' : hex, sheet, depth(f), eng));
+  [...L.frames].sort((a, b) => depth(a) - depth(b)).forEach((f) => (hand ? handFrame(ctx, f, opt.theme) : frame(ctx, f, eng ? () => '#fbf7ee' : hex, sheet, depth(f), eng)));
 
   // швы
   for (const sm of L.seams) {
+    if (hand) { handSeam(ctx, sm, opt.theme); continue; }
     ctx.strokeStyle = eng ? INK : hex([0.78, 0, 0]); ctx.lineWidth = eng ? 1.4 : 2;
+    if (sm.kind === 'bar') {
+      // черта ‖ между высказываниями на ленте
+      const dx = sm.x1 - sm.x0, dy = sm.y1 - sm.y0, d = Math.hypot(dx, dy) || 1, nx = (-dy / d) * 2.5, ny = (dx / d) * 2.5;
+      for (const k of [1, -1]) { ctx.beginPath(); ctx.moveTo(sm.x0 + k * nx, sm.y0 + k * ny); ctx.lineTo(sm.x1 + k * nx, sm.y1 + k * ny); ctx.stroke(); }
+      continue;
+    }
     ctx.beginPath(); ctx.moveTo(sm.x0, sm.y0); ctx.lineTo(sm.x1, sm.y1); ctx.stroke();
   }
 
@@ -87,12 +96,17 @@ export function drawSheet(ctx, R, L, opt = {}) {
   for (const ls of groups.values()) {
     const plain = ls.filter((l) => (l.type || 'stretch') === 'stretch' && !l.twoWay && l.role !== 'alt' && !(byId.get(l.to) || {}).focus);
     const lh = eng ? () => INK : hex0;
-    if (sci) { for (const l of ls) if (l.type !== 'contact') seamLink(ctx, l, eng ? INK : hex0([0.8, 0, 0]), rels); continue; }
+    const lineCol = hand ? inkOf(opt.theme)(null) : eng ? INK : hex0([0.8, 0, 0]);
+    if (sci) { for (const l of ls) if (l.type !== 'contact') seamLink(ctx, l, lineCol, rels); else if (l.arc) contactArc(ctx, ends(l), lineCol, hand); continue; }
     ctx.save(); LINK_K = linkK;
-    if (plain.length > 1) branch(ctx, plain, byId, lh, rels);
+    // на ленте однородные зависимые в строке стоят друг за другом — ветвление там не нужно
+    const collinear = L.ribbon && plain.length > 1 && plain.every((l) => Math.abs(ends(l).ux) > 0.9) || L.ribbon && plain.length > 1 && plain.every((l) => Math.abs(ends(l).uy) > 0.9 && plain.every((m) => Math.abs(m.x2 - l.x2) < 1));
+    const branched = plain.length > 1 && !collinear && !hand;
+    if (branched) branch(ctx, plain, byId, lh, rels);
     for (const l of ls) {
-      if (l.type === 'contact') { if (!l.touching) contactBridge(ctx, l, eng ? INK : hex0([0.8, 0, 0])); continue; }
-      if (!plain.includes(l) || plain.length === 1) link(ctx, l, byId, lh, t, rels, eng);
+      if (l.type === 'contact') { if (l.arc) contactArc(ctx, ends(l), lineCol, hand); else if (!l.touching) contactBridge(ctx, l, lineCol); continue; }
+      if (hand) { handLink(ctx, ends(l), l, opt.theme); if (l.relWord) { const e = ends(l); rels.push({ x: (e.x1 + e.x2) / 2, y: (e.y1 + e.y2) / 2, word: l.relWord }); } continue; }
+      if (!branched || !plain.includes(l)) link(ctx, l, byId, lh, t, rels, eng);
     }
     ctx.restore(); LINK_K = 1;
   }
@@ -104,7 +118,7 @@ export function drawSheet(ctx, R, L, opt = {}) {
     if (!p) continue;
     if (f.focus && f.word) {
       ctx.save(); ctx.translate(p.x, p.y);
-      ctx.fillStyle = eng ? '#f4efe2' : hex0(sheet);
+      ctx.fillStyle = hand ? HAND_PAPER : eng ? '#f4efe2' : hex0(sheet);
       ctx.beginPath(); silhouette(f.word.sil, p.r * 1.12, null, f.ess === 'rpv').forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill();
       ctx.restore();
     }
@@ -113,13 +127,13 @@ export function drawSheet(ctx, R, L, opt = {}) {
   }
   // отношения на связках и швах, возгласы
   for (const r of rels) { ctx.save(); ctx.translate(r.x, r.y); miniWord(ctx, r.word, 12, hex0, opt.theme); ctx.restore(); }
-  for (const sm of L.seams) if (sm.connector) { ctx.save(); ctx.translate(sm.x0 + 44, sm.y0); miniWord(ctx, sm.connector, 16, hex0, opt.theme); ctx.restore(); }
+  for (const sm of L.seams) if (sm.connector) { ctx.save(); if (sm.cx != null) ctx.translate(sm.cx, sm.cy); else ctx.translate(sm.x0 + 44, sm.y0); miniWord(ctx, sm.connector, 16, hex0, opt.theme); ctx.restore(); }
   for (const e of L.exprs) { ctx.save(); ctx.translate(e.x, e.y); miniWord(ctx, e.word, e.r, hex0, opt.theme); ctx.restore(); }
   // операторы
-  for (const op of L.ops) operator(ctx, op, hex0, eng);
+  for (const op of L.ops) if (hand) handOperator(ctx, op, silhouette(OP_SIL[op.illoc] || 'cir', op.r), opt.theme); else operator(ctx, op, hex0, eng);
   ctx.restore();
   // камертон в гравюре не нужен: тон там — штриховка
-  if (fr.tune && !eng && !opt.noFork) tuningFork(ctx, W, H, dpr, hex0, eng);
+  if (fr.tune && !eng && !hand && !opt.noFork) tuningFork(ctx, W, H, dpr, hex0, eng);
   return { ms: typeof performance !== 'undefined' ? performance.now() - t0 : 0, view };
 }
 

@@ -8,6 +8,7 @@ import { lookup } from '../../core/lexicon.js';
 import { cellLayout } from '../../core/numerals.js';
 import { silhouette, blob, normals, inside, rng, voronoi, textureSeeds, roughen, grains, ACC_AT, ACC2_AT, ESS_FLIP } from './shapes.js';
 import { drawFieldEngraved, miniEngraved } from './engrave.js';
+import { drawFieldHand, miniHand, isHand } from './hand.js';
 import { dialectLch } from '../../core/dialects.js';
 
 // Палитра: глаз (норма или дихромат) применяется к каждому цвету
@@ -23,7 +24,9 @@ export function palette(eye, dia) {
     return memo.get(k);
   };
 }
-export const sheetLch = (theme) => (theme === 'engraving' ? [0.96, 0.012, 85] : [SHEET_L, 0.012, 270]);
+export const sheetLch = (theme) => (theme === 'engraving' ? [0.96, 0.012, 85] : isHand(theme) ? [0.978, 0.01, 90] : [SHEET_L, 0.012, 270]);
+// Светлые темы: гравюра и скоропись (тушь, карандаши)
+export const isLight = (theme) => theme === 'engraving' || isHand(theme);
 
 const PAD = (r) => r * 0.5 + 12;
 // Наклон полосы времени (2.4): прошедшее клонится назад (верх влево), будущее — вперёд
@@ -48,7 +51,12 @@ export function spriteSize(fd, box) {
 export const animated = (fd) => !!(fd && (fd.aspect === 'prog' || fd.phase === 'punc' || fd.phase === 'fluc'));
 
 export function drawField(ctx, fd, box, opt = {}) {
-  if (opt.theme === 'engraving') return drawFieldEngraved(ctx, fd, box);
+  // протяжённость — вырезом из спрайта, во всех письменах (в гравюре её прежде не было)
+  if (opt.theme === 'engraving' || isHand(opt.theme)) {
+    if (opt.theme === 'engraving') drawFieldEngraved(ctx, fd, box); else drawFieldHand(ctx, fd, box, opt);
+    if (fd.ext && fd.ext !== 'whole') extent(ctx, fd.ext, box, box.base || box.r, fd.id);
+    return;
+  }
   const hex = opt.hex || palette(opt.eye, opt.dia);
   const r = box.base || box.r;
   ctx.save();
@@ -399,6 +407,7 @@ function drawNumeral(ctx, fd, box, hex, opt) {
 // Малое поле слова без грамматики: отношение на связке, на шве, возглас
 export function miniWord(ctx, w, r, hex, theme) {
   if (theme === 'engraving') return miniEngraved(ctx, w, r);
+  if (isHand(theme)) return miniHand(ctx, w, r, theme);
   const body = [0.62, 0, 0];
   const lch = layerLch(w.body.root, w.body.step);
   void body;

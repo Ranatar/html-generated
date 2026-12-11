@@ -16,7 +16,7 @@ function canvasFor(R, L, scale = 2, margin = 40) {
 }
 
 export function exportPng(R, opt = {}) {
-  const L = layout(R);
+  const L = layout(R, opt.layout || {});
   const { c, view } = canvasFor(R, L);
   drawSheet(c.getContext('2d'), R, L, { still: true, view, theme: opt.theme, cache: spriteCache() });
   return new Promise((res) => c.toBlob((b) => { if (!opt.noDownload) download(b, 'chromalangva.png'); res(b); }, 'image/png'));
@@ -24,7 +24,7 @@ export function exportPng(R, opt = {}) {
 
 // SVG схемы: не картина, а её скелет — поля кругами в цвет тела, связки, рамки, швы, подписи ролей
 export function schemaSvg(R, opt = {}) {
-  const L = layout(R);
+  const L = layout(R, opt.layout || {});
   const hex = palette(null);
   const eng = opt.theme === 'engraving';
   const ink = eng ? '#1a1410' : '#d8d6cc';
@@ -62,7 +62,7 @@ export function schemaSvg(R, opt = {}) {
 
 // WebM: несколько секунд подвижных форм (прогрессив, вспышка, колебание, пульсация «или»)
 export function exportWebm(R, opt = {}) {
-  const L = layout(R);
+  const L = layout(R, opt.layout || {});
   const { c, view } = canvasFor(R, L, 1.5);
   c.style.position = 'fixed'; c.style.left = '-99999px'; document.body.append(c);
   const ctx = c.getContext('2d');
@@ -80,7 +80,7 @@ export function exportWebm(R, opt = {}) {
     rec.start(250);
     const frame = () => {
       const t = (performance.now() - t0) / 1000;
-      drawSheet(ctx, R, L, { view, t, cache, theme: opt.theme === 'engraving' ? 'night' : opt.theme });
+      drawSheet(ctx, R, L, { view, t, cache, theme: opt.theme === 'engraving' || opt.theme === 'ink' || opt.theme === 'pencil' ? 'night' : opt.theme });
       if (t < seconds) requestAnimationFrame(frame); else rec.stop();
     };
     frame();

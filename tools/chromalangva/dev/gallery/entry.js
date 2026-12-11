@@ -24,10 +24,10 @@ function grid(canvas, rows, cols, make, opt = {}) {
   const ctx = canvas.getContext('2d');
   const hex = palette(opt.eye);
   ctx.fillStyle = hex(sheetLch(THEME)); ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = THEME === 'engraving' ? '#1a1410' : '#c8ccd6'; ctx.font = '12px sans-serif'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = THEME !== 'night' ? '#1a1410' : '#c8ccd6'; ctx.font = '12px sans-serif'; ctx.textBaseline = 'middle';
   cols.forEach((c, j) => { ctx.textAlign = 'center'; ctx.fillText(c.label, left + j * cell + cell / 2, 16); });
   rows.forEach((rw, i) => {
-    ctx.textAlign = 'left'; ctx.fillStyle = THEME === 'engraving' ? '#1a1410' : '#c8ccd6'; ctx.fillText(rw.label, 8, top + i * cell + cell / 2);
+    ctx.textAlign = 'left'; ctx.fillStyle = THEME !== 'night' ? '#1a1410' : '#c8ccd6'; ctx.fillText(rw.label, 8, top + i * cell + cell / 2);
     cols.forEach((c, j) => {
       const fd = single(make(rw, c));
       const box = fieldBox(fd);
@@ -51,7 +51,7 @@ export const GALLERIES = {
   'configuration': (c) => grid(c, [false, true].flatMap((tree) => ['du', 'pc', 'pl'].flatMap((n) => ['apart', 'joint', 'fused'].map((s) => ({ id: n + '.' + s, tree, label: (tree ? 'tree.' : 'thing.') + n + '.' + s })))), L(['same', 'diff', 'fuzzy']), (r, s) => `${r.tree ? 'tree' : 'thing'}.${r.id}.${s.id}`),
   'person-evid-spec-ext': (c) => grid(c, [{ id: 'man', label: 'лицо' }, { id: 'thing', label: 'явление' }, { id: 'song', label: 'полнота' }, { id: 'go', label: 'протяж.' }],
     [0, 1, 2, 3, 4, 5].map((k) => ({ id: k, label: '' + k })),
-    (r, c2) => ({ man: ['man', 'man.p1', 'man.p2', 'man.p3', 'man.incl.pl', 'man.excl.pl'], thing: ['star', 'star.rep', 'star.inf', 'star.prsm', 'star.def', 'star.tr'], song: ['song', 'song.cte', 'song.csv', 'run.csv.pf', 'run.cte', 'song.gen'], go: ['go.part', 'go.onset', 'go.coda', 'go.waxing', 'go.waning', 'go.pf.pst'] })[r.id][c2.id]),
+    (r, c2) => ({ man: ['man.pl', 'man.p1', 'man.p2', 'man.p3', 'man.incl.pl', 'man.excl.pl'], thing: ['star', 'star.rep', 'star.inf', 'star.prsm', 'star.def', 'star.tr'], song: ['song', 'song.cte', 'song.csv', 'run.csv.pf', 'run.cte', 'song.gen'], go: ['go.part', 'go.onset', 'go.coda', 'go.waxing', 'go.waning', 'go.pf.pst'] })[r.id][c2.id]),
   'layers-derivation': (c) => grid(c, [{ id: 0, label: 'слои' }, { id: 1, label: 'правила' }, { id: 2, label: 'время, отриц.' }],
     [0, 1, 2, 3, 4, 5].map((k) => ({ id: k, label: '' + k })),
     (r, c2) => [['water', 'star', 'always', 'house&stone', 'house&[from]stone', 'sun'], ['friend+ant', 'song+abstr', 'run+agent', 'see+instr', 'tree+dim', 'tree+aug'], ['go.pst', 'go.now', 'go.fut', 'go.pst+', 'go.fut+', 'go.neg']][r.id][c2.id]),

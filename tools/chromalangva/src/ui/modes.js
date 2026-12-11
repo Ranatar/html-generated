@@ -34,7 +34,7 @@ export function sheetCanvas(text, W, H, opt = {}) {
   v.k = Math.min(v.k, opt.maxK || 1);
   const bw = L.bbox.x1 - L.bbox.x0, bh = L.bbox.y1 - L.bbox.y0;
   v.ox = W / 2 - v.k * (L.bbox.x0 + bw / 2); v.oy = H / 2 - v.k * (L.bbox.y0 + bh / 2);
-  drawSheet(c.getContext('2d'), P.realized, L, { still: true, view: v, dpr, eye: opt.eye, cache: spriteCache(), theme: document.body.classList.contains('theme-engraving') ? 'engraving' : 'night' });
+  drawSheet(c.getContext('2d'), P.realized, L, { still: true, view: v, dpr, eye: opt.eye, cache: spriteCache(), theme: opt.theme || document.body.dataset.theme || (document.body.classList.contains('theme-engraving') ? 'engraving' : 'night') });
   // попадание по полю — адрес поля
   const byNode = new Map(walk(P.tree).map((e) => [e.node, e.addr]));
   c.hitAt = (ev) => {
@@ -342,10 +342,7 @@ export function renderEyes(host, ctx) {
   // гравюра рядом: тон — штриховкой
   const ec = el('div', 'eyecard');
   ec.append(el('b', null, 'гравюра — бесцветное письмо'));
-  const prev = document.body.classList.contains('theme-engraving');
-  document.body.classList.add('theme-engraving');
-  ec.append(sheetCanvas(ctx.text, 460, 300, { maxK: 1, autoH: true, maxH: 820 }));
-  if (!prev) document.body.classList.remove('theme-engraving');
+  ec.append(sheetCanvas(ctx.text, 460, 300, { maxK: 1, autoH: true, maxH: 820, theme: 'engraving' }));
   ec.append(el('p', 'small', 'Тон — штриховка, светлота строки — шаг штриха, модальность — его непрерывность, ступень — наклон (§1.9).'));
   g.append(ec);
   const tc = el('div', 'eyecard');

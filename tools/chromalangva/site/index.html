@@ -22,7 +22,7 @@
     <button role="tab" data-mode="riddles" aria-selected="false">Загадки</button>
   </nav>
   <div class="top-tools">
-    <button id="themeBtn" class="tool" title="Тема: ночь или гравюра — бесцветное письмо штриховкой">✒ гравюра</button>
+    <label class="tool sel" title="Письмо: цвет; гравюра — бесцветное письмо штриховкой; скоропись — рукописная форма тушью или цветными карандашами">✒ <select id="themeSel"><option value="night">цвет</option><option value="engraving">гравюра</option><option value="ink">скоропись тушью</option><option value="pencil">скоропись карандашами</option></select></label>
     <button id="helpBtn" class="tool" title="Как читать">?</button>
   </div>
 </header>
@@ -47,6 +47,7 @@
     <div class="frame-bar">
       <label>образец <select id="samples"><option value="">— выбрать —</option></select></label>
       <button id="clearBtn" class="mini" title="Чистый лист">чистый лист</button>
+      <label title="Лист — двумерная форма; лента — линейная: стороны прижаты к строке (запад и восток в строке, север над ней, юг под ней)">вид <select id="viewSel"><option value="sheet">лист</option><option value="h">лента →</option><option value="v">лента ⇅ столбцами</option></select></label>
       <span class="sep"></span>
       <button id="schemaBtn" class="mini tgl" title="Подписи ролей и слов поверх листа">схема</button>
       <button id="motionBtn" class="mini tgl" title="Подвижные формы: прогрессив, вспышка, колебание, пульсация «или»">движение</button>

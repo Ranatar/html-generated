@@ -81,7 +81,13 @@ function mergeGroup(into, g) {
   into.shapes.push(...g.shapes);
 }
 
-export function layout(R) {
+// Лента (2.5, §11): та же раскладка, но стороны прижаты к четырём осям — запад и восток в строке,
+// север над строкой, юг под ней; веера нет, однородные зависимые идут один за другим.
+// opt = { ribbon: true, dir: 'h' | 'v', width } — width — длина строки (столбца) в единицах листа.
+export function layout(R, opt = {}) {
+  const RB = !!opt.ribbon;
+  const GAP_ = RB ? 12 : GAP;
+  const snap = (a) => { const k = Math.round(a / (Math.PI / 2)); return k * (Math.PI / 2); };
   const byId = new Map(R.fields.map((f) => [f.id, f]));
   const layoutBox = (f) => fieldBox(f);
   const kids = new Map();
@@ -119,13 +125,34 @@ export function layout(R) {
     for (const l of deps) { if (!byRole.has(l.role)) byRole.set(l.role, []); byRole.get(l.role).push(l); }
     const childScale = fd.core ? 1 : 0.6;
     for (const [role, ls] of byRole) {
-      const axis = ROLE_ANGLE[role] ?? Math.PI / 2;
+      const axis0 = ROLE_ANGLE[role] ?? Math.PI / 2;
+      const axis = RB ? (role === 'rel' ? 0 : snap(axis0)) : axis0;
+      // лента: несколько зависимых над строкой или под ней стоят рядом, а не друг над другом
+      if (RB && Math.abs(Math.sin(axis)) > 0.5 && ls.length > 1 && !ls.some((l) => byId.get(l.to).focus)) {
+        const row = emptyGroup();
+        let rx = 0;
+        ls.forEach((l, k) => {
+          const child = frameByCore.has(l.to) && byId.get(l.to).frame !== fd.frame ? frameGroup(frameByCore.get(l.to)) : subtree(l.to, scale * 0.85);
+          const an = child.anchor || child.pos.get(l.to);
+          shiftGroup(child, -an.x, -an.y);
+          const cb = bboxOf(child.shapes);
+          shiftGroup(child, k ? rx + GAP_ - cb.x0 : 0, 0);
+          rx = bboxOf(child.shapes).x1;
+          mergeGroup(row, child);
+        });
+        const rb = bboxOf(row.shapes);
+        shiftGroup(row, -(rb.x0 + rb.x1) / 2, 0);
+        row.anchor = { x: 0, y: 0 };
+        row.span = true;
+        place(g, row, null, axis, box.r, childScale);
+        continue;
+      }
       ls.forEach((l, k) => {
-        const spread = ls.length > 1 ? -FAN + (2 * FAN * k) / (ls.length - 1) : 0;
+        const spread = ls.length > 1 && !RB ? -FAN + (2 * FAN * k) / (ls.length - 1) : 0;
         const a = axis + spread;
         const child = frameByCore.has(l.to) && byId.get(l.to).frame !== fd.frame ? frameGroup(frameByCore.get(l.to)) : subtree(l.to, scale * 0.85);
         // касание: вложение, где участник — это голова или её зависимый, ставится вплотную к нему
-        if (contactPlace(g, child, (anchor) => { let d = Math.atan2(anchor.y, anchor.x) - axis; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) <= SECTOR_HALF - 0.02; })) return;
+        if (!RB && contactPlace(g, child, (anchor) => { let d = Math.atan2(anchor.y, anchor.x) - axis; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) <= SECTOR_HALF - 0.02; })) return;
         if (byId.get(l.to).focus) placeFocus(g, child, l.to, a, box.r, id);
         else place(g, child, l.to, a, box.r, childScale);
       });
@@ -148,7 +175,16 @@ export function layout(R) {
   function clauseGroup(coreId) {
     const g = subtree(coreId, 1);
     const ops = opsByCore.get(coreId) || [];
-    if (ops.length) {
+    if (ops.length && RB) {
+      // лента: операторы — в начале высказывания, в строке; левый действует на всё правее себя
+      let x = bboxOf(g.shapes).x0 - 14;
+      [...ops].reverse().forEach((o) => {
+        const ox = x - OP_R;
+        g.ops.push({ ...o, x: ox, y: 0, r: OP_R });
+        g.shapes.push({ x: ox, y: 0, r: OP_R + RULER * 0.7, op: true });
+        x = ox - OP_R - RULER * 0.7 - 6;
+      });
+    } else if (ops.length) {
       const c = g.pos.get(coreId);
       // над ядром, выше всего, что над ядром по его вертикали
       let top = c.y - c.r;
@@ -173,10 +209,12 @@ export function layout(R) {
     const anchor = child.anchor || { x: child.pos.get(rootId).x, y: child.pos.get(rootId).y };
     shiftGroup(child, -anchor.x, -anchor.y);
     const cb = bboxOf(child.shapes);
+    // лента: строка зависимых над/под головой — ближний край по вертикали, а не по ширине
+    if (child.span) { const half = Math.sin(a) < 0 ? cb.y1 : -cb.y0; let dd = headR + half + GAP_ * scale; const dy = Math.sin(a) < 0 ? -1 : 1; for (let it = 0; it < 400; it++) { if (!child.shapes.some((s) => g.shapes.some((t) => hit(moveShape(s, 0, dy * dd), t, 8)))) break; dd += 6; } shiftGroup(child, 0, dy * dd); mergeGroup(g, child); return; }
     // ближняя дальность: голова + полуразмер зависимого по направлению + зазор
     const ext = Math.abs(Math.cos(a)) * Math.max(-cb.x0, cb.x1) + Math.abs(Math.sin(a)) * Math.max(-cb.y0, cb.y1);
     const halfAlong = child.anchor ? ext : Math.min(ext, (child.pos.get(rootId) || { r: 0 }).r);
-    let d = headR + halfAlong + GAP * scale;
+    let d = headR + halfAlong + GAP_ * scale;
     const dx = Math.cos(a), dy = Math.sin(a);
     for (let iter = 0; iter < 400; iter++) {
       const moved = child.shapes.map((s) => moveShape(s, dx * d, dy * d));
@@ -276,11 +314,12 @@ export function layout(R) {
     const cores = [];
     ln.cores.forEach((cid, j) => {
       const cg = clauseGroup(cid);
-      if (j > 0 && contactPlace(lg, cg, null, true)) { x = bboxOf(lg.shapes).x1; return; }   // общий участник вместо вертикального шва
+      if (j > 0 && !RB && contactPlace(lg, cg, null, true)) { x = bboxOf(lg.shapes).x1; return; }   // общий участник вместо вертикального шва
       const b = bboxOf(cg.shapes);
-      const dx = j === 0 ? 0 : x + CLAUSE_GAP - b.x0;
+      const cgap = RB ? 30 : CLAUSE_GAP;
+      const dx = j === 0 ? 0 : x + cgap - b.x0;
       shiftGroup(cg, dx, 0);
-      if (j > 0) cores.push({ seamX: x + CLAUSE_GAP / 2 });
+      if (j > 0) cores.push({ seamX: x + cgap / 2 });
       mergeGroup(lg, cg);
       x = bboxOf(lg.shapes).x1;
     });
@@ -292,28 +331,82 @@ export function layout(R) {
     }
     return { lg, vseams: cores, expr };
   });
-  const widths = lineGroups.map(({ lg }) => bboxOf(lg.shapes));
-  lineGroups.forEach(({ lg, vseams, expr }, i) => {
-    const b = widths[i];
-    const dx = -(b.x0 + b.x1) / 2;
-    const dy = y - b.y0;
-    shiftGroup(lg, dx, dy);
-    if (expr) { expr.x += dx; expr.y += dy; out.exprs.push({ ...expr, line: i }); }
-    const nb = bboxOf(lg.shapes);
-    for (const v of vseams) out.seams.push({ kind: 'v', x0: v.seamX + dx, x1: v.seamX + dx, y0: nb.y0, y1: nb.y1, line: i });
-    out.lines.push({ index: i, y0: nb.y0, y1: nb.y1, x0: nb.x0, x1: nb.x1 });
-    for (const [k, v] of lg.pos) out.fields[k] = v;
-    out.frames.push(...lg.frames);
-    out.ops.push(...lg.ops);
-    y = nb.y1 + LINE_GAP;
-  });
-  const all = out.lines.length ? out.lines.reduce((b, l) => ({ x0: Math.min(b.x0, l.x0), x1: Math.max(b.x1, l.x1), y0: Math.min(b.y0, l.y0), y1: Math.max(b.y1, l.y1) }), { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }) : { x0: 0, y0: 0, x1: 0, y1: 0 };
-  // горизонтальные швы — во всю ширину листа, союз садится на шов
-  R.lines.forEach((ln, i) => {
-    if (i === R.lines.length - 1) return;
-    const sy = (out.lines[i].y1 + out.lines[i + 1].y0) / 2;
-    out.seams.push({ kind: 'h', x0: all.x0 - 20, x1: all.x1 + 20, y0: sy, y1: sy, line: i, connector: ln.seamAfter && ln.seamAfter.word ? ln.seamAfter.word : null });
-  });
+  let all;
+  if (RB) all = ribbonAssemble(lineGroups);
+  else {
+    const widths = lineGroups.map(({ lg }) => bboxOf(lg.shapes));
+    lineGroups.forEach(({ lg, vseams, expr }, i) => {
+      const b = widths[i];
+      const dx = -(b.x0 + b.x1) / 2;
+      const dy = y - b.y0;
+      shiftGroup(lg, dx, dy);
+      if (expr) { expr.x += dx; expr.y += dy; out.exprs.push({ ...expr, line: i }); }
+      const nb = bboxOf(lg.shapes);
+      for (const v of vseams) out.seams.push({ kind: 'v', x0: v.seamX + dx, x1: v.seamX + dx, y0: nb.y0, y1: nb.y1, line: i });
+      out.lines.push({ index: i, y0: nb.y0, y1: nb.y1, x0: nb.x0, x1: nb.x1 });
+      for (const [k, v] of lg.pos) out.fields[k] = v;
+      out.frames.push(...lg.frames);
+      out.ops.push(...lg.ops);
+      y = nb.y1 + LINE_GAP;
+    });
+    all = out.lines.length ? out.lines.reduce((b, l) => ({ x0: Math.min(b.x0, l.x0), x1: Math.max(b.x1, l.x1), y0: Math.min(b.y0, l.y0), y1: Math.max(b.y1, l.y1) }), { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }) : { x0: 0, y0: 0, x1: 0, y1: 0 };
+    // горизонтальные швы — во всю ширину листа, союз садится на шов
+    R.lines.forEach((ln, i) => {
+      if (i === R.lines.length - 1) return;
+      const sy = (out.lines[i].y1 + out.lines[i + 1].y0) / 2;
+      out.seams.push({ kind: 'h', x0: all.x0 - 20, x1: all.x1 + 20, y0: sy, y1: sy, line: i, connector: ln.seamAfter && ln.seamAfter.word ? ln.seamAfter.word : null });
+    });
+  }
+
+  // Лента: высказывания подряд, черта ‖ между ними (союз садится на черту), перенос — между высказываниями.
+  // dir 'v' — столбцами сверху вниз, чётные столбцы снизу вверх (бустрофедон): раскладка строится
+  // в строку и поворачивается на 90° по часовой стрелке; знаки при этом не поворачиваются.
+  function ribbonAssemble(groups) {
+    const V = opt.dir === 'v', width = opt.width || 1400, SEP = 34, ROW_GAP = 30;
+    const rows = [];
+    let cur = null;
+    groups.forEach((G, i) => {
+      const b = bboxOf(G.lg.shapes), w = b.x1 - b.x0 + (i ? SEP : 0);
+      if (!cur || (cur.items.length && cur.w + w > width)) { cur = { items: [], w: 0 }; rows.push(cur); }
+      cur.items.push({ G, i, b }); cur.w += w;
+    });
+    let ry = 0;
+    const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    rows.forEach((row, ri) => {
+      const up = Math.max(...row.items.map((it) => -it.b.y0)), down = Math.max(...row.items.map((it) => it.b.y1));
+      const base = V ? ry - down : ry + up;
+      ry = V ? base - up - ROW_GAP : base + down + ROW_GAP;
+      let x = 0;
+      const pts = [], rects = [], segs = [], sents = [];
+      for (const { G, i, b } of row.items) {
+        if (i) {
+          const bx = x + SEP / 2, prev = R.lines[i - 1];
+          const sm = { kind: 'bar', x0: bx, x1: bx, y0: base - up, y1: base + down, line: i - 1, connector: prev.seamAfter && prev.seamAfter.word ? prev.seamAfter.word : null, cx: bx, cy: base - up - 12 };
+          out.seams.push(sm); segs.push(sm);
+          x += SEP;
+        }
+        const dx = x - b.x0, dy = base;
+        shiftGroup(G.lg, dx, dy);
+        for (const [k, v] of G.lg.pos) { out.fields[k] = v; pts.push(v); }
+        out.frames.push(...G.lg.frames); rects.push(...G.lg.frames);
+        out.ops.push(...G.lg.ops); pts.push(...G.lg.ops);
+        if (G.expr) { const e = { ...G.expr, x: G.expr.x + dx, y: G.expr.y + dy, line: i }; out.exprs.push(e); pts.push(e); }
+        const nb = bboxOf(G.lg.shapes);
+        for (const v of G.vseams) { const sm = { kind: 'v', x0: v.seamX + dx, x1: v.seamX + dx, y0: nb.y0, y1: nb.y1, line: i }; out.seams.push(sm); segs.push(sm); }
+        const ln = { index: i, ...nb }; out.lines.push(ln); sents.push(ln);
+        x = nb.x1;
+      }
+      // бустрофедон: чётный столбец читается снизу вверх — отражение строки до поворота
+      const mx = V && ri % 2 ? (X) => x - X : (X) => X;
+      const rot = V ? (X, Y) => [-Y, mx(X)] : (X, Y) => [X, Y];
+      for (const p of pts) [p.x, p.y] = rot(p.x, p.y);
+      for (const q of [...rects, ...sents]) { const a = rot(q.x0, q.y0), c = rot(q.x1, q.y1); q.x0 = Math.min(a[0], c[0]); q.x1 = Math.max(a[0], c[0]); q.y0 = Math.min(a[1], c[1]); q.y1 = Math.max(a[1], c[1]); }
+      for (const sm of segs) { [sm.x0, sm.y0] = rot(sm.x0, sm.y0); [sm.x1, sm.y1] = rot(sm.x1, sm.y1); if (sm.cx != null) { [sm.cx, sm.cy] = rot(sm.cx, sm.cy); if (V) sm.cx += 0; } }
+      for (const q of sents) { box.x0 = Math.min(box.x0, q.x0); box.x1 = Math.max(box.x1, q.x1); box.y0 = Math.min(box.y0, q.y0); box.y1 = Math.max(box.y1, q.y1); }
+    });
+    out.ribbon = { dir: V ? 'v' : 'h', rows: rows.length };
+    return box.x0 < Infinity ? box : { x0: 0, y0: 0, x1: 0, y1: 0 };
+  }
 
   // связки: от центра головы к центру зависимого (или к краю рамки)
   const frameRect = new Map(out.frames.map((f) => [f.core, f]));
@@ -332,7 +425,7 @@ export function layout(R) {
     const d = Math.hypot(x2 - a.x, y2 - a.y) || 1, ux = (x2 - a.x) / d, uy = (y2 - a.y) / d;
     const e1 = l.role === 'alt' ? undefined : reach(l.from, ux, uy);
     const e2 = l.role === 'alt' ? undefined : toFrame ? 0 : reach(l.to, -ux, -uy);
-    out.links.push({ ...l, x1: a.x, y1: a.y, r1: l.role === 'alt' ? a.hw : a.r, x2, y2, r2: l.role === 'alt' ? b.hw : r2, e1, e2, toFrame: !!toFrame, touching: l.type === 'contact' ? contactGap(l, a, b) <= 3 : undefined });
+    out.links.push({ ...l, x1: a.x, y1: a.y, r1: l.role === 'alt' ? a.hw : a.r, x2, y2, r2: l.role === 'alt' ? b.hw : r2, e1, e2, toFrame: !!toFrame, touching: l.type === 'contact' ? contactGap(l, a, b) <= 3 : undefined, arc: RB && l.type === 'contact' && contactGap(l, a, b) > 3 });
   }
   // зазор между контурами при касании (опорные функции силуэтов)
   function contactGap(l, a, b) {

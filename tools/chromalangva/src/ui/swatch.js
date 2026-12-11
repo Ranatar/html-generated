@@ -6,7 +6,7 @@ import { drawField, spriteSize } from '../render/canvas/field.js';
 const memo = new Map();
 // text — запись одного поля; px — сторона образчика в CSS-пикселях
 export function swatch(text, px = 24, opt = {}) {
-  const theme = opt.theme || (document.body.classList.contains('theme-engraving') ? 'engraving' : 'night');
+  const theme = opt.theme || document.body.dataset.theme || (document.body.classList.contains('theme-engraving') ? 'engraving' : 'night');
   const key = text + '|' + px + '|' + (opt.still === false ? 'm' : 's') + '|' + (opt.eye || '') + '|' + theme;
   let src = memo.get(key);
   if (!src) {

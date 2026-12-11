@@ -140,11 +140,18 @@ await p2.waitForTimeout(150);
 check(await p2.locator('#eyes .eyecard canvas').count() === 5, 'образец открыт в режиме «Глаза»: четыре глаза и гравюра');
 // 13. тема «гравюра»
 await p2.click('.tabs button[data-mode="canvas"]');
-await p2.click('#themeBtn');
+await p2.selectOption('#themeSel', 'engraving');
 check(await p2.evaluate(() => document.body.classList.contains('theme-engraving')), 'тема «гравюра» включается');
 await p2.waitForTimeout(150);
 await p2.screenshot({ path: path.join(out, 'e2e-engraving.png') });
-await p2.click('#themeBtn');
+// 13а. линейная форма и скоропись (2.5)
+for (const [view, theme, name] of [['h', 'night', 'ribbon-h'], ['v', 'night', 'ribbon-v'], ['h', 'ink', 'ribbon-ink'], ['v', 'pencil', 'ribbon-pencil'], ['sheet', 'ink', 'sheet-ink']]) {
+  await p2.selectOption('#viewSel', view); await p2.selectOption('#themeSel', theme); await p2.waitForTimeout(200);
+  await p2.locator('.sheet-wrap').screenshot({ path: path.join(out, `e2e-${name}.png`) });
+}
+check(await p2.evaluate(() => document.body.dataset.theme === 'ink'), 'скоропись тушью включается');
+await p2.selectOption('#viewSel', 'sheet');
+await p2.selectOption('#themeSel', 'night');
 // 14. диалекты: подстрочник у всех вариантов тот же
 await p2.click('.tabs button[data-mode="dialects"]');
 const changed = await p2.locator('#dialects .v-n').count();
