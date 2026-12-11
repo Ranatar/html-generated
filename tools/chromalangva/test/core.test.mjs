@@ -11,7 +11,7 @@ import { TAGS, ROLES, GRADES } from '../src/core/parse.js';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('образцы §9 разбираются и проходят проверку', () => {
-  assert.equal(SAMPLES.length, 33);
+  assert.equal(SAMPLES.length, 37);
   for (const s of SAMPLES) {
     const r = processText(s.text);
     assert.deepEqual(r.errors, [], s.id);
@@ -98,6 +98,7 @@ function randomText(r) {
     if (k < 0.18) return pick(r, nouns) + '&' + (r() < 0.5 ? `[${pick(r, rels)}]` : '') + pick(r, nouns);
     if (k < 0.24 && depth < 2) return '@' + (r() < 0.4 ? pick(r, ['say', 'think', 'aside', 'eg']) : '') + '(' + clause(depth + 1) + ')';
     if (k < 0.28) return pick(r, ['i', 'you', 'we', 'wex']);
+    if (k < 0.31) return String(Math.floor(r() * (r() < 0.7 ? 100 : 1000000)));
     return pick(r, words) + (r() < 0.1 ? '+' + pick(r, ['abstr', 'dim', 'ant']) : '') + tagsFor(false) + (depth < 2 && r() < 0.2 ? deps(depth + 1) : '');
   };
   const deps = (depth) => {

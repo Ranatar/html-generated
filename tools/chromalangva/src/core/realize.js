@@ -2,6 +2,10 @@
 // Это то, что рисует холст и что читает «чтение по шагам». Без DOM.
 import { bodyLch, layerLch, achroByCode } from '../data/phonology.js';
 import { lookup, RULES, parseFormula, evalExpr } from './lexicon.js';
+import { digits100, cellLayout } from './numerals.js';
+
+// Число — качество-количество: относительное качество (жёлтый, ступень 2), круг; пробоины — фигурой
+const NUMBER_WORD = { body: { root: 'yel', step: 2 }, sil: 'cir', layers: [], row: 'neu', id: '#number', ru: 'число' };
 
 const DERIV_RULE = { abstr: 'ABSTR', concr: 'CONCR', agent: 'AGENT', instr: 'INSTR', place: 'PLACE', dim: 'DIM', aug: 'AUG', ant: 'ANT' };
 const TENSE_STEP = { pst: 2, 'pst+': 2, now: 1, fut: 3, 'fut+': 3 };
@@ -21,6 +25,7 @@ export function resolveLex(f) {
     if (w) w.fused = l.parts.slice(1).map((p) => clone(lookup(p)));
     if (w) w.seams = l.seams.slice();
   } else if (l.kind === 'formula') { w = parseFormula(l.f); w.row = 'neu'; }
+  else if (l.kind === 'number') w = { ...clone(NUMBER_WORD), ru: l.text };
   if (w) for (const d of f.deriv) w = RULES[DERIV_RULE[d]](w);
   return w;
 }
@@ -67,6 +72,7 @@ export function realize(tree) {
           sil: w.sil,
           category: w.body.root,
         });
+        if (f.lex.kind === 'number') out.numeral = { value: f.lex.value, digits: digits100(f.lex.value), cells: digits100(f.lex.value).map(cellLayout) };
       }
     }
     Object.assign(out, {

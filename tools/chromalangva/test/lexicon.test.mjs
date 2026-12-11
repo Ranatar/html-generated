@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL, lookup, validate, canon, specMerges, RULES, evalExpr } from '../src/core/lexicon.js';
 
-test('словарь: 148 статей, проверка чиста', () => {
-  assert.equal(ALL.length, 148);
+test('словарь: 163 статьи, проверка чиста', () => {
+  assert.equal(ALL.length, 163);
   assert.deepEqual(validate(), []);
 });
 

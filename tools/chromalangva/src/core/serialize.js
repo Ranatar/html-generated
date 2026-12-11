@@ -18,6 +18,7 @@ function lex(l) {
     case 'swatch': return '=' + l.root;
     case 'formula': return '#' + l.f;
     case 'carrier': return `"${l.text}"@${l.label}`;
+    case 'number': return l.text;
     case 'fuse': return l.parts.map((p, i) => (i ? '&' + (l.seams[i - 1] ? `[${l.seams[i - 1]}]` : '') : '') + p).join('');
     default: throw new Error('неизвестное слово: ' + l.kind);
   }

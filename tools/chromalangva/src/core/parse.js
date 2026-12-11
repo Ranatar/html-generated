@@ -84,6 +84,7 @@ export function parse(src) {
       return { kind: 'carrier', text, label: k };
     }
     if (eat('=')) return { kind: 'swatch', root: ident() };
+    { const mn = /^[0-9]+/.exec(src.slice(i)); if (mn) { i += mn[0].length; return { kind: 'number', value: +mn[0], text: mn[0] }; } }
     if (eat('#')) { const m = /^[^{};|⟨/]+/.exec(src.slice(i)); i += m[0].length; return { kind: 'formula', f: m[0].trim() }; }
     const id = ident();
     if (PRON[id]) return { kind: 'pron', id, lex: PRON[id][0], tags: PRON[id][1] };
@@ -172,6 +173,7 @@ export function check(tree, lookup) {
     if (l.kind === 'pron') return 'blu';
     if (l.kind === 'fuse') return lookup(l.parts[0])?.body.root;
     if (l.kind === 'carrier') return l.label === 'place' ? 'grn' : 'blu';
+    if (l.kind === 'number') return 'yel';
     return null;
   };
   function visitField(f, isCore) {

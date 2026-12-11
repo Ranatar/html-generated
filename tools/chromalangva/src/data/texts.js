@@ -145,6 +145,30 @@ export const SAMPLES = [
     "translation": ""
   },
   {
+    "id": "ex27a",
+    "title": "Числа: «Три птицы летят» — «Звёзд было 2026",
+    "text": "fly.ipf.now { ag: bird.pc { mod: 3 } }",
+    "translation": "Три птицы летят."
+  },
+  {
+    "id": "ex27b",
+    "title": "Числа: «Три птицы летят» — «Звёзд было 2026",
+    "text": "be.pst { ag: star.pl { mod: 2026 } }",
+    "translation": "Звёзд было две тысячи двадцать шесть."
+  },
+  {
+    "id": "ex28a",
+    "title": "Отношения: «Я дал другу книгу» — «Мы пели вместе с друзьями после заката",
+    "text": "give.pf.pst { ag: i ; pt: book ; circ[recip]: friend }",
+    "translation": "Я дал другу книгу."
+  },
+  {
+    "id": "ex28b",
+    "title": "Отношения: «Я дал другу книгу» — «Мы пели вместе с друзьями после заката",
+    "text": "sing.ipf.pst { ag: we ; circ[together]: friend.pl ; circ[after]: sunset }",
+    "translation": "Мы пели вместе с друзьями после заката."
+  },
+  {
     "id": "ex22",
     "title": "Прямая речь: «Человек сказал: „Птица летит“",
     "text": "speak.pf.pst { ag: man.def ; pt: @say(fly.ipf.now { ag: bird }) }",

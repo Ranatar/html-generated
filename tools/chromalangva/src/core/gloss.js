@@ -39,6 +39,7 @@ function lexGloss(l, lookup) {
     case 'swatch': return `‹образчик ${ROOT_GENITIVE[l.root]}›`;
     case 'formula': return '#' + l.f;
     case 'carrier': return `‹${l.text}›${CARRIER_GLOSS[l.label]}`;
+    case 'number': return l.text;
     case 'fuse': return l.parts.map((p, i) => (i ? '&' + (l.seams[i - 1] ? `[${lemma(lookup(l.seams[i - 1]))}]` : '') : '') + lemma(lookup(p))).join('');
     default: return '?';
   }

@@ -1,6 +1,7 @@
 // Опись (§6.4): что нарисовано, словами зрения, в твёрдом порядке — от ядра, затем по сторонам.
 import { lemma } from './gloss.js';
 import { lookup } from './lexicon.js';
+import { describeCell } from './numerals.js';
 
 const ADJ_N = { red: 'красное', orn: 'оранжевое', yel: 'жёлтое', grn: 'зелёное', cyn: 'бирюзовое', blu: 'синее', vio: 'фиолетовое', mag: 'пурпурное' };
 const ADJ_F_INS = { red: 'красной', orn: 'оранжевой', yel: 'жёлтой', grn: 'зелёной', cyn: 'бирюзовой', blu: 'синей', vio: 'фиолетовой', mag: 'пурпурной' };
@@ -26,7 +27,9 @@ function texture(fd) {
   if (fd.num === 'sg') return '';
   if (fd.sep === 'fused') return NUM[fd.num] + ', слитым зерном';
   const cells = { du: 'доли', pc: 'доли', pl: 'ячеек' }[fd.num];
-  const base = fd.num === 'pl' ? `мозаикой из ${SIM[fd.sim]} ${fd.sep === 'joint' ? 'касающихся ' : ''}ячеек` : `${NUM[fd.num]}, ${fd.sim === 'same' ? 'равные' : fd.sim === 'diff' ? 'разные' : 'неправильные'}${fd.sep === 'joint' ? ', касающиеся' : ''}`;
+  const adj = { same: ['равные', 'равных'], diff: ['разные', 'разных'], fuzzy: ['неправильные', 'неправильных'] }[fd.sim];
+  const joint = fd.sep === 'joint' ? ', касающихся' : '';
+  const base = fd.num === 'pl' ? `мозаикой из ${SIM[fd.sim]} ${fd.sep === 'joint' ? 'касающихся ' : ''}ячеек` : fd.num === 'du' ? `в две ${adj[0]} доли${joint}` : `в несколько ${adj[1]} долей${joint}`;
   return base + (fd.sep === 'apart' ? ', с зазорами' : '') + (cells ? '' : '');
 }
 const PERSON = { p1: 'сгущённое к середине', p2: 'сгущённое к краю листа', incl: 'сгущённое к середине и к краю', excl: 'с несколькими сгустками' };
@@ -63,6 +66,11 @@ export function describeField(fd) {
   if (fd.swatch) return `малый ${ADJ_N[fd.swatch].replace(/ое$/, 'ый')} прямоугольник в белой рамке — образчик`;
   if (fd.carrier) return `белая рамка с надписью «${fd.carrier.text}» и ${fd.carrier.label === 'place' ? 'зелёным' : 'синим'} ярлыком`;
   if (fd.unknown) return 'неизвестное слово';
+  if (fd.numeral) {
+    const tone = CLD[fd.row][STRENGTH[fd.mod]] + ' жёлтое';
+    const cells = fd.numeral.digits.map(describeCell);
+    return [SIZE[fd.def], tone, cells.length > 1 ? `поле-число из ${cells.length} клеток: ` + cells.map((c, i) => `${i + 1}) ${c}`).join('; ') : 'поле-круг, в нём ' + cells[0]].filter(Boolean).join(' ');
+  }
   const { head, layers } = wordLook(fd.word, fd.row, fd.mod, fd.spec);
   const first = [SIZE[fd.def], head, layers[0]].filter(Boolean).join(' ');
   const parts = [first, ...layers.slice(1)];
