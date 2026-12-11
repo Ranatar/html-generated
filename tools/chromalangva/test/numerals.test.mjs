@@ -18,7 +18,10 @@ test('фигурные числа — своей фигурой, по поряд
   assert.equal(fam(3), 'tri'); assert.equal(fam(4), 'square'); assert.equal(fam(5), 'csq');
   assert.equal(fam(7), 'chex'); assert.equal(fam(8), 'cube'); assert.equal(fam(10), 'tri');
   assert.equal(fam(36), 'square'); assert.equal(fam(13), 'csq'); assert.equal(fam(19), 'chex');
-  assert.equal(fam(11), 'tri+line'); assert.equal(fam(99), 'chex+cube');
+  assert.equal(fam(11), 'tri+line');
+  // одна фигура лучше двух: прямоугольники не вытянутее 4:5
+  assert.equal(fam(20), 'oblong'); assert.equal(fam(90), 'oblong'); assert.equal(fam(80), 'rect'); assert.equal(fam(99), 'rect');
+  assert.equal(fam(12), 'tri+line', '3×4 вытянутее 4:5'); assert.equal(fam(17), 'square+line', 'у простого своей фигуры нет');
   assert.ok(exactFigures(36).length >= 2);
 });
 

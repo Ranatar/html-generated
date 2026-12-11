@@ -1362,6 +1362,15 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     { id: "cube", name: "кубическое", of: (k) => k * k * k, min: 2, max: 3 },
     { id: "line", name: "линейное", of: (k) => k, min: 1, max: 2 }
   ];
+  var RATIO = 1.25;
+  function rectOf(n) {
+    for (let a = Math.floor(Math.sqrt(n)); a >= 2; a--) {
+      if (n % a) continue;
+      const b = n / a;
+      if (b > a && b / a <= RATIO) return { family: b === a + 1 ? "oblong" : "rect", k: a, b };
+    }
+    return null;
+  }
   function exactFigures(n) {
     const out = [];
     for (const f of FAMILIES) {
@@ -1379,6 +1388,8 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     if (n === 1) return [{ family: "line", k: 1, value: 1 }];
     const ex = exactFigures(n);
     if (ex.length) return [{ ...ex[0], value: n }];
+    const rc = rectOf(n);
+    if (rc) return [{ ...rc, value: n }];
     let best = null;
     FAMILIES.forEach((f, fi) => {
       if (f.id === "line") return;
@@ -1408,7 +1419,8 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     }
     return out;
   }
-  function figurePoints({ family, k }) {
+  function figurePoints(fig) {
+    const { family, k } = fig;
     const pts = [];
     switch (family) {
       case "square":
@@ -1438,6 +1450,10 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       }
       case "cube":
         for (let z = 0; z < k; z++) for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) pts.push([j - (k - 1) / 2 + z * 0.45, i - (k - 1) / 2 - z * 0.45]);
+        break;
+      case "oblong":
+      case "rect":
+        for (let i = 0; i < k; i++) for (let j = 0; j < fig.b; j++) pts.push([j - (fig.b - 1) / 2, i - (k - 1) / 2]);
         break;
       case "line":
         for (let j = 0; j < k; j++) pts.push([j - (k - 1) / 2, 0]);
@@ -1471,11 +1487,11 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
   }
   var FAMILY_NAME = Object.fromEntries(FAMILIES.map((f) => [f.id, f.name]));
   var pipWord = (v) => `${v} ${v % 10 === 1 && v % 100 !== 11 ? "пробоина" : [2, 3, 4].includes(v % 10) && ![12, 13, 14].includes(v % 100) ? "пробоины" : "пробоин"}`;
-  var figureShape = { square: "квадратом", chex: "шестиугольником с центром", tri: "треугольником", csq: "ромбом с центром", cube: "кубом", line: "в ряд" };
+  var figureShape = { oblong: "прямоугольником", rect: "прямоугольником", square: "квадратом", chex: "шестиугольником с центром", tri: "треугольником", csq: "ромбом с центром", cube: "кубом", line: "в ряд" };
   function describeCell(n) {
     const parts = decompose(n);
     if (!parts.length) return "пустая клетка (ноль)";
-    return parts.map((p) => p.family === "line" && p.k === 1 ? "одна пробоина" : `${pipWord(p.value)} ${figureShape[p.family]}`).join(" и ");
+    return parts.map((p) => p.family === "line" && p.k === 1 ? "одна пробоина" : `${pipWord(p.value)} ${figureShape[p.family]}${p.b ? ` ${p.k} × ${p.b}` : ""}`).join(" и ");
   }
 
   // src/core/realize.js

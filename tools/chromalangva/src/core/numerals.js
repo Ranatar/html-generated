@@ -11,6 +11,16 @@ export const FAMILIES = [
   { id: 'cube', name: 'кубическое', of: (k) => k * k * k, min: 2, max: 3 },
   { id: 'line', name: 'линейное', of: (k) => k, min: 1, max: 2 },
 ];
+// Прямоугольники a × b не вытянутее 4 : 5 — одна фигура лучше двух (продолговатые n(n+1) — фигурные)
+const RATIO = 1.25;
+function rectOf(n) {
+  for (let a = Math.floor(Math.sqrt(n)); a >= 2; a--) {
+    if (n % a) continue;
+    const b = n / a;
+    if (b > a && b / a <= RATIO) return { family: b === a + 1 ? 'oblong' : 'rect', k: a, b };
+  }
+  return null;
+}
 
 // Все фигурные представления числа n (точные)
 export function exactFigures(n) {
@@ -32,6 +42,8 @@ export function decompose(n) {
   if (n === 1) return [{ family: 'line', k: 1, value: 1 }];
   const ex = exactFigures(n);
   if (ex.length) return [{ ...ex[0], value: n }];
+  const rc = rectOf(n);
+  if (rc) return [{ ...rc, value: n }];
   // наибольшая фигура не больше n с наименьшим остатком; при равенстве — по порядку семейств
   let best = null;
   FAMILIES.forEach((f, fi) => {
@@ -64,7 +76,8 @@ export function digits100(n) {
 }
 
 // Точки фигуры в собственных координатах (шаг 1), затем нормируются
-function figurePoints({ family, k }) {
+function figurePoints(fig) {
+  const { family, k } = fig;
   const pts = [];
   switch (family) {
     case 'square':
@@ -90,6 +103,9 @@ function figurePoints({ family, k }) {
     }
     case 'cube': // k слоёв k×k, сдвинутых по диагонали
       for (let z = 0; z < k; z++) for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) pts.push([j - (k - 1) / 2 + z * 0.45, i - (k - 1) / 2 - z * 0.45]);
+      break;
+    case 'oblong': case 'rect':
+      for (let i = 0; i < k; i++) for (let j = 0; j < fig.b; j++) pts.push([j - (fig.b - 1) / 2, i - (k - 1) / 2]);
       break;
     case 'line':
       for (let j = 0; j < k; j++) pts.push([j - (k - 1) / 2, 0]);
@@ -127,13 +143,13 @@ export function cellLayout(n) {
 const FAMILY_NAME = Object.fromEntries(FAMILIES.map((f) => [f.id, f.name]));
 const WORD = { 1: 'одна', 2: 'две', 3: 'три', 4: 'четыре' };
 const pipWord = (v) => `${v} ${v % 10 === 1 && v % 100 !== 11 ? 'пробоина' : [2, 3, 4].includes(v % 10) && ![12, 13, 14].includes(v % 100) ? 'пробоины' : 'пробоин'}`;
-const figureShape = { square: 'квадратом', chex: 'шестиугольником с центром', tri: 'треугольником', csq: 'ромбом с центром', cube: 'кубом', line: 'в ряд' };
+const figureShape = { oblong: 'прямоугольником', rect: 'прямоугольником', square: 'квадратом', chex: 'шестиугольником с центром', tri: 'треугольником', csq: 'ромбом с центром', cube: 'кубом', line: 'в ряд' };
 
 // Словесное описание клетки для описи
 export function describeCell(n) {
   const parts = decompose(n);
   if (!parts.length) return 'пустая клетка (ноль)';
-  return parts.map((p) => (p.family === 'line' && p.k === 1 ? 'одна пробоина' : `${pipWord(p.value)} ${figureShape[p.family]}`)).join(' и ');
+  return parts.map((p) => (p.family === 'line' && p.k === 1 ? 'одна пробоина' : `${pipWord(p.value)} ${figureShape[p.family]}${p.b ? ` ${p.k} × ${p.b}` : ''}`)).join(' и ');
 }
 export const familyName = (id) => FAMILY_NAME[id];
 export { WORD };
