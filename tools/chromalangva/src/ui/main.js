@@ -8,9 +8,10 @@ import { createTray } from './tray.js';
 import { renderInspector } from './inspector.js';
 import { createPassport } from './passport.js';
 import { SAMPLES } from '../data/texts.js';
-import { layout } from '../core/layout.js';
-import { drawSheet, fit } from '../render/canvas/sheet.js';
 import { renderDict, renderDeriv, renderSamples, renderNeutral, renderEyes } from './modes.js';
+import { renderDialects, renderRiddles } from './modes2.js';
+import { exportPng, schemaSvg, exportWebm } from './export.js';
+import { solvesDraw } from '../core/riddles.js';
 
 const $ = (id) => document.getElementById(id);
 let P = null;              // обработанная запись
@@ -117,7 +118,7 @@ function cycleLink(addr) {
 // ── страница ──
 function boot() {
   const sheet = createSheetView($('board'), {
-    motion: () => state.motion, schema: () => state.schema, selected: () => state.sel,
+    motion: () => state.motion, schema: () => state.schema, selected: () => state.sel, theme: () => state.theme,
     select: (a) => select(a), dragging: () => dragItem,
     drop: (item, tg) => place(item, tg), moveField, cycleLink,
   });
@@ -129,7 +130,9 @@ function boot() {
       commit(r.canonical, { sel: null, why: 'typed' });
     },
     undo, redo,
-    png: () => savePng(),
+    png: () => exportPng(P.realized, { theme: state.theme }),
+    svg: () => schemaSvg(P.realized, { theme: state.theme }),
+    webm: () => exportWebm(P.realized, { theme: state.theme }).catch((e) => passport.error(e.message)),
     layout: () => sheet.layoutInfo().L,
     focusField: (id) => { const f = P.realized.fields.find((x) => x.id === id); const e = f && E.walk(P.tree).find((x) => x.node === f.node); if (e) select(e.addr); },
   });
@@ -142,16 +145,27 @@ function boot() {
   const tog = (id, key) => { const b = $(id); b.setAttribute('aria-pressed', String(state[key])); b.onclick = () => { setView(key, !state[key]); b.setAttribute('aria-pressed', String(state[key])); }; };
   tog('schemaBtn', 'schema'); tog('motionBtn', 'motion');
   $('helpBtn').onclick = () => $('help').toggleAttribute('hidden');
+  const applyTheme = () => {
+    document.body.classList.toggle('theme-engraving', state.theme === 'engraving');
+    document.body.classList.toggle('theme-night', state.theme !== 'engraving');
+    $('themeBtn').textContent = state.theme === 'engraving' ? '☾ ночь' : '✒ гравюра';
+    try { localStorage.setItem('chromalangva.theme', state.theme); } catch (e) { /* без памяти */ }
+  };
+  try { const t = localStorage.getItem('chromalangva.theme'); if (t) state.theme = t; } catch (e) { /* без памяти */ }
+  applyTheme();
+  $('themeBtn').onclick = () => { state.theme = state.theme === 'engraving' ? 'night' : 'engraving'; applyTheme(); createTray($('tray'), { pick, dragStart: (it) => { dragItem = it; }, dragEnd: () => { dragItem = null; } }); setView('theme', state.theme); if (mode !== 'canvas') setMode(mode); };
 
   // ── режимы ──
   let mode = 'canvas';
-  const MODE_EL = { canvas: 'canvas', dict: 'dict', deriv: 'deriv', samples: 'samplesMode', neutral: 'neutral', eyes: 'eyes' };
+  const MODE_EL = { canvas: 'canvas', dict: 'dict', deriv: 'deriv', samples: 'samplesMode', neutral: 'neutral', eyes: 'eyes', dialects: 'dialects', riddles: 'riddles' };
+  let riddle = null;
   const mctx = (extra = {}) => ({
     text: state.text, ...extra,
     toCanvas: (x, isText) => { setMode('canvas'); if (isText) commit(processText(x).canonical, { sel: null, why: 'load' }); else pick(/^[a-z_]+$/.test(x) ? { id: x } : { id: x, text: x }); },
     toDeriv: (id) => setMode('deriv', { word: id }),
     toDict: (ids) => setMode('dict', { only: ids }),
     toEyes: (text) => { commit(processText(text).canonical, { sel: null, why: 'load' }); setMode('eyes'); },
+    startDraw: (r) => { riddle = r; setMode('canvas'); commit('_', { sel: '0.0', why: 'load' }); },
   });
   function setMode(m, extra) {
     mode = m;
@@ -163,6 +177,8 @@ function boot() {
     if (m === 'samples') renderSamples($('samplesMode'), c);
     if (m === 'neutral') renderNeutral($('neutral'), c);
     if (m === 'eyes') renderEyes($('eyes'), c);
+    if (m === 'dialects') renderDialects($('dialects'), c);
+    if (m === 'riddles') renderRiddles($('riddles'), c);
     if (m === 'canvas') { sheet.refit(); sheet.draw(); }
   }
   for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => setMode(b.dataset.mode);
@@ -172,9 +188,20 @@ function boot() {
     if (P.errors.length) { passport.error(P.errors.join('; ')); return; }
     if (why !== 'select' && why !== 'view') sheet.update(P);
     else sheet.draw();
+    if (why === 'view') renderInspector($('inspector'), { text: state.text, sel: state.sel, act });
     passport.show(P, state.text, { keepRecord: why === 'typed' });
     renderInspector($('inspector'), { text: state.text, sel: state.sel, act });
     if (mode === 'eyes' && why !== 'select' && why !== 'view') renderEyes($('eyes'), mctx());
+    // загадка «нарисуйте»: проверка чтением
+    const rb = $('riddleBar');
+    if (riddle) {
+      const ok = solvesDraw(riddle, state.text);
+      rb.hidden = false; rb.className = 'riddle-bar' + (ok ? ' solved' : '');
+      rb.innerHTML = '';
+      const t = document.createElement('span'); t.textContent = (ok ? '✓ Верно! Лист читается: ' : 'Нарисуйте: ') + riddle.target.trim().replace(/\n\s*/g, ' · ');
+      const x = document.createElement('button'); x.className = 'mini'; x.textContent = ok ? 'закрыть' : 'сдаться'; x.onclick = () => { if (!ok) commit(processText(riddle.example).canonical, { sel: null, why: 'load' }); riddle = null; rb.hidden = true; };
+      rb.append(t, x);
+    } else rb.hidden = true;
   }
   onChange(refresh);
 
@@ -193,16 +220,8 @@ function boot() {
   commit(start, { sel: null, why: 'load', noHistory: true });
   refresh('load');
 
-  function savePng() {
-    const R = P.realized, L = layout(R);
-    const W = Math.ceil((L.bbox.x1 - L.bbox.x0) + 80) * 2, H = Math.ceil((L.bbox.y1 - L.bbox.y0) + 80) * 2;
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const v = fit(L, W, H, 40);
-    drawSheet(c.getContext('2d'), R, L, { still: true, view: v });
-    c.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'chromalangva.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
-  }
   // для проверок
-  window.__chroma = { state, sheet, act, place, pick, moveField, cycleLink, serialize, setMode: (m, x) => setMode(m, x) };
+  window.__chroma = { state, sheet, act, place, pick, moveField, cycleLink, serialize, setMode: (m, x) => setMode(m, x), exportPng, schemaSvg, exportWebm, P: () => P };
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

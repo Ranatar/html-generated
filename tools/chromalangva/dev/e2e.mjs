@@ -138,6 +138,51 @@ await p2.click('.tabs button[data-mode="samples"]');
 await p2.locator('.scard').nth(4).locator('button', { hasText: 'глазами' }).click();
 await p2.waitForTimeout(150);
 check(await p2.locator('#eyes .eyecard').count() === 4, 'образец открыт в режиме «Глаза»: четыре листа');
+// 13. тема «гравюра»
+await p2.click('.tabs button[data-mode="canvas"]');
+await p2.click('#themeBtn');
+check(await p2.evaluate(() => document.body.classList.contains('theme-engraving')), 'тема «гравюра» включается');
+await p2.waitForTimeout(150);
+await p2.screenshot({ path: path.join(out, 'e2e-engraving.png') });
+await p2.click('#themeBtn');
+// 14. диалекты: подстрочник у всех вариантов тот же
+await p2.click('.tabs button[data-mode="dialects"]');
+const changed = await p2.locator('#dialects .v-n').count();
+check(changed === 0 && (await p2.locator('#dialects .v-ok').count()) === 7, 'диалекты и регистры не меняют подстрочник (7 вариантов)');
+check((await p2.locator('#dialects table.flip tr.changed').count()) > 0, 'правило 1.0 буквально переворачивает прочтения');
+await p2.screenshot({ path: path.join(out, 'mode-dialects.png') });
+// 15. загадки
+await p2.click('.tabs button[data-mode="riddles"]');
+const right = await p2.evaluate(() => {
+  const card = document.querySelectorAll('#riddles .rcard')[0];
+  return [...card.querySelectorAll('.ropts button')].length;
+});
+check(right >= 3, '«что сказано?»: варианты на выбор');
+// оговорка: щелчок по ошибочному полю
+const sp = await p2.evaluate(() => { const c = document.querySelectorAll('#riddles .rcard')[2].querySelector('canvas'); return c.fieldScreen(c.dataset.answer); });
+await p2.mouse.click(sp.x, sp.y);
+check(/Верно/.test(await p2.locator('#riddles .rcard').nth(2).locator('.verdict').textContent()), '«найдите оговорку»: щелчок по ошибочному полю засчитан');
+// нарисуйте: решить подстановкой примера
+const drawBtn = p2.locator('#riddles .rcard').nth(1).locator('button', { hasText: 'решать на холсте' });
+const example = await drawBtn.getAttribute('data-example');
+await drawBtn.click();
+check(!(await p2.locator('#riddleBar').isHidden()), '«нарисуйте»: задание на холсте');
+await p2.fill('#record', example.replace(/\s+;\s+/g, ' ; '));
+await p2.press('#record', 'Control+Enter');
+await p2.waitForTimeout(100);
+check(await p2.evaluate(() => document.getElementById('riddleBar').classList.contains('solved')), '«нарисуйте»: лист с тем же подстрочником засчитан');
+await p2.locator('#riddleBar button').click();
+await p2.screenshot({ path: path.join(out, 'mode-riddles.png') });
+// 16. экспорт
+const ex = await p2.evaluate(async () => {
+  const c = window.__chroma; const R = c.P().realized;
+  const svg = c.schemaSvg(R, { noDownload: true });
+  const png = await c.exportPng(R, { noDownload: true });
+  let webm = 0; try { webm = (await c.exportWebm(R, { noDownload: true, seconds: 1.2 })).size; } catch (e) { webm = -1; }
+  return { svg: svg.length, svgOk: svg.startsWith('<svg') && svg.includes('</svg>'), png: png.size, webm };
+});
+check(ex.svgOk && ex.png > 1000, `экспорт: SVG схемы ${ex.svg} знаков, PNG ${ex.png} байт`);
+check(ex.webm > 1000, `экспорт: WebM ${ex.webm} байт`);
 check(!errors.length, 'ошибок страницы нет' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 process.exitCode = ok ? 0 : 1;

@@ -7,21 +7,23 @@ import { layerLch, ROOT_IDS, SHEET_L } from '../../data/phonology.js';
 import { lookup } from '../../core/lexicon.js';
 import { cellLayout } from '../../core/numerals.js';
 import { silhouette, blob, normals, inside, rng, voronoi, textureSeeds, roughen, ACC_AT, ACC2_AT } from './shapes.js';
+import { drawFieldEngraved, miniEngraved } from './engrave.js';
+import { dialectLch } from '../../core/dialects.js';
 
 // Палитра: глаз (норма или дихромат) применяется к каждому цвету
-export function palette(eye) {
+export function palette(eye, dia) {
   const memo = new Map();
   return (lch) => {
     const k = lch.join(',') + (eye || '');
     if (!memo.has(k)) {
-      let c = lch;
+      let c = dia ? dialectLch(lch, dia) : lch;
       if (eye) c = oklabToOklch(simulateOklab(oklchToOklab(lch), eye));
       memo.set(k, oklchToHex(c));
     }
     return memo.get(k);
   };
 }
-export const sheetLch = (theme) => (theme === 'day' ? [0.95, 0.005, 90] : [SHEET_L, 0.012, 270]);
+export const sheetLch = (theme) => (theme === 'engraving' ? [0.96, 0.012, 85] : [SHEET_L, 0.012, 270]);
 
 const PAD = (r) => r * 0.5 + 12;
 const withC = ([L, C, h], k) => [L, C * k, h];
@@ -44,7 +46,8 @@ export function spriteSize(fd, box) {
 export const animated = (fd) => !!(fd && (fd.aspect === 'prog' || fd.phase === 'punc' || fd.phase === 'fluc'));
 
 export function drawField(ctx, fd, box, opt = {}) {
-  const hex = opt.hex || palette(opt.eye);
+  if (opt.theme === 'engraving') return drawFieldEngraved(ctx, fd, box);
+  const hex = opt.hex || palette(opt.eye, opt.dia);
   const r = box.base || box.r;
   ctx.save();
   if (fd.gap) {
@@ -81,7 +84,7 @@ function drawWord(ctx, fd, box, hex, opt) {
   const parts = [{ w: fd.word, body: fd.body, layers: fd.layers }, ...(fd.fused || []).map((p) => ({ w: p.word, body: p.body, layers: p.layers }))];
   const n = parts.length;
   const xs = parts.map((_, i) => (n === 1 ? 0 : -box.hw + r + i * 1.3 * r));
-  const polys = parts.map((p, i) => shift(fd.spec === 'cte' ? blob(r, fd.id + ':' + i) : silhouette(p.w.sil, r), xs[i], 0));
+  const polys = parts.map((p, i) => shift(fd.spec === 'cte' ? blob(r, fd.id + ':' + i) : silhouette(p.w.sil, r, opt.silStyle), xs[i], 0));
   const red = fd.word.body.root === 'red';
   const edgeColor = withL(fd.body, -0.14);
   const t = opt.still ? 0 : opt.t || 0;
@@ -135,6 +138,13 @@ function drawWord(ctx, fd, box, hex, opt) {
     }
   }
 
+  // поэтический регистр: свечение — атрибут, который в обычном языке ничего не значит
+  if (opt.poetic && fd.spec !== 'csv') {
+    ctx.save(); ctx.shadowBlur = r * 0.5; ctx.shadowColor = hex(fd.body); ctx.fillStyle = hex(fd.body);
+    polys.forEach((poly) => { path(ctx, poly); ctx.fill(); });
+    ctx.restore();
+  }
+
   // общий контур сращения: сначала обводка всех частей, потом тела поверх
   if (n > 1 && fd.spec !== 'csv') {
     ctx.lineWidth = 4; ctx.strokeStyle = hex(edgeColor); ctx.lineJoin = 'round';
@@ -147,6 +157,15 @@ function drawWord(ctx, fd, box, hex, opt) {
     ctx.save();
     path(ctx, polys[i]); ctx.clip();
     drawBody(ctx, fd, p, polys[i], xs[i], r, hex);
+    ctx.restore();
+  });
+
+  // поэтический глянец — блик в левом верхнем углу
+  if (opt.poetic && fd.spec !== 'csv') polys.forEach((poly, i) => {
+    ctx.save(); path(ctx, poly); ctx.clip();
+    const g = ctx.createRadialGradient(xs[i] - r * 0.35, -r * 0.4, 0, xs[i] - r * 0.35, -r * 0.4, r * 0.55);
+    g.addColorStop(0, 'rgba(255,255,255,0.42)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(xs[i] - r, -r, 2 * r, 2 * r);
     ctx.restore();
   });
 
@@ -397,7 +416,8 @@ function drawNumeral(ctx, fd, box, hex, opt) {
 }
 
 // Малое поле слова без грамматики: отношение на связке, на шве, возглас
-export function miniWord(ctx, w, r, hex) {
+export function miniWord(ctx, w, r, hex, theme) {
+  if (theme === 'engraving') return miniEngraved(ctx, w, r);
   const body = [0.62, 0, 0];
   const lch = layerLch(w.body.root, w.body.step);
   void body;

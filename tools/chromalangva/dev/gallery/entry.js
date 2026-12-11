@@ -7,6 +7,8 @@ import { SAMPLES } from '../../src/data/texts.js';
 import { ROOT_IDS } from '../../src/data/phonology.js';
 import { SIL_IDS } from '../../src/render/canvas/shapes.js';
 
+let THEME = 'night';
+export const setTheme = (t) => { THEME = t; };
 const FORMULA = (root, sil) => `#(${root}.${sil})`;
 
 function single(text) {
@@ -21,11 +23,11 @@ function grid(canvas, rows, cols, make, opt = {}) {
   canvas.width = left + cols.length * cell; canvas.height = top + rows.length * cell;
   const ctx = canvas.getContext('2d');
   const hex = palette(opt.eye);
-  ctx.fillStyle = hex(sheetLch()); ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#c8ccd6'; ctx.font = '12px sans-serif'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = hex(sheetLch(THEME)); ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = THEME === 'engraving' ? '#1a1410' : '#c8ccd6'; ctx.font = '12px sans-serif'; ctx.textBaseline = 'middle';
   cols.forEach((c, j) => { ctx.textAlign = 'center'; ctx.fillText(c.label, left + j * cell + cell / 2, 16); });
   rows.forEach((rw, i) => {
-    ctx.textAlign = 'left'; ctx.fillStyle = '#c8ccd6'; ctx.fillText(rw.label, 8, top + i * cell + cell / 2);
+    ctx.textAlign = 'left'; ctx.fillStyle = THEME === 'engraving' ? '#1a1410' : '#c8ccd6'; ctx.fillText(rw.label, 8, top + i * cell + cell / 2);
     cols.forEach((c, j) => {
       const fd = single(make(rw, c));
       const box = fieldBox(fd);
@@ -35,7 +37,7 @@ function grid(canvas, rows, cols, make, opt = {}) {
       sp.width = Math.ceil(w * k * 2); sp.height = Math.ceil(h * k * 2);
       const g = sp.getContext('2d');
       g.setTransform(k * 2, 0, 0, k * 2, sp.width / 2, sp.height / 2);
-      drawField(g, fd, box, { still: true, hex });
+      drawField(g, fd, box, { still: true, hex, theme: THEME });
       ctx.drawImage(sp, left + j * cell + cell / 2 - (w * k) / 2, top + i * cell + cell / 2 - (h * k) / 2, w * k, h * k);
     });
   });
@@ -68,11 +70,11 @@ export function drawSample(canvas, id, opt = {}) {
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
   const cache = spriteCache();
-  const first = drawSheet(ctx, r.realized, Lay, { still: !!opt.still, t: opt.t || 0, cache, eye: opt.eye });
+  const first = drawSheet(ctx, r.realized, Lay, { still: !!opt.still, t: opt.t || 0, cache, eye: opt.eye, theme: THEME });
   // замер кадра: кэш полон, подвижные поля перерисовываются
   const times = [];
   for (let k = 0; k < 30; k++) { const q = drawSheet(ctx, r.realized, Lay, { t: k / 30, cache, eye: opt.eye, view: first.view }); times.push(q.ms); }
-  if (opt.still) drawSheet(ctx, r.realized, Lay, { still: true, cache, eye: opt.eye, view: first.view });
+  if (opt.still) drawSheet(ctx, r.realized, Lay, { still: true, cache, eye: opt.eye, view: first.view, theme: THEME });
   times.sort((a, b) => a - b);
   return { build: tBuild, first: first.ms, median: times[15], p90: times[27], fields: r.realized.fields.length };
 }

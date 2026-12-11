@@ -8,6 +8,7 @@ export const state = {
   past: [], future: [],
   schema: true,         // подписи схемы поверх листа
   motion: true,         // подвижные формы
+  theme: 'night',       // ночь или гравюра
   listeners: [],
 };
 

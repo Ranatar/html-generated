@@ -3,3 +3,10 @@ body.theme-night {
   --bg: #15171e; --bar: #1a1d26; --ink: #e8e6dd; --dim: #9a98aa; --line: #2d313f; --accent: #d6ac4e; --accent-bg: #3a3220;
   --btn: #1e212c; --field: #111319; --warn: #e2906a; --card: #1b1e28;
 }
+/* Гравюра: бесцветное письмо — тон штриховкой, светлота шагом штриха, модальность его непрерывностью. */
+body.theme-engraving {
+  --bg: #f4efe2; --bar: #efe8d6; --ink: #1a1410; --dim: #6a5c48; --line: #cfc3a6; --accent: #8a1c12; --accent-bg: #ead9b8;
+  --btn: #f8f3e6; --field: #fffdf6; --warn: #8a1c12; --card: #fffdf6;
+}
+body.theme-engraving .pp-card { box-shadow: none; border: 1px solid var(--line); }
+body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color: #8a1c12; }

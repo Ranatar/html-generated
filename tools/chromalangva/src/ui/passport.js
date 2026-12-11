@@ -14,6 +14,8 @@ export function createPassport(host, hooks) {
       <button id="undoBtn" title="Отменить (Ctrl+Z)">↶</button><button id="redoBtn" title="Повторить (Ctrl+Y)">↷</button>
       <button id="linkBtn" title="Скопировать ссылку на лист">⎘ ссылка</button>
       <button id="pngBtn" title="Сохранить лист картинкой (без движения)">⤓ PNG</button>
+      <button id="svgBtn" title="Схема листа: поля, связки, роли, слова">⤓ SVG схемы</button>
+      <button id="webmBtn" title="Четыре секунды движения: прогрессив, вспышка, колебание, «или»">⤓ WebM</button>
     </div>
     <h3>Опись</h3><p id="describe" class="pp-text"></p>
     <h3>Глосс</h3><p id="gloss" class="pp-text mono"></p>
@@ -34,7 +36,8 @@ export function createPassport(host, hooks) {
     try { await navigator.clipboard.writeText(location.href); $('linkBtn').textContent = '✓ скопировано'; } catch (e) { prompt('Ссылка на лист:', location.href); }
     setTimeout(() => { $('linkBtn').textContent = '⎘ ссылка'; }, 1400);
   };
-  $('pngBtn').onclick = hooks.png;
+  $('pngBtn').onclick = hooks.png; $('svgBtn').onclick = hooks.svg;
+  $('webmBtn').onclick = async () => { $('webmBtn').textContent = '● запись…'; await hooks.webm(); $('webmBtn').textContent = '⤓ WebM'; };
 
   return {
     show(P, text, opt = {}) {

@@ -136,3 +136,20 @@ table.rmap .cell { display: inline-block; width: 18px; text-align: center; font-
 .eyes { display: grid; grid-template-columns: repeat(2, minmax(460px, 1fr)); gap: 12px; margin-top: 10px; }
 .eyecard { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
 .eyecard canvas { align-self: center; }
+
+.dialects { display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); gap: 12px; margin-top: 10px; }
+table.flip { border-collapse: collapse; font-size: 12px; width: 100%; }
+table.flip td, table.flip th { padding: 2px 6px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
+table.flip tr.changed td { background: var(--accent-bg); }
+.riddles { display: grid; grid-template-columns: repeat(2, minmax(460px, 1fr)); gap: 12px; margin-top: 10px; }
+.rhead { display: flex; justify-content: space-between; align-items: center; }
+.ropts { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+.ropts button { text-align: left; background: var(--btn); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; font-style: italic; font-family: 'Spectral', serif; }
+.ropts button.right, .distbtn.right { box-shadow: 0 0 0 2px #3a9a5a inset; border-color: #3a9a5a; }
+.ropts button.wrong, .distbtn.wrong { box-shadow: 0 0 0 2px #a3261e inset; border-color: #a3261e; }
+.tr.big { font-size: 16px; font-style: italic; margin: 6px 0; }
+.dist { display: flex; gap: 16px; }
+.distbtn { background: var(--btn); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.verdict.right { color: #6ac08a; } .verdict.wrong { color: #e07a6a; }
+.riddle-bar { padding: 6px 12px; background: var(--accent-bg); border-bottom: 1px solid var(--line); font-size: 13.5px; display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.riddle-bar.solved { background: #23412e; color: #e8f5ea; }

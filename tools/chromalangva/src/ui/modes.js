@@ -12,6 +12,7 @@ import { drawSheet, fit, spriteCache } from '../render/canvas/sheet.js';
 import { MARK } from '../core/neutralize.js';
 import { swatch } from './swatch.js';
 import { SAMPLES } from '../data/texts.js';
+import { walk } from '../core/edit.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const say = (w) => lemma(w).replace(/\./g, ' ');
@@ -33,7 +34,17 @@ export function sheetCanvas(text, W, H, opt = {}) {
   v.k = Math.min(v.k, opt.maxK || 1);
   const bw = L.bbox.x1 - L.bbox.x0, bh = L.bbox.y1 - L.bbox.y0;
   v.ox = W / 2 - v.k * (L.bbox.x0 + bw / 2); v.oy = H / 2 - v.k * (L.bbox.y0 + bh / 2);
-  drawSheet(c.getContext('2d'), P.realized, L, { still: true, view: v, dpr, eye: opt.eye, cache: spriteCache() });
+  drawSheet(c.getContext('2d'), P.realized, L, { still: true, view: v, dpr, eye: opt.eye, cache: spriteCache(), theme: document.body.classList.contains('theme-engraving') ? 'engraving' : 'night' });
+  // попадание по полю — адрес поля
+  const byNode = new Map(walk(P.tree).map((e) => [e.node, e.addr]));
+  c.hitAt = (ev) => {
+    const rc = c.getBoundingClientRect();
+    const x = (ev.clientX - rc.left - v.ox) / v.k, y = (ev.clientY - rc.top - v.oy) / v.k;
+    let best = null;
+    for (const f of P.realized.fields) { const q = L.fields[f.id]; const d = Math.hypot(x - q.x, y - q.y); if (d <= q.r && (!best || d < best.d)) best = { d, f }; }
+    return best ? byNode.get(best.f.node) : null;
+  };
+  c.fieldScreen = (addr) => { const f = P.realized.fields.find((x) => byNode.get(x.node) === addr); if (!f) return null; const q = L.fields[f.id]; const rc = c.getBoundingClientRect(); return { x: rc.left + q.x * v.k + v.ox, y: rc.top + q.y * v.k + v.oy }; };
   return c;
 }
 

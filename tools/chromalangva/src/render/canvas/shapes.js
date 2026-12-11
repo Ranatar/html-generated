@@ -74,10 +74,25 @@ export function resample(pts, n) {
 }
 
 const cache = new Map();
-// Силуэт радиуса r: 160 точек по контуру
-export function silhouette(sil, r) {
-  if (!cache.has(sil)) cache.set(sil, resample((RAW[sil] || RAW.cir)(), 160));
-  return cache.get(sil).map(([x, y]) => [x * r, y * r]);
+// Силуэт радиуса r: 160 точек по контуру; style — стилизация диалекта (§10)
+export function silhouette(sil, r, style) {
+  const key = sil + ':' + (style || '');
+  if (!cache.has(key)) {
+    let p = (RAW[sil] || RAW.cir)();
+    if (style === 'hard' && sil === 'col') p = [[-0.46, -0.95], [0.46, -0.95], [0.46, 0.95], [-0.46, 0.95]];
+    if (style === 'hard' && sil === 'ray') p = star(8, 1, 0.5);
+    if (style === 'round') p = chaikin(chaikin(p));
+    if (style === 'round' && sil === 'wav') p = wave(1.1);
+    if (style === 'tall') p = p.map(([x, y]) => [x * 0.84, y * 1.12]);
+    cache.set(key, resample(p, 160));
+  }
+  return cache.get(key).map(([x, y]) => [x * r, y * r]);
+}
+function chaikin(p) { const o = []; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; o.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]], [0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]); } return o; }
+function wave(f) {
+  const top = [], bot = [];
+  for (let i = 0; i <= 48; i++) { const x = -0.94 + (1.88 * i) / 48, s = 0.16 * Math.sin(x * Math.PI * f); top.push([x, -0.44 + s]); bot.unshift([x, 0.44 + s]); }
+  return [...top, ...bot];
 }
 export const SIL_IDS = Object.keys(RAW);
 

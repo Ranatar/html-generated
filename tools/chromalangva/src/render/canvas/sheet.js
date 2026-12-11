@@ -3,6 +3,9 @@
 // неподвижные берутся из кэша.
 import { drawField, spriteSize, animated, palette, sheetLch, miniWord } from './field.js';
 import { silhouette } from './shapes.js';
+import { INK, operatorEngraved } from './engrave.js';
+import { DIALECTS } from '../../core/dialects.js';
+import { ROLE_GLOSS } from '../../core/gloss.js';
 
 const withC = ([L, C, h], k) => [L, C * k, h];
 
@@ -15,12 +18,12 @@ export function makeCanvas(w, h) {
 
 // Кэш спрайтов полей: ключ — всё, что видно у поля, плюс масштаб и глаз
 export function spriteCache() { return new Map(); }
-function spriteKey(fd, box, s, eye) {
-  return JSON.stringify([fd.id, fd.word && fd.word.id, fd.body, fd.layers, (fd.fused || []).map((p) => p.body), fd.seams, fd.row, fd.mod, fd.aspect, fd.phase, fd.num, fd.sep, fd.sim, fd.def, fd.person, fd.evid, fd.spec, fd.ext, fd.negHalo, fd.tense, fd.numeral && fd.numeral.value, fd.carrier, fd.swatch, fd.gap, fd.unknown, box.r, s, eye]);
+function spriteKey(fd, box, s, eye, theme) {
+  return JSON.stringify([fd.id, fd.word && fd.word.id, fd.body, fd.layers, (fd.fused || []).map((p) => p.body), fd.seams, fd.row, fd.mod, fd.aspect, fd.phase, fd.num, fd.sep, fd.sim, fd.def, fd.person, fd.evid, fd.spec, fd.ext, fd.negHalo, fd.tense, fd.numeral && fd.numeral.value, fd.carrier, fd.swatch, fd.gap, fd.unknown, box.r, s, eye, theme]);
 }
-function sprite(cache, fd, box, s, opt) {
-  const anim = animated(fd) && !opt.still;
-  const key = spriteKey(fd, box, s, opt.eye);
+function sprite(cache, fd, box, s, opt, fr = {}) {
+  const anim = animated(fd) && !opt.still && opt.theme !== 'engraving';
+  const key = spriteKey(fd, box, s, opt.eye, opt.theme) + (fr.dia || '') + (fr.reg || '');
   if (!anim && cache && cache.has(key)) return cache.get(key);
   const { w, h } = spriteSize(fd, box);
   const c = makeCanvas(Math.ceil(w * s), Math.ceil(h * s));
@@ -41,8 +44,15 @@ export function fit(L, W, H, margin = 24) {
 
 export function drawSheet(ctx, R, L, opt = {}) {
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
-  const hex = palette(opt.eye);
-  const o = { ...opt, hex };
+  const eng = opt.theme === 'engraving';
+  const fr = R.frame || {};
+  const dia = DIALECTS[fr.dia] ? fr.dia : null;
+  const hex0 = palette(opt.eye, dia);
+  const linkK = dia ? DIALECTS[dia].link : 1;
+  const sci = fr.reg === 'sci';
+  // в гравюре всё, что не поле, — тушью
+  const hex = eng ? (lch) => (lch[0] > 0.9 ? '#fbf7ee' : INK) : hex0;
+  const o = { ...opt, hex: hex0, dia, silStyle: dia ? DIALECTS[dia].sil : null, poetic: fr.reg === 'poetic' && !eng };
   const W = ctx.canvas.width, H = ctx.canvas.height;
   const view = opt.view || fit(L, W, H);
   const dpr = opt.dpr || 1;
@@ -53,15 +63,15 @@ export function drawSheet(ctx, R, L, opt = {}) {
   ctx.fillStyle = hex(sheet); ctx.fillRect(0, 0, W, H);
   ctx.setTransform(s, 0, 0, s, view.ox * dpr, view.oy * dpr);
   const byId = new Map(R.fields.map((f) => [f.id, f]));
-  const t = opt.still ? 0 : opt.t || 0;
+  const t = opt.still || eng ? 0 : opt.t || 0;
 
   // рамки вложений: от внешних к внутренним
   const depth = (f) => { let d = 0, p = f.parent; const m = new Map(L.frames.map((x) => [x.id, x])); while (p) { d++; p = m.get(p) && m.get(p).parent; } return d; };
-  [...L.frames].sort((a, b) => depth(a) - depth(b)).forEach((f) => frame(ctx, f, hex, sheet, depth(f)));
+  [...L.frames].sort((a, b) => depth(a) - depth(b)).forEach((f) => frame(ctx, f, eng ? () => '#fbf7ee' : hex, sheet, depth(f), eng));
 
   // швы
   for (const sm of L.seams) {
-    ctx.strokeStyle = hex([0.78, 0, 0]); ctx.lineWidth = 2;
+    ctx.strokeStyle = eng ? INK : hex([0.78, 0, 0]); ctx.lineWidth = eng ? 1.4 : 2;
     ctx.beginPath(); ctx.moveTo(sm.x0, sm.y0); ctx.lineTo(sm.x1, sm.y1); ctx.stroke();
   }
 
@@ -75,23 +85,27 @@ export function drawSheet(ctx, R, L, opt = {}) {
   const rels = [];
   for (const ls of groups.values()) {
     const plain = ls.filter((l) => (l.type || 'stretch') === 'stretch' && !l.twoWay && l.role !== 'alt');
-    if (plain.length > 1) branch(ctx, plain, byId, hex, rels);
-    for (const l of ls) if (!plain.includes(l) || plain.length === 1) link(ctx, l, byId, hex, t, rels);
+    const lh = eng ? () => INK : hex0;
+    if (sci) { for (const l of ls) seamLink(ctx, l, eng ? INK : hex0([0.8, 0, 0]), rels); continue; }
+    ctx.save(); LINK_K = linkK;
+    if (plain.length > 1) branch(ctx, plain, byId, lh, rels);
+    for (const l of ls) if (!plain.includes(l) || plain.length === 1) link(ctx, l, byId, lh, t, rels, eng);
+    ctx.restore(); LINK_K = 1;
   }
 
   // поля
   for (const f of R.fields) {
     const p = L.fields[f.id];
     if (!p) continue;
-    const sp = sprite(opt.cache, f, p, s, o);
+    const sp = sprite(opt.cache, f, p, s, o, fr);
     ctx.drawImage(sp.canvas, p.x - sp.w / 2, p.y - sp.h / 2, sp.w, sp.h);
   }
   // отношения на связках и швах, возгласы
-  for (const r of rels) { ctx.save(); ctx.translate(r.x, r.y); miniWord(ctx, r.word, 12, hex); ctx.restore(); }
-  for (const sm of L.seams) if (sm.connector) { ctx.save(); ctx.translate(sm.x0 + 44, sm.y0); miniWord(ctx, sm.connector, 16, hex); ctx.restore(); }
-  for (const e of L.exprs) { ctx.save(); ctx.translate(e.x, e.y); miniWord(ctx, e.word, e.r, hex); ctx.restore(); }
+  for (const r of rels) { ctx.save(); ctx.translate(r.x, r.y); miniWord(ctx, r.word, 12, hex0, opt.theme); ctx.restore(); }
+  for (const sm of L.seams) if (sm.connector) { ctx.save(); ctx.translate(sm.x0 + 44, sm.y0); miniWord(ctx, sm.connector, 16, hex0, opt.theme); ctx.restore(); }
+  for (const e of L.exprs) { ctx.save(); ctx.translate(e.x, e.y); miniWord(ctx, e.word, e.r, hex0, opt.theme); ctx.restore(); }
   // операторы
-  for (const op of L.ops) operator(ctx, op, hex);
+  for (const op of L.ops) operator(ctx, op, hex0, eng);
   ctx.restore();
   return { ms: typeof performance !== 'undefined' ? performance.now() - t0 : 0, view };
 }
@@ -105,7 +119,9 @@ function ends(l) {
 }
 const colorOf = (f, hex) => hex(f && f.body ? f.body : f && f.lch ? f.lch : [0.7, 0, 0]);
 
+let LINK_K = 1;
 function taper(ctx, x1, y1, x2, y2, w1, w2, fill) {
+  w1 *= LINK_K; w2 *= LINK_K;
   const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
   ctx.fillStyle = fill;
   ctx.beginPath();
@@ -114,7 +130,7 @@ function taper(ctx, x1, y1, x2, y2, w1, w2, fill) {
   ctx.closePath(); ctx.fill();
 }
 
-function link(ctx, l, byId, hex, t, rels) {
+function link(ctx, l, byId, hex, t, rels, eng) {
   const e = ends(l);
   const A = byId.get(l.from), B = byId.get(l.to);
   const type = l.role === 'alt' ? 'pulse' : l.type || 'stretch';
@@ -124,7 +140,7 @@ function link(ctx, l, byId, hex, t, rels) {
     for (let i = -1; i <= n; i++) {
       const s0 = Math.max(0, i * seg + off - seg), s1 = Math.min(e.len, s0 + seg);
       if (s1 <= s0) continue;
-      ctx.strokeStyle = (i + 4) % 2 ? colorOf(A, hex) : colorOf(B, hex); ctx.lineWidth = 9;
+      ctx.strokeStyle = (i + 4) % 2 ? colorOf(A, hex) : eng ? '#d8d2c0' : colorOf(B, hex); ctx.lineWidth = 9;
       ctx.beginPath(); ctx.moveTo(e.x1 + e.ux * s0, e.y1 + e.uy * s0); ctx.lineTo(e.x1 + e.ux * s1, e.y1 + e.uy * s1); ctx.stroke();
     }
     return;
@@ -159,6 +175,21 @@ function link(ctx, l, byId, hex, t, rels) {
   if (l.relWord) rels.push({ x: (e.x1 + e.x2) / 2, y: (e.y1 + e.y2) / 2, word: l.relWord });
 }
 
+// Научный регистр: связка — шов с меткой роли
+function seamLink(ctx, l, color, rels) {
+  const e = ends(l);
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(e.x1, e.y1); ctx.lineTo(e.x2, e.y2); ctx.stroke();
+  const mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;
+  const label = ROLE_GLOSS[l.role] || (l.role === 'alt' ? 'ИЛИ' : '');
+  ctx.font = '10px "PT Sans", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(label).width + 6;
+  ctx.fillStyle = color; ctx.fillRect(mx - w / 2, my - 7, w, 14);
+  ctx.fillStyle = '#15171e'; ctx.fillText(label, mx, my);
+  ctx.restore();
+  if (l.relWord) rels.push({ x: mx, y: my + 16, word: l.relWord });
+}
+
 // Ветвление: несколько зависимых одной роли — общий ствол и ветви
 function branch(ctx, ls, byId, hex, rels) {
   const A = byId.get(ls[0].from);
@@ -181,12 +212,12 @@ function branch(ctx, ls, byId, hex, rels) {
 }
 
 // ── рамки вложений и регистры (§5.5) ──
-function frame(ctx, f, hex, sheet, depth) {
+function frame(ctx, f, hex, sheet, depth, eng) {
   const { x0, y0, x1, y1 } = f;
   ctx.save();
   ctx.fillStyle = hex([sheet[0] + 0.035 * (depth + 1), sheet[1], sheet[2]]);
   rr(ctx, x0, y0, x1 - x0, y1 - y0, 10); ctx.fill();
-  ctx.strokeStyle = hex([0.74, 0, 0]); ctx.lineWidth = 1.5;
+  ctx.strokeStyle = eng ? INK : hex([0.74, 0, 0]); ctx.lineWidth = eng ? 1.1 : 1.5;
   const reg = f.register;
   if (reg === 'eg') { ctx.setLineDash([6, 5]); rr(ctx, x0, y0, x1 - x0, y1 - y0, 10); ctx.stroke(); }
   else if (reg === 'think') {
@@ -240,10 +271,11 @@ function rr(ctx, x, y, w, h, r) {
 
 // ── операторы (§3.11, §5.4): светлота — достоверность, форма — речевой акт ──
 const OP_SIL = { asr: 'cir', ver: 'cir', dir: 'ray', dec: 'rct', adm: 'ang' };
-function operator(ctx, op, hex) {
+function operator(ctx, op, hex, eng) {
   const L = op.tone.L;
   const col = hex([L, 0, 0]);
   const poly = silhouette(OP_SIL[op.illoc] || 'cir', op.r);
+  if (eng) { ctx.save(); ctx.translate(op.x, op.y); operatorEngraved(ctx, poly, L, op.illoc === 'ver'); ctx.restore(); return; }
   ctx.save(); ctx.translate(op.x, op.y);
   ctx.beginPath(); poly.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
   if (op.illoc === 'ver') { ctx.lineWidth = 6; ctx.strokeStyle = col; ctx.stroke(); }

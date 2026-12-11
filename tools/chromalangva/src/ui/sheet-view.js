@@ -61,10 +61,10 @@ export function createSheetView(host, hooks) {
     const ctx = cv.getContext('2d');
     const still = !hooks.motion();
     const t = (performance.now() - t0) / 1000;
-    drawSheet(ctx, R, L, { cache, view, dpr: dpr(), still, t, eye: hooks.eye && hooks.eye() });
+    drawSheet(ctx, R, L, { cache, view, dpr: dpr(), still, t, eye: hooks.eye && hooks.eye(), theme: hooks.theme && hooks.theme() });
     drawOverlay();
     cancelAnimationFrame(raf);
-    if (anim && !still) raf = requestAnimationFrame(draw);
+    if (anim && !still && !(hooks.theme && hooks.theme() === 'engraving')) raf = requestAnimationFrame(draw);
   }
 
   // ── координаты ──
@@ -148,9 +148,10 @@ export function createSheetView(host, hooks) {
         const box = [s.x - w / 2, s.y + 3, s.x + w / 2, s.y + 18];
         if (taken.some((b) => box[0] < b[2] && b[0] < box[2] && box[1] < b[3] && b[1] < box[3])) continue;
         taken.push(box);
-        g.fillStyle = 'rgba(10,12,18,0.62)';
+        const engr = hooks.theme && hooks.theme() === 'engraving';
+        g.fillStyle = engr ? 'rgba(251,247,238,0.85)' : 'rgba(10,12,18,0.62)';
         g.fillRect(s.x - w / 2, s.y + 3, w, 15);
-        g.fillStyle = '#cfd3de'; g.fillText(label, s.x, s.y + 4);
+        g.fillStyle = engr ? '#1a1410' : '#cfd3de'; g.fillText(label, s.x, s.y + 4);
       }
     }
     const ring = (id, style, dash) => {

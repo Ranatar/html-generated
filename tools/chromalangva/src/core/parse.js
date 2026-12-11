@@ -207,6 +207,8 @@ export function check(tree, lookup) {
     ln.clauses.forEach(visitClause);
     if (ln.expr && (!lookup(ln.expr) || lookup(ln.expr).body.root !== 'mag')) probs.push('метка чувства не пурпурная: ' + ln.expr);
   });
+  if (tree.frame && tree.frame.dia && !['north', 'south', 'mountain', 'coast'].includes(tree.frame.dia)) probs.push('неизвестный диалект: ' + tree.frame.dia + ' (north, south, mountain, coast)');
+  if (tree.frame && tree.frame.reg && !['poetic', 'sci'].includes(tree.frame.reg)) probs.push('неизвестный регистр листа: ' + tree.frame.reg + ' (poetic, sci)');
   tree.seams.forEach((s) => { if (s && !lookup(s)) probs.push('нет союза: ' + s); else if (s && lookup(s).body.root !== 'orn') probs.push('на шве не отношение: ' + s); });
   return probs;
 }

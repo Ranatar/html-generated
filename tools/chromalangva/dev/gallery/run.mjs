@@ -17,19 +17,21 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 await page.goto('file://' + page_);
+const THEME = process.env.THEME || 'night';
+await page.evaluate((t) => G.setTheme(t), THEME);
 const shot = async (name) => { const el = await page.$('#c'); await el.screenshot({ path: path.join(out, name + '.png') }); };
 const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
 for (const g of await page.evaluate(() => Object.keys(G.GALLERIES))) {
   if (only && !only.includes(g)) continue;
   await page.evaluate((g) => G.GALLERIES[g](document.getElementById('c')), g);
-  await shot('g-' + g);
+  await shot('g-' + g + (THEME === 'night' ? '' : '-' + THEME));
 }
 const report = [];
 for (const id of await page.evaluate(() => G.SAMPLE_IDS)) {
   if (only && !only.includes(id)) continue;
   const m = await page.evaluate((id) => G.drawSample(document.getElementById('c'), id, { still: true }), id);
   report.push({ id, ...m });
-  await shot('s-' + id);
+  await shot('s-' + id + (THEME === 'night' ? '' : '-' + THEME));
 }
 await browser.close();
 for (const r of report) console.log(r.id.padEnd(14), `полей ${String(r.fields).padStart(3)}  сборка ${r.build.toFixed(1)} мс  первый кадр ${r.first.toFixed(1)} мс  кадр: медиана ${r.median.toFixed(1)}, p90 ${r.p90.toFixed(1)} мс`);

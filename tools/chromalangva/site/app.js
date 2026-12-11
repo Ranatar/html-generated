@@ -322,6 +322,11 @@
     const target = neighbourHue(i, step === 2 ? -1 : 1);
     return wrap(h + (target - h) / 3);
   }
+  function sectorBounds(id) {
+    const i = indexOf(id);
+    const h = ROOTS[i].h;
+    return [wrap(h + (neighbourHue(i, -1) - h) / 2), wrap(h + (neighbourHue(i, 1) - h) / 2)];
+  }
   var rowCmax = (id, L) => Math.min(...[1, 2, 3].map((s) => maxChroma(L, stemHue(id, s))));
   var layerCache = /* @__PURE__ */ new Map();
   function layerLC(id) {
@@ -821,6 +826,8 @@
       ln.clauses.forEach(visitClause);
       if (ln.expr && (!lookup2(ln.expr) || lookup2(ln.expr).body.root !== "mag")) probs.push("метка чувства не пурпурная: " + ln.expr);
     });
+    if (tree.frame && tree.frame.dia && !["north", "south", "mountain", "coast"].includes(tree.frame.dia)) probs.push("неизвестный диалект: " + tree.frame.dia + " (north, south, mountain, coast)");
+    if (tree.frame && tree.frame.reg && !["poetic", "sci"].includes(tree.frame.reg)) probs.push("неизвестный регистр листа: " + tree.frame.reg + " (poetic, sci)");
     tree.seams.forEach((s) => {
       if (s && !lookup2(s)) probs.push("нет союза: " + s);
       else if (s && lookup2(s).body.root !== "orn") probs.push("на шве не отношение: " + s);
@@ -1210,8 +1217,8 @@
     groups.forEach((g, gi) => {
       const xs2 = g.map((p) => p[0]);
       const w = Math.max(...xs2) - Math.min(...xs2);
-      const shift2 = x0 - Math.min(...xs2);
-      for (const [x, y] of g) placed.push({ x: x + shift2, y, group: gi });
+      const shift3 = x0 - Math.min(...xs2);
+      for (const [x, y] of g) placed.push({ x: x + shift3, y, group: gi });
       x0 += w + 1.6;
     });
     const xs = placed.map((p) => p.x), ys = placed.map((p) => p.y);
@@ -1834,6 +1841,8 @@
     // подписи схемы поверх листа
     motion: true,
     // подвижные формы
+    theme: "night",
+    // ночь или гравюра
     listeners: []
   };
   var MAX = 300;
@@ -2303,9 +2312,35 @@
     return out;
   }
   var cache = /* @__PURE__ */ new Map();
-  function silhouette(sil, r) {
-    if (!cache.has(sil)) cache.set(sil, resample((RAW[sil] || RAW.cir)(), 160));
-    return cache.get(sil).map(([x, y]) => [x * r, y * r]);
+  function silhouette(sil, r, style) {
+    const key2 = sil + ":" + (style || "");
+    if (!cache.has(key2)) {
+      let p = (RAW[sil] || RAW.cir)();
+      if (style === "hard" && sil === "col") p = [[-0.46, -0.95], [0.46, -0.95], [0.46, 0.95], [-0.46, 0.95]];
+      if (style === "hard" && sil === "ray") p = star(8, 1, 0.5);
+      if (style === "round") p = chaikin(chaikin(p));
+      if (style === "round" && sil === "wav") p = wave(1.1);
+      if (style === "tall") p = p.map(([x, y]) => [x * 0.84, y * 1.12]);
+      cache.set(key2, resample(p, 160));
+    }
+    return cache.get(key2).map(([x, y]) => [x * r, y * r]);
+  }
+  function chaikin(p) {
+    const o = [];
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i], b = p[(i + 1) % p.length];
+      o.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]], [0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]);
+    }
+    return o;
+  }
+  function wave(f) {
+    const top = [], bot = [];
+    for (let i = 0; i <= 48; i++) {
+      const x = -0.94 + 1.88 * i / 48, s = 0.16 * Math.sin(x * Math.PI * f);
+      top.push([x, -0.44 + s]);
+      bot.unshift([x, 0.44 + s]);
+    }
+    return [...top, ...bot];
   }
   var SIL_IDS = Object.keys(RAW);
   function blob(r, seed) {
@@ -2427,36 +2462,639 @@
     return out;
   }
 
-  // src/render/canvas/field.js
-  function palette(eye) {
-    const memo2 = /* @__PURE__ */ new Map();
-    return (lch) => {
-      const k = lch.join(",") + (eye || "");
-      if (!memo2.has(k)) {
-        let c = lch;
-        if (eye) c = oklabToOklch(simulateOklab(oklchToOklab(lch), eye));
-        memo2.set(k, oklchToHex(c));
-      }
-      return memo2.get(k);
-    };
-  }
-  var sheetLch = (theme) => theme === "day" ? [0.95, 5e-3, 90] : [SHEET_L, 0.012, 270];
-  var PAD = (r) => r * 0.5 + 12;
-  var withC = ([L, C, h], k) => [L, C * k, h];
-  var withL = ([L, C, h], d) => [Math.max(0.02, Math.min(0.99, L + d)), C, h];
+  // src/render/canvas/engrave.js
+  var INK = "#1a1410";
+  var PAPER = "#fbf7ee";
+  var HATCH = {
+    red: { lines: [90] },
+    orn: { lines: [90], dots: true },
+    yel: { dots: "only" },
+    grn: { lines: [45] },
+    cyn: { lines: [0], dots: true },
+    blu: { lines: [0] },
+    vio: { lines: [-45] },
+    mag: { lines: [45, -45] }
+  };
+  var SPACING = { abs: 8.5, neu: 5.6, con: 3.9 };
+  var DASH = { re: [], pot: [7, 3], opt: [1.6, 3], dub: [1.2, 7], irr: [1, 16] };
+  var KEEP = { re: 1, pot: 0.75, opt: 0.5, dub: 0.25, irr: 0.1 };
+  var TILT = { 1: 0, 2: -15, 3: 15 };
   function path(ctx, poly) {
     ctx.beginPath();
     poly.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
     ctx.closePath();
   }
   var shift = (poly, dx, dy, k = 1) => poly.map(([x, y]) => [x * k + dx, y * k + dy]);
+  function hatch(ctx, R, { root, step = 1, row = "neu", mod = "re", cx = 0, cy = 0, width = 0.8 }) {
+    const h = HATCH[root];
+    if (!h) return;
+    const s = SPACING[row] || SPACING.neu;
+    ctx.save();
+    ctx.strokeStyle = INK;
+    ctx.fillStyle = INK;
+    ctx.lineWidth = width;
+    ctx.setLineDash(DASH[mod] || []);
+    for (const a0 of h.lines || []) {
+      const a = (a0 + TILT[step]) * Math.PI / 180;
+      const dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
+      for (let o = -R * 1.5; o <= R * 1.5; o += s * (h.dots ? 1.8 : 1)) {
+        ctx.beginPath();
+        ctx.moveTo(cx + nx * o - dx * R * 1.5, cy + ny * o - dy * R * 1.5);
+        ctx.lineTo(cx + nx * o + dx * R * 1.5, cy + ny * o + dy * R * 1.5);
+        ctx.stroke();
+      }
+    }
+    ctx.setLineDash([]);
+    if (h.dots) {
+      const keep = KEEP[mod] ?? 1;
+      const ds = h.dots === "only" ? s : s * 1.8;
+      const a = ((h.lines ? h.lines[0] : 90) + TILT[step]) * Math.PI / 180;
+      const ux = Math.cos(a), uy = Math.sin(a), vx = -uy, vy = ux;
+      let k = 0;
+      for (let i = -R * 1.5; i <= R * 1.5; i += ds) for (let j = -R * 1.5; j <= R * 1.5; j += ds) {
+        k++;
+        if (k * 0.618 % 1 > keep) continue;
+        const off = h.dots === "only" ? 0 : ds / 2;
+        const x = cx + ux * i + vx * (j + off), y = cy + uy * i + vy * (j + off);
+        ctx.beginPath();
+        ctx.arc(x, y, h.dots === "only" ? 0.95 : 0.75, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  function speck(ctx, x, y, r, root) {
+    ctx.save();
+    ctx.strokeStyle = INK;
+    ctx.fillStyle = INK;
+    ctx.lineWidth = 1;
+    if (root === "blk") {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+    ctx.fillStyle = PAPER;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.clip();
+    hatch(ctx, r, { root, row: "con", cx: x, cy: y, width: 0.9 });
+    ctx.restore();
+    ctx.restore();
+  }
+  function drawFieldEngraved(ctx, fd, box) {
+    const r = box.base || box.r;
+    ctx.save();
+    if (fd.gap) {
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (fd.swatch) {
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(-14, -10, 28, 20);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-14, -10, 28, 20);
+      ctx.clip();
+      hatch(ctx, 16, { root: fd.swatch });
+      ctx.restore();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-14, -10, 28, 20);
+      ctx.strokeRect(-17, -13, 34, 26);
+    } else if (fd.carrier) {
+      const w = box.hw, h = box.hh;
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(-w, -h, 2 * w, 2 * h);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-w, -h, 8, 2 * h);
+      ctx.clip();
+      hatch(ctx, h * 2, { root: fd.carrier.label === "place" ? "grn" : "blu", row: "con", cx: -w, cy: 0 });
+      ctx.restore();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(-w, -h, 2 * w, 2 * h);
+      ctx.fillStyle = INK;
+      ctx.font = '13px "PT Serif", Georgia, serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(fd.carrier.text, 4, 1);
+    } else if (fd.unknown) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.8, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = INK;
+      ctx.font = `${Math.round(r * 0.8)}px serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("?", 0, 2);
+    } else if (fd.numeral) numeral(ctx, fd, box);
+    else word(ctx, fd, box);
+    ctx.restore();
+  }
+  function word(ctx, fd, box) {
+    const r = box.base || box.r;
+    const parts = [{ w: fd.word, body: fd.body, layers: fd.layers }, ...(fd.fused || []).map((p) => ({ w: p.word, body: p.body, layers: p.layers }))];
+    const n = parts.length;
+    const xs = parts.map((_, i) => n === 1 ? 0 : -box.hw + r + i * 1.3 * r);
+    const polys = parts.map((p, i) => shift(fd.spec === "cte" ? blob(r, fd.id + ":" + i) : silhouette(p.w.sil, r), xs[i], 0));
+    const red = fd.word.body.root === "red";
+    ctx.strokeStyle = INK;
+    ctx.fillStyle = INK;
+    ctx.lineJoin = "round";
+    const halos = [];
+    for (const p of parts) for (const l of p.layers) if (l.kind === "halo") halos.push(l.tone);
+    if (fd.negHalo) halos.push("blk");
+    polys.forEach((poly, i) => {
+      const base2 = poly.map(([x, y]) => [x - xs[i], y]);
+      for (const tone of halos) {
+        if (tone === "wht") {
+          ctx.lineWidth = 0.8;
+          path(ctx, shift(base2, xs[i], 0, 1.18));
+          ctx.stroke();
+        } else {
+          ctx.lineWidth = 4.5;
+          path(ctx, shift(base2, xs[i], 0, 1.14));
+          ctx.stroke();
+        }
+      }
+      if (red && fd.spec !== "cte") {
+        if (fd.aspect === "ipf") {
+          ctx.lineWidth = 0.5;
+          for (const k of [1.06, 1.12, 1.18]) {
+            path(ctx, shift(base2, xs[i], 0, k));
+            ctx.stroke();
+          }
+        }
+        if (fd.aspect === "hab") {
+          ctx.lineWidth = 0.9;
+          for (const k of [1.16, 1.32]) {
+            path(ctx, shift(base2, xs[i], 0, k));
+            ctx.stroke();
+          }
+        }
+        if (fd.aspect === "prog") {
+          [1.14, 1.28, 1.42].forEach((k, j) => {
+            ctx.lineWidth = 1.2 - j * 0.3;
+            ctx.beginPath();
+            let on = false;
+            base2.forEach(([x, y]) => {
+              if (x < -r * 0.25) {
+                const X = x * k + xs[i], Y = y * k;
+                if (on) ctx.lineTo(X, Y);
+                else {
+                  ctx.moveTo(X, Y);
+                  on = true;
+                }
+              } else on = false;
+            });
+            ctx.stroke();
+          });
+        }
+      }
+    });
+    parts.forEach((p, i) => {
+      const poly = polys[i];
+      if (fd.spec === "csv") {
+        ctx.save();
+        ctx.beginPath();
+        const nm = normals(poly);
+        const outer = poly.map(([x, y], k) => [x + nm[k][0] * 3, y + nm[k][1] * 3]), inner = poly.map(([x, y], k) => [x - nm[k][0] * 3, y - nm[k][1] * 3]);
+        outer.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        ctx.closePath();
+        inner.slice().reverse().forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        ctx.closePath();
+        ctx.clip("evenodd");
+        hatch(ctx, r * 1.3, { root: p.w.body.root, step: p.w.body.step, row: "con", mod: fd.mod, cx: xs[i] });
+        ctx.restore();
+        return;
+      }
+      ctx.save();
+      path(ctx, poly);
+      ctx.fillStyle = PAPER;
+      ctx.fill();
+      ctx.clip();
+      hatch(ctx, r * 1.2, { root: p.w.body.root, step: p.w.body.step, row: fd.row, mod: fd.mod, cx: xs[i] });
+      if (fd.person && fd.person !== "p3") {
+        const rnd = rng(fd.id + "p");
+        for (let k = 0; k < 220; k++) {
+          const x = (rnd() * 2 - 1) * r, y = (rnd() * 2 - 1) * r, d = Math.hypot(x, y) / r;
+          const w = fd.person === "p1" ? 1 - d : fd.person === "p2" ? (y / r + 1) / 2 : fd.person === "incl" ? Math.max(1 - d * 1.6, (y / r + 1) / 2) : Math.max(...[[-0.38, -0.3], [0.4, -0.18], [-0.05, 0.42]].map(([a, b]) => 1 - Math.hypot(x / r - a, y / r - b) * 2.4));
+          if (rnd() < w * w) {
+            ctx.beginPath();
+            ctx.arc(xs[i] + x, y, 0.9, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+      if (fd.num && fd.num !== "sg") {
+        const seeds = textureSeeds(fd.num, fd.sim || "same", r, fd.id);
+        let cells = voronoi(seeds, r * 1.4);
+        if (fd.sim === "fuzzy") cells = cells.map((c) => roughen(c, r * 0.16));
+        cells = cells.map((c) => shift(c, xs[i], 0));
+        if (fd.sep === "fused") {
+          const g = { du: 0.16, pc: 0.105, pl: 0.06 }[fd.num] * r, rnd = rng(fd.id + "grain");
+          const dot = (x, y, s2) => {
+            ctx.fillStyle = PAPER;
+            ctx.beginPath();
+            ctx.arc(x, y, s2 / 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = INK;
+            ctx.lineWidth = 0.6;
+            ctx.stroke();
+          };
+          if (fd.sim === "same" || !fd.sim) for (let y = -r; y <= r; y += g * 1.9) for (let x = -r; x <= r; x += g * 1.9) dot(xs[i] + x + (Math.round(y / (g * 1.9)) & 1 ? g * 0.95 : 0), y, g);
+          else for (let k = 0, nn = Math.round(4 * r * r / (g * g * 3.6)); k < nn; k++) dot(xs[i] + (rnd() * 2 - 1) * r, (rnd() * 2 - 1) * r, fd.sim === "diff" ? g * (rnd() < 0.3 ? 1.7 : 0.6) : g * (0.5 + rnd() * 0.9));
+        } else {
+          ctx.strokeStyle = fd.sep === "apart" ? PAPER : INK;
+          ctx.lineWidth = fd.sep === "apart" ? fd.num === "pl" ? 3 : 4.5 : 1.1;
+          cells.forEach((c) => {
+            path(ctx, c);
+            ctx.stroke();
+          });
+          if (fd.sep === "apart") {
+            ctx.strokeStyle = INK;
+            ctx.lineWidth = 0.5;
+          }
+        }
+      }
+      let accN = 0;
+      for (const l of p.layers) {
+        if (l.kind === "acc") {
+          const a = fd.spec === "cte" ? accN ? [-0.32, -0.28, 0.3] : [0.22, 0.18, 0.42] : (accN ? ACC2_AT : ACC_AT)[p.w.sil] || ACC_AT.cir;
+          accN++;
+          const x = xs[i] + a[0] * r, y = a[1] * r, rr2 = a[2] * r;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(x, y, rr2, 0, Math.PI * 2);
+          ctx.fillStyle = PAPER;
+          ctx.fill();
+          ctx.clip();
+          hatch(ctx, rr2 * 1.2, { root: l.root, step: l.step, row: "neu", cx: x, cy: y });
+          ctx.restore();
+          ctx.lineWidth = 0.9;
+          ctx.strokeStyle = INK;
+          ctx.beginPath();
+          ctx.arc(x, y, rr2, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (l.kind === "spk") {
+          const rnd = rng(fd.id + ":spk:" + (l.root || l.tone));
+          let k = 0, tries = 0;
+          while (k < 11 && tries++ < 400) {
+            const x = xs[i] + (rnd() * 2 - 1) * r, y = (rnd() * 2 - 1) * r;
+            if (!inside(poly, x, y)) continue;
+            speck(ctx, x, y, r * 0.085, l.tone === "blk" ? "blk" : l.root);
+            k++;
+          }
+        } else if (l.kind === "bnd") {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(xs[i] - r, -0.17 * r, 2 * r, 0.34 * r);
+          ctx.fillStyle = PAPER;
+          ctx.fill();
+          ctx.clip();
+          hatch(ctx, r, { root: l.from.root, step: l.from.step, row: "neu", cx: xs[i] - r / 2 });
+          ctx.beginPath();
+          ctx.rect(xs[i], -0.17 * r, r, 0.34 * r);
+          ctx.clip();
+          ctx.fillStyle = PAPER;
+          ctx.fill();
+          hatch(ctx, r, { root: l.to.root, step: l.to.step, row: "neu", cx: xs[i] + r / 2 });
+          ctx.restore();
+          ctx.lineWidth = 0.8;
+          ctx.strokeRect(xs[i] - r, -0.17 * r, 2 * r, 0.34 * r);
+        }
+      }
+      if (fd.tense) {
+        const w = fd.tense.remote ? 0.52 * r : 0.22 * r;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(xs[i] - w / 2, -r, w, 2 * r);
+        ctx.fillStyle = PAPER;
+        ctx.fill();
+        ctx.clip();
+        hatch(ctx, r, { root: "vio", step: fd.tense.step, row: "con", cx: xs[i] });
+        ctx.restore();
+        ctx.lineWidth = 1;
+        ctx.strokeRect(xs[i] - w / 2, -r, w, 2 * r);
+      }
+      if (fd.evid === "rep") {
+        ctx.fillStyle = PAPER;
+        for (let y = -r; y < r; y += 9) for (let x = xs[i] - r; x < xs[i] + r; x += 9) ctx.fillRect(x + 2.5, y + 2.5, 3.6, 3.6);
+      }
+      if (fd.evid === "prsm") {
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 0.6;
+        for (let d = -2 * r; d < 2 * r; d += 11) {
+          ctx.beginPath();
+          for (let t = -r; t <= r; t += 3) {
+            const x = xs[i] + d + t * 0.6, y = t + 2 * Math.sin(t / 4);
+            if (t === -r) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+      for (const l of p.layers) {
+        if (l.kind !== "rim") continue;
+        ctx.save();
+        path(ctx, poly);
+        ctx.clip();
+        ctx.strokeStyle = INK;
+        if (l.type === "lgt") {
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = PAPER;
+          path(ctx, poly);
+          ctx.stroke();
+        } else {
+          ctx.lineWidth = l.type === "dbl" ? 4 : 7;
+          path(ctx, poly);
+          ctx.stroke();
+          if (l.type === "dbl") {
+            ctx.lineWidth = 2;
+            path(ctx, shift(poly.map(([x, y]) => [x - xs[i], y]), xs[i], 0, 0.8));
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+    });
+    if (fd.spec !== "cte") polys.forEach((poly) => edgeInk(ctx, poly, red ? fd : {}, fd.aspect === "pf" ? 2.4 : 1.1));
+    if (fd.evid === "inf") polys.forEach((poly) => {
+      const nm = normals(poly);
+      ctx.save();
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([2, 2, 6, 2]);
+      ctx.beginPath();
+      poly.forEach(([x, y], k) => {
+        const X = x + nm[k][0] * 5, Y = y + nm[k][1] * 5;
+        if (k) ctx.lineTo(X, Y);
+        else ctx.moveTo(X, Y);
+      });
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    });
+    (fd.seams || []).forEach((rel, i) => {
+      if (!rel) return;
+      const w = lookup(rel);
+      if (!w) return;
+      ctx.save();
+      ctx.translate((xs[i] + xs[i + 1]) / 2, 0);
+      miniEngraved(ctx, w, 13);
+      ctx.restore();
+    });
+  }
+  function edgeInk(ctx, poly, fd, width) {
+    const nm = normals(poly);
+    let pts = poly;
+    if (fd.phase) pts = poly.map(([x, y], i) => [x + nm[i][0] * 2.4, y + nm[i][1] * 2.4]);
+    if (fd.phase === "fluc") pts = pts.map(([x, y], i) => {
+      const a = 2.4 * Math.sin(i / poly.length * Math.PI * 2 * 14);
+      return [x + nm[i][0] * a, y + nm[i][1] * a];
+    });
+    ctx.save();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = width;
+    if (fd.phase) {
+      ctx.lineWidth = 1.1;
+      path(ctx, poly);
+      ctx.stroke();
+      ctx.lineWidth = 1.4;
+    }
+    if (fd.phase === "iter") ctx.setLineDash([6, 6]);
+    else if (fd.phase === "intm") ctx.setLineDash([17, 5, 4, 5, 10, 4, 3, 9]);
+    else if (fd.phase === "freq") {
+      ctx.setLineDash([0.1, 4.5]);
+      ctx.lineCap = "round";
+      ctx.lineWidth = 2.4;
+    }
+    path(ctx, pts);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (fd.phase === "punc") {
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < poly.length; i += 10) {
+        ctx.beginPath();
+        ctx.moveTo(poly[i][0] + nm[i][0] * 3, poly[i][1] + nm[i][1] * 3);
+        ctx.lineTo(poly[i][0] + nm[i][0] * 10, poly[i][1] + nm[i][1] * 10);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  function numeral(ctx, fd, box) {
+    const r = box.base, cells = fd.numeral.cells, R = r * 0.92, hw = box.hw - (r - R);
+    ctx.beginPath();
+    if (cells.length === 1) ctx.arc(0, 0, R, 0, Math.PI * 2);
+    else {
+      ctx.moveTo(-hw + R, -R);
+      ctx.lineTo(hw - R, -R);
+      ctx.arc(hw - R, 0, R, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(-hw + R, R);
+      ctx.arc(-hw + R, 0, R, Math.PI / 2, 3 * Math.PI / 2);
+    }
+    ctx.closePath();
+    ctx.save();
+    ctx.fillStyle = PAPER;
+    ctx.fill();
+    ctx.clip();
+    hatch(ctx, hw * 1.2, { root: "yel", row: fd.row, mod: fd.mod });
+    ctx.restore();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    const cx = (i) => cells.length === 1 ? 0 : -hw + R + i * 1.9 * r;
+    for (let i = 1; i < cells.length; i++) {
+      const x = (cx(i - 1) + cx(i)) / 2;
+      ctx.beginPath();
+      ctx.moveTo(x, -R * 0.8);
+      ctx.lineTo(x, R * 0.8);
+      ctx.stroke();
+    }
+    cells.forEach((c, i) => {
+      const far = Math.max(0.01, ...c.points.map((p) => Math.hypot(p.x, p.y)));
+      const p0 = c.pitch || 1, k = Math.min(R * 1.3, R * 0.84 / (far + p0 * 0.36)), pr = Math.max(1.3, Math.min(r * 0.13, p0 * k * 0.34));
+      for (const p of c.points) {
+        ctx.beginPath();
+        ctx.arc(cx(i) + p.x * k, p.y * k, pr, 0, Math.PI * 2);
+        ctx.fillStyle = PAPER;
+        ctx.fill();
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
+    });
+  }
+  function miniEngraved(ctx, w, r) {
+    const poly = silhouette(w.sil, r);
+    ctx.save();
+    path(ctx, poly);
+    ctx.fillStyle = PAPER;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    hatch(ctx, r * 1.2, { root: w.body.root, step: w.body.step, row: "neu", width: 0.7 });
+    for (const l of w.layers) if (l.kind === "acc") {
+      const a = ACC_AT[w.sil] || ACC_AT.cir;
+      ctx.beginPath();
+      ctx.arc(a[0] * r, a[1] * r, a[2] * r, 0, Math.PI * 2);
+      ctx.fillStyle = PAPER;
+      ctx.fill();
+      ctx.lineWidth = 0.7;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1;
+    path(ctx, poly);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function operatorEngraved(ctx, poly, L, ring2) {
+    ctx.save();
+    ctx.beginPath();
+    poly.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    if (ring2) {
+      const inner = poly.map(([x, y]) => [x * 0.66, y * 0.66]);
+      inner.slice().reverse().forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      ctx.closePath();
+    }
+    ctx.fillStyle = PAPER;
+    ctx.fill(ring2 ? "evenodd" : "nonzero");
+    ctx.save();
+    ctx.clip(ring2 ? "evenodd" : "nonzero");
+    if (L < 0.12) {
+      ctx.fillStyle = INK;
+      ctx.fillRect(-60, -60, 120, 120);
+    } else if (L < 0.95) {
+      const s = 2 + (L - 0.12) * 10;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 0.8;
+      for (let o = -60; o <= 60; o += s) {
+        ctx.beginPath();
+        ctx.moveTo(o, -60);
+        ctx.lineTo(o, 60);
+        ctx.stroke();
+        if (L < 0.66) {
+          ctx.beginPath();
+          ctx.moveTo(-60, o);
+          ctx.lineTo(60, o);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // src/core/dialects.js
+  var DIALECTS = {
+    north: { name: "северный", edge: "cold", link: 0.6, sil: "hard" },
+    south: { name: "южный", edge: "warm", link: 1.5, sil: null },
+    mountain: { name: "горный", edge: null, link: 0.85, sil: "tall" },
+    coast: { name: "прибрежный", edge: null, link: 1.1, sil: "round" }
+  };
+  var STYLES = { poetic: "поэтический", sci: "научный" };
+  var wrap2 = (h) => (h % 360 + 360) % 360;
+  var arc = (a, b) => {
+    let d = wrap2(b - a);
+    if (d > 180) d -= 360;
+    return d;
+  };
+  var warmth = (h) => Math.cos((h - 40) * Math.PI / 180);
+  function dialectHue(h, dia) {
+    const D = DIALECTS[dia];
+    if (!D || !D.edge) return h;
+    let best = ROOTS[0];
+    for (const r of ROOTS) if (Math.abs(arc(h, r.h)) < Math.abs(arc(h, best.h))) best = r;
+    const [lo, hi] = sectorBounds(best.id);
+    const colder = warmth(lo) < warmth(hi) ? lo : hi, warmer = colder === lo ? hi : lo;
+    const edge2 = D.edge === "cold" ? colder : warmer;
+    return wrap2(h + arc(h, edge2) / 3);
+  }
+  var dialectLch = ([L, C, h], dia) => C < 0.03 ? [L, C, h] : [L, C, dialectHue(h, dia)];
+  var LITERAL = {
+    north: { name: "северный по 1.0: «больше резких границ»", apply: (n, root) => {
+      if (root === "red" && n.gram.spec !== "cte") {
+        n.gram.aspect = "pf";
+        return true;
+      }
+      return false;
+    } },
+    formal: { name: "формальный по 1.0: «приглушённые тона»", apply: (n) => {
+      if ((n.gram.mod || "re") === "re") {
+        n.gram.mod = "opt";
+        return true;
+      }
+      return false;
+    } }
+  };
+  function literal10(text, kind) {
+    const t = parse(text);
+    const before = interlinear(parse(text), lookup);
+    let changed = 0;
+    for (const e of walk(t)) {
+      if (!["word", "pron", "fuse", "formula", "number"].includes(e.node.lex.kind)) continue;
+      const g0 = JSON.stringify(e.node.gram);
+      if (e.node.lex.kind === "pron" && e.node.implied) {
+        e.node.lex = { kind: "word", id: e.node.lex.lex };
+        delete e.node.implied;
+      }
+      if (LITERAL[kind].apply(e.node, bodyRoot(e.node)) && JSON.stringify(e.node.gram) !== g0) changed++;
+    }
+    const out = serialize(t);
+    return { text: out, changed, before, after: interlinear(parse(out), lookup) };
+  }
+
+  // src/render/canvas/field.js
+  function palette(eye, dia) {
+    const memo2 = /* @__PURE__ */ new Map();
+    return (lch) => {
+      const k = lch.join(",") + (eye || "");
+      if (!memo2.has(k)) {
+        let c = dia ? dialectLch(lch, dia) : lch;
+        if (eye) c = oklabToOklch(simulateOklab(oklchToOklab(lch), eye));
+        memo2.set(k, oklchToHex(c));
+      }
+      return memo2.get(k);
+    };
+  }
+  var sheetLch = (theme) => theme === "engraving" ? [0.96, 0.012, 85] : [SHEET_L, 0.012, 270];
+  var PAD = (r) => r * 0.5 + 12;
+  var withC = ([L, C, h], k) => [L, C * k, h];
+  var withL = ([L, C, h], d) => [Math.max(0.02, Math.min(0.99, L + d)), C, h];
+  function path2(ctx, poly) {
+    ctx.beginPath();
+    poly.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+  }
+  var shift2 = (poly, dx, dy, k = 1) => poly.map(([x, y]) => [x * k + dx, y * k + dy]);
   function spriteSize(fd, box) {
     const p = PAD(box.base || box.r);
     return { w: Math.ceil(2 * (box.hw + p)), h: Math.ceil(2 * (box.hh + p)) };
   }
   var animated = (fd) => !!(fd && (fd.aspect === "prog" || fd.phase === "punc" || fd.phase === "fluc"));
   function drawField(ctx, fd, box, opt = {}) {
-    const hex = opt.hex || palette(opt.eye);
+    if (opt.theme === "engraving") return drawFieldEngraved(ctx, fd, box);
+    const hex = opt.hex || palette(opt.eye, opt.dia);
     const r = box.base || box.r;
     ctx.save();
     if (fd.gap) {
@@ -2509,7 +3147,7 @@
     const parts = [{ w: fd.word, body: fd.body, layers: fd.layers }, ...(fd.fused || []).map((p) => ({ w: p.word, body: p.body, layers: p.layers }))];
     const n = parts.length;
     const xs = parts.map((_, i) => n === 1 ? 0 : -box.hw + r + i * 1.3 * r);
-    const polys = parts.map((p, i) => shift(fd.spec === "cte" ? blob(r, fd.id + ":" + i) : silhouette(p.w.sil, r), xs[i], 0));
+    const polys = parts.map((p, i) => shift2(fd.spec === "cte" ? blob(r, fd.id + ":" + i) : silhouette(p.w.sil, r, opt.silStyle), xs[i], 0));
     const red = fd.word.body.root === "red";
     const edgeColor = withL(fd.body, -0.14);
     const t = opt.still ? 0 : opt.t || 0;
@@ -2522,7 +3160,7 @@
       ctx.shadowColor = tone === "wht" ? hex([0.98, 0, 0]) : hex([0.02, 0, 0]);
       ctx.fillStyle = hex(fd.body);
       polys.forEach((poly) => {
-        path(ctx, poly);
+        path2(ctx, poly);
         ctx.fill();
       });
       ctx.restore();
@@ -2534,7 +3172,7 @@
         ctx.shadowColor = hex(fd.body);
         ctx.fillStyle = hex(fd.body);
         polys.forEach((poly) => {
-          path(ctx, poly);
+          path2(ctx, poly);
           if (fd.spec === "csv") {
             ctx.lineWidth = 3;
             ctx.strokeStyle = hex(fd.body);
@@ -2548,7 +3186,7 @@
         ctx.lineWidth = 1.6;
         ctx.strokeStyle = hex(fd.body);
         polys.forEach((poly, i) => [1.16, 1.32].forEach((k) => {
-          path(ctx, shift(poly.map(([x, y]) => [x - xs[i], y]), xs[i], 0, k));
+          path2(ctx, shift2(poly.map(([x, y]) => [x - xs[i], y]), xs[i], 0, k));
           ctx.stroke();
         }));
       }
@@ -2577,28 +3215,50 @@
             for (let j = 0; j < 2; j++) {
               const f = (t * 0.6 + j * 0.5) % 1;
               ctx.lineWidth = 2.4 * (1 - f) + 0.3;
-              path(ctx, shift(base2, xs[i], 0, 1.05 + 0.4 * f));
+              path2(ctx, shift2(base2, xs[i], 0, 1.05 + 0.4 * f));
               ctx.stroke();
             }
           }
         });
       }
     }
+    if (opt.poetic && fd.spec !== "csv") {
+      ctx.save();
+      ctx.shadowBlur = r * 0.5;
+      ctx.shadowColor = hex(fd.body);
+      ctx.fillStyle = hex(fd.body);
+      polys.forEach((poly) => {
+        path2(ctx, poly);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
     if (n > 1 && fd.spec !== "csv") {
       ctx.lineWidth = 4;
       ctx.strokeStyle = hex(edgeColor);
       ctx.lineJoin = "round";
       polys.forEach((poly) => {
-        path(ctx, poly);
+        path2(ctx, poly);
         ctx.stroke();
       });
     }
     parts.forEach((p, i) => {
       if (fd.spec === "csv") return;
       ctx.save();
-      path(ctx, polys[i]);
+      path2(ctx, polys[i]);
       ctx.clip();
       drawBody(ctx, fd, p, polys[i], xs[i], r, hex);
+      ctx.restore();
+    });
+    if (opt.poetic && fd.spec !== "csv") polys.forEach((poly, i) => {
+      ctx.save();
+      path2(ctx, poly);
+      ctx.clip();
+      const g = ctx.createRadialGradient(xs[i] - r * 0.35, -r * 0.4, 0, xs[i] - r * 0.35, -r * 0.4, r * 0.55);
+      g.addColorStop(0, "rgba(255,255,255,0.42)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(xs[i] - r, -r, 2 * r, 2 * r);
       ctx.restore();
     });
     parts.forEach((p, i) => {
@@ -2606,21 +3266,21 @@
       for (const l of p.layers) {
         if (l.kind !== "rim") continue;
         ctx.save();
-        path(ctx, polys[i]);
+        path2(ctx, polys[i]);
         ctx.clip();
         if (l.type === "lgt") {
           ctx.lineWidth = 5;
           ctx.strokeStyle = hex([0.97, 0, 0]);
-          path(ctx, polys[i]);
+          path2(ctx, polys[i]);
           ctx.stroke();
         } else {
           ctx.lineWidth = l.type === "dbl" ? 5 : 9;
           ctx.strokeStyle = hex([0.12, 0, 0]);
-          path(ctx, polys[i]);
+          path2(ctx, polys[i]);
           ctx.stroke();
           if (l.type === "dbl") {
             ctx.lineWidth = 2.5;
-            path(ctx, shift(polys[i].map(([x, y]) => [x - xs[i], y]), xs[i], 0, 0.8));
+            path2(ctx, shift2(polys[i].map(([x, y]) => [x - xs[i], y]), xs[i], 0, 0.8));
             ctx.stroke();
           }
         }
@@ -2714,7 +3374,7 @@
       const seeds = textureSeeds(fd.num, fd.sim || "same", r, fd.id);
       let cells = voronoi(seeds, r * 1.4);
       if (fd.sim === "fuzzy") cells = cells.map((c) => roughen(c, r * 0.16));
-      cells = cells.map((c) => shift(c, x0, 0));
+      cells = cells.map((c) => shift2(c, x0, 0));
       if (fd.sep === "fused") {
         const rnd = rng(fd.id + "grain");
         const g = { du: 0.16, pc: 0.105, pl: 0.06 }[fd.num] * r;
@@ -2739,7 +3399,7 @@
         ctx.lineWidth = 1.3;
         ctx.strokeStyle = hex(withL(body, -0.25));
         cells.forEach((c) => {
-          path(ctx, c);
+          path2(ctx, c);
           ctx.stroke();
         });
       } else {
@@ -2748,7 +3408,7 @@
         ctx.lineWidth = fd.num === "pl" ? 3 : 4.5;
         ctx.lineJoin = "round";
         cells.forEach((c) => {
-          path(ctx, c);
+          path2(ctx, c);
           ctx.stroke();
         });
         ctx.restore();
@@ -2826,7 +3486,7 @@
       ctx.lineCap = "round";
       ctx.lineWidth = width + 1.6;
     }
-    path(ctx, pts);
+    path2(ctx, pts);
     ctx.stroke();
     ctx.setLineDash([]);
     if (fd.phase === "punc") {
@@ -2909,17 +3569,18 @@
     });
     ctx.restore();
   }
-  function miniWord(ctx, w, r, hex) {
+  function miniWord(ctx, w, r, hex, theme) {
+    if (theme === "engraving") return miniEngraved(ctx, w, r);
     const body = [0.62, 0, 0];
     const lch = layerLch(w.body.root, w.body.step);
     const poly = silhouette(w.sil, r);
     ctx.save();
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = hex([SHEET_L, 0, 0]);
-    path(ctx, poly);
+    path2(ctx, poly);
     ctx.stroke();
     ctx.fillStyle = hex(lch);
-    path(ctx, poly);
+    path2(ctx, poly);
     ctx.fill();
     ctx.clip();
     for (const l of w.layers) {
@@ -2954,12 +3615,12 @@
   function spriteCache() {
     return /* @__PURE__ */ new Map();
   }
-  function spriteKey(fd, box, s, eye) {
-    return JSON.stringify([fd.id, fd.word && fd.word.id, fd.body, fd.layers, (fd.fused || []).map((p) => p.body), fd.seams, fd.row, fd.mod, fd.aspect, fd.phase, fd.num, fd.sep, fd.sim, fd.def, fd.person, fd.evid, fd.spec, fd.ext, fd.negHalo, fd.tense, fd.numeral && fd.numeral.value, fd.carrier, fd.swatch, fd.gap, fd.unknown, box.r, s, eye]);
+  function spriteKey(fd, box, s, eye, theme) {
+    return JSON.stringify([fd.id, fd.word && fd.word.id, fd.body, fd.layers, (fd.fused || []).map((p) => p.body), fd.seams, fd.row, fd.mod, fd.aspect, fd.phase, fd.num, fd.sep, fd.sim, fd.def, fd.person, fd.evid, fd.spec, fd.ext, fd.negHalo, fd.tense, fd.numeral && fd.numeral.value, fd.carrier, fd.swatch, fd.gap, fd.unknown, box.r, s, eye, theme]);
   }
-  function sprite(cache2, fd, box, s, opt) {
-    const anim = animated(fd) && !opt.still;
-    const key2 = spriteKey(fd, box, s, opt.eye);
+  function sprite(cache2, fd, box, s, opt, fr = {}) {
+    const anim = animated(fd) && !opt.still && opt.theme !== "engraving";
+    const key2 = spriteKey(fd, box, s, opt.eye, opt.theme) + (fr.dia || "") + (fr.reg || "");
     if (!anim && cache2 && cache2.has(key2)) return cache2.get(key2);
     const { w, h } = spriteSize(fd, box);
     const c = makeCanvas(Math.ceil(w * s), Math.ceil(h * s));
@@ -2977,8 +3638,14 @@
   }
   function drawSheet(ctx, R, L, opt = {}) {
     const t0 = typeof performance !== "undefined" ? performance.now() : 0;
-    const hex = palette(opt.eye);
-    const o = { ...opt, hex };
+    const eng = opt.theme === "engraving";
+    const fr = R.frame || {};
+    const dia = DIALECTS[fr.dia] ? fr.dia : null;
+    const hex0 = palette(opt.eye, dia);
+    const linkK = dia ? DIALECTS[dia].link : 1;
+    const sci = fr.reg === "sci";
+    const hex = eng ? (lch) => lch[0] > 0.9 ? "#fbf7ee" : INK : hex0;
+    const o = { ...opt, hex: hex0, dia, silStyle: dia ? DIALECTS[dia].sil : null, poetic: fr.reg === "poetic" && !eng };
     const W = ctx.canvas.width, H = ctx.canvas.height;
     const view = opt.view || fit(L, W, H);
     const dpr = opt.dpr || 1;
@@ -2990,7 +3657,7 @@
     ctx.fillRect(0, 0, W, H);
     ctx.setTransform(s, 0, 0, s, view.ox * dpr, view.oy * dpr);
     const byId = new Map(R.fields.map((f) => [f.id, f]));
-    const t = opt.still ? 0 : opt.t || 0;
+    const t = opt.still || eng ? 0 : opt.t || 0;
     const depth = (f) => {
       let d = 0, p = f.parent;
       const m = new Map(L.frames.map((x) => [x.id, x]));
@@ -3000,10 +3667,10 @@
       }
       return d;
     };
-    [...L.frames].sort((a, b) => depth(a) - depth(b)).forEach((f) => frame(ctx, f, hex, sheet, depth(f)));
+    [...L.frames].sort((a, b) => depth(a) - depth(b)).forEach((f) => frame(ctx, f, eng ? () => "#fbf7ee" : hex, sheet, depth(f), eng));
     for (const sm of L.seams) {
-      ctx.strokeStyle = hex([0.78, 0, 0]);
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = eng ? INK : hex([0.78, 0, 0]);
+      ctx.lineWidth = eng ? 1.4 : 2;
       ctx.beginPath();
       ctx.moveTo(sm.x0, sm.y0);
       ctx.lineTo(sm.x1, sm.y1);
@@ -3018,34 +3685,43 @@
     const rels = [];
     for (const ls of groups.values()) {
       const plain = ls.filter((l) => (l.type || "stretch") === "stretch" && !l.twoWay && l.role !== "alt");
-      if (plain.length > 1) branch(ctx, plain, byId, hex, rels);
-      for (const l of ls) if (!plain.includes(l) || plain.length === 1) link(ctx, l, byId, hex, t, rels);
+      const lh = eng ? () => INK : hex0;
+      if (sci) {
+        for (const l of ls) seamLink(ctx, l, eng ? INK : hex0([0.8, 0, 0]), rels);
+        continue;
+      }
+      ctx.save();
+      LINK_K = linkK;
+      if (plain.length > 1) branch(ctx, plain, byId, lh, rels);
+      for (const l of ls) if (!plain.includes(l) || plain.length === 1) link(ctx, l, byId, lh, t, rels, eng);
+      ctx.restore();
+      LINK_K = 1;
     }
     for (const f of R.fields) {
       const p = L.fields[f.id];
       if (!p) continue;
-      const sp = sprite(opt.cache, f, p, s, o);
+      const sp = sprite(opt.cache, f, p, s, o, fr);
       ctx.drawImage(sp.canvas, p.x - sp.w / 2, p.y - sp.h / 2, sp.w, sp.h);
     }
     for (const r of rels) {
       ctx.save();
       ctx.translate(r.x, r.y);
-      miniWord(ctx, r.word, 12, hex);
+      miniWord(ctx, r.word, 12, hex0, opt.theme);
       ctx.restore();
     }
     for (const sm of L.seams) if (sm.connector) {
       ctx.save();
       ctx.translate(sm.x0 + 44, sm.y0);
-      miniWord(ctx, sm.connector, 16, hex);
+      miniWord(ctx, sm.connector, 16, hex0, opt.theme);
       ctx.restore();
     }
     for (const e of L.exprs) {
       ctx.save();
       ctx.translate(e.x, e.y);
-      miniWord(ctx, e.word, e.r, hex);
+      miniWord(ctx, e.word, e.r, hex0, opt.theme);
       ctx.restore();
     }
-    for (const op2 of L.ops) operator(ctx, op2, hex);
+    for (const op2 of L.ops) operator(ctx, op2, hex0, eng);
     ctx.restore();
     return { ms: typeof performance !== "undefined" ? performance.now() - t0 : 0, view };
   }
@@ -3056,7 +3732,10 @@
     return { x1: l.x1 + ux * a, y1: l.y1 + uy * a, x2: l.x2 - ux * b, y2: l.y2 - uy * b, ux, uy, len: d - a - b };
   }
   var colorOf = (f, hex) => hex(f && f.body ? f.body : f && f.lch ? f.lch : [0.7, 0, 0]);
+  var LINK_K = 1;
   function taper(ctx, x1, y1, x2, y2, w1, w2, fill) {
+    w1 *= LINK_K;
+    w2 *= LINK_K;
     const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
     ctx.fillStyle = fill;
     ctx.beginPath();
@@ -3067,7 +3746,7 @@
     ctx.closePath();
     ctx.fill();
   }
-  function link(ctx, l, byId, hex, t, rels) {
+  function link(ctx, l, byId, hex, t, rels, eng) {
     const e = ends(l);
     const A = byId.get(l.from), B = byId.get(l.to);
     const type = l.role === "alt" ? "pulse" : l.type || "stretch";
@@ -3076,7 +3755,7 @@
       for (let i = -1; i <= n; i++) {
         const s0 = Math.max(0, i * seg + off - seg), s1 = Math.min(e.len, s0 + seg);
         if (s1 <= s0) continue;
-        ctx.strokeStyle = (i + 4) % 2 ? colorOf(A, hex) : colorOf(B, hex);
+        ctx.strokeStyle = (i + 4) % 2 ? colorOf(A, hex) : eng ? "#d8d2c0" : colorOf(B, hex);
         ctx.lineWidth = 9;
         ctx.beginPath();
         ctx.moveTo(e.x1 + e.ux * s0, e.y1 + e.uy * s0);
@@ -3125,6 +3804,28 @@
     }
     if (l.relWord) rels.push({ x: (e.x1 + e.x2) / 2, y: (e.y1 + e.y2) / 2, word: l.relWord });
   }
+  function seamLink(ctx, l, color, rels) {
+    const e = ends(l);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(e.x1, e.y1);
+    ctx.lineTo(e.x2, e.y2);
+    ctx.stroke();
+    const mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;
+    const label = ROLE_GLOSS[l.role] || (l.role === "alt" ? "ИЛИ" : "");
+    ctx.font = '10px "PT Sans", sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const w = ctx.measureText(label).width + 6;
+    ctx.fillStyle = color;
+    ctx.fillRect(mx - w / 2, my - 7, w, 14);
+    ctx.fillStyle = "#15171e";
+    ctx.fillText(label, mx, my);
+    ctx.restore();
+    if (l.relWord) rels.push({ x: mx, y: my + 16, word: l.relWord });
+  }
   function branch(ctx, ls, byId, hex, rels) {
     const A = byId.get(ls[0].from);
     const es = ls.map(ends);
@@ -3150,14 +3851,14 @@
       if (l.relWord) rels.push({ x: (bx + e.x2) / 2, y: (by + e.y2) / 2, word: l.relWord });
     });
   }
-  function frame(ctx, f, hex, sheet, depth) {
+  function frame(ctx, f, hex, sheet, depth, eng) {
     const { x0, y0, x1, y1 } = f;
     ctx.save();
     ctx.fillStyle = hex([sheet[0] + 0.035 * (depth + 1), sheet[1], sheet[2]]);
     rr(ctx, x0, y0, x1 - x0, y1 - y0, 10);
     ctx.fill();
-    ctx.strokeStyle = hex([0.74, 0, 0]);
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = eng ? INK : hex([0.74, 0, 0]);
+    ctx.lineWidth = eng ? 1.1 : 1.5;
     const reg = f.register;
     if (reg === "eg") {
       ctx.setLineDash([6, 5]);
@@ -3232,10 +3933,17 @@
     ctx.closePath();
   }
   var OP_SIL = { asr: "cir", ver: "cir", dir: "ray", dec: "rct", adm: "ang" };
-  function operator(ctx, op2, hex) {
+  function operator(ctx, op2, hex, eng) {
     const L = op2.tone.L;
     const col = hex([L, 0, 0]);
     const poly = silhouette(OP_SIL[op2.illoc] || "cir", op2.r);
+    if (eng) {
+      ctx.save();
+      ctx.translate(op2.x, op2.y);
+      operatorEngraved(ctx, poly, L, op2.illoc === "ver");
+      ctx.restore();
+      return;
+    }
     ctx.save();
     ctx.translate(op2.x, op2.y);
     ctx.beginPath();
@@ -3261,14 +3969,14 @@
   var ROLE_NAME = { ag: "агенс", pt: "пациенс", mod: "модификатор", circ: "обстоятельство", rel: "определительное", caus: "каузатив" };
   var SIDE2 = { ag: "запад", pt: "восток", mod: "север", circ: "юг", rel: "юго-восток" };
   function createSheetView(host, hooks) {
-    const wrap2 = document.createElement("div");
-    wrap2.className = "sheet-wrap";
+    const wrap3 = document.createElement("div");
+    wrap3.className = "sheet-wrap";
     const cv = document.createElement("canvas");
     const ov = document.createElement("canvas");
     cv.className = "sheet";
     ov.className = "overlay";
-    wrap2.append(cv, ov);
-    host.append(wrap2);
+    wrap3.append(cv, ov);
+    host.append(wrap3);
     const cache2 = spriteCache();
     let R = null, L = null, P2 = null, view = null, addrs = /* @__PURE__ */ new Map(), idOf = /* @__PURE__ */ new Map(), anim = false;
     let drag = null;
@@ -3276,7 +3984,7 @@
     let raf = 0, t0 = performance.now();
     const dpr = () => Math.min(2, window.devicePixelRatio || 1);
     function size() {
-      const r = wrap2.getBoundingClientRect();
+      const r = wrap3.getBoundingClientRect();
       const W = Math.max(200, Math.floor(r.width)), H = Math.max(200, Math.floor(r.height));
       for (const c of [cv, ov]) {
         c.width = W * dpr();
@@ -3304,7 +4012,7 @@
       }
       anim = R.fields.some(animated);
       if (!opt.keepView || !view) refit();
-      draw();
+      draw2();
     }
     function refit() {
       const { W, H } = size();
@@ -3315,15 +4023,15 @@
       view.oy = bh * view.k + 72 > H ? 36 - view.k * L.bbox.y0 : H / 2 - view.k * (L.bbox.y0 + bh / 2);
       if (bw * view.k + 72 > W) view.ox = 36 - view.k * L.bbox.x0;
     }
-    function draw() {
+    function draw2() {
       if (!R) return;
       const ctx = cv.getContext("2d");
       const still = !hooks.motion();
       const t = (performance.now() - t0) / 1e3;
-      drawSheet(ctx, R, L, { cache: cache2, view, dpr: dpr(), still, t, eye: hooks.eye && hooks.eye() });
+      drawSheet(ctx, R, L, { cache: cache2, view, dpr: dpr(), still, t, eye: hooks.eye && hooks.eye(), theme: hooks.theme && hooks.theme() });
       drawOverlay();
       cancelAnimationFrame(raf);
-      if (anim && !still) raf = requestAnimationFrame(draw);
+      if (anim && !still && !(hooks.theme && hooks.theme() === "engraving")) raf = requestAnimationFrame(draw2);
     }
     const toSheet = (cx, cy) => {
       const r = cv.getBoundingClientRect();
@@ -3407,9 +4115,10 @@
           const box = [s.x - w / 2, s.y + 3, s.x + w / 2, s.y + 18];
           if (taken.some((b) => box[0] < b[2] && b[0] < box[2] && box[1] < b[3] && b[1] < box[3])) continue;
           taken.push(box);
-          g.fillStyle = "rgba(10,12,18,0.62)";
+          const engr = hooks.theme && hooks.theme() === "engraving";
+          g.fillStyle = engr ? "rgba(251,247,238,0.85)" : "rgba(10,12,18,0.62)";
           g.fillRect(s.x - w / 2, s.y + 3, w, 15);
-          g.fillStyle = "#cfd3de";
+          g.fillStyle = engr ? "#1a1410" : "#cfd3de";
           g.fillText(label, s.x, s.y + 4);
         }
       }
@@ -3529,7 +4238,7 @@
         if (!drag) drag = { kind: "pan", ox: view.ox, oy: view.oy };
         view.ox = drag.ox + (ev.clientX - down.x);
         view.oy = drag.oy + (ev.clientY - down.y);
-        draw();
+        draw2();
         return;
       }
       if (drag && drag.kind === "field") {
@@ -3611,23 +4320,23 @@
         view.ox -= ev.deltaX;
         view.oy -= ev.deltaY;
       }
-      draw();
+      draw2();
     }, { passive: false });
     ov.addEventListener("dblclick", (ev) => {
       if (!fieldAt(toSheet(ev.clientX, ev.clientY))) {
         refit();
-        draw();
+        draw2();
       }
     });
     window.addEventListener("resize", () => {
       if (L) {
         refit();
-        draw();
+        draw2();
       }
     });
     return {
       update,
-      draw,
+      draw: draw2,
       refit,
       canvas: cv,
       // программная цель — для проверок без мыши
@@ -3648,7 +4357,8 @@
   // src/ui/swatch.js
   var memo = /* @__PURE__ */ new Map();
   function swatch(text, px = 24, opt = {}) {
-    const key2 = text + "|" + px + "|" + (opt.still === false ? "m" : "s") + "|" + (opt.eye || "");
+    const theme = opt.theme || (document.body.classList.contains("theme-engraving") ? "engraving" : "night");
+    const key2 = text + "|" + px + "|" + (opt.still === false ? "m" : "s") + "|" + (opt.eye || "") + "|" + theme;
     let src = memo.get(key2);
     if (!src) {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -3661,7 +4371,7 @@
         const k = px * dpr / Math.max(w, h) * (opt.zoom || 1.25);
         const g = src.getContext("2d");
         g.setTransform(k, 0, 0, k, src.width / 2, src.height / 2);
-        drawField(g, fd, box, { still: true, eye: opt.eye });
+        drawField(g, fd, box, { still: true, eye: opt.eye, theme });
       } catch (e) {
       }
       memo.set(key2, src);
@@ -4089,6 +4799,8 @@ ${w.why || ""}`))));
       <button id="undoBtn" title="Отменить (Ctrl+Z)">↶</button><button id="redoBtn" title="Повторить (Ctrl+Y)">↷</button>
       <button id="linkBtn" title="Скопировать ссылку на лист">⎘ ссылка</button>
       <button id="pngBtn" title="Сохранить лист картинкой (без движения)">⤓ PNG</button>
+      <button id="svgBtn" title="Схема листа: поля, связки, роли, слова">⤓ SVG схемы</button>
+      <button id="webmBtn" title="Четыре секунды движения: прогрессив, вспышка, колебание, «или»">⤓ WebM</button>
     </div>
     <h3>Опись</h3><p id="describe" class="pp-text"></p>
     <h3>Глосс</h3><p id="gloss" class="pp-text mono"></p>
@@ -4123,6 +4835,12 @@ ${w.why || ""}`))));
       }, 1400);
     };
     $2("pngBtn").onclick = hooks.png;
+    $2("svgBtn").onclick = hooks.svg;
+    $2("webmBtn").onclick = async () => {
+      $2("webmBtn").textContent = "● запись…";
+      await hooks.webm();
+      $2("webmBtn").textContent = "⤓ WebM";
+    };
     return {
       show(P2, text, opt = {}) {
         if (!opt.keepRecord && document.activeElement !== rec) rec.value = text;
@@ -4577,16 +5295,35 @@ ${w.why || ""}`))));
     const bw = L.bbox.x1 - L.bbox.x0, bh = L.bbox.y1 - L.bbox.y0;
     v.ox = W / 2 - v.k * (L.bbox.x0 + bw / 2);
     v.oy = H / 2 - v.k * (L.bbox.y0 + bh / 2);
-    drawSheet(c.getContext("2d"), P2.realized, L, { still: true, view: v, dpr, eye: opt.eye, cache: spriteCache() });
+    drawSheet(c.getContext("2d"), P2.realized, L, { still: true, view: v, dpr, eye: opt.eye, cache: spriteCache(), theme: document.body.classList.contains("theme-engraving") ? "engraving" : "night" });
+    const byNode = new Map(walk(P2.tree).map((e) => [e.node, e.addr]));
+    c.hitAt = (ev) => {
+      const rc = c.getBoundingClientRect();
+      const x = (ev.clientX - rc.left - v.ox) / v.k, y = (ev.clientY - rc.top - v.oy) / v.k;
+      let best = null;
+      for (const f of P2.realized.fields) {
+        const q = L.fields[f.id];
+        const d = Math.hypot(x - q.x, y - q.y);
+        if (d <= q.r && (!best || d < best.d)) best = { d, f };
+      }
+      return best ? byNode.get(best.f.node) : null;
+    };
+    c.fieldScreen = (addr) => {
+      const f = P2.realized.fields.find((x) => byNode.get(x.node) === addr);
+      if (!f) return null;
+      const q = L.fields[f.id];
+      const rc = c.getBoundingClientRect();
+      return { x: rc.left + q.x * v.k + v.ox, y: rc.top + q.y * v.k + v.oy };
+    };
     return c;
   }
   function renderDict(host, ctx) {
     host.innerHTML = "";
-    const wrap2 = el2("div", "dict");
+    const wrap3 = el2("div", "dict");
     const grid = el2("div", "dict-grid");
     const side = el2("div", "dict-side");
-    wrap2.append(grid, side);
-    host.append(wrap2);
+    wrap3.append(grid, side);
+    host.append(wrap3);
     const only = ctx.only ? new Set(ctx.only) : null;
     grid.append(el2("h2", null, only ? "Слова этого листа" : "Словарь: сектор тона × светлота"));
     grid.append(el2("p", "hint", "Столбец — корень (категория), строка — светлота тела (абстрактность). В клетке слова различаются силуэтом и слоями; щелчок — статья и соседи. Пустые клетки — свободные места языка."));
@@ -4716,14 +5453,14 @@ ${w.why || ""}`))));
         b.append(document.createTextNode(t));
         b.onclick = () => {
           set(v);
-          draw();
+          draw2();
         };
         o.append(b);
       }
       r.append(o);
       return r;
     };
-    function draw() {
+    function draw2() {
       ctl.innerHTML = "";
       ctl.append(seg("корень", ROOTS.map((r2) => [r2.id, r2.cat, `#(${r2.id}.cir)`]), st.root, (v) => {
         st.root = v;
@@ -4738,7 +5475,7 @@ ${w.why || ""}`))));
       rin.value = st.step;
       rin.oninput = () => {
         st.step = +rin.value;
-        draw();
+        draw2();
       };
       range.append(rin);
       ctl.append(range);
@@ -4756,7 +5493,7 @@ ${w.why || ""}`))));
           const b2 = el2("button", l.kind === k ? "on" : "", k === "acc" ? "вкладка" : "вкрапления");
           b2.onclick = () => {
             l.kind = k;
-            draw();
+            draw2();
           };
           o.append(b2);
         }
@@ -4766,14 +5503,14 @@ ${w.why || ""}`))));
           b2.title = rr2.cat;
           b2.onclick = () => {
             l.root = rr2.id;
-            draw();
+            draw2();
           };
           o.append(b2);
         }
         const x = el2("button", null, "✕");
         x.onclick = () => {
           st.layers.splice(i, 1);
-          draw();
+          draw2();
         };
         o.append(x);
         r2.append(o);
@@ -4783,7 +5520,7 @@ ${w.why || ""}`))));
         const b2 = el2("button", "mini", "+ слой");
         b2.onclick = () => {
           st.layers.push({ kind: "acc", root: st.root === "yel" ? "red" : "yel", step: 1 });
-          draw();
+          draw2();
         };
         ctl.append(b2);
       }
@@ -4807,7 +5544,7 @@ ${w.why || ""}`))));
       b.onclick = () => ctx.toCanvas(`#(${f}).${st.row}`);
       out.append(b);
     }
-    draw();
+    draw2();
   }
   function renderDeriv(host, ctx) {
     host.innerHTML = "";
@@ -4829,7 +5566,7 @@ ${w.why || ""}`))));
     const out = el2("div");
     box.append(el2("label", "pick", "слово "), sel, out);
     host.append(box);
-    function draw() {
+    function draw2() {
       out.innerHTML = "";
       const w = lookup(sel.value);
       const head = el2("div", "insp-title");
@@ -4855,7 +5592,7 @@ ${w.why || ""}`))));
           const b = el2("button", "mini", `= «${say3(r.same)}»`);
           b.onclick = () => {
             sel.value = r.same.id;
-            draw();
+            draw2();
           };
           td2.append(b);
         } else td2.append(el2("span", "hint", "нового слова в словаре нет"));
@@ -4897,8 +5634,8 @@ ${w.why || ""}`))));
       out.append(el2("span", null, `«${say3(w)}» & `), s2, s3, res);
       upd();
     }
-    sel.onchange = draw;
-    draw();
+    sel.onchange = draw2;
+    draw2();
   }
   function renderSamples(host, ctx) {
     host.innerHTML = "";
@@ -4908,7 +5645,7 @@ ${w.why || ""}`))));
     if (fm) {
       box.append(el2("h3", null, "Связный текст «Утро в лесу» и его дуга"));
       box.append(el2("p", "hint", "Дуга — по строкам: средняя «теплота» тел (тёплые тона — процесс, отношение, аффект; холодные — сущность, коммуникация) и средняя насыщенность. Словами её описывает §9.6."));
-      box.append(arc(fm.text));
+      box.append(arc2(fm.text));
     }
     const grid = el2("div", "samples");
     for (const s of SAMPLES) {
@@ -4944,7 +5681,7 @@ ${w.why || ""}`))));
       chroma: bs.reduce((s, [, C]) => s + C, 0) / bs.length
     }));
   }
-  function arc(text) {
+  function arc2(text) {
     const d = arcData(text);
     const W = 520, H = 170, c = el2("canvas", "arc");
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -5073,6 +5810,380 @@ ${x.b}`, true);
     host.append(box);
   }
 
+  // src/core/riddles.js
+  function rng2(seed) {
+    let s = seed >>> 0 || 1;
+    return () => {
+      s = s * 1664525 + 1013904223 >>> 0;
+      return s / 2 ** 32;
+    };
+  }
+  var pick = (r, a) => a[Math.floor(r() * a.length)];
+  var shuffle = (r, a) => {
+    const b = a.slice();
+    for (let i = b.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [b[i], b[j]] = [b[j], b[i]];
+    }
+    return b;
+  };
+  var read = (text) => interlinear(parse(text), lookup);
+  var readable = (text) => {
+    const p = processText(text);
+    return !p.errors.length && !p.problems.length;
+  };
+  var RIDDLE_SAMPLES = SAMPLES.filter((s) => !s.text.includes("\n") && processText(s.text).realized.fields.length <= 7);
+  var CHANNELS = ["aspect", "tense", "mod", "def", "num", "row", "person", "phase", "evid"];
+  function mutate(text, r) {
+    for (let tries = 0; tries < 60; tries++) {
+      const t = parse(text);
+      const es = walk(t).filter((e2) => ["word", "pron"].includes(e2.node.lex.kind));
+      if (!es.length) return null;
+      const e = pick(r, es);
+      const kind = r();
+      if (kind < 0.62) {
+        const cats = allowedCats(e).filter((c2) => CHANNELS.includes(c2));
+        if (!cats.length) continue;
+        const c = pick(r, cats);
+        const cur = e.node.gram[c] || null;
+        const vals = TAGS[c].filter((v) => v !== cur && !(c === "mod" && v === "re" && !cur) && !(c === "def" && v === "ind" && !cur) && !(c === "num" && v === "sg" && !cur) && !(c === "person" && v === "p3" && !cur) && !(c === "evid" && v === "dir" && !cur));
+        if (!vals.length) continue;
+        if (e.node.lex.kind === "pron") {
+          e.node.lex = { kind: "word", id: e.node.lex.lex };
+          delete e.node.implied;
+        }
+        e.node.gram[c] = pick(r, vals);
+        if (c === "num") {
+          delete e.node.gram.sep;
+          delete e.node.gram.sim;
+        }
+      } else if (kind < 0.9) {
+        if (e.node.lex.kind !== "word") continue;
+        const root = bodyRoot(e.node);
+        const same = ALL.filter((w) => w.body.root === root && !w.derived && w.id !== e.node.lex.id);
+        if (!same.length) continue;
+        e.node.lex = { kind: "word", id: pick(r, same).id };
+      } else {
+        if (!e.dep || !["ag", "pt", "mod", "circ"].includes(e.dep.role)) continue;
+        e.dep.role = pick(r, ["ag", "pt", "mod", "circ"].filter((x) => x !== e.dep.role));
+      }
+      const out = serialize(t);
+      if (out !== text && readable(out) && read(out) !== read(text)) return { text: out, addr: e.addr };
+    }
+    return null;
+  }
+  function whatSaid(seed) {
+    const r = rng2(seed);
+    const s = pick(r, RIDDLE_SAMPLES);
+    const right = read(s.text);
+    const opts = /* @__PURE__ */ new Set([right]);
+    for (let k = 0; k < 40 && opts.size < 4; k++) {
+      const m = mutate(s.text, r);
+      if (m) opts.add(read(m.text));
+    }
+    const options = shuffle(r, [...opts]);
+    return { kind: "what", text: s.text, title: s.title, options, answer: options.indexOf(right) };
+  }
+  function draw(seed) {
+    const r = rng2(seed);
+    const s = pick(r, RIDDLE_SAMPLES);
+    return { kind: "draw", target: read(s.text), title: s.title, example: s.text };
+  }
+  var solvesDraw = (riddle, text) => {
+    try {
+      return read(text) === riddle.target;
+    } catch (e) {
+      return false;
+    }
+  };
+  function slip(seed) {
+    const r = rng2(seed);
+    for (let k = 0; k < 30; k++) {
+      const s = pick(r, RIDDLE_SAMPLES);
+      const m = mutate(s.text, r);
+      if (!m) continue;
+      const a = find(parse(s.text), m.addr), b = find(parse(m.text), m.addr);
+      if (!a || !b || a.dep && b.dep && a.dep.role !== b.dep.role) continue;
+      return { kind: "slip", said: read(s.text), right: s.text, text: m.text, addr: m.addr, title: s.title };
+    }
+    return null;
+  }
+  function distinguish(seed) {
+    const r = rng2(seed);
+    const kinds = [
+      () => {
+        const w = pick(r, ["fly", "run", "see", "sing"]);
+        const [a, b] = pick(r, [["pot", "opt"], ["re", "pot"], ["opt", "dub"]]);
+        return { a: `${w}.${a}`, b: `${w}.${b}`, ask: `Где ${b === "opt" ? "оптатив" : b === "pot" ? "потенциалис" : "дубитатив"}?`, answer: 1, note: "модальность — доля предела хромы: читается в сравнении" };
+      },
+      () => {
+        const [a, b] = pick(r, [["pst", "now"], ["now", "fut"], ["pst", "fut"]]);
+        const nm = { pst: "прошедшее", now: "настоящее", fut: "будущее" };
+        return { a: `go.${a}`, b: `go.${b}`, ask: `Где ${nm[b]}?`, answer: 1, note: "время — тон фиолетовой полосы: к синему — прошедшее, к пурпурному — будущее" };
+      },
+      () => {
+        const w = pick(r, ["thing", "quality", "place", "message"]);
+        const [a, b] = pick(r, [["abs", "neu"], ["neu", "con"]]);
+        return { a: `${w}.${a}`, b: `${w}.${b}`, ask: b === "con" ? "Где вещественное?" : "Где обычное (не отвлечённое)?", answer: 1, note: "абстрактность — светлота тела" };
+      }
+    ];
+    const x = pick(r, kinds)();
+    if (r() < 0.5) return { kind: "dist", a: x.b, b: x.a, ask: x.ask, answer: 0, note: x.note };
+    return { kind: "dist", ...x };
+  }
+
+  // src/ui/modes2.js
+  var el3 = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  var withFrame = (text, patch) => {
+    const t = parse(text);
+    setFrame(t, { dia: void 0, reg: void 0, ...patch });
+    return serialize(t);
+  };
+  function renderDialects(host, ctx) {
+    host.innerHTML = "";
+    const box = el3("div", "doc-page");
+    box.append(el3("h2", null, "Диалекты и регистры"));
+    box.append(el3("p", "hint", "Диалект — выговор, а не смысл: он двигает тон только внутри сектора корня (не дальше трети пути к краю), ширину связок и стилизацию силуэтов. Светлоту, хрому, кромку, фактуру и размер не трогает — подстрочник у всех листов один. Запись: ⟦dia: north⟧, ⟦reg: poetic⟧."));
+    const base2 = ctx.text.replace(/^⟦[^⟧]*⟧\n?/, "");
+    const P2 = processText(base2);
+    if (P2.errors.length) {
+      box.append(el3("p", "perr", P2.errors.join("; ")));
+      host.append(box);
+      return;
+    }
+    const g = el3("div", "dialects");
+    const variants = [[null, "обычный"], ...Object.entries(DIALECTS).map(([k, v]) => [{ dia: k }, v.name]), ...Object.entries(STYLES).map(([k, v]) => [{ reg: k }, v + " регистр"])];
+    for (const [patch, name2] of variants) {
+      const text = patch ? withFrame(base2, patch) : base2;
+      const c = el3("div", "eyecard");
+      c.append(el3("b", null, name2));
+      c.append(sheetCanvas(text, 420, 260, { maxK: 1, autoH: true, maxH: 340 }));
+      const same = processText(text).interlinear === P2.interlinear;
+      c.append(el3("p", "small " + (same ? "v-ok" : "v-n"), same ? "подстрочник тот же" : "подстрочник изменился!"));
+      const b = el3("button", "mini", "на холст");
+      b.onclick = () => ctx.toCanvas(text, true);
+      c.append(b);
+      g.append(c);
+    }
+    box.append(g);
+    box.append(el3("h3", null, "Правило 1.0 буквально: какие прочтения переворачиваются"));
+    box.append(el3("p", "hint", "В 1.0 диалекты и регистры меняли грамматические каналы: у северного «больше резких границ» значило бы перфектив, у формального «приглушённые тона» — оптатив. Вот что стало бы с этим листом."));
+    const lg = el3("div", "dialects");
+    for (const [k, v] of Object.entries(LITERAL)) {
+      const r = literal10(base2, k);
+      const c = el3("div", "eyecard");
+      c.append(el3("b", null, v.name));
+      c.append(sheetCanvas(r.text, 420, 260, { maxK: 1, autoH: true, maxH: 340 }));
+      const bl = r.before.trim().split("\n"), al = r.after.trim().split("\n");
+      const t = el3("table", "flip");
+      const hd = el3("tr");
+      hd.append(el3("th", null, "было"), el3("th", null, "стало"));
+      t.append(hd);
+      bl.forEach((line2, i) => {
+        const tr = el3("tr", line2 !== al[i] ? "changed" : "");
+        tr.append(el3("td", null, line2), el3("td", null, al[i] || ""));
+        t.append(tr);
+      });
+      c.append(el3("p", "small", r.changed ? `перевернулось полей: ${r.changed}` : "на этом листе прочтения не меняются"), t);
+      lg.append(c);
+    }
+    box.append(lg);
+    host.append(box);
+  }
+  function renderRiddles(host, ctx) {
+    host.innerHTML = "";
+    const box = el3("div", "doc-page");
+    box.append(el3("h2", null, "Загадки"));
+    box.append(el3("p", "hint", "Все загадки проверяются чтением: верно любое изделие, которое читается так же. Это и упражнение, и честное напоминание, что язык требует глаза."));
+    const grid = el3("div", "riddles");
+    let seed = Date.now() % 1e5 + 1;
+    const card = (title, render) => {
+      const c = el3("div", "eyecard rcard");
+      const head = el3("div", "rhead");
+      head.append(el3("b", null, title));
+      const nb = el3("button", "mini", "другая");
+      head.append(nb);
+      const body = el3("div");
+      c.append(head, body);
+      const go = () => {
+        body.innerHTML = "";
+        render(body, seed++);
+      };
+      nb.onclick = go;
+      go();
+      return c;
+    };
+    grid.append(card("Что сказано?", (b, s) => {
+      const r = whatSaid(s);
+      b.append(sheetCanvas(r.text, 440, 220, { maxK: 1 }));
+      const opts = el3("div", "ropts");
+      r.options.forEach((o, i) => {
+        const bt = el3("button", null, o.trim().replace(/\n\s*/g, " · "));
+        bt.onclick = () => {
+          bt.classList.add(i === r.answer ? "right" : "wrong");
+          if (i !== r.answer) opts.children[r.answer].classList.add("right");
+        };
+        opts.append(bt);
+      });
+      b.append(opts);
+    }));
+    grid.append(card("Нарисуйте", (b, s) => {
+      const r = draw(s);
+      b.append(el3("p", "tr big", r.target.trim().replace(/\n\s*/g, " · ")));
+      b.append(el3("p", "hint", "Соберите на холсте лист с этим подстрочником. Подойдёт любой — с другим порядком признаков, другими связками, лишь бы читался так же."));
+      const go = el3("button", "mini", "решать на холсте");
+      go.dataset.example = r.example;
+      go.onclick = () => ctx.startDraw(r);
+      b.append(go);
+    }));
+    grid.append(card("Найдите оговорку", (b, s) => {
+      const r = slip(s);
+      b.append(el3("p", "tr", "Сказать хотели: " + r.said.trim().replace(/\n\s*/g, " · ")));
+      b.append(el3("p", "hint", "Одно поле нарисовано с ошибкой. Щёлкните по нему."));
+      const c = sheetCanvas(r.text, 440, 240, { maxK: 1 });
+      c.dataset.answer = r.addr;
+      const v = el3("p", "verdict");
+      c.style.cursor = "pointer";
+      c.onclick = (ev) => {
+        const hit2 = c.hitAt(ev);
+        if (!hit2) return;
+        const ok = hit2 === r.addr;
+        v.textContent = ok ? "Верно: оговорка здесь." : "Нет, это поле нарисовано верно.";
+        v.className = "verdict " + (ok ? "right" : "wrong");
+        if (ok) {
+          const sh = el3("p", "small mono", "верно было бы: " + r.right);
+          b.append(sh);
+        }
+      };
+      b.append(c, v);
+    }));
+    grid.append(card("Различите", (b, s) => {
+      const r = distinguish(s);
+      b.append(el3("p", "tr big", r.ask));
+      const row = el3("div", "dist");
+      [r.a, r.b].forEach((t, i) => {
+        const bt = el3("button", "distbtn");
+        bt.append(swatch(t, 120, { zoom: 1.05 }));
+        bt.onclick = () => {
+          bt.classList.add(i === r.answer ? "right" : "wrong");
+          row.children[r.answer].classList.add("right");
+          note.textContent = r.note;
+        };
+        row.append(bt);
+      });
+      const note = el3("p", "small");
+      b.append(row, note);
+    }));
+    box.append(grid);
+    host.append(box);
+  }
+
+  // src/ui/export.js
+  function download(blob2, name2) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob2);
+    a.download = name2;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4e3);
+  }
+  function canvasFor(R, L, scale = 2, margin = 40) {
+    const W = Math.ceil((L.bbox.x1 - L.bbox.x0 + 2 * margin) * scale), H = Math.ceil((L.bbox.y1 - L.bbox.y0 + 2 * margin) * scale);
+    const c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    return { c, view: fit(L, W, H, margin * scale) };
+  }
+  function exportPng(R, opt = {}) {
+    const L = layout(R);
+    const { c, view } = canvasFor(R, L);
+    drawSheet(c.getContext("2d"), R, L, { still: true, view, theme: opt.theme, cache: spriteCache() });
+    return new Promise((res) => c.toBlob((b) => {
+      if (!opt.noDownload) download(b, "chromalangva.png");
+      res(b);
+    }, "image/png"));
+  }
+  function schemaSvg(R, opt = {}) {
+    const L = layout(R);
+    const hex = palette(null);
+    const eng = opt.theme === "engraving";
+    const ink = eng ? "#1a1410" : "#d8d6cc";
+    const m = 30, x0 = L.bbox.x0 - m, y0 = L.bbox.y0 - m, W = L.bbox.x1 - L.bbox.x0 + 2 * m, H = L.bbox.y1 - L.bbox.y0 + 2 * m;
+    const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+    const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${W.toFixed(1)} ${H.toFixed(1)}" width="${Math.round(W)}" height="${Math.round(H)}" font-family="PT Sans, sans-serif">`];
+    out.push(`<rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="${eng ? "#f4efe2" : hex(sheetLch())}"/>`);
+    for (const f of L.frames) out.push(`<rect x="${f.x0}" y="${f.y0}" width="${f.x1 - f.x0}" height="${f.y1 - f.y0}" rx="10" fill="none" stroke="${ink}" stroke-width="1.2"${f.register === "eg" ? ' stroke-dasharray="6 5"' : ""}/>`);
+    for (const s of L.seams) out.push(`<line x1="${s.x0}" y1="${s.y0}" x2="${s.x1}" y2="${s.y1}" stroke="${ink}" stroke-width="1.6"/>`);
+    const byId = new Map(R.fields.map((f) => [f.id, f]));
+    for (const l of L.links) {
+      const a = byId.get(l.from);
+      const col = eng ? ink : a && a.body ? hex(a.body) : ink;
+      const dash = l.type === "bridge" ? ' stroke-dasharray="2 6" stroke-linecap="round"' : l.role === "alt" ? ' stroke-dasharray="8 6"' : "";
+      out.push(`<line x1="${l.x1.toFixed(1)}" y1="${l.y1.toFixed(1)}" x2="${l.x2.toFixed(1)}" y2="${l.y2.toFixed(1)}" stroke="${col}" stroke-width="${l.type === "spiral" ? 2 : 4}"${dash}/>`);
+      const mx = (l.x1 + l.x2) / 2, my = (l.y1 + l.y2) / 2;
+      const label = (ROLE_GLOSS[l.role] || "") + (l.relWord ? " [" + lemma(l.relWord).replace(/\./g, " ") + "]" : "");
+      if (label) out.push(`<text x="${mx.toFixed(1)}" y="${(my - 6).toFixed(1)}" font-size="10" text-anchor="middle" fill="${ink}">${esc(label)}</text>`);
+    }
+    for (const f of R.fields) {
+      const p = L.fields[f.id];
+      const fill = eng ? "#fbf7ee" : f.body ? hex(f.body) : f.lch ? hex(f.lch) : "none";
+      const sw = f.core ? 2.4 : 1.2;
+      if (p.hw > p.hh * 1.3) out.push(`<rect x="${(p.x - p.hw).toFixed(1)}" y="${(p.y - p.hh).toFixed(1)}" width="${(2 * p.hw).toFixed(1)}" height="${(2 * p.hh).toFixed(1)}" rx="${p.hh.toFixed(1)}" fill="${fill}" stroke="${ink}" stroke-width="${sw}"/>`);
+      else out.push(`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(p.r * 0.9).toFixed(1)}" fill="${fill}" stroke="${ink}" stroke-width="${sw}"${f.gap ? ' stroke-dasharray="4 4"' : ""}/>`);
+      const name2 = f.word ? lemma(f.word).replace(/\./g, " ") : f.numeral ? String(f.numeral.value) : f.carrier ? f.carrier.text : f.gap ? "?" : f.swatch ? "=" + f.swatch : "";
+      out.push(`<text x="${p.x.toFixed(1)}" y="${(p.y + p.hh + 13).toFixed(1)}" font-size="11" text-anchor="middle" fill="${ink}">${esc(name2)}</text>`);
+    }
+    for (const o of L.ops) out.push(`<circle cx="${o.x}" cy="${o.y}" r="${o.r}" fill="${o.illoc === "ver" ? "none" : hex([o.tone.L, 0, 0])}" stroke="${hex([o.tone.L, 0, 0])}" stroke-width="${o.illoc === "ver" ? 5 : 1}"/>`);
+    out.push("</svg>");
+    const svg = out.join("\n");
+    if (!opt.noDownload) download(new Blob([svg], { type: "image/svg+xml" }), "chromalangva-schema.svg");
+    return svg;
+  }
+  function exportWebm(R, opt = {}) {
+    const L = layout(R);
+    const { c, view } = canvasFor(R, L, 1.5);
+    c.style.position = "fixed";
+    c.style.left = "-99999px";
+    document.body.append(c);
+    const ctx = c.getContext("2d");
+    const cache2 = spriteCache();
+    const seconds = opt.seconds || 4;
+    const stream = c.captureStream(30);
+    const type = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+    if (!type) {
+      c.remove();
+      return Promise.reject(new Error("запись видео в этом браузере недоступна"));
+    }
+    const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 4e6 });
+    const chunks = [];
+    rec.ondataavailable = (e) => {
+      if (e.data.size) chunks.push(e.data);
+    };
+    return new Promise((res) => {
+      const t0 = performance.now();
+      rec.onstop = () => {
+        c.remove();
+        const b = new Blob(chunks, { type: "video/webm" });
+        if (!opt.noDownload) download(b, "chromalangva.webm");
+        res(b);
+      };
+      rec.start(250);
+      const frame2 = () => {
+        const t = (performance.now() - t0) / 1e3;
+        drawSheet(ctx, R, L, { view, t, cache: cache2, theme: opt.theme === "engraving" ? "night" : opt.theme });
+        if (t < seconds) requestAnimationFrame(frame2);
+        else rec.stop();
+      };
+      frame2();
+    });
+  }
+
   // src/ui/main.js
   var $ = (id) => document.getElementById(id);
   var P = null;
@@ -5161,7 +6272,7 @@ ${x.b}`, true);
       return addLine(t, fieldFrom(item));
     });
   }
-  function pick(item) {
+  function pick2(item) {
     const sel = state.sel;
     if (typeof sel === "string") return place(item, { kind: "onto", addr: sel });
     if (sel && sel.seam != null) return place(item, { kind: "seam", index: sel.seam });
@@ -5209,13 +6320,14 @@ ${x.b}`, true);
       motion: () => state.motion,
       schema: () => state.schema,
       selected: () => state.sel,
+      theme: () => state.theme,
       select: (a) => select(a),
       dragging: () => dragItem,
       drop: (item, tg) => place(item, tg),
       moveField,
       cycleLink
     });
-    createTray($("tray"), { pick, dragStart: (it) => {
+    createTray($("tray"), { pick: pick2, dragStart: (it) => {
       dragItem = it;
     }, dragEnd: () => {
       dragItem = null;
@@ -5231,7 +6343,9 @@ ${x.b}`, true);
       },
       undo,
       redo,
-      png: () => savePng(),
+      png: () => exportPng(P.realized, { theme: state.theme }),
+      svg: () => schemaSvg(P.realized, { theme: state.theme }),
+      webm: () => exportWebm(P.realized, { theme: state.theme }).catch((e) => passport.error(e.message)),
       layout: () => sheet.layoutInfo().L,
       focusField: (id) => {
         const f = P.realized.fields.find((x) => x.id === id);
@@ -5263,21 +6377,53 @@ ${x.b}`, true);
     tog("schemaBtn", "schema");
     tog("motionBtn", "motion");
     $("helpBtn").onclick = () => $("help").toggleAttribute("hidden");
+    const applyTheme = () => {
+      document.body.classList.toggle("theme-engraving", state.theme === "engraving");
+      document.body.classList.toggle("theme-night", state.theme !== "engraving");
+      $("themeBtn").textContent = state.theme === "engraving" ? "☾ ночь" : "✒ гравюра";
+      try {
+        localStorage.setItem("chromalangva.theme", state.theme);
+      } catch (e) {
+      }
+    };
+    try {
+      const t = localStorage.getItem("chromalangva.theme");
+      if (t) state.theme = t;
+    } catch (e) {
+    }
+    applyTheme();
+    $("themeBtn").onclick = () => {
+      state.theme = state.theme === "engraving" ? "night" : "engraving";
+      applyTheme();
+      createTray($("tray"), { pick: pick2, dragStart: (it) => {
+        dragItem = it;
+      }, dragEnd: () => {
+        dragItem = null;
+      } });
+      setView("theme", state.theme);
+      if (mode !== "canvas") setMode(mode);
+    };
     let mode = "canvas";
-    const MODE_EL = { canvas: "canvas", dict: "dict", deriv: "deriv", samples: "samplesMode", neutral: "neutral", eyes: "eyes" };
+    const MODE_EL = { canvas: "canvas", dict: "dict", deriv: "deriv", samples: "samplesMode", neutral: "neutral", eyes: "eyes", dialects: "dialects", riddles: "riddles" };
+    let riddle = null;
     const mctx = (extra = {}) => ({
       text: state.text,
       ...extra,
       toCanvas: (x, isText) => {
         setMode("canvas");
         if (isText) commit(processText(x).canonical, { sel: null, why: "load" });
-        else pick(/^[a-z_]+$/.test(x) ? { id: x } : { id: x, text: x });
+        else pick2(/^[a-z_]+$/.test(x) ? { id: x } : { id: x, text: x });
       },
       toDeriv: (id) => setMode("deriv", { word: id }),
       toDict: (ids) => setMode("dict", { only: ids }),
       toEyes: (text) => {
         commit(processText(text).canonical, { sel: null, why: "load" });
         setMode("eyes");
+      },
+      startDraw: (r) => {
+        riddle = r;
+        setMode("canvas");
+        commit("_", { sel: "0.0", why: "load" });
       }
     });
     function setMode(m, extra) {
@@ -5290,6 +6436,8 @@ ${x.b}`, true);
       if (m === "samples") renderSamples($("samplesMode"), c);
       if (m === "neutral") renderNeutral($("neutral"), c);
       if (m === "eyes") renderEyes($("eyes"), c);
+      if (m === "dialects") renderDialects($("dialects"), c);
+      if (m === "riddles") renderRiddles($("riddles"), c);
       if (m === "canvas") {
         sheet.refit();
         sheet.draw();
@@ -5304,9 +6452,28 @@ ${x.b}`, true);
       }
       if (why !== "select" && why !== "view") sheet.update(P);
       else sheet.draw();
+      if (why === "view") renderInspector($("inspector"), { text: state.text, sel: state.sel, act });
       passport.show(P, state.text, { keepRecord: why === "typed" });
       renderInspector($("inspector"), { text: state.text, sel: state.sel, act });
       if (mode === "eyes" && why !== "select" && why !== "view") renderEyes($("eyes"), mctx());
+      const rb = $("riddleBar");
+      if (riddle) {
+        const ok = solvesDraw(riddle, state.text);
+        rb.hidden = false;
+        rb.className = "riddle-bar" + (ok ? " solved" : "");
+        rb.innerHTML = "";
+        const t = document.createElement("span");
+        t.textContent = (ok ? "✓ Верно! Лист читается: " : "Нарисуйте: ") + riddle.target.trim().replace(/\n\s*/g, " · ");
+        const x = document.createElement("button");
+        x.className = "mini";
+        x.textContent = ok ? "закрыть" : "сдаться";
+        x.onclick = () => {
+          if (!ok) commit(processText(riddle.example).canonical, { sel: null, why: "load" });
+          riddle = null;
+          rb.hidden = true;
+        };
+        rb.append(t, x);
+      } else rb.hidden = true;
     }
     onChange(refresh);
     document.addEventListener("keydown", (ev) => {
@@ -5333,23 +6500,7 @@ ${x.b}`, true);
     const start = h != null && !processText(h).errors.length ? processText(h).canonical : processText(SAMPLES.find((s) => s.id === "ex3").text).canonical;
     commit(start, { sel: null, why: "load", noHistory: true });
     refresh("load");
-    function savePng() {
-      const R = P.realized, L = layout(R);
-      const W = Math.ceil(L.bbox.x1 - L.bbox.x0 + 80) * 2, H = Math.ceil(L.bbox.y1 - L.bbox.y0 + 80) * 2;
-      const c = document.createElement("canvas");
-      c.width = W;
-      c.height = H;
-      const v = fit(L, W, H, 40);
-      drawSheet(c.getContext("2d"), R, L, { still: true, view: v });
-      c.toBlob((b) => {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(b);
-        a.download = "chromalangva.png";
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 2e3);
-      });
-    }
-    window.__chroma = { state, sheet, act, place, pick, moveField, cycleLink, serialize, setMode: (m, x) => setMode(m, x) };
+    window.__chroma = { state, sheet, act, place, pick: pick2, moveField, cycleLink, serialize, setMode: (m, x) => setMode(m, x), exportPng, schemaSvg, exportWebm, P: () => P };
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
