@@ -55,6 +55,8 @@ export const GALLERIES = {
   'layers-derivation': (c) => grid(c, [{ id: 0, label: 'слои' }, { id: 1, label: 'правила' }, { id: 2, label: 'время, отриц.' }],
     [0, 1, 2, 3, 4, 5].map((k) => ({ id: k, label: '' + k })),
     (r, c2) => [['water', 'star', 'always', 'house&stone', 'house&[from]stone', 'sun'], ['friend+ant', 'song+abstr', 'run+agent', 'see+instr', 'tree+dim', 'tree+aug'], ['go.pst', 'go.now', 'go.fut', 'go.pst+', 'go.fut+', 'go.neg']][r.id][c2.id]),
+  'essence': (c) => grid(c, [{ id: '', label: 'обычное' }, { id: '.rpv', label: 'представляемое' }], L(SIL_IDS), (r, s) => FORMULA('blu', s.id) + r.id),
+  'tense-person': (c) => grid(c, [{ id: 0, label: 'время' }, { id: 1, label: 'лицо' }], [0, 1, 2, 3, 4, 5].map((k) => ({ id: k, label: '' + k })), (r, c2) => [['go', 'go.pst', 'go.now', 'go.fut', 'go.pst+', 'go.fut+'], ['#(blu.cir)', '#(blu.cir).p1', '#(blu.cir).p2', '#(blu.cir).p3', '#(blu.cir).pl.fused.incl', '#(blu.cir).pl.fused.excl']][r.id][c2.id]),
   'numerals': (c) => grid(c, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => ({ id: k, label: k * 10 + '…' })), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => ({ id: k, label: '' + k })), (r, c2) => String(r.id * 10 + c2.id), { cell: 84, left: 50 }),
   'numerals-big': (c) => grid(c, [{ id: 0, label: '' }], L(['100', '365', '2026', '10000', '1000000']), (r, c2) => c2.id, { cell: 260, left: 10 }),
   'misc': (c) => grid(c, [{ id: 0, label: '' }], L(['_', '=red', '"Вена"@place', '"Ио"@being', 'xyz']), (r, c2) => c2.id, { cell: 120, left: 10 }),

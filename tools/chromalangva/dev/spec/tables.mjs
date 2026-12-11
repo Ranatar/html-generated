@@ -52,5 +52,36 @@ T.derived=['| Запись | Слово | Правило | Формула | По
  T.csv_merge=['| Сливаются в облике | Общие корень и силуэт |','|---|---|',...csv.map(v=>`| ${v.map(w=>w.ru.split(',')[0]+' (`'+w.id+'`)').join(' · ')} | \`${v[0].body.root}.${v[0].sil}\` |`)].join('\n');
  T.spec_counts=`суть: ${cte.length} групп, ${cte.reduce((a,v)=>a+v.length,0)} слов; облик: ${csv.length} групп, ${csv.reduce((a,v)=>a+v.length,0)} слов`;}
 T.counts=`${ALL.length} статей: ${ALL.filter(w=>!/^[A-Z]/.test(w.f)&&!w.f.includes('&')).length} простых, ${ALL.filter(w=>/^[A-Z]/.test(w.f)||w.f.includes('&')).length} производных и сращений`;
+// 2.4: опознание поодиночке — каналы против порога 0,10
+{
+  const { deltaE, oklchToOklab } = await import('../../src/core/color.js');
+  const P = await import('../../src/data/phonology.js');
+  const N = await import('../../src/core/neutralize.js');
+  const R = P.ROOTS.map((r) => r.id);
+  const f = (d) => d.toFixed(3).replace('.', ',');
+  const mk = (d) => (d >= 0.1 ? 'опознаётся' : d >= 0.04 ? 'только рядом' : d >= 0.02 ? 'спорно' : 'нет');
+  const pairs = (row) => R.map((a, i) => ({ a, b: R[(i + 1) % 8], d: deltaE(P.bodyLab(a, 1, row, 're'), P.bodyLab(R[(i + 1) % 8], 1, row, 're')) }));
+  const worst = (row) => pairs(row).filter((x) => x.d < 0.1).map((x) => `${P.ROOTS.find((r) => r.id === x.a).name}–${P.ROOTS.find((r) => r.id === x.b).name} ${f(x.d)}`).join('; ') || '—';
+  const t = [1, 2, 3].map((st) => P.layerLab('vio', st));
+  const b = P.bodyLch('blu', 1, 'neu', 're');
+  const zone = deltaE(oklchToOklab(b), oklchToOklab([b[0], b[1] * 0.12, b[2]]));
+  const modMin = Math.min(...R.flatMap((r) => N.modalitySteps(r, 'neu')));
+  const ach = P.ACHRO.map((a) => a.L).sort((x, y) => y - x);
+  const achMin = Math.min(...ach.slice(1).map((v, i) => ach[i] - v));
+  const rows = [
+    ['категория, средняя строка, реалис', Math.min(...pairs('neu').map((x) => x.d)), 'ниже порога: ' + worst('neu'), 'камертон: тела-прототипы трёх строк'],
+    ['категория, отвлечённая строка', Math.min(...pairs('abs').map((x) => x.d)), 'ниже порога: ' + worst('abs'), 'камертон'],
+    ['категория, вещественная строка', Math.min(...pairs('con').map((x) => x.d)), 'ниже порога: ' + worst('con'), 'камертон'],
+    ['строка (светлота тела)', P.ROWS.abs - P.ROWS.neu, 'ΔL между строками', '—'],
+    ['модальность, соседние ступени', modMin, 'регистровая (§3.3)', 'камертон, сравнение'],
+    ['время: прошедшее ↔ настоящее', deltaE(t[1], t[0]), 'тон полосы', 'наклон полосы ±22°'],
+    ['время: настоящее ↔ будущее', deltaE(t[0], t[2]), 'тон полосы', 'наклон полосы ±22°'],
+    ['время: прошедшее ↔ будущее', deltaE(t[1], t[2]), 'тон полосы', 'наклон в разные стороны'],
+    ['слои разных корней', N.layerMinDistance(), 'наименьшее', '—'],
+    ['лицо: зона и вне зоны', zone, 'зоны с чёткой границей', 'форма зоны'],
+    ['ахроматические ступени, соседние', achMin, 'по светлоте', 'линейка под оператором (§1.5)'],
+  ];
+  T.identify = ['| Канал | ΔE | Опознание поодиночке | Что ниже порога | Двойник |', '|---|---|---|---|---|', ...rows.map(([n, d, note, dbl]) => `| ${n} | ${f(d)} | ${mk(d)} | ${note} | ${dbl} |`)].join('\n');
+}
 export default T;
 

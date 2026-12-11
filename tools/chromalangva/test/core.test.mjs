@@ -11,7 +11,7 @@ import { TAGS, ROLES, GRADES } from '../src/core/parse.js';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('образцы §9 разбираются и проходят проверку', () => {
-  assert.equal(SAMPLES.length, 37);
+  assert.equal(SAMPLES.length, 44);
   for (const s of SAMPLES) {
     const r = processText(s.text);
     assert.deepEqual(r.errors, [], s.id);

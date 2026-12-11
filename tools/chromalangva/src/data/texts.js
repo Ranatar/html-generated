@@ -217,6 +217,48 @@ export const SAMPLES = [
     "translation": "Мы пели вместе с друзьями после заката."
   },
   {
+    "id": "ex29",
+    "title": "Представляемое: «Мы построим дом",
+    "text": "build.fut { ag: we ; pt: house.rpv }",
+    "translation": "Мы построим дом (которого пока нет)."
+  },
+  {
+    "id": "ex30",
+    "title": "Фокус: «Это лису я видел",
+    "text": "see.pf.pst { ag: i ; pt: fox.def.foc }",
+    "translation": "Это лису я видел."
+  },
+  {
+    "id": "ex31a",
+    "title": "Касание: «Человек, который видел птицу, говорит» — «Я бегу и боюсь",
+    "text": "speak.ipf.now { ag: man.def$a { rel: @(see.pf.pst { ag: $a ; pt: bird }) } }",
+    "translation": "Человек, который видел птицу, говорит."
+  },
+  {
+    "id": "ex31b",
+    "title": "Касание: «Человек, который видел птицу, говорит» — «Я бегу и боюсь",
+    "text": "run.ipf.now { ag: i$a } | fear.ipf.now { ag: $a }",
+    "translation": "Я бегу и боюсь."
+  },
+  {
+    "id": "ex32",
+    "title": "Восхождение души",
+    "text": "rise.prog.now { ag: life.def ; circ[from]: death ; circ[to]: law { mod: always } ; mod: slow }",
+    "translation": "Жизнь медленно восходит от смерти к вечному закону. (У Камены: «Живая душа, умеряясь, восходит от смерти к вечному закону».)"
+  },
+  {
+    "id": "ex33",
+    "title": "Помню",
+    "text": "be.neg.now { ag: you$t } | think.ipf.iter.now { ag: i ; pt: memory ; circ[about]: $t }",
+    "translation": "Тебя нет"
+  },
+  {
+    "id": "ex34",
+    "title": "Вечное возвращение",
+    "text": "grow.hab { circ[from]: memory }\n/\nbe.hab { ag: law ; circ[from]: grow+abstr }\n/\nbe.hab { ag: begin+abstr ; circ[from]: law }\n/\nbe.hab { ag: memory ; circ[from]: begin+abstr ; mod: again }",
+    "translation": "Из памяти"
+  },
+  {
     "id": "forest-morning",
     "title": "Утро в лесу",
     "text": "⟦tune⟧\nrise.pf.pst { ag: sun.def ; mod: slow ; circ[over]: forest.def { mod: old } }\n/\nbegin.pf.pst { ag: bird.pl.def ; pt: @(sing.ipf { pt: song.pl { mod: own ; mod: morning } }) }\n/\nrun.pf.pst { ag: fox.def { mod: small } ; circ[from]: burrow.def }\n| stop.pf.pst { ag: fox.tr }\n/\nhear.pf.pst { ag: fox.tr ; pt: rustle }\n/\nfear.pf.pst { ag: fox.tr }\n⟨but⟩\nsee.pf.pst { ag: fox.tr ; circ: then ; pt: @(be.ipf.now { ag: thing.tr ; pt: leaf { mod: quality ; rel: @(fall.ipf) } }) }\n/\nsigh.pf.pst { ag: fox.tr ; mod: relief }\n| run.ipf.pst { ag: fox.tr ; circ: then ; circ[purpose]: @(search.ipf { pt: food }) }",

@@ -93,7 +93,7 @@ function word(ctx, fd, box) {
   const parts = [{ w: fd.word, body: fd.body, layers: fd.layers }, ...(fd.fused || []).map((p) => ({ w: p.word, body: p.body, layers: p.layers }))];
   const n = parts.length;
   const xs = parts.map((_, i) => (n === 1 ? 0 : -box.hw + r + i * 1.3 * r));
-  const polys = parts.map((p, i) => shift(fd.spec === 'cte' ? blob(r, fd.id + ':' + i) : silhouette(p.w.sil, r), xs[i], 0));
+  const polys = parts.map((p, i) => shift(fd.spec === 'cte' ? blob(r, fd.id + ':' + i) : silhouette(p.w.sil, r, null, fd.ess === 'rpv'), xs[i], 0));
   const red = fd.word.body.root === 'red';
   ctx.strokeStyle = INK; ctx.fillStyle = INK; ctx.lineJoin = 'round';
   // ореолы: белый — тонкий двойной контур, чёрный — широкое кольцо
@@ -140,10 +140,10 @@ function word(ctx, fd, box) {
     // лицо — сгустки точек там, где хрома сгущена
     if (fd.person && fd.person !== 'p3') {
       const rnd = rng(fd.id + 'p');
-      for (let k = 0; k < 220; k++) {
+      for (let k = 0; k < 700; k++) {
         const x = (rnd() * 2 - 1) * r, y = (rnd() * 2 - 1) * r, d = Math.hypot(x, y) / r;
-        const w = fd.person === 'p1' ? 1 - d : fd.person === 'p2' ? (y / r + 1) / 2 : fd.person === 'incl' ? Math.max(1 - d * 1.6, (y / r + 1) / 2) : Math.max(...[[-0.38, -0.3], [0.4, -0.18], [-0.05, 0.42]].map(([a, b]) => 1 - Math.hypot(x / r - a, y / r - b) * 2.4));
-        if (rnd() < w * w) { ctx.beginPath(); ctx.arc(xs[i] + x, y, 0.9, 0, Math.PI * 2); ctx.fill(); }
+        const zone = fd.person === 'p1' ? d < 0.5 : fd.person === 'p2' ? y > 0.1 * r : fd.person === 'incl' ? Math.hypot(x, y + 0.12 * r) < 0.38 * r || y > 0.5 * r : [[-0.4, -0.3], [0.4, -0.2], [-0.02, 0.42]].some(([a, b]) => Math.hypot(x / r - a, y / r - b) < 0.26);
+        if (zone) { ctx.beginPath(); ctx.arc(xs[i] + x, y, 1.1, 0, Math.PI * 2); ctx.fill(); }
       }
     }
     // фактура
@@ -186,10 +186,12 @@ function word(ctx, fd, box) {
     // время: полоса фиолетовой штриховкой, наклон — ступень
     if (fd.tense) {
       const w = fd.tense.remote ? 0.52 * r : 0.22 * r;
-      ctx.save(); ctx.beginPath(); ctx.rect(xs[i] - w / 2, -r, w, 2 * r); ctx.fillStyle = PAPER; ctx.fill(); ctx.clip();
-      hatch(ctx, r, { root: 'vio', step: fd.tense.step, row: 'con', cx: xs[i] });
+      const tilt = { 1: 0, 2: (-22 * Math.PI) / 180, 3: (22 * Math.PI) / 180 }[fd.tense.step];
+      ctx.save(); ctx.translate(xs[i], 0); ctx.rotate(tilt);
+      ctx.beginPath(); ctx.rect(-w / 2, -1.6 * r, w, 3.2 * r); ctx.fillStyle = PAPER; ctx.fill(); ctx.save(); ctx.clip();
+      ctx.rotate(-tilt); hatch(ctx, r * 1.6, { root: 'vio', step: fd.tense.step, row: 'con' }); ctx.restore();
+      ctx.lineWidth = 1; ctx.strokeRect(-w / 2, -1.6 * r, w, 3.2 * r);
       ctx.restore();
-      ctx.lineWidth = 1; ctx.strokeRect(xs[i] - w / 2, -r, w, 2 * r);
     }
     // способ явления
     if (fd.evid === 'rep') { ctx.fillStyle = PAPER; for (let y = -r; y < r; y += 9) for (let x = xs[i] - r; x < xs[i] + r; x += 9) ctx.fillRect(x + 2.5, y + 2.5, 3.6, 3.6); }

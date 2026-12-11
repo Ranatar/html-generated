@@ -95,10 +95,15 @@ export const CVD = {
   deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
   tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]],
 };
+// Тританопия (2.4): Brettel, Viénot, Mollon (1997), две полуплоскости; константы — эталонная
+// реализация DaltonLens (libDaltonLens), sRGB, конусы Смита — Покорни
+const TRITAN_A = [[1.01277, 0.13548, -0.14826], [-0.01243, 0.86812, 0.14431], [0.07589, 0.80500, 0.11911]];
+const TRITAN_B = [[0.93678, 0.18979, -0.12657], [0.06154, 0.81526, 0.12320], [-0.37562, 1.12767, 0.24796]];
+const TRITAN_SEP = [0.03901, -0.02788, -0.01113];
 export function simulateOklab(lab, kind) {
   if (!kind) return lab;
-  const m = CVD[kind];
   const rgb = oklabToLinRgb(lab).map((v) => Math.min(1, Math.max(0, v)));
+  const m = kind === 'tritan' ? (rgb[0] * TRITAN_SEP[0] + rgb[1] * TRITAN_SEP[1] + rgb[2] * TRITAN_SEP[2] >= 0 ? TRITAN_A : TRITAN_B) : CVD[kind];
   const out = m.map((row) => Math.min(1, Math.max(0, row[0] * rgb[0] + row[1] * rgb[1] + row[2] * rgb[2])));
   return linRgbToOklab(out);
 }

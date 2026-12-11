@@ -8,9 +8,12 @@ export const R0 = 46;                 // радиус поля неопреде�
 const GAP = 26;                       // зазор между полями
 const FRAME_PAD = 16;                 // поля рамки вложения
 const OP_R = 17;                      // радиус операторного поля
+const RULER = 12;                     // линейка девяти ступеней под оператором (§1.5)
 const FAN = (35 * Math.PI) / 180;     // веер одной роли
 const LINE_GAP = 46;                  // промежуток между строками (шов — посередине)
 const CLAUSE_GAP = 44;                // промежуток между сочинёнными ядрами (вертикальный шов)
+
+import { silhouette } from '../render/canvas/shapes.js';
 
 // Ось роли: угол в системе холста (y вниз), север — вверх
 export const ROLE_ANGLE = { ag: Math.PI, pt: 0, mod: -Math.PI / 2, circ: Math.PI / 2, rel: Math.PI / 4, caus: 0 };
@@ -80,9 +83,11 @@ function mergeGroup(into, g) {
 
 export function layout(R) {
   const byId = new Map(R.fields.map((f) => [f.id, f]));
+  const layoutBox = (f) => fieldBox(f);
   const kids = new Map();
+  const contacts = R.links.filter((l) => l.type === 'contact');
   for (const l of R.links) {
-    if (l.role === 'alt') continue;
+    if (l.role === 'alt' || l.type === 'contact') continue;
     if (!kids.has(l.from)) kids.set(l.from, []);
     kids.get(l.from).push(l);
   }
@@ -119,7 +124,10 @@ export function layout(R) {
         const spread = ls.length > 1 ? -FAN + (2 * FAN * k) / (ls.length - 1) : 0;
         const a = axis + spread;
         const child = frameByCore.has(l.to) && byId.get(l.to).frame !== fd.frame ? frameGroup(frameByCore.get(l.to)) : subtree(l.to, scale * 0.85);
-        place(g, child, l.to, a, box.r, childScale);
+        // касание: вложение, где участник — это голова или её зависимый, ставится вплотную к нему
+        if (contactPlace(g, child, (anchor) => { let d = Math.atan2(anchor.y, anchor.x) - axis; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) <= SECTOR_HALF - 0.02; })) return;
+        if (byId.get(l.to).focus) placeFocus(g, child, l.to, a, box.r, id);
+        else place(g, child, l.to, a, box.r, childScale);
       });
     }
     return g;
@@ -149,11 +157,12 @@ export function layout(R) {
         const w = ops.length * (OP_R * 2 + 10);
         if (q.x1 > c.x - w / 2 && q.x0 < c.x + w / 2) top = Math.min(top, q.y0);
       }
-      const y = top - 14 - OP_R;
+      const y = top - 14 - RULER - OP_R;
       ops.forEach((o, k) => {
         const ox = c.x + (k - (ops.length - 1) / 2) * (OP_R * 2 + 10);
         g.ops.push({ ...o, x: ox, y, r: OP_R });
         g.shapes.push({ x: ox, y, r: OP_R, op: true });
+        g.shapes.push({ x0: ox - OP_R - 4, x1: ox + OP_R + 4, y0: y + OP_R + 2, y1: y + OP_R + RULER, op: true });
       });
     }
     return g;
@@ -178,6 +187,71 @@ export function layout(R) {
     mergeGroup(g, child);
   }
 
+  // Фокус (2.4): зависимый заходит краем на голову и лежит поверх неё
+  function placeFocus(g, child, rootId, a, headR, headId) {
+    const root = child.pos.get(rootId);
+    shiftGroup(child, -root.x, -root.y);
+    const d = headR + root.r * 0.42;
+    for (const dev of [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6]) {
+      const aa = a + dev, dx = Math.cos(aa) * d, dy = Math.sin(aa) * d;
+      const moved = child.shapes.map((s) => moveShape(s, dx, dy));
+      if (!moved.some((s) => g.shapes.some((t) => t.id !== headId && hit(s, t, 8)))) { shiftGroup(child, dx, dy); mergeGroup(g, child); return; }
+    }
+    place(g, child, rootId, a, headR, 1);
+  }
+
+  // Касание (2.4): голова из группы child касается участника из группы g; участник — в секторе её роли
+  function contactPlace(g, child, okAnchor, stretch) {
+    const l = contacts.find((c) => child.pos.has(c.from) && g.pos.has(c.to));
+    if (!l) return false;
+    for (let step = 0; step <= (stretch ? 14 : 0); step++) {
+      if (step) {
+        // отодвинуть участника (с его зависимыми) от его головы, чтобы освободить место для касания
+        const F = g.pos.get(l.to), par = byId.get(l.to).parent, P = par && g.pos.get(par);
+        if (!P) return false;
+        const d = Math.hypot(F.x - P.x, F.y - P.y) || 1, ux = ((F.x - P.x) / d) * 12, uy = ((F.y - P.y) / d) * 12;
+        const ids = new Set([l.to]);
+        let grew = true;
+        while (grew) { grew = false; for (const k of R.links) if (k.type !== 'contact' && ids.has(k.from) && !ids.has(k.to)) { ids.add(k.to); grew = true; } }
+        for (const id of ids) { const p = g.pos.get(id); if (p) { p.x += ux; p.y += uy; } }
+        g.shapes = g.shapes.map((s) => (s.id && ids.has(s.id) ? moveShape(s, ux, uy) : s));
+      }
+      if (tryContact(g, child, okAnchor, l)) return true;
+    }
+    return false;
+  }
+  // Опорная функция силуэта: насколько контур поля выдаётся в направлении (ux, uy)
+  function support(id, ux, uy) {
+    const f = byId.get(id), p = layoutBox(f);
+    if (!f.word || f.spec === 'cte' || (f.fused && f.fused.length)) return p.r * 0.9;
+    let m = -Infinity;
+    for (const [x, y] of silhouette(f.word.sil, p.r, null, f.ess === 'rpv')) m = Math.max(m, x * ux + y * uy);
+    return m;
+  }
+  function tryContact(g, child, okAnchor, l) {
+    const H = child.pos.get(l.from), F = g.pos.get(l.to);
+    const base = (ROLE_ANGLE[l.role] ?? Math.PI) + Math.PI;
+    const anchor0 = child.anchor || { x: H.x, y: H.y };
+    // для вложения — сперва по часовой стрелке: рамка уходит от связки головы
+    const order = okAnchor ? [8, 7, 6, 5, 4, 3, 2, 1, 0, -1, -2, -3, -4, -5, -6, -7, -8] : [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8];
+    for (const k of order) {
+      const dev = k * (Math.PI / 36);   // шаг 5°, до ±40°
+      const u = base + dev;
+      // контуры соприкасаются: опорные функции силуэтов навстречу друг другу, плюс 1 px
+      const dist = support(l.to, Math.cos(u), Math.sin(u)) + support(l.from, -Math.cos(u), -Math.sin(u)) + 1;
+      const dx = F.x + Math.cos(u) * dist - H.x, dy = F.y + Math.sin(u) * dist - H.y;
+      if (okAnchor && !okAnchor({ x: anchor0.x + dx, y: anchor0.y + dy })) continue;
+      const moved = child.shapes.map((s) => moveShape(s, dx, dy));
+      // с самим участником можно касаться и заходить на рамку — с прочими нельзя
+      // исключение одно: сама голова (или рамка её вложения) и участник, которого она касается
+      if (moved.some((s) => g.shapes.some((t) => !(t.id === l.to && (s.id === l.from || !s.id)) && hit(s, t, 8)))) continue;
+      shiftGroup(child, dx, dy);
+      mergeGroup(g, child);
+      return true;
+    }
+    return false;
+  }
+
   // ── строки ──
   const out = { fields: {}, frames: [], ops: [], links: [], seams: [], exprs: [], lines: [] };
   let y = 0;
@@ -187,6 +261,7 @@ export function layout(R) {
     const cores = [];
     ln.cores.forEach((cid, j) => {
       const cg = clauseGroup(cid);
+      if (j > 0 && contactPlace(lg, cg, null, true)) { x = bboxOf(lg.shapes).x1; return; }   // общий участник вместо вертикального шва
       const b = bboxOf(cg.shapes);
       const dx = j === 0 ? 0 : x + CLAUSE_GAP - b.x0;
       shiftGroup(cg, dx, 0);
@@ -238,7 +313,12 @@ export function layout(R) {
       const p = rayRectExit(cx, cy, a.x, a.y, fr);
       x2 = p.x; y2 = p.y; r2 = 0;
     }
-    out.links.push({ ...l, x1: a.x, y1: a.y, r1: l.role === 'alt' ? a.hw : a.r, x2, y2, r2: l.role === 'alt' ? b.hw : r2, toFrame: !!toFrame });
+    out.links.push({ ...l, x1: a.x, y1: a.y, r1: l.role === 'alt' ? a.hw : a.r, x2, y2, r2: l.role === 'alt' ? b.hw : r2, toFrame: !!toFrame, touching: l.type === 'contact' ? contactGap(l, a, b) <= 3 : undefined });
+  }
+  // зазор между контурами при касании (опорные функции силуэтов)
+  function contactGap(l, a, b) {
+    const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
+    return d - support(l.from, ux, uy) - support(l.to, -ux, -uy);
   }
   // хвостик прямой речи — к агенсу головы
   for (const f of out.frames) {
@@ -246,7 +326,7 @@ export function layout(R) {
     const ag = R.links.find((l) => l.from === f.head && l.role === 'ag');
     if (ag && out.fields[ag.to]) f.tailTo = { x: out.fields[ag.to].x, y: out.fields[ag.to].y };
   }
-  const ext = [...Object.values(out.fields).map((p) => ({ x0: p.x - p.r, x1: p.x + p.r, y0: p.y - p.r, y1: p.y + p.r })), ...out.frames, ...out.ops.map((o) => ({ x0: o.x - o.r, x1: o.x + o.r, y0: o.y - o.r, y1: o.y + o.r }))];
+  const ext = [...Object.values(out.fields).map((p) => ({ x0: p.x - p.r, x1: p.x + p.r, y0: p.y - p.r, y1: p.y + p.r })), ...out.frames, ...out.ops.map((o) => ({ x0: o.x - o.r - 4, x1: o.x + o.r + 4, y0: o.y - o.r, y1: o.y + o.r + RULER }))];
   out.bbox = ext.length ? bboxOf(ext) : { x0: -50, y0: -50, x1: 50, y1: 50 };
   out.bbox.x0 = Math.min(out.bbox.x0, all.x0 - 20); out.bbox.x1 = Math.max(out.bbox.x1, all.x1 + 20);
   return out;
@@ -269,7 +349,9 @@ export function checkLayout(R, L) {
   for (let i = 0; i < ids.length; i++) {
     for (let j = i + 1; j < ids.length; j++) {
       const a = L.fields[ids[i]], b = L.fields[ids[j]];
-      if (Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r - 1) problems.push(`наложение ${ids[i]} и ${ids[j]}`);
+      const fa = R.fields.find((f) => f.id === ids[i]), fb = R.fields.find((f) => f.id === ids[j]);
+      const focusPair = (fa.focus && fa.parent === fb.id) || (fb.focus && fb.parent === fa.id) || R.links.some((l) => l.type === 'contact' && ((l.from === fa.id && l.to === fb.id) || (l.from === fb.id && l.to === fa.id)));
+      if (!focusPair && Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r - 1) problems.push(`наложение ${ids[i]} и ${ids[j]}`);
     }
   }
   for (const o of L.ops) for (const id of ids) {
@@ -279,6 +361,7 @@ export function checkLayout(R, L) {
   for (const f of L.frames) {
     for (const id of ids) {
       if (isInside(frameOf, id, f.id, R)) continue;
+      if (R.links.some((l) => l.type === 'contact' && l.to === id && isInside(frameOf, l.from, f.id, R))) continue;   // участник касается головы вложения
       const p = L.fields[id];
       if (circleRect({ x: p.x, y: p.y, r: p.r }, f, -1)) problems.push(`поле ${id} заходит в рамку ${f.id}`);
     }
@@ -286,6 +369,10 @@ export function checkLayout(R, L) {
   for (const l of R.links) {
     if (l.role === 'alt' || !(l.role in ROLE_ANGLE)) continue;
     const a = L.fields[l.from];
+    if (l.type === 'contact') {
+      const lk = L.links.find((x) => x.type === 'contact' && x.from === l.from && x.to === l.to);
+      if (!lk || !lk.touching) problems.push(`касание ${l.from}–${l.to} не вышло: контуры не соприкасаются`);
+    }
     const fr = L.frames.find((f) => f.core === l.to && f.head === l.from);
     const b = fr ? { x: (fr.x0 + fr.x1) / 2, y: (fr.y0 + fr.y1) / 2 } : L.fields[l.to];
     let d = Math.atan2(b.y - a.y, b.x - a.x) - ROLE_ANGLE[l.role];

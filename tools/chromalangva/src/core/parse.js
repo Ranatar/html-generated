@@ -9,9 +9,10 @@ export const TAGS = {
   neg: ['neg'], voice: ['pass', 'rcp'],
   sep: ['apart', 'joint', 'fused'], sim: ['same', 'diff', 'fuzzy'],
   spec: ['bsc', 'cte', 'csv'], ext: ['whole', 'part', 'onset', 'coda', 'waxing', 'waning'],
+  ess: ['nrm', 'rpv'], foc: ['foc'],
 };
 // Канонический порядок категорий в записи и глоссе
-export const CAT_ORDER = ['num', 'sep', 'sim', 'def', 'person', 'row', 'spec', 'aspect', 'phase', 'ext', 'mod', 'tense', 'evid', 'neg', 'voice'];
+export const CAT_ORDER = ['num', 'sep', 'sim', 'def', 'person', 'row', 'spec', 'ess', 'aspect', 'phase', 'ext', 'mod', 'tense', 'evid', 'neg', 'voice', 'foc'];
 // Регистры речи (2.2): рамка вложения
 export const REGISTERS = ['say', 'think', 'aside', 'eg'];
 export const TAG2CAT = {};
@@ -86,6 +87,7 @@ export function parse(src) {
     }
     if (eat('=')) return { kind: 'swatch', root: ident() };
     { const mn = /^[0-9]+/.exec(src.slice(i)); if (mn) { i += mn[0].length; return { kind: 'number', value: +mn[0], text: mn[0] }; } }
+    if (eat('$')) return { kind: 'ref', name: ident() };
     if (eat('#')) { need('('); const m = /^[^()]+/.exec(src.slice(i)); if (!m) throw new ParseError('пустая формула', i); try { parseFormula(m[0]); } catch (e) { throw new ParseError('формула: ' + e.message, i); } i += m[0].length; need(')'); return { kind: 'formula', f: m[0].trim() }; }
     const id = ident();
     if (PRON[id]) return { kind: 'pron', id, lex: PRON[id][0], tags: PRON[id][1] };
@@ -98,6 +100,9 @@ export function parse(src) {
     while (peek('+')) { i++; const d = ident(); if (!DERIV.includes(d)) throw new ParseError('неизвестное словообразование «' + d + '»', i); node.deriv.push(d); }
     if (node.lex.kind === 'pron') { node.implied = {}; for (const t of node.lex.tags) { node.gram[TAG2CAT[t]] = t; node.implied[TAG2CAT[t]] = t; } }
     grams(node);
+    // привязка участника для касания (2.4): man.def$a … { ag: $a }
+    if (node.lex.kind !== 'ref' && peek('$')) { i++; node.bind = ident(); }
+    if (node.lex.kind === 'ref' && (node.deriv.length || Object.keys(node.gram).length || peek('{'))) throw new ParseError('отсылка $' + node.lex.name + ' — без признаков и зависимых: это тот же участник', i);
     if (peek('{')) node.deps = deps();
     return node;
   }
@@ -179,6 +184,7 @@ export function check(tree, lookup) {
   };
   function visitField(f, isCore) {
     const l = f.lex;
+    if (l.kind === 'ref') return;
     for (const id of l.kind === 'word' ? [l.id] : l.kind === 'fuse' ? l.parts : l.kind === 'pron' ? [l.lex] : [])
       if (!lookup(id)) probs.push('нет слова: ' + id);
     const r = bodyRoot(f);
@@ -203,6 +209,33 @@ export function check(tree, lookup) {
     if (c.head.type === 'alt') { c.head.alts.forEach((a) => visitField(a, true)); for (const d of c.head.deps) { if (d.item.type === 'clause') visitClause(d.item); else visitField(d.item, false); } }
     else visitField(c.head, true);
   }
+  // касание (2.4): привязка одна на имя; отсылка — в той же строке, после привязки, только зависимым
+  const binds = new Map();
+  tree.lines.forEach((ln, li) => {
+    const visit = (f, inDep) => {
+      if (f.type !== 'field') { (f.alts || []).forEach((a) => visit(a, false)); (f.deps || []).forEach((d) => (d.item.type === 'clause' ? visit(d.item.head, false) : visit(d.item, true))); return; }
+      if (f.lex.kind === 'ref') {
+        const b = binds.get(f.lex.name);
+        if (!b) probs.push(`отсылка $${f.lex.name} раньше привязки или без неё`);
+        else if (b.line !== li) probs.push(`отсылка $${f.lex.name} через шов: между строками — следом (.tr), касание только внутри строки`);
+        if (!inDep) probs.push(`отсылка $${f.lex.name} не может быть ядром`);
+        return;
+      }
+      if (f.bind) { if (binds.has(f.bind)) probs.push('привязка $' + f.bind + ' дважды'); binds.set(f.bind, { line: li }); }
+      for (const d of f.deps || []) d.item.type === 'clause' ? visit(d.item.head, false) : visit(d.item, true);
+    };
+    ln.clauses.forEach((c) => visit(c.head, false));
+  });
+  // фокус: только у зависимого ядра, один на высказывание
+  const focusCheck = (c) => {
+    const h = c.head;
+    const deps = h.deps || [];
+    if (h.gram && h.gram.foc) probs.push('фокус у ядра: фокус — у участника');
+    if (deps.filter((d) => d.item.type !== 'clause' && d.item.gram && d.item.gram.foc).length > 1) probs.push('два фокуса в одном высказывании');
+    const deep = (f) => { for (const d of f.deps || []) { if (d.item.type === 'clause') focusCheck(d.item); else { for (const e of d.item.deps || []) { if (e.item.type !== 'clause' && e.item.gram && e.item.gram.foc) probs.push('фокус не у участника ядра: ' + (e.item.lex.id || '')); } deep(d.item); } } };
+    deep(h);
+  };
+  tree.lines.forEach((ln) => ln.clauses.forEach(focusCheck));
   tree.lines.forEach((ln) => {
     ln.clauses.forEach(visitClause);
     if (ln.expr && (!lookup(ln.expr) || lookup(ln.expr).body.root !== 'mag')) probs.push('метка чувства не пурпурная: ' + ln.expr);

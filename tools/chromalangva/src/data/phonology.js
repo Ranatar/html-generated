@@ -24,7 +24,8 @@ export const SHEET_L = 0.28;
 export const MOD = { re: 1, pot: 0.72, opt: 0.5, dub: 0.32, irr: 0.16 };
 
 // Пороги различимости ΔE_OK (§1.7)
-export const THRESHOLDS = { neutralized: 0.02, sure: 0.04 };
+// identify (2.4): опознание поодиночке, без соседа для сравнения
+export const THRESHOLDS = { neutralized: 0.02, sure: 0.04, identify: 0.10 };
 
 // Ахроматические операторы: три корня по три ступени на одной оси светлоты (§1.5)
 export const ACHRO = [

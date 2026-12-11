@@ -32,6 +32,8 @@ function texture(fd) {
   const base = fd.num === 'pl' ? `мозаикой из ${SIM[fd.sim]} ${fd.sep === 'joint' ? 'касающихся ' : ''}ячеек` : fd.num === 'du' ? `в две ${adj[0]} доли${joint}` : `в несколько ${adj[1]} долей${joint}`;
   return base + (fd.sep === 'apart' ? ', с зазорами' : '') + (cells ? '' : '');
 }
+// Сущность «представляемое» (2.4): переворот силуэта; у симметричных — выемка снизу
+const ESS_LOOK = { drp: 'отражённое хвостом влево', brn: 'перевёрнутое', ang: 'перевёрнутое' };
 const PERSON = { p1: 'сгущённое к середине', p2: 'сгущённое к краю листа', incl: 'сгущённое к середине и к краю', excl: 'с несколькими сгустками' };
 const EVID = { rep: 'в просветах', inf: 'с переливом по краю', prsm: 'под молочной вуалью' };
 const EXT = { part: 'срезанное с обеих сторон', onset: 'срезанное справа', coda: 'срезанное слева', waxing: 'проступающее слева направо', waning: 'тающее к правому краю' };
@@ -84,25 +86,30 @@ export function describeField(fd) {
   if (EVID[fd.evid]) parts.push(EVID[fd.evid]);
   if (EXT[fd.ext]) parts.push(EXT[fd.ext]);
   if (fd.negHalo) parts.push('в чёрном ореоле');
+  if (fd.ess === 'rpv') parts.push(ESS_LOOK[fd.word.sil] || 'с выемкой снизу');
   if (fd.tense) parts.push('поперёк — ' + (fd.tense.remote ? 'широкая ' : '') + TENSE[fd.tense.step]);
   return parts.filter(Boolean).join(', ');
 }
 
 export function describe(r) {
   const byId = new Map(r.fields.map((f) => [f.id, f]));
-  const linkTo = new Map(r.links.map((l) => [l.to, l]));
+  const linkTo = new Map(r.links.filter((l) => l.type !== 'contact').map((l) => [l.to, l]));
+  const nameOf = (f) => (f.word ? say(f.word) : f.numeral ? String(f.numeral.value) : f.carrier ? f.carrier.text : '…');
   const out = [];
   r.lines.forEach((ln, i) => {
     const sentences = [];
     ln.cores.forEach((cid, k) => {
       const core = byId.get(cid);
-      sentences.push((k ? 'Рядом, за вертикальным швом, — ' : 'Посредине — ') + describeField(core) + '.');
+      // сочинённое ядро, касающееся общего участника, стоит без шва (§5.10)
+      const inClause = (id) => byId.get(id) && byId.get(id).clause === k && byId.get(id).line === i;
+      const joined = k && r.links.some((l) => l.type === 'contact' && inClause(l.from) && byId.get(l.to).line === i && byId.get(l.to).clause < k);
+      sentences.push((k ? (joined ? 'Рядом, без шва, касаясь общего участника, — ' : 'Рядом, за вертикальным швом, — ') : 'Посредине — ') + describeField(core) + '.');
       const ops = r.operators.filter((o) => o.over === cid);
       for (const o of ops) sentences.push(`Над ним — ${agree(o.achro ? o.achro.name : 'серый', OP_GENDER[o.illoc])} ${OP_SHAPE[o.illoc]} с линейкой.`);
       const visit = (pid, depth) => {
         for (const f of r.fields.filter((x) => x.parent === pid)) {
           const l = linkTo.get(f.id);
-          const how = l.twoWay ? 'двусторонней растяжкой' : l.reverse ? 'обращённой растяжкой' : l.register ? 'спиралью, ' + REGISTER_FRAME[l.register] : LINK[l.type] || 'растяжкой';
+          const how = f.focus ? 'внахлёст, поверх головы (фокус)' : l.twoWay ? 'двусторонней растяжкой' : l.reverse ? 'обращённой растяжкой' : l.register ? 'спиралью, ' + REGISTER_FRAME[l.register] : LINK[l.type] || 'растяжкой';
           const parent = byId.get(pid);
           const where = depth === 1 ? cap(SIDE[f.role]) : `От поля «${parent.word ? lemma(parent.word) : parent.carrier ? parent.carrier.text : '…'}» ${SIDE[f.role]}`;
           const rel = l.relWord ? `, на связке — оранжевое «${say(l.relWord)}»` : '';
@@ -112,6 +119,11 @@ export function describe(r) {
       };
       visit(cid, 1);
     });
+    // касание: голова касается уже нарисованного участника (2.4)
+    for (const l of r.links.filter((x) => x.type === 'contact' && byId.get(x.from).line === i)) {
+      const a = byId.get(l.from), b = byId.get(l.to);
+      sentences.push(`Поле «${nameOf(a)}» ${SIDE[l.role].replace(/^к /, 'с ').replace('западу', 'запада').replace('востоку', 'востока').replace('северу', 'севера').replace('югу', 'юга').replace('юго-востоку', 'юго-востока')} касается поля «${nameOf(b)}»${l.relWord ? `, на стыке — оранжевое «${say(l.relWord)}»` : ''}: это тот же участник.`);
+    }
     if (ln.expr) sentences.push(`У правого конца строки — пурпурная метка-${SIL_NOUN[ln.expr.word.sil]}.`);
     out.push(sentences.join(' '));
     if (ln.seamAfter) out.push(ln.seamAfter.word ? `Шов; на шве — оранжевое «${say(ln.seamAfter.word)}».` : 'Шов.');

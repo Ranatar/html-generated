@@ -19,6 +19,7 @@ function lex(l) {
     case 'formula': return `#(${l.f})`;
     case 'carrier': return `"${l.text}"@${l.label}`;
     case 'number': return l.text;
+    case 'ref': return '$' + l.name;
     case 'fuse': return l.parts.map((p, i) => (i ? '&' + (l.seams[i - 1] ? `[${l.seams[i - 1]}]` : '') : '') + p).join('');
     default: throw new Error('неизвестное слово: ' + l.kind);
   }
@@ -35,7 +36,7 @@ function deps(list) {
 
 export function field(f, shared = {}) {
   const skip = { ...(f.implied || {}), ...shared };
-  return lex(f.lex) + f.deriv.map((d) => '+' + d).join('') + tags(f.gram, skip) + deps(f.deps);
+  return lex(f.lex) + f.deriv.map((d) => '+' + d).join('') + tags(f.gram, skip) + (f.bind ? '$' + f.bind : '') + deps(f.deps);
 }
 
 function op(o) {

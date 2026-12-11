@@ -4,14 +4,14 @@
 import { parse, serialize } from '../core/index.js';
 import { field as fieldText } from '../core/serialize.js';
 import { TAGS, GRADES, ILLOC_SIGIL } from '../core/parse.js';
-import { find, allowedCats, bodyRoot, depEntry } from '../core/edit.js';
+import { find, allowedCats, bodyRoot, depEntry, walk as walkAll } from '../core/edit.js';
 import { ALL, lookup } from '../core/lexicon.js';
 import { lemma } from '../core/gloss.js';
 import { ACHRO } from '../data/phonology.js';
 import { oklchToHex } from '../core/color.js';
 import { swatch } from './swatch.js';
 
-export const CAT_NAME = { row: 'строка', mod: 'модальность', def: 'определённость', num: 'число', sep: 'отделённость', sim: 'сходство', person: 'лицо', spec: 'полнота', aspect: 'вид', phase: 'фаза', ext: 'протяжённость', evid: 'явление', tense: 'время', neg: 'отрицание', voice: 'залог' };
+export const CAT_NAME = { row: 'строка', mod: 'модальность', def: 'определённость', num: 'число', sep: 'отделённость', sim: 'сходство', person: 'лицо', spec: 'полнота', aspect: 'вид', phase: 'фаза', ext: 'протяжённость', evid: 'явление', tense: 'время', neg: 'отрицание', voice: 'залог', ess: 'сущность', foc: 'фокус' };
 export const TAG_NAME = {
   abs: ['светлое', 'отвлечённое'], neu: ['среднее', 'обычное'], con: ['тёмное', 'вещественное'],
   re: ['сочное', 'реалис'], pot: ['чуть тусклее', 'потенциалис'], opt: ['вполсилы', 'оптатив'], dub: ['блёклое', 'дубитатив'], irr: ['почти серое', 'ирреалис'],
@@ -27,8 +27,9 @@ export const TAG_NAME = {
   dir: ['матовое', 'прямая'], rep: ['просвет', 'со слов'], inf: ['перелив', 'вывод'], prsm: ['вуаль', 'предположение'],
   pst: ['холодная полоса', 'прошедшее'], now: ['полоса прототипа', 'настоящее'], fut: ['тёплая полоса', 'будущее'], 'pst+': ['широкая холодная', 'давнее прошедшее'], 'fut+': ['широкая тёплая', 'далёкое будущее'],
   neg: ['чёрный ореол', 'не'], pass: ['обращённый сбег', 'пассив'], rcp: ['двусторонняя связка', 'взаимность'],
+  nrm: ['как есть', 'нормальное'], rpv: ['переворот / выемка', 'представляемое'], foc: ['внахлёст', 'в фокусе'],
 };
-const DEFAULT = { row: null, mod: 're', def: 'ind', num: 'sg', sep: 'apart', sim: 'same', person: 'p3', spec: 'bsc', ext: 'whole', evid: 'dir' };
+const DEFAULT = { ess: 'nrm', row: null, mod: 're', def: 'ind', num: 'sg', sep: 'apart', sim: 'same', person: 'p3', spec: 'bsc', ext: 'whole', evid: 'dir' };
 const ROLE = [['ag', 'запад · агенс'], ['pt', 'восток · пациенс'], ['mod', 'север · модификатор'], ['circ', 'юг · обстоятельство'], ['rel', 'юго-восток · определительное'], ['caus', 'восток · каузатив']];
 const DERIV = [['abstr', 'отвлечь (белый ореол)'], ['concr', 'воплотить (кайма)'], ['agent', 'деятель'], ['instr', 'орудие'], ['place', 'место'], ['dim', 'умалить'], ['aug', 'усилить'], ['ant', 'противоположное']];
 const ILLOC = [['asr', '● утверждение'], ['ver', '○ вопрос'], ['dir', '✶ повеление'], ['dec', '▭ объявление'], ['adm', '◆ предостережение']];
@@ -80,7 +81,7 @@ export function renderInspector(host, ctx) {
   for (const c of cats) {
     const r = el('div', 'row cat'); r.append(el('span', null, CAT_NAME[c]));
     const o = el('div', 'opts sw');
-    const vals = c === 'neg' ? [null, 'neg'] : c === 'voice' || c === 'tense' || c === 'aspect' || c === 'phase' || c === 'row' ? [null, ...TAGS[c]] : TAGS[c];
+    const vals = c === 'neg' ? [null, 'neg'] : c === 'foc' ? [null, 'foc'] : c === 'voice' || c === 'tense' || c === 'aspect' || c === 'phase' || c === 'row' ? [null, ...TAGS[c]] : TAGS[c];
     const cur = n.gram[c] ?? null;
     for (const v of vals) {
       const on = cur === v || (cur == null && v === DEFAULT[c]);
@@ -130,6 +131,16 @@ export function renderInspector(host, ctx) {
       const wb = el('button', '', 'во вложение'); wb.title = 'Сделать придаточным: рамка и спиральная связка'; wb.onclick = () => act.wrap(e.addr); o3.append(wb);
     }
     r3.append(o3); host.append(r3);
+    // касание (2.4): этот участник — тот же, что уже стоит в строке
+    const same = walkLine(tree, e).filter((x) => x.addr !== e.addr && !x.addr.startsWith(e.addr.replace(/@$/, '') + '/') && !e.addr.startsWith(x.addr.replace(/@$/, '') + '/') && ['word', 'pron', 'carrier', 'number', 'formula', 'fuse'].includes(x.node.lex.kind));
+    if (same.length && !isClause) {
+      const r4 = el('div', 'row'); r4.append(el('span', null, 'касание'));
+      const s4 = el('select');
+      const z = el('option', null, '— свой участник'); z.value = ''; s4.append(z);
+      for (const x of same) { const o = el('option', null, 'тот же, что ' + nameOf(x.node) + ' (' + x.addr + ')'); o.value = x.addr; s4.append(o); }
+      s4.onchange = () => { if (s4.value) act.contact(e.addr, s4.value); };
+      r4.append(s4); host.append(r4);
+    }
   }
 
   // высказывание: операторы, возглас, шов
@@ -176,6 +187,9 @@ export function renderInspector(host, ctx) {
   host.append(el('p', 'hint', 'Поменять слово: щёлкните другое в лотке. Перенос поля через границу сектора меняет его роль.'));
   void serialize; void ILLOC_SIGIL; void bodyRoot;
 }
+
+const nameOf = (n) => (n.lex.kind === 'word' ? lemma(lookup(n.lex.id)).replace(/\./g, ' ') : n.lex.kind === 'pron' ? n.lex.id : n.lex.text || n.lex.f || n.lex.kind);
+const walkLine = (tree, e) => walkAll(tree).filter((x) => x.line === e.line);
 
 function seamPanel(host, tree, i, act) {
   host.append(el('h2', null, 'Шов между строками'));

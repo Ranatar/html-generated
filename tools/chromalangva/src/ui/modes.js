@@ -320,7 +320,7 @@ export function renderEyes(host, ctx) {
   host.innerHTML = '';
   const box = el('div', 'doc-page');
   box.append(el('h2', null, 'Глаза: тот же лист глазами дихроматов'));
-  box.append(el('p', 'hint', 'Матрицы Machado–Oliveira–Fernandes (2009), полная выраженность. Под каждым листом — что этот глаз прочтёт иначе. Бесцветное (гравюрное) письмо Хромалангвы — следующий этап.'));
+  box.append(el('p', 'hint', 'Протаноп и дейтераноп — матрицы Machado–Oliveira–Fernandes (2009), тританоп — Brettel–Viénot–Mollon (1997); полная выраженность. Под каждым листом — что этот глаз прочтёт иначе. Последним — гравюра, бесцветное письмо: её читают все глаза одинаково.'));
   const P = processText(ctx.text);
   if (P.errors.length) { box.append(el('p', 'perr', P.errors.join('; '))); host.append(box); return; }
   const g = el('div', 'eyes');
@@ -339,6 +339,19 @@ export function renderEyes(host, ctx) {
     }
     g.append(c);
   }
+  // гравюра рядом: тон — штриховкой
+  const ec = el('div', 'eyecard');
+  ec.append(el('b', null, 'гравюра — бесцветное письмо'));
+  const prev = document.body.classList.contains('theme-engraving');
+  document.body.classList.add('theme-engraving');
+  ec.append(sheetCanvas(ctx.text, 460, 300, { maxK: 1, autoH: true, maxH: 820 }));
+  if (!prev) document.body.classList.remove('theme-engraving');
+  ec.append(el('p', 'small', 'Тон — штриховка, светлота строки — шаг штриха, модальность — его непрерывность, ступень — наклон (§1.9).'));
+  g.append(ec);
+  const tc = el('div', 'eyecard');
+  tc.append(el('b', null, 'тетрахромат — место оставлено'));
+  tc.append(el('p', 'small', 'Глаз с четвёртым колбочковым пигментом различает больше, чем язык: метамеры трихромата для него разные цвета. Для Хромалангвы это значит, что «нейтрализовано» у трихромата может оказаться различимым у тетрахромата, — но шкала языка строится на трихроматическом OKLab и запаса для четвёртого канала не имеет. Модель тетрахромата пока не задана.'));
+  g.append(tc);
   box.append(g);
   host.append(box);
 }

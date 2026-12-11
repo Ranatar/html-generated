@@ -15,7 +15,15 @@ export const TAG_GLOSS = {
   bsc: 'ПОЛН', cte: 'СУТЬ', csv: 'ОБЛИК',
   whole: 'ЦЕЛ', part: 'ЧАСТЬ', onset: 'НАЧ', coda: 'КОН', waxing: 'НАРАСТ', waning: 'УБЫВ',
   neg: 'НЕГ', pass: 'ПАСС', rcp: 'ВЗАИМ',
+  nrm: 'НОРМ', rpv: 'ПРЕДСТ', foc: 'ФОК',
 };
+// Привязки участников (касание, 2.4): имя → лемма; заполняется перед глоссом и подстрочником
+let BINDS = new Map();
+function collectBinds(t, lookup) {
+  BINDS = new Map();
+  const visit = (f) => { if (!f) return; if (f.type === 'alt') { f.alts.forEach(visit); (f.deps || []).forEach((d) => visit(d.item.type === 'clause' ? d.item.head : d.item)); return; } if (f.bind) BINDS.set(f.bind, lexGloss(f.lex, lookup)); (f.deps || []).forEach((d) => visit(d.item.type === 'clause' ? d.item.head : d.item)); };
+  t.lines.forEach((l) => l.clauses.forEach((c) => visit(c.head)));
+}
 export const DERIV_GLOSS = { abstr: 'АБСТР', concr: 'КОНКР', agent: 'ДЕЯТ', instr: 'ОРУД', place: 'МЕСТ', dim: 'УМЕН', aug: 'УВЕЛ', ant: 'АНТ' };
 export const ROLE_GLOSS = { ag: 'АГ', pt: 'ПАЦ', mod: 'МОД', circ: 'ОБСТ', rel: 'ОПР', caus: 'КАУЗ' };
 export const ILLOC_GLOSS = { asr: '', ver: 'ВОПР', dir: 'ПОВЕЛ', dec: 'ОБЪЯВ', adm: 'ПРЕДОСТ' };
@@ -41,6 +49,7 @@ function lexGloss(l, lookup) {
     case 'formula': return `#(${l.f})`;
     case 'carrier': return `‹${l.text}›${CARRIER_GLOSS[l.label]}`;
     case 'number': return l.text;
+    case 'ref': return '=' + (BINDS.get(l.name) || '$' + l.name);
     case 'fuse': return l.parts.map((p, i) => (i ? '&' + (l.seams[i - 1] ? `[${lemma(lookup(l.seams[i - 1]))}]` : '') : '') + lemma(lookup(p))).join('');
     default: return '?';
   }
@@ -83,6 +92,7 @@ export function lineGloss(l, lookup) {
 
 // Глосс текста: строки через швы; союз на шве — в угловых кавычках
 export function gloss(t, lookup) {
+  collectBinds(t, lookup);
   return t.lines.map((l, i) => (i ? (t.seams[i - 1] ? ` ‹${lemma(lookup(t.seams[i - 1]))}› ` : ' / ') : '') + lineGloss(l, lookup)).join('');
 }
 
@@ -98,12 +108,13 @@ const TAG_WORD = {
   abs: 'отвлечённо', con: 'вещественно', cte: 'суть', csv: 'облик',
   part: 'частью', onset: 'начало', coda: 'конец', waxing: 'нарастая', waning: 'убывая',
   rep: 'со слов', inf: 'судя по всему', prsm: 'предположительно', neg: 'не', pass: 'страдательно', rcp: 'взаимно',
+  rpv: 'представляемое', foc: 'в фокусе',
 };
 const ILLOC_WORD = { ver: 'вопрос', dir: 'повеление', dec: 'объявление', adm: 'предостережение' };
 
 function fieldLine(f, lookup, shared = {}) {
   const words = CAT_ORDER.filter((c) => f.gram[c] && TAG_WORD[f.gram[c]] && !(f.implied && f.implied[c]) && shared[c] !== f.gram[c]).map((c) => TAG_WORD[f.gram[c]]);
-  const head = f.lex.kind === 'word' ? lemma(lookup(f.lex.id)).replace(/-/g, ' ') : lexGloss(f.lex, lookup);
+  const head = f.lex.kind === 'word' ? lemma(lookup(f.lex.id)).replace(/-/g, ' ') : f.lex.kind === 'ref' ? '(тот же) ' + (BINDS.get(f.lex.name) || '?').replace(/-/g, ' ') : lexGloss(f.lex, lookup);
   return head + (f.deriv.length ? ' [' + f.deriv.map((d) => DERIV_GLOSS[d].toLowerCase()).join(', ') + ']' : '') + (words.length ? ' (' + words.join(', ') + ')' : '');
 }
 
@@ -126,6 +137,7 @@ function clauseLines(c, lookup, depth = 0) {
 }
 
 export function interlinear(t, lookup) {
+  collectBinds(t, lookup);
   return t.lines.map((l, i) => {
     const seam = i ? (t.seams[i - 1] ? `— ${lemma(lookup(t.seams[i - 1]))} —\n` : '—\n') : '';
     return seam + l.clauses.map((c) => clauseLines(c, lookup)).join('и\n') + (l.expr ? `(возглас: ${lemma(lookup(l.expr))})\n` : '');

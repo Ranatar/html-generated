@@ -74,9 +74,22 @@ export function resample(pts, n) {
 }
 
 const cache = new Map();
-// Силуэт радиуса r: 160 точек по контуру; style — стилизация диалекта (§10)
-export function silhouette(sil, r, style) {
-  const key = sil + ':' + (style || '');
+// Силуэт «представляемого» (2.4): у несимметричных — переворот (капля — по горизонтали,
+// ветвь и углы — по вертикали); у симметричных (круг, столп, лучи, волна, прямоугольник) — выемка снизу
+export const ESS_FLIP = { drp: [-1, 1], brn: [1, -1], ang: [1, -1] };
+function notch(p) {
+  const yb = Math.max(...p.filter(([x]) => Math.abs(x) < 0.06).map(([, y]) => y));
+  const apex = yb - 0.34, hw = 0.24;
+  return p.map(([x, y]) => {
+    const ax = Math.abs(x);
+    if (ax >= hw) return [x, y];
+    const vy = apex + (ax / hw) * (yb - apex);
+    return y > vy ? [x, vy] : [x, y];
+  });
+}
+// Силуэт радиуса r: 160 точек по контуру; style — стилизация диалекта (§10); rpv — представляемое
+export function silhouette(sil, r, style, rpv) {
+  const key = sil + ':' + (style || '') + (rpv ? ':rpv' : '');
   if (!cache.has(key)) {
     let p = (RAW[sil] || RAW.cir)();
     if (style === 'hard' && sil === 'col') p = [[-0.46, -0.95], [0.46, -0.95], [0.46, 0.95], [-0.46, 0.95]];
@@ -84,6 +97,10 @@ export function silhouette(sil, r, style) {
     if (style === 'round') p = chaikin(chaikin(p));
     if (style === 'round' && sil === 'wav') p = wave(1.1);
     if (style === 'tall') p = p.map(([x, y]) => [x * 0.84, y * 1.12]);
+    if (rpv) {
+      if (ESS_FLIP[sil]) { const [sx, sy] = ESS_FLIP[sil]; p = p.map(([x, y]) => [x * sx, y * sy]); if (sx * sy < 0) p.reverse(); }
+      else p = notch(resample(p, 320));
+    }
     cache.set(key, resample(p, 160));
   }
   return cache.get(key).map(([x, y]) => [x * r, y * r]);

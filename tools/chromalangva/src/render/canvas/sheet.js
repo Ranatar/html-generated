@@ -4,6 +4,7 @@
 import { drawField, spriteSize, animated, palette, sheetLch, miniWord } from './field.js';
 import { silhouette } from './shapes.js';
 import { INK, operatorEngraved } from './engrave.js';
+import { bodyLch, layerLch, ROOT_IDS as ROOTS_T } from '../../data/phonology.js';
 import { DIALECTS } from '../../core/dialects.js';
 import { ROLE_GLOSS } from '../../core/gloss.js';
 
@@ -19,7 +20,7 @@ export function makeCanvas(w, h) {
 // Кэш спрайтов полей: ключ — всё, что видно у поля, плюс масштаб и глаз
 export function spriteCache() { return new Map(); }
 function spriteKey(fd, box, s, eye, theme) {
-  return JSON.stringify([fd.id, fd.word && fd.word.id, fd.body, fd.layers, (fd.fused || []).map((p) => p.body), fd.seams, fd.row, fd.mod, fd.aspect, fd.phase, fd.num, fd.sep, fd.sim, fd.def, fd.person, fd.evid, fd.spec, fd.ext, fd.negHalo, fd.tense, fd.numeral && fd.numeral.value, fd.carrier, fd.swatch, fd.gap, fd.unknown, box.r, s, eye, theme]);
+  return JSON.stringify([fd.id, fd.word && fd.word.id, fd.body, fd.layers, (fd.fused || []).map((p) => p.body), fd.seams, fd.row, fd.mod, fd.aspect, fd.phase, fd.num, fd.sep, fd.sim, fd.def, fd.person, fd.evid, fd.spec, fd.ess, fd.ext, fd.negHalo, fd.tense, fd.numeral && fd.numeral.value, fd.carrier, fd.swatch, fd.gap, fd.unknown, box.r, s, eye, theme]);
 }
 function sprite(cache, fd, box, s, opt, fr = {}) {
   const anim = animated(fd) && !opt.still && opt.theme !== 'engraving';
@@ -84,19 +85,29 @@ export function drawSheet(ctx, R, L, opt = {}) {
   }
   const rels = [];
   for (const ls of groups.values()) {
-    const plain = ls.filter((l) => (l.type || 'stretch') === 'stretch' && !l.twoWay && l.role !== 'alt');
+    const plain = ls.filter((l) => (l.type || 'stretch') === 'stretch' && !l.twoWay && l.role !== 'alt' && !(byId.get(l.to) || {}).focus);
     const lh = eng ? () => INK : hex0;
-    if (sci) { for (const l of ls) seamLink(ctx, l, eng ? INK : hex0([0.8, 0, 0]), rels); continue; }
+    if (sci) { for (const l of ls) if (l.type !== 'contact') seamLink(ctx, l, eng ? INK : hex0([0.8, 0, 0]), rels); continue; }
     ctx.save(); LINK_K = linkK;
     if (plain.length > 1) branch(ctx, plain, byId, lh, rels);
-    for (const l of ls) if (!plain.includes(l) || plain.length === 1) link(ctx, l, byId, lh, t, rels, eng);
+    for (const l of ls) {
+      if (l.type === 'contact') { if (!l.touching) contactBridge(ctx, l, eng ? INK : hex0([0.8, 0, 0])); continue; }
+      if (!plain.includes(l) || plain.length === 1) link(ctx, l, byId, lh, t, rels, eng);
+    }
     ctx.restore(); LINK_K = 1;
   }
 
-  // поля
-  for (const f of R.fields) {
+  // поля; фокус — последним, поверх головы, с зазором листа по контуру
+  const order = [...R.fields.filter((f) => !f.focus), ...R.fields.filter((f) => f.focus)];
+  for (const f of order) {
     const p = L.fields[f.id];
     if (!p) continue;
+    if (f.focus && f.word) {
+      ctx.save(); ctx.translate(p.x, p.y);
+      ctx.fillStyle = eng ? '#f4efe2' : hex0(sheet);
+      ctx.beginPath(); silhouette(f.word.sil, p.r * 1.12, null, f.ess === 'rpv').forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
     const sp = sprite(opt.cache, f, p, s, o, fr);
     ctx.drawImage(sp.canvas, p.x - sp.w / 2, p.y - sp.h / 2, sp.w, sp.h);
   }
@@ -107,6 +118,8 @@ export function drawSheet(ctx, R, L, opt = {}) {
   // операторы
   for (const op of L.ops) operator(ctx, op, hex0, eng);
   ctx.restore();
+  // камертон в гравюре не нужен: тон там — штриховка
+  if (fr.tune && !eng && !opt.noFork) tuningFork(ctx, W, H, dpr, hex0, eng);
   return { ms: typeof performance !== 'undefined' ? performance.now() - t0 : 0, view };
 }
 
@@ -173,6 +186,13 @@ function link(ctx, l, byId, hex, t, rels, eng) {
     else taper(ctx, e.x1, e.y1, e.x2, e.y2, 14, 4, g);
   }
   if (l.relWord) rels.push({ x: (e.x1 + e.x2) / 2, y: (e.y1 + e.y2) / 2, word: l.relWord });
+}
+
+// Касание не удалось уложить вплотную — короткий пунктир «стыка»
+function contactBridge(ctx, l, color) {
+  const e = ends(l);
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash([2, 3]);
+  ctx.beginPath(); ctx.moveTo(e.x1, e.y1); ctx.lineTo(e.x2, e.y2); ctx.stroke(); ctx.restore();
 }
 
 // Научный регистр: связка — шов с меткой роли
@@ -275,12 +295,44 @@ function operator(ctx, op, hex, eng) {
   const L = op.tone.L;
   const col = hex([L, 0, 0]);
   const poly = silhouette(OP_SIL[op.illoc] || 'cir', op.r);
-  if (eng) { ctx.save(); ctx.translate(op.x, op.y); operatorEngraved(ctx, poly, L, op.illoc === 'ver'); ctx.restore(); return; }
+  if (eng) { ctx.save(); ctx.translate(op.x, op.y); operatorEngraved(ctx, poly, L, op.illoc === 'ver'); ctx.restore(); ruler(ctx, op, hex, true); return; }
   ctx.save(); ctx.translate(op.x, op.y);
   ctx.beginPath(); poly.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
   if (op.illoc === 'ver') { ctx.lineWidth = 6; ctx.strokeStyle = col; ctx.stroke(); }
   else { ctx.fillStyle = col; ctx.fill(); }
   // тёмные ступени на тёмном листе — тонкая светлая обводка
   if (L < 0.42) { ctx.lineWidth = 1; ctx.strokeStyle = hex([0.55, 0, 0]); ctx.stroke(); }
+  ctx.restore();
+  ruler(ctx, op, hex, false);
+}
+
+// Линейка под оператором (§1.5): девять ступеней светлоты, отметка на нужной
+const GRADE_ORDER = ['W1', 'W2', 'W3', 'G2', 'G1', 'G3', 'B3', 'B2', 'B1'];
+const GRADE_L = { W1: 0.98, W2: 0.91, W3: 0.84, G2: 0.72, G1: 0.6, G3: 0.48, B3: 0.36, B2: 0.2, B1: 0.07 };
+function ruler(ctx, op, hex, eng) {
+  const w = (op.r * 2 + 8) / 9, x0 = op.x - op.r - 4, y0 = op.y + op.r + 4;
+  GRADE_ORDER.forEach((g, i) => {
+    ctx.fillStyle = eng ? (GRADE_L[g] > 0.9 ? '#fbf7ee' : GRADE_L[g] < 0.12 ? INK : `rgba(26,20,16,${(1 - GRADE_L[g]).toFixed(2)})`) : hex([GRADE_L[g], 0, 0]);
+    ctx.fillRect(x0 + i * w, y0, w, 4);
+  });
+  ctx.strokeStyle = eng ? INK : hex([0.6, 0, 0]); ctx.lineWidth = 0.6; ctx.strokeRect(x0, y0, w * 9, 4);
+  const k = GRADE_ORDER.indexOf(op.tone.code);
+  ctx.fillStyle = eng ? INK : hex([0.92, 0, 0]);
+  ctx.beginPath(); ctx.moveTo(x0 + (k + 0.5) * w, y0 + 5); ctx.lineTo(x0 + (k + 0.5) * w - 3, y0 + 10); ctx.lineTo(x0 + (k + 0.5) * w + 3, y0 + 10); ctx.closePath(); ctx.fill();
+}
+
+// Камертон (§1.2; 2.4): у нижнего края листа — тела-прототипы восьми корней в трёх строках,
+// слои восьми корней и девять ахроматических ступеней
+export function tuningFork(ctx, W, H, dpr, hex, eng) {
+  const s = 11 * dpr, gap = 3 * dpr, pad = 8 * dpr;
+  const rows = [['abs', 0.8], ['neu', 0.62], ['con', 0.44]];
+  const cols = ROOTS_T.length;
+  const y0 = H - pad - 4 * (s + gap) - s;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = eng ? 'rgba(244,239,226,0.92)' : 'rgba(20,22,30,0.55)';
+  ctx.fillRect(pad - gap, y0 - gap, (cols + 1) * (s + gap) + 9 * s * 0.7 + gap * 2, 4 * (s + gap) + gap);
+  rows.forEach(([row], j) => ROOTS_T.forEach((id, i) => { ctx.fillStyle = hex(bodyLch(id, 1, row, 're')); ctx.fillRect(pad + i * (s + gap), y0 + j * (s + gap), s, s); }));
+  ROOTS_T.forEach((id, i) => { ctx.fillStyle = hex(layerLch(id, 1)); ctx.fillRect(pad + i * (s + gap), y0 + 3 * (s + gap), s, s); });
+  GRADE_ORDER.forEach((g, i) => { ctx.fillStyle = hex([GRADE_L[g], 0, 0]); ctx.fillRect(pad + (cols + 1) * (s + gap) + i * (s * 0.7), y0, s * 0.7, 4 * (s + gap) - gap); });
   ctx.restore();
 }

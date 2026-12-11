@@ -29,6 +29,7 @@ const act = {
   seam: (i, c) => edit((t) => { E.setSeam(t, i, c); return { seam: i }; }),
   frame: (patch) => edit((t) => { E.setFrame(t, patch); }),
   remove: (addr) => edit((t) => { E.remove(t, addr); return null; }),
+  contact: (addr, target) => edit((t) => E.makeContact(t, addr, target)),
   coordinate: (line) => edit((t) => E.addCoordinate(t, line, E.newField({ kind: 'gap' }))),
   newline: () => edit((t) => E.addLine(t, E.newField({ kind: 'gap' }))),
 };
@@ -88,11 +89,24 @@ function pick(item) {
 // Перенос поля мышью: в чужой сектор — новая роль; к другой голове — переподчинение
 function moveField(addr, tg) {
   if (tg.kind !== 'dep') return;
+  const sheet = window.__chroma.sheet;
   edit((t) => {
     const d = E.depEntry(t, addr);
     if (!d) return addr;
     if (d.ownerAddr === tg.addr) {
-      if (d.dep.role === tg.role) return addr;
+      if (d.dep.role === tg.role) {
+        // внутри сектора: порядок в веере — по углу (по часовой стрелке)
+        const sibs = d.owner.deps.map((x, k) => ({ x, k })).filter((o) => o.x.role === tg.role && o.k !== d.index);
+        if (!sibs.length || tg.angle == null) return addr;
+        const { L: Lt, R: Rt } = sheet.layoutInfo();
+        const head = Lt.fields[Rt.fields.find((f) => E.addrOfNode(t, f.node) === tg.addr)?.id];
+        if (!head) return addr;
+        const angOf = (o) => { const f = Rt.fields.find((ff) => ff.node === (o.x.item.type === 'clause' ? o.x.item.head : o.x.item)); const q = f && Lt.fields[f.id]; return q ? Math.atan2(q.y - head.y, q.x - head.x) : 0; };
+        const rel = (a) => Math.atan2(Math.sin(a - tg.axis), Math.cos(a - tg.axis));
+        const before = sibs.filter((o) => rel(angOf(o)) < rel(tg.angle)).length;
+        const firstIdx = Math.min(...sibs.map((o) => o.k), d.index);
+        return E.moveDep(t, addr, firstIdx + before);
+      }
       if (tg.role === 'rel' && d.dep.item.type !== 'clause') { E.setDep(t, addr, { role: 'rel' }); return E.wrapClause(t, addr); }
       E.setDep(t, addr, { role: tg.role });
       return addr;

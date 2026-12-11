@@ -137,7 +137,7 @@ await p2.screenshot({ path: path.join(out, 'mode-lexicographer.png') });
 await p2.click('.tabs button[data-mode="samples"]');
 await p2.locator('.scard').nth(4).locator('button', { hasText: 'глазами' }).click();
 await p2.waitForTimeout(150);
-check(await p2.locator('#eyes .eyecard').count() === 4, 'образец открыт в режиме «Глаза»: четыре листа');
+check(await p2.locator('#eyes .eyecard canvas').count() === 5, 'образец открыт в режиме «Глаза»: четыре глаза и гравюра');
 // 13. тема «гравюра»
 await p2.click('.tabs button[data-mode="canvas"]');
 await p2.click('#themeBtn');
@@ -183,6 +183,21 @@ const ex = await p2.evaluate(async () => {
 });
 check(ex.svgOk && ex.png > 1000, `экспорт: SVG схемы ${ex.svg} знаков, PNG ${ex.png} байт`);
 check(ex.webm > 1000, `экспорт: WebM ${ex.webm} байт`);
+// 17. 2.4: схема — SVG-слой; касание из инспектора; фокус из инспектора
+await p2.click('.tabs button[data-mode="canvas"]');
+await p2.evaluate(() => { location.hash = '#t=' + encodeURIComponent('run.ipf.now { ag: i } | fear.ipf.now { ag: i }'); });
+await p2.waitForTimeout(150);
+check((await p2.locator('svg.schema text').count()) >= 4, 'SVG-слой схемы: подписи с номерами');
+await p2.evaluate(() => window.__chroma.state && (window.__chroma.state.sel = null));
+let sp2 = await p2.evaluate(() => window.__chroma.sheet.screenOf('0.1/0'));
+await p2.mouse.click(sp2.x, sp2.y);
+await p2.selectOption('#inspector .row select >> nth=-1', '0.0/0');
+check((await p2.evaluate(() => window.__chroma.state.text)) === 'run.ipf.now { ag: i$a } | fear.ipf.now { ag: $a }', 'касание из инспектора: тот же участник');
+sp2 = await p2.evaluate(() => window.__chroma.sheet.screenOf('0.0/0'));
+await p2.mouse.click(sp2.x, sp2.y);
+await p2.locator('#inspector button[title="фокус: внахлёст · в фокусе"]').click();
+check((await p2.evaluate(() => window.__chroma.state.text)).includes('i.foc$a'), 'фокус из инспектора');
+await p2.screenshot({ path: path.join(out, 'e2e-v24.png') });
 check(!errors.length, 'ошибок страницы нет' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 process.exitCode = ok ? 0 : 1;

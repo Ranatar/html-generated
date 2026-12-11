@@ -6,7 +6,7 @@ import { oklchToHex, oklchToOklab, oklabToOklch, simulateOklab } from '../../cor
 import { layerLch, ROOT_IDS, SHEET_L } from '../../data/phonology.js';
 import { lookup } from '../../core/lexicon.js';
 import { cellLayout } from '../../core/numerals.js';
-import { silhouette, blob, normals, inside, rng, voronoi, textureSeeds, roughen, grains, ACC_AT, ACC2_AT } from './shapes.js';
+import { silhouette, blob, normals, inside, rng, voronoi, textureSeeds, roughen, grains, ACC_AT, ACC2_AT, ESS_FLIP } from './shapes.js';
 import { drawFieldEngraved, miniEngraved } from './engrave.js';
 import { dialectLch } from '../../core/dialects.js';
 
@@ -26,6 +26,8 @@ export function palette(eye, dia) {
 export const sheetLch = (theme) => (theme === 'engraving' ? [0.96, 0.012, 85] : [SHEET_L, 0.012, 270]);
 
 const PAD = (r) => r * 0.5 + 12;
+// Наклон полосы времени (2.4): прошедшее клонится назад (верх влево), будущее — вперёд
+export const TENSE_TILT = { 1: 0, 2: (-22 * Math.PI) / 180, 3: (22 * Math.PI) / 180 };
 const withC = ([L, C, h], k) => [L, C * k, h];
 const withL = ([L, C, h], d) => [Math.max(0.02, Math.min(0.99, L + d)), C, h];
 
@@ -84,7 +86,7 @@ function drawWord(ctx, fd, box, hex, opt) {
   const parts = [{ w: fd.word, body: fd.body, layers: fd.layers }, ...(fd.fused || []).map((p) => ({ w: p.word, body: p.body, layers: p.layers }))];
   const n = parts.length;
   const xs = parts.map((_, i) => (n === 1 ? 0 : -box.hw + r + i * 1.3 * r));
-  const polys = parts.map((p, i) => shift(fd.spec === 'cte' ? blob(r, fd.id + ':' + i) : silhouette(p.w.sil, r, opt.silStyle), xs[i], 0));
+  const polys = parts.map((p, i) => shift(fd.spec === 'cte' ? blob(r, fd.id + ':' + i) : silhouette(p.w.sil, r, opt.silStyle, fd.ess === 'rpv'), xs[i], 0));
   const red = fd.word.body.root === 'red';
   const edgeColor = withL(fd.body, -0.14);
   const t = opt.still ? 0 : opt.t || 0;
@@ -192,7 +194,7 @@ function drawWord(ctx, fd, box, hex, opt) {
         // резкость — вид: перфектив — чёткая тёмная граница самого тела
         if (fd.aspect === 'pf') edge(ctx, poly, hex(withL(fd.body, -0.26)), 3.2, {}, 0, true);
         // рисунок — фаза: цветом тела, вынесен наружу
-        if (fd.phase) edge(ctx, poly, hex(fd.body), 2.6, fd, t, opt.still);
+        if (fd.phase) edge(ctx, poly, hex(fd.body), 3.4, fd, t, opt.still);
         else if (fd.aspect !== 'pf') edge(ctx, poly, hex(fd.aspect === 'ipf' ? fd.body : edgeColor), 1.6, fd, t, opt.still);
       }
       else if (n === 1) edge(ctx, poly, hex(withL(fd.body, -0.06)), 1.2, {}, 0, true);
@@ -234,31 +236,18 @@ function drawWord(ctx, fd, box, hex, opt) {
 // Тело одной части: распределение (лицо), фактура (конфигурация), слои, время, способ явления
 function drawBody(ctx, fd, p, poly, x0, r, hex) {
   const body = p.body;
-  // распределение хромы — лицо (§3.8)
-  const low = hex(withC(body, 0.22)), full = hex(body);
+  // распределение хромы — лицо (§3.8); 2.4: зоны с чёткой границей, вне зоны хрома почти снята
+  const low = hex(withC(body, 0.12)), full = hex(body);
   const P = fd.person;
-  if (P === 'p3' || !P || p.w.body.root !== 'blu' && P === 'p3') { ctx.fillStyle = full; ctx.fillRect(x0 - 2 * r, -2 * r, 4 * r, 4 * r); }
-  else if (P === 'excl') {
-    ctx.fillStyle = low; ctx.fillRect(x0 - 2 * r, -2 * r, 4 * r, 4 * r);
-    [[-0.38, -0.3], [0.4, -0.18], [-0.05, 0.42]].forEach(([a, b]) => {
-      const g = ctx.createRadialGradient(x0 + a * r, b * r, 0, x0 + a * r, b * r, r * 0.42);
-      g.addColorStop(0, full); g.addColorStop(1, low);
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x0 + a * r, b * r, r * 0.42, 0, Math.PI * 2); ctx.fill();
-    });
-  } else if (P === 'p1') {
-    const g = ctx.createRadialGradient(x0, 0, 0, x0, 0, r * 0.98);
-    g.addColorStop(0, full); g.addColorStop(0.15, full); g.addColorStop(1, low);
-    ctx.fillStyle = g; ctx.fillRect(x0 - 2 * r, -2 * r, 4 * r, 4 * r);
-  } else {
-    // 2-е лицо — к краю листа, к читающему (вниз); инклюзив — к центру и к краю сразу
-    const g = ctx.createLinearGradient(0, -r, 0, r);
-    g.addColorStop(0, low); g.addColorStop(0.45, low); g.addColorStop(1, full);
-    ctx.fillStyle = g; ctx.fillRect(x0 - 2 * r, -2 * r, 4 * r, 4 * r);
-    if (P === 'incl') {
-      const c = ctx.createRadialGradient(x0, -0.1 * r, 0, x0, -0.1 * r, r * 0.55);
-      c.addColorStop(0, full); c.addColorStop(1, low);
-      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x0, -0.1 * r, r * 0.55, 0, Math.PI * 2); ctx.fill();
-    }
+  const fillAll = (c) => { ctx.fillStyle = c; ctx.fillRect(x0 - 2 * r, -2 * r, 4 * r, 4 * r); };
+  const disk = (cx, cy, rr) => { ctx.fillStyle = full; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.fill(); };
+  if (!P || P === 'p3' || p.w.body.root !== 'blu') fillAll(full);
+  else {
+    fillAll(low);
+    if (P === 'p1') disk(x0, 0, r * 0.5);
+    else if (P === 'p2') { ctx.fillStyle = full; ctx.fillRect(x0 - 2 * r, 0.1 * r, 4 * r, 2 * r); }
+    else if (P === 'incl') { disk(x0, -0.12 * r, r * 0.38); ctx.fillStyle = full; ctx.fillRect(x0 - 2 * r, 0.5 * r, 4 * r, 2 * r); }
+    else if (P === 'excl') for (const [a1, b1] of [[-0.4, -0.3], [0.4, -0.2], [-0.02, 0.42]]) disk(x0 + a1 * r, b1 * r, r * 0.26);
   }
 
   // фактура — число и конфигурация (§3.6)
@@ -286,7 +275,9 @@ function drawBody(ctx, fd, p, poly, x0, r, hex) {
   let accN = 0;
   for (const l of p.layers) {
     if (l.kind === 'acc') {
-      const a = fd.spec === 'cte' ? (accN ? [-0.32, -0.28, 0.3] : [0.22, 0.18, 0.42]) : (accN ? ACC2_AT : ACC_AT)[p.w.sil] || ACC_AT.cir;
+      const a0 = fd.spec === 'cte' ? (accN ? [-0.32, -0.28, 0.3] : [0.22, 0.18, 0.42]) : (accN ? ACC2_AT : ACC_AT)[p.w.sil] || ACC_AT.cir;
+      const fl = fd.ess === 'rpv' && fd.spec !== 'cte' && ESS_FLIP[p.w.sil] ? ESS_FLIP[p.w.sil] : [1, 1];
+      const a = [a0[0] * fl[0], a0[1] * fl[1], a0[2]];
       accN++;
       ctx.fillStyle = hex(l.lch);
       ctx.beginPath(); ctx.arc(x0 + a[0] * r, a[1] * r, a[2] * r, 0, Math.PI * 2); ctx.fill();
@@ -310,8 +301,10 @@ function drawBody(ctx, fd, p, poly, x0, r, hex) {
   // время — фиолетовая полоса поперёк ядра (§3.4); давность — ширина полосы
   if (fd.tense) {
     const w = fd.tense.remote ? 0.52 * r : 0.22 * r;
+    ctx.save(); ctx.translate(x0, 0); ctx.rotate(TENSE_TILT[fd.tense.step]);
     ctx.fillStyle = hex(fd.tense.lch);
-    ctx.fillRect(x0 - w / 2, -r, w, 2 * r);
+    ctx.fillRect(-w / 2, -1.6 * r, w, 3.2 * r);
+    ctx.restore();
   }
 
   // способ явления (§3.9): вуаль — молочная штриховка; просвет — сетка окон
@@ -332,19 +325,19 @@ function edge(ctx, poly, color, width, fd, t, still) {
   let pts = off ? poly.map(([x, y], i) => [x + nm[i][0] * off, y + nm[i][1] * off]) : poly;
   if (fd.phase === 'fluc') {
     const ph = still ? 0 : t * 5;
-    pts = pts.map(([x, y], i) => { const a = 2.6 * Math.sin((i / poly.length) * Math.PI * 2 * 14 + ph); return [x + nm[i][0] * a, y + nm[i][1] * a]; });
+    pts = pts.map(([x, y], i) => { const a = 3.6 * Math.sin((i / poly.length) * Math.PI * 2 * 11 + ph); return [x + nm[i][0] * a, y + nm[i][1] * a]; });
   }
   ctx.save();
   ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = 'round';
-  if (fd.phase === 'iter') ctx.setLineDash([6, 6]);
-  else if (fd.phase === 'intm') ctx.setLineDash([17, 5, 4, 5, 10, 4, 3, 9]);
-  else if (fd.phase === 'freq') { ctx.setLineDash([0.1, 5]); ctx.lineCap = 'round'; ctx.lineWidth = width + 1.6; }
+  if (fd.phase === 'iter') ctx.setLineDash([8, 7]);
+  else if (fd.phase === 'intm') ctx.setLineDash([22, 6, 4, 6, 12, 6, 3, 10]);
+  else if (fd.phase === 'freq') { ctx.setLineDash([0.1, 5.5]); ctx.lineCap = 'round'; ctx.lineWidth = width + 2.6; }
   path(ctx, pts); ctx.stroke();
   ctx.setLineDash([]);
   if (fd.phase === 'punc') {
     ctx.lineWidth = 2; ctx.lineCap = 'round';
     for (let i = 0; i < poly.length; i += 10) {
-      const len = still ? 8 : 3 + 9 * Math.max(0, Math.sin(t * 7 + i * 0.7));
+      const len = still ? 12 : 4 + 12 * Math.max(0, Math.sin(t * 7 + i * 0.7));
       ctx.beginPath();
       ctx.moveTo(poly[i][0] + nm[i][0] * 3, poly[i][1] + nm[i][1] * 3);
       ctx.lineTo(poly[i][0] + nm[i][0] * (3 + len), poly[i][1] + nm[i][1] * (3 + len));

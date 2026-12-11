@@ -7,7 +7,9 @@ import { realize } from './realize.js';
 import { describe } from './describe.js';
 import { lookup, specMerges } from './lexicon.js';
 import { verdict, categoryDistance } from './neutralize.js';
-import { ROOTS } from '../data/phonology.js';
+import { ROOTS, bodyLab, THRESHOLDS } from '../data/phonology.js';
+import { layout } from './layout.js';
+import { deltaE, toGamutOklch, oklchToOklab } from './color.js';
 
 export { parse, serialize, check, realize, describe, gloss, interlinear, lookup, ParseError };
 
@@ -40,7 +42,35 @@ export function notes(r) {
       if (m && m.length) out.push({ level: 'unreadable', field: f.id, text: `«${name}» в ${f.spec === 'cte' ? 'сути' : 'облике'} сливается с: ${m.map((id) => lemma(lookup(id))).join(', ')}` });
     }
     if (f.word.layers.length + (f.tense ? 1 : 0) + (f.negHalo ? 1 : 0) > 4) out.push({ level: 'disputed', field: f.id, text: `«${name}»: на поле больше четырёх знаков — читается тяжело` });
+    // не рисуется: цвет вышел за охват sRGB дальше порога различения
+    const g = toGamutOklch(f.body);
+    if (deltaE(oklchToOklab(g), oklchToOklab(f.body)) >= THRESHOLDS.neutralized) out.push({ level: 'unrendered', field: f.id, text: `«${name}»: цвет тела вне охвата экрана — нарисован ближайшим` });
+    // маркировано: слово не в своей строке, представляемое, фокус
+    if (f.node.lex.kind === 'word' && f.word.row && f.row !== f.word.row && !f.word.derived) out.push({ level: 'marked', field: f.id, text: `«${name}»: не в своей строке (${ROW_WORD[f.word.row]} → ${ROW_WORD[f.row]})` });
+    if (f.ess === 'rpv') out.push({ level: 'marked', field: f.id, text: `«${name}»: представляемое — переворот или выемка` });
+    if (f.focus) out.push({ level: 'marked', field: f.id, text: `«${name}»: в фокусе — внахлёст поверх головы` });
   }
+  // одновременный контраст (A.6, п. 8): малое поле рядом с большим сдвигается от его цвета
+  try {
+    const L = layout(r);
+    const fs = r.fields.filter((f) => f.word && f.body);
+    for (const f of fs) {
+      const a = L.fields[f.id];
+      for (const g of fs) {
+        const b = L.fields[g.id];
+        if (g === f || b.r < a.r * 1.4 || g.category === f.category) continue;
+        if (Math.hypot(a.x - b.x, a.y - b.y) > a.r + b.r + 30) continue;
+        // простая модель: видимый цвет отталкивается от цвета соседа тем сильнее, чем сосед больше
+        const k = 0.25 * Math.min(1, (b.r / a.r - 1) / 2);
+        const me = oklchToOklab(f.body), big = oklchToOklab(g.body);
+        const seen = me.map((v, i) => v + k * (v - big[i]));
+        if (deltaE(seen, me) < THRESHOLDS.neutralized) continue;
+        const others = ROOTS.filter((x) => x.id !== f.category).map((x) => ({ id: x.id, before: deltaE(me, bodyLab(x.id, 1, f.row, f.mod)), after: deltaE(seen, bodyLab(x.id, 1, f.row, f.mod)) }));
+        const worst = others.filter((o) => o.after < THRESHOLDS.identify && o.after < o.before - 0.01).sort((p, q) => p.after - q.after)[0];
+        if (worst && !out.some((n) => n.field === f.id && /контраст/.test(n.text))) out.push({ level: 'disputed', field: f.id, text: `«${lemma(f.word)}» рядом с большим «${lemma(g.word)}»: одновременный контраст подводит его к категории «${CAT[worst.id]}» — спорно` });
+      }
+    }
+  } catch (e) { /* без раскладки */ }
   return out;
 }
 

@@ -46,6 +46,7 @@ export function realize(tree) {
   const links = [];
   const operators = [];
   const frames = [];
+  const bound = new Map();   // имя привязки → поле
   let n = 0;
   let nf = 0;
 
@@ -84,15 +85,23 @@ export function realize(tree) {
       person: g.person || 'p3', evid: g.evid || 'dir',
       spec: g.spec || 'bsc', ext: g.ext || 'whole',
       negHalo: g.neg === 'neg', voice: g.voice || null,
+      ess: g.ess || 'nrm', focus: g.foc === 'foc', bind: f.bind || null,
       tense: g.tense ? { step: TENSE_STEP[g.tense], remote: g.tense.endsWith('+'), lch: layerLch('vio', TENSE_STEP[g.tense]) } : null,
     });
     fields.push(out);
+    if (f.bind) bound.set(f.bind, out.id);
     (f.deps || []).forEach((d, k) => addDep(d, out, ctx, k));
     return out;
   }
 
   function addDep(d, head, ctx, k) {
     let target;
+    // отсылка: нового поля нет, голова касается уже нарисованного участника
+    if (d.item.type === 'field' && d.item.lex.kind === 'ref') {
+      const to = bound.get(d.item.lex.name);
+      if (to) links.push({ from: head.id, to, role: d.role, rel: d.rel, relWord: d.rel ? lookup(d.rel) : null, type: 'contact', reverse: false, twoWay: false });
+      return;
+    }
     const sub = { line: ctx.line, clause: ctx.clause, role: d.role, parent: head.id, depth: ctx.depth + 1, index: k, frame: ctx.frame || null };
     if (d.item.type === 'clause') {
       const fr = { id: 'k' + nf++, parent: ctx.frame || null, head: head.id, role: d.role, register: d.register || null, core: null };

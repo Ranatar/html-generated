@@ -15,7 +15,9 @@ export function createSheetView(host, hooks) {
   const cv = document.createElement('canvas');
   const ov = document.createElement('canvas');
   cv.className = 'sheet'; ov.className = 'overlay';
-  wrap.append(cv, ov);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'schema');
+  wrap.append(cv, svg, ov);
   host.append(wrap);
   const cache = spriteCache();
   let R = null, L = null, P = null, view = null, addrs = new Map(), idOf = new Map(), anim = false;
@@ -118,7 +120,8 @@ export function createSheetView(host, hooks) {
     }
     if (!best) return { kind: 'newline' };
     const ang = Math.atan2(p.y - best.q.y, p.x - best.q.x);
-    return { kind: 'dep', head: best.g.id, addr: best.e.addr, core: !!best.e.core, role: roleAt(ang, !!best.e.core) };
+    const role = roleAt(ang, !!best.e.core);
+    return { kind: 'dep', head: best.g.id, addr: best.e.addr, core: !!best.e.core, role, angle: ang, axis: ROLE_ANGLE[role] };
   }
 
   function subtreeIds(id) {
@@ -136,24 +139,7 @@ export function createSheetView(host, hooks) {
     if (!R) return;
     g.setTransform(dpr(), 0, 0, dpr(), 0, 0);
     const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#d6ac4e';
-    // подписи схемы
-    if (hooks.schema()) {
-      g.font = '11px "PT Sans", "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
-      const taken = [];
-      for (const f of R.fields) {
-        const q = L.fields[f.id], s = toScreen(q.x, q.y + q.hh);
-        const name = f.word ? lemma(f.word) : f.numeral ? String(f.numeral.value) : f.carrier ? f.carrier.text : f.gap ? '?' : f.swatch ? '=' + f.swatch : '';
-        const label = (f.role ? f.role.toUpperCase() + ' · ' : '') + name;
-        const w = g.measureText(label).width + 8;
-        const box = [s.x - w / 2, s.y + 3, s.x + w / 2, s.y + 18];
-        if (taken.some((b) => box[0] < b[2] && b[0] < box[2] && box[1] < b[3] && b[1] < box[3])) continue;
-        taken.push(box);
-        const engr = hooks.theme && hooks.theme() === 'engraving';
-        g.fillStyle = engr ? 'rgba(251,247,238,0.85)' : 'rgba(10,12,18,0.62)';
-        g.fillRect(s.x - w / 2, s.y + 3, w, 15);
-        g.fillStyle = engr ? '#1a1410' : '#cfd3de'; g.fillText(label, s.x, s.y + 4);
-      }
-    }
+    schemaLayer();
     const ring = (id, style, dash) => {
       const q = L.fields[id]; if (!q) return;
       const s = toScreen(q.x, q.y);
@@ -178,6 +164,38 @@ export function createSheetView(host, hooks) {
       if (drag.at) { g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.arc(drag.at.cx, drag.at.cy, 5, 0, Math.PI * 2); g.fill(); }
     }
   }
+  // SVG-слой схемы (план §4): номера по порядку чтения, роли и слова, стрелки сбега, подписи рамок
+  const REG_NAME = { say: 'прямая речь', think: 'мысль', aside: 'вставка', eg: 'пример' };
+  function schemaLayer() {
+    const W = ov.width / dpr(), H = ov.height / dpr();
+    svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    if (!hooks.schema() || !R) { svg.innerHTML = ''; return; }
+    const engr = hooks.theme && hooks.theme() === 'engraving';
+    const ink = engr ? '#1a1410' : '#e4e6ee', bg = engr ? 'rgba(251,247,238,0.88)' : 'rgba(10,12,18,0.66)';
+    const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const parts = [];
+    for (const f of L.frames) { const a = toScreen(f.x0, f.y0); parts.push(`<text x="${a.x + 8}" y="${a.y - 4}" font-size="10" fill="${ink}" opacity="0.8">${f.register ? REG_NAME[f.register] : 'вложение'}</text>`); }
+    for (const l of L.links) {
+      if (l.role === 'alt' || l.type === 'contact') continue;
+      const a = toScreen(l.x1, l.y1), b = toScreen(l.x2, l.y2);
+      const t = 0.62, x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t, ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+      // сбег: от главного к зависимому; в пассиве — обратно
+      parts.push(`<path d="M5,0 L-4,-4 L-4,4 Z" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(l.reverse ? ang + 180 : ang).toFixed(1)})" fill="${ink}" opacity="0.85"/>`);
+    }
+    const taken = [];
+    R.fields.forEach((f, k) => {
+      const q = L.fields[f.id]; const s = toScreen(q.x, q.y + q.hh);
+      const name = f.word ? lemma(f.word).replace(/\./g, ' ') : f.numeral ? String(f.numeral.value) : f.carrier ? f.carrier.text : f.gap ? '?' : f.swatch ? '=' + f.swatch : '';
+      const label = `${k + 1}. ` + (f.role ? ROLE_SHORT[f.role] + ' · ' : '') + name + (f.focus ? ' · фокус' : '') + (f.bind && R.links.some((l) => l.type === 'contact' && l.to === f.id) ? ' · общий' : '');
+      const w = label.length * 5.6 + 8, box = [s.x - w / 2, s.y + 3, s.x + w / 2, s.y + 18];
+      if (taken.some((b2) => box[0] < b2[2] && b2[0] < box[2] && box[1] < b2[3] && b2[1] < box[3])) return;
+      taken.push(box);
+      parts.push(`<rect x="${box[0].toFixed(1)}" y="${box[1].toFixed(1)}" width="${w.toFixed(1)}" height="15" rx="3" fill="${bg}"/><text x="${s.x.toFixed(1)}" y="${(s.y + 14).toFixed(1)}" font-size="11" text-anchor="middle" fill="${ink}">${esc(label)}</text>`);
+    });
+    svg.innerHTML = parts.join('');
+  }
+  const ROLE_SHORT = { ag: 'АГ', pt: 'ПАЦ', mod: 'МОД', circ: 'ОБСТ', rel: 'ОПР', caus: 'КАУЗ' };
+
   // Секторы ролей вокруг головы: куда положил — тем поле и стало
   function sectors(g, tg, accent) {
     const q = L.fields[tg.head], c = toScreen(q.x, q.y);

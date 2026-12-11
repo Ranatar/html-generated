@@ -15,6 +15,7 @@ export function walk(tree) {
     (node.deps || []).forEach((d, k) => visitDep(d, addr + '/' + k, { owner: node, ownerAddr: addr, dep: d, depIndex: k, line: ctx.line, clauseIndex: ctx.clauseIndex }));
   };
   const visitDep = (d, addr, ctx) => {
+    if (d.item.type === 'field' && d.item.lex.kind === 'ref') return;   // отсылка — не поле
     if (d.item.type === 'clause') visitClause(d.item, addr + '@', { ...ctx, embedded: true });
     else visitField(d.item, addr, { ...ctx, core: false, clause: null });
   };
@@ -53,12 +54,16 @@ export function allowedCats(e) {
   cats.push('row', 'mod', 'def', 'num');
   if (['du', 'pc', 'pl'].includes(g.num)) cats.push('sep', 'sim');
   if (r === 'blu') cats.push('person');
-  cats.push('spec');
+  cats.push('spec', 'ess');
   if (r === 'red' && g.spec !== 'cte') cats.push('aspect', 'phase');
   cats.push('ext', 'evid');
   if (e.core) cats.push('tense', 'neg', 'voice');
+  // фокус — у участника ядра
+  if (e.dep && e.owner && walkCoreOf(e)) cats.push('foc');
   return cats;
 }
+
+const walkCoreOf = (e) => !!(e.owner && e.ownerAddr && /^\d+\.\d+(~\d+)?$|@$/.test(e.ownerAddr));
 
 // Признак: поставить или снять. Местоимение при правке скрытого признака становится словом
 export function setGram(tree, addr, cat, val) {
@@ -180,6 +185,17 @@ export function reparent(tree, addr, ownerAddr, role) {
   owner.deps.push(x);
   const node = x.item.type === 'clause' ? (x.item.head.type === 'alt' ? x.item.head.alts[0] : x.item.head) : x.item;
   return addrOfNode(tree, node);
+}
+
+// Касание (2.4): зависимый заменяется отсылкой на участника, уже стоящего в строке
+export function makeContact(tree, addr, targetAddr) {
+  const d = depEntry(tree, addr), t = find(tree, targetAddr);
+  if (!d || !t) return addr;
+  const used = new Set(walk(tree).map((x) => x.node.bind).filter(Boolean));
+  if (!t.node.bind) { let k = 0; while (used.has(String.fromCharCode(97 + k))) k++; t.node.bind = String.fromCharCode(97 + k); }
+  d.dep.item = { type: 'field', lex: { kind: 'ref', name: t.node.bind }, deriv: [], gram: {}, deps: [] };
+  d.dep.link = 'stretch';
+  return targetAddr;
 }
 
 // Удалить поле: зависимый уходит со всеми своими зависимыми; ядро — вместе со своим высказыванием
