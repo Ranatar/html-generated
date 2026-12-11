@@ -19,6 +19,8 @@ export function checkWord(w) {
   const roots = w.layers.filter((l) => l.kind === 'acc' || l.kind === 'spk').map((l) => l.root + ':' + l.kind);
   if (new Set(roots).size < roots.length) problems.push('два одинаковых слоя');
   for (const l of w.layers) if (l.kind === 'bnd' && l.from.root !== l.to.root) problems.push('полосы — только внутри одного корня');
+  // 2.6 (§8.2): антоним, у которого основа — качество, — кандидат в шкалу: пара на одной шкале — одно слово и мера
+  if (w.body.root === 'yel' && w.layers.some((l) => l.kind === 'spk' && l.tone === 'blk')) problems.push('противоположное качество — кандидат в шкалу: одно слово и мера 1–9 (§3.17), а не чёрные вкрапления');
   const k = key(w);
   const merges = ALL.filter((x) => key(x) === k && x.id !== w.id);
   const near = [];

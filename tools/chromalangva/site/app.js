@@ -56,7 +56,6 @@
     ["speak", "говорить", "red.ray +acc:cyn", "neu", "процесс, исходящий сообщением"],
     ["sing", "петь", "red.wav +acc:cyn", "neu", "колеблющийся процесс-сообщение"],
     ["write", "писать", "red.drp +acc:cyn", "neu", "ход, оставляющий сообщение"],
-    ["learn", "учиться", "red.cir +acc:cyn", "neu", "процесс-в-себе, принимающий сообщение"],
     ["teach", "учить", "red.ray +acc:cyn +spk:yel", "neu", "речь, крапленная качеством ума"],
     ["heal", "лечить", "red^3.col +acc:yel", "neu", "процесс, обращённый на другого и поднимающий его качество"],
     ["build", "строить", "red.rct", "neu", "процесс устроения"],
@@ -74,19 +73,26 @@
     ["fire", "огонь, гореть", "red.ray +acc:yel +spk:orn", "neu", "горение: процесс, исходящий качеством (жаром), с искрами-переходами"],
     // ── КАЧЕСТВА (жёлтый) ──
     ["quality", "такой, просто", "yel.cir", "neu", "немаркированное качество"],
-    ["big", "большой", "yel^2.cir +acc:grn", "neu", "относительное качество, занимающее место"],
-    ["small", "маленький", "ANT(big)", "neu", "противоположное большому"],
-    ["quick", "быстрый", "yel^2.drp +acc:red", "neu", "качество хода"],
-    ["slow", "медленный", "ANT(quick)", "neu", "противоположное быстрому"],
-    ["hot", "горячий", "yel.ray +acc:red", "neu", "качество, исходящее процессом"],
-    ["cold", "холодный", "ANT(hot)", "neu", "противоположное горячему"],
+    // 2.6: пары противоположностей свёрнуты в шкалы (Ифкуиль, §10.2): одно качество и мера 1–9;
+    // «большой» и «маленький» — записи-сокращения той же величины на мере 7 и 3 (§3.17)
+    ["size", "величина", "yel^2.cir +acc:grn", "neu", "относительное качество, занимающее место"],
+    ["big", "большой", "size~7", "neu", "величина на мере 7"],
+    ["small", "маленький", "size~3", "neu", "величина на мере 3"],
+    ["speed", "скорость", "yel^2.drp +acc:red", "neu", "качество хода"],
+    ["quick", "быстрый", "speed~7", "neu", "скорость на мере 7"],
+    ["slow", "медленный", "speed~3", "neu", "скорость на мере 3"],
+    ["heat", "теплота, жар", "yel.ray +acc:red", "neu", "качество, исходящее процессом: степень нагретости"],
+    ["hot", "горячий", "heat~7", "neu", "теплота на мере 7"],
+    ["cold", "холодный", "heat~3", "neu", "теплота на мере 3"],
     ["beautiful", "красивый", "yel.cir +acc:mag", "neu", "качество, вызывающее аффект"],
     ["clever", "умный", "yel.col +acc:cyn", "neu", "стоящее качество, принимающее сообщение"],
-    ["old", "старый", "yel.cir +acc:vio^2", "neu", "качество прошедшего"],
-    ["new", "новый", "yel.cir +acc:vio^3", "neu", "качество будущего"],
+    ["age", "давность, возраст", "yel.cir +acc:vio^2", "neu", "качество прошедшего: сколько времени позади"],
+    ["old", "старый", "age~7", "neu", "давность на мере 7"],
+    ["new", "новый", "age~3", "neu", "давность на мере 3"],
     ["true", "истинный", "yel.rct", "neu", "качество устроенного: верное"],
-    ["light", "свет, светлый", "yel.ray", "neu", "качество исходящее"],
-    ["dark", "тьма, тёмный", "ANT(light)", "neu", "противоположное свету"],
+    ["light", "свет, светлота", "yel.ray", "neu", "качество исходящее: степень освещённости"],
+    ["bright", "светлый", "light~7", "neu", "светлота на мере 7"],
+    ["dark", "тёмный, тьма", "light~3", "neu", "светлота на мере 3"],
     ["knowledge", "знание", "yel.rct +acc:cyn", "abs", "устроенное качество из сообщений"],
     // ── МЕСТА (зелёный) ──
     ["place", "место", "grn.cir", "neu", "немаркированное место"],
@@ -176,8 +182,15 @@
     ["truth", "истина", "ABSTR(true)", "истинное как понятие"],
     ["lie", "ложь", "ANT(truth)", "противоположное истине"],
     ["beauty", "красота", "ABSTR(beautiful)", "красивое как понятие"],
-    ["warmth", "тепло", "ABSTR(hot)", "горячее как понятие"],
-    ["coldness", "холод", "ABSTR(cold)", "холодное как понятие"],
+    ["warmth", "тепло", "ABSTR(hot)", "теплота на мере 7 как понятие"],
+    ["coldness", "холод", "ABSTR(cold)", "теплота на мере 3 как понятие: не противоположность теплу, а та же шкала"],
+    // 2.6: встречные основы (Ифкуиль, §10.1.1, введение): одно понятие с двух концов — от себя и к себе (§4.5)
+    ["learn", "учиться", "IN(teach)", "обучение к себе"],
+    ["take", "брать", "IN(give)", "передача к себе"],
+    ["leave", "уходить", "OUT(go)", "перемещение от себя, прочь"],
+    ["come", "приходить", "IN(go)", "перемещение к себе, сюда"],
+    ["sell", "продавать", "OUT(trade)", "обмен от себя"],
+    ["buy", "покупать", "IN(trade)", "обмен к себе"],
     ["freedom", "свобода", "ABSTR(go&space)", "ход-в-пространстве как понятие"],
     ["art", "искусство", "ABSTR(build&beautiful)", "устроение-красивого как понятие"],
     ["rainbow", "радуга", "light&water", "свет, сросшийся с водой; множество — фактурой"],
@@ -396,6 +409,7 @@
     },
     CONCR(w) {
       const o = clone(w);
+      delete o.dir;
       o.layers = [{ kind: "acc", ...w.body }, ...o.layers.filter((l) => l.kind !== "acc" || l.root !== "blu")].slice(0, 2);
       o.body = { root: "blu", step: 1 };
       o.row = "con";
@@ -404,6 +418,7 @@
     },
     AGENT(w) {
       const o = clone(w);
+      delete o.dir;
       o.body = { root: "blu", step: 3 };
       o.sil = "col";
       o.row = "neu";
@@ -412,6 +427,7 @@
     },
     INSTR(w) {
       const o = clone(w);
+      delete o.dir;
       o.body = { root: "blu", step: 1 };
       o.row = "con";
       o.layers = [{ kind: "acc", root: "orn", step: 1 }, { kind: "acc", ...w.body }];
@@ -419,6 +435,7 @@
     },
     PLACE(w) {
       const o = clone(w);
+      delete o.dir;
       const a = w.layers.find((l) => l.kind === "acc");
       o.body = { root: "grn", step: 1 };
       o.sil = "rct";
@@ -439,6 +456,20 @@
       const o = clone(w);
       o.layers.push({ kind: "spk", tone: "blk" });
       return o;
+    },
+    // Встречные основы 2.6 (§4.5): одно понятие с двух концов. Ступень тела — мотивация (к следующему — от себя,
+    // к предыдущему — к себе), различает же знак: стрелка над полем
+    OUT(w) {
+      const o = clone(w);
+      o.body = { ...o.body, step: 3 };
+      o.dir = "out";
+      return o;
+    },
+    IN(w) {
+      const o = clone(w);
+      o.body = { ...o.body, step: 2 };
+      o.dir = "in";
+      return o;
     }
   };
   var LEX = /* @__PURE__ */ new Map();
@@ -455,6 +486,17 @@
       const o2 = clone(parts[0]);
       o2.fused = parts.slice(1);
       return o2;
+    }
+    {
+      const mm = /^([a-z_]+)~([1-9])$/.exec(e);
+      if (mm) {
+        const w = LEX.get(mm[1]);
+        if (!w) throw new Error("нет слова " + mm[1]);
+        const o2 = clone(w);
+        o2.measure = +mm[2];
+        o2.scaleOf = mm[1];
+        return o2;
+      }
     }
     if (/^[a-z_]+$/.test(e)) {
       const w = LEX.get(e);
@@ -485,17 +527,25 @@
       }
     }
   }
+  var SCALES = {
+    size: ["ничтожный", "крохотный", "маленький", "небольшой", "средний", "немалый", "большой", "огромный", "исполинский"],
+    speed: ["недвижный", "еле ползущий", "медленный", "неспешный", "умеренный", "скорый", "быстрый", "стремительный", "мгновенный"],
+    heat: ["ледяной", "стылый", "холодный", "прохладный", "умеренный", "тёплый", "горячий", "жаркий", "раскалённый"],
+    age: ["только что возникший", "совсем новый", "новый", "свежий", "зрелый", "немолодой", "старый", "ветхий", "древний"],
+    light: ["непроглядный", "очень тёмный", "тёмный", "сумрачный", "умеренно светлый", "светловатый", "светлый", "яркий", "ослепительный"]
+  };
+  var MEASURE_WORD = ["ничтожно", "едва", "мало", "чуть меньше середины", "средне", "чуть больше середины", "много", "очень много", "предельно"];
   var ORDER = [...WORDS.map((w) => w[0]), ...DERIVED.map((w) => w[0])];
   var ALL = ORDER.map((id) => LEX.get(id));
   var base = (b) => b.root + (b.step > 1 ? "^" + b.step : "");
   var layerText = (l) => l.kind === "bnd" ? base(l.from) + ">" + base(l.to) : l.tone || l.type || base(l);
   function canon(w) {
-    const s = base(w.body) + "." + w.sil + w.layers.map((l) => " +" + l.kind + ":" + layerText(l)).join("");
+    const s = base(w.body) + "." + w.sil + w.layers.map((l) => " +" + l.kind + ":" + layerText(l)).join("") + (w.measure ? " ~" + w.measure : "") + (w.dir ? " " + (w.dir === "out" ? "→" : "←") : "");
     return w.fused && w.fused.length ? [s, ...w.fused.map(canon)].join(" & ") : s;
   }
   var layerKey = (l) => l.kind + ":" + (l.kind === "bnd" ? base(l.from) + ">" + base(l.to) : l.tone || l.type || (l.root === "vio" ? base(l) : l.root));
   function key(w) {
-    const own = w.body.root + "." + w.sil + "|" + w.layers.map(layerKey).sort().join(",");
+    const own = w.body.root + "." + w.sil + "|" + w.layers.map(layerKey).sort().join(",") + (w.measure ? "~" + w.measure : "") + (w.dir ? ">" + w.dir : "");
     return w.fused && w.fused.length ? own + "&" + w.fused.map(key).join("&") : own;
   }
   function specMerges() {
@@ -533,9 +583,10 @@
     spec: ["bsc", "cte", "csv"],
     ext: ["whole", "part", "onset", "coda", "waxing", "waning"],
     ess: ["nrm", "rpv"],
-    foc: ["foc"]
+    foc: ["foc"],
+    meas: ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9"]
   };
-  var CAT_ORDER = ["num", "sep", "sim", "def", "person", "row", "spec", "ess", "aspect", "phase", "ext", "mod", "tense", "evid", "neg", "voice", "foc"];
+  var CAT_ORDER = ["meas", "num", "sep", "sim", "def", "person", "row", "spec", "ess", "aspect", "phase", "ext", "mod", "tense", "evid", "neg", "voice", "foc"];
   var TAG2CAT = {};
   for (const [c, ts] of Object.entries(TAGS)) for (const t of ts) TAG2CAT[t] = c;
   var ROLES = ["ag", "pt", "mod", "circ", "rel", "caus"];
@@ -543,7 +594,8 @@
   var ILLOC = { "!!": "adm", "?": "ver", "!": "dir", "§": "dec" };
   var ILLOC_SIGIL = { adm: "!!", ver: "?", dir: "!", dec: "§" };
   var CARRIER = ["being", "thing", "place"];
-  var DERIV = ["abstr", "concr", "agent", "instr", "place", "dim", "aug", "ant"];
+  var DERIV = ["abstr", "concr", "agent", "instr", "place", "dim", "aug", "ant", "out", "in"];
+  var SANCTIONS = ["epi", "alg", "ipu", "rfu", "reb", "thr", "exv", "axm"];
   var PRON = { i: ["man", ["p1", "def"]], you: ["man", ["p2", "def"]], we: ["man", ["incl", "pl", "def"]], wex: ["man", ["excl", "pl", "def"]] };
   var ParseError = class extends Error {
     constructor(msg, pos) {
@@ -606,9 +658,19 @@
           grade = mg[0] === "¬" ? "B1" : mg[0];
           i += mg[0].length;
         }
-        if (!illoc && !grade) return out;
+        let sanction = null;
+        const ms = /^:([a-z]{3})/.exec(src.slice(i));
+        if (ms) {
+          if (!SANCTIONS.includes(ms[1])) throw new ParseError("неизвестная санкция «" + ms[1] + "»", i);
+          if (out.some((o) => o.sanction)) throw new ParseError("санкция у высказывания одна", i);
+          sanction = ms[1];
+          i += ms[0].length;
+        }
+        if (!illoc && !grade && !sanction) return out;
         if (illoc && out.length) throw new ParseError("речевой акт должен стоять крайним слева", i);
-        out.push({ illoc: illoc || "asr", grade: grade || (illoc ? "G1" : null) });
+        const op2 = { illoc: illoc || "asr", grade: grade || (illoc || sanction ? "G1" : null) };
+        if (sanction) op2.sanction = sanction;
+        out.push(op2);
       }
     }
     function grams(node) {
@@ -809,6 +871,7 @@
       if (f.gram.neg && !isCore) probs.push(`отрицание сказуемого не у ядра: ${l.id}`);
       if (f.gram.voice && !isCore) probs.push(`залог не у ядра: ${l.id}`);
       if (f.gram.person && r && r !== "blu") probs.push(`лицо у не-сущности: ${l.id}`);
+      if (f.gram.meas && r && r !== "yel") probs.push(`мера у не-качества: ${l.id || l.kind}`);
       if ((f.gram.sep || f.gram.sim) && !["du", "pc", "pl"].includes(f.gram.num)) probs.push(`конфигурация без множества: ${l.id}`);
       if (f.gram.spec === "cte" && f.gram.aspect) probs.push(`вид у сути (суть безвидова): ${l.id}`);
       if (f.gram.voice === "rcp" && isCore) {
@@ -935,8 +998,9 @@
     return lex(f.lex) + f.deriv.map((d) => "+" + d).join("") + tags(f.gram, skip) + (f.bind ? "$" + f.bind : "") + deps(f.deps);
   }
   function op(o) {
-    if (o.illoc === "asr") return o.grade;
-    return ILLOC_SIGIL[o.illoc] + (o.grade && o.grade !== "G1" ? o.grade : "");
+    const san = o.sanction ? ":" + o.sanction : "";
+    if (o.illoc === "asr") return (o.grade === "G1" && san ? "" : o.grade) + san;
+    return ILLOC_SIGIL[o.illoc] + (o.grade && o.grade !== "G1" ? o.grade : "") + san;
   }
   function clause(c) {
     const ops = c.ops.length ? c.ops.map(op).join(" ") + " " : "";
@@ -1025,8 +1089,19 @@
     rcp: "ВЗАИМ",
     nrm: "НОРМ",
     rpv: "ПРЕДСТ",
-    foc: "ФОК"
+    foc: "ФОК",
+    m1: "М1",
+    m2: "М2",
+    m3: "М3",
+    m4: "М4",
+    m5: "М5",
+    m6: "М6",
+    m7: "М7",
+    m8: "М8",
+    m9: "М9"
   };
+  var SANCTION_GLOSS = { epi: "ОБЩЕПР", alg: "МНЕНИЕ", ipu: "ПРЕЗУМП", rfu: "ОПРОВ-ОБЩ", reb: "ОПРОВ-ФАКТ", thr: "ТЕОР", exv: "УМОЗР", axm: "АКСИОМ" };
+  var SANCTION_WORD = { epi: "общеизвестно", alg: "по мнению говорящего", ipu: "пока не доказано обратное", rfu: "напротив, как принято считать", reb: "напротив, по факту", thr: "проверяемая гипотеза", exv: "умозрение", axm: "аксиома" };
   var BINDS = /* @__PURE__ */ new Map();
   function collectBinds(t, lookup2) {
     BINDS = /* @__PURE__ */ new Map();
@@ -1042,7 +1117,7 @@
     };
     t.lines.forEach((l) => l.clauses.forEach((c) => visit(c.head)));
   }
-  var DERIV_GLOSS = { abstr: "АБСТР", concr: "КОНКР", agent: "ДЕЯТ", instr: "ОРУД", place: "МЕСТ", dim: "УМЕН", aug: "УВЕЛ", ant: "АНТ" };
+  var DERIV_GLOSS = { abstr: "АБСТР", concr: "КОНКР", agent: "ДЕЯТ", instr: "ОРУД", place: "МЕСТ", dim: "УМЕН", aug: "УВЕЛ", ant: "АНТ", out: "ОТ-СЕБЯ", in: "К-СЕБЕ" };
   var ROLE_GLOSS = { ag: "АГ", pt: "ПАЦ", mod: "МОД", circ: "ОБСТ", rel: "ОПР", caus: "КАУЗ" };
   var ILLOC_GLOSS = { asr: "", ver: "ВОПР", dir: "ПОВЕЛ", dec: "ОБЪЯВ", adm: "ПРЕДОСТ" };
   var GRADE_GLOSS = { W1: "НЕСОМН", W2: "ВЕРОЯТНО", W3: "ВОЗМОЖНО", G2: "СЛАБО", G1: "", G3: "НЕИЗВ", B3: "СКОРЕЕ-НЕТ", B2: "ЧАСТ-ОТРИЦ", B1: "ОТРИЦ" };
@@ -1095,7 +1170,7 @@
     return lexGloss(f.lex, lookup2) + f.deriv.map((d) => "-" + DERIV_GLOSS[d]).join("") + tagGloss(f.gram, skip) + depsGloss(f.deps, lookup2);
   }
   function opGloss(o) {
-    return [ILLOC_GLOSS[o.illoc], GRADE_GLOSS[o.grade] || ""].filter(Boolean).join("·");
+    return [ILLOC_GLOSS[o.illoc], GRADE_GLOSS[o.grade] || "", o.sanction ? SANCTION_GLOSS[o.sanction] : ""].filter(Boolean).join("·");
   }
   function clauseGloss(c, lookup2) {
     const ops = c.ops.map(opGloss).filter(Boolean).join(" ");
@@ -1164,6 +1239,11 @@
   var ILLOC_WORD = { ver: "вопрос", dir: "повеление", dec: "объявление", adm: "предостережение" };
   function fieldLine(f, lookup2, shared = {}) {
     const words = CAT_ORDER.filter((c) => f.gram[c] && TAG_WORD[f.gram[c]] && !(f.implied && f.implied[c]) && shared[c] !== f.gram[c]).map((c) => TAG_WORD[f.gram[c]]);
+    if (f.gram.meas && f.lex.kind === "word") {
+      const w = lookup2(f.lex.id), n = +f.gram.meas.slice(1), sc = w && SCALES[w.scaleOf || w.id];
+      if (sc) return sc[n - 1] + (f.deriv.length ? " [" + f.deriv.map((d) => DERIV_GLOSS[d].toLowerCase()).join(", ") + "]" : "") + (words.length ? " (" + words.join(", ") + ")" : "");
+      words.unshift("мера " + n + " из 9: " + MEASURE_WORD[n - 1]);
+    }
     const head = f.lex.kind === "word" ? lemma(lookup2(f.lex.id)).replace(/-/g, " ") : f.lex.kind === "ref" ? "(тот же) " + (BINDS.get(f.lex.name) || "?").replace(/-/g, " ") : lexGloss(f.lex, lookup2);
     return head + (f.deriv.length ? " [" + f.deriv.map((d) => DERIV_GLOSS[d].toLowerCase()).join(", ") + "]" : "") + (words.length ? " (" + words.join(", ") + ")" : "");
   }
@@ -1180,7 +1260,7 @@
   }
   function clauseLines(c, lookup2, depth = 0) {
     const pad = "  ".repeat(depth);
-    const ops = c.ops.map((o) => [ILLOC_WORD[o.illoc], (GRADE_GLOSS[o.grade] || "").toLowerCase()].filter(Boolean).join(", ")).filter(Boolean);
+    const ops = c.ops.map((o) => [ILLOC_WORD[o.illoc], (GRADE_GLOSS[o.grade] || "").toLowerCase(), o.sanction ? SANCTION_WORD[o.sanction] : ""].filter(Boolean).join(", ")).filter(Boolean);
     const h = c.head;
     const head = h.type === "alt" ? h.alts.map((a) => fieldLine(a, lookup2, h.gram)).join(" или ") + (tagGloss(h.gram) ? " (" + CAT_ORDER.filter((k) => h.gram[k] && TAG_WORD[h.gram[k]]).map((k) => TAG_WORD[h.gram[k]]).join(", ") + ")" : "") : fieldLine(h, lookup2);
     return `${pad}${ops.length ? "[" + ops.join("; ") + "] " : ""}${head}
@@ -1339,7 +1419,7 @@
 
   // src/core/realize.js
   var NUMBER_WORD = { body: { root: "yel", step: 2 }, sil: "cir", layers: [], row: "neu", id: "#number", ru: "число" };
-  var DERIV_RULE = { abstr: "ABSTR", concr: "CONCR", agent: "AGENT", instr: "INSTR", place: "PLACE", dim: "DIM", aug: "AUG", ant: "ANT" };
+  var DERIV_RULE = { abstr: "ABSTR", concr: "CONCR", agent: "AGENT", instr: "INSTR", place: "PLACE", dim: "DIM", aug: "AUG", ant: "ANT", out: "OUT", in: "IN" };
   var TENSE_STEP = { pst: 2, "pst+": 2, now: 1, fut: 3, "fut+": 3 };
   var SIZE = { def: 0.9, ind: 0.6, gen: 0.3, tr: 0.1 };
   var CARRIER_ROOT = { being: { root: "blu", step: 3 }, thing: { root: "blu", step: 1 }, place: { root: "grn", step: 1 } };
@@ -1402,7 +1482,10 @@
             row,
             mod,
             ...colours(w, row, mod),
-            fused: (w.fused || []).map((p) => ({ word: p, ...colours(p, row, mod) })),
+            fused: (w.fused || []).map((p) => ({ word: p, measure: p.measure || null, dir: p.dir || null, ...colours(p, row, mod) })),
+            // мера (2.6): грамматический тег перекрывает словарную; встречная основа — стрелка над полем
+            measure: g.meas ? +g.meas.slice(1) : w.measure || null,
+            dir: w.dir || null,
             seams: w.seams || [],
             sil: w.sil,
             category: w.body.root
@@ -1504,6 +1587,7 @@
   var EXT = { part: "срезанное с обеих сторон", onset: "срезанное справа", coda: "срезанное слева", waxing: "проступающее слева направо", waning: "тающее к правому краю" };
   var TENSE = { 1: "фиолетовая полоса прототипа", 2: "холодная фиолетовая полоса (к синему)", 3: "тёплая фиолетовая полоса (к пурпурному)" };
   var SIDE = { ag: "к западу", pt: "к востоку", mod: "к северу", circ: "к югу", rel: "к юго-востоку", caus: "к востоку" };
+  var SANCTION_LOOK = { epi: "в двойной обводке", alg: "в штриховой обводке", ipu: "в разомкнутой обводке", rfu: "в двойной перечёркнутой обводке", reb: "в перечёркнутой обводке", thr: "в разомкнутой штриховой обводке", exv: "в разомкнутой точечной обводке", axm: "в жирной обводке" };
   var OP_SHAPE = { asr: "диск", ver: "кольцо", dir: "лучи", dec: "прямоугольник", adm: "углы" };
   var OP_GENDER = { asr: "m", ver: "n", dir: "pl", dec: "m", adm: "pl" };
   var agree = (adj, g) => g === "n" ? adj.replace(/ый$/, "ое") : g === "pl" ? adj.replace(/ый$/, "ые") : adj;
@@ -1559,6 +1643,8 @@
     if (fd.negHalo) parts.push("в чёрном ореоле");
     if (fd.ess === "rpv") parts.push(ESS_LOOK[fd.word.sil] || "с выемкой снизу");
     if (fd.tense) parts.push("поперёк — " + (fd.tense.remote ? "широкая " : "") + TENSE[fd.tense.step]);
+    if (fd.dir) parts.push(fd.dir === "out" ? "над ним стрелка вправо (от себя)" : "над ним стрелка влево (к себе)");
+    if (fd.measure) parts.push(`под ним линейка меры на ${fd.measure} из 9`);
     return parts.filter(Boolean).join(", ");
   }
   function describe(r) {
@@ -1574,7 +1660,7 @@
         const joined = k && r.links.some((l) => l.type === "contact" && inClause(l.from) && byId.get(l.to).line === i && byId.get(l.to).clause < k);
         sentences.push((k ? joined ? "Рядом, без шва, касаясь общего участника, — " : "Рядом, за вертикальным швом, — " : "Посредине — ") + describeField(core) + ".");
         const ops = r.operators.filter((o) => o.over === cid);
-        for (const o of ops) sentences.push(`Над ним — ${agree(o.achro ? o.achro.name : "серый", OP_GENDER[o.illoc])} ${OP_SHAPE[o.illoc]} с линейкой.`);
+        for (const o of ops) sentences.push(`Над ним — ${agree(o.achro ? o.achro.name : "серый", OP_GENDER[o.illoc])} ${OP_SHAPE[o.illoc]} с линейкой${o.sanction ? ", " + SANCTION_LOOK[o.sanction] : ""}.`);
         const visit = (pid, depth) => {
           for (const f of r.fields.filter((x) => x.parent === pid)) {
             const l = linkTo.get(f.id);
@@ -2602,6 +2688,7 @@
     const cats = [];
     if (!plain) return cats;
     cats.push("row", "mod", "def", "num");
+    if (r === "yel" && e.node.lex.kind !== "number") cats.push("meas");
     if (["du", "pc", "pl"].includes(g.num)) cats.push("sep", "sim");
     if (r === "blu") cats.push("person");
     cats.push("spec", "ess");
@@ -2808,7 +2895,11 @@
   function setOps(tree, addr, ops) {
     const e = find(tree, addr);
     if (!e || !e.clause) throw new Error("не ядро: " + addr);
-    e.clause.ops = ops.filter((o) => o.illoc || o.grade).map((o) => ({ illoc: o.illoc || "asr", grade: o.grade || (o.illoc && o.illoc !== "asr" ? "G1" : null) }));
+    e.clause.ops = ops.filter((o) => o.illoc || o.grade || o.sanction).map((o) => {
+      const op2 = { illoc: o.illoc || "asr", grade: o.grade || (o.illoc && o.illoc !== "asr" || o.sanction ? "G1" : null) };
+      if (o.sanction) op2.sanction = o.sanction;
+      return op2;
+    });
     return tree;
   }
   function setFrame(tree, patch) {
@@ -4006,6 +4097,67 @@
     ctx.restore();
   }
 
+  // src/render/canvas/marks.js
+  var partsOf = (fd, box) => {
+    const r = box.base || box.r;
+    const ps = [{ measure: fd.measure, dir: fd.dir, body: fd.body, root: fd.word.body.root }, ...(fd.fused || []).map((p) => ({ measure: p.measure, dir: p.dir, body: p.body, root: p.word.body.root }))];
+    const n = ps.length;
+    return ps.map((p, i) => ({ ...p, x: n === 1 ? 0 : -box.hw + r + i * 1.3 * r, r }));
+  };
+  function measureBar(ctx, m, x, y, w, style, colour) {
+    const cw = w / 9, h = 6, x0 = x - w / 2;
+    ctx.save();
+    if (style === "pen") {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = 1.3;
+      ctx.lineCap = "round";
+      pen(ctx, [[x0, y + h], [x0 + w, y + h]], { amp: 0.2 });
+      pen(ctx, [[x0, y + h - 2], [x0, y + h + 2]], { amp: 0 });
+      pen(ctx, [[x0 + w, y + h - 2], [x0 + w, y + h + 2]], { amp: 0 });
+      for (let k = 0; k < m; k++) pen(ctx, [[x0 + (k + 0.5) * cw, y + h], [x0 + (k + 0.5) * cw, y]], { amp: 0.15 });
+    } else {
+      for (let k = 0; k < 9; k++) {
+        ctx.fillStyle = k < m ? colour : "rgba(0,0,0,0)";
+        ctx.fillRect(x0 + k * cw + 0.5, y, cw - 1, h);
+      }
+      ctx.strokeStyle = style === "ink" ? "#1a1410" : "rgba(200,200,210,0.7)";
+      ctx.lineWidth = 0.8;
+      ctx.strokeRect(x0, y, w, h);
+    }
+    ctx.restore();
+  }
+  function dirArrow(ctx, dir, x, y, len, style, colour) {
+    const s = dir === "out" ? 1 : -1, a = [x - s * len / 2, y], b = [x + s * len / 2, y];
+    ctx.save();
+    ctx.strokeStyle = colour;
+    ctx.fillStyle = colour;
+    ctx.lineWidth = style === "color" ? 2.4 : 1.6;
+    ctx.lineCap = "round";
+    if (style === "pen") {
+      pen(ctx, [a, b], { amp: 0.2 });
+      pen(ctx, [[b[0] - s * 6, b[1] - 4], b, [b[0] - s * 6, b[1] + 4]], { amp: 0.1 });
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(a[0], a[1]);
+      ctx.lineTo(b[0] - s * 4, b[1]);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(b[0], b[1]);
+      ctx.lineTo(b[0] - s * 8, b[1] - 5);
+      ctx.lineTo(b[0] - s * 8, b[1] + 5);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  function fieldMarks(ctx, fd, box, style, colourOf) {
+    if (!fd.word) return;
+    for (const p of partsOf(fd, box)) {
+      if (p.measure) measureBar(ctx, p.measure, p.x, box.hh + 5, p.r * 1.3, style, colourOf(p));
+      if (p.dir) dirArrow(ctx, p.dir, p.x - p.r * 0.25, -box.hh - 8, p.r * 0.6, style, colourOf(p));
+    }
+  }
+
   // src/core/dialects.js
   var DIALECTS = {
     north: { name: "северный", edge: "cold", link: 0.6, sil: "hard" },
@@ -4100,6 +4252,11 @@
       if (opt.theme === "engraving") drawFieldEngraved(ctx, fd, box);
       else drawFieldHand(ctx, fd, box, opt);
       if (fd.ext && fd.ext !== "whole") extent(ctx, fd.ext, box, box.base || box.r, fd.id);
+      if (opt.theme === "engraving") fieldMarks(ctx, fd, box, "ink", () => "#1a1410");
+      else {
+        const ink = inkOf(opt.theme);
+        fieldMarks(ctx, fd, box, "pen", (p) => ink(p.root));
+      }
       return;
     }
     const hex = opt.hex || palette(opt.eye, opt.dia);
@@ -4334,6 +4491,7 @@
       ctx.restore();
     });
     if (fd.ext && fd.ext !== "whole") extent(ctx, fd.ext, box, r, fd.id);
+    fieldMarks(ctx, fd, box, "color", (p) => hex(p.body ? withL(p.body, 0.1) : [0.85, 0, 0]));
   }
   function drawBody(ctx, fd, p, poly, x0, r, hex) {
     const body = p.body;
@@ -4603,7 +4761,7 @@
     return /* @__PURE__ */ new Map();
   }
   function spriteKey(fd, box, s, eye, theme) {
-    return JSON.stringify([fd.id, fd.word && fd.word.id, fd.body, fd.layers, (fd.fused || []).map((p) => p.body), fd.seams, fd.row, fd.mod, fd.aspect, fd.phase, fd.num, fd.sep, fd.sim, fd.def, fd.person, fd.evid, fd.spec, fd.ess, fd.ext, fd.negHalo, fd.tense, fd.numeral && fd.numeral.value, fd.carrier, fd.swatch, fd.gap, fd.unknown, box.r, s, eye, theme]);
+    return JSON.stringify([fd.id, fd.word && fd.word.id, fd.body, fd.layers, (fd.fused || []).map((p) => p.body), fd.seams, fd.row, fd.mod, fd.aspect, fd.phase, fd.num, fd.sep, fd.sim, fd.def, fd.person, fd.evid, fd.spec, fd.ess, fd.ext, fd.negHalo, fd.tense, fd.numeral && fd.numeral.value, fd.measure, fd.dir, (fd.fused || []).map((p) => [p.measure, p.dir]), fd.carrier, fd.swatch, fd.gap, fd.unknown, box.r, s, eye, theme]);
   }
   function sprite(cache2, fd, box, s, opt, fr = {}) {
     const anim = animated(fd) && !opt.still && opt.theme !== "engraving" && !isHand(opt.theme);
@@ -4754,8 +4912,11 @@
       miniWord(ctx, e.word, e.r, hex0, opt.theme);
       ctx.restore();
     }
-    for (const op2 of L.ops) if (hand) handOperator(ctx, op2, silhouette(OP_SIL[op2.illoc] || "cir", op2.r), opt.theme);
-    else operator(ctx, op2, hex0, eng);
+    for (const op2 of L.ops) {
+      if (hand) handOperator(ctx, op2, silhouette(OP_SIL[op2.illoc] || "cir", op2.r), opt.theme);
+      else operator(ctx, op2, hex0, eng);
+      if (op2.sanction) sanctionRing(ctx, op2, hand ? inkOf(opt.theme)(null) : eng ? INK : hex0([0.86, 0, 0]), hand);
+    }
     ctx.restore();
     if (fr.tune && !eng && !hand && !opt.noFork) tuningFork(ctx, W, H, dpr, hex0, eng);
     return { ms: typeof performance !== "undefined" ? performance.now() - t0 : 0, view };
@@ -5012,6 +5173,43 @@
     }
     ctx.restore();
     ruler(ctx, op2, hex, false);
+  }
+  var SANCTION_RING = {
+    epi: { line: "double" },
+    alg: { line: "dash" },
+    ipu: { line: "solid", open: true },
+    rfu: { line: "double", slash: true },
+    reb: { line: "solid", slash: true },
+    thr: { line: "dash", open: true },
+    exv: { line: "dot", open: true },
+    axm: { line: "bold" }
+  };
+  function sanctionRing(ctx, op2, col, hand) {
+    const s = SANCTION_RING[op2.sanction];
+    if (!s) return;
+    const R = op2.r + 6, a0 = s.open ? -Math.PI / 2 + 0.55 : -Math.PI / 2, a1 = s.open ? 3 * Math.PI / 2 - 0.55 : 3 * Math.PI / 2;
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.lineCap = "round";
+    ctx.lineWidth = s.line === "bold" ? 4 : 1.5;
+    ctx.setLineDash(s.line === "dash" ? [6, 4] : s.line === "dot" ? [0.1, 4] : []);
+    if (s.line === "dot") ctx.lineWidth = 2.4;
+    const arc3 = (rr2) => {
+      ctx.beginPath();
+      ctx.arc(op2.x, op2.y, rr2, a0, a1);
+      ctx.stroke();
+    };
+    arc3(R);
+    if (s.line === "double") arc3(R + 4);
+    ctx.setLineDash([]);
+    if (s.slash) {
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(op2.x - R * 0.85, op2.y + R * 0.85);
+      ctx.lineTo(op2.x + R * 0.85, op2.y - R * 0.85);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
   var GRADE_ORDER = ["W1", "W2", "W3", "G2", "G1", "G3", "B3", "B2", "B1"];
   var GRADE_L = { W1: 0.98, W2: 0.91, W3: 0.84, G2: 0.72, G1: 0.6, G3: 0.48, B3: 0.36, B2: 0.2, B1: 0.07 };
@@ -5304,7 +5502,7 @@
       const taken = [];
       R.fields.forEach((f, k) => {
         const q = L.fields[f.id];
-        const s = toScreen(q.x, q.y + q.hh);
+        const s = toScreen(q.x, q.y + q.hh + (f.measure || (f.fused || []).some((p) => p.measure) ? 13 : 0));
         const name2 = f.word ? lemma(f.word).replace(/\./g, " ") : f.numeral ? String(f.numeral.value) : f.carrier ? f.carrier.text : f.gap ? "?" : f.swatch ? "=" + f.swatch : "";
         const label = `${k + 1}. ` + (f.role ? ROLE_SHORT[f.role] + " · " : "") + name2 + (f.focus ? " · фокус" : "") + (f.bind && R.links.some((l) => l.type === "contact" && l.to === f.id) ? " · общий" : "");
         const w = label.length * 5.6 + 8, box = [s.x - w / 2, s.y + 3, s.x + w / 2, s.y + 18];
@@ -5620,8 +5818,17 @@ ${w.why || ""}`))));
   }
 
   // src/ui/inspector.js
-  var CAT_NAME = { row: "строка", mod: "модальность", def: "определённость", num: "число", sep: "отделённость", sim: "сходство", person: "лицо", spec: "полнота", aspect: "вид", phase: "фаза", ext: "протяжённость", evid: "явление", tense: "время", neg: "отрицание", voice: "залог", ess: "сущность", foc: "фокус" };
+  var CAT_NAME = { row: "строка", mod: "модальность", def: "определённость", num: "число", sep: "отделённость", sim: "сходство", person: "лицо", spec: "полнота", aspect: "вид", phase: "фаза", ext: "протяжённость", evid: "явление", tense: "время", neg: "отрицание", voice: "залог", ess: "сущность", foc: "фокус", meas: "мера" };
   var TAG_NAME = {
+    m1: ["1 клетка", "ничтожно"],
+    m2: ["2", "едва"],
+    m3: ["3", "мало"],
+    m4: ["4", "чуть меньше"],
+    m5: ["5", "средне"],
+    m6: ["6", "чуть больше"],
+    m7: ["7", "много"],
+    m8: ["8", "очень много"],
+    m9: ["9", "предельно"],
     abs: ["светлое", "отвлечённое"],
     neu: ["среднее", "обычное"],
     con: ["тёмное", "вещественное"],
@@ -5685,7 +5892,7 @@ ${w.why || ""}`))));
   };
   var DEFAULT = { ess: "nrm", row: null, mod: "re", def: "ind", num: "sg", sep: "apart", sim: "same", person: "p3", spec: "bsc", ext: "whole", evid: "dir" };
   var ROLE = [["ag", "запад · агенс"], ["pt", "восток · пациенс"], ["mod", "север · модификатор"], ["circ", "юг · обстоятельство"], ["rel", "юго-восток · определительное"], ["caus", "восток · каузатив"]];
-  var DERIV2 = [["abstr", "отвлечь (белый ореол)"], ["concr", "воплотить (кайма)"], ["agent", "деятель"], ["instr", "орудие"], ["place", "место"], ["dim", "умалить"], ["aug", "усилить"], ["ant", "противоположное"]];
+  var DERIV2 = [["abstr", "отвлечь (белый ореол)"], ["concr", "воплотить (кайма)"], ["agent", "деятель"], ["instr", "орудие"], ["place", "место"], ["dim", "умалить"], ["aug", "усилить"], ["ant", "противоположное"], ["out", "встречная основа: от себя"], ["in", "встречная основа: к себе"]];
   var ILLOC2 = [["asr", "● утверждение"], ["ver", "○ вопрос"], ["dir", "✶ повеление"], ["dec", "▭ объявление"], ["adm", "◆ предостережение"]];
   var REG = [[null, "простая"], ["say", "прямая речь"], ["think", "мысль"], ["aside", "вставка"], ["eg", "пример"]];
   var el = (tag, cls, text) => {
@@ -5748,7 +5955,7 @@ ${w.why || ""}`))));
       const r = el("div", "row cat");
       r.append(el("span", null, CAT_NAME[c]));
       const o = el("div", "opts sw");
-      const vals = c === "neg" ? [null, "neg"] : c === "foc" ? [null, "foc"] : c === "voice" || c === "tense" || c === "aspect" || c === "phase" || c === "row" ? [null, ...TAGS[c]] : TAGS[c];
+      const vals = c === "neg" ? [null, "neg"] : c === "foc" ? [null, "foc"] : c === "meas" || c === "voice" || c === "tense" || c === "aspect" || c === "phase" || c === "row" ? [null, ...TAGS[c]] : TAGS[c];
       const cur = n.gram[c] ?? null;
       for (const v of vals) {
         const on = cur === v || cur == null && v === DEFAULT[c];
@@ -5855,12 +6062,13 @@ ${w.why || ""}`))));
       const ops = e.clause.ops;
       const curIl = ops[0] ? ops[0].illoc : "asr";
       const curGr = ops.length ? ops[ops.length - 1].grade : null;
+      const curSan = (ops.find((o) => o.sanction) || {}).sanction || null;
       const r1 = el("div", "row");
       r1.append(el("span", null, "речевой акт"));
       const o1 = el("div", "opts");
       for (const [il, t] of ILLOC2) {
         const b = el("button", curIl === il ? "on" : "", t);
-        b.onclick = () => act2.ops(e.addr, [{ illoc: il === "asr" ? null : il, grade: curGr }]);
+        b.onclick = () => act2.ops(e.addr, [{ illoc: il === "asr" ? null : il, grade: curGr, sanction: curSan }]);
         o1.append(b);
       }
       r1.append(o1);
@@ -5869,7 +6077,7 @@ ${w.why || ""}`))));
       r2.append(el("span", null, "достоверность"));
       const o2 = el("div", "opts grades");
       const none = el("button", curGr == null ? "on" : "", "—");
-      none.onclick = () => act2.ops(e.addr, [{ illoc: curIl === "asr" ? null : curIl, grade: null }]);
+      none.onclick = () => act2.ops(e.addr, [{ illoc: curIl === "asr" ? null : curIl, grade: null, sanction: curSan }]);
       o2.append(none);
       for (const gcode of GRADES) {
         const a = ACHRO.find((x) => x.code === gcode);
@@ -5878,11 +6086,23 @@ ${w.why || ""}`))));
         dot2.style.background = oklchToHex([a.L, 0, 0]);
         b.append(dot2, document.createTextNode(gcode));
         b.title = `${a.name}: ${a.sense}`;
-        b.onclick = () => act2.ops(e.addr, [{ illoc: curIl === "asr" ? null : curIl, grade: gcode }]);
+        b.onclick = () => act2.ops(e.addr, [{ illoc: curIl === "asr" ? null : curIl, grade: gcode, sanction: curSan }]);
         o2.append(b);
       }
       r2.append(o2);
       host.append(r2);
+      const rs = el("div", "row");
+      rs.append(el("span", null, "санкция"));
+      const ss = el("select");
+      for (const [k, t] of [["", "— утверждение"], ["epi", "общепринятое"], ["alg", "мнение"], ["ipu", "презумпция"], ["rfu", "опровержение (по общепринятому)"], ["reb", "опровержение (по факту)"], ["thr", "проверяемая гипотеза"], ["exv", "умозрение"], ["axm", "аксиома"]]) {
+        const o = el("option", null, t);
+        o.value = k;
+        if ((curSan || "") === k) o.selected = true;
+        ss.append(o);
+      }
+      ss.onchange = () => act2.ops(e.addr, [{ illoc: curIl === "asr" ? null : curIl, grade: curGr, sanction: ss.value || null }]);
+      rs.append(ss);
+      host.append(rs);
       if (!e.embedded) {
         const ln = tree.lines[e.line];
         const r3 = el("div", "row");
@@ -6333,6 +6553,7 @@ ${w.why || ""}`))));
     const roots = w.layers.filter((l) => l.kind === "acc" || l.kind === "spk").map((l) => l.root + ":" + l.kind);
     if (new Set(roots).size < roots.length) problems.push("два одинаковых слоя");
     for (const l of w.layers) if (l.kind === "bnd" && l.from.root !== l.to.root) problems.push("полосы — только внутри одного корня");
+    if (w.body.root === "yel" && w.layers.some((l) => l.kind === "spk" && l.tone === "blk")) problems.push("противоположное качество — кандидат в шкалу: одно слово и мера 1–9 (§3.17), а не чёрные вкрапления");
     const k = key(w);
     const merges2 = ALL.filter((x) => key(x) === k && x.id !== w.id);
     const near = [];
@@ -7486,6 +7707,44 @@ ${x.b}`, true);
       ]
     },
     {
+      id: "meas",
+      title: "Мера (шкала)",
+      spec: "§3.17",
+      channel: "линейка из девяти клеток под полем",
+      where: "у качеств",
+      text: "Пар противоположностей в словаре нет: «большой» и «маленький» — одна величина на разной мере, «горячий» и «холодный» — одна теплота. Мера 1–9 пишется линейкой под полем, как линейка достоверности под оператором. «Маленький» — это величина на мере 3, «большой» — на мере 7, а тег .m1–.m9 ставит любую. Без линейки качество взято как таковое: «величина», «теплота».",
+      values: [
+        { field: "size", label: "без меры", note: "величина" },
+        { field: "size.m1", label: "m1", note: "ничтожный" },
+        { field: "small", label: "small = size~3", note: "маленький" },
+        { field: "size.m5", label: "m5", note: "средний" },
+        { field: "big", label: "big = size~7", note: "большой" },
+        { field: "size.m9", label: "m9", note: "исполинский" },
+        { field: "cold", label: "cold = heat~3", note: "холодный" },
+        { field: "hot", label: "hot = heat~7", note: "горячий" }
+      ]
+    },
+    {
+      id: "dir",
+      title: "Встречные основы",
+      spec: "§4.5",
+      channel: "стрелка над полем; ступень тела мотивирует",
+      where: "у переходов: перемещение, передача, обмен, обучение",
+      text: "Одно понятие, увиденное с двух концов: давать и брать, уходить и приходить, учить и учиться, продавать и покупать. Это не два слова, а одна основа и её встречные стороны: +out — от себя (стрелка вправо, к пациенсу), +in — к себе (стрелка влево, к агенсу).",
+      values: [
+        { field: "go", label: "основа", note: "идти, перемещаться" },
+        { field: "leave", label: "go+out", note: "уходить" },
+        { field: "come", label: "go+in", note: "приходить" },
+        { field: "give", label: "основа", note: "давать" },
+        { field: "take", label: "give+in", note: "брать" },
+        { field: "trade", label: "основа", note: "торговать" },
+        { field: "sell", label: "trade+out", note: "продавать" },
+        { field: "buy", label: "trade+in", note: "покупать" },
+        { field: "teach", label: "основа", note: "учить" },
+        { field: "learn", label: "teach+in", note: "учиться" }
+      ]
+    },
+    {
       id: "deriv",
       title: "Словообразование",
       spec: "§4",
@@ -7556,6 +7815,19 @@ ${x.b}`, true);
       ]
     },
     {
+      id: "sanction",
+      title: "Санкция: какого рода истинность",
+      spec: "§3.18",
+      text: "Обводка оператора говорит, что за утверждение перед нами: факт, общепринятое, мнение, презумпция, опровержение, гипотеза, умозрение или аксиома. Основание — рисунок линии (факт — сплошная, общепринятое — двойная, мнение — штриховая, недоказуемое — точечная), назначение — её форма (опровержение перечёркнуто, гипотеза и презумпция разомкнуты, аксиома жирная). Запись — после оператора через двоеточие.",
+      pairs: [
+        { text: "be.hab { ag: law ; mod: true }", note: "Закон истинен (просто утверждение)." },
+        { text: ":alg be.hab { ag: law ; mod: true }", note: "Закон истинен — по моему мнению." },
+        { text: ":thr be.hab { ag: law ; mod: true }", note: "Закон истинен — проверяемая гипотеза." },
+        { text: "W1:axm be.hab { ag: law ; mod: true }", note: "Закон истинен — аксиома." },
+        { text: ":reb be.neg.hab { ag: law ; mod: true }", note: "Напротив, по факту закон не истинен." }
+      ]
+    },
+    {
       id: "embed",
       title: "Вложение и регистр речи",
       spec: "§5.5",
@@ -7602,7 +7874,9 @@ ${x.b}`, true);
     { text: "see.now { ag: bird.pf }", why: "Вид и фаза — кромка процессов; у сущности кромка вида не значит." },
     { text: "fly.now { ag: bird.apart }", why: "Отделённость и сходство — только при du, pc, pl: одному не от кого отделяться." },
     { text: "see.pf.pst { ag: i.foc ; pt: fox.foc }", why: "Фокус один на высказывание." },
-    { text: "fly.now { ag: $a }", why: "Отсылка раньше привязки: касаться ещё нечего." }
+    { text: "fly.now { ag: $a }", why: "Отсылка раньше привязки: касаться ещё нечего." },
+    { text: "see { ag: bird.m3 }", why: "Мера — только у качеств: птица не бывает «на мере 3»." },
+    { text: ":alg:thr go { ag: bird }", why: "Санкция у высказывания одна." }
   ];
 
   // src/ui/grammar.js

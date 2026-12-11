@@ -7,7 +7,7 @@ import { digits100, cellLayout } from './numerals.js';
 // Число — качество-количество: относительное качество (жёлтый, ступень 2), круг; пробоины — фигурой
 const NUMBER_WORD = { body: { root: 'yel', step: 2 }, sil: 'cir', layers: [], row: 'neu', id: '#number', ru: 'число' };
 
-const DERIV_RULE = { abstr: 'ABSTR', concr: 'CONCR', agent: 'AGENT', instr: 'INSTR', place: 'PLACE', dim: 'DIM', aug: 'AUG', ant: 'ANT' };
+const DERIV_RULE = { abstr: 'ABSTR', concr: 'CONCR', agent: 'AGENT', instr: 'INSTR', place: 'PLACE', dim: 'DIM', aug: 'AUG', ant: 'ANT', out: 'OUT', in: 'IN' };
 const TENSE_STEP = { pst: 2, 'pst+': 2, now: 1, fut: 3, 'fut+': 3 };
 const SIZE = { def: 0.9, ind: 0.6, gen: 0.3, tr: 0.1 };
 const CARRIER_ROOT = { being: { root: 'blu', step: 3 }, thing: { root: 'blu', step: 1 }, place: { root: 'grn', step: 1 } };
@@ -70,7 +70,9 @@ export function realize(tree) {
         Object.assign(out, {
           word: w, row, mod,
           ...colours(w, row, mod),
-          fused: (w.fused || []).map((p) => ({ word: p, ...colours(p, row, mod) })),
+          fused: (w.fused || []).map((p) => ({ word: p, measure: p.measure || null, dir: p.dir || null, ...colours(p, row, mod) })),
+          // мера (2.6): грамматический тег перекрывает словарную; встречная основа — стрелка над полем
+          measure: g.meas ? +g.meas.slice(1) : w.measure || null, dir: w.dir || null,
           seams: w.seams || [],
           sil: w.sil,
           category: w.body.root,

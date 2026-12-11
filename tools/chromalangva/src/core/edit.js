@@ -52,6 +52,7 @@ export function allowedCats(e) {
   const cats = [];
   if (!plain) return cats;
   cats.push('row', 'mod', 'def', 'num');
+  if (r === 'yel' && e.node.lex.kind !== 'number') cats.push('meas');
   if (['du', 'pc', 'pl'].includes(g.num)) cats.push('sep', 'sim');
   if (r === 'blu') cats.push('person');
   cats.push('spec', 'ess');
@@ -240,7 +241,11 @@ export function setExpr(tree, lineIdx, mag) { tree.lines[lineIdx].expr = mag || 
 export function setOps(tree, addr, ops) {
   const e = find(tree, addr);
   if (!e || !e.clause) throw new Error('не ядро: ' + addr);
-  e.clause.ops = ops.filter((o) => o.illoc || o.grade).map((o) => ({ illoc: o.illoc || 'asr', grade: o.grade || (o.illoc && o.illoc !== 'asr' ? 'G1' : null) }));
+  e.clause.ops = ops.filter((o) => o.illoc || o.grade || o.sanction).map((o) => {
+    const op = { illoc: o.illoc || 'asr', grade: o.grade || ((o.illoc && o.illoc !== 'asr') || o.sanction ? 'G1' : null) };
+    if (o.sanction) op.sanction = o.sanction;
+    return op;
+  });
   return tree;
 }
 

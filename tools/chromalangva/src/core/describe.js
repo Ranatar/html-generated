@@ -39,6 +39,8 @@ const EVID = { rep: 'в просветах', inf: 'с переливом по к
 const EXT = { part: 'срезанное с обеих сторон', onset: 'срезанное справа', coda: 'срезанное слева', waxing: 'проступающее слева направо', waning: 'тающее к правому краю' };
 const TENSE = { 1: 'фиолетовая полоса прототипа', 2: 'холодная фиолетовая полоса (к синему)', 3: 'тёплая фиолетовая полоса (к пурпурному)' };
 const SIDE = { ag: 'к западу', pt: 'к востоку', mod: 'к северу', circ: 'к югу', rel: 'к юго-востоку', caus: 'к востоку' };
+// Санкция (2.6): обводка оператора
+const SANCTION_LOOK = { epi: 'в двойной обводке', alg: 'в штриховой обводке', ipu: 'в разомкнутой обводке', rfu: 'в двойной перечёркнутой обводке', reb: 'в перечёркнутой обводке', thr: 'в разомкнутой штриховой обводке', exv: 'в разомкнутой точечной обводке', axm: 'в жирной обводке' };
 const OP_SHAPE = { asr: 'диск', ver: 'кольцо', dir: 'лучи', dec: 'прямоугольник', adm: 'углы' };
 const OP_GENDER = { asr: 'm', ver: 'n', dir: 'pl', dec: 'm', adm: 'pl' };
 const agree = (adj, g) => (g === 'n' ? adj.replace(/ый$/, 'ое') : g === 'pl' ? adj.replace(/ый$/, 'ые') : adj);
@@ -88,6 +90,8 @@ export function describeField(fd) {
   if (fd.negHalo) parts.push('в чёрном ореоле');
   if (fd.ess === 'rpv') parts.push(ESS_LOOK[fd.word.sil] || 'с выемкой снизу');
   if (fd.tense) parts.push('поперёк — ' + (fd.tense.remote ? 'широкая ' : '') + TENSE[fd.tense.step]);
+  if (fd.dir) parts.push(fd.dir === 'out' ? 'над ним стрелка вправо (от себя)' : 'над ним стрелка влево (к себе)');
+  if (fd.measure) parts.push(`под ним линейка меры на ${fd.measure} из 9`);
   return parts.filter(Boolean).join(', ');
 }
 
@@ -105,7 +109,7 @@ export function describe(r) {
       const joined = k && r.links.some((l) => l.type === 'contact' && inClause(l.from) && byId.get(l.to).line === i && byId.get(l.to).clause < k);
       sentences.push((k ? (joined ? 'Рядом, без шва, касаясь общего участника, — ' : 'Рядом, за вертикальным швом, — ') : 'Посредине — ') + describeField(core) + '.');
       const ops = r.operators.filter((o) => o.over === cid);
-      for (const o of ops) sentences.push(`Над ним — ${agree(o.achro ? o.achro.name : 'серый', OP_GENDER[o.illoc])} ${OP_SHAPE[o.illoc]} с линейкой.`);
+      for (const o of ops) sentences.push(`Над ним — ${agree(o.achro ? o.achro.name : 'серый', OP_GENDER[o.illoc])} ${OP_SHAPE[o.illoc]} с линейкой${o.sanction ? ', ' + SANCTION_LOOK[o.sanction] : ''}.`);
       const visit = (pid, depth) => {
         for (const f of r.fields.filter((x) => x.parent === pid)) {
           const l = linkTo.get(f.id);

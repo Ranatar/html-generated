@@ -11,8 +11,9 @@ import { ACHRO } from '../data/phonology.js';
 import { oklchToHex } from '../core/color.js';
 import { swatch } from './swatch.js';
 
-export const CAT_NAME = { row: 'строка', mod: 'модальность', def: 'определённость', num: 'число', sep: 'отделённость', sim: 'сходство', person: 'лицо', spec: 'полнота', aspect: 'вид', phase: 'фаза', ext: 'протяжённость', evid: 'явление', tense: 'время', neg: 'отрицание', voice: 'залог', ess: 'сущность', foc: 'фокус' };
+export const CAT_NAME = { row: 'строка', mod: 'модальность', def: 'определённость', num: 'число', sep: 'отделённость', sim: 'сходство', person: 'лицо', spec: 'полнота', aspect: 'вид', phase: 'фаза', ext: 'протяжённость', evid: 'явление', tense: 'время', neg: 'отрицание', voice: 'залог', ess: 'сущность', foc: 'фокус', meas: 'мера' };
 export const TAG_NAME = {
+  m1: ['1 клетка', 'ничтожно'], m2: ['2', 'едва'], m3: ['3', 'мало'], m4: ['4', 'чуть меньше'], m5: ['5', 'средне'], m6: ['6', 'чуть больше'], m7: ['7', 'много'], m8: ['8', 'очень много'], m9: ['9', 'предельно'],
   abs: ['светлое', 'отвлечённое'], neu: ['среднее', 'обычное'], con: ['тёмное', 'вещественное'],
   re: ['сочное', 'реалис'], pot: ['чуть тусклее', 'потенциалис'], opt: ['вполсилы', 'оптатив'], dub: ['блёклое', 'дубитатив'], irr: ['почти серое', 'ирреалис'],
   def: ['большое', 'определённое'], ind: ['среднее', 'неопределённое'], gen: ['малое', 'обобщённое'], tr: ['крохотное', 'след'],
@@ -31,7 +32,7 @@ export const TAG_NAME = {
 };
 const DEFAULT = { ess: 'nrm', row: null, mod: 're', def: 'ind', num: 'sg', sep: 'apart', sim: 'same', person: 'p3', spec: 'bsc', ext: 'whole', evid: 'dir' };
 const ROLE = [['ag', 'запад · агенс'], ['pt', 'восток · пациенс'], ['mod', 'север · модификатор'], ['circ', 'юг · обстоятельство'], ['rel', 'юго-восток · определительное'], ['caus', 'восток · каузатив']];
-const DERIV = [['abstr', 'отвлечь (белый ореол)'], ['concr', 'воплотить (кайма)'], ['agent', 'деятель'], ['instr', 'орудие'], ['place', 'место'], ['dim', 'умалить'], ['aug', 'усилить'], ['ant', 'противоположное']];
+const DERIV = [['abstr', 'отвлечь (белый ореол)'], ['concr', 'воплотить (кайма)'], ['agent', 'деятель'], ['instr', 'орудие'], ['place', 'место'], ['dim', 'умалить'], ['aug', 'усилить'], ['ant', 'противоположное'], ['out', 'встречная основа: от себя'], ['in', 'встречная основа: к себе']];
 const ILLOC = [['asr', '● утверждение'], ['ver', '○ вопрос'], ['dir', '✶ повеление'], ['dec', '▭ объявление'], ['adm', '◆ предостережение']];
 const REG = [[null, 'простая'], ['say', 'прямая речь'], ['think', 'мысль'], ['aside', 'вставка'], ['eg', 'пример']];
 
@@ -81,7 +82,7 @@ export function renderInspector(host, ctx) {
   for (const c of cats) {
     const r = el('div', 'row cat'); r.append(el('span', null, CAT_NAME[c]));
     const o = el('div', 'opts sw');
-    const vals = c === 'neg' ? [null, 'neg'] : c === 'foc' ? [null, 'foc'] : c === 'voice' || c === 'tense' || c === 'aspect' || c === 'phase' || c === 'row' ? [null, ...TAGS[c]] : TAGS[c];
+    const vals = c === 'neg' ? [null, 'neg'] : c === 'foc' ? [null, 'foc'] : c === 'meas' || c === 'voice' || c === 'tense' || c === 'aspect' || c === 'phase' || c === 'row' ? [null, ...TAGS[c]] : TAGS[c];
     const cur = n.gram[c] ?? null;
     for (const v of vals) {
       const on = cur === v || (cur == null && v === DEFAULT[c]);
@@ -149,22 +150,29 @@ export function renderInspector(host, ctx) {
     const ops = e.clause.ops;
     const curIl = ops[0] ? ops[0].illoc : 'asr';
     const curGr = ops.length ? ops[ops.length - 1].grade : null;
+    const curSan = (ops.find((o) => o.sanction) || {}).sanction || null;
     const r1 = el('div', 'row'); r1.append(el('span', null, 'речевой акт'));
     const o1 = el('div', 'opts');
-    for (const [il, t] of ILLOC) { const b = el('button', curIl === il ? 'on' : '', t); b.onclick = () => act.ops(e.addr, [{ illoc: il === 'asr' ? null : il, grade: curGr }]); o1.append(b); }
+    for (const [il, t] of ILLOC) { const b = el('button', curIl === il ? 'on' : '', t); b.onclick = () => act.ops(e.addr, [{ illoc: il === 'asr' ? null : il, grade: curGr, sanction: curSan }]); o1.append(b); }
     r1.append(o1); host.append(r1);
     const r2 = el('div', 'row'); r2.append(el('span', null, 'достоверность'));
     const o2 = el('div', 'opts grades');
-    const none = el('button', curGr == null ? 'on' : '', '—'); none.onclick = () => act.ops(e.addr, [{ illoc: curIl === 'asr' ? null : curIl, grade: null }]); o2.append(none);
+    const none = el('button', curGr == null ? 'on' : '', '—'); none.onclick = () => act.ops(e.addr, [{ illoc: curIl === 'asr' ? null : curIl, grade: null, sanction: curSan }]); o2.append(none);
     for (const gcode of GRADES) {
       const a = ACHRO.find((x) => x.code === gcode);
       const b = el('button', curGr === gcode ? 'on' : '');
       const dot = el('i', 'gdot'); dot.style.background = oklchToHex([a.L, 0, 0]); b.append(dot, document.createTextNode(gcode));
       b.title = `${a.name}: ${a.sense}`;
-      b.onclick = () => act.ops(e.addr, [{ illoc: curIl === 'asr' ? null : curIl, grade: gcode }]);
+      b.onclick = () => act.ops(e.addr, [{ illoc: curIl === 'asr' ? null : curIl, grade: gcode, sanction: curSan }]);
       o2.append(b);
     }
     r2.append(o2); host.append(r2);
+    // санкция (2.6): какого рода истинность — обводка оператора
+    const rs = el('div', 'row'); rs.append(el('span', null, 'санкция'));
+    const ss = el('select');
+    for (const [k, t] of [['', '— утверждение'], ['epi', 'общепринятое'], ['alg', 'мнение'], ['ipu', 'презумпция'], ['rfu', 'опровержение (по общепринятому)'], ['reb', 'опровержение (по факту)'], ['thr', 'проверяемая гипотеза'], ['exv', 'умозрение'], ['axm', 'аксиома']]) { const o = el('option', null, t); o.value = k; if ((curSan || '') === k) o.selected = true; ss.append(o); }
+    ss.onchange = () => act.ops(e.addr, [{ illoc: curIl === 'asr' ? null : curIl, grade: curGr, sanction: ss.value || null }]);
+    rs.append(ss); host.append(rs);
     if (!e.embedded) {
       const ln = tree.lines[e.line];
       const r3 = el('div', 'row'); r3.append(el('span', null, 'возглас'));

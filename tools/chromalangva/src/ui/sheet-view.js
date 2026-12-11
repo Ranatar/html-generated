@@ -196,7 +196,7 @@ export function createSheetView(host, hooks) {
     }
     const taken = [];
     R.fields.forEach((f, k) => {
-      const q = L.fields[f.id]; const s = toScreen(q.x, q.y + q.hh);
+      const q = L.fields[f.id]; const s = toScreen(q.x, q.y + q.hh + (f.measure || (f.fused || []).some((p) => p.measure) ? 13 : 0));
       const name = f.word ? lemma(f.word).replace(/\./g, ' ') : f.numeral ? String(f.numeral.value) : f.carrier ? f.carrier.text : f.gap ? '?' : f.swatch ? '=' + f.swatch : '';
       const label = `${k + 1}. ` + (f.role ? ROLE_SHORT[f.role] + ' · ' : '') + name + (f.focus ? ' · фокус' : '') + (f.bind && R.links.some((l) => l.type === 'contact' && l.to === f.id) ? ' · общий' : '');
       const w = label.length * 5.6 + 8, box = [s.x - w / 2, s.y + 3, s.x + w / 2, s.y + 18];

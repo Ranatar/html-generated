@@ -21,7 +21,7 @@ export function makeCanvas(w, h) {
 // Кэш спрайтов полей: ключ — всё, что видно у поля, плюс масштаб и глаз
 export function spriteCache() { return new Map(); }
 function spriteKey(fd, box, s, eye, theme) {
-  return JSON.stringify([fd.id, fd.word && fd.word.id, fd.body, fd.layers, (fd.fused || []).map((p) => p.body), fd.seams, fd.row, fd.mod, fd.aspect, fd.phase, fd.num, fd.sep, fd.sim, fd.def, fd.person, fd.evid, fd.spec, fd.ess, fd.ext, fd.negHalo, fd.tense, fd.numeral && fd.numeral.value, fd.carrier, fd.swatch, fd.gap, fd.unknown, box.r, s, eye, theme]);
+  return JSON.stringify([fd.id, fd.word && fd.word.id, fd.body, fd.layers, (fd.fused || []).map((p) => p.body), fd.seams, fd.row, fd.mod, fd.aspect, fd.phase, fd.num, fd.sep, fd.sim, fd.def, fd.person, fd.evid, fd.spec, fd.ess, fd.ext, fd.negHalo, fd.tense, fd.numeral && fd.numeral.value, fd.measure, fd.dir, (fd.fused || []).map((p) => [p.measure, p.dir]), fd.carrier, fd.swatch, fd.gap, fd.unknown, box.r, s, eye, theme]);
 }
 function sprite(cache, fd, box, s, opt, fr = {}) {
   const anim = animated(fd) && !opt.still && opt.theme !== 'engraving' && !isHand(opt.theme);
@@ -130,7 +130,10 @@ export function drawSheet(ctx, R, L, opt = {}) {
   for (const sm of L.seams) if (sm.connector) { ctx.save(); if (sm.cx != null) ctx.translate(sm.cx, sm.cy); else ctx.translate(sm.x0 + 44, sm.y0); miniWord(ctx, sm.connector, 16, hex0, opt.theme); ctx.restore(); }
   for (const e of L.exprs) { ctx.save(); ctx.translate(e.x, e.y); miniWord(ctx, e.word, e.r, hex0, opt.theme); ctx.restore(); }
   // операторы
-  for (const op of L.ops) if (hand) handOperator(ctx, op, silhouette(OP_SIL[op.illoc] || 'cir', op.r), opt.theme); else operator(ctx, op, hex0, eng);
+  for (const op of L.ops) {
+    if (hand) handOperator(ctx, op, silhouette(OP_SIL[op.illoc] || 'cir', op.r), opt.theme); else operator(ctx, op, hex0, eng);
+    if (op.sanction) sanctionRing(ctx, op, hand ? inkOf(opt.theme)(null) : eng ? INK : hex0([0.86, 0, 0]), hand);
+  }
   ctx.restore();
   // камертон в гравюре не нужен: тон там — штриховка
   if (fr.tune && !eng && !hand && !opt.noFork) tuningFork(ctx, W, H, dpr, hex0, eng);
@@ -319,6 +322,29 @@ function operator(ctx, op, hex, eng) {
   if (L < 0.42) { ctx.lineWidth = 1; ctx.strokeStyle = hex([0.55, 0, 0]); ctx.stroke(); }
   ctx.restore();
   ruler(ctx, op, hex, false);
+}
+
+// Санкция (2.6, §3.18) — обводка оператора. Основание: факт — сплошная, общепринятое — двойная,
+// мнение — штриховая, недоказуемое — точечная. Назначение: утверждение — замкнута,
+// опровержение — перечёркнута, презумпция и гипотеза — разомкнута, аксиома — жирная.
+export const SANCTION_RING = {
+  epi: { line: 'double' }, alg: { line: 'dash' }, ipu: { line: 'solid', open: true },
+  rfu: { line: 'double', slash: true }, reb: { line: 'solid', slash: true },
+  thr: { line: 'dash', open: true }, exv: { line: 'dot', open: true }, axm: { line: 'bold' },
+};
+function sanctionRing(ctx, op, col, hand) {
+  const s = SANCTION_RING[op.sanction];
+  if (!s) return;
+  const R = op.r + 6, a0 = s.open ? -Math.PI / 2 + 0.55 : -Math.PI / 2, a1 = s.open ? (3 * Math.PI) / 2 - 0.55 : (3 * Math.PI) / 2;
+  ctx.save(); ctx.strokeStyle = col; ctx.lineCap = 'round';
+  ctx.lineWidth = s.line === 'bold' ? 4 : 1.5;
+  ctx.setLineDash(s.line === 'dash' ? [6, 4] : s.line === 'dot' ? [0.1, 4] : []);
+  if (s.line === 'dot') ctx.lineWidth = 2.4;
+  const arc = (rr) => { ctx.beginPath(); ctx.arc(op.x, op.y, rr, a0, a1); ctx.stroke(); };
+  arc(R); if (s.line === 'double') arc(R + 4);
+  ctx.setLineDash([]);
+  if (s.slash) { ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(op.x - R * 0.85, op.y + R * 0.85); ctx.lineTo(op.x + R * 0.85, op.y - R * 0.85); ctx.stroke(); }
+  ctx.restore();
 }
 
 // Линейка под оператором (§1.5): девять ступеней светлоты, отметка на нужной

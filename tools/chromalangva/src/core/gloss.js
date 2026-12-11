@@ -1,5 +1,6 @@
 // Глосс (§6.3) и подстрочник: поморфемная и пословная передача записи.
 import { CAT_ORDER } from './parse.js';
+import { SCALES, MEASURE_WORD } from './lexicon.js';
 
 export const TAG_GLOSS = {
   abs: 'ОТВЛ', neu: 'СРЕД', con: 'ВЕЩ',
@@ -16,7 +17,10 @@ export const TAG_GLOSS = {
   whole: 'ЦЕЛ', part: 'ЧАСТЬ', onset: 'НАЧ', coda: 'КОН', waxing: 'НАРАСТ', waning: 'УБЫВ',
   neg: 'НЕГ', pass: 'ПАСС', rcp: 'ВЗАИМ',
   nrm: 'НОРМ', rpv: 'ПРЕДСТ', foc: 'ФОК',
+  m1: 'М1', m2: 'М2', m3: 'М3', m4: 'М4', m5: 'М5', m6: 'М6', m7: 'М7', m8: 'М8', m9: 'М9',
 };
+export const SANCTION_GLOSS = { epi: 'ОБЩЕПР', alg: 'МНЕНИЕ', ipu: 'ПРЕЗУМП', rfu: 'ОПРОВ-ОБЩ', reb: 'ОПРОВ-ФАКТ', thr: 'ТЕОР', exv: 'УМОЗР', axm: 'АКСИОМ' };
+export const SANCTION_WORD = { epi: 'общеизвестно', alg: 'по мнению говорящего', ipu: 'пока не доказано обратное', rfu: 'напротив, как принято считать', reb: 'напротив, по факту', thr: 'проверяемая гипотеза', exv: 'умозрение', axm: 'аксиома' };
 // Привязки участников (касание, 2.4): имя → лемма; заполняется перед глоссом и подстрочником
 let BINDS = new Map();
 function collectBinds(t, lookup) {
@@ -24,7 +28,7 @@ function collectBinds(t, lookup) {
   const visit = (f) => { if (!f) return; if (f.type === 'alt') { f.alts.forEach(visit); (f.deps || []).forEach((d) => visit(d.item.type === 'clause' ? d.item.head : d.item)); return; } if (f.bind) BINDS.set(f.bind, lexGloss(f.lex, lookup)); (f.deps || []).forEach((d) => visit(d.item.type === 'clause' ? d.item.head : d.item)); };
   t.lines.forEach((l) => l.clauses.forEach((c) => visit(c.head)));
 }
-export const DERIV_GLOSS = { abstr: 'АБСТР', concr: 'КОНКР', agent: 'ДЕЯТ', instr: 'ОРУД', place: 'МЕСТ', dim: 'УМЕН', aug: 'УВЕЛ', ant: 'АНТ' };
+export const DERIV_GLOSS = { abstr: 'АБСТР', concr: 'КОНКР', agent: 'ДЕЯТ', instr: 'ОРУД', place: 'МЕСТ', dim: 'УМЕН', aug: 'УВЕЛ', ant: 'АНТ', out: 'ОТ-СЕБЯ', in: 'К-СЕБЕ' };
 export const ROLE_GLOSS = { ag: 'АГ', pt: 'ПАЦ', mod: 'МОД', circ: 'ОБСТ', rel: 'ОПР', caus: 'КАУЗ' };
 export const ILLOC_GLOSS = { asr: '', ver: 'ВОПР', dir: 'ПОВЕЛ', dec: 'ОБЪЯВ', adm: 'ПРЕДОСТ' };
 export const GRADE_GLOSS = { W1: 'НЕСОМН', W2: 'ВЕРОЯТНО', W3: 'ВОЗМОЖНО', G2: 'СЛАБО', G1: '', G3: 'НЕИЗВ', B3: 'СКОРЕЕ-НЕТ', B2: 'ЧАСТ-ОТРИЦ', B1: 'ОТРИЦ' };
@@ -74,7 +78,7 @@ export function fieldGloss(f, lookup, shared = {}) {
 }
 
 export function opGloss(o) {
-  return [ILLOC_GLOSS[o.illoc], GRADE_GLOSS[o.grade] || ''].filter(Boolean).join('·');
+  return [ILLOC_GLOSS[o.illoc], GRADE_GLOSS[o.grade] || '', o.sanction ? SANCTION_GLOSS[o.sanction] : ''].filter(Boolean).join('·');
 }
 
 export function clauseGloss(c, lookup) {
@@ -114,6 +118,12 @@ const ILLOC_WORD = { ver: 'вопрос', dir: 'повеление', dec: 'об�
 
 function fieldLine(f, lookup, shared = {}) {
   const words = CAT_ORDER.filter((c) => f.gram[c] && TAG_WORD[f.gram[c]] && !(f.implied && f.implied[c]) && shared[c] !== f.gram[c]).map((c) => TAG_WORD[f.gram[c]]);
+  // мера (2.6): у шкалы — слово своей меры, у прочих качеств — «мера n из 9»
+  if (f.gram.meas && f.lex.kind === 'word') {
+    const w = lookup(f.lex.id), n = +f.gram.meas.slice(1), sc = w && SCALES[w.scaleOf || w.id];
+    if (sc) return sc[n - 1] + (f.deriv.length ? ' [' + f.deriv.map((d) => DERIV_GLOSS[d].toLowerCase()).join(', ') + ']' : '') + (words.length ? ' (' + words.join(', ') + ')' : '');
+    words.unshift('мера ' + n + ' из 9: ' + MEASURE_WORD[n - 1]);
+  }
   const head = f.lex.kind === 'word' ? lemma(lookup(f.lex.id)).replace(/-/g, ' ') : f.lex.kind === 'ref' ? '(тот же) ' + (BINDS.get(f.lex.name) || '?').replace(/-/g, ' ') : lexGloss(f.lex, lookup);
   return head + (f.deriv.length ? ' [' + f.deriv.map((d) => DERIV_GLOSS[d].toLowerCase()).join(', ') + ']' : '') + (words.length ? ' (' + words.join(', ') + ')' : '');
 }
@@ -130,7 +140,7 @@ function depsLine(list, lookup, depth) {
 
 function clauseLines(c, lookup, depth = 0) {
   const pad = '  '.repeat(depth);
-  const ops = c.ops.map((o) => [ILLOC_WORD[o.illoc], (GRADE_GLOSS[o.grade] || '').toLowerCase()].filter(Boolean).join(', ')).filter(Boolean);
+  const ops = c.ops.map((o) => [ILLOC_WORD[o.illoc], (GRADE_GLOSS[o.grade] || '').toLowerCase(), o.sanction ? SANCTION_WORD[o.sanction] : ''].filter(Boolean).join(', ')).filter(Boolean);
   const h = c.head;
   const head = h.type === 'alt' ? h.alts.map((a) => fieldLine(a, lookup, h.gram)).join(' или ') + (tagGloss(h.gram) ? ' (' + CAT_ORDER.filter((k) => h.gram[k] && TAG_WORD[h.gram[k]]).map((k) => TAG_WORD[h.gram[k]]).join(', ') + ')' : '') : fieldLine(h, lookup);
   return `${pad}${ops.length ? '[' + ops.join('; ') + '] ' : ''}${head}\n` + depsLine(h.deps, lookup, depth + 1);

@@ -34,26 +34,26 @@ export function parseFormula(f) {
 export const RULES = {
   ABSTR(w) { const o = clone(w); o.row = 'abs'; o.layers.push({ kind: 'halo', tone: 'wht' }); return o; },
   CONCR(w) {
-    const o = clone(w);
+    const o = clone(w); delete o.dir;
     o.layers = [{ kind: 'acc', ...w.body }, ...o.layers.filter((l) => l.kind !== 'acc' || l.root !== 'blu')].slice(0, 2);
     o.body = { root: 'blu', step: 1 }; o.row = 'con';
     o.layers.push({ kind: 'rim', type: 'drk' });
     return o;
   },
   AGENT(w) {
-    const o = clone(w);
+    const o = clone(w); delete o.dir;
     o.body = { root: 'blu', step: 3 }; o.sil = 'col'; o.row = 'neu';
     o.layers = [{ kind: 'acc', ...w.body }, ...w.layers.filter((l) => l.kind === 'acc' && l.root !== 'blu')].slice(0, 2);
     return o;
   },
   INSTR(w) {
-    const o = clone(w);
+    const o = clone(w); delete o.dir;
     o.body = { root: 'blu', step: 1 }; o.row = 'con';
     o.layers = [{ kind: 'acc', root: 'orn', step: 1 }, { kind: 'acc', ...w.body }];
     return o;
   },
   PLACE(w) {
-    const o = clone(w);
+    const o = clone(w); delete o.dir;
     const a = w.layers.find((l) => l.kind === 'acc');
     o.body = { root: 'grn', step: 1 }; o.sil = 'rct';
     o.layers = [{ kind: 'acc', ...(a || w.body) }];
@@ -62,6 +62,10 @@ export const RULES = {
   DIM(w) { const o = clone(w); o.layers.push({ kind: 'rim', type: 'lgt' }); return o; },
   AUG(w) { const o = clone(w); o.layers.push({ kind: 'rim', type: 'dbl' }); return o; },
   ANT(w) { const o = clone(w); o.layers.push({ kind: 'spk', tone: 'blk' }); return o; },
+  // Встречные основы 2.6 (§4.5): одно понятие с двух концов. Ступень тела — мотивация (к следующему — от себя,
+  // к предыдущему — к себе), различает же знак: стрелка над полем
+  OUT(w) { const o = clone(w); o.body = { ...o.body, step: 3 }; o.dir = 'out'; return o; },
+  IN(w) { const o = clone(w); o.body = { ...o.body, step: 2 }; o.dir = 'in'; return o; },
 };
 
 const LEX = new Map();
@@ -80,6 +84,8 @@ export function evalExpr(e, row) {
     o.fused = parts.slice(1);
     return o;
   }
+  // мера (2.6, §3.17): «size~3» — то же качество на мере 3 из 9
+  { const mm = /^([a-z_]+)~([1-9])$/.exec(e); if (mm) { const w = LEX.get(mm[1]); if (!w) throw new Error('нет слова ' + mm[1]); const o = clone(w); o.measure = +mm[2]; o.scaleOf = mm[1]; return o; } }
   if (/^[a-z_]+$/.test(e)) {
     const w = LEX.get(e);
     if (!w) throw new Error('нет слова ' + e);
@@ -111,6 +117,16 @@ export function evalExpr(e, row) {
     }
   }
 }
+// Шкалы (2.6, §3.17): слова на девяти мерах — для перевода «величина на мере 9» → «исполинский»
+export const SCALES = {
+  size: ['ничтожный', 'крохотный', 'маленький', 'небольшой', 'средний', 'немалый', 'большой', 'огромный', 'исполинский'],
+  speed: ['недвижный', 'еле ползущий', 'медленный', 'неспешный', 'умеренный', 'скорый', 'быстрый', 'стремительный', 'мгновенный'],
+  heat: ['ледяной', 'стылый', 'холодный', 'прохладный', 'умеренный', 'тёплый', 'горячий', 'жаркий', 'раскалённый'],
+  age: ['только что возникший', 'совсем новый', 'новый', 'свежий', 'зрелый', 'немолодой', 'старый', 'ветхий', 'древний'],
+  light: ['непроглядный', 'очень тёмный', 'тёмный', 'сумрачный', 'умеренно светлый', 'светловатый', 'светлый', 'яркий', 'ослепительный'],
+};
+export const MEASURE_WORD = ['ничтожно', 'едва', 'мало', 'чуть меньше середины', 'средне', 'чуть больше середины', 'много', 'очень много', 'предельно'];
+
 export const ORDER = [...WORDS.map((w) => w[0]), ...DERIVED.map((w) => w[0])];
 export const ALL = ORDER.map((id) => LEX.get(id));
 
@@ -119,14 +135,14 @@ const layerText = (l) => (l.kind === 'bnd' ? base(l.from) + '>' + base(l.to) : l
 
 // Каноническая запись формулы
 export function canon(w) {
-  const s = base(w.body) + '.' + w.sil + w.layers.map((l) => ' +' + l.kind + ':' + layerText(l)).join('');
+  const s = base(w.body) + '.' + w.sil + w.layers.map((l) => ' +' + l.kind + ':' + layerText(l)).join('') + (w.measure ? ' ~' + w.measure : '') + (w.dir ? ' ' + (w.dir === 'out' ? '→' : '←') : '');
   return w.fused && w.fused.length ? [s, ...w.fused.map(canon)].join(' & ') : s;
 }
 
 // Ключ различения (§1.4): ступень тела не различает; ступень слоя различает только у фиолетового
 const layerKey = (l) => l.kind + ':' + (l.kind === 'bnd' ? base(l.from) + '>' + base(l.to) : l.tone || l.type || (l.root === 'vio' ? base(l) : l.root));
 export function key(w) {
-  const own = w.body.root + '.' + w.sil + '|' + w.layers.map(layerKey).sort().join(',');
+  const own = w.body.root + '.' + w.sil + '|' + w.layers.map(layerKey).sort().join(',') + (w.measure ? '~' + w.measure : '') + (w.dir ? '>' + w.dir : '');
   return w.fused && w.fused.length ? own + '&' + w.fused.map(key).join('&') : own;
 }
 

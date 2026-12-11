@@ -8,7 +8,8 @@ import { lookup } from '../../core/lexicon.js';
 import { cellLayout } from '../../core/numerals.js';
 import { silhouette, blob, normals, inside, rng, voronoi, textureSeeds, roughen, grains, ACC_AT, ACC2_AT, ESS_FLIP } from './shapes.js';
 import { drawFieldEngraved, miniEngraved } from './engrave.js';
-import { drawFieldHand, miniHand, isHand } from './hand.js';
+import { drawFieldHand, miniHand, isHand, inkOf } from './hand.js';
+import { fieldMarks } from './marks.js';
 import { dialectLch } from '../../core/dialects.js';
 
 // Палитра: глаз (норма или дихромат) применяется к каждому цвету
@@ -55,6 +56,8 @@ export function drawField(ctx, fd, box, opt = {}) {
   if (opt.theme === 'engraving' || isHand(opt.theme)) {
     if (opt.theme === 'engraving') drawFieldEngraved(ctx, fd, box); else drawFieldHand(ctx, fd, box, opt);
     if (fd.ext && fd.ext !== 'whole') extent(ctx, fd.ext, box, box.base || box.r, fd.id);
+    if (opt.theme === 'engraving') fieldMarks(ctx, fd, box, 'ink', () => '#1a1410');
+    else { const ink = inkOf(opt.theme); fieldMarks(ctx, fd, box, 'pen', (p) => ink(p.root)); }
     return;
   }
   const hex = opt.hex || palette(opt.eye, opt.dia);
@@ -239,6 +242,8 @@ function drawWord(ctx, fd, box, hex, opt) {
 
   // 8. протяжённость: срез и рассеяние (§3.14) — вырезаем из спрайта
   if (fd.ext && fd.ext !== 'whole') extent(ctx, fd.ext, box, r, fd.id);
+  // 9. мера и встречная основа (2.6) — после среза: знак при поле, а не часть тела
+  fieldMarks(ctx, fd, box, 'color', (p) => hex(p.body ? withL(p.body, 0.1) : [0.85, 0, 0]));
 }
 
 // Тело одной части: распределение (лицо), фактура (конфигурация), слои, время, способ явления

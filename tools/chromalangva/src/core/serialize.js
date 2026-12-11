@@ -40,8 +40,9 @@ export function field(f, shared = {}) {
 }
 
 function op(o) {
-  if (o.illoc === 'asr') return o.grade;
-  return ILLOC_SIGIL[o.illoc] + (o.grade && o.grade !== 'G1' ? o.grade : '');
+  const san = o.sanction ? ':' + o.sanction : '';
+  if (o.illoc === 'asr') return (o.grade === 'G1' && san ? '' : o.grade) + san;
+  return ILLOC_SIGIL[o.illoc] + (o.grade && o.grade !== 'G1' ? o.grade : '') + san;
 }
 
 export function clause(c) {

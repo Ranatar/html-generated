@@ -10,9 +10,10 @@ export const TAGS = {
   sep: ['apart', 'joint', 'fused'], sim: ['same', 'diff', 'fuzzy'],
   spec: ['bsc', 'cte', 'csv'], ext: ['whole', 'part', 'onset', 'coda', 'waxing', 'waning'],
   ess: ['nrm', 'rpv'], foc: ['foc'],
+  meas: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'],
 };
 // Канонический порядок категорий в записи и глоссе
-export const CAT_ORDER = ['num', 'sep', 'sim', 'def', 'person', 'row', 'spec', 'ess', 'aspect', 'phase', 'ext', 'mod', 'tense', 'evid', 'neg', 'voice', 'foc'];
+export const CAT_ORDER = ['meas', 'num', 'sep', 'sim', 'def', 'person', 'row', 'spec', 'ess', 'aspect', 'phase', 'ext', 'mod', 'tense', 'evid', 'neg', 'voice', 'foc'];
 // Регистры речи (2.2): рамка вложения
 export const REGISTERS = ['say', 'think', 'aside', 'eg'];
 export const TAG2CAT = {};
@@ -22,7 +23,9 @@ export const GRADES = ['W1', 'W2', 'W3', 'G1', 'G2', 'G3', 'B1', 'B2', 'B3'];
 export const ILLOC = { '!!': 'adm', '?': 'ver', '!': 'dir', '§': 'dec' };
 export const ILLOC_SIGIL = { adm: '!!', ver: '?', dir: '!', dec: '§' };
 export const CARRIER = ['being', 'thing', 'place'];
-export const DERIV = ['abstr', 'concr', 'agent', 'instr', 'place', 'dim', 'aug', 'ant'];
+export const DERIV = ['abstr', 'concr', 'agent', 'instr', 'place', 'dim', 'aug', 'ant', 'out', 'in'];
+// Санкция (2.6, §3.18): какого рода истинность у высказывания — обводка оператора
+export const SANCTIONS = ['epi', 'alg', 'ipu', 'rfu', 'reb', 'thr', 'exv', 'axm'];
 export const PRON = { i: ['man', ['p1', 'def']], you: ['man', ['p2', 'def']], we: ['man', ['incl', 'pl', 'def']], wex: ['man', ['excl', 'pl', 'def']] };
 
 export class ParseError extends Error { constructor(msg, pos) { super(msg + ' (позиция ' + pos + ')'); this.pos = pos; } }
@@ -59,9 +62,18 @@ export function parse(src) {
       if (mi) { illoc = ILLOC[mi[0]]; i += mi[0].length; }
       const mg = /^(W[123]|G[123]|B[123]|¬)/.exec(src.slice(i));
       if (mg) { grade = mg[0] === '¬' ? 'B1' : mg[0]; i += mg[0].length; }
-      if (!illoc && !grade) return out;
+      let sanction = null;
+      const ms = /^:([a-z]{3})/.exec(src.slice(i));
+      if (ms) {
+        if (!SANCTIONS.includes(ms[1])) throw new ParseError('неизвестная санкция «' + ms[1] + '»', i);
+        if (out.some((o) => o.sanction)) throw new ParseError('санкция у высказывания одна', i);
+        sanction = ms[1]; i += ms[0].length;
+      }
+      if (!illoc && !grade && !sanction) return out;
       if (illoc && out.length) throw new ParseError('речевой акт должен стоять крайним слева', i);
-      out.push({ illoc: illoc || 'asr', grade: grade || (illoc ? 'G1' : null) });
+      const op = { illoc: illoc || 'asr', grade: grade || (illoc || sanction ? 'G1' : null) };
+      if (sanction) op.sanction = sanction;
+      out.push(op);
     }
   }
   function grams(node) {
@@ -195,6 +207,7 @@ export function check(tree, lookup) {
     if (f.gram.neg && !isCore) probs.push(`отрицание сказуемого не у ядра: ${l.id}`);
     if (f.gram.voice && !isCore) probs.push(`залог не у ядра: ${l.id}`);
     if (f.gram.person && r && r !== 'blu') probs.push(`лицо у не-сущности: ${l.id}`);
+    if (f.gram.meas && r && r !== 'yel') probs.push(`мера у не-качества: ${l.id || l.kind}`);
     if ((f.gram.sep || f.gram.sim) && !['du', 'pc', 'pl'].includes(f.gram.num)) probs.push(`конфигурация без множества: ${l.id}`);
     if (f.gram.spec === 'cte' && f.gram.aspect) probs.push(`вид у сути (суть безвидова): ${l.id}`);
     if (f.gram.voice === 'rcp' && isCore) { const ag = f.deps.find((d) => d.role === 'ag'); if (!ag || !['du', 'pc', 'pl'].includes(ag.item.gram?.num)) probs.push(`взаимность без множественного агенса: ${l.id}`); }
