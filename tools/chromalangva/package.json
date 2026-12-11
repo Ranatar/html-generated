@@ -10,7 +10,8 @@
     "compat": "eslint --no-eslintrc -c compat.eslintrc.json src --ext .js",
     "gallery": "node dev/gallery/run.mjs",
     "neutralizations": "node dev/neutralizations.mjs",
-    "spec": "node dev/spec/build-spec.mjs"
+    "spec": "node dev/spec/build-spec.mjs",
+    "build": "node build.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.24.2",

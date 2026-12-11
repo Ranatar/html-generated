@@ -1,0 +1,173 @@
+// «Хромалангва — холст»: сборка страницы. Три колонки — лоток и инспектор, лист, паспорт.
+import { processText, parse, serialize } from '../core/index.js';
+import * as E from '../core/edit.js';
+import { lookup } from '../core/lexicon.js';
+import { state, onChange, commit, edit, select, undo, redo, setView, readHash } from './state.js';
+import { createSheetView } from './sheet-view.js';
+import { createTray } from './tray.js';
+import { renderInspector } from './inspector.js';
+import { createPassport } from './passport.js';
+import { SAMPLES } from '../data/texts.js';
+import { layout } from '../core/layout.js';
+import { drawSheet, fit } from '../render/canvas/sheet.js';
+
+const $ = (id) => document.getElementById(id);
+let P = null;              // обработанная запись
+let dragItem = null;       // что тащат из лотка
+
+// ── правки ──
+const act = {
+  gram: (addr, cat, val) => edit((t) => { E.setGram(t, addr, cat, val); return addr; }),
+  deriv: (addr, d) => edit((t) => { E.toggleDeriv(t, addr, d); return addr; }),
+  dep: (addr, patch) => edit((t) => { E.setDep(t, addr, patch); return addr; }),
+  wrap: (addr) => edit((t) => E.wrapClause(t, addr)),
+  unwrap: (addr) => edit((t) => E.unwrapClause(t, addr)),
+  ops: (addr, ops) => edit((t) => { E.setOps(t, addr, ops); return addr; }),
+  expr: (line, mag) => edit((t) => { E.setExpr(t, line, mag); }),
+  seam: (i, c) => edit((t) => { E.setSeam(t, i, c); return { seam: i }; }),
+  frame: (patch) => edit((t) => { E.setFrame(t, patch); }),
+  remove: (addr) => edit((t) => { E.remove(t, addr); return null; }),
+  coordinate: (line) => edit((t) => E.addCoordinate(t, line, E.newField({ kind: 'gap' }))),
+  newline: () => edit((t) => E.addLine(t, E.newField({ kind: 'gap' }))),
+};
+
+// Слово из лотка: на поле — заменить; рядом с головой — зависимым по стороне; на шов — союз; в пустоту — новая строка
+function place(item, tg) {
+  const w = lookup(item.id);
+  const root = w ? w.body.root : null;
+  edit((t) => {
+    if (tg.kind === 'onto') {
+      const e = E.find(t, tg.addr);
+      // отношение на зависимое поле садится на его связку
+      if (root === 'orn' && e && e.dep) { E.setDep(t, tg.addr, { rel: item.id }); return tg.addr; }
+      E.setLex(t, tg.addr, E.lexOf(item.id));
+      return tg.addr;
+    }
+    if (tg.kind === 'seam') { if (root === 'orn') E.setSeam(t, tg.index, item.id); return { seam: tg.index }; }
+    if (tg.kind === 'dep') {
+      // процесс в определительное — придаточное; на пустом ядре — заменить
+      const clause = tg.role === 'rel' || (root === 'red' && tg.role === 'caus');
+      const head = E.find(t, tg.addr);
+      if (head && head.node.lex.kind === 'gap' && head.core && !head.node.deps.length && !clause) { E.setLex(t, tg.addr, E.lexOf(item.id)); return tg.addr; }
+      return E.addDep(t, tg.addr, tg.role, E.fieldOf(item.id), { clause });
+    }
+    // новая строка (или первое слово)
+    const w0 = E.walk(t);
+    if (w0.length === 1 && w0[0].node.lex.kind === 'gap') { E.setLex(t, '0.0', E.lexOf(item.id)); return '0.0'; }
+    return E.addLine(t, E.fieldOf(item.id));
+  });
+}
+
+// Щелчок в лотке: заменить выбранное поле; без выбора — пустое ядро или зависимый по умолчанию
+function pick(item) {
+  const sel = state.sel;
+  if (typeof sel === 'string') return place(item, { kind: 'onto', addr: sel });
+  if (sel && sel.seam != null) return place(item, { kind: 'seam', index: sel.seam });
+  const t = parse(state.text);
+  const w0 = E.walk(t);
+  const gap = w0.find((e) => e.node.lex.kind === 'gap');
+  if (gap) return place(item, { kind: 'onto', addr: gap.addr });
+  const w = lookup(item.id);
+  const core = w0.find((e) => e.core && !e.embedded);
+  const root = w ? w.body.root : 'blu';
+  const role = { blu: core.node.deps.some((d) => d.role === 'ag') ? 'pt' : 'ag', yel: 'mod', grn: 'circ', vio: 'circ', cyn: 'pt', mag: 'mod', orn: 'circ', red: 'pt' }[root] || 'pt';
+  place(item, { kind: 'dep', addr: core.addr, role, core: true });
+}
+
+// Перенос поля мышью: в чужой сектор — новая роль; к другой голове — переподчинение
+function moveField(addr, tg) {
+  if (tg.kind !== 'dep') return;
+  edit((t) => {
+    const d = E.depEntry(t, addr);
+    if (!d) return addr;
+    if (d.ownerAddr === tg.addr) {
+      if (d.dep.role === tg.role) return addr;
+      if (tg.role === 'rel' && d.dep.item.type !== 'clause') { E.setDep(t, addr, { role: 'rel' }); return E.wrapClause(t, addr); }
+      E.setDep(t, addr, { role: tg.role });
+      return addr;
+    }
+    return E.reparent(t, addr, tg.addr, tg.role);
+  });
+}
+
+// Щелчок по связке: растяжка ↔ мостик; у вложения — по кругу регистров
+function cycleLink(addr) {
+  if (!addr) return;
+  edit((t) => {
+    const d = E.depEntry(t, addr);
+    if (!d) return addr;
+    if (d.dep.item.type === 'clause') {
+      const R = [null, 'say', 'think', 'aside', 'eg'];
+      E.setDep(t, addr, { register: R[(R.indexOf(d.dep.register || null) + 1) % R.length] });
+    } else E.setDep(t, addr, { link: d.dep.link === 'bridge' ? 'stretch' : 'bridge' });
+    return addr;
+  });
+}
+
+// ── страница ──
+function boot() {
+  const sheet = createSheetView($('board'), {
+    motion: () => state.motion, schema: () => state.schema, selected: () => state.sel,
+    select: (a) => select(a), dragging: () => dragItem,
+    drop: (item, tg) => place(item, tg), moveField, cycleLink,
+  });
+  createTray($('tray'), { pick, dragStart: (it) => { dragItem = it; }, dragEnd: () => { dragItem = null; } });
+  const passport = createPassport($('passport'), {
+    typed: (txt) => {
+      const r = processText(txt);
+      if (r.errors.length) { passport.error(r.errors.join('; ')); return; }
+      commit(r.canonical, { sel: null, why: 'typed' });
+    },
+    undo, redo,
+    png: () => savePng(),
+    layout: () => sheet.layoutInfo().L,
+    focusField: (id) => { const f = P.realized.fields.find((x) => x.id === id); const e = f && E.walk(P.tree).find((x) => x.node === f.node); if (e) select(e.addr); },
+  });
+
+  // образцы и вид
+  const ss = $('samples');
+  for (const s of SAMPLES) { const o = document.createElement('option'); o.value = s.id; o.textContent = (s.title || s.id); ss.append(o); }
+  ss.onchange = () => { const s = SAMPLES.find((x) => x.id === ss.value); if (s) commit(processText(s.text).canonical, { sel: null, why: 'load' }); ss.value = ''; };
+  $('clearBtn').onclick = () => commit('_', { sel: '0.0', why: 'load' });
+  const tog = (id, key) => { const b = $(id); b.setAttribute('aria-pressed', String(state[key])); b.onclick = () => { setView(key, !state[key]); b.setAttribute('aria-pressed', String(state[key])); }; };
+  tog('schemaBtn', 'schema'); tog('motionBtn', 'motion');
+  $('helpBtn').onclick = () => $('help').toggleAttribute('hidden');
+
+  function refresh(why) {
+    P = processText(state.text);
+    if (P.errors.length) { passport.error(P.errors.join('; ')); return; }
+    if (why !== 'select' && why !== 'view') sheet.update(P);
+    else sheet.draw();
+    passport.show(P, state.text, { keepRecord: why === 'typed' });
+    renderInspector($('inspector'), { text: state.text, sel: state.sel, act });
+  }
+  onChange(refresh);
+
+  document.addEventListener('keydown', (ev) => {
+    const typing = ['TEXTAREA', 'INPUT', 'SELECT'].includes(document.activeElement && document.activeElement.tagName);
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && !typing) { ev.preventDefault(); ev.shiftKey ? redo() : undo(); }
+    else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'y' && !typing) { ev.preventDefault(); redo(); }
+    else if ((ev.key === 'Delete' || ev.key === 'Backspace') && !typing && typeof state.sel === 'string') { ev.preventDefault(); act.remove(state.sel); }
+    else if (ev.key === 'Escape') select(null);
+  });
+  window.addEventListener('hashchange', () => { const h = readHash(); if (h != null && h !== state.text) { const r = processText(h); if (!r.errors.length) commit(r.canonical, { sel: null, why: 'load', noHistory: true }); } });
+
+  // старт: из адреса или с образца
+  const h = readHash();
+  const start = h != null && !processText(h).errors.length ? processText(h).canonical : processText(SAMPLES.find((s) => s.id === 'ex3').text).canonical;
+  commit(start, { sel: null, why: 'load', noHistory: true });
+  refresh('load');
+
+  function savePng() {
+    const R = P.realized, L = layout(R);
+    const W = Math.ceil((L.bbox.x1 - L.bbox.x0) + 80) * 2, H = Math.ceil((L.bbox.y1 - L.bbox.y0) + 80) * 2;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const v = fit(L, W, H, 40);
+    drawSheet(c.getContext('2d'), R, L, { still: true, view: v });
+    c.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'chromalangva.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+  }
+  // для проверок
+  window.__chroma = { state, sheet, act, place, pick, moveField, cycleLink, serialize };
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

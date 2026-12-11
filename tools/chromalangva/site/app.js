@@ -1,0 +1,4615 @@
+(() => {
+  // src/data/lexicon.js
+  var SILHOUETTES = {
+    cir: { name: "круг", sense: "замкнутое, цельное, покоящееся" },
+    drp: { name: "капля", sense: "стелющееся, текущее вдоль" },
+    col: { name: "столп", sense: "стоящее, восходящее, прямое" },
+    brn: { name: "ветвь", sense: "растущее, множащееся, родовое" },
+    ray: { name: "лучи", sense: "исходящее вовне" },
+    wav: { name: "волна", sense: "колеблющееся, звучащее, дышащее" },
+    ang: { name: "углы", sense: "твёрдое, резкое, противостоящее" },
+    rct: { name: "прямоугольник", sense: "устроенное, искусственное, правовое" }
+  };
+  var WORDS = [
+    // ── СУЩНОСТИ (синий) ──
+    ["thing", "нечто, вещь", "blu.cir", "neu", "немаркированная сущность: синее, замкнутое"],
+    ["stone", "камень", "blu.ang", "con", "сущность твёрдая и резкая"],
+    ["air", "воздух", "blu^2.drp", "neu", "сущность-среда, стелющаяся; без примесей — невидимая простота"],
+    ["water", "вода", "blu^2.wav +acc:grn", "neu", "сущность-среда, колеблющаяся, с примесью места (заполняет)"],
+    ["rain", "дождь", "blu^2.drp +spk:grn", "neu", "среда, рассыпанная по месту каплями"],
+    ["sun", "солнце", "blu.ray +acc:yel", "neu", "вещь, исходящая качеством (светом)"],
+    ["star", "звезда", "blu.ray +spk:yel", "neu", "вещь, исходящая вовне; качество — искрами"],
+    ["food", "еда", "blu.cir +spk:red", "con", "вещь, в которую вкраплён процесс (жизни)"],
+    ["book", "книга", "CONCR(knowledge)", "con", "знание, воплощённое в вещи (§8 Б)"],
+    ["name", "имя", "blu.rct +acc:cyn", "neu", "устроенная вещь-сообщение"],
+    ["man", "человек", "blu^3.col +acc:yel", "neu", "живое стоящее, с качеством ума"],
+    ["animal", "животное", "blu^3.drp +acc:red", "neu", "живое стелющееся, с примесью движения"],
+    ["fox", "лиса", "blu^3.drp +acc:red +spk:orn", "neu", "животное, крапленное отношением: существо уловок"],
+    ["bird", "птица", "blu^3.drp +acc:grn", "neu", "живое стелющееся, с примесью простора"],
+    ["fish", "рыба", "blu^3.wav +acc:red", "neu", "живое колеблющееся, движущееся"],
+    ["tree", "дерево", "blu^3.brn +acc:grn", "neu", "живое растущее, с кроной-местом"],
+    ["plant", "растение, трава", "blu^3.brn +spk:grn", "neu", "живое растущее, место — россыпью"],
+    ["leaf", "лист", "blu^3.cir +acc:grn", "neu", "живое цельное, малая часть кроны"],
+    ["friend", "друг", "blu^3.col +acc:mag", "neu", "человек-как-стоящее, с примесью аффекта"],
+    ["enemy", "враг", "ANT(friend)", "neu", "недруг: друг, крапленный чёрным (§8 Ж)"],
+    ["family", "семья", "blu^3.brn +acc:mag", "neu", "живое родовое, с аффектом; число — фактурой"],
+    ["teacher", "учитель", "AGENT(teach)", "neu", "деятель учения (§8 В)"],
+    ["doctor", "врач", "AGENT(heal)", "neu", "деятель лечения"],
+    ["builder", "строитель", "AGENT(build)", "neu", "деятель строения"],
+    ["knife", "нож", "INSTR(cut)", "con", "орудие резания (§8 Г)"],
+    ["pen", "перо, ручка", "INSTR(write)", "con", "орудие письма"],
+    // ── ПРОЦЕССЫ (красный) ──
+    ["be", "быть, случаться", "red.cir", "neu", "немаркированный процесс"],
+    ["live", "жить", "red.wav +acc:grn", "neu", "процесс-дыхание в месте"],
+    ["stay", "оставаться", "red.cir +acc:grn", "neu", "замкнутый процесс в месте"],
+    ["go", "идти, ходить", "red.drp", "neu", "процесс, текущий вдоль"],
+    ["run", "бежать", "red.drp +spk:yel", "neu", "ход, вкраплённый качеством (скорости)"],
+    ["fly", "лететь", "red.drp +acc:grn", "neu", "ход в просторе"],
+    ["swim", "плыть", "red.wav +acc:blu", "neu", "колеблющийся процесс в сущности-среде"],
+    ["rise", "вставать, восходить", "red.col", "neu", "процесс восходящий"],
+    ["fall", "падать", "ANT(rise)", "neu", "противоположное восхождению"],
+    ["begin", "начинать(ся)", "red.ray +acc:vio^3", "neu", "процесс, исходящий к будущему"],
+    ["stop", "кончать(ся), останавливаться", "red.cir +acc:vio^2", "neu", "процесс, замкнутый в прошедшем"],
+    ["think", "думать", "red.cir +acc:yel", "neu", "процесс-в-себе с качеством ума"],
+    ["see", "видеть", "red.ray +acc:yel", "neu", "восприятие: процесс, исходящий к качеству"],
+    ["hear", "слышать", "red.wav +acc:yel", "neu", "восприятие колебания"],
+    ["speak", "говорить", "red.ray +acc:cyn", "neu", "процесс, исходящий сообщением"],
+    ["sing", "петь", "red.wav +acc:cyn", "neu", "колеблющийся процесс-сообщение"],
+    ["write", "писать", "red.drp +acc:cyn", "neu", "ход, оставляющий сообщение"],
+    ["learn", "учиться", "red.cir +acc:cyn", "neu", "процесс-в-себе, принимающий сообщение"],
+    ["teach", "учить", "red.ray +acc:cyn +spk:yel", "neu", "речь, крапленная качеством ума"],
+    ["heal", "лечить", "red^3.col +acc:yel", "neu", "процесс, обращённый на другого и поднимающий его качество"],
+    ["build", "строить", "red.rct", "neu", "процесс устроения"],
+    ["cut", "резать, рубить", "red.ang", "neu", "процесс резкий"],
+    ["give", "давать", "red.drp +acc:blu", "neu", "ход, переносящий вещь"],
+    ["trade", "торговать", "red^3.drp +acc:orn", "neu", "ход-отношение: обмен"],
+    ["eat", "есть", "red.cir +acc:blu", "con", "процесс, замыкающий вещь в себе"],
+    ["search", "искать", "red.ray +acc:grn", "neu", "процесс, исходящий по местам"],
+    ["force", "заставлять", "red^3.ray +acc:orn", "neu", "процесс, исходящий отношением причины"],
+    ["love", "любить", "red^2.cir +acc:mag", "neu", "процесс-в-себе, полный аффекта"],
+    ["fear", "бояться", "red^2.ang +acc:mag", "neu", "процесс резкий, с аффектом"],
+    ["sigh", "вздыхать", "red.wav +acc:mag", "neu", "дыхание с аффектом"],
+    ["grow", "расти", "red.col +acc:grn", "neu", "восходящий процесс, занимающий место"],
+    ["die", "умирать", "ANT(live)", "neu", "противоположное жизни"],
+    ["fire", "огонь, гореть", "red.ray +acc:yel +spk:orn", "neu", "горение: процесс, исходящий качеством (жаром), с искрами-переходами"],
+    // ── КАЧЕСТВА (жёлтый) ──
+    ["quality", "такой, просто", "yel.cir", "neu", "немаркированное качество"],
+    ["big", "большой", "yel^2.cir +acc:grn", "neu", "относительное качество, занимающее место"],
+    ["small", "маленький", "ANT(big)", "neu", "противоположное большому"],
+    ["quick", "быстрый", "yel^2.drp +acc:red", "neu", "качество хода"],
+    ["slow", "медленный", "ANT(quick)", "neu", "противоположное быстрому"],
+    ["hot", "горячий", "yel.ray +acc:red", "neu", "качество, исходящее процессом"],
+    ["cold", "холодный", "ANT(hot)", "neu", "противоположное горячему"],
+    ["beautiful", "красивый", "yel.cir +acc:mag", "neu", "качество, вызывающее аффект"],
+    ["clever", "умный", "yel.col +acc:cyn", "neu", "стоящее качество, принимающее сообщение"],
+    ["old", "старый", "yel.cir +acc:vio^2", "neu", "качество прошедшего"],
+    ["new", "новый", "yel.cir +acc:vio^3", "neu", "качество будущего"],
+    ["true", "истинный", "yel.rct", "neu", "качество устроенного: верное"],
+    ["light", "свет, светлый", "yel.ray", "neu", "качество исходящее"],
+    ["dark", "тьма, тёмный", "ANT(light)", "neu", "противоположное свету"],
+    ["knowledge", "знание", "yel.rct +acc:cyn", "abs", "устроенное качество из сообщений"],
+    // ── МЕСТА (зелёный) ──
+    ["place", "место", "grn.cir", "neu", "немаркированное место"],
+    ["space", "пространство", "grn.drp", "abs", "место протяжённое"],
+    ["sky", "небо", "grn^2.drp +acc:blu^2", "neu", "среда-простор с воздухом"],
+    ["forest", "лес", "grn.brn", "neu", "место растущего"],
+    ["house", "дом (здание)", "grn.rct", "neu", "место устроенное"],
+    ["home", "дом (родной)", "grn.rct +acc:mag", "neu", "устроенное место с аффектом"],
+    ["burrow", "нора", "grn.cir +acc:blu^3", "con", "замкнутое место живого"],
+    ["road", "путь, дорога", "grn^3.drp +acc:cyn", "neu", "место-передача, тянущееся"],
+    ["school", "школа", "PLACE(learn)", "neu", "место учения (§8 Д)"],
+    ["hospital", "больница", "PLACE(heal)", "neu", "место лечения"],
+    ["market", "рынок", "PLACE(trade)", "neu", "место обмена"],
+    // ── КОММУНИКАЦИЯ (бирюзовый) ──
+    ["message", "весть, сообщение", "cyn.cir", "neu", "немаркированное сообщение"],
+    ["word", "слово", "cyn^3.rct", "neu", "сообщение устроенное, ставшее вещью"],
+    ["speech", "речь", "cyn.ray", "neu", "сообщение исходящее"],
+    ["sound", "звук", "cyn^2.wav", "neu", "передача колебанием через среду"],
+    ["rustle", "шорох", "cyn^2.wav +spk:grn", "neu", "звук, рассыпанный по месту"],
+    ["song", "песня", "cyn.wav +acc:mag", "neu", "колеблющееся сообщение с аффектом"],
+    ["sign", "знак", "cyn^3.ang", "neu", "резкое сообщение-вещь"],
+    // ── ВРЕМЯ (фиолетовый: ступень = время) ──
+    ["time", "время", "vio.drp +bnd:vio^2>vio^3", "abs", "протяжённое время: полоса от прошедшего к будущему"],
+    ["now", "сейчас", "vio.cir +acc:vio", "neu", "точка настоящего"],
+    ["yesterday", "вчера", "vio.drp +acc:vio^2", "neu", "отрезок прошедшего"],
+    ["today", "сегодня", "vio.drp +acc:vio", "neu", "отрезок настоящего"],
+    ["tomorrow", "завтра", "vio.drp +acc:vio^3", "neu", "отрезок будущего"],
+    ["then", "затем, далее", "vio.ray +acc:vio^3", "neu", "время, исходящее к следующему"],
+    ["morning", "утро, утренний", "vio.drp +acc:yel", "neu", "отрезок времени со светом"],
+    ["evening", "вечер", "vio.drp +acc:mag^2", "neu", "отрезок времени с настроением"],
+    ["always", "всегда", "vio.cir +bnd:vio^2>vio^3", "abs", "замкнутое время всех ступеней"],
+    // видовые наречия (2.2, из видов Нового Ифкуиля)
+    ["before", "прежде, раньше", "vio.ray +acc:vio^2", "neu", "время, исходящее назад, к прошедшему"],
+    ["already", "уже", "vio.cir +acc:vio^2", "neu", "точка, замкнутая в прошедшем: свершилось"],
+    ["imminent", "вот-вот", "vio.cir +acc:vio^3", "neu", "точка будущего вплотную к настоящему"],
+    ["still", "всё ещё", "vio.drp +bnd:vio^2>vio", "neu", "полоса от прошедшего до настоящего: длится доныне"],
+    ["again", "снова", "vio.wav +acc:vio^2", "neu", "колебание, возвращающее прошедшее"],
+    ["finally", "наконец", "vio.ang +acc:vio^3", "neu", "резкое наступление будущего"],
+    // ── ОТНОШЕНИЯ (оранжевый: садятся на связки) ──
+    ["relation", "связь, отношение", "orn.cir", "neu", "немаркированное отношение"],
+    ["cause", "потому что, причина", "orn.ray +acc:red", "neu", "отношение, исходящее из действия"],
+    ["purpose", "чтобы, цель", "orn.ray +acc:vio^3", "neu", "отношение, исходящее к будущему"],
+    ["if", "если", "orn.rct", "neu", "отношение устроенное: условие"],
+    ["but", "но", "orn.ang", "neu", "отношение резкое: противопоставление"],
+    ["compare", "как, подобно", "orn.cir +acc:yel", "neu", "отношение качеств"],
+    ["with", "с помощью, посредством", "orn.cir +acc:blu", "neu", "отношение к вещи-средству"],
+    ["own", "свой", "orn.cir +acc:mag", "neu", "отношение принадлежности, родное"],
+    ["in", "в", "orn.cir +acc:grn", "neu", "отношение к вмещающему месту"],
+    ["from", "из, от", "orn.drp +acc:grn", "neu", "отношение исхода из места"],
+    ["to", "к, в сторону", "orn.ray +acc:grn", "neu", "отношение направления к месту"],
+    ["over", "над", "orn.col", "neu", "отношение вертикали"],
+    ["law", "закон", "orn.rct +acc:blu", "abs", "устроенное условие, ставшее вещью"],
+    // отношения по падежам Нового Ифкуиля (2.3): участники
+    ["recip", "кому", "orn.drp +acc:blu", "neu", "получатель: отношение, текущее к сущности, — передача"],
+    ["benef", "для, ради", "orn.ray +acc:mag", "neu", "отношение, исходящее к чьему-то благу"],
+    ["together", "вместе с", "orn.wav +acc:blu", "neu", "отношение, колеблющееся рядом с сущностью: соучастие"],
+    ["about", "о, про", "orn.cir +acc:cyn", "neu", "отношение к сообщению: о чём речь"],
+    // места
+    ["behind", "за, позади", "orn.ang +acc:grn", "neu", "резкое отношение к месту: заслонённое"],
+    ["near", "около, возле", "orn.wav +acc:grn", "neu", "отношение, колеблющееся вокруг места"],
+    ["between", "между", "orn.brn +acc:grn", "neu", "отношение, ветвящееся к двум местам"],
+    ["through", "через, сквозь", "orn.ray +acc:cyn", "neu", "отношение, проходящее насквозь, как передача"],
+    ["along", "вдоль", "orn.drp", "neu", "отношение, стелющееся вдоль"],
+    // время
+    ["during", "во время", "orn.cir +acc:vio", "neu", "отношение, замкнутое на настоящем отрезке"],
+    ["after", "после", "orn.drp +acc:vio^3", "neu", "отношение, текущее к последующему"],
+    ["until", "до, пока не", "orn.drp +acc:vio^2", "neu", "отношение, текущее к предшествующему рубежу"],
+    ["since", "с тех пор как", "orn.ray +acc:vio^2", "neu", "отношение, исходящее из прошедшего"],
+    // сравнение (2.2): садятся на связку к эталону
+    ["more", "больше чем", "orn^3.col +acc:yel", "neu", "отношение качеств, восходящее: превосходит эталон"],
+    ["equal", "так же как", "orn^3.rct +acc:yel", "neu", "отношение качеств, устроенное как мера: равно эталону"],
+    // ── АФФЕКТ (пурпурный) ──
+    ["affect", "чувство", "mag.cir", "neu", "немаркированный аффект"],
+    ["joy", "радость", "mag^3.ray", "neu", "аффект-порыв, исходящий вовне"],
+    ["sadness", "печаль", "mag^2.drp", "neu", "аффект во времени, стелющийся"],
+    ["terror", "страх", "mag.ang", "neu", "аффект резкий"],
+    ["relief", "облегчение", "mag.wav", "neu", "аффект-выдох"],
+    ["anger", "гнев", "mag^3.ang +acc:red", "neu", "резкий порыв с процессом"],
+    ["tenderness", "нежность", "mag.cir +acc:yel", "neu", "аффект с качеством мягкости"],
+    ["memory", "память, воспоминание", "mag^2.cir +acc:vio^2", "neu", "аффект, замкнутый на прошедшем"]
+  ];
+  var DERIVED = [
+    ["walking", "ходьба", "ABSTR(go)", "процесс как понятие"],
+    ["friendship", "дружба", "ABSTR(friend)", "дружба — друг как понятие"],
+    ["life", "жизнь", "ABSTR(live)", "жить как понятие"],
+    ["death", "смерть", "ABSTR(die)", "умирать как понятие"],
+    ["truth", "истина", "ABSTR(true)", "истинное как понятие"],
+    ["lie", "ложь", "ANT(truth)", "противоположное истине"],
+    ["beauty", "красота", "ABSTR(beautiful)", "красивое как понятие"],
+    ["warmth", "тепло", "ABSTR(hot)", "горячее как понятие"],
+    ["coldness", "холод", "ABSTR(cold)", "холодное как понятие"],
+    ["freedom", "свобода", "ABSTR(go&space)", "ход-в-пространстве как понятие"],
+    ["art", "искусство", "ABSTR(build&beautiful)", "устроение-красивого как понятие"],
+    ["rainbow", "радуга", "light&water", "свет, сросшийся с водой; множество — фактурой"],
+    ["lightning", "молния", "light&sky", "свет, сросшийся с небом"],
+    ["ice", "лёд, ледяная вода", "water&cold", "вода, сросшаяся с холодом"],
+    ["sunset", "закат", "sun&evening", "солнце, сросшееся с вечером"],
+    ["cottage", "домик", "DIM(house)", "уменьшительное"],
+    ["mansion", "домище", "AUG(house)", "увеличительное"],
+    ["less", "меньше чем", "ANT(more)", "противоположное «больше чем»"],
+    ["under", "под", "ANT(over)", "противоположное «над»"],
+    ["never", "никогда", "ANT(always)", "противоположное «всегда»"]
+  ];
+
+  // src/core/color.js
+  var linearToSrgb = (c) => c <= 31308e-7 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+  function linRgbToOklab([r, g, b]) {
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [
+      0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+      1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+    ];
+  }
+  function oklabToLinRgb([L, a, b]) {
+    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+    const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+    const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+    return [
+      4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+      -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s
+    ];
+  }
+  var oklchToOklab = ([L, C, h]) => [L, C * Math.cos(h * Math.PI / 180), C * Math.sin(h * Math.PI / 180)];
+  function oklabToOklch([L, a, b]) {
+    const C = Math.hypot(a, b);
+    let h = Math.atan2(b, a) * 180 / Math.PI;
+    if (h < 0) h += 360;
+    return [L, C, h];
+  }
+  var EPS = 1e-6;
+  var inGamutLin = (rgb) => rgb.every((v) => v >= -EPS && v <= 1 + EPS);
+  function deltaE([L1, a1, b1], [L2, a2, b2]) {
+    return Math.hypot(L1 - L2, a1 - a2, b1 - b2);
+  }
+  var cmaxCache = /* @__PURE__ */ new Map();
+  function maxChroma(L, h) {
+    const key = Math.round(L * 1e3) + ":" + Math.round(h * 10);
+    if (cmaxCache.has(key)) return cmaxCache.get(key);
+    let lo = 0, hi = 0.5;
+    if (L <= 0 || L >= 1) return 0;
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2;
+      if (inGamutLin(oklabToLinRgb(oklchToOklab([L, mid, h])))) lo = mid;
+      else hi = mid;
+    }
+    cmaxCache.set(key, lo);
+    return lo;
+  }
+  var JND = 0.02;
+  function toGamutOklch([L, C, h]) {
+    if (L >= 1) return [1, 0, h];
+    if (L <= 0) return [0, 0, h];
+    const clip = (lch) => linRgbToOklab(oklabToLinRgb(oklchToOklab(lch)).map((v) => Math.min(1, Math.max(0, v))));
+    if (inGamutLin(oklabToLinRgb(oklchToOklab([L, C, h])))) return [L, C, h];
+    let lo = 0, hi = C;
+    while (hi - lo > 1e-4) {
+      const mid = (lo + hi) / 2;
+      const lab = oklchToOklab([L, mid, h]);
+      if (inGamutLin(oklabToLinRgb(lab))) {
+        lo = mid;
+        continue;
+      }
+      if (deltaE(clip([L, mid, h]), lab) < JND) lo = mid;
+      else hi = mid;
+    }
+    return [L, lo, h];
+  }
+  function oklchToHex(lch) {
+    const lin = oklabToLinRgb(oklchToOklab(toGamutOklch(lch)));
+    return "#" + lin.map((v) => Math.round(Math.min(1, Math.max(0, linearToSrgb(Math.min(1, Math.max(0, v))))) * 255).toString(16).padStart(2, "0")).join("");
+  }
+  var CVD = {
+    protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-3882e-6, -0.048116, 1.051998]],
+    deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
+    tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [4733e-6, 0.691367, 0.3039]]
+  };
+  function simulateOklab(lab, kind) {
+    if (!kind) return lab;
+    const m = CVD[kind];
+    const rgb = oklabToLinRgb(lab).map((v) => Math.min(1, Math.max(0, v)));
+    const out = m.map((row) => Math.min(1, Math.max(0, row[0] * rgb[0] + row[1] * rgb[1] + row[2] * rgb[2])));
+    return linRgbToOklab(out);
+  }
+
+  // src/data/phonology.js
+  var ROOTS = [
+    { id: "red", name: "красный", cat: "процесс", h: 27 },
+    { id: "orn", name: "оранжевый", cat: "отношение", h: 58 },
+    { id: "yel", name: "жёлтый", cat: "качество", h: 100 },
+    { id: "grn", name: "зелёный", cat: "место", h: 148 },
+    { id: "cyn", name: "бирюзовый", cat: "коммуникация", h: 200 },
+    { id: "blu", name: "синий", cat: "сущность", h: 262 },
+    { id: "vio", name: "фиолетовый", cat: "время", h: 300 },
+    { id: "mag", name: "пурпурный", cat: "аффект", h: 340 }
+  ];
+  var ROOT_IDS = ROOTS.map((r) => r.id);
+  var ROWS = { abs: 0.8, neu: 0.62, con: 0.44 };
+  var SHEET_L = 0.28;
+  var MOD = { re: 1, pot: 0.72, opt: 0.5, dub: 0.32, irr: 0.16 };
+  var THRESHOLDS = { neutralized: 0.02, sure: 0.04 };
+  var ACHRO = [
+    { id: "wht", step: 1, code: "W1", L: 0.98, name: "белый", sense: "необходимость, несомненность" },
+    { id: "wht", step: 2, code: "W2", L: 0.91, name: "жемчужный", sense: "высокая вероятность" },
+    { id: "wht", step: 3, code: "W3", L: 0.84, name: "молочный", sense: "возможность" },
+    { id: "gry", step: 2, code: "G2", L: 0.72, name: "светло-серый", sense: "слабая уверенность" },
+    { id: "gry", step: 1, code: "G1", L: 0.6, name: "серый", sense: "нейтральность модуса" },
+    { id: "gry", step: 3, code: "G3", L: 0.48, name: "тёмно-серый", sense: "неизвестность" },
+    { id: "blk", step: 3, code: "B3", L: 0.36, name: "графитовый", sense: "скорее нет" },
+    { id: "blk", step: 2, code: "B2", L: 0.2, name: "антрацитовый", sense: "частичное отрицание" },
+    { id: "blk", step: 1, code: "B1", L: 0.07, name: "чёрный", sense: "отрицание высказывания" }
+  ];
+  var indexOf = (id) => {
+    const i = ROOT_IDS.indexOf(id);
+    if (i < 0) throw new Error("нет корня " + id);
+    return i;
+  };
+  function neighbourHue(i, dir) {
+    const j = (i + dir + 8) % 8;
+    let h = ROOTS[j].h;
+    if (dir > 0 && h < ROOTS[i].h) h += 360;
+    if (dir < 0 && h > ROOTS[i].h) h -= 360;
+    return h;
+  }
+  var wrap = (h) => (h % 360 + 360) % 360;
+  function stemHue(id, step = 1) {
+    const i = indexOf(id);
+    const h = ROOTS[i].h;
+    if (step === 1) return h;
+    const target = neighbourHue(i, step === 2 ? -1 : 1);
+    return wrap(h + (target - h) / 3);
+  }
+  var rowCmax = (id, L) => Math.min(...[1, 2, 3].map((s) => maxChroma(L, stemHue(id, s))));
+  var layerCache = /* @__PURE__ */ new Map();
+  function layerLC(id) {
+    if (layerCache.has(id)) return layerCache.get(id);
+    let best = 0;
+    let bestL = 0.5;
+    for (let L = 0.3; L <= 0.92; L += 5e-3) {
+      const c = rowCmax(id, L);
+      if (c > best) {
+        best = c;
+        bestL = L;
+      }
+    }
+    const out = { L: +bestL.toFixed(3), C: +best.toFixed(3) };
+    layerCache.set(id, out);
+    return out;
+  }
+  function bodyLch(id, step, row, mod) {
+    const L = ROWS[row];
+    return [L, rowCmax(id, L) * MOD[mod], stemHue(id, step)];
+  }
+  var bodyLab = (id, step, row, mod) => oklchToOklab(bodyLch(id, step, row, mod));
+  function layerLch(id, step = 1) {
+    const { L } = layerLC(id);
+    return [L, rowCmax(id, L), stemHue(id, step)];
+  }
+  var achroByCode = (code) => ACHRO.find((a) => a.code === code);
+
+  // src/core/lexicon.js
+  var clone = (o) => JSON.parse(JSON.stringify(o));
+  var LAYER_KINDS = ["acc", "spk", "bnd", "halo", "rim"];
+  function parseBase(t) {
+    const m = /^([a-z]{3})(?:\^([123]))?$/.exec(t);
+    if (!m || !ROOT_IDS.includes(m[1])) throw new Error("основа: " + t);
+    return { root: m[1], step: +(m[2] || 1) };
+  }
+  function parseFormula(f) {
+    const [head, ...rest] = f.trim().split(/\s+/);
+    const [b, sil] = head.split(".");
+    if (!SILHOUETTES[sil]) throw new Error("силуэт: " + f);
+    const body = parseBase(b);
+    const layers = rest.map((r) => {
+      const m = /^\+([a-z]+):(.+)$/.exec(r);
+      if (!m || !LAYER_KINDS.includes(m[1])) throw new Error("слой: " + r);
+      const [, kind, v] = m;
+      if (kind === "bnd") {
+        const [a, c] = v.split(">");
+        return { kind, from: parseBase(a), to: parseBase(c) };
+      }
+      if (kind === "halo") return { kind, tone: v };
+      if (kind === "rim") return { kind, type: v };
+      if (kind === "spk" && v === "blk") return { kind, tone: "blk" };
+      return { kind, ...parseBase(v) };
+    });
+    return { body, sil, layers, fused: [] };
+  }
+  var RULES = {
+    ABSTR(w) {
+      const o = clone(w);
+      o.row = "abs";
+      o.layers.push({ kind: "halo", tone: "wht" });
+      return o;
+    },
+    CONCR(w) {
+      const o = clone(w);
+      o.layers = [{ kind: "acc", ...w.body }, ...o.layers.filter((l) => l.kind !== "acc" || l.root !== "blu")].slice(0, 2);
+      o.body = { root: "blu", step: 1 };
+      o.row = "con";
+      o.layers.push({ kind: "rim", type: "drk" });
+      return o;
+    },
+    AGENT(w) {
+      const o = clone(w);
+      o.body = { root: "blu", step: 3 };
+      o.sil = "col";
+      o.row = "neu";
+      o.layers = [{ kind: "acc", ...w.body }, ...w.layers.filter((l) => l.kind === "acc" && l.root !== "blu")].slice(0, 2);
+      return o;
+    },
+    INSTR(w) {
+      const o = clone(w);
+      o.body = { root: "blu", step: 1 };
+      o.row = "con";
+      o.layers = [{ kind: "acc", root: "orn", step: 1 }, { kind: "acc", ...w.body }];
+      return o;
+    },
+    PLACE(w) {
+      const o = clone(w);
+      const a = w.layers.find((l) => l.kind === "acc");
+      o.body = { root: "grn", step: 1 };
+      o.sil = "rct";
+      o.layers = [{ kind: "acc", ...a || w.body }];
+      return o;
+    },
+    DIM(w) {
+      const o = clone(w);
+      o.layers.push({ kind: "rim", type: "lgt" });
+      return o;
+    },
+    AUG(w) {
+      const o = clone(w);
+      o.layers.push({ kind: "rim", type: "dbl" });
+      return o;
+    },
+    ANT(w) {
+      const o = clone(w);
+      o.layers.push({ kind: "spk", tone: "blk" });
+      return o;
+    }
+  };
+  var LEX = /* @__PURE__ */ new Map();
+  var lookup = (id) => LEX.get(id);
+  function evalExpr(e, row) {
+    e = e.trim();
+    const m = /^([A-Z]+)\((.*)\)$/.exec(e);
+    if (m) {
+      if (!RULES[m[1]]) throw new Error("нет правила " + m[1]);
+      return RULES[m[1]](evalExpr(m[2]));
+    }
+    if (e.includes("&")) {
+      const parts = e.split("&").map((x) => evalExpr(x));
+      const o2 = clone(parts[0]);
+      o2.fused = parts.slice(1);
+      return o2;
+    }
+    if (/^[a-z_]+$/.test(e)) {
+      const w = LEX.get(e);
+      if (!w) throw new Error("нет слова " + e);
+      return clone(w);
+    }
+    const o = parseFormula(e);
+    o.row = row || "neu";
+    return o;
+  }
+  {
+    const pending = [
+      ...WORDS.map(([id, ru, f, row, why]) => ({ id, ru, f, row, why })),
+      ...DERIVED.map(([id, ru, f, why]) => ({ id, ru, f, why, derived: true }))
+    ];
+    for (let pass = 0; pass < 6 && pending.length; pass++) {
+      for (let i = pending.length - 1; i >= 0; i--) {
+        const e = pending[i];
+        try {
+          const w = evalExpr(e.f, e.row);
+          if (e.row) w.row = e.row;
+          Object.assign(w, { id: e.id, ru: e.ru, f: e.f, why: e.why, derived: !!e.derived || /^[A-Z]/.test(e.f) || e.f.includes("&") });
+          LEX.set(e.id, w);
+          pending.splice(i, 1);
+        } catch (err) {
+          if (pass === 5) throw err;
+        }
+      }
+    }
+  }
+  var ORDER = [...WORDS.map((w) => w[0]), ...DERIVED.map((w) => w[0])];
+  var ALL = ORDER.map((id) => LEX.get(id));
+  var base = (b) => b.root + (b.step > 1 ? "^" + b.step : "");
+  var layerKey = (l) => l.kind + ":" + (l.kind === "bnd" ? base(l.from) + ">" + base(l.to) : l.tone || l.type || (l.root === "vio" ? base(l) : l.root));
+  function specMerges() {
+    const simple = ALL.filter((w) => !(w.fused && w.fused.length));
+    const group = (f) => {
+      const g = /* @__PURE__ */ new Map();
+      for (const w of simple) {
+        const k = f(w);
+        if (!g.has(k)) g.set(k, []);
+        g.get(k).push(w);
+      }
+      return [...g.values()].filter((v) => v.length > 1);
+    };
+    return {
+      cte: group((w) => w.body.root + "|" + w.layers.map(layerKey).sort().join(",")),
+      csv: group((w) => w.body.root + "." + w.sil)
+    };
+  }
+
+  // src/core/parse.js
+  var TAGS = {
+    row: ["abs", "neu", "con"],
+    mod: ["re", "pot", "opt", "dub", "irr"],
+    tense: ["pst", "now", "fut", "pst+", "fut+"],
+    aspect: ["pf", "ipf", "hab", "prog"],
+    phase: ["punc", "iter", "intm", "freq", "fluc"],
+    num: ["sg", "du", "pc", "pl"],
+    def: ["def", "ind", "gen", "tr"],
+    person: ["p1", "p2", "p3", "incl", "excl"],
+    evid: ["dir", "rep", "inf", "prsm"],
+    neg: ["neg"],
+    voice: ["pass", "rcp"],
+    sep: ["apart", "joint", "fused"],
+    sim: ["same", "diff", "fuzzy"],
+    spec: ["bsc", "cte", "csv"],
+    ext: ["whole", "part", "onset", "coda", "waxing", "waning"]
+  };
+  var CAT_ORDER = ["num", "sep", "sim", "def", "person", "row", "spec", "aspect", "phase", "ext", "mod", "tense", "evid", "neg", "voice"];
+  var TAG2CAT = {};
+  for (const [c, ts] of Object.entries(TAGS)) for (const t of ts) TAG2CAT[t] = c;
+  var ROLES = ["ag", "pt", "mod", "circ", "rel", "caus"];
+  var GRADES = ["W1", "W2", "W3", "G1", "G2", "G3", "B1", "B2", "B3"];
+  var ILLOC = { "!!": "adm", "?": "ver", "!": "dir", "§": "dec" };
+  var ILLOC_SIGIL = { adm: "!!", ver: "?", dir: "!", dec: "§" };
+  var CARRIER = ["being", "thing", "place"];
+  var DERIV = ["abstr", "concr", "agent", "instr", "place", "dim", "aug", "ant"];
+  var PRON = { i: ["man", ["p1", "def"]], you: ["man", ["p2", "def"]], we: ["man", ["incl", "pl", "def"]], wex: ["man", ["excl", "pl", "def"]] };
+  var ParseError = class extends Error {
+    constructor(msg, pos) {
+      super(msg + " (позиция " + pos + ")");
+      this.pos = pos;
+    }
+  };
+  function parse(src) {
+    let i = 0;
+    const ws = () => {
+      while (i < src.length && /\s/.test(src[i])) i++;
+    };
+    const peek = (s) => {
+      ws();
+      return src.startsWith(s, i);
+    };
+    const eat = (s) => {
+      if (peek(s)) {
+        i += s.length;
+        return true;
+      }
+      return false;
+    };
+    const need = (s) => {
+      if (!eat(s)) throw new ParseError("ожидалось «" + s + "»", i);
+    };
+    const ident = () => {
+      ws();
+      const m = /^[a-z_][a-z0-9_]*/.exec(src.slice(i));
+      if (!m) throw new ParseError("ожидалось слово", i);
+      i += m[0].length;
+      return m[0];
+    };
+    function frame2() {
+      const f = { tune: false };
+      if (!eat("⟦")) return null;
+      while (!peek("⟧")) {
+        if (eat("tune")) f.tune = true;
+        else if (eat(";")) continue;
+        else if (eat("reg:")) f.reg = ident();
+        else if (eat("dia:")) f.dia = ident();
+        else throw new ParseError("неизвестный признак листа", i);
+      }
+      need("⟧");
+      return f;
+    }
+    function ops() {
+      const out = [];
+      for (; ; ) {
+        ws();
+        const rest = src.slice(i);
+        let illoc = null, grade = null;
+        const mi = /^(!!|\?|!|§)/.exec(rest);
+        if (mi) {
+          illoc = ILLOC[mi[0]];
+          i += mi[0].length;
+        }
+        const mg = /^(W[123]|G[123]|B[123]|¬)/.exec(src.slice(i));
+        if (mg) {
+          grade = mg[0] === "¬" ? "B1" : mg[0];
+          i += mg[0].length;
+        }
+        if (!illoc && !grade) return out;
+        if (illoc && out.length) throw new ParseError("речевой акт должен стоять крайним слева", i);
+        out.push({ illoc: illoc || "asr", grade: grade || (illoc ? "G1" : null) });
+      }
+    }
+    function grams(node) {
+      while (peek(".") && !peek("..")) {
+        i++;
+        const m = /^[a-z0-9]+\+?/.exec(src.slice(i));
+        if (!m || !TAG2CAT[m[0]]) throw new ParseError("неизвестный тег «" + (m ? m[0] : "") + "»", i);
+        i += m[0].length;
+        const c = TAG2CAT[m[0]];
+        if (node.gram[c] && c !== "neg" && !(node.implied && node.implied[c])) throw new ParseError("категория «" + c + "» указана дважды", i);
+        node.gram[c] = m[0];
+        if (node.implied) delete node.implied[c];
+      }
+    }
+    function lex2() {
+      ws();
+      if (eat("_")) return { kind: "gap" };
+      if (peek('"')) {
+        i++;
+        const j = src.indexOf('"', i);
+        if (j < 0) throw new ParseError("незакрытая надпись носителя", i);
+        const text = src.slice(i, j);
+        i = j + 1;
+        need("@");
+        const k = ident();
+        if (!CARRIER.includes(k)) throw new ParseError("ярлык носителя: being, thing или place", i);
+        return { kind: "carrier", text, label: k };
+      }
+      if (eat("=")) return { kind: "swatch", root: ident() };
+      {
+        const mn = /^[0-9]+/.exec(src.slice(i));
+        if (mn) {
+          i += mn[0].length;
+          return { kind: "number", value: +mn[0], text: mn[0] };
+        }
+      }
+      if (eat("#")) {
+        need("(");
+        const m = /^[^()]+/.exec(src.slice(i));
+        if (!m) throw new ParseError("пустая формула", i);
+        try {
+          parseFormula(m[0]);
+        } catch (e) {
+          throw new ParseError("формула: " + e.message, i);
+        }
+        i += m[0].length;
+        need(")");
+        return { kind: "formula", f: m[0].trim() };
+      }
+      const id = ident();
+      if (PRON[id]) return { kind: "pron", id, lex: PRON[id][0], tags: PRON[id][1] };
+      const parts = [id], seams2 = [];
+      while (peek("&")) {
+        i++;
+        let rel = null;
+        if (eat("[")) {
+          rel = ident();
+          need("]");
+        }
+        seams2.push(rel);
+        parts.push(ident());
+      }
+      return parts.length > 1 ? { kind: "fuse", parts, seams: seams2 } : { kind: "word", id };
+    }
+    function field2() {
+      const node = { type: "field", lex: lex2(), deriv: [], gram: {}, deps: [] };
+      while (peek("+")) {
+        i++;
+        const d = ident();
+        if (!DERIV.includes(d)) throw new ParseError("неизвестное словообразование «" + d + "»", i);
+        node.deriv.push(d);
+      }
+      if (node.lex.kind === "pron") {
+        node.implied = {};
+        for (const t of node.lex.tags) {
+          node.gram[TAG2CAT[t]] = t;
+          node.implied[TAG2CAT[t]] = t;
+        }
+      }
+      grams(node);
+      if (peek("{")) node.deps = deps2();
+      return node;
+    }
+    function deps2() {
+      need("{");
+      const out = [];
+      for (; ; ) {
+        const role = ident();
+        if (!ROLES.includes(role)) throw new ParseError("неизвестная роль «" + role + "»", i);
+        let rel = null;
+        if (eat("[")) {
+          rel = ident();
+          need("]");
+        }
+        need(":");
+        let link2 = "stretch";
+        let register = null;
+        if (eat("@")) {
+          link2 = "spiral";
+          const mr = /^(say|think|aside|eg)(?=\()/.exec(src.slice(i));
+          if (mr) {
+            register = mr[1];
+            i += mr[0].length;
+          }
+        } else if (eat("…")) link2 = "bridge";
+        if (register && !peek("(")) throw new ParseError("после регистра ожидалась «(»", i);
+        let item;
+        if (peek("(")) {
+          i++;
+          item = clause2();
+          need(")");
+          item.embedded = true;
+        } else item = field2();
+        out.push({ role, rel, link: link2, register, item });
+        if (eat(";")) continue;
+        need("}");
+        return out;
+      }
+    }
+    function head() {
+      if (peek("(")) {
+        i++;
+        const alts = [field2()];
+        while (eat("~")) alts.push(field2());
+        need(")");
+        const node = { type: "alt", alts, gram: {}, deps: [] };
+        grams(node);
+        for (const a of alts) for (const [k, v] of Object.entries(node.gram)) if (!a.gram[k]) a.gram[k] = v;
+        return node;
+      }
+      return field2();
+    }
+    function clause2() {
+      const o = ops();
+      const h = head();
+      if (h.type === "alt" && peek("{")) h.deps = deps2();
+      return { type: "clause", ops: o, head: h };
+    }
+    function line2() {
+      const cls = [clause2()];
+      while (eat("|")) cls.push(clause2());
+      let expr = null;
+      if (eat("‹")) {
+        expr = ident();
+        need("›");
+      }
+      return { type: "line", clauses: cls, expr };
+    }
+    const fr = frame2();
+    const lines = [line2()];
+    const seams = [];
+    for (; ; ) {
+      if (eat("/")) {
+        seams.push(null);
+        lines.push(line2());
+        continue;
+      }
+      if (eat("⟨")) {
+        const c = ident();
+        need("⟩");
+        seams.push(c);
+        lines.push(line2());
+        continue;
+      }
+      break;
+    }
+    ws();
+    if (i < src.length) throw new ParseError("лишнее: «" + src.slice(i, i + 20) + "»", i);
+    return { type: "text", frame: fr, lines, seams };
+  }
+  function check(tree, lookup2) {
+    const probs = [];
+    const bodyRoot2 = (f) => {
+      const l = f.lex;
+      if (l.kind === "word") return lookup2(l.id)?.body.root;
+      if (l.kind === "pron") return "blu";
+      if (l.kind === "fuse") return lookup2(l.parts[0])?.body.root;
+      if (l.kind === "carrier") return l.label === "place" ? "grn" : "blu";
+      if (l.kind === "number") return "yel";
+      return null;
+    };
+    function visitField(f, isCore) {
+      const l = f.lex;
+      for (const id of l.kind === "word" ? [l.id] : l.kind === "fuse" ? l.parts : l.kind === "pron" ? [l.lex] : [])
+        if (!lookup2(id)) probs.push("нет слова: " + id);
+      const r = bodyRoot2(f);
+      if (f.gram.aspect && r && r !== "red") probs.push(`вид у не-процесса: ${l.id || l.kind}`);
+      if (f.gram.phase && r && r !== "red") probs.push(`фаза у не-процесса: ${l.id || l.kind}`);
+      if (f.gram.spec === "cte" && f.gram.phase) probs.push(`фаза у сути: ${l.id}`);
+      if (f.gram.tense && !isCore) probs.push(`время не у ядра: ${l.id}`);
+      if (f.gram.neg && !isCore) probs.push(`отрицание сказуемого не у ядра: ${l.id}`);
+      if (f.gram.voice && !isCore) probs.push(`залог не у ядра: ${l.id}`);
+      if (f.gram.person && r && r !== "blu") probs.push(`лицо у не-сущности: ${l.id}`);
+      if ((f.gram.sep || f.gram.sim) && !["du", "pc", "pl"].includes(f.gram.num)) probs.push(`конфигурация без множества: ${l.id}`);
+      if (f.gram.spec === "cte" && f.gram.aspect) probs.push(`вид у сути (суть безвидова): ${l.id}`);
+      if (f.gram.voice === "rcp" && isCore) {
+        const ag = f.deps.find((d) => d.role === "ag");
+        if (!ag || !["du", "pc", "pl"].includes(ag.item.gram?.num)) probs.push(`взаимность без множественного агенса: ${l.id}`);
+      }
+      if (l.kind === "fuse") l.seams.forEach((sr) => {
+        if (sr && (!lookup2(sr) || lookup2(sr).body.root !== "orn")) probs.push("на шве сращения не отношение: " + sr);
+      });
+      for (const d of f.deps) {
+        if (d.rel && !lookup2(d.rel)) probs.push("нет отношения: " + d.rel);
+        else if (d.rel && lookup2(d.rel).body.root !== "orn") probs.push("на связке не отношение: " + d.rel);
+        if (d.item.type === "clause") visitClause(d.item);
+        else visitField(d.item, false);
+      }
+    }
+    function visitClause(c) {
+      if (c.head.type === "alt") {
+        c.head.alts.forEach((a) => visitField(a, true));
+        for (const d of c.head.deps) {
+          if (d.item.type === "clause") visitClause(d.item);
+          else visitField(d.item, false);
+        }
+      } else visitField(c.head, true);
+    }
+    tree.lines.forEach((ln) => {
+      ln.clauses.forEach(visitClause);
+      if (ln.expr && (!lookup2(ln.expr) || lookup2(ln.expr).body.root !== "mag")) probs.push("метка чувства не пурпурная: " + ln.expr);
+    });
+    tree.seams.forEach((s) => {
+      if (s && !lookup2(s)) probs.push("нет союза: " + s);
+      else if (s && lookup2(s).body.root !== "orn") probs.push("на шве не отношение: " + s);
+    });
+    return probs;
+  }
+
+  // src/core/serialize.js
+  function tags(gram, skip = {}) {
+    let s = "";
+    for (const c of CAT_ORDER) {
+      const v = gram[c];
+      if (v && skip[c] !== v) s += "." + v;
+    }
+    return s;
+  }
+  function lex(l) {
+    switch (l.kind) {
+      case "word":
+        return l.id;
+      case "pron":
+        return l.id;
+      case "gap":
+        return "_";
+      case "swatch":
+        return "=" + l.root;
+      case "formula":
+        return `#(${l.f})`;
+      case "carrier":
+        return `"${l.text}"@${l.label}`;
+      case "number":
+        return l.text;
+      case "fuse":
+        return l.parts.map((p, i) => (i ? "&" + (l.seams[i - 1] ? `[${l.seams[i - 1]}]` : "") : "") + p).join("");
+      default:
+        throw new Error("неизвестное слово: " + l.kind);
+    }
+  }
+  function deps(list) {
+    if (!list || !list.length) return "";
+    return " { " + list.map((d) => {
+      const link2 = d.link === "spiral" ? "@" + (d.register || "") : d.link === "bridge" ? "…" : "";
+      const item = d.item.type === "clause" ? "(" + clause(d.item) + ")" : field(d.item);
+      return d.role + (d.rel ? `[${d.rel}]` : "") + ": " + link2 + item;
+    }).join(" ; ") + " }";
+  }
+  function field(f, shared = {}) {
+    const skip = { ...f.implied || {}, ...shared };
+    return lex(f.lex) + f.deriv.map((d) => "+" + d).join("") + tags(f.gram, skip) + deps(f.deps);
+  }
+  function op(o) {
+    if (o.illoc === "asr") return o.grade;
+    return ILLOC_SIGIL[o.illoc] + (o.grade && o.grade !== "G1" ? o.grade : "");
+  }
+  function clause(c) {
+    const ops = c.ops.length ? c.ops.map(op).join(" ") + " " : "";
+    const h = c.head;
+    if (h.type === "alt") {
+      return ops + "(" + h.alts.map((a) => field(a, h.gram)).join(" ~ ") + ")" + tags(h.gram) + deps(h.deps);
+    }
+    return ops + field(h);
+  }
+  function line(l) {
+    return l.clauses.map(clause).join(" | ") + (l.expr ? ` ‹${l.expr}›` : "");
+  }
+  function serialize(t) {
+    let s = "";
+    if (t.frame) {
+      const parts = [];
+      if (t.frame.tune) parts.push("tune");
+      if (t.frame.reg) parts.push("reg: " + t.frame.reg);
+      if (t.frame.dia) parts.push("dia: " + t.frame.dia);
+      s += "⟦" + parts.join("; ") + "⟧\n";
+    }
+    s += t.lines.map((l, i) => (i ? t.seams[i - 1] ? `
+⟨${t.seams[i - 1]}⟩
+` : "\n/\n" : "") + line(l)).join("");
+    return s;
+  }
+
+  // src/core/gloss.js
+  var TAG_GLOSS = {
+    abs: "ОТВЛ",
+    neu: "СРЕД",
+    con: "ВЕЩ",
+    re: "РЕАЛ",
+    pot: "ПОТ",
+    opt: "ОПТ",
+    dub: "ДУБ",
+    irr: "ИРР",
+    pst: "ПРОШ",
+    now: "НАСТ",
+    fut: "БУД",
+    "pst+": "ПРОШ+",
+    "fut+": "БУД+",
+    pf: "ПФ",
+    ipf: "ИПФ",
+    hab: "ХАБ",
+    prog: "ПРОГ",
+    punc: "МГНОВ",
+    iter: "ПОВТ",
+    intm: "ПЕРЕРЫВ",
+    freq: "ЧАСТ",
+    fluc: "КОЛЕБ",
+    sg: "ЕД",
+    du: "ДВ",
+    pc: "ПАУК",
+    pl: "МН",
+    apart: "РАЗД",
+    joint: "СОЕД",
+    fused: "СЛИТ",
+    same: "СХОД",
+    diff: "РАЗН",
+    fuzzy: "РАЗМ",
+    def: "ОПРЕД",
+    ind: "НЕОПР",
+    gen: "ОБОБЩ",
+    tr: "СЛЕД",
+    p1: "1",
+    p2: "2",
+    p3: "3",
+    incl: "ИНКЛ",
+    excl: "ЭКСКЛ",
+    dir: "ПРЯМ",
+    rep: "ПЕРЕСК",
+    inf: "ВЫВ",
+    prsm: "ПРЕДП",
+    bsc: "ПОЛН",
+    cte: "СУТЬ",
+    csv: "ОБЛИК",
+    whole: "ЦЕЛ",
+    part: "ЧАСТЬ",
+    onset: "НАЧ",
+    coda: "КОН",
+    waxing: "НАРАСТ",
+    waning: "УБЫВ",
+    neg: "НЕГ",
+    pass: "ПАСС",
+    rcp: "ВЗАИМ"
+  };
+  var DERIV_GLOSS = { abstr: "АБСТР", concr: "КОНКР", agent: "ДЕЯТ", instr: "ОРУД", place: "МЕСТ", dim: "УМЕН", aug: "УВЕЛ", ant: "АНТ" };
+  var ROLE_GLOSS = { ag: "АГ", pt: "ПАЦ", mod: "МОД", circ: "ОБСТ", rel: "ОПР", caus: "КАУЗ" };
+  var ILLOC_GLOSS = { asr: "", ver: "ВОПР", dir: "ПОВЕЛ", dec: "ОБЪЯВ", adm: "ПРЕДОСТ" };
+  var GRADE_GLOSS = { W1: "НЕСОМН", W2: "ВЕРОЯТНО", W3: "ВОЗМОЖНО", G2: "СЛАБО", G1: "", G3: "НЕИЗВ", B3: "СКОРЕЕ-НЕТ", B2: "ЧАСТ-ОТРИЦ", B1: "ОТРИЦ" };
+  var CARRIER_GLOSS = { being: "ЛИЦО", thing: "ВЕЩЬ", place: "МЕСТО" };
+  var REGISTER_GLOSS = { say: "РЕЧЬ", think: "МЫСЛЬ", aside: "ВСТАВКА", eg: "ПРИМЕР" };
+  var PRON_GLOSS = { i: "я", you: "ты", we: "мы", wex: "мы-ЭКСКЛ" };
+  var ROOT_GENITIVE = { red: "красного", orn: "оранжевого", yel: "жёлтого", grn: "зелёного", cyn: "бирюзового", blu: "синего", vio: "фиолетового", mag: "пурпурного" };
+  function lemma(w) {
+    if (!w) return "?";
+    if (!w.ru) return w.id || "?";
+    return w.ru.split(",")[0].trim().replace(/\s+\((.+?)\)/, "-$1").replace(/\s+/g, ".");
+  }
+  function lexGloss(l, lookup2) {
+    switch (l.kind) {
+      case "word":
+        return lemma(lookup2(l.id));
+      case "pron":
+        return PRON_GLOSS[l.id];
+      case "gap":
+        return "_";
+      case "swatch":
+        return `‹образчик ${ROOT_GENITIVE[l.root]}›`;
+      case "formula":
+        return `#(${l.f})`;
+      case "carrier":
+        return `‹${l.text}›${CARRIER_GLOSS[l.label]}`;
+      case "number":
+        return l.text;
+      case "fuse":
+        return l.parts.map((p, i) => (i ? "&" + (l.seams[i - 1] ? `[${lemma(lookup2(l.seams[i - 1]))}]` : "") : "") + lemma(lookup2(p))).join("");
+      default:
+        return "?";
+    }
+  }
+  function tagGloss(gram, skip = {}) {
+    return CAT_ORDER.filter((c) => gram[c] && skip[c] !== gram[c]).map((c) => "-" + TAG_GLOSS[gram[c]]).join("");
+  }
+  function depsGloss(list, lookup2) {
+    if (!list || !list.length) return "";
+    return " {" + list.map((d) => {
+      const link2 = d.link === "spiral" ? d.register ? REGISTER_GLOSS[d.register] : "@" : d.link === "bridge" ? "…" : "";
+      const item = d.item.type === "clause" ? "(" + clauseGloss(d.item, lookup2) + ")" : fieldGloss(d.item, lookup2);
+      return ROLE_GLOSS[d.role] + (d.rel ? `[${lemma(lookup2(d.rel))}]` : "") + ": " + link2 + item;
+    }).join("; ") + "}";
+  }
+  function fieldGloss(f, lookup2, shared = {}) {
+    const skip = { ...f.implied || {}, ...shared };
+    return lexGloss(f.lex, lookup2) + f.deriv.map((d) => "-" + DERIV_GLOSS[d]).join("") + tagGloss(f.gram, skip) + depsGloss(f.deps, lookup2);
+  }
+  function opGloss(o) {
+    return [ILLOC_GLOSS[o.illoc], GRADE_GLOSS[o.grade] || ""].filter(Boolean).join("·");
+  }
+  function clauseGloss(c, lookup2) {
+    const ops = c.ops.map(opGloss).filter(Boolean).join(" ");
+    const h = c.head;
+    const body = h.type === "alt" ? "(" + h.alts.map((a) => fieldGloss(a, lookup2, h.gram)).join(" ~ ") + ")" + tagGloss(h.gram) + depsGloss(h.deps, lookup2) : fieldGloss(h, lookup2);
+    return (ops ? ops + " " : "") + body;
+  }
+  function lineGloss(l, lookup2) {
+    return l.clauses.map((c) => clauseGloss(c, lookup2)).join(" | ") + (l.expr ? ` ‹${lemma(lookup2(l.expr)).toUpperCase()}›` : "");
+  }
+  function gloss(t, lookup2) {
+    return t.lines.map((l, i) => (i ? t.seams[i - 1] ? ` ‹${lemma(lookup2(t.seams[i - 1]))}› ` : " / " : "") + lineGloss(l, lookup2)).join("");
+  }
+  var ROLE_WORD = { ag: "кто", pt: "кого, что", mod: "какой, как", circ: "где, когда", rel: "который", caus: "что вызвано" };
+  var TAG_WORD = {
+    pf: "совершенное",
+    ipf: "длящееся",
+    hab: "обычное",
+    prog: "нарастающее",
+    punc: "мгновенно",
+    iter: "повторно",
+    intm: "с перерывами",
+    freq: "то и дело",
+    fluc: "колеблясь",
+    pst: "прошлое",
+    now: "сейчас",
+    fut: "будущее",
+    "pst+": "давно",
+    "fut+": "нескоро",
+    pot: "возможно",
+    opt: "желательно",
+    dub: "сомнительно",
+    irr: "нереально",
+    du: "двое",
+    pc: "несколько",
+    pl: "много",
+    apart: "раздельные",
+    joint: "соединённые",
+    fused: "слитые",
+    same: "сходные",
+    diff: "разные",
+    fuzzy: "без порядка",
+    def: "этот",
+    ind: "какой-то",
+    gen: "вообще",
+    tr: "тот самый",
+    abs: "отвлечённо",
+    con: "вещественно",
+    cte: "суть",
+    csv: "облик",
+    part: "частью",
+    onset: "начало",
+    coda: "конец",
+    waxing: "нарастая",
+    waning: "убывая",
+    rep: "со слов",
+    inf: "судя по всему",
+    prsm: "предположительно",
+    neg: "не",
+    pass: "страдательно",
+    rcp: "взаимно"
+  };
+  var ILLOC_WORD = { ver: "вопрос", dir: "повеление", dec: "объявление", adm: "предостережение" };
+  function fieldLine(f, lookup2, shared = {}) {
+    const words = CAT_ORDER.filter((c) => f.gram[c] && TAG_WORD[f.gram[c]] && !(f.implied && f.implied[c]) && shared[c] !== f.gram[c]).map((c) => TAG_WORD[f.gram[c]]);
+    const head = f.lex.kind === "word" ? lemma(lookup2(f.lex.id)).replace(/-/g, " ") : lexGloss(f.lex, lookup2);
+    return head + (f.deriv.length ? " [" + f.deriv.map((d) => DERIV_GLOSS[d].toLowerCase()).join(", ") + "]" : "") + (words.length ? " (" + words.join(", ") + ")" : "");
+  }
+  function depsLine(list, lookup2, depth) {
+    const pad = "  ".repeat(depth);
+    return (list || []).map((d) => {
+      const rel = d.rel ? ` [${lemma(lookup2(d.rel))}]` : "";
+      const reg = d.register ? " (" + { say: "прямая речь", think: "мысль", aside: "вставка", eg: "пример" }[d.register] + ")" : "";
+      if (d.item.type === "clause") return `${pad}${ROLE_WORD[d.role]}${rel}${reg}: —
+` + clauseLines(d.item, lookup2, depth + 1);
+      return `${pad}${ROLE_WORD[d.role]}${rel}: ${fieldLine(d.item, lookup2)}
+` + depsLine(d.item.deps, lookup2, depth + 1);
+    }).join("");
+  }
+  function clauseLines(c, lookup2, depth = 0) {
+    const pad = "  ".repeat(depth);
+    const ops = c.ops.map((o) => [ILLOC_WORD[o.illoc], (GRADE_GLOSS[o.grade] || "").toLowerCase()].filter(Boolean).join(", ")).filter(Boolean);
+    const h = c.head;
+    const head = h.type === "alt" ? h.alts.map((a) => fieldLine(a, lookup2, h.gram)).join(" или ") + (tagGloss(h.gram) ? " (" + CAT_ORDER.filter((k) => h.gram[k] && TAG_WORD[h.gram[k]]).map((k) => TAG_WORD[h.gram[k]]).join(", ") + ")" : "") : fieldLine(h, lookup2);
+    return `${pad}${ops.length ? "[" + ops.join("; ") + "] " : ""}${head}
+` + depsLine(h.deps, lookup2, depth + 1);
+  }
+  function interlinear(t, lookup2) {
+    return t.lines.map((l, i) => {
+      const seam = i ? t.seams[i - 1] ? `— ${lemma(lookup2(t.seams[i - 1]))} —
+` : "—\n" : "";
+      return seam + l.clauses.map((c) => clauseLines(c, lookup2)).join("и\n") + (l.expr ? `(возглас: ${lemma(lookup2(l.expr))})
+` : "");
+    }).join("");
+  }
+
+  // src/core/numerals.js
+  var FAMILIES = [
+    { id: "square", name: "квадратное", of: (k) => k * k, min: 2 },
+    { id: "chex", name: "центрированное шестиугольное", of: (k) => 3 * k * (k - 1) + 1, min: 2 },
+    { id: "tri", name: "треугольное", of: (k) => k * (k + 1) / 2, min: 2 },
+    { id: "csq", name: "центрированное квадратное", of: (k) => k * k + (k - 1) * (k - 1), min: 2 },
+    { id: "cube", name: "кубическое", of: (k) => k * k * k, min: 2, max: 3 },
+    { id: "line", name: "линейное", of: (k) => k, min: 1, max: 2 }
+  ];
+  function exactFigures(n) {
+    const out = [];
+    for (const f of FAMILIES) {
+      for (let k = f.min; k <= (f.max || 20); k++) {
+        const v = f.of(k);
+        if (v === n) out.push({ family: f.id, k });
+        if (v >= n) break;
+      }
+    }
+    return out;
+  }
+  function decompose(n) {
+    if (n < 0 || n > 99 || !Number.isInteger(n)) throw new Error("клетка числа — целое от 0 до 99: " + n);
+    if (n === 0) return [];
+    if (n === 1) return [{ family: "line", k: 1, value: 1 }];
+    const ex = exactFigures(n);
+    if (ex.length) return [{ ...ex[0], value: n }];
+    let best = null;
+    FAMILIES.forEach((f, fi) => {
+      if (f.id === "line") return;
+      for (let k = f.min; k <= (f.max || 20); k++) {
+        const v = f.of(k);
+        if (v > n) break;
+        const rest = n - v;
+        if (!best || rest < best.rest || rest === best.rest && fi < best.fi) best = { family: f.id, k, value: v, rest, fi };
+      }
+    });
+    const head = { family: best.family, k: best.k, value: best.value };
+    const tail = decompose(best.rest);
+    const parts = [head, ...tail];
+    if (parts.length > 3) {
+      const tailSum = parts.slice(2).reduce((a, p) => a + p.value, 0);
+      return [parts[0], parts[1], { family: "line", k: tailSum, value: tailSum }];
+    }
+    return parts;
+  }
+  function digits100(n) {
+    if (!Number.isInteger(n) || n < 0) throw new Error("число — целое неотрицательное: " + n);
+    if (n === 0) return [0];
+    const out = [];
+    while (n > 0) {
+      out.unshift(n % 100);
+      n = Math.floor(n / 100);
+    }
+    return out;
+  }
+  function figurePoints({ family, k }) {
+    const pts = [];
+    switch (family) {
+      case "square":
+        for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) pts.push([j - (k - 1) / 2, i - (k - 1) / 2]);
+        break;
+      case "tri":
+        for (let r = 0; r < k; r++) for (let j = 0; j <= r; j++) pts.push([j - r / 2, (r - (k - 1) / 2) * 0.866]);
+        break;
+      case "csq":
+        for (let x = -(k - 1); x <= k - 1; x++) for (let y = -(k - 1); y <= k - 1; y++) if (Math.abs(x) + Math.abs(y) <= k - 1) pts.push([x * 0.72, y * 0.72]);
+        break;
+      case "chex": {
+        pts.push([0, 0]);
+        const dirs = [[1, 0], [0.5, 0.866], [-0.5, 0.866], [-1, 0], [-0.5, -0.866], [0.5, -0.866]];
+        for (let ring2 = 1; ring2 < k; ring2++) {
+          let x = ring2, y = 0;
+          for (let side = 0; side < 6; side++) {
+            const [dx, dy] = dirs[(side + 2) % 6];
+            for (let s = 0; s < ring2; s++) {
+              pts.push([x, y]);
+              x += dx;
+              y += dy;
+            }
+          }
+        }
+        break;
+      }
+      case "cube":
+        for (let z = 0; z < k; z++) for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) pts.push([j - (k - 1) / 2 + z * 0.45, i - (k - 1) / 2 - z * 0.45]);
+        break;
+      case "line":
+        for (let j = 0; j < k; j++) pts.push([j - (k - 1) / 2, 0]);
+        break;
+    }
+    return pts;
+  }
+  function cellLayout(n) {
+    const parts = decompose(n);
+    if (!parts.length) return { parts, points: [], empty: true };
+    const groups = parts.map(figurePoints);
+    let x0 = 0;
+    const placed = [];
+    groups.forEach((g, gi) => {
+      const xs2 = g.map((p) => p[0]);
+      const w = Math.max(...xs2) - Math.min(...xs2);
+      const shift2 = x0 - Math.min(...xs2);
+      for (const [x, y] of g) placed.push({ x: x + shift2, y, group: gi });
+      x0 += w + 1.6;
+    });
+    const xs = placed.map((p) => p.x), ys = placed.map((p) => p.y);
+    const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+    const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 1);
+    const scale = 1.5 / span;
+    return {
+      parts,
+      pitch: scale,
+      points: placed.map((p) => ({ x: (p.x - cx) * scale, y: (p.y - cy) * scale, group: p.group })),
+      empty: false
+    };
+  }
+  var FAMILY_NAME = Object.fromEntries(FAMILIES.map((f) => [f.id, f.name]));
+  var pipWord = (v) => `${v} ${v % 10 === 1 && v % 100 !== 11 ? "пробоина" : [2, 3, 4].includes(v % 10) && ![12, 13, 14].includes(v % 100) ? "пробоины" : "пробоин"}`;
+  var figureShape = { square: "квадратом", chex: "шестиугольником с центром", tri: "треугольником", csq: "ромбом с центром", cube: "кубом", line: "в ряд" };
+  function describeCell(n) {
+    const parts = decompose(n);
+    if (!parts.length) return "пустая клетка (ноль)";
+    return parts.map((p) => p.family === "line" && p.k === 1 ? "одна пробоина" : `${pipWord(p.value)} ${figureShape[p.family]}`).join(" и ");
+  }
+
+  // src/core/realize.js
+  var NUMBER_WORD = { body: { root: "yel", step: 2 }, sil: "cir", layers: [], row: "neu", id: "#number", ru: "число" };
+  var DERIV_RULE = { abstr: "ABSTR", concr: "CONCR", agent: "AGENT", instr: "INSTR", place: "PLACE", dim: "DIM", aug: "AUG", ant: "ANT" };
+  var TENSE_STEP = { pst: 2, "pst+": 2, now: 1, fut: 3, "fut+": 3 };
+  var SIZE = { def: 0.9, ind: 0.6, gen: 0.3, tr: 0.1 };
+  var CARRIER_ROOT = { being: { root: "blu", step: 3 }, thing: { root: "blu", step: 1 }, place: { root: "grn", step: 1 } };
+  var clone2 = (o) => JSON.parse(JSON.stringify(o));
+  function resolveLex(f) {
+    const l = f.lex;
+    let w = null;
+    if (l.kind === "word") w = lookup(l.id) && clone2(lookup(l.id));
+    else if (l.kind === "pron") w = clone2(lookup("man"));
+    else if (l.kind === "fuse") {
+      w = clone2(lookup(l.parts[0]));
+      if (w) w.fused = l.parts.slice(1).map((p) => clone2(lookup(p)));
+      if (w) w.seams = l.seams.slice();
+    } else if (l.kind === "formula") {
+      w = parseFormula(l.f);
+      w.row = "neu";
+      w.ru = `#(${l.f})`;
+    } else if (l.kind === "number") w = { ...clone2(NUMBER_WORD), ru: l.text };
+    if (w) for (const d of f.deriv) w = RULES[DERIV_RULE[d]](w);
+    return w;
+  }
+  function colours(w, row, mod) {
+    return {
+      body: bodyLch(w.body.root, w.body.step, row, mod),
+      layers: w.layers.map((ly) => {
+        if (ly.kind === "bnd") return { ...ly, from: layerLch(ly.from.root, ly.from.step), to: layerLch(ly.to.root, ly.to.step) };
+        if (ly.root) return { ...ly, lch: layerLch(ly.root, ly.step) };
+        return { ...ly };
+      })
+    };
+  }
+  function realize(tree) {
+    const fields = [];
+    const links = [];
+    const operators = [];
+    const frames = [];
+    let n = 0;
+    let nf = 0;
+    function addField(f, ctx) {
+      const id = "f" + n++;
+      const g = f.gram;
+      const out = { id, node: f, kind: f.lex.kind, line: ctx.line, clause: ctx.clause, role: ctx.role, parent: ctx.parent, depth: ctx.depth, core: !!ctx.core, frame: ctx.frame || null, alt: !!ctx.alt };
+      if (f.lex.kind === "gap") {
+        Object.assign(out, { gap: true });
+      } else if (f.lex.kind === "swatch") {
+        Object.assign(out, { swatch: f.lex.root, lch: layerLch(f.lex.root, 1) });
+      } else if (f.lex.kind === "carrier") {
+        const c = CARRIER_ROOT[f.lex.label];
+        Object.assign(out, { carrier: { text: f.lex.text, label: f.lex.label, tab: layerLch(c.root, c.step) } });
+      } else {
+        const w = resolveLex(f);
+        if (!w) {
+          out.unknown = true;
+        } else {
+          const row = g.row || w.row || "neu";
+          const mod = g.mod || "re";
+          Object.assign(out, {
+            word: w,
+            row,
+            mod,
+            ...colours(w, row, mod),
+            fused: (w.fused || []).map((p) => ({ word: p, ...colours(p, row, mod) })),
+            seams: w.seams || [],
+            sil: w.sil,
+            category: w.body.root
+          });
+          if (f.lex.kind === "number") out.numeral = { value: f.lex.value, digits: digits100(f.lex.value), cells: digits100(f.lex.value).map(cellLayout) };
+        }
+      }
+      Object.assign(out, {
+        aspect: g.aspect || null,
+        phase: g.phase || null,
+        num: g.num || "sg",
+        sep: g.sep || (g.num && g.num !== "sg" ? "apart" : null),
+        sim: g.sim || (g.num && g.num !== "sg" ? "same" : null),
+        size: SIZE[g.def || "ind"],
+        def: g.def || "ind",
+        person: g.person || "p3",
+        evid: g.evid || "dir",
+        spec: g.spec || "bsc",
+        ext: g.ext || "whole",
+        negHalo: g.neg === "neg",
+        voice: g.voice || null,
+        tense: g.tense ? { step: TENSE_STEP[g.tense], remote: g.tense.endsWith("+"), lch: layerLch("vio", TENSE_STEP[g.tense]) } : null
+      });
+      fields.push(out);
+      (f.deps || []).forEach((d, k) => addDep2(d, out, ctx, k));
+      return out;
+    }
+    function addDep2(d, head, ctx, k) {
+      let target;
+      const sub = { line: ctx.line, clause: ctx.clause, role: d.role, parent: head.id, depth: ctx.depth + 1, index: k, frame: ctx.frame || null };
+      if (d.item.type === "clause") {
+        const fr = { id: "k" + nf++, parent: ctx.frame || null, head: head.id, role: d.role, register: d.register || null, core: null };
+        frames.push(fr);
+        target = addClause(d.item, { ...sub, embedded: true, frame: fr.id });
+        fr.core = target.id;
+      } else target = addField(d.item, sub);
+      links.push({ from: head.id, to: target.id, role: d.role, rel: d.rel, relWord: d.rel ? lookup(d.rel) : null, type: d.link, register: d.register || null, reverse: head.voice === "pass", twoWay: head.voice === "rcp" && d.role === "ag" });
+      if (d.register) target.register = d.register;
+    }
+    function addClause(c, ctx) {
+      const h = c.head;
+      let core;
+      if (h.type === "alt") {
+        const alts = h.alts.map((a) => addField(a, { ...ctx, core: true, alt: true }));
+        core = alts[0];
+        for (let i = 1; i < alts.length; i++) links.push({ from: alts[i - 1].id, to: alts[i].id, role: "alt", type: "pulse" });
+        (h.deps || []).forEach((d, k) => addDep2(d, core, { ...ctx }, k));
+      } else core = addField(h, { ...ctx, core: true });
+      c.ops.forEach((o, k) => operators.push({ ...o, order: k, over: core.id, line: ctx.line, frame: ctx.frame || null, achro: o.grade ? achroByCode(o.grade) : null, tone: achroByCode(o.grade || "G1") }));
+      return core;
+    }
+    const lines = tree.lines.map((ln, i) => {
+      const cores = ln.clauses.map((c, j) => addClause(c, { line: i, clause: j, role: null, parent: null, depth: 0 }));
+      return { index: i, cores: cores.map((c) => c.id), expr: ln.expr ? { word: lookup(ln.expr), lch: layerLch("mag", 1) } : null, seamAfter: i < tree.seams.length ? { connector: tree.seams[i], word: tree.seams[i] ? lookup(tree.seams[i]) : null } : null };
+    });
+    return { frame: tree.frame, fields, links, operators, frames, lines };
+  }
+
+  // src/core/describe.js
+  var ADJ_N = { red: "красное", orn: "оранжевое", yel: "жёлтое", grn: "зелёное", cyn: "бирюзовое", blu: "синее", vio: "фиолетовое", mag: "пурпурное" };
+  var ADJ_F_INS = { red: "красной", orn: "оранжевой", yel: "жёлтой", grn: "зелёной", cyn: "бирюзовой", blu: "синей", vio: "фиолетовой", mag: "пурпурной" };
+  var ADJ_PL_INS = { red: "красными", orn: "оранжевыми", yel: "жёлтыми", grn: "зелёными", cyn: "бирюзовыми", blu: "синими", vio: "фиолетовыми", mag: "пурпурными", blk: "чёрными" };
+  var ADJ_INS_N = { red: "красным", orn: "оранжевым", yel: "жёлтым", grn: "зелёным", cyn: "бирюзовым", blu: "синим", vio: "фиолетовым", mag: "пурпурным" };
+  var SIL_NOUN = { cir: "круг", drp: "капля", col: "столп", brn: "ветвь", ray: "лучи", wav: "волна", ang: "углы", rct: "прямоугольник" };
+  var CLD = {
+    abs: { weak: "бледное", mid: "светлое", strong: "яркое" },
+    neu: { weak: "тусклое", mid: "среднее", strong: "сочное" },
+    con: { weak: "блёклое", mid: "тёмное", strong: "глубокое" }
+  };
+  var STRENGTH = { re: "strong", pot: "strong", opt: "mid", dub: "weak", irr: "weak" };
+  var SIZE2 = { def: "большое", ind: "", gen: "малое", tr: "крохотное" };
+  var EDGE = { pf: "с резкой кромкой", ipf: "с туманной кромкой", hab: "с эхом колец вокруг", prog: "с нарастающей кромкой" };
+  var PHASE = { punc: "кромка вспыхивает лучами", iter: "кромка ровным пунктиром", intm: "кромка неровным пунктиром", freq: "кромка частой точкой", fluc: "кромка волнистая" };
+  var REGISTER_FRAME = { say: "в рамке-реплике с хвостиком к говорящему", think: "в волнистой рамке мысли", aside: "в скобках-дугах", eg: "в пунктирной рамке примера" };
+  var NUM = { du: "в две доли", pc: "в несколько долей", pl: "мозаикой" };
+  var SIM = { same: "одинаковых", diff: "разных", fuzzy: "неправильных" };
+  var say = (w) => lemma(w).replace(/\./g, " ");
+  function texture(fd) {
+    if (fd.num === "sg") return "";
+    if (fd.sep === "fused") return NUM[fd.num] + ", слитым зерном";
+    const cells = { du: "доли", pc: "доли", pl: "ячеек" }[fd.num];
+    const adj = { same: ["равные", "равных"], diff: ["разные", "разных"], fuzzy: ["неправильные", "неправильных"] }[fd.sim];
+    const joint = fd.sep === "joint" ? ", касающихся" : "";
+    const base2 = fd.num === "pl" ? `мозаикой из ${SIM[fd.sim]} ${fd.sep === "joint" ? "касающихся " : ""}ячеек` : fd.num === "du" ? `в две ${adj[0]} доли${joint}` : `в несколько ${adj[1]} долей${joint}`;
+    return base2 + (fd.sep === "apart" ? ", с зазорами" : "") + (cells ? "" : "");
+  }
+  var PERSON = { p1: "сгущённое к середине", p2: "сгущённое к краю листа", incl: "сгущённое к середине и к краю", excl: "с несколькими сгустками" };
+  var EVID = { rep: "в просветах", inf: "с переливом по краю", prsm: "под молочной вуалью" };
+  var EXT = { part: "срезанное с обеих сторон", onset: "срезанное справа", coda: "срезанное слева", waxing: "проступающее слева направо", waning: "тающее к правому краю" };
+  var TENSE = { 1: "фиолетовая полоса прототипа", 2: "холодная фиолетовая полоса (к синему)", 3: "тёплая фиолетовая полоса (к пурпурному)" };
+  var SIDE = { ag: "к западу", pt: "к востоку", mod: "к северу", circ: "к югу", rel: "к юго-востоку", caus: "к востоку" };
+  var OP_SHAPE = { asr: "диск", ver: "кольцо", dir: "лучи", dec: "прямоугольник", adm: "углы" };
+  var OP_GENDER = { asr: "m", ver: "n", dir: "pl", dec: "m", adm: "pl" };
+  var agree = (adj, g) => g === "n" ? adj.replace(/ый$/, "ое") : g === "pl" ? adj.replace(/ый$/, "ые") : adj;
+  var LINK = { stretch: "растяжкой", spiral: "спиралью, в рамке", bridge: "пунктирным мостиком" };
+  var cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  function layerPhrase(l) {
+    switch (l.kind) {
+      case "acc":
+        return `с ${ADJ_F_INS[l.root]} вкладкой`;
+      case "spk":
+        return l.tone === "blk" ? "с чёрными вкраплениями" : `с ${ADJ_PL_INS[l.root]} вкраплениями`;
+      case "bnd":
+        return l.from.root === "vio" ? "с полосой от холодного к тёплому" : `с полосой от ${ADJ_F_INS[l.from.root]} к ${ADJ_F_INS[l.to.root]}`;
+      case "halo":
+        return l.tone === "wht" ? "в белом ореоле" : "в чёрном ореоле";
+      case "rim":
+        return { drk: "в тёмной кайме", lgt: "в тонкой светлой кайме", dbl: "в двойной тёмной кайме" }[l.type];
+      default:
+        return "";
+    }
+  }
+  function wordLook(w, row, mod, spec) {
+    const tone = CLD[row][STRENGTH[mod]] + " " + ADJ_N[w.body.root];
+    if (spec === "cte") return { head: `${tone} пятно без очертания`, layers: w.layers.map(layerPhrase) };
+    if (spec === "csv") return { head: `очертание-${SIL_NOUN[w.sil]}, проведённое ${CLD[row][STRENGTH[mod]].replace(/ое$/, "ым")} ${ADJ_INS_N[w.body.root]}`, layers: [] };
+    return { head: `${tone} поле-${SIL_NOUN[w.sil]}`, layers: w.layers.map(layerPhrase) };
+  }
+  function describeField(fd) {
+    if (fd.gap) return "пустое очертание серым пунктиром";
+    if (fd.swatch) return `малый ${ADJ_N[fd.swatch].replace(/ое$/, "ый")} прямоугольник в белой рамке — образчик`;
+    if (fd.carrier) return `белая рамка с надписью «${fd.carrier.text}» и ${fd.carrier.label === "place" ? "зелёным" : "синим"} ярлыком`;
+    if (fd.unknown) return "неизвестное слово";
+    if (fd.numeral) {
+      const tone = CLD[fd.row][STRENGTH[fd.mod]] + " жёлтое";
+      const cells = fd.numeral.digits.map(describeCell);
+      return [SIZE2[fd.def], tone, cells.length > 1 ? `поле-число из ${cells.length} клеток: ` + cells.map((c, i) => `${i + 1}) ${c}`).join("; ") : "поле-круг, в нём " + cells[0]].filter(Boolean).join(" ");
+    }
+    const { head, layers } = wordLook(fd.word, fd.row, fd.mod, fd.spec);
+    const first = [SIZE2[fd.def], head, layers[0]].filter(Boolean).join(" ");
+    const parts = [first, ...layers.slice(1)];
+    (fd.fused || []).forEach((p, i) => {
+      const seam = fd.seams && fd.seams[i] ? ` (на шве — оранжевое «${say(lookup(fd.seams[i]))}»)` : "";
+      parts.push(`сросшееся с ${ADJ_INS_N[p.word.body.root]} полем-${SIL_NOUN[p.word.sil]}${p.word.layers[0] ? " " + layerPhrase(p.word.layers[0]) : ""}${seam}`);
+    });
+    if (fd.category === "red" && fd.spec !== "cte") {
+      parts.push(EDGE[fd.aspect] || "с ровной кромкой");
+      if (fd.phase) parts.push(PHASE[fd.phase]);
+    }
+    if (fd.num !== "sg") parts.push(texture(fd));
+    if (PERSON[fd.person]) parts.push(PERSON[fd.person]);
+    if (EVID[fd.evid]) parts.push(EVID[fd.evid]);
+    if (EXT[fd.ext]) parts.push(EXT[fd.ext]);
+    if (fd.negHalo) parts.push("в чёрном ореоле");
+    if (fd.tense) parts.push("поперёк — " + (fd.tense.remote ? "широкая " : "") + TENSE[fd.tense.step]);
+    return parts.filter(Boolean).join(", ");
+  }
+  function describe(r) {
+    const byId = new Map(r.fields.map((f) => [f.id, f]));
+    const linkTo = new Map(r.links.map((l) => [l.to, l]));
+    const out = [];
+    r.lines.forEach((ln, i) => {
+      const sentences = [];
+      ln.cores.forEach((cid, k) => {
+        const core = byId.get(cid);
+        sentences.push((k ? "Рядом, за вертикальным швом, — " : "Посредине — ") + describeField(core) + ".");
+        const ops = r.operators.filter((o) => o.over === cid);
+        for (const o of ops) sentences.push(`Над ним — ${agree(o.achro ? o.achro.name : "серый", OP_GENDER[o.illoc])} ${OP_SHAPE[o.illoc]} с линейкой.`);
+        const visit = (pid, depth) => {
+          for (const f of r.fields.filter((x) => x.parent === pid)) {
+            const l = linkTo.get(f.id);
+            const how = l.twoWay ? "двусторонней растяжкой" : l.reverse ? "обращённой растяжкой" : l.register ? "спиралью, " + REGISTER_FRAME[l.register] : LINK[l.type] || "растяжкой";
+            const parent = byId.get(pid);
+            const where = depth === 1 ? cap(SIDE[f.role]) : `От поля «${parent.word ? lemma(parent.word) : parent.carrier ? parent.carrier.text : "…"}» ${SIDE[f.role]}`;
+            const rel = l.relWord ? `, на связке — оранжевое «${say(l.relWord)}»` : "";
+            sentences.push(`${where}, ${how}${rel}, — ${describeField(f)}.`);
+            visit(f.id, depth + 1);
+          }
+        };
+        visit(cid, 1);
+      });
+      if (ln.expr) sentences.push(`У правого конца строки — пурпурная метка-${SIL_NOUN[ln.expr.word.sil]}.`);
+      out.push(sentences.join(" "));
+      if (ln.seamAfter) out.push(ln.seamAfter.word ? `Шов; на шве — оранжевое «${say(ln.seamAfter.word)}».` : "Шов.");
+    });
+    return out.join("\n");
+  }
+
+  // src/core/neutralize.js
+  var MODS = Object.keys(MOD);
+  var ROW_KEYS = Object.keys(ROWS);
+  function verdict(d) {
+    if (d < THRESHOLDS.neutralized) return "neutralized";
+    if (d < THRESHOLDS.sure) return "disputed";
+    return "distinct";
+  }
+  var neighbours = (i) => [(i + 7) % 8, (i + 1) % 8];
+  function categoryDistance(id, row, mod) {
+    const i = ROOTS.findIndex((r) => r.id === id);
+    const me = bodyLab(id, 1, row, mod);
+    return Math.min(...neighbours(i).map((j) => deltaE(me, bodyLab(ROOTS[j].id, 1, row, mod))));
+  }
+
+  // src/core/index.js
+  var CAT = Object.fromEntries(ROOTS.map((r) => [r.id, r.cat]));
+  var ROW_WORD = { abs: "отвлечённое", neu: "обычное", con: "вещественное" };
+  var MOD_WORD = { re: "реалис", pot: "потенциалис", opt: "оптатив", dub: "дубитатив", irr: "ирреалис" };
+  var mergeIndex = null;
+  function merges() {
+    if (mergeIndex) return mergeIndex;
+    const { cte, csv } = specMerges();
+    const idx = { cte: /* @__PURE__ */ new Map(), csv: /* @__PURE__ */ new Map() };
+    for (const [k, groups] of Object.entries({ cte, csv })) for (const g of groups) for (const w of g) idx[k].set(w.id, g.filter((x) => x.id !== w.id).map((x) => x.id));
+    mergeIndex = idx;
+    return idx;
+  }
+  function notes(r) {
+    const out = [];
+    for (const f of r.fields) {
+      if (!f.word || !f.category) continue;
+      const name = lemma(f.word);
+      const v = verdict(categoryDistance(f.category, f.row, f.mod));
+      if (v === "neutralized") out.push({ level: "unreadable", field: f.id, text: `«${name}»: в клетке «${ROW_WORD[f.row]}, ${MOD_WORD[f.mod]}» категория (${CAT[f.category]}) глазом не различима` });
+      else if (v === "disputed") out.push({ level: "disputed", field: f.id, text: `«${name}»: категория в этой клетке различима лишь рядом с соседями` });
+      if (["pot", "opt", "dub"].includes(f.mod) && !(r.frame && r.frame.tune)) out.push({ level: "disputed", field: f.id, text: `«${name}»: модальность (${MOD_WORD[f.mod]}) на ненастроенном листе читается только регистрово` });
+      if (f.spec !== "bsc" && f.node.lex.kind === "word") {
+        const m = merges()[f.spec].get(f.node.lex.id);
+        if (m && m.length) out.push({ level: "unreadable", field: f.id, text: `«${name}» в ${f.spec === "cte" ? "сути" : "облике"} сливается с: ${m.map((id) => lemma(lookup(id))).join(", ")}` });
+      }
+      if (f.word.layers.length + (f.tense ? 1 : 0) + (f.negHalo ? 1 : 0) > 4) out.push({ level: "disputed", field: f.id, text: `«${name}»: на поле больше четырёх знаков — читается тяжело` });
+    }
+    return out;
+  }
+  function steps(r) {
+    const out = [];
+    const fr = r.frame || {};
+    out.push(["Лист", (fr.tune ? "настроен (камертон)" : "без камертона") + (fr.reg ? `, регистр ${fr.reg}` : "") + (fr.dia ? `, диалект ${fr.dia}` : "")]);
+    const cores = r.fields.filter((f) => f.core && f.depth === 0);
+    out.push(["Ядро", cores.map((c) => c.word ? lemma(c.word) : "?").join("; ")]);
+    if (r.operators.length || r.lines.some((l) => l.expr)) out.push(["Операторы", r.operators.map((o) => `${o.illoc === "asr" ? "утверждение" : { ver: "вопрос", dir: "повеление", dec: "объявление", adm: "предостережение" }[o.illoc]}${o.achro ? ", " + o.achro.sense : ""}`).concat(r.lines.filter((l) => l.expr).map((l) => "возглас: " + lemma(l.expr.word))).join("; ")]);
+    const ws = r.fields.filter((f) => f.word);
+    out.push(["Категории", ws.map((f) => `${lemma(f.word)} — ${CAT[f.category]}`).join("; ")]);
+    out.push(["Абстрактность и модальность", ws.map((f) => `${lemma(f.word)}: ${ROW_WORD[f.row]}, ${MOD_WORD[f.mod]}`).join("; ")]);
+    const t = ws.filter((f) => f.tense);
+    if (t.length) out.push(["Время", t.map((f) => `${lemma(f.word)}: ${{ 1: "настоящее", 2: "прошедшее", 3: "будущее" }[f.tense.step]}${f.tense.remote ? ", давнее" : ""}`).join("; ")]);
+    return out;
+  }
+  function processText(src) {
+    let tree;
+    try {
+      tree = parse(src);
+    } catch (e) {
+      return { errors: [e.message], problems: [], notes: [] };
+    }
+    const problems = check(tree, lookup);
+    const r = realize(tree);
+    return {
+      errors: [],
+      problems,
+      tree,
+      realized: r,
+      canonical: serialize(tree),
+      gloss: gloss(tree, lookup),
+      interlinear: interlinear(tree, lookup),
+      description: describe(r),
+      steps: steps(r),
+      notes: notes(r)
+    };
+  }
+
+  // src/core/edit.js
+  function walk(tree) {
+    const out = [];
+    const visitField = (node, addr, ctx) => {
+      out.push({ addr, node, ...ctx });
+      (node.deps || []).forEach((d, k) => visitDep(d, addr + "/" + k, { owner: node, ownerAddr: addr, dep: d, depIndex: k, line: ctx.line, clauseIndex: ctx.clauseIndex }));
+    };
+    const visitDep = (d, addr, ctx) => {
+      if (d.item.type === "clause") visitClause(d.item, addr + "@", { ...ctx, embedded: true });
+      else visitField(d.item, addr, { ...ctx, core: false, clause: null });
+    };
+    const visitClause = (c, addr, ctx) => {
+      if (c.head.type === "alt") {
+        c.head.alts.forEach((a, k) => out.push({ addr: addr + "~" + k, node: a, ...ctx, core: true, clause: c, alt: c.head, altIndex: k }));
+        (c.head.deps || []).forEach((d, k) => visitDep(d, addr + "~0/" + k, { owner: c.head, ownerAddr: addr + "~0", dep: d, depIndex: k, line: ctx.line, clauseIndex: ctx.clauseIndex }));
+      } else visitField(c.head, addr, { ...ctx, core: true, clause: c });
+    };
+    tree.lines.forEach((ln, i) => ln.clauses.forEach((c, j) => visitClause(c, `${i}.${j}`, { line: i, clauseIndex: j, owner: null, dep: null })));
+    return out;
+  }
+  function find(tree, addr) {
+    return walk(tree).find((e) => e.addr === addr) || null;
+  }
+  function addrOfNode(tree, node) {
+    const e = walk(tree).find((x) => x.node === node);
+    return e ? e.addr : null;
+  }
+  function bodyRoot(node) {
+    const l = node.lex;
+    if (l.kind === "word") return lookup(l.id)?.body.root || null;
+    if (l.kind === "pron") return "blu";
+    if (l.kind === "fuse") return lookup(l.parts[0])?.body.root || null;
+    if (l.kind === "carrier") return l.label === "place" ? "grn" : "blu";
+    if (l.kind === "number") return "yel";
+    if (l.kind === "formula") return /^([a-z]{3})/.exec(l.f)[1];
+    return null;
+  }
+  function allowedCats(e) {
+    const r = bodyRoot(e.node);
+    const g = e.node.gram;
+    const plain = ["word", "pron", "fuse", "formula", "number"].includes(e.node.lex.kind);
+    const cats = [];
+    if (!plain) return cats;
+    cats.push("row", "mod", "def", "num");
+    if (["du", "pc", "pl"].includes(g.num)) cats.push("sep", "sim");
+    if (r === "blu") cats.push("person");
+    cats.push("spec");
+    if (r === "red" && g.spec !== "cte") cats.push("aspect", "phase");
+    cats.push("ext", "evid");
+    if (e.core) cats.push("tense", "neg", "voice");
+    return cats;
+  }
+  function setGram(tree, addr, cat, val) {
+    const e = find(tree, addr);
+    if (!e) throw new Error("нет поля " + addr);
+    const n = e.node;
+    if (n.lex.kind === "pron" && n.implied && cat in n.implied) {
+      n.lex = { kind: "word", id: n.lex.lex };
+      delete n.implied;
+    }
+    if (val == null) delete n.gram[cat];
+    else n.gram[cat] = val;
+    if (cat === "num" && !["du", "pc", "pl"].includes(val)) {
+      delete n.gram.sep;
+      delete n.gram.sim;
+    }
+    if (cat === "spec" && val === "cte") {
+      delete n.gram.aspect;
+      delete n.gram.phase;
+    }
+    return tree;
+  }
+  function setLex(tree, addr, lex2) {
+    const e = find(tree, addr);
+    const n = e.node;
+    if (n.lex.kind === "pron" && n.implied) for (const c of Object.keys(n.implied)) delete n.gram[c];
+    delete n.implied;
+    n.lex = lex2;
+    if (lex2.kind === "pron") {
+      n.implied = {};
+      for (const t of lex2.tags) {
+        const c = TAG2CAT[t];
+        n.gram[c] = t;
+        n.implied[c] = t;
+      }
+    }
+    const allowed = new Set(allowedCats({ ...e, node: n }));
+    for (const c of Object.keys(n.gram)) if (!allowed.has(c)) delete n.gram[c];
+    return tree;
+  }
+  function toggleDeriv(tree, addr, d) {
+    const n = find(tree, addr).node;
+    const k = n.deriv.indexOf(d);
+    if (k >= 0) n.deriv.splice(k, 1);
+    else n.deriv.push(d);
+    return tree;
+  }
+  var newField = (lex2) => ({ type: "field", lex: lex2, deriv: [], gram: {}, deps: [] });
+  var lexOf = (id) => {
+    const PRON3 = { i: ["man", ["p1", "def"]], you: ["man", ["p2", "def"]], we: ["man", ["incl", "pl", "def"]], wex: ["man", ["excl", "pl", "def"]] };
+    if (PRON3[id]) return { kind: "pron", id, lex: PRON3[id][0], tags: PRON3[id][1] };
+    if (id === "_") return { kind: "gap" };
+    if (/^[0-9]+$/.test(id)) return { kind: "number", value: +id, text: id };
+    if (id.startsWith("=")) return { kind: "swatch", root: id.slice(1) };
+    {
+      const m = /^"([^"]*)"@(being|thing|place)$/.exec(id);
+      if (m) return { kind: "carrier", text: m[1], label: m[2] };
+    }
+    return { kind: "word", id };
+  };
+  function fieldOf(id) {
+    const f = newField(lexOf(id));
+    if (f.lex.kind === "pron") {
+      f.implied = {};
+      for (const t of f.lex.tags) {
+        const c = TAG2CAT[t];
+        f.gram[c] = t;
+        f.implied[c] = t;
+      }
+    }
+    return f;
+  }
+  function addDep(tree, ownerAddr, role, item, opt = {}) {
+    const e = find(tree, ownerAddr);
+    const owner = e.alt || e.node;
+    const it = opt.clause ? { type: "clause", ops: [], head: item, embedded: true } : item;
+    const dep = { role, rel: opt.rel || null, link: opt.clause ? "spiral" : opt.link || "stretch", register: opt.register || null, item: it };
+    owner.deps.push(dep);
+    const k = owner.deps.length - 1;
+    return (e.alt ? ownerAddr.replace(/~\d+$/, "~0") : ownerAddr) + "/" + k + (opt.clause ? "@" : "");
+  }
+  function depEntry(tree, addr) {
+    const base2 = addr.endsWith("@") ? addr.slice(0, -1) : addr;
+    const m = /^(.*)\/(\d+)$/.exec(base2);
+    if (!m) return null;
+    const owner = find(tree, m[1]);
+    if (!owner) return null;
+    const o = owner.alt && /~\d+$/.test(m[1]) ? owner.alt : owner.node;
+    return { owner: o, ownerAddr: m[1], index: +m[2], dep: o.deps[+m[2]] };
+  }
+  function setDep(tree, addr, patch) {
+    const d = depEntry(tree, addr);
+    if (!d) throw new Error("не зависимый: " + addr);
+    Object.assign(d.dep, patch);
+    if (d.dep.item.type !== "clause" && d.dep.link === "spiral") d.dep.link = "stretch";
+    if (d.dep.link !== "spiral") d.dep.register = null;
+    return tree;
+  }
+  function wrapClause(tree, addr) {
+    const d = depEntry(tree, addr);
+    if (!d || d.dep.item.type === "clause") return addr;
+    d.dep.item = { type: "clause", ops: [], head: d.dep.item, embedded: true };
+    d.dep.link = "spiral";
+    return addr + "@";
+  }
+  function unwrapClause(tree, addr) {
+    const d = depEntry(tree, addr);
+    if (!d || d.dep.item.type !== "clause" || d.dep.item.head.type === "alt") return addr;
+    d.dep.item = d.dep.item.head;
+    d.dep.link = "stretch";
+    d.dep.register = null;
+    return addr.replace(/@$/, "");
+  }
+  function reparent(tree, addr, ownerAddr, role) {
+    if (ownerAddr === addr || ownerAddr.startsWith(addr.replace(/@$/, "") + "/")) return addr;
+    const d = depEntry(tree, addr);
+    const target = find(tree, ownerAddr);
+    if (!d || !target) return addr;
+    const owner = target.alt || target.node;
+    const [x] = d.owner.deps.splice(d.index, 1);
+    x.role = role;
+    owner.deps.push(x);
+    const node = x.item.type === "clause" ? x.item.head.type === "alt" ? x.item.head.alts[0] : x.item.head : x.item;
+    return addrOfNode(tree, node);
+  }
+  function remove(tree, addr) {
+    const d = depEntry(tree, addr);
+    if (d) {
+      d.owner.deps.splice(d.index, 1);
+      return tree;
+    }
+    const m = /^(\d+)\.(\d+)(?:~(\d+))?$/.exec(addr);
+    if (!m) return tree;
+    const [i, j, k] = [+m[1], +m[2], m[3] != null ? +m[3] : null];
+    const ln = tree.lines[i];
+    const c = ln.clauses[j];
+    if (k != null && c.head.type === "alt") {
+      c.head.alts.splice(k, 1);
+      if (c.head.alts.length === 1) {
+        const a = c.head.alts[0];
+        a.deps = c.head.deps;
+        c.head = a;
+      }
+      return tree;
+    }
+    if (ln.clauses.length > 1) {
+      ln.clauses.splice(j, 1);
+      return tree;
+    }
+    if (tree.lines.length > 1) {
+      tree.lines.splice(i, 1);
+      tree.seams.splice(Math.max(0, i - 1), 1);
+      return tree;
+    }
+    ln.clauses[0] = { type: "clause", ops: [], head: newField({ kind: "gap" }) };
+    return tree;
+  }
+  function addLine(tree, item, connector = null) {
+    tree.lines.push({ type: "line", clauses: [{ type: "clause", ops: [], head: item }], expr: null });
+    if (tree.lines.length > 1) tree.seams.push(connector);
+    return `${tree.lines.length - 1}.0`;
+  }
+  function addCoordinate(tree, lineIdx, item) {
+    const ln = tree.lines[lineIdx];
+    ln.clauses.push({ type: "clause", ops: [], head: item });
+    return `${lineIdx}.${ln.clauses.length - 1}`;
+  }
+  function setSeam(tree, i, connector) {
+    tree.seams[i] = connector || null;
+    return tree;
+  }
+  function setExpr(tree, lineIdx, mag) {
+    tree.lines[lineIdx].expr = mag || null;
+    return tree;
+  }
+  function setOps(tree, addr, ops) {
+    const e = find(tree, addr);
+    if (!e || !e.clause) throw new Error("не ядро: " + addr);
+    e.clause.ops = ops.filter((o) => o.illoc || o.grade).map((o) => ({ illoc: o.illoc || "asr", grade: o.grade || (o.illoc && o.illoc !== "asr" ? "G1" : null) }));
+    return tree;
+  }
+  function setFrame(tree, patch) {
+    tree.frame = { tune: false, ...tree.frame || {}, ...patch };
+    if (!tree.frame.tune && !tree.frame.reg && !tree.frame.dia) tree.frame = null;
+    return tree;
+  }
+  function roleAt(angle, isCore) {
+    const a = Math.atan2(Math.sin(angle), Math.cos(angle));
+    const deg = a * 180 / Math.PI;
+    if (!isCore && deg > 22.5 && deg < 67.5) return "rel";
+    if (deg >= -45 && deg < 45) return "pt";
+    if (deg >= 45 && deg < 135) return "circ";
+    if (deg >= -135 && deg < -45) return "mod";
+    return "ag";
+  }
+
+  // src/ui/state.js
+  var state = {
+    text: "_",
+    sel: null,
+    // адрес выбранного поля или { seam: i }
+    past: [],
+    future: [],
+    schema: true,
+    // подписи схемы поверх листа
+    motion: true,
+    // подвижные формы
+    listeners: []
+  };
+  var MAX = 300;
+  function onChange(fn) {
+    state.listeners.push(fn);
+  }
+  function emit(why) {
+    for (const fn of state.listeners) fn(why);
+  }
+  function commit(text, opt = {}) {
+    if (text === state.text && opt.sel === void 0) return;
+    if (text !== state.text && !opt.noHistory) {
+      state.past.push({ text: state.text, sel: state.sel });
+      if (state.past.length > MAX) state.past.shift();
+      state.future.length = 0;
+    }
+    state.text = text;
+    if (opt.sel !== void 0) state.sel = opt.sel;
+    writeHash();
+    emit(opt.why || "edit");
+  }
+  function edit(fn) {
+    const tree = parse(state.text);
+    const sel = fn(tree);
+    commit(serialize(tree), { sel: sel === void 0 ? state.sel : sel });
+  }
+  function select(sel) {
+    state.sel = sel;
+    emit("select");
+  }
+  function undo() {
+    if (!state.past.length) return;
+    state.future.push({ text: state.text, sel: state.sel });
+    const p = state.past.pop();
+    state.text = p.text;
+    state.sel = p.sel;
+    writeHash();
+    emit("undo");
+  }
+  function redo() {
+    if (!state.future.length) return;
+    state.past.push({ text: state.text, sel: state.sel });
+    const p = state.future.pop();
+    state.text = p.text;
+    state.sel = p.sel;
+    writeHash();
+    emit("redo");
+  }
+  function setView(key, val) {
+    state[key] = val;
+    emit("view");
+  }
+  var timer = null;
+  function writeHash() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const h = "#t=" + encodeURIComponent(state.text);
+      if (location.hash !== h) history.replaceState(null, "", h);
+    }, 120);
+  }
+  function readHash() {
+    const m = /^#t=(.*)$/s.exec(location.hash);
+    if (!m) return null;
+    try {
+      return decodeURIComponent(m[1]);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // src/core/layout.js
+  var R0 = 46;
+  var GAP = 26;
+  var FRAME_PAD = 16;
+  var OP_R = 17;
+  var FAN = 35 * Math.PI / 180;
+  var LINE_GAP = 46;
+  var CLAUSE_GAP = 44;
+  var ROLE_ANGLE = { ag: Math.PI, pt: 0, mod: -Math.PI / 2, circ: Math.PI / 2, rel: Math.PI / 4, caus: 0 };
+  var SECTOR_HALF = Math.PI / 4;
+  var fieldRadius = (fd) => {
+    if (fd.swatch) return 15;
+    if (fd.carrier) return Math.max(26, 7 + fd.carrier.text.length * 4.1);
+    const k = { def: 0.9, ind: 0.6, gen: 0.3, tr: 0.1 }[fd.def || "ind"];
+    return R0 * Math.sqrt(k / 0.6);
+  };
+  function fieldBox(fd) {
+    const r = fieldRadius(fd);
+    if (fd.numeral && fd.numeral.digits.length > 1) {
+      const hw = r * (1 + (fd.numeral.digits.length - 1) * 0.95);
+      return { r: hw, hw, hh: r, base: r };
+    }
+    if (fd.fused && fd.fused.length) {
+      const hw = r * (1 + fd.fused.length * 0.65);
+      return { r: hw, hw, hh: r, base: r };
+    }
+    if (fd.carrier) return { r, hw: r, hh: 15, base: r };
+    if (fd.swatch) return { r, hw: 15, hh: 11, base: r };
+    return { r, hw: r, hh: r, base: r };
+  }
+  var circleCircle = (a, b, m) => Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r + m;
+  function circleRect(c, q, m) {
+    const x = Math.max(q.x0, Math.min(c.x, q.x1)), y = Math.max(q.y0, Math.min(c.y, q.y1));
+    return Math.hypot(c.x - x, c.y - y) < c.r + m;
+  }
+  var rectRect = (a, b, m) => a.x0 < b.x1 + m && b.x0 < a.x1 + m && a.y0 < b.y1 + m && b.y0 < a.y1 + m;
+  function hit(a, b, m) {
+    if (a.r != null && b.r != null) return circleCircle(a, b, m);
+    if (a.r != null) return circleRect(a, b, m);
+    if (b.r != null) return circleRect(b, a, m);
+    return rectRect(a, b, m);
+  }
+  var moveShape = (s, dx, dy) => s.r != null ? { ...s, x: s.x + dx, y: s.y + dy } : { ...s, x0: s.x0 + dx, x1: s.x1 + dx, y0: s.y0 + dy, y1: s.y1 + dy };
+  function bboxOf(shapes) {
+    const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    for (const s of shapes) {
+      const q = s.r != null ? { x0: s.x - s.r, x1: s.x + s.r, y0: s.y - s.r, y1: s.y + s.r } : s;
+      b.x0 = Math.min(b.x0, q.x0);
+      b.y0 = Math.min(b.y0, q.y0);
+      b.x1 = Math.max(b.x1, q.x1);
+      b.y1 = Math.max(b.y1, q.y1);
+    }
+    return b;
+  }
+  function emptyGroup() {
+    return { pos: /* @__PURE__ */ new Map(), frames: [], ops: [], shapes: [] };
+  }
+  function shiftGroup(g, dx, dy) {
+    for (const p of g.pos.values()) {
+      p.x += dx;
+      p.y += dy;
+    }
+    for (const f of g.frames) {
+      f.x0 += dx;
+      f.x1 += dx;
+      f.y0 += dy;
+      f.y1 += dy;
+    }
+    for (const o of g.ops) {
+      o.x += dx;
+      o.y += dy;
+    }
+    g.shapes = g.shapes.map((s) => moveShape(s, dx, dy));
+  }
+  function mergeGroup(into, g) {
+    for (const [k, v] of g.pos) into.pos.set(k, v);
+    into.frames.push(...g.frames);
+    into.ops.push(...g.ops);
+    into.shapes.push(...g.shapes);
+  }
+  function layout(R) {
+    const byId = new Map(R.fields.map((f) => [f.id, f]));
+    const kids = /* @__PURE__ */ new Map();
+    for (const l of R.links) {
+      if (l.role === "alt") continue;
+      if (!kids.has(l.from)) kids.set(l.from, []);
+      kids.get(l.from).push(l);
+    }
+    const frameByCore = new Map(R.frames.map((f) => [f.core, f]));
+    const opsByCore = /* @__PURE__ */ new Map();
+    for (const o of R.operators) {
+      if (!opsByCore.has(o.over)) opsByCore.set(o.over, []);
+      opsByCore.get(o.over).push(o);
+    }
+    const altNext = new Map(R.links.filter((l) => l.role === "alt").map((l) => [l.from, l.to]));
+    function subtree(id, scale) {
+      const fd = byId.get(id);
+      const g = emptyGroup();
+      const box = fieldBox(fd);
+      g.pos.set(id, { x: 0, y: 0, ...box });
+      g.shapes.push({ x: 0, y: 0, r: box.r, id });
+      let cur = id, x = box.r;
+      while (altNext.has(cur)) {
+        const nx = altNext.get(cur);
+        const b2 = fieldBox(byId.get(nx));
+        x += 30 + b2.r;
+        g.pos.set(nx, { x, y: 0, ...b2 });
+        g.shapes.push({ x, y: 0, r: b2.r, id: nx });
+        x += b2.r;
+        cur = nx;
+      }
+      const deps2 = kids.get(id) || [];
+      const byRole = /* @__PURE__ */ new Map();
+      for (const l of deps2) {
+        if (!byRole.has(l.role)) byRole.set(l.role, []);
+        byRole.get(l.role).push(l);
+      }
+      const childScale = fd.core ? 1 : 0.6;
+      for (const [role, ls] of byRole) {
+        const axis = ROLE_ANGLE[role] ?? Math.PI / 2;
+        ls.forEach((l, k) => {
+          const spread = ls.length > 1 ? -FAN + 2 * FAN * k / (ls.length - 1) : 0;
+          const a = axis + spread;
+          const child = frameByCore.has(l.to) && byId.get(l.to).frame !== fd.frame ? frameGroup(frameByCore.get(l.to)) : subtree(l.to, scale * 0.85);
+          place2(g, child, l.to, a, box.r, childScale);
+        });
+      }
+      return g;
+    }
+    function frameGroup(fr) {
+      const g = clauseGroup(fr.core);
+      const b = bboxOf(g.shapes);
+      const rect = { x0: b.x0 - FRAME_PAD, y0: b.y0 - FRAME_PAD, x1: b.x1 + FRAME_PAD, y1: b.y1 + FRAME_PAD, frame: fr.id };
+      g.frames.push({ ...fr, x0: rect.x0, y0: rect.y0, x1: rect.x1, y1: rect.y1 });
+      g.shapes = [rect];
+      g.anchor = { x: (rect.x0 + rect.x1) / 2, y: (rect.y0 + rect.y1) / 2 };
+      return g;
+    }
+    function clauseGroup(coreId) {
+      const g = subtree(coreId, 1);
+      const ops = opsByCore.get(coreId) || [];
+      if (ops.length) {
+        const c = g.pos.get(coreId);
+        let top = c.y - c.r;
+        for (const s of g.shapes) {
+          const q = s.r != null ? { x0: s.x - s.r, x1: s.x + s.r, y0: s.y - s.r } : s;
+          const w = ops.length * (OP_R * 2 + 10);
+          if (q.x1 > c.x - w / 2 && q.x0 < c.x + w / 2) top = Math.min(top, q.y0);
+        }
+        const y2 = top - 14 - OP_R;
+        ops.forEach((o, k) => {
+          const ox = c.x + (k - (ops.length - 1) / 2) * (OP_R * 2 + 10);
+          g.ops.push({ ...o, x: ox, y: y2, r: OP_R });
+          g.shapes.push({ x: ox, y: y2, r: OP_R, op: true });
+        });
+      }
+      return g;
+    }
+    function place2(g, child, rootId, a, headR, scale) {
+      const anchor = child.anchor || { x: child.pos.get(rootId).x, y: child.pos.get(rootId).y };
+      shiftGroup(child, -anchor.x, -anchor.y);
+      const cb = bboxOf(child.shapes);
+      const ext2 = Math.abs(Math.cos(a)) * Math.max(-cb.x0, cb.x1) + Math.abs(Math.sin(a)) * Math.max(-cb.y0, cb.y1);
+      const halfAlong = child.anchor ? ext2 : Math.min(ext2, (child.pos.get(rootId) || { r: 0 }).r);
+      let d = headR + halfAlong + GAP * scale;
+      const dx = Math.cos(a), dy = Math.sin(a);
+      for (let iter = 0; iter < 400; iter++) {
+        const moved = child.shapes.map((s) => moveShape(s, dx * d, dy * d));
+        if (!moved.some((s) => g.shapes.some((t) => hit(s, t, 10)))) break;
+        d += 6;
+      }
+      shiftGroup(child, dx * d, dy * d);
+      mergeGroup(g, child);
+    }
+    const out = { fields: {}, frames: [], ops: [], links: [], seams: [], exprs: [], lines: [] };
+    let y = 0;
+    const lineGroups = R.lines.map((ln) => {
+      const lg = emptyGroup();
+      let x = 0;
+      const cores = [];
+      ln.cores.forEach((cid, j) => {
+        const cg = clauseGroup(cid);
+        const b = bboxOf(cg.shapes);
+        const dx = j === 0 ? 0 : x + CLAUSE_GAP - b.x0;
+        shiftGroup(cg, dx, 0);
+        if (j > 0) cores.push({ seamX: x + CLAUSE_GAP / 2 });
+        mergeGroup(lg, cg);
+        x = bboxOf(lg.shapes).x1;
+      });
+      let expr = null;
+      if (ln.expr) {
+        const b = bboxOf(lg.shapes);
+        expr = { x: b.x1 + 18 + 14, y: 0, r: 14, word: ln.expr.word };
+        lg.shapes.push({ x: expr.x, y: 0, r: 14 });
+      }
+      return { lg, vseams: cores, expr };
+    });
+    const widths = lineGroups.map(({ lg }) => bboxOf(lg.shapes));
+    lineGroups.forEach(({ lg, vseams, expr }, i) => {
+      const b = widths[i];
+      const dx = -(b.x0 + b.x1) / 2;
+      const dy = y - b.y0;
+      shiftGroup(lg, dx, dy);
+      if (expr) {
+        expr.x += dx;
+        expr.y += dy;
+        out.exprs.push({ ...expr, line: i });
+      }
+      const nb = bboxOf(lg.shapes);
+      for (const v of vseams) out.seams.push({ kind: "v", x0: v.seamX + dx, x1: v.seamX + dx, y0: nb.y0, y1: nb.y1, line: i });
+      out.lines.push({ index: i, y0: nb.y0, y1: nb.y1, x0: nb.x0, x1: nb.x1 });
+      for (const [k, v] of lg.pos) out.fields[k] = v;
+      out.frames.push(...lg.frames);
+      out.ops.push(...lg.ops);
+      y = nb.y1 + LINE_GAP;
+    });
+    const all = out.lines.length ? out.lines.reduce((b, l) => ({ x0: Math.min(b.x0, l.x0), x1: Math.max(b.x1, l.x1), y0: Math.min(b.y0, l.y0), y1: Math.max(b.y1, l.y1) }), { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }) : { x0: 0, y0: 0, x1: 0, y1: 0 };
+    R.lines.forEach((ln, i) => {
+      if (i === R.lines.length - 1) return;
+      const sy = (out.lines[i].y1 + out.lines[i + 1].y0) / 2;
+      out.seams.push({ kind: "h", x0: all.x0 - 20, x1: all.x1 + 20, y0: sy, y1: sy, line: i, connector: ln.seamAfter && ln.seamAfter.word ? ln.seamAfter.word : null });
+    });
+    const frameRect = new Map(out.frames.map((f) => [f.core, f]));
+    for (const l of R.links) {
+      const a = out.fields[l.from], b = out.fields[l.to];
+      if (!a || !b) continue;
+      const fr = frameRect.get(l.to);
+      const toFrame = fr && fr.head === l.from && l.role !== "alt";
+      let x2 = b.x, y2 = b.y, r2 = b.r;
+      if (toFrame) {
+        const cx = (fr.x0 + fr.x1) / 2, cy = (fr.y0 + fr.y1) / 2;
+        const p = rayRectExit(cx, cy, a.x, a.y, fr);
+        x2 = p.x;
+        y2 = p.y;
+        r2 = 0;
+      }
+      out.links.push({ ...l, x1: a.x, y1: a.y, r1: l.role === "alt" ? a.hw : a.r, x2, y2, r2: l.role === "alt" ? b.hw : r2, toFrame: !!toFrame });
+    }
+    for (const f of out.frames) {
+      if (f.register !== "say") continue;
+      const ag = R.links.find((l) => l.from === f.head && l.role === "ag");
+      if (ag && out.fields[ag.to]) f.tailTo = { x: out.fields[ag.to].x, y: out.fields[ag.to].y };
+    }
+    const ext = [...Object.values(out.fields).map((p) => ({ x0: p.x - p.r, x1: p.x + p.r, y0: p.y - p.r, y1: p.y + p.r })), ...out.frames, ...out.ops.map((o) => ({ x0: o.x - o.r, x1: o.x + o.r, y0: o.y - o.r, y1: o.y + o.r }))];
+    out.bbox = ext.length ? bboxOf(ext) : { x0: -50, y0: -50, x1: 50, y1: 50 };
+    out.bbox.x0 = Math.min(out.bbox.x0, all.x0 - 20);
+    out.bbox.x1 = Math.max(out.bbox.x1, all.x1 + 20);
+    return out;
+  }
+  function rayRectExit(cx, cy, px, py, q) {
+    const dx = px - cx, dy = py - cy;
+    const tx = dx ? ((dx > 0 ? q.x1 : q.x0) - cx) / dx : Infinity;
+    const ty = dy ? ((dy > 0 ? q.y1 : q.y0) - cy) / dy : Infinity;
+    const t = Math.min(Math.abs(tx), Math.abs(ty));
+    return { x: cx + dx * t, y: cy + dy * t };
+  }
+  function checkLayout(R, L) {
+    const problems = [];
+    const ids = Object.keys(L.fields);
+    const frameOf = new Map(R.fields.map((f) => [f.id, f.frame]));
+    for (let i = 0; i < ids.length; i++) {
+      for (let j = i + 1; j < ids.length; j++) {
+        const a = L.fields[ids[i]], b = L.fields[ids[j]];
+        if (Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r - 1) problems.push(`наложение ${ids[i]} и ${ids[j]}`);
+      }
+    }
+    for (const o of L.ops) for (const id of ids) {
+      const p = L.fields[id];
+      if (Math.hypot(o.x - p.x, o.y - p.y) < o.r + p.r - 1) problems.push(`оператор над ${o.over} задевает ${id}`);
+    }
+    for (const f of L.frames) {
+      for (const id of ids) {
+        if (isInside(frameOf, id, f.id, R)) continue;
+        const p = L.fields[id];
+        if (circleRect({ x: p.x, y: p.y, r: p.r }, f, -1)) problems.push(`поле ${id} заходит в рамку ${f.id}`);
+      }
+    }
+    for (const l of R.links) {
+      if (l.role === "alt" || !(l.role in ROLE_ANGLE)) continue;
+      const a = L.fields[l.from];
+      const fr = L.frames.find((f) => f.core === l.to && f.head === l.from);
+      const b = fr ? { x: (fr.x0 + fr.x1) / 2, y: (fr.y0 + fr.y1) / 2 } : L.fields[l.to];
+      let d = Math.atan2(b.y - a.y, b.x - a.x) - ROLE_ANGLE[l.role];
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      if (Math.abs(d) > SECTOR_HALF + 1e-6) problems.push(`${l.to} вне сектора роли ${l.role} (${Math.round(d * 180 / Math.PI)}°)`);
+    }
+    return problems;
+  }
+  function isInside(frameOf, fieldId, frameId, R) {
+    let f = frameOf.get(fieldId);
+    const parent = new Map(R.frames.map((x) => [x.id, x.parent]));
+    while (f) {
+      if (f === frameId) return true;
+      f = parent.get(f);
+    }
+    return false;
+  }
+
+  // src/render/canvas/shapes.js
+  var RAW = {
+    cir: () => ring(1, 0.92, 0.92),
+    // капля: круглая голова слева, хвост стелется вправо
+    drp: () => {
+      const p = [];
+      for (let i = 0; i <= 60; i++) {
+        const a = Math.PI / 2 + Math.PI * i / 60;
+        p.push([-0.3 + 0.6 * Math.cos(a), 0.6 * Math.sin(a)]);
+      }
+      p.push(...bez([-0.3, -0.6], [0.25, -0.62], [0.65, -0.25], [0.97, 0], 30));
+      p.push(...bez([0.97, 0], [0.65, 0.25], [0.25, 0.62], [-0.3, 0.6], 30));
+      return p;
+    },
+    // столп: высокий, со скруглёнными углами
+    col: () => roundRect(0.46, 0.95, 0.16),
+    // ветвь: ствол и три побега
+    brn: () => [[-0.34, 0.95], [0.34, 0.95], [0.32, 0.3], [0.9, -0.2], [0.6, -0.7], [0.26, -0.2], [0.28, -0.95], [-0.28, -0.95], [-0.26, -0.2], [-0.6, -0.7], [-0.9, -0.2], [-0.32, 0.3]],
+    // лучи: восьмилучевая звезда
+    ray: () => star(8, 0.96, 0.58),
+    // волна: полоса с волнистыми краями
+    wav: () => {
+      const top = [], bot = [];
+      for (let i = 0; i <= 48; i++) {
+        const x = -0.94 + 1.88 * i / 48;
+        const s = 0.16 * Math.sin(x * Math.PI * 1.6);
+        top.push([x, -0.44 + s]);
+        bot.unshift([x, 0.44 + s]);
+      }
+      return [...top, ...bot];
+    },
+    // углы: осколок с выемкой
+    ang: () => [[-0.08, -0.96], [0.92, -0.36], [0.36, 0.04], [0.78, 0.9], [-0.86, 0.62], [-0.52, -0.22]],
+    // прямоугольник
+    rct: () => [[-0.86, -0.66], [0.86, -0.66], [0.86, 0.66], [-0.86, 0.66]]
+  };
+  var ACC2_AT = { cir: [-0.36, -0.32, 0.3], drp: [0.32, -0.02, 0.2], col: [0, -0.58, 0.26], brn: [0, -0.62, 0.22], ray: [-0.3, -0.3, 0.26], wav: [-0.48, -0.08, 0.28], ang: [0.32, -0.38, 0.26], rct: [-0.44, -0.28, 0.3] };
+  var ACC_AT = { cir: [0.3, 0.26, 0.48], drp: [-0.3, 0.12, 0.38], col: [0, 0.6, 0.3], brn: [0, 0.6, 0.3], ray: [0.18, 0.18, 0.38], wav: [0.38, 0.12, 0.4], ang: [-0.05, 0.3, 0.42], rct: [0.38, 0.22, 0.44] };
+  function ring(n0, rx, ry) {
+    const p = [];
+    for (let i = 0; i < 96; i++) {
+      const a = 2 * Math.PI * i / 96;
+      p.push([rx * Math.cos(a) * n0, ry * Math.sin(a) * n0]);
+    }
+    return p;
+  }
+  function star(n, ro, ri) {
+    const p = [];
+    for (let i = 0; i < 2 * n; i++) {
+      const a = -Math.PI / 2 + Math.PI * i / n;
+      const r = i % 2 ? ri : ro;
+      p.push([r * Math.cos(a), r * Math.sin(a)]);
+    }
+    return p;
+  }
+  function bez(a, b, c, d, n) {
+    const p = [];
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, u = 1 - t;
+      p.push([u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * d[0], u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * d[1]]);
+    }
+    return p;
+  }
+  function roundRect(hw, hh, rr2) {
+    const p = [];
+    const corner = (cx, cy, a0) => {
+      for (let i = 0; i <= 8; i++) {
+        const a = a0 + Math.PI / 2 * (i / 8);
+        p.push([cx + rr2 * Math.cos(a), cy + rr2 * Math.sin(a)]);
+      }
+    };
+    corner(hw - rr2, -hh + rr2, -Math.PI / 2);
+    corner(hw - rr2, hh - rr2, 0);
+    corner(-hw + rr2, hh - rr2, Math.PI / 2);
+    corner(-hw + rr2, -hh + rr2, Math.PI);
+    return p;
+  }
+  function resample(pts, n) {
+    const seg = [];
+    let total = 0;
+    for (let i2 = 0; i2 < pts.length; i2++) {
+      const a = pts[i2], b = pts[(i2 + 1) % pts.length];
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      seg.push(l);
+      total += l;
+    }
+    const out = [];
+    let i = 0, acc = 0;
+    for (let k = 0; k < n; k++) {
+      const s = total * k / n;
+      while (acc + seg[i] < s) {
+        acc += seg[i];
+        i++;
+      }
+      const t = seg[i] ? (s - acc) / seg[i] : 0;
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }
+    return out;
+  }
+  var cache = /* @__PURE__ */ new Map();
+  function silhouette(sil, r) {
+    if (!cache.has(sil)) cache.set(sil, resample((RAW[sil] || RAW.cir)(), 160));
+    return cache.get(sil).map(([x, y]) => [x * r, y * r]);
+  }
+  var SIL_IDS = Object.keys(RAW);
+  function blob(r, seed) {
+    const rnd = rng(seed);
+    const k = [1, 2, 3, 4].map(() => [rnd() * 0.12, rnd() * Math.PI * 2]);
+    const p = [];
+    for (let i = 0; i < 160; i++) {
+      const a = 2 * Math.PI * i / 160;
+      let rr2 = 0.84;
+      k.forEach(([amp, ph], j) => {
+        rr2 += amp * Math.sin((j + 2) * a + ph);
+      });
+      p.push([r * rr2 * Math.cos(a), r * rr2 * Math.sin(a)]);
+    }
+    return p;
+  }
+  function normals(poly) {
+    const n = poly.length;
+    let area = 0;
+    for (let i = 0; i < n; i++) {
+      const a = poly[i], b = poly[(i + 1) % n];
+      area += a[0] * b[1] - b[0] * a[1];
+    }
+    const sgn = area > 0 ? 1 : -1;
+    return poly.map((_, i) => {
+      const a = poly[(i - 1 + n) % n], b = poly[(i + 1) % n];
+      const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+      return [sgn * dy / l, -sgn * dx / l];
+    });
+  }
+  function inside(poly, x, y) {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if (yi > y !== yj > y && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  }
+  function rng(seed) {
+    let a = typeof seed === "number" ? seed >>> 0 : hash(String(seed));
+    return () => {
+      a = a + 1831565813 >>> 0;
+      let t = a;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function hash(s) {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+  function voronoi(seeds, r) {
+    return seeds.map((p, i) => {
+      let poly = [[-r, -r], [r, -r], [r, r], [-r, r]];
+      seeds.forEach((q, j) => {
+        if (i === j) return;
+        const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, nx = q[0] - p[0], ny = q[1] - p[1];
+        poly = clipHalf(poly, (x, y) => (x - mx) * nx + (y - my) * ny);
+      });
+      return poly;
+    });
+  }
+  function clipHalf(poly, f) {
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      const fa = f(a[0], a[1]), fb = f(b[0], b[1]);
+      if (fa <= 0) out.push(a);
+      if (fa < 0 && fb > 0 || fa > 0 && fb < 0) {
+        const t = fa / (fa - fb);
+        out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+      }
+    }
+    return out;
+  }
+  function textureSeeds(num, sim, r, seed) {
+    const rnd = rng(seed);
+    if (num === "du") {
+      if (sim === "diff") return [[-0.55 * r, 0.05 * r], [0.42 * r, -0.05 * r]];
+      if (sim === "fuzzy") return [[-0.4 * r, 0.25 * r], [0.35 * r, -0.3 * r]];
+      return [[-0.5 * r, 0], [0.5 * r, 0]];
+    }
+    if (num === "pc") {
+      if (sim === "same") return [0, 1, 2, 3].map((k) => [0.5 * r * Math.cos(Math.PI / 4 + k * Math.PI / 2), 0.5 * r * Math.sin(Math.PI / 4 + k * Math.PI / 2)]);
+      if (sim === "diff") return [[-0.55 * r, -0.4 * r], [0.5 * r, -0.55 * r], [0.2 * r, 0.1 * r], [-0.2 * r, 0.62 * r]];
+      return [0, 1, 2, 3].map(() => [(rnd() * 1.5 - 0.75) * r, (rnd() * 1.5 - 0.75) * r]);
+    }
+    const pts = [];
+    if (sim === "same") {
+      const s = 0.34 * r;
+      for (let row = -4; row <= 4; row++) for (let col = -4; col <= 4; col++) pts.push([(col + (row % 2 ? 0.5 : 0)) * s, row * s * 0.866]);
+      return pts.filter(([x, y]) => Math.abs(x) < 1.2 * r && Math.abs(y) < 1.2 * r);
+    }
+    if (sim === "diff") {
+      for (let k = 0; k < 7; k++) pts.push([(rnd() * 2 - 1) * r, (rnd() * 2 - 1) * r]);
+      const c = [(rnd() - 0.5) * r, (rnd() - 0.5) * r];
+      for (let k = 0; k < 16; k++) pts.push([c[0] + (rnd() - 0.5) * 0.7 * r, c[1] + (rnd() - 0.5) * 0.7 * r]);
+      return pts;
+    }
+    for (let k = 0; k < 26; k++) pts.push([(rnd() * 2.2 - 1.1) * r, (rnd() * 2.2 - 1.1) * r]);
+    return pts;
+  }
+  function roughen(poly, amp) {
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      out.push(a);
+      for (let k = 1; k < 4; k++) {
+        const t = k / 4, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
+        const key = `${Math.round(x * 4)}:${Math.round(y * 4)}`;
+        out.push([x + (hash(key) / 4294967296 - 0.5) * amp, y + (hash(key + "y") / 4294967296 - 0.5) * amp]);
+      }
+    }
+    return out;
+  }
+
+  // src/render/canvas/field.js
+  function palette(eye) {
+    const memo2 = /* @__PURE__ */ new Map();
+    return (lch) => {
+      const k = lch.join(",") + (eye || "");
+      if (!memo2.has(k)) {
+        let c = lch;
+        if (eye) c = oklabToOklch(simulateOklab(oklchToOklab(lch), eye));
+        memo2.set(k, oklchToHex(c));
+      }
+      return memo2.get(k);
+    };
+  }
+  var sheetLch = (theme) => theme === "day" ? [0.95, 5e-3, 90] : [SHEET_L, 0.012, 270];
+  var PAD = (r) => r * 0.5 + 12;
+  var withC = ([L, C, h], k) => [L, C * k, h];
+  var withL = ([L, C, h], d) => [Math.max(0.02, Math.min(0.99, L + d)), C, h];
+  function path(ctx, poly) {
+    ctx.beginPath();
+    poly.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+  }
+  var shift = (poly, dx, dy, k = 1) => poly.map(([x, y]) => [x * k + dx, y * k + dy]);
+  function spriteSize(fd, box) {
+    const p = PAD(box.base || box.r);
+    return { w: Math.ceil(2 * (box.hw + p)), h: Math.ceil(2 * (box.hh + p)) };
+  }
+  var animated = (fd) => !!(fd && (fd.aspect === "prog" || fd.phase === "punc" || fd.phase === "fluc"));
+  function drawField(ctx, fd, box, opt = {}) {
+    const hex = opt.hex || palette(opt.eye);
+    const r = box.base || box.r;
+    ctx.save();
+    if (fd.gap) {
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = hex([0.66, 0, 0]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (fd.swatch) {
+      ctx.fillStyle = hex(fd.lch);
+      ctx.fillRect(-14, -10, 28, 20);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = hex([0.97, 0, 0]);
+      ctx.strokeRect(-14, -10, 28, 20);
+    } else if (fd.carrier) {
+      drawCarrier(ctx, fd, box, hex, opt);
+    } else if (fd.unknown) {
+      ctx.fillStyle = hex([0.5, 0, 0]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = hex([0.85, 0, 0]);
+      ctx.font = `${Math.round(r * 0.8)}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("?", 0, 2);
+    } else if (fd.numeral) {
+      drawNumeral(ctx, fd, box, hex, opt);
+    } else {
+      drawWord(ctx, fd, box, hex, opt);
+    }
+    ctx.restore();
+  }
+  function drawCarrier(ctx, fd, box, hex, opt) {
+    const w = box.hw, h = box.hh;
+    ctx.fillStyle = hex(fd.carrier.tab);
+    ctx.fillRect(-w, -h, 8, 2 * h);
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = hex([0.97, 0, 0]);
+    ctx.strokeRect(-w, -h, 2 * w, 2 * h);
+    ctx.fillStyle = hex([0.97, 0, 0]);
+    ctx.font = '13px "PT Sans", "Segoe UI", sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(fd.carrier.text, 4, 1);
+  }
+  function drawWord(ctx, fd, box, hex, opt) {
+    const r = box.base || box.r;
+    const parts = [{ w: fd.word, body: fd.body, layers: fd.layers }, ...(fd.fused || []).map((p) => ({ w: p.word, body: p.body, layers: p.layers }))];
+    const n = parts.length;
+    const xs = parts.map((_, i) => n === 1 ? 0 : -box.hw + r + i * 1.3 * r);
+    const polys = parts.map((p, i) => shift(fd.spec === "cte" ? blob(r, fd.id + ":" + i) : silhouette(p.w.sil, r), xs[i], 0));
+    const red = fd.word.body.root === "red";
+    const edgeColor = withL(fd.body, -0.14);
+    const t = opt.still ? 0 : opt.t || 0;
+    const halos = [];
+    for (const p of parts) for (const l of p.layers) if (l.kind === "halo") halos.push(l.tone);
+    if (fd.negHalo) halos.push("blk");
+    for (const tone of halos) for (let pass = 0; pass < (tone === "blk" ? 3 : 1); pass++) {
+      ctx.save();
+      ctx.shadowBlur = r * 0.42;
+      ctx.shadowColor = tone === "wht" ? hex([0.98, 0, 0]) : hex([0.02, 0, 0]);
+      ctx.fillStyle = hex(fd.body);
+      polys.forEach((poly) => {
+        path(ctx, poly);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+    if (red && fd.spec !== "cte") {
+      if (fd.aspect === "ipf") {
+        ctx.save();
+        ctx.shadowBlur = r * 0.38;
+        ctx.shadowColor = hex(fd.body);
+        ctx.fillStyle = hex(fd.body);
+        polys.forEach((poly) => {
+          path(ctx, poly);
+          if (fd.spec === "csv") {
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = hex(fd.body);
+            ctx.stroke();
+          } else ctx.fill();
+        });
+        ctx.fillStyle = hex(fd.body);
+        ctx.restore();
+      }
+      if (fd.aspect === "hab") {
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = hex(fd.body);
+        polys.forEach((poly, i) => [1.16, 1.32].forEach((k) => {
+          path(ctx, shift(poly.map(([x, y]) => [x - xs[i], y]), xs[i], 0, k));
+          ctx.stroke();
+        }));
+      }
+      if (fd.aspect === "prog") {
+        ctx.strokeStyle = hex(fd.body);
+        polys.forEach((poly, i) => {
+          const base2 = poly.map(([x, y]) => [x - xs[i], y]);
+          if (opt.still) {
+            [1.14, 1.28, 1.42].forEach((k, j) => {
+              ctx.lineWidth = 2 - j * 0.5;
+              ctx.beginPath();
+              let on = false;
+              base2.forEach(([x, y]) => {
+                if (x < -r * 0.25) {
+                  const X = x * k + xs[i], Y = y * k;
+                  if (on) ctx.lineTo(X, Y);
+                  else {
+                    ctx.moveTo(X, Y);
+                    on = true;
+                  }
+                } else on = false;
+              });
+              ctx.stroke();
+            });
+          } else {
+            for (let j = 0; j < 2; j++) {
+              const f = (t * 0.6 + j * 0.5) % 1;
+              ctx.lineWidth = 2.4 * (1 - f) + 0.3;
+              path(ctx, shift(base2, xs[i], 0, 1.05 + 0.4 * f));
+              ctx.stroke();
+            }
+          }
+        });
+      }
+    }
+    if (n > 1 && fd.spec !== "csv") {
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = hex(edgeColor);
+      ctx.lineJoin = "round";
+      polys.forEach((poly) => {
+        path(ctx, poly);
+        ctx.stroke();
+      });
+    }
+    parts.forEach((p, i) => {
+      if (fd.spec === "csv") return;
+      ctx.save();
+      path(ctx, polys[i]);
+      ctx.clip();
+      drawBody(ctx, fd, p, polys[i], xs[i], r, hex);
+      ctx.restore();
+    });
+    parts.forEach((p, i) => {
+      if (fd.spec === "csv") return;
+      for (const l of p.layers) {
+        if (l.kind !== "rim") continue;
+        ctx.save();
+        path(ctx, polys[i]);
+        ctx.clip();
+        if (l.type === "lgt") {
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = hex([0.97, 0, 0]);
+          path(ctx, polys[i]);
+          ctx.stroke();
+        } else {
+          ctx.lineWidth = l.type === "dbl" ? 5 : 9;
+          ctx.strokeStyle = hex([0.12, 0, 0]);
+          path(ctx, polys[i]);
+          ctx.stroke();
+          if (l.type === "dbl") {
+            ctx.lineWidth = 2.5;
+            path(ctx, shift(polys[i].map(([x, y]) => [x - xs[i], y]), xs[i], 0, 0.8));
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+    });
+    if (fd.spec !== "cte") {
+      polys.forEach((poly) => {
+        if (fd.spec === "csv") edge(ctx, poly, hex(fd.body), 3.4, red ? fd : {}, t, opt.still);
+        else if (red) {
+          if (fd.aspect === "pf") edge(ctx, poly, hex(withL(fd.body, -0.26)), 3.2, {}, 0, true);
+          if (fd.phase) edge(ctx, poly, hex(fd.body), 2.6, fd, t, opt.still);
+          else if (fd.aspect !== "pf") edge(ctx, poly, hex(fd.aspect === "ipf" ? fd.body : edgeColor), 1.6, fd, t, opt.still);
+        } else if (n === 1) edge(ctx, poly, hex(withL(fd.body, -0.06)), 1.2, {}, 0, true);
+      });
+    }
+    if (fd.evid === "inf") {
+      polys.forEach((poly) => {
+        const nm = normals(poly);
+        const seg = Math.ceil(poly.length / 16);
+        for (let s = 0; s < 16; s++) {
+          ctx.beginPath();
+          for (let k = 0; k <= seg; k++) {
+            const i = (s * seg + k) % poly.length;
+            const x = poly[i][0] + nm[i][0] * 5.5, y = poly[i][1] + nm[i][1] * 5.5;
+            if (k) ctx.lineTo(x, y);
+            else ctx.moveTo(x, y);
+          }
+          ctx.lineWidth = 3.6;
+          ctx.strokeStyle = hex(layerLch(ROOT_IDS[s % 8]));
+          ctx.stroke();
+        }
+      });
+    }
+    (fd.seams || []).forEach((rel, i) => {
+      if (!rel) return;
+      const w = lookup(rel);
+      if (!w) return;
+      const x = (xs[i] + xs[i + 1]) / 2;
+      ctx.save();
+      ctx.translate(x, 0);
+      miniWord(ctx, w, 13, hex);
+      ctx.restore();
+    });
+    if (fd.ext && fd.ext !== "whole") extent(ctx, fd.ext, box, r, fd.id);
+  }
+  function drawBody(ctx, fd, p, poly, x0, r, hex) {
+    const body = p.body;
+    const low = hex(withC(body, 0.22)), full = hex(body);
+    const P2 = fd.person;
+    if (P2 === "p3" || !P2 || p.w.body.root !== "blu" && P2 === "p3") {
+      ctx.fillStyle = full;
+      ctx.fillRect(x0 - 2 * r, -2 * r, 4 * r, 4 * r);
+    } else if (P2 === "excl") {
+      ctx.fillStyle = low;
+      ctx.fillRect(x0 - 2 * r, -2 * r, 4 * r, 4 * r);
+      [[-0.38, -0.3], [0.4, -0.18], [-0.05, 0.42]].forEach(([a, b]) => {
+        const g = ctx.createRadialGradient(x0 + a * r, b * r, 0, x0 + a * r, b * r, r * 0.42);
+        g.addColorStop(0, full);
+        g.addColorStop(1, low);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x0 + a * r, b * r, r * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else if (P2 === "p1") {
+      const g = ctx.createRadialGradient(x0, 0, 0, x0, 0, r * 0.98);
+      g.addColorStop(0, full);
+      g.addColorStop(0.15, full);
+      g.addColorStop(1, low);
+      ctx.fillStyle = g;
+      ctx.fillRect(x0 - 2 * r, -2 * r, 4 * r, 4 * r);
+    } else {
+      const g = ctx.createLinearGradient(0, -r, 0, r);
+      g.addColorStop(0, low);
+      g.addColorStop(0.45, low);
+      g.addColorStop(1, full);
+      ctx.fillStyle = g;
+      ctx.fillRect(x0 - 2 * r, -2 * r, 4 * r, 4 * r);
+      if (P2 === "incl") {
+        const c = ctx.createRadialGradient(x0, -0.1 * r, 0, x0, -0.1 * r, r * 0.55);
+        c.addColorStop(0, full);
+        c.addColorStop(1, low);
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.arc(x0, -0.1 * r, r * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (fd.num && fd.num !== "sg") {
+      const seeds = textureSeeds(fd.num, fd.sim || "same", r, fd.id);
+      let cells = voronoi(seeds, r * 1.4);
+      if (fd.sim === "fuzzy") cells = cells.map((c) => roughen(c, r * 0.16));
+      cells = cells.map((c) => shift(c, x0, 0));
+      if (fd.sep === "fused") {
+        const rnd = rng(fd.id + "grain");
+        const g = { du: 0.16, pc: 0.105, pl: 0.06 }[fd.num] * r;
+        const dark = hex(withL(body, -0.1)), light = hex(withL(body, 0.08));
+        const dot = (x, y, s, k) => {
+          ctx.fillStyle = k ? dark : light;
+          ctx.beginPath();
+          ctx.arc(x, y, s / 2, 0, Math.PI * 2);
+          ctx.fill();
+        };
+        if (fd.sim === "same" || !fd.sim) {
+          let k = 0;
+          for (let y = -r; y <= r; y += g * 1.9) for (let x = -r; x <= r; x += g * 1.9) dot(x0 + x + (Math.round(y / (g * 1.9)) & 1 ? g * 0.95 : 0), y, g, k++ & 1);
+        } else {
+          const n = Math.round(4 * r * r / (g * g * 3.6));
+          for (let k = 0; k < n; k++) {
+            const s = fd.sim === "diff" ? g * (rnd() < 0.3 ? 1.7 : 0.6) : g * (0.5 + rnd() * 0.9);
+            dot(x0 + (rnd() * 2 - 1) * r, (rnd() * 2 - 1) * r, fd.sim === "fuzzy" ? s * (0.6 + rnd()) : s, rnd() < 0.5);
+          }
+        }
+      } else if (fd.sep === "joint") {
+        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = hex(withL(body, -0.25));
+        cells.forEach((c) => {
+          path(ctx, c);
+          ctx.stroke();
+        });
+      } else {
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.lineWidth = fd.num === "pl" ? 3 : 4.5;
+        ctx.lineJoin = "round";
+        cells.forEach((c) => {
+          path(ctx, c);
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+    }
+    let accN = 0;
+    for (const l of p.layers) {
+      if (l.kind === "acc") {
+        const a = fd.spec === "cte" ? accN ? [-0.32, -0.28, 0.3] : [0.22, 0.18, 0.42] : (accN ? ACC2_AT : ACC_AT)[p.w.sil] || ACC_AT.cir;
+        accN++;
+        ctx.fillStyle = hex(l.lch);
+        ctx.beginPath();
+        ctx.arc(x0 + a[0] * r, a[1] * r, a[2] * r, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (l.kind === "spk") {
+        const rnd = rng(fd.id + ":spk:" + (l.root || l.tone));
+        ctx.fillStyle = l.tone === "blk" ? hex([0.1, 0, 0]) : hex(l.lch);
+        let k = 0, tries = 0;
+        while (k < 13 && tries++ < 400) {
+          const x = x0 + (rnd() * 2 - 1) * r, y = (rnd() * 2 - 1) * r;
+          if (!inside(poly, x, y)) continue;
+          ctx.beginPath();
+          ctx.arc(x, y, r * 0.075, 0, Math.PI * 2);
+          ctx.fill();
+          k++;
+        }
+      } else if (l.kind === "bnd") {
+        const g = ctx.createLinearGradient(x0 - r, 0, x0 + r, 0);
+        g.addColorStop(0, hex(l.from));
+        g.addColorStop(1, hex(l.to));
+        ctx.fillStyle = g;
+        ctx.fillRect(x0 - r, -0.17 * r, 2 * r, 0.34 * r);
+      }
+    }
+    if (fd.tense) {
+      const w = fd.tense.remote ? 0.52 * r : 0.22 * r;
+      ctx.fillStyle = hex(fd.tense.lch);
+      ctx.fillRect(x0 - w / 2, -r, w, 2 * r);
+    }
+    if (fd.evid === "prsm") {
+      ctx.strokeStyle = hex([0.93, 0.012, body[2]]);
+      ctx.lineWidth = 1.2;
+      for (let d = -2 * r; d < 2 * r; d += 8) {
+        ctx.beginPath();
+        ctx.moveTo(x0 + d - r, r);
+        ctx.lineTo(x0 + d + r, -r);
+        ctx.stroke();
+      }
+    } else if (fd.evid === "rep") {
+      ctx.save();
+      ctx.globalCompositeOperation = "destination-out";
+      for (let y = -r; y < r; y += 9) for (let x = x0 - r; x < x0 + r; x += 9) ctx.fillRect(x + 2.5, y + 2.5, 3.6, 3.6);
+      ctx.restore();
+    }
+  }
+  function edge(ctx, poly, color, width, fd, t, still) {
+    const nm = normals(poly);
+    const off = fd.phase ? width / 2 + 1.2 : 0;
+    let pts = off ? poly.map(([x, y], i) => [x + nm[i][0] * off, y + nm[i][1] * off]) : poly;
+    if (fd.phase === "fluc") {
+      const ph = still ? 0 : t * 5;
+      pts = pts.map(([x, y], i) => {
+        const a = 2.6 * Math.sin(i / poly.length * Math.PI * 2 * 14 + ph);
+        return [x + nm[i][0] * a, y + nm[i][1] * a];
+      });
+    }
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineJoin = "round";
+    if (fd.phase === "iter") ctx.setLineDash([6, 6]);
+    else if (fd.phase === "intm") ctx.setLineDash([17, 5, 4, 5, 10, 4, 3, 9]);
+    else if (fd.phase === "freq") {
+      ctx.setLineDash([0.1, 5]);
+      ctx.lineCap = "round";
+      ctx.lineWidth = width + 1.6;
+    }
+    path(ctx, pts);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (fd.phase === "punc") {
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      for (let i = 0; i < poly.length; i += 10) {
+        const len = still ? 8 : 3 + 9 * Math.max(0, Math.sin(t * 7 + i * 0.7));
+        ctx.beginPath();
+        ctx.moveTo(poly[i][0] + nm[i][0] * 3, poly[i][1] + nm[i][1] * 3);
+        ctx.lineTo(poly[i][0] + nm[i][0] * (3 + len), poly[i][1] + nm[i][1] * (3 + len));
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  function extent(ctx, ext, box, r, seed) {
+    const W = box.hw + PAD(r), H = box.hh + PAD(r);
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillStyle = "#000";
+    if (ext === "part") {
+      ctx.fillRect(-W, -H, W - box.hw * 0.45, 2 * H);
+      ctx.fillRect(box.hw * 0.45, -H, W, 2 * H);
+    } else if (ext === "onset") ctx.fillRect(box.hw * 0.3, -H, W, 2 * H);
+    else if (ext === "coda") ctx.fillRect(-W, -H, W - box.hw * 0.3, 2 * H);
+    else {
+      const rnd = rng(seed + ":ext");
+      const s = 3;
+      for (let x = -W; x < W; x += s) {
+        const u = Math.min(1, Math.max(0, (x + box.hw) / (2 * box.hw)));
+        const v = ext === "waxing" ? u : 1 - u;
+        const keep = v < 0.08 ? 0.04 : Math.min(1, (v / 0.8) ** 1.4);
+        for (let y = -H; y < H; y += s) if (rnd() > keep) ctx.fillRect(x, y, s, s);
+      }
+    }
+    ctx.restore();
+  }
+  function drawNumeral(ctx, fd, box, hex, opt) {
+    const r = box.base;
+    const cells = fd.numeral.cells;
+    const R = r * 0.92;
+    const hw = box.hw - (r - R);
+    ctx.fillStyle = hex(fd.body);
+    ctx.beginPath();
+    if (cells.length === 1) ctx.arc(0, 0, R, 0, Math.PI * 2);
+    else {
+      ctx.moveTo(-hw + R, -R);
+      ctx.lineTo(hw - R, -R);
+      ctx.arc(hw - R, 0, R, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(-hw + R, R);
+      ctx.arc(-hw + R, 0, R, Math.PI / 2, 3 * Math.PI / 2);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = hex(withL(fd.body, -0.06));
+    ctx.stroke();
+    const cx = (i) => cells.length === 1 ? 0 : -hw + R + i * 1.9 * r;
+    ctx.strokeStyle = hex(withL(fd.body, -0.2));
+    ctx.lineWidth = 1.2;
+    for (let i = 1; i < cells.length; i++) {
+      const x = (cx(i - 1) + cx(i)) / 2;
+      ctx.beginPath();
+      ctx.moveTo(x, -R * 0.8);
+      ctx.lineTo(x, R * 0.8);
+      ctx.stroke();
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-out";
+    cells.forEach((c, i) => {
+      const far = Math.max(0.01, ...c.points.map((p) => Math.hypot(p.x, p.y)));
+      const pitch0 = c.pitch || 1;
+      const k = Math.min(R * 1.3, R * 0.84 / (far + pitch0 * 0.36));
+      const pr = Math.max(1.3, Math.min(r * 0.13, pitch0 * k * 0.34));
+      for (const p of c.points) {
+        ctx.beginPath();
+        ctx.arc(cx(i) + p.x * k, p.y * k, pr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+    ctx.restore();
+  }
+  function miniWord(ctx, w, r, hex) {
+    const body = [0.62, 0, 0];
+    const lch = layerLch(w.body.root, w.body.step);
+    const poly = silhouette(w.sil, r);
+    ctx.save();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = hex([SHEET_L, 0, 0]);
+    path(ctx, poly);
+    ctx.stroke();
+    ctx.fillStyle = hex(lch);
+    path(ctx, poly);
+    ctx.fill();
+    ctx.clip();
+    for (const l of w.layers) {
+      if (l.kind === "acc") {
+        const a = ACC_AT[w.sil] || ACC_AT.cir;
+        ctx.fillStyle = hex(layerLch(l.root, l.step));
+        ctx.beginPath();
+        ctx.arc(a[0] * r, a[1] * r, a[2] * r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (l.kind === "spk") {
+        ctx.fillStyle = l.tone === "blk" ? hex([0.1, 0, 0]) : hex(layerLch(l.root, l.step));
+        [[-0.4, -0.2], [0.3, -0.4], [0.1, 0.35], [-0.2, 0.5], [0.5, 0.15]].forEach(([x, y]) => {
+          ctx.beginPath();
+          ctx.arc(x * r, y * r, r * 0.12, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+    }
+    ctx.restore();
+  }
+
+  // src/render/canvas/sheet.js
+  var withC2 = ([L, C, h], k) => [L, C * k, h];
+  function makeCanvas(w, h) {
+    if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(w, h);
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    return c;
+  }
+  function spriteCache() {
+    return /* @__PURE__ */ new Map();
+  }
+  function spriteKey(fd, box, s, eye) {
+    return JSON.stringify([fd.id, fd.word && fd.word.id, fd.body, fd.layers, (fd.fused || []).map((p) => p.body), fd.seams, fd.row, fd.mod, fd.aspect, fd.phase, fd.num, fd.sep, fd.sim, fd.def, fd.person, fd.evid, fd.spec, fd.ext, fd.negHalo, fd.tense, fd.numeral && fd.numeral.value, fd.carrier, fd.swatch, fd.gap, fd.unknown, box.r, s, eye]);
+  }
+  function sprite(cache2, fd, box, s, opt) {
+    const anim = animated(fd) && !opt.still;
+    const key = spriteKey(fd, box, s, opt.eye);
+    if (!anim && cache2 && cache2.has(key)) return cache2.get(key);
+    const { w, h } = spriteSize(fd, box);
+    const c = makeCanvas(Math.ceil(w * s), Math.ceil(h * s));
+    const g = c.getContext("2d");
+    g.setTransform(s, 0, 0, s, w * s / 2, h * s / 2);
+    drawField(g, fd, box, opt);
+    const out = { canvas: c, w, h };
+    if (!anim && cache2) cache2.set(key, out);
+    return out;
+  }
+  function fit(L, W, H, margin = 24) {
+    const bw = L.bbox.x1 - L.bbox.x0, bh = L.bbox.y1 - L.bbox.y0;
+    const k = Math.min((W - 2 * margin) / bw, (H - 2 * margin) / bh, 2);
+    return { k, ox: W / 2 - k * (L.bbox.x0 + bw / 2), oy: H / 2 - k * (L.bbox.y0 + bh / 2) };
+  }
+  function drawSheet(ctx, R, L, opt = {}) {
+    const t0 = typeof performance !== "undefined" ? performance.now() : 0;
+    const hex = palette(opt.eye);
+    const o = { ...opt, hex };
+    const W = ctx.canvas.width, H = ctx.canvas.height;
+    const view = opt.view || fit(L, W, H);
+    const dpr = opt.dpr || 1;
+    const s = view.k * dpr;
+    const sheet = sheetLch(opt.theme);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = hex(sheet);
+    ctx.fillRect(0, 0, W, H);
+    ctx.setTransform(s, 0, 0, s, view.ox * dpr, view.oy * dpr);
+    const byId = new Map(R.fields.map((f) => [f.id, f]));
+    const t = opt.still ? 0 : opt.t || 0;
+    const depth = (f) => {
+      let d = 0, p = f.parent;
+      const m = new Map(L.frames.map((x) => [x.id, x]));
+      while (p) {
+        d++;
+        p = m.get(p) && m.get(p).parent;
+      }
+      return d;
+    };
+    [...L.frames].sort((a, b) => depth(a) - depth(b)).forEach((f) => frame(ctx, f, hex, sheet, depth(f)));
+    for (const sm of L.seams) {
+      ctx.strokeStyle = hex([0.78, 0, 0]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sm.x0, sm.y0);
+      ctx.lineTo(sm.x1, sm.y1);
+      ctx.stroke();
+    }
+    const groups = /* @__PURE__ */ new Map();
+    for (const l of L.links) {
+      const k = l.from + ":" + l.role;
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(l);
+    }
+    const rels = [];
+    for (const ls of groups.values()) {
+      const plain = ls.filter((l) => (l.type || "stretch") === "stretch" && !l.twoWay && l.role !== "alt");
+      if (plain.length > 1) branch(ctx, plain, byId, hex, rels);
+      for (const l of ls) if (!plain.includes(l) || plain.length === 1) link(ctx, l, byId, hex, t, rels);
+    }
+    for (const f of R.fields) {
+      const p = L.fields[f.id];
+      if (!p) continue;
+      const sp = sprite(opt.cache, f, p, s, o);
+      ctx.drawImage(sp.canvas, p.x - sp.w / 2, p.y - sp.h / 2, sp.w, sp.h);
+    }
+    for (const r of rels) {
+      ctx.save();
+      ctx.translate(r.x, r.y);
+      miniWord(ctx, r.word, 12, hex);
+      ctx.restore();
+    }
+    for (const sm of L.seams) if (sm.connector) {
+      ctx.save();
+      ctx.translate(sm.x0 + 44, sm.y0);
+      miniWord(ctx, sm.connector, 16, hex);
+      ctx.restore();
+    }
+    for (const e of L.exprs) {
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      miniWord(ctx, e.word, e.r, hex);
+      ctx.restore();
+    }
+    for (const op2 of L.ops) operator(ctx, op2, hex);
+    ctx.restore();
+    return { ms: typeof performance !== "undefined" ? performance.now() - t0 : 0, view };
+  }
+  function ends(l) {
+    const dx = l.x2 - l.x1, dy = l.y2 - l.y1, d = Math.hypot(dx, dy) || 1;
+    const ux = dx / d, uy = dy / d;
+    const a = l.r1 * 0.8, b = l.r2 * 0.8;
+    return { x1: l.x1 + ux * a, y1: l.y1 + uy * a, x2: l.x2 - ux * b, y2: l.y2 - uy * b, ux, uy, len: d - a - b };
+  }
+  var colorOf = (f, hex) => hex(f && f.body ? f.body : f && f.lch ? f.lch : [0.7, 0, 0]);
+  function taper(ctx, x1, y1, x2, y2, w1, w2, fill) {
+    const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(x1 + nx * w1 / 2, y1 + ny * w1 / 2);
+    ctx.lineTo(x2 + nx * w2 / 2, y2 + ny * w2 / 2);
+    ctx.lineTo(x2 - nx * w2 / 2, y2 - ny * w2 / 2);
+    ctx.lineTo(x1 - nx * w1 / 2, y1 - ny * w1 / 2);
+    ctx.closePath();
+    ctx.fill();
+  }
+  function link(ctx, l, byId, hex, t, rels) {
+    const e = ends(l);
+    const A = byId.get(l.from), B = byId.get(l.to);
+    const type = l.role === "alt" ? "pulse" : l.type || "stretch";
+    if (type === "pulse") {
+      const seg = 9, n = Math.max(2, Math.floor(e.len / seg)), off = t * 18 % (2 * seg);
+      for (let i = -1; i <= n; i++) {
+        const s0 = Math.max(0, i * seg + off - seg), s1 = Math.min(e.len, s0 + seg);
+        if (s1 <= s0) continue;
+        ctx.strokeStyle = (i + 4) % 2 ? colorOf(A, hex) : colorOf(B, hex);
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.moveTo(e.x1 + e.ux * s0, e.y1 + e.uy * s0);
+        ctx.lineTo(e.x1 + e.ux * s1, e.y1 + e.uy * s1);
+        ctx.stroke();
+      }
+      return;
+    }
+    if (type === "bridge") {
+      ctx.fillStyle = hex([0.8, 0, 0]);
+      for (let s = 0; s <= e.len; s += 9) {
+        ctx.beginPath();
+        ctx.arc(e.x1 + e.ux * s, e.y1 + e.uy * s, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (type === "spiral") {
+      ctx.strokeStyle = colorOf(A, hex);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(e.x1, e.y1);
+      ctx.lineTo(e.x2, e.y2);
+      ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let s = 0; s <= e.len; s += 1.5) {
+        const a = 6 * Math.sin(s / 11 * Math.PI * 2);
+        const x = e.x1 + e.ux * s - e.uy * a, y = e.y1 + e.uy * s + e.ux * a;
+        if (s) ctx.lineTo(x, y);
+        else ctx.moveTo(x, y);
+      }
+      ctx.stroke();
+    } else if (l.twoWay) {
+      const mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;
+      const g = ctx.createLinearGradient(e.x1, e.y1, e.x2, e.y2);
+      g.addColorStop(0, colorOf(A, hex));
+      g.addColorStop(0.5, hex(withC2(A.body || [0.6, 0, 0], 0.2)));
+      g.addColorStop(1, colorOf(B, hex));
+      taper(ctx, e.x1, e.y1, mx, my, 13, 4, g);
+      taper(ctx, mx, my, e.x2, e.y2, 4, 13, g);
+    } else {
+      const g = ctx.createLinearGradient(e.x1, e.y1, e.x2, e.y2);
+      g.addColorStop(0, colorOf(A, hex));
+      g.addColorStop(1, B && (B.body || B.lch) ? colorOf(B, hex) : hex([0.75, 0, 0]));
+      if (l.reverse) taper(ctx, e.x1, e.y1, e.x2, e.y2, 4, 14, g);
+      else taper(ctx, e.x1, e.y1, e.x2, e.y2, 14, 4, g);
+    }
+    if (l.relWord) rels.push({ x: (e.x1 + e.x2) / 2, y: (e.y1 + e.y2) / 2, word: l.relWord });
+  }
+  function branch(ctx, ls, byId, hex, rels) {
+    const A = byId.get(ls[0].from);
+    const es = ls.map(ends);
+    let ux = 0, uy = 0;
+    es.forEach((e) => {
+      ux += e.ux;
+      uy += e.uy;
+    });
+    const d = Math.hypot(ux, uy) || 1;
+    ux /= d;
+    uy /= d;
+    const r0 = ls[0].r1 * 0.8, minLen = Math.min(...es.map((e) => e.len));
+    const sx = ls[0].x1 + ux * r0, sy = ls[0].y1 + uy * r0;
+    const bx = sx + ux * minLen * 0.4, by = sy + uy * minLen * 0.4;
+    const reverse = ls[0].reverse;
+    taper(ctx, sx, sy, bx, by, reverse ? 6 : 15, reverse ? 8 : 10, colorOf(A, hex));
+    ls.forEach((l, i) => {
+      const B = byId.get(l.to), e = es[i];
+      const g = ctx.createLinearGradient(bx, by, e.x2, e.y2);
+      g.addColorStop(0, colorOf(A, hex));
+      g.addColorStop(1, B && (B.body || B.lch) ? colorOf(B, hex) : hex([0.75, 0, 0]));
+      taper(ctx, bx, by, e.x2, e.y2, reverse ? 8 : 10, reverse ? 14 : 3.5, g);
+      if (l.relWord) rels.push({ x: (bx + e.x2) / 2, y: (by + e.y2) / 2, word: l.relWord });
+    });
+  }
+  function frame(ctx, f, hex, sheet, depth) {
+    const { x0, y0, x1, y1 } = f;
+    ctx.save();
+    ctx.fillStyle = hex([sheet[0] + 0.035 * (depth + 1), sheet[1], sheet[2]]);
+    rr(ctx, x0, y0, x1 - x0, y1 - y0, 10);
+    ctx.fill();
+    ctx.strokeStyle = hex([0.74, 0, 0]);
+    ctx.lineWidth = 1.5;
+    const reg = f.register;
+    if (reg === "eg") {
+      ctx.setLineDash([6, 5]);
+      rr(ctx, x0, y0, x1 - x0, y1 - y0, 10);
+      ctx.stroke();
+    } else if (reg === "think") {
+      ctx.beginPath();
+      const per = 2 * (x1 - x0 + y1 - y0);
+      for (let s = 0; s <= per; s += 2) {
+        const [x, y, nx, ny] = rectPoint(f, s);
+        const a = 3 * Math.sin(s / 16 * Math.PI * 2);
+        if (s) ctx.lineTo(x + nx * a, y + ny * a);
+        else ctx.moveTo(x + nx * a, y + ny * a);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    } else if (reg === "aside") {
+      ctx.lineWidth = 1.8;
+      const cy = (y0 + y1) / 2, h = (y1 - y0) / 2;
+      ctx.beginPath();
+      ctx.ellipse(x0 + 10, cy, 10, h, 0, Math.PI / 2, 3 * Math.PI / 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(x1 - 10, cy, 10, h, 0, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+    } else {
+      if (reg === "say") ctx.lineWidth = 2;
+      rr(ctx, x0, y0, x1 - x0, y1 - y0, 10);
+      ctx.stroke();
+      if (reg === "say" && f.tailTo) {
+        const T = f.tailTo;
+        const up = T.y < y0 - 10;
+        const ey = up ? y0 : y1, dy = up ? -1 : 1, sx = T.x < (x0 + x1) / 2 ? -1 : 1;
+        const cx = Math.max(x0 + 22, Math.min(x1 - 22, T.x));
+        const a = [cx - 8, ey], b = [cx + 8, ey], tip = [cx + sx * 18, ey + dy * 18];
+        ctx.fillStyle = hex([sheet[0] + 0.035 * (depth + 1), sheet[1], sheet[2]]);
+        ctx.beginPath();
+        ctx.moveTo(a[0], a[1]);
+        ctx.lineTo(tip[0], tip[1]);
+        ctx.lineTo(b[0], b[1]);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(a[0], a[1]);
+        ctx.lineTo(tip[0], tip[1]);
+        ctx.lineTo(b[0], b[1]);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  function rectPoint(f, s) {
+    const w = f.x1 - f.x0, h = f.y1 - f.y0;
+    if (s < w) return [f.x0 + s, f.y0, 0, -1];
+    s -= w;
+    if (s < h) return [f.x1, f.y0 + s, 1, 0];
+    s -= h;
+    if (s < w) return [f.x1 - s, f.y1, 0, 1];
+    s -= w;
+    return [f.x0, f.y1 - Math.min(s, h), -1, 0];
+  }
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+  var OP_SIL = { asr: "cir", ver: "cir", dir: "ray", dec: "rct", adm: "ang" };
+  function operator(ctx, op2, hex) {
+    const L = op2.tone.L;
+    const col = hex([L, 0, 0]);
+    const poly = silhouette(OP_SIL[op2.illoc] || "cir", op2.r);
+    ctx.save();
+    ctx.translate(op2.x, op2.y);
+    ctx.beginPath();
+    poly.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    if (op2.illoc === "ver") {
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = col;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = col;
+      ctx.fill();
+    }
+    if (L < 0.42) {
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = hex([0.55, 0, 0]);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // src/ui/sheet-view.js
+  var ROLE_NAME = { ag: "агенс", pt: "пациенс", mod: "модификатор", circ: "обстоятельство", rel: "определительное", caus: "каузатив" };
+  var SIDE2 = { ag: "запад", pt: "восток", mod: "север", circ: "юг", rel: "юго-восток" };
+  function createSheetView(host, hooks) {
+    const wrap2 = document.createElement("div");
+    wrap2.className = "sheet-wrap";
+    const cv = document.createElement("canvas");
+    const ov = document.createElement("canvas");
+    cv.className = "sheet";
+    ov.className = "overlay";
+    wrap2.append(cv, ov);
+    host.append(wrap2);
+    const cache2 = spriteCache();
+    let R = null, L = null, P2 = null, view = null, addrs = /* @__PURE__ */ new Map(), idOf = /* @__PURE__ */ new Map(), anim = false;
+    let drag = null;
+    let hover = null;
+    let raf = 0, t0 = performance.now();
+    const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+    function size() {
+      const r = wrap2.getBoundingClientRect();
+      const W = Math.max(200, Math.floor(r.width)), H = Math.max(200, Math.floor(r.height));
+      for (const c of [cv, ov]) {
+        c.width = W * dpr();
+        c.height = H * dpr();
+        c.style.width = W + "px";
+        c.style.height = H + "px";
+      }
+      return { W, H };
+    }
+    function update(processed, opt = {}) {
+      P2 = processed;
+      if (!P2 || !P2.realized) return;
+      R = P2.realized;
+      L = layout(R);
+      addrs = /* @__PURE__ */ new Map();
+      idOf = /* @__PURE__ */ new Map();
+      const w = walk(P2.tree);
+      const byNode = new Map(w.map((e) => [e.node, e]));
+      for (const f of R.fields) {
+        const e = byNode.get(f.node);
+        if (e) {
+          addrs.set(f.id, e);
+          idOf.set(e.addr, f.id);
+        }
+      }
+      anim = R.fields.some(animated);
+      if (!opt.keepView || !view) refit();
+      draw();
+    }
+    function refit() {
+      const { W, H } = size();
+      view = fit(L, W, H, 36);
+      view.k = Math.max(0.72, Math.min(view.k, 1.35));
+      const bw = L.bbox.x1 - L.bbox.x0, bh = L.bbox.y1 - L.bbox.y0;
+      view.ox = W / 2 - view.k * (L.bbox.x0 + bw / 2);
+      view.oy = bh * view.k + 72 > H ? 36 - view.k * L.bbox.y0 : H / 2 - view.k * (L.bbox.y0 + bh / 2);
+      if (bw * view.k + 72 > W) view.ox = 36 - view.k * L.bbox.x0;
+    }
+    function draw() {
+      if (!R) return;
+      const ctx = cv.getContext("2d");
+      const still = !hooks.motion();
+      const t = (performance.now() - t0) / 1e3;
+      drawSheet(ctx, R, L, { cache: cache2, view, dpr: dpr(), still, t, eye: hooks.eye && hooks.eye() });
+      drawOverlay();
+      cancelAnimationFrame(raf);
+      if (anim && !still) raf = requestAnimationFrame(draw);
+    }
+    const toSheet = (cx, cy) => {
+      const r = cv.getBoundingClientRect();
+      return { x: (cx - r.left - view.ox) / view.k, y: (cy - r.top - view.oy) / view.k };
+    };
+    const toScreen = (x, y) => ({ x: x * view.k + view.ox, y: y * view.k + view.oy });
+    function fieldAt(p, exclude) {
+      let best = null;
+      for (const f of R.fields) {
+        if (exclude && exclude.has(f.id)) continue;
+        const q = L.fields[f.id];
+        const d = Math.hypot(p.x - q.x, p.y - q.y);
+        if (d <= Math.max(q.r, 12) && (!best || d < best.d)) best = { f, d };
+      }
+      return best && best.f;
+    }
+    function linkAt(p) {
+      for (const l of L.links) {
+        const dx = l.x2 - l.x1, dy = l.y2 - l.y1, len2 = dx * dx + dy * dy || 1;
+        const u = Math.max(0, Math.min(1, ((p.x - l.x1) * dx + (p.y - l.y1) * dy) / len2));
+        const x = l.x1 + u * dx, y = l.y1 + u * dy;
+        if (Math.hypot(p.x - x, p.y - y) < 7 && u > 0.15 && u < 0.85) return l;
+      }
+      return null;
+    }
+    function seamAt(p) {
+      for (const s of L.seams) if (s.kind === "h" && Math.abs(p.y - s.y0) < 8) return s;
+      return null;
+    }
+    function targetAt(p, exclude) {
+      const f = fieldAt(p, exclude);
+      if (f) return { kind: "onto", id: f.id, addr: addrs.get(f.id)?.addr };
+      const s = seamAt(p);
+      if (s) return { kind: "seam", index: s.line };
+      let inFrame = null;
+      for (const fr of L.frames) if (p.x >= fr.x0 && p.x <= fr.x1 && p.y >= fr.y0 && p.y <= fr.y1 && (!inFrame || (fr.x1 - fr.x0) * (fr.y1 - fr.y0) < (inFrame.x1 - inFrame.x0) * (inFrame.y1 - inFrame.y0))) inFrame = fr;
+      const frameId = inFrame ? inFrame.id : null;
+      let best = null;
+      for (const g of R.fields) {
+        if (exclude && exclude.has(g.id)) continue;
+        if (frameId && (g.frame || null) !== frameId) continue;
+        const e = addrs.get(g.id);
+        if (!e || g.gap) continue;
+        const q = L.fields[g.id];
+        const d = Math.hypot(p.x - q.x, p.y - q.y) - q.r - (e.core ? 0 : 25);
+        if (d < 150 && (!best || d < best.d)) best = { g, d, q, e };
+      }
+      if (!best) return { kind: "newline" };
+      const ang = Math.atan2(p.y - best.q.y, p.x - best.q.x);
+      return { kind: "dep", head: best.g.id, addr: best.e.addr, core: !!best.e.core, role: roleAt(ang, !!best.e.core) };
+    }
+    function subtreeIds(id) {
+      const out = /* @__PURE__ */ new Set([id]);
+      let grew = true;
+      while (grew) {
+        grew = false;
+        for (const l of R.links) if (out.has(l.from) && !out.has(l.to)) {
+          out.add(l.to);
+          grew = true;
+        }
+      }
+      return out;
+    }
+    function drawOverlay() {
+      const g = ov.getContext("2d");
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, ov.width, ov.height);
+      if (!R) return;
+      g.setTransform(dpr(), 0, 0, dpr(), 0, 0);
+      const accent = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#d6ac4e";
+      if (hooks.schema()) {
+        g.font = '11px "PT Sans", "Segoe UI", sans-serif';
+        g.textAlign = "center";
+        g.textBaseline = "top";
+        const taken = [];
+        for (const f of R.fields) {
+          const q = L.fields[f.id], s = toScreen(q.x, q.y + q.hh);
+          const name = f.word ? lemma(f.word) : f.numeral ? String(f.numeral.value) : f.carrier ? f.carrier.text : f.gap ? "?" : f.swatch ? "=" + f.swatch : "";
+          const label = (f.role ? f.role.toUpperCase() + " · " : "") + name;
+          const w = g.measureText(label).width + 8;
+          const box = [s.x - w / 2, s.y + 3, s.x + w / 2, s.y + 18];
+          if (taken.some((b) => box[0] < b[2] && b[0] < box[2] && box[1] < b[3] && b[1] < box[3])) continue;
+          taken.push(box);
+          g.fillStyle = "rgba(10,12,18,0.62)";
+          g.fillRect(s.x - w / 2, s.y + 3, w, 15);
+          g.fillStyle = "#cfd3de";
+          g.fillText(label, s.x, s.y + 4);
+        }
+      }
+      const ring2 = (id, style, dash) => {
+        const q = L.fields[id];
+        if (!q) return;
+        const s = toScreen(q.x, q.y);
+        g.save();
+        g.strokeStyle = style;
+        g.lineWidth = 2;
+        g.setLineDash(dash || []);
+        if (q.hw > q.hh * 1.3) {
+          const w = q.hw * view.k + 8, h = q.hh * view.k + 8;
+          g.strokeRect(s.x - w, s.y - h, 2 * w, 2 * h);
+        } else {
+          g.beginPath();
+          g.arc(s.x, s.y, q.r * view.k + 7, 0, Math.PI * 2);
+          g.stroke();
+        }
+        g.restore();
+      };
+      const sel = hooks.selected();
+      if (typeof sel === "string" && idOf.has(sel)) ring2(idOf.get(sel), accent, [5, 4]);
+      if (sel && sel.seam != null) {
+        const s = L.seams.find((x) => x.kind === "h" && x.line === sel.seam);
+        if (s) {
+          const a = toScreen(s.x0, s.y0), b = toScreen(s.x1, s.y1);
+          g.strokeStyle = accent;
+          g.lineWidth = 3;
+          g.beginPath();
+          g.moveTo(a.x, a.y);
+          g.lineTo(b.x, b.y);
+          g.stroke();
+        }
+      }
+      if (hover && !drag) ring2(hover, "rgba(255,255,255,0.35)");
+      if (drag && drag.target) {
+        const tg = drag.target;
+        if (tg.kind === "onto") ring2(tg.id, accent);
+        if (tg.kind === "dep") sectors(g, tg, accent);
+        if (tg.kind === "seam") {
+          const s = L.seams.find((x) => x.kind === "h" && x.line === tg.index);
+          if (s) {
+            const a = toScreen(s.x0, s.y0), b = toScreen(s.x1, s.y1);
+            g.strokeStyle = accent;
+            g.lineWidth = 4;
+            g.beginPath();
+            g.moveTo(a.x, a.y);
+            g.lineTo(b.x, b.y);
+            g.stroke();
+          }
+        }
+        if (tg.kind === "newline") {
+          const b = toScreen(0, L.bbox.y1 + 30);
+          g.fillStyle = accent;
+          g.font = "13px sans-serif";
+          g.textAlign = "center";
+          g.fillText("новая строка", b.x, Math.min(ov.height / dpr() - 14, b.y));
+        }
+        if (drag.at) {
+          g.fillStyle = "rgba(255,255,255,0.8)";
+          g.beginPath();
+          g.arc(drag.at.cx, drag.at.cy, 5, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+    }
+    function sectors(g, tg, accent) {
+      const q = L.fields[tg.head], c = toScreen(q.x, q.y);
+      const R02 = q.r * view.k + 14, R1 = R02 + 120;
+      const roles = tg.core ? ["ag", "pt", "mod", "circ"] : ["ag", "pt", "mod", "circ", "rel"];
+      for (const role of roles) {
+        const a = ROLE_ANGLE[role], half = role === "rel" ? Math.PI / 8 : Math.PI / 4;
+        if (!tg.core && role !== "rel" && (role === "pt" || role === "circ")) {
+          const span = role === "pt" ? [-Math.PI / 4, Math.PI / 8] : [3 * Math.PI / 8, 3 * Math.PI / 4];
+          wedge(g, c, R02, R1, span[0], span[1], role === tg.role, accent, role);
+          continue;
+        }
+        wedge(g, c, R02, R1, a - half, a + half, role === tg.role, accent, role);
+      }
+    }
+    function wedge(g, c, r0, r1, a0, a1, on, accent, role) {
+      g.save();
+      g.beginPath();
+      g.arc(c.x, c.y, r1, a0, a1);
+      g.arc(c.x, c.y, r0, a1, a0, true);
+      g.closePath();
+      g.fillStyle = on ? "rgba(214,172,78,0.22)" : "rgba(255,255,255,0.05)";
+      g.fill();
+      g.strokeStyle = on ? accent : "rgba(255,255,255,0.18)";
+      g.lineWidth = 1;
+      g.stroke();
+      const am = (a0 + a1) / 2, rm = (r0 + r1) / 2;
+      g.fillStyle = on ? accent : "rgba(230,230,240,0.6)";
+      g.font = "11px sans-serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(ROLE_NAME[role], c.x + Math.cos(am) * rm, c.y + Math.sin(am) * rm);
+      g.restore();
+    }
+    let down = null;
+    ov.addEventListener("pointerdown", (ev) => {
+      if (!R) return;
+      const p = toSheet(ev.clientX, ev.clientY);
+      const f = fieldAt(p);
+      down = { x: ev.clientX, y: ev.clientY, p, f };
+      ov.setPointerCapture(ev.pointerId);
+    });
+    ov.addEventListener("pointermove", (ev) => {
+      if (!R) return;
+      const p = toSheet(ev.clientX, ev.clientY);
+      if (down && down.f && !drag && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 5) {
+        const e = addrs.get(down.f.id);
+        if (e && e.dep) drag = { kind: "field", id: down.f.id, addr: e.addr, exclude: subtreeIds(down.f.id) };
+      }
+      if (down && !down.f && (drag === null || drag.kind === "pan") && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 5) {
+        if (!drag) drag = { kind: "pan", ox: view.ox, oy: view.oy };
+        view.ox = drag.ox + (ev.clientX - down.x);
+        view.oy = drag.oy + (ev.clientY - down.y);
+        draw();
+        return;
+      }
+      if (drag && drag.kind === "field") {
+        const r = ov.getBoundingClientRect();
+        drag.target = targetAt(p, drag.exclude);
+        drag.at = { cx: ev.clientX - r.left, cy: ev.clientY - r.top };
+        drawOverlay();
+        return;
+      }
+      const f = fieldAt(p);
+      const id = f ? f.id : null;
+      ov.style.cursor = f ? "pointer" : linkAt(p) || seamAt(p) ? "pointer" : "default";
+      if (id !== hover) {
+        hover = id;
+        drawOverlay();
+      }
+    });
+    ov.addEventListener("pointerup", (ev) => {
+      if (!R) return;
+      const p = toSheet(ev.clientX, ev.clientY);
+      if (drag && drag.kind === "pan") {
+        drag = null;
+        down = null;
+        return;
+      }
+      if (drag && drag.kind === "field") {
+        const tg = drag.target, from = drag.addr;
+        drag = null;
+        if (tg) hooks.moveField(from, tg);
+        drawOverlay();
+      } else if (down) {
+        const f = fieldAt(p);
+        if (f) hooks.select(addrs.get(f.id)?.addr || null);
+        else {
+          const l = linkAt(p);
+          const s = !l && seamAt(p);
+          if (l) hooks.cycleLink(addrs.get(l.to)?.addr, l);
+          else if (s) hooks.select({ seam: s.line });
+          else hooks.select(null);
+        }
+      }
+      down = null;
+    });
+    ov.addEventListener("pointerleave", () => {
+      hover = null;
+      drawOverlay();
+    });
+    ov.addEventListener("dragover", (ev) => {
+      if (!R || !hooks.dragging()) return;
+      ev.preventDefault();
+      const p = toSheet(ev.clientX, ev.clientY);
+      const r = ov.getBoundingClientRect();
+      drag = { kind: "tray", target: targetAt(p), at: { cx: ev.clientX - r.left, cy: ev.clientY - r.top } };
+      drawOverlay();
+    });
+    ov.addEventListener("dragleave", () => {
+      drag = null;
+      drawOverlay();
+    });
+    ov.addEventListener("drop", (ev) => {
+      ev.preventDefault();
+      const tg = drag && drag.target;
+      drag = null;
+      const item = hooks.dragging();
+      if (tg && item) hooks.drop(item, tg);
+      drawOverlay();
+    });
+    ov.addEventListener("wheel", (ev) => {
+      if (!view) return;
+      ev.preventDefault();
+      if (ev.ctrlKey || ev.metaKey) {
+        const r = ov.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+        const k2 = Math.max(0.3, Math.min(3, view.k * Math.exp(-ev.deltaY * 15e-4)));
+        view.ox = mx - (mx - view.ox) * k2 / view.k;
+        view.oy = my - (my - view.oy) * k2 / view.k;
+        view.k = k2;
+      } else if (ev.shiftKey) view.ox -= ev.deltaY;
+      else {
+        view.ox -= ev.deltaX;
+        view.oy -= ev.deltaY;
+      }
+      draw();
+    }, { passive: false });
+    ov.addEventListener("dblclick", (ev) => {
+      if (!fieldAt(toSheet(ev.clientX, ev.clientY))) {
+        refit();
+        draw();
+      }
+    });
+    window.addEventListener("resize", () => {
+      if (L) {
+        refit();
+        draw();
+      }
+    });
+    return {
+      update,
+      draw,
+      refit,
+      canvas: cv,
+      // программная цель — для проверок без мыши
+      targetAtScreen: (cx, cy) => targetAt(toSheet(cx, cy)),
+      screenOf: (addr) => {
+        const id = idOf.get(addr);
+        if (!id) return null;
+        const q = L.fields[id];
+        const r = cv.getBoundingClientRect();
+        const s = toScreen(q.x, q.y);
+        return { x: s.x + r.left, y: s.y + r.top, r: q.r * view.k };
+      },
+      layoutInfo: () => ({ L, R, view }),
+      SIDE: SIDE2
+    };
+  }
+
+  // src/ui/swatch.js
+  var memo = /* @__PURE__ */ new Map();
+  function swatch(text, px = 24, opt = {}) {
+    const key = text + "|" + px + "|" + (opt.still === false ? "m" : "s") + "|" + (opt.eye || "");
+    let src = memo.get(key);
+    if (!src) {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      src = document.createElement("canvas");
+      src.width = src.height = Math.round(px * dpr);
+      try {
+        const fd = realize(parse(text)).fields[0];
+        const box = fieldBox(fd);
+        const { w, h } = spriteSize(fd, box);
+        const k = px * dpr / Math.max(w, h) * (opt.zoom || 1.25);
+        const g = src.getContext("2d");
+        g.setTransform(k, 0, 0, k, src.width / 2, src.height / 2);
+        drawField(g, fd, box, { still: true, eye: opt.eye });
+      } catch (e) {
+      }
+      memo.set(key, src);
+    }
+    const c = document.createElement("canvas");
+    c.width = src.width;
+    c.height = src.height;
+    c.style.width = c.style.height = px + "px";
+    c.getContext("2d").drawImage(src, 0, 0);
+    c.className = "sw";
+    return c;
+  }
+
+  // src/ui/tray.js
+  var PRON2 = [["i", "я"], ["you", "ты"], ["we", "мы (с тобой)"], ["wex", "мы (без тебя)"]];
+  function createTray(host, hooks) {
+    host.innerHTML = "";
+    const search = document.createElement("input");
+    search.type = "search";
+    search.placeholder = "найти слово или смысл…";
+    search.id = "traySearch";
+    search.autocomplete = "off";
+    const list = document.createElement("div");
+    list.className = "tray-list";
+    host.append(search, list);
+    const chip = (item, label, title, swText) => {
+      const b = document.createElement("div");
+      b.className = "chip";
+      b.draggable = true;
+      b.title = title || "";
+      b.dataset.item = JSON.stringify(item);
+      b.append(swatch(swText || item.id, 22));
+      const s = document.createElement("span");
+      s.textContent = label;
+      b.append(s);
+      b.addEventListener("click", () => hooks.pick(item));
+      b.addEventListener("dragstart", (ev) => {
+        hooks.dragStart(item);
+        ev.dataTransfer.setData("text/plain", item.id || "");
+        ev.dataTransfer.effectAllowed = "copy";
+      });
+      b.addEventListener("dragend", () => hooks.dragEnd());
+      return b;
+    };
+    const group = (title, chips, cls) => {
+      const g = document.createElement("div");
+      g.className = "tray-group " + (cls || "");
+      const h = document.createElement("h4");
+      h.textContent = title;
+      g.append(h);
+      const c = document.createElement("div");
+      c.className = "chips";
+      c.append(...chips);
+      g.append(c);
+      return g;
+    };
+    function render(q) {
+      list.innerHTML = "";
+      const ql = (q || "").trim().toLowerCase();
+      const hit2 = (w) => !ql || w.id.includes(ql) || w.ru.toLowerCase().includes(ql);
+      for (const r of ROOTS) {
+        const ws = ALL.filter((w) => w.body.root === r.id && !w.derived && hit2(w));
+        if (!ws.length) continue;
+        list.append(group(`${r.name} — ${r.cat}`, ws.map((w) => chip({ id: w.id }, lemma(w).replace(/\./g, " "), `${w.id} · ${w.f}
+${w.why || ""}`))));
+      }
+      const der = ALL.filter((w) => w.derived && hit2(w));
+      if (der.length) list.append(group("производные", der.map((w) => chip({ id: w.id }, lemma(w).replace(/\./g, " "), `${w.id} = ${w.f}`))));
+      if (!ql || "я ты мы местоимение".includes(ql)) list.append(group("местоимения", PRON2.map(([id, ru]) => chip({ id }, ru, id))));
+      if (!ql) {
+        const num = document.createElement("div");
+        num.className = "chips special";
+        const inp = document.createElement("input");
+        inp.type = "number";
+        inp.min = 0;
+        inp.value = 3;
+        inp.className = "num";
+        inp.title = "число";
+        const nchip = () => chip({ id: String(Math.max(0, Math.floor(+inp.value || 0))) }, "число", "число: пробоины фигурным числом", String(Math.max(0, Math.floor(+inp.value || 0))));
+        let nc = nchip();
+        inp.addEventListener("input", () => {
+          const n2 = nchip();
+          nc.replaceWith(n2);
+          nc = n2;
+        });
+        num.append(inp, nc, chip({ id: "_" }, "пустое — что?", "содержательный вопрос: спрашиваемое место"));
+        const car = document.createElement("input");
+        car.type = "text";
+        car.value = "Вена";
+        car.className = "car";
+        car.title = "надпись носителя";
+        const lab = document.createElement("select");
+        lab.className = "car-l";
+        for (const [v, t] of [["place", "место"], ["being", "лицо"], ["thing", "вещь"]]) {
+          const o = document.createElement("option");
+          o.value = v;
+          o.textContent = t;
+          lab.append(o);
+        }
+        const cchip = () => chip({ id: `"${car.value.replace(/"/g, "")}"@${lab.value}` }, "носитель", "имя собственное: надпись в белой рамке", `"${car.value.replace(/"/g, "") || "…"}"@${lab.value}`);
+        let cc = cchip();
+        const upd = () => {
+          const c2 = cchip();
+          cc.replaceWith(c2);
+          cc = c2;
+        };
+        car.addEventListener("input", upd);
+        lab.addEventListener("change", upd);
+        num.append(car, lab, cc);
+        const sw = ROOTS.map((r) => chip({ id: "=" + r.id }, "", `образчик цвета: ${r.name}`, "=" + r.id));
+        list.append(group("число, вопрос, имя, образчик", [num, ...sw]));
+      }
+    }
+    search.addEventListener("input", () => render(search.value));
+    render("");
+    return { render };
+  }
+
+  // src/ui/inspector.js
+  var CAT_NAME = { row: "строка", mod: "модальность", def: "определённость", num: "число", sep: "отделённость", sim: "сходство", person: "лицо", spec: "полнота", aspect: "вид", phase: "фаза", ext: "протяжённость", evid: "явление", tense: "время", neg: "отрицание", voice: "залог" };
+  var TAG_NAME = {
+    abs: ["светлое", "отвлечённое"],
+    neu: ["среднее", "обычное"],
+    con: ["тёмное", "вещественное"],
+    re: ["сочное", "реалис"],
+    pot: ["чуть тусклее", "потенциалис"],
+    opt: ["вполсилы", "оптатив"],
+    dub: ["блёклое", "дубитатив"],
+    irr: ["почти серое", "ирреалис"],
+    def: ["большое", "определённое"],
+    ind: ["среднее", "неопределённое"],
+    gen: ["малое", "обобщённое"],
+    tr: ["крохотное", "след"],
+    sg: ["цельное", "единственное"],
+    du: ["две доли", "двойственное"],
+    pc: ["несколько долей", "паукал"],
+    pl: ["мозаика", "множественное"],
+    apart: ["зазоры", "раздельные"],
+    joint: ["касаются", "соединённые"],
+    fused: ["зерно", "слитые"],
+    same: ["одинаковые", "сходные"],
+    diff: ["разные", "несходные"],
+    fuzzy: ["неправильные", "расплывчатые"],
+    p1: ["к середине", "1-е лицо"],
+    p2: ["к читающему", "2-е лицо"],
+    p3: ["ровно", "3-е лицо"],
+    incl: ["середина и край", "мы с тобой"],
+    excl: ["сгустки", "мы без тебя"],
+    bsc: ["тело в силуэте", "полное"],
+    cte: ["пятно", "суть"],
+    csv: ["очертание", "облик"],
+    pf: ["резкая", "перфектив"],
+    ipf: ["туманная", "имперфектив"],
+    hab: ["эхо колец", "хабитуалис"],
+    prog: ["нарастает", "прогрессив"],
+    punc: ["вспышка", "мгновенно"],
+    iter: ["пунктир", "повторно"],
+    intm: ["неровный пунктир", "с перерывами"],
+    freq: ["частая точка", "то и дело"],
+    fluc: ["волнистая", "колеблясь"],
+    whole: ["целиком", "целиком"],
+    part: ["срез с двух сторон", "часть"],
+    onset: ["срез справа", "начало"],
+    coda: ["срез слева", "конец"],
+    waxing: ["проступает", "нарастание"],
+    waning: ["тает", "убывание"],
+    dir: ["матовое", "прямая"],
+    rep: ["просвет", "со слов"],
+    inf: ["перелив", "вывод"],
+    prsm: ["вуаль", "предположение"],
+    pst: ["холодная полоса", "прошедшее"],
+    now: ["полоса прототипа", "настоящее"],
+    fut: ["тёплая полоса", "будущее"],
+    "pst+": ["широкая холодная", "давнее прошедшее"],
+    "fut+": ["широкая тёплая", "далёкое будущее"],
+    neg: ["чёрный ореол", "не"],
+    pass: ["обращённый сбег", "пассив"],
+    rcp: ["двусторонняя связка", "взаимность"]
+  };
+  var DEFAULT = { row: null, mod: "re", def: "ind", num: "sg", sep: "apart", sim: "same", person: "p3", spec: "bsc", ext: "whole", evid: "dir" };
+  var ROLE = [["ag", "запад · агенс"], ["pt", "восток · пациенс"], ["mod", "север · модификатор"], ["circ", "юг · обстоятельство"], ["rel", "юго-восток · определительное"], ["caus", "восток · каузатив"]];
+  var DERIV2 = [["abstr", "отвлечь (белый ореол)"], ["concr", "воплотить (кайма)"], ["agent", "деятель"], ["instr", "орудие"], ["place", "место"], ["dim", "умалить"], ["aug", "усилить"], ["ant", "противоположное"]];
+  var ILLOC2 = [["asr", "● утверждение"], ["ver", "○ вопрос"], ["dir", "✶ повеление"], ["dec", "▭ объявление"], ["adm", "◆ предостережение"]];
+  var REG = [[null, "простая"], ["say", "прямая речь"], ["think", "мысль"], ["aside", "вставка"], ["eg", "пример"]];
+  var el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  function renderInspector(host, ctx) {
+    const { text, sel, act: act2 } = ctx;
+    host.innerHTML = "";
+    let tree;
+    try {
+      tree = parse(text);
+    } catch (e2) {
+      host.append(el("p", "empty", "Запись не разобрана — поправьте её в паспорте."));
+      return;
+    }
+    if (sel && sel.seam != null) return seamPanel(host, tree, sel.seam, act2);
+    const e = typeof sel === "string" ? find(tree, sel) : null;
+    if (!e) {
+      host.append(el("h2", null, "Инспектор"));
+      host.append(el("p", "empty", "Выберите поле на листе. Слово из лотка — щелчок или перетаскивание: на поле — заменить, рядом — по сторонам: запад — агенс, восток — пациенс, север — модификатор, юг — обстоятельство."));
+      const r = el("div", "row");
+      r.append(el("span", null, "лист"));
+      const o = el("div", "opts");
+      const tune = el("button", tree.frame && tree.frame.tune ? "on" : "", "камертон");
+      tune.title = "Настроенный лист: эталоны восьми корней по краю — модальность читается не только регистрово";
+      tune.onclick = () => act2.frame({ tune: !(tree.frame && tree.frame.tune) });
+      o.append(tune);
+      r.append(o);
+      host.append(r);
+      return;
+    }
+    const n = e.node;
+    const head = el("div", "insp-title");
+    const self = { ...n, deps: [] };
+    head.append(swatch(field(self), 44));
+    const w = n.lex.kind === "word" ? lookup(n.lex.id) : n.lex.kind === "pron" ? lookup("man") : null;
+    const tt = el("div");
+    tt.append(el("b", null, w ? lemma(w).replace(/\./g, " ") : field(self)));
+    tt.append(el("small", null, (e.core ? "ядро" : "зависимый") + (w ? " · " + w.f : "") + (n.lex.kind === "pron" ? " · местоимение " + n.lex.id : "")));
+    head.append(tt);
+    host.append(head);
+    if (n.lex.kind === "word") {
+      const r = el("div", "row");
+      r.append(el("span", null, "правила"));
+      const o = el("div", "opts");
+      for (const [d2, t] of DERIV2) {
+        const b = el("button", n.deriv.includes(d2) ? "on" : "", d2);
+        b.title = t;
+        b.onclick = () => act2.deriv(e.addr, d2);
+        o.append(b);
+      }
+      r.append(o);
+      host.append(r);
+    }
+    const cats = allowedCats(e);
+    for (const c of cats) {
+      const r = el("div", "row cat");
+      r.append(el("span", null, CAT_NAME[c]));
+      const o = el("div", "opts sw");
+      const vals = c === "neg" ? [null, "neg"] : c === "voice" || c === "tense" || c === "aspect" || c === "phase" || c === "row" ? [null, ...TAGS[c]] : TAGS[c];
+      const cur = n.gram[c] ?? null;
+      for (const v of vals) {
+        const on = cur === v || cur == null && v === DEFAULT[c];
+        const b = el("button", "opt" + (on ? " on" : ""));
+        const g = { ...n.gram };
+        if (v == null) delete g[c];
+        else g[c] = v;
+        try {
+          b.append(swatch(field({ ...n, gram: g, implied: {}, deps: [] }), 26));
+        } catch (err) {
+        }
+        const nm = v == null ? c === "row" ? ["по слову", "словарная"] : ["—", "не выражено"] : TAG_NAME[v] || [v, v];
+        const cap2 = el("small");
+        cap2.innerHTML = `${nm[0]}<br><i>${nm[1]}</i>`;
+        b.append(cap2);
+        b.title = `${CAT_NAME[c]}: ${nm[0]} · ${nm[1]}`;
+        b.onclick = () => act2.gram(e.addr, c, v === DEFAULT[c] && c !== "row" ? null : v);
+        o.append(b);
+      }
+      r.append(o);
+      host.append(r);
+    }
+    const d = depEntry(tree, e.addr);
+    if (d) {
+      host.append(el("h3", null, "Связка"));
+      const ownerCore = !!find(tree, d.ownerAddr)?.core;
+      const isClause = d.dep.item.type === "clause";
+      const r1 = el("div", "row");
+      r1.append(el("span", null, "роль"));
+      const o1 = el("div", "opts");
+      for (const [role, t] of ROLE) {
+        if (role === "rel" && ownerCore) continue;
+        if (role === "caus" && !isClause) continue;
+        const b = el("button", d.dep.role === role ? "on" : "", t.split(" · ")[1]);
+        b.title = t;
+        b.onclick = () => act2.dep(e.addr, { role });
+        o1.append(b);
+      }
+      r1.append(o1);
+      host.append(r1);
+      const r2 = el("div", "row");
+      r2.append(el("span", null, "отношение"));
+      const s2 = el("select");
+      const o0 = el("option", null, "— без отношения");
+      o0.value = "";
+      s2.append(o0);
+      for (const x of ALL.filter((y) => y.body.root === "orn")) {
+        const o = el("option", null, lemma(x).replace(/\./g, " ") + " · " + x.id);
+        o.value = x.id;
+        if (d.dep.rel === x.id) o.selected = true;
+        s2.append(o);
+      }
+      s2.onchange = () => act2.dep(e.addr, { rel: s2.value || null });
+      r2.append(s2);
+      host.append(r2);
+      const r3 = el("div", "row");
+      r3.append(el("span", null, "вид связки"));
+      const o3 = el("div", "opts");
+      if (isClause) {
+        for (const [reg, t] of REG) {
+          const b = el("button", (d.dep.register || null) === reg ? "on" : "", t);
+          b.onclick = () => act2.dep(e.addr, { register: reg });
+          o3.append(b);
+        }
+        const ub = el("button", "", "развернуть");
+        ub.title = "Снять рамку вложения";
+        ub.onclick = () => act2.unwrap(e.addr);
+        o3.append(ub);
+      } else {
+        for (const [lk, t] of [["stretch", "растяжка"], ["bridge", "мостик (ассоциация)"]]) {
+          const b = el("button", d.dep.link === lk ? "on" : "", t);
+          b.onclick = () => act2.dep(e.addr, { link: lk });
+          o3.append(b);
+        }
+        const wb = el("button", "", "во вложение");
+        wb.title = "Сделать придаточным: рамка и спиральная связка";
+        wb.onclick = () => act2.wrap(e.addr);
+        o3.append(wb);
+      }
+      r3.append(o3);
+      host.append(r3);
+    }
+    if (e.core && e.clause) {
+      host.append(el("h3", null, "Высказывание"));
+      const ops = e.clause.ops;
+      const curIl = ops[0] ? ops[0].illoc : "asr";
+      const curGr = ops.length ? ops[ops.length - 1].grade : null;
+      const r1 = el("div", "row");
+      r1.append(el("span", null, "речевой акт"));
+      const o1 = el("div", "opts");
+      for (const [il, t] of ILLOC2) {
+        const b = el("button", curIl === il ? "on" : "", t);
+        b.onclick = () => act2.ops(e.addr, [{ illoc: il === "asr" ? null : il, grade: curGr }]);
+        o1.append(b);
+      }
+      r1.append(o1);
+      host.append(r1);
+      const r2 = el("div", "row");
+      r2.append(el("span", null, "достоверность"));
+      const o2 = el("div", "opts grades");
+      const none = el("button", curGr == null ? "on" : "", "—");
+      none.onclick = () => act2.ops(e.addr, [{ illoc: curIl === "asr" ? null : curIl, grade: null }]);
+      o2.append(none);
+      for (const gcode of GRADES) {
+        const a = ACHRO.find((x) => x.code === gcode);
+        const b = el("button", curGr === gcode ? "on" : "");
+        const dot = el("i", "gdot");
+        dot.style.background = oklchToHex([a.L, 0, 0]);
+        b.append(dot, document.createTextNode(gcode));
+        b.title = `${a.name}: ${a.sense}`;
+        b.onclick = () => act2.ops(e.addr, [{ illoc: curIl === "asr" ? null : curIl, grade: gcode }]);
+        o2.append(b);
+      }
+      r2.append(o2);
+      host.append(r2);
+      if (!e.embedded) {
+        const ln = tree.lines[e.line];
+        const r3 = el("div", "row");
+        r3.append(el("span", null, "возглас"));
+        const s3 = el("select");
+        const z = el("option", null, "— нет");
+        z.value = "";
+        s3.append(z);
+        for (const x of ALL.filter((y) => y.body.root === "mag")) {
+          const o = el("option", null, lemma(x).replace(/\./g, " "));
+          o.value = x.id;
+          if (ln.expr === x.id) o.selected = true;
+          s3.append(o);
+        }
+        s3.onchange = () => act2.expr(e.line, s3.value || null);
+        r3.append(s3);
+        host.append(r3);
+      }
+    }
+    const btns = el("div", "btnrow");
+    const mk = (t, f, title) => {
+      const b = el("button", null, t);
+      b.onclick = f;
+      if (title) b.title = title;
+      btns.append(b);
+    };
+    mk("✕ удалить", () => act2.remove(e.addr), "Удалить поле со всеми его зависимыми (Delete)");
+    if (e.core && !e.embedded) {
+      mk("| сочинить", () => act2.coordinate(e.line), "Второе ядро в той же строке, через вертикальный шов");
+      mk("＋ строка", () => act2.newline(), "Новое высказывание ниже, через шов");
+    }
+    host.append(btns);
+    host.append(el("p", "hint", "Поменять слово: щёлкните другое в лотке. Перенос поля через границу сектора меняет его роль."));
+  }
+  function seamPanel(host, tree, i, act2) {
+    host.append(el("h2", null, "Шов между строками"));
+    host.append(el("p", "empty", "Союз садится на шов: отношение между высказываниями."));
+    const r = el("div", "row");
+    r.append(el("span", null, "союз"));
+    const s = el("select");
+    const z = el("option", null, "— простая последовательность");
+    z.value = "";
+    s.append(z);
+    for (const x of ALL.filter((y) => y.body.root === "orn")) {
+      const o = el("option", null, lemma(x).replace(/\./g, " ") + " · " + x.id);
+      o.value = x.id;
+      if (tree.seams[i] === x.id) o.selected = true;
+      s.append(o);
+    }
+    s.onchange = () => act2.seam(i, s.value || null);
+    r.append(s);
+    host.append(r);
+  }
+
+  // src/ui/passport.js
+  var LEVEL = { unrendered: ["не рисуется", "lv-0"], unreadable: ["не читается", "lv-1"], disputed: ["спорно", "lv-2"], marked: ["маркировано", "lv-3"] };
+  function createPassport(host, hooks) {
+    host.innerHTML = `
+  <div class="pp-card">
+    <h2>Паспорт листа</h2>
+    <label class="pp-label" for="record">Запись</label>
+    <textarea id="record" spellcheck="false" rows="4"></textarea>
+    <div id="perr" class="perr" hidden></div>
+    <div class="pp-actions">
+      <button id="undoBtn" title="Отменить (Ctrl+Z)">↶</button><button id="redoBtn" title="Повторить (Ctrl+Y)">↷</button>
+      <button id="linkBtn" title="Скопировать ссылку на лист">⎘ ссылка</button>
+      <button id="pngBtn" title="Сохранить лист картинкой (без движения)">⤓ PNG</button>
+    </div>
+    <h3>Опись</h3><p id="describe" class="pp-text"></p>
+    <h3>Глосс</h3><p id="gloss" class="pp-text mono"></p>
+    <h3>Подстрочник</h3><p id="inter" class="pp-text tr"></p>
+    <h3>Замечания</h3><ul id="notes" class="notes"></ul>
+    <h3>Чтение по шагам</h3><ol id="steps" class="steps"></ol>
+  </div>`;
+    const $2 = (id) => host.querySelector("#" + id);
+    const rec = $2("record");
+    let timer2 = null;
+    rec.addEventListener("input", () => {
+      clearTimeout(timer2);
+      timer2 = setTimeout(() => hooks.typed(rec.value), 350);
+    });
+    rec.addEventListener("keydown", (ev) => {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") {
+        clearTimeout(timer2);
+        hooks.typed(rec.value);
+      }
+    });
+    $2("undoBtn").onclick = hooks.undo;
+    $2("redoBtn").onclick = hooks.redo;
+    $2("linkBtn").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        $2("linkBtn").textContent = "✓ скопировано";
+      } catch (e) {
+        prompt("Ссылка на лист:", location.href);
+      }
+      setTimeout(() => {
+        $2("linkBtn").textContent = "⎘ ссылка";
+      }, 1400);
+    };
+    $2("pngBtn").onclick = hooks.png;
+    return {
+      show(P2, text, opt = {}) {
+        if (!opt.keepRecord && document.activeElement !== rec) rec.value = text;
+        rec.style.height = "auto";
+        rec.style.height = Math.min(320, rec.scrollHeight + 4) + "px";
+        const err = $2("perr");
+        if (P2.errors && P2.errors.length) {
+          err.hidden = false;
+          err.textContent = P2.errors.join("; ");
+          return;
+        }
+        err.hidden = true;
+        $2("describe").textContent = P2.description;
+        $2("gloss").textContent = P2.gloss;
+        $2("inter").textContent = P2.interlinear;
+        const ul = $2("notes");
+        ul.innerHTML = "";
+        const all = [...P2.problems.map((t) => ({ level: "unrendered", text: t })), ...P2.notes];
+        try {
+          for (const t of checkLayout(P2.realized, hooks.layout())) all.push({ level: "disputed", text: "раскладка: " + t });
+        } catch (e) {
+        }
+        if (!all.length) {
+          const li = document.createElement("li");
+          li.className = "ok";
+          li.textContent = "Всё читается.";
+          ul.append(li);
+        }
+        for (const n of all) {
+          const li = document.createElement("li");
+          const [name, cls] = LEVEL[n.level] || [n.level, ""];
+          li.className = cls;
+          const b = document.createElement("b");
+          b.textContent = name + ": ";
+          li.append(b, document.createTextNode(n.text));
+          if (n.field) {
+            li.classList.add("link");
+            li.onclick = () => hooks.focusField(n.field);
+          }
+          ul.append(li);
+        }
+        const ol = $2("steps");
+        ol.innerHTML = "";
+        for (const [k, v] of P2.steps) {
+          const li = document.createElement("li");
+          const b = document.createElement("b");
+          b.textContent = k + ": ";
+          li.append(b, document.createTextNode(v));
+          ol.append(li);
+        }
+      },
+      error(msg) {
+        const err = $2("perr");
+        err.hidden = false;
+        err.textContent = msg;
+      }
+    };
+  }
+
+  // src/data/texts.js
+  var SAMPLES = [
+    {
+      "id": "ex1",
+      "title": "Птица летит",
+      "text": "fly.ipf.now { ag: bird }",
+      "translation": "Какая-то птица летит."
+    },
+    {
+      "id": "ex2",
+      "title": "Человек видит дерево",
+      "text": "see.now { ag: man.def ; pt: tree.def }",
+      "translation": "Этот человек видит это дерево. Вид не выражен: просто «видит»."
+    },
+    {
+      "id": "ex3",
+      "title": "Большая красная птица быстро летит",
+      "text": "fly.ipf.now { ag: bird.def { mod: big ; mod: =red } ; mod: quick }",
+      "translation": "Большая красная птица быстро летит."
+    },
+    {
+      "id": "ex4",
+      "title": "Вчера я думал о тебе",
+      "text": "think.ipf.pst { ag: i ; pt: you ; circ: yesterday }",
+      "translation": "Вчера я думал о тебе. В 1.0 здесь стоял хабитуалис: он пришёл из «концентрических кругов» слова ДУМАТЬ. В 2.0 круг"
+    },
+    {
+      "id": "ex5",
+      "title": "Рыба плавает в воде",
+      "text": "swim.hab.now { ag: fish ; circ[in]: water.def }",
+      "translation": "Рыба (обычно) плавает в воде. Оранжевое «в» сидит на связке ядра с водой."
+    },
+    {
+      "id": "ex6",
+      "title": "Я бегу, потому что я боюсь",
+      "text": "run.ipf.now { ag: i }\n⟨cause⟩\nfear.ipf.now { ag: i }",
+      "translation": "Я бегу, потому что боюсь. «Потому что»"
+    },
+    {
+      "id": "ex7",
+      "title": "Если будет дождь, я останусь дома",
+      "text": "be.pf.pot.fut { ag: rain }\n⟨if⟩\nstay.pf.pot.fut { ag: i ; circ: home.def }",
+      "translation": "Если будет дождь, я останусь дома. Обе строки в потенциалисе. Верхняя"
+    },
+    {
+      "id": "ex8",
+      "title": "Человек, который видел птицу, говорит",
+      "text": "speak.ipf.now { ag: man.def { rel: @(see.pf.pst { pt: bird }) } }",
+      "translation": "Человек, который видел (какую-то) птицу, говорит. Агенс вложения не назван"
+    },
+    {
+      "id": "ex9",
+      "title": "Куда летит птица?",
+      "text": "? fly.ipf.now { ag: bird ; circ[to]: _ }",
+      "translation": "Куда летит птица? Пустое поле"
+    },
+    {
+      "id": "ex10",
+      "title": "Я не вижу звёзд",
+      "text": "see.now.neg { ag: i ; pt: star.pl }",
+      "translation": "Я не вижу звёзд. Чёрный ореол на ядре отрицает сказуемое, а не высказывание."
+    },
+    {
+      "id": "ex11",
+      "title": "Ты идёшь или бежишь?",
+      "text": "? (go ~ run).pot.now { ag: you }",
+      "translation": "Ты идёшь или бежишь? Два ядра на пульсирующей связке; серое кольцо вопроса над обоими."
+    },
+    {
+      "id": "ex12",
+      "title": "Дерево было срублено (кем-то)",
+      "text": "cut.pf.pst.pass { pt: tree.def ; ag: man.tr }",
+      "translation": "Дерево было срублено (кем-то). Сбег связок обращён от ядра; агенс"
+    },
+    {
+      "id": "ex13",
+      "title": "Я заставил птицу лететь",
+      "text": "force.pf.pst { ag: i ; caus: @(fly.ipf { ag: bird }) }",
+      "translation": "Я заставил (какую-то) птицу лететь."
+    },
+    {
+      "id": "ex14a",
+      "title": "Суть и облик: «Я уловил, о чём песня» — «Я уловил мотив",
+      "text": "hear.pf.pst { ag: i ; pt: song.def.cte }",
+      "translation": "Я уловил, о чём эта песня."
+    },
+    {
+      "id": "ex14b",
+      "title": "Суть и облик: «Я уловил, о чём песня» — «Я уловил мотив",
+      "text": "hear.pf.pst { ag: i ; pt: song.def.csv }",
+      "translation": "Я уловил мотив этой песни."
+    },
+    {
+      "id": "ex15",
+      "title": "Конфигурация: «Я увидел лес» (деревья разных пород)",
+      "text": "see.pf.pst { ag: i ; pt: tree.pl.apart.diff.def }",
+      "translation": "Я увидел лес. С `same` вышло бы «рощу», с `joint.fuzzy`"
+    },
+    {
+      "id": "ex16",
+      "title": "Протяжённость: «Птицы запели, песня затихала",
+      "text": "sing.ipf.onset.pst { ag: bird.pl.def }\n/\nbe.ipf.pst { ag: song.def.waning }",
+      "translation": "Птицы запели. Песня затихала."
+    },
+    {
+      "id": "ex17a",
+      "title": "Речевой акт и достоверность",
+      "text": "?W2 go.fut { ag: you }",
+      "translation": "Ты, наверное, пойдёшь?"
+    },
+    {
+      "id": "ex17b",
+      "title": "Речевой акт и достоверность",
+      "text": "!B1 fear { ag: you }",
+      "translation": "Не бойся!"
+    },
+    {
+      "id": "ex17c",
+      "title": "Речевой акт и достоверность",
+      "text": "!! be.now { ag: fire.def ; circ: home.def }",
+      "translation": "Осторожно: дома огонь!"
+    },
+    {
+      "id": "ex18",
+      "title": "Выражение чувства",
+      "text": "fly.ipf.now { ag: bird } ‹joy›",
+      "translation": "Ах, птица летит! Сравни: `fly.ipf.now { ag: bird ; mod: joy }`"
+    },
+    {
+      "id": "ex19",
+      "title": "Взаимность: «Друзья любят друг друга",
+      "text": "love.ipf.now.rcp { ag: friend.pl.def }",
+      "translation": ""
+    },
+    {
+      "id": "ex20",
+      "title": "Носитель: «Витгенштейн жил в Вене",
+      "text": 'live.ipf.pst { ag: "Витгенштейн"@being ; circ[in]: "Вена"@place }',
+      "translation": ""
+    },
+    {
+      "id": "ex21",
+      "title": "Отношение на шве сращения: «Человек построил дом из камня",
+      "text": "build.pf.pst { ag: man.def ; pt: house&[from]stone.def }",
+      "translation": ""
+    },
+    {
+      "id": "ex22",
+      "title": "Прямая речь: «Человек сказал: „Птица летит“",
+      "text": "speak.pf.pst { ag: man.def ; pt: @say(fly.ipf.now { ag: bird }) }",
+      "translation": "Человек сказал: «Птица летит». С простой рамкой `@(…)` было бы: человек сказал, что птица летит."
+    },
+    {
+      "id": "ex23",
+      "title": "Мысль: «Я подумал: вот-вот пойдёт дождь",
+      "text": "think.pf.pst { ag: i ; pt: @think(be.fut { ag: rain ; circ: imminent }) }",
+      "translation": "Я подумал: «Вот-вот пойдёт дождь»."
+    },
+    {
+      "id": "ex24a",
+      "title": "Фаза: «Звезда мерцала» — «Сверкнула молния",
+      "text": "fire.ipf.fluc.pst { ag: star.def }",
+      "translation": "Звезда мерцала."
+    },
+    {
+      "id": "ex24b",
+      "title": "Фаза: «Звезда мерцала» — «Сверкнула молния",
+      "text": "be.pf.punc.pst { ag: lightning }",
+      "translation": "Сверкнула молния."
+    },
+    {
+      "id": "ex25a",
+      "title": "Сравнение и видовые наречия: «Птица больше рыбы» — «Дерево снова выросло больше прежнего",
+      "text": "big.now { ag: bird ; circ[more]: fish }",
+      "translation": "Птица больше рыбы."
+    },
+    {
+      "id": "ex25b",
+      "title": "Сравнение и видовые наречия: «Птица больше рыбы» — «Дерево снова выросло больше прежнего",
+      "text": "grow.pf.pst { ag: tree.def ; circ: again ; mod: big { circ[more]: before } }",
+      "translation": "Дерево снова выросло, больше прежнего."
+    },
+    {
+      "id": "ex26a",
+      "title": "Вставка и пример: «Птица — я видел — летит»; «Животные, например лисы, бегают",
+      "text": "fly.ipf.now { ag: bird ; mod: @aside(see.pf.pst { ag: i }) }",
+      "translation": "Птица"
+    },
+    {
+      "id": "ex26b",
+      "title": "Вставка и пример: «Птица — я видел — летит»; «Животные, например лисы, бегают",
+      "text": "run.hab.now { ag: animal.pl.gen { rel: @eg(fox.pl) } }",
+      "translation": "я видел"
+    },
+    {
+      "id": "ex27a",
+      "title": "Числа: «Три птицы летят» — «Звёзд было 2026",
+      "text": "fly.ipf.now { ag: bird.pc { mod: 3 } }",
+      "translation": "Три птицы летят."
+    },
+    {
+      "id": "ex27b",
+      "title": "Числа: «Три птицы летят» — «Звёзд было 2026",
+      "text": "be.pst { ag: star.pl { mod: 2026 } }",
+      "translation": "Звёзд было две тысячи двадцать шесть."
+    },
+    {
+      "id": "ex28a",
+      "title": "Отношения: «Я дал другу книгу» — «Мы пели вместе с друзьями после заката",
+      "text": "give.pf.pst { ag: i ; pt: book ; circ[recip]: friend }",
+      "translation": "Я дал другу книгу."
+    },
+    {
+      "id": "ex28b",
+      "title": "Отношения: «Я дал другу книгу» — «Мы пели вместе с друзьями после заката",
+      "text": "sing.ipf.pst { ag: we ; circ[together]: friend.pl ; circ[after]: sunset }",
+      "translation": "Мы пели вместе с друзьями после заката."
+    },
+    {
+      "id": "forest-morning",
+      "title": "Утро в лесу",
+      "text": "⟦tune⟧\nrise.pf.pst { ag: sun.def ; mod: slow ; circ[over]: forest.def { mod: old } }\n/\nbegin.pf.pst { ag: bird.pl.def ; pt: @(sing.ipf { pt: song.pl { mod: own ; mod: morning } }) }\n/\nrun.pf.pst { ag: fox.def { mod: small } ; circ[from]: burrow.def }\n| stop.pf.pst { ag: fox.tr }\n/\nhear.pf.pst { ag: fox.tr ; pt: rustle }\n/\nfear.pf.pst { ag: fox.tr }\n⟨but⟩\nsee.pf.pst { ag: fox.tr ; circ: then ; pt: @(be.ipf.now { ag: thing.tr ; pt: leaf { mod: quality ; rel: @(fall.ipf) } }) }\n/\nsigh.pf.pst { ag: fox.tr ; mod: relief }\n| run.ipf.pst { ag: fox.tr ; circ: then ; circ[purpose]: @(search.ipf { pt: food }) }",
+      "translation": "Солнце медленно встало над старым лесом. Птицы начали петь свои утренние песни. Маленькая лиса выбежала из норы и остановилась. Она услышала шорох. Лиса испугалась, но затем увидела, что это просто падающий лист. Она облегчённо вздохнула и побежала дальше искать еду."
+    }
+  ];
+
+  // src/ui/main.js
+  var $ = (id) => document.getElementById(id);
+  var P = null;
+  var dragItem = null;
+  var act = {
+    gram: (addr, cat, val) => edit((t) => {
+      setGram(t, addr, cat, val);
+      return addr;
+    }),
+    deriv: (addr, d) => edit((t) => {
+      toggleDeriv(t, addr, d);
+      return addr;
+    }),
+    dep: (addr, patch) => edit((t) => {
+      setDep(t, addr, patch);
+      return addr;
+    }),
+    wrap: (addr) => edit((t) => wrapClause(t, addr)),
+    unwrap: (addr) => edit((t) => unwrapClause(t, addr)),
+    ops: (addr, ops) => edit((t) => {
+      setOps(t, addr, ops);
+      return addr;
+    }),
+    expr: (line2, mag) => edit((t) => {
+      setExpr(t, line2, mag);
+    }),
+    seam: (i, c) => edit((t) => {
+      setSeam(t, i, c);
+      return { seam: i };
+    }),
+    frame: (patch) => edit((t) => {
+      setFrame(t, patch);
+    }),
+    remove: (addr) => edit((t) => {
+      remove(t, addr);
+      return null;
+    }),
+    coordinate: (line2) => edit((t) => addCoordinate(t, line2, newField({ kind: "gap" }))),
+    newline: () => edit((t) => addLine(t, newField({ kind: "gap" })))
+  };
+  function place(item, tg) {
+    const w = lookup(item.id);
+    const root = w ? w.body.root : null;
+    edit((t) => {
+      if (tg.kind === "onto") {
+        const e = find(t, tg.addr);
+        if (root === "orn" && e && e.dep) {
+          setDep(t, tg.addr, { rel: item.id });
+          return tg.addr;
+        }
+        setLex(t, tg.addr, lexOf(item.id));
+        return tg.addr;
+      }
+      if (tg.kind === "seam") {
+        if (root === "orn") setSeam(t, tg.index, item.id);
+        return { seam: tg.index };
+      }
+      if (tg.kind === "dep") {
+        const clause2 = tg.role === "rel" || root === "red" && tg.role === "caus";
+        const head = find(t, tg.addr);
+        if (head && head.node.lex.kind === "gap" && head.core && !head.node.deps.length && !clause2) {
+          setLex(t, tg.addr, lexOf(item.id));
+          return tg.addr;
+        }
+        return addDep(t, tg.addr, tg.role, fieldOf(item.id), { clause: clause2 });
+      }
+      const w0 = walk(t);
+      if (w0.length === 1 && w0[0].node.lex.kind === "gap") {
+        setLex(t, "0.0", lexOf(item.id));
+        return "0.0";
+      }
+      return addLine(t, fieldOf(item.id));
+    });
+  }
+  function pick(item) {
+    const sel = state.sel;
+    if (typeof sel === "string") return place(item, { kind: "onto", addr: sel });
+    if (sel && sel.seam != null) return place(item, { kind: "seam", index: sel.seam });
+    const t = parse(state.text);
+    const w0 = walk(t);
+    const gap = w0.find((e) => e.node.lex.kind === "gap");
+    if (gap) return place(item, { kind: "onto", addr: gap.addr });
+    const w = lookup(item.id);
+    const core = w0.find((e) => e.core && !e.embedded);
+    const root = w ? w.body.root : "blu";
+    const role = { blu: core.node.deps.some((d) => d.role === "ag") ? "pt" : "ag", yel: "mod", grn: "circ", vio: "circ", cyn: "pt", mag: "mod", orn: "circ", red: "pt" }[root] || "pt";
+    place(item, { kind: "dep", addr: core.addr, role, core: true });
+  }
+  function moveField(addr, tg) {
+    if (tg.kind !== "dep") return;
+    edit((t) => {
+      const d = depEntry(t, addr);
+      if (!d) return addr;
+      if (d.ownerAddr === tg.addr) {
+        if (d.dep.role === tg.role) return addr;
+        if (tg.role === "rel" && d.dep.item.type !== "clause") {
+          setDep(t, addr, { role: "rel" });
+          return wrapClause(t, addr);
+        }
+        setDep(t, addr, { role: tg.role });
+        return addr;
+      }
+      return reparent(t, addr, tg.addr, tg.role);
+    });
+  }
+  function cycleLink(addr) {
+    if (!addr) return;
+    edit((t) => {
+      const d = depEntry(t, addr);
+      if (!d) return addr;
+      if (d.dep.item.type === "clause") {
+        const R = [null, "say", "think", "aside", "eg"];
+        setDep(t, addr, { register: R[(R.indexOf(d.dep.register || null) + 1) % R.length] });
+      } else setDep(t, addr, { link: d.dep.link === "bridge" ? "stretch" : "bridge" });
+      return addr;
+    });
+  }
+  function boot() {
+    const sheet = createSheetView($("board"), {
+      motion: () => state.motion,
+      schema: () => state.schema,
+      selected: () => state.sel,
+      select: (a) => select(a),
+      dragging: () => dragItem,
+      drop: (item, tg) => place(item, tg),
+      moveField,
+      cycleLink
+    });
+    createTray($("tray"), { pick, dragStart: (it) => {
+      dragItem = it;
+    }, dragEnd: () => {
+      dragItem = null;
+    } });
+    const passport = createPassport($("passport"), {
+      typed: (txt) => {
+        const r = processText(txt);
+        if (r.errors.length) {
+          passport.error(r.errors.join("; "));
+          return;
+        }
+        commit(r.canonical, { sel: null, why: "typed" });
+      },
+      undo,
+      redo,
+      png: () => savePng(),
+      layout: () => sheet.layoutInfo().L,
+      focusField: (id) => {
+        const f = P.realized.fields.find((x) => x.id === id);
+        const e = f && walk(P.tree).find((x) => x.node === f.node);
+        if (e) select(e.addr);
+      }
+    });
+    const ss = $("samples");
+    for (const s of SAMPLES) {
+      const o = document.createElement("option");
+      o.value = s.id;
+      o.textContent = s.title || s.id;
+      ss.append(o);
+    }
+    ss.onchange = () => {
+      const s = SAMPLES.find((x) => x.id === ss.value);
+      if (s) commit(processText(s.text).canonical, { sel: null, why: "load" });
+      ss.value = "";
+    };
+    $("clearBtn").onclick = () => commit("_", { sel: "0.0", why: "load" });
+    const tog = (id, key) => {
+      const b = $(id);
+      b.setAttribute("aria-pressed", String(state[key]));
+      b.onclick = () => {
+        setView(key, !state[key]);
+        b.setAttribute("aria-pressed", String(state[key]));
+      };
+    };
+    tog("schemaBtn", "schema");
+    tog("motionBtn", "motion");
+    $("helpBtn").onclick = () => $("help").toggleAttribute("hidden");
+    function refresh(why) {
+      P = processText(state.text);
+      if (P.errors.length) {
+        passport.error(P.errors.join("; "));
+        return;
+      }
+      if (why !== "select" && why !== "view") sheet.update(P);
+      else sheet.draw();
+      passport.show(P, state.text, { keepRecord: why === "typed" });
+      renderInspector($("inspector"), { text: state.text, sel: state.sel, act });
+    }
+    onChange(refresh);
+    document.addEventListener("keydown", (ev) => {
+      const typing = ["TEXTAREA", "INPUT", "SELECT"].includes(document.activeElement && document.activeElement.tagName);
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z" && !typing) {
+        ev.preventDefault();
+        ev.shiftKey ? redo() : undo();
+      } else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "y" && !typing) {
+        ev.preventDefault();
+        redo();
+      } else if ((ev.key === "Delete" || ev.key === "Backspace") && !typing && typeof state.sel === "string") {
+        ev.preventDefault();
+        act.remove(state.sel);
+      } else if (ev.key === "Escape") select(null);
+    });
+    window.addEventListener("hashchange", () => {
+      const h2 = readHash();
+      if (h2 != null && h2 !== state.text) {
+        const r = processText(h2);
+        if (!r.errors.length) commit(r.canonical, { sel: null, why: "load", noHistory: true });
+      }
+    });
+    const h = readHash();
+    const start = h != null && !processText(h).errors.length ? processText(h).canonical : processText(SAMPLES.find((s) => s.id === "ex3").text).canonical;
+    commit(start, { sel: null, why: "load", noHistory: true });
+    refresh("load");
+    function savePng() {
+      const R = P.realized, L = layout(R);
+      const W = Math.ceil(L.bbox.x1 - L.bbox.x0 + 80) * 2, H = Math.ceil(L.bbox.y1 - L.bbox.y0 + 80) * 2;
+      const c = document.createElement("canvas");
+      c.width = W;
+      c.height = H;
+      const v = fit(L, W, H, 40);
+      drawSheet(c.getContext("2d"), R, L, { still: true, view: v });
+      c.toBlob((b) => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(b);
+        a.download = "chromalangva.png";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2e3);
+      });
+    }
+    window.__chroma = { state, sheet, act, place, pick, moveField, cycleLink, serialize };
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();

@@ -1,0 +1,105 @@
+// Приёмка холста в безголовом Chrome: пример 8 собирается мышью (лоток, инспектор, перетаскивание),
+// глосс совпадает с образцом; адрес страницы восстанавливает лист; ошибок страницы нет.
+// node dev/e2e.mjs  (после npm run build)
+import { chromium } from 'playwright-core';
+import path from 'node:path';
+import fs from 'node:fs';
+import { processText } from '../src/core/index.js';
+import { SAMPLES } from '../src/data/texts.js';
+
+const out = process.argv[2] || 'dev/gallery/out';
+fs.mkdirSync(out, { recursive: true });
+const file = 'file://' + path.resolve('../chromalangva.html');
+const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const page = await browser.newPage({ viewport: { width: 1500, height: 950 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+let ok = true;
+const check = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!cond) ok = false; };
+
+await page.goto(file);
+await page.waitForFunction(() => window.__chroma);
+const text = () => page.evaluate(() => window.__chroma.state.text);
+const at = (addr) => page.evaluate((a) => window.__chroma.sheet.screenOf(a), addr);
+const chip = (id) => page.locator(`.chip[title^="${id} ·"]`).first();
+const opt = (title) => page.locator(`#inspector button[title="${title}"]`).first();
+async function dragChip(id, x, y) {
+  await chip(id).scrollIntoViewIfNeeded();
+  await chip(id).dragTo(page.locator('canvas.overlay'), { targetPosition: await rel(x, y) });
+}
+async function rel(x, y) { const b = await page.locator('canvas.overlay').boundingBox(); return { x: x - b.x, y: y - b.y }; }
+async function clickAt(addr) { const p = await at(addr); await page.mouse.click(p.x, p.y); }
+
+// 1. чистый лист; слово щелчком из лотка встаёт на пустое ядро
+await page.click('#clearBtn');
+await chip('speak').click();
+check((await text()) === 'speak', 'щелчок в лотке: пустое ядро стало «говорить»');
+// 2. вид и время — в инспекторе
+await clickAt('0.0');
+await opt('вид: туманная · имперфектив').click();
+await opt('время: полоса прототипа · настоящее').click();
+check((await text()) === 'speak.ipf.now', 'инспектор: вид и время → speak.ipf.now');
+// 3. «человек» — перетаскиванием на запад от ядра: агенс
+let c = await at('0.0');
+await dragChip('man', c.x - c.r - 90, c.y + 4);
+check((await text()) === 'speak.ipf.now { ag: man }', 'перетаскивание на запад: агенс');
+await clickAt('0.0/0');
+await opt('определённость: большое · определённое').click();
+// 4. «видеть» — на юго-восток имени: определительное придаточное
+c = await at('0.0/0');
+await dragChip('see', c.x + c.r * 0.75 + 34, c.y + c.r * 0.75 + 34);
+check((await text()) === 'speak.ipf.now { ag: man.def { rel: @(see) } }', 'юго-восток имени: придаточное во вложении — ' + (await text()));
+await clickAt('0.0/0/0@');
+await opt('вид: резкая · перфектив').click();
+await opt('время: холодная полоса · прошедшее').click();
+// 5. «птица» — на восток от «видеть»: пациенс
+c = await at('0.0/0/0@');
+await dragChip('bird', c.x + c.r + 70, c.y);
+const ex8 = SAMPLES.find((s) => s.id === 'ex8');
+check((await text()) === ex8.text, 'собран пример 8: ' + (await text()));
+const gloss = await page.locator('#gloss').textContent();
+check(gloss === processText(ex8.text).gloss, 'глосс в паспорте: ' + gloss);
+await page.screenshot({ path: path.join(out, 'e2e-ex8.png') });
+
+// 6. перенос поля в другой сектор меняет роль: «птицу» — на север (модификатор)
+c = await at('0.0/0/0@/0');
+const s = await at('0.0/0/0@');
+await page.mouse.move(c.x, c.y); await page.mouse.down();
+await page.mouse.move(c.x - 20, c.y - 20, { steps: 4 });
+await page.mouse.move(s.x, s.y - s.r - 6, { steps: 8 });
+await page.mouse.up();
+check((await text()).includes('{ mod: bird }'), 'перенос через границу сектора: пациенс → модификатор — ' + (await text()));
+await page.keyboard.press('Control+z');
+check((await text()) === ex8.text, 'отмена правки');
+
+// 7. щелчок по связке меняет её вид
+const L = await page.evaluate(() => { const { L } = window.__chroma.sheet.layoutInfo(); return L.links.map((l) => ({ x: (l.x1 + l.x2) / 2, y: (l.y1 + l.y2) / 2, to: l.to, role: l.role })); });
+const v = await page.evaluate(() => window.__chroma.sheet.layoutInfo().view);
+const ob = await page.locator('canvas.overlay').boundingBox();
+const ag = L.find((l) => l.role === 'ag');
+await page.mouse.click(ob.x + ag.x * v.k + v.ox, ob.y + ag.y * v.k + v.oy);
+check((await text()).includes('ag: …man'), 'щелчок по связке: растяжка → мостик');
+await page.keyboard.press('Control+z');
+
+// 8. адрес восстанавливает лист
+await page.waitForTimeout(300);
+const url = page.url();
+check(/#t=/.test(url), 'запись в адресе');
+const p2 = await browser.newPage({ viewport: { width: 1500, height: 950 } });
+p2.on('pageerror', (e) => errors.push(e.message));
+await p2.goto(url);
+await p2.waitForFunction(() => window.__chroma);
+check((await p2.evaluate(() => window.__chroma.state.text)) === ex8.text, 'открытие по ссылке восстановило лист');
+
+// 9. все образцы открываются без ошибок
+for (const smp of SAMPLES) {
+  await p2.evaluate((t) => { location.hash = '#t=' + encodeURIComponent(t); }, smp.text);
+  await p2.waitForTimeout(40);
+}
+await p2.goto(file + '#t=' + encodeURIComponent(SAMPLES.find((x) => x.id === 'forest-morning').text));
+await p2.waitForTimeout(300);
+await p2.screenshot({ path: path.join(out, 'e2e-forest.png') });
+check(!errors.length, 'ошибок страницы нет' + (errors.length ? ': ' + errors.join(' | ') : ''));
+await browser.close();
+process.exitCode = ok ? 0 : 1;

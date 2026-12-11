@@ -1,0 +1,103 @@
+/* Каркас холста: сетка, типографика, общие элементы. Цвета задают темы. */
+@import url('https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Spectral+SC:wght@400;600&family=PT+Sans:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font-family: 'Spectral', Georgia, serif; font-size: 15px; line-height: 1.45; background: var(--bg); color: var(--ink); display: flex; flex-direction: column; min-height: 100vh; }
+h1, h2, h3 { font-family: 'Spectral SC', 'Spectral', Georgia, serif; font-weight: 600; letter-spacing: 0.03em; margin: 0; }
+h2 { font-size: 15px; color: var(--accent); }
+h3 { font-size: 13px; color: var(--dim); margin: 14px 0 4px; }
+button { font: inherit; cursor: pointer; }
+.mono, textarea#record { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; }
+[hidden] { display: none !important; }
+
+.top { display: flex; align-items: center; gap: 18px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--bar); }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand h1 { font-size: 19px; }
+.brand h1 small { font-size: 13px; color: var(--accent); font-weight: 400; margin-left: 4px; }
+.brand-mark { width: 22px; height: 22px; display: inline-block; background: no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Ccircle cx='-3.2' cy='-2.6' r='4' fill='%23e5483f'/%3E%3Ccircle cx='3.4' cy='-1.6' r='3.6' fill='%235a86e0'/%3E%3Ccircle cx='0' cy='4.2' r='3.4' fill='%23d7b52a'/%3E%3C/svg%3E"); }
+.ver { font-size: 11px; color: var(--dim); }
+.tabs { display: flex; gap: 2px; margin-left: 12px; }
+.tabs button { background: none; border: 0; color: var(--dim); padding: 6px 12px; border-bottom: 2px solid transparent; font-family: 'Spectral SC', serif; font-size: 14px; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.top-tools { margin-left: auto; display: flex; gap: 10px; }
+.tool { background: var(--btn); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; }
+.help { padding: 8px 18px; background: var(--card); border-bottom: 1px solid var(--line); font-size: 14px; }
+.help p { margin: 4px 0; max-width: 1100px; }
+
+.mode.bench { flex: 1; display: grid; grid-template-columns: 330px minmax(420px, 1fr) 370px; min-height: 0; }
+.left, .right { overflow: auto; max-height: calc(100vh - 49px); }
+.left { border-right: 1px solid var(--line); padding: 10px; display: flex; flex-direction: column; gap: 12px; }
+.right { border-left: 1px solid var(--line); padding: 10px; }
+.center { display: flex; flex-direction: column; min-width: 0; max-height: calc(100vh - 49px); }
+
+/* лоток */
+.tray-head { margin-bottom: 6px; }
+#traySearch { width: 100%; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: inherit; font-size: 13px; }
+.tray-list { margin-top: 6px; max-height: 40vh; overflow: auto; padding-right: 4px; }
+.tray-group h4 { font-family: 'Spectral SC', serif; font-weight: 400; font-size: 12px; color: var(--dim); margin: 8px 0 3px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 2px; border-radius: 14px; border: 1px solid var(--line); background: var(--btn); color: var(--ink); font-size: 12px; cursor: grab; user-select: none; font-family: 'PT Sans', sans-serif; }
+.chip:hover { border-color: var(--accent); }
+.chip .sw { flex: none; }
+.chips.special input { background: var(--field); color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: 2px 4px; font-size: 12px; }
+.chips.special input.num { width: 64px; } .chips.special input.car { width: 80px; }
+.chips.special select { background: var(--field); color: var(--ink); border: 1px solid var(--line); border-radius: 5px; font-size: 12px; }
+.hint { font-size: 11px; color: var(--dim); margin: 6px 0 0; }
+
+/* инспектор */
+.inspector { border-top: 1px solid var(--line); padding-top: 10px; }
+.insp-title { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.insp-title b { font-size: 15px; }
+.insp-title small { display: block; color: var(--dim); font-size: 12px; font-family: 'JetBrains Mono', monospace; }
+.row { display: grid; grid-template-columns: 88px 1fr; gap: 6px; align-items: start; margin: 6px 0; font-size: 13px; }
+.row > span { color: var(--dim); padding-top: 3px; }
+.row select { background: var(--field); color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: 3px 5px; font: inherit; font-size: 13px; width: 100%; }
+.opts { display: flex; flex-wrap: wrap; gap: 3px; }
+.opts button { background: var(--btn); color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: 1px 7px; font-size: 12px; font-family: 'PT Sans', sans-serif; }
+.opts button.on { background: var(--accent-bg); border-color: var(--accent); }
+.opts.sw button.opt { display: inline-flex; flex-direction: column; align-items: center; padding: 2px 3px 3px; min-width: 52px; max-width: 74px; line-height: 1.1; }
+.opts.sw button.opt small { font-size: 10px; text-align: center; }
+.opts.sw button.opt small i { color: var(--dim); font-style: normal; }
+.opts.sw button.opt.on small i { color: var(--ink); }
+.opts.grades button { display: inline-flex; align-items: center; gap: 3px; }
+.gdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid #777; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+.btnrow button, .mini { background: var(--btn); color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: 2px 8px; font-size: 12px; font-family: 'PT Sans', sans-serif; }
+.btnrow button:hover, .mini:hover { border-color: var(--accent); }
+.mini.tgl[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-bg); }
+.empty { color: var(--dim); font-size: 13px; }
+
+/* лист */
+.frame-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 7px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.frame-bar label { display: inline-flex; align-items: center; gap: 5px; color: var(--dim); }
+.frame-bar select { background: var(--field); color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: 2px 4px; font-size: 13px; max-width: 260px; }
+.frame-bar .sep { flex: 1; }
+.board { flex: 1; position: relative; min-height: 380px; }
+.sheet-wrap { position: absolute; inset: 0; }
+.sheet-wrap canvas { position: absolute; inset: 0; display: block; }
+.sheet-wrap canvas.overlay { touch-action: none; }
+
+/* паспорт */
+.pp-card { background: var(--card); border-radius: 8px; padding: 12px 14px 16px; box-shadow: 0 2px 14px rgba(0,0,0,0.25); }
+.pp-label { display: block; font-size: 12px; color: var(--dim); margin: 8px 0 3px; }
+#record { width: 100%; border-radius: 6px; border: 1px solid var(--line); background: var(--field); color: var(--ink); padding: 6px 8px; font-size: 12.5px; line-height: 1.5; resize: vertical; }
+.perr { color: var(--warn); font-size: 12.5px; margin-top: 4px; }
+.pp-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.pp-actions button { background: var(--btn); color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: 2px 8px; font-size: 12px; }
+.pp-text { font-size: 13.5px; margin: 2px 0; }
+.pp-text.mono { font-size: 12px; word-break: break-word; }
+.pp-text.tr { font-style: italic; }
+.notes, .steps { font-size: 12.5px; margin: 2px 0; padding-left: 18px; }
+.notes li { margin: 2px 0; }
+.notes li.link { cursor: pointer; }
+.notes li.link:hover { text-decoration: underline; }
+.notes .lv-0 b { color: #e07a6a; } .notes .lv-1 b { color: var(--warn); } .notes .lv-2 b { color: var(--accent); } .notes .lv-3 b { color: var(--dim); }
+.notes li.ok { list-style: none; margin-left: -18px; color: var(--dim); }
+.steps li { margin: 2px 0; }
+
+/* Ночная тема: лист — тот же тёмный, что у языка (светлота 0,28), латунный акцент. */
+body.theme-night {
+  --bg: #15171e; --bar: #1a1d26; --ink: #e8e6dd; --dim: #9a98aa; --line: #2d313f; --accent: #d6ac4e; --accent-bg: #3a3220;
+  --btn: #1e212c; --field: #111319; --warn: #e2906a; --card: #1b1e28;
+}

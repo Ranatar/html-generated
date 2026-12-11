@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Хромалангва — холст · цветовой язык</title>
+<meta name="description" content="Холст цветового языка Хромалангва: высказывание собирается из цветовых полей и тут же читается — опись, глосс, подстрочник, замечания о различимости.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Ccircle r='9' fill='%23292c36'/%3E%3Ccircle cx='-3.2' cy='-2.6' r='3.6' fill='%23e5483f'/%3E%3Ccircle cx='3.4' cy='-1.6' r='3.2' fill='%235a86e0'/%3E%3Ccircle cx='0' cy='4' r='3' fill='%23d7b52a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="theme-night">
+<header class="top">
+  <div class="brand"><span class="brand-mark" aria-hidden="true"></span><h1>Хромалангва <small>холст</small></h1><span class="ver">язык 2.3</span></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-mode="canvas" aria-selected="true">Холст</button>
+  </nav>
+  <div class="top-tools">
+    <button id="helpBtn" class="tool" title="Как читать">?</button>
+  </div>
+</header>
+
+<section id="help" class="help" hidden>
+  <p><b>Хромалангва</b> — язык цветовых полей. Тон поля — категория слова (красный — процесс, оранжевый — отношение, жёлтый — качество, зелёный — место, бирюзовый — коммуникация, синий — сущность, фиолетовый — время, пурпурный — аффект); светлота — абстрактность, насыщенность — модальность; силуэт — разряд; кромка — вид и фаза; фактура — число; размер — определённость.</p>
+  <p>Сторона от ядра — роль: <b>запад</b> — агенс, <b>восток</b> — пациенс, <b>север</b> — модификатор, <b>юг</b> — обстоятельство, юго-восток имени — определительное придаточное. Отношения садятся на связки, союзы — на швы между строками. Ахроматические поля над ядром — речевой акт (форма) и достоверность (светлота).</p>
+  <p>Перетащите слово из лотка: на поле — заменить, рядом — зависимым по стороне. Перенос поля в другой сектор меняет его роль. Щелчок по связке меняет её вид. Запись в паспорте можно править руками; ссылка на страницу хранит лист.</p>
+</section>
+
+<main id="canvas" class="mode bench">
+  <aside class="left">
+    <section class="tray">
+      <div class="tray-head"><h2>Лоток</h2></div>
+      <div id="tray"></div>
+      <p class="hint">Щелчок — заменить выбранное поле или добавить. Слово можно перетащить на лист.</p>
+    </section>
+    <section class="inspector" id="inspector"></section>
+  </aside>
+
+  <section class="center">
+    <div class="frame-bar">
+      <label>образец <select id="samples"><option value="">— выбрать —</option></select></label>
+      <button id="clearBtn" class="mini" title="Чистый лист">чистый лист</button>
+      <span class="sep"></span>
+      <button id="schemaBtn" class="mini tgl" title="Подписи ролей и слов поверх листа">схема</button>
+      <button id="motionBtn" class="mini tgl" title="Подвижные формы: прогрессив, вспышка, колебание, пульсация «или»">движение</button>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <aside class="right" id="passport"></aside>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
