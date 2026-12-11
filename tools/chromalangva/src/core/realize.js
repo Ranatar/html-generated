@@ -1,0 +1,115 @@
+// Реализация: дерево записи → поля с вычисленными цветами и грамматикой, связки, операторы.
+// Это то, что рисует холст и что читает «чтение по шагам». Без DOM.
+import { bodyLch, layerLch, achroByCode } from '../data/phonology.js';
+import { lookup, RULES, parseFormula, evalExpr } from './lexicon.js';
+
+const DERIV_RULE = { abstr: 'ABSTR', concr: 'CONCR', agent: 'AGENT', instr: 'INSTR', place: 'PLACE', dim: 'DIM', aug: 'AUG', ant: 'ANT' };
+const TENSE_STEP = { pst: 2, 'pst+': 2, now: 1, fut: 3, 'fut+': 3 };
+const SIZE = { def: 0.9, ind: 0.6, gen: 0.3, tr: 0.1 };
+const CARRIER_ROOT = { being: { root: 'blu', step: 3 }, thing: { root: 'blu', step: 1 }, place: { root: 'grn', step: 1 } };
+
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+// Лексическая формула поля (до грамматики)
+export function resolveLex(f) {
+  const l = f.lex;
+  let w = null;
+  if (l.kind === 'word') w = lookup(l.id) && clone(lookup(l.id));
+  else if (l.kind === 'pron') w = clone(lookup('man'));
+  else if (l.kind === 'fuse') {
+    w = clone(lookup(l.parts[0]));
+    if (w) w.fused = l.parts.slice(1).map((p) => clone(lookup(p)));
+    if (w) w.seams = l.seams.slice();
+  } else if (l.kind === 'formula') { w = parseFormula(l.f); w.row = 'neu'; }
+  if (w) for (const d of f.deriv) w = RULES[DERIV_RULE[d]](w);
+  return w;
+}
+
+function colours(w, row, mod) {
+  return {
+    body: bodyLch(w.body.root, w.body.step, row, mod),
+    layers: w.layers.map((ly) => {
+      if (ly.kind === 'bnd') return { ...ly, from: layerLch(ly.from.root, ly.from.step), to: layerLch(ly.to.root, ly.to.step) };
+      if (ly.root) return { ...ly, lch: layerLch(ly.root, ly.step) };
+      return { ...ly };
+    }),
+  };
+}
+
+export function realize(tree) {
+  const fields = [];
+  const links = [];
+  const operators = [];
+  let n = 0;
+
+  function addField(f, ctx) {
+    const id = 'f' + n++;
+    const g = f.gram;
+    const out = { id, node: f, kind: f.lex.kind, line: ctx.line, clause: ctx.clause, role: ctx.role, parent: ctx.parent, depth: ctx.depth, core: !!ctx.core };
+    if (f.lex.kind === 'gap') {
+      Object.assign(out, { gap: true });
+    } else if (f.lex.kind === 'swatch') {
+      Object.assign(out, { swatch: f.lex.root, lch: layerLch(f.lex.root, 1) });
+    } else if (f.lex.kind === 'carrier') {
+      const c = CARRIER_ROOT[f.lex.label];
+      Object.assign(out, { carrier: { text: f.lex.text, label: f.lex.label, tab: layerLch(c.root, c.step) } });
+    } else {
+      const w = resolveLex(f);
+      if (!w) { out.unknown = true; }
+      else {
+        const row = g.row || w.row || 'neu';
+        const mod = g.mod || 're';
+        Object.assign(out, {
+          word: w, row, mod,
+          ...colours(w, row, mod),
+          fused: (w.fused || []).map((p) => ({ word: p, ...colours(p, row, mod) })),
+          seams: w.seams || [],
+          sil: w.sil,
+          category: w.body.root,
+        });
+      }
+    }
+    Object.assign(out, {
+      aspect: g.aspect || null,
+      num: g.num || 'sg', sep: g.sep || (g.num && g.num !== 'sg' ? 'apart' : null), sim: g.sim || (g.num && g.num !== 'sg' ? 'same' : null),
+      size: SIZE[g.def || 'ind'], def: g.def || 'ind',
+      person: g.person || 'p3', evid: g.evid || 'dir',
+      spec: g.spec || 'bsc', ext: g.ext || 'whole',
+      negHalo: g.neg === 'neg', voice: g.voice || null,
+      tense: g.tense ? { step: TENSE_STEP[g.tense], remote: g.tense.endsWith('+'), lch: layerLch('vio', TENSE_STEP[g.tense]) } : null,
+    });
+    fields.push(out);
+    (f.deps || []).forEach((d, k) => addDep(d, out, ctx, k));
+    return out;
+  }
+
+  function addDep(d, head, ctx, k) {
+    let target;
+    const sub = { line: ctx.line, clause: ctx.clause, role: d.role, parent: head.id, depth: ctx.depth + 1, index: k };
+    if (d.item.type === 'clause') target = addClause(d.item, { ...sub, embedded: true });
+    else target = addField(d.item, sub);
+    links.push({ from: head.id, to: target.id, role: d.role, rel: d.rel, relWord: d.rel ? lookup(d.rel) : null, type: d.link, reverse: head.voice === 'pass', twoWay: head.voice === 'rcp' && d.role === 'ag' });
+  }
+
+  function addClause(c, ctx) {
+    const h = c.head;
+    let core;
+    if (h.type === 'alt') {
+      const alts = h.alts.map((a) => addField(a, { ...ctx, core: true, alt: true }));
+      core = alts[0];
+      for (let i = 1; i < alts.length; i++) links.push({ from: alts[i - 1].id, to: alts[i].id, role: 'alt', type: 'pulse' });
+      (h.deps || []).forEach((d, k) => addDep(d, core, { ...ctx }, k));
+    } else core = addField(h, { ...ctx, core: true });
+    c.ops.forEach((o, k) => operators.push({ ...o, order: k, over: core.id, line: ctx.line, achro: o.grade ? achroByCode(o.grade) : null }));
+    return core;
+  }
+
+  const lines = tree.lines.map((ln, i) => {
+    const cores = ln.clauses.map((c, j) => addClause(c, { line: i, clause: j, role: null, parent: null, depth: 0 }));
+    return { index: i, cores: cores.map((c) => c.id), expr: ln.expr ? { word: lookup(ln.expr), lch: layerLch('mag', 1) } : null, seamAfter: i < tree.seams.length ? { connector: tree.seams[i], word: tree.seams[i] ? lookup(tree.seams[i]) : null } : null };
+  });
+
+  return { frame: tree.frame, fields, links, operators, lines };
+}
+
+export { evalExpr };

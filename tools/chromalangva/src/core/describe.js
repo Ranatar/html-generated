@@ -1,0 +1,102 @@
+// Опись (§6.4): что нарисовано, словами зрения, в твёрдом порядке — от ядра, затем по сторонам.
+import { lemma } from './gloss.js';
+import { lookup } from './lexicon.js';
+
+const ADJ_N = { red: 'красное', orn: 'оранжевое', yel: 'жёлтое', grn: 'зелёное', cyn: 'бирюзовое', blu: 'синее', vio: 'фиолетовое', mag: 'пурпурное' };
+const ADJ_F_INS = { red: 'красной', orn: 'оранжевой', yel: 'жёлтой', grn: 'зелёной', cyn: 'бирюзовой', blu: 'синей', vio: 'фиолетовой', mag: 'пурпурной' };
+const ADJ_PL_INS = { red: 'красными', orn: 'оранжевыми', yel: 'жёлтыми', grn: 'зелёными', cyn: 'бирюзовыми', blu: 'синими', vio: 'фиолетовыми', mag: 'пурпурными', blk: 'чёрными' };
+const ADJ_INS_N = { red: 'красным', orn: 'оранжевым', yel: 'жёлтым', grn: 'зелёным', cyn: 'бирюзовым', blu: 'синим', vio: 'фиолетовым', mag: 'пурпурным' };
+const SIL_NOUN = { cir: 'круг', drp: 'капля', col: 'столп', brn: 'ветвь', ray: 'лучи', wav: 'волна', ang: 'углы', rct: 'прямоугольник' };
+// Словарь описи по решётке §1.6
+const CLD = {
+  abs: { weak: 'бледное', mid: 'светлое', strong: 'яркое' },
+  neu: { weak: 'тусклое', mid: 'среднее', strong: 'сочное' },
+  con: { weak: 'блёклое', mid: 'тёмное', strong: 'глубокое' },
+};
+const STRENGTH = { re: 'strong', pot: 'strong', opt: 'mid', dub: 'weak', irr: 'weak' };
+const SIZE = { def: 'большое', ind: '', gen: 'малое', tr: 'крохотное' };
+const EDGE = { pf: 'с резкой кромкой', ipf: 'с туманной кромкой', hab: 'с эхом колец вокруг', iter: 'с пунктирной кромкой', prog: 'с нарастающей кромкой' };
+const NUM = { du: 'в две доли', pc: 'в несколько долей', pl: 'мозаикой' };
+const SEP = { apart: 'с зазорами', joint: 'из касающихся ячеек', fused: 'слитым зерном' };
+const SIM = { same: 'одинаковых', diff: 'разных', fuzzy: 'неправильных' };
+const PERSON = { p1: 'сгущённое к середине', p2: 'сгущённое к краю листа', incl: 'сгущённое к середине и к краю', excl: 'с несколькими сгустками' };
+const EVID = { rep: 'в просветах', inf: 'с переливом по краю', prsm: 'под молочной вуалью' };
+const EXT = { part: 'срезанное с обеих сторон', onset: 'срезанное справа', coda: 'срезанное слева', waxing: 'проступающее слева направо', waning: 'тающее к правому краю' };
+const TENSE = { 1: 'фиолетовая полоса прототипа', 2: 'холодная фиолетовая полоса (к синему)', 3: 'тёплая фиолетовая полоса (к пурпурному)' };
+const SIDE = { ag: 'к западу', pt: 'к востоку', mod: 'к северу', circ: 'к югу', rel: 'к юго-востоку', caus: 'к востоку' };
+const OP_SHAPE = { asr: 'диск', ver: 'кольцо', dir: 'лучи', dec: 'прямоугольник', adm: 'углы' };
+const OP_GENDER = { asr: 'm', ver: 'n', dir: 'pl', dec: 'm', adm: 'pl' };
+const agree = (adj, g) => (g === 'n' ? adj.replace(/ый$/, 'ое') : g === 'pl' ? adj.replace(/ый$/, 'ые') : adj);
+const LINK = { stretch: 'растяжкой', spiral: 'спиралью, в рамке', bridge: 'пунктирным мостиком' };
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function layerPhrase(l) {
+  switch (l.kind) {
+    case 'acc': return `с ${ADJ_F_INS[l.root]} вкладкой`;
+    case 'spk': return l.tone === 'blk' ? 'с чёрными вкраплениями' : `с ${ADJ_PL_INS[l.root]} вкраплениями`;
+    case 'bnd': return l.from.root === 'vio' ? 'с полосой от холодного к тёплому' : `с полосой от ${ADJ_F_INS[l.from.root]} к ${ADJ_F_INS[l.to.root]}`;
+    case 'halo': return l.tone === 'wht' ? 'в белом ореоле' : 'в чёрном ореоле';
+    case 'rim': return { drk: 'в тёмной кайме', lgt: 'в тонкой светлой кайме', dbl: 'в двойной тёмной кайме' }[l.type];
+    default: return '';
+  }
+}
+
+function wordLook(w, row, mod, spec) {
+  const tone = CLD[row][STRENGTH[mod]] + ' ' + ADJ_N[w.body.root];
+  if (spec === 'cte') return { head: `${tone} пятно без очертания`, layers: w.layers.map(layerPhrase) };
+  if (spec === 'csv') return { head: `очертание-${SIL_NOUN[w.sil]}, проведённое ${CLD[row][STRENGTH[mod]].replace(/ое$/, 'ым')} ${ADJ_INS_N[w.body.root]}`, layers: [] };
+  return { head: `${tone} поле-${SIL_NOUN[w.sil]}`, layers: w.layers.map(layerPhrase) };
+}
+
+export function describeField(fd) {
+  if (fd.gap) return 'пустое очертание серым пунктиром';
+  if (fd.swatch) return `малый ${ADJ_N[fd.swatch].replace(/ое$/, 'ый')} прямоугольник в белой рамке — образчик`;
+  if (fd.carrier) return `белая рамка с надписью «${fd.carrier.text}» и ${fd.carrier.label === 'place' ? 'зелёным' : 'синим'} ярлыком`;
+  if (fd.unknown) return 'неизвестное слово';
+  const { head, layers } = wordLook(fd.word, fd.row, fd.mod, fd.spec);
+  const first = [SIZE[fd.def], head, layers[0]].filter(Boolean).join(' ');
+  const parts = [first, ...layers.slice(1)];
+  (fd.fused || []).forEach((p, i) => {
+    const seam = fd.seams && fd.seams[i] ? ` (на шве — оранжевое «${lemma(lookup(fd.seams[i]))}»)` : '';
+    parts.push(`сросшееся с ${ADJ_INS_N[p.word.body.root]} полем-${SIL_NOUN[p.word.sil]}${p.word.layers[0] ? ' ' + layerPhrase(p.word.layers[0]) : ''}${seam}`);
+  });
+  if (fd.category === 'red' && fd.spec !== 'cte') parts.push(EDGE[fd.aspect] || 'с ровной кромкой');
+  if (fd.num !== 'sg') parts.push([NUM[fd.num], fd.sep && SEP[fd.sep], fd.sim && fd.sep !== 'fused' ? SIM[fd.sim] : ''].filter(Boolean).join(', '));
+  if (PERSON[fd.person]) parts.push(PERSON[fd.person]);
+  if (EVID[fd.evid]) parts.push(EVID[fd.evid]);
+  if (EXT[fd.ext]) parts.push(EXT[fd.ext]);
+  if (fd.negHalo) parts.push('в чёрном ореоле');
+  if (fd.tense) parts.push('поперёк — ' + (fd.tense.remote ? 'широкая ' : '') + TENSE[fd.tense.step]);
+  return parts.filter(Boolean).join(', ');
+}
+
+export function describe(r) {
+  const byId = new Map(r.fields.map((f) => [f.id, f]));
+  const linkTo = new Map(r.links.map((l) => [l.to, l]));
+  const out = [];
+  r.lines.forEach((ln, i) => {
+    const sentences = [];
+    ln.cores.forEach((cid, k) => {
+      const core = byId.get(cid);
+      sentences.push((k ? 'Рядом, за вертикальным швом, — ' : 'Посредине — ') + describeField(core) + '.');
+      const ops = r.operators.filter((o) => o.over === cid);
+      for (const o of ops) sentences.push(`Над ним — ${agree(o.achro ? o.achro.name : 'серый', OP_GENDER[o.illoc])} ${OP_SHAPE[o.illoc]} с линейкой.`);
+      const visit = (pid, depth) => {
+        for (const f of r.fields.filter((x) => x.parent === pid)) {
+          const l = linkTo.get(f.id);
+          const how = l.twoWay ? 'двусторонней растяжкой' : l.reverse ? 'обращённой растяжкой' : LINK[l.type] || 'растяжкой';
+          const parent = byId.get(pid);
+          const where = depth === 1 ? cap(SIDE[f.role]) : `От поля «${parent.word ? lemma(parent.word) : parent.carrier ? parent.carrier.text : '…'}» ${SIDE[f.role]}`;
+          const rel = l.relWord ? `, на связке — оранжевое «${lemma(l.relWord)}»` : '';
+          sentences.push(`${where}, ${how}${rel}, — ${describeField(f)}.`);
+          visit(f.id, depth + 1);
+        }
+      };
+      visit(cid, 1);
+    });
+    if (ln.expr) sentences.push(`У правого конца строки — пурпурная метка-${SIL_NOUN[ln.expr.word.sil]}.`);
+    out.push(sentences.join(' '));
+    if (ln.seamAfter) out.push(ln.seamAfter.word ? `Шов; на шве — оранжевое «${lemma(ln.seamAfter.word)}».` : 'Шов.');
+  });
+  return out.join('\n');
+}
