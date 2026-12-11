@@ -145,6 +145,54 @@ export const SAMPLES = [
     "translation": ""
   },
   {
+    "id": "ex22",
+    "title": "Прямая речь: «Человек сказал: „Птица летит“",
+    "text": "speak.pf.pst { ag: man.def ; pt: @say(fly.ipf.now { ag: bird }) }",
+    "translation": "Человек сказал: «Птица летит». С простой рамкой `@(…)` было бы: человек сказал, что птица летит."
+  },
+  {
+    "id": "ex23",
+    "title": "Мысль: «Я подумал: вот-вот пойдёт дождь",
+    "text": "think.pf.pst { ag: i ; pt: @think(be.fut { ag: rain ; circ: imminent }) }",
+    "translation": "Я подумал: «Вот-вот пойдёт дождь»."
+  },
+  {
+    "id": "ex24a",
+    "title": "Фаза: «Звезда мерцала» — «Сверкнула молния",
+    "text": "fire.ipf.fluc.pst { ag: star.def }",
+    "translation": "Звезда мерцала."
+  },
+  {
+    "id": "ex24b",
+    "title": "Фаза: «Звезда мерцала» — «Сверкнула молния",
+    "text": "be.pf.punc.pst { ag: lightning }",
+    "translation": "Сверкнула молния."
+  },
+  {
+    "id": "ex25a",
+    "title": "Сравнение и видовые наречия: «Птица больше рыбы» — «Дерево снова выросло больше прежнего",
+    "text": "big.now { ag: bird ; circ[more]: fish }",
+    "translation": "Птица больше рыбы."
+  },
+  {
+    "id": "ex25b",
+    "title": "Сравнение и видовые наречия: «Птица больше рыбы» — «Дерево снова выросло больше прежнего",
+    "text": "grow.pf.pst { ag: tree.def ; circ: again ; mod: big { circ[more]: before } }",
+    "translation": "Дерево снова выросло, больше прежнего."
+  },
+  {
+    "id": "ex26a",
+    "title": "Вставка и пример: «Птица — я видел — летит»; «Животные, например лисы, бегают",
+    "text": "fly.ipf.now { ag: bird ; mod: @aside(see.pf.pst { ag: i }) }",
+    "translation": "Птица"
+  },
+  {
+    "id": "ex26b",
+    "title": "Вставка и пример: «Птица — я видел — летит»; «Животные, например лисы, бегают",
+    "text": "run.hab.now { ag: animal.pl.gen { rel: @eg(fox.pl) } }",
+    "translation": "я видел"
+  },
+  {
     "id": "forest-morning",
     "title": "Утро в лесу",
     "text": "⟦tune⟧\nrise.pf.pst { ag: sun.def ; mod: slow ; circ[over]: forest.def { mod: old } }\n/\nbegin.pf.pst { ag: bird.pl.def ; pt: @(sing.ipf { pt: song.pl { mod: own ; mod: morning } }) }\n/\nrun.pf.pst { ag: fox.def { mod: small } ; circ[from]: burrow.def }\n| stop.pf.pst { ag: fox.tr }\n/\nhear.pf.pst { ag: fox.tr ; pt: rustle }\n/\nfear.pf.pst { ag: fox.tr }\n⟨but⟩\nsee.pf.pst { ag: fox.tr ; circ: then ; pt: @(be.ipf.now { ag: thing.tr ; pt: leaf { mod: quality ; rel: @(fall.ipf) } }) }\n/\nsigh.pf.pst { ag: fox.tr ; mod: relief }\n| run.ipf.pst { ag: fox.tr ; circ: then ; circ[purpose]: @(search.ipf { pt: food }) }",

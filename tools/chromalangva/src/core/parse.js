@@ -1,7 +1,8 @@
 // Разбор записи высказывания Хромалангвы 2.1 (§6.2). Рекурсивный спуск, ошибки с позицией.
 export const TAGS = {
   row: ['abs', 'neu', 'con'], mod: ['re', 'pot', 'opt', 'dub', 'irr'],
-  tense: ['pst', 'now', 'fut', 'pst+', 'fut+'], aspect: ['pf', 'ipf', 'hab', 'iter', 'prog'],
+  tense: ['pst', 'now', 'fut', 'pst+', 'fut+'], aspect: ['pf', 'ipf', 'hab', 'prog'],
+  phase: ['punc', 'iter', 'intm', 'freq', 'fluc'],
   num: ['sg', 'du', 'pc', 'pl'], def: ['def', 'ind', 'gen', 'tr'],
   person: ['p1', 'p2', 'p3', 'incl', 'excl'], evid: ['dir', 'rep', 'inf', 'prsm'],
   neg: ['neg'], voice: ['pass', 'rcp'],
@@ -9,7 +10,9 @@ export const TAGS = {
   spec: ['bsc', 'cte', 'csv'], ext: ['whole', 'part', 'onset', 'coda', 'waxing', 'waning'],
 };
 // Канонический порядок категорий в записи и глоссе
-export const CAT_ORDER = ['num', 'sep', 'sim', 'def', 'person', 'row', 'spec', 'aspect', 'ext', 'mod', 'tense', 'evid', 'neg', 'voice'];
+export const CAT_ORDER = ['num', 'sep', 'sim', 'def', 'person', 'row', 'spec', 'aspect', 'phase', 'ext', 'mod', 'tense', 'evid', 'neg', 'voice'];
+// Регистры речи (2.2): рамка вложения
+export const REGISTERS = ['say', 'think', 'aside', 'eg'];
 export const TAG2CAT = {};
 for (const [c, ts] of Object.entries(TAGS)) for (const t of ts) TAG2CAT[t] = c;
 export const ROLES = ['ag', 'pt', 'mod', 'circ', 'rel', 'caus'];
@@ -106,10 +109,16 @@ export function parse(src) {
       if (eat('[')) { rel = ident(); need(']'); }
       need(':');
       let link = 'stretch';
-      if (eat('@')) link = 'spiral'; else if (eat('…')) link = 'bridge';
+      let register = null;
+      if (eat('@')) {
+        link = 'spiral';
+        const mr = /^(say|think|aside|eg)(?=\()/.exec(src.slice(i));
+        if (mr) { register = mr[1]; i += mr[0].length; }
+      } else if (eat('…')) link = 'bridge';
+      if (register && !peek('(')) throw new ParseError('после регистра ожидалась «(»', i);
       let item;
       if (peek('(')) { i++; item = clause(); need(')'); item.embedded = true; } else item = field();
-      out.push({ role, rel, link, item });
+      out.push({ role, rel, link, register, item });
       if (eat(';')) continue;
       need('}');
       return out;
@@ -171,6 +180,8 @@ export function check(tree, lookup) {
       if (!lookup(id)) probs.push('нет слова: ' + id);
     const r = bodyRoot(f);
     if (f.gram.aspect && r && r !== 'red') probs.push(`вид у не-процесса: ${l.id || l.kind}`);
+    if (f.gram.phase && r && r !== 'red') probs.push(`фаза у не-процесса: ${l.id || l.kind}`);
+    if (f.gram.spec === 'cte' && f.gram.phase) probs.push(`фаза у сути: ${l.id}`);
     if (f.gram.tense && !isCore) probs.push(`время не у ядра: ${l.id}`);
     if (f.gram.neg && !isCore) probs.push(`отрицание сказуемого не у ядра: ${l.id}`);
     if (f.gram.voice && !isCore) probs.push(`залог не у ядра: ${l.id}`);

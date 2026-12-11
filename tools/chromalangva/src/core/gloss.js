@@ -5,7 +5,8 @@ export const TAG_GLOSS = {
   abs: 'ОТВЛ', neu: 'СРЕД', con: 'ВЕЩ',
   re: 'РЕАЛ', pot: 'ПОТ', opt: 'ОПТ', dub: 'ДУБ', irr: 'ИРР',
   pst: 'ПРОШ', now: 'НАСТ', fut: 'БУД', 'pst+': 'ПРОШ+', 'fut+': 'БУД+',
-  pf: 'ПФ', ipf: 'ИПФ', hab: 'ХАБ', iter: 'ИТЕР', prog: 'ПРОГ',
+  pf: 'ПФ', ipf: 'ИПФ', hab: 'ХАБ', prog: 'ПРОГ',
+  punc: 'МГНОВ', iter: 'ПОВТ', intm: 'ПЕРЕРЫВ', freq: 'ЧАСТ', fluc: 'КОЛЕБ',
   sg: 'ЕД', du: 'ДВ', pc: 'ПАУК', pl: 'МН',
   apart: 'РАЗД', joint: 'СОЕД', fused: 'СЛИТ', same: 'СХОД', diff: 'РАЗН', fuzzy: 'РАЗМ',
   def: 'ОПРЕД', ind: 'НЕОПР', gen: 'ОБОБЩ', tr: 'СЛЕД',
@@ -20,6 +21,7 @@ export const ROLE_GLOSS = { ag: 'АГ', pt: 'ПАЦ', mod: 'МОД', circ: 'ОБ
 export const ILLOC_GLOSS = { asr: '', ver: 'ВОПР', dir: 'ПОВЕЛ', dec: 'ОБЪЯВ', adm: 'ПРЕДОСТ' };
 export const GRADE_GLOSS = { W1: 'НЕСОМН', W2: 'ВЕРОЯТНО', W3: 'ВОЗМОЖНО', G2: 'СЛАБО', G1: '', G3: 'НЕИЗВ', B3: 'СКОРЕЕ-НЕТ', B2: 'ЧАСТ-ОТРИЦ', B1: 'ОТРИЦ' };
 export const CARRIER_GLOSS = { being: 'ЛИЦО', thing: 'ВЕЩЬ', place: 'МЕСТО' };
+export const REGISTER_GLOSS = { say: 'РЕЧЬ', think: 'МЫСЛЬ', aside: 'ВСТАВКА', eg: 'ПРИМЕР' };
 export const PRON_GLOSS = { i: 'я', you: 'ты', we: 'мы', wex: 'мы-ЭКСКЛ' };
 export const ROOT_GENITIVE = { red: 'красного', orn: 'оранжевого', yel: 'жёлтого', grn: 'зелёного', cyn: 'бирюзового', blu: 'синего', vio: 'фиолетового', mag: 'пурпурного' };
 
@@ -49,7 +51,7 @@ function tagGloss(gram, skip = {}) {
 function depsGloss(list, lookup) {
   if (!list || !list.length) return '';
   return ' {' + list.map((d) => {
-    const link = d.link === 'spiral' ? '@' : d.link === 'bridge' ? '…' : '';
+    const link = d.link === 'spiral' ? (d.register ? REGISTER_GLOSS[d.register] : '@') : d.link === 'bridge' ? '…' : '';
     const item = d.item.type === 'clause' ? '(' + clauseGloss(d.item, lookup) + ')' : fieldGloss(d.item, lookup);
     return ROLE_GLOSS[d.role] + (d.rel ? `[${lemma(lookup(d.rel))}]` : '') + ': ' + link + item;
   }).join('; ') + '}';
@@ -85,7 +87,8 @@ export function gloss(t, lookup) {
 // ── Подстрочник: роли и признаки словами ──
 const ROLE_WORD = { ag: 'кто', pt: 'кого, что', mod: 'какой, как', circ: 'где, когда', rel: 'который', caus: 'что вызвано' };
 const TAG_WORD = {
-  pf: 'совершенное', ipf: 'длящееся', hab: 'обычное', iter: 'многократное', prog: 'нарастающее',
+  pf: 'совершенное', ipf: 'длящееся', hab: 'обычное', prog: 'нарастающее',
+  punc: 'мгновенно', iter: 'повторно', intm: 'с перерывами', freq: 'то и дело', fluc: 'колеблясь',
   pst: 'прошлое', now: 'сейчас', fut: 'будущее', 'pst+': 'давно', 'fut+': 'нескоро',
   pot: 'возможно', opt: 'желательно', dub: 'сомнительно', irr: 'нереально',
   du: 'двое', pc: 'несколько', pl: 'много', apart: 'раздельные', joint: 'соединённые', fused: 'слитые', same: 'сходные', diff: 'разные', fuzzy: 'без порядка',
@@ -106,7 +109,8 @@ function depsLine(list, lookup, depth) {
   const pad = '  '.repeat(depth);
   return (list || []).map((d) => {
     const rel = d.rel ? ` [${lemma(lookup(d.rel))}]` : '';
-    if (d.item.type === 'clause') return `${pad}${ROLE_WORD[d.role]}${rel}: —\n` + clauseLines(d.item, lookup, depth + 1);
+    const reg = d.register ? ' (' + { say: 'прямая речь', think: 'мысль', aside: 'вставка', eg: 'пример' }[d.register] + ')' : '';
+    if (d.item.type === 'clause') return `${pad}${ROLE_WORD[d.role]}${rel}${reg}: —\n` + clauseLines(d.item, lookup, depth + 1);
     return `${pad}${ROLE_WORD[d.role]}${rel}: ${fieldLine(d.item, lookup)}\n` + depsLine(d.item.deps, lookup, depth + 1);
   }).join('');
 }

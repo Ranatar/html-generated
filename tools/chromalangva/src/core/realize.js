@@ -70,7 +70,7 @@ export function realize(tree) {
       }
     }
     Object.assign(out, {
-      aspect: g.aspect || null,
+      aspect: g.aspect || null, phase: g.phase || null,
       num: g.num || 'sg', sep: g.sep || (g.num && g.num !== 'sg' ? 'apart' : null), sim: g.sim || (g.num && g.num !== 'sg' ? 'same' : null),
       size: SIZE[g.def || 'ind'], def: g.def || 'ind',
       person: g.person || 'p3', evid: g.evid || 'dir',
@@ -88,7 +88,8 @@ export function realize(tree) {
     const sub = { line: ctx.line, clause: ctx.clause, role: d.role, parent: head.id, depth: ctx.depth + 1, index: k };
     if (d.item.type === 'clause') target = addClause(d.item, { ...sub, embedded: true });
     else target = addField(d.item, sub);
-    links.push({ from: head.id, to: target.id, role: d.role, rel: d.rel, relWord: d.rel ? lookup(d.rel) : null, type: d.link, reverse: head.voice === 'pass', twoWay: head.voice === 'rcp' && d.role === 'ag' });
+    links.push({ from: head.id, to: target.id, role: d.role, rel: d.rel, relWord: d.rel ? lookup(d.rel) : null, type: d.link, register: d.register || null, reverse: head.voice === 'pass', twoWay: head.voice === 'rcp' && d.role === 'ag' });
+    if (d.register) target.register = d.register;
   }
 
   function addClause(c, ctx) {

@@ -15,10 +15,20 @@ const CLD = {
 };
 const STRENGTH = { re: 'strong', pot: 'strong', opt: 'mid', dub: 'weak', irr: 'weak' };
 const SIZE = { def: 'большое', ind: '', gen: 'малое', tr: 'крохотное' };
-const EDGE = { pf: 'с резкой кромкой', ipf: 'с туманной кромкой', hab: 'с эхом колец вокруг', iter: 'с пунктирной кромкой', prog: 'с нарастающей кромкой' };
+const EDGE = { pf: 'с резкой кромкой', ipf: 'с туманной кромкой', hab: 'с эхом колец вокруг', prog: 'с нарастающей кромкой' };
+const PHASE = { punc: 'кромка вспыхивает лучами', iter: 'кромка ровным пунктиром', intm: 'кромка неровным пунктиром', freq: 'кромка частой точкой', fluc: 'кромка волнистая' };
+const REGISTER_FRAME = { say: 'в рамке-реплике с хвостиком к говорящему', think: 'в волнистой рамке мысли', aside: 'в скобках-дугах', eg: 'в пунктирной рамке примера' };
 const NUM = { du: 'в две доли', pc: 'в несколько долей', pl: 'мозаикой' };
 const SEP = { apart: 'с зазорами', joint: 'из касающихся ячеек', fused: 'слитым зерном' };
 const SIM = { same: 'одинаковых', diff: 'разных', fuzzy: 'неправильных' };
+const say = (w) => lemma(w).replace(/\./g, ' ');
+function texture(fd) {
+  if (fd.num === 'sg') return '';
+  if (fd.sep === 'fused') return NUM[fd.num] + ', слитым зерном';
+  const cells = { du: 'доли', pc: 'доли', pl: 'ячеек' }[fd.num];
+  const base = fd.num === 'pl' ? `мозаикой из ${SIM[fd.sim]} ${fd.sep === 'joint' ? 'касающихся ' : ''}ячеек` : `${NUM[fd.num]}, ${fd.sim === 'same' ? 'равные' : fd.sim === 'diff' ? 'разные' : 'неправильные'}${fd.sep === 'joint' ? ', касающиеся' : ''}`;
+  return base + (fd.sep === 'apart' ? ', с зазорами' : '') + (cells ? '' : '');
+}
 const PERSON = { p1: 'сгущённое к середине', p2: 'сгущённое к краю листа', incl: 'сгущённое к середине и к краю', excl: 'с несколькими сгустками' };
 const EVID = { rep: 'в просветах', inf: 'с переливом по краю', prsm: 'под молочной вуалью' };
 const EXT = { part: 'срезанное с обеих сторон', onset: 'срезанное справа', coda: 'срезанное слева', waxing: 'проступающее слева направо', waning: 'тающее к правому краю' };
@@ -57,11 +67,11 @@ export function describeField(fd) {
   const first = [SIZE[fd.def], head, layers[0]].filter(Boolean).join(' ');
   const parts = [first, ...layers.slice(1)];
   (fd.fused || []).forEach((p, i) => {
-    const seam = fd.seams && fd.seams[i] ? ` (на шве — оранжевое «${lemma(lookup(fd.seams[i]))}»)` : '';
+    const seam = fd.seams && fd.seams[i] ? ` (на шве — оранжевое «${say(lookup(fd.seams[i]))}»)` : '';
     parts.push(`сросшееся с ${ADJ_INS_N[p.word.body.root]} полем-${SIL_NOUN[p.word.sil]}${p.word.layers[0] ? ' ' + layerPhrase(p.word.layers[0]) : ''}${seam}`);
   });
-  if (fd.category === 'red' && fd.spec !== 'cte') parts.push(EDGE[fd.aspect] || 'с ровной кромкой');
-  if (fd.num !== 'sg') parts.push([NUM[fd.num], fd.sep && SEP[fd.sep], fd.sim && fd.sep !== 'fused' ? SIM[fd.sim] : ''].filter(Boolean).join(', '));
+  if (fd.category === 'red' && fd.spec !== 'cte') { parts.push(EDGE[fd.aspect] || 'с ровной кромкой'); if (fd.phase) parts.push(PHASE[fd.phase]); }
+  if (fd.num !== 'sg') parts.push(texture(fd));
   if (PERSON[fd.person]) parts.push(PERSON[fd.person]);
   if (EVID[fd.evid]) parts.push(EVID[fd.evid]);
   if (EXT[fd.ext]) parts.push(EXT[fd.ext]);
@@ -84,10 +94,10 @@ export function describe(r) {
       const visit = (pid, depth) => {
         for (const f of r.fields.filter((x) => x.parent === pid)) {
           const l = linkTo.get(f.id);
-          const how = l.twoWay ? 'двусторонней растяжкой' : l.reverse ? 'обращённой растяжкой' : LINK[l.type] || 'растяжкой';
+          const how = l.twoWay ? 'двусторонней растяжкой' : l.reverse ? 'обращённой растяжкой' : l.register ? 'спиралью, ' + REGISTER_FRAME[l.register] : LINK[l.type] || 'растяжкой';
           const parent = byId.get(pid);
           const where = depth === 1 ? cap(SIDE[f.role]) : `От поля «${parent.word ? lemma(parent.word) : parent.carrier ? parent.carrier.text : '…'}» ${SIDE[f.role]}`;
-          const rel = l.relWord ? `, на связке — оранжевое «${lemma(l.relWord)}»` : '';
+          const rel = l.relWord ? `, на связке — оранжевое «${say(l.relWord)}»` : '';
           sentences.push(`${where}, ${how}${rel}, — ${describeField(f)}.`);
           visit(f.id, depth + 1);
         }
@@ -96,7 +106,7 @@ export function describe(r) {
     });
     if (ln.expr) sentences.push(`У правого конца строки — пурпурная метка-${SIL_NOUN[ln.expr.word.sil]}.`);
     out.push(sentences.join(' '));
-    if (ln.seamAfter) out.push(ln.seamAfter.word ? `Шов; на шве — оранжевое «${lemma(ln.seamAfter.word)}».` : 'Шов.');
+    if (ln.seamAfter) out.push(ln.seamAfter.word ? `Шов; на шве — оранжевое «${say(ln.seamAfter.word)}».` : 'Шов.');
   });
   return out.join('\n');
 }

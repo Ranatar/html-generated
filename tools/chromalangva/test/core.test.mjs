@@ -11,7 +11,7 @@ import { TAGS, ROLES, GRADES } from '../src/core/parse.js';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('образцы §9 разбираются и проходят проверку', () => {
-  assert.equal(SAMPLES.length, 25);
+  assert.equal(SAMPLES.length, 33);
   for (const s of SAMPLES) {
     const r = processText(s.text);
     assert.deepEqual(r.errors, [], s.id);
@@ -28,6 +28,10 @@ test('глоссы образцов', () => {
   assert.equal(g('ex17b'), 'ПОВЕЛ·ОТРИЦ бояться {АГ: ты}');
   assert.equal(g('ex20'), 'жить-ИПФ-ПРОШ {АГ: ‹Витгенштейн›ЛИЦО; ОБСТ[в]: ‹Вена›МЕСТО}');
   assert.equal(g('ex21'), 'строить-ПФ-ПРОШ {АГ: человек-ОПРЕД; ПАЦ: дом-здание&[из]камень-ОПРЕД}');
+  assert.equal(g('ex22'), 'говорить-ПФ-ПРОШ {АГ: человек-ОПРЕД; ПАЦ: РЕЧЬ(лететь-ИПФ-НАСТ {АГ: птица})}');
+  assert.equal(g('ex24a'), 'огонь-ИПФ-КОЛЕБ-ПРОШ {АГ: звезда-ОПРЕД}');
+  assert.equal(g('ex25a'), 'большой-НАСТ {АГ: птица; ОБСТ[больше.чем]: рыба}');
+  assert.equal(g('ex26b'), 'бежать-ХАБ-НАСТ {АГ: животное-МН-ОБОБЩ {ОПР: ПРИМЕР(лиса-МН)}}');
 });
 
 test('образцы спецификации согласованы с ядром', () => {
@@ -39,6 +43,7 @@ test('отрицательные случаи отвергаются', () => {
     'fly.ipf { ag: bird.ipf }', 'fly { ag: bird.pst }', 'big.p1', 'fly { xx: bird }', 'fly { ag: bird ',
     'see { circ[bird]: forest }', 'fly.ipf.ipf', 'see { pt: tree.apart }', 'fly.ipf.cte', 'love.rcp { ag: friend }',
     'fly { ag: bird } ‹big›', 'see { pt: house&[bird]stone }', 'W2 ? fly', 'live { ag: "X"@city }', 'flyy { ag: bird }',
+    'fly { ag: bird.iter }', 'fly.punc.cte', 'speak { pt: @say fly }', 'speak { pt: @shout(fly) }', 'fly.iter.iter',
   ];
   for (const s of bad) {
     const r = processText(s);
@@ -78,12 +83,12 @@ function randomText(r) {
   const rels = ALL.filter((w) => w.body.root === 'orn').map((w) => w.id);
   const mags = ALL.filter((w) => w.body.root === 'mag').map((w) => w.id);
   const tagsFor = (core) => {
-    const cats = ['num', 'def', 'row', 'mod', 'evid', 'spec', 'ext'].concat(core ? ['aspect', 'tense', 'neg'] : []);
+    const cats = ['num', 'def', 'row', 'mod', 'evid', 'spec', 'ext'].concat(core ? ['aspect', 'phase', 'tense', 'neg'] : []);
     let s = '';
     const chosen = {};
     for (const c of cats) if (r() < 0.3) chosen[c] = pick(r, TAGS[c]);
     if (chosen.num && chosen.num !== 'sg') { if (r() < 0.5) chosen.sep = pick(r, TAGS.sep); if (r() < 0.5) chosen.sim = pick(r, TAGS.sim); }
-    for (const c of ['num', 'sep', 'sim', 'def', 'person', 'row', 'spec', 'aspect', 'ext', 'mod', 'tense', 'evid', 'neg', 'voice']) if (chosen[c]) s += '.' + chosen[c];
+    for (const c of ['num', 'sep', 'sim', 'def', 'person', 'row', 'spec', 'aspect', 'phase', 'ext', 'mod', 'tense', 'evid', 'neg', 'voice']) if (chosen[c]) s += '.' + chosen[c];
     return s;
   };
   const item = (depth) => {
@@ -91,7 +96,7 @@ function randomText(r) {
     if (k < 0.08) return `"Имя${Math.floor(r() * 9)}"@${pick(r, ['being', 'thing', 'place'])}`;
     if (k < 0.12) return '=' + pick(r, ['red', 'orn', 'yel', 'grn', 'cyn', 'blu', 'vio', 'mag']);
     if (k < 0.18) return pick(r, nouns) + '&' + (r() < 0.5 ? `[${pick(r, rels)}]` : '') + pick(r, nouns);
-    if (k < 0.24 && depth < 2) return '@(' + clause(depth + 1) + ')';
+    if (k < 0.24 && depth < 2) return '@' + (r() < 0.4 ? pick(r, ['say', 'think', 'aside', 'eg']) : '') + '(' + clause(depth + 1) + ')';
     if (k < 0.28) return pick(r, ['i', 'you', 'we', 'wex']);
     return pick(r, words) + (r() < 0.1 ? '+' + pick(r, ['abstr', 'dim', 'ant']) : '') + tagsFor(false) + (depth < 2 && r() < 0.2 ? deps(depth + 1) : '');
   };

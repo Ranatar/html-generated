@@ -26,7 +26,7 @@ function lex(l) {
 function deps(list) {
   if (!list || !list.length) return '';
   return ' { ' + list.map((d) => {
-    const link = d.link === 'spiral' ? '@' : d.link === 'bridge' ? '…' : '';
+    const link = d.link === 'spiral' ? '@' + (d.register || '') : d.link === 'bridge' ? '…' : '';
     const item = d.item.type === 'clause' ? '(' + clause(d.item) + ')' : field(d.item);
     return d.role + (d.rel ? `[${d.rel}]` : '') + ': ' + link + item;
   }).join(' ; ') + ' }';

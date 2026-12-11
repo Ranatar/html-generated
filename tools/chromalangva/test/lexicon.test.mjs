@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL, lookup, validate, canon, specMerges, RULES, evalExpr } from '../src/core/lexicon.js';
 
-test('словарь: 138 статей, проверка чиста', () => {
-  assert.equal(ALL.length, 138);
+test('словарь: 148 статей, проверка чиста', () => {
+  assert.equal(ALL.length, 148);
   assert.deepEqual(validate(), []);
 });
 
@@ -14,6 +14,8 @@ test('правила словообразования', () => {
   assert.equal(lookup('walking').row, 'abs');
   assert.equal(canon(lookup('enemy')), 'blu^3.col +acc:mag +spk:blk');
   assert.equal(canon(RULES.DIM(evalExpr('house'))), 'grn.rct +rim:lgt');
+  assert.equal(canon(lookup('less')), 'orn^3.col +acc:yel +spk:blk');
+  assert.equal(canon(lookup('never')), 'vio.cir +bnd:vio^2>vio^3 +spk:blk');
 });
 
 test('сращения', () => {
