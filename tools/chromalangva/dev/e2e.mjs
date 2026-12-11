@@ -152,6 +152,15 @@ for (const [view, theme, name] of [['h', 'night', 'ribbon-h'], ['v', 'night', 'r
 check(await p2.evaluate(() => document.body.dataset.theme === 'ink'), 'скоропись тушью включается');
 await p2.selectOption('#viewSel', 'sheet');
 await p2.selectOption('#themeSel', 'night');
+// 13б. грамматика: теория с живыми примерами, щелчок открывает пример на холсте
+await p2.click('.tabs button[data-mode="grammar"]');
+await p2.waitForTimeout(300);
+check((await p2.locator('#grammar .gcard').count()) >= 60 && (await p2.locator('#grammar .scard canvas').count()) >= 15, 'грамматика: образчики всех категорий и листы синтаксиса');
+check((await p2.locator('#grammar .bad').count()) >= 5, 'грамматика: запреты с замечаниями проверки');
+await p2.screenshot({ path: path.join(out, 'mode-grammar.png'), fullPage: false });
+await p2.locator('#grammar .gcard', { hasText: 'pst+' }).first().click();
+await p2.waitForTimeout(200);
+check(await p2.evaluate(() => decodeURIComponent(location.hash).includes('go.pst+')), 'грамматика: пример открывается на холсте');
 // 14. диалекты: подстрочник у всех вариантов тот же
 await p2.click('.tabs button[data-mode="dialects"]');
 const changed = await p2.locator('#dialects .v-n').count();

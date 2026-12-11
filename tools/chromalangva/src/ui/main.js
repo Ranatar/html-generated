@@ -10,6 +10,7 @@ import { createPassport } from './passport.js';
 import { SAMPLES } from '../data/texts.js';
 import { renderDict, renderDeriv, renderSamples, renderNeutral, renderEyes } from './modes.js';
 import { renderDialects, renderRiddles } from './modes2.js';
+import { renderGrammar } from './grammar.js';
 import { exportPng, schemaSvg, exportWebm } from './export.js';
 import { solvesDraw } from '../core/riddles.js';
 import { isLight } from '../render/canvas/field.js';
@@ -178,7 +179,7 @@ function boot() {
 
   // ── режимы ──
   let mode = 'canvas';
-  const MODE_EL = { canvas: 'canvas', dict: 'dict', deriv: 'deriv', samples: 'samplesMode', neutral: 'neutral', eyes: 'eyes', dialects: 'dialects', riddles: 'riddles' };
+  const MODE_EL = { canvas: 'canvas', grammar: 'grammar', dict: 'dict', deriv: 'deriv', samples: 'samplesMode', neutral: 'neutral', eyes: 'eyes', dialects: 'dialects', riddles: 'riddles' };
   let riddle = null;
   const mctx = (extra = {}) => ({
     text: state.text, ...extra,
@@ -193,6 +194,7 @@ function boot() {
     for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', String(b.dataset.mode === m));
     for (const [k, id] of Object.entries(MODE_EL)) $(id).hidden = k !== m;
     const c = mctx(extra);
+    if (m === 'grammar') renderGrammar($('grammar'), c);
     if (m === 'dict') renderDict($('dict'), c);
     if (m === 'deriv') renderDeriv($('deriv'), c);
     if (m === 'samples') renderSamples($('samplesMode'), c);

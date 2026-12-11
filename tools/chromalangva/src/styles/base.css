@@ -154,3 +154,23 @@ table.flip tr.changed td { background: var(--accent-bg); }
 .verdict.right { color: #6ac08a; } .verdict.wrong { color: #e07a6a; }
 .riddle-bar { padding: 6px 12px; background: var(--accent-bg); border-bottom: 1px solid var(--line); font-size: 13.5px; display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .riddle-bar.solved { background: #23412e; color: #e8f5ea; }
+
+/* Грамматика */
+.grammar h3 { margin-top: 26px; font-size: 17px; color: var(--ink); }
+.grammar > h2 { margin-top: 34px; }
+.grammar h3 .small { font-weight: normal; margin-left: 6px; }
+.gtoc { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 14px; font-size: 13px; }
+.gtoc a { color: var(--accent, #d9b45a); text-decoration: none; }
+.gtoc a:hover { text-decoration: underline; }
+.gsum { border-collapse: collapse; font-size: 13px; margin: 6px 0 10px; }
+.gsum td, .gsum th { border-bottom: 1px solid var(--line); padding: 3px 10px 3px 0; text-align: left; vertical-align: top; }
+.ggrid { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; margin: 6px 0 4px; }
+.gcard { width: 150px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--ink); cursor: pointer; font: inherit; text-align: center; }
+.gcard:hover { border-color: var(--accent, #d9b45a); }
+.gcard code { font-size: 11px; color: var(--dim); word-break: break-all; }
+.gcard b { font-size: 13px; }
+.gcard i { font-size: 13px; }
+.gcard small { font-size: 10px; color: var(--dim); word-break: break-all; }
+.ladder .arrow { align-self: center; color: var(--dim); font-size: 20px; }
+.grammar .bad { color: #e0705a; }
+body.theme-engraving .grammar .bad { color: #8a1c12; }

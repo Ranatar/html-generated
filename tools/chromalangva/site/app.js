@@ -7287,6 +7287,472 @@ ${x.b}`, true);
     host.append(box);
   }
 
+  // src/data/grammar.js
+  var FIELD_PART = [
+    {
+      id: "category",
+      title: "Категория слова",
+      spec: "§1.3, §3.1",
+      channel: "тон тела — корень",
+      where: "у всех полей",
+      text: "Тон тела говорит, к какому роду понятий принадлежит слово. Восемь корней — восемь категорий. Внутри категории слова различает силуэт и слои (вкладка, вкрапления, полосы).",
+      values: [
+        { field: "run", label: "процесс", note: "бежать" },
+        { field: "in", label: "отношение", note: "в" },
+        { field: "big", label: "качество", note: "большой" },
+        { field: "forest", label: "место", note: "лес" },
+        { field: "word", label: "коммуникация", note: "слово" },
+        { field: "bird", label: "сущность", note: "птица" },
+        { field: "morning", label: "время", note: "утро" },
+        { field: "joy", label: "аффект", note: "радость" }
+      ]
+    },
+    {
+      id: "row",
+      title: "Абстрактность",
+      spec: "§3.2",
+      channel: "светлота тела — строка",
+      where: "у всех",
+      text: "Светлота тела — насколько слово отвлечено от вещи. Чем светлее, тем отвлечённее. У слова есть строка по умолчанию, высказывание может её сдвинуть: «мысль о птице» светлее, «вот эта птица в руке» темнее. Это грамматика употребления, а не новое слово.",
+      values: [
+        { field: "bird.abs", label: "abs · отвлечённое", note: "птица как понятие" },
+        { field: "bird.neu", label: "neu · обычное", note: "птица" },
+        { field: "bird.con", label: "con · вещественное", note: "вот она, осязаемая" }
+      ]
+    },
+    {
+      id: "mod",
+      title: "Модальность",
+      spec: "§3.3",
+      channel: "насыщенность тела — доля предела хромы",
+      where: "у всех",
+      text: "Насыщенность — насколько то, о чём речь, действительно. Реалис — полная хрома, ирреалис — почти серое поле. Чем слабее модальность, тем меньше в поле цвета и тем хуже различима категория: это главная нейтрализация языка (Приложение A). Читается по камертону или по самому насыщенному полю рядом.",
+      values: [
+        { field: "bird.re", label: "re · реалис", note: "птица есть" },
+        { field: "bird.pot", label: "pot · потенциалис", note: "может быть" },
+        { field: "bird.opt", label: "opt · оптатив", note: "желанна" },
+        { field: "bird.dub", label: "dub · дубитатив", note: "сомнительна" },
+        { field: "bird.irr", label: "irr · ирреалис", note: "если бы…" }
+      ]
+    },
+    {
+      id: "tense",
+      title: "Время",
+      spec: "§3.4",
+      channel: "фиолетовая полоса поперёк ядра",
+      where: "только у ядра высказывания",
+      text: "Тон полосы — ступень фиолетового: к синему — прошедшее, прототип — настоящее, к пурпурному — будущее. Наклон повторяет тон: прошедшее клонится назад, будущее — вперёд. Ширина — давность. Нет полосы — время не выражено, «вообще, всегда».",
+      values: [
+        { field: "go", label: "нет полосы", note: "ходят (вне времени)" },
+        { field: "go.pst", label: "pst", note: "шёл" },
+        { field: "go.now", label: "now", note: "идёт" },
+        { field: "go.fut", label: "fut", note: "пойдёт" },
+        { field: "go.pst+", label: "pst+", note: "шёл давно" },
+        { field: "go.fut+", label: "fut+", note: "пойдёт нескоро" }
+      ]
+    },
+    {
+      id: "aspect",
+      title: "Вид",
+      spec: "§3.5",
+      channel: "резкость кромки",
+      where: "у процессов",
+      text: "Как действие лежит во времени. Резкая кромка — завершено, размытая — длится, эхо колец — привычно, кромка движется наружу — как раз сейчас разворачивается.",
+      values: [
+        { field: "sing", label: "— не выражен", note: "петь" },
+        { field: "sing.pf", label: "pf · перфектив", note: "спеть" },
+        { field: "sing.ipf", label: "ipf · имперфектив", note: "петь (длилось)" },
+        { field: "sing.hab", label: "hab · хабитуалис", note: "петь обычно" },
+        { field: "sing.prog", label: "prog · прогрессив", note: "как раз поёт" }
+      ]
+    },
+    {
+      id: "phase",
+      title: "Фаза",
+      spec: "§3.5",
+      channel: "рисунок кромки",
+      where: "у процессов",
+      text: "Ритм действия, независимо от вида. Признаки складываются с видом: резкая кромка со вспышкой — «вспыхнул», туманная волнистая — «мерцал».",
+      values: [
+        { field: "fire.punc", label: "punc · мгновенно", note: "вспыхнуть" },
+        { field: "fire.iter", label: "iter · повторно", note: "вспыхивать раз за разом" },
+        { field: "fire.intm", label: "intm · с перерывами", note: "гореть то так, то нет" },
+        { field: "fire.freq", label: "freq · то и дело", note: "помигивать" },
+        { field: "fire.fluc", label: "fluc · колеблясь", note: "мерцать" }
+      ]
+    },
+    {
+      id: "num",
+      title: "Число и конфигурация",
+      spec: "§3.6",
+      channel: "фактура",
+      where: "у всех",
+      text: "Фактура говорит не только «сколько», но и как устроено множество: насколько отделены члены и насколько они похожи. Отделённость и сходство есть только при двух и больше.",
+      values: [
+        { field: "tree", label: "sg", note: "дерево" },
+        { field: "tree.du", label: "du", note: "два дерева" },
+        { field: "tree.pc", label: "pc", note: "несколько деревьев" },
+        { field: "tree.pl", label: "pl", note: "много деревьев" },
+        { field: "tree.pl.joint", label: "pl.joint", note: "сомкнутые кроны" },
+        { field: "tree.pl.fused", label: "pl.fused", note: "лес как масса" },
+        { field: "tree.pl.diff", label: "pl.diff", note: "деревья разных пород" },
+        { field: "tree.pl.joint.fuzzy", label: "pl.joint.fuzzy", note: "чаща без порядка" }
+      ]
+    },
+    {
+      id: "def",
+      title: "Определённость",
+      spec: "§3.7",
+      channel: "размер",
+      where: "у всех",
+      text: "Чем определённее, тем крупнее поле. Самое малое — след: отсылка к уже названному, то есть местоимение «он, она».",
+      values: [
+        { field: "bird.def", label: "def", note: "эта птица" },
+        { field: "bird.ind", label: "ind", note: "какая-то птица" },
+        { field: "bird.gen", label: "gen", note: "птицы вообще" },
+        { field: "bird.tr", label: "tr · след", note: "она (названная раньше)" }
+      ]
+    },
+    {
+      id: "person",
+      title: "Лицо",
+      spec: "§3.8",
+      channel: "зона полной хромы внутри тела",
+      where: "у сущностей",
+      text: "Где в теле сосредоточен цвет: в середине — говорящий, внизу, к читающему — собеседник, всё поле ровно — третье лицо. Местоимения — сокращения записи: i, you, we, wex.",
+      values: [
+        { field: "i", label: "i = man.p1.def", note: "я" },
+        { field: "you", label: "you = man.p2.def", note: "ты" },
+        { field: "man.def", label: "p3", note: "человек, он" },
+        { field: "we", label: "we = incl", note: "мы с тобой" },
+        { field: "wex", label: "wex = excl", note: "мы без тебя" }
+      ]
+    },
+    {
+      id: "evid",
+      title: "Эвиденциальность",
+      spec: "§3.9",
+      channel: "способ явления тела",
+      where: "у всех",
+      text: "Откуда говорящий знает. Тон не трогается: просвет и вуаль рисуются штрихом, а не прозрачностью, иначе изменилась бы модальность.",
+      values: [
+        { field: "star.dir", label: "dir · матово", note: "вижу сам" },
+        { field: "star.rep", label: "rep · просвет", note: "говорят" },
+        { field: "star.inf", label: "inf · перелив", note: "заключаю" },
+        { field: "star.prsm", label: "prsm · вуаль", note: "полагаю" }
+      ]
+    },
+    {
+      id: "spec",
+      title: "Спецификация: суть и облик",
+      spec: "§3.13",
+      channel: "полнота: тело, силуэт или оба",
+      where: "у всех",
+      text: "О чём речь — о вещи целиком, о её содержании или о её форме. У сути нет силуэта, у облика нет тела: в них нейтрализуются слова, различные только силуэтом или только слоями.",
+      values: [
+        { field: "song", label: "bsc · полное", note: "песня" },
+        { field: "song.cte", label: "cte · суть", note: "о чём песня" },
+        { field: "song.csv", label: "csv · облик", note: "мотив, звучащий склад" }
+      ]
+    },
+    {
+      id: "ext",
+      title: "Протяжённость",
+      spec: "§3.14",
+      channel: "срез и рассеяние поля",
+      where: "у всех",
+      text: "Какая часть предмета или события имеется в виду. С глаголами начало значит «начать», конец — «закончить».",
+      values: [
+        { field: "road", label: "whole", note: "дорога" },
+        { field: "road.part", label: "part", note: "участок дороги" },
+        { field: "road.onset", label: "onset", note: "начало дороги" },
+        { field: "road.coda", label: "coda", note: "конец пути" },
+        { field: "sing.waxing", label: "waxing", note: "песня нарастает" },
+        { field: "sing.waning", label: "waning", note: "песня затихает" }
+      ]
+    },
+    {
+      id: "ess",
+      title: "Сущность: представляемое",
+      spec: "§3.16",
+      channel: "переворот силуэта или выемка",
+      where: "у всех",
+      text: "То, что есть лишь в представлении: задуманное, вымышленное, приснившееся. Тело не трогается, поэтому «воображаемый дом» остаётся домом. Несимметричный силуэт отражается, у симметричного — выемка снизу.",
+      values: [
+        { field: "bird", label: "nrm", note: "птица" },
+        { field: "bird.rpv", label: "rpv", note: "воображаемая птица" },
+        { field: "house", label: "nrm", note: "дом" },
+        { field: "house.rpv", label: "rpv", note: "задуманный дом" }
+      ]
+    },
+    {
+      id: "deriv",
+      title: "Словообразование",
+      spec: "§4",
+      channel: "ореолы, каймы, чёрные вкрапления",
+      where: "у всех",
+      text: "Новое слово, а не форма старого. Правила пишутся через плюс; подробнее — режим «Словообразование».",
+      values: [
+        { field: "go+abstr", label: "+abstr · белый ореол", note: "ходьба" },
+        { field: "teach+agent", label: "+agent", note: "учитель" },
+        { field: "friend+ant", label: "+ant · чёрные вкрапления", note: "враг" },
+        { field: "house+dim", label: "+dim · светлая кайма", note: "домик" }
+      ]
+    }
+  ];
+  var SENTENCE_PART = [
+    {
+      id: "sides",
+      title: "Роль — сторона от ядра",
+      spec: "§5.1",
+      text: "Ядро — поле, в которое сходятся связки. Запад — агенс, восток — пациенс, север — модификатор, юг — обстоятельство. Поменять стороны — поменять смысл; поля те же.",
+      pairs: [
+        { text: "see.pf.pst { ag: fox.def ; pt: bird.def }", note: "Лиса увидела птицу." },
+        { text: "see.pf.pst { ag: bird.def ; pt: fox.def }", note: "Птица увидела лису: поля переставлены через ядро." }
+      ]
+    },
+    {
+      id: "mods",
+      title: "Модификатор и обстоятельство; отношение на связке",
+      spec: "§5.1, §5.3",
+      text: "Модификатор имени стоит вокруг имени по той же схеме (над ним). Оранжевое слово-отношение не занимает стороны, а садится на связку с обстоятельством: «над», «под», «из».",
+      pairs: [
+        { text: "fly.ipf.now { ag: bird { mod: small } ; circ[over]: forest }", note: "Маленькая птица летит над лесом." },
+        { text: "fly.ipf.now { ag: bird { mod: small } ; circ[under]: forest }", note: "Под лесом: сменилось только отношение на связке." }
+      ]
+    },
+    {
+      id: "voice",
+      title: "Залог",
+      spec: "§3.12",
+      text: "Пассив обращает сбег связки: хрома бежит от ядра к пациенсу. Оттеснённый агенс — след. Взаимность делает связку агенса двусторонней.",
+      pairs: [
+        { text: "cut.pf.pst { ag: man.def ; pt: tree.def }", note: "Человек срубил дерево." },
+        { text: "cut.pf.pst.pass { pt: tree.def ; ag: man.tr }", note: "Дерево было срублено (кем-то)." },
+        { text: "love.ipf.now.rcp { ag: friend.pl.def }", note: "Друзья любят друг друга." }
+      ]
+    },
+    {
+      id: "neg",
+      title: "Отрицание: три области",
+      spec: "§3.10",
+      text: "Чёрное значит «нет», но на разной глубине: вкрапления в слове — антоним, ореол на ядре — отрицание сказуемого, чёрный оператор над ядром — отрицание всего высказывания.",
+      pairs: [
+        { text: "see.now { ag: i ; pt: friend+ant }", note: "Я вижу врага (антоним)." },
+        { text: "see.now.neg { ag: i ; pt: friend }", note: "Я не вижу друга (отрицано сказуемое)." },
+        { text: "B1 see.now { ag: i ; pt: friend }", note: "Неверно, что я вижу друга (отрицано высказывание)." }
+      ]
+    },
+    {
+      id: "ops",
+      title: "Речевой акт и достоверность",
+      spec: "§3.11, §5.4",
+      text: "Ахроматическое поле над ядром: форма — что делается высказыванием (утверждение, вопрос, повеление…), светлота — насколько это верно или настоятельно. Пустое поле (_) на стороне — то, о чём спрашивают.",
+      pairs: [
+        { text: "go.fut { ag: you }", note: "Ты пойдёшь." },
+        { text: "?W2 go.fut { ag: you }", note: "Ты, наверное, пойдёшь?" },
+        { text: "!B1 fear { ag: you }", note: "Не бойся! (запрет)" },
+        { text: "? fly.ipf.now { ag: bird ; circ[to]: _ }", note: "Куда летит птица? Пустое поле на юге — «куда»." }
+      ]
+    },
+    {
+      id: "embed",
+      title: "Вложение и регистр речи",
+      spec: "§5.5",
+      text: "Вложенное высказывание — в рамке на своём месте. Рисунок рамки говорит, чьими словами оно сказано: простая — пересказ, сплошная с хвостиком — прямая речь, волнистая — мысль.",
+      pairs: [
+        { text: "speak.pf.pst { ag: man.def ; pt: @(fly.ipf.now { ag: bird }) }", note: "Человек сказал, что птица летит (пересказ)." },
+        { text: "speak.pf.pst { ag: man.def ; pt: @say(fly.ipf.now { ag: bird }) }", note: "Человек сказал: «Птица летит» (дословно)." }
+      ]
+    },
+    {
+      id: "text",
+      title: "Текст: шов и союз",
+      spec: "§5.6",
+      text: "Высказывания стоят одно под другим через шов. Союз садится на шов; шов без союза — просто «потом». Сочинение внутри строки — вертикальный шов.",
+      pairs: [
+        { text: "run.ipf.now { ag: i }\n⟨cause⟩\nfear.ipf.now { ag: i }", note: "Я бегу, потому что боюсь." },
+        { text: "be.pf.pot.fut { ag: rain }\n⟨if⟩\nstay.pf.pot.fut { ag: i ; circ: home.def }", note: "Если будет дождь, я останусь дома." }
+      ]
+    },
+    {
+      id: "focus",
+      title: "Фокус и касание",
+      spec: "§5.9, §5.10",
+      text: "Фокус — участник заходит внахлёст на ядро: «именно его». Касание — участник один на два высказывания: второе ядро касается его контуром, связки нет.",
+      pairs: [
+        { text: "see.pf.pst { ag: i ; pt: fox.def }", note: "Я видел лису." },
+        { text: "see.pf.pst { ag: i ; pt: fox.def.foc }", note: "Это лису я видел." },
+        { text: "run.ipf.now { ag: i$a } | fear.ipf.now { ag: $a }", note: "Я бегу и боюсь: «я» одно, второе ядро его касается." }
+      ]
+    }
+  ];
+  var LADDER = [
+    { field: "bird", add: "слово", note: "птица" },
+    { field: "bird.def", add: "+ def · размер", note: "эта птица" },
+    { field: "bird.pl.def", add: "+ pl · фактура", note: "эти птицы" },
+    { field: "bird.pl.joint.def", add: "+ joint · ячейки сомкнуты", note: "эта стая" },
+    { field: "bird.pl.joint.def.con", add: "+ con · темнее", note: "вот эта стая, перед глазами" },
+    { field: "bird.pl.joint.def.con.dub", add: "+ dub · бледнее", note: "то ли стая, то ли нет" },
+    { field: "bird.pl.joint.def.con.dub.rep", add: "+ rep · просвет", note: "— говорят, что была стая" },
+    { field: "bird.pl.joint.def.con.rpv", add: "rpv вместо dub, rep", note: "стая, которую воображаешь" }
+  ];
+  var LIMITS = [
+    { text: "see.now { ag: bird.pst }", why: "Время — только у ядра: полоса поперёк ядра, а не любого поля." },
+    { text: "see.now { ag: bird.pf }", why: "Вид и фаза — кромка процессов; у сущности кромка вида не значит." },
+    { text: "fly.now { ag: bird.apart }", why: "Отделённость и сходство — только при du, pc, pl: одному не от кого отделяться." },
+    { text: "see.pf.pst { ag: i.foc ; pt: fox.foc }", why: "Фокус один на высказывание." },
+    { text: "fly.now { ag: $a }", why: "Отсылка раньше привязки: касаться ещё нечего." }
+  ];
+
+  // src/ui/grammar.js
+  var el4 = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  var CAT_NAME2 = { num: "число", sep: "отделённость", sim: "сходство", def: "определённость", person: "лицо", row: "абстрактность", spec: "спецификация", ess: "сущность", aspect: "вид", phase: "фаза", ext: "протяжённость", mod: "модальность", tense: "время", evid: "эвиденциальность", neg: "отрицание", voice: "залог", foc: "фокус" };
+  function fieldCard(v, ctx) {
+    const c = el4("button", "gcard");
+    c.title = "Открыть на холсте";
+    c.append(swatch(v.field, 84));
+    c.append(el4("code", null, v.field));
+    c.append(el4("b", null, v.label));
+    c.append(el4("i", null, v.note));
+    const P2 = processText(v.field);
+    if (P2.gloss) c.append(el4("small", "mono", P2.gloss));
+    c.onclick = () => ctx.toCanvas(v.field, true);
+    return c;
+  }
+  function sentenceCard(v, ctx) {
+    const c = el4("div", "scard");
+    c.append(el4("b", null, v.note));
+    c.append(sheetCanvas(v.text, 300, 180, { maxK: 0.7 }));
+    c.append(el4("p", "mono small", v.text));
+    const P2 = processText(v.text);
+    if (P2.interlinear) c.append(el4("p", "tr small", P2.interlinear));
+    const b = el4("button", null, "на холст");
+    b.onclick = () => ctx.toCanvas(v.text, true);
+    const row = el4("div", "btnrow");
+    row.append(b);
+    c.append(row);
+    return c;
+  }
+  function renderGrammar(host, ctx) {
+    host.innerHTML = "";
+    const box = el4("div", "doc-page grammar");
+    box.append(el4("h2", null, "Грамматика"));
+    box.append(el4("p", null, "Каждая грамматическая категория пишется своим каналом поля, и ни один канал не повторяется (§2.11). Поэтому признаки складываются без конфликта: число не мешает времени, лицо — модальности. Синтаксис пишется расположением: стороной от ядра, связкой, рамкой, швом. Ниже — каждый канал со всеми значениями рядом, затем синтаксис парами, где смысл меняется от одной перемены, затем совмещение и запреты. Любой пример открывается на холсте щелчком; письмо (цвет, гравюра, скоропись) и вид (лист, лента) переключаются вверху."));
+    const toc = el4("nav", "gtoc");
+    const add = (id, t2) => {
+      const a = el4("a", null, t2);
+      a.href = "#g-" + id;
+      a.onclick = (e) => {
+        e.preventDefault();
+        host.querySelector("#g-" + id).scrollIntoView({ behavior: "smooth" });
+      };
+      toc.append(a);
+    };
+    add("summary", "Сводка каналов");
+    FIELD_PART.forEach((s) => add(s.id, s.title));
+    SENTENCE_PART.forEach((s) => add(s.id, s.title));
+    add("ladder", "Совмещение");
+    add("order", "Порядок в записи");
+    add("limits", "Что не совмещается");
+    add("reading", "Как читать");
+    box.append(toc);
+    const h = el4("h3", null, "Сводка каналов поля");
+    h.id = "g-summary";
+    box.append(h);
+    const t = el4("table", "gsum");
+    t.innerHTML = "<tr><th>Категория</th><th>Канал</th><th>У каких полей</th><th>§</th></tr>";
+    for (const s of FIELD_PART) {
+      const r = el4("tr");
+      for (const x of [s.title, s.channel, s.where, s.spec]) r.append(el4("td", null, x));
+      t.append(r);
+    }
+    box.append(t);
+    box.append(el4("h2", null, "Поле: что несёт одно слово"));
+    for (const s of FIELD_PART) {
+      const hh = el4("h3", null, s.title + " ");
+      hh.id = "g-" + s.id;
+      hh.append(el4("span", "dim small", s.spec));
+      box.append(hh);
+      box.append(el4("p", "dim small", "Канал: " + s.channel + ". " + s.where[0].toUpperCase() + s.where.slice(1) + "."));
+      box.append(el4("p", null, s.text));
+      const g = el4("div", "ggrid");
+      for (const v of s.values) g.append(fieldCard(v, ctx));
+      box.append(g);
+    }
+    box.append(el4("h2", null, "Высказывание: что несёт расположение"));
+    for (const s of SENTENCE_PART) {
+      const hh = el4("h3", null, s.title + " ");
+      hh.id = "g-" + s.id;
+      hh.append(el4("span", "dim small", s.spec));
+      box.append(hh);
+      box.append(el4("p", null, s.text));
+      const g = el4("div", "samples");
+      for (const v of s.pairs) g.append(sentenceCard(v, ctx));
+      box.append(g);
+    }
+    box.append(el4("h2", null, "Как совмещать"));
+    const hl = el4("h3", null, "Признак за признаком");
+    hl.id = "g-ladder";
+    box.append(hl);
+    box.append(el4("p", null, "Одно поле, к которому признаки добавляются по одному. Каждый занимает свой канал, остальные каналы не меняются: размер, фактура, светлота, насыщенность, способ явления, силуэт. Смысл складывается так же — из независимых частей."));
+    const lad = el4("div", "ggrid ladder");
+    LADDER.forEach((v, i) => {
+      if (i) lad.append(el4("span", "arrow", "→"));
+      lad.append(fieldCard({ field: v.field, label: v.add, note: v.note }, ctx));
+    });
+    box.append(lad);
+    const ho = el4("h3", null, "Порядок в записи");
+    ho.id = "g-order";
+    box.append(ho);
+    box.append(el4("p", null, "В записи признаки идут через точку после слова. Порядок не значит ничего, но запись приводится к одному: так одинаковые поля пишутся одинаково, а глосс читается в том же порядке."));
+    const ol = el4("table", "gsum");
+    ol.innerHTML = "<tr><th>№</th><th>Категория</th><th>Теги</th><th>Глосс</th></tr>";
+    CAT_ORDER.forEach((c, i) => {
+      const r = el4("tr");
+      for (const x of [String(i + 1), CAT_NAME2[c] || c, TAGS[c].join(" "), TAGS[c].map((g) => TAG_GLOSS[g] || "—").join(" ")]) r.append(el4("td", null, x));
+      ol.append(r);
+    });
+    box.append(ol);
+    const hx = el4("h3", null, "Что не совмещается");
+    hx.id = "g-limits";
+    box.append(hx);
+    box.append(el4("p", null, "Каналы независимы, но не каждый канал есть у каждого поля. Проверка языка ловит такие записи и говорит почему; ниже — её собственные замечания."));
+    const lim = el4("div", "samples");
+    for (const v of LIMITS) {
+      const c = el4("div", "scard");
+      c.append(el4("p", "mono small", v.text));
+      const P2 = processText(v.text);
+      for (const p of P2.errors.concat(P2.problems.map((x) => x.text || x))) c.append(el4("p", "bad small", "✗ " + p));
+      c.append(el4("p", null, v.why));
+      lim.append(c);
+    }
+    box.append(lim);
+    const hr = el4("h3", null, "Как читать");
+    hr.id = "g-reading";
+    box.append(hr);
+    const steps2 = [
+      "Лист: есть ли камертон, какой диалект и регистр.",
+      "Ядро — поле, в которое сходятся связки; над ним операторы: форма — речевой акт, светлота — достоверность.",
+      "Роли — по сторонам от ядра; дальше — по связкам, рамкам и швам.",
+      "У каждого поля: тон — категория; силуэт и слои — какое именно слово.",
+      "Светлота — абстрактность; насыщенность — модальность (по камертону).",
+      "Кромка — вид и фаза; фактура — число; размер — определённость; распределение — лицо.",
+      "Способ явления — откуда знание; полоса ядра — время.",
+      "Связки и отношения на них; союзы на швах; метка чувства у конца строки.",
+      "Глосс, затем перевод. Пошаговое чтение любого листа — в паспорте холста."
+    ];
+    const o = el4("ol");
+    for (const s of steps2) o.append(el4("li", null, s));
+    box.append(o);
+    host.append(box);
+  }
+
   // src/ui/export.js
   function download(blob2, name2) {
     const a = document.createElement("a");
@@ -7641,7 +8107,7 @@ ${x.b}`, true);
       setView("view", $("viewSel").value);
     };
     let mode = "canvas";
-    const MODE_EL = { canvas: "canvas", dict: "dict", deriv: "deriv", samples: "samplesMode", neutral: "neutral", eyes: "eyes", dialects: "dialects", riddles: "riddles" };
+    const MODE_EL = { canvas: "canvas", grammar: "grammar", dict: "dict", deriv: "deriv", samples: "samplesMode", neutral: "neutral", eyes: "eyes", dialects: "dialects", riddles: "riddles" };
     let riddle = null;
     const mctx = (extra = {}) => ({
       text: state.text,
@@ -7668,6 +8134,7 @@ ${x.b}`, true);
       for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.mode === m));
       for (const [k, id] of Object.entries(MODE_EL)) $(id).hidden = k !== m;
       const c = mctx(extra);
+      if (m === "grammar") renderGrammar($("grammar"), c);
       if (m === "dict") renderDict($("dict"), c);
       if (m === "deriv") renderDeriv($("deriv"), c);
       if (m === "samples") renderSamples($("samplesMode"), c);

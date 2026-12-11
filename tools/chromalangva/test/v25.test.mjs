@@ -104,3 +104,18 @@ test('спецификация 2.5: таблицы скорописи счита
   assert.equal(T.handTone.split('\n').length, 2 + 8);
   assert.equal(T.handMod.split('\n').length, 2 + 5);
 });
+
+test('режим «Грамматика»: все примеры разбираются чисто, все запреты ловятся проверкой', async () => {
+  const { FIELD_PART, SENTENCE_PART, LADDER, LIMITS } = await import('../src/data/grammar.js');
+  const { TAGS } = await import('../src/core/parse.js');
+  const clean = (t) => { const P = processText(t); assert.deepEqual([P.errors, P.problems], [[], []], t); };
+  for (const s of FIELD_PART) for (const v of s.values) clean(v.field);
+  for (const s of SENTENCE_PART) for (const v of s.pairs) clean(v.text);
+  for (const v of LADDER) clean(v.field);
+  for (const v of LIMITS) { const P = processText(v.text); assert.ok(P.errors.length + P.problems.length > 0, 'запрет не пойман: ' + v.text); }
+  // каждая грамматическая категория поля показана хотя бы одним значением
+  const shown = new Set(FIELD_PART.flatMap((s) => s.values.map((v) => v.field)).flatMap((f) => f.split(/[.+]/)));
+  for (const c of ['row', 'mod', 'tense', 'aspect', 'phase', 'num', 'sep', 'sim', 'def', 'person', 'evid', 'spec', 'ext', 'ess']) {
+    assert.ok(TAGS[c].some((t) => shown.has(t)) || c === 'person', 'не показана категория ' + c);
+  }
+});
