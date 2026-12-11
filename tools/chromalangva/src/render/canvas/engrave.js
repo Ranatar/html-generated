@@ -1,7 +1,7 @@
 // Гравюра (план §4): бесцветное письмо Хромалангвы. Тон — геральдической штриховкой (как у Камены),
 // светлота строки — шагом штриха, модальность — непрерывностью штриха, ступень корня — наклоном ±15°.
 // Всё остальное (силуэт, кромка, фактура, слои, время, способ явления) — теми же средствами, тушью.
-import { silhouette, blob, normals, inside, rng, voronoi, textureSeeds, roughen, ACC_AT, ACC2_AT } from './shapes.js';
+import { silhouette, blob, normals, inside, rng, voronoi, textureSeeds, roughen, grains, ACC_AT, ACC2_AT } from './shapes.js';
 import { lookup } from '../../core/lexicon.js';
 
 export const INK = '#1a1410', PAPER = '#fbf7ee', SHEET = '#f4efe2';
@@ -153,10 +153,7 @@ function word(ctx, fd, box) {
       if (fd.sim === 'fuzzy') cells = cells.map((c) => roughen(c, r * 0.16));
       cells = cells.map((c) => shift(c, xs[i], 0));
       if (fd.sep === 'fused') {
-        const g = { du: 0.16, pc: 0.105, pl: 0.06 }[fd.num] * r, rnd = rng(fd.id + 'grain');
-        const dot = (x, y, s2) => { ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(x, y, s2 / 2, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.6; ctx.stroke(); };
-        if (fd.sim === 'same' || !fd.sim) for (let y = -r; y <= r; y += g * 1.9) for (let x = -r; x <= r; x += g * 1.9) dot(xs[i] + x + ((Math.round(y / (g * 1.9)) & 1) ? g * 0.95 : 0), y, g);
-        else for (let k = 0, nn = Math.round((4 * r * r) / (g * g * 3.6)); k < nn; k++) dot(xs[i] + (rnd() * 2 - 1) * r, (rnd() * 2 - 1) * r, fd.sim === 'diff' ? g * (rnd() < 0.3 ? 1.7 : 0.6) : g * (0.5 + rnd() * 0.9));
+        for (const q of grains(fd.num, fd.sim, r, fd.id + 'grain')) { ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(xs[i] + q.x, q.y, q.s / 2, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.6; ctx.stroke(); }
       } else {
         ctx.strokeStyle = fd.sep === 'apart' ? PAPER : INK; ctx.lineWidth = fd.sep === 'apart' ? (fd.num === 'pl' ? 3 : 4.5) : 1.1;
         cells.forEach((c) => { path(ctx, c); ctx.stroke(); });

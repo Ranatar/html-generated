@@ -2448,6 +2448,25 @@
     for (let k = 0; k < 26; k++) pts.push([(rnd() * 2.2 - 1.1) * r, (rnd() * 2.2 - 1.1) * r]);
     return pts;
   }
+  function grains(num, sim, r, seed) {
+    const g = { du: 0.16, pc: 0.105, pl: 0.06 }[num] * r;
+    const out = [];
+    if (sim === "same" || !sim) {
+      let k = 0;
+      for (let y = -r; y <= r; y += g * 1.9) for (let x = -r; x <= r; x += g * 1.9) out.push({ x: x + (Math.round(y / (g * 1.9)) & 1 ? g * 0.95 : 0), y, s: g, dark: (k++ & 1) === 1 });
+      return out;
+    }
+    const rnd = rng(seed);
+    const n = Math.round(4 * r * r / (g * g * 3.6));
+    for (let k = 0, tries = 0; k < n && tries < n * 30; tries++) {
+      const s = sim === "diff" ? g * (rnd() < 0.3 ? 1.7 : 0.6) : g * (0.5 + rnd() * 0.9) * (0.6 + rnd() * 0.6);
+      const x = (rnd() * 2 - 1) * r, y = (rnd() * 2 - 1) * r;
+      if (out.some((o) => Math.hypot(o.x - x, o.y - y) < (o.s + s) * 0.5 + 1)) continue;
+      out.push({ x, y, s, dark: rnd() < 0.5 });
+      k++;
+    }
+    return out;
+  }
   function roughen(poly, amp) {
     const out = [];
     for (let i = 0; i < poly.length; i++) {
@@ -2705,18 +2724,15 @@
         if (fd.sim === "fuzzy") cells = cells.map((c) => roughen(c, r * 0.16));
         cells = cells.map((c) => shift(c, xs[i], 0));
         if (fd.sep === "fused") {
-          const g = { du: 0.16, pc: 0.105, pl: 0.06 }[fd.num] * r, rnd = rng(fd.id + "grain");
-          const dot = (x, y, s2) => {
+          for (const q of grains(fd.num, fd.sim, r, fd.id + "grain")) {
             ctx.fillStyle = PAPER;
             ctx.beginPath();
-            ctx.arc(x, y, s2 / 2, 0, Math.PI * 2);
+            ctx.arc(xs[i] + q.x, q.y, q.s / 2, 0, Math.PI * 2);
             ctx.fill();
             ctx.strokeStyle = INK;
             ctx.lineWidth = 0.6;
             ctx.stroke();
-          };
-          if (fd.sim === "same" || !fd.sim) for (let y = -r; y <= r; y += g * 1.9) for (let x = -r; x <= r; x += g * 1.9) dot(xs[i] + x + (Math.round(y / (g * 1.9)) & 1 ? g * 0.95 : 0), y, g);
-          else for (let k = 0, nn = Math.round(4 * r * r / (g * g * 3.6)); k < nn; k++) dot(xs[i] + (rnd() * 2 - 1) * r, (rnd() * 2 - 1) * r, fd.sim === "diff" ? g * (rnd() < 0.3 ? 1.7 : 0.6) : g * (0.5 + rnd() * 0.9));
+          }
         } else {
           ctx.strokeStyle = fd.sep === "apart" ? PAPER : INK;
           ctx.lineWidth = fd.sep === "apart" ? fd.num === "pl" ? 3 : 4.5 : 1.1;
@@ -3376,24 +3392,12 @@
       if (fd.sim === "fuzzy") cells = cells.map((c) => roughen(c, r * 0.16));
       cells = cells.map((c) => shift2(c, x0, 0));
       if (fd.sep === "fused") {
-        const rnd = rng(fd.id + "grain");
-        const g = { du: 0.16, pc: 0.105, pl: 0.06 }[fd.num] * r;
         const dark = hex(withL(body, -0.1)), light = hex(withL(body, 0.08));
-        const dot = (x, y, s, k) => {
-          ctx.fillStyle = k ? dark : light;
+        for (const q of grains(fd.num, fd.sim, r, fd.id + "grain")) {
+          ctx.fillStyle = q.dark ? dark : light;
           ctx.beginPath();
-          ctx.arc(x, y, s / 2, 0, Math.PI * 2);
+          ctx.arc(x0 + q.x, q.y, q.s / 2, 0, Math.PI * 2);
           ctx.fill();
-        };
-        if (fd.sim === "same" || !fd.sim) {
-          let k = 0;
-          for (let y = -r; y <= r; y += g * 1.9) for (let x = -r; x <= r; x += g * 1.9) dot(x0 + x + (Math.round(y / (g * 1.9)) & 1 ? g * 0.95 : 0), y, g, k++ & 1);
-        } else {
-          const n = Math.round(4 * r * r / (g * g * 3.6));
-          for (let k = 0; k < n; k++) {
-            const s = fd.sim === "diff" ? g * (rnd() < 0.3 ? 1.7 : 0.6) : g * (0.5 + rnd() * 0.9);
-            dot(x0 + (rnd() * 2 - 1) * r, (rnd() * 2 - 1) * r, fd.sim === "fuzzy" ? s * (0.6 + rnd()) : s, rnd() < 0.5);
-          }
         }
       } else if (fd.sep === "joint") {
         ctx.lineWidth = 1.3;

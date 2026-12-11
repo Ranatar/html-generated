@@ -6,7 +6,7 @@ import { oklchToHex, oklchToOklab, oklabToOklch, simulateOklab } from '../../cor
 import { layerLch, ROOT_IDS, SHEET_L } from '../../data/phonology.js';
 import { lookup } from '../../core/lexicon.js';
 import { cellLayout } from '../../core/numerals.js';
-import { silhouette, blob, normals, inside, rng, voronoi, textureSeeds, roughen, ACC_AT, ACC2_AT } from './shapes.js';
+import { silhouette, blob, normals, inside, rng, voronoi, textureSeeds, roughen, grains, ACC_AT, ACC2_AT } from './shapes.js';
 import { drawFieldEngraved, miniEngraved } from './engrave.js';
 import { dialectLch } from '../../core/dialects.js';
 
@@ -269,20 +269,8 @@ function drawBody(ctx, fd, p, poly, x0, r, hex) {
     cells = cells.map((c) => shift(c, x0, 0));
     if (fd.sep === 'fused') {
       // зерно тона без границ: крупность — число, правильность — сходство
-      const rnd = rng(fd.id + 'grain');
-      const g = { du: 0.16, pc: 0.105, pl: 0.06 }[fd.num] * r;
       const dark = hex(withL(body, -0.1)), light = hex(withL(body, 0.08));
-      const dot = (x, y, s, k) => { ctx.fillStyle = k ? dark : light; ctx.beginPath(); ctx.arc(x, y, s / 2, 0, Math.PI * 2); ctx.fill(); };
-      if (fd.sim === 'same' || !fd.sim) {
-        let k = 0;
-        for (let y = -r; y <= r; y += g * 1.9) for (let x = -r; x <= r; x += g * 1.9) dot(x0 + x + ((Math.round(y / (g * 1.9)) & 1) ? g * 0.95 : 0), y, g, (k++ & 1));
-      } else {
-        const n = Math.round((4 * r * r) / (g * g * 3.6));
-        for (let k = 0; k < n; k++) {
-          const s = fd.sim === 'diff' ? g * (rnd() < 0.3 ? 1.7 : 0.6) : g * (0.5 + rnd() * 0.9);
-          dot(x0 + (rnd() * 2 - 1) * r, (rnd() * 2 - 1) * r, fd.sim === 'fuzzy' ? s * (0.6 + rnd()) : s, rnd() < 0.5);
-        }
-      }
+      for (const q of grains(fd.num, fd.sim, r, fd.id + 'grain')) { ctx.fillStyle = q.dark ? dark : light; ctx.beginPath(); ctx.arc(x0 + q.x, q.y, q.s / 2, 0, Math.PI * 2); ctx.fill(); }
     } else if (fd.sep === 'joint') {
       ctx.lineWidth = 1.3; ctx.strokeStyle = hex(withL(body, -0.25));
       cells.forEach((c) => { path(ctx, c); ctx.stroke(); });
