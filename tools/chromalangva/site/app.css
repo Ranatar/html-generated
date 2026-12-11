@@ -175,6 +175,27 @@ table.flip tr.changed td { background: var(--accent-bg); }
 .grammar .bad { color: #e0705a; }
 body.theme-engraving .grammar .bad { color: #8a1c12; }
 
+/* О языке, ссылки на спецификацию */
+.intro { max-width: 980px; }
+.intro p, .intro li { line-height: 1.55; }
+.intro-head { border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 8px; }
+.intro-head h2 { font-size: 26px; margin: 4px 0; }
+.intro h3 { margin-top: 26px; font-size: 18px; color: var(--ink); }
+.intro-ex { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; margin: 8px 0 14px; }
+.intro-ex canvas { border: 1px solid var(--line); border-radius: 8px; }
+.intro .case-q { margin: 16px 0 4px; font-weight: bold; }
+.btnrow .primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.btnlink { display: inline-block; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 13px; }
+a.tool { text-decoration: none; display: inline-block; }
+.speclink { color: var(--accent); text-decoration: none; }
+.speclink:hover { text-decoration: underline; }
+.gmore { margin: 2px 0 8px; font-size: 14px; }
+.gmore summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+.gmore p { margin: 6px 0; line-height: 1.5; }
+.grammar p code, .intro p code, .gmore code { font-size: 12px; background: var(--field); padding: 0 3px; border-radius: 3px; }
+
+.tabs button { white-space: nowrap; }
+
 /* Ночная тема: лист — тот же тёмный, что у языка (светлота 0,28), латунный акцент. */
 body.theme-night {
   --bg: #15171e; --bar: #1a1d26; --ink: #e8e6dd; --dim: #9a98aa; --line: #2d313f; --accent: #d6ac4e; --accent-bg: #3a3220;

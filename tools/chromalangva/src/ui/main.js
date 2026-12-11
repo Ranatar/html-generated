@@ -11,6 +11,8 @@ import { SAMPLES } from '../data/texts.js';
 import { renderDict, renderDeriv, renderSamples, renderNeutral, renderEyes } from './modes.js';
 import { renderDialects, renderRiddles } from './modes2.js';
 import { renderGrammar } from './grammar.js';
+import { renderIntro } from './intro.js';
+import { SPEC_URL } from '../data/intro.js';
 import { exportPng, schemaSvg, exportWebm } from './export.js';
 import { solvesDraw } from '../core/riddles.js';
 import { isLight } from '../render/canvas/field.js';
@@ -160,6 +162,7 @@ function boot() {
   $('clearBtn').onclick = () => commit('_', { sel: '0.0', why: 'load' });
   const tog = (id, key) => { const b = $(id); b.setAttribute('aria-pressed', String(state[key])); b.onclick = () => { setView(key, !state[key]); b.setAttribute('aria-pressed', String(state[key])); }; };
   tog('schemaBtn', 'schema'); tog('motionBtn', 'motion');
+  $('specLink').href = SPEC_URL;
   $('helpBtn').onclick = () => $('help').toggleAttribute('hidden');
   const THEMES = ['night', 'engraving', 'ink', 'pencil'];
   const applyTheme = () => {
@@ -179,7 +182,7 @@ function boot() {
 
   // ── режимы ──
   let mode = 'canvas';
-  const MODE_EL = { canvas: 'canvas', grammar: 'grammar', dict: 'dict', deriv: 'deriv', samples: 'samplesMode', neutral: 'neutral', eyes: 'eyes', dialects: 'dialects', riddles: 'riddles' };
+  const MODE_EL = { about: 'about', canvas: 'canvas', grammar: 'grammar', dict: 'dict', deriv: 'deriv', samples: 'samplesMode', neutral: 'neutral', eyes: 'eyes', dialects: 'dialects', riddles: 'riddles' };
   let riddle = null;
   const mctx = (extra = {}) => ({
     text: state.text, ...extra,
@@ -187,6 +190,7 @@ function boot() {
     toDeriv: (id) => setMode('deriv', { word: id }),
     toDict: (ids) => setMode('dict', { only: ids }),
     toEyes: (text) => { commit(processText(text).canonical, { sel: null, why: 'load' }); setMode('eyes'); },
+    setMode: (m) => setMode(m),
     startDraw: (r) => { riddle = r; setMode('canvas'); commit('_', { sel: '0.0', why: 'load' }); },
   });
   function setMode(m, extra) {
@@ -194,7 +198,8 @@ function boot() {
     for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', String(b.dataset.mode === m));
     for (const [k, id] of Object.entries(MODE_EL)) $(id).hidden = k !== m;
     const c = mctx(extra);
-    if (m === 'grammar') renderGrammar($('grammar'), c);
+    if (m === 'about') renderIntro($('about'), c);
+    if (m === 'grammar') { renderGrammar($('grammar'), c); if (extra && extra.section) { const t = document.getElementById('g-' + extra.section); if (t) t.scrollIntoView(); } }
     if (m === 'dict') renderDict($('dict'), c);
     if (m === 'deriv') renderDeriv($('deriv'), c);
     if (m === 'samples') renderSamples($('samplesMode'), c);
@@ -235,13 +240,20 @@ function boot() {
     else if ((ev.key === 'Delete' || ev.key === 'Backspace') && !typing && typeof state.sel === 'string') { ev.preventDefault(); act.remove(state.sel); }
     else if (ev.key === 'Escape') select(null);
   });
-  window.addEventListener('hashchange', () => { const h = readHash(); if (h != null && h !== state.text) { const r = processText(h); if (!r.errors.length) commit(r.canonical, { sel: null, why: 'load', noHistory: true }); } });
+  // адрес: #t=… — лист; #about — введение; #grammar/<раздел> — грамматика
+  const route = () => { const m = /^#(about|grammar)(?:\/([\w-]+))?$/.exec(location.hash); return m ? { mode: m[1], section: m[2] } : null; };
+  window.addEventListener('hashchange', () => {
+    const r0 = route(); if (r0) { setMode(r0.mode, { section: r0.section }); return; }
+    const h = readHash(); if (h != null && h !== state.text) { const r = processText(h); if (!r.errors.length) commit(r.canonical, { sel: null, why: 'load', noHistory: true }); }
+  });
 
-  // старт: из адреса или с образца
-  const h = readHash();
+  // старт: из адреса или с образца; без адреса страница открывается введением
+  const h = readHash(), r0 = route();
   const start = h != null && !processText(h).errors.length ? processText(h).canonical : processText(SAMPLES.find((s) => s.id === 'ex3').text).canonical;
-  commit(start, { sel: null, why: 'load', noHistory: true });
+  commit(start, { sel: null, why: 'load', noHistory: true, noHash: h == null });
   refresh('load');
+  if (r0) setMode(r0.mode, { section: r0.section });
+  else if (h == null) setMode('about');
 
   // для проверок
   window.__chroma = { state, sheet, act, place, pick, moveField, cycleLink, serialize, setMode: (m, x) => setMode(m, x), exportPng, schemaSvg, exportWebm, P: () => P };

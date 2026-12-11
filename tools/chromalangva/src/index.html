@@ -12,6 +12,7 @@
 <header class="top">
   <div class="brand"><span class="brand-mark" aria-hidden="true"></span><h1>Хромалангва <small>холст</small></h1><span class="ver">язык 2.6</span></div>
   <nav class="tabs" role="tablist">
+    <button role="tab" data-mode="about" aria-selected="false">О языке</button>
     <button role="tab" data-mode="canvas" aria-selected="true">Холст</button>
     <button role="tab" data-mode="grammar" aria-selected="false">Грамматика</button>
     <button role="tab" data-mode="dict" aria-selected="false">Словарь</button>
@@ -24,6 +25,7 @@
   </nav>
   <div class="top-tools">
     <label class="tool sel" title="Письмо: цвет; гравюра — бесцветное письмо штриховкой; скоропись — рукописная форма тушью или цветными карандашами">✒ <select id="themeSel"><option value="night">цвет</option><option value="engraving">гравюра</option><option value="ink">скоропись тушью</option><option value="pencil">скоропись карандашами</option></select></label>
+    <a id="specLink" class="tool" target="_blank" rel="noopener" title="Полный текст языка на GitHub">спецификация ↗</a>
     <button id="helpBtn" class="tool" title="Как читать">?</button>
   </div>
 </header>
@@ -59,6 +61,7 @@
 
   <aside class="right" id="passport"></aside>
 </main>
+<main id="about" class="mode doc" hidden></main>
 <main id="grammar" class="mode doc" hidden></main>
 <main id="dict" class="mode doc" hidden></main>
 <main id="deriv" class="mode doc" hidden></main>

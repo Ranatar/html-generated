@@ -56,3 +56,23 @@ test('санкция: запись, глосс, обводка; одна на в
   assert.match(processText(':alg:thr go { ag: bird }').errors[0], /санкция у высказывания одна/);
   assert.match(processText(':xyz go { ag: bird }').errors[0], /неизвестная санкция/);
 });
+
+test('введение и подробности грамматики: все записи разбираются чисто, якоря спецификации собраны', async () => {
+  const { INTRO } = await import('../src/data/intro.js');
+  const G = await import('../src/data/grammar.js');
+  const { SPEC_ANCHORS } = await import('../src/data/spec-anchors.js');
+  const clean = (t) => { const P = processText(t); assert.deepEqual([P.errors, P.problems], [[], []], t); };
+  for (const s of INTRO) {
+    if (s.example) clean(s.example.text);
+    for (const c of s.cases || []) for (const [t] of c.variants) clean(t);
+  }
+  // записи в обратных кавычках внутри подробностей — те, что похожи на поле или высказывание
+  for (const sec of [...G.FIELD_PART, ...G.SENTENCE_PART]) for (const p of [sec.text, ...(sec.more || [])]) {
+    for (const m of p.matchAll(/`([^`]+)`/g)) {
+      const t = m[1];
+      if (/^[a-z][a-z_]*([.+&{][^`]*)?$/.test(t) && /[.+{&]/.test(t)) clean(t);
+    }
+  }
+  for (const k of ['Введение', '3.17', '3.18', '4.5', '5.1', '11']) assert.ok(SPEC_ANCHORS[k], 'нет якоря ' + k);
+  for (const sec of [...G.FIELD_PART, ...G.SENTENCE_PART]) for (const r of sec.spec.match(/§[\d.]+/g)) assert.ok(SPEC_ANCHORS[r.slice(1)], 'нет якоря для ' + r + ' (' + sec.id + ')');
+});

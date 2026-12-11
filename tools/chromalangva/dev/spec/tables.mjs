@@ -94,5 +94,28 @@ T.counts=`${ALL.length} статей: ${ALL.filter(w=>!/^[A-Z]/.test(w.f)&&!w.f.
   T.handMod = ['| Модальность | Проба над знаком | Рисунок (штрих : пробел) |', '|---|---|---|', '| реалис | нет пробы | — |',
     ...Object.entries(MN).map(([k, [n, d]]) => `| ${n} | ${d} | ${MOD_DASH[k].join(' : ')} |`)].join('\n');
 }
+// Введение и подробности грамматики (2.6): один источник со страницей — src/data/intro.js и grammar.js.
+// Вставляются без замены десятичной точки (ключи txt_*): в них ссылки на параграфы.
+{
+  const { INTRO, PAGE_URL } = await import('../../src/data/intro.js');
+  const G = await import('../../src/data/grammar.js');
+  const md = [];
+  md.push(`Это введение к языку. Живая страница — [«Хромалангва — холст»](${PAGE_URL}): там каждое высказывание отсюда можно собрать, повернуть лентой, прочесть гравюрой или скорописью; во вкладке [«Грамматика»](${PAGE_URL}#grammar) — все категории с образчиками.`);
+  for (const s of INTRO) {
+    md.push(`### ${s.title}`);
+    for (const p of s.paras || []) md.push(p);
+    if (s.list) md.push(s.list.map((x) => '- ' + x).join('\n'));
+    if (s.example) {
+      md.push('`' + s.example.text + '`');
+      md.push(['| Что видно | Что значит |', '|---|---|', ...s.example.parts.map(([a, b]) => `| ${a} | ${b} |`)].join('\n'));
+    }
+    if (s.cases) for (const c of s.cases) md.push(`**${c.ru}**\n\n` + ['| Запись | Что на листе |', '|---|---|', ...c.variants.map(([a, b]) => `| \`${a}\` | ${b} |`)].join('\n'));
+  }
+  T.txt_intro = md.join('\n\n');
+  for (const sec of [...G.FIELD_PART, ...G.SENTENCE_PART]) {
+    if (!sec.more) continue;
+    T['txt_g_' + sec.id] = '**Подробнее.** ' + sec.more.join('\n\n') + `\n\n*На странице: [«Грамматика» → ${sec.title}](${PAGE_URL}#grammar/${sec.id}).*`;
+  }
+}
 export default T;
 

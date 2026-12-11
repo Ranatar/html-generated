@@ -27,7 +27,7 @@ export function commit(text, opt = {}) {
   }
   state.text = text;
   if (opt.sel !== undefined) state.sel = opt.sel;
-  writeHash();
+  if (!opt.noHash) writeHash();
   emit(opt.why || 'edit');
 }
 

@@ -20,6 +20,12 @@ const check = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (
 
 await page.goto(file);
 await page.waitForFunction(() => window.__chroma);
+// без адреса страница открывается введением; оттуда — на холст
+await page.waitForTimeout(300);
+check(await page.locator('#about').isVisible() && (await page.locator('#about h3').count()) >= 6 && (await page.locator('#about .scard canvas').count()) >= 10, 'без адреса открывается «О языке»: введение, разбор примера, случаи неясности');
+check((await page.locator('#about a.speclink, #about .btnlink').count()) >= 1 && (await page.locator('#specLink').getAttribute('href')).includes('chromalang_system.md'), 'ссылки на спецификацию');
+await page.click('#about button.primary');
+check(await page.locator('#canvas').isVisible(), '«Открыть холст» ведёт на холст');
 const text = () => page.evaluate(() => window.__chroma.state.text);
 const at = (addr) => page.evaluate((a) => window.__chroma.sheet.screenOf(a), addr);
 const chip = (id) => page.locator(`.chip[title^="${id} ·"]`).first();
@@ -153,6 +159,9 @@ check(await p2.evaluate(() => document.body.dataset.theme === 'ink'), 'скор�
 await p2.selectOption('#viewSel', 'sheet');
 await p2.selectOption('#themeSel', 'night');
 // 13б. грамматика: теория с живыми примерами, щелчок открывает пример на холсте
+await p2.goto(file + '#grammar/meas'); await p2.waitForTimeout(400);
+check(await p2.locator('#grammar').isVisible() && (await p2.locator('#grammar details.gmore').count()) >= 20 && (await p2.locator('#grammar a.speclink').count()) >= 20, 'адрес #grammar/… открывает грамматику: подробности и ссылки на параграфы');
+check((await p2.locator('#grammar a.speclink').first().getAttribute('href')).includes('#'), 'ссылка ведёт к якорю параграфа');
 await p2.click('.tabs button[data-mode="grammar"]');
 await p2.waitForTimeout(300);
 check((await p2.locator('#grammar .gcard').count()) >= 60 && (await p2.locator('#grammar .scard canvas').count()) >= 15, 'грамматика: образчики всех категорий и листы синтаксиса');

@@ -7,6 +7,8 @@ import { TAG_GLOSS } from '../core/gloss.js';
 import { swatch } from './swatch.js';
 import { sheetCanvas } from './modes.js';
 import { FIELD_PART, SENTENCE_PART, LADDER, LIMITS } from '../data/grammar.js';
+import { rich, specRefs } from './intro.js';
+import { SPEC_URL } from '../data/intro.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const CAT_NAME = { num: 'число', sep: 'отделённость', sim: 'сходство', def: 'определённость', person: 'лицо', row: 'абстрактность', spec: 'спецификация', ess: 'сущность', aspect: 'вид', phase: 'фаза', ext: 'протяжённость', mod: 'модальность', tense: 'время', evid: 'эвиденциальность', neg: 'отрицание', voice: 'залог', foc: 'фокус' };
@@ -36,10 +38,20 @@ function sentenceCard(v, ctx) {
   return c;
 }
 
+// Подробнее: тонкости, с чем не путать — свёрнутым блоком, чтобы образчики оставались рядом с заголовком
+function more(box, s) {
+  if (!s.more || !s.more.length) return;
+  const d = el('details', 'gmore');
+  d.append(el('summary', null, 'Подробнее: тонкости и с чем не путать'));
+  for (const p of s.more) { const e = el('p'); e.append(rich(p)); d.append(e); }
+  box.append(d);
+}
+
 export function renderGrammar(host, ctx) {
   host.innerHTML = '';
   const box = el('div', 'doc-page grammar');
   box.append(el('h2', null, 'Грамматика'));
+  { const p = el('p', 'dim small'); p.append('Начало — во вкладке «О языке»; полный текст — '); const a = el('a', null, 'спецификация'); a.href = SPEC_URL; a.target = '_blank'; a.rel = 'noopener'; p.append(a, '. Номера параграфов у заголовков ведут в неё.'); box.append(p); }
   box.append(el('p', null, 'Каждая грамматическая категория пишется своим каналом поля, и ни один канал не повторяется (§2.11). Поэтому признаки складываются без конфликта: число не мешает времени, лицо — модальности. Синтаксис пишется расположением: стороной от ядра, связкой, рамкой, швом. Ниже — каждый канал со всеми значениями рядом, затем синтаксис парами, где смысл меняется от одной перемены, затем совмещение и запреты. Любой пример открывается на холсте щелчком; письмо (цвет, гравюра, скоропись) и вид (лист, лента) переключаются вверху.'));
 
   // оглавление
@@ -60,9 +72,10 @@ export function renderGrammar(host, ctx) {
 
   box.append(el('h2', null, 'Поле: что несёт одно слово'));
   for (const s of FIELD_PART) {
-    const hh = el('h3', null, s.title + ' '); hh.id = 'g-' + s.id; hh.append(el('span', 'dim small', s.spec)); box.append(hh);
+    const hh = el('h3', null, s.title + ' '); hh.id = 'g-' + s.id; { const sp = el('span', 'dim small'); sp.append(specRefs(s.spec)); hh.append(sp); } box.append(hh);
     box.append(el('p', 'dim small', 'Канал: ' + s.channel + '. ' + s.where[0].toUpperCase() + s.where.slice(1) + '.'));
-    box.append(el('p', null, s.text));
+    { const e = el('p'); e.append(rich(s.text)); box.append(e); }
+    more(box, s);
     const g = el('div', 'ggrid');
     for (const v of s.values) g.append(fieldCard(v, ctx));
     box.append(g);
@@ -70,8 +83,9 @@ export function renderGrammar(host, ctx) {
 
   box.append(el('h2', null, 'Высказывание: что несёт расположение'));
   for (const s of SENTENCE_PART) {
-    const hh = el('h3', null, s.title + ' '); hh.id = 'g-' + s.id; hh.append(el('span', 'dim small', s.spec)); box.append(hh);
-    box.append(el('p', null, s.text));
+    const hh = el('h3', null, s.title + ' '); hh.id = 'g-' + s.id; { const sp = el('span', 'dim small'); sp.append(specRefs(s.spec)); hh.append(sp); } box.append(hh);
+    { const e = el('p'); e.append(rich(s.text)); box.append(e); }
+    more(box, s);
     const g = el('div', 'samples');
     for (const v of s.pairs) g.append(sentenceCard(v, ctx));
     box.append(g);
