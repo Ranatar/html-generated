@@ -1688,6 +1688,29 @@
           "status": "variant"
         },
         {
+          "path": "tools/chromalangva.html",
+          "title": "Хромалангва — холст",
+          "desc": "Холст цветового языка: высказывание собирается из цветовых полей и тут же читается — опись, глосс, подстрочник, замечания о различимости. Словарь с лексикографом, нейтрализации, глаза дихроматов, гравюра — бесцветное письмо штриховкой; диалекты, загадки, экспорт PNG, SVG и WebM.",
+          "tags": [
+            "конланг",
+            "интерактив"
+          ],
+          "era": "unimaginable",
+          "kind": "tool"
+        },
+        {
+          "path": "tools/chromalangva/site/index.html",
+          "title": "Хромалангва — холст, файлами",
+          "desc": "Та же программа с исходниками, данными языка, тестами и глазом машины.",
+          "tags": [
+            "конланг",
+            "проект"
+          ],
+          "era": "unimaginable",
+          "kind": "tool",
+          "status": "variant"
+        },
+        {
           "path": "tools/russian_generator.html",
           "title": "Генератор русских предложений",
           "desc": "С причастиями, деепричастиями и всеми грамматическими категориями.",
@@ -2220,6 +2243,30 @@
     [
       "antinomicon.html",
       "antinomicon/site/index.html"
+    ],
+    [
+      "chromalangva.html",
+      "kamena.html"
+    ],
+    [
+      "chromalangva.html",
+      "iass-spec.html"
+    ],
+    [
+      "chromalangva.html",
+      "synesthematix.html"
+    ],
+    [
+      "chromalangva.html",
+      "synaisthematic.html"
+    ],
+    [
+      "chromalangva.html",
+      "rgb-cube-rot.html"
+    ],
+    [
+      "chromalangva.html",
+      "chromalangva/site/index.html"
     ]
   ]
 }
