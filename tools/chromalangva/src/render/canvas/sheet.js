@@ -1,0 +1,254 @@
+// Лист (§5): рамки вложений, швы, связки, поля (спрайтами из кэша), отношения на связках,
+// операторы над ядрами, возгласы. Подвижные поля перерисовываются каждый кадр,
+// неподвижные берутся из кэша.
+import { drawField, spriteSize, animated, palette, sheetLch, miniWord } from './field.js';
+import { silhouette } from './shapes.js';
+
+const withC = ([L, C, h], k) => [L, C * k, h];
+
+export function makeCanvas(w, h) {
+  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+}
+
+// Кэш спрайтов полей: ключ — всё, что видно у поля, плюс масштаб и глаз
+export function spriteCache() { return new Map(); }
+function spriteKey(fd, box, s, eye) {
+  return JSON.stringify([fd.id, fd.word && fd.word.id, fd.body, fd.layers, (fd.fused || []).map((p) => p.body), fd.seams, fd.row, fd.mod, fd.aspect, fd.phase, fd.num, fd.sep, fd.sim, fd.def, fd.person, fd.evid, fd.spec, fd.ext, fd.negHalo, fd.tense, fd.numeral && fd.numeral.value, fd.carrier, fd.swatch, fd.gap, fd.unknown, box.r, s, eye]);
+}
+function sprite(cache, fd, box, s, opt) {
+  const anim = animated(fd) && !opt.still;
+  const key = spriteKey(fd, box, s, opt.eye);
+  if (!anim && cache && cache.has(key)) return cache.get(key);
+  const { w, h } = spriteSize(fd, box);
+  const c = makeCanvas(Math.ceil(w * s), Math.ceil(h * s));
+  const g = c.getContext('2d');
+  g.setTransform(s, 0, 0, s, (w * s) / 2, (h * s) / 2);
+  drawField(g, fd, box, opt);
+  const out = { canvas: c, w, h };
+  if (!anim && cache) cache.set(key, out);
+  return out;
+}
+
+// Вписать лист в холст: масштаб и сдвиг
+export function fit(L, W, H, margin = 24) {
+  const bw = L.bbox.x1 - L.bbox.x0, bh = L.bbox.y1 - L.bbox.y0;
+  const k = Math.min((W - 2 * margin) / bw, (H - 2 * margin) / bh, 2);
+  return { k, ox: W / 2 - k * (L.bbox.x0 + bw / 2), oy: H / 2 - k * (L.bbox.y0 + bh / 2) };
+}
+
+export function drawSheet(ctx, R, L, opt = {}) {
+  const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
+  const hex = palette(opt.eye);
+  const o = { ...opt, hex };
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const view = opt.view || fit(L, W, H);
+  const dpr = opt.dpr || 1;
+  const s = view.k * dpr;
+  const sheet = sheetLch(opt.theme);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = hex(sheet); ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(s, 0, 0, s, view.ox * dpr, view.oy * dpr);
+  const byId = new Map(R.fields.map((f) => [f.id, f]));
+  const t = opt.still ? 0 : opt.t || 0;
+
+  // рамки вложений: от внешних к внутренним
+  const depth = (f) => { let d = 0, p = f.parent; const m = new Map(L.frames.map((x) => [x.id, x])); while (p) { d++; p = m.get(p) && m.get(p).parent; } return d; };
+  [...L.frames].sort((a, b) => depth(a) - depth(b)).forEach((f) => frame(ctx, f, hex, sheet, depth(f)));
+
+  // швы
+  for (const sm of L.seams) {
+    ctx.strokeStyle = hex([0.78, 0, 0]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(sm.x0, sm.y0); ctx.lineTo(sm.x1, sm.y1); ctx.stroke();
+  }
+
+  // связки — под полями
+  const groups = new Map();
+  for (const l of L.links) {
+    const k = l.from + ':' + l.role;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(l);
+  }
+  const rels = [];
+  for (const ls of groups.values()) {
+    const plain = ls.filter((l) => (l.type || 'stretch') === 'stretch' && !l.twoWay && l.role !== 'alt');
+    if (plain.length > 1) branch(ctx, plain, byId, hex, rels);
+    for (const l of ls) if (!plain.includes(l) || plain.length === 1) link(ctx, l, byId, hex, t, rels);
+  }
+
+  // поля
+  for (const f of R.fields) {
+    const p = L.fields[f.id];
+    if (!p) continue;
+    const sp = sprite(opt.cache, f, p, s, o);
+    ctx.drawImage(sp.canvas, p.x - sp.w / 2, p.y - sp.h / 2, sp.w, sp.h);
+  }
+  // отношения на связках и швах, возгласы
+  for (const r of rels) { ctx.save(); ctx.translate(r.x, r.y); miniWord(ctx, r.word, 12, hex); ctx.restore(); }
+  for (const sm of L.seams) if (sm.connector) { ctx.save(); ctx.translate(sm.x0 + 44, sm.y0); miniWord(ctx, sm.connector, 16, hex); ctx.restore(); }
+  for (const e of L.exprs) { ctx.save(); ctx.translate(e.x, e.y); miniWord(ctx, e.word, e.r, hex); ctx.restore(); }
+  // операторы
+  for (const op of L.ops) operator(ctx, op, hex);
+  ctx.restore();
+  return { ms: typeof performance !== 'undefined' ? performance.now() - t0 : 0, view };
+}
+
+// ── связки (§5.2) ──
+function ends(l) {
+  const dx = l.x2 - l.x1, dy = l.y2 - l.y1, d = Math.hypot(dx, dy) || 1;
+  const ux = dx / d, uy = dy / d;
+  const a = l.r1 * 0.8, b = l.r2 * 0.8;
+  return { x1: l.x1 + ux * a, y1: l.y1 + uy * a, x2: l.x2 - ux * b, y2: l.y2 - uy * b, ux, uy, len: d - a - b };
+}
+const colorOf = (f, hex) => hex(f && f.body ? f.body : f && f.lch ? f.lch : [0.7, 0, 0]);
+
+function taper(ctx, x1, y1, x2, y2, w1, w2, fill) {
+  const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.moveTo(x1 + nx * w1 / 2, y1 + ny * w1 / 2); ctx.lineTo(x2 + nx * w2 / 2, y2 + ny * w2 / 2);
+  ctx.lineTo(x2 - nx * w2 / 2, y2 - ny * w2 / 2); ctx.lineTo(x1 - nx * w1 / 2, y1 - ny * w1 / 2);
+  ctx.closePath(); ctx.fill();
+}
+
+function link(ctx, l, byId, hex, t, rels) {
+  const e = ends(l);
+  const A = byId.get(l.from), B = byId.get(l.to);
+  const type = l.role === 'alt' ? 'pulse' : l.type || 'stretch';
+  if (type === 'pulse') {
+    // альтернатива: чередующиеся полосы двух цветов, бегут
+    const seg = 9, n = Math.max(2, Math.floor(e.len / seg)), off = (t * 18) % (2 * seg);
+    for (let i = -1; i <= n; i++) {
+      const s0 = Math.max(0, i * seg + off - seg), s1 = Math.min(e.len, s0 + seg);
+      if (s1 <= s0) continue;
+      ctx.strokeStyle = (i + 4) % 2 ? colorOf(A, hex) : colorOf(B, hex); ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.moveTo(e.x1 + e.ux * s0, e.y1 + e.uy * s0); ctx.lineTo(e.x1 + e.ux * s1, e.y1 + e.uy * s1); ctx.stroke();
+    }
+    return;
+  }
+  if (type === 'bridge') {
+    ctx.fillStyle = hex([0.8, 0, 0]);
+    for (let s = 0; s <= e.len; s += 9) { ctx.beginPath(); ctx.arc(e.x1 + e.ux * s, e.y1 + e.uy * s, 2.2, 0, Math.PI * 2); ctx.fill(); }
+  } else if (type === 'spiral') {
+    ctx.strokeStyle = colorOf(A, hex); ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(e.x1, e.y1); ctx.lineTo(e.x2, e.y2); ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let s = 0; s <= e.len; s += 1.5) {
+      const a = 6 * Math.sin((s / 11) * Math.PI * 2);
+      const x = e.x1 + e.ux * s - e.uy * a, y = e.y1 + e.uy * s + e.ux * a;
+      if (s) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+  } else if (l.twoWay) {
+    // взаимность: хрома сгущена к обоим концам и проседает посередине
+    const mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;
+    const g = ctx.createLinearGradient(e.x1, e.y1, e.x2, e.y2);
+    g.addColorStop(0, colorOf(A, hex)); g.addColorStop(0.5, hex(withC(A.body || [0.6, 0, 0], 0.2))); g.addColorStop(1, colorOf(B, hex));
+    taper(ctx, e.x1, e.y1, mx, my, 13, 4, g); taper(ctx, mx, my, e.x2, e.y2, 4, 13, g);
+  } else {
+    // растяжка: хрома сбегает от главного к зависимому; в пассиве — обратно
+    const g = ctx.createLinearGradient(e.x1, e.y1, e.x2, e.y2);
+    g.addColorStop(0, colorOf(A, hex)); g.addColorStop(1, B && (B.body || B.lch) ? colorOf(B, hex) : hex([0.75, 0, 0]));
+    if (l.reverse) taper(ctx, e.x1, e.y1, e.x2, e.y2, 4, 14, g);
+    else taper(ctx, e.x1, e.y1, e.x2, e.y2, 14, 4, g);
+  }
+  if (l.relWord) rels.push({ x: (e.x1 + e.x2) / 2, y: (e.y1 + e.y2) / 2, word: l.relWord });
+}
+
+// Ветвление: несколько зависимых одной роли — общий ствол и ветви
+function branch(ctx, ls, byId, hex, rels) {
+  const A = byId.get(ls[0].from);
+  const es = ls.map(ends);
+  let ux = 0, uy = 0;
+  es.forEach((e) => { ux += e.ux; uy += e.uy; });
+  const d = Math.hypot(ux, uy) || 1; ux /= d; uy /= d;
+  const r0 = ls[0].r1 * 0.8, minLen = Math.min(...es.map((e) => e.len));
+  const sx = ls[0].x1 + ux * r0, sy = ls[0].y1 + uy * r0;
+  const bx = sx + ux * minLen * 0.4, by = sy + uy * minLen * 0.4;
+  const reverse = ls[0].reverse;
+  taper(ctx, sx, sy, bx, by, reverse ? 6 : 15, reverse ? 8 : 10, colorOf(A, hex));
+  ls.forEach((l, i) => {
+    const B = byId.get(l.to), e = es[i];
+    const g = ctx.createLinearGradient(bx, by, e.x2, e.y2);
+    g.addColorStop(0, colorOf(A, hex)); g.addColorStop(1, B && (B.body || B.lch) ? colorOf(B, hex) : hex([0.75, 0, 0]));
+    taper(ctx, bx, by, e.x2, e.y2, reverse ? 8 : 10, reverse ? 14 : 3.5, g);
+    if (l.relWord) rels.push({ x: (bx + e.x2) / 2, y: (by + e.y2) / 2, word: l.relWord });
+  });
+}
+
+// ── рамки вложений и регистры (§5.5) ──
+function frame(ctx, f, hex, sheet, depth) {
+  const { x0, y0, x1, y1 } = f;
+  ctx.save();
+  ctx.fillStyle = hex([sheet[0] + 0.035 * (depth + 1), sheet[1], sheet[2]]);
+  rr(ctx, x0, y0, x1 - x0, y1 - y0, 10); ctx.fill();
+  ctx.strokeStyle = hex([0.74, 0, 0]); ctx.lineWidth = 1.5;
+  const reg = f.register;
+  if (reg === 'eg') { ctx.setLineDash([6, 5]); rr(ctx, x0, y0, x1 - x0, y1 - y0, 10); ctx.stroke(); }
+  else if (reg === 'think') {
+    ctx.beginPath();
+    const per = 2 * (x1 - x0 + y1 - y0);
+    for (let s = 0; s <= per; s += 2) {
+      const [x, y, nx, ny] = rectPoint(f, s);
+      const a = 3 * Math.sin((s / 16) * Math.PI * 2);
+      if (s) ctx.lineTo(x + nx * a, y + ny * a); else ctx.moveTo(x + nx * a, y + ny * a);
+    }
+    ctx.closePath(); ctx.stroke();
+  } else if (reg === 'aside') {
+    ctx.lineWidth = 1.8;
+    const cy = (y0 + y1) / 2, h = (y1 - y0) / 2;
+    ctx.beginPath(); ctx.ellipse(x0 + 10, cy, 10, h, 0, Math.PI / 2, (3 * Math.PI) / 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x1 - 10, cy, 10, h, 0, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+  } else {
+    if (reg === 'say') ctx.lineWidth = 2;
+    rr(ctx, x0, y0, x1 - x0, y1 - y0, 10); ctx.stroke();
+    if (reg === 'say' && f.tailTo) {
+      // хвостик реплики — к говорящему
+      // хвостик выходит с той стороны рамки, где говорящий
+      const T = f.tailTo;
+      // нижний (или верхний, если говорящий выше) край — у ближнего к говорящему угла, с наклоном к нему
+      const up = T.y < y0 - 10;
+      const ey = up ? y0 : y1, dy = up ? -1 : 1, sx = T.x < (x0 + x1) / 2 ? -1 : 1;
+      const cx = Math.max(x0 + 22, Math.min(x1 - 22, T.x));
+      const a = [cx - 8, ey], b = [cx + 8, ey], tip = [cx + sx * 18, ey + dy * 18];
+      ctx.fillStyle = hex([sheet[0] + 0.035 * (depth + 1), sheet[1], sheet[2]]);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(tip[0], tip[1]); ctx.lineTo(b[0], b[1]); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(tip[0], tip[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function rectPoint(f, s) {
+  const w = f.x1 - f.x0, h = f.y1 - f.y0;
+  if (s < w) return [f.x0 + s, f.y0, 0, -1];
+  s -= w; if (s < h) return [f.x1, f.y0 + s, 1, 0];
+  s -= h; if (s < w) return [f.x1 - s, f.y1, 0, 1];
+  s -= w; return [f.x0, f.y1 - Math.min(s, h), -1, 0];
+}
+function rr(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+// ── операторы (§3.11, §5.4): светлота — достоверность, форма — речевой акт ──
+const OP_SIL = { asr: 'cir', ver: 'cir', dir: 'ray', dec: 'rct', adm: 'ang' };
+function operator(ctx, op, hex) {
+  const L = op.tone.L;
+  const col = hex([L, 0, 0]);
+  const poly = silhouette(OP_SIL[op.illoc] || 'cir', op.r);
+  ctx.save(); ctx.translate(op.x, op.y);
+  ctx.beginPath(); poly.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
+  if (op.illoc === 'ver') { ctx.lineWidth = 6; ctx.strokeStyle = col; ctx.stroke(); }
+  else { ctx.fillStyle = col; ctx.fill(); }
+  // тёмные ступени на тёмном листе — тонкая светлая обводка
+  if (L < 0.42) { ctx.lineWidth = 1; ctx.strokeStyle = hex([0.55, 0, 0]); ctx.stroke(); }
+  ctx.restore();
+}

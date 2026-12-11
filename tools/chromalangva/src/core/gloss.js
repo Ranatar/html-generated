@@ -28,6 +28,7 @@ export const ROOT_GENITIVE = { red: 'красного', orn: 'оранжевог
 // Словарная форма для глосса: «дом (родной)» → «дом-родной», «потому что» → «потому.что», «такой, просто» → «такой»
 export function lemma(w) {
   if (!w) return '?';
+  if (!w.ru) return w.id || '?';
   return w.ru.split(',')[0].trim().replace(/\s+\((.+?)\)/, '-$1').replace(/\s+/g, '.');
 }
 
@@ -37,7 +38,7 @@ function lexGloss(l, lookup) {
     case 'pron': return PRON_GLOSS[l.id];
     case 'gap': return '_';
     case 'swatch': return `‹образчик ${ROOT_GENITIVE[l.root]}›`;
-    case 'formula': return '#' + l.f;
+    case 'formula': return `#(${l.f})`;
     case 'carrier': return `‹${l.text}›${CARRIER_GLOSS[l.label]}`;
     case 'number': return l.text;
     case 'fuse': return l.parts.map((p, i) => (i ? '&' + (l.seams[i - 1] ? `[${lemma(lookup(l.seams[i - 1]))}]` : '') : '') + lemma(lookup(p))).join('');

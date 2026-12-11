@@ -8,11 +8,14 @@
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "compat": "eslint --no-eslintrc -c compat.eslintrc.json src --ext .js",
+    "gallery": "node dev/gallery/run.mjs",
     "neutralizations": "node dev/neutralizations.mjs",
     "spec": "node dev/spec/build-spec.mjs"
   },
   "devDependencies": {
+    "esbuild": "^0.24.2",
     "eslint": "^8.57.0",
-    "eslint-plugin-compat": "^4.2.0"
+    "eslint-plugin-compat": "^4.2.0",
+    "playwright-core": "^1.66.0"
   }
 }

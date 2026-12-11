@@ -1,4 +1,5 @@
 // Разбор записи высказывания Хромалангвы 2.1 (§6.2). Рекурсивный спуск, ошибки с позицией.
+import { parseFormula } from './lexicon.js';
 export const TAGS = {
   row: ['abs', 'neu', 'con'], mod: ['re', 'pot', 'opt', 'dub', 'irr'],
   tense: ['pst', 'now', 'fut', 'pst+', 'fut+'], aspect: ['pf', 'ipf', 'hab', 'prog'],
@@ -85,7 +86,7 @@ export function parse(src) {
     }
     if (eat('=')) return { kind: 'swatch', root: ident() };
     { const mn = /^[0-9]+/.exec(src.slice(i)); if (mn) { i += mn[0].length; return { kind: 'number', value: +mn[0], text: mn[0] }; } }
-    if (eat('#')) { const m = /^[^{};|⟨/]+/.exec(src.slice(i)); i += m[0].length; return { kind: 'formula', f: m[0].trim() }; }
+    if (eat('#')) { need('('); const m = /^[^()]+/.exec(src.slice(i)); if (!m) throw new ParseError('пустая формула', i); try { parseFormula(m[0]); } catch (e) { throw new ParseError('формула: ' + e.message, i); } i += m[0].length; need(')'); return { kind: 'formula', f: m[0].trim() }; }
     const id = ident();
     if (PRON[id]) return { kind: 'pron', id, lex: PRON[id][0], tags: PRON[id][1] };
     const parts = [id], seams = [];

@@ -24,7 +24,7 @@ export function resolveLex(f) {
     w = clone(lookup(l.parts[0]));
     if (w) w.fused = l.parts.slice(1).map((p) => clone(lookup(p)));
     if (w) w.seams = l.seams.slice();
-  } else if (l.kind === 'formula') { w = parseFormula(l.f); w.row = 'neu'; }
+  } else if (l.kind === 'formula') { w = parseFormula(l.f); w.row = 'neu'; w.ru = `#(${l.f})`; }
   else if (l.kind === 'number') w = { ...clone(NUMBER_WORD), ru: l.text };
   if (w) for (const d of f.deriv) w = RULES[DERIV_RULE[d]](w);
   return w;
@@ -45,12 +45,14 @@ export function realize(tree) {
   const fields = [];
   const links = [];
   const operators = [];
+  const frames = [];
   let n = 0;
+  let nf = 0;
 
   function addField(f, ctx) {
     const id = 'f' + n++;
     const g = f.gram;
-    const out = { id, node: f, kind: f.lex.kind, line: ctx.line, clause: ctx.clause, role: ctx.role, parent: ctx.parent, depth: ctx.depth, core: !!ctx.core };
+    const out = { id, node: f, kind: f.lex.kind, line: ctx.line, clause: ctx.clause, role: ctx.role, parent: ctx.parent, depth: ctx.depth, core: !!ctx.core, frame: ctx.frame || null, alt: !!ctx.alt };
     if (f.lex.kind === 'gap') {
       Object.assign(out, { gap: true });
     } else if (f.lex.kind === 'swatch') {
@@ -91,8 +93,13 @@ export function realize(tree) {
 
   function addDep(d, head, ctx, k) {
     let target;
-    const sub = { line: ctx.line, clause: ctx.clause, role: d.role, parent: head.id, depth: ctx.depth + 1, index: k };
-    if (d.item.type === 'clause') target = addClause(d.item, { ...sub, embedded: true });
+    const sub = { line: ctx.line, clause: ctx.clause, role: d.role, parent: head.id, depth: ctx.depth + 1, index: k, frame: ctx.frame || null };
+    if (d.item.type === 'clause') {
+      const fr = { id: 'k' + nf++, parent: ctx.frame || null, head: head.id, role: d.role, register: d.register || null, core: null };
+      frames.push(fr);
+      target = addClause(d.item, { ...sub, embedded: true, frame: fr.id });
+      fr.core = target.id;
+    }
     else target = addField(d.item, sub);
     links.push({ from: head.id, to: target.id, role: d.role, rel: d.rel, relWord: d.rel ? lookup(d.rel) : null, type: d.link, register: d.register || null, reverse: head.voice === 'pass', twoWay: head.voice === 'rcp' && d.role === 'ag' });
     if (d.register) target.register = d.register;
@@ -107,7 +114,7 @@ export function realize(tree) {
       for (let i = 1; i < alts.length; i++) links.push({ from: alts[i - 1].id, to: alts[i].id, role: 'alt', type: 'pulse' });
       (h.deps || []).forEach((d, k) => addDep(d, core, { ...ctx }, k));
     } else core = addField(h, { ...ctx, core: true });
-    c.ops.forEach((o, k) => operators.push({ ...o, order: k, over: core.id, line: ctx.line, achro: o.grade ? achroByCode(o.grade) : null }));
+    c.ops.forEach((o, k) => operators.push({ ...o, order: k, over: core.id, line: ctx.line, frame: ctx.frame || null, achro: o.grade ? achroByCode(o.grade) : null, tone: achroByCode(o.grade || 'G1') }));
     return core;
   }
 
@@ -116,7 +123,7 @@ export function realize(tree) {
     return { index: i, cores: cores.map((c) => c.id), expr: ln.expr ? { word: lookup(ln.expr), lch: layerLch('mag', 1) } : null, seamAfter: i < tree.seams.length ? { connector: tree.seams[i], word: tree.seams[i] ? lookup(tree.seams[i]) : null } : null };
   });
 
-  return { frame: tree.frame, fields, links, operators, lines };
+  return { frame: tree.frame, fields, links, operators, frames, lines };
 }
 
 export { evalExpr };
