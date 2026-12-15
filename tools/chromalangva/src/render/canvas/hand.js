@@ -5,6 +5,7 @@
 // Два пера: тушь (одно перо) и карандаши (восемь корней своим цветом, прочее графитом).
 import { silhouette, blob, normals, inside, rng, hash, voronoi, textureSeeds, roughen, grains, ACC_AT, ACC2_AT } from './shapes.js';
 import { HATCH } from './engrave.js';
+import { affMarks, affCentres } from './marks.js';
 import { layerLch } from '../../data/phonology.js';
 import { oklchToHex } from '../../core/color.js';
 import { lookup } from '../../core/lexicon.js';
@@ -174,6 +175,7 @@ function word(ctx, fd, box, ink, theme) {
         if (fd.sep === 'apart') ctx.setLineDash([5, 3]);
         cells.forEach((c, k) => pen(ctx, shift(c, xs[i], 0), { closed: true, amp: 0.5, seed: seed + 'c' + k }));
       }
+      if (fd.aff) { const cs = fd.sep === 'fused' ? null : voronoi(textureSeeds(fd.num, fd.sim || 'same', r, fd.id), r * 1.4).map((c) => shift(c, xs[i], 0)); affMarks(ctx, fd.aff, affCentres(cs, fd.sep === 'fused' ? grains(fd.num, fd.sim, r, fd.id + 'grain').map((q) => ({ x: xs[i] + q.x, y: q.y })) : null), r, ink(null), fd.id + 'aff', (x, y) => inside(poly, x, y)); }
       ctx.restore();
     }
     // слои словаря: вкладка — кружок со знаком, вкрапления — малые знаки, полосы — лента с двумя знаками
@@ -230,7 +232,7 @@ function word(ctx, fd, box, ink, theme) {
   });
   (fd.seams || []).forEach((rel, i) => { if (!rel) return; const w = lookup(rel); if (!w) return; ctx.save(); ctx.translate((xs[i] + xs[i + 1]) / 2, 0); miniHand(ctx, w, 12, theme); ctx.restore(); });
   // модальность — над знаком справа
-  modMark(ctx, fd.mod, box.hw * 0.2, -box.hh - 8, ink(fd.word.body.root), Math.max(18, r * 0.5));
+  modMark(ctx, fd.mod, box.hw * 0.62, -box.hh - 8, ink(fd.word.body.root), Math.max(18, r * 0.5));
 }
 
 const thin = (a, n) => (a.length <= n ? a : a.filter((_, i) => i % Math.ceil(a.length / n) === 0));
@@ -292,15 +294,20 @@ export function handLink(ctx, e, l, theme) {
   ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
   const at = (s, o = 0) => [e.x1 + e.ux * s - e.uy * o, e.y1 + e.uy * s + e.ux * o];
   const type = l.role === 'alt' ? 'pulse' : l.type || 'stretch';
+  if (type === 'embrace') { ctx.restore(); return embraceHand(ctx, l, col); }
   if (type === 'pulse') { ctx.setLineDash([6, 4]); pen(ctx, [at(0, -2), at(e.len, -2)], { amp: 0.3 }); ctx.setLineDash([2, 8]); pen(ctx, [at(0, 2), at(e.len, 2)], { amp: 0.3 }); }
   else if (type === 'bridge') { for (let s = 0; s <= e.len; s += 8) dot(ctx, ...at(s), 1.5); }
   else if (type === 'spiral') { const pts = []; for (let s = 0; s <= e.len; s += 1.5) pts.push(at(s, 5 * Math.sin((s / 10) * Math.PI * 2))); pen(ctx, pts, { amp: 0.2 }); }
+  else if (l.val === 'prl') { for (const o of [-4, 4]) pen(ctx, [at(0, o), at(e.len, o * 0.6)], { amp: 0.3 }); }
+  else if (l.val === 'cpl') { pen(ctx, [at(0, -3), at(e.len, -2)], { amp: 0.3 }); ctx.setLineDash([5, 3]); pen(ctx, [at(0, 3), at(e.len, 2)], { amp: 0.3 }); }
   else if (l.twoWay) { const m = e.len / 2; pen(ctx, [at(0, -6), at(m, -1.5), at(e.len, -6)], { amp: 0.3 }); pen(ctx, [at(0, 6), at(m, 1.5), at(e.len, 6)], { amp: 0.3 }); }
   else {
     // растяжка — длинный клин от главного к зависимому; в пассиве — обратно
     const [w1, w2] = l.reverse ? [1.5, 6] : [6, 1.5];
     pen(ctx, [at(0, -w1), at(e.len, -w2)], { amp: 0.35 }); pen(ctx, [at(0, w1), at(e.len, w2)], { amp: 0.35 });
     pen(ctx, [at(0, -w1), at(0, w1)], { amp: 0.2 });
+    if (l.val === 'imi') { ctx.setLineDash([1, 4]); pen(ctx, [at(0, 11), at(e.len, 11)], { amp: 0.2 }); }
+    if (l.val === 'rsp') { const m = e.len / 2; pen(ctx, [at(m + 6, 10), at(m - 4, 0), at(m + 6, -10)], { amp: 0.15 }); }
   }
   ctx.restore();
 }
@@ -372,5 +379,15 @@ export function contactArc(ctx, e, color, handTheme) {
   if (handTheme) pen(ctx, pts, { amp: 0.4 });
   else { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); }
   dot(ctx, e.x1, e.y1, 2.6); dot(ctx, e.x2, e.y2, 2.6);
+  ctx.restore();
+}
+
+function embraceHand(ctx, l, col) {
+  const R = (l.r1 || 40) * 0.95 + 9, th = Math.atan2(l.y2 - l.y1, l.x2 - l.x1);
+  const d = Math.hypot(l.x2 - l.x1, l.y2 - l.y1), ux = (l.x2 - l.x1) / d, uy = (l.y2 - l.y1) / d;
+  const e2 = l.e2 !== undefined ? l.e2 : (l.r2 || 20) * 0.8;
+  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+  pen(ctx, [[l.x2 - ux * e2, l.y2 - uy * e2], [l.x1 + Math.cos(th) * R, l.y1 + Math.sin(th) * R]], { amp: 0.3 });
+  for (const dir of [1, -1]) { const pts = []; for (let k = 0; k <= 30; k++) { const a = th + dir * (k / 30) * Math.PI * 0.8; pts.push([l.x1 + Math.cos(a) * R, l.y1 + Math.sin(a) * R]); } pen(ctx, pts, { amp: 0.3 }); }
   ctx.restore();
 }

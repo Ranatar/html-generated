@@ -40,8 +40,10 @@ export function schemaSvg(R, opt = {}) {
     const col = eng ? ink : a && a.body ? hex(a.body) : ink;
     const dash = l.type === 'bridge' ? ' stroke-dasharray="2 6" stroke-linecap="round"' : l.role === 'alt' ? ' stroke-dasharray="8 6"' : '';
     out.push(`<line x1="${l.x1.toFixed(1)}" y1="${l.y1.toFixed(1)}" x2="${l.x2.toFixed(1)}" y2="${l.y2.toFixed(1)}" stroke="${col}" stroke-width="${l.type === 'spiral' ? 2 : 4}"${dash}/>`);
+    // охват (2.7): кольцо вокруг собственности
+    if (l.type === 'embrace' && L.fields[l.from]) { const q = L.fields[l.from]; out.push(`<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${(q.r * 0.95 + 9).toFixed(1)}" fill="none" stroke="${col}" stroke-width="3"/>`); }
     const mx = (l.x1 + l.x2) / 2, my = (l.y1 + l.y2) / 2;
-    const label = (ROLE_GLOSS[l.role] || '') + (l.relWord ? ' [' + lemma(l.relWord).replace(/\./g, ' ') + ']' : '');
+    const label = (ROLE_GLOSS[l.role] || '') + (l.val ? ' · ' + l.val : '') + (l.relWord ? ' [' + lemma(l.relWord).replace(/\./g, ' ') + ']' : '');
     if (label) out.push(`<text x="${mx.toFixed(1)}" y="${(my - 6).toFixed(1)}" font-size="10" text-anchor="middle" fill="${ink}">${esc(label)}</text>`);
   }
   for (const f of R.fields) {

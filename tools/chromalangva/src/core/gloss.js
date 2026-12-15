@@ -17,6 +17,8 @@ export const TAG_GLOSS = {
   whole: 'ЦЕЛ', part: 'ЧАСТЬ', onset: 'НАЧ', coda: 'КОН', waxing: 'НАРАСТ', waning: 'УБЫВ',
   neg: 'НЕГ', pass: 'ПАСС', rcp: 'ВЗАИМ',
   nrm: 'НОРМ', rpv: 'ПРЕДСТ', foc: 'ФОК',
+  csl: 'ЕСТ', aso: 'ЦЕЛЬ', coa: 'ДОПОЛН', var: 'РАЗНОР', exs: 'ВЕЩЬ', fnc: 'ФУНКЦ', sym: 'СИМВ', gst: 'ЦЕЛОЕ',
+  prl: 'ПАРАЛ', cpl: 'ВЗДОП', imi: 'ПОДРАЖ', rsp: 'ОТВЕТ',
   m1: 'М1', m2: 'М2', m3: 'М3', m4: 'М4', m5: 'М5', m6: 'М6', m7: 'М7', m8: 'М8', m9: 'М9',
 };
 export const SANCTION_GLOSS = { epi: 'ОБЩЕПР', alg: 'МНЕНИЕ', ipu: 'ПРЕЗУМП', rfu: 'ОПРОВ-ОБЩ', reb: 'ОПРОВ-ФАКТ', thr: 'ТЕОР', exv: 'УМОЗР', axm: 'АКСИОМ' };
@@ -28,8 +30,8 @@ function collectBinds(t, lookup) {
   const visit = (f) => { if (!f) return; if (f.type === 'alt') { f.alts.forEach(visit); (f.deps || []).forEach((d) => visit(d.item.type === 'clause' ? d.item.head : d.item)); return; } if (f.bind) BINDS.set(f.bind, lexGloss(f.lex, lookup)); (f.deps || []).forEach((d) => visit(d.item.type === 'clause' ? d.item.head : d.item)); };
   t.lines.forEach((l) => l.clauses.forEach((c) => visit(c.head)));
 }
-export const DERIV_GLOSS = { abstr: 'АБСТР', concr: 'КОНКР', agent: 'ДЕЯТ', instr: 'ОРУД', place: 'МЕСТ', dim: 'УМЕН', aug: 'УВЕЛ', ant: 'АНТ', out: 'ОТ-СЕБЯ', in: 'К-СЕБЕ' };
-export const ROLE_GLOSS = { ag: 'АГ', pt: 'ПАЦ', mod: 'МОД', circ: 'ОБСТ', rel: 'ОПР', caus: 'КАУЗ' };
+export const DERIV_GLOSS = { abstr: 'АБСТР', concr: 'КОНКР', agent: 'ДЕЯТ', instr: 'ОРУД', place: 'МЕСТ', dim: 'УМЕН', aug: 'УВЕЛ', ant: 'АНТ', out: 'ОТ-СЕБЯ', in: 'К-СЕБЕ', fml: 'ФОРМ', cpt: 'ДОСТИГ' };
+export const ROLE_GLOSS = { ag: 'АГ', pt: 'ПАЦ', mod: 'МОД', circ: 'ОБСТ', rel: 'ОПР', caus: 'КАУЗ', pos: 'ВЛАД' };
 export const ILLOC_GLOSS = { asr: '', ver: 'ВОПР', dir: 'ПОВЕЛ', dec: 'ОБЪЯВ', adm: 'ПРЕДОСТ' };
 export const GRADE_GLOSS = { W1: 'НЕСОМН', W2: 'ВЕРОЯТНО', W3: 'ВОЗМОЖНО', G2: 'СЛАБО', G1: '', G3: 'НЕИЗВ', B3: 'СКОРЕЕ-НЕТ', B2: 'ЧАСТ-ОТРИЦ', B1: 'ОТРИЦ' };
 export const CARRIER_GLOSS = { being: 'ЛИЦО', thing: 'ВЕЩЬ', place: 'МЕСТО' };
@@ -101,8 +103,10 @@ export function gloss(t, lookup) {
 }
 
 // ── Подстрочник: роли и признаки словами ──
-const ROLE_WORD = { ag: 'кто', pt: 'кого, что', mod: 'какой, как', circ: 'где, когда', rel: 'который', caus: 'что вызвано' };
+const ROLE_WORD = { ag: 'кто', pt: 'кого, что', mod: 'какой, как', circ: 'где, когда', rel: 'который', caus: 'что вызвано', pos: 'чей' };
 const TAG_WORD = {
+  aso: 'по общей цели', coa: 'дополняя друг друга', var: 'разнородные', fnc: 'по назначению', sym: 'как символ', gst: 'целиком, со всем окружением',
+  prl: 'параллельно, каждый своё', cpl: 'взаимодополняя', imi: 'подражая', rsp: 'в ответ',
   pf: 'совершенное', ipf: 'длящееся', hab: 'обычное', prog: 'нарастающее',
   punc: 'мгновенно', iter: 'повторно', intm: 'с перерывами', freq: 'то и дело', fluc: 'колеблясь',
   pst: 'прошлое', now: 'сейчас', fut: 'будущее', 'pst+': 'давно', 'fut+': 'нескоро',
@@ -143,7 +147,10 @@ function clauseLines(c, lookup, depth = 0) {
   const ops = c.ops.map((o) => [ILLOC_WORD[o.illoc], (GRADE_GLOSS[o.grade] || '').toLowerCase(), o.sanction ? SANCTION_WORD[o.sanction] : ''].filter(Boolean).join(', ')).filter(Boolean);
   const h = c.head;
   const head = h.type === 'alt' ? h.alts.map((a) => fieldLine(a, lookup, h.gram)).join(' или ') + (tagGloss(h.gram) ? ' (' + CAT_ORDER.filter((k) => h.gram[k] && TAG_WORD[h.gram[k]]).map((k) => TAG_WORD[h.gram[k]]).join(', ') + ')' : '') : fieldLine(h, lookup);
-  return `${pad}${ops.length ? '[' + ops.join('; ') + '] ' : ''}${head}\n` + depsLine(h.deps, lookup, depth + 1);
+  // без связки (2.7): ядро-не-процесс читается «есть X» — тождество или свойство
+  const root = h.type !== 'alt' && h.lex.kind === 'word' ? lookup(h.lex.id)?.body.root : null;
+  const copula = root && root !== 'red' ? 'есть ' : '';
+  return `${pad}${ops.length ? '[' + ops.join('; ') + '] ' : ''}${copula}${head}\n` + depsLine(h.deps, lookup, depth + 1);
 }
 
 export function interlinear(t, lookup) {

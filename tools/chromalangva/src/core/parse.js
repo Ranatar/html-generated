@@ -11,19 +11,21 @@ export const TAGS = {
   spec: ['bsc', 'cte', 'csv'], ext: ['whole', 'part', 'onset', 'coda', 'waxing', 'waning'],
   ess: ['nrm', 'rpv'], foc: ['foc'],
   meas: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'],
+  // 2.7: принадлежность членов множества, контекст, валентность
+  aff: ['csl', 'aso', 'coa', 'var'], ctx: ['exs', 'fnc', 'sym', 'gst'], val: ['prl', 'cpl', 'imi', 'rsp'],
 };
 // Канонический порядок категорий в записи и глоссе
-export const CAT_ORDER = ['meas', 'num', 'sep', 'sim', 'def', 'person', 'row', 'spec', 'ess', 'aspect', 'phase', 'ext', 'mod', 'tense', 'evid', 'neg', 'voice', 'foc'];
+export const CAT_ORDER = ['meas', 'num', 'sep', 'sim', 'aff', 'def', 'person', 'row', 'spec', 'ctx', 'ess', 'aspect', 'phase', 'ext', 'mod', 'tense', 'evid', 'neg', 'voice', 'val', 'foc'];
 // Регистры речи (2.2): рамка вложения
 export const REGISTERS = ['say', 'think', 'aside', 'eg'];
 export const TAG2CAT = {};
 for (const [c, ts] of Object.entries(TAGS)) for (const t of ts) TAG2CAT[t] = c;
-export const ROLES = ['ag', 'pt', 'mod', 'circ', 'rel', 'caus'];
+export const ROLES = ['ag', 'pt', 'mod', 'circ', 'rel', 'caus', 'pos'];
 export const GRADES = ['W1', 'W2', 'W3', 'G1', 'G2', 'G3', 'B1', 'B2', 'B3'];
 export const ILLOC = { '!!': 'adm', '?': 'ver', '!': 'dir', '§': 'dec' };
 export const ILLOC_SIGIL = { adm: '!!', ver: '?', dir: '!', dec: '§' };
 export const CARRIER = ['being', 'thing', 'place'];
-export const DERIV = ['abstr', 'concr', 'agent', 'instr', 'place', 'dim', 'aug', 'ant', 'out', 'in'];
+export const DERIV = ['abstr', 'concr', 'agent', 'instr', 'place', 'dim', 'aug', 'ant', 'out', 'in', 'fml', 'cpt'];
 // Санкция (2.6, §3.18): какого рода истинность у высказывания — обводка оператора
 export const SANCTIONS = ['epi', 'alg', 'ipu', 'rfu', 'reb', 'thr', 'exv', 'axm'];
 export const PRON = { i: ['man', ['p1', 'def']], you: ['man', ['p2', 'def']], we: ['man', ['incl', 'pl', 'def']], wex: ['man', ['excl', 'pl', 'def']] };
@@ -209,6 +211,10 @@ export function check(tree, lookup) {
     if (f.gram.person && r && r !== 'blu') probs.push(`лицо у не-сущности: ${l.id}`);
     if (f.gram.meas && r && r !== 'yel') probs.push(`мера у не-качества: ${l.id || l.kind}`);
     if ((f.gram.sep || f.gram.sim) && !['du', 'pc', 'pl'].includes(f.gram.num)) probs.push(`конфигурация без множества: ${l.id}`);
+    if (f.gram.aff && !['du', 'pc', 'pl'].includes(f.gram.num)) probs.push(`принадлежность без множества: ${l.id}`);
+    if (f.gram.val && !isCore) probs.push(`валентность не у ядра: ${l.id}`);
+    if (['prl', 'cpl'].includes(f.gram.val) && isCore) { const ags = f.deps.filter((d) => d.role === 'ag'); if (!(ags.length > 1 || ags.some((d) => ['du', 'pc', 'pl'].includes(d.item.gram?.num)))) probs.push(`${f.gram.val === 'prl' ? 'параллельность' : 'взаимодополнение'} без нескольких агенсов: ${l.id}`); }
+    if (f.gram.val && f.gram.voice) probs.push(`валентность и залог вместе: ${l.id}`);
     if (f.gram.spec === 'cte' && f.gram.aspect) probs.push(`вид у сути (суть безвидова): ${l.id}`);
     if (f.gram.voice === 'rcp' && isCore) { const ag = f.deps.find((d) => d.role === 'ag'); if (!ag || !['du', 'pc', 'pl'].includes(ag.item.gram?.num)) probs.push(`взаимность без множественного агенса: ${l.id}`); }
     if (l.kind === 'fuse') l.seams.forEach((sr) => { if (sr && (!lookup(sr) || lookup(sr).body.root !== 'orn')) probs.push('на шве сращения не отношение: ' + sr); });

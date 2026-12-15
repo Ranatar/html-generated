@@ -4,6 +4,7 @@ import {ROOTS,ROWS,MOD,stemHue,rowCmax,layerLC as layerL,bodyLab,sectorBounds,AC
 import {ALL,canon} from '../../src/core/lexicon.js';
 import {SILHOUETTES,STEP_SENSE} from '../../src/data/lexicon.js';
 import fs from 'fs';
+import {tetraTable,screenMetamer,PEAKS} from '../../src/core/tetra.js';
 const f2=d=>d.toFixed(2), f3=d=>(Math.floor(d*1000)/1000).toFixed(3);
 const T1=0.02,T2=0.04; const mark=d=>d<T1?'—':d<T2?'±':'+';
 const T={};
@@ -117,5 +118,10 @@ T.counts=`${ALL.length} статей: ${ALL.filter(w=>!/^[A-Z]/.test(w.f)&&!w.f.
     T['txt_g_' + sec.id] = '**Подробнее.** ' + sec.more.join('\n\n') + `\n\n*На странице: [«Грамматика» → ${sec.title}](${PAGE_URL}#grammar/${sec.id}).*`;
   }
 }
+// тетрахромат (2.7): ближайшие корни по строкам и метамеры экрана
+{ const fr=(x)=>f2(x).replace('.',',');
+  T.tetra=['| Пара тел (реалис, ступень 1) | ΔS трихромата | ΔS тетрахромата |','|---|---|---|',...tetraTable().filter((_,i)=>i%3===0).map(p=>`| ${p.text} | ${fr(p.tri)} | ${fr(p.tetra)} |`)].join('\n');
+  T.tetra_meta=['| Монохроматический свет и его копия на экране | ΔS трихромата | ΔS тетрахромата |','|---|---|---|',...[470,530,560,580,600].map(l=>{const m=screenMetamer(l);return `| ${l} нм | ${fr(m.tri)} | ${fr(m.tetra)} |`})].join('\n');
+  T.txt_tetra_peaks=`S ${PEAKS.S}, M ${PEAKS.M}, M′ ${PEAKS.Mp}, L ${PEAKS.L} нм`; }
 export default T;
 

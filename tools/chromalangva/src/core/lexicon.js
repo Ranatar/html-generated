@@ -66,6 +66,9 @@ export const RULES = {
   // к предыдущему — к себе), различает же знак: стрелка над полем
   OUT(w) { const o = clone(w); o.body = { ...o.body, step: 3 }; o.dir = 'out'; return o; },
   IN(w) { const o = clone(w); o.body = { ...o.body, step: 2 }; o.dir = 'in'; return o; },
+  // Обозначение и версия 2.7 (§4.6): учреждённое, формальное — знак «=» под полем; достигнутая цель — мишень над полем
+  FML(w) { const o = clone(w); o.fml = true; return o; },
+  CPT(w) { const o = clone(w); o.cpt = true; return o; },
 };
 
 const LEX = new Map();
@@ -135,14 +138,14 @@ const layerText = (l) => (l.kind === 'bnd' ? base(l.from) + '>' + base(l.to) : l
 
 // Каноническая запись формулы
 export function canon(w) {
-  const s = base(w.body) + '.' + w.sil + w.layers.map((l) => ' +' + l.kind + ':' + layerText(l)).join('') + (w.measure ? ' ~' + w.measure : '') + (w.dir ? ' ' + (w.dir === 'out' ? '→' : '←') : '');
+  const s = base(w.body) + '.' + w.sil + w.layers.map((l) => ' +' + l.kind + ':' + layerText(l)).join('') + (w.measure ? ' ~' + w.measure : '') + (w.dir ? ' ' + (w.dir === 'out' ? '→' : '←') : '') + (w.fml ? ' =' : '') + (w.cpt ? ' ◎' : '');
   return w.fused && w.fused.length ? [s, ...w.fused.map(canon)].join(' & ') : s;
 }
 
 // Ключ различения (§1.4): ступень тела не различает; ступень слоя различает только у фиолетового
 const layerKey = (l) => l.kind + ':' + (l.kind === 'bnd' ? base(l.from) + '>' + base(l.to) : l.tone || l.type || (l.root === 'vio' ? base(l) : l.root));
 export function key(w) {
-  const own = w.body.root + '.' + w.sil + '|' + w.layers.map(layerKey).sort().join(',') + (w.measure ? '~' + w.measure : '') + (w.dir ? '>' + w.dir : '');
+  const own = w.body.root + '.' + w.sil + '|' + w.layers.map(layerKey).sort().join(',') + (w.measure ? '~' + w.measure : '') + (w.dir ? '>' + w.dir : '') + (w.fml ? '=' : '') + (w.cpt ? '◎' : '');
   return w.fused && w.fused.length ? own + '&' + w.fused.map(key).join('&') : own;
 }
 

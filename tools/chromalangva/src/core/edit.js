@@ -53,12 +53,12 @@ export function allowedCats(e) {
   if (!plain) return cats;
   cats.push('row', 'mod', 'def', 'num');
   if (r === 'yel' && e.node.lex.kind !== 'number') cats.push('meas');
-  if (['du', 'pc', 'pl'].includes(g.num)) cats.push('sep', 'sim');
+  if (['du', 'pc', 'pl'].includes(g.num)) cats.push('sep', 'sim', 'aff');
   if (r === 'blu') cats.push('person');
-  cats.push('spec', 'ess');
+  cats.push('spec', 'ctx', 'ess');
   if (r === 'red' && g.spec !== 'cte') cats.push('aspect', 'phase');
   cats.push('ext', 'evid');
-  if (e.core) cats.push('tense', 'neg', 'voice');
+  if (e.core) cats.push('tense', 'neg', 'voice', 'val');
   // фокус — у участника ядра
   if (e.dep && e.owner && walkCoreOf(e)) cats.push('foc');
   return cats;

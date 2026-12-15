@@ -6,7 +6,7 @@ import { animated } from '../render/canvas/field.js';
 import { walk, roleAt } from '../core/edit.js';
 import { lemma } from '../core/gloss.js';
 
-const ROLE_NAME = { ag: 'агенс', pt: 'пациенс', mod: 'модификатор', circ: 'обстоятельство', rel: 'определительное', caus: 'каузатив' };
+const ROLE_NAME = { ag: 'агенс', pt: 'пациенс', mod: 'модификатор', circ: 'обстоятельство', rel: 'определительное', caus: 'каузатив', pos: 'владелец' };
 const SIDE = { ag: 'запад', pt: 'восток', mod: 'север', circ: 'юг', rel: 'юго-восток' };
 
 export function createSheetView(host, hooks) {
@@ -206,7 +206,7 @@ export function createSheetView(host, hooks) {
     });
     svg.innerHTML = parts.join('');
   }
-  const ROLE_SHORT = { ag: 'АГ', pt: 'ПАЦ', mod: 'МОД', circ: 'ОБСТ', rel: 'ОПР', caus: 'КАУЗ' };
+  const ROLE_SHORT = { ag: 'АГ', pt: 'ПАЦ', mod: 'МОД', circ: 'ОБСТ', rel: 'ОПР', caus: 'КАУЗ', pos: 'ВЛАД' };
 
   // Секторы ролей вокруг головы: куда положил — тем поле и стало
   function sectors(g, tg, accent) {

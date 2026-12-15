@@ -146,6 +146,9 @@ table.rmap .cell { display: inline-block; width: 18px; text-align: center; font-
 .eyes { display: grid; grid-template-columns: repeat(2, minmax(460px, 1fr)); gap: 12px; margin-top: 10px; }
 .eyecard { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
 .eyecard canvas { align-self: center; }
+.tetra-t { border-collapse: collapse; font-size: 12px; width: 100%; }
+.tetra-t th, .tetra-t td { padding: 2px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.tetra-t td + td, .tetra-t th + th { text-align: right; font-variant-numeric: tabular-nums; }
 
 .dialects { display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); gap: 12px; margin-top: 10px; }
 table.flip { border-collapse: collapse; font-size: 12px; width: 100%; }
@@ -222,7 +225,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
 </head>
 <body class="theme-night">
 <header class="top">
-  <div class="brand"><span class="brand-mark" aria-hidden="true"></span><h1>Хромалангва <small>холст</small></h1><span class="ver">язык 2.6</span></div>
+  <div class="brand"><span class="brand-mark" aria-hidden="true"></span><h1>Хромалангва <small>холст</small></h1><span class="ver">язык 2.7</span></div>
   <nav class="tabs" role="tablist">
     <button role="tab" data-mode="about" aria-selected="false">О языке</button>
     <button role="tab" data-mode="canvas" aria-selected="true">Холст</button>
@@ -324,7 +327,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     ["knife", "нож", "INSTR(cut)", "con", "орудие резания (§8 Г)"],
     ["pen", "перо, ручка", "INSTR(write)", "con", "орудие письма"],
     // ── ПРОЦЕССЫ (красный) ──
-    ["be", "быть, случаться", "red.cir", "neu", "немаркированный процесс"],
+    ["be", "быть, иметь место, происходить", "red.cir", "neu", "немаркированный процесс: что-то есть или случается; связкой «X есть Y» не служит (§5.12)"],
     ["live", "жить", "red.wav +acc:grn", "neu", "процесс-дыхание в месте"],
     ["stay", "оставаться", "red.cir +acc:grn", "neu", "замкнутый процесс в месте"],
     ["go", "идти, ходить", "red.drp", "neu", "процесс, текущий вдоль"],
@@ -457,7 +460,21 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     ["relief", "облегчение", "mag.wav", "neu", "аффект-выдох"],
     ["anger", "гнев", "mag^3.ang +acc:red", "neu", "резкий порыв с процессом"],
     ["tenderness", "нежность", "mag.cir +acc:yel", "neu", "аффект с качеством мягкости"],
-    ["memory", "память, воспоминание", "mag^2.cir +acc:vio^2", "neu", "аффект, замкнутый на прошедшем"]
+    ["memory", "память, воспоминание", "mag^2.cir +acc:vio^2", "neu", "аффект, замкнутый на прошедшем"],
+    // 2.7: предвзятости — отношение говорящего, ставится меткой чувства у конца строки (§3.15)
+    ["irony", "ирония", "mag.wav +acc:cyn", "neu", "аффект-колебание с сообщением: сказанное значит не то"],
+    ["skepticism", "скепсис", "mag^2.ang +acc:cyn", "neu", "резкий аффект к сообщению: не верится"],
+    ["suspicion", "подозрение", "mag^2.ang +acc:blu", "neu", "резкий аффект к сущности: что-то с ней не так"],
+    ["disdain", "пренебрежение", "mag.col", "neu", "аффект столпом: сверху вниз"],
+    ["disgust", "отвращение", "mag.ang +spk:blu", "neu", "резкий аффект от сущности"],
+    ["amazement", "изумление", "mag^3.brn", "neu", "аффект, разбегающийся ветвями"],
+    ["admiration", "восхищение", "mag^3.col +acc:yel", "neu", "аффект столпом вверх, к качеству"],
+    ["triumph", "торжество", "mag^3.col +acc:red", "neu", "аффект столпом вверх, к свершённому"],
+    ["encouragement", "ободрение", "mag.ray +acc:blu", "neu", "аффект-порыв к сущности"],
+    ["resignation", "смирение", "mag^2.wav +acc:vio^2", "neu", "аффект-выдох о прошедшем"],
+    ["impatience", "нетерпение", "mag^3.wav +acc:vio^3", "neu", "колеблющийся аффект, рвущийся к будущему"],
+    ["regret", "сожаление", "mag^2.drp +acc:red", "neu", "печаль о сделанном"],
+    ["curiosity", "любопытство", "mag.brn +acc:cyn", "neu", "аффект, ветвящийся к сообщению"]
   ];
   var DERIVED = [
     ["walking", "ходьба", "ABSTR(go)", "процесс как понятие"],
@@ -476,6 +493,14 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     ["come", "приходить", "IN(go)", "перемещение к себе, сюда"],
     ["sell", "продавать", "OUT(trade)", "обмен от себя"],
     ["buy", "покупать", "IN(trade)", "обмен к себе"],
+    // 2.7: обозначение (учреждённое, формальное) и версия (цель достигнута) — §4.6
+    ["observe", "наблюдать", "FML(see)", "видеть по правилу, учреждённо"],
+    ["dine", "трапезничать", "FML(eat)", "есть по чину"],
+    ["idea", "идея", "FML(ABSTR(think))", "мысль, ставшая учреждённым понятием"],
+    ["master", "выучить", "CPT(learn)", "учиться до цели"],
+    ["find", "найти", "CPT(search)", "искать до цели"],
+    ["reach", "дойти, достичь", "CPT(go)", "идти до цели"],
+    ["cure", "вылечить", "CPT(heal)", "лечить до цели"],
     ["freedom", "свобода", "ABSTR(go&space)", "ход-в-пространстве как понятие"],
     ["art", "искусство", "ABSTR(build&beautiful)", "устроение-красивого как понятие"],
     ["rainbow", "радуга", "light&water", "свет, сросшийся с водой; множество — фактурой"],
@@ -755,6 +780,17 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       o.body = { ...o.body, step: 2 };
       o.dir = "in";
       return o;
+    },
+    // Обозначение и версия 2.7 (§4.6): учреждённое, формальное — знак «=» под полем; достигнутая цель — мишень над полем
+    FML(w) {
+      const o = clone(w);
+      o.fml = true;
+      return o;
+    },
+    CPT(w) {
+      const o = clone(w);
+      o.cpt = true;
+      return o;
     }
   };
   var LEX = /* @__PURE__ */ new Map();
@@ -825,12 +861,12 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
   var base = (b) => b.root + (b.step > 1 ? "^" + b.step : "");
   var layerText = (l) => l.kind === "bnd" ? base(l.from) + ">" + base(l.to) : l.tone || l.type || base(l);
   function canon(w) {
-    const s = base(w.body) + "." + w.sil + w.layers.map((l) => " +" + l.kind + ":" + layerText(l)).join("") + (w.measure ? " ~" + w.measure : "") + (w.dir ? " " + (w.dir === "out" ? "→" : "←") : "");
+    const s = base(w.body) + "." + w.sil + w.layers.map((l) => " +" + l.kind + ":" + layerText(l)).join("") + (w.measure ? " ~" + w.measure : "") + (w.dir ? " " + (w.dir === "out" ? "→" : "←") : "") + (w.fml ? " =" : "") + (w.cpt ? " ◎" : "");
     return w.fused && w.fused.length ? [s, ...w.fused.map(canon)].join(" & ") : s;
   }
   var layerKey = (l) => l.kind + ":" + (l.kind === "bnd" ? base(l.from) + ">" + base(l.to) : l.tone || l.type || (l.root === "vio" ? base(l) : l.root));
   function key(w) {
-    const own = w.body.root + "." + w.sil + "|" + w.layers.map(layerKey).sort().join(",") + (w.measure ? "~" + w.measure : "") + (w.dir ? ">" + w.dir : "");
+    const own = w.body.root + "." + w.sil + "|" + w.layers.map(layerKey).sort().join(",") + (w.measure ? "~" + w.measure : "") + (w.dir ? ">" + w.dir : "") + (w.fml ? "=" : "") + (w.cpt ? "◎" : "");
     return w.fused && w.fused.length ? own + "&" + w.fused.map(key).join("&") : own;
   }
   function specMerges() {
@@ -869,17 +905,21 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     ext: ["whole", "part", "onset", "coda", "waxing", "waning"],
     ess: ["nrm", "rpv"],
     foc: ["foc"],
-    meas: ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9"]
+    meas: ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9"],
+    // 2.7: принадлежность членов множества, контекст, валентность
+    aff: ["csl", "aso", "coa", "var"],
+    ctx: ["exs", "fnc", "sym", "gst"],
+    val: ["prl", "cpl", "imi", "rsp"]
   };
-  var CAT_ORDER = ["meas", "num", "sep", "sim", "def", "person", "row", "spec", "ess", "aspect", "phase", "ext", "mod", "tense", "evid", "neg", "voice", "foc"];
+  var CAT_ORDER = ["meas", "num", "sep", "sim", "aff", "def", "person", "row", "spec", "ctx", "ess", "aspect", "phase", "ext", "mod", "tense", "evid", "neg", "voice", "val", "foc"];
   var TAG2CAT = {};
   for (const [c, ts] of Object.entries(TAGS)) for (const t of ts) TAG2CAT[t] = c;
-  var ROLES = ["ag", "pt", "mod", "circ", "rel", "caus"];
+  var ROLES = ["ag", "pt", "mod", "circ", "rel", "caus", "pos"];
   var GRADES = ["W1", "W2", "W3", "G1", "G2", "G3", "B1", "B2", "B3"];
   var ILLOC = { "!!": "adm", "?": "ver", "!": "dir", "§": "dec" };
   var ILLOC_SIGIL = { adm: "!!", ver: "?", dir: "!", dec: "§" };
   var CARRIER = ["being", "thing", "place"];
-  var DERIV = ["abstr", "concr", "agent", "instr", "place", "dim", "aug", "ant", "out", "in"];
+  var DERIV = ["abstr", "concr", "agent", "instr", "place", "dim", "aug", "ant", "out", "in", "fml", "cpt"];
   var SANCTIONS = ["epi", "alg", "ipu", "rfu", "reb", "thr", "exv", "axm"];
   var PRON = { i: ["man", ["p1", "def"]], you: ["man", ["p2", "def"]], we: ["man", ["incl", "pl", "def"]], wex: ["man", ["excl", "pl", "def"]] };
   var ParseError = class extends Error {
@@ -1158,6 +1198,13 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       if (f.gram.person && r && r !== "blu") probs.push(`лицо у не-сущности: ${l.id}`);
       if (f.gram.meas && r && r !== "yel") probs.push(`мера у не-качества: ${l.id || l.kind}`);
       if ((f.gram.sep || f.gram.sim) && !["du", "pc", "pl"].includes(f.gram.num)) probs.push(`конфигурация без множества: ${l.id}`);
+      if (f.gram.aff && !["du", "pc", "pl"].includes(f.gram.num)) probs.push(`принадлежность без множества: ${l.id}`);
+      if (f.gram.val && !isCore) probs.push(`валентность не у ядра: ${l.id}`);
+      if (["prl", "cpl"].includes(f.gram.val) && isCore) {
+        const ags = f.deps.filter((d) => d.role === "ag");
+        if (!(ags.length > 1 || ags.some((d) => ["du", "pc", "pl"].includes(d.item.gram?.num)))) probs.push(`${f.gram.val === "prl" ? "параллельность" : "взаимодополнение"} без нескольких агенсов: ${l.id}`);
+      }
+      if (f.gram.val && f.gram.voice) probs.push(`валентность и залог вместе: ${l.id}`);
       if (f.gram.spec === "cte" && f.gram.aspect) probs.push(`вид у сути (суть безвидова): ${l.id}`);
       if (f.gram.voice === "rcp" && isCore) {
         const ag = f.deps.find((d) => d.role === "ag");
@@ -1375,6 +1422,18 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     nrm: "НОРМ",
     rpv: "ПРЕДСТ",
     foc: "ФОК",
+    csl: "ЕСТ",
+    aso: "ЦЕЛЬ",
+    coa: "ДОПОЛН",
+    var: "РАЗНОР",
+    exs: "ВЕЩЬ",
+    fnc: "ФУНКЦ",
+    sym: "СИМВ",
+    gst: "ЦЕЛОЕ",
+    prl: "ПАРАЛ",
+    cpl: "ВЗДОП",
+    imi: "ПОДРАЖ",
+    rsp: "ОТВЕТ",
     m1: "М1",
     m2: "М2",
     m3: "М3",
@@ -1402,8 +1461,8 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     };
     t.lines.forEach((l) => l.clauses.forEach((c) => visit(c.head)));
   }
-  var DERIV_GLOSS = { abstr: "АБСТР", concr: "КОНКР", agent: "ДЕЯТ", instr: "ОРУД", place: "МЕСТ", dim: "УМЕН", aug: "УВЕЛ", ant: "АНТ", out: "ОТ-СЕБЯ", in: "К-СЕБЕ" };
-  var ROLE_GLOSS = { ag: "АГ", pt: "ПАЦ", mod: "МОД", circ: "ОБСТ", rel: "ОПР", caus: "КАУЗ" };
+  var DERIV_GLOSS = { abstr: "АБСТР", concr: "КОНКР", agent: "ДЕЯТ", instr: "ОРУД", place: "МЕСТ", dim: "УМЕН", aug: "УВЕЛ", ant: "АНТ", out: "ОТ-СЕБЯ", in: "К-СЕБЕ", fml: "ФОРМ", cpt: "ДОСТИГ" };
+  var ROLE_GLOSS = { ag: "АГ", pt: "ПАЦ", mod: "МОД", circ: "ОБСТ", rel: "ОПР", caus: "КАУЗ", pos: "ВЛАД" };
   var ILLOC_GLOSS = { asr: "", ver: "ВОПР", dir: "ПОВЕЛ", dec: "ОБЪЯВ", adm: "ПРЕДОСТ" };
   var GRADE_GLOSS = { W1: "НЕСОМН", W2: "ВЕРОЯТНО", W3: "ВОЗМОЖНО", G2: "СЛАБО", G1: "", G3: "НЕИЗВ", B3: "СКОРЕЕ-НЕТ", B2: "ЧАСТ-ОТРИЦ", B1: "ОТРИЦ" };
   var CARRIER_GLOSS = { being: "ЛИЦО", thing: "ВЕЩЬ", place: "МЕСТО" };
@@ -1470,8 +1529,18 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     collectBinds(t, lookup2);
     return t.lines.map((l, i) => (i ? t.seams[i - 1] ? ` ‹${lemma(lookup2(t.seams[i - 1]))}› ` : " / " : "") + lineGloss(l, lookup2)).join("");
   }
-  var ROLE_WORD = { ag: "кто", pt: "кого, что", mod: "какой, как", circ: "где, когда", rel: "который", caus: "что вызвано" };
+  var ROLE_WORD = { ag: "кто", pt: "кого, что", mod: "какой, как", circ: "где, когда", rel: "который", caus: "что вызвано", pos: "чей" };
   var TAG_WORD = {
+    aso: "по общей цели",
+    coa: "дополняя друг друга",
+    var: "разнородные",
+    fnc: "по назначению",
+    sym: "как символ",
+    gst: "целиком, со всем окружением",
+    prl: "параллельно, каждый своё",
+    cpl: "взаимодополняя",
+    imi: "подражая",
+    rsp: "в ответ",
     pf: "совершенное",
     ipf: "длящееся",
     hab: "обычное",
@@ -1548,7 +1617,9 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     const ops = c.ops.map((o) => [ILLOC_WORD[o.illoc], (GRADE_GLOSS[o.grade] || "").toLowerCase(), o.sanction ? SANCTION_WORD[o.sanction] : ""].filter(Boolean).join(", ")).filter(Boolean);
     const h = c.head;
     const head = h.type === "alt" ? h.alts.map((a) => fieldLine(a, lookup2, h.gram)).join(" или ") + (tagGloss(h.gram) ? " (" + CAT_ORDER.filter((k) => h.gram[k] && TAG_WORD[h.gram[k]]).map((k) => TAG_WORD[h.gram[k]]).join(", ") + ")" : "") : fieldLine(h, lookup2);
-    return `${pad}${ops.length ? "[" + ops.join("; ") + "] " : ""}${head}
+    const root = h.type !== "alt" && h.lex.kind === "word" ? lookup2(h.lex.id)?.body.root : null;
+    const copula = root && root !== "red" ? "есть " : "";
+    return `${pad}${ops.length ? "[" + ops.join("; ") + "] " : ""}${copula}${head}
 ` + depsLine(h.deps, lookup2, depth + 1);
   }
   function interlinear(t, lookup2) {
@@ -1704,7 +1775,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
 
   // src/core/realize.js
   var NUMBER_WORD = { body: { root: "yel", step: 2 }, sil: "cir", layers: [], row: "neu", id: "#number", ru: "число" };
-  var DERIV_RULE = { abstr: "ABSTR", concr: "CONCR", agent: "AGENT", instr: "INSTR", place: "PLACE", dim: "DIM", aug: "AUG", ant: "ANT", out: "OUT", in: "IN" };
+  var DERIV_RULE = { abstr: "ABSTR", concr: "CONCR", agent: "AGENT", instr: "INSTR", place: "PLACE", dim: "DIM", aug: "AUG", ant: "ANT", out: "OUT", in: "IN", fml: "FML", cpt: "CPT" };
   var TENSE_STEP = { pst: 2, "pst+": 2, now: 1, fut: 3, "fut+": 3 };
   var SIZE = { def: 0.9, ind: 0.6, gen: 0.3, tr: 0.1 };
   var CARRIER_ROOT = { being: { root: "blu", step: 3 }, thing: { root: "blu", step: 1 }, place: { root: "grn", step: 1 } };
@@ -1792,6 +1863,11 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
         ext: g.ext || "whole",
         negHalo: g.neg === "neg",
         voice: g.voice || null,
+        val: g.val || null,
+        aff: g.aff || null,
+        ctx: g.ctx && g.ctx !== "exs" ? g.ctx : null,
+        fml: !!(out.word && out.word.fml),
+        cpt: !!(out.word && out.word.cpt),
         ess: g.ess || "nrm",
         focus: g.foc === "foc",
         bind: f.bind || null,
@@ -1816,7 +1892,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
         target = addClause(d.item, { ...sub, embedded: true, frame: fr.id });
         fr.core = target.id;
       } else target = addField(d.item, sub);
-      links.push({ from: head.id, to: target.id, role: d.role, rel: d.rel, relWord: d.rel ? lookup(d.rel) : null, type: d.link, register: d.register || null, reverse: head.voice === "pass", twoWay: head.voice === "rcp" && d.role === "ag" });
+      links.push({ from: head.id, to: target.id, role: d.role, rel: d.rel, relWord: d.rel ? lookup(d.rel) : null, type: d.role === "pos" ? "embrace" : d.link, register: d.register || null, reverse: head.voice === "pass", twoWay: head.voice === "rcp" && d.role === "ag", val: d.role === "ag" && head.val ? head.val : null });
       if (d.register) target.register = d.register;
     }
     function addClause(c, ctx) {
@@ -1871,12 +1947,15 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
   var EVID = { rep: "в просветах", inf: "с переливом по краю", prsm: "под молочной вуалью" };
   var EXT = { part: "срезанное с обеих сторон", onset: "срезанное справа", coda: "срезанное слева", waxing: "проступающее слева направо", waning: "тающее к правому краю" };
   var TENSE = { 1: "фиолетовая полоса прототипа", 2: "холодная фиолетовая полоса (к синему)", 3: "тёплая фиолетовая полоса (к пурпурному)" };
-  var SIDE = { ag: "к западу", pt: "к востоку", mod: "к северу", circ: "к югу", rel: "к юго-востоку", caus: "к востоку" };
+  var SIDE = { ag: "к западу", pt: "к востоку", mod: "к северу", circ: "к югу", rel: "к юго-востоку", caus: "к востоку", pos: "к западу" };
   var SANCTION_LOOK = { epi: "в двойной обводке", alg: "в штриховой обводке", ipu: "в разомкнутой обводке", rfu: "в двойной перечёркнутой обводке", reb: "в перечёркнутой обводке", thr: "в разомкнутой штриховой обводке", exv: "в разомкнутой точечной обводке", axm: "в жирной обводке" };
   var OP_SHAPE = { asr: "диск", ver: "кольцо", dir: "лучи", dec: "прямоугольник", adm: "углы" };
   var OP_GENDER = { asr: "m", ver: "n", dir: "pl", dec: "m", adm: "pl" };
   var agree = (adj, g) => g === "n" ? adj.replace(/ый$/, "ое") : g === "pl" ? adj.replace(/ый$/, "ые") : adj;
-  var LINK = { stretch: "растяжкой", spiral: "спиралью, в рамке", bridge: "пунктирным мостиком" };
+  var LINK = { stretch: "растяжкой", spiral: "спиралью, в рамке", bridge: "пунктирным мостиком", embrace: "связкой-охватом, двумя дугами обнимающей его с обеих сторон" };
+  var VAL_LINK = { prl: "двумя параллельными растяжками (параллельно)", cpl: "двуцветной парой растяжек (вдополнение)", imi: "растяжкой с пунктирным эхом (подражая)", rsp: "растяжкой с шевроном (в ответ)" };
+  var AFF = { aso: "со штрихами одного направления в ячейках (общая цель)", coa: "с точками через ячейку (взаимодополнение)", var: "со штрихами вразнобой в ячейках (без общего)" };
+  var CTX = { fnc: "с двумя верхними угловыми скобками (функция)", sym: "в рамке из четырёх угловых скобок (символ)", gst: "в пунктирном кольце (целое)" };
   var cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   function layerPhrase(l) {
     switch (l.kind) {
@@ -1922,6 +2001,10 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       if (fd.phase) parts.push(PHASE[fd.phase]);
     }
     if (fd.num !== "sg") parts.push(texture(fd));
+    if (AFF[fd.aff]) parts.push(AFF[fd.aff]);
+    if (CTX[fd.ctx]) parts.push(CTX[fd.ctx]);
+    if (fd.fml) parts.push("слева вверху знак «=» (формальное)");
+    if (fd.cpt) parts.push("справа вверху мишень (достигнутое)");
     if (PERSON[fd.person]) parts.push(PERSON[fd.person]);
     if (EVID[fd.evid]) parts.push(EVID[fd.evid]);
     if (EXT[fd.ext]) parts.push(EXT[fd.ext]);
@@ -1949,7 +2032,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
         const visit = (pid, depth) => {
           for (const f of r.fields.filter((x) => x.parent === pid)) {
             const l = linkTo.get(f.id);
-            const how = f.focus ? "внахлёст, поверх головы (фокус)" : l.twoWay ? "двусторонней растяжкой" : l.reverse ? "обращённой растяжкой" : l.register ? "спиралью, " + REGISTER_FRAME[l.register] : LINK[l.type] || "растяжкой";
+            const how = f.focus ? "внахлёст, поверх головы (фокус)" : l.twoWay ? "двусторонней растяжкой" : l.reverse ? "обращённой растяжкой" : l.register ? "спиралью, " + REGISTER_FRAME[l.register] : l.val ? VAL_LINK[l.val] : LINK[l.type] || "растяжкой";
             const parent = byId.get(pid);
             const where = depth === 1 ? cap(SIDE[f.role]) : `От поля «${parent.word ? lemma(parent.word) : parent.carrier ? parent.carrier.text : "…"}» ${SIDE[f.role]}`;
             const rel = l.relWord ? `, на связке — оранжевое «${say(l.relWord)}»` : "";
@@ -2300,7 +2383,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
   var FAN = 35 * Math.PI / 180;
   var LINE_GAP = 46;
   var CLAUSE_GAP = 44;
-  var ROLE_ANGLE = { ag: Math.PI, pt: 0, mod: -Math.PI / 2, circ: Math.PI / 2, rel: Math.PI / 4, caus: 0 };
+  var ROLE_ANGLE = { ag: Math.PI, pt: 0, mod: -Math.PI / 2, circ: Math.PI / 2, rel: Math.PI / 4, caus: 0, pos: Math.PI * 0.85 };
   var SECTOR_HALF = Math.PI / 4;
   var fieldRadius = (fd) => {
     if (fd.swatch) return 15;
@@ -2974,12 +3057,12 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     if (!plain) return cats;
     cats.push("row", "mod", "def", "num");
     if (r === "yel" && e.node.lex.kind !== "number") cats.push("meas");
-    if (["du", "pc", "pl"].includes(g.num)) cats.push("sep", "sim");
+    if (["du", "pc", "pl"].includes(g.num)) cats.push("sep", "sim", "aff");
     if (r === "blu") cats.push("person");
-    cats.push("spec", "ess");
+    cats.push("spec", "ctx", "ess");
     if (r === "red" && g.spec !== "cte") cats.push("aspect", "phase");
     cats.push("ext", "evid");
-    if (e.core) cats.push("tense", "neg", "voice");
+    if (e.core) cats.push("tense", "neg", "voice", "val");
     if (e.dep && e.owner && walkCoreOf(e)) cats.push("foc");
     return cats;
   }
@@ -3287,558 +3370,12 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     }
   }
 
-  // src/render/canvas/engrave.js
-  var INK = "#1a1410";
-  var PAPER = "#fbf7ee";
-  var HATCH = {
-    red: { lines: [90] },
-    orn: { lines: [90], dots: true },
-    yel: { dots: "only" },
-    grn: { lines: [45] },
-    cyn: { lines: [0], dots: true },
-    blu: { lines: [0] },
-    vio: { lines: [-45] },
-    mag: { lines: [45, -45] }
-  };
-  var SPACING = { abs: 8.5, neu: 5.6, con: 3.9 };
-  var DASH = { re: [], pot: [7, 3], opt: [1.6, 3], dub: [1.2, 7], irr: [1, 16] };
-  var KEEP = { re: 1, pot: 0.75, opt: 0.5, dub: 0.25, irr: 0.1 };
-  var TILT = { 1: 0, 2: -15, 3: 15 };
-  function path(ctx, poly) {
-    ctx.beginPath();
-    poly.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-    ctx.closePath();
-  }
-  var shift = (poly, dx, dy, k = 1) => poly.map(([x, y]) => [x * k + dx, y * k + dy]);
-  function hatch(ctx, R, { root, step = 1, row = "neu", mod = "re", cx = 0, cy = 0, width = 0.8 }) {
-    const h = HATCH[root];
-    if (!h) return;
-    const s = SPACING[row] || SPACING.neu;
-    ctx.save();
-    ctx.strokeStyle = INK;
-    ctx.fillStyle = INK;
-    ctx.lineWidth = width;
-    ctx.setLineDash(DASH[mod] || []);
-    for (const a0 of h.lines || []) {
-      const a = (a0 + TILT[step]) * Math.PI / 180;
-      const dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
-      for (let o = -R * 1.5; o <= R * 1.5; o += s * (h.dots ? 1.8 : 1)) {
-        ctx.beginPath();
-        ctx.moveTo(cx + nx * o - dx * R * 1.5, cy + ny * o - dy * R * 1.5);
-        ctx.lineTo(cx + nx * o + dx * R * 1.5, cy + ny * o + dy * R * 1.5);
-        ctx.stroke();
-      }
-    }
-    ctx.setLineDash([]);
-    if (h.dots) {
-      const keep = KEEP[mod] ?? 1;
-      const ds = h.dots === "only" ? s : s * 1.8;
-      const a = ((h.lines ? h.lines[0] : 90) + TILT[step]) * Math.PI / 180;
-      const ux = Math.cos(a), uy = Math.sin(a), vx = -uy, vy = ux;
-      let k = 0;
-      for (let i = -R * 1.5; i <= R * 1.5; i += ds) for (let j = -R * 1.5; j <= R * 1.5; j += ds) {
-        k++;
-        if (k * 0.618 % 1 > keep) continue;
-        const off = h.dots === "only" ? 0 : ds / 2;
-        const x = cx + ux * i + vx * (j + off), y = cy + uy * i + vy * (j + off);
-        ctx.beginPath();
-        ctx.arc(x, y, h.dots === "only" ? 0.95 : 0.75, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-    ctx.restore();
-  }
-  function speck(ctx, x, y, r, root) {
-    ctx.save();
-    ctx.strokeStyle = INK;
-    ctx.fillStyle = INK;
-    ctx.lineWidth = 1;
-    if (root === "blk") {
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-      return;
-    }
-    ctx.fillStyle = PAPER;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.clip();
-    hatch(ctx, r, { root, row: "con", cx: x, cy: y, width: 0.9 });
-    ctx.restore();
-    ctx.restore();
-  }
-  function drawFieldEngraved(ctx, fd, box) {
-    const r = box.base || box.r;
-    ctx.save();
-    if (fd.gap) {
-      ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (fd.swatch) {
-      ctx.fillStyle = PAPER;
-      ctx.fillRect(-14, -10, 28, 20);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(-14, -10, 28, 20);
-      ctx.clip();
-      hatch(ctx, 16, { root: fd.swatch });
-      ctx.restore();
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(-14, -10, 28, 20);
-      ctx.strokeRect(-17, -13, 34, 26);
-    } else if (fd.carrier) {
-      const w = box.hw, h = box.hh;
-      ctx.fillStyle = PAPER;
-      ctx.fillRect(-w, -h, 2 * w, 2 * h);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(-w, -h, 8, 2 * h);
-      ctx.clip();
-      hatch(ctx, h * 2, { root: fd.carrier.label === "place" ? "grn" : "blu", row: "con", cx: -w, cy: 0 });
-      ctx.restore();
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(-w, -h, 2 * w, 2 * h);
-      ctx.fillStyle = INK;
-      ctx.font = '13px "PT Serif", Georgia, serif';
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(fd.carrier.text, 4, 1);
-    } else if (fd.unknown) {
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.8, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = INK;
-      ctx.font = `${Math.round(r * 0.8)}px serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("?", 0, 2);
-    } else if (fd.numeral) numeral(ctx, fd, box);
-    else word(ctx, fd, box);
-    ctx.restore();
-  }
-  function word(ctx, fd, box) {
-    const r = box.base || box.r;
-    const parts = [{ w: fd.word, body: fd.body, layers: fd.layers }, ...(fd.fused || []).map((p) => ({ w: p.word, body: p.body, layers: p.layers }))];
-    const n = parts.length;
-    const xs = parts.map((_, i) => n === 1 ? 0 : -box.hw + r + i * 1.3 * r);
-    const polys = parts.map((p, i) => shift(fd.spec === "cte" ? blob(r, fd.id + ":" + i) : silhouette(p.w.sil, r, null, fd.ess === "rpv"), xs[i], 0));
-    const red = fd.word.body.root === "red";
-    ctx.strokeStyle = INK;
-    ctx.fillStyle = INK;
-    ctx.lineJoin = "round";
-    const halos = [];
-    for (const p of parts) for (const l of p.layers) if (l.kind === "halo") halos.push(l.tone);
-    if (fd.negHalo) halos.push("blk");
-    polys.forEach((poly, i) => {
-      const base2 = poly.map(([x, y]) => [x - xs[i], y]);
-      for (const tone of halos) {
-        if (tone === "wht") {
-          ctx.lineWidth = 0.8;
-          path(ctx, shift(base2, xs[i], 0, 1.18));
-          ctx.stroke();
-        } else {
-          ctx.lineWidth = 4.5;
-          path(ctx, shift(base2, xs[i], 0, 1.14));
-          ctx.stroke();
-        }
-      }
-      if (red && fd.spec !== "cte") {
-        if (fd.aspect === "ipf") {
-          ctx.lineWidth = 0.5;
-          for (const k of [1.06, 1.12, 1.18]) {
-            path(ctx, shift(base2, xs[i], 0, k));
-            ctx.stroke();
-          }
-        }
-        if (fd.aspect === "hab") {
-          ctx.lineWidth = 0.9;
-          for (const k of [1.16, 1.32]) {
-            path(ctx, shift(base2, xs[i], 0, k));
-            ctx.stroke();
-          }
-        }
-        if (fd.aspect === "prog") {
-          [1.14, 1.28, 1.42].forEach((k, j) => {
-            ctx.lineWidth = 1.2 - j * 0.3;
-            ctx.beginPath();
-            let on = false;
-            base2.forEach(([x, y]) => {
-              if (x < -r * 0.25) {
-                const X = x * k + xs[i], Y = y * k;
-                if (on) ctx.lineTo(X, Y);
-                else {
-                  ctx.moveTo(X, Y);
-                  on = true;
-                }
-              } else on = false;
-            });
-            ctx.stroke();
-          });
-        }
-      }
-    });
-    parts.forEach((p, i) => {
-      const poly = polys[i];
-      if (fd.spec === "csv") {
-        ctx.save();
-        ctx.beginPath();
-        const nm = normals(poly);
-        const outer = poly.map(([x, y], k) => [x + nm[k][0] * 3, y + nm[k][1] * 3]), inner = poly.map(([x, y], k) => [x - nm[k][0] * 3, y - nm[k][1] * 3]);
-        outer.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-        ctx.closePath();
-        inner.slice().reverse().forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-        ctx.closePath();
-        ctx.clip("evenodd");
-        hatch(ctx, r * 1.3, { root: p.w.body.root, step: p.w.body.step, row: "con", mod: fd.mod, cx: xs[i] });
-        ctx.restore();
-        return;
-      }
-      ctx.save();
-      path(ctx, poly);
-      ctx.fillStyle = PAPER;
-      ctx.fill();
-      ctx.clip();
-      hatch(ctx, r * 1.2, { root: p.w.body.root, step: p.w.body.step, row: fd.row, mod: fd.mod, cx: xs[i] });
-      if (fd.person && fd.person !== "p3") {
-        const rnd = rng(fd.id + "p");
-        for (let k = 0; k < 700; k++) {
-          const x = (rnd() * 2 - 1) * r, y = (rnd() * 2 - 1) * r, d = Math.hypot(x, y) / r;
-          const zone = fd.person === "p1" ? d < 0.5 : fd.person === "p2" ? y > 0.1 * r : fd.person === "incl" ? Math.hypot(x, y + 0.12 * r) < 0.38 * r || y > 0.5 * r : [[-0.4, -0.3], [0.4, -0.2], [-0.02, 0.42]].some(([a, b]) => Math.hypot(x / r - a, y / r - b) < 0.26);
-          if (zone) {
-            ctx.beginPath();
-            ctx.arc(xs[i] + x, y, 1.1, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-      }
-      if (fd.num && fd.num !== "sg") {
-        const seeds = textureSeeds(fd.num, fd.sim || "same", r, fd.id);
-        let cells = voronoi(seeds, r * 1.4);
-        if (fd.sim === "fuzzy") cells = cells.map((c) => roughen(c, r * 0.16));
-        cells = cells.map((c) => shift(c, xs[i], 0));
-        if (fd.sep === "fused") {
-          for (const q of grains(fd.num, fd.sim, r, fd.id + "grain")) {
-            ctx.fillStyle = PAPER;
-            ctx.beginPath();
-            ctx.arc(xs[i] + q.x, q.y, q.s / 2, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = INK;
-            ctx.lineWidth = 0.6;
-            ctx.stroke();
-          }
-        } else {
-          ctx.strokeStyle = fd.sep === "apart" ? PAPER : INK;
-          ctx.lineWidth = fd.sep === "apart" ? fd.num === "pl" ? 3 : 4.5 : 1.1;
-          cells.forEach((c) => {
-            path(ctx, c);
-            ctx.stroke();
-          });
-          if (fd.sep === "apart") {
-            ctx.strokeStyle = INK;
-            ctx.lineWidth = 0.5;
-          }
-        }
-      }
-      let accN = 0;
-      for (const l of p.layers) {
-        if (l.kind === "acc") {
-          const a = fd.spec === "cte" ? accN ? [-0.32, -0.28, 0.3] : [0.22, 0.18, 0.42] : (accN ? ACC2_AT : ACC_AT)[p.w.sil] || ACC_AT.cir;
-          accN++;
-          const x = xs[i] + a[0] * r, y = a[1] * r, rr2 = a[2] * r;
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(x, y, rr2, 0, Math.PI * 2);
-          ctx.fillStyle = PAPER;
-          ctx.fill();
-          ctx.clip();
-          hatch(ctx, rr2 * 1.2, { root: l.root, step: l.step, row: "neu", cx: x, cy: y });
-          ctx.restore();
-          ctx.lineWidth = 0.9;
-          ctx.strokeStyle = INK;
-          ctx.beginPath();
-          ctx.arc(x, y, rr2, 0, Math.PI * 2);
-          ctx.stroke();
-        } else if (l.kind === "spk") {
-          const rnd = rng(fd.id + ":spk:" + (l.root || l.tone));
-          let k = 0, tries = 0;
-          while (k < 11 && tries++ < 400) {
-            const x = xs[i] + (rnd() * 2 - 1) * r, y = (rnd() * 2 - 1) * r;
-            if (!inside(poly, x, y)) continue;
-            speck(ctx, x, y, r * 0.085, l.tone === "blk" ? "blk" : l.root);
-            k++;
-          }
-        } else if (l.kind === "bnd") {
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(xs[i] - r, -0.17 * r, 2 * r, 0.34 * r);
-          ctx.fillStyle = PAPER;
-          ctx.fill();
-          ctx.clip();
-          hatch(ctx, r, { root: l.from.root, step: l.from.step, row: "neu", cx: xs[i] - r / 2 });
-          ctx.beginPath();
-          ctx.rect(xs[i], -0.17 * r, r, 0.34 * r);
-          ctx.clip();
-          ctx.fillStyle = PAPER;
-          ctx.fill();
-          hatch(ctx, r, { root: l.to.root, step: l.to.step, row: "neu", cx: xs[i] + r / 2 });
-          ctx.restore();
-          ctx.lineWidth = 0.8;
-          ctx.strokeRect(xs[i] - r, -0.17 * r, 2 * r, 0.34 * r);
-        }
-      }
-      if (fd.tense) {
-        const w = fd.tense.remote ? 0.52 * r : 0.22 * r;
-        const tilt = { 1: 0, 2: -22 * Math.PI / 180, 3: 22 * Math.PI / 180 }[fd.tense.step];
-        ctx.save();
-        ctx.translate(xs[i], 0);
-        ctx.rotate(tilt);
-        ctx.beginPath();
-        ctx.rect(-w / 2, -1.6 * r, w, 3.2 * r);
-        ctx.fillStyle = PAPER;
-        ctx.fill();
-        ctx.save();
-        ctx.clip();
-        ctx.rotate(-tilt);
-        hatch(ctx, r * 1.6, { root: "vio", step: fd.tense.step, row: "con" });
-        ctx.restore();
-        ctx.lineWidth = 1;
-        ctx.strokeRect(-w / 2, -1.6 * r, w, 3.2 * r);
-        ctx.restore();
-      }
-      if (fd.evid === "rep") {
-        ctx.fillStyle = PAPER;
-        for (let y = -r; y < r; y += 9) for (let x = xs[i] - r; x < xs[i] + r; x += 9) ctx.fillRect(x + 2.5, y + 2.5, 3.6, 3.6);
-      }
-      if (fd.evid === "prsm") {
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 0.6;
-        for (let d = -2 * r; d < 2 * r; d += 11) {
-          ctx.beginPath();
-          for (let t = -r; t <= r; t += 3) {
-            const x = xs[i] + d + t * 0.6, y = t + 2 * Math.sin(t / 4);
-            if (t === -r) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
-        }
-      }
-      ctx.restore();
-      for (const l of p.layers) {
-        if (l.kind !== "rim") continue;
-        ctx.save();
-        path(ctx, poly);
-        ctx.clip();
-        ctx.strokeStyle = INK;
-        if (l.type === "lgt") {
-          ctx.lineWidth = 5;
-          ctx.strokeStyle = PAPER;
-          path(ctx, poly);
-          ctx.stroke();
-        } else {
-          ctx.lineWidth = l.type === "dbl" ? 4 : 7;
-          path(ctx, poly);
-          ctx.stroke();
-          if (l.type === "dbl") {
-            ctx.lineWidth = 2;
-            path(ctx, shift(poly.map(([x, y]) => [x - xs[i], y]), xs[i], 0, 0.8));
-            ctx.stroke();
-          }
-        }
-        ctx.restore();
-      }
-    });
-    if (fd.spec !== "cte") polys.forEach((poly) => edgeInk(ctx, poly, red ? fd : {}, fd.aspect === "pf" ? 2.4 : 1.1));
-    if (fd.evid === "inf") polys.forEach((poly) => {
-      const nm = normals(poly);
-      ctx.save();
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([2, 2, 6, 2]);
-      ctx.beginPath();
-      poly.forEach(([x, y], k) => {
-        const X = x + nm[k][0] * 5, Y = y + nm[k][1] * 5;
-        if (k) ctx.lineTo(X, Y);
-        else ctx.moveTo(X, Y);
-      });
-      ctx.closePath();
-      ctx.stroke();
-      ctx.restore();
-    });
-    (fd.seams || []).forEach((rel, i) => {
-      if (!rel) return;
-      const w = lookup(rel);
-      if (!w) return;
-      ctx.save();
-      ctx.translate((xs[i] + xs[i + 1]) / 2, 0);
-      miniEngraved(ctx, w, 13);
-      ctx.restore();
-    });
-  }
-  function edgeInk(ctx, poly, fd, width) {
-    const nm = normals(poly);
-    let pts = poly;
-    if (fd.phase) pts = poly.map(([x, y], i) => [x + nm[i][0] * 2.4, y + nm[i][1] * 2.4]);
-    if (fd.phase === "fluc") pts = pts.map(([x, y], i) => {
-      const a = 2.4 * Math.sin(i / poly.length * Math.PI * 2 * 14);
-      return [x + nm[i][0] * a, y + nm[i][1] * a];
-    });
-    ctx.save();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = width;
-    if (fd.phase) {
-      ctx.lineWidth = 1.1;
-      path(ctx, poly);
-      ctx.stroke();
-      ctx.lineWidth = 1.4;
-    }
-    if (fd.phase === "iter") ctx.setLineDash([6, 6]);
-    else if (fd.phase === "intm") ctx.setLineDash([17, 5, 4, 5, 10, 4, 3, 9]);
-    else if (fd.phase === "freq") {
-      ctx.setLineDash([0.1, 4.5]);
-      ctx.lineCap = "round";
-      ctx.lineWidth = 2.4;
-    }
-    path(ctx, pts);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    if (fd.phase === "punc") {
-      ctx.lineWidth = 1.2;
-      for (let i = 0; i < poly.length; i += 10) {
-        ctx.beginPath();
-        ctx.moveTo(poly[i][0] + nm[i][0] * 3, poly[i][1] + nm[i][1] * 3);
-        ctx.lineTo(poly[i][0] + nm[i][0] * 10, poly[i][1] + nm[i][1] * 10);
-        ctx.stroke();
-      }
-    }
-    ctx.restore();
-  }
-  function numeral(ctx, fd, box) {
-    const r = box.base, cells = fd.numeral.cells, R = r * 0.92, hw = box.hw - (r - R);
-    ctx.beginPath();
-    if (cells.length === 1) ctx.arc(0, 0, R, 0, Math.PI * 2);
-    else {
-      ctx.moveTo(-hw + R, -R);
-      ctx.lineTo(hw - R, -R);
-      ctx.arc(hw - R, 0, R, -Math.PI / 2, Math.PI / 2);
-      ctx.lineTo(-hw + R, R);
-      ctx.arc(-hw + R, 0, R, Math.PI / 2, 3 * Math.PI / 2);
-    }
-    ctx.closePath();
-    ctx.save();
-    ctx.fillStyle = PAPER;
-    ctx.fill();
-    ctx.clip();
-    hatch(ctx, hw * 1.2, { root: "yel", row: fd.row, mod: fd.mod });
-    ctx.restore();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.1;
-    ctx.stroke();
-    const cx = (i) => cells.length === 1 ? 0 : -hw + R + i * 1.9 * r;
-    for (let i = 1; i < cells.length; i++) {
-      const x = (cx(i - 1) + cx(i)) / 2;
-      ctx.beginPath();
-      ctx.moveTo(x, -R * 0.8);
-      ctx.lineTo(x, R * 0.8);
-      ctx.stroke();
-    }
-    cells.forEach((c, i) => {
-      const far = Math.max(0.01, ...c.points.map((p) => Math.hypot(p.x, p.y)));
-      const p0 = c.pitch || 1, k = Math.min(R * 1.3, R * 0.84 / (far + p0 * 0.36)), pr = Math.max(1.3, Math.min(r * 0.13, p0 * k * 0.34));
-      for (const p of c.points) {
-        ctx.beginPath();
-        ctx.arc(cx(i) + p.x * k, p.y * k, pr, 0, Math.PI * 2);
-        ctx.fillStyle = PAPER;
-        ctx.fill();
-        ctx.lineWidth = 0.8;
-        ctx.stroke();
-      }
-    });
-  }
-  function miniEngraved(ctx, w, r) {
-    const poly = silhouette(w.sil, r);
-    ctx.save();
-    path(ctx, poly);
-    ctx.fillStyle = PAPER;
-    ctx.fill();
-    ctx.save();
-    ctx.clip();
-    hatch(ctx, r * 1.2, { root: w.body.root, step: w.body.step, row: "neu", width: 0.7 });
-    for (const l of w.layers) if (l.kind === "acc") {
-      const a = ACC_AT[w.sil] || ACC_AT.cir;
-      ctx.beginPath();
-      ctx.arc(a[0] * r, a[1] * r, a[2] * r, 0, Math.PI * 2);
-      ctx.fillStyle = PAPER;
-      ctx.fill();
-      ctx.lineWidth = 0.7;
-      ctx.strokeStyle = INK;
-      ctx.stroke();
-    }
-    ctx.restore();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1;
-    path(ctx, poly);
-    ctx.stroke();
-    ctx.restore();
-  }
-  function operatorEngraved(ctx, poly, L, ring3) {
-    ctx.save();
-    ctx.beginPath();
-    poly.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-    ctx.closePath();
-    if (ring3) {
-      const inner = poly.map(([x, y]) => [x * 0.66, y * 0.66]);
-      inner.slice().reverse().forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-      ctx.closePath();
-    }
-    ctx.fillStyle = PAPER;
-    ctx.fill(ring3 ? "evenodd" : "nonzero");
-    ctx.save();
-    ctx.clip(ring3 ? "evenodd" : "nonzero");
-    if (L < 0.12) {
-      ctx.fillStyle = INK;
-      ctx.fillRect(-60, -60, 120, 120);
-    } else if (L < 0.95) {
-      const s = 2 + (L - 0.12) * 10;
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 0.8;
-      for (let o = -60; o <= 60; o += s) {
-        ctx.beginPath();
-        ctx.moveTo(o, -60);
-        ctx.lineTo(o, 60);
-        ctx.stroke();
-        if (L < 0.66) {
-          ctx.beginPath();
-          ctx.moveTo(-60, o);
-          ctx.lineTo(60, o);
-          ctx.stroke();
-        }
-      }
-    }
-    ctx.restore();
-    ctx.lineWidth = 1.1;
-    ctx.strokeStyle = INK;
-    ctx.stroke();
-    ctx.restore();
-  }
-
   // src/render/canvas/hand.js
   var HAND_INK = "#23232e";
   var HAND_PAPER = "#fbf8f0";
   var GRAPHITE = "#6a6a72";
   var isHand = (theme) => theme === "ink" || theme === "pencil";
-  var TILT2 = { 1: 0, 2: -15, 3: 15 };
+  var TILT = { 1: 0, 2: -15, 3: 15 };
   var ROW_STROKES = { abs: 1, neu: 2, con: 3 };
   var MOD_DASH = { pot: [5, 3], opt: [0.1, 3.6], dub: [0.1, 9], irr: [2.5, 30] };
   var pencilMemo = /* @__PURE__ */ new Map();
@@ -3880,7 +3417,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
   }
   var ring2 = (r, cx = 0, cy = 0, n = 40) => Array.from({ length: n }, (_, i) => [cx + r * Math.cos(i / n * Math.PI * 2), cy + r * Math.sin(i / n * Math.PI * 2)]);
   var rectPts = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-  var shift2 = (poly, dx, dy, k = 1) => poly.map(([x, y]) => [x * k + dx, y * k + dy]);
+  var shift = (poly, dx, dy, k = 1) => poly.map(([x, y]) => [x * k + dx, y * k + dy]);
   function dot(ctx, x, y, r) {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -3896,7 +3433,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     ctx.lineWidth = width;
     ctx.lineCap = "round";
     const dirOf = (a0) => {
-      const a = (a0 + TILT2[step]) * Math.PI / 180;
+      const a = (a0 + TILT[step]) * Math.PI / 180;
       return [Math.cos(a), Math.sin(a)];
     };
     for (const a0 of h.lines || []) {
@@ -3967,16 +3504,16 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText("?", 0, 2);
-    } else if (fd.numeral) numeral2(ctx, fd, box, ink);
-    else word2(ctx, fd, box, ink, opt.theme);
+    } else if (fd.numeral) numeral(ctx, fd, box, ink);
+    else word(ctx, fd, box, ink, opt.theme);
     ctx.restore();
   }
-  function word2(ctx, fd, box, ink, theme) {
+  function word(ctx, fd, box, ink, theme) {
     const r = box.base || box.r;
     const parts = [{ w: fd.word, layers: fd.layers }, ...(fd.fused || []).map((p) => ({ w: p.word, layers: p.layers }))];
     const n = parts.length;
     const xs = parts.map((_, i) => n === 1 ? 0 : -box.hw + r + i * 1.3 * r);
-    const polys = parts.map((p, i) => shift2(fd.spec === "cte" ? blob(r, fd.id + ":" + i) : silhouette(p.w.sil, r, null, fd.ess === "rpv"), xs[i], 0));
+    const polys = parts.map((p, i) => shift(fd.spec === "cte" ? blob(r, fd.id + ":" + i) : silhouette(p.w.sil, r, null, fd.ess === "rpv"), xs[i], 0));
     const red = fd.word.body.root === "red";
     parts.forEach((p, i) => {
       const poly = polys[i], base2 = poly.map(([x, y]) => [x - xs[i], y]), col = ink(p.w.body.root), seed = fd.id + ":" + i;
@@ -3990,20 +3527,20 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
         if (tone === "wht") {
           ctx.lineWidth = 1.1;
           ctx.setLineDash([1, 4]);
-          pen(ctx, shift2(base2, xs[i], 0, 1.2), { closed: true, seed: seed + "hw" });
+          pen(ctx, shift(base2, xs[i], 0, 1.2), { closed: true, seed: seed + "hw" });
         } else {
           ctx.lineWidth = 3.6;
-          pen(ctx, shift2(base2, xs[i], 0, 1.15), { closed: true, seed: seed + "hb" });
+          pen(ctx, shift(base2, xs[i], 0, 1.15), { closed: true, seed: seed + "hb" });
         }
         ctx.restore();
       }
       if (red && fd.spec !== "cte") {
         ctx.save();
         ctx.lineWidth = 0.9;
-        if (fd.aspect === "ipf") for (const k of [1.08, 1.17]) pen(ctx, shift2(base2, xs[i], 0, k), { closed: true, seed: seed + k });
+        if (fd.aspect === "ipf") for (const k of [1.08, 1.17]) pen(ctx, shift(base2, xs[i], 0, k), { closed: true, seed: seed + k });
         if (fd.aspect === "hab") {
           ctx.setLineDash([7, 4]);
-          for (const k of [1.2, 1.38]) pen(ctx, shift2(base2, xs[i], 0, k), { closed: true, seed: seed + k });
+          for (const k of [1.2, 1.38]) pen(ctx, shift(base2, xs[i], 0, k), { closed: true, seed: seed + k });
         }
         if (fd.aspect === "prog") {
           ctx.lineWidth = 1.3;
@@ -4051,7 +3588,11 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
           let cells = voronoi(textureSeeds(fd.num, fd.sim || "same", r, fd.id), r * 1.4);
           if (fd.sim === "fuzzy") cells = cells.map((c) => roughen(c, r * 0.16));
           if (fd.sep === "apart") ctx.setLineDash([5, 3]);
-          cells.forEach((c, k) => pen(ctx, shift2(c, xs[i], 0), { closed: true, amp: 0.5, seed: seed + "c" + k }));
+          cells.forEach((c, k) => pen(ctx, shift(c, xs[i], 0), { closed: true, amp: 0.5, seed: seed + "c" + k }));
+        }
+        if (fd.aff) {
+          const cs = fd.sep === "fused" ? null : voronoi(textureSeeds(fd.num, fd.sim || "same", r, fd.id), r * 1.4).map((c) => shift(c, xs[i], 0));
+          affMarks(ctx, fd.aff, affCentres(cs, fd.sep === "fused" ? grains(fd.num, fd.sim, r, fd.id + "grain").map((q) => ({ x: xs[i] + q.x, y: q.y })) : null), r, ink(null), fd.id + "aff", (x, y) => inside(poly, x, y));
         }
         ctx.restore();
       }
@@ -4094,14 +3635,14 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
           if (l.type === "lgt") {
             ctx.lineWidth = 1;
             ctx.setLineDash([1, 3]);
-            pen(ctx, shift2(base2, xs[i], 0, 0.86), { closed: true });
+            pen(ctx, shift(base2, xs[i], 0, 0.86), { closed: true });
           } else if (l.type === "dbl") {
             ctx.lineWidth = 1;
-            pen(ctx, shift2(base2, xs[i], 0, 0.88), { closed: true });
-            pen(ctx, shift2(base2, xs[i], 0, 0.78), { closed: true });
+            pen(ctx, shift(base2, xs[i], 0, 0.88), { closed: true });
+            pen(ctx, shift(base2, xs[i], 0, 0.78), { closed: true });
           } else {
             ctx.lineWidth = 3;
-            pen(ctx, shift2(base2, xs[i], 0, 0.88), { closed: true });
+            pen(ctx, shift(base2, xs[i], 0, 0.88), { closed: true });
           }
           ctx.restore();
         }
@@ -4149,7 +3690,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       miniHand(ctx, w, 12, theme);
       ctx.restore();
     });
-    modMark(ctx, fd.mod, box.hw * 0.2, -box.hh - 8, ink(fd.word.body.root), Math.max(18, r * 0.5));
+    modMark(ctx, fd.mod, box.hw * 0.62, -box.hh - 8, ink(fd.word.body.root), Math.max(18, r * 0.5));
   }
   var thin = (a, n) => a.length <= n ? a : a.filter((_, i) => i % Math.ceil(a.length / n) === 0);
   function edgeHand(ctx, poly, fd, width, seed) {
@@ -4179,7 +3720,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     }
     ctx.restore();
   }
-  function numeral2(ctx, fd, box, ink) {
+  function numeral(ctx, fd, box, ink) {
     const r = box.base, cells = fd.numeral.cells, R = r * 0.92, hw = box.hw - (r - R);
     const outline = [];
     if (cells.length === 1) outline.push(...ring2(R, 0, 0, 44));
@@ -4235,6 +3776,10 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     ctx.lineCap = "round";
     const at = (s, o = 0) => [e.x1 + e.ux * s - e.uy * o, e.y1 + e.uy * s + e.ux * o];
     const type = l.role === "alt" ? "pulse" : l.type || "stretch";
+    if (type === "embrace") {
+      ctx.restore();
+      return embraceHand(ctx, l, col);
+    }
     if (type === "pulse") {
       ctx.setLineDash([6, 4]);
       pen(ctx, [at(0, -2), at(e.len, -2)], { amp: 0.3 });
@@ -4246,6 +3791,12 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       const pts = [];
       for (let s = 0; s <= e.len; s += 1.5) pts.push(at(s, 5 * Math.sin(s / 10 * Math.PI * 2)));
       pen(ctx, pts, { amp: 0.2 });
+    } else if (l.val === "prl") {
+      for (const o of [-4, 4]) pen(ctx, [at(0, o), at(e.len, o * 0.6)], { amp: 0.3 });
+    } else if (l.val === "cpl") {
+      pen(ctx, [at(0, -3), at(e.len, -2)], { amp: 0.3 });
+      ctx.setLineDash([5, 3]);
+      pen(ctx, [at(0, 3), at(e.len, 2)], { amp: 0.3 });
     } else if (l.twoWay) {
       const m = e.len / 2;
       pen(ctx, [at(0, -6), at(m, -1.5), at(e.len, -6)], { amp: 0.3 });
@@ -4255,6 +3806,14 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       pen(ctx, [at(0, -w1), at(e.len, -w2)], { amp: 0.35 });
       pen(ctx, [at(0, w1), at(e.len, w2)], { amp: 0.35 });
       pen(ctx, [at(0, -w1), at(0, w1)], { amp: 0.2 });
+      if (l.val === "imi") {
+        ctx.setLineDash([1, 4]);
+        pen(ctx, [at(0, 11), at(e.len, 11)], { amp: 0.2 });
+      }
+      if (l.val === "rsp") {
+        const m = e.len / 2;
+        pen(ctx, [at(m + 6, 10), at(m - 4, 0), at(m + 6, -10)], { amp: 0.15 });
+      }
     }
     ctx.restore();
   }
@@ -4381,6 +3940,25 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     dot(ctx, e.x2, e.y2, 2.6);
     ctx.restore();
   }
+  function embraceHand(ctx, l, col) {
+    const R = (l.r1 || 40) * 0.95 + 9, th = Math.atan2(l.y2 - l.y1, l.x2 - l.x1);
+    const d = Math.hypot(l.x2 - l.x1, l.y2 - l.y1), ux = (l.x2 - l.x1) / d, uy = (l.y2 - l.y1) / d;
+    const e2 = l.e2 !== void 0 ? l.e2 : (l.r2 || 20) * 0.8;
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.5;
+    ctx.lineCap = "round";
+    pen(ctx, [[l.x2 - ux * e2, l.y2 - uy * e2], [l.x1 + Math.cos(th) * R, l.y1 + Math.sin(th) * R]], { amp: 0.3 });
+    for (const dir of [1, -1]) {
+      const pts = [];
+      for (let k = 0; k <= 30; k++) {
+        const a = th + dir * (k / 30) * Math.PI * 0.8;
+        pts.push([l.x1 + Math.cos(a) * R, l.y1 + Math.sin(a) * R]);
+      }
+      pen(ctx, pts, { amp: 0.3 });
+    }
+    ctx.restore();
+  }
 
   // src/render/canvas/marks.js
   var partsOf = (fd, box) => {
@@ -4437,10 +4015,674 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
   }
   function fieldMarks(ctx, fd, box, style, colourOf) {
     if (!fd.word) return;
+    const main = colourOf({ body: fd.body, root: fd.word.body.root });
+    ctxMarks(ctx, fd.ctx, box, style, style === "color" ? "rgba(225,225,235,0.85)" : main);
+    if (fd.fml) fmlMark(ctx, -(box.base || box.r) * 0.38, -box.hh - 10, style, main);
+    if (fd.cpt) cptMark(ctx, (box.base || box.r) * 0.38, -box.hh - 8, style, main);
     for (const p of partsOf(fd, box)) {
       if (p.measure) measureBar(ctx, p.measure, p.x, box.hh + 5, p.r * 1.3, style, colourOf(p));
       if (p.dir) dirArrow(ctx, p.dir, p.x - p.r * 0.25, -box.hh - 8, p.r * 0.6, style, colourOf(p));
     }
+  }
+  function affCentres(cells, grainsList) {
+    if (cells && cells.length) return cells.map((c) => {
+      let x = 0, y = 0;
+      for (const [a, b] of c) {
+        x += a;
+        y += b;
+      }
+      return [x / c.length, y / c.length];
+    });
+    const g = grainsList || [];
+    const step = Math.max(1, Math.ceil(g.length / 12));
+    return g.filter((_, i) => i % step === 0).map((q) => [q.x, q.y]);
+  }
+  function affMarks(ctx, aff, centres, r, colour, seed, inside2) {
+    if (!aff || aff === "csl" || !centres.length) return;
+    const len = Math.min(r * 0.26, 10), rnd = mulberry(String(seed));
+    ctx.save();
+    ctx.strokeStyle = colour;
+    ctx.fillStyle = colour;
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = "round";
+    const order = centres.map((p, i) => ({ p, i })).sort((a, b) => Math.round(a.p[1] / (r * 0.3)) - Math.round(b.p[1] / (r * 0.3)) || a.p[0] - b.p[0]);
+    order.forEach(({ p: [x, y] }, k) => {
+      if (inside2 && !inside2(x, y)) return;
+      if (aff === "coa") {
+        if (k % 2 === 0) {
+          ctx.beginPath();
+          ctx.arc(x, y, Math.max(1.8, len * 0.28), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        return;
+      }
+      const a = aff === "aso" ? -Math.PI / 4 : rnd() * Math.PI;
+      ctx.beginPath();
+      ctx.moveTo(x - Math.cos(a) * len / 2, y - Math.sin(a) * len / 2);
+      ctx.lineTo(x + Math.cos(a) * len / 2, y + Math.sin(a) * len / 2);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+  function mulberry(s) {
+    let h = 1779033703;
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 3432918353);
+    return () => {
+      h = Math.imul(h ^ h >>> 15, 2246822507);
+      h = Math.imul(h ^ h >>> 13, 3266489909);
+      return ((h ^= h >>> 16) >>> 0) / 4294967296;
+    };
+  }
+  function ctxMarks(ctx, kind, box, style, colour) {
+    if (!kind || kind === "exs") return;
+    const w = box.hw + 7, h = box.hh + 7, k = Math.min(12, box.hw * 0.4);
+    ctx.save();
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = style === "color" ? 2 : 1.4;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    const corner = (sx, sy) => {
+      const pts = [[sx * w, sy * (h - k)], [sx * w, sy * h], [sx * (w - k), sy * h]];
+      if (style === "pen") pen(ctx, pts, { amp: 0.25 });
+      else {
+        ctx.beginPath();
+        ctx.moveTo(...pts[0]);
+        ctx.lineTo(...pts[1]);
+        ctx.lineTo(...pts[2]);
+        ctx.stroke();
+      }
+    };
+    if (kind === "fnc") {
+      corner(-1, -1);
+      corner(1, -1);
+    } else if (kind === "sym") {
+      corner(-1, -1);
+      corner(1, -1);
+      corner(-1, 1);
+      corner(1, 1);
+    } else if (kind === "gst") {
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, box.hw + 9, box.hh + 9, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function fmlMark(ctx, x, y, style, colour) {
+    ctx.save();
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = "round";
+    for (const dy of [0, 4]) {
+      if (style === "pen") pen(ctx, [[x - 7, y + dy], [x + 7, y + dy]], { amp: 0.2 });
+      else {
+        ctx.beginPath();
+        ctx.moveTo(x - 7, y + dy);
+        ctx.lineTo(x + 7, y + dy);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  function cptMark(ctx, x, y, style, colour) {
+    ctx.save();
+    ctx.strokeStyle = colour;
+    ctx.fillStyle = colour;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // src/render/canvas/engrave.js
+  var INK = "#1a1410";
+  var PAPER = "#fbf7ee";
+  var HATCH = {
+    red: { lines: [90] },
+    orn: { lines: [90], dots: true },
+    yel: { dots: "only" },
+    grn: { lines: [45] },
+    cyn: { lines: [0], dots: true },
+    blu: { lines: [0] },
+    vio: { lines: [-45] },
+    mag: { lines: [45, -45] }
+  };
+  var SPACING = { abs: 8.5, neu: 5.6, con: 3.9 };
+  var DASH = { re: [], pot: [7, 3], opt: [1.6, 3], dub: [1.2, 7], irr: [1, 16] };
+  var KEEP = { re: 1, pot: 0.75, opt: 0.5, dub: 0.25, irr: 0.1 };
+  var TILT2 = { 1: 0, 2: -15, 3: 15 };
+  function path(ctx, poly) {
+    ctx.beginPath();
+    poly.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+  }
+  var shift2 = (poly, dx, dy, k = 1) => poly.map(([x, y]) => [x * k + dx, y * k + dy]);
+  function hatch(ctx, R, { root, step = 1, row = "neu", mod = "re", cx = 0, cy = 0, width = 0.8 }) {
+    const h = HATCH[root];
+    if (!h) return;
+    const s = SPACING[row] || SPACING.neu;
+    ctx.save();
+    ctx.strokeStyle = INK;
+    ctx.fillStyle = INK;
+    ctx.lineWidth = width;
+    ctx.setLineDash(DASH[mod] || []);
+    for (const a0 of h.lines || []) {
+      const a = (a0 + TILT2[step]) * Math.PI / 180;
+      const dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
+      for (let o = -R * 1.5; o <= R * 1.5; o += s * (h.dots ? 1.8 : 1)) {
+        ctx.beginPath();
+        ctx.moveTo(cx + nx * o - dx * R * 1.5, cy + ny * o - dy * R * 1.5);
+        ctx.lineTo(cx + nx * o + dx * R * 1.5, cy + ny * o + dy * R * 1.5);
+        ctx.stroke();
+      }
+    }
+    ctx.setLineDash([]);
+    if (h.dots) {
+      const keep = KEEP[mod] ?? 1;
+      const ds = h.dots === "only" ? s : s * 1.8;
+      const a = ((h.lines ? h.lines[0] : 90) + TILT2[step]) * Math.PI / 180;
+      const ux = Math.cos(a), uy = Math.sin(a), vx = -uy, vy = ux;
+      let k = 0;
+      for (let i = -R * 1.5; i <= R * 1.5; i += ds) for (let j = -R * 1.5; j <= R * 1.5; j += ds) {
+        k++;
+        if (k * 0.618 % 1 > keep) continue;
+        const off = h.dots === "only" ? 0 : ds / 2;
+        const x = cx + ux * i + vx * (j + off), y = cy + uy * i + vy * (j + off);
+        ctx.beginPath();
+        ctx.arc(x, y, h.dots === "only" ? 0.95 : 0.75, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  function speck(ctx, x, y, r, root) {
+    ctx.save();
+    ctx.strokeStyle = INK;
+    ctx.fillStyle = INK;
+    ctx.lineWidth = 1;
+    if (root === "blk") {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+    ctx.fillStyle = PAPER;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.clip();
+    hatch(ctx, r, { root, row: "con", cx: x, cy: y, width: 0.9 });
+    ctx.restore();
+    ctx.restore();
+  }
+  function drawFieldEngraved(ctx, fd, box) {
+    const r = box.base || box.r;
+    ctx.save();
+    if (fd.gap) {
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (fd.swatch) {
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(-14, -10, 28, 20);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-14, -10, 28, 20);
+      ctx.clip();
+      hatch(ctx, 16, { root: fd.swatch });
+      ctx.restore();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-14, -10, 28, 20);
+      ctx.strokeRect(-17, -13, 34, 26);
+    } else if (fd.carrier) {
+      const w = box.hw, h = box.hh;
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(-w, -h, 2 * w, 2 * h);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-w, -h, 8, 2 * h);
+      ctx.clip();
+      hatch(ctx, h * 2, { root: fd.carrier.label === "place" ? "grn" : "blu", row: "con", cx: -w, cy: 0 });
+      ctx.restore();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(-w, -h, 2 * w, 2 * h);
+      ctx.fillStyle = INK;
+      ctx.font = '13px "PT Serif", Georgia, serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(fd.carrier.text, 4, 1);
+    } else if (fd.unknown) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.8, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = INK;
+      ctx.font = `${Math.round(r * 0.8)}px serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("?", 0, 2);
+    } else if (fd.numeral) numeral2(ctx, fd, box);
+    else word2(ctx, fd, box);
+    ctx.restore();
+  }
+  function word2(ctx, fd, box) {
+    const r = box.base || box.r;
+    const parts = [{ w: fd.word, body: fd.body, layers: fd.layers }, ...(fd.fused || []).map((p) => ({ w: p.word, body: p.body, layers: p.layers }))];
+    const n = parts.length;
+    const xs = parts.map((_, i) => n === 1 ? 0 : -box.hw + r + i * 1.3 * r);
+    const polys = parts.map((p, i) => shift2(fd.spec === "cte" ? blob(r, fd.id + ":" + i) : silhouette(p.w.sil, r, null, fd.ess === "rpv"), xs[i], 0));
+    const red = fd.word.body.root === "red";
+    ctx.strokeStyle = INK;
+    ctx.fillStyle = INK;
+    ctx.lineJoin = "round";
+    const halos = [];
+    for (const p of parts) for (const l of p.layers) if (l.kind === "halo") halos.push(l.tone);
+    if (fd.negHalo) halos.push("blk");
+    polys.forEach((poly, i) => {
+      const base2 = poly.map(([x, y]) => [x - xs[i], y]);
+      for (const tone of halos) {
+        if (tone === "wht") {
+          ctx.lineWidth = 0.8;
+          path(ctx, shift2(base2, xs[i], 0, 1.18));
+          ctx.stroke();
+        } else {
+          ctx.lineWidth = 4.5;
+          path(ctx, shift2(base2, xs[i], 0, 1.14));
+          ctx.stroke();
+        }
+      }
+      if (red && fd.spec !== "cte") {
+        if (fd.aspect === "ipf") {
+          ctx.lineWidth = 0.5;
+          for (const k of [1.06, 1.12, 1.18]) {
+            path(ctx, shift2(base2, xs[i], 0, k));
+            ctx.stroke();
+          }
+        }
+        if (fd.aspect === "hab") {
+          ctx.lineWidth = 0.9;
+          for (const k of [1.16, 1.32]) {
+            path(ctx, shift2(base2, xs[i], 0, k));
+            ctx.stroke();
+          }
+        }
+        if (fd.aspect === "prog") {
+          [1.14, 1.28, 1.42].forEach((k, j) => {
+            ctx.lineWidth = 1.2 - j * 0.3;
+            ctx.beginPath();
+            let on = false;
+            base2.forEach(([x, y]) => {
+              if (x < -r * 0.25) {
+                const X = x * k + xs[i], Y = y * k;
+                if (on) ctx.lineTo(X, Y);
+                else {
+                  ctx.moveTo(X, Y);
+                  on = true;
+                }
+              } else on = false;
+            });
+            ctx.stroke();
+          });
+        }
+      }
+    });
+    parts.forEach((p, i) => {
+      const poly = polys[i];
+      if (fd.spec === "csv") {
+        ctx.save();
+        ctx.beginPath();
+        const nm = normals(poly);
+        const outer = poly.map(([x, y], k) => [x + nm[k][0] * 3, y + nm[k][1] * 3]), inner = poly.map(([x, y], k) => [x - nm[k][0] * 3, y - nm[k][1] * 3]);
+        outer.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        ctx.closePath();
+        inner.slice().reverse().forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        ctx.closePath();
+        ctx.clip("evenodd");
+        hatch(ctx, r * 1.3, { root: p.w.body.root, step: p.w.body.step, row: "con", mod: fd.mod, cx: xs[i] });
+        ctx.restore();
+        return;
+      }
+      ctx.save();
+      path(ctx, poly);
+      ctx.fillStyle = PAPER;
+      ctx.fill();
+      ctx.clip();
+      hatch(ctx, r * 1.2, { root: p.w.body.root, step: p.w.body.step, row: fd.row, mod: fd.mod, cx: xs[i] });
+      if (fd.person && fd.person !== "p3") {
+        const rnd = rng(fd.id + "p");
+        for (let k = 0; k < 700; k++) {
+          const x = (rnd() * 2 - 1) * r, y = (rnd() * 2 - 1) * r, d = Math.hypot(x, y) / r;
+          const zone = fd.person === "p1" ? d < 0.5 : fd.person === "p2" ? y > 0.1 * r : fd.person === "incl" ? Math.hypot(x, y + 0.12 * r) < 0.38 * r || y > 0.5 * r : [[-0.4, -0.3], [0.4, -0.2], [-0.02, 0.42]].some(([a, b]) => Math.hypot(x / r - a, y / r - b) < 0.26);
+          if (zone) {
+            ctx.beginPath();
+            ctx.arc(xs[i] + x, y, 1.1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+      if (fd.num && fd.num !== "sg") {
+        const seeds = textureSeeds(fd.num, fd.sim || "same", r, fd.id);
+        let cells = voronoi(seeds, r * 1.4);
+        if (fd.sim === "fuzzy") cells = cells.map((c) => roughen(c, r * 0.16));
+        cells = cells.map((c) => shift2(c, xs[i], 0));
+        if (fd.sep === "fused") {
+          for (const q of grains(fd.num, fd.sim, r, fd.id + "grain")) {
+            ctx.fillStyle = PAPER;
+            ctx.beginPath();
+            ctx.arc(xs[i] + q.x, q.y, q.s / 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = INK;
+            ctx.lineWidth = 0.6;
+            ctx.stroke();
+          }
+        } else {
+          ctx.strokeStyle = fd.sep === "apart" ? PAPER : INK;
+          ctx.lineWidth = fd.sep === "apart" ? fd.num === "pl" ? 3 : 4.5 : 1.1;
+          cells.forEach((c) => {
+            path(ctx, c);
+            ctx.stroke();
+          });
+          if (fd.sep === "apart") {
+            ctx.strokeStyle = INK;
+            ctx.lineWidth = 0.5;
+          }
+        }
+        if (fd.aff) affMarks(ctx, fd.aff, affCentres(fd.sep === "fused" ? null : cells, fd.sep === "fused" ? grains(fd.num, fd.sim, r, fd.id + "grain").map((q) => ({ x: xs[i] + q.x, y: q.y })) : null), r, INK, fd.id + "aff", (x, y) => inside(poly, x, y));
+      }
+      let accN = 0;
+      for (const l of p.layers) {
+        if (l.kind === "acc") {
+          const a = fd.spec === "cte" ? accN ? [-0.32, -0.28, 0.3] : [0.22, 0.18, 0.42] : (accN ? ACC2_AT : ACC_AT)[p.w.sil] || ACC_AT.cir;
+          accN++;
+          const x = xs[i] + a[0] * r, y = a[1] * r, rr2 = a[2] * r;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(x, y, rr2, 0, Math.PI * 2);
+          ctx.fillStyle = PAPER;
+          ctx.fill();
+          ctx.clip();
+          hatch(ctx, rr2 * 1.2, { root: l.root, step: l.step, row: "neu", cx: x, cy: y });
+          ctx.restore();
+          ctx.lineWidth = 0.9;
+          ctx.strokeStyle = INK;
+          ctx.beginPath();
+          ctx.arc(x, y, rr2, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (l.kind === "spk") {
+          const rnd = rng(fd.id + ":spk:" + (l.root || l.tone));
+          let k = 0, tries = 0;
+          while (k < 11 && tries++ < 400) {
+            const x = xs[i] + (rnd() * 2 - 1) * r, y = (rnd() * 2 - 1) * r;
+            if (!inside(poly, x, y)) continue;
+            speck(ctx, x, y, r * 0.085, l.tone === "blk" ? "blk" : l.root);
+            k++;
+          }
+        } else if (l.kind === "bnd") {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(xs[i] - r, -0.17 * r, 2 * r, 0.34 * r);
+          ctx.fillStyle = PAPER;
+          ctx.fill();
+          ctx.clip();
+          hatch(ctx, r, { root: l.from.root, step: l.from.step, row: "neu", cx: xs[i] - r / 2 });
+          ctx.beginPath();
+          ctx.rect(xs[i], -0.17 * r, r, 0.34 * r);
+          ctx.clip();
+          ctx.fillStyle = PAPER;
+          ctx.fill();
+          hatch(ctx, r, { root: l.to.root, step: l.to.step, row: "neu", cx: xs[i] + r / 2 });
+          ctx.restore();
+          ctx.lineWidth = 0.8;
+          ctx.strokeRect(xs[i] - r, -0.17 * r, 2 * r, 0.34 * r);
+        }
+      }
+      if (fd.tense) {
+        const w = fd.tense.remote ? 0.52 * r : 0.22 * r;
+        const tilt = { 1: 0, 2: -22 * Math.PI / 180, 3: 22 * Math.PI / 180 }[fd.tense.step];
+        ctx.save();
+        ctx.translate(xs[i], 0);
+        ctx.rotate(tilt);
+        ctx.beginPath();
+        ctx.rect(-w / 2, -1.6 * r, w, 3.2 * r);
+        ctx.fillStyle = PAPER;
+        ctx.fill();
+        ctx.save();
+        ctx.clip();
+        ctx.rotate(-tilt);
+        hatch(ctx, r * 1.6, { root: "vio", step: fd.tense.step, row: "con" });
+        ctx.restore();
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-w / 2, -1.6 * r, w, 3.2 * r);
+        ctx.restore();
+      }
+      if (fd.evid === "rep") {
+        ctx.fillStyle = PAPER;
+        for (let y = -r; y < r; y += 9) for (let x = xs[i] - r; x < xs[i] + r; x += 9) ctx.fillRect(x + 2.5, y + 2.5, 3.6, 3.6);
+      }
+      if (fd.evid === "prsm") {
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 0.6;
+        for (let d = -2 * r; d < 2 * r; d += 11) {
+          ctx.beginPath();
+          for (let t = -r; t <= r; t += 3) {
+            const x = xs[i] + d + t * 0.6, y = t + 2 * Math.sin(t / 4);
+            if (t === -r) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+      for (const l of p.layers) {
+        if (l.kind !== "rim") continue;
+        ctx.save();
+        path(ctx, poly);
+        ctx.clip();
+        ctx.strokeStyle = INK;
+        if (l.type === "lgt") {
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = PAPER;
+          path(ctx, poly);
+          ctx.stroke();
+        } else {
+          ctx.lineWidth = l.type === "dbl" ? 4 : 7;
+          path(ctx, poly);
+          ctx.stroke();
+          if (l.type === "dbl") {
+            ctx.lineWidth = 2;
+            path(ctx, shift2(poly.map(([x, y]) => [x - xs[i], y]), xs[i], 0, 0.8));
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+    });
+    if (fd.spec !== "cte") polys.forEach((poly) => edgeInk(ctx, poly, red ? fd : {}, fd.aspect === "pf" ? 2.4 : 1.1));
+    if (fd.evid === "inf") polys.forEach((poly) => {
+      const nm = normals(poly);
+      ctx.save();
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([2, 2, 6, 2]);
+      ctx.beginPath();
+      poly.forEach(([x, y], k) => {
+        const X = x + nm[k][0] * 5, Y = y + nm[k][1] * 5;
+        if (k) ctx.lineTo(X, Y);
+        else ctx.moveTo(X, Y);
+      });
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    });
+    (fd.seams || []).forEach((rel, i) => {
+      if (!rel) return;
+      const w = lookup(rel);
+      if (!w) return;
+      ctx.save();
+      ctx.translate((xs[i] + xs[i + 1]) / 2, 0);
+      miniEngraved(ctx, w, 13);
+      ctx.restore();
+    });
+  }
+  function edgeInk(ctx, poly, fd, width) {
+    const nm = normals(poly);
+    let pts = poly;
+    if (fd.phase) pts = poly.map(([x, y], i) => [x + nm[i][0] * 2.4, y + nm[i][1] * 2.4]);
+    if (fd.phase === "fluc") pts = pts.map(([x, y], i) => {
+      const a = 2.4 * Math.sin(i / poly.length * Math.PI * 2 * 14);
+      return [x + nm[i][0] * a, y + nm[i][1] * a];
+    });
+    ctx.save();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = width;
+    if (fd.phase) {
+      ctx.lineWidth = 1.1;
+      path(ctx, poly);
+      ctx.stroke();
+      ctx.lineWidth = 1.4;
+    }
+    if (fd.phase === "iter") ctx.setLineDash([6, 6]);
+    else if (fd.phase === "intm") ctx.setLineDash([17, 5, 4, 5, 10, 4, 3, 9]);
+    else if (fd.phase === "freq") {
+      ctx.setLineDash([0.1, 4.5]);
+      ctx.lineCap = "round";
+      ctx.lineWidth = 2.4;
+    }
+    path(ctx, pts);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (fd.phase === "punc") {
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < poly.length; i += 10) {
+        ctx.beginPath();
+        ctx.moveTo(poly[i][0] + nm[i][0] * 3, poly[i][1] + nm[i][1] * 3);
+        ctx.lineTo(poly[i][0] + nm[i][0] * 10, poly[i][1] + nm[i][1] * 10);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  function numeral2(ctx, fd, box) {
+    const r = box.base, cells = fd.numeral.cells, R = r * 0.92, hw = box.hw - (r - R);
+    ctx.beginPath();
+    if (cells.length === 1) ctx.arc(0, 0, R, 0, Math.PI * 2);
+    else {
+      ctx.moveTo(-hw + R, -R);
+      ctx.lineTo(hw - R, -R);
+      ctx.arc(hw - R, 0, R, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(-hw + R, R);
+      ctx.arc(-hw + R, 0, R, Math.PI / 2, 3 * Math.PI / 2);
+    }
+    ctx.closePath();
+    ctx.save();
+    ctx.fillStyle = PAPER;
+    ctx.fill();
+    ctx.clip();
+    hatch(ctx, hw * 1.2, { root: "yel", row: fd.row, mod: fd.mod });
+    ctx.restore();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    const cx = (i) => cells.length === 1 ? 0 : -hw + R + i * 1.9 * r;
+    for (let i = 1; i < cells.length; i++) {
+      const x = (cx(i - 1) + cx(i)) / 2;
+      ctx.beginPath();
+      ctx.moveTo(x, -R * 0.8);
+      ctx.lineTo(x, R * 0.8);
+      ctx.stroke();
+    }
+    cells.forEach((c, i) => {
+      const far = Math.max(0.01, ...c.points.map((p) => Math.hypot(p.x, p.y)));
+      const p0 = c.pitch || 1, k = Math.min(R * 1.3, R * 0.84 / (far + p0 * 0.36)), pr = Math.max(1.3, Math.min(r * 0.13, p0 * k * 0.34));
+      for (const p of c.points) {
+        ctx.beginPath();
+        ctx.arc(cx(i) + p.x * k, p.y * k, pr, 0, Math.PI * 2);
+        ctx.fillStyle = PAPER;
+        ctx.fill();
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
+    });
+  }
+  function miniEngraved(ctx, w, r) {
+    const poly = silhouette(w.sil, r);
+    ctx.save();
+    path(ctx, poly);
+    ctx.fillStyle = PAPER;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    hatch(ctx, r * 1.2, { root: w.body.root, step: w.body.step, row: "neu", width: 0.7 });
+    for (const l of w.layers) if (l.kind === "acc") {
+      const a = ACC_AT[w.sil] || ACC_AT.cir;
+      ctx.beginPath();
+      ctx.arc(a[0] * r, a[1] * r, a[2] * r, 0, Math.PI * 2);
+      ctx.fillStyle = PAPER;
+      ctx.fill();
+      ctx.lineWidth = 0.7;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1;
+    path(ctx, poly);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function operatorEngraved(ctx, poly, L, ring3) {
+    ctx.save();
+    ctx.beginPath();
+    poly.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    if (ring3) {
+      const inner = poly.map(([x, y]) => [x * 0.66, y * 0.66]);
+      inner.slice().reverse().forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      ctx.closePath();
+    }
+    ctx.fillStyle = PAPER;
+    ctx.fill(ring3 ? "evenodd" : "nonzero");
+    ctx.save();
+    ctx.clip(ring3 ? "evenodd" : "nonzero");
+    if (L < 0.12) {
+      ctx.fillStyle = INK;
+      ctx.fillRect(-60, -60, 120, 120);
+    } else if (L < 0.95) {
+      const s = 2 + (L - 0.12) * 10;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 0.8;
+      for (let o = -60; o <= 60; o += s) {
+        ctx.beginPath();
+        ctx.moveTo(o, -60);
+        ctx.lineTo(o, 60);
+        ctx.stroke();
+        if (L < 0.66) {
+          ctx.beginPath();
+          ctx.moveTo(-60, o);
+          ctx.lineTo(60, o);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    ctx.restore();
   }
 
   // src/core/dialects.js
@@ -4836,6 +5078,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
         });
         ctx.restore();
       }
+      if (fd.aff) affMarks(ctx, fd.aff, affCentres(fd.sep === "fused" ? null : cells, fd.sep === "fused" ? grains(fd.num, fd.sim, r, fd.id + "grain").map((q) => ({ x: x0 + q.x, y: q.y })) : null), r, hex(withL(body, -0.32)), fd.id + "aff", (x, y) => inside(poly, x, y));
     }
     let accN = 0;
     for (const l of p.layers) {
@@ -5046,7 +5289,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     return /* @__PURE__ */ new Map();
   }
   function spriteKey(fd, box, s, eye, theme) {
-    return JSON.stringify([fd.id, fd.word && fd.word.id, fd.body, fd.layers, (fd.fused || []).map((p) => p.body), fd.seams, fd.row, fd.mod, fd.aspect, fd.phase, fd.num, fd.sep, fd.sim, fd.def, fd.person, fd.evid, fd.spec, fd.ess, fd.ext, fd.negHalo, fd.tense, fd.numeral && fd.numeral.value, fd.measure, fd.dir, (fd.fused || []).map((p) => [p.measure, p.dir]), fd.carrier, fd.swatch, fd.gap, fd.unknown, box.r, s, eye, theme]);
+    return JSON.stringify([fd.id, fd.word && fd.word.id, fd.body, fd.layers, (fd.fused || []).map((p) => p.body), fd.seams, fd.row, fd.mod, fd.aspect, fd.phase, fd.num, fd.sep, fd.sim, fd.def, fd.person, fd.evid, fd.spec, fd.ess, fd.ext, fd.negHalo, fd.tense, fd.numeral && fd.numeral.value, fd.measure, fd.dir, fd.aff, fd.ctx, fd.fml, fd.cpt, (fd.fused || []).map((p) => [p.measure, p.dir]), fd.carrier, fd.swatch, fd.gap, fd.unknown, box.r, s, eye, theme]);
   }
   function sprite(cache2, fd, box, s, opt, fr = {}) {
     const anim = animated(fd) && !opt.still && opt.theme !== "engraving" && !isHand(opt.theme);
@@ -5129,7 +5372,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     }
     const rels = [];
     for (const ls of groups.values()) {
-      const plain = ls.filter((l) => (l.type || "stretch") === "stretch" && !l.twoWay && l.role !== "alt" && !(byId.get(l.to) || {}).focus);
+      const plain = ls.filter((l) => (l.type || "stretch") === "stretch" && !l.twoWay && !l.val && l.role !== "alt" && !(byId.get(l.to) || {}).focus);
       const lh = eng ? () => INK : hex0;
       const lineCol = hand ? inkOf(opt.theme)(null) : eng ? INK : hex0([0.8, 0, 0]);
       if (sci) {
@@ -5268,6 +5511,39 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
         else ctx.moveTo(x, y);
       }
       ctx.stroke();
+    } else if (type === "embrace") {
+      embrace(ctx, l, () => colorOf(B, hex));
+    } else if (l.val) {
+      const g = ctx.createLinearGradient(e.x1, e.y1, e.x2, e.y2);
+      g.addColorStop(0, colorOf(A, hex));
+      g.addColorStop(1, colorOf(B, hex));
+      const nx = -e.uy, ny = e.ux;
+      if (l.val === "prl") for (const o of [-7, 7]) taper(ctx, e.x1 + nx * o, e.y1 + ny * o, e.x2 + nx * o, e.y2 + ny * o, 8, 3, g);
+      else if (l.val === "cpl") {
+        taper(ctx, e.x1 + nx * 4.5, e.y1 + ny * 4.5, e.x2 + nx * 4.5, e.y2 + ny * 4.5, 9, 3, colorOf(A, hex));
+        taper(ctx, e.x1 - nx * 4.5, e.y1 - ny * 4.5, e.x2 - nx * 4.5, e.y2 - ny * 4.5, 9, 3, eng ? "#a29b8a" : hex(withL(A.body || [0.6, 0, 0], 0.9)));
+      } else {
+        taper(ctx, e.x1, e.y1, e.x2, e.y2, 14, 4, g);
+        ctx.save();
+        ctx.strokeStyle = colorOf(A, hex);
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        if (l.val === "imi") {
+          ctx.setLineDash([3, 6]);
+          ctx.beginPath();
+          ctx.moveTo(e.x1 + nx * 12, e.y1 + ny * 12);
+          ctx.lineTo(e.x2 + nx * 12, e.y2 + ny * 12);
+          ctx.stroke();
+        } else {
+          const m = e.len / 2, cx = e.x1 + e.ux * m, cy = e.y1 + e.uy * m;
+          ctx.beginPath();
+          ctx.moveTo(cx + e.ux * 6 + nx * 12, cy + e.uy * 6 + ny * 12);
+          ctx.lineTo(cx - e.ux * 4, cy - e.uy * 4);
+          ctx.lineTo(cx + e.ux * 6 - nx * 12, cy + e.uy * 6 - ny * 12);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
     } else if (l.twoWay) {
       const mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;
       const g = ctx.createLinearGradient(e.x1, e.y1, e.x2, e.y2);
@@ -5284,6 +5560,36 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       else taper(ctx, e.x1, e.y1, e.x2, e.y2, 14, 4, g);
     }
     if (l.relWord) rels.push({ x: (e.x1 + e.x2) / 2, y: (e.y1 + e.y2) / 2, word: l.relWord });
+  }
+  function embrace(ctx, l, colourOf) {
+    const R = (l.r1 || 40) * 0.95 + 9, th = Math.atan2(l.y2 - l.y1, l.x2 - l.x1);
+    const sx = l.x1 + Math.cos(th) * R, sy = l.y1 + Math.sin(th) * R;
+    const d = Math.hypot(l.x2 - l.x1, l.y2 - l.y1), ux = (l.x2 - l.x1) / d, uy = (l.y2 - l.y1) / d;
+    const bx = l.x2 - ux * (l.e2 !== void 0 ? l.e2 : (l.r2 || 20) * 0.8), by = l.y2 - uy * (l.e2 !== void 0 ? l.e2 : (l.r2 || 20) * 0.8);
+    ctx.save();
+    ctx.strokeStyle = colourOf();
+    ctx.lineCap = "round";
+    const arc3 = (dir) => {
+      const pts = [];
+      for (let k = 0; k <= 30; k++) {
+        const a = th + dir * (k / 30) * (Math.PI * 0.8);
+        pts.push([l.x1 + Math.cos(a) * R, l.y1 + Math.sin(a) * R]);
+      }
+      return pts;
+    };
+    const stroke = (pts, w0, w1) => {
+      for (let i = 0; i < pts.length - 1; i++) {
+        ctx.lineWidth = w0 + (w1 - w0) * (i / (pts.length - 1));
+        ctx.beginPath();
+        ctx.moveTo(...pts[i]);
+        ctx.lineTo(...pts[i + 1]);
+        ctx.stroke();
+      }
+    };
+    stroke([[bx, by], [sx, sy]], 6, 5);
+    stroke(arc3(1), 5, 1.5);
+    stroke(arc3(-1), 5, 1.5);
+    ctx.restore();
   }
   function contactBridge(ctx, l, color) {
     const e = ends(l);
@@ -5541,7 +5847,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
   }
 
   // src/ui/sheet-view.js
-  var ROLE_NAME = { ag: "агенс", pt: "пациенс", mod: "модификатор", circ: "обстоятельство", rel: "определительное", caus: "каузатив" };
+  var ROLE_NAME = { ag: "агенс", pt: "пациенс", mod: "модификатор", circ: "обстоятельство", rel: "определительное", caus: "каузатив", pos: "владелец" };
   var SIDE2 = { ag: "запад", pt: "восток", mod: "север", circ: "юг", rel: "юго-восток" };
   function createSheetView(host, hooks) {
     const wrap3 = document.createElement("div");
@@ -5797,7 +6103,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       });
       svg.innerHTML = parts.join("");
     }
-    const ROLE_SHORT = { ag: "АГ", pt: "ПАЦ", mod: "МОД", circ: "ОБСТ", rel: "ОПР", caus: "КАУЗ" };
+    const ROLE_SHORT = { ag: "АГ", pt: "ПАЦ", mod: "МОД", circ: "ОБСТ", rel: "ОПР", caus: "КАУЗ", pos: "ВЛАД" };
     function sectors(g, tg, accent) {
       const q = L.fields[tg.head], c = toScreen(q.x, q.y);
       const R02 = q.r * view.k + 14, R1 = R02 + 120;
@@ -6103,7 +6409,7 @@ ${w.why || ""}`))));
   }
 
   // src/ui/inspector.js
-  var CAT_NAME = { row: "строка", mod: "модальность", def: "определённость", num: "число", sep: "отделённость", sim: "сходство", person: "лицо", spec: "полнота", aspect: "вид", phase: "фаза", ext: "протяжённость", evid: "явление", tense: "время", neg: "отрицание", voice: "залог", ess: "сущность", foc: "фокус", meas: "мера" };
+  var CAT_NAME = { row: "строка", mod: "модальность", def: "определённость", num: "число", sep: "отделённость", sim: "сходство", person: "лицо", spec: "полнота", aspect: "вид", phase: "фаза", ext: "протяжённость", evid: "явление", tense: "время", neg: "отрицание", voice: "залог", ess: "сущность", foc: "фокус", meas: "мера", aff: "принадлежность", ctx: "контекст", val: "валентность" };
   var TAG_NAME = {
     m1: ["1 клетка", "ничтожно"],
     m2: ["2", "едва"],
@@ -6171,13 +6477,25 @@ ${w.why || ""}`))));
     neg: ["чёрный ореол", "не"],
     pass: ["обращённый сбег", "пассив"],
     rcp: ["двусторонняя связка", "взаимность"],
+    csl: ["без меток", "естественное"],
+    aso: ["штрихи в одну сторону", "общая цель"],
+    coa: ["точки через ячейку", "взаимодополнение"],
+    var: ["штрихи вразнобой", "без общего"],
+    exs: ["без знака", "вещь"],
+    fnc: ["две верхние скобки", "функция"],
+    sym: ["четыре скобки", "символ"],
+    gst: ["пунктирное кольцо", "целое"],
+    prl: ["две параллельные связки", "параллельно"],
+    cpl: ["двуцветная пара", "вдополнение"],
+    imi: ["пунктирное эхо", "подражая"],
+    rsp: ["связка с шевроном", "в ответ"],
     nrm: ["как есть", "нормальное"],
     rpv: ["переворот / выемка", "представляемое"],
     foc: ["внахлёст", "в фокусе"]
   };
-  var DEFAULT = { ess: "nrm", row: null, mod: "re", def: "ind", num: "sg", sep: "apart", sim: "same", person: "p3", spec: "bsc", ext: "whole", evid: "dir" };
-  var ROLE = [["ag", "запад · агенс"], ["pt", "восток · пациенс"], ["mod", "север · модификатор"], ["circ", "юг · обстоятельство"], ["rel", "юго-восток · определительное"], ["caus", "восток · каузатив"]];
-  var DERIV2 = [["abstr", "отвлечь (белый ореол)"], ["concr", "воплотить (кайма)"], ["agent", "деятель"], ["instr", "орудие"], ["place", "место"], ["dim", "умалить"], ["aug", "усилить"], ["ant", "противоположное"], ["out", "встречная основа: от себя"], ["in", "встречная основа: к себе"]];
+  var DEFAULT = { aff: "csl", ctx: "exs", ess: "nrm", row: null, mod: "re", def: "ind", num: "sg", sep: "apart", sim: "same", person: "p3", spec: "bsc", ext: "whole", evid: "dir" };
+  var ROLE = [["ag", "запад · агенс"], ["pt", "восток · пациенс"], ["mod", "север · модификатор"], ["circ", "юг · обстоятельство"], ["rel", "юго-восток · определительное"], ["caus", "восток · каузатив"], ["pos", "запад · владелец (охват)"]];
+  var DERIV2 = [["abstr", "отвлечь (белый ореол)"], ["concr", "воплотить (кайма)"], ["agent", "деятель"], ["instr", "орудие"], ["place", "место"], ["dim", "умалить"], ["aug", "усилить"], ["ant", "противоположное"], ["out", "встречная основа: от себя"], ["in", "встречная основа: к себе"], ["fml", "обозначение: формальная версия (=)"], ["cpt", "версия: достигнутая цель (◎)"]];
   var ILLOC2 = [["asr", "● утверждение"], ["ver", "○ вопрос"], ["dir", "✶ повеление"], ["dec", "▭ объявление"], ["adm", "◆ предостережение"]];
   var REG = [[null, "простая"], ["say", "прямая речь"], ["think", "мысль"], ["aside", "вставка"], ["eg", "пример"]];
   var el = (tag, cls, text) => {
@@ -6240,7 +6558,7 @@ ${w.why || ""}`))));
       const r = el("div", "row cat");
       r.append(el("span", null, CAT_NAME[c]));
       const o = el("div", "opts sw");
-      const vals = c === "neg" ? [null, "neg"] : c === "foc" ? [null, "foc"] : c === "meas" || c === "voice" || c === "tense" || c === "aspect" || c === "phase" || c === "row" ? [null, ...TAGS[c]] : TAGS[c];
+      const vals = c === "neg" ? [null, "neg"] : c === "foc" ? [null, "foc"] : c === "meas" || c === "voice" || c === "val" || c === "tense" || c === "aspect" || c === "phase" || c === "row" ? [null, ...TAGS[c]] : TAGS[c];
       const cur = n.gram[c] ?? null;
       for (const v of vals) {
         const on = cur === v || cur == null && v === DEFAULT[c];
@@ -6821,7 +7139,7 @@ ${w.why || ""}`))));
     {
       "id": "forest-morning",
       "title": "Утро в лесу",
-      "text": "⟦tune⟧\nrise.pf.pst { ag: sun.def ; mod: slow ; circ[over]: forest.def { mod: old } }\n/\nbegin.pf.pst { ag: bird.pl.def ; pt: @(sing.ipf { pt: song.pl { mod: own ; mod: morning } }) }\n/\nrun.pf.pst { ag: fox.def { mod: small } ; circ[from]: burrow.def }\n| stop.pf.pst { ag: fox.tr }\n/\nhear.pf.pst { ag: fox.tr ; pt: rustle }\n/\nfear.pf.pst { ag: fox.tr }\n⟨but⟩\nsee.pf.pst { ag: fox.tr ; circ: then ; pt: @(be.ipf.now { ag: thing.tr ; pt: leaf { mod: quality ; rel: @(fall.ipf) } }) }\n/\nsigh.pf.pst { ag: fox.tr ; mod: relief }\n| run.ipf.pst { ag: fox.tr ; circ: then ; circ[purpose]: @(search.ipf { pt: food }) }",
+      "text": "⟦tune⟧\nrise.pf.pst { ag: sun.def ; mod: slow ; circ[over]: forest.def { mod: old } }\n/\nbegin.pf.pst { ag: bird.pl.def ; pt: @(sing.ipf { pt: song.pl { mod: own ; mod: morning } }) }\n/\nrun.pf.pst { ag: fox.def { mod: small } ; circ[from]: burrow.def }\n| stop.pf.pst { ag: fox.tr }\n/\nhear.pf.pst { ag: fox.tr ; pt: rustle }\n/\nfear.pf.pst { ag: fox.tr }\n⟨but⟩\nsee.pf.pst { ag: fox.tr ; circ: then ; pt: @(leaf.now { ag: thing.tr ; mod: quality ; rel: @(fall.ipf) }) }\n/\nsigh.pf.pst { ag: fox.tr ; mod: relief }\n| run.ipf.pst { ag: fox.tr ; circ: then ; circ[purpose]: @(search.ipf { pt: food }) }",
       "translation": "Солнце медленно встало над старым лесом. Птицы начали петь свои утренние песни. Маленькая лиса выбежала из норы и остановилась. Она услышала шорох. Лиса испугалась, но затем увидела, что это просто падающий лист. Она облегчённо вздохнула и побежала дальше искать еду."
     }
   ];
@@ -6969,6 +7287,129 @@ ${w.why || ""}`))));
     return { pst_now: deltaE(L.pst, L.now), now_fut: deltaE(L.now, L.fut), pst_fut: deltaE(L.pst, L.fut) };
   }
 
+  // src/core/tetra.js
+  var PEAKS = { S: 420, M: 530, Mp: 545, L: 559 };
+  var PRIMARIES = { B: [452, 10], G: [545, 20], R: [612, 12] };
+  var RATIOS = { tri: { L: 10, M: 5, S: 1 }, tetra: { L: 6, Mp: 4, M: 5, S: 1 } };
+  var WEBER_L = 0.02;
+  var LAMBDA = [];
+  for (let l = 380; l <= 720; l += 2) LAMBDA.push(l);
+  function govardovskii(lmax, l) {
+    const x = lmax / l;
+    const a = 0.8795 + 0.0459 * Math.exp(-((lmax - 300) ** 2) / 11940);
+    const alpha = 1 / (Math.exp(69.7 * (a - x)) + Math.exp(28 * (0.922 - x)) + Math.exp(-14.9 * (1.104 - x)) + 0.674);
+    const lmb = 189 + 0.315 * lmax, bb = -40.5 + 0.195 * lmax;
+    return alpha + 0.26 * Math.exp(-(((l - lmb) / bb) ** 2));
+  }
+  var gauss = (mu, s) => (l) => Math.exp(-0.5 * ((l - mu) / s) ** 2);
+  var PRIM = ["R", "G", "B"].map((k) => gauss(...PRIMARIES[k]));
+  function coneMatrix(names) {
+    return names.map((n) => PRIM.map((p) => LAMBDA.reduce((s, l) => s + p(l) * govardovskii(PEAKS[n], l), 0)));
+  }
+  var SETS = { tri: ["L", "M", "S"], tetra: ["L", "Mp", "M", "S"] };
+  var MAT = Object.fromEntries(Object.entries(SETS).map(([k, n]) => [k, coneMatrix(n)]));
+  var WHITE = Object.fromEntries(Object.entries(MAT).map(([k, m]) => [k, m.map((r) => r[0] + r[1] + r[2])]));
+  var BLACK = 2e-3;
+  function catches(lch, eye) {
+    const rgb = oklabToLinRgb(oklchToOklab(toGamutOklch(lch))).map((v) => Math.min(1, Math.max(0, v)) + BLACK);
+    return MAT[eye].map((r, i) => (r[0] * rgb[0] + r[1] * rgb[1] + r[2] * rgb[2]) / WHITE[eye][i]);
+  }
+  function omegas(eye) {
+    const R = RATIOS[eye], names = SETS[eye];
+    const tot = Object.values(R).reduce((a, b) => a + b, 0);
+    const nu = WEBER_L * Math.sqrt(RATIOS.tri.L / 16);
+    return names.map((n) => nu / Math.sqrt(R[n] / tot));
+  }
+  function helmert(n) {
+    const P2 = [];
+    for (let k = 1; k < n; k++) {
+      const row = Array(n).fill(0);
+      for (let j = 0; j < k; j++) row[j] = 1;
+      row[k] = -k;
+      const s = Math.hypot(...row);
+      P2.push(row.map((v) => v / s));
+    }
+    return P2;
+  }
+  function inv(A) {
+    const n = A.length, M = A.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => +(i === j))]);
+    for (let c = 0; c < n; c++) {
+      let p = c;
+      for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      [M[c], M[p]] = [M[p], M[c]];
+      const d = M[c][c];
+      for (let j = 0; j < 2 * n; j++) M[c][j] /= d;
+      for (let r = 0; r < n; r++) if (r !== c) {
+        const f = M[r][c];
+        for (let j = 0; j < 2 * n; j++) M[r][j] -= f * M[c][j];
+      }
+    }
+    return M.map((r) => r.slice(n));
+  }
+  var FORM = Object.fromEntries(Object.keys(SETS).map((eye) => {
+    const w = omegas(eye), n = w.length, P2 = helmert(n);
+    const S = P2.map((a) => P2.map((b) => a.reduce((s, v, j) => s + v * b[j] * w[j] * w[j], 0)));
+    return [eye, { P: P2, Si: inv(S) }];
+  }));
+  function deltaS(lch1, lch2, eye) {
+    const q1 = catches(lch1, eye), q2 = catches(lch2, eye);
+    const df = q1.map((v, i) => Math.log(v) - Math.log(q2[i]));
+    const { P: P2, Si } = FORM[eye];
+    const x = P2.map((r) => r.reduce((s, v, j) => s + v * df[j], 0));
+    return Math.sqrt(x.reduce((s, xi, i) => s + xi * Si[i].reduce((t, v, j) => t + v * x[j], 0), 0));
+  }
+  var NAME = { red: "красный", orn: "оранжевый", yel: "жёлтый", grn: "зелёный", cyn: "бирюзовый", blu: "синий", vio: "фиолетовый", mag: "пурпурный" };
+  var ROW_NAME = { abs: "отвлечённая", neu: "средняя", con: "вещественная" };
+  function tetraTable() {
+    const rows = [];
+    for (const row of Object.keys(ROWS)) {
+      const pairs = [];
+      for (let i = 0; i < ROOT_IDS.length; i++) for (let j = i + 1; j < ROOT_IDS.length; j++) {
+        const a = bodyLch(ROOT_IDS[i], 1, row, "re"), b = bodyLch(ROOT_IDS[j], 1, row, "re");
+        pairs.push({ row, a: ROOT_IDS[i], b: ROOT_IDS[j], tri: deltaS(a, b, "tri"), tetra: deltaS(a, b, "tetra") });
+      }
+      pairs.sort((x, y) => x.tri - y.tri);
+      rows.push(...pairs.slice(0, 3));
+    }
+    return rows.map((p) => ({ ...p, text: `${ROW_NAME[p.row]} строка: ${NAME[p.a]} — ${NAME[p.b]}`, gain: p.tetra / p.tri }));
+  }
+  function tetraReport(R) {
+    const fs = R.fields.filter((f) => f.body && f.word);
+    const seen = /* @__PURE__ */ new Set(), out = [];
+    for (let i = 0; i < fs.length; i++) for (let j = i + 1; j < fs.length; j++) {
+      const a = fs[i], b = fs[j];
+      if (a.category === b.category) continue;
+      const key2 = [a.category, b.category].sort().join("|") + a.row + b.row;
+      if (seen.has(key2)) continue;
+      seen.add(key2);
+      out.push({ a, b, tri: deltaS(a.body, b.body, "tri"), tetra: deltaS(a.body, b.body, "tetra") });
+    }
+    return out.sort((x, y) => x.tri - y.tri);
+  }
+  function dsCatches(q1, q2, eye) {
+    const df = q1.map((v, i) => Math.log(v) - Math.log(q2[i]));
+    const { P: P2, Si } = FORM[eye];
+    const x = P2.map((r) => r.reduce((s, v, j) => s + v * df[j], 0));
+    return Math.sqrt(x.reduce((s, xi, i) => s + xi * Si[i].reduce((t, v, j) => t + v * x[j], 0), 0));
+  }
+  var monoCatch = (eye, l) => SETS[eye].map((n, i) => govardovskii(PEAKS[n], l) / WHITE[eye][i]);
+  function screenMetamer(l) {
+    const Mi = inv(MAT.tri);
+    const mono = monoCatch("tri", l), monoT = monoCatch("tetra", l);
+    const scale = 1 / Math.max(...mono);
+    for (let w = 0; w <= 4; w += 0.01) {
+      const target = mono.map((v, i) => v * scale * WHITE.tri[i] + w * WHITE.tri[i]);
+      const rgb = Mi.map((r) => r.reduce((s, v, j) => s + v * target[j], 0));
+      if (rgb.every((v) => v >= -1e-9)) {
+        const realT = monoT.map((v, i) => v * scale * WHITE.tetra[i] + w * WHITE.tetra[i]);
+        const scrT = MAT.tetra.map((r) => r[0] * rgb[0] + r[1] * rgb[1] + r[2] * rgb[2]);
+        const realTri = target, scrTri = MAT.tri.map((r) => r[0] * rgb[0] + r[1] * rgb[1] + r[2] * rgb[2]);
+        return { l, white: w, tri: dsCatches(realTri, scrTri, "tri"), tetra: dsCatches(realT, scrT, "tetra") };
+      }
+    }
+    return null;
+  }
+
   // src/ui/modes.js
   var el2 = (tag, cls, text) => {
     const e = document.createElement(tag);
@@ -6977,7 +7418,7 @@ ${w.why || ""}`))));
     return e;
   };
   var say3 = (w) => lemma(w).replace(/\./g, " ");
-  var ROW_NAME = { abs: "отвлечённая (светлая)", neu: "средняя", con: "вещественная (тёмная)" };
+  var ROW_NAME2 = { abs: "отвлечённая (светлая)", neu: "средняя", con: "вещественная (тёмная)" };
   var RULES2 = Object.keys(RULE_NAME);
   var fmt = (d) => d == null ? "—" : d.toFixed(3).replace(".", ",");
   function sheetCanvas(text, W, H, opt = {}) {
@@ -7044,7 +7485,7 @@ ${w.why || ""}`))));
     t.append(hr);
     for (const row of Object.keys(ROWS)) {
       const tr = el2("tr");
-      tr.append(el2("th", "rowh", ROW_NAME[row]));
+      tr.append(el2("th", "rowh", ROW_NAME2[row]));
       for (const r of ROOTS) {
         const td = el2("td");
         const ws = ALL.filter((w) => w.body.root === r.id && (w.row || "neu") === row && !(w.fused && w.fused.length) && (!only || only.has(w.id)));
@@ -7183,7 +7624,7 @@ ${w.why || ""}`))));
       ctl.append(seg("силуэт", Object.entries(SILHOUETTES).map(([k, v]) => [k, v.name, `#(${st.root}.${k})`]), st.sil, (v) => {
         st.sil = v;
       }));
-      ctl.append(seg("строка", Object.keys(ROWS).map((k) => [k, ROW_NAME[k].split(" ")[0]]), st.row, (v) => {
+      ctl.append(seg("строка", Object.keys(ROWS).map((k) => [k, ROW_NAME2[k].split(" ")[0]]), st.row, (v) => {
         st.row = v;
       }));
       st.layers.forEach((l, i) => {
@@ -7459,7 +7900,7 @@ ${x.b}`, true);
     const t = el2("table", "rmap");
     const hd = el2("tr");
     hd.append(el2("th"));
-    for (const row of Object.keys(ROWS)) hd.append(el2("th", null, ROW_NAME[row]));
+    for (const row of Object.keys(ROWS)) hd.append(el2("th", null, ROW_NAME2[row]));
     t.append(hd);
     for (const r of readabilityMap()) {
       const tr = el2("tr");
@@ -7475,6 +7916,38 @@ ${x.b}`, true);
     }
     box.append(t);
     host.append(box);
+  }
+  function tetraCard(R) {
+    const tc = el2("div", "eyecard tetra");
+    tc.append(el2("b", null, "тетрахромат: четвёртая колбочка"));
+    tc.append(el2("p", "small", `Модель шума рецепторов (Vorobyev–Osorio, 1998): колбочки — номограмма Говардовского, S ${PEAKS.S}, M ${PEAKS.M}, M′ ${PEAKS.Mp}, L ${PEAKS.L} нм; доли L:M:S = 10:5:1 у трихромата и L:M′:M:S = 6:4:5:1 у тетрахромата. ΔS — в порогах: 1 — едва различимо.`));
+    const f2 = (x) => x.toFixed(2).replace(".", ",");
+    const tbl = (head, rows) => {
+      const t = el2("table", "tetra-t");
+      const h = el2("tr");
+      for (const c of head) h.append(el2("th", null, c));
+      t.append(h);
+      for (const r of rows) {
+        const tr = el2("tr");
+        for (const c of r) tr.append(el2("td", null, c));
+        t.append(tr);
+      }
+      return t;
+    };
+    const sheet = tetraReport(R).slice(0, 3);
+    if (sheet.length) {
+      tc.append(el2("p", "small", "На этом листе — самые близкие пары тел разных категорий:"));
+      tc.append(tbl(["пара", "три", "четыре"], sheet.map((p) => [`«${lemma(p.a.word)}» — «${lemma(p.b.word)}»`, f2(p.tri), f2(p.tetra)])));
+    }
+    tc.append(el2("p", "small", "Ближайшие корни по строкам:"));
+    tc.append(tbl(["пара", "три", "четыре"], tetraTable().filter((_, i) => i % 3 === 0).map((p) => [p.text, f2(p.tri), f2(p.tetra)])));
+    tc.append(el2("p", "small", "На экране тетрахромат различает язык не лучше трихромата: у экрана три первичных, и четвёртое измерение схлопывается, а доля L, отданная M′, добавляет шума. Зато живой свет и его экранная копия для него не одно и то же:"));
+    tc.append(tbl(["свет, нм", "три", "четыре"], [470, 530, 560, 580, 600].map((l) => {
+      const m = screenMetamer(l);
+      return [String(l), f2(m.tri), f2(m.tetra)];
+    })));
+    tc.append(el2("p", "small", "Сильнее всего — в жёлто-оранжевой части, у тел качества и отношения. Хромалангва, написанная красками, может нести для тетрахромата оттенок, которого нет на экране; язык этот запас не использует (§A.6, п. 10)."));
+    return tc;
   }
   function renderEyes(host, ctx) {
     host.innerHTML = "";
@@ -7512,10 +7985,7 @@ ${x.b}`, true);
     ec.append(sheetCanvas(ctx.text, 460, 300, { maxK: 1, autoH: true, maxH: 820, theme: "engraving" }));
     ec.append(el2("p", "small", "Тон — штриховка, светлота строки — шаг штриха, модальность — его непрерывность, ступень — наклон (§1.9)."));
     g.append(ec);
-    const tc = el2("div", "eyecard");
-    tc.append(el2("b", null, "тетрахромат — место оставлено"));
-    tc.append(el2("p", "small", "Глаз с четвёртым колбочковым пигментом различает больше, чем язык: метамеры трихромата для него разные цвета. Для Хромалангвы это значит, что «нейтрализовано» у трихромата может оказаться различимым у тетрахромата, — но шкала языка строится на трихроматическом OKLab и запаса для четвёртого канала не имеет. Модель тетрахромата пока не задана."));
-    g.append(tc);
+    g.append(tetraCard(P2.realized));
     box.append(g);
     host.append(box);
   }
@@ -8045,6 +8515,81 @@ ${x.b}`, true);
       ]
     },
     {
+      id: "aff",
+      title: "Принадлежность: почему их несколько",
+      spec: "§3.19",
+      channel: "метки в ячейках фактуры",
+      where: "при du, pc, pl",
+      text: "Множество бывает разным по тому, что его собрало. Естественное множество — без меток; общая цель — штрихи одного направления в ячейках; взаимодополнение — точки через ячейку; ничего общего — штрихи вразнобой.",
+      more: ["Фактура (§3.6) говорит, как множество устроено: сколько долей, касаются ли они, одинаковы ли. Принадлежность — почему эти несколько вместе. Стая — естественное множество; отряд — общая цель; оркестр — взаимодополнение: скрипка и барабан делают разное и вместе дают одно; толпа в метро — ничего общего, просто оказались рядом.", "Метки сидят внутри ячеек, поэтому принадлежность есть только у множества: одной птице не к чему принадлежать. Штрих общей цели у всех ячеек смотрит в одну сторону — как стрелки у отряда на марше."],
+      values: [
+        { field: "bird.pl", label: "csl · без меток", note: "птицы: стая, естественно вместе" },
+        { field: "bird.pl.aso", label: "aso · штрихи в одну сторону", note: "птицы с общей целью: клин" },
+        { field: "bird.pl.coa", label: "coa · точки через ячейку", note: "птицы, дополняющие друг друга" },
+        { field: "bird.pl.var", label: "var · штрихи вразнобой", note: "случайные птицы" }
+      ]
+    },
+    {
+      id: "ctx",
+      title: "Контекст: в каком качестве",
+      spec: "§3.20",
+      channel: "угловые скобки и кольцо вокруг поля",
+      where: "у всех",
+      text: "Одно и то же понятие можно взять как вещь, как функцию, как символ или как часть целого. Вещь — без знака; функция — две верхние угловые скобки; символ — четыре, рамкой эмблемы; целое — пунктирное кольцо.",
+      more: ["Дом как вещь — стены и крыша. Дом как функция — то, что укрывает: две верхние скобки, как крыша над полем. Дом как символ — родина, очаг: поле в рамке эмблемы. Дом как целое — дом со всем, что вокруг него и в нём, часть общей картины: пунктирное кольцо.", "Контекст — не абстрактность (§3.2). Абстрактность говорит, насколько понятие удалено от чувственного; контекст — в какой роли понятие взято сейчас. Отвлечённое понятие тоже можно взять символом."],
+      values: [
+        { field: "house", label: "exs · без знака", note: "дом как вещь" },
+        { field: "house.fnc", label: "fnc · две скобки", note: "дом как укрытие" },
+        { field: "house.sym", label: "sym · рамка эмблемы", note: "дом как символ: очаг" },
+        { field: "house.gst", label: "gst · пунктирное кольцо", note: "дом как часть целого" }
+      ]
+    },
+    {
+      id: "numeral",
+      title: "Числа",
+      spec: "§4.4",
+      channel: "пробоины фигурным числом; клетки по основанию 100",
+      where: "жёлтое поле-круг",
+      text: "Число — жёлтое поле с пробоинами, как глазки на кости. Пробоины складываются фигурным числом: квадрат, шестиугольник, треугольник. Клетка вмещает 0–99; большие числа — клетки слева направо.",
+      more: ["Фигура выбирается по удобству чтения: квадрат, потом шестиугольник с центром, треугольник, ромб. Нефигурное число пишется прямоугольником не вытянутее 4 : 5, а если его нет — фигурой с остатком справа. Простые числа своей фигуры не имеют — как и у пифагорейцев.", "Число стоит модификатором при имени: `bird.pc { mod: 3 }` — «три птицы». Фактура говорит, как устроено множество, число — сколько в нём точно."],
+      values: [
+        { field: "4", label: "квадрат 2 × 2", note: "четыре" },
+        { field: "7", label: "шестиугольник с центром", note: "семь" },
+        { field: "10", label: "тетрактида", note: "десять" },
+        { field: "2026", label: "20 | 26 — две клетки", note: "две тысячи двадцать шесть" }
+      ]
+    },
+    {
+      id: "fuse",
+      title: "Сращение",
+      spec: "§4.3",
+      channel: "общий контур, части своего цвета; отношение на шве",
+      where: "у всех",
+      text: "Два слова в одном поле — сложное слово, а не словосочетание. Грамматика ложится на всё сращение. Как связаны части, может сказать оранжевое отношение на шве.",
+      more: ["Без отношения шов невидим, и связь частей понимается по смыслу: «дом-камень» — каменный дом. С отношением шов называет связь: «дом из камня», «нож для еды», «дом в лесу».", "Сращение отличается от модификатора тем, что даёт одно понятие: каменный дом — особый род дома, а дом { mod: stone } — какой-то дом, который вдобавок каменный."],
+      values: [
+        { field: "house&stone", label: "шов невидим", note: "каменный дом" },
+        { field: "house&[from]stone", label: "«из» на шве", note: "дом из камня" },
+        { field: "knife&[purpose]food", label: "«чтобы» на шве", note: "нож для еды" },
+        { field: "house&[in]forest", label: "«в» на шве", note: "лесной дом" }
+      ]
+    },
+    {
+      id: "version",
+      title: "Обозначение и версия",
+      spec: "§4.6",
+      channel: "«=» слева вверху; мишень справа вверху",
+      where: "у процессов и понятий",
+      text: "Два правила словообразования. FML — формальная, оговорённая разновидность понятия: «видеть» → «наблюдать», «есть» → «обедать». CPT — действие, достигшее цели: «искать» → «найти», «учиться» → «выучить».",
+      more: ["Формальное (`fml`) — не другой смысл, а то же понятие, взятое по правилам, как установление: наблюдение — видение с намерением и порядком, обед — еда в своё время и за столом. Знак — двойная черта «=» над полем слева.", "Достигнутое (`cpt`) отличается от вида. Совершенный вид говорит, что действие завершено; достигнутое — что у него была цель, и она взята. «Искал и перестал» — завершено, но не найдено. Знак — мишень над полем справа."],
+      values: [
+        { field: "see", label: "видеть", note: "видеть" },
+        { field: "see+fml", label: "+fml · «=»", note: "наблюдать" },
+        { field: "search", label: "искать", note: "искать" },
+        { field: "search+cpt", label: "+cpt · мишень", note: "найти" }
+      ]
+    },
+    {
       id: "deriv",
       title: "Словообразование",
       spec: "§4",
@@ -8127,11 +8672,133 @@ ${x.b}`, true);
       text: "Обводка оператора говорит, что за утверждение перед нами: факт, общепринятое, мнение, презумпция, опровержение, гипотеза, умозрение или аксиома. Основание — рисунок линии (факт — сплошная, общепринятое — двойная, мнение — штриховая, недоказуемое — точечная), назначение — её форма (опровержение перечёркнуто, гипотеза и презумпция разомкнуты, аксиома жирная). Запись — после оператора через двоеточие.",
       more: ["Санкция — не уверенность. Можно быть уверенным в мнении (`W1:alg`) и сомневаться в гипотезе (`W3:thr`). Санкция говорит, как высказывание держится в споре: как факт, договорённость, мнение, презумпция, опровержение, гипотеза или аксиома.", "Философскому тексту она нужна постоянно: тезис, контрдовод, допущение и аксиома пишутся разной обводкой, и читатель видит строй рассуждения до чтения слов."],
       pairs: [
-        { text: "be.hab { ag: law ; mod: true }", note: "Закон истинен (просто утверждение)." },
-        { text: ":alg be.hab { ag: law ; mod: true }", note: "Закон истинен — по моему мнению." },
-        { text: ":thr be.hab { ag: law ; mod: true }", note: "Закон истинен — проверяемая гипотеза." },
-        { text: "W1:axm be.hab { ag: law ; mod: true }", note: "Закон истинен — аксиома." },
-        { text: ":reb be.neg.hab { ag: law ; mod: true }", note: "Напротив, по факту закон не истинен." }
+        { text: "true { ag: law }", note: "Закон истинен (просто утверждение)." },
+        { text: ":alg true { ag: law }", note: "Закон истинен — по моему мнению." },
+        { text: ":thr true { ag: law }", note: "Закон истинен — проверяемая гипотеза." },
+        { text: "W1:axm true { ag: law }", note: "Закон истинен — аксиома." },
+        { text: ":reb true.neg { ag: law }", note: "Напротив, по факту закон не истинен." }
+      ]
+    },
+    {
+      id: "valence",
+      title: "Валентность: как действуют вместе",
+      spec: "§3.12",
+      text: "Когда агенсов несколько, связка агенса говорит, как они действуют вместе. Две параллельные растяжки — параллельно, каждый своё; двуцветная пара — вдополнение друг другу; растяжка с пунктирным эхом — подражая; растяжка с шевроном — в ответ. Двусторонняя связка — взаимность, она же — залог.",
+      more: ["Взаимность (`rcp`) делает каждого и деятелем, и претерпевающим: друзья любят друг друга. Остальные валентности такого не говорят: птицы поют параллельно — каждая свою песню, ни одна не поёт другую.", "Параллельность и дополнение требуют нескольких агенсов: множество (`pl`, `pc`, `du`) на западе. Подражание и ответ — нет: можно подражать кому-то, кто стоит вне высказывания. Валентность стоит на ядре и рисуется на связке агенса; с залогом она не совмещается."],
+      pairs: [
+        { text: "sing.ipf.now.prl { ag: bird.pl.def }", note: "Птицы поют, каждая свою песню." },
+        { text: "trade.ipf.now.cpl { ag: man.pl.def }", note: "Люди торгуют, дополняя друг друга: один продаёт, другой покупает." },
+        { text: "sing.ipf.now.imi { ag: bird.def }", note: "Птица поёт, подражая (кому-то)." },
+        { text: "speak.pf.pst.rsp { ag: friend.def }", note: "Друг сказал в ответ." }
+      ]
+    },
+    {
+      id: "possession",
+      title: "Владение: связка-охват",
+      spec: "§5.11",
+      text: "Владелец не стоит на стороне — он обнимает своё. От контура владельца идут две дуги, охватывающие поле-собственность с двух сторон. Запись — роль `pos` при имени.",
+      more: ["Владение не процесс и не свойство вещи, поэтому для него нет ядра «иметь»: дом человека — это дом, обнятый человеком. Охват рисуется кольцом вокруг собственности, разомкнутым к владельцу, и сразу виден среди растяжек.", "Владеть можно не только вещью: «моя мысль», «его дорога». Отношение «свой» (`own`) — другое: оно садится на связку и говорит, что участник принадлежит агенсу высказывания, кем бы тот ни был."],
+      pairs: [
+        { text: "see.pf.pst { ag: i ; pt: house.def { pos: man.def } }", note: "Я увидел дом этого человека." },
+        { text: "fall.pf.pst { ag: tree.def { pos: friend.def } }", note: "Упало дерево друга." }
+      ]
+    },
+    {
+      id: "copula",
+      title: "Без связки: тождество, свойство, бытие",
+      spec: "§5.12",
+      text: "Связки «есть» в Хромалангве нет. «Лиса — животное» — ядром стоит само имя, его агенс — то, о чём говорится. «Закон истинен» — ядром стоит качество. Слово `be` значит только «иметь место, случаться»: «будет дождь», «огонь в доме».",
+      more: ["Ядро не обязано быть процессом. Если ядро — сущность, высказывание говорит, что агенс есть эта сущность; если качество — что агенс таков. Время ложится на такое ядро как обычно: `animal.pst { ag: fox }` — лиса была животным. Вида у не-процесса нет: кромка значит только у процессов.", "Так язык не путает три разных «есть»: тождество (Венера — утренняя звезда), предикацию (закон истинен) и существование (есть закон). В подстрочнике ядро-не-процесс читается с «есть» спереди."],
+      pairs: [
+        { text: "animal.now { ag: fox }", note: "Лиса — животное (тождество: ядро — имя)." },
+        { text: "true { ag: law }", note: "Закон истинен (свойство: ядро — качество)." },
+        { text: "be.now { ag: law }", note: "Закон есть, существует (бытие)." },
+        { text: "be.pf.fut { ag: rain }", note: "Будет дождь (случится)." }
+      ]
+    },
+    {
+      id: "presupposition",
+      title: "Предпосылка без особого канала",
+      spec: "§5.12",
+      text: "Что высказывание предполагает, выражается тем же, чем всё остальное: модальностью и эвиденциальностью самого участника. «Мои птицы улетели» предполагает, что птицы были; если это под вопросом, сомнителен сам участник — его тело бледнеет.",
+      more: ["Отдельный канал для истинности предпосылки не нужен: предпосылка — это участник, а у участника уже есть модальность (§3.3) и способ явления (§3.9). Блёклое поле — «если они вообще были», просвет — «как мне сказали, были».", "Так отрицание высказывания и сомнение в предпосылке не смешиваются: чёрный оператор отрицает, что птицы улетели, а блёклое поле птиц — что они были."],
+      pairs: [
+        { text: "fly.pf.pst { ag: bird.pl.def { pos: i } }", note: "Мои птицы улетели (птицы были)." },
+        { text: "fly.pf.pst { ag: bird.pl.def.dub { pos: i } }", note: "Мои птицы — если они были — улетели." },
+        { text: "fly.pf.pst { ag: bird.pl.def.rep { pos: i } }", note: "Мои птицы — говорят, они были — улетели." }
+      ]
+    },
+    {
+      id: "compare",
+      title: "Сравнение",
+      spec: "§5.3",
+      text: "Эталон сравнения — обстоятельство при качестве, на связке — оранжевое «больше чем», «меньше чем» или «так же как». Эталон всегда назван: другое поле или фиолетовое «прежде».",
+      more: ["Обычное сравнение двусмысленно: «она здоровее» — чем кто? чем была? Здесь у сравнения всегда есть юг, и на нём — с чем сравнивают.", "Степень можно добавить мерой (§3.17): «намного больше» — качество на высокой мере со сравнением на связке."],
+      pairs: [
+        { text: "big.now { ag: bird ; circ[more]: fish }", note: "Птица больше рыбы." },
+        { text: "big.now { ag: bird ; circ[less]: fish }", note: "Птица меньше рыбы." },
+        { text: "quick.now { ag: fox ; circ[equal]: bird }", note: "Лиса так же быстра, как птица." },
+        { text: "big.now { ag: tree.def ; circ[more]: before }", note: "Дерево больше прежнего." }
+      ]
+    },
+    {
+      id: "relations",
+      title: "Словарь отношений",
+      spec: "§5.3",
+      text: "Стороны несут роли, а всё прочее — оранжевые слова на связках: участники (кому, ради, вместе с, о, с помощью, свой), места (в, из, к, над, под, за, около, между, через, вдоль), время (во время, после, до, с тех пор как), логика (потому что, чтобы, если, но, как).",
+      more: ["Одна и та же роль с разными отношениями — разные обстоятельства: юг с «в» — где, с «к» — куда, с «после» — когда. Отношение не занимает стороны и не меняет сторону.", "Получатель — тоже отношение: «дать другу» — обстоятельство с «кому» на связке. Так в языке нет косвенного падежа, но есть все его оттенки."],
+      pairs: [
+        { text: "give.pf.pst { ag: i ; pt: book.def ; circ[recip]: friend.def }", note: "Я дал книгу другу." },
+        { text: "build.pf.pst { ag: man.def ; pt: house ; circ[with]: stone }", note: "Человек построил дом из камня (камнем)." },
+        { text: "go.pf.pst { ag: i ; circ[together]: friend.def ; circ[to]: forest.def }", note: "Я пошёл с другом в лес." },
+        { text: "speak.ipf.pst { ag: teacher.def ; circ[about]: star.pl }", note: "Учитель говорил о звёздах." }
+      ]
+    },
+    {
+      id: "links",
+      title: "Связки «или» и мостик",
+      spec: "§5.2",
+      text: "Пульсация — полоса из чередующихся цветов двух полей: «или». Пунктир точек — мостик: ассоциативная связь, «вспоминается», «к слову о».",
+      more: ["Альтернатива пишется в скобках через тильду на месте ядра: (run ~ fly). Грамматика за скобками ложится на обе части сразу.", "Мостик слабее любой роли: зависимый мостиком не агенс и не обстоятельство, а то, что пришло на ум рядом с ядром."],
+      pairs: [
+        { text: "(run ~ fly).ipf.now { ag: bird.def }", note: "Птица бежит или летит." },
+        { text: "think.ipf.now { ag: i ; circ: … water }", note: "Я думаю — и вспоминается вода." }
+      ]
+    },
+    {
+      id: "carrier",
+      title: "Носитель и образчик",
+      spec: "§5.8",
+      text: "Цвет нельзя назвать — его показывают: образчик (`=red`) — малый прямоугольник в белой рамке, «вот такого цвета». Имена собственные и чужие слова — носитель: белая рамка с надписью и ярлыком (существо, вещь, место).",
+      more: ["Каждый тон уже занят категорией: «красная птица» сказала бы «деятельная птица». Поэтому цвет в Хромалангве упоминают, а не употребляют: внутри рамки он ничего не значит.", "Носитель — полное поле: на него ложатся размер, число, роль. Ярлык в углу говорит, чем считать надпись: синий ступени 3 — существо, синий — вещь или произведение, зелёный — место."],
+      pairs: [
+        { text: "fly.ipf.now { ag: bird { mod: =red } }", note: "Летит красная птица (вот такого цвета)." },
+        { text: 'write.pf.pst { ag: "Витгенштейн"@being ; pt: "Трактат"@thing ; circ[in]: "Вена"@place }', note: "Витгенштейн написал «Трактат» в Вене." }
+      ]
+    },
+    {
+      id: "feeling",
+      title: "Выражение чувства",
+      spec: "§3.15",
+      text: "Пурпурное слово в высказывании — сообщение о чувстве: «мне грустно». Пурпурная метка у конца строки, без связки, — выражение: «эх…». Метка не меняет смысла, только тон.",
+      more: ["Метки: ах! (`joy`), эх… (`sadness`), ой! (`terror`), уф! (`relief`), тьфу! (`anger`), и тонкие: ирония, скепсис, подозрение, пренебрежение, отвращение, изумление, восхищение, торжество, ободрение, смирение, нетерпение, сожаление, любопытство.", "Ирреалис с меткой сожаления — «если бы!»; повеление с ободрением — «ну же, давай»."],
+      pairs: [
+        { text: "sadness.now { ag: i }", note: "Мне грустно (сообщение)." },
+        { text: "go.pf.pst { ag: friend.def } ‹sadness›", note: "Друг ушёл — эх… (выражение)." },
+        { text: "think.pf.pst { ag: i } ‹irony›", note: "Ну конечно, я так и думал (с иронией)." },
+        { text: "stay.pf.irr.pst { ag: friend.def } ‹regret›", note: "Если бы друг остался!" }
+      ]
+    },
+    {
+      id: "registers",
+      title: "Все регистры речи",
+      spec: "§5.5.1",
+      text: "Простая рамка — пересказ. Сплошная с хвостиком — прямая речь, волнистая — мысль, две дуги по бокам — вставка, пунктирная — пример.",
+      more: ["Внутри прямой речи и мысли «я» и время отсчитываются от говорящего, а не от автора текста.", "В рамке примера может стоять одно поле: «например, лисы»."],
+      pairs: [
+        { text: "think.pf.pst { ag: man.def ; pt: @think(go.fut { ag: i }) }", note: "Человек подумал: «Пойду»." },
+        { text: "fly.ipf.now { ag: bird.pl ; circ: @aside(be.now { ag: morning }) }", note: "Птицы летят — а утро уже наступило." },
+        { text: "fear.hab { ag: animal.pl ; pt: fire ; circ: @eg(fox.pl) }", note: "Звери, например лисы, боятся огня." }
       ]
     },
     {
@@ -8268,7 +8935,7 @@ ${x.b}`, true);
       id: "sources",
       title: "Откуда язык",
       paras: [
-        "Хромалангва 1.0 была цветовым шифром: признаки складывались в одном поле, каналы значили то одно, то другое. Версия 2.0 пересобрала язык с нуля: восемь корней в OKLab, состав вместо смеси, по одному значению на канал. Версии 2.1–2.6 добавили грамматику, числа, письмо и словарные правила; журнал — в начале спецификации.",
+        "Хромалангва 1.0 была цветовым шифром: признаки складывались в одном поле, каналы значили то одно, то другое. Версия 2.0 пересобрала язык с нуля: восемь корней в OKLab, состав вместо смеси, по одному значению на канал. Версии 2.1–2.7 добавили грамматику, числа, письмо и словарные правила; журнал — в начале спецификации.",
         "Источники вдохновения — языки Джона Кихады: Новый Ифкуиль (цветовые корни, спецификация, конфигурация, протяжённость, фаза, речевой акт), его предшественник 2011 года (шкалы, встречные основы, санкция, правило обобщения) и письмо Илакша (переворот, наслоение, касание, скоропись). Хромалангва не перевод этих языков в цвет: из них взяты различения, а выражение у Хромалангвы своё — плоскость, свет и форма.",
         "Бесцветное письмо — гравюра — следует геральдической штриховке, как у родственного языка камней Камена. Различие «сказать — показать» идёт от Витгенштейна: то, что может быть показано, не может быть сказано (ЛФТ 4.1212), и цвет в Хромалангве именно таков."
       ]
@@ -8287,7 +8954,7 @@ ${x.b}`, true);
   ];
 
   // src/data/spec-anchors.js
-  var SPEC_ANCHORS = { "0": "0-метатекст", "1": "1-фонология-цвет-каким-его-видят", "2": "2-анатомия-поля", "3": "3-грамматические-категории", "4": "4-словообразование", "5": "5-синтаксис", "6": "6-запись", "7": "7-чтение", "8": "8-словарь", "9": "9-образцы", "10": "10-диалекты-и-регистры", "11": "11-линейная-форма-и-скоропись-25", "Введение": "введение", "0.1": "01-предмет", "0.2": "02-почему-понадобилась-ревизия", "0.3": "03-принципы-20", "0.4": "04-единицы", "1.1": "11-пространство", "1.2": "12-лист-и-камертон", "1.3": "13-восемь-корней", "1.4": "14-три-ступени", "1.5": "15-ахроматические-корни", "1.6": "16-решётка-светлота--хрома", "1.7": "17-пороги", "1.8": "18-слой--в-собственной-светлоте", "1.9": "19-бесцветное-письмо-гравюра", "2.1": "21-тело", "2.2": "22-слои", "2.3": "23-силуэт", "2.4": "24-кромка", "2.5": "25-фактура", "2.6": "26-размер", "2.7": "27-распределение", "2.8": "28-способ-явления", "2.9": "29-полнота", "2.10": "210-протяжённость", "2.11": "211-сводка-каналов", "3.1": "31-категория-слова", "3.2": "32-абстрактность", "3.3": "33-модальность", "3.4": "34-время", "3.5": "35-вид-и-фаза", "3.6": "36-число-и-конфигурация", "3.7": "37-определённость", "3.8": "38-лицо", "3.9": "39-эвиденциальность", "3.10": "310-отрицание-три-области", "3.11": "311-речевой-акт-и-достоверность", "3.12": "312-залог", "3.13": "313-спецификация-суть-и-облик", "3.14": "314-протяжённость", "3.15": "315-выражение-чувства", "3.16": "316-сущность-представляемое", "3.17": "317-мера-шкала-вместо-пары-26", "3.18": "318-санкция-какого-рода-истинность-26", "4.1": "41-правила", "4.2": "42-производные-и-сращения", "4.3": "43-сращение", "4.4": "44-числа", "4.5": "45-встречные-основы-26", "5.1": "51-ядро-и-стороны", "5.2": "52-связки", "5.3": "53-отношения-садятся-на-связки", "5.4": "54-операторы", "5.5": "55-вложение", "5.5.1": "551-регистр-речи", "5.6": "56-текст", "5.7": "57-порядок-чтения-строки", "5.8": "58-образчик-и-носитель", "5.9": "59-фокус-наслоение", "5.10": "510-касание-общий-участник", "6.1": "61-формула-слова", "6.2": "62-запись-высказывания", "6.3": "63-теги", "6.4": "64-опись", "8.1": "81-как-собран", "8.2": "82-шкалы-встречные-стороны-обобщение-26", "8.3": "83-статьи", "9.1": "91-простые-предложения", "9.2": "92-обстоятельства", "9.3": "93-сложные-предложения", "9.4": "94-вопрос-и-отрицание", "9.5": "95-залоги", "9.6": "96-связный-текст-утро-в-лесу", "9.7": "97-средства-21", "9.8": "98-средства-22", "9.9": "99-средства-23", "9.10": "910-средства-24", "9.11": "911-параллели-с-каменой", "11.1": "111-лента", "11.2": "112-скоропись-откуда-она", "11.3": "113-скоропись-остальные-каналы", "11.4": "114-почему-знаки-ленты-не-налегают-друг-на-друга", "A": "приложение-a-нейтрализации", "B": "приложение-b-что-изменилось-против-10", "C": "приложение-c-новый-ифкуиль", "D": "приложение-d-шпаргалка" };
+  var SPEC_ANCHORS = { "0": "0-метатекст", "1": "1-фонология-цвет-каким-его-видят", "2": "2-анатомия-поля", "3": "3-грамматические-категории", "4": "4-словообразование", "5": "5-синтаксис", "6": "6-запись", "7": "7-чтение", "8": "8-словарь", "9": "9-образцы", "10": "10-диалекты-и-регистры", "11": "11-линейная-форма-и-скоропись-25", "Введение": "введение", "0.1": "01-предмет", "0.2": "02-почему-понадобилась-ревизия", "0.3": "03-принципы-20", "0.4": "04-единицы", "1.1": "11-пространство", "1.2": "12-лист-и-камертон", "1.3": "13-восемь-корней", "1.4": "14-три-ступени", "1.5": "15-ахроматические-корни", "1.6": "16-решётка-светлота--хрома", "1.7": "17-пороги", "1.8": "18-слой--в-собственной-светлоте", "1.9": "19-бесцветное-письмо-гравюра", "2.1": "21-тело", "2.2": "22-слои", "2.3": "23-силуэт", "2.4": "24-кромка", "2.5": "25-фактура", "2.6": "26-размер", "2.7": "27-распределение", "2.8": "28-способ-явления", "2.9": "29-полнота", "2.10": "210-протяжённость", "2.11": "211-сводка-каналов", "3.1": "31-категория-слова", "3.2": "32-абстрактность", "3.3": "33-модальность", "3.4": "34-время", "3.5": "35-вид-и-фаза", "3.6": "36-число-и-конфигурация", "3.7": "37-определённость", "3.8": "38-лицо", "3.9": "39-эвиденциальность", "3.10": "310-отрицание-три-области", "3.11": "311-речевой-акт-и-достоверность", "3.12": "312-залог", "3.13": "313-спецификация-суть-и-облик", "3.14": "314-протяжённость", "3.15": "315-выражение-чувства", "3.16": "316-сущность-представляемое", "3.17": "317-мера-шкала-вместо-пары-26", "3.18": "318-санкция-какого-рода-истинность-26", "3.19": "319-принадлежность-27", "3.20": "320-контекст-27", "4.1": "41-правила", "4.2": "42-производные-и-сращения", "4.3": "43-сращение", "4.4": "44-числа", "4.5": "45-встречные-основы-26", "4.6": "46-обозначение-и-версия-27", "5.1": "51-ядро-и-стороны", "5.2": "52-связки", "5.3": "53-отношения-садятся-на-связки", "5.4": "54-операторы", "5.5": "55-вложение", "5.5.1": "551-регистр-речи", "5.6": "56-текст", "5.7": "57-порядок-чтения-строки", "5.8": "58-образчик-и-носитель", "5.9": "59-фокус-наслоение", "5.10": "510-касание-общий-участник", "5.11": "511-владение-связка-охват-27", "5.12": "512-без-связки-27", "6.1": "61-формула-слова", "6.2": "62-запись-высказывания", "6.3": "63-теги", "6.4": "64-опись", "8.1": "81-как-собран", "8.2": "82-шкалы-встречные-стороны-обобщение-26", "8.3": "83-статьи", "9.1": "91-простые-предложения", "9.2": "92-обстоятельства", "9.3": "93-сложные-предложения", "9.4": "94-вопрос-и-отрицание", "9.5": "95-залоги", "9.6": "96-связный-текст-утро-в-лесу", "9.7": "97-средства-21", "9.8": "98-средства-22", "9.9": "99-средства-23", "9.10": "910-средства-24", "9.11": "911-параллели-с-каменой", "11.1": "111-лента", "11.2": "112-скоропись-откуда-она", "11.3": "113-скоропись-остальные-каналы", "11.4": "114-почему-знаки-ленты-не-налегают-друг-на-друга", "A": "приложение-a-нейтрализации", "B": "приложение-b-что-изменилось-против-10", "C": "приложение-c-новый-ифкуиль", "D": "приложение-d-шпаргалка" };
 
   // src/ui/intro.js
   var el4 = (tag, cls, text) => {
@@ -8631,8 +9298,12 @@ ${x.b}`, true);
       const col = eng ? ink : a && a.body ? hex(a.body) : ink;
       const dash = l.type === "bridge" ? ' stroke-dasharray="2 6" stroke-linecap="round"' : l.role === "alt" ? ' stroke-dasharray="8 6"' : "";
       out.push(`<line x1="${l.x1.toFixed(1)}" y1="${l.y1.toFixed(1)}" x2="${l.x2.toFixed(1)}" y2="${l.y2.toFixed(1)}" stroke="${col}" stroke-width="${l.type === "spiral" ? 2 : 4}"${dash}/>`);
+      if (l.type === "embrace" && L.fields[l.from]) {
+        const q = L.fields[l.from];
+        out.push(`<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${(q.r * 0.95 + 9).toFixed(1)}" fill="none" stroke="${col}" stroke-width="3"/>`);
+      }
       const mx = (l.x1 + l.x2) / 2, my = (l.y1 + l.y2) / 2;
-      const label = (ROLE_GLOSS[l.role] || "") + (l.relWord ? " [" + lemma(l.relWord).replace(/\./g, " ") + "]" : "");
+      const label = (ROLE_GLOSS[l.role] || "") + (l.val ? " · " + l.val : "") + (l.relWord ? " [" + lemma(l.relWord).replace(/\./g, " ") + "]" : "");
       if (label) out.push(`<text x="${mx.toFixed(1)}" y="${(my - 6).toFixed(1)}" font-size="10" text-anchor="middle" fill="${ink}">${esc(label)}</text>`);
     }
     for (const f of R.fields) {

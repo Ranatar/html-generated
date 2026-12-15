@@ -16,7 +16,7 @@ const CLAUSE_GAP = 44;                // промежуток между соч�
 import { silhouette } from '../render/canvas/shapes.js';
 
 // Ось роли: угол в системе холста (y вниз), север — вверх
-export const ROLE_ANGLE = { ag: Math.PI, pt: 0, mod: -Math.PI / 2, circ: Math.PI / 2, rel: Math.PI / 4, caus: 0 };
+export const ROLE_ANGLE = { ag: Math.PI, pt: 0, mod: -Math.PI / 2, circ: Math.PI / 2, rel: Math.PI / 4, caus: 0, pos: Math.PI * 0.85 };
 export const SECTOR_HALF = Math.PI / 4;   // половина сектора роли (граница сектора — диагональ)
 
 // Радиус поля по определённости (размер — доля площади нормы, §3.7)

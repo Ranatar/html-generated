@@ -38,13 +38,18 @@ const PERSON = { p1: 'сгущённое к середине', p2: 'сгущён
 const EVID = { rep: 'в просветах', inf: 'с переливом по краю', prsm: 'под молочной вуалью' };
 const EXT = { part: 'срезанное с обеих сторон', onset: 'срезанное справа', coda: 'срезанное слева', waxing: 'проступающее слева направо', waning: 'тающее к правому краю' };
 const TENSE = { 1: 'фиолетовая полоса прототипа', 2: 'холодная фиолетовая полоса (к синему)', 3: 'тёплая фиолетовая полоса (к пурпурному)' };
-const SIDE = { ag: 'к западу', pt: 'к востоку', mod: 'к северу', circ: 'к югу', rel: 'к юго-востоку', caus: 'к востоку' };
+const SIDE = { ag: 'к западу', pt: 'к востоку', mod: 'к северу', circ: 'к югу', rel: 'к юго-востоку', caus: 'к востоку', pos: 'к западу' };
 // Санкция (2.6): обводка оператора
 const SANCTION_LOOK = { epi: 'в двойной обводке', alg: 'в штриховой обводке', ipu: 'в разомкнутой обводке', rfu: 'в двойной перечёркнутой обводке', reb: 'в перечёркнутой обводке', thr: 'в разомкнутой штриховой обводке', exv: 'в разомкнутой точечной обводке', axm: 'в жирной обводке' };
 const OP_SHAPE = { asr: 'диск', ver: 'кольцо', dir: 'лучи', dec: 'прямоугольник', adm: 'углы' };
 const OP_GENDER = { asr: 'm', ver: 'n', dir: 'pl', dec: 'm', adm: 'pl' };
 const agree = (adj, g) => (g === 'n' ? adj.replace(/ый$/, 'ое') : g === 'pl' ? adj.replace(/ый$/, 'ые') : adj);
-const LINK = { stretch: 'растяжкой', spiral: 'спиралью, в рамке', bridge: 'пунктирным мостиком' };
+const LINK = { stretch: 'растяжкой', spiral: 'спиралью, в рамке', bridge: 'пунктирным мостиком', embrace: 'связкой-охватом, двумя дугами обнимающей его с обеих сторон' };
+// Валентность (2.7): как нарисована связка к агенсу
+const VAL_LINK = { prl: 'двумя параллельными растяжками (параллельно)', cpl: 'двуцветной парой растяжек (вдополнение)', imi: 'растяжкой с пунктирным эхом (подражая)', rsp: 'растяжкой с шевроном (в ответ)' };
+// Принадлежность и контекст (2.7)
+const AFF = { aso: 'со штрихами одного направления в ячейках (общая цель)', coa: 'с точками через ячейку (взаимодополнение)', var: 'со штрихами вразнобой в ячейках (без общего)' };
+const CTX = { fnc: 'с двумя верхними угловыми скобками (функция)', sym: 'в рамке из четырёх угловых скобок (символ)', gst: 'в пунктирном кольце (целое)' };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function layerPhrase(l) {
@@ -84,6 +89,10 @@ export function describeField(fd) {
   });
   if (fd.category === 'red' && fd.spec !== 'cte') { parts.push(EDGE[fd.aspect] || 'с ровной кромкой'); if (fd.phase) parts.push(PHASE[fd.phase]); }
   if (fd.num !== 'sg') parts.push(texture(fd));
+  if (AFF[fd.aff]) parts.push(AFF[fd.aff]);
+  if (CTX[fd.ctx]) parts.push(CTX[fd.ctx]);
+  if (fd.fml) parts.push('слева вверху знак «=» (формальное)');
+  if (fd.cpt) parts.push('справа вверху мишень (достигнутое)');
   if (PERSON[fd.person]) parts.push(PERSON[fd.person]);
   if (EVID[fd.evid]) parts.push(EVID[fd.evid]);
   if (EXT[fd.ext]) parts.push(EXT[fd.ext]);
@@ -113,7 +122,7 @@ export function describe(r) {
       const visit = (pid, depth) => {
         for (const f of r.fields.filter((x) => x.parent === pid)) {
           const l = linkTo.get(f.id);
-          const how = f.focus ? 'внахлёст, поверх головы (фокус)' : l.twoWay ? 'двусторонней растяжкой' : l.reverse ? 'обращённой растяжкой' : l.register ? 'спиралью, ' + REGISTER_FRAME[l.register] : LINK[l.type] || 'растяжкой';
+          const how = f.focus ? 'внахлёст, поверх головы (фокус)' : l.twoWay ? 'двусторонней растяжкой' : l.reverse ? 'обращённой растяжкой' : l.register ? 'спиралью, ' + REGISTER_FRAME[l.register] : l.val ? VAL_LINK[l.val] : LINK[l.type] || 'растяжкой';
           const parent = byId.get(pid);
           const where = depth === 1 ? cap(SIDE[f.role]) : `От поля «${parent.word ? lemma(parent.word) : parent.carrier ? parent.carrier.text : '…'}» ${SIDE[f.role]}`;
           const rel = l.relWord ? `, на связке — оранжевое «${say(l.relWord)}»` : '';

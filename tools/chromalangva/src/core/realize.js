@@ -7,7 +7,7 @@ import { digits100, cellLayout } from './numerals.js';
 // Число — качество-количество: относительное качество (жёлтый, ступень 2), круг; пробоины — фигурой
 const NUMBER_WORD = { body: { root: 'yel', step: 2 }, sil: 'cir', layers: [], row: 'neu', id: '#number', ru: 'число' };
 
-const DERIV_RULE = { abstr: 'ABSTR', concr: 'CONCR', agent: 'AGENT', instr: 'INSTR', place: 'PLACE', dim: 'DIM', aug: 'AUG', ant: 'ANT', out: 'OUT', in: 'IN' };
+const DERIV_RULE = { abstr: 'ABSTR', concr: 'CONCR', agent: 'AGENT', instr: 'INSTR', place: 'PLACE', dim: 'DIM', aug: 'AUG', ant: 'ANT', out: 'OUT', in: 'IN', fml: 'FML', cpt: 'CPT' };
 const TENSE_STEP = { pst: 2, 'pst+': 2, now: 1, fut: 3, 'fut+': 3 };
 const SIZE = { def: 0.9, ind: 0.6, gen: 0.3, tr: 0.1 };
 const CARRIER_ROOT = { being: { root: 'blu', step: 3 }, thing: { root: 'blu', step: 1 }, place: { root: 'grn', step: 1 } };
@@ -86,7 +86,8 @@ export function realize(tree) {
       size: SIZE[g.def || 'ind'], def: g.def || 'ind',
       person: g.person || 'p3', evid: g.evid || 'dir',
       spec: g.spec || 'bsc', ext: g.ext || 'whole',
-      negHalo: g.neg === 'neg', voice: g.voice || null,
+      negHalo: g.neg === 'neg', voice: g.voice || null, val: g.val || null,
+          aff: g.aff || null, ctx: g.ctx && g.ctx !== 'exs' ? g.ctx : null, fml: !!(out.word && out.word.fml), cpt: !!(out.word && out.word.cpt),
       ess: g.ess || 'nrm', focus: g.foc === 'foc', bind: f.bind || null,
       tense: g.tense ? { step: TENSE_STEP[g.tense], remote: g.tense.endsWith('+'), lch: layerLch('vio', TENSE_STEP[g.tense]) } : null,
     });
@@ -112,7 +113,7 @@ export function realize(tree) {
       fr.core = target.id;
     }
     else target = addField(d.item, sub);
-    links.push({ from: head.id, to: target.id, role: d.role, rel: d.rel, relWord: d.rel ? lookup(d.rel) : null, type: d.link, register: d.register || null, reverse: head.voice === 'pass', twoWay: head.voice === 'rcp' && d.role === 'ag' });
+    links.push({ from: head.id, to: target.id, role: d.role, rel: d.rel, relWord: d.rel ? lookup(d.rel) : null, type: d.role === 'pos' ? 'embrace' : d.link, register: d.register || null, reverse: head.voice === 'pass', twoWay: head.voice === 'rcp' && d.role === 'ag', val: d.role === 'ag' && head.val ? head.val : null });
     if (d.register) target.register = d.register;
   }
 

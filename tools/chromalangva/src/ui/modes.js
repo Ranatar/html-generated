@@ -7,6 +7,7 @@ import { ROOTS, ROWS, layerLch } from '../data/phonology.js';
 import { SILHOUETTES } from '../data/lexicon.js';
 import { checkWord, wordFromFormula, applyRule, RULE_NAME, experiments, readabilityMap, EYES, EYE_NAME } from '../core/lexicography.js';
 import { eyeReport, tenseUnder } from '../core/eyes.js';
+import { tetraTable, tetraReport, screenMetamer, PEAKS } from '../core/tetra.js';
 import { layout } from '../core/layout.js';
 import { drawSheet, fit, spriteCache } from '../render/canvas/sheet.js';
 import { MARK } from '../core/neutralize.js';
@@ -316,6 +317,26 @@ export function renderNeutral(host, ctx) {
 }
 
 // ── Глаза ──
+// Тетрахромат (2.7): RNL-модель, трихромат против тетрахромата
+function tetraCard(R) {
+  const tc = el('div', 'eyecard tetra');
+  tc.append(el('b', null, 'тетрахромат: четвёртая колбочка'));
+  tc.append(el('p', 'small', `Модель шума рецепторов (Vorobyev–Osorio, 1998): колбочки — номограмма Говардовского, S ${PEAKS.S}, M ${PEAKS.M}, M′ ${PEAKS.Mp}, L ${PEAKS.L} нм; доли L:M:S = 10:5:1 у трихромата и L:M′:M:S = 6:4:5:1 у тетрахромата. ΔS — в порогах: 1 — едва различимо.`));
+  const f2 = (x) => x.toFixed(2).replace('.', ',');
+  const tbl = (head, rows) => { const t = el('table', 'tetra-t'); const h = el('tr'); for (const c of head) h.append(el('th', null, c)); t.append(h); for (const r of rows) { const tr = el('tr'); for (const c of r) tr.append(el('td', null, c)); t.append(tr); } return t; };
+  const sheet = tetraReport(R).slice(0, 3);
+  if (sheet.length) {
+    tc.append(el('p', 'small', 'На этом листе — самые близкие пары тел разных категорий:'));
+    tc.append(tbl(['пара', 'три', 'четыре'], sheet.map((p) => [`«${lemma(p.a.word)}» — «${lemma(p.b.word)}»`, f2(p.tri), f2(p.tetra)])));
+  }
+  tc.append(el('p', 'small', 'Ближайшие корни по строкам:'));
+  tc.append(tbl(['пара', 'три', 'четыре'], tetraTable().filter((_, i) => i % 3 === 0).map((p) => [p.text, f2(p.tri), f2(p.tetra)])));
+  tc.append(el('p', 'small', 'На экране тетрахромат различает язык не лучше трихромата: у экрана три первичных, и четвёртое измерение схлопывается, а доля L, отданная M′, добавляет шума. Зато живой свет и его экранная копия для него не одно и то же:'));
+  tc.append(tbl(['свет, нм', 'три', 'четыре'], [470, 530, 560, 580, 600].map((l) => { const m = screenMetamer(l); return [String(l), f2(m.tri), f2(m.tetra)]; })));
+  tc.append(el('p', 'small', 'Сильнее всего — в жёлто-оранжевой части, у тел качества и отношения. Хромалангва, написанная красками, может нести для тетрахромата оттенок, которого нет на экране; язык этот запас не использует (§A.6, п. 10).'));
+  return tc;
+}
+
 export function renderEyes(host, ctx) {
   host.innerHTML = '';
   const box = el('div', 'doc-page');
@@ -345,10 +366,7 @@ export function renderEyes(host, ctx) {
   ec.append(sheetCanvas(ctx.text, 460, 300, { maxK: 1, autoH: true, maxH: 820, theme: 'engraving' }));
   ec.append(el('p', 'small', 'Тон — штриховка, светлота строки — шаг штриха, модальность — его непрерывность, ступень — наклон (§1.9).'));
   g.append(ec);
-  const tc = el('div', 'eyecard');
-  tc.append(el('b', null, 'тетрахромат — место оставлено'));
-  tc.append(el('p', 'small', 'Глаз с четвёртым колбочковым пигментом различает больше, чем язык: метамеры трихромата для него разные цвета. Для Хромалангвы это значит, что «нейтрализовано» у трихромата может оказаться различимым у тетрахромата, — но шкала языка строится на трихроматическом OKLab и запаса для четвёртого канала не имеет. Модель тетрахромата пока не задана.'));
-  g.append(tc);
+  g.append(tetraCard(P.realized));
   box.append(g);
   host.append(box);
 }

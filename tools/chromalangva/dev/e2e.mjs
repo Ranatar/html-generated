@@ -170,6 +170,9 @@ await p2.screenshot({ path: path.join(out, 'mode-grammar.png'), fullPage: false 
 await p2.locator('#grammar .gcard', { hasText: 'pst+' }).first().click();
 await p2.waitForTimeout(200);
 check(await p2.evaluate(() => decodeURIComponent(location.hash).includes('go.pst+')), 'грамматика: пример открывается на холсте');
+check(await p2.evaluate(() => ['g-aff', 'g-ctx', 'g-version', 'g-valence', 'g-possession', 'g-copula', 'g-presupposition', 'g-compare', 'g-relations', 'g-links', 'g-carrier', 'g-feeling', 'g-registers', 'g-numeral', 'g-fuse'].every((id) => document.getElementById(id))), 'грамматика 2.7: разделы принадлежности, контекста, валентности, владения, связки и прочих средств');
+await p2.click('.tabs button[data-mode="eyes"]'); await p2.waitForTimeout(300);
+check((await p2.locator('#eyes .eyecard.tetra table.tetra-t').count()) >= 2, 'глаза: тетрахромат — таблицы ΔS трихромата и тетрахромата');
 // 14. диалекты: подстрочник у всех вариантов тот же
 await p2.click('.tabs button[data-mode="dialects"]');
 const changed = await p2.locator('#dialects .v-n').count();

@@ -1,6 +1,7 @@
 // Гравюра (план §4): бесцветное письмо Хромалангвы. Тон — геральдической штриховкой (как у Камены),
 // светлота строки — шагом штриха, модальность — непрерывностью штриха, ступень корня — наклоном ±15°.
 // Всё остальное (силуэт, кромка, фактура, слои, время, способ явления) — теми же средствами, тушью.
+import { affMarks, affCentres } from './marks.js';
 import { silhouette, blob, normals, inside, rng, voronoi, textureSeeds, roughen, grains, ACC_AT, ACC2_AT } from './shapes.js';
 import { lookup } from '../../core/lexicon.js';
 
@@ -159,6 +160,7 @@ function word(ctx, fd, box) {
         cells.forEach((c) => { path(ctx, c); ctx.stroke(); });
         if (fd.sep === 'apart') { ctx.strokeStyle = INK; ctx.lineWidth = 0.5; }
       }
+      if (fd.aff) affMarks(ctx, fd.aff, affCentres(fd.sep === 'fused' ? null : cells, fd.sep === 'fused' ? grains(fd.num, fd.sim, r, fd.id + 'grain').map((q) => ({ x: xs[i] + q.x, y: q.y })) : null), r, INK, fd.id + 'aff', (x, y) => inside(poly, x, y));
     }
     // слои словаря
     let accN = 0;

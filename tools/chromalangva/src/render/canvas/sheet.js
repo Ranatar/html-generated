@@ -1,7 +1,7 @@
 // Лист (§5): рамки вложений, швы, связки, поля (спрайтами из кэша), отношения на связках,
 // операторы над ядрами, возгласы. Подвижные поля перерисовываются каждый кадр,
 // неподвижные берутся из кэша.
-import { drawField, spriteSize, animated, palette, sheetLch, miniWord } from './field.js';
+import { drawField, spriteSize, animated, palette, sheetLch, miniWord, withL } from './field.js';
 import { silhouette } from './shapes.js';
 import { INK, operatorEngraved } from './engrave.js';
 import { isHand, HAND_PAPER, inkOf, handLink, handFrame, handSeam, handOperator, contactArc } from './hand.js';
@@ -21,7 +21,7 @@ export function makeCanvas(w, h) {
 // Кэш спрайтов полей: ключ — всё, что видно у поля, плюс масштаб и глаз
 export function spriteCache() { return new Map(); }
 function spriteKey(fd, box, s, eye, theme) {
-  return JSON.stringify([fd.id, fd.word && fd.word.id, fd.body, fd.layers, (fd.fused || []).map((p) => p.body), fd.seams, fd.row, fd.mod, fd.aspect, fd.phase, fd.num, fd.sep, fd.sim, fd.def, fd.person, fd.evid, fd.spec, fd.ess, fd.ext, fd.negHalo, fd.tense, fd.numeral && fd.numeral.value, fd.measure, fd.dir, (fd.fused || []).map((p) => [p.measure, p.dir]), fd.carrier, fd.swatch, fd.gap, fd.unknown, box.r, s, eye, theme]);
+  return JSON.stringify([fd.id, fd.word && fd.word.id, fd.body, fd.layers, (fd.fused || []).map((p) => p.body), fd.seams, fd.row, fd.mod, fd.aspect, fd.phase, fd.num, fd.sep, fd.sim, fd.def, fd.person, fd.evid, fd.spec, fd.ess, fd.ext, fd.negHalo, fd.tense, fd.numeral && fd.numeral.value, fd.measure, fd.dir, fd.aff, fd.ctx, fd.fml, fd.cpt, (fd.fused || []).map((p) => [p.measure, p.dir]), fd.carrier, fd.swatch, fd.gap, fd.unknown, box.r, s, eye, theme]);
 }
 function sprite(cache, fd, box, s, opt, fr = {}) {
   const anim = animated(fd) && !opt.still && opt.theme !== 'engraving' && !isHand(opt.theme);
@@ -94,7 +94,7 @@ export function drawSheet(ctx, R, L, opt = {}) {
   }
   const rels = [];
   for (const ls of groups.values()) {
-    const plain = ls.filter((l) => (l.type || 'stretch') === 'stretch' && !l.twoWay && l.role !== 'alt' && !(byId.get(l.to) || {}).focus);
+    const plain = ls.filter((l) => (l.type || 'stretch') === 'stretch' && !l.twoWay && !l.val && l.role !== 'alt' && !(byId.get(l.to) || {}).focus);
     const lh = eng ? () => INK : hex0;
     const lineCol = hand ? inkOf(opt.theme)(null) : eng ? INK : hex0([0.8, 0, 0]);
     if (sci) { for (const l of ls) if (l.type !== 'contact') seamLink(ctx, l, lineCol, rels); else if (l.arc) contactArc(ctx, ends(l), lineCol, hand); continue; }
@@ -190,6 +190,25 @@ function link(ctx, l, byId, hex, t, rels, eng) {
       if (s) ctx.lineTo(x, y); else ctx.moveTo(x, y);
     }
     ctx.stroke();
+  } else if (type === 'embrace') {
+    // владение (2.7, §5.11): от владельца две дуги охватывают собственность с двух сторон
+    embrace(ctx, l, () => colorOf(B, hex));
+  } else if (l.val) {
+    // валентность (2.7, §3.12): рисунок связки агенса
+    const g = ctx.createLinearGradient(e.x1, e.y1, e.x2, e.y2);
+    g.addColorStop(0, colorOf(A, hex)); g.addColorStop(1, colorOf(B, hex));
+    const nx = -e.uy, ny = e.ux;
+    if (l.val === 'prl') for (const o of [-7, 7]) taper(ctx, e.x1 + nx * o, e.y1 + ny * o, e.x2 + nx * o, e.y2 + ny * o, 8, 3, g);
+    else if (l.val === 'cpl') {
+      taper(ctx, e.x1 + nx * 4.5, e.y1 + ny * 4.5, e.x2 + nx * 4.5, e.y2 + ny * 4.5, 9, 3, colorOf(A, hex));
+      taper(ctx, e.x1 - nx * 4.5, e.y1 - ny * 4.5, e.x2 - nx * 4.5, e.y2 - ny * 4.5, 9, 3, eng ? '#a29b8a' : hex(withL(A.body || [0.6, 0, 0], 0.9)));
+    } else {
+      taper(ctx, e.x1, e.y1, e.x2, e.y2, 14, 4, g);
+      ctx.save(); ctx.strokeStyle = colorOf(A, hex); ctx.lineWidth = 3; ctx.lineCap = 'round';
+      if (l.val === 'imi') { ctx.setLineDash([3, 6]); ctx.beginPath(); ctx.moveTo(e.x1 + nx * 12, e.y1 + ny * 12); ctx.lineTo(e.x2 + nx * 12, e.y2 + ny * 12); ctx.stroke(); }
+      else { const m = e.len / 2, cx = e.x1 + e.ux * m, cy = e.y1 + e.uy * m; ctx.beginPath(); ctx.moveTo(cx + e.ux * 6 + nx * 12, cy + e.uy * 6 + ny * 12); ctx.lineTo(cx - e.ux * 4, cy - e.uy * 4); ctx.lineTo(cx + e.ux * 6 - nx * 12, cy + e.uy * 6 - ny * 12); ctx.stroke(); }
+      ctx.restore();
+    }
   } else if (l.twoWay) {
     // взаимность: хрома сгущена к обоим концам и проседает посередине
     const mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;
@@ -204,6 +223,20 @@ function link(ctx, l, byId, hex, t, rels, eng) {
     else taper(ctx, e.x1, e.y1, e.x2, e.y2, 14, 4, g);
   }
   if (l.relWord) rels.push({ x: (e.x1 + e.x2) / 2, y: (e.y1 + e.y2) / 2, word: l.relWord });
+}
+
+// Охват владения: из точки контура владельца — к кольцу вокруг собственности и по нему на две стороны
+export function embrace(ctx, l, colourOf) {
+  const R = (l.r1 || 40) * 0.95 + 9, th = Math.atan2(l.y2 - l.y1, l.x2 - l.x1);
+  const sx = l.x1 + Math.cos(th) * R, sy = l.y1 + Math.sin(th) * R;
+  const d = Math.hypot(l.x2 - l.x1, l.y2 - l.y1), ux = (l.x2 - l.x1) / d, uy = (l.y2 - l.y1) / d;
+  const bx = l.x2 - ux * (l.e2 !== undefined ? l.e2 : (l.r2 || 20) * 0.8), by = l.y2 - uy * (l.e2 !== undefined ? l.e2 : (l.r2 || 20) * 0.8);
+  ctx.save(); ctx.strokeStyle = colourOf(); ctx.lineCap = 'round';
+  const arc = (dir) => { const pts = []; for (let k = 0; k <= 30; k++) { const a = th + dir * (k / 30) * (Math.PI * 0.8); pts.push([l.x1 + Math.cos(a) * R, l.y1 + Math.sin(a) * R]); } return pts; };
+  const stroke = (pts, w0, w1) => { for (let i = 0; i < pts.length - 1; i++) { ctx.lineWidth = w0 + (w1 - w0) * (i / (pts.length - 1)); ctx.beginPath(); ctx.moveTo(...pts[i]); ctx.lineTo(...pts[i + 1]); ctx.stroke(); } };
+  stroke([[bx, by], [sx, sy]], 6, 5);
+  stroke(arc(1), 5, 1.5); stroke(arc(-1), 5, 1.5);
+  ctx.restore();
 }
 
 // Касание не удалось уложить вплотную — короткий пунктир «стыка»

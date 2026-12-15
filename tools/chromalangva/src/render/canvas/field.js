@@ -9,7 +9,7 @@ import { cellLayout } from '../../core/numerals.js';
 import { silhouette, blob, normals, inside, rng, voronoi, textureSeeds, roughen, grains, ACC_AT, ACC2_AT, ESS_FLIP } from './shapes.js';
 import { drawFieldEngraved, miniEngraved } from './engrave.js';
 import { drawFieldHand, miniHand, isHand, inkOf } from './hand.js';
-import { fieldMarks } from './marks.js';
+import { fieldMarks, affMarks, affCentres } from './marks.js';
 import { dialectLch } from '../../core/dialects.js';
 
 // Палитра: глаз (норма или дихромат) применяется к каждому цвету
@@ -33,7 +33,7 @@ const PAD = (r) => r * 0.5 + 12;
 // Наклон полосы времени (2.4): прошедшее клонится назад (верх влево), будущее — вперёд
 export const TENSE_TILT = { 1: 0, 2: (-22 * Math.PI) / 180, 3: (22 * Math.PI) / 180 };
 const withC = ([L, C, h], k) => [L, C * k, h];
-const withL = ([L, C, h], d) => [Math.max(0.02, Math.min(0.99, L + d)), C, h];
+export const withL = ([L, C, h], d) => [Math.max(0.02, Math.min(0.99, L + d)), C, h];
 
 function path(ctx, poly) {
   ctx.beginPath();
@@ -282,6 +282,8 @@ function drawBody(ctx, fd, p, poly, x0, r, hex) {
       cells.forEach((c) => { path(ctx, c); ctx.stroke(); });
       ctx.restore();
     }
+    // принадлежность членов (2.7) — метки в ячейках
+    if (fd.aff) affMarks(ctx, fd.aff, affCentres(fd.sep === 'fused' ? null : cells, fd.sep === 'fused' ? grains(fd.num, fd.sim, r, fd.id + 'grain').map((q) => ({ x: x0 + q.x, y: q.y })) : null), r, hex(withL(body, -0.32)), fd.id + 'aff', (x, y) => inside(poly, x, y));
   }
 
   // слои словаря (§2.2)
