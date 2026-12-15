@@ -192,6 +192,32 @@
   li.main a { background: rgba(139,26,26,0.04); border-left: 3px solid var(--red); padding-left: 3px; }
   li.main .doc-title { font-family: 'Uncialis', 'Cardo', serif; font-size: 1.3em; color: var(--red); }
 
+  /* ——— Свидетельство извне: другая вселенная ——— */
+  .extra {
+    margin-top: 52px;
+    padding: 22px 26px 18px;
+    border: 1px dashed var(--border);
+    background: rgba(42,88,96,0.035);
+  }
+  .extra .extra-head {
+    text-align: center;
+    font-size: 0.72em;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .extra .extra-note {
+    text-align: center;
+    font-size: 0.86em;
+    font-style: italic;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .extra ol.docs li a { border-bottom: none; }
+  .extra .doc-title { color: var(--accent); }
+  .extra .doc-title i { font-style: italic; }
+
   .colophon {
     margin-top: 48px;
     padding-top: 18px;
@@ -294,6 +320,19 @@
       </a></li>
     </ol>
   </section>
+
+  <aside class="extra" aria-label="Свидетельство из другой вселенной">
+    <div class="extra-head">Testimonium ex alio orbe</div>
+    <p class="extra-note">Документ из другой вселенной — петра-дубравской; с кодексом его связывает только ссылка на Айдана.</p>
+    <ol class="docs">
+      <li><a href="m_undecima.pdf">
+        <span class="siglum">PD</span>
+        <span class="doc-title">Cyclus qui vocatur <i>«m undecima»</i></span>
+        <span class="lang">PDF</span>
+        <span class="doc-desc">Anonymus Petrodubraviensis, editio bilinguis graeco-rossica (Petra-Dubrava, 1973) — пять гимнов со схолиями Псевдо-Айдана Самарского.</span>
+      </a></li>
+    </ol>
+  </aside>
 
   <footer class="colophon">
     Explicit index · <a href="../../">все миры собрания</a>
