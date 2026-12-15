@@ -109,7 +109,8 @@ def load():
             it.setdefault("desc", "")
             if it.get("era") not in dict(cat["eras"]) or it.get("kind") not in dict(cat["kinds"]):
                 problems.append("нет времени мира или рода: " + p)
-    # каждая .html в корне и в папках, где лежат записи каталога, должна быть в каталоге
+    # каждая .html в корне и в папках, где лежат записи каталога, должна быть в каталоге;
+    # index.html в подпапке — её собственное оглавление (как tolkien/aidan/), не запись
     dirs = {""} | {os.path.dirname(p) for p in seen}
     for d in sorted(dirs):
         full = os.path.join(ROOT, d)
@@ -118,7 +119,7 @@ def load():
         for name in sorted(os.listdir(full)):
             rel = (d + "/" + name) if d else name
             if name.endswith(".html") and rel not in ("index.html", "404.html") \
-                    and rel not in seen:
+                    and not (d and name == "index.html") and rel not in seen:
                 problems.append("нет в каталоге: " + rel)
     return cat, problems
 

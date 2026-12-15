@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relatio Fratris Aidani · Кодекс брата Аидана — оглавление</title>
+<meta name="description" content="Вымышленная ирландская рукопись о плавании в землю эльдар: кодекс, текст и переводы, тома Studia Codicologica Insularia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Cardo:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  /* Оглавление папки Айдана. Палитра и типографика — как у томов
+     Studia Codicologica Insularia (historia_codicis_R и др.):
+     светлый лист, EB Garamond / Cardo; заглавие — унциалом кодекса. */
+
+  @font-face {
+    font-family: 'Uncialis';
+    font-style: normal; font-weight: 400; font-display: swap;
+    src: url('../../fonts/0550-Uncialis.woff2') format('woff2');
+  }
+  /* у унциала почти нет межсловного пробела — добавляем свой */
+  .uncial { font-family: 'Uncialis', 'Cardo', serif; font-weight: 400; word-spacing: 0.32em; }
+
+  :root {
+    --text:      #251806;
+    --muted:     #5a4028;
+    --rubric:    #5a2010;
+    --red:       #8b1a1a;
+    --bg:        #f4eedf;
+    --bg-paper:  #fbf7eb;
+    --border:    #b89870;
+    --apparatus: #4a3018;
+    --accent:    #2a5860;
+    --gold:      #b8893a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'EB Garamond', 'Cardo', Georgia, serif;
+    font-size: 18px;
+    line-height: 1.6;
+    padding: 60px 20px 100px;
+  }
+
+  .page {
+    max-width: 760px;
+    margin: 0 auto;
+    background: var(--bg-paper);
+    padding: 70px 90px 64px;
+    box-shadow: 0 4px 20px rgba(80,40,10,0.08);
+  }
+
+  .topnav {
+    max-width: 760px;
+    margin: 0 auto 14px;
+    font-size: 0.82em;
+    letter-spacing: 0.06em;
+  }
+  .topnav a { color: var(--muted); text-decoration: none; }
+  .topnav a:hover { color: var(--rubric); }
+
+  /* ——— Заглавие ——— */
+  .frontmatter {
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 36px;
+    margin-bottom: 40px;
+  }
+  .frontmatter .series {
+    font-size: 0.74em;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 26px;
+  }
+  .frontmatter h1 {
+    font-family: 'Uncialis', 'Cardo', serif;
+    font-weight: 400;
+    font-size: 2.5em;
+    line-height: 1.15;
+    color: var(--red);
+    margin-bottom: 10px;
+  }
+  .frontmatter h1 .sub {
+    display: block;
+    font-size: 0.62em;
+    color: var(--rubric);
+    margin-top: 6px;
+  }
+  .frontmatter .subtitle {
+    font-family: 'Cardo', serif;
+    font-size: 1.12em;
+    color: var(--text);
+    margin: 18px 0 16px;
+  }
+  .frontmatter .intro {
+    font-style: italic;
+    color: var(--muted);
+    max-width: 30em;
+    margin: 0 auto;
+  }
+  .ornament {
+    color: var(--gold);
+    letter-spacing: 0.6em;
+    margin: 22px 0 0;
+    font-size: 0.9em;
+  }
+
+  /* ——— Разделы ——— */
+  h2 {
+    font-family: 'Cardo', serif;
+    font-weight: 400;
+    font-size: 1.25em;
+    color: var(--rubric);
+    margin: 40px 0 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  h2 .num {
+    font-family: 'Cardo', serif;
+    color: var(--accent);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    font-size: 0.85em;
+  }
+  h2 .lat {
+    margin-left: auto;
+    font-size: 0.72em;
+    font-style: italic;
+    color: var(--muted);
+  }
+  section:first-of-type h2 { margin-top: 0; }
+
+  ol.docs { list-style: none; }
+
+  ol.docs li a {
+    display: grid;
+    grid-template-columns: 3.2em 1fr auto;
+    column-gap: 14px;
+    align-items: baseline;
+    padding: 14px 10px 14px 6px;
+    border-bottom: 1px dotted rgba(184,152,112,0.7);
+    color: inherit;
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+  ol.docs li:last-child a { border-bottom: none; }
+  ol.docs li a:hover,
+  ol.docs li a:focus-visible {
+    background: rgba(184,152,112,0.12);
+    outline: none;
+  }
+
+  .siglum {
+    font-family: 'Cardo', serif;
+    font-weight: 700;
+    color: var(--accent);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .doc-title {
+    font-family: 'Cardo', serif;
+    font-size: 1.12em;
+    color: var(--rubric);
+  }
+  ol.docs li a:hover .doc-title { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .doc-desc {
+    grid-column: 2 / 4;
+    font-size: 0.9em;
+    color: var(--muted);
+    line-height: 1.45;
+    margin-top: 2px;
+  }
+  .lang {
+    font-size: 0.7em;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--apparatus);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 1px 6px 0;
+    white-space: nowrap;
+  }
+
+  /* Главная редакция — чуть выделена */
+  li.main a { background: rgba(139,26,26,0.04); border-left: 3px solid var(--red); padding-left: 3px; }
+  li.main .doc-title { font-family: 'Uncialis', 'Cardo', serif; font-size: 1.3em; color: var(--red); }
+
+  .colophon {
+    margin-top: 48px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    font-size: 0.82em;
+    font-style: italic;
+    color: var(--muted);
+  }
+  .colophon a { color: var(--accent); }
+
+  @media (max-width: 720px) {
+    body { padding: 24px 10px 60px; font-size: 17px; }
+    .page { padding: 40px 22px 40px; }
+    .frontmatter h1 { font-size: 2em; }
+    h2 { flex-wrap: wrap; }
+    h2 .lat { margin-left: 0; width: 100%; }
+    ol.docs li a { grid-template-columns: 2.4em 1fr; }
+    .lang { grid-column: 2; justify-self: start; margin-top: 4px; }
+    .doc-desc { grid-column: 2; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topnav"><a href="../../">← Сгенерированные миры · оглавление</a></nav>
+
+<main class="page">
+
+  <header class="frontmatter">
+    <div class="series">Codex Hibernicus 1145 · sigl. R</div>
+    <h1 class="uncial">Relatio Fratris Aidani<span class="sub">de Terra Eldarorum</span></h1>
+    <div class="subtitle">Кодекс брата Аидана</div>
+    <p class="intro">Вымышленная ирландская рукопись о плавании в землю эльдар — и аппарат её «изучения».</p>
+    <div class="ornament">✦ ✦ ✦</div>
+  </header>
+
+  <section>
+    <h2><span class="num">I.</span> Кодекс <span class="lat">codex</span></h2>
+    <ol class="docs">
+      <li class="main"><a href="relatio_aidani_codex.html">
+        <span class="siglum">R</span>
+        <span class="doc-title uncial">Codex Relationis Fratris Aidani</span>
+        <span class="lang">lat.</span>
+        <span class="doc-desc">Рукопись постранично, с инициалами, рамками и настоящими средневековыми шрифтами. Главная редакция.</span>
+      </a></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2><span class="num">II.</span> Текст и переводы <span class="lat">textus et versiones</span></h2>
+    <ol class="docs">
+      <li><a href="relatio_aidani_la.html">
+        <span class="siglum">la</span>
+        <span class="doc-title">Relatio (латынь)</span>
+        <span class="lang">lat.</span>
+        <span class="doc-desc">Латинский текст кодекса в современном издании.</span>
+      </a></li>
+      <li><a href="relatio_aidani_ru.html">
+        <span class="siglum">ru</span>
+        <span class="doc-title">Сказание брата Аидана (русский)</span>
+        <span class="lang">рус.</span>
+        <span class="doc-desc">Перевод кодекса на церковно-книжный русский.</span>
+      </a></li>
+      <li><a href="relatio_aidani_en.html">
+        <span class="siglum">en</span>
+        <span class="doc-title">Relatio (English)</span>
+        <span class="lang">eng.</span>
+        <span class="doc-desc">Английский перевод кодекса.</span>
+      </a></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2><span class="num">III.</span> Studia Codicologica Insularia <span class="lat">apparatus</span></h2>
+    <ol class="docs">
+      <li><a href="relatio_aidani_synthetica.html">
+        <span class="siglum">III</span>
+        <span class="doc-title">Editio synthetica</span>
+        <span class="lang">lat.</span>
+        <span class="doc-desc">Гипотетическая реконструкция первоначального слоя с кодикологическим аппаратом.</span>
+      </a></li>
+      <li><a href="historia_codicis_R.html">
+        <span class="siglum">IV</span>
+        <span class="doc-title">Метаистория Codex Hibernici 1145</span>
+        <span class="lang">рус.</span>
+        <span class="doc-desc">Судьба рукописи от острова Ì до критического издания.</span>
+      </a></li>
+      <li><a href="de_testimonio_tolkienis.html">
+        <span class="siglum">V</span>
+        <span class="doc-title">De testimonio Tolkienis</span>
+        <span class="lang">рус.</span>
+        <span class="doc-desc">Соотношение легендариума Толкина и кодекса R: четыре гипотезы и материал для каждой.</span>
+      </a></li>
+      <li><a href="conspectus_parallelorum.html">
+        <span class="siglum">V·app.</span>
+        <span class="doc-title">Conspectus parallelorum</span>
+        <span class="lang">рус.</span>
+        <span class="doc-desc">Приложение к тому V: сводная таблица всех параллелей кодекса и корпуса Толкина.</span>
+      </a></li>
+    </ol>
+  </section>
+
+  <footer class="colophon">
+    Explicit index · <a href="../../">все миры собрания</a>
+  </footer>
+
+</main>
+</body>
+</html>
