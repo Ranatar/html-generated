@@ -86,3 +86,56 @@ export function lifetime(sigma, p) {
 
 // Пустая четырёхсфера: a(τ) = R·sin(τ/R), R = 1/√(λ − r_h).
 export function sphereRadius(p) { const s = (p.lam || 0) - (p.rh || 0); return s > 0 ? 1 / Math.sqrt(s) : Infinity; }
+
+// ── Неоднородности ──
+// Рост малого контраста плотности пыли δ = δρ/ρ на фоне a(τ). Иган: в медленном пределе тяготение у них
+// ньютоново (притягивает), поэтому для сферического комка радиуса R: R″ = −μ(1+δᵢ)/R² − λR (у нас +λR),
+// а фон: a″ = −μ/a² ∓ λa. Линеаризация даёт одно и то же уравнение в обоих мирах:
+//   δ″ + 2(a′/a)δ′ − (3μ/a³)δ = 0  (3μ/a³ = 4πρ),
+// различаются только фоны. Старт — растущая мода у a → 0: δ ∝ a.
+export function growth(sigma, p, opts = {}) {
+  const tauMax = opts.tauMax || 14, aCap = opts.aCap || 6, mu = p.mu || 0;
+  const acc = (a) => dF(sigma, p, a) / 2;
+  let a = 1e-3, v = Math.sqrt(rhs(sigma, p, a)), tau = Math.pow(a, 1.5) / (1.5 * Math.sqrt(2 * mu));
+  let d = a, dv = v; // δ = a, δ′ = a′
+  const pts = [[tau, a, d]];
+  const f = (y) => { const [A, V, Dd, DV] = y; return [V, acc(A), DV, -2 * V / A * DV + 3 * mu / (A * A * A) * Dd]; };
+  let end = 'time';
+  for (let i = 0; i < 40000 && tau < tauMax; i++) {
+    const dt = Math.min(0.005, 0.01 * a / (Math.abs(v) + 1e-9));
+    const y = [a, v, d, dv];
+    const k1 = f(y), k2 = f(y.map((q, j) => q + 0.5 * dt * k1[j])), k3 = f(y.map((q, j) => q + 0.5 * dt * k2[j])), k4 = f(y.map((q, j) => q + dt * k3[j]));
+    [a, v, d, dv] = y.map((q, j) => q + dt / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]));
+    tau += dt;
+    if (!(a > 2e-3) && v < 0) { end = 'crunch'; break; }
+    if (a > aCap) { end = 'open'; break; }
+    pts.push([tau, a, d]);
+  }
+  return { pts, end };
+}
+
+// Сферический комок с начальным контрастом δᵢ при a = aᵢ (растущая мода, та же скорость расширения, что у фона):
+// свой «мир» с μ_loc = μ(1+δᵢ) и k_loc, подобранным так, чтобы R′(aᵢ) = a′(aᵢ). Возвращает время схлопывания комка
+// и время жизни фона (у фона — Infinity, если он не сжимается).
+export function topHat(sigma, p, deltaI, aI = 0.02) {
+  const mu = p.mu || 0, muL = mu * (1 + deltaI);
+  const v2 = rhs(sigma, p, aI);
+  // у них: R′² = k + 2μ/R − λR²; у нас: −k + 2μ/R + λR² — k_loc подбираем по знаку мира
+  const kL = sigma > 0 ? v2 - 2 * muL / aI + (p.lam || 0) * aI * aI : -(v2 - 2 * muL / aI - (p.lam || 0) * aI * aI);
+  const pl = { k: kL, mu: muL, lam: p.lam || 0, rh: 0 };
+  const lump = history(sigma, pl, { tauMax: 60, aCap: 60 });
+  const bg = history(sigma, { ...p, rh: 0 }, { tauMax: 60, aCap: 60 });
+  const tEnd = (h) => (h.end === 'crunch' ? h.pts[h.pts.length - 1][0] : Infinity);
+  return { lump: lump.pts, bg: bg.pts, tLump: tEnd(lump), tBg: tEnd(bg), kL };
+}
+
+// Приливы: секционные кривизны однородного мира в момент, где размер a, скорость a′ (σ = +1):
+//   K_вр = −a″/a — плоскость «время – пространство» (для частиц, покоящихся относительно пыли);
+//   K_пр = (k − a′²)/a² — чисто пространственная плоскость (для бесконечно быстрых частиц).
+// Для частицы, летящей под углом θ к пыли, сближение соседей по направлению поперёк: J″ = −K(θ)J,
+//   K(θ) = cos²θ·K_вр + sin²θ·K_пр. K > 0 — сжимает (фокусирует), K < 0 — растягивает.
+export function tides(p, a) {
+  const F = rhs(1, p, a), app = dF(1, p, a) / 2;
+  return { Kt: -app / a, Ks: (p.k - F) / (a * a) };
+}
+export const tideAt = (t, theta) => Math.cos(theta) ** 2 * t.Kt + Math.sin(theta) ** 2 * t.Ks;

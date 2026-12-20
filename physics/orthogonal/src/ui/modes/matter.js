@@ -24,7 +24,7 @@ export function createMatter(ctx) {
   const subSeg = seg([['pot', 'заряд и кристалл'], ['levels', 'лестница уровней'], ['map', 'карта устойчивости']], st.sub, (v) => { st.sub = v; sync(); changed(); });
   const sl = {
     R: slider({ label: 'Радиус кластера R (в λ_min)', min: 3, max: 12, step: 0.5, value: st.R, show: (v) => fmt(v, 1), onInput: (v) => { st.R = v; scanCache = null; changed(); } }),
-    lD: slider({ label: 'Глубина ямы D (в m_ph = ħω_m)', min: -0.3, max: 3.3, step: 0.01, value: st.lD, show: (u) => fmt(Math.pow(10, u), 3), onInput: (v) => { st.lD = v; specCache = climbCache = null; changed(); } }),
+    lD: slider({ label: 'Глубина ямы D (в m_ph = ħω_m)', min: -0.3, max: 3, step: 0.01, value: st.lD, show: (u) => fmt(Math.pow(10, u), 3), onInput: (v) => { st.lD = v; specCache = climbCache = null; changed(); } }),
     lm: slider({ label: 'Масса частицы m (в m_ph)', min: -1.3, max: 1.3, step: 0.01, value: st.lm, show: (u) => fmt(Math.pow(10, u), 3), onInput: (v) => { st.lm = v; specCache = climbCache = null; changed(); } }),
     ex: slider({ label: 'Начальное возбуждение (номер уровня снизу)', min: 0, max: 400, step: 1, value: st.ex, show: (v) => String(v), onInput: (v) => { st.ex = v; climbCache = null; changed(); } }),
   };
@@ -52,17 +52,24 @@ export function createMatter(ctx) {
     presetBox.hidden = st.sub === 'pot';
     L.note.textContent = {
       pot: 'Вверху — энергия двух одноимённых зарядов: у нас отталкивание 1/r, у них −cos(ω_m r)/r — вблизи притяжение, дальше чередуются гребни и впадины через λ_min. Внизу — глубина ямы в центре кластера решётки A3 (как уложены апельсины) радиуса R в зависимости от расстояния между соседями.',
-      levels: 'Уровни частицы в яме U = −D·sin(x)/x: по горизонтали — момент l, по вертикали — энергия. Стрелки — испускания: каждое поднимает частицу на ε ≤ m_ph (у них переходы при испускании идут вверх). Скобка — окно, куда может попасть следующий переход.',
+      levels: 'Уровни частицы в яме U = −D·sin(x)/x: по горизонтали — момент l, по вертикали — энергия; цвет — вероятность вылета. Стрелки — один путь испусканий, выбранный по скоростям переходов: каждое испускание поднимает частицу на ε ≤ m_ph. Скобка — окно, куда может попасть следующий переход.',
       map: 'Что происходит с основным состоянием при разных массе частицы m и глубине ямы D. Пунктир — ħω = m_ph для гармонической ямы (D = 3m): выше и левее основное состояние уже не может излучить.',
     }[st.sub];
   }
 
-  function spec() {
-    if (!specCache) { specCache = S.spectrum(D(), m()); sl.ex.querySelector('input').max = String(Math.max(0, specCache.length - 1)); }
+  // Полная модель: уровни с волновыми функциями, скорости дипольных переходов, вероятность вылета.
+  function full() {
+    if (!specCache) {
+      const f = S.spectrumFull(D(), m()), R = S.transitionRates(f), e = S.escapeStats(f, R);
+      const bound = f.states.filter((q) => !q.free).length;
+      specCache = { f, R, e, bound };
+      sl.ex.querySelector('input').max = String(Math.max(0, bound - 1));
+    }
     return specCache;
   }
+  const startIndex = () => Math.min(st.ex, Math.max(0, full().bound - 1));
   function getClimb() {
-    if (!climbCache) climbCache = S.climb(spec(), D(), rng(st.seed * 7919 + 13), Math.min(st.ex, Math.max(0, spec().length - 1)));
+    if (!climbCache) { const F = full(); climbCache = S.climbWeighted(F.f, F.R, rng(st.seed * 7919 + 13), startIndex()); }
     return climbCache;
   }
 
@@ -93,35 +100,40 @@ export function createMatter(ctx) {
   }
 
   function drawLevels(g, T, W, H) {
-    const sp = spec(), Dv = D(), top = S.WELL_TOP * Dv;
-    if (!sp.length) { label(g, T, 'В такой яме нет ни одного связанного уровня: частица не удерживается вовсе.', 30, 40, T.warn); return; }
+    const F = full(), Dv = D(), top = S.WELL_TOP * Dv, ST = F.f.states;
+    if (!F.bound) { label(g, T, 'В такой яме нет ни одного связанного уровня: частица не удерживается вовсе.', 30, 40, T.warn); return; }
     const cl = getClimb();
-    let lMax = 0; for (const s of sp) lMax = Math.max(lMax, s.l);
-    lMax = Math.max(4, lMax);
-    // по вертикали показываем окрестность пути, иначе вся яма
-    let eLo = sp[0].E, eHi = top;
-    const box = { x: 70, y: 30, w: W - 140, h: H - 80 };
+    let lMax = 4; for (const q of ST) if (!q.free) lMax = Math.max(lMax, q.l);
+    const eLo = ST[0].E, eHi = top;
+    const box = { x: 70, y: 30, w: W - 160, h: H - 80 };
     const { X, Y } = frame(g, T, box, [-0.5, lMax + 0.5], [eLo - (eHi - eLo) * 0.03, eHi + (eHi - eLo) * 0.06], 'момент l', 'энергия (в m_ph)',
       [[0, '0'], [Math.round(lMax / 2), String(Math.round(lMax / 2))], [lMax, String(lMax)]], [[eLo, fmt(eLo, 1)], [top, fmt(top, 1)]]);
-    label(g, T, 'гребень ямы', box.x + 6, Y(top) - 6, T.warn);
     g.strokeStyle = T.warn; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(box.x, Y(top)); g.lineTo(box.x + box.w, Y(top)); g.stroke(); g.setLineDash([]);
+    label(g, T, 'гребень ямы', box.x + 6, Y(top) - 6, T.warn);
     const tw = Math.max(2, Math.min(14, box.w / (lMax + 1) * 0.7));
-    g.strokeStyle = T.ink; g.globalAlpha = 0.55; g.lineWidth = 1.2;
-    for (const s of sp) { g.beginPath(); g.moveTo(X(s.l) - tw / 2, Y(s.E)); g.lineTo(X(s.l) + tw / 2, Y(s.E)); g.stroke(); }
-    g.globalAlpha = 1;
-    // путь испусканий
-    const P = cl.path;
-    for (let i = 1; i < P.length; i++) arrow(g, X(P[i - 1].l), Y(P[i - 1].E), X(P[i].l), Y(P[i].E), T.ortho, 1.6, 6);
-    if (P.length) {
-      const last = P[P.length - 1];
-      g.fillStyle = cl.end === 'free' ? T.warn : T.ok; g.beginPath(); g.arc(X(last.l), Y(last.E), 5, 0, 2 * Math.PI); g.fill();
-      g.fillStyle = T.accent; g.beginPath(); g.arc(X(P[0].l), Y(P[0].E), 4, 0, 2 * Math.PI); g.fill();
-      // окно испускания над последним состоянием
-      const xw = X(last.l) + tw / 2 + 8, eTop = Math.min(last.E + 1, top + (top - eLo) * 0.05);
-      g.strokeStyle = T.accent; g.lineWidth = 2; g.beginPath(); g.moveTo(xw, Y(last.E)); g.lineTo(xw + 6, Y(last.E)); g.lineTo(xw + 6, Y(eTop)); g.lineTo(xw, Y(eTop)); g.stroke();
-      label(g, T, 'ε ≤ m_ph', xw + 10, Y((last.E + eTop) / 2) + 4, T.accent);
-      if (cl.end === 'free') { arrow(g, X(last.l), Y(last.E), X(last.l), Y(top) - 18, T.warn, 2, 8); label(g, T, 'вылет', X(last.l) + 8, Y(top) - 20, T.warn); }
+    // уровни окрашены вероятностью вылета: зелёный — заперт, красный — выберется наверняка
+    for (let i = 0; i < ST.length; i++) {
+      const q = ST[i]; if (q.free || q.l > lMax) continue;
+      const P = F.e.P[i];
+      g.strokeStyle = P < 0.01 ? T.ok : P > 0.99 ? T.warn : T.accent; g.globalAlpha = P < 0.01 ? 0.55 : 0.95; g.lineWidth = P < 0.01 ? 1.2 : 2;
+      g.beginPath(); g.moveTo(X(q.l) - tw / 2, Y(q.E)); g.lineTo(X(q.l) + tw / 2, Y(q.E)); g.stroke();
     }
+    g.globalAlpha = 1;
+    const P = cl.path.map((i) => ST[i]);
+    for (let i = 1; i < P.length; i++) {
+      const b = P[i];
+      if (b.free) { arrow(g, X(P[i - 1].l), Y(P[i - 1].E), X(P[i - 1].l), Y(top) - 18, T.warn, 2, 8); label(g, T, 'вылет', X(P[i - 1].l) + 8, Y(top) - 20, T.warn); }
+      else arrow(g, X(P[i - 1].l), Y(P[i - 1].E), X(b.l), Y(b.E), T.ortho, 1.6, 6);
+    }
+    const last = P[P.length - 1].free ? P[P.length - 2] : P[P.length - 1];
+    g.fillStyle = T.accent; g.beginPath(); g.arc(X(P[0].l), Y(P[0].E), 4, 0, 2 * Math.PI); g.fill();
+    g.fillStyle = cl.end === 'free' ? T.warn : T.ok; g.beginPath(); g.arc(X(last.l), Y(last.E), 5, 0, 2 * Math.PI); g.fill();
+    const xw = X(last.l) + tw / 2 + 8, eTop = Math.min(last.E + 1, top + (top - eLo) * 0.05);
+    g.strokeStyle = T.accent; g.lineWidth = 2; g.beginPath(); g.moveTo(xw, Y(last.E)); g.lineTo(xw + 6, Y(last.E)); g.lineTo(xw + 6, Y(eTop)); g.lineTo(xw, Y(eTop)); g.stroke();
+    label(g, T, 'ε ≤ m_ph', xw + 10, Y((last.E + eTop) / 2) + 4, T.accent);
+    // легенда
+    const lx = box.x + box.w + 10;
+    label(g, T, '— заперт', lx, box.y + 14, T.ok); label(g, T, '— может', lx, box.y + 30, T.accent); label(g, T, '  выбраться', lx, box.y + 44, T.accent); label(g, T, '— выберется', lx, box.y + 60, T.warn);
   }
 
   function drawMap(g, T, W, H) {
@@ -163,17 +175,26 @@ export function createMatter(ctx) {
         h('p', null, 'Свет у Игана — волна с наименьшей длиной λ_min = 2π/ω_m, и поле заряда тоже колеблется с этим шагом. Поэтому одноимённые заряды вблизи притягиваются, а на расстоянии чередуются притяжение и отталкивание. Вещество может состоять из частиц одного знака.'),
         h('p', null, 'Если заряды уложены в решётку, их вклады в центре складываются в фазе, когда шаг решётки «попадает» в λ_min: самый короткий вектор обратной решётки A3 равен ω_m при d = √(3/2)·λ_min. Тогда глубина ямы растёт пропорционально радиусу кластера — большие кристаллы держат крепче. На конечном кластере резонанс размыт (край кластера взят мягким); с ростом R пик сужается и подходит к √(3/2).')));
     } else if (st.sub === 'levels') {
-      const sp = spec(), Dv = D(), mv = m();
-      const cl = sp.length ? getClimb() : null, leak = sp.length ? S.firstLeaky(sp, Dv) : 0;
+      const F = full(), Dv = D(), mv = m(), ST = F.f.states, i0 = startIndex();
+      const cl = F.bound ? getClimb() : null;
+      let firstLeak = -1; for (let i = 0; i < ST.length; i++) if (!ST[i].free && F.e.P[i] > 0) { firstLeak = i; break; }
+      // время до первого испускания — в долях самого быстрого перехода в спектре
+      let gmax = 0; for (const v of F.e.total) gmax = Math.max(gmax, v);
+      const g0 = F.bound ? F.e.total[i0] : 0;
       kids.push(facts([['D', fmt(Dv, 3) + ' m_ph'], ['m', fmt(mv, 3) + ' m_ph'], ['ħω у дна / m_ph', fmt(S.omegaOsc(Dv, mv), 3), 'ortho'],
-        ['связанных уровней', String(sp.length)],
-        sp.length ? ['основное состояние', fmt(sp[0].E, 3) + ' (гармонически ' + fmt(-Dv + 1.5 * S.omegaOsc(Dv, mv), 3) + ')'] : null,
-        sp.length ? ['излучать могут уровни', leak >= sp.length ? 'никакие' : 'с ' + leak + '-го снизу'] : null,
-        cl ? ['исход', cl.end === 'free' ? 'вылет после ' + cl.photons.length + ' фотонов' : cl.end === 'stuck' ? 'заперто после ' + cl.photons.length + ' фотонов' : '—', cl.end === 'free' ? 'warn' : 'ok'] : null]),
-      h('div', { class: 'formula' }, '−(1/2m)(u″ − l(l+1)u/r²) − D·sin(r)/r·u = E u\nħω = m_ph·√(D/(3m))  у дна\nпереход вверх: l → l ± 1, 0 < ε ≤ m_ph'),
+        ['связанных уровней', String(F.bound)],
+        F.bound ? ['основное состояние', fmt(ST[0].E, 3) + ' (гармонически ' + fmt(-Dv + 1.5 * S.omegaOsc(Dv, mv), 3) + ')'] : null,
+        F.bound ? ['выбраться можно', firstLeak < 0 ? 'ни с какого уровня' : 'с ' + firstLeak + '-го снизу и выше'] : null,
+        F.bound ? ['старт', i0 + '-й уровень: n = ' + ST[i0].n + ', l = ' + ST[i0].l] : null,
+        F.bound ? ['вероятность вылета со старта', fmt(F.e.P[i0] * 100, 2) + ' %', F.e.P[i0] > 0.5 ? 'warn' : 'ok'] : null,
+        F.bound && F.e.P[i0] > 0 ? ['ожидаемо фотонов до конца', fmt(F.e.Nph[i0], 2)] : null,
+        F.bound ? ['темп испускания со старта', g0 > 0 ? fmt(g0 / gmax, 3) + ' от самого быстрого' : 'нуль — состояние заперто'] : null,
+        cl ? ['этот путь', cl.end === 'free' ? 'вылет после ' + cl.photons.length + ' фотонов' : 'заперто после ' + cl.photons.length + ' фотонов', cl.end === 'free' ? 'warn' : 'ok'] : null]),
+      h('div', { class: 'formula' }, '−(1/2m)(u″ − l(l+1)u/r²) − D·sin(r)/r·u = E u\nΓ(a→b) ∝ |∫u_a r u_b dr|²·A(l→l′)·κ(2ε² + 1)/3\nκ = √(1 − ε²),  0 < ε ≤ m_ph,  переход вверх'),
       h('div', { class: 'explain' },
-        h('p', null, 'У них испускание фотона идёт вместе с переходом частицы вверх. Классически частица излучала бы непрерывно и раскачивалась до вылета. Квантово переход возможен, только если над частицей есть уровень с подходящим моментом не дальше чем на m_ph — больше фотон унести не может.'),
-        h('p', null, 'В глубокой яме у дна уровни отстоят на ħω > m_ph, и основное состояние заперто. Но яма не параболическая: выше уровни сгущаются, и с некоторой высоты частица снова может излучать и взбираться до гребня. Поэтому устойчивому веществу нужен запас — Иган вводит множитель надёжности S, — иначе тепловое возбуждение поднимет частицу туда, откуда она уже выбирается сама.')));
+        h('p', null, 'У них испускание фотона идёт вместе с переходом частицы вверх. Переход возможен, только если выше есть уровень с моментом l ± 1 не дальше чем на m_ph, а как часто он идёт, решает дипольный матричный элемент и плотность состояний риманова света. Уровни окрашены вероятностью вылета: из зелёных подняться нельзя вовсе, из красных частица выберется наверняка.'),
+        h('p', null, 'В глубокой яме у дна уровни отстоят на ħω > m_ph, и основное состояние заперто. Выше уровни сгущаются, и с некоторой высоты частица снова может излучать и взбираться до гребня. Устойчивому веществу нужен запас — множитель надёжности S у Игана: иначе тепловое возбуждение поднимет частицу туда, откуда она выбирается сама.'),
+        h('p', null, 'Множитель κ(2ε² + 1)/3: медленный свет (ε → m_ph) почти не испускается — у него нет фазового объёма; мягкие фотоны уносятся в основном продольной модой, поле которой не слабеет с частотой.')));
     } else {
       const c = S.classify(D(), m());
       kids.push(facts([['D', fmt(D(), 3)], ['m', fmt(m(), 3)], ['основное состояние', ['уровня нет', 'излучает', 'устойчиво'][c], ['', 'warn', 'ok'][c]]]),
@@ -181,7 +202,7 @@ export function createMatter(ctx) {
           h('p', null, 'Граница проходит около ħω = m_ph, то есть D ≈ 3m: лёгкой частице нужна более глубокая яма. А глубина ямы растёт с размером кристалла (вкладка «заряд и кристалл»): маленькие скопления вещества у Игана неустойчивы, большие кристаллы — устойчивы.'),
           h('p', null, 'Карта считает только основное состояние и переходы из него (l = 0 → l = 1); точку можно перетащить ползунками и посмотреть лестницу целиком.')));
     }
-    kids.push(h('p', { class: 'model' }, 'Потенциал заряда — Иган, «Riemannian Electromagnetism [Extra]»; кластер — прямая сумма по узлам. Форма ямы −D·sin(x)/x и критерий «зазор ≤ m_ph» — по «Riemannian Quantum Mechanics»; уровни — численное решение радиального уравнения Шрёдингера, вероятности переходов не учитываются (выбор случаен среди разрешённых).'));
+    kids.push(h('p', { class: 'model' }, 'Потенциал заряда — Иган, «Riemannian Electromagnetism [Extra]»; кластер — прямая сумма по узлам. Форма ямы −D·sin(x)/x и критерий «зазор ≤ m_ph» — по «Riemannian Quantum Mechanics»; уровни и функции — численное решение радиального уравнения Шрёдингера; скорости переходов — золотое правило с дипольным элементом и плотностью состояний риманова света (модель, относительные единицы).'));
     L.right.replaceChildren(...kids);
   }
 

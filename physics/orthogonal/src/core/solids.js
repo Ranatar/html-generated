@@ -53,7 +53,7 @@ export const wellU = (D, r) => (r < CREST_X ? (r < 1e-9 ? -D : -D * Math.sin(r) 
 function radial(D, m, l, n, rmax) {
   const h = rmax / (n + 1), d = new Float64Array(n), off = -1 / (2 * m * h * h);
   for (let i = 0; i < n; i++) { const r = (i + 1) * h; d[i] = 1 / (m * h * h) + l * (l + 1) / (2 * m * r * r) + wellU(D, r); }
-  return { d, off2: off * off };
+  return { d, off: off, off2: off * off, h };
 }
 function countBelow(T, x) {
   let c = 0, q = T.d[0] - x; if (q < 0) c++;
@@ -115,4 +115,97 @@ export function classify(D, m, n = 160) {
   const T1 = radial(D, m, 1, n, rmax);
   const c = countBelow(T1, Math.min(top, E0 + 1)) - countBelow(T1, E0);
   return c > 0 ? 1 : 2;
+}
+
+// ── Вероятности переходов ──
+// Собственные векторы — обратной итерацией (прогонка трёхдиагональной системы), нормировка Σu²h = 1.
+function eigvec(T, E) {
+  const n = T.d.length, off = T.off, sh = E + 1e-9 * Math.max(1, Math.abs(E));
+  let x = new Float64Array(n).fill(1), y = new Float64Array(n);
+  const c = new Float64Array(n), dd = new Float64Array(n);
+  for (let it = 0; it < 3; it++) {
+    // прогонка: (d − sh)·y + off·(y₋ + y₊) = x
+    let b = T.d[0] - sh; if (Math.abs(b) < 1e-300) b = 1e-300;
+    c[0] = off / b; dd[0] = x[0] / b;
+    for (let i = 1; i < n; i++) { let bi = T.d[i] - sh - off * c[i - 1]; if (Math.abs(bi) < 1e-300) bi = 1e-300; c[i] = off / bi; dd[i] = (x[i] - off * dd[i - 1]) / bi; }
+    y[n - 1] = dd[n - 1]; for (let i = n - 2; i >= 0; i--) y[i] = dd[i] - c[i] * y[i + 1];
+    let nr = 0; for (let i = 0; i < n; i++) nr += y[i] * y[i];
+    nr = Math.sqrt(nr * T.h) || 1; for (let i = 0; i < n; i++) x[i] = y[i] / nr;
+  }
+  return x;
+}
+
+// Полный спектр с функциями: связанные уровни и состояния сплошного спектра (в ящике) до гребня + 1.
+// [{n, l, E, free, u}], отсортировано по E. h — шаг сетки, общий для всех l.
+export function spectrumFull(D, m, lMax = 80, n = 640) {
+  // ящик пошире, чтобы сплошной спектр над гребнем был достаточно густым
+  const rmax = Math.max(RMAX(D, m), 24), top = WELL_TOP * D, out = [];
+  let h = 0;
+  for (let l = 0; l <= lMax; l++) {
+    const T = radial(D, m, l, n, rmax); h = T.h;
+    const cb = countBelow(T, top), cc = countBelow(T, top + 1);
+    if (!cb) break;
+    for (let k = 0; k < cc; k++) {
+      const E = kth(T, k, -D - 1, top + 1);
+      out.push({ n: k, l, E, free: k >= cb, u: eigvec(T, E) });
+    }
+  }
+  out.sort((a, b) => a.E - b.E);
+  return { states: out, h, top, D, m };
+}
+
+// Плотность состояний риманова фотона энергии ε (ω_m = 1): κ = √(1 − ε²), dN/dε ∝ κ·ε.
+// Нормировка моды по Игану: средняя энергия ½A₀²ε² ⇒ A₀² ∝ 1/ε; поперечное поле |E| = εA₀, продольное |E| = A₀.
+// Сумма по трём поляризациям, усреднённая по направлениям: |d|²(2ε + 1/ε)/3. Итог (модель золотого правила):
+//   Γ ∝ |d|²·κ·(2ε² + 1)/3.
+export const photonFactor = (eps) => (eps <= 0 || eps > 1 ? 0 : Math.sqrt(1 - eps * eps) * (2 * eps * eps + 1) / 3);
+const angular = (l, l2) => (l2 === l + 1 ? (l + 1) / (2 * l + 1) : l / (2 * l + 1));
+function radialDipole(a, b, h) { let s = 0; const ua = a.u, ub = b.u; for (let i = 0; i < ua.length; i++) s += ua[i] * ub[i] * (i + 1) * h; return s * h; }
+
+// Скорости переходов вверх из каждого связанного состояния (относительные единицы).
+export function transitionRates(full) {
+  const S = full.states, out = new Map();
+  for (let i = 0; i < S.length; i++) {
+    const a = S[i]; if (a.free) continue;
+    const list = [];
+    for (let j = i + 1; j < S.length; j++) {
+      const b = S[j], eps = b.E - a.E;
+      if (eps > 1) break;
+      if (eps <= 0 || (b.l !== a.l + 1 && b.l !== a.l - 1)) continue;
+      const d = radialDipole(a, b, full.h), g = d * d * angular(a.l, b.l) * photonFactor(eps);
+      if (g > 0) list.push({ j, rate: g, eps });
+    }
+    out.set(i, list);
+  }
+  return out;
+}
+// Вероятность вылета из каждого связанного состояния и ожидаемое число испущенных фотонов (переходы только вверх — граф без циклов).
+export function escapeStats(full, rates) {
+  const S = full.states, P = new Float64Array(S.length), Nph = new Float64Array(S.length), tot = new Float64Array(S.length);
+  for (let i = S.length - 1; i >= 0; i--) {
+    if (S[i].free) { P[i] = 1; continue; }
+    const list = rates.get(i) || [];
+    let G = 0; for (const t of list) G += t.rate;
+    tot[i] = G;
+    if (G <= 0) { P[i] = 0; continue; }
+    let p = 0, nn = 0; for (const t of list) { p += t.rate / G * P[t.j]; nn += t.rate / G * (1 + Nph[t.j]); }
+    P[i] = p; Nph[i] = nn;
+  }
+  return { P, Nph, total: tot };
+}
+// Подъём испусканием с весами по скоростям переходов.
+export function climbWeighted(full, rates, R, start = 0) {
+  const S = full.states;
+  let i = Math.min(start, S.length - 1); while (i > 0 && S[i].free) i--;
+  const path = [i], photons = [];
+  for (let k = 0; k < 4000; k++) {
+    const list = rates.get(i) || [];
+    let G = 0; for (const t of list) G += t.rate;
+    if (G <= 0) return { path, end: 'stuck', photons };
+    let r = R() * G, pick = list[list.length - 1];
+    for (const t of list) { r -= t.rate; if (r <= 0) { pick = t; break; } }
+    photons.push(pick.eps); i = pick.j; path.push(i);
+    if (S[i].free) return { path, end: 'free', photons };
+  }
+  return { path, end: 'stuck', photons };
 }

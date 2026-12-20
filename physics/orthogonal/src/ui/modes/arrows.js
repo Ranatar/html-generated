@@ -5,18 +5,32 @@ import { themeColors } from '../../render/plane.js';
 import { SvgContext } from '../../render/svgctx.js';
 import { fitCanvas, frame, curve, label } from '../chart.js';
 import * as K from '../../core/arrows.js';
+import * as B from '../../core/bvp.js';
 import { rng } from '../../core/sky.js';
 import { merge } from '../state.js';
 
-const DEF = { N: 240, mu: 0.08, g: 0.002, T: 80, cond: 'AB', t: 0, seed: 1 };
+const DEF = { sub: 'kac', N: 240, mu: 0.08, g: 0.002, T: 80, cond: 'AB', t: 0, seed: 1, fT: 12, fn: -3, fd: 'pulses' };
+const FN = 256, FL = 64, FNT = 150;
 
 export function createArrows(ctx) {
   const L = instrument('arrows');
   let st = { ...DEF };
   const canvas = canvasIn(L.stage);
-  let svgOver = null, model = null, raf = 0, playing = false;
+  let svgOver = null, model = null, raf = 0, playing = false, field = null;
   const redraw = rafThrottle(() => { draw(); passport(); });
   const rebuild = () => { model = null; redraw(); ctx.onState(); };
+  const refield = () => { field = null; redraw(); ctx.onState(); };
+  function buildField() {
+    const R = rng(st.seed * 31 + 5), eps = Math.pow(10, st.fn);
+    let a0, aT;
+    if (st.fd === 'pulses') {
+      a0 = B.packet(FN, FL, FL * 0.3, 1.6, 0.6); aT = B.packet(FN, FL, FL * 0.7, 1.6, 0.6, -1);
+    } else { a0 = B.packet(FN, FL, FL * 0.5, 1.6, 0.6); aT = B.noise(FN, R, 0.5); }
+    // неточность данных: мелкий шум в обоих концах
+    for (let i = 0; i < FN; i++) { a0[i] += eps * (2 * R() - 1); aT[i] += eps * (2 * R() - 1); }
+    field = { o: B.solve(1, a0, aT, FL, st.fT, FNT), u: B.solve(-1, a0, aT, FL, st.fT, FNT) };
+  }
+  const getField = () => { if (!field) buildField(); return field; };
 
   function build() {
     const R = rng(st.seed * 2654435761 % 2147483647 + 7);
@@ -27,6 +41,12 @@ export function createArrows(ctx) {
   }
   const get = () => { if (!model) build(); return model; };
 
+  const subSeg = seg([['kac', 'кольца Каца'], ['field', 'поле с условиями в прошлом и будущем']], st.sub, (v) => { st.sub = v; stop(); sync(); redraw(); ctx.onState(); });
+  const fdSeg = seg([['pulses', 'порядок в начале и в конце'], ['noise', 'порядок в начале, хаос в конце']], st.fd, (v) => { st.fd = v; refield(); });
+  const fsl = {
+    fT: slider({ label: 'Длина истории T (в 1/ω_m)', min: 2, max: 40, step: 0.01, value: st.fT, show: (v) => fmt(v, 2), onInput: (v) => { st.fT = v; refield(); } }),
+    fn: slider({ label: 'Неточность данных (логарифм)', min: -8, max: 0, step: 0.1, value: st.fn, show: (u) => '10^' + fmt(u, 1), onInput: (v) => { st.fn = v; refield(); } }),
+  };
   const condSeg = seg([['A', 'порядок только в начале (A)'], ['B', 'только в конце (B)'], ['AB', 'оба условия']], st.cond, (v) => { st.cond = v; rebuild(); });
   const sl = {
     N: slider({ label: 'Шаров на кольце N', min: 60, max: 400, step: 10, value: st.N, show: (v) => String(v), onInput: (v) => { st.N = v; rebuild(); } }),
@@ -48,9 +68,16 @@ export function createArrows(ctx) {
   L.left.append(
     h('h2', null, 'Две стрелы'),
     h('p', { class: 'lede' }, 'Стрела времени — не геометрия, а граничное условие: порядок задан с одной стороны истории. Здесь у системы A порядок в начале, у системы B — в конце, и они обмениваются шарами. Можно ли выполнить оба условия сразу?'),
-    presetBox, condSeg, sl.g, sl.mu, sl.T, sl.N, sl.t, h('div', { class: 'row' }, playBtn, againBtn),
+    subSeg, presetBox, condSeg, sl.g, sl.mu, sl.T, sl.N, sl.t, h('div', { class: 'row' }, playBtn, againBtn), fdSeg, fsl.fT, fsl.fn,
   );
-  function pushControls() { condSeg.set(st.cond); sl.t.querySelector('input').max = String(st.T); for (const k of Object.keys(sl)) sl[k].set(st[k]); }
+  const kacEls = [presetBox, condSeg, sl.g, sl.mu, sl.T, sl.N, sl.t, playBtn.parentNode], fieldEls = [fdSeg, fsl.fT, fsl.fn];
+  function sync() {
+    subSeg.set(st.sub);
+    for (const e of kacEls) e.hidden = st.sub !== 'kac';
+    for (const e of fieldEls) e.hidden = st.sub !== 'field';
+    L.note.textContent = st.sub === 'kac' ? '' : 'Поле ψ(t, x) на отрезке времени [0, T] (по вертикали, время вверх) и по кругу x (по горизонтали): данные заданы внизу (в начале) и вверху (в конце). Слева — ортогональный мир, справа — наш. Внизу — во сколько раз решение усиливает неточность данных в каждой гармонике.';
+  }
+  function pushControls() { subSeg.set(st.sub); fdSeg.set(st.fd); for (const k of Object.keys(fsl)) fsl[k].set(st[k]); condSeg.set(st.cond); sl.t.querySelector('input').max = String(st.T); for (const k of Object.keys(sl)) sl[k].set(st[k]); }
 
   function play() {
     playing = true; playBtn.textContent = '❚❚ стоп';
@@ -68,6 +95,7 @@ export function createArrows(ctx) {
   function draw() {
     const { g, W, H } = fitCanvas(canvas, svgOver), T = themeColors();
     g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
+    if (st.sub === 'field') { drawField(g, T, W, H); return; }
     const M = get(), N = st.N, t = Math.min(st.t, st.T);
     // кольца
     const cx = W * 0.27, cy = H * 0.5, Ro = Math.min(W * 0.24, H * 0.42), Ri = Ro * 0.72;
@@ -100,7 +128,47 @@ export function createArrows(ctx) {
     label(g, T, 'B', X(st.T) - 14, Y(M.ser[st.T].HB) + (M.ser[st.T].HB < 0.5 ? -6 : 16), T.ok);
   }
 
+  function rgbOf(css) {
+    const m = /#([0-9a-f]{6})/i.exec(css); if (m) { const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+    const r = /rgba?\(([^)]+)\)/.exec(css); if (r) return r[1].split(',').slice(0, 3).map(Number);
+    return [200, 200, 200];
+  }
+  function heat(g, T, rows, x, y, w, hgt, scale) {
+    const nt = rows.length, n = rows[0].length, c = document.createElement('canvas'); c.width = n; c.height = nt;
+    const cg = c.getContext('2d'), img = cg.createImageData(n, nt), bg = rgbOf(T.bg), pos = rgbOf(T.ortho), neg = rgbOf(T.ours);
+    for (let it = 0; it < nt; it++) {
+      const row = rows[it], yy = nt - 1 - it;
+      for (let i = 0; i < n; i++) {
+        const v = Math.max(-1, Math.min(1, row[i] / scale)), a = Math.abs(v), col = v >= 0 ? pos : neg, o = 4 * (yy * n + i);
+        img.data[o] = bg[0] + (col[0] - bg[0]) * a; img.data[o + 1] = bg[1] + (col[1] - bg[1]) * a; img.data[o + 2] = bg[2] + (col[2] - bg[2]) * a; img.data[o + 3] = 255;
+      }
+    }
+    cg.putImageData(img, 0, 0);
+    g.drawImage(c, x, y, w, hgt);
+    g.strokeStyle = T.axis; g.lineWidth = 1; g.strokeRect(x, y, w, hgt);
+  }
+  function drawField(g, T, W, H) {
+    const F = getField();
+    const pw = (W - 120) / 2, ph = (H - 70) * 0.6;
+    const scale = 1;
+    heat(g, T, F.o.rows, 50, 34, pw, ph, scale);
+    heat(g, T, F.u.rows, 90 + pw, 34, pw, ph, scale);
+    label(g, T, 'ортогональный мир: ∂²ₜψ + ∂²ₓψ + ω²ₘψ = 0', 50, 24, T.ortho);
+    label(g, T, 'наш мир: ∂²ₜψ − ∂²ₓψ + ω²ₘψ = 0', 90 + pw, 24, T.ours);
+    for (const x0 of [50, 90 + pw]) { label(g, T, 't = 0 (данные)', x0, 34 + ph + 16); label(g, T, 't = T (данные)', x0 + pw - 88, 30); }
+    // множители по гармоникам
+    const box = { x: 70, y: 34 + ph + 50, w: W - 100, h: H - (34 + ph + 50) - 40 };
+    const ks = [], ao = [], au = [];
+    for (let j = 0; j <= FN / 2; j++) { const k = 2 * Math.PI * j / FL; ks.push(k); ao.push(F.o.laws[j].amp); au.push(F.u.laws[j].amp); }
+    const kmax = ks[ks.length - 1];
+    const { X, Y } = frame(g, T, box, [0, kmax], [0.5, 1e6], 'волновое число k (в ω_m)', 'усиление неточности 1/|sin νT| (log)', [[0, '0'], [1, 'ω_m'], [5, '5'], [10, '10']], [[1, '1'], [1e3, '10³'], [1e6, '10⁶']], { y: true });
+    const bar = (arr, col, dx) => { g.fillStyle = col; arr.forEach((a, j) => { const yv = Math.min(1e6, Math.max(0.5, a)); g.fillRect(X(ks[j]) + dx, Y(yv), 2, Y(0.5) - Y(yv)); }); };
+    bar(au, T.ours, 1); bar(ao, T.ortho, -2);
+    g.strokeStyle = T.accent; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(X(1), box.y); g.lineTo(X(1), box.y + box.h); g.stroke(); g.setLineDash([]);
+  }
+
   function passport() {
+    if (st.sub === 'field') { passportField(); return; }
     const M = get(), s0 = M.ser[0], sT = M.ser[st.T], N = st.N;
     const kids = [h('h2', null, 'Паспорт'),
       facts([['условия', { A: 'A упорядочено при t = 0', B: 'B упорядочено при t = T', AB: 'A при t = 0 и B при t = T' }[st.cond]],
@@ -119,13 +187,35 @@ export function createArrows(ctx) {
     L.right.replaceChildren(...kids);
   }
 
+  function passportField() {
+    const F = getField(), eps = Math.pow(10, st.fn);
+    let res = null; for (let j = 0; j <= FN / 2; j++) { const l = F.o.laws[j]; if (l.kind === 'osc' && (!res || l.amp > res.amp)) res = { j, ...l }; }
+    let maxU = 0, maxO = 0; for (const r of F.u.rows) for (const v of r) maxU = Math.max(maxU, Math.abs(v)); for (const r of F.o.rows) for (const v of r) maxO = Math.max(maxO, Math.abs(v));
+    const nOsc = F.o.laws.filter((l) => l.kind === 'osc').length;
+    const nextRes = res ? Math.PI * Math.max(1, Math.round(res.nu * st.fT / Math.PI)) / res.nu : null;
+    L.right.replaceChildren(h('h2', null, 'Паспорт'),
+      facts([['T', fmt(st.fT, 3)], ['неточность данных', '10^' + fmt(st.fn, 1)],
+        ['у них: колеблющихся гармоник', String(nOsc) + ' из ' + FN, 'ortho'], ['у них: наибольшее усиление', fmt(F.o.ampMax, 3), F.o.ampMax > 100 ? 'warn' : 'ortho'],
+        ['у нас: наибольшее усиление', fmt(F.u.ampMax, 3), F.u.ampMax > 100 ? 'warn' : null],
+        ['|ψ| max у них / у нас', fmt(maxO, 3) + ' / ' + fmt(maxU, 3)],
+        ['у них при 256 / 4096 / 65536 гармониках', [256, 4096, 65536].map((n) => fmt(B.maxAmp(1, n, FL, st.fT), 3)).join(' / '), 'ortho'],
+        ['у нас при 256 / 4096 / 65536 гармониках', [256, 4096, 65536].map((n) => fmt(B.maxAmp(-1, n, FL, st.fT), 3)).join(' / ')],
+        res ? ['ближайший резонанс у них', 'k = ' + fmt(2 * Math.PI * res.j / FL, 3) + ': T = ' + fmt(nextRes, 3)] : null]),
+      h('div', { class: 'formula' }, 'ψ_k(t) = ψ_k(0)·f(T − t) + ψ_k(T)·f(t)\nу них: k < ω_m — f = sin(νs)/sin(νT),  ν = √(ω²ₘ − k²)\n       k > ω_m — f = sh(κs)/sh(κT) ≤ 1\nу нас: все k — f = sin(νs)/sin(νT),  ν = √(k² + ω²ₘ)'),
+      h('div', { class: 'explain' },
+        h('p', null, 'Волновое уравнение ортогонального мира эллиптическое. Задать поле и его скорость в начале и считать вперёд нельзя: короткие гармоники растут как e^{κt} (см. «Волну»). Зато естественна задача с данными на всей границе области — в том числе в будущем. Короткие гармоники тогда затухают от обоих концов внутрь: середина истории «забывает» и начало, и конец.'),
+        h('p', null, 'Колеблющихся гармоник — только k < ω_m, их конечное число. Условия в двух моментах противоречат друг другу лишь в резонансе sin(νT) = 0 — и то для одной гармоники. Подведите T к резонансу: усиление растёт, и порядок в начале и в конце перестаёт помещаться в одну историю. Это поле — сплошная версия конфликта из колец Каца.'),
+        h('p', null, 'У нас уравнение гиперболическое, и у каждой из бесконечного числа гармоник свой делитель sin(νT); при большом k найдутся сколь угодно малые. Поэтому у нас условия «в прошлом и в будущем» вообще некорректны: малейшая неточность данных раздувается. Ортогональный мир, наоборот, для таких условий создан: две стрелы времени здесь — не экзотика, а то, чего требует уравнение.')),
+      h('p', { class: 'model' }, 'Одно измерение пространства, круг длиной ' + FL + '/ω_m, ' + FN + ' гармоник. Решение точное по гармоникам; «неточность» — равномерный шум в данных обоих концов. Цвет: золото — ψ > 0, серебро — ψ < 0, насыщение при |ψ| ≥ 1.'));
+  }
+
   return {
     id: 'arrows', title: 'Две стрелы', hint: 'Вещество с противоположными стрелами времени', el: L.el,
-    activate() { draw(); passport(); },
+    activate() { sync(); draw(); passport(); },
     deactivate() { stop(); },
     redraw() { if (!L.el.hidden) { draw(); passport(); } },
     getState: () => ({ ...st }),
-    setState(s) { st = merge(DEF, s); if (!['A', 'B', 'AB'].includes(st.cond)) st.cond = 'AB'; st.N = Math.round(Math.max(60, Math.min(400, st.N))); st.T = Math.round(Math.max(10, Math.min(200, st.T))); st.t = Math.max(0, Math.min(st.T, Math.round(st.t))); model = null; pushControls(); },
+    setState(s) { st = merge(DEF, s); if (!['kac', 'field'].includes(st.sub)) st.sub = 'kac'; if (!['pulses', 'noise'].includes(st.fd)) st.fd = 'pulses'; field = null; if (!['A', 'B', 'AB'].includes(st.cond)) st.cond = 'AB'; st.N = Math.round(Math.max(60, Math.min(400, st.N))); st.T = Math.round(Math.max(10, Math.min(200, st.T))); st.t = Math.max(0, Math.min(st.T, Math.round(st.t))); model = null; pushControls(); },
     exportCanvas: () => canvas,
     exportSvg: () => { const s = new SvgContext(canvas.width, canvas.height); svgOver = s; try { draw(); } finally { svgOver = null; } draw(); return s.toString(); },
   };

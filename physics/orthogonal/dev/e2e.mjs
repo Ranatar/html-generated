@@ -16,7 +16,7 @@ await p.waitForTimeout(400);
 assert.match(await p.textContent('#mode-about'), /Mundus Orthogonalis/); ok('открывается «О мире»');
 
 // все вкладки
-for (const id of ['sign', 'lines', 'path', 'light', 'wave', 'sky', 'collide', 'gravity', 'heat', 'cosmos', 'matter', 'polar', 'arrows', 'riddles', 'about']) {
+for (const id of ['sign', 'lines', 'path', 'light', 'wave', 'sky', 'collide', 'gravity', 'heat', 'cosmos', 'matter', 'polar', 'particles', 'arrows', 'riddles', 'about']) {
   await p.click(`.tabs button[data-mode="${id}"]`); await p.waitForTimeout(250);
   assert.equal(await p.getAttribute(`.tabs button[data-mode="${id}"]`, 'aria-selected'), 'true');
 }
@@ -87,7 +87,7 @@ assert.match(await p.textContent('#mode-wave .right'), /время/); ok('«Во
 // SVG-экспорт: каждый режим отдаёт непустой SVG
 const svgs = await p.evaluate(async () => {
   const out = {};
-  for (const id of ['sign', 'lines', 'path', 'light', 'sky', 'collide', 'wave', 'gravity', 'heat', 'cosmos', 'matter', 'polar', 'arrows']) {
+  for (const id of ['sign', 'lines', 'path', 'light', 'sky', 'collide', 'wave', 'gravity', 'heat', 'cosmos', 'matter', 'polar', 'particles', 'arrows']) {
     document.querySelector(`.tabs button[data-mode="${id}"]`).click();
     await new Promise((r) => setTimeout(r, 700));
     let got = null;
@@ -103,7 +103,7 @@ const svgs = await p.evaluate(async () => {
 for (const [id, t] of Object.entries(svgs)) {
   assert.match(t, /^<svg[\s\S]*<\/svg>\s*$/, 'SVG ' + id);
   assert.ok(t.length > 2000, 'SVG ' + id + ' не пустой');
-  if (['sign', 'lines', 'path', 'collide', 'gravity', 'heat', 'cosmos', 'matter', 'polar', 'arrows'].includes(id)) assert.match(t, /<path /, 'SVG ' + id + ' векторный');
+  if (['sign', 'lines', 'path', 'collide', 'gravity', 'heat', 'cosmos', 'matter', 'polar', 'particles', 'arrows'].includes(id)) assert.match(t, /<path /, 'SVG ' + id + ' векторный');
 }
 ok('SVG-экспорт во всех режимах (векторный в диаграммах)');
 
@@ -163,9 +163,9 @@ assert.match(await p.textContent('#mode-cosmos .right'), /у нихсжимае�
 
 // «Вещество»: мелкая яма — вылет, глубокая — заперто
 await p.goto('about:blank'); await p.goto(file + '#m=matter&sub=levels&lD=0.3'); await p.waitForTimeout(500);
-assert.match(await p.textContent('#mode-matter .right'), /исходвылет/); ok('«Вещество»: мелкая яма — вылет');
+assert.match(await p.textContent('#mode-matter .right'), /этот путьвылет/); ok('«Вещество»: мелкая яма — вылет');
 await p.goto('about:blank'); await p.goto(file + '#m=matter&sub=levels&lD=2'); await p.waitForTimeout(500);
-assert.match(await p.textContent('#mode-matter .right'), /исходзаперто/); ok('«Вещество»: глубокая яма — заперто');
+assert.match(await p.textContent('#mode-matter .right'), /этот путьзаперто/); ok('«Вещество»: глубокая яма — заперто');
 
 // «Поляризация»: скрещённые поляроиды пропускают треть
 await p.goto('about:blank'); await p.goto(file + '#m=polar&sub=filters&n=2&t1=90&p1=0&t2=90&p2=90'); await p.waitForTimeout(500);
@@ -176,6 +176,27 @@ await p.goto('about:blank'); await p.goto(file + '#m=arrows&g=0'); await p.waitF
 assert.match(await p.textContent('#mode-arrows .right'), /в конфликте0 /); ok('«Две стрелы»: без связи конфликтов нет');
 await p.goto('about:blank'); await p.goto(file + '#m=arrows&g=0.05'); await p.waitForTimeout(500);
 assert.ok(+((await p.textContent('#mode-arrows .right')).match(/в конфликте(\d+)/)[1]) > 20); ok('«Две стрелы»: сильная связь даёт конфликты');
+
+// v4: вероятность вылета, рост комков, приливы, рассказы вершины, спинор, поле с условиями в двух моментах
+await p.goto('about:blank'); await p.goto(file + '#m=matter&sub=levels&lD=0.3'); await p.waitForTimeout(600);
+assert.match(await p.textContent('#mode-matter .right'), /вероятность вылета со старта100 %/); ok('«Вещество»: из мелкой ямы вылет наверняка');
+await p.goto('about:blank'); await p.goto(file + '#m=matter&sub=levels&lD=2'); await p.waitForTimeout(600);
+assert.match(await p.textContent('#mode-matter .right'), /выбраться можнос 167-го снизу.*вероятность вылета со старта0 %/s); ok('«Вещество»: глубокая яма — выбраться можно лишь сверху');
+await p.goto('about:blank'); await p.goto(file + '#m=cosmos&sub=growth'); await p.waitForTimeout(600);
+const gtx = await p.textContent('#mode-cosmos .right');
+const tl = +gtx.match(/комок у них схлопывается при τ([\d,]+)/)[1].replace(',', '.'), tb = +gtx.match(/мир у них сжимается при τ([\d,]+)/)[1].replace(',', '.');
+assert.ok(tl < tb); ok('«Космос»: комок схлопывается раньше мира');
+await p.goto('about:blank'); await p.goto(file + '#m=cosmos&sub=tides&when=0.15'); await p.waitForTimeout(600);
+assert.match(await p.textContent('#mode-cosmos .right'), /без прилива летит частица со скоростью/); ok('«Космос»: приливы меняют знак со скоростью');
+await p.goto('about:blank'); await p.goto(file + '#m=particles&a=0'); await p.waitForTimeout(500);
+const r0 = await p.textContent('#mode-particles .right');
+await p.goto('about:blank'); await p.goto(file + '#m=particles&a=120'); await p.waitForTimeout(500);
+const r1 = await p.textContent('#mode-particles .right');
+assert.match(r0, /рассказов при всех осях6/); assert.notEqual(r0.match(/наблюдателя(.+?)до/)[1], r1.match(/наблюдателя(.+?)до/)[1]); ok('«Частицы»: другая ось — другой рассказ');
+await p.goto('about:blank'); await p.goto(file + '#m=particles&sub=spin&al=360'); await p.waitForTimeout(500);
+assert.match(await p.textContent('#mode-particles .right'), /сменили знак: −1/); ok('«Частицы»: поворот на 360° меняет знак спинора');
+await p.goto('about:blank'); await p.goto(file + '#m=arrows&sub=field'); await p.waitForTimeout(800);
+assert.match(await p.textContent('#mode-arrows .right'), /у них при 256 \/ 4096 \/ 65536 гармониках([\d,]+) \/ \1 \/ \1/); ok('«Две стрелы»: у них усиление не растёт с разрешением');
 
 if (errors.length) { console.log('ОШИБКИ:\n' + errors.join('\n')); process.exitCode = 1; } else ok('ошибок в консоли нет');
 await b.close();

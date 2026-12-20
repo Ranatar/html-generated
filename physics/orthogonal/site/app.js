@@ -177,7 +177,10 @@
     ["Космос", "Большой взрыв в прошлом", "вероятно, без взрыва: a = 0 — полюс выбранной оси; при большой Λ мир — четырёхсфера"],
     ["Одноимённые заряды", "отталкиваются: q²/(4πr)", "вблизи притягиваются: −q²cos(ω_m r)/(4πr)"],
     ["Устойчивость вещества", "основное состояние — дно: ниже излучать некуда", "держит зазор уровней больше m_ph: фотон не может унести порцию"],
-    ["Поляризации света", "две поперечные", "три: две поперечные и продольная; скрещённые поляроиды пропускают треть"]
+    ["Поляризации света", "две поперечные", "три: две поперечные и продольная; скрещённые поляроиды пропускают треть"],
+    ["Античастица", "отдельная ветвь: буст её не даёт", "частица, повёрнутая за 90°: кто частица, а кто античастица — зависит от наблюдателя"],
+    ["Спин", "SL(2, ℂ): буст не поворачивает спинор", "SU(2) × SU(2): поворот мировой линии на 360° меняет знак спинора"],
+    ["Условия в прошлом и будущем", "некорректны для волнового уравнения", "естественны: уравнение эллиптическое, резонансов конечное число"]
   ];
   function createAbout(ctx2) {
     const go2 = (id) => h("a", { href: "#m=" + id, onclick: (e) => {
@@ -214,10 +217,11 @@
         h("li", null, h("b", null, "Удары "), go2("collide"), " — законы сохранения как многоугольники: испускание разгоняет, распады наоборот, свет освобождает связанную пару, рассеяние, яма."),
         h("li", null, h("b", null, "Тяготение "), go2("gravity"), " — орбиты у массы (без горизонта, с отталкиванием близких пролётов), гравитационная радуга, ход часов у массы."),
         h("li", null, h("b", null, "Тепло "), go2("heat"), " — температура одной частицы и газа, контакт двух газов, свечение нагретого тела."),
-        h("li", null, h("b", null, "Космос "), go2("cosmos"), " — форма четырёхмерия (сфера, плоскость, гипербола), «начало времени» как полюс оси, пыль и настоящая особенность."),
+        h("li", null, h("b", null, "Космос "), go2("cosmos"), " — форма четырёхмерия, «начало времени» как полюс оси, пыль и особенность, рост комков, приливы и фокусировка у полюсов."),
         h("li", null, h("b", null, "Вещество "), go2("matter"), " — потенциал заряда, кристалл с резонансным шагом, квантовая лестница, которая запирает испускание."),
         h("li", null, h("b", null, "Поляризация "), go2("polar"), " — три моды света, поляроиды в трёх измерениях, поля E и B."),
-        h("li", null, h("b", null, "Две стрелы "), go2("arrows"), " — вещество с противоположными стрелами времени: когда они уживаются, а когда стирают друг друга."),
+        h("li", null, h("b", null, "Частицы "), go2("particles"), " — одна вершина «частица + фотон» в рассказах разных наблюдателей: испускание, поглощение, рождение пары, аннигиляция; спин и SO(4)."),
+        h("li", null, h("b", null, "Две стрелы "), go2("arrows"), " — вещество с противоположными стрелами времени (кольца Каца) и поле с условиями в прошлом и будущем."),
         h("li", null, h("b", null, "Загадки "), go2("riddles"), " — посчитать самому.")
       ),
       h("h3", null, "Единицы и условности"),
@@ -232,9 +236,9 @@
       h(
         "ul",
         null,
-        h("li", null, "Релятивистская квантовая механика Игана: рождение пар, спин, обращённые частицы как античастицы."),
-        h("li", null, "Вероятности квантовых переходов: в «Веществе» учтено только, какие переходы разрешены по энергии."),
-        h("li", null, "Неоднородная космология: возмущения, тяготение кристаллов, судьба вещества у полюсов четырёхсферы.")
+        h("li", null, "Амплитуды квантовой теории поля: в «Частицах» вершина показана по кинематике, без вероятностей процессов."),
+        h("li", null, "Нелинейное образование структур: комки в «Космосе» — сферическая модель до схлопывания."),
+        h("li", null, "Двувременные условия для газа с римановыми столкновениями: точно решаются только линейные модели (кольца Каца, поле).")
       ),
       h("h3", null, "Словарь"),
       h(
@@ -4251,7 +4255,7 @@ ${body}
       const r = (i + 1) * h2;
       d[i] = 1 / (m * h2 * h2) + l * (l + 1) / (2 * m * r * r) + wellU(D, r);
     }
-    return { d, off2: off * off };
+    return { d, off, off2: off * off, h: h2 };
   }
   function countBelow(T, x) {
     let c = 0, q = T.d[0] - x;
@@ -4271,52 +4275,6 @@ ${body}
     return (lo + hi) / 2;
   }
   var RMAX = (D, m) => CREST_X + 8 / Math.sqrt(Math.max(1e-3, 2 * m * 0.05 * D));
-  function levelsL(D, m, l, n = 360) {
-    const T = radial(D, m, l, n, RMAX(D, m)), top = WELL_TOP * D;
-    const c = countBelow(T, top), out = [];
-    for (let k = 0; k < c; k++) out.push(kth(T, k, -D - 1, top));
-    return out;
-  }
-  function spectrum(D, m, lMax = 80) {
-    const out = [];
-    for (let l = 0; l <= lMax; l++) {
-      const L = levelsL(D, m, l);
-      if (!L.length) break;
-      L.forEach((E, n) => out.push({ n, l, E }));
-    }
-    return out.sort((a, b) => a.E - b.E);
-  }
-  function upward(spec, s, D) {
-    const out = [];
-    for (const t of spec) if ((t.l === s.l + 1 || t.l === s.l - 1) && t.E > s.E && t.E - s.E <= 1) out.push({ ...t, gap: t.E - s.E });
-    return { to: out, free: WELL_TOP * D - s.E <= 1 };
-  }
-  function climb(spec, D, R, start = 0, maxSteps = 4e3) {
-    if (!spec.length) return { path: [], end: "unbound", photons: [] };
-    let s = spec[Math.min(start, spec.length - 1)];
-    const path = [s], photons = [];
-    for (let i = 0; i < maxSteps; i++) {
-      const u = upward(spec, s, D);
-      const nOpt = u.to.length + (u.free ? 1 : 0);
-      if (!nOpt) return { path, end: "stuck", photons };
-      const j = Math.floor(R() * nOpt);
-      if (j >= u.to.length) {
-        photons.push(WELL_TOP * D - s.E);
-        return { path, end: "free", photons };
-      }
-      s = u.to[j];
-      photons.push(s.gap);
-      path.push(s);
-    }
-    return { path, end: "stuck", photons };
-  }
-  function firstLeaky(spec, D) {
-    for (let i = 0; i < spec.length; i++) {
-      const u = upward(spec, spec[i], D);
-      if (u.to.length || u.free) return i;
-    }
-    return spec.length;
-  }
   function classify(D, m, n = 160) {
     const rmax = RMAX(D, m), top = WELL_TOP * D;
     const T0 = radial(D, m, 0, n, rmax);
@@ -4326,6 +4284,121 @@ ${body}
     const T1 = radial(D, m, 1, n, rmax);
     const c = countBelow(T1, Math.min(top, E0 + 1)) - countBelow(T1, E0);
     return c > 0 ? 1 : 2;
+  }
+  function eigvec(T, E) {
+    const n = T.d.length, off = T.off, sh = E + 1e-9 * Math.max(1, Math.abs(E));
+    let x = new Float64Array(n).fill(1), y = new Float64Array(n);
+    const c = new Float64Array(n), dd = new Float64Array(n);
+    for (let it = 0; it < 3; it++) {
+      let b = T.d[0] - sh;
+      if (Math.abs(b) < 1e-300) b = 1e-300;
+      c[0] = off / b;
+      dd[0] = x[0] / b;
+      for (let i = 1; i < n; i++) {
+        let bi = T.d[i] - sh - off * c[i - 1];
+        if (Math.abs(bi) < 1e-300) bi = 1e-300;
+        c[i] = off / bi;
+        dd[i] = (x[i] - off * dd[i - 1]) / bi;
+      }
+      y[n - 1] = dd[n - 1];
+      for (let i = n - 2; i >= 0; i--) y[i] = dd[i] - c[i] * y[i + 1];
+      let nr = 0;
+      for (let i = 0; i < n; i++) nr += y[i] * y[i];
+      nr = Math.sqrt(nr * T.h) || 1;
+      for (let i = 0; i < n; i++) x[i] = y[i] / nr;
+    }
+    return x;
+  }
+  function spectrumFull(D, m, lMax = 80, n = 640) {
+    const rmax = Math.max(RMAX(D, m), 24), top = WELL_TOP * D, out = [];
+    let h2 = 0;
+    for (let l = 0; l <= lMax; l++) {
+      const T = radial(D, m, l, n, rmax);
+      h2 = T.h;
+      const cb = countBelow(T, top), cc = countBelow(T, top + 1);
+      if (!cb) break;
+      for (let k = 0; k < cc; k++) {
+        const E = kth(T, k, -D - 1, top + 1);
+        out.push({ n: k, l, E, free: k >= cb, u: eigvec(T, E) });
+      }
+    }
+    out.sort((a, b) => a.E - b.E);
+    return { states: out, h: h2, top, D, m };
+  }
+  var photonFactor = (eps) => eps <= 0 || eps > 1 ? 0 : Math.sqrt(1 - eps * eps) * (2 * eps * eps + 1) / 3;
+  var angular = (l, l2) => l2 === l + 1 ? (l + 1) / (2 * l + 1) : l / (2 * l + 1);
+  function radialDipole(a, b, h2) {
+    let s = 0;
+    const ua = a.u, ub = b.u;
+    for (let i = 0; i < ua.length; i++) s += ua[i] * ub[i] * (i + 1) * h2;
+    return s * h2;
+  }
+  function transitionRates(full) {
+    const S2 = full.states, out = /* @__PURE__ */ new Map();
+    for (let i = 0; i < S2.length; i++) {
+      const a = S2[i];
+      if (a.free) continue;
+      const list = [];
+      for (let j = i + 1; j < S2.length; j++) {
+        const b = S2[j], eps = b.E - a.E;
+        if (eps > 1) break;
+        if (eps <= 0 || b.l !== a.l + 1 && b.l !== a.l - 1) continue;
+        const d = radialDipole(a, b, full.h), g2 = d * d * angular(a.l, b.l) * photonFactor(eps);
+        if (g2 > 0) list.push({ j, rate: g2, eps });
+      }
+      out.set(i, list);
+    }
+    return out;
+  }
+  function escapeStats(full, rates) {
+    const S2 = full.states, P = new Float64Array(S2.length), Nph = new Float64Array(S2.length), tot = new Float64Array(S2.length);
+    for (let i = S2.length - 1; i >= 0; i--) {
+      if (S2[i].free) {
+        P[i] = 1;
+        continue;
+      }
+      const list = rates.get(i) || [];
+      let G = 0;
+      for (const t of list) G += t.rate;
+      tot[i] = G;
+      if (G <= 0) {
+        P[i] = 0;
+        continue;
+      }
+      let p = 0, nn = 0;
+      for (const t of list) {
+        p += t.rate / G * P[t.j];
+        nn += t.rate / G * (1 + Nph[t.j]);
+      }
+      P[i] = p;
+      Nph[i] = nn;
+    }
+    return { P, Nph, total: tot };
+  }
+  function climbWeighted(full, rates, R, start = 0) {
+    const S2 = full.states;
+    let i = Math.min(start, S2.length - 1);
+    while (i > 0 && S2[i].free) i--;
+    const path = [i], photons = [];
+    for (let k = 0; k < 4e3; k++) {
+      const list = rates.get(i) || [];
+      let G = 0;
+      for (const t of list) G += t.rate;
+      if (G <= 0) return { path, end: "stuck", photons };
+      let r = R() * G, pick = list[list.length - 1];
+      for (const t of list) {
+        r -= t.rate;
+        if (r <= 0) {
+          pick = t;
+          break;
+        }
+      }
+      photons.push(pick.eps);
+      i = pick.j;
+      path.push(i);
+      if (S2[i].free) return { path, end: "free", photons };
+    }
+    return { path, end: "stuck", photons };
   }
 
   // src/core/arrows.js
@@ -4412,6 +4485,72 @@ ${body}
   }
   var kacWhite = (mu, t) => (1 + Math.pow(1 - 2 * mu, t)) / 2;
   var expectedConflicts = (g2, T) => 0.25 * (1 - Math.pow(1 - 2 * g2, T));
+
+  // src/core/bvp.js
+  function modeLaw(sigma, k, T) {
+    const q = sigma > 0 ? 1 - k * k : -(k * k + 1);
+    if (q > 1e-12) {
+      const nu = Math.sqrt(q), d = Math.sin(nu * T);
+      return { kind: "osc", nu, div: d, f: (s) => Math.sin(nu * s) / d, amp: 1 / Math.abs(d) };
+    }
+    if (q < -1e-12) {
+      const ka = Math.sqrt(-q), d = Math.sinh(ka * T);
+      return { kind: "exp", nu: ka, div: d, f: (s) => ka * T > 700 ? Math.exp(ka * (s - T)) : Math.sinh(ka * s) / d, amp: 1 };
+    }
+    return { kind: "lin", nu: 0, div: T, f: (s) => s / T, amp: 1 };
+  }
+  function modeLawOurs(k, T) {
+    const nu = Math.sqrt(k * k + 1), d = Math.sin(nu * T);
+    return { kind: "osc", nu, div: d, f: (s) => Math.sin(nu * s) / d, amp: 1 / Math.abs(d) };
+  }
+  var law = (sigma, k, T) => sigma > 0 ? modeLaw(1, k, T) : modeLawOurs(k, T);
+  function solve2(sigma, a0, aT, L, T, nt) {
+    const N2 = a0.length;
+    const r0 = Float64Array.from(a0), i0 = new Float64Array(N2), rT = Float64Array.from(aT), iT = new Float64Array(N2);
+    fft1(r0, i0, false);
+    fft1(rT, iT, false);
+    const laws = [];
+    for (let j = 0; j < N2; j++) {
+      const n = j < N2 / 2 ? j : j - N2;
+      laws.push(law(sigma, 2 * Math.PI * n / L, T));
+    }
+    const rows = [], re = new Float64Array(N2), im = new Float64Array(N2);
+    for (let it = 0; it <= nt; it++) {
+      const t = T * it / nt;
+      for (let j = 0; j < N2; j++) {
+        const a = laws[j].f(T - t), b = laws[j].f(t);
+        re[j] = r0[j] * a + rT[j] * b;
+        im[j] = i0[j] * a + iT[j] * b;
+      }
+      fft1(re, im, true);
+      rows.push(Float64Array.from(re));
+    }
+    let ampMax = 0;
+    for (const l of laws) ampMax = Math.max(ampMax, l.amp);
+    return { rows, laws, ampMax };
+  }
+  function packet(N2, L, x0, w, k0, amp = 1) {
+    const out = new Float64Array(N2);
+    for (let i = 0; i < N2; i++) {
+      let d = i * L / N2 - x0;
+      d -= L * Math.round(d / L);
+      out[i] = amp * Math.exp(-d * d / (2 * w * w)) * Math.cos(k0 * d);
+    }
+    return out;
+  }
+  function noise(N2, R, amp = 1) {
+    const out = new Float64Array(N2);
+    for (let i = 0; i < N2; i++) out[i] = amp * (2 * R() - 1);
+    return out;
+  }
+  function maxAmp(sigma, N2, L, T) {
+    let m = 0;
+    for (let j = 0; j <= N2 / 2; j++) {
+      const k = 2 * Math.PI * j / L;
+      m = Math.max(m, (sigma > 0 ? modeLaw(1, k, T) : modeLawOurs(k, T)).amp);
+    }
+    return m;
+  }
 
   // src/ui/modes/riddles.js
   var r2 = (x) => Math.round(x * 100) / 100;
@@ -4642,6 +4781,38 @@ ${body}
         ans: w,
         tol: 0.02,
         how: `За такт шар перекрашивается с вероятностью μ; после t тактов белых в среднем ½(1 + (1 − 2μ)^t) = ½(1 + ${fmt(Math.pow(1 - 2 * mu, t), 4)}) = ${fmt(w, 4)}. Порядок забывается за ~1/(2μ) тактов — в любую сторону времени.`
+      });
+    }
+    {
+      const M2 = pick(0.8, 2.4), mmin = M2 / 2;
+      list.push({
+        id: "pair",
+        mode: "Частицы",
+        q: `Фотон массы M = ${fmt(M2, 2)} (в единицах m_ph) в ортогональном мире превращается в пару заряженных частиц одной массы m. При какой наименьшей m это возможно?`,
+        ans: mmin,
+        tol: 0.02,
+        how: `Четырёхвекторы k = p_out − p_in образуют евклидов треугольник со сторонами m, m, M: нужно M ≤ 2m, m ≥ M/2 = ${fmt(mmin, 3)}. У нас наоборот: пара из одного массивного фотона рождается при M ≥ 2m — продукты должны быть легче.`
+      });
+    }
+    {
+      list.push({
+        id: "spinor",
+        mode: "Частицы",
+        q: "Мировую линию частицы поворачивают в плоскости (t, x): она разгоняется до бесконечной скорости, обращается и возвращается. На какой наименьший угол (в градусах) надо повернуть, чтобы спинор частицы вернулся к себе без смены знака?",
+        ans: 720,
+        tol: 1e-3,
+        how: "Поворот на α в (t, x) поворачивает левый и правый спиноры на ±α/2. При α = 360° вектор возвращается, а спинор умножается на e^{iπ} = −1. Без смены знака — только при 720°. У нас «смена скорости» — буст, его не довести до полного круга."
+      });
+    }
+    {
+      const kk = Math.round(pick(1, 9)) * 2 * Math.PI / 64, nu = Math.sqrt(1 - kk * kk), n = Math.round(pick(1, 4)), Tn = n * Math.PI / nu;
+      list.push({
+        id: "resonance",
+        mode: "Две стрелы",
+        q: `Поле ортогонального мира задано в моменты 0 и T. Гармоника с k = ${fmt(kk, 4)}·ω_m колеблется. При какой длине истории T (ближайшей к ${fmt(Tn * 1.03, 2)}) условия в прошлом и будущем для неё противоречат друг другу?`,
+        ans: Tn,
+        tol: 0.01,
+        how: `Решение гармоники делится на sin(νT), ν = √(ω²ₘ − k²) = ${fmt(nu, 4)}. Резонанс при νT = nπ: T = ${n}π/${fmt(nu, 4)} = ${fmt(Tn, 3)}. Гармоники с k > ω_m резонансов не имеют — они затухают от концов внутрь (${modeLaw(1, 2, 5).kind === "exp" ? "sh" : ""}).`
       });
     }
     return list;
@@ -5722,9 +5893,54 @@ ${body}
     const s = (p.lam || 0) - (p.rh || 0);
     return s > 0 ? 1 / Math.sqrt(s) : Infinity;
   }
+  function growth(sigma, p, opts = {}) {
+    const tauMax = opts.tauMax || 14, aCap = opts.aCap || 6, mu = p.mu || 0;
+    const acc = (a2) => dF(sigma, p, a2) / 2;
+    let a = 1e-3, v = Math.sqrt(rhs(sigma, p, a)), tau = Math.pow(a, 1.5) / (1.5 * Math.sqrt(2 * mu));
+    let d = a, dv = v;
+    const pts = [[tau, a, d]];
+    const f2 = (y) => {
+      const [A, V, Dd, DV] = y;
+      return [V, acc(A), DV, -2 * V / A * DV + 3 * mu / (A * A * A) * Dd];
+    };
+    let end = "time";
+    for (let i = 0; i < 4e4 && tau < tauMax; i++) {
+      const dt = Math.min(5e-3, 0.01 * a / (Math.abs(v) + 1e-9));
+      const y = [a, v, d, dv];
+      const k1 = f2(y), k2 = f2(y.map((q, j) => q + 0.5 * dt * k1[j])), k3 = f2(y.map((q, j) => q + 0.5 * dt * k2[j])), k4 = f2(y.map((q, j) => q + dt * k3[j]));
+      [a, v, d, dv] = y.map((q, j) => q + dt / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]));
+      tau += dt;
+      if (!(a > 2e-3) && v < 0) {
+        end = "crunch";
+        break;
+      }
+      if (a > aCap) {
+        end = "open";
+        break;
+      }
+      pts.push([tau, a, d]);
+    }
+    return { pts, end };
+  }
+  function topHat(sigma, p, deltaI, aI = 0.02) {
+    const mu = p.mu || 0, muL = mu * (1 + deltaI);
+    const v2 = rhs(sigma, p, aI);
+    const kL = sigma > 0 ? v2 - 2 * muL / aI + (p.lam || 0) * aI * aI : -(v2 - 2 * muL / aI - (p.lam || 0) * aI * aI);
+    const pl = { k: kL, mu: muL, lam: p.lam || 0, rh: 0 };
+    const lump = history2(sigma, pl, { tauMax: 60, aCap: 60 });
+    const bg = history2(sigma, { ...p, rh: 0 }, { tauMax: 60, aCap: 60 });
+    const tEnd = (h2) => h2.end === "crunch" ? h2.pts[h2.pts.length - 1][0] : Infinity;
+    return { lump: lump.pts, bg: bg.pts, tLump: tEnd(lump), tBg: tEnd(bg), kL };
+  }
+  function tides(p, a) {
+    const F = rhs(1, p, a), app = dF(1, p, a) / 2;
+    return { Kt: -app / a, Ks: (p.k - F) / (a * a) };
+  }
+  var tideAt = (t, theta) => Math.cos(theta) ** 2 * t.Kt + Math.sin(theta) ** 2 * t.Ks;
 
   // src/ui/modes/cosmos.js
-  var DEF10 = { sub: "shape", k: 1, mu: 0.3, lam: 0.25, rh: 0, pole: 0 };
+  var DEF10 = { sub: "shape", k: 1, mu: 0.3, lam: 0.25, rh: 0, pole: 0, d0: 0.5, when: 0.15 };
+  var SUBS = ["shape", "dust", "growth", "tides"];
   var SHAPE = { S4: "четырёхсфера S⁴", R4: "плоское четырёхмерие R⁴", H4: "гиперболическое четырёхмерие H⁴" };
   function createCosmos(ctx2) {
     const L = instrument("cosmos");
@@ -5739,7 +5955,7 @@ ${body}
       redraw();
       ctx2.onState();
     };
-    const subSeg = seg([["shape", "форма и ось времени"], ["dust", "пыль и Большой взрыв"]], st.sub, (v) => {
+    const subSeg = seg([["shape", "форма и ось времени"], ["dust", "пыль и Большой взрыв"], ["growth", "рост комков"], ["tides", "приливы и полюса"]], st.sub, (v) => {
       st.sub = v;
       sync();
       changed();
@@ -5761,6 +5977,14 @@ ${body}
         st.mu = v;
         changed();
       } }),
+      d0: slider({ label: "Начальный контраст комка δ₀ (линейно при a = 1)", min: 0.02, max: 3, step: 0.01, value: st.d0, show: (v) => fmt(v, 2), onInput: (v) => {
+        st.d0 = v;
+        changed();
+      } }),
+      when: slider({ label: "Момент истории (доля пути)", min: 0.02, max: 0.98, step: 0.01, value: st.when, show: (v) => fmt(v * 100, 0) + " %", onInput: (v) => {
+        st.when = v;
+        changed();
+      } }),
       pole: slider({ label: "Где выбран «полюс» — ось времени", min: -90, max: 90, step: 1, value: st.pole, show: (v) => fmt(v, 0) + "°", onInput: (v) => {
         st.pole = v;
         changed();
@@ -5772,7 +5996,10 @@ ${body}
       ["Вещество гасит λ: плоско", { sub: "shape", lam: 0.25, rh: 0.25 }],
       ["Гиперболический мир", { sub: "shape", lam: 0, rh: 0.2 }],
       ["Пыль: взрыв и сжатие", { sub: "dust", k: 1, mu: 0.3, lam: 0.25 }],
-      ["Пыль без λ: вечный разлёт", { sub: "dust", k: 1, mu: 0.3, lam: 0 }]
+      ["Пыль без λ: вечный разлёт", { sub: "dust", k: 1, mu: 0.3, lam: 0 }],
+      ["Комки в мире с пылью", { sub: "growth", k: 1, mu: 0.3, lam: 0.25, d0: 0.5 }],
+      ["Приливы: пыль и λ", { sub: "tides", k: 1, mu: 0.3, lam: 0.25, when: 0.15 }],
+      ["Приливы в четырёхсфере", { sub: "tides", k: 1, mu: 0, lam: 0.25, when: 0.5 }]
     ];
     for (const [t, p] of PRE) presetBox.append(h("button", { onclick: () => {
       st = { ...st, ...p };
@@ -5789,6 +6016,8 @@ ${body}
       sl.lam,
       sl.rh,
       sl.mu,
+      sl.d0,
+      sl.when,
       sl.pole
     );
     function pushControls() {
@@ -5797,6 +6026,7 @@ ${body}
       for (const k of Object.keys(sl)) sl[k].set(st[k]);
     }
     const params = () => st.sub === "shape" ? { k: 1, mu: 0, lam: st.lam, rh: st.rh } : { k: st.k, mu: st.mu, lam: st.lam, rh: 0 };
+    const needDust = () => st.sub === "growth" && !(st.mu > 0);
     function sync() {
       subSeg.set(st.sub);
       const shape = st.sub === "shape";
@@ -5804,6 +6034,16 @@ ${body}
       sl.mu.hidden = shape;
       sl.rh.hidden = !shape;
       sl.pole.hidden = !shape;
+      sl.d0.hidden = st.sub !== "growth";
+      sl.when.hidden = st.sub !== "tides";
+      if (st.sub === "growth") {
+        L.note.textContent = "Вверху — линейный рост малого контраста плотности δ (логарифмически) на фоне a(τ): золото — у них, серебро — у нас. Внизу — сферический комок с начальным контрастом δ₀: его радиус R(τ) (сплошная) и размер мира a(τ) (пунктир). Комок схлопывается раньше мира — так рождается структура.";
+        return;
+      }
+      if (st.sub === "tides") {
+        L.note.textContent = "Приливная кривизна K для частицы, летящей под углом θ к пыли: K > 0 — соседи сближаются (фокусировка), K < 0 — расходятся. Слева — K(θ) в выбранный момент, справа — K для покоящихся (θ = 0) и бесконечно быстрых (θ = 90°) частиц по всей истории мира у них.";
+        return;
+      }
       L.note.textContent = shape ? "Без выстроенной пыли. Золото — график a(τ) и его зеркало; для четырёхсферы это большой круг, и «начало времени» — просто полюс выбранной оси. Поверните ось ползунком: сечения «пространство в момент τ» поворачиваются вместе с ней. Серебро — наш мир при тех же числах." : "Пыль — вещество, мировые линии которого смотрят в одну сторону. Тогда ось времени выделена, и у a = 0 плотность бесконечна: настоящая особенность. Золото — у них, серебро — у нас при тех же k, μ, λ.";
     }
     function draw() {
@@ -5814,6 +6054,18 @@ ${body}
       const isSphere = st.sub === "shape" && vacuumShape(p) === "S4";
       if (isSphere) {
         drawSphere(g2, T, W, H, p);
+        return;
+      }
+      if (st.sub === "growth") {
+        if (needDust()) {
+          label(g2, T, "Для комков нужна пыль: поставьте μ > 0.", 30, 40, T.warn);
+          return;
+        }
+        drawGrowth(g2, T, W, H, p);
+        return;
+      }
+      if (st.sub === "tides") {
+        drawTides(g2, T, W, H, p);
         return;
       }
       const ho = history2(1, p, { tauMax: 14, aCap: 6 }), hu = history2(-1, p, { tauMax: 14, aCap: 6 });
@@ -5932,6 +6184,125 @@ ${body}
       label(g2, T, "Серые линии — «пространство в момент τ»; чёрточки — мировые линии изотропного вещества.", 20, 42);
       label(g2, T, "τ — длина дуги от полюса: a = R·sin(τ/R); от полюса до полюса πR = " + fmt(Math.PI * R, 3) + ".", 20, 60);
     }
+    function drawGrowth(g2, T, W, H, p) {
+      const go2 = growth(1, p, { tauMax: 14, aCap: 8 }), gu = growth(-1, p, { tauMax: 14, aCap: 8 });
+      let tmax = 1;
+      for (const q of go2.pts) tmax = Math.max(tmax, q[0]);
+      for (const q of gu.pts) tmax = Math.max(tmax, q[0]);
+      tmax = Math.min(14, tmax * 1.05);
+      const top = { x: 70, y: 34, w: W - 100, h: (H - 120) * 0.45 };
+      const { X, Y } = frame(
+        g2,
+        T,
+        top,
+        [0, tmax],
+        [1e-3, 1e4],
+        "τ",
+        "линейный контраст δ (растущая мода, δ = a у начала)",
+        [[0, "0"], [tmax, fmt(tmax, 1)]],
+        [[1e-3, "0,001"], [1, "1"], [1e4, "10⁴"]],
+        { y: true }
+      );
+      const clipY = (v) => Y(Math.min(1e4, Math.max(1e-3, v)));
+      curve(g2, gu.pts.map((q) => [X(q[0]), clipY(q[2])]), T.ours, 1.8);
+      curve(g2, go2.pts.map((q) => [X(q[0]), clipY(q[2])]), T.ortho, 2.4);
+      g2.strokeStyle = T.accent;
+      g2.setLineDash([3, 4]);
+      g2.beginPath();
+      g2.moveTo(top.x, Y(1));
+      g2.lineTo(top.x + top.w, Y(1));
+      g2.stroke();
+      g2.setLineDash([]);
+      label(g2, T, "δ = 1: линейная теория кончается", top.x + 6, Y(1) - 5, T.accent);
+      const th = { o: topHat(1, p, st.d0 * 0.02), u: topHat(-1, p, st.d0 * 0.02) };
+      const bot = { x: 70, y: top.y + top.h + 60, w: W - 100, h: (H - 120) * 0.45 };
+      let am = 0.5;
+      for (const q of th.o.bg) if (q[0] <= tmax) am = Math.max(am, q[1]);
+      for (const q of th.u.bg) if (q[0] <= tmax) am = Math.max(am, q[1]);
+      am = Math.min(8, am * 1.1);
+      const fr = frame(g2, T, bot, [0, tmax], [0, am], "τ", "размер: комок R (сплошная) и мир a (пунктир); радиус комка в тех же единицах", [[0, "0"], [tmax, fmt(tmax, 1)]], [[0, "0"], [am, fmt(am, 1)]]);
+      const cut = (pts) => pts.filter((q) => q[0] <= tmax).map((q) => [fr.X(q[0]), fr.Y(Math.min(am, q[1]))]);
+      curve(g2, cut(th.u.bg), T.ours, 1.4, [5, 4]);
+      curve(g2, cut(th.o.bg), T.ortho, 1.4, [5, 4]);
+      curve(g2, cut(th.u.lump), T.ours, 2);
+      curve(g2, cut(th.o.lump), T.ortho, 2.4);
+      for (const [t, col] of [[th.o.tLump, T.ortho], [th.u.tLump, T.ours]]) if (isFinite(t) && t <= tmax) {
+        g2.fillStyle = col;
+        g2.beginPath();
+        g2.arc(fr.X(t), fr.Y(0), 5, 0, 2 * Math.PI);
+        g2.fill();
+      }
+    }
+    function tideSeries(p) {
+      const h2 = history2(1, p, { tauMax: 14, aCap: 6 }), out = [];
+      for (const [t, a] of h2.pts) if (a > 0.15) {
+        const k = tides(p, a);
+        out.push([t, k.Kt, k.Ks, a]);
+      }
+      return { h: h2, out };
+    }
+    function drawTides(g2, T, W, H, p) {
+      const { h: h2, out } = tideSeries(p);
+      if (!out.length) {
+        label(g2, T, "У них такой мир не существует при этих числах.", 30, 40, T.warn);
+        return;
+      }
+      const pick = out[Math.min(out.length - 1, Math.floor(st.when * out.length))];
+      const t = { Kt: pick[1], Ks: pick[2] };
+      const mags = out.map((q) => Math.max(Math.abs(q[1]), Math.abs(q[2]))).sort((x, y) => x - y);
+      const km = Math.max(0.3, 3 * mags[Math.floor(mags.length / 2)]);
+      const kl = Math.max(0.05, 1.6 * Math.max(Math.abs(t.Kt), Math.abs(t.Ks)));
+      const left = { x: 70, y: 40, w: (W - 140) * 0.42, h: H - 110 };
+      const { X, Y } = frame(
+        g2,
+        T,
+        left,
+        [0, 90],
+        [-kl, kl],
+        "угол θ к пыли (90° — бесконечная скорость)",
+        "K(θ) в момент τ = " + fmt(pick[0], 2) + ", a = " + fmt(pick[3], 2),
+        [[0, "0°"], [45, "45°"], [90, "90°"]],
+        [[-kl, fmt(-kl, 2)], [0, "0"], [kl, fmt(kl, 2)]]
+      );
+      g2.strokeStyle = T.axis;
+      g2.beginPath();
+      g2.moveTo(left.x, Y(0));
+      g2.lineTo(left.x + left.w, Y(0));
+      g2.stroke();
+      const pts = [];
+      for (let i = 0; i <= 90; i++) pts.push([X(i), Y(tideAt(t, i * Math.PI / 180))]);
+      curve(g2, pts, T.ortho, 2.4);
+      if (t.Kt * t.Ks < 0) {
+        const th = Math.atan(Math.sqrt(-t.Kt / t.Ks)) * 180 / Math.PI;
+        g2.fillStyle = T.accent;
+        g2.beginPath();
+        g2.arc(X(th), Y(0), 5, 0, 2 * Math.PI);
+        g2.fill();
+        label(g2, T, "прилива нет: v = " + fmt(Math.tan(th * Math.PI / 180), 2), X(th) + 8, Y(0) - 8, T.accent);
+      }
+      label(g2, T, "сжимает", left.x + 6, Y(kl) + 16, T.ok);
+      label(g2, T, "растягивает", left.x + 6, Y(-kl) - 6, T.warn);
+      const right = { x: left.x + left.w + 70, y: 40, w: (W - 140) * 0.5, h: H - 110 };
+      let tm = 0;
+      for (const q of h2.pts) tm = Math.max(tm, q[0]);
+      const fr = frame(g2, T, right, [0, tm], [-km, km], "τ", "K по истории мира", [[0, "0"], [tm, fmt(tm, 1)]], [[-km, fmt(-km, 2)], [0, "0"], [km, fmt(km, 2)]]);
+      g2.strokeStyle = T.axis;
+      g2.beginPath();
+      g2.moveTo(right.x, fr.Y(0));
+      g2.lineTo(right.x + right.w, fr.Y(0));
+      g2.stroke();
+      curve(g2, out.map((q) => [fr.X(q[0]), fr.Y(Math.max(-km, Math.min(km, q[1])))]), T.ortho, 2.2);
+      curve(g2, out.map((q) => [fr.X(q[0]), fr.Y(Math.max(-km, Math.min(km, q[2])))]), T.ok, 2.2, [6, 4]);
+      g2.strokeStyle = T.accent;
+      g2.setLineDash([3, 4]);
+      g2.beginPath();
+      g2.moveTo(fr.X(pick[0]), right.y);
+      g2.lineTo(fr.X(pick[0]), right.y + right.h);
+      g2.stroke();
+      g2.setLineDash([]);
+      label(g2, T, "θ = 0 (с пылью)", right.x + 6, right.y + 16, T.ortho);
+      label(g2, T, "θ = 90° (бесконечно быстрые)", right.x + 6, right.y + 32, T.ok);
+    }
     function mulberry(a) {
       return () => {
         a |= 0;
@@ -5964,6 +6335,49 @@ ${body}
             sh === "S4" ? h("p", null, "Четырёхсфера получается только при достаточно большой положительной Λ (у Игана это большая отрицательная энергия вакуума). Мир конечен во всех четырёх направлениях: у него нет ни края, ни первого мгновения.") : null
           )
         );
+      } else if (st.sub === "growth") {
+        if (needDust()) kids.push(h("p", null, "Для комков нужна пыль: поставьте μ > 0."));
+        else {
+          const th = { o: topHat(1, p, st.d0 * 0.02), u: topHat(-1, p, st.d0 * 0.02) };
+          const tt = (x) => isFinite(x) ? fmt(x, 3) : "не сжимается";
+          kids.push(
+            facts([
+              ["комок у них схлопывается при τ", tt(th.o.tLump), "ortho"],
+              ["мир у них сжимается при τ", tt(th.o.tBg)],
+              ["комок у нас", tt(th.u.tLump)],
+              ["мир у нас", tt(th.u.tBg)]
+            ]),
+            h("div", { class: "formula" }, "δ″ + 2(a′/a)δ′ − 4πρ·δ = 0,  4πρ = 3μ/a³\nкомок: R″ = −μ(1+δᵢ)/R² − λR  (у нас + λR)"),
+            h(
+              "div",
+              { class: "explain" },
+              h("p", null, "В медленном пределе тяготение у Игана ньютоново, поэтому уравнение роста малых комков то же, что у нас. Разница — в фоне: у них λ при положительном знаке тормозит расширение, у нас ускоряет. Где у нас Λ замораживает рост структур, у них мир с пылью сам поворачивает к сжатию, и комки продолжают расти до конца."),
+              h("p", null, "Сферический комок живёт как отдельный маленький мир с той же начальной скоростью расширения, но с большей плотностью. Он раньше доходит до наибольшего размера и раньше схлопывается — это и есть рождение структуры. Схлопывание здесь условно: в настоящем веществе комок остановится, превратив падение в движение частиц.")
+            )
+          );
+        }
+      } else if (st.sub === "tides") {
+        const { out } = tideSeries(p);
+        if (out.length) {
+          const pick = out[Math.min(out.length - 1, Math.floor(st.when * out.length))], t = { Kt: pick[1], Ks: pick[2] };
+          const R = sphereRadius(p), pure = !(st.mu > 0) && vacuumShape(p) === "S4";
+          kids.push(
+            facts([
+              ["момент", "τ = " + fmt(pick[0], 3) + ", a = " + fmt(pick[3], 3)],
+              ["K для покоящихся (с пылью)", fmt(t.Kt, 4), "ortho"],
+              ["K для бесконечно быстрых", fmt(t.Ks, 4), "ok"],
+              t.Kt * t.Ks < 0 ? ["без прилива летит частица со скоростью", fmt(Math.sqrt(-t.Kt / t.Ks), 3)] : null,
+              pure ? ["параллельный поток сходится в точку через", "πR/2 = " + fmt(Math.PI * R / 2, 3)] : null
+            ]),
+            h("div", { class: "formula" }, "J″ = −K(θ)·J,  K(θ) = cos²θ·K_вр + sin²θ·K_пр\nK_вр = −a″/a = μ/a³ + λ\nK_пр = (k − a′²)/a² = λ − 2μ/a³"),
+            h(
+              "div",
+              { class: "explain" },
+              h("p", null, "Иган описывает это так: в мире с пылью и космологической постоянной кривизна положительна в направлении времени и отрицательна в трёх других. Свободно падающие частицы, летящие вместе с пылью, сжимаются, а летящие с бесконечной скоростью относительно неё — расходятся. Между ними есть скорость, при которой прилива нет."),
+              h("p", null, pure ? "В пустой четырёхсфере кривизна одна во всех плоскостях. Любой параллельный поток частиц сходится в точку через четверть большого круга, а все пути, вышедшие из полюса, снова встречаются на противоположном. Так выглядит судьба вещества у полюсов: оно не исчезает в особенности, а фокусируется и проходит само сквозь себя." : "Приливы отвечают на вопрос о «полюсах» мира с пылью: у a → 0 кривизна вдоль пыли растёт как μ/a³ — это особенность, и поток пыли сходится в неё. Быстрые относительно пыли частицы, наоборот, разносит: для них «конец мира» выглядит иначе.")
+            )
+          );
+        }
       } else {
         const A = aMax(1, p), life = lifetime(1, p), Au = aMax(-1, p);
         kids.push(
@@ -6006,7 +6420,7 @@ ${body}
       getState: () => ({ ...st }),
       setState(s) {
         st = merge(DEF10, s);
-        if (!["shape", "dust"].includes(st.sub)) st.sub = "shape";
+        if (!SUBS.includes(st.sub)) st.sub = "shape";
         if (![1, 0, -1].includes(st.k)) st.k = 1;
         pushControls();
       },
@@ -6054,7 +6468,7 @@ ${body}
         scanCache = null;
         changed();
       } }),
-      lD: slider({ label: "Глубина ямы D (в m_ph = ħω_m)", min: -0.3, max: 3.3, step: 0.01, value: st.lD, show: (u) => fmt(Math.pow(10, u), 3), onInput: (v) => {
+      lD: slider({ label: "Глубина ямы D (в m_ph = ħω_m)", min: -0.3, max: 3, step: 0.01, value: st.lD, show: (u) => fmt(Math.pow(10, u), 3), onInput: (v) => {
         st.lD = v;
         specCache = climbCache = null;
         changed();
@@ -6113,19 +6527,25 @@ ${body}
       presetBox.hidden = st.sub === "pot";
       L.note.textContent = {
         pot: "Вверху — энергия двух одноимённых зарядов: у нас отталкивание 1/r, у них −cos(ω_m r)/r — вблизи притяжение, дальше чередуются гребни и впадины через λ_min. Внизу — глубина ямы в центре кластера решётки A3 (как уложены апельсины) радиуса R в зависимости от расстояния между соседями.",
-        levels: "Уровни частицы в яме U = −D·sin(x)/x: по горизонтали — момент l, по вертикали — энергия. Стрелки — испускания: каждое поднимает частицу на ε ≤ m_ph (у них переходы при испускании идут вверх). Скобка — окно, куда может попасть следующий переход.",
+        levels: "Уровни частицы в яме U = −D·sin(x)/x: по горизонтали — момент l, по вертикали — энергия; цвет — вероятность вылета. Стрелки — один путь испусканий, выбранный по скоростям переходов: каждое испускание поднимает частицу на ε ≤ m_ph. Скобка — окно, куда может попасть следующий переход.",
         map: "Что происходит с основным состоянием при разных массе частицы m и глубине ямы D. Пунктир — ħω = m_ph для гармонической ямы (D = 3m): выше и левее основное состояние уже не может излучить."
       }[st.sub];
     }
-    function spec() {
+    function full() {
       if (!specCache) {
-        specCache = spectrum(D(), m());
-        sl.ex.querySelector("input").max = String(Math.max(0, specCache.length - 1));
+        const f2 = spectrumFull(D(), m()), R = transitionRates(f2), e = escapeStats(f2, R);
+        const bound = f2.states.filter((q) => !q.free).length;
+        specCache = { f: f2, R, e, bound };
+        sl.ex.querySelector("input").max = String(Math.max(0, bound - 1));
       }
       return specCache;
     }
+    const startIndex = () => Math.min(st.ex, Math.max(0, full().bound - 1));
     function getClimb() {
-      if (!climbCache) climbCache = climb(spec(), D(), rng(st.seed * 7919 + 13), Math.min(st.ex, Math.max(0, spec().length - 1)));
+      if (!climbCache) {
+        const F = full();
+        climbCache = climbWeighted(F.f, F.R, rng(st.seed * 7919 + 13), startIndex());
+      }
       return climbCache;
     }
     function draw() {
@@ -6187,17 +6607,16 @@ ${body}
       curve(g2, scanCache.pts.map(([d, v]) => [fr.X(d), fr.Y(v)]), T.ortho, 2.2);
     }
     function drawLevels(g2, T, W, H) {
-      const sp = spec(), Dv = D(), top = WELL_TOP * Dv;
-      if (!sp.length) {
+      const F = full(), Dv = D(), top = WELL_TOP * Dv, ST = F.f.states;
+      if (!F.bound) {
         label(g2, T, "В такой яме нет ни одного связанного уровня: частица не удерживается вовсе.", 30, 40, T.warn);
         return;
       }
       const cl = getClimb();
-      let lMax = 0;
-      for (const s of sp) lMax = Math.max(lMax, s.l);
-      lMax = Math.max(4, lMax);
-      let eLo = sp[0].E, eHi = top;
-      const box = { x: 70, y: 30, w: W - 140, h: H - 80 };
+      let lMax = 4;
+      for (const q of ST) if (!q.free) lMax = Math.max(lMax, q.l);
+      const eLo = ST[0].E, eHi = top;
+      const box = { x: 70, y: 30, w: W - 160, h: H - 80 };
       const { X, Y } = frame(
         g2,
         T,
@@ -6209,7 +6628,6 @@ ${body}
         [[0, "0"], [Math.round(lMax / 2), String(Math.round(lMax / 2))], [lMax, String(lMax)]],
         [[eLo, fmt(eLo, 1)], [top, fmt(top, 1)]]
       );
-      label(g2, T, "гребень ямы", box.x + 6, Y(top) - 6, T.warn);
       g2.strokeStyle = T.warn;
       g2.setLineDash([5, 4]);
       g2.beginPath();
@@ -6217,44 +6635,53 @@ ${body}
       g2.lineTo(box.x + box.w, Y(top));
       g2.stroke();
       g2.setLineDash([]);
+      label(g2, T, "гребень ямы", box.x + 6, Y(top) - 6, T.warn);
       const tw = Math.max(2, Math.min(14, box.w / (lMax + 1) * 0.7));
-      g2.strokeStyle = T.ink;
-      g2.globalAlpha = 0.55;
-      g2.lineWidth = 1.2;
-      for (const s of sp) {
+      for (let i = 0; i < ST.length; i++) {
+        const q = ST[i];
+        if (q.free || q.l > lMax) continue;
+        const P2 = F.e.P[i];
+        g2.strokeStyle = P2 < 0.01 ? T.ok : P2 > 0.99 ? T.warn : T.accent;
+        g2.globalAlpha = P2 < 0.01 ? 0.55 : 0.95;
+        g2.lineWidth = P2 < 0.01 ? 1.2 : 2;
         g2.beginPath();
-        g2.moveTo(X(s.l) - tw / 2, Y(s.E));
-        g2.lineTo(X(s.l) + tw / 2, Y(s.E));
+        g2.moveTo(X(q.l) - tw / 2, Y(q.E));
+        g2.lineTo(X(q.l) + tw / 2, Y(q.E));
         g2.stroke();
       }
       g2.globalAlpha = 1;
-      const P = cl.path;
-      for (let i = 1; i < P.length; i++) arrow(g2, X(P[i - 1].l), Y(P[i - 1].E), X(P[i].l), Y(P[i].E), T.ortho, 1.6, 6);
-      if (P.length) {
-        const last = P[P.length - 1];
-        g2.fillStyle = cl.end === "free" ? T.warn : T.ok;
-        g2.beginPath();
-        g2.arc(X(last.l), Y(last.E), 5, 0, 2 * Math.PI);
-        g2.fill();
-        g2.fillStyle = T.accent;
-        g2.beginPath();
-        g2.arc(X(P[0].l), Y(P[0].E), 4, 0, 2 * Math.PI);
-        g2.fill();
-        const xw = X(last.l) + tw / 2 + 8, eTop = Math.min(last.E + 1, top + (top - eLo) * 0.05);
-        g2.strokeStyle = T.accent;
-        g2.lineWidth = 2;
-        g2.beginPath();
-        g2.moveTo(xw, Y(last.E));
-        g2.lineTo(xw + 6, Y(last.E));
-        g2.lineTo(xw + 6, Y(eTop));
-        g2.lineTo(xw, Y(eTop));
-        g2.stroke();
-        label(g2, T, "ε ≤ m_ph", xw + 10, Y((last.E + eTop) / 2) + 4, T.accent);
-        if (cl.end === "free") {
-          arrow(g2, X(last.l), Y(last.E), X(last.l), Y(top) - 18, T.warn, 2, 8);
-          label(g2, T, "вылет", X(last.l) + 8, Y(top) - 20, T.warn);
-        }
+      const P = cl.path.map((i) => ST[i]);
+      for (let i = 1; i < P.length; i++) {
+        const b = P[i];
+        if (b.free) {
+          arrow(g2, X(P[i - 1].l), Y(P[i - 1].E), X(P[i - 1].l), Y(top) - 18, T.warn, 2, 8);
+          label(g2, T, "вылет", X(P[i - 1].l) + 8, Y(top) - 20, T.warn);
+        } else arrow(g2, X(P[i - 1].l), Y(P[i - 1].E), X(b.l), Y(b.E), T.ortho, 1.6, 6);
       }
+      const last = P[P.length - 1].free ? P[P.length - 2] : P[P.length - 1];
+      g2.fillStyle = T.accent;
+      g2.beginPath();
+      g2.arc(X(P[0].l), Y(P[0].E), 4, 0, 2 * Math.PI);
+      g2.fill();
+      g2.fillStyle = cl.end === "free" ? T.warn : T.ok;
+      g2.beginPath();
+      g2.arc(X(last.l), Y(last.E), 5, 0, 2 * Math.PI);
+      g2.fill();
+      const xw = X(last.l) + tw / 2 + 8, eTop = Math.min(last.E + 1, top + (top - eLo) * 0.05);
+      g2.strokeStyle = T.accent;
+      g2.lineWidth = 2;
+      g2.beginPath();
+      g2.moveTo(xw, Y(last.E));
+      g2.lineTo(xw + 6, Y(last.E));
+      g2.lineTo(xw + 6, Y(eTop));
+      g2.lineTo(xw, Y(eTop));
+      g2.stroke();
+      label(g2, T, "ε ≤ m_ph", xw + 10, Y((last.E + eTop) / 2) + 4, T.accent);
+      const lx = box.x + box.w + 10;
+      label(g2, T, "— заперт", lx, box.y + 14, T.ok);
+      label(g2, T, "— может", lx, box.y + 30, T.accent);
+      label(g2, T, "  выбраться", lx, box.y + 44, T.accent);
+      label(g2, T, "— выберется", lx, box.y + 60, T.warn);
     }
     function drawMap(g2, T, W, H) {
       const box = { x: 80, y: 30, w: W - 120, h: H - 80 };
@@ -6320,24 +6747,37 @@ ${body}
           )
         );
       } else if (st.sub === "levels") {
-        const sp = spec(), Dv = D(), mv = m();
-        const cl = sp.length ? getClimb() : null, leak = sp.length ? firstLeaky(sp, Dv) : 0;
+        const F = full(), Dv = D(), mv = m(), ST = F.f.states, i0 = startIndex();
+        const cl = F.bound ? getClimb() : null;
+        let firstLeak = -1;
+        for (let i = 0; i < ST.length; i++) if (!ST[i].free && F.e.P[i] > 0) {
+          firstLeak = i;
+          break;
+        }
+        let gmax = 0;
+        for (const v of F.e.total) gmax = Math.max(gmax, v);
+        const g0 = F.bound ? F.e.total[i0] : 0;
         kids.push(
           facts([
             ["D", fmt(Dv, 3) + " m_ph"],
             ["m", fmt(mv, 3) + " m_ph"],
             ["ħω у дна / m_ph", fmt(omegaOsc(Dv, mv), 3), "ortho"],
-            ["связанных уровней", String(sp.length)],
-            sp.length ? ["основное состояние", fmt(sp[0].E, 3) + " (гармонически " + fmt(-Dv + 1.5 * omegaOsc(Dv, mv), 3) + ")"] : null,
-            sp.length ? ["излучать могут уровни", leak >= sp.length ? "никакие" : "с " + leak + "-го снизу"] : null,
-            cl ? ["исход", cl.end === "free" ? "вылет после " + cl.photons.length + " фотонов" : cl.end === "stuck" ? "заперто после " + cl.photons.length + " фотонов" : "—", cl.end === "free" ? "warn" : "ok"] : null
+            ["связанных уровней", String(F.bound)],
+            F.bound ? ["основное состояние", fmt(ST[0].E, 3) + " (гармонически " + fmt(-Dv + 1.5 * omegaOsc(Dv, mv), 3) + ")"] : null,
+            F.bound ? ["выбраться можно", firstLeak < 0 ? "ни с какого уровня" : "с " + firstLeak + "-го снизу и выше"] : null,
+            F.bound ? ["старт", i0 + "-й уровень: n = " + ST[i0].n + ", l = " + ST[i0].l] : null,
+            F.bound ? ["вероятность вылета со старта", fmt(F.e.P[i0] * 100, 2) + " %", F.e.P[i0] > 0.5 ? "warn" : "ok"] : null,
+            F.bound && F.e.P[i0] > 0 ? ["ожидаемо фотонов до конца", fmt(F.e.Nph[i0], 2)] : null,
+            F.bound ? ["темп испускания со старта", g0 > 0 ? fmt(g0 / gmax, 3) + " от самого быстрого" : "нуль — состояние заперто"] : null,
+            cl ? ["этот путь", cl.end === "free" ? "вылет после " + cl.photons.length + " фотонов" : "заперто после " + cl.photons.length + " фотонов", cl.end === "free" ? "warn" : "ok"] : null
           ]),
-          h("div", { class: "formula" }, "−(1/2m)(u″ − l(l+1)u/r²) − D·sin(r)/r·u = E u\nħω = m_ph·√(D/(3m))  у дна\nпереход вверх: l → l ± 1, 0 < ε ≤ m_ph"),
+          h("div", { class: "formula" }, "−(1/2m)(u″ − l(l+1)u/r²) − D·sin(r)/r·u = E u\nΓ(a→b) ∝ |∫u_a r u_b dr|²·A(l→l′)·κ(2ε² + 1)/3\nκ = √(1 − ε²),  0 < ε ≤ m_ph,  переход вверх"),
           h(
             "div",
             { class: "explain" },
-            h("p", null, "У них испускание фотона идёт вместе с переходом частицы вверх. Классически частица излучала бы непрерывно и раскачивалась до вылета. Квантово переход возможен, только если над частицей есть уровень с подходящим моментом не дальше чем на m_ph — больше фотон унести не может."),
-            h("p", null, "В глубокой яме у дна уровни отстоят на ħω > m_ph, и основное состояние заперто. Но яма не параболическая: выше уровни сгущаются, и с некоторой высоты частица снова может излучать и взбираться до гребня. Поэтому устойчивому веществу нужен запас — Иган вводит множитель надёжности S, — иначе тепловое возбуждение поднимет частицу туда, откуда она уже выбирается сама.")
+            h("p", null, "У них испускание фотона идёт вместе с переходом частицы вверх. Переход возможен, только если выше есть уровень с моментом l ± 1 не дальше чем на m_ph, а как часто он идёт, решает дипольный матричный элемент и плотность состояний риманова света. Уровни окрашены вероятностью вылета: из зелёных подняться нельзя вовсе, из красных частица выберется наверняка."),
+            h("p", null, "В глубокой яме у дна уровни отстоят на ħω > m_ph, и основное состояние заперто. Выше уровни сгущаются, и с некоторой высоты частица снова может излучать и взбираться до гребня. Устойчивому веществу нужен запас — множитель надёжности S у Игана: иначе тепловое возбуждение поднимет частицу туда, откуда она выбирается сама."),
+            h("p", null, "Множитель κ(2ε² + 1)/3: медленный свет (ε → m_ph) почти не испускается — у него нет фазового объёма; мягкие фотоны уносятся в основном продольной модой, поле которой не слабеет с частотой.")
           )
         );
       } else {
@@ -6352,7 +6792,7 @@ ${body}
           )
         );
       }
-      kids.push(h("p", { class: "model" }, "Потенциал заряда — Иган, «Riemannian Electromagnetism [Extra]»; кластер — прямая сумма по узлам. Форма ямы −D·sin(x)/x и критерий «зазор ≤ m_ph» — по «Riemannian Quantum Mechanics»; уровни — численное решение радиального уравнения Шрёдингера, вероятности переходов не учитываются (выбор случаен среди разрешённых)."));
+      kids.push(h("p", { class: "model" }, "Потенциал заряда — Иган, «Riemannian Electromagnetism [Extra]»; кластер — прямая сумма по узлам. Форма ямы −D·sin(x)/x и критерий «зазор ≤ m_ph» — по «Riemannian Quantum Mechanics»; уровни и функции — численное решение радиального уравнения Шрёдингера; скорости переходов — золотое правило с дипольным элементом и плотностью состояний риманова света (модель, относительные единицы)."));
       L.right.replaceChildren(...kids);
     }
     return {
@@ -6816,12 +7256,15 @@ ${body}
   }
 
   // src/ui/modes/arrows.js
-  var DEF13 = { N: 240, mu: 0.08, g: 2e-3, T: 80, cond: "AB", t: 0, seed: 1 };
+  var DEF13 = { sub: "kac", N: 240, mu: 0.08, g: 2e-3, T: 80, cond: "AB", t: 0, seed: 1, fT: 12, fn: -3, fd: "pulses" };
+  var FN = 256;
+  var FL = 64;
+  var FNT = 150;
   function createArrows(ctx2) {
     const L = instrument("arrows");
     let st = { ...DEF13 };
     const canvas = canvasIn(L.stage);
-    let svgOver = null, model = null, raf = 0, playing = false;
+    let svgOver = null, model = null, raf = 0, playing = false, field = null;
     const redraw = rafThrottle(() => {
       draw();
       passport();
@@ -6830,6 +7273,31 @@ ${body}
       model = null;
       redraw();
       ctx2.onState();
+    };
+    const refield = () => {
+      field = null;
+      redraw();
+      ctx2.onState();
+    };
+    function buildField() {
+      const R = rng(st.seed * 31 + 5), eps = Math.pow(10, st.fn);
+      let a0, aT;
+      if (st.fd === "pulses") {
+        a0 = packet(FN, FL, FL * 0.3, 1.6, 0.6);
+        aT = packet(FN, FL, FL * 0.7, 1.6, 0.6, -1);
+      } else {
+        a0 = packet(FN, FL, FL * 0.5, 1.6, 0.6);
+        aT = noise(FN, R, 0.5);
+      }
+      for (let i = 0; i < FN; i++) {
+        a0[i] += eps * (2 * R() - 1);
+        aT[i] += eps * (2 * R() - 1);
+      }
+      field = { o: solve2(1, a0, aT, FL, st.fT, FNT), u: solve2(-1, a0, aT, FL, st.fT, FNT) };
+    }
+    const getField = () => {
+      if (!field) buildField();
+      return field;
     };
     function build() {
       const R = rng(st.seed * 2654435761 % 2147483647 + 7);
@@ -6841,6 +7309,27 @@ ${body}
     const get = () => {
       if (!model) build();
       return model;
+    };
+    const subSeg = seg([["kac", "кольца Каца"], ["field", "поле с условиями в прошлом и будущем"]], st.sub, (v) => {
+      st.sub = v;
+      stop();
+      sync();
+      redraw();
+      ctx2.onState();
+    });
+    const fdSeg = seg([["pulses", "порядок в начале и в конце"], ["noise", "порядок в начале, хаос в конце"]], st.fd, (v) => {
+      st.fd = v;
+      refield();
+    });
+    const fsl = {
+      fT: slider({ label: "Длина истории T (в 1/ω_m)", min: 2, max: 40, step: 0.01, value: st.fT, show: (v) => fmt(v, 2), onInput: (v) => {
+        st.fT = v;
+        refield();
+      } }),
+      fn: slider({ label: "Неточность данных (логарифм)", min: -8, max: 0, step: 0.1, value: st.fn, show: (u) => "10^" + fmt(u, 1), onInput: (v) => {
+        st.fn = v;
+        refield();
+      } })
     };
     const condSeg = seg([["A", "порядок только в начале (A)"], ["B", "только в конце (B)"], ["AB", "оба условия"]], st.cond, (v) => {
       st.cond = v;
@@ -6891,6 +7380,7 @@ ${body}
     L.left.append(
       h("h2", null, "Две стрелы"),
       h("p", { class: "lede" }, "Стрела времени — не геометрия, а граничное условие: порядок задан с одной стороны истории. Здесь у системы A порядок в начале, у системы B — в конце, и они обмениваются шарами. Можно ли выполнить оба условия сразу?"),
+      subSeg,
       presetBox,
       condSeg,
       sl.g,
@@ -6898,9 +7388,22 @@ ${body}
       sl.T,
       sl.N,
       sl.t,
-      h("div", { class: "row" }, playBtn, againBtn)
+      h("div", { class: "row" }, playBtn, againBtn),
+      fdSeg,
+      fsl.fT,
+      fsl.fn
     );
+    const kacEls = [presetBox, condSeg, sl.g, sl.mu, sl.T, sl.N, sl.t, playBtn.parentNode], fieldEls = [fdSeg, fsl.fT, fsl.fn];
+    function sync() {
+      subSeg.set(st.sub);
+      for (const e of kacEls) e.hidden = st.sub !== "kac";
+      for (const e of fieldEls) e.hidden = st.sub !== "field";
+      L.note.textContent = st.sub === "kac" ? "" : "Поле ψ(t, x) на отрезке времени [0, T] (по вертикали, время вверх) и по кругу x (по горизонтали): данные заданы внизу (в начале) и вверху (в конце). Слева — ортогональный мир, справа — наш. Внизу — во сколько раз решение усиливает неточность данных в каждой гармонике.";
+    }
     function pushControls() {
+      subSeg.set(st.sub);
+      fdSeg.set(st.fd);
+      for (const k of Object.keys(fsl)) fsl[k].set(st[k]);
       condSeg.set(st.cond);
       sl.t.querySelector("input").max = String(st.T);
       for (const k of Object.keys(sl)) sl[k].set(st[k]);
@@ -6937,6 +7440,10 @@ ${body}
       const { g: g2, W, H } = fitCanvas(canvas, svgOver), T = themeColors();
       g2.fillStyle = T.bg;
       g2.fillRect(0, 0, W, H);
+      if (st.sub === "field") {
+        drawField(g2, T, W, H);
+        return;
+      }
       const M2 = get(), N2 = st.N, t = Math.min(st.t, st.T);
       const cx = W * 0.27, cy = H * 0.5, Ro = Math.min(W * 0.24, H * 0.42), Ri = Ro * 0.72;
       const at = (r, s) => {
@@ -7006,7 +7513,81 @@ ${body}
       label(g2, T, "A", X(1) + 4, Y(M2.ser[0].HA) + (M2.ser[0].HA < 0.5 ? -6 : 16), T.ortho);
       label(g2, T, "B", X(st.T) - 14, Y(M2.ser[st.T].HB) + (M2.ser[st.T].HB < 0.5 ? -6 : 16), T.ok);
     }
+    function rgbOf(css) {
+      const m = /#([0-9a-f]{6})/i.exec(css);
+      if (m) {
+        const n = parseInt(m[1], 16);
+        return [n >> 16, n >> 8 & 255, n & 255];
+      }
+      const r = /rgba?\(([^)]+)\)/.exec(css);
+      if (r) return r[1].split(",").slice(0, 3).map(Number);
+      return [200, 200, 200];
+    }
+    function heat(g2, T, rows, x, y, w, hgt, scale) {
+      const nt = rows.length, n = rows[0].length, c = document.createElement("canvas");
+      c.width = n;
+      c.height = nt;
+      const cg = c.getContext("2d"), img = cg.createImageData(n, nt), bg = rgbOf(T.bg), pos = rgbOf(T.ortho), neg = rgbOf(T.ours);
+      for (let it = 0; it < nt; it++) {
+        const row = rows[it], yy = nt - 1 - it;
+        for (let i = 0; i < n; i++) {
+          const v = Math.max(-1, Math.min(1, row[i] / scale)), a = Math.abs(v), col = v >= 0 ? pos : neg, o = 4 * (yy * n + i);
+          img.data[o] = bg[0] + (col[0] - bg[0]) * a;
+          img.data[o + 1] = bg[1] + (col[1] - bg[1]) * a;
+          img.data[o + 2] = bg[2] + (col[2] - bg[2]) * a;
+          img.data[o + 3] = 255;
+        }
+      }
+      cg.putImageData(img, 0, 0);
+      g2.drawImage(c, x, y, w, hgt);
+      g2.strokeStyle = T.axis;
+      g2.lineWidth = 1;
+      g2.strokeRect(x, y, w, hgt);
+    }
+    function drawField(g2, T, W, H) {
+      const F = getField();
+      const pw = (W - 120) / 2, ph = (H - 70) * 0.6;
+      const scale = 1;
+      heat(g2, T, F.o.rows, 50, 34, pw, ph, scale);
+      heat(g2, T, F.u.rows, 90 + pw, 34, pw, ph, scale);
+      label(g2, T, "ортогональный мир: ∂²ₜψ + ∂²ₓψ + ω²ₘψ = 0", 50, 24, T.ortho);
+      label(g2, T, "наш мир: ∂²ₜψ − ∂²ₓψ + ω²ₘψ = 0", 90 + pw, 24, T.ours);
+      for (const x0 of [50, 90 + pw]) {
+        label(g2, T, "t = 0 (данные)", x0, 34 + ph + 16);
+        label(g2, T, "t = T (данные)", x0 + pw - 88, 30);
+      }
+      const box = { x: 70, y: 34 + ph + 50, w: W - 100, h: H - (34 + ph + 50) - 40 };
+      const ks = [], ao = [], au = [];
+      for (let j = 0; j <= FN / 2; j++) {
+        const k = 2 * Math.PI * j / FL;
+        ks.push(k);
+        ao.push(F.o.laws[j].amp);
+        au.push(F.u.laws[j].amp);
+      }
+      const kmax = ks[ks.length - 1];
+      const { X, Y } = frame(g2, T, box, [0, kmax], [0.5, 1e6], "волновое число k (в ω_m)", "усиление неточности 1/|sin νT| (log)", [[0, "0"], [1, "ω_m"], [5, "5"], [10, "10"]], [[1, "1"], [1e3, "10³"], [1e6, "10⁶"]], { y: true });
+      const bar = (arr, col, dx) => {
+        g2.fillStyle = col;
+        arr.forEach((a, j) => {
+          const yv = Math.min(1e6, Math.max(0.5, a));
+          g2.fillRect(X(ks[j]) + dx, Y(yv), 2, Y(0.5) - Y(yv));
+        });
+      };
+      bar(au, T.ours, 1);
+      bar(ao, T.ortho, -2);
+      g2.strokeStyle = T.accent;
+      g2.setLineDash([3, 4]);
+      g2.beginPath();
+      g2.moveTo(X(1), box.y);
+      g2.lineTo(X(1), box.y + box.h);
+      g2.stroke();
+      g2.setLineDash([]);
+    }
     function passport() {
+      if (st.sub === "field") {
+        passportField();
+        return;
+      }
       const M2 = get(), s0 = M2.ser[0], sT = M2.ser[st.T], N2 = st.N;
       const kids = [
         h("h2", null, "Паспорт"),
@@ -7033,12 +7614,49 @@ ${body}
       ];
       L.right.replaceChildren(...kids);
     }
+    function passportField() {
+      const F = getField(), eps = Math.pow(10, st.fn);
+      let res = null;
+      for (let j = 0; j <= FN / 2; j++) {
+        const l = F.o.laws[j];
+        if (l.kind === "osc" && (!res || l.amp > res.amp)) res = { j, ...l };
+      }
+      let maxU = 0, maxO = 0;
+      for (const r of F.u.rows) for (const v of r) maxU = Math.max(maxU, Math.abs(v));
+      for (const r of F.o.rows) for (const v of r) maxO = Math.max(maxO, Math.abs(v));
+      const nOsc = F.o.laws.filter((l) => l.kind === "osc").length;
+      const nextRes = res ? Math.PI * Math.max(1, Math.round(res.nu * st.fT / Math.PI)) / res.nu : null;
+      L.right.replaceChildren(
+        h("h2", null, "Паспорт"),
+        facts([
+          ["T", fmt(st.fT, 3)],
+          ["неточность данных", "10^" + fmt(st.fn, 1)],
+          ["у них: колеблющихся гармоник", String(nOsc) + " из " + FN, "ortho"],
+          ["у них: наибольшее усиление", fmt(F.o.ampMax, 3), F.o.ampMax > 100 ? "warn" : "ortho"],
+          ["у нас: наибольшее усиление", fmt(F.u.ampMax, 3), F.u.ampMax > 100 ? "warn" : null],
+          ["|ψ| max у них / у нас", fmt(maxO, 3) + " / " + fmt(maxU, 3)],
+          ["у них при 256 / 4096 / 65536 гармониках", [256, 4096, 65536].map((n) => fmt(maxAmp(1, n, FL, st.fT), 3)).join(" / "), "ortho"],
+          ["у нас при 256 / 4096 / 65536 гармониках", [256, 4096, 65536].map((n) => fmt(maxAmp(-1, n, FL, st.fT), 3)).join(" / ")],
+          res ? ["ближайший резонанс у них", "k = " + fmt(2 * Math.PI * res.j / FL, 3) + ": T = " + fmt(nextRes, 3)] : null
+        ]),
+        h("div", { class: "formula" }, "ψ_k(t) = ψ_k(0)·f(T − t) + ψ_k(T)·f(t)\nу них: k < ω_m — f = sin(νs)/sin(νT),  ν = √(ω²ₘ − k²)\n       k > ω_m — f = sh(κs)/sh(κT) ≤ 1\nу нас: все k — f = sin(νs)/sin(νT),  ν = √(k² + ω²ₘ)"),
+        h(
+          "div",
+          { class: "explain" },
+          h("p", null, "Волновое уравнение ортогонального мира эллиптическое. Задать поле и его скорость в начале и считать вперёд нельзя: короткие гармоники растут как e^{κt} (см. «Волну»). Зато естественна задача с данными на всей границе области — в том числе в будущем. Короткие гармоники тогда затухают от обоих концов внутрь: середина истории «забывает» и начало, и конец."),
+          h("p", null, "Колеблющихся гармоник — только k < ω_m, их конечное число. Условия в двух моментах противоречат друг другу лишь в резонансе sin(νT) = 0 — и то для одной гармоники. Подведите T к резонансу: усиление растёт, и порядок в начале и в конце перестаёт помещаться в одну историю. Это поле — сплошная версия конфликта из колец Каца."),
+          h("p", null, "У нас уравнение гиперболическое, и у каждой из бесконечного числа гармоник свой делитель sin(νT); при большом k найдутся сколь угодно малые. Поэтому у нас условия «в прошлом и в будущем» вообще некорректны: малейшая неточность данных раздувается. Ортогональный мир, наоборот, для таких условий создан: две стрелы времени здесь — не экзотика, а то, чего требует уравнение.")
+        ),
+        h("p", { class: "model" }, "Одно измерение пространства, круг длиной " + FL + "/ω_m, " + FN + " гармоник. Решение точное по гармоникам; «неточность» — равномерный шум в данных обоих концов. Цвет: золото — ψ > 0, серебро — ψ < 0, насыщение при |ψ| ≥ 1.")
+      );
+    }
     return {
       id: "arrows",
       title: "Две стрелы",
       hint: "Вещество с противоположными стрелами времени",
       el: L.el,
       activate() {
+        sync();
         draw();
         passport();
       },
@@ -7054,6 +7672,9 @@ ${body}
       getState: () => ({ ...st }),
       setState(s) {
         st = merge(DEF13, s);
+        if (!["kac", "field"].includes(st.sub)) st.sub = "kac";
+        if (!["pulses", "noise"].includes(st.fd)) st.fd = "pulses";
+        field = null;
         if (!["A", "B", "AB"].includes(st.cond)) st.cond = "AB";
         st.N = Math.round(Math.max(60, Math.min(400, st.N)));
         st.T = Math.round(Math.max(10, Math.min(200, st.T)));
@@ -7076,9 +7697,358 @@ ${body}
     };
   }
 
+  // src/core/particles.js
+  function vertex(m, M2, orient) {
+    if (M2 > 2 * m) return null;
+    const half = Math.asin(M2 / (2 * m));
+    const pin = [m * Math.cos(orient - half), m * Math.sin(orient - half)];
+    const pout = [m * Math.cos(orient + half), m * Math.sin(orient + half)];
+    const k = [pout[0] - pin[0], pout[1] - pin[1]];
+    return { pin, pout, k, opening: 2 * half };
+  }
+  var inFrame = (v, a) => [v[0] * Math.cos(a) + v[1] * Math.sin(a), -v[0] * Math.sin(a) + v[1] * Math.cos(a)];
+  function story(vx, a) {
+    const tin = inFrame(vx.pin, a)[0], tout = inFrame(vx.pout, a)[0], tk = inFrame(vx.k, a)[0];
+    const before = [], after = [];
+    (tin >= 0 ? before : after).push(tin >= 0 ? "частица" : "античастица");
+    (tout >= 0 ? after : before).push(tout >= 0 ? "частица" : "античастица");
+    (tk >= 0 ? before : after).push("фотон");
+    let name;
+    const nb = before.length, hasAnti = before.includes("античастица") || after.includes("античастица");
+    if (before.length === 1 && before[0] === "фотон") name = "рождение пары";
+    else if (after.length === 1 && after[0] === "фотон") name = "аннигиляция";
+    else if (before.includes("фотон")) name = hasAnti ? "античастица поглощает фотон" : "частица поглощает фотон";
+    else name = hasAnti ? "античастица испускает фотон" : "частица испускает фотон";
+    return { before, after, name, t: { pin: tin, pout: tout, k: tk }, n: nb };
+  }
+  function isoclinic(alpha, beta) {
+    return { thL: (alpha + beta) / 2, thR: (beta - alpha) / 2 };
+  }
+
+  // src/ui/modes/particles.js
+  var DEF14 = { sub: "vertex", m: 0.8, or: 20, a: 0, al: 0, be: 0 };
+  var D2R = Math.PI / 180;
+  function createParticles(ctx2) {
+    const L = instrument("particles");
+    let st = { ...DEF14 };
+    const canvas = canvasIn(L.stage);
+    let svgOver = null, raf = 0, playing = false;
+    const redraw = rafThrottle(() => {
+      draw();
+      passport();
+    });
+    const changed = () => {
+      redraw();
+      ctx2.onState();
+    };
+    const subSeg = seg([["vertex", "одна вершина — разные рассказы"], ["spin", "спин и SO(4)"]], st.sub, (v) => {
+      stop();
+      st.sub = v;
+      sync();
+      changed();
+    });
+    const S2 = (key, label2, min, max, step2, show) => slider({ label: label2, min, max, step: step2, value: st[key], show, onInput: (v) => {
+      st[key] = v;
+      changed();
+    } });
+    const deg2 = (v) => fmt(v, 0) + "°";
+    const sl = {
+      m: S2("m", "Масса заряженной частицы m (масса фотона M = 1)", 0.5, 3, 0.01, (v) => fmt(v, 2)),
+      or: S2("or", "Наклон вершины", -180, 180, 1, deg2),
+      a: S2("a", "Ось времени наблюдателя", 0, 360, 1, deg2),
+      al: S2("al", "Поворот в плоскости (t, x): смена скорости", -720, 720, 1, deg2),
+      be: S2("be", "Поворот в плоскости (y, z): обычный поворот", -720, 720, 1, deg2)
+    };
+    const playBtn = h("button", { class: "btn", onclick: () => playing ? stop() : play() }, "▶ повернуть");
+    L.left.append(
+      h("h2", null, "Частицы"),
+      h("p", { class: "lede" }, "У Игана энергия кванта всегда положительна, а частица это или античастица — решает знак временной составляющей его четырёхвектора относительно оси времени наблюдателя. Смена отсчёта у них — поворот, и этот знак можно повернуть."),
+      subSeg,
+      sl.m,
+      sl.or,
+      sl.a,
+      sl.al,
+      sl.be,
+      playBtn
+    );
+    function pushControls() {
+      subSeg.set(st.sub);
+      for (const k of Object.keys(sl)) sl[k].set(st[k]);
+    }
+    function sync() {
+      subSeg.set(st.sub);
+      const v = st.sub === "vertex";
+      sl.m.hidden = sl.or.hidden = sl.a.hidden = !v;
+      sl.al.hidden = sl.be.hidden = v;
+      L.note.textContent = v ? "Слева — четырёхвекторы вершины в плоскости (t, x): заряженная частица входит с p_in, выходит с p_out, фотон k замыкает треугольник; круг — массовая оболочка. Штрих — ось времени наблюдателя. Справа — та же вершина в отсчёте наблюдателя: ниже черты — «до», выше — «после»." : "Слева — мировая линия, повёрнутая в плоскости (t, x), и пространственная стрелка, повёрнутая в (y, z). Справа — что при этом происходит со спинорами: левый (½, 0) поворачивается на θ_L, правый (0, ½) — на θ_R.";
+    }
+    function play() {
+      playing = true;
+      playBtn.textContent = "❚❚ стоп";
+      const key = st.sub === "vertex" ? "a" : "al", lim = st.sub === "vertex" ? 360 : 720;
+      if (st[key] >= lim) st[key] = st.sub === "vertex" ? 0 : -720;
+      const step2 = () => {
+        if (!playing) return;
+        st[key] += 1;
+        if (st[key] > lim) {
+          st[key] = lim;
+          stop();
+        }
+        sl[key].set(st[key]);
+        draw();
+        passport();
+        raf = requestAnimationFrame(step2);
+      };
+      raf = requestAnimationFrame(step2);
+    }
+    function stop() {
+      playing = false;
+      cancelAnimationFrame(raf);
+      playBtn.textContent = "▶ повернуть";
+      ctx2.onState();
+    }
+    function draw() {
+      const { g: g2, W, H } = fitCanvas(canvas, svgOver), T = themeColors();
+      g2.fillStyle = T.bg;
+      g2.fillRect(0, 0, W, H);
+      if (st.sub === "vertex") drawVertex(g2, T, W, H);
+      else drawSpin(g2, T, W, H);
+    }
+    const P = (cx, cy, s) => (v) => [cx + s * v[1], cy - s * v[0]];
+    function drawVertex(g2, T, W, H) {
+      const vx = vertex(st.m, 1, st.or * D2R), a = st.a * D2R;
+      if (!vx) {
+        label(g2, T, "Треугольник не замыкается: нужно M ≤ 2m.", 30, 40, T.warn);
+        return;
+      }
+      const s = Math.min(W * 0.18, H * 0.28) / Math.max(1, st.m), cx = W * 0.25, cy = H * 0.5, p = P(cx, cy, s);
+      g2.strokeStyle = T.grid;
+      g2.lineWidth = 1;
+      g2.beginPath();
+      g2.arc(cx, cy, st.m * s, 0, 2 * Math.PI);
+      g2.stroke();
+      label(g2, T, "|p| = m", cx + st.m * s * 0.72, cy - st.m * s * 0.72 - 6);
+      const ax = [Math.cos(a), Math.sin(a)], L2 = st.m * 1.35;
+      g2.strokeStyle = T.accent;
+      g2.setLineDash([6, 4]);
+      g2.lineWidth = 1.4;
+      const e0 = p([-ax[0] * L2, -ax[1] * L2]), e1 = p([ax[0] * L2, ax[1] * L2]);
+      g2.beginPath();
+      g2.moveTo(e0[0], e0[1]);
+      g2.lineTo(e1[0], e1[1]);
+      g2.stroke();
+      const n0 = p([-ax[1] * L2, ax[0] * L2]), n1 = p([ax[1] * L2, -ax[0] * L2]);
+      g2.strokeStyle = T.grid;
+      g2.beginPath();
+      g2.moveTo(n0[0], n0[1]);
+      g2.lineTo(n1[0], n1[1]);
+      g2.stroke();
+      g2.setLineDash([]);
+      label(g2, T, "ось времени", e1[0] + 6, e1[1], T.accent);
+      const o = p([0, 0]), pi = p(vx.pin), po = p(vx.pout);
+      arrow(g2, o[0], o[1], pi[0], pi[1], T.ortho, 2.4, 9);
+      label(g2, T, "p_in", pi[0] + 6, pi[1] + 14, T.ortho);
+      arrow(g2, o[0], o[1], po[0], po[1], T.ortho, 2.4, 9);
+      label(g2, T, "p_out", po[0] + 6, po[1] - 6, T.ortho);
+      arrow(g2, pi[0], pi[1], po[0], po[1], T.ok, 2, 8);
+      label(g2, T, "k (фотон)", (pi[0] + po[0]) / 2 + 8, (pi[1] + po[1]) / 2, T.ok);
+      label(g2, T, "k + p_in = p_out", 20, 24);
+      const st2 = story(vx, a), cx2 = W * 0.72, cy2 = H * 0.52, s2 = Math.min(W * 0.2, H * 0.32);
+      g2.strokeStyle = T.axis;
+      g2.lineWidth = 1;
+      g2.beginPath();
+      g2.moveTo(cx2 - s2 * 1.2, cy2);
+      g2.lineTo(cx2 + s2 * 1.2, cy2);
+      g2.stroke();
+      label(g2, T, "после", cx2 - s2 * 1.2, cy2 - s2 * 0.95, T.dim);
+      label(g2, T, "до", cx2 - s2 * 1.2, cy2 + s2 * 0.95, T.dim);
+      arrow(g2, cx2 - s2 * 1.25, cy2 + s2, cx2 - s2 * 1.25, cy2 - s2, T.axis, 1, 6);
+      label(g2, T, "t′", cx2 - s2 * 1.25 + 6, cy2 - s2);
+      const q = P(cx2, cy2, s2 / st.m);
+      const vin = inFrame(vx.pin, a), vout = inFrame(vx.pout, a), vk = inFrame(vx.k, a);
+      const A = q([-vin[0], -vin[1]]), B = q([0, 0]), C2 = q(vout), K0 = q([-vk[0] * st.m, -vk[1] * st.m]);
+      const colIn = vin[0] >= 0 ? T.ortho : T.warn, colOut = vout[0] >= 0 ? T.ortho : T.warn;
+      arrow(g2, A[0], A[1], (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, colIn, 2.4, 9);
+      g2.strokeStyle = colIn;
+      g2.beginPath();
+      g2.moveTo(A[0], A[1]);
+      g2.lineTo(B[0], B[1]);
+      g2.stroke();
+      arrow(g2, B[0], B[1], (B[0] + C2[0]) / 2, (B[1] + C2[1]) / 2, colOut, 2.4, 9);
+      g2.strokeStyle = colOut;
+      g2.beginPath();
+      g2.moveTo(B[0], B[1]);
+      g2.lineTo(C2[0], C2[1]);
+      g2.stroke();
+      g2.strokeStyle = T.ok;
+      g2.setLineDash([4, 3]);
+      g2.lineWidth = 2;
+      g2.beginPath();
+      g2.moveTo(K0[0], K0[1]);
+      g2.lineTo(B[0], B[1]);
+      g2.stroke();
+      g2.setLineDash([]);
+      g2.fillStyle = T.ink;
+      g2.beginPath();
+      g2.arc(B[0], B[1], 4, 0, 2 * Math.PI);
+      g2.fill();
+      const tag = (vv, nm, P0) => {
+        const isP = vv[0] >= 0;
+        label(g2, T, nm(isP), P0[0] + 6, P0[1] + (P0[1] < cy2 ? -6 : 14), isP ? T.ortho : T.warn);
+      };
+      tag(vin, (ok) => ok ? "частица" : "античастица", A);
+      tag(vout, (ok) => ok ? "частица" : "античастица", C2);
+      label(g2, T, "фотон", K0[0] + 6, K0[1] + (K0[1] < cy2 ? -6 : 14), T.ok);
+      g2.font = "17px Spectral, serif";
+      g2.fillStyle = T.ink;
+      g2.fillText(st2.name, cx2 - g2.measureText(st2.name).width / 2, 30);
+      label(g2, T, st2.before.join(" + ") + "  →  " + st2.after.join(" + "), cx2 - s2, 52);
+      label(g2, T, "Стрелка на линии — направление заряда: против времени наблюдателя она идёт у античастицы.", 20, H - 14);
+    }
+    function dial2(g2, T, cx, cy, r, th, title, col) {
+      g2.strokeStyle = T.line;
+      g2.lineWidth = 1.4;
+      g2.beginPath();
+      g2.arc(cx, cy, r, 0, 2 * Math.PI);
+      g2.stroke();
+      g2.strokeStyle = T.grid;
+      g2.beginPath();
+      g2.moveTo(cx - r, cy);
+      g2.lineTo(cx + r, cy);
+      g2.moveTo(cx, cy - r);
+      g2.lineTo(cx, cy + r);
+      g2.stroke();
+      arrow(g2, cx, cy, cx + r * Math.cos(th), cy - r * Math.sin(th), col, 2.6, 10);
+      label(g2, T, "+1", cx + r + 6, cy + 4);
+      label(g2, T, "−1", cx - r - 22, cy + 4);
+      label(g2, T, "+i", cx - 6, cy - r - 6);
+      label(g2, T, "−i", cx - 6, cy + r + 16);
+      label(g2, T, title, cx - r, cy - r - 26, col);
+      const c = Math.cos(th), sn = Math.sin(th);
+      label(g2, T, "множитель e^{iθ} = " + fmt(c, 3) + (sn >= 0 ? " + " : " − ") + fmt(Math.abs(sn), 3) + "i", cx - r, cy + r + 36);
+    }
+    function drawSpin(g2, T, W, H) {
+      const al = st.al * D2R, be = st.be * D2R, q = isoclinic(al, be);
+      const s = Math.min(W * 0.14, H * 0.2), cx = W * 0.2, cy = H * 0.33, p = P(cx, cy, s);
+      g2.strokeStyle = T.grid;
+      g2.beginPath();
+      g2.arc(cx, cy, s, 0, 2 * Math.PI);
+      g2.stroke();
+      arrow(g2, cx, cy + s * 1.2, cx, cy - s * 1.2, T.axis, 1, 6);
+      arrow(g2, cx - s * 1.2, cy, cx + s * 1.2, cy, T.axis, 1, 6);
+      label(g2, T, "t", cx + 6, cy - s * 1.15);
+      label(g2, T, "x", cx + s * 1.15, cy - 8);
+      const w = p([Math.cos(al), Math.sin(al)]);
+      const back = Math.cos(al) < 0;
+      arrow(g2, cx, cy, w[0], w[1], back ? T.warn : T.ortho, 2.6, 10);
+      label(g2, T, back ? "мировая линия обращена: для нас — античастица" : "мировая линия", cx - s, cy + s * 1.5, back ? T.warn : T.ortho);
+      const cy3 = H * 0.75;
+      g2.strokeStyle = T.grid;
+      g2.beginPath();
+      g2.arc(cx, cy3, s * 0.7, 0, 2 * Math.PI);
+      g2.stroke();
+      arrow(g2, cx, cy3, cx + s * 0.7 * Math.cos(be), cy3 - s * 0.7 * Math.sin(be), T.ok, 2.4, 9);
+      label(g2, T, "стрелка в плоскости (y, z)", cx - s, cy3 + s * 0.7 + 22, T.ok);
+      dial2(g2, T, W * 0.55, H * 0.45, Math.min(W * 0.11, H * 0.2), q.thL, "левый спинор (½, 0): θ_L = (α + β)/2", T.ortho);
+      dial2(g2, T, W * 0.83, H * 0.45, Math.min(W * 0.11, H * 0.2), q.thR, "правый спинор (0, ½): θ_R = (β − α)/2", T.accent);
+    }
+    function passport() {
+      const kids = [h("h2", null, "Паспорт")];
+      if (st.sub === "vertex") {
+        const vx = vertex(st.m, 1, st.or * D2R);
+        if (!vx) kids.push(h("p", null, "При M > 2m треугольник «m, m, M» не замыкается: такой вершины нет ни для какого наблюдателя."));
+        else {
+          const sy = story(vx, st.a * D2R);
+          const seen = /* @__PURE__ */ new Set();
+          for (let d = 0; d < 360; d += 1) seen.add(story(vx, d * D2R).name);
+          kids.push(
+            facts([
+              ["рассказ этого наблюдателя", sy.name, "ortho"],
+              ["до", sy.before.join(" + ")],
+              ["после", sy.after.join(" + ")],
+              ["угол раствора p_in, p_out", fmt(vx.opening / D2R, 1) + "°"],
+              ["рассказов при всех осях", String(seen.size)]
+            ]),
+            h("div", { class: "formula" }, "k + p_in = p_out,  |p| = m,  |k| = M\nтреугольник m, m, M:  M ≤ 2m\nE = |k_t| > 0; знак k_t — частица / античастица"),
+            h(
+              "div",
+              { class: "explain" },
+              h("p", null, "Вершина одна, четырёхвекторы одни. Но наблюдатель с другой осью времени делит их на «до» и «после» иначе: у него та же вершина — испускание, поглощение, рождение пары или аннигиляция. Поверните ось на полный круг: рассказов будет " + seen.size + "."),
+              h("p", null, "У Игана энергия кванта всегда |k_t| > 0, а знак k_t решает, частица это или античастица с противоположным зарядом; он подчёркивает, что в римановом мире это деление зависит от оси времени наблюдателя. Античастица — частица, мировая линия которой повёрнута за 90°."),
+              h("p", null, "У нас иначе. Буст не меняет знака временной составляющей, поэтому рассказ один для всех. Свободная частица не может ни испустить, ни поглотить массивный фотон, а рождение пары одним фотоном требует M ≥ 2m — ровно обратное здешнему условию M ≤ 2m.")
+            )
+          );
+        }
+      } else {
+        const q = isoclinic(st.al * D2R, st.be * D2R);
+        const mod = (x) => (x % 360 + 360) % 360;
+        const vecBack = mod(st.al) === 0 && mod(st.be) === 0;
+        const signL = Math.cos(q.thL), signR = Math.cos(q.thR);
+        kids.push(
+          facts([
+            ["α (t, x)", fmt(st.al, 0) + "°"],
+            ["β (y, z)", fmt(st.be, 0) + "°"],
+            ["θ_L", fmt(q.thL / D2R, 1) + "°", "ortho"],
+            ["θ_R", fmt(q.thR / D2R, 1) + "°"],
+            ["векторы вернулись на место", vecBack ? "да" : "нет"],
+            vecBack ? ["спиноры", Math.abs(signL + 1) < 1e-9 ? "сменили знак: −1" : "вернулись: +1", Math.abs(signL + 1) < 1e-9 ? "warn" : "ok"] : null
+          ]),
+          h("div", { class: "formula" }, "SO(4) = (SU(2) × SU(2))/Z₂\nx ↦ q_L·x·q̄_R,  q = e^{iθ}\nθ_L = (α + β)/2,  θ_R = (β − α)/2\niγ^μ∂_μψ − mψ = 0,  {γ^μ, γ^ν} = 2δ^{μν}"),
+          h(
+            "div",
+            { class: "explain" },
+            h("p", null, "Группа поворотов четырёхмерия распадается на две независимые группы SU(2) — «левую» и «правую». Спинор Дирака у Игана — сумма левого (½, 0) и правого (0, ½); каждый чувствует только свою половину поворота."),
+            h("p", null, "У нас буст и поворот устроены по-разному: буст некомпактен, его не довести до полного круга. У них «смена скорости» — такой же поворот, как в пространстве. Поверните мировую линию на 360°: частица разгоняется до бесконечности, обращается, возвращается — и её спинор меняет знак. Только 720° возвращают всё. На 180° частица становится обращённой, для нас — античастицей."),
+            h("p", null, "Поворот в (t, x) поворачивает левый и правый спиноры в разные стороны, пространственный поворот в (y, z) — в одну. По этому знаку спинор отличает «смену скорости» от поворота, хотя для векторов они равноправны.")
+          )
+        );
+      }
+      kids.push(h("p", { class: "model" }, "По заметкам Игана «Riemannian Quantum Mechanics [Extra]»: уравнение Дирака с евклидовыми γ-матрицами, кванты с E = |k_t|, деление на частицы и античастицы по знаку k_t. Вершина показана только по кинематике (законы сохранения), без амплитуд."));
+      L.right.replaceChildren(...kids);
+    }
+    return {
+      id: "particles",
+      title: "Частицы",
+      hint: "Античастицы, рождение пар, спин",
+      el: L.el,
+      activate() {
+        sync();
+        draw();
+        passport();
+      },
+      deactivate() {
+        stop();
+      },
+      redraw() {
+        if (!L.el.hidden) {
+          draw();
+          passport();
+        }
+      },
+      getState: () => ({ ...st }),
+      setState(s) {
+        st = merge(DEF14, s);
+        if (!["vertex", "spin"].includes(st.sub)) st.sub = "vertex";
+        pushControls();
+      },
+      exportCanvas: () => canvas,
+      exportSvg: () => {
+        const s = new SvgContext(canvas.width, canvas.height);
+        svgOver = s;
+        try {
+          draw();
+        } finally {
+          svgOver = null;
+        }
+        draw();
+        return s.toString();
+      }
+    };
+  }
+
   // src/ui/main.js
   var ctx = { onState: () => scheduleHash(), go: (id, st) => go(id, st) };
-  var MODES = [createAbout, createSign, createLines, createPath, createLight, createWave, createSky, createCollide, createGravity, createHeat, createCosmos, createMatter, createPolar, createArrows, createRiddles].map((f2) => f2(ctx));
+  var MODES = [createAbout, createSign, createLines, createPath, createLight, createWave, createSky, createCollide, createGravity, createHeat, createCosmos, createMatter, createPolar, createParticles, createArrows, createRiddles].map((f2) => f2(ctx));
   var byId = Object.fromEntries(MODES.map((m) => [m.id, m]));
   var current = null;
   var tabs = document.getElementById("tabs");
