@@ -11,6 +11,8 @@ import { transverseSpeedFromTrail } from '../../core/optics.js';
 import { DEG } from '../../core/light.js';
 import { cssOfNm } from '../../core/color.js';
 import { merge } from '../state.js';
+import { getGL, gpuAllowed } from '../../render/gl.js';
+import { createSkyGL } from '../../render/skygl.js';
 
 /* global __SKY_WORKER_SRC__ */
 const DEF = { n: 1500, vs: 0.15, hb: 0, rv: 0, bg: 0.45, par: true, a: 0, w: 10, ex: 0, pj: 'eq', fov: 100, seed: 7, pr: 'calm' };
@@ -23,6 +25,16 @@ export function createSky(ctx) {
   let frame = null, view = null, picked = null, img = null, fast = false, fineTimer = 0;
   let localCache = {}, localSources = null, localKey = '';
   let riddle = null;
+
+  // ── видеокарта: всё небо считается в шейдерах; рабочий поток тогда нужен только для выбора щелчком и сводки ──
+  let gpu = null, gpuTried = false, gpuError = '';
+  function getGpu() {
+    if (gpuTried) return gpu;
+    gpuTried = true;
+    if (!gpuAllowed() || st.gpu === false) return null;
+    try { const c = document.createElement('canvas'); const g = getGL(c); if (g) gpu = createSkyGL(g); } catch (e) { gpu = null; gpuError = String(e.message || e).slice(0, 120); }
+    return gpu;
+  }
 
   // ── рабочий поток ──
   let worker = null, workerFailed = false, seq = 0, busy = false, pending = null;
@@ -51,8 +63,15 @@ export function createSky(ctx) {
   function request() { send(params()); }
   function accept(r) { frame = { ...r, w: view.w, h: view.h, pj: st.pj, fov: st.fov }; paint(); passport(); }
 
-  const redraw = rafThrottle(() => { request(); });
-  const quick = () => { fast = true; redraw(); clearTimeout(fineTimer); fineTimer = setTimeout(() => { fast = false; request(); }, 220); };
+  let workerTimer = 0;
+  const redraw = rafThrottle(() => {
+    if (getGpu()) { view = geometry(); paint(); clearTimeout(workerTimer); workerTimer = setTimeout(() => { fast = true; request(); }, 250); }
+    else request();
+  });
+  const quick = () => {
+    if (getGpu()) { redraw(); return; }
+    fast = true; redraw(); clearTimeout(fineTimer); fineTimer = setTimeout(() => { fast = false; request(); }, 220);
+  };
 
   const PRESETS = {
     calm: ['Спокойное небо', { n: 1500, vs: 0.15, hb: 0, rv: 0, a: 0 }],
@@ -112,6 +131,12 @@ export function createSky(ctx) {
   }
 
   function paint() {
+    if (getGpu()) {
+      view = geometry();
+      const { W, H, ox, oy, w, h: hh } = view;
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      drawSky(canvas.getContext('2d'), W, H, ox, oy, w, hh); return;
+    }
     if (!frame || !view) return;
     const { W, H, ox, oy } = view, w = frame.w, hh = frame.h;
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
@@ -121,6 +146,14 @@ export function createSky(ctx) {
   function drawSky(g, W, H, ox, oy, w, hh) {
     const T = themeColors();
     g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
+    const gp = getGpu();
+    if (gp) {
+      const srcs = sourcesHere();
+      gp.setSources(srcs, localKey);
+      const glc = gp.render({ W: w, H: hh, a: st.a * DEG, smp: samples(st.w * DEG, 48), proj: st.pj, fov: st.fov * DEG, exposure: 40,
+        gain: Math.pow(10, st.ex), bg: st.bg, rev: st.rv > 0, draft: T.draft });
+      g.drawImage(glc, ox, oy, w, hh);
+    } else {
     if (!img || img.width !== w || img.height !== hh) img = new ImageData(w, hh);
     tonemap(frame.img, img.data, Math.pow(10, st.ex), frame.neg, frame.neg ? st.bg : 0);
     if (T.draft) {
@@ -135,6 +168,7 @@ export function createSky(ctx) {
     }
     if (g.putImageData && !g.out) g.putImageData(img, ox, oy);
     else { const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = hh; tmp.getContext('2d').putImageData(img, 0, 0); g.drawImage(tmp, ox, oy, w, hh); }
+    }
     g.strokeStyle = T.grid; g.lineWidth = 1; g.globalAlpha = 0.35;
     if (st.pj === 'eq') {
       g.beginPath();
@@ -286,7 +320,7 @@ export function createSky(ctx) {
         S.reversed ? ['изображений обращённых', String(S.reversed)] : null,
         ['скорость наблюдателя', fmt(Math.tan(st.a * DEG), 3), 'ortho'],
         ['красный край', '$v =$ ' + fmt(S.vRed, 3)], ['фиолетовый край', '$v =$ ' + fmt(S.vViolet, 3)],
-        ['счёт', workerFailed ? 'на странице' : 'в рабочем потоке']])];
+        ['счёт', getGpu() ? 'видеокарта (WebGL2); выбор щелчком — в рабочем потоке' : (workerFailed ? 'на странице' : 'в рабочем потоке') + (gpuError ? ' (WebGL2: ' + gpuError + ')' : '')]])];
     if (riddle) kids.push(...riddlePanel());
     else if (picked) kids.push(...srcPassport(picked));
     else kids.push(h('div', { class: 'explain' },

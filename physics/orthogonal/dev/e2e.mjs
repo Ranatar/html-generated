@@ -10,6 +10,7 @@ const errors = [];
 p.on('pageerror', (e) => errors.push(e.message));
 p.on('console', (m) => { if (m.type() === 'error' && !/ERR_TUNNEL|fonts/.test(m.text())) errors.push(m.text()); });
 const ok = (name) => console.log('✓ ' + name);
+const norm = (s) => s.replace(/\s+/g, ' ');
 
 await p.goto(file);
 await p.waitForTimeout(400);
@@ -219,4 +220,18 @@ await p.goto('about:blank'); await p.goto(file + '#m=arrows&sub=gasmap'); await 
 assert.match(await p.textContent('#mode-arrows .right'), /посчитано клеток64 из 64/); ok('«Две стрелы»: карта сходимости досчитана');
 
 if (errors.length) { console.log('ОШИБКИ:\n' + errors.join('\n')); process.exitCode = 1; } else ok('ошибок в консоли нет');
+// v7: видеокарта. В безголовом Chrome WebGL2 программный (SwiftShader) — по умолчанию путь процессорный,
+// ?gpu включает видеокарту принудительно. Небо и бассейн должны считаться обоими путями без ошибок.
+const gpuErr = []; p.on('pageerror', (e) => gpuErr.push(e.message));
+await p.goto('about:blank'); await p.goto(file + '#m=wave'); await p.waitForTimeout(1200);
+assert.match(norm(await p.textContent('#mode-wave .right')), /процессор, 256²/); ok('без ?gpu на программном WebGL2 бассейн считает процессор');
+await p.goto('about:blank'); await p.goto(file + '?gpu#m=wave'); await p.waitForTimeout(2500);
+assert.match(norm(await p.textContent('#mode-wave .right')), /видеокарта \(WebGL2\), 512²/); ok('?gpu: бассейн 512² на видеокарте');
+{ const lit = await p.evaluate(() => { const c = document.querySelector('#mode-wave .stage canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1]; return s / (d.length / 4); });
+  assert.ok(lit > 15, 'бассейн на видеокарте пуст: ' + lit); ok('бассейн на видеокарте рисует волну'); }
+await p.goto('about:blank'); await p.goto(file + '?gpu#m=wave&cut=0'); await p.waitForTimeout(1200);
+assert.match(norm(await p.textContent('#mode-wave .right')), /процессор/); ok('без отсечки бассейн уходит на процессор (нужен float64)');
+await p.goto('about:blank'); await p.goto(file + '?gpu#m=sky&n=800'); await p.waitForTimeout(2500);
+assert.match(norm(await p.textContent('#mode-sky .right')), /видеокарта \(WebGL2\)/); ok('?gpu: небо на видеокарте');
+assert.deepEqual(gpuErr, []); ok('пути видеокарты без ошибок страницы');
 await b.close();

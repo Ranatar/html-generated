@@ -8,14 +8,18 @@ import * as Wv from '../../core/waves.js';
 import { band, DEG, isVisible, nmOfPhi, ray } from '../../core/light.js';
 import { displayRgbOfNm } from '../../core/color.js';
 import { merge } from '../state.js';
+import { getGL, gpuAllowed } from '../../render/gl.js';
+import { createWaveGL } from '../../render/wavegl.js';
 
-const N = 256, LEN = 256, WM = 0.42 * Math.PI;
+const WM = 0.42 * Math.PI;
+const N_CPU = 256, N_GPU = 512; // на видеокарте бассейн вдвое шире: тот же шаг сетки, вчетверо больше площадь
 const DEF = { wd: 'ortho', src: 'kick', w: 10, cut: true, sp: 1, col: 'true', ph: 45, mv: 0.5 };
 
 export function createWave(ctx) {
   const L = instrument('wave');
   let st = { ...DEF };
   const canvas = canvasIn(L.stage);
+  let N = N_CPU, LEN = N_CPU, gw = null, glc = null, gpuError = '';
   let pool = null, chans = null, wts = null, scrRe = null, scrIm = null, img = null, tmp = null;
   let running = false, raf = 0, gain = 1, lastE = 0, frame = 0, srcPos = { x: N / 2, y: N / 2 };
 
@@ -26,7 +30,7 @@ export function createWave(ctx) {
   const mvSl = slider({ label: 'Скорость излучателя', min: 0, max: 1.5, step: 0.05, value: st.mv, show: (v) => fmt(v, 2), onInput: (v) => { st.mv = v; ctx.onState(); } });
   const spSl = slider({ label: 'Темп', min: 0.25, max: 3, step: 0.05, value: st.sp, show: (v) => '×' + fmt(v, 2), onInput: (v) => { st.sp = v; ctx.onState(); } });
   const colSeg = seg([['true', 'видимое'], ['all', 'весь диапазон (условно)']], st.col, (v) => { st.col = v; weights(); ctx.onState(); });
-  const cutChk = check('отсечка высоких частот (k > ωₘ)', st.cut, (v) => { st.cut = v; if (pool) { pool.cutoff = v; if (!v) Wv.seedNoise(pool, 1e-13); else for (let i = 0; i < pool.aRe.length; i++) if (pool.grow[i]) pool.aRe[i] = pool.aIm[i] = pool.bRe[i] = pool.bIm[i] = 0; } ctx.onState(); });
+  const cutChk = check('отсечка высоких частот (k > ωₘ)', st.cut, (v) => { st.cut = v; if (!!gw !== wantGpu()) { rebuild(); ctx.onState(); return; } if (pool) { pool.cutoff = v; if (!v) Wv.seedNoise(pool, 1e-13); else for (let i = 0; i < pool.aRe.length; i++) if (pool.grow[i]) pool.aRe[i] = pool.aIm[i] = pool.bRe[i] = pool.bIm[i] = 0; } ctx.onState(); });
   const playBtn = h('button', { class: 'btn', onclick: () => (running ? stop() : start()) }, '❚❚ пауза');
   L.left.append(
     h('h2', null, 'Бассейн'),
@@ -37,7 +41,24 @@ export function createWave(ctx) {
   );
   L.note.textContent = 'Цвет — длина волны: красное — длинные медленные волны, фиолетовое — короткие быстрые. В нашем мире все длины идут вместе, и кольцо белое.';
 
+  // Видеокарта — при включённой отсечке (без неё нужен float64 процессора: показывается рост шума округления).
+  // В нашем мире растущих гармоник нет вовсе, так что там видеокарта годится и без отсечки.
+  let gwCache = null;
+  function wantGpu() { return (st.cut || st.wd === 'ours') && gpuAllowed(); }
   function rebuild() {
+    gw = null;
+    if (wantGpu() && !gpuError) {
+      try {
+        if (!gwCache) {
+          glc = document.createElement('canvas');
+          const g = getGL(glc);
+          if (g) gwCache = createWaveGL(g, N_GPU, N_GPU, WM, st.wd);
+          else gpuError = 'нет WebGL2 с плавающими текстурами';
+        }
+        if (gwCache) { gw = gwCache; gw.world = st.wd; }
+      } catch (e) { gw = null; gpuError = String(e.message || e).slice(0, 120); }
+    }
+    N = gw ? N_GPU : N_CPU; LEN = N; img = null;
     pool = Wv.makePool(N, LEN, WM, st.wd);
     pool.cutoff = st.cut;
     chans = [0, 1, 2].map(() => new Float64Array(N * N));
@@ -47,12 +68,14 @@ export function createWave(ctx) {
   function weights() {
     if (!pool) return;
     const b = band(st.w * DEG);
+    const colorOf = (phi) => {
+      if (st.col === 'all') return phi >= Math.PI / 2 - 1e-9 ? [0, 0, 0] : displayRgbOfNm(700 - 300 * phi / (Math.PI / 2));
+      return isVisible(phi, b) ? displayRgbOfNm(nmOfPhi(phi, b)) : (phi < Math.PI / 2 - 1e-9 ? [0.12, 0.12, 0.12] : [0, 0, 0]);
+    };
+    if (gw) { gw.setLut(colorOf); return; }
     wts = [0, 1, 2].map(() => new Float64Array(N * N));
     for (let i = 0; i < N * N; i++) {
-      const phi = pool.phi[i];
-      let rgb;
-      if (st.col === 'all') rgb = phi >= Math.PI / 2 ? [0, 0, 0] : displayRgbOfNm(700 - 300 * phi / (Math.PI / 2));
-      else rgb = isVisible(phi, b) ? displayRgbOfNm(nmOfPhi(phi, b)) : (phi < Math.PI / 2 ? [0.12, 0.12, 0.12] : [0, 0, 0]);
+      const rgb = colorOf(pool.phi[i]);
       for (let c = 0; c < 3; c++) wts[c][i] = rgb[c];
     }
   }
@@ -61,6 +84,7 @@ export function createWave(ctx) {
     const mid = (b.red + b.violet) / 2, sig = (b.violet - b.red) * 0.35;
     // «белый» импульс: гладкий горб по видимой полосе. Гладкость важна: резкий край спектра
     // дал бы звон по всему бассейну, а быстрый ультрафиолет обежал бы тор.
+    if (gw) { gw.kick(x, y, 30, mid, sig); return; }
     Wv.kick(pool, x, y, 30, (phi, k) => {
       const u = (phi - mid) / sig;
       if (k >= WM * 0.995 || Math.abs(u) > 4.5) return 0;
@@ -69,32 +93,33 @@ export function createWave(ctx) {
   }
   function restart() {
     if (!pool) return;
-    Wv.clear(pool); gain = 1; frame = 0;
+    Wv.clear(pool); if (gw) gw.clear(); gain = 1; frame = 0;
     srcPos = { x: st.src === 'move' ? N * 0.2 : N / 2, y: N / 2 };
     if (st.src === 'kick') whiteKick(N / 2, N / 2);
     if (!st.cut) Wv.seedNoise(pool, 1e-13);
-    lastE = Wv.energy(pool);
+    lastE = gw ? gw.stats().energy : Wv.energy(pool);
     phSl.hidden = st.src === 'kick'; mvSl.hidden = st.src !== 'move';
     srcSeg.set(st.src); worldSeg.set(st.wd); cutChk.set(st.cut); colSeg.set(st.col);
     render(); passport(); ctx.onState();
   }
 
+  const curT = () => (gw ? gw.t : pool.t);
   function stepFrame() {
     const dt = 0.6 * st.sp;
     if (st.src !== 'kick') {
       const sub = 3, dd = dt / sub;
       for (let k = 0; k < sub; k++) {
-        if (st.src === 'move') srcPos.x = N * 0.2 + st.mv * pool.t;
+        if (st.src === 'move') srcPos.x = N * 0.2 + st.mv * curT();
         if (srcPos.x > N * 0.95) srcPos.x = N * 0.95;
         const w0 = st.wd === 'ortho' ? WM * Math.cos(st.ph * DEG) : WM * Math.sin(st.ph * DEG);
-        Wv.drive(pool, srcPos.x, srcPos.y, 4, w0, WM * 0.025, dd);
-        Wv.step(pool, dd);
+        if (gw) { gw.drive(srcPos.x, srcPos.y, 4, w0, WM * 0.025, dd); gw.step(dd); }
+        else { Wv.drive(pool, srcPos.x, srcPos.y, 4, w0, WM * 0.025, dd); Wv.step(pool, dd); }
       }
     } else {
-      Wv.step(pool, dt);
+      if (gw) gw.step(dt); else Wv.step(pool, dt);
       // кольцо фиолетового края дошло до края бассейна — новый импульс (иначе волны обегут тор)
       const vv = Math.tan(band(st.w * DEG).violet) * (st.wd === 'ortho' ? 1 : 0) || 1;
-      if (pool.t * vv > N * 0.46) { Wv.clear(pool); if (!st.cut) Wv.seedNoise(pool, 1e-13); whiteKick(N / 2, N / 2); gain = 1; }
+      if (curT() * vv > N * 0.46) { Wv.clear(pool); if (gw) gw.clear(); if (!st.cut) Wv.seedNoise(pool, 1e-13); whiteKick(N / 2, N / 2); gain = 1; }
     }
     frame++;
   }
@@ -105,6 +130,16 @@ export function createWave(ctx) {
     if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
     const g = canvas.getContext('2d');
     const T = themeColors();
+    if (gw) {
+      const cv = gw.render(T.draft);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.fillStyle = T.bg; g.fillRect(0, 0, canvas.width, canvas.height);
+      const side = Math.min(canvas.width, canvas.height), ox = (canvas.width - side) / 2, oy = (canvas.height - side) / 2;
+      g.imageSmoothingEnabled = true; g.drawImage(cv, ox, oy, side, side);
+      canvas._map = { ox: ox / dpr, oy: oy / dpr, side: side / dpr };
+      if (st.src !== 'kick') { g.strokeStyle = T.accent; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(ox + srcPos.x / N * side, oy + srcPos.y / N * side, 5 * dpr, 0, 2 * Math.PI); g.stroke(); }
+      return;
+    }
     Wv.fieldChannels(pool, wts, chans, scrRe, scrIm);
     // автоусиление: по 99-му перцентилю грубо — по максимуму с затуханием
     let mx = 1e-30;
@@ -153,10 +188,11 @@ export function createWave(ctx) {
 
   function passport() {
     if (!pool) return;
-    const E = Wv.energy(pool), gr = Wv.growingNorm(pool);
+    const st2 = gw ? gw.stats() : null;
+    const E = gw ? st2.energy : Wv.energy(pool), gr = gw ? 0 : Wv.growingNorm(pool);
     const b = band(st.w * DEG);
     const kids = [h('h2', null, 'Паспорт'),
-      facts([['мир', st.wd === 'ortho' ? 'ортогональный' : 'наш', st.wd === 'ortho' ? 'ortho' : 'ours'], ['время', fmt(pool.t, 1)],
+      facts([['мир', st.wd === 'ortho' ? 'ортогональный' : 'наш', st.wd === 'ortho' ? 'ortho' : 'ours'], ['время', fmt(curT(), 1)], ['счёт', gw ? 'видеокарта (WebGL2), ' + N + '²' : 'процессор, ' + N + '²' + (gpuError ? ' (WebGL2: ' + gpuError + ')' : '')],
         ['энергия колебаний', fmt(E, 4)],
         st.wd === 'ortho' ? ['растущие гармоники', fmt(gr, 3)] : null].filter(Boolean)),
     ];
