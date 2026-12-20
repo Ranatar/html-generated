@@ -199,7 +199,7 @@ await p.goto('about:blank'); await p.goto(file + '#m=arrows&sub=field'); await p
 assert.match(await p.textContent('#mode-arrows .right'), /у них при 256\s*\/\s*4096\s*\/\s*65536 гармониках([\d,]+) \/ \1 \/ \1/); ok('«Две стрелы»: у них усиление не растёт с разрешением');
 
 // v5: распад в пару, нелинейные комки, газ с двумя стрелами, формулы KaTeX
-await p.goto('about:blank'); await p.goto(file + '#m=particles&sub=rates&m=0.8'); await p.waitForTimeout(500);
+await p.goto('about:blank'); await p.goto(file + '#m=particles&sub=rates&mm=0.8'); await p.waitForTimeout(500);
 assert.match(await p.textContent('#mode-particles .right'), /у нас Γ\/\(αM\)\s*0 — распада нет/); ok('«Частицы»: у них пара рождается при m > M/2, у нас нет');
 await p.goto('about:blank'); await p.goto(file + '#m=cosmos&sub=sheets&when=0.8&d0=0.6'); await p.waitForTimeout(1200);
 assert.ok(+(await p.textContent('#mode-cosmos .right')).match(/у них: потоков в точке(\d+)/)[1] > 2); ok('«Космос»: листы пересекаются — многопотоковые области');
@@ -209,6 +209,14 @@ await p.goto('about:blank'); await p.goto(file + '#m=arrows&sub=gas&ge=-2&gT=4')
 assert.match(await p.textContent('#mode-arrows .right'), /история найдена\s*нет/); ok('«Две стрелы»: газ — сильная связь, истории нет');
 await p.goto('about:blank'); await p.goto(file + '#m=about'); await p.waitForTimeout(500);
 assert.ok(await p.evaluate(() => document.querySelectorAll('#mode-about .katex').length > 30 && !document.querySelector('.katex-error'))); ok('формулы KaTeX отрисованы без ошибок');
+
+// v6: нормировка пар, трёхмерные структуры, карта сходимости
+await p.goto('about:blank'); await p.goto(file + '#m=particles&sub=rates&mm=0.7'); await p.waitForTimeout(500);
+assert.match(await p.textContent('#mode-particles .right'), /у них Γ\/\(αM\)\s*0,6467/); ok('«Частицы»: абсолютный темп распада в пару');
+await p.goto('about:blank'); await p.goto(file + '#m=cosmos&sub=pm&d0=0.8'); await p.waitForTimeout(16000);
+assert.match(await p.textContent('#mode-cosmos .right'), /счётзакончен/); ok('«Космос»: трёхмерная модель досчитана');
+await p.goto('about:blank'); await p.goto(file + '#m=arrows&sub=gasmap'); await p.waitForTimeout(16000);
+assert.match(await p.textContent('#mode-arrows .right'), /посчитано клеток64 из 64/); ok('«Две стрелы»: карта сходимости досчитана');
 
 if (errors.length) { console.log('ОШИБКИ:\n' + errors.join('\n')); process.exitCode = 1; } else ok('ошибок в консоли нет');
 await b.close();

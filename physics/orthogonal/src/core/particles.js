@@ -54,10 +54,14 @@ export function rotate4(alpha, beta, v) {
 // Вершина e·ψ†γ^μψ·A_μ (Иган). Евклидовы γ эрмитовы, {γ^μ, γ^ν} = 2δ^{μν}; сумма по спинам Σuu† = γ·p + m.
 // След: Σ|M|² ∝ e²·Tr[(γ·p′ + m)γ·ε(γ·p + m)γ·ε], сумма по трём поляризациям Σεε = δ − kk/M².
 // При k = p′ − p, |p| = |p′| = m, |k| = M: Σ_pol Σ_spin |M|² = 4e²(2m² + M²) (знак при p·p′ — евклидов).
-// Двухчастичный фазовый объём у них: импульс продуктов q = √(m² − M²/4), энергия E = √(m² − q²) = M/2,
-// d(E₁+E₂)/dq = 2q/E ⇒ ∫ ∝ π q/M. Итог (по аналогии с нашим Γ = (α/3)M(1 + 2m²/M²)√(1 − 4m²/M²)):
-//   у них Γ = (α/3)·M·(1 + 2m²/M²)·√(4m²/M² − 1),  M ≤ 2m  (модель: нормировки взяты по аналогии);
-//   у нас Γ = (α/3)·M·(1 + 2m²/M²)·√(1 − 4m²/M²),  M ≥ 2m.
+// Полная формула (нормировка состояний ⟨p|p′⟩ = 2E(2π)³δ³ — та же, что у нас):
+//   Γ = (1/2M)·(1/3)Σ|M|²·Φ₂,  Φ₂ = ∫ d³p₁/((2π)³2E₁) d³p₂/((2π)³2E₂) (2π)⁴δ⁴(k − p₁ − p₂).
+// В «покое» фотона у них E = √(m² − q²) = M/2, q = √(m² − M²/4), |d(E₁+E₂)/dq| = 2q/E ⇒ Φ₂ = q/(4πM)
+// (у нас E = √(m² + q²), |d(E₁+E₂)/dq| = 2q/E, q = √(M²/4 − m²) — то же выражение q/(4πM)).
+// С e² = 4πα: Γ = (2α/3)(2m² + M²)·q/M², то есть
+//   у них Γ = (α/3)·M·(1 + 2m²/M²)·√(4m²/M² − 1),  M ≤ 2m;
+//   у нас Γ = (α/3)·M·(1 + 2m²/M²)·√(1 − 4m²/M²),  M ≥ 2m (известная формула для массивного фотона).
+// Числовая проверка — phaseSpace(): интеграл с δ-функцией, снятой численно.
 export function traceSum(m, M) { return 4 * (2 * m * m + M * M); } // одинаково по виду в обоих мирах (у нас — с минковскими знаками)
 export function pairRate(sigma, m, M, alpha = 1) {
   const r = 4 * m * m / (M * M), f = (1 + 2 * m * m / (M * M)) * alpha * M / 3;
@@ -79,4 +83,19 @@ export function traceCheck(m, M, orient = 0.3) {
     sum += P * T;
   }
   return sum;
+}
+
+// Двухчастичный фазовый объём численно: Φ₂ = (1/(4π²))∫ d³q/(4E(q)²) δ(M − 2E(q)), δ снимается по корню.
+export function phaseSpace(sigma, m, M) {
+  const E = (q) => (sigma > 0 ? Math.sqrt(Math.max(0, m * m - q * q)) : Math.sqrt(m * m + q * q));
+  // корень 2E(q) = M бисекцией
+  let lo = 0, hi = sigma > 0 ? m : 10 * (M + m), f = (q) => 2 * E(q) - M;
+  if (f(lo) * f(hi) > 0) return 0;
+  for (let i = 0; i < 200; i++) { const mid = (lo + hi) / 2; if (f(lo) * f(mid) <= 0) hi = mid; else lo = mid; }
+  const q = (lo + hi) / 2, h = 1e-7 * Math.max(1, q), dfdq = Math.abs(f(q + h) - f(q - h)) / (2 * h);
+  return (1 / (4 * Math.PI * Math.PI)) * 4 * Math.PI * q * q / (4 * E(q) * E(q)) / dfdq;
+}
+// Темп из определения: Γ = (1/2M)·(1/3)·e²·4(2m² + M²)·Φ₂, e² = 4πα.
+export function pairRateFromDefinition(sigma, m, M, alpha = 1) {
+  return (1 / (2 * M)) * (1 / 3) * 4 * Math.PI * alpha * traceSum(m, M) * phaseSpace(sigma, m, M);
 }

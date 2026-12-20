@@ -3,8 +3,9 @@
 export function encodeState(mode, st) {
   const p = new URLSearchParams();
   p.set('m', mode);
-  for (const [k, v] of Object.entries(st || {})) {
+  for (const [k0, v] of Object.entries(st || {})) {
     if (v === undefined || v === null) continue;
+    const k = k0 === 'm' ? 'mm' : k0; // «m» в адресе занят режимом
     if (typeof v === 'number') p.set(k, String(Math.round(v * 1e5) / 1e5));
     else if (typeof v === 'boolean') p.set(k, v ? '1' : '0');
     else p.set(k, String(v));
@@ -17,7 +18,7 @@ export function decodeState(hash) {
   const st = {};
   for (const [k, v] of p.entries()) {
     if (k === 'm') continue;
-    st[k] = v !== '' && !isNaN(Number(v)) ? Number(v) : v;
+    st[k === 'mm' ? 'm' : k] = v !== '' && !isNaN(Number(v)) ? Number(v) : v;
   }
   return { mode, st };
 }

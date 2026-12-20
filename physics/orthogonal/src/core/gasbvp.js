@@ -72,7 +72,8 @@ export function cgEntropy(pos) {
 }
 
 // Самосогласованный поиск. Возвращает траектории, невязки по итерациям, энтропии и показатель раздувания.
-export function solveTwoArrows({ n = 40, eps = 1e-3, T = 3, dt = 0.005, iters = 40, seed = 1, R }) {
+// relax — доля нового приближения (1 — без смягчения); смягчение расширяет область сходимости при умеренной связи.
+export function solveTwoArrows({ n = 40, eps = 1e-3, T = 3, dt = 0.005, iters = 40, relax = 1, R }) {
   const nT = Math.round(T / dt);
   const A0 = corner(n, 0.12, 0.12, 0.16, 1, R), BT = corner(n, 0.88, 0.88, 0.16, 1, R);
   let A = run(A0, null, 0, dt, nT, 1), B = run(BT, null, 0, dt, nT, -1);
@@ -83,12 +84,22 @@ export function solveTwoArrows({ n = 40, eps = 1e-3, T = 3, dt = 0.005, iters = 
   const res = [];
   let converged = false;
   for (let k = 0; k < iters; k++) {
+    const mix = (old, nw) => (relax >= 1 ? nw : nw.map((row, t) => row.map((v, i) => old[t][i] + relax * (v - old[t][i]))));
     const An = run(A0, B, eps, dt, nT, 1);
-    const Bn = run(BT, An, eps, dt, nT, -1);
+    const Am = mix(A, An);
+    const Bn = run(BT, Am, eps, dt, nT, -1);
     let d = 0; for (let t = 0; t <= nT; t += 4) for (let i = 0; i < 2 * n; i++) d = Math.max(d, Math.abs(An[t][i] - A[t][i]), Math.abs(Bn[t][i] - B[t][i]));
-    A = An; B = Bn; res.push(d);
+    A = Am; B = mix(B, Bn); res.push(d);
     if (d < 1e-9) { converged = true; break; }
   }
   const HA = A.map(cgEntropy), HB = B.map(cgEntropy);
   return { A, B, res, converged, HA, HB, nT, dt, lyap: grow / 1e-9 };
+}
+
+// Карта сходимости по связи ε и длине истории T (генератор: по одной клетке за вызов next()).
+export function* convergenceMap({ epsList, TList, n = 24, iters = 25, relax = 1, seed = 1, rngOf }) {
+  for (let j = 0; j < TList.length; j++) for (let i = 0; i < epsList.length; i++) {
+    const r = solveTwoArrows({ n, eps: epsList[i], T: TList[j], iters, relax, R: rngOf(seed) });
+    yield { i, j, converged: r.converged, iters: r.res.length, last: r.res[r.res.length - 1], grow: r.lyap };
+  }
 }

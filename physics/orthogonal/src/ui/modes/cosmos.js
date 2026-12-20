@@ -6,10 +6,11 @@ import { themeColors } from '../../render/plane.js';
 import { SvgContext } from '../../render/svgctx.js';
 import { fitCanvas, frame, curve, label } from '../chart.js';
 import * as C from '../../core/cosmos.js';
+import * as PM from '../../core/pm3d.js';
 import { merge } from '../state.js';
 
 const DEF = { sub: 'shape', k: 1, mu: 0.3, lam: 0.25, rh: 0, pole: 0, d0: 0.5, when: 0.15 };
-const SUBS = ['shape', 'dust', 'growth', 'sheets', 'tides'];
+const SUBS = ['shape', 'dust', 'growth', 'sheets', 'pm', 'tides'];
 const SHAPE = { S4: 'четырёхсфера S⁴', R4: 'плоское четырёхмерие R⁴', H4: 'гиперболическое четырёхмерие H⁴' };
 
 export function createCosmos(ctx) {
@@ -20,7 +21,7 @@ export function createCosmos(ctx) {
   const redraw = rafThrottle(() => { draw(); passport(); });
   const changed = () => { redraw(); ctx.onState(); };
 
-  const subSeg = seg([['shape', 'форма и ось времени'], ['dust', 'пыль и Большой взрыв'], ['growth', 'рост комков'], ['sheets', 'нелинейные комки'], ['tides', 'приливы и полюса']], st.sub, (v) => { st.sub = v; sync(); changed(); });
+  const subSeg = seg([['shape', 'форма и ось времени'], ['dust', 'пыль и Большой взрыв'], ['growth', 'рост комков'], ['sheets', 'нелинейные комки'], ['pm', 'трёхмерные структуры'], ['tides', 'приливы и полюса']], st.sub, (v) => { st.sub = v; sync(); changed(); });
   const kSeg = seg([['1', '$k = +1$'], ['0', '$k = 0$'], ['-1', '$k = -1$']], String(st.k), (v) => { st.k = Number(v); changed(); });
   const sl = {
     lam: slider({ label: 'Космологическая постоянная $\\lambda = \\Lambda/3$', min: -0.5, max: 1, step: 0.005, value: st.lam, show: (v) => fmt(v, 3), onInput: (v) => { st.lam = v; changed(); } }),
@@ -39,6 +40,7 @@ export function createCosmos(ctx) {
     ['Пыль без $\\lambda$: вечный разлёт', { sub: 'dust', k: 1, mu: 0.3, lam: 0 }],
     ['Комки в мире с пылью', { sub: 'growth', k: 1, mu: 0.3, lam: 0.25, d0: 0.5 }],
     ['Нелинейные комки', { sub: 'sheets', k: 1, mu: 0.3, lam: 0.25, d0: 0.6, when: 0.8 }],
+    ['Трёхмерная сеть', { sub: 'pm', k: 1, mu: 0.3, lam: 0.25, d0: 0.8, when: 0.85 }],
     ['Приливы: пыль и $\\lambda$', { sub: 'tides', k: 1, mu: 0.3, lam: 0.25, when: 0.15 }],
     ['Приливы в четырёхсфере', { sub: 'tides', k: 1, mu: 0, lam: 0.25, when: 0.5 }],
   ];
@@ -57,7 +59,8 @@ export function createCosmos(ctx) {
     subSeg.set(st.sub);
     const shape = st.sub === 'shape';
     kSeg.hidden = shape; sl.mu.hidden = shape; sl.rh.hidden = !shape; sl.pole.hidden = !shape;
-    sl.d0.hidden = st.sub !== 'growth' && st.sub !== 'sheets'; sl.when.hidden = st.sub !== 'tides' && st.sub !== 'sheets';
+    sl.d0.hidden = !['growth', 'sheets', 'pm'].includes(st.sub); sl.when.hidden = !['tides', 'sheets', 'pm'].includes(st.sub);
+    if (st.sub === 'pm') { L.note.textContent = 'Трёхмерная модель «сетка — частицы»: $32^3$ частицы пыли в периодическом кубе, тяготение через уравнение Пуассона на сетке $32^3$. Картинки — плотность, спроецированная на плоскость $(x, y)$, в логарифмической шкале; слева — у них, справа — у нас при тех же числах и той же начальной реализации.'; startPM(); return; }
     if (st.sub === 'sheets') { L.note.textContent = 'Одномерная модель: тысяча плоских слоёв пыли («листов»). Вверху — фазовая картина (положение x и скорость) в выбранный момент, внизу — плотность. Слева — у них, справа — у нас при тех же числах. Пересечения листов учтены точно: видно, как комки складываются в «блины» и многопотоковые области.'; return; }
     if (st.sub === 'growth') { L.note.textContent = 'Вверху — линейный рост малого контраста плотности δ (логарифмически) на фоне a(τ): золото — у них, серебро — у нас. Внизу — сферический комок с начальным контрастом δ₀: его радиус R(τ) (сплошная) и размер мира a(τ) (пунктир). Комок схлопывается раньше мира — так рождается структура.'; return; }
     if (st.sub === 'tides') { L.note.textContent = 'Приливная кривизна K для частицы, летящей под углом θ к пыли: K > 0 — соседи сближаются (фокусировка), K < 0 — расходятся. Слева — K(θ) в выбранный момент, справа — K для покоящихся (θ = 0) и бесконечно быстрых (θ = 90°) частиц по всей истории мира у них.'; return; }
@@ -74,6 +77,7 @@ export function createCosmos(ctx) {
     if (isSphere) { drawSphere(g, T, W, H, p); return; }
     if (st.sub === 'growth') { if (needDust()) { label(g, T, 'Для комков нужна пыль: поставьте μ > 0.', 30, 40, T.warn); return; } drawGrowth(g, T, W, H, p); return; }
     if (st.sub === 'tides') { drawTides(g, T, W, H, p); return; }
+    if (st.sub === 'pm') { drawPM(g, T, W, H); return; }
     if (st.sub === 'sheets') { if (!(st.mu > 0)) { label(g, T, 'Для комков нужна пыль: поставьте μ > 0.', 30, 40, T.warn); return; } drawSheets(g, T, W, H, p); return; }
     const ho = C.history(1, p, { tauMax: 14, aCap: 6 }), hu = C.history(-1, p, { tauMax: 14, aCap: 6 });
     let tmax = 0; for (const q of ho.pts) tmax = Math.max(tmax, q[0]);
@@ -191,6 +195,57 @@ export function createCosmos(ctx) {
     });
   }
 
+  // ── трёхмерная модель: считается порциями, чтобы страница не замирала ──
+  let pmState = null;
+  function pmKey() { return [st.k, st.mu, st.lam, st.d0].join(); }
+  function startPM() {
+    if (!(st.mu > 0)) return;
+    if (pmState && pmState.key === pmKey()) return;
+    const p = params();
+    pmState = { key: pmKey(), o: [], u: [], go: PM.runPM(1, p, { N: 32, amp: st.d0, seed: 7 }), gu: PM.runPM(-1, p, { N: 32, amp: st.d0, seed: 7 }), done: false };
+    const my = pmState;
+    const pump = () => {
+      if (pmState !== my || L.el.hidden || st.sub !== 'pm') { if (pmState === my && !my.done) my.paused = true; return; }
+      const t0 = performance.now();
+      while (performance.now() - t0 < 35 && !my.done) {
+        const a = my.go && my.go.next(), b = my.gu && my.gu.next();
+        if (a) { if (a.done) my.go = null; else my.o.push(a.value); }
+        if (b) { if (b.done) my.gu = null; else my.u.push(b.value); }
+        if (!my.go && !my.gu) my.done = true;
+      }
+      draw(); passport();
+      if (!my.done) requestAnimationFrame(pump);
+    };
+    my.pump = pump;
+    requestAnimationFrame(pump);
+  }
+  function resumePM() { if (pmState && pmState.paused && !pmState.done) { pmState.paused = false; requestAnimationFrame(pmState.pump); } }
+  function rgbOf(css) {
+    const m = /#([0-9a-f]{6})/i.exec(css); if (m) { const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+    const r = /rgba?\(([^)]+)\)/.exec(css); if (r) return r[1].split(',').slice(0, 3).map(Number);
+    return [200, 200, 200];
+  }
+  function drawPM(g, T, W, H) {
+    if (!(st.mu > 0)) { label(g, T, 'Для структур нужна пыль: поставьте μ > 0.', 30, 40, T.warn); return; }
+    startPM(); resumePM();
+    const S = pmState; if (!S) return;
+    const side = Math.min((W - 90) / 2, H - 90);
+    [[S.o, T.ortho, 'у них'], [S.u, T.ours, 'у нас']].forEach(([arr, col, name], c) => {
+      const x0 = 30 + c * (side + 30), y0 = 50;
+      g.strokeStyle = T.axis; g.strokeRect(x0, y0, side, side);
+      if (!arr.length) { label(g, T, name + ': считаю…', x0, y0 - 10, col); return; }
+      const sn = arr[Math.min(arr.length - 1, Math.floor(st.when * arr.length))];
+      const n = sn.size, cv = document.createElement('canvas'); cv.width = n; cv.height = n;
+      const cg = cv.getContext('2d'), im = cg.createImageData(n, n), bg = rgbOf(T.bg), fg = rgbOf(col);
+      for (let i = 0; i < n * n; i++) {
+        const v = Math.min(1, Math.log1p(sn.img[i] / sn.perCell) / Math.log1p(12));
+        im.data[4 * i] = bg[0] + (fg[0] - bg[0]) * v; im.data[4 * i + 1] = bg[1] + (fg[1] - bg[1]) * v; im.data[4 * i + 2] = bg[2] + (fg[2] - bg[2]) * v; im.data[4 * i + 3] = 255;
+      }
+      cg.putImageData(im, 0, 0); g.drawImage(cv, x0, y0, side, side);
+      label(g, T, name + ': τ = ' + fmt(sn.tau, 2) + ', a = ' + fmt(sn.a, 2) + (S.done ? '' : ' (считаю…)'), x0, y0 - 10, col);
+    });
+  }
+
   function tideSeries(p) {
     const h = C.history(1, p, { tauMax: 14, aCap: 6 }), out = [];
     for (const [t, a] of h.pts) if (a > 0.15) { const k = C.tides(p, a); out.push([t, k.Kt, k.Ks, a]); }
@@ -266,6 +321,19 @@ export function createCosmos(ctx) {
           h('p', null, 'В одном измерении тяготение плоского слоя не зависит от расстояния, и движение листов решается точно: сила на лист пропорциональна тому, насколько он обогнал своё место в равномерной раскладке. Пока листы не пересекаются, это линейная теория (вкладка «рост комков»); после пересечения появляются многопотоковые области — одномерные «блины» Зельдовича.'),
           h('p', null, 'У них мир с пылью и $\\lambda > 0$ сам поворачивает к сжатию, и комки продолжают сгущаться до конца, пока всё не сойдётся в особенность. У нас $\\lambda$ разгоняет расширение и замораживает картину. Двигайте «момент истории» — это одна и та же доля пути в обоих мирах.')));
       }
+    } else if (st.sub === 'pm') {
+      const S = pmState;
+      const pick = (arr) => (arr && arr.length ? arr[Math.min(arr.length - 1, Math.floor(st.when * arr.length))] : null);
+      const so = S && pick(S.o), su = S && pick(S.u);
+      const maxc = (sn) => { if (!sn) return 0; let m = 0; for (const v of sn.img) m = Math.max(m, v); return m / sn.perCell; };
+      kids.push(facts([['у них: момент', so ? '$\\tau =$ ' + fmt(so.tau, 3) + ', $a =$ ' + fmt(so.a, 3) : '—', 'ortho'], ['у них: среднеквадратичный контраст $\\delta$ на сетке', so ? fmt(so.rms, 3) : '—'], ['у них: самая плотная колонка', so ? fmt(maxc(so), 1) + ' средней' : '—'],
+        ['у нас: момент', su ? '$\\tau =$ ' + fmt(su.tau, 3) + ', $a =$ ' + fmt(su.a, 3) : '—'], ['у нас: среднеквадратичный контраст $\\delta$ на сетке', su ? fmt(su.rms, 3) : '—'], ['у нас: самая плотная колонка', su ? fmt(maxc(su), 1) + ' средней' : '—'],
+        ['счёт', S && S.done ? 'закончен' : 'идёт']]),
+      fx(String.raw`x'' + 2\frac{a'}{a}x' = -\nabla\Phi,\qquad \nabla^2\Phi = \frac{3\mu}{a^3}\,\delta`),
+      h('div', { class: 'explain' },
+        h('p', null, 'Это та же задача, что у космологов нашего мира: частицы пыли в расширяющемся кубе, сила — из уравнения Пуассона на сетке. Медленная механика у Игана ньютонова, и разница снова только в фоне $a(\\tau)$. Начало — приближение Зельдовича со спектром $P(k) \\propto  1/k$ и срезом вдали от масштаба сетки; в линейном режиме контраст растёт как a — это проверено тестом.'),
+        h('p', null, 'В трёх измерениях комки складываются в сеть: блины, нити и узлы. У них мир с пылью и $\\lambda > 0$ поворачивает к сжатию, и сеть продолжает стягиваться до самой особенности; у нас $\\lambda$ замораживает её. Двигайте «момент истории» — это одна и та же доля пути в обоих мирах.')),
+      h('p', { class: 'model' }, 'Сетка $32^{3}$, частицы $32^{3}$, облако в ячейке (CIC), шаг 3 % от $a/a\'$, снимки каждые 4 шага. Масштабы меньше двух ячеек не разрешены; столкновений и давления нет.'));
     } else if (st.sub === 'tides') {
       const { out } = tideSeries(p);
       if (out.length) {

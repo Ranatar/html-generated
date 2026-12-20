@@ -3633,8 +3633,9 @@
   function encodeState(mode, st) {
     const p = new URLSearchParams();
     p.set("m", mode);
-    for (const [k, v] of Object.entries(st || {})) {
+    for (const [k0, v] of Object.entries(st || {})) {
       if (v === void 0 || v === null) continue;
+      const k = k0 === "m" ? "mm" : k0;
       if (typeof v === "number") p.set(k, String(Math.round(v * 1e5) / 1e5));
       else if (typeof v === "boolean") p.set(k, v ? "1" : "0");
       else p.set(k, String(v));
@@ -3647,7 +3648,7 @@
     const st = {};
     for (const [k, v] of p.entries()) {
       if (k === "m") continue;
-      st[k] = v !== "" && !isNaN(Number(v)) ? Number(v) : v;
+      st[k === "mm" ? "m" : k] = v !== "" && !isNaN(Number(v)) ? Number(v) : v;
     }
     return { mode, st };
   }
@@ -3728,11 +3729,11 @@
         h("li", null, h("b", null, "Удары "), go2("collide"), " — законы сохранения как многоугольники: испускание разгоняет, распады наоборот, свет освобождает связанную пару, рассеяние, яма."),
         h("li", null, h("b", null, "Тяготение "), go2("gravity"), " — орбиты у массы (без горизонта, с отталкиванием близких пролётов), гравитационная радуга, ход часов у массы."),
         h("li", null, h("b", null, "Тепло "), go2("heat"), " — температура одной частицы и газа, контакт двух газов, свечение нагретого тела."),
-        h("li", null, h("b", null, "Космос "), go2("cosmos"), " — форма четырёхмерия, «начало времени» как полюс оси, пыль и особенность, рост комков, нелинейные «блины», приливы и фокусировка у полюсов."),
+        h("li", null, h("b", null, "Космос "), go2("cosmos"), " — форма четырёхмерия, «начало времени» как полюс оси, пыль и особенность, рост комков, нелинейные «блины», трёхмерная сеть, приливы и фокусировка у полюсов."),
         h("li", null, h("b", null, "Вещество "), go2("matter"), " — потенциал заряда, кристалл с резонансным шагом, квантовая лестница, которая запирает испускание."),
         h("li", null, h("b", null, "Поляризация "), go2("polar"), " — три моды света, поляроиды в трёх измерениях, поля E и B."),
         h("li", null, h("b", null, "Частицы "), go2("particles"), " — одна вершина «частица + фотон» в рассказах разных наблюдателей; распад фотона в пару; спин и $SO(4)$."),
-        h("li", null, h("b", null, "Две стрелы "), go2("arrows"), " — вещество с противоположными стрелами времени: кольца Каца, поле с условиями в прошлом и будущем, газ в хаотическом бильярде."),
+        h("li", null, h("b", null, "Две стрелы "), go2("arrows"), " — вещество с противоположными стрелами времени: кольца Каца, поле с условиями в прошлом и будущем, газ в хаотическом бильярде и карта, где история с двумя стрелами находится."),
         h("li", null, h("b", null, "Загадки "), go2("riddles"), " — посчитать самому.")
       ),
       h("h3", null, "Единицы и условности"),
@@ -3747,10 +3748,9 @@
       h(
         "ul",
         null,
-        h("li", null, "Абсолютная нормировка вероятностей в «Частицах»: темп распада фотона в пару посчитан на древесном уровне, общий множитель взят по аналогии с нашим; петлевых поправок нет."),
-        h("li", null, "Трёхмерное образование структур: нелинейные комки в «Космосе» — одномерная модель листов."),
-        h("li", null, "Доказательство, что истории с двумя стрелами нет: «газ в хаотическом бильярде» ищет её последовательными приближениями, и расходимость поиска — признак, а не доказательство."),
-        h("li", null, "Формулы на холстах (подписи графиков и сцен) — обычным текстом: KaTeX рисует только в разметке страницы.")
+        h("li", null, "Петлевые поправки в «Частицах»: темп распада фотона в пару посчитан на древесном уровне — с абсолютной нормировкой, но без поправок порядка $\\alpha^2$; для них нужна перенормировка римановой электродинамики."),
+        h("li", null, "Доказательство, что истории с двумя стрелами нет: поиск последовательными приближениями может только не сойтись. Карта сходимости показывает, где это происходит, но не больше."),
+        h("li", null, "Формулы на холстах (подписи графиков и сцен) — обычным текстом. Перенести туда KaTeX можно только через картинку из разметки, а она «заражает» холст и ломает снимок PNG.")
       ),
       h("h3", null, "Словарь"),
       h(
@@ -9502,9 +9502,163 @@ ${body}
     return out;
   }
 
+  // src/core/pm3d.js
+  function fft3(re, im, N2, inverse) {
+    const r = new Float64Array(N2), m = new Float64Array(N2);
+    for (let ax = 0; ax < 3; ax++) {
+      const stride = ax === 0 ? 1 : ax === 1 ? N2 : N2 * N2;
+      for (let a = 0; a < N2; a++) for (let b = 0; b < N2; b++) {
+        let base;
+        if (ax === 0) base = a * N2 * N2 + b * N2;
+        else if (ax === 1) base = a * N2 * N2 + b;
+        else base = a * N2 + b;
+        for (let i = 0; i < N2; i++) {
+          r[i] = re[base + i * stride];
+          m[i] = im[base + i * stride];
+        }
+        fft1(r, m, inverse);
+        for (let i = 0; i < N2; i++) {
+          re[base + i * stride] = r[i];
+          im[base + i * stride] = m[i];
+        }
+      }
+    }
+  }
+  var kOf = (i, N2) => 2 * Math.PI * (i < N2 / 2 ? i : i - N2);
+  function deposit(pos, N2, rho) {
+    rho.fill(0);
+    const n = pos.length / 3, w0 = N2 * N2 * N2 / n;
+    for (let p = 0; p < n; p++) {
+      const gx = pos[3 * p] * N2 - 0.5, gy = pos[3 * p + 1] * N2 - 0.5, gz = pos[3 * p + 2] * N2 - 0.5;
+      const ix = Math.floor(gx), iy = Math.floor(gy), iz = Math.floor(gz), fx2 = gx - ix, fy = gy - iy, fz = gz - iz;
+      for (let dz = 0; dz < 2; dz++) for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
+        const w = (dx ? fx2 : 1 - fx2) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz);
+        const X = (ix + dx + N2) % N2, Y = (iy + dy + N2) % N2, Z = (iz + dz + N2) % N2;
+        rho[(Z * N2 + Y) * N2 + X] += w * w0;
+      }
+    }
+    for (let i = 0; i < rho.length; i++) rho[i] -= 1;
+  }
+  function interp(field, N2, x, y, z) {
+    const gx = x * N2 - 0.5, gy = y * N2 - 0.5, gz = z * N2 - 0.5;
+    const ix = Math.floor(gx), iy = Math.floor(gy), iz = Math.floor(gz), fx2 = gx - ix, fy = gy - iy, fz = gz - iz;
+    let s = 0;
+    for (let dz = 0; dz < 2; dz++) for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
+      const w = (dx ? fx2 : 1 - fx2) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz);
+      s += w * field[((iz + dz + N2) % N2 * N2 + (iy + dy + N2) % N2) * N2 + (ix + dx + N2) % N2];
+    }
+    return s;
+  }
+  function accel(rho, N2, G) {
+    const re = Float64Array.from(rho), im = new Float64Array(rho.length);
+    fft3(re, im, N2, false);
+    const gs = [0, 1, 2].map(() => ({ re: new Float64Array(rho.length), im: new Float64Array(rho.length) }));
+    for (let z = 0; z < N2; z++) for (let y = 0; y < N2; y++) for (let x = 0; x < N2; x++) {
+      const i = (z * N2 + y) * N2 + x, kx = kOf(x, N2), ky = kOf(y, N2), kz = kOf(z, N2), k2 = kx * kx + ky * ky + kz * kz;
+      if (!k2) continue;
+      const ar = -G * re[i] / k2, ai = -G * im[i] / k2;
+      const ks = [kx, ky, kz];
+      for (let c = 0; c < 3; c++) {
+        gs[c].re[i] = ks[c] * ai;
+        gs[c].im[i] = -ks[c] * ar;
+      }
+    }
+    for (const g2 of gs) fft3(g2.re, g2.im, N2, true);
+    return gs.map((g2) => g2.re);
+  }
+  function initial2(N2, amp, seed, n = -1, aI = 0.03) {
+    let s = seed >>> 0;
+    const R = () => {
+      s = s * 1664525 + 1013904223 >>> 0;
+      return (s + 0.5) / 4294967296;
+    };
+    const gauss = () => Math.sqrt(-2 * Math.log(R())) * Math.cos(2 * Math.PI * R());
+    const M2 = N2 * N2 * N2, dre = new Float64Array(M2), dim = new Float64Array(M2);
+    const kc = 2 * Math.PI * N2 / 8;
+    for (let i = 0; i < M2; i++) dre[i] = gauss();
+    fft3(dre, dim, N2, false);
+    for (let z = 0; z < N2; z++) for (let y = 0; y < N2; y++) for (let x = 0; x < N2; x++) {
+      const i = (z * N2 + y) * N2 + x, k = Math.hypot(kOf(x, N2), kOf(y, N2), kOf(z, N2));
+      const f2 = k ? Math.sqrt(Math.pow(k, n) * Math.exp(-(k / kc) * (k / kc))) : 0;
+      dre[i] *= f2;
+      dim[i] *= f2;
+    }
+    const tr2 = Float64Array.from(dre), ti = Float64Array.from(dim);
+    fft3(tr2, ti, N2, true);
+    let ss = 0;
+    for (let i = 0; i < M2; i++) ss += tr2[i] * tr2[i];
+    const norm = amp / Math.sqrt(ss / M2);
+    const ps = [0, 1, 2].map(() => ({ re: new Float64Array(M2), im: new Float64Array(M2) }));
+    for (let z = 0; z < N2; z++) for (let y = 0; y < N2; y++) for (let x = 0; x < N2; x++) {
+      const i = (z * N2 + y) * N2 + x, ks = [kOf(x, N2), kOf(y, N2), kOf(z, N2)], k2 = ks[0] ** 2 + ks[1] ** 2 + ks[2] ** 2;
+      if (!k2) continue;
+      for (let c = 0; c < 3; c++) {
+        ps[c].re[i] = -ks[c] * dim[i] * norm / k2;
+        ps[c].im[i] = ks[c] * dre[i] * norm / k2;
+      }
+    }
+    for (const p of ps) fft3(p.re, p.im, N2, true);
+    const pos = new Float64Array(3 * M2), psi = new Float64Array(3 * M2);
+    for (let z = 0; z < N2; z++) for (let y = 0; y < N2; y++) for (let x = 0; x < N2; x++) {
+      const i = (z * N2 + y) * N2 + x;
+      const q = [(x + 0.5) / N2, (y + 0.5) / N2, (z + 0.5) / N2];
+      for (let c = 0; c < 3; c++) {
+        psi[3 * i + c] = ps[c].re[i];
+        pos[3 * i + c] = q[c] + aI * ps[c].re[i];
+      }
+    }
+    return { pos, psi, aI };
+  }
+  function* runPM(sigma, p, opts) {
+    const N2 = opts.N || 32, img = opts.img || 96, mu = p.mu;
+    const ini = initial2(N2, opts.amp || 1, opts.seed || 1, opts.n ?? -1);
+    const pos = ini.pos, M2 = pos.length / 3, vel = new Float64Array(3 * M2), rho = new Float64Array(N2 * N2 * N2);
+    let a = ini.aI, va = Math.sqrt(rhs(sigma, p, a));
+    for (let i = 0; i < 3 * M2; i++) vel[i] = ini.psi[i] * va;
+    const acc = (x) => {
+      const h2 = 1e-6 * Math.max(1e-3, x);
+      return (rhs(sigma, p, x + h2) - rhs(sigma, p, x - h2)) / (4 * h2);
+    };
+    let tau = Math.pow(a, 1.5) / (1.5 * Math.sqrt(2 * mu)), apex = false, step3 = 0;
+    const snap = () => {
+      const im = new Float32Array(img * img);
+      for (let q = 0; q < M2; q++) {
+        const ix = Math.floor(pos[3 * q] * img) % img, iy = Math.floor(pos[3 * q + 1] * img) % img;
+        im[iy * img + ix]++;
+      }
+      let s2 = 0;
+      for (let i = 0; i < rho.length; i++) s2 += rho[i] * rho[i];
+      return { tau, a, img: im, rms: Math.sqrt(s2 / rho.length), size: img, perCell: M2 / (img * img) };
+    };
+    while (step3 < (opts.maxSteps || 600)) {
+      const dt = Math.min(opts.dtMax || 0.05, 0.03 * a / Math.abs(va || 1e-9));
+      deposit(pos, N2, rho);
+      const g2 = accel(rho, N2, 3 * mu / (a * a * a));
+      const H = va / a;
+      for (let q = 0; q < M2; q++) for (let c = 0; c < 3; c++) {
+        const gi = interp(g2[c], N2, pos[3 * q], pos[3 * q + 1], pos[3 * q + 2]);
+        const k = 3 * q + c;
+        vel[k] += dt * (gi - 2 * H * vel[k]);
+      }
+      for (let k = 0; k < 3 * M2; k++) {
+        pos[k] += dt * vel[k];
+        pos[k] -= Math.floor(pos[k]);
+      }
+      const am = a + 0.5 * dt * va, vm = va + 0.5 * dt * acc(a);
+      a += dt * vm;
+      va += dt * acc(am);
+      tau += dt;
+      step3++;
+      if (va < 0) apex = true;
+      if (step3 % (opts.every || 4) === 0) yield snap();
+      if (apex && a < (opts.aStop || 0.12) || a > (opts.aCap || 4) || tau > (opts.tauMax || 14)) break;
+    }
+    yield snap();
+  }
+
   // src/ui/modes/cosmos.js
   var DEF10 = { sub: "shape", k: 1, mu: 0.3, lam: 0.25, rh: 0, pole: 0, d0: 0.5, when: 0.15 };
-  var SUBS = ["shape", "dust", "growth", "sheets", "tides"];
+  var SUBS = ["shape", "dust", "growth", "sheets", "pm", "tides"];
   var SHAPE = { S4: "четырёхсфера S⁴", R4: "плоское четырёхмерие R⁴", H4: "гиперболическое четырёхмерие H⁴" };
   function createCosmos(ctx2) {
     const L = instrument("cosmos");
@@ -9519,7 +9673,7 @@ ${body}
       redraw();
       ctx2.onState();
     };
-    const subSeg = seg([["shape", "форма и ось времени"], ["dust", "пыль и Большой взрыв"], ["growth", "рост комков"], ["sheets", "нелинейные комки"], ["tides", "приливы и полюса"]], st.sub, (v) => {
+    const subSeg = seg([["shape", "форма и ось времени"], ["dust", "пыль и Большой взрыв"], ["growth", "рост комков"], ["sheets", "нелинейные комки"], ["pm", "трёхмерные структуры"], ["tides", "приливы и полюса"]], st.sub, (v) => {
       st.sub = v;
       sync();
       changed();
@@ -9563,6 +9717,7 @@ ${body}
       ["Пыль без $\\lambda$: вечный разлёт", { sub: "dust", k: 1, mu: 0.3, lam: 0 }],
       ["Комки в мире с пылью", { sub: "growth", k: 1, mu: 0.3, lam: 0.25, d0: 0.5 }],
       ["Нелинейные комки", { sub: "sheets", k: 1, mu: 0.3, lam: 0.25, d0: 0.6, when: 0.8 }],
+      ["Трёхмерная сеть", { sub: "pm", k: 1, mu: 0.3, lam: 0.25, d0: 0.8, when: 0.85 }],
       ["Приливы: пыль и $\\lambda$", { sub: "tides", k: 1, mu: 0.3, lam: 0.25, when: 0.15 }],
       ["Приливы в четырёхсфере", { sub: "tides", k: 1, mu: 0, lam: 0.25, when: 0.5 }]
     ];
@@ -9599,8 +9754,13 @@ ${body}
       sl.mu.hidden = shape;
       sl.rh.hidden = !shape;
       sl.pole.hidden = !shape;
-      sl.d0.hidden = st.sub !== "growth" && st.sub !== "sheets";
-      sl.when.hidden = st.sub !== "tides" && st.sub !== "sheets";
+      sl.d0.hidden = !["growth", "sheets", "pm"].includes(st.sub);
+      sl.when.hidden = !["tides", "sheets", "pm"].includes(st.sub);
+      if (st.sub === "pm") {
+        L.note.textContent = "Трёхмерная модель «сетка — частицы»: $32^3$ частицы пыли в периодическом кубе, тяготение через уравнение Пуассона на сетке $32^3$. Картинки — плотность, спроецированная на плоскость $(x, y)$, в логарифмической шкале; слева — у них, справа — у нас при тех же числах и той же начальной реализации.";
+        startPM();
+        return;
+      }
       if (st.sub === "sheets") {
         L.note.textContent = "Одномерная модель: тысяча плоских слоёв пыли («листов»). Вверху — фазовая картина (положение x и скорость) в выбранный момент, внизу — плотность. Слева — у них, справа — у нас при тех же числах. Пересечения листов учтены точно: видно, как комки складываются в «блины» и многопотоковые области.";
         return;
@@ -9635,6 +9795,10 @@ ${body}
       }
       if (st.sub === "tides") {
         drawTides(g2, T, W, H, p);
+        return;
+      }
+      if (st.sub === "pm") {
+        drawPM(g2, T, W, H);
         return;
       }
       if (st.sub === "sheets") {
@@ -9845,6 +10009,92 @@ ${body}
         g2.globalAlpha = 1;
       });
     }
+    let pmState = null;
+    function pmKey() {
+      return [st.k, st.mu, st.lam, st.d0].join();
+    }
+    function startPM() {
+      if (!(st.mu > 0)) return;
+      if (pmState && pmState.key === pmKey()) return;
+      const p = params();
+      pmState = { key: pmKey(), o: [], u: [], go: runPM(1, p, { N: 32, amp: st.d0, seed: 7 }), gu: runPM(-1, p, { N: 32, amp: st.d0, seed: 7 }), done: false };
+      const my = pmState;
+      const pump = () => {
+        if (pmState !== my || L.el.hidden || st.sub !== "pm") {
+          if (pmState === my && !my.done) my.paused = true;
+          return;
+        }
+        const t0 = performance.now();
+        while (performance.now() - t0 < 35 && !my.done) {
+          const a = my.go && my.go.next(), b = my.gu && my.gu.next();
+          if (a) {
+            if (a.done) my.go = null;
+            else my.o.push(a.value);
+          }
+          if (b) {
+            if (b.done) my.gu = null;
+            else my.u.push(b.value);
+          }
+          if (!my.go && !my.gu) my.done = true;
+        }
+        draw();
+        passport();
+        if (!my.done) requestAnimationFrame(pump);
+      };
+      my.pump = pump;
+      requestAnimationFrame(pump);
+    }
+    function resumePM() {
+      if (pmState && pmState.paused && !pmState.done) {
+        pmState.paused = false;
+        requestAnimationFrame(pmState.pump);
+      }
+    }
+    function rgbOf(css) {
+      const m = /#([0-9a-f]{6})/i.exec(css);
+      if (m) {
+        const n = parseInt(m[1], 16);
+        return [n >> 16, n >> 8 & 255, n & 255];
+      }
+      const r = /rgba?\(([^)]+)\)/.exec(css);
+      if (r) return r[1].split(",").slice(0, 3).map(Number);
+      return [200, 200, 200];
+    }
+    function drawPM(g2, T, W, H) {
+      if (!(st.mu > 0)) {
+        label(g2, T, "Для структур нужна пыль: поставьте μ > 0.", 30, 40, T.warn);
+        return;
+      }
+      startPM();
+      resumePM();
+      const S3 = pmState;
+      if (!S3) return;
+      const side = Math.min((W - 90) / 2, H - 90);
+      [[S3.o, T.ortho, "у них"], [S3.u, T.ours, "у нас"]].forEach(([arr, col, name], c) => {
+        const x0 = 30 + c * (side + 30), y0 = 50;
+        g2.strokeStyle = T.axis;
+        g2.strokeRect(x0, y0, side, side);
+        if (!arr.length) {
+          label(g2, T, name + ": считаю…", x0, y0 - 10, col);
+          return;
+        }
+        const sn = arr[Math.min(arr.length - 1, Math.floor(st.when * arr.length))];
+        const n = sn.size, cv = document.createElement("canvas");
+        cv.width = n;
+        cv.height = n;
+        const cg = cv.getContext("2d"), im = cg.createImageData(n, n), bg = rgbOf(T.bg), fg = rgbOf(col);
+        for (let i = 0; i < n * n; i++) {
+          const v = Math.min(1, Math.log1p(sn.img[i] / sn.perCell) / Math.log1p(12));
+          im.data[4 * i] = bg[0] + (fg[0] - bg[0]) * v;
+          im.data[4 * i + 1] = bg[1] + (fg[1] - bg[1]) * v;
+          im.data[4 * i + 2] = bg[2] + (fg[2] - bg[2]) * v;
+          im.data[4 * i + 3] = 255;
+        }
+        cg.putImageData(im, 0, 0);
+        g2.drawImage(cv, x0, y0, side, side);
+        label(g2, T, name + ": τ = " + fmt(sn.tau, 2) + ", a = " + fmt(sn.a, 2) + (S3.done ? "" : " (считаю…)"), x0, y0 - 10, col);
+      });
+    }
     function tideSeries(p) {
       const h2 = history2(1, p, { tauMax: 14, aCap: 6 }), out = [];
       for (const [t, a] of h2.pts) if (a > 0.15) {
@@ -10012,6 +10262,35 @@ ${body}
             )
           );
         }
+      } else if (st.sub === "pm") {
+        const S3 = pmState;
+        const pick = (arr) => arr && arr.length ? arr[Math.min(arr.length - 1, Math.floor(st.when * arr.length))] : null;
+        const so = S3 && pick(S3.o), su = S3 && pick(S3.u);
+        const maxc = (sn) => {
+          if (!sn) return 0;
+          let m = 0;
+          for (const v of sn.img) m = Math.max(m, v);
+          return m / sn.perCell;
+        };
+        kids.push(
+          facts([
+            ["у них: момент", so ? "$\\tau =$ " + fmt(so.tau, 3) + ", $a =$ " + fmt(so.a, 3) : "—", "ortho"],
+            ["у них: среднеквадратичный контраст $\\delta$ на сетке", so ? fmt(so.rms, 3) : "—"],
+            ["у них: самая плотная колонка", so ? fmt(maxc(so), 1) + " средней" : "—"],
+            ["у нас: момент", su ? "$\\tau =$ " + fmt(su.tau, 3) + ", $a =$ " + fmt(su.a, 3) : "—"],
+            ["у нас: среднеквадратичный контраст $\\delta$ на сетке", su ? fmt(su.rms, 3) : "—"],
+            ["у нас: самая плотная колонка", su ? fmt(maxc(su), 1) + " средней" : "—"],
+            ["счёт", S3 && S3.done ? "закончен" : "идёт"]
+          ]),
+          fx(String.raw`x'' + 2\frac{a'}{a}x' = -\nabla\Phi,\qquad \nabla^2\Phi = \frac{3\mu}{a^3}\,\delta`),
+          h(
+            "div",
+            { class: "explain" },
+            h("p", null, "Это та же задача, что у космологов нашего мира: частицы пыли в расширяющемся кубе, сила — из уравнения Пуассона на сетке. Медленная механика у Игана ньютонова, и разница снова только в фоне $a(\\tau)$. Начало — приближение Зельдовича со спектром $P(k) \\propto  1/k$ и срезом вдали от масштаба сетки; в линейном режиме контраст растёт как a — это проверено тестом."),
+            h("p", null, "В трёх измерениях комки складываются в сеть: блины, нити и узлы. У них мир с пылью и $\\lambda > 0$ поворачивает к сжатию, и сеть продолжает стягиваться до самой особенности; у нас $\\lambda$ замораживает её. Двигайте «момент истории» — это одна и та же доля пути в обоих мирах.")
+          ),
+          h("p", { class: "model" }, "Сетка $32^{3}$, частицы $32^{3}$, облако в ячейке (CIC), шаг 3 % от $a/a'$, снимки каждые 4 шага. Масштабы меньше двух ячеек не разрешены; столкновений и давления нет.")
+        );
       } else if (st.sub === "tides") {
         const { out } = tideSeries(p);
         if (out.length) {
@@ -10490,7 +10769,7 @@ ${body}
   }
 
   // src/core/polar.js
-  var kOf = (phi) => [Math.cos(phi), Math.sin(phi), 0, 0];
+  var kOf2 = (phi) => [Math.cos(phi), Math.sin(phi), 0, 0];
   function polVec(mode, phi) {
     if (mode === "y") return [0, 0, 1, 0];
     if (mode === "z") return [0, 0, 0, 1];
@@ -10502,7 +10781,7 @@ ${body}
   }
   var norm3 = (v) => Math.hypot(v[0], v[1], v[2]);
   function modeFields(mode, phi) {
-    return fields(kOf(phi), polVec(mode, phi));
+    return fields(kOf2(phi), polVec(mode, phi));
   }
   function dirOf(theta, psi) {
     return [Math.cos(theta), Math.sin(theta) * Math.cos(psi), Math.sin(theta) * Math.sin(psi)];
@@ -10675,7 +10954,7 @@ ${body}
       arrow(g2, cx - R0 * 1.25, cy, cx + R0 * 1.25, cy, T.axis, 1, 6);
       label(g2, T, "t", cx + 6, cy - R0 * 1.2);
       label(g2, T, "x", cx + R0 * 1.2, cy - 8);
-      const k = kOf(phi), eL = polVec("L", phi);
+      const k = kOf2(phi), eL = polVec("L", phi);
       arrow(g2, cx, cy, cx + R0 * k[1], cy - R0 * k[0], T.accent, 2.4, 9);
       label(g2, T, "k", cx + R0 * k[1] + 6, cy - R0 * k[0] - 4, T.accent);
       arrow(g2, cx, cy, cx + R0 * 0.8 * eL[1], cy - R0 * 0.8 * eL[0], T.ortho, 2.4, 9);
@@ -10995,7 +11274,7 @@ ${body}
     }
     return H / Math.log(16);
   }
-  function solveTwoArrows({ n = 40, eps = 1e-3, T = 3, dt = 5e-3, iters = 40, seed = 1, R }) {
+  function solveTwoArrows({ n = 40, eps = 1e-3, T = 3, dt = 5e-3, iters = 40, relax = 1, R }) {
     const nT = Math.round(T / dt);
     const A0 = corner(n, 0.12, 0.12, 0.16, 1, R), BT = corner(n, 0.88, 0.88, 0.16, 1, R);
     let A = run(A0, null, 0, dt, nT, 1), B = run(BT, null, 0, dt, nT, -1);
@@ -11007,12 +11286,14 @@ ${body}
     const res = [];
     let converged = false;
     for (let k = 0; k < iters; k++) {
+      const mix = (old, nw) => relax >= 1 ? nw : nw.map((row, t) => row.map((v, i) => old[t][i] + relax * (v - old[t][i])));
       const An = run(A0, B, eps, dt, nT, 1);
-      const Bn = run(BT, An, eps, dt, nT, -1);
+      const Am = mix(A, An);
+      const Bn = run(BT, Am, eps, dt, nT, -1);
       let d = 0;
       for (let t = 0; t <= nT; t += 4) for (let i = 0; i < 2 * n; i++) d = Math.max(d, Math.abs(An[t][i] - A[t][i]), Math.abs(Bn[t][i] - B[t][i]));
-      A = An;
-      B = Bn;
+      A = Am;
+      B = mix(B, Bn);
       res.push(d);
       if (d < 1e-9) {
         converged = true;
@@ -11022,9 +11303,15 @@ ${body}
     const HA = A.map(cgEntropy), HB = B.map(cgEntropy);
     return { A, B, res, converged, HA, HB, nT, dt, lyap: grow / 1e-9 };
   }
+  function* convergenceMap({ epsList, TList, n = 24, iters = 25, relax = 1, seed = 1, rngOf }) {
+    for (let j = 0; j < TList.length; j++) for (let i = 0; i < epsList.length; i++) {
+      const r = solveTwoArrows({ n, eps: epsList[i], T: TList[j], iters, relax, R: rngOf(seed) });
+      yield { i, j, converged: r.converged, iters: r.res.length, last: r.res[r.res.length - 1], grow: r.lyap };
+    }
+  }
 
   // src/ui/modes/arrows.js
-  var DEF13 = { sub: "kac", N: 240, mu: 0.08, g: 2e-3, T: 80, cond: "AB", t: 0, seed: 1, fT: 12, fn: -3, fd: "pulses", ge: -3.5, gT: 3, gt: 0 };
+  var DEF13 = { sub: "kac", N: 240, mu: 0.08, g: 2e-3, T: 80, cond: "AB", t: 0, seed: 1, fT: 12, fn: -3, fd: "pulses", ge: -3.5, gT: 3, gt: 0, gw: 1 };
   var FN = 256;
   var FL = 64;
   var FNT = 150;
@@ -11078,7 +11365,7 @@ ${body}
       if (!model) build();
       return model;
     };
-    const subSeg = seg([["kac", "кольца Каца"], ["field", "поле с условиями в прошлом и будущем"], ["gas", "газ в хаотическом бильярде"]], st.sub, (v) => {
+    const subSeg = seg([["kac", "кольца Каца"], ["field", "поле с условиями в прошлом и будущем"], ["gas", "газ в хаотическом бильярде"], ["gasmap", "карта сходимости"]], st.sub, (v) => {
       st.sub = v;
       stop();
       sync();
@@ -11109,6 +11396,13 @@ ${body}
       gT: slider({ label: "Длина истории T", min: 0.5, max: 6, step: 0.1, value: st.gT, show: (v) => fmt(v, 1), onInput: (v) => {
         st.gT = v;
         gas = null;
+        redraw();
+        ctx2.onState();
+      } }),
+      gw: slider({ label: "Смягчение приближений ω (1 — без смягчения)", min: 0.1, max: 1, step: 0.05, value: st.gw, show: (v) => fmt(v, 2), onInput: (v) => {
+        st.gw = v;
+        gas = null;
+        gmap = null;
         redraw();
         ctx2.onState();
       } }),
@@ -11181,14 +11475,21 @@ ${body}
       fsl.fn,
       gsl.ge,
       gsl.gT,
+      gsl.gw,
       gsl.gt
     );
-    const kacEls = [presetBox, condSeg, sl.g, sl.mu, sl.T, sl.N, sl.t, playBtn.parentNode], fieldEls = [fdSeg, fsl.fT, fsl.fn], gasEls = [gsl.ge, gsl.gT, gsl.gt];
+    const kacEls = [presetBox, condSeg, sl.g, sl.mu, sl.T, sl.N, sl.t, playBtn.parentNode], fieldEls = [fdSeg, fsl.fT, fsl.fn], gasEls = [gsl.ge, gsl.gT, gsl.gt], gasAll = [gsl.gw];
     function sync() {
       subSeg.set(st.sub);
       for (const e of kacEls) e.hidden = st.sub !== "kac";
       for (const e of fieldEls) e.hidden = st.sub !== "field";
       for (const e of gasEls) e.hidden = st.sub !== "gas";
+      for (const e of gasAll) e.hidden = st.sub !== "gas" && st.sub !== "gasmap";
+      if (st.sub === "gasmap") {
+        L.note.textContent = "Где история с двумя стрелами находится. Клетки — связь ε (по горизонтали, логарифм) и длина истории T (по вертикали): зелёные — приближения сошлись (светлее — быстрее), красные — нет. Пунктир — где ε, умноженное на раздувание малого возмущения за T, равно 1.";
+        startMap();
+        return;
+      }
       if (st.sub === "gas") {
         L.note.textContent = "Два газа в квадрате с круглым препятствием (бильярд Синая — хаотичен). Газ A (золото) собран в левом нижнем углу в начале истории, газ B (зелёный) — в правом верхнем в конце. Газы слабо отталкивают друг друга. Историю ищут последовательными приближениями; справа — энтропия обоих газов и невязка по итерациям.";
         return;
@@ -11242,6 +11543,10 @@ ${body}
       }
       if (st.sub === "gas") {
         drawGas(g2, T, W, H);
+        return;
+      }
+      if (st.sub === "gasmap") {
+        drawMap(g2, T, W, H);
         return;
       }
       const M2 = get(), N2 = st.N, t = Math.min(st.t, st.T);
@@ -11392,6 +11697,10 @@ ${body}
         passportGas();
         return;
       }
+      if (st.sub === "gasmap") {
+        passportMap();
+        return;
+      }
       const M2 = get(), s0 = M2.ser[0], sT = M2.ser[st.T], N2 = st.N;
       const kids = [
         h("h2", null, "Паспорт"),
@@ -11419,8 +11728,90 @@ ${body}
       L.right.replaceChildren(...kids);
     }
     function getGas() {
-      if (!gas) gas = solveTwoArrows({ eps: Math.pow(10, st.ge), T: st.gT, R: rng(st.seed * 97 + 3) });
+      if (!gas) gas = solveTwoArrows({ eps: Math.pow(10, st.ge), T: st.gT, relax: st.gw, R: rng(st.seed * 97 + 3) });
       return gas;
+    }
+    const EPS2 = [-6, -5, -4, -3.5, -3, -2.5, -2, -1].map((u) => Math.pow(10, u)), TS = [0.5, 1, 1.5, 2, 3, 4, 5, 6];
+    let gmap = null;
+    function startMap() {
+      if (gmap) {
+        if (!gmap.done) requestAnimationFrame(gmap.pump);
+        return;
+      }
+      const my = { cells: [], gen: convergenceMap({ epsList: EPS2, TList: TS, relax: st.gw, rngOf: (sd) => rng(sd * 97 + 3) }), done: false };
+      my.pump = () => {
+        if (gmap !== my || L.el.hidden || st.sub !== "gasmap") return;
+        const t0 = performance.now();
+        while (performance.now() - t0 < 60) {
+          const r = my.gen.next();
+          if (r.done) {
+            my.done = true;
+            break;
+          }
+          my.cells.push(r.value);
+        }
+        draw();
+        passport();
+        if (!my.done) requestAnimationFrame(my.pump);
+      };
+      gmap = my;
+      requestAnimationFrame(my.pump);
+    }
+    function drawMap(g2, T, W, H) {
+      startMap();
+      const box = { x: 80, y: 40, w: W - 130, h: H - 110 };
+      const { X, Y } = frame(
+        g2,
+        T,
+        box,
+        [-0.5, EPS2.length - 0.5],
+        [-0.5, TS.length - 0.5],
+        "связь ε",
+        "длина истории T",
+        EPS2.map((e, i) => [i, "10^" + fmt(Math.log10(e), 1)]),
+        TS.map((t, j) => [j, fmt(t, 1)])
+      );
+      const cw = box.w / EPS2.length, ch = box.h / TS.length;
+      for (const c of gmap ? gmap.cells : []) {
+        const x = X(c.i) - cw / 2, y = Y(c.j) - ch / 2;
+        g2.fillStyle = c.converged ? T.ok : T.warn;
+        g2.globalAlpha = c.converged ? 0.9 - 0.6 * c.iters / 25 : 0.6;
+        g2.fillRect(x + 1, y + 1, cw - 2, ch - 2);
+        g2.globalAlpha = 1;
+        label(g2, T, c.converged ? String(c.iters) : "—", x + cw / 2 - 6, y + ch / 2 + 4, T.ink);
+      }
+      if (gmap) {
+        const pts = [];
+        TS.forEach((t, j) => {
+          const row = gmap.cells.filter((c) => c.j === j);
+          if (!row.length) return;
+          const gr = Math.exp(row.reduce((s2, c) => s2 + Math.log(Math.max(1, c.grow)), 0) / row.length);
+          const u = -Math.log10(gr);
+          const xi = interpIdx(u);
+          if (xi !== null) pts.push([X(xi), Y(j)]);
+        });
+        curve(g2, pts, T.accent, 2, [6, 4]);
+      }
+    }
+    function interpIdx(u) {
+      const L2 = EPS2.map((e) => Math.log10(e));
+      if (u <= L2[0]) return -0.5;
+      if (u >= L2[L2.length - 1]) return L2.length - 0.5;
+      for (let i = 0; i < L2.length - 1; i++) if (u >= L2[i] && u <= L2[i + 1]) return i + (u - L2[i]) / (L2[i + 1] - L2[i]);
+      return null;
+    }
+    function passportMap() {
+      const cells = gmap ? gmap.cells : [], conv = cells.filter((c) => c.converged).length;
+      L.right.replaceChildren(
+        h("h2", null, "Паспорт"),
+        facts([["посчитано клеток", cells.length + " из " + EPS2.length * TS.length], ["история найдена", conv + " из " + cells.length, "ok"], ["смягчение $\\omega$", fmt(st.gw, 2)]]),
+        h(
+          "div",
+          { class: "explain" },
+          h("p", null, "Каждая клетка — отдельный поиск истории с двумя стрелами ($24 + 24$ частицы, до 25 приближений). Чем длиннее история, тем слабее должна быть связь: хаос раздувает влияние партнёра со временем. Пунктир — линия, где связь, умноженная на раздувание малого возмущения за T, равна 1. Настоящая граница лежит намного левее: поиск ломается, когда это произведение порядка $10^{-2}$–$10^{-3}$, — чувствительность сильнее, чем по одному лишь раздуванию."),
+          h("p", null, "Смягчение $(\\omega < 1)$ сдвигает границу, но не убирает её. Отражения от препятствия делают зависимость траекторий от партнёра разрывной: малое изменение решает, по какую сторону препятствия пройдёт частица. Там последовательные приближения ходят по кругу — и это то, что можно сказать честно: доказать отсутствие истории этим путём нельзя, но видно, где она перестаёт быть устойчивой к малейшим изменениям условий.")
+        )
+      );
     }
     function drawGas(g2, T, W, H) {
       const Gs = getGas(), t = Math.round(st.gt * Gs.nT);
@@ -11540,8 +11931,9 @@ ${body}
       getState: () => ({ ...st }),
       setState(s) {
         st = merge(DEF13, s);
-        if (!["kac", "field", "gas"].includes(st.sub)) st.sub = "kac";
+        if (!["kac", "field", "gas", "gasmap"].includes(st.sub)) st.sub = "kac";
         gas = null;
+        gmap = null;
         if (!["pulses", "noise"].includes(st.fd)) st.fd = "pulses";
         field = null;
         if (!["A", "B", "AB"].includes(st.cond)) st.cond = "AB";
@@ -11600,6 +11992,18 @@ ${body}
     const r = 4 * m * m / (M2 * M2), f2 = (1 + 2 * m * m / (M2 * M2)) * alpha * M2 / 3;
     if (sigma > 0) return r >= 1 ? f2 * Math.sqrt(r - 1) : 0;
     return r <= 1 ? f2 * Math.sqrt(1 - r) : 0;
+  }
+  function phaseSpace(sigma, m, M2) {
+    const E = (q2) => sigma > 0 ? Math.sqrt(Math.max(0, m * m - q2 * q2)) : Math.sqrt(m * m + q2 * q2);
+    let lo = 0, hi = sigma > 0 ? m : 10 * (M2 + m), f2 = (q2) => 2 * E(q2) - M2;
+    if (f2(lo) * f2(hi) > 0) return 0;
+    for (let i = 0; i < 200; i++) {
+      const mid = (lo + hi) / 2;
+      if (f2(lo) * f2(mid) <= 0) hi = mid;
+      else lo = mid;
+    }
+    const q = (lo + hi) / 2, h2 = 1e-7 * Math.max(1, q), dfdq = Math.abs(f2(q + h2) - f2(q - h2)) / (2 * h2);
+    return 1 / (4 * Math.PI * Math.PI) * 4 * Math.PI * q * q / (4 * E(q) * E(q)) / dfdq;
   }
 
   // src/ui/modes/particles.js
@@ -11878,7 +12282,8 @@ ${body}
             ["m/M", fmt(st.m, 3)],
             ["у них $\\Gamma/(\\alpha M)$", go2 ? fmt(go2, 4) : "0 — распада нет", "ortho"],
             ["у нас $\\Gamma/(\\alpha M)$", gu ? fmt(gu, 4) : "0 — распада нет"],
-            ["след по спинам и поляризациям", "$4(2m^{2} + M^{2}) =$ " + fmt(traceSum(st.m, 1), 4)]
+            ["след по спинам и поляризациям", "$4(2m^{2} + M^{2}) =$ " + fmt(traceSum(st.m, 1), 4)],
+            ["фазовый объём $\\Phi_2$ у них / у нас", fmt(phaseSpace(1, st.m, 1), 4) + " / " + fmt(phaseSpace(-1, st.m, 1), 4)]
           ]),
           fx(String.raw`\sum|\mathcal M|^2 \propto e^2\,\mathrm{Tr}\bigl[(\gamma\!\cdot\!p' + m)\,\gamma\!\cdot\!\varepsilon\,(\gamma\!\cdot\!p + m)\,\gamma\!\cdot\!\varepsilon\bigr] = 4e^2(2m^2 + M^2)`, String.raw`\text{у них: } \Gamma = \frac{\alpha M}{3}\Bigl(1 + \frac{2m^2}{M^2}\Bigr)\sqrt{\frac{4m^2}{M^2} - 1},\quad M \le 2m`, String.raw`\text{у нас: } \Gamma = \frac{\alpha M}{3}\Bigl(1 + \frac{2m^2}{M^2}\Bigr)\sqrt{1 - \frac{4m^2}{M^2}},\quad M \ge 2m`),
           h(
@@ -11889,7 +12294,7 @@ ${body}
             h("p", null, "Если частицы вещества легче половины массы фотона (по оценке Уилдона фотоны тяжелее частиц вещества), распада нет — свет устойчив. Обратный процесс — аннигиляция пары в один фотон — идёт при тех же условиях.")
           )
         );
-        kids.push(h("p", { class: "model" }, "Древесный уровень. След и фазовый объём посчитаны в евклидовой сигнатуре; общий множитель взят по аналогии с нашим $\\alpha\\cdot M/3$ — абсолютная нормировка не выведена."));
+        kids.push(h("p", { class: "model" }, "Древесный уровень: $\\Gamma = \\frac{1}{2M}\\cdot\\frac13\\sum|\\mathcal M|^2\\cdot\\Phi_2$ с нормировкой состояний $2E(2\\pi)^3\\delta^3$, как у нас; фазовый объём $\\Phi_2 = q/(4\\pi M)$ выведен для евклидовой оболочки и проверен численным интегралом. Петлевые поправки (порядка $\\alpha^2$) не учтены."));
         L.right.replaceChildren(...kids);
         return;
       }

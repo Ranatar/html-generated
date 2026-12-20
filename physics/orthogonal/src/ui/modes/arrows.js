@@ -11,7 +11,7 @@ import * as G from '../../core/gasbvp.js';
 import { rng } from '../../core/sky.js';
 import { merge } from '../state.js';
 
-const DEF = { sub: 'kac', N: 240, mu: 0.08, g: 0.002, T: 80, cond: 'AB', t: 0, seed: 1, fT: 12, fn: -3, fd: 'pulses', ge: -3.5, gT: 3, gt: 0 };
+const DEF = { sub: 'kac', N: 240, mu: 0.08, g: 0.002, T: 80, cond: 'AB', t: 0, seed: 1, fT: 12, fn: -3, fd: 'pulses', ge: -3.5, gT: 3, gt: 0, gw: 1 };
 const FN = 256, FL = 64, FNT = 150;
 
 export function createArrows(ctx) {
@@ -43,7 +43,7 @@ export function createArrows(ctx) {
   }
   const get = () => { if (!model) build(); return model; };
 
-  const subSeg = seg([['kac', 'кольца Каца'], ['field', 'поле с условиями в прошлом и будущем'], ['gas', 'газ в хаотическом бильярде']], st.sub, (v) => { st.sub = v; stop(); sync(); redraw(); ctx.onState(); });
+  const subSeg = seg([['kac', 'кольца Каца'], ['field', 'поле с условиями в прошлом и будущем'], ['gas', 'газ в хаотическом бильярде'], ['gasmap', 'карта сходимости']], st.sub, (v) => { st.sub = v; stop(); sync(); redraw(); ctx.onState(); });
   const fdSeg = seg([['pulses', 'порядок в начале и в конце'], ['noise', 'порядок в начале, хаос в конце']], st.fd, (v) => { st.fd = v; refield(); });
   const fsl = {
     fT: slider({ label: 'Длина истории T (в $1/\\omega_{m}$)', min: 2, max: 40, step: 0.01, value: st.fT, show: (v) => fmt(v, 2), onInput: (v) => { st.fT = v; refield(); } }),
@@ -52,6 +52,7 @@ export function createArrows(ctx) {
   const gsl = {
     ge: slider({ label: 'Связь газов $\\varepsilon$ (логарифм)', min: -6, max: -1, step: 0.1, value: st.ge, show: (u) => '10^' + fmt(u, 1), onInput: (v) => { st.ge = v; gas = null; redraw(); ctx.onState(); } }),
     gT: slider({ label: 'Длина истории T', min: 0.5, max: 6, step: 0.1, value: st.gT, show: (v) => fmt(v, 1), onInput: (v) => { st.gT = v; gas = null; redraw(); ctx.onState(); } }),
+    gw: slider({ label: 'Смягчение приближений ω (1 — без смягчения)', min: 0.1, max: 1, step: 0.05, value: st.gw, show: (v) => fmt(v, 2), onInput: (v) => { st.gw = v; gas = null; gmap = null; redraw(); ctx.onState(); } }),
     gt: slider({ label: 'Момент (доля истории)', min: 0, max: 1, step: 0.01, value: st.gt, show: (v) => fmt(v * 100, 0) + ' %', onInput: (v) => { st.gt = v; redraw(); ctx.onState(); } }),
   };
   const condSeg = seg([['A', 'порядок только в начале (A)'], ['B', 'только в конце (B)'], ['AB', 'оба условия']], st.cond, (v) => { st.cond = v; rebuild(); });
@@ -75,14 +76,16 @@ export function createArrows(ctx) {
   L.left.append(
     h('h2', null, 'Две стрелы'),
     h('p', { class: 'lede' }, 'Стрела времени — не геометрия, а граничное условие: порядок задан с одной стороны истории. Здесь у системы A порядок в начале, у системы B — в конце, и они обмениваются шарами. Можно ли выполнить оба условия сразу?'),
-    subSeg, presetBox, condSeg, sl.g, sl.mu, sl.T, sl.N, sl.t, h('div', { class: 'row' }, playBtn, againBtn), fdSeg, fsl.fT, fsl.fn, gsl.ge, gsl.gT, gsl.gt,
+    subSeg, presetBox, condSeg, sl.g, sl.mu, sl.T, sl.N, sl.t, h('div', { class: 'row' }, playBtn, againBtn), fdSeg, fsl.fT, fsl.fn, gsl.ge, gsl.gT, gsl.gw, gsl.gt,
   );
-  const kacEls = [presetBox, condSeg, sl.g, sl.mu, sl.T, sl.N, sl.t, playBtn.parentNode], fieldEls = [fdSeg, fsl.fT, fsl.fn], gasEls = [gsl.ge, gsl.gT, gsl.gt];
+  const kacEls = [presetBox, condSeg, sl.g, sl.mu, sl.T, sl.N, sl.t, playBtn.parentNode], fieldEls = [fdSeg, fsl.fT, fsl.fn], gasEls = [gsl.ge, gsl.gT, gsl.gt], gasAll = [gsl.gw];
   function sync() {
     subSeg.set(st.sub);
     for (const e of kacEls) e.hidden = st.sub !== 'kac';
     for (const e of fieldEls) e.hidden = st.sub !== 'field';
     for (const e of gasEls) e.hidden = st.sub !== 'gas';
+    for (const e of gasAll) e.hidden = st.sub !== 'gas' && st.sub !== 'gasmap';
+    if (st.sub === 'gasmap') { L.note.textContent = 'Где история с двумя стрелами находится. Клетки — связь ε (по горизонтали, логарифм) и длина истории T (по вертикали): зелёные — приближения сошлись (светлее — быстрее), красные — нет. Пунктир — где ε, умноженное на раздувание малого возмущения за T, равно 1.'; startMap(); return; }
     if (st.sub === 'gas') { L.note.textContent = 'Два газа в квадрате с круглым препятствием (бильярд Синая — хаотичен). Газ A (золото) собран в левом нижнем углу в начале истории, газ B (зелёный) — в правом верхнем в конце. Газы слабо отталкивают друг друга. Историю ищут последовательными приближениями; справа — энтропия обоих газов и невязка по итерациям.'; return; }
     L.note.textContent = st.sub === 'kac' ? '' : 'Поле ψ(t, x) на отрезке времени [0, T] (по вертикали, время вверх) и по кругу x (по горизонтали): данные заданы внизу (в начале) и вверху (в конце). Слева — ортогональный мир, справа — наш. Внизу — во сколько раз решение усиливает неточность данных в каждой гармонике.';
   }
@@ -106,6 +109,7 @@ export function createArrows(ctx) {
     g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
     if (st.sub === 'field') { drawField(g, T, W, H); return; }
     if (st.sub === 'gas') { drawGas(g, T, W, H); return; }
+    if (st.sub === 'gasmap') { drawMap(g, T, W, H); return; }
     const M = get(), N = st.N, t = Math.min(st.t, st.T);
     // кольца
     const cx = W * 0.27, cy = H * 0.5, Ro = Math.min(W * 0.24, H * 0.42), Ri = Ro * 0.72;
@@ -180,6 +184,7 @@ export function createArrows(ctx) {
   function passport() {
     if (st.sub === 'field') { passportField(); return; }
     if (st.sub === 'gas') { passportGas(); return; }
+    if (st.sub === 'gasmap') { passportMap(); return; }
     const M = get(), s0 = M.ser[0], sT = M.ser[st.T], N = st.N;
     const kids = [h('h2', null, 'Паспорт'),
       facts([['условия', { A: 'A упорядочено при $t = 0$', B: 'B упорядочено при $t = T$', AB: 'A при $t = 0$ и B при $t = T$' }[st.cond]],
@@ -198,7 +203,50 @@ export function createArrows(ctx) {
     L.right.replaceChildren(...kids);
   }
 
-  function getGas() { if (!gas) gas = G.solveTwoArrows({ eps: Math.pow(10, st.ge), T: st.gT, R: rng(st.seed * 97 + 3) }); return gas; }
+  function getGas() { if (!gas) gas = G.solveTwoArrows({ eps: Math.pow(10, st.ge), T: st.gT, relax: st.gw, R: rng(st.seed * 97 + 3) }); return gas; }
+  // карта сходимости — считается порциями
+  const EPS = [-6, -5, -4, -3.5, -3, -2.5, -2, -1].map((u) => Math.pow(10, u)), TS = [0.5, 1, 1.5, 2, 3, 4, 5, 6];
+  let gmap = null;
+  function startMap() {
+    if (gmap) { if (!gmap.done) requestAnimationFrame(gmap.pump); return; }
+    const my = { cells: [], gen: G.convergenceMap({ epsList: EPS, TList: TS, relax: st.gw, rngOf: (sd) => rng(sd * 97 + 3) }), done: false };
+    my.pump = () => {
+      if (gmap !== my || L.el.hidden || st.sub !== 'gasmap') return;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 60) { const r = my.gen.next(); if (r.done) { my.done = true; break; } my.cells.push(r.value); }
+      draw(); passport();
+      if (!my.done) requestAnimationFrame(my.pump);
+    };
+    gmap = my; requestAnimationFrame(my.pump);
+  }
+  function drawMap(g, T, W, H) {
+    startMap();
+    const box = { x: 80, y: 40, w: W - 130, h: H - 110 };
+    const { X, Y } = frame(g, T, box, [-0.5, EPS.length - 0.5], [-0.5, TS.length - 0.5], 'связь ε', 'длина истории T',
+      EPS.map((e, i) => [i, '10^' + fmt(Math.log10(e), 1)]), TS.map((t, j) => [j, fmt(t, 1)]));
+    const cw = box.w / EPS.length, ch = box.h / TS.length;
+    for (const c of gmap ? gmap.cells : []) {
+      const x = X(c.i) - cw / 2, y = Y(c.j) - ch / 2;
+      g.fillStyle = c.converged ? T.ok : T.warn; g.globalAlpha = c.converged ? 0.9 - 0.6 * c.iters / 25 : 0.6;
+      g.fillRect(x + 1, y + 1, cw - 2, ch - 2); g.globalAlpha = 1;
+      label(g, T, c.converged ? String(c.iters) : '—', x + cw / 2 - 6, y + ch / 2 + 4, T.ink);
+    }
+    // ε·раздувание(T) = 1
+    if (gmap) {
+      const pts = [];
+      TS.forEach((t, j) => { const row = gmap.cells.filter((c) => c.j === j); if (!row.length) return; const gr = Math.exp(row.reduce((s2, c) => s2 + Math.log(Math.max(1, c.grow)), 0) / row.length); const u = -Math.log10(gr); const xi = interpIdx(u); if (xi !== null) pts.push([X(xi), Y(j)]); });
+      curve(g, pts, T.accent, 2, [6, 4]);
+    }
+  }
+  function interpIdx(u) { const L2 = EPS.map((e) => Math.log10(e)); if (u <= L2[0]) return -0.5; if (u >= L2[L2.length - 1]) return L2.length - 0.5; for (let i = 0; i < L2.length - 1; i++) if (u >= L2[i] && u <= L2[i + 1]) return i + (u - L2[i]) / (L2[i + 1] - L2[i]); return null; }
+  function passportMap() {
+    const cells = gmap ? gmap.cells : [], conv = cells.filter((c) => c.converged).length;
+    L.right.replaceChildren(h('h2', null, 'Паспорт'),
+      facts([['посчитано клеток', cells.length + ' из ' + EPS.length * TS.length], ['история найдена', conv + ' из ' + cells.length, 'ok'], ['смягчение $\\omega$', fmt(st.gw, 2)]]),
+      h('div', { class: 'explain' },
+        h('p', null, 'Каждая клетка — отдельный поиск истории с двумя стрелами ($24 + 24$ частицы, до 25 приближений). Чем длиннее история, тем слабее должна быть связь: хаос раздувает влияние партнёра со временем. Пунктир — линия, где связь, умноженная на раздувание малого возмущения за T, равна 1. Настоящая граница лежит намного левее: поиск ломается, когда это произведение порядка $10^{-2}$–$10^{-3}$, — чувствительность сильнее, чем по одному лишь раздуванию.'),
+        h('p', null, 'Смягчение $(\\omega < 1)$ сдвигает границу, но не убирает её. Отражения от препятствия делают зависимость траекторий от партнёра разрывной: малое изменение решает, по какую сторону препятствия пройдёт частица. Там последовательные приближения ходят по кругу — и это то, что можно сказать честно: доказать отсутствие истории этим путём нельзя, но видно, где она перестаёт быть устойчивой к малейшим изменениям условий.')));
+  }
   function drawGas(g, T, W, H) {
     const Gs = getGas(), t = Math.round(st.gt * Gs.nT);
     const side = Math.min(W * 0.45, H - 80), bx = 40, by = 40;
@@ -259,7 +307,7 @@ export function createArrows(ctx) {
     deactivate() { stop(); },
     redraw() { if (!L.el.hidden) { draw(); passport(); } },
     getState: () => ({ ...st }),
-    setState(s) { st = merge(DEF, s); if (!['kac', 'field', 'gas'].includes(st.sub)) st.sub = 'kac'; gas = null; if (!['pulses', 'noise'].includes(st.fd)) st.fd = 'pulses'; field = null; if (!['A', 'B', 'AB'].includes(st.cond)) st.cond = 'AB'; st.N = Math.round(Math.max(60, Math.min(400, st.N))); st.T = Math.round(Math.max(10, Math.min(200, st.T))); st.t = Math.max(0, Math.min(st.T, Math.round(st.t))); model = null; pushControls(); },
+    setState(s) { st = merge(DEF, s); if (!['kac', 'field', 'gas', 'gasmap'].includes(st.sub)) st.sub = 'kac'; gas = null; gmap = null; if (!['pulses', 'noise'].includes(st.fd)) st.fd = 'pulses'; field = null; if (!['A', 'B', 'AB'].includes(st.cond)) st.cond = 'AB'; st.N = Math.round(Math.max(60, Math.min(400, st.N))); st.T = Math.round(Math.max(10, Math.min(200, st.T))); st.t = Math.max(0, Math.min(st.T, Math.round(st.t))); model = null; pushControls(); },
     exportCanvas: () => canvas,
     exportSvg: () => { const s = new SvgContext(canvas.width, canvas.height); svgOver = s; try { draw(); } finally { svgOver = null; } draw(); return s.toString(); },
   };
