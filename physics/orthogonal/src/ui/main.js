@@ -12,10 +12,14 @@ import { createCollide } from './modes/collide.js';
 import { createRiddles } from './modes/riddles.js';
 import { createGravity } from './modes/gravity.js';
 import { createHeat } from './modes/heat.js';
+import { createCosmos } from './modes/cosmos.js';
+import { createMatter } from './modes/matter.js';
+import { createPolar } from './modes/polar.js';
+import { createArrows } from './modes/arrows.js';
 import { SvgContext } from '../render/svgctx.js';
 
 const ctx = { onState: () => scheduleHash(), go: (id, st) => go(id, st) };
-const MODES = [createAbout, createSign, createLines, createPath, createLight, createWave, createSky, createCollide, createGravity, createHeat, createRiddles].map((f) => f(ctx));
+const MODES = [createAbout, createSign, createLines, createPath, createLight, createWave, createSky, createCollide, createGravity, createHeat, createCosmos, createMatter, createPolar, createArrows, createRiddles].map((f) => f(ctx));
 const byId = Object.fromEntries(MODES.map((m) => [m.id, m]));
 let current = null;
 

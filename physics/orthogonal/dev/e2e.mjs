@@ -16,7 +16,7 @@ await p.waitForTimeout(400);
 assert.match(await p.textContent('#mode-about'), /Mundus Orthogonalis/); ok('открывается «О мире»');
 
 // все вкладки
-for (const id of ['sign', 'lines', 'path', 'light', 'wave', 'sky', 'collide', 'gravity', 'heat', 'riddles', 'about']) {
+for (const id of ['sign', 'lines', 'path', 'light', 'wave', 'sky', 'collide', 'gravity', 'heat', 'cosmos', 'matter', 'polar', 'arrows', 'riddles', 'about']) {
   await p.click(`.tabs button[data-mode="${id}"]`); await p.waitForTimeout(250);
   assert.equal(await p.getAttribute(`.tabs button[data-mode="${id}"]`, 'aria-selected'), 'true');
 }
@@ -87,7 +87,7 @@ assert.match(await p.textContent('#mode-wave .right'), /время/); ok('«Во
 // SVG-экспорт: каждый режим отдаёт непустой SVG
 const svgs = await p.evaluate(async () => {
   const out = {};
-  for (const id of ['sign', 'lines', 'path', 'light', 'sky', 'collide', 'wave', 'gravity', 'heat']) {
+  for (const id of ['sign', 'lines', 'path', 'light', 'sky', 'collide', 'wave', 'gravity', 'heat', 'cosmos', 'matter', 'polar', 'arrows']) {
     document.querySelector(`.tabs button[data-mode="${id}"]`).click();
     await new Promise((r) => setTimeout(r, 700));
     let got = null;
@@ -103,7 +103,7 @@ const svgs = await p.evaluate(async () => {
 for (const [id, t] of Object.entries(svgs)) {
   assert.match(t, /^<svg[\s\S]*<\/svg>\s*$/, 'SVG ' + id);
   assert.ok(t.length > 2000, 'SVG ' + id + ' не пустой');
-  if (['sign', 'lines', 'path', 'collide', 'gravity', 'heat'].includes(id)) assert.match(t, /<path /, 'SVG ' + id + ' векторный');
+  if (['sign', 'lines', 'path', 'collide', 'gravity', 'heat', 'cosmos', 'matter', 'polar', 'arrows'].includes(id)) assert.match(t, /<path /, 'SVG ' + id + ' векторный');
 }
 ok('SVG-экспорт во всех режимах (векторный в диаграммах)');
 
@@ -154,6 +154,28 @@ assert.ok(parseFloat(ea[1].replace(',', '.')) < parseFloat(ea[2].replace(',', '.
 // «Небо»: обращённые звёзды
 await p.goto('about:blank'); await p.goto(file + '#m=sky&n=300&rv=120'); await p.waitForTimeout(1200);
 assert.match(await p.textContent('#mode-sky .right'), /изображений обращённых120/); ok('«Небо»: обращённые звёзды видны');
+
+// «Космос»: четырёхсфера и пыль
+await p.goto('about:blank'); await p.goto(file + '#m=cosmos&lam=0.25'); await p.waitForTimeout(500);
+assert.match(await p.textContent('#mode-cosmos .right'), /четырёхсфера S⁴.*πR = 6,283/s); ok('«Космос»: четырёхсфера, πR');
+await p.goto('about:blank'); await p.goto(file + '#m=cosmos&sub=dust&mu=0.3&lam=0.25'); await p.waitForTimeout(500);
+assert.match(await p.textContent('#mode-cosmos .right'), /у нихсжимается обратно в точку/); ok('«Космос»: пыль — взрыв и сжатие');
+
+// «Вещество»: мелкая яма — вылет, глубокая — заперто
+await p.goto('about:blank'); await p.goto(file + '#m=matter&sub=levels&lD=0.3'); await p.waitForTimeout(500);
+assert.match(await p.textContent('#mode-matter .right'), /исходвылет/); ok('«Вещество»: мелкая яма — вылет');
+await p.goto('about:blank'); await p.goto(file + '#m=matter&sub=levels&lD=2'); await p.waitForTimeout(500);
+assert.match(await p.textContent('#mode-matter .right'), /исходзаперто/); ok('«Вещество»: глубокая яма — заперто');
+
+// «Поляризация»: скрещённые поляроиды пропускают треть
+await p.goto('about:blank'); await p.goto(file + '#m=polar&sub=filters&n=2&t1=90&p1=0&t2=90&p2=90'); await p.waitForTimeout(500);
+assert.match(await p.textContent('#mode-polar .right'), /прошло у них0,3333.*прошло у нас0/s); ok('«Поляризация»: скрещённые — 1/3 у них, 0 у нас');
+
+// «Две стрелы»: без связи конфликтов нет, при сильной — есть
+await p.goto('about:blank'); await p.goto(file + '#m=arrows&g=0'); await p.waitForTimeout(500);
+assert.match(await p.textContent('#mode-arrows .right'), /в конфликте0 /); ok('«Две стрелы»: без связи конфликтов нет');
+await p.goto('about:blank'); await p.goto(file + '#m=arrows&g=0.05'); await p.waitForTimeout(500);
+assert.ok(+((await p.textContent('#mode-arrows .right')).match(/в конфликте(\d+)/)[1]) > 20); ok('«Две стрелы»: сильная связь даёт конфликты');
 
 if (errors.length) { console.log('ОШИБКИ:\n' + errors.join('\n')); process.exitCode = 1; } else ok('ошибок в консоли нет');
 await b.close();
