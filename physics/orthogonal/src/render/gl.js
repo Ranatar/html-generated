@@ -16,8 +16,21 @@ export function glSupport() {
 }
 // Видеокарта используется, если есть WebGL2 с рендером во float-текстуры и это не программная эмуляция
 // (SwiftShader и подобные медленнее рабочего потока). ?cpu в адресе — всегда процессор, ?gpu — всегда видеокарта.
+// Видеокарта, отказавшая на ходу (ошибка шейдера, потеря контекста драйвером), выключается до перезагрузки
+// страницы: режимы спрашивают gpuAllowed() перед каждым счётом и тихо возвращаются на процессор.
+let broken = '';
+const brokenListeners = new Set();
+export function markGpuBroken(reason) {
+  if (broken) return;
+  broken = String(reason && reason.message ? reason.message : reason || 'отказ').slice(0, 160);
+  try { console.warn('WebGL2 выключен, счёт переходит на процессор:', broken); } catch (e) { /* */ }
+  for (const f of brokenListeners) { try { f(broken); } catch (e) { /* */ } }
+}
+export function gpuBrokenReason() { return broken; }
+export function onGpuBroken(f) { brokenListeners.add(f); return () => brokenListeners.delete(f); }
 export function gpuAllowed() {
   const q = location.search;
+  if (broken) return false;
   if (/[?&]cpu\b/.test(q)) return false;
   const s = glSupport();
   if (!s.ok) return false;
@@ -25,14 +38,20 @@ export function gpuAllowed() {
 }
 export function gpuName() { const s = glSupport(); return s.renderer || ''; }
 
+// Для проверок: window.MO_loseGL() отнимает контексты у всех холстов — как это делает сбойный драйвер.
+const contexts = [];
+if (typeof window !== 'undefined') window.MO_loseGL = () => { for (const g of contexts) { const x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } return contexts.length; };
 export function getGL(canvas, opts = {}) {
   const g = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: true, ...opts });
   if (!g || !g.getExtension('EXT_color_buffer_float')) return null;
-  g.getExtension('EXT_float_blend');
+  g.floatBlend = !!g.getExtension('EXT_float_blend');
+  contexts.push(g);
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); markGpuBroken('контекст WebGL2 потерян'); });
   return g;
 }
 
 export function program(g, vs, fs) {
+  if (g.isContextLost()) throw new Error('контекст WebGL2 потерян');
   const sh = (type, src) => {
     const s = g.createShader(type); g.shaderSource(s, src); g.compileShader(s);
     if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error('шейдер: ' + g.getShaderInfoLog(s) + '\n' + src);

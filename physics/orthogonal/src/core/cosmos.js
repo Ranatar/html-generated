@@ -154,6 +154,7 @@ export function sheets(sigma, p, opts = {}) {
   const modes = []; for (let k = 1; k <= 6; k++) modes.push({ k, A: amp / (k * 2 * Math.PI) / Math.sqrt(k), ph: 2 * Math.PI * rnd() });
   let a = aI, va = Math.sqrt(rhs(sigma, p, a)), tau = Math.pow(a, 1.5) / (1.5 * Math.sqrt(2 * mu));
   const x = new Float64Array(n), v = new Float64Array(n), idx = new Int32Array(n);
+  for (let i = 0; i < n; i++) idx[i] = i;
   for (let i = 0; i < n; i++) {
     const q = (i + 0.5) / n; let psi = 0; for (const md of modes) psi += md.A * Math.sin(2 * Math.PI * md.k * q + md.ph);
     x[i] = q + psi * aI; v[i] = psi * va;   // ψ(a) = ψ₀·a, ψ′ = ψ₀·a′
@@ -162,9 +163,10 @@ export function sheets(sigma, p, opts = {}) {
   const tauMax = opts.tauMax || 14, every = opts.every || 40;
   while (tau < tauMax && step < 40000) {
     const H = va / a, dt = Math.min(0.004, 0.01 * a / Math.abs(va || 1e-9));
-    // сортировка по положению (листы на прямой, ящик периодический — средний сдвиг вычитаем)
-    for (let i = 0; i < n; i++) idx[i] = i;
-    const xs = Array.from(idx).sort((i, j) => x[i] - x[j]);
+    // сортировка по положению (листы на прямой, ящик периодический — средний сдвиг вычитаем). Порядок за шаг
+    // меняется мало, поэтому прошлый порядок досортировывается вставками — почти линейно, а не n·log n.
+    const xs = idx;
+    for (let r = 1; r < n; r++) { const i = xs[r], xi = x[i]; let q = r - 1; while (q >= 0 && x[xs[q]] > xi) { xs[q + 1] = xs[q]; q--; } xs[q + 1] = i; }
     let mean = 0; for (let i = 0; i < n; i++) mean += x[i]; mean /= n;
     const g = 3 * mu / (a * a * a), c = mean - 0.5;
     for (let r = 0; r < n; r++) { const i = xs[r]; const f = g * (x[i] - (c + (r + 0.5) / n)); v[i] += dt * (f - 2 * H * v[i]); }

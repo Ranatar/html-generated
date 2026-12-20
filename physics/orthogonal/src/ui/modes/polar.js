@@ -165,7 +165,7 @@ export function createPolar(ctx) {
   }
 
   function drawFields(g, T, W, H) {
-    const box = { x: 70, y: 36, w: W - 100, h: H - 100 };
+    const box = { x: 70, y: 36, w: W * 0.6 - 90, h: H - 100 };
     const { X, Y } = frame(g, T, box, [0, 90], [0, 1.1], 'угол φ: 0° — медленный свет, 45° — синий (v = 1), 90° — бесконечно быстрый', 'амплитуда поля при |A₀| = 1',
       [[0, '0°'], [45, '45°'], [90, '90°']], [[0, '0'], [0.5, '0,5'], [1, '1']]);
     const pts = (fn) => { const a = []; for (let i = 0; i <= 180; i++) { const ph = i / 2 * DEG; a.push([X(i / 2), Y(fn(ph))]); } return a; };
@@ -176,7 +176,27 @@ export function createPolar(ctx) {
     label(g, T, 'продольная: |E| = ω_m, B = 0', X(2), Y(1) - 8, T.ortho);
     label(g, T, 'поперечные: |E| = ν = cos φ', X(4), Y(0.85), T.ortho);
     label(g, T, 'поперечные: |B| = κ = sin φ', X(55), Y(0.62), T.ours);
+    // точки на кривых при выбранном φ
+    const ph = st.ph * DEG;
+    for (const [v, col] of [[1, T.ortho], [Math.cos(ph), T.ortho], [Math.sin(ph), T.ours]]) { g.fillStyle = col; g.beginPath(); g.arc(X(st.ph), Y(v), 5, 0, 2 * Math.PI); g.fill(); }
+    // справа: три моды при этом φ — луч вдоль x, стрелки E (золото) и B (серебро)
+    const rx = W * 0.6 + 10, rw = W * 0.4 - 30, ph3 = (H - 60) / 3, sc = Math.min(rw * 0.32, ph3 * 0.34);
+    const pr = proj(0, 0, 1);
+    MODE_ORDER.forEach((mode, i) => {
+      const f = P.modeFields(mode, ph), cy = 40 + i * ph3 + ph3 * 0.55, cx = rx + rw * 0.28;
+      const toS = (v) => { const q = pr(v); return [cx + q[0] * sc, cy + q[1] * sc]; };
+      const a0 = toS([-0.8, 0, 0]), a1 = toS([1.15, 0, 0]);
+      arrow(g, a0[0], a0[1], a1[0], a1[1], T.axis, 1, 6); label(g, T, 'луч', a0[0], a0[1] + 16, T.dim);
+      const o = toS([0, 0, 0]), e = toS(f.E), b = toS(f.B);
+      if (P.norm3(f.E) > 1e-3) arrow(g, o[0], o[1], e[0], e[1], T.ortho, 2.6, 8);
+      if (P.norm3(f.B) > 1e-3) arrow(g, o[0], o[1], b[0], b[1], T.ours, 2.6, 8);
+      label(g, T, MODE_NAME[mode], rx, cy - ph3 * 0.42, T.ink);
+      const e2 = P.norm3(f.E) ** 2, b2 = P.norm3(f.B) ** 2;
+      label(g, T, '|E| = ' + fmt(Math.sqrt(e2), 2) + ',  |B| = ' + fmt(Math.sqrt(b2), 2), rx + rw * 0.66, cy - 6, T.dim);
+      label(g, T, '|E|² − |B|² = ' + fmt(e2 - b2, 2), rx + rw * 0.66, cy + 12, e2 - b2 < 0 ? T.warn : T.dim);
+    });
   }
+  const MODE_ORDER = ['y', 'z', 'L'];
 
   function passport() {
     const kids = [h('h2', null, 'Паспорт')];
@@ -199,7 +219,9 @@ export function createPolar(ctx) {
           h('p', null, 'Чтобы погасить продольную моду, нужны проволоки вдоль луча (стопка пластин по ходу света). У нас такой поляроид ничего не делает. Два поперечных поляроида под углом $\\chi$: у них $(1 + \\cos ^{2}\\chi)/3$, у нас $\\tfrac12 \\cdot \\cos ^{2}\\chi$.')));
     } else {
       const ph = st.ph * DEG;
-      kids.push(facts([['φ', fmt(st.ph, 0) + '°'], ['поперечная: $|E|$', fmt(Math.cos(ph), 3)], ['поперечная: $|B|$', fmt(Math.sin(ph), 3)], ['продольная: $|E|$', '1'], ['продольная: $|B|$', '0']]),
+      kids.push(facts([['φ', fmt(st.ph, 0) + '°'], ['скорость света $v = \\operatorname{tg} \\varphi$', st.ph >= 89.5 ? '∞' : fmt(Math.tan(ph), 3)], ['поперечная: $|E|$', fmt(Math.cos(ph), 3)], ['поперечная: $|B|$', fmt(Math.sin(ph), 3)],
+        ['поперечная: $|B|/|E|$', st.ph >= 89.5 ? '∞' : fmt(Math.tan(ph), 3) + ' $= v$', 'ortho'], ['продольная: $|E|$', '1'], ['продольная: $|B|$', '0']]),
+        h('p', { class: 'explain' }, 'У поперечной моды отношение магнитного поля к электрическому равно скорости света: медленный красный свет почти чисто электрический, быстрый фиолетовый — почти чисто магнитный, а синий $(v = 1)$ — как наш свет, $|E| = |B|$. Продольная мода чисто электрическая при любой скорости.'),
         h('div', { class: 'explain' },
           h('p', null, 'Средняя энергия плоской волны у Игана $\\tfrac12 \\cdot A_{0}^{2}\\cdot \\omega^{2}$ одна для всех трёх мод: они отличаются только тем, как четырёхмерный вектор $A_{0}$ ложится на пространство и время наблюдателя.'),
           h('p', null, 'Плотность энергии поля у них — $\\tfrac12 (|E|^{2} - |B|^{2} + \\omega^{2}_{m}(|A|^{2} - \\varphi^{2}))$: магнитное поле входит с минусом, и мгновенная плотность бывает отрицательной.')));

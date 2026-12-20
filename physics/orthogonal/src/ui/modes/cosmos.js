@@ -7,6 +7,8 @@ import { SvgContext } from '../../render/svgctx.js';
 import { fitCanvas, frame, curve, label } from '../chart.js';
 import * as C from '../../core/cosmos.js';
 import * as PM from '../../core/pm3d.js';
+import { getGL, gpuAllowed, markGpuBroken, gpuBrokenReason } from '../../render/gl.js';
+import { createPMGL } from '../../render/pmgl.js';
 import { merge } from '../state.js';
 
 const DEF = { sub: 'shape', k: 1, mu: 0.3, lam: 0.25, rh: 0, pole: 0, d0: 0.5, when: 0.15 };
@@ -60,8 +62,8 @@ export function createCosmos(ctx) {
     const shape = st.sub === 'shape';
     kSeg.hidden = shape; sl.mu.hidden = shape; sl.rh.hidden = !shape; sl.pole.hidden = !shape;
     sl.d0.hidden = !['growth', 'sheets', 'pm'].includes(st.sub); sl.when.hidden = !['tides', 'sheets', 'pm'].includes(st.sub);
-    if (st.sub === 'pm') { L.note.textContent = 'Трёхмерная модель «сетка — частицы»: $32^3$ частицы пыли в периодическом кубе, тяготение через уравнение Пуассона на сетке $32^3$. Картинки — плотность, спроецированная на плоскость $(x, y)$, в логарифмической шкале; слева — у них, справа — у нас при тех же числах и той же начальной реализации.'; startPM(); return; }
-    if (st.sub === 'sheets') { L.note.textContent = 'Одномерная модель: тысяча плоских слоёв пыли («листов»). Вверху — фазовая картина (положение x и скорость) в выбранный момент, внизу — плотность. Слева — у них, справа — у нас при тех же числах. Пересечения листов учтены точно: видно, как комки складываются в «блины» и многопотоковые области.'; return; }
+    if (st.sub === 'pm') { L.note.textContent = 'Трёхмерная модель «сетка — частицы»: $' + pmN() + '^3$ частиц пыли в периодическом кубе, тяготение через уравнение Пуассона на сетке $' + pmN() + '^3$' + (pmGpu() ? ' (на видеокарте)' : '') + '. Картинки — плотность, спроецированная на плоскость $(x, y)$, в логарифмической шкале; слева — у них, справа — у нас при тех же числах и той же начальной реализации.'; startPM(); return; }
+    if (st.sub === 'sheets') { L.note.textContent = 'Одномерная модель: четыре тысячи плоских слоёв пыли («листов»). Вверху — фазовая картина (положение x и скорость) в выбранный момент, внизу — плотность. Слева — у них, справа — у нас при тех же числах. Пересечения листов учтены точно: видно, как комки складываются в «блины» и многопотоковые области.'; return; }
     if (st.sub === 'growth') { L.note.textContent = 'Вверху — линейный рост малого контраста плотности δ (логарифмически) на фоне a(τ): золото — у них, серебро — у нас. Внизу — сферический комок с начальным контрастом δ₀: его радиус R(τ) (сплошная) и размер мира a(τ) (пунктир). Комок схлопывается раньше мира — так рождается структура.'; return; }
     if (st.sub === 'tides') { L.note.textContent = 'Приливная кривизна K для частицы, летящей под углом θ к пыли: K > 0 — соседи сближаются (фокусировка), K < 0 — расходятся. Слева — K(θ) в выбранный момент, справа — K для покоящихся (θ = 0) и бесконечно быстрых (θ = 90°) частиц по всей истории мира у них.'; return; }
     L.note.textContent = shape
@@ -170,7 +172,7 @@ export function createCosmos(ctx) {
   let sheetCache = null;
   function getSheets(p) {
     const key = [p.k, p.mu, p.lam, st.d0].join();
-    if (!sheetCache || sheetCache.key !== key) sheetCache = { key, o: C.sheets(1, p, { n: 1000, amp: st.d0 }), u: C.sheets(-1, p, { n: 1000, amp: st.d0 }) };
+    if (!sheetCache || sheetCache.key !== key) sheetCache = { key, o: C.sheets(1, p, { n: 4000, amp: st.d0 }), u: C.sheets(-1, p, { n: 4000, amp: st.d0 }) };
     return sheetCache;
   }
   const pickSnap = (arr) => arr[Math.min(arr.length - 1, Math.floor(st.when * arr.length))];
@@ -198,17 +200,37 @@ export function createCosmos(ctx) {
   // ── трёхмерная модель: считается порциями, чтобы страница не замирала ──
   let pmState = null;
   function pmKey() { return [st.k, st.mu, st.lam, st.d0].join(); }
+  // На видеокарте — сетка и частицы 64³, проекция 192²; на процессоре — 32³ и 96².
+  let pmgl = null, pmglTried = false, pmglError = '';
+  function pmGpu() {
+    if (pmgl && !gpuAllowed()) pmgl = null;
+    if (pmglTried) return pmgl;
+    pmglTried = true;
+    if (!gpuAllowed()) return null;
+    try { const g = getGL(document.createElement('canvas')); if (g) pmgl = createPMGL(g, 64); } catch (e) { pmgl = null; pmglError = String(e.message || e).slice(0, 120); }
+    return pmgl;
+  }
+  const pmN = () => (pmGpu() ? 64 : 32);
   function startPM() {
     if (!(st.mu > 0)) return;
     if (pmState && pmState.key === pmKey()) return;
-    const p = params();
-    pmState = { key: pmKey(), o: [], u: [], go: PM.runPM(1, p, { N: 32, amp: st.d0, seed: 7 }), gu: PM.runPM(-1, p, { N: 32, amp: st.d0, seed: 7 }), done: false };
+    const p = params(), gp = pmGpu();
+    let go, gu;
+    if (gp) {
+      const ini = PM.initial(64, st.d0, 7);
+      go = gp.run(1, p, { ini, img: 192 }); gu = gp.run(-1, p, { ini, img: 192 });
+    } else { go = PM.runPM(1, p, { N: 32, amp: st.d0, seed: 7 }); gu = PM.runPM(-1, p, { N: 32, amp: st.d0, seed: 7 }); }
+    pmState = { key: pmKey(), o: [], u: [], go, gu, done: false, gpu: !!gp };
     const my = pmState;
     const pump = () => {
       if (pmState !== my || L.el.hidden || st.sub !== 'pm') { if (pmState === my && !my.done) my.paused = true; return; }
       const t0 = performance.now();
       while (performance.now() - t0 < 35 && !my.done) {
-        const a = my.go && my.go.next(), b = my.gu && my.gu.next();
+        let a, b;
+        try { a = my.go && my.go.next(); b = my.gu && my.gu.next(); } catch (e) {
+          if (!my.gpu) throw e;
+          markGpuBroken(e); pmgl = null; pmglError = gpuBrokenReason(); pmState = null; startPM(); return;
+        }
         if (a) { if (a.done) my.go = null; else my.o.push(a.value); }
         if (b) { if (b.done) my.gu = null; else my.u.push(b.value); }
         if (!my.go && !my.gu) my.done = true;
@@ -328,12 +350,12 @@ export function createCosmos(ctx) {
       const maxc = (sn) => { if (!sn) return 0; let m = 0; for (const v of sn.img) m = Math.max(m, v); return m / sn.perCell; };
       kids.push(facts([['у них: момент', so ? '$\\tau =$ ' + fmt(so.tau, 3) + ', $a =$ ' + fmt(so.a, 3) : '—', 'ortho'], ['у них: среднеквадратичный контраст $\\delta$ на сетке', so ? fmt(so.rms, 3) : '—'], ['у них: самая плотная колонка', so ? fmt(maxc(so), 1) + ' средней' : '—'],
         ['у нас: момент', su ? '$\\tau =$ ' + fmt(su.tau, 3) + ', $a =$ ' + fmt(su.a, 3) : '—'], ['у нас: среднеквадратичный контраст $\\delta$ на сетке', su ? fmt(su.rms, 3) : '—'], ['у нас: самая плотная колонка', su ? fmt(maxc(su), 1) + ' средней' : '—'],
-        ['счёт', S && S.done ? 'закончен' : 'идёт']]),
+        ['счёт', (S && S.done ? 'закончен' : 'идёт') + (S && S.gpu ? ' — видеокарта (WebGL2), 64³' : ' — процессор, 32³' + (pmglError ? ' (WebGL2: ' + pmglError + ')' : ''))]]),
       fx(String.raw`x'' + 2\frac{a'}{a}x' = -\nabla\Phi,\qquad \nabla^2\Phi = \frac{3\mu}{a^3}\,\delta`),
       h('div', { class: 'explain' },
         h('p', null, 'Это та же задача, что у космологов нашего мира: частицы пыли в расширяющемся кубе, сила — из уравнения Пуассона на сетке. Медленная механика у Игана ньютонова, и разница снова только в фоне $a(\\tau)$. Начало — приближение Зельдовича со спектром $P(k) \\propto  1/k$ и срезом вдали от масштаба сетки; в линейном режиме контраст растёт как a — это проверено тестом.'),
         h('p', null, 'В трёх измерениях комки складываются в сеть: блины, нити и узлы. У них мир с пылью и $\\lambda > 0$ поворачивает к сжатию, и сеть продолжает стягиваться до самой особенности; у нас $\\lambda$ замораживает её. Двигайте «момент истории» — это одна и та же доля пути в обоих мирах.')),
-      h('p', { class: 'model' }, 'Сетка $32^{3}$, частицы $32^{3}$, облако в ячейке (CIC), шаг 3 % от $a/a\'$, снимки каждые 4 шага. Масштабы меньше двух ячеек не разрешены; столкновений и давления нет.'));
+      h('p', { class: 'model' }, 'Сетка и частицы $' + pmN() + '^{3}$ (на видеокарте 64, на процессоре 32), облако в ячейке (CIC), шаг 3 % от $a/a\'$, снимки каждые 4 шага. Масштабы меньше двух ячеек не разрешены; столкновений и давления нет.'));
     } else if (st.sub === 'tides') {
       const { out } = tideSeries(p);
       if (out.length) {

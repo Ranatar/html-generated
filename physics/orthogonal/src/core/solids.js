@@ -106,6 +106,14 @@ export function firstLeaky(spec, D) {
 }
 // Быстрая классификация точки (m, D) для карты: 0 — нет связанного уровня, 1 — основное состояние излучает,
 // 2 — основное устойчиво. Считает только l = 0 (основное) и l = 1 (куда ведёт дипольный переход).
+// Основное состояние и его окно испускания (для карты): уровни l = 0 и l = 1 под гребнем, нижний уровень E₀,
+// ближайший уровень l = 1 выше E₀ и зазор до гребня. Окно — (E₀, E₀ + m_ph]: туда попадает переход с фотоном.
+export function groundWindow(D, m) {
+  const top = WELL_TOP * D, l0 = levelsL(D, m, 0), l1 = levelsL(D, m, 1);
+  if (!l0.length) return { top, l0, l1, E0: null };
+  const E0 = l0[0], up = l1.find((E) => E > E0);
+  return { top, l0, l1, E0, gap: up === undefined ? null : up - E0, toCrest: top - E0 };
+}
 export function classify(D, m, n = 160) {
   const rmax = RMAX(D, m), top = WELL_TOP * D;
   const T0 = radial(D, m, 0, n, rmax);

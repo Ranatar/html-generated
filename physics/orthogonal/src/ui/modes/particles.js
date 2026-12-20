@@ -131,8 +131,43 @@ export function createParticles(ctx) {
     dial(g, T, W * 0.83, H * 0.45, Math.min(W * 0.11, H * 0.2), q.thR, 'правый спинор (0, ½): θ_R = (β − α)/2', T.accent);
   }
 
+  // Справа от графика — сам распад: треугольник векторов энергии-импульса в «покое» фотона и разлёт пары.
+  let ratesRaf = 0, ratesT0 = 0;
+  function ratesLoop() {
+    if (L.el.hidden || st.sub !== 'rates') { ratesRaf = 0; return; }
+    draw(); ratesRaf = requestAnimationFrame(ratesLoop);
+  }
+  function pairKin(sigma, m) {
+    // в покое фотона массы 1: E = 1/2 каждому, импульс q; скорость v = q/E
+    const q2 = sigma > 0 ? m * m - 0.25 : 0.25 - m * m;
+    if (q2 < 0) return null;
+    const q = Math.sqrt(q2); return { q, v: 2 * q };
+  }
+  function drawPair(g, T, bx, by, bw, bh) {
+    const ko = pairKin(1, st.m), ku = pairKin(-1, st.m);
+    // треугольник: вверх — фотон (длина 1), две стороны длины m сходятся в его конце
+    const s = Math.min(bw / 2.6, bh * 0.42 / 1.1), half = bh * 0.5;
+    [[ko, T.ortho, 'у них', bx + bw * 0.25], [ku, T.ours, 'у нас', bx + bw * 0.75]].forEach(([k, col, name, cx]) => {
+      const y0 = by + half - 18;
+      label(g, T, name, cx - 18, by + 14, col);
+      if (!k) { label(g, T, 'распада нет', cx - 40, by + half / 2, T.dim); return; }
+      const top = [cx, y0 - s];
+      arrow(g, cx, y0, top[0], top[1], T.accent, 2, 7);
+      // частицы: E = 1/2, p = ±q; у них |вектор| = m, у нас «длина» по Минковскому
+      for (const sg of [1, -1]) { const P = [cx + sg * k.q * s, y0 - 0.5 * s]; arrow(g, cx, y0, P[0], P[1], col, 2, 7); g.setLineDash([3, 3]); g.strokeStyle = col; g.beginPath(); g.moveTo(P[0], P[1]); g.lineTo(top[0], top[1]); g.stroke(); g.setLineDash([]); }
+      label(g, T, 'v = ' + fmt(k.v, 2), cx - 26, y0 + 18, col);
+      // разлёт
+      const t = ((performance.now() - ratesT0) / 1000) % 3, ly = by + half + (bh - half) * 0.5, span = bw * 0.22;
+      g.strokeStyle = T.grid; g.beginPath(); g.moveTo(cx - span, ly); g.lineTo(cx + span, ly); g.stroke();
+      if (t < 0.4) { g.fillStyle = T.accent; g.beginPath(); g.arc(cx, ly, 6, 0, 2 * Math.PI); g.fill(); }
+      else { const d = Math.min(span, (t - 0.4) * k.v * span * 0.45); for (const sg of [1, -1]) { g.fillStyle = col; g.beginPath(); g.arc(cx + sg * d, ly, 5, 0, 2 * Math.PI); g.fill(); } }
+    });
+    label(g, T, 'фотон в покое → пара (стрелки — энергия-импульс)', bx, by + bh - 4, T.dim);
+  }
   function drawRates(g, T, W, H) {
-    const box = { x: 70, y: 40, w: W - 110, h: H - 100 };
+    const box = { x: 70, y: 40, w: W * 0.6 - 90, h: H - 100 };
+    drawPair(g, T, W * 0.6 + 10, 40, W * 0.4 - 30, H - 80);
+    if (!svgOver && !ratesRaf) { ratesT0 = ratesT0 || performance.now(); ratesRaf = requestAnimationFrame(ratesLoop); }
     let ymax = 0.5; for (let i = 1; i <= 300; i++) { const r = 3 * i / 300; ymax = Math.max(ymax, Pt.pairRate(1, r, 1), Pt.pairRate(-1, r, 1)); }
     ymax = Math.min(ymax, 12);
     const { X, Y } = frame(g, T, box, [0, 3], [0, ymax], 'm/M — масса частиц пары в долях массы фотона', 'Γ/(αM)', [[0, '0'], [0.5, '½'], [1, '1'], [2, '2'], [3, '3']], [[0, '0'], [ymax, fmt(ymax, 1)]]);
@@ -152,6 +187,8 @@ export function createParticles(ctx) {
     if (st.sub === 'rates') {
       const go = Pt.pairRate(1, st.m, 1), gu = Pt.pairRate(-1, st.m, 1);
       kids.push(facts([['m/M', fmt(st.m, 3)], ['у них $\\Gamma/(\\alpha M)$', go ? fmt(go, 4) : '0 — распада нет', 'ortho'], ['у нас $\\Gamma/(\\alpha M)$', gu ? fmt(gu, 4) : '0 — распада нет'],
+        ['скорость каждой частицы пары', (pairKin(1, st.m) ? 'у них ' + fmt(pairKin(1, st.m).v, 3) : 'у них —') + (pairKin(-1, st.m) ? ', у нас ' + fmt(pairKin(-1, st.m).v, 3) : ', у нас —')],
+        ['время жизни фотона $1/\\Gamma$', go ? fmt(1 / go, 3) + ' $/(\\alpha M)$' : (gu ? fmt(1 / gu, 3) + ' $/(\\alpha M)$ (у нас)' : '∞ — свет устойчив')],
         ['след по спинам и поляризациям', '$4(2m^{2} + M^{2}) =$ ' + fmt(Pt.traceSum(st.m, 1), 4)], ['фазовый объём $\\Phi_2$ у них / у нас', fmt(Pt.phaseSpace(1, st.m, 1), 4) + ' / ' + fmt(Pt.phaseSpace(-1, st.m, 1), 4)]]),
       fx(String.raw`\sum|\mathcal M|^2 \propto e^2\,\mathrm{Tr}\bigl[(\gamma\!\cdot\!p' + m)\,\gamma\!\cdot\!\varepsilon\,(\gamma\!\cdot\!p + m)\,\gamma\!\cdot\!\varepsilon\bigr] = 4e^2(2m^2 + M^2)`, String.raw`\text{у них: } \Gamma = \frac{\alpha M}{3}\Bigl(1 + \frac{2m^2}{M^2}\Bigr)\sqrt{\frac{4m^2}{M^2} - 1},\quad M \le 2m`, String.raw`\text{у нас: } \Gamma = \frac{\alpha M}{3}\Bigl(1 + \frac{2m^2}{M^2}\Bigr)\sqrt{1 - \frac{4m^2}{M^2}},\quad M \ge 2m`),
       h('div', { class: 'explain' },

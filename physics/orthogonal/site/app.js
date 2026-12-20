@@ -3751,7 +3751,7 @@
         h("li", null, "Петлевые поправки в «Частицах»: темп распада фотона в пару посчитан на древесном уровне — с абсолютной нормировкой, но без поправок порядка $\\alpha^2$; для них нужна перенормировка римановой электродинамики."),
         h("li", null, "Доказательство, что истории с двумя стрелами нет: поиск последовательными приближениями может только не сойтись. Карта сходимости показывает, где это происходит, но не больше."),
         h("li", null, "Формулы на холстах (подписи графиков и сцен) — обычным текстом. Перенести туда KaTeX можно только через картинку из разметки, а она «заражает» холст и ломает снимок PNG."),
-        h("li", null, "Трёхмерная модель в «Космосе» считается процессором. Небо и бассейн «Волны» идут на видеокарте (WebGL2), если она есть и не программная; «?cpu» в адресе запрещает видеокарту, «?gpu» включает принудительно.")
+        h("li", null, "Небо, бассейн «Волны», пакет «Света» и трёхмерная модель «Космоса» идут на видеокарте (WebGL2), если она есть и не программная; если она откажет на ходу, счёт сам вернётся на процессор. «?cpu» в адресе запрещает видеокарту, «?gpu» включает принудительно. Карту сходимости газа видеокарта посчитать не может — нужна точность float64; её клетки считаются параллельно в рабочих потоках.")
       ),
       h("h3", null, "Словарь"),
       h(
@@ -5189,6 +5189,206 @@ ${body}
     return alpha === 1 ? `rgb(${toByte(r)},${toByte(gg)},${toByte(b)})` : `rgba(${toByte(r)},${toByte(gg)},${toByte(b)},${alpha})`;
   }
 
+  // src/render/gl.js
+  var probe = null;
+  function glSupport() {
+    if (probe) return probe;
+    try {
+      const c = document.createElement("canvas"), g2 = c.getContext("webgl2");
+      let renderer = "";
+      if (g2) {
+        const d = g2.getExtension("WEBGL_debug_renderer_info");
+        renderer = d ? g2.getParameter(d.UNMASKED_RENDERER_WEBGL) : g2.getParameter(g2.RENDERER);
+      }
+      const software = /swiftshader|llvmpipe|software|basic render/i.test(renderer);
+      probe = { ok: !!(g2 && g2.getExtension("EXT_color_buffer_float")), renderer, software };
+    } catch (e) {
+      probe = { ok: false, renderer: "", software: false };
+    }
+    return probe;
+  }
+  var broken = "";
+  var brokenListeners = /* @__PURE__ */ new Set();
+  function markGpuBroken(reason) {
+    if (broken) return;
+    broken = String(reason && reason.message ? reason.message : reason || "отказ").slice(0, 160);
+    try {
+      console.warn("WebGL2 выключен, счёт переходит на процессор:", broken);
+    } catch (e) {
+    }
+    for (const f2 of brokenListeners) {
+      try {
+        f2(broken);
+      } catch (e) {
+      }
+    }
+  }
+  function gpuBrokenReason() {
+    return broken;
+  }
+  function gpuAllowed() {
+    const q = location.search;
+    if (broken) return false;
+    if (/[?&]cpu\b/.test(q)) return false;
+    const s = glSupport();
+    if (!s.ok) return false;
+    return /[?&]gpu\b/.test(q) || !s.software;
+  }
+  var contexts = [];
+  if (typeof window !== "undefined") window.MO_loseGL = () => {
+    for (const g2 of contexts) {
+      const x = g2.getExtension("WEBGL_lose_context");
+      if (x) x.loseContext();
+    }
+    return contexts.length;
+  };
+  function getGL(canvas, opts = {}) {
+    const g2 = canvas.getContext("webgl2", { antialias: false, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: true, ...opts });
+    if (!g2 || !g2.getExtension("EXT_color_buffer_float")) return null;
+    g2.floatBlend = !!g2.getExtension("EXT_float_blend");
+    contexts.push(g2);
+    canvas.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      markGpuBroken("контекст WebGL2 потерян");
+    });
+    return g2;
+  }
+  function program(g2, vs, fs) {
+    if (g2.isContextLost()) throw new Error("контекст WebGL2 потерян");
+    const sh = (type, src) => {
+      const s = g2.createShader(type);
+      g2.shaderSource(s, src);
+      g2.compileShader(s);
+      if (!g2.getShaderParameter(s, g2.COMPILE_STATUS)) throw new Error("шейдер: " + g2.getShaderInfoLog(s) + "\n" + src);
+      return s;
+    };
+    const p = g2.createProgram();
+    g2.attachShader(p, sh(g2.VERTEX_SHADER, vs));
+    g2.attachShader(p, sh(g2.FRAGMENT_SHADER, fs));
+    g2.linkProgram(p);
+    if (!g2.getProgramParameter(p, g2.LINK_STATUS)) throw new Error("программа: " + g2.getProgramInfoLog(p));
+    const u = {}, n = g2.getProgramParameter(p, g2.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) {
+      const info = g2.getActiveUniform(p, i);
+      const name = info.name.replace(/\[0\]$/, "");
+      u[name] = g2.getUniformLocation(p, info.name);
+    }
+    return { p, u };
+  }
+  var FULL_VS = `#version 300 es
+out vec2 vUv;
+void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); vUv = p; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
+  function texture(g2, w, h2, internal = "RGBA32F", data = null) {
+    const t = g2.createTexture();
+    g2.bindTexture(g2.TEXTURE_2D, t);
+    const fmt2 = { RGBA32F: [g2.RGBA32F, g2.RGBA, g2.FLOAT], RGBA16F: [g2.RGBA16F, g2.RGBA, g2.HALF_FLOAT], R32F: [g2.R32F, g2.RED, g2.FLOAT] }[internal];
+    g2.texImage2D(g2.TEXTURE_2D, 0, fmt2[0], w, h2, 0, fmt2[1], fmt2[2], data);
+    g2.texParameteri(g2.TEXTURE_2D, g2.TEXTURE_MIN_FILTER, g2.NEAREST);
+    g2.texParameteri(g2.TEXTURE_2D, g2.TEXTURE_MAG_FILTER, g2.NEAREST);
+    g2.texParameteri(g2.TEXTURE_2D, g2.TEXTURE_WRAP_S, g2.REPEAT);
+    g2.texParameteri(g2.TEXTURE_2D, g2.TEXTURE_WRAP_T, g2.REPEAT);
+    return { t, w, h: h2, internal };
+  }
+  function target(g2, w, h2, internal = "RGBA32F") {
+    const tex2 = texture(g2, w, h2, internal), fb = g2.createFramebuffer();
+    g2.bindFramebuffer(g2.FRAMEBUFFER, fb);
+    g2.framebufferTexture2D(g2.FRAMEBUFFER, g2.COLOR_ATTACHMENT0, g2.TEXTURE_2D, tex2.t, 0);
+    const okFb = g2.checkFramebufferStatus(g2.FRAMEBUFFER) === g2.FRAMEBUFFER_COMPLETE;
+    g2.bindFramebuffer(g2.FRAMEBUFFER, null);
+    if (!okFb) throw new Error("кадровый буфер " + internal + " недоступен");
+    return { ...tex2, fb };
+  }
+  function bindTex(g2, prog, name, tex2, unit) {
+    g2.activeTexture(g2.TEXTURE0 + unit);
+    g2.bindTexture(g2.TEXTURE_2D, tex2.t);
+    g2.uniform1i(prog.u[name], unit);
+  }
+  function pass(g2, prog, tgt, setup) {
+    g2.bindFramebuffer(g2.FRAMEBUFFER, tgt ? tgt.fb : null);
+    g2.viewport(0, 0, tgt ? tgt.w : g2.drawingBufferWidth, tgt ? tgt.h : g2.drawingBufferHeight);
+    g2.useProgram(prog.p);
+    setup && setup(prog);
+    g2.drawArrays(g2.TRIANGLES, 0, 3);
+  }
+
+  // src/render/packetgl.js
+  var MAXC = 64;
+  var FS = `#version 300 es
+precision highp float;
+uniform vec4 uC[${MAXC}];   // κ', ν', вес, —
+uniform vec3 uRgb[${MAXC}];
+uniform int uN, uPacket, uDraft;
+uniform float uSum, uDpr, uOx, uOy, uS, uH;
+uniform vec3 uBg;
+out vec4 o;
+vec3 srgb(vec3 u) { u = clamp(u, 0.0, 1.0); return mix(12.92 * u, 1.055 * pow(u, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), u)); }
+void main() {
+  vec2 css = vec2(gl_FragCoord.x, uH - gl_FragCoord.y) / uDpr;   // CSS-пиксели, y вниз
+  float t = (uOy - css.y) / uS, x = (css.x - uOx) / uS;
+  vec3 c;
+  if (uPacket == 1) {
+    vec3 re = vec3(0.0), im = vec3(0.0); float wr = 0.0;
+    for (int j = 0; j < ${MAXC}; j++) {
+      if (j >= uN) break;
+      float ph = uC[j].x * x + uC[j].y * t, co = cos(ph), si = sin(ph), g = uC[j].z;
+      re += g * uRgb[j] * co; im += g * uRgb[j] * si; wr += g * co;
+    }
+    float crest = 0.6 + 0.4 * sign(wr) * min(1.0, abs(wr) / uSum * 3.0);
+    float dimPast = t < 0.0 ? 0.35 : 1.0;
+    c = sqrt(re * re + im * im) / uSum * 1.3 * crest * dimPast;
+  } else {
+    float v = 0.5 + 0.5 * cos(uC[0].x * x + uC[0].y * t);
+    c = uRgb[0] * v * 0.6;
+  }
+  c = min(vec3(1.0), c);
+  vec3 outc;
+  if (uDraft == 1) outc = vec3(1.0) - srgb(min(vec3(1.0), vec3(c.g + c.b, c.r + c.b, c.r + c.g) * 0.5));
+  else outc = max(uBg, srgb(c));
+  o = vec4(outc, 1.0);
+}`;
+  function createPacketGL(g2) {
+    const prog = program(g2, FULL_VS, FS), vao = g2.createVertexArray();
+    const C2 = new Float32Array(4 * MAXC), RGB = new Float32Array(3 * MAXC);
+    return {
+      // p: {Wd, Hd (пиксели устройства), dpr, ox, oy, s (CSS-пиксели), comps [{k, n, g, rgb}], packet, draft, bg [0..1]}
+      render(p) {
+        const cv = g2.canvas;
+        if (cv.width !== p.Wd || cv.height !== p.Hd) {
+          cv.width = p.Wd;
+          cv.height = p.Hd;
+        }
+        const n = Math.min(MAXC, p.comps.length);
+        C2.fill(0);
+        RGB.fill(0);
+        let sum = 0;
+        for (let j = 0; j < n; j++) {
+          const c = p.comps[j];
+          C2.set([c.k, c.n, c.g, 0], 4 * j);
+          RGB.set(c.rgb, 3 * j);
+          sum += c.g;
+        }
+        g2.bindFramebuffer(g2.FRAMEBUFFER, null);
+        g2.viewport(0, 0, p.Wd, p.Hd);
+        g2.useProgram(prog.p);
+        g2.bindVertexArray(vao);
+        g2.uniform4fv(prog.u.uC, C2);
+        g2.uniform3fv(prog.u.uRgb, RGB);
+        g2.uniform1i(prog.u.uN, n);
+        g2.uniform1i(prog.u.uPacket, p.packet ? 1 : 0);
+        g2.uniform1i(prog.u.uDraft, p.draft ? 1 : 0);
+        g2.uniform1f(prog.u.uSum, sum || 1);
+        g2.uniform1f(prog.u.uDpr, p.dpr);
+        g2.uniform1f(prog.u.uOx, p.ox);
+        g2.uniform1f(prog.u.uOy, p.oy);
+        g2.uniform1f(prog.u.uS, p.s);
+        g2.uniform1f(prog.u.uH, p.Hd);
+        g2.uniform3fv(prog.u.uBg, p.bg);
+        g2.drawArrays(g2.TRIANGLES, 0, 3);
+        return cv;
+      }
+    };
+  }
+
   // src/ui/modes/light.js
   var DEF4 = { sub: "ray", ph: 45, w: 10, a: 0, sp: 1 };
   function createLight(ctx2) {
@@ -5365,7 +5565,21 @@ ${body}
         g2.stroke();
       }
     }
-    let img = null;
+    let img = null, pgl = null, pglTried = false, pglError = "";
+    function getPgl() {
+      if (pgl && !gpuAllowed()) pgl = null;
+      if (pglTried) return pgl;
+      pglTried = true;
+      if (!gpuAllowed()) return null;
+      try {
+        const g2 = getGL(document.createElement("canvas"));
+        if (g2) pgl = createPacketGL(g2);
+      } catch (e) {
+        pgl = null;
+        pglError = String(e.message || e).slice(0, 120);
+      }
+      return pgl;
+    }
     function drawWave() {
       const { g: g2, W, H, dpr } = fitCanvas2(wc), T = themeColors();
       const b = band(st.w * DEG);
@@ -5400,56 +5614,75 @@ ${body}
         comps = [{ k: 2 * Math.PI * Math.sin(ph2) * 1.2, n: 2 * Math.PI * Math.cos(ph2) * 1.2, g: 1, rgb: rgb0 }];
       }
       const sum = comps.reduce((a, c) => a + c.g, 0) || 1;
-      for (let py = 0; py < lh; py++) {
-        const t = (oy - (py + 0.5) * 2) / s;
-        for (let px = 0; px < lw; px++) {
-          const x = ((px + 0.5) * 2 - ox) / s;
-          let r = 0, gg = 0, bb = 0;
-          if (st.sub === "packet") {
-            let rr = 0, ri = 0, gr = 0, gi = 0, br = 0, bi = 0, wr = 0;
-            for (const c of comps) {
-              const ph2 = c.k * x + c.n * t, co = Math.cos(ph2), si = Math.sin(ph2);
-              rr += c.g * c.rgb[0] * co;
-              ri += c.g * c.rgb[0] * si;
-              gr += c.g * c.rgb[1] * co;
-              gi += c.g * c.rgb[1] * si;
-              br += c.g * c.rgb[2] * co;
-              bi += c.g * c.rgb[2] * si;
-              wr += c.g * co;
-            }
-            const crest = 0.6 + 0.4 * Math.sign(wr) * Math.min(1, Math.abs(wr) / sum * 3);
-            const dimPast = t < 0 ? 0.35 : 1;
-            r = Math.hypot(rr, ri) / sum * 1.3 * crest * dimPast;
-            gg = Math.hypot(gr, gi) / sum * 1.3 * crest * dimPast;
-            bb = Math.hypot(br, bi) / sum * 1.3 * crest * dimPast;
-          } else {
-            const c = comps[0], v = 0.5 + 0.5 * Math.cos(c.k * x + c.n * t);
-            r = c.rgb[0] * v * 0.6;
-            gg = c.rgb[1] * v * 0.6;
-            bb = c.rgb[2] * v * 0.6;
-          }
-          const k = (py * lw + px) * 4;
-          if (T.draft) {
-            data[k] = 255 - toByte(Math.min(1, gg * 0.5 + bb * 0.5));
-            data[k + 1] = 255 - toByte(Math.min(1, r * 0.5 + bb * 0.5));
-            data[k + 2] = 255 - toByte(Math.min(1, r * 0.5 + gg * 0.5));
-          } else {
-            data[k] = Math.max(bg[0], toByte(Math.min(1, r)));
-            data[k + 1] = Math.max(bg[1], toByte(Math.min(1, gg)));
-            data[k + 2] = Math.max(bg[2], toByte(Math.min(1, bb)));
-          }
-          data[k + 3] = 255;
+      const gp = over.has(wc) ? null : getPgl();
+      let onGpu = false;
+      if (gp) {
+        try {
+          const cv = gp.render({ Wd: Math.round(W * dpr), Hd: Math.round(H * dpr), dpr, ox, oy, s, comps, packet: st.sub === "packet", draft: T.draft, bg: bg.map((v) => v / 255) });
+          if (cv.getContext("webgl2").isContextLost()) throw new Error("контекст WebGL2 потерян");
+          g2.save();
+          g2.setTransform(1, 0, 0, 1, 0, 0);
+          g2.drawImage(cv, 0, 0, W * dpr, H * dpr);
+          g2.restore();
+          onGpu = true;
+        } catch (e) {
+          markGpuBroken(e);
+          pgl = null;
+          pglError = gpuBrokenReason();
         }
       }
-      g2.save();
-      g2.setTransform(1, 0, 0, 1, 0, 0);
-      const tmp = document.createElement("canvas");
-      tmp.width = lw;
-      tmp.height = lh;
-      tmp.getContext("2d").putImageData(img, 0, 0);
-      g2.imageSmoothingEnabled = true;
-      g2.drawImage(tmp, 0, 0, W * dpr, H * dpr);
-      g2.restore();
+      if (!onGpu) {
+        for (let py = 0; py < lh; py++) {
+          const t = (oy - (py + 0.5) * 2) / s;
+          for (let px = 0; px < lw; px++) {
+            const x = ((px + 0.5) * 2 - ox) / s;
+            let r = 0, gg = 0, bb = 0;
+            if (st.sub === "packet") {
+              let rr = 0, ri = 0, gr = 0, gi = 0, br = 0, bi = 0, wr = 0;
+              for (const c of comps) {
+                const ph2 = c.k * x + c.n * t, co = Math.cos(ph2), si = Math.sin(ph2);
+                rr += c.g * c.rgb[0] * co;
+                ri += c.g * c.rgb[0] * si;
+                gr += c.g * c.rgb[1] * co;
+                gi += c.g * c.rgb[1] * si;
+                br += c.g * c.rgb[2] * co;
+                bi += c.g * c.rgb[2] * si;
+                wr += c.g * co;
+              }
+              const crest = 0.6 + 0.4 * Math.sign(wr) * Math.min(1, Math.abs(wr) / sum * 3);
+              const dimPast = t < 0 ? 0.35 : 1;
+              r = Math.hypot(rr, ri) / sum * 1.3 * crest * dimPast;
+              gg = Math.hypot(gr, gi) / sum * 1.3 * crest * dimPast;
+              bb = Math.hypot(br, bi) / sum * 1.3 * crest * dimPast;
+            } else {
+              const c = comps[0], v = 0.5 + 0.5 * Math.cos(c.k * x + c.n * t);
+              r = c.rgb[0] * v * 0.6;
+              gg = c.rgb[1] * v * 0.6;
+              bb = c.rgb[2] * v * 0.6;
+            }
+            const k = (py * lw + px) * 4;
+            if (T.draft) {
+              data[k] = 255 - toByte(Math.min(1, gg * 0.5 + bb * 0.5));
+              data[k + 1] = 255 - toByte(Math.min(1, r * 0.5 + bb * 0.5));
+              data[k + 2] = 255 - toByte(Math.min(1, r * 0.5 + gg * 0.5));
+            } else {
+              data[k] = Math.max(bg[0], toByte(Math.min(1, r)));
+              data[k + 1] = Math.max(bg[1], toByte(Math.min(1, gg)));
+              data[k + 2] = Math.max(bg[2], toByte(Math.min(1, bb)));
+            }
+            data[k + 3] = 255;
+          }
+        }
+        g2.save();
+        g2.setTransform(1, 0, 0, 1, 0, 0);
+        const tmp = document.createElement("canvas");
+        tmp.width = lw;
+        tmp.height = lh;
+        tmp.getContext("2d").putImageData(img, 0, 0);
+        g2.imageSmoothingEnabled = true;
+        g2.drawImage(tmp, 0, 0, W * dpr, H * dpr);
+        g2.restore();
+      }
       g2.strokeStyle = T.axis;
       g2.lineWidth = 1;
       g2.beginPath();
@@ -5533,6 +5766,7 @@ ${body}
           h("p", { class: "explain" }, "Смена отсчёта поворачивает волновой вектор: точка едет по той же окружности. Поэтому доплер меняет у света сразу и цвет, и скорость. Догоняющий наблюдатель видит свет медленнее и краснее, встречный — быстрее и синее.")
         );
       }
+      if (st.sub === "packet") kids.push(facts([["счёт", getPgl() ? "видеокарта (WebGL2), полное разрешение" : "процессор, половинное разрешение" + (pglError ? " (WebGL2: " + pglError + ")" : "")]]));
       if (st.sub === "packet") kids.push(h("p", { class: "explain" }, "Пакет из 61 плоской волны. Каждая доля спектра идёт со своей скоростью: красная медленнее, фиолетовая быстрее, и пакет расплывается веером. В евклидовом пространстве-времени расплывание пакета — то же, что дифракция пучка: пакет — это луч в плоскости (t, x), и чем уже его спектр, тем дольше он держится узким. Гребни внутри бегут назад, навстречу пакету: фазовая скорость противоположна групповой. Прошлое (t < 0) притемнено."));
       else kids.push(h("p", { class: "explain" }, "Гребни волны в плоскости (t, x) перпендикулярны мировой линии пакета: в евклидовой геометрии волновой вектор и направление распространения — одна прямая. Сами гребни смещаются назад, со скоростью $\\nu/\\kappa = 1/v$."));
       const tbl = h("table", { class: "compare" }, h("tr", null, h("th", null, "цвет"), h("th", null, "φ"), h("th", null, "v"), h("th", null, "λ")));
@@ -5833,94 +6067,6 @@ ${body}
       for (let i = 0; i < M2; i++) o[i] = Math.hypot(scratchRe[i], scratchIm[i]);
     }
     return out;
-  }
-
-  // src/render/gl.js
-  var probe = null;
-  function glSupport() {
-    if (probe) return probe;
-    try {
-      const c = document.createElement("canvas"), g2 = c.getContext("webgl2");
-      let renderer = "";
-      if (g2) {
-        const d = g2.getExtension("WEBGL_debug_renderer_info");
-        renderer = d ? g2.getParameter(d.UNMASKED_RENDERER_WEBGL) : g2.getParameter(g2.RENDERER);
-      }
-      const software = /swiftshader|llvmpipe|software|basic render/i.test(renderer);
-      probe = { ok: !!(g2 && g2.getExtension("EXT_color_buffer_float")), renderer, software };
-    } catch (e) {
-      probe = { ok: false, renderer: "", software: false };
-    }
-    return probe;
-  }
-  function gpuAllowed() {
-    const q = location.search;
-    if (/[?&]cpu\b/.test(q)) return false;
-    const s = glSupport();
-    if (!s.ok) return false;
-    return /[?&]gpu\b/.test(q) || !s.software;
-  }
-  function getGL(canvas, opts = {}) {
-    const g2 = canvas.getContext("webgl2", { antialias: false, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: true, ...opts });
-    if (!g2 || !g2.getExtension("EXT_color_buffer_float")) return null;
-    g2.getExtension("EXT_float_blend");
-    return g2;
-  }
-  function program(g2, vs, fs) {
-    const sh = (type, src) => {
-      const s = g2.createShader(type);
-      g2.shaderSource(s, src);
-      g2.compileShader(s);
-      if (!g2.getShaderParameter(s, g2.COMPILE_STATUS)) throw new Error("шейдер: " + g2.getShaderInfoLog(s) + "\n" + src);
-      return s;
-    };
-    const p = g2.createProgram();
-    g2.attachShader(p, sh(g2.VERTEX_SHADER, vs));
-    g2.attachShader(p, sh(g2.FRAGMENT_SHADER, fs));
-    g2.linkProgram(p);
-    if (!g2.getProgramParameter(p, g2.LINK_STATUS)) throw new Error("программа: " + g2.getProgramInfoLog(p));
-    const u = {}, n = g2.getProgramParameter(p, g2.ACTIVE_UNIFORMS);
-    for (let i = 0; i < n; i++) {
-      const info = g2.getActiveUniform(p, i);
-      const name = info.name.replace(/\[0\]$/, "");
-      u[name] = g2.getUniformLocation(p, info.name);
-    }
-    return { p, u };
-  }
-  var FULL_VS = `#version 300 es
-out vec2 vUv;
-void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); vUv = p; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
-  function texture(g2, w, h2, internal = "RGBA32F", data = null) {
-    const t = g2.createTexture();
-    g2.bindTexture(g2.TEXTURE_2D, t);
-    const fmt2 = { RGBA32F: [g2.RGBA32F, g2.RGBA, g2.FLOAT], RGBA16F: [g2.RGBA16F, g2.RGBA, g2.HALF_FLOAT], R32F: [g2.R32F, g2.RED, g2.FLOAT] }[internal];
-    g2.texImage2D(g2.TEXTURE_2D, 0, fmt2[0], w, h2, 0, fmt2[1], fmt2[2], data);
-    g2.texParameteri(g2.TEXTURE_2D, g2.TEXTURE_MIN_FILTER, g2.NEAREST);
-    g2.texParameteri(g2.TEXTURE_2D, g2.TEXTURE_MAG_FILTER, g2.NEAREST);
-    g2.texParameteri(g2.TEXTURE_2D, g2.TEXTURE_WRAP_S, g2.REPEAT);
-    g2.texParameteri(g2.TEXTURE_2D, g2.TEXTURE_WRAP_T, g2.REPEAT);
-    return { t, w, h: h2, internal };
-  }
-  function target(g2, w, h2, internal = "RGBA32F") {
-    const tex2 = texture(g2, w, h2, internal), fb = g2.createFramebuffer();
-    g2.bindFramebuffer(g2.FRAMEBUFFER, fb);
-    g2.framebufferTexture2D(g2.FRAMEBUFFER, g2.COLOR_ATTACHMENT0, g2.TEXTURE_2D, tex2.t, 0);
-    const okFb = g2.checkFramebufferStatus(g2.FRAMEBUFFER) === g2.FRAMEBUFFER_COMPLETE;
-    g2.bindFramebuffer(g2.FRAMEBUFFER, null);
-    if (!okFb) throw new Error("кадровый буфер " + internal + " недоступен");
-    return { ...tex2, fb };
-  }
-  function bindTex(g2, prog, name, tex2, unit) {
-    g2.activeTexture(g2.TEXTURE0 + unit);
-    g2.bindTexture(g2.TEXTURE_2D, tex2.t);
-    g2.uniform1i(prog.u[name], unit);
-  }
-  function pass(g2, prog, tgt, setup) {
-    g2.bindFramebuffer(g2.FRAMEBUFFER, tgt ? tgt.fb : null);
-    g2.viewport(0, 0, tgt ? tgt.w : g2.drawingBufferWidth, tgt ? tgt.h : g2.drawingBufferHeight);
-    g2.useProgram(prog.p);
-    setup && setup(prog);
-    g2.drawArrays(g2.TRIANGLES, 0, 3);
   }
 
   // src/render/wavegl.js
@@ -6458,10 +6604,23 @@ void main() {
         g2.stroke();
       }
     }
+    function gpuFailed(e) {
+      markGpuBroken(e);
+      gwCache = null;
+      gw = null;
+      gpuError = gpuBrokenReason();
+      rebuild();
+    }
     function loop() {
       if (!running) return;
-      stepFrame();
-      render2();
+      if (gw && (!gpuAllowed() || glc.getContext("webgl2").isContextLost())) gpuFailed("контекст WebGL2 потерян");
+      try {
+        stepFrame();
+        render2();
+      } catch (e) {
+        if (gw) gpuFailed(e);
+        else throw e;
+      }
       if (frame2 % 10 === 0) passport();
       raf = requestAnimationFrame(loop);
     }
@@ -7039,6 +7198,10 @@ void main() {
     let riddle = null;
     let gpu = null, gpuTried = false, gpuError = "";
     function getGpu() {
+      if (gpu && !gpuAllowed()) {
+        gpu = null;
+        gpuError = gpuBrokenReason();
+      }
       if (gpuTried) return gpu;
       gpuTried = true;
       if (!gpuAllowed() || st.gpu === false) return null;
@@ -7327,24 +7490,37 @@ void main() {
       g2.fillStyle = T.bg;
       g2.fillRect(0, 0, W, H);
       const gp = getGpu();
+      let done = false;
       if (gp) {
-        const srcs = sourcesHere();
-        gp.setSources(srcs, localKey);
-        const glc = gp.render({
-          W: w,
-          H: hh,
-          a: st.a * DEG,
-          smp: samples(st.w * DEG, 48),
-          proj: st.pj,
-          fov: st.fov * DEG,
-          exposure: 40,
-          gain: Math.pow(10, st.ex),
-          bg: st.bg,
-          rev: st.rv > 0,
-          draft: T.draft
-        });
-        g2.drawImage(glc, ox, oy, w, hh);
-      } else {
+        try {
+          const srcs = sourcesHere();
+          gp.setSources(srcs, localKey);
+          const glc = gp.render({
+            W: w,
+            H: hh,
+            a: st.a * DEG,
+            smp: samples(st.w * DEG, 48),
+            proj: st.pj,
+            fov: st.fov * DEG,
+            exposure: 40,
+            gain: Math.pow(10, st.ex),
+            bg: st.bg,
+            rev: st.rv > 0,
+            draft: T.draft
+          });
+          if (glc.getContext("webgl2").isContextLost()) throw new Error("контекст WebGL2 потерян");
+          g2.drawImage(glc, ox, oy, w, hh);
+          done = true;
+        } catch (e) {
+          markGpuBroken(e);
+          gpu = null;
+          gpuError = gpuBrokenReason();
+          fast = false;
+          request();
+          return;
+        }
+      }
+      if (!done) {
         if (!img || img.width !== w || img.height !== hh) img = new ImageData(w, hh);
         tonemap(frame2.img, img.data, Math.pow(10, st.ex), frame2.neg, frame2.neg ? st.bg : 0);
         if (T.draft) {
@@ -7760,7 +7936,7 @@ void main() {
   }
 
   // src/ui/modes/collide.js
-  var DEF7 = { sub: "emit", M: 1.15, m: 1, m1: 0.6, m2: 0.7, mu: 0.8, pg: 40, ph: 50, chi: 60, sm: 0.6 };
+  var DEF7 = { sub: "emit", M: 1.15, m: 1, m1: 0.6, m2: 0.7, mu: 0.8, pg: 40, ph: 50, chi: 60, sm: 0.6, wg: 0.1, wx: 0.3, wv: 0 };
   function createCollide(ctx2) {
     const L = instrument("collide");
     let st = { ...DEF7 };
@@ -7773,7 +7949,7 @@ void main() {
     let sceneRaf = 0;
     const subSeg = seg([["emit", "испускание"], ["decay", "распад"], ["bound", "пара и фотон"], ["scatter", "рассеяние"], ["well", "яма"]], st.sub, (v) => {
       st.sub = v;
-      const k = { emit: 0, decay: 0, bound: 1, scatter: 0 }[v];
+      const k = { emit: 0, decay: 0, bound: 1, scatter: 0, well: 0 }[v];
       if (k !== void 0) Object.assign(st, PRE[v][k][1]);
       sync();
       redraw();
@@ -7793,9 +7969,12 @@ void main() {
       pg: mk("pg", "Угол фотона φ_γ", 1, 89, 0.5, (v) => fmt(v, 1) + "°"),
       ph: mk("ph", "Угол налетающего фотона φ", 1, 89, 0.5, (v) => fmt(v, 1) + "°"),
       chi: mk("chi", "Отклонение фотона χ", 0, 180, 0.5, (v) => fmt(v, 1) + "°"),
-      sm: mk("sm", "Масса частицы вещества (m)", 0.1, 3, 0.01)
+      sm: mk("sm", "Масса частицы вещества (m)", 0.1, 3, 0.01),
+      wg: mk("wg", "Яма: сила излучения γ", 5e-3, 0.4, 5e-3, (v) => fmt(v, 3)),
+      wx: mk("wx", "Яма: начальное отклонение x₀ (в ширинах ямы)", 0, 2.5, 0.01),
+      wv: mk("wv", "Яма: начальная скорость v₀", 0, 1.2, 0.01)
     };
-    const USE = { emit: ["M", "m", "mu"], decay: ["M", "m1", "m2"], bound: ["M", "m1", "m2", "mu", "pg"], scatter: ["mu", "sm", "ph", "chi"], well: [] };
+    const USE = { emit: ["M", "m", "mu"], decay: ["M", "m1", "m2"], bound: ["M", "m1", "m2", "mu", "pg"], scatter: ["mu", "sm", "ph", "chi"], well: ["wg", "wx", "wv"] };
     const presetBox = h("div", { class: "presets" });
     L.left.append(
       h("h2", null, "Удары и распады"),
@@ -7810,7 +7989,13 @@ void main() {
       decay: [["Возможен у них, невозможен у нас", { M: 1, m1: 0.6, m2: 0.7 }], ["Возможен у нас, невозможен у них", { M: 1, m1: 0.3, m2: 0.4 }], ["На грани", { M: 1, m1: 0.5, m2: 0.5 }]],
       bound: [["Слишком лёгкий фотон не помогает", { M: 1.15, m1: 0.5, m2: 0.5, mu: 0.1, pg: 40 }], ["Свет освобождает", { M: 1.15, m1: 0.5, m2: 0.5, mu: 0.6, pg: 40 }]],
       scatter: [["Фотон тяжелее частицы", { mu: 1, sm: 0.6, ph: 50 }], ["Фотон легче частицы", { mu: 0.5, sm: 2, ph: 50 }]],
-      well: []
+      well: [
+        ["Слабое излучение: раскачка долгая", { wg: 0.03, wx: 0.3, wv: 0 }],
+        ["Сильное излучение: вылет за пару качаний", { wg: 0.25, wx: 0.3, wv: 0 }],
+        ["Почти покой на дне", { wg: 0.1, wx: 0.02, wv: 0 }],
+        ["Покой точно на дне: ничего", { wg: 0.1, wx: 0, wv: 0 }],
+        ["Толчок со дна", { wg: 0.1, wx: 0, wv: 0.6 }]
+      ]
     };
     function sync() {
       subSeg.set(st.sub);
@@ -8080,9 +8265,20 @@ void main() {
       g2.lineTo(bx + st.chi / 180 * bw, by + bh);
       g2.stroke();
     }
+    let wellCache = null;
+    const WELL_T = 120;
+    function wells() {
+      const key = [st.wg, st.wx, st.wv].join();
+      if (!wellCache || wellCache.key !== key) {
+        const o = { gamma: st.wg, x0: st.wx, v0: st.wv, T: WELL_T, dt: 0.02 };
+        wellCache = { key, a: wellTrajectory(1, o), o: wellTrajectory(-1, o) };
+      }
+      return wellCache;
+    }
+    const wellU2 = (x) => -Math.exp(-x * x / 2);
     function drawWell(g2, W, H, T) {
-      const a = wellTrajectory(1), o = wellTrajectory(-1);
-      const bx = 50, bw = W - 70, by = 30, bh = H - 70;
+      const { a, o } = wells();
+      const split = W * 0.68, bx = 50, bw = split - 70, by = 30, bh = H - 70;
       g2.strokeStyle = T.axis;
       g2.lineWidth = 1;
       g2.beginPath();
@@ -8094,14 +8290,14 @@ void main() {
       g2.fillStyle = T.dim;
       g2.font = "13px Spectral, serif";
       g2.fillText("x (положение)", bx + 4, by + 12);
-      g2.fillText("время →", bx + bw - 60, by + bh / 2 - 6);
-      const xr = 3.5;
+      g2.fillText("время → " + WELL_T, bx + bw - 90, by + bh / 2 - 6);
+      const xr = 3.5, X = (t) => bx + t / WELL_T * bw, Yx = (x) => by + bh / 2 - Math.max(-xr, Math.min(xr, x)) / xr * bh / 2;
       g2.setLineDash([3, 5]);
       g2.strokeStyle = T.line;
       for (const yy of [1, -1]) {
         g2.beginPath();
-        g2.moveTo(bx, by + bh / 2 - yy / xr * bh / 2);
-        g2.lineTo(bx + bw, by + bh / 2 - yy / xr * bh / 2);
+        g2.moveTo(bx, Yx(yy));
+        g2.lineTo(bx + bw, Yx(yy));
         g2.stroke();
       }
       g2.setLineDash([]);
@@ -8109,36 +8305,92 @@ void main() {
         g2.strokeStyle = col;
         g2.lineWidth = 1.8;
         g2.beginPath();
-        const T0 = tr2.ts[tr2.ts.length - 1] || 1;
-        tr2.xs.forEach((x, i) => {
-          const X = bx + tr2.ts[i] / 60 * bw, Y = by + bh / 2 - Math.max(-xr, Math.min(xr, x)) / xr * bh / 2;
-          if (i === 0) g2.moveTo(X, Y);
-          else g2.lineTo(X, Y);
-        });
+        for (let i = 0; i < tr2.xs.length; i++) {
+          const x = tr2.xs[i], Xp = X(tr2.ts[i]), Yp = Yx(x);
+          if (i === 0) g2.moveTo(Xp, Yp);
+          else g2.lineTo(Xp, Yp);
+          if (Math.abs(x) > xr) break;
+        }
         g2.stroke();
-        return T0;
       };
       plot(o, T.ours);
       plot(a, T.ortho);
       if (a.escaped > 0) {
-        const X = bx + a.escaped / 60 * bw;
+        const Xe = X(a.escaped);
         g2.strokeStyle = T.ortho;
         g2.setLineDash([2, 4]);
         g2.beginPath();
-        g2.moveTo(X, by);
-        g2.lineTo(X, by + bh);
+        g2.moveTo(Xe, by);
+        g2.lineTo(Xe, by + bh);
         g2.stroke();
         g2.setLineDash([]);
         g2.fillStyle = T.ortho;
-        g2.textAlign = "right";
-        g2.fillText("энергия > 0: вылет", X - 6, by + 30);
+        g2.textAlign = Xe > bx + 160 ? "right" : "left";
+        g2.fillText("энергия > 0: вылет", Xe + (Xe > bx + 160 ? -6 : 6), by + 30);
         g2.textAlign = "left";
       }
+      const tEnd = Math.max(a.ts[a.ts.length - 1], o.ts[o.ts.length - 1]), tNow = phaseT * 8 % (tEnd + 8);
+      const at = (tr2) => {
+        const i = Math.min(tr2.ts.length - 1, Math.max(0, Math.round(tNow / (tr2.ts[1] - tr2.ts[0] || 1))));
+        return { x: tr2.xs[i], gone: tNow > tr2.ts[tr2.ts.length - 1] };
+      };
+      g2.strokeStyle = T.accent;
+      g2.lineWidth = 1;
+      g2.beginPath();
+      g2.moveTo(X(Math.min(WELL_T, tNow)), by);
+      g2.lineTo(X(Math.min(WELL_T, tNow)), by + bh);
+      g2.stroke();
       g2.font = "14px Spectral, serif";
       g2.fillStyle = T.ortho;
-      g2.fillText("— ортогональный мир: излучение разгоняет", bx + 12, by + bh - 28);
+      g2.fillText("— ортогональный мир: излучение раскачивает", bx + 12, by + bh - 28);
       g2.fillStyle = T.ours;
-      g2.fillText("— наш мир: излучение тормозит", bx + 12, by + bh - 8);
+      g2.fillText("— наш мир: излучение успокаивает", bx + 12, by + bh - 8);
+      const wx0 = split + 10, ww = W - split - 30, wy0 = by + 30, wh = bh * 0.55, xs = 4;
+      const PX = (x) => wx0 + (x + xs) / (2 * xs) * ww, PY = (u) => wy0 + 12 + -u / 1.05 * (wh - 12);
+      g2.strokeStyle = T.line;
+      g2.lineWidth = 2;
+      g2.beginPath();
+      for (let i = 0; i <= 200; i++) {
+        const x = -xs + 2 * xs * i / 200;
+        const px = PX(x), py = PY(wellU2(x));
+        if (i) g2.lineTo(px, py);
+        else g2.moveTo(px, py);
+      }
+      g2.stroke();
+      g2.fillStyle = T.dim;
+      g2.font = "13px Spectral, serif";
+      g2.fillText("яма U = −D·e^(−x²/2)", wx0, wy0 - 12);
+      for (const [tr2, col, dy] of [[a, T.ortho, -9], [o, T.ours, -9]]) {
+        const q = at(tr2);
+        if (q.gone && Math.abs(q.x) > xs) continue;
+        const xx = Math.max(-xs, Math.min(xs, q.x));
+        g2.fillStyle = col;
+        g2.beginPath();
+        g2.arc(PX(xx), PY(wellU2(xx)) + dy, 7, 0, 2 * Math.PI);
+        g2.fill();
+      }
+      const E = (tr2) => {
+        const i = Math.min(tr2.ts.length - 1, Math.round(tNow / (tr2.ts[1] - tr2.ts[0] || 1)));
+        return 0.5 * tr2.vs[i] ** 2 + wellU2(tr2.xs[i]);
+      };
+      const ey = wy0 + wh + 40, ebh = bh - wh - 70;
+      g2.strokeStyle = T.axis;
+      g2.strokeRect(wx0, ey, ww, ebh);
+      g2.fillStyle = T.dim;
+      g2.fillText("полная энергия (0 — край ямы)", wx0, ey - 8);
+      const EY = (e) => ey + ebh - (e + 1) / 1.4 * ebh;
+      g2.setLineDash([3, 4]);
+      g2.strokeStyle = T.warn;
+      g2.beginPath();
+      g2.moveTo(wx0, EY(0));
+      g2.lineTo(wx0 + ww, EY(0));
+      g2.stroke();
+      g2.setLineDash([]);
+      [[a, T.ortho, 0.3], [o, T.ours, 0.7]].forEach(([tr2, col, fx2]) => {
+        const e = Math.max(-1, Math.min(0.4, E(tr2)));
+        g2.fillStyle = col;
+        g2.fillRect(wx0 + ww * fx2 - 14, Math.min(EY(e), EY(-1)), 28, Math.abs(EY(-1) - EY(e)));
+      });
     }
     function passport() {
       const kids = [h("h2", null, "Паспорт")];
@@ -8194,14 +8446,26 @@ void main() {
           )
         );
       } else {
-        const a = wellTrajectory(1);
+        const { a, o } = wells(), e0 = 0.5 * st.wv * st.wv + wellU2(st.wx);
+        const amp = (tr2) => {
+          let m = 0;
+          const i0 = Math.floor(tr2.xs.length * 0.9);
+          for (let i = i0; i < tr2.xs.length; i++) m = Math.max(m, Math.abs(tr2.xs[i]));
+          return m;
+        };
         kids.push(
-          facts([["у них частица вылетела при t", a.escaped > 0 ? fmt(a.escaped, 1) : "нет", "ortho"], ["у нас", "оседает на дно", "ours"]]),
+          facts([
+            ["начальная энергия", fmt(e0, 3) + (e0 >= 0 ? " — уже не связана" : "")],
+            ["у них частица вылетела при t", a.escaped > 0 ? fmt(a.escaped, 1) : e0 < 0 && st.wx === 0 && st.wv === 0 ? "никогда: покой на дне — равновесие" : "не за " + WELL_T, "ortho"],
+            ["у них: оценка $t \\approx  (2/\\gamma)\\ln(1{,}8/x_{0})$", st.wx > 0 && st.wv === 0 && st.wx < 1.8 ? fmt(Math.log(1.8 / st.wx) * 2 / st.wg, 1) : "—"],
+            ["у нас: размах к концу", fmt(amp(o), 4), "ours"]
+          ]),
           h(
             "div",
             { class: "explain" },
             h("p", null, "Классическая частица качается в потенциальной яме и излучает. У нас излучение уносит энергию — колебания затухают. У них испускание света увеличивает кинетическую энергию — размах растёт, и частица вылетает из ямы."),
-            h("p", { class: "model" }, "Модель: «радиационный» член $\\pm \\gamma\\cdot \\dot x$ вместо настоящей теории излучения. У Игана твёрдое вещество спасает квантовая механика; классика этого не исправляет.")
+            h("p", null, "Размах у них растёт как $e^{\\gamma t/2}$ — как и затухает у нас; частица уходит, когда размах дорастает примерно до 1,8 ширины ямы. Поэтому чем сильнее излучение, тем быстрее вылет; а частица, покоящаяся точно на дне, не излучает и остаётся — но это неустойчивое равновесие: любое отклонение растёт. Справа — шарики в яме и их полная энергия: у них она поднимается к краю ямы, у нас опускается ко дну."),
+            h("p", { class: "model" }, "Модель: «радиационный» член $\\pm \\gamma\\cdot \\dot x$ вместо настоящей теории излучения, яма гауссова глубины 1 и ширины 1. У Игана твёрдое вещество спасает квантовая механика (вкладка «Вещество»); классика этого не исправляет.")
           )
         );
       }
@@ -8219,7 +8483,7 @@ void main() {
         cancelAnimationFrame(sceneRaf);
         const loop = (now) => {
           phaseT = now / 1e3;
-          if (st.sub !== "well") draw();
+          draw();
           sceneRaf = requestAnimationFrame(loop);
         };
         sceneRaf = requestAnimationFrame(loop);
@@ -8500,6 +8764,18 @@ void main() {
     return (lo + hi) / 2;
   }
   var RMAX = (D, m) => CREST_X + 8 / Math.sqrt(Math.max(1e-3, 2 * m * 0.05 * D));
+  function levelsL(D, m, l, n = 360) {
+    const T = radial(D, m, l, n, RMAX(D, m)), top = WELL_TOP * D;
+    const c = countBelow(T, top), out = [];
+    for (let k = 0; k < c; k++) out.push(kth(T, k, -D - 1, top));
+    return out;
+  }
+  function groundWindow(D, m) {
+    const top = WELL_TOP * D, l0 = levelsL(D, m, 0), l1 = levelsL(D, m, 1);
+    if (!l0.length) return { top, l0, l1, E0: null };
+    const E0 = l0[0], up = l1.find((E) => E > E0);
+    return { top, l0, l1, E0, gap: up === void 0 ? null : up - E0, toCrest: top - E0 };
+  }
   function classify(D, m, n = 160) {
     const rmax = RMAX(D, m), top = WELL_TOP * D;
     const T0 = radial(D, m, 0, n, rmax);
@@ -9133,7 +9409,7 @@ void main() {
 
   // src/ui/modes/gravity.js
   var M = 1;
-  var DEF8 = { sub: "orbit", r0: 10, v: 0.25, al: 90, cmp: true, b: 12, w: 10, cr: 3, view: 30, pr: "ellipse" };
+  var DEF8 = { sub: "orbit", r0: 10, v: 0.25, al: 90, cmp: true, b: 12, w: 10, cr: 3, cy: 10, view: 30, pr: "ellipse" };
   function createGravity(ctx2) {
     const L = instrument("gravity");
     let st = { ...DEF8 };
@@ -9193,6 +9469,11 @@ void main() {
         redraw();
         ctx2.onState();
       } }),
+      cy: slider({ label: "Сколько прожить у массы (лет по своим часам)", min: 0.5, max: 50, step: 0.5, value: st.cy, show: (v) => fmt(v, 1), onInput: (v) => {
+        st.cy = v;
+        redraw();
+        ctx2.onState();
+      } }),
       view: slider({ label: "Поле зрения (радиус, в M)", min: 5, max: 120, step: 1, value: st.view, show: (v) => fmt(v, 0), onInput: (v) => {
         st.view = v;
         redraw();
@@ -9230,11 +9511,12 @@ void main() {
     L.note.textContent = "Плоскость орбиты, масса в центре. Расстояния — в единицах M (G = 1). У нашего мира пунктиром — горизонт r = 2M.";
     function sync() {
       subSeg.set(st.sub);
-      const use = { orbit: ["r0", "v", "al", "view"], rays: ["b", "w", "view"], clocks: ["cr"] }[st.sub];
+      const use = { orbit: ["r0", "v", "al", "view"], rays: ["b", "w", "view"], clocks: ["cr", "cy"] }[st.sub];
       for (const [k, el] of Object.entries(sl)) {
         el.hidden = !use.includes(k);
         el.set(st[k]);
       }
+      L.note.textContent = st.sub === "clocks" ? "Неподвижные часы на расстоянии r от массы M (в единицах M, G = 1). Циферблаты идут в темпе своих часов: один оборот дальних — 4 секунды. У нашего мира пунктиром — горизонт r = 2M." : "Плоскость орбиты, масса в центре. Расстояния — в единицах M (G = 1). У нашего мира пунктиром — горизонт r = 2M.";
       presetBox.hidden = st.sub !== "orbit";
       cmpChk.hidden = st.sub !== "orbit";
       cmpChk.set(st.cmp);
@@ -9337,8 +9619,51 @@ void main() {
         g2.fillText("пунктир — путь без тяготения; серые — медленные тела v = 0,3 и 0,5", 12, H - 12);
       }
     }
+    let clockRaf = 0, clockT0 = 0;
+    function clockLoop(now) {
+      cancelAnimationFrame(clockRaf);
+      if (L.el.hidden || st.sub !== "clocks") {
+        clockRaf = 0;
+        return;
+      }
+      if (!clockT0) clockT0 = now;
+      draw();
+      clockRaf = requestAnimationFrame(clockLoop);
+    }
+    function dial2(g2, T, cx, cy, R, turns, col, title, sub) {
+      g2.strokeStyle = T.axis;
+      g2.lineWidth = 1.2;
+      g2.beginPath();
+      g2.arc(cx, cy, R, 0, 2 * Math.PI);
+      g2.stroke();
+      for (let k = 0; k < 12; k++) {
+        const a2 = k / 12 * 2 * Math.PI;
+        g2.beginPath();
+        g2.moveTo(cx + Math.sin(a2) * R * 0.86, cy - Math.cos(a2) * R * 0.86);
+        g2.lineTo(cx + Math.sin(a2) * R, cy - Math.cos(a2) * R);
+        g2.stroke();
+      }
+      const a = turns * 2 * Math.PI;
+      g2.strokeStyle = col;
+      g2.lineWidth = 3;
+      g2.beginPath();
+      g2.moveTo(cx, cy);
+      g2.lineTo(cx + Math.sin(a) * R * 0.8, cy - Math.cos(a) * R * 0.8);
+      g2.stroke();
+      g2.fillStyle = col;
+      g2.beginPath();
+      g2.arc(cx, cy, 3.5, 0, 2 * Math.PI);
+      g2.fill();
+      g2.font = "13px Spectral, serif";
+      g2.textAlign = "center";
+      g2.fillText(title, cx, cy + R + 18);
+      g2.fillStyle = T.dim;
+      g2.fillText(sub, cx, cy + R + 34);
+      g2.textAlign = "left";
+    }
     function drawClocks(g2, W, H, T) {
-      const bx = 60, bw = W - 90, by = 30, bh = H - 90, rMax = 30, yMax = 2.2;
+      const top = H * 0.58;
+      const bx = 60, bw = W - 90, by = 30, bh = top - 60, rMax = 30, yMax = 2.2;
       const X = (r) => bx + r / rMax * bw, Y = (q) => by + bh - q / yMax * bh;
       g2.strokeStyle = T.axis;
       g2.lineWidth = 1;
@@ -9397,10 +9722,36 @@ void main() {
       g2.moveTo(X(st.cr), by);
       g2.lineTo(X(st.cr), by + bh);
       g2.stroke();
+      const qo = clockRate(1, M, st.cr), qu = st.cr > 2 ? clockRate(-1, M, st.cr) : 0;
+      for (const [q, col] of [[qo, T.ortho], [qu, T.ours]]) if (q <= yMax && q > 0) {
+        g2.fillStyle = col;
+        g2.beginPath();
+        g2.arc(X(st.cr), Y(q), 5, 0, 2 * Math.PI);
+        g2.fill();
+        g2.fillText("×" + fmt(q, 3), X(st.cr) + 8, Y(q) - 6);
+      }
       g2.fillStyle = T.ortho;
-      g2.fillText("√(1 + 2M/r) — у них", X(12), Y(clockRate(1, M, 12)) - 8);
+      g2.fillText("√(1 + 2M/r) — у них", X(14), Y(clockRate(1, M, 14)) - 8);
       g2.fillStyle = T.ours;
-      g2.fillText("√(1 − 2M/r) — у нас", X(12), Y(clockRate(-1, M, 12)) + 18);
+      g2.fillText("√(1 − 2M/r) — у нас", X(14), Y(clockRate(-1, M, 14)) + 18);
+      const tSec = clockT0 ? (performance.now() - clockT0) / 1e3 : 0, far = tSec / 4;
+      const R = Math.min(60, (H - top) * 0.3), cy = top + 30 + R;
+      dial2(g2, T, W * 0.18, cy, R, far * qo, T.ortho, "у массы, у них", "идут ×" + fmt(qo, 3));
+      dial2(g2, T, W * 0.42, cy, R, far * qu, T.ours, "у массы, у нас", st.cr > 2 ? "идут ×" + fmt(qu, 3) : "под горизонтом");
+      dial2(g2, T, W * 0.66, cy, R, far, T.ink, "вдали", "идут ×1");
+      const home = st.cy / qo, homeU = st.cr > 2 ? st.cy / qu : Infinity;
+      const tx = W * 0.8, ty = top + 40;
+      g2.font = "14px Spectral, serif";
+      g2.fillStyle = T.ink;
+      g2.fillText("Пожить " + fmt(st.cy, 1) + " г. у массы", tx, ty);
+      g2.fillStyle = T.ortho;
+      g2.fillText("у них дома пройдёт " + fmt(home, 2) + " г.", tx, ty + 22);
+      g2.fillStyle = T.ours;
+      g2.fillText("у нас дома — " + (isFinite(homeU) ? fmt(homeU, 2) + " г." : "∞"), tx, ty + 44);
+      g2.fillStyle = T.dim;
+      g2.font = "12.5px Spectral, serif";
+      g2.fillText("(без дороги туда и обратно)", tx, ty + 64);
+      if (!svgOver && !clockRaf) clockRaf = requestAnimationFrame(clockLoop);
     }
     function passport() {
       const kids = [h("h2", null, "Паспорт")];
@@ -9440,7 +9791,9 @@ void main() {
         kids.push(facts([
           ["у них: часы на r", "×" + fmt(clockRate(1, M, r), 4), "ortho"],
           ["у нас", r > 2 ? "×" + fmt(clockRate(-1, M, r), 4) : "внутри горизонта", "ours"],
-          ["10 лет у массы — вдали проходит", fmt(10 / clockRate(1, M, r), 3) + " г.", "ortho"]
+          [fmt(st.cy, 1) + " г. у массы — дома у них проходит", fmt(st.cy / clockRate(1, M, r), 3) + " г.", "ortho"],
+          ["…у нас", r > 2 ? fmt(st.cy / clockRate(-1, M, r), 3) + " г." : "вернуться нельзя", "ours"],
+          ["у них за год у массы дома проходит меньше на", fmt((1 - 1 / clockRate(1, M, r)) * 365.25, 1) + " сут.", "ortho"]
         ]));
         kids.push(h(
           "div",
@@ -9462,6 +9815,15 @@ void main() {
         compute();
         draw();
         passport();
+        if (st.sub === "clocks") {
+          clockT0 = 0;
+          clockRaf = 0;
+          clockRaf = requestAnimationFrame(clockLoop);
+        }
+      },
+      deactivate() {
+        cancelAnimationFrame(clockRaf);
+        clockRaf = 0;
       },
       redraw() {
         if (!L.el.hidden) {
@@ -9490,7 +9852,7 @@ void main() {
   }
 
   // src/ui/modes/heat.js
-  var DEF9 = { sub: "particle", va: 0.15, vb: 2.5, rate: 1, T: 0.15, w: 10, seed: 3 };
+  var DEF9 = { sub: "particle", va: 0.15, vb: 2.5, rate: 1, T: 0.15, w: 10, seed: 3, th: 30, be: -3 };
   function createHeat(ctx2) {
     const L = instrument("heat");
     let st = { ...DEF9 };
@@ -9528,6 +9890,16 @@ void main() {
         redraw();
         ctx2.onState();
       } }),
+      th: slider({ label: "Частица: угол мировой линии θ", min: 1, max: 89, step: 0.5, value: st.th, show: (v) => fmt(v, 1) + "° (v = " + fmt(Math.tan(v * DEG), 2) + ")", onInput: (v) => {
+        st.th = v;
+        redraw();
+        ctx2.onState();
+      } }),
+      be: slider({ label: "Газ: обратная температура β = 1/T", min: -10, max: 10, step: 0.05, value: st.be, show: (v) => fmt(v, 2) + (Math.abs(v) < 0.025 ? " (T = ±∞)" : " (T = " + fmt(1 / v, 3) + ")"), onInput: (v) => {
+        st.be = v;
+        redraw();
+        ctx2.onState();
+      } }),
       w: slider({ label: "Ширина видимой полосы ±", min: 2, max: 30, step: 0.5, value: st.w, show: (v) => fmt(v, 1) + "°", onInput: (v) => {
         st.w = v;
         redraw();
@@ -9554,6 +9926,8 @@ void main() {
       h("h2", null, "Тепло"),
       h("p", { class: "lede" }, "Температура — это то, как быстро растёт число доступных состояний с энергией: $T = \\Omega/(d\\Omega/dE)$. Энергия частицы $E = m \\cos \\theta$ падает с ростом скорости, и у числа состояний есть максимум — при скорости 1. За ним температура меняет знак."),
       subSeg,
+      sl.th,
+      sl.be,
       sl.va,
       sl.vb,
       sl.rate,
@@ -9569,6 +9943,8 @@ void main() {
       ctlRow.hidden = !c;
       presetBox.hidden = !c;
       sl.T.hidden = sl.w.hidden = st.sub !== "glow";
+      sl.th.hidden = st.sub !== "particle";
+      sl.be.hidden = st.sub !== "gas";
       L.note.textContent = {
         particle: "Одна частица массы 1: температура оболочки энергии как функция скорости. Золото — ортогональный мир, серебро — наш.",
         gas: "Разреженный идеальный газ: средняя энергия частицы при температуре T. Ось — обратная температура $\\beta = 1/T$, чтобы уместить и плюс, и минус бесконечность.",
@@ -9708,6 +10084,46 @@ void main() {
         g2.fillText("быстрые: T > 0", X(62), Y(0.6));
         g2.fillStyle = T.ours;
         g2.fillText("наш мир: T растёт со скоростью", X(18), Y(1.6));
+        const tp = particleT(1, Math.cos(st.th * DEG));
+        g2.strokeStyle = T.accent;
+        g2.lineWidth = 1;
+        g2.beginPath();
+        g2.moveTo(X(st.th), box.y);
+        g2.lineTo(X(st.th), box.y + box.h);
+        g2.stroke();
+        if (Math.abs(tp) < 3) {
+          g2.fillStyle = T.ortho;
+          g2.beginPath();
+          g2.arc(X(st.th), Y(tp), 6, 0, 2 * Math.PI);
+          g2.fill();
+        }
+        const vv = Math.tan(st.th * DEG);
+        if (vv < 0.999) {
+          const to = particleT(-1, 1 / Math.sqrt(1 - vv * vv));
+          if (to < 3) {
+            g2.fillStyle = T.ours;
+            g2.beginPath();
+            g2.arc(X(st.th), Y(to), 5, 0, 2 * Math.PI);
+            g2.fill();
+          }
+        }
+        const ib = { x: box.x + box.w - 230, y: box.y + box.h - 150, w: 210, h: 120 };
+        g2.fillStyle = T.bg;
+        g2.fillRect(ib.x - 6, ib.y - 22, ib.w + 12, ib.h + 40);
+        g2.strokeStyle = T.axis;
+        g2.strokeRect(ib.x, ib.y, ib.w, ib.h);
+        g2.fillStyle = T.dim;
+        g2.font = "12.5px Spectral, serif";
+        g2.fillText("число состояний Ω ∝ E·|p| (у них)", ib.x, ib.y - 8);
+        const om = [];
+        for (let i = 0; i <= 90; i++) om.push([ib.x + i / 90 * ib.w, ib.y + ib.h - Math.sin(2 * i * DEG) * ib.h * 0.9]);
+        curve2(g2, om, T.ortho, 1.8);
+        g2.fillStyle = T.ortho;
+        g2.beginPath();
+        g2.arc(ib.x + st.th / 90 * ib.w, ib.y + ib.h - Math.sin(2 * st.th * DEG) * ib.h * 0.9, 4.5, 0, 2 * Math.PI);
+        g2.fill();
+        g2.fillStyle = T.dim;
+        g2.fillText(st.th < 45 ? "разгон: E ↓, Ω ↑ → dΩ/dE < 0 → T < 0" : "разгон: E ↓, Ω ↓ → dΩ/dE > 0 → T > 0", ib.x, ib.y + ib.h + 16);
       } else if (st.sub === "gas") {
         const { X, Y } = frame2(
           g2,
@@ -9729,8 +10145,46 @@ void main() {
         g2.fillStyle = T.dim;
         g2.fillText("T < 0: медленное вещество", X(-9.5), Y(0.95) + 18);
         g2.fillText("T > 0: быстрый газ", X(4), Y(0.15));
-        g2.fillText("T → 0⁻: всё покоится, ⟨E⟩ → m", X(-9.5), Y(1) - 6);
+        g2.fillText("T → 0⁻: всё покоится, ⟨E⟩ → m", X(-9.5), Y(0.95) + 36);
         g2.fillText("T → 0⁺: всё бесконечно быстро, ⟨E⟩ → 0", X(1.5), Y(0.03) - 4);
+        const eb = gasMeanEnergy(st.be);
+        g2.strokeStyle = T.accent;
+        g2.lineWidth = 1;
+        g2.beginPath();
+        g2.moveTo(X(st.be), box.y);
+        g2.lineTo(X(st.be), box.y + box.h);
+        g2.stroke();
+        g2.fillStyle = T.ortho;
+        g2.beginPath();
+        g2.arc(X(st.be), Y(eb), 6, 0, 2 * Math.PI);
+        g2.fill();
+        const ib = { x: box.x + box.w - 260, y: box.y + 30, w: 240, h: 120 };
+        g2.fillStyle = T.bg;
+        g2.fillRect(ib.x - 6, ib.y - 22, ib.w + 12, ib.h + 44);
+        g2.strokeStyle = T.axis;
+        g2.strokeRect(ib.x, ib.y, ib.w, ib.h);
+        g2.fillStyle = T.dim;
+        g2.font = "12.5px Spectral, serif";
+        g2.fillText("доля частиц по углу θ (0° … 90°)", ib.x, ib.y - 8);
+        const dens = [];
+        let mx = 0;
+        for (let i = 1; i < 180; i++) {
+          const th = i / 2 * DEG, w = Math.exp(-st.be * Math.cos(th) + Math.abs(st.be)) * Math.sin(th) ** 2 * Math.cos(th);
+          dens.push([i / 2, w]);
+          mx = Math.max(mx, w);
+        }
+        curve2(g2, dens.map(([d, w]) => [ib.x + d / 90 * ib.w, ib.y + ib.h - w / (mx || 1) * ib.h * 0.92]), T.ortho, 1.8);
+        const x45 = ib.x + ib.w / 2;
+        g2.setLineDash([3, 3]);
+        g2.strokeStyle = T.dim;
+        g2.beginPath();
+        g2.moveTo(x45, ib.y);
+        g2.lineTo(x45, ib.y + ib.h);
+        g2.stroke();
+        g2.setLineDash([]);
+        g2.fillText("v = 1", x45 + 3, ib.y + 14);
+        g2.fillText("медленные", ib.x + 4, ib.y + ib.h + 16);
+        g2.fillText("быстрые", ib.x + ib.w - 50, ib.y + ib.h + 16);
       } else if (st.sub === "contact") {
         const half = { x: box.x, y: box.y, w: box.w * 0.62, h: box.h };
         const n = Math.max(2, hist.length);
@@ -9842,6 +10296,13 @@ void main() {
     function passport() {
       const kids = [h("h2", null, "Паспорт")];
       if (st.sub === "particle") {
+        const th = st.th * DEG, E = Math.cos(th), tp = particleT(1, E), vv = Math.tan(th);
+        kids.push(facts([
+          ["выбранная частица: $v = \\operatorname{tg} \\theta$", fmt(vv, 3)],
+          ["её энергия $E = m \\cos \\theta$", fmt(E, 4), "ortho"],
+          ["её температура T у них", Math.abs(st.th - 45) < 0.3 ? "±∞" : fmt(tp, 4), "ortho"],
+          ["у нас при той же скорости", vv < 0.999 ? "E = " + fmt(1 / Math.sqrt(1 - vv * vv), 3) + ", T = " + fmt(particleT(-1, 1 / Math.sqrt(1 - vv * vv)), 4) : "быстрее света — нельзя", "ours"]
+        ]));
         kids.push(
           facts([["$\\Omega(E)$ у них", "$\\propto  E\\cdot \\sqrt{m^{2} - E^{2}}$"], ["$\\Omega(E)$ у нас", "$\\propto  E\\cdot \\sqrt{E^{2} - m^{2}}$"], ["максимум $\\Omega$ у них", "$E = m/\\sqrt{2}, v = 1$"], ["T у них", "$E(m^{2} - E^{2})/(m^{2} - 2E^{2})$"]]),
           h(
@@ -9852,6 +10313,8 @@ void main() {
           )
         );
       } else if (st.sub === "gas") {
+        const eb = gasMeanEnergy(st.be);
+        kids.push(facts([["$\\beta$", fmt(st.be, 2)], ["T", Math.abs(st.be) < 0.025 ? "±∞" : fmt(1 / st.be, 3)], ["$\\langle E\\rangle$ при этой $\\beta$", fmt(eb, 4), "ortho"], ["средний угол мировой линии", "≈ " + fmt(Math.acos(Math.min(1, eb)) / DEG, 1) + "° по $\\langle E\\rangle$"]]));
         kids.push(
           facts([["$\\langle E\\rangle$ при $T = \\pm \\infty$", "$3\\pi/16\\cdot m \\approx  0{,}589m$"], ["$T \\to  0^{-}$", "$\\langle E\\rangle  \\to  m$ (покой)"], ["$T \\to  0^{+}$", "$\\langle E\\rangle  \\to  0$ (бесконечные скорости)"]]),
           fx(String.raw`Z \propto \int_0^1 e^{-\beta m\sqrt{1-s^2}}\,s^2\,ds,\qquad s = p/m`, String.raw`\langle E\rangle = m\,\bigl\langle\sqrt{1-s^2}\bigr\rangle`),
@@ -10174,6 +10637,7 @@ void main() {
     for (let k = 1; k <= 6; k++) modes.push({ k, A: amp / (k * 2 * Math.PI) / Math.sqrt(k), ph: 2 * Math.PI * rnd() });
     let a = aI, va = Math.sqrt(rhs(sigma, p, a)), tau = Math.pow(a, 1.5) / (1.5 * Math.sqrt(2 * mu));
     const x = new Float64Array(n), v = new Float64Array(n), idx = new Int32Array(n);
+    for (let i = 0; i < n; i++) idx[i] = i;
     for (let i = 0; i < n; i++) {
       const q = (i + 0.5) / n;
       let psi = 0;
@@ -10186,8 +10650,16 @@ void main() {
     const tauMax = opts.tauMax || 14, every = opts.every || 40;
     while (tau < tauMax && step3 < 4e4) {
       const H = va / a, dt = Math.min(4e-3, 0.01 * a / Math.abs(va || 1e-9));
-      for (let i = 0; i < n; i++) idx[i] = i;
-      const xs = Array.from(idx).sort((i, j) => x[i] - x[j]);
+      const xs = idx;
+      for (let r = 1; r < n; r++) {
+        const i = xs[r], xi = x[i];
+        let q = r - 1;
+        while (q >= 0 && x[xs[q]] > xi) {
+          xs[q + 1] = xs[q];
+          q--;
+        }
+        xs[q + 1] = i;
+      }
       let mean = 0;
       for (let i = 0; i < n; i++) mean += x[i];
       mean /= n;
@@ -10365,6 +10837,308 @@ void main() {
     yield snap();
   }
 
+  // src/render/pmgl.js
+  var ATLAS = `
+uniform float uN;
+ivec3 cellOf(ivec2 p) { int N = int(uN); return ivec3(p.x % N, p.y % N, (p.y / N) * 8 + p.x / N); }
+ivec2 pixOf(ivec3 c) { int N = int(uN); return ivec2(c.x + (c.z % 8) * N, c.y + (c.z / 8) * N); }
+`;
+  var HEAD = "#version 300 es\nprecision highp float;\nprecision highp int;\n";
+  var FFT_FS2 = HEAD + ATLAS + `
+uniform sampler2D uIn; uniform float uSub, uSign; uniform int uAxis; out vec4 o;
+vec2 cm(vec2 a, vec2 b) { return vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x); }
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy); ivec3 c = cellOf(p);
+  int idx = uAxis == 0 ? c.x : (uAxis == 1 ? c.y : c.z);
+  float half_ = uSub * 0.5, fi = float(idx);
+  int even = int(floor(fi / uSub) * half_ + mod(fi, half_)), odd = even + int(uN * 0.5);
+  ivec3 ce = c, co = c;
+  if (uAxis == 0) { ce.x = even; co.x = odd; } else if (uAxis == 1) { ce.y = even; co.y = odd; } else { ce.z = even; co.z = odd; }
+  vec4 e = texelFetch(uIn, pixOf(ce), 0), d = texelFetch(uIn, pixOf(co), 0);
+  float ang = uSign * 6.283185307179586 * fi / uSub;
+  vec2 tw = vec2(cos(ang), sin(ang));
+  o = vec4(e.xy + cm(tw, d.xy), e.zw + cm(tw, d.zw));
+}`;
+  var DEP_VS = HEAD + ATLAS + `
+uniform sampler2D uPos; uniform vec2 uA; out float vW;
+void main() {
+  int id = gl_VertexID, pid = id >> 3, k = id & 7, W = int(uA.x);
+  vec3 x = texelFetch(uPos, ivec2(pid % W, pid / W), 0).xyz;
+  vec3 gp = x * uN - 0.5, i0 = floor(gp), f = gp - i0;
+  ivec3 d = ivec3(k & 1, (k >> 1) & 1, (k >> 2) & 1);
+  vec3 w3 = mix(1.0 - f, f, vec3(d));
+  vW = w3.x * w3.y * w3.z;
+  int N = int(uN);
+  ivec3 c = (ivec3(i0) + d + N) % N;
+  gl_Position = vec4((vec2(pixOf(c)) + 0.5) / uA * 2.0 - 1.0, 0.0, 1.0);
+  gl_PointSize = 1.0;
+}`;
+  var ONE_FS = HEAD + "in float vW; out vec4 o; void main() { o = vec4(vW, 0.0, 0.0, 0.0); }";
+  var POISSON_FS = HEAD + ATLAS + `
+uniform sampler2D uF; uniform float uG; uniform int uPart; out vec4 o;
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy); ivec3 c = cellOf(p); int N = int(uN);
+  vec3 k = 6.283185307179586 * vec3(c.x < N / 2 ? c.x : c.x - N, c.y < N / 2 ? c.y : c.y - N, c.z < N / 2 ? c.z : c.z - N);
+  float k2 = dot(k, k);
+  if (k2 == 0.0) { o = vec4(0.0); return; }
+  vec2 dk = texelFetch(uF, p, 0).xy;
+  float ar = -uG * dk.x / k2, ai = -uG * dk.y / k2;
+  o = uPart == 0 ? vec4(k.x * ai, -k.x * ar, k.y * ai, -k.y * ar) : vec4(k.z * ai, -k.z * ar, 0.0, 0.0);
+}`;
+  var VEL_FS = HEAD + ATLAS + `
+uniform sampler2D uPos, uVel, uG1, uG2; uniform float uDt, uH, uScale; out vec4 o;
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec3 x = texelFetch(uPos, p, 0).xyz, v = texelFetch(uVel, p, 0).xyz;
+  vec3 gp = x * uN - 0.5, i0 = floor(gp), f = gp - i0, acc = vec3(0.0);
+  int N = int(uN);
+  for (int k = 0; k < 8; k++) {
+    ivec3 d = ivec3(k & 1, (k >> 1) & 1, (k >> 2) & 1);
+    vec3 w3 = mix(1.0 - f, f, vec3(d));
+    ivec2 q = pixOf((ivec3(i0) + d + N) % N);
+    vec4 a = texelFetch(uG1, q, 0), b = texelFetch(uG2, q, 0);
+    acc += w3.x * w3.y * w3.z * vec3(a.x, a.z, b.x);
+  }
+  o = vec4(v + uDt * (acc * uScale - 2.0 * uH * v), 0.0);
+}`;
+  var POS_FS = HEAD + `
+uniform sampler2D uPos, uVel; uniform float uDt; out vec4 o;
+void main() { ivec2 p = ivec2(gl_FragCoord.xy); o = vec4(fract(texelFetch(uPos, p, 0).xyz + uDt * texelFetch(uVel, p, 0).xyz), 0.0); }`;
+  var PROJ_VS = HEAD + `
+uniform sampler2D uPos; uniform float uImg, uW;
+void main() {
+  int id = gl_VertexID, W = int(uW);
+  vec3 x = texelFetch(uPos, ivec2(id % W, id / W), 0).xyz;
+  vec2 ij = mod(floor(x.xy * uImg), uImg);
+  gl_Position = vec4((ij + 0.5) / uImg * 2.0 - 1.0, 0.0, 1.0);
+  gl_PointSize = 1.0;
+}`;
+  var PROJ_FS = HEAD + "out vec4 o; void main() { o = vec4(1.0, 0.0, 0.0, 0.0); }";
+  var SQ_FS = HEAD + "uniform sampler2D uIn; out vec4 o; void main() { float r = texelFetch(uIn, ivec2(gl_FragCoord.xy), 0).x - 1.0; o = vec4(r * r, 0.0, 0.0, 0.0); }";
+  var SUM_FS = HEAD + `
+uniform sampler2D uIn; out vec4 o;
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy) * 2, s = textureSize(uIn, 0); float a = 0.0;
+  for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) { ivec2 q = p + ivec2(i, j); if (q.x < s.x && q.y < s.y) a += texelFetch(uIn, q, 0).x; }
+  o = vec4(a, 0.0, 0.0, 0.0);
+}`;
+  function createPMGL(g2, N) {
+    if (N < 8 || N & N - 1) throw new Error("N — степень двойки ≥ 8");
+    const AW = N * 8, AH = N * N / 8, M2 = N * N * N;
+    const P = {
+      fft: program(g2, FULL_VS, FFT_FS2),
+      dep: program(g2, DEP_VS, ONE_FS),
+      poisson: program(g2, FULL_VS, POISSON_FS),
+      vel: program(g2, FULL_VS, VEL_FS),
+      pos: program(g2, FULL_VS, POS_FS),
+      proj: program(g2, PROJ_VS, PROJ_FS),
+      sq: program(g2, FULL_VS, SQ_FS),
+      sum: program(g2, FULL_VS, SUM_FS)
+    };
+    const vao = g2.createVertexArray();
+    const blendFmt = g2.floatBlend ? "RGBA32F" : "RGBA16F";
+    const rho = target(g2, AW, AH, blendFmt);
+    const A = [target(g2, AW, AH), target(g2, AW, AH)];
+    const G1 = [target(g2, AW, AH), target(g2, AW, AH)], G2 = [target(g2, AW, AH), target(g2, AW, AH)];
+    const red = [];
+    {
+      let w = AW, h2 = AH;
+      while (w > 1 || h2 > 1) {
+        w = Math.max(1, Math.ceil(w / 2));
+        h2 = Math.max(1, Math.ceil(h2 / 2));
+        red.push(target(g2, w, h2));
+      }
+    }
+    const sq = target(g2, AW, AH);
+    const projs = /* @__PURE__ */ new Map();
+    const at = (pr) => g2.uniform1f(pr.u.uN, N);
+    function fft32(src, bufs, sign) {
+      let a = src, b = src === bufs[0] ? bufs[1] : bufs[0];
+      for (const axis of [0, 1, 2]) for (let sub = 2; sub <= N; sub *= 2) {
+        pass(g2, P.fft, b, (pr) => {
+          bindTex(g2, pr, "uIn", a, 0);
+          at(pr);
+          g2.uniform1f(pr.u.uSub, sub);
+          g2.uniform1f(pr.u.uSign, sign);
+          g2.uniform1i(pr.u.uAxis, axis);
+        });
+        a = b;
+        b = a === bufs[0] ? bufs[1] : bufs[0];
+      }
+      return a;
+    }
+    function deposit2(posT) {
+      g2.bindFramebuffer(g2.FRAMEBUFFER, rho.fb);
+      g2.viewport(0, 0, AW, AH);
+      g2.clearColor(0, 0, 0, 0);
+      g2.clear(g2.COLOR_BUFFER_BIT);
+      g2.useProgram(P.dep.p);
+      bindTex(g2, P.dep, "uPos", posT, 0);
+      at(P.dep);
+      g2.uniform2f(P.dep.u.uA, AW, AH);
+      g2.enable(g2.BLEND);
+      g2.blendFunc(g2.ONE, g2.ONE);
+      g2.blendEquation(g2.FUNC_ADD);
+      g2.drawArrays(g2.POINTS, 0, 8 * M2);
+      g2.disable(g2.BLEND);
+    }
+    function readOne(t) {
+      const out = new Float32Array(4);
+      g2.bindFramebuffer(g2.FRAMEBUFFER, t.fb);
+      g2.readPixels(0, 0, 1, 1, g2.RGBA, g2.FLOAT, out);
+      return out[0];
+    }
+    function rms() {
+      pass(g2, P.sq, sq, (pr) => bindTex(g2, pr, "uIn", rho, 0));
+      let src = sq;
+      for (const r of red) {
+        pass(g2, P.sum, r, (pr) => bindTex(g2, pr, "uIn", src, 0));
+        src = r;
+      }
+      return Math.sqrt(readOne(src) / M2);
+    }
+    function projection(posT, img) {
+      let t = projs.get(img);
+      if (!t) {
+        t = target(g2, img, img, blendFmt);
+        projs.set(img, t);
+      }
+      g2.bindFramebuffer(g2.FRAMEBUFFER, t.fb);
+      g2.viewport(0, 0, img, img);
+      g2.clearColor(0, 0, 0, 0);
+      g2.clear(g2.COLOR_BUFFER_BIT);
+      g2.useProgram(P.proj.p);
+      bindTex(g2, P.proj, "uPos", posT, 0);
+      g2.uniform1f(P.proj.u.uImg, img);
+      g2.uniform1f(P.proj.u.uW, AW);
+      g2.enable(g2.BLEND);
+      g2.blendFunc(g2.ONE, g2.ONE);
+      g2.drawArrays(g2.POINTS, 0, M2);
+      g2.disable(g2.BLEND);
+      const raw = new Float32Array(4 * img * img);
+      g2.readPixels(0, 0, img, img, g2.RGBA, g2.FLOAT, raw);
+      const out = new Float32Array(img * img);
+      for (let i = 0; i < out.length; i++) out[i] = raw[4 * i];
+      return out;
+    }
+    function upload(t, data3) {
+      const d = new Float32Array(4 * M2);
+      for (let i = 0; i < M2; i++) {
+        d[4 * i] = data3[3 * i];
+        d[4 * i + 1] = data3[3 * i + 1];
+        d[4 * i + 2] = data3[3 * i + 2];
+      }
+      g2.bindTexture(g2.TEXTURE_2D, t.t);
+      g2.texSubImage2D(g2.TEXTURE_2D, 0, 0, 0, AW, AH, g2.RGBA, g2.FLOAT, d);
+    }
+    function download(t) {
+      const raw = new Float32Array(4 * M2);
+      g2.bindFramebuffer(g2.FRAMEBUFFER, t.fb);
+      g2.readPixels(0, 0, AW, AH, g2.RGBA, g2.FLOAT, raw);
+      const out = new Float64Array(3 * M2);
+      for (let i = 0; i < M2; i++) {
+        out[3 * i] = raw[4 * i];
+        out[3 * i + 1] = raw[4 * i + 1];
+        out[3 * i + 2] = raw[4 * i + 2];
+      }
+      return out;
+    }
+    function stepParticles(S3, dt, Gc, H) {
+      deposit2(S3.pos[S3.c]);
+      const F = fft32(rho, A, -1);
+      pass(g2, P.poisson, G1[0], (pr) => {
+        bindTex(g2, pr, "uF", F, 0);
+        at(pr);
+        g2.uniform1f(pr.u.uG, Gc);
+        g2.uniform1i(pr.u.uPart, 0);
+      });
+      pass(g2, P.poisson, G2[0], (pr) => {
+        bindTex(g2, pr, "uF", F, 0);
+        at(pr);
+        g2.uniform1f(pr.u.uG, Gc);
+        g2.uniform1i(pr.u.uPart, 1);
+      });
+      const g1 = fft32(G1[0], G1, 1), g22 = fft32(G2[0], G2, 1);
+      const nc = 1 - S3.c;
+      pass(g2, P.vel, S3.vel[nc], (pr) => {
+        bindTex(g2, pr, "uPos", S3.pos[S3.c], 0);
+        bindTex(g2, pr, "uVel", S3.vel[S3.c], 1);
+        bindTex(g2, pr, "uG1", g1, 2);
+        bindTex(g2, pr, "uG2", g22, 3);
+        at(pr);
+        g2.uniform1f(pr.u.uDt, dt);
+        g2.uniform1f(pr.u.uH, H);
+        g2.uniform1f(pr.u.uScale, 1 / M2);
+      });
+      pass(g2, P.pos, S3.pos[nc], (pr) => {
+        bindTex(g2, pr, "uPos", S3.pos[S3.c], 0);
+        bindTex(g2, pr, "uVel", S3.vel[nc], 1);
+        g2.uniform1f(pr.u.uDt, dt);
+      });
+      S3.c = nc;
+    }
+    g2.bindVertexArray(vao);
+    const self2 = { N, M: M2, blendFmt };
+    self2.state = (ini, va) => {
+      const S3 = { pos: [target(g2, AW, AH), target(g2, AW, AH)], vel: [target(g2, AW, AH), target(g2, AW, AH)], c: 0 };
+      upload(S3.pos[0], ini.pos);
+      const v = new Float64Array(3 * M2);
+      for (let i = 0; i < 3 * M2; i++) v[i] = ini.psi[i] * va;
+      upload(S3.vel[0], v);
+      return S3;
+    };
+    self2.free = (S3) => {
+      for (const t of [...S3.pos, ...S3.vel]) {
+        g2.deleteTexture(t.t);
+        g2.deleteFramebuffer(t.fb);
+      }
+    };
+    self2.positions = (S3) => download(S3.pos[S3.c]);
+    self2.stepParticles = (S3, dt, Gc, H) => {
+      g2.bindVertexArray(vao);
+      stepParticles(S3, dt, Gc, H);
+    };
+    self2.rms = (S3) => {
+      g2.bindVertexArray(vao);
+      deposit2(S3.pos[S3.c]);
+      return rms();
+    };
+    self2.projection = (S3, img) => {
+      g2.bindVertexArray(vao);
+      return projection(S3.pos[S3.c], img);
+    };
+    self2.run = function* (sigma, p, opts = {}) {
+      const img = opts.img || 192, mu = p.mu;
+      const ini = opts.ini || initial2(N, opts.amp || 1, opts.seed || 1, opts.n ?? -1);
+      let a = ini.aI, va = Math.sqrt(rhs(sigma, p, a));
+      const S3 = self2.state(ini, va);
+      try {
+        const acc = (x) => {
+          const h2 = 1e-6 * Math.max(1e-3, x);
+          return (rhs(sigma, p, x + h2) - rhs(sigma, p, x - h2)) / (4 * h2);
+        };
+        let tau = Math.pow(a, 1.5) / (1.5 * Math.sqrt(2 * mu)), apex = false, step3 = 0;
+        const snap = () => ({ tau, a, img: self2.projection(S3, img), rms: self2.rms(S3), size: img, perCell: M2 / (img * img) });
+        while (step3 < (opts.maxSteps || 600)) {
+          const dt = Math.min(opts.dtMax || 0.05, 0.03 * a / Math.abs(va || 1e-9));
+          self2.stepParticles(S3, dt, 3 * mu / (a * a * a), va / a);
+          const am = a + 0.5 * dt * va, vm = va + 0.5 * dt * acc(a);
+          a += dt * vm;
+          va += dt * acc(am);
+          tau += dt;
+          step3++;
+          if (va < 0) apex = true;
+          if (step3 % (opts.every || 4) === 0) yield snap();
+          if (apex && a < (opts.aStop || 0.12) || a > (opts.aCap || 4) || tau > (opts.tauMax || 14)) break;
+        }
+        yield snap();
+      } finally {
+        self2.free(S3);
+      }
+    };
+    return self2;
+  }
+
   // src/ui/modes/cosmos.js
   var DEF10 = { sub: "shape", k: 1, mu: 0.3, lam: 0.25, rh: 0, pole: 0, d0: 0.5, when: 0.15 };
   var SUBS = ["shape", "dust", "growth", "sheets", "pm", "tides"];
@@ -10466,12 +11240,12 @@ void main() {
       sl.d0.hidden = !["growth", "sheets", "pm"].includes(st.sub);
       sl.when.hidden = !["tides", "sheets", "pm"].includes(st.sub);
       if (st.sub === "pm") {
-        L.note.textContent = "Трёхмерная модель «сетка — частицы»: $32^3$ частицы пыли в периодическом кубе, тяготение через уравнение Пуассона на сетке $32^3$. Картинки — плотность, спроецированная на плоскость $(x, y)$, в логарифмической шкале; слева — у них, справа — у нас при тех же числах и той же начальной реализации.";
+        L.note.textContent = "Трёхмерная модель «сетка — частицы»: $" + pmN() + "^3$ частиц пыли в периодическом кубе, тяготение через уравнение Пуассона на сетке $" + pmN() + "^3$" + (pmGpu() ? " (на видеокарте)" : "") + ". Картинки — плотность, спроецированная на плоскость $(x, y)$, в логарифмической шкале; слева — у них, справа — у нас при тех же числах и той же начальной реализации.";
         startPM();
         return;
       }
       if (st.sub === "sheets") {
-        L.note.textContent = "Одномерная модель: тысяча плоских слоёв пыли («листов»). Вверху — фазовая картина (положение x и скорость) в выбранный момент, внизу — плотность. Слева — у них, справа — у нас при тех же числах. Пересечения листов учтены точно: видно, как комки складываются в «блины» и многопотоковые области.";
+        L.note.textContent = "Одномерная модель: четыре тысячи плоских слоёв пыли («листов»). Вверху — фазовая картина (положение x и скорость) в выбранный момент, внизу — плотность. Слева — у них, справа — у нас при тех же числах. Пересечения листов учтены точно: видно, как комки складываются в «блины» и многопотоковые области.";
         return;
       }
       if (st.sub === "growth") {
@@ -10686,7 +11460,7 @@ void main() {
     let sheetCache = null;
     function getSheets(p) {
       const key = [p.k, p.mu, p.lam, st.d0].join();
-      if (!sheetCache || sheetCache.key !== key) sheetCache = { key, o: sheets(1, p, { n: 1e3, amp: st.d0 }), u: sheets(-1, p, { n: 1e3, amp: st.d0 }) };
+      if (!sheetCache || sheetCache.key !== key) sheetCache = { key, o: sheets(1, p, { n: 4e3, amp: st.d0 }), u: sheets(-1, p, { n: 4e3, amp: st.d0 }) };
       return sheetCache;
     }
     const pickSnap = (arr) => arr[Math.min(arr.length - 1, Math.floor(st.when * arr.length))];
@@ -10722,11 +11496,36 @@ void main() {
     function pmKey() {
       return [st.k, st.mu, st.lam, st.d0].join();
     }
+    let pmgl = null, pmglTried = false, pmglError = "";
+    function pmGpu() {
+      if (pmgl && !gpuAllowed()) pmgl = null;
+      if (pmglTried) return pmgl;
+      pmglTried = true;
+      if (!gpuAllowed()) return null;
+      try {
+        const g2 = getGL(document.createElement("canvas"));
+        if (g2) pmgl = createPMGL(g2, 64);
+      } catch (e) {
+        pmgl = null;
+        pmglError = String(e.message || e).slice(0, 120);
+      }
+      return pmgl;
+    }
+    const pmN = () => pmGpu() ? 64 : 32;
     function startPM() {
       if (!(st.mu > 0)) return;
       if (pmState && pmState.key === pmKey()) return;
-      const p = params();
-      pmState = { key: pmKey(), o: [], u: [], go: runPM(1, p, { N: 32, amp: st.d0, seed: 7 }), gu: runPM(-1, p, { N: 32, amp: st.d0, seed: 7 }), done: false };
+      const p = params(), gp = pmGpu();
+      let go2, gu;
+      if (gp) {
+        const ini = initial2(64, st.d0, 7);
+        go2 = gp.run(1, p, { ini, img: 192 });
+        gu = gp.run(-1, p, { ini, img: 192 });
+      } else {
+        go2 = runPM(1, p, { N: 32, amp: st.d0, seed: 7 });
+        gu = runPM(-1, p, { N: 32, amp: st.d0, seed: 7 });
+      }
+      pmState = { key: pmKey(), o: [], u: [], go: go2, gu, done: false, gpu: !!gp };
       const my = pmState;
       const pump = () => {
         if (pmState !== my || L.el.hidden || st.sub !== "pm") {
@@ -10735,7 +11534,19 @@ void main() {
         }
         const t0 = performance.now();
         while (performance.now() - t0 < 35 && !my.done) {
-          const a = my.go && my.go.next(), b = my.gu && my.gu.next();
+          let a, b;
+          try {
+            a = my.go && my.go.next();
+            b = my.gu && my.gu.next();
+          } catch (e) {
+            if (!my.gpu) throw e;
+            markGpuBroken(e);
+            pmgl = null;
+            pmglError = gpuBrokenReason();
+            pmState = null;
+            startPM();
+            return;
+          }
           if (a) {
             if (a.done) my.go = null;
             else my.o.push(a.value);
@@ -10989,7 +11800,7 @@ void main() {
             ["у нас: момент", su ? "$\\tau =$ " + fmt(su.tau, 3) + ", $a =$ " + fmt(su.a, 3) : "—"],
             ["у нас: среднеквадратичный контраст $\\delta$ на сетке", su ? fmt(su.rms, 3) : "—"],
             ["у нас: самая плотная колонка", su ? fmt(maxc(su), 1) + " средней" : "—"],
-            ["счёт", S3 && S3.done ? "закончен" : "идёт"]
+            ["счёт", (S3 && S3.done ? "закончен" : "идёт") + (S3 && S3.gpu ? " — видеокарта (WebGL2), 64³" : " — процессор, 32³" + (pmglError ? " (WebGL2: " + pmglError + ")" : ""))]
           ]),
           fx(String.raw`x'' + 2\frac{a'}{a}x' = -\nabla\Phi,\qquad \nabla^2\Phi = \frac{3\mu}{a^3}\,\delta`),
           h(
@@ -10998,7 +11809,7 @@ void main() {
             h("p", null, "Это та же задача, что у космологов нашего мира: частицы пыли в расширяющемся кубе, сила — из уравнения Пуассона на сетке. Медленная механика у Игана ньютонова, и разница снова только в фоне $a(\\tau)$. Начало — приближение Зельдовича со спектром $P(k) \\propto  1/k$ и срезом вдали от масштаба сетки; в линейном режиме контраст растёт как a — это проверено тестом."),
             h("p", null, "В трёх измерениях комки складываются в сеть: блины, нити и узлы. У них мир с пылью и $\\lambda > 0$ поворачивает к сжатию, и сеть продолжает стягиваться до самой особенности; у нас $\\lambda$ замораживает её. Двигайте «момент истории» — это одна и та же доля пути в обоих мирах.")
           ),
-          h("p", { class: "model" }, "Сетка $32^{3}$, частицы $32^{3}$, облако в ячейке (CIC), шаг 3 % от $a/a'$, снимки каждые 4 шага. Масштабы меньше двух ячеек не разрешены; столкновений и давления нет.")
+          h("p", { class: "model" }, "Сетка и частицы $" + pmN() + "^{3}$ (на видеокарте 64, на процессоре 32), облако в ячейке (CIC), шаг 3 % от $a/a'$, снимки каждые 4 шага. Масштабы меньше двух ячеек не разрешены; столкновений и давления нет.")
         );
       } else if (st.sub === "tides") {
         const { out } = tideSeries(p);
@@ -11327,8 +12138,67 @@ void main() {
       label(g2, T, "  выбраться", lx, box.y + 44, T.accent);
       label(g2, T, "— выберется", lx, box.y + 60, T.warn);
     }
+    let mapGeo = null;
+    canvas.addEventListener("pointerdown", (e) => {
+      if (st.sub !== "map" || !mapGeo) return;
+      const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, b = mapGeo.box;
+      if (x < b.x || x > b.x + b.w || y < b.y || y > b.y + b.h) return;
+      const fx2 = (x - b.x) / b.w, fy = 1 - (y - b.y) / b.h;
+      st.lm = Math.log10(mapGeo.mR[0]) + fx2 * Math.log10(mapGeo.mR[1] / mapGeo.mR[0]);
+      st.lD = Math.max(-0.3, Math.min(3, Math.log10(mapGeo.dR[0]) + fy * Math.log10(mapGeo.dR[1] / mapGeo.dR[0])));
+      st.lm = Math.max(-1.3, Math.min(1.3, st.lm));
+      specCache = climbCache = winCache = null;
+      pushControls();
+      changed();
+    });
+    let winCache = null;
+    function win() {
+      const k = st.lD + "," + st.lm;
+      if (!winCache || winCache.k !== k) winCache = { k, w: groundWindow(D(), m()) };
+      return winCache.w;
+    }
+    function drawWindow(g2, T, box) {
+      const w = win();
+      g2.strokeStyle = T.axis;
+      g2.lineWidth = 1;
+      g2.strokeRect(box.x, box.y, box.w, box.h);
+      label(g2, T, "окно основного состояния", box.x, box.y - 8, T.dim);
+      if (w.E0 === null) {
+        label(g2, T, "уровня нет", box.x + 10, box.y + 24, T.dim);
+        return;
+      }
+      const lo = w.E0 - 0.6, hi = Math.min(w.top + 0.3, Math.max(w.E0 + 3.2, w.gap !== null ? w.E0 + w.gap * 1.25 : 0)), Y = (E) => box.y + box.h - (E - lo) / (hi - lo) * box.h;
+      g2.fillStyle = T.accent;
+      g2.globalAlpha = 0.15;
+      g2.fillRect(box.x, Y(Math.min(hi, w.E0 + 1)), box.w, Y(w.E0) - Y(Math.min(hi, w.E0 + 1)));
+      g2.globalAlpha = 1;
+      if (w.top <= hi) {
+        g2.setLineDash([4, 3]);
+        g2.strokeStyle = T.warn;
+        g2.beginPath();
+        g2.moveTo(box.x, Y(w.top));
+        g2.lineTo(box.x + box.w, Y(w.top));
+        g2.stroke();
+        g2.setLineDash([]);
+        label(g2, T, "гребень", box.x + box.w - 56, Y(w.top) + 14, T.warn);
+      }
+      const col = (l, E) => E === w.E0 ? T.ortho : T.ink;
+      for (const [l, arr, x0] of [[0, w.l0, 0.12], [1, w.l1, 0.58]]) {
+        label(g2, T, "l = " + l, box.x + box.w * x0, box.y + box.h + 16, T.dim);
+        for (const E of arr) {
+          if (E < lo || E > hi) continue;
+          g2.strokeStyle = col(l, E);
+          g2.lineWidth = E === w.E0 ? 3 : 2;
+          g2.beginPath();
+          g2.moveTo(box.x + box.w * x0, Y(E));
+          g2.lineTo(box.x + box.w * (x0 + 0.3), Y(E));
+          g2.stroke();
+        }
+      }
+      label(g2, T, "m_ph", box.x + 4, Y(w.E0 + 0.5) + 4, T.accent);
+    }
     function drawMap(g2, T, W, H) {
-      const box = { x: 80, y: 30, w: W - 120, h: H - 80 };
+      const box = { x: 80, y: 30, w: W - 360, h: H - 80 };
       const mR = [0.05, 20], dR = [0.5, 2e3];
       const { X, Y } = frame(
         g2,
@@ -11342,6 +12212,8 @@ void main() {
         [[1, "1"], [10, "10"], [100, "100"], [1e3, "1000"]],
         { x: true, y: true }
       );
+      mapGeo = { box, mR, dR };
+      drawWindow(g2, T, { x: box.x + box.w + 60, y: box.y + 30, w: 190, h: box.h - 80 });
       const nx = 70, ny = 50;
       if (!mapCache) {
         mapCache = new Uint8Array(nx * ny);
@@ -11425,14 +12297,27 @@ void main() {
           )
         );
       } else {
-        const c = classify(D(), m());
+        const c = classify(D(), m()), w = win();
         kids.push(
-          facts([["D", fmt(D(), 3)], ["m", fmt(m(), 3)], ["основное состояние", ["уровня нет", "излучает", "устойчиво"][c], ["", "warn", "ok"][c]]]),
+          facts([
+            ["D", fmt(D(), 3)],
+            ["m", fmt(m(), 3)],
+            ["основное состояние", ["уровня нет", "излучает", "устойчиво"][c], ["", "warn", "ok"][c]],
+            w.E0 !== null ? ["$E_{0}$", fmt(w.E0, 3)] : null,
+            w.E0 !== null ? ["$\\hbar \\omega$ у дна", fmt(omegaOsc(D(), m()), 3) + " $m_{\\text{ph}}$"] : null,
+            w.E0 !== null ? ["ближайший уровень $l = 1$ выше", w.gap === null ? "нет под гребнем" : "+" + fmt(w.gap, 3) + " $m_{\\text{ph}}$", w.gap !== null && w.gap <= 1 ? "warn" : "ok"] : null,
+            w.E0 !== null ? ["до гребня", fmt(w.toCrest, 3) + " $m_{\\text{ph}}$", w.toCrest <= 1 ? "warn" : ""] : null
+          ]),
+          h("div", { class: "presets" }, h("button", { onclick: () => {
+            st.sub = "levels";
+            sync();
+            changed();
+          } }, "открыть лестницу этой точки")),
           h(
             "div",
             { class: "explain" },
             h("p", null, "Граница проходит около $\\hbar \\omega = m_{\\text{ph}}$, то есть $D \\approx  3m$: лёгкой частице нужна более глубокая яма. А глубина ямы растёт с размером кристалла (вкладка «заряд и кристалл»): маленькие скопления вещества у Игана неустойчивы, большие кристаллы — устойчивы."),
-            h("p", null, "Карта считает только основное состояние и переходы из него $(l = 0 \\to  l = 1)$; точку можно перетащить ползунками и посмотреть лестницу целиком.")
+            h("p", null, "Карта считает только основное состояние и переходы из него $(l = 0 \\to  l = 1)$. Щёлкните по карте, чтобы поставить точку; справа — её окно: основное состояние, полоса шириной $m_{\\text{ph}}$ над ним и уровни $l = 1$. Если в полосу попадает уровень или гребень — фотон испустить можно, и основное состояние излучает.")
           )
         );
       }
@@ -11773,7 +12658,7 @@ void main() {
       if (!ru) label(g2, T, "у нас продольной моды нет", bb.x + 10, bb.y + 16, T.ours);
     }
     function drawFields(g2, T, W, H) {
-      const box = { x: 70, y: 36, w: W - 100, h: H - 100 };
+      const box = { x: 70, y: 36, w: W * 0.6 - 90, h: H - 100 };
       const { X, Y } = frame(
         g2,
         T,
@@ -11788,14 +12673,14 @@ void main() {
       const pts = (fn) => {
         const a = [];
         for (let i = 0; i <= 180; i++) {
-          const ph = i / 2 * DEG;
-          a.push([X(i / 2), Y(fn(ph))]);
+          const ph2 = i / 2 * DEG;
+          a.push([X(i / 2), Y(fn(ph2))]);
         }
         return a;
       };
       curve(g2, pts(() => 1), T.ortho, 3);
-      curve(g2, pts((ph) => norm3(modeFields("y", ph).E)), T.ortho, 2, [6, 4]);
-      curve(g2, pts((ph) => norm3(modeFields("y", ph).B)), T.ours, 2, [6, 4]);
+      curve(g2, pts((ph2) => norm3(modeFields("y", ph2).E)), T.ortho, 2, [6, 4]);
+      curve(g2, pts((ph2) => norm3(modeFields("y", ph2).B)), T.ours, 2, [6, 4]);
       g2.strokeStyle = T.accent;
       g2.setLineDash([3, 4]);
       g2.beginPath();
@@ -11806,7 +12691,34 @@ void main() {
       label(g2, T, "продольная: |E| = ω_m, B = 0", X(2), Y(1) - 8, T.ortho);
       label(g2, T, "поперечные: |E| = ν = cos φ", X(4), Y(0.85), T.ortho);
       label(g2, T, "поперечные: |B| = κ = sin φ", X(55), Y(0.62), T.ours);
+      const ph = st.ph * DEG;
+      for (const [v, col] of [[1, T.ortho], [Math.cos(ph), T.ortho], [Math.sin(ph), T.ours]]) {
+        g2.fillStyle = col;
+        g2.beginPath();
+        g2.arc(X(st.ph), Y(v), 5, 0, 2 * Math.PI);
+        g2.fill();
+      }
+      const rx = W * 0.6 + 10, rw = W * 0.4 - 30, ph3 = (H - 60) / 3, sc = Math.min(rw * 0.32, ph3 * 0.34);
+      const pr = proj2(0, 0, 1);
+      MODE_ORDER.forEach((mode, i) => {
+        const f2 = modeFields(mode, ph), cy = 40 + i * ph3 + ph3 * 0.55, cx = rx + rw * 0.28;
+        const toS = (v) => {
+          const q = pr(v);
+          return [cx + q[0] * sc, cy + q[1] * sc];
+        };
+        const a0 = toS([-0.8, 0, 0]), a1 = toS([1.15, 0, 0]);
+        arrow(g2, a0[0], a0[1], a1[0], a1[1], T.axis, 1, 6);
+        label(g2, T, "луч", a0[0], a0[1] + 16, T.dim);
+        const o = toS([0, 0, 0]), e = toS(f2.E), b = toS(f2.B);
+        if (norm3(f2.E) > 1e-3) arrow(g2, o[0], o[1], e[0], e[1], T.ortho, 2.6, 8);
+        if (norm3(f2.B) > 1e-3) arrow(g2, o[0], o[1], b[0], b[1], T.ours, 2.6, 8);
+        label(g2, T, MODE_NAME[mode], rx, cy - ph3 * 0.42, T.ink);
+        const e2 = norm3(f2.E) ** 2, b2 = norm3(f2.B) ** 2;
+        label(g2, T, "|E| = " + fmt(Math.sqrt(e2), 2) + ",  |B| = " + fmt(Math.sqrt(b2), 2), rx + rw * 0.66, cy - 6, T.dim);
+        label(g2, T, "|E|² − |B|² = " + fmt(e2 - b2, 2), rx + rw * 0.66, cy + 12, e2 - b2 < 0 ? T.warn : T.dim);
+      });
     }
+    const MODE_ORDER = ["y", "z", "L"];
     function passport() {
       const kids = [h("h2", null, "Паспорт")];
       if (st.sub === "modes") {
@@ -11844,7 +12756,16 @@ void main() {
       } else {
         const ph = st.ph * DEG;
         kids.push(
-          facts([["φ", fmt(st.ph, 0) + "°"], ["поперечная: $|E|$", fmt(Math.cos(ph), 3)], ["поперечная: $|B|$", fmt(Math.sin(ph), 3)], ["продольная: $|E|$", "1"], ["продольная: $|B|$", "0"]]),
+          facts([
+            ["φ", fmt(st.ph, 0) + "°"],
+            ["скорость света $v = \\operatorname{tg} \\varphi$", st.ph >= 89.5 ? "∞" : fmt(Math.tan(ph), 3)],
+            ["поперечная: $|E|$", fmt(Math.cos(ph), 3)],
+            ["поперечная: $|B|$", fmt(Math.sin(ph), 3)],
+            ["поперечная: $|B|/|E|$", st.ph >= 89.5 ? "∞" : fmt(Math.tan(ph), 3) + " $= v$", "ortho"],
+            ["продольная: $|E|$", "1"],
+            ["продольная: $|B|$", "0"]
+          ]),
+          h("p", { class: "explain" }, "У поперечной моды отношение магнитного поля к электрическому равно скорости света: медленный красный свет почти чисто электрический, быстрый фиолетовый — почти чисто магнитный, а синий $(v = 1)$ — как наш свет, $|E| = |B|$. Продольная мода чисто электрическая при любой скорости."),
           h(
             "div",
             { class: "explain" },
@@ -12442,12 +13363,65 @@ void main() {
     }
     const EPS2 = [-6, -5, -4, -3.5, -3, -2.5, -2, -1].map((u) => Math.pow(10, u)), TS = [0.5, 1, 1.5, 2, 3, 4, 5, 6];
     let gmap = null;
+    let mapWorkers = null, mapJob = 0;
+    function mapPool() {
+      if (mapWorkers !== null) return mapWorkers;
+      mapWorkers = [];
+      try {
+        const src = true ? "(()=>{var x={x:.5,y:.5,r:.2},m=.06;function _(t,o,e,s){t<0?(t=-t,e=-e):t>1&&(t=2-t,e=-e),o<0?(o=-o,s=-s):o>1&&(o=2-o,s=-s);let i=t-x.x,n=o-x.y,a=Math.hypot(i,n);if(a<x.r){let c=i/a,r=n/a,f=e*c+s*r;f<0&&(e-=2*f*c,s-=2*f*r);let h=2*x.r-a;t=x.x+c*h,o=x.y+r*h}return[t,o,e,s]}function $(t,o,e,s){let i=t.x.length/2;for(let n=0;n<i;n++){let a=0,c=0;if(o&&e)for(let f=0;f<o.length/2;f++){let h=t.x[2*n]-o[2*f],u=t.x[2*n+1]-o[2*f+1],d=h*h+u*u;if(d>9*m*m)continue;let y=e*Math.exp(-d/(2*m*m))/(m*m);a+=y*h,c+=y*u}t.v[2*n]+=s*a,t.v[2*n+1]+=s*c;let r=_(t.x[2*n]+s*t.v[2*n],t.x[2*n+1]+s*t.v[2*n+1],t.v[2*n],t.v[2*n+1]);t.x[2*n]=r[0],t.x[2*n+1]=r[1],t.v[2*n]=r[2],t.v[2*n+1]=r[3]}}function v(t,o,e,s,i,n){let a={x:Float64Array.from(t.x),v:Float64Array.from(t.v)};if(n<0)for(let r=0;r<a.v.length;r++)a.v[r]=-a.v[r];let c=new Array(i+1);c[n>0?0:i]=Float64Array.from(a.x);for(let r=1;r<=i;r++){let f=n>0?r-1:i-r+1;$(a,o?o[f]:null,e,s),c[n>0?r:i-r]=Float64Array.from(a.x)}return c}function O(t,o,e,s,i,n){let a=new Float64Array(2*t),c=new Float64Array(2*t);for(let r=0;r<t;r++){a[2*r]=o+s*(n()-.5),a[2*r+1]=e+s*(n()-.5);let f=2*Math.PI*n();c[2*r]=i*Math.cos(f),c[2*r+1]=i*Math.sin(f)}return{x:a,v:c}}function E(t){let o=new Float64Array(16),e=t.length/2;for(let i=0;i<e;i++)o[Math.min(3,Math.floor(t[2*i]*4))*4+Math.min(3,Math.floor(t[2*i+1]*4))]++;let s=0;for(let i of o)if(i){let n=i/e;s-=n*Math.log(n)}return s/Math.log(16)}function j({n:t=40,eps:o=.001,T:e=3,dt:s=.005,iters:i=40,relax:n=1,R:a}){let c=Math.round(e/s),r=O(t,.12,.12,.16,1,a),f=O(t,.88,.88,.16,1,a),h=v(r,null,0,s,c,1),u=v(f,null,0,s,c,-1),d={x:Float64Array.from(r.x),v:r.v};d.x[0]+=1e-9;let y=v(d,null,0,s,c,1),b=0;for(let p=0;p<2*t;p++)b=Math.max(b,Math.abs(y[c][p]-h[c][p]));let P=[],I=!1;for(let p=0;p<i;p++){let A=(l,M)=>n>=1?M:M.map((z,F)=>z.map((D,S)=>l[F][S]+n*(D-l[F][S]))),k=v(r,u,o,s,c,1),w=A(h,k),q=v(f,w,o,s,c,-1),g=0;for(let l=0;l<=c;l+=4)for(let M=0;M<2*t;M++)g=Math.max(g,Math.abs(k[l][M]-h[l][M]),Math.abs(q[l][M]-u[l][M]));if(h=w,u=A(u,q),P.push(g),g<1e-9){I=!0;break}}let T=h.map(E),L=u.map(E);return{A:h,B:u,res:P,converged:I,HA:T,HB:L,nT:c,dt:s,lyap:b/1e-9}}var N=Math.PI/2;var U=Math.PI/180,X=Math.PI/4,G=10*U;function B(t){let o=t>>>0;return()=>{o|=0,o=o+1831565813|0;let e=Math.imul(o^o>>>15,1|o);return e=e+Math.imul(e^e>>>7,61|e)^e,((e^e>>>14)>>>0)/4294967296}}self.onmessage=t=>{let{job:o,i:e,j:s,eps:i,T:n,relax:a,seed:c,n:r,iters:f}=t.data,h=j({n:r,eps:i,T:n,iters:f,relax:a,R:B(c*97+3)});self.postMessage({job:o,i:e,j:s,converged:h.converged,iters:h.res.length,last:h.res[h.res.length-1],grow:h.lyap})};})();\n" : "";
+        if (!src || typeof Worker === "undefined") return mapWorkers;
+        const url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
+        const k = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+        for (let q = 0; q < k; q++) mapWorkers.push(new Worker(url));
+      } catch (e) {
+        mapWorkers = [];
+      }
+      return mapWorkers;
+    }
+    function startMapWorkers(pool) {
+      const job = ++mapJob, todo = [];
+      for (let j = TS.length - 1; j >= 0; j--) for (let i = 0; i < EPS2.length; i++) todo.push({ i, j });
+      const my = { cells: [], done: false, threads: pool.length, pump: () => {
+      } };
+      let failed = false;
+      const feed = (w) => {
+        const c = todo.shift();
+        if (c) w.postMessage({ job, i: c.i, j: c.j, eps: EPS2[c.i], T: TS[c.j], relax: st.gw, seed: 1, n: 24, iters: 25 });
+      };
+      for (const w of pool) {
+        w.onmessage = (e) => {
+          if (e.data.job !== job || gmap !== my) return;
+          my.cells.push(e.data);
+          feed(w);
+          if (my.cells.length === EPS2.length * TS.length) my.done = true;
+          if (!L.el.hidden && st.sub === "gasmap") {
+            draw();
+            passport();
+          }
+        };
+        w.onerror = () => {
+          if (failed || gmap !== my) return;
+          failed = true;
+          for (const x of pool) x.terminate();
+          mapWorkers = [];
+          gmap = null;
+          startMap();
+        };
+        feed(w);
+      }
+      gmap = my;
+    }
     function startMap() {
       if (gmap) {
         if (!gmap.done) requestAnimationFrame(gmap.pump);
         return;
       }
-      const my = { cells: [], gen: convergenceMap({ epsList: EPS2, TList: TS, relax: st.gw, rngOf: (sd) => rng(sd * 97 + 3) }), done: false };
+      const pool = mapPool();
+      if (pool.length) {
+        startMapWorkers(pool);
+        return;
+      }
+      const my = { cells: [], gen: convergenceMap({ epsList: EPS2, TList: TS, relax: st.gw, rngOf: (sd) => rng(sd * 97 + 3) }), done: false, threads: 0 };
       my.pump = () => {
         if (gmap !== my || L.el.hidden || st.sub !== "gasmap") return;
         const t0 = performance.now();
@@ -12513,7 +13487,7 @@ void main() {
       const cells = gmap ? gmap.cells : [], conv = cells.filter((c) => c.converged).length;
       L.right.replaceChildren(
         h("h2", null, "Паспорт"),
-        facts([["посчитано клеток", cells.length + " из " + EPS2.length * TS.length], ["история найдена", conv + " из " + cells.length, "ok"], ["смягчение $\\omega$", fmt(st.gw, 2)]]),
+        facts([["посчитано клеток", cells.length + " из " + EPS2.length * TS.length], ["история найдена", conv + " из " + cells.length, "ok"], ["смягчение $\\omega$", fmt(st.gw, 2)], ["счёт", gmap && gmap.threads ? "параллельно, рабочих потоков: " + gmap.threads : "на странице, порциями"]]),
         h(
           "div",
           { class: "explain" },
@@ -12949,8 +13923,75 @@ void main() {
       dial2(g2, T, W * 0.55, H * 0.45, Math.min(W * 0.11, H * 0.2), q.thL, "левый спинор (½, 0): θ_L = (α + β)/2", T.ortho);
       dial2(g2, T, W * 0.83, H * 0.45, Math.min(W * 0.11, H * 0.2), q.thR, "правый спинор (0, ½): θ_R = (β − α)/2", T.accent);
     }
+    let ratesRaf = 0, ratesT0 = 0;
+    function ratesLoop() {
+      if (L.el.hidden || st.sub !== "rates") {
+        ratesRaf = 0;
+        return;
+      }
+      draw();
+      ratesRaf = requestAnimationFrame(ratesLoop);
+    }
+    function pairKin(sigma, m) {
+      const q2 = sigma > 0 ? m * m - 0.25 : 0.25 - m * m;
+      if (q2 < 0) return null;
+      const q = Math.sqrt(q2);
+      return { q, v: 2 * q };
+    }
+    function drawPair(g2, T, bx, by, bw, bh) {
+      const ko = pairKin(1, st.m), ku = pairKin(-1, st.m);
+      const s = Math.min(bw / 2.6, bh * 0.42 / 1.1), half = bh * 0.5;
+      [[ko, T.ortho, "у них", bx + bw * 0.25], [ku, T.ours, "у нас", bx + bw * 0.75]].forEach(([k, col, name, cx]) => {
+        const y0 = by + half - 18;
+        label(g2, T, name, cx - 18, by + 14, col);
+        if (!k) {
+          label(g2, T, "распада нет", cx - 40, by + half / 2, T.dim);
+          return;
+        }
+        const top = [cx, y0 - s];
+        arrow(g2, cx, y0, top[0], top[1], T.accent, 2, 7);
+        for (const sg of [1, -1]) {
+          const P2 = [cx + sg * k.q * s, y0 - 0.5 * s];
+          arrow(g2, cx, y0, P2[0], P2[1], col, 2, 7);
+          g2.setLineDash([3, 3]);
+          g2.strokeStyle = col;
+          g2.beginPath();
+          g2.moveTo(P2[0], P2[1]);
+          g2.lineTo(top[0], top[1]);
+          g2.stroke();
+          g2.setLineDash([]);
+        }
+        label(g2, T, "v = " + fmt(k.v, 2), cx - 26, y0 + 18, col);
+        const t = (performance.now() - ratesT0) / 1e3 % 3, ly = by + half + (bh - half) * 0.5, span = bw * 0.22;
+        g2.strokeStyle = T.grid;
+        g2.beginPath();
+        g2.moveTo(cx - span, ly);
+        g2.lineTo(cx + span, ly);
+        g2.stroke();
+        if (t < 0.4) {
+          g2.fillStyle = T.accent;
+          g2.beginPath();
+          g2.arc(cx, ly, 6, 0, 2 * Math.PI);
+          g2.fill();
+        } else {
+          const d = Math.min(span, (t - 0.4) * k.v * span * 0.45);
+          for (const sg of [1, -1]) {
+            g2.fillStyle = col;
+            g2.beginPath();
+            g2.arc(cx + sg * d, ly, 5, 0, 2 * Math.PI);
+            g2.fill();
+          }
+        }
+      });
+      label(g2, T, "фотон в покое → пара (стрелки — энергия-импульс)", bx, by + bh - 4, T.dim);
+    }
     function drawRates(g2, T, W, H) {
-      const box = { x: 70, y: 40, w: W - 110, h: H - 100 };
+      const box = { x: 70, y: 40, w: W * 0.6 - 90, h: H - 100 };
+      drawPair(g2, T, W * 0.6 + 10, 40, W * 0.4 - 30, H - 80);
+      if (!svgOver && !ratesRaf) {
+        ratesT0 = ratesT0 || performance.now();
+        ratesRaf = requestAnimationFrame(ratesLoop);
+      }
       let ymax = 0.5;
       for (let i = 1; i <= 300; i++) {
         const r = 3 * i / 300;
@@ -12991,6 +14032,8 @@ void main() {
             ["m/M", fmt(st.m, 3)],
             ["у них $\\Gamma/(\\alpha M)$", go2 ? fmt(go2, 4) : "0 — распада нет", "ortho"],
             ["у нас $\\Gamma/(\\alpha M)$", gu ? fmt(gu, 4) : "0 — распада нет"],
+            ["скорость каждой частицы пары", (pairKin(1, st.m) ? "у них " + fmt(pairKin(1, st.m).v, 3) : "у них —") + (pairKin(-1, st.m) ? ", у нас " + fmt(pairKin(-1, st.m).v, 3) : ", у нас —")],
+            ["время жизни фотона $1/\\Gamma$", go2 ? fmt(1 / go2, 3) + " $/(\\alpha M)$" : gu ? fmt(1 / gu, 3) + " $/(\\alpha M)$ (у нас)" : "∞ — свет устойчив"],
             ["след по спинам и поляризациям", "$4(2m^{2} + M^{2}) =$ " + fmt(traceSum(st.m, 1), 4)],
             ["фазовый объём $\\Phi_2$ у них / у нас", fmt(phaseSpace(1, st.m, 1), 4) + " / " + fmt(phaseSpace(-1, st.m, 1), 4)]
           ]),

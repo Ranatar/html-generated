@@ -8,7 +8,7 @@ import { cssOfNm } from '../../core/color.js';
 import { merge } from '../state.js';
 import { SvgContext } from '../../render/svgctx.js';
 
-const DEF = { sub: 'emit', M: 1.15, m: 1, m1: 0.6, m2: 0.7, mu: 0.8, pg: 40, ph: 50, chi: 60, sm: 0.6 };
+const DEF = { sub: 'emit', M: 1.15, m: 1, m1: 0.6, m2: 0.7, mu: 0.8, pg: 40, ph: 50, chi: 60, sm: 0.6, wg: 0.1, wx: 0.3, wv: 0 };
 
 export function createCollide(ctx) {
   const L = instrument('collide');
@@ -18,7 +18,7 @@ export function createCollide(ctx) {
   let svgOver = null; // подмена контекста на время SVG-экспорта
   let sceneRaf = 0;
 
-  const subSeg = seg([['emit', 'испускание'], ['decay', 'распад'], ['bound', 'пара и фотон'], ['scatter', 'рассеяние'], ['well', 'яма']], st.sub, (v) => { st.sub = v; const k = { emit: 0, decay: 0, bound: 1, scatter: 0 }[v]; if (k !== undefined) Object.assign(st, PRE[v][k][1]); sync(); redraw(); ctx.onState(); });
+  const subSeg = seg([['emit', 'испускание'], ['decay', 'распад'], ['bound', 'пара и фотон'], ['scatter', 'рассеяние'], ['well', 'яма']], st.sub, (v) => { st.sub = v; const k = { emit: 0, decay: 0, bound: 1, scatter: 0, well: 0 }[v]; if (k !== undefined) Object.assign(st, PRE[v][k][1]); sync(); redraw(); ctx.onState(); });
   const mk = (key, label, min, max, stp, show) => slider({ label, min, max, step: stp, value: st[key], show: show || ((v) => fmt(v, 2)), onInput: (v) => { st[key] = v; redraw(); ctx.onState(); } });
   const sl = {
     M: mk('M', 'Масса до (M)', 0.2, 2.5, 0.01), m: mk('m', 'Масса излучателя после (m)', 0.2, 2.5, 0.01),
@@ -26,8 +26,11 @@ export function createCollide(ctx) {
     mu: mk('mu', 'Масса фотона (μ)', 0.05, 2, 0.01), pg: mk('pg', 'Угол фотона φ_γ', 1, 89, 0.5, (v) => fmt(v, 1) + '°'),
     ph: mk('ph', 'Угол налетающего фотона φ', 1, 89, 0.5, (v) => fmt(v, 1) + '°'), chi: mk('chi', 'Отклонение фотона χ', 0, 180, 0.5, (v) => fmt(v, 1) + '°'),
     sm: mk('sm', 'Масса частицы вещества (m)', 0.1, 3, 0.01),
+    wg: mk('wg', 'Яма: сила излучения γ', 0.005, 0.4, 0.005, (v) => fmt(v, 3)),
+    wx: mk('wx', 'Яма: начальное отклонение x₀ (в ширинах ямы)', 0, 2.5, 0.01),
+    wv: mk('wv', 'Яма: начальная скорость v₀', 0, 1.2, 0.01),
   };
-  const USE = { emit: ['M', 'm', 'mu'], decay: ['M', 'm1', 'm2'], bound: ['M', 'm1', 'm2', 'mu', 'pg'], scatter: ['mu', 'sm', 'ph', 'chi'], well: [] };
+  const USE = { emit: ['M', 'm', 'mu'], decay: ['M', 'm1', 'm2'], bound: ['M', 'm1', 'm2', 'mu', 'pg'], scatter: ['mu', 'sm', 'ph', 'chi'], well: ['wg', 'wx', 'wv'] };
   const presetBox = h('div', { class: 'presets' });
   L.left.append(
     h('h2', null, 'Удары и распады'),
@@ -39,7 +42,8 @@ export function createCollide(ctx) {
     decay: [['Возможен у них, невозможен у нас', { M: 1, m1: 0.6, m2: 0.7 }], ['Возможен у нас, невозможен у них', { M: 1, m1: 0.3, m2: 0.4 }], ['На грани', { M: 1, m1: 0.5, m2: 0.5 }]],
     bound: [['Слишком лёгкий фотон не помогает', { M: 1.15, m1: 0.5, m2: 0.5, mu: 0.1, pg: 40 }], ['Свет освобождает', { M: 1.15, m1: 0.5, m2: 0.5, mu: 0.6, pg: 40 }]],
     scatter: [['Фотон тяжелее частицы', { mu: 1, sm: 0.6, ph: 50 }], ['Фотон легче частицы', { mu: 0.5, sm: 2, ph: 50 }]],
-    well: [],
+    well: [['Слабое излучение: раскачка долгая', { wg: 0.03, wx: 0.3, wv: 0 }], ['Сильное излучение: вылет за пару качаний', { wg: 0.25, wx: 0.3, wv: 0 }],
+      ['Почти покой на дне', { wg: 0.1, wx: 0.02, wv: 0 }], ['Покой точно на дне: ничего', { wg: 0.1, wx: 0, wv: 0 }], ['Толчок со дна', { wg: 0.1, wx: 0, wv: 0.6 }]],
   };
   function sync() {
     subSeg.set(st.sub);
@@ -215,31 +219,65 @@ export function createCollide(ctx) {
     g.strokeStyle = T.accent; g.beginPath(); g.moveTo(bx + st.chi / 180 * bw, by); g.lineTo(bx + st.chi / 180 * bw, by + bh); g.stroke();
   }
 
+  // Яма: траектории в обоих мирах (кэш по параметрам), справа — сама яма и шарики в текущий момент.
+  let wellCache = null;
+  const WELL_T = 120;
+  function wells() {
+    const key = [st.wg, st.wx, st.wv].join();
+    if (!wellCache || wellCache.key !== key) {
+      const o = { gamma: st.wg, x0: st.wx, v0: st.wv, T: WELL_T, dt: 0.02 };
+      wellCache = { key, a: wellTrajectory(1, o), o: wellTrajectory(-1, o) };
+    }
+    return wellCache;
+  }
+  const wellU = (x) => -Math.exp(-x * x / 2);
   function drawWell(g, W, H, T) {
-    const a = wellTrajectory(1), o = wellTrajectory(-1);
-    const bx = 50, bw = W - 70, by = 30, bh = H - 70;
+    const { a, o } = wells();
+    const split = W * 0.68, bx = 50, bw = split - 70, by = 30, bh = H - 70;
     g.strokeStyle = T.axis; g.lineWidth = 1; g.beginPath(); g.moveTo(bx, by + bh / 2); g.lineTo(bx + bw, by + bh / 2); g.moveTo(bx, by); g.lineTo(bx, by + bh); g.stroke();
-    g.fillStyle = T.dim; g.font = '13px Spectral, serif'; g.fillText('x (положение)', bx + 4, by + 12); g.fillText('время →', bx + bw - 60, by + bh / 2 - 6);
-    const xr = 3.5;
-    // края ямы
+    g.fillStyle = T.dim; g.font = '13px Spectral, serif'; g.fillText('x (положение)', bx + 4, by + 12); g.fillText('время → ' + WELL_T, bx + bw - 90, by + bh / 2 - 6);
+    const xr = 3.5, X = (t) => bx + t / WELL_T * bw, Yx = (x) => by + bh / 2 - Math.max(-xr, Math.min(xr, x)) / xr * bh / 2;
     g.setLineDash([3, 5]); g.strokeStyle = T.line;
-    for (const yy of [1, -1]) { g.beginPath(); g.moveTo(bx, by + bh / 2 - yy / xr * bh / 2); g.lineTo(bx + bw, by + bh / 2 - yy / xr * bh / 2); g.stroke(); }
+    for (const yy of [1, -1]) { g.beginPath(); g.moveTo(bx, Yx(yy)); g.lineTo(bx + bw, Yx(yy)); g.stroke(); }
     g.setLineDash([]);
     const plot = (tr, col) => {
       g.strokeStyle = col; g.lineWidth = 1.8; g.beginPath();
-      const T0 = tr.ts[tr.ts.length - 1] || 1;
-      tr.xs.forEach((x, i) => { const X = bx + tr.ts[i] / 60 * bw, Y = by + bh / 2 - Math.max(-xr, Math.min(xr, x)) / xr * bh / 2; if (i === 0) g.moveTo(X, Y); else g.lineTo(X, Y); });
-      g.stroke(); return T0;
+      for (let i = 0; i < tr.xs.length; i++) { const x = tr.xs[i], Xp = X(tr.ts[i]), Yp = Yx(x); if (i === 0) g.moveTo(Xp, Yp); else g.lineTo(Xp, Yp); if (Math.abs(x) > xr) break; }
+      g.stroke();
     };
     plot(o, T.ours); plot(a, T.ortho);
     if (a.escaped > 0) {
-      const X = bx + a.escaped / 60 * bw;
-      g.strokeStyle = T.ortho; g.setLineDash([2, 4]); g.beginPath(); g.moveTo(X, by); g.lineTo(X, by + bh); g.stroke(); g.setLineDash([]);
-      g.fillStyle = T.ortho; g.textAlign = 'right'; g.fillText('энергия > 0: вылет', X - 6, by + 30); g.textAlign = 'left';
+      const Xe = X(a.escaped);
+      g.strokeStyle = T.ortho; g.setLineDash([2, 4]); g.beginPath(); g.moveTo(Xe, by); g.lineTo(Xe, by + bh); g.stroke(); g.setLineDash([]);
+      g.fillStyle = T.ortho; g.textAlign = Xe > bx + 160 ? 'right' : 'left'; g.fillText('энергия > 0: вылет', Xe + (Xe > bx + 160 ? -6 : 6), by + 30); g.textAlign = 'left';
     }
+    // бегущий момент
+    const tEnd = Math.max(a.ts[a.ts.length - 1], o.ts[o.ts.length - 1]), tNow = (phaseT * 8) % (tEnd + 8);
+    const at = (tr) => { const i = Math.min(tr.ts.length - 1, Math.max(0, Math.round(tNow / (tr.ts[1] - tr.ts[0] || 1)))); return { x: tr.xs[i], gone: tNow > tr.ts[tr.ts.length - 1] }; };
+    g.strokeStyle = T.accent; g.lineWidth = 1; g.beginPath(); g.moveTo(X(Math.min(WELL_T, tNow)), by); g.lineTo(X(Math.min(WELL_T, tNow)), by + bh); g.stroke();
     g.font = '14px Spectral, serif';
-    g.fillStyle = T.ortho; g.fillText('— ортогональный мир: излучение разгоняет', bx + 12, by + bh - 28);
-    g.fillStyle = T.ours; g.fillText('— наш мир: излучение тормозит', bx + 12, by + bh - 8);
+    g.fillStyle = T.ortho; g.fillText('— ортогональный мир: излучение раскачивает', bx + 12, by + bh - 28);
+    g.fillStyle = T.ours; g.fillText('— наш мир: излучение успокаивает', bx + 12, by + bh - 8);
+    // яма и шарики
+    const wx0 = split + 10, ww = W - split - 30, wy0 = by + 30, wh = bh * 0.55, xs = 4;
+    const PX = (x) => wx0 + (x + xs) / (2 * xs) * ww, PY = (u) => wy0 + 12 + (-u) / 1.05 * (wh - 12);
+    g.strokeStyle = T.line; g.lineWidth = 2; g.beginPath();
+    for (let i = 0; i <= 200; i++) { const x = -xs + 2 * xs * i / 200; const px = PX(x), py = PY(wellU(x)); if (i) g.lineTo(px, py); else g.moveTo(px, py); }
+    g.stroke();
+    g.fillStyle = T.dim; g.font = '13px Spectral, serif'; g.fillText('яма U = −D·e^(−x²/2)', wx0, wy0 - 12);
+    for (const [tr, col, dy] of [[a, T.ortho, -9], [o, T.ours, -9]]) {
+      const q = at(tr); if (q.gone && Math.abs(q.x) > xs) continue;
+      const xx = Math.max(-xs, Math.min(xs, q.x));
+      g.fillStyle = col; g.beginPath(); g.arc(PX(xx), PY(wellU(xx)) + dy, 7, 0, 2 * Math.PI); g.fill();
+    }
+    // энергия в текущий момент
+    const E = (tr) => { const i = Math.min(tr.ts.length - 1, Math.round(tNow / (tr.ts[1] - tr.ts[0] || 1))); return 0.5 * tr.vs[i] ** 2 + wellU(tr.xs[i]); };
+    const ey = wy0 + wh + 40, ebh = bh - wh - 70;
+    g.strokeStyle = T.axis; g.strokeRect(wx0, ey, ww, ebh);
+    g.fillStyle = T.dim; g.fillText('полная энергия (0 — край ямы)', wx0, ey - 8);
+    const EY = (e) => ey + ebh - (e + 1) / 1.4 * ebh;
+    g.setLineDash([3, 4]); g.strokeStyle = T.warn; g.beginPath(); g.moveTo(wx0, EY(0)); g.lineTo(wx0 + ww, EY(0)); g.stroke(); g.setLineDash([]);
+    [[a, T.ortho, 0.3], [o, T.ours, 0.7]].forEach(([tr, col, fx]) => { const e = Math.max(-1, Math.min(0.4, E(tr))); g.fillStyle = col; g.fillRect(wx0 + ww * fx - 14, Math.min(EY(e), EY(-1)), 28, Math.abs(EY(-1) - EY(e))); });
   }
 
   function passport() {
@@ -266,10 +304,14 @@ export function createCollide(ctx) {
         h('div', { class: 'explain' }, h('p', null, 'Фотон (масса $\\mu$) налетает на покоящуюся частицу вещества (у Игана — luxagen, масса m) и отклоняется на угол $\\chi$. Векторы $(E, p_{x}, p_{y})$ евклидовы, и условие сохранения сводится к $A \\cos \\varphi\' + B \\sin \\varphi\' = K$. Справа — какие отклонения возможны и какого цвета будет рассеянный свет.'),
           h('p', null, 'Если фотон тяжелее частицы, у отклонения есть предел — как у тяжёлого шара, налетевшего на лёгкий, — и под малыми углами два решения. Если легче, возможен любой угол, вплоть до отражения назад. В романах Игана наблюдаемый предел отклонения означает, что фотон тяжелее частицы вещества (разбор — у М. Уилдона, 2021).')));
     } else {
-      const a = wellTrajectory(1);
-      kids.push(facts([['у них частица вылетела при t', a.escaped > 0 ? fmt(a.escaped, 1) : 'нет', 'ortho'], ['у нас', 'оседает на дно', 'ours']]),
+      const { a, o } = wells(), e0 = 0.5 * st.wv * st.wv + wellU(st.wx);
+      const amp = (tr) => { let m = 0; const i0 = Math.floor(tr.xs.length * 0.9); for (let i = i0; i < tr.xs.length; i++) m = Math.max(m, Math.abs(tr.xs[i])); return m; };
+      kids.push(facts([['начальная энергия', fmt(e0, 3) + (e0 >= 0 ? ' — уже не связана' : '')], ['у них частица вылетела при t', a.escaped > 0 ? fmt(a.escaped, 1) : (e0 < 0 && st.wx === 0 && st.wv === 0 ? 'никогда: покой на дне — равновесие' : 'не за ' + WELL_T), 'ortho'],
+        ['у них: оценка $t \\approx  (2/\\gamma)\\ln(1{,}8/x_{0})$', st.wx > 0 && st.wv === 0 && st.wx < 1.8 ? fmt(Math.log(1.8 / st.wx) * 2 / st.wg, 1) : '—'],
+        ['у нас: размах к концу', fmt(amp(o), 4), 'ours']]),
         h('div', { class: 'explain' }, h('p', null, 'Классическая частица качается в потенциальной яме и излучает. У нас излучение уносит энергию — колебания затухают. У них испускание света увеличивает кинетическую энергию — размах растёт, и частица вылетает из ямы.'),
-          h('p', { class: 'model' }, 'Модель: «радиационный» член $\\pm \\gamma\\cdot \\dot x$ вместо настоящей теории излучения. У Игана твёрдое вещество спасает квантовая механика; классика этого не исправляет.')));
+          h('p', null, 'Размах у них растёт как $e^{\\gamma t/2}$ — как и затухает у нас; частица уходит, когда размах дорастает примерно до 1,8 ширины ямы. Поэтому чем сильнее излучение, тем быстрее вылет; а частица, покоящаяся точно на дне, не излучает и остаётся — но это неустойчивое равновесие: любое отклонение растёт. Справа — шарики в яме и их полная энергия: у них она поднимается к краю ямы, у нас опускается ко дну.'),
+          h('p', { class: 'model' }, 'Модель: «радиационный» член $\\pm \\gamma\\cdot \\dot x$ вместо настоящей теории излучения, яма гауссова глубины 1 и ширины 1. У Игана твёрдое вещество спасает квантовая механика (вкладка «Вещество»); классика этого не исправляет.')));
     }
     L.right.replaceChildren(...kids);
   }
@@ -279,7 +321,7 @@ export function createCollide(ctx) {
     activate() {
       sync(); draw(); passport();
       cancelAnimationFrame(sceneRaf);
-      const loop = (now) => { phaseT = now / 1000; if (st.sub !== 'well') draw(); sceneRaf = requestAnimationFrame(loop); };
+      const loop = (now) => { phaseT = now / 1000; draw(); sceneRaf = requestAnimationFrame(loop); };
       sceneRaf = requestAnimationFrame(loop);
     },
     deactivate() { cancelAnimationFrame(sceneRaf); },

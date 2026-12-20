@@ -8,7 +8,7 @@ import * as Wv from '../../core/waves.js';
 import { band, DEG, isVisible, nmOfPhi, ray } from '../../core/light.js';
 import { displayRgbOfNm } from '../../core/color.js';
 import { merge } from '../state.js';
-import { getGL, gpuAllowed } from '../../render/gl.js';
+import { getGL, gpuAllowed, markGpuBroken, gpuBrokenReason } from '../../render/gl.js';
 import { createWaveGL } from '../../render/wavegl.js';
 
 const WM = 0.42 * Math.PI;
@@ -169,9 +169,12 @@ export function createWave(ctx) {
     if (st.src !== 'kick') { g.strokeStyle = T.accent; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(ox + srcPos.x / N * side, oy + srcPos.y / N * side, 5 * dpr, 0, 2 * Math.PI); g.stroke(); }
   }
 
+  // Отказ видеокарты на ходу: выключить её и пересобрать бассейн на процессоре.
+  function gpuFailed(e) { markGpuBroken(e); gwCache = null; gw = null; gpuError = gpuBrokenReason(); rebuild(); }
   function loop() {
     if (!running) return;
-    stepFrame(); render();
+    if (gw && (!gpuAllowed() || glc.getContext('webgl2').isContextLost())) gpuFailed('контекст WebGL2 потерян');
+    try { stepFrame(); render(); } catch (e) { if (gw) gpuFailed(e); else throw e; }
     if (frame % 10 === 0) passport();
     raf = requestAnimationFrame(loop);
   }

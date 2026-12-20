@@ -4,15 +4,17 @@ import { build } from 'esbuild';
 import fs from 'node:fs';
 
 // Chrome 100 / Firefox 100: страница должна работать в Chrome 109 на Windows 7 и в Firefox 115 ESR.
-// Рабочий поток неба собирается отдельно и встраивается строкой: из Blob он запускается и с диска.
-const workerCode = (await build({
-  entryPoints: ['src/ui/sky-worker-entry.js'], bundle: true, format: 'iife', write: false, charset: 'utf8',
+// Рабочие потоки (небо, карта сходимости газа) собираются отдельно и встраиваются строками: из Blob они запускаются и с диска.
+const workerOf = async (entry) => (await build({
+  entryPoints: [entry], bundle: true, format: 'iife', write: false, charset: 'utf8',
   target: ['chrome100', 'firefox100', 'safari15'], minify: true, legalComments: 'none',
 })).outputFiles[0].text;
+const workerCode = await workerOf('src/ui/sky-worker-entry.js');
+const gasWorkerCode = await workerOf('src/ui/gas-worker-entry.js');
 const res = await build({
   entryPoints: ['src/ui/main.js'], bundle: true, format: 'iife', write: false, charset: 'utf8',
   target: ['chrome100', 'firefox100', 'safari15'], minify: process.argv.includes('--min'), legalComments: 'none',
-  define: { __SKY_WORKER_SRC__: JSON.stringify(workerCode) },
+  define: { __SKY_WORKER_SRC__: JSON.stringify(workerCode), __GAS_WORKER_SRC__: JSON.stringify(gasWorkerCode) },
 });
 const js = res.outputFiles[0].text;
 // Стили KaTeX: шрифты встраиваются как data:URI (только woff2 — его понимают Chrome 109 и Firefox 115).
@@ -31,4 +33,4 @@ fs.writeFileSync('../orthogonal.html', single);
 fs.writeFileSync('site/index.html', site);
 fs.writeFileSync('site/app.js', js);
 fs.writeFileSync('site/app.css', css);
-console.log('../orthogonal.html', (single.length / 1024).toFixed(0) + ' КБ (из них поток неба ' + (workerCode.length / 1024).toFixed(0) + ' КБ); site/: index.html, app.js, app.css');
+console.log('../orthogonal.html', (single.length / 1024).toFixed(0) + ' КБ (из них потоки неба и газа ' + (workerCode.length / 1024).toFixed(0) + ' и ' + (gasWorkerCode.length / 1024).toFixed(0) + ' КБ); site/: index.html, app.js, app.css');

@@ -10,7 +10,7 @@ import { cssOfNm } from '../../core/color.js';
 import { merge } from '../state.js';
 
 const M = 1;
-const DEF = { sub: 'orbit', r0: 10, v: 0.25, al: 90, cmp: true, b: 12, w: 10, cr: 3, view: 30, pr: 'ellipse' };
+const DEF = { sub: 'orbit', r0: 10, v: 0.25, al: 90, cmp: true, b: 12, w: 10, cr: 3, cy: 10, view: 30, pr: 'ellipse' };
 
 export function createGravity(ctx) {
   const L = instrument('gravity');
@@ -28,6 +28,7 @@ export function createGravity(ctx) {
     b: slider({ label: 'Прицельный параметр b (в M)', min: 1, max: 40, step: 0.1, value: st.b, show: (v) => fmt(v, 1), onInput: (v) => { st.b = v; redraw(); ctx.onState(); } }),
     w: slider({ label: 'Ширина видимой полосы ±', min: 2, max: 30, step: 0.5, value: st.w, show: (v) => fmt(v, 1) + '°', onInput: (v) => { st.w = v; redraw(); ctx.onState(); } }),
     cr: slider({ label: 'Радиус часов r (в M)', min: 0.2, max: 30, step: 0.1, value: st.cr, show: (v) => fmt(v, 1), onInput: (v) => { st.cr = v; redraw(); ctx.onState(); } }),
+    cy: slider({ label: 'Сколько прожить у массы (лет по своим часам)', min: 0.5, max: 50, step: 0.5, value: st.cy, show: (v) => fmt(v, 1), onInput: (v) => { st.cy = v; redraw(); ctx.onState(); } }),
     view: slider({ label: 'Поле зрения (радиус, в M)', min: 5, max: 120, step: 1, value: st.view, show: (v) => fmt(v, 0), onInput: (v) => { st.view = v; redraw(); ctx.onState(); } }),
   };
   const cmpChk = check('показать наш мир рядом (серебром)', st.cmp, (v) => { st.cmp = v; redraw(); ctx.onState(); });
@@ -49,8 +50,10 @@ export function createGravity(ctx) {
 
   function sync() {
     subSeg.set(st.sub);
-    const use = { orbit: ['r0', 'v', 'al', 'view'], rays: ['b', 'w', 'view'], clocks: ['cr'] }[st.sub];
+    const use = { orbit: ['r0', 'v', 'al', 'view'], rays: ['b', 'w', 'view'], clocks: ['cr', 'cy'] }[st.sub];
     for (const [k, el] of Object.entries(sl)) { el.hidden = !use.includes(k); el.set(st[k]); }
+    L.note.textContent = st.sub === 'clocks' ? 'Неподвижные часы на расстоянии r от массы M (в единицах M, G = 1). Циферблаты идут в темпе своих часов: один оборот дальних — 4 секунды. У нашего мира пунктиром — горизонт r = 2M.'
+      : 'Плоскость орбиты, масса в центре. Расстояния — в единицах M (G = 1). У нашего мира пунктиром — горизонт r = 2M.';
     presetBox.hidden = st.sub !== 'orbit'; cmpChk.hidden = st.sub !== 'orbit'; cmpChk.set(st.cmp);
     for (const b of presetBox.children) b.classList.toggle('on', b.dataset.p === st.pr);
   }
@@ -116,9 +119,28 @@ export function createGravity(ctx) {
     }
   }
 
+  // Часы у массы: верх — ход неподвижных часов √f(r) в обоих мирах с отметками на выбранном радиусе;
+  // низ — три циферблата, идущие с этими скоростями (у массы у них, у массы у нас, вдали), и путешествие
+  // «пожить у массы и вернуться»: сколько лет прошло дома.
+  let clockRaf = 0, clockT0 = 0;
+  function clockLoop(now) {
+    cancelAnimationFrame(clockRaf);
+    if (L.el.hidden || st.sub !== 'clocks') { clockRaf = 0; return; }
+    if (!clockT0) clockT0 = now;
+    draw(); clockRaf = requestAnimationFrame(clockLoop);
+  }
+  function dial(g, T, cx, cy, R, turns, col, title, sub) {
+    g.strokeStyle = T.axis; g.lineWidth = 1.2; g.beginPath(); g.arc(cx, cy, R, 0, 2 * Math.PI); g.stroke();
+    for (let k = 0; k < 12; k++) { const a = k / 12 * 2 * Math.PI; g.beginPath(); g.moveTo(cx + Math.sin(a) * R * 0.86, cy - Math.cos(a) * R * 0.86); g.lineTo(cx + Math.sin(a) * R, cy - Math.cos(a) * R); g.stroke(); }
+    const a = turns * 2 * Math.PI;
+    g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.sin(a) * R * 0.8, cy - Math.cos(a) * R * 0.8); g.stroke();
+    g.fillStyle = col; g.beginPath(); g.arc(cx, cy, 3.5, 0, 2 * Math.PI); g.fill();
+    g.font = '13px Spectral, serif'; g.textAlign = 'center'; g.fillText(title, cx, cy + R + 18);
+    g.fillStyle = T.dim; g.fillText(sub, cx, cy + R + 34); g.textAlign = 'left';
+  }
   function drawClocks(g, W, H, T) {
-    // ход неподвижных часов √f(r) в обоих мирах
-    const bx = 60, bw = W - 90, by = 30, bh = H - 90, rMax = 30, yMax = 2.2;
+    const top = H * 0.58;
+    const bx = 60, bw = W - 90, by = 30, bh = top - 60, rMax = 30, yMax = 2.2;
     const X = (r) => bx + r / rMax * bw, Y = (q) => by + bh - q / yMax * bh;
     g.strokeStyle = T.axis; g.lineWidth = 1; g.strokeRect(bx, by, bw, bh);
     g.fillStyle = T.dim; g.font = '13px Spectral, serif';
@@ -130,8 +152,24 @@ export function createGravity(ctx) {
     g.strokeStyle = T.ours; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(2), by); g.lineTo(X(2), by + bh); g.stroke(); g.setLineDash([]);
     g.fillStyle = T.ours; g.fillText('горизонт (наш мир)', X(2) + 4, by + 16);
     g.strokeStyle = T.accent; g.beginPath(); g.moveTo(X(st.cr), by); g.lineTo(X(st.cr), by + bh); g.stroke();
-    g.fillStyle = T.ortho; g.fillText('√(1 + 2M/r) — у них', X(12), Y(G.clockRate(1, M, 12)) - 8);
-    g.fillStyle = T.ours; g.fillText('√(1 − 2M/r) — у нас', X(12), Y(G.clockRate(-1, M, 12)) + 18);
+    const qo = G.clockRate(1, M, st.cr), qu = st.cr > 2 ? G.clockRate(-1, M, st.cr) : 0;
+    for (const [q, col] of [[qo, T.ortho], [qu, T.ours]]) if (q <= yMax && q > 0) { g.fillStyle = col; g.beginPath(); g.arc(X(st.cr), Y(q), 5, 0, 2 * Math.PI); g.fill(); g.fillText('×' + fmt(q, 3), X(st.cr) + 8, Y(q) - 6); }
+    g.fillStyle = T.ortho; g.fillText('√(1 + 2M/r) — у них', X(14), Y(G.clockRate(1, M, 14)) - 8);
+    g.fillStyle = T.ours; g.fillText('√(1 − 2M/r) — у нас', X(14), Y(G.clockRate(-1, M, 14)) + 18);
+    // циферблаты: один оборот дальних часов — 4 с
+    const tSec = clockT0 ? (performance.now() - clockT0) / 1000 : 0, far = tSec / 4;
+    const R = Math.min(60, (H - top) * 0.3), cy = top + 30 + R;
+    dial(g, T, W * 0.18, cy, R, far * qo, T.ortho, 'у массы, у них', 'идут ×' + fmt(qo, 3));
+    dial(g, T, W * 0.42, cy, R, far * qu, T.ours, 'у массы, у нас', st.cr > 2 ? 'идут ×' + fmt(qu, 3) : 'под горизонтом');
+    dial(g, T, W * 0.66, cy, R, far, T.ink, 'вдали', 'идут ×1');
+    // путешествие
+    const home = st.cy / qo, homeU = st.cr > 2 ? st.cy / qu : Infinity;
+    const tx = W * 0.8, ty = top + 40;
+    g.font = '14px Spectral, serif'; g.fillStyle = T.ink; g.fillText('Пожить ' + fmt(st.cy, 1) + ' г. у массы', tx, ty);
+    g.fillStyle = T.ortho; g.fillText('у них дома пройдёт ' + fmt(home, 2) + ' г.', tx, ty + 22);
+    g.fillStyle = T.ours; g.fillText('у нас дома — ' + (isFinite(homeU) ? fmt(homeU, 2) + ' г.' : '∞'), tx, ty + 44);
+    g.fillStyle = T.dim; g.font = '12.5px Spectral, serif'; g.fillText('(без дороги туда и обратно)', tx, ty + 64);
+    if (!svgOver && !clockRaf) clockRaf = requestAnimationFrame(clockLoop);
   }
 
   function passport() {
@@ -161,7 +199,9 @@ export function createGravity(ctx) {
     } else {
       const r = st.cr;
       kids.push(facts([['у них: часы на r', '×' + fmt(G.clockRate(1, M, r), 4), 'ortho'], ['у нас', r > 2 ? '×' + fmt(G.clockRate(-1, M, r), 4) : 'внутри горизонта', 'ours'],
-        ['10 лет у массы — вдали проходит', fmt(10 / G.clockRate(1, M, r), 3) + ' г.', 'ortho']]));
+        [fmt(st.cy, 1) + ' г. у массы — дома у них проходит', fmt(st.cy / G.clockRate(1, M, r), 3) + ' г.', 'ortho'],
+        ['…у нас', r > 2 ? fmt(st.cy / G.clockRate(-1, M, r), 3) + ' г.' : 'вернуться нельзя', 'ours'],
+        ['у них за год у массы дома проходит меньше на', fmt((1 - 1 / G.clockRate(1, M, r)) * 365.25, 1) + ' сут.', 'ortho']]));
       kids.push(h('div', { class: 'explain' },
         h('p', null, 'Неподвижные часы на радиусе r идут в $\\sqrt{1 + 2M/r}$ раз быстрее часов вдали. Кто пожил у массы и вернулся, прожил больше домоседа — как и в любом путешествии этого мира. У нас часы у массы отстают и на горизонте останавливаются.'),
         h('p', null, 'Свет, упавший к массе, становится быстрее и короче, а его период растёт: $\\tau(r) = \\tau\\infty \\cdot \\sqrt{1 + 2M/r}$.')));
@@ -172,7 +212,8 @@ export function createGravity(ctx) {
 
   return {
     id: 'gravity', title: 'Тяготение', hint: 'Орбиты, радуга, часы у массы', el: L.el,
-    activate() { sync(); compute(); draw(); passport(); },
+    activate() { sync(); compute(); draw(); passport(); if (st.sub === 'clocks') { clockT0 = 0; clockRaf = 0; clockRaf = requestAnimationFrame(clockLoop); } },
+    deactivate() { cancelAnimationFrame(clockRaf); clockRaf = 0; },
     redraw() { if (!L.el.hidden) { draw(); passport(); } },
     getState: () => ({ ...st }),
     setState(s) { st = merge(DEF, s); if (!['orbit', 'rays', 'clocks'].includes(st.sub)) st.sub = 'orbit'; },

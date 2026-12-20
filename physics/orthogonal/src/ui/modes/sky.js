@@ -11,7 +11,7 @@ import { transverseSpeedFromTrail } from '../../core/optics.js';
 import { DEG } from '../../core/light.js';
 import { cssOfNm } from '../../core/color.js';
 import { merge } from '../state.js';
-import { getGL, gpuAllowed } from '../../render/gl.js';
+import { getGL, gpuAllowed, markGpuBroken, gpuBrokenReason } from '../../render/gl.js';
 import { createSkyGL } from '../../render/skygl.js';
 
 /* global __SKY_WORKER_SRC__ */
@@ -29,6 +29,7 @@ export function createSky(ctx) {
   // ── видеокарта: всё небо считается в шейдерах; рабочий поток тогда нужен только для выбора щелчком и сводки ──
   let gpu = null, gpuTried = false, gpuError = '';
   function getGpu() {
+    if (gpu && !gpuAllowed()) { gpu = null; gpuError = gpuBrokenReason(); }
     if (gpuTried) return gpu;
     gpuTried = true;
     if (!gpuAllowed() || st.gpu === false) return null;
@@ -147,13 +148,18 @@ export function createSky(ctx) {
     const T = themeColors();
     g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
     const gp = getGpu();
+    let done = false;
     if (gp) {
-      const srcs = sourcesHere();
-      gp.setSources(srcs, localKey);
-      const glc = gp.render({ W: w, H: hh, a: st.a * DEG, smp: samples(st.w * DEG, 48), proj: st.pj, fov: st.fov * DEG, exposure: 40,
-        gain: Math.pow(10, st.ex), bg: st.bg, rev: st.rv > 0, draft: T.draft });
-      g.drawImage(glc, ox, oy, w, hh);
-    } else {
+      try {
+        const srcs = sourcesHere();
+        gp.setSources(srcs, localKey);
+        const glc = gp.render({ W: w, H: hh, a: st.a * DEG, smp: samples(st.w * DEG, 48), proj: st.pj, fov: st.fov * DEG, exposure: 40,
+          gain: Math.pow(10, st.ex), bg: st.bg, rev: st.rv > 0, draft: T.draft });
+        if (glc.getContext('webgl2').isContextLost()) throw new Error('контекст WebGL2 потерян');
+        g.drawImage(glc, ox, oy, w, hh); done = true;
+      } catch (e) { markGpuBroken(e); gpu = null; gpuError = gpuBrokenReason(); fast = false; request(); return; }
+    }
+    if (!done) {
     if (!img || img.width !== w || img.height !== hh) img = new ImageData(w, hh);
     tonemap(frame.img, img.data, Math.pow(10, st.ex), frame.neg, frame.neg ? st.bg : 0);
     if (T.draft) {

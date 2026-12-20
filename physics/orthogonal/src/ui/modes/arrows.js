@@ -11,6 +11,8 @@ import * as G from '../../core/gasbvp.js';
 import { rng } from '../../core/sky.js';
 import { merge } from '../state.js';
 
+/* global __GAS_WORKER_SRC__ */
+
 const DEF = { sub: 'kac', N: 240, mu: 0.08, g: 0.002, T: 80, cond: 'AB', t: 0, seed: 1, fT: 12, fn: -3, fd: 'pulses', ge: -3.5, gT: 3, gt: 0, gw: 1 };
 const FN = 256, FL = 64, FNT = 150;
 
@@ -207,9 +209,45 @@ export function createArrows(ctx) {
   // карта сходимости — считается порциями
   const EPS = [-6, -5, -4, -3.5, -3, -2.5, -2, -1].map((u) => Math.pow(10, u)), TS = [0.5, 1, 1.5, 2, 3, 4, 5, 6];
   let gmap = null;
+  // Клетки независимы, поэтому считаются параллельно в нескольких рабочих потоках (по ядру на поток, но не больше
+  // четырёх и не все ядра). Видеокарта здесь не годится: поиск сходится до невязки 10⁻⁹, а хаос бильярда раздувает
+  // ошибку округления float32 (10⁻⁷) за доли единицы времени. Без потоков — порциями на странице, как прежде.
+  let mapWorkers = null, mapJob = 0;
+  function mapPool() {
+    if (mapWorkers !== null) return mapWorkers;
+    mapWorkers = [];
+    try {
+      const src = typeof __GAS_WORKER_SRC__ !== 'undefined' ? __GAS_WORKER_SRC__ : '';
+      if (!src || typeof Worker === 'undefined') return mapWorkers;
+      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      const k = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+      for (let q = 0; q < k; q++) mapWorkers.push(new Worker(url));
+    } catch (e) { mapWorkers = []; }
+    return mapWorkers;
+  }
+  function startMapWorkers(pool) {
+    const job = ++mapJob, todo = [];
+    for (let j = TS.length - 1; j >= 0; j--) for (let i = 0; i < EPS.length; i++) todo.push({ i, j }); // длинные истории — первыми
+    const my = { cells: [], done: false, threads: pool.length, pump: () => {} };
+    let failed = false;
+    const feed = (w) => { const c = todo.shift(); if (c) w.postMessage({ job, i: c.i, j: c.j, eps: EPS[c.i], T: TS[c.j], relax: st.gw, seed: 1, n: 24, iters: 25 }); };
+    for (const w of pool) {
+      w.onmessage = (e) => {
+        if (e.data.job !== job || gmap !== my) return;
+        my.cells.push(e.data); feed(w);
+        if (my.cells.length === EPS.length * TS.length) my.done = true;
+        if (!L.el.hidden && st.sub === 'gasmap') { draw(); passport(); }
+      };
+      w.onerror = () => { if (failed || gmap !== my) return; failed = true; for (const x of pool) x.terminate(); mapWorkers = []; gmap = null; startMap(); };
+      feed(w);
+    }
+    gmap = my;
+  }
   function startMap() {
     if (gmap) { if (!gmap.done) requestAnimationFrame(gmap.pump); return; }
-    const my = { cells: [], gen: G.convergenceMap({ epsList: EPS, TList: TS, relax: st.gw, rngOf: (sd) => rng(sd * 97 + 3) }), done: false };
+    const pool = mapPool();
+    if (pool.length) { startMapWorkers(pool); return; }
+    const my = { cells: [], gen: G.convergenceMap({ epsList: EPS, TList: TS, relax: st.gw, rngOf: (sd) => rng(sd * 97 + 3) }), done: false, threads: 0 };
     my.pump = () => {
       if (gmap !== my || L.el.hidden || st.sub !== 'gasmap') return;
       const t0 = performance.now();
@@ -242,7 +280,7 @@ export function createArrows(ctx) {
   function passportMap() {
     const cells = gmap ? gmap.cells : [], conv = cells.filter((c) => c.converged).length;
     L.right.replaceChildren(h('h2', null, 'Паспорт'),
-      facts([['посчитано клеток', cells.length + ' из ' + EPS.length * TS.length], ['история найдена', conv + ' из ' + cells.length, 'ok'], ['смягчение $\\omega$', fmt(st.gw, 2)]]),
+      facts([['посчитано клеток', cells.length + ' из ' + EPS.length * TS.length], ['история найдена', conv + ' из ' + cells.length, 'ok'], ['смягчение $\\omega$', fmt(st.gw, 2)], ['счёт', gmap && gmap.threads ? 'параллельно, рабочих потоков: ' + gmap.threads : 'на странице, порциями']]),
       h('div', { class: 'explain' },
         h('p', null, 'Каждая клетка — отдельный поиск истории с двумя стрелами ($24 + 24$ частицы, до 25 приближений). Чем длиннее история, тем слабее должна быть связь: хаос раздувает влияние партнёра со временем. Пунктир — линия, где связь, умноженная на раздувание малого возмущения за T, равна 1. Настоящая граница лежит намного левее: поиск ломается, когда это произведение порядка $10^{-2}$–$10^{-3}$, — чувствительность сильнее, чем по одному лишь раздуванию.'),
         h('p', null, 'Смягчение $(\\omega < 1)$ сдвигает границу, но не убирает её. Отражения от препятствия делают зависимость траекторий от партнёра разрывной: малое изменение решает, по какую сторону препятствия пройдёт частица. Там последовательные приближения ходят по кругу — и это то, что можно сказать честно: доказать отсутствие истории этим путём нельзя, но видно, где она перестаёт быть устойчивой к малейшим изменениям условий.')));

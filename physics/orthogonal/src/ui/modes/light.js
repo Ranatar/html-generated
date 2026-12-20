@@ -6,6 +6,8 @@ import { band, ray, isVisible, nmOfPhi, dopplerRay, DEG, emissionWeight } from '
 import { displayRgbOfNm, cssOfNm, toByte } from '../../core/color.js';
 import { merge } from '../state.js';
 import { SvgContext, joinSvg } from '../../render/svgctx.js';
+import { getGL, gpuAllowed, markGpuBroken, gpuBrokenReason } from '../../render/gl.js';
+import { createPacketGL } from '../../render/packetgl.js';
 
 const DEF = { sub: 'ray', ph: 45, w: 10, a: 0, sp: 1 };
 
@@ -104,7 +106,16 @@ export function createLight(ctx) {
   }
 
   // ── волна в плоскости (t, x) ──
-  let img = null;
+  // На видеокарте — в полном разрешении, на процессоре — в половинном (61 гармоника на пиксель дорога).
+  let img = null, pgl = null, pglTried = false, pglError = '';
+  function getPgl() {
+    if (pgl && !gpuAllowed()) pgl = null;
+    if (pglTried) return pgl;
+    pglTried = true;
+    if (!gpuAllowed()) return null;
+    try { const g = getGL(document.createElement('canvas')); if (g) pgl = createPacketGL(g); } catch (e) { pgl = null; pglError = String(e.message || e).slice(0, 120); }
+    return pgl;
+  }
   function drawWave() {
     const { g, W, H, dpr } = fitCanvas(wc), T = themeColors();
     const b = band(st.w * DEG);
@@ -134,6 +145,16 @@ export function createLight(ctx) {
       comps = [{ k: 2 * Math.PI * Math.sin(ph) * 1.2, n: 2 * Math.PI * Math.cos(ph) * 1.2, g: 1, rgb: rgb0 }];
     }
     const sum = comps.reduce((a, c) => a + c.g, 0) || 1;
+    const gp = over.has(wc) ? null : getPgl();
+    let onGpu = false;
+    if (gp) {
+      try {
+        const cv = gp.render({ Wd: Math.round(W * dpr), Hd: Math.round(H * dpr), dpr, ox, oy, s, comps, packet: st.sub === 'packet', draft: T.draft, bg: bg.map((v) => v / 255) });
+        if (cv.getContext('webgl2').isContextLost()) throw new Error('контекст WebGL2 потерян');
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, 0, 0, W * dpr, H * dpr); g.restore(); onGpu = true;
+      } catch (e) { markGpuBroken(e); pgl = null; pglError = gpuBrokenReason(); }
+    }
+    if (!onGpu) {
     for (let py = 0; py < lh; py++) {
       const t = (oy - (py + 0.5) * 2) / s;
       for (let px = 0; px < lw; px++) {
@@ -165,6 +186,7 @@ export function createLight(ctx) {
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
     const tmp = document.createElement('canvas'); tmp.width = lw; tmp.height = lh; tmp.getContext('2d').putImageData(img, 0, 0);
     g.imageSmoothingEnabled = true; g.drawImage(tmp, 0, 0, W * dpr, H * dpr); g.restore();
+    }
     // оси и мировая линия пакета
     g.strokeStyle = T.axis; g.lineWidth = 1; g.beginPath(); g.moveTo(0, oy); g.lineTo(W, oy); g.moveTo(ox, 0); g.lineTo(ox, H); g.stroke();
     g.fillStyle = T.dim; g.font = 'italic 14px Spectral, serif'; g.fillText(st.sub === 'doppler' ? 't′ наблюдателя' : 't', ox + 6, 16); g.fillText(st.sub === 'doppler' ? 'x′' : 'x', W - 16, oy - 6);
@@ -211,6 +233,7 @@ export function createLight(ctx) {
         d.kind !== 'normal' ? h('p', null, h('span', { class: 'tag ' + (d.kind === 'infinite' ? 'inf' : 'rev') }, d.kind === 'infinite' ? 'для этого наблюдателя луч бесконечно быстр' : 'луч идёт из будущего наблюдателя: испускание и поглощение поменялись ролями')) : null,
         h('p', { class: 'explain' }, 'Смена отсчёта поворачивает волновой вектор: точка едет по той же окружности. Поэтому доплер меняет у света сразу и цвет, и скорость. Догоняющий наблюдатель видит свет медленнее и краснее, встречный — быстрее и синее.'));
     }
+    if (st.sub === 'packet') kids.push(facts([['счёт', getPgl() ? 'видеокарта (WebGL2), полное разрешение' : 'процессор, половинное разрешение' + (pglError ? ' (WebGL2: ' + pglError + ')' : '')]]));
     if (st.sub === 'packet') kids.push(h('p', { class: 'explain' }, 'Пакет из 61 плоской волны. Каждая доля спектра идёт со своей скоростью: красная медленнее, фиолетовая быстрее, и пакет расплывается веером. В евклидовом пространстве-времени расплывание пакета — то же, что дифракция пучка: пакет — это луч в плоскости (t, x), и чем уже его спектр, тем дольше он держится узким. Гребни внутри бегут назад, навстречу пакету: фазовая скорость противоположна групповой. Прошлое (t < 0) притемнено.'));
     else kids.push(h('p', { class: 'explain' }, 'Гребни волны в плоскости (t, x) перпендикулярны мировой линии пакета: в евклидовой геометрии волновой вектор и направление распространения — одна прямая. Сами гребни смещаются назад, со скоростью $\\nu/\\kappa = 1/v$.'));
     // таблица цветов

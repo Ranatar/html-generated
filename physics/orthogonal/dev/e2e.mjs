@@ -234,4 +234,40 @@ assert.match(norm(await p.textContent('#mode-wave .right')), /процессор
 await p.goto('about:blank'); await p.goto(file + '?gpu#m=sky&n=800'); await p.waitForTimeout(2500);
 assert.match(norm(await p.textContent('#mode-sky .right')), /видеокарта \(WebGL2\)/); ok('?gpu: небо на видеокарте');
 assert.deepEqual(gpuErr, []); ok('пути видеокарты без ошибок страницы');
+// v7.1: интерактивность и новые пути счёта.
+const txt = async (m) => norm(await p.textContent('#mode-' + m + ' .right'));
+await p.goto('about:blank'); await p.goto(file + '#m=collide&sub=well'); await p.waitForTimeout(600);
+assert.equal(await p.locator('#mode-collide .presets button').count(), 5); ok('«Удары → яма»: готовые случаи есть');
+await p.locator('#mode-collide .presets button', { hasText: 'Сильное излучение' }).click(); await p.waitForTimeout(300);
+{ const t1 = Number((await txt('collide')).match(/вылетела при t\s*([\d,]+)/)[1].replace(',', '.'));
+  await p.locator('#mode-collide .presets button', { hasText: 'Слабое излучение' }).click(); await p.waitForTimeout(300);
+  const t2 = Number((await txt('collide')).match(/вылетела при t\s*([\d,]+)/)[1].replace(',', '.'));
+  assert.ok(t2 > 3 * t1, t1 + ' ' + t2); ok('«Удары → яма»: слабое излучение — вылет позже (' + t1 + ' и ' + t2 + ')'); }
+await p.locator('#mode-collide .presets button', { hasText: 'Покой точно на дне' }).click(); await p.waitForTimeout(300);
+assert.match(await txt('collide'), /никогда: покой на дне/); ok('«Удары → яма»: покой на дне — равновесие');
+await p.goto('about:blank'); await p.goto(file + '#m=gravity&sub=clocks&cr=2&cy=10'); await p.waitForTimeout(600);
+assert.match(await txt('gravity'), /дома у них проходит\s*7,07/); ok('«Тяготение → часы»: 10 лет у массы на r = 2M — дома 7,07');
+await p.goto('about:blank'); await p.goto(file + '#m=heat&sub=particle&th=60'); await p.waitForTimeout(500);
+assert.match(await txt('heat'), /её температура T у них\s*0,75/); ok('«Тепло → частица»: T при θ = 60° равна 0,75');
+await p.goto('about:blank'); await p.goto(file + '#m=heat&sub=gas&be=0'); await p.waitForTimeout(500);
+assert.match(await txt('heat'), /при этой β\s*0,589/); ok('«Тепло → газ»: при β = 0 ⟨E⟩ = 3π/16');
+await p.goto('about:blank'); await p.goto(file + '#m=matter&sub=map&lD=0&lm=0'); await p.waitForTimeout(800);
+{ const box = await p.locator('#mode-matter .stage canvas').boundingBox();
+  await p.mouse.click(box.x + 80 + (box.width - 360) * 0.95, box.y + 40); await p.waitForTimeout(500);
+  assert.match(await txt('matter'), /основное состояние\s*устойчиво/); ok('«Вещество → карта»: щелчок в угол «тяжёлая частица, глубокая яма» — устойчиво'); }
+await p.goto('about:blank'); await p.goto(file + '#m=polar&sub=fields&ph=45'); await p.waitForTimeout(500);
+assert.match(await txt('polar'), /∣B∣\/∣E∣\s*1 =v/); ok('«Поляризация → поля»: у синего света |B| = |E|');
+await p.goto('about:blank'); await p.goto(file + '#m=particles&sub=rates&m=0.8'); await p.waitForTimeout(500);
+assert.match(await txt('particles'), /у них 1,249/); ok('«Частицы → пары»: скорость продуктов 2q/M');
+await p.goto('about:blank'); await p.goto(file + '#m=arrows&sub=gasmap'); await p.waitForTimeout(800);
+assert.match(await txt('arrows'), /рабочих потоков/); ok('«Две стрелы → карта»: клетки считают рабочие потоки');
+await p.goto('about:blank'); await p.goto(file + '?gpu#m=light&sub=packet'); await p.waitForTimeout(800);
+assert.match(await txt('light'), /видеокарта \(WebGL2\), полное разрешение/); ok('?gpu: пакет «Света» на видеокарте');
+await p.goto('about:blank'); await p.goto(file + '?gpu#m=wave'); await p.waitForTimeout(1500);
+await p.evaluate(() => window.MO_loseGL()); await p.waitForTimeout(1500);
+assert.match(await txt('wave'), /процессор, 256² \(WebGL2: контекст WebGL2 потерян\)/); ok('потеря контекста WebGL2: бассейн сам перешёл на процессор');
+await p.goto('about:blank'); await p.goto(file + '?gpu#m=cosmos&sub=pm'); await p.waitForTimeout(2500);
+assert.match(await txt('cosmos'), /видеокарта \(WebGL2\), 64³/); ok('?gpu: трёхмерная модель 64³ на видеокарте запущена');
+await p.goto('about:blank');
+assert.deepEqual(gpuErr, []); ok('новые пути без ошибок страницы');
 await b.close();

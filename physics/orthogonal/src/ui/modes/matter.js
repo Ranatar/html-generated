@@ -137,11 +137,43 @@ export function createMatter(ctx) {
     label(g, T, '— заперт', lx, box.y + 14, T.ok); label(g, T, '— может', lx, box.y + 30, T.accent); label(g, T, '  выбраться', lx, box.y + 44, T.accent); label(g, T, '— выберется', lx, box.y + 60, T.warn);
   }
 
+  // Карта щёлкается: точка (m, D) ставится под курсор. Справа — окно основного состояния в этой точке.
+  let mapGeo = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (st.sub !== 'map' || !mapGeo) return;
+    const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, b = mapGeo.box;
+    if (x < b.x || x > b.x + b.w || y < b.y || y > b.y + b.h) return;
+    const fx = (x - b.x) / b.w, fy = 1 - (y - b.y) / b.h;
+    st.lm = Math.log10(mapGeo.mR[0]) + fx * Math.log10(mapGeo.mR[1] / mapGeo.mR[0]);
+    st.lD = Math.max(-0.3, Math.min(3, Math.log10(mapGeo.dR[0]) + fy * Math.log10(mapGeo.dR[1] / mapGeo.dR[0])));
+    st.lm = Math.max(-1.3, Math.min(1.3, st.lm));
+    specCache = climbCache = winCache = null; pushControls(); changed();
+  });
+  let winCache = null;
+  function win() { const k = st.lD + ',' + st.lm; if (!winCache || winCache.k !== k) winCache = { k, w: S.groundWindow(D(), m()) }; return winCache.w; }
+  function drawWindow(g, T, box) {
+    const w = win();
+    g.strokeStyle = T.axis; g.lineWidth = 1; g.strokeRect(box.x, box.y, box.w, box.h);
+    label(g, T, 'окно основного состояния', box.x, box.y - 8, T.dim);
+    if (w.E0 === null) { label(g, T, 'уровня нет', box.x + 10, box.y + 24, T.dim); return; }
+    const lo = w.E0 - 0.6, hi = Math.min(w.top + 0.3, Math.max(w.E0 + 3.2, w.gap !== null ? w.E0 + w.gap * 1.25 : 0)), Y = (E) => box.y + box.h - (E - lo) / (hi - lo) * box.h;
+    // окно (E₀, E₀ + m_ph]
+    g.fillStyle = T.accent; g.globalAlpha = 0.15; g.fillRect(box.x, Y(Math.min(hi, w.E0 + 1)), box.w, Y(w.E0) - Y(Math.min(hi, w.E0 + 1))); g.globalAlpha = 1;
+    if (w.top <= hi) { g.setLineDash([4, 3]); g.strokeStyle = T.warn; g.beginPath(); g.moveTo(box.x, Y(w.top)); g.lineTo(box.x + box.w, Y(w.top)); g.stroke(); g.setLineDash([]); label(g, T, 'гребень', box.x + box.w - 56, Y(w.top) + 14, T.warn); }
+    const col = (l, E) => (E === w.E0 ? T.ortho : T.ink);
+    for (const [l, arr, x0] of [[0, w.l0, 0.12], [1, w.l1, 0.58]]) {
+      label(g, T, 'l = ' + l, box.x + box.w * x0, box.y + box.h + 16, T.dim);
+      for (const E of arr) { if (E < lo || E > hi) continue; g.strokeStyle = col(l, E); g.lineWidth = E === w.E0 ? 3 : 2; g.beginPath(); g.moveTo(box.x + box.w * x0, Y(E)); g.lineTo(box.x + box.w * (x0 + 0.3), Y(E)); g.stroke(); }
+    }
+    label(g, T, 'm_ph', box.x + 4, Y(w.E0 + 0.5) + 4, T.accent);
+  }
   function drawMap(g, T, W, H) {
-    const box = { x: 80, y: 30, w: W - 120, h: H - 80 };
+    const box = { x: 80, y: 30, w: W - 360, h: H - 80 };
     const mR = [0.05, 20], dR = [0.5, 2000];
     const { X, Y } = frame(g, T, box, mR, dR, 'масса частицы m (в m_ph), логарифм', 'глубина ямы D (в m_ph)',
       [[0.1, '0,1'], [1, '1'], [10, '10']], [[1, '1'], [10, '10'], [100, '100'], [1000, '1000']], { x: true, y: true });
+    mapGeo = { box, mR, dR };
+    drawWindow(g, T, { x: box.x + box.w + 60, y: box.y + 30, w: 190, h: box.h - 80 });
     const nx = 70, ny = 50;
     if (!mapCache) {
       mapCache = new Uint8Array(nx * ny);
@@ -197,11 +229,15 @@ export function createMatter(ctx) {
         h('p', null, 'В глубокой яме у дна уровни отстоят на $\\hbar \\omega > m_{\\text{ph}}$, и основное состояние заперто. Выше уровни сгущаются, и с некоторой высоты частица снова может излучать и взбираться до гребня. Устойчивому веществу нужен запас — множитель надёжности S у Игана: иначе тепловое возбуждение поднимет частицу туда, откуда она выбирается сама.'),
         h('p', null, 'Множитель $\\kappa(2\\varepsilon^{2} + 1)/3$: медленный свет $(\\varepsilon \\to  m_{\\text{ph}})$ почти не испускается — у него нет фазового объёма; мягкие фотоны уносятся в основном продольной модой, поле которой не слабеет с частотой.')));
     } else {
-      const c = S.classify(D(), m());
-      kids.push(facts([['D', fmt(D(), 3)], ['m', fmt(m(), 3)], ['основное состояние', ['уровня нет', 'излучает', 'устойчиво'][c], ['', 'warn', 'ok'][c]]]),
+      const c = S.classify(D(), m()), w = win();
+      kids.push(facts([['D', fmt(D(), 3)], ['m', fmt(m(), 3)], ['основное состояние', ['уровня нет', 'излучает', 'устойчиво'][c], ['', 'warn', 'ok'][c]],
+        w.E0 !== null ? ['$E_{0}$', fmt(w.E0, 3)] : null, w.E0 !== null ? ['$\\hbar \\omega$ у дна', fmt(S.omegaOsc(D(), m()), 3) + ' $m_{\\text{ph}}$'] : null,
+        w.E0 !== null ? ['ближайший уровень $l = 1$ выше', w.gap === null ? 'нет под гребнем' : '+' + fmt(w.gap, 3) + ' $m_{\\text{ph}}$', w.gap !== null && w.gap <= 1 ? 'warn' : 'ok'] : null,
+        w.E0 !== null ? ['до гребня', fmt(w.toCrest, 3) + ' $m_{\\text{ph}}$', w.toCrest <= 1 ? 'warn' : ''] : null]),
+        h('div', { class: 'presets' }, h('button', { onclick: () => { st.sub = 'levels'; sync(); changed(); } }, 'открыть лестницу этой точки')),
         h('div', { class: 'explain' },
           h('p', null, 'Граница проходит около $\\hbar \\omega = m_{\\text{ph}}$, то есть $D \\approx  3m$: лёгкой частице нужна более глубокая яма. А глубина ямы растёт с размером кристалла (вкладка «заряд и кристалл»): маленькие скопления вещества у Игана неустойчивы, большие кристаллы — устойчивы.'),
-          h('p', null, 'Карта считает только основное состояние и переходы из него $(l = 0 \\to  l = 1)$; точку можно перетащить ползунками и посмотреть лестницу целиком.')));
+          h('p', null, 'Карта считает только основное состояние и переходы из него $(l = 0 \\to  l = 1)$. Щёлкните по карте, чтобы поставить точку; справа — её окно: основное состояние, полоса шириной $m_{\\text{ph}}$ над ним и уровни $l = 1$. Если в полосу попадает уровень или гребень — фотон испустить можно, и основное состояние излучает.')));
     }
     kids.push(h('p', { class: 'model' }, 'Потенциал заряда — Иган, «Riemannian Electromagnetism [Extra]»; кластер — прямая сумма по узлам. Форма ямы $-D\\cdot \\sin(x)/x$ и критерий «зазор $\\le  m_{\\text{ph}}$» — по «Riemannian Quantum Mechanics»; уровни и функции — численное решение радиального уравнения Шрёдингера; скорости переходов — золотое правило с дипольным элементом и плотностью состояний риманова света (модель, относительные единицы).'));
     L.right.replaceChildren(...kids);
