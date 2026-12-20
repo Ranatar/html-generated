@@ -2,6 +2,7 @@
 // источника со световым конусом наблюдателя для своей длины волны. Цветовые следы, двойные изображения,
 // зеркальные полосы ортогональных тел — следствия, а не нарисованные эффекты.
 // Кадр считает рабочий поток (если он недоступен — та же функция на странице).
+import { tn } from '../tex.js';
 import { h, seg, slider, facts, fmt, check, toast } from '../dom.js';
 import { instrument, canvasIn, rafThrottle } from '../layout.js';
 import { themeColors } from '../../render/plane.js';
@@ -201,9 +202,9 @@ export function createSky(ctx) {
     const r = riddle, vEst = transverseSpeedFromTrail(r.now.ang, r.now.vr, r.now.vv);
     const inV = h('input', { type: 'text', placeholder: 'v⊥', style: { width: '90px' } }), inR = h('input', { type: 'text', placeholder: 'r', style: { width: '90px' } });
     const verdict = h('p', { class: 'explain' }), how = h('div', { class: 'explain', hidden: true },
-      h('p', null, `v⊥ = α/(1/v_кр − 1/v_фиол) = ${fmt(r.now.ang, 5)}/(${fmt(1 / r.now.vr, 3)} − ${fmt(1 / r.now.vv, 3)}) = ${fmt(vEst, 3)}.`),
-      h('p', null, `За ${RIDDLE_DT} лет звезда сместилась на угол δ ≈ v⊥·Δt/r, откуда r ≈ v⊥·Δt/δ = ${fmt(vEst, 3)}·${RIDDLE_DT}/${fmt(r.shift, 4)} = ${fmt(vEst * RIDDLE_DT / r.shift, 2)}.`),
-      h('p', null, `Истинные значения: v⊥ = ${fmt(r.src.vt, 3)}, r = ${fmt(r.src.r, 2)} (малые расхождения — от лучевой скорости звезды и малых углов).`));
+      h('p', null, `$v\\perp  = \\alpha/(1/v_{\\text{кр}} - 1/v_{\\text{фиол}}) = ${tn(r.now.ang, 5)}/(${tn(1 / r.now.vr, 3)} - ${tn(1 / r.now.vv, 3)}) = ${tn(vEst, 3)}$.`),
+      h('p', null, `За ${RIDDLE_DT} лет звезда сместилась на угол $\\delta \\approx  v\\perp \\cdot \\Delta t/r$, откуда $r \\approx  v\\perp \\cdot \\Delta t/\\delta = ${tn(vEst, 3)}\\cdot ${RIDDLE_DT}/${tn(r.shift, 4)} = ${tn(vEst * RIDDLE_DT / r.shift, 2)}$.`),
+      h('p', null, `Истинные значения: $v\\perp  = ${tn(r.src.vt, 3)}, r = ${tn(r.src.r, 2)}$ (малые расхождения — от лучевой скорости звезды и малых углов).`));
     const num = (inp) => parseFloat(inp.value.replace(',', '.'));
     const check = () => {
       const v = num(inV), rr = num(inR);
@@ -213,8 +214,8 @@ export function createSky(ctx) {
     };
     return [h('h3', null, 'Загадка'),
       h('p', { class: 'explain' }, 'Обведённая звезда оставила цветовой след; зелёная линия — тот же след через ' + RIDDLE_DT + ' лет. Найдите её поперечную скорость и расстояние.'),
-      facts([['длина следа α', fmt(r.now.ang / DEG, 3) + '°'], ['красный край', 'v = ' + fmt(r.now.vr, 3)], ['фиолетовый край', 'v = ' + fmt(r.now.vv, 3)],
-        ['смещение за ' + RIDDLE_DT + ' лет δ', fmt(r.shift / DEG, 3) + '°']]),
+      facts([['длина следа $\\alpha$', fmt(r.now.ang / DEG, 3) + '°'], ['красный край', '$v =$ ' + fmt(r.now.vr, 3)], ['фиолетовый край', '$v =$ ' + fmt(r.now.vv, 3)],
+        ['смещение за ' + RIDDLE_DT + ' лет $\\delta$', fmt(r.shift / DEG, 3) + '°']]),
       h('div', { class: 'row' }, inV, inR, h('button', { class: 'btn small', onclick: check }, 'проверить')),
       verdict, h('button', { class: 'btn small', onclick: () => { how.hidden = !how.hidden; } }, 'решение'), how,
       h('p', { class: 'model' }, 'Допуск: 6 % для скорости, 10 % для расстояния.')];
@@ -236,7 +237,7 @@ export function createSky(ctx) {
       }
     } else {
       rows.push(['ближайшее расстояние', fmt(src.dist, 2)], ['наше время его жизни', 't₀ = ' + fmt(src.t0, 2)],
-        ['тёмный центр: не доходят v <', fmt(src.dist / Math.abs(src.t0), 3)]);
+        ['тёмный центр: не доходят $v <$', fmt(src.dist / Math.abs(src.t0), 3)]);
     }
     kids.push(facts(rows));
     for (const [k, t] of th.entries()) {
@@ -249,7 +250,7 @@ export function createSky(ctx) {
     if (src.kind === 'rev') kids.push(h('p', { class: 'explain' }, 'Стрела времени этой звезды противоположна нашей: свет она испускает в своё будущее — в наше прошлое. Поэтому с нами её связывают события на нашем будущем конусе. По нашей стреле не она светит нам, а наш приёмник испускает свет, который она поглотит: на подсвеченном небе она видна провалом в том цвете, который отдаёт приёмник.'),
       h('p', { class: 'explain' }, 'Её цветовой след показывает не прошлое, а будущее: красный (медленный) конец — место, где звезда будет позже всего, и след вытянут вперёд по её движению. У Игана на этом построена связь с будущим: камеры, глядящие на обращённые звёзды, принимают свет из будущего.'));
     if (src.kind === 'body') kids.push(h('p', { class: 'explain' }, 'Его мировая линия перпендикулярна нашей оси времени: вся его история уместилась в одно наше мгновение t₀. До нас доходят только цвета, достаточно быстрые, чтобы покрыть расстояние за |t₀|; медленные застревают — отсюда тёмная середина. Справа и слева от неё изображения зеркальны.'));
-    else if (st.a === 0) kids.push(h('p', { class: 'explain' }, 'Угол между красным и фиолетовым концами α ≈ v⊥·(1/v_кр − 1/v_фиол) — от расстояния не зависит. Так в ортогональном мире меряют скорости звёзд, не зная расстояний.'));
+    else if (st.a === 0) kids.push(h('p', { class: 'explain' }, 'Угол между красным и фиолетовым концами $\\alpha \\approx  v\\perp \\cdot (1/v_{\\text{кр}} - 1/v_{\\text{фиол}})$ — от расстояния не зависит. Так в ортогональном мире меряют скорости звёзд, не зная расстояний.'));
     return kids;
   }
 
@@ -284,7 +285,7 @@ export function createSky(ctx) {
         ['источников с двумя изображениями', String(S.doubles)],
         S.reversed ? ['изображений обращённых', String(S.reversed)] : null,
         ['скорость наблюдателя', fmt(Math.tan(st.a * DEG), 3), 'ortho'],
-        ['красный край', 'v = ' + fmt(S.vRed, 3)], ['фиолетовый край', 'v = ' + fmt(S.vViolet, 3)],
+        ['красный край', '$v =$ ' + fmt(S.vRed, 3)], ['фиолетовый край', '$v =$ ' + fmt(S.vViolet, 3)],
         ['счёт', workerFailed ? 'на странице' : 'в рабочем потоке']])];
     if (riddle) kids.push(...riddlePanel());
     else if (picked) kids.push(...srcPassport(picked));
@@ -293,7 +294,7 @@ export function createSky(ctx) {
         : 'Каждая звезда — не точка, а короткий спектр: красный конец там, где звезда была давно, фиолетовый — где недавно.'),
       st.rv ? h('p', null, 'Тёмные провалы на подсвеченном небе — обращённые звёзды: их стрела времени противоположна нашей, и связь с ними идёт через наше будущее. Цвет провала — дополнительный к тому, что они поглощают.') : null,
       st.hb ? h('p', null, 'Яркие зеркальные полосы — ортогональные тела. У Игана это Hurtlers: камни, летящие относительно нас с бесконечной скоростью.') : null,
-      h('p', { class: 'model' }, 'Модель яркости: спектр излучения sin²2φ × якобиан ds/dT (сколько собственного времени источника приходит в единицу нашего: приближающиеся ярче, на слиянии изображений — каустика) / r². Положения, цвета и число изображений — расчёт.')));
+      h('p', { class: 'model' }, 'Модель яркости: спектр излучения $\\sin ^{2}2\\varphi \\times$ якобиан $ds/dT$ (сколько собственного времени источника приходит в единицу нашего: приближающиеся ярче, на слиянии изображений — каустика) / r². Положения, цвета и число изображений — расчёт.')));
     L.right.replaceChildren(...kids);
   }
 

@@ -21,14 +21,14 @@ export function createLight(ctx) {
   const over = new Map(); // подмена контекста на время SVG-экспорта
 
   const subSeg = seg([['ray', 'луч'], ['packet', 'пакет'], ['doppler', 'доплер']], st.sub, (v) => { st.sub = v; changed(); });
-  const phSl = slider({ label: 'Угол луча φ на окружности', min: 0.5, max: 89.5, step: 0.1, value: st.ph, show: (v) => fmt(v, 1) + '°', onInput: (v) => { st.ph = v; changed(); } });
+  const phSl = slider({ label: 'Угол луча $\\varphi$ на окружности', min: 0.5, max: 89.5, step: 0.1, value: st.ph, show: (v) => fmt(v, 1) + '°', onInput: (v) => { st.ph = v; changed(); } });
   const wSl = slider({ label: 'Ширина видимой полосы ±', min: 2, max: 30, step: 0.5, value: st.w, show: (v) => fmt(v, 1) + '°', onInput: (v) => { st.w = v; changed(); },
     hint: 'Видимый свет — дуга вокруг синего (45°, скорость 1). По умолчанию ±10°: красный v ≈ 0,70, фиолетовый v ≈ 1,43.' });
   const aSl = slider({ label: 'Наблюдатель: угол мировой линии', min: -120, max: 120, step: 0.5, value: st.a, show: (v) => fmt(v, 1) + '°', onInput: (v) => { st.a = v; changed(); } });
   const spSl = slider({ label: 'Пакет: ширина спектра', min: 0.2, max: 3, step: 0.05, value: st.sp, show: (v) => '×' + fmt(v, 2), onInput: (v) => { st.sp = v; changed(); } });
   L.left.append(
     h('h2', null, 'Свет без единой скорости'),
-    h('p', { class: 'lede' }, 'Плоская волна этого мира задаётся точкой на окружности κ² + ν² = 1: κ — пространственная частота, ν — временна́я. Скорость пакета — тангенс угла точки: v = κ/ν. Свет идёт вдоль своего волнового вектора, как тело вдоль мировой линии.'),
+    h('p', { class: 'lede' }, 'Плоская волна этого мира задаётся точкой на окружности $\\kappa^{2} + \\nu^{2} = 1$: $\\kappa$ — пространственная частота, $\\nu$ — временна́я. Скорость пакета — тангенс угла точки: $v = \\kappa/\\nu$. Свет идёт вдоль своего волнового вектора, как тело вдоль мировой линии.'),
     subSeg, phSl, wSl, aSl, spSl,
   );
 
@@ -195,10 +195,10 @@ export function createLight(ctx) {
     const vis = isVisible(phi, b);
     const kids = [h('h2', null, 'Паспорт луча'),
       facts([
-        ['угол φ', deg(phi)],
-        ['скорость пакета v = tg φ', fmt(r.v, 3), 'ortho'],
-        ['длина волны λ = 1/κ', fmt(r.lambda, 3)],
-        ['период 1/ν', fmt(r.period, 3)],
+        ['угол $\\varphi$', deg(phi)],
+        ['скорость пакета $v = \\operatorname{tg} \\varphi$', fmt(r.v, 3), 'ortho'],
+        ['длина волны $\\lambda = 1/\\kappa$', fmt(r.lambda, 3)],
+        ['период $1/\\nu$', fmt(r.period, 3)],
         ['энергия (доля массы фотона)', fmt(r.E, 3)],
         ['цвет', vis ? h('span', { style: { color: cssOfNm(nmOfPhi(phi, b)) } }, '■ ' + fmt(nmOfPhi(phi, b), 0) + ' нм нашей шкалы') : (phi < b.red ? 'инфракрасный (медленнее красного)' : 'ультрафиолет (быстрее фиолетового)')],
       ])];
@@ -212,7 +212,7 @@ export function createLight(ctx) {
         h('p', { class: 'explain' }, 'Смена отсчёта поворачивает волновой вектор: точка едет по той же окружности. Поэтому доплер меняет у света сразу и цвет, и скорость. Догоняющий наблюдатель видит свет медленнее и краснее, встречный — быстрее и синее.'));
     }
     if (st.sub === 'packet') kids.push(h('p', { class: 'explain' }, 'Пакет из 61 плоской волны. Каждая доля спектра идёт со своей скоростью: красная медленнее, фиолетовая быстрее, и пакет расплывается веером. В евклидовом пространстве-времени расплывание пакета — то же, что дифракция пучка: пакет — это луч в плоскости (t, x), и чем уже его спектр, тем дольше он держится узким. Гребни внутри бегут назад, навстречу пакету: фазовая скорость противоположна групповой. Прошлое (t < 0) притемнено.'));
-    else kids.push(h('p', { class: 'explain' }, 'Гребни волны в плоскости (t, x) перпендикулярны мировой линии пакета: в евклидовой геометрии волновой вектор и направление распространения — одна прямая. Сами гребни смещаются назад, со скоростью ν/κ = 1/v.'));
+    else kids.push(h('p', { class: 'explain' }, 'Гребни волны в плоскости (t, x) перпендикулярны мировой линии пакета: в евклидовой геометрии волновой вектор и направление распространения — одна прямая. Сами гребни смещаются назад, со скоростью $\\nu/\\kappa = 1/v$.'));
     // таблица цветов
     const tbl = h('table', { class: 'compare' }, h('tr', null, h('th', null, 'цвет'), h('th', null, 'φ'), h('th', null, 'v'), h('th', null, 'λ')));
     for (const nm of [700, 620, 580, 530, 470, 420, 400]) {
@@ -220,7 +220,7 @@ export function createLight(ctx) {
       tbl.append(h('tr', null, h('td', { style: { color: cssOfNm(nm) } }, '■ ' + nm), h('td', null, deg(p)), h('td', null, fmt(rr.v, 3)), h('td', null, fmt(rr.lambda, 3))));
     }
     kids.push(h('h3', null, 'Пределы окружности'), h('table', { class: 'compare' },
-      h('tr', null, h('th', null, ''), h('th', null, 'φ → 0°'), h('th', null, 'φ = 45°'), h('th', null, 'φ → 90°')),
+      h('tr', null, h('th', null, ''), h('th', null, '$\\varphi \\to  0^\\circ$'), h('th', null, '$\\varphi = 45^\\circ$'), h('th', null, '$\\varphi \\to  90^\\circ$')),
       h('tr', null, h('th', null, 'скорость'), h('td', null, '0'), h('td', null, '1'), h('td', null, '∞')),
       h('tr', null, h('th', null, 'длина волны'), h('td', null, '∞'), h('td', null, '√2'), h('td', null, '1 (наименьшая)')),
       h('tr', null, h('th', null, 'временна́я частота'), h('td', null, '1 (наибольшая)'), h('td', null, '1/√2'), h('td', null, '0')),

@@ -1,4 +1,5 @@
 // «Космос»: однородный мир Игана — форма четырёхмерия, выбор оси времени, пыль и Большой взрыв.
+import { fx, tn } from '../tex.js';
 import { h, seg, slider, facts, fmt } from '../dom.js';
 import { instrument, canvasIn, rafThrottle } from '../layout.js';
 import { themeColors } from '../../render/plane.js';
@@ -8,7 +9,7 @@ import * as C from '../../core/cosmos.js';
 import { merge } from '../state.js';
 
 const DEF = { sub: 'shape', k: 1, mu: 0.3, lam: 0.25, rh: 0, pole: 0, d0: 0.5, when: 0.15 };
-const SUBS = ['shape', 'dust', 'growth', 'tides'];
+const SUBS = ['shape', 'dust', 'growth', 'sheets', 'tides'];
 const SHAPE = { S4: 'четырёхсфера S⁴', R4: 'плоское четырёхмерие R⁴', H4: 'гиперболическое четырёхмерие H⁴' };
 
 export function createCosmos(ctx) {
@@ -19,31 +20,32 @@ export function createCosmos(ctx) {
   const redraw = rafThrottle(() => { draw(); passport(); });
   const changed = () => { redraw(); ctx.onState(); };
 
-  const subSeg = seg([['shape', 'форма и ось времени'], ['dust', 'пыль и Большой взрыв'], ['growth', 'рост комков'], ['tides', 'приливы и полюса']], st.sub, (v) => { st.sub = v; sync(); changed(); });
-  const kSeg = seg([['1', 'k = +1'], ['0', 'k = 0'], ['-1', 'k = −1']], String(st.k), (v) => { st.k = Number(v); changed(); });
+  const subSeg = seg([['shape', 'форма и ось времени'], ['dust', 'пыль и Большой взрыв'], ['growth', 'рост комков'], ['sheets', 'нелинейные комки'], ['tides', 'приливы и полюса']], st.sub, (v) => { st.sub = v; sync(); changed(); });
+  const kSeg = seg([['1', '$k = +1$'], ['0', '$k = 0$'], ['-1', '$k = -1$']], String(st.k), (v) => { st.k = Number(v); changed(); });
   const sl = {
-    lam: slider({ label: 'Космологическая постоянная λ = Λ/3', min: -0.5, max: 1, step: 0.005, value: st.lam, show: (v) => fmt(v, 3), onInput: (v) => { st.lam = v; changed(); } }),
-    rh: slider({ label: 'Изотропное вещество (8π/3)ρ_h', min: 0, max: 1, step: 0.005, value: st.rh, show: (v) => fmt(v, 3), onInput: (v) => { st.rh = v; changed(); } }),
-    mu: slider({ label: 'Выстроенная пыль μ = (4π/3)ρ₀', min: 0, max: 1.5, step: 0.005, value: st.mu, show: (v) => fmt(v, 3), onInput: (v) => { st.mu = v; changed(); } }),
-    d0: slider({ label: 'Начальный контраст комка δ₀ (линейно при a = 1)', min: 0.02, max: 3, step: 0.01, value: st.d0, show: (v) => fmt(v, 2), onInput: (v) => { st.d0 = v; changed(); } }),
+    lam: slider({ label: 'Космологическая постоянная $\\lambda = \\Lambda/3$', min: -0.5, max: 1, step: 0.005, value: st.lam, show: (v) => fmt(v, 3), onInput: (v) => { st.lam = v; changed(); } }),
+    rh: slider({ label: 'Изотропное вещество $(8\\pi/3)\\rho_{h}$', min: 0, max: 1, step: 0.005, value: st.rh, show: (v) => fmt(v, 3), onInput: (v) => { st.rh = v; changed(); } }),
+    mu: slider({ label: 'Выстроенная пыль $\\mu = (4\\pi/3)\\rho_{0}$', min: 0, max: 1.5, step: 0.005, value: st.mu, show: (v) => fmt(v, 3), onInput: (v) => { st.mu = v; changed(); } }),
+    d0: slider({ label: 'Начальный контраст комка $\\delta_{0}$ (линейно при $a = 1$)', min: 0.02, max: 3, step: 0.01, value: st.d0, show: (v) => fmt(v, 2), onInput: (v) => { st.d0 = v; changed(); } }),
     when: slider({ label: 'Момент истории (доля пути)', min: 0.02, max: 0.98, step: 0.01, value: st.when, show: (v) => fmt(v * 100, 0) + ' %', onInput: (v) => { st.when = v; changed(); } }),
     pole: slider({ label: 'Где выбран «полюс» — ось времени', min: -90, max: 90, step: 1, value: st.pole, show: (v) => fmt(v, 0) + '°', onInput: (v) => { st.pole = v; changed(); } }),
   };
   const presetBox = h('div', { class: 'presets' });
   const PRE = [
     ['Четырёхсфера', { sub: 'shape', lam: 0.25, rh: 0 }],
-    ['Вещество гасит λ: плоско', { sub: 'shape', lam: 0.25, rh: 0.25 }],
+    ['Вещество гасит $\\lambda$: плоско', { sub: 'shape', lam: 0.25, rh: 0.25 }],
     ['Гиперболический мир', { sub: 'shape', lam: 0, rh: 0.2 }],
     ['Пыль: взрыв и сжатие', { sub: 'dust', k: 1, mu: 0.3, lam: 0.25 }],
-    ['Пыль без λ: вечный разлёт', { sub: 'dust', k: 1, mu: 0.3, lam: 0 }],
+    ['Пыль без $\\lambda$: вечный разлёт', { sub: 'dust', k: 1, mu: 0.3, lam: 0 }],
     ['Комки в мире с пылью', { sub: 'growth', k: 1, mu: 0.3, lam: 0.25, d0: 0.5 }],
-    ['Приливы: пыль и λ', { sub: 'tides', k: 1, mu: 0.3, lam: 0.25, when: 0.15 }],
+    ['Нелинейные комки', { sub: 'sheets', k: 1, mu: 0.3, lam: 0.25, d0: 0.6, when: 0.8 }],
+    ['Приливы: пыль и $\\lambda$', { sub: 'tides', k: 1, mu: 0.3, lam: 0.25, when: 0.15 }],
     ['Приливы в четырёхсфере', { sub: 'tides', k: 1, mu: 0, lam: 0.25, when: 0.5 }],
   ];
   for (const [t, p] of PRE) presetBox.append(h('button', { onclick: () => { st = { ...st, ...p }; pushControls(); sync(); changed(); } }, t));
   L.left.append(
     h('h2', null, 'Космос'),
-    h('p', { class: 'lede' }, 'Однородный мир: ds² = dτ² + a(τ)²·dΣ². У Игана уравнение Фридмана то же, что у нас, но знаки при кривизне k и при Λ обратные: a′² = k + (8π/3)ρa² − (Λ/3)a².'),
+    h('p', { class: 'lede' }, 'Однородный мир: $ds^{2} = d\\tau^{2} + a(\\tau)^{2}\\cdot d\\Sigma^{2}$. У Игана уравнение Фридмана то же, что у нас, но знаки при кривизне k и при $\\Lambda$ обратные: $a\'^{2} = k + (8\\pi/3)\\rho a^{2} - (\\Lambda/3)a^{2}$.'),
     subSeg, presetBox, kSeg, sl.lam, sl.rh, sl.mu, sl.d0, sl.when, sl.pole,
   );
   function pushControls() { subSeg.set(st.sub); kSeg.set(String(st.k)); for (const k of Object.keys(sl)) sl[k].set(st[k]); }
@@ -55,7 +57,8 @@ export function createCosmos(ctx) {
     subSeg.set(st.sub);
     const shape = st.sub === 'shape';
     kSeg.hidden = shape; sl.mu.hidden = shape; sl.rh.hidden = !shape; sl.pole.hidden = !shape;
-    sl.d0.hidden = st.sub !== 'growth'; sl.when.hidden = st.sub !== 'tides';
+    sl.d0.hidden = st.sub !== 'growth' && st.sub !== 'sheets'; sl.when.hidden = st.sub !== 'tides' && st.sub !== 'sheets';
+    if (st.sub === 'sheets') { L.note.textContent = 'Одномерная модель: тысяча плоских слоёв пыли («листов»). Вверху — фазовая картина (положение x и скорость) в выбранный момент, внизу — плотность. Слева — у них, справа — у нас при тех же числах. Пересечения листов учтены точно: видно, как комки складываются в «блины» и многопотоковые области.'; return; }
     if (st.sub === 'growth') { L.note.textContent = 'Вверху — линейный рост малого контраста плотности δ (логарифмически) на фоне a(τ): золото — у них, серебро — у нас. Внизу — сферический комок с начальным контрастом δ₀: его радиус R(τ) (сплошная) и размер мира a(τ) (пунктир). Комок схлопывается раньше мира — так рождается структура.'; return; }
     if (st.sub === 'tides') { L.note.textContent = 'Приливная кривизна K для частицы, летящей под углом θ к пыли: K > 0 — соседи сближаются (фокусировка), K < 0 — расходятся. Слева — K(θ) в выбранный момент, справа — K для покоящихся (θ = 0) и бесконечно быстрых (θ = 90°) частиц по всей истории мира у них.'; return; }
     L.note.textContent = shape
@@ -71,6 +74,7 @@ export function createCosmos(ctx) {
     if (isSphere) { drawSphere(g, T, W, H, p); return; }
     if (st.sub === 'growth') { if (needDust()) { label(g, T, 'Для комков нужна пыль: поставьте μ > 0.', 30, 40, T.warn); return; } drawGrowth(g, T, W, H, p); return; }
     if (st.sub === 'tides') { drawTides(g, T, W, H, p); return; }
+    if (st.sub === 'sheets') { if (!(st.mu > 0)) { label(g, T, 'Для комков нужна пыль: поставьте μ > 0.', 30, 40, T.warn); return; } drawSheets(g, T, W, H, p); return; }
     const ho = C.history(1, p, { tauMax: 14, aCap: 6 }), hu = C.history(-1, p, { tauMax: 14, aCap: 6 });
     let tmax = 0; for (const q of ho.pts) tmax = Math.max(tmax, q[0]);
     tmax = Math.min(14, Math.max(4, tmax * 1.08));
@@ -159,6 +163,34 @@ export function createCosmos(ctx) {
     for (const [t, col] of [[th.o.tLump, T.ortho], [th.u.tLump, T.ours]]) if (isFinite(t) && t <= tmax) { g.fillStyle = col; g.beginPath(); g.arc(fr.X(t), fr.Y(0), 5, 0, 2 * Math.PI); g.fill(); }
   }
 
+  let sheetCache = null;
+  function getSheets(p) {
+    const key = [p.k, p.mu, p.lam, st.d0].join();
+    if (!sheetCache || sheetCache.key !== key) sheetCache = { key, o: C.sheets(1, p, { n: 1000, amp: st.d0 }), u: C.sheets(-1, p, { n: 1000, amp: st.d0 }) };
+    return sheetCache;
+  }
+  const pickSnap = (arr) => arr[Math.min(arr.length - 1, Math.floor(st.when * arr.length))];
+  function drawSheets(g, T, W, H, p) {
+    const S = getSheets(p);
+    const cols = [[S.o, T.ortho, 'у них'], [S.u, T.ours, 'у нас']];
+    const pw = (W - 130) / 2;
+    cols.forEach(([arr, col, name], c) => {
+      if (!arr.length) return;
+      const sn = pickSnap(arr), x0 = 60 + c * (pw + 50);
+      let vm = 1e-6; for (const v of sn.v) vm = Math.max(vm, Math.abs(v));
+      const top = { x: x0, y: 40, w: pw, h: (H - 120) * 0.55 };
+      const fr = frame(g, T, top, [0, 1], [-vm * 1.1, vm * 1.1], 'x (сопутствующее)', name + ': τ = ' + fmt(sn.tau, 2) + ', a = ' + fmt(sn.a, 2), [[0, '0'], [1, '1']], [[0, '0']]);
+      g.fillStyle = col; for (let i = 0; i < sn.x.length; i++) g.fillRect(fr.X(sn.x[i]) - 1, fr.Y(sn.v[i]) - 1, 2, 2);
+      const bot = { x: x0, y: top.y + top.h + 46, w: pw, h: (H - 120) * 0.35 };
+      const nb = 100, hist = new Float64Array(nb); for (const q of sn.x) hist[Math.min(nb - 1, Math.floor(q * nb))]++;
+      let hm = 1; for (const q of hist) hm = Math.max(hm, q / (sn.x.length / nb));
+      const fb = frame(g, T, bot, [0, 1], [0, hm * 1.05], '', 'плотность / средняя', [], [[0, '0'], [1, '1'], [hm, fmt(hm, 1)]]);
+      g.fillStyle = col; g.globalAlpha = 0.7;
+      for (let i = 0; i < nb; i++) { const v = hist[i] / (sn.x.length / nb); g.fillRect(fb.X(i / nb), fb.Y(v), bot.w / nb, fb.Y(0) - fb.Y(v)); }
+      g.globalAlpha = 1;
+    });
+  }
+
   function tideSeries(p) {
     const h = C.history(1, p, { tauMax: 14, aCap: 6 }), out = [];
     for (const [t, a] of h.pts) if (a > 0.15) { const k = C.tides(p, a); out.push([t, k.Kt, k.Ks, a]); }
@@ -198,35 +230,51 @@ export function createCosmos(ctx) {
     const endTxt = (e) => ({ crunch: 'сжимается обратно в точку', open: 'расширяется без предела', time: 'не кончается за 40 единиц τ', none: 'не существует при таких числах' }[e]);
     if (st.sub === 'shape') {
       const sh = C.vacuumShape(p), R = C.sphereRadius(p);
-      kids.push(facts([['8π/3·ρ_h − λ', fmt(st.rh - st.lam, 3)], ['форма четырёхмерия', SHAPE[sh], 'ortho'],
+      kids.push(facts([['$8\\pi/3\\cdot \\rho_{h} - \\lambda$', fmt(st.rh - st.lam, 3)], ['форма четырёхмерия', SHAPE[sh], 'ortho'],
         sh === 'S4' ? ['радиус R', fmt(R, 3)] : null, sh === 'S4' ? ['от полюса до полюса', 'πR = ' + fmt(Math.PI * R, 3)] : null,
         ['наш мир при тех же числах', endTxt(hu.end) + (hu.bounce ? ' (после отскока)' : '')]]),
-      h('div', { class: 'formula' }, 'a′² = 1 − K²a²,  K² = λ − (8π/3)ρ_h\nS⁴: a = R·sin(τ/R)   R⁴: a = τ   H⁴: a = R·sh(τ/R)'),
+      fx(String.raw`a'^2 = 1 - K^2a^2,\qquad K^2 = \lambda - \tfrac{8\pi}{3}\rho_h`, String.raw`S^4:\ a = R\sin\tfrac{\tau}{R}\qquad R^4:\ a = \tau\qquad H^4:\ a = R\operatorname{sh}\tfrac{\tau}{R}`),
       h('div', { class: 'explain' },
         h('p', null, 'Если мировые линии вещества смотрят во все стороны (вещество с высокой энтропией), оно не выделяет никакого направления, а его плотность постоянна — оно действует как космологическая постоянная с обратным знаком. Тогда весь мир — однородное четырёхмерие: сфера, плоскость или гиперболическое пространство.'),
-        h('p', null, 'Точка a = 0 — не событие творения, а полюс системы координат: так сходятся к полюсу круги широты. Поверните ось ползунком — «начало времени» переедет в другую точку, а мир останется тем же. Иган поэтому пишет, что Большого взрыва, вероятно, нет.'),
+        h('p', null, 'Точка $a = 0$ — не событие творения, а полюс системы координат: так сходятся к полюсу круги широты. Поверните ось ползунком — «начало времени» переедет в другую точку, а мир останется тем же. Иган поэтому пишет, что Большого взрыва, вероятно, нет.'),
         sh === 'S4' ? h('p', null, 'Четырёхсфера получается только при достаточно большой положительной Λ (у Игана это большая отрицательная энергия вакуума). Мир конечен во всех четырёх направлениях: у него нет ни края, ни первого мгновения.') : null));
     } else if (st.sub === 'growth') {
-      if (needDust()) kids.push(h('p', null, 'Для комков нужна пыль: поставьте μ > 0.'));
+      if (needDust()) kids.push(h('p', null, 'Для комков нужна пыль: поставьте $\\mu > 0$.'));
       else {
         const th = { o: C.topHat(1, p, st.d0 * 0.02), u: C.topHat(-1, p, st.d0 * 0.02) };
         const tt = (x) => (isFinite(x) ? fmt(x, 3) : 'не сжимается');
-        kids.push(facts([['комок у них схлопывается при τ', tt(th.o.tLump), 'ortho'], ['мир у них сжимается при τ', tt(th.o.tBg)],
+        kids.push(facts([['комок у них схлопывается при $\\tau$', tt(th.o.tLump), 'ortho'], ['мир у них сжимается при $\\tau$', tt(th.o.tBg)],
           ['комок у нас', tt(th.u.tLump)], ['мир у нас', tt(th.u.tBg)]]),
-        h('div', { class: 'formula' }, 'δ″ + 2(a′/a)δ′ − 4πρ·δ = 0,  4πρ = 3μ/a³\nкомок: R″ = −μ(1+δᵢ)/R² − λR  (у нас + λR)'),
+        fx(String.raw`\delta'' + 2\frac{a'}{a}\delta' - 4\pi\rho\,\delta = 0,\qquad 4\pi\rho = \frac{3\mu}{a^3}`, String.raw`\text{комок: } R'' = -\frac{\mu(1+\delta_i)}{R^2} - \lambda R\quad(\text{у нас } +\lambda R)`),
         h('div', { class: 'explain' },
-          h('p', null, 'В медленном пределе тяготение у Игана ньютоново, поэтому уравнение роста малых комков то же, что у нас. Разница — в фоне: у них λ при положительном знаке тормозит расширение, у нас ускоряет. Где у нас Λ замораживает рост структур, у них мир с пылью сам поворачивает к сжатию, и комки продолжают расти до конца.'),
+          h('p', null, 'В медленном пределе тяготение у Игана ньютоново, поэтому уравнение роста малых комков то же, что у нас. Разница — в фоне: у них $\\lambda$ при положительном знаке тормозит расширение, у нас ускоряет. Где у нас $\\Lambda$ замораживает рост структур, у них мир с пылью сам поворачивает к сжатию, и комки продолжают расти до конца.'),
           h('p', null, 'Сферический комок живёт как отдельный маленький мир с той же начальной скоростью расширения, но с большей плотностью. Он раньше доходит до наибольшего размера и раньше схлопывается — это и есть рождение структуры. Схлопывание здесь условно: в настоящем веществе комок остановится, превратив падение в движение частиц.')));
+      }
+    } else if (st.sub === 'sheets') {
+      if (!(st.mu > 0)) kids.push(h('p', null, 'Для комков нужна пыль: поставьте $\\mu > 0$.'));
+      else {
+        const S = getSheets(p), so = S.o.length ? pickSnap(S.o) : null, su = S.u.length ? pickSnap(S.u) : null;
+        const maxDens = (sn) => { if (!sn) return 0; const nb = 100, hh = new Float64Array(nb); for (const q of sn.x) hh[Math.min(nb - 1, Math.floor(q * nb))]++; let m = 0; for (const q of hh) m = Math.max(m, q / (sn.x.length / nb)); return m; };
+        const streams = (sn) => { if (!sn) return 0; // наибольшее число потоков в одной точке: сколько раз листы обгоняют друг друга
+          const nb = 200, cnt = new Int32Array(nb); const order = Array.from(sn.x.keys());
+          for (let i = 1; i < sn.x.length; i++) { const a = sn.x[order[i - 1]], b = sn.x[order[i]]; if (Math.abs(b - a) > 0.5) continue; const lo = Math.min(a, b), hi = Math.max(a, b); for (let k = Math.floor(lo * nb); k <= Math.floor(hi * nb) && k < nb; k++) cnt[k]++; }
+          let m = 0; for (const c of cnt) m = Math.max(m, c); return m; };
+        kids.push(facts([['у них: момент', so ? '$\\tau =$ ' + fmt(so.tau, 3) + ', $a =$ ' + fmt(so.a, 3) : '—', 'ortho'], ['у них: наибольшая плотность', fmt(maxDens(so), 2) + ' средней'], ['у них: потоков в точке', String(streams(so))],
+          ['у нас: момент', su ? '$\\tau =$ ' + fmt(su.tau, 3) + ', $a =$ ' + fmt(su.a, 3) : '—'], ['у нас: наибольшая плотность', fmt(maxDens(su), 2) + ' средней'], ['у нас: потоков в точке', String(streams(su))]]),
+        fx(String.raw`x'' + 2\frac{a'}{a}x' = \frac{3\mu}{a^3}\,(x - x_{\text{ранг}})`, String.raw`\text{линейно: } \psi = x - q,\quad \psi'' + 2\frac{a'}{a}\psi' = 4\pi\rho\,\psi`),
+        h('div', { class: 'explain' },
+          h('p', null, 'В одном измерении тяготение плоского слоя не зависит от расстояния, и движение листов решается точно: сила на лист пропорциональна тому, насколько он обогнал своё место в равномерной раскладке. Пока листы не пересекаются, это линейная теория (вкладка «рост комков»); после пересечения появляются многопотоковые области — одномерные «блины» Зельдовича.'),
+          h('p', null, 'У них мир с пылью и $\\lambda > 0$ сам поворачивает к сжатию, и комки продолжают сгущаться до конца, пока всё не сойдётся в особенность. У нас $\\lambda$ разгоняет расширение и замораживает картину. Двигайте «момент истории» — это одна и та же доля пути в обоих мирах.')));
       }
     } else if (st.sub === 'tides') {
       const { out } = tideSeries(p);
       if (out.length) {
         const pick = out[Math.min(out.length - 1, Math.floor(st.when * out.length))], t = { Kt: pick[1], Ks: pick[2] };
         const R = C.sphereRadius(p), pure = !(st.mu > 0) && C.vacuumShape(p) === 'S4';
-        kids.push(facts([['момент', 'τ = ' + fmt(pick[0], 3) + ', a = ' + fmt(pick[3], 3)], ['K для покоящихся (с пылью)', fmt(t.Kt, 4), 'ortho'], ['K для бесконечно быстрых', fmt(t.Ks, 4), 'ok'],
+        kids.push(facts([['момент', '$\\tau =$ ' + fmt(pick[0], 3) + ', $a =$ ' + fmt(pick[3], 3)], ['K для покоящихся (с пылью)', fmt(t.Kt, 4), 'ortho'], ['K для бесконечно быстрых', fmt(t.Ks, 4), 'ok'],
           t.Kt * t.Ks < 0 ? ['без прилива летит частица со скоростью', fmt(Math.sqrt(-t.Kt / t.Ks), 3)] : null,
           pure ? ['параллельный поток сходится в точку через', 'πR/2 = ' + fmt(Math.PI * R / 2, 3)] : null]),
-        h('div', { class: 'formula' }, 'J″ = −K(θ)·J,  K(θ) = cos²θ·K_вр + sin²θ·K_пр\nK_вр = −a″/a = μ/a³ + λ\nK_пр = (k − a′²)/a² = λ − 2μ/a³'),
+        fx(String.raw`J'' = -K(\theta)\,J,\qquad K(\theta) = \cos^2\theta\,K_{\text{вр}} + \sin^2\theta\,K_{\text{пр}}`, String.raw`K_{\text{вр}} = -\frac{a''}{a} = \frac{\mu}{a^3} + \lambda`, String.raw`K_{\text{пр}} = \frac{k - a'^2}{a^2} = \lambda - \frac{2\mu}{a^3}`),
         h('div', { class: 'explain' },
           h('p', null, 'Иган описывает это так: в мире с пылью и космологической постоянной кривизна положительна в направлении времени и отрицательна в трёх других. Свободно падающие частицы, летящие вместе с пылью, сжимаются, а летящие с бесконечной скоростью относительно неё — расходятся. Между ними есть скорость, при которой прилива нет.'),
           h('p', null, pure ? 'В пустой четырёхсфере кривизна одна во всех плоскостях. Любой параллельный поток частиц сходится в точку через четверть большого круга, а все пути, вышедшие из полюса, снова встречаются на противоположном. Так выглядит судьба вещества у полюсов: оно не исчезает в особенности, а фокусируется и проходит само сквозь себя.'
@@ -236,13 +284,13 @@ export function createCosmos(ctx) {
       const A = C.aMax(1, p), life = C.lifetime(1, p), Au = C.aMax(-1, p);
       kids.push(facts([['наибольший размер у них', isFinite(A) ? fmt(A, 4) : '∞', 'ortho'], ['время жизни у них', isFinite(life) ? fmt(life, 4) : '∞', 'ortho'],
         ['у них', endTxt(ho.end)], ['у нас', endTxt(hu.end) + (hu.bounce ? ' (после отскока)' : '')], ['наибольший размер у нас', isFinite(Au) ? fmt(Au, 4) : '∞']]),
-      h('div', { class: 'formula' }, 'у них: a′² = k + 2μ/a − λa²\nу нас: ȧ² = −k + 2μ/a + λa²\nу a → 0: a ∝ τ^{2/3} — особенность'),
+      fx(String.raw`\text{у них: } a'^2 = k + \frac{2\mu}{a} - \lambda a^2`, String.raw`\text{у нас: } \dot a^2 = -k + \frac{2\mu}{a} + \lambda a^2`, String.raw`a \to 0:\ a \propto \tau^{2/3}\ \text{— особенность}`),
       h('div', { class: 'explain' },
-        h('p', null, 'Пыль — вещество с низкой энтропией: все её мировые линии смотрят примерно в одну сторону. Её плотность растёт как 1/a³, и у a = 0 она бесконечна. Это настоящий Большой взрыв: здесь отказывает сама теория.'),
-        h('p', null, 'Иган считает такую картину возможной, но «искусственной и надуманной»: мировые линии всего вещества должны быть выстроены. При λ > 0 и k = 1 мир с пылью конечен во времени: взрыв, наибольший размер, сжатие. В нашем мире те же числа дают другой ход — сравните серебро.'),
+        h('p', null, 'Пыль — вещество с низкой энтропией: все её мировые линии смотрят примерно в одну сторону. Её плотность растёт как $1/a^{3}$, и у $a = 0$ она бесконечна. Это настоящий Большой взрыв: здесь отказывает сама теория.'),
+        h('p', null, 'Иган считает такую картину возможной, но «искусственной и надуманной»: мировые линии всего вещества должны быть выстроены. При $\\lambda > 0$ и $k = 1$ мир с пылью конечен во времени: взрыв, наибольший размер, сжатие. В нашем мире те же числа дают другой ход — сравните серебро.'),
         h('p', null, 'Отсюда связь со стрелой времени: в конечном мире энтропия не может расти «вечно». Если у одного полюса порядок, то к другому она обязана идти навстречу — две стрелы времени встречаются (вкладка «Две стрелы»).')));
     }
-    kids.push(h('p', { class: 'model' }, 'Уравнения — из заметок Игана «Riemannian General Relativity [Extra]», раздел о космологии; G = 1. Графики — численное решение.'));
+    kids.push(h('p', { class: 'model' }, 'Уравнения — из заметок Игана «Riemannian General Relativity [Extra]», раздел о космологии; $G = 1$. Графики — численное решение.'));
     L.right.replaceChildren(...kids);
   }
 

@@ -1,5 +1,6 @@
 // «Волна»: двумерный бассейн, эволюция в спектре. Цветные кольца: быстрый фиолетовый снаружи, медленный красный внутри.
 // Переключатель «снять отсечку» показывает некорректность задачи Коши: высокие частоты растут экспоненциально.
+import { fx, tn } from '../tex.js';
 import { h, seg, slider, facts, fmt, check } from '../dom.js';
 import { instrument, canvasIn } from '../layout.js';
 import { themeColors } from '../../render/plane.js';
@@ -21,7 +22,7 @@ export function createWave(ctx) {
   const worldSeg = seg([['ortho', 'ортогональный'], ['ours', 'наш']], st.wd, (v) => { st.wd = v; rebuild(); });
   const srcSeg = seg([['kick', 'импульс'], ['emit', 'излучатель'], ['move', 'бегущий излучатель']], st.src, (v) => { st.src = v; restart(); });
   const wSl = slider({ label: 'Ширина видимой полосы ±', min: 2, max: 30, step: 0.5, value: st.w, show: (v) => fmt(v, 1) + '°', onInput: (v) => { st.w = v; weights(); ctx.onState(); } });
-  const phSl = slider({ label: 'Цвет излучателя φ', min: 20, max: 70, step: 0.5, value: st.ph, show: (v) => fmt(v, 1) + '° · v = ' + fmt(Math.tan(v * DEG), 2), onInput: (v) => { st.ph = v; ctx.onState(); } });
+  const phSl = slider({ label: 'Цвет излучателя $\\varphi$', min: 20, max: 70, step: 0.5, value: st.ph, show: (v) => fmt(v, 1) + '° · v = ' + fmt(Math.tan(v * DEG), 2), onInput: (v) => { st.ph = v; ctx.onState(); } });
   const mvSl = slider({ label: 'Скорость излучателя', min: 0, max: 1.5, step: 0.05, value: st.mv, show: (v) => fmt(v, 2), onInput: (v) => { st.mv = v; ctx.onState(); } });
   const spSl = slider({ label: 'Темп', min: 0.25, max: 3, step: 0.05, value: st.sp, show: (v) => '×' + fmt(v, 2), onInput: (v) => { st.sp = v; ctx.onState(); } });
   const colSeg = seg([['true', 'видимое'], ['all', 'весь диапазон (условно)']], st.col, (v) => { st.col = v; weights(); ctx.onState(); });
@@ -29,7 +30,7 @@ export function createWave(ctx) {
   const playBtn = h('button', { class: 'btn', onclick: () => (running ? stop() : start()) }, '❚❚ пауза');
   L.left.append(
     h('h2', null, 'Бассейн'),
-    h('p', { class: 'lede' }, 'Поле на плоскости, уравнение ортогонального мира. Каждая гармоника считается точно: поворот фазы с частотой ω = √(ω²ₘ − k²). Щелчок по бассейну — новый импульс в этом месте.'),
+    h('p', { class: 'lede' }, 'Поле на плоскости, уравнение ортогонального мира. Каждая гармоника считается точно: поворот фазы с частотой $\\omega = \\sqrt{\\omega^{2}_{m} - k^{2}}$. Щелчок по бассейну — новый импульс в этом месте.'),
     worldSeg, h('div', { class: 'ctl' }, srcSeg), phSl, mvSl, wSl, spSl,
     h('h3', null, 'Окраска'), colSeg, cutChk,
     h('div', { class: 'row' }, playBtn, h('button', { class: 'btn', onclick: () => restart() }, '↺ заново')),
@@ -160,13 +161,13 @@ export function createWave(ctx) {
         st.wd === 'ortho' ? ['растущие гармоники', fmt(gr, 3)] : null].filter(Boolean)),
     ];
     if (st.wd === 'ortho') {
-      kids.push(h('div', { class: 'formula' }, 'ä = (k² − ω²ₘ)·a\nk < ωₘ: ω = √(ω²ₘ − k²) — свет\nk > ωₘ: рост ~ e^{√(k² − ω²ₘ)·t}'));
+      kids.push(fx(String.raw`\ddot a = (k^2 - \omega_m^2)\,a`, String.raw`k < \omega_m:\ \ \omega = \sqrt{\omega_m^2 - k^2}\ \ \text{— свет}`, String.raw`k > \omega_m:\ \ \text{рост} \sim e^{\sqrt{k^2-\omega_m^2}\,t}`));
       kids.push(h('div', { class: 'explain' },
-        h('p', null, 'Скорость кольца данного цвета — tg φ: красное (v ≈ ' + fmt(ray(b.red).v, 2) + ') отстаёт, фиолетовое (v ≈ ' + fmt(ray(b.violet).v, 2) + ') убегает. Импульс расслаивается в радугу, а не расходится одним фронтом.'),
-        h('p', null, st.cut ? 'Отсечка включена: гармоники с k > ωₘ выброшены. Это не уловка, а следствие самой физики: уравнение эллиптическое, и задача «по начальным данным» корректна только для света.'
+        h('p', null, 'Скорость кольца данного цвета — $\\operatorname{tg} \\varphi$: красное ($v \\approx$ ' + fmt(ray(b.red).v, 2) + ') отстаёт, фиолетовое ($v \\approx$ ' + fmt(ray(b.violet).v, 2) + ') убегает. Импульс расслаивается в радугу, а не расходится одним фронтом.'),
+        h('p', null, st.cut ? 'Отсечка включена: гармоники с $k > \\omega _{m}$ выброшены. Это не уловка, а следствие самой физики: уравнение эллиптическое, и задача «по начальным данным» корректна только для света.'
           : 'Отсечка снята. Гармоники с k > ωₘ не колеблются, а растут экспоненциально; их запускает шум округления порядка 10⁻¹³ — и через десяток единиц времени он затопляет бассейн. У Игана исправление этой беды входит в сюжет; здесь его заменяет отсечка.')));
       if (st.src === 'move') kids.push(h('p', { class: 'explain' }, 'Бегущий излучатель: впереди волны сжаты (короче, быстрее, синее), позади растянуты (длиннее, медленнее, краснее). Излучатель может обогнать собственный красный свет.'));
-    } else kids.push(h('p', { class: 'explain' }, 'Наш мир: ä = −k²a, все длины волн идут со скоростью 1, импульс расходится одним белым фронтом. Экспоненциальных гармоник нет.'));
+    } else kids.push(h('p', { class: 'explain' }, 'Наш мир: $\\ddot a  = -k^{2}a$, все длины волн идут со скоростью 1, импульс расходится одним белым фронтом. Экспоненциальных гармоник нет.'));
     L.right.replaceChildren(...kids);
     lastE = E;
   }

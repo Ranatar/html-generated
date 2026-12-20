@@ -15,7 +15,13 @@ const res = await build({
   define: { __SKY_WORKER_SRC__: JSON.stringify(workerCode) },
 });
 const js = res.outputFiles[0].text;
-const css = ['src/styles/base.css', 'src/styles/themes.css'].map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+// Стили KaTeX: шрифты встраиваются как data:URI (только woff2 — его понимают Chrome 109 и Firefox 115).
+const kDir = 'node_modules/katex/dist/';
+const katexCss = fs.readFileSync(kDir + 'katex.min.css', 'utf8').replace(/src:([^;}]+)/g, (m, list) => {
+  const w = /url\(fonts\/([^)]+\.woff2)\)/.exec(list);
+  return w ? 'src:url(data:font/woff2;base64,' + fs.readFileSync(kDir + 'fonts/' + w[1]).toString('base64') + ') format("woff2")' : m;
+});
+const css = [katexCss, ...['src/styles/base.css', 'src/styles/themes.css'].map((f) => fs.readFileSync(f, 'utf8'))].join('\n');
 const safe = (s) => s.replace(/<\/script/gi, '<\\/script');
 const tpl = fs.readFileSync('src/index.html', 'utf8');
 const single = tpl.replace('<style>/*CSS*/</style>', () => '<style>\n' + css + '\n</style>').replace('<script>/*APP*/</script>', () => '<script>\n' + safe(js) + '\n</script>');

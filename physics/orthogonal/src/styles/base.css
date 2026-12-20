@@ -90,6 +90,16 @@ main.instrument { display: grid; grid-template-columns: minmax(260px, 310px) min
 .explain { font-size: 13.5px; }
 .explain p { margin: 6px 0; }
 .formula { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; margin: 6px 0; white-space: pre-wrap; }
+/* формулы KaTeX */
+.formula.tex-block { font-family: inherit; font-size: 13px; white-space: normal; overflow-x: auto; padding: 4px 10px; }
+.formula.tex-block .katex-display { margin: 0.35em 0; text-align: left; }
+.formula.tex-block .katex-display > .katex { text-align: left; white-space: nowrap; }
+.formula.tex-block .katex { font-size: 1.08em; }
+.tex .katex { font-size: 1.04em; }
+.facts dd .tex .katex, .facts dt .tex .katex { font-size: 1em; }
+.compare .katex { font-size: 1em; }
+.formula.tex-block.center .katex-display { text-align: center; }
+.formula.tex-block.center .katex-display > .katex { text-align: center; }
 .tag { display: inline-block; border: 1px solid var(--line); border-radius: 10px; padding: 0 7px; font-size: 12px; color: var(--dim); }
 .tag.inf { color: var(--accent); border-color: var(--accent); }
 .tag.rev { color: var(--warn); border-color: var(--warn); }

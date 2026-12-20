@@ -139,3 +139,43 @@ export function tides(p, a) {
   return { Kt: -app / a, Ks: (p.k - F) / (a * a) };
 }
 export const tideAt = (t, theta) => Math.cos(theta) ** 2 * t.Kt + Math.sin(theta) ** 2 * t.Ks;
+
+// ── Нелинейные комки: одномерная модель листов ──
+// В медленном пределе механика ортогонального мира ньютонова (Иган), поэтому плоские слои пыли («листы»)
+// в сопутствующих координатах движутся по точному одномерному закону:
+//   x″ + 2(a′/a)x′ = (3μ/a³)·(x − x_ранг),
+// где x_ранг — место листа в равномерной раскладке по его порядковому номеру (пересечения листов учтены точно).
+// В линейном пределе смещение ψ = x − q растёт как δ (уравнение growth). Ящик — отрезок [0, 1) с периодом.
+export function sheets(sigma, p, opts = {}) {
+  const n = opts.n || 1000, amp = opts.amp || 0.5, seed = opts.seed || 1, aI = 0.02, snaps = opts.snaps || 60;
+  const mu = p.mu || 0, acc = (a) => dF(sigma, p, a) / 2;
+  let rs = seed >>> 0; const rnd = () => { rs = (rs * 1664525 + 1013904223) >>> 0; return rs / 4294967296; };
+  // начальное поле: несколько гармоник со случайными фазами, растущая мода ψ ∝ a
+  const modes = []; for (let k = 1; k <= 6; k++) modes.push({ k, A: amp / (k * 2 * Math.PI) / Math.sqrt(k), ph: 2 * Math.PI * rnd() });
+  let a = aI, va = Math.sqrt(rhs(sigma, p, a)), tau = Math.pow(a, 1.5) / (1.5 * Math.sqrt(2 * mu));
+  const x = new Float64Array(n), v = new Float64Array(n), idx = new Int32Array(n);
+  for (let i = 0; i < n; i++) {
+    const q = (i + 0.5) / n; let psi = 0; for (const md of modes) psi += md.A * Math.sin(2 * Math.PI * md.k * q + md.ph);
+    x[i] = q + psi * aI; v[i] = psi * va;   // ψ(a) = ψ₀·a, ψ′ = ψ₀·a′
+  }
+  const out = []; let apex = false, step = 0;
+  const tauMax = opts.tauMax || 14, every = opts.every || 40;
+  while (tau < tauMax && step < 40000) {
+    const H = va / a, dt = Math.min(0.004, 0.01 * a / Math.abs(va || 1e-9));
+    // сортировка по положению (листы на прямой, ящик периодический — средний сдвиг вычитаем)
+    for (let i = 0; i < n; i++) idx[i] = i;
+    const xs = Array.from(idx).sort((i, j) => x[i] - x[j]);
+    let mean = 0; for (let i = 0; i < n; i++) mean += x[i]; mean /= n;
+    const g = 3 * mu / (a * a * a), c = mean - 0.5;
+    for (let r = 0; r < n; r++) { const i = xs[r]; const f = g * (x[i] - (c + (r + 0.5) / n)); v[i] += dt * (f - 2 * H * v[i]); }
+    for (let i = 0; i < n; i++) x[i] += dt * v[i];
+    // фон: РК2
+    const am = a + 0.5 * dt * va, vm = va + 0.5 * dt * acc(a);
+    a += dt * vm; va += dt * acc(am); tau += dt; step++;
+    if (va < 0) apex = true;
+    if ((apex && a < 0.08) || a > (opts.aCap || 6)) break;
+    if (step % every === 0) out.push({ tau, a, x: Float64Array.from(x, (q) => q - Math.floor(q)), v: Float64Array.from(v) });
+    if (out.length > snaps * 20) break;
+  }
+  return out;
+}

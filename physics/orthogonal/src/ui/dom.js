@@ -8,7 +8,9 @@ for (const proto of [Element.prototype, DocumentFragment.prototype]) {
   }
 }
 
-// Мелкие помощники для разметки.
+import { md, hasTex } from './tex.js';
+
+// Мелкие помощники для разметки. Строка-потомок с формулами в $…$ рисуется через KaTeX.
 export function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   if (attrs) for (const k in attrs) {
@@ -23,7 +25,7 @@ export function h(tag, attrs, ...kids) {
   }
   for (const c of kids.flat(Infinity)) {
     if (c === null || c === undefined || c === false) continue;
-    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    el.append(c instanceof Node ? c : hasTex(c) ? md(c) : document.createTextNode(String(c)));
   }
   return el;
 }

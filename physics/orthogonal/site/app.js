@@ -1,4 +1,3510 @@
 (() => {
+  var __create = Object.create;
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __getProtoOf = Object.getPrototypeOf;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __commonJS = (cb, mod) => function __require() {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+    // If the importer is in node compatibility mode or this is not an ESM
+    // file that has been converted to a CommonJS file using a Babel-
+    // compatible transform (i.e. "__esModule" has not been set), then set
+    // "default" to the CommonJS "module.exports" for node compatibility.
+    isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+    mod
+  ));
+
+  // node_modules/katex/dist/katex.min.js
+  var require_katex_min = __commonJS({
+    "node_modules/katex/dist/katex.min.js"(exports, module) {
+      !function(e, t) {
+        "object" == typeof exports && "object" == typeof module ? module.exports = t() : "function" == typeof define && define.amd ? define([], t) : "object" == typeof exports ? exports.katex = t() : e.katex = t();
+      }("undefined" != typeof self ? self : exports, function() {
+        return function() {
+          "use strict";
+          var e = { d: function(t2, r5) {
+            for (var n2 in r5) e.o(r5, n2) && !e.o(t2, n2) && Object.defineProperty(t2, n2, { enumerable: true, get: r5[n2] });
+          }, o: function(e2, t2) {
+            return Object.prototype.hasOwnProperty.call(e2, t2);
+          } }, t = {};
+          e.d(t, { default: function() {
+            return ko;
+          } });
+          class r extends Error {
+            constructor(e2, t2) {
+              let n2, o2, s2 = "KaTeX parse error: " + e2;
+              const i2 = t2 && t2.loc;
+              if (i2 && i2.start <= i2.end) {
+                const e3 = i2.lexer.input;
+                n2 = i2.start, o2 = i2.end, n2 === e3.length ? s2 += " at end of input: " : s2 += " at position " + (n2 + 1) + ": ";
+                const t3 = e3.slice(n2, o2).replace(/[^]/g, "$&̲");
+                let r5, l2;
+                r5 = n2 > 15 ? "…" + e3.slice(n2 - 15, n2) : e3.slice(0, n2), l2 = o2 + 15 < e3.length ? e3.slice(o2, o2 + 15) + "…" : e3.slice(o2), s2 += r5 + t3 + l2;
+              }
+              super(s2), this.name = "ParseError", this.position = void 0, this.length = void 0, this.rawMessage = void 0, Object.setPrototypeOf(this, r.prototype), this.position = n2, null != n2 && null != o2 && (this.length = o2 - n2), this.rawMessage = e2;
+            }
+          }
+          var n = r;
+          const o = /([A-Z])/g, s = (e2) => e2.replace(o, "-$1").toLowerCase(), i = { "&": "&amp;", ">": "&gt;", "<": "&lt;", '"': "&quot;", "'": "&#x27;" }, l = /[&><"']/g, a = (e2) => String(e2).replace(l, (e3) => i[e3]), c = (e2) => "ordgroup" === e2.type || "color" === e2.type ? 1 === e2.body.length ? c(e2.body[0]) : e2 : "font" === e2.type ? c(e2.body) : e2, h2 = /* @__PURE__ */ new Set(["mathord", "textord", "atom"]), m = (e2) => h2.has(c(e2).type), u = { displayMode: { type: "boolean", description: "Render math in display mode, which puts the math in display style (so \\int and \\sum are large, for example), and centers the math on the page on its own line.", cli: "-d, --display-mode" }, output: { type: { enum: ["htmlAndMathml", "html", "mathml"] }, description: "Determines the markup language of the output.", cli: "-F, --format <type>" }, leqno: { type: "boolean", description: "Render display math in leqno style (left-justified tags)." }, fleqn: { type: "boolean", description: "Render display math flush left." }, throwOnError: { type: "boolean", default: true, cli: "-t, --no-throw-on-error", cliDescription: "Render errors (in the color given by --error-color) instead of throwing a ParseError exception when encountering an error." }, errorColor: { type: "string", default: "#cc0000", cli: "-c, --error-color <color>", cliDescription: "A color string given in the format 'rgb' or 'rrggbb' (no #). This option determines the color of errors rendered by the -t option.", cliProcessor: (e2) => "#" + e2 }, macros: { type: "object", cli: "-m, --macro <def>", cliDescription: "Define custom macro of the form '\\foo:expansion' (use multiple -m arguments for multiple macros).", cliDefault: [], cliProcessor: (e2, t2) => (t2.push(e2), t2) }, minRuleThickness: { type: "number", description: "Specifies a minimum thickness, in ems, for fraction lines, `\\sqrt` top lines, `{array}` vertical lines, `\\hline`, `\\hdashline`, `\\underline`, `\\overline`, and the borders of `\\fbox`, `\\boxed`, and `\\fcolorbox`.", processor: (e2) => Math.max(0, e2), cli: "--min-rule-thickness <size>", cliProcessor: parseFloat }, colorIsTextColor: { type: "boolean", description: "Makes \\color behave like LaTeX's 2-argument \\textcolor, instead of LaTeX's one-argument \\color mode change.", cli: "-b, --color-is-text-color" }, strict: { type: [{ enum: ["warn", "ignore", "error"] }, "boolean", "function"], description: "Turn on strict / LaTeX faithfulness mode, which throws an error if the input uses features that are not supported by LaTeX.", cli: "-S, --strict", cliDefault: false }, trust: { type: ["boolean", "function"], description: "Trust the input, enabling all HTML features such as \\url.", cli: "-T, --trust" }, maxSize: { type: "number", default: 1 / 0, description: "If non-zero, all user-specified sizes, e.g. in \\rule{500em}{500em}, will be capped to maxSize ems. Otherwise, elements and spaces can be arbitrarily large", processor: (e2) => Math.max(0, e2), cli: "-s, --max-size <n>", cliProcessor: parseInt }, maxExpand: { type: "number", default: 1e3, description: "Limit the number of macro expansions to the specified number, to prevent e.g. infinite macro loops. If set to Infinity, the macro expander will try to fully expand as in LaTeX.", processor: (e2) => Math.max(0, e2), cli: "-e, --max-expand <n>", cliProcessor: (e2) => "Infinity" === e2 ? 1 / 0 : parseInt(e2) }, globalGroup: { type: "boolean", cli: false } };
+          function p(e2) {
+            if (void 0 !== e2.default) return e2.default;
+            return function(e3) {
+              if ("string" != typeof e3) return e3.enum[0];
+              switch (e3) {
+                case "boolean":
+                  return false;
+                case "string":
+                  return "";
+                case "number":
+                  return 0;
+                case "object":
+                  return {};
+                default:
+                  throw new Error("Unexpected schema type; settings must declare an explicit default.");
+              }
+            }(Array.isArray(e2.type) ? e2.type[0] : e2.type);
+          }
+          function d(e2, t2, r5, n2) {
+            const o2 = r5[t2];
+            e2[t2] = void 0 !== o2 ? n2.processor ? n2.processor(o2) : o2 : p(n2);
+          }
+          class g2 {
+            constructor(e2) {
+              void 0 === e2 && (e2 = {}), this.displayMode = void 0, this.output = void 0, this.leqno = void 0, this.fleqn = void 0, this.throwOnError = void 0, this.errorColor = void 0, this.macros = void 0, this.minRuleThickness = void 0, this.colorIsTextColor = void 0, this.strict = void 0, this.trust = void 0, this.maxSize = void 0, this.maxExpand = void 0, this.globalGroup = void 0, e2 = e2 || {};
+              for (const t2 of Object.keys(u)) {
+                const r5 = u[t2];
+                r5 && d(this, t2, e2, r5);
+              }
+            }
+            reportNonstrict(e2, t2, r5) {
+              let o2 = this.strict;
+              if ("function" == typeof o2 && (o2 = o2(e2, t2, r5)), o2 && "ignore" !== o2) {
+                if (true === o2 || "error" === o2) throw new n("LaTeX-incompatible input and strict mode is set to 'error': " + t2 + " [" + e2 + "]", r5);
+                "warn" === o2 ? "undefined" != typeof console && console.warn("LaTeX-incompatible input and strict mode is set to 'warn': " + t2 + " [" + e2 + "]") : "undefined" != typeof console && console.warn("LaTeX-incompatible input and strict mode is set to unrecognized '" + o2 + "': " + t2 + " [" + e2 + "]");
+              }
+            }
+            useStrictBehavior(e2, t2, r5) {
+              let n2 = this.strict;
+              if ("function" == typeof n2) try {
+                n2 = n2(e2, t2, r5);
+              } catch (e3) {
+                n2 = "error";
+              }
+              return !(!n2 || "ignore" === n2) && (true === n2 || "error" === n2 || ("warn" === n2 ? ("undefined" != typeof console && console.warn("LaTeX-incompatible input and strict mode is set to 'warn': " + t2 + " [" + e2 + "]"), false) : ("undefined" != typeof console && console.warn("LaTeX-incompatible input and strict mode is set to unrecognized '" + n2 + "': " + t2 + " [" + e2 + "]"), false)));
+            }
+            isTrusted(e2) {
+              if ("url" in e2 && e2.url && !e2.protocol) {
+                const t3 = ((e3) => {
+                  const t4 = /^[\x00-\x20]*([^\\/#?]*?)(:|&#0*58|&#x0*3a|&colon)/i.exec(e3);
+                  return t4 ? ":" !== t4[2] ? null : /^[a-zA-Z][a-zA-Z0-9+\-.]*$/.test(t4[1]) ? t4[1].toLowerCase() : null : "_relative";
+                })(e2.url);
+                if (null == t3) return false;
+                e2.protocol = t3;
+              }
+              const t2 = "function" == typeof this.trust ? this.trust(e2) : this.trust;
+              return Boolean(t2);
+            }
+          }
+          class f2 {
+            constructor(e2, t2, r5) {
+              this.id = void 0, this.size = void 0, this.cramped = void 0, this.id = e2, this.size = t2, this.cramped = r5;
+            }
+            sup() {
+              return b[y[this.id]];
+            }
+            sub() {
+              return b[x[this.id]];
+            }
+            fracNum() {
+              return b[w[this.id]];
+            }
+            fracDen() {
+              return b[v[this.id]];
+            }
+            cramp() {
+              return b[k[this.id]];
+            }
+            text() {
+              return b[z[this.id]];
+            }
+            isTight() {
+              return this.size >= 2;
+            }
+          }
+          const b = [new f2(0, 0, false), new f2(1, 0, true), new f2(2, 1, false), new f2(3, 1, true), new f2(4, 2, false), new f2(5, 2, true), new f2(6, 3, false), new f2(7, 3, true)], y = [4, 5, 4, 5, 6, 7, 6, 7], x = [5, 5, 5, 5, 7, 7, 7, 7], w = [2, 3, 4, 5, 6, 7, 6, 7], v = [3, 3, 5, 5, 7, 7, 7, 7], k = [1, 1, 3, 3, 5, 5, 7, 7], z = [0, 1, 2, 3, 2, 3, 2, 3];
+          var S3 = { DISPLAY: b[0], TEXT: b[2], SCRIPT: b[4], SCRIPTSCRIPT: b[6] };
+          const M2 = [{ name: "latin", blocks: [[256, 591], [768, 879]] }, { name: "cyrillic", blocks: [[1024, 1279]] }, { name: "armenian", blocks: [[1328, 1423]] }, { name: "brahmic", blocks: [[2304, 4255]] }, { name: "georgian", blocks: [[4256, 4351]] }, { name: "cjk", blocks: [[12288, 12543], [19968, 40879], [65280, 65376]] }, { name: "hangul", blocks: [[44032, 55215]] }];
+          const A = [];
+          function T(e2) {
+            for (let t2 = 0; t2 < A.length; t2 += 2) if (e2 >= A[t2] && e2 <= A[t2 + 1]) return true;
+            return false;
+          }
+          M2.forEach((e2) => e2.blocks.forEach((e3) => A.push(...e3)));
+          const B = (e2) => e2 + " " + e2, C2 = 80, q = { doubleleftarrow: "M262 157\nl10-10c34-36 62.7-77 86-123 3.3-8 5-13.3 5-16 0-5.3-6.7-8-20-8-7.3\n 0-12.2.5-14.5 1.5-2.3 1-4.8 4.5-7.5 10.5-49.3 97.3-121.7 169.3-217 216-28\n 14-57.3 25-88 33-6.7 2-11 3.8-13 5.5-2 1.7-3 4.2-3 7.5s1 5.8 3 7.5\nc2 1.7 6.3 3.5 13 5.5 68 17.3 128.2 47.8 180.5 91.5 52.3 43.7 93.8 96.2 124.5\n 157.5 9.3 8 15.3 12.3 18 13h6c12-.7 18-4 18-10 0-2-1.7-7-5-15-23.3-46-52-87\n-86-123l-10-10h399738v-40H218c328 0 0 0 0 0l-10-8c-26.7-20-65.7-43-117-69 2.7\n-2 6-3.7 10-5 36.7-16 72.3-37.3 107-64l10-8h399782v-40z\nm8 0v40h399730v-40zm0 194v40h399730v-40z", doublerightarrow: "M399738 392l\n-10 10c-34 36-62.7 77-86 123-3.3 8-5 13.3-5 16 0 5.3 6.7 8 20 8 7.3 0 12.2-.5\n 14.5-1.5 2.3-1 4.8-4.5 7.5-10.5 49.3-97.3 121.7-169.3 217-216 28-14 57.3-25 88\n-33 6.7-2 11-3.8 13-5.5 2-1.7 3-4.2 3-7.5s-1-5.8-3-7.5c-2-1.7-6.3-3.5-13-5.5-68\n-17.3-128.2-47.8-180.5-91.5-52.3-43.7-93.8-96.2-124.5-157.5-9.3-8-15.3-12.3-18\n-13h-6c-12 .7-18 4-18 10 0 2 1.7 7 5 15 23.3 46 52 87 86 123l10 10H0v40h399782\nc-328 0 0 0 0 0l10 8c26.7 20 65.7 43 117 69-2.7 2-6 3.7-10 5-36.7 16-72.3 37.3\n-107 64l-10 8H0v40zM0 157v40h399730v-40zm0 194v40h399730v-40z", leftarrow: "M400000 241H110l3-3c68.7-52.7 113.7-120\n 135-202 4-14.7 6-23 6-25 0-7.3-7-11-21-11-8 0-13.2.8-15.5 2.5-2.3 1.7-4.2 5.8\n-5.5 12.5-1.3 4.7-2.7 10.3-4 17-12 48.7-34.8 92-68.5 130S65.3 228.3 18 247\nc-10 4-16 7.7-18 11 0 8.7 6 14.3 18 17 47.3 18.7 87.8 47 121.5 85S196 441.3 208\n 490c.7 2 1.3 5 2 9s1.2 6.7 1.5 8c.3 1.3 1 3.3 2 6s2.2 4.5 3.5 5.5c1.3 1 3.3\n 1.8 6 2.5s6 1 10 1c14 0 21-3.7 21-11 0-2-2-10.3-6-25-20-79.3-65-146.7-135-202\n l-3-3h399890zM100 241v40h399900v-40z", leftbrace: "M6 548l-6-6v-35l6-11c56-104 135.3-181.3 238-232 57.3-28.7 117\n-45 179-50h399577v120H403c-43.3 7-81 15-113 26-100.7 33-179.7 91-237 174-2.7\n 5-6 9-10 13-.7 1-7.3 1-20 1H6z", leftbraceunder: "M0 6l6-6h17c12.688 0 19.313.3 20 1 4 4 7.313 8.3 10 13\n 35.313 51.3 80.813 93.8 136.5 127.5 55.688 33.7 117.188 55.8 184.5 66.5.688\n 0 2 .3 4 1 18.688 2.7 76 4.3 172 5h399450v120H429l-6-1c-124.688-8-235-61.7\n-331-161C60.687 138.7 32.312 99.3 7 54L0 41V6z", leftgroup: "M400000 80\nH435C64 80 168.3 229.4 21 260c-5.9 1.2-18 0-18 0-2 0-3-1-3-3v-38C76 61 257 0\n 435 0h399565z", leftgroupunder: "M400000 262\nH435C64 262 168.3 112.6 21 82c-5.9-1.2-18 0-18 0-2 0-3 1-3 3v38c76 158 257 219\n 435 219h399565z", leftharpoon: "M0 267c.7 5.3 3 10 7 14h399993v-40H93c3.3\n-3.3 10.2-9.5 20.5-18.5s17.8-15.8 22.5-20.5c50.7-52 88-110.3 112-175 4-11.3 5\n-18.3 3-21-1.3-4-7.3-6-18-6-8 0-13 .7-15 2s-4.7 6.7-8 16c-42 98.7-107.3 174.7\n-196 228-6.7 4.7-10.7 8-12 10-1.3 2-2 5.7-2 11zm100-26v40h399900v-40z", leftharpoonplus: "M0 267c.7 5.3 3 10 7 14h399993v-40H93c3.3-3.3 10.2-9.5\n 20.5-18.5s17.8-15.8 22.5-20.5c50.7-52 88-110.3 112-175 4-11.3 5-18.3 3-21-1.3\n-4-7.3-6-18-6-8 0-13 .7-15 2s-4.7 6.7-8 16c-42 98.7-107.3 174.7-196 228-6.7 4.7\n-10.7 8-12 10-1.3 2-2 5.7-2 11zm100-26v40h399900v-40zM0 435v40h400000v-40z\nm0 0v40h400000v-40z", leftharpoondown: "M7 241c-4 4-6.333 8.667-7 14 0 5.333.667 9 2 11s5.333\n 5.333 12 10c90.667 54 156 130 196 228 3.333 10.667 6.333 16.333 9 17 2 .667 5\n 1 9 1h5c10.667 0 16.667-2 18-6 2-2.667 1-9.667-3-21-32-87.333-82.667-157.667\n-152-211l-3-3h399907v-40zM93 281 H400000 v-40L7 241z", leftharpoondownplus: "M7 435c-4 4-6.3 8.7-7 14 0 5.3.7 9 2 11s5.3 5.3 12\n 10c90.7 54 156 130 196 228 3.3 10.7 6.3 16.3 9 17 2 .7 5 1 9 1h5c10.7 0 16.7\n-2 18-6 2-2.7 1-9.7-3-21-32-87.3-82.7-157.7-152-211l-3-3h399907v-40H7zm93 0\nv40h399900v-40zM0 241v40h399900v-40zm0 0v40h399900v-40z", lefthook: "M400000 281 H103s-33-11.2-61-33.5S0 197.3 0 164s14.2-61.2 42.5\n-83.5C70.8 58.2 104 47 142 47 c16.7 0 25 6.7 25 20 0 12-8.7 18.7-26 20-40 3.3\n-68.7 15.7-86 37-10 12-15 25.3-15 40 0 22.7 9.8 40.7 29.5 54 19.7 13.3 43.5 21\n 71.5 23h399859zM103 281v-40h399897v40z", leftlinesegment: B("M40 281 V428 H0 V94 H40 V241 H400000 v40z"), leftbracketunder: B("M0 0 h120 V290 H399995 v120 H0z"), leftbracketover: B("M0 440 h120 V150 H399995 v-120 H0z"), leftmapsto: B("M40 281 V448H0V74H40V241H400000v40z"), leftToFrom: "M0 147h400000v40H0zm0 214c68 40 115.7 95.7 143 167h22c15.3 0 23\n-.3 23-1 0-1.3-5.3-13.7-16-37-18-35.3-41.3-69-70-101l-7-8h399905v-40H95l7-8\nc28.7-32 52-65.7 70-101 10.7-23.3 16-35.7 16-37 0-.7-7.7-1-23-1h-22C115.7 265.3\n 68 321 0 361zm0-174v-40h399900v40zm100 154v40h399900v-40z", longequal: B("M0 50 h400000 v40H0z m0 194h40000v40H0z"), midbrace: "M200428 334\nc-100.7-8.3-195.3-44-280-108-55.3-42-101.7-93-139-153l-9-14c-2.7 4-5.7 8.7-9 14\n-53.3 86.7-123.7 153-211 199-66.7 36-137.3 56.3-212 62H0V214h199568c178.3-11.7\n 311.7-78.3 403-201 6-8 9.7-12 11-12 .7-.7 6.7-1 18-1s17.3.3 18 1c1.3 0 5 4 11\n 12 44.7 59.3 101.3 106.3 170 141s145.3 54.3 229 60h199572v120z", midbraceunder: "M199572 214\nc100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14\n 53.3-86.7 123.7-153 211-199 66.7-36 137.3-56.3 212-62h199568v120H200432c-178.3\n 11.7-311.7 78.3-403 201-6 8-9.7 12-11 12-.7.7-6.7 1-18 1s-17.3-.3-18-1c-1.3 0\n-5-4-11-12-44.7-59.3-101.3-106.3-170-141s-145.3-54.3-229-60H0V214z", oiintSize1: "M512.6 71.6c272.6 0 320.3 106.8 320.3 178.2 0 70.8-47.7 177.6\n-320.3 177.6S193.1 320.6 193.1 249.8c0-71.4 46.9-178.2 319.5-178.2z\nm368.1 178.2c0-86.4-60.9-215.4-368.1-215.4-306.4 0-367.3 129-367.3 215.4 0 85.8\n60.9 214.8 367.3 214.8 307.2 0 368.1-129 368.1-214.8z", oiintSize2: "M757.8 100.1c384.7 0 451.1 137.6 451.1 230 0 91.3-66.4 228.8\n-451.1 228.8-386.3 0-452.7-137.5-452.7-228.8 0-92.4 66.4-230 452.7-230z\nm502.4 230c0-111.2-82.4-277.2-502.4-277.2s-504 166-504 277.2\nc0 110 84 276 504 276s502.4-166 502.4-276z", oiiintSize1: "M681.4 71.6c408.9 0 480.5 106.8 480.5 178.2 0 70.8-71.6 177.6\n-480.5 177.6S202.1 320.6 202.1 249.8c0-71.4 70.5-178.2 479.3-178.2z\nm525.8 178.2c0-86.4-86.8-215.4-525.7-215.4-437.9 0-524.7 129-524.7 215.4 0\n85.8 86.8 214.8 524.7 214.8 438.9 0 525.7-129 525.7-214.8z", oiiintSize2: "M1021.2 53c603.6 0 707.8 165.8 707.8 277.2 0 110-104.2 275.8\n-707.8 275.8-606 0-710.2-165.8-710.2-275.8C311 218.8 415.2 53 1021.2 53z\nm770.4 277.1c0-131.2-126.4-327.6-770.5-327.6S248.4 198.9 248.4 330.1\nc0 130 128.8 326.4 772.7 326.4s770.5-196.4 770.5-326.4z", rightarrow: "M0 241v40h399891c-47.3 35.3-84 78-110 128\n-16.7 32-27.7 63.7-33 95 0 1.3-.2 2.7-.5 4-.3 1.3-.5 2.3-.5 3 0 7.3 6.7 11 20\n 11 8 0 13.2-.8 15.5-2.5 2.3-1.7 4.2-5.5 5.5-11.5 2-13.3 5.7-27 11-41 14.7-44.7\n 39-84.5 73-119.5s73.7-60.2 119-75.5c6-2 9-5.7 9-11s-3-9-9-11c-45.3-15.3-85\n-40.5-119-75.5s-58.3-74.8-73-119.5c-4.7-14-8.3-27.3-11-40-1.3-6.7-3.2-10.8-5.5\n-12.5-2.3-1.7-7.5-2.5-15.5-2.5-14 0-21 3.7-21 11 0 2 2 10.3 6 25 20.7 83.3 67\n 151.7 139 205zm0 0v40h399900v-40z", rightbrace: "M400000 542l\n-6 6h-17c-12.7 0-19.3-.3-20-1-4-4-7.3-8.3-10-13-35.3-51.3-80.8-93.8-136.5-127.5\ns-117.2-55.8-184.5-66.5c-.7 0-2-.3-4-1-18.7-2.7-76-4.3-172-5H0V214h399571l6 1\nc124.7 8 235 61.7 331 161 31.3 33.3 59.7 72.7 85 118l7 13v35z", rightbraceunder: "M399994 0l6 6v35l-6 11c-56 104-135.3 181.3-238 232-57.3\n 28.7-117 45-179 50H-300V214h399897c43.3-7 81-15 113-26 100.7-33 179.7-91 237\n-174 2.7-5 6-9 10-13 .7-1 7.3-1 20-1h17z", rightgroup: "M0 80h399565c371 0 266.7 149.4 414 180 5.9 1.2 18 0 18 0 2 0\n 3-1 3-3v-38c-76-158-257-219-435-219H0z", rightgroupunder: "M0 262h399565c371 0 266.7-149.4 414-180 5.9-1.2 18 0 18\n 0 2 0 3 1 3 3v38c-76 158-257 219-435 219H0z", rightharpoon: "M0 241v40h399993c4.7-4.7 7-9.3 7-14 0-9.3\n-3.7-15.3-11-18-92.7-56.7-159-133.7-199-231-3.3-9.3-6-14.7-8-16-2-1.3-7-2-15-2\n-10.7 0-16.7 2-18 6-2 2.7-1 9.7 3 21 15.3 42 36.7 81.8 64 119.5 27.3 37.7 58\n 69.2 92 94.5zm0 0v40h399900v-40z", rightharpoonplus: "M0 241v40h399993c4.7-4.7 7-9.3 7-14 0-9.3-3.7-15.3-11\n-18-92.7-56.7-159-133.7-199-231-3.3-9.3-6-14.7-8-16-2-1.3-7-2-15-2-10.7 0-16.7\n 2-18 6-2 2.7-1 9.7 3 21 15.3 42 36.7 81.8 64 119.5 27.3 37.7 58 69.2 92 94.5z\nm0 0v40h399900v-40z m100 194v40h399900v-40zm0 0v40h399900v-40z", rightharpoondown: "M399747 511c0 7.3 6.7 11 20 11 8 0 13-.8 15-2.5s4.7-6.8\n 8-15.5c40-94 99.3-166.3 178-217 13.3-8 20.3-12.3 21-13 5.3-3.3 8.5-5.8 9.5\n-7.5 1-1.7 1.5-5.2 1.5-10.5s-2.3-10.3-7-15H0v40h399908c-34 25.3-64.7 57-92 95\n-27.3 38-48.7 77.7-64 119-3.3 8.7-5 14-5 16zM0 241v40h399900v-40z", rightharpoondownplus: "M399747 705c0 7.3 6.7 11 20 11 8 0 13-.8\n 15-2.5s4.7-6.8 8-15.5c40-94 99.3-166.3 178-217 13.3-8 20.3-12.3 21-13 5.3-3.3\n 8.5-5.8 9.5-7.5 1-1.7 1.5-5.2 1.5-10.5s-2.3-10.3-7-15H0v40h399908c-34 25.3\n-64.7 57-92 95-27.3 38-48.7 77.7-64 119-3.3 8.7-5 14-5 16zM0 435v40h399900v-40z\nm0-194v40h400000v-40zm0 0v40h400000v-40z", righthook: "M399859 241c-764 0 0 0 0 0 40-3.3 68.7-15.7 86-37 10-12 15-25.3\n 15-40 0-22.7-9.8-40.7-29.5-54-19.7-13.3-43.5-21-71.5-23-17.3-1.3-26-8-26-20 0\n-13.3 8.7-20 26-20 38 0 71 11.2 99 33.5 0 0 7 5.6 21 16.7 14 11.2 21 33.5 21\n 66.8s-14 61.2-42 83.5c-28 22.3-61 33.5-99 33.5L0 241z M0 281v-40h399859v40z", rightlinesegment: B("M399960 241 V94 h40 V428 h-40 V281 H0 v-40z"), rightbracketunder: B("M399995 0 h-120 V290 H0 v120 H400000z"), rightbracketover: B("M399995 440 h-120 V150 H0 v-120 H399995z"), rightToFrom: "M400000 167c-70.7-42-118-97.7-142-167h-23c-15.3 0-23 .3-23\n 1 0 1.3 5.3 13.7 16 37 18 35.3 41.3 69 70 101l7 8H0v40h399905l-7 8c-28.7 32\n-52 65.7-70 101-10.7 23.3-16 35.7-16 37 0 .7 7.7 1 23 1h23c24-69.3 71.3-125 142\n-167z M100 147v40h399900v-40zM0 341v40h399900v-40z", twoheadleftarrow: "M0 167c68 40\n 115.7 95.7 143 167h22c15.3 0 23-.3 23-1 0-1.3-5.3-13.7-16-37-18-35.3-41.3-69\n-70-101l-7-8h125l9 7c50.7 39.3 85 86 103 140h46c0-4.7-6.3-18.7-19-42-18-35.3\n-40-67.3-66-96l-9-9h399716v-40H284l9-9c26-28.7 48-60.7 66-96 12.7-23.333 19\n-37.333 19-42h-46c-18 54-52.3 100.7-103 140l-9 7H95l7-8c28.7-32 52-65.7 70-101\n 10.7-23.333 16-35.7 16-37 0-.7-7.7-1-23-1h-22C115.7 71.3 68 127 0 167z", twoheadrightarrow: "M400000 167\nc-68-40-115.7-95.7-143-167h-22c-15.3 0-23 .3-23 1 0 1.3 5.3 13.7 16 37 18 35.3\n 41.3 69 70 101l7 8h-125l-9-7c-50.7-39.3-85-86-103-140h-46c0 4.7 6.3 18.7 19 42\n 18 35.3 40 67.3 66 96l9 9H0v40h399716l-9 9c-26 28.7-48 60.7-66 96-12.7 23.333\n-19 37.333-19 42h46c18-54 52.3-100.7 103-140l9-7h125l-7 8c-28.7 32-52 65.7-70\n 101-10.7 23.333-16 35.7-16 37 0 .7 7.7 1 23 1h22c27.3-71.3 75-127 143-167z", tilde1: "M200 55.538c-77 0-168 73.953-177 73.953-3 0-7\n-2.175-9-5.437L2 97c-1-2-2-4-2-6 0-4 2-7 5-9l20-12C116 12 171 0 207 0c86 0\n 114 68 191 68 78 0 168-68 177-68 4 0 7 2 9 5l12 19c1 2.175 2 4.35 2 6.525 0\n 4.35-2 7.613-5 9.788l-19 13.05c-92 63.077-116.937 75.308-183 76.128\n-68.267.847-113-73.952-191-73.952z", tilde2: "M344 55.266c-142 0-300.638 81.316-311.5 86.418\n-8.01 3.762-22.5 10.91-23.5 5.562L1 120c-1-2-1-3-1-4 0-5 3-9 8-10l18.4-9C160.9\n 31.9 283 0 358 0c148 0 188 122 331 122s314-97 326-97c4 0 8 2 10 7l7 21.114\nc1 2.14 1 3.21 1 4.28 0 5.347-3 9.626-7 10.696l-22.3 12.622C852.6 158.372 751\n 181.476 676 181.476c-149 0-189-126.21-332-126.21z", tilde3: "M786 59C457 59 32 175.242 13 175.242c-6 0-10-3.457\n-11-10.37L.15 138c-1-7 3-12 10-13l19.2-6.4C378.4 40.7 634.3 0 804.3 0c337 0\n 411.8 157 746.8 157 328 0 754-112 773-112 5 0 10 3 11 9l1 14.075c1 8.066-.697\n 16.595-6.697 17.492l-21.052 7.31c-367.9 98.146-609.15 122.696-778.15 122.696\n -338 0-409-156.573-744-156.573z", tilde4: "M786 58C457 58 32 177.487 13 177.487c-6 0-10-3.345\n-11-10.035L.15 143c-1-7 3-12 10-13l22-6.7C381.2 35 637.15 0 807.15 0c337 0 409\n 177 744 177 328 0 754-127 773-127 5 0 10 3 11 9l1 14.794c1 7.805-3 13.38-9\n 14.495l-20.7 5.574c-366.85 99.79-607.3 139.372-776.3 139.372-338 0-409\n -175.236-744-175.236z", vec: "M377 20c0-5.333 1.833-10 5.5-14S391 0 397 0c4.667 0 8.667 1.667 12 5\n3.333 2.667 6.667 9 10 19 6.667 24.667 20.333 43.667 41 57 7.333 4.667 11\n10.667 11 18 0 6-1 10-3 12s-6.667 5-14 9c-28.667 14.667-53.667 35.667-75 63\n-1.333 1.333-3.167 3.5-5.5 6.5s-4 4.833-5 5.5c-1 .667-2.5 1.333-4.5 2s-4.333 1\n-7 1c-4.667 0-9.167-1.833-13.5-5.5S337 184 337 178c0-12.667 15.667-32.333 47-59\nH213l-171-1c-8.667-6-13-12.333-13-19 0-4.667 4.333-11.333 13-20h359\nc-16-25.333-24-45-24-59z", widehat1: "M529 0h5l519 115c5 1 9 5 9 10 0 1-1 2-1 3l-4 22\nc-1 5-5 9-11 9h-2L532 67 19 159h-2c-5 0-9-4-11-9l-5-22c-1-6 2-12 8-13z", widehat2: "M1181 0h2l1171 176c6 0 10 5 10 11l-2 23c-1 6-5 10\n-11 10h-1L1182 67 15 220h-1c-6 0-10-4-11-10l-2-23c-1-6 4-11 10-11z", widehat3: "M1181 0h2l1171 236c6 0 10 5 10 11l-2 23c-1 6-5 10\n-11 10h-1L1182 67 15 280h-1c-6 0-10-4-11-10l-2-23c-1-6 4-11 10-11z", widehat4: "M1181 0h2l1171 296c6 0 10 5 10 11l-2 23c-1 6-5 10\n-11 10h-1L1182 67 15 340h-1c-6 0-10-4-11-10l-2-23c-1-6 4-11 10-11z", widecheck1: "M529,159h5l519,-115c5,-1,9,-5,9,-10c0,-1,-1,-2,-1,-3l-4,-22c-1,\n-5,-5,-9,-11,-9h-2l-512,92l-513,-92h-2c-5,0,-9,4,-11,9l-5,22c-1,6,2,12,8,13z", widecheck2: "M1181,220h2l1171,-176c6,0,10,-5,10,-11l-2,-23c-1,-6,-5,-10,\n-11,-10h-1l-1168,153l-1167,-153h-1c-6,0,-10,4,-11,10l-2,23c-1,6,4,11,10,11z", widecheck3: "M1181,280h2l1171,-236c6,0,10,-5,10,-11l-2,-23c-1,-6,-5,-10,\n-11,-10h-1l-1168,213l-1167,-213h-1c-6,0,-10,4,-11,10l-2,23c-1,6,4,11,10,11z", widecheck4: "M1181,340h2l1171,-296c6,0,10,-5,10,-11l-2,-23c-1,-6,-5,-10,\n-11,-10h-1l-1168,273l-1167,-273h-1c-6,0,-10,4,-11,10l-2,23c-1,6,4,11,10,11z", baraboveleftarrow: "M400000 620h-399890l3 -3c68.7 -52.7 113.7 -120 135 -202\nc4 -14.7 6 -23 6 -25c0 -7.3 -7 -11 -21 -11c-8 0 -13.2 0.8 -15.5 2.5\nc-2.3 1.7 -4.2 5.8 -5.5 12.5c-1.3 4.7 -2.7 10.3 -4 17c-12 48.7 -34.8 92 -68.5 130\ns-74.2 66.3 -121.5 85c-10 4 -16 7.7 -18 11c0 8.7 6 14.3 18 17c47.3 18.7 87.8 47\n121.5 85s56.5 81.3 68.5 130c0.7 2 1.3 5 2 9s1.2 6.7 1.5 8c0.3 1.3 1 3.3 2 6\ns2.2 4.5 3.5 5.5c1.3 1 3.3 1.8 6 2.5s6 1 10 1c14 0 21 -3.7 21 -11\nc0 -2 -2 -10.3 -6 -25c-20 -79.3 -65 -146.7 -135 -202l-3 -3h399890z\nM100 620v40h399900v-40z M0 241v40h399900v-40zM0 241v40h399900v-40z", rightarrowabovebar: "M0 241v40h399891c-47.3 35.3-84 78-110 128-16.7 32\n-27.7 63.7-33 95 0 1.3-.2 2.7-.5 4-.3 1.3-.5 2.3-.5 3 0 7.3 6.7 11 20 11 8 0\n13.2-.8 15.5-2.5 2.3-1.7 4.2-5.5 5.5-11.5 2-13.3 5.7-27 11-41 14.7-44.7 39\n-84.5 73-119.5s73.7-60.2 119-75.5c6-2 9-5.7 9-11s-3-9-9-11c-45.3-15.3-85-40.5\n-119-75.5s-58.3-74.8-73-119.5c-4.7-14-8.3-27.3-11-40-1.3-6.7-3.2-10.8-5.5\n-12.5-2.3-1.7-7.5-2.5-15.5-2.5-14 0-21 3.7-21 11 0 2 2 10.3 6 25 20.7 83.3 67\n151.7 139 205zm96 379h399894v40H0zm0 0h399904v40H0z", baraboveshortleftharpoon: "M507,435c-4,4,-6.3,8.7,-7,14c0,5.3,0.7,9,2,11\nc1.3,2,5.3,5.3,12,10c90.7,54,156,130,196,228c3.3,10.7,6.3,16.3,9,17\nc2,0.7,5,1,9,1c0,0,5,0,5,0c10.7,0,16.7,-2,18,-6c2,-2.7,1,-9.7,-3,-21\nc-32,-87.3,-82.7,-157.7,-152,-211c0,0,-3,-3,-3,-3l399351,0l0,-40\nc-398570,0,-399437,0,-399437,0z M593 435 v40 H399500 v-40z\nM0 281 v-40 H399908 v40z M0 281 v-40 H399908 v40z", rightharpoonaboveshortbar: "M0,241 l0,40c399126,0,399993,0,399993,0\nc4.7,-4.7,7,-9.3,7,-14c0,-9.3,-3.7,-15.3,-11,-18c-92.7,-56.7,-159,-133.7,-199,\n-231c-3.3,-9.3,-6,-14.7,-8,-16c-2,-1.3,-7,-2,-15,-2c-10.7,0,-16.7,2,-18,6\nc-2,2.7,-1,9.7,3,21c15.3,42,36.7,81.8,64,119.5c27.3,37.7,58,69.2,92,94.5z\nM0 241 v40 H399908 v-40z M0 475 v-40 H399500 v40z M0 475 v-40 H399500 v40z", shortbaraboveleftharpoon: "M7,435c-4,4,-6.3,8.7,-7,14c0,5.3,0.7,9,2,11\nc1.3,2,5.3,5.3,12,10c90.7,54,156,130,196,228c3.3,10.7,6.3,16.3,9,17c2,0.7,5,1,9,\n1c0,0,5,0,5,0c10.7,0,16.7,-2,18,-6c2,-2.7,1,-9.7,-3,-21c-32,-87.3,-82.7,-157.7,\n-152,-211c0,0,-3,-3,-3,-3l399907,0l0,-40c-399126,0,-399993,0,-399993,0z\nM93 435 v40 H400000 v-40z M500 241 v40 H400000 v-40z M500 241 v40 H400000 v-40z", shortrightharpoonabovebar: "M53,241l0,40c398570,0,399437,0,399437,0\nc4.7,-4.7,7,-9.3,7,-14c0,-9.3,-3.7,-15.3,-11,-18c-92.7,-56.7,-159,-133.7,-199,\n-231c-3.3,-9.3,-6,-14.7,-8,-16c-2,-1.3,-7,-2,-15,-2c-10.7,0,-16.7,2,-18,6\nc-2,2.7,-1,9.7,3,21c15.3,42,36.7,81.8,64,119.5c27.3,37.7,58,69.2,92,94.5z\nM500 241 v40 H399408 v-40z M500 435 v40 H400000 v-40z" };
+          class I {
+            constructor(e2) {
+              this.children = void 0, this.classes = void 0, this.height = void 0, this.depth = void 0, this.maxFontSize = void 0, this.style = void 0, this.children = e2, this.classes = [], this.height = 0, this.depth = 0, this.maxFontSize = 0, this.style = {};
+            }
+            hasClass(e2) {
+              return this.classes.includes(e2);
+            }
+            toNode() {
+              const e2 = document.createDocumentFragment();
+              for (let t2 = 0; t2 < this.children.length; t2++) e2.appendChild(this.children[t2].toNode());
+              return e2;
+            }
+            toMarkup() {
+              let e2 = "";
+              for (let t2 = 0; t2 < this.children.length; t2++) e2 += this.children[t2].toMarkup();
+              return e2;
+            }
+            toText() {
+              return this.children.map((e2) => {
+                if ("toText" in e2) return e2.toText();
+                throw new Error("Expected MathDomNode with toText, got " + e2.constructor.name);
+              }).join("");
+            }
+          }
+          const R = { pt: 1, mm: 7227 / 2540, cm: 7227 / 254, in: 72.27, bp: 1.00375, pc: 12, dd: 1238 / 1157, cc: 14856 / 1157, nd: 685 / 642, nc: 1370 / 107, sp: 1 / 65536, px: 1.00375 }, E = { ex: true, em: true, mu: true }, H = function(e2) {
+            return "string" != typeof e2 && (e2 = e2.unit), e2 in R || e2 in E || "ex" === e2;
+          }, N2 = function(e2, t2) {
+            let r5;
+            if (e2.unit in R) r5 = R[e2.unit] / t2.fontMetrics().ptPerEm / t2.sizeMultiplier;
+            else if ("mu" === e2.unit) r5 = t2.fontMetrics().cssEmPerMu;
+            else {
+              let o2;
+              if (o2 = t2.style.isTight() ? t2.havingStyle(t2.style.text()) : t2, "ex" === e2.unit) r5 = o2.fontMetrics().xHeight;
+              else {
+                if ("em" !== e2.unit) throw new n("Invalid unit: '" + e2.unit + "'");
+                r5 = o2.fontMetrics().quad;
+              }
+              o2 !== t2 && (r5 *= o2.sizeMultiplier / t2.sizeMultiplier);
+            }
+            return Math.min(e2.number * r5, t2.maxSize);
+          }, O = function(e2) {
+            return +e2.toFixed(4) + "em";
+          }, D = function(e2) {
+            return e2.filter((e3) => e3).join(" ");
+          }, L = function(e2) {
+            let t2 = "";
+            for (const r5 of Object.keys(e2)) {
+              const n2 = e2[r5];
+              void 0 !== n2 && (t2 += s(r5) + ":" + n2 + ";");
+            }
+            return t2;
+          }, P = function(e2, t2, r5) {
+            if (this.classes = e2 || [], this.attributes = {}, this.height = 0, this.depth = 0, this.maxFontSize = 0, this.style = r5 || {}, t2) {
+              t2.style.isTight() && this.classes.push("mtight");
+              const e3 = t2.getColor();
+              e3 && (this.style.color = e3);
+            }
+          }, F = function(e2) {
+            const t2 = document.createElement(e2);
+            t2.className = D(this.classes), Object.assign(t2.style, this.style);
+            for (const e3 of Object.keys(this.attributes)) t2.setAttribute(e3, this.attributes[e3]);
+            for (let e3 = 0; e3 < this.children.length; e3++) t2.appendChild(this.children[e3].toNode());
+            return t2;
+          }, V = /[\s"'>/=\x00-\x1f]/, G = function(e2) {
+            let t2 = "<" + e2;
+            this.classes.length && (t2 += ' class="' + a(D(this.classes)) + '"');
+            const r5 = L(this.style);
+            r5 && (t2 += ' style="' + a(r5) + '"');
+            for (const e3 of Object.keys(this.attributes)) {
+              if (V.test(e3)) throw new n("Invalid attribute name '" + e3 + "'");
+              t2 += " " + e3 + '="' + a(this.attributes[e3]) + '"';
+            }
+            t2 += ">";
+            for (let e3 = 0; e3 < this.children.length; e3++) t2 += this.children[e3].toMarkup();
+            return t2 += "</" + e2 + ">", t2;
+          };
+          class U {
+            constructor(e2, t2, r5, n2) {
+              this.children = void 0, this.attributes = void 0, this.classes = void 0, this.height = void 0, this.depth = void 0, this.width = void 0, this.maxFontSize = void 0, this.style = void 0, this.italic = void 0, P.call(this, e2, r5, n2), this.children = t2 || [];
+            }
+            setAttribute(e2, t2) {
+              this.attributes[e2] = t2;
+            }
+            hasClass(e2) {
+              return this.classes.includes(e2);
+            }
+            toNode() {
+              return F.call(this, "span");
+            }
+            toMarkup() {
+              return G.call(this, "span");
+            }
+          }
+          class X {
+            constructor(e2, t2, r5, n2) {
+              this.children = void 0, this.attributes = void 0, this.classes = void 0, this.height = void 0, this.depth = void 0, this.maxFontSize = void 0, this.style = void 0, P.call(this, t2, n2), this.children = r5 || [], this.setAttribute("href", e2);
+            }
+            setAttribute(e2, t2) {
+              this.attributes[e2] = t2;
+            }
+            hasClass(e2) {
+              return this.classes.includes(e2);
+            }
+            toNode() {
+              return F.call(this, "a");
+            }
+            toMarkup() {
+              return G.call(this, "a");
+            }
+          }
+          class Y {
+            constructor(e2, t2, r5) {
+              this.src = void 0, this.alt = void 0, this.classes = void 0, this.height = void 0, this.depth = void 0, this.maxFontSize = void 0, this.style = void 0, this.alt = t2, this.src = e2, this.classes = ["mord"], this.height = 0, this.depth = 0, this.maxFontSize = 0, this.style = r5;
+            }
+            hasClass(e2) {
+              return this.classes.includes(e2);
+            }
+            toNode() {
+              const e2 = document.createElement("img");
+              return e2.src = this.src, e2.alt = this.alt, e2.className = "mord", Object.assign(e2.style, this.style), e2;
+            }
+            toMarkup() {
+              let e2 = '<img src="' + a(this.src) + '" alt="' + a(this.alt) + '"';
+              const t2 = L(this.style);
+              return t2 && (e2 += ' style="' + a(t2) + '"'), e2 += "'/>", e2;
+            }
+          }
+          const j = { "î": "ı̂", "ï": "ı̈", "í": "ı́", "ì": "ı̀" };
+          class W {
+            constructor(e2, t2, r5, n2, o2, s2, i2, l2) {
+              this.text = void 0, this.height = void 0, this.depth = void 0, this.italic = void 0, this.skew = void 0, this.width = void 0, this.maxFontSize = void 0, this.classes = void 0, this.style = void 0, this.text = e2, this.height = t2 || 0, this.depth = r5 || 0, this.italic = n2 || 0, this.skew = o2 || 0, this.width = s2 || 0, this.classes = i2 || [], this.style = l2 || {}, this.maxFontSize = 0;
+              const a2 = function(e3) {
+                for (let t3 = 0; t3 < M2.length; t3++) {
+                  const r6 = M2[t3];
+                  for (let t4 = 0; t4 < r6.blocks.length; t4++) {
+                    const n3 = r6.blocks[t4];
+                    if (e3 >= n3[0] && e3 <= n3[1]) return r6.name;
+                  }
+                }
+                return null;
+              }(this.text.charCodeAt(0));
+              a2 && this.classes.push(a2 + "_fallback"), /[\xee\xef\xed\xec]/.test(this.text) && (this.text = j[this.text]);
+            }
+            hasClass(e2) {
+              return this.classes.includes(e2);
+            }
+            toNode() {
+              const e2 = document.createTextNode(this.text);
+              let t2 = null;
+              return this.italic > 0 && (t2 = document.createElement("span"), t2.style.marginRight = O(this.italic)), this.classes.length > 0 && (t2 = t2 || document.createElement("span"), t2.className = D(this.classes)), Object.keys(this.style).length > 0 && (t2 = t2 || document.createElement("span"), Object.assign(t2.style, this.style)), t2 ? (t2.appendChild(e2), t2) : e2;
+            }
+            toMarkup() {
+              let e2 = false, t2 = "<span";
+              this.classes.length && (e2 = true, t2 += ' class="', t2 += a(D(this.classes)), t2 += '"');
+              let r5 = "";
+              this.italic > 0 && (r5 += "margin-right:" + O(this.italic) + ";"), r5 += L(this.style), r5 && (e2 = true, t2 += ' style="' + a(r5) + '"');
+              const n2 = a(this.text);
+              return e2 ? (t2 += ">", t2 += n2, t2 += "</span>", t2) : n2;
+            }
+          }
+          class _ {
+            constructor(e2, t2) {
+              this.children = void 0, this.attributes = void 0, this.children = e2 || [], this.attributes = t2 || {};
+            }
+            toNode() {
+              const e2 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+              for (const t2 of Object.keys(this.attributes)) e2.setAttribute(t2, this.attributes[t2]);
+              for (let t2 = 0; t2 < this.children.length; t2++) e2.appendChild(this.children[t2].toNode());
+              return e2;
+            }
+            toMarkup() {
+              let e2 = '<svg xmlns="http://www.w3.org/2000/svg"';
+              for (const t2 of Object.keys(this.attributes)) e2 += " " + t2 + '="' + a(this.attributes[t2]) + '"';
+              e2 += ">";
+              for (let t2 = 0; t2 < this.children.length; t2++) e2 += this.children[t2].toMarkup();
+              return e2 += "</svg>", e2;
+            }
+          }
+          class $ {
+            constructor(e2, t2) {
+              this.pathName = void 0, this.alternate = void 0, this.pathName = e2, this.alternate = t2;
+            }
+            toNode() {
+              const e2 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+              return this.alternate ? e2.setAttribute("d", this.alternate) : e2.setAttribute("d", q[this.pathName]), e2;
+            }
+            toMarkup() {
+              return this.alternate ? '<path d="' + a(this.alternate) + '"/>' : '<path d="' + a(q[this.pathName]) + '"/>';
+            }
+          }
+          class Z {
+            constructor(e2) {
+              this.attributes = void 0, this.attributes = e2 || {};
+            }
+            toNode() {
+              const e2 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+              for (const t2 of Object.keys(this.attributes)) e2.setAttribute(t2, this.attributes[t2]);
+              return e2;
+            }
+            toMarkup() {
+              let e2 = "<line";
+              for (const t2 of Object.keys(this.attributes)) e2 += " " + t2 + '="' + a(this.attributes[t2]) + '"';
+              return e2 += "/>", e2;
+            }
+          }
+          var K = { "AMS-Regular": { 32: [0, 0, 0, 0, 0.25], 65: [0, 0.68889, 0, 0, 0.72222], 66: [0, 0.68889, 0, 0, 0.66667], 67: [0, 0.68889, 0, 0, 0.72222], 68: [0, 0.68889, 0, 0, 0.72222], 69: [0, 0.68889, 0, 0, 0.66667], 70: [0, 0.68889, 0, 0, 0.61111], 71: [0, 0.68889, 0, 0, 0.77778], 72: [0, 0.68889, 0, 0, 0.77778], 73: [0, 0.68889, 0, 0, 0.38889], 74: [0.16667, 0.68889, 0, 0, 0.5], 75: [0, 0.68889, 0, 0, 0.77778], 76: [0, 0.68889, 0, 0, 0.66667], 77: [0, 0.68889, 0, 0, 0.94445], 78: [0, 0.68889, 0, 0, 0.72222], 79: [0.16667, 0.68889, 0, 0, 0.77778], 80: [0, 0.68889, 0, 0, 0.61111], 81: [0.16667, 0.68889, 0, 0, 0.77778], 82: [0, 0.68889, 0, 0, 0.72222], 83: [0, 0.68889, 0, 0, 0.55556], 84: [0, 0.68889, 0, 0, 0.66667], 85: [0, 0.68889, 0, 0, 0.72222], 86: [0, 0.68889, 0, 0, 0.72222], 87: [0, 0.68889, 0, 0, 1], 88: [0, 0.68889, 0, 0, 0.72222], 89: [0, 0.68889, 0, 0, 0.72222], 90: [0, 0.68889, 0, 0, 0.66667], 107: [0, 0.68889, 0, 0, 0.55556], 160: [0, 0, 0, 0, 0.25], 165: [0, 0.675, 0.025, 0, 0.75], 174: [0.15559, 0.69224, 0, 0, 0.94666], 240: [0, 0.68889, 0, 0, 0.55556], 295: [0, 0.68889, 0, 0, 0.54028], 710: [0, 0.825, 0, 0, 2.33334], 732: [0, 0.9, 0, 0, 2.33334], 770: [0, 0.825, 0, 0, 2.33334], 771: [0, 0.9, 0, 0, 2.33334], 989: [0.08167, 0.58167, 0, 0, 0.77778], 1008: [0, 0.43056, 0.04028, 0, 0.66667], 8245: [0, 0.54986, 0, 0, 0.275], 8463: [0, 0.68889, 0, 0, 0.54028], 8487: [0, 0.68889, 0, 0, 0.72222], 8498: [0, 0.68889, 0, 0, 0.55556], 8502: [0, 0.68889, 0, 0, 0.66667], 8503: [0, 0.68889, 0, 0, 0.44445], 8504: [0, 0.68889, 0, 0, 0.66667], 8513: [0, 0.68889, 0, 0, 0.63889], 8592: [-0.03598, 0.46402, 0, 0, 0.5], 8594: [-0.03598, 0.46402, 0, 0, 0.5], 8602: [-0.13313, 0.36687, 0, 0, 1], 8603: [-0.13313, 0.36687, 0, 0, 1], 8606: [0.01354, 0.52239, 0, 0, 1], 8608: [0.01354, 0.52239, 0, 0, 1], 8610: [0.01354, 0.52239, 0, 0, 1.11111], 8611: [0.01354, 0.52239, 0, 0, 1.11111], 8619: [0, 0.54986, 0, 0, 1], 8620: [0, 0.54986, 0, 0, 1], 8621: [-0.13313, 0.37788, 0, 0, 1.38889], 8622: [-0.13313, 0.36687, 0, 0, 1], 8624: [0, 0.69224, 0, 0, 0.5], 8625: [0, 0.69224, 0, 0, 0.5], 8630: [0, 0.43056, 0, 0, 1], 8631: [0, 0.43056, 0, 0, 1], 8634: [0.08198, 0.58198, 0, 0, 0.77778], 8635: [0.08198, 0.58198, 0, 0, 0.77778], 8638: [0.19444, 0.69224, 0, 0, 0.41667], 8639: [0.19444, 0.69224, 0, 0, 0.41667], 8642: [0.19444, 0.69224, 0, 0, 0.41667], 8643: [0.19444, 0.69224, 0, 0, 0.41667], 8644: [0.1808, 0.675, 0, 0, 1], 8646: [0.1808, 0.675, 0, 0, 1], 8647: [0.1808, 0.675, 0, 0, 1], 8648: [0.19444, 0.69224, 0, 0, 0.83334], 8649: [0.1808, 0.675, 0, 0, 1], 8650: [0.19444, 0.69224, 0, 0, 0.83334], 8651: [0.01354, 0.52239, 0, 0, 1], 8652: [0.01354, 0.52239, 0, 0, 1], 8653: [-0.13313, 0.36687, 0, 0, 1], 8654: [-0.13313, 0.36687, 0, 0, 1], 8655: [-0.13313, 0.36687, 0, 0, 1], 8666: [0.13667, 0.63667, 0, 0, 1], 8667: [0.13667, 0.63667, 0, 0, 1], 8669: [-0.13313, 0.37788, 0, 0, 1], 8672: [-0.064, 0.437, 0, 0, 1.334], 8674: [-0.064, 0.437, 0, 0, 1.334], 8705: [0, 0.825, 0, 0, 0.5], 8708: [0, 0.68889, 0, 0, 0.55556], 8709: [0.08167, 0.58167, 0, 0, 0.77778], 8717: [0, 0.43056, 0, 0, 0.42917], 8722: [-0.03598, 0.46402, 0, 0, 0.5], 8724: [0.08198, 0.69224, 0, 0, 0.77778], 8726: [0.08167, 0.58167, 0, 0, 0.77778], 8733: [0, 0.69224, 0, 0, 0.77778], 8736: [0, 0.69224, 0, 0, 0.72222], 8737: [0, 0.69224, 0, 0, 0.72222], 8738: [0.03517, 0.52239, 0, 0, 0.72222], 8739: [0.08167, 0.58167, 0, 0, 0.22222], 8740: [0.25142, 0.74111, 0, 0, 0.27778], 8741: [0.08167, 0.58167, 0, 0, 0.38889], 8742: [0.25142, 0.74111, 0, 0, 0.5], 8756: [0, 0.69224, 0, 0, 0.66667], 8757: [0, 0.69224, 0, 0, 0.66667], 8764: [-0.13313, 0.36687, 0, 0, 0.77778], 8765: [-0.13313, 0.37788, 0, 0, 0.77778], 8769: [-0.13313, 0.36687, 0, 0, 0.77778], 8770: [-0.03625, 0.46375, 0, 0, 0.77778], 8774: [0.30274, 0.79383, 0, 0, 0.77778], 8776: [-0.01688, 0.48312, 0, 0, 0.77778], 8778: [0.08167, 0.58167, 0, 0, 0.77778], 8782: [0.06062, 0.54986, 0, 0, 0.77778], 8783: [0.06062, 0.54986, 0, 0, 0.77778], 8785: [0.08198, 0.58198, 0, 0, 0.77778], 8786: [0.08198, 0.58198, 0, 0, 0.77778], 8787: [0.08198, 0.58198, 0, 0, 0.77778], 8790: [0, 0.69224, 0, 0, 0.77778], 8791: [0.22958, 0.72958, 0, 0, 0.77778], 8796: [0.08198, 0.91667, 0, 0, 0.77778], 8806: [0.25583, 0.75583, 0, 0, 0.77778], 8807: [0.25583, 0.75583, 0, 0, 0.77778], 8808: [0.25142, 0.75726, 0, 0, 0.77778], 8809: [0.25142, 0.75726, 0, 0, 0.77778], 8812: [0.25583, 0.75583, 0, 0, 0.5], 8814: [0.20576, 0.70576, 0, 0, 0.77778], 8815: [0.20576, 0.70576, 0, 0, 0.77778], 8816: [0.30274, 0.79383, 0, 0, 0.77778], 8817: [0.30274, 0.79383, 0, 0, 0.77778], 8818: [0.22958, 0.72958, 0, 0, 0.77778], 8819: [0.22958, 0.72958, 0, 0, 0.77778], 8822: [0.1808, 0.675, 0, 0, 0.77778], 8823: [0.1808, 0.675, 0, 0, 0.77778], 8828: [0.13667, 0.63667, 0, 0, 0.77778], 8829: [0.13667, 0.63667, 0, 0, 0.77778], 8830: [0.22958, 0.72958, 0, 0, 0.77778], 8831: [0.22958, 0.72958, 0, 0, 0.77778], 8832: [0.20576, 0.70576, 0, 0, 0.77778], 8833: [0.20576, 0.70576, 0, 0, 0.77778], 8840: [0.30274, 0.79383, 0, 0, 0.77778], 8841: [0.30274, 0.79383, 0, 0, 0.77778], 8842: [0.13597, 0.63597, 0, 0, 0.77778], 8843: [0.13597, 0.63597, 0, 0, 0.77778], 8847: [0.03517, 0.54986, 0, 0, 0.77778], 8848: [0.03517, 0.54986, 0, 0, 0.77778], 8858: [0.08198, 0.58198, 0, 0, 0.77778], 8859: [0.08198, 0.58198, 0, 0, 0.77778], 8861: [0.08198, 0.58198, 0, 0, 0.77778], 8862: [0, 0.675, 0, 0, 0.77778], 8863: [0, 0.675, 0, 0, 0.77778], 8864: [0, 0.675, 0, 0, 0.77778], 8865: [0, 0.675, 0, 0, 0.77778], 8872: [0, 0.69224, 0, 0, 0.61111], 8873: [0, 0.69224, 0, 0, 0.72222], 8874: [0, 0.69224, 0, 0, 0.88889], 8876: [0, 0.68889, 0, 0, 0.61111], 8877: [0, 0.68889, 0, 0, 0.61111], 8878: [0, 0.68889, 0, 0, 0.72222], 8879: [0, 0.68889, 0, 0, 0.72222], 8882: [0.03517, 0.54986, 0, 0, 0.77778], 8883: [0.03517, 0.54986, 0, 0, 0.77778], 8884: [0.13667, 0.63667, 0, 0, 0.77778], 8885: [0.13667, 0.63667, 0, 0, 0.77778], 8888: [0, 0.54986, 0, 0, 1.11111], 8890: [0.19444, 0.43056, 0, 0, 0.55556], 8891: [0.19444, 0.69224, 0, 0, 0.61111], 8892: [0.19444, 0.69224, 0, 0, 0.61111], 8901: [0, 0.54986, 0, 0, 0.27778], 8903: [0.08167, 0.58167, 0, 0, 0.77778], 8905: [0.08167, 0.58167, 0, 0, 0.77778], 8906: [0.08167, 0.58167, 0, 0, 0.77778], 8907: [0, 0.69224, 0, 0, 0.77778], 8908: [0, 0.69224, 0, 0, 0.77778], 8909: [-0.03598, 0.46402, 0, 0, 0.77778], 8910: [0, 0.54986, 0, 0, 0.76042], 8911: [0, 0.54986, 0, 0, 0.76042], 8912: [0.03517, 0.54986, 0, 0, 0.77778], 8913: [0.03517, 0.54986, 0, 0, 0.77778], 8914: [0, 0.54986, 0, 0, 0.66667], 8915: [0, 0.54986, 0, 0, 0.66667], 8916: [0, 0.69224, 0, 0, 0.66667], 8918: [0.0391, 0.5391, 0, 0, 0.77778], 8919: [0.0391, 0.5391, 0, 0, 0.77778], 8920: [0.03517, 0.54986, 0, 0, 1.33334], 8921: [0.03517, 0.54986, 0, 0, 1.33334], 8922: [0.38569, 0.88569, 0, 0, 0.77778], 8923: [0.38569, 0.88569, 0, 0, 0.77778], 8926: [0.13667, 0.63667, 0, 0, 0.77778], 8927: [0.13667, 0.63667, 0, 0, 0.77778], 8928: [0.30274, 0.79383, 0, 0, 0.77778], 8929: [0.30274, 0.79383, 0, 0, 0.77778], 8934: [0.23222, 0.74111, 0, 0, 0.77778], 8935: [0.23222, 0.74111, 0, 0, 0.77778], 8936: [0.23222, 0.74111, 0, 0, 0.77778], 8937: [0.23222, 0.74111, 0, 0, 0.77778], 8938: [0.20576, 0.70576, 0, 0, 0.77778], 8939: [0.20576, 0.70576, 0, 0, 0.77778], 8940: [0.30274, 0.79383, 0, 0, 0.77778], 8941: [0.30274, 0.79383, 0, 0, 0.77778], 8994: [0.19444, 0.69224, 0, 0, 0.77778], 8995: [0.19444, 0.69224, 0, 0, 0.77778], 9416: [0.15559, 0.69224, 0, 0, 0.90222], 9484: [0, 0.69224, 0, 0, 0.5], 9488: [0, 0.69224, 0, 0, 0.5], 9492: [0, 0.37788, 0, 0, 0.5], 9496: [0, 0.37788, 0, 0, 0.5], 9585: [0.19444, 0.68889, 0, 0, 0.88889], 9586: [0.19444, 0.74111, 0, 0, 0.88889], 9632: [0, 0.675, 0, 0, 0.77778], 9633: [0, 0.675, 0, 0, 0.77778], 9650: [0, 0.54986, 0, 0, 0.72222], 9651: [0, 0.54986, 0, 0, 0.72222], 9654: [0.03517, 0.54986, 0, 0, 0.77778], 9660: [0, 0.54986, 0, 0, 0.72222], 9661: [0, 0.54986, 0, 0, 0.72222], 9664: [0.03517, 0.54986, 0, 0, 0.77778], 9674: [0.11111, 0.69224, 0, 0, 0.66667], 9733: [0.19444, 0.69224, 0, 0, 0.94445], 10003: [0, 0.69224, 0, 0, 0.83334], 10016: [0, 0.69224, 0, 0, 0.83334], 10731: [0.11111, 0.69224, 0, 0, 0.66667], 10846: [0.19444, 0.75583, 0, 0, 0.61111], 10877: [0.13667, 0.63667, 0, 0, 0.77778], 10878: [0.13667, 0.63667, 0, 0, 0.77778], 10885: [0.25583, 0.75583, 0, 0, 0.77778], 10886: [0.25583, 0.75583, 0, 0, 0.77778], 10887: [0.13597, 0.63597, 0, 0, 0.77778], 10888: [0.13597, 0.63597, 0, 0, 0.77778], 10889: [0.26167, 0.75726, 0, 0, 0.77778], 10890: [0.26167, 0.75726, 0, 0, 0.77778], 10891: [0.48256, 0.98256, 0, 0, 0.77778], 10892: [0.48256, 0.98256, 0, 0, 0.77778], 10901: [0.13667, 0.63667, 0, 0, 0.77778], 10902: [0.13667, 0.63667, 0, 0, 0.77778], 10933: [0.25142, 0.75726, 0, 0, 0.77778], 10934: [0.25142, 0.75726, 0, 0, 0.77778], 10935: [0.26167, 0.75726, 0, 0, 0.77778], 10936: [0.26167, 0.75726, 0, 0, 0.77778], 10937: [0.26167, 0.75726, 0, 0, 0.77778], 10938: [0.26167, 0.75726, 0, 0, 0.77778], 10949: [0.25583, 0.75583, 0, 0, 0.77778], 10950: [0.25583, 0.75583, 0, 0, 0.77778], 10955: [0.28481, 0.79383, 0, 0, 0.77778], 10956: [0.28481, 0.79383, 0, 0, 0.77778], 57350: [0.08167, 0.58167, 0, 0, 0.22222], 57351: [0.08167, 0.58167, 0, 0, 0.38889], 57352: [0.08167, 0.58167, 0, 0, 0.77778], 57353: [0, 0.43056, 0.04028, 0, 0.66667], 57356: [0.25142, 0.75726, 0, 0, 0.77778], 57357: [0.25142, 0.75726, 0, 0, 0.77778], 57358: [0.41951, 0.91951, 0, 0, 0.77778], 57359: [0.30274, 0.79383, 0, 0, 0.77778], 57360: [0.30274, 0.79383, 0, 0, 0.77778], 57361: [0.41951, 0.91951, 0, 0, 0.77778], 57366: [0.25142, 0.75726, 0, 0, 0.77778], 57367: [0.25142, 0.75726, 0, 0, 0.77778], 57368: [0.25142, 0.75726, 0, 0, 0.77778], 57369: [0.25142, 0.75726, 0, 0, 0.77778], 57370: [0.13597, 0.63597, 0, 0, 0.77778], 57371: [0.13597, 0.63597, 0, 0, 0.77778] }, "Caligraphic-Regular": { 32: [0, 0, 0, 0, 0.25], 65: [0, 0.68333, 0, 0.19445, 0.79847], 66: [0, 0.68333, 0.03041, 0.13889, 0.65681], 67: [0, 0.68333, 0.05834, 0.13889, 0.52653], 68: [0, 0.68333, 0.02778, 0.08334, 0.77139], 69: [0, 0.68333, 0.08944, 0.11111, 0.52778], 70: [0, 0.68333, 0.09931, 0.11111, 0.71875], 71: [0.09722, 0.68333, 0.0593, 0.11111, 0.59487], 72: [0, 0.68333, 965e-5, 0.11111, 0.84452], 73: [0, 0.68333, 0.07382, 0, 0.54452], 74: [0.09722, 0.68333, 0.18472, 0.16667, 0.67778], 75: [0, 0.68333, 0.01445, 0.05556, 0.76195], 76: [0, 0.68333, 0, 0.13889, 0.68972], 77: [0, 0.68333, 0, 0.13889, 1.2009], 78: [0, 0.68333, 0.14736, 0.08334, 0.82049], 79: [0, 0.68333, 0.02778, 0.11111, 0.79611], 80: [0, 0.68333, 0.08222, 0.08334, 0.69556], 81: [0.09722, 0.68333, 0, 0.11111, 0.81667], 82: [0, 0.68333, 0, 0.08334, 0.8475], 83: [0, 0.68333, 0.075, 0.13889, 0.60556], 84: [0, 0.68333, 0.25417, 0, 0.54464], 85: [0, 0.68333, 0.09931, 0.08334, 0.62583], 86: [0, 0.68333, 0.08222, 0, 0.61278], 87: [0, 0.68333, 0.08222, 0.08334, 0.98778], 88: [0, 0.68333, 0.14643, 0.13889, 0.7133], 89: [0.09722, 0.68333, 0.08222, 0.08334, 0.66834], 90: [0, 0.68333, 0.07944, 0.13889, 0.72473], 160: [0, 0, 0, 0, 0.25] }, "Fraktur-Regular": { 32: [0, 0, 0, 0, 0.25], 33: [0, 0.69141, 0, 0, 0.29574], 34: [0, 0.69141, 0, 0, 0.21471], 38: [0, 0.69141, 0, 0, 0.73786], 39: [0, 0.69141, 0, 0, 0.21201], 40: [0.24982, 0.74947, 0, 0, 0.38865], 41: [0.24982, 0.74947, 0, 0, 0.38865], 42: [0, 0.62119, 0, 0, 0.27764], 43: [0.08319, 0.58283, 0, 0, 0.75623], 44: [0, 0.10803, 0, 0, 0.27764], 45: [0.08319, 0.58283, 0, 0, 0.75623], 46: [0, 0.10803, 0, 0, 0.27764], 47: [0.24982, 0.74947, 0, 0, 0.50181], 48: [0, 0.47534, 0, 0, 0.50181], 49: [0, 0.47534, 0, 0, 0.50181], 50: [0, 0.47534, 0, 0, 0.50181], 51: [0.18906, 0.47534, 0, 0, 0.50181], 52: [0.18906, 0.47534, 0, 0, 0.50181], 53: [0.18906, 0.47534, 0, 0, 0.50181], 54: [0, 0.69141, 0, 0, 0.50181], 55: [0.18906, 0.47534, 0, 0, 0.50181], 56: [0, 0.69141, 0, 0, 0.50181], 57: [0.18906, 0.47534, 0, 0, 0.50181], 58: [0, 0.47534, 0, 0, 0.21606], 59: [0.12604, 0.47534, 0, 0, 0.21606], 61: [-0.13099, 0.36866, 0, 0, 0.75623], 63: [0, 0.69141, 0, 0, 0.36245], 65: [0, 0.69141, 0, 0, 0.7176], 66: [0, 0.69141, 0, 0, 0.88397], 67: [0, 0.69141, 0, 0, 0.61254], 68: [0, 0.69141, 0, 0, 0.83158], 69: [0, 0.69141, 0, 0, 0.66278], 70: [0.12604, 0.69141, 0, 0, 0.61119], 71: [0, 0.69141, 0, 0, 0.78539], 72: [0.06302, 0.69141, 0, 0, 0.7203], 73: [0, 0.69141, 0, 0, 0.55448], 74: [0.12604, 0.69141, 0, 0, 0.55231], 75: [0, 0.69141, 0, 0, 0.66845], 76: [0, 0.69141, 0, 0, 0.66602], 77: [0, 0.69141, 0, 0, 1.04953], 78: [0, 0.69141, 0, 0, 0.83212], 79: [0, 0.69141, 0, 0, 0.82699], 80: [0.18906, 0.69141, 0, 0, 0.82753], 81: [0.03781, 0.69141, 0, 0, 0.82699], 82: [0, 0.69141, 0, 0, 0.82807], 83: [0, 0.69141, 0, 0, 0.82861], 84: [0, 0.69141, 0, 0, 0.66899], 85: [0, 0.69141, 0, 0, 0.64576], 86: [0, 0.69141, 0, 0, 0.83131], 87: [0, 0.69141, 0, 0, 1.04602], 88: [0, 0.69141, 0, 0, 0.71922], 89: [0.18906, 0.69141, 0, 0, 0.83293], 90: [0.12604, 0.69141, 0, 0, 0.60201], 91: [0.24982, 0.74947, 0, 0, 0.27764], 93: [0.24982, 0.74947, 0, 0, 0.27764], 94: [0, 0.69141, 0, 0, 0.49965], 97: [0, 0.47534, 0, 0, 0.50046], 98: [0, 0.69141, 0, 0, 0.51315], 99: [0, 0.47534, 0, 0, 0.38946], 100: [0, 0.62119, 0, 0, 0.49857], 101: [0, 0.47534, 0, 0, 0.40053], 102: [0.18906, 0.69141, 0, 0, 0.32626], 103: [0.18906, 0.47534, 0, 0, 0.5037], 104: [0.18906, 0.69141, 0, 0, 0.52126], 105: [0, 0.69141, 0, 0, 0.27899], 106: [0, 0.69141, 0, 0, 0.28088], 107: [0, 0.69141, 0, 0, 0.38946], 108: [0, 0.69141, 0, 0, 0.27953], 109: [0, 0.47534, 0, 0, 0.76676], 110: [0, 0.47534, 0, 0, 0.52666], 111: [0, 0.47534, 0, 0, 0.48885], 112: [0.18906, 0.52396, 0, 0, 0.50046], 113: [0.18906, 0.47534, 0, 0, 0.48912], 114: [0, 0.47534, 0, 0, 0.38919], 115: [0, 0.47534, 0, 0, 0.44266], 116: [0, 0.62119, 0, 0, 0.33301], 117: [0, 0.47534, 0, 0, 0.5172], 118: [0, 0.52396, 0, 0, 0.5118], 119: [0, 0.52396, 0, 0, 0.77351], 120: [0.18906, 0.47534, 0, 0, 0.38865], 121: [0.18906, 0.47534, 0, 0, 0.49884], 122: [0.18906, 0.47534, 0, 0, 0.39054], 160: [0, 0, 0, 0, 0.25], 8216: [0, 0.69141, 0, 0, 0.21471], 8217: [0, 0.69141, 0, 0, 0.21471], 58112: [0, 0.62119, 0, 0, 0.49749], 58113: [0, 0.62119, 0, 0, 0.4983], 58114: [0.18906, 0.69141, 0, 0, 0.33328], 58115: [0.18906, 0.69141, 0, 0, 0.32923], 58116: [0.18906, 0.47534, 0, 0, 0.50343], 58117: [0, 0.69141, 0, 0, 0.33301], 58118: [0, 0.62119, 0, 0, 0.33409], 58119: [0, 0.47534, 0, 0, 0.50073] }, "Main-Bold": { 32: [0, 0, 0, 0, 0.25], 33: [0, 0.69444, 0, 0, 0.35], 34: [0, 0.69444, 0, 0, 0.60278], 35: [0.19444, 0.69444, 0, 0, 0.95833], 36: [0.05556, 0.75, 0, 0, 0.575], 37: [0.05556, 0.75, 0, 0, 0.95833], 38: [0, 0.69444, 0, 0, 0.89444], 39: [0, 0.69444, 0, 0, 0.31944], 40: [0.25, 0.75, 0, 0, 0.44722], 41: [0.25, 0.75, 0, 0, 0.44722], 42: [0, 0.75, 0, 0, 0.575], 43: [0.13333, 0.63333, 0, 0, 0.89444], 44: [0.19444, 0.15556, 0, 0, 0.31944], 45: [0, 0.44444, 0, 0, 0.38333], 46: [0, 0.15556, 0, 0, 0.31944], 47: [0.25, 0.75, 0, 0, 0.575], 48: [0, 0.64444, 0, 0, 0.575], 49: [0, 0.64444, 0, 0, 0.575], 50: [0, 0.64444, 0, 0, 0.575], 51: [0, 0.64444, 0, 0, 0.575], 52: [0, 0.64444, 0, 0, 0.575], 53: [0, 0.64444, 0, 0, 0.575], 54: [0, 0.64444, 0, 0, 0.575], 55: [0, 0.64444, 0, 0, 0.575], 56: [0, 0.64444, 0, 0, 0.575], 57: [0, 0.64444, 0, 0, 0.575], 58: [0, 0.44444, 0, 0, 0.31944], 59: [0.19444, 0.44444, 0, 0, 0.31944], 60: [0.08556, 0.58556, 0, 0, 0.89444], 61: [-0.10889, 0.39111, 0, 0, 0.89444], 62: [0.08556, 0.58556, 0, 0, 0.89444], 63: [0, 0.69444, 0, 0, 0.54305], 64: [0, 0.69444, 0, 0, 0.89444], 65: [0, 0.68611, 0, 0, 0.86944], 66: [0, 0.68611, 0, 0, 0.81805], 67: [0, 0.68611, 0, 0, 0.83055], 68: [0, 0.68611, 0, 0, 0.88194], 69: [0, 0.68611, 0, 0, 0.75555], 70: [0, 0.68611, 0, 0, 0.72361], 71: [0, 0.68611, 0, 0, 0.90416], 72: [0, 0.68611, 0, 0, 0.9], 73: [0, 0.68611, 0, 0, 0.43611], 74: [0, 0.68611, 0, 0, 0.59444], 75: [0, 0.68611, 0, 0, 0.90138], 76: [0, 0.68611, 0, 0, 0.69166], 77: [0, 0.68611, 0, 0, 1.09166], 78: [0, 0.68611, 0, 0, 0.9], 79: [0, 0.68611, 0, 0, 0.86388], 80: [0, 0.68611, 0, 0, 0.78611], 81: [0.19444, 0.68611, 0, 0, 0.86388], 82: [0, 0.68611, 0, 0, 0.8625], 83: [0, 0.68611, 0, 0, 0.63889], 84: [0, 0.68611, 0, 0, 0.8], 85: [0, 0.68611, 0, 0, 0.88472], 86: [0, 0.68611, 0.01597, 0, 0.86944], 87: [0, 0.68611, 0.01597, 0, 1.18888], 88: [0, 0.68611, 0, 0, 0.86944], 89: [0, 0.68611, 0.02875, 0, 0.86944], 90: [0, 0.68611, 0, 0, 0.70277], 91: [0.25, 0.75, 0, 0, 0.31944], 92: [0.25, 0.75, 0, 0, 0.575], 93: [0.25, 0.75, 0, 0, 0.31944], 94: [0, 0.69444, 0, 0, 0.575], 95: [0.31, 0.13444, 0.03194, 0, 0.575], 97: [0, 0.44444, 0, 0, 0.55902], 98: [0, 0.69444, 0, 0, 0.63889], 99: [0, 0.44444, 0, 0, 0.51111], 100: [0, 0.69444, 0, 0, 0.63889], 101: [0, 0.44444, 0, 0, 0.52708], 102: [0, 0.69444, 0.10903, 0, 0.35139], 103: [0.19444, 0.44444, 0.01597, 0, 0.575], 104: [0, 0.69444, 0, 0, 0.63889], 105: [0, 0.69444, 0, 0, 0.31944], 106: [0.19444, 0.69444, 0, 0, 0.35139], 107: [0, 0.69444, 0, 0, 0.60694], 108: [0, 0.69444, 0, 0, 0.31944], 109: [0, 0.44444, 0, 0, 0.95833], 110: [0, 0.44444, 0, 0, 0.63889], 111: [0, 0.44444, 0, 0, 0.575], 112: [0.19444, 0.44444, 0, 0, 0.63889], 113: [0.19444, 0.44444, 0, 0, 0.60694], 114: [0, 0.44444, 0, 0, 0.47361], 115: [0, 0.44444, 0, 0, 0.45361], 116: [0, 0.63492, 0, 0, 0.44722], 117: [0, 0.44444, 0, 0, 0.63889], 118: [0, 0.44444, 0.01597, 0, 0.60694], 119: [0, 0.44444, 0.01597, 0, 0.83055], 120: [0, 0.44444, 0, 0, 0.60694], 121: [0.19444, 0.44444, 0.01597, 0, 0.60694], 122: [0, 0.44444, 0, 0, 0.51111], 123: [0.25, 0.75, 0, 0, 0.575], 124: [0.25, 0.75, 0, 0, 0.31944], 125: [0.25, 0.75, 0, 0, 0.575], 126: [0.35, 0.34444, 0, 0, 0.575], 160: [0, 0, 0, 0, 0.25], 163: [0, 0.69444, 0, 0, 0.86853], 168: [0, 0.69444, 0, 0, 0.575], 172: [0, 0.44444, 0, 0, 0.76666], 176: [0, 0.69444, 0, 0, 0.86944], 177: [0.13333, 0.63333, 0, 0, 0.89444], 184: [0.17014, 0, 0, 0, 0.51111], 198: [0, 0.68611, 0, 0, 1.04166], 215: [0.13333, 0.63333, 0, 0, 0.89444], 216: [0.04861, 0.73472, 0, 0, 0.89444], 223: [0, 0.69444, 0, 0, 0.59722], 230: [0, 0.44444, 0, 0, 0.83055], 247: [0.13333, 0.63333, 0, 0, 0.89444], 248: [0.09722, 0.54167, 0, 0, 0.575], 305: [0, 0.44444, 0, 0, 0.31944], 338: [0, 0.68611, 0, 0, 1.16944], 339: [0, 0.44444, 0, 0, 0.89444], 567: [0.19444, 0.44444, 0, 0, 0.35139], 710: [0, 0.69444, 0, 0, 0.575], 711: [0, 0.63194, 0, 0, 0.575], 713: [0, 0.59611, 0, 0, 0.575], 714: [0, 0.69444, 0, 0, 0.575], 715: [0, 0.69444, 0, 0, 0.575], 728: [0, 0.69444, 0, 0, 0.575], 729: [0, 0.69444, 0, 0, 0.31944], 730: [0, 0.69444, 0, 0, 0.86944], 732: [0, 0.69444, 0, 0, 0.575], 733: [0, 0.69444, 0, 0, 0.575], 915: [0, 0.68611, 0, 0, 0.69166], 916: [0, 0.68611, 0, 0, 0.95833], 920: [0, 0.68611, 0, 0, 0.89444], 923: [0, 0.68611, 0, 0, 0.80555], 926: [0, 0.68611, 0, 0, 0.76666], 928: [0, 0.68611, 0, 0, 0.9], 931: [0, 0.68611, 0, 0, 0.83055], 933: [0, 0.68611, 0, 0, 0.89444], 934: [0, 0.68611, 0, 0, 0.83055], 936: [0, 0.68611, 0, 0, 0.89444], 937: [0, 0.68611, 0, 0, 0.83055], 8211: [0, 0.44444, 0.03194, 0, 0.575], 8212: [0, 0.44444, 0.03194, 0, 1.14999], 8216: [0, 0.69444, 0, 0, 0.31944], 8217: [0, 0.69444, 0, 0, 0.31944], 8220: [0, 0.69444, 0, 0, 0.60278], 8221: [0, 0.69444, 0, 0, 0.60278], 8224: [0.19444, 0.69444, 0, 0, 0.51111], 8225: [0.19444, 0.69444, 0, 0, 0.51111], 8242: [0, 0.55556, 0, 0, 0.34444], 8407: [0, 0.72444, 0.15486, 0, 0.575], 8463: [0, 0.69444, 0, 0, 0.66759], 8465: [0, 0.69444, 0, 0, 0.83055], 8467: [0, 0.69444, 0, 0, 0.47361], 8472: [0.19444, 0.44444, 0, 0, 0.74027], 8476: [0, 0.69444, 0, 0, 0.83055], 8501: [0, 0.69444, 0, 0, 0.70277], 8592: [-0.10889, 0.39111, 0, 0, 1.14999], 8593: [0.19444, 0.69444, 0, 0, 0.575], 8594: [-0.10889, 0.39111, 0, 0, 1.14999], 8595: [0.19444, 0.69444, 0, 0, 0.575], 8596: [-0.10889, 0.39111, 0, 0, 1.14999], 8597: [0.25, 0.75, 0, 0, 0.575], 8598: [0.19444, 0.69444, 0, 0, 1.14999], 8599: [0.19444, 0.69444, 0, 0, 1.14999], 8600: [0.19444, 0.69444, 0, 0, 1.14999], 8601: [0.19444, 0.69444, 0, 0, 1.14999], 8636: [-0.10889, 0.39111, 0, 0, 1.14999], 8637: [-0.10889, 0.39111, 0, 0, 1.14999], 8640: [-0.10889, 0.39111, 0, 0, 1.14999], 8641: [-0.10889, 0.39111, 0, 0, 1.14999], 8656: [-0.10889, 0.39111, 0, 0, 1.14999], 8657: [0.19444, 0.69444, 0, 0, 0.70277], 8658: [-0.10889, 0.39111, 0, 0, 1.14999], 8659: [0.19444, 0.69444, 0, 0, 0.70277], 8660: [-0.10889, 0.39111, 0, 0, 1.14999], 8661: [0.25, 0.75, 0, 0, 0.70277], 8704: [0, 0.69444, 0, 0, 0.63889], 8706: [0, 0.69444, 0.06389, 0, 0.62847], 8707: [0, 0.69444, 0, 0, 0.63889], 8709: [0.05556, 0.75, 0, 0, 0.575], 8711: [0, 0.68611, 0, 0, 0.95833], 8712: [0.08556, 0.58556, 0, 0, 0.76666], 8715: [0.08556, 0.58556, 0, 0, 0.76666], 8722: [0.13333, 0.63333, 0, 0, 0.89444], 8723: [0.13333, 0.63333, 0, 0, 0.89444], 8725: [0.25, 0.75, 0, 0, 0.575], 8726: [0.25, 0.75, 0, 0, 0.575], 8727: [-0.02778, 0.47222, 0, 0, 0.575], 8728: [-0.02639, 0.47361, 0, 0, 0.575], 8729: [-0.02639, 0.47361, 0, 0, 0.575], 8730: [0.18, 0.82, 0, 0, 0.95833], 8733: [0, 0.44444, 0, 0, 0.89444], 8734: [0, 0.44444, 0, 0, 1.14999], 8736: [0, 0.69224, 0, 0, 0.72222], 8739: [0.25, 0.75, 0, 0, 0.31944], 8741: [0.25, 0.75, 0, 0, 0.575], 8743: [0, 0.55556, 0, 0, 0.76666], 8744: [0, 0.55556, 0, 0, 0.76666], 8745: [0, 0.55556, 0, 0, 0.76666], 8746: [0, 0.55556, 0, 0, 0.76666], 8747: [0.19444, 0.69444, 0.12778, 0, 0.56875], 8764: [-0.10889, 0.39111, 0, 0, 0.89444], 8768: [0.19444, 0.69444, 0, 0, 0.31944], 8771: [222e-5, 0.50222, 0, 0, 0.89444], 8773: [0.027, 0.638, 0, 0, 0.894], 8776: [0.02444, 0.52444, 0, 0, 0.89444], 8781: [222e-5, 0.50222, 0, 0, 0.89444], 8801: [222e-5, 0.50222, 0, 0, 0.89444], 8804: [0.19667, 0.69667, 0, 0, 0.89444], 8805: [0.19667, 0.69667, 0, 0, 0.89444], 8810: [0.08556, 0.58556, 0, 0, 1.14999], 8811: [0.08556, 0.58556, 0, 0, 1.14999], 8826: [0.08556, 0.58556, 0, 0, 0.89444], 8827: [0.08556, 0.58556, 0, 0, 0.89444], 8834: [0.08556, 0.58556, 0, 0, 0.89444], 8835: [0.08556, 0.58556, 0, 0, 0.89444], 8838: [0.19667, 0.69667, 0, 0, 0.89444], 8839: [0.19667, 0.69667, 0, 0, 0.89444], 8846: [0, 0.55556, 0, 0, 0.76666], 8849: [0.19667, 0.69667, 0, 0, 0.89444], 8850: [0.19667, 0.69667, 0, 0, 0.89444], 8851: [0, 0.55556, 0, 0, 0.76666], 8852: [0, 0.55556, 0, 0, 0.76666], 8853: [0.13333, 0.63333, 0, 0, 0.89444], 8854: [0.13333, 0.63333, 0, 0, 0.89444], 8855: [0.13333, 0.63333, 0, 0, 0.89444], 8856: [0.13333, 0.63333, 0, 0, 0.89444], 8857: [0.13333, 0.63333, 0, 0, 0.89444], 8866: [0, 0.69444, 0, 0, 0.70277], 8867: [0, 0.69444, 0, 0, 0.70277], 8868: [0, 0.69444, 0, 0, 0.89444], 8869: [0, 0.69444, 0, 0, 0.89444], 8900: [-0.02639, 0.47361, 0, 0, 0.575], 8901: [-0.02639, 0.47361, 0, 0, 0.31944], 8902: [-0.02778, 0.47222, 0, 0, 0.575], 8968: [0.25, 0.75, 0, 0, 0.51111], 8969: [0.25, 0.75, 0, 0, 0.51111], 8970: [0.25, 0.75, 0, 0, 0.51111], 8971: [0.25, 0.75, 0, 0, 0.51111], 8994: [-0.13889, 0.36111, 0, 0, 1.14999], 8995: [-0.13889, 0.36111, 0, 0, 1.14999], 9651: [0.19444, 0.69444, 0, 0, 1.02222], 9657: [-0.02778, 0.47222, 0, 0, 0.575], 9661: [0.19444, 0.69444, 0, 0, 1.02222], 9667: [-0.02778, 0.47222, 0, 0, 0.575], 9711: [0.19444, 0.69444, 0, 0, 1.14999], 9824: [0.12963, 0.69444, 0, 0, 0.89444], 9825: [0.12963, 0.69444, 0, 0, 0.89444], 9826: [0.12963, 0.69444, 0, 0, 0.89444], 9827: [0.12963, 0.69444, 0, 0, 0.89444], 9837: [0, 0.75, 0, 0, 0.44722], 9838: [0.19444, 0.69444, 0, 0, 0.44722], 9839: [0.19444, 0.69444, 0, 0, 0.44722], 10216: [0.25, 0.75, 0, 0, 0.44722], 10217: [0.25, 0.75, 0, 0, 0.44722], 10815: [0, 0.68611, 0, 0, 0.9], 10927: [0.19667, 0.69667, 0, 0, 0.89444], 10928: [0.19667, 0.69667, 0, 0, 0.89444], 57376: [0.19444, 0.69444, 0, 0, 0] }, "Main-BoldItalic": { 32: [0, 0, 0, 0, 0.25], 33: [0, 0.69444, 0.11417, 0, 0.38611], 34: [0, 0.69444, 0.07939, 0, 0.62055], 35: [0.19444, 0.69444, 0.06833, 0, 0.94444], 37: [0.05556, 0.75, 0.12861, 0, 0.94444], 38: [0, 0.69444, 0.08528, 0, 0.88555], 39: [0, 0.69444, 0.12945, 0, 0.35555], 40: [0.25, 0.75, 0.15806, 0, 0.47333], 41: [0.25, 0.75, 0.03306, 0, 0.47333], 42: [0, 0.75, 0.14333, 0, 0.59111], 43: [0.10333, 0.60333, 0.03306, 0, 0.88555], 44: [0.19444, 0.14722, 0, 0, 0.35555], 45: [0, 0.44444, 0.02611, 0, 0.41444], 46: [0, 0.14722, 0, 0, 0.35555], 47: [0.25, 0.75, 0.15806, 0, 0.59111], 48: [0, 0.64444, 0.13167, 0, 0.59111], 49: [0, 0.64444, 0.13167, 0, 0.59111], 50: [0, 0.64444, 0.13167, 0, 0.59111], 51: [0, 0.64444, 0.13167, 0, 0.59111], 52: [0.19444, 0.64444, 0.13167, 0, 0.59111], 53: [0, 0.64444, 0.13167, 0, 0.59111], 54: [0, 0.64444, 0.13167, 0, 0.59111], 55: [0.19444, 0.64444, 0.13167, 0, 0.59111], 56: [0, 0.64444, 0.13167, 0, 0.59111], 57: [0, 0.64444, 0.13167, 0, 0.59111], 58: [0, 0.44444, 0.06695, 0, 0.35555], 59: [0.19444, 0.44444, 0.06695, 0, 0.35555], 61: [-0.10889, 0.39111, 0.06833, 0, 0.88555], 63: [0, 0.69444, 0.11472, 0, 0.59111], 64: [0, 0.69444, 0.09208, 0, 0.88555], 65: [0, 0.68611, 0, 0, 0.86555], 66: [0, 0.68611, 0.0992, 0, 0.81666], 67: [0, 0.68611, 0.14208, 0, 0.82666], 68: [0, 0.68611, 0.09062, 0, 0.87555], 69: [0, 0.68611, 0.11431, 0, 0.75666], 70: [0, 0.68611, 0.12903, 0, 0.72722], 71: [0, 0.68611, 0.07347, 0, 0.89527], 72: [0, 0.68611, 0.17208, 0, 0.8961], 73: [0, 0.68611, 0.15681, 0, 0.47166], 74: [0, 0.68611, 0.145, 0, 0.61055], 75: [0, 0.68611, 0.14208, 0, 0.89499], 76: [0, 0.68611, 0, 0, 0.69777], 77: [0, 0.68611, 0.17208, 0, 1.07277], 78: [0, 0.68611, 0.17208, 0, 0.8961], 79: [0, 0.68611, 0.09062, 0, 0.85499], 80: [0, 0.68611, 0.0992, 0, 0.78721], 81: [0.19444, 0.68611, 0.09062, 0, 0.85499], 82: [0, 0.68611, 0.02559, 0, 0.85944], 83: [0, 0.68611, 0.11264, 0, 0.64999], 84: [0, 0.68611, 0.12903, 0, 0.7961], 85: [0, 0.68611, 0.17208, 0, 0.88083], 86: [0, 0.68611, 0.18625, 0, 0.86555], 87: [0, 0.68611, 0.18625, 0, 1.15999], 88: [0, 0.68611, 0.15681, 0, 0.86555], 89: [0, 0.68611, 0.19803, 0, 0.86555], 90: [0, 0.68611, 0.14208, 0, 0.70888], 91: [0.25, 0.75, 0.1875, 0, 0.35611], 93: [0.25, 0.75, 0.09972, 0, 0.35611], 94: [0, 0.69444, 0.06709, 0, 0.59111], 95: [0.31, 0.13444, 0.09811, 0, 0.59111], 97: [0, 0.44444, 0.09426, 0, 0.59111], 98: [0, 0.69444, 0.07861, 0, 0.53222], 99: [0, 0.44444, 0.05222, 0, 0.53222], 100: [0, 0.69444, 0.10861, 0, 0.59111], 101: [0, 0.44444, 0.085, 0, 0.53222], 102: [0.19444, 0.69444, 0.21778, 0, 0.4], 103: [0.19444, 0.44444, 0.105, 0, 0.53222], 104: [0, 0.69444, 0.09426, 0, 0.59111], 105: [0, 0.69326, 0.11387, 0, 0.35555], 106: [0.19444, 0.69326, 0.1672, 0, 0.35555], 107: [0, 0.69444, 0.11111, 0, 0.53222], 108: [0, 0.69444, 0.10861, 0, 0.29666], 109: [0, 0.44444, 0.09426, 0, 0.94444], 110: [0, 0.44444, 0.09426, 0, 0.64999], 111: [0, 0.44444, 0.07861, 0, 0.59111], 112: [0.19444, 0.44444, 0.07861, 0, 0.59111], 113: [0.19444, 0.44444, 0.105, 0, 0.53222], 114: [0, 0.44444, 0.11111, 0, 0.50167], 115: [0, 0.44444, 0.08167, 0, 0.48694], 116: [0, 0.63492, 0.09639, 0, 0.385], 117: [0, 0.44444, 0.09426, 0, 0.62055], 118: [0, 0.44444, 0.11111, 0, 0.53222], 119: [0, 0.44444, 0.11111, 0, 0.76777], 120: [0, 0.44444, 0.12583, 0, 0.56055], 121: [0.19444, 0.44444, 0.105, 0, 0.56166], 122: [0, 0.44444, 0.13889, 0, 0.49055], 126: [0.35, 0.34444, 0.11472, 0, 0.59111], 160: [0, 0, 0, 0, 0.25], 168: [0, 0.69444, 0.11473, 0, 0.59111], 176: [0, 0.69444, 0, 0, 0.94888], 184: [0.17014, 0, 0, 0, 0.53222], 198: [0, 0.68611, 0.11431, 0, 1.02277], 216: [0.04861, 0.73472, 0.09062, 0, 0.88555], 223: [0.19444, 0.69444, 0.09736, 0, 0.665], 230: [0, 0.44444, 0.085, 0, 0.82666], 248: [0.09722, 0.54167, 0.09458, 0, 0.59111], 305: [0, 0.44444, 0.09426, 0, 0.35555], 338: [0, 0.68611, 0.11431, 0, 1.14054], 339: [0, 0.44444, 0.085, 0, 0.82666], 567: [0.19444, 0.44444, 0.04611, 0, 0.385], 710: [0, 0.69444, 0.06709, 0, 0.59111], 711: [0, 0.63194, 0.08271, 0, 0.59111], 713: [0, 0.59444, 0.10444, 0, 0.59111], 714: [0, 0.69444, 0.08528, 0, 0.59111], 715: [0, 0.69444, 0, 0, 0.59111], 728: [0, 0.69444, 0.10333, 0, 0.59111], 729: [0, 0.69444, 0.12945, 0, 0.35555], 730: [0, 0.69444, 0, 0, 0.94888], 732: [0, 0.69444, 0.11472, 0, 0.59111], 733: [0, 0.69444, 0.11472, 0, 0.59111], 915: [0, 0.68611, 0.12903, 0, 0.69777], 916: [0, 0.68611, 0, 0, 0.94444], 920: [0, 0.68611, 0.09062, 0, 0.88555], 923: [0, 0.68611, 0, 0, 0.80666], 926: [0, 0.68611, 0.15092, 0, 0.76777], 928: [0, 0.68611, 0.17208, 0, 0.8961], 931: [0, 0.68611, 0.11431, 0, 0.82666], 933: [0, 0.68611, 0.10778, 0, 0.88555], 934: [0, 0.68611, 0.05632, 0, 0.82666], 936: [0, 0.68611, 0.10778, 0, 0.88555], 937: [0, 0.68611, 0.0992, 0, 0.82666], 8211: [0, 0.44444, 0.09811, 0, 0.59111], 8212: [0, 0.44444, 0.09811, 0, 1.18221], 8216: [0, 0.69444, 0.12945, 0, 0.35555], 8217: [0, 0.69444, 0.12945, 0, 0.35555], 8220: [0, 0.69444, 0.16772, 0, 0.62055], 8221: [0, 0.69444, 0.07939, 0, 0.62055] }, "Main-Italic": { 32: [0, 0, 0, 0, 0.25], 33: [0, 0.69444, 0.12417, 0, 0.30667], 34: [0, 0.69444, 0.06961, 0, 0.51444], 35: [0.19444, 0.69444, 0.06616, 0, 0.81777], 37: [0.05556, 0.75, 0.13639, 0, 0.81777], 38: [0, 0.69444, 0.09694, 0, 0.76666], 39: [0, 0.69444, 0.12417, 0, 0.30667], 40: [0.25, 0.75, 0.16194, 0, 0.40889], 41: [0.25, 0.75, 0.03694, 0, 0.40889], 42: [0, 0.75, 0.14917, 0, 0.51111], 43: [0.05667, 0.56167, 0.03694, 0, 0.76666], 44: [0.19444, 0.10556, 0, 0, 0.30667], 45: [0, 0.43056, 0.02826, 0, 0.35778], 46: [0, 0.10556, 0, 0, 0.30667], 47: [0.25, 0.75, 0.16194, 0, 0.51111], 48: [0, 0.64444, 0.13556, 0, 0.51111], 49: [0, 0.64444, 0.13556, 0, 0.51111], 50: [0, 0.64444, 0.13556, 0, 0.51111], 51: [0, 0.64444, 0.13556, 0, 0.51111], 52: [0.19444, 0.64444, 0.13556, 0, 0.51111], 53: [0, 0.64444, 0.13556, 0, 0.51111], 54: [0, 0.64444, 0.13556, 0, 0.51111], 55: [0.19444, 0.64444, 0.13556, 0, 0.51111], 56: [0, 0.64444, 0.13556, 0, 0.51111], 57: [0, 0.64444, 0.13556, 0, 0.51111], 58: [0, 0.43056, 0.0582, 0, 0.30667], 59: [0.19444, 0.43056, 0.0582, 0, 0.30667], 61: [-0.13313, 0.36687, 0.06616, 0, 0.76666], 63: [0, 0.69444, 0.1225, 0, 0.51111], 64: [0, 0.69444, 0.09597, 0, 0.76666], 65: [0, 0.68333, 0, 0, 0.74333], 66: [0, 0.68333, 0.10257, 0, 0.70389], 67: [0, 0.68333, 0.14528, 0, 0.71555], 68: [0, 0.68333, 0.09403, 0, 0.755], 69: [0, 0.68333, 0.12028, 0, 0.67833], 70: [0, 0.68333, 0.13305, 0, 0.65277], 71: [0, 0.68333, 0.08722, 0, 0.77361], 72: [0, 0.68333, 0.16389, 0, 0.74333], 73: [0, 0.68333, 0.15806, 0, 0.38555], 74: [0, 0.68333, 0.14028, 0, 0.525], 75: [0, 0.68333, 0.14528, 0, 0.76888], 76: [0, 0.68333, 0, 0, 0.62722], 77: [0, 0.68333, 0.16389, 0, 0.89666], 78: [0, 0.68333, 0.16389, 0, 0.74333], 79: [0, 0.68333, 0.09403, 0, 0.76666], 80: [0, 0.68333, 0.10257, 0, 0.67833], 81: [0.19444, 0.68333, 0.09403, 0, 0.76666], 82: [0, 0.68333, 0.03868, 0, 0.72944], 83: [0, 0.68333, 0.11972, 0, 0.56222], 84: [0, 0.68333, 0.13305, 0, 0.71555], 85: [0, 0.68333, 0.16389, 0, 0.74333], 86: [0, 0.68333, 0.18361, 0, 0.74333], 87: [0, 0.68333, 0.18361, 0, 0.99888], 88: [0, 0.68333, 0.15806, 0, 0.74333], 89: [0, 0.68333, 0.19383, 0, 0.74333], 90: [0, 0.68333, 0.14528, 0, 0.61333], 91: [0.25, 0.75, 0.1875, 0, 0.30667], 93: [0.25, 0.75, 0.10528, 0, 0.30667], 94: [0, 0.69444, 0.06646, 0, 0.51111], 95: [0.31, 0.12056, 0.09208, 0, 0.51111], 97: [0, 0.43056, 0.07671, 0, 0.51111], 98: [0, 0.69444, 0.06312, 0, 0.46], 99: [0, 0.43056, 0.05653, 0, 0.46], 100: [0, 0.69444, 0.10333, 0, 0.51111], 101: [0, 0.43056, 0.07514, 0, 0.46], 102: [0.19444, 0.69444, 0.21194, 0, 0.30667], 103: [0.19444, 0.43056, 0.08847, 0, 0.46], 104: [0, 0.69444, 0.07671, 0, 0.51111], 105: [0, 0.65536, 0.1019, 0, 0.30667], 106: [0.19444, 0.65536, 0.14467, 0, 0.30667], 107: [0, 0.69444, 0.10764, 0, 0.46], 108: [0, 0.69444, 0.10333, 0, 0.25555], 109: [0, 0.43056, 0.07671, 0, 0.81777], 110: [0, 0.43056, 0.07671, 0, 0.56222], 111: [0, 0.43056, 0.06312, 0, 0.51111], 112: [0.19444, 0.43056, 0.06312, 0, 0.51111], 113: [0.19444, 0.43056, 0.08847, 0, 0.46], 114: [0, 0.43056, 0.10764, 0, 0.42166], 115: [0, 0.43056, 0.08208, 0, 0.40889], 116: [0, 0.61508, 0.09486, 0, 0.33222], 117: [0, 0.43056, 0.07671, 0, 0.53666], 118: [0, 0.43056, 0.10764, 0, 0.46], 119: [0, 0.43056, 0.10764, 0, 0.66444], 120: [0, 0.43056, 0.12042, 0, 0.46389], 121: [0.19444, 0.43056, 0.08847, 0, 0.48555], 122: [0, 0.43056, 0.12292, 0, 0.40889], 126: [0.35, 0.31786, 0.11585, 0, 0.51111], 160: [0, 0, 0, 0, 0.25], 168: [0, 0.66786, 0.10474, 0, 0.51111], 176: [0, 0.69444, 0, 0, 0.83129], 184: [0.17014, 0, 0, 0, 0.46], 198: [0, 0.68333, 0.12028, 0, 0.88277], 216: [0.04861, 0.73194, 0.09403, 0, 0.76666], 223: [0.19444, 0.69444, 0.10514, 0, 0.53666], 230: [0, 0.43056, 0.07514, 0, 0.71555], 248: [0.09722, 0.52778, 0.09194, 0, 0.51111], 338: [0, 0.68333, 0.12028, 0, 0.98499], 339: [0, 0.43056, 0.07514, 0, 0.71555], 710: [0, 0.69444, 0.06646, 0, 0.51111], 711: [0, 0.62847, 0.08295, 0, 0.51111], 713: [0, 0.56167, 0.10333, 0, 0.51111], 714: [0, 0.69444, 0.09694, 0, 0.51111], 715: [0, 0.69444, 0, 0, 0.51111], 728: [0, 0.69444, 0.10806, 0, 0.51111], 729: [0, 0.66786, 0.11752, 0, 0.30667], 730: [0, 0.69444, 0, 0, 0.83129], 732: [0, 0.66786, 0.11585, 0, 0.51111], 733: [0, 0.69444, 0.1225, 0, 0.51111], 915: [0, 0.68333, 0.13305, 0, 0.62722], 916: [0, 0.68333, 0, 0, 0.81777], 920: [0, 0.68333, 0.09403, 0, 0.76666], 923: [0, 0.68333, 0, 0, 0.69222], 926: [0, 0.68333, 0.15294, 0, 0.66444], 928: [0, 0.68333, 0.16389, 0, 0.74333], 931: [0, 0.68333, 0.12028, 0, 0.71555], 933: [0, 0.68333, 0.11111, 0, 0.76666], 934: [0, 0.68333, 0.05986, 0, 0.71555], 936: [0, 0.68333, 0.11111, 0, 0.76666], 937: [0, 0.68333, 0.10257, 0, 0.71555], 8211: [0, 0.43056, 0.09208, 0, 0.51111], 8212: [0, 0.43056, 0.09208, 0, 1.02222], 8216: [0, 0.69444, 0.12417, 0, 0.30667], 8217: [0, 0.69444, 0.12417, 0, 0.30667], 8220: [0, 0.69444, 0.1685, 0, 0.51444], 8221: [0, 0.69444, 0.06961, 0, 0.51444], 8463: [0, 0.68889, 0, 0, 0.54028] }, "Main-Regular": { 32: [0, 0, 0, 0, 0.25], 33: [0, 0.69444, 0, 0, 0.27778], 34: [0, 0.69444, 0, 0, 0.5], 35: [0.19444, 0.69444, 0, 0, 0.83334], 36: [0.05556, 0.75, 0, 0, 0.5], 37: [0.05556, 0.75, 0, 0, 0.83334], 38: [0, 0.69444, 0, 0, 0.77778], 39: [0, 0.69444, 0, 0, 0.27778], 40: [0.25, 0.75, 0, 0, 0.38889], 41: [0.25, 0.75, 0, 0, 0.38889], 42: [0, 0.75, 0, 0, 0.5], 43: [0.08333, 0.58333, 0, 0, 0.77778], 44: [0.19444, 0.10556, 0, 0, 0.27778], 45: [0, 0.43056, 0, 0, 0.33333], 46: [0, 0.10556, 0, 0, 0.27778], 47: [0.25, 0.75, 0, 0, 0.5], 48: [0, 0.64444, 0, 0, 0.5], 49: [0, 0.64444, 0, 0, 0.5], 50: [0, 0.64444, 0, 0, 0.5], 51: [0, 0.64444, 0, 0, 0.5], 52: [0, 0.64444, 0, 0, 0.5], 53: [0, 0.64444, 0, 0, 0.5], 54: [0, 0.64444, 0, 0, 0.5], 55: [0, 0.64444, 0, 0, 0.5], 56: [0, 0.64444, 0, 0, 0.5], 57: [0, 0.64444, 0, 0, 0.5], 58: [0, 0.43056, 0, 0, 0.27778], 59: [0.19444, 0.43056, 0, 0, 0.27778], 60: [0.0391, 0.5391, 0, 0, 0.77778], 61: [-0.13313, 0.36687, 0, 0, 0.77778], 62: [0.0391, 0.5391, 0, 0, 0.77778], 63: [0, 0.69444, 0, 0, 0.47222], 64: [0, 0.69444, 0, 0, 0.77778], 65: [0, 0.68333, 0, 0, 0.75], 66: [0, 0.68333, 0, 0, 0.70834], 67: [0, 0.68333, 0, 0, 0.72222], 68: [0, 0.68333, 0, 0, 0.76389], 69: [0, 0.68333, 0, 0, 0.68056], 70: [0, 0.68333, 0, 0, 0.65278], 71: [0, 0.68333, 0, 0, 0.78472], 72: [0, 0.68333, 0, 0, 0.75], 73: [0, 0.68333, 0, 0, 0.36111], 74: [0, 0.68333, 0, 0, 0.51389], 75: [0, 0.68333, 0, 0, 0.77778], 76: [0, 0.68333, 0, 0, 0.625], 77: [0, 0.68333, 0, 0, 0.91667], 78: [0, 0.68333, 0, 0, 0.75], 79: [0, 0.68333, 0, 0, 0.77778], 80: [0, 0.68333, 0, 0, 0.68056], 81: [0.19444, 0.68333, 0, 0, 0.77778], 82: [0, 0.68333, 0, 0, 0.73611], 83: [0, 0.68333, 0, 0, 0.55556], 84: [0, 0.68333, 0, 0, 0.72222], 85: [0, 0.68333, 0, 0, 0.75], 86: [0, 0.68333, 0.01389, 0, 0.75], 87: [0, 0.68333, 0.01389, 0, 1.02778], 88: [0, 0.68333, 0, 0, 0.75], 89: [0, 0.68333, 0.025, 0, 0.75], 90: [0, 0.68333, 0, 0, 0.61111], 91: [0.25, 0.75, 0, 0, 0.27778], 92: [0.25, 0.75, 0, 0, 0.5], 93: [0.25, 0.75, 0, 0, 0.27778], 94: [0, 0.69444, 0, 0, 0.5], 95: [0.31, 0.12056, 0.02778, 0, 0.5], 97: [0, 0.43056, 0, 0, 0.5], 98: [0, 0.69444, 0, 0, 0.55556], 99: [0, 0.43056, 0, 0, 0.44445], 100: [0, 0.69444, 0, 0, 0.55556], 101: [0, 0.43056, 0, 0, 0.44445], 102: [0, 0.69444, 0.07778, 0, 0.30556], 103: [0.19444, 0.43056, 0.01389, 0, 0.5], 104: [0, 0.69444, 0, 0, 0.55556], 105: [0, 0.66786, 0, 0, 0.27778], 106: [0.19444, 0.66786, 0, 0, 0.30556], 107: [0, 0.69444, 0, 0, 0.52778], 108: [0, 0.69444, 0, 0, 0.27778], 109: [0, 0.43056, 0, 0, 0.83334], 110: [0, 0.43056, 0, 0, 0.55556], 111: [0, 0.43056, 0, 0, 0.5], 112: [0.19444, 0.43056, 0, 0, 0.55556], 113: [0.19444, 0.43056, 0, 0, 0.52778], 114: [0, 0.43056, 0, 0, 0.39167], 115: [0, 0.43056, 0, 0, 0.39445], 116: [0, 0.61508, 0, 0, 0.38889], 117: [0, 0.43056, 0, 0, 0.55556], 118: [0, 0.43056, 0.01389, 0, 0.52778], 119: [0, 0.43056, 0.01389, 0, 0.72222], 120: [0, 0.43056, 0, 0, 0.52778], 121: [0.19444, 0.43056, 0.01389, 0, 0.52778], 122: [0, 0.43056, 0, 0, 0.44445], 123: [0.25, 0.75, 0, 0, 0.5], 124: [0.25, 0.75, 0, 0, 0.27778], 125: [0.25, 0.75, 0, 0, 0.5], 126: [0.35, 0.31786, 0, 0, 0.5], 160: [0, 0, 0, 0, 0.25], 163: [0, 0.69444, 0, 0, 0.76909], 167: [0.19444, 0.69444, 0, 0, 0.44445], 168: [0, 0.66786, 0, 0, 0.5], 172: [0, 0.43056, 0, 0, 0.66667], 176: [0, 0.69444, 0, 0, 0.75], 177: [0.08333, 0.58333, 0, 0, 0.77778], 182: [0.19444, 0.69444, 0, 0, 0.61111], 184: [0.17014, 0, 0, 0, 0.44445], 198: [0, 0.68333, 0, 0, 0.90278], 215: [0.08333, 0.58333, 0, 0, 0.77778], 216: [0.04861, 0.73194, 0, 0, 0.77778], 223: [0, 0.69444, 0, 0, 0.5], 230: [0, 0.43056, 0, 0, 0.72222], 247: [0.08333, 0.58333, 0, 0, 0.77778], 248: [0.09722, 0.52778, 0, 0, 0.5], 305: [0, 0.43056, 0, 0, 0.27778], 338: [0, 0.68333, 0, 0, 1.01389], 339: [0, 0.43056, 0, 0, 0.77778], 567: [0.19444, 0.43056, 0, 0, 0.30556], 710: [0, 0.69444, 0, 0, 0.5], 711: [0, 0.62847, 0, 0, 0.5], 713: [0, 0.56778, 0, 0, 0.5], 714: [0, 0.69444, 0, 0, 0.5], 715: [0, 0.69444, 0, 0, 0.5], 728: [0, 0.69444, 0, 0, 0.5], 729: [0, 0.66786, 0, 0, 0.27778], 730: [0, 0.69444, 0, 0, 0.75], 732: [0, 0.66786, 0, 0, 0.5], 733: [0, 0.69444, 0, 0, 0.5], 915: [0, 0.68333, 0, 0, 0.625], 916: [0, 0.68333, 0, 0, 0.83334], 920: [0, 0.68333, 0, 0, 0.77778], 923: [0, 0.68333, 0, 0, 0.69445], 926: [0, 0.68333, 0, 0, 0.66667], 928: [0, 0.68333, 0, 0, 0.75], 931: [0, 0.68333, 0, 0, 0.72222], 933: [0, 0.68333, 0, 0, 0.77778], 934: [0, 0.68333, 0, 0, 0.72222], 936: [0, 0.68333, 0, 0, 0.77778], 937: [0, 0.68333, 0, 0, 0.72222], 8211: [0, 0.43056, 0.02778, 0, 0.5], 8212: [0, 0.43056, 0.02778, 0, 1], 8216: [0, 0.69444, 0, 0, 0.27778], 8217: [0, 0.69444, 0, 0, 0.27778], 8220: [0, 0.69444, 0, 0, 0.5], 8221: [0, 0.69444, 0, 0, 0.5], 8224: [0.19444, 0.69444, 0, 0, 0.44445], 8225: [0.19444, 0.69444, 0, 0, 0.44445], 8230: [0, 0.123, 0, 0, 1.172], 8242: [0, 0.55556, 0, 0, 0.275], 8407: [0, 0.71444, 0.15382, 0, 0.5], 8463: [0, 0.68889, 0, 0, 0.54028], 8465: [0, 0.69444, 0, 0, 0.72222], 8467: [0, 0.69444, 0, 0.11111, 0.41667], 8472: [0.19444, 0.43056, 0, 0.11111, 0.63646], 8476: [0, 0.69444, 0, 0, 0.72222], 8501: [0, 0.69444, 0, 0, 0.61111], 8592: [-0.13313, 0.36687, 0, 0, 1], 8593: [0.19444, 0.69444, 0, 0, 0.5], 8594: [-0.13313, 0.36687, 0, 0, 1], 8595: [0.19444, 0.69444, 0, 0, 0.5], 8596: [-0.13313, 0.36687, 0, 0, 1], 8597: [0.25, 0.75, 0, 0, 0.5], 8598: [0.19444, 0.69444, 0, 0, 1], 8599: [0.19444, 0.69444, 0, 0, 1], 8600: [0.19444, 0.69444, 0, 0, 1], 8601: [0.19444, 0.69444, 0, 0, 1], 8614: [0.011, 0.511, 0, 0, 1], 8617: [0.011, 0.511, 0, 0, 1.126], 8618: [0.011, 0.511, 0, 0, 1.126], 8636: [-0.13313, 0.36687, 0, 0, 1], 8637: [-0.13313, 0.36687, 0, 0, 1], 8640: [-0.13313, 0.36687, 0, 0, 1], 8641: [-0.13313, 0.36687, 0, 0, 1], 8652: [0.011, 0.671, 0, 0, 1], 8656: [-0.13313, 0.36687, 0, 0, 1], 8657: [0.19444, 0.69444, 0, 0, 0.61111], 8658: [-0.13313, 0.36687, 0, 0, 1], 8659: [0.19444, 0.69444, 0, 0, 0.61111], 8660: [-0.13313, 0.36687, 0, 0, 1], 8661: [0.25, 0.75, 0, 0, 0.61111], 8704: [0, 0.69444, 0, 0, 0.55556], 8706: [0, 0.69444, 0.05556, 0.08334, 0.5309], 8707: [0, 0.69444, 0, 0, 0.55556], 8709: [0.05556, 0.75, 0, 0, 0.5], 8711: [0, 0.68333, 0, 0, 0.83334], 8712: [0.0391, 0.5391, 0, 0, 0.66667], 8715: [0.0391, 0.5391, 0, 0, 0.66667], 8722: [0.08333, 0.58333, 0, 0, 0.77778], 8723: [0.08333, 0.58333, 0, 0, 0.77778], 8725: [0.25, 0.75, 0, 0, 0.5], 8726: [0.25, 0.75, 0, 0, 0.5], 8727: [-0.03472, 0.46528, 0, 0, 0.5], 8728: [-0.05555, 0.44445, 0, 0, 0.5], 8729: [-0.05555, 0.44445, 0, 0, 0.5], 8730: [0.2, 0.8, 0, 0, 0.83334], 8733: [0, 0.43056, 0, 0, 0.77778], 8734: [0, 0.43056, 0, 0, 1], 8736: [0, 0.69224, 0, 0, 0.72222], 8739: [0.25, 0.75, 0, 0, 0.27778], 8741: [0.25, 0.75, 0, 0, 0.5], 8743: [0, 0.55556, 0, 0, 0.66667], 8744: [0, 0.55556, 0, 0, 0.66667], 8745: [0, 0.55556, 0, 0, 0.66667], 8746: [0, 0.55556, 0, 0, 0.66667], 8747: [0.19444, 0.69444, 0.11111, 0, 0.41667], 8764: [-0.13313, 0.36687, 0, 0, 0.77778], 8768: [0.19444, 0.69444, 0, 0, 0.27778], 8771: [-0.03625, 0.46375, 0, 0, 0.77778], 8773: [-0.022, 0.589, 0, 0, 0.778], 8776: [-0.01688, 0.48312, 0, 0, 0.77778], 8781: [-0.03625, 0.46375, 0, 0, 0.77778], 8784: [-0.133, 0.673, 0, 0, 0.778], 8801: [-0.03625, 0.46375, 0, 0, 0.77778], 8804: [0.13597, 0.63597, 0, 0, 0.77778], 8805: [0.13597, 0.63597, 0, 0, 0.77778], 8810: [0.0391, 0.5391, 0, 0, 1], 8811: [0.0391, 0.5391, 0, 0, 1], 8826: [0.0391, 0.5391, 0, 0, 0.77778], 8827: [0.0391, 0.5391, 0, 0, 0.77778], 8834: [0.0391, 0.5391, 0, 0, 0.77778], 8835: [0.0391, 0.5391, 0, 0, 0.77778], 8838: [0.13597, 0.63597, 0, 0, 0.77778], 8839: [0.13597, 0.63597, 0, 0, 0.77778], 8846: [0, 0.55556, 0, 0, 0.66667], 8849: [0.13597, 0.63597, 0, 0, 0.77778], 8850: [0.13597, 0.63597, 0, 0, 0.77778], 8851: [0, 0.55556, 0, 0, 0.66667], 8852: [0, 0.55556, 0, 0, 0.66667], 8853: [0.08333, 0.58333, 0, 0, 0.77778], 8854: [0.08333, 0.58333, 0, 0, 0.77778], 8855: [0.08333, 0.58333, 0, 0, 0.77778], 8856: [0.08333, 0.58333, 0, 0, 0.77778], 8857: [0.08333, 0.58333, 0, 0, 0.77778], 8866: [0, 0.69444, 0, 0, 0.61111], 8867: [0, 0.69444, 0, 0, 0.61111], 8868: [0, 0.69444, 0, 0, 0.77778], 8869: [0, 0.69444, 0, 0, 0.77778], 8872: [0.249, 0.75, 0, 0, 0.867], 8900: [-0.05555, 0.44445, 0, 0, 0.5], 8901: [-0.05555, 0.44445, 0, 0, 0.27778], 8902: [-0.03472, 0.46528, 0, 0, 0.5], 8904: [5e-3, 0.505, 0, 0, 0.9], 8942: [0.03, 0.903, 0, 0, 0.278], 8943: [-0.19, 0.313, 0, 0, 1.172], 8945: [-0.1, 0.823, 0, 0, 1.282], 8968: [0.25, 0.75, 0, 0, 0.44445], 8969: [0.25, 0.75, 0, 0, 0.44445], 8970: [0.25, 0.75, 0, 0, 0.44445], 8971: [0.25, 0.75, 0, 0, 0.44445], 8994: [-0.14236, 0.35764, 0, 0, 1], 8995: [-0.14236, 0.35764, 0, 0, 1], 9136: [0.244, 0.744, 0, 0, 0.412], 9137: [0.244, 0.745, 0, 0, 0.412], 9651: [0.19444, 0.69444, 0, 0, 0.88889], 9657: [-0.03472, 0.46528, 0, 0, 0.5], 9661: [0.19444, 0.69444, 0, 0, 0.88889], 9667: [-0.03472, 0.46528, 0, 0, 0.5], 9711: [0.19444, 0.69444, 0, 0, 1], 9824: [0.12963, 0.69444, 0, 0, 0.77778], 9825: [0.12963, 0.69444, 0, 0, 0.77778], 9826: [0.12963, 0.69444, 0, 0, 0.77778], 9827: [0.12963, 0.69444, 0, 0, 0.77778], 9837: [0, 0.75, 0, 0, 0.38889], 9838: [0.19444, 0.69444, 0, 0, 0.38889], 9839: [0.19444, 0.69444, 0, 0, 0.38889], 10216: [0.25, 0.75, 0, 0, 0.38889], 10217: [0.25, 0.75, 0, 0, 0.38889], 10222: [0.244, 0.744, 0, 0, 0.412], 10223: [0.244, 0.745, 0, 0, 0.412], 10229: [0.011, 0.511, 0, 0, 1.609], 10230: [0.011, 0.511, 0, 0, 1.638], 10231: [0.011, 0.511, 0, 0, 1.859], 10232: [0.024, 0.525, 0, 0, 1.609], 10233: [0.024, 0.525, 0, 0, 1.638], 10234: [0.024, 0.525, 0, 0, 1.858], 10236: [0.011, 0.511, 0, 0, 1.638], 10815: [0, 0.68333, 0, 0, 0.75], 10927: [0.13597, 0.63597, 0, 0, 0.77778], 10928: [0.13597, 0.63597, 0, 0, 0.77778], 57376: [0.19444, 0.69444, 0, 0, 0] }, "Math-BoldItalic": { 32: [0, 0, 0, 0, 0.25], 48: [0, 0.44444, 0, 0, 0.575], 49: [0, 0.44444, 0, 0, 0.575], 50: [0, 0.44444, 0, 0, 0.575], 51: [0.19444, 0.44444, 0, 0, 0.575], 52: [0.19444, 0.44444, 0, 0, 0.575], 53: [0.19444, 0.44444, 0, 0, 0.575], 54: [0, 0.64444, 0, 0, 0.575], 55: [0.19444, 0.44444, 0, 0, 0.575], 56: [0, 0.64444, 0, 0, 0.575], 57: [0.19444, 0.44444, 0, 0, 0.575], 65: [0, 0.68611, 0, 0, 0.86944], 66: [0, 0.68611, 0.04835, 0, 0.8664], 67: [0, 0.68611, 0.06979, 0, 0.81694], 68: [0, 0.68611, 0.03194, 0, 0.93812], 69: [0, 0.68611, 0.05451, 0, 0.81007], 70: [0, 0.68611, 0.15972, 0, 0.68889], 71: [0, 0.68611, 0, 0, 0.88673], 72: [0, 0.68611, 0.08229, 0, 0.98229], 73: [0, 0.68611, 0.07778, 0, 0.51111], 74: [0, 0.68611, 0.10069, 0, 0.63125], 75: [0, 0.68611, 0.06979, 0, 0.97118], 76: [0, 0.68611, 0, 0, 0.75555], 77: [0, 0.68611, 0.11424, 0, 1.14201], 78: [0, 0.68611, 0.11424, 0, 0.95034], 79: [0, 0.68611, 0.03194, 0, 0.83666], 80: [0, 0.68611, 0.15972, 0, 0.72309], 81: [0.19444, 0.68611, 0, 0, 0.86861], 82: [0, 0.68611, 421e-5, 0, 0.87235], 83: [0, 0.68611, 0.05382, 0, 0.69271], 84: [0, 0.68611, 0.15972, 0, 0.63663], 85: [0, 0.68611, 0.11424, 0, 0.80027], 86: [0, 0.68611, 0.25555, 0, 0.67778], 87: [0, 0.68611, 0.15972, 0, 1.09305], 88: [0, 0.68611, 0.07778, 0, 0.94722], 89: [0, 0.68611, 0.25555, 0, 0.67458], 90: [0, 0.68611, 0.06979, 0, 0.77257], 97: [0, 0.44444, 0, 0, 0.63287], 98: [0, 0.69444, 0, 0, 0.52083], 99: [0, 0.44444, 0, 0, 0.51342], 100: [0, 0.69444, 0, 0, 0.60972], 101: [0, 0.44444, 0, 0, 0.55361], 102: [0.19444, 0.69444, 0.11042, 0, 0.56806], 103: [0.19444, 0.44444, 0.03704, 0, 0.5449], 104: [0, 0.69444, 0, 0, 0.66759], 105: [0, 0.69326, 0, 0, 0.4048], 106: [0.19444, 0.69326, 0.0622, 0, 0.47083], 107: [0, 0.69444, 0.01852, 0, 0.6037], 108: [0, 0.69444, 88e-4, 0, 0.34815], 109: [0, 0.44444, 0, 0, 1.0324], 110: [0, 0.44444, 0, 0, 0.71296], 111: [0, 0.44444, 0, 0, 0.58472], 112: [0.19444, 0.44444, 0, 0, 0.60092], 113: [0.19444, 0.44444, 0.03704, 0, 0.54213], 114: [0, 0.44444, 0.03194, 0, 0.5287], 115: [0, 0.44444, 0, 0, 0.53125], 116: [0, 0.63492, 0, 0, 0.41528], 117: [0, 0.44444, 0, 0, 0.68102], 118: [0, 0.44444, 0.03704, 0, 0.56666], 119: [0, 0.44444, 0.02778, 0, 0.83148], 120: [0, 0.44444, 0, 0, 0.65903], 121: [0.19444, 0.44444, 0.03704, 0, 0.59028], 122: [0, 0.44444, 0.04213, 0, 0.55509], 160: [0, 0, 0, 0, 0.25], 915: [0, 0.68611, 0.15972, 0, 0.65694], 916: [0, 0.68611, 0, 0, 0.95833], 920: [0, 0.68611, 0.03194, 0, 0.86722], 923: [0, 0.68611, 0, 0, 0.80555], 926: [0, 0.68611, 0.07458, 0, 0.84125], 928: [0, 0.68611, 0.08229, 0, 0.98229], 931: [0, 0.68611, 0.05451, 0, 0.88507], 933: [0, 0.68611, 0.15972, 0, 0.67083], 934: [0, 0.68611, 0, 0, 0.76666], 936: [0, 0.68611, 0.11653, 0, 0.71402], 937: [0, 0.68611, 0.04835, 0, 0.8789], 945: [0, 0.44444, 0, 0, 0.76064], 946: [0.19444, 0.69444, 0.03403, 0, 0.65972], 947: [0.19444, 0.44444, 0.06389, 0, 0.59003], 948: [0, 0.69444, 0.03819, 0, 0.52222], 949: [0, 0.44444, 0, 0, 0.52882], 950: [0.19444, 0.69444, 0.06215, 0, 0.50833], 951: [0.19444, 0.44444, 0.03704, 0, 0.6], 952: [0, 0.69444, 0.03194, 0, 0.5618], 953: [0, 0.44444, 0, 0, 0.41204], 954: [0, 0.44444, 0, 0, 0.66759], 955: [0, 0.69444, 0, 0, 0.67083], 956: [0.19444, 0.44444, 0, 0, 0.70787], 957: [0, 0.44444, 0.06898, 0, 0.57685], 958: [0.19444, 0.69444, 0.03021, 0, 0.50833], 959: [0, 0.44444, 0, 0, 0.58472], 960: [0, 0.44444, 0.03704, 0, 0.68241], 961: [0.19444, 0.44444, 0, 0, 0.6118], 962: [0.09722, 0.44444, 0.07917, 0, 0.42361], 963: [0, 0.44444, 0.03704, 0, 0.68588], 964: [0, 0.44444, 0.13472, 0, 0.52083], 965: [0, 0.44444, 0.03704, 0, 0.63055], 966: [0.19444, 0.44444, 0, 0, 0.74722], 967: [0.19444, 0.44444, 0, 0, 0.71805], 968: [0.19444, 0.69444, 0.03704, 0, 0.75833], 969: [0, 0.44444, 0.03704, 0, 0.71782], 977: [0, 0.69444, 0, 0, 0.69155], 981: [0.19444, 0.69444, 0, 0, 0.7125], 982: [0, 0.44444, 0.03194, 0, 0.975], 1009: [0.19444, 0.44444, 0, 0, 0.6118], 1013: [0, 0.44444, 0, 0, 0.48333], 57649: [0, 0.44444, 0, 0, 0.39352], 57911: [0.19444, 0.44444, 0, 0, 0.43889] }, "Math-Italic": { 32: [0, 0, 0, 0, 0.25], 48: [0, 0.43056, 0, 0, 0.5], 49: [0, 0.43056, 0, 0, 0.5], 50: [0, 0.43056, 0, 0, 0.5], 51: [0.19444, 0.43056, 0, 0, 0.5], 52: [0.19444, 0.43056, 0, 0, 0.5], 53: [0.19444, 0.43056, 0, 0, 0.5], 54: [0, 0.64444, 0, 0, 0.5], 55: [0.19444, 0.43056, 0, 0, 0.5], 56: [0, 0.64444, 0, 0, 0.5], 57: [0.19444, 0.43056, 0, 0, 0.5], 65: [0, 0.68333, 0, 0.13889, 0.75], 66: [0, 0.68333, 0.05017, 0.08334, 0.75851], 67: [0, 0.68333, 0.07153, 0.08334, 0.71472], 68: [0, 0.68333, 0.02778, 0.05556, 0.82792], 69: [0, 0.68333, 0.05764, 0.08334, 0.7382], 70: [0, 0.68333, 0.13889, 0.08334, 0.64306], 71: [0, 0.68333, 0, 0.08334, 0.78625], 72: [0, 0.68333, 0.08125, 0.05556, 0.83125], 73: [0, 0.68333, 0.07847, 0.11111, 0.43958], 74: [0, 0.68333, 0.09618, 0.16667, 0.55451], 75: [0, 0.68333, 0.07153, 0.05556, 0.84931], 76: [0, 0.68333, 0, 0.02778, 0.68056], 77: [0, 0.68333, 0.10903, 0.08334, 0.97014], 78: [0, 0.68333, 0.10903, 0.08334, 0.80347], 79: [0, 0.68333, 0.02778, 0.08334, 0.76278], 80: [0, 0.68333, 0.13889, 0.08334, 0.64201], 81: [0.19444, 0.68333, 0, 0.08334, 0.79056], 82: [0, 0.68333, 773e-5, 0.08334, 0.75929], 83: [0, 0.68333, 0.05764, 0.08334, 0.6132], 84: [0, 0.68333, 0.13889, 0.08334, 0.58438], 85: [0, 0.68333, 0.10903, 0.02778, 0.68278], 86: [0, 0.68333, 0.22222, 0, 0.58333], 87: [0, 0.68333, 0.13889, 0, 0.94445], 88: [0, 0.68333, 0.07847, 0.08334, 0.82847], 89: [0, 0.68333, 0.22222, 0, 0.58056], 90: [0, 0.68333, 0.07153, 0.08334, 0.68264], 97: [0, 0.43056, 0, 0, 0.52859], 98: [0, 0.69444, 0, 0, 0.42917], 99: [0, 0.43056, 0, 0.05556, 0.43276], 100: [0, 0.69444, 0, 0.16667, 0.52049], 101: [0, 0.43056, 0, 0.05556, 0.46563], 102: [0.19444, 0.69444, 0.10764, 0.16667, 0.48959], 103: [0.19444, 0.43056, 0.03588, 0.02778, 0.47697], 104: [0, 0.69444, 0, 0, 0.57616], 105: [0, 0.65952, 0, 0, 0.34451], 106: [0.19444, 0.65952, 0.05724, 0, 0.41181], 107: [0, 0.69444, 0.03148, 0, 0.5206], 108: [0, 0.69444, 0.01968, 0.08334, 0.29838], 109: [0, 0.43056, 0, 0, 0.87801], 110: [0, 0.43056, 0, 0, 0.60023], 111: [0, 0.43056, 0, 0.05556, 0.48472], 112: [0.19444, 0.43056, 0, 0.08334, 0.50313], 113: [0.19444, 0.43056, 0.03588, 0.08334, 0.44641], 114: [0, 0.43056, 0.02778, 0.05556, 0.45116], 115: [0, 0.43056, 0, 0.05556, 0.46875], 116: [0, 0.61508, 0, 0.08334, 0.36111], 117: [0, 0.43056, 0, 0.02778, 0.57246], 118: [0, 0.43056, 0.03588, 0.02778, 0.48472], 119: [0, 0.43056, 0.02691, 0.08334, 0.71592], 120: [0, 0.43056, 0, 0.02778, 0.57153], 121: [0.19444, 0.43056, 0.03588, 0.05556, 0.49028], 122: [0, 0.43056, 0.04398, 0.05556, 0.46505], 160: [0, 0, 0, 0, 0.25], 915: [0, 0.68333, 0.13889, 0.08334, 0.61528], 916: [0, 0.68333, 0, 0.16667, 0.83334], 920: [0, 0.68333, 0.02778, 0.08334, 0.76278], 923: [0, 0.68333, 0, 0.16667, 0.69445], 926: [0, 0.68333, 0.07569, 0.08334, 0.74236], 928: [0, 0.68333, 0.08125, 0.05556, 0.83125], 931: [0, 0.68333, 0.05764, 0.08334, 0.77986], 933: [0, 0.68333, 0.13889, 0.05556, 0.58333], 934: [0, 0.68333, 0, 0.08334, 0.66667], 936: [0, 0.68333, 0.11, 0.05556, 0.61222], 937: [0, 0.68333, 0.05017, 0.08334, 0.7724], 945: [0, 0.43056, 37e-4, 0.02778, 0.6397], 946: [0.19444, 0.69444, 0.05278, 0.08334, 0.56563], 947: [0.19444, 0.43056, 0.05556, 0, 0.51773], 948: [0, 0.69444, 0.03785, 0.05556, 0.44444], 949: [0, 0.43056, 0, 0.08334, 0.46632], 950: [0.19444, 0.69444, 0.07378, 0.08334, 0.4375], 951: [0.19444, 0.43056, 0.03588, 0.05556, 0.49653], 952: [0, 0.69444, 0.02778, 0.08334, 0.46944], 953: [0, 0.43056, 0, 0.05556, 0.35394], 954: [0, 0.43056, 0, 0, 0.57616], 955: [0, 0.69444, 0, 0, 0.58334], 956: [0.19444, 0.43056, 0, 0.02778, 0.60255], 957: [0, 0.43056, 0.06366, 0.02778, 0.49398], 958: [0.19444, 0.69444, 0.04601, 0.11111, 0.4375], 959: [0, 0.43056, 0, 0.05556, 0.48472], 960: [0, 0.43056, 0.03588, 0, 0.57003], 961: [0.19444, 0.43056, 0, 0.08334, 0.51702], 962: [0.09722, 0.43056, 0.07986, 0.08334, 0.36285], 963: [0, 0.43056, 0.03588, 0, 0.57141], 964: [0, 0.43056, 0.1132, 0.02778, 0.43715], 965: [0, 0.43056, 0.03588, 0.02778, 0.54028], 966: [0.19444, 0.43056, 0, 0.08334, 0.65417], 967: [0.19444, 0.43056, 0, 0.05556, 0.62569], 968: [0.19444, 0.69444, 0.03588, 0.11111, 0.65139], 969: [0, 0.43056, 0.03588, 0, 0.62245], 977: [0, 0.69444, 0, 0.08334, 0.59144], 981: [0.19444, 0.69444, 0, 0.08334, 0.59583], 982: [0, 0.43056, 0.02778, 0, 0.82813], 1009: [0.19444, 0.43056, 0, 0.08334, 0.51702], 1013: [0, 0.43056, 0, 0.05556, 0.4059], 57649: [0, 0.43056, 0, 0.02778, 0.32246], 57911: [0.19444, 0.43056, 0, 0.08334, 0.38403] }, "SansSerif-Bold": { 32: [0, 0, 0, 0, 0.25], 33: [0, 0.69444, 0, 0, 0.36667], 34: [0, 0.69444, 0, 0, 0.55834], 35: [0.19444, 0.69444, 0, 0, 0.91667], 36: [0.05556, 0.75, 0, 0, 0.55], 37: [0.05556, 0.75, 0, 0, 1.02912], 38: [0, 0.69444, 0, 0, 0.83056], 39: [0, 0.69444, 0, 0, 0.30556], 40: [0.25, 0.75, 0, 0, 0.42778], 41: [0.25, 0.75, 0, 0, 0.42778], 42: [0, 0.75, 0, 0, 0.55], 43: [0.11667, 0.61667, 0, 0, 0.85556], 44: [0.10556, 0.13056, 0, 0, 0.30556], 45: [0, 0.45833, 0, 0, 0.36667], 46: [0, 0.13056, 0, 0, 0.30556], 47: [0.25, 0.75, 0, 0, 0.55], 48: [0, 0.69444, 0, 0, 0.55], 49: [0, 0.69444, 0, 0, 0.55], 50: [0, 0.69444, 0, 0, 0.55], 51: [0, 0.69444, 0, 0, 0.55], 52: [0, 0.69444, 0, 0, 0.55], 53: [0, 0.69444, 0, 0, 0.55], 54: [0, 0.69444, 0, 0, 0.55], 55: [0, 0.69444, 0, 0, 0.55], 56: [0, 0.69444, 0, 0, 0.55], 57: [0, 0.69444, 0, 0, 0.55], 58: [0, 0.45833, 0, 0, 0.30556], 59: [0.10556, 0.45833, 0, 0, 0.30556], 61: [-0.09375, 0.40625, 0, 0, 0.85556], 63: [0, 0.69444, 0, 0, 0.51945], 64: [0, 0.69444, 0, 0, 0.73334], 65: [0, 0.69444, 0, 0, 0.73334], 66: [0, 0.69444, 0, 0, 0.73334], 67: [0, 0.69444, 0, 0, 0.70278], 68: [0, 0.69444, 0, 0, 0.79445], 69: [0, 0.69444, 0, 0, 0.64167], 70: [0, 0.69444, 0, 0, 0.61111], 71: [0, 0.69444, 0, 0, 0.73334], 72: [0, 0.69444, 0, 0, 0.79445], 73: [0, 0.69444, 0, 0, 0.33056], 74: [0, 0.69444, 0, 0, 0.51945], 75: [0, 0.69444, 0, 0, 0.76389], 76: [0, 0.69444, 0, 0, 0.58056], 77: [0, 0.69444, 0, 0, 0.97778], 78: [0, 0.69444, 0, 0, 0.79445], 79: [0, 0.69444, 0, 0, 0.79445], 80: [0, 0.69444, 0, 0, 0.70278], 81: [0.10556, 0.69444, 0, 0, 0.79445], 82: [0, 0.69444, 0, 0, 0.70278], 83: [0, 0.69444, 0, 0, 0.61111], 84: [0, 0.69444, 0, 0, 0.73334], 85: [0, 0.69444, 0, 0, 0.76389], 86: [0, 0.69444, 0.01528, 0, 0.73334], 87: [0, 0.69444, 0.01528, 0, 1.03889], 88: [0, 0.69444, 0, 0, 0.73334], 89: [0, 0.69444, 0.0275, 0, 0.73334], 90: [0, 0.69444, 0, 0, 0.67223], 91: [0.25, 0.75, 0, 0, 0.34306], 93: [0.25, 0.75, 0, 0, 0.34306], 94: [0, 0.69444, 0, 0, 0.55], 95: [0.35, 0.10833, 0.03056, 0, 0.55], 97: [0, 0.45833, 0, 0, 0.525], 98: [0, 0.69444, 0, 0, 0.56111], 99: [0, 0.45833, 0, 0, 0.48889], 100: [0, 0.69444, 0, 0, 0.56111], 101: [0, 0.45833, 0, 0, 0.51111], 102: [0, 0.69444, 0.07639, 0, 0.33611], 103: [0.19444, 0.45833, 0.01528, 0, 0.55], 104: [0, 0.69444, 0, 0, 0.56111], 105: [0, 0.69444, 0, 0, 0.25556], 106: [0.19444, 0.69444, 0, 0, 0.28611], 107: [0, 0.69444, 0, 0, 0.53056], 108: [0, 0.69444, 0, 0, 0.25556], 109: [0, 0.45833, 0, 0, 0.86667], 110: [0, 0.45833, 0, 0, 0.56111], 111: [0, 0.45833, 0, 0, 0.55], 112: [0.19444, 0.45833, 0, 0, 0.56111], 113: [0.19444, 0.45833, 0, 0, 0.56111], 114: [0, 0.45833, 0.01528, 0, 0.37222], 115: [0, 0.45833, 0, 0, 0.42167], 116: [0, 0.58929, 0, 0, 0.40417], 117: [0, 0.45833, 0, 0, 0.56111], 118: [0, 0.45833, 0.01528, 0, 0.5], 119: [0, 0.45833, 0.01528, 0, 0.74445], 120: [0, 0.45833, 0, 0, 0.5], 121: [0.19444, 0.45833, 0.01528, 0, 0.5], 122: [0, 0.45833, 0, 0, 0.47639], 126: [0.35, 0.34444, 0, 0, 0.55], 160: [0, 0, 0, 0, 0.25], 168: [0, 0.69444, 0, 0, 0.55], 176: [0, 0.69444, 0, 0, 0.73334], 180: [0, 0.69444, 0, 0, 0.55], 184: [0.17014, 0, 0, 0, 0.48889], 305: [0, 0.45833, 0, 0, 0.25556], 567: [0.19444, 0.45833, 0, 0, 0.28611], 710: [0, 0.69444, 0, 0, 0.55], 711: [0, 0.63542, 0, 0, 0.55], 713: [0, 0.63778, 0, 0, 0.55], 728: [0, 0.69444, 0, 0, 0.55], 729: [0, 0.69444, 0, 0, 0.30556], 730: [0, 0.69444, 0, 0, 0.73334], 732: [0, 0.69444, 0, 0, 0.55], 733: [0, 0.69444, 0, 0, 0.55], 915: [0, 0.69444, 0, 0, 0.58056], 916: [0, 0.69444, 0, 0, 0.91667], 920: [0, 0.69444, 0, 0, 0.85556], 923: [0, 0.69444, 0, 0, 0.67223], 926: [0, 0.69444, 0, 0, 0.73334], 928: [0, 0.69444, 0, 0, 0.79445], 931: [0, 0.69444, 0, 0, 0.79445], 933: [0, 0.69444, 0, 0, 0.85556], 934: [0, 0.69444, 0, 0, 0.79445], 936: [0, 0.69444, 0, 0, 0.85556], 937: [0, 0.69444, 0, 0, 0.79445], 8211: [0, 0.45833, 0.03056, 0, 0.55], 8212: [0, 0.45833, 0.03056, 0, 1.10001], 8216: [0, 0.69444, 0, 0, 0.30556], 8217: [0, 0.69444, 0, 0, 0.30556], 8220: [0, 0.69444, 0, 0, 0.55834], 8221: [0, 0.69444, 0, 0, 0.55834] }, "SansSerif-Italic": { 32: [0, 0, 0, 0, 0.25], 33: [0, 0.69444, 0.05733, 0, 0.31945], 34: [0, 0.69444, 316e-5, 0, 0.5], 35: [0.19444, 0.69444, 0.05087, 0, 0.83334], 36: [0.05556, 0.75, 0.11156, 0, 0.5], 37: [0.05556, 0.75, 0.03126, 0, 0.83334], 38: [0, 0.69444, 0.03058, 0, 0.75834], 39: [0, 0.69444, 0.07816, 0, 0.27778], 40: [0.25, 0.75, 0.13164, 0, 0.38889], 41: [0.25, 0.75, 0.02536, 0, 0.38889], 42: [0, 0.75, 0.11775, 0, 0.5], 43: [0.08333, 0.58333, 0.02536, 0, 0.77778], 44: [0.125, 0.08333, 0, 0, 0.27778], 45: [0, 0.44444, 0.01946, 0, 0.33333], 46: [0, 0.08333, 0, 0, 0.27778], 47: [0.25, 0.75, 0.13164, 0, 0.5], 48: [0, 0.65556, 0.11156, 0, 0.5], 49: [0, 0.65556, 0.11156, 0, 0.5], 50: [0, 0.65556, 0.11156, 0, 0.5], 51: [0, 0.65556, 0.11156, 0, 0.5], 52: [0, 0.65556, 0.11156, 0, 0.5], 53: [0, 0.65556, 0.11156, 0, 0.5], 54: [0, 0.65556, 0.11156, 0, 0.5], 55: [0, 0.65556, 0.11156, 0, 0.5], 56: [0, 0.65556, 0.11156, 0, 0.5], 57: [0, 0.65556, 0.11156, 0, 0.5], 58: [0, 0.44444, 0.02502, 0, 0.27778], 59: [0.125, 0.44444, 0.02502, 0, 0.27778], 61: [-0.13, 0.37, 0.05087, 0, 0.77778], 63: [0, 0.69444, 0.11809, 0, 0.47222], 64: [0, 0.69444, 0.07555, 0, 0.66667], 65: [0, 0.69444, 0, 0, 0.66667], 66: [0, 0.69444, 0.08293, 0, 0.66667], 67: [0, 0.69444, 0.11983, 0, 0.63889], 68: [0, 0.69444, 0.07555, 0, 0.72223], 69: [0, 0.69444, 0.11983, 0, 0.59722], 70: [0, 0.69444, 0.13372, 0, 0.56945], 71: [0, 0.69444, 0.11983, 0, 0.66667], 72: [0, 0.69444, 0.08094, 0, 0.70834], 73: [0, 0.69444, 0.13372, 0, 0.27778], 74: [0, 0.69444, 0.08094, 0, 0.47222], 75: [0, 0.69444, 0.11983, 0, 0.69445], 76: [0, 0.69444, 0, 0, 0.54167], 77: [0, 0.69444, 0.08094, 0, 0.875], 78: [0, 0.69444, 0.08094, 0, 0.70834], 79: [0, 0.69444, 0.07555, 0, 0.73611], 80: [0, 0.69444, 0.08293, 0, 0.63889], 81: [0.125, 0.69444, 0.07555, 0, 0.73611], 82: [0, 0.69444, 0.08293, 0, 0.64584], 83: [0, 0.69444, 0.09205, 0, 0.55556], 84: [0, 0.69444, 0.13372, 0, 0.68056], 85: [0, 0.69444, 0.08094, 0, 0.6875], 86: [0, 0.69444, 0.1615, 0, 0.66667], 87: [0, 0.69444, 0.1615, 0, 0.94445], 88: [0, 0.69444, 0.13372, 0, 0.66667], 89: [0, 0.69444, 0.17261, 0, 0.66667], 90: [0, 0.69444, 0.11983, 0, 0.61111], 91: [0.25, 0.75, 0.15942, 0, 0.28889], 93: [0.25, 0.75, 0.08719, 0, 0.28889], 94: [0, 0.69444, 0.0799, 0, 0.5], 95: [0.35, 0.09444, 0.08616, 0, 0.5], 97: [0, 0.44444, 981e-5, 0, 0.48056], 98: [0, 0.69444, 0.03057, 0, 0.51667], 99: [0, 0.44444, 0.08336, 0, 0.44445], 100: [0, 0.69444, 0.09483, 0, 0.51667], 101: [0, 0.44444, 0.06778, 0, 0.44445], 102: [0, 0.69444, 0.21705, 0, 0.30556], 103: [0.19444, 0.44444, 0.10836, 0, 0.5], 104: [0, 0.69444, 0.01778, 0, 0.51667], 105: [0, 0.67937, 0.09718, 0, 0.23889], 106: [0.19444, 0.67937, 0.09162, 0, 0.26667], 107: [0, 0.69444, 0.08336, 0, 0.48889], 108: [0, 0.69444, 0.09483, 0, 0.23889], 109: [0, 0.44444, 0.01778, 0, 0.79445], 110: [0, 0.44444, 0.01778, 0, 0.51667], 111: [0, 0.44444, 0.06613, 0, 0.5], 112: [0.19444, 0.44444, 0.0389, 0, 0.51667], 113: [0.19444, 0.44444, 0.04169, 0, 0.51667], 114: [0, 0.44444, 0.10836, 0, 0.34167], 115: [0, 0.44444, 0.0778, 0, 0.38333], 116: [0, 0.57143, 0.07225, 0, 0.36111], 117: [0, 0.44444, 0.04169, 0, 0.51667], 118: [0, 0.44444, 0.10836, 0, 0.46111], 119: [0, 0.44444, 0.10836, 0, 0.68334], 120: [0, 0.44444, 0.09169, 0, 0.46111], 121: [0.19444, 0.44444, 0.10836, 0, 0.46111], 122: [0, 0.44444, 0.08752, 0, 0.43472], 126: [0.35, 0.32659, 0.08826, 0, 0.5], 160: [0, 0, 0, 0, 0.25], 168: [0, 0.67937, 0.06385, 0, 0.5], 176: [0, 0.69444, 0, 0, 0.73752], 184: [0.17014, 0, 0, 0, 0.44445], 305: [0, 0.44444, 0.04169, 0, 0.23889], 567: [0.19444, 0.44444, 0.04169, 0, 0.26667], 710: [0, 0.69444, 0.0799, 0, 0.5], 711: [0, 0.63194, 0.08432, 0, 0.5], 713: [0, 0.60889, 0.08776, 0, 0.5], 714: [0, 0.69444, 0.09205, 0, 0.5], 715: [0, 0.69444, 0, 0, 0.5], 728: [0, 0.69444, 0.09483, 0, 0.5], 729: [0, 0.67937, 0.07774, 0, 0.27778], 730: [0, 0.69444, 0, 0, 0.73752], 732: [0, 0.67659, 0.08826, 0, 0.5], 733: [0, 0.69444, 0.09205, 0, 0.5], 915: [0, 0.69444, 0.13372, 0, 0.54167], 916: [0, 0.69444, 0, 0, 0.83334], 920: [0, 0.69444, 0.07555, 0, 0.77778], 923: [0, 0.69444, 0, 0, 0.61111], 926: [0, 0.69444, 0.12816, 0, 0.66667], 928: [0, 0.69444, 0.08094, 0, 0.70834], 931: [0, 0.69444, 0.11983, 0, 0.72222], 933: [0, 0.69444, 0.09031, 0, 0.77778], 934: [0, 0.69444, 0.04603, 0, 0.72222], 936: [0, 0.69444, 0.09031, 0, 0.77778], 937: [0, 0.69444, 0.08293, 0, 0.72222], 8211: [0, 0.44444, 0.08616, 0, 0.5], 8212: [0, 0.44444, 0.08616, 0, 1], 8216: [0, 0.69444, 0.07816, 0, 0.27778], 8217: [0, 0.69444, 0.07816, 0, 0.27778], 8220: [0, 0.69444, 0.14205, 0, 0.5], 8221: [0, 0.69444, 316e-5, 0, 0.5] }, "SansSerif-Regular": { 32: [0, 0, 0, 0, 0.25], 33: [0, 0.69444, 0, 0, 0.31945], 34: [0, 0.69444, 0, 0, 0.5], 35: [0.19444, 0.69444, 0, 0, 0.83334], 36: [0.05556, 0.75, 0, 0, 0.5], 37: [0.05556, 0.75, 0, 0, 0.83334], 38: [0, 0.69444, 0, 0, 0.75834], 39: [0, 0.69444, 0, 0, 0.27778], 40: [0.25, 0.75, 0, 0, 0.38889], 41: [0.25, 0.75, 0, 0, 0.38889], 42: [0, 0.75, 0, 0, 0.5], 43: [0.08333, 0.58333, 0, 0, 0.77778], 44: [0.125, 0.08333, 0, 0, 0.27778], 45: [0, 0.44444, 0, 0, 0.33333], 46: [0, 0.08333, 0, 0, 0.27778], 47: [0.25, 0.75, 0, 0, 0.5], 48: [0, 0.65556, 0, 0, 0.5], 49: [0, 0.65556, 0, 0, 0.5], 50: [0, 0.65556, 0, 0, 0.5], 51: [0, 0.65556, 0, 0, 0.5], 52: [0, 0.65556, 0, 0, 0.5], 53: [0, 0.65556, 0, 0, 0.5], 54: [0, 0.65556, 0, 0, 0.5], 55: [0, 0.65556, 0, 0, 0.5], 56: [0, 0.65556, 0, 0, 0.5], 57: [0, 0.65556, 0, 0, 0.5], 58: [0, 0.44444, 0, 0, 0.27778], 59: [0.125, 0.44444, 0, 0, 0.27778], 61: [-0.13, 0.37, 0, 0, 0.77778], 63: [0, 0.69444, 0, 0, 0.47222], 64: [0, 0.69444, 0, 0, 0.66667], 65: [0, 0.69444, 0, 0, 0.66667], 66: [0, 0.69444, 0, 0, 0.66667], 67: [0, 0.69444, 0, 0, 0.63889], 68: [0, 0.69444, 0, 0, 0.72223], 69: [0, 0.69444, 0, 0, 0.59722], 70: [0, 0.69444, 0, 0, 0.56945], 71: [0, 0.69444, 0, 0, 0.66667], 72: [0, 0.69444, 0, 0, 0.70834], 73: [0, 0.69444, 0, 0, 0.27778], 74: [0, 0.69444, 0, 0, 0.47222], 75: [0, 0.69444, 0, 0, 0.69445], 76: [0, 0.69444, 0, 0, 0.54167], 77: [0, 0.69444, 0, 0, 0.875], 78: [0, 0.69444, 0, 0, 0.70834], 79: [0, 0.69444, 0, 0, 0.73611], 80: [0, 0.69444, 0, 0, 0.63889], 81: [0.125, 0.69444, 0, 0, 0.73611], 82: [0, 0.69444, 0, 0, 0.64584], 83: [0, 0.69444, 0, 0, 0.55556], 84: [0, 0.69444, 0, 0, 0.68056], 85: [0, 0.69444, 0, 0, 0.6875], 86: [0, 0.69444, 0.01389, 0, 0.66667], 87: [0, 0.69444, 0.01389, 0, 0.94445], 88: [0, 0.69444, 0, 0, 0.66667], 89: [0, 0.69444, 0.025, 0, 0.66667], 90: [0, 0.69444, 0, 0, 0.61111], 91: [0.25, 0.75, 0, 0, 0.28889], 93: [0.25, 0.75, 0, 0, 0.28889], 94: [0, 0.69444, 0, 0, 0.5], 95: [0.35, 0.09444, 0.02778, 0, 0.5], 97: [0, 0.44444, 0, 0, 0.48056], 98: [0, 0.69444, 0, 0, 0.51667], 99: [0, 0.44444, 0, 0, 0.44445], 100: [0, 0.69444, 0, 0, 0.51667], 101: [0, 0.44444, 0, 0, 0.44445], 102: [0, 0.69444, 0.06944, 0, 0.30556], 103: [0.19444, 0.44444, 0.01389, 0, 0.5], 104: [0, 0.69444, 0, 0, 0.51667], 105: [0, 0.67937, 0, 0, 0.23889], 106: [0.19444, 0.67937, 0, 0, 0.26667], 107: [0, 0.69444, 0, 0, 0.48889], 108: [0, 0.69444, 0, 0, 0.23889], 109: [0, 0.44444, 0, 0, 0.79445], 110: [0, 0.44444, 0, 0, 0.51667], 111: [0, 0.44444, 0, 0, 0.5], 112: [0.19444, 0.44444, 0, 0, 0.51667], 113: [0.19444, 0.44444, 0, 0, 0.51667], 114: [0, 0.44444, 0.01389, 0, 0.34167], 115: [0, 0.44444, 0, 0, 0.38333], 116: [0, 0.57143, 0, 0, 0.36111], 117: [0, 0.44444, 0, 0, 0.51667], 118: [0, 0.44444, 0.01389, 0, 0.46111], 119: [0, 0.44444, 0.01389, 0, 0.68334], 120: [0, 0.44444, 0, 0, 0.46111], 121: [0.19444, 0.44444, 0.01389, 0, 0.46111], 122: [0, 0.44444, 0, 0, 0.43472], 126: [0.35, 0.32659, 0, 0, 0.5], 160: [0, 0, 0, 0, 0.25], 168: [0, 0.67937, 0, 0, 0.5], 176: [0, 0.69444, 0, 0, 0.66667], 184: [0.17014, 0, 0, 0, 0.44445], 305: [0, 0.44444, 0, 0, 0.23889], 567: [0.19444, 0.44444, 0, 0, 0.26667], 710: [0, 0.69444, 0, 0, 0.5], 711: [0, 0.63194, 0, 0, 0.5], 713: [0, 0.60889, 0, 0, 0.5], 714: [0, 0.69444, 0, 0, 0.5], 715: [0, 0.69444, 0, 0, 0.5], 728: [0, 0.69444, 0, 0, 0.5], 729: [0, 0.67937, 0, 0, 0.27778], 730: [0, 0.69444, 0, 0, 0.66667], 732: [0, 0.67659, 0, 0, 0.5], 733: [0, 0.69444, 0, 0, 0.5], 915: [0, 0.69444, 0, 0, 0.54167], 916: [0, 0.69444, 0, 0, 0.83334], 920: [0, 0.69444, 0, 0, 0.77778], 923: [0, 0.69444, 0, 0, 0.61111], 926: [0, 0.69444, 0, 0, 0.66667], 928: [0, 0.69444, 0, 0, 0.70834], 931: [0, 0.69444, 0, 0, 0.72222], 933: [0, 0.69444, 0, 0, 0.77778], 934: [0, 0.69444, 0, 0, 0.72222], 936: [0, 0.69444, 0, 0, 0.77778], 937: [0, 0.69444, 0, 0, 0.72222], 8211: [0, 0.44444, 0.02778, 0, 0.5], 8212: [0, 0.44444, 0.02778, 0, 1], 8216: [0, 0.69444, 0, 0, 0.27778], 8217: [0, 0.69444, 0, 0, 0.27778], 8220: [0, 0.69444, 0, 0, 0.5], 8221: [0, 0.69444, 0, 0, 0.5] }, "Script-Regular": { 32: [0, 0, 0, 0, 0.25], 65: [0, 0.7, 0.22925, 0, 0.80253], 66: [0, 0.7, 0.04087, 0, 0.90757], 67: [0, 0.7, 0.1689, 0, 0.66619], 68: [0, 0.7, 0.09371, 0, 0.77443], 69: [0, 0.7, 0.18583, 0, 0.56162], 70: [0, 0.7, 0.13634, 0, 0.89544], 71: [0, 0.7, 0.17322, 0, 0.60961], 72: [0, 0.7, 0.29694, 0, 0.96919], 73: [0, 0.7, 0.19189, 0, 0.80907], 74: [0.27778, 0.7, 0.19189, 0, 1.05159], 75: [0, 0.7, 0.31259, 0, 0.91364], 76: [0, 0.7, 0.19189, 0, 0.87373], 77: [0, 0.7, 0.15981, 0, 1.08031], 78: [0, 0.7, 0.3525, 0, 0.9015], 79: [0, 0.7, 0.08078, 0, 0.73787], 80: [0, 0.7, 0.08078, 0, 1.01262], 81: [0, 0.7, 0.03305, 0, 0.88282], 82: [0, 0.7, 0.06259, 0, 0.85], 83: [0, 0.7, 0.19189, 0, 0.86767], 84: [0, 0.7, 0.29087, 0, 0.74697], 85: [0, 0.7, 0.25815, 0, 0.79996], 86: [0, 0.7, 0.27523, 0, 0.62204], 87: [0, 0.7, 0.27523, 0, 0.80532], 88: [0, 0.7, 0.26006, 0, 0.94445], 89: [0, 0.7, 0.2939, 0, 0.70961], 90: [0, 0.7, 0.24037, 0, 0.8212], 160: [0, 0, 0, 0, 0.25] }, "Size1-Regular": { 32: [0, 0, 0, 0, 0.25], 40: [0.35001, 0.85, 0, 0, 0.45834], 41: [0.35001, 0.85, 0, 0, 0.45834], 47: [0.35001, 0.85, 0, 0, 0.57778], 91: [0.35001, 0.85, 0, 0, 0.41667], 92: [0.35001, 0.85, 0, 0, 0.57778], 93: [0.35001, 0.85, 0, 0, 0.41667], 123: [0.35001, 0.85, 0, 0, 0.58334], 125: [0.35001, 0.85, 0, 0, 0.58334], 160: [0, 0, 0, 0, 0.25], 710: [0, 0.72222, 0, 0, 0.55556], 732: [0, 0.72222, 0, 0, 0.55556], 770: [0, 0.72222, 0, 0, 0.55556], 771: [0, 0.72222, 0, 0, 0.55556], 8214: [-99e-5, 0.601, 0, 0, 0.77778], 8593: [1e-5, 0.6, 0, 0, 0.66667], 8595: [1e-5, 0.6, 0, 0, 0.66667], 8657: [1e-5, 0.6, 0, 0, 0.77778], 8659: [1e-5, 0.6, 0, 0, 0.77778], 8719: [0.25001, 0.75, 0, 0, 0.94445], 8720: [0.25001, 0.75, 0, 0, 0.94445], 8721: [0.25001, 0.75, 0, 0, 1.05556], 8730: [0.35001, 0.85, 0, 0, 1], 8739: [-599e-5, 0.606, 0, 0, 0.33333], 8741: [-599e-5, 0.606, 0, 0, 0.55556], 8747: [0.30612, 0.805, 0.19445, 0, 0.47222], 8748: [0.306, 0.805, 0.19445, 0, 0.47222], 8749: [0.306, 0.805, 0.19445, 0, 0.47222], 8750: [0.30612, 0.805, 0.19445, 0, 0.47222], 8896: [0.25001, 0.75, 0, 0, 0.83334], 8897: [0.25001, 0.75, 0, 0, 0.83334], 8898: [0.25001, 0.75, 0, 0, 0.83334], 8899: [0.25001, 0.75, 0, 0, 0.83334], 8968: [0.35001, 0.85, 0, 0, 0.47222], 8969: [0.35001, 0.85, 0, 0, 0.47222], 8970: [0.35001, 0.85, 0, 0, 0.47222], 8971: [0.35001, 0.85, 0, 0, 0.47222], 9168: [-99e-5, 0.601, 0, 0, 0.66667], 10216: [0.35001, 0.85, 0, 0, 0.47222], 10217: [0.35001, 0.85, 0, 0, 0.47222], 10752: [0.25001, 0.75, 0, 0, 1.11111], 10753: [0.25001, 0.75, 0, 0, 1.11111], 10754: [0.25001, 0.75, 0, 0, 1.11111], 10756: [0.25001, 0.75, 0, 0, 0.83334], 10758: [0.25001, 0.75, 0, 0, 0.83334] }, "Size2-Regular": { 32: [0, 0, 0, 0, 0.25], 40: [0.65002, 1.15, 0, 0, 0.59722], 41: [0.65002, 1.15, 0, 0, 0.59722], 47: [0.65002, 1.15, 0, 0, 0.81111], 91: [0.65002, 1.15, 0, 0, 0.47222], 92: [0.65002, 1.15, 0, 0, 0.81111], 93: [0.65002, 1.15, 0, 0, 0.47222], 123: [0.65002, 1.15, 0, 0, 0.66667], 125: [0.65002, 1.15, 0, 0, 0.66667], 160: [0, 0, 0, 0, 0.25], 710: [0, 0.75, 0, 0, 1], 732: [0, 0.75, 0, 0, 1], 770: [0, 0.75, 0, 0, 1], 771: [0, 0.75, 0, 0, 1], 8719: [0.55001, 1.05, 0, 0, 1.27778], 8720: [0.55001, 1.05, 0, 0, 1.27778], 8721: [0.55001, 1.05, 0, 0, 1.44445], 8730: [0.65002, 1.15, 0, 0, 1], 8747: [0.86225, 1.36, 0.44445, 0, 0.55556], 8748: [0.862, 1.36, 0.44445, 0, 0.55556], 8749: [0.862, 1.36, 0.44445, 0, 0.55556], 8750: [0.86225, 1.36, 0.44445, 0, 0.55556], 8896: [0.55001, 1.05, 0, 0, 1.11111], 8897: [0.55001, 1.05, 0, 0, 1.11111], 8898: [0.55001, 1.05, 0, 0, 1.11111], 8899: [0.55001, 1.05, 0, 0, 1.11111], 8968: [0.65002, 1.15, 0, 0, 0.52778], 8969: [0.65002, 1.15, 0, 0, 0.52778], 8970: [0.65002, 1.15, 0, 0, 0.52778], 8971: [0.65002, 1.15, 0, 0, 0.52778], 10216: [0.65002, 1.15, 0, 0, 0.61111], 10217: [0.65002, 1.15, 0, 0, 0.61111], 10752: [0.55001, 1.05, 0, 0, 1.51112], 10753: [0.55001, 1.05, 0, 0, 1.51112], 10754: [0.55001, 1.05, 0, 0, 1.51112], 10756: [0.55001, 1.05, 0, 0, 1.11111], 10758: [0.55001, 1.05, 0, 0, 1.11111] }, "Size3-Regular": { 32: [0, 0, 0, 0, 0.25], 40: [0.95003, 1.45, 0, 0, 0.73611], 41: [0.95003, 1.45, 0, 0, 0.73611], 47: [0.95003, 1.45, 0, 0, 1.04445], 91: [0.95003, 1.45, 0, 0, 0.52778], 92: [0.95003, 1.45, 0, 0, 1.04445], 93: [0.95003, 1.45, 0, 0, 0.52778], 123: [0.95003, 1.45, 0, 0, 0.75], 125: [0.95003, 1.45, 0, 0, 0.75], 160: [0, 0, 0, 0, 0.25], 710: [0, 0.75, 0, 0, 1.44445], 732: [0, 0.75, 0, 0, 1.44445], 770: [0, 0.75, 0, 0, 1.44445], 771: [0, 0.75, 0, 0, 1.44445], 8730: [0.95003, 1.45, 0, 0, 1], 8968: [0.95003, 1.45, 0, 0, 0.58334], 8969: [0.95003, 1.45, 0, 0, 0.58334], 8970: [0.95003, 1.45, 0, 0, 0.58334], 8971: [0.95003, 1.45, 0, 0, 0.58334], 10216: [0.95003, 1.45, 0, 0, 0.75], 10217: [0.95003, 1.45, 0, 0, 0.75] }, "Size4-Regular": { 32: [0, 0, 0, 0, 0.25], 40: [1.25003, 1.75, 0, 0, 0.79167], 41: [1.25003, 1.75, 0, 0, 0.79167], 47: [1.25003, 1.75, 0, 0, 1.27778], 91: [1.25003, 1.75, 0, 0, 0.58334], 92: [1.25003, 1.75, 0, 0, 1.27778], 93: [1.25003, 1.75, 0, 0, 0.58334], 123: [1.25003, 1.75, 0, 0, 0.80556], 125: [1.25003, 1.75, 0, 0, 0.80556], 160: [0, 0, 0, 0, 0.25], 710: [0, 0.825, 0, 0, 1.8889], 732: [0, 0.825, 0, 0, 1.8889], 770: [0, 0.825, 0, 0, 1.8889], 771: [0, 0.825, 0, 0, 1.8889], 8730: [1.25003, 1.75, 0, 0, 1], 8968: [1.25003, 1.75, 0, 0, 0.63889], 8969: [1.25003, 1.75, 0, 0, 0.63889], 8970: [1.25003, 1.75, 0, 0, 0.63889], 8971: [1.25003, 1.75, 0, 0, 0.63889], 9115: [0.64502, 1.155, 0, 0, 0.875], 9116: [1e-5, 0.6, 0, 0, 0.875], 9117: [0.64502, 1.155, 0, 0, 0.875], 9118: [0.64502, 1.155, 0, 0, 0.875], 9119: [1e-5, 0.6, 0, 0, 0.875], 9120: [0.64502, 1.155, 0, 0, 0.875], 9121: [0.64502, 1.155, 0, 0, 0.66667], 9122: [-99e-5, 0.601, 0, 0, 0.66667], 9123: [0.64502, 1.155, 0, 0, 0.66667], 9124: [0.64502, 1.155, 0, 0, 0.66667], 9125: [-99e-5, 0.601, 0, 0, 0.66667], 9126: [0.64502, 1.155, 0, 0, 0.66667], 9127: [1e-5, 0.9, 0, 0, 0.88889], 9128: [0.65002, 1.15, 0, 0, 0.88889], 9129: [0.90001, 0, 0, 0, 0.88889], 9130: [0, 0.3, 0, 0, 0.88889], 9131: [1e-5, 0.9, 0, 0, 0.88889], 9132: [0.65002, 1.15, 0, 0, 0.88889], 9133: [0.90001, 0, 0, 0, 0.88889], 9143: [0.88502, 0.915, 0, 0, 1.05556], 10216: [1.25003, 1.75, 0, 0, 0.80556], 10217: [1.25003, 1.75, 0, 0, 0.80556], 57344: [-499e-5, 0.605, 0, 0, 1.05556], 57345: [-499e-5, 0.605, 0, 0, 1.05556], 57680: [0, 0.12, 0, 0, 0.45], 57681: [0, 0.12, 0, 0, 0.45], 57682: [0, 0.12, 0, 0, 0.45], 57683: [0, 0.12, 0, 0, 0.45] }, "Typewriter-Regular": { 32: [0, 0, 0, 0, 0.525], 33: [0, 0.61111, 0, 0, 0.525], 34: [0, 0.61111, 0, 0, 0.525], 35: [0, 0.61111, 0, 0, 0.525], 36: [0.08333, 0.69444, 0, 0, 0.525], 37: [0.08333, 0.69444, 0, 0, 0.525], 38: [0, 0.61111, 0, 0, 0.525], 39: [0, 0.61111, 0, 0, 0.525], 40: [0.08333, 0.69444, 0, 0, 0.525], 41: [0.08333, 0.69444, 0, 0, 0.525], 42: [0, 0.52083, 0, 0, 0.525], 43: [-0.08056, 0.53055, 0, 0, 0.525], 44: [0.13889, 0.125, 0, 0, 0.525], 45: [-0.08056, 0.53055, 0, 0, 0.525], 46: [0, 0.125, 0, 0, 0.525], 47: [0.08333, 0.69444, 0, 0, 0.525], 48: [0, 0.61111, 0, 0, 0.525], 49: [0, 0.61111, 0, 0, 0.525], 50: [0, 0.61111, 0, 0, 0.525], 51: [0, 0.61111, 0, 0, 0.525], 52: [0, 0.61111, 0, 0, 0.525], 53: [0, 0.61111, 0, 0, 0.525], 54: [0, 0.61111, 0, 0, 0.525], 55: [0, 0.61111, 0, 0, 0.525], 56: [0, 0.61111, 0, 0, 0.525], 57: [0, 0.61111, 0, 0, 0.525], 58: [0, 0.43056, 0, 0, 0.525], 59: [0.13889, 0.43056, 0, 0, 0.525], 60: [-0.05556, 0.55556, 0, 0, 0.525], 61: [-0.19549, 0.41562, 0, 0, 0.525], 62: [-0.05556, 0.55556, 0, 0, 0.525], 63: [0, 0.61111, 0, 0, 0.525], 64: [0, 0.61111, 0, 0, 0.525], 65: [0, 0.61111, 0, 0, 0.525], 66: [0, 0.61111, 0, 0, 0.525], 67: [0, 0.61111, 0, 0, 0.525], 68: [0, 0.61111, 0, 0, 0.525], 69: [0, 0.61111, 0, 0, 0.525], 70: [0, 0.61111, 0, 0, 0.525], 71: [0, 0.61111, 0, 0, 0.525], 72: [0, 0.61111, 0, 0, 0.525], 73: [0, 0.61111, 0, 0, 0.525], 74: [0, 0.61111, 0, 0, 0.525], 75: [0, 0.61111, 0, 0, 0.525], 76: [0, 0.61111, 0, 0, 0.525], 77: [0, 0.61111, 0, 0, 0.525], 78: [0, 0.61111, 0, 0, 0.525], 79: [0, 0.61111, 0, 0, 0.525], 80: [0, 0.61111, 0, 0, 0.525], 81: [0.13889, 0.61111, 0, 0, 0.525], 82: [0, 0.61111, 0, 0, 0.525], 83: [0, 0.61111, 0, 0, 0.525], 84: [0, 0.61111, 0, 0, 0.525], 85: [0, 0.61111, 0, 0, 0.525], 86: [0, 0.61111, 0, 0, 0.525], 87: [0, 0.61111, 0, 0, 0.525], 88: [0, 0.61111, 0, 0, 0.525], 89: [0, 0.61111, 0, 0, 0.525], 90: [0, 0.61111, 0, 0, 0.525], 91: [0.08333, 0.69444, 0, 0, 0.525], 92: [0.08333, 0.69444, 0, 0, 0.525], 93: [0.08333, 0.69444, 0, 0, 0.525], 94: [0, 0.61111, 0, 0, 0.525], 95: [0.09514, 0, 0, 0, 0.525], 96: [0, 0.61111, 0, 0, 0.525], 97: [0, 0.43056, 0, 0, 0.525], 98: [0, 0.61111, 0, 0, 0.525], 99: [0, 0.43056, 0, 0, 0.525], 100: [0, 0.61111, 0, 0, 0.525], 101: [0, 0.43056, 0, 0, 0.525], 102: [0, 0.61111, 0, 0, 0.525], 103: [0.22222, 0.43056, 0, 0, 0.525], 104: [0, 0.61111, 0, 0, 0.525], 105: [0, 0.61111, 0, 0, 0.525], 106: [0.22222, 0.61111, 0, 0, 0.525], 107: [0, 0.61111, 0, 0, 0.525], 108: [0, 0.61111, 0, 0, 0.525], 109: [0, 0.43056, 0, 0, 0.525], 110: [0, 0.43056, 0, 0, 0.525], 111: [0, 0.43056, 0, 0, 0.525], 112: [0.22222, 0.43056, 0, 0, 0.525], 113: [0.22222, 0.43056, 0, 0, 0.525], 114: [0, 0.43056, 0, 0, 0.525], 115: [0, 0.43056, 0, 0, 0.525], 116: [0, 0.55358, 0, 0, 0.525], 117: [0, 0.43056, 0, 0, 0.525], 118: [0, 0.43056, 0, 0, 0.525], 119: [0, 0.43056, 0, 0, 0.525], 120: [0, 0.43056, 0, 0, 0.525], 121: [0.22222, 0.43056, 0, 0, 0.525], 122: [0, 0.43056, 0, 0, 0.525], 123: [0.08333, 0.69444, 0, 0, 0.525], 124: [0.08333, 0.69444, 0, 0, 0.525], 125: [0.08333, 0.69444, 0, 0, 0.525], 126: [0, 0.61111, 0, 0, 0.525], 127: [0, 0.61111, 0, 0, 0.525], 160: [0, 0, 0, 0, 0.525], 176: [0, 0.61111, 0, 0, 0.525], 184: [0.19445, 0, 0, 0, 0.525], 305: [0, 0.43056, 0, 0, 0.525], 567: [0.22222, 0.43056, 0, 0, 0.525], 711: [0, 0.56597, 0, 0, 0.525], 713: [0, 0.56555, 0, 0, 0.525], 714: [0, 0.61111, 0, 0, 0.525], 715: [0, 0.61111, 0, 0, 0.525], 728: [0, 0.61111, 0, 0, 0.525], 730: [0, 0.61111, 0, 0, 0.525], 770: [0, 0.61111, 0, 0, 0.525], 771: [0, 0.61111, 0, 0, 0.525], 776: [0, 0.61111, 0, 0, 0.525], 915: [0, 0.61111, 0, 0, 0.525], 916: [0, 0.61111, 0, 0, 0.525], 920: [0, 0.61111, 0, 0, 0.525], 923: [0, 0.61111, 0, 0, 0.525], 926: [0, 0.61111, 0, 0, 0.525], 928: [0, 0.61111, 0, 0, 0.525], 931: [0, 0.61111, 0, 0, 0.525], 933: [0, 0.61111, 0, 0, 0.525], 934: [0, 0.61111, 0, 0, 0.525], 936: [0, 0.61111, 0, 0, 0.525], 937: [0, 0.61111, 0, 0, 0.525], 8216: [0, 0.61111, 0, 0, 0.525], 8217: [0, 0.61111, 0, 0, 0.525], 8242: [0, 0.61111, 0, 0, 0.525], 9251: [0.11111, 0.21944, 0, 0, 0.525] } };
+          const J = { slant: [0.25, 0.25, 0.25], space: [0, 0, 0], stretch: [0, 0, 0], shrink: [0, 0, 0], xHeight: [0.431, 0.431, 0.431], quad: [1, 1.171, 1.472], extraSpace: [0, 0, 0], num1: [0.677, 0.732, 0.925], num2: [0.394, 0.384, 0.387], num3: [0.444, 0.471, 0.504], denom1: [0.686, 0.752, 1.025], denom2: [0.345, 0.344, 0.532], sup1: [0.413, 0.503, 0.504], sup2: [0.363, 0.431, 0.404], sup3: [0.289, 0.286, 0.294], sub1: [0.15, 0.143, 0.2], sub2: [0.247, 0.286, 0.4], supDrop: [0.386, 0.353, 0.494], subDrop: [0.05, 0.071, 0.1], delim1: [2.39, 1.7, 1.98], delim2: [1.01, 1.157, 1.42], axisHeight: [0.25, 0.25, 0.25], defaultRuleThickness: [0.04, 0.049, 0.049], bigOpSpacing1: [0.111, 0.111, 0.111], bigOpSpacing2: [0.166, 0.166, 0.166], bigOpSpacing3: [0.2, 0.2, 0.2], bigOpSpacing4: [0.6, 0.611, 0.611], bigOpSpacing5: [0.1, 0.143, 0.143], sqrtRuleThickness: [0.04, 0.04, 0.04], ptPerEm: [10, 10, 10], doubleRuleSep: [0.2, 0.2, 0.2], arrayRuleWidth: [0.04, 0.04, 0.04], fboxsep: [0.3, 0.3, 0.3], fboxrule: [0.04, 0.04, 0.04] }, Q = { "Å": "A", "Ð": "D", "Þ": "o", "å": "a", "ð": "d", "þ": "o", "А": "A", "Б": "B", "В": "B", "Г": "F", "Д": "A", "Е": "E", "Ж": "K", "З": "3", "И": "N", "Й": "N", "К": "K", "Л": "N", "М": "M", "Н": "H", "О": "O", "П": "N", "Р": "P", "С": "C", "Т": "T", "У": "y", "Ф": "O", "Х": "X", "Ц": "U", "Ч": "h", "Ш": "W", "Щ": "W", "Ъ": "B", "Ы": "X", "Ь": "B", "Э": "3", "Ю": "X", "Я": "R", "а": "a", "б": "b", "в": "a", "г": "r", "д": "y", "е": "e", "ж": "m", "з": "e", "и": "n", "й": "n", "к": "n", "л": "n", "м": "m", "н": "n", "о": "o", "п": "n", "р": "p", "с": "c", "т": "o", "у": "y", "ф": "b", "х": "x", "ц": "n", "ч": "n", "ш": "w", "щ": "w", "ъ": "a", "ы": "m", "ь": "a", "э": "e", "ю": "m", "я": "r" };
+          function ee(e2, t2, r5) {
+            if (!K[t2]) throw new Error("Font metrics not found for font: " + t2 + ".");
+            let n2 = e2.charCodeAt(0), o2 = K[t2][n2];
+            if (!o2 && e2[0] in Q && (n2 = Q[e2[0]].charCodeAt(0), o2 = K[t2][n2]), o2 || "text" !== r5 || T(n2) && (o2 = K[t2][77]), o2) return { depth: o2[0], height: o2[1], italic: o2[2], skew: o2[3], width: o2[4] };
+          }
+          const te = {};
+          const re = { math: {}, text: {} };
+          var ne = re;
+          function oe(e2, t2, r5, n2, o2, s2) {
+            re[e2][o2] = { font: t2, group: r5, replace: n2 }, s2 && n2 && (re[e2][n2] = re[e2][o2]);
+          }
+          const se = "math", ie = "text", le = "main", ae = "ams", ce = "accent-token", he = "bin", me = "close", ue = "inner", pe = "mathord", de = "op-token", ge = "open", fe = "punct", be = "rel", ye = "spacing", xe = "textord";
+          oe(se, le, be, "≡", "\\equiv", true), oe(se, le, be, "≺", "\\prec", true), oe(se, le, be, "≻", "\\succ", true), oe(se, le, be, "∼", "\\sim", true), oe(se, le, be, "⊥", "\\perp"), oe(se, le, be, "⪯", "\\preceq", true), oe(se, le, be, "⪰", "\\succeq", true), oe(se, le, be, "≃", "\\simeq", true), oe(se, le, be, "∣", "\\mid", true), oe(se, le, be, "≪", "\\ll", true), oe(se, le, be, "≫", "\\gg", true), oe(se, le, be, "≍", "\\asymp", true), oe(se, le, be, "∥", "\\parallel"), oe(se, le, be, "⋈", "\\bowtie", true), oe(se, le, be, "⌣", "\\smile", true), oe(se, le, be, "⊑", "\\sqsubseteq", true), oe(se, le, be, "⊒", "\\sqsupseteq", true), oe(se, le, be, "≐", "\\doteq", true), oe(se, le, be, "⌢", "\\frown", true), oe(se, le, be, "∋", "\\ni", true), oe(se, le, be, "∝", "\\propto", true), oe(se, le, be, "⊢", "\\vdash", true), oe(se, le, be, "⊣", "\\dashv", true), oe(se, le, be, "∋", "\\owns"), oe(se, le, fe, ".", "\\ldotp"), oe(se, le, fe, "⋅", "\\cdotp"), oe(se, le, fe, "⋅", "·"), oe(ie, le, xe, "⋅", "·"), oe(se, le, xe, "#", "\\#"), oe(ie, le, xe, "#", "\\#"), oe(se, le, xe, "&", "\\&"), oe(ie, le, xe, "&", "\\&"), oe(se, le, xe, "ℵ", "\\aleph", true), oe(se, le, xe, "∀", "\\forall", true), oe(se, le, xe, "ℏ", "\\hbar", true), oe(se, le, xe, "∃", "\\exists", true), oe(se, le, xe, "∇", "\\nabla", true), oe(se, le, xe, "♭", "\\flat", true), oe(se, le, xe, "ℓ", "\\ell", true), oe(se, le, xe, "♮", "\\natural", true), oe(se, le, xe, "♣", "\\clubsuit", true), oe(se, le, xe, "℘", "\\wp", true), oe(se, le, xe, "♯", "\\sharp", true), oe(se, le, xe, "♢", "\\diamondsuit", true), oe(se, le, xe, "ℜ", "\\Re", true), oe(se, le, xe, "♡", "\\heartsuit", true), oe(se, le, xe, "ℑ", "\\Im", true), oe(se, le, xe, "♠", "\\spadesuit", true), oe(se, le, xe, "§", "\\S", true), oe(ie, le, xe, "§", "\\S"), oe(se, le, xe, "¶", "\\P", true), oe(ie, le, xe, "¶", "\\P"), oe(se, le, xe, "†", "\\dag"), oe(ie, le, xe, "†", "\\dag"), oe(ie, le, xe, "†", "\\textdagger"), oe(se, le, xe, "‡", "\\ddag"), oe(ie, le, xe, "‡", "\\ddag"), oe(ie, le, xe, "‡", "\\textdaggerdbl"), oe(se, le, me, "⎱", "\\rmoustache", true), oe(se, le, ge, "⎰", "\\lmoustache", true), oe(se, le, me, "⟯", "\\rgroup", true), oe(se, le, ge, "⟮", "\\lgroup", true), oe(se, le, he, "∓", "\\mp", true), oe(se, le, he, "⊖", "\\ominus", true), oe(se, le, he, "⊎", "\\uplus", true), oe(se, le, he, "⊓", "\\sqcap", true), oe(se, le, he, "∗", "\\ast"), oe(se, le, he, "⊔", "\\sqcup", true), oe(se, le, he, "◯", "\\bigcirc", true), oe(se, le, he, "∙", "\\bullet", true), oe(se, le, he, "‡", "\\ddagger"), oe(se, le, he, "≀", "\\wr", true), oe(se, le, he, "⨿", "\\amalg"), oe(se, le, he, "&", "\\And"), oe(se, le, be, "⟵", "\\longleftarrow", true), oe(se, le, be, "⇐", "\\Leftarrow", true), oe(se, le, be, "⟸", "\\Longleftarrow", true), oe(se, le, be, "⟶", "\\longrightarrow", true), oe(se, le, be, "⇒", "\\Rightarrow", true), oe(se, le, be, "⟹", "\\Longrightarrow", true), oe(se, le, be, "↔", "\\leftrightarrow", true), oe(se, le, be, "⟷", "\\longleftrightarrow", true), oe(se, le, be, "⇔", "\\Leftrightarrow", true), oe(se, le, be, "⟺", "\\Longleftrightarrow", true), oe(se, le, be, "↦", "\\mapsto", true), oe(se, le, be, "⟼", "\\longmapsto", true), oe(se, le, be, "↗", "\\nearrow", true), oe(se, le, be, "↩", "\\hookleftarrow", true), oe(se, le, be, "↪", "\\hookrightarrow", true), oe(se, le, be, "↘", "\\searrow", true), oe(se, le, be, "↼", "\\leftharpoonup", true), oe(se, le, be, "⇀", "\\rightharpoonup", true), oe(se, le, be, "↙", "\\swarrow", true), oe(se, le, be, "↽", "\\leftharpoondown", true), oe(se, le, be, "⇁", "\\rightharpoondown", true), oe(se, le, be, "↖", "\\nwarrow", true), oe(se, le, be, "⇌", "\\rightleftharpoons", true), oe(se, ae, be, "≮", "\\nless", true), oe(se, ae, be, "", "\\@nleqslant"), oe(se, ae, be, "", "\\@nleqq"), oe(se, ae, be, "⪇", "\\lneq", true), oe(se, ae, be, "≨", "\\lneqq", true), oe(se, ae, be, "", "\\@lvertneqq"), oe(se, ae, be, "⋦", "\\lnsim", true), oe(se, ae, be, "⪉", "\\lnapprox", true), oe(se, ae, be, "⊀", "\\nprec", true), oe(se, ae, be, "⋠", "\\npreceq", true), oe(se, ae, be, "⋨", "\\precnsim", true), oe(se, ae, be, "⪹", "\\precnapprox", true), oe(se, ae, be, "≁", "\\nsim", true), oe(se, ae, be, "", "\\@nshortmid"), oe(se, ae, be, "∤", "\\nmid", true), oe(se, ae, be, "⊬", "\\nvdash", true), oe(se, ae, be, "⊭", "\\nvDash", true), oe(se, ae, be, "⋪", "\\ntriangleleft"), oe(se, ae, be, "⋬", "\\ntrianglelefteq", true), oe(se, ae, be, "⊊", "\\subsetneq", true), oe(se, ae, be, "", "\\@varsubsetneq"), oe(se, ae, be, "⫋", "\\subsetneqq", true), oe(se, ae, be, "", "\\@varsubsetneqq"), oe(se, ae, be, "≯", "\\ngtr", true), oe(se, ae, be, "", "\\@ngeqslant"), oe(se, ae, be, "", "\\@ngeqq"), oe(se, ae, be, "⪈", "\\gneq", true), oe(se, ae, be, "≩", "\\gneqq", true), oe(se, ae, be, "", "\\@gvertneqq"), oe(se, ae, be, "⋧", "\\gnsim", true), oe(se, ae, be, "⪊", "\\gnapprox", true), oe(se, ae, be, "⊁", "\\nsucc", true), oe(se, ae, be, "⋡", "\\nsucceq", true), oe(se, ae, be, "⋩", "\\succnsim", true), oe(se, ae, be, "⪺", "\\succnapprox", true), oe(se, ae, be, "≆", "\\ncong", true), oe(se, ae, be, "", "\\@nshortparallel"), oe(se, ae, be, "∦", "\\nparallel", true), oe(se, ae, be, "⊯", "\\nVDash", true), oe(se, ae, be, "⋫", "\\ntriangleright"), oe(se, ae, be, "⋭", "\\ntrianglerighteq", true), oe(se, ae, be, "", "\\@nsupseteqq"), oe(se, ae, be, "⊋", "\\supsetneq", true), oe(se, ae, be, "", "\\@varsupsetneq"), oe(se, ae, be, "⫌", "\\supsetneqq", true), oe(se, ae, be, "", "\\@varsupsetneqq"), oe(se, ae, be, "⊮", "\\nVdash", true), oe(se, ae, be, "⪵", "\\precneqq", true), oe(se, ae, be, "⪶", "\\succneqq", true), oe(se, ae, be, "", "\\@nsubseteqq"), oe(se, ae, he, "⊴", "\\unlhd"), oe(se, ae, he, "⊵", "\\unrhd"), oe(se, ae, be, "↚", "\\nleftarrow", true), oe(se, ae, be, "↛", "\\nrightarrow", true), oe(se, ae, be, "⇍", "\\nLeftarrow", true), oe(se, ae, be, "⇏", "\\nRightarrow", true), oe(se, ae, be, "↮", "\\nleftrightarrow", true), oe(se, ae, be, "⇎", "\\nLeftrightarrow", true), oe(se, ae, be, "△", "\\vartriangle"), oe(se, ae, xe, "ℏ", "\\hslash"), oe(se, ae, xe, "▽", "\\triangledown"), oe(se, ae, xe, "◊", "\\lozenge"), oe(se, ae, xe, "Ⓢ", "\\circledS"), oe(se, ae, xe, "®", "\\circledR"), oe(ie, ae, xe, "®", "\\circledR"), oe(se, ae, xe, "∡", "\\measuredangle", true), oe(se, ae, xe, "∄", "\\nexists"), oe(se, ae, xe, "℧", "\\mho"), oe(se, ae, xe, "Ⅎ", "\\Finv", true), oe(se, ae, xe, "⅁", "\\Game", true), oe(se, ae, xe, "‵", "\\backprime"), oe(se, ae, xe, "▲", "\\blacktriangle"), oe(se, ae, xe, "▼", "\\blacktriangledown"), oe(se, ae, xe, "■", "\\blacksquare"), oe(se, ae, xe, "⧫", "\\blacklozenge"), oe(se, ae, xe, "★", "\\bigstar"), oe(se, ae, xe, "∢", "\\sphericalangle", true), oe(se, ae, xe, "∁", "\\complement", true), oe(se, ae, xe, "ð", "\\eth", true), oe(ie, le, xe, "ð", "ð"), oe(se, ae, xe, "╱", "\\diagup"), oe(se, ae, xe, "╲", "\\diagdown"), oe(se, ae, xe, "□", "\\square"), oe(se, ae, xe, "□", "\\Box"), oe(se, ae, xe, "◊", "\\Diamond"), oe(se, ae, xe, "¥", "\\yen", true), oe(ie, ae, xe, "¥", "\\yen", true), oe(se, ae, xe, "✓", "\\checkmark", true), oe(ie, ae, xe, "✓", "\\checkmark"), oe(se, ae, xe, "ℶ", "\\beth", true), oe(se, ae, xe, "ℸ", "\\daleth", true), oe(se, ae, xe, "ℷ", "\\gimel", true), oe(se, ae, xe, "ϝ", "\\digamma", true), oe(se, ae, xe, "ϰ", "\\varkappa"), oe(se, ae, ge, "┌", "\\@ulcorner", true), oe(se, ae, me, "┐", "\\@urcorner", true), oe(se, ae, ge, "└", "\\@llcorner", true), oe(se, ae, me, "┘", "\\@lrcorner", true), oe(se, ae, be, "≦", "\\leqq", true), oe(se, ae, be, "⩽", "\\leqslant", true), oe(se, ae, be, "⪕", "\\eqslantless", true), oe(se, ae, be, "≲", "\\lesssim", true), oe(se, ae, be, "⪅", "\\lessapprox", true), oe(se, ae, be, "≊", "\\approxeq", true), oe(se, ae, he, "⋖", "\\lessdot"), oe(se, ae, be, "⋘", "\\lll", true), oe(se, ae, be, "≶", "\\lessgtr", true), oe(se, ae, be, "⋚", "\\lesseqgtr", true), oe(se, ae, be, "⪋", "\\lesseqqgtr", true), oe(se, ae, be, "≑", "\\doteqdot"), oe(se, ae, be, "≓", "\\risingdotseq", true), oe(se, ae, be, "≒", "\\fallingdotseq", true), oe(se, ae, be, "∽", "\\backsim", true), oe(se, ae, be, "⋍", "\\backsimeq", true), oe(se, ae, be, "⫅", "\\subseteqq", true), oe(se, ae, be, "⋐", "\\Subset", true), oe(se, ae, be, "⊏", "\\sqsubset", true), oe(se, ae, be, "≼", "\\preccurlyeq", true), oe(se, ae, be, "⋞", "\\curlyeqprec", true), oe(se, ae, be, "≾", "\\precsim", true), oe(se, ae, be, "⪷", "\\precapprox", true), oe(se, ae, be, "⊲", "\\vartriangleleft"), oe(se, ae, be, "⊴", "\\trianglelefteq"), oe(se, ae, be, "⊨", "\\vDash", true), oe(se, ae, be, "⊪", "\\Vvdash", true), oe(se, ae, be, "⌣", "\\smallsmile"), oe(se, ae, be, "⌢", "\\smallfrown"), oe(se, ae, be, "≏", "\\bumpeq", true), oe(se, ae, be, "≎", "\\Bumpeq", true), oe(se, ae, be, "≧", "\\geqq", true), oe(se, ae, be, "⩾", "\\geqslant", true), oe(se, ae, be, "⪖", "\\eqslantgtr", true), oe(se, ae, be, "≳", "\\gtrsim", true), oe(se, ae, be, "⪆", "\\gtrapprox", true), oe(se, ae, he, "⋗", "\\gtrdot"), oe(se, ae, be, "⋙", "\\ggg", true), oe(se, ae, be, "≷", "\\gtrless", true), oe(se, ae, be, "⋛", "\\gtreqless", true), oe(se, ae, be, "⪌", "\\gtreqqless", true), oe(se, ae, be, "≖", "\\eqcirc", true), oe(se, ae, be, "≗", "\\circeq", true), oe(se, ae, be, "≜", "\\triangleq", true), oe(se, ae, be, "∼", "\\thicksim"), oe(se, ae, be, "≈", "\\thickapprox"), oe(se, ae, be, "⫆", "\\supseteqq", true), oe(se, ae, be, "⋑", "\\Supset", true), oe(se, ae, be, "⊐", "\\sqsupset", true), oe(se, ae, be, "≽", "\\succcurlyeq", true), oe(se, ae, be, "⋟", "\\curlyeqsucc", true), oe(se, ae, be, "≿", "\\succsim", true), oe(se, ae, be, "⪸", "\\succapprox", true), oe(se, ae, be, "⊳", "\\vartriangleright"), oe(se, ae, be, "⊵", "\\trianglerighteq"), oe(se, ae, be, "⊩", "\\Vdash", true), oe(se, ae, be, "∣", "\\shortmid"), oe(se, ae, be, "∥", "\\shortparallel"), oe(se, ae, be, "≬", "\\between", true), oe(se, ae, be, "⋔", "\\pitchfork", true), oe(se, ae, be, "∝", "\\varpropto"), oe(se, ae, be, "◀", "\\blacktriangleleft"), oe(se, ae, be, "∴", "\\therefore", true), oe(se, ae, be, "∍", "\\backepsilon"), oe(se, ae, be, "▶", "\\blacktriangleright"), oe(se, ae, be, "∵", "\\because", true), oe(se, ae, be, "⋘", "\\llless"), oe(se, ae, be, "⋙", "\\gggtr"), oe(se, ae, he, "⊲", "\\lhd"), oe(se, ae, he, "⊳", "\\rhd"), oe(se, ae, be, "≂", "\\eqsim", true), oe(se, le, be, "⋈", "\\Join"), oe(se, ae, be, "≑", "\\Doteq", true), oe(se, ae, he, "∔", "\\dotplus", true), oe(se, ae, he, "∖", "\\smallsetminus"), oe(se, ae, he, "⋒", "\\Cap", true), oe(se, ae, he, "⋓", "\\Cup", true), oe(se, ae, he, "⩞", "\\doublebarwedge", true), oe(se, ae, he, "⊟", "\\boxminus", true), oe(se, ae, he, "⊞", "\\boxplus", true), oe(se, ae, he, "⋇", "\\divideontimes", true), oe(se, ae, he, "⋉", "\\ltimes", true), oe(se, ae, he, "⋊", "\\rtimes", true), oe(se, ae, he, "⋋", "\\leftthreetimes", true), oe(se, ae, he, "⋌", "\\rightthreetimes", true), oe(se, ae, he, "⋏", "\\curlywedge", true), oe(se, ae, he, "⋎", "\\curlyvee", true), oe(se, ae, he, "⊝", "\\circleddash", true), oe(se, ae, he, "⊛", "\\circledast", true), oe(se, ae, he, "⋅", "\\centerdot"), oe(se, ae, he, "⊺", "\\intercal", true), oe(se, ae, he, "⋒", "\\doublecap"), oe(se, ae, he, "⋓", "\\doublecup"), oe(se, ae, he, "⊠", "\\boxtimes", true), oe(se, ae, be, "⇢", "\\dashrightarrow", true), oe(se, ae, be, "⇠", "\\dashleftarrow", true), oe(se, ae, be, "⇇", "\\leftleftarrows", true), oe(se, ae, be, "⇆", "\\leftrightarrows", true), oe(se, ae, be, "⇚", "\\Lleftarrow", true), oe(se, ae, be, "↞", "\\twoheadleftarrow", true), oe(se, ae, be, "↢", "\\leftarrowtail", true), oe(se, ae, be, "↫", "\\looparrowleft", true), oe(se, ae, be, "⇋", "\\leftrightharpoons", true), oe(se, ae, be, "↶", "\\curvearrowleft", true), oe(se, ae, be, "↺", "\\circlearrowleft", true), oe(se, ae, be, "↰", "\\Lsh", true), oe(se, ae, be, "⇈", "\\upuparrows", true), oe(se, ae, be, "↿", "\\upharpoonleft", true), oe(se, ae, be, "⇃", "\\downharpoonleft", true), oe(se, le, be, "⊶", "\\origof", true), oe(se, le, be, "⊷", "\\imageof", true), oe(se, ae, be, "⊸", "\\multimap", true), oe(se, ae, be, "↭", "\\leftrightsquigarrow", true), oe(se, ae, be, "⇉", "\\rightrightarrows", true), oe(se, ae, be, "⇄", "\\rightleftarrows", true), oe(se, ae, be, "↠", "\\twoheadrightarrow", true), oe(se, ae, be, "↣", "\\rightarrowtail", true), oe(se, ae, be, "↬", "\\looparrowright", true), oe(se, ae, be, "↷", "\\curvearrowright", true), oe(se, ae, be, "↻", "\\circlearrowright", true), oe(se, ae, be, "↱", "\\Rsh", true), oe(se, ae, be, "⇊", "\\downdownarrows", true), oe(se, ae, be, "↾", "\\upharpoonright", true), oe(se, ae, be, "⇂", "\\downharpoonright", true), oe(se, ae, be, "⇝", "\\rightsquigarrow", true), oe(se, ae, be, "⇝", "\\leadsto"), oe(se, ae, be, "⇛", "\\Rrightarrow", true), oe(se, ae, be, "↾", "\\restriction"), oe(se, le, xe, "‘", "`"), oe(se, le, xe, "$", "\\$"), oe(ie, le, xe, "$", "\\$"), oe(ie, le, xe, "$", "\\textdollar"), oe(se, le, xe, "%", "\\%"), oe(ie, le, xe, "%", "\\%"), oe(se, le, xe, "_", "\\_"), oe(ie, le, xe, "_", "\\_"), oe(ie, le, xe, "_", "\\textunderscore"), oe(se, le, xe, "∠", "\\angle", true), oe(se, le, xe, "∞", "\\infty", true), oe(se, le, xe, "′", "\\prime"), oe(se, le, xe, "△", "\\triangle"), oe(se, le, xe, "Γ", "\\Gamma", true), oe(se, le, xe, "Δ", "\\Delta", true), oe(se, le, xe, "Θ", "\\Theta", true), oe(se, le, xe, "Λ", "\\Lambda", true), oe(se, le, xe, "Ξ", "\\Xi", true), oe(se, le, xe, "Π", "\\Pi", true), oe(se, le, xe, "Σ", "\\Sigma", true), oe(se, le, xe, "Υ", "\\Upsilon", true), oe(se, le, xe, "Φ", "\\Phi", true), oe(se, le, xe, "Ψ", "\\Psi", true), oe(se, le, xe, "Ω", "\\Omega", true), oe(se, le, xe, "A", "Α"), oe(se, le, xe, "B", "Β"), oe(se, le, xe, "E", "Ε"), oe(se, le, xe, "Z", "Ζ"), oe(se, le, xe, "H", "Η"), oe(se, le, xe, "I", "Ι"), oe(se, le, xe, "K", "Κ"), oe(se, le, xe, "M", "Μ"), oe(se, le, xe, "N", "Ν"), oe(se, le, xe, "O", "Ο"), oe(se, le, xe, "P", "Ρ"), oe(se, le, xe, "T", "Τ"), oe(se, le, xe, "X", "Χ"), oe(se, le, xe, "¬", "\\neg", true), oe(se, le, xe, "¬", "\\lnot"), oe(se, le, xe, "⊤", "\\top"), oe(se, le, xe, "⊥", "\\bot"), oe(se, le, xe, "∅", "\\emptyset"), oe(se, ae, xe, "∅", "\\varnothing"), oe(se, le, pe, "α", "\\alpha", true), oe(se, le, pe, "β", "\\beta", true), oe(se, le, pe, "γ", "\\gamma", true), oe(se, le, pe, "δ", "\\delta", true), oe(se, le, pe, "ϵ", "\\epsilon", true), oe(se, le, pe, "ζ", "\\zeta", true), oe(se, le, pe, "η", "\\eta", true), oe(se, le, pe, "θ", "\\theta", true), oe(se, le, pe, "ι", "\\iota", true), oe(se, le, pe, "κ", "\\kappa", true), oe(se, le, pe, "λ", "\\lambda", true), oe(se, le, pe, "μ", "\\mu", true), oe(se, le, pe, "ν", "\\nu", true), oe(se, le, pe, "ξ", "\\xi", true), oe(se, le, pe, "ο", "\\omicron", true), oe(se, le, pe, "π", "\\pi", true), oe(se, le, pe, "ρ", "\\rho", true), oe(se, le, pe, "σ", "\\sigma", true), oe(se, le, pe, "τ", "\\tau", true), oe(se, le, pe, "υ", "\\upsilon", true), oe(se, le, pe, "ϕ", "\\phi", true), oe(se, le, pe, "χ", "\\chi", true), oe(se, le, pe, "ψ", "\\psi", true), oe(se, le, pe, "ω", "\\omega", true), oe(se, le, pe, "ε", "\\varepsilon", true), oe(se, le, pe, "ϑ", "\\vartheta", true), oe(se, le, pe, "ϖ", "\\varpi", true), oe(se, le, pe, "ϱ", "\\varrho", true), oe(se, le, pe, "ς", "\\varsigma", true), oe(se, le, pe, "φ", "\\varphi", true), oe(se, le, he, "∗", "*", true), oe(se, le, he, "+", "+"), oe(se, le, he, "−", "-", true), oe(se, le, he, "⋅", "\\cdot", true), oe(se, le, he, "∘", "\\circ", true), oe(se, le, he, "÷", "\\div", true), oe(se, le, he, "±", "\\pm", true), oe(se, le, he, "×", "\\times", true), oe(se, le, he, "∩", "\\cap", true), oe(se, le, he, "∪", "\\cup", true), oe(se, le, he, "∖", "\\setminus", true), oe(se, le, he, "∧", "\\land"), oe(se, le, he, "∨", "\\lor"), oe(se, le, he, "∧", "\\wedge", true), oe(se, le, he, "∨", "\\vee", true), oe(se, le, xe, "√", "\\surd"), oe(se, le, ge, "⟨", "\\langle", true), oe(se, le, ge, "∣", "\\lvert"), oe(se, le, ge, "∥", "\\lVert"), oe(se, le, me, "?", "?"), oe(se, le, me, "!", "!"), oe(se, le, me, "⟩", "\\rangle", true), oe(se, le, me, "∣", "\\rvert"), oe(se, le, me, "∥", "\\rVert"), oe(se, le, be, "=", "="), oe(se, le, be, ":", ":"), oe(se, le, be, "≈", "\\approx", true), oe(se, le, be, "≅", "\\cong", true), oe(se, le, be, "≥", "\\ge"), oe(se, le, be, "≥", "\\geq", true), oe(se, le, be, "←", "\\gets"), oe(se, le, be, ">", "\\gt", true), oe(se, le, be, "∈", "\\in", true), oe(se, le, be, "", "\\@not"), oe(se, le, be, "⊂", "\\subset", true), oe(se, le, be, "⊃", "\\supset", true), oe(se, le, be, "⊆", "\\subseteq", true), oe(se, le, be, "⊇", "\\supseteq", true), oe(se, ae, be, "⊈", "\\nsubseteq", true), oe(se, ae, be, "⊉", "\\nsupseteq", true), oe(se, le, be, "⊨", "\\models"), oe(se, le, be, "←", "\\leftarrow", true), oe(se, le, be, "≤", "\\le"), oe(se, le, be, "≤", "\\leq", true), oe(se, le, be, "<", "\\lt", true), oe(se, le, be, "→", "\\rightarrow", true), oe(se, le, be, "→", "\\to"), oe(se, ae, be, "≱", "\\ngeq", true), oe(se, ae, be, "≰", "\\nleq", true), oe(se, le, ye, " ", "\\ "), oe(se, le, ye, " ", "\\space"), oe(se, le, ye, " ", "\\nobreakspace"), oe(ie, le, ye, " ", "\\ "), oe(ie, le, ye, " ", " "), oe(ie, le, ye, " ", "\\space"), oe(ie, le, ye, " ", "\\nobreakspace"), oe(se, le, ye, "", "\\nobreak"), oe(se, le, ye, "", "\\allowbreak"), oe(se, le, fe, ",", ","), oe(se, le, fe, ";", ";"), oe(se, ae, he, "⊼", "\\barwedge", true), oe(se, ae, he, "⊻", "\\veebar", true), oe(se, le, he, "⊙", "\\odot", true), oe(se, le, he, "⊕", "\\oplus", true), oe(se, le, he, "⊗", "\\otimes", true), oe(se, le, xe, "∂", "\\partial", true), oe(se, le, he, "⊘", "\\oslash", true), oe(se, ae, he, "⊚", "\\circledcirc", true), oe(se, ae, he, "⊡", "\\boxdot", true), oe(se, le, he, "△", "\\bigtriangleup"), oe(se, le, he, "▽", "\\bigtriangledown"), oe(se, le, he, "†", "\\dagger"), oe(se, le, he, "⋄", "\\diamond"), oe(se, le, he, "⋆", "\\star"), oe(se, le, he, "◃", "\\triangleleft"), oe(se, le, he, "▹", "\\triangleright"), oe(se, le, ge, "{", "\\{"), oe(ie, le, xe, "{", "\\{"), oe(ie, le, xe, "{", "\\textbraceleft"), oe(se, le, me, "}", "\\}"), oe(ie, le, xe, "}", "\\}"), oe(ie, le, xe, "}", "\\textbraceright"), oe(se, le, ge, "{", "\\lbrace"), oe(se, le, me, "}", "\\rbrace"), oe(se, le, ge, "[", "\\lbrack", true), oe(ie, le, xe, "[", "\\lbrack", true), oe(se, le, me, "]", "\\rbrack", true), oe(ie, le, xe, "]", "\\rbrack", true), oe(se, le, ge, "(", "\\lparen", true), oe(se, le, me, ")", "\\rparen", true), oe(ie, le, xe, "<", "\\textless", true), oe(ie, le, xe, ">", "\\textgreater", true), oe(se, le, ge, "⌊", "\\lfloor", true), oe(se, le, me, "⌋", "\\rfloor", true), oe(se, le, ge, "⌈", "\\lceil", true), oe(se, le, me, "⌉", "\\rceil", true), oe(se, le, xe, "\\", "\\backslash"), oe(se, le, xe, "∣", "|"), oe(se, le, xe, "∣", "\\vert"), oe(ie, le, xe, "|", "\\textbar", true), oe(se, le, xe, "∥", "\\|"), oe(se, le, xe, "∥", "\\Vert"), oe(ie, le, xe, "∥", "\\textbardbl"), oe(ie, le, xe, "~", "\\textasciitilde"), oe(ie, le, xe, "\\", "\\textbackslash"), oe(ie, le, xe, "^", "\\textasciicircum"), oe(se, le, be, "↑", "\\uparrow", true), oe(se, le, be, "⇑", "\\Uparrow", true), oe(se, le, be, "↓", "\\downarrow", true), oe(se, le, be, "⇓", "\\Downarrow", true), oe(se, le, be, "↕", "\\updownarrow", true), oe(se, le, be, "⇕", "\\Updownarrow", true), oe(se, le, de, "∐", "\\coprod"), oe(se, le, de, "⋁", "\\bigvee"), oe(se, le, de, "⋀", "\\bigwedge"), oe(se, le, de, "⨄", "\\biguplus"), oe(se, le, de, "⋂", "\\bigcap"), oe(se, le, de, "⋃", "\\bigcup"), oe(se, le, de, "∫", "\\int"), oe(se, le, de, "∫", "\\intop"), oe(se, le, de, "∬", "\\iint"), oe(se, le, de, "∭", "\\iiint"), oe(se, le, de, "∏", "\\prod"), oe(se, le, de, "∑", "\\sum"), oe(se, le, de, "⨂", "\\bigotimes"), oe(se, le, de, "⨁", "\\bigoplus"), oe(se, le, de, "⨀", "\\bigodot"), oe(se, le, de, "∮", "\\oint"), oe(se, le, de, "∯", "\\oiint"), oe(se, le, de, "∰", "\\oiiint"), oe(se, le, de, "⨆", "\\bigsqcup"), oe(se, le, de, "∫", "\\smallint"), oe(ie, le, ue, "…", "\\textellipsis"), oe(se, le, ue, "…", "\\mathellipsis"), oe(ie, le, ue, "…", "\\ldots", true), oe(se, le, ue, "…", "\\ldots", true), oe(se, le, ue, "⋯", "\\@cdots", true), oe(se, le, ue, "⋱", "\\ddots", true), oe(se, le, xe, "⋮", "\\varvdots"), oe(ie, le, xe, "⋮", "\\varvdots"), oe(se, le, ce, "ˊ", "\\acute"), oe(se, le, ce, "ˋ", "\\grave"), oe(se, le, ce, "¨", "\\ddot"), oe(se, le, ce, "~", "\\tilde"), oe(se, le, ce, "ˉ", "\\bar"), oe(se, le, ce, "˘", "\\breve"), oe(se, le, ce, "ˇ", "\\check"), oe(se, le, ce, "^", "\\hat"), oe(se, le, ce, "⃗", "\\vec"), oe(se, le, ce, "˙", "\\dot"), oe(se, le, ce, "˚", "\\mathring"), oe(se, le, pe, "", "\\@imath"), oe(se, le, pe, "", "\\@jmath"), oe(se, le, xe, "ı", "ı"), oe(se, le, xe, "ȷ", "ȷ"), oe(ie, le, xe, "ı", "\\i", true), oe(ie, le, xe, "ȷ", "\\j", true), oe(ie, le, xe, "ß", "\\ss", true), oe(ie, le, xe, "æ", "\\ae", true), oe(ie, le, xe, "œ", "\\oe", true), oe(ie, le, xe, "ø", "\\o", true), oe(ie, le, xe, "Æ", "\\AE", true), oe(ie, le, xe, "Œ", "\\OE", true), oe(ie, le, xe, "Ø", "\\O", true), oe(ie, le, ce, "ˊ", "\\'"), oe(ie, le, ce, "ˋ", "\\`"), oe(ie, le, ce, "ˆ", "\\^"), oe(ie, le, ce, "˜", "\\~"), oe(ie, le, ce, "ˉ", "\\="), oe(ie, le, ce, "˘", "\\u"), oe(ie, le, ce, "˙", "\\."), oe(ie, le, ce, "¸", "\\c"), oe(ie, le, ce, "˚", "\\r"), oe(ie, le, ce, "ˇ", "\\v"), oe(ie, le, ce, "¨", '\\"'), oe(ie, le, ce, "˝", "\\H"), oe(ie, le, ce, "◯", "\\textcircled");
+          const we = { "--": true, "---": true, "``": true, "''": true };
+          oe(ie, le, xe, "–", "--", true), oe(ie, le, xe, "–", "\\textendash"), oe(ie, le, xe, "—", "---", true), oe(ie, le, xe, "—", "\\textemdash"), oe(ie, le, xe, "‘", "`", true), oe(ie, le, xe, "‘", "\\textquoteleft"), oe(ie, le, xe, "’", "'", true), oe(ie, le, xe, "’", "\\textquoteright"), oe(ie, le, xe, "“", "``", true), oe(ie, le, xe, "“", "\\textquotedblleft"), oe(ie, le, xe, "”", "''", true), oe(ie, le, xe, "”", "\\textquotedblright"), oe(se, le, xe, "°", "\\degree", true), oe(ie, le, xe, "°", "\\degree"), oe(ie, le, xe, "°", "\\textdegree", true), oe(se, le, xe, "£", "\\pounds"), oe(se, le, xe, "£", "\\mathsterling", true), oe(ie, le, xe, "£", "\\pounds"), oe(ie, le, xe, "£", "\\textsterling", true), oe(se, ae, xe, "✠", "\\maltese"), oe(ie, ae, xe, "✠", "\\maltese");
+          const ve = '0123456789/@."';
+          for (let e2 = 0; e2 < 14; e2++) {
+            const t2 = ve.charAt(e2);
+            oe(se, le, xe, t2, t2);
+          }
+          const ke = '0123456789!@*()-=+";:?/.,';
+          for (let e2 = 0; e2 < 25; e2++) {
+            const t2 = ke.charAt(e2);
+            oe(ie, le, xe, t2, t2);
+          }
+          const ze = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+          for (let e2 = 0; e2 < 52; e2++) {
+            const t2 = ze.charAt(e2);
+            oe(se, le, pe, t2, t2), oe(ie, le, xe, t2, t2);
+          }
+          let Se;
+          oe(se, ae, xe, "C", "ℂ"), oe(ie, ae, xe, "C", "ℂ"), oe(se, ae, xe, "H", "ℍ"), oe(ie, ae, xe, "H", "ℍ"), oe(se, ae, xe, "N", "ℕ"), oe(ie, ae, xe, "N", "ℕ"), oe(se, ae, xe, "P", "ℙ"), oe(ie, ae, xe, "P", "ℙ"), oe(se, ae, xe, "Q", "ℚ"), oe(ie, ae, xe, "Q", "ℚ"), oe(se, ae, xe, "R", "ℝ"), oe(ie, ae, xe, "R", "ℝ"), oe(se, ae, xe, "Z", "ℤ"), oe(ie, ae, xe, "Z", "ℤ"), oe(se, le, pe, "h", "ℎ"), oe(ie, le, pe, "h", "ℎ");
+          for (let e2 = 0; e2 < 52; e2++) {
+            const t2 = ze.charAt(e2);
+            Se = String.fromCharCode(55349, 56320 + e2), oe(se, le, pe, t2, Se), oe(ie, le, xe, t2, Se), Se = String.fromCharCode(55349, 56372 + e2), oe(se, le, pe, t2, Se), oe(ie, le, xe, t2, Se), Se = String.fromCharCode(55349, 56424 + e2), oe(se, le, pe, t2, Se), oe(ie, le, xe, t2, Se), Se = String.fromCharCode(55349, 56580 + e2), oe(se, le, pe, t2, Se), oe(ie, le, xe, t2, Se), Se = String.fromCharCode(55349, 56684 + e2), oe(se, le, pe, t2, Se), oe(ie, le, xe, t2, Se), Se = String.fromCharCode(55349, 56736 + e2), oe(se, le, pe, t2, Se), oe(ie, le, xe, t2, Se), Se = String.fromCharCode(55349, 56788 + e2), oe(se, le, pe, t2, Se), oe(ie, le, xe, t2, Se), Se = String.fromCharCode(55349, 56840 + e2), oe(se, le, pe, t2, Se), oe(ie, le, xe, t2, Se), Se = String.fromCharCode(55349, 56944 + e2), oe(se, le, pe, t2, Se), oe(ie, le, xe, t2, Se), e2 < 26 && (Se = String.fromCharCode(55349, 56632 + e2), oe(se, le, pe, t2, Se), oe(ie, le, xe, t2, Se), Se = String.fromCharCode(55349, 56476 + e2), oe(se, le, pe, t2, Se), oe(ie, le, xe, t2, Se));
+          }
+          Se = String.fromCharCode(55349, 56668), oe(se, le, pe, "k", Se), oe(ie, le, xe, "k", Se);
+          for (let e2 = 0; e2 < 10; e2++) {
+            const t2 = e2.toString();
+            Se = String.fromCharCode(55349, 57294 + e2), oe(se, le, pe, t2, Se), oe(ie, le, xe, t2, Se), Se = String.fromCharCode(55349, 57314 + e2), oe(se, le, pe, t2, Se), oe(ie, le, xe, t2, Se), Se = String.fromCharCode(55349, 57324 + e2), oe(se, le, pe, t2, Se), oe(ie, le, xe, t2, Se), Se = String.fromCharCode(55349, 57334 + e2), oe(se, le, pe, t2, Se), oe(ie, le, xe, t2, Se);
+          }
+          const Me = "ÐÞþ";
+          for (let e2 = 0; e2 < 3; e2++) {
+            const t2 = Me.charAt(e2);
+            oe(se, le, pe, t2, t2), oe(ie, le, xe, t2, t2);
+          }
+          const Ae = { mathClass: "mathbf", textClass: "textbf", font: "Main-Bold" }, Te = { mathClass: "mathnormal", textClass: "textit", font: "Math-Italic" }, Be = { mathClass: "boldsymbol", textClass: "boldsymbol", font: "Main-BoldItalic" }, Ce = { mathClass: "", textClass: "", font: "" }, qe = { mathClass: "mathfrak", textClass: "textfrak", font: "Fraktur-Regular" }, Ie = { mathClass: "mathbb", textClass: "textbb", font: "AMS-Regular" }, Re = { mathClass: "mathboldfrak", textClass: "textboldfrak", font: "Fraktur-Regular" }, Ee = { mathClass: "mathsf", textClass: "textsf", font: "SansSerif-Regular" }, He = { mathClass: "mathboldsf", textClass: "textboldsf", font: "SansSerif-Bold" }, Ne = { mathClass: "mathitsf", textClass: "textitsf", font: "SansSerif-Italic" }, Oe = { mathClass: "mathtt", textClass: "texttt", font: "Typewriter-Regular" }, De = [Ae, Ae, Te, Te, Be, Be, { mathClass: "mathscr", textClass: "textscr", font: "Script-Regular" }, Ce, Ce, Ce, qe, qe, Ie, Ie, Re, Re, Ee, Ee, He, He, Ne, Ne, Ce, Ce, Oe, Oe], Le = [Ae, Ce, Ee, He, Oe], Pe = function(e2, t2, r5) {
+            if (ne[r5][e2]) {
+              const t3 = ne[r5][e2].replace;
+              t3 && (e2 = t3);
+            }
+            return { value: e2, metrics: ee(e2, t2, r5) };
+          }, Fe = function(e2, t2, r5, n2, o2) {
+            const s2 = Pe(e2, t2, r5), i2 = s2.metrics;
+            let l2;
+            if (e2 = s2.value, i2) {
+              let t3 = i2.italic;
+              ("text" === r5 || n2 && "mathit" === n2.font) && (t3 = 0), l2 = new W(e2, i2.height, i2.depth, t3, i2.skew, i2.width, o2);
+            } else "undefined" != typeof console && console.warn("No character metrics for '" + e2 + "' in style '" + t2 + "' and mode '" + r5 + "'"), l2 = new W(e2, 0, 0, 0, 0, 0, o2);
+            if (n2) {
+              l2.maxFontSize = n2.sizeMultiplier, n2.style.isTight() && l2.classes.push("mtight");
+              const e3 = n2.getColor();
+              e3 && (l2.style.color = e3);
+            }
+            return l2;
+          }, Ve = function(e2, t2, r5, n2) {
+            return void 0 === n2 && (n2 = []), "boldsymbol" === r5.font && Pe(e2, "Main-Bold", t2).metrics ? Fe(e2, "Main-Bold", t2, r5, n2.concat(["mathbf"])) : "\\" === e2 || "main" === ne[t2][e2].font ? Fe(e2, "Main-Regular", t2, r5, n2) : Fe(e2, "AMS-Regular", t2, r5, n2.concat(["amsrm"]));
+          }, Ge = function(e2, t2, r5) {
+            const o2 = e2.mode, s2 = e2.text, i2 = ["mord"], { font: l2, fontFamily: a2, fontWeight: c2, fontShape: h3 } = t2, m2 = "math" === o2 || "text" === o2 && !!l2, u2 = m2 ? l2 : a2;
+            let p2 = "", d2 = "";
+            if (55349 === s2.charCodeAt(0)) {
+              const e3 = ((e4) => {
+                const t3 = 1024 * (e4.charCodeAt(0) - 55296) + (e4.charCodeAt(1) - 56320) + 65536;
+                if (119808 <= t3 && t3 < 120484) {
+                  const e5 = Math.floor((t3 - 119808) / 26);
+                  return De[e5];
+                }
+                if (120782 <= t3 && t3 <= 120831) {
+                  const e5 = Math.floor((t3 - 120782) / 10);
+                  return Le[e5];
+                }
+                if (120485 === t3 || 120486 === t3) return De[0];
+                if (120486 < t3 && t3 < 120782) return Ce;
+                throw new n("Unsupported character: " + e4);
+              })(s2);
+              p2 = e3.font, d2 = e3[o2 + "Class"];
+            }
+            if (p2) return Fe(s2, p2, o2, t2, i2.concat(d2));
+            if (u2) {
+              let e3, n2;
+              if ("boldsymbol" === u2) {
+                const t3 = function(e4, t4, r6) {
+                  return "textord" !== r6 && Pe(e4, "Math-BoldItalic", t4).metrics ? { fontName: "Math-BoldItalic", fontClass: "boldsymbol" } : { fontName: "Main-Bold", fontClass: "mathbf" };
+                }(s2, o2, r5);
+                e3 = t3.fontName, n2 = [t3.fontClass];
+              } else m2 ? (e3 = et[l2].fontName, n2 = [l2]) : (e3 = Qe(a2, c2, h3), n2 = [a2, c2, h3]);
+              if (Pe(s2, e3, o2).metrics) return Fe(s2, e3, o2, t2, i2.concat(n2));
+              if (we.hasOwnProperty(s2) && "Typewriter" === e3.slice(0, 10)) {
+                const r6 = [];
+                for (let l3 = 0; l3 < s2.length; l3++) r6.push(Fe(s2[l3], e3, o2, t2, i2.concat(n2)));
+                return $e(r6);
+              }
+            }
+            if ("mathord" === r5) return Fe(s2, "Math-Italic", o2, t2, i2.concat(["mathnormal"]));
+            if ("textord" === r5) {
+              const e3 = ne[o2][s2] && ne[o2][s2].font;
+              if ("ams" === e3) {
+                const e4 = Qe("amsrm", c2, h3);
+                return Fe(s2, e4, o2, t2, i2.concat("amsrm", c2, h3));
+              }
+              if ("main" !== e3 && e3) {
+                const r6 = Qe(e3, c2, h3);
+                return Fe(s2, r6, o2, t2, i2.concat(r6, c2, h3));
+              }
+              {
+                const e4 = Qe("textrm", c2, h3);
+                return Fe(s2, e4, o2, t2, i2.concat(c2, h3));
+              }
+            }
+            throw new Error("unexpected type: " + r5 + " in makeOrd");
+          }, Ue = (e2, t2) => {
+            if (D(e2.classes) !== D(t2.classes) || e2.skew !== t2.skew || e2.maxFontSize !== t2.maxFontSize || 0 !== e2.italic && e2.hasClass("mathnormal")) return false;
+            if (1 === e2.classes.length) {
+              const t3 = e2.classes[0];
+              if ("mbin" === t3 || "mord" === t3) return false;
+            }
+            for (const r5 of Object.keys(e2.style)) if (e2.style[r5] !== t2.style[r5]) return false;
+            for (const r5 of Object.keys(t2.style)) if (e2.style[r5] !== t2.style[r5]) return false;
+            return true;
+          }, Xe = (e2) => {
+            for (let t2 = 0; t2 < e2.length - 1; t2++) {
+              const r5 = e2[t2], n2 = e2[t2 + 1];
+              r5 instanceof W && n2 instanceof W && Ue(r5, n2) && (r5.text += n2.text, r5.height = Math.max(r5.height, n2.height), r5.depth = Math.max(r5.depth, n2.depth), r5.italic = n2.italic, e2.splice(t2 + 1, 1), t2--);
+            }
+            return e2;
+          }, Ye = function(e2) {
+            let t2 = 0, r5 = 0, n2 = 0;
+            for (let o2 = 0; o2 < e2.children.length; o2++) {
+              const s2 = e2.children[o2];
+              s2.height > t2 && (t2 = s2.height), s2.depth > r5 && (r5 = s2.depth), s2.maxFontSize > n2 && (n2 = s2.maxFontSize);
+            }
+            e2.height = t2, e2.depth = r5, e2.maxFontSize = n2;
+          }, je = function(e2, t2, r5, n2) {
+            const o2 = new U(e2, t2, r5, n2);
+            return Ye(o2), o2;
+          }, We = (e2, t2, r5, n2) => new U(e2, t2, r5, n2), _e = function(e2, t2, r5) {
+            const n2 = je([e2], [], t2);
+            return n2.height = Math.max(r5 || t2.fontMetrics().defaultRuleThickness, t2.minRuleThickness), n2.style.borderBottomWidth = O(n2.height), n2.maxFontSize = 1, n2;
+          }, $e = function(e2) {
+            const t2 = new I(e2);
+            return Ye(t2), t2;
+          }, Ze = function(e2, t2) {
+            return e2 instanceof I ? je([], [e2], t2) : e2;
+          }, Ke = function(e2, t2) {
+            const { children: r5, depth: n2 } = function(e3) {
+              if ("individualShift" === e3.positionType) {
+                const t4 = e3.children, r6 = [t4[0]], n3 = -t4[0].shift - t4[0].elem.depth;
+                let o3 = n3;
+                for (let e4 = 1; e4 < t4.length; e4++) {
+                  const n4 = -t4[e4].shift - o3 - t4[e4].elem.depth, s3 = n4 - (t4[e4 - 1].elem.height + t4[e4 - 1].elem.depth);
+                  o3 += n4, r6.push({ type: "kern", size: s3 }), r6.push(t4[e4]);
+                }
+                return { children: r6, depth: n3 };
+              }
+              let t3;
+              if ("top" === e3.positionType) {
+                let r6 = e3.positionData;
+                for (let t4 = 0; t4 < e3.children.length; t4++) {
+                  const n3 = e3.children[t4];
+                  r6 -= "kern" === n3.type ? n3.size : n3.elem.height + n3.elem.depth;
+                }
+                t3 = r6;
+              } else if ("bottom" === e3.positionType) t3 = -e3.positionData;
+              else {
+                const r6 = e3.children[0];
+                if ("elem" !== r6.type) throw new Error('First child must have type "elem".');
+                if ("shift" === e3.positionType) t3 = -r6.elem.depth - e3.positionData;
+                else {
+                  if ("firstBaseline" !== e3.positionType) throw new Error("Invalid positionType " + e3.positionType + ".");
+                  t3 = -r6.elem.depth;
+                }
+              }
+              return { children: e3.children, depth: t3 };
+            }(e2);
+            let o2 = 0;
+            for (let e3 = 0; e3 < r5.length; e3++) {
+              const t3 = r5[e3];
+              if ("elem" === t3.type) {
+                const e4 = t3.elem;
+                o2 = Math.max(o2, e4.maxFontSize, e4.height);
+              }
+            }
+            o2 += 2;
+            const s2 = je(["pstrut"], []);
+            s2.style.height = O(o2);
+            const i2 = [];
+            let l2 = n2, a2 = n2, c2 = n2;
+            for (let e3 = 0; e3 < r5.length; e3++) {
+              const t3 = r5[e3];
+              if ("kern" === t3.type) c2 += t3.size;
+              else {
+                const e4 = t3.elem, r6 = t3.wrapperClasses || [], n3 = t3.wrapperStyle || {}, l3 = je(r6, [s2, e4], void 0, n3);
+                l3.style.top = O(-o2 - c2 - e4.depth), t3.marginLeft && (l3.style.marginLeft = t3.marginLeft), t3.marginRight && (l3.style.marginRight = t3.marginRight), i2.push(l3), c2 += e4.height + e4.depth;
+              }
+              l2 = Math.min(l2, c2), a2 = Math.max(a2, c2);
+            }
+            const h3 = je(["vlist"], i2);
+            let m2;
+            if (h3.style.height = O(a2), l2 < 0) {
+              const e3 = je([], []), t3 = je(["vlist"], [e3]);
+              t3.style.height = O(-l2);
+              const r6 = je(["vlist-s"], [new W("​")]);
+              m2 = [je(["vlist-r"], [h3, r6]), je(["vlist-r"], [t3])];
+            } else m2 = [je(["vlist-r"], [h3])];
+            const u2 = je(["vlist-t"], m2);
+            return 2 === m2.length && u2.classes.push("vlist-t2"), u2.height = a2, u2.depth = -l2, u2;
+          }, Je = (e2, t2) => {
+            const r5 = je(["mspace"], [], t2), n2 = N2(e2, t2);
+            return r5.style.marginRight = O(n2), r5;
+          }, Qe = (e2, t2, r5) => {
+            let n2, o2;
+            switch (e2) {
+              case "amsrm":
+                n2 = "AMS";
+                break;
+              case "textrm":
+                n2 = "Main";
+                break;
+              case "textsf":
+                n2 = "SansSerif";
+                break;
+              case "texttt":
+                n2 = "Typewriter";
+                break;
+              default:
+                n2 = e2;
+            }
+            return o2 = "textbf" === t2 && "textit" === r5 ? "BoldItalic" : "textbf" === t2 ? "Bold" : "textit" === r5 ? "Italic" : "Regular", n2 + "-" + o2;
+          }, et = { mathbf: { variant: "bold", fontName: "Main-Bold" }, mathrm: { variant: "normal", fontName: "Main-Regular" }, textit: { variant: "italic", fontName: "Main-Italic" }, mathit: { variant: "italic", fontName: "Main-Italic" }, mathnormal: { variant: "italic", fontName: "Math-Italic" }, mathsfit: { variant: "sans-serif-italic", fontName: "SansSerif-Italic" }, mathbb: { variant: "double-struck", fontName: "AMS-Regular" }, mathcal: { variant: "script", fontName: "Caligraphic-Regular" }, mathfrak: { variant: "fraktur", fontName: "Fraktur-Regular" }, mathscr: { variant: "script", fontName: "Script-Regular" }, mathsf: { variant: "sans-serif", fontName: "SansSerif-Regular" }, mathtt: { variant: "monospace", fontName: "Typewriter-Regular" } }, tt = { vec: ["vec", 0.471, 0.714], oiintSize1: ["oiintSize1", 0.957, 0.499], oiintSize2: ["oiintSize2", 1.472, 0.659], oiiintSize1: ["oiiintSize1", 1.304, 0.499], oiiintSize2: ["oiiintSize2", 1.98, 0.659] }, rt = function(e2, t2) {
+            const [r5, n2, o2] = tt[e2], s2 = new $(r5), i2 = new _([s2], { width: O(n2), height: O(o2), style: "width:" + O(n2), viewBox: "0 0 " + 1e3 * n2 + " " + 1e3 * o2, preserveAspectRatio: "xMinYMin" }), l2 = We(["overlay"], [i2], t2);
+            return l2.height = o2, l2.style.height = O(o2), l2.style.width = O(n2), l2;
+          }, nt = { number: 3, unit: "mu" }, ot = { number: 4, unit: "mu" }, st = { number: 5, unit: "mu" }, it = { mord: { mop: nt, mbin: ot, mrel: st, minner: nt }, mop: { mord: nt, mop: nt, mrel: st, minner: nt }, mbin: { mord: ot, mop: ot, mopen: ot, minner: ot }, mrel: { mord: st, mop: st, mopen: st, minner: st }, mopen: {}, mclose: { mop: nt, mbin: ot, mrel: st, minner: nt }, mpunct: { mord: nt, mop: nt, mrel: st, mopen: nt, mclose: nt, mpunct: nt, minner: nt }, minner: { mord: nt, mop: nt, mbin: ot, mrel: st, mopen: nt, mpunct: nt, minner: nt } }, lt = { mord: { mop: nt }, mop: { mord: nt, mop: nt }, mbin: {}, mrel: {}, mopen: {}, mclose: { mop: nt }, mpunct: {}, minner: { mop: nt } }, at = {}, ct = {}, ht = {};
+          function mt(e2) {
+            let { type: t2, names: r5, props: n2, handler: o2, htmlBuilder: s2, mathmlBuilder: i2 } = e2;
+            const l2 = { type: t2, numArgs: n2.numArgs, argTypes: n2.argTypes, allowedInArgument: !!n2.allowedInArgument, allowedInText: !!n2.allowedInText, allowedInMath: void 0 === n2.allowedInMath || n2.allowedInMath, numOptionalArgs: n2.numOptionalArgs || 0, infix: !!n2.infix, primitive: !!n2.primitive, handler: o2 };
+            for (let e3 = 0; e3 < r5.length; ++e3) at[r5[e3]] = l2;
+            t2 && (s2 && (ct[t2] = s2), i2 && (ht[t2] = i2));
+          }
+          function ut(e2) {
+            let { type: t2, htmlBuilder: r5, mathmlBuilder: n2 } = e2;
+            mt({ type: t2, names: [], props: { numArgs: 0 }, handler() {
+              throw new Error("Should never be called.");
+            }, htmlBuilder: r5, mathmlBuilder: n2 });
+          }
+          const pt = function(e2) {
+            return "ordgroup" === e2.type && 1 === e2.body.length ? e2.body[0] : e2;
+          }, dt = function(e2) {
+            return "ordgroup" === e2.type ? e2.body : [e2];
+          }, gt = /* @__PURE__ */ new Set(["leftmost", "mbin", "mopen", "mrel", "mop", "mpunct"]), ft = /* @__PURE__ */ new Set(["rightmost", "mrel", "mclose", "mpunct"]), bt = { display: S3.DISPLAY, text: S3.TEXT, script: S3.SCRIPT, scriptscript: S3.SCRIPTSCRIPT }, yt = { mord: "mord", mop: "mop", mbin: "mbin", mrel: "mrel", mopen: "mopen", mclose: "mclose", mpunct: "mpunct", minner: "minner" }, xt = function(e2, t2, r5, n2) {
+            void 0 === n2 && (n2 = [null, null]);
+            const o2 = [];
+            for (let r6 = 0; r6 < e2.length; r6++) {
+              const n3 = Mt(e2[r6], t2);
+              if (n3 instanceof I) {
+                const e3 = n3.children;
+                o2.push(...e3);
+              } else o2.push(n3);
+            }
+            if (Xe(o2), !r5) return o2;
+            let s2 = t2;
+            if (1 === e2.length) {
+              const r6 = e2[0];
+              "sizing" === r6.type ? s2 = t2.havingSize(r6.size) : "styling" === r6.type && (s2 = t2.havingStyle(bt[r6.style]));
+            }
+            const i2 = je([n2[0] || "leftmost"], [], t2), l2 = je([n2[1] || "rightmost"], [], t2), a2 = "root" === r5;
+            return wt(o2, (e3, t3) => {
+              const r6 = t3.classes[0], n3 = e3.classes[0];
+              "mbin" === r6 && ft.has(n3) ? t3.classes[0] = "mord" : "mbin" === n3 && gt.has(r6) && (e3.classes[0] = "mord");
+            }, { node: i2 }, l2, a2), wt(o2, (e3, t3) => {
+              var r6, n3;
+              const o3 = zt(t3), i3 = zt(e3), l3 = o3 && i3 ? e3.hasClass("mtight") ? null == (r6 = lt[o3]) ? void 0 : r6[i3] : null == (n3 = it[o3]) ? void 0 : n3[i3] : null;
+              if (l3) return Je(l3, s2);
+            }, { node: i2 }, l2, a2), o2;
+          }, wt = function(e2, t2, r5, n2, o2) {
+            n2 && e2.push(n2);
+            let s2 = 0;
+            for (; s2 < e2.length; s2++) {
+              const n3 = e2[s2], i2 = vt(n3);
+              if (i2) {
+                wt(i2.children, t2, r5, null, o2);
+                continue;
+              }
+              const l2 = !n3.hasClass("mspace");
+              if (l2) {
+                const o3 = t2(n3, r5.node);
+                o3 && (r5.insertAfter ? r5.insertAfter(o3) : (e2.unshift(o3), s2++));
+              }
+              l2 ? r5.node = n3 : o2 && n3.hasClass("newline") && (r5.node = je(["leftmost"])), r5.insertAfter = /* @__PURE__ */ ((t3) => (r6) => {
+                e2.splice(t3 + 1, 0, r6), s2++;
+              })(s2);
+            }
+            n2 && e2.pop();
+          }, vt = function(e2) {
+            return e2 instanceof I || e2 instanceof X || e2 instanceof U && e2.hasClass("enclosing") ? e2 : null;
+          }, kt = function(e2, t2) {
+            const r5 = vt(e2);
+            if (r5) {
+              const e3 = r5.children;
+              if (e3.length) {
+                if ("right" === t2) return kt(e3[e3.length - 1], "right");
+                if ("left" === t2) return kt(e3[0], "left");
+              }
+            }
+            return e2;
+          }, zt = function(e2, t2) {
+            if (!e2) return null;
+            t2 && (e2 = kt(e2, t2));
+            const r5 = e2.classes[0];
+            return yt[r5] || null;
+          }, St = function(e2, t2) {
+            const r5 = ["nulldelimiter"].concat(e2.baseSizingClasses());
+            return je(t2.concat(r5));
+          }, Mt = function(e2, t2, r5) {
+            if (!e2) return je();
+            if (ct[e2.type]) {
+              let n2 = ct[e2.type](e2, t2);
+              if (r5 && t2.size !== r5.size) {
+                n2 = je(t2.sizingClasses(r5), [n2], t2);
+                const e3 = t2.sizeMultiplier / r5.sizeMultiplier;
+                n2.height *= e3, n2.depth *= e3;
+              }
+              return n2;
+            }
+            throw new n("Got group of unknown type: '" + e2.type + "'");
+          };
+          function At(e2, t2) {
+            const r5 = je(["base"], e2, t2), n2 = je(["strut"]);
+            return n2.style.height = O(r5.height + r5.depth), r5.depth && (n2.style.verticalAlign = O(-r5.depth)), r5.children.unshift(n2), r5;
+          }
+          function Tt(e2, t2) {
+            let r5 = null;
+            1 === e2.length && "tag" === e2[0].type && (r5 = e2[0].tag, e2 = e2[0].body);
+            const n2 = xt(e2, t2, "root");
+            let o2;
+            2 === n2.length && n2[1].hasClass("tag") && (o2 = n2.pop());
+            const s2 = [];
+            let i2, l2 = [];
+            for (let e3 = 0; e3 < n2.length; e3++) if (l2.push(n2[e3]), n2[e3].hasClass("mbin") || n2[e3].hasClass("mrel") || n2[e3].hasClass("allowbreak")) {
+              let r6 = false;
+              for (; e3 < n2.length - 1 && n2[e3 + 1].hasClass("mspace") && !n2[e3 + 1].hasClass("newline"); ) e3++, l2.push(n2[e3]), n2[e3].hasClass("nobreak") && (r6 = true);
+              r6 || (s2.push(At(l2, t2)), l2 = []);
+            } else n2[e3].hasClass("newline") && (l2.pop(), l2.length > 0 && (s2.push(At(l2, t2)), l2 = []), s2.push(n2[e3]));
+            l2.length > 0 && s2.push(At(l2, t2)), r5 ? (i2 = At(xt(r5, t2, true), t2), i2.classes = ["tag"], s2.push(i2)) : o2 && s2.push(o2);
+            const a2 = je(["katex-html"], s2);
+            if (a2.setAttribute("aria-hidden", "true"), i2) {
+              const e3 = i2.children[0];
+              e3.style.height = O(a2.height + a2.depth), a2.depth && (e3.style.verticalAlign = O(-a2.depth));
+            }
+            return a2;
+          }
+          function Bt(e2) {
+            return new I(e2);
+          }
+          class Ct {
+            constructor(e2, t2, r5) {
+              this.type = void 0, this.attributes = void 0, this.children = void 0, this.classes = void 0, this.type = e2, this.attributes = {}, this.children = t2 || [], this.classes = r5 || [];
+            }
+            setAttribute(e2, t2) {
+              this.attributes[e2] = t2;
+            }
+            getAttribute(e2) {
+              return this.attributes[e2];
+            }
+            toNode() {
+              const e2 = document.createElementNS("http://www.w3.org/1998/Math/MathML", this.type);
+              for (const t2 in this.attributes) Object.prototype.hasOwnProperty.call(this.attributes, t2) && e2.setAttribute(t2, this.attributes[t2]);
+              this.classes.length > 0 && (e2.className = D(this.classes));
+              for (let t2 = 0; t2 < this.children.length; t2++) if (this.children[t2] instanceof qt && this.children[t2 + 1] instanceof qt) {
+                let r5 = this.children[t2].toText() + this.children[++t2].toText();
+                for (; this.children[t2 + 1] instanceof qt; ) r5 += this.children[++t2].toText();
+                e2.appendChild(new qt(r5).toNode());
+              } else e2.appendChild(this.children[t2].toNode());
+              return e2;
+            }
+            toMarkup() {
+              let e2 = "<" + this.type;
+              for (const t2 in this.attributes) Object.prototype.hasOwnProperty.call(this.attributes, t2) && (e2 += " " + t2 + '="', e2 += a(this.attributes[t2]), e2 += '"');
+              this.classes.length > 0 && (e2 += ' class ="' + a(D(this.classes)) + '"'), e2 += ">";
+              for (let t2 = 0; t2 < this.children.length; t2++) e2 += this.children[t2].toMarkup();
+              return e2 += "</" + this.type + ">", e2;
+            }
+            toText() {
+              return this.children.map((e2) => e2.toText()).join("");
+            }
+          }
+          class qt {
+            constructor(e2) {
+              this.text = void 0, this.text = e2;
+            }
+            toNode() {
+              return document.createTextNode(this.text);
+            }
+            toMarkup() {
+              return a(this.toText());
+            }
+            toText() {
+              return this.text;
+            }
+          }
+          class It {
+            constructor(e2) {
+              this.width = void 0, this.character = void 0, this.width = e2, this.character = e2 >= 0.05555 && e2 <= 0.05556 ? " " : e2 >= 0.1666 && e2 <= 0.1667 ? " " : e2 >= 0.2222 && e2 <= 0.2223 ? " " : e2 >= 0.2777 && e2 <= 0.2778 ? "  " : e2 >= -0.05556 && e2 <= -0.05555 ? " ⁣" : e2 >= -0.1667 && e2 <= -0.1666 ? " ⁣" : e2 >= -0.2223 && e2 <= -0.2222 ? " ⁣" : e2 >= -0.2778 && e2 <= -0.2777 ? " ⁣" : null;
+            }
+            toNode() {
+              if (this.character) return document.createTextNode(this.character);
+              {
+                const e2 = document.createElementNS("http://www.w3.org/1998/Math/MathML", "mspace");
+                return e2.setAttribute("width", O(this.width)), e2;
+              }
+            }
+            toMarkup() {
+              return this.character ? "<mtext>" + this.character + "</mtext>" : '<mspace width="' + O(this.width) + '"/>';
+            }
+            toText() {
+              return this.character ? this.character : " ";
+            }
+          }
+          const Rt = /* @__PURE__ */ new Set(["\\imath", "\\jmath"]), Et = /* @__PURE__ */ new Set(["mrow", "mtable"]), Ht = function(e2, t2, r5) {
+            return !ne[t2][e2] || !ne[t2][e2].replace || 55349 === e2.charCodeAt(0) || we.hasOwnProperty(e2) && r5 && (r5.fontFamily && "tt" === r5.fontFamily.slice(4, 6) || r5.font && "tt" === r5.font.slice(4, 6)) || (e2 = ne[t2][e2].replace), new qt(e2);
+          }, Nt = function(e2) {
+            return 1 === e2.length ? e2[0] : new Ct("mrow", e2);
+          }, Ot = { mathit: "italic", boldsymbol: (e2) => "textord" === e2.type ? "bold" : "bold-italic", mathbf: "bold", mathbb: "double-struck", mathsfit: "sans-serif-italic", mathfrak: "fraktur", mathscr: "script", mathcal: "script", mathsf: "sans-serif", mathtt: "monospace" }, Dt = (e2, t2) => {
+            if ("text" === e2.mode) {
+              if ("texttt" === t2.fontFamily) return "monospace";
+              if ("textsf" === t2.fontFamily) return "textit" === t2.fontShape && "textbf" === t2.fontWeight ? "sans-serif-bold-italic" : "textit" === t2.fontShape ? "sans-serif-italic" : "textbf" === t2.fontWeight ? "bold-sans-serif" : "sans-serif";
+              if ("textit" === t2.fontShape && "textbf" === t2.fontWeight) return "bold-italic";
+              if ("textit" === t2.fontShape) return "italic";
+              if ("textbf" === t2.fontWeight) return "bold";
+            }
+            const r5 = t2.font;
+            if (!r5 || "mathnormal" === r5) return null;
+            const n2 = e2.mode, o2 = Ot[r5];
+            if (o2) return "function" == typeof o2 ? o2(e2) : o2;
+            let s2 = e2.text;
+            if (Rt.has(s2)) return null;
+            if (ne[n2][s2]) {
+              const e3 = ne[n2][s2].replace;
+              e3 && (s2 = e3);
+            }
+            return ee(s2, et[r5].fontName, n2) ? et[r5].variant : null;
+          };
+          function Lt(e2) {
+            if (!e2) return false;
+            if ("mi" === e2.type && 1 === e2.children.length) {
+              const t2 = e2.children[0];
+              return t2 instanceof qt && "." === t2.text;
+            }
+            if ("mo" === e2.type && 1 === e2.children.length && "true" === e2.getAttribute("separator") && "0em" === e2.getAttribute("lspace") && "0em" === e2.getAttribute("rspace")) {
+              const t2 = e2.children[0];
+              return t2 instanceof qt && "," === t2.text;
+            }
+            return false;
+          }
+          const Pt = function(e2, t2, r5) {
+            if (1 === e2.length) {
+              const n3 = Vt(e2[0], t2);
+              return r5 && n3 instanceof Ct && "mo" === n3.type && (n3.setAttribute("lspace", "0em"), n3.setAttribute("rspace", "0em")), [n3];
+            }
+            const n2 = [];
+            let o2;
+            for (let r6 = 0; r6 < e2.length; r6++) {
+              const s2 = Vt(e2[r6], t2);
+              if (s2 instanceof Ct && o2 instanceof Ct) {
+                if ("mtext" === s2.type && "mtext" === o2.type && s2.getAttribute("mathvariant") === o2.getAttribute("mathvariant")) {
+                  o2.children.push(...s2.children);
+                  continue;
+                }
+                if ("mn" === s2.type && "mn" === o2.type) {
+                  o2.children.push(...s2.children);
+                  continue;
+                }
+                if (Lt(s2) && "mn" === o2.type) {
+                  o2.children.push(...s2.children);
+                  continue;
+                }
+                if ("mn" === s2.type && Lt(o2)) s2.children = [...o2.children, ...s2.children], n2.pop();
+                else if (("msup" === s2.type || "msub" === s2.type) && s2.children.length >= 1 && ("mn" === o2.type || Lt(o2))) {
+                  const e3 = s2.children[0];
+                  e3 instanceof Ct && "mn" === e3.type && (e3.children = [...o2.children, ...e3.children], n2.pop());
+                } else if ("mi" === o2.type && 1 === o2.children.length) {
+                  const e3 = o2.children[0];
+                  if (e3 instanceof qt && "̸" === e3.text && ("mo" === s2.type || "mi" === s2.type || "mn" === s2.type)) {
+                    const e4 = s2.children[0];
+                    e4 instanceof qt && e4.text.length > 0 && (e4.text = e4.text.slice(0, 1) + "̸" + e4.text.slice(1), n2.pop());
+                  }
+                }
+              }
+              n2.push(s2), o2 = s2;
+            }
+            return n2;
+          }, Ft = function(e2, t2, r5) {
+            return Nt(Pt(e2, t2, r5));
+          }, Vt = function(e2, t2) {
+            if (!e2) return new Ct("mrow");
+            if (ht[e2.type]) return ht[e2.type](e2, t2);
+            throw new n("Got group of unknown type: '" + e2.type + "'");
+          };
+          function Gt(e2, t2, r5, n2, o2) {
+            const s2 = Pt(e2, r5);
+            let i2;
+            i2 = 1 === s2.length && s2[0] instanceof Ct && Et.has(s2[0].type) ? s2[0] : new Ct("mrow", s2);
+            const l2 = new Ct("annotation", [new qt(t2)]);
+            l2.setAttribute("encoding", "application/x-tex");
+            const a2 = new Ct("semantics", [i2, l2]), c2 = new Ct("math", [a2]);
+            c2.setAttribute("xmlns", "http://www.w3.org/1998/Math/MathML"), n2 && c2.setAttribute("display", "block");
+            return je([o2 ? "katex" : "katex-mathml"], [c2]);
+          }
+          const Ut = [[1, 1, 1], [2, 1, 1], [3, 1, 1], [4, 2, 1], [5, 2, 1], [6, 3, 1], [7, 4, 2], [8, 6, 3], [9, 7, 6], [10, 8, 7], [11, 10, 9]], Xt = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.44, 1.728, 2.074, 2.488], Yt = function(e2, t2) {
+            return t2.size < 2 ? e2 : Ut[e2 - 1][t2.size - 1];
+          };
+          class jt {
+            constructor(e2) {
+              this.style = void 0, this.color = void 0, this.size = void 0, this.textSize = void 0, this.phantom = void 0, this.font = void 0, this.fontFamily = void 0, this.fontWeight = void 0, this.fontShape = void 0, this.sizeMultiplier = void 0, this.maxSize = void 0, this.minRuleThickness = void 0, this._fontMetrics = void 0, this.style = e2.style, this.color = e2.color, this.size = e2.size || jt.BASESIZE, this.textSize = e2.textSize || this.size, this.phantom = !!e2.phantom, this.font = e2.font || "", this.fontFamily = e2.fontFamily || "", this.fontWeight = e2.fontWeight || "", this.fontShape = e2.fontShape || "", this.sizeMultiplier = Xt[this.size - 1], this.maxSize = e2.maxSize, this.minRuleThickness = e2.minRuleThickness, this._fontMetrics = void 0;
+            }
+            extend(e2) {
+              const t2 = { style: this.style, size: this.size, textSize: this.textSize, color: this.color, phantom: this.phantom, font: this.font, fontFamily: this.fontFamily, fontWeight: this.fontWeight, fontShape: this.fontShape, maxSize: this.maxSize, minRuleThickness: this.minRuleThickness };
+              return Object.assign(t2, e2), new jt(t2);
+            }
+            havingStyle(e2) {
+              return this.style === e2 ? this : this.extend({ style: e2, size: Yt(this.textSize, e2) });
+            }
+            havingCrampedStyle() {
+              return this.havingStyle(this.style.cramp());
+            }
+            havingSize(e2) {
+              return this.size === e2 && this.textSize === e2 ? this : this.extend({ style: this.style.text(), size: e2, textSize: e2, sizeMultiplier: Xt[e2 - 1] });
+            }
+            havingBaseStyle(e2) {
+              e2 = e2 || this.style.text();
+              const t2 = Yt(jt.BASESIZE, e2);
+              return this.size === t2 && this.textSize === jt.BASESIZE && this.style === e2 ? this : this.extend({ style: e2, size: t2 });
+            }
+            havingBaseSizing() {
+              let e2;
+              switch (this.style.id) {
+                case 4:
+                case 5:
+                  e2 = 3;
+                  break;
+                case 6:
+                case 7:
+                  e2 = 1;
+                  break;
+                default:
+                  e2 = 6;
+              }
+              return this.extend({ style: this.style.text(), size: e2 });
+            }
+            withColor(e2) {
+              return this.extend({ color: e2 });
+            }
+            withPhantom() {
+              return this.extend({ phantom: true });
+            }
+            withFont(e2) {
+              return this.extend({ font: e2 });
+            }
+            withTextFontFamily(e2) {
+              return this.extend({ fontFamily: e2, font: "" });
+            }
+            withTextFontWeight(e2) {
+              return this.extend({ fontWeight: e2, font: "" });
+            }
+            withTextFontShape(e2) {
+              return this.extend({ fontShape: e2, font: "" });
+            }
+            sizingClasses(e2) {
+              return e2.size !== this.size ? ["sizing", "reset-size" + e2.size, "size" + this.size] : [];
+            }
+            baseSizingClasses() {
+              return this.size !== jt.BASESIZE ? ["sizing", "reset-size" + this.size, "size" + jt.BASESIZE] : [];
+            }
+            fontMetrics() {
+              return this._fontMetrics || (this._fontMetrics = function(e2) {
+                let t2;
+                if (t2 = e2 >= 5 ? 0 : e2 >= 3 ? 1 : 2, !te[t2]) {
+                  const e3 = te[t2] = { cssEmPerMu: J.quad[t2] / 18 };
+                  for (const r5 in J) J.hasOwnProperty(r5) && (e3[r5] = J[r5][t2]);
+                }
+                return te[t2];
+              }(this.size)), this._fontMetrics;
+            }
+            getColor() {
+              return this.phantom ? "transparent" : this.color;
+            }
+          }
+          jt.BASESIZE = 6;
+          var Wt = jt;
+          const _t = function(e2) {
+            return new Wt({ style: e2.displayMode ? S3.DISPLAY : S3.TEXT, maxSize: e2.maxSize, minRuleThickness: e2.minRuleThickness });
+          }, $t = function(e2, t2) {
+            if (t2.displayMode) {
+              const r5 = ["katex-display"];
+              t2.leqno && r5.push("leqno"), t2.fleqn && r5.push("fleqn"), e2 = je(r5, [e2]);
+            }
+            return e2;
+          }, Zt = function(e2, t2, r5) {
+            const n2 = _t(r5);
+            let o2;
+            if ("mathml" === r5.output) return Gt(e2, t2, n2, r5.displayMode, true);
+            if ("html" === r5.output) {
+              const t3 = Tt(e2, n2);
+              o2 = je(["katex"], [t3]);
+            } else {
+              const s2 = Gt(e2, t2, n2, r5.displayMode, false), i2 = Tt(e2, n2);
+              o2 = je(["katex"], [s2, i2]);
+            }
+            return $t(o2, r5);
+          };
+          const Kt = { widehat: "^", widecheck: "ˇ", widetilde: "~", utilde: "~", overleftarrow: "←", underleftarrow: "←", xleftarrow: "←", overrightarrow: "→", underrightarrow: "→", xrightarrow: "→", underbrace: "⏟", overbrace: "⏞", underbracket: "⎵", overbracket: "⎴", overgroup: "⏠", undergroup: "⏡", overleftrightarrow: "↔", underleftrightarrow: "↔", xleftrightarrow: "↔", Overrightarrow: "⇒", xRightarrow: "⇒", overleftharpoon: "↼", xleftharpoonup: "↼", overrightharpoon: "⇀", xrightharpoonup: "⇀", xLeftarrow: "⇐", xLeftrightarrow: "⇔", xhookleftarrow: "↩", xhookrightarrow: "↪", xmapsto: "↦", xrightharpoondown: "⇁", xleftharpoondown: "↽", xrightleftharpoons: "⇌", xleftrightharpoons: "⇋", xtwoheadleftarrow: "↞", xtwoheadrightarrow: "↠", xlongequal: "=", xtofrom: "⇄", xrightleftarrows: "⇄", xrightequilibrium: "⇌", xleftequilibrium: "⇋", "\\cdrightarrow": "→", "\\cdleftarrow": "←", "\\cdlongequal": "=" }, Jt = function(e2) {
+            const t2 = new Ct("mo", [new qt(Kt[e2.replace(/^\\/, "")])]);
+            return t2.setAttribute("stretchy", "true"), t2;
+          }, Qt = { overrightarrow: [["rightarrow"], 0.888, 522, "xMaxYMin"], overleftarrow: [["leftarrow"], 0.888, 522, "xMinYMin"], underrightarrow: [["rightarrow"], 0.888, 522, "xMaxYMin"], underleftarrow: [["leftarrow"], 0.888, 522, "xMinYMin"], xrightarrow: [["rightarrow"], 1.469, 522, "xMaxYMin"], "\\cdrightarrow": [["rightarrow"], 3, 522, "xMaxYMin"], xleftarrow: [["leftarrow"], 1.469, 522, "xMinYMin"], "\\cdleftarrow": [["leftarrow"], 3, 522, "xMinYMin"], Overrightarrow: [["doublerightarrow"], 0.888, 560, "xMaxYMin"], xRightarrow: [["doublerightarrow"], 1.526, 560, "xMaxYMin"], xLeftarrow: [["doubleleftarrow"], 1.526, 560, "xMinYMin"], overleftharpoon: [["leftharpoon"], 0.888, 522, "xMinYMin"], xleftharpoonup: [["leftharpoon"], 0.888, 522, "xMinYMin"], xleftharpoondown: [["leftharpoondown"], 0.888, 522, "xMinYMin"], overrightharpoon: [["rightharpoon"], 0.888, 522, "xMaxYMin"], xrightharpoonup: [["rightharpoon"], 0.888, 522, "xMaxYMin"], xrightharpoondown: [["rightharpoondown"], 0.888, 522, "xMaxYMin"], xlongequal: [["longequal"], 0.888, 334, "xMinYMin"], "\\cdlongequal": [["longequal"], 3, 334, "xMinYMin"], xtwoheadleftarrow: [["twoheadleftarrow"], 0.888, 334, "xMinYMin"], xtwoheadrightarrow: [["twoheadrightarrow"], 0.888, 334, "xMaxYMin"], overleftrightarrow: [["leftarrow", "rightarrow"], 0.888, 522], overbrace: [["leftbrace", "midbrace", "rightbrace"], 1.6, 548], underbrace: [["leftbraceunder", "midbraceunder", "rightbraceunder"], 1.6, 548], underleftrightarrow: [["leftarrow", "rightarrow"], 0.888, 522], xleftrightarrow: [["leftarrow", "rightarrow"], 1.75, 522], xLeftrightarrow: [["doubleleftarrow", "doublerightarrow"], 1.75, 560], xrightleftharpoons: [["leftharpoondownplus", "rightharpoonplus"], 1.75, 716], xleftrightharpoons: [["leftharpoonplus", "rightharpoondownplus"], 1.75, 716], xhookleftarrow: [["leftarrow", "righthook"], 1.08, 522], xhookrightarrow: [["lefthook", "rightarrow"], 1.08, 522], overlinesegment: [["leftlinesegment", "rightlinesegment"], 0.888, 522], underlinesegment: [["leftlinesegment", "rightlinesegment"], 0.888, 522], overbracket: [["leftbracketover", "rightbracketover"], 1.6, 440], underbracket: [["leftbracketunder", "rightbracketunder"], 1.6, 410], overgroup: [["leftgroup", "rightgroup"], 0.888, 342], undergroup: [["leftgroupunder", "rightgroupunder"], 0.888, 342], xmapsto: [["leftmapsto", "rightarrow"], 1.5, 522], xtofrom: [["leftToFrom", "rightToFrom"], 1.75, 528], xrightleftarrows: [["baraboveleftarrow", "rightarrowabovebar"], 1.75, 901], xrightequilibrium: [["baraboveshortleftharpoon", "rightharpoonaboveshortbar"], 1.75, 716], xleftequilibrium: [["shortbaraboveleftharpoon", "shortrightharpoonabovebar"], 1.75, 716] }, er = /* @__PURE__ */ new Set(["widehat", "widecheck", "widetilde", "utilde"]), tr2 = function(e2, t2) {
+            const { span: r5, minWidth: n2, height: o2 } = function() {
+              let r6 = 4e5;
+              const n3 = e2.label.slice(1);
+              if (er.has(n3) && "base" in e2) {
+                const o3 = "ordgroup" === e2.base.type ? e2.base.body.length : 1;
+                let s2, i2, l2;
+                if (o3 > 5) "widehat" === n3 || "widecheck" === n3 ? (s2 = 420, r6 = 2364, l2 = 0.42, i2 = n3 + "4") : (s2 = 312, r6 = 2340, l2 = 0.34, i2 = "tilde4");
+                else {
+                  const e3 = [1, 1, 2, 2, 3, 3][o3];
+                  "widehat" === n3 || "widecheck" === n3 ? (r6 = [0, 1062, 2364, 2364, 2364][e3], s2 = [0, 239, 300, 360, 420][e3], l2 = [0, 0.24, 0.3, 0.3, 0.36, 0.42][e3], i2 = n3 + e3) : (r6 = [0, 600, 1033, 2339, 2340][e3], s2 = [0, 260, 286, 306, 312][e3], l2 = [0, 0.26, 0.286, 0.3, 0.306, 0.34][e3], i2 = "tilde" + e3);
+                }
+                const a2 = new $(i2), c2 = new _([a2], { width: "100%", height: O(l2), viewBox: "0 0 " + r6 + " " + s2, preserveAspectRatio: "none" });
+                return { span: We([], [c2], t2), minWidth: 0, height: l2 };
+              }
+              {
+                const e3 = [], o3 = Qt[n3];
+                if (!o3) throw new Error('No SVG data for "' + n3 + '".');
+                const [s2, i2, l2] = o3, a2 = l2 / 1e3, c2 = s2.length;
+                let h3, m2;
+                if (1 === c2) {
+                  if (4 !== o3.length) throw new Error('Expected 4-tuple for single-path SVG data "' + n3 + '".');
+                  h3 = ["hide-tail"], m2 = [o3[3]];
+                } else if (2 === c2) h3 = ["halfarrow-left", "halfarrow-right"], m2 = ["xMinYMin", "xMaxYMin"];
+                else {
+                  if (3 !== c2) throw new Error("Correct katexImagesData or update code here to support\n                    " + c2 + " children.");
+                  h3 = ["brace-left", "brace-center", "brace-right"], m2 = ["xMinYMin", "xMidYMin", "xMaxYMin"];
+                }
+                for (let n4 = 0; n4 < c2; n4++) {
+                  const o4 = new $(s2[n4]), u2 = new _([o4], { width: "400em", height: O(a2), viewBox: "0 0 " + r6 + " " + l2, preserveAspectRatio: m2[n4] + " slice" }), p2 = We([h3[n4]], [u2], t2);
+                  if (1 === c2) return { span: p2, minWidth: i2, height: a2 };
+                  p2.style.height = O(a2), e3.push(p2);
+                }
+                return { span: je(["stretchy"], e3, t2), minWidth: i2, height: a2 };
+              }
+            }();
+            return r5.height = o2, r5.style.height = O(o2), n2 > 0 && (r5.style.minWidth = O(n2)), r5;
+          }, rr = { bin: 1, close: 1, inner: 1, open: 1, punct: 1, rel: 1 }, nr = { "accent-token": 1, mathord: 1, "op-token": 1, spacing: 1, textord: 1 };
+          function or(e2, t2) {
+            if (!e2 || e2.type !== t2) throw new Error("Expected node of type " + t2 + ", but got " + (e2 ? "node of type " + e2.type : String(e2)));
+            return e2;
+          }
+          function sr(e2) {
+            const t2 = ir(e2);
+            if (!t2) throw new Error("Expected node of symbol group type, but got " + (e2 ? "node of type " + e2.type : String(e2)));
+            return t2;
+          }
+          function ir(e2) {
+            return e2 && ("atom" === e2.type || nr.hasOwnProperty(e2.type)) ? e2 : null;
+          }
+          const lr = (e2) => {
+            return e2 instanceof W ? e2 : ((t2 = e2) instanceof U || t2 instanceof X || t2 instanceof I) && 1 === e2.children.length ? lr(e2.children[0]) : void 0;
+            var t2;
+          }, ar = (e2, t2) => {
+            let r5, n2, o2;
+            e2 && "supsub" === e2.type ? (n2 = or(e2.base, "accent"), r5 = n2.base, e2.base = r5, o2 = function(e3) {
+              if (e3 instanceof U) return e3;
+              throw new Error("Expected span<HtmlDomNode> but got " + String(e3) + ".");
+            }(Mt(e2, t2)), e2.base = n2) : (n2 = or(e2, "accent"), r5 = n2.base);
+            const s2 = Mt(r5, t2.havingCrampedStyle());
+            let i2 = 0;
+            var l2, a2;
+            n2.isShifty && m(r5) && (i2 = null != (l2 = null == (a2 = lr(s2)) ? void 0 : a2.skew) ? l2 : 0);
+            const c2 = "\\c" === n2.label;
+            let h3, u2 = c2 ? s2.height + s2.depth : Math.min(s2.height, t2.fontMetrics().xHeight);
+            if (n2.isStretchy) h3 = tr2(n2, t2), h3 = Ke({ positionType: "firstBaseline", children: [{ type: "elem", elem: s2 }, { type: "elem", elem: h3, wrapperClasses: ["svg-align"], wrapperStyle: i2 > 0 ? { width: "calc(100% - " + O(2 * i2) + ")", marginLeft: O(2 * i2) } : void 0 }] });
+            else {
+              let e3, r6;
+              "\\vec" === n2.label ? (e3 = rt("vec", t2), r6 = tt.vec[1]) : (e3 = Ge({ type: "textord", mode: n2.mode, text: n2.label }, t2, "textord"), e3 = function(e4) {
+                if (e4 instanceof W) return e4;
+                throw new Error("Expected symbolNode but got " + String(e4) + ".");
+              }(e3), e3.italic = 0, r6 = e3.width, c2 && (u2 += e3.depth)), h3 = je(["accent-body"], [e3]);
+              const o3 = "\\textcircled" === n2.label;
+              o3 && (h3.classes.push("accent-full"), u2 = s2.height);
+              let l3 = i2;
+              o3 || (l3 -= r6 / 2), h3.style.left = O(l3), "\\textcircled" === n2.label && (h3.style.top = ".2em"), h3 = Ke({ positionType: "firstBaseline", children: [{ type: "elem", elem: s2 }, { type: "kern", size: -u2 }, { type: "elem", elem: h3 }] });
+            }
+            const p2 = je(["mord", "accent"], [h3], t2);
+            return o2 ? (o2.children[0] = p2, o2.height = Math.max(p2.height, o2.height), o2.classes[0] = "mord", o2) : p2;
+          }, cr = (e2, t2) => {
+            const r5 = e2.isStretchy ? Jt(e2.label) : new Ct("mo", [Ht(e2.label, e2.mode)]), n2 = new Ct("mover", [Vt(e2.base, t2), r5]);
+            return n2.setAttribute("accent", "true"), n2;
+          }, hr = new RegExp(["\\acute", "\\grave", "\\ddot", "\\tilde", "\\bar", "\\breve", "\\check", "\\hat", "\\vec", "\\dot", "\\mathring"].map((e2) => "\\" + e2).join("|"));
+          mt({ type: "accent", names: ["\\acute", "\\grave", "\\ddot", "\\tilde", "\\bar", "\\breve", "\\check", "\\hat", "\\vec", "\\dot", "\\mathring", "\\widecheck", "\\widehat", "\\widetilde", "\\overrightarrow", "\\overleftarrow", "\\Overrightarrow", "\\overleftrightarrow", "\\overgroup", "\\overlinesegment", "\\overleftharpoon", "\\overrightharpoon"], props: { numArgs: 1 }, handler: (e2, t2) => {
+            const r5 = pt(t2[0]), n2 = !hr.test(e2.funcName), o2 = !n2 || "\\widehat" === e2.funcName || "\\widetilde" === e2.funcName || "\\widecheck" === e2.funcName;
+            return { type: "accent", mode: e2.parser.mode, label: e2.funcName, isStretchy: n2, isShifty: o2, base: r5 };
+          }, htmlBuilder: ar, mathmlBuilder: cr }), mt({ type: "accent", names: ["\\'", "\\`", "\\^", "\\~", "\\=", "\\u", "\\.", '\\"', "\\c", "\\r", "\\H", "\\v", "\\textcircled"], props: { numArgs: 1, allowedInText: true, allowedInMath: true, argTypes: ["primitive"] }, handler: (e2, t2) => {
+            const r5 = t2[0];
+            let n2 = e2.parser.mode;
+            return "math" === n2 && (e2.parser.settings.reportNonstrict("mathVsTextAccents", "LaTeX's accent " + e2.funcName + " works only in text mode"), n2 = "text"), { type: "accent", mode: n2, label: e2.funcName, isStretchy: false, isShifty: true, base: r5 };
+          }, htmlBuilder: ar, mathmlBuilder: cr }), mt({ type: "accentUnder", names: ["\\underleftarrow", "\\underrightarrow", "\\underleftrightarrow", "\\undergroup", "\\underlinesegment", "\\utilde"], props: { numArgs: 1 }, handler: (e2, t2) => {
+            let { parser: r5, funcName: n2 } = e2;
+            const o2 = t2[0];
+            return { type: "accentUnder", mode: r5.mode, label: n2, base: o2 };
+          }, htmlBuilder: (e2, t2) => {
+            const r5 = Mt(e2.base, t2), n2 = tr2(e2, t2), o2 = "\\utilde" === e2.label ? 0.12 : 0, s2 = Ke({ positionType: "top", positionData: r5.height, children: [{ type: "elem", elem: n2, wrapperClasses: ["svg-align"] }, { type: "kern", size: o2 }, { type: "elem", elem: r5 }] });
+            return je(["mord", "accentunder"], [s2], t2);
+          }, mathmlBuilder: (e2, t2) => {
+            const r5 = Jt(e2.label), n2 = new Ct("munder", [Vt(e2.base, t2), r5]);
+            return n2.setAttribute("accentunder", "true"), n2;
+          } });
+          const mr = (e2) => {
+            const t2 = new Ct("mpadded", e2 ? [e2] : []);
+            return t2.setAttribute("width", "+0.6em"), t2.setAttribute("lspace", "0.3em"), t2;
+          };
+          function ur(e2, t2) {
+            const r5 = xt(e2.body, t2, true);
+            return je([e2.mclass], r5, t2);
+          }
+          function pr(e2, t2) {
+            let r5;
+            const n2 = Pt(e2.body, t2);
+            return "minner" === e2.mclass ? r5 = new Ct("mpadded", n2) : "mord" === e2.mclass ? e2.isCharacterBox ? (r5 = n2[0], r5.type = "mi") : r5 = new Ct("mi", n2) : (e2.isCharacterBox ? (r5 = n2[0], r5.type = "mo") : r5 = new Ct("mo", n2), "mbin" === e2.mclass ? (r5.attributes.lspace = "0.22em", r5.attributes.rspace = "0.22em") : "mpunct" === e2.mclass ? (r5.attributes.lspace = "0em", r5.attributes.rspace = "0.17em") : "mopen" === e2.mclass || "mclose" === e2.mclass ? (r5.attributes.lspace = "0em", r5.attributes.rspace = "0em") : "minner" === e2.mclass && (r5.attributes.lspace = "0.0556em", r5.attributes.width = "+0.1111em")), r5;
+          }
+          mt({ type: "xArrow", names: ["\\xleftarrow", "\\xrightarrow", "\\xLeftarrow", "\\xRightarrow", "\\xleftrightarrow", "\\xLeftrightarrow", "\\xhookleftarrow", "\\xhookrightarrow", "\\xmapsto", "\\xrightharpoondown", "\\xrightharpoonup", "\\xleftharpoondown", "\\xleftharpoonup", "\\xrightleftharpoons", "\\xleftrightharpoons", "\\xlongequal", "\\xtwoheadrightarrow", "\\xtwoheadleftarrow", "\\xtofrom", "\\xrightleftarrows", "\\xrightequilibrium", "\\xleftequilibrium", "\\\\cdrightarrow", "\\\\cdleftarrow", "\\\\cdlongequal"], props: { numArgs: 1, numOptionalArgs: 1 }, handler(e2, t2, r5) {
+            let { parser: n2, funcName: o2 } = e2;
+            return { type: "xArrow", mode: n2.mode, label: o2, body: t2[0], below: r5[0] };
+          }, htmlBuilder(e2, t2) {
+            const r5 = t2.style;
+            let n2 = t2.havingStyle(r5.sup());
+            const o2 = Ze(Mt(e2.body, n2, t2), t2), s2 = "\\x" === e2.label.slice(0, 2) ? "x" : "cd";
+            let i2;
+            o2.classes.push(s2 + "-arrow-pad"), e2.below && (n2 = t2.havingStyle(r5.sub()), i2 = Ze(Mt(e2.below, n2, t2), t2), i2.classes.push(s2 + "-arrow-pad"));
+            const l2 = tr2(e2, t2), a2 = -t2.fontMetrics().axisHeight + 0.5 * l2.height;
+            let c2, h3 = -t2.fontMetrics().axisHeight - 0.5 * l2.height - 0.111;
+            if ((o2.depth > 0.25 || "\\xleftequilibrium" === e2.label) && (h3 -= o2.depth), i2) {
+              const e3 = -t2.fontMetrics().axisHeight + i2.height + 0.5 * l2.height + 0.111;
+              c2 = Ke({ positionType: "individualShift", children: [{ type: "elem", elem: o2, shift: h3 }, { type: "elem", elem: l2, shift: a2, wrapperClasses: ["svg-align"] }, { type: "elem", elem: i2, shift: e3 }] });
+            } else c2 = Ke({ positionType: "individualShift", children: [{ type: "elem", elem: o2, shift: h3 }, { type: "elem", elem: l2, shift: a2, wrapperClasses: ["svg-align"] }] });
+            return je(["mrel", "x-arrow"], [c2], t2);
+          }, mathmlBuilder(e2, t2) {
+            const r5 = Jt(e2.label);
+            let n2;
+            if (r5.setAttribute("minsize", "x" === e2.label.charAt(0) ? "1.75em" : "3.0em"), e2.body) {
+              const o2 = mr(Vt(e2.body, t2));
+              if (e2.below) {
+                const s2 = mr(Vt(e2.below, t2));
+                n2 = new Ct("munderover", [r5, s2, o2]);
+              } else n2 = new Ct("mover", [r5, o2]);
+            } else if (e2.below) {
+              const o2 = mr(Vt(e2.below, t2));
+              n2 = new Ct("munder", [r5, o2]);
+            } else n2 = mr(), n2 = new Ct("mover", [r5, n2]);
+            return n2;
+          } }), mt({ type: "mclass", names: ["\\mathord", "\\mathbin", "\\mathrel", "\\mathopen", "\\mathclose", "\\mathpunct", "\\mathinner"], props: { numArgs: 1, primitive: true }, handler(e2, t2) {
+            let { parser: r5, funcName: n2 } = e2;
+            const o2 = t2[0];
+            return { type: "mclass", mode: r5.mode, mclass: "m" + n2.slice(5), body: dt(o2), isCharacterBox: m(o2) };
+          }, htmlBuilder: ur, mathmlBuilder: pr });
+          const dr = (e2) => {
+            const t2 = "ordgroup" === e2.type && e2.body.length ? e2.body[0] : e2;
+            return "atom" !== t2.type || "bin" !== t2.family && "rel" !== t2.family ? "mord" : "m" + t2.family;
+          };
+          mt({ type: "mclass", names: ["\\@binrel"], props: { numArgs: 2 }, handler(e2, t2) {
+            let { parser: r5 } = e2;
+            return { type: "mclass", mode: r5.mode, mclass: dr(t2[0]), body: dt(t2[1]), isCharacterBox: m(t2[1]) };
+          } }), mt({ type: "mclass", names: ["\\stackrel", "\\overset", "\\underset"], props: { numArgs: 2 }, handler(e2, t2) {
+            let { parser: r5, funcName: n2 } = e2;
+            const o2 = t2[1], s2 = t2[0];
+            let i2;
+            i2 = "\\stackrel" !== n2 ? dr(o2) : "mrel";
+            const l2 = { type: "op", mode: o2.mode, limits: true, alwaysHandleSupSub: true, parentIsSupSub: false, symbol: false, suppressBaseShift: "\\stackrel" !== n2, body: dt(o2) }, a2 = { type: "supsub", mode: s2.mode, base: l2, sup: "\\underset" === n2 ? null : s2, sub: "\\underset" === n2 ? s2 : null };
+            return { type: "mclass", mode: r5.mode, mclass: i2, body: [a2], isCharacterBox: m(a2) };
+          }, htmlBuilder: ur, mathmlBuilder: pr }), mt({ type: "pmb", names: ["\\pmb"], props: { numArgs: 1, allowedInText: true }, handler(e2, t2) {
+            let { parser: r5 } = e2;
+            return { type: "pmb", mode: r5.mode, mclass: dr(t2[0]), body: dt(t2[0]) };
+          }, htmlBuilder(e2, t2) {
+            const r5 = xt(e2.body, t2, true), n2 = je([e2.mclass], r5, t2);
+            return n2.style.textShadow = "0.02em 0.01em 0.04px", n2;
+          }, mathmlBuilder(e2, t2) {
+            const r5 = Pt(e2.body, t2), n2 = new Ct("mstyle", r5);
+            return n2.setAttribute("style", "text-shadow: 0.02em 0.01em 0.04px"), n2;
+          } });
+          const gr = { ">": "\\\\cdrightarrow", "<": "\\\\cdleftarrow", "=": "\\\\cdlongequal", A: "\\uparrow", V: "\\downarrow", "|": "\\Vert", ".": "no arrow" }, fr = () => ({ type: "styling", body: [], mode: "math", style: "display", resetFont: true }), br = (e2) => "textord" === e2.type && "@" === e2.text, yr = (e2, t2) => ("mathord" === e2.type || "atom" === e2.type) && e2.text === t2;
+          function xr(e2, t2, r5) {
+            const n2 = gr[e2];
+            switch (n2) {
+              case "\\\\cdrightarrow":
+              case "\\\\cdleftarrow":
+                return r5.callFunction(n2, [t2[0]], [t2[1]]);
+              case "\\uparrow":
+              case "\\downarrow": {
+                const e3 = { type: "atom", text: n2, mode: "math", family: "rel" }, o2 = { type: "ordgroup", mode: "math", body: [r5.callFunction("\\\\cdleft", [t2[0]], []), r5.callFunction("\\Big", [e3], []), r5.callFunction("\\\\cdright", [t2[1]], [])] };
+                return r5.callFunction("\\\\cdparent", [o2], []);
+              }
+              case "\\\\cdlongequal":
+                return r5.callFunction("\\\\cdlongequal", [], []);
+              case "\\Vert": {
+                const e3 = { type: "textord", text: "\\Vert", mode: "math" };
+                return r5.callFunction("\\Big", [e3], []);
+              }
+              default:
+                return { type: "textord", text: " ", mode: "math" };
+            }
+          }
+          mt({ type: "cdlabel", names: ["\\\\cdleft", "\\\\cdright"], props: { numArgs: 1 }, handler(e2, t2) {
+            let { parser: r5, funcName: n2 } = e2;
+            return { type: "cdlabel", mode: r5.mode, side: n2.slice(4), label: t2[0] };
+          }, htmlBuilder(e2, t2) {
+            const r5 = t2.havingStyle(t2.style.sup()), n2 = Ze(Mt(e2.label, r5, t2), t2);
+            return n2.classes.push("cd-label-" + e2.side), n2.style.bottom = O(0.8 - n2.depth), n2.height = 0, n2.depth = 0, n2;
+          }, mathmlBuilder(e2, t2) {
+            let r5 = new Ct("mrow", [Vt(e2.label, t2)]);
+            return r5 = new Ct("mpadded", [r5]), r5.setAttribute("width", "0"), "left" === e2.side && r5.setAttribute("lspace", "-1width"), r5.setAttribute("voffset", "0.7em"), r5 = new Ct("mstyle", [r5]), r5.setAttribute("displaystyle", "false"), r5.setAttribute("scriptlevel", "1"), r5;
+          } }), mt({ type: "cdlabelparent", names: ["\\\\cdparent"], props: { numArgs: 1 }, handler(e2, t2) {
+            let { parser: r5 } = e2;
+            return { type: "cdlabelparent", mode: r5.mode, fragment: t2[0] };
+          }, htmlBuilder(e2, t2) {
+            const r5 = Ze(Mt(e2.fragment, t2), t2);
+            return r5.classes.push("cd-vert-arrow"), r5;
+          }, mathmlBuilder(e2, t2) {
+            return new Ct("mrow", [Vt(e2.fragment, t2)]);
+          } }), mt({ type: "textord", names: ["\\@char"], props: { numArgs: 1, allowedInText: true }, handler(e2, t2) {
+            let { parser: r5 } = e2;
+            const o2 = or(t2[0], "ordgroup").body;
+            let s2 = "";
+            for (let e3 = 0; e3 < o2.length; e3++) {
+              s2 += or(o2[e3], "textord").text;
+            }
+            let i2, l2 = parseInt(s2);
+            if (isNaN(l2)) throw new n("\\@char has non-numeric argument " + s2);
+            if (l2 < 0 || l2 >= 1114111) throw new n("\\@char with invalid code point " + s2);
+            return l2 <= 65535 ? i2 = String.fromCharCode(l2) : (l2 -= 65536, i2 = String.fromCharCode(55296 + (l2 >> 10), 56320 + (1023 & l2))), { type: "textord", mode: r5.mode, text: i2 };
+          } });
+          const wr = (e2, t2) => {
+            const r5 = xt(e2.body, t2.withColor(e2.color), false);
+            return $e(r5);
+          }, vr = (e2, t2) => {
+            const r5 = Pt(e2.body, t2.withColor(e2.color)), n2 = new Ct("mstyle", r5);
+            return n2.setAttribute("mathcolor", e2.color), n2;
+          };
+          mt({ type: "color", names: ["\\textcolor"], props: { numArgs: 2, allowedInText: true, argTypes: ["color", "original"] }, handler(e2, t2) {
+            let { parser: r5 } = e2;
+            const n2 = or(t2[0], "color-token").color, o2 = t2[1];
+            return { type: "color", mode: r5.mode, color: n2, body: dt(o2) };
+          }, htmlBuilder: wr, mathmlBuilder: vr }), mt({ type: "color", names: ["\\color"], props: { numArgs: 1, allowedInText: true, argTypes: ["color"] }, handler(e2, t2) {
+            let { parser: r5, breakOnTokenText: n2 } = e2;
+            const o2 = or(t2[0], "color-token").color;
+            r5.gullet.macros.set("\\current@color", o2);
+            const s2 = r5.parseExpression(true, n2);
+            return { type: "color", mode: r5.mode, color: o2, body: s2 };
+          }, htmlBuilder: wr, mathmlBuilder: vr }), mt({ type: "cr", names: ["\\\\"], props: { numArgs: 0, numOptionalArgs: 0, allowedInText: true }, handler(e2, t2, r5) {
+            let { parser: n2 } = e2;
+            const o2 = "[" === n2.gullet.future().text ? n2.parseSizeGroup(true) : null, s2 = !n2.settings.displayMode || !n2.settings.useStrictBehavior("newLineInDisplayMode", "In LaTeX, \\\\ or \\newline does nothing in display mode");
+            return { type: "cr", mode: n2.mode, newLine: s2, size: o2 && or(o2, "size").value };
+          }, htmlBuilder(e2, t2) {
+            const r5 = je(["mspace"], [], t2);
+            return e2.newLine && (r5.classes.push("newline"), e2.size && (r5.style.marginTop = O(N2(e2.size, t2)))), r5;
+          }, mathmlBuilder(e2, t2) {
+            const r5 = new Ct("mspace");
+            return e2.newLine && (r5.setAttribute("linebreak", "newline"), e2.size && r5.setAttribute("height", O(N2(e2.size, t2)))), r5;
+          } });
+          const kr = { "\\global": "\\global", "\\long": "\\\\globallong", "\\\\globallong": "\\\\globallong", "\\def": "\\gdef", "\\gdef": "\\gdef", "\\edef": "\\xdef", "\\xdef": "\\xdef", "\\let": "\\\\globallet", "\\futurelet": "\\\\globalfuture" }, zr = (e2) => {
+            const t2 = e2.text;
+            if (/^(?:[\\{}$&#^_]|EOF)$/.test(t2)) throw new n("Expected a control sequence", e2);
+            return t2;
+          }, Sr = (e2, t2, r5, n2) => {
+            let o2 = e2.gullet.macros.get(r5.text);
+            null == o2 && (r5.noexpand = true, o2 = { tokens: [r5], numArgs: 0, unexpandable: !e2.gullet.isExpandable(r5.text) }), e2.gullet.macros.set(t2, o2, n2);
+          };
+          mt({ type: "internal", names: ["\\global", "\\long", "\\\\globallong"], props: { numArgs: 0, allowedInText: true }, handler(e2) {
+            let { parser: t2, funcName: r5 } = e2;
+            t2.consumeSpaces();
+            const o2 = t2.fetch();
+            if (kr[o2.text]) return "\\global" !== r5 && "\\\\globallong" !== r5 || (o2.text = kr[o2.text]), or(t2.parseFunction(), "internal");
+            throw new n("Invalid token after macro prefix", o2);
+          } }), mt({ type: "internal", names: ["\\def", "\\gdef", "\\edef", "\\xdef"], props: { numArgs: 0, allowedInText: true, primitive: true }, handler(e2) {
+            let { parser: t2, funcName: r5 } = e2, o2 = t2.gullet.popToken();
+            const s2 = o2.text;
+            if (/^(?:[\\{}$&#^_]|EOF)$/.test(s2)) throw new n("Expected a control sequence", o2);
+            let i2, l2 = 0;
+            const a2 = [[]];
+            for (; "{" !== t2.gullet.future().text; ) if (o2 = t2.gullet.popToken(), "#" === o2.text) {
+              if ("{" === t2.gullet.future().text) {
+                i2 = t2.gullet.future(), a2[l2].push("{");
+                break;
+              }
+              if (o2 = t2.gullet.popToken(), !/^[1-9]$/.test(o2.text)) throw new n('Invalid argument number "' + o2.text + '"');
+              if (parseInt(o2.text) !== l2 + 1) throw new n('Argument number "' + o2.text + '" out of order');
+              l2++, a2.push([]);
+            } else {
+              if ("EOF" === o2.text) throw new n("Expected a macro definition");
+              a2[l2].push(o2.text);
+            }
+            let { tokens: c2 } = t2.gullet.consumeArg();
+            return i2 && c2.unshift(i2), "\\edef" !== r5 && "\\xdef" !== r5 || (c2 = t2.gullet.expandTokens(c2), c2.reverse()), t2.gullet.macros.set(s2, { tokens: c2, numArgs: l2, delimiters: a2 }, r5 === kr[r5]), { type: "internal", mode: t2.mode };
+          } }), mt({ type: "internal", names: ["\\let", "\\\\globallet"], props: { numArgs: 0, allowedInText: true, primitive: true }, handler(e2) {
+            let { parser: t2, funcName: r5 } = e2;
+            const n2 = zr(t2.gullet.popToken());
+            t2.gullet.consumeSpaces();
+            const o2 = ((e3) => {
+              let t3 = e3.gullet.popToken();
+              return "=" === t3.text && (t3 = e3.gullet.popToken(), " " === t3.text && (t3 = e3.gullet.popToken())), t3;
+            })(t2);
+            return Sr(t2, n2, o2, "\\\\globallet" === r5), { type: "internal", mode: t2.mode };
+          } }), mt({ type: "internal", names: ["\\futurelet", "\\\\globalfuture"], props: { numArgs: 0, allowedInText: true, primitive: true }, handler(e2) {
+            let { parser: t2, funcName: r5 } = e2;
+            const n2 = zr(t2.gullet.popToken()), o2 = t2.gullet.popToken(), s2 = t2.gullet.popToken();
+            return Sr(t2, n2, s2, "\\\\globalfuture" === r5), t2.gullet.pushToken(s2), t2.gullet.pushToken(o2), { type: "internal", mode: t2.mode };
+          } });
+          const Mr = function(e2, t2, r5) {
+            const n2 = ee(ne.math[e2] && ne.math[e2].replace || e2, t2, r5);
+            if (!n2) throw new Error("Unsupported symbol " + e2 + " and font size " + t2 + ".");
+            return n2;
+          }, Ar = function(e2, t2, r5, n2) {
+            const o2 = r5.havingBaseStyle(t2), s2 = je(n2.concat(o2.sizingClasses(r5)), [e2], r5), i2 = o2.sizeMultiplier / r5.sizeMultiplier;
+            return s2.height *= i2, s2.depth *= i2, s2.maxFontSize = o2.sizeMultiplier, s2;
+          }, Tr = function(e2, t2, r5) {
+            const n2 = t2.havingBaseStyle(r5), o2 = (1 - t2.sizeMultiplier / n2.sizeMultiplier) * t2.fontMetrics().axisHeight;
+            e2.classes.push("delimcenter"), e2.style.top = O(o2), e2.height -= o2, e2.depth += o2;
+          }, Br = function(e2, t2, r5, n2, o2, s2) {
+            const i2 = function(e3, t3, r6, n3) {
+              return Fe(e3, "Size" + t3 + "-Regular", r6, n3);
+            }(e2, t2, o2, n2), l2 = Ar(je(["delimsizing", "size" + t2], [i2], n2), S3.TEXT, n2, s2);
+            return r5 && Tr(l2, n2, S3.TEXT), l2;
+          }, Cr = function(e2, t2, r5) {
+            let n2;
+            n2 = "Size1-Regular" === t2 ? "delim-size1" : "delim-size4";
+            return { type: "elem", elem: je(["delimsizinginner", n2], [je([], [Fe(e2, t2, r5)])]) };
+          }, qr = function(e2, t2, r5) {
+            const n2 = K["Size4-Regular"][e2.charCodeAt(0)] ? K["Size4-Regular"][e2.charCodeAt(0)][4] : K["Size1-Regular"][e2.charCodeAt(0)][4], o2 = new $("inner", function(e3, t3) {
+              switch (e3) {
+                case "⎜":
+                  return B("M291 0 H417 V" + t3 + " H291z");
+                case "∣":
+                  return B("M145 0 H188 V" + t3 + " H145z");
+                case "∥":
+                  return B("M145 0 H188 V" + t3 + " H145z") + B("M367 0 H410 V" + t3 + " H367z");
+                case "⎟":
+                  return B("M457 0 H583 V" + t3 + " H457z");
+                case "⎢":
+                  return B("M319 0 H403 V" + t3 + " H319z");
+                case "⎥":
+                  return B("M263 0 H347 V" + t3 + " H263z");
+                case "⎪":
+                  return B("M384 0 H504 V" + t3 + " H384z");
+                case "⏐":
+                  return B("M312 0 H355 V" + t3 + " H312z");
+                case "‖":
+                  return B("M257 0 H300 V" + t3 + " H257z") + B("M478 0 H521 V" + t3 + " H478z");
+                default:
+                  return "";
+              }
+            }(e2, Math.round(1e3 * t2))), s2 = new _([o2], { width: O(n2), height: O(t2), style: "width:" + O(n2), viewBox: "0 0 " + 1e3 * n2 + " " + Math.round(1e3 * t2), preserveAspectRatio: "xMinYMin" }), i2 = We([], [s2], r5);
+            return i2.height = t2, i2.style.height = O(t2), i2.style.width = O(n2), { type: "elem", elem: i2 };
+          }, Ir = { type: "kern", size: -8e-3 }, Rr = /* @__PURE__ */ new Set(["|", "\\lvert", "\\rvert", "\\vert"]), Er = /* @__PURE__ */ new Set(["\\|", "\\lVert", "\\rVert", "\\Vert"]), Hr = function(e2, t2, r5, n2, o2, s2) {
+            let i2, l2, a2, c2, h3 = "", m2 = 0;
+            i2 = a2 = c2 = e2, l2 = null;
+            let u2 = "Size1-Regular";
+            "\\uparrow" === e2 ? a2 = c2 = "⏐" : "\\Uparrow" === e2 ? a2 = c2 = "‖" : "\\downarrow" === e2 ? i2 = a2 = "⏐" : "\\Downarrow" === e2 ? i2 = a2 = "‖" : "\\updownarrow" === e2 ? (i2 = "\\uparrow", a2 = "⏐", c2 = "\\downarrow") : "\\Updownarrow" === e2 ? (i2 = "\\Uparrow", a2 = "‖", c2 = "\\Downarrow") : Rr.has(e2) ? (a2 = "∣", h3 = "vert", m2 = 333) : Er.has(e2) ? (a2 = "∥", h3 = "doublevert", m2 = 556) : "[" === e2 || "\\lbrack" === e2 ? (i2 = "⎡", a2 = "⎢", c2 = "⎣", u2 = "Size4-Regular", h3 = "lbrack", m2 = 667) : "]" === e2 || "\\rbrack" === e2 ? (i2 = "⎤", a2 = "⎥", c2 = "⎦", u2 = "Size4-Regular", h3 = "rbrack", m2 = 667) : "\\lfloor" === e2 || "⌊" === e2 ? (a2 = i2 = "⎢", c2 = "⎣", u2 = "Size4-Regular", h3 = "lfloor", m2 = 667) : "\\lceil" === e2 || "⌈" === e2 ? (i2 = "⎡", a2 = c2 = "⎢", u2 = "Size4-Regular", h3 = "lceil", m2 = 667) : "\\rfloor" === e2 || "⌋" === e2 ? (a2 = i2 = "⎥", c2 = "⎦", u2 = "Size4-Regular", h3 = "rfloor", m2 = 667) : "\\rceil" === e2 || "⌉" === e2 ? (i2 = "⎤", a2 = c2 = "⎥", u2 = "Size4-Regular", h3 = "rceil", m2 = 667) : "(" === e2 || "\\lparen" === e2 ? (i2 = "⎛", a2 = "⎜", c2 = "⎝", u2 = "Size4-Regular", h3 = "lparen", m2 = 875) : ")" === e2 || "\\rparen" === e2 ? (i2 = "⎞", a2 = "⎟", c2 = "⎠", u2 = "Size4-Regular", h3 = "rparen", m2 = 875) : "\\{" === e2 || "\\lbrace" === e2 ? (i2 = "⎧", l2 = "⎨", c2 = "⎩", a2 = "⎪", u2 = "Size4-Regular") : "\\}" === e2 || "\\rbrace" === e2 ? (i2 = "⎫", l2 = "⎬", c2 = "⎭", a2 = "⎪", u2 = "Size4-Regular") : "\\lgroup" === e2 || "⟮" === e2 ? (i2 = "⎧", c2 = "⎩", a2 = "⎪", u2 = "Size4-Regular") : "\\rgroup" === e2 || "⟯" === e2 ? (i2 = "⎫", c2 = "⎭", a2 = "⎪", u2 = "Size4-Regular") : "\\lmoustache" === e2 || "⎰" === e2 ? (i2 = "⎧", c2 = "⎭", a2 = "⎪", u2 = "Size4-Regular") : "\\rmoustache" !== e2 && "⎱" !== e2 || (i2 = "⎫", c2 = "⎩", a2 = "⎪", u2 = "Size4-Regular");
+            const p2 = Mr(i2, u2, o2), d2 = p2.height + p2.depth, g3 = Mr(a2, u2, o2), f3 = g3.height + g3.depth, b2 = Mr(c2, u2, o2), y2 = b2.height + b2.depth;
+            let x2 = 0, w2 = 1;
+            if (null !== l2) {
+              const e3 = Mr(l2, u2, o2);
+              x2 = e3.height + e3.depth, w2 = 2;
+            }
+            const v2 = d2 + y2 + x2, k2 = v2 + Math.max(0, Math.ceil((t2 - v2) / (w2 * f3))) * w2 * f3;
+            let z2 = n2.fontMetrics().axisHeight;
+            r5 && (z2 *= n2.sizeMultiplier);
+            const M3 = k2 / 2 - z2, A2 = [];
+            if (h3.length > 0) {
+              const e3 = k2 - d2 - y2, t3 = Math.round(1e3 * k2), r6 = function(e4, t4) {
+                switch (e4) {
+                  case "lbrack":
+                    return "M403 1759 V84 H666 V0 H319 V1759 v" + t4 + " v1759 v84 h347 v-84\nH403z M403 1759 V0 H319 V1759 v" + t4 + " v1759 v84 h84z";
+                  case "rbrack":
+                    return "M347 1759 V0 H0 V84 H263 V1759 v" + t4 + " v1759 H0 v84 H347z\nM347 1759 V0 H263 V1759 v" + t4 + " v1759 h84z";
+                  case "vert":
+                    return "M145 15 v585 v" + t4 + " v585 c2.667,10,9.667,15,21,15\nc10,0,16.667,-5,20,-15 v-585 v" + -t4 + " v-585 c-2.667,-10,-9.667,-15,-21,-15\nc-10,0,-16.667,5,-20,15z M188 15 H145 v585 v" + t4 + " v585 h43z";
+                  case "doublevert":
+                    return "M145 15 v585 v" + t4 + " v585 c2.667,10,9.667,15,21,15\nc10,0,16.667,-5,20,-15 v-585 v" + -t4 + " v-585 c-2.667,-10,-9.667,-15,-21,-15\nc-10,0,-16.667,5,-20,15z M188 15 H145 v585 v" + t4 + " v585 h43z\nM367 15 v585 v" + t4 + " v585 c2.667,10,9.667,15,21,15\nc10,0,16.667,-5,20,-15 v-585 v" + -t4 + " v-585 c-2.667,-10,-9.667,-15,-21,-15\nc-10,0,-16.667,5,-20,15z M410 15 H367 v585 v" + t4 + " v585 h43z";
+                  case "lfloor":
+                    return "M319 602 V0 H403 V602 v" + t4 + " v1715 h263 v84 H319z\nMM319 602 V0 H403 V602 v" + t4 + " v1715 H319z";
+                  case "rfloor":
+                    return "M319 602 V0 H403 V602 v" + t4 + " v1799 H0 v-84 H319z\nMM319 602 V0 H403 V602 v" + t4 + " v1715 H319z";
+                  case "lceil":
+                    return "M403 1759 V84 H666 V0 H319 V1759 v" + t4 + " v602 h84z\nM403 1759 V0 H319 V1759 v" + t4 + " v602 h84z";
+                  case "rceil":
+                    return "M347 1759 V0 H0 V84 H263 V1759 v" + t4 + " v602 h84z\nM347 1759 V0 h-84 V1759 v" + t4 + " v602 h84z";
+                  case "lparen":
+                    return "M863,9c0,-2,-2,-5,-6,-9c0,0,-17,0,-17,0c-12.7,0,-19.3,0.3,-20,1\nc-5.3,5.3,-10.3,11,-15,17c-242.7,294.7,-395.3,682,-458,1162c-21.3,163.3,-33.3,349,\n-36,557 l0," + (t4 + 84) + "c0.2,6,0,26,0,60c2,159.3,10,310.7,24,454c53.3,528,210,\n949.7,470,1265c4.7,6,9.7,11.7,15,17c0.7,0.7,7,1,19,1c0,0,18,0,18,0c4,-4,6,-7,6,-9\nc0,-2.7,-3.3,-8.7,-10,-18c-135.3,-192.7,-235.5,-414.3,-300.5,-665c-65,-250.7,-102.5,\n-544.7,-112.5,-882c-2,-104,-3,-167,-3,-189\nl0,-" + (t4 + 92) + "c0,-162.7,5.7,-314,17,-454c20.7,-272,63.7,-513,129,-723c65.3,\n-210,155.3,-396.3,270,-559c6.7,-9.3,10,-15.3,10,-18z";
+                  case "rparen":
+                    return "M76,0c-16.7,0,-25,3,-25,9c0,2,2,6.3,6,13c21.3,28.7,42.3,60.3,\n63,95c96.7,156.7,172.8,332.5,228.5,527.5c55.7,195,92.8,416.5,111.5,664.5\nc11.3,139.3,17,290.7,17,454c0,28,1.7,43,3.3,45l0," + (t4 + 9) + "\nc-3,4,-3.3,16.7,-3.3,38c0,162,-5.7,313.7,-17,455c-18.7,248,-55.8,469.3,-111.5,664\nc-55.7,194.7,-131.8,370.3,-228.5,527c-20.7,34.7,-41.7,66.3,-63,95c-2,3.3,-4,7,-6,11\nc0,7.3,5.7,11,17,11c0,0,11,0,11,0c9.3,0,14.3,-0.3,15,-1c5.3,-5.3,10.3,-11,15,-17\nc242.7,-294.7,395.3,-681.7,458,-1161c21.3,-164.7,33.3,-350.7,36,-558\nl0,-" + (t4 + 144) + "c-2,-159.3,-10,-310.7,-24,-454c-53.3,-528,-210,-949.7,\n-470,-1265c-4.7,-6,-9.7,-11.7,-15,-17c-0.7,-0.7,-6.7,-1,-18,-1z";
+                  default:
+                    throw new Error("Unknown stretchy delimiter.");
+                }
+              }(h3, Math.round(1e3 * e3)), o3 = new $(h3, r6), s3 = O(m2 / 1e3), i3 = O(t3 / 1e3), l3 = new _([o3], { width: s3, height: i3, viewBox: "0 0 " + m2 + " " + t3 }), a3 = We([], [l3], n2);
+              a3.height = t3 / 1e3, a3.style.width = s3, a3.style.height = i3, A2.push({ type: "elem", elem: a3 });
+            } else {
+              if (A2.push(Cr(c2, u2, o2)), A2.push(Ir), null === l2) {
+                const e3 = k2 - d2 - y2 + 0.016;
+                A2.push(qr(a2, e3, n2));
+              } else {
+                const e3 = (k2 - d2 - y2 - x2) / 2 + 0.016;
+                A2.push(qr(a2, e3, n2)), A2.push(Ir), A2.push(Cr(l2, u2, o2)), A2.push(Ir), A2.push(qr(a2, e3, n2));
+              }
+              A2.push(Ir), A2.push(Cr(i2, u2, o2));
+            }
+            const T2 = n2.havingBaseStyle(S3.TEXT), B2 = Ke({ positionType: "bottom", positionData: M3, children: A2 });
+            return Ar(je(["delimsizing", "mult"], [B2], T2), S3.TEXT, n2, s2);
+          }, Nr = 0.08, Or = function(e2, t2, r5, n2, o2) {
+            const s2 = function(e3, t3, r6) {
+              t3 *= 1e3;
+              let n3 = "";
+              switch (e3) {
+                case "sqrtMain":
+                  n3 = function(e4, t4) {
+                    return "M95," + (622 + e4 + t4) + "\nc-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14\nc0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54\nc44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10\ns173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429\nc69,-144,104.5,-217.7,106.5,-221\nl" + e4 / 2.075 + " -" + e4 + "\nc5.3,-9.3,12,-14,20,-14\nH400000v" + (40 + e4) + "H845.2724\ns-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7\nc-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z\nM" + (834 + e4) + " " + t4 + "h400000v" + (40 + e4) + "h-400000z";
+                  }(t3, C2);
+                  break;
+                case "sqrtSize1":
+                  n3 = function(e4, t4) {
+                    return "M263," + (601 + e4 + t4) + "c0.7,0,18,39.7,52,119\nc34,79.3,68.167,158.7,102.5,238c34.3,79.3,51.8,119.3,52.5,120\nc340,-704.7,510.7,-1060.3,512,-1067\nl" + e4 / 2.084 + " -" + e4 + "\nc4.7,-7.3,11,-11,19,-11\nH40000v" + (40 + e4) + "H1012.3\ns-271.3,567,-271.3,567c-38.7,80.7,-84,175,-136,283c-52,108,-89.167,185.3,-111.5,232\nc-22.3,46.7,-33.8,70.3,-34.5,71c-4.7,4.7,-12.3,7,-23,7s-12,-1,-12,-1\ns-109,-253,-109,-253c-72.7,-168,-109.3,-252,-110,-252c-10.7,8,-22,16.7,-34,26\nc-22,17.3,-33.3,26,-34,26s-26,-26,-26,-26s76,-59,76,-59s76,-60,76,-60z\nM" + (1001 + e4) + " " + t4 + "h400000v" + (40 + e4) + "h-400000z";
+                  }(t3, C2);
+                  break;
+                case "sqrtSize2":
+                  n3 = function(e4, t4) {
+                    return "M983 " + (10 + e4 + t4) + "\nl" + e4 / 3.13 + " -" + e4 + "\nc4,-6.7,10,-10,18,-10 H400000v" + (40 + e4) + "\nH1013.1s-83.4,268,-264.1,840c-180.7,572,-277,876.3,-289,913c-4.7,4.7,-12.7,7,-24,7\ns-12,0,-12,0c-1.3,-3.3,-3.7,-11.7,-7,-25c-35.3,-125.3,-106.7,-373.3,-214,-744\nc-10,12,-21,25,-33,39s-32,39,-32,39c-6,-5.3,-15,-14,-27,-26s25,-30,25,-30\nc26.7,-32.7,52,-63,76,-91s52,-60,52,-60s208,722,208,722\nc56,-175.3,126.3,-397.3,211,-666c84.7,-268.7,153.8,-488.2,207.5,-658.5\nc53.7,-170.3,84.5,-266.8,92.5,-289.5z\nM" + (1001 + e4) + " " + t4 + "h400000v" + (40 + e4) + "h-400000z";
+                  }(t3, C2);
+                  break;
+                case "sqrtSize3":
+                  n3 = function(e4, t4) {
+                    return "M424," + (2398 + e4 + t4) + "\nc-1.3,-0.7,-38.5,-172,-111.5,-514c-73,-342,-109.8,-513.3,-110.5,-514\nc0,-2,-10.7,14.3,-32,49c-4.7,7.3,-9.8,15.7,-15.5,25c-5.7,9.3,-9.8,16,-12.5,20\ns-5,7,-5,7c-4,-3.3,-8.3,-7.7,-13,-13s-13,-13,-13,-13s76,-122,76,-122s77,-121,77,-121\ns209,968,209,968c0,-2,84.7,-361.7,254,-1079c169.3,-717.3,254.7,-1077.7,256,-1081\nl" + e4 / 4.223 + " -" + e4 + "c4,-6.7,10,-10,18,-10 H400000\nv" + (40 + e4) + "H1014.6\ns-87.3,378.7,-272.6,1166c-185.3,787.3,-279.3,1182.3,-282,1185\nc-2,6,-10,9,-24,9\nc-8,0,-12,-0.7,-12,-2z M" + (1001 + e4) + " " + t4 + "\nh400000v" + (40 + e4) + "h-400000z";
+                  }(t3, C2);
+                  break;
+                case "sqrtSize4":
+                  n3 = function(e4, t4) {
+                    return "M473," + (2713 + e4 + t4) + "\nc339.3,-1799.3,509.3,-2700,510,-2702 l" + e4 / 5.298 + " -" + e4 + "\nc3.3,-7.3,9.3,-11,18,-11 H400000v" + (40 + e4) + "H1017.7\ns-90.5,478,-276.2,1466c-185.7,988,-279.5,1483,-281.5,1485c-2,6,-10,9,-24,9\nc-8,0,-12,-0.7,-12,-2c0,-1.3,-5.3,-32,-16,-92c-50.7,-293.3,-119.7,-693.3,-207,-1200\nc0,-1.3,-5.3,8.7,-16,30c-10.7,21.3,-21.3,42.7,-32,64s-16,33,-16,33s-26,-26,-26,-26\ns76,-153,76,-153s77,-151,77,-151c0.7,0.7,35.7,202,105,604c67.3,400.7,102,602.7,104,\n606zM" + (1001 + e4) + " " + t4 + "h400000v" + (40 + e4) + "H1017.7z";
+                  }(t3, C2);
+                  break;
+                case "sqrtTall":
+                  n3 = function(e4, t4, r7) {
+                    return "M702 " + (e4 + t4) + "H400000" + (40 + e4) + "\nH742v" + (r7 - 54 - t4 - e4) + "l-4 4-4 4c-.667.7 -2 1.5-4 2.5s-4.167 1.833-6.5 2.5-5.5 1-9.5 1\nh-12l-28-84c-16.667-52-96.667 -294.333-240-727l-212 -643 -85 170\nc-4-3.333-8.333-7.667-13 -13l-13-13l77-155 77-156c66 199.333 139 419.667\n219 661 l218 661zM702 " + t4 + "H400000v" + (40 + e4) + "H742z";
+                  }(t3, C2, r6);
+              }
+              return n3;
+            }(e2, n2, r5), i2 = new $(e2, s2), l2 = new _([i2], { width: "400em", height: O(t2), viewBox: "0 0 400000 " + r5, preserveAspectRatio: "xMinYMin slice" });
+            return We(["hide-tail"], [l2], o2);
+          }, Dr = /* @__PURE__ */ new Set(["(", "\\lparen", ")", "\\rparen", "[", "\\lbrack", "]", "\\rbrack", "\\{", "\\lbrace", "\\}", "\\rbrace", "\\lfloor", "\\rfloor", "⌊", "⌋", "\\lceil", "\\rceil", "⌈", "⌉", "\\surd"]), Lr = /* @__PURE__ */ new Set(["\\uparrow", "\\downarrow", "\\updownarrow", "\\Uparrow", "\\Downarrow", "\\Updownarrow", "|", "\\|", "\\vert", "\\Vert", "\\lvert", "\\rvert", "\\lVert", "\\rVert", "\\lgroup", "\\rgroup", "⟮", "⟯", "\\lmoustache", "\\rmoustache", "⎰", "⎱"]), Pr = /* @__PURE__ */ new Set(["<", ">", "\\langle", "\\rangle", "/", "\\backslash", "\\lt", "\\gt"]), Fr = [0, 1.2, 1.8, 2.4, 3], Vr = function(e2, t2, r5, o2, s2) {
+            if ("<" === e2 || "\\lt" === e2 || "⟨" === e2 ? e2 = "\\langle" : ">" !== e2 && "\\gt" !== e2 && "⟩" !== e2 || (e2 = "\\rangle"), Dr.has(e2) || Pr.has(e2)) return Br(e2, t2, false, r5, o2, s2);
+            if (Lr.has(e2)) return Hr(e2, Fr[t2], false, r5, o2, s2);
+            throw new n("Illegal delimiter: '" + e2 + "'");
+          }, Gr = [{ type: "small", style: S3.SCRIPTSCRIPT }, { type: "small", style: S3.SCRIPT }, { type: "small", style: S3.TEXT }, { type: "large", size: 1 }, { type: "large", size: 2 }, { type: "large", size: 3 }, { type: "large", size: 4 }], Ur = [{ type: "small", style: S3.SCRIPTSCRIPT }, { type: "small", style: S3.SCRIPT }, { type: "small", style: S3.TEXT }, { type: "stack" }], Xr = [{ type: "small", style: S3.SCRIPTSCRIPT }, { type: "small", style: S3.SCRIPT }, { type: "small", style: S3.TEXT }, { type: "large", size: 1 }, { type: "large", size: 2 }, { type: "large", size: 3 }, { type: "large", size: 4 }, { type: "stack" }], Yr = function(e2) {
+            if ("small" === e2.type) return "Main-Regular";
+            if ("large" === e2.type) return "Size" + e2.size + "-Regular";
+            if ("stack" === e2.type) return "Size4-Regular";
+            {
+              const t2 = e2.type;
+              throw new Error("Add support for delim type '" + t2 + "' here.");
+            }
+          }, jr = function(e2, t2, r5, n2) {
+            for (let o2 = Math.min(2, 3 - n2.style.size); o2 < r5.length; o2++) {
+              const s2 = r5[o2];
+              if ("stack" === s2.type) break;
+              const i2 = Mr(e2, Yr(s2), "math");
+              let l2 = i2.height + i2.depth;
+              if ("small" === s2.type) {
+                l2 *= n2.havingBaseStyle(s2.style).sizeMultiplier;
+              }
+              if (l2 > t2) return s2;
+            }
+            return r5[r5.length - 1];
+          }, Wr = function(e2, t2, r5, n2, o2, s2) {
+            let i2;
+            "<" === e2 || "\\lt" === e2 || "⟨" === e2 ? e2 = "\\langle" : ">" !== e2 && "\\gt" !== e2 && "⟩" !== e2 || (e2 = "\\rangle"), i2 = Pr.has(e2) ? Gr : Dr.has(e2) ? Xr : Ur;
+            const l2 = jr(e2, t2, i2, n2);
+            return "small" === l2.type ? function(e3, t3, r6, n3, o3, s3) {
+              const i3 = Fe(e3, "Main-Regular", o3, n3), l3 = Ar(i3, t3, n3, s3);
+              return r6 && Tr(l3, n3, t3), l3;
+            }(e2, l2.style, r5, n2, o2, s2) : "large" === l2.type ? Br(e2, l2.size, r5, n2, o2, s2) : Hr(e2, t2, r5, n2, o2, s2);
+          }, _r = function(e2, t2, r5, n2, o2, s2) {
+            const i2 = n2.fontMetrics().axisHeight * n2.sizeMultiplier, l2 = 5 / n2.fontMetrics().ptPerEm, a2 = Math.max(t2 - i2, r5 + i2), c2 = Math.max(a2 / 500 * 901, 2 * a2 - l2);
+            return Wr(e2, c2, true, n2, o2, s2);
+          }, $r = { "\\bigl": { mclass: "mopen", size: 1 }, "\\Bigl": { mclass: "mopen", size: 2 }, "\\biggl": { mclass: "mopen", size: 3 }, "\\Biggl": { mclass: "mopen", size: 4 }, "\\bigr": { mclass: "mclose", size: 1 }, "\\Bigr": { mclass: "mclose", size: 2 }, "\\biggr": { mclass: "mclose", size: 3 }, "\\Biggr": { mclass: "mclose", size: 4 }, "\\bigm": { mclass: "mrel", size: 1 }, "\\Bigm": { mclass: "mrel", size: 2 }, "\\biggm": { mclass: "mrel", size: 3 }, "\\Biggm": { mclass: "mrel", size: 4 }, "\\big": { mclass: "mord", size: 1 }, "\\Big": { mclass: "mord", size: 2 }, "\\bigg": { mclass: "mord", size: 3 }, "\\Bigg": { mclass: "mord", size: 4 } }, Zr = /* @__PURE__ */ new Set(["(", "\\lparen", ")", "\\rparen", "[", "\\lbrack", "]", "\\rbrack", "\\{", "\\lbrace", "\\}", "\\rbrace", "\\lfloor", "\\rfloor", "⌊", "⌋", "\\lceil", "\\rceil", "⌈", "⌉", "<", ">", "\\langle", "⟨", "\\rangle", "⟩", "\\lt", "\\gt", "\\lvert", "\\rvert", "\\lVert", "\\rVert", "\\lgroup", "\\rgroup", "⟮", "⟯", "\\lmoustache", "\\rmoustache", "⎰", "⎱", "/", "\\backslash", "|", "\\vert", "\\|", "\\Vert", "\\uparrow", "\\Uparrow", "\\downarrow", "\\Downarrow", "\\updownarrow", "\\Updownarrow", "."]);
+          function Kr(e2) {
+            return "isMiddle" in e2;
+          }
+          function Jr(e2, t2) {
+            const r5 = ir(e2);
+            if (r5 && Zr.has(r5.text)) return r5;
+            throw new n(r5 ? "Invalid delimiter '" + r5.text + "' after '" + t2.funcName + "'" : "Invalid delimiter type '" + e2.type + "'", e2);
+          }
+          function Qr(e2) {
+            if (!e2.body) throw new Error("Bug: The leftright ParseNode wasn't fully parsed.");
+          }
+          mt({ type: "delimsizing", names: ["\\bigl", "\\Bigl", "\\biggl", "\\Biggl", "\\bigr", "\\Bigr", "\\biggr", "\\Biggr", "\\bigm", "\\Bigm", "\\biggm", "\\Biggm", "\\big", "\\Big", "\\bigg", "\\Bigg"], props: { numArgs: 1, argTypes: ["primitive"] }, handler: (e2, t2) => {
+            const r5 = Jr(t2[0], e2);
+            return { type: "delimsizing", mode: e2.parser.mode, size: $r[e2.funcName].size, mclass: $r[e2.funcName].mclass, delim: r5.text };
+          }, htmlBuilder: (e2, t2) => "." === e2.delim ? je([e2.mclass]) : Vr(e2.delim, e2.size, t2, e2.mode, [e2.mclass]), mathmlBuilder: (e2) => {
+            const t2 = [];
+            "." !== e2.delim && t2.push(Ht(e2.delim, e2.mode));
+            const r5 = new Ct("mo", t2);
+            "mopen" === e2.mclass || "mclose" === e2.mclass ? r5.setAttribute("fence", "true") : r5.setAttribute("fence", "false"), r5.setAttribute("stretchy", "true");
+            const n2 = O(Fr[e2.size]);
+            return r5.setAttribute("minsize", n2), r5.setAttribute("maxsize", n2), r5;
+          } }), mt({ type: "leftright-right", names: ["\\right"], props: { numArgs: 1, primitive: true }, handler: (e2, t2) => {
+            const r5 = e2.parser.gullet.macros.get("\\current@color");
+            if (r5 && "string" != typeof r5) throw new n("\\current@color set to non-string in \\right");
+            return { type: "leftright-right", mode: e2.parser.mode, delim: Jr(t2[0], e2).text, color: r5 };
+          } }), mt({ type: "leftright", names: ["\\left"], props: { numArgs: 1, primitive: true }, handler: (e2, t2) => {
+            const r5 = Jr(t2[0], e2), n2 = e2.parser;
+            ++n2.leftrightDepth;
+            const o2 = n2.parseExpression(false);
+            --n2.leftrightDepth, n2.expect("\\right", false);
+            const s2 = or(n2.parseFunction(), "leftright-right");
+            return { type: "leftright", mode: n2.mode, body: o2, left: r5.text, right: s2.delim, rightColor: s2.color };
+          }, htmlBuilder: (e2, t2) => {
+            Qr(e2);
+            const r5 = xt(e2.body, t2, true, ["mopen", "mclose"]);
+            let n2, o2, s2 = 0, i2 = 0, l2 = false;
+            for (let e3 = 0; e3 < r5.length; e3++) {
+              Kr(r5[e3]) ? l2 = true : (s2 = Math.max(r5[e3].height, s2), i2 = Math.max(r5[e3].depth, i2));
+            }
+            if (s2 *= t2.sizeMultiplier, i2 *= t2.sizeMultiplier, n2 = "." === e2.left ? St(t2, ["mopen"]) : _r(e2.left, s2, i2, t2, e2.mode, ["mopen"]), r5.unshift(n2), l2) for (let t3 = 1; t3 < r5.length; t3++) {
+              const n3 = r5[t3];
+              if (Kr(n3)) {
+                const o3 = n3.isMiddle;
+                r5[t3] = _r(o3.delim, s2, i2, o3.options, e2.mode, []);
+              }
+            }
+            if ("." === e2.right) o2 = St(t2, ["mclose"]);
+            else {
+              const r6 = e2.rightColor ? t2.withColor(e2.rightColor) : t2;
+              o2 = _r(e2.right, s2, i2, r6, e2.mode, ["mclose"]);
+            }
+            return r5.push(o2), je(["minner"], r5, t2);
+          }, mathmlBuilder: (e2, t2) => {
+            Qr(e2);
+            const r5 = Pt(e2.body, t2);
+            if ("." !== e2.left) {
+              const t3 = new Ct("mo", [Ht(e2.left, e2.mode)]);
+              t3.setAttribute("fence", "true"), r5.unshift(t3);
+            }
+            if ("." !== e2.right) {
+              const t3 = new Ct("mo", [Ht(e2.right, e2.mode)]);
+              t3.setAttribute("fence", "true"), e2.rightColor && t3.setAttribute("mathcolor", e2.rightColor), r5.push(t3);
+            }
+            return Nt(r5);
+          } }), mt({ type: "middle", names: ["\\middle"], props: { numArgs: 1, primitive: true }, handler: (e2, t2) => {
+            const r5 = Jr(t2[0], e2);
+            if (!e2.parser.leftrightDepth) throw new n("\\middle without preceding \\left", r5);
+            return { type: "middle", mode: e2.parser.mode, delim: r5.text };
+          }, htmlBuilder: (e2, t2) => {
+            let r5;
+            return "." === e2.delim ? r5 = St(t2, []) : (r5 = Vr(e2.delim, 1, t2, e2.mode, []), r5.isMiddle = { delim: e2.delim, options: t2 }), r5;
+          }, mathmlBuilder: (e2, t2) => {
+            const r5 = "\\vert" === e2.delim || "|" === e2.delim ? Ht("|", "text") : Ht(e2.delim, e2.mode), n2 = new Ct("mo", [r5]);
+            return n2.setAttribute("fence", "true"), n2.setAttribute("lspace", "0.05em"), n2.setAttribute("rspace", "0.05em"), n2;
+          } });
+          const en = (e2, t2) => {
+            const r5 = Ze(Mt(e2.body, t2), t2), n2 = e2.label.slice(1);
+            let o2, s2, i2 = t2.sizeMultiplier;
+            const l2 = m(e2.body);
+            if ("sout" === n2) o2 = je(["stretchy", "sout"]), o2.height = t2.fontMetrics().defaultRuleThickness / i2, s2 = -0.5 * t2.fontMetrics().xHeight;
+            else if ("phase" === n2) {
+              const e3 = N2({ number: 0.6, unit: "pt" }, t2), n3 = N2({ number: 0.35, unit: "ex" }, t2);
+              i2 /= t2.havingBaseSizing().sizeMultiplier;
+              const l3 = r5.height + r5.depth + e3 + n3;
+              r5.style.paddingLeft = O(l3 / 2 + e3);
+              const c3 = Math.floor(1e3 * l3 * i2), h3 = "M400000 " + (a2 = c3) + " H0 L" + a2 / 2 + " 0 l65 45 L145 " + (a2 - 80) + " H400000z", m2 = new _([new $("phase", h3)], { width: "400em", height: O(c3 / 1e3), viewBox: "0 0 400000 " + c3, preserveAspectRatio: "xMinYMin slice" });
+              o2 = We(["hide-tail"], [m2], t2), o2.style.height = O(l3), s2 = r5.depth + e3 + n3;
+            } else {
+              let i3, a3;
+              /cancel/.test(n2) ? l2 || r5.classes.push("cancel-pad") : "angl" === n2 ? r5.classes.push("anglpad") : r5.classes.push("boxpad");
+              let c3 = 0;
+              /box/.test(n2) ? (c3 = Math.max(t2.fontMetrics().fboxrule, t2.minRuleThickness), i3 = t2.fontMetrics().fboxsep + ("colorbox" === n2 ? 0 : c3), a3 = i3) : "angl" === n2 ? (c3 = Math.max(t2.fontMetrics().defaultRuleThickness, t2.minRuleThickness), i3 = 4 * c3, a3 = Math.max(0, 0.25 - r5.depth)) : (i3 = l2 ? 0.2 : 0, a3 = i3), o2 = function(e3, t3, r6, n3, o3) {
+                let s3;
+                const i4 = e3.height + e3.depth + r6 + n3;
+                if (/fbox|color|angl/.test(t3)) {
+                  if (s3 = je(["stretchy", t3], [], o3), "fbox" === t3) {
+                    const e4 = o3.color && o3.getColor();
+                    e4 && (s3.style.borderColor = e4);
+                  }
+                } else {
+                  const e4 = [];
+                  /^[bx]cancel$/.test(t3) && e4.push(new Z({ x1: "0", y1: "0", x2: "100%", y2: "100%", "stroke-width": "0.046em" })), /^x?cancel$/.test(t3) && e4.push(new Z({ x1: "0", y1: "100%", x2: "100%", y2: "0", "stroke-width": "0.046em" }));
+                  const r7 = new _(e4, { width: "100%", height: O(i4) });
+                  s3 = We([], [r7], o3);
+                }
+                return s3.height = i4, s3.style.height = O(i4), s3;
+              }(r5, n2, i3, a3, t2), /fbox|boxed|fcolorbox/.test(n2) ? (o2.style.borderStyle = "solid", o2.style.borderWidth = O(c3)) : "angl" === n2 && 0.049 !== c3 && (o2.style.borderTopWidth = O(c3), o2.style.borderRightWidth = O(c3)), s2 = r5.depth + a3, e2.backgroundColor && (o2.style.backgroundColor = e2.backgroundColor, e2.borderColor && (o2.style.borderColor = e2.borderColor));
+            }
+            var a2;
+            let c2;
+            if (e2.backgroundColor) c2 = Ke({ positionType: "individualShift", children: [{ type: "elem", elem: o2, shift: s2 }, { type: "elem", elem: r5, shift: 0 }] });
+            else {
+              const e3 = /cancel|phase/.test(n2) ? ["svg-align"] : [];
+              c2 = Ke({ positionType: "individualShift", children: [{ type: "elem", elem: r5, shift: 0 }, { type: "elem", elem: o2, shift: s2, wrapperClasses: e3 }] });
+            }
+            return /cancel/.test(n2) && (c2.height = r5.height, c2.depth = r5.depth), /cancel/.test(n2) && !l2 ? je(["mord", "cancel-lap"], [c2], t2) : je(["mord"], [c2], t2);
+          }, tn2 = (e2, t2) => {
+            let r5;
+            const n2 = new Ct(e2.label.includes("colorbox") ? "mpadded" : "menclose", [Vt(e2.body, t2)]);
+            switch (e2.label) {
+              case "\\cancel":
+                n2.setAttribute("notation", "updiagonalstrike");
+                break;
+              case "\\bcancel":
+                n2.setAttribute("notation", "downdiagonalstrike");
+                break;
+              case "\\phase":
+                n2.setAttribute("notation", "phasorangle");
+                break;
+              case "\\sout":
+                n2.setAttribute("notation", "horizontalstrike");
+                break;
+              case "\\fbox":
+                n2.setAttribute("notation", "box");
+                break;
+              case "\\angl":
+                n2.setAttribute("notation", "actuarial");
+                break;
+              case "\\fcolorbox":
+              case "\\colorbox":
+                if (r5 = t2.fontMetrics().fboxsep * t2.fontMetrics().ptPerEm, n2.setAttribute("width", "+" + 2 * r5 + "pt"), n2.setAttribute("height", "+" + 2 * r5 + "pt"), n2.setAttribute("lspace", r5 + "pt"), n2.setAttribute("voffset", r5 + "pt"), "\\fcolorbox" === e2.label) {
+                  const r6 = Math.max(t2.fontMetrics().fboxrule, t2.minRuleThickness);
+                  n2.setAttribute("style", "border: " + O(r6) + " solid " + e2.borderColor);
+                }
+                break;
+              case "\\xcancel":
+                n2.setAttribute("notation", "updiagonalstrike downdiagonalstrike");
+            }
+            return e2.backgroundColor && n2.setAttribute("mathbackground", e2.backgroundColor), n2;
+          };
+          mt({ type: "enclose", names: ["\\colorbox"], props: { numArgs: 2, allowedInText: true, argTypes: ["color", "hbox"] }, handler(e2, t2, r5) {
+            let { parser: n2, funcName: o2 } = e2;
+            const s2 = or(t2[0], "color-token").color, i2 = t2[1];
+            return { type: "enclose", mode: n2.mode, label: o2, backgroundColor: s2, body: i2 };
+          }, htmlBuilder: en, mathmlBuilder: tn2 }), mt({ type: "enclose", names: ["\\fcolorbox"], props: { numArgs: 3, allowedInText: true, argTypes: ["color", "color", "hbox"] }, handler(e2, t2, r5) {
+            let { parser: n2, funcName: o2 } = e2;
+            const s2 = or(t2[0], "color-token").color, i2 = or(t2[1], "color-token").color, l2 = t2[2];
+            return { type: "enclose", mode: n2.mode, label: o2, backgroundColor: i2, borderColor: s2, body: l2 };
+          }, htmlBuilder: en, mathmlBuilder: tn2 }), mt({ type: "enclose", names: ["\\fbox"], props: { numArgs: 1, argTypes: ["hbox"], allowedInText: true }, handler(e2, t2) {
+            let { parser: r5 } = e2;
+            return { type: "enclose", mode: r5.mode, label: "\\fbox", body: t2[0] };
+          } }), mt({ type: "enclose", names: ["\\cancel", "\\bcancel", "\\xcancel", "\\phase"], props: { numArgs: 1 }, handler(e2, t2) {
+            let { parser: r5, funcName: n2 } = e2;
+            const o2 = t2[0];
+            return { type: "enclose", mode: r5.mode, label: n2, body: o2 };
+          }, htmlBuilder: en, mathmlBuilder: tn2 }), mt({ type: "enclose", names: ["\\sout"], props: { numArgs: 1, allowedInText: true }, handler(e2, t2) {
+            let { parser: r5, funcName: n2 } = e2;
+            "math" === r5.mode && r5.settings.reportNonstrict("mathVsSout", "LaTeX's \\sout works only in text mode");
+            const o2 = t2[0];
+            return { type: "enclose", mode: r5.mode, label: n2, body: o2 };
+          }, htmlBuilder: en, mathmlBuilder: tn2 }), mt({ type: "enclose", names: ["\\angl"], props: { numArgs: 1, argTypes: ["hbox"], allowedInText: false }, handler(e2, t2) {
+            let { parser: r5 } = e2;
+            return { type: "enclose", mode: r5.mode, label: "\\angl", body: t2[0] };
+          } });
+          const rn = {};
+          function nn(e2) {
+            let { type: t2, names: r5, props: n2, handler: o2, htmlBuilder: s2, mathmlBuilder: i2 } = e2;
+            const l2 = { type: t2, numArgs: n2.numArgs || 0, allowedInText: false, numOptionalArgs: 0, handler: o2 };
+            for (let e3 = 0; e3 < r5.length; ++e3) rn[r5[e3]] = l2;
+            s2 && (ct[t2] = s2), i2 && (ht[t2] = i2);
+          }
+          const on = {};
+          function sn(e2, t2) {
+            on[e2] = t2;
+          }
+          class ln {
+            constructor(e2, t2, r5) {
+              this.lexer = void 0, this.start = void 0, this.end = void 0, this.lexer = e2, this.start = t2, this.end = r5;
+            }
+            static range(e2, t2) {
+              return t2 ? e2 && e2.loc && t2.loc && e2.loc.lexer === t2.loc.lexer ? new ln(e2.loc.lexer, e2.loc.start, t2.loc.end) : null : e2 && e2.loc;
+            }
+          }
+          class an {
+            constructor(e2, t2) {
+              this.text = void 0, this.loc = void 0, this.noexpand = void 0, this.treatAsRelax = void 0, this.text = e2, this.loc = t2;
+            }
+            range(e2, t2) {
+              return new an(t2, ln.range(this, e2));
+            }
+          }
+          function cn(e2) {
+            const t2 = [];
+            e2.consumeSpaces();
+            let r5 = e2.fetch().text;
+            for ("\\relax" === r5 && (e2.consume(), e2.consumeSpaces(), r5 = e2.fetch().text); "\\hline" === r5 || "\\hdashline" === r5; ) e2.consume(), t2.push("\\hdashline" === r5), e2.consumeSpaces(), r5 = e2.fetch().text;
+            return t2;
+          }
+          const hn = (e2) => {
+            if (!e2.parser.settings.displayMode) throw new n("{" + e2.envName + "} can be used only in display mode.");
+          }, mn = /* @__PURE__ */ new Set(["gather", "gather*"]);
+          function un(e2) {
+            if (!e2.includes("ed")) return !e2.includes("*");
+          }
+          function pn(e2, t2, r5) {
+            let { hskipBeforeAndAfter: o2, addJot: s2, cols: i2, arraystretch: l2, colSeparationType: a2, autoTag: c2, singleRow: h3, emptySingleRow: m2, maxNumCols: u2, leqno: p2 } = t2;
+            if (e2.gullet.beginGroup(), h3 || e2.gullet.macros.set("\\cr", "\\\\\\relax"), !l2) {
+              const t3 = e2.gullet.expandMacroAsText("\\arraystretch");
+              if (null == t3) l2 = 1;
+              else if (l2 = parseFloat(t3), !l2 || l2 < 0) throw new n("Invalid \\arraystretch: " + t3);
+            }
+            e2.gullet.beginGroup();
+            let d2 = [];
+            const g3 = [d2], f3 = [], b2 = [], y2 = null != c2 ? [] : void 0;
+            function x2() {
+              c2 && e2.gullet.macros.set("\\@eqnsw", "1", true);
+            }
+            function w2() {
+              y2 && (e2.gullet.macros.get("\\df@tag") ? (y2.push(e2.subparse([new an("\\df@tag")])), e2.gullet.macros.set("\\df@tag", void 0, true)) : y2.push(Boolean(c2) && "1" === e2.gullet.macros.get("\\@eqnsw")));
+            }
+            for (x2(), b2.push(cn(e2)); ; ) {
+              const t3 = e2.parseExpression(false, h3 ? "\\end" : "\\\\");
+              e2.gullet.endGroup(), e2.gullet.beginGroup();
+              let o3 = { type: "ordgroup", mode: e2.mode, body: t3 };
+              r5 && (o3 = { type: "styling", mode: e2.mode, style: r5, resetFont: true, body: [o3] }), d2.push(o3);
+              const s3 = e2.fetch().text;
+              if ("&" === s3) {
+                if (u2 && d2.length === u2) {
+                  if (h3 || a2) throw new n("Too many tab characters: &", e2.nextToken);
+                  e2.settings.reportNonstrict("textEnv", "Too few columns specified in the {array} column argument.");
+                }
+                e2.consume();
+              } else {
+                if ("\\end" === s3) {
+                  w2(), 1 === d2.length && "styling" === o3.type && 1 === o3.body.length && "ordgroup" === o3.body[0].type && 0 === o3.body[0].body.length && (g3.length > 1 || !m2) && g3.pop(), b2.length < g3.length + 1 && b2.push([]);
+                  break;
+                }
+                if ("\\\\" !== s3) throw new n("Expected & or \\\\ or \\cr or \\end", e2.nextToken);
+                {
+                  let t4;
+                  e2.consume(), " " !== e2.gullet.future().text && (t4 = e2.parseSizeGroup(true)), f3.push(t4 ? t4.value : null), w2(), b2.push(cn(e2)), d2 = [], g3.push(d2), x2();
+                }
+              }
+            }
+            return e2.gullet.endGroup(), e2.gullet.endGroup(), { type: "array", mode: e2.mode, addJot: s2, arraystretch: l2, body: g3, cols: i2, rowGaps: f3, hskipBeforeAndAfter: o2, hLinesBeforeRow: b2, colSeparationType: a2, tags: y2, leqno: p2 };
+          }
+          function dn(e2) {
+            return "d" === e2.slice(0, 1) ? "display" : "text";
+          }
+          const gn = function(e2, t2) {
+            let r5, o2;
+            const s2 = e2.body.length, i2 = e2.hLinesBeforeRow;
+            let l2 = 0;
+            const a2 = new Array(s2), c2 = [], h3 = Math.max(t2.fontMetrics().arrayRuleWidth, t2.minRuleThickness), m2 = 1 / t2.fontMetrics().ptPerEm;
+            let u2 = 5 * m2;
+            if (e2.colSeparationType && "small" === e2.colSeparationType) {
+              u2 = t2.havingStyle(S3.SCRIPT).sizeMultiplier / t2.sizeMultiplier * 0.2778;
+            }
+            const p2 = "CD" === e2.colSeparationType ? N2({ number: 3, unit: "ex" }, t2) : 12 * m2, d2 = 3 * m2, g3 = e2.arraystretch * p2, f3 = 0.7 * g3, b2 = 0.3 * g3;
+            let y2 = 0;
+            function x2(e3) {
+              for (let t3 = 0; t3 < e3.length; ++t3) t3 > 0 && (y2 += 0.25), c2.push({ pos: y2, isDashed: e3[t3] });
+            }
+            for (x2(i2[0]), r5 = 0; r5 < e2.body.length; ++r5) {
+              const n2 = e2.body[r5];
+              let s3 = f3, c3 = b2;
+              l2 < n2.length && (l2 = n2.length);
+              const h4 = { cells: new Array(n2.length), height: 0, depth: 0, pos: 0 };
+              for (o2 = 0; o2 < n2.length; ++o2) {
+                const e3 = Mt(n2[o2], t2);
+                c3 < e3.depth && (c3 = e3.depth), s3 < e3.height && (s3 = e3.height), h4.cells[o2] = e3;
+              }
+              const m3 = e2.rowGaps[r5];
+              let u3 = 0;
+              m3 && (u3 = N2(m3, t2), u3 > 0 && (u3 += b2, c3 < u3 && (c3 = u3), u3 = 0)), e2.addJot && r5 < e2.body.length - 1 && (c3 += d2), h4.height = s3, h4.depth = c3, y2 += s3, h4.pos = y2, y2 += c3 + u3, a2[r5] = h4, x2(i2[r5 + 1]);
+            }
+            const w2 = y2 / 2 + t2.fontMetrics().axisHeight, v2 = e2.cols || [], k2 = [];
+            let z2, M3;
+            const A2 = [];
+            if (e2.tags && e2.tags.some((e3) => e3)) for (r5 = 0; r5 < s2; ++r5) {
+              const n2 = a2[r5], o3 = n2.pos - w2, s3 = e2.tags[r5];
+              let i3;
+              i3 = true === s3 ? je(["eqn-num"], [], t2) : je([], false === s3 ? [] : xt(s3, t2, true), t2), i3.depth = n2.depth, i3.height = n2.height, A2.push({ type: "elem", elem: i3, shift: o3 });
+            }
+            for (o2 = 0, M3 = 0; o2 < l2 || M3 < v2.length; ++o2, ++M3) {
+              var T2;
+              let i3, c3 = v2[M3], m3 = true;
+              for (; "separator" === (null == (B2 = c3) ? void 0 : B2.type); ) {
+                var B2;
+                if (m3 || (z2 = je(["arraycolsep"], []), z2.style.width = O(t2.fontMetrics().doubleRuleSep), k2.push(z2)), "|" !== c3.separator && ":" !== c3.separator) throw new n("Invalid separator type: " + c3.separator);
+                {
+                  const e3 = "|" === c3.separator ? "solid" : "dashed", r6 = je(["vertical-separator"], [], t2);
+                  r6.style.height = O(y2), r6.style.borderRightWidth = O(h3), r6.style.borderRightStyle = e3, r6.style.margin = "0 " + O(-h3 / 2);
+                  const n2 = y2 - w2;
+                  n2 && (r6.style.verticalAlign = O(-n2)), k2.push(r6);
+                }
+                M3++, c3 = v2[M3], m3 = false;
+              }
+              if (o2 >= l2) continue;
+              var C3, q2;
+              if (o2 > 0 || e2.hskipBeforeAndAfter) i3 = null != (C3 = null == (q2 = c3) ? void 0 : q2.pregap) ? C3 : u2, 0 !== i3 && (z2 = je(["arraycolsep"], []), z2.style.width = O(i3), k2.push(z2));
+              const p3 = [];
+              for (r5 = 0; r5 < s2; ++r5) {
+                const e3 = a2[r5], t3 = e3.cells[o2];
+                if (!t3) continue;
+                const n2 = e3.pos - w2;
+                t3.depth = e3.depth, t3.height = e3.height, p3.push({ type: "elem", elem: t3, shift: n2 });
+              }
+              const d3 = Ke({ positionType: "individualShift", children: p3 }), g4 = je(["col-align-" + ((null == (T2 = c3) ? void 0 : T2.align) || "c")], [d3]);
+              var I2, R2;
+              if (k2.push(g4), o2 < l2 - 1 || e2.hskipBeforeAndAfter) i3 = null != (I2 = null == (R2 = c3) ? void 0 : R2.postgap) ? I2 : u2, 0 !== i3 && (z2 = je(["arraycolsep"], []), z2.style.width = O(i3), k2.push(z2));
+            }
+            let E2 = je(["mtable"], k2);
+            if (c2.length > 0) {
+              const e3 = _e("hline", t2, h3), r6 = _e("hdashline", t2, h3), n2 = [{ type: "elem", elem: E2, shift: 0 }];
+              for (; c2.length > 0; ) {
+                const t3 = c2.pop(), o3 = t3.pos - w2;
+                t3.isDashed ? n2.push({ type: "elem", elem: r6, shift: o3 }) : n2.push({ type: "elem", elem: e3, shift: o3 });
+              }
+              E2 = Ke({ positionType: "individualShift", children: n2 });
+            }
+            if (0 === A2.length) return je(["mord"], [E2], t2);
+            {
+              const e3 = Ke({ positionType: "individualShift", children: A2 }), r6 = je(["tag"], [e3], t2);
+              return $e([E2, r6]);
+            }
+          }, fn = { c: "center ", l: "left ", r: "right " }, bn = function(e2, t2) {
+            const r5 = [], n2 = new Ct("mtd", [], ["mtr-glue"]), o2 = new Ct("mtd", [], ["mml-eqn-num"]);
+            for (let s3 = 0; s3 < e2.body.length; s3++) {
+              const i3 = e2.body[s3], l3 = [];
+              for (let e3 = 0; e3 < i3.length; e3++) l3.push(new Ct("mtd", [Vt(i3[e3], t2)]));
+              e2.tags && e2.tags[s3] && (l3.unshift(n2), l3.push(n2), e2.leqno ? l3.unshift(o2) : l3.push(o2)), r5.push(new Ct("mtr", l3));
+            }
+            let s2 = new Ct("mtable", r5);
+            const i2 = 0.5 === e2.arraystretch ? 0.1 : 0.16 + e2.arraystretch - 1 + (e2.addJot ? 0.09 : 0);
+            s2.setAttribute("rowspacing", O(i2));
+            let l2 = "", a2 = "";
+            if (e2.cols && e2.cols.length > 0) {
+              const t3 = e2.cols;
+              let r6 = "", n3 = false, o3 = 0, i3 = t3.length;
+              "separator" === t3[0].type && (l2 += "top ", o3 = 1), "separator" === t3[t3.length - 1].type && (l2 += "bottom ", i3 -= 1);
+              for (let e3 = o3; e3 < i3; e3++) {
+                const o4 = t3[e3];
+                "align" === o4.type ? (a2 += fn[o4.align], n3 && (r6 += "none "), n3 = true) : "separator" === o4.type && n3 && (r6 += "|" === o4.separator ? "solid " : "dashed ", n3 = false);
+              }
+              s2.setAttribute("columnalign", a2.trim()), /[sd]/.test(r6) && s2.setAttribute("columnlines", r6.trim());
+            }
+            if ("align" === e2.colSeparationType) {
+              const t3 = e2.cols || [];
+              let r6 = "";
+              for (let e3 = 1; e3 < t3.length; e3++) r6 += e3 % 2 ? "0em " : "1em ";
+              s2.setAttribute("columnspacing", r6.trim());
+            } else "alignat" === e2.colSeparationType || "gather" === e2.colSeparationType ? s2.setAttribute("columnspacing", "0em") : "small" === e2.colSeparationType ? s2.setAttribute("columnspacing", "0.2778em") : "CD" === e2.colSeparationType ? s2.setAttribute("columnspacing", "0.5em") : s2.setAttribute("columnspacing", "1em");
+            let c2 = "";
+            const h3 = e2.hLinesBeforeRow;
+            l2 += h3[0].length > 0 ? "left " : "", l2 += h3[h3.length - 1].length > 0 ? "right " : "";
+            for (let e3 = 1; e3 < h3.length - 1; e3++) c2 += 0 === h3[e3].length ? "none " : h3[e3][0] ? "dashed " : "solid ";
+            return /[sd]/.test(c2) && s2.setAttribute("rowlines", c2.trim()), "" !== l2 && (s2 = new Ct("menclose", [s2]), s2.setAttribute("notation", l2.trim())), e2.arraystretch && e2.arraystretch < 1 && (s2 = new Ct("mstyle", [s2]), s2.setAttribute("scriptlevel", "1")), s2;
+          }, yn = function(e2, t2) {
+            e2.envName.includes("ed") || hn(e2);
+            const r5 = [], o2 = e2.envName.includes("at") ? "alignat" : "align", s2 = "split" === e2.envName, i2 = pn(e2.parser, { cols: r5, addJot: true, autoTag: s2 ? void 0 : un(e2.envName), emptySingleRow: true, colSeparationType: o2, maxNumCols: s2 ? 2 : void 0, leqno: e2.parser.settings.leqno }, "display");
+            let l2 = 0, a2 = 0;
+            const c2 = { type: "ordgroup", mode: e2.mode, body: [] };
+            if (t2[0] && "ordgroup" === t2[0].type) {
+              let e3 = "";
+              for (let r6 = 0; r6 < t2[0].body.length; r6++) {
+                e3 += or(t2[0].body[r6], "textord").text;
+              }
+              l2 = Number(e3), a2 = 2 * l2;
+            }
+            const h3 = !a2;
+            i2.body.forEach(function(e3) {
+              for (let t3 = 1; t3 < e3.length; t3 += 2) {
+                const r6 = or(e3[t3], "styling");
+                or(r6.body[0], "ordgroup").body.unshift(c2);
+              }
+              if (h3) a2 < e3.length && (a2 = e3.length);
+              else {
+                const t3 = e3.length / 2;
+                if (l2 < t3) throw new n("Too many math in a row: expected " + l2 + ", but got " + t3, e3[0]);
+              }
+            });
+            for (let e3 = 0; e3 < a2; ++e3) {
+              let t3 = "r", n2 = 0;
+              e3 % 2 == 1 ? t3 = "l" : e3 > 0 && h3 && (n2 = 1), r5[e3] = { type: "align", align: t3, pregap: n2, postgap: 0 };
+            }
+            return i2.colSeparationType = h3 ? "align" : "alignat", i2;
+          };
+          nn({ type: "array", names: ["array", "darray"], props: { numArgs: 1 }, handler(e2, t2) {
+            const r5 = (ir(t2[0]) ? [t2[0]] : or(t2[0], "ordgroup").body).map(function(e3) {
+              const t3 = sr(e3).text;
+              if ("lcr".includes(t3)) return { type: "align", align: t3 };
+              if ("|" === t3) return { type: "separator", separator: "|" };
+              if (":" === t3) return { type: "separator", separator: ":" };
+              throw new n("Unknown column alignment: " + t3, e3);
+            }), o2 = { cols: r5, hskipBeforeAndAfter: true, maxNumCols: r5.length };
+            return pn(e2.parser, o2, dn(e2.envName));
+          }, htmlBuilder: gn, mathmlBuilder: bn }), nn({ type: "array", names: ["matrix", "pmatrix", "bmatrix", "Bmatrix", "vmatrix", "Vmatrix", "matrix*", "pmatrix*", "bmatrix*", "Bmatrix*", "vmatrix*", "Vmatrix*"], props: { numArgs: 0 }, handler(e2) {
+            const t2 = { matrix: null, pmatrix: ["(", ")"], bmatrix: ["[", "]"], Bmatrix: ["\\{", "\\}"], vmatrix: ["|", "|"], Vmatrix: ["\\Vert", "\\Vert"] }[e2.envName.replace("*", "")];
+            let r5 = "c";
+            const o2 = { hskipBeforeAndAfter: false, cols: [{ type: "align", align: r5 }] };
+            if ("*" === e2.envName.charAt(e2.envName.length - 1)) {
+              const t3 = e2.parser;
+              if (t3.consumeSpaces(), "[" === t3.fetch().text) {
+                if (t3.consume(), t3.consumeSpaces(), r5 = t3.fetch().text, !"lcr".includes(r5)) throw new n("Expected l or c or r", t3.nextToken);
+                t3.consume(), t3.consumeSpaces(), t3.expect("]"), t3.consume(), o2.cols = [{ type: "align", align: r5 }];
+              }
+            }
+            const s2 = pn(e2.parser, o2, dn(e2.envName)), i2 = Math.max(0, ...s2.body.map((e3) => e3.length));
+            return s2.cols = new Array(i2).fill({ type: "align", align: r5 }), t2 ? { type: "leftright", mode: e2.mode, body: [s2], left: t2[0], right: t2[1], rightColor: void 0 } : s2;
+          }, htmlBuilder: gn, mathmlBuilder: bn }), nn({ type: "array", names: ["smallmatrix"], props: { numArgs: 0 }, handler(e2) {
+            const t2 = pn(e2.parser, { arraystretch: 0.5 }, "script");
+            return t2.colSeparationType = "small", t2;
+          }, htmlBuilder: gn, mathmlBuilder: bn }), nn({ type: "array", names: ["subarray"], props: { numArgs: 1 }, handler(e2, t2) {
+            const r5 = (ir(t2[0]) ? [t2[0]] : or(t2[0], "ordgroup").body).map(function(e3) {
+              const t3 = sr(e3).text;
+              if ("lc".includes(t3)) return { type: "align", align: t3 };
+              throw new n("Unknown column alignment: " + t3, e3);
+            });
+            if (r5.length > 1) throw new n("{subarray} can contain only one column");
+            const o2 = { cols: r5, hskipBeforeAndAfter: false, arraystretch: 0.5 }, s2 = pn(e2.parser, o2, "script");
+            if (s2.body.length > 0 && s2.body[0].length > 1) throw new n("{subarray} can contain only one column");
+            return s2;
+          }, htmlBuilder: gn, mathmlBuilder: bn }), nn({ type: "array", names: ["cases", "dcases", "rcases", "drcases"], props: { numArgs: 0 }, handler(e2) {
+            const t2 = pn(e2.parser, { arraystretch: 1.2, cols: [{ type: "align", align: "l", pregap: 0, postgap: 1 }, { type: "align", align: "l", pregap: 0, postgap: 0 }] }, dn(e2.envName));
+            return { type: "leftright", mode: e2.mode, body: [t2], left: e2.envName.includes("r") ? "." : "\\{", right: e2.envName.includes("r") ? "\\}" : ".", rightColor: void 0 };
+          }, htmlBuilder: gn, mathmlBuilder: bn }), nn({ type: "array", names: ["align", "align*", "aligned", "split"], props: { numArgs: 0 }, handler: yn, htmlBuilder: gn, mathmlBuilder: bn }), nn({ type: "array", names: ["gathered", "gather", "gather*"], props: { numArgs: 0 }, handler(e2) {
+            mn.has(e2.envName) && hn(e2);
+            const t2 = { cols: [{ type: "align", align: "c" }], addJot: true, colSeparationType: "gather", autoTag: un(e2.envName), emptySingleRow: true, leqno: e2.parser.settings.leqno };
+            return pn(e2.parser, t2, "display");
+          }, htmlBuilder: gn, mathmlBuilder: bn }), nn({ type: "array", names: ["alignat", "alignat*", "alignedat"], props: { numArgs: 1 }, handler: yn, htmlBuilder: gn, mathmlBuilder: bn }), nn({ type: "array", names: ["equation", "equation*"], props: { numArgs: 0 }, handler(e2) {
+            hn(e2);
+            const t2 = { autoTag: un(e2.envName), emptySingleRow: true, singleRow: true, maxNumCols: 1, leqno: e2.parser.settings.leqno };
+            return pn(e2.parser, t2, "display");
+          }, htmlBuilder: gn, mathmlBuilder: bn }), nn({ type: "array", names: ["CD"], props: { numArgs: 0 }, handler(e2) {
+            return hn(e2), function(e3) {
+              const t2 = [];
+              for (e3.gullet.beginGroup(), e3.gullet.macros.set("\\cr", "\\\\\\relax"), e3.gullet.beginGroup(); ; ) {
+                t2.push(e3.parseExpression(false, "\\\\")), e3.gullet.endGroup(), e3.gullet.beginGroup();
+                const r6 = e3.fetch().text;
+                if ("&" !== r6 && "\\\\" !== r6) {
+                  if ("\\end" === r6) {
+                    0 === t2[t2.length - 1].length && t2.pop();
+                    break;
+                  }
+                  throw new n("Expected \\\\ or \\cr or \\end", e3.nextToken);
+                }
+                e3.consume();
+              }
+              let r5 = [];
+              const o2 = [r5];
+              for (let s2 = 0; s2 < t2.length; s2++) {
+                const i2 = t2[s2];
+                let l2 = fr();
+                for (let t3 = 0; t3 < i2.length; t3++) if (br(i2[t3])) {
+                  r5.push(l2), t3 += 1;
+                  const o3 = sr(i2[t3]).text, s3 = new Array(2);
+                  if (s3[0] = { type: "ordgroup", mode: "math", body: [] }, s3[1] = { type: "ordgroup", mode: "math", body: [] }, "=|.".includes(o3)) ;
+                  else {
+                    if (!"<>AV".includes(o3)) throw new n('Expected one of "<>AV=|." after @', i2[t3]);
+                    for (let e4 = 0; e4 < 2; e4++) {
+                      let r6 = true;
+                      for (let l3 = t3 + 1; l3 < i2.length; l3++) {
+                        if (yr(i2[l3], o3)) {
+                          r6 = false, t3 = l3;
+                          break;
+                        }
+                        if (br(i2[l3])) throw new n("Missing a " + o3 + " character to complete a CD arrow.", i2[l3]);
+                        s3[e4].body.push(i2[l3]);
+                      }
+                      if (r6) throw new n("Missing a " + o3 + " character to complete a CD arrow.", i2[t3]);
+                    }
+                  }
+                  const a2 = { type: "styling", body: [xr(o3, s3, e3)], mode: "math", style: "display", resetFont: true };
+                  r5.push(a2), l2 = fr();
+                } else l2.body.push(i2[t3]);
+                s2 % 2 == 0 ? r5.push(l2) : r5.shift(), r5 = [], o2.push(r5);
+              }
+              return e3.gullet.endGroup(), e3.gullet.endGroup(), { type: "array", mode: "math", body: o2, arraystretch: 1, addJot: true, rowGaps: [null], cols: new Array(o2[0].length).fill({ type: "align", align: "c", pregap: 0.25, postgap: 0.25 }), colSeparationType: "CD", hLinesBeforeRow: new Array(o2.length + 1).fill([]) };
+            }(e2.parser);
+          }, htmlBuilder: gn, mathmlBuilder: bn }), sn("\\nonumber", "\\gdef\\@eqnsw{0}"), sn("\\notag", "\\nonumber"), mt({ type: "text", names: ["\\hline", "\\hdashline"], props: { numArgs: 0, allowedInText: true, allowedInMath: true }, handler(e2, t2) {
+            throw new n(e2.funcName + " valid only within array environment");
+          } });
+          var xn = rn;
+          mt({ type: "environment", names: ["\\begin", "\\end"], props: { numArgs: 1, argTypes: ["text"] }, handler(e2, t2) {
+            let { parser: r5, funcName: o2 } = e2;
+            const s2 = t2[0];
+            if ("ordgroup" !== s2.type) throw new n("Invalid environment name", s2);
+            let i2 = "";
+            for (let e3 = 0; e3 < s2.body.length; ++e3) i2 += or(s2.body[e3], "textord").text;
+            if ("\\begin" === o2) {
+              if (!xn.hasOwnProperty(i2)) throw new n("No such environment: " + i2, s2);
+              const e3 = xn[i2], { args: t3, optArgs: o3 } = r5.parseArguments("\\begin{" + i2 + "}", e3), l2 = { mode: r5.mode, envName: i2, parser: r5 }, a2 = e3.handler(l2, t3, o3);
+              r5.expect("\\end", false);
+              const c2 = r5.nextToken, h3 = or(r5.parseFunction(), "environment");
+              if (h3.name !== i2) throw new n("Mismatch: \\begin{" + i2 + "} matched by \\end{" + h3.name + "}", c2);
+              return a2;
+            }
+            return { type: "environment", mode: r5.mode, name: i2, nameGroup: s2 };
+          } });
+          const wn = (e2, t2) => {
+            const r5 = e2.font, n2 = t2.withFont(r5);
+            return Mt(e2.body, n2);
+          }, vn = (e2, t2) => {
+            const r5 = e2.font, n2 = t2.withFont(r5);
+            return Vt(e2.body, n2);
+          }, kn = { "\\Bbb": "\\mathbb", "\\bold": "\\mathbf", "\\frak": "\\mathfrak" };
+          mt({ type: "font", names: ["\\mathrm", "\\mathit", "\\mathbf", "\\mathnormal", "\\mathsfit", "\\mathbb", "\\mathcal", "\\mathfrak", "\\mathscr", "\\mathsf", "\\mathtt", "\\Bbb", "\\bold", "\\frak"], props: { numArgs: 1, allowedInArgument: true }, handler: (e2, t2) => {
+            let { parser: r5, funcName: n2 } = e2;
+            const o2 = pt(t2[0]);
+            let s2 = n2;
+            return s2 in kn && (s2 = kn[s2]), { type: "font", mode: r5.mode, font: s2.slice(1), body: o2 };
+          }, htmlBuilder: wn, mathmlBuilder: vn }), mt({ type: "mclass", names: ["\\boldsymbol", "\\bm"], props: { numArgs: 1 }, handler: (e2, t2) => {
+            let { parser: r5 } = e2;
+            const n2 = t2[0];
+            return { type: "mclass", mode: r5.mode, mclass: dr(n2), body: [{ type: "font", mode: r5.mode, font: "boldsymbol", body: n2 }], isCharacterBox: m(n2) };
+          } }), mt({ type: "font", names: ["\\rm", "\\sf", "\\tt", "\\bf", "\\it", "\\cal"], props: { numArgs: 0, allowedInText: true }, handler: (e2, t2) => {
+            let { parser: r5, funcName: n2, breakOnTokenText: o2 } = e2;
+            const { mode: s2 } = r5, i2 = r5.parseExpression(true, o2);
+            return { type: "font", mode: s2, font: "math" + n2.slice(1), body: { type: "ordgroup", mode: r5.mode, body: i2 } };
+          }, htmlBuilder: wn, mathmlBuilder: vn });
+          const zn = (e2, t2) => {
+            if (!t2) return e2;
+            return { type: "styling", mode: e2.mode, style: t2, body: [e2] };
+          };
+          mt({ type: "genfrac", names: ["\\cfrac", "\\dfrac", "\\frac", "\\tfrac", "\\dbinom", "\\binom", "\\tbinom", "\\\\atopfrac", "\\\\bracefrac", "\\\\brackfrac"], props: { numArgs: 2, allowedInArgument: true }, handler: (e2, t2) => {
+            let { parser: r5, funcName: n2 } = e2;
+            const o2 = t2[0], s2 = t2[1];
+            let i2, l2 = null, a2 = null;
+            switch (n2) {
+              case "\\cfrac":
+              case "\\dfrac":
+              case "\\frac":
+              case "\\tfrac":
+                i2 = true;
+                break;
+              case "\\\\atopfrac":
+                i2 = false;
+                break;
+              case "\\dbinom":
+              case "\\binom":
+              case "\\tbinom":
+                i2 = false, l2 = "(", a2 = ")";
+                break;
+              case "\\\\bracefrac":
+                i2 = false, l2 = "\\{", a2 = "\\}";
+                break;
+              case "\\\\brackfrac":
+                i2 = false, l2 = "[", a2 = "]";
+                break;
+              default:
+                throw new Error("Unrecognized genfrac command");
+            }
+            const c2 = "\\cfrac" === n2;
+            let h3 = null;
+            return c2 || n2.startsWith("\\d") ? h3 = "display" : n2.startsWith("\\t") && (h3 = "text"), zn({ type: "genfrac", mode: r5.mode, numer: o2, denom: s2, continued: c2, hasBarLine: i2, leftDelim: l2, rightDelim: a2, barSize: null }, h3);
+          }, htmlBuilder: (e2, t2) => {
+            const r5 = t2.style, n2 = r5.fracNum(), o2 = r5.fracDen();
+            let s2;
+            s2 = t2.havingStyle(n2);
+            const i2 = Mt(e2.numer, s2, t2);
+            if (e2.continued) {
+              const e3 = 8.5 / t2.fontMetrics().ptPerEm, r6 = 3.5 / t2.fontMetrics().ptPerEm;
+              i2.height = i2.height < e3 ? e3 : i2.height, i2.depth = i2.depth < r6 ? r6 : i2.depth;
+            }
+            s2 = t2.havingStyle(o2);
+            const l2 = Mt(e2.denom, s2, t2);
+            let a2, c2, h3, m2, u2, p2, d2, g3, f3, b2;
+            if (e2.hasBarLine ? (e2.barSize ? (c2 = N2(e2.barSize, t2), a2 = _e("frac-line", t2, c2)) : a2 = _e("frac-line", t2), c2 = a2.height, h3 = a2.height) : (a2 = null, c2 = 0, h3 = t2.fontMetrics().defaultRuleThickness), r5.size === S3.DISPLAY.size ? (m2 = t2.fontMetrics().num1, u2 = c2 > 0 ? 3 * h3 : 7 * h3, p2 = t2.fontMetrics().denom1) : (c2 > 0 ? (m2 = t2.fontMetrics().num2, u2 = h3) : (m2 = t2.fontMetrics().num3, u2 = 3 * h3), p2 = t2.fontMetrics().denom2), a2) {
+              const e3 = t2.fontMetrics().axisHeight;
+              m2 - i2.depth - (e3 + 0.5 * c2) < u2 && (m2 += u2 - (m2 - i2.depth - (e3 + 0.5 * c2))), e3 - 0.5 * c2 - (l2.height - p2) < u2 && (p2 += u2 - (e3 - 0.5 * c2 - (l2.height - p2)));
+              d2 = Ke({ positionType: "individualShift", children: [{ type: "elem", elem: l2, shift: p2 }, { type: "elem", elem: a2, shift: -(e3 - 0.5 * c2) }, { type: "elem", elem: i2, shift: -m2 }] });
+            } else {
+              const e3 = m2 - i2.depth - (l2.height - p2);
+              e3 < u2 && (m2 += 0.5 * (u2 - e3), p2 += 0.5 * (u2 - e3)), d2 = Ke({ positionType: "individualShift", children: [{ type: "elem", elem: l2, shift: p2 }, { type: "elem", elem: i2, shift: -m2 }] });
+            }
+            return s2 = t2.havingStyle(r5), d2.height *= s2.sizeMultiplier / t2.sizeMultiplier, d2.depth *= s2.sizeMultiplier / t2.sizeMultiplier, g3 = r5.size === S3.DISPLAY.size ? t2.fontMetrics().delim1 : r5.size === S3.SCRIPTSCRIPT.size ? t2.havingStyle(S3.SCRIPT).fontMetrics().delim2 : t2.fontMetrics().delim2, f3 = null == e2.leftDelim ? St(t2, ["mopen"]) : Wr(e2.leftDelim, g3, true, t2.havingStyle(r5), e2.mode, ["mopen"]), b2 = e2.continued ? je([]) : null == e2.rightDelim ? St(t2, ["mclose"]) : Wr(e2.rightDelim, g3, true, t2.havingStyle(r5), e2.mode, ["mclose"]), je(["mord"].concat(s2.sizingClasses(t2)), [f3, je(["mfrac"], [d2]), b2], t2);
+          }, mathmlBuilder: (e2, t2) => {
+            const r5 = new Ct("mfrac", [Vt(e2.numer, t2), Vt(e2.denom, t2)]);
+            if (e2.hasBarLine) {
+              if (e2.barSize) {
+                const n2 = N2(e2.barSize, t2);
+                r5.setAttribute("linethickness", O(n2));
+              }
+            } else r5.setAttribute("linethickness", "0px");
+            if (null != e2.leftDelim || null != e2.rightDelim) {
+              const t3 = [];
+              if (null != e2.leftDelim) {
+                const r6 = new Ct("mo", [new qt(e2.leftDelim.replace("\\", ""))]);
+                r6.setAttribute("fence", "true"), t3.push(r6);
+              }
+              if (t3.push(r5), null != e2.rightDelim) {
+                const r6 = new Ct("mo", [new qt(e2.rightDelim.replace("\\", ""))]);
+                r6.setAttribute("fence", "true"), t3.push(r6);
+              }
+              return Nt(t3);
+            }
+            return r5;
+          } }), mt({ type: "infix", names: ["\\over", "\\choose", "\\atop", "\\brace", "\\brack"], props: { numArgs: 0, infix: true }, handler(e2) {
+            let t2, { parser: r5, funcName: n2, token: o2 } = e2;
+            switch (n2) {
+              case "\\over":
+                t2 = "\\frac";
+                break;
+              case "\\choose":
+                t2 = "\\binom";
+                break;
+              case "\\atop":
+                t2 = "\\\\atopfrac";
+                break;
+              case "\\brace":
+                t2 = "\\\\bracefrac";
+                break;
+              case "\\brack":
+                t2 = "\\\\brackfrac";
+                break;
+              default:
+                throw new Error("Unrecognized infix genfrac command");
+            }
+            return { type: "infix", mode: r5.mode, replaceWith: t2, token: o2 };
+          } });
+          const Sn = ["display", "text", "script", "scriptscript"], Mn = function(e2) {
+            let t2 = null;
+            return e2.length > 0 && (t2 = e2, t2 = "." === t2 ? null : t2), t2;
+          };
+          mt({ type: "genfrac", names: ["\\genfrac"], props: { numArgs: 6, allowedInArgument: true, argTypes: ["math", "math", "size", "text", "math", "math"] }, handler(e2, t2) {
+            let { parser: r5 } = e2;
+            const n2 = t2[4], o2 = t2[5], s2 = pt(t2[0]), i2 = "atom" === s2.type && "open" === s2.family ? Mn(s2.text) : null, l2 = pt(t2[1]), a2 = "atom" === l2.type && "close" === l2.family ? Mn(l2.text) : null, c2 = or(t2[2], "size");
+            let h3, m2 = null;
+            c2.isBlank ? h3 = true : (m2 = c2.value, h3 = m2.number > 0);
+            let u2 = null, p2 = t2[3];
+            if ("ordgroup" === p2.type) {
+              if (p2.body.length > 0) {
+                const e3 = or(p2.body[0], "textord");
+                u2 = Sn[Number(e3.text)];
+              }
+            } else p2 = or(p2, "textord"), u2 = Sn[Number(p2.text)];
+            return zn({ type: "genfrac", mode: r5.mode, numer: n2, denom: o2, continued: false, hasBarLine: h3, barSize: m2, leftDelim: i2, rightDelim: a2 }, u2);
+          } }), mt({ type: "infix", names: ["\\above"], props: { numArgs: 1, argTypes: ["size"], infix: true }, handler(e2, t2) {
+            let { parser: r5, funcName: n2, token: o2 } = e2;
+            return { type: "infix", mode: r5.mode, replaceWith: "\\\\abovefrac", size: or(t2[0], "size").value, token: o2 };
+          } }), mt({ type: "genfrac", names: ["\\\\abovefrac"], props: { numArgs: 3, argTypes: ["math", "size", "math"] }, handler: (e2, t2) => {
+            let { parser: r5, funcName: n2 } = e2;
+            const o2 = t2[0], s2 = or(t2[1], "infix").size;
+            if (!s2) throw new Error("\\\\abovefrac expected size, but got " + String(s2));
+            const i2 = t2[2], l2 = s2.number > 0;
+            return { type: "genfrac", mode: r5.mode, numer: o2, denom: i2, continued: false, hasBarLine: l2, barSize: s2, leftDelim: null, rightDelim: null };
+          } });
+          const An = (e2, t2) => {
+            const r5 = t2.style;
+            let n2, o2;
+            "supsub" === e2.type ? (n2 = e2.sup ? Mt(e2.sup, t2.havingStyle(r5.sup()), t2) : Mt(e2.sub, t2.havingStyle(r5.sub()), t2), o2 = or(e2.base, "horizBrace")) : o2 = or(e2, "horizBrace");
+            const s2 = Mt(o2.base, t2.havingBaseStyle(S3.DISPLAY)), i2 = tr2(o2, t2);
+            let l2;
+            if (l2 = o2.isOver ? Ke({ positionType: "firstBaseline", children: [{ type: "elem", elem: s2 }, { type: "kern", size: 0.1 }, { type: "elem", elem: i2, wrapperClasses: ["svg-align"] }] }) : Ke({ positionType: "bottom", positionData: s2.depth + 0.1 + i2.height, children: [{ type: "elem", elem: i2, wrapperClasses: ["svg-align"] }, { type: "kern", size: 0.1 }, { type: "elem", elem: s2 }] }), n2) {
+              const e3 = je(["minner", o2.isOver ? "mover" : "munder"], [l2], t2);
+              l2 = o2.isOver ? Ke({ positionType: "firstBaseline", children: [{ type: "elem", elem: e3 }, { type: "kern", size: 0.2 }, { type: "elem", elem: n2 }] }) : Ke({ positionType: "bottom", positionData: e3.depth + 0.2 + n2.height + n2.depth, children: [{ type: "elem", elem: n2 }, { type: "kern", size: 0.2 }, { type: "elem", elem: e3 }] });
+            }
+            return je(["minner", o2.isOver ? "mover" : "munder"], [l2], t2);
+          };
+          mt({ type: "horizBrace", names: ["\\overbrace", "\\underbrace", "\\overbracket", "\\underbracket"], props: { numArgs: 1 }, handler(e2, t2) {
+            let { parser: r5, funcName: n2 } = e2;
+            return { type: "horizBrace", mode: r5.mode, label: n2, isOver: n2.includes("\\over"), base: t2[0] };
+          }, htmlBuilder: An, mathmlBuilder: (e2, t2) => {
+            const r5 = Jt(e2.label);
+            return new Ct(e2.isOver ? "mover" : "munder", [Vt(e2.base, t2), r5]);
+          } }), mt({ type: "href", names: ["\\href"], props: { numArgs: 2, argTypes: ["url", "original"], allowedInText: true }, handler: (e2, t2) => {
+            let { parser: r5 } = e2;
+            const n2 = t2[1], o2 = or(t2[0], "url").url;
+            return r5.settings.isTrusted({ command: "\\href", url: o2 }) ? { type: "href", mode: r5.mode, href: o2, body: dt(n2) } : r5.formatUnsupportedCmd("\\href");
+          }, htmlBuilder: (e2, t2) => {
+            const r5 = xt(e2.body, t2, false);
+            return function(e3, t3, r6, n2) {
+              const o2 = new X(e3, t3, r6, n2);
+              return Ye(o2), o2;
+            }(e2.href, [], r5, t2);
+          }, mathmlBuilder: (e2, t2) => {
+            let r5 = Ft(e2.body, t2);
+            return r5 instanceof Ct || (r5 = new Ct("mrow", [r5])), r5.setAttribute("href", e2.href), r5;
+          } }), mt({ type: "href", names: ["\\url"], props: { numArgs: 1, argTypes: ["url"], allowedInText: true }, handler: (e2, t2) => {
+            let { parser: r5 } = e2;
+            const n2 = or(t2[0], "url").url;
+            if (!r5.settings.isTrusted({ command: "\\url", url: n2 })) return r5.formatUnsupportedCmd("\\url");
+            const o2 = [];
+            for (let e3 = 0; e3 < n2.length; e3++) {
+              let t3 = n2[e3];
+              "~" === t3 && (t3 = "\\textasciitilde"), o2.push({ type: "textord", mode: "text", text: t3 });
+            }
+            const s2 = { type: "text", mode: r5.mode, font: "\\texttt", body: o2 };
+            return { type: "href", mode: r5.mode, href: n2, body: dt(s2) };
+          } }), mt({ type: "hbox", names: ["\\hbox"], props: { numArgs: 1, argTypes: ["text"], allowedInText: true, primitive: true }, handler(e2, t2) {
+            let { parser: r5 } = e2;
+            return { type: "hbox", mode: r5.mode, body: dt(t2[0]) };
+          }, htmlBuilder(e2, t2) {
+            const r5 = xt(e2.body, t2.withFont(""), false);
+            return $e(r5);
+          }, mathmlBuilder(e2, t2) {
+            return new Ct("mrow", Pt(e2.body, t2.withFont("")));
+          } }), mt({ type: "html", names: ["\\htmlClass", "\\htmlId", "\\htmlStyle", "\\htmlData"], props: { numArgs: 2, argTypes: ["raw", "original"], allowedInText: true }, handler: (e2, t2) => {
+            let { parser: r5, funcName: o2, token: s2 } = e2;
+            const i2 = or(t2[0], "raw").string, l2 = t2[1];
+            let a2;
+            r5.settings.strict && r5.settings.reportNonstrict("htmlExtension", "HTML extension is disabled on strict mode");
+            const c2 = {};
+            switch (o2) {
+              case "\\htmlClass":
+                c2.class = i2, a2 = { command: "\\htmlClass", class: i2 };
+                break;
+              case "\\htmlId":
+                c2.id = i2, a2 = { command: "\\htmlId", id: i2 };
+                break;
+              case "\\htmlStyle":
+                c2.style = i2, a2 = { command: "\\htmlStyle", style: i2 };
+                break;
+              case "\\htmlData": {
+                const e3 = i2.split(",");
+                for (let t3 = 0; t3 < e3.length; t3++) {
+                  const r6 = e3[t3], o3 = r6.indexOf("=");
+                  if (o3 < 0) throw new n("\\htmlData key/value '" + r6 + "' missing equals sign");
+                  const s3 = r6.slice(0, o3), i3 = r6.slice(o3 + 1);
+                  c2["data-" + s3.trim()] = i3;
+                }
+                a2 = { command: "\\htmlData", attributes: c2 };
+                break;
+              }
+              default:
+                throw new Error("Unrecognized html command");
+            }
+            return r5.settings.isTrusted(a2) ? { type: "html", mode: r5.mode, attributes: c2, body: dt(l2) } : r5.formatUnsupportedCmd(o2);
+          }, htmlBuilder: (e2, t2) => {
+            const r5 = xt(e2.body, t2, false), n2 = ["enclosing"];
+            e2.attributes.class && n2.push(...e2.attributes.class.trim().split(/\s+/));
+            const o2 = je(n2, r5, t2);
+            for (const t3 in e2.attributes) "class" !== t3 && e2.attributes.hasOwnProperty(t3) && o2.setAttribute(t3, e2.attributes[t3]);
+            return o2;
+          }, mathmlBuilder: (e2, t2) => Ft(e2.body, t2) }), mt({ type: "htmlmathml", names: ["\\html@mathml"], props: { numArgs: 2, allowedInArgument: true, allowedInText: true }, handler: (e2, t2) => {
+            let { parser: r5 } = e2;
+            return { type: "htmlmathml", mode: r5.mode, html: dt(t2[0]), mathml: dt(t2[1]) };
+          }, htmlBuilder: (e2, t2) => {
+            const r5 = xt(e2.html, t2, false);
+            return $e(r5);
+          }, mathmlBuilder: (e2, t2) => Ft(e2.mathml, t2) });
+          const Tn = function(e2) {
+            if (/^[-+]? *(\d+(\.\d*)?|\.\d+)$/.test(e2)) return { number: +e2, unit: "bp" };
+            {
+              const t2 = /([-+]?) *(\d+(?:\.\d*)?|\.\d+) *([a-z]{2})/.exec(e2);
+              if (!t2) throw new n("Invalid size: '" + e2 + "' in \\includegraphics");
+              const r5 = { number: +(t2[1] + t2[2]), unit: t2[3] };
+              if (!H(r5)) throw new n("Invalid unit: '" + r5.unit + "' in \\includegraphics.");
+              return r5;
+            }
+          };
+          mt({ type: "includegraphics", names: ["\\includegraphics"], props: { numArgs: 1, numOptionalArgs: 1, argTypes: ["raw", "url"], allowedInText: false }, handler: (e2, t2, r5) => {
+            let { parser: o2 } = e2, s2 = { number: 0, unit: "em" }, i2 = { number: 0.9, unit: "em" }, l2 = { number: 0, unit: "em" }, a2 = "";
+            if (r5[0]) {
+              const e3 = or(r5[0], "raw").string.split(",");
+              for (let t3 = 0; t3 < e3.length; t3++) {
+                const r6 = e3[t3].split("=");
+                if (2 === r6.length) {
+                  const e4 = r6[1].trim();
+                  switch (r6[0].trim()) {
+                    case "alt":
+                      a2 = e4;
+                      break;
+                    case "width":
+                      s2 = Tn(e4);
+                      break;
+                    case "height":
+                      i2 = Tn(e4);
+                      break;
+                    case "totalheight":
+                      l2 = Tn(e4);
+                      break;
+                    default:
+                      throw new n("Invalid key: '" + r6[0] + "' in \\includegraphics.");
+                  }
+                }
+              }
+            }
+            const c2 = or(t2[0], "url").url;
+            return "" === a2 && (a2 = c2, a2 = a2.replace(/^.*[\\/]/, ""), a2 = a2.substring(0, a2.lastIndexOf("."))), o2.settings.isTrusted({ command: "\\includegraphics", url: c2 }) ? { type: "includegraphics", mode: o2.mode, alt: a2, width: s2, height: i2, totalheight: l2, src: c2 } : o2.formatUnsupportedCmd("\\includegraphics");
+          }, htmlBuilder: (e2, t2) => {
+            const r5 = N2(e2.height, t2);
+            let n2 = 0;
+            e2.totalheight.number > 0 && (n2 = N2(e2.totalheight, t2) - r5);
+            let o2 = 0;
+            e2.width.number > 0 && (o2 = N2(e2.width, t2));
+            const s2 = { height: O(r5 + n2) };
+            o2 > 0 && (s2.width = O(o2)), n2 > 0 && (s2.verticalAlign = O(-n2));
+            const i2 = new Y(e2.src, e2.alt, s2);
+            return i2.height = r5, i2.depth = n2, i2;
+          }, mathmlBuilder: (e2, t2) => {
+            const r5 = new Ct("mglyph", []);
+            r5.setAttribute("alt", e2.alt);
+            const n2 = N2(e2.height, t2);
+            let o2 = 0;
+            if (e2.totalheight.number > 0 && (o2 = N2(e2.totalheight, t2) - n2, r5.setAttribute("valign", O(-o2))), r5.setAttribute("height", O(n2 + o2)), e2.width.number > 0) {
+              const n3 = N2(e2.width, t2);
+              r5.setAttribute("width", O(n3));
+            }
+            return r5.setAttribute("src", e2.src), r5;
+          } }), mt({ type: "kern", names: ["\\kern", "\\mkern", "\\hskip", "\\mskip"], props: { numArgs: 1, argTypes: ["size"], primitive: true, allowedInText: true }, handler(e2, t2) {
+            let { parser: r5, funcName: n2 } = e2;
+            const o2 = or(t2[0], "size");
+            if (r5.settings.strict) {
+              const e3 = "m" === n2[1], t3 = "mu" === o2.value.unit;
+              e3 ? (t3 || r5.settings.reportNonstrict("mathVsTextUnits", "LaTeX's " + n2 + " supports only mu units, not " + o2.value.unit + " units"), "math" !== r5.mode && r5.settings.reportNonstrict("mathVsTextUnits", "LaTeX's " + n2 + " works only in math mode")) : t3 && r5.settings.reportNonstrict("mathVsTextUnits", "LaTeX's " + n2 + " doesn't support mu units");
+            }
+            return { type: "kern", mode: r5.mode, dimension: o2.value };
+          }, htmlBuilder(e2, t2) {
+            return Je(e2.dimension, t2);
+          }, mathmlBuilder(e2, t2) {
+            const r5 = N2(e2.dimension, t2);
+            return new It(r5);
+          } }), mt({ type: "lap", names: ["\\mathllap", "\\mathrlap", "\\mathclap"], props: { numArgs: 1, allowedInText: true }, handler: (e2, t2) => {
+            let { parser: r5, funcName: n2 } = e2;
+            const o2 = t2[0];
+            return { type: "lap", mode: r5.mode, alignment: n2.slice(5), body: o2 };
+          }, htmlBuilder: (e2, t2) => {
+            let r5;
+            "clap" === e2.alignment ? (r5 = je([], [Mt(e2.body, t2)]), r5 = je(["inner"], [r5], t2)) : r5 = je(["inner"], [Mt(e2.body, t2)]);
+            const n2 = je(["fix"], []);
+            let o2 = je([e2.alignment], [r5, n2], t2);
+            const s2 = je(["strut"]);
+            return s2.style.height = O(o2.height + o2.depth), o2.depth && (s2.style.verticalAlign = O(-o2.depth)), o2.children.unshift(s2), o2 = je(["thinbox"], [o2], t2), je(["mord", "vbox"], [o2], t2);
+          }, mathmlBuilder: (e2, t2) => {
+            const r5 = new Ct("mpadded", [Vt(e2.body, t2)]);
+            if ("rlap" !== e2.alignment) {
+              const t3 = "llap" === e2.alignment ? "-1" : "-0.5";
+              r5.setAttribute("lspace", t3 + "width");
+            }
+            return r5.setAttribute("width", "0px"), r5;
+          } }), mt({ type: "styling", names: ["\\(", "$"], props: { numArgs: 0, allowedInText: true, allowedInMath: false }, handler(e2, t2) {
+            let { funcName: r5, parser: n2 } = e2;
+            const o2 = n2.mode;
+            n2.switchMode("math");
+            const s2 = "\\(" === r5 ? "\\)" : "$", i2 = n2.parseExpression(false, s2);
+            return n2.expect(s2), n2.switchMode(o2), { type: "styling", mode: n2.mode, style: "text", resetFont: true, body: i2 };
+          } }), mt({ type: "text", names: ["\\)", "\\]"], props: { numArgs: 0, allowedInText: true, allowedInMath: false }, handler(e2, t2) {
+            throw new n("Mismatched " + e2.funcName);
+          } });
+          const Bn = (e2, t2) => {
+            switch (t2.style.size) {
+              case S3.DISPLAY.size:
+                return e2.display;
+              case S3.TEXT.size:
+                return e2.text;
+              case S3.SCRIPT.size:
+                return e2.script;
+              case S3.SCRIPTSCRIPT.size:
+                return e2.scriptscript;
+              default:
+                return e2.text;
+            }
+          };
+          mt({ type: "mathchoice", names: ["\\mathchoice"], props: { numArgs: 4, primitive: true }, handler: (e2, t2) => {
+            let { parser: r5 } = e2;
+            return { type: "mathchoice", mode: r5.mode, display: dt(t2[0]), text: dt(t2[1]), script: dt(t2[2]), scriptscript: dt(t2[3]) };
+          }, htmlBuilder: (e2, t2) => {
+            const r5 = Bn(e2, t2), n2 = xt(r5, t2, false);
+            return $e(n2);
+          }, mathmlBuilder: (e2, t2) => {
+            const r5 = Bn(e2, t2);
+            return Ft(r5, t2);
+          } });
+          const Cn = (e2, t2, r5, n2, o2, s2, i2) => {
+            e2 = je([], [e2]);
+            const l2 = r5 && m(r5);
+            let a2, c2, h3;
+            if (t2) {
+              const e3 = Mt(t2, n2.havingStyle(o2.sup()), n2);
+              c2 = { elem: e3, kern: Math.max(n2.fontMetrics().bigOpSpacing1, n2.fontMetrics().bigOpSpacing3 - e3.depth) };
+            }
+            if (r5) {
+              const e3 = Mt(r5, n2.havingStyle(o2.sub()), n2);
+              a2 = { elem: e3, kern: Math.max(n2.fontMetrics().bigOpSpacing2, n2.fontMetrics().bigOpSpacing4 - e3.height) };
+            }
+            if (c2 && a2) {
+              const t3 = n2.fontMetrics().bigOpSpacing5 + a2.elem.height + a2.elem.depth + a2.kern + e2.depth + i2;
+              h3 = Ke({ positionType: "bottom", positionData: t3, children: [{ type: "kern", size: n2.fontMetrics().bigOpSpacing5 }, { type: "elem", elem: a2.elem, marginLeft: O(-s2) }, { type: "kern", size: a2.kern }, { type: "elem", elem: e2 }, { type: "kern", size: c2.kern }, { type: "elem", elem: c2.elem, marginLeft: O(s2) }, { type: "kern", size: n2.fontMetrics().bigOpSpacing5 }] });
+            } else if (a2) {
+              const t3 = e2.height - i2;
+              h3 = Ke({ positionType: "top", positionData: t3, children: [{ type: "kern", size: n2.fontMetrics().bigOpSpacing5 }, { type: "elem", elem: a2.elem, marginLeft: O(-s2) }, { type: "kern", size: a2.kern }, { type: "elem", elem: e2 }] });
+            } else {
+              if (!c2) return e2;
+              {
+                const t3 = e2.depth + i2;
+                h3 = Ke({ positionType: "bottom", positionData: t3, children: [{ type: "elem", elem: e2 }, { type: "kern", size: c2.kern }, { type: "elem", elem: c2.elem, marginLeft: O(s2) }, { type: "kern", size: n2.fontMetrics().bigOpSpacing5 }] });
+              }
+            }
+            const u2 = [h3];
+            if (a2 && 0 !== s2 && !l2) {
+              const e3 = je(["mspace"], [], n2);
+              e3.style.marginRight = O(s2), u2.unshift(e3);
+            }
+            return je(["mop", "op-limits"], u2, n2);
+          }, qn = /* @__PURE__ */ new Set(["\\smallint"]), In = (e2, t2) => {
+            let r5, n2, o2, s2 = false;
+            "supsub" === e2.type ? (r5 = e2.sup, n2 = e2.sub, o2 = or(e2.base, "op"), s2 = true) : o2 = or(e2, "op");
+            const i2 = t2.style;
+            let l2, a2, c2 = false;
+            if (i2.size === S3.DISPLAY.size && o2.symbol && !qn.has(o2.name) && (c2 = true), o2.symbol) {
+              const e3 = c2 ? "Size2-Regular" : "Size1-Regular";
+              let r6 = "";
+              if ("\\oiint" !== o2.name && "\\oiiint" !== o2.name || (r6 = o2.name.slice(1), o2.name = "oiint" === r6 ? "\\iint" : "\\iiint"), l2 = Fe(o2.name, e3, "math", t2, ["mop", "op-symbol", c2 ? "large-op" : "small-op"]), a2 = l2.italic, r6.length > 0) {
+                const e4 = rt(r6 + "Size" + (c2 ? "2" : "1"), t2);
+                l2 = Ke({ positionType: "individualShift", children: [{ type: "elem", elem: l2, shift: 0 }, { type: "elem", elem: e4, shift: c2 ? 0.08 : 0 }] }), o2.name = "\\" + r6, l2.classes.unshift("mop"), l2.italic = a2;
+              }
+            } else if (o2.body) {
+              const e3 = xt(o2.body, t2, true);
+              1 === e3.length && e3[0] instanceof W ? (l2 = e3[0], l2.classes[0] = "mop") : l2 = je(["mop"], e3, t2);
+            } else {
+              const e3 = [];
+              for (let r6 = 1; r6 < o2.name.length; r6++) e3.push(Ve(o2.name[r6], o2.mode, t2));
+              l2 = je(["mop"], e3, t2);
+            }
+            let h3 = 0, m2 = 0;
+            var u2;
+            (l2 instanceof W || "\\oiint" === o2.name || "\\oiiint" === o2.name) && !o2.suppressBaseShift && (h3 = (l2.height - l2.depth) / 2 - t2.fontMetrics().axisHeight, m2 = null != (u2 = l2.italic) ? u2 : 0);
+            return s2 ? Cn(l2, r5, n2, t2, i2, m2, h3) : (h3 && (l2.style.position = "relative", l2.style.top = O(h3)), l2);
+          }, Rn = (e2, t2) => {
+            let r5;
+            if (e2.symbol) r5 = new Ct("mo", [Ht(e2.name, e2.mode)]), qn.has(e2.name) && r5.setAttribute("largeop", "false");
+            else if (e2.body) r5 = new Ct("mo", Pt(e2.body, t2));
+            else {
+              r5 = new Ct("mi", [new qt(e2.name.slice(1))]);
+              const t3 = new Ct("mo", [Ht("⁡", "text")]);
+              r5 = e2.parentIsSupSub ? new Ct("mrow", [r5, t3]) : Bt([r5, t3]);
+            }
+            return r5;
+          }, En = { "∏": "\\prod", "∐": "\\coprod", "∑": "\\sum", "⋀": "\\bigwedge", "⋁": "\\bigvee", "⋂": "\\bigcap", "⋃": "\\bigcup", "⨀": "\\bigodot", "⨁": "\\bigoplus", "⨂": "\\bigotimes", "⨄": "\\biguplus", "⨆": "\\bigsqcup" };
+          mt({ type: "op", names: ["\\coprod", "\\bigvee", "\\bigwedge", "\\biguplus", "\\bigcap", "\\bigcup", "\\intop", "\\prod", "\\sum", "\\bigotimes", "\\bigoplus", "\\bigodot", "\\bigsqcup", "\\smallint", "∏", "∐", "∑", "⋀", "⋁", "⋂", "⋃", "⨀", "⨁", "⨂", "⨄", "⨆"], props: { numArgs: 0 }, handler: (e2, t2) => {
+            let { parser: r5, funcName: n2 } = e2, o2 = n2;
+            return 1 === o2.length && (o2 = En[o2]), { type: "op", mode: r5.mode, limits: true, parentIsSupSub: false, symbol: true, name: o2 };
+          }, htmlBuilder: In, mathmlBuilder: Rn }), mt({ type: "op", names: ["\\mathop"], props: { numArgs: 1, primitive: true }, handler: (e2, t2) => {
+            let { parser: r5 } = e2;
+            const n2 = t2[0];
+            return { type: "op", mode: r5.mode, limits: false, parentIsSupSub: false, symbol: false, body: dt(n2) };
+          }, htmlBuilder: In, mathmlBuilder: Rn });
+          const Hn = { "∫": "\\int", "∬": "\\iint", "∭": "\\iiint", "∮": "\\oint", "∯": "\\oiint", "∰": "\\oiiint" };
+          mt({ type: "op", names: ["\\arcsin", "\\arccos", "\\arctan", "\\arctg", "\\arcctg", "\\arg", "\\ch", "\\cos", "\\cosec", "\\cosh", "\\cot", "\\cotg", "\\coth", "\\csc", "\\ctg", "\\cth", "\\deg", "\\dim", "\\exp", "\\hom", "\\ker", "\\lg", "\\ln", "\\log", "\\sec", "\\sin", "\\sinh", "\\sh", "\\tan", "\\tanh", "\\tg", "\\th"], props: { numArgs: 0 }, handler(e2) {
+            let { parser: t2, funcName: r5 } = e2;
+            return { type: "op", mode: t2.mode, limits: false, parentIsSupSub: false, symbol: false, name: r5 };
+          }, htmlBuilder: In, mathmlBuilder: Rn }), mt({ type: "op", names: ["\\det", "\\gcd", "\\inf", "\\lim", "\\max", "\\min", "\\Pr", "\\sup"], props: { numArgs: 0 }, handler(e2) {
+            let { parser: t2, funcName: r5 } = e2;
+            return { type: "op", mode: t2.mode, limits: true, parentIsSupSub: false, symbol: false, name: r5 };
+          }, htmlBuilder: In, mathmlBuilder: Rn }), mt({ type: "op", names: ["\\int", "\\iint", "\\iiint", "\\oint", "\\oiint", "\\oiiint", "∫", "∬", "∭", "∮", "∯", "∰"], props: { numArgs: 0, allowedInArgument: true }, handler(e2) {
+            let { parser: t2, funcName: r5 } = e2, n2 = r5;
+            return 1 === n2.length && (n2 = Hn[n2]), { type: "op", mode: t2.mode, limits: false, parentIsSupSub: false, symbol: true, name: n2 };
+          }, htmlBuilder: In, mathmlBuilder: Rn });
+          const Nn = (e2, t2) => {
+            let r5, n2, o2, s2, i2 = false;
+            if ("supsub" === e2.type ? (r5 = e2.sup, n2 = e2.sub, o2 = or(e2.base, "operatorname"), i2 = true) : o2 = or(e2, "operatorname"), o2.body.length > 0) {
+              const e3 = o2.body.map((e4) => {
+                const t3 = "text" in e4 ? e4.text : void 0;
+                return "string" == typeof t3 ? { type: "textord", mode: e4.mode, text: t3 } : e4;
+              }), r6 = xt(e3, t2.withFont("mathrm"), true);
+              for (let e4 = 0; e4 < r6.length; e4++) {
+                const t3 = r6[e4];
+                t3 instanceof W && (t3.text = t3.text.replace(/\u2212/, "-").replace(/\u2217/, "*"));
+              }
+              s2 = je(["mop"], r6, t2);
+            } else s2 = je(["mop"], [], t2);
+            return i2 ? Cn(s2, r5, n2, t2, t2.style, 0, 0) : s2;
+          };
+          function On(e2, t2, r5) {
+            const n2 = xt(e2, t2, false), o2 = t2.sizeMultiplier / r5.sizeMultiplier;
+            for (let e3 = 0; e3 < n2.length; e3++) {
+              const s2 = n2[e3].classes.indexOf("sizing");
+              s2 < 0 ? Array.prototype.push.apply(n2[e3].classes, t2.sizingClasses(r5)) : n2[e3].classes[s2 + 1] === "reset-size" + t2.size && (n2[e3].classes[s2 + 1] = "reset-size" + r5.size), n2[e3].height *= o2, n2[e3].depth *= o2;
+            }
+            return $e(n2);
+          }
+          mt({ type: "operatorname", names: ["\\operatorname@", "\\operatornamewithlimits"], props: { numArgs: 1 }, handler: (e2, t2) => {
+            let { parser: r5, funcName: n2 } = e2;
+            const o2 = t2[0];
+            return { type: "operatorname", mode: r5.mode, body: dt(o2), alwaysHandleSupSub: "\\operatornamewithlimits" === n2, limits: false, parentIsSupSub: false };
+          }, htmlBuilder: Nn, mathmlBuilder: (e2, t2) => {
+            let r5 = Pt(e2.body, t2.withFont("mathrm")), n2 = true;
+            for (let e3 = 0; e3 < r5.length; e3++) {
+              const t3 = r5[e3];
+              if (t3 instanceof It) ;
+              else if (t3 instanceof Ct) switch (t3.type) {
+                case "mi":
+                case "mn":
+                case "mspace":
+                case "mtext":
+                  break;
+                case "mo": {
+                  const e4 = t3.children[0];
+                  1 === t3.children.length && e4 instanceof qt ? e4.text = e4.text.replace(/\u2212/, "-").replace(/\u2217/, "*") : n2 = false;
+                  break;
+                }
+                default:
+                  n2 = false;
+              }
+              else n2 = false;
+            }
+            if (n2) {
+              const e3 = r5.map((e4) => e4.toText()).join("");
+              r5 = [new qt(e3)];
+            }
+            const o2 = new Ct("mi", r5);
+            o2.setAttribute("mathvariant", "normal");
+            const s2 = new Ct("mo", [Ht("⁡", "text")]);
+            return e2.parentIsSupSub ? new Ct("mrow", [o2, s2]) : Bt([o2, s2]);
+          } }), sn("\\operatorname", "\\@ifstar\\operatornamewithlimits\\operatorname@"), ut({ type: "ordgroup", htmlBuilder(e2, t2) {
+            return e2.semisimple ? $e(xt(e2.body, t2, false)) : je(["mord"], xt(e2.body, t2, true), t2);
+          }, mathmlBuilder(e2, t2) {
+            return Ft(e2.body, t2, true);
+          } }), mt({ type: "overline", names: ["\\overline"], props: { numArgs: 1 }, handler(e2, t2) {
+            let { parser: r5 } = e2;
+            const n2 = t2[0];
+            return { type: "overline", mode: r5.mode, body: n2 };
+          }, htmlBuilder(e2, t2) {
+            const r5 = Mt(e2.body, t2.havingCrampedStyle()), n2 = _e("overline-line", t2), o2 = t2.fontMetrics().defaultRuleThickness, s2 = Ke({ positionType: "firstBaseline", children: [{ type: "elem", elem: r5 }, { type: "kern", size: 3 * o2 }, { type: "elem", elem: n2 }, { type: "kern", size: o2 }] });
+            return je(["mord", "overline"], [s2], t2);
+          }, mathmlBuilder(e2, t2) {
+            const r5 = new Ct("mo", [new qt("‾")]);
+            r5.setAttribute("stretchy", "true");
+            const n2 = new Ct("mover", [Vt(e2.body, t2), r5]);
+            return n2.setAttribute("accent", "true"), n2;
+          } }), mt({ type: "phantom", names: ["\\phantom"], props: { numArgs: 1, allowedInText: true }, handler: (e2, t2) => {
+            let { parser: r5 } = e2;
+            const n2 = t2[0];
+            return { type: "phantom", mode: r5.mode, body: dt(n2) };
+          }, htmlBuilder: (e2, t2) => {
+            const r5 = xt(e2.body, t2.withPhantom(), false);
+            return $e(r5);
+          }, mathmlBuilder: (e2, t2) => {
+            const r5 = Pt(e2.body, t2);
+            return new Ct("mphantom", r5);
+          } }), sn("\\hphantom", "\\smash{\\phantom{#1}}"), mt({ type: "vphantom", names: ["\\vphantom"], props: { numArgs: 1, allowedInText: true }, handler: (e2, t2) => {
+            let { parser: r5 } = e2;
+            const n2 = t2[0];
+            return { type: "vphantom", mode: r5.mode, body: n2 };
+          }, htmlBuilder: (e2, t2) => {
+            const r5 = je(["inner"], [Mt(e2.body, t2.withPhantom())]), n2 = je(["fix"], []);
+            return je(["mord", "rlap"], [r5, n2], t2);
+          }, mathmlBuilder: (e2, t2) => {
+            const r5 = Pt(dt(e2.body), t2), n2 = new Ct("mphantom", r5), o2 = new Ct("mpadded", [n2]);
+            return o2.setAttribute("width", "0px"), o2;
+          } }), mt({ type: "raisebox", names: ["\\raisebox"], props: { numArgs: 2, argTypes: ["size", "hbox"], allowedInText: true }, handler(e2, t2) {
+            let { parser: r5 } = e2;
+            const n2 = or(t2[0], "size").value, o2 = t2[1];
+            return { type: "raisebox", mode: r5.mode, dy: n2, body: o2 };
+          }, htmlBuilder(e2, t2) {
+            const r5 = Mt(e2.body, t2), n2 = N2(e2.dy, t2);
+            return Ke({ positionType: "shift", positionData: -n2, children: [{ type: "elem", elem: r5 }] });
+          }, mathmlBuilder(e2, t2) {
+            const r5 = new Ct("mpadded", [Vt(e2.body, t2)]), n2 = e2.dy.number + e2.dy.unit;
+            return r5.setAttribute("voffset", n2), r5;
+          } }), mt({ type: "internal", names: ["\\relax"], props: { numArgs: 0, allowedInText: true, allowedInArgument: true }, handler(e2) {
+            let { parser: t2 } = e2;
+            return { type: "internal", mode: t2.mode };
+          } }), mt({ type: "rule", names: ["\\rule"], props: { numArgs: 2, numOptionalArgs: 1, allowedInText: true, allowedInMath: true, argTypes: ["size", "size", "size"] }, handler(e2, t2, r5) {
+            let { parser: n2 } = e2;
+            const o2 = r5[0], s2 = or(t2[0], "size"), i2 = or(t2[1], "size");
+            return { type: "rule", mode: n2.mode, shift: o2 && or(o2, "size").value, width: s2.value, height: i2.value };
+          }, htmlBuilder(e2, t2) {
+            const r5 = je(["mord", "rule"], [], t2), n2 = N2(e2.width, t2), o2 = N2(e2.height, t2), s2 = e2.shift ? N2(e2.shift, t2) : 0;
+            return r5.style.borderRightWidth = O(n2), r5.style.borderTopWidth = O(o2), r5.style.bottom = O(s2), r5.width = n2, r5.height = o2 + s2, r5.depth = -s2, r5.maxFontSize = 1.125 * o2 * t2.sizeMultiplier, r5;
+          }, mathmlBuilder(e2, t2) {
+            const r5 = N2(e2.width, t2), n2 = N2(e2.height, t2), o2 = e2.shift ? N2(e2.shift, t2) : 0, s2 = t2.color && t2.getColor() || "black", i2 = new Ct("mspace");
+            i2.setAttribute("mathbackground", s2), i2.setAttribute("width", O(r5)), i2.setAttribute("height", O(n2));
+            const l2 = new Ct("mpadded", [i2]);
+            return o2 >= 0 ? l2.setAttribute("height", O(o2)) : (l2.setAttribute("height", O(o2)), l2.setAttribute("depth", O(-o2))), l2.setAttribute("voffset", O(o2)), l2;
+          } });
+          const Dn = ["\\tiny", "\\sixptsize", "\\scriptsize", "\\footnotesize", "\\small", "\\normalsize", "\\large", "\\Large", "\\LARGE", "\\huge", "\\Huge"];
+          mt({ type: "sizing", names: Dn, props: { numArgs: 0, allowedInText: true }, handler: (e2, t2) => {
+            let { breakOnTokenText: r5, funcName: n2, parser: o2 } = e2;
+            const s2 = o2.parseExpression(false, r5);
+            return { type: "sizing", mode: o2.mode, size: Dn.indexOf(n2) + 1, body: s2 };
+          }, htmlBuilder: (e2, t2) => {
+            const r5 = t2.havingSize(e2.size);
+            return On(e2.body, r5, t2);
+          }, mathmlBuilder: (e2, t2) => {
+            const r5 = t2.havingSize(e2.size), n2 = Pt(e2.body, r5), o2 = new Ct("mstyle", n2);
+            return o2.setAttribute("mathsize", O(r5.sizeMultiplier)), o2;
+          } }), mt({ type: "smash", names: ["\\smash"], props: { numArgs: 1, numOptionalArgs: 1, allowedInText: true }, handler: (e2, t2, r5) => {
+            let { parser: n2 } = e2, o2 = false, s2 = false;
+            const i2 = r5[0] && or(r5[0], "ordgroup");
+            if (i2) {
+              let e3;
+              for (let t3 = 0; t3 < i2.body.length; ++t3) {
+                if (e3 = sr(i2.body[t3]).text, "t" === e3) o2 = true;
+                else {
+                  if ("b" !== e3) {
+                    o2 = false, s2 = false;
+                    break;
+                  }
+                  s2 = true;
+                }
+              }
+            } else o2 = true, s2 = true;
+            const l2 = t2[0];
+            return { type: "smash", mode: n2.mode, body: l2, smashHeight: o2, smashDepth: s2 };
+          }, htmlBuilder: (e2, t2) => {
+            const r5 = je([], [Mt(e2.body, t2)]);
+            if (!e2.smashHeight && !e2.smashDepth) return r5;
+            if (e2.smashHeight && (r5.height = 0), e2.smashDepth && (r5.depth = 0), e2.smashHeight && e2.smashDepth) return je(["mord", "smash"], [r5], t2);
+            if (r5.children) for (let t3 = 0; t3 < r5.children.length; t3++) e2.smashHeight && (r5.children[t3].height = 0), e2.smashDepth && (r5.children[t3].depth = 0);
+            const n2 = Ke({ positionType: "firstBaseline", children: [{ type: "elem", elem: r5 }] });
+            return je(["mord"], [n2], t2);
+          }, mathmlBuilder: (e2, t2) => {
+            const r5 = new Ct("mpadded", [Vt(e2.body, t2)]);
+            return e2.smashHeight && r5.setAttribute("height", "0px"), e2.smashDepth && r5.setAttribute("depth", "0px"), r5;
+          } }), mt({ type: "sqrt", names: ["\\sqrt"], props: { numArgs: 1, numOptionalArgs: 1 }, handler(e2, t2, r5) {
+            let { parser: n2 } = e2;
+            const o2 = r5[0], s2 = t2[0];
+            return { type: "sqrt", mode: n2.mode, body: s2, index: o2 };
+          }, htmlBuilder(e2, t2) {
+            let r5 = Mt(e2.body, t2.havingCrampedStyle());
+            0 === r5.height && (r5.height = t2.fontMetrics().xHeight), r5 = Ze(r5, t2);
+            const n2 = t2.fontMetrics().defaultRuleThickness;
+            let o2 = n2;
+            t2.style.id < S3.TEXT.id && (o2 = t2.fontMetrics().xHeight);
+            let s2 = n2 + o2 / 4;
+            const i2 = r5.height + r5.depth + s2 + n2, { span: l2, ruleWidth: a2, advanceWidth: c2 } = function(e3, t3) {
+              const r6 = t3.havingBaseSizing(), n3 = jr("\\surd", e3 * r6.sizeMultiplier, Xr, r6);
+              let o3 = r6.sizeMultiplier;
+              const s3 = Math.max(0, t3.minRuleThickness - t3.fontMetrics().sqrtRuleThickness);
+              let i3, l3, a3, c3, h4;
+              return "small" === n3.type ? (c3 = 1e3 + 1e3 * s3 + 80, e3 < 1 ? o3 = 1 : e3 < 1.4 && (o3 = 0.7), l3 = (1 + s3 + Nr) / o3, a3 = (1 + s3) / o3, i3 = Or("sqrtMain", l3, c3, s3, t3), i3.style.minWidth = "0.853em", h4 = 0.833 / o3) : "large" === n3.type ? (c3 = 1080 * Fr[n3.size], a3 = (Fr[n3.size] + s3) / o3, l3 = (Fr[n3.size] + s3 + Nr) / o3, i3 = Or("sqrtSize" + n3.size, l3, c3, s3, t3), i3.style.minWidth = "1.02em", h4 = 1 / o3) : (l3 = e3 + s3 + Nr, a3 = e3 + s3, c3 = Math.floor(1e3 * e3 + s3) + 80, i3 = Or("sqrtTall", l3, c3, s3, t3), i3.style.minWidth = "0.742em", h4 = 1.056), i3.height = a3, i3.style.height = O(l3), { span: i3, advanceWidth: h4, ruleWidth: (t3.fontMetrics().sqrtRuleThickness + s3) * o3 };
+            }(i2, t2), h3 = l2.height - a2;
+            h3 > r5.height + r5.depth + s2 && (s2 = (s2 + h3 - r5.height - r5.depth) / 2);
+            const m2 = l2.height - r5.height - s2 - a2;
+            r5.style.paddingLeft = O(c2);
+            const u2 = Ke({ positionType: "firstBaseline", children: [{ type: "elem", elem: r5, wrapperClasses: ["svg-align"] }, { type: "kern", size: -(r5.height + m2) }, { type: "elem", elem: l2 }, { type: "kern", size: a2 }] });
+            if (e2.index) {
+              const r6 = t2.havingStyle(S3.SCRIPTSCRIPT), n3 = Mt(e2.index, r6, t2), o3 = 0.6 * (u2.height - u2.depth), s3 = Ke({ positionType: "shift", positionData: -o3, children: [{ type: "elem", elem: n3 }] }), i3 = je(["root"], [s3]);
+              return je(["mord", "sqrt"], [i3, u2], t2);
+            }
+            return je(["mord", "sqrt"], [u2], t2);
+          }, mathmlBuilder(e2, t2) {
+            const { body: r5, index: n2 } = e2;
+            return n2 ? new Ct("mroot", [Vt(r5, t2), Vt(n2, t2)]) : new Ct("msqrt", [Vt(r5, t2)]);
+          } });
+          const Ln = { display: S3.DISPLAY, text: S3.TEXT, script: S3.SCRIPT, scriptscript: S3.SCRIPTSCRIPT };
+          mt({ type: "styling", names: ["\\displaystyle", "\\textstyle", "\\scriptstyle", "\\scriptscriptstyle"], props: { numArgs: 0, allowedInText: true, primitive: true }, handler(e2, t2) {
+            let { breakOnTokenText: r5, funcName: n2, parser: o2 } = e2;
+            const s2 = o2.parseExpression(true, r5), i2 = n2.slice(1, n2.length - 5);
+            if (!(i2 in Ln)) throw new Error("Unknown style: " + i2);
+            return { type: "styling", mode: o2.mode, style: i2, body: s2 };
+          }, htmlBuilder(e2, t2) {
+            const r5 = Ln[e2.style];
+            let n2 = t2.havingStyle(r5);
+            return e2.resetFont && (n2 = n2.withFont("")), On(e2.body, n2, t2);
+          }, mathmlBuilder(e2, t2) {
+            const r5 = Ln[e2.style];
+            let n2 = t2.havingStyle(r5);
+            e2.resetFont && (n2 = n2.withFont(""));
+            const o2 = Pt(e2.body, n2), s2 = new Ct("mstyle", o2), i2 = { display: ["0", "true"], text: ["0", "false"], script: ["1", "false"], scriptscript: ["2", "false"] }[e2.style];
+            return s2.setAttribute("scriptlevel", i2[0]), s2.setAttribute("displaystyle", i2[1]), s2;
+          } });
+          ut({ type: "supsub", htmlBuilder(e2, t2) {
+            const r5 = function(e3, t3) {
+              const r6 = e3.base;
+              if (r6) return "op" === r6.type ? r6.limits && (t3.style.size === S3.DISPLAY.size || r6.alwaysHandleSupSub) ? In : null : "operatorname" === r6.type ? r6.alwaysHandleSupSub && (t3.style.size === S3.DISPLAY.size || r6.limits) ? Nn : null : "accent" === r6.type ? m(r6.base) ? ar : null : "horizBrace" === r6.type && !e3.sub === r6.isOver ? An : null;
+              return null;
+            }(e2, t2);
+            if (r5) return r5(e2, t2);
+            const { base: n2, sup: o2, sub: s2 } = e2, i2 = Mt(n2, t2);
+            let l2, a2;
+            const c2 = t2.fontMetrics();
+            let h3 = 0, u2 = 0;
+            const p2 = n2 && m(n2);
+            if (o2) {
+              const e3 = t2.havingStyle(t2.style.sup());
+              l2 = Mt(o2, e3, t2), p2 || (h3 = i2.height - e3.fontMetrics().supDrop * e3.sizeMultiplier / t2.sizeMultiplier);
+            }
+            if (s2) {
+              const e3 = t2.havingStyle(t2.style.sub());
+              a2 = Mt(s2, e3, t2), p2 || (u2 = i2.depth + e3.fontMetrics().subDrop * e3.sizeMultiplier / t2.sizeMultiplier);
+            }
+            let d2;
+            d2 = t2.style === S3.DISPLAY ? c2.sup1 : t2.style.cramped ? c2.sup3 : c2.sup2;
+            const g3 = t2.sizeMultiplier, f3 = O(0.5 / c2.ptPerEm / g3);
+            let b2, y2 = null;
+            if (a2) {
+              const t3 = e2.base && "op" === e2.base.type && e2.base.name && ("\\oiint" === e2.base.name || "\\oiiint" === e2.base.name);
+              var x2;
+              if (i2 instanceof W || t3) y2 = O(-(null != (x2 = i2.italic) ? x2 : 0));
+            }
+            if (l2 && a2) {
+              h3 = Math.max(h3, d2, l2.depth + 0.25 * c2.xHeight), u2 = Math.max(u2, c2.sub2);
+              const e3 = 4 * c2.defaultRuleThickness;
+              if (h3 - l2.depth - (a2.height - u2) < e3) {
+                u2 = e3 - (h3 - l2.depth) + a2.height;
+                const t3 = 0.8 * c2.xHeight - (h3 - l2.depth);
+                t3 > 0 && (h3 += t3, u2 -= t3);
+              }
+              b2 = Ke({ positionType: "individualShift", children: [{ type: "elem", elem: a2, shift: u2, marginRight: f3, marginLeft: y2 }, { type: "elem", elem: l2, shift: -h3, marginRight: f3 }] });
+            } else if (a2) {
+              u2 = Math.max(u2, c2.sub1, a2.height - 0.8 * c2.xHeight);
+              b2 = Ke({ positionType: "shift", positionData: u2, children: [{ type: "elem", elem: a2, marginLeft: y2, marginRight: f3 }] });
+            } else {
+              if (!l2) throw new Error("supsub must have either sup or sub.");
+              h3 = Math.max(h3, d2, l2.depth + 0.25 * c2.xHeight), b2 = Ke({ positionType: "shift", positionData: -h3, children: [{ type: "elem", elem: l2, marginRight: f3 }] });
+            }
+            const w2 = zt(i2, "right") || "mord";
+            return je([w2], [i2, je(["msupsub"], [b2])], t2);
+          }, mathmlBuilder(e2, t2) {
+            let r5, n2, o2 = false;
+            e2.base && "horizBrace" === e2.base.type && (n2 = !!e2.sup, n2 === e2.base.isOver && (o2 = true, r5 = e2.base.isOver)), !e2.base || "op" !== e2.base.type && "operatorname" !== e2.base.type || (e2.base.parentIsSupSub = true);
+            const s2 = [Vt(e2.base, t2)];
+            let i2;
+            if (e2.sub && s2.push(Vt(e2.sub, t2)), e2.sup && s2.push(Vt(e2.sup, t2)), o2) i2 = r5 ? "mover" : "munder";
+            else if (e2.sub) if (e2.sup) {
+              const r6 = e2.base;
+              i2 = r6 && "op" === r6.type && r6.limits && t2.style === S3.DISPLAY || r6 && "operatorname" === r6.type && r6.alwaysHandleSupSub && (t2.style === S3.DISPLAY || r6.limits) ? "munderover" : "msubsup";
+            } else {
+              const r6 = e2.base;
+              i2 = r6 && "op" === r6.type && r6.limits && (t2.style === S3.DISPLAY || r6.alwaysHandleSupSub) || r6 && "operatorname" === r6.type && r6.alwaysHandleSupSub && (r6.limits || t2.style === S3.DISPLAY) ? "munder" : "msub";
+            }
+            else {
+              const r6 = e2.base;
+              i2 = r6 && "op" === r6.type && r6.limits && (t2.style === S3.DISPLAY || r6.alwaysHandleSupSub) || r6 && "operatorname" === r6.type && r6.alwaysHandleSupSub && (r6.limits || t2.style === S3.DISPLAY) ? "mover" : "msup";
+            }
+            return new Ct(i2, s2);
+          } }), ut({ type: "atom", htmlBuilder(e2, t2) {
+            return Ve(e2.text, e2.mode, t2, ["m" + e2.family]);
+          }, mathmlBuilder(e2, t2) {
+            const r5 = new Ct("mo", [Ht(e2.text, e2.mode)]);
+            if ("bin" === e2.family) {
+              const n2 = Dt(e2, t2);
+              "bold-italic" === n2 && r5.setAttribute("mathvariant", n2);
+            } else "punct" === e2.family ? r5.setAttribute("separator", "true") : "open" !== e2.family && "close" !== e2.family || r5.setAttribute("stretchy", "false");
+            return r5;
+          } });
+          const Pn = { mi: "italic", mn: "normal", mtext: "normal" };
+          ut({ type: "mathord", htmlBuilder(e2, t2) {
+            return Ge(e2, t2, "mathord");
+          }, mathmlBuilder(e2, t2) {
+            const r5 = new Ct("mi", [Ht(e2.text, e2.mode, t2)]), n2 = Dt(e2, t2) || "italic";
+            return n2 !== Pn[r5.type] && r5.setAttribute("mathvariant", n2), r5;
+          } }), ut({ type: "textord", htmlBuilder(e2, t2) {
+            return Ge(e2, t2, "textord");
+          }, mathmlBuilder(e2, t2) {
+            const r5 = Ht(e2.text, e2.mode, t2), n2 = Dt(e2, t2) || "normal";
+            let o2;
+            return o2 = "text" === e2.mode ? new Ct("mtext", [r5]) : /[0-9]/.test(e2.text) ? new Ct("mn", [r5]) : "\\prime" === e2.text ? new Ct("mo", [r5]) : new Ct("mi", [r5]), n2 !== Pn[o2.type] && o2.setAttribute("mathvariant", n2), o2;
+          } });
+          const Fn = { "\\nobreak": "nobreak", "\\allowbreak": "allowbreak" }, Vn = { " ": {}, "\\ ": {}, "~": { className: "nobreak" }, "\\space": {}, "\\nobreakspace": { className: "nobreak" } };
+          ut({ type: "spacing", htmlBuilder(e2, t2) {
+            if (Vn.hasOwnProperty(e2.text)) {
+              const r5 = Vn[e2.text].className || "";
+              if ("text" === e2.mode) {
+                const n2 = Ge(e2, t2, "textord");
+                return n2.classes.push(r5), n2;
+              }
+              return je(["mspace", r5], [Ve(e2.text, e2.mode, t2)], t2);
+            }
+            if (Fn.hasOwnProperty(e2.text)) return je(["mspace", Fn[e2.text]], [], t2);
+            throw new n('Unknown type of space "' + e2.text + '"');
+          }, mathmlBuilder(e2, t2) {
+            let r5;
+            if (!Vn.hasOwnProperty(e2.text)) {
+              if (Fn.hasOwnProperty(e2.text)) return new Ct("mspace");
+              throw new n('Unknown type of space "' + e2.text + '"');
+            }
+            return r5 = new Ct("mtext", [new qt(" ")]), r5;
+          } });
+          const Gn = () => {
+            const e2 = new Ct("mtd", []);
+            return e2.setAttribute("width", "50%"), e2;
+          };
+          ut({ type: "tag", mathmlBuilder(e2, t2) {
+            const r5 = new Ct("mtable", [new Ct("mtr", [Gn(), new Ct("mtd", [Ft(e2.body, t2)]), Gn(), new Ct("mtd", [Ft(e2.tag, t2)])])]);
+            return r5.setAttribute("width", "100%"), r5;
+          } });
+          const Un = { "\\text": void 0, "\\textrm": "textrm", "\\textsf": "textsf", "\\texttt": "texttt", "\\textnormal": "textrm" }, Xn = { "\\textbf": "textbf", "\\textmd": "textmd" }, Yn = { "\\textit": "textit", "\\textup": "textup" }, jn = (e2, t2) => {
+            const r5 = e2.font;
+            return r5 ? Un[r5] ? t2.withTextFontFamily(Un[r5]) : Xn[r5] ? t2.withTextFontWeight(Xn[r5]) : "\\emph" === r5 ? "textit" === t2.fontShape ? t2.withTextFontShape("textup") : t2.withTextFontShape("textit") : t2.withTextFontShape(Yn[r5]) : t2;
+          };
+          mt({ type: "text", names: ["\\text", "\\textrm", "\\textsf", "\\texttt", "\\textnormal", "\\textbf", "\\textmd", "\\textit", "\\textup", "\\emph"], props: { numArgs: 1, argTypes: ["text"], allowedInArgument: true, allowedInText: true }, handler(e2, t2) {
+            let { parser: r5, funcName: n2 } = e2;
+            const o2 = t2[0];
+            return { type: "text", mode: r5.mode, body: dt(o2), font: n2 };
+          }, htmlBuilder(e2, t2) {
+            const r5 = jn(e2, t2), n2 = xt(e2.body, r5, true);
+            return je(["mord", "text"], n2, r5);
+          }, mathmlBuilder(e2, t2) {
+            const r5 = jn(e2, t2);
+            return Ft(e2.body, r5);
+          } }), mt({ type: "underline", names: ["\\underline"], props: { numArgs: 1, allowedInText: true }, handler(e2, t2) {
+            let { parser: r5 } = e2;
+            return { type: "underline", mode: r5.mode, body: t2[0] };
+          }, htmlBuilder(e2, t2) {
+            const r5 = Mt(e2.body, t2), n2 = _e("underline-line", t2), o2 = t2.fontMetrics().defaultRuleThickness, s2 = Ke({ positionType: "top", positionData: r5.height, children: [{ type: "kern", size: o2 }, { type: "elem", elem: n2 }, { type: "kern", size: 3 * o2 }, { type: "elem", elem: r5 }] });
+            return je(["mord", "underline"], [s2], t2);
+          }, mathmlBuilder(e2, t2) {
+            const r5 = new Ct("mo", [new qt("‾")]);
+            r5.setAttribute("stretchy", "true");
+            const n2 = new Ct("munder", [Vt(e2.body, t2), r5]);
+            return n2.setAttribute("accentunder", "true"), n2;
+          } }), mt({ type: "vcenter", names: ["\\vcenter"], props: { numArgs: 1, argTypes: ["original"], allowedInText: false }, handler(e2, t2) {
+            let { parser: r5 } = e2;
+            return { type: "vcenter", mode: r5.mode, body: t2[0] };
+          }, htmlBuilder(e2, t2) {
+            const r5 = Mt(e2.body, t2), n2 = t2.fontMetrics().axisHeight, o2 = 0.5 * (r5.height - n2 - (r5.depth + n2));
+            return Ke({ positionType: "shift", positionData: o2, children: [{ type: "elem", elem: r5 }] });
+          }, mathmlBuilder(e2, t2) {
+            const r5 = new Ct("mpadded", [Vt(e2.body, t2)], ["vcenter"]);
+            return new Ct("mrow", [r5]);
+          } }), mt({ type: "verb", names: ["\\verb"], props: { numArgs: 0, allowedInText: true }, handler(e2, t2, r5) {
+            throw new n("\\verb ended by end of line instead of matching delimiter");
+          }, htmlBuilder(e2, t2) {
+            const r5 = Wn(e2), n2 = [], o2 = t2.havingStyle(t2.style.text());
+            for (let t3 = 0; t3 < r5.length; t3++) {
+              let s2 = r5[t3];
+              "~" === s2 && (s2 = "\\textasciitilde"), n2.push(Fe(s2, "Typewriter-Regular", e2.mode, o2, ["mord", "texttt"]));
+            }
+            return je(["mord", "text"].concat(o2.sizingClasses(t2)), Xe(n2), o2);
+          }, mathmlBuilder(e2, t2) {
+            const r5 = new qt(Wn(e2)), n2 = new Ct("mtext", [r5]);
+            return n2.setAttribute("mathvariant", "monospace"), n2;
+          } });
+          const Wn = (e2) => e2.body.replace(/ /g, e2.star ? "␣" : " ");
+          var _n = at;
+          const $n = "[ \r\n	]", Zn = "(\\\\[a-zA-Z@]+)" + $n + "*", Kn = "[̀-ͯ]", Jn = new RegExp(Kn + "+$"), Qn = "(" + $n + "+)|\\\\(\n|[ \r	]+\n?)[ \r	]*|([!-\\[\\]-‧‪-퟿豈-￿]" + Kn + "*|[\uD800-\uDBFF][\uDC00-\uDFFF]" + Kn + "*|\\\\verb\\*([^]).*?\\4|\\\\verb([^*a-zA-Z]).*?\\5|" + Zn + "|\\\\[^\uD800-\uDFFF])";
+          class eo {
+            constructor(e2, t2) {
+              this.input = void 0, this.settings = void 0, this.tokenRegex = void 0, this.catcodes = void 0, this.input = e2, this.settings = t2, this.tokenRegex = new RegExp(Qn, "g"), this.catcodes = { "%": 14, "~": 13 };
+            }
+            setCatcode(e2, t2) {
+              this.catcodes[e2] = t2;
+            }
+            lex() {
+              const e2 = this.input, t2 = this.tokenRegex.lastIndex;
+              if (t2 === e2.length) return new an("EOF", new ln(this, t2, t2));
+              const r5 = this.tokenRegex.exec(e2);
+              if (null === r5 || r5.index !== t2) throw new n("Unexpected character: '" + e2[t2] + "'", new an(e2[t2], new ln(this, t2, t2 + 1)));
+              const o2 = r5[6] || r5[3] || (r5[2] ? "\\ " : " ");
+              if (14 === this.catcodes[o2]) {
+                const t3 = e2.indexOf("\n", this.tokenRegex.lastIndex);
+                return -1 === t3 ? (this.tokenRegex.lastIndex = e2.length, this.settings.reportNonstrict("commentAtEnd", "% comment has no terminating newline; LaTeX would fail because of commenting the end of math mode (e.g. $)")) : this.tokenRegex.lastIndex = t3 + 1, this.lex();
+              }
+              return new an(o2, new ln(this, t2, this.tokenRegex.lastIndex));
+            }
+          }
+          class to {
+            constructor(e2, t2) {
+              void 0 === e2 && (e2 = {}), void 0 === t2 && (t2 = {}), this.current = void 0, this.builtins = void 0, this.undefStack = void 0, this.current = t2, this.builtins = e2, this.undefStack = [];
+            }
+            beginGroup() {
+              this.undefStack.push({});
+            }
+            endGroup() {
+              if (0 === this.undefStack.length) throw new n("Unbalanced namespace destruction: attempt to pop global namespace; please report this as a bug");
+              const e2 = this.undefStack.pop();
+              for (const t2 in e2) e2.hasOwnProperty(t2) && (null == e2[t2] ? delete this.current[t2] : this.current[t2] = e2[t2]);
+            }
+            endGroups() {
+              for (; this.undefStack.length > 0; ) this.endGroup();
+            }
+            has(e2) {
+              return this.current.hasOwnProperty(e2) || this.builtins.hasOwnProperty(e2);
+            }
+            get(e2) {
+              return this.current.hasOwnProperty(e2) ? this.current[e2] : this.builtins[e2];
+            }
+            set(e2, t2, r5) {
+              if (void 0 === r5 && (r5 = false), r5) {
+                for (let t3 = 0; t3 < this.undefStack.length; t3++) delete this.undefStack[t3][e2];
+                this.undefStack.length > 0 && (this.undefStack[this.undefStack.length - 1][e2] = t2);
+              } else {
+                const t3 = this.undefStack[this.undefStack.length - 1];
+                t3 && !t3.hasOwnProperty(e2) && (t3[e2] = this.current[e2]);
+              }
+              null == t2 ? delete this.current[e2] : this.current[e2] = t2;
+            }
+          }
+          var ro = on;
+          sn("\\noexpand", function(e2) {
+            const t2 = e2.popToken();
+            return e2.isExpandable(t2.text) && (t2.noexpand = true, t2.treatAsRelax = true), { tokens: [t2], numArgs: 0 };
+          }), sn("\\expandafter", function(e2) {
+            const t2 = e2.popToken();
+            return e2.expandOnce(true), { tokens: [t2], numArgs: 0 };
+          }), sn("\\@firstoftwo", function(e2) {
+            return { tokens: e2.consumeArgs(2)[0], numArgs: 0 };
+          }), sn("\\@secondoftwo", function(e2) {
+            return { tokens: e2.consumeArgs(2)[1], numArgs: 0 };
+          }), sn("\\@ifnextchar", function(e2) {
+            const t2 = e2.consumeArgs(3);
+            e2.consumeSpaces();
+            const r5 = e2.future();
+            return 1 === t2[0].length && t2[0][0].text === r5.text ? { tokens: t2[1], numArgs: 0 } : { tokens: t2[2], numArgs: 0 };
+          }), sn("\\@ifstar", "\\@ifnextchar *{\\@firstoftwo{#1}}"), sn("\\TextOrMath", function(e2) {
+            const t2 = e2.consumeArgs(2);
+            return "text" === e2.mode ? { tokens: t2[0], numArgs: 0 } : { tokens: t2[1], numArgs: 0 };
+          });
+          const no = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9, a: 10, A: 10, b: 11, B: 11, c: 12, C: 12, d: 13, D: 13, e: 14, E: 14, f: 15, F: 15 };
+          sn("\\char", function(e2) {
+            let t2, r5 = e2.popToken(), o2 = 0;
+            if ("'" === r5.text) t2 = 8, r5 = e2.popToken();
+            else if ('"' === r5.text) t2 = 16, r5 = e2.popToken();
+            else if ("`" === r5.text) if (r5 = e2.popToken(), "\\" === r5.text[0]) o2 = r5.text.charCodeAt(1);
+            else {
+              if ("EOF" === r5.text) throw new n("\\char` missing argument");
+              o2 = r5.text.charCodeAt(0);
+            }
+            else t2 = 10;
+            if (t2) {
+              if (o2 = no[r5.text], null == o2 || o2 >= t2) throw new n("Invalid base-" + t2 + " digit " + r5.text);
+              let s2;
+              for (; null != (s2 = no[e2.future().text]) && s2 < t2; ) o2 *= t2, o2 += s2, e2.popToken();
+            }
+            return "\\@char{" + o2 + "}";
+          });
+          const oo = (e2, t2, r5, o2) => {
+            let s2 = e2.consumeArg().tokens;
+            if (1 !== s2.length) throw new n("\\newcommand's first argument must be a macro name");
+            const i2 = s2[0].text, l2 = e2.isDefined(i2);
+            if (l2 && !t2) throw new n("\\newcommand{" + i2 + "} attempting to redefine " + i2 + "; use \\renewcommand");
+            if (!l2 && !r5) throw new n("\\renewcommand{" + i2 + "} when command " + i2 + " does not yet exist; use \\newcommand");
+            let a2 = 0;
+            if (s2 = e2.consumeArg().tokens, 1 === s2.length && "[" === s2[0].text) {
+              let t3 = "", r6 = e2.expandNextToken();
+              for (; "]" !== r6.text && "EOF" !== r6.text; ) t3 += r6.text, r6 = e2.expandNextToken();
+              if (!t3.match(/^\s*[0-9]+\s*$/)) throw new n("Invalid number of arguments: " + t3);
+              a2 = parseInt(t3), s2 = e2.consumeArg().tokens;
+            }
+            return l2 && o2 || e2.macros.set(i2, { tokens: s2, numArgs: a2 }), "";
+          };
+          sn("\\newcommand", (e2) => oo(e2, false, true, false)), sn("\\renewcommand", (e2) => oo(e2, true, false, false)), sn("\\providecommand", (e2) => oo(e2, true, true, true)), sn("\\message", (e2) => {
+            const t2 = e2.consumeArgs(1)[0];
+            return console.log(t2.reverse().map((e3) => e3.text).join("")), "";
+          }), sn("\\errmessage", (e2) => {
+            const t2 = e2.consumeArgs(1)[0];
+            return console.error(t2.reverse().map((e3) => e3.text).join("")), "";
+          }), sn("\\show", (e2) => {
+            const t2 = e2.popToken(), r5 = t2.text;
+            return console.log(t2, e2.macros.get(r5), _n[r5], ne.math[r5], ne.text[r5]), "";
+          }), sn("\\bgroup", "{"), sn("\\egroup", "}"), sn("~", "\\nobreakspace"), sn("\\lq", "`"), sn("\\rq", "'"), sn("\\aa", "\\r a"), sn("\\AA", "\\r A"), sn("\\textcopyright", "\\html@mathml{\\textcircled{c}}{\\char`©}"), sn("\\copyright", "\\TextOrMath{\\textcopyright}{\\text{\\textcopyright}}"), sn("\\textregistered", "\\html@mathml{\\textcircled{\\scriptsize R}}{\\char`®}"), sn("ℬ", "\\mathscr{B}"), sn("ℰ", "\\mathscr{E}"), sn("ℱ", "\\mathscr{F}"), sn("ℋ", "\\mathscr{H}"), sn("ℐ", "\\mathscr{I}"), sn("ℒ", "\\mathscr{L}"), sn("ℳ", "\\mathscr{M}"), sn("ℛ", "\\mathscr{R}"), sn("ℭ", "\\mathfrak{C}"), sn("ℌ", "\\mathfrak{H}"), sn("ℨ", "\\mathfrak{Z}"), sn("\\Bbbk", "\\Bbb{k}"), sn("\\llap", "\\mathllap{\\textrm{#1}}"), sn("\\rlap", "\\mathrlap{\\textrm{#1}}"), sn("\\clap", "\\mathclap{\\textrm{#1}}"), sn("\\mathstrut", "\\vphantom{(}"), sn("\\underbar", "\\underline{\\text{#1}}"), sn("\\not", '\\html@mathml{\\mathrel{\\mathrlap\\@not}\\nobreak}{\\char"338}'), sn("\\neq", "\\html@mathml{\\mathrel{\\not=}}{\\mathrel{\\char`≠}}"), sn("\\ne", "\\neq"), sn("≠", "\\neq"), sn("\\notin", "\\html@mathml{\\mathrel{{\\in}\\mathllap{/\\mskip1mu}}}{\\mathrel{\\char`∉}}"), sn("∉", "\\notin"), sn("≘", "\\html@mathml{\\mathrel{=\\kern{-1em}\\raisebox{0.4em}{$\\scriptsize\\frown$}}}{\\mathrel{\\char`≘}}"), sn("≙", "\\html@mathml{\\stackrel{\\tiny\\wedge}{=}}{\\mathrel{\\char`≘}}"), sn("≚", "\\html@mathml{\\stackrel{\\tiny\\vee}{=}}{\\mathrel{\\char`≚}}"), sn("≛", "\\html@mathml{\\stackrel{\\scriptsize\\star}{=}}{\\mathrel{\\char`≛}}"), sn("≝", "\\html@mathml{\\stackrel{\\tiny\\mathrm{def}}{=}}{\\mathrel{\\char`≝}}"), sn("≞", "\\html@mathml{\\stackrel{\\tiny\\mathrm{m}}{=}}{\\mathrel{\\char`≞}}"), sn("≟", "\\html@mathml{\\stackrel{\\tiny?}{=}}{\\mathrel{\\char`≟}}"), sn("⟂", "\\perp"), sn("‼", "\\mathclose{!\\mkern-0.8mu!}"), sn("∌", "\\notni"), sn("⌜", "\\ulcorner"), sn("⌝", "\\urcorner"), sn("⌞", "\\llcorner"), sn("⌟", "\\lrcorner"), sn("©", "\\copyright"), sn("®", "\\textregistered"), sn("\\ulcorner", '\\html@mathml{\\@ulcorner}{\\mathop{\\char"231c}}'), sn("\\urcorner", '\\html@mathml{\\@urcorner}{\\mathop{\\char"231d}}'), sn("\\llcorner", '\\html@mathml{\\@llcorner}{\\mathop{\\char"231e}}'), sn("\\lrcorner", '\\html@mathml{\\@lrcorner}{\\mathop{\\char"231f}}'), sn("\\vdots", "{\\varvdots\\rule{0pt}{15pt}}"), sn("⋮", "\\vdots"), sn("\\varGamma", "\\mathit{\\Gamma}"), sn("\\varDelta", "\\mathit{\\Delta}"), sn("\\varTheta", "\\mathit{\\Theta}"), sn("\\varLambda", "\\mathit{\\Lambda}"), sn("\\varXi", "\\mathit{\\Xi}"), sn("\\varPi", "\\mathit{\\Pi}"), sn("\\varSigma", "\\mathit{\\Sigma}"), sn("\\varUpsilon", "\\mathit{\\Upsilon}"), sn("\\varPhi", "\\mathit{\\Phi}"), sn("\\varPsi", "\\mathit{\\Psi}"), sn("\\varOmega", "\\mathit{\\Omega}"), sn("\\substack", "\\begin{subarray}{c}#1\\end{subarray}"), sn("\\colon", "\\nobreak\\mskip2mu\\mathpunct{}\\mathchoice{\\mkern-3mu}{\\mkern-3mu}{}{}{:}\\mskip6mu\\relax"), sn("\\boxed", "\\fbox{$\\displaystyle{#1}$}"), sn("\\iff", "\\DOTSB\\;\\Longleftrightarrow\\;"), sn("\\implies", "\\DOTSB\\;\\Longrightarrow\\;"), sn("\\impliedby", "\\DOTSB\\;\\Longleftarrow\\;"), sn("\\dddot", "{\\overset{\\raisebox{-0.1ex}{\\normalsize ...}}{#1}}"), sn("\\ddddot", "{\\overset{\\raisebox{-0.1ex}{\\normalsize ....}}{#1}}");
+          const so = { ",": "\\dotsc", "\\not": "\\dotsb", "+": "\\dotsb", "=": "\\dotsb", "<": "\\dotsb", ">": "\\dotsb", "-": "\\dotsb", "*": "\\dotsb", ":": "\\dotsb", "\\DOTSB": "\\dotsb", "\\coprod": "\\dotsb", "\\bigvee": "\\dotsb", "\\bigwedge": "\\dotsb", "\\biguplus": "\\dotsb", "\\bigcap": "\\dotsb", "\\bigcup": "\\dotsb", "\\prod": "\\dotsb", "\\sum": "\\dotsb", "\\bigotimes": "\\dotsb", "\\bigoplus": "\\dotsb", "\\bigodot": "\\dotsb", "\\bigsqcup": "\\dotsb", "\\And": "\\dotsb", "\\longrightarrow": "\\dotsb", "\\Longrightarrow": "\\dotsb", "\\longleftarrow": "\\dotsb", "\\Longleftarrow": "\\dotsb", "\\longleftrightarrow": "\\dotsb", "\\Longleftrightarrow": "\\dotsb", "\\mapsto": "\\dotsb", "\\longmapsto": "\\dotsb", "\\hookrightarrow": "\\dotsb", "\\doteq": "\\dotsb", "\\mathbin": "\\dotsb", "\\mathrel": "\\dotsb", "\\relbar": "\\dotsb", "\\Relbar": "\\dotsb", "\\xrightarrow": "\\dotsb", "\\xleftarrow": "\\dotsb", "\\DOTSI": "\\dotsi", "\\int": "\\dotsi", "\\oint": "\\dotsi", "\\iint": "\\dotsi", "\\iiint": "\\dotsi", "\\iiiint": "\\dotsi", "\\idotsint": "\\dotsi", "\\DOTSX": "\\dotsx" }, io = /* @__PURE__ */ new Set(["bin", "rel"]);
+          sn("\\dots", function(e2) {
+            let t2 = "\\dotso";
+            const r5 = e2.expandAfterFuture().text;
+            return r5 in so ? t2 = so[r5] : ("\\not" === r5.slice(0, 4) || r5 in ne.math && io.has(ne.math[r5].group)) && (t2 = "\\dotsb"), t2;
+          });
+          const lo = { ")": true, "]": true, "\\rbrack": true, "\\}": true, "\\rbrace": true, "\\rangle": true, "\\rceil": true, "\\rfloor": true, "\\rgroup": true, "\\rmoustache": true, "\\right": true, "\\bigr": true, "\\biggr": true, "\\Bigr": true, "\\Biggr": true, $: true, ";": true, ".": true, ",": true };
+          sn("\\dotso", function(e2) {
+            return e2.future().text in lo ? "\\ldots\\," : "\\ldots";
+          }), sn("\\dotsc", function(e2) {
+            const t2 = e2.future().text;
+            return t2 in lo && "," !== t2 ? "\\ldots\\," : "\\ldots";
+          }), sn("\\cdots", function(e2) {
+            return e2.future().text in lo ? "\\@cdots\\," : "\\@cdots";
+          }), sn("\\dotsb", "\\cdots"), sn("\\dotsm", "\\cdots"), sn("\\dotsi", "\\!\\cdots"), sn("\\dotsx", "\\ldots\\,"), sn("\\DOTSI", "\\relax"), sn("\\DOTSB", "\\relax"), sn("\\DOTSX", "\\relax"), sn("\\tmspace", "\\TextOrMath{\\kern#1#3}{\\mskip#1#2}\\relax"), sn("\\,", "\\tmspace+{3mu}{.1667em}"), sn("\\thinspace", "\\,"), sn("\\>", "\\mskip{4mu}"), sn("\\:", "\\tmspace+{4mu}{.2222em}"), sn("\\medspace", "\\:"), sn("\\;", "\\tmspace+{5mu}{.2777em}"), sn("\\thickspace", "\\;"), sn("\\!", "\\tmspace-{3mu}{.1667em}"), sn("\\negthinspace", "\\!"), sn("\\negmedspace", "\\tmspace-{4mu}{.2222em}"), sn("\\negthickspace", "\\tmspace-{5mu}{.277em}"), sn("\\enspace", "\\kern.5em "), sn("\\enskip", "\\hskip.5em\\relax"), sn("\\quad", "\\hskip1em\\relax"), sn("\\qquad", "\\hskip2em\\relax"), sn("\\tag", "\\@ifstar\\tag@literal\\tag@paren"), sn("\\tag@paren", "\\tag@literal{({#1})}"), sn("\\tag@literal", (e2) => {
+            if (e2.macros.get("\\df@tag")) throw new n("Multiple \\tag");
+            return "\\gdef\\df@tag{\\text{#1}}";
+          }), sn("\\bmod", "\\mathchoice{\\mskip1mu}{\\mskip1mu}{\\mskip5mu}{\\mskip5mu}\\mathbin{\\rm mod}\\mathchoice{\\mskip1mu}{\\mskip1mu}{\\mskip5mu}{\\mskip5mu}"), sn("\\pod", "\\allowbreak\\mathchoice{\\mkern18mu}{\\mkern8mu}{\\mkern8mu}{\\mkern8mu}(#1)"), sn("\\pmod", "\\pod{{\\rm mod}\\mkern6mu#1}"), sn("\\mod", "\\allowbreak\\mathchoice{\\mkern18mu}{\\mkern12mu}{\\mkern12mu}{\\mkern12mu}{\\rm mod}\\,\\,#1"), sn("\\newline", "\\\\\\relax"), sn("\\TeX", "\\textrm{\\html@mathml{T\\kern-.1667em\\raisebox{-.5ex}{E}\\kern-.125emX}{TeX}}");
+          const ao = O(K["Main-Regular"]["T".charCodeAt(0)][1] - 0.7 * K["Main-Regular"]["A".charCodeAt(0)][1]);
+          sn("\\LaTeX", "\\textrm{\\html@mathml{L\\kern-.36em\\raisebox{" + ao + "}{\\scriptstyle A}\\kern-.15em\\TeX}{LaTeX}}"), sn("\\KaTeX", "\\textrm{\\html@mathml{K\\kern-.17em\\raisebox{" + ao + "}{\\scriptstyle A}\\kern-.15em\\TeX}{KaTeX}}"), sn("\\hspace", "\\@ifstar\\@hspacer\\@hspace"), sn("\\@hspace", "\\hskip #1\\relax"), sn("\\@hspacer", "\\rule{0pt}{0pt}\\hskip #1\\relax"), sn("\\ordinarycolon", ":"), sn("\\vcentcolon", "\\mathrel{\\mathop\\ordinarycolon}"), sn("\\dblcolon", '\\html@mathml{\\mathrel{\\vcentcolon\\mathrel{\\mkern-.9mu}\\vcentcolon}}{\\mathop{\\char"2237}}'), sn("\\coloneqq", '\\html@mathml{\\mathrel{\\vcentcolon\\mathrel{\\mkern-1.2mu}=}}{\\mathop{\\char"2254}}'), sn("\\Coloneqq", '\\html@mathml{\\mathrel{\\dblcolon\\mathrel{\\mkern-1.2mu}=}}{\\mathop{\\char"2237\\char"3d}}'), sn("\\coloneq", '\\html@mathml{\\mathrel{\\vcentcolon\\mathrel{\\mkern-1.2mu}\\mathrel{-}}}{\\mathop{\\char"3a\\char"2212}}'), sn("\\Coloneq", '\\html@mathml{\\mathrel{\\dblcolon\\mathrel{\\mkern-1.2mu}\\mathrel{-}}}{\\mathop{\\char"2237\\char"2212}}'), sn("\\eqqcolon", '\\html@mathml{\\mathrel{=\\mathrel{\\mkern-1.2mu}\\vcentcolon}}{\\mathop{\\char"2255}}'), sn("\\Eqqcolon", '\\html@mathml{\\mathrel{=\\mathrel{\\mkern-1.2mu}\\dblcolon}}{\\mathop{\\char"3d\\char"2237}}'), sn("\\eqcolon", '\\html@mathml{\\mathrel{\\mathrel{-}\\mathrel{\\mkern-1.2mu}\\vcentcolon}}{\\mathop{\\char"2239}}'), sn("\\Eqcolon", '\\html@mathml{\\mathrel{\\mathrel{-}\\mathrel{\\mkern-1.2mu}\\dblcolon}}{\\mathop{\\char"2212\\char"2237}}'), sn("\\colonapprox", '\\html@mathml{\\mathrel{\\vcentcolon\\mathrel{\\mkern-1.2mu}\\approx}}{\\mathop{\\char"3a\\char"2248}}'), sn("\\Colonapprox", '\\html@mathml{\\mathrel{\\dblcolon\\mathrel{\\mkern-1.2mu}\\approx}}{\\mathop{\\char"2237\\char"2248}}'), sn("\\colonsim", '\\html@mathml{\\mathrel{\\vcentcolon\\mathrel{\\mkern-1.2mu}\\sim}}{\\mathop{\\char"3a\\char"223c}}'), sn("\\Colonsim", '\\html@mathml{\\mathrel{\\dblcolon\\mathrel{\\mkern-1.2mu}\\sim}}{\\mathop{\\char"2237\\char"223c}}'), sn("∷", "\\dblcolon"), sn("∹", "\\eqcolon"), sn("≔", "\\coloneqq"), sn("≕", "\\eqqcolon"), sn("⩴", "\\Coloneqq"), sn("\\ratio", "\\vcentcolon"), sn("\\coloncolon", "\\dblcolon"), sn("\\colonequals", "\\coloneqq"), sn("\\coloncolonequals", "\\Coloneqq"), sn("\\equalscolon", "\\eqqcolon"), sn("\\equalscoloncolon", "\\Eqqcolon"), sn("\\colonminus", "\\coloneq"), sn("\\coloncolonminus", "\\Coloneq"), sn("\\minuscolon", "\\eqcolon"), sn("\\minuscoloncolon", "\\Eqcolon"), sn("\\coloncolonapprox", "\\Colonapprox"), sn("\\coloncolonsim", "\\Colonsim"), sn("\\simcolon", "\\mathrel{\\sim\\mathrel{\\mkern-1.2mu}\\vcentcolon}"), sn("\\simcoloncolon", "\\mathrel{\\sim\\mathrel{\\mkern-1.2mu}\\dblcolon}"), sn("\\approxcolon", "\\mathrel{\\approx\\mathrel{\\mkern-1.2mu}\\vcentcolon}"), sn("\\approxcoloncolon", "\\mathrel{\\approx\\mathrel{\\mkern-1.2mu}\\dblcolon}"), sn("\\notni", "\\html@mathml{\\not\\ni}{\\mathrel{\\char`∌}}"), sn("\\limsup", "\\DOTSB\\operatorname*{lim\\,sup}"), sn("\\liminf", "\\DOTSB\\operatorname*{lim\\,inf}"), sn("\\injlim", "\\DOTSB\\operatorname*{inj\\,lim}"), sn("\\projlim", "\\DOTSB\\operatorname*{proj\\,lim}"), sn("\\varlimsup", "\\DOTSB\\operatorname*{\\overline{lim}}"), sn("\\varliminf", "\\DOTSB\\operatorname*{\\underline{lim}}"), sn("\\varinjlim", "\\DOTSB\\operatorname*{\\underrightarrow{lim}}"), sn("\\varprojlim", "\\DOTSB\\operatorname*{\\underleftarrow{lim}}"), sn("\\gvertneqq", "\\html@mathml{\\@gvertneqq}{≩}"), sn("\\lvertneqq", "\\html@mathml{\\@lvertneqq}{≨}"), sn("\\ngeqq", "\\html@mathml{\\@ngeqq}{≱}"), sn("\\ngeqslant", "\\html@mathml{\\@ngeqslant}{≱}"), sn("\\nleqq", "\\html@mathml{\\@nleqq}{≰}"), sn("\\nleqslant", "\\html@mathml{\\@nleqslant}{≰}"), sn("\\nshortmid", "\\html@mathml{\\@nshortmid}{∤}"), sn("\\nshortparallel", "\\html@mathml{\\@nshortparallel}{∦}"), sn("\\nsubseteqq", "\\html@mathml{\\@nsubseteqq}{⊈}"), sn("\\nsupseteqq", "\\html@mathml{\\@nsupseteqq}{⊉}"), sn("\\varsubsetneq", "\\html@mathml{\\@varsubsetneq}{⊊}"), sn("\\varsubsetneqq", "\\html@mathml{\\@varsubsetneqq}{⫋}"), sn("\\varsupsetneq", "\\html@mathml{\\@varsupsetneq}{⊋}"), sn("\\varsupsetneqq", "\\html@mathml{\\@varsupsetneqq}{⫌}"), sn("\\imath", "\\html@mathml{\\@imath}{ı}"), sn("\\jmath", "\\html@mathml{\\@jmath}{ȷ}"), sn("\\llbracket", "\\html@mathml{\\mathopen{[\\mkern-3.2mu[}}{\\mathopen{\\char`⟦}}"), sn("\\rrbracket", "\\html@mathml{\\mathclose{]\\mkern-3.2mu]}}{\\mathclose{\\char`⟧}}"), sn("⟦", "\\llbracket"), sn("⟧", "\\rrbracket"), sn("\\lBrace", "\\html@mathml{\\mathopen{\\{\\mkern-3.2mu[}}{\\mathopen{\\char`⦃}}"), sn("\\rBrace", "\\html@mathml{\\mathclose{]\\mkern-3.2mu\\}}}{\\mathclose{\\char`⦄}}"), sn("⦃", "\\lBrace"), sn("⦄", "\\rBrace"), sn("\\minuso", "\\mathbin{\\html@mathml{{\\mathrlap{\\mathchoice{\\kern{0.145em}}{\\kern{0.145em}}{\\kern{0.1015em}}{\\kern{0.0725em}}\\circ}{-}}}{\\char`⦵}}"), sn("⦵", "\\minuso"), sn("\\darr", "\\downarrow"), sn("\\dArr", "\\Downarrow"), sn("\\Darr", "\\Downarrow"), sn("\\lang", "\\langle"), sn("\\rang", "\\rangle"), sn("\\uarr", "\\uparrow"), sn("\\uArr", "\\Uparrow"), sn("\\Uarr", "\\Uparrow"), sn("\\N", "\\mathbb{N}"), sn("\\R", "\\mathbb{R}"), sn("\\Z", "\\mathbb{Z}"), sn("\\alef", "\\aleph"), sn("\\alefsym", "\\aleph"), sn("\\Alpha", "\\mathrm{A}"), sn("\\Beta", "\\mathrm{B}"), sn("\\bull", "\\bullet"), sn("\\Chi", "\\mathrm{X}"), sn("\\clubs", "\\clubsuit"), sn("\\cnums", "\\mathbb{C}"), sn("\\Complex", "\\mathbb{C}"), sn("\\Dagger", "\\ddagger"), sn("\\diamonds", "\\diamondsuit"), sn("\\empty", "\\emptyset"), sn("\\Epsilon", "\\mathrm{E}"), sn("\\Eta", "\\mathrm{H}"), sn("\\exist", "\\exists"), sn("\\harr", "\\leftrightarrow"), sn("\\hArr", "\\Leftrightarrow"), sn("\\Harr", "\\Leftrightarrow"), sn("\\hearts", "\\heartsuit"), sn("\\image", "\\Im"), sn("\\infin", "\\infty"), sn("\\Iota", "\\mathrm{I}"), sn("\\isin", "\\in"), sn("\\Kappa", "\\mathrm{K}"), sn("\\larr", "\\leftarrow"), sn("\\lArr", "\\Leftarrow"), sn("\\Larr", "\\Leftarrow"), sn("\\lrarr", "\\leftrightarrow"), sn("\\lrArr", "\\Leftrightarrow"), sn("\\Lrarr", "\\Leftrightarrow"), sn("\\Mu", "\\mathrm{M}"), sn("\\natnums", "\\mathbb{N}"), sn("\\Nu", "\\mathrm{N}"), sn("\\Omicron", "\\mathrm{O}"), sn("\\plusmn", "\\pm"), sn("\\rarr", "\\rightarrow"), sn("\\rArr", "\\Rightarrow"), sn("\\Rarr", "\\Rightarrow"), sn("\\real", "\\Re"), sn("\\reals", "\\mathbb{R}"), sn("\\Reals", "\\mathbb{R}"), sn("\\Rho", "\\mathrm{P}"), sn("\\sdot", "\\cdot"), sn("\\sect", "\\S"), sn("\\spades", "\\spadesuit"), sn("\\sub", "\\subset"), sn("\\sube", "\\subseteq"), sn("\\supe", "\\supseteq"), sn("\\Tau", "\\mathrm{T}"), sn("\\thetasym", "\\vartheta"), sn("\\weierp", "\\wp"), sn("\\Zeta", "\\mathrm{Z}"), sn("\\argmin", "\\DOTSB\\operatorname*{arg\\,min}"), sn("\\argmax", "\\DOTSB\\operatorname*{arg\\,max}"), sn("\\plim", "\\DOTSB\\mathop{\\operatorname{plim}}\\limits"), sn("\\bra", "\\mathinner{\\langle{#1}|}"), sn("\\ket", "\\mathinner{|{#1}\\rangle}"), sn("\\braket", "\\mathinner{\\langle{#1}\\rangle}"), sn("\\Bra", "\\left\\langle#1\\right|"), sn("\\Ket", "\\left|#1\\right\\rangle");
+          const co = (e2) => (t2) => {
+            const r5 = t2.consumeArg().tokens, n2 = t2.consumeArg().tokens, o2 = t2.consumeArg().tokens, s2 = t2.consumeArg().tokens, i2 = t2.macros.get("|"), l2 = t2.macros.get("\\|");
+            t2.macros.beginGroup();
+            const a2 = (t3) => (r6) => {
+              e2 && (r6.macros.set("|", i2), o2.length && r6.macros.set("\\|", l2));
+              let s3 = t3;
+              if (!t3 && o2.length) {
+                "|" === r6.future().text && (r6.popToken(), s3 = true);
+              }
+              return { tokens: s3 ? o2 : n2, numArgs: 0 };
+            };
+            t2.macros.set("|", a2(false)), o2.length && t2.macros.set("\\|", a2(true));
+            const c2 = t2.consumeArg().tokens, h3 = t2.expandTokens([...s2, ...c2, ...r5]);
+            return t2.macros.endGroup(), { tokens: h3.reverse(), numArgs: 0 };
+          };
+          sn("\\bra@ket", co(false)), sn("\\bra@set", co(true)), sn("\\Braket", "\\bra@ket{\\left\\langle}{\\,\\middle\\vert\\,}{\\,\\middle\\vert\\,}{\\right\\rangle}"), sn("\\Set", "\\bra@set{\\left\\{\\:}{\\;\\middle\\vert\\;}{\\;\\middle\\Vert\\;}{\\:\\right\\}}"), sn("\\set", "\\bra@set{\\{\\,}{\\mid}{}{\\,\\}}"), sn("\\angln", "{\\angl n}"), sn("\\blue", "\\textcolor{##6495ed}{#1}"), sn("\\orange", "\\textcolor{##ffa500}{#1}"), sn("\\pink", "\\textcolor{##ff00af}{#1}"), sn("\\red", "\\textcolor{##df0030}{#1}"), sn("\\green", "\\textcolor{##28ae7b}{#1}"), sn("\\gray", "\\textcolor{gray}{#1}"), sn("\\purple", "\\textcolor{##9d38bd}{#1}"), sn("\\blueA", "\\textcolor{##ccfaff}{#1}"), sn("\\blueB", "\\textcolor{##80f6ff}{#1}"), sn("\\blueC", "\\textcolor{##63d9ea}{#1}"), sn("\\blueD", "\\textcolor{##11accd}{#1}"), sn("\\blueE", "\\textcolor{##0c7f99}{#1}"), sn("\\tealA", "\\textcolor{##94fff5}{#1}"), sn("\\tealB", "\\textcolor{##26edd5}{#1}"), sn("\\tealC", "\\textcolor{##01d1c1}{#1}"), sn("\\tealD", "\\textcolor{##01a995}{#1}"), sn("\\tealE", "\\textcolor{##208170}{#1}"), sn("\\greenA", "\\textcolor{##b6ffb0}{#1}"), sn("\\greenB", "\\textcolor{##8af281}{#1}"), sn("\\greenC", "\\textcolor{##74cf70}{#1}"), sn("\\greenD", "\\textcolor{##1fab54}{#1}"), sn("\\greenE", "\\textcolor{##0d923f}{#1}"), sn("\\goldA", "\\textcolor{##ffd0a9}{#1}"), sn("\\goldB", "\\textcolor{##ffbb71}{#1}"), sn("\\goldC", "\\textcolor{##ff9c39}{#1}"), sn("\\goldD", "\\textcolor{##e07d10}{#1}"), sn("\\goldE", "\\textcolor{##a75a05}{#1}"), sn("\\redA", "\\textcolor{##fca9a9}{#1}"), sn("\\redB", "\\textcolor{##ff8482}{#1}"), sn("\\redC", "\\textcolor{##f9685d}{#1}"), sn("\\redD", "\\textcolor{##e84d39}{#1}"), sn("\\redE", "\\textcolor{##bc2612}{#1}"), sn("\\maroonA", "\\textcolor{##ffbde0}{#1}"), sn("\\maroonB", "\\textcolor{##ff92c6}{#1}"), sn("\\maroonC", "\\textcolor{##ed5fa6}{#1}"), sn("\\maroonD", "\\textcolor{##ca337c}{#1}"), sn("\\maroonE", "\\textcolor{##9e034e}{#1}"), sn("\\purpleA", "\\textcolor{##ddd7ff}{#1}"), sn("\\purpleB", "\\textcolor{##c6b9fc}{#1}"), sn("\\purpleC", "\\textcolor{##aa87ff}{#1}"), sn("\\purpleD", "\\textcolor{##7854ab}{#1}"), sn("\\purpleE", "\\textcolor{##543b78}{#1}"), sn("\\mintA", "\\textcolor{##f5f9e8}{#1}"), sn("\\mintB", "\\textcolor{##edf2df}{#1}"), sn("\\mintC", "\\textcolor{##e0e5cc}{#1}"), sn("\\grayA", "\\textcolor{##f6f7f7}{#1}"), sn("\\grayB", "\\textcolor{##f0f1f2}{#1}"), sn("\\grayC", "\\textcolor{##e3e5e6}{#1}"), sn("\\grayD", "\\textcolor{##d6d8da}{#1}"), sn("\\grayE", "\\textcolor{##babec2}{#1}"), sn("\\grayF", "\\textcolor{##888d93}{#1}"), sn("\\grayG", "\\textcolor{##626569}{#1}"), sn("\\grayH", "\\textcolor{##3b3e40}{#1}"), sn("\\grayI", "\\textcolor{##21242c}{#1}"), sn("\\kaBlue", "\\textcolor{##314453}{#1}"), sn("\\kaGreen", "\\textcolor{##71B307}{#1}");
+          const ho = { "^": true, _: true, "\\limits": true, "\\nolimits": true };
+          class mo {
+            constructor(e2, t2, r5) {
+              this.settings = void 0, this.expansionCount = void 0, this.lexer = void 0, this.macros = void 0, this.stack = void 0, this.mode = void 0, this.settings = t2, this.expansionCount = 0, this.feed(e2), this.macros = new to(ro, t2.macros), this.mode = r5, this.stack = [];
+            }
+            feed(e2) {
+              this.lexer = new eo(e2, this.settings);
+            }
+            switchMode(e2) {
+              this.mode = e2;
+            }
+            beginGroup() {
+              this.macros.beginGroup();
+            }
+            endGroup() {
+              this.macros.endGroup();
+            }
+            endGroups() {
+              this.macros.endGroups();
+            }
+            future() {
+              return 0 === this.stack.length && this.pushToken(this.lexer.lex()), this.stack[this.stack.length - 1];
+            }
+            popToken() {
+              return this.future(), this.stack.pop();
+            }
+            pushToken(e2) {
+              this.stack.push(e2);
+            }
+            pushTokens(e2) {
+              this.stack.push(...e2);
+            }
+            scanArgument(e2) {
+              let t2, r5, n2;
+              if (e2) {
+                if (this.consumeSpaces(), "[" !== this.future().text) return null;
+                t2 = this.popToken(), { tokens: n2, end: r5 } = this.consumeArg(["]"]);
+              } else ({ tokens: n2, start: t2, end: r5 } = this.consumeArg());
+              return this.pushToken(new an("EOF", r5.loc)), this.pushTokens(n2), new an("", ln.range(t2, r5));
+            }
+            consumeSpaces() {
+              for (; ; ) {
+                if (" " !== this.future().text) break;
+                this.stack.pop();
+              }
+            }
+            consumeArg(e2) {
+              const t2 = [], r5 = e2 && e2.length > 0;
+              r5 || this.consumeSpaces();
+              const o2 = this.future();
+              let s2, i2 = 0, l2 = 0;
+              do {
+                if (s2 = this.popToken(), t2.push(s2), "{" === s2.text) ++i2;
+                else if ("}" === s2.text) {
+                  if (--i2, -1 === i2) throw new n("Extra }", s2);
+                } else if ("EOF" === s2.text) throw new n("Unexpected end of input in a macro argument, expected '" + (e2 && r5 ? e2[l2] : "}") + "'", s2);
+                if (e2 && r5) if ((0 === i2 || 1 === i2 && "{" === e2[l2]) && s2.text === e2[l2]) {
+                  if (++l2, l2 === e2.length) {
+                    t2.splice(-l2, l2);
+                    break;
+                  }
+                } else l2 = 0;
+              } while (0 !== i2 || r5);
+              return "{" === o2.text && "}" === t2[t2.length - 1].text && (t2.pop(), t2.shift()), t2.reverse(), { tokens: t2, start: o2, end: s2 };
+            }
+            consumeArgs(e2, t2) {
+              if (t2) {
+                if (t2.length !== e2 + 1) throw new n("The length of delimiters doesn't match the number of args!");
+                const r6 = t2[0];
+                for (let e3 = 0; e3 < r6.length; e3++) {
+                  const t3 = this.popToken();
+                  if (r6[e3] !== t3.text) throw new n("Use of the macro doesn't match its definition", t3);
+                }
+              }
+              const r5 = [];
+              for (let n2 = 0; n2 < e2; n2++) r5.push(this.consumeArg(t2 && t2[n2 + 1]).tokens);
+              return r5;
+            }
+            countExpansion(e2) {
+              if (this.expansionCount += e2, this.expansionCount > this.settings.maxExpand) throw new n("Too many expansions: infinite loop or need to increase maxExpand setting");
+            }
+            expandOnce(e2) {
+              const t2 = this.popToken(), r5 = t2.text, o2 = t2.noexpand ? null : this._getExpansion(r5);
+              if (null == o2 || e2 && o2.unexpandable) {
+                if (e2 && null == o2 && "\\" === r5[0] && !this.isDefined(r5)) throw new n("Undefined control sequence: " + r5);
+                return this.pushToken(t2), false;
+              }
+              this.countExpansion(1);
+              let s2 = o2.tokens;
+              const i2 = this.consumeArgs(o2.numArgs, o2.delimiters);
+              if (o2.numArgs) {
+                s2 = s2.slice();
+                for (let e3 = s2.length - 1; e3 >= 0; --e3) {
+                  let t3 = s2[e3];
+                  if ("#" === t3.text) {
+                    if (0 === e3) throw new n("Incomplete placeholder at end of macro body", t3);
+                    if (t3 = s2[--e3], "#" === t3.text) s2.splice(e3 + 1, 1);
+                    else {
+                      if (!/^[1-9]$/.test(t3.text)) throw new n("Not a valid argument number", t3);
+                      s2.splice(e3, 2, ...i2[+t3.text - 1]);
+                    }
+                  }
+                }
+              }
+              return this.pushTokens(s2), s2.length;
+            }
+            expandAfterFuture() {
+              return this.expandOnce(), this.future();
+            }
+            expandNextToken() {
+              for (; ; ) if (false === this.expandOnce()) {
+                const e2 = this.stack.pop();
+                return e2.treatAsRelax && (e2.text = "\\relax"), e2;
+              }
+            }
+            expandMacro(e2) {
+              return this.macros.has(e2) ? this.expandTokens([new an(e2)]) : void 0;
+            }
+            expandTokens(e2) {
+              const t2 = [], r5 = this.stack.length;
+              for (this.pushTokens(e2); this.stack.length > r5; ) if (false === this.expandOnce(true)) {
+                const e3 = this.stack.pop();
+                e3.treatAsRelax && (e3.noexpand = false, e3.treatAsRelax = false), t2.push(e3);
+              }
+              return this.countExpansion(t2.length), t2;
+            }
+            expandMacroAsText(e2) {
+              const t2 = this.expandMacro(e2);
+              return t2 ? t2.map((e3) => e3.text).join("") : t2;
+            }
+            _getExpansion(e2) {
+              const t2 = this.macros.get(e2);
+              if (null == t2) return t2;
+              if (1 === e2.length) {
+                const t3 = this.lexer.catcodes[e2];
+                if (null != t3 && 13 !== t3) return;
+              }
+              const r5 = "function" == typeof t2 ? t2(this) : t2;
+              if ("string" == typeof r5) {
+                let e3 = 0;
+                if (r5.includes("#")) {
+                  const t4 = r5.replace(/##/g, "");
+                  for (; t4.includes("#" + (e3 + 1)); ) ++e3;
+                }
+                const t3 = new eo(r5, this.settings), n2 = [];
+                let o2 = t3.lex();
+                for (; "EOF" !== o2.text; ) n2.push(o2), o2 = t3.lex();
+                n2.reverse();
+                return { tokens: n2, numArgs: e3 };
+              }
+              return r5;
+            }
+            isDefined(e2) {
+              return this.macros.has(e2) || _n.hasOwnProperty(e2) || ne.math.hasOwnProperty(e2) || ne.text.hasOwnProperty(e2) || ho.hasOwnProperty(e2);
+            }
+            isExpandable(e2) {
+              const t2 = this.macros.get(e2);
+              return null != t2 ? "string" == typeof t2 || "function" == typeof t2 || !t2.unexpandable : _n.hasOwnProperty(e2) && !_n[e2].primitive;
+            }
+          }
+          const uo = /^[\u208a\u208b\u208c\u208d\u208e\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089\u2090\u2091\u2095\u1d62\u2c7c\u2096\u2097\u2098\u2099\u2092\u209a\u1d63\u209b\u209c\u1d64\u1d65\u2093\u1d66\u1d67\u1d68\u1d69\u1d6a]/, po = Object.freeze({ "₊": "+", "₋": "-", "₌": "=", "₍": "(", "₎": ")", "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4", "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9", "ₐ": "a", "ₑ": "e", "ₕ": "h", "ᵢ": "i", "ⱼ": "j", "ₖ": "k", "ₗ": "l", "ₘ": "m", "ₙ": "n", "ₒ": "o", "ₚ": "p", "ᵣ": "r", "ₛ": "s", "ₜ": "t", "ᵤ": "u", "ᵥ": "v", "ₓ": "x", "ᵦ": "β", "ᵧ": "γ", "ᵨ": "ρ", "ᵩ": "ϕ", "ᵪ": "χ", "⁺": "+", "⁻": "-", "⁼": "=", "⁽": "(", "⁾": ")", "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "ᴬ": "A", "ᴮ": "B", "ᴰ": "D", "ᴱ": "E", "ᴳ": "G", "ᴴ": "H", "ᴵ": "I", "ᴶ": "J", "ᴷ": "K", "ᴸ": "L", "ᴹ": "M", "ᴺ": "N", "ᴼ": "O", "ᴾ": "P", "ᴿ": "R", "ᵀ": "T", "ᵁ": "U", "ⱽ": "V", "ᵂ": "W", "ᵃ": "a", "ᵇ": "b", "ᶜ": "c", "ᵈ": "d", "ᵉ": "e", "ᶠ": "f", "ᵍ": "g", "ʰ": "h", "ⁱ": "i", "ʲ": "j", "ᵏ": "k", "ˡ": "l", "ᵐ": "m", "ⁿ": "n", "ᵒ": "o", "ᵖ": "p", "ʳ": "r", "ˢ": "s", "ᵗ": "t", "ᵘ": "u", "ᵛ": "v", "ʷ": "w", "ˣ": "x", "ʸ": "y", "ᶻ": "z", "ᵝ": "β", "ᵞ": "γ", "ᵟ": "δ", "ᵠ": "ϕ", "ᵡ": "χ", "ᶿ": "θ" }), go2 = { "́": { text: "\\'", math: "\\acute" }, "̀": { text: "\\`", math: "\\grave" }, "̈": { text: '\\"', math: "\\ddot" }, "̃": { text: "\\~", math: "\\tilde" }, "̄": { text: "\\=", math: "\\bar" }, "̆": { text: "\\u", math: "\\breve" }, "̌": { text: "\\v", math: "\\check" }, "̂": { text: "\\^", math: "\\hat" }, "̇": { text: "\\.", math: "\\dot" }, "̊": { text: "\\r", math: "\\mathring" }, "̋": { text: "\\H" }, "̧": { text: "\\c" } }, fo = { "á": "á", "à": "à", "ä": "ä", "ǟ": "ǟ", "ã": "ã", "ā": "ā", "ă": "ă", "ắ": "ắ", "ằ": "ằ", "ẵ": "ẵ", "ǎ": "ǎ", "â": "â", "ấ": "ấ", "ầ": "ầ", "ẫ": "ẫ", "ȧ": "ȧ", "ǡ": "ǡ", "å": "å", "ǻ": "ǻ", "ḃ": "ḃ", "ć": "ć", "ḉ": "ḉ", "č": "č", "ĉ": "ĉ", "ċ": "ċ", "ç": "ç", "ď": "ď", "ḋ": "ḋ", "ḑ": "ḑ", "é": "é", "è": "è", "ë": "ë", "ẽ": "ẽ", "ē": "ē", "ḗ": "ḗ", "ḕ": "ḕ", "ĕ": "ĕ", "ḝ": "ḝ", "ě": "ě", "ê": "ê", "ế": "ế", "ề": "ề", "ễ": "ễ", "ė": "ė", "ȩ": "ȩ", "ḟ": "ḟ", "ǵ": "ǵ", "ḡ": "ḡ", "ğ": "ğ", "ǧ": "ǧ", "ĝ": "ĝ", "ġ": "ġ", "ģ": "ģ", "ḧ": "ḧ", "ȟ": "ȟ", "ĥ": "ĥ", "ḣ": "ḣ", "ḩ": "ḩ", "í": "í", "ì": "ì", "ï": "ï", "ḯ": "ḯ", "ĩ": "ĩ", "ī": "ī", "ĭ": "ĭ", "ǐ": "ǐ", "î": "î", "ǰ": "ǰ", "ĵ": "ĵ", "ḱ": "ḱ", "ǩ": "ǩ", "ķ": "ķ", "ĺ": "ĺ", "ľ": "ľ", "ļ": "ļ", "ḿ": "ḿ", "ṁ": "ṁ", "ń": "ń", "ǹ": "ǹ", "ñ": "ñ", "ň": "ň", "ṅ": "ṅ", "ņ": "ņ", "ó": "ó", "ò": "ò", "ö": "ö", "ȫ": "ȫ", "õ": "õ", "ṍ": "ṍ", "ṏ": "ṏ", "ȭ": "ȭ", "ō": "ō", "ṓ": "ṓ", "ṑ": "ṑ", "ŏ": "ŏ", "ǒ": "ǒ", "ô": "ô", "ố": "ố", "ồ": "ồ", "ỗ": "ỗ", "ȯ": "ȯ", "ȱ": "ȱ", "ő": "ő", "ṕ": "ṕ", "ṗ": "ṗ", "ŕ": "ŕ", "ř": "ř", "ṙ": "ṙ", "ŗ": "ŗ", "ś": "ś", "ṥ": "ṥ", "š": "š", "ṧ": "ṧ", "ŝ": "ŝ", "ṡ": "ṡ", "ş": "ş", "ẗ": "ẗ", "ť": "ť", "ṫ": "ṫ", "ţ": "ţ", "ú": "ú", "ù": "ù", "ü": "ü", "ǘ": "ǘ", "ǜ": "ǜ", "ǖ": "ǖ", "ǚ": "ǚ", "ũ": "ũ", "ṹ": "ṹ", "ū": "ū", "ṻ": "ṻ", "ŭ": "ŭ", "ǔ": "ǔ", "û": "û", "ů": "ů", "ű": "ű", "ṽ": "ṽ", "ẃ": "ẃ", "ẁ": "ẁ", "ẅ": "ẅ", "ŵ": "ŵ", "ẇ": "ẇ", "ẘ": "ẘ", "ẍ": "ẍ", "ẋ": "ẋ", "ý": "ý", "ỳ": "ỳ", "ÿ": "ÿ", "ỹ": "ỹ", "ȳ": "ȳ", "ŷ": "ŷ", "ẏ": "ẏ", "ẙ": "ẙ", "ź": "ź", "ž": "ž", "ẑ": "ẑ", "ż": "ż", "Á": "Á", "À": "À", "Ä": "Ä", "Ǟ": "Ǟ", "Ã": "Ã", "Ā": "Ā", "Ă": "Ă", "Ắ": "Ắ", "Ằ": "Ằ", "Ẵ": "Ẵ", "Ǎ": "Ǎ", "Â": "Â", "Ấ": "Ấ", "Ầ": "Ầ", "Ẫ": "Ẫ", "Ȧ": "Ȧ", "Ǡ": "Ǡ", "Å": "Å", "Ǻ": "Ǻ", "Ḃ": "Ḃ", "Ć": "Ć", "Ḉ": "Ḉ", "Č": "Č", "Ĉ": "Ĉ", "Ċ": "Ċ", "Ç": "Ç", "Ď": "Ď", "Ḋ": "Ḋ", "Ḑ": "Ḑ", "É": "É", "È": "È", "Ë": "Ë", "Ẽ": "Ẽ", "Ē": "Ē", "Ḗ": "Ḗ", "Ḕ": "Ḕ", "Ĕ": "Ĕ", "Ḝ": "Ḝ", "Ě": "Ě", "Ê": "Ê", "Ế": "Ế", "Ề": "Ề", "Ễ": "Ễ", "Ė": "Ė", "Ȩ": "Ȩ", "Ḟ": "Ḟ", "Ǵ": "Ǵ", "Ḡ": "Ḡ", "Ğ": "Ğ", "Ǧ": "Ǧ", "Ĝ": "Ĝ", "Ġ": "Ġ", "Ģ": "Ģ", "Ḧ": "Ḧ", "Ȟ": "Ȟ", "Ĥ": "Ĥ", "Ḣ": "Ḣ", "Ḩ": "Ḩ", "Í": "Í", "Ì": "Ì", "Ï": "Ï", "Ḯ": "Ḯ", "Ĩ": "Ĩ", "Ī": "Ī", "Ĭ": "Ĭ", "Ǐ": "Ǐ", "Î": "Î", "İ": "İ", "Ĵ": "Ĵ", "Ḱ": "Ḱ", "Ǩ": "Ǩ", "Ķ": "Ķ", "Ĺ": "Ĺ", "Ľ": "Ľ", "Ļ": "Ļ", "Ḿ": "Ḿ", "Ṁ": "Ṁ", "Ń": "Ń", "Ǹ": "Ǹ", "Ñ": "Ñ", "Ň": "Ň", "Ṅ": "Ṅ", "Ņ": "Ņ", "Ó": "Ó", "Ò": "Ò", "Ö": "Ö", "Ȫ": "Ȫ", "Õ": "Õ", "Ṍ": "Ṍ", "Ṏ": "Ṏ", "Ȭ": "Ȭ", "Ō": "Ō", "Ṓ": "Ṓ", "Ṑ": "Ṑ", "Ŏ": "Ŏ", "Ǒ": "Ǒ", "Ô": "Ô", "Ố": "Ố", "Ồ": "Ồ", "Ỗ": "Ỗ", "Ȯ": "Ȯ", "Ȱ": "Ȱ", "Ő": "Ő", "Ṕ": "Ṕ", "Ṗ": "Ṗ", "Ŕ": "Ŕ", "Ř": "Ř", "Ṙ": "Ṙ", "Ŗ": "Ŗ", "Ś": "Ś", "Ṥ": "Ṥ", "Š": "Š", "Ṧ": "Ṧ", "Ŝ": "Ŝ", "Ṡ": "Ṡ", "Ş": "Ş", "Ť": "Ť", "Ṫ": "Ṫ", "Ţ": "Ţ", "Ú": "Ú", "Ù": "Ù", "Ü": "Ü", "Ǘ": "Ǘ", "Ǜ": "Ǜ", "Ǖ": "Ǖ", "Ǚ": "Ǚ", "Ũ": "Ũ", "Ṹ": "Ṹ", "Ū": "Ū", "Ṻ": "Ṻ", "Ŭ": "Ŭ", "Ǔ": "Ǔ", "Û": "Û", "Ů": "Ů", "Ű": "Ű", "Ṽ": "Ṽ", "Ẃ": "Ẃ", "Ẁ": "Ẁ", "Ẅ": "Ẅ", "Ŵ": "Ŵ", "Ẇ": "Ẇ", "Ẍ": "Ẍ", "Ẋ": "Ẋ", "Ý": "Ý", "Ỳ": "Ỳ", "Ÿ": "Ÿ", "Ỹ": "Ỹ", "Ȳ": "Ȳ", "Ŷ": "Ŷ", "Ẏ": "Ẏ", "Ź": "Ź", "Ž": "Ž", "Ẑ": "Ẑ", "Ż": "Ż", "ά": "ά", "ὰ": "ὰ", "ᾱ": "ᾱ", "ᾰ": "ᾰ", "έ": "έ", "ὲ": "ὲ", "ή": "ή", "ὴ": "ὴ", "ί": "ί", "ὶ": "ὶ", "ϊ": "ϊ", "ΐ": "ΐ", "ῒ": "ῒ", "ῑ": "ῑ", "ῐ": "ῐ", "ό": "ό", "ὸ": "ὸ", "ύ": "ύ", "ὺ": "ὺ", "ϋ": "ϋ", "ΰ": "ΰ", "ῢ": "ῢ", "ῡ": "ῡ", "ῠ": "ῠ", "ώ": "ώ", "ὼ": "ὼ", "Ύ": "Ύ", "Ὺ": "Ὺ", "Ϋ": "Ϋ", "Ῡ": "Ῡ", "Ῠ": "Ῠ", "Ώ": "Ώ", "Ὼ": "Ὼ" };
+          class bo {
+            constructor(e2, t2) {
+              this.mode = void 0, this.gullet = void 0, this.settings = void 0, this.leftrightDepth = void 0, this.nextToken = void 0, this.mode = "math", this.gullet = new mo(e2, t2, this.mode), this.settings = t2, this.leftrightDepth = 0, this.nextToken = null;
+            }
+            expect(e2, t2) {
+              if (void 0 === t2 && (t2 = true), this.fetch().text !== e2) throw new n("Expected '" + e2 + "', got '" + this.fetch().text + "'", this.fetch());
+              t2 && this.consume();
+            }
+            consume() {
+              this.nextToken = null;
+            }
+            fetch() {
+              return null == this.nextToken && (this.nextToken = this.gullet.expandNextToken()), this.nextToken;
+            }
+            switchMode(e2) {
+              this.mode = e2, this.gullet.switchMode(e2);
+            }
+            parse() {
+              this.settings.globalGroup || this.gullet.beginGroup(), this.settings.colorIsTextColor && this.gullet.macros.set("\\color", "\\textcolor");
+              try {
+                const e2 = this.parseExpression(false);
+                return this.expect("EOF"), this.settings.globalGroup || this.gullet.endGroup(), e2;
+              } finally {
+                this.gullet.endGroups();
+              }
+            }
+            subparse(e2) {
+              const t2 = this.nextToken;
+              this.consume(), this.gullet.pushToken(new an("}")), this.gullet.pushTokens(e2);
+              const r5 = this.parseExpression(false);
+              return this.expect("}"), this.nextToken = t2, r5;
+            }
+            parseExpression(e2, t2) {
+              const r5 = [];
+              for (; ; ) {
+                "math" === this.mode && this.consumeSpaces();
+                const n2 = this.fetch();
+                if (bo.endOfExpression.has(n2.text)) break;
+                if (t2 && n2.text === t2) break;
+                if (e2 && _n[n2.text] && _n[n2.text].infix) break;
+                const o2 = this.parseAtom(t2);
+                if (!o2) break;
+                "internal" !== o2.type && r5.push(o2);
+              }
+              return "text" === this.mode && this.formLigatures(r5), this.handleInfixNodes(r5);
+            }
+            handleInfixNodes(e2) {
+              let t2, r5 = -1;
+              for (let o2 = 0; o2 < e2.length; o2++) {
+                const s2 = e2[o2];
+                if ("infix" === s2.type) {
+                  if (-1 !== r5) throw new n("only one infix operator per group", s2.token);
+                  r5 = o2, t2 = s2.replaceWith;
+                }
+              }
+              if (-1 !== r5 && t2) {
+                let n2, o2;
+                const s2 = e2.slice(0, r5), i2 = e2.slice(r5 + 1);
+                let l2;
+                return n2 = 1 === s2.length && "ordgroup" === s2[0].type ? s2[0] : { type: "ordgroup", mode: this.mode, body: s2 }, o2 = 1 === i2.length && "ordgroup" === i2[0].type ? i2[0] : { type: "ordgroup", mode: this.mode, body: i2 }, l2 = "\\\\abovefrac" === t2 ? this.callFunction(t2, [n2, e2[r5], o2], []) : this.callFunction(t2, [n2, o2], []), [l2];
+              }
+              return e2;
+            }
+            handleSupSubscript(e2) {
+              const t2 = this.fetch(), r5 = t2.text;
+              let o2;
+              this.consume(), this.consumeSpaces();
+              do {
+                var s2;
+                o2 = this.parseGroup(e2);
+              } while ("internal" === (null == (s2 = o2) ? void 0 : s2.type));
+              if (!o2) throw new n("Expected group after '" + r5 + "'", t2);
+              return o2;
+            }
+            formatUnsupportedCmd(e2) {
+              const t2 = [];
+              for (let r6 = 0; r6 < e2.length; r6++) t2.push({ type: "textord", mode: "text", text: e2[r6] });
+              const r5 = { type: "text", mode: this.mode, body: t2 };
+              return { type: "color", mode: this.mode, color: this.settings.errorColor, body: [r5] };
+            }
+            parseAtom(e2) {
+              const t2 = this.parseGroup("atom", e2);
+              if ("internal" === (null == t2 ? void 0 : t2.type)) return t2;
+              if ("text" === this.mode) return t2;
+              let r5, o2;
+              for (; ; ) {
+                this.consumeSpaces();
+                const e3 = this.fetch();
+                if ("\\limits" === e3.text || "\\nolimits" === e3.text) {
+                  if (t2 && "op" === t2.type) {
+                    const r6 = "\\limits" === e3.text;
+                    t2.limits = r6, t2.alwaysHandleSupSub = true;
+                  } else {
+                    if (!t2 || "operatorname" !== t2.type) throw new n("Limit controls must follow a math operator", e3);
+                    t2.alwaysHandleSupSub && (t2.limits = "\\limits" === e3.text);
+                  }
+                  this.consume();
+                } else if ("^" === e3.text) {
+                  if (r5) throw new n("Double superscript", e3);
+                  r5 = this.handleSupSubscript("superscript");
+                } else if ("_" === e3.text) {
+                  if (o2) throw new n("Double subscript", e3);
+                  o2 = this.handleSupSubscript("subscript");
+                } else if ("'" === e3.text) {
+                  if (r5) throw new n("Double superscript", e3);
+                  const t3 = { type: "textord", mode: this.mode, text: "\\prime" }, o3 = [t3];
+                  for (this.consume(); "'" === this.fetch().text; ) o3.push(t3), this.consume();
+                  "^" === this.fetch().text && o3.push(this.handleSupSubscript("superscript")), r5 = { type: "ordgroup", mode: this.mode, body: o3 };
+                } else {
+                  if (!po[e3.text]) break;
+                  {
+                    const t3 = uo.test(e3.text), n2 = [];
+                    for (n2.push(new an(po[e3.text])), this.consume(); ; ) {
+                      const e4 = this.fetch().text;
+                      if (!po[e4]) break;
+                      if (uo.test(e4) !== t3) break;
+                      n2.unshift(new an(po[e4])), this.consume();
+                    }
+                    const s2 = this.subparse(n2);
+                    t3 ? o2 = { type: "ordgroup", mode: "math", body: s2 } : r5 = { type: "ordgroup", mode: "math", body: s2 };
+                  }
+                }
+              }
+              return r5 || o2 ? { type: "supsub", mode: this.mode, base: t2, sup: r5, sub: o2 } : t2;
+            }
+            parseFunction(e2, t2) {
+              const r5 = this.fetch(), o2 = r5.text, s2 = _n[o2];
+              if (!s2) return null;
+              if (this.consume(), t2 && "atom" !== t2 && !s2.allowedInArgument) throw new n("Got function '" + o2 + "' with no arguments" + (t2 ? " as " + t2 : ""), r5);
+              if ("text" === this.mode && !s2.allowedInText) throw new n("Can't use function '" + o2 + "' in text mode", r5);
+              if ("math" === this.mode && false === s2.allowedInMath) throw new n("Can't use function '" + o2 + "' in math mode", r5);
+              const { args: i2, optArgs: l2 } = this.parseArguments(o2, s2);
+              return this.callFunction(o2, i2, l2, r5, e2);
+            }
+            callFunction(e2, t2, r5, o2, s2) {
+              const i2 = { funcName: e2, parser: this, token: o2, breakOnTokenText: s2 }, l2 = _n[e2];
+              if (l2 && l2.handler) return l2.handler(i2, t2, r5);
+              throw new n("No function handler for " + e2);
+            }
+            parseArguments(e2, t2) {
+              const r5 = t2.numArgs + t2.numOptionalArgs;
+              if (0 === r5) return { args: [], optArgs: [] };
+              const o2 = [], s2 = [];
+              for (let i2 = 0; i2 < r5; i2++) {
+                let r6 = t2.argTypes && t2.argTypes[i2];
+                const l2 = i2 < t2.numOptionalArgs;
+                ("primitive" in t2 && t2.primitive && null == r6 || "sqrt" === t2.type && 1 === i2 && null == s2[0]) && (r6 = "primitive");
+                const a2 = this.parseGroupOfType("argument to '" + e2 + "'", r6, l2);
+                if (l2) s2.push(a2);
+                else {
+                  if (null == a2) throw new n("Null argument, please report this as a bug");
+                  o2.push(a2);
+                }
+              }
+              return { args: o2, optArgs: s2 };
+            }
+            parseGroupOfType(e2, t2, r5) {
+              switch (t2) {
+                case "color":
+                  return this.parseColorGroup(r5);
+                case "size":
+                  return this.parseSizeGroup(r5);
+                case "url":
+                  return this.parseUrlGroup(r5);
+                case "math":
+                case "text":
+                  return this.parseArgumentGroup(r5, t2);
+                case "hbox": {
+                  const e3 = this.parseArgumentGroup(r5, "text");
+                  return null != e3 ? { type: "styling", mode: e3.mode, body: [e3], style: "text", resetFont: true } : null;
+                }
+                case "raw": {
+                  const e3 = this.parseStringGroup("raw", r5);
+                  return null != e3 ? { type: "raw", mode: "text", string: e3.text } : null;
+                }
+                case "primitive": {
+                  if (r5) throw new n("A primitive argument cannot be optional");
+                  const t3 = this.parseGroup(e2);
+                  if (null == t3) throw new n("Expected group as " + e2, this.fetch());
+                  return t3;
+                }
+                case "original":
+                case null:
+                case void 0:
+                  return this.parseArgumentGroup(r5);
+                default:
+                  throw new n("Unknown group type as " + e2, this.fetch());
+              }
+            }
+            consumeSpaces() {
+              for (; " " === this.fetch().text; ) this.consume();
+            }
+            parseStringGroup(e2, t2) {
+              const r5 = this.gullet.scanArgument(t2);
+              if (null == r5) return null;
+              let n2, o2 = "";
+              for (; "EOF" !== (n2 = this.fetch()).text; ) o2 += n2.text, this.consume();
+              return this.consume(), r5.text = o2, r5;
+            }
+            parseRegexGroup(e2, t2) {
+              const r5 = this.fetch();
+              let o2, s2 = r5, i2 = "";
+              for (; "EOF" !== (o2 = this.fetch()).text && e2.test(i2 + o2.text); ) s2 = o2, i2 += s2.text, this.consume();
+              if ("" === i2) throw new n("Invalid " + t2 + ": '" + r5.text + "'", r5);
+              return r5.range(s2, i2);
+            }
+            parseColorGroup(e2) {
+              const t2 = this.parseStringGroup("color", e2);
+              if (null == t2) return null;
+              const r5 = /^(#[a-f0-9]{3,4}|#[a-f0-9]{6}|#[a-f0-9]{8}|[a-f0-9]{6}|[a-z]+)$/i.exec(t2.text);
+              if (!r5) throw new n("Invalid color: '" + t2.text + "'", t2);
+              let o2 = r5[0];
+              return /^[0-9a-f]{6}$/i.test(o2) && (o2 = "#" + o2), { type: "color-token", mode: this.mode, color: o2 };
+            }
+            parseSizeGroup(e2) {
+              let t2, r5 = false;
+              if (this.gullet.consumeSpaces(), t2 = e2 || "{" === this.gullet.future().text ? this.parseStringGroup("size", e2) : this.parseRegexGroup(/^[-+]? *(?:$|\d+|\d+\.\d*|\.\d*) *[a-z]{0,2} *$/, "size"), !t2) return null;
+              e2 || 0 !== t2.text.length || (t2.text = "0pt", r5 = true);
+              const o2 = /([-+]?) *(\d+(?:\.\d*)?|\.\d+) *([a-z]{2})/.exec(t2.text);
+              if (!o2) throw new n("Invalid size: '" + t2.text + "'", t2);
+              const s2 = { number: +(o2[1] + o2[2]), unit: o2[3] };
+              if (!H(s2)) throw new n("Invalid unit: '" + s2.unit + "'", t2);
+              return { type: "size", mode: this.mode, value: s2, isBlank: r5 };
+            }
+            parseUrlGroup(e2) {
+              this.gullet.lexer.setCatcode("%", 13), this.gullet.lexer.setCatcode("~", 12);
+              const t2 = this.parseStringGroup("url", e2);
+              if (this.gullet.lexer.setCatcode("%", 14), this.gullet.lexer.setCatcode("~", 13), null == t2) return null;
+              const r5 = t2.text.replace(/\\([#$%&~_^{}])/g, "$1");
+              return { type: "url", mode: this.mode, url: r5 };
+            }
+            parseArgumentGroup(e2, t2) {
+              const r5 = this.gullet.scanArgument(e2);
+              if (null == r5) return null;
+              const n2 = this.mode;
+              t2 && this.switchMode(t2), this.gullet.beginGroup();
+              const o2 = this.parseExpression(false, "EOF");
+              this.expect("EOF"), this.gullet.endGroup();
+              const s2 = { type: "ordgroup", mode: this.mode, loc: r5.loc, body: o2 };
+              return t2 && this.switchMode(n2), s2;
+            }
+            parseGroup(e2, t2) {
+              const r5 = this.fetch(), o2 = r5.text;
+              let s2;
+              if ("{" === o2 || "\\begingroup" === o2) {
+                this.consume();
+                const e3 = "{" === o2 ? "}" : "\\endgroup";
+                this.gullet.beginGroup();
+                const t3 = this.parseExpression(false, e3), n2 = this.fetch();
+                this.expect(e3), this.gullet.endGroup(), s2 = { type: "ordgroup", mode: this.mode, loc: ln.range(r5, n2), body: t3, semisimple: "\\begingroup" === o2 || void 0 };
+              } else if (s2 = this.parseFunction(t2, e2) || this.parseSymbol(), null == s2 && "\\" === o2[0] && !ho.hasOwnProperty(o2)) {
+                if (this.settings.throwOnError) throw new n("Undefined control sequence: " + o2, r5);
+                s2 = this.formatUnsupportedCmd(o2), this.consume();
+              }
+              return s2;
+            }
+            formLigatures(e2) {
+              let t2 = e2.length - 1;
+              for (let r5 = 0; r5 < t2; ++r5) {
+                const n2 = e2[r5];
+                if ("textord" !== n2.type) continue;
+                const o2 = n2.text, s2 = e2[r5 + 1];
+                if (s2 && "textord" === s2.type) {
+                  if ("-" === o2 && "-" === s2.text) {
+                    const o3 = e2[r5 + 2];
+                    r5 + 1 < t2 && o3 && "textord" === o3.type && "-" === o3.text ? (e2.splice(r5, 3, { type: "textord", mode: "text", loc: ln.range(n2, o3), text: "---" }), t2 -= 2) : (e2.splice(r5, 2, { type: "textord", mode: "text", loc: ln.range(n2, s2), text: "--" }), t2 -= 1);
+                  }
+                  "'" !== o2 && "`" !== o2 || s2.text !== o2 || (e2.splice(r5, 2, { type: "textord", mode: "text", loc: ln.range(n2, s2), text: o2 + o2 }), t2 -= 1);
+                }
+              }
+            }
+            parseSymbol() {
+              const e2 = this.fetch();
+              let t2 = e2.text;
+              if (/^\\verb[^a-zA-Z]/.test(t2)) {
+                this.consume();
+                let e3 = t2.slice(5);
+                const r6 = "*" === e3.charAt(0);
+                if (r6 && (e3 = e3.slice(1)), e3.length < 2 || e3.charAt(0) !== e3.slice(-1)) throw new n("\\verb assertion failed --\n                    please report what input caused this bug");
+                return e3 = e3.slice(1, -1), { type: "verb", mode: "text", body: e3, star: r6 };
+              }
+              fo.hasOwnProperty(t2[0]) && !ne[this.mode][t2[0]] && (this.settings.strict && "math" === this.mode && this.settings.reportNonstrict("unicodeTextInMathMode", 'Accented Unicode text character "' + t2[0] + '" used in math mode', e2), t2 = fo[t2[0]] + t2.slice(1));
+              const r5 = Jn.exec(t2);
+              let o2;
+              if (r5 && (t2 = t2.substring(0, r5.index), "i" === t2 ? t2 = "ı" : "j" === t2 && (t2 = "ȷ")), ne[this.mode][t2]) {
+                this.settings.strict && "math" === this.mode && Me.includes(t2) && this.settings.reportNonstrict("unicodeTextInMathMode", 'Latin-1/Unicode text character "' + t2[0] + '" used in math mode', e2);
+                const r6 = ne[this.mode][t2].group, n2 = ln.range(e2);
+                let s2;
+                s2 = r6 in rr ? { type: "atom", mode: this.mode, family: r6, loc: n2, text: t2 } : { type: r6, mode: this.mode, loc: n2, text: t2 }, o2 = s2;
+              } else {
+                if (!(t2.charCodeAt(0) >= 128)) return null;
+                this.settings.strict && (T(t2.charCodeAt(0)) ? "math" === this.mode && this.settings.reportNonstrict("unicodeTextInMathMode", 'Unicode text character "' + t2[0] + '" used in math mode', e2) : this.settings.reportNonstrict("unknownSymbol", 'Unrecognized Unicode character "' + t2[0] + '" (' + t2.charCodeAt(0) + ")", e2)), o2 = { type: "textord", mode: "text", loc: ln.range(e2), text: t2 };
+              }
+              if (this.consume(), r5) for (let t3 = 0; t3 < r5[0].length; t3++) {
+                const s2 = r5[0][t3];
+                if (!go2[s2]) throw new n("Unknown accent ' " + s2 + "'", e2);
+                const i2 = go2[s2][this.mode] || go2[s2].text;
+                if (!i2) throw new n("Accent " + s2 + " unsupported in " + this.mode + " mode", e2);
+                o2 = { type: "accent", mode: this.mode, loc: ln.range(e2), label: i2, isStretchy: false, isShifty: true, base: o2 };
+              }
+              return o2;
+            }
+          }
+          bo.endOfExpression = /* @__PURE__ */ new Set(["}", "\\endgroup", "\\end", "\\right", "&"]);
+          var yo = function(e2, t2) {
+            if (!("string" == typeof e2 || e2 instanceof String)) throw new TypeError("KaTeX can only parse string typed expression");
+            const r5 = new bo(e2, t2);
+            delete r5.gullet.macros.current["\\df@tag"];
+            let o2 = r5.parse();
+            if (delete r5.gullet.macros.current["\\current@color"], delete r5.gullet.macros.current["\\color"], r5.gullet.macros.get("\\df@tag")) {
+              if (!t2.displayMode) throw new n("\\tag works only in display equations");
+              o2 = [{ type: "tag", mode: "text", body: o2, tag: r5.subparse([new an("\\df@tag")]) }];
+            }
+            return o2;
+          };
+          let xo = function(e2, t2, r5) {
+            t2.textContent = "";
+            const n2 = vo(e2, r5).toNode();
+            t2.appendChild(n2);
+          };
+          "undefined" != typeof document && "CSS1Compat" !== document.compatMode && ("undefined" != typeof console && console.warn("Warning: KaTeX doesn't work in quirks mode. Make sure your website has a suitable doctype."), xo = function() {
+            throw new n("KaTeX doesn't work in quirks mode.");
+          });
+          const wo = function(e2, t2, r5) {
+            if (r5.throwOnError || !(e2 instanceof n)) throw e2;
+            const o2 = je(["katex-error"], [new W(t2)]);
+            return o2.setAttribute("title", e2.toString()), o2.setAttribute("style", "color:" + r5.errorColor), o2;
+          }, vo = function(e2, t2) {
+            const r5 = new g2(t2);
+            try {
+              const t3 = yo(e2, r5);
+              return Zt(t3, e2, r5);
+            } catch (t3) {
+              return wo(t3, e2, r5);
+            }
+          };
+          var ko = { version: "0.16.47", render: xo, renderToString: function(e2, t2) {
+            return vo(e2, t2).toMarkup();
+          }, ParseError: n, SETTINGS_SCHEMA: u, __parse: function(e2, t2) {
+            const r5 = new g2(t2);
+            return yo(e2, r5);
+          }, __renderToDomTree: vo, __renderToHTMLTree: function(e2, t2) {
+            const r5 = new g2(t2);
+            try {
+              return function(e3, t3, r6) {
+                const n2 = Tt(e3, _t(r6)), o2 = je(["katex"], [n2]);
+                return $t(o2, r6);
+              }(yo(e2, r5), 0, r5);
+            } catch (t3) {
+              return wo(t3, e2, r5);
+            }
+          }, __setFontMetrics: function(e2, t2) {
+            K[e2] = t2;
+          }, __defineSymbol: oe, __defineFunction: mt, __defineMacro: sn, __domTree: { Span: U, Anchor: X, SymbolNode: W, SvgNode: _, PathNode: $, LineNode: Z } };
+          return t = t.default;
+        }();
+      });
+    }
+  });
+
+  // src/ui/tex.js
+  var import_katex_min = __toESM(require_katex_min(), 1);
+  var cache = /* @__PURE__ */ new Map();
+  function render(src, display) {
+    const key = (display ? "D" : "I") + src;
+    let html = cache.get(key);
+    if (html === void 0) {
+      html = import_katex_min.default.renderToString(src, { displayMode: display, throwOnError: false, strict: "ignore", output: "html" });
+      if (cache.size > 4e3) cache.clear();
+      cache.set(key, html);
+    }
+    return html;
+  }
+  function tex(src) {
+    const s = document.createElement("span");
+    s.className = "tex";
+    s.innerHTML = render(src, false);
+    return s;
+  }
+  function fx(...lines) {
+    const d = document.createElement("div");
+    d.className = "formula tex-block";
+    d.innerHTML = lines.map((l) => render(l, true)).join("");
+    return d;
+  }
+  function md(text) {
+    const parts = String(text).split("$");
+    if (parts.length < 3) return document.createTextNode(String(text));
+    const f2 = document.createDocumentFragment();
+    parts.forEach((p, i) => {
+      if (!p) return;
+      if (i % 2) f2.append(tex(p));
+      else f2.append(document.createTextNode(p));
+    });
+    return f2;
+  }
+  var hasTex = (s) => typeof s === "string" && s.indexOf("$") >= 0 && s.indexOf("$") !== s.lastIndexOf("$");
+  function tn(x, d = 3) {
+    if (x === Infinity) return "\\infty";
+    if (x === -Infinity) return "-\\infty";
+    const a = Math.abs(x);
+    if (a < 1e-9) return "0";
+    let s = x.toFixed(d);
+    if (s.includes(".")) s = s.replace(/0+$/, "").replace(/\.$/, "");
+    return s.replace(".", "{,}");
+  }
+
   // src/ui/dom.js
   for (const proto of [Element.prototype, DocumentFragment.prototype]) {
     for (const name of ["append", "prepend", "replaceChildren"]) {
@@ -23,7 +3529,7 @@
     }
     for (const c of kids.flat(Infinity)) {
       if (c === null || c === void 0 || c === false) continue;
-      el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+      el.append(c instanceof Node ? c : hasTex(c) ? md(c) : document.createTextNode(String(c)));
     }
     return el;
   }
@@ -43,9 +3549,9 @@
     return s.replace(".", ",").replace(/^-/, "−");
   }
   var deg = (rad, d = 1) => fmt(rad * 180 / Math.PI, d) + "°";
-  function slider({ label: label2, min, max, step: step2, value, show, onInput, hint }) {
+  function slider({ label: label2, min, max, step: step3, value, show, onInput, hint }) {
     const val = h("b", null, show(value));
-    const inp = h("input", { type: "range", min, max, step: step2, value });
+    const inp = h("input", { type: "range", min, max, step: step3, value });
     inp.addEventListener("input", () => {
       const v = parseFloat(inp.value);
       val.textContent = show(v);
@@ -159,27 +3665,27 @@
 
   // src/ui/modes/about.js
   var ROWS = [
-    ["Смена системы отсчёта", "гиперболический поворот (буст)", "обычный поворот на угол θ; скорость v = tg θ"],
-    ["Предельная скорость", "есть: c", "нет; при θ = 90° скорость бесконечна, за 90° тело идёт назад по нашему времени"],
-    ["Сложение скоростей", "(v₁ + v₂)/(1 + v₁v₂)", "(v₁ + v₂)/(1 − v₁v₂): при v₁v₂ = 1 — бесконечность"],
-    ["Движущиеся часы", "отстают: τ = √(Δt² − Δx²) ≤ Δt", "спешат: τ = √(Δt² + Δx²) ≥ Δt"],
+    ["Смена системы отсчёта", "гиперболический поворот (буст)", "обычный поворот на угол $\\theta$; скорость $v = \\operatorname{tg} \\theta$"],
+    ["Предельная скорость", "есть: c", "нет; при $\\theta = 90^\\circ$ скорость бесконечна, за $90^\\circ$ тело идёт назад по нашему времени"],
+    ["Сложение скоростей", "$(v_{1} + v_{2})/(1 + v_{1}v_{2})$", "$(v_{1} + v_{2})/(1 - v_{1}v_{2})$: при $v_{1}v_{2} = 1$ — бесконечность"],
+    ["Движущиеся часы", "отстают: $\\tau = \\sqrt{\\Delta t^{2} - \\Delta x^{2}} \\le  \\Delta t$", "спешат: $\\tau = \\sqrt{\\Delta t^{2} + \\Delta x^{2}} \\ge  \\Delta t$"],
     ["Близнец-путешественник", "моложе домоседа", "старше: 5 св. лет за 4 года — 6,4 года на борту"],
-    ["Движущийся стержень", "короче: L√(1 − v²)", "длиннее: L√(1 + v²)"],
-    ["Энергия", "E = m/√(1 − v²), растёт без предела", "E = m/√(1 + v²) = m cos θ: падает с ростом скорости; K = m − E ≤ m"],
-    ["Свет", "одна скорость для всех длин волн", "v = tg φ на окружности κ² + ν² = ν²_max: красный медленнее фиолетового"],
-    ["Распад M → m₁ + m₂", "если M ≥ m₁ + m₂", "если m₁ + m₂ ≥ M (неравенство треугольника)"],
+    ["Движущийся стержень", "короче: $L\\sqrt{1 - v^{2}}$", "длиннее: $L\\sqrt{1 + v^{2}}$"],
+    ["Энергия", "$E = m/\\sqrt{1 - v^{2}}$, растёт без предела", "$E = m/\\sqrt{1 + v^{2}} = m \\cos \\theta$: падает с ростом скорости; $K = m - E \\le  m$"],
+    ["Свет", "одна скорость для всех длин волн", "$v = \\operatorname{tg} \\varphi$ на окружности $\\kappa^{2} + \\nu^{2} = \\nu^{2}_{\\text{max}}$: красный медленнее фиолетового"],
+    ["Распад $M \\to  m_{1} + m_{2}$", "если $M \\ge  m_{1} + m_{2}$", "если $m_{1} + m_{2} \\ge  M$ (неравенство треугольника)"],
     ["Связанная система", "легче частей", "тяжелее частей"],
     ["Испускание света", "тормозит излучателя", "разгоняет излучателя: создание света порождает энергию"],
-    ["Тяготение", "горизонт r = 2M; часы у массы отстают", "горизонта нет; часы у массы спешат; связанная частица энергичнее свободной"],
-    ["Свет у звезды", "отклоняется к массе на 4M/b", "красный — к массе, фиолетовый — от неё: гравитационная радуга"],
-    ["Температура", "растёт с энергией, всегда > 0", "медленное вещество — при T < 0; на скорости 1 T проходит через ±∞"],
+    ["Тяготение", "горизонт $r = 2M$; часы у массы отстают", "горизонта нет; часы у массы спешат; связанная частица энергичнее свободной"],
+    ["Свет у звезды", "отклоняется к массе на $4M/b$", "красный — к массе, фиолетовый — от неё: гравитационная радуга"],
+    ["Температура", "растёт с энергией, всегда $> 0$", "медленное вещество — при $T < 0$; на скорости 1 T проходит через $\\pm \\infty$"],
     ["Обращённая звезда", "нет", "стрела времени обратная; видна провалом, связь — через наше будущее"],
-    ["Космос", "Большой взрыв в прошлом", "вероятно, без взрыва: a = 0 — полюс выбранной оси; при большой Λ мир — четырёхсфера"],
-    ["Одноимённые заряды", "отталкиваются: q²/(4πr)", "вблизи притягиваются: −q²cos(ω_m r)/(4πr)"],
-    ["Устойчивость вещества", "основное состояние — дно: ниже излучать некуда", "держит зазор уровней больше m_ph: фотон не может унести порцию"],
+    ["Космос", "Большой взрыв в прошлом", "вероятно, без взрыва: $a = 0$ — полюс выбранной оси; при большой $\\Lambda$ мир — четырёхсфера"],
+    ["Одноимённые заряды", "отталкиваются: $q^{2}/(4\\pi r)$", "вблизи притягиваются: $-q^{2}\\cos(\\omega_{m} r)/(4\\pi r)$"],
+    ["Устойчивость вещества", "основное состояние — дно: ниже излучать некуда", "держит зазор уровней больше $m_{\\text{ph}}$: фотон не может унести порцию"],
     ["Поляризации света", "две поперечные", "три: две поперечные и продольная; скрещённые поляроиды пропускают треть"],
-    ["Античастица", "отдельная ветвь: буст её не даёт", "частица, повёрнутая за 90°: кто частица, а кто античастица — зависит от наблюдателя"],
-    ["Спин", "SL(2, ℂ): буст не поворачивает спинор", "SU(2) × SU(2): поворот мировой линии на 360° меняет знак спинора"],
+    ["Античастица", "отдельная ветвь: буст её не даёт", "частица, повёрнутая за $90^\\circ$: кто частица, а кто античастица — зависит от наблюдателя"],
+    ["Спин", "SL(2, ℂ): буст не поворачивает спинор", "$SU(2) \\times  SU(2)$: поворот мировой линии на $360^\\circ$ меняет знак спинора"],
     ["Условия в прошлом и будущем", "некорректны для волнового уравнения", "естественны: уравнение эллиптическое, резонансов конечное число"]
   ];
   function createAbout(ctx2) {
@@ -190,15 +3696,20 @@
     const tbl = h(
       "table",
       { class: "compare" },
-      h("tr", null, h("th", null, ""), h("th", null, "наш мир (σ = −1)"), h("th", null, "ортогональный (σ = +1)")),
+      h("tr", null, h("th", null, ""), h("th", null, "наш мир $(\\sigma = -1)$"), h("th", null, "ортогональный $(\\sigma = +1)$")),
       ...ROWS.map(([a, b, c]) => h("tr", null, h("th", { style: { textAlign: "left" } }, a), h("td", { class: "ours" }, b), h("td", { class: "ortho" }, c)))
     );
     const body = h(
       "div",
       { class: "doc-body" },
       h("h2", null, "Mundus Orthogonalis"),
-      h("p", null, "В нашем мире квадрат интервала между событиями — dt² − dx² − dy² − dz². Время отличается от пространства одним знаком, и из этого минуса растёт вся теория относительности: предельная скорость, сокращение длин, отставание часов. Здесь минус заменён плюсом:"),
-      h("div", { class: "formula", style: { fontSize: "16px", textAlign: "center" } }, "ds² = dt² + dx² + dy² + dz²"),
+      h("p", null, "В нашем мире квадрат интервала между событиями — $dt^{2} - dx^{2} - dy^{2} - dz^{2}$. Время отличается от пространства одним знаком, и из этого минуса растёт вся теория относительности: предельная скорость, сокращение длин, отставание часов. Здесь минус заменён плюсом:"),
+      (() => {
+        const d = fx(String.raw`ds^2 = dt^2 + dx^2 + dy^2 + dz^2`);
+        d.classList.add("center");
+        d.style.fontSize = "16px";
+        return d;
+      })(),
       h("p", null, "Время становится таким же направлением, как три пространственных. Пространство-время — обычное четырёхмерное евклидово пространство, и всё, что в нём можно делать с линейкой и транспортиром, становится физикой. Эта страница — не повесть, а прибор: одна перемена знака доведена до видимых следствий, и каждое следствие можно потрогать."),
       h("p", null, "Посылка взята у Грега Игана — трилогия «Orthogonal» («The Clockwork Rocket», «The Eternal Flame», «The Arrows of Time», 2011–2013) и подробные физические заметки к ней на gregegan.net. Термины на странице свои; иганские даны в скобках при первом упоминании."),
       h("h3", null, "Окружность вместо гиперболы"),
@@ -217,28 +3728,29 @@
         h("li", null, h("b", null, "Удары "), go2("collide"), " — законы сохранения как многоугольники: испускание разгоняет, распады наоборот, свет освобождает связанную пару, рассеяние, яма."),
         h("li", null, h("b", null, "Тяготение "), go2("gravity"), " — орбиты у массы (без горизонта, с отталкиванием близких пролётов), гравитационная радуга, ход часов у массы."),
         h("li", null, h("b", null, "Тепло "), go2("heat"), " — температура одной частицы и газа, контакт двух газов, свечение нагретого тела."),
-        h("li", null, h("b", null, "Космос "), go2("cosmos"), " — форма четырёхмерия, «начало времени» как полюс оси, пыль и особенность, рост комков, приливы и фокусировка у полюсов."),
+        h("li", null, h("b", null, "Космос "), go2("cosmos"), " — форма четырёхмерия, «начало времени» как полюс оси, пыль и особенность, рост комков, нелинейные «блины», приливы и фокусировка у полюсов."),
         h("li", null, h("b", null, "Вещество "), go2("matter"), " — потенциал заряда, кристалл с резонансным шагом, квантовая лестница, которая запирает испускание."),
         h("li", null, h("b", null, "Поляризация "), go2("polar"), " — три моды света, поляроиды в трёх измерениях, поля E и B."),
-        h("li", null, h("b", null, "Частицы "), go2("particles"), " — одна вершина «частица + фотон» в рассказах разных наблюдателей: испускание, поглощение, рождение пары, аннигиляция; спин и SO(4)."),
-        h("li", null, h("b", null, "Две стрелы "), go2("arrows"), " — вещество с противоположными стрелами времени (кольца Каца) и поле с условиями в прошлом и будущем."),
+        h("li", null, h("b", null, "Частицы "), go2("particles"), " — одна вершина «частица + фотон» в рассказах разных наблюдателей; распад фотона в пару; спин и $SO(4)$."),
+        h("li", null, h("b", null, "Две стрелы "), go2("arrows"), " — вещество с противоположными стрелами времени: кольца Каца, поле с условиями в прошлом и будущем, газ в хаотическом бильярде."),
         h("li", null, h("b", null, "Загадки "), go2("riddles"), " — посчитать самому.")
       ),
       h("h3", null, "Единицы и условности"),
-      h("p", null, "Время и длина измеряются одинаково; скорость синего света равна 1 (у Игана — так же). Частота света нормирована: ν_max = 1. Видимая полоса — дуга окружности дисперсии вокруг синего (угол 45°); по умолчанию ±10°, так что красный край идёт со скоростью ≈ 0,70, фиолетовый ≈ 1,43. Ширину полосы можно менять в «Свете», «Волне» и «Небе»."),
+      h("p", null, "Время и длина измеряются одинаково; скорость синего света равна 1 (у Игана — так же). Частота света нормирована: $\\nu_{\\text{max}} = 1$. Видимая полоса — дуга окружности дисперсии вокруг синего (угол $45^\\circ$); по умолчанию $\\pm 10^\\circ$, так что красный край идёт со скоростью $\\approx  0{,}70$, фиолетовый $\\approx  1{,}43$. Ширину полосы можно менять в «Свете», «Волне» и «Небе»."),
       h("p", null, "Цвета привязаны к нашей шкале нанометров условно: красный край — 700 нм, фиолетовый — 400. Это соглашение о показе, а не физика ортогонального мира."),
-      h("p", null, "Вычислено: положения, углы, скорости, цвета, времена, импульсы, число изображений, орбиты, столкновения в газе. Модели: спектр излучения звёзд (sin² 2φ), их яркость (якобиан / r²), «радиационное» трение в яме, температура газа в «контакте» по средней энергии. Модели помечены там, где используются."),
+      h("p", null, "Вычислено: положения, углы, скорости, цвета, времена, импульсы, число изображений, орбиты, столкновения в газе. Модели: спектр излучения звёзд $(\\sin ^{2} 2\\varphi)$, их яркость (якобиан $/ r^{2}$), «радиационное» трение в яме, температура газа в «контакте» по средней энергии. Модели помечены там, где используются."),
       h("h3", null, "Одно неудобство"),
-      h("p", null, "Волновое уравнение этого мира, ∂²ₓA + ∂²ᵧA + ∂²_zA + ∂²ₜA + ω²ₘA = 0, — эллиптическое. Гармоники с длиной волны короче 1/ν_max не колеблются, а растут экспоненциально, и задача «по начальным данным» некорректна. В «Волне» бассейн считается в спектре с отсечкой таких гармоник; её можно снять и посмотреть на взрыв. У Игана исправление этой беды входит в сюжет."),
+      h("p", null, "Волновое уравнение этого мира, $\\partial ^{2}_{x}A + \\partial ^{2}_{y}A + \\partial ^{2}_{z}A + \\partial ^{2}_{t}A + \\omega^{2}_{m}A = 0$, — эллиптическое. Гармоники с длиной волны короче $1/\\nu_{\\text{max}}$ не колеблются, а растут экспоненциально, и задача «по начальным данным» некорректна. В «Волне» бассейн считается в спектре с отсечкой таких гармоник; её можно снять и посмотреть на взрыв. У Игана исправление этой беды входит в сюжет."),
       h("h3", null, "Обращённые источники"),
-      h("p", null, "Тело, чья мировая линия повёрнута больше чем на 90°, живёт со стрелой времени, обратной нашей: оно испускает свет в своё будущее — в наше прошлое. Поэтому с нами его связывают события на нашем будущем световом конусе. По нашей стреле не оно светит нам, а наш приёмник испускает свет, который оно поглотит. На «Небе» такие звёзды видны провалами на подсвеченном фоне, а их цветовой след показывает не прошлое, а будущее звезды. На этом у Игана построена связь с будущим."),
+      h("p", null, "Тело, чья мировая линия повёрнута больше чем на $90^\\circ$, живёт со стрелой времени, обратной нашей: оно испускает свет в своё будущее — в наше прошлое. Поэтому с нами его связывают события на нашем будущем световом конусе. По нашей стреле не оно светит нам, а наш приёмник испускает свет, который оно поглотит. На «Небе» такие звёзды видны провалами на подсвеченном фоне, а их цветовой след показывает не прошлое, а будущее звезды. На этом у Игана построена связь с будущим."),
       h("h3", null, "Что пока не вошло"),
       h(
         "ul",
         null,
-        h("li", null, "Амплитуды квантовой теории поля: в «Частицах» вершина показана по кинематике, без вероятностей процессов."),
-        h("li", null, "Нелинейное образование структур: комки в «Космосе» — сферическая модель до схлопывания."),
-        h("li", null, "Двувременные условия для газа с римановыми столкновениями: точно решаются только линейные модели (кольца Каца, поле).")
+        h("li", null, "Абсолютная нормировка вероятностей в «Частицах»: темп распада фотона в пару посчитан на древесном уровне, общий множитель взят по аналогии с нашим; петлевых поправок нет."),
+        h("li", null, "Трёхмерное образование структур: нелинейные комки в «Космосе» — одномерная модель листов."),
+        h("li", null, "Доказательство, что истории с двумя стрелами нет: «газ в хаотическом бильярде» ищет её последовательными приближениями, и расходимость поиска — признак, а не доказательство."),
+        h("li", null, "Формулы на холстах (подписи графиков и сцен) — обычным текстом: KaTeX рисует только в разметке страницы.")
       ),
       h("h3", null, "Словарь"),
       h(
@@ -246,7 +3758,7 @@
         null,
         h("li", null, h("b", null, "Отсчёт"), " (frame) — система координат наблюдателя; здесь переход между отсчётами — поворот."),
         h("li", null, h("b", null, "Ортогональное тело"), " (Hurtler) — тело, чья мировая линия перпендикулярна нашей оси времени: бесконечная скорость относительно нас."),
-        h("li", null, h("b", null, "Обращённое"), " (time-reversed) — тело или луч, чья мировая линия наклонена больше чем на 90°: идёт назад по нашему времени."),
+        h("li", null, h("b", null, "Обращённое"), " (time-reversed) — тело или луч, чья мировая линия наклонена больше чем на $90^\\circ$: идёт назад по нашему времени."),
         h("li", null, h("b", null, "Частица вещества"), " (luxagen) — частица, из которой состоит обычное вещество и которая испускает свет."),
         h("li", null, h("b", null, "Цветовой след"), " — спектр, в который растягивается изображение движущейся звезды."),
         h("li", null, h("b", null, "Продольная мода"), " (longitudinal polarisation) — свет, поле которого колеблется вдоль луча."),
@@ -280,6 +3792,11 @@
     const bar = h("div", { class: "stage-bar" });
     const stage = h("div", { class: "stage" });
     const note = h("p", { class: "stage-note" });
+    Object.defineProperty(note, "textContent", { configurable: true, get() {
+      return this.innerText;
+    }, set(v) {
+      this.replaceChildren(md(v || ""));
+    } });
     const center = h("section", { class: "center" }, bar, stage, note);
     const el = h("main", { class: "mode instrument", id: "mode-" + id }, left, center, right);
     return { el, left, right, bar, stage, note, center };
@@ -548,16 +4065,16 @@ ${body}
       g2.fillRect(0, 0, this.c.width, this.c.height);
       g2.restore();
     }
-    grid(col, step2 = 1) {
+    grid(col, step3 = 1) {
       const g2 = this.g, b = this.bounds();
       g2.strokeStyle = col;
       g2.lineWidth = 1;
       g2.beginPath();
-      for (let x = Math.ceil(b.x0 / step2) * step2; x <= b.x1; x += step2) {
+      for (let x = Math.ceil(b.x0 / step3) * step3; x <= b.x1; x += step3) {
         g2.moveTo(this.sx(x), 0);
         g2.lineTo(this.sx(x), this.H);
       }
-      for (let t = Math.ceil(b.t0 / step2) * step2; t <= b.t1; t += step2) {
+      for (let t = Math.ceil(b.t0 / step3) * step3; t <= b.t1; t += step3) {
         g2.moveTo(0, this.sy(t));
         g2.lineTo(this.W, this.sy(t));
       }
@@ -756,7 +4273,7 @@ ${body}
     const plane = new Plane(canvasIn(L.stage), { scale: 55, oy: 0.55 });
     const redraw = rafThrottle(draw);
     const sSigma = slider({
-      label: "Знак метрики σ",
+      label: "Знак метрики $\\sigma$",
       min: -1,
       max: 1,
       step: 0.01,
@@ -889,18 +4406,18 @@ ${body}
           ["предел скорости", sg < 0 ? fmt(1 / Math.sqrt(-sg), 3) : "нет"]
         ]),
         kind !== "normal" ? h("p", null, h("span", { class: "tag " + (kind === "infinite" ? "inf" : "rev") }, kind === "infinite" ? "бесконечная скорость" : "обращённое: идёт назад по нашему времени")) : null,
-        h("div", { class: "formula" }, `ds² = dt² ${sg >= 0 ? "+" : "−"} ${fmt(Math.abs(sg), 2)}·dx²`),
+        fx(String.raw`ds^2 = dt^2 ${sg >= 0 ? "+" : "-"} ${tn(Math.abs(sg), 2)}\,dx^2`),
         h(
           "div",
           { class: "explain" },
-          h("p", null, sg > 0 ? "При σ > 0 пространство-время евклидово: смена отсчёта — обычный поворот, скорость — тангенс угла. Повернуть мировую линию на 90° можно — это бесконечная скорость; дальше линия идёт назад по нашему времени." : sg < 0 ? "При σ < 0 смена отсчёта — гиперболический поворот, буст. Мировая линия не может наклониться за диагональ: есть предельная скорость, и все наблюдатели с ней согласны." : "При σ = 0 время абсолютно: единица собственного времени — горизонталь, любые скорости допустимы, но одновременность у всех одна. Это мир Галилея — граница между двумя геометриями."),
+          h("p", null, sg > 0 ? "При $\\sigma > 0$ пространство-время евклидово: смена отсчёта — обычный поворот, скорость — тангенс угла. Повернуть мировую линию на $90^\\circ$ можно — это бесконечная скорость; дальше линия идёт назад по нашему времени." : sg < 0 ? "При σ < 0 смена отсчёта — гиперболический поворот, буст. Мировая линия не может наклониться за диагональ: есть предельная скорость, и все наблюдатели с ней согласны." : "При σ = 0 время абсолютно: единица собственного времени — горизонталь, любые скорости допустимы, но одновременность у всех одна. Это мир Галилея — граница между двумя геометриями."),
           h(
             "table",
             { class: "compare" },
-            h("tr", null, h("th", null, ""), h("th", null, "наш (σ < 0)"), h("th", null, "Галилей (σ = 0)"), h("th", null, "ортогональный (σ > 0)")),
-            h("tr", null, h("th", null, "отсчёт"), h("td", { class: "ours" }, "буст: гиперболический поворот"), h("td", null, "сдвиг: t′ = t, x′ = x − vt"), h("td", { class: "ortho" }, "поворот")),
+            h("tr", null, h("th", null, ""), h("th", null, "наш $(\\sigma < 0)$"), h("th", null, "Галилей $(\\sigma = 0)$"), h("th", null, "ортогональный $(\\sigma > 0)$")),
+            h("tr", null, h("th", null, "отсчёт"), h("td", { class: "ours" }, "буст: гиперболический поворот"), h("td", null, "сдвиг: $t' = t, x' = x - vt$"), h("td", { class: "ortho" }, "поворот")),
             h("tr", null, h("th", null, "скорость"), h("td", { class: "ours" }, "th быстроты"), h("td", null, "наклон линии"), h("td", { class: "ortho" }, "tg угла")),
-            h("tr", null, h("th", null, "предел"), h("td", { class: "ours" }, "1/√|σ|, общий для всех"), h("td", null, "нет; время абсолютно"), h("td", { class: "ortho" }, "нет; за 90° — обращение"))
+            h("tr", null, h("th", null, "предел"), h("td", { class: "ours" }, "$1/\\sqrt{}|\\sigma|$, общий для всех"), h("td", null, "нет; время абсолютно"), h("td", { class: "ortho" }, "нет; за $90^\\circ$ — обращение"))
           ),
           h("p", null, "Засечки собственного времени ложатся на калибровочные кривые. У нас засечки движущихся часов уходят выше по нашей оси времени, чем засечки домашних, — часы отстают. У них засечки ниже — движущиеся часы спешат.")
         )
@@ -1154,9 +4671,8 @@ ${body}
         const v1 = vFromAngle(sg, ang(1)), v2r = vFromAngle(sg, ang(2) - ang(1)), v2 = vFromAngle(sg, ang(2));
         kids.push(
           h("h3", null, "Сложение скоростей"),
-          h("div", { class: "formula" }, `v(Б от дома) = (v₁ + v₂)/(1 ${sg > 0 ? "−" : "+"} v₁v₂)
-= (${fmt(v1, 3)} + ${fmt(v2r, 3)})/(1 ${sg > 0 ? "−" : "+"} ${fmt(Math.abs(v1 * v2r), 3)}) = ${fmt(v2, 3)}`),
-          h("p", { class: "explain" }, sg > 0 ? "Углы просто складываются. Если произведение скоростей равно 1 (два раза по 45°), сумма бесконечна; больше 1 — тело уже обращено." : "Складываются быстроты; сумма никогда не достигает 1 — предела скорости.")
+          fx(String.raw`v_{\text{Б от дома}} = \frac{v_1 + v_2}{1 ${sg > 0 ? "-" : "+"} v_1v_2}`, String.raw`= \frac{${tn(v1)} + ${tn(v2r)}}{1 ${sg > 0 ? "-" : "+"} ${tn(Math.abs(v1 * v2r))}} = ${tn(v2)}`),
+          h("p", { class: "explain" }, sg > 0 ? "Углы просто складываются. Если произведение скоростей равно 1 (два раза по $45^\\circ$), сумма бесконечна; больше 1 — тело уже обращено." : "Складываются быстроты; сумма никогда не достигает 1 — предела скорости.")
         );
       }
       if (st.ev) {
@@ -1172,7 +4688,7 @@ ${body}
         kids.push(
           h("h3", null, "Стержень"),
           facts([["собственная длина", "2"], ["в этом отсчёте", fmt(2 / Math.abs(C(sg, a)), 3)]]),
-          h("p", { class: "explain" }, sg > 0 ? "Сечение наклонённой полосы горизонталью длиннее её ширины: L′ = L/cos θ = L·√(1 + v²). В движении предметы удлиняются." : "У нас сечение полосы короче: L′ = L·√(1 − v²) — лоренцево сокращение.")
+          h("p", { class: "explain" }, sg > 0 ? "Сечение наклонённой полосы горизонталью длиннее её ширины: $L' = L/\\cos \\theta = L\\cdot \\sqrt{1 + v^{2}}$. В движении предметы удлиняются." : "У нас сечение полосы короче: $L' = L\\cdot \\sqrt{1 - v^{2}}$ — лоренцево сокращение.")
         );
       }
       kids.push(h("div", { class: "explain" }, h("p", null, sg > 0 ? "Ортогональный мир: отсчёт — поворот. Угол тела можно довести до 90° (бесконечная скорость) и дальше — тогда его линия идёт вниз, в наше прошлое, а засечки его часов отсчитываются против нашего времени." : "Наш мир: отсчёт — буст. Линии тел зажаты между диагоналями света.")));
@@ -1209,7 +4725,7 @@ ${body}
 
   // src/core/kinematics.js
   function tracePath(sigma, legs, opts = {}) {
-    const step2 = opts.step || 0.02;
+    const step3 = opts.step || 0.02;
     let t = 0, x = 0, a = opts.angle0 || 0, tau = 0;
     const pts = [{ t, x, a, tau }];
     const ticks = [];
@@ -1243,7 +4759,7 @@ ${body}
         continue;
       }
       if (leg.kind === "turn") {
-        const n = Math.max(2, Math.ceil(leg.tau / step2));
+        const n = Math.max(2, Math.ceil(leg.tau / step3));
         const a0 = a, t0 = t, x0 = x, tau0 = tau;
         const at = (q) => {
           const d = q - tau0;
@@ -1414,7 +4930,7 @@ ${body}
           st.pr = "";
           changed();
         } }, "+ участок")),
-        h("div", { class: "hint lede" }, "«Идти» — τ лет по часам корабля без ускорения; «поворот» — ускорение g (радиан угла в год собственного времени) в течение τ; «удар» — мгновенно задать " + (st.sg > 0 ? "угол мировой линии к оси времени дома." : "скорость."))
+        h("div", { class: "hint lede" }, "«Идти» — $\\tau$ лет по часам корабля без ускорения; «поворот» — ускорение g (радиан угла в год собственного времени) в течение $\\tau$; «удар» — мгновенно задать " + (st.sg > 0 ? "угол мировой линии к оси времени дома." : "скорость."))
       );
     }
     function at(u) {
@@ -1688,7 +5204,7 @@ ${body}
       st.sub = v;
       changed();
     });
-    const phSl = slider({ label: "Угол луча φ на окружности", min: 0.5, max: 89.5, step: 0.1, value: st.ph, show: (v) => fmt(v, 1) + "°", onInput: (v) => {
+    const phSl = slider({ label: "Угол луча $\\varphi$ на окружности", min: 0.5, max: 89.5, step: 0.1, value: st.ph, show: (v) => fmt(v, 1) + "°", onInput: (v) => {
       st.ph = v;
       changed();
     } });
@@ -1715,7 +5231,7 @@ ${body}
     } });
     L.left.append(
       h("h2", null, "Свет без единой скорости"),
-      h("p", { class: "lede" }, "Плоская волна этого мира задаётся точкой на окружности κ² + ν² = 1: κ — пространственная частота, ν — временна́я. Скорость пакета — тангенс угла точки: v = κ/ν. Свет идёт вдоль своего волнового вектора, как тело вдоль мировой линии."),
+      h("p", { class: "lede" }, "Плоская волна этого мира задаётся точкой на окружности $\\kappa^{2} + \\nu^{2} = 1$: $\\kappa$ — пространственная частота, $\\nu$ — временна́я. Скорость пакета — тангенс угла точки: $v = \\kappa/\\nu$. Свет идёт вдоль своего волнового вектора, как тело вдоль мировой линии."),
       subSeg,
       phSl,
       wSl,
@@ -1994,10 +5510,10 @@ ${body}
       const kids = [
         h("h2", null, "Паспорт луча"),
         facts([
-          ["угол φ", deg(phi)],
-          ["скорость пакета v = tg φ", fmt(r.v, 3), "ortho"],
-          ["длина волны λ = 1/κ", fmt(r.lambda, 3)],
-          ["период 1/ν", fmt(r.period, 3)],
+          ["угол $\\varphi$", deg(phi)],
+          ["скорость пакета $v = \\operatorname{tg} \\varphi$", fmt(r.v, 3), "ortho"],
+          ["длина волны $\\lambda = 1/\\kappa$", fmt(r.lambda, 3)],
+          ["период $1/\\nu$", fmt(r.period, 3)],
           ["энергия (доля массы фотона)", fmt(r.E, 3)],
           ["цвет", vis ? h("span", { style: { color: cssOfNm(nmOfPhi(phi, b)) } }, "■ " + fmt(nmOfPhi(phi, b), 0) + " нм нашей шкалы") : phi < b.red ? "инфракрасный (медленнее красного)" : "ультрафиолет (быстрее фиолетового)"]
         ])
@@ -2017,7 +5533,7 @@ ${body}
         );
       }
       if (st.sub === "packet") kids.push(h("p", { class: "explain" }, "Пакет из 61 плоской волны. Каждая доля спектра идёт со своей скоростью: красная медленнее, фиолетовая быстрее, и пакет расплывается веером. В евклидовом пространстве-времени расплывание пакета — то же, что дифракция пучка: пакет — это луч в плоскости (t, x), и чем уже его спектр, тем дольше он держится узким. Гребни внутри бегут назад, навстречу пакету: фазовая скорость противоположна групповой. Прошлое (t < 0) притемнено."));
-      else kids.push(h("p", { class: "explain" }, "Гребни волны в плоскости (t, x) перпендикулярны мировой линии пакета: в евклидовой геометрии волновой вектор и направление распространения — одна прямая. Сами гребни смещаются назад, со скоростью ν/κ = 1/v."));
+      else kids.push(h("p", { class: "explain" }, "Гребни волны в плоскости (t, x) перпендикулярны мировой линии пакета: в евклидовой геометрии волновой вектор и направление распространения — одна прямая. Сами гребни смещаются назад, со скоростью $\\nu/\\kappa = 1/v$."));
       const tbl = h("table", { class: "compare" }, h("tr", null, h("th", null, "цвет"), h("th", null, "φ"), h("th", null, "v"), h("th", null, "λ")));
       for (const nm of [700, 620, 580, 530, 470, 420, 400]) {
         const p = b.red + (700 - nm) / 300 * (b.violet - b.red), rr = ray(p);
@@ -2026,7 +5542,7 @@ ${body}
       kids.push(h("h3", null, "Пределы окружности"), h(
         "table",
         { class: "compare" },
-        h("tr", null, h("th", null, ""), h("th", null, "φ → 0°"), h("th", null, "φ = 45°"), h("th", null, "φ → 90°")),
+        h("tr", null, h("th", null, ""), h("th", null, "$\\varphi \\to  0^\\circ$"), h("th", null, "$\\varphi = 45^\\circ$"), h("th", null, "$\\varphi \\to  90^\\circ$")),
         h("tr", null, h("th", null, "скорость"), h("td", null, "0"), h("td", null, "1"), h("td", null, "∞")),
         h("tr", null, h("th", null, "длина волны"), h("td", null, "∞"), h("td", null, "√2"), h("td", null, "1 (наименьшая)")),
         h("tr", null, h("th", null, "временна́я частота"), h("td", null, "1 (наибольшая)"), h("td", null, "1/√2"), h("td", null, "0")),
@@ -2342,7 +5858,7 @@ ${body}
       weights();
       ctx2.onState();
     } });
-    const phSl = slider({ label: "Цвет излучателя φ", min: 20, max: 70, step: 0.5, value: st.ph, show: (v) => fmt(v, 1) + "° · v = " + fmt(Math.tan(v * DEG), 2), onInput: (v) => {
+    const phSl = slider({ label: "Цвет излучателя $\\varphi$", min: 20, max: 70, step: 0.5, value: st.ph, show: (v) => fmt(v, 1) + "° · v = " + fmt(Math.tan(v * DEG), 2), onInput: (v) => {
       st.ph = v;
       ctx2.onState();
     } });
@@ -2371,7 +5887,7 @@ ${body}
     const playBtn = h("button", { class: "btn", onclick: () => running ? stop() : start() }, "❚❚ пауза");
     L.left.append(
       h("h2", null, "Бассейн"),
-      h("p", { class: "lede" }, "Поле на плоскости, уравнение ортогонального мира. Каждая гармоника считается точно: поворот фазы с частотой ω = √(ω²ₘ − k²). Щелчок по бассейну — новый импульс в этом месте."),
+      h("p", { class: "lede" }, "Поле на плоскости, уравнение ортогонального мира. Каждая гармоника считается точно: поворот фазы с частотой $\\omega = \\sqrt{\\omega^{2}_{m} - k^{2}}$. Щелчок по бассейну — новый импульс в этом месте."),
       worldSeg,
       h("div", { class: "ctl" }, srcSeg),
       phSl,
@@ -2429,7 +5945,7 @@ ${body}
       worldSeg.set(st.wd);
       cutChk.set(st.cut);
       colSeg.set(st.col);
-      render();
+      render2();
       passport();
       ctx2.onState();
     }
@@ -2456,7 +5972,7 @@ ${body}
       }
       frame2++;
     }
-    function render() {
+    function render2() {
       const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
       const W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
       if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
@@ -2527,7 +6043,7 @@ ${body}
     function loop() {
       if (!running) return;
       stepFrame();
-      render();
+      render2();
       if (frame2 % 10 === 0) passport();
       raf = requestAnimationFrame(loop);
     }
@@ -2549,7 +6065,7 @@ ${body}
       const x = (e.clientX - r.left - m.ox) / m.side * N, y = (e.clientY - r.top - m.oy) / m.side * N;
       if (x < 0 || y < 0 || x > N || y > N) return;
       whiteKick(x, y);
-      render();
+      render2();
     });
     function passport() {
       if (!pool) return;
@@ -2565,15 +6081,15 @@ ${body}
         ].filter(Boolean))
       ];
       if (st.wd === "ortho") {
-        kids.push(h("div", { class: "formula" }, "ä = (k² − ω²ₘ)·a\nk < ωₘ: ω = √(ω²ₘ − k²) — свет\nk > ωₘ: рост ~ e^{√(k² − ω²ₘ)·t}"));
+        kids.push(fx(String.raw`\ddot a = (k^2 - \omega_m^2)\,a`, String.raw`k < \omega_m:\ \ \omega = \sqrt{\omega_m^2 - k^2}\ \ \text{— свет}`, String.raw`k > \omega_m:\ \ \text{рост} \sim e^{\sqrt{k^2-\omega_m^2}\,t}`));
         kids.push(h(
           "div",
           { class: "explain" },
-          h("p", null, "Скорость кольца данного цвета — tg φ: красное (v ≈ " + fmt(ray(b.red).v, 2) + ") отстаёт, фиолетовое (v ≈ " + fmt(ray(b.violet).v, 2) + ") убегает. Импульс расслаивается в радугу, а не расходится одним фронтом."),
-          h("p", null, st.cut ? "Отсечка включена: гармоники с k > ωₘ выброшены. Это не уловка, а следствие самой физики: уравнение эллиптическое, и задача «по начальным данным» корректна только для света." : "Отсечка снята. Гармоники с k > ωₘ не колеблются, а растут экспоненциально; их запускает шум округления порядка 10⁻¹³ — и через десяток единиц времени он затопляет бассейн. У Игана исправление этой беды входит в сюжет; здесь его заменяет отсечка.")
+          h("p", null, "Скорость кольца данного цвета — $\\operatorname{tg} \\varphi$: красное ($v \\approx$ " + fmt(ray(b.red).v, 2) + ") отстаёт, фиолетовое ($v \\approx$ " + fmt(ray(b.violet).v, 2) + ") убегает. Импульс расслаивается в радугу, а не расходится одним фронтом."),
+          h("p", null, st.cut ? "Отсечка включена: гармоники с $k > \\omega _{m}$ выброшены. Это не уловка, а следствие самой физики: уравнение эллиптическое, и задача «по начальным данным» корректна только для света." : "Отсечка снята. Гармоники с k > ωₘ не колеблются, а растут экспоненциально; их запускает шум округления порядка 10⁻¹³ — и через десяток единиц времени он затопляет бассейн. У Игана исправление этой беды входит в сюжет; здесь его заменяет отсечка.")
         ));
         if (st.src === "move") kids.push(h("p", { class: "explain" }, "Бегущий излучатель: впереди волны сжаты (короче, быстрее, синее), позади растянуты (длиннее, медленнее, краснее). Излучатель может обогнать собственный красный свет."));
-      } else kids.push(h("p", { class: "explain" }, "Наш мир: ä = −k²a, все длины волн идут со скоростью 1, импульс расходится одним белым фронтом. Экспоненциальных гармоник нет."));
+      } else kids.push(h("p", { class: "explain" }, "Наш мир: $\\ddot a  = -k^{2}a$, все длины волн идут со скоростью 1, импульс расходится одним белым фронтом. Экспоненциальных гармоник нет."));
       L.right.replaceChildren(...kids);
       lastE = E;
     }
@@ -2585,7 +6101,7 @@ ${body}
       activate() {
         if (!pool) rebuild();
         else {
-          render();
+          render2();
           passport();
         }
         start();
@@ -2595,7 +6111,7 @@ ${body}
       },
       redraw() {
         if (!L.el.hidden && pool) {
-          render();
+          render2();
           passport();
         }
       },
@@ -2769,7 +6285,7 @@ ${body}
     img.fill(0);
     const splat = (x, y, r, g2, b) => {
       const xi = Math.floor(x), yi = Math.floor(y);
-      const fx = x - xi, fy = y - yi;
+      const fx2 = x - xi, fy = y - yi;
       const put = (X, Y, w) => {
         if (X < 0 || Y < 0 || X >= W || Y >= H || w <= 0) return;
         const k = (Y * W + X) * 3;
@@ -2777,10 +6293,10 @@ ${body}
         img[k + 1] += g2 * w;
         img[k + 2] += b * w;
       };
-      put(xi, yi, (1 - fx) * (1 - fy));
-      put(xi + 1, yi, fx * (1 - fy));
-      put(xi, yi + 1, (1 - fx) * fy);
-      put(xi + 1, yi + 1, fx * fy);
+      put(xi, yi, (1 - fx2) * (1 - fy));
+      put(xi + 1, yi, fx2 * (1 - fy));
+      put(xi, yi + 1, (1 - fx2) * fy);
+      put(xi + 1, yi + 1, fx2 * fy);
     };
     for (const th of threads) {
       if (only && !only(th.src)) continue;
@@ -2825,14 +6341,14 @@ ${body}
     }
     return out;
   }
-  function renderSky(p, cache = {}) {
+  function renderSky(p, cache2 = {}) {
     const key = [p.n, p.vs, p.hb, p.par, p.seed, p.rev || 0].join("|");
-    if (cache.key !== key) {
-      cache.sources = makeSky({ stars: p.n, rMin: 3, rMax: 60, vSpread: p.vs, bodies: p.hb, parallel: p.par, seed: p.seed, reversed: p.rev || 0 });
-      cache.key = key;
+    if (cache2.key !== key) {
+      cache2.sources = makeSky({ stars: p.n, rMin: 3, rMax: 60, vSpread: p.vs, bodies: p.hb, parallel: p.par, seed: p.seed, reversed: p.rev || 0 });
+      cache2.key = key;
     }
     const smp = samples(p.halfWidth, p.fast ? 20 : 48);
-    const boosted = boostSources(cache.sources, p.a, [0, 0, 1]);
+    const boosted = boostSources(cache2.sources, p.a, [0, 0, 1]);
     const threads = traceSky(boosted, smp);
     const img = rasterize(threads, p.w, p.h, p.pj, p.fov, 40, null, (s) => s.kind !== "rev");
     const neg = p.rev ? rasterize(threads, p.w, p.h, p.pj, p.fov, 40, null, (s) => s.kind === "rev") : null;
@@ -2856,7 +6372,7 @@ ${body}
       neg,
       pickXY: new Float32Array(xy),
       pickId: new Int32Array(ids),
-      stats: { sources: cache.sources.length, threads: threads.length, doubles, reversed: threads.filter((t) => t.src.kind === "rev").length, vRed: smp.list[0].v, vViolet: smp.list[smp.list.length - 1].v }
+      stats: { sources: cache2.sources.length, threads: threads.length, doubles, reversed: threads.filter((t) => t.src.kind === "rev").length, vRed: smp.list[0].v, vViolet: smp.list[smp.list.length - 1].v }
     };
   }
 
@@ -3260,9 +6776,9 @@ ${body}
       const verdict = h("p", { class: "explain" }), how = h(
         "div",
         { class: "explain", hidden: true },
-        h("p", null, `v⊥ = α/(1/v_кр − 1/v_фиол) = ${fmt(r.now.ang, 5)}/(${fmt(1 / r.now.vr, 3)} − ${fmt(1 / r.now.vv, 3)}) = ${fmt(vEst, 3)}.`),
-        h("p", null, `За ${RIDDLE_DT} лет звезда сместилась на угол δ ≈ v⊥·Δt/r, откуда r ≈ v⊥·Δt/δ = ${fmt(vEst, 3)}·${RIDDLE_DT}/${fmt(r.shift, 4)} = ${fmt(vEst * RIDDLE_DT / r.shift, 2)}.`),
-        h("p", null, `Истинные значения: v⊥ = ${fmt(r.src.vt, 3)}, r = ${fmt(r.src.r, 2)} (малые расхождения — от лучевой скорости звезды и малых углов).`)
+        h("p", null, `$v\\perp  = \\alpha/(1/v_{\\text{кр}} - 1/v_{\\text{фиол}}) = ${tn(r.now.ang, 5)}/(${tn(1 / r.now.vr, 3)} - ${tn(1 / r.now.vv, 3)}) = ${tn(vEst, 3)}$.`),
+        h("p", null, `За ${RIDDLE_DT} лет звезда сместилась на угол $\\delta \\approx  v\\perp \\cdot \\Delta t/r$, откуда $r \\approx  v\\perp \\cdot \\Delta t/\\delta = ${tn(vEst, 3)}\\cdot ${RIDDLE_DT}/${tn(r.shift, 4)} = ${tn(vEst * RIDDLE_DT / r.shift, 2)}$.`),
+        h("p", null, `Истинные значения: $v\\perp  = ${tn(r.src.vt, 3)}, r = ${tn(r.src.r, 2)}$ (малые расхождения — от лучевой скорости звезды и малых углов).`)
       );
       const num = (inp) => parseFloat(inp.value.replace(",", "."));
       const check2 = () => {
@@ -3275,10 +6791,10 @@ ${body}
         h("h3", null, "Загадка"),
         h("p", { class: "explain" }, "Обведённая звезда оставила цветовой след; зелёная линия — тот же след через " + RIDDLE_DT + " лет. Найдите её поперечную скорость и расстояние."),
         facts([
-          ["длина следа α", fmt(r.now.ang / DEG, 3) + "°"],
-          ["красный край", "v = " + fmt(r.now.vr, 3)],
-          ["фиолетовый край", "v = " + fmt(r.now.vv, 3)],
-          ["смещение за " + RIDDLE_DT + " лет δ", fmt(r.shift / DEG, 3) + "°"]
+          ["длина следа $\\alpha$", fmt(r.now.ang / DEG, 3) + "°"],
+          ["красный край", "$v =$ " + fmt(r.now.vr, 3)],
+          ["фиолетовый край", "$v =$ " + fmt(r.now.vv, 3)],
+          ["смещение за " + RIDDLE_DT + " лет $\\delta$", fmt(r.shift / DEG, 3) + "°"]
         ]),
         h("div", { class: "row" }, inV, inR, h("button", { class: "btn small", onclick: check2 }, "проверить")),
         verdict,
@@ -3307,7 +6823,7 @@ ${body}
         rows.push(
           ["ближайшее расстояние", fmt(src.dist, 2)],
           ["наше время его жизни", "t₀ = " + fmt(src.t0, 2)],
-          ["тёмный центр: не доходят v <", fmt(src.dist / Math.abs(src.t0), 3)]
+          ["тёмный центр: не доходят $v <$", fmt(src.dist / Math.abs(src.t0), 3)]
         );
       }
       kids.push(facts(rows));
@@ -3329,7 +6845,7 @@ ${body}
         h("p", { class: "explain" }, "Её цветовой след показывает не прошлое, а будущее: красный (медленный) конец — место, где звезда будет позже всего, и след вытянут вперёд по её движению. У Игана на этом построена связь с будущим: камеры, глядящие на обращённые звёзды, принимают свет из будущего.")
       );
       if (src.kind === "body") kids.push(h("p", { class: "explain" }, "Его мировая линия перпендикулярна нашей оси времени: вся его история уместилась в одно наше мгновение t₀. До нас доходят только цвета, достаточно быстрые, чтобы покрыть расстояние за |t₀|; медленные застревают — отсюда тёмная середина. Справа и слева от неё изображения зеркальны."));
-      else if (st.a === 0) kids.push(h("p", { class: "explain" }, "Угол между красным и фиолетовым концами α ≈ v⊥·(1/v_кр − 1/v_фиол) — от расстояния не зависит. Так в ортогональном мире меряют скорости звёзд, не зная расстояний."));
+      else if (st.a === 0) kids.push(h("p", { class: "explain" }, "Угол между красным и фиолетовым концами $\\alpha \\approx  v\\perp \\cdot (1/v_{\\text{кр}} - 1/v_{\\text{фиол}})$ — от расстояния не зависит. Так в ортогональном мире меряют скорости звёзд, не зная расстояний."));
       return kids;
     }
     function miniDiagram(src0, th) {
@@ -3394,17 +6910,17 @@ ${body}
       return h("div", null, c, h("div", { class: "lede" }, "Мировая линия источника в проекции на плоскость (t, направление его движения): цветные точки — события испускания, лучи к наблюдателю."));
     }
     function passport() {
-      const S2 = frame2 ? frame2.stats : { sources: 0, threads: 0, doubles: 0, vRed: 0, vViolet: 0 };
+      const S3 = frame2 ? frame2.stats : { sources: 0, threads: 0, doubles: 0, vRed: 0, vViolet: 0 };
       const kids = [
         h("h2", null, "Паспорт неба"),
         facts([
-          ["источников", String(S2.sources)],
-          ["нитей-изображений", String(S2.threads)],
-          ["источников с двумя изображениями", String(S2.doubles)],
-          S2.reversed ? ["изображений обращённых", String(S2.reversed)] : null,
+          ["источников", String(S3.sources)],
+          ["нитей-изображений", String(S3.threads)],
+          ["источников с двумя изображениями", String(S3.doubles)],
+          S3.reversed ? ["изображений обращённых", String(S3.reversed)] : null,
           ["скорость наблюдателя", fmt(Math.tan(st.a * DEG), 3), "ortho"],
-          ["красный край", "v = " + fmt(S2.vRed, 3)],
-          ["фиолетовый край", "v = " + fmt(S2.vViolet, 3)],
+          ["красный край", "$v =$ " + fmt(S3.vRed, 3)],
+          ["фиолетовый край", "$v =$ " + fmt(S3.vViolet, 3)],
           ["счёт", workerFailed ? "на странице" : "в рабочем потоке"]
         ])
       ];
@@ -3416,7 +6932,7 @@ ${body}
         h("p", null, st.a > 0 ? "Наблюдатель летит вперёд (к центру кадра). Переход в его отсчёт — поворот всей сцены в четырёхмерном евклидовом пространстве: аберрация и доплер получаются сами, без отдельных формул. При большой скорости источники позади начинают давать второе изображение, а цвета перестраиваются." : "Каждая звезда — не точка, а короткий спектр: красный конец там, где звезда была давно, фиолетовый — где недавно."),
         st.rv ? h("p", null, "Тёмные провалы на подсвеченном небе — обращённые звёзды: их стрела времени противоположна нашей, и связь с ними идёт через наше будущее. Цвет провала — дополнительный к тому, что они поглощают.") : null,
         st.hb ? h("p", null, "Яркие зеркальные полосы — ортогональные тела. У Игана это Hurtlers: камни, летящие относительно нас с бесконечной скоростью.") : null,
-        h("p", { class: "model" }, "Модель яркости: спектр излучения sin²2φ × якобиан ds/dT (сколько собственного времени источника приходит в единицу нашего: приближающиеся ярче, на слиянии изображений — каустика) / r². Положения, цвета и число изображений — расчёт.")
+        h("p", { class: "model" }, "Модель яркости: спектр излучения $\\sin ^{2}2\\varphi \\times$ якобиан $ds/dT$ (сколько собственного времени источника приходит в единицу нашего: приближающиеся ярче, на слиянии изображений — каустика) / r². Положения, цвета и число изображений — расчёт.")
       ));
       L.right.replaceChildren(...kids);
     }
@@ -3574,7 +7090,7 @@ ${body}
     const presetBox = h("div", { class: "presets" });
     L.left.append(
       h("h2", null, "Удары и распады"),
-      h("p", { class: "lede" }, "Вектор энергии-импульса тела — стрелка длины m вдоль его мировой линии: E = m cos θ, p = m sin θ. Законы сохранения — замыкание многоугольника стрелок. В евклидовой геометрии это обычные треугольники."),
+      h("p", { class: "lede" }, "Вектор энергии-импульса тела — стрелка длины m вдоль его мировой линии: $E = m \\cos \\theta, p = m \\sin \\theta$. Законы сохранения — замыкание многоугольника стрелок. В евклидовой геометрии это обычные треугольники."),
       subSeg,
       ...Object.values(sl),
       h("h3", null, "Готовые случаи"),
@@ -3692,7 +7208,7 @@ ${body}
         if (e.possible) polygon(g2, { x: 0, y: 0, w: W * 0.55, h: H }, [{ P: e.P1, m: st.m, label: "излучатель" }, { P: e.P2, m: st.mu, label: "фотон", col: photonCol(e.phiGamma) }], [0, st.M], T, 1, "Ортогональный мир");
         else msg(g2, 0, 0, W * 0.55, H, T, "Испускание невозможно: " + reasonText(e.reason, 1));
         const o = emission(-1, st.M, st.m, st.mu);
-        if (o.possible) polygon(g2, { x: W * 0.55, y: 0, w: W * 0.45, h: H }, [{ P: o.P1, m: st.m, label: "излучатель" }, { P: o.P2, m: st.mu, label: "частица μ" }], [0, st.M], T, -1, "Наш мир (для сравнения)");
+        if (o.possible) polygon(g2, { x: W * 0.55, y: 0, w: W * 0.45, h: H }, [{ P: o.P1, m: st.m, label: "излучатель" }, { P: o.P2, m: st.mu, label: "частица $\\mu$" }], [0, st.M], T, -1, "Наш мир (для сравнения)");
         else msg(g2, W * 0.55, 0, W * 0.45, H, T, "У нас невозможно: " + reasonText(o.reason, -1));
       } else if (st.sub === "decay") {
         for (const [k, wd] of [[0, 1], [1, -1]]) {
@@ -3923,48 +7439,48 @@ ${body}
           e.possible ? facts([
             ["энергия излучателя после", fmt(e.E1, 3), "ortho"],
             ["его скорость", fmt(e.emitterSpeed, 3)],
-            ["его кинетическая энергия K = m − E", fmt(e.emitterK, 3)],
+            ["его кинетическая энергия $K = m - E$", fmt(e.emitterK, 3)],
             ["энергия фотона", fmt(e.E2, 3)],
-            ["угол фотона φ_γ", deg(e.phiGamma)],
+            ["угол фотона $\\varphi_{\\gamma}$", deg(e.phiGamma)],
             ["скорость фотона", fmt(ray(e.phiGamma).v, 3)]
           ]) : h("p", { class: "model" }, "Невозможно: " + reasonText(e.reason, 1)),
           h(
             "div",
             { class: "explain" },
-            h("p", null, "Покоящаяся частица массы M испускает фотон массы μ и остаётся частицей массы m. Её энергия падает — а в этом мире энергия падает с ростом скорости. Излучатель не тормозит отдачей, а разгоняется: создание света порождает энергию движения."),
-            h("p", null, "Цвет фотона здесь не выбирается: его задаёт кинематика (cos φ_γ = E_γ/μ). У нас частица из покоя ничего испустить без потери массы не может.")
+            h("p", null, "Покоящаяся частица массы M испускает фотон массы $\\mu$ и остаётся частицей массы m. Её энергия падает — а в этом мире энергия падает с ростом скорости. Излучатель не тормозит отдачей, а разгоняется: создание света порождает энергию движения."),
+            h("p", null, "Цвет фотона здесь не выбирается: его задаёт кинематика $(\\cos \\varphi_{\\gamma} = E_{\\gamma}/\\mu)$. У нас частица из покоя ничего испустить без потери массы не может.")
           )
         );
       } else if (st.sub === "decay") {
         const o = decay(1, st.M, st.m1, st.m2), u = decay(-1, st.M, st.m1, st.m2);
         kids.push(
           facts([
-            ["m₁ + m₂", fmt(st.m1 + st.m2, 3)],
+            ["$m_{1} + m_{2}$", fmt(st.m1 + st.m2, 3)],
             ["M", fmt(st.M, 3)],
-            ["у них", o.possible ? "возможен, v₁ = " + fmt(o.v1, 3) : "невозможен", "ortho"],
-            ["у нас", u.possible ? "возможен, v₁ = " + fmt(u.v1, 3) : "невозможен", "ours"]
+            ["у них", o.possible ? "возможен, $v_{1} =$ " + fmt(o.v1, 3) : "невозможен", "ortho"],
+            ["у нас", u.possible ? "возможен, $v_{1} =$ " + fmt(u.v1, 3) : "невозможен", "ours"]
           ]),
           h(
             "div",
             { class: "explain" },
-            h("p", null, "Энергии продуктов в обоих мирах одни и те же: E₁ = (M² + m₁² − m₂²)/2M. Разница — в импульсе: у них p² = m₁² − E₁², у нас p² = E₁² − m₁². Поэтому у них распад требует, чтобы продукты были в сумме тяжелее целого, а у нас — легче."),
+            h("p", null, "Энергии продуктов в обоих мирах одни и те же: $E_{1} = (M^{2} + m_{1}^{2} - m_{2}^{2})/2M$. Разница — в импульсе: у них $p^{2} = m_{1}^{2} - E_{1}^{2}$, у нас $p^{2} = E_{1}^{2} - m_{1}^{2}$. Поэтому у них распад требует, чтобы продукты были в сумме тяжелее целого, а у нас — легче."),
             h("p", null, "Следствие: связанная система в ортогональном мире тяжелее своих частей, дефект массы работает наоборот.")
           )
         );
       } else if (st.sub === "bound") {
         const t = decayWithPhoton(st.M, st.m1, st.m2, st.mu, st.pg * DEG);
         kids.push(
-          facts([["M", fmt(st.M, 3)], ["m₁ + m₂", fmt(st.m1 + st.m2, 3)], ["масса остатка после фотона", fmt(t.Mr, 3)], ["распад с фотоном", t.possible ? "возможен" : "невозможен", "ortho"]]),
+          facts([["M", fmt(st.M, 3)], ["$m_{1} + m_{2}$", fmt(st.m1 + st.m2, 3)], ["масса остатка после фотона", fmt(t.Mr, 3)], ["распад с фотоном", t.possible ? "возможен" : "невозможен", "ortho"]]),
           h("div", { class: "explain" }, h("p", null, "Пара тяжелее суммы частей, и на две части сама не распадётся: треугольник не замыкается. Но если она испустит фотон, многоугольник из трёх сторон может замкнуться — свет освобождает связанные части. Так в этом мире вещество, способное светиться, рискует развалиться."))
         );
       } else if (st.sub === "scatter") {
         const sols = scatter(st.mu, st.sm, st.ph * DEG, st.chi * DEG);
         kids.push(
-          facts([["решений при этом χ", String(sols.length)], ...sols.map((s2, i) => ["φ′ решения " + (i + 1), deg(s2.phi) + " · v = " + fmt(ray(s2.phi).v, 2)]), ...sols.map((s2, i) => ["скорость частицы " + (i + 1), fmt(s2.vm, 3)])]),
+          facts([["решений при этом $\\chi$", String(sols.length)], ...sols.map((s2, i) => ["$\\varphi'$ решения " + (i + 1), deg(s2.phi) + " $\\cdot  v =$ " + fmt(ray(s2.phi).v, 2)]), ...sols.map((s2, i) => ["скорость частицы " + (i + 1), fmt(s2.vm, 3)])]),
           h(
             "div",
             { class: "explain" },
-            h("p", null, "Фотон (масса μ) налетает на покоящуюся частицу вещества (у Игана — luxagen, масса m) и отклоняется на угол χ. Векторы (E, pₓ, p_y) евклидовы, и условие сохранения сводится к A cos φ′ + B sin φ′ = K. Справа — какие отклонения возможны и какого цвета будет рассеянный свет."),
+            h("p", null, "Фотон (масса $\\mu$) налетает на покоящуюся частицу вещества (у Игана — luxagen, масса m) и отклоняется на угол $\\chi$. Векторы $(E, p_{x}, p_{y})$ евклидовы, и условие сохранения сводится к $A \\cos \\varphi' + B \\sin \\varphi' = K$. Справа — какие отклонения возможны и какого цвета будет рассеянный свет."),
             h("p", null, "Если фотон тяжелее частицы, у отклонения есть предел — как у тяжёлого шара, налетевшего на лёгкий, — и под малыми углами два решения. Если легче, возможен любой угол, вплоть до отражения назад. В романах Игана наблюдаемый предел отклонения означает, что фотон тяжелее частицы вещества (разбор — у М. Уилдона, 2021).")
           )
         );
@@ -3976,7 +7492,7 @@ ${body}
             "div",
             { class: "explain" },
             h("p", null, "Классическая частица качается в потенциальной яме и излучает. У нас излучение уносит энергию — колебания затухают. У них испускание света увеличивает кинетическую энергию — размах растёт, и частица вылетает из ямы."),
-            h("p", { class: "model" }, "Модель: «радиационный» член ±γ·ẋ вместо настоящей теории излучения. У Игана твёрдое вещество спасает квантовая механика; классика этого не исправляет.")
+            h("p", { class: "model" }, "Модель: «радиационный» член $\\pm \\gamma\\cdot \\dot x$ вместо настоящей теории излучения. У Игана твёрдое вещество спасает квантовая механика; классика этого не исправляет.")
           )
         );
       }
@@ -4334,13 +7850,13 @@ ${body}
     return s * h2;
   }
   function transitionRates(full) {
-    const S2 = full.states, out = /* @__PURE__ */ new Map();
-    for (let i = 0; i < S2.length; i++) {
-      const a = S2[i];
+    const S3 = full.states, out = /* @__PURE__ */ new Map();
+    for (let i = 0; i < S3.length; i++) {
+      const a = S3[i];
       if (a.free) continue;
       const list = [];
-      for (let j = i + 1; j < S2.length; j++) {
-        const b = S2[j], eps = b.E - a.E;
+      for (let j = i + 1; j < S3.length; j++) {
+        const b = S3[j], eps = b.E - a.E;
         if (eps > 1) break;
         if (eps <= 0 || b.l !== a.l + 1 && b.l !== a.l - 1) continue;
         const d = radialDipole(a, b, full.h), g2 = d * d * angular(a.l, b.l) * photonFactor(eps);
@@ -4351,9 +7867,9 @@ ${body}
     return out;
   }
   function escapeStats(full, rates) {
-    const S2 = full.states, P = new Float64Array(S2.length), Nph = new Float64Array(S2.length), tot = new Float64Array(S2.length);
-    for (let i = S2.length - 1; i >= 0; i--) {
-      if (S2[i].free) {
+    const S3 = full.states, P = new Float64Array(S3.length), Nph = new Float64Array(S3.length), tot = new Float64Array(S3.length);
+    for (let i = S3.length - 1; i >= 0; i--) {
+      if (S3[i].free) {
         P[i] = 1;
         continue;
       }
@@ -4376,9 +7892,9 @@ ${body}
     return { P, Nph, total: tot };
   }
   function climbWeighted(full, rates, R, start = 0) {
-    const S2 = full.states;
-    let i = Math.min(start, S2.length - 1);
-    while (i > 0 && S2[i].free) i--;
+    const S3 = full.states;
+    let i = Math.min(start, S3.length - 1);
+    while (i > 0 && S3[i].free) i--;
     const path = [i], photons = [];
     for (let k = 0; k < 4e3; k++) {
       const list = rates.get(i) || [];
@@ -4396,7 +7912,7 @@ ${body}
       photons.push(pick.eps);
       i = pick.j;
       path.push(i);
-      if (S2[i].free) return { path, end: "free", photons };
+      if (S3[i].free) return { path, end: "free", photons };
     }
     return { path, end: "stuck", photons };
   }
@@ -4565,10 +8081,10 @@ ${body}
       list.push({
         id: "trail",
         mode: "Небо",
-        q: `Звезда оставила на небе цветовой след длиной ${fmt(alpha / DEG, 2)}°. Красный край полосы идёт со скоростью ${fmt(vr, 3)}, фиолетовый — ${fmt(vv, 3)}. Какова поперечная скорость звезды?`,
+        q: `Звезда оставила на небе цветовой след длиной $${tn(alpha / DEG, 2)}^\\circ$. Красный край полосы идёт со скоростью ${fmt(vr, 3)}, фиолетовый — ${fmt(vv, 3)}. Какова поперечная скорость звезды?`,
         ans: vt,
         tol: 0.02,
-        how: `α ≈ v⊥·(1/v_кр − 1/v_фиол), откуда v⊥ = ${fmt(alpha, 4)}/(${fmt(1 / vr, 3)} − ${fmt(1 / vv, 3)}) = ${fmt(vt, 3)}. Расстояние не нужно.`,
+        how: `$\\alpha \\approx  v\\perp \\cdot (1/v_{\\text{кр}} - 1/v_{\\text{фиол}})$, откуда $v\\perp  = ${tn(alpha, 4)}/(${tn(1 / vr, 3)} - ${tn(1 / vv, 3)}) = ${tn(vt, 3)}$. Расстояние не нужно.`,
         trail: { alpha, vr, vv }
       });
     }
@@ -4580,7 +8096,7 @@ ${body}
         q: `Корабль А летит от дома со скоростью ${fmt(v1, 2)}. С него вперёд запускают зонд Б со скоростью ${fmt(v2, 2)} относительно А. С какой скоростью Б удаляется от дома? (Если бесконечно — введите 0; если обращён — отрицательное число.)`,
         ans: v === Infinity ? 0 : v,
         tol: 0.02,
-        how: `v = (v₁ + v₂)/(1 − v₁v₂) = ${fmt(v1 + v2, 3)}/${fmt(1 - v1 * v2, 3)} = ${fmt(v, 3)}. Углы мировых линий складываются: arctg ${fmt(v1, 2)} + arctg ${fmt(v2, 2)} = ${fmt((Math.atan(v1) + Math.atan(v2)) / DEG, 1)}°.`
+        how: `$v = (v_{1} + v_{2})/(1 - v_{1}v_{2}) = ${tn(v1 + v2, 3)}/${tn(1 - v1 * v2, 3)} = ${tn(v, 3)}$. Углы мировых линий складываются: $\\operatorname{arctg} ${tn(v1, 2)} + \\operatorname{arctg} ${tn(v2, 2)} = ${tn((Math.atan(v1) + Math.atan(v2)) / DEG, 1)}^\\circ$.`
       });
     }
     {
@@ -4591,7 +8107,7 @@ ${body}
         q: `Близнец улетает со скоростью ${fmt(v, 2)} и тут же возвращается с той же скоростью; дома за это проходит ${T} лет. Сколько лет прошло на борту?`,
         ans: tau,
         tol: 0.02,
-        how: `Каждый участок — гипотенуза: на борту T·√(1 + v²) = ${T}·${fmt(Math.sqrt(1 + v * v), 3)} = ${fmt(tau, 2)} г. Путешественник старше домоседа.`
+        how: `Каждый участок — гипотенуза: на борту $T\\cdot \\sqrt{1 + v^{2}} = ${T}\\cdot ${tn(Math.sqrt(1 + v * v), 3)} = ${tn(tau, 2)}$ г. Путешественник старше домоседа.`
       });
     }
     {
@@ -4602,7 +8118,7 @@ ${body}
         q: `Стержень собственной длины ${fmt(Lr, 2)} летит вдоль себя со скоростью ${fmt(v, 2)}. Какой длины он в нашем отсчёте?`,
         ans: L2,
         tol: 0.02,
-        how: `Сечение наклонённой полосы: L/cos θ = L·√(1 + v²) = ${fmt(L2, 3)}. В движении предметы длиннее.`
+        how: `Сечение наклонённой полосы: $L/\\cos \\theta = L\\cdot \\sqrt{1 + v^{2}} = ${tn(L2, 3)}$. В движении предметы длиннее.`
       });
     }
     {
@@ -4610,10 +8126,10 @@ ${body}
       list.push({
         id: "dark",
         mode: "Небо",
-        q: `Ортогональное тело пролетело в наше мгновение t₀ = ${fmt(t0, 2)} на ближайшем расстоянии ${fmt(d, 2)}. Свет со скоростью ниже какой не дойдёт до нас вовсе (тёмный центр полосы)?`,
+        q: `Ортогональное тело пролетело в наше мгновение $t_{0} = ${tn(t0, 2)}$ на ближайшем расстоянии ${fmt(d, 2)}. Свет со скоростью ниже какой не дойдёт до нас вовсе (тёмный центр полосы)?`,
         ans: vmin,
         tol: 0.02,
-        how: `Изображения стоят в x = ±√(v²t₀² − d²); при v < d/|t₀| = ${fmt(vmin, 3)} корня нет. ${vmin > vr ? "Это быстрее красного края: часть видимых цветов пропадёт." : "Это медленнее красного края: видимы все цвета."}`
+        how: `Изображения стоят в $x = \\pm \\sqrt{v^{2}t_{0}^{2} - d^{2}}$; при $v < d/|t_{0}| = ${tn(vmin, 3)}$ корня нет. ${vmin > vr ? "Это быстрее красного края: часть видимых цветов пропадёт." : "Это медленнее красного края: видимы все цвета."}`
       });
     }
     {
@@ -4624,7 +8140,7 @@ ${body}
         q: `Покоящаяся частица массы 1 в ортогональном мире хочет распасться на частицы масс ${fmt(m1, 2)} и ${fmt(m2, 2)}. Возможно ли это?`,
         yesno: true,
         ans: ok,
-        how: `Векторы энергии-импульса должны составить треугольник со сторонами 1, ${fmt(m1, 2)}, ${fmt(m2, 2)}: нужно m₁ + m₂ ≥ M. ${fmt(m1 + m2, 2)} ${ok ? "≥" : "<"} 1 — ${ok ? "возможно" : "невозможно"}. У нас условие обратное: M ≥ m₁ + m₂ — распад идёт, только если продукты легче целого.`
+        how: `Векторы энергии-импульса должны составить треугольник со сторонами 1, ${fmt(m1, 2)}, ${fmt(m2, 2)}: нужно $m_{1} + m_{2} \\ge  M. ${tn(m1 + m2, 2)}$ ${ok ? "≥" : "<"} 1 — ${ok ? "возможно" : "невозможно"}. У нас условие обратное: $M \\ge  m_{1} + m_{2}$ — распад идёт, только если продукты легче целого.`
       });
     }
     {
@@ -4635,7 +8151,7 @@ ${body}
         q: `Покоящаяся частица массы 1 испускает фотон массы ${fmt(mu, 2)} и остаётся частицей массы 1. С какой скоростью она отлетит?`,
         ans: e.emitterSpeed,
         tol: 0.02,
-        how: `E₁ = (M² + m² − μ²)/2M = 1 − μ²/2 = ${fmt(e.E1, 3)}, p = √(1 − E₁²) = ${fmt(e.p, 3)}, v = p/E = ${fmt(e.emitterSpeed, 3)}. Энергия упала — скорость выросла.`
+        how: `$E_{1} = (M^{2} + m^{2} - \\mu^{2})/2M = 1 - \\mu^{2}/2 = ${tn(e.E1, 3)}, p = \\sqrt{1 - E_{1}^{2}} = ${tn(e.p, 3)}, v = p/E = ${tn(e.emitterSpeed, 3)}$. Энергия упала — скорость выросла.`
       });
     }
     {
@@ -4643,10 +8159,10 @@ ${body}
       list.push({
         id: "sign",
         mode: "Знак",
-        q: `Между двумя событиями на мировой линии тела прошло Δt = ${fmt(dt, 2)} года по нашим часам, тело сместилось на Δx = ${fmt(dx, 2)} св. г. Сколько лет прошло по часам тела в ортогональном мире?`,
+        q: `Между двумя событиями на мировой линии тела прошло $\\Delta t = ${tn(dt, 2)}$ года по нашим часам, тело сместилось на $\\Delta x = ${tn(dx, 2)}$ св. г. Сколько лет прошло по часам тела в ортогональном мире?`,
         ans: tau,
         tol: 0.02,
-        how: `Собственное время — длина отрезка: √(Δt² + Δx²) = ${fmt(tau, 3)}. У нас было бы √(Δt² − Δx²)${dx < dt ? " = " + fmt(Math.sqrt(dt * dt - dx * dx), 3) : " — а здесь такой отрезок у нас вообще пространственноподобен"}.`
+        how: `Собственное время — длина отрезка: $\\sqrt{\\Delta t^{2} + \\Delta x^{2}} = ${tn(tau, 3)}$. У нас было бы $\\sqrt{\\Delta t^{2} - \\Delta x^{2}}$${dx < dt ? " = " + fmt(Math.sqrt(dt * dt - dx * dx), 3) : " — а здесь такой отрезок у нас вообще пространственноподобен"}.`
       });
     }
     {
@@ -4654,10 +8170,10 @@ ${body}
       list.push({
         id: "lambda",
         mode: "Свет",
-        q: `Свет имеет длину волны λ = ${fmt(lam, 2)} (в единицах 1/ν_max). С какой скоростью он летит?`,
+        q: `Свет имеет длину волны $\\lambda = ${tn(lam, 2)}$ (в единицах $1/\\nu_{\\text{max}}$). С какой скоростью он летит?`,
         ans: v,
         tol: 0.02,
-        how: `κ = 1/λ = ${fmt(1 / lam, 3)}, ν = √(1 − κ²) = ${fmt(Math.sqrt(1 - 1 / lam / lam), 3)}, v = κ/ν = 1/√(λ² − 1) = ${fmt(v, 3)}. Чем короче волна, тем быстрее свет.`
+        how: `$\\kappa = 1/\\lambda = ${tn(1 / lam, 3)}, \\nu = \\sqrt{1 - \\kappa^{2}} = ${tn(Math.sqrt(1 - 1 / lam / lam), 3)}, v = \\kappa/\\nu = 1/\\sqrt{\\lambda^{2} - 1} = ${tn(v, 3)}$. Чем короче волна, тем быстрее свет.`
       });
     }
     {
@@ -4665,10 +8181,10 @@ ${body}
       list.push({
         id: "doppler",
         mode: "Свет",
-        q: `Луч с углом ${ph}° на окружности дисперсии летит по +x. Наблюдатель догоняет его, двигаясь по +x с углом мировой линии ${a}°. Какую скорость луча он измерит?`,
+        q: `Луч с углом $${ph}^\\circ$ на окружности дисперсии летит по +x. Наблюдатель догоняет его, двигаясь по +x с углом мировой линии $${a}^\\circ$. Какую скорость луча он измерит?`,
         ans: v,
         tol: 0.02,
-        how: `Смена отсчёта поворачивает волновой вектор: угол становится ${ph}° − ${a}° = ${ph - a}°, скорость tg ${ph - a}° = ${fmt(v, 3)}. Свет стал медленнее и краснее.`
+        how: `Смена отсчёта поворачивает волновой вектор: угол становится $${ph}^\\circ  - ${a}^\\circ  = ${ph - a}^\\circ$, скорость $\\operatorname{tg} ${ph - a}^\\circ  = ${tn(v, 3)}$. Свет стал медленнее и краснее.`
       });
     }
     {
@@ -4676,10 +8192,10 @@ ${body}
       list.push({
         id: "ring",
         mode: "Волна",
-        q: `В бассейне вспыхнул импульс. Где будет кольцо цвета с углом ${ph}° через ${T} единиц времени (радиус)?`,
+        q: `В бассейне вспыхнул импульс. Где будет кольцо цвета с углом $${ph}^\\circ$ через ${T} единиц времени (радиус)?`,
         ans: r,
         tol: 0.02,
-        how: `Кольцо каждого цвета расходится со своей скоростью tg φ: r = T·tg ${ph}° = ${fmt(r, 2)}.`
+        how: `Кольцо каждого цвета расходится со своей скоростью $\\operatorname{tg} \\varphi$: $r = T\\cdot \\operatorname{tg} ${ph}^\\circ  = ${tn(r, 2)}$.`
       });
     }
     {
@@ -4687,10 +8203,10 @@ ${body}
       list.push({
         id: "grow",
         mode: "Волна",
-        q: `Отсечку сняли. Гармоника с волновым числом k = ${fmt(kk, 2)}·ωₘ растёт экспоненциально. За какое время (в единицах 1/ωₘ) она вырастает в e раз?`,
+        q: `Отсечку сняли. Гармоника с волновым числом $k = ${tn(kk, 2)}\\cdot \\omega _{m}$ растёт экспоненциально. За какое время (в единицах $1/\\omega _{m}$) она вырастает в e раз?`,
         ans: tauE,
         tol: 0.02,
-        how: `Показатель роста √(k² − ω²ₘ) = ωₘ·√(${fmt(kk, 2)}² − 1) = ${fmt(1 / tauE, 3)}·ωₘ; время e-кратного роста ${fmt(tauE, 3)}/ωₘ.`
+        how: `Показатель роста $\\sqrt{k^{2} - \\omega^{2}_{m}} = \\omega _{m}\\cdot \\sqrt{${tn(kk, 2)}^{2} - 1} = ${tn(1 / tauE, 3)}\\cdot \\omega _{m}$; время e-кратного роста $${tn(tauE, 3)}/\\omega _{m}$.`
       });
     }
     {
@@ -4698,10 +8214,10 @@ ${body}
       list.push({
         id: "circ",
         mode: "Тяготение",
-        q: `Какова скорость круговой орбиты на радиусе r = ${R0}M вокруг массы M (её измеряет неподвижный наблюдатель на этом радиусе)?`,
+        q: `Какова скорость круговой орбиты на радиусе $r = ${R0}M$ вокруг массы M (её измеряет неподвижный наблюдатель на этом радиусе)?`,
         ans: v,
         tol: 0.02,
-        how: `v² = M/(r + 2M) = 1/${R0 + 2}, v = ${fmt(v, 4)}. Ни на каком радиусе не быстрее 1/√2 ≈ 0,707; у нас было бы M/(r − 2M).`
+        how: `$v^{2} = M/(r + 2M) = 1/${R0 + 2}, v = ${tn(v, 4)}$. Ни на каком радиусе не быстрее $1/\\sqrt{2} \\approx  0{,}707$; у нас было бы $M/(r - 2M)$.`
       });
     }
     {
@@ -4709,10 +8225,10 @@ ${body}
       list.push({
         id: "clock",
         mode: "Тяготение",
-        q: `Путешественник прожил ${T} лет, неподвижно вися на радиусе r = ${fmt(rr, 2)}M у массы M. Сколько лет за это время прошло вдали от массы?`,
+        q: `Путешественник прожил ${T} лет, неподвижно вися на радиусе $r = ${tn(rr, 2)}M$ у массы M. Сколько лет за это время прошло вдали от массы?`,
         ans: far,
         tol: 0.02,
-        how: `Часы у массы идут в √(1 + 2M/r) = ${fmt(clockRate(1, 1, rr), 4)} раза быстрее: вдали прошло ${T}/${fmt(clockRate(1, 1, rr), 4)} = ${fmt(far, 3)} г. — меньше, чем у путешественника.`
+        how: `Часы у массы идут в $\\sqrt{1 + 2M/r} = ${tn(clockRate(1, 1, rr), 4)}$ раза быстрее: вдали прошло $${T}/${tn(clockRate(1, 1, rr), 4)} = ${tn(far, 3)}$ г. — меньше, чем у путешественника.`
       });
     }
     {
@@ -4720,10 +8236,10 @@ ${body}
       list.push({
         id: "ptemp",
         mode: "Тепло",
-        q: `Частица массы 1 летит со скоростью ${fmt(v, 2)}. Какова температура её оболочки энергии T = Ω/(dΩ/dE)? (Со знаком.)`,
+        q: `Частица массы 1 летит со скоростью ${fmt(v, 2)}. Какова температура её оболочки энергии $T = \\Omega/(d\\Omega/dE)$? (Со знаком.)`,
         ans: T,
         tol: 0.03,
-        how: `E = 1/√(1 + v²) = ${fmt(E, 4)}, T = E(1 − E²)/(1 − 2E²) = ${fmt(T, 4)}. ${v < 1 ? "Медленнее 1 — температура отрицательна." : "Быстрее 1 — температура положительна."}`
+        how: `$E = 1/\\sqrt{1 + v^{2}} = ${tn(E, 4)}, T = E(1 - E^{2})/(1 - 2E^{2}) = ${tn(T, 4)}$. ${v < 1 ? "Медленнее 1 — температура отрицательна." : "Быстрее 1 — температура положительна."}`
       });
     }
     {
@@ -4744,10 +8260,10 @@ ${body}
       list.push({
         id: "sphere",
         mode: "Космос",
-        q: `Мир без пыли, с космологической постоянной λ = Λ/3 = ${fmt(lam, 2)} и без изотропного вещества. Какое время τ отделяет «начало времени» от «конца» вдоль выбранной оси?`,
+        q: `Мир без пыли, с космологической постоянной $\\lambda = \\Lambda/3 = ${tn(lam, 2)}$ и без изотропного вещества. Какое время $\\tau$ отделяет «начало времени» от «конца» вдоль выбранной оси?`,
         ans: life,
         tol: 0.02,
-        how: `a′² = 1 − λa²: четырёхсфера радиуса R = 1/√λ = ${fmt(Rr, 3)}, a = R·sin(τ/R). От полюса до полюса πR = ${fmt(life, 3)}. Оба «конца» — полюса выбранной оси, а не особенности.`
+        how: `$a'^{2} = 1 - \\lambda a^{2}$: четырёхсфера радиуса $R = 1/\\sqrt{\\lambda} = ${tn(Rr, 3)}, a = R\\cdot \\sin(\\tau/R)$. От полюса до полюса $\\pi R = ${tn(life, 3)}$. Оба «конца» — полюса выбранной оси, а не особенности.`
       });
     }
     {
@@ -4755,10 +8271,10 @@ ${body}
       list.push({
         id: "osc",
         mode: "Вещество",
-        q: `Частица массы ${fmt(mm, 2)}·m_ph сидит на дне ямы глубины D = ${Dd}·m_ph формы −D·sin(ω_m r)/(ω_m r). Каков шаг уровней ħω у дна в единицах m_ph?`,
+        q: `Частица массы $${tn(mm, 2)}\\cdot m_{\\text{ph}}$ сидит на дне ямы глубины $D = ${Dd}\\cdot m_{\\text{ph}}$ формы $-D\\cdot \\sin(\\omega_{m} r)/(\\omega_{m} r)$. Каков шаг уровней $\\hbar \\omega$ у дна в единицах $m_{\\text{ph}}$?`,
         ans: w,
         tol: 0.02,
-        how: `У дна U ≈ D[(ω_m r)²/6 − 1], жёсткость Dω²_m/3, ħω/m_ph = √(D/(3m)) = √(${Dd}/${fmt(3 * mm, 2)}) = ${fmt(w, 3)}. ${w > 1 ? "Больше 1: фотон не может унести такую порцию — основное состояние заперто." : "Меньше 1: основное состояние может излучить и подняться — вещество неустойчиво."}`
+        how: `У дна $U \\approx  D[(\\omega_{m} r)^{2}/6 - 1]$, жёсткость $D\\omega^{2}_{m}/3, \\hbar \\omega/m_{\\text{ph}} = \\sqrt{D/(3m)} = \\sqrt{${Dd}/${tn(3 * mm, 2)}} = ${tn(w, 3)}$. ${w > 1 ? "Больше 1: фотон не может унести такую порцию — основное состояние заперто." : "Меньше 1: основное состояние может излучить и подняться — вещество неустойчиво."}`
       });
     }
     {
@@ -4766,10 +8282,10 @@ ${body}
       list.push({
         id: "malus3",
         mode: "Поляризация",
-        q: `Неполяризованный свет проходит два поперечных поляроида, проволоки которых повёрнуты друг относительно друга на ${chi}°. Какая доля фотонов пройдёт в ортогональном мире?`,
+        q: `Неполяризованный свет проходит два поперечных поляроида, проволоки которых повёрнуты друг относительно друга на $${chi}^\\circ$. Какая доля фотонов пройдёт в ортогональном мире?`,
         ans: f2,
         tol: 0.02,
-        how: `Неполяризованный свет — три моды поровну, ρ = I/3. Первый поляроид оставляет 2/3, второй гасит ещё долю: (1 + cos²χ)/3 = (1 + ${fmt(c2, 3)})/3 = ${fmt(f2, 3)}. У нас было бы ½·cos²χ = ${fmt(c2 / 2, 3)}: продольная мода у них проходит всегда.`
+        how: `Неполяризованный свет — три моды поровну, $\\rho = I/3$. Первый поляроид оставляет $2/3$, второй гасит ещё долю: $(1 + \\cos ^{2}\\chi)/3 = (1 + ${tn(c2, 3)})/3 = ${tn(f2, 3)}$. У нас было бы $\\tfrac12 \\cdot \\cos ^{2}\\chi = ${tn(c2 / 2, 3)}$: продольная мода у них проходит всегда.`
       });
     }
     {
@@ -4777,10 +8293,10 @@ ${body}
       list.push({
         id: "kac",
         mode: "Две стрелы",
-        q: `Кольцо Каца без мостов: все шары белые, доля меток μ = ${fmt(mu, 2)}. Какая доля шаров будет белой через ${t} тактов (ожидаемая)?`,
+        q: `Кольцо Каца без мостов: все шары белые, доля меток $\\mu = ${tn(mu, 2)}$. Какая доля шаров будет белой через ${t} тактов (ожидаемая)?`,
         ans: w,
         tol: 0.02,
-        how: `За такт шар перекрашивается с вероятностью μ; после t тактов белых в среднем ½(1 + (1 − 2μ)^t) = ½(1 + ${fmt(Math.pow(1 - 2 * mu, t), 4)}) = ${fmt(w, 4)}. Порядок забывается за ~1/(2μ) тактов — в любую сторону времени.`
+        how: `За такт шар перекрашивается с вероятностью $\\mu$; после t тактов белых в среднем $\\tfrac12 (1 + (1 - 2\\mu)^t) = \\tfrac12 (1 + ${tn(Math.pow(1 - 2 * mu, t), 4)}) = ${tn(w, 4)}$. Порядок забывается за $\\sim 1/(2\\mu)$ тактов — в любую сторону времени.`
       });
     }
     {
@@ -4788,10 +8304,10 @@ ${body}
       list.push({
         id: "pair",
         mode: "Частицы",
-        q: `Фотон массы M = ${fmt(M2, 2)} (в единицах m_ph) в ортогональном мире превращается в пару заряженных частиц одной массы m. При какой наименьшей m это возможно?`,
+        q: `Фотон массы $M = ${tn(M2, 2)}$ (в единицах $m_{\\text{ph}}$) в ортогональном мире превращается в пару заряженных частиц одной массы m. При какой наименьшей m это возможно?`,
         ans: mmin,
         tol: 0.02,
-        how: `Четырёхвекторы k = p_out − p_in образуют евклидов треугольник со сторонами m, m, M: нужно M ≤ 2m, m ≥ M/2 = ${fmt(mmin, 3)}. У нас наоборот: пара из одного массивного фотона рождается при M ≥ 2m — продукты должны быть легче.`
+        how: `Четырёхвекторы $k = p_{\\text{out}} - p_{\\text{in}}$ образуют евклидов треугольник со сторонами m, m, M: нужно $M \\le  2m, m \\ge  M/2 = ${tn(mmin, 3)}$. У нас наоборот: пара из одного массивного фотона рождается при $M \\ge  2m$ — продукты должны быть легче.`
       });
     }
     {
@@ -4801,7 +8317,7 @@ ${body}
         q: "Мировую линию частицы поворачивают в плоскости (t, x): она разгоняется до бесконечной скорости, обращается и возвращается. На какой наименьший угол (в градусах) надо повернуть, чтобы спинор частицы вернулся к себе без смены знака?",
         ans: 720,
         tol: 1e-3,
-        how: "Поворот на α в (t, x) поворачивает левый и правый спиноры на ±α/2. При α = 360° вектор возвращается, а спинор умножается на e^{iπ} = −1. Без смены знака — только при 720°. У нас «смена скорости» — буст, его не довести до полного круга."
+        how: "Поворот на $\\alpha$ в (t, x) поворачивает левый и правый спиноры на $\\pm \\alpha/2$. При $\\alpha = 360^\\circ$ вектор возвращается, а спинор умножается на $e^{i\\pi} = -1$. Без смены знака — только при $720^\\circ$. У нас «смена скорости» — буст, его не довести до полного круга."
       });
     }
     {
@@ -4809,7 +8325,7 @@ ${body}
       list.push({
         id: "resonance",
         mode: "Две стрелы",
-        q: `Поле ортогонального мира задано в моменты 0 и T. Гармоника с k = ${fmt(kk, 4)}·ω_m колеблется. При какой длине истории T (ближайшей к ${fmt(Tn * 1.03, 2)}) условия в прошлом и будущем для неё противоречат друг другу?`,
+        q: `Поле ортогонального мира задано в моменты 0 и T. Гармоника с $k = ${tn(kk, 4)}\\cdot \\omega_{m}$ колеблется. При какой длине истории T (ближайшей к ${fmt(Tn * 1.03, 2)}) условия в прошлом и будущем для неё противоречат друг другу?`,
         ans: Tn,
         tol: 0.01,
         how: `Решение гармоники делится на sin(νT), ν = √(ω²ₘ − k²) = ${fmt(nu, 4)}. Резонанс при νT = nπ: T = ${n}π/${fmt(nu, 4)} = ${fmt(Tn, 3)}. Гармоники с k > ω_m резонансов не имеют — они затухают от концов внутрь (${modeLaw(1, 2, 5).kind === "exp" ? "sh" : ""}).`
@@ -4842,14 +8358,14 @@ ${body}
       g2.fillText("фиолетовый край", W / 2 + len / 2 - 70, H / 2 - 14);
       g2.fillText("(масштаб условный)", 10, H - 10);
     }
-    function render() {
+    function render2() {
       const list = makeRiddles(seed);
       body.replaceChildren(
         h("h2", null, "Загадки"),
         h("p", null, "По одной-две задачи на каждый прибор. Числа подставляются случайно; ответ проверяется тем же расчётом, что и в приборах (допуск 2 %). Единицы: скорость синего света — 1."),
         h("div", { class: "row" }, h("button", { class: "btn", onclick: () => {
           seed = seed * 48271 % 2147483647;
-          render();
+          render2();
         } }, "⟳ новые числа")),
         ...list.map((r, i) => {
           const verdict = h("div", { class: "verdict" });
@@ -4894,10 +8410,10 @@ ${body}
       hint: "Посчитать самому",
       el,
       activate() {
-        render();
+        render2();
       },
       redraw() {
-        if (!el.hidden) render();
+        if (!el.hidden) render2();
       },
       getState: () => ({ s: seed }),
       setState(s) {
@@ -4913,7 +8429,7 @@ ${body}
     const L = instrument("gravity");
     let st = { ...DEF8 };
     const canvas = canvasIn(L.stage);
-    let svgOver = null, cache = null;
+    let svgOver = null, cache2 = null;
     const redraw = rafThrottle(() => {
       compute();
       draw();
@@ -4926,7 +8442,7 @@ ${body}
       ctx2.onState();
     });
     const sl = {
-      r0: slider({ label: "Начальный радиус r₀ (в M)", min: 0.3, max: 40, step: 0.1, value: st.r0, show: (v) => fmt(v, 1), onInput: (v) => {
+      r0: slider({ label: "Начальный радиус $r_{0}$ (в M)", min: 0.3, max: 40, step: 0.1, value: st.r0, show: (v) => fmt(v, 1), onInput: (v) => {
         st.r0 = v;
         st.pr = "";
         redraw();
@@ -4996,7 +8512,7 @@ ${body}
     } }, t));
     L.left.append(
       h("h2", null, "Тяготение"),
-      h("p", { class: "lede" }, "Риманово решение Шварцшильда: g = (1 + 2M/r)dt² + dr²/(1 + 2M/r) + r²dΩ². От нашего оно отличается знаком при 2M/r и тем, что предела скорости нет — а значит, нет и горизонта."),
+      h("p", { class: "lede" }, "Риманово решение Шварцшильда: $g = (1 + 2M/r)dt^{2} + dr^{2}/(1 + 2M/r) + r^{2}d\\Omega^{2}$. От нашего оно отличается знаком при $2M/r$ и тем, что предела скорости нет — а значит, нет и горизонта."),
       subSeg,
       h("div", { class: "presets-wrap" }, presetBox),
       ...Object.values(sl),
@@ -5022,7 +8538,7 @@ ${body}
         const vo = Math.min(0.999, st.v);
         const ok = st.r0 > 2 * M;
         const o = st.cmp && ok ? orbit(-1, M, initial(-1, M, st.r0, vo, st.al * DEG), { maxTau: 3e3, rMax: 400, maxSteps: 12e4 }) : null;
-        cache = { a, o };
+        cache2 = { a, o };
       } else if (st.sub === "rays") {
         const b = band(st.w * DEG), rays = [];
         const n = 9;
@@ -5032,8 +8548,8 @@ ${body}
           rays.push({ v, nm: nmOfPhi(phi, b), res: flyby(1, M, v, st.b, Math.max(60, st.view * 1.5)) });
         }
         const slow = [0.3, 0.5].map((v) => ({ v, nm: null, res: flyby(1, M, v, st.b, Math.max(60, st.view * 1.5)) }));
-        cache = { rays, slow };
-      } else cache = null;
+        cache2 = { rays, slow };
+      } else cache2 = null;
     }
     function fit() {
       const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -5083,21 +8599,21 @@ ${body}
         });
         g2.stroke();
       };
-      if (st.sub === "orbit" && cache) {
-        if (cache.o) path(cache.o.pts, T.ours, 1.6);
-        path(cache.a.pts, T.ortho, 2.2);
-        const p0 = cache.a.pts[0];
+      if (st.sub === "orbit" && cache2) {
+        if (cache2.o) path(cache2.o.pts, T.ours, 1.6);
+        path(cache2.a.pts, T.ortho, 2.2);
+        const p0 = cache2.a.pts[0];
         g2.fillStyle = T.accent;
         g2.beginPath();
         g2.arc(X(p0.r * Math.cos(p0.phi)), Y(p0.r * Math.sin(p0.phi)), 5, 0, 2 * Math.PI);
         g2.fill();
-        if (cache.o && cache.o.end === "horizon") {
-          const z = cache.o.pts[cache.o.pts.length - 1];
+        if (cache2.o && cache2.o.end === "horizon") {
+          const z = cache2.o.pts[cache2.o.pts.length - 1];
           g2.fillStyle = T.ours;
           g2.font = "13px Spectral, serif";
           g2.fillText("под горизонт", X(z.r * Math.cos(z.phi)) + 6, Y(z.r * Math.sin(z.phi)) - 6);
         }
-      } else if (st.sub === "rays" && cache) {
+      } else if (st.sub === "rays" && cache2) {
         g2.strokeStyle = T.axis;
         g2.setLineDash([3, 5]);
         g2.beginPath();
@@ -5105,8 +8621,8 @@ ${body}
         g2.lineTo(X(R * 1.2), Y(-st.b));
         g2.stroke();
         g2.setLineDash([]);
-        for (const r of cache.slow) path(r.res.pts, T.dim, 1.2);
-        for (const r of cache.rays) path(r.res.pts, cssOfNm(r.nm), 2);
+        for (const r of cache2.slow) path(r.res.pts, T.dim, 1.2);
+        for (const r of cache2.rays) path(r.res.pts, cssOfNm(r.nm), 2);
         g2.fillStyle = T.dim;
         g2.font = "13px Spectral, serif";
         g2.fillText("пунктир — путь без тяготения; серые — медленные тела v = 0,3 и 0,5", 12, H - 12);
@@ -5179,36 +8695,36 @@ ${body}
     }
     function passport() {
       const kids = [h("h2", null, "Паспорт")];
-      if (st.sub === "orbit" && cache) {
-        const a = cache.a, o = cache.o;
+      if (st.sub === "orbit" && cache2) {
+        const a = cache2.a, o = cache2.o;
         const name = (r, sg) => r.end === "escape" ? "уходит на бесконечность" : r.end === "horizon" ? "падает под горизонт" : sg > 0 ? r.E > 1 ? "связана (E > 1)" : "свободна" : r.E < 1 ? "связана (E < 1)" : "свободна";
         kids.push(facts([
           ["E (энергия на массу)", fmt(a.E, 4), "ortho"],
           ["L (момент на массу)", fmt(a.L, 3), "ortho"],
           ["судьба", name(a, 1), "ortho"],
           ["ближе всего к массе", fmt(a.minR, 3)],
-          ["круговая скорость на r₀", fmt(circularSpeed(1, M, st.r0), 4)],
-          ["скорость убегания на r₀", fmt(escapeSpeed(M, st.r0), 4)],
-          ["часы на r₀ относительно дали", "×" + fmt(clockRate(1, M, st.r0), 4)],
+          ["круговая скорость на $r_{0}$", fmt(circularSpeed(1, M, st.r0), 4)],
+          ["скорость убегания на $r_{0}$", fmt(escapeSpeed(M, st.r0), 4)],
+          ["часы на $r_{0}$ относительно дали", "×" + fmt(clockRate(1, M, st.r0), 4)],
           o ? ["у нас", name(o, -1), "ours"] : st.cmp ? ["у нас", "r₀ ≤ 2M — внутри горизонта", "ours"] : null
         ]));
-        kids.push(h("div", { class: "formula" }, "ṙ² = (1 − L²/r²)(1 + 2M/r) − E²\nr̈ = L²(r + 3M)/r⁴ − M/r²\nу нас: r̈ = L²/r³ − 3ML²/r⁴ − M/r²"));
+        kids.push(fx(String.raw`\dot r^2 = \Bigl(1 - \frac{L^2}{r^2}\Bigr)\Bigl(1 + \frac{2M}{r}\Bigr) - E^2`, String.raw`\ddot r = \frac{L^2(r + 3M)}{r^4} - \frac{M}{r^2}`, String.raw`\text{у нас: } \ddot r = \frac{L^2}{r^3} - \frac{3ML^2}{r^4} - \frac{M}{r^2}`));
         kids.push(h(
           "div",
           { class: "explain" },
-          h("p", null, "Связанная частица в ортогональном мире имеет большую энергию, чем свободная (E > 1): энергия падает с ростом скорости, и чтобы уйти на бесконечность, нужно её отдать. У нас наоборот."),
-          h("p", null, "Член 3ML²/r⁴ у нас притягивает, и близкий пролёт кончается под горизонтом. У них тот же член отталкивает: быстрая частица, пролетая близко, отбрасывается прочь. Скорость убегания √(2M/r) конечна на любом радиусе, а предела скорости нет — из любой ямы можно вылететь, и горизонта не бывает. (Наивный ньютонов счёт с кинетической энергией, не превышающей m, обещал бы ловушку при r < M; точное уравнение её не даёт.)"),
-          h("p", null, "Круговые орбиты не бывают быстрее 1/√2: v² = M/(r + 2M). Гравитационных волн нет, поэтому орбиты не тают: вечные часы.")
+          h("p", null, "Связанная частица в ортогональном мире имеет большую энергию, чем свободная $(E > 1)$: энергия падает с ростом скорости, и чтобы уйти на бесконечность, нужно её отдать. У нас наоборот."),
+          h("p", null, "Член $3ML^{2}/r^{4}$ у нас притягивает, и близкий пролёт кончается под горизонтом. У них тот же член отталкивает: быстрая частица, пролетая близко, отбрасывается прочь. Скорость убегания $\\sqrt{2M/r}$ конечна на любом радиусе, а предела скорости нет — из любой ямы можно вылететь, и горизонта не бывает. (Наивный ньютонов счёт с кинетической энергией, не превышающей m, обещал бы ловушку при $r < M$; точное уравнение её не даёт.)"),
+          h("p", null, "Круговые орбиты не бывают быстрее $1/\\sqrt{2}$: $v^{2} = M/(r + 2M)$. Гравитационных волн нет, поэтому орбиты не тают: вечные часы.")
         ));
-      } else if (st.sub === "rays" && cache) {
-        const rows = cache.rays.map((r) => [h("span", { style: { color: cssOfNm(r.nm) } }, "■ v = " + fmt(r.v, 2)), isFinite(r.res.deflection) ? fmt(r.res.deflection / DEG, 3) + "°" : "не вылетел"]);
-        for (const r of cache.slow) rows.push(["тело v = " + fmt(r.v, 1), fmt(r.res.deflection / DEG, 2) + "°"]);
+      } else if (st.sub === "rays" && cache2) {
+        const rows = cache2.rays.map((r) => [h("span", { style: { color: cssOfNm(r.nm) } }, "■ $v =$ " + fmt(r.v, 2)), isFinite(r.res.deflection) ? fmt(r.res.deflection / DEG, 3) + "°" : "не вылетел"]);
+        for (const r of cache2.slow) rows.push(["тело v = " + fmt(r.v, 1), fmt(r.res.deflection / DEG, 2) + "°"]);
         kids.push(h("h3", null, "Отклонение (+ к массе, − от массы)"), facts(rows));
         kids.push(h(
           "div",
           { class: "explain" },
           h("p", null, "Свет здесь — массивные пакеты разных скоростей, и каждый цвет идёт своей геодезической. Медленный красный свет масса притягивает, быстрый фиолетовый — отталкивает: член, который у нас усиливает отклонение света вдвое, у них его гасит и переворачивает. Пучок белого света, прошедший мимо звезды, расходится радугой."),
-          h("p", null, "В слабом поле приближённо δ ≈ 2M(1 − v²)/(b·v²): ноль — у синего света (v = 1), у нас для сравнения δ = 2M(1 + v²)/(b·v²), у света 4M/b.")
+          h("p", null, "В слабом поле приближённо $\\delta \\approx  2M(1 - v^{2})/(b\\cdot v^{2})$: ноль — у синего света $(v = 1)$, у нас для сравнения $\\delta = 2M(1 + v^{2})/(b\\cdot v^{2})$, у света $4M/b$.")
         ));
       } else {
         const r = st.cr;
@@ -5220,8 +8736,8 @@ ${body}
         kids.push(h(
           "div",
           { class: "explain" },
-          h("p", null, "Неподвижные часы на радиусе r идут в √(1 + 2M/r) раз быстрее часов вдали. Кто пожил у массы и вернулся, прожил больше домоседа — как и в любом путешествии этого мира. У нас часы у массы отстают и на горизонте останавливаются."),
-          h("p", null, "Свет, упавший к массе, становится быстрее и короче, а его период растёт: τ(r) = τ∞·√(1 + 2M/r).")
+          h("p", null, "Неподвижные часы на радиусе r идут в $\\sqrt{1 + 2M/r}$ раз быстрее часов вдали. Кто пожил у массы и вернулся, прожил больше домоседа — как и в любом путешествии этого мира. У нас часы у массы отстают и на горизонте останавливаются."),
+          h("p", null, "Свет, упавший к массе, становится быстрее и короче, а его период растёт: $\\tau(r) = \\tau\\infty \\cdot \\sqrt{1 + 2M/r}$.")
         ));
       }
       kids.push(h("p", { class: "model" }, "Метрика и уравнения — из заметок Игана «Riemannian General Relativity»; интегрирование — RK4 по собственному времени."));
@@ -5298,7 +8814,7 @@ ${body}
         st.rate = v;
         ctx2.onState();
       } }),
-      T: slider({ label: "Температура тела T (в ħω_m/k)", min: 0.02, max: 3, step: 5e-3, value: st.T, show: (v) => fmt(v, 3), onInput: (v) => {
+      T: slider({ label: "Температура тела T (в $\\hbar \\omega_{m}/k$)", min: 0.02, max: 3, step: 5e-3, value: st.T, show: (v) => fmt(v, 3), onInput: (v) => {
         st.T = v;
         redraw();
         ctx2.onState();
@@ -5315,8 +8831,8 @@ ${body}
     const presetBox = h("div", { class: "presets" });
     const PRE = [
       ["Медленный и быстрый", { va: 0.15, vb: 2.5 }],
-      ["Оба медленные (оба T < 0)", { va: 0.1, vb: 0.5 }],
-      ["Оба быстрые (оба T > 0)", { va: 2, vb: 3.5 }]
+      ["Оба медленные (оба $T < 0$)", { va: 0.1, vb: 0.5 }],
+      ["Оба быстрые (оба $T > 0$)", { va: 2, vb: 3.5 }]
     ];
     for (const [t, p] of PRE) presetBox.append(h("button", { onclick: () => {
       Object.assign(st, p);
@@ -5327,7 +8843,7 @@ ${body}
     } }, t));
     L.left.append(
       h("h2", null, "Тепло"),
-      h("p", { class: "lede" }, "Температура — это то, как быстро растёт число доступных состояний с энергией: T = Ω/(dΩ/dE). Энергия частицы E = m cos θ падает с ростом скорости, и у числа состояний есть максимум — при скорости 1. За ним температура меняет знак."),
+      h("p", { class: "lede" }, "Температура — это то, как быстро растёт число доступных состояний с энергией: $T = \\Omega/(d\\Omega/dE)$. Энергия частицы $E = m \\cos \\theta$ падает с ростом скорости, и у числа состояний есть максимум — при скорости 1. За ним температура меняет знак."),
       subSeg,
       sl.va,
       sl.vb,
@@ -5346,9 +8862,9 @@ ${body}
       sl.T.hidden = sl.w.hidden = st.sub !== "glow";
       L.note.textContent = {
         particle: "Одна частица массы 1: температура оболочки энергии как функция скорости. Золото — ортогональный мир, серебро — наш.",
-        gas: "Разреженный идеальный газ: средняя энергия частицы при температуре T. Ось — обратная температура β = 1/T, чтобы уместить и плюс, и минус бесконечность.",
+        gas: "Разреженный идеальный газ: средняя энергия частицы при температуре T. Ось — обратная температура $\\beta = 1/T$, чтобы уместить и плюс, и минус бесконечность.",
         contact: "Два газа по 400 частиц сталкиваются внутри себя и друг с другом. Столкновение сохраняет вектор энергии-импульса пары и массы; новое направление выбирается случайно и равновероятно.",
-        glow: "Излучение нагретого тела по формулам Игана. Ось — угол φ на окружности дисперсии: слева медленный свет, справа бесконечно быстрый."
+        glow: "Излучение нагретого тела по формулам Игана. Ось — угол $\\varphi$ на окружности дисперсии: слева медленный свет, справа бесконечно быстрый."
       }[st.sub];
       if (c && !running) start();
       else if (!c) stop();
@@ -5618,35 +9134,35 @@ ${body}
       const kids = [h("h2", null, "Паспорт")];
       if (st.sub === "particle") {
         kids.push(
-          facts([["Ω(E) у них", "∝ E·√(m² − E²)"], ["Ω(E) у нас", "∝ E·√(E² − m²)"], ["максимум Ω у них", "E = m/√2, v = 1"], ["T у них", "E(m² − E²)/(m² − 2E²)"]]),
+          facts([["$\\Omega(E)$ у них", "$\\propto  E\\cdot \\sqrt{m^{2} - E^{2}}$"], ["$\\Omega(E)$ у нас", "$\\propto  E\\cdot \\sqrt{E^{2} - m^{2}}$"], ["максимум $\\Omega$ у них", "$E = m/\\sqrt{2}, v = 1$"], ["T у них", "$E(m^{2} - E^{2})/(m^{2} - 2E^{2})$"]]),
           h(
             "div",
             { class: "explain" },
-            h("p", null, "У нас с ростом энергии число состояний растёт всегда, и температура положительна. У них оболочка энергии — окружность радиуса √(m² − E²) в импульсном пространстве: она растёт, пока частица медленнее 1, и сжимается, когда быстрее."),
-            h("p", null, "Поэтому медленная частица имеет температуру чуть ниже нуля, на скорости 1 температура проходит через ±∞, а очень быстрая — к нулю сверху. Отрицательная температура «горячее бесконечной»: энергия всегда течёт от T < 0 к T > 0.")
+            h("p", null, "У нас с ростом энергии число состояний растёт всегда, и температура положительна. У них оболочка энергии — окружность радиуса $\\sqrt{m^{2} - E^{2}}$ в импульсном пространстве: она растёт, пока частица медленнее 1, и сжимается, когда быстрее."),
+            h("p", null, "Поэтому медленная частица имеет температуру чуть ниже нуля, на скорости 1 температура проходит через $\\pm \\infty$, а очень быстрая — к нулю сверху. Отрицательная температура «горячее бесконечной»: энергия всегда течёт от $T < 0$ к $T > 0$.")
           )
         );
       } else if (st.sub === "gas") {
         kids.push(
-          facts([["⟨E⟩ при T = ±∞", "3π/16·m ≈ 0,589m"], ["T → 0⁻", "⟨E⟩ → m (покой)"], ["T → 0⁺", "⟨E⟩ → 0 (бесконечные скорости)"]]),
-          h("div", { class: "formula" }, "Z ∝ ∫₀¹ exp(−βm√(1 − s²))·s² ds,  s = p/m\n⟨E⟩ = m·⟨√(1 − s²)⟩"),
-          h("div", { class: "explain" }, h("p", null, "Обычное, медленное вещество ортогонального мира живёт при небольшой отрицательной температуре. Нагреть его — значит разогнать частицы, то есть отнять у него энергию: β растёт от −∞ к 0 и дальше, а энергия падает."))
+          facts([["$\\langle E\\rangle$ при $T = \\pm \\infty$", "$3\\pi/16\\cdot m \\approx  0{,}589m$"], ["$T \\to  0^{-}$", "$\\langle E\\rangle  \\to  m$ (покой)"], ["$T \\to  0^{+}$", "$\\langle E\\rangle  \\to  0$ (бесконечные скорости)"]]),
+          fx(String.raw`Z \propto \int_0^1 e^{-\beta m\sqrt{1-s^2}}\,s^2\,ds,\qquad s = p/m`, String.raw`\langle E\rangle = m\,\bigl\langle\sqrt{1-s^2}\bigr\rangle`),
+          h("div", { class: "explain" }, h("p", null, "Обычное, медленное вещество ортогонального мира живёт при небольшой отрицательной температуре. Нагреть его — значит разогнать частицы, то есть отнять у него энергию: $\\beta$ растёт от $-\\infty$ к 0 и дальше, а энергия падает."))
         );
       } else if (st.sub === "contact" && hist.length) {
         const a = hist[hist.length - 1].a, b = hist[hist.length - 1].b, a0 = hist[0].a, b0 = hist[0].b;
         kids.push(
           facts([
-            ["газ А: ⟨E⟩", fmt(a, 4) + " (было " + fmt(a0, 3) + ")", "ortho"],
-            ["газ А: T (по ⟨E⟩)", tempText(a), "ortho"],
-            ["газ Б: ⟨E⟩", fmt(b, 4) + " (было " + fmt(b0, 3) + ")"],
-            ["газ Б: T (по ⟨E⟩)", tempText(b)],
+            ["газ А: $\\langle E\\rangle$", fmt(a, 4) + " (было " + fmt(a0, 3) + ")", "ortho"],
+            ["газ А: T (по $\\langle E\\rangle$)", tempText(a), "ortho"],
+            ["газ Б: $\\langle E\\rangle$", fmt(b, 4) + " (было " + fmt(b0, 3) + ")"],
+            ["газ Б: T (по $\\langle E\\rangle$)", tempText(b)],
             ["сумма энергий", fmt(a + b, 6)],
             ["шагов", String(gas ? gas.step : 0)]
           ]),
           h(
             "div",
             { class: "explain" },
-            h("p", null, a0 > b0 + 0.02 ? "Полная энергия течёт от А к Б: " + (betaOfEnergy(a0) < 0 && betaOfEnergy(b0) > 0 ? "от отрицательной температуры к положительной — отрицательная горячее." : "от горячего к холодному в смысле T = Ω/Ω′.") + " Но полная энергия здесь противоположна кинетической: у А она падает — его частицы разгоняются; у Б растёт — частицы тормозятся." : b0 > a0 + 0.02 ? "Полная энергия течёт от Б к А, кинетическая — наоборот: частицы Б разгоняются, частицы А тормозятся." : "Газы почти в равновесии."),
+            h("p", null, a0 > b0 + 0.02 ? "Полная энергия течёт от А к Б: " + (betaOfEnergy(a0) < 0 && betaOfEnergy(b0) > 0 ? "от отрицательной температуры к положительной — отрицательная горячее." : "от горячего к холодному в смысле $T = \\Omega/\\Omega'$.") + " Но полная энергия здесь противоположна кинетической: у А она падает — его частицы разгоняются; у Б растёт — частицы тормозятся." : b0 > a0 + 0.02 ? "Полная энергия течёт от Б к А, кинетическая — наоборот: частицы Б разгоняются, частицы А тормозятся." : "Газы почти в равновесии."),
             h("p", null, "У Игана это сказано так: система с отрицательной температурой получает кинетическую энергию от системы с положительной. Температуры — оценка по средней энергии, как если бы каждый газ был в равновесии.")
           )
         );
@@ -5654,12 +9170,12 @@ ${body}
         const c = glowColor();
         kids.push(
           facts([["T", fmt(st.T, 3)], ["доля видимого света", fmt(c.visFrac * 100, 2) + " %"], ["цвет", h("span", { style: { color: c.css } }, "■■■")]]),
-          h("div", { class: "formula" }, "u(ω) ∝ ω²√(ω²_m − ω²)/(e^{ω/T} − 1)\nI(ω) ∝ ω(ω²_m − ω²)/(e^{ω/T} − 1)\nω = ω_m cos φ"),
+          fx(String.raw`u(\omega) \propto \frac{\omega^2\sqrt{\omega_m^2 - \omega^2}}{e^{\omega/T} - 1}`, String.raw`I(\omega) \propto \frac{\omega\,(\omega_m^2 - \omega^2)}{e^{\omega/T} - 1}`, String.raw`\omega = \omega_m\cos\varphi`),
           h(
             "div",
             { class: "explain" },
-            h("p", null, "Испускаемая мощность сильнее всего у ω → 0, то есть у бесконечно быстрого света за фиолетовым краем. Классический предел — перевёрнутая парабола с пиком там же. Ультрафиолетовой катастрофы нет: частоты ограничены сверху ω_m."),
-            h("p", null, "Газ фотонов всегда имеет положительную температуру: свет, рождаясь, открывает новые состояния. Обычное вещество при T < 0 «горячее» любого света — энергия течёт от вещества к свету, вещество теряет полную энергию и разгоняется. Если рождение света не сдержано, оно кончается разлётом вещества в релятивистский газ; у Игана от этого спасают квантовые законы твёрдого тела и управляемое, неравновесное свечение — так светятся растения его мира.")
+            h("p", null, "Испускаемая мощность сильнее всего у $\\omega \\to  0$, то есть у бесконечно быстрого света за фиолетовым краем. Классический предел — перевёрнутая парабола с пиком там же. Ультрафиолетовой катастрофы нет: частоты ограничены сверху $\\omega_{m}$."),
+            h("p", null, "Газ фотонов всегда имеет положительную температуру: свет, рождаясь, открывает новые состояния. Обычное вещество при $T < 0$ «горячее» любого света — энергия течёт от вещества к свету, вещество теряет полную энергию и разгоняется. Если рождение света не сдержано, оно кончается разлётом вещества в релятивистский газ; у Игана от этого спасают квантовые законы твёрдого тела и управляемое, неравновесное свечение — так светятся растения его мира.")
           )
         );
       }
@@ -5937,10 +9453,58 @@ ${body}
     return { Kt: -app / a, Ks: (p.k - F) / (a * a) };
   }
   var tideAt = (t, theta) => Math.cos(theta) ** 2 * t.Kt + Math.sin(theta) ** 2 * t.Ks;
+  function sheets(sigma, p, opts = {}) {
+    const n = opts.n || 1e3, amp = opts.amp || 0.5, seed = opts.seed || 1, aI = 0.02, snaps = opts.snaps || 60;
+    const mu = p.mu || 0, acc = (a2) => dF(sigma, p, a2) / 2;
+    let rs = seed >>> 0;
+    const rnd = () => {
+      rs = rs * 1664525 + 1013904223 >>> 0;
+      return rs / 4294967296;
+    };
+    const modes = [];
+    for (let k = 1; k <= 6; k++) modes.push({ k, A: amp / (k * 2 * Math.PI) / Math.sqrt(k), ph: 2 * Math.PI * rnd() });
+    let a = aI, va = Math.sqrt(rhs(sigma, p, a)), tau = Math.pow(a, 1.5) / (1.5 * Math.sqrt(2 * mu));
+    const x = new Float64Array(n), v = new Float64Array(n), idx = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+      const q = (i + 0.5) / n;
+      let psi = 0;
+      for (const md2 of modes) psi += md2.A * Math.sin(2 * Math.PI * md2.k * q + md2.ph);
+      x[i] = q + psi * aI;
+      v[i] = psi * va;
+    }
+    const out = [];
+    let apex = false, step3 = 0;
+    const tauMax = opts.tauMax || 14, every = opts.every || 40;
+    while (tau < tauMax && step3 < 4e4) {
+      const H = va / a, dt = Math.min(4e-3, 0.01 * a / Math.abs(va || 1e-9));
+      for (let i = 0; i < n; i++) idx[i] = i;
+      const xs = Array.from(idx).sort((i, j) => x[i] - x[j]);
+      let mean = 0;
+      for (let i = 0; i < n; i++) mean += x[i];
+      mean /= n;
+      const g2 = 3 * mu / (a * a * a), c = mean - 0.5;
+      for (let r = 0; r < n; r++) {
+        const i = xs[r];
+        const f2 = g2 * (x[i] - (c + (r + 0.5) / n));
+        v[i] += dt * (f2 - 2 * H * v[i]);
+      }
+      for (let i = 0; i < n; i++) x[i] += dt * v[i];
+      const am = a + 0.5 * dt * va, vm = va + 0.5 * dt * acc(a);
+      a += dt * vm;
+      va += dt * acc(am);
+      tau += dt;
+      step3++;
+      if (va < 0) apex = true;
+      if (apex && a < 0.08 || a > (opts.aCap || 6)) break;
+      if (step3 % every === 0) out.push({ tau, a, x: Float64Array.from(x, (q) => q - Math.floor(q)), v: Float64Array.from(v) });
+      if (out.length > snaps * 20) break;
+    }
+    return out;
+  }
 
   // src/ui/modes/cosmos.js
   var DEF10 = { sub: "shape", k: 1, mu: 0.3, lam: 0.25, rh: 0, pole: 0, d0: 0.5, when: 0.15 };
-  var SUBS = ["shape", "dust", "growth", "tides"];
+  var SUBS = ["shape", "dust", "growth", "sheets", "tides"];
   var SHAPE = { S4: "четырёхсфера S⁴", R4: "плоское четырёхмерие R⁴", H4: "гиперболическое четырёхмерие H⁴" };
   function createCosmos(ctx2) {
     const L = instrument("cosmos");
@@ -5955,29 +9519,29 @@ ${body}
       redraw();
       ctx2.onState();
     };
-    const subSeg = seg([["shape", "форма и ось времени"], ["dust", "пыль и Большой взрыв"], ["growth", "рост комков"], ["tides", "приливы и полюса"]], st.sub, (v) => {
+    const subSeg = seg([["shape", "форма и ось времени"], ["dust", "пыль и Большой взрыв"], ["growth", "рост комков"], ["sheets", "нелинейные комки"], ["tides", "приливы и полюса"]], st.sub, (v) => {
       st.sub = v;
       sync();
       changed();
     });
-    const kSeg = seg([["1", "k = +1"], ["0", "k = 0"], ["-1", "k = −1"]], String(st.k), (v) => {
+    const kSeg = seg([["1", "$k = +1$"], ["0", "$k = 0$"], ["-1", "$k = -1$"]], String(st.k), (v) => {
       st.k = Number(v);
       changed();
     });
     const sl = {
-      lam: slider({ label: "Космологическая постоянная λ = Λ/3", min: -0.5, max: 1, step: 5e-3, value: st.lam, show: (v) => fmt(v, 3), onInput: (v) => {
+      lam: slider({ label: "Космологическая постоянная $\\lambda = \\Lambda/3$", min: -0.5, max: 1, step: 5e-3, value: st.lam, show: (v) => fmt(v, 3), onInput: (v) => {
         st.lam = v;
         changed();
       } }),
-      rh: slider({ label: "Изотропное вещество (8π/3)ρ_h", min: 0, max: 1, step: 5e-3, value: st.rh, show: (v) => fmt(v, 3), onInput: (v) => {
+      rh: slider({ label: "Изотропное вещество $(8\\pi/3)\\rho_{h}$", min: 0, max: 1, step: 5e-3, value: st.rh, show: (v) => fmt(v, 3), onInput: (v) => {
         st.rh = v;
         changed();
       } }),
-      mu: slider({ label: "Выстроенная пыль μ = (4π/3)ρ₀", min: 0, max: 1.5, step: 5e-3, value: st.mu, show: (v) => fmt(v, 3), onInput: (v) => {
+      mu: slider({ label: "Выстроенная пыль $\\mu = (4\\pi/3)\\rho_{0}$", min: 0, max: 1.5, step: 5e-3, value: st.mu, show: (v) => fmt(v, 3), onInput: (v) => {
         st.mu = v;
         changed();
       } }),
-      d0: slider({ label: "Начальный контраст комка δ₀ (линейно при a = 1)", min: 0.02, max: 3, step: 0.01, value: st.d0, show: (v) => fmt(v, 2), onInput: (v) => {
+      d0: slider({ label: "Начальный контраст комка $\\delta_{0}$ (линейно при $a = 1$)", min: 0.02, max: 3, step: 0.01, value: st.d0, show: (v) => fmt(v, 2), onInput: (v) => {
         st.d0 = v;
         changed();
       } }),
@@ -5993,12 +9557,13 @@ ${body}
     const presetBox = h("div", { class: "presets" });
     const PRE = [
       ["Четырёхсфера", { sub: "shape", lam: 0.25, rh: 0 }],
-      ["Вещество гасит λ: плоско", { sub: "shape", lam: 0.25, rh: 0.25 }],
+      ["Вещество гасит $\\lambda$: плоско", { sub: "shape", lam: 0.25, rh: 0.25 }],
       ["Гиперболический мир", { sub: "shape", lam: 0, rh: 0.2 }],
       ["Пыль: взрыв и сжатие", { sub: "dust", k: 1, mu: 0.3, lam: 0.25 }],
-      ["Пыль без λ: вечный разлёт", { sub: "dust", k: 1, mu: 0.3, lam: 0 }],
+      ["Пыль без $\\lambda$: вечный разлёт", { sub: "dust", k: 1, mu: 0.3, lam: 0 }],
       ["Комки в мире с пылью", { sub: "growth", k: 1, mu: 0.3, lam: 0.25, d0: 0.5 }],
-      ["Приливы: пыль и λ", { sub: "tides", k: 1, mu: 0.3, lam: 0.25, when: 0.15 }],
+      ["Нелинейные комки", { sub: "sheets", k: 1, mu: 0.3, lam: 0.25, d0: 0.6, when: 0.8 }],
+      ["Приливы: пыль и $\\lambda$", { sub: "tides", k: 1, mu: 0.3, lam: 0.25, when: 0.15 }],
       ["Приливы в четырёхсфере", { sub: "tides", k: 1, mu: 0, lam: 0.25, when: 0.5 }]
     ];
     for (const [t, p] of PRE) presetBox.append(h("button", { onclick: () => {
@@ -6009,7 +9574,7 @@ ${body}
     } }, t));
     L.left.append(
       h("h2", null, "Космос"),
-      h("p", { class: "lede" }, "Однородный мир: ds² = dτ² + a(τ)²·dΣ². У Игана уравнение Фридмана то же, что у нас, но знаки при кривизне k и при Λ обратные: a′² = k + (8π/3)ρa² − (Λ/3)a²."),
+      h("p", { class: "lede" }, "Однородный мир: $ds^{2} = d\\tau^{2} + a(\\tau)^{2}\\cdot d\\Sigma^{2}$. У Игана уравнение Фридмана то же, что у нас, но знаки при кривизне k и при $\\Lambda$ обратные: $a'^{2} = k + (8\\pi/3)\\rho a^{2} - (\\Lambda/3)a^{2}$."),
       subSeg,
       presetBox,
       kSeg,
@@ -6034,8 +9599,12 @@ ${body}
       sl.mu.hidden = shape;
       sl.rh.hidden = !shape;
       sl.pole.hidden = !shape;
-      sl.d0.hidden = st.sub !== "growth";
-      sl.when.hidden = st.sub !== "tides";
+      sl.d0.hidden = st.sub !== "growth" && st.sub !== "sheets";
+      sl.when.hidden = st.sub !== "tides" && st.sub !== "sheets";
+      if (st.sub === "sheets") {
+        L.note.textContent = "Одномерная модель: тысяча плоских слоёв пыли («листов»). Вверху — фазовая картина (положение x и скорость) в выбранный момент, внизу — плотность. Слева — у них, справа — у нас при тех же числах. Пересечения листов учтены точно: видно, как комки складываются в «блины» и многопотоковые области.";
+        return;
+      }
       if (st.sub === "growth") {
         L.note.textContent = "Вверху — линейный рост малого контраста плотности δ (логарифмически) на фоне a(τ): золото — у них, серебро — у нас. Внизу — сферический комок с начальным контрастом δ₀: его радиус R(τ) (сплошная) и размер мира a(τ) (пунктир). Комок схлопывается раньше мира — так рождается структура.";
         return;
@@ -6066,6 +9635,14 @@ ${body}
       }
       if (st.sub === "tides") {
         drawTides(g2, T, W, H, p);
+        return;
+      }
+      if (st.sub === "sheets") {
+        if (!(st.mu > 0)) {
+          label(g2, T, "Для комков нужна пыль: поставьте μ > 0.", 30, 40, T.warn);
+          return;
+        }
+        drawSheets(g2, T, W, H, p);
         return;
       }
       const ho = history2(1, p, { tauMax: 14, aCap: 6 }), hu = history2(-1, p, { tauMax: 14, aCap: 6 });
@@ -6233,6 +9810,41 @@ ${body}
         g2.fill();
       }
     }
+    let sheetCache = null;
+    function getSheets(p) {
+      const key = [p.k, p.mu, p.lam, st.d0].join();
+      if (!sheetCache || sheetCache.key !== key) sheetCache = { key, o: sheets(1, p, { n: 1e3, amp: st.d0 }), u: sheets(-1, p, { n: 1e3, amp: st.d0 }) };
+      return sheetCache;
+    }
+    const pickSnap = (arr) => arr[Math.min(arr.length - 1, Math.floor(st.when * arr.length))];
+    function drawSheets(g2, T, W, H, p) {
+      const S3 = getSheets(p);
+      const cols = [[S3.o, T.ortho, "у них"], [S3.u, T.ours, "у нас"]];
+      const pw = (W - 130) / 2;
+      cols.forEach(([arr, col, name], c) => {
+        if (!arr.length) return;
+        const sn = pickSnap(arr), x0 = 60 + c * (pw + 50);
+        let vm = 1e-6;
+        for (const v of sn.v) vm = Math.max(vm, Math.abs(v));
+        const top = { x: x0, y: 40, w: pw, h: (H - 120) * 0.55 };
+        const fr = frame(g2, T, top, [0, 1], [-vm * 1.1, vm * 1.1], "x (сопутствующее)", name + ": τ = " + fmt(sn.tau, 2) + ", a = " + fmt(sn.a, 2), [[0, "0"], [1, "1"]], [[0, "0"]]);
+        g2.fillStyle = col;
+        for (let i = 0; i < sn.x.length; i++) g2.fillRect(fr.X(sn.x[i]) - 1, fr.Y(sn.v[i]) - 1, 2, 2);
+        const bot = { x: x0, y: top.y + top.h + 46, w: pw, h: (H - 120) * 0.35 };
+        const nb = 100, hist = new Float64Array(nb);
+        for (const q of sn.x) hist[Math.min(nb - 1, Math.floor(q * nb))]++;
+        let hm = 1;
+        for (const q of hist) hm = Math.max(hm, q / (sn.x.length / nb));
+        const fb = frame(g2, T, bot, [0, 1], [0, hm * 1.05], "", "плотность / средняя", [], [[0, "0"], [1, "1"], [hm, fmt(hm, 1)]]);
+        g2.fillStyle = col;
+        g2.globalAlpha = 0.7;
+        for (let i = 0; i < nb; i++) {
+          const v = hist[i] / (sn.x.length / nb);
+          g2.fillRect(fb.X(i / nb), fb.Y(v), bot.w / nb, fb.Y(0) - fb.Y(v));
+        }
+        g2.globalAlpha = 1;
+      });
+    }
     function tideSeries(p) {
       const h2 = history2(1, p, { tauMax: 14, aCap: 6 }), out = [];
       for (const [t, a] of h2.pts) if (a > 0.15) {
@@ -6320,39 +9932,83 @@ ${body}
         const sh = vacuumShape(p), R = sphereRadius(p);
         kids.push(
           facts([
-            ["8π/3·ρ_h − λ", fmt(st.rh - st.lam, 3)],
+            ["$8\\pi/3\\cdot \\rho_{h} - \\lambda$", fmt(st.rh - st.lam, 3)],
             ["форма четырёхмерия", SHAPE[sh], "ortho"],
             sh === "S4" ? ["радиус R", fmt(R, 3)] : null,
             sh === "S4" ? ["от полюса до полюса", "πR = " + fmt(Math.PI * R, 3)] : null,
             ["наш мир при тех же числах", endTxt(hu.end) + (hu.bounce ? " (после отскока)" : "")]
           ]),
-          h("div", { class: "formula" }, "a′² = 1 − K²a²,  K² = λ − (8π/3)ρ_h\nS⁴: a = R·sin(τ/R)   R⁴: a = τ   H⁴: a = R·sh(τ/R)"),
+          fx(String.raw`a'^2 = 1 - K^2a^2,\qquad K^2 = \lambda - \tfrac{8\pi}{3}\rho_h`, String.raw`S^4:\ a = R\sin\tfrac{\tau}{R}\qquad R^4:\ a = \tau\qquad H^4:\ a = R\operatorname{sh}\tfrac{\tau}{R}`),
           h(
             "div",
             { class: "explain" },
             h("p", null, "Если мировые линии вещества смотрят во все стороны (вещество с высокой энтропией), оно не выделяет никакого направления, а его плотность постоянна — оно действует как космологическая постоянная с обратным знаком. Тогда весь мир — однородное четырёхмерие: сфера, плоскость или гиперболическое пространство."),
-            h("p", null, "Точка a = 0 — не событие творения, а полюс системы координат: так сходятся к полюсу круги широты. Поверните ось ползунком — «начало времени» переедет в другую точку, а мир останется тем же. Иган поэтому пишет, что Большого взрыва, вероятно, нет."),
+            h("p", null, "Точка $a = 0$ — не событие творения, а полюс системы координат: так сходятся к полюсу круги широты. Поверните ось ползунком — «начало времени» переедет в другую точку, а мир останется тем же. Иган поэтому пишет, что Большого взрыва, вероятно, нет."),
             sh === "S4" ? h("p", null, "Четырёхсфера получается только при достаточно большой положительной Λ (у Игана это большая отрицательная энергия вакуума). Мир конечен во всех четырёх направлениях: у него нет ни края, ни первого мгновения.") : null
           )
         );
       } else if (st.sub === "growth") {
-        if (needDust()) kids.push(h("p", null, "Для комков нужна пыль: поставьте μ > 0."));
+        if (needDust()) kids.push(h("p", null, "Для комков нужна пыль: поставьте $\\mu > 0$."));
         else {
           const th = { o: topHat(1, p, st.d0 * 0.02), u: topHat(-1, p, st.d0 * 0.02) };
           const tt = (x) => isFinite(x) ? fmt(x, 3) : "не сжимается";
           kids.push(
             facts([
-              ["комок у них схлопывается при τ", tt(th.o.tLump), "ortho"],
-              ["мир у них сжимается при τ", tt(th.o.tBg)],
+              ["комок у них схлопывается при $\\tau$", tt(th.o.tLump), "ortho"],
+              ["мир у них сжимается при $\\tau$", tt(th.o.tBg)],
               ["комок у нас", tt(th.u.tLump)],
               ["мир у нас", tt(th.u.tBg)]
             ]),
-            h("div", { class: "formula" }, "δ″ + 2(a′/a)δ′ − 4πρ·δ = 0,  4πρ = 3μ/a³\nкомок: R″ = −μ(1+δᵢ)/R² − λR  (у нас + λR)"),
+            fx(String.raw`\delta'' + 2\frac{a'}{a}\delta' - 4\pi\rho\,\delta = 0,\qquad 4\pi\rho = \frac{3\mu}{a^3}`, String.raw`\text{комок: } R'' = -\frac{\mu(1+\delta_i)}{R^2} - \lambda R\quad(\text{у нас } +\lambda R)`),
             h(
               "div",
               { class: "explain" },
-              h("p", null, "В медленном пределе тяготение у Игана ньютоново, поэтому уравнение роста малых комков то же, что у нас. Разница — в фоне: у них λ при положительном знаке тормозит расширение, у нас ускоряет. Где у нас Λ замораживает рост структур, у них мир с пылью сам поворачивает к сжатию, и комки продолжают расти до конца."),
+              h("p", null, "В медленном пределе тяготение у Игана ньютоново, поэтому уравнение роста малых комков то же, что у нас. Разница — в фоне: у них $\\lambda$ при положительном знаке тормозит расширение, у нас ускоряет. Где у нас $\\Lambda$ замораживает рост структур, у них мир с пылью сам поворачивает к сжатию, и комки продолжают расти до конца."),
               h("p", null, "Сферический комок живёт как отдельный маленький мир с той же начальной скоростью расширения, но с большей плотностью. Он раньше доходит до наибольшего размера и раньше схлопывается — это и есть рождение структуры. Схлопывание здесь условно: в настоящем веществе комок остановится, превратив падение в движение частиц.")
+            )
+          );
+        }
+      } else if (st.sub === "sheets") {
+        if (!(st.mu > 0)) kids.push(h("p", null, "Для комков нужна пыль: поставьте $\\mu > 0$."));
+        else {
+          const S3 = getSheets(p), so = S3.o.length ? pickSnap(S3.o) : null, su = S3.u.length ? pickSnap(S3.u) : null;
+          const maxDens = (sn) => {
+            if (!sn) return 0;
+            const nb = 100, hh = new Float64Array(nb);
+            for (const q of sn.x) hh[Math.min(nb - 1, Math.floor(q * nb))]++;
+            let m = 0;
+            for (const q of hh) m = Math.max(m, q / (sn.x.length / nb));
+            return m;
+          };
+          const streams = (sn) => {
+            if (!sn) return 0;
+            const nb = 200, cnt = new Int32Array(nb);
+            const order = Array.from(sn.x.keys());
+            for (let i = 1; i < sn.x.length; i++) {
+              const a = sn.x[order[i - 1]], b = sn.x[order[i]];
+              if (Math.abs(b - a) > 0.5) continue;
+              const lo = Math.min(a, b), hi = Math.max(a, b);
+              for (let k = Math.floor(lo * nb); k <= Math.floor(hi * nb) && k < nb; k++) cnt[k]++;
+            }
+            let m = 0;
+            for (const c of cnt) m = Math.max(m, c);
+            return m;
+          };
+          kids.push(
+            facts([
+              ["у них: момент", so ? "$\\tau =$ " + fmt(so.tau, 3) + ", $a =$ " + fmt(so.a, 3) : "—", "ortho"],
+              ["у них: наибольшая плотность", fmt(maxDens(so), 2) + " средней"],
+              ["у них: потоков в точке", String(streams(so))],
+              ["у нас: момент", su ? "$\\tau =$ " + fmt(su.tau, 3) + ", $a =$ " + fmt(su.a, 3) : "—"],
+              ["у нас: наибольшая плотность", fmt(maxDens(su), 2) + " средней"],
+              ["у нас: потоков в точке", String(streams(su))]
+            ]),
+            fx(String.raw`x'' + 2\frac{a'}{a}x' = \frac{3\mu}{a^3}\,(x - x_{\text{ранг}})`, String.raw`\text{линейно: } \psi = x - q,\quad \psi'' + 2\frac{a'}{a}\psi' = 4\pi\rho\,\psi`),
+            h(
+              "div",
+              { class: "explain" },
+              h("p", null, "В одном измерении тяготение плоского слоя не зависит от расстояния, и движение листов решается точно: сила на лист пропорциональна тому, насколько он обогнал своё место в равномерной раскладке. Пока листы не пересекаются, это линейная теория (вкладка «рост комков»); после пересечения появляются многопотоковые области — одномерные «блины» Зельдовича."),
+              h("p", null, "У них мир с пылью и $\\lambda > 0$ сам поворачивает к сжатию, и комки продолжают сгущаться до конца, пока всё не сойдётся в особенность. У нас $\\lambda$ разгоняет расширение и замораживает картину. Двигайте «момент истории» — это одна и та же доля пути в обоих мирах.")
             )
           );
         }
@@ -6363,13 +10019,13 @@ ${body}
           const R = sphereRadius(p), pure = !(st.mu > 0) && vacuumShape(p) === "S4";
           kids.push(
             facts([
-              ["момент", "τ = " + fmt(pick[0], 3) + ", a = " + fmt(pick[3], 3)],
+              ["момент", "$\\tau =$ " + fmt(pick[0], 3) + ", $a =$ " + fmt(pick[3], 3)],
               ["K для покоящихся (с пылью)", fmt(t.Kt, 4), "ortho"],
               ["K для бесконечно быстрых", fmt(t.Ks, 4), "ok"],
               t.Kt * t.Ks < 0 ? ["без прилива летит частица со скоростью", fmt(Math.sqrt(-t.Kt / t.Ks), 3)] : null,
               pure ? ["параллельный поток сходится в точку через", "πR/2 = " + fmt(Math.PI * R / 2, 3)] : null
             ]),
-            h("div", { class: "formula" }, "J″ = −K(θ)·J,  K(θ) = cos²θ·K_вр + sin²θ·K_пр\nK_вр = −a″/a = μ/a³ + λ\nK_пр = (k − a′²)/a² = λ − 2μ/a³"),
+            fx(String.raw`J'' = -K(\theta)\,J,\qquad K(\theta) = \cos^2\theta\,K_{\text{вр}} + \sin^2\theta\,K_{\text{пр}}`, String.raw`K_{\text{вр}} = -\frac{a''}{a} = \frac{\mu}{a^3} + \lambda`, String.raw`K_{\text{пр}} = \frac{k - a'^2}{a^2} = \lambda - \frac{2\mu}{a^3}`),
             h(
               "div",
               { class: "explain" },
@@ -6388,17 +10044,17 @@ ${body}
             ["у нас", endTxt(hu.end) + (hu.bounce ? " (после отскока)" : "")],
             ["наибольший размер у нас", isFinite(Au) ? fmt(Au, 4) : "∞"]
           ]),
-          h("div", { class: "formula" }, "у них: a′² = k + 2μ/a − λa²\nу нас: ȧ² = −k + 2μ/a + λa²\nу a → 0: a ∝ τ^{2/3} — особенность"),
+          fx(String.raw`\text{у них: } a'^2 = k + \frac{2\mu}{a} - \lambda a^2`, String.raw`\text{у нас: } \dot a^2 = -k + \frac{2\mu}{a} + \lambda a^2`, String.raw`a \to 0:\ a \propto \tau^{2/3}\ \text{— особенность}`),
           h(
             "div",
             { class: "explain" },
-            h("p", null, "Пыль — вещество с низкой энтропией: все её мировые линии смотрят примерно в одну сторону. Её плотность растёт как 1/a³, и у a = 0 она бесконечна. Это настоящий Большой взрыв: здесь отказывает сама теория."),
-            h("p", null, "Иган считает такую картину возможной, но «искусственной и надуманной»: мировые линии всего вещества должны быть выстроены. При λ > 0 и k = 1 мир с пылью конечен во времени: взрыв, наибольший размер, сжатие. В нашем мире те же числа дают другой ход — сравните серебро."),
+            h("p", null, "Пыль — вещество с низкой энтропией: все её мировые линии смотрят примерно в одну сторону. Её плотность растёт как $1/a^{3}$, и у $a = 0$ она бесконечна. Это настоящий Большой взрыв: здесь отказывает сама теория."),
+            h("p", null, "Иган считает такую картину возможной, но «искусственной и надуманной»: мировые линии всего вещества должны быть выстроены. При $\\lambda > 0$ и $k = 1$ мир с пылью конечен во времени: взрыв, наибольший размер, сжатие. В нашем мире те же числа дают другой ход — сравните серебро."),
             h("p", null, "Отсюда связь со стрелой времени: в конечном мире энтропия не может расти «вечно». Если у одного полюса порядок, то к другому она обязана идти навстречу — две стрелы времени встречаются (вкладка «Две стрелы»).")
           )
         );
       }
-      kids.push(h("p", { class: "model" }, "Уравнения — из заметок Игана «Riemannian General Relativity [Extra]», раздел о космологии; G = 1. Графики — численное решение."));
+      kids.push(h("p", { class: "model" }, "Уравнения — из заметок Игана «Riemannian General Relativity [Extra]», раздел о космологии; $G = 1$. Графики — численное решение."));
       L.right.replaceChildren(...kids);
     }
     return {
@@ -6463,17 +10119,17 @@ ${body}
       changed();
     });
     const sl = {
-      R: slider({ label: "Радиус кластера R (в λ_min)", min: 3, max: 12, step: 0.5, value: st.R, show: (v) => fmt(v, 1), onInput: (v) => {
+      R: slider({ label: "Радиус кластера R (в $\\lambda_{\\text{min}}$)", min: 3, max: 12, step: 0.5, value: st.R, show: (v) => fmt(v, 1), onInput: (v) => {
         st.R = v;
         scanCache = null;
         changed();
       } }),
-      lD: slider({ label: "Глубина ямы D (в m_ph = ħω_m)", min: -0.3, max: 3, step: 0.01, value: st.lD, show: (u) => fmt(Math.pow(10, u), 3), onInput: (v) => {
+      lD: slider({ label: "Глубина ямы D (в $m_{\\text{ph}} = \\hbar \\omega_{m}$)", min: -0.3, max: 3, step: 0.01, value: st.lD, show: (u) => fmt(Math.pow(10, u), 3), onInput: (v) => {
         st.lD = v;
         specCache = climbCache = null;
         changed();
       } }),
-      lm: slider({ label: "Масса частицы m (в m_ph)", min: -1.3, max: 1.3, step: 0.01, value: st.lm, show: (u) => fmt(Math.pow(10, u), 3), onInput: (v) => {
+      lm: slider({ label: "Масса частицы m (в $m_{\\text{ph}}$)", min: -1.3, max: 1.3, step: 0.01, value: st.lm, show: (u) => fmt(Math.pow(10, u), 3), onInput: (v) => {
         st.lm = v;
         specCache = climbCache = null;
         changed();
@@ -6506,7 +10162,7 @@ ${body}
     } }, t));
     L.left.append(
       h("h2", null, "Вещество"),
-      h("p", { class: "lede" }, "Испускание света разгоняет излучателя, и классическая частица в яме, излучая, раскачивается и вылетает. Иган спасает вещество квантовой механикой: энергия фотона не больше m_ph, а уровни в глубокой яме отстоят дальше."),
+      h("p", { class: "lede" }, "Испускание света разгоняет излучателя, и классическая частица в яме, излучая, раскачивается и вылетает. Иган спасает вещество квантовой механикой: энергия фотона не больше $m_{\\text{ph}}$, а уровни в глубокой яме отстоят дальше."),
       subSeg,
       sl.R,
       presetBox,
@@ -6526,9 +10182,9 @@ ${body}
       sl.ex.hidden = againBtn.hidden = st.sub !== "levels";
       presetBox.hidden = st.sub === "pot";
       L.note.textContent = {
-        pot: "Вверху — энергия двух одноимённых зарядов: у нас отталкивание 1/r, у них −cos(ω_m r)/r — вблизи притяжение, дальше чередуются гребни и впадины через λ_min. Внизу — глубина ямы в центре кластера решётки A3 (как уложены апельсины) радиуса R в зависимости от расстояния между соседями.",
-        levels: "Уровни частицы в яме U = −D·sin(x)/x: по горизонтали — момент l, по вертикали — энергия; цвет — вероятность вылета. Стрелки — один путь испусканий, выбранный по скоростям переходов: каждое испускание поднимает частицу на ε ≤ m_ph. Скобка — окно, куда может попасть следующий переход.",
-        map: "Что происходит с основным состоянием при разных массе частицы m и глубине ямы D. Пунктир — ħω = m_ph для гармонической ямы (D = 3m): выше и левее основное состояние уже не может излучить."
+        pot: "Вверху — энергия двух одноимённых зарядов: у нас отталкивание $1/r$, у них $-\\cos(\\omega_{m} r)/r$ — вблизи притяжение, дальше чередуются гребни и впадины через $\\lambda_{\\text{min}}$. Внизу — глубина ямы в центре кластера решётки A3 (как уложены апельсины) радиуса R в зависимости от расстояния между соседями.",
+        levels: "Уровни частицы в яме $U = -D\\cdot \\sin(x)/x$: по горизонтали — момент l, по вертикали — энергия; цвет — вероятность вылета. Стрелки — один путь испусканий, выбранный по скоростям переходов: каждое испускание поднимает частицу на $\\varepsilon \\le  m_{\\text{ph}}$. Скобка — окно, куда может попасть следующий переход.",
+        map: "Что происходит с основным состоянием при разных массе частицы m и глубине ямы D. Пунктир — $\\hbar \\omega = m_{\\text{ph}}$ для гармонической ямы $(D = 3m)$: выше и левее основное состояние уже не может излучить."
       }[st.sub];
     }
     function full() {
@@ -6734,16 +10390,16 @@ ${body}
         }
         kids.push(
           facts([
-            ["потенциал заряда у них", "φ = −q·cos(ω_m r)/(4πr)"],
-            ["у нас", "φ = q/(4πr)"],
+            ["потенциал заряда у них", "$\\varphi = -q\\cdot \\cos(\\omega_{m} r)/(4\\pi r)$"],
+            ["у нас", "$\\varphi = q/(4\\pi r)$"],
             best ? ["самая глубокая яма при R = " + fmt(st.R, 1), "d ≈ " + fmt(best[0], 3) + ", D ≈ " + fmt(best[1], 2) + " α·m_ph", "ortho"] : null,
-            ["предел больших кластеров (Иган)", "d = √(3/2)·λ_min ≈ 1,2247"]
+            ["предел больших кластеров (Иган)", "$d = \\sqrt{3/2}\\cdot \\lambda_{\\text{min}} \\approx  1{,}2247$"]
           ]),
           h(
             "div",
             { class: "explain" },
-            h("p", null, "Свет у Игана — волна с наименьшей длиной λ_min = 2π/ω_m, и поле заряда тоже колеблется с этим шагом. Поэтому одноимённые заряды вблизи притягиваются, а на расстоянии чередуются притяжение и отталкивание. Вещество может состоять из частиц одного знака."),
-            h("p", null, "Если заряды уложены в решётку, их вклады в центре складываются в фазе, когда шаг решётки «попадает» в λ_min: самый короткий вектор обратной решётки A3 равен ω_m при d = √(3/2)·λ_min. Тогда глубина ямы растёт пропорционально радиусу кластера — большие кристаллы держат крепче. На конечном кластере резонанс размыт (край кластера взят мягким); с ростом R пик сужается и подходит к √(3/2).")
+            h("p", null, "Свет у Игана — волна с наименьшей длиной $\\lambda_{\\text{min}} = 2\\pi/\\omega_{m}$, и поле заряда тоже колеблется с этим шагом. Поэтому одноимённые заряды вблизи притягиваются, а на расстоянии чередуются притяжение и отталкивание. Вещество может состоять из частиц одного знака."),
+            h("p", null, "Если заряды уложены в решётку, их вклады в центре складываются в фазе, когда шаг решётки «попадает» в $\\lambda_{\\text{min}}$: самый короткий вектор обратной решётки A3 равен $\\omega_{m}$ при $d = \\sqrt{3/2}\\cdot \\lambda_{\\text{min}}$. Тогда глубина ямы растёт пропорционально радиусу кластера — большие кристаллы держат крепче. На конечном кластере резонанс размыт (край кластера взят мягким); с ростом R пик сужается и подходит к $\\sqrt{3/2}$.")
           )
         );
       } else if (st.sub === "levels") {
@@ -6759,9 +10415,9 @@ ${body}
         const g0 = F.bound ? F.e.total[i0] : 0;
         kids.push(
           facts([
-            ["D", fmt(Dv, 3) + " m_ph"],
-            ["m", fmt(mv, 3) + " m_ph"],
-            ["ħω у дна / m_ph", fmt(omegaOsc(Dv, mv), 3), "ortho"],
+            ["D", fmt(Dv, 3) + " $m_{\\text{ph}}$"],
+            ["m", fmt(mv, 3) + " $m_{\\text{ph}}$"],
+            ["$\\hbar \\omega$ у дна $/ m_{\\text{ph}}$", fmt(omegaOsc(Dv, mv), 3), "ortho"],
             ["связанных уровней", String(F.bound)],
             F.bound ? ["основное состояние", fmt(ST[0].E, 3) + " (гармонически " + fmt(-Dv + 1.5 * omegaOsc(Dv, mv), 3) + ")"] : null,
             F.bound ? ["выбраться можно", firstLeak < 0 ? "ни с какого уровня" : "с " + firstLeak + "-го снизу и выше"] : null,
@@ -6771,13 +10427,13 @@ ${body}
             F.bound ? ["темп испускания со старта", g0 > 0 ? fmt(g0 / gmax, 3) + " от самого быстрого" : "нуль — состояние заперто"] : null,
             cl ? ["этот путь", cl.end === "free" ? "вылет после " + cl.photons.length + " фотонов" : "заперто после " + cl.photons.length + " фотонов", cl.end === "free" ? "warn" : "ok"] : null
           ]),
-          h("div", { class: "formula" }, "−(1/2m)(u″ − l(l+1)u/r²) − D·sin(r)/r·u = E u\nΓ(a→b) ∝ |∫u_a r u_b dr|²·A(l→l′)·κ(2ε² + 1)/3\nκ = √(1 − ε²),  0 < ε ≤ m_ph,  переход вверх"),
+          fx(String.raw`-\frac{1}{2m}\Bigl(u'' - \frac{l(l+1)}{r^2}u\Bigr) - D\,\frac{\sin r}{r}\,u = E\,u`, String.raw`\Gamma(a\to b) \propto \Bigl|\int u_a\,r\,u_b\,dr\Bigr|^2 A(l\to l')\,\frac{\kappa\,(2\varepsilon^2+1)}{3}`, String.raw`\kappa = \sqrt{1-\varepsilon^2},\quad 0 < \varepsilon \le m_{\text{ph}},\quad \text{переход вверх}`),
           h(
             "div",
             { class: "explain" },
-            h("p", null, "У них испускание фотона идёт вместе с переходом частицы вверх. Переход возможен, только если выше есть уровень с моментом l ± 1 не дальше чем на m_ph, а как часто он идёт, решает дипольный матричный элемент и плотность состояний риманова света. Уровни окрашены вероятностью вылета: из зелёных подняться нельзя вовсе, из красных частица выберется наверняка."),
-            h("p", null, "В глубокой яме у дна уровни отстоят на ħω > m_ph, и основное состояние заперто. Выше уровни сгущаются, и с некоторой высоты частица снова может излучать и взбираться до гребня. Устойчивому веществу нужен запас — множитель надёжности S у Игана: иначе тепловое возбуждение поднимет частицу туда, откуда она выбирается сама."),
-            h("p", null, "Множитель κ(2ε² + 1)/3: медленный свет (ε → m_ph) почти не испускается — у него нет фазового объёма; мягкие фотоны уносятся в основном продольной модой, поле которой не слабеет с частотой.")
+            h("p", null, "У них испускание фотона идёт вместе с переходом частицы вверх. Переход возможен, только если выше есть уровень с моментом $l \\pm  1$ не дальше чем на $m_{\\text{ph}}$, а как часто он идёт, решает дипольный матричный элемент и плотность состояний риманова света. Уровни окрашены вероятностью вылета: из зелёных подняться нельзя вовсе, из красных частица выберется наверняка."),
+            h("p", null, "В глубокой яме у дна уровни отстоят на $\\hbar \\omega > m_{\\text{ph}}$, и основное состояние заперто. Выше уровни сгущаются, и с некоторой высоты частица снова может излучать и взбираться до гребня. Устойчивому веществу нужен запас — множитель надёжности S у Игана: иначе тепловое возбуждение поднимет частицу туда, откуда она выбирается сама."),
+            h("p", null, "Множитель $\\kappa(2\\varepsilon^{2} + 1)/3$: медленный свет $(\\varepsilon \\to  m_{\\text{ph}})$ почти не испускается — у него нет фазового объёма; мягкие фотоны уносятся в основном продольной модой, поле которой не слабеет с частотой.")
           )
         );
       } else {
@@ -6787,12 +10443,12 @@ ${body}
           h(
             "div",
             { class: "explain" },
-            h("p", null, "Граница проходит около ħω = m_ph, то есть D ≈ 3m: лёгкой частице нужна более глубокая яма. А глубина ямы растёт с размером кристалла (вкладка «заряд и кристалл»): маленькие скопления вещества у Игана неустойчивы, большие кристаллы — устойчивы."),
-            h("p", null, "Карта считает только основное состояние и переходы из него (l = 0 → l = 1); точку можно перетащить ползунками и посмотреть лестницу целиком.")
+            h("p", null, "Граница проходит около $\\hbar \\omega = m_{\\text{ph}}$, то есть $D \\approx  3m$: лёгкой частице нужна более глубокая яма. А глубина ямы растёт с размером кристалла (вкладка «заряд и кристалл»): маленькие скопления вещества у Игана неустойчивы, большие кристаллы — устойчивы."),
+            h("p", null, "Карта считает только основное состояние и переходы из него $(l = 0 \\to  l = 1)$; точку можно перетащить ползунками и посмотреть лестницу целиком.")
           )
         );
       }
-      kids.push(h("p", { class: "model" }, "Потенциал заряда — Иган, «Riemannian Electromagnetism [Extra]»; кластер — прямая сумма по узлам. Форма ямы −D·sin(x)/x и критерий «зазор ≤ m_ph» — по «Riemannian Quantum Mechanics»; уровни и функции — численное решение радиального уравнения Шрёдингера; скорости переходов — золотое правило с дипольным элементом и плотностью состояний риманова света (модель, относительные единицы)."));
+      kids.push(h("p", { class: "model" }, "Потенциал заряда — Иган, «Riemannian Electromagnetism [Extra]»; кластер — прямая сумма по узлам. Форма ямы $-D\\cdot \\sin(x)/x$ и критерий «зазор $\\le  m_{\\text{ph}}$» — по «Riemannian Quantum Mechanics»; уровни и функции — численное решение радиального уравнения Шрёдингера; скорости переходов — золотое правило с дипольным элементом и плотностью состояний риманова света (модель, относительные единицы)."));
       L.right.replaceChildren(...kids);
     }
     return {
@@ -6909,19 +10565,19 @@ ${body}
       sync();
       changed();
     });
-    const S2 = (key, label2, min, max) => slider({ label: label2, min, max, step: 1, value: st[key], show: (v) => fmt(v, 0) + "°", onInput: (v) => {
+    const S3 = (key, label2, min, max) => slider({ label: label2, min, max, step: 1, value: st[key], show: (v) => fmt(v, 0) + "°", onInput: (v) => {
       st[key] = v;
       changed();
     } });
     const sl = {
-      ph: S2("ph", "Угол φ на окружности дисперсии (v = tg φ)", 0, 89),
-      a: S2("a", "Отсчёт наблюдателя: поворот на угол", -60, 60),
-      t1: S2("t1", "1-й поляроид: проволоки под углом к лучу", 0, 90),
-      p1: S2("p1", "1-й: азимут вокруг луча (от y)", 0, 180),
-      t2: S2("t2", "2-й: угол к лучу", 0, 90),
-      p2: S2("p2", "2-й: азимут", 0, 180),
-      t3: S2("t3", "3-й: угол к лучу", 0, 90),
-      p3: S2("p3", "3-й: азимут", 0, 180)
+      ph: S3("ph", "Угол φ на окружности дисперсии (v = tg φ)", 0, 89),
+      a: S3("a", "Отсчёт наблюдателя: поворот на угол", -60, 60),
+      t1: S3("t1", "1-й поляроид: проволоки под углом к лучу", 0, 90),
+      p1: S3("p1", "1-й: азимут вокруг луча (от y)", 0, 180),
+      t2: S3("t2", "2-й: угол к лучу", 0, 90),
+      p2: S3("p2", "2-й: азимут", 0, 180),
+      t3: S3("t3", "3-й: угол к лучу", 0, 90),
+      p3: S3("p3", "3-й: азимут", 0, 180)
     };
     const anim = check("волна бежит", true, (v) => {
       running = v;
@@ -6943,7 +10599,7 @@ ${body}
     } }, t));
     L.left.append(
       h("h2", null, "Поляризация"),
-      h("p", { class: "lede" }, "Свет у них — векторная волна с |k| = ω_m, и вектор поляризации A₀ перпендикулярен k в четырёхмерии. Перпендикуляров три: два видны поперечными, третий — продольным. В самом четырёхмерии все три равноправны."),
+      h("p", { class: "lede" }, "Свет у них — векторная волна с $|k| = \\omega_{m}$, и вектор поляризации $A_{0}$ перпендикулярен k в четырёхмерии. Перпендикуляров три: два видны поперечными, третий — продольным. В самом четырёхмерии все три равноправны."),
       subSeg,
       presetBox,
       sl.ph,
@@ -6978,9 +10634,9 @@ ${body}
       sl.t2.hidden = sl.p2.hidden = !(f2 && st.n >= 2);
       sl.t3.hidden = sl.p3.hidden = !(f2 && st.n >= 3);
       L.note.textContent = {
-        modes: "Слева — плоскость (t, x): волновой вектор k и продольный вектор поляризации, перпендикулярный k. Справа — луч вдоль x в пространстве: золотые стрелки — электрическое поле, серебряные — магнитное. Поворот отсчёта меняет φ, но не меняет вид моды.",
+        modes: "Слева — плоскость (t, x): волновой вектор k и продольный вектор поляризации, перпендикулярный k. Справа — луч вдоль x в пространстве: золотые стрелки — электрическое поле, серебряные — магнитное. Поворот отсчёта меняет $\\varphi$, но не меняет вид моды.",
         filters: "Свет проходит цепочку поляроидов — сеток проволок, гасящих электрическое поле вдоль проволок. Столбики — доля прошедших фотонов: золото — у них (три моды), серебро — у нас (две). Поляроид с проволоками вдоль луча у нас ничего не делает.",
-        fields: "Амплитуды электрического и магнитного полей моды при единичной амплитуде A₀, в зависимости от скорости света. У нас для света E = B при любой частоте и продольной моды нет."
+        fields: "Амплитуды электрического и магнитного полей моды при единичной амплитуде $A_{0}$, в зависимости от скорости света. У нас для света $E = B$ при любой частоте и продольной моды нет."
       }[st.sub];
       if (m && running) loop();
       else cancelAnimationFrame(raf);
@@ -7169,19 +10825,19 @@ ${body}
         const phi = (st.ph - st.a) * DEG, f2 = modeFields(st.mode, phi), A = polVec(st.mode, phi);
         kids.push(
           facts([
-            ["φ в этом отсчёте", fmt(st.ph - st.a, 0) + "°"],
+            ["$\\varphi$ в этом отсчёте", fmt(st.ph - st.a, 0) + "°"],
             ["скорость v", Math.abs(Math.cos(phi)) < 1e-3 ? "∞" : fmt(Math.tan(phi), 3)],
             ["мода", MODE_NAME[st.mode], "ortho"],
             ["A₀ (t; x, y, z)", A.map((q) => fmt(q, 3)).join("; ")],
             ["E", f2.E.map((q) => fmt(q, 3)).join("; ")],
             ["B", f2.B.map((q) => fmt(q, 3)).join("; ")]
           ]),
-          h("div", { class: "formula" }, "A = A₀·sin(k·x),  |k| = ω_m,  A₀·k = 0\nF = k ∧ A₀:  E_i = k_t A_i − k_i A_t"),
+          fx(String.raw`A = A_0\sin(k\cdot x),\quad |k| = \omega_m,\quad A_0\cdot k = 0`, String.raw`F = k\wedge A_0:\qquad E_i = k_tA_i - k_iA_t`),
           h(
             "div",
             { class: "explain" },
-            h("p", null, "Для луча вдоль x вектор k лежит в плоскости (t, x). Перпендикулярные ему направления — y, z и одно направление в самой плоскости (t, x). Последнее, спроецированное в пространство, смотрит вдоль луча: это продольная мода. У неё есть и временная составляющая A_t = −sin φ."),
-            h("p", null, "Электрическое поле продольной моды всегда направлено вдоль луча и равно ω_m, магнитного нет. У поперечных E = cos φ, B = sin φ: медленный свет почти чисто электрический, бесконечно быстрый — чисто магнитный. Поверните отсчёт: φ меняется, вид моды — нет.")
+            h("p", null, "Для луча вдоль x вектор k лежит в плоскости (t, x). Перпендикулярные ему направления — y, z и одно направление в самой плоскости (t, x). Последнее, спроецированное в пространство, смотрит вдоль луча: это продольная мода. У неё есть и временная составляющая $A_{t} = -\\sin \\varphi$."),
+            h("p", null, "Электрическое поле продольной моды всегда направлено вдоль луча и равно $\\omega_{m}$, магнитного нет. У поперечных $E = \\cos \\varphi, B = \\sin \\varphi$: медленный свет почти чисто электрический, бесконечно быстрый — чисто магнитный. Поверните отсчёт: $\\varphi$ меняется, вид моды — нет.")
           )
         );
       } else if (st.sub === "filters") {
@@ -7189,23 +10845,23 @@ ${body}
         const fo = ro ? through(ro, ws).fractions : [], fu = ru ? through(ru, ws).fractions : [];
         kids.push(
           facts([["поляроидов", String(ws.length)], ["прошло у них", fmt(fo[fo.length - 1], 4), "ortho"], ["прошло у нас", ru ? fmt(fu[fu.length - 1], 4) : "— (такой моды нет)"]]),
-          h("div", { class: "formula" }, "ρ_неполяр = I/3 (у них),  (ŷŷ + ẑẑ)/2 (у нас)\nпоглощение сеткой: P = I − ŵŵ\nдоля = Tr(P…P ρ P…P)"),
+          fx(String.raw`\rho_{\text{неполяр}} = \tfrac13 I\ (\text{у них}),\qquad \tfrac12(\hat y\hat y^{\mathsf T} + \hat z\hat z^{\mathsf T})\ (\text{у нас})`, String.raw`\text{сетка: } P = I - \hat w\hat w^{\mathsf T}`, String.raw`\text{доля} = \mathrm{Tr}\bigl(P_n\cdots P_1\,\rho\,P_1\cdots P_n\bigr)`),
           h(
             "div",
             { class: "explain" },
-            h("p", null, "Неполяризованный свет поровну делится между тремя модами: каждая — фотон той же энергии. Один поперечный поляроид пропускает 2/3, два скрещённых — 1/3: проходит продольная мода, которой поперечные проволоки не касаются. У нас скрещённые поляроиды тёмные."),
-            h("p", null, "Чтобы погасить продольную моду, нужны проволоки вдоль луча (стопка пластин по ходу света). У нас такой поляроид ничего не делает. Два поперечных поляроида под углом χ: у них (1 + cos²χ)/3, у нас ½·cos²χ.")
+            h("p", null, "Неполяризованный свет поровну делится между тремя модами: каждая — фотон той же энергии. Один поперечный поляроид пропускает $2/3$, два скрещённых — $1/3$: проходит продольная мода, которой поперечные проволоки не касаются. У нас скрещённые поляроиды тёмные."),
+            h("p", null, "Чтобы погасить продольную моду, нужны проволоки вдоль луча (стопка пластин по ходу света). У нас такой поляроид ничего не делает. Два поперечных поляроида под углом $\\chi$: у них $(1 + \\cos ^{2}\\chi)/3$, у нас $\\tfrac12 \\cdot \\cos ^{2}\\chi$.")
           )
         );
       } else {
         const ph = st.ph * DEG;
         kids.push(
-          facts([["φ", fmt(st.ph, 0) + "°"], ["поперечная: |E|", fmt(Math.cos(ph), 3)], ["поперечная: |B|", fmt(Math.sin(ph), 3)], ["продольная: |E|", "1"], ["продольная: |B|", "0"]]),
+          facts([["φ", fmt(st.ph, 0) + "°"], ["поперечная: $|E|$", fmt(Math.cos(ph), 3)], ["поперечная: $|B|$", fmt(Math.sin(ph), 3)], ["продольная: $|E|$", "1"], ["продольная: $|B|$", "0"]]),
           h(
             "div",
             { class: "explain" },
-            h("p", null, "Средняя энергия плоской волны у Игана ½·A₀²·ω² одна для всех трёх мод: они отличаются только тем, как четырёхмерный вектор A₀ ложится на пространство и время наблюдателя."),
-            h("p", null, "Плотность энергии поля у них — ½(|E|² − |B|² + ω²_m(|A|² − φ²)): магнитное поле входит с минусом, и мгновенная плотность бывает отрицательной.")
+            h("p", null, "Средняя энергия плоской волны у Игана $\\tfrac12 \\cdot A_{0}^{2}\\cdot \\omega^{2}$ одна для всех трёх мод: они отличаются только тем, как четырёхмерный вектор $A_{0}$ ложится на пространство и время наблюдателя."),
+            h("p", null, "Плотность энергии поля у них — $\\tfrac12 (|E|^{2} - |B|^{2} + \\omega^{2}_{m}(|A|^{2} - \\varphi^{2}))$: магнитное поле входит с минусом, и мгновенная плотность бывает отрицательной.")
           )
         );
       }
@@ -7255,8 +10911,120 @@ ${body}
     };
   }
 
+  // src/core/gasbvp.js
+  var OB = { x: 0.5, y: 0.5, r: 0.2 };
+  var S2 = 0.06;
+  function reflect(px, py, vx, vy) {
+    if (px < 0) {
+      px = -px;
+      vx = -vx;
+    } else if (px > 1) {
+      px = 2 - px;
+      vx = -vx;
+    }
+    if (py < 0) {
+      py = -py;
+      vy = -vy;
+    } else if (py > 1) {
+      py = 2 - py;
+      vy = -vy;
+    }
+    const dx = px - OB.x, dy = py - OB.y, d = Math.hypot(dx, dy);
+    if (d < OB.r) {
+      const nx = dx / d, ny = dy / d, vn = vx * nx + vy * ny;
+      if (vn < 0) {
+        vx -= 2 * vn * nx;
+        vy -= 2 * vn * ny;
+      }
+      const dd = 2 * OB.r - d;
+      px = OB.x + nx * dd;
+      py = OB.y + ny * dd;
+    }
+    return [px, py, vx, vy];
+  }
+  function step2(st, other, eps, dt) {
+    const n = st.x.length / 2;
+    for (let i = 0; i < n; i++) {
+      let fx2 = 0, fy = 0;
+      if (other && eps) for (let j = 0; j < other.length / 2; j++) {
+        const dx = st.x[2 * i] - other[2 * j], dy = st.x[2 * i + 1] - other[2 * j + 1], r22 = dx * dx + dy * dy;
+        if (r22 > 9 * S2 * S2) continue;
+        const w = eps * Math.exp(-r22 / (2 * S2 * S2)) / (S2 * S2);
+        fx2 += w * dx;
+        fy += w * dy;
+      }
+      st.v[2 * i] += dt * fx2;
+      st.v[2 * i + 1] += dt * fy;
+      const r = reflect(st.x[2 * i] + dt * st.v[2 * i], st.x[2 * i + 1] + dt * st.v[2 * i + 1], st.v[2 * i], st.v[2 * i + 1]);
+      st.x[2 * i] = r[0];
+      st.x[2 * i + 1] = r[1];
+      st.v[2 * i] = r[2];
+      st.v[2 * i + 1] = r[3];
+    }
+  }
+  function run(init, partner, eps, dt, nT, dir) {
+    const st = { x: Float64Array.from(init.x), v: Float64Array.from(init.v) };
+    if (dir < 0) for (let i = 0; i < st.v.length; i++) st.v[i] = -st.v[i];
+    const out = new Array(nT + 1);
+    out[dir > 0 ? 0 : nT] = Float64Array.from(st.x);
+    for (let s = 1; s <= nT; s++) {
+      const tIdx = dir > 0 ? s - 1 : nT - s + 1;
+      step2(st, partner ? partner[tIdx] : null, eps, dt);
+      out[dir > 0 ? s : nT - s] = Float64Array.from(st.x);
+    }
+    return out;
+  }
+  function corner(n, cx, cy, size, speed, R) {
+    const x = new Float64Array(2 * n), v = new Float64Array(2 * n);
+    for (let i = 0; i < n; i++) {
+      x[2 * i] = cx + size * (R() - 0.5);
+      x[2 * i + 1] = cy + size * (R() - 0.5);
+      const a = 2 * Math.PI * R();
+      v[2 * i] = speed * Math.cos(a);
+      v[2 * i + 1] = speed * Math.sin(a);
+    }
+    return { x, v };
+  }
+  function cgEntropy(pos) {
+    const c = new Float64Array(16), n = pos.length / 2;
+    for (let i = 0; i < n; i++) c[Math.min(3, Math.floor(pos[2 * i] * 4)) * 4 + Math.min(3, Math.floor(pos[2 * i + 1] * 4))]++;
+    let H = 0;
+    for (const k of c) if (k) {
+      const p = k / n;
+      H -= p * Math.log(p);
+    }
+    return H / Math.log(16);
+  }
+  function solveTwoArrows({ n = 40, eps = 1e-3, T = 3, dt = 5e-3, iters = 40, seed = 1, R }) {
+    const nT = Math.round(T / dt);
+    const A0 = corner(n, 0.12, 0.12, 0.16, 1, R), BT = corner(n, 0.88, 0.88, 0.16, 1, R);
+    let A = run(A0, null, 0, dt, nT, 1), B = run(BT, null, 0, dt, nT, -1);
+    const A0p = { x: Float64Array.from(A0.x), v: A0.v };
+    A0p.x[0] += 1e-9;
+    const Ap = run(A0p, null, 0, dt, nT, 1);
+    let grow = 0;
+    for (let i = 0; i < 2 * n; i++) grow = Math.max(grow, Math.abs(Ap[nT][i] - A[nT][i]));
+    const res = [];
+    let converged = false;
+    for (let k = 0; k < iters; k++) {
+      const An = run(A0, B, eps, dt, nT, 1);
+      const Bn = run(BT, An, eps, dt, nT, -1);
+      let d = 0;
+      for (let t = 0; t <= nT; t += 4) for (let i = 0; i < 2 * n; i++) d = Math.max(d, Math.abs(An[t][i] - A[t][i]), Math.abs(Bn[t][i] - B[t][i]));
+      A = An;
+      B = Bn;
+      res.push(d);
+      if (d < 1e-9) {
+        converged = true;
+        break;
+      }
+    }
+    const HA = A.map(cgEntropy), HB = B.map(cgEntropy);
+    return { A, B, res, converged, HA, HB, nT, dt, lyap: grow / 1e-9 };
+  }
+
   // src/ui/modes/arrows.js
-  var DEF13 = { sub: "kac", N: 240, mu: 0.08, g: 2e-3, T: 80, cond: "AB", t: 0, seed: 1, fT: 12, fn: -3, fd: "pulses" };
+  var DEF13 = { sub: "kac", N: 240, mu: 0.08, g: 2e-3, T: 80, cond: "AB", t: 0, seed: 1, fT: 12, fn: -3, fd: "pulses", ge: -3.5, gT: 3, gt: 0 };
   var FN = 256;
   var FL = 64;
   var FNT = 150;
@@ -7264,7 +11032,7 @@ ${body}
     const L = instrument("arrows");
     let st = { ...DEF13 };
     const canvas = canvasIn(L.stage);
-    let svgOver = null, model = null, raf = 0, playing = false, field = null;
+    let svgOver = null, model = null, raf = 0, playing = false, field = null, gas = null;
     const redraw = rafThrottle(() => {
       draw();
       passport();
@@ -7310,7 +11078,7 @@ ${body}
       if (!model) build();
       return model;
     };
-    const subSeg = seg([["kac", "кольца Каца"], ["field", "поле с условиями в прошлом и будущем"]], st.sub, (v) => {
+    const subSeg = seg([["kac", "кольца Каца"], ["field", "поле с условиями в прошлом и будущем"], ["gas", "газ в хаотическом бильярде"]], st.sub, (v) => {
       st.sub = v;
       stop();
       sync();
@@ -7322,13 +11090,32 @@ ${body}
       refield();
     });
     const fsl = {
-      fT: slider({ label: "Длина истории T (в 1/ω_m)", min: 2, max: 40, step: 0.01, value: st.fT, show: (v) => fmt(v, 2), onInput: (v) => {
+      fT: slider({ label: "Длина истории T (в $1/\\omega_{m}$)", min: 2, max: 40, step: 0.01, value: st.fT, show: (v) => fmt(v, 2), onInput: (v) => {
         st.fT = v;
         refield();
       } }),
       fn: slider({ label: "Неточность данных (логарифм)", min: -8, max: 0, step: 0.1, value: st.fn, show: (u) => "10^" + fmt(u, 1), onInput: (v) => {
         st.fn = v;
         refield();
+      } })
+    };
+    const gsl = {
+      ge: slider({ label: "Связь газов $\\varepsilon$ (логарифм)", min: -6, max: -1, step: 0.1, value: st.ge, show: (u) => "10^" + fmt(u, 1), onInput: (v) => {
+        st.ge = v;
+        gas = null;
+        redraw();
+        ctx2.onState();
+      } }),
+      gT: slider({ label: "Длина истории T", min: 0.5, max: 6, step: 0.1, value: st.gT, show: (v) => fmt(v, 1), onInput: (v) => {
+        st.gT = v;
+        gas = null;
+        redraw();
+        ctx2.onState();
+      } }),
+      gt: slider({ label: "Момент (доля истории)", min: 0, max: 1, step: 0.01, value: st.gt, show: (v) => fmt(v * 100, 0) + " %", onInput: (v) => {
+        st.gt = v;
+        redraw();
+        ctx2.onState();
       } })
     };
     const condSeg = seg([["A", "порядок только в начале (A)"], ["B", "только в конце (B)"], ["AB", "оба условия"]], st.cond, (v) => {
@@ -7340,7 +11127,7 @@ ${body}
         st.N = v;
         rebuild();
       } }),
-      mu: slider({ label: "Доля меток μ (перекрашивают шар)", min: 0.01, max: 0.5, step: 5e-3, value: st.mu, show: (v) => fmt(v, 3), onInput: (v) => {
+      mu: slider({ label: "Доля меток $\\mu$ (перекрашивают шар)", min: 0.01, max: 0.5, step: 5e-3, value: st.mu, show: (v) => fmt(v, 3), onInput: (v) => {
         st.mu = v;
         rebuild();
       } }),
@@ -7391,19 +11178,28 @@ ${body}
       h("div", { class: "row" }, playBtn, againBtn),
       fdSeg,
       fsl.fT,
-      fsl.fn
+      fsl.fn,
+      gsl.ge,
+      gsl.gT,
+      gsl.gt
     );
-    const kacEls = [presetBox, condSeg, sl.g, sl.mu, sl.T, sl.N, sl.t, playBtn.parentNode], fieldEls = [fdSeg, fsl.fT, fsl.fn];
+    const kacEls = [presetBox, condSeg, sl.g, sl.mu, sl.T, sl.N, sl.t, playBtn.parentNode], fieldEls = [fdSeg, fsl.fT, fsl.fn], gasEls = [gsl.ge, gsl.gT, gsl.gt];
     function sync() {
       subSeg.set(st.sub);
       for (const e of kacEls) e.hidden = st.sub !== "kac";
       for (const e of fieldEls) e.hidden = st.sub !== "field";
+      for (const e of gasEls) e.hidden = st.sub !== "gas";
+      if (st.sub === "gas") {
+        L.note.textContent = "Два газа в квадрате с круглым препятствием (бильярд Синая — хаотичен). Газ A (золото) собран в левом нижнем углу в начале истории, газ B (зелёный) — в правом верхнем в конце. Газы слабо отталкивают друг друга. Историю ищут последовательными приближениями; справа — энтропия обоих газов и невязка по итерациям.";
+        return;
+      }
       L.note.textContent = st.sub === "kac" ? "" : "Поле ψ(t, x) на отрезке времени [0, T] (по вертикали, время вверх) и по кругу x (по горизонтали): данные заданы внизу (в начале) и вверху (в конце). Слева — ортогональный мир, справа — наш. Внизу — во сколько раз решение усиливает неточность данных в каждой гармонике.";
     }
     function pushControls() {
       subSeg.set(st.sub);
       fdSeg.set(st.fd);
       for (const k of Object.keys(fsl)) fsl[k].set(st[k]);
+      for (const k of Object.keys(gsl)) gsl[k].set(st[k]);
       condSeg.set(st.cond);
       sl.t.querySelector("input").max = String(st.T);
       for (const k of Object.keys(sl)) sl[k].set(st[k]);
@@ -7413,7 +11209,7 @@ ${body}
       playBtn.textContent = "❚❚ стоп";
       if (st.t >= st.T) st.t = 0;
       let last = 0;
-      const step2 = (ts) => {
+      const step3 = (ts) => {
         if (!playing) return;
         if (ts - last > 60) {
           last = ts;
@@ -7427,9 +11223,9 @@ ${body}
             return;
           }
         }
-        raf = requestAnimationFrame(step2);
+        raf = requestAnimationFrame(step3);
       };
-      raf = requestAnimationFrame(step2);
+      raf = requestAnimationFrame(step3);
     }
     function stop() {
       playing = false;
@@ -7442,6 +11238,10 @@ ${body}
       g2.fillRect(0, 0, W, H);
       if (st.sub === "field") {
         drawField(g2, T, W, H);
+        return;
+      }
+      if (st.sub === "gas") {
+        drawGas(g2, T, W, H);
         return;
       }
       const M2 = get(), N2 = st.N, t = Math.min(st.t, st.T);
@@ -7588,21 +11388,25 @@ ${body}
         passportField();
         return;
       }
+      if (st.sub === "gas") {
+        passportGas();
+        return;
+      }
       const M2 = get(), s0 = M2.ser[0], sT = M2.ser[st.T], N2 = st.N;
       const kids = [
         h("h2", null, "Паспорт"),
         facts([
-          ["условия", { A: "A упорядочено при t = 0", B: "B упорядочено при t = T", AB: "A при t = 0 и B при t = T" }[st.cond]],
-          ["A: белых при t = 0", fmt(s0.A * 100, 1) + " %", "ortho"],
-          ["A: белых при t = T", fmt(sT.A * 100, 1) + " %"],
-          ["B: белых при t = 0", fmt(s0.B * 100, 1) + " %"],
-          ["B: белых при t = T", fmt(sT.B * 100, 1) + " %", "ok"],
+          ["условия", { A: "A упорядочено при $t = 0$", B: "B упорядочено при $t = T$", AB: "A при $t = 0$ и B при $t = T$" }[st.cond]],
+          ["A: белых при $t = 0$", fmt(s0.A * 100, 1) + " %", "ortho"],
+          ["A: белых при $t = T$", fmt(sT.A * 100, 1) + " %"],
+          ["B: белых при $t = 0$", fmt(s0.B * 100, 1) + " %"],
+          ["B: белых при $t = T$", fmt(sT.B * 100, 1) + " %", "ok"],
           ["мостов между кольцами", String(M2.rg.br.reduce((x, y) => x + y, 0))],
           st.cond === "AB" ? ["шаров под двумя условиями", String(M2.sol.both)] : null,
           st.cond === "AB" ? ["из них в конфликте", String(M2.sol.conflicts) + " (ожидается ≈ " + fmt(expectedConflicts(st.g, st.T) * N2, 0) + ")", M2.sol.conflicts ? "warn" : "ok"] : null,
-          ["время забывания 1/(2μ)", fmt(1 / (2 * st.mu), 1) + " тактов"]
+          ["время забывания $1/(2\\mu)$", fmt(1 / (2 * st.mu), 1) + " тактов"]
         ]),
-        h("div", { class: "formula" }, "без мостов: доля белых через t тактов\n  ½(1 + (1 − 2μ)^t)\nконфликт: шар начал в A, кончил в B,\n  а по дороге перекрасился нечётное число раз"),
+        fx(String.raw`\text{без мостов: } w(t) = \tfrac12\bigl(1 + (1-2\mu)^t\bigr)`, String.raw`\text{конфликт: шар начал в A, кончил в B, перекрасившись нечётное число раз}`),
         h(
           "div",
           { class: "explain" },
@@ -7613,6 +11417,70 @@ ${body}
         h("p", { class: "model" }, "Модель: кольца Каца с двувременными граничными условиями. Постановка — Л. Шульман, «Opposite thermodynamic arrows of time» (1999; у него — связанные «отображения кота»). Выбор истории равновероятен среди всех, удовлетворяющих условиям; конфликтный бит выполняет одно условие из двух наугад.")
       ];
       L.right.replaceChildren(...kids);
+    }
+    function getGas() {
+      if (!gas) gas = solveTwoArrows({ eps: Math.pow(10, st.ge), T: st.gT, R: rng(st.seed * 97 + 3) });
+      return gas;
+    }
+    function drawGas(g2, T, W, H) {
+      const Gs = getGas(), t = Math.round(st.gt * Gs.nT);
+      const side = Math.min(W * 0.45, H - 80), bx = 40, by = 40;
+      g2.strokeStyle = T.axis;
+      g2.lineWidth = 1.2;
+      g2.strokeRect(bx, by, side, side);
+      g2.strokeStyle = T.line;
+      g2.beginPath();
+      g2.arc(bx + 0.5 * side, by + 0.5 * side, 0.2 * side, 0, 2 * Math.PI);
+      g2.stroke();
+      for (const [P, col] of [[Gs.A[t], T.ortho], [Gs.B[t], T.ok]]) {
+        g2.fillStyle = col;
+        for (let i = 0; i < P.length / 2; i++) {
+          g2.beginPath();
+          g2.arc(bx + P[2 * i] * side, by + (1 - P[2 * i + 1]) * side, 3.2, 0, 2 * Math.PI);
+          g2.fill();
+        }
+      }
+      label(g2, T, "t = " + fmt(t * Gs.dt, 2) + " из " + fmt(st.gT, 1), bx, by - 10);
+      const rx = bx + side + 70, rw = W - rx - 30;
+      const top = { x: rx, y: 40, w: rw, h: (H - 140) / 2 };
+      const fr = frame(g2, T, top, [0, Gs.nT], [0, 1], "t", "грубая энтропия (клетки 4 × 4)", [[0, "0"], [Gs.nT, "T"]], [[0, "0"], [1, "1"]]);
+      curve(g2, Gs.HA.map((v, i) => [fr.X(i), fr.Y(v)]), T.ortho, 2.2);
+      curve(g2, Gs.HB.map((v, i) => [fr.X(i), fr.Y(v)]), T.ok, 2.2);
+      g2.strokeStyle = T.accent;
+      g2.setLineDash([3, 4]);
+      g2.beginPath();
+      g2.moveTo(fr.X(t), top.y);
+      g2.lineTo(fr.X(t), top.y + top.h);
+      g2.stroke();
+      g2.setLineDash([]);
+      const bot = { x: rx, y: top.y + top.h + 60, w: rw, h: (H - 140) / 2 };
+      const n = Gs.res.length;
+      const fb = frame(g2, T, bot, [1, Math.max(2, n)], [1e-12, 10], "итерация", "невязка между приближениями (log)", [[1, "1"], [n, String(n)]], [[1e-12, "10⁻¹²"], [1e-6, "10⁻⁶"], [1, "1"]], { y: true });
+      curve(g2, Gs.res.map((v, i) => [fb.X(i + 1), fb.Y(Math.max(1e-12, Math.min(10, v)))]), Gs.converged ? T.ok : T.warn, 2.2);
+    }
+    function passportGas() {
+      const Gs = getGas(), eps = Math.pow(10, st.ge);
+      L.right.replaceChildren(
+        h("h2", null, "Паспорт"),
+        facts([
+          ["связь $\\varepsilon$", "10^" + fmt(st.ge, 1)],
+          ["длина истории T", fmt(st.gT, 1)],
+          ["история найдена", Gs.converged ? "да, за " + Gs.res.length + " приближений" : "нет: за " + Gs.res.length + " приближений невязка " + fmt(Gs.res[Gs.res.length - 1], 3), Gs.converged ? "ok" : "warn"],
+          ["A: энтропия в начале / в конце", fmt(Gs.HA[0], 2) + " / " + fmt(Gs.HA[Gs.nT], 2), "ortho"],
+          ["B: в начале / в конце", fmt(Gs.HB[0], 2) + " / " + fmt(Gs.HB[Gs.nT], 2), "ok"],
+          ["раздувание возмущения за T (без связи)", "×" + fmt(Gs.lyap, 3)],
+          ["$\\varepsilon \\times$ раздувание", fmt(eps * Gs.lyap, 3)]
+        ]),
+        fx(String.raw`A^{(n+1)} = \text{вперёд}\bigl(A(0);\ \text{поле } B^{(n)}\bigr)`, String.raw`B^{(n+1)} = \text{назад}\bigl(B(T);\ \text{поле } A^{(n+1)}\bigr)`, String.raw`\text{невязка} = \max\bigl(|A^{(n+1)} - A^{(n)}|,\ |B^{(n+1)} - B^{(n)}|\bigr)`),
+        h(
+          "div",
+          { class: "explain" },
+          h("p", null, "Медленная механика ортогонального мира ньютонова, поэтому это честный газ, а не модель Каца: частицы летят, отражаются от стенок и препятствия, газы отталкивают друг друга. Стрелу каждого газа задаёт только условие: A упорядочен в начале, B — в конце, и энтропия A растёт слева направо, B — справа налево."),
+          h("p", null, "Историю, удовлетворяющую обоим условиям, ищут последовательными приближениями. При слабой связи и короткой истории невязка падает до нуля: согласованная история есть. Бильярд хаотичен, и влияние партнёра раздувается со временем; когда «$\\varepsilon \\times$ раздувание» перестаёт быть малым, а отражения начинают переключаться, поиск не сходится — согласованной истории с двумя стрелами либо нет, либо её не найти этим путём."),
+          h("p", null, "Это ответ на возражение Це в настоящей механике: для слабо связанных систем Шульман прав, для сильно перемешанных и долго живущих — прав Це. Отсутствие сходимости — не доказательство, что истории нет, а признак того, что она, если есть, неустойчива к малейшему изменению условий.")
+        ),
+        h("p", { class: "model" }, "40 + 40 частиц, шаг 0,005, отталкивание $\\varepsilon\\cdot e^{-r^{2}/2s^{2}}, s = 0{,}06$; не более 40 приближений, сходимость — невязка $< 10^{-9}$. Энтропия — по заселённости клеток $4 \\times  4$.")
+      );
     }
     function passportField() {
       const F = getField(), eps = Math.pow(10, st.fn);
@@ -7634,20 +11502,20 @@ ${body}
           ["у них: колеблющихся гармоник", String(nOsc) + " из " + FN, "ortho"],
           ["у них: наибольшее усиление", fmt(F.o.ampMax, 3), F.o.ampMax > 100 ? "warn" : "ortho"],
           ["у нас: наибольшее усиление", fmt(F.u.ampMax, 3), F.u.ampMax > 100 ? "warn" : null],
-          ["|ψ| max у них / у нас", fmt(maxO, 3) + " / " + fmt(maxU, 3)],
-          ["у них при 256 / 4096 / 65536 гармониках", [256, 4096, 65536].map((n) => fmt(maxAmp(1, n, FL, st.fT), 3)).join(" / "), "ortho"],
-          ["у нас при 256 / 4096 / 65536 гармониках", [256, 4096, 65536].map((n) => fmt(maxAmp(-1, n, FL, st.fT), 3)).join(" / ")],
+          ["$|\\psi| \\max$ у них / у нас", fmt(maxO, 3) + " / " + fmt(maxU, 3)],
+          ["у них при $256 / 4096 / 65536$ гармониках", [256, 4096, 65536].map((n) => fmt(maxAmp(1, n, FL, st.fT), 3)).join(" / "), "ortho"],
+          ["у нас при $256 / 4096 / 65536$ гармониках", [256, 4096, 65536].map((n) => fmt(maxAmp(-1, n, FL, st.fT), 3)).join(" / ")],
           res ? ["ближайший резонанс у них", "k = " + fmt(2 * Math.PI * res.j / FL, 3) + ": T = " + fmt(nextRes, 3)] : null
         ]),
-        h("div", { class: "formula" }, "ψ_k(t) = ψ_k(0)·f(T − t) + ψ_k(T)·f(t)\nу них: k < ω_m — f = sin(νs)/sin(νT),  ν = √(ω²ₘ − k²)\n       k > ω_m — f = sh(κs)/sh(κT) ≤ 1\nу нас: все k — f = sin(νs)/sin(νT),  ν = √(k² + ω²ₘ)"),
+        fx(String.raw`\psi_k(t) = \psi_k(0)\,f(T-t) + \psi_k(T)\,f(t)`, String.raw`\text{у них: } k<\omega_m:\ f(s) = \frac{\sin\nu s}{\sin\nu T},\ \ \nu = \sqrt{\omega_m^2 - k^2}`, String.raw`\phantom{\text{у них: }} k>\omega_m:\ f(s) = \frac{\operatorname{sh}\kappa s}{\operatorname{sh}\kappa T} \le 1`, String.raw`\text{у нас: все } k:\ f(s) = \frac{\sin\nu s}{\sin\nu T},\ \ \nu = \sqrt{k^2 + \omega_m^2}`),
         h(
           "div",
           { class: "explain" },
-          h("p", null, "Волновое уравнение ортогонального мира эллиптическое. Задать поле и его скорость в начале и считать вперёд нельзя: короткие гармоники растут как e^{κt} (см. «Волну»). Зато естественна задача с данными на всей границе области — в том числе в будущем. Короткие гармоники тогда затухают от обоих концов внутрь: середина истории «забывает» и начало, и конец."),
-          h("p", null, "Колеблющихся гармоник — только k < ω_m, их конечное число. Условия в двух моментах противоречат друг другу лишь в резонансе sin(νT) = 0 — и то для одной гармоники. Подведите T к резонансу: усиление растёт, и порядок в начале и в конце перестаёт помещаться в одну историю. Это поле — сплошная версия конфликта из колец Каца."),
-          h("p", null, "У нас уравнение гиперболическое, и у каждой из бесконечного числа гармоник свой делитель sin(νT); при большом k найдутся сколь угодно малые. Поэтому у нас условия «в прошлом и в будущем» вообще некорректны: малейшая неточность данных раздувается. Ортогональный мир, наоборот, для таких условий создан: две стрелы времени здесь — не экзотика, а то, чего требует уравнение.")
+          h("p", null, "Волновое уравнение ортогонального мира эллиптическое. Задать поле и его скорость в начале и считать вперёд нельзя: короткие гармоники растут как $e^{\\kappa t}$ (см. «Волну»). Зато естественна задача с данными на всей границе области — в том числе в будущем. Короткие гармоники тогда затухают от обоих концов внутрь: середина истории «забывает» и начало, и конец."),
+          h("p", null, "Колеблющихся гармоник — только $k < \\omega_{m}$, их конечное число. Условия в двух моментах противоречат друг другу лишь в резонансе $\\sin(\\nu T) = 0$ — и то для одной гармоники. Подведите T к резонансу: усиление растёт, и порядок в начале и в конце перестаёт помещаться в одну историю. Это поле — сплошная версия конфликта из колец Каца."),
+          h("p", null, "У нас уравнение гиперболическое, и у каждой из бесконечного числа гармоник свой делитель $\\sin(\\nu T)$; при большом k найдутся сколь угодно малые. Поэтому у нас условия «в прошлом и в будущем» вообще некорректны: малейшая неточность данных раздувается. Ортогональный мир, наоборот, для таких условий создан: две стрелы времени здесь — не экзотика, а то, чего требует уравнение.")
         ),
-        h("p", { class: "model" }, "Одно измерение пространства, круг длиной " + FL + "/ω_m, " + FN + " гармоник. Решение точное по гармоникам; «неточность» — равномерный шум в данных обоих концов. Цвет: золото — ψ > 0, серебро — ψ < 0, насыщение при |ψ| ≥ 1.")
+        h("p", { class: "model" }, "Одно измерение пространства, круг длиной " + FL + "$/\\omega_{m}$, " + FN + " гармоник. Решение точное по гармоникам; «неточность» — равномерный шум в данных обоих концов. Цвет: золото — $\\psi > 0$, серебро — $\\psi < 0$, насыщение при $|\\psi| \\ge  1$.")
       );
     }
     return {
@@ -7672,7 +11540,8 @@ ${body}
       getState: () => ({ ...st }),
       setState(s) {
         st = merge(DEF13, s);
-        if (!["kac", "field"].includes(st.sub)) st.sub = "kac";
+        if (!["kac", "field", "gas"].includes(st.sub)) st.sub = "kac";
+        gas = null;
         if (!["pulses", "noise"].includes(st.fd)) st.fd = "pulses";
         field = null;
         if (!["A", "B", "AB"].includes(st.cond)) st.cond = "AB";
@@ -7724,6 +11593,14 @@ ${body}
   function isoclinic(alpha, beta) {
     return { thL: (alpha + beta) / 2, thR: (beta - alpha) / 2 };
   }
+  function traceSum(m, M2) {
+    return 4 * (2 * m * m + M2 * M2);
+  }
+  function pairRate(sigma, m, M2, alpha = 1) {
+    const r = 4 * m * m / (M2 * M2), f2 = (1 + 2 * m * m / (M2 * M2)) * alpha * M2 / 3;
+    if (sigma > 0) return r >= 1 ? f2 * Math.sqrt(r - 1) : 0;
+    return r <= 1 ? f2 * Math.sqrt(1 - r) : 0;
+  }
 
   // src/ui/modes/particles.js
   var DEF14 = { sub: "vertex", m: 0.8, or: 20, a: 0, al: 0, be: 0 };
@@ -7741,23 +11618,23 @@ ${body}
       redraw();
       ctx2.onState();
     };
-    const subSeg = seg([["vertex", "одна вершина — разные рассказы"], ["spin", "спин и SO(4)"]], st.sub, (v) => {
+    const subSeg = seg([["vertex", "одна вершина — разные рассказы"], ["rates", "распад фотона в пару"], ["spin", "спин и SO(4)"]], st.sub, (v) => {
       stop();
       st.sub = v;
       sync();
       changed();
     });
-    const S2 = (key, label2, min, max, step2, show) => slider({ label: label2, min, max, step: step2, value: st[key], show, onInput: (v) => {
+    const S3 = (key, label2, min, max, step3, show) => slider({ label: label2, min, max, step: step3, value: st[key], show, onInput: (v) => {
       st[key] = v;
       changed();
     } });
     const deg2 = (v) => fmt(v, 0) + "°";
     const sl = {
-      m: S2("m", "Масса заряженной частицы m (масса фотона M = 1)", 0.5, 3, 0.01, (v) => fmt(v, 2)),
-      or: S2("or", "Наклон вершины", -180, 180, 1, deg2),
-      a: S2("a", "Ось времени наблюдателя", 0, 360, 1, deg2),
-      al: S2("al", "Поворот в плоскости (t, x): смена скорости", -720, 720, 1, deg2),
-      be: S2("be", "Поворот в плоскости (y, z): обычный поворот", -720, 720, 1, deg2)
+      m: S3("m", "Масса заряженной частицы m (масса фотона M = 1)", 0.5, 3, 0.01, (v) => fmt(v, 2)),
+      or: S3("or", "Наклон вершины", -180, 180, 1, deg2),
+      a: S3("a", "Ось времени наблюдателя", 0, 360, 1, deg2),
+      al: S3("al", "Поворот в плоскости (t, x): смена скорости", -720, 720, 1, deg2),
+      be: S3("be", "Поворот в плоскости (y, z): обычный поворот", -720, 720, 1, deg2)
     };
     const playBtn = h("button", { class: "btn", onclick: () => playing ? stop() : play() }, "▶ повернуть");
     L.left.append(
@@ -7778,8 +11655,14 @@ ${body}
     function sync() {
       subSeg.set(st.sub);
       const v = st.sub === "vertex";
-      sl.m.hidden = sl.or.hidden = sl.a.hidden = !v;
-      sl.al.hidden = sl.be.hidden = v;
+      sl.m.hidden = st.sub === "spin";
+      sl.or.hidden = sl.a.hidden = !v;
+      sl.al.hidden = sl.be.hidden = st.sub !== "spin";
+      playBtn.hidden = st.sub === "rates";
+      if (st.sub === "rates") {
+        L.note.textContent = "Темп распада фотона массы M в пару заряженных частиц массы m на древесном уровне, в долях α·M: золото — у них (идёт при M ≤ 2m), серебро — у нас (при M ≥ 2m). Точка — выбранная масса.";
+        return;
+      }
       L.note.textContent = v ? "Слева — четырёхвекторы вершины в плоскости (t, x): заряженная частица входит с p_in, выходит с p_out, фотон k замыкает треугольник; круг — массовая оболочка. Штрих — ось времени наблюдателя. Справа — та же вершина в отсчёте наблюдателя: ниже черты — «до», выше — «после»." : "Слева — мировая линия, повёрнутая в плоскости (t, x), и пространственная стрелка, повёрнутая в (y, z). Справа — что при этом происходит со спинорами: левый (½, 0) поворачивается на θ_L, правый (0, ½) — на θ_R.";
     }
     function play() {
@@ -7787,7 +11670,7 @@ ${body}
       playBtn.textContent = "❚❚ стоп";
       const key = st.sub === "vertex" ? "a" : "al", lim = st.sub === "vertex" ? 360 : 720;
       if (st[key] >= lim) st[key] = st.sub === "vertex" ? 0 : -720;
-      const step2 = () => {
+      const step3 = () => {
         if (!playing) return;
         st[key] += 1;
         if (st[key] > lim) {
@@ -7797,9 +11680,9 @@ ${body}
         sl[key].set(st[key]);
         draw();
         passport();
-        raf = requestAnimationFrame(step2);
+        raf = requestAnimationFrame(step3);
       };
-      raf = requestAnimationFrame(step2);
+      raf = requestAnimationFrame(step3);
     }
     function stop() {
       playing = false;
@@ -7812,6 +11695,7 @@ ${body}
       g2.fillStyle = T.bg;
       g2.fillRect(0, 0, W, H);
       if (st.sub === "vertex") drawVertex(g2, T, W, H);
+      else if (st.sub === "rates") drawRates(g2, T, W, H);
       else drawSpin(g2, T, W, H);
     }
     const P = (cx, cy, s) => (v) => [cx + s * v[1], cy - s * v[0]];
@@ -7952,11 +11836,66 @@ ${body}
       dial2(g2, T, W * 0.55, H * 0.45, Math.min(W * 0.11, H * 0.2), q.thL, "левый спинор (½, 0): θ_L = (α + β)/2", T.ortho);
       dial2(g2, T, W * 0.83, H * 0.45, Math.min(W * 0.11, H * 0.2), q.thR, "правый спинор (0, ½): θ_R = (β − α)/2", T.accent);
     }
+    function drawRates(g2, T, W, H) {
+      const box = { x: 70, y: 40, w: W - 110, h: H - 100 };
+      let ymax = 0.5;
+      for (let i = 1; i <= 300; i++) {
+        const r = 3 * i / 300;
+        ymax = Math.max(ymax, pairRate(1, r, 1), pairRate(-1, r, 1));
+      }
+      ymax = Math.min(ymax, 12);
+      const { X, Y } = frame(g2, T, box, [0, 3], [0, ymax], "m/M — масса частиц пары в долях массы фотона", "Γ/(αM)", [[0, "0"], [0.5, "½"], [1, "1"], [2, "2"], [3, "3"]], [[0, "0"], [ymax, fmt(ymax, 1)]]);
+      const po = [], pu = [];
+      for (let i = 0; i <= 600; i++) {
+        const r = 3 * i / 600;
+        po.push([X(r), Y(Math.min(ymax, pairRate(1, r, 1)))]);
+        pu.push([X(r), Y(Math.min(ymax, pairRate(-1, r, 1)))]);
+      }
+      curve(g2, pu, T.ours, 2);
+      curve(g2, po, T.ortho, 2.6);
+      g2.strokeStyle = T.accent;
+      g2.setLineDash([4, 4]);
+      g2.beginPath();
+      g2.moveTo(X(0.5), box.y);
+      g2.lineTo(X(0.5), box.y + box.h);
+      g2.stroke();
+      g2.setLineDash([]);
+      label(g2, T, "порог m = M/2", X(0.5) + 6, box.y + 16, T.accent);
+      label(g2, T, "у нас: частицы легче M/2", X(0.05), box.y + 34, T.ours);
+      label(g2, T, "у них: частицы тяжелее M/2", X(1.2), box.y + 34, T.ortho);
+      const yv = pairRate(1, st.m, 1) || pairRate(-1, st.m, 1);
+      g2.fillStyle = T.ink;
+      g2.beginPath();
+      g2.arc(X(Math.min(3, st.m)), Y(Math.min(ymax, yv)), 5, 0, 2 * Math.PI);
+      g2.fill();
+    }
     function passport() {
       const kids = [h("h2", null, "Паспорт")];
+      if (st.sub === "rates") {
+        const go2 = pairRate(1, st.m, 1), gu = pairRate(-1, st.m, 1);
+        kids.push(
+          facts([
+            ["m/M", fmt(st.m, 3)],
+            ["у них $\\Gamma/(\\alpha M)$", go2 ? fmt(go2, 4) : "0 — распада нет", "ortho"],
+            ["у нас $\\Gamma/(\\alpha M)$", gu ? fmt(gu, 4) : "0 — распада нет"],
+            ["след по спинам и поляризациям", "$4(2m^{2} + M^{2}) =$ " + fmt(traceSum(st.m, 1), 4)]
+          ]),
+          fx(String.raw`\sum|\mathcal M|^2 \propto e^2\,\mathrm{Tr}\bigl[(\gamma\!\cdot\!p' + m)\,\gamma\!\cdot\!\varepsilon\,(\gamma\!\cdot\!p + m)\,\gamma\!\cdot\!\varepsilon\bigr] = 4e^2(2m^2 + M^2)`, String.raw`\text{у них: } \Gamma = \frac{\alpha M}{3}\Bigl(1 + \frac{2m^2}{M^2}\Bigr)\sqrt{\frac{4m^2}{M^2} - 1},\quad M \le 2m`, String.raw`\text{у нас: } \Gamma = \frac{\alpha M}{3}\Bigl(1 + \frac{2m^2}{M^2}\Bigr)\sqrt{1 - \frac{4m^2}{M^2}},\quad M \ge 2m`),
+          h(
+            "div",
+            { class: "explain" },
+            h("p", null, "Вершина $e\\cdot \\psi^\\dagger \\gamma \\psi\\cdot A$ у Игана та же по форме, что у нас, но $\\gamma-$матрицы евклидовы. След по спинам и сумма по трём поляризациям дают $4e^{2}(2m^{2} + M^{2})$. Разница — в кинематике: у нас пара из фотона рождается, только если частицы легче $M/2$; у них — только если тяжелее."),
+            h("p", null, "Фазовый объём тоже вывернут. В «покое» фотона у продуктов энергия $M/2$ каждый, а импульс $q = \\sqrt{m^{2} - M^{2}/4}$ растёт с их массой: чем тяжелее частицы, тем быстрее они разлетаются и тем больше места для распада. Поэтому у них темп растёт с m без предела, а у нас обращается в нуль на пороге и на нём же начинается."),
+            h("p", null, "Если частицы вещества легче половины массы фотона (по оценке Уилдона фотоны тяжелее частиц вещества), распада нет — свет устойчив. Обратный процесс — аннигиляция пары в один фотон — идёт при тех же условиях.")
+          )
+        );
+        kids.push(h("p", { class: "model" }, "Древесный уровень. След и фазовый объём посчитаны в евклидовой сигнатуре; общий множитель взят по аналогии с нашим $\\alpha\\cdot M/3$ — абсолютная нормировка не выведена."));
+        L.right.replaceChildren(...kids);
+        return;
+      }
       if (st.sub === "vertex") {
         const vx = vertex(st.m, 1, st.or * D2R);
-        if (!vx) kids.push(h("p", null, "При M > 2m треугольник «m, m, M» не замыкается: такой вершины нет ни для какого наблюдателя."));
+        if (!vx) kids.push(h("p", null, "При $M > 2m$ треугольник «m, m, M» не замыкается: такой вершины нет ни для какого наблюдателя."));
         else {
           const sy = story(vx, st.a * D2R);
           const seen = /* @__PURE__ */ new Set();
@@ -7966,16 +11905,16 @@ ${body}
               ["рассказ этого наблюдателя", sy.name, "ortho"],
               ["до", sy.before.join(" + ")],
               ["после", sy.after.join(" + ")],
-              ["угол раствора p_in, p_out", fmt(vx.opening / D2R, 1) + "°"],
+              ["угол раствора $p_{\\text{in}}, p_{\\text{out}}$", fmt(vx.opening / D2R, 1) + "°"],
               ["рассказов при всех осях", String(seen.size)]
             ]),
-            h("div", { class: "formula" }, "k + p_in = p_out,  |p| = m,  |k| = M\nтреугольник m, m, M:  M ≤ 2m\nE = |k_t| > 0; знак k_t — частица / античастица"),
+            fx(String.raw`k + p_{\text{in}} = p_{\text{out}},\quad |p| = m,\quad |k| = M`, String.raw`\text{треугольник } m, m, M:\quad M \le 2m`, String.raw`E = |k_t| > 0;\quad \operatorname{sign} k_t:\ \text{частица / античастица}`),
             h(
               "div",
               { class: "explain" },
               h("p", null, "Вершина одна, четырёхвекторы одни. Но наблюдатель с другой осью времени делит их на «до» и «после» иначе: у него та же вершина — испускание, поглощение, рождение пары или аннигиляция. Поверните ось на полный круг: рассказов будет " + seen.size + "."),
-              h("p", null, "У Игана энергия кванта всегда |k_t| > 0, а знак k_t решает, частица это или античастица с противоположным зарядом; он подчёркивает, что в римановом мире это деление зависит от оси времени наблюдателя. Античастица — частица, мировая линия которой повёрнута за 90°."),
-              h("p", null, "У нас иначе. Буст не меняет знака временной составляющей, поэтому рассказ один для всех. Свободная частица не может ни испустить, ни поглотить массивный фотон, а рождение пары одним фотоном требует M ≥ 2m — ровно обратное здешнему условию M ≤ 2m.")
+              h("p", null, "У Игана энергия кванта всегда $|k_{t}| > 0$, а знак $k_{t}$ решает, частица это или античастица с противоположным зарядом; он подчёркивает, что в римановом мире это деление зависит от оси времени наблюдателя. Античастица — частица, мировая линия которой повёрнута за $90^\\circ$."),
+              h("p", null, "У нас иначе. Буст не меняет знака временной составляющей, поэтому рассказ один для всех. Свободная частица не может ни испустить, ни поглотить массивный фотон, а рождение пары одним фотоном требует $M \\ge  2m$ — ровно обратное здешнему условию $M \\le  2m$.")
             )
           );
         }
@@ -7986,24 +11925,24 @@ ${body}
         const signL = Math.cos(q.thL), signR = Math.cos(q.thR);
         kids.push(
           facts([
-            ["α (t, x)", fmt(st.al, 0) + "°"],
-            ["β (y, z)", fmt(st.be, 0) + "°"],
+            ["$\\alpha (t, x)$", fmt(st.al, 0) + "°"],
+            ["$\\beta (y, z)$", fmt(st.be, 0) + "°"],
             ["θ_L", fmt(q.thL / D2R, 1) + "°", "ortho"],
             ["θ_R", fmt(q.thR / D2R, 1) + "°"],
             ["векторы вернулись на место", vecBack ? "да" : "нет"],
             vecBack ? ["спиноры", Math.abs(signL + 1) < 1e-9 ? "сменили знак: −1" : "вернулись: +1", Math.abs(signL + 1) < 1e-9 ? "warn" : "ok"] : null
           ]),
-          h("div", { class: "formula" }, "SO(4) = (SU(2) × SU(2))/Z₂\nx ↦ q_L·x·q̄_R,  q = e^{iθ}\nθ_L = (α + β)/2,  θ_R = (β − α)/2\niγ^μ∂_μψ − mψ = 0,  {γ^μ, γ^ν} = 2δ^{μν}"),
+          fx(String.raw`SO(4) = \bigl(SU(2)\times SU(2)\bigr)/\mathbb Z_2`, String.raw`x \mapsto q_L\,x\,\bar q_R,\qquad q = e^{i\theta}`, String.raw`\theta_L = \frac{\alpha+\beta}{2},\qquad \theta_R = \frac{\beta-\alpha}{2}`, String.raw`i\gamma^\mu\partial_\mu\psi - m\psi = 0,\qquad \{\gamma^\mu,\gamma^\nu\} = 2\delta^{\mu\nu}`),
           h(
             "div",
             { class: "explain" },
-            h("p", null, "Группа поворотов четырёхмерия распадается на две независимые группы SU(2) — «левую» и «правую». Спинор Дирака у Игана — сумма левого (½, 0) и правого (0, ½); каждый чувствует только свою половину поворота."),
-            h("p", null, "У нас буст и поворот устроены по-разному: буст некомпактен, его не довести до полного круга. У них «смена скорости» — такой же поворот, как в пространстве. Поверните мировую линию на 360°: частица разгоняется до бесконечности, обращается, возвращается — и её спинор меняет знак. Только 720° возвращают всё. На 180° частица становится обращённой, для нас — античастицей."),
+            h("p", null, "Группа поворотов четырёхмерия распадается на две независимые группы SU(2) — «левую» и «правую». Спинор Дирака у Игана — сумма левого $(\\tfrac12 , 0)$ и правого $(0, \\tfrac12 )$; каждый чувствует только свою половину поворота."),
+            h("p", null, "У нас буст и поворот устроены по-разному: буст некомпактен, его не довести до полного круга. У них «смена скорости» — такой же поворот, как в пространстве. Поверните мировую линию на $360^\\circ$: частица разгоняется до бесконечности, обращается, возвращается — и её спинор меняет знак. Только $720^\\circ$ возвращают всё. На $180^\\circ$ частица становится обращённой, для нас — античастицей."),
             h("p", null, "Поворот в (t, x) поворачивает левый и правый спиноры в разные стороны, пространственный поворот в (y, z) — в одну. По этому знаку спинор отличает «смену скорости» от поворота, хотя для векторов они равноправны.")
           )
         );
       }
-      kids.push(h("p", { class: "model" }, "По заметкам Игана «Riemannian Quantum Mechanics [Extra]»: уравнение Дирака с евклидовыми γ-матрицами, кванты с E = |k_t|, деление на частицы и античастицы по знаку k_t. Вершина показана только по кинематике (законы сохранения), без амплитуд."));
+      kids.push(h("p", { class: "model" }, "По заметкам Игана «Riemannian Quantum Mechanics [Extra]»: уравнение Дирака с евклидовыми $\\gamma-$матрицами, кванты с $E = |k_{t}|$, деление на частицы и античастицы по знаку $k_{t}$. Вершина показана только по кинематике (законы сохранения), без амплитуд."));
       L.right.replaceChildren(...kids);
     }
     return {
@@ -8028,7 +11967,7 @@ ${body}
       getState: () => ({ ...st }),
       setState(s) {
         st = merge(DEF14, s);
-        if (!["vertex", "spin"].includes(st.sub)) st.sub = "vertex";
+        if (!["vertex", "rates", "spin"].includes(st.sub)) st.sub = "vertex";
         pushControls();
       },
       exportCanvas: () => canvas,

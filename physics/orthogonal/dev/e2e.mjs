@@ -71,8 +71,8 @@ assert.match(await p.textContent('#mode-collide .right'), /скорость/); o
 await p.click('.tabs button[data-mode="riddles"]'); await p.waitForTimeout(200);
 const card = p.locator('.riddle').nth(3);
 await card.locator('button', { hasText: 'решение' }).click();
-const how = await card.locator('.explain').textContent();
-const val = how.match(/= ([\d,]+)\. В движении/)[1].replace(',', '.');
+const how = (await card.locator('.explain').textContent()).replace(/\s+/g, '');
+const val = how.match(/=([\d,]+)\.Вдвижении/)[1].replace(',', '.');
 await card.locator('input').fill(val); await card.locator('button', { hasText: 'проверить' }).click();
 assert.equal((await card.locator('.verdict').textContent()).trim(), 'Верно.'); ok('«Загадки»: ответ проверяется');
 
@@ -114,13 +114,13 @@ await p.click('#mode-sky .left button:has-text("Загадка")'); await p.wait
 const rtxt = await p.textContent('#mode-sky .right');
 assert.match(rtxt, /Загадка/);
 await p.click('#mode-sky .right button:has-text("решение")');
-const sol = await p.textContent('#mode-sky .right');
-const vt = sol.match(/Истинные значения: v⊥ = ([\d,]+), r = ([\d,]+)/);
+const sol = (await p.textContent('#mode-sky .right')).replace(/[\s\u200b]+/g, '');
+const vt = sol.match(/Истинныезначения:v⊥=([\d,]+),r=([\d,]+)/);
 const inputs = p.locator('#mode-sky .right input');
 await inputs.nth(0).fill(vt[1]); await inputs.nth(1).fill(vt[2]);
 await p.click('#mode-sky .right button:has-text("проверить")');
 assert.match(await p.textContent('#mode-sky .right'), /Скорость верна\. Расстояние верно\./); ok('«Небо»: загадка о скорости и расстоянии');
-const est = sol.match(/v⊥ = α\/\(1\/v_кр − 1\/v_фиол\) = [^=]+= ([\d,]+)/)[1];
+const est = sol.match(/v⊥=α\/\(1\/vкр−1\/vфиол\)=[^=]+=([\d,]+)/)[1];
 assert.ok(Math.abs(parseFloat(est.replace(',', '.')) - parseFloat(vt[1].replace(',', '.'))) / parseFloat(vt[1].replace(',', '.')) < 0.06); ok('«Небо»: скорость по следу совпадает с истинной в пределах 6 %');
 
 // «Путь»: отсчёт корабля
@@ -143,7 +143,7 @@ await p.click('#mode-gravity .presets button[data-p="flyby"]'); await p.waitForT
 assert.match(await p.textContent('#mode-gravity .right'), /у нас.*падает под горизонт/s); ok('«Тяготение»: у нас тот же пролёт падает под горизонт');
 await p.click('#mode-gravity .seg button[data-v="rays"]'); await p.waitForTimeout(600);
 const rtx = await p.textContent('#mode-gravity .right');
-assert.ok(/v = 0,7\s*[\d,]+°/.test(rtx) && /v = 1,43\s*−[\d,]+°/.test(rtx)); ok('«Тяготение»: красный к массе, фиолетовый от массы');
+assert.ok(/v\s*=\s*0,7\s*[\d,]+°/.test(rtx) && /v\s*=\s*1,43\s*−[\d,]+°/.test(rtx)); ok('«Тяготение»: красный к массе, фиолетовый от массы');
 
 // «Тепло»: в контакте медленный газ теряет полную энергию
 await p.goto('about:blank'); await p.goto(file + '#m=heat&sub=contact'); await p.waitForTimeout(3500);
@@ -196,7 +196,19 @@ assert.match(r0, /рассказов при всех осях6/); assert.notEqua
 await p.goto('about:blank'); await p.goto(file + '#m=particles&sub=spin&al=360'); await p.waitForTimeout(500);
 assert.match(await p.textContent('#mode-particles .right'), /сменили знак: −1/); ok('«Частицы»: поворот на 360° меняет знак спинора');
 await p.goto('about:blank'); await p.goto(file + '#m=arrows&sub=field'); await p.waitForTimeout(800);
-assert.match(await p.textContent('#mode-arrows .right'), /у них при 256 \/ 4096 \/ 65536 гармониках([\d,]+) \/ \1 \/ \1/); ok('«Две стрелы»: у них усиление не растёт с разрешением');
+assert.match(await p.textContent('#mode-arrows .right'), /у них при 256\s*\/\s*4096\s*\/\s*65536 гармониках([\d,]+) \/ \1 \/ \1/); ok('«Две стрелы»: у них усиление не растёт с разрешением');
+
+// v5: распад в пару, нелинейные комки, газ с двумя стрелами, формулы KaTeX
+await p.goto('about:blank'); await p.goto(file + '#m=particles&sub=rates&m=0.8'); await p.waitForTimeout(500);
+assert.match(await p.textContent('#mode-particles .right'), /у нас Γ\/\(αM\)\s*0 — распада нет/); ok('«Частицы»: у них пара рождается при m > M/2, у нас нет');
+await p.goto('about:blank'); await p.goto(file + '#m=cosmos&sub=sheets&when=0.8&d0=0.6'); await p.waitForTimeout(1200);
+assert.ok(+(await p.textContent('#mode-cosmos .right')).match(/у них: потоков в точке(\d+)/)[1] > 2); ok('«Космос»: листы пересекаются — многопотоковые области');
+await p.goto('about:blank'); await p.goto(file + '#m=arrows&sub=gas&ge=-4&gT=3'); await p.waitForTimeout(1500);
+assert.match(await p.textContent('#mode-arrows .right'), /история найдена\s*да/); ok('«Две стрелы»: газ — слабая связь, история найдена');
+await p.goto('about:blank'); await p.goto(file + '#m=arrows&sub=gas&ge=-2&gT=4'); await p.waitForTimeout(2000);
+assert.match(await p.textContent('#mode-arrows .right'), /история найдена\s*нет/); ok('«Две стрелы»: газ — сильная связь, истории нет');
+await p.goto('about:blank'); await p.goto(file + '#m=about'); await p.waitForTimeout(500);
+assert.ok(await p.evaluate(() => document.querySelectorAll('#mode-about .katex').length > 30 && !document.querySelector('.katex-error'))); ok('формулы KaTeX отрисованы без ошибок');
 
 if (errors.length) { console.log('ОШИБКИ:\n' + errors.join('\n')); process.exitCode = 1; } else ok('ошибок в консоли нет');
 await b.close();

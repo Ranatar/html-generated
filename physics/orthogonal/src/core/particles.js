@@ -49,3 +49,34 @@ export function rotate4(alpha, beta, v) {
   const [t, x, y, z] = v, ca = Math.cos(alpha), sa = Math.sin(alpha), cb = Math.cos(beta), sb = Math.sin(beta);
   return [ca * t - sa * x, sa * t + ca * x, cb * y - sb * z, sb * y + cb * z];
 }
+
+// ── Распад фотона в пару на древесном уровне ──
+// Вершина e·ψ†γ^μψ·A_μ (Иган). Евклидовы γ эрмитовы, {γ^μ, γ^ν} = 2δ^{μν}; сумма по спинам Σuu† = γ·p + m.
+// След: Σ|M|² ∝ e²·Tr[(γ·p′ + m)γ·ε(γ·p + m)γ·ε], сумма по трём поляризациям Σεε = δ − kk/M².
+// При k = p′ − p, |p| = |p′| = m, |k| = M: Σ_pol Σ_spin |M|² = 4e²(2m² + M²) (знак при p·p′ — евклидов).
+// Двухчастичный фазовый объём у них: импульс продуктов q = √(m² − M²/4), энергия E = √(m² − q²) = M/2,
+// d(E₁+E₂)/dq = 2q/E ⇒ ∫ ∝ π q/M. Итог (по аналогии с нашим Γ = (α/3)M(1 + 2m²/M²)√(1 − 4m²/M²)):
+//   у них Γ = (α/3)·M·(1 + 2m²/M²)·√(4m²/M² − 1),  M ≤ 2m  (модель: нормировки взяты по аналогии);
+//   у нас Γ = (α/3)·M·(1 + 2m²/M²)·√(1 − 4m²/M²),  M ≥ 2m.
+export function traceSum(m, M) { return 4 * (2 * m * m + M * M); } // одинаково по виду в обоих мирах (у нас — с минковскими знаками)
+export function pairRate(sigma, m, M, alpha = 1) {
+  const r = 4 * m * m / (M * M), f = (1 + 2 * m * m / (M * M)) * alpha * M / 3;
+  if (sigma > 0) return r >= 1 ? f * Math.sqrt(r - 1) : 0;
+  return r <= 1 ? f * Math.sqrt(1 - r) : 0;
+}
+// Проверка следа по компонентам: Tr[γ^aγ^bγ^cγ^d] = 4(δ^{ab}δ^{cd} − δ^{ac}δ^{bd} + δ^{ad}δ^{bc}), сумма по поляризациям ⊥ k.
+export function traceCheck(m, M, orient = 0.3) {
+  // γ-матрицы 4×4 комплексные: γ⁰ = [[0, I],[I, 0]], γ^j = [[0, −iσ_j],[iσ_j, 0]] — эрмитовы, {γ^μ,γ^ν} = 2δ.
+  const v = vertex(m, M, orient); if (!v) return null;
+  const p = [v.pin[0], v.pin[1], 0, 0], pp = [v.pout[0], v.pout[1], 0, 0], k = [v.k[0], v.k[1], 0, 0];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  // Σ_pol: ε по базису, ортогональному k (три вектора)
+  const kk = dot(k, k); let sum = 0;
+  for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) {
+    const P = (a === b ? 1 : 0) - k[a] * k[b] / kk;
+    // Tr[(p̸′+m)γ_a(p̸+m)γ_b] = 4[p′_a p_b + p′_b p_a − δ_ab p′·p] + 4m²δ_ab
+    const T = 4 * (pp[a] * p[b] + pp[b] * p[a] - (a === b ? dot(pp, p) : 0)) + 4 * m * m * (a === b ? 1 : 0);
+    sum += P * T;
+  }
+  return sum;
+}

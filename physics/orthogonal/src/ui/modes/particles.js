@@ -1,9 +1,10 @@
 // «Частицы»: античастица как частица, повёрнутая за 90°; одна вершина — разные рассказы; спин и SO(4).
+import { fx, tn } from '../tex.js';
 import { h, seg, slider, facts, fmt } from '../dom.js';
 import { instrument, canvasIn, rafThrottle } from '../layout.js';
 import { themeColors } from '../../render/plane.js';
 import { SvgContext } from '../../render/svgctx.js';
-import { fitCanvas, arrow, label } from '../chart.js';
+import { fitCanvas, arrow, label, frame, curve } from '../chart.js';
 import * as Pt from '../../core/particles.js';
 import { merge } from '../state.js';
 
@@ -18,7 +19,7 @@ export function createParticles(ctx) {
   const redraw = rafThrottle(() => { draw(); passport(); });
   const changed = () => { redraw(); ctx.onState(); };
 
-  const subSeg = seg([['vertex', 'одна вершина — разные рассказы'], ['spin', 'спин и SO(4)']], st.sub, (v) => { stop(); st.sub = v; sync(); changed(); });
+  const subSeg = seg([['vertex', 'одна вершина — разные рассказы'], ['rates', 'распад фотона в пару'], ['spin', 'спин и SO(4)']], st.sub, (v) => { stop(); st.sub = v; sync(); changed(); });
   const S = (key, label, min, max, step, show) => slider({ label, min, max, step, value: st[key], show, onInput: (v) => { st[key] = v; changed(); } });
   const deg = (v) => fmt(v, 0) + '°';
   const sl = {
@@ -39,7 +40,8 @@ export function createParticles(ctx) {
   function sync() {
     subSeg.set(st.sub);
     const v = st.sub === 'vertex';
-    sl.m.hidden = sl.or.hidden = sl.a.hidden = !v; sl.al.hidden = sl.be.hidden = v;
+    sl.m.hidden = st.sub === 'spin'; sl.or.hidden = sl.a.hidden = !v; sl.al.hidden = sl.be.hidden = st.sub !== 'spin'; playBtn.hidden = st.sub === 'rates';
+    if (st.sub === 'rates') { L.note.textContent = 'Темп распада фотона массы M в пару заряженных частиц массы m на древесном уровне, в долях α·M: золото — у них (идёт при M ≤ 2m), серебро — у нас (при M ≥ 2m). Точка — выбранная масса.'; return; }
     L.note.textContent = v
       ? 'Слева — четырёхвекторы вершины в плоскости (t, x): заряженная частица входит с p_in, выходит с p_out, фотон k замыкает треугольник; круг — массовая оболочка. Штрих — ось времени наблюдателя. Справа — та же вершина в отсчёте наблюдателя: ниже черты — «до», выше — «после».'
       : 'Слева — мировая линия, повёрнутая в плоскости (t, x), и пространственная стрелка, повёрнутая в (y, z). Справа — что при этом происходит со спинорами: левый (½, 0) поворачивается на θ_L, правый (0, ½) — на θ_R.';
@@ -56,7 +58,7 @@ export function createParticles(ctx) {
   function draw() {
     const { g, W, H } = fitCanvas(canvas, svgOver), T = themeColors();
     g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
-    if (st.sub === 'vertex') drawVertex(g, T, W, H); else drawSpin(g, T, W, H);
+    if (st.sub === 'vertex') drawVertex(g, T, W, H); else if (st.sub === 'rates') drawRates(g, T, W, H); else drawSpin(g, T, W, H);
   }
 
   // плоскость (t, x): t вверх, x вправо
@@ -129,37 +131,65 @@ export function createParticles(ctx) {
     dial(g, T, W * 0.83, H * 0.45, Math.min(W * 0.11, H * 0.2), q.thR, 'правый спинор (0, ½): θ_R = (β − α)/2', T.accent);
   }
 
+  function drawRates(g, T, W, H) {
+    const box = { x: 70, y: 40, w: W - 110, h: H - 100 };
+    let ymax = 0.5; for (let i = 1; i <= 300; i++) { const r = 3 * i / 300; ymax = Math.max(ymax, Pt.pairRate(1, r, 1), Pt.pairRate(-1, r, 1)); }
+    ymax = Math.min(ymax, 12);
+    const { X, Y } = frame(g, T, box, [0, 3], [0, ymax], 'm/M — масса частиц пары в долях массы фотона', 'Γ/(αM)', [[0, '0'], [0.5, '½'], [1, '1'], [2, '2'], [3, '3']], [[0, '0'], [ymax, fmt(ymax, 1)]]);
+    const po = [], pu = [];
+    for (let i = 0; i <= 600; i++) { const r = 3 * i / 600; po.push([X(r), Y(Math.min(ymax, Pt.pairRate(1, r, 1)))]); pu.push([X(r), Y(Math.min(ymax, Pt.pairRate(-1, r, 1)))]); }
+    curve(g, pu, T.ours, 2); curve(g, po, T.ortho, 2.6);
+    g.strokeStyle = T.accent; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(0.5), box.y); g.lineTo(X(0.5), box.y + box.h); g.stroke(); g.setLineDash([]);
+    label(g, T, 'порог m = M/2', X(0.5) + 6, box.y + 16, T.accent);
+    label(g, T, 'у нас: частицы легче M/2', X(0.05), box.y + 34, T.ours);
+    label(g, T, 'у них: частицы тяжелее M/2', X(1.2), box.y + 34, T.ortho);
+    const yv = Pt.pairRate(1, st.m, 1) || Pt.pairRate(-1, st.m, 1);
+    g.fillStyle = T.ink; g.beginPath(); g.arc(X(Math.min(3, st.m)), Y(Math.min(ymax, yv)), 5, 0, 2 * Math.PI); g.fill();
+  }
+
   function passport() {
     const kids = [h('h2', null, 'Паспорт')];
+    if (st.sub === 'rates') {
+      const go = Pt.pairRate(1, st.m, 1), gu = Pt.pairRate(-1, st.m, 1);
+      kids.push(facts([['m/M', fmt(st.m, 3)], ['у них $\\Gamma/(\\alpha M)$', go ? fmt(go, 4) : '0 — распада нет', 'ortho'], ['у нас $\\Gamma/(\\alpha M)$', gu ? fmt(gu, 4) : '0 — распада нет'],
+        ['след по спинам и поляризациям', '$4(2m^{2} + M^{2}) =$ ' + fmt(Pt.traceSum(st.m, 1), 4)]]),
+      fx(String.raw`\sum|\mathcal M|^2 \propto e^2\,\mathrm{Tr}\bigl[(\gamma\!\cdot\!p' + m)\,\gamma\!\cdot\!\varepsilon\,(\gamma\!\cdot\!p + m)\,\gamma\!\cdot\!\varepsilon\bigr] = 4e^2(2m^2 + M^2)`, String.raw`\text{у них: } \Gamma = \frac{\alpha M}{3}\Bigl(1 + \frac{2m^2}{M^2}\Bigr)\sqrt{\frac{4m^2}{M^2} - 1},\quad M \le 2m`, String.raw`\text{у нас: } \Gamma = \frac{\alpha M}{3}\Bigl(1 + \frac{2m^2}{M^2}\Bigr)\sqrt{1 - \frac{4m^2}{M^2}},\quad M \ge 2m`),
+      h('div', { class: 'explain' },
+        h('p', null, 'Вершина $e\\cdot \\psi^\\dagger \\gamma \\psi\\cdot A$ у Игана та же по форме, что у нас, но $\\gamma-$матрицы евклидовы. След по спинам и сумма по трём поляризациям дают $4e^{2}(2m^{2} + M^{2})$. Разница — в кинематике: у нас пара из фотона рождается, только если частицы легче $M/2$; у них — только если тяжелее.'),
+        h('p', null, 'Фазовый объём тоже вывернут. В «покое» фотона у продуктов энергия $M/2$ каждый, а импульс $q = \\sqrt{m^{2} - M^{2}/4}$ растёт с их массой: чем тяжелее частицы, тем быстрее они разлетаются и тем больше места для распада. Поэтому у них темп растёт с m без предела, а у нас обращается в нуль на пороге и на нём же начинается.'),
+        h('p', null, 'Если частицы вещества легче половины массы фотона (по оценке Уилдона фотоны тяжелее частиц вещества), распада нет — свет устойчив. Обратный процесс — аннигиляция пары в один фотон — идёт при тех же условиях.')));
+      kids.push(h('p', { class: 'model' }, 'Древесный уровень. След и фазовый объём посчитаны в евклидовой сигнатуре; общий множитель взят по аналогии с нашим $\\alpha\\cdot M/3$ — абсолютная нормировка не выведена.'));
+      L.right.replaceChildren(...kids); return;
+    }
     if (st.sub === 'vertex') {
       const vx = Pt.vertex(st.m, 1, st.or * D2R);
-      if (!vx) kids.push(h('p', null, 'При M > 2m треугольник «m, m, M» не замыкается: такой вершины нет ни для какого наблюдателя.'));
+      if (!vx) kids.push(h('p', null, 'При $M > 2m$ треугольник «m, m, M» не замыкается: такой вершины нет ни для какого наблюдателя.'));
       else {
         const sy = Pt.story(vx, st.a * D2R);
         // какие рассказы встречаются при всех осях
         const seen = new Set(); for (let d = 0; d < 360; d += 1) seen.add(Pt.story(vx, d * D2R).name);
         kids.push(facts([['рассказ этого наблюдателя', sy.name, 'ortho'], ['до', sy.before.join(' + ')], ['после', sy.after.join(' + ')],
-          ['угол раствора p_in, p_out', fmt(vx.opening / D2R, 1) + '°'], ['рассказов при всех осях', String(seen.size)]]),
-        h('div', { class: 'formula' }, 'k + p_in = p_out,  |p| = m,  |k| = M\nтреугольник m, m, M:  M ≤ 2m\nE = |k_t| > 0; знак k_t — частица / античастица'),
+          ['угол раствора $p_{\\text{in}}, p_{\\text{out}}$', fmt(vx.opening / D2R, 1) + '°'], ['рассказов при всех осях', String(seen.size)]]),
+        fx(String.raw`k + p_{\text{in}} = p_{\text{out}},\quad |p| = m,\quad |k| = M`, String.raw`\text{треугольник } m, m, M:\quad M \le 2m`, String.raw`E = |k_t| > 0;\quad \operatorname{sign} k_t:\ \text{частица / античастица}`),
         h('div', { class: 'explain' },
           h('p', null, 'Вершина одна, четырёхвекторы одни. Но наблюдатель с другой осью времени делит их на «до» и «после» иначе: у него та же вершина — испускание, поглощение, рождение пары или аннигиляция. Поверните ось на полный круг: рассказов будет ' + seen.size + '.'),
-          h('p', null, 'У Игана энергия кванта всегда |k_t| > 0, а знак k_t решает, частица это или античастица с противоположным зарядом; он подчёркивает, что в римановом мире это деление зависит от оси времени наблюдателя. Античастица — частица, мировая линия которой повёрнута за 90°.'),
-          h('p', null, 'У нас иначе. Буст не меняет знака временной составляющей, поэтому рассказ один для всех. Свободная частица не может ни испустить, ни поглотить массивный фотон, а рождение пары одним фотоном требует M ≥ 2m — ровно обратное здешнему условию M ≤ 2m.')));
+          h('p', null, 'У Игана энергия кванта всегда $|k_{t}| > 0$, а знак $k_{t}$ решает, частица это или античастица с противоположным зарядом; он подчёркивает, что в римановом мире это деление зависит от оси времени наблюдателя. Античастица — частица, мировая линия которой повёрнута за $90^\\circ$.'),
+          h('p', null, 'У нас иначе. Буст не меняет знака временной составляющей, поэтому рассказ один для всех. Свободная частица не может ни испустить, ни поглотить массивный фотон, а рождение пары одним фотоном требует $M \\ge  2m$ — ровно обратное здешнему условию $M \\le  2m$.')));
       }
     } else {
       const q = Pt.isoclinic(st.al * D2R, st.be * D2R);
       const mod = (x) => ((x % 360) + 360) % 360;
       const vecBack = mod(st.al) === 0 && mod(st.be) === 0;
       const signL = Math.cos(q.thL), signR = Math.cos(q.thR);
-      kids.push(facts([['α (t, x)', fmt(st.al, 0) + '°'], ['β (y, z)', fmt(st.be, 0) + '°'], ['θ_L', fmt(q.thL / D2R, 1) + '°', 'ortho'], ['θ_R', fmt(q.thR / D2R, 1) + '°'],
+      kids.push(facts([['$\\alpha (t, x)$', fmt(st.al, 0) + '°'], ['$\\beta (y, z)$', fmt(st.be, 0) + '°'], ['θ_L', fmt(q.thL / D2R, 1) + '°', 'ortho'], ['θ_R', fmt(q.thR / D2R, 1) + '°'],
         ['векторы вернулись на место', vecBack ? 'да' : 'нет'], vecBack ? ['спиноры', Math.abs(signL + 1) < 1e-9 ? 'сменили знак: −1' : 'вернулись: +1', Math.abs(signL + 1) < 1e-9 ? 'warn' : 'ok'] : null]),
-      h('div', { class: 'formula' }, 'SO(4) = (SU(2) × SU(2))/Z₂\nx ↦ q_L·x·q̄_R,  q = e^{iθ}\nθ_L = (α + β)/2,  θ_R = (β − α)/2\niγ^μ∂_μψ − mψ = 0,  {γ^μ, γ^ν} = 2δ^{μν}'),
+      fx(String.raw`SO(4) = \bigl(SU(2)\times SU(2)\bigr)/\mathbb Z_2`, String.raw`x \mapsto q_L\,x\,\bar q_R,\qquad q = e^{i\theta}`, String.raw`\theta_L = \frac{\alpha+\beta}{2},\qquad \theta_R = \frac{\beta-\alpha}{2}`, String.raw`i\gamma^\mu\partial_\mu\psi - m\psi = 0,\qquad \{\gamma^\mu,\gamma^\nu\} = 2\delta^{\mu\nu}`),
       h('div', { class: 'explain' },
-        h('p', null, 'Группа поворотов четырёхмерия распадается на две независимые группы SU(2) — «левую» и «правую». Спинор Дирака у Игана — сумма левого (½, 0) и правого (0, ½); каждый чувствует только свою половину поворота.'),
-        h('p', null, 'У нас буст и поворот устроены по-разному: буст некомпактен, его не довести до полного круга. У них «смена скорости» — такой же поворот, как в пространстве. Поверните мировую линию на 360°: частица разгоняется до бесконечности, обращается, возвращается — и её спинор меняет знак. Только 720° возвращают всё. На 180° частица становится обращённой, для нас — античастицей.'),
+        h('p', null, 'Группа поворотов четырёхмерия распадается на две независимые группы SU(2) — «левую» и «правую». Спинор Дирака у Игана — сумма левого $(\\tfrac12 , 0)$ и правого $(0, \\tfrac12 )$; каждый чувствует только свою половину поворота.'),
+        h('p', null, 'У нас буст и поворот устроены по-разному: буст некомпактен, его не довести до полного круга. У них «смена скорости» — такой же поворот, как в пространстве. Поверните мировую линию на $360^\\circ$: частица разгоняется до бесконечности, обращается, возвращается — и её спинор меняет знак. Только $720^\\circ$ возвращают всё. На $180^\\circ$ частица становится обращённой, для нас — античастицей.'),
         h('p', null, 'Поворот в (t, x) поворачивает левый и правый спиноры в разные стороны, пространственный поворот в (y, z) — в одну. По этому знаку спинор отличает «смену скорости» от поворота, хотя для векторов они равноправны.')));
     }
-    kids.push(h('p', { class: 'model' }, 'По заметкам Игана «Riemannian Quantum Mechanics [Extra]»: уравнение Дирака с евклидовыми γ-матрицами, кванты с E = |k_t|, деление на частицы и античастицы по знаку k_t. Вершина показана только по кинематике (законы сохранения), без амплитуд.'));
+    kids.push(h('p', { class: 'model' }, 'По заметкам Игана «Riemannian Quantum Mechanics [Extra]»: уравнение Дирака с евклидовыми $\\gamma-$матрицами, кванты с $E = |k_{t}|$, деление на частицы и античастицы по знаку $k_{t}$. Вершина показана только по кинематике (законы сохранения), без амплитуд.'));
     L.right.replaceChildren(...kids);
   }
 
@@ -169,7 +199,7 @@ export function createParticles(ctx) {
     deactivate() { stop(); },
     redraw() { if (!L.el.hidden) { draw(); passport(); } },
     getState: () => ({ ...st }),
-    setState(s) { st = merge(DEF, s); if (!['vertex', 'spin'].includes(st.sub)) st.sub = 'vertex'; pushControls(); },
+    setState(s) { st = merge(DEF, s); if (!['vertex', 'rates', 'spin'].includes(st.sub)) st.sub = 'vertex'; pushControls(); },
     exportCanvas: () => canvas,
     exportSvg: () => { const s = new SvgContext(canvas.width, canvas.height); svgOver = s; try { draw(); } finally { svgOver = null; } draw(); return s.toString(); },
   };

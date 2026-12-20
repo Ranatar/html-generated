@@ -1,4 +1,5 @@
 // «Знак»: слайдер σ — калибровочная кривая плавно перетекает из гиперболы через пару прямых в окружность.
+import { fx, tn } from '../tex.js';
 import { h, slider, facts, fmt, deg, dial } from '../dom.js';
 import { instrument, canvasIn, rafThrottle } from '../layout.js';
 import { planeSvg } from '../../render/svgctx.js';
@@ -14,7 +15,7 @@ export function createSign(ctx) {
   const plane = new Plane(canvasIn(L.stage), { scale: 55, oy: 0.55 });
   const redraw = rafThrottle(draw);
 
-  const sSigma = slider({ label: 'Знак метрики σ', min: -1, max: 1, step: 0.01, value: st.sg,
+  const sSigma = slider({ label: 'Знак метрики $\\sigma$', min: -1, max: 1, step: 0.01, value: st.sg,
     show: (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), 2), onInput: (v) => { st.sg = Math.abs(v) < 0.015 ? 0 : v; fixAngle(); changed(); },
     hint: 'ds² = dt² + σ·dx². Слева наш мир (σ = −1), справа ортогональный (σ = +1).' });
   L.left.append(
@@ -88,16 +89,16 @@ export function createSign(ctx) {
         ['предел скорости', sg < 0 ? fmt(1 / Math.sqrt(-sg), 3) : 'нет'],
       ]),
       kind !== 'normal' ? h('p', null, h('span', { class: 'tag ' + (kind === 'infinite' ? 'inf' : 'rev') }, kind === 'infinite' ? 'бесконечная скорость' : 'обращённое: идёт назад по нашему времени')) : null,
-      h('div', { class: 'formula' }, `ds² = dt² ${sg >= 0 ? '+' : '−'} ${fmt(Math.abs(sg), 2)}·dx²`),
+      fx(String.raw`ds^2 = dt^2 ${sg >= 0 ? '+' : '-'} ${tn(Math.abs(sg), 2)}\,dx^2`),
       h('div', { class: 'explain' },
-        h('p', null, sg > 0 ? 'При σ > 0 пространство-время евклидово: смена отсчёта — обычный поворот, скорость — тангенс угла. Повернуть мировую линию на 90° можно — это бесконечная скорость; дальше линия идёт назад по нашему времени.'
+        h('p', null, sg > 0 ? 'При $\\sigma > 0$ пространство-время евклидово: смена отсчёта — обычный поворот, скорость — тангенс угла. Повернуть мировую линию на $90^\\circ$ можно — это бесконечная скорость; дальше линия идёт назад по нашему времени.'
           : sg < 0 ? 'При σ < 0 смена отсчёта — гиперболический поворот, буст. Мировая линия не может наклониться за диагональ: есть предельная скорость, и все наблюдатели с ней согласны.'
             : 'При σ = 0 время абсолютно: единица собственного времени — горизонталь, любые скорости допустимы, но одновременность у всех одна. Это мир Галилея — граница между двумя геометриями.'),
         h('table', { class: 'compare' },
-          h('tr', null, h('th', null, ''), h('th', null, 'наш (σ < 0)'), h('th', null, 'Галилей (σ = 0)'), h('th', null, 'ортогональный (σ > 0)')),
-          h('tr', null, h('th', null, 'отсчёт'), h('td', { class: 'ours' }, 'буст: гиперболический поворот'), h('td', null, 'сдвиг: t′ = t, x′ = x − vt'), h('td', { class: 'ortho' }, 'поворот')),
+          h('tr', null, h('th', null, ''), h('th', null, 'наш $(\\sigma < 0)$'), h('th', null, 'Галилей $(\\sigma = 0)$'), h('th', null, 'ортогональный $(\\sigma > 0)$')),
+          h('tr', null, h('th', null, 'отсчёт'), h('td', { class: 'ours' }, 'буст: гиперболический поворот'), h('td', null, 'сдвиг: $t\' = t, x\' = x - vt$'), h('td', { class: 'ortho' }, 'поворот')),
           h('tr', null, h('th', null, 'скорость'), h('td', { class: 'ours' }, 'th быстроты'), h('td', null, 'наклон линии'), h('td', { class: 'ortho' }, 'tg угла')),
-          h('tr', null, h('th', null, 'предел'), h('td', { class: 'ours' }, '1/√|σ|, общий для всех'), h('td', null, 'нет; время абсолютно'), h('td', { class: 'ortho' }, 'нет; за 90° — обращение'))),
+          h('tr', null, h('th', null, 'предел'), h('td', { class: 'ours' }, '$1/\\sqrt{}|\\sigma|$, общий для всех'), h('td', null, 'нет; время абсолютно'), h('td', { class: 'ortho' }, 'нет; за $90^\\circ$ — обращение'))),
         h('p', null, 'Засечки собственного времени ложатся на калибровочные кривые. У нас засечки движущихся часов уходят выше по нашей оси времени, чем засечки домашних, — часы отстают. У них засечки ниже — движущиеся часы спешат.')),
     );
   }

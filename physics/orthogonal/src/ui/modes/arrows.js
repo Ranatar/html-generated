@@ -1,4 +1,5 @@
 // «Две стрелы»: вещество с противоположными стрелами времени — кольца Каца с условиями в начале и в конце.
+import { fx, tn } from '../tex.js';
 import { h, seg, slider, facts, fmt } from '../dom.js';
 import { instrument, canvasIn, rafThrottle } from '../layout.js';
 import { themeColors } from '../../render/plane.js';
@@ -6,17 +7,18 @@ import { SvgContext } from '../../render/svgctx.js';
 import { fitCanvas, frame, curve, label } from '../chart.js';
 import * as K from '../../core/arrows.js';
 import * as B from '../../core/bvp.js';
+import * as G from '../../core/gasbvp.js';
 import { rng } from '../../core/sky.js';
 import { merge } from '../state.js';
 
-const DEF = { sub: 'kac', N: 240, mu: 0.08, g: 0.002, T: 80, cond: 'AB', t: 0, seed: 1, fT: 12, fn: -3, fd: 'pulses' };
+const DEF = { sub: 'kac', N: 240, mu: 0.08, g: 0.002, T: 80, cond: 'AB', t: 0, seed: 1, fT: 12, fn: -3, fd: 'pulses', ge: -3.5, gT: 3, gt: 0 };
 const FN = 256, FL = 64, FNT = 150;
 
 export function createArrows(ctx) {
   const L = instrument('arrows');
   let st = { ...DEF };
   const canvas = canvasIn(L.stage);
-  let svgOver = null, model = null, raf = 0, playing = false, field = null;
+  let svgOver = null, model = null, raf = 0, playing = false, field = null, gas = null;
   const redraw = rafThrottle(() => { draw(); passport(); });
   const rebuild = () => { model = null; redraw(); ctx.onState(); };
   const refield = () => { field = null; redraw(); ctx.onState(); };
@@ -41,16 +43,21 @@ export function createArrows(ctx) {
   }
   const get = () => { if (!model) build(); return model; };
 
-  const subSeg = seg([['kac', 'кольца Каца'], ['field', 'поле с условиями в прошлом и будущем']], st.sub, (v) => { st.sub = v; stop(); sync(); redraw(); ctx.onState(); });
+  const subSeg = seg([['kac', 'кольца Каца'], ['field', 'поле с условиями в прошлом и будущем'], ['gas', 'газ в хаотическом бильярде']], st.sub, (v) => { st.sub = v; stop(); sync(); redraw(); ctx.onState(); });
   const fdSeg = seg([['pulses', 'порядок в начале и в конце'], ['noise', 'порядок в начале, хаос в конце']], st.fd, (v) => { st.fd = v; refield(); });
   const fsl = {
-    fT: slider({ label: 'Длина истории T (в 1/ω_m)', min: 2, max: 40, step: 0.01, value: st.fT, show: (v) => fmt(v, 2), onInput: (v) => { st.fT = v; refield(); } }),
+    fT: slider({ label: 'Длина истории T (в $1/\\omega_{m}$)', min: 2, max: 40, step: 0.01, value: st.fT, show: (v) => fmt(v, 2), onInput: (v) => { st.fT = v; refield(); } }),
     fn: slider({ label: 'Неточность данных (логарифм)', min: -8, max: 0, step: 0.1, value: st.fn, show: (u) => '10^' + fmt(u, 1), onInput: (v) => { st.fn = v; refield(); } }),
+  };
+  const gsl = {
+    ge: slider({ label: 'Связь газов $\\varepsilon$ (логарифм)', min: -6, max: -1, step: 0.1, value: st.ge, show: (u) => '10^' + fmt(u, 1), onInput: (v) => { st.ge = v; gas = null; redraw(); ctx.onState(); } }),
+    gT: slider({ label: 'Длина истории T', min: 0.5, max: 6, step: 0.1, value: st.gT, show: (v) => fmt(v, 1), onInput: (v) => { st.gT = v; gas = null; redraw(); ctx.onState(); } }),
+    gt: slider({ label: 'Момент (доля истории)', min: 0, max: 1, step: 0.01, value: st.gt, show: (v) => fmt(v * 100, 0) + ' %', onInput: (v) => { st.gt = v; redraw(); ctx.onState(); } }),
   };
   const condSeg = seg([['A', 'порядок только в начале (A)'], ['B', 'только в конце (B)'], ['AB', 'оба условия']], st.cond, (v) => { st.cond = v; rebuild(); });
   const sl = {
     N: slider({ label: 'Шаров на кольце N', min: 60, max: 400, step: 10, value: st.N, show: (v) => String(v), onInput: (v) => { st.N = v; rebuild(); } }),
-    mu: slider({ label: 'Доля меток μ (перекрашивают шар)', min: 0.01, max: 0.5, step: 0.005, value: st.mu, show: (v) => fmt(v, 3), onInput: (v) => { st.mu = v; rebuild(); } }),
+    mu: slider({ label: 'Доля меток $\\mu$ (перекрашивают шар)', min: 0.01, max: 0.5, step: 0.005, value: st.mu, show: (v) => fmt(v, 3), onInput: (v) => { st.mu = v; rebuild(); } }),
     g: slider({ label: 'Связь колец: доля мостов g', min: 0, max: 0.1, step: 0.0005, value: st.g, show: (v) => fmt(v, 4), onInput: (v) => { st.g = v; rebuild(); } }),
     T: slider({ label: 'Длина истории T (тактов)', min: 10, max: 200, step: 1, value: st.T, show: (v) => String(v), onInput: (v) => { st.T = v; st.t = Math.min(st.t, v); sl.t.querySelector('input').max = String(v); rebuild(); } }),
     t: slider({ label: 'Момент t', min: 0, max: st.T, step: 1, value: st.t, show: (v) => String(v), onInput: (v) => { st.t = v; redraw(); ctx.onState(); } }),
@@ -68,16 +75,18 @@ export function createArrows(ctx) {
   L.left.append(
     h('h2', null, 'Две стрелы'),
     h('p', { class: 'lede' }, 'Стрела времени — не геометрия, а граничное условие: порядок задан с одной стороны истории. Здесь у системы A порядок в начале, у системы B — в конце, и они обмениваются шарами. Можно ли выполнить оба условия сразу?'),
-    subSeg, presetBox, condSeg, sl.g, sl.mu, sl.T, sl.N, sl.t, h('div', { class: 'row' }, playBtn, againBtn), fdSeg, fsl.fT, fsl.fn,
+    subSeg, presetBox, condSeg, sl.g, sl.mu, sl.T, sl.N, sl.t, h('div', { class: 'row' }, playBtn, againBtn), fdSeg, fsl.fT, fsl.fn, gsl.ge, gsl.gT, gsl.gt,
   );
-  const kacEls = [presetBox, condSeg, sl.g, sl.mu, sl.T, sl.N, sl.t, playBtn.parentNode], fieldEls = [fdSeg, fsl.fT, fsl.fn];
+  const kacEls = [presetBox, condSeg, sl.g, sl.mu, sl.T, sl.N, sl.t, playBtn.parentNode], fieldEls = [fdSeg, fsl.fT, fsl.fn], gasEls = [gsl.ge, gsl.gT, gsl.gt];
   function sync() {
     subSeg.set(st.sub);
     for (const e of kacEls) e.hidden = st.sub !== 'kac';
     for (const e of fieldEls) e.hidden = st.sub !== 'field';
+    for (const e of gasEls) e.hidden = st.sub !== 'gas';
+    if (st.sub === 'gas') { L.note.textContent = 'Два газа в квадрате с круглым препятствием (бильярд Синая — хаотичен). Газ A (золото) собран в левом нижнем углу в начале истории, газ B (зелёный) — в правом верхнем в конце. Газы слабо отталкивают друг друга. Историю ищут последовательными приближениями; справа — энтропия обоих газов и невязка по итерациям.'; return; }
     L.note.textContent = st.sub === 'kac' ? '' : 'Поле ψ(t, x) на отрезке времени [0, T] (по вертикали, время вверх) и по кругу x (по горизонтали): данные заданы внизу (в начале) и вверху (в конце). Слева — ортогональный мир, справа — наш. Внизу — во сколько раз решение усиливает неточность данных в каждой гармонике.';
   }
-  function pushControls() { subSeg.set(st.sub); fdSeg.set(st.fd); for (const k of Object.keys(fsl)) fsl[k].set(st[k]); condSeg.set(st.cond); sl.t.querySelector('input').max = String(st.T); for (const k of Object.keys(sl)) sl[k].set(st[k]); }
+  function pushControls() { subSeg.set(st.sub); fdSeg.set(st.fd); for (const k of Object.keys(fsl)) fsl[k].set(st[k]); for (const k of Object.keys(gsl)) gsl[k].set(st[k]); condSeg.set(st.cond); sl.t.querySelector('input').max = String(st.T); for (const k of Object.keys(sl)) sl[k].set(st[k]); }
 
   function play() {
     playing = true; playBtn.textContent = '❚❚ стоп';
@@ -96,6 +105,7 @@ export function createArrows(ctx) {
     const { g, W, H } = fitCanvas(canvas, svgOver), T = themeColors();
     g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
     if (st.sub === 'field') { drawField(g, T, W, H); return; }
+    if (st.sub === 'gas') { drawGas(g, T, W, H); return; }
     const M = get(), N = st.N, t = Math.min(st.t, st.T);
     // кольца
     const cx = W * 0.27, cy = H * 0.5, Ro = Math.min(W * 0.24, H * 0.42), Ri = Ro * 0.72;
@@ -169,22 +179,56 @@ export function createArrows(ctx) {
 
   function passport() {
     if (st.sub === 'field') { passportField(); return; }
+    if (st.sub === 'gas') { passportGas(); return; }
     const M = get(), s0 = M.ser[0], sT = M.ser[st.T], N = st.N;
     const kids = [h('h2', null, 'Паспорт'),
-      facts([['условия', { A: 'A упорядочено при t = 0', B: 'B упорядочено при t = T', AB: 'A при t = 0 и B при t = T' }[st.cond]],
-        ['A: белых при t = 0', fmt(s0.A * 100, 1) + ' %', 'ortho'], ['A: белых при t = T', fmt(sT.A * 100, 1) + ' %'],
-        ['B: белых при t = 0', fmt(s0.B * 100, 1) + ' %'], ['B: белых при t = T', fmt(sT.B * 100, 1) + ' %', 'ok'],
+      facts([['условия', { A: 'A упорядочено при $t = 0$', B: 'B упорядочено при $t = T$', AB: 'A при $t = 0$ и B при $t = T$' }[st.cond]],
+        ['A: белых при $t = 0$', fmt(s0.A * 100, 1) + ' %', 'ortho'], ['A: белых при $t = T$', fmt(sT.A * 100, 1) + ' %'],
+        ['B: белых при $t = 0$', fmt(s0.B * 100, 1) + ' %'], ['B: белых при $t = T$', fmt(sT.B * 100, 1) + ' %', 'ok'],
         ['мостов между кольцами', String(M.rg.br.reduce((x, y) => x + y, 0))],
         st.cond === 'AB' ? ['шаров под двумя условиями', String(M.sol.both)] : null,
         st.cond === 'AB' ? ['из них в конфликте', String(M.sol.conflicts) + ' (ожидается ≈ ' + fmt(K.expectedConflicts(st.g, st.T) * N, 0) + ')', M.sol.conflicts ? 'warn' : 'ok'] : null,
-        ['время забывания 1/(2μ)', fmt(1 / (2 * st.mu), 1) + ' тактов']]),
-      h('div', { class: 'formula' }, 'без мостов: доля белых через t тактов\n  ½(1 + (1 − 2μ)^t)\nконфликт: шар начал в A, кончил в B,\n  а по дороге перекрасился нечётное число раз'),
+        ['время забывания $1/(2\\mu)$', fmt(1 / (2 * st.mu), 1) + ' тактов']]),
+      fx(String.raw`\text{без мостов: } w(t) = \tfrac12\bigl(1 + (1-2\mu)^t\bigr)`, String.raw`\text{конфликт: шар начал в A, кончил в B, перекрасившись нечётное число раз}`),
       h('div', { class: 'explain' },
         h('p', null, 'Динамика колец обратима: по состоянию в любой момент восстанавливается вся история в обе стороны. Стрелу задаёт только условие — с какой стороны истории назначен порядок. У A энтропия растёт от начала, у B — убывает к концу: для обитателя B его время течёт справа налево.'),
         h('p', null, 'Траектории шаров от цветов не зависят, поэтому цвет каждого шара — один бит, а условия — уравнения на этот бит. Шар, перешедший из A в B, несёт оба условия; если по дороге он перекрасился нечётное число раз, их не выполнить вместе. Без связи конфликтов нет: две стрелы живут рядом, не мешая. При слабой связи конфликтов мало — стрелы сосуществуют. При сильной обе стрелы стираются: порядок A в начале и порядок B в конце не могут быть выполнены одной историей.'),
         h('p', null, 'Шульман показал, что при слабой связи стрелы уживаются; Це возражал, что для сильно перемешанного вещества — нет. Модель показывает обе области. Для мира Игана: обращённые звёзды и их свет — слабая связь, и она возможна; тесное смешение вещества двух стрел — сильная, и такой истории может просто не найтись.')),
       h('p', { class: 'model' }, 'Модель: кольца Каца с двувременными граничными условиями. Постановка — Л. Шульман, «Opposite thermodynamic arrows of time» (1999; у него — связанные «отображения кота»). Выбор истории равновероятен среди всех, удовлетворяющих условиям; конфликтный бит выполняет одно условие из двух наугад.')];
     L.right.replaceChildren(...kids);
+  }
+
+  function getGas() { if (!gas) gas = G.solveTwoArrows({ eps: Math.pow(10, st.ge), T: st.gT, R: rng(st.seed * 97 + 3) }); return gas; }
+  function drawGas(g, T, W, H) {
+    const Gs = getGas(), t = Math.round(st.gt * Gs.nT);
+    const side = Math.min(W * 0.45, H - 80), bx = 40, by = 40;
+    g.strokeStyle = T.axis; g.lineWidth = 1.2; g.strokeRect(bx, by, side, side);
+    g.strokeStyle = T.line; g.beginPath(); g.arc(bx + 0.5 * side, by + 0.5 * side, 0.2 * side, 0, 2 * Math.PI); g.stroke();
+    for (const [P, col] of [[Gs.A[t], T.ortho], [Gs.B[t], T.ok]]) { g.fillStyle = col; for (let i = 0; i < P.length / 2; i++) { g.beginPath(); g.arc(bx + P[2 * i] * side, by + (1 - P[2 * i + 1]) * side, 3.2, 0, 2 * Math.PI); g.fill(); } }
+    label(g, T, 't = ' + fmt(t * Gs.dt, 2) + ' из ' + fmt(st.gT, 1), bx, by - 10);
+    const rx = bx + side + 70, rw = W - rx - 30;
+    const top = { x: rx, y: 40, w: rw, h: (H - 140) / 2 };
+    const fr = frame(g, T, top, [0, Gs.nT], [0, 1], 't', 'грубая энтропия (клетки 4 × 4)', [[0, '0'], [Gs.nT, 'T']], [[0, '0'], [1, '1']]);
+    curve(g, Gs.HA.map((v, i) => [fr.X(i), fr.Y(v)]), T.ortho, 2.2); curve(g, Gs.HB.map((v, i) => [fr.X(i), fr.Y(v)]), T.ok, 2.2);
+    g.strokeStyle = T.accent; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(fr.X(t), top.y); g.lineTo(fr.X(t), top.y + top.h); g.stroke(); g.setLineDash([]);
+    const bot = { x: rx, y: top.y + top.h + 60, w: rw, h: (H - 140) / 2 };
+    const n = Gs.res.length;
+    const fb = frame(g, T, bot, [1, Math.max(2, n)], [1e-12, 10], 'итерация', 'невязка между приближениями (log)', [[1, '1'], [n, String(n)]], [[1e-12, '10⁻¹²'], [1e-6, '10⁻⁶'], [1, '1']], { y: true });
+    curve(g, Gs.res.map((v, i) => [fb.X(i + 1), fb.Y(Math.max(1e-12, Math.min(10, v)))]), Gs.converged ? T.ok : T.warn, 2.2);
+  }
+  function passportGas() {
+    const Gs = getGas(), eps = Math.pow(10, st.ge);
+    L.right.replaceChildren(h('h2', null, 'Паспорт'),
+      facts([['связь $\\varepsilon$', '10^' + fmt(st.ge, 1)], ['длина истории T', fmt(st.gT, 1)],
+        ['история найдена', Gs.converged ? 'да, за ' + Gs.res.length + ' приближений' : 'нет: за ' + Gs.res.length + ' приближений невязка ' + fmt(Gs.res[Gs.res.length - 1], 3), Gs.converged ? 'ok' : 'warn'],
+        ['A: энтропия в начале / в конце', fmt(Gs.HA[0], 2) + ' / ' + fmt(Gs.HA[Gs.nT], 2), 'ortho'], ['B: в начале / в конце', fmt(Gs.HB[0], 2) + ' / ' + fmt(Gs.HB[Gs.nT], 2), 'ok'],
+        ['раздувание возмущения за T (без связи)', '×' + fmt(Gs.lyap, 3)], ['$\\varepsilon \\times$ раздувание', fmt(eps * Gs.lyap, 3)]]),
+      fx(String.raw`A^{(n+1)} = \text{вперёд}\bigl(A(0);\ \text{поле } B^{(n)}\bigr)`, String.raw`B^{(n+1)} = \text{назад}\bigl(B(T);\ \text{поле } A^{(n+1)}\bigr)`, String.raw`\text{невязка} = \max\bigl(|A^{(n+1)} - A^{(n)}|,\ |B^{(n+1)} - B^{(n)}|\bigr)`),
+      h('div', { class: 'explain' },
+        h('p', null, 'Медленная механика ортогонального мира ньютонова, поэтому это честный газ, а не модель Каца: частицы летят, отражаются от стенок и препятствия, газы отталкивают друг друга. Стрелу каждого газа задаёт только условие: A упорядочен в начале, B — в конце, и энтропия A растёт слева направо, B — справа налево.'),
+        h('p', null, 'Историю, удовлетворяющую обоим условиям, ищут последовательными приближениями. При слабой связи и короткой истории невязка падает до нуля: согласованная история есть. Бильярд хаотичен, и влияние партнёра раздувается со временем; когда «$\\varepsilon \\times$ раздувание» перестаёт быть малым, а отражения начинают переключаться, поиск не сходится — согласованной истории с двумя стрелами либо нет, либо её не найти этим путём.'),
+        h('p', null, 'Это ответ на возражение Це в настоящей механике: для слабо связанных систем Шульман прав, для сильно перемешанных и долго живущих — прав Це. Отсутствие сходимости — не доказательство, что истории нет, а признак того, что она, если есть, неустойчива к малейшему изменению условий.')),
+      h('p', { class: 'model' }, '40 + 40 частиц, шаг 0,005, отталкивание $\\varepsilon\\cdot e^{-r^{2}/2s^{2}}, s = 0{,}06$; не более 40 приближений, сходимость — невязка $< 10^{-9}$. Энтропия — по заселённости клеток $4 \\times  4$.'));
   }
 
   function passportField() {
@@ -197,16 +241,16 @@ export function createArrows(ctx) {
       facts([['T', fmt(st.fT, 3)], ['неточность данных', '10^' + fmt(st.fn, 1)],
         ['у них: колеблющихся гармоник', String(nOsc) + ' из ' + FN, 'ortho'], ['у них: наибольшее усиление', fmt(F.o.ampMax, 3), F.o.ampMax > 100 ? 'warn' : 'ortho'],
         ['у нас: наибольшее усиление', fmt(F.u.ampMax, 3), F.u.ampMax > 100 ? 'warn' : null],
-        ['|ψ| max у них / у нас', fmt(maxO, 3) + ' / ' + fmt(maxU, 3)],
-        ['у них при 256 / 4096 / 65536 гармониках', [256, 4096, 65536].map((n) => fmt(B.maxAmp(1, n, FL, st.fT), 3)).join(' / '), 'ortho'],
-        ['у нас при 256 / 4096 / 65536 гармониках', [256, 4096, 65536].map((n) => fmt(B.maxAmp(-1, n, FL, st.fT), 3)).join(' / ')],
+        ['$|\\psi| \\max$ у них / у нас', fmt(maxO, 3) + ' / ' + fmt(maxU, 3)],
+        ['у них при $256 / 4096 / 65536$ гармониках', [256, 4096, 65536].map((n) => fmt(B.maxAmp(1, n, FL, st.fT), 3)).join(' / '), 'ortho'],
+        ['у нас при $256 / 4096 / 65536$ гармониках', [256, 4096, 65536].map((n) => fmt(B.maxAmp(-1, n, FL, st.fT), 3)).join(' / ')],
         res ? ['ближайший резонанс у них', 'k = ' + fmt(2 * Math.PI * res.j / FL, 3) + ': T = ' + fmt(nextRes, 3)] : null]),
-      h('div', { class: 'formula' }, 'ψ_k(t) = ψ_k(0)·f(T − t) + ψ_k(T)·f(t)\nу них: k < ω_m — f = sin(νs)/sin(νT),  ν = √(ω²ₘ − k²)\n       k > ω_m — f = sh(κs)/sh(κT) ≤ 1\nу нас: все k — f = sin(νs)/sin(νT),  ν = √(k² + ω²ₘ)'),
+      fx(String.raw`\psi_k(t) = \psi_k(0)\,f(T-t) + \psi_k(T)\,f(t)`, String.raw`\text{у них: } k<\omega_m:\ f(s) = \frac{\sin\nu s}{\sin\nu T},\ \ \nu = \sqrt{\omega_m^2 - k^2}`, String.raw`\phantom{\text{у них: }} k>\omega_m:\ f(s) = \frac{\operatorname{sh}\kappa s}{\operatorname{sh}\kappa T} \le 1`, String.raw`\text{у нас: все } k:\ f(s) = \frac{\sin\nu s}{\sin\nu T},\ \ \nu = \sqrt{k^2 + \omega_m^2}`),
       h('div', { class: 'explain' },
-        h('p', null, 'Волновое уравнение ортогонального мира эллиптическое. Задать поле и его скорость в начале и считать вперёд нельзя: короткие гармоники растут как e^{κt} (см. «Волну»). Зато естественна задача с данными на всей границе области — в том числе в будущем. Короткие гармоники тогда затухают от обоих концов внутрь: середина истории «забывает» и начало, и конец.'),
-        h('p', null, 'Колеблющихся гармоник — только k < ω_m, их конечное число. Условия в двух моментах противоречат друг другу лишь в резонансе sin(νT) = 0 — и то для одной гармоники. Подведите T к резонансу: усиление растёт, и порядок в начале и в конце перестаёт помещаться в одну историю. Это поле — сплошная версия конфликта из колец Каца.'),
-        h('p', null, 'У нас уравнение гиперболическое, и у каждой из бесконечного числа гармоник свой делитель sin(νT); при большом k найдутся сколь угодно малые. Поэтому у нас условия «в прошлом и в будущем» вообще некорректны: малейшая неточность данных раздувается. Ортогональный мир, наоборот, для таких условий создан: две стрелы времени здесь — не экзотика, а то, чего требует уравнение.')),
-      h('p', { class: 'model' }, 'Одно измерение пространства, круг длиной ' + FL + '/ω_m, ' + FN + ' гармоник. Решение точное по гармоникам; «неточность» — равномерный шум в данных обоих концов. Цвет: золото — ψ > 0, серебро — ψ < 0, насыщение при |ψ| ≥ 1.'));
+        h('p', null, 'Волновое уравнение ортогонального мира эллиптическое. Задать поле и его скорость в начале и считать вперёд нельзя: короткие гармоники растут как $e^{\\kappa t}$ (см. «Волну»). Зато естественна задача с данными на всей границе области — в том числе в будущем. Короткие гармоники тогда затухают от обоих концов внутрь: середина истории «забывает» и начало, и конец.'),
+        h('p', null, 'Колеблющихся гармоник — только $k < \\omega_{m}$, их конечное число. Условия в двух моментах противоречат друг другу лишь в резонансе $\\sin(\\nu T) = 0$ — и то для одной гармоники. Подведите T к резонансу: усиление растёт, и порядок в начале и в конце перестаёт помещаться в одну историю. Это поле — сплошная версия конфликта из колец Каца.'),
+        h('p', null, 'У нас уравнение гиперболическое, и у каждой из бесконечного числа гармоник свой делитель $\\sin(\\nu T)$; при большом k найдутся сколь угодно малые. Поэтому у нас условия «в прошлом и в будущем» вообще некорректны: малейшая неточность данных раздувается. Ортогональный мир, наоборот, для таких условий создан: две стрелы времени здесь — не экзотика, а то, чего требует уравнение.')),
+      h('p', { class: 'model' }, 'Одно измерение пространства, круг длиной ' + FL + '$/\\omega_{m}$, ' + FN + ' гармоник. Решение точное по гармоникам; «неточность» — равномерный шум в данных обоих концов. Цвет: золото — $\\psi > 0$, серебро — $\\psi < 0$, насыщение при $|\\psi| \\ge  1$.'));
   }
 
   return {
@@ -215,7 +259,7 @@ export function createArrows(ctx) {
     deactivate() { stop(); },
     redraw() { if (!L.el.hidden) { draw(); passport(); } },
     getState: () => ({ ...st }),
-    setState(s) { st = merge(DEF, s); if (!['kac', 'field'].includes(st.sub)) st.sub = 'kac'; if (!['pulses', 'noise'].includes(st.fd)) st.fd = 'pulses'; field = null; if (!['A', 'B', 'AB'].includes(st.cond)) st.cond = 'AB'; st.N = Math.round(Math.max(60, Math.min(400, st.N))); st.T = Math.round(Math.max(10, Math.min(200, st.T))); st.t = Math.max(0, Math.min(st.T, Math.round(st.t))); model = null; pushControls(); },
+    setState(s) { st = merge(DEF, s); if (!['kac', 'field', 'gas'].includes(st.sub)) st.sub = 'kac'; gas = null; if (!['pulses', 'noise'].includes(st.fd)) st.fd = 'pulses'; field = null; if (!['A', 'B', 'AB'].includes(st.cond)) st.cond = 'AB'; st.N = Math.round(Math.max(60, Math.min(400, st.N))); st.T = Math.round(Math.max(10, Math.min(200, st.T))); st.t = Math.max(0, Math.min(st.T, Math.round(st.t))); model = null; pushControls(); },
     exportCanvas: () => canvas,
     exportSvg: () => { const s = new SvgContext(canvas.width, canvas.height); svgOver = s; try { draw(); } finally { svgOver = null; } draw(); return s.toString(); },
   };
