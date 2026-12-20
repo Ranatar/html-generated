@@ -10,6 +10,7 @@ import { createWave } from './modes/wave.js';
 import { createSky } from './modes/sky.js';
 import { createCollide } from './modes/collide.js';
 import { createRiddles } from './modes/riddles.js';
+import { SvgContext } from '../render/svgctx.js';
 
 const ctx = { onState: () => scheduleHash(), go: (id, st) => go(id, st) };
 const MODES = [createAbout, createSign, createLines, createPath, createLight, createWave, createSky, createCollide, createRiddles].map((f) => f(ctx));
@@ -55,6 +56,20 @@ document.getElementById('themeBtn').addEventListener('click', () => setTheme(doc
 document.getElementById('linkBtn').addEventListener('click', async () => {
   const url = location.href.split('#')[0] + encodeState(current.id, current.getState ? current.getState() : {});
   try { await navigator.clipboard.writeText(url); toast('Ссылка на опыт скопирована'); } catch (e) { prompt('Ссылка на опыт:', url); }
+});
+document.getElementById('svgBtn').addEventListener('click', () => {
+  let svg = current && current.exportSvg && current.exportSvg(SvgContext);
+  if (!svg && current && current.exportCanvas) {
+    // растровая сцена (бассейн) — картинкой внутри SVG
+    const c = current.exportCanvas(), s = new SvgContext(c.width, c.height);
+    s.drawImage(c, 0, 0, c.width, c.height); svg = s.toString();
+  }
+  if (!svg) { toast('В этом режиме векторного снимка нет'); return; }
+  const a = document.createElement('a');
+  a.download = 'mundus-orthogonalis-' + current.id + '.svg';
+  a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
 document.getElementById('pngBtn').addEventListener('click', () => {
   const c = current && current.exportCanvas && current.exportCanvas();

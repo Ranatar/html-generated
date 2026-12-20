@@ -33,7 +33,12 @@ export function emissionEvents(X0, U, v) {
     const x = x0 + ux * s, y = y0 + uy * s, z = z0 + uz * s;
     const r = Math.hypot(x, y, z);
     if (r < 1e-12) continue;
-    out.push({ s, t, x, y, z, r, dir: [x / r, y / r, z / r] });
+    // Якобиан ds/dT: сколько собственного времени источника приходится на единицу времени наблюдателя
+    // в этом цвете (из неявного дифференцирования |x(s)| = v·(T − t(s)) при T = 0). Неподвижный источник — 1,
+    // приближающийся — больше 1 (ярче), удаляющийся — меньше. На слиянии двух изображений растёт (каустика).
+    const den = x * ux + y * uy + z * uz + v * r * ut;
+    const j = Math.abs(den) > 1e-12 ? Math.abs(v * r / den) : Infinity;
+    out.push({ s, t, x, y, z, r, j, dir: [x / r, y / r, z / r] });
   }
   return out;
 }

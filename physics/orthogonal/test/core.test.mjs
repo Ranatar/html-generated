@@ -118,6 +118,14 @@ test('оптика: квадратное уравнение совпадает �
   assert.ok(compared > 100);
 });
 
+test('оптика: якобиан неподвижного источника равен 1, приближающийся ярче удаляющегося', () => {
+  near(emissionEvents([0, 0, 0, 10], [1, 0, 0, 0], 1.2)[0].j, 1, 1e-9);
+  const th = 0.3;
+  const toward = emissionEvents([0, 0, 0, 10], [Math.cos(th), 0, 0, -Math.sin(th)], 1)[0].j;
+  const away = emissionEvents([0, 0, 0, 10], [Math.cos(th), 0, 0, Math.sin(th)], 1)[0].j;
+  assert.ok(toward > 1 && away < 1);
+});
+
 test('оптика: ортогональное тело — зеркальная полоса с тёмным центром радиуса d/|t₀|', () => {
   const t0 = -3, d = 1;
   const X0 = [t0, 0, d, 0], U = [0, 1, 0, 0];

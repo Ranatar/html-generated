@@ -124,6 +124,10 @@ export function traceSky(sources, smp, opts = {}) {
   return threads;
 }
 
+// Яркость отсчёта — модель: вес спектра × светимость × якобиан ds/dT (поток собственного времени источника
+// в единицу времени наблюдателя) / r². Якобиан ограничен J_MAX, чтобы каустики не выжигали кадр.
+export const J_MAX = 30;
+
 // Растеризация нитей в буфер линейного света W×H×3 (Float32Array): отрезки между соседними отсчётами,
 // яркость модели — вес спектра × светимость / r². exposure — общий множитель.
 export function rasterize(threads, W, H, proj, fov, exposure = 1, buf = null) {
@@ -143,7 +147,7 @@ export function rasterize(threads, W, H, proj, fov, exposure = 1, buf = null) {
     let prev = null;
     for (const h of th.pts) {
       const P = project(h.e.dir, proj, W, H, fov);
-      const amp = exposure * th.src.lum * h.sm.w / (h.e.r * h.e.r);
+      const amp = exposure * th.src.lum * h.sm.w * Math.min(J_MAX, h.e.j) / (h.e.r * h.e.r);
       const col = [h.sm.rgb[0] * amp, h.sm.rgb[1] * amp, h.sm.rgb[2] * amp];
       if (!P) { prev = null; continue; }
       if (prev && Math.abs(prev.P[0] - P[0]) < W / 3 && Math.abs(prev.P[1] - P[1]) < H / 3) {
@@ -173,4 +177,37 @@ export function tonemap(img, out, gain = 1) {
     out[i * 4 + 3] = 255;
   }
   return out;
+}
+
+// Полный проход неба для рабочего потока (и для запасного пути без него):
+// параметры → буфер линейного света, точки для выбора щелчком и сводка.
+// cache — объект, в котором между вызовами хранится сгенерированное небо.
+export function renderSky(p, cache = {}) {
+  const key = [p.n, p.vs, p.hb, p.par, p.seed].join('|');
+  if (cache.key !== key) {
+    cache.sources = makeSky({ stars: p.n, rMin: 3, rMax: 60, vSpread: p.vs, bodies: p.hb, parallel: p.par, seed: p.seed });
+    cache.key = key;
+  }
+  const smp = samples(p.halfWidth, p.fast ? 20 : 48);
+  const boosted = boostSources(cache.sources, p.a, [0, 0, 1]);
+  const threads = traceSky(boosted, smp);
+  const img = rasterize(threads, p.w, p.h, p.pj, p.fov, 40);
+  // точки для щелчка: каждая пятая точка нити и её концы
+  const xy = [], ids = [];
+  const seen = new Map();
+  for (const th of threads) {
+    seen.set(th.src.id, (seen.get(th.src.id) || 0) + 1);
+    const n = th.pts.length;
+    for (let i = 0; i < n; i++) {
+      if (i % 5 && i !== n - 1) continue;
+      const P = project(th.pts[i].e.dir, p.pj, p.w, p.h, p.fov);
+      if (!P) continue;
+      xy.push(P[0], P[1]); ids.push(th.src.id);
+    }
+  }
+  let doubles = 0; for (const c of seen.values()) if (c > 1) doubles++;
+  return {
+    img, pickXY: new Float32Array(xy), pickId: new Int32Array(ids),
+    stats: { sources: cache.sources.length, threads: threads.length, doubles, vRed: smp.list[0].v, vViolet: smp.list[smp.list.length - 1].v },
+  };
 }

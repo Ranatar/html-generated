@@ -1,6 +1,7 @@
 // «Линии»: диаграмма мировых линий, переход в отсчёт тела, сложение скоростей, стержни, одновременность.
 import { h, seg, facts, fmt, deg, dial, check } from '../dom.js';
 import { instrument, canvasIn, rafThrottle } from '../layout.js';
+import { planeSvg } from '../../render/svgctx.js';
 import { Plane, attachDrag, themeColors } from '../../render/plane.js';
 import { C, S, toFrame, vFromAngle, angleFromV, motionKind } from '../../core/metric.js';
 import { merge } from '../state.js';
@@ -167,5 +168,6 @@ export function createLines(ctx) {
     getState: () => ({ ...st }),
     setState(s) { st = merge(DEF, s); st.sg = st.sg < 0 ? -1 : 1; st.n = Math.max(1, Math.min(3, Math.round(st.n))); st.f = Math.max(0, Math.min(st.n, Math.round(st.f))); },
     exportCanvas: () => plane.c,
+    exportSvg: () => planeSvg(plane, draw),
   };
 }

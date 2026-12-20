@@ -4,9 +4,15 @@ import { build } from 'esbuild';
 import fs from 'node:fs';
 
 // Chrome 100 / Firefox 100: страница должна работать в Chrome 109 на Windows 7 и в Firefox 115 ESR.
+// Рабочий поток неба собирается отдельно и встраивается строкой: из Blob он запускается и с диска.
+const workerCode = (await build({
+  entryPoints: ['src/ui/sky-worker-entry.js'], bundle: true, format: 'iife', write: false, charset: 'utf8',
+  target: ['chrome100', 'firefox100', 'safari15'], minify: true, legalComments: 'none',
+})).outputFiles[0].text;
 const res = await build({
   entryPoints: ['src/ui/main.js'], bundle: true, format: 'iife', write: false, charset: 'utf8',
   target: ['chrome100', 'firefox100', 'safari15'], minify: process.argv.includes('--min'), legalComments: 'none',
+  define: { __SKY_WORKER_SRC__: JSON.stringify(workerCode) },
 });
 const js = res.outputFiles[0].text;
 const css = ['src/styles/base.css', 'src/styles/themes.css'].map((f) => fs.readFileSync(f, 'utf8')).join('\n');
@@ -19,4 +25,4 @@ fs.writeFileSync('../orthogonal.html', single);
 fs.writeFileSync('site/index.html', site);
 fs.writeFileSync('site/app.js', js);
 fs.writeFileSync('site/app.css', css);
-console.log('../orthogonal.html', (single.length / 1024).toFixed(0) + ' КБ; site/: index.html, app.js, app.css');
+console.log('../orthogonal.html', (single.length / 1024).toFixed(0) + ' КБ (из них поток неба ' + (workerCode.length / 1024).toFixed(0) + ' КБ); site/: index.html, app.js, app.css');

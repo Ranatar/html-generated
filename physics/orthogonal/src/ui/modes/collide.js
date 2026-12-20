@@ -6,6 +6,7 @@ import { decay, emission, decayWithPhoton, scatter, wellTrajectory } from '../..
 import { band, isVisible, nmOfPhi, DEG, ray } from '../../core/light.js';
 import { cssOfNm } from '../../core/color.js';
 import { merge } from '../state.js';
+import { SvgContext } from '../../render/svgctx.js';
 
 const DEF = { sub: 'emit', M: 1.15, m: 1, m1: 0.6, m2: 0.7, mu: 0.8, pg: 40, ph: 50, chi: 60, sm: 0.6 };
 
@@ -14,6 +15,8 @@ export function createCollide(ctx) {
   let st = { ...DEF };
   const canvas = canvasIn(L.stage);
   const redraw = rafThrottle(() => { draw(); passport(); });
+  let svgOver = null; // подмена контекста на время SVG-экспорта
+  let sceneRaf = 0;
 
   const subSeg = seg([['emit', 'испускание'], ['decay', 'распад'], ['bound', 'пара и фотон'], ['scatter', 'рассеяние'], ['well', 'яма']], st.sub, (v) => { st.sub = v; const k = { emit: 0, decay: 0, bound: 1, scatter: 0 }[v]; if (k !== undefined) Object.assign(st, PRE[v][k][1]); sync(); redraw(); ctx.onState(); });
   const mk = (key, label, min, max, stp, show) => slider({ label, min, max, step: stp, value: st[key], show: show || ((v) => fmt(v, 2)), onInput: (v) => { st[key] = v; redraw(); ctx.onState(); } });
@@ -48,7 +51,7 @@ export function createCollide(ctx) {
     const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     const W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
     if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
-    const g = canvas.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const g = svgOver || canvas.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     return { g, W, H };
   }
   function arrow(g, x0, y0, x1, y1, col, w = 2.5, label = '') {
@@ -84,9 +87,11 @@ export function createCollide(ctx) {
     }
   }
 
+  const STRIP = 110;
   function draw() {
-    const { g, W, H } = fit(), T = themeColors();
-    g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
+    const { g, W, H: Hfull } = fit(), T = themeColors();
+    const H = st.sub === 'well' ? Hfull : Hfull - STRIP;
+    g.fillStyle = T.bg; g.fillRect(0, 0, W, Hfull);
     const b = band(10 * DEG);
     const photonCol = (phi) => (isVisible(phi, b) ? cssOfNm(nmOfPhi(phi, b)) : T.ink);
     if (st.sub === 'emit') {
@@ -114,6 +119,57 @@ export function createCollide(ctx) {
       g.strokeStyle = T.line; g.beginPath(); g.moveTo(W / 2, 10); g.lineTo(W / 2, H - 10); g.stroke();
     } else if (st.sub === 'scatter') drawScatter(g, W, H, T, photonCol);
     else drawWell(g, W, H, T);
+    if (st.sub !== 'well') drawScene(g, 0, H, W, Hfull - H, T, photonCol);
+  }
+
+  // Сцена «до / после» в пространстве: скорость каждого тела — p/E его вектора (у фотона это tg φ).
+  // Время сцены идёт по кругу: до столкновения — u < 0, после — u > 0.
+  const vel = (P) => (P.length === 2 ? [P[0] / P[1], 0] : [P[1] / P[0], P[2] / P[0]]);
+  function sceneObjects(photonCol, T) {
+    const b = { before: [], after: [], note: '' };
+    const body = (P, m, col, label) => ({ v: vel(P), m, col, label });
+    if (st.sub === 'emit') {
+      const e = emission(1, st.M, st.m, st.mu);
+      b.before.push({ v: [0, 0], m: st.M, col: T.ortho, label: 'M' });
+      if (e.possible) b.after.push(body(e.P1, st.m, T.ortho, 'излучатель'), { ...body(e.P2, st.mu, photonCol(e.phiGamma), 'фотон'), photon: true });
+      else b.note = 'испускания нет';
+    } else if (st.sub === 'decay') {
+      const d = decay(1, st.M, st.m1, st.m2);
+      b.before.push({ v: [0, 0], m: st.M, col: T.ortho, label: 'M' });
+      if (d.possible) b.after.push(body(d.P1, st.m1, T.ortho, 'm₁'), body(d.P2, st.m2, T.accent, 'm₂'));
+      else b.note = 'у них не распадается';
+    } else if (st.sub === 'bound') {
+      const t = decayWithPhoton(st.M, st.m1, st.m2, st.mu, st.pg * DEG);
+      b.before.push({ v: [0, 0], m: st.M, col: T.ortho, label: 'пара' });
+      if (t.possible) b.after.push(body(t.P1, st.m1, T.ortho, 'm₁'), body(t.P2, st.m2, T.accent, 'm₂'), { ...body(t.Pg, st.mu, photonCol(st.pg * DEG), 'фотон'), photon: true });
+      else b.note = 'пара держится';
+    } else if (st.sub === 'scatter') {
+      const sols = scatter(st.mu, st.sm, st.ph * DEG, st.chi * DEG);
+      b.before.push({ v: [Math.tan(st.ph * DEG), 0], m: st.mu, col: photonCol(st.ph * DEG), label: 'фотон', photon: true }, { v: [0, 0], m: st.sm, col: T.ortho, label: 'частица' });
+      if (sols.length) { const so = sols[0]; b.after.push({ ...body(so.Pg, st.mu, photonCol(so.phi), 'фотон'), photon: true }, body(so.Pm, st.sm, T.ortho, 'частица')); }
+      else { b.after.push(...b.before); b.note = 'такого отклонения нет — фотон летит мимо'; }
+    }
+    return b;
+  }
+  let phaseT = 0;
+  function drawScene(g, x, y, w, hh, T, photonCol) {
+    const sc = sceneObjects(photonCol, T);
+    g.strokeStyle = T.line; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 8, y + 4); g.lineTo(x + w - 8, y + 4); g.stroke();
+    g.fillStyle = T.dim; g.font = '13px Spectral SC, Spectral, serif'; g.fillText('В пространстве: до и после', x + 10, y + 22);
+    const u = (phaseT % 4) / 2 - 1; // −1…1
+    const all = sc.before.concat(sc.after);
+    let vmax = 1; for (const o of all) vmax = Math.max(vmax, Math.hypot(o.v[0], o.v[1]));
+    const k = (w * 0.42) / vmax, cx = x + w / 2, cy = y + hh / 2 + 8;
+    const list = u < 0 ? sc.before : sc.after;
+    for (const o of list) {
+      const px = cx + o.v[0] * u * k, py = cy - o.v[1] * u * k * 0.6;
+      const r = o.photon ? 4 : 4 + 6 * Math.sqrt(o.m);
+      if (o.photon) { g.globalAlpha = 0.35; g.fillStyle = o.col; g.beginPath(); g.arc(px, py, r * 2.6, 0, 2 * Math.PI); g.fill(); g.globalAlpha = 1; }
+      g.fillStyle = o.col; g.beginPath(); g.arc(px, py, r, 0, 2 * Math.PI); g.fill();
+      g.fillStyle = T.dim; g.font = '12px Spectral, serif'; g.fillText(o.label, px + r + 3, py - r);
+    }
+    g.fillStyle = T.dim; g.font = '12px Spectral, serif';
+    g.fillText(u < 0 ? 'до' : 'после' + (sc.note ? ': ' + sc.note : ''), x + w - 220, y + 22);
   }
 
   function msg(g, x, y, w, hh, T, text) {
@@ -220,10 +276,17 @@ export function createCollide(ctx) {
 
   return {
     id: 'collide', title: 'Удары', hint: 'Законы сохранения как многоугольники', el: L.el,
-    activate() { sync(); draw(); passport(); },
+    activate() {
+      sync(); draw(); passport();
+      cancelAnimationFrame(sceneRaf);
+      const loop = (now) => { phaseT = now / 1000; if (st.sub !== 'well') draw(); sceneRaf = requestAnimationFrame(loop); };
+      sceneRaf = requestAnimationFrame(loop);
+    },
+    deactivate() { cancelAnimationFrame(sceneRaf); },
     redraw() { if (!L.el.hidden) { draw(); passport(); } },
     getState: () => ({ ...st }),
     setState(s) { st = merge(DEF, s); if (!USE[st.sub]) st.sub = 'emit'; },
     exportCanvas: () => canvas,
+    exportSvg: () => { const s = new SvgContext(canvas.width, canvas.height); svgOver = s; try { draw(); } finally { svgOver = null; } draw(); return s.toString(); },
   };
 }

@@ -1,12 +1,13 @@
 // «Путь»: маршрут на плоскости (t, x), счётчики «дома» и «на борту», близнецы, ракета вечности.
 import { h, seg, facts, fmt, deg, dial, slider } from '../dom.js';
 import { instrument, canvasIn, rafThrottle } from '../layout.js';
+import { planeSvg } from '../../render/svgctx.js';
 import { Plane, themeColors } from '../../render/plane.js';
 import { tracePath, presetJourneys } from '../../core/kinematics.js';
-import { C, S, motionKind, vFromAngle, angleFromV } from '../../core/metric.js';
+import { C, S, motionKind, vFromAngle, angleFromV, toFrame } from '../../core/metric.js';
 import { merge } from '../state.js';
 
-const DEF = { sg: 1, pr: 'five', legs: '', u: 1 };
+const DEF = { sg: 1, pr: 'five', legs: '', u: 1, fr: 'home' };
 
 function encodeLegs(legs, sg) {
   return legs.map((l) => l.kind === 'coast' ? 'c' + r4(l.tau) : l.kind === 'turn' ? 't' + r4(l.acc) + ':' + r4(l.tau)
@@ -37,6 +38,7 @@ export function createPath(ctx) {
   const world = seg([[1, 'ортогональный'], [-1, 'наш']], st.sg, (v) => { st.sg = v; loadPreset(st.pr || 'twins'); });
   const presetBox = h('div', { class: 'presets' });
   const legBox = h('div');
+  const frSeg = seg([['home', 'дом'], ['ship', 'корабль в этой точке']], st.fr, (v) => goFrame(v));
   const uSl = slider({ label: 'Где корабль', min: 0, max: 1, step: 0.001, value: st.u, show: (v) => fmt(v * 100, 0) + ' % пути', onInput: (v) => { st.u = v; redraw(); passport(); ctx.onState(); } });
   L.left.append(
     h('h2', null, 'Путешествия'),
@@ -44,6 +46,8 @@ export function createPath(ctx) {
     world, h('h3', null, 'Маршруты'), presetBox,
     h('h3', null, 'Участки'), legBox,
     uSl,
+    h('h3', null, 'Смотреть из отсчёта'), frSeg,
+    h('p', { class: 'lede' }, 'Мгновенный отсчёт корабля: вся картина поворачивается (у нас — бустится) вокруг выбранной точки пути. Линия одновременности корабля становится горизонталью.'),
   );
   L.note.textContent = 'Засечки — годы: на корабле золотые, дома серые. Пунктир — линия одновременности корабля в выбранной точке пути.';
 
@@ -85,9 +89,25 @@ export function createPath(ctx) {
     return pts[pts.length - 1];
   }
 
-  function fitView() {
+  // Отсчёт показа: дом или мгновенный отсчёт корабля в выбранной точке. fk — доля перехода (для анимации).
+  let fk = 0, animRaf = 0;
+  function frameXf() {
+    const P = at(st.u), A = P.a * fk, T0 = P.t * fk, X0 = P.x * fk, sg = st.sg;
+    const pt = (t, x) => { const [a, b] = toFrame(sg, A, t - T0, x - X0); return { t: a, x: b }; };
+    const dir = (dt, dx) => toFrame(sg, A, dt, dx);
+    return { pt, dir };
+  }
+  function goFrame(f) {
+    st.fr = f; frSeg.set(f); ctx.onState();
+    const from = fk, to = f === 'ship' ? 1 : 0, t0 = performance.now();
+    cancelAnimationFrame(animRaf);
+    const tick = (now) => { const u = Math.min(1, (now - t0) / 700), e = u * u * (3 - 2 * u); fk = from + (to - from) * e; draw(); if (u < 1) animRaf = requestAnimationFrame(tick); else passport(); };
+    animRaf = requestAnimationFrame(tick);
+  }
+
+  function fitView(pts) {
     const b = { t0: 0, t1: 1, x0: -1, x1: 1 };
-    for (const p of res.pts) { b.t0 = Math.min(b.t0, p.t); b.t1 = Math.max(b.t1, p.t); b.x0 = Math.min(b.x0, p.x); b.x1 = Math.max(b.x1, p.x); }
+    for (const p of pts) { b.t0 = Math.min(b.t0, p.t); b.t1 = Math.max(b.t1, p.t); b.x0 = Math.min(b.x0, p.x); b.x1 = Math.max(b.x1, p.x); }
     plane.fit();
     const sc = Math.min((plane.W - 80) / (b.x1 - b.x0 + 2), (plane.H - 60) / (b.t1 - b.t0 + 2));
     plane.scale = Math.max(6, Math.min(80, sc));
@@ -98,21 +118,30 @@ export function createPath(ctx) {
   function draw() {
     if (!res) res = tracePath(st.sg, legs, { tick: 1 });
     const T = themeColors(), sg = st.sg, col = sg > 0 ? T.ortho : T.ours;
-    fitView(); plane.clear(T.bg); plane.grid(T.grid, 1); plane.axes(T.axis, T.dim, 't (дом)', 'x');
-    const tEnd = res.end.t, bnd = plane.bounds();
-    for (let k = Math.ceil(bnd.t0); k <= bnd.t1; k++) { plane.tick(k, 0, 1, 0, T.dim, 4); if (k && k % 5 === 0) plane.text(String(k), k, 0, T.dim, -22, 4); }
-    if (sg < 0) { plane.infLine(0, 0, 1, 1, T.dim, 0.7, [2, 5]); plane.infLine(0, 0, 1, -1, T.dim, 0.7, [2, 5]); }
-    plane.poly(res.pts, col, 2.4);
-    for (const tk of res.ticks) { const p = at(tk.tau / res.end.tau); plane.tick(tk.t, tk.x, C(sg, p.a), S(sg, p.a), col, 6); }
+    const F = frameXf();
+    const pts = res.pts.map((q) => F.pt(q.t, q.x));
+    const homeTop = Math.max(res.end.t, ...res.pts.map((q) => q.t)) + 1, homeBot = Math.min(0, ...res.pts.map((q) => q.t)) - 1;
+    const homeLine = [F.pt(homeBot, 0), F.pt(homeTop, 0)];
+    fitView(pts.concat(homeLine));
+    plane.clear(T.bg); plane.grid(T.grid, 1);
+    plane.axes(T.axis, T.dim, fk > 0.5 ? 't′ (корабль)' : 't (дом)', fk > 0.5 ? 'x′' : 'x');
+    // линия дома и её годы
+    const hd = F.dir(1, 0);
+    plane.infLine(homeLine[0].t, homeLine[0].x, hd[0], hd[1], T.dim, 1.4);
+    for (let k = Math.ceil(homeBot); k <= homeTop; k++) { const q = F.pt(k, 0); plane.tick(q.t, q.x, hd[0], hd[1], T.dim, 4); if (k && k % 5 === 0) plane.text(String(k), q.t, q.x, T.dim, -22, 4); }
+    if (sg < 0) { const o = F.pt(0, 0), d1 = F.dir(1, 1), d2 = F.dir(1, -1); plane.infLine(o.t, o.x, d1[0], d1[1], T.dim, 0.7, [2, 5]); plane.infLine(o.t, o.x, d2[0], d2[1], T.dim, 0.7, [2, 5]); }
+    plane.poly(pts, col, 2.4);
+    for (const tk of res.ticks) { const p = at(tk.tau / res.end.tau), q = F.pt(tk.t, tk.x), d = F.dir(C(sg, p.a), S(sg, p.a)); plane.tick(q.t, q.x, d[0], d[1], col, 6); }
     const p = at(st.u);
     const c = C(sg, p.a), s = S(sg, p.a);
-    plane.infLine(p.t, p.x, -sg * s, c, col, 1, [6, 5]);
-    // где линия одновременности корабля пересекает ось дома: x = 0
+    const pq = F.pt(p.t, p.x), sd = F.dir(-sg * s, c);
+    plane.infLine(pq.t, pq.x, sd[0], sd[1], col, 1, [6, 5]);
+    // где линия одновременности корабля пересекает линию дома (x = 0 в домашних координатах)
     const lam = Math.abs(c) > 1e-9 ? -p.x / c : NaN;
     const tHome = p.t + lam * (-sg * s);
-    if (isFinite(tHome)) plane.dot(tHome, 0, T.dim, 4, true);
-    plane.dot(p.t, p.x, T.accent, 6);
-    plane.dot(tEnd, res.end.x, col, 4);
+    if (isFinite(tHome)) { const q = F.pt(tHome, 0); plane.dot(q.t, q.x, T.dim, 4, true); }
+    plane.dot(pq.t, pq.x, T.accent, 6);
+    const e = F.pt(res.end.t, res.end.x); plane.dot(e.t, e.x, col, 4);
   }
 
   function passport() {
@@ -152,15 +181,17 @@ export function createPath(ctx) {
     id: 'path', title: 'Путь', hint: 'Близнецы и ракета вечности', el: L.el,
     activate() { if (!res) changed(); else { syncUi(); draw(); passport(); } },
     redraw() { if (!L.el.hidden) { draw(); passport(); } },
-    getState: () => ({ sg: st.sg, pr: st.pr, legs: st.pr ? '' : st.legs, u: st.u }),
+    getState: () => ({ sg: st.sg, pr: st.pr, legs: st.pr ? '' : st.legs, u: st.u, fr: st.fr }),
     setState(s) {
       st = merge(DEF, s); st.sg = st.sg < 0 ? -1 : 1;
       const P = presetJourneys(st.sg);
       if (st.legs) { legs = decodeLegs(st.legs, st.sg); st.pr = ''; }
       else legs = (P[st.pr] || P.twins).legs.map((l) => ({ ...l }));
       uSl.set(st.u); res = null;
+      if (st.fr !== 'ship') st.fr = 'home'; frSeg.set(st.fr); fk = st.fr === 'ship' ? 1 : 0;
       res = tracePath(st.sg, legs, { tick: 1 });
     },
     exportCanvas: () => plane.c,
+    exportSvg: () => planeSvg(plane, draw),
   };
 }

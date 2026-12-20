@@ -1,30 +1,57 @@
 // «Небо»: звёздное небо ортогонального мира. Каждая точка — решение задачи о пересечении мировой линии
 // источника со световым конусом наблюдателя для своей длины волны. Цветовые следы, двойные изображения,
 // зеркальные полосы ортогональных тел — следствия, а не нарисованные эффекты.
-import { h, seg, slider, facts, fmt, check } from '../dom.js';
+// Кадр считает рабочий поток (если он недоступен — та же функция на странице).
+import { h, seg, slider, facts, fmt, check, toast } from '../dom.js';
 import { instrument, canvasIn, rafThrottle } from '../layout.js';
 import { themeColors } from '../../render/plane.js';
-import { makeSky, boostSources, samples, traceSky, rasterize, tonemap, project } from '../../core/sky.js';
+import { makeSky, boostSources, samples, traceSky, tonemap, project, renderSky, rng } from '../../core/sky.js';
 import { transverseSpeedFromTrail } from '../../core/optics.js';
-import { DEG, nmOfPhi } from '../../core/light.js';
+import { DEG } from '../../core/light.js';
 import { cssOfNm } from '../../core/color.js';
 import { merge } from '../state.js';
 
+/* global __SKY_WORKER_SRC__ */
 const DEF = { n: 1500, vs: 0.15, hb: 0, par: true, a: 0, w: 10, ex: 0, pj: 'eq', fov: 100, seed: 7, pr: 'calm' };
+const RIDDLE_DT = 20; // лет между двумя снимками в загадке
 
 export function createSky(ctx) {
   const L = instrument('sky');
   let st = { ...DEF };
   const canvas = canvasIn(L.stage);
-  let sources = null, srcKey = '', threads = [], buf = null, img = null, view = null, picked = null, smp = null;
-  // Пока ползунки тянут — грубый проход (меньше длин волн), через 200 мс покоя — полный.
-  let fast = false, fineTimer = 0;
-  const full = rafThrottle(() => { fast = false; compute(); paint(); passport(); });
-  const redraw = rafThrottle(() => {
-    compute(); paint(); passport();
-    if (fast) { clearTimeout(fineTimer); fineTimer = setTimeout(full, 200); }
-  });
-  const quick = () => { fast = true; redraw(); };
+  let frame = null, view = null, picked = null, img = null, fast = false, fineTimer = 0;
+  let localCache = {}, localSources = null, localKey = '';
+  let riddle = null;
+
+  // ── рабочий поток ──
+  let worker = null, workerFailed = false, seq = 0, busy = false, pending = null;
+  function getWorker() {
+    if (worker || workerFailed) return worker;
+    try {
+      const src = typeof __SKY_WORKER_SRC__ !== 'undefined' ? __SKY_WORKER_SRC__ : '';
+      if (!src || typeof Worker === 'undefined') { workerFailed = true; return null; }
+      worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      worker.onmessage = (e) => { busy = false; if (e.data.seq >= seq - 0) accept(e.data); if (pending) { const p = pending; pending = null; send(p); } };
+      worker.onerror = () => { workerFailed = true; worker = null; busy = false; request(); };
+    } catch (e) { workerFailed = true; worker = null; }
+    return worker;
+  }
+  function params() {
+    view = geometry();
+    return { n: st.n, vs: st.vs, hb: st.hb, par: st.par, seed: st.seed, a: st.a * DEG, halfWidth: st.w * DEG, fast,
+      w: view.w, h: view.h, pj: st.pj, fov: st.fov * DEG };
+  }
+  function send(p) {
+    const w = getWorker();
+    if (!w) { accept({ seq: ++seq, ...renderSky(p, localCache) }); return; }
+    if (busy) { pending = p; return; }
+    busy = true; w.postMessage({ seq: ++seq, p });
+  }
+  function request() { send(params()); }
+  function accept(r) { frame = { ...r, w: view.w, h: view.h, pj: st.pj, fov: st.fov }; paint(); passport(); }
+
+  const redraw = rafThrottle(() => { request(); });
+  const quick = () => { fast = true; redraw(); clearTimeout(fineTimer); fineTimer = setTimeout(() => { fast = false; request(); }, 220); };
 
   const PRESETS = {
     calm: ['Спокойное небо', { n: 1500, vs: 0.15, hb: 0, a: 0 }],
@@ -33,25 +60,29 @@ export function createSky(ctx) {
     accel: ['Наблюдатель разгоняется', { n: 1500, vs: 0.12, hb: 0, a: 55 }],
   };
   const presetBox = h('div', { class: 'presets' });
-  for (const [id, [title, p]] of Object.entries(PRESETS)) presetBox.append(h('button', { 'data-p': id, onclick: () => { Object.assign(st, p); st.pr = id; syncUi(); redraw(); ctx.onState(); } }, title));
-  const nSl = slider({ label: 'Звёзд', min: 100, max: 4000, step: 50, value: st.n, show: (v) => String(v), onInput: (v) => { st.n = v; st.pr = ''; quick(); ctx.onState(); } });
-  const vsSl = slider({ label: 'Разброс поперечных скоростей', min: 0, max: 1.5, step: 0.01, value: st.vs, show: (v) => fmt(v, 2), onInput: (v) => { st.vs = v; st.pr = ''; quick(); ctx.onState(); } });
+  for (const [id, [title, p]] of Object.entries(PRESETS)) presetBox.append(h('button', { 'data-p': id, onclick: () => { Object.assign(st, p); st.pr = id; riddle = null; syncUi(); redraw(); ctx.onState(); } }, title));
+  const nSl = slider({ label: 'Звёзд', min: 100, max: 4000, step: 50, value: st.n, show: (v) => String(v), onInput: (v) => { st.n = v; st.pr = ''; riddle = null; quick(); ctx.onState(); } });
+  const vsSl = slider({ label: 'Разброс поперечных скоростей', min: 0, max: 1.5, step: 0.01, value: st.vs, show: (v) => fmt(v, 2), onInput: (v) => { st.vs = v; st.pr = ''; riddle = null; quick(); ctx.onState(); } });
   const hbSl = slider({ label: 'Ортогональных тел', min: 0, max: 12, step: 1, value: st.hb, show: (v) => String(v), onInput: (v) => { st.hb = v; st.pr = ''; quick(); ctx.onState(); } });
   const parChk = check('летят одним направлением', st.par, (v) => { st.par = v; redraw(); ctx.onState(); });
-  const aSl = slider({ label: 'Наблюдатель: угол мировой линии (вперёд — центр кадра)', min: 0, max: 89.9, step: 0.1, value: st.a, show: (v) => fmt(v, 1) + '° · v = ' + fmt(Math.tan(v * DEG), 2), onInput: (v) => { st.a = v; st.pr = ''; quick(); ctx.onState(); } });
+  const aSl = slider({ label: 'Наблюдатель: угол мировой линии (вперёд — центр кадра)', min: 0, max: 89.9, step: 0.1, value: st.a, show: (v) => fmt(v, 1) + '° · v = ' + fmt(Math.tan(v * DEG), 2), onInput: (v) => { st.a = v; st.pr = ''; if (v) riddle = null; quick(); ctx.onState(); } });
   const wSl = slider({ label: 'Ширина видимой полосы ±', min: 2, max: 30, step: 0.5, value: st.w, show: (v) => fmt(v, 1) + '°', onInput: (v) => { st.w = v; quick(); ctx.onState(); } });
   const exSl = slider({ label: 'Выдержка', min: -3, max: 3, step: 0.05, value: st.ex, show: (v) => '×' + fmt(Math.pow(10, v), 2), onInput: (v) => { st.ex = v; paint(); ctx.onState(); } });
-  const pjSeg = seg([['eq', 'всё небо'], ['persp', 'вперёд']], st.pj, (v) => { st.pj = v; redraw(); ctx.onState(); });
-  const seedBtn = h('button', { class: 'btn small', onclick: () => { st.seed = (st.seed * 7919 + 13) % 100000; redraw(); ctx.onState(); } }, '⟳ другое небо');
+  const fovSl = slider({ label: 'Поле зрения', min: 30, max: 160, step: 1, value: st.fov, show: (v) => fmt(v, 0) + '°', onInput: (v) => { st.fov = v; quick(); ctx.onState(); } });
+  const pjSeg = seg([['eq', 'всё небо'], ['persp', 'вперёд']], st.pj, (v) => { st.pj = v; fovSl.hidden = v !== 'persp'; redraw(); ctx.onState(); });
+  const seedBtn = h('button', { class: 'btn small', onclick: () => { st.seed = (st.seed * 7919 + 13) % 100000; riddle = null; redraw(); ctx.onState(); } }, '⟳ другое небо');
+  const riddleBtn = h('button', { class: 'btn', onclick: () => newRiddle() }, '? Загадка: скорость и расстояние');
   L.left.append(
     h('h2', null, 'Небо'),
     h('p', { class: 'lede' }, 'Красный свет медленнее фиолетового и приходит от более раннего положения звезды. Движущаяся вбок звезда растягивается в спектр — цветовой след; его угол измеряет её скорость.'),
-    presetBox, nSl, vsSl, hbSl, parChk, aSl, wSl, exSl, h('div', { class: 'row' }, pjSeg, seedBtn),
+    presetBox, nSl, vsSl, hbSl, parChk, aSl, wSl, exSl, h('div', { class: 'row' }, pjSeg, seedBtn), fovSl,
+    h('h3', null, 'Загадка'), riddleBtn,
   );
-  L.note.textContent = 'Щёлкните по звезде или полосе — справа её паспорт. Положения и цвета вычислены; яркости — модель (спектр × 1/r²).';
+  L.note.textContent = 'Щёлкните по звезде или полосе — справа её паспорт. Положения и цвета вычислены; яркости — модель (спектр × якобиан / r²).';
 
   function syncUi() {
-    nSl.set(st.n); vsSl.set(st.vs); hbSl.set(st.hb); parChk.set(st.par); aSl.set(st.a); wSl.set(st.w); exSl.set(st.ex); pjSeg.set(st.pj);
+    nSl.set(st.n); vsSl.set(st.vs); hbSl.set(st.hb); parChk.set(st.par); aSl.set(st.a); wSl.set(st.w); exSl.set(st.ex); pjSeg.set(st.pj); fovSl.set(st.fov);
+    fovSl.hidden = st.pj !== 'persp';
     for (const b of presetBox.children) b.classList.toggle('on', b.dataset.p === st.pr);
   }
 
@@ -63,28 +94,30 @@ export function createSky(ctx) {
     return { W, H, w: Math.round(w), h: Math.round(hgt), ox: Math.round((W - w) / 2), oy: Math.round((H - hgt) / 2) };
   }
 
-  function compute() {
+  // Источники на странице — те же, что в потоке (генератор детерминирован): нужны паспорту и загадке.
+  function sourcesHere() {
     const key = [st.n, st.vs, st.hb, st.par, st.seed].join('|');
-    if (key !== srcKey) {
-      sources = makeSky({ stars: st.n, rMin: 3, rMax: 60, vSpread: st.vs, bodies: st.hb, parallel: st.par, seed: st.seed });
-      srcKey = key;
-    }
-    smp = samples(st.w * DEG, fast ? 20 : 48);
-    const boosted = boostSources(sources, st.a * DEG, [0, 0, 1]);
-    threads = traceSky(boosted, smp);
-    view = geometry();
+    if (key !== localKey) { localSources = makeSky({ stars: st.n, rMin: 3, rMax: 60, vSpread: st.vs, bodies: st.hb, parallel: st.par, seed: st.seed }); localKey = key; }
+    return localSources;
+  }
+  function threadsOf(src, shiftT = 0, nSamples = 48) {
+    let s = boostSources([src], st.a * DEG, [0, 0, 1])[0];
+    if (shiftT) s = { ...s, X0: [s.X0[0] - shiftT, s.X0[1], s.X0[2], s.X0[3]] };
+    return traceSky([s], samples(st.w * DEG, nSamples));
   }
 
   function paint() {
-    if (!view) return;
-    const { W, H, w, h: hh, ox, oy } = view;
+    if (!frame || !view) return;
+    const { W, H, ox, oy } = view, w = frame.w, hh = frame.h;
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-    const g = canvas.getContext('2d'), T = themeColors();
+    const g = canvas.getContext('2d');
+    drawSky(g, W, H, ox, oy, w, hh);
+  }
+  function drawSky(g, W, H, ox, oy, w, hh) {
+    const T = themeColors();
     g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
-    if (!buf || buf.length !== w * hh * 3) buf = new Float32Array(w * hh * 3);
-    rasterize(threads, w, hh, st.pj, st.fov * DEG, 40 * Math.pow(10, st.ex), buf);
     if (!img || img.width !== w || img.height !== hh) img = new ImageData(w, hh);
-    tonemap(buf, img.data, 1);
+    tonemap(frame.img, img.data, Math.pow(10, st.ex));
     if (T.draft) {
       // на бумаге свет рисуется чернилами того же оттенка: бумага смешивается с цветом в меру яркости
       const d = img.data;
@@ -95,8 +128,8 @@ export function createSky(ctx) {
         for (let c = 0; c < 3; c++) d[i + c] = [251, 249, 242][c] * (1 - k) + (d[i + c] / m) * 0.8 * k;
       }
     }
-    g.putImageData(img, ox, oy);
-    // сетка координат неба
+    if (g.putImageData && !g.out) g.putImageData(img, ox, oy);
+    else { const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = hh; tmp.getContext('2d').putImageData(img, 0, 0); g.drawImage(tmp, ox, oy, w, hh); }
     g.strokeStyle = T.grid; g.lineWidth = 1; g.globalAlpha = 0.35;
     if (st.pj === 'eq') {
       g.beginPath();
@@ -107,30 +140,84 @@ export function createSky(ctx) {
       g.fillText('вперёд', ox + w / 2 + 4, oy + hh / 2 - 4); g.fillText('назад', ox + 4, oy + hh / 2 - 4);
     }
     g.globalAlpha = 1;
-    if (picked) {
-      g.strokeStyle = T.accent; g.lineWidth = 1.5;
-      for (const th of threads) if (th.src === picked.src || th.src.id === picked.src.id) for (const p of [th.pts[0], th.pts[th.pts.length - 1]]) {
-        const P = project(p.e.dir, st.pj, w, hh, st.fov * DEG); if (!P) continue;
-        g.beginPath(); g.arc(ox + P[0], oy + P[1], 9, 0, 2 * Math.PI); g.stroke();
+    const ring = (src, col, shift = 0) => {
+      for (const th of threadsOf(src, shift)) {
+        const pts = th.pts.map((p) => project(p.e.dir, st.pj, w, hh, st.fov * DEG)).filter(Boolean);
+        if (!pts.length) continue;
+        let cx = 0, cy = 0; for (const P of pts) { cx += P[0]; cy += P[1]; } cx /= pts.length; cy /= pts.length;
+        let rad = 9; for (const P of pts) rad = Math.max(rad, Math.hypot(P[0] - cx, P[1] - cy) + 6);
+        g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); g.arc(ox + cx, oy + cy, Math.min(rad, 60), 0, 2 * Math.PI); g.stroke();
+      }
+    };
+    if (picked) ring(picked, T.accent);
+    if (riddle) {
+      ring(riddle.src, T.accent);
+      // тот же источник через RIDDLE_DT лет — тонкой линией
+      for (const th of threadsOf(riddle.src, RIDDLE_DT)) {
+        g.strokeStyle = T.ok; g.lineWidth = 2; g.beginPath();
+        th.pts.forEach((p, i) => { const P = project(p.e.dir, st.pj, w, hh, st.fov * DEG); if (!P) return; if (i) g.lineTo(ox + P[0], oy + P[1]); else g.moveTo(ox + P[0], oy + P[1]); });
+        g.stroke();
       }
     }
   }
 
   canvas.addEventListener('pointerdown', (e) => {
-    if (!view) return;
+    if (!frame || !view) return;
     const r = canvas.getBoundingClientRect();
     const px = e.clientX - r.left - view.ox, py = e.clientY - r.top - view.oy;
-    let best = null, bd = 12;
-    for (const th of threads) for (const p of th.pts) {
-      const P = project(p.e.dir, st.pj, view.w, view.h, st.fov * DEG); if (!P) continue;
-      const d = Math.hypot(P[0] - px, P[1] - py);
-      if (d < bd) { bd = d; best = th; }
-    }
-    picked = best; paint(); passport();
+    let best = -1, bd = 12;
+    const xy = frame.pickXY;
+    for (let i = 0; i < frame.pickId.length; i++) { const d = Math.hypot(xy[2 * i] - px, xy[2 * i + 1] - py); if (d < bd) { bd = d; best = frame.pickId[i]; } }
+    picked = best >= 0 ? sourcesHere().find((s) => s.id === best) || null : null;
+    paint(); passport();
   });
 
+  // ── загадка ──
+  function trailStats(src, shift = 0) {
+    const th = threadsOf(src, shift)[0];
+    if (!th || th.pts.length < 2) return null;
+    const a = th.pts[0], b = th.pts[th.pts.length - 1];
+    const ang = Math.acos(Math.max(-1, Math.min(1, a.e.dir[0] * b.e.dir[0] + a.e.dir[1] * b.e.dir[1] + a.e.dir[2] * b.e.dir[2])));
+    const mid = th.pts[Math.floor(th.pts.length / 2)].e.dir;
+    return { ang, mid, vr: a.sm.v, vv: b.sm.v };
+  }
+  function newRiddle() {
+    if (st.a) { st.a = 0; aSl.set(0); }
+    const R = rng((Date.now() & 0xffff) + st.seed);
+    const cands = sourcesHere().filter((s) => s.kind === 'star' && s.r < 30 && s.vt > 0.05 && s.vt < 0.6);
+    if (!cands.length) { toast('На этом небе нет подходящей звезды — возьмите другое небо'); return; }
+    const src = cands[Math.floor(R() * cands.length)];
+    const now = trailStats(src), later = trailStats(src, RIDDLE_DT);
+    if (!now || !later) { newRiddle(); return; }
+    const shift = Math.acos(Math.max(-1, Math.min(1, now.mid[0] * later.mid[0] + now.mid[1] * later.mid[1] + now.mid[2] * later.mid[2])));
+    riddle = { src, now, shift, answered: null };
+    picked = null; paint(); passport(); request();
+  }
+  function riddlePanel() {
+    const r = riddle, vEst = transverseSpeedFromTrail(r.now.ang, r.now.vr, r.now.vv);
+    const inV = h('input', { type: 'text', placeholder: 'v⊥', style: { width: '90px' } }), inR = h('input', { type: 'text', placeholder: 'r', style: { width: '90px' } });
+    const verdict = h('p', { class: 'explain' }), how = h('div', { class: 'explain', hidden: true },
+      h('p', null, `v⊥ = α/(1/v_кр − 1/v_фиол) = ${fmt(r.now.ang, 5)}/(${fmt(1 / r.now.vr, 3)} − ${fmt(1 / r.now.vv, 3)}) = ${fmt(vEst, 3)}.`),
+      h('p', null, `За ${RIDDLE_DT} лет звезда сместилась на угол δ ≈ v⊥·Δt/r, откуда r ≈ v⊥·Δt/δ = ${fmt(vEst, 3)}·${RIDDLE_DT}/${fmt(r.shift, 4)} = ${fmt(vEst * RIDDLE_DT / r.shift, 2)}.`),
+      h('p', null, `Истинные значения: v⊥ = ${fmt(r.src.vt, 3)}, r = ${fmt(r.src.r, 2)} (малые расхождения — от лучевой скорости звезды и малых углов).`));
+    const num = (inp) => parseFloat(inp.value.replace(',', '.'));
+    const check = () => {
+      const v = num(inV), rr = num(inR);
+      const okV = Math.abs(v - r.src.vt) <= 0.06 * r.src.vt, okR = Math.abs(rr - r.src.r) <= 0.1 * r.src.r;
+      verdict.textContent = (okV ? 'Скорость верна. ' : 'Скорость неверна. ') + (isFinite(rr) ? (okR ? 'Расстояние верно.' : 'Расстояние неверно.') : '');
+      verdict.style.color = okV && (!isFinite(rr) || okR) ? 'var(--ok)' : 'var(--warn)';
+    };
+    return [h('h3', null, 'Загадка'),
+      h('p', { class: 'explain' }, 'Обведённая звезда оставила цветовой след; зелёная линия — тот же след через ' + RIDDLE_DT + ' лет. Найдите её поперечную скорость и расстояние.'),
+      facts([['длина следа α', fmt(r.now.ang / DEG, 3) + '°'], ['красный край', 'v = ' + fmt(r.now.vr, 3)], ['фиолетовый край', 'v = ' + fmt(r.now.vv, 3)],
+        ['смещение за ' + RIDDLE_DT + ' лет δ', fmt(r.shift / DEG, 3) + '°']]),
+      h('div', { class: 'row' }, inV, inR, h('button', { class: 'btn small', onclick: check }, 'проверить')),
+      verdict, h('button', { class: 'btn small', onclick: () => { how.hidden = !how.hidden; } }, 'решение'), how,
+      h('p', { class: 'model' }, 'Допуск: 6 % для скорости, 10 % для расстояния.')];
+  }
+
   function srcPassport(src) {
-    const th = threads.filter((t) => t.src.id === src.id);
+    const th = threadsOf(src);
     const imgs = th.length;
     const kids = [h('h3', null, src.kind === 'body' ? 'Ортогональное тело (Hurtler)' : 'Звезда №' + (src.id + 1))];
     const rows = [['изображений', String(imgs)]];
@@ -139,8 +226,7 @@ export function createSky(ctx) {
       if (th[0] && th[0].pts.length > 1 && st.a === 0) {
         const p0 = th[0].pts[0], p1 = th[0].pts[th[0].pts.length - 1];
         const ang = Math.acos(Math.max(-1, Math.min(1, p0.e.dir[0] * p1.e.dir[0] + p0.e.dir[1] * p1.e.dir[1] + p0.e.dir[2] * p1.e.dir[2])));
-        const est = transverseSpeedFromTrail(ang, p0.sm.v, p1.sm.v);
-        rows.push(['длина следа', fmt(ang / DEG, 3) + '°'], ['скорость по следу', fmt(est, 3)]);
+        rows.push(['длина следа', fmt(ang / DEG, 3) + '°'], ['скорость по следу', fmt(transverseSpeedFromTrail(ang, p0.sm.v, p1.sm.v), 3)]);
       }
     } else {
       rows.push(['ближайшее расстояние', fmt(src.dist, 2)], ['наше время его жизни', 't₀ = ' + fmt(src.t0, 2)],
@@ -153,18 +239,17 @@ export function createSky(ctx) {
         h('span', { style: { color: cssOfNm(a.sm.nm) } }, '■'), ` свет испущен при t = ${fmt(a.e.t, 2)}, `,
         h('span', { style: { color: cssOfNm(b.sm.nm) } }, '■'), ` при t = ${fmt(b.e.t, 2)}`));
     }
-    kids.push(miniDiagram(src));
+    kids.push(miniDiagram(src, th));
     if (src.kind === 'body') kids.push(h('p', { class: 'explain' }, 'Его мировая линия перпендикулярна нашей оси времени: вся его история уместилась в одно наше мгновение t₀. До нас доходят только цвета, достаточно быстрые, чтобы покрыть расстояние за |t₀|; медленные застревают — отсюда тёмная середина. Справа и слева от неё изображения зеркальны.'));
     else if (st.a === 0) kids.push(h('p', { class: 'explain' }, 'Угол между красным и фиолетовым концами α ≈ v⊥·(1/v_кр − 1/v_фиол) — от расстояния не зависит. Так в ортогональном мире меряют скорости звёзд, не зная расстояний.'));
     return kids;
   }
 
-  function miniDiagram(src) {
+  function miniDiagram(src0, th) {
+    const src = boostSources([src0], st.a * DEG, [0, 0, 1])[0];
     const c = h('canvas', { width: 600, height: 360, style: { width: '100%', height: '180px', border: '1px solid var(--line)', borderRadius: '8px', background: 'var(--board)' } });
     const g = c.getContext('2d'), T = themeColors();
-    // проекция на плоскость (t, u), где u — положение вдоль направления движения источника
     const U = src.U, sp = Math.hypot(U[1], U[2], U[3]) || 1, n = [U[1] / sp, U[2] / sp, U[3] / sp];
-    const th = threads.filter((t) => t.src.id === src.id);
     const evs = th.flatMap((t) => t.pts);
     let t0 = -1, t1 = 1, u0 = -1, u1 = 1;
     const pr = (X) => [X[0], X[1] * n[0] + X[2] * n[1] + X[3] * n[2]];
@@ -185,20 +270,20 @@ export function createSky(ctx) {
   }
 
   function passport() {
-    const bodies = threads.filter((t) => t.src.kind === 'body');
-    const doubles = new Set(); const seen = new Map();
-    for (const t of threads) { seen.set(t.src.id, (seen.get(t.src.id) || 0) + 1); if (seen.get(t.src.id) > 1) doubles.add(t.src.id); }
+    const S = frame ? frame.stats : { sources: 0, threads: 0, doubles: 0, vRed: 0, vViolet: 0 };
     const kids = [h('h2', null, 'Паспорт неба'),
-      facts([['источников', String(sources ? sources.length : 0)], ['нитей-изображений', String(threads.length)],
-        ['источников с двумя изображениями', String(doubles.size)],
+      facts([['источников', String(S.sources)], ['нитей-изображений', String(S.threads)],
+        ['источников с двумя изображениями', String(S.doubles)],
         ['скорость наблюдателя', fmt(Math.tan(st.a * DEG), 3), 'ortho'],
-        ['красный край', 'v = ' + fmt(smp ? smp.list[0].v : 0, 3)], ['фиолетовый край', 'v = ' + fmt(smp ? smp.list[smp.list.length - 1].v : 0, 3)]])];
-    if (picked) kids.push(...srcPassport(picked.src));
+        ['красный край', 'v = ' + fmt(S.vRed, 3)], ['фиолетовый край', 'v = ' + fmt(S.vViolet, 3)],
+        ['счёт', workerFailed ? 'на странице' : 'в рабочем потоке']])];
+    if (riddle) kids.push(...riddlePanel());
+    else if (picked) kids.push(...srcPassport(picked));
     else kids.push(h('div', { class: 'explain' },
       h('p', null, st.a > 0 ? 'Наблюдатель летит вперёд (к центру кадра). Переход в его отсчёт — поворот всей сцены в четырёхмерном евклидовом пространстве: аберрация и доплер получаются сами, без отдельных формул. При большой скорости источники позади начинают давать второе изображение, а цвета перестраиваются.'
         : 'Каждая звезда — не точка, а короткий спектр: красный конец там, где звезда была давно, фиолетовый — где недавно.'),
-      bodies.length ? h('p', null, 'Яркие зеркальные полосы — ортогональные тела. У Игана это Hurtlers: камни, летящие относительно нас с бесконечной скоростью.') : null,
-      h('p', { class: 'model' }, 'Модель: спектр излучения sin²2φ, яркость ∝ 1/r². Положения, цвета и число изображений — расчёт.')));
+      st.hb ? h('p', null, 'Яркие зеркальные полосы — ортогональные тела. У Игана это Hurtlers: камни, летящие относительно нас с бесконечной скоростью.') : null,
+      h('p', { class: 'model' }, 'Модель яркости: спектр излучения sin²2φ × якобиан ds/dT (сколько собственного времени источника приходит в единицу нашего: приближающиеся ярче, на слиянии изображений — каустика) / r². Положения, цвета и число изображений — расчёт.')));
     L.right.replaceChildren(...kids);
   }
 
@@ -207,7 +292,14 @@ export function createSky(ctx) {
     activate() { syncUi(); redraw(); },
     redraw() { if (!L.el.hidden) redraw(); },
     getState: () => ({ ...st }),
-    setState(s) { st = merge(DEF, s); if (!['eq', 'persp'].includes(st.pj)) st.pj = 'eq'; picked = null; syncUi(); },
+    setState(s) { st = merge(DEF, s); if (!['eq', 'persp'].includes(st.pj)) st.pj = 'eq'; picked = null; riddle = null; syncUi(); },
     exportCanvas: () => canvas,
+    exportSvg(SvgContext) {
+      if (!frame || !view) return null;
+      const s = new SvgContext(view.W, view.H);
+      drawSky(s, view.W, view.H, view.ox, view.oy, frame.w, frame.h);
+      return s.toString();
+    },
+    _debug: { riddle: () => riddle, newRiddle },
   };
 }

@@ -84,5 +84,56 @@ assert.ok(await p.evaluate(() => document.body.classList.contains('theme-draft')
 await p.click('.tabs button[data-mode="wave"]'); await p.waitForTimeout(1500);
 assert.match(await p.textContent('#mode-wave .right'), /время/); ok('«Волна» считается');
 
+// SVG-экспорт: каждый режим отдаёт непустой SVG
+const svgs = await p.evaluate(async () => {
+  const out = {};
+  for (const id of ['sign', 'lines', 'path', 'light', 'sky', 'collide', 'wave']) {
+    document.querySelector(`.tabs button[data-mode="${id}"]`).click();
+    await new Promise((r) => setTimeout(r, 700));
+    let got = null;
+    const orig = URL.createObjectURL;
+    URL.createObjectURL = (b) => { got = b; return 'blob:x'; };
+    const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () {};
+    document.getElementById('svgBtn').click();
+    URL.createObjectURL = orig; HTMLAnchorElement.prototype.click = click;
+    out[id] = got ? await got.text() : '';
+  }
+  return out;
+});
+for (const [id, t] of Object.entries(svgs)) {
+  assert.match(t, /^<svg[\s\S]*<\/svg>\s*$/, 'SVG ' + id);
+  assert.ok(t.length > 2000, 'SVG ' + id + ' не пустой');
+  if (['sign', 'lines', 'path', 'collide'].includes(id)) assert.match(t, /<path /, 'SVG ' + id + ' векторный');
+}
+ok('SVG-экспорт во всех режимах (векторный в диаграммах)');
+
+// «Небо»: счёт в рабочем потоке; загадка
+await p.goto('about:blank'); await p.goto(file + '#m=sky&n=800'); await p.waitForTimeout(1200);
+assert.match(await p.textContent('#mode-sky .right'), /в рабочем потоке/); ok('«Небо» считает рабочий поток');
+await p.click('#mode-sky .left button:has-text("Загадка")'); await p.waitForTimeout(800);
+const rtxt = await p.textContent('#mode-sky .right');
+assert.match(rtxt, /Загадка/);
+await p.click('#mode-sky .right button:has-text("решение")');
+const sol = await p.textContent('#mode-sky .right');
+const vt = sol.match(/Истинные значения: v⊥ = ([\d,]+), r = ([\d,]+)/);
+const inputs = p.locator('#mode-sky .right input');
+await inputs.nth(0).fill(vt[1]); await inputs.nth(1).fill(vt[2]);
+await p.click('#mode-sky .right button:has-text("проверить")');
+assert.match(await p.textContent('#mode-sky .right'), /Скорость верна\. Расстояние верно\./); ok('«Небо»: загадка о скорости и расстоянии');
+const est = sol.match(/v⊥ = α\/\(1\/v_кр − 1\/v_фиол\) = [^=]+= ([\d,]+)/)[1];
+assert.ok(Math.abs(parseFloat(est.replace(',', '.')) - parseFloat(vt[1].replace(',', '.'))) / parseFloat(vt[1].replace(',', '.')) < 0.06); ok('«Небо»: скорость по следу совпадает с истинной в пределах 6 %');
+
+// «Путь»: отсчёт корабля
+await p.goto('about:blank'); await p.goto(file + '#m=path&pr=twins&u=0.3'); await p.waitForTimeout(500);
+await p.click('#mode-path .seg button[data-v="ship"]'); await p.waitForTimeout(900);
+assert.match(await p.evaluate(() => location.hash), /fr=ship/); ok('«Путь»: отсчёт корабля');
+
+// «Удары»: сцена до/после анимируется (картинка меняется во времени)
+await p.goto('about:blank'); await p.goto(file + '#m=collide&sub=decay&M=1&m1=0.6&m2=0.7'); await p.waitForTimeout(400);
+const snap = () => p.evaluate(() => document.querySelector('#mode-collide .stage canvas').toDataURL());
+// до распада частица покоится (до 2 с), поэтому снимки берутся через полцикла
+const shots = []; for (let i = 0; i < 5; i++) { shots.push(await snap()); await p.waitForTimeout(600); }
+assert.ok(new Set(shots).size > 1); ok('«Удары»: сцена до/после движется');
+
 if (errors.length) { console.log('ОШИБКИ:\n' + errors.join('\n')); process.exitCode = 1; } else ok('ошибок в консоли нет');
 await b.close();

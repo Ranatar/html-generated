@@ -5,6 +5,7 @@ import { themeColors } from '../../render/plane.js';
 import { band, ray, isVisible, nmOfPhi, dopplerRay, DEG, emissionWeight } from '../../core/light.js';
 import { displayRgbOfNm, cssOfNm, toByte } from '../../core/color.js';
 import { merge } from '../state.js';
+import { SvgContext, joinSvg } from '../../render/svgctx.js';
 
 const DEF = { sub: 'ray', ph: 45, w: 10, a: 0, sp: 1 };
 
@@ -17,6 +18,7 @@ export function createLight(ctx) {
   L.stage.append(split);
   const redraw = rafThrottle(draw);
   let dragging = false;
+  const over = new Map(); // подмена контекста на время SVG-экспорта
 
   const subSeg = seg([['ray', 'луч'], ['packet', 'пакет'], ['doppler', 'доплер']], st.sub, (v) => { st.sub = v; changed(); });
   const phSl = slider({ label: 'Угол луча φ на окружности', min: 0.5, max: 89.5, step: 0.1, value: st.ph, show: (v) => fmt(v, 1) + '°', onInput: (v) => { st.ph = v; changed(); } });
@@ -40,7 +42,7 @@ export function createLight(ctx) {
     const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     const W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
     if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
-    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const g = over.get(c) || c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     return { g, W, H, dpr };
   }
   const geo = () => {
@@ -217,6 +219,13 @@ export function createLight(ctx) {
       const p = b.red + (700 - nm) / 300 * (b.violet - b.red), rr = ray(p);
       tbl.append(h('tr', null, h('td', { style: { color: cssOfNm(nm) } }, '■ ' + nm), h('td', null, deg(p)), h('td', null, fmt(rr.v, 3)), h('td', null, fmt(rr.lambda, 3))));
     }
+    kids.push(h('h3', null, 'Пределы окружности'), h('table', { class: 'compare' },
+      h('tr', null, h('th', null, ''), h('th', null, 'φ → 0°'), h('th', null, 'φ = 45°'), h('th', null, 'φ → 90°')),
+      h('tr', null, h('th', null, 'скорость'), h('td', null, '0'), h('td', null, '1'), h('td', null, '∞')),
+      h('tr', null, h('th', null, 'длина волны'), h('td', null, '∞'), h('td', null, '√2'), h('td', null, '1 (наименьшая)')),
+      h('tr', null, h('th', null, 'временна́я частота'), h('td', null, '1 (наибольшая)'), h('td', null, '1/√2'), h('td', null, '0')),
+      h('tr', null, h('th', null, 'энергия'), h('td', null, 'вся масса'), h('td', null, '0,707'), h('td', null, '0')),
+      h('tr', null, h('th', null, 'название'), h('td', null, 'инфракрасный предел'), h('td', null, 'синий'), h('td', null, 'фиолетовый предел'))));
     kids.push(h('h3', null, 'Видимая полоса'), tbl,
       h('p', { class: 'model' }, 'Нанометры — условная привязка к нашей шкале цветов: у ортогонального мира свои единицы. Спектр излучения в других режимах — модель.'));
     L.right.replaceChildren(...kids);
@@ -228,6 +237,13 @@ export function createLight(ctx) {
     redraw() { if (!L.el.hidden) { draw(); passport(); } },
     getState: () => ({ ...st }),
     setState(s) { st = merge(DEF, s); if (!['ray', 'packet', 'doppler'].includes(st.sub)) st.sub = 'ray'; phSl.set(st.ph); wSl.set(st.w); aSl.set(st.a); spSl.set(st.sp); },
+    exportSvg: () => {
+      const a = new SvgContext(cc.width, cc.height), b = new SvgContext(wc.width, wc.height);
+      over.set(cc, a); over.set(wc, b);
+      try { draw(); } finally { over.clear(); }
+      draw();
+      return joinSvg([a, b]);
+    },
     exportCanvas: () => { const c = document.createElement('canvas'); c.width = cc.width + wc.width; c.height = Math.max(cc.height, wc.height); const g = c.getContext('2d'); g.drawImage(cc, 0, 0); g.drawImage(wc, cc.width, 0); return c; },
   };
 }

@@ -272,6 +272,187 @@
     };
   }
 
+  // src/render/svgctx.js
+  var esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  var r3 = (x) => Math.round(x * 100) / 100;
+  var SvgContext = class {
+    constructor(W, H) {
+      this.W = W;
+      this.H = H;
+      this.out = [];
+      this.m = [1, 0, 0, 1, 0, 0];
+      this.stack = [];
+      this.path = [];
+      this.strokeStyle = "#000";
+      this.fillStyle = "#000";
+      this.lineWidth = 1;
+      this.font = "13px serif";
+      this.textAlign = "left";
+      this.globalAlpha = 1;
+      this.dash = [];
+      this.imageSmoothingEnabled = true;
+      this._probe = null;
+    }
+    // ── состояние ──
+    save() {
+      this.stack.push({ m: this.m.slice(), s: this.strokeStyle, f: this.fillStyle, w: this.lineWidth, font: this.font, ta: this.textAlign, ga: this.globalAlpha, d: this.dash.slice() });
+    }
+    restore() {
+      const s = this.stack.pop();
+      if (!s) return;
+      this.m = s.m;
+      this.strokeStyle = s.s;
+      this.fillStyle = s.f;
+      this.lineWidth = s.w;
+      this.font = s.font;
+      this.textAlign = s.ta;
+      this.globalAlpha = s.ga;
+      this.dash = s.d;
+    }
+    setTransform(a, b, c, d, e, f) {
+      this.m = [a, b, c, d, e, f];
+    }
+    translate(x, y) {
+      const m = this.m;
+      m[4] += m[0] * x + m[2] * y;
+      m[5] += m[1] * x + m[3] * y;
+    }
+    scale(x, y) {
+      const m = this.m;
+      m[0] *= x;
+      m[1] *= x;
+      m[2] *= y;
+      m[3] *= y;
+    }
+    setLineDash(d) {
+      this.dash = (d || []).slice();
+    }
+    tp(x, y) {
+      const m = this.m;
+      return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+    }
+    get k() {
+      return Math.sqrt(Math.abs(this.m[0] * this.m[3] - this.m[1] * this.m[2])) || 1;
+    }
+    // ── пути ──
+    beginPath() {
+      this.path = [];
+    }
+    moveTo(x, y) {
+      const [X, Y] = this.tp(x, y);
+      this.path.push("M" + r3(X) + " " + r3(Y));
+    }
+    lineTo(x, y) {
+      const [X, Y] = this.tp(x, y);
+      this.path.push((this.path.length ? "L" : "M") + r3(X) + " " + r3(Y));
+    }
+    closePath() {
+      this.path.push("Z");
+    }
+    arc(cx, cy, r, a0, a1, ccw = false) {
+      let da = a1 - a0;
+      if (ccw) {
+        while (da > 0) da -= 2 * Math.PI;
+      } else {
+        while (da < 0) da += 2 * Math.PI;
+      }
+      if (Math.abs(a1 - a0) >= 2 * Math.PI - 1e-9) da = ccw ? -2 * Math.PI : 2 * Math.PI;
+      const n = Math.max(8, Math.ceil(Math.abs(da) / (Math.PI / 48)));
+      for (let i = 0; i <= n; i++) {
+        const a = a0 + da * i / n, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a);
+        if (i === 0 && this.path.length) this.lineTo(x, y);
+        else if (i === 0) this.moveTo(x, y);
+        else this.lineTo(x, y);
+      }
+    }
+    common() {
+      const a = this.globalAlpha < 1 ? ` opacity="${r3(this.globalAlpha)}"` : "";
+      return a;
+    }
+    stroke() {
+      if (!this.path.length) return;
+      const dash = this.dash.length ? ` stroke-dasharray="${this.dash.map((x) => r3(x * this.k)).join(" ")}"` : "";
+      this.out.push(`<path d="${this.path.join("")}" fill="none" stroke="${esc(this.strokeStyle)}" stroke-width="${r3(this.lineWidth * this.k)}"${dash}${this.common()}/>`);
+    }
+    fill() {
+      if (!this.path.length) return;
+      this.out.push(`<path d="${this.path.join("")}" fill="${esc(this.fillStyle)}"${this.common()}/>`);
+    }
+    rectPath(x, y, w, h2) {
+      const p = [this.tp(x, y), this.tp(x + w, y), this.tp(x + w, y + h2), this.tp(x, y + h2)];
+      return "M" + p.map(([X, Y]) => r3(X) + " " + r3(Y)).join("L") + "Z";
+    }
+    fillRect(x, y, w, h2) {
+      this.out.push(`<path d="${this.rectPath(x, y, w, h2)}" fill="${esc(this.fillStyle)}"${this.common()}/>`);
+    }
+    strokeRect(x, y, w, h2) {
+      this.out.push(`<path d="${this.rectPath(x, y, w, h2)}" fill="none" stroke="${esc(this.strokeStyle)}" stroke-width="${r3(this.lineWidth * this.k)}"${this.common()}/>`);
+    }
+    // ── текст ──
+    fontParts() {
+      const m = /^\s*(italic\s+)?(bold\s+)?(\d+(?:\.\d+)?)px\s+(.+)$/.exec(this.font) || [];
+      return { italic: !!m[1], bold: !!m[2], size: parseFloat(m[3] || 13), family: (m[4] || "serif").replace(/"/g, "'") };
+    }
+    measureText(s) {
+      if (!this._probe) this._probe = document.createElement("canvas").getContext("2d");
+      this._probe.font = this.font;
+      return this._probe.measureText(s);
+    }
+    fillText(s, x, y) {
+      const [X, Y] = this.tp(x, y), f = this.fontParts();
+      const anchor = this.textAlign === "right" || this.textAlign === "end" ? "end" : this.textAlign === "center" ? "middle" : "start";
+      this.out.push(`<text x="${r3(X)}" y="${r3(Y)}" font-family="${esc(f.family)}" font-size="${r3(f.size * this.k)}"${f.italic ? ' font-style="italic"' : ""}${f.bold ? ' font-weight="bold"' : ""} text-anchor="${anchor}" fill="${esc(this.fillStyle)}"${this.common()}>${esc(s)}</text>`);
+    }
+    // ── растровые вставки ──
+    drawImage(img, x, y, w, h2) {
+      const W = w ?? img.width, H = h2 ?? img.height;
+      const [X, Y] = this.tp(x, y), k = this.k;
+      let url = "";
+      try {
+        url = img.toDataURL("image/png");
+      } catch (e) {
+        return;
+      }
+      this.out.push(`<image x="${r3(X)}" y="${r3(Y)}" width="${r3(W * k)}" height="${r3(H * k)}" href="${url}" preserveAspectRatio="none"${this.common()}/>`);
+    }
+    putImageData() {
+    }
+    inner() {
+      return this.out.join("\n");
+    }
+    toString() {
+      return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${this.W}" height="${this.H}" viewBox="0 0 ${this.W} ${this.H}">
+${this.out.join("\n")}
+</svg>
+`;
+    }
+  };
+  function planeSvg(plane, draw) {
+    const g0 = plane.g;
+    const s = new SvgContext(plane.c.width, plane.c.height);
+    plane.g = s;
+    try {
+      draw();
+    } finally {
+      plane.g = g0;
+    }
+    draw();
+    return s.toString();
+  }
+  function joinSvg(parts) {
+    let x = 0;
+    const H = Math.max(...parts.map((p) => p.H));
+    const body = parts.map((p) => {
+      const g2 = `<g transform="translate(${x},0)">${p.inner()}</g>`;
+      x += p.W;
+      return g2;
+    }).join("\n");
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${x}" height="${H}" viewBox="0 0 ${x} ${H}">
+${body}
+</svg>
+`;
+  }
+
   // src/render/plane.js
   function themeColors() {
     const st = getComputedStyle(document.body);
@@ -684,6 +865,14 @@
           "div",
           { class: "explain" },
           h("p", null, sg > 0 ? "При σ > 0 пространство-время евклидово: смена отсчёта — обычный поворот, скорость — тангенс угла. Повернуть мировую линию на 90° можно — это бесконечная скорость; дальше линия идёт назад по нашему времени." : sg < 0 ? "При σ < 0 смена отсчёта — гиперболический поворот, буст. Мировая линия не может наклониться за диагональ: есть предельная скорость, и все наблюдатели с ней согласны." : "При σ = 0 время абсолютно: единица собственного времени — горизонталь, любые скорости допустимы, но одновременность у всех одна. Это мир Галилея — граница между двумя геометриями."),
+          h(
+            "table",
+            { class: "compare" },
+            h("tr", null, h("th", null, ""), h("th", null, "наш (σ < 0)"), h("th", null, "Галилей (σ = 0)"), h("th", null, "ортогональный (σ > 0)")),
+            h("tr", null, h("th", null, "отсчёт"), h("td", { class: "ours" }, "буст: гиперболический поворот"), h("td", null, "сдвиг: t′ = t, x′ = x − vt"), h("td", { class: "ortho" }, "поворот")),
+            h("tr", null, h("th", null, "скорость"), h("td", { class: "ours" }, "th быстроты"), h("td", null, "наклон линии"), h("td", { class: "ortho" }, "tg угла")),
+            h("tr", null, h("th", null, "предел"), h("td", { class: "ours" }, "1/√|σ|, общий для всех"), h("td", null, "нет; время абсолютно"), h("td", { class: "ortho" }, "нет; за 90° — обращение"))
+          ),
           h("p", null, "Засечки собственного времени ложатся на калибровочные кривые. У нас засечки движущихся часов уходят выше по нашей оси времени, чем засечки домашних, — часы отстают. У них засечки ниже — движущиеся часы спешат.")
         )
       );
@@ -708,7 +897,8 @@
         st = merge(DEF, s);
         sSigma.set(st.sg);
       },
-      exportCanvas: () => plane.c
+      exportCanvas: () => plane.c,
+      exportSvg: () => planeSvg(plane, draw)
     };
   }
 
@@ -983,7 +1173,8 @@
         st.n = Math.max(1, Math.min(3, Math.round(st.n)));
         st.f = Math.max(0, Math.min(st.n, Math.round(st.f)));
       },
-      exportCanvas: () => plane.c
+      exportCanvas: () => plane.c,
+      exportSvg: () => planeSvg(plane, draw)
     };
   }
 
@@ -1088,7 +1279,7 @@
   }
 
   // src/ui/modes/path.js
-  var DEF3 = { sg: 1, pr: "five", legs: "", u: 1 };
+  var DEF3 = { sg: 1, pr: "five", legs: "", u: 1, fr: "home" };
   function encodeLegs(legs, sg) {
     return legs.map((l) => l.kind === "coast" ? "c" + r4(l.tau) : l.kind === "turn" ? "t" + r4(l.acc) + ":" + r4(l.tau) : "s" + r4(sg > 0 ? l.angle * 180 / Math.PI : vFromAngle(-1, l.angle))).join("_");
   }
@@ -1118,6 +1309,7 @@
     });
     const presetBox = h("div", { class: "presets" });
     const legBox = h("div");
+    const frSeg = seg([["home", "дом"], ["ship", "корабль в этой точке"]], st.fr, (v) => goFrame(v));
     const uSl = slider({ label: "Где корабль", min: 0, max: 1, step: 1e-3, value: st.u, show: (v) => fmt(v * 100, 0) + " % пути", onInput: (v) => {
       st.u = v;
       redraw();
@@ -1132,7 +1324,10 @@
       presetBox,
       h("h3", null, "Участки"),
       legBox,
-      uSl
+      uSl,
+      h("h3", null, "Смотреть из отсчёта"),
+      frSeg,
+      h("p", { class: "lede" }, "Мгновенный отсчёт корабля: вся картина поворачивается (у нас — бустится) вокруг выбранной точки пути. Линия одновременности корабля становится горизонталью.")
     );
     L.note.textContent = "Засечки — годы: на корабле золотые, дома серые. Пунктир — линия одновременности корабля в выбранной точке пути.";
     function loadPreset(id) {
@@ -1201,9 +1396,34 @@
       }
       return pts[pts.length - 1];
     }
-    function fitView() {
+    let fk = 0, animRaf = 0;
+    function frameXf() {
+      const P = at(st.u), A = P.a * fk, T0 = P.t * fk, X0 = P.x * fk, sg = st.sg;
+      const pt = (t, x) => {
+        const [a, b] = toFrame(sg, A, t - T0, x - X0);
+        return { t: a, x: b };
+      };
+      const dir = (dt, dx) => toFrame(sg, A, dt, dx);
+      return { pt, dir };
+    }
+    function goFrame(f) {
+      st.fr = f;
+      frSeg.set(f);
+      ctx2.onState();
+      const from = fk, to = f === "ship" ? 1 : 0, t0 = performance.now();
+      cancelAnimationFrame(animRaf);
+      const tick = (now) => {
+        const u = Math.min(1, (now - t0) / 700), e = u * u * (3 - 2 * u);
+        fk = from + (to - from) * e;
+        draw();
+        if (u < 1) animRaf = requestAnimationFrame(tick);
+        else passport();
+      };
+      animRaf = requestAnimationFrame(tick);
+    }
+    function fitView(pts) {
       const b = { t0: 0, t1: 1, x0: -1, x1: 1 };
-      for (const p of res.pts) {
+      for (const p of pts) {
         b.t0 = Math.min(b.t0, p.t);
         b.t1 = Math.max(b.t1, p.t);
         b.x0 = Math.min(b.x0, p.x);
@@ -1218,32 +1438,44 @@
     function draw() {
       if (!res) res = tracePath(st.sg, legs, { tick: 1 });
       const T = themeColors(), sg = st.sg, col = sg > 0 ? T.ortho : T.ours;
-      fitView();
+      const F = frameXf();
+      const pts = res.pts.map((q) => F.pt(q.t, q.x));
+      const homeTop = Math.max(res.end.t, ...res.pts.map((q) => q.t)) + 1, homeBot = Math.min(0, ...res.pts.map((q) => q.t)) - 1;
+      const homeLine = [F.pt(homeBot, 0), F.pt(homeTop, 0)];
+      fitView(pts.concat(homeLine));
       plane.clear(T.bg);
       plane.grid(T.grid, 1);
-      plane.axes(T.axis, T.dim, "t (дом)", "x");
-      const tEnd = res.end.t, bnd = plane.bounds();
-      for (let k = Math.ceil(bnd.t0); k <= bnd.t1; k++) {
-        plane.tick(k, 0, 1, 0, T.dim, 4);
-        if (k && k % 5 === 0) plane.text(String(k), k, 0, T.dim, -22, 4);
+      plane.axes(T.axis, T.dim, fk > 0.5 ? "t′ (корабль)" : "t (дом)", fk > 0.5 ? "x′" : "x");
+      const hd = F.dir(1, 0);
+      plane.infLine(homeLine[0].t, homeLine[0].x, hd[0], hd[1], T.dim, 1.4);
+      for (let k = Math.ceil(homeBot); k <= homeTop; k++) {
+        const q = F.pt(k, 0);
+        plane.tick(q.t, q.x, hd[0], hd[1], T.dim, 4);
+        if (k && k % 5 === 0) plane.text(String(k), q.t, q.x, T.dim, -22, 4);
       }
       if (sg < 0) {
-        plane.infLine(0, 0, 1, 1, T.dim, 0.7, [2, 5]);
-        plane.infLine(0, 0, 1, -1, T.dim, 0.7, [2, 5]);
+        const o = F.pt(0, 0), d1 = F.dir(1, 1), d2 = F.dir(1, -1);
+        plane.infLine(o.t, o.x, d1[0], d1[1], T.dim, 0.7, [2, 5]);
+        plane.infLine(o.t, o.x, d2[0], d2[1], T.dim, 0.7, [2, 5]);
       }
-      plane.poly(res.pts, col, 2.4);
+      plane.poly(pts, col, 2.4);
       for (const tk of res.ticks) {
-        const p2 = at(tk.tau / res.end.tau);
-        plane.tick(tk.t, tk.x, C(sg, p2.a), S(sg, p2.a), col, 6);
+        const p2 = at(tk.tau / res.end.tau), q = F.pt(tk.t, tk.x), d = F.dir(C(sg, p2.a), S(sg, p2.a));
+        plane.tick(q.t, q.x, d[0], d[1], col, 6);
       }
       const p = at(st.u);
       const c = C(sg, p.a), s = S(sg, p.a);
-      plane.infLine(p.t, p.x, -sg * s, c, col, 1, [6, 5]);
+      const pq = F.pt(p.t, p.x), sd = F.dir(-sg * s, c);
+      plane.infLine(pq.t, pq.x, sd[0], sd[1], col, 1, [6, 5]);
       const lam = Math.abs(c) > 1e-9 ? -p.x / c : NaN;
       const tHome = p.t + lam * (-sg * s);
-      if (isFinite(tHome)) plane.dot(tHome, 0, T.dim, 4, true);
-      plane.dot(p.t, p.x, T.accent, 6);
-      plane.dot(tEnd, res.end.x, col, 4);
+      if (isFinite(tHome)) {
+        const q = F.pt(tHome, 0);
+        plane.dot(q.t, q.x, T.dim, 4, true);
+      }
+      plane.dot(pq.t, pq.x, T.accent, 6);
+      const e = F.pt(res.end.t, res.end.x);
+      plane.dot(e.t, e.x, col, 4);
     }
     function passport() {
       if (!res) return;
@@ -1293,7 +1525,7 @@
           passport();
         }
       },
-      getState: () => ({ sg: st.sg, pr: st.pr, legs: st.pr ? "" : st.legs, u: st.u }),
+      getState: () => ({ sg: st.sg, pr: st.pr, legs: st.pr ? "" : st.legs, u: st.u, fr: st.fr }),
       setState(s) {
         st = merge(DEF3, s);
         st.sg = st.sg < 0 ? -1 : 1;
@@ -1304,9 +1536,13 @@
         } else legs = (P[st.pr] || P.twins).legs.map((l) => ({ ...l }));
         uSl.set(st.u);
         res = null;
+        if (st.fr !== "ship") st.fr = "home";
+        frSeg.set(st.fr);
+        fk = st.fr === "ship" ? 1 : 0;
         res = tracePath(st.sg, legs, { tick: 1 });
       },
-      exportCanvas: () => plane.c
+      exportCanvas: () => plane.c,
+      exportSvg: () => planeSvg(plane, draw)
     };
   }
 
@@ -1418,6 +1654,7 @@
     L.stage.append(split);
     const redraw = rafThrottle(draw);
     let dragging = false;
+    const over = /* @__PURE__ */ new Map();
     const subSeg = seg([["ray", "луч"], ["packet", "пакет"], ["doppler", "доплер"]], st.sub, (v) => {
       st.sub = v;
       changed();
@@ -1471,7 +1708,7 @@
         c.width = Math.round(W * dpr);
         c.height = Math.round(H * dpr);
       }
-      const g2 = c.getContext("2d");
+      const g2 = over.get(c) || c.getContext("2d");
       g2.setTransform(dpr, 0, 0, dpr, 0, 0);
       return { g: g2, W, H, dpr };
     }
@@ -1757,6 +1994,16 @@
         const p = b.red + (700 - nm) / 300 * (b.violet - b.red), rr = ray(p);
         tbl.append(h("tr", null, h("td", { style: { color: cssOfNm(nm) } }, "■ " + nm), h("td", null, deg(p)), h("td", null, fmt(rr.v, 3)), h("td", null, fmt(rr.lambda, 3))));
       }
+      kids.push(h("h3", null, "Пределы окружности"), h(
+        "table",
+        { class: "compare" },
+        h("tr", null, h("th", null, ""), h("th", null, "φ → 0°"), h("th", null, "φ = 45°"), h("th", null, "φ → 90°")),
+        h("tr", null, h("th", null, "скорость"), h("td", null, "0"), h("td", null, "1"), h("td", null, "∞")),
+        h("tr", null, h("th", null, "длина волны"), h("td", null, "∞"), h("td", null, "√2"), h("td", null, "1 (наименьшая)")),
+        h("tr", null, h("th", null, "временна́я частота"), h("td", null, "1 (наибольшая)"), h("td", null, "1/√2"), h("td", null, "0")),
+        h("tr", null, h("th", null, "энергия"), h("td", null, "вся масса"), h("td", null, "0,707"), h("td", null, "0")),
+        h("tr", null, h("th", null, "название"), h("td", null, "инфракрасный предел"), h("td", null, "синий"), h("td", null, "фиолетовый предел"))
+      ));
       kids.push(
         h("h3", null, "Видимая полоса"),
         tbl,
@@ -1786,6 +2033,18 @@
         wSl.set(st.w);
         aSl.set(st.a);
         spSl.set(st.sp);
+      },
+      exportSvg: () => {
+        const a = new SvgContext(cc.width, cc.height), b = new SvgContext(wc.width, wc.height);
+        over.set(cc, a);
+        over.set(wc, b);
+        try {
+          draw();
+        } finally {
+          over.clear();
+        }
+        draw();
+        return joinSvg([a, b]);
       },
       exportCanvas: () => {
         const c = document.createElement("canvas");
@@ -2354,7 +2613,9 @@
       const x = x0 + ux * s, y = y0 + uy * s, z = z0 + uz * s;
       const r = Math.hypot(x, y, z);
       if (r < 1e-12) continue;
-      out.push({ s, t, x, y, z, r, dir: [x / r, y / r, z / r] });
+      const den = x * ux + y * uy + z * uz + v * r * ut;
+      const j = Math.abs(den) > 1e-12 ? Math.abs(v * r / den) : Infinity;
+      out.push({ s, t, x, y, z, r, j, dir: [x / r, y / r, z / r] });
     }
     return out;
   }
@@ -2463,6 +2724,7 @@
     }
     return threads;
   }
+  var J_MAX = 30;
   function rasterize(threads, W, H, proj, fov, exposure = 1, buf = null) {
     const img = buf || new Float32Array(W * H * 3);
     img.fill(0);
@@ -2485,7 +2747,7 @@
       let prev = null;
       for (const h2 of th.pts) {
         const P = project(h2.e.dir, proj, W, H, fov);
-        const amp = exposure * th.src.lum * h2.sm.w / (h2.e.r * h2.e.r);
+        const amp = exposure * th.src.lum * h2.sm.w * Math.min(J_MAX, h2.e.j) / (h2.e.r * h2.e.r);
         const col = [h2.sm.rgb[0] * amp, h2.sm.rgb[1] * amp, h2.sm.rgb[2] * amp];
         if (!P) {
           prev = null;
@@ -2521,33 +2783,129 @@
     }
     return out;
   }
+  function renderSky(p, cache = {}) {
+    const key = [p.n, p.vs, p.hb, p.par, p.seed].join("|");
+    if (cache.key !== key) {
+      cache.sources = makeSky({ stars: p.n, rMin: 3, rMax: 60, vSpread: p.vs, bodies: p.hb, parallel: p.par, seed: p.seed });
+      cache.key = key;
+    }
+    const smp = samples(p.halfWidth, p.fast ? 20 : 48);
+    const boosted = boostSources(cache.sources, p.a, [0, 0, 1]);
+    const threads = traceSky(boosted, smp);
+    const img = rasterize(threads, p.w, p.h, p.pj, p.fov, 40);
+    const xy = [], ids = [];
+    const seen = /* @__PURE__ */ new Map();
+    for (const th of threads) {
+      seen.set(th.src.id, (seen.get(th.src.id) || 0) + 1);
+      const n = th.pts.length;
+      for (let i = 0; i < n; i++) {
+        if (i % 5 && i !== n - 1) continue;
+        const P = project(th.pts[i].e.dir, p.pj, p.w, p.h, p.fov);
+        if (!P) continue;
+        xy.push(P[0], P[1]);
+        ids.push(th.src.id);
+      }
+    }
+    let doubles = 0;
+    for (const c of seen.values()) if (c > 1) doubles++;
+    return {
+      img,
+      pickXY: new Float32Array(xy),
+      pickId: new Int32Array(ids),
+      stats: { sources: cache.sources.length, threads: threads.length, doubles, vRed: smp.list[0].v, vViolet: smp.list[smp.list.length - 1].v }
+    };
+  }
 
   // src/ui/modes/sky.js
   var DEF6 = { n: 1500, vs: 0.15, hb: 0, par: true, a: 0, w: 10, ex: 0, pj: "eq", fov: 100, seed: 7, pr: "calm" };
+  var RIDDLE_DT = 20;
   function createSky(ctx2) {
     const L = instrument("sky");
     let st = { ...DEF6 };
     const canvas = canvasIn(L.stage);
-    let sources = null, srcKey = "", threads = [], buf = null, img = null, view = null, picked = null, smp = null;
-    let fast = false, fineTimer = 0;
-    const full = rafThrottle(() => {
-      fast = false;
-      compute();
-      paint();
-      passport();
-    });
-    const redraw = rafThrottle(() => {
-      compute();
-      paint();
-      passport();
-      if (fast) {
-        clearTimeout(fineTimer);
-        fineTimer = setTimeout(full, 200);
+    let frame = null, view = null, picked = null, img = null, fast = false, fineTimer = 0;
+    let localCache = {}, localSources = null, localKey = "";
+    let riddle = null;
+    let worker = null, workerFailed = false, seq = 0, busy = false, pending = null;
+    function getWorker() {
+      if (worker || workerFailed) return worker;
+      try {
+        const src = true ? '(()=>{function O(t,n,o){let[e,r,s,a]=t,[c,u,f,i]=n,h=o*o,M=u*u+f*f+i*i-h*c*c,x=2*(r*u+s*f+a*i-h*e*c),l=r*r+s*s+a*a-h*e*e,b=[];if(Math.abs(M)<1e-12*(1+Math.abs(x)+Math.abs(l)))Math.abs(x)>1e-12&&b.push(-l/x);else{let d=x*x-4*M*l;if(d>=0){let m=Math.sqrt(d),p=-.5*(x+(x>=0?m:-m)),P=p/M,I=Math.abs(p)>1e-12?l/p:P;b.push(P),d>0&&Math.abs(I-P)>1e-12&&b.push(I)}}let y=[];for(let d of b.sort((m,p)=>m-p)){let m=e+c*d;if(m>=-1e-12)continue;let p=r+u*d,P=s+f*d,I=a+i*d,g=Math.hypot(p,P,I);if(g<1e-12)continue;let F=p*u+P*f+I*i+o*g*c,B=Math.abs(F)>1e-12?Math.abs(o*g/F):1/0;y.push({s:d,t:m,x:p,y:P,z:I,r:g,j:B,dir:[p/g,P/g,I/g]})}return y}var q=Math.PI/2;function w(t,n){let o=Math.cos(t),e=Math.sin(t);return r=>{let s=r[1]*n[0]+r[2]*n[1]+r[3]*n[2],a=o*r[0]+e*s,u=-e*r[0]+o*s-s;return[a,r[1]+u*n[0],r[2]+u*n[1],r[3]+u*n[2]]}}var S=Math.PI/180,E=Math.PI/4,D=10*S;function N(t=D){let n=Math.max(.5*S,Math.min(44*S,t));return{red:E-n,violet:E+n,w:n}}function A(t){let n=Math.sin(t),o=Math.cos(t);return{phi:t,kappa:n,nu:o,v:o<1e-12?1/0:n/o,lambda:n<1e-12?1/0:1/n,period:o<1e-12?1/0:1/o,E:o,p:n}}function R(t,n){return(t-n.red)/(n.violet-n.red)}function L(t,n){return 700-300*R(t,n)}function T(t){if(t<=0||t>=q)return 0;let n=Math.sin(2*t);return n*n}var v=(t,n,o,e)=>{let r=(t-n)/(t<n?o:e);return Math.exp(-.5*r*r)};function U(t){let n=1.056*v(t,599.8,37.9,31)+.362*v(t,442,16,26.7)-.065*v(t,501.1,20.4,26.2),o=.821*v(t,568.8,46.9,40.5)+.286*v(t,530.9,16.3,31.1),e=1.217*v(t,437,11.8,36)+.681*v(t,459,26,13.8);return[n,o,e]}function V([t,n,o]){return[3.2406*t-1.5372*n-.4986*o,-.9689*t+1.8758*n+.0415*o,.0557*t-.204*n+1.057*o]}function z(t){let[n,o,e]=V(U(t)),r=Math.min(n,o,e);return r<0&&(n-=r,o-=r,e-=r),[n,o,e]}function C(t){let n=t>>>0;return()=>{n|=0,n=n+1831565813|0;let o=Math.imul(n^n>>>15,1|n);return o=o+Math.imul(o^o>>>7,61|o)^o,((o^o>>>14)>>>0)/4294967296}}function k(t){let n=2*t()-1,o=2*Math.PI*t(),e=Math.sqrt(1-n*n);return[e*Math.cos(o),e*Math.sin(o),n]}function j(t,n){let o=k(n),e=o[0]*t[0]+o[1]*t[1]+o[2]*t[2],r=[o[0]-e*t[0],o[1]-e*t[1],o[2]-e*t[2]],s=Math.hypot(...r)||1;return[r[0]/s,r[1]/s,r[2]/s]}function H(t){let n=C(t.seed||1),o=[];for(let r=0;r<t.stars;r++){let s=k(n),a=t.rMin+(t.rMax-t.rMin)*Math.pow(n(),.6),c=t.vSpread*Math.sqrt(-2*Math.log(1-n()*.999))*.7,u=j(s,n),f=t.vSpread*.3*(2*n()-1),i=Math.atan(Math.hypot(c,f)),h=c*u[0]+f*s[0],M=c*u[1]+f*s[1],x=c*u[2]+f*s[2],l=Math.hypot(h,M,x)||1,b=[Math.cos(i),Math.sin(i)*h/l,Math.sin(i)*M/l,Math.sin(i)*x/l],y=.4+1.6*Math.pow(n(),3);o.push({kind:"star",id:r,X0:[0,s[0]*a,s[1]*a,s[2]*a],U:b,lum:y,vTrue:Math.tan(i),vt:c,r:a})}let e=k(n);for(let r=0;r<(t.bodies||0);r++){let s=t.parallel?e:k(n),a=j(s,n),c=2+6*n(),u=-(c/.6)*(1.2+2.5*n()),f=(n()-.5)*4,i=[u,a[0]*c+s[0]*f,a[1]*c+s[1]*f,a[2]*c+s[2]*f],h=t.exact?q:q-.002,M=[Math.cos(h),Math.sin(h)*s[0],Math.sin(h)*s[1],Math.sin(h)*s[2]];o.push({kind:"body",id:1e4+r,X0:i,U:M,lum:3,dist:c,t0:u,dir:s})}return o}function X(t,n,o=[0,0,1]){if(!n)return t;let e=w(n,o);return t.map(r=>({...r,X0:e(r.X0),U:e(r.U)}))}function G(t,n){let o=N(t),e=[];for(let r=0;r<n;r++){let s=(r+.5)/n,a=o.red+s*(o.violet-o.red),c=A(a),u=L(a,o);e.push({phi:a,v:c.v,nm:u,rgb:z(u),w:T(a)})}return{band:o,list:e}}function _(t,n,o,e,r){let[s,a,c]=t;if(n==="persp"){if(c<=1e-6)return null;let i=o/2/Math.tan(r/2);return[o/2+i*s/c,e/2-i*a/c]}let u=Math.atan2(s,c),f=Math.asin(Math.max(-1,Math.min(1,a)));return[o/2+u/Math.PI*(o/2),e/2-f/q*(e/2)]}function J(t,n,o={}){let e=[];for(let r of t){let s=[[],[]];for(let a=0;a<n.list.length;a++){let c=n.list[a],f=O(r.X0,r.U,c.v).map(i=>({e:i,sm:c,i:a}));if(f.length===2)s[0].push(f[0]),s[1].push(f[1]);else if(f.length===1){let i=f[0],h=M=>M.length?Math.abs(M[M.length-1].e.s-i.e.s):1/0;(h(s[0])<=h(s[1])?s[0]:s[1]).push(i)}}for(let a of s)a.length&&e.push({src:r,pts:a});if(o.limit&&e.length>o.limit)break}return e}var K=30;function Q(t,n,o,e,r,s=1,a=null){let c=a||new Float32Array(n*o*3);c.fill(0);let u=(f,i,h,M,x)=>{let l=Math.floor(f),b=Math.floor(i),y=f-l,d=i-b,m=(p,P,I)=>{if(p<0||P<0||p>=n||P>=o||I<=0)return;let g=(P*n+p)*3;c[g]+=h*I,c[g+1]+=M*I,c[g+2]+=x*I};m(l,b,(1-y)*(1-d)),m(l+1,b,y*(1-d)),m(l,b+1,(1-y)*d),m(l+1,b+1,y*d)};for(let f of t){let i=null;for(let h of f.pts){let M=_(h.e.dir,e,n,o,r),x=s*f.src.lum*h.sm.w*Math.min(K,h.e.j)/(h.e.r*h.e.r),l=[h.sm.rgb[0]*x,h.sm.rgb[1]*x,h.sm.rgb[2]*x];if(!M){i=null;continue}if(i&&Math.abs(i.P[0]-M[0])<n/3&&Math.abs(i.P[1]-M[1])<o/3){let b=M[0]-i.P[0],y=M[1]-i.P[1],d=Math.max(1,Math.ceil(Math.hypot(b,y)));for(let m=0;m<d;m++){let p=(m+.5)/d;u(i.P[0]+b*p,i.P[1]+y*p,(i.col[0]*(1-p)+l[0]*p)/d,(i.col[1]*(1-p)+l[1]*p)/d,(i.col[2]*(1-p)+l[2]*p)/d)}}else u(M[0],M[1],l[0],l[1],l[2]);i={P:M,col:l}}}return c}function $(t,n={}){let o=[t.n,t.vs,t.hb,t.par,t.seed].join("|");n.key!==o&&(n.sources=H({stars:t.n,rMin:3,rMax:60,vSpread:t.vs,bodies:t.hb,parallel:t.par,seed:t.seed}),n.key=o);let e=G(t.halfWidth,t.fast?20:48),r=X(n.sources,t.a,[0,0,1]),s=J(r,e),a=Q(s,t.w,t.h,t.pj,t.fov,40),c=[],u=[],f=new Map;for(let h of s){f.set(h.src.id,(f.get(h.src.id)||0)+1);let M=h.pts.length;for(let x=0;x<M;x++){if(x%5&&x!==M-1)continue;let l=_(h.pts[x].e.dir,t.pj,t.w,t.h,t.fov);l&&(c.push(l[0],l[1]),u.push(h.src.id))}}let i=0;for(let h of f.values())h>1&&i++;return{img:a,pickXY:new Float32Array(c),pickId:new Int32Array(u),stats:{sources:n.sources.length,threads:s.length,doubles:i,vRed:e.list[0].v,vViolet:e.list[e.list.length-1].v}}}var Y={};self.onmessage=t=>{let{seq:n,p:o}=t.data,e=$(o,Y);self.postMessage({seq:n,...e},[e.img.buffer,e.pickXY.buffer,e.pickId.buffer])};})();\n' : "";
+        if (!src || typeof Worker === "undefined") {
+          workerFailed = true;
+          return null;
+        }
+        worker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+        worker.onmessage = (e) => {
+          busy = false;
+          if (e.data.seq >= seq - 0) accept(e.data);
+          if (pending) {
+            const p = pending;
+            pending = null;
+            send(p);
+          }
+        };
+        worker.onerror = () => {
+          workerFailed = true;
+          worker = null;
+          busy = false;
+          request();
+        };
+      } catch (e) {
+        workerFailed = true;
+        worker = null;
       }
+      return worker;
+    }
+    function params() {
+      view = geometry();
+      return {
+        n: st.n,
+        vs: st.vs,
+        hb: st.hb,
+        par: st.par,
+        seed: st.seed,
+        a: st.a * DEG,
+        halfWidth: st.w * DEG,
+        fast,
+        w: view.w,
+        h: view.h,
+        pj: st.pj,
+        fov: st.fov * DEG
+      };
+    }
+    function send(p) {
+      const w = getWorker();
+      if (!w) {
+        accept({ seq: ++seq, ...renderSky(p, localCache) });
+        return;
+      }
+      if (busy) {
+        pending = p;
+        return;
+      }
+      busy = true;
+      w.postMessage({ seq: ++seq, p });
+    }
+    function request() {
+      send(params());
+    }
+    function accept(r) {
+      frame = { ...r, w: view.w, h: view.h, pj: st.pj, fov: st.fov };
+      paint();
+      passport();
+    }
+    const redraw = rafThrottle(() => {
+      request();
     });
     const quick = () => {
       fast = true;
       redraw();
+      clearTimeout(fineTimer);
+      fineTimer = setTimeout(() => {
+        fast = false;
+        request();
+      }, 220);
     };
     const PRESETS = {
       calm: ["Спокойное небо", { n: 1500, vs: 0.15, hb: 0, a: 0 }],
@@ -2559,6 +2917,7 @@
     for (const [id, [title, p]] of Object.entries(PRESETS)) presetBox.append(h("button", { "data-p": id, onclick: () => {
       Object.assign(st, p);
       st.pr = id;
+      riddle = null;
       syncUi();
       redraw();
       ctx2.onState();
@@ -2566,12 +2925,14 @@
     const nSl = slider({ label: "Звёзд", min: 100, max: 4e3, step: 50, value: st.n, show: (v) => String(v), onInput: (v) => {
       st.n = v;
       st.pr = "";
+      riddle = null;
       quick();
       ctx2.onState();
     } });
     const vsSl = slider({ label: "Разброс поперечных скоростей", min: 0, max: 1.5, step: 0.01, value: st.vs, show: (v) => fmt(v, 2), onInput: (v) => {
       st.vs = v;
       st.pr = "";
+      riddle = null;
       quick();
       ctx2.onState();
     } });
@@ -2589,6 +2950,7 @@
     const aSl = slider({ label: "Наблюдатель: угол мировой линии (вперёд — центр кадра)", min: 0, max: 89.9, step: 0.1, value: st.a, show: (v) => fmt(v, 1) + "° · v = " + fmt(Math.tan(v * DEG), 2), onInput: (v) => {
       st.a = v;
       st.pr = "";
+      if (v) riddle = null;
       quick();
       ctx2.onState();
     } });
@@ -2602,16 +2964,24 @@
       paint();
       ctx2.onState();
     } });
+    const fovSl = slider({ label: "Поле зрения", min: 30, max: 160, step: 1, value: st.fov, show: (v) => fmt(v, 0) + "°", onInput: (v) => {
+      st.fov = v;
+      quick();
+      ctx2.onState();
+    } });
     const pjSeg = seg([["eq", "всё небо"], ["persp", "вперёд"]], st.pj, (v) => {
       st.pj = v;
+      fovSl.hidden = v !== "persp";
       redraw();
       ctx2.onState();
     });
     const seedBtn = h("button", { class: "btn small", onclick: () => {
       st.seed = (st.seed * 7919 + 13) % 1e5;
+      riddle = null;
       redraw();
       ctx2.onState();
     } }, "⟳ другое небо");
+    const riddleBtn = h("button", { class: "btn", onclick: () => newRiddle() }, "? Загадка: скорость и расстояние");
     L.left.append(
       h("h2", null, "Небо"),
       h("p", { class: "lede" }, "Красный свет медленнее фиолетового и приходит от более раннего положения звезды. Движущаяся вбок звезда растягивается в спектр — цветовой след; его угол измеряет её скорость."),
@@ -2623,9 +2993,12 @@
       aSl,
       wSl,
       exSl,
-      h("div", { class: "row" }, pjSeg, seedBtn)
+      h("div", { class: "row" }, pjSeg, seedBtn),
+      fovSl,
+      h("h3", null, "Загадка"),
+      riddleBtn
     );
-    L.note.textContent = "Щёлкните по звезде или полосе — справа её паспорт. Положения и цвета вычислены; яркости — модель (спектр × 1/r²).";
+    L.note.textContent = "Щёлкните по звезде или полосе — справа её паспорт. Положения и цвета вычислены; яркости — модель (спектр × якобиан / r²).";
     function syncUi() {
       nSl.set(st.n);
       vsSl.set(st.vs);
@@ -2635,6 +3008,8 @@
       wSl.set(st.w);
       exSl.set(st.ex);
       pjSeg.set(st.pj);
+      fovSl.set(st.fov);
+      fovSl.hidden = st.pj !== "persp";
       for (const b of presetBox.children) b.classList.toggle("on", b.dataset.p === st.pr);
     }
     function geometry() {
@@ -2647,31 +3022,35 @@
       }
       return { W, H, w: Math.round(w), h: Math.round(hgt), ox: Math.round((W - w) / 2), oy: Math.round((H - hgt) / 2) };
     }
-    function compute() {
+    function sourcesHere() {
       const key = [st.n, st.vs, st.hb, st.par, st.seed].join("|");
-      if (key !== srcKey) {
-        sources = makeSky({ stars: st.n, rMin: 3, rMax: 60, vSpread: st.vs, bodies: st.hb, parallel: st.par, seed: st.seed });
-        srcKey = key;
+      if (key !== localKey) {
+        localSources = makeSky({ stars: st.n, rMin: 3, rMax: 60, vSpread: st.vs, bodies: st.hb, parallel: st.par, seed: st.seed });
+        localKey = key;
       }
-      smp = samples(st.w * DEG, fast ? 20 : 48);
-      const boosted = boostSources(sources, st.a * DEG, [0, 0, 1]);
-      threads = traceSky(boosted, smp);
-      view = geometry();
+      return localSources;
+    }
+    function threadsOf(src, shiftT = 0, nSamples = 48) {
+      let s = boostSources([src], st.a * DEG, [0, 0, 1])[0];
+      if (shiftT) s = { ...s, X0: [s.X0[0] - shiftT, s.X0[1], s.X0[2], s.X0[3]] };
+      return traceSky([s], samples(st.w * DEG, nSamples));
     }
     function paint() {
-      if (!view) return;
-      const { W, H, w, h: hh, ox, oy } = view;
+      if (!frame || !view) return;
+      const { W, H, ox, oy } = view, w = frame.w, hh = frame.h;
       if (canvas.width !== W || canvas.height !== H) {
         canvas.width = W;
         canvas.height = H;
       }
-      const g2 = canvas.getContext("2d"), T = themeColors();
+      const g2 = canvas.getContext("2d");
+      drawSky(g2, W, H, ox, oy, w, hh);
+    }
+    function drawSky(g2, W, H, ox, oy, w, hh) {
+      const T = themeColors();
       g2.fillStyle = T.bg;
       g2.fillRect(0, 0, W, H);
-      if (!buf || buf.length !== w * hh * 3) buf = new Float32Array(w * hh * 3);
-      rasterize(threads, w, hh, st.pj, st.fov * DEG, 40 * Math.pow(10, st.ex), buf);
       if (!img || img.width !== w || img.height !== hh) img = new ImageData(w, hh);
-      tonemap(buf, img.data, 1);
+      tonemap(frame.img, img.data, Math.pow(10, st.ex));
       if (T.draft) {
         const d = img.data;
         for (let i = 0; i < d.length; i += 4) {
@@ -2686,7 +3065,14 @@
           for (let c = 0; c < 3; c++) d[i + c] = [251, 249, 242][c] * (1 - k) + d[i + c] / m * 0.8 * k;
         }
       }
-      g2.putImageData(img, ox, oy);
+      if (g2.putImageData && !g2.out) g2.putImageData(img, ox, oy);
+      else {
+        const tmp = document.createElement("canvas");
+        tmp.width = w;
+        tmp.height = hh;
+        tmp.getContext("2d").putImageData(img, 0, 0);
+        g2.drawImage(tmp, ox, oy, w, hh);
+      }
       g2.strokeStyle = T.grid;
       g2.lineWidth = 1;
       g2.globalAlpha = 0.35;
@@ -2710,38 +3096,129 @@
         g2.fillText("назад", ox + 4, oy + hh / 2 - 4);
       }
       g2.globalAlpha = 1;
-      if (picked) {
-        g2.strokeStyle = T.accent;
-        g2.lineWidth = 1.5;
-        for (const th of threads) if (th.src === picked.src || th.src.id === picked.src.id) for (const p of [th.pts[0], th.pts[th.pts.length - 1]]) {
-          const P = project(p.e.dir, st.pj, w, hh, st.fov * DEG);
-          if (!P) continue;
+      const ring = (src, col, shift = 0) => {
+        for (const th of threadsOf(src, shift)) {
+          const pts = th.pts.map((p) => project(p.e.dir, st.pj, w, hh, st.fov * DEG)).filter(Boolean);
+          if (!pts.length) continue;
+          let cx = 0, cy = 0;
+          for (const P of pts) {
+            cx += P[0];
+            cy += P[1];
+          }
+          cx /= pts.length;
+          cy /= pts.length;
+          let rad = 9;
+          for (const P of pts) rad = Math.max(rad, Math.hypot(P[0] - cx, P[1] - cy) + 6);
+          g2.strokeStyle = col;
+          g2.lineWidth = 1.5;
           g2.beginPath();
-          g2.arc(ox + P[0], oy + P[1], 9, 0, 2 * Math.PI);
+          g2.arc(ox + cx, oy + cy, Math.min(rad, 60), 0, 2 * Math.PI);
+          g2.stroke();
+        }
+      };
+      if (picked) ring(picked, T.accent);
+      if (riddle) {
+        ring(riddle.src, T.accent);
+        for (const th of threadsOf(riddle.src, RIDDLE_DT)) {
+          g2.strokeStyle = T.ok;
+          g2.lineWidth = 2;
+          g2.beginPath();
+          th.pts.forEach((p, i) => {
+            const P = project(p.e.dir, st.pj, w, hh, st.fov * DEG);
+            if (!P) return;
+            if (i) g2.lineTo(ox + P[0], oy + P[1]);
+            else g2.moveTo(ox + P[0], oy + P[1]);
+          });
           g2.stroke();
         }
       }
     }
     canvas.addEventListener("pointerdown", (e) => {
-      if (!view) return;
+      if (!frame || !view) return;
       const r = canvas.getBoundingClientRect();
       const px = e.clientX - r.left - view.ox, py = e.clientY - r.top - view.oy;
-      let best = null, bd = 12;
-      for (const th of threads) for (const p of th.pts) {
-        const P = project(p.e.dir, st.pj, view.w, view.h, st.fov * DEG);
-        if (!P) continue;
-        const d = Math.hypot(P[0] - px, P[1] - py);
+      let best = -1, bd = 12;
+      const xy = frame.pickXY;
+      for (let i = 0; i < frame.pickId.length; i++) {
+        const d = Math.hypot(xy[2 * i] - px, xy[2 * i + 1] - py);
         if (d < bd) {
           bd = d;
-          best = th;
+          best = frame.pickId[i];
         }
       }
-      picked = best;
+      picked = best >= 0 ? sourcesHere().find((s) => s.id === best) || null : null;
       paint();
       passport();
     });
+    function trailStats(src, shift = 0) {
+      const th = threadsOf(src, shift)[0];
+      if (!th || th.pts.length < 2) return null;
+      const a = th.pts[0], b = th.pts[th.pts.length - 1];
+      const ang = Math.acos(Math.max(-1, Math.min(1, a.e.dir[0] * b.e.dir[0] + a.e.dir[1] * b.e.dir[1] + a.e.dir[2] * b.e.dir[2])));
+      const mid = th.pts[Math.floor(th.pts.length / 2)].e.dir;
+      return { ang, mid, vr: a.sm.v, vv: b.sm.v };
+    }
+    function newRiddle() {
+      if (st.a) {
+        st.a = 0;
+        aSl.set(0);
+      }
+      const R = rng((Date.now() & 65535) + st.seed);
+      const cands = sourcesHere().filter((s) => s.kind === "star" && s.r < 30 && s.vt > 0.05 && s.vt < 0.6);
+      if (!cands.length) {
+        toast("На этом небе нет подходящей звезды — возьмите другое небо");
+        return;
+      }
+      const src = cands[Math.floor(R() * cands.length)];
+      const now = trailStats(src), later = trailStats(src, RIDDLE_DT);
+      if (!now || !later) {
+        newRiddle();
+        return;
+      }
+      const shift = Math.acos(Math.max(-1, Math.min(1, now.mid[0] * later.mid[0] + now.mid[1] * later.mid[1] + now.mid[2] * later.mid[2])));
+      riddle = { src, now, shift, answered: null };
+      picked = null;
+      paint();
+      passport();
+      request();
+    }
+    function riddlePanel() {
+      const r = riddle, vEst = transverseSpeedFromTrail(r.now.ang, r.now.vr, r.now.vv);
+      const inV = h("input", { type: "text", placeholder: "v⊥", style: { width: "90px" } }), inR = h("input", { type: "text", placeholder: "r", style: { width: "90px" } });
+      const verdict = h("p", { class: "explain" }), how = h(
+        "div",
+        { class: "explain", hidden: true },
+        h("p", null, `v⊥ = α/(1/v_кр − 1/v_фиол) = ${fmt(r.now.ang, 5)}/(${fmt(1 / r.now.vr, 3)} − ${fmt(1 / r.now.vv, 3)}) = ${fmt(vEst, 3)}.`),
+        h("p", null, `За ${RIDDLE_DT} лет звезда сместилась на угол δ ≈ v⊥·Δt/r, откуда r ≈ v⊥·Δt/δ = ${fmt(vEst, 3)}·${RIDDLE_DT}/${fmt(r.shift, 4)} = ${fmt(vEst * RIDDLE_DT / r.shift, 2)}.`),
+        h("p", null, `Истинные значения: v⊥ = ${fmt(r.src.vt, 3)}, r = ${fmt(r.src.r, 2)} (малые расхождения — от лучевой скорости звезды и малых углов).`)
+      );
+      const num = (inp) => parseFloat(inp.value.replace(",", "."));
+      const check2 = () => {
+        const v = num(inV), rr = num(inR);
+        const okV = Math.abs(v - r.src.vt) <= 0.06 * r.src.vt, okR = Math.abs(rr - r.src.r) <= 0.1 * r.src.r;
+        verdict.textContent = (okV ? "Скорость верна. " : "Скорость неверна. ") + (isFinite(rr) ? okR ? "Расстояние верно." : "Расстояние неверно." : "");
+        verdict.style.color = okV && (!isFinite(rr) || okR) ? "var(--ok)" : "var(--warn)";
+      };
+      return [
+        h("h3", null, "Загадка"),
+        h("p", { class: "explain" }, "Обведённая звезда оставила цветовой след; зелёная линия — тот же след через " + RIDDLE_DT + " лет. Найдите её поперечную скорость и расстояние."),
+        facts([
+          ["длина следа α", fmt(r.now.ang / DEG, 3) + "°"],
+          ["красный край", "v = " + fmt(r.now.vr, 3)],
+          ["фиолетовый край", "v = " + fmt(r.now.vv, 3)],
+          ["смещение за " + RIDDLE_DT + " лет δ", fmt(r.shift / DEG, 3) + "°"]
+        ]),
+        h("div", { class: "row" }, inV, inR, h("button", { class: "btn small", onclick: check2 }, "проверить")),
+        verdict,
+        h("button", { class: "btn small", onclick: () => {
+          how.hidden = !how.hidden;
+        } }, "решение"),
+        how,
+        h("p", { class: "model" }, "Допуск: 6 % для скорости, 10 % для расстояния.")
+      ];
+    }
     function srcPassport(src) {
-      const th = threads.filter((t) => t.src.id === src.id);
+      const th = threadsOf(src);
       const imgs = th.length;
       const kids = [h("h3", null, src.kind === "body" ? "Ортогональное тело (Hurtler)" : "Звезда №" + (src.id + 1))];
       const rows = [["изображений", String(imgs)]];
@@ -2750,8 +3227,7 @@
         if (th[0] && th[0].pts.length > 1 && st.a === 0) {
           const p0 = th[0].pts[0], p1 = th[0].pts[th[0].pts.length - 1];
           const ang = Math.acos(Math.max(-1, Math.min(1, p0.e.dir[0] * p1.e.dir[0] + p0.e.dir[1] * p1.e.dir[1] + p0.e.dir[2] * p1.e.dir[2])));
-          const est = transverseSpeedFromTrail(ang, p0.sm.v, p1.sm.v);
-          rows.push(["длина следа", fmt(ang / DEG, 3) + "°"], ["скорость по следу", fmt(est, 3)]);
+          rows.push(["длина следа", fmt(ang / DEG, 3) + "°"], ["скорость по следу", fmt(transverseSpeedFromTrail(ang, p0.sm.v, p1.sm.v), 3)]);
         }
       } else {
         rows.push(
@@ -2773,16 +3249,16 @@
           ` при t = ${fmt(b.e.t, 2)}`
         ));
       }
-      kids.push(miniDiagram(src));
+      kids.push(miniDiagram(src, th));
       if (src.kind === "body") kids.push(h("p", { class: "explain" }, "Его мировая линия перпендикулярна нашей оси времени: вся его история уместилась в одно наше мгновение t₀. До нас доходят только цвета, достаточно быстрые, чтобы покрыть расстояние за |t₀|; медленные застревают — отсюда тёмная середина. Справа и слева от неё изображения зеркальны."));
       else if (st.a === 0) kids.push(h("p", { class: "explain" }, "Угол между красным и фиолетовым концами α ≈ v⊥·(1/v_кр − 1/v_фиол) — от расстояния не зависит. Так в ортогональном мире меряют скорости звёзд, не зная расстояний."));
       return kids;
     }
-    function miniDiagram(src) {
+    function miniDiagram(src0, th) {
+      const src = boostSources([src0], st.a * DEG, [0, 0, 1])[0];
       const c = h("canvas", { width: 600, height: 360, style: { width: "100%", height: "180px", border: "1px solid var(--line)", borderRadius: "8px", background: "var(--board)" } });
       const g2 = c.getContext("2d"), T = themeColors();
       const U = src.U, sp = Math.hypot(U[1], U[2], U[3]) || 1, n = [U[1] / sp, U[2] / sp, U[3] / sp];
-      const th = threads.filter((t) => t.src.id === src.id);
       const evs = th.flatMap((t) => t.pts);
       let t0 = -1, t1 = 1, u0 = -1, u1 = 1;
       const pr = (X2) => [X2[0], X2[1] * n[0] + X2[2] * n[1] + X2[3] * n[2]];
@@ -2840,31 +3316,27 @@
       return h("div", null, c, h("div", { class: "lede" }, "Мировая линия источника в проекции на плоскость (t, направление его движения): цветные точки — события испускания, лучи к наблюдателю."));
     }
     function passport() {
-      const bodies = threads.filter((t) => t.src.kind === "body");
-      const doubles = /* @__PURE__ */ new Set();
-      const seen = /* @__PURE__ */ new Map();
-      for (const t of threads) {
-        seen.set(t.src.id, (seen.get(t.src.id) || 0) + 1);
-        if (seen.get(t.src.id) > 1) doubles.add(t.src.id);
-      }
+      const S2 = frame ? frame.stats : { sources: 0, threads: 0, doubles: 0, vRed: 0, vViolet: 0 };
       const kids = [
         h("h2", null, "Паспорт неба"),
         facts([
-          ["источников", String(sources ? sources.length : 0)],
-          ["нитей-изображений", String(threads.length)],
-          ["источников с двумя изображениями", String(doubles.size)],
+          ["источников", String(S2.sources)],
+          ["нитей-изображений", String(S2.threads)],
+          ["источников с двумя изображениями", String(S2.doubles)],
           ["скорость наблюдателя", fmt(Math.tan(st.a * DEG), 3), "ortho"],
-          ["красный край", "v = " + fmt(smp ? smp.list[0].v : 0, 3)],
-          ["фиолетовый край", "v = " + fmt(smp ? smp.list[smp.list.length - 1].v : 0, 3)]
+          ["красный край", "v = " + fmt(S2.vRed, 3)],
+          ["фиолетовый край", "v = " + fmt(S2.vViolet, 3)],
+          ["счёт", workerFailed ? "на странице" : "в рабочем потоке"]
         ])
       ];
-      if (picked) kids.push(...srcPassport(picked.src));
+      if (riddle) kids.push(...riddlePanel());
+      else if (picked) kids.push(...srcPassport(picked));
       else kids.push(h(
         "div",
         { class: "explain" },
         h("p", null, st.a > 0 ? "Наблюдатель летит вперёд (к центру кадра). Переход в его отсчёт — поворот всей сцены в четырёхмерном евклидовом пространстве: аберрация и доплер получаются сами, без отдельных формул. При большой скорости источники позади начинают давать второе изображение, а цвета перестраиваются." : "Каждая звезда — не точка, а короткий спектр: красный конец там, где звезда была давно, фиолетовый — где недавно."),
-        bodies.length ? h("p", null, "Яркие зеркальные полосы — ортогональные тела. У Игана это Hurtlers: камни, летящие относительно нас с бесконечной скоростью.") : null,
-        h("p", { class: "model" }, "Модель: спектр излучения sin²2φ, яркость ∝ 1/r². Положения, цвета и число изображений — расчёт.")
+        st.hb ? h("p", null, "Яркие зеркальные полосы — ортогональные тела. У Игана это Hurtlers: камни, летящие относительно нас с бесконечной скоростью.") : null,
+        h("p", { class: "model" }, "Модель яркости: спектр излучения sin²2φ × якобиан ds/dT (сколько собственного времени источника приходит в единицу нашего: приближающиеся ярче, на слиянии изображений — каустика) / r². Положения, цвета и число изображений — расчёт.")
       ));
       L.right.replaceChildren(...kids);
     }
@@ -2885,9 +3357,17 @@
         st = merge(DEF6, s);
         if (!["eq", "persp"].includes(st.pj)) st.pj = "eq";
         picked = null;
+        riddle = null;
         syncUi();
       },
-      exportCanvas: () => canvas
+      exportCanvas: () => canvas,
+      exportSvg(SvgContext2) {
+        if (!frame || !view) return null;
+        const s = new SvgContext2(view.W, view.H);
+        drawSky(s, view.W, view.H, view.ox, view.oy, frame.w, frame.h);
+        return s.toString();
+      },
+      _debug: { riddle: () => riddle, newRiddle }
     };
   }
 
@@ -2984,6 +3464,8 @@
       draw();
       passport();
     });
+    let svgOver = null;
+    let sceneRaf = 0;
     const subSeg = seg([["emit", "испускание"], ["decay", "распад"], ["bound", "пара и фотон"], ["scatter", "рассеяние"], ["well", "яма"]], st.sub, (v) => {
       st.sub = v;
       const k = { emit: 0, decay: 0, bound: 1, scatter: 0 }[v];
@@ -3045,7 +3527,7 @@
         canvas.width = Math.round(W * dpr);
         canvas.height = Math.round(H * dpr);
       }
-      const g2 = canvas.getContext("2d");
+      const g2 = svgOver || canvas.getContext("2d");
       g2.setTransform(dpr, 0, 0, dpr, 0, 0);
       return { g: g2, W, H };
     }
@@ -3117,10 +3599,12 @@
         cur = b;
       }
     }
+    const STRIP = 110;
     function draw() {
-      const { g: g2, W, H } = fit(), T = themeColors();
+      const { g: g2, W, H: Hfull } = fit(), T = themeColors();
+      const H = st.sub === "well" ? Hfull : Hfull - STRIP;
       g2.fillStyle = T.bg;
-      g2.fillRect(0, 0, W, H);
+      g2.fillRect(0, 0, W, Hfull);
       const b = band(10 * DEG);
       const photonCol = (phi) => isVisible(phi, b) ? cssOfNm(nmOfPhi(phi, b)) : T.ink;
       if (st.sub === "emit") {
@@ -3156,6 +3640,80 @@
         g2.stroke();
       } else if (st.sub === "scatter") drawScatter(g2, W, H, T, photonCol);
       else drawWell(g2, W, H, T);
+      if (st.sub !== "well") drawScene(g2, 0, H, W, Hfull - H, T, photonCol);
+    }
+    const vel = (P) => P.length === 2 ? [P[0] / P[1], 0] : [P[1] / P[0], P[2] / P[0]];
+    function sceneObjects(photonCol, T) {
+      const b = { before: [], after: [], note: "" };
+      const body = (P, m, col, label) => ({ v: vel(P), m, col, label });
+      if (st.sub === "emit") {
+        const e = emission(1, st.M, st.m, st.mu);
+        b.before.push({ v: [0, 0], m: st.M, col: T.ortho, label: "M" });
+        if (e.possible) b.after.push(body(e.P1, st.m, T.ortho, "излучатель"), { ...body(e.P2, st.mu, photonCol(e.phiGamma), "фотон"), photon: true });
+        else b.note = "испускания нет";
+      } else if (st.sub === "decay") {
+        const d = decay(1, st.M, st.m1, st.m2);
+        b.before.push({ v: [0, 0], m: st.M, col: T.ortho, label: "M" });
+        if (d.possible) b.after.push(body(d.P1, st.m1, T.ortho, "m₁"), body(d.P2, st.m2, T.accent, "m₂"));
+        else b.note = "у них не распадается";
+      } else if (st.sub === "bound") {
+        const t = decayWithPhoton(st.M, st.m1, st.m2, st.mu, st.pg * DEG);
+        b.before.push({ v: [0, 0], m: st.M, col: T.ortho, label: "пара" });
+        if (t.possible) b.after.push(body(t.P1, st.m1, T.ortho, "m₁"), body(t.P2, st.m2, T.accent, "m₂"), { ...body(t.Pg, st.mu, photonCol(st.pg * DEG), "фотон"), photon: true });
+        else b.note = "пара держится";
+      } else if (st.sub === "scatter") {
+        const sols = scatter(st.mu, st.sm, st.ph * DEG, st.chi * DEG);
+        b.before.push({ v: [Math.tan(st.ph * DEG), 0], m: st.mu, col: photonCol(st.ph * DEG), label: "фотон", photon: true }, { v: [0, 0], m: st.sm, col: T.ortho, label: "частица" });
+        if (sols.length) {
+          const so = sols[0];
+          b.after.push({ ...body(so.Pg, st.mu, photonCol(so.phi), "фотон"), photon: true }, body(so.Pm, st.sm, T.ortho, "частица"));
+        } else {
+          b.after.push(...b.before);
+          b.note = "такого отклонения нет — фотон летит мимо";
+        }
+      }
+      return b;
+    }
+    let phaseT = 0;
+    function drawScene(g2, x, y, w, hh, T, photonCol) {
+      const sc = sceneObjects(photonCol, T);
+      g2.strokeStyle = T.line;
+      g2.lineWidth = 1;
+      g2.beginPath();
+      g2.moveTo(x + 8, y + 4);
+      g2.lineTo(x + w - 8, y + 4);
+      g2.stroke();
+      g2.fillStyle = T.dim;
+      g2.font = "13px Spectral SC, Spectral, serif";
+      g2.fillText("В пространстве: до и после", x + 10, y + 22);
+      const u = phaseT % 4 / 2 - 1;
+      const all = sc.before.concat(sc.after);
+      let vmax = 1;
+      for (const o of all) vmax = Math.max(vmax, Math.hypot(o.v[0], o.v[1]));
+      const k = w * 0.42 / vmax, cx = x + w / 2, cy = y + hh / 2 + 8;
+      const list = u < 0 ? sc.before : sc.after;
+      for (const o of list) {
+        const px = cx + o.v[0] * u * k, py = cy - o.v[1] * u * k * 0.6;
+        const r = o.photon ? 4 : 4 + 6 * Math.sqrt(o.m);
+        if (o.photon) {
+          g2.globalAlpha = 0.35;
+          g2.fillStyle = o.col;
+          g2.beginPath();
+          g2.arc(px, py, r * 2.6, 0, 2 * Math.PI);
+          g2.fill();
+          g2.globalAlpha = 1;
+        }
+        g2.fillStyle = o.col;
+        g2.beginPath();
+        g2.arc(px, py, r, 0, 2 * Math.PI);
+        g2.fill();
+        g2.fillStyle = T.dim;
+        g2.font = "12px Spectral, serif";
+        g2.fillText(o.label, px + r + 3, py - r);
+      }
+      g2.fillStyle = T.dim;
+      g2.font = "12px Spectral, serif";
+      g2.fillText(u < 0 ? "до" : "после" + (sc.note ? ": " + sc.note : ""), x + w - 220, y + 22);
     }
     function msg(g2, x, y, w, hh, T, text) {
       g2.fillStyle = T.warn;
@@ -3353,6 +3911,16 @@
         sync();
         draw();
         passport();
+        cancelAnimationFrame(sceneRaf);
+        const loop = (now) => {
+          phaseT = now / 1e3;
+          if (st.sub !== "well") draw();
+          sceneRaf = requestAnimationFrame(loop);
+        };
+        sceneRaf = requestAnimationFrame(loop);
+      },
+      deactivate() {
+        cancelAnimationFrame(sceneRaf);
       },
       redraw() {
         if (!L.el.hidden) {
@@ -3365,7 +3933,18 @@
         st = merge(DEF7, s);
         if (!USE[st.sub]) st.sub = "emit";
       },
-      exportCanvas: () => canvas
+      exportCanvas: () => canvas,
+      exportSvg: () => {
+        const s = new SvgContext(canvas.width, canvas.height);
+        svgOver = s;
+        try {
+          draw();
+        } finally {
+          svgOver = null;
+        }
+        draw();
+        return s.toString();
+      }
     };
   }
 
@@ -3381,6 +3960,7 @@
       const vt = pick(0.05, 0.4), alpha = vt * (1 / vr - 1 / vv);
       list.push({
         id: "trail",
+        mode: "Небо",
         q: `Звезда оставила на небе цветовой след длиной ${fmt(alpha / DEG, 2)}°. Красный край полосы идёт со скоростью ${fmt(vr, 3)}, фиолетовый — ${fmt(vv, 3)}. Какова поперечная скорость звезды?`,
         ans: vt,
         tol: 0.02,
@@ -3392,6 +3972,7 @@
       const v1 = pick(0.3, 0.9), v2 = pick(0.3, 0.9), v = addVelocities(1, v1, v2);
       list.push({
         id: "add",
+        mode: "Линии",
         q: `Корабль А летит от дома со скоростью ${fmt(v1, 2)}. С него вперёд запускают зонд Б со скоростью ${fmt(v2, 2)} относительно А. С какой скоростью Б удаляется от дома? (Если бесконечно — введите 0; если обращён — отрицательное число.)`,
         ans: v === Infinity ? 0 : v,
         tol: 0.02,
@@ -3402,6 +3983,7 @@
       const v = pick(0.4, 2), T = Math.round(4 + 8 * R()), tau = T * Math.sqrt(1 + v * v);
       list.push({
         id: "twins",
+        mode: "Путь",
         q: `Близнец улетает со скоростью ${fmt(v, 2)} и тут же возвращается с той же скоростью; дома за это проходит ${T} лет. Сколько лет прошло на борту?`,
         ans: tau,
         tol: 0.02,
@@ -3412,6 +3994,7 @@
       const Lr = pick(1, 5), v = pick(0.3, 3), L2 = Lr * Math.sqrt(1 + v * v);
       list.push({
         id: "rod",
+        mode: "Линии",
         q: `Стержень собственной длины ${fmt(Lr, 2)} летит вдоль себя со скоростью ${fmt(v, 2)}. Какой длины он в нашем отсчёте?`,
         ans: L2,
         tol: 0.02,
@@ -3422,6 +4005,7 @@
       const d = pick(1, 4), t0 = -pick(3, 8), vmin = d / Math.abs(t0);
       list.push({
         id: "dark",
+        mode: "Небо",
         q: `Ортогональное тело пролетело в наше мгновение t₀ = ${fmt(t0, 2)} на ближайшем расстоянии ${fmt(d, 2)}. Свет со скоростью ниже какой не дойдёт до нас вовсе (тёмный центр полосы)?`,
         ans: vmin,
         tol: 0.02,
@@ -3432,6 +4016,7 @@
       const M = 1, m1 = pick(0.2, 0.8), m2 = pick(0.2, 0.8), ok = decay(1, M, m1, m2).possible;
       list.push({
         id: "decay",
+        mode: "Удары",
         q: `Покоящаяся частица массы 1 в ортогональном мире хочет распасться на частицы масс ${fmt(m1, 2)} и ${fmt(m2, 2)}. Возможно ли это?`,
         yesno: true,
         ans: ok,
@@ -3442,10 +4027,66 @@
       const mu = pick(0.2, 1.4), e = emission(1, 1, 1, mu);
       list.push({
         id: "emit",
+        mode: "Удары",
         q: `Покоящаяся частица массы 1 испускает фотон массы ${fmt(mu, 2)} и остаётся частицей массы 1. С какой скоростью она отлетит?`,
         ans: e.emitterSpeed,
         tol: 0.02,
         how: `E₁ = (M² + m² − μ²)/2M = 1 − μ²/2 = ${fmt(e.E1, 3)}, p = √(1 − E₁²) = ${fmt(e.p, 3)}, v = p/E = ${fmt(e.emitterSpeed, 3)}. Энергия упала — скорость выросла.`
+      });
+    }
+    {
+      const dt = pick(1, 6), dx = pick(1, 6), tau = Math.hypot(dt, dx);
+      list.push({
+        id: "sign",
+        mode: "Знак",
+        q: `Между двумя событиями на мировой линии тела прошло Δt = ${fmt(dt, 2)} года по нашим часам, тело сместилось на Δx = ${fmt(dx, 2)} св. г. Сколько лет прошло по часам тела в ортогональном мире?`,
+        ans: tau,
+        tol: 0.02,
+        how: `Собственное время — длина отрезка: √(Δt² + Δx²) = ${fmt(tau, 3)}. У нас было бы √(Δt² − Δx²)${dx < dt ? " = " + fmt(Math.sqrt(dt * dt - dx * dx), 3) : " — а здесь такой отрезок у нас вообще пространственноподобен"}.`
+      });
+    }
+    {
+      const lam = pick(1.15, 2.2), v = 1 / Math.sqrt(lam * lam - 1);
+      list.push({
+        id: "lambda",
+        mode: "Свет",
+        q: `Свет имеет длину волны λ = ${fmt(lam, 2)} (в единицах 1/ν_max). С какой скоростью он летит?`,
+        ans: v,
+        tol: 0.02,
+        how: `κ = 1/λ = ${fmt(1 / lam, 3)}, ν = √(1 − κ²) = ${fmt(Math.sqrt(1 - 1 / lam / lam), 3)}, v = κ/ν = 1/√(λ² − 1) = ${fmt(v, 3)}. Чем короче волна, тем быстрее свет.`
+      });
+    }
+    {
+      const ph = Math.round(pick(35, 55)), a = Math.round(pick(5, 25)), v = Math.tan((ph - a) * DEG);
+      list.push({
+        id: "doppler",
+        mode: "Свет",
+        q: `Луч с углом ${ph}° на окружности дисперсии летит по +x. Наблюдатель догоняет его, двигаясь по +x с углом мировой линии ${a}°. Какую скорость луча он измерит?`,
+        ans: v,
+        tol: 0.02,
+        how: `Смена отсчёта поворачивает волновой вектор: угол становится ${ph}° − ${a}° = ${ph - a}°, скорость tg ${ph - a}° = ${fmt(v, 3)}. Свет стал медленнее и краснее.`
+      });
+    }
+    {
+      const ph = Math.round(pick(36, 54)), T = Math.round(10 + 40 * R()), r = T * Math.tan(ph * DEG);
+      list.push({
+        id: "ring",
+        mode: "Волна",
+        q: `В бассейне вспыхнул импульс. Где будет кольцо цвета с углом ${ph}° через ${T} единиц времени (радиус)?`,
+        ans: r,
+        tol: 0.02,
+        how: `Кольцо каждого цвета расходится со своей скоростью tg φ: r = T·tg ${ph}° = ${fmt(r, 2)}.`
+      });
+    }
+    {
+      const kk = pick(1.1, 2.5), tauE = 1 / Math.sqrt(kk * kk - 1);
+      list.push({
+        id: "grow",
+        mode: "Волна",
+        q: `Отсечку сняли. Гармоника с волновым числом k = ${fmt(kk, 2)}·ωₘ растёт экспоненциально. За какое время (в единицах 1/ωₘ) она вырастает в e раз?`,
+        ans: tauE,
+        tol: 0.02,
+        how: `Показатель роста √(k² − ω²ₘ) = ωₘ·√(${fmt(kk, 2)}² − 1) = ${fmt(1 / tauE, 3)}·ωₘ; время e-кратного роста ${fmt(tauE, 3)}/ωₘ.`
       });
     }
     return list;
@@ -3479,7 +4120,7 @@
       const list = makeRiddles(seed);
       body.replaceChildren(
         h("h2", null, "Загадки"),
-        h("p", null, "Числа подставляются случайно; ответ проверяется тем же расчётом, что и в приборах (допуск 2 %). Единицы: скорость синего света — 1."),
+        h("p", null, "По одной-две задачи на каждый прибор. Числа подставляются случайно; ответ проверяется тем же расчётом, что и в приборах (допуск 2 %). Единицы: скорость синего света — 1."),
         h("div", { class: "row" }, h("button", { class: "btn", onclick: () => {
           seed = seed * 48271 % 2147483647;
           render();
@@ -3508,7 +4149,7 @@
             });
             ctl = h("div", { class: "row" }, inp, h("button", { class: "btn", onclick: go2 }, "проверить"));
           }
-          const card = h("div", { class: "riddle" }, h("div", { class: "q" }, h("b", null, i + 1 + ". "), r.q));
+          const card = h("div", { class: "riddle" }, h("div", { class: "q" }, h("b", null, i + 1 + ". "), r.mode ? h("span", { class: "tag" }, r.mode) : null, " ", r.q));
           if (r.trail) {
             const c = h("canvas");
             card.append(c);
@@ -3602,6 +4243,23 @@
     } catch (e) {
       prompt("Ссылка на опыт:", url);
     }
+  });
+  document.getElementById("svgBtn").addEventListener("click", () => {
+    let svg = current && current.exportSvg && current.exportSvg(SvgContext);
+    if (!svg && current && current.exportCanvas) {
+      const c = current.exportCanvas(), s = new SvgContext(c.width, c.height);
+      s.drawImage(c, 0, 0, c.width, c.height);
+      svg = s.toString();
+    }
+    if (!svg) {
+      toast("В этом режиме векторного снимка нет");
+      return;
+    }
+    const a = document.createElement("a");
+    a.download = "mundus-orthogonalis-" + current.id + ".svg";
+    a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2e3);
   });
   document.getElementById("pngBtn").addEventListener("click", () => {
     const c = current && current.exportCanvas && current.exportCanvas();
