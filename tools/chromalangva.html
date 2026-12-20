@@ -1661,12 +1661,37 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     }
     return out;
   }
+  var PAIR_ORDER = [["chex", "chex"], ["chex", "tri"], ["tri", "tri"], ["tri", "rect"]];
+  var PAIR_FIGURES = Array.from(
+    { length: 100 },
+    (_, n) => [...exactFigures(n).filter(({ family }) => family === "chex" || family === "tri"), rectOf(n)].filter(Boolean).map((figure) => ({ ...figure, value: n }))
+  );
+  function preferredPair(n) {
+    for (const [first, second] of PAIR_ORDER) {
+      let best = null;
+      for (let a = n - 1; a > 0; a--) {
+        if (first === second && a < n - a) break;
+        const left = PAIR_FIGURES[a].find(({ family }) => family === first);
+        const right = PAIR_FIGURES[n - a].find(
+          ({ family }) => family === second || second === "rect" && family === "oblong"
+        );
+        if (!left || !right) continue;
+        if (second === "rect") return left.value >= right.value ? [left, right] : [right, left];
+        if (first !== "tri" || second !== "tri") return [left, right];
+        best = [left, right];
+      }
+      if (best) return best;
+    }
+    return null;
+  }
   function decompose(n) {
     if (n < 0 || n > 99 || !Number.isInteger(n)) throw new Error("клетка числа — целое от 0 до 99: " + n);
     if (n === 0) return [];
     if (n === 1) return [{ family: "line", k: 1, value: 1 }];
     const ex = exactFigures(n);
     if (ex.length) return [{ ...ex[0], value: n }];
+    const pair = preferredPair(n);
+    if (pair) return pair;
     const rc = rectOf(n);
     if (rc) return [{ ...rc, value: n }];
     let best = null;
@@ -1698,6 +1723,8 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     }
     return out;
   }
+  var TRI_HEIGHT = Math.sqrt(3) / 2;
+  var isTrianglePair = (parts) => parts.length === 2 && parts.every(({ family }) => family === "tri") && parts[0].k === parts[1].k;
   function figurePoints(fig) {
     const { family, k } = fig;
     const pts = [];
@@ -1706,7 +1733,7 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
         for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) pts.push([j - (k - 1) / 2, i - (k - 1) / 2]);
         break;
       case "tri":
-        for (let r = 0; r < k; r++) for (let j = 0; j <= r; j++) pts.push([j - r / 2, (r - (k - 1) / 2) * 0.866]);
+        for (let r = 0; r < k; r++) for (let j = 0; j <= r; j++) pts.push([j - r / 2, (r - (k - 1) / 2) * TRI_HEIGHT]);
         break;
       case "csq":
         for (let x = -(k - 1); x <= k - 1; x++) for (let y = -(k - 1); y <= k - 1; y++) if (Math.abs(x) + Math.abs(y) <= k - 1) pts.push([x * 0.72, y * 0.72]);
@@ -1740,13 +1767,34 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     }
     return pts;
   }
+  function placeTrianglePair(parts, groups) {
+    const leftSide = parts[0].k - 1;
+    const rightSide = parts[1].k - 1;
+    const gap = 0.9;
+    const shiftX = (leftSide + rightSide) / 4 + gap * TRI_HEIGHT;
+    const shiftY = -gap / 2;
+    const middleX = leftSide / 4 + gap * TRI_HEIGHT / 2;
+    const middleY = -gap / 4;
+    const halfLength = Math.min(leftSide, rightSide) / 2 - 0.1;
+    return {
+      points: [
+        ...groups[0].map(([x, y]) => ({ x, y, group: 0 })),
+        ...groups[1].map(([x, y]) => ({ x: shiftX - x, y: shiftY - y, group: 1 }))
+      ],
+      divider: [-halfLength, halfLength].map((t) => ({
+        x: middleX + t / 2,
+        y: middleY + t * TRI_HEIGHT
+      }))
+    };
+  }
   function cellLayout(n) {
     const parts = decompose(n);
     if (!parts.length) return { parts, points: [], empty: true };
     const groups = parts.map(figurePoints);
+    const pair = isTrianglePair(parts) ? placeTrianglePair(parts, groups) : null;
     let x0 = 0;
-    const placed = [];
-    groups.forEach((g, gi) => {
+    const placed = pair ? pair.points : [];
+    if (!pair) groups.forEach((g, gi) => {
       const xs2 = g.map((p) => p[0]);
       const w = Math.max(...xs2) - Math.min(...xs2);
       const shift4 = x0 - Math.min(...xs2);
@@ -1757,10 +1805,12 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
     const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 1);
     const scale = 1.5 / span;
+    const normalize = ({ x, y }) => ({ x: (x - cx) * scale, y: (y - cy) * scale });
     return {
       parts,
       pitch: scale,
-      points: placed.map((p) => ({ x: (p.x - cx) * scale, y: (p.y - cy) * scale, group: p.group })),
+      points: placed.map((p) => ({ ...normalize(p), group: p.group })),
+      ...pair ? { divider: pair.divider.map(normalize) } : {},
       empty: false
     };
   }
@@ -1770,6 +1820,10 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
   function describeCell(n) {
     const parts = decompose(n);
     if (!parts.length) return "пустая клетка (ноль)";
+    if (isTrianglePair(parts)) {
+      const [up, down] = parts;
+      return `${pipWord(up.value)} треугольником вершиной вверх и ${pipWord(down.value)} треугольником вершиной вниз, между ними косая черта`;
+    }
     return parts.map((p) => p.family === "line" && p.k === 1 ? "одна пробоина" : `${pipWord(p.value)} ${figureShape[p.family]}${p.b ? ` ${p.k} × ${p.b}` : ""}`).join(" и ");
   }
 
@@ -3370,6 +3424,30 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
     }
   }
 
+  // src/render/canvas/numeral.js
+  function numeralCellMetrics(cell, r, minRadius = 1.3, maxRatio = 0.13, dotRatio = 0.34) {
+    const R = r * 0.92;
+    const far = Math.max(0.01, ...cell.points.map(({ x, y }) => Math.hypot(x, y)));
+    const pitch = cell.pitch || 1;
+    const scale = Math.min(R * 1.3, R * 0.84 / (far + pitch * 0.36));
+    const step = pitch * scale;
+    const radius = Math.max(minRadius, Math.min(r * maxRatio, step * dotRatio));
+    return { scale, step, radius: cell.divider ? Math.min(radius, step * dotRatio) : radius };
+  }
+  function drawNumeralDivider(ctx, divider, cx, { scale, step }, color) {
+    if (!divider) return;
+    const [a, b] = divider;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.min(1.2, step * 0.14);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx + a.x * scale, a.y * scale);
+    ctx.lineTo(cx + b.x * scale, b.y * scale);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // src/render/canvas/hand.js
   var HAND_INK = "#23232e";
   var HAND_PAPER = "#fbf8f0";
@@ -3740,8 +3818,9 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       pen(ctx, [[x, -R * 0.8], [x, R * 0.8]]);
     }
     cells.forEach((c, i) => {
-      const far = Math.max(0.01, ...c.points.map((p) => Math.hypot(p.x, p.y)));
-      const p0 = c.pitch || 1, k = Math.min(R * 1.3, R * 0.84 / (far + p0 * 0.36)), pr = Math.max(1.4, Math.min(r * 0.11, p0 * k * 0.3));
+      const metrics = numeralCellMetrics(c, r, 1.4, 0.11, 0.3);
+      const { scale: k, radius: pr } = metrics;
+      drawNumeralDivider(ctx, c.divider, cx(i), metrics, col);
       for (const p of c.points) dot(ctx, cx(i) + p.x * k, p.y * k, pr);
     });
     modMark(ctx, fd.mod, box.hw * 0.45, -box.hh - 7, col);
@@ -4606,14 +4685,15 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       ctx.stroke();
     }
     cells.forEach((c, i) => {
-      const far = Math.max(0.01, ...c.points.map((p) => Math.hypot(p.x, p.y)));
-      const p0 = c.pitch || 1, k = Math.min(R * 1.3, R * 0.84 / (far + p0 * 0.36)), pr = Math.max(1.3, Math.min(r * 0.13, p0 * k * 0.34));
+      const metrics = numeralCellMetrics(c, r);
+      const { scale: k, radius: pr } = metrics;
+      drawNumeralDivider(ctx, c.divider, cx(i), metrics, INK);
+      ctx.lineWidth = c.divider ? Math.min(0.8, metrics.step * 0.12) : 0.8;
       for (const p of c.points) {
         ctx.beginPath();
         ctx.arc(cx(i) + p.x * k, p.y * k, pr, 0, Math.PI * 2);
         ctx.fillStyle = PAPER;
         ctx.fill();
-        ctx.lineWidth = 0.8;
         ctx.stroke();
       }
     });
@@ -5226,20 +5306,19 @@ body.theme-engraving .v-ok { color: #2f6b3c; } body.theme-engraving .v-n { color
       ctx.lineTo(x, R * 0.8);
       ctx.stroke();
     }
-    ctx.save();
-    ctx.globalCompositeOperation = "destination-out";
     cells.forEach((c, i) => {
-      const far = Math.max(0.01, ...c.points.map((p) => Math.hypot(p.x, p.y)));
-      const pitch0 = c.pitch || 1;
-      const k = Math.min(R * 1.3, R * 0.84 / (far + pitch0 * 0.36));
-      const pr = Math.max(1.3, Math.min(r * 0.13, pitch0 * k * 0.34));
+      const metrics = numeralCellMetrics(c, r);
+      const { scale: k, radius: pr } = metrics;
+      drawNumeralDivider(ctx, c.divider, cx(i), metrics, ctx.strokeStyle);
+      ctx.save();
+      ctx.globalCompositeOperation = "destination-out";
       for (const p of c.points) {
         ctx.beginPath();
         ctx.arc(cx(i) + p.x * k, p.y * k, pr, 0, Math.PI * 2);
         ctx.fill();
       }
+      ctx.restore();
     });
-    ctx.restore();
   }
   function miniWord(ctx, w, r, hex, theme) {
     if (theme === "engraving") return miniEngraved(ctx, w, r);
@@ -8550,12 +8629,12 @@ ${x.b}`, true);
       spec: "§4.4",
       channel: "пробоины фигурным числом; клетки по основанию 100",
       where: "жёлтое поле-круг",
-      text: "Число — жёлтое поле с пробоинами, как глазки на кости. Пробоины складываются фигурным числом: квадрат, шестиугольник, треугольник. Клетка вмещает 0–99; большие числа — клетки слева направо.",
-      more: ["Фигура выбирается по удобству чтения: квадрат, потом шестиугольник с центром, треугольник, ромб. Нефигурное число пишется прямоугольником не вытянутее 4 : 5, а если его нет — фигурой с остатком справа. Простые числа своей фигуры не имеют — как и у пифагорейцев.", "Число стоит модификатором при имени: `bird.pc { mod: 3 }` — «три птицы». Фактура говорит, как устроено множество, число — сколько в нём точно."],
+      text: "Число — жёлтое поле с пробоинами, как глазки на кости. Пробоины складываются фигурным числом: квадрат, шестиугольник с центром, треугольник. Если одной фигуры нет, число пишется парой фигур. Клетка вмещает 0–99; большие числа — клетки слева направо.",
+      more: ["Сначала ищется одна точная фигура. Если её нет — пара: два шестиугольника, шестиугольник и треугольник, два треугольника, треугольник и прямоугольник. Два равных треугольника сцепляются вершинами навстречу и делятся косой чертой: вместе это скошенный прямоугольник k × (k+1), и продолговатое число видно как удвоенное треугольное. Одинокая пробоина остатка остаётся лишь там, где пары нет: 11, 50, 79.", "Число стоит модификатором при имени: `bird.pc { mod: 3 }` — «три птицы». Фактура говорит, как устроено множество, число — сколько в нём точно."],
       values: [
         { field: "4", label: "квадрат 2 × 2", note: "четыре" },
         { field: "7", label: "шестиугольник с центром", note: "семь" },
-        { field: "10", label: "тетрактида", note: "десять" },
+        { field: "20", label: "два треугольника и черта", note: "двадцать: 10 + 10" },
         { field: "2026", label: "20 | 26 — две клетки", note: "две тысячи двадцать шесть" }
       ]
     },

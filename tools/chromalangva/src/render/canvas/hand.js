@@ -6,6 +6,7 @@
 import { silhouette, blob, normals, inside, rng, hash, voronoi, textureSeeds, roughen, grains, ACC_AT, ACC2_AT } from './shapes.js';
 import { HATCH } from './engrave.js';
 import { affMarks, affCentres } from './marks.js';
+import { drawNumeralDivider, numeralCellMetrics } from './numeral.js';
 import { layerLch } from '../../data/phonology.js';
 import { oklchToHex } from '../../core/color.js';
 import { lookup } from '../../core/lexicon.js';
@@ -270,8 +271,9 @@ function numeral(ctx, fd, box, ink) {
   ctx.lineWidth = 1.1;
   for (let i = 1; i < cells.length; i++) { const x = (cx(i - 1) + cx(i)) / 2; pen(ctx, [[x, -R * 0.8], [x, R * 0.8]]); }
   cells.forEach((c, i) => {
-    const far = Math.max(0.01, ...c.points.map((p) => Math.hypot(p.x, p.y)));
-    const p0 = c.pitch || 1, k = Math.min(R * 1.3, (R * 0.84) / (far + p0 * 0.36)), pr = Math.max(1.4, Math.min(r * 0.11, p0 * k * 0.3));
+    const metrics = numeralCellMetrics(c, r, 1.4, 0.11, 0.3);
+    const { scale: k, radius: pr } = metrics;
+    drawNumeralDivider(ctx, c.divider, cx(i), metrics, col);
     for (const p of c.points) dot(ctx, cx(i) + p.x * k, p.y * k, pr);
   });
   modMark(ctx, fd.mod, box.hw * 0.45, -box.hh - 7, col);

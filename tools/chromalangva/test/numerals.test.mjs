@@ -19,10 +19,34 @@ test('фигурные числа — своей фигурой, по поряд
   assert.equal(fam(7), 'chex'); assert.equal(fam(8), 'cube'); assert.equal(fam(10), 'tri');
   assert.equal(fam(36), 'square'); assert.equal(fam(13), 'csq'); assert.equal(fam(19), 'chex');
   assert.equal(fam(11), 'tri+line');
-  // одна фигура лучше двух: прямоугольники не вытянутее 4:5
-  assert.equal(fam(20), 'oblong'); assert.equal(fam(90), 'oblong'); assert.equal(fam(80), 'rect'); assert.equal(fam(99), 'rect');
-  assert.equal(fam(12), 'tri+line', '3×4 вытянутее 4:5'); assert.equal(fam(17), 'square+line', 'у простого своей фигуры нет');
+  assert.equal(fam(56), 'chex+chex', 'два шестиугольника предпочтительнее двух треугольников');
+  assert.equal(fam(17), 'chex+tri');
+  assert.equal(fam(28), 'tri', 'одиночная точная фигура предпочтительнее пары');
+  assert.equal(fam(20), 'tri+tri'); assert.equal(fam(90), 'tri+tri'); assert.equal(fam(99), 'tri+tri');
+  assert.equal(fam(80), 'chex+chex');
+  assert.equal(fam(12), 'tri+tri'); assert.equal(fam(23), 'oblong+tri', 'в паре с прямоугольником большая фигура первой');
+  assert.deepEqual(decompose(42).map(({ value }) => value), [21, 21]);
   assert.ok(exactFigures(36).length >= 2);
+});
+
+test('косая черта разделяет треугольники с противоположными вершинами', () => {
+  for (const n of [12, 20, 90]) {
+    const { points, divider, pitch } = cellLayout(n);
+    const [a, b] = divider;
+    const signedDistance = ({ x, y }) =>
+      ((b.y - a.y) * (x - a.x) - (b.x - a.x) * (y - a.y)) / Math.hypot(b.x - a.x, b.y - a.y);
+    for (const p of points) assert.ok((p.group ? 1 : -1) * signedDistance(p) >= 0.44 * pitch);
+    const up = points.filter(({ group }) => group === 0);
+    const down = points.filter(({ group }) => group === 1);
+    const top = Math.min(...up.map(({ y }) => y));
+    const bottom = Math.max(...down.map(({ y }) => y));
+    assert.equal(up.filter(({ y }) => y === top).length, 1);
+    assert.equal(down.filter(({ y }) => y === bottom).length, 1);
+    assert.match(describeCell(n), /косая черта/);
+  }
+  assert.equal(cellLayout(56).divider, undefined);
+  // неравные треугольники не сцепляются: стоят рядом, без черты
+  for (const n of [18, 84, 99]) { assert.equal(cellLayout(n).divider, undefined, String(n)); assert.doesNotMatch(describeCell(n), /косая черта/); }
 });
 
 test('точки вписаны в клетку и не слипаются', () => {

@@ -2,6 +2,7 @@
 // светлота строки — шагом штриха, модальность — непрерывностью штриха, ступень корня — наклоном ±15°.
 // Всё остальное (силуэт, кромка, фактура, слои, время, способ явления) — теми же средствами, тушью.
 import { affMarks, affCentres } from './marks.js';
+import { drawNumeralDivider, numeralCellMetrics } from './numeral.js';
 import { silhouette, blob, normals, inside, rng, voronoi, textureSeeds, roughen, grains, ACC_AT, ACC2_AT } from './shapes.js';
 import { lookup } from '../../core/lexicon.js';
 
@@ -245,9 +246,11 @@ function numeral(ctx, fd, box) {
   const cx = (i) => (cells.length === 1 ? 0 : -hw + R + i * 1.9 * r);
   for (let i = 1; i < cells.length; i++) { const x = (cx(i - 1) + cx(i)) / 2; ctx.beginPath(); ctx.moveTo(x, -R * 0.8); ctx.lineTo(x, R * 0.8); ctx.stroke(); }
   cells.forEach((c, i) => {
-    const far = Math.max(0.01, ...c.points.map((p) => Math.hypot(p.x, p.y)));
-    const p0 = c.pitch || 1, k = Math.min(R * 1.3, (R * 0.84) / (far + p0 * 0.36)), pr = Math.max(1.3, Math.min(r * 0.13, p0 * k * 0.34));
-    for (const p of c.points) { ctx.beginPath(); ctx.arc(cx(i) + p.x * k, p.y * k, pr, 0, Math.PI * 2); ctx.fillStyle = PAPER; ctx.fill(); ctx.lineWidth = 0.8; ctx.stroke(); }
+    const metrics = numeralCellMetrics(c, r);
+    const { scale: k, radius: pr } = metrics;
+    drawNumeralDivider(ctx, c.divider, cx(i), metrics, INK);
+    ctx.lineWidth = c.divider ? Math.min(0.8, metrics.step * 0.12) : 0.8;
+    for (const p of c.points) { ctx.beginPath(); ctx.arc(cx(i) + p.x * k, p.y * k, pr, 0, Math.PI * 2); ctx.fillStyle = PAPER; ctx.fill(); ctx.stroke(); }
   });
 }
 

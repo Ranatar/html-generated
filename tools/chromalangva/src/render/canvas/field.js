@@ -5,7 +5,7 @@
 import { oklchToHex, oklchToOklab, oklabToOklch, simulateOklab } from '../../core/color.js';
 import { layerLch, ROOT_IDS, SHEET_L } from '../../data/phonology.js';
 import { lookup } from '../../core/lexicon.js';
-import { cellLayout } from '../../core/numerals.js';
+import { drawNumeralDivider, numeralCellMetrics } from './numeral.js';
 import { silhouette, blob, normals, inside, rng, voronoi, textureSeeds, roughen, grains, ACC_AT, ACC2_AT, ESS_FLIP } from './shapes.js';
 import { drawFieldEngraved, miniEngraved } from './engrave.js';
 import { drawFieldHand, miniHand, isHand, inkOf } from './hand.js';
@@ -398,16 +398,14 @@ function drawNumeral(ctx, fd, box, hex, opt) {
   const cx = (i) => (cells.length === 1 ? 0 : -hw + R + i * 1.9 * r);
   ctx.strokeStyle = hex(withL(fd.body, -0.2)); ctx.lineWidth = 1.2;
   for (let i = 1; i < cells.length; i++) { const x = (cx(i - 1) + cx(i)) / 2; ctx.beginPath(); ctx.moveTo(x, -R * 0.8); ctx.lineTo(x, R * 0.8); ctx.stroke(); }
-  ctx.save(); ctx.globalCompositeOperation = 'destination-out';
   cells.forEach((c, i) => {
-    // вписать фигуру в круг клетки: по самой дальней пробоине
-    const far = Math.max(0.01, ...c.points.map((p) => Math.hypot(p.x, p.y)));
-    const pitch0 = c.pitch || 1;
-    const k = Math.min(R * 1.3, (R * 0.84) / (far + pitch0 * 0.36));
-    const pr = Math.max(1.3, Math.min(r * 0.13, pitch0 * k * 0.34));
+    const metrics = numeralCellMetrics(c, r);
+    const { scale: k, radius: pr } = metrics;
+    drawNumeralDivider(ctx, c.divider, cx(i), metrics, ctx.strokeStyle);
+    ctx.save(); ctx.globalCompositeOperation = 'destination-out';
     for (const p of c.points) { ctx.beginPath(); ctx.arc(cx(i) + p.x * k, p.y * k, pr, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
   });
-  ctx.restore();
   void opt;
 }
 
