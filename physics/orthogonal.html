@@ -268,7 +268,11 @@ body.theme-draft h1, body.theme-draft h2 { color: var(--accent); }
   }
   function facts(rows) {
     const dl = h("dl", { class: "facts" });
-    for (const [k, v, cls] of rows) dl.append(h("dt", null, k), h("dd", { class: cls || null }, v));
+    for (const row of rows) {
+      if (!row) continue;
+      const [k, v, cls] = row;
+      dl.append(h("dt", null, k), h("dd", { class: cls || null }, v));
+    }
     return dl;
   }
   function dial(angle, kind, size = 22) {
@@ -349,7 +353,11 @@ body.theme-draft h1, body.theme-draft h2 { color: var(--accent); }
     ["Свет", "одна скорость для всех длин волн", "v = tg φ на окружности κ² + ν² = ν²_max: красный медленнее фиолетового"],
     ["Распад M → m₁ + m₂", "если M ≥ m₁ + m₂", "если m₁ + m₂ ≥ M (неравенство треугольника)"],
     ["Связанная система", "легче частей", "тяжелее частей"],
-    ["Испускание света", "тормозит излучателя", "разгоняет излучателя: создание света порождает энергию"]
+    ["Испускание света", "тормозит излучателя", "разгоняет излучателя: создание света порождает энергию"],
+    ["Тяготение", "горизонт r = 2M; часы у массы отстают", "горизонта нет; часы у массы спешат; связанная частица энергичнее свободной"],
+    ["Свет у звезды", "отклоняется к массе на 4M/b", "красный — к массе, фиолетовый — от неё: гравитационная радуга"],
+    ["Температура", "растёт с энергией, всегда > 0", "медленное вещество — при T < 0; на скорости 1 T проходит через ±∞"],
+    ["Обращённая звезда", "нет", "стрела времени обратная; видна провалом, связь — через наше будущее"]
   ];
   function createAbout(ctx2) {
     const go2 = (id) => h("a", { href: "#m=" + id, onclick: (e) => {
@@ -382,24 +390,27 @@ body.theme-draft h1, body.theme-draft h2 { color: var(--accent); }
         h("li", null, h("b", null, "Путь "), go2("path"), " — маршрут на плоскости (t, x), часы дома и на борту, близнецы, «ракета вечности» с участком бесконечной скорости."),
         h("li", null, h("b", null, "Свет "), go2("light"), " — окружность дисперсии, плоская волна, расплывающийся пакет, доплер как поворот по окружности."),
         h("li", null, h("b", null, "Волна "), go2("wave"), " — двумерный бассейн: импульс расслаивается в радугу; снятие отсечки показывает некорректность задачи Коши."),
-        h("li", null, h("b", null, "Небо "), go2("sky"), " — звёзды с цветовыми следами, ортогональные тела (Hurtlers) с тёмной серединой, разгон наблюдателя."),
+        h("li", null, h("b", null, "Небо "), go2("sky"), " — звёзды с цветовыми следами, ортогональные тела (Hurtlers) с тёмной серединой, обращённые звёзды, разгон наблюдателя."),
         h("li", null, h("b", null, "Удары "), go2("collide"), " — законы сохранения как многоугольники: испускание разгоняет, распады наоборот, свет освобождает связанную пару, рассеяние, яма."),
+        h("li", null, h("b", null, "Тяготение "), go2("gravity"), " — орбиты у массы (без горизонта, с отталкиванием близких пролётов), гравитационная радуга, ход часов у массы."),
+        h("li", null, h("b", null, "Тепло "), go2("heat"), " — температура одной частицы и газа, контакт двух газов, свечение нагретого тела."),
         h("li", null, h("b", null, "Загадки "), go2("riddles"), " — посчитать самому.")
       ),
       h("h3", null, "Единицы и условности"),
       h("p", null, "Время и длина измеряются одинаково; скорость синего света равна 1 (у Игана — так же). Частота света нормирована: ν_max = 1. Видимая полоса — дуга окружности дисперсии вокруг синего (угол 45°); по умолчанию ±10°, так что красный край идёт со скоростью ≈ 0,70, фиолетовый ≈ 1,43. Ширину полосы можно менять в «Свете», «Волне» и «Небе»."),
       h("p", null, "Цвета привязаны к нашей шкале нанометров условно: красный край — 700 нм, фиолетовый — 400. Это соглашение о показе, а не физика ортогонального мира."),
-      h("p", null, "Вычислено: положения, углы, скорости, цвета, времена, импульсы, число изображений. Модели: спектр излучения звёзд (sin² 2φ), их яркость (∝ 1/r²), «радиационное» трение в яме. Модели помечены там, где используются."),
+      h("p", null, "Вычислено: положения, углы, скорости, цвета, времена, импульсы, число изображений, орбиты, столкновения в газе. Модели: спектр излучения звёзд (sin² 2φ), их яркость (якобиан / r²), «радиационное» трение в яме, температура газа в «контакте» по средней энергии. Модели помечены там, где используются."),
       h("h3", null, "Одно неудобство"),
       h("p", null, "Волновое уравнение этого мира, ∂²ₓA + ∂²ᵧA + ∂²_zA + ∂²ₜA + ω²ₘA = 0, — эллиптическое. Гармоники с длиной волны короче 1/ν_max не колеблются, а растут экспоненциально, и задача «по начальным данным» некорректна. В «Волне» бассейн считается в спектре с отсечкой таких гармоник; её можно снять и посмотреть на взрыв. У Игана исправление этой беды входит в сюжет."),
-      h("h3", null, "Что не вошло в эту версию"),
+      h("h3", null, "Обращённые источники"),
+      h("p", null, "Тело, чья мировая линия повёрнута больше чем на 90°, живёт со стрелой времени, обратной нашей: оно испускает свет в своё будущее — в наше прошлое. Поэтому с нами его связывают события на нашем будущем световом конусе. По нашей стреле не оно светит нам, а наш приёмник испускает свет, который оно поглотит. На «Небе» такие звёзды видны провалами на подсвеченном фоне, а их цветовой след показывает не прошлое, а будущее звезды. На этом у Игана построена связь с будущим."),
+      h("h3", null, "Что пока не вошло"),
       h(
         "ul",
         null,
-        h("li", null, "Тяготение. У Игана ортогональная общая теория относительности обходится без чёрных дыр."),
-        h("li", null, "Термодинамика: «горячее бесконечно горячего», отрицательные температуры."),
-        h("li", null, "Квантовая механика твёрдых тел, которая спасает вещество от неустойчивости из «Ударов»."),
-        h("li", null, "Три поляризации света, включая продольную; излучение обращённых источников (на небе они видны, но их физика описана только словами).")
+        h("li", null, "Космология: у Игана замкнутый мир с космологической постоянной и без настоящего Большого взрыва."),
+        h("li", null, "Квантовая механика твёрдых тел, которая спасает вещество от неустойчивости из «Ударов» и от разлёта при свечении."),
+        h("li", null, "Три поляризации света, включая продольную.")
       ),
       h("h3", null, "Словарь"),
       h(
@@ -419,6 +430,8 @@ body.theme-draft h1, body.theme-draft h2 { color: var(--accent); }
         h("li", null, "Greg Egan, «Geometry and Motion» — ", h("a", { href: "https://gregegan.net/ORTHOGONAL/02/Motion.html", target: "_blank", rel: "noopener" }, "gregegan.net")),
         h("li", null, "Greg Egan, «Geometry and Waves» — ", h("a", { href: "https://gregegan.net/ORTHOGONAL/03/Waves.html", target: "_blank", rel: "noopener" }, "gregegan.net")),
         h("li", null, "Greg Egan, «Riemannian Electromagnetism» — ", h("a", { href: "https://gregegan.net/ORTHOGONAL/04/EM.html", target: "_blank", rel: "noopener" }, "gregegan.net")),
+        h("li", null, "Greg Egan, «Riemannian Thermodynamics» и «[Extra]» — ", h("a", { href: "https://gregegan.net/ORTHOGONAL/05/Thermodynamics.html", target: "_blank", rel: "noopener" }, "gregegan.net")),
+        h("li", null, "Greg Egan, «Riemannian General Relativity» и «[Extra]» — ", h("a", { href: "https://gregegan.net/ORTHOGONAL/06/GR.html", target: "_blank", rel: "noopener" }, "gregegan.net")),
         h("li", null, "M. Wildon, «Collisions in Greg Egan’s Orthogonal physics» (2021)."),
         h("li", null, "Цвета спектра: Wyman, Sloan, Shirley, «Simple Analytic Approximations to the CIE XYZ Color Matching Functions», JCGT, 2013.")
       ),
@@ -493,8 +506,8 @@ body.theme-draft h1, body.theme-draft h2 { color: var(--accent); }
       this.globalAlpha = s.ga;
       this.dash = s.d;
     }
-    setTransform(a, b, c, d, e, f) {
-      this.m = [a, b, c, d, e, f];
+    setTransform(a, b, c, d, e, f2) {
+      this.m = [a, b, c, d, e, f2];
     }
     translate(x, y) {
       const m = this.m;
@@ -583,9 +596,9 @@ body.theme-draft h1, body.theme-draft h2 { color: var(--accent); }
       return this._probe.measureText(s);
     }
     fillText(s, x, y) {
-      const [X, Y] = this.tp(x, y), f = this.fontParts();
+      const [X, Y] = this.tp(x, y), f2 = this.fontParts();
       const anchor = this.textAlign === "right" || this.textAlign === "end" ? "end" : this.textAlign === "center" ? "middle" : "start";
-      this.out.push(`<text x="${r3(X)}" y="${r3(Y)}" font-family="${esc(f.family)}" font-size="${r3(f.size * this.k)}"${f.italic ? ' font-style="italic"' : ""}${f.bold ? ' font-weight="bold"' : ""} text-anchor="${anchor}" fill="${esc(this.fillStyle)}"${this.common()}>${esc(s)}</text>`);
+      this.out.push(`<text x="${r3(X)}" y="${r3(Y)}" font-family="${esc(f2.family)}" font-size="${r3(f2.size * this.k)}"${f2.italic ? ' font-style="italic"' : ""}${f2.bold ? ' font-weight="bold"' : ""} text-anchor="${anchor}" fill="${esc(this.fillStyle)}"${this.common()}>${esc(s)}</text>`);
     }
     // ── растровые вставки ──
     drawImage(img, x, y, w, h2) {
@@ -1590,11 +1603,11 @@ ${body}
       const dir = (dt, dx) => toFrame(sg, A, dt, dx);
       return { pt, dir };
     }
-    function goFrame(f) {
-      st.fr = f;
-      frSeg.set(f);
+    function goFrame(f2) {
+      st.fr = f2;
+      frSeg.set(f2);
       ctx2.onState();
-      const from = fk, to = f === "ship" ? 1 : 0, t0 = performance.now();
+      const from = fk, to = f2 === "ship" ? 1 : 0, t0 = performance.now();
       cancelAnimationFrame(animRaf);
       const tick = (now) => {
         const u = Math.min(1, (now - t0) / 700), e = u * u * (3 - 2 * u);
@@ -1806,8 +1819,8 @@ ${body}
       gg -= m;
       b -= m;
     }
-    const M = Math.max(r, gg, b) || 1;
-    return [r / M, gg / M, b / M];
+    const M2 = Math.max(r, gg, b) || 1;
+    return [r / M2, gg / M2, b / M2];
   }
   function linearLightOfNm(nm) {
     let [r, gg, b] = linRgbOfXyz(xyzOfNm(nm));
@@ -2307,7 +2320,7 @@ ${body}
     }
   }
   function makePool(N2, L, wm, world = "ortho") {
-    const M = N2 * N2;
+    const M2 = N2 * N2;
     const pool = {
       N: N2,
       L,
@@ -2315,16 +2328,16 @@ ${body}
       world,
       cutoff: true,
       t: 0,
-      aRe: new Float64Array(M),
-      aIm: new Float64Array(M),
+      aRe: new Float64Array(M2),
+      aIm: new Float64Array(M2),
       // гармоники поля
-      bRe: new Float64Array(M),
-      bIm: new Float64Array(M),
+      bRe: new Float64Array(M2),
+      bIm: new Float64Array(M2),
       // гармоники ∂A/∂t
-      k: new Float64Array(M),
-      omega: new Float64Array(M),
-      grow: new Uint8Array(M),
-      phi: new Float64Array(M),
+      k: new Float64Array(M2),
+      omega: new Float64Array(M2),
+      grow: new Uint8Array(M2),
+      phi: new Float64Array(M2),
       // угол на окружности дисперсии (для окраски): sin φ = k/ω_m
       rowRe: new Float64Array(N2),
       rowIm: new Float64Array(N2)
@@ -2426,7 +2439,7 @@ ${body}
   }
   function drive(pool, x0, y0, amp, w0, bandWidth, dt) {
     const { N: N2, L } = pool;
-    const f = amp * Math.cos(w0 * pool.t) * dt;
+    const f2 = amp * Math.cos(w0 * pool.t) * dt;
     for (let y = 0; y < N2; y++) for (let x = 0; x < N2; x++) {
       const i = y * N2 + x;
       if (pool.world === "ortho" && pool.grow[i]) continue;
@@ -2435,8 +2448,8 @@ ${body}
       const g2 = Math.exp(-0.5 * dw * dw);
       const kx = kOfIndex(x, N2, L), ky = kOfIndex(y, N2, L);
       const ph = -(kx * x0 + ky * y0);
-      pool.bRe[i] += f * g2 * Math.cos(ph);
-      pool.bIm[i] += f * g2 * Math.sin(ph);
+      pool.bRe[i] += f2 * g2 * Math.cos(ph);
+      pool.bIm[i] += f2 * g2 * Math.sin(ph);
     }
   }
   function seedNoise(pool, level = 1e-12, seed = 7) {
@@ -2452,10 +2465,10 @@ ${body}
   }
   function fieldChannels(pool, weights, out, scratchRe, scratchIm) {
     const { N: N2 } = pool;
-    const M = N2 * N2;
+    const M2 = N2 * N2;
     for (let c = 0; c < weights.length; c++) {
       const w = weights[c];
-      for (let i = 0; i < M; i++) {
+      for (let i = 0; i < M2; i++) {
         const om = pool.omega[i], wi = w[i];
         if (!wi) {
           scratchRe[i] = 0;
@@ -2468,7 +2481,7 @@ ${body}
       }
       fft2(scratchRe, scratchIm, N2, true, pool.rowRe, pool.rowIm);
       const o = out[c];
-      for (let i = 0; i < M; i++) o[i] = Math.hypot(scratchRe[i], scratchIm[i]);
+      for (let i = 0; i < M2; i++) o[i] = Math.hypot(scratchRe[i], scratchIm[i]);
     }
     return out;
   }
@@ -2771,7 +2784,7 @@ ${body}
 
   // src/core/optics.js
   var EPS = 1e-12;
-  function emissionEvents(X0, U, v) {
+  function emissionEvents(X0, U, v, future = false) {
     const [t0, x0, y0, z0] = X0, [ut, ux, uy, uz] = U;
     const v2 = v * v;
     const A = ux * ux + uy * uy + uz * uz - v2 * ut * ut;
@@ -2793,7 +2806,7 @@ ${body}
     const out = [];
     for (const s of roots.sort((a, b) => a - b)) {
       const t = t0 + ut * s;
-      if (t >= -1e-12) continue;
+      if (future ? t <= 1e-12 : t >= -1e-12) continue;
       const x = x0 + ux * s, y = y0 + uy * s, z = z0 + uz * s;
       const r = Math.hypot(x, y, z);
       if (r < 1e-12) continue;
@@ -2819,8 +2832,8 @@ ${body}
     };
   }
   function randUnit(R) {
-    const z = 2 * R() - 1, f = 2 * Math.PI * R(), r = Math.sqrt(1 - z * z);
-    return [r * Math.cos(f), r * Math.sin(f), z];
+    const z = 2 * R() - 1, f2 = 2 * Math.PI * R(), r = Math.sqrt(1 - z * z);
+    return [r * Math.cos(f2), r * Math.sin(f2), z];
   }
   function perp(n, R) {
     const a = randUnit(R);
@@ -2857,6 +2870,16 @@ ${body}
       const U = [Math.cos(th), Math.sin(th) * d[0], Math.sin(th) * d[1], Math.sin(th) * d[2]];
       sources.push({ kind: "body", id: 1e4 + j, X0, U, lum: 3, dist, t0, dir: d });
     }
+    for (let k = 0; k < (p.reversed || 0); k++) {
+      const n = randUnit(R);
+      const r = p.rMin + (p.rMax - p.rMin) * Math.pow(R(), 0.6);
+      const vt = p.vSpread * Math.sqrt(-2 * Math.log(1 - R() * 0.999)) * 0.7;
+      const m = perp(n, R);
+      const th = Math.atan(vt);
+      const U = [-Math.cos(th), -Math.sin(th) * m[0], -Math.sin(th) * m[1], -Math.sin(th) * m[2]];
+      const lum = 0.6 + 1.6 * Math.pow(R(), 3);
+      sources.push({ kind: "rev", id: 2e4 + k, X0: [0, n[0] * r, n[1] * r, n[2] * r], U, lum, vTrue: Math.tan(th), vt, r, moveDir: m });
+    }
     return sources;
   }
   function boostSources(sources, a, n = [0, 0, 1]) {
@@ -2880,8 +2903,8 @@ ${body}
     const [x, y, z] = dir;
     if (proj === "persp") {
       if (z <= 1e-6) return null;
-      const f = W / 2 / Math.tan(fov / 2);
-      return [W / 2 + f * x / z, H / 2 - f * y / z];
+      const f2 = W / 2 / Math.tan(fov / 2);
+      return [W / 2 + f2 * x / z, H / 2 - f2 * y / z];
     }
     const lon = Math.atan2(x, z), lat = Math.asin(Math.max(-1, Math.min(1, y)));
     return [W / 2 + lon / Math.PI * (W / 2), H / 2 - lat / HALF_PI * (H / 2)];
@@ -2892,7 +2915,7 @@ ${body}
       let branches = [[], []];
       for (let i = 0; i < smp.list.length; i++) {
         const s = smp.list[i];
-        const ev = emissionEvents(src.X0, src.U, s.v);
+        const ev = emissionEvents(src.X0, src.U, s.v, src.kind === "rev");
         const hits = ev.map((e) => ({ e, sm: s, i }));
         if (hits.length === 2) {
           branches[0].push(hits[0]);
@@ -2909,7 +2932,7 @@ ${body}
     return threads;
   }
   var J_MAX = 30;
-  function rasterize(threads, W, H, proj, fov, exposure = 1, buf = null) {
+  function rasterize(threads, W, H, proj, fov, exposure = 1, buf = null, only = null) {
     const img = buf || new Float32Array(W * H * 3);
     img.fill(0);
     const splat = (x, y, r, g2, b) => {
@@ -2928,6 +2951,7 @@ ${body}
       put(xi + 1, yi + 1, fx * fy);
     };
     for (const th of threads) {
+      if (only && !only(th.src)) continue;
       let prev = null;
       for (const h2 of th.pts) {
         const P = project(h2.e.dir, proj, W, H, fov);
@@ -2956,11 +2980,13 @@ ${body}
     }
     return img;
   }
-  function tonemap(img, out, gain = 1) {
+  function tonemap(img, out, gain = 1, neg = null, bg = 0) {
     const n = img.length / 3;
     for (let i = 0; i < n; i++) {
       for (let c = 0; c < 3; c++) {
-        const u = 1 - Math.exp(-gain * img[i * 3 + c]);
+        let L = gain * img[i * 3 + c];
+        if (neg) L += bg * Math.exp(-20 * gain * neg[i * 3 + c]);
+        const u = 1 - Math.exp(-L);
         out[i * 4 + c] = u <= 31308e-7 ? 255 * 12.92 * u : 255 * (1.055 * Math.pow(u, 1 / 2.4) - 0.055);
       }
       out[i * 4 + 3] = 255;
@@ -2968,15 +2994,16 @@ ${body}
     return out;
   }
   function renderSky(p, cache = {}) {
-    const key = [p.n, p.vs, p.hb, p.par, p.seed].join("|");
+    const key = [p.n, p.vs, p.hb, p.par, p.seed, p.rev || 0].join("|");
     if (cache.key !== key) {
-      cache.sources = makeSky({ stars: p.n, rMin: 3, rMax: 60, vSpread: p.vs, bodies: p.hb, parallel: p.par, seed: p.seed });
+      cache.sources = makeSky({ stars: p.n, rMin: 3, rMax: 60, vSpread: p.vs, bodies: p.hb, parallel: p.par, seed: p.seed, reversed: p.rev || 0 });
       cache.key = key;
     }
     const smp = samples(p.halfWidth, p.fast ? 20 : 48);
     const boosted = boostSources(cache.sources, p.a, [0, 0, 1]);
     const threads = traceSky(boosted, smp);
-    const img = rasterize(threads, p.w, p.h, p.pj, p.fov, 40);
+    const img = rasterize(threads, p.w, p.h, p.pj, p.fov, 40, null, (s) => s.kind !== "rev");
+    const neg = p.rev ? rasterize(threads, p.w, p.h, p.pj, p.fov, 40, null, (s) => s.kind === "rev") : null;
     const xy = [], ids = [];
     const seen = /* @__PURE__ */ new Map();
     for (const th of threads) {
@@ -2994,14 +3021,15 @@ ${body}
     for (const c of seen.values()) if (c > 1) doubles++;
     return {
       img,
+      neg,
       pickXY: new Float32Array(xy),
       pickId: new Int32Array(ids),
-      stats: { sources: cache.sources.length, threads: threads.length, doubles, vRed: smp.list[0].v, vViolet: smp.list[smp.list.length - 1].v }
+      stats: { sources: cache.sources.length, threads: threads.length, doubles, reversed: threads.filter((t) => t.src.kind === "rev").length, vRed: smp.list[0].v, vViolet: smp.list[smp.list.length - 1].v }
     };
   }
 
   // src/ui/modes/sky.js
-  var DEF6 = { n: 1500, vs: 0.15, hb: 0, par: true, a: 0, w: 10, ex: 0, pj: "eq", fov: 100, seed: 7, pr: "calm" };
+  var DEF6 = { n: 1500, vs: 0.15, hb: 0, rv: 0, bg: 0.45, par: true, a: 0, w: 10, ex: 0, pj: "eq", fov: 100, seed: 7, pr: "calm" };
   var RIDDLE_DT = 20;
   function createSky(ctx2) {
     const L = instrument("sky");
@@ -3014,7 +3042,7 @@ ${body}
     function getWorker() {
       if (worker || workerFailed) return worker;
       try {
-        const src = true ? '(()=>{function O(t,n,o){let[e,r,s,a]=t,[c,u,f,i]=n,h=o*o,M=u*u+f*f+i*i-h*c*c,x=2*(r*u+s*f+a*i-h*e*c),l=r*r+s*s+a*a-h*e*e,b=[];if(Math.abs(M)<1e-12*(1+Math.abs(x)+Math.abs(l)))Math.abs(x)>1e-12&&b.push(-l/x);else{let d=x*x-4*M*l;if(d>=0){let m=Math.sqrt(d),p=-.5*(x+(x>=0?m:-m)),P=p/M,I=Math.abs(p)>1e-12?l/p:P;b.push(P),d>0&&Math.abs(I-P)>1e-12&&b.push(I)}}let y=[];for(let d of b.sort((m,p)=>m-p)){let m=e+c*d;if(m>=-1e-12)continue;let p=r+u*d,P=s+f*d,I=a+i*d,g=Math.hypot(p,P,I);if(g<1e-12)continue;let F=p*u+P*f+I*i+o*g*c,B=Math.abs(F)>1e-12?Math.abs(o*g/F):1/0;y.push({s:d,t:m,x:p,y:P,z:I,r:g,j:B,dir:[p/g,P/g,I/g]})}return y}var q=Math.PI/2;function w(t,n){let o=Math.cos(t),e=Math.sin(t);return r=>{let s=r[1]*n[0]+r[2]*n[1]+r[3]*n[2],a=o*r[0]+e*s,u=-e*r[0]+o*s-s;return[a,r[1]+u*n[0],r[2]+u*n[1],r[3]+u*n[2]]}}var S=Math.PI/180,E=Math.PI/4,D=10*S;function N(t=D){let n=Math.max(.5*S,Math.min(44*S,t));return{red:E-n,violet:E+n,w:n}}function A(t){let n=Math.sin(t),o=Math.cos(t);return{phi:t,kappa:n,nu:o,v:o<1e-12?1/0:n/o,lambda:n<1e-12?1/0:1/n,period:o<1e-12?1/0:1/o,E:o,p:n}}function R(t,n){return(t-n.red)/(n.violet-n.red)}function L(t,n){return 700-300*R(t,n)}function T(t){if(t<=0||t>=q)return 0;let n=Math.sin(2*t);return n*n}var v=(t,n,o,e)=>{let r=(t-n)/(t<n?o:e);return Math.exp(-.5*r*r)};function U(t){let n=1.056*v(t,599.8,37.9,31)+.362*v(t,442,16,26.7)-.065*v(t,501.1,20.4,26.2),o=.821*v(t,568.8,46.9,40.5)+.286*v(t,530.9,16.3,31.1),e=1.217*v(t,437,11.8,36)+.681*v(t,459,26,13.8);return[n,o,e]}function V([t,n,o]){return[3.2406*t-1.5372*n-.4986*o,-.9689*t+1.8758*n+.0415*o,.0557*t-.204*n+1.057*o]}function z(t){let[n,o,e]=V(U(t)),r=Math.min(n,o,e);return r<0&&(n-=r,o-=r,e-=r),[n,o,e]}function C(t){let n=t>>>0;return()=>{n|=0,n=n+1831565813|0;let o=Math.imul(n^n>>>15,1|n);return o=o+Math.imul(o^o>>>7,61|o)^o,((o^o>>>14)>>>0)/4294967296}}function k(t){let n=2*t()-1,o=2*Math.PI*t(),e=Math.sqrt(1-n*n);return[e*Math.cos(o),e*Math.sin(o),n]}function j(t,n){let o=k(n),e=o[0]*t[0]+o[1]*t[1]+o[2]*t[2],r=[o[0]-e*t[0],o[1]-e*t[1],o[2]-e*t[2]],s=Math.hypot(...r)||1;return[r[0]/s,r[1]/s,r[2]/s]}function H(t){let n=C(t.seed||1),o=[];for(let r=0;r<t.stars;r++){let s=k(n),a=t.rMin+(t.rMax-t.rMin)*Math.pow(n(),.6),c=t.vSpread*Math.sqrt(-2*Math.log(1-n()*.999))*.7,u=j(s,n),f=t.vSpread*.3*(2*n()-1),i=Math.atan(Math.hypot(c,f)),h=c*u[0]+f*s[0],M=c*u[1]+f*s[1],x=c*u[2]+f*s[2],l=Math.hypot(h,M,x)||1,b=[Math.cos(i),Math.sin(i)*h/l,Math.sin(i)*M/l,Math.sin(i)*x/l],y=.4+1.6*Math.pow(n(),3);o.push({kind:"star",id:r,X0:[0,s[0]*a,s[1]*a,s[2]*a],U:b,lum:y,vTrue:Math.tan(i),vt:c,r:a})}let e=k(n);for(let r=0;r<(t.bodies||0);r++){let s=t.parallel?e:k(n),a=j(s,n),c=2+6*n(),u=-(c/.6)*(1.2+2.5*n()),f=(n()-.5)*4,i=[u,a[0]*c+s[0]*f,a[1]*c+s[1]*f,a[2]*c+s[2]*f],h=t.exact?q:q-.002,M=[Math.cos(h),Math.sin(h)*s[0],Math.sin(h)*s[1],Math.sin(h)*s[2]];o.push({kind:"body",id:1e4+r,X0:i,U:M,lum:3,dist:c,t0:u,dir:s})}return o}function X(t,n,o=[0,0,1]){if(!n)return t;let e=w(n,o);return t.map(r=>({...r,X0:e(r.X0),U:e(r.U)}))}function G(t,n){let o=N(t),e=[];for(let r=0;r<n;r++){let s=(r+.5)/n,a=o.red+s*(o.violet-o.red),c=A(a),u=L(a,o);e.push({phi:a,v:c.v,nm:u,rgb:z(u),w:T(a)})}return{band:o,list:e}}function _(t,n,o,e,r){let[s,a,c]=t;if(n==="persp"){if(c<=1e-6)return null;let i=o/2/Math.tan(r/2);return[o/2+i*s/c,e/2-i*a/c]}let u=Math.atan2(s,c),f=Math.asin(Math.max(-1,Math.min(1,a)));return[o/2+u/Math.PI*(o/2),e/2-f/q*(e/2)]}function J(t,n,o={}){let e=[];for(let r of t){let s=[[],[]];for(let a=0;a<n.list.length;a++){let c=n.list[a],f=O(r.X0,r.U,c.v).map(i=>({e:i,sm:c,i:a}));if(f.length===2)s[0].push(f[0]),s[1].push(f[1]);else if(f.length===1){let i=f[0],h=M=>M.length?Math.abs(M[M.length-1].e.s-i.e.s):1/0;(h(s[0])<=h(s[1])?s[0]:s[1]).push(i)}}for(let a of s)a.length&&e.push({src:r,pts:a});if(o.limit&&e.length>o.limit)break}return e}var K=30;function Q(t,n,o,e,r,s=1,a=null){let c=a||new Float32Array(n*o*3);c.fill(0);let u=(f,i,h,M,x)=>{let l=Math.floor(f),b=Math.floor(i),y=f-l,d=i-b,m=(p,P,I)=>{if(p<0||P<0||p>=n||P>=o||I<=0)return;let g=(P*n+p)*3;c[g]+=h*I,c[g+1]+=M*I,c[g+2]+=x*I};m(l,b,(1-y)*(1-d)),m(l+1,b,y*(1-d)),m(l,b+1,(1-y)*d),m(l+1,b+1,y*d)};for(let f of t){let i=null;for(let h of f.pts){let M=_(h.e.dir,e,n,o,r),x=s*f.src.lum*h.sm.w*Math.min(K,h.e.j)/(h.e.r*h.e.r),l=[h.sm.rgb[0]*x,h.sm.rgb[1]*x,h.sm.rgb[2]*x];if(!M){i=null;continue}if(i&&Math.abs(i.P[0]-M[0])<n/3&&Math.abs(i.P[1]-M[1])<o/3){let b=M[0]-i.P[0],y=M[1]-i.P[1],d=Math.max(1,Math.ceil(Math.hypot(b,y)));for(let m=0;m<d;m++){let p=(m+.5)/d;u(i.P[0]+b*p,i.P[1]+y*p,(i.col[0]*(1-p)+l[0]*p)/d,(i.col[1]*(1-p)+l[1]*p)/d,(i.col[2]*(1-p)+l[2]*p)/d)}}else u(M[0],M[1],l[0],l[1],l[2]);i={P:M,col:l}}}return c}function $(t,n={}){let o=[t.n,t.vs,t.hb,t.par,t.seed].join("|");n.key!==o&&(n.sources=H({stars:t.n,rMin:3,rMax:60,vSpread:t.vs,bodies:t.hb,parallel:t.par,seed:t.seed}),n.key=o);let e=G(t.halfWidth,t.fast?20:48),r=X(n.sources,t.a,[0,0,1]),s=J(r,e),a=Q(s,t.w,t.h,t.pj,t.fov,40),c=[],u=[],f=new Map;for(let h of s){f.set(h.src.id,(f.get(h.src.id)||0)+1);let M=h.pts.length;for(let x=0;x<M;x++){if(x%5&&x!==M-1)continue;let l=_(h.pts[x].e.dir,t.pj,t.w,t.h,t.fov);l&&(c.push(l[0],l[1]),u.push(h.src.id))}}let i=0;for(let h of f.values())h>1&&i++;return{img:a,pickXY:new Float32Array(c),pickId:new Int32Array(u),stats:{sources:n.sources.length,threads:s.length,doubles:i,vRed:e.list[0].v,vViolet:e.list[e.list.length-1].v}}}var Y={};self.onmessage=t=>{let{seq:n,p:o}=t.data,e=$(o,Y);self.postMessage({seq:n,...e},[e.img.buffer,e.pickXY.buffer,e.pickId.buffer])};})();\n' : "";
+        const src = true ? '(()=>{function E(t,n,o,s=!1){let[r,e,i,f]=t,[h,u,M,c]=n,a=o*o,x=u*u+M*M+c*c-a*h*h,p=2*(e*u+i*M+f*c-a*r*h),l=e*e+i*i+f*f-a*r*r,y=[];if(Math.abs(x)<1e-12*(1+Math.abs(p)+Math.abs(l)))Math.abs(p)>1e-12&&y.push(-l/p);else{let m=p*p-4*x*l;if(m>=0){let b=Math.sqrt(m),d=-.5*(p+(p>=0?b:-b)),v=d/x,P=Math.abs(d)>1e-12?l/d:v;y.push(v),m>0&&Math.abs(P-v)>1e-12&&y.push(P)}}let g=[];for(let m of y.sort((b,d)=>b-d)){let b=r+h*m;if(s?b<=1e-12:b>=-1e-12)continue;let d=e+u*m,v=i+M*m,P=f+c*m,I=Math.hypot(d,v,P);if(I<1e-12)continue;let O=d*u+v*M+P*c+o*I*h,U=Math.abs(O)>1e-12?Math.abs(o*I/O):1/0;g.push({s:m,t:b,x:d,y:v,z:P,r:I,j:U,dir:[d/I,v/I,P/I]})}return g}var q=Math.PI/2;function N(t,n){let o=Math.cos(t),s=Math.sin(t);return r=>{let e=r[1]*n[0]+r[2]*n[1]+r[3]*n[2],i=o*r[0]+s*e,h=-s*r[0]+o*e-e;return[i,r[1]+h*n[0],r[2]+h*n[1],r[3]+h*n[2]]}}var w=Math.PI/180,A=Math.PI/4,R=10*w;function L(t=R){let n=Math.max(.5*w,Math.min(44*w,t));return{red:A-n,violet:A+n,w:n}}function T(t){let n=Math.sin(t),o=Math.cos(t);return{phi:t,kappa:n,nu:o,v:o<1e-12?1/0:n/o,lambda:n<1e-12?1/0:1/n,period:o<1e-12?1/0:1/o,E:o,p:n}}function V(t,n){return(t-n.red)/(n.violet-n.red)}function j(t,n){return 700-300*V(t,n)}function z(t){if(t<=0||t>=q)return 0;let n=Math.sin(2*t);return n*n}var k=(t,n,o,s)=>{let r=(t-n)/(t<n?o:s);return Math.exp(-.5*r*r)};function X(t){let n=1.056*k(t,599.8,37.9,31)+.362*k(t,442,16,26.7)-.065*k(t,501.1,20.4,26.2),o=.821*k(t,568.8,46.9,40.5)+.286*k(t,530.9,16.3,31.1),s=1.217*k(t,437,11.8,36)+.681*k(t,459,26,13.8);return[n,o,s]}function C([t,n,o]){return[3.2406*t-1.5372*n-.4986*o,-.9689*t+1.8758*n+.0415*o,.0557*t-.204*n+1.057*o]}function D(t){let[n,o,s]=C(X(t)),r=Math.min(n,o,s);return r<0&&(n-=r,o-=r,s-=r),[n,o,s]}function H(t){let n=t>>>0;return()=>{n|=0,n=n+1831565813|0;let o=Math.imul(n^n>>>15,1|n);return o=o+Math.imul(o^o>>>7,61|o)^o,((o^o>>>14)>>>0)/4294967296}}function S(t){let n=2*t()-1,o=2*Math.PI*t(),s=Math.sqrt(1-n*n);return[s*Math.cos(o),s*Math.sin(o),n]}function F(t,n){let o=S(n),s=o[0]*t[0]+o[1]*t[1]+o[2]*t[2],r=[o[0]-s*t[0],o[1]-s*t[1],o[2]-s*t[2]],e=Math.hypot(...r)||1;return[r[0]/e,r[1]/e,r[2]/e]}function G(t){let n=H(t.seed||1),o=[];for(let r=0;r<t.stars;r++){let e=S(n),i=t.rMin+(t.rMax-t.rMin)*Math.pow(n(),.6),f=t.vSpread*Math.sqrt(-2*Math.log(1-n()*.999))*.7,h=F(e,n),u=t.vSpread*.3*(2*n()-1),M=Math.atan(Math.hypot(f,u)),c=f*h[0]+u*e[0],a=f*h[1]+u*e[1],x=f*h[2]+u*e[2],p=Math.hypot(c,a,x)||1,l=[Math.cos(M),Math.sin(M)*c/p,Math.sin(M)*a/p,Math.sin(M)*x/p],y=.4+1.6*Math.pow(n(),3);o.push({kind:"star",id:r,X0:[0,e[0]*i,e[1]*i,e[2]*i],U:l,lum:y,vTrue:Math.tan(M),vt:f,r:i})}let s=S(n);for(let r=0;r<(t.bodies||0);r++){let e=t.parallel?s:S(n),i=F(e,n),f=2+6*n(),h=-(f/.6)*(1.2+2.5*n()),u=(n()-.5)*4,M=[h,i[0]*f+e[0]*u,i[1]*f+e[1]*u,i[2]*f+e[2]*u],c=t.exact?q:q-.002,a=[Math.cos(c),Math.sin(c)*e[0],Math.sin(c)*e[1],Math.sin(c)*e[2]];o.push({kind:"body",id:1e4+r,X0:M,U:a,lum:3,dist:f,t0:h,dir:e})}for(let r=0;r<(t.reversed||0);r++){let e=S(n),i=t.rMin+(t.rMax-t.rMin)*Math.pow(n(),.6),f=t.vSpread*Math.sqrt(-2*Math.log(1-n()*.999))*.7,h=F(e,n),u=Math.atan(f),M=[-Math.cos(u),-Math.sin(u)*h[0],-Math.sin(u)*h[1],-Math.sin(u)*h[2]],c=.6+1.6*Math.pow(n(),3);o.push({kind:"rev",id:2e4+r,X0:[0,e[0]*i,e[1]*i,e[2]*i],U:M,lum:c,vTrue:Math.tan(u),vt:f,r:i,moveDir:h})}return o}function J(t,n,o=[0,0,1]){if(!n)return t;let s=N(n,o);return t.map(r=>({...r,X0:s(r.X0),U:s(r.U)}))}function K(t,n){let o=L(t),s=[];for(let r=0;r<n;r++){let e=(r+.5)/n,i=o.red+e*(o.violet-o.red),f=T(i),h=j(i,o);s.push({phi:i,v:f.v,nm:h,rgb:D(h),w:z(i)})}return{band:o,list:s}}function $(t,n,o,s,r){let[e,i,f]=t;if(n==="persp"){if(f<=1e-6)return null;let M=o/2/Math.tan(r/2);return[o/2+M*e/f,s/2-M*i/f]}let h=Math.atan2(e,f),u=Math.asin(Math.max(-1,Math.min(1,i)));return[o/2+h/Math.PI*(o/2),s/2-u/q*(s/2)]}function Q(t,n,o={}){let s=[];for(let r of t){let e=[[],[]];for(let i=0;i<n.list.length;i++){let f=n.list[i],u=E(r.X0,r.U,f.v,r.kind==="rev").map(M=>({e:M,sm:f,i}));if(u.length===2)e[0].push(u[0]),e[1].push(u[1]);else if(u.length===1){let M=u[0],c=a=>a.length?Math.abs(a[a.length-1].e.s-M.e.s):1/0;(c(e[0])<=c(e[1])?e[0]:e[1]).push(M)}}for(let i of e)i.length&&s.push({src:r,pts:i});if(o.limit&&s.length>o.limit)break}return s}var Y=30;function _(t,n,o,s,r,e=1,i=null,f=null){let h=i||new Float32Array(n*o*3);h.fill(0);let u=(M,c,a,x,p)=>{let l=Math.floor(M),y=Math.floor(c),g=M-l,m=c-y,b=(d,v,P)=>{if(d<0||v<0||d>=n||v>=o||P<=0)return;let I=(v*n+d)*3;h[I]+=a*P,h[I+1]+=x*P,h[I+2]+=p*P};b(l,y,(1-g)*(1-m)),b(l+1,y,g*(1-m)),b(l,y+1,(1-g)*m),b(l+1,y+1,g*m)};for(let M of t){if(f&&!f(M.src))continue;let c=null;for(let a of M.pts){let x=$(a.e.dir,s,n,o,r),p=e*M.src.lum*a.sm.w*Math.min(Y,a.e.j)/(a.e.r*a.e.r),l=[a.sm.rgb[0]*p,a.sm.rgb[1]*p,a.sm.rgb[2]*p];if(!x){c=null;continue}if(c&&Math.abs(c.P[0]-x[0])<n/3&&Math.abs(c.P[1]-x[1])<o/3){let y=x[0]-c.P[0],g=x[1]-c.P[1],m=Math.max(1,Math.ceil(Math.hypot(y,g)));for(let b=0;b<m;b++){let d=(b+.5)/m;u(c.P[0]+y*d,c.P[1]+g*d,(c.col[0]*(1-d)+l[0]*d)/m,(c.col[1]*(1-d)+l[1]*d)/m,(c.col[2]*(1-d)+l[2]*d)/m)}}else u(x[0],x[1],l[0],l[1],l[2]);c={P:x,col:l}}}return h}function B(t,n={}){let o=[t.n,t.vs,t.hb,t.par,t.seed,t.rev||0].join("|");n.key!==o&&(n.sources=G({stars:t.n,rMin:3,rMax:60,vSpread:t.vs,bodies:t.hb,parallel:t.par,seed:t.seed,reversed:t.rev||0}),n.key=o);let s=K(t.halfWidth,t.fast?20:48),r=J(n.sources,t.a,[0,0,1]),e=Q(r,s),i=_(e,t.w,t.h,t.pj,t.fov,40,null,a=>a.kind!=="rev"),f=t.rev?_(e,t.w,t.h,t.pj,t.fov,40,null,a=>a.kind==="rev"):null,h=[],u=[],M=new Map;for(let a of e){M.set(a.src.id,(M.get(a.src.id)||0)+1);let x=a.pts.length;for(let p=0;p<x;p++){if(p%5&&p!==x-1)continue;let l=$(a.pts[p].e.dir,t.pj,t.w,t.h,t.fov);l&&(h.push(l[0],l[1]),u.push(a.src.id))}}let c=0;for(let a of M.values())a>1&&c++;return{img:i,neg:f,pickXY:new Float32Array(h),pickId:new Int32Array(u),stats:{sources:n.sources.length,threads:e.length,doubles:c,reversed:e.filter(a=>a.src.kind==="rev").length,vRed:s.list[0].v,vViolet:s.list[s.list.length-1].v}}}var Z={};self.onmessage=t=>{let{seq:n,p:o}=t.data,s=B(o,Z);self.postMessage({seq:n,...s},[s.img.buffer,s.pickXY.buffer,s.pickId.buffer].concat(s.neg?[s.neg.buffer]:[]))};})();\n' : "";
         if (!src || typeof Worker === "undefined") {
           workerFailed = true;
           return null;
@@ -3047,6 +3075,7 @@ ${body}
         n: st.n,
         vs: st.vs,
         hb: st.hb,
+        rev: st.rv,
         par: st.par,
         seed: st.seed,
         a: st.a * DEG,
@@ -3092,10 +3121,11 @@ ${body}
       }, 220);
     };
     const PRESETS = {
-      calm: ["Спокойное небо", { n: 1500, vs: 0.15, hb: 0, a: 0 }],
-      fast: ["Быстрые звёзды", { n: 1200, vs: 0.6, hb: 0, a: 0 }],
-      swarm: ["Рой ортогональных тел", { n: 900, vs: 0.12, hb: 7, par: true, a: 0 }],
-      accel: ["Наблюдатель разгоняется", { n: 1500, vs: 0.12, hb: 0, a: 55 }]
+      calm: ["Спокойное небо", { n: 1500, vs: 0.15, hb: 0, rv: 0, a: 0 }],
+      fast: ["Быстрые звёзды", { n: 1200, vs: 0.6, hb: 0, rv: 0, a: 0 }],
+      swarm: ["Рой ортогональных тел", { n: 900, vs: 0.12, hb: 7, rv: 0, par: true, a: 0 }],
+      accel: ["Наблюдатель разгоняется", { n: 1500, vs: 0.12, hb: 0, rv: 0, a: 55 }],
+      rev: ["Обращённые звёзды", { n: 600, vs: 0.25, hb: 0, rv: 250, a: 0 }]
     };
     const presetBox = h("div", { class: "presets" });
     for (const [id, [title, p]] of Object.entries(PRESETS)) presetBox.append(h("button", { "data-p": id, onclick: () => {
@@ -3124,6 +3154,27 @@ ${body}
       st.hb = v;
       st.pr = "";
       quick();
+      ctx2.onState();
+    } });
+    const rvSl = slider({
+      label: "Обращённых звёзд",
+      min: 0,
+      max: 800,
+      step: 10,
+      value: st.rv,
+      show: (v) => String(v),
+      onInput: (v) => {
+        st.rv = v;
+        st.pr = "";
+        riddle = null;
+        quick();
+        ctx2.onState();
+      },
+      hint: "Их стрела времени противоположна нашей: на подсвеченном небе они видны провалами."
+    });
+    const bgSl = slider({ label: "Подсветка неба (для провалов)", min: 0, max: 1, step: 0.01, value: st.bg, show: (v) => fmt(v, 2), onInput: (v) => {
+      st.bg = v;
+      paint();
       ctx2.onState();
     } });
     const parChk = check("летят одним направлением", st.par, (v) => {
@@ -3174,6 +3225,8 @@ ${body}
       vsSl,
       hbSl,
       parChk,
+      rvSl,
+      bgSl,
       aSl,
       wSl,
       exSl,
@@ -3187,6 +3240,9 @@ ${body}
       nSl.set(st.n);
       vsSl.set(st.vs);
       hbSl.set(st.hb);
+      rvSl.set(st.rv);
+      bgSl.set(st.bg);
+      bgSl.hidden = !st.rv;
       parChk.set(st.par);
       aSl.set(st.a);
       wSl.set(st.w);
@@ -3207,9 +3263,9 @@ ${body}
       return { W, H, w: Math.round(w), h: Math.round(hgt), ox: Math.round((W - w) / 2), oy: Math.round((H - hgt) / 2) };
     }
     function sourcesHere() {
-      const key = [st.n, st.vs, st.hb, st.par, st.seed].join("|");
+      const key = [st.n, st.vs, st.hb, st.par, st.seed, st.rv].join("|");
       if (key !== localKey) {
-        localSources = makeSky({ stars: st.n, rMin: 3, rMax: 60, vSpread: st.vs, bodies: st.hb, parallel: st.par, seed: st.seed });
+        localSources = makeSky({ stars: st.n, rMin: 3, rMax: 60, vSpread: st.vs, bodies: st.hb, parallel: st.par, seed: st.seed, reversed: st.rv });
         localKey = key;
       }
       return localSources;
@@ -3234,7 +3290,7 @@ ${body}
       g2.fillStyle = T.bg;
       g2.fillRect(0, 0, W, H);
       if (!img || img.width !== w || img.height !== hh) img = new ImageData(w, hh);
-      tonemap(frame.img, img.data, Math.pow(10, st.ex));
+      tonemap(frame.img, img.data, Math.pow(10, st.ex), frame.neg, frame.neg ? st.bg : 0);
       if (T.draft) {
         const d = img.data;
         for (let i = 0; i < d.length; i += 4) {
@@ -3404,9 +3460,11 @@ ${body}
     function srcPassport(src) {
       const th = threadsOf(src);
       const imgs = th.length;
-      const kids = [h("h3", null, src.kind === "body" ? "Ортогональное тело (Hurtler)" : "Звезда №" + (src.id + 1))];
+      const kids = [h("h3", null, src.kind === "body" ? "Ортогональное тело (Hurtler)" : src.kind === "rev" ? "Обращённая звезда №" + (src.id - 19999) : "Звезда №" + (src.id + 1))];
       const rows = [["изображений", String(imgs)]];
-      if (src.kind === "star") {
+      if (src.kind === "rev") {
+        rows.push(["расстояние", fmt(src.r, 2) + " св. г."], ["поперечная скорость", fmt(src.vt, 3), "ortho"], ["стрела времени", "обратная нашей"]);
+      } else if (src.kind === "star") {
         rows.push(["расстояние", fmt(src.r, 2) + " св. г."], ["поперечная скорость", fmt(src.vt, 3), "ortho"]);
         if (th[0] && th[0].pts.length > 1 && st.a === 0) {
           const p0 = th[0].pts[0], p1 = th[0].pts[th[0].pts.length - 1];
@@ -3428,12 +3486,16 @@ ${body}
           { class: "explain" },
           imgs > 1 ? `Изображение ${k + 1}: ` : "",
           h("span", { style: { color: cssOfNm(a.sm.nm) } }, "■"),
-          ` свет испущен при t = ${fmt(a.e.t, 2)}, `,
+          src.kind === "rev" ? ` свет будет поглощён при t = +${fmt(a.e.t, 2)}, ` : ` свет испущен при t = ${fmt(a.e.t, 2)}, `,
           h("span", { style: { color: cssOfNm(b.sm.nm) } }, "■"),
-          ` при t = ${fmt(b.e.t, 2)}`
+          ` при t = ${src.kind === "rev" ? "+" : ""}${fmt(b.e.t, 2)}`
         ));
       }
       kids.push(miniDiagram(src, th));
+      if (src.kind === "rev") kids.push(
+        h("p", { class: "explain" }, "Стрела времени этой звезды противоположна нашей: свет она испускает в своё будущее — в наше прошлое. Поэтому с нами её связывают события на нашем будущем конусе. По нашей стреле не она светит нам, а наш приёмник испускает свет, который она поглотит: на подсвеченном небе она видна провалом в том цвете, который отдаёт приёмник."),
+        h("p", { class: "explain" }, "Её цветовой след показывает не прошлое, а будущее: красный (медленный) конец — место, где звезда будет позже всего, и след вытянут вперёд по её движению. У Игана на этом построена связь с будущим: камеры, глядящие на обращённые звёзды, принимают свет из будущего.")
+      );
       if (src.kind === "body") kids.push(h("p", { class: "explain" }, "Его мировая линия перпендикулярна нашей оси времени: вся его история уместилась в одно наше мгновение t₀. До нас доходят только цвета, достаточно быстрые, чтобы покрыть расстояние за |t₀|; медленные застревают — отсюда тёмная середина. Справа и слева от неё изображения зеркальны."));
       else if (st.a === 0) kids.push(h("p", { class: "explain" }, "Угол между красным и фиолетовым концами α ≈ v⊥·(1/v_кр − 1/v_фиол) — от расстояния не зависит. Так в ортогональном мире меряют скорости звёзд, не зная расстояний."));
       return kids;
@@ -3507,6 +3569,7 @@ ${body}
           ["источников", String(S2.sources)],
           ["нитей-изображений", String(S2.threads)],
           ["источников с двумя изображениями", String(S2.doubles)],
+          S2.reversed ? ["изображений обращённых", String(S2.reversed)] : null,
           ["скорость наблюдателя", fmt(Math.tan(st.a * DEG), 3), "ortho"],
           ["красный край", "v = " + fmt(S2.vRed, 3)],
           ["фиолетовый край", "v = " + fmt(S2.vViolet, 3)],
@@ -3519,6 +3582,7 @@ ${body}
         "div",
         { class: "explain" },
         h("p", null, st.a > 0 ? "Наблюдатель летит вперёд (к центру кадра). Переход в его отсчёт — поворот всей сцены в четырёхмерном евклидовом пространстве: аберрация и доплер получаются сами, без отдельных формул. При большой скорости источники позади начинают давать второе изображение, а цвета перестраиваются." : "Каждая звезда — не точка, а короткий спектр: красный конец там, где звезда была давно, фиолетовый — где недавно."),
+        st.rv ? h("p", null, "Тёмные провалы на подсвеченном небе — обращённые звёзды: их стрела времени противоположна нашей, и связь с ними идёт через наше будущее. Цвет провала — дополнительный к тому, что они поглощают.") : null,
         st.hb ? h("p", null, "Яркие зеркальные полосы — ортогональные тела. У Игана это Hurtlers: камни, летящие относительно нас с бесконечной скоростью.") : null,
         h("p", { class: "model" }, "Модель яркости: спектр излучения sin²2φ × якобиан ds/dT (сколько собственного времени источника приходит в единицу нашего: приближающиеся ярче, на слиянии изображений — каустика) / r². Положения, цвета и число изображений — расчёт.")
       ));
@@ -3556,16 +3620,16 @@ ${body}
   }
 
   // src/core/momentum.js
-  function decay(sigma, M, m1, m2) {
-    const E1 = (M * M + m1 * m1 - m2 * m2) / (2 * M);
-    const E2 = M - E1;
+  function decay(sigma, M2, m1, m2) {
+    const E1 = (M2 * M2 + m1 * m1 - m2 * m2) / (2 * M2);
+    const E2 = M2 - E1;
     const p2 = sigma > 0 ? m1 * m1 - E1 * E1 : E1 * E1 - m1 * m1;
     let reason = null;
     if (sigma > 0) {
-      if (m1 + m2 < M - 1e-12) reason = "sum";
-      else if (Math.abs(m1 - m2) > M + 1e-12) reason = "diff";
+      if (m1 + m2 < M2 - 1e-12) reason = "sum";
+      else if (Math.abs(m1 - m2) > M2 + 1e-12) reason = "diff";
       else if (E1 <= 0 || E2 <= 0) reason = "reversed";
-    } else if (M < m1 + m2 - 1e-12) reason = "sum";
+    } else if (M2 < m1 + m2 - 1e-12) reason = "sum";
     const possible = !reason && p2 >= -1e-12;
     const p = possible ? Math.sqrt(Math.max(0, p2)) : NaN;
     const v1 = possible ? p / E1 : NaN, v2 = possible ? p / E2 : NaN;
@@ -3581,16 +3645,16 @@ ${body}
       P2: possible ? [-p, E2] : null
     };
   }
-  function emission(sigma, M, m, mu) {
-    const d = decay(sigma, M, m, mu);
+  function emission(sigma, M2, m, mu) {
+    const d = decay(sigma, M2, m, mu);
     if (!d.possible) return { ...d };
     const phiGamma = sigma > 0 ? Math.acos(Math.max(-1, Math.min(1, d.E2 / mu))) : NaN;
     const K = sigma > 0 ? m - d.E1 : d.E1 - m;
     return { ...d, phiGamma, emitterSpeed: d.v1, emitterK: K };
   }
-  function decayWithPhoton(M, m1, m2, mu, phiG) {
+  function decayWithPhoton(M2, m1, m2, mu, phiG) {
     const Pg = [-mu * Math.sin(phiG), mu * Math.cos(phiG)];
-    const Rv = [0 - Pg[0], M - Pg[1]];
+    const Rv = [0 - Pg[0], M2 - Pg[1]];
     const Mr = Math.hypot(Rv[0], Rv[1]);
     if (Rv[1] <= 0) return { possible: false, reason: "reversed", Pg, Mr };
     const d = decay(1, Mr, m1, m2);
@@ -4132,6 +4196,193 @@ ${body}
     };
   }
 
+  // src/core/gravity.js
+  var f = (sigma, M2, r) => sigma > 0 ? 1 + 2 * M2 / r : 1 - 2 * M2 / r;
+  function accelR(sigma, M2, L, r) {
+    if (sigma > 0) return L * L * (r + 3 * M2) / r ** 4 - M2 / (r * r);
+    return L * L / r ** 3 - 3 * M2 * L * L / r ** 4 - M2 / (r * r);
+  }
+  function initial(sigma, M2, r, v, alpha) {
+    const F = f(sigma, M2, r);
+    if (sigma > 0) {
+      const th = Math.atan(v), c2 = Math.cos(th), s2 = Math.sin(th);
+      return { r, phi: 0, t: 0, rd: Math.sqrt(F) * s2 * Math.cos(alpha), E: Math.sqrt(F) * c2, L: r * s2 * Math.sin(alpha) };
+    }
+    const eta = Math.atanh(Math.min(0.999999, v)), c = Math.cosh(eta), s = Math.sinh(eta);
+    return { r, phi: 0, t: 0, rd: Math.sqrt(Math.max(F, 0)) * s * Math.cos(alpha), E: Math.sqrt(Math.max(F, 0)) * c, L: r * s * Math.sin(alpha) };
+  }
+  function orbit(sigma, M2, st0, opts = {}) {
+    const maxTau = opts.maxTau || 400, rMax = opts.rMax || 200, maxSteps = opts.maxSteps || 6e4;
+    let { r, phi, t, rd } = st0;
+    const { E, L } = st0;
+    const pts = [{ r, phi, t, tau: 0 }];
+    let tau = 0, end = "time", minR = r, steps = 0;
+    const deriv = (r_, rd_) => ({ dr: rd_, drd: accelR(sigma, M2, L, r_), dphi: L / (r_ * r_), dt: E / f(sigma, M2, r_) });
+    while (tau < maxTau && steps < maxSteps) {
+      const h2 = Math.min(opts.step || 0.05, 0.02 * r * r / (Math.abs(L) + 1e-9 + r * Math.abs(rd) + r), 0.05 * r);
+      const k1 = deriv(r, rd);
+      const k2 = deriv(r + k1.dr * h2 / 2, rd + k1.drd * h2 / 2);
+      const k3 = deriv(r + k2.dr * h2 / 2, rd + k2.drd * h2 / 2);
+      const k4 = deriv(r + k3.dr * h2, rd + k3.drd * h2);
+      r += h2 * (k1.dr + 2 * k2.dr + 2 * k3.dr + k4.dr) / 6;
+      rd += h2 * (k1.drd + 2 * k2.drd + 2 * k3.drd + k4.drd) / 6;
+      phi += h2 * (k1.dphi + 2 * k2.dphi + 2 * k3.dphi + k4.dphi) / 6;
+      t += h2 * (k1.dt + 2 * k2.dt + 2 * k3.dt + k4.dt) / 6;
+      tau += h2;
+      steps++;
+      minR = Math.min(minR, r);
+      if (sigma < 0 && r <= 2 * M2 * 1.0005) {
+        end = "horizon";
+        pts.push({ r: 2 * M2, phi, t, tau });
+        break;
+      }
+      if (r > rMax) {
+        end = "escape";
+        pts.push({ r, phi, t, tau });
+        break;
+      }
+      if (r < 1e-3) {
+        end = "center";
+        break;
+      }
+      if (steps % (opts.every || 4) === 0) pts.push({ r, phi, t, tau });
+    }
+    return { pts, end, minR, tau, t, E, L };
+  }
+  function circularSpeed(sigma, M2, R) {
+    if (sigma > 0) return Math.sqrt(M2 / (R + 2 * M2));
+    return R > 3 * M2 ? Math.sqrt(M2 / (R - 2 * M2)) : NaN;
+  }
+  var escapeSpeed = (M2, r) => Math.sqrt(2 * M2 / r);
+  var clockRate = (sigma, M2, r) => Math.sqrt(Math.max(0, f(sigma, M2, r)));
+  function flyby(sigma, M2, vInf, b, r0 = 120) {
+    let E, L;
+    if (sigma > 0) {
+      const th = Math.atan(vInf);
+      E = Math.cos(th);
+      L = b * Math.sin(th);
+    } else {
+      const eta = Math.atanh(Math.min(0.999999, vInf));
+      E = Math.cosh(eta);
+      L = b * Math.sinh(eta);
+    }
+    const F = f(sigma, M2, r0);
+    const q = sigma > 0 ? (1 - L * L / (r0 * r0)) * F - E * E : E * E - (1 + L * L / (r0 * r0)) * F;
+    const rd = -Math.sqrt(Math.max(0, q));
+    const phi0 = Math.PI + Math.asin(Math.min(1, b / r0));
+    const res = orbit(sigma, M2, { r: r0, phi: phi0, t: 0, rd, E, L }, { maxTau: 4e3, rMax: r0 * 1.05, every: 2, step: 0.2 });
+    const n = res.pts.length;
+    let defl = NaN;
+    if (res.end === "escape" && n > 2) {
+      const a = res.pts[n - 2], z = res.pts[n - 1];
+      const dx = z.r * Math.cos(z.phi) - a.r * Math.cos(a.phi), dy = z.r * Math.sin(z.phi) - a.r * Math.sin(a.phi);
+      defl = Math.atan2(dy, dx);
+    }
+    return { ...res, deflection: defl, E, L };
+  }
+
+  // src/core/thermo.js
+  function particleT(sigma, E, m = 1) {
+    if (sigma > 0) return E * (m * m - E * E) / (m * m - 2 * E * E);
+    return E * (E * E - m * m) / (2 * E * E - m * m);
+  }
+  var NQ = 400;
+  function gasMeanEnergy(beta, m = 1) {
+    let num = 0, den = 0, mx = -Infinity;
+    const vals = [];
+    for (let i = 0; i < NQ; i++) {
+      const u = (i + 0.5) / NQ * Math.PI / 2, s = Math.sin(u), c = Math.cos(u);
+      const lw = -beta * m * c;
+      vals.push([s, c, lw]);
+      if (lw > mx) mx = lw;
+    }
+    for (const [s, c, lw] of vals) {
+      const w = s * s * c * Math.exp(lw - mx);
+      num += w * c;
+      den += w;
+    }
+    return m * num / den;
+  }
+  function betaOfEnergy(e, m = 1) {
+    const x = e / m;
+    if (x <= 0) return Infinity;
+    if (x >= 1) return -Infinity;
+    let lo = -2e3, hi = 2e3;
+    for (let k = 0; k < 200; k++) {
+      const mid = (lo + hi) / 2;
+      if (gasMeanEnergy(mid, m) > e) lo = mid;
+      else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+  var ZERO_BETA_ENERGY = 3 * Math.PI / 16;
+  function planckI(omega, T, wm = 1) {
+    if (omega <= 0 || omega >= wm || T <= 0) return 0;
+    return omega * (wm * wm - omega * omega) / Math.expm1(omega / T);
+  }
+  function classicalI(omega, T, wm = 1) {
+    return omega >= wm || T <= 0 ? 0 : T * (wm * wm - omega * omega);
+  }
+  function gaussRand(R) {
+    let u = 0, v = 0;
+    while (u === 0) u = R();
+    while (v === 0) v = R();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  function makeGas(n, speed, R, spread = 0.15) {
+    const g2 = new Float64Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      const v = Math.max(0, speed * (1 + spread * gaussRand(R)));
+      const th = Math.atan(v);
+      let x = gaussRand(R), y = gaussRand(R), z = gaussRand(R);
+      const l = Math.hypot(x, y, z) || 1;
+      g2[4 * i] = Math.cos(th);
+      g2[4 * i + 1] = Math.sin(th) * x / l;
+      g2[4 * i + 2] = Math.sin(th) * y / l;
+      g2[4 * i + 3] = Math.sin(th) * z / l;
+    }
+    return g2;
+  }
+  function collide(a, i, b, j, R) {
+    if (a === b && i === j) return false;
+    const P = [a[4 * i] + b[4 * j], a[4 * i + 1] + b[4 * j + 1], a[4 * i + 2] + b[4 * j + 2], a[4 * i + 3] + b[4 * j + 3]];
+    const D = [(a[4 * i] - b[4 * j]) / 2, (a[4 * i + 1] - b[4 * j + 1]) / 2, (a[4 * i + 2] - b[4 * j + 2]) / 2, (a[4 * i + 3] - b[4 * j + 3]) / 2];
+    const dl = Math.hypot(...D);
+    const pl = Math.hypot(...P);
+    if (pl < 1e-12 || dl < 1e-15) return false;
+    const ph = P.map((x) => x / pl);
+    for (let tries = 0; tries < 6; tries++) {
+      const w = [gaussRand(R), gaussRand(R), gaussRand(R), gaussRand(R)];
+      const d = w[0] * ph[0] + w[1] * ph[1] + w[2] * ph[2] + w[3] * ph[3];
+      for (let k = 0; k < 4; k++) w[k] -= d * ph[k];
+      const wl = Math.hypot(...w);
+      if (wl < 1e-12) continue;
+      const Dn = w.map((x) => x / wl * dl);
+      const e1 = P[0] / 2 + Dn[0], e2 = P[0] / 2 - Dn[0];
+      if (e1 <= 0 || e2 <= 0) continue;
+      for (let k = 0; k < 4; k++) {
+        a[4 * i + k] = P[k] / 2 + Dn[k];
+        b[4 * j + k] = P[k] / 2 - Dn[k];
+      }
+      return true;
+    }
+    return false;
+  }
+  function meanEnergy(g2) {
+    let s = 0;
+    const n = g2.length / 4;
+    for (let i = 0; i < n; i++) s += g2[4 * i];
+    return s / n;
+  }
+  function stepGases(A, B, R, nIn, nX) {
+    const na = A.length / 4, nb = B.length / 4;
+    for (let k = 0; k < nIn; k++) {
+      collide(A, Math.floor(R() * na), A, Math.floor(R() * na), R);
+      collide(B, Math.floor(R() * nb), B, Math.floor(R() * nb), R);
+    }
+    for (let k = 0; k < nX; k++) collide(A, Math.floor(R() * na), B, Math.floor(R() * nb), R);
+  }
+
   // src/ui/modes/riddles.js
   var r2 = (x) => Math.round(x * 100) / 100;
   function makeRiddles(seed) {
@@ -4197,7 +4448,7 @@ ${body}
       });
     }
     {
-      const M = 1, m1 = pick(0.2, 0.8), m2 = pick(0.2, 0.8), ok = decay(1, M, m1, m2).possible;
+      const M2 = 1, m1 = pick(0.2, 0.8), m2 = pick(0.2, 0.8), ok = decay(1, M2, m1, m2).possible;
       list.push({
         id: "decay",
         mode: "Удары",
@@ -4273,6 +4524,52 @@ ${body}
         how: `Показатель роста √(k² − ω²ₘ) = ωₘ·√(${fmt(kk, 2)}² − 1) = ${fmt(1 / tauE, 3)}·ωₘ; время e-кратного роста ${fmt(tauE, 3)}/ωₘ.`
       });
     }
+    {
+      const R0 = Math.round(pick(3, 30)), v = circularSpeed(1, 1, R0);
+      list.push({
+        id: "circ",
+        mode: "Тяготение",
+        q: `Какова скорость круговой орбиты на радиусе r = ${R0}M вокруг массы M (её измеряет неподвижный наблюдатель на этом радиусе)?`,
+        ans: v,
+        tol: 0.02,
+        how: `v² = M/(r + 2M) = 1/${R0 + 2}, v = ${fmt(v, 4)}. Ни на каком радиусе не быстрее 1/√2 ≈ 0,707; у нас было бы M/(r − 2M).`
+      });
+    }
+    {
+      const rr = pick(0.5, 6), T = Math.round(pick(5, 40)), far = T / clockRate(1, 1, rr);
+      list.push({
+        id: "clock",
+        mode: "Тяготение",
+        q: `Путешественник прожил ${T} лет, неподвижно вися на радиусе r = ${fmt(rr, 2)}M у массы M. Сколько лет за это время прошло вдали от массы?`,
+        ans: far,
+        tol: 0.02,
+        how: `Часы у массы идут в √(1 + 2M/r) = ${fmt(clockRate(1, 1, rr), 4)} раза быстрее: вдали прошло ${T}/${fmt(clockRate(1, 1, rr), 4)} = ${fmt(far, 3)} г. — меньше, чем у путешественника.`
+      });
+    }
+    {
+      const v = pick(0.1, 3), E = 1 / Math.sqrt(1 + v * v), T = particleT(1, E);
+      list.push({
+        id: "ptemp",
+        mode: "Тепло",
+        q: `Частица массы 1 летит со скоростью ${fmt(v, 2)}. Какова температура её оболочки энергии T = Ω/(dΩ/dE)? (Со знаком.)`,
+        ans: T,
+        tol: 0.03,
+        how: `E = 1/√(1 + v²) = ${fmt(E, 4)}, T = E(1 − E²)/(1 − 2E²) = ${fmt(T, 4)}. ${v < 1 ? "Медленнее 1 — температура отрицательна." : "Быстрее 1 — температура положительна."}`
+      });
+    }
+    {
+      const slowFirst = R() < 0.5;
+      list.push({
+        id: "flow",
+        mode: "Тепло",
+        yesno: true,
+        yes: "разгоняется",
+        no: "тормозится",
+        q: `Газ медленных частиц (скорость около 0,2) привели в контакт с газом очень быстрых (около 3). Что будет с частицами ${slowFirst ? "медленного" : "быстрого"} газа?`,
+        ans: slowFirst,
+        how: "Медленный газ имеет отрицательную температуру, быстрый — положительную. Отрицательная «горячее»: полная энергия течёт от медленного газа к быстрому. Полная энергия противоположна кинетической, поэтому частицы медленного газа разгоняются, а быстрого — тормозятся. Проверьте во вкладке «Тепло → контакт двух газов»."
+      });
+    }
     return list;
   }
   function createRiddles() {
@@ -4317,7 +4614,7 @@ ${body}
             verdict.className = "verdict " + (ok ? "ok" : "bad");
             verdict.textContent = ok ? "Верно." : "Неверно — попробуйте ещё или посмотрите решение.";
           };
-          if (r.yesno) ctl = h("div", { class: "row" }, h("button", { class: "btn", onclick: () => judge(r.ans === true) }, "возможно"), h("button", { class: "btn", onclick: () => judge(r.ans === false) }, "невозможно"));
+          if (r.yesno) ctl = h("div", { class: "row" }, h("button", { class: "btn", onclick: () => judge(r.ans === true) }, r.yes || "возможно"), h("button", { class: "btn", onclick: () => judge(r.ans === false) }, r.no || "невозможно"));
           else {
             const inp = h("input", { type: "text", inputmode: "decimal", placeholder: "ответ" });
             const go2 = () => {
@@ -4364,9 +4661,811 @@ ${body}
     };
   }
 
+  // src/ui/modes/gravity.js
+  var M = 1;
+  var DEF8 = { sub: "orbit", r0: 10, v: 0.25, al: 90, cmp: true, b: 12, w: 10, cr: 3, view: 30, pr: "ellipse" };
+  function createGravity(ctx2) {
+    const L = instrument("gravity");
+    let st = { ...DEF8 };
+    const canvas = canvasIn(L.stage);
+    let svgOver = null, cache = null;
+    const redraw = rafThrottle(() => {
+      compute();
+      draw();
+      passport();
+    });
+    const subSeg = seg([["orbit", "орбиты"], ["rays", "гравитационная радуга"], ["clocks", "часы у массы"]], st.sub, (v) => {
+      st.sub = v;
+      sync();
+      redraw();
+      ctx2.onState();
+    });
+    const sl = {
+      r0: slider({ label: "Начальный радиус r₀ (в M)", min: 0.3, max: 40, step: 0.1, value: st.r0, show: (v) => fmt(v, 1), onInput: (v) => {
+        st.r0 = v;
+        st.pr = "";
+        redraw();
+        ctx2.onState();
+      } }),
+      v: slider({
+        label: "Местная скорость v",
+        min: 0,
+        max: 3,
+        step: 5e-3,
+        value: st.v,
+        show: (v) => fmt(v, 3),
+        onInput: (v) => {
+          st.v = v;
+          st.pr = "";
+          redraw();
+          ctx2.onState();
+        },
+        hint: "Скорость, которую измеряет неподвижный наблюдатель на радиусе r₀. В нашем мире она обрезается до 0,999."
+      }),
+      al: slider({ label: "Направление от радиуса наружу", min: 0, max: 180, step: 1, value: st.al, show: (v) => fmt(v, 0) + "°", onInput: (v) => {
+        st.al = v;
+        st.pr = "";
+        redraw();
+        ctx2.onState();
+      } }),
+      b: slider({ label: "Прицельный параметр b (в M)", min: 1, max: 40, step: 0.1, value: st.b, show: (v) => fmt(v, 1), onInput: (v) => {
+        st.b = v;
+        redraw();
+        ctx2.onState();
+      } }),
+      w: slider({ label: "Ширина видимой полосы ±", min: 2, max: 30, step: 0.5, value: st.w, show: (v) => fmt(v, 1) + "°", onInput: (v) => {
+        st.w = v;
+        redraw();
+        ctx2.onState();
+      } }),
+      cr: slider({ label: "Радиус часов r (в M)", min: 0.2, max: 30, step: 0.1, value: st.cr, show: (v) => fmt(v, 1), onInput: (v) => {
+        st.cr = v;
+        redraw();
+        ctx2.onState();
+      } }),
+      view: slider({ label: "Поле зрения (радиус, в M)", min: 5, max: 120, step: 1, value: st.view, show: (v) => fmt(v, 0), onInput: (v) => {
+        st.view = v;
+        redraw();
+        ctx2.onState();
+      } })
+    };
+    const cmpChk = check("показать наш мир рядом (серебром)", st.cmp, (v) => {
+      st.cmp = v;
+      redraw();
+      ctx2.onState();
+    });
+    const presetBox = h("div", { class: "presets" });
+    const PRE = {
+      circle: ["Круговая орбита", () => ({ r0: 10, v: circularSpeed(1, M, 10), al: 90, view: 16 })],
+      ellipse: ["Связанная, не круговая", () => ({ r0: 10, v: 0.25, al: 90, view: 30 })],
+      flyby: ["Быстрый близкий пролёт", () => ({ r0: 20, v: 1, al: 172, view: 30 })],
+      escape: ["На скорости убегания", () => ({ r0: 6, v: escapeSpeed(M, 6), al: 60, view: 60 })],
+      nohole: ["Нет чёрных дыр: старт у самой массы", () => ({ r0: 0.4, v: 2.4, al: 10, view: 20 })]
+    };
+    for (const [id, [t, fn]] of Object.entries(PRE)) presetBox.append(h("button", { "data-p": id, onclick: () => {
+      Object.assign(st, fn());
+      st.pr = id;
+      sync();
+      redraw();
+      ctx2.onState();
+    } }, t));
+    L.left.append(
+      h("h2", null, "Тяготение"),
+      h("p", { class: "lede" }, "Риманово решение Шварцшильда: g = (1 + 2M/r)dt² + dr²/(1 + 2M/r) + r²dΩ². От нашего оно отличается знаком при 2M/r и тем, что предела скорости нет — а значит, нет и горизонта."),
+      subSeg,
+      h("div", { class: "presets-wrap" }, presetBox),
+      ...Object.values(sl),
+      cmpChk
+    );
+    L.note.textContent = "Плоскость орбиты, масса в центре. Расстояния — в единицах M (G = 1). У нашего мира пунктиром — горизонт r = 2M.";
+    function sync() {
+      subSeg.set(st.sub);
+      const use = { orbit: ["r0", "v", "al", "view"], rays: ["b", "w", "view"], clocks: ["cr"] }[st.sub];
+      for (const [k, el] of Object.entries(sl)) {
+        el.hidden = !use.includes(k);
+        el.set(st[k]);
+      }
+      presetBox.hidden = st.sub !== "orbit";
+      cmpChk.hidden = st.sub !== "orbit";
+      cmpChk.set(st.cmp);
+      for (const b of presetBox.children) b.classList.toggle("on", b.dataset.p === st.pr);
+    }
+    function compute() {
+      if (st.sub === "orbit") {
+        const ia = initial(1, M, st.r0, st.v, st.al * DEG);
+        const a = orbit(1, M, ia, ia.E > 1 ? { maxTau: 600, rMax: 400 } : { maxTau: 3e3, rMax: 400, maxSteps: 12e4 });
+        const vo = Math.min(0.999, st.v);
+        const ok = st.r0 > 2 * M;
+        const o = st.cmp && ok ? orbit(-1, M, initial(-1, M, st.r0, vo, st.al * DEG), { maxTau: 3e3, rMax: 400, maxSteps: 12e4 }) : null;
+        cache = { a, o };
+      } else if (st.sub === "rays") {
+        const b = band(st.w * DEG), rays = [];
+        const n = 9;
+        for (let i = 0; i < n; i++) {
+          const phi = b.red + (b.violet - b.red) * i / (n - 1);
+          const v = ray(phi).v;
+          rays.push({ v, nm: nmOfPhi(phi, b), res: flyby(1, M, v, st.b, Math.max(60, st.view * 1.5)) });
+        }
+        const slow = [0.3, 0.5].map((v) => ({ v, nm: null, res: flyby(1, M, v, st.b, Math.max(60, st.view * 1.5)) }));
+        cache = { rays, slow };
+      } else cache = null;
+    }
+    function fit() {
+      const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+      const W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+      }
+      const g2 = svgOver || canvas.getContext("2d");
+      g2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { g: g2, W, H };
+    }
+    function draw() {
+      const { g: g2, W, H } = fit(), T = themeColors();
+      g2.fillStyle = T.bg;
+      g2.fillRect(0, 0, W, H);
+      if (st.sub === "clocks") return drawClocks(g2, W, H, T);
+      const R = st.view, s = Math.min(W, H) / (2.1 * R), cx = W / 2, cy = H / 2;
+      const X = (x) => cx + x * s, Y = (y) => cy - y * s;
+      g2.strokeStyle = T.grid;
+      g2.lineWidth = 1;
+      for (let k = 5; k <= R * 1.5; k += k < 20 ? 5 : 10) {
+        g2.beginPath();
+        g2.arc(cx, cy, k * s, 0, 2 * Math.PI);
+        g2.stroke();
+      }
+      g2.fillStyle = T.ink;
+      g2.beginPath();
+      g2.arc(cx, cy, Math.max(3, 0.25 * s), 0, 2 * Math.PI);
+      g2.fill();
+      if (st.sub === "orbit" && st.cmp) {
+        g2.strokeStyle = T.ours;
+        g2.setLineDash([4, 4]);
+        g2.beginPath();
+        g2.arc(cx, cy, 2 * M * s, 0, 2 * Math.PI);
+        g2.stroke();
+        g2.setLineDash([]);
+      }
+      const path = (pts, col, w = 2) => {
+        g2.strokeStyle = col;
+        g2.lineWidth = w;
+        g2.beginPath();
+        pts.forEach((p, i) => {
+          const x = X(p.r * Math.cos(p.phi)), y = Y(p.r * Math.sin(p.phi));
+          if (i) g2.lineTo(x, y);
+          else g2.moveTo(x, y);
+        });
+        g2.stroke();
+      };
+      if (st.sub === "orbit" && cache) {
+        if (cache.o) path(cache.o.pts, T.ours, 1.6);
+        path(cache.a.pts, T.ortho, 2.2);
+        const p0 = cache.a.pts[0];
+        g2.fillStyle = T.accent;
+        g2.beginPath();
+        g2.arc(X(p0.r * Math.cos(p0.phi)), Y(p0.r * Math.sin(p0.phi)), 5, 0, 2 * Math.PI);
+        g2.fill();
+        if (cache.o && cache.o.end === "horizon") {
+          const z = cache.o.pts[cache.o.pts.length - 1];
+          g2.fillStyle = T.ours;
+          g2.font = "13px Spectral, serif";
+          g2.fillText("под горизонт", X(z.r * Math.cos(z.phi)) + 6, Y(z.r * Math.sin(z.phi)) - 6);
+        }
+      } else if (st.sub === "rays" && cache) {
+        g2.strokeStyle = T.axis;
+        g2.setLineDash([3, 5]);
+        g2.beginPath();
+        g2.moveTo(X(-R * 1.2), Y(-st.b));
+        g2.lineTo(X(R * 1.2), Y(-st.b));
+        g2.stroke();
+        g2.setLineDash([]);
+        for (const r of cache.slow) path(r.res.pts, T.dim, 1.2);
+        for (const r of cache.rays) path(r.res.pts, cssOfNm(r.nm), 2);
+        g2.fillStyle = T.dim;
+        g2.font = "13px Spectral, serif";
+        g2.fillText("пунктир — путь без тяготения; серые — медленные тела v = 0,3 и 0,5", 12, H - 12);
+      }
+    }
+    function drawClocks(g2, W, H, T) {
+      const bx = 60, bw = W - 90, by = 30, bh = H - 90, rMax = 30, yMax = 2.2;
+      const X = (r) => bx + r / rMax * bw, Y = (q) => by + bh - q / yMax * bh;
+      g2.strokeStyle = T.axis;
+      g2.lineWidth = 1;
+      g2.strokeRect(bx, by, bw, bh);
+      g2.fillStyle = T.dim;
+      g2.font = "13px Spectral, serif";
+      g2.fillText("r (в M)", bx + bw - 50, by + bh + 18);
+      g2.fillText("ход часов на радиусе r относительно часов вдали", bx, by - 10);
+      for (let q = 0; q <= 2; q += 0.5) {
+        g2.fillText(fmt(q, 1), bx - 30, Y(q) + 4);
+        g2.strokeStyle = T.grid;
+        g2.beginPath();
+        g2.moveTo(bx, Y(q));
+        g2.lineTo(bx + bw, Y(q));
+        g2.stroke();
+      }
+      for (let r = 0; r <= rMax; r += 5) g2.fillText(String(r), X(r) - 4, by + bh + 18);
+      const curve = (sg, col) => {
+        g2.strokeStyle = col;
+        g2.lineWidth = 2.2;
+        g2.beginPath();
+        let pen = false;
+        for (let i = 1; i <= 600; i++) {
+          const r = i / 600 * rMax;
+          const q = clockRate(sg, M, r);
+          if (sg < 0 && r < 2) {
+            pen = false;
+            continue;
+          }
+          if (q > yMax) {
+            pen = false;
+            continue;
+          }
+          const x = X(r), y = Y(q);
+          if (pen) g2.lineTo(x, y);
+          else {
+            g2.moveTo(x, y);
+            pen = true;
+          }
+        }
+        g2.stroke();
+      };
+      curve(1, T.ortho);
+      curve(-1, T.ours);
+      g2.strokeStyle = T.ours;
+      g2.setLineDash([4, 4]);
+      g2.beginPath();
+      g2.moveTo(X(2), by);
+      g2.lineTo(X(2), by + bh);
+      g2.stroke();
+      g2.setLineDash([]);
+      g2.fillStyle = T.ours;
+      g2.fillText("горизонт (наш мир)", X(2) + 4, by + 16);
+      g2.strokeStyle = T.accent;
+      g2.beginPath();
+      g2.moveTo(X(st.cr), by);
+      g2.lineTo(X(st.cr), by + bh);
+      g2.stroke();
+      g2.fillStyle = T.ortho;
+      g2.fillText("√(1 + 2M/r) — у них", X(12), Y(clockRate(1, M, 12)) - 8);
+      g2.fillStyle = T.ours;
+      g2.fillText("√(1 − 2M/r) — у нас", X(12), Y(clockRate(-1, M, 12)) + 18);
+    }
+    function passport() {
+      const kids = [h("h2", null, "Паспорт")];
+      if (st.sub === "orbit" && cache) {
+        const a = cache.a, o = cache.o;
+        const name = (r, sg) => r.end === "escape" ? "уходит на бесконечность" : r.end === "horizon" ? "падает под горизонт" : sg > 0 ? r.E > 1 ? "связана (E > 1)" : "свободна" : r.E < 1 ? "связана (E < 1)" : "свободна";
+        kids.push(facts([
+          ["E (энергия на массу)", fmt(a.E, 4), "ortho"],
+          ["L (момент на массу)", fmt(a.L, 3), "ortho"],
+          ["судьба", name(a, 1), "ortho"],
+          ["ближе всего к массе", fmt(a.minR, 3)],
+          ["круговая скорость на r₀", fmt(circularSpeed(1, M, st.r0), 4)],
+          ["скорость убегания на r₀", fmt(escapeSpeed(M, st.r0), 4)],
+          ["часы на r₀ относительно дали", "×" + fmt(clockRate(1, M, st.r0), 4)],
+          o ? ["у нас", name(o, -1), "ours"] : st.cmp ? ["у нас", "r₀ ≤ 2M — внутри горизонта", "ours"] : null
+        ]));
+        kids.push(h("div", { class: "formula" }, "ṙ² = (1 − L²/r²)(1 + 2M/r) − E²\nr̈ = L²(r + 3M)/r⁴ − M/r²\nу нас: r̈ = L²/r³ − 3ML²/r⁴ − M/r²"));
+        kids.push(h(
+          "div",
+          { class: "explain" },
+          h("p", null, "Связанная частица в ортогональном мире имеет большую энергию, чем свободная (E > 1): энергия падает с ростом скорости, и чтобы уйти на бесконечность, нужно её отдать. У нас наоборот."),
+          h("p", null, "Член 3ML²/r⁴ у нас притягивает, и близкий пролёт кончается под горизонтом. У них тот же член отталкивает: быстрая частица, пролетая близко, отбрасывается прочь. Скорость убегания √(2M/r) конечна на любом радиусе, а предела скорости нет — из любой ямы можно вылететь, и горизонта не бывает. (Наивный ньютонов счёт с кинетической энергией, не превышающей m, обещал бы ловушку при r < M; точное уравнение её не даёт.)"),
+          h("p", null, "Круговые орбиты не бывают быстрее 1/√2: v² = M/(r + 2M). Гравитационных волн нет, поэтому орбиты не тают: вечные часы.")
+        ));
+      } else if (st.sub === "rays" && cache) {
+        const rows = cache.rays.map((r) => [h("span", { style: { color: cssOfNm(r.nm) } }, "■ v = " + fmt(r.v, 2)), isFinite(r.res.deflection) ? fmt(r.res.deflection / DEG, 3) + "°" : "не вылетел"]);
+        for (const r of cache.slow) rows.push(["тело v = " + fmt(r.v, 1), fmt(r.res.deflection / DEG, 2) + "°"]);
+        kids.push(h("h3", null, "Отклонение (+ к массе, − от массы)"), facts(rows));
+        kids.push(h(
+          "div",
+          { class: "explain" },
+          h("p", null, "Свет здесь — массивные пакеты разных скоростей, и каждый цвет идёт своей геодезической. Медленный красный свет масса притягивает, быстрый фиолетовый — отталкивает: член, который у нас усиливает отклонение света вдвое, у них его гасит и переворачивает. Пучок белого света, прошедший мимо звезды, расходится радугой."),
+          h("p", null, "В слабом поле приближённо δ ≈ 2M(1 − v²)/(b·v²): ноль — у синего света (v = 1), у нас для сравнения δ = 2M(1 + v²)/(b·v²), у света 4M/b.")
+        ));
+      } else {
+        const r = st.cr;
+        kids.push(facts([
+          ["у них: часы на r", "×" + fmt(clockRate(1, M, r), 4), "ortho"],
+          ["у нас", r > 2 ? "×" + fmt(clockRate(-1, M, r), 4) : "внутри горизонта", "ours"],
+          ["10 лет у массы — вдали проходит", fmt(10 / clockRate(1, M, r), 3) + " г.", "ortho"]
+        ]));
+        kids.push(h(
+          "div",
+          { class: "explain" },
+          h("p", null, "Неподвижные часы на радиусе r идут в √(1 + 2M/r) раз быстрее часов вдали. Кто пожил у массы и вернулся, прожил больше домоседа — как и в любом путешествии этого мира. У нас часы у массы отстают и на горизонте останавливаются."),
+          h("p", null, "Свет, упавший к массе, становится быстрее и короче, а его период растёт: τ(r) = τ∞·√(1 + 2M/r).")
+        ));
+      }
+      kids.push(h("p", { class: "model" }, "Метрика и уравнения — из заметок Игана «Riemannian General Relativity»; интегрирование — RK4 по собственному времени."));
+      L.right.replaceChildren(...kids);
+    }
+    return {
+      id: "gravity",
+      title: "Тяготение",
+      hint: "Орбиты, радуга, часы у массы",
+      el: L.el,
+      activate() {
+        sync();
+        compute();
+        draw();
+        passport();
+      },
+      redraw() {
+        if (!L.el.hidden) {
+          draw();
+          passport();
+        }
+      },
+      getState: () => ({ ...st }),
+      setState(s) {
+        st = merge(DEF8, s);
+        if (!["orbit", "rays", "clocks"].includes(st.sub)) st.sub = "orbit";
+      },
+      exportCanvas: () => canvas,
+      exportSvg: () => {
+        const s = new SvgContext(canvas.width, canvas.height);
+        svgOver = s;
+        try {
+          draw();
+        } finally {
+          svgOver = null;
+        }
+        draw();
+        return s.toString();
+      }
+    };
+  }
+
+  // src/ui/modes/heat.js
+  var DEF9 = { sub: "particle", va: 0.15, vb: 2.5, rate: 1, T: 0.15, w: 10, seed: 3 };
+  function createHeat(ctx2) {
+    const L = instrument("heat");
+    let st = { ...DEF9 };
+    const canvas = canvasIn(L.stage);
+    let svgOver = null;
+    let gas = null, hist = [], running = false, raf = 0;
+    const redraw = rafThrottle(() => {
+      draw();
+      passport();
+    });
+    const subSeg = seg([["particle", "одна частица"], ["gas", "газ"], ["contact", "контакт двух газов"], ["glow", "свечение"]], st.sub, (v) => {
+      st.sub = v;
+      sync();
+      if (v === "contact") restartGas();
+      redraw();
+      ctx2.onState();
+    });
+    const sl = {
+      va: slider({ label: "Газ А: средняя скорость частиц", min: 0.02, max: 4, step: 0.01, value: st.va, show: (v) => fmt(v, 2), onInput: (v) => {
+        st.va = v;
+        restartGas();
+        ctx2.onState();
+      } }),
+      vb: slider({ label: "Газ Б: средняя скорость частиц", min: 0.02, max: 4, step: 0.01, value: st.vb, show: (v) => fmt(v, 2), onInput: (v) => {
+        st.vb = v;
+        restartGas();
+        ctx2.onState();
+      } }),
+      rate: slider({ label: "Темп обмена между газами", min: 0.1, max: 3, step: 0.05, value: st.rate, show: (v) => "×" + fmt(v, 2), onInput: (v) => {
+        st.rate = v;
+        ctx2.onState();
+      } }),
+      T: slider({ label: "Температура тела T (в ħω_m/k)", min: 0.02, max: 3, step: 5e-3, value: st.T, show: (v) => fmt(v, 3), onInput: (v) => {
+        st.T = v;
+        redraw();
+        ctx2.onState();
+      } }),
+      w: slider({ label: "Ширина видимой полосы ±", min: 2, max: 30, step: 0.5, value: st.w, show: (v) => fmt(v, 1) + "°", onInput: (v) => {
+        st.w = v;
+        redraw();
+        ctx2.onState();
+      } })
+    };
+    const playBtn = h("button", { class: "btn", onclick: () => running ? stop() : start() }, "❚❚ пауза");
+    const againBtn = h("button", { class: "btn", onclick: () => restartGas() }, "↺ заново");
+    const ctlRow = h("div", { class: "row" }, playBtn, againBtn);
+    const presetBox = h("div", { class: "presets" });
+    const PRE = [
+      ["Медленный и быстрый", { va: 0.15, vb: 2.5 }],
+      ["Оба медленные (оба T < 0)", { va: 0.1, vb: 0.5 }],
+      ["Оба быстрые (оба T > 0)", { va: 2, vb: 3.5 }]
+    ];
+    for (const [t, p] of PRE) presetBox.append(h("button", { onclick: () => {
+      Object.assign(st, p);
+      sl.va.set(st.va);
+      sl.vb.set(st.vb);
+      restartGas();
+      ctx2.onState();
+    } }, t));
+    L.left.append(
+      h("h2", null, "Тепло"),
+      h("p", { class: "lede" }, "Температура — это то, как быстро растёт число доступных состояний с энергией: T = Ω/(dΩ/dE). Энергия частицы E = m cos θ падает с ростом скорости, и у числа состояний есть максимум — при скорости 1. За ним температура меняет знак."),
+      subSeg,
+      sl.va,
+      sl.vb,
+      sl.rate,
+      ctlRow,
+      presetBox,
+      sl.T,
+      sl.w
+    );
+    function sync() {
+      subSeg.set(st.sub);
+      const c = st.sub === "contact";
+      sl.va.hidden = sl.vb.hidden = sl.rate.hidden = !c;
+      ctlRow.hidden = !c;
+      presetBox.hidden = !c;
+      sl.T.hidden = sl.w.hidden = st.sub !== "glow";
+      L.note.textContent = {
+        particle: "Одна частица массы 1: температура оболочки энергии как функция скорости. Золото — ортогональный мир, серебро — наш.",
+        gas: "Разреженный идеальный газ: средняя энергия частицы при температуре T. Ось — обратная температура β = 1/T, чтобы уместить и плюс, и минус бесконечность.",
+        contact: "Два газа по 400 частиц сталкиваются внутри себя и друг с другом. Столкновение сохраняет вектор энергии-импульса пары и массы; новое направление выбирается случайно и равновероятно.",
+        glow: "Излучение нагретого тела по формулам Игана. Ось — угол φ на окружности дисперсии: слева медленный свет, справа бесконечно быстрый."
+      }[st.sub];
+      if (c && !running) start();
+      else if (!c) stop();
+    }
+    function restartGas() {
+      const R = rng(st.seed + Math.round(st.va * 100) * 7 + Math.round(st.vb * 100) * 13);
+      gas = { A: makeGas(400, st.va, R), B: makeGas(400, st.vb, R), R, step: 0 };
+      hist = [{ a: meanEnergy(gas.A), b: meanEnergy(gas.B) }];
+      draw();
+      passport();
+    }
+    function loop() {
+      if (!running) return;
+      if (gas && hist.length < 400) {
+        stepGases(gas.A, gas.B, gas.R, 150, Math.round(25 * st.rate));
+        gas.step++;
+        hist.push({ a: meanEnergy(gas.A), b: meanEnergy(gas.B) });
+        draw();
+        if (gas.step % 8 === 0) passport();
+      }
+      raf = requestAnimationFrame(loop);
+    }
+    function start() {
+      if (running) return;
+      running = true;
+      playBtn.textContent = "❚❚ пауза";
+      if (!gas) restartGas();
+      raf = requestAnimationFrame(loop);
+    }
+    function stop() {
+      running = false;
+      cancelAnimationFrame(raf);
+      playBtn.textContent = "▶ пуск";
+    }
+    function fit() {
+      const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+      const W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+      }
+      const g2 = svgOver || canvas.getContext("2d");
+      g2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { g: g2, W, H };
+    }
+    function frame(g2, T, box, xr, yr, xl, yl, xt, yt) {
+      const { x, y, w, h: hh } = box;
+      const X = (v) => x + (v - xr[0]) / (xr[1] - xr[0]) * w, Y = (v) => y + hh - (v - yr[0]) / (yr[1] - yr[0]) * hh;
+      g2.strokeStyle = T.axis;
+      g2.lineWidth = 1;
+      g2.strokeRect(x, y, w, hh);
+      g2.fillStyle = T.dim;
+      g2.font = "12.5px Spectral, serif";
+      for (const v of xt) {
+        g2.strokeStyle = T.grid;
+        g2.beginPath();
+        g2.moveTo(X(v[0]), y);
+        g2.lineTo(X(v[0]), y + hh);
+        g2.stroke();
+        g2.fillText(v[1], X(v[0]) - 8, y + hh + 16);
+      }
+      for (const v of yt) {
+        g2.strokeStyle = T.grid;
+        g2.beginPath();
+        g2.moveTo(x, Y(v[0]));
+        g2.lineTo(x + w, Y(v[0]));
+        g2.stroke();
+        g2.fillText(v[1], x - 36, Y(v[0]) + 4);
+      }
+      g2.fillText(xl, x + w - g2.measureText(xl).width, y + hh + 32);
+      g2.fillText(yl, x, y - 8);
+      return { X, Y };
+    }
+    function curve(g2, pts, col, w = 2.2) {
+      g2.strokeStyle = col;
+      g2.lineWidth = w;
+      g2.beginPath();
+      let pen = false;
+      for (const p of pts) {
+        if (!p || !isFinite(p[0]) || !isFinite(p[1])) {
+          pen = false;
+          continue;
+        }
+        if (pen) g2.lineTo(p[0], p[1]);
+        else {
+          g2.moveTo(p[0], p[1]);
+          pen = true;
+        }
+      }
+      g2.stroke();
+    }
+    function draw() {
+      const { g: g2, W, H } = fit(), T = themeColors();
+      g2.fillStyle = T.bg;
+      g2.fillRect(0, 0, W, H);
+      const box = { x: 70, y: 36, w: W - 100, h: H - 100 };
+      if (st.sub === "particle") {
+        const { X, Y } = frame(
+          g2,
+          T,
+          box,
+          [0, 90],
+          [-3, 3],
+          "угол мировой линии θ (скорость v = tg θ)",
+          "температура T (в долях m)",
+          [[0, "0"], [30, "30° v=0,58"], [45, "45° v=1"], [60, "60° v=1,73"], [90, "90° v=∞"]],
+          [[-3, "−3"], [-2, "−2"], [-1, "−1"], [0, "0"], [1, "1"], [2, "2"], [3, "3"]]
+        );
+        const pts = [], ours = [];
+        for (let i = 1; i < 900; i++) {
+          const th = i / 900 * 90 * DEG, E = Math.cos(th);
+          const t = particleT(1, E);
+          pts.push(Math.abs(t) < 3.2 && Math.abs(th / DEG - 45) > 0.15 ? [X(th / DEG), Y(t)] : null);
+          const v = Math.tan(th);
+          if (v < 0.999) {
+            const Eo = 1 / Math.sqrt(1 - v * v);
+            const to = particleT(-1, Eo);
+            ours.push(to < 3.2 ? [X(th / DEG), Y(to)] : null);
+          }
+        }
+        curve(g2, ours, T.ours, 1.8);
+        curve(g2, pts, T.ortho);
+        g2.strokeStyle = T.accent;
+        g2.setLineDash([4, 4]);
+        g2.beginPath();
+        g2.moveTo(X(45), box.y);
+        g2.lineTo(X(45), box.y + box.h);
+        g2.stroke();
+        g2.setLineDash([]);
+        g2.fillStyle = T.ortho;
+        g2.fillText("медленные: T чуть ниже нуля", X(4), Y(-0.35));
+        g2.fillText("быстрые: T > 0", X(62), Y(0.6));
+        g2.fillStyle = T.ours;
+        g2.fillText("наш мир: T растёт со скоростью", X(18), Y(1.6));
+      } else if (st.sub === "gas") {
+        const { X, Y } = frame(
+          g2,
+          T,
+          box,
+          [-10, 10],
+          [0, 1],
+          "β = 1/T",
+          "средняя энергия частицы ⟨E⟩ (в долях m)",
+          [[-10, "−10"], [-5, "−5"], [0, "0 (T = ±∞)"], [5, "5"], [10, "10"]],
+          [[0, "0"], [0.25, "0,25"], [0.5, "0,5"], [ZERO_BETA_ENERGY, "0,589"], [0.75, "0,75"], [1, "1"]]
+        );
+        const pts = [];
+        for (let i = 0; i <= 400; i++) {
+          const b = -10 + 20 * i / 400;
+          pts.push([X(b), Y(gasMeanEnergy(b))]);
+        }
+        curve(g2, pts, T.ortho);
+        g2.fillStyle = T.dim;
+        g2.fillText("T < 0: медленное вещество", X(-9.5), Y(0.95) + 18);
+        g2.fillText("T > 0: быстрый газ", X(4), Y(0.15));
+        g2.fillText("T → 0⁻: всё покоится, ⟨E⟩ → m", X(-9.5), Y(1) - 6);
+        g2.fillText("T → 0⁺: всё бесконечно быстро, ⟨E⟩ → 0", X(1.5), Y(0.03) - 4);
+      } else if (st.sub === "contact") {
+        const half = { x: box.x, y: box.y, w: box.w * 0.62, h: box.h };
+        const n = Math.max(2, hist.length);
+        const { X, Y } = frame(g2, T, half, [0, Math.max(60, n)], [0, 1], "шаги обмена", "⟨E⟩ частицы (в долях m)", [[0, "0"]], [[0, "0"], [ZERO_BETA_ENERGY, "0,589 (T = ±∞)"], [1, "1"]]);
+        g2.strokeStyle = T.accent;
+        g2.setLineDash([3, 4]);
+        g2.beginPath();
+        g2.moveTo(half.x, Y(ZERO_BETA_ENERGY));
+        g2.lineTo(half.x + half.w, Y(ZERO_BETA_ENERGY));
+        g2.stroke();
+        g2.setLineDash([]);
+        curve(g2, hist.map((p, i) => [X(i), Y(p.a)]), T.ortho);
+        curve(g2, hist.map((p, i) => [X(i), Y(p.b)]), T.ok);
+        g2.fillStyle = T.ortho;
+        g2.fillText("газ А", X(1) + 4, Y(hist[0].a) - 6);
+        g2.fillStyle = T.ok;
+        g2.fillText("газ Б", X(1) + 4, Y(hist[0].b) - 6);
+        const hb = { x: box.x + box.w * 0.7, y: box.y, w: box.w * 0.3, h: box.h };
+        g2.strokeStyle = T.axis;
+        g2.strokeRect(hb.x, hb.y, hb.w, hb.h);
+        g2.fillStyle = T.dim;
+        g2.fillText("угол θ частиц (0° … 90°)", hb.x, hb.y - 8);
+        if (gas) for (const [arr, col, k] of [[gas.A, T.ortho, 0], [gas.B, T.ok, 1]]) {
+          const bins = new Array(30).fill(0);
+          for (let i = 0; i < arr.length / 4; i++) {
+            const th = Math.acos(Math.max(-1, Math.min(1, arr[4 * i])));
+            bins[Math.min(29, Math.floor(th / (Math.PI / 2) * 30))]++;
+          }
+          const mx = Math.max(...bins) || 1;
+          g2.fillStyle = col;
+          g2.globalAlpha = 0.6;
+          bins.forEach((c, i) => {
+            const bw = hb.w / 30;
+            const hh2 = c / mx * (hb.h / 2 - 8);
+            g2.fillRect(hb.x + i * bw, hb.y + (k + 1) * hb.h / 2 - hh2, bw - 1, hh2);
+          });
+          g2.globalAlpha = 1;
+        }
+      } else {
+        const b = band(st.w * DEG);
+        const { X, Y } = frame(
+          g2,
+          T,
+          box,
+          [0, 90],
+          [0, 1.05],
+          "угол φ на окружности дисперсии: 0° — медленный свет, 90° — бесконечно быстрый",
+          "мощность излучения (норм.)",
+          [[0, "0°"], [b.red / DEG, "кр."], [45, "45°"], [b.violet / DEG, "фиол."], [90, "90°"]],
+          [[0, "0"], [0.5, "0,5"], [1, "1"]]
+        );
+        for (let i = 0; i < 300; i++) {
+          const ph = (i + 0.5) / 300 * Math.PI / 2;
+          if (isVisible(ph, b)) {
+            g2.fillStyle = cssOfNm(nmOfPhi(ph, b), 0.18);
+            g2.fillRect(X(ph / DEG), box.y, box.w / 300 + 1, box.h);
+          }
+        }
+        const spec = (fn) => {
+          const arr = [];
+          let mx = 0;
+          for (let i = 1; i < 600; i++) {
+            const ph = i / 600 * Math.PI / 2;
+            const v = fn(Math.cos(ph), st.T) * Math.sin(ph);
+            arr.push([ph, v]);
+            mx = Math.max(mx, v);
+          }
+          return arr.map(([ph, v]) => [X(ph / DEG), Y(v / (mx || 1))]);
+        };
+        curve(g2, spec(classicalI), T.dim, 1.4);
+        curve(g2, spec(planckI), T.ortho, 2.4);
+        g2.fillStyle = T.dim;
+        g2.fillText("классический предел (серый)", box.x + 10, box.y + 18);
+        const c = glowColor();
+        g2.fillStyle = c.css;
+        g2.beginPath();
+        g2.arc(box.x + box.w - 40, box.y + 40, 26, 0, 2 * Math.PI);
+        g2.fill();
+        g2.strokeStyle = T.line;
+        g2.stroke();
+        g2.fillStyle = T.dim;
+        g2.fillText("цвет тела", box.x + box.w - 70, box.y + 84);
+      }
+    }
+    function glowColor() {
+      const b = band(st.w * DEG);
+      let r = 0, gg = 0, bb = 0, vis = 0, tot = 0;
+      for (let i = 1; i < 600; i++) {
+        const ph = i / 600 * Math.PI / 2, p = planckI(Math.cos(ph), st.T) * Math.sin(ph);
+        tot += p;
+        if (isVisible(ph, b)) {
+          const c = linearLightOfNm(nmOfPhi(ph, b));
+          r += c[0] * p;
+          gg += c[1] * p;
+          bb += c[2] * p;
+          vis += p;
+        }
+      }
+      const M2 = Math.max(r, gg, bb) || 1;
+      const k = Math.min(1, vis / (tot || 1) * 6);
+      return { css: `rgb(${toByte(r / M2 * k)},${toByte(gg / M2 * k)},${toByte(bb / M2 * k)})`, visFrac: vis / (tot || 1) };
+    }
+    function tempText(e) {
+      const b = betaOfEnergy(e);
+      if (!isFinite(b)) return b > 0 ? "0⁺" : "0⁻";
+      if (Math.abs(b) < 1e-3) return "±∞";
+      return fmt(1 / b, 3);
+    }
+    function passport() {
+      const kids = [h("h2", null, "Паспорт")];
+      if (st.sub === "particle") {
+        kids.push(
+          facts([["Ω(E) у них", "∝ E·√(m² − E²)"], ["Ω(E) у нас", "∝ E·√(E² − m²)"], ["максимум Ω у них", "E = m/√2, v = 1"], ["T у них", "E(m² − E²)/(m² − 2E²)"]]),
+          h(
+            "div",
+            { class: "explain" },
+            h("p", null, "У нас с ростом энергии число состояний растёт всегда, и температура положительна. У них оболочка энергии — окружность радиуса √(m² − E²) в импульсном пространстве: она растёт, пока частица медленнее 1, и сжимается, когда быстрее."),
+            h("p", null, "Поэтому медленная частица имеет температуру чуть ниже нуля, на скорости 1 температура проходит через ±∞, а очень быстрая — к нулю сверху. Отрицательная температура «горячее бесконечной»: энергия всегда течёт от T < 0 к T > 0.")
+          )
+        );
+      } else if (st.sub === "gas") {
+        kids.push(
+          facts([["⟨E⟩ при T = ±∞", "3π/16·m ≈ 0,589m"], ["T → 0⁻", "⟨E⟩ → m (покой)"], ["T → 0⁺", "⟨E⟩ → 0 (бесконечные скорости)"]]),
+          h("div", { class: "formula" }, "Z ∝ ∫₀¹ exp(−βm√(1 − s²))·s² ds,  s = p/m\n⟨E⟩ = m·⟨√(1 − s²)⟩"),
+          h("div", { class: "explain" }, h("p", null, "Обычное, медленное вещество ортогонального мира живёт при небольшой отрицательной температуре. Нагреть его — значит разогнать частицы, то есть отнять у него энергию: β растёт от −∞ к 0 и дальше, а энергия падает."))
+        );
+      } else if (st.sub === "contact" && hist.length) {
+        const a = hist[hist.length - 1].a, b = hist[hist.length - 1].b, a0 = hist[0].a, b0 = hist[0].b;
+        kids.push(
+          facts([
+            ["газ А: ⟨E⟩", fmt(a, 4) + " (было " + fmt(a0, 3) + ")", "ortho"],
+            ["газ А: T (по ⟨E⟩)", tempText(a), "ortho"],
+            ["газ Б: ⟨E⟩", fmt(b, 4) + " (было " + fmt(b0, 3) + ")"],
+            ["газ Б: T (по ⟨E⟩)", tempText(b)],
+            ["сумма энергий", fmt(a + b, 6)],
+            ["шагов", String(gas ? gas.step : 0)]
+          ]),
+          h(
+            "div",
+            { class: "explain" },
+            h("p", null, a0 > b0 + 0.02 ? "Полная энергия течёт от А к Б: " + (betaOfEnergy(a0) < 0 && betaOfEnergy(b0) > 0 ? "от отрицательной температуры к положительной — отрицательная горячее." : "от горячего к холодному в смысле T = Ω/Ω′.") + " Но полная энергия здесь противоположна кинетической: у А она падает — его частицы разгоняются; у Б растёт — частицы тормозятся." : b0 > a0 + 0.02 ? "Полная энергия течёт от Б к А, кинетическая — наоборот: частицы Б разгоняются, частицы А тормозятся." : "Газы почти в равновесии."),
+            h("p", null, "У Игана это сказано так: система с отрицательной температурой получает кинетическую энергию от системы с положительной. Температуры — оценка по средней энергии, как если бы каждый газ был в равновесии.")
+          )
+        );
+      } else if (st.sub === "glow") {
+        const c = glowColor();
+        kids.push(
+          facts([["T", fmt(st.T, 3)], ["доля видимого света", fmt(c.visFrac * 100, 2) + " %"], ["цвет", h("span", { style: { color: c.css } }, "■■■")]]),
+          h("div", { class: "formula" }, "u(ω) ∝ ω²√(ω²_m − ω²)/(e^{ω/T} − 1)\nI(ω) ∝ ω(ω²_m − ω²)/(e^{ω/T} − 1)\nω = ω_m cos φ"),
+          h(
+            "div",
+            { class: "explain" },
+            h("p", null, "Испускаемая мощность сильнее всего у ω → 0, то есть у бесконечно быстрого света за фиолетовым краем. Классический предел — перевёрнутая парабола с пиком там же. Ультрафиолетовой катастрофы нет: частоты ограничены сверху ω_m."),
+            h("p", null, "Газ фотонов всегда имеет положительную температуру: свет, рождаясь, открывает новые состояния. Обычное вещество при T < 0 «горячее» любого света — энергия течёт от вещества к свету, вещество теряет полную энергию и разгоняется. Если рождение света не сдержано, оно кончается разлётом вещества в релятивистский газ; у Игана от этого спасают квантовые законы твёрдого тела и управляемое, неравновесное свечение — так светятся растения его мира.")
+          )
+        );
+      }
+      kids.push(h("p", { class: "model" }, "Формулы — из заметок Игана «Riemannian Thermodynamics» и «[Extra]». Газ в «контакте» — расчёт столкновений; «температура» по средней энергии — оценка."));
+      L.right.replaceChildren(...kids);
+    }
+    return {
+      id: "heat",
+      title: "Тепло",
+      hint: "Температура, газ, свечение",
+      el: L.el,
+      activate() {
+        sync();
+        if (st.sub === "contact" && !gas) restartGas();
+        draw();
+        passport();
+      },
+      deactivate() {
+        stop();
+      },
+      redraw() {
+        if (!L.el.hidden) {
+          draw();
+          passport();
+        }
+      },
+      getState: () => ({ ...st }),
+      setState(s) {
+        st = merge(DEF9, s);
+        if (!["particle", "gas", "contact", "glow"].includes(st.sub)) st.sub = "particle";
+        for (const k of Object.keys(sl)) sl[k].set(st[k]);
+        gas = null;
+      },
+      exportCanvas: () => canvas,
+      exportSvg: () => {
+        const s = new SvgContext(canvas.width, canvas.height);
+        svgOver = s;
+        try {
+          draw();
+        } finally {
+          svgOver = null;
+        }
+        draw();
+        return s.toString();
+      }
+    };
+  }
+
   // src/ui/main.js
   var ctx = { onState: () => scheduleHash(), go: (id, st) => go(id, st) };
-  var MODES = [createAbout, createSign, createLines, createPath, createLight, createWave, createSky, createCollide, createRiddles].map((f) => f(ctx));
+  var MODES = [createAbout, createSign, createLines, createPath, createLight, createWave, createSky, createCollide, createGravity, createHeat, createRiddles].map((f2) => f2(ctx));
   var byId = Object.fromEntries(MODES.map((m) => [m.id, m]));
   var current = null;
   var tabs = document.getElementById("tabs");

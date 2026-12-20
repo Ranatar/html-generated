@@ -12,7 +12,7 @@ import { cssOfNm } from '../../core/color.js';
 import { merge } from '../state.js';
 
 /* global __SKY_WORKER_SRC__ */
-const DEF = { n: 1500, vs: 0.15, hb: 0, par: true, a: 0, w: 10, ex: 0, pj: 'eq', fov: 100, seed: 7, pr: 'calm' };
+const DEF = { n: 1500, vs: 0.15, hb: 0, rv: 0, bg: 0.45, par: true, a: 0, w: 10, ex: 0, pj: 'eq', fov: 100, seed: 7, pr: 'calm' };
 const RIDDLE_DT = 20; // лет между двумя снимками в загадке
 
 export function createSky(ctx) {
@@ -38,7 +38,7 @@ export function createSky(ctx) {
   }
   function params() {
     view = geometry();
-    return { n: st.n, vs: st.vs, hb: st.hb, par: st.par, seed: st.seed, a: st.a * DEG, halfWidth: st.w * DEG, fast,
+    return { n: st.n, vs: st.vs, hb: st.hb, rev: st.rv, par: st.par, seed: st.seed, a: st.a * DEG, halfWidth: st.w * DEG, fast,
       w: view.w, h: view.h, pj: st.pj, fov: st.fov * DEG };
   }
   function send(p) {
@@ -54,16 +54,20 @@ export function createSky(ctx) {
   const quick = () => { fast = true; redraw(); clearTimeout(fineTimer); fineTimer = setTimeout(() => { fast = false; request(); }, 220); };
 
   const PRESETS = {
-    calm: ['Спокойное небо', { n: 1500, vs: 0.15, hb: 0, a: 0 }],
-    fast: ['Быстрые звёзды', { n: 1200, vs: 0.6, hb: 0, a: 0 }],
-    swarm: ['Рой ортогональных тел', { n: 900, vs: 0.12, hb: 7, par: true, a: 0 }],
-    accel: ['Наблюдатель разгоняется', { n: 1500, vs: 0.12, hb: 0, a: 55 }],
+    calm: ['Спокойное небо', { n: 1500, vs: 0.15, hb: 0, rv: 0, a: 0 }],
+    fast: ['Быстрые звёзды', { n: 1200, vs: 0.6, hb: 0, rv: 0, a: 0 }],
+    swarm: ['Рой ортогональных тел', { n: 900, vs: 0.12, hb: 7, rv: 0, par: true, a: 0 }],
+    accel: ['Наблюдатель разгоняется', { n: 1500, vs: 0.12, hb: 0, rv: 0, a: 55 }],
+    rev: ['Обращённые звёзды', { n: 600, vs: 0.25, hb: 0, rv: 250, a: 0 }],
   };
   const presetBox = h('div', { class: 'presets' });
   for (const [id, [title, p]] of Object.entries(PRESETS)) presetBox.append(h('button', { 'data-p': id, onclick: () => { Object.assign(st, p); st.pr = id; riddle = null; syncUi(); redraw(); ctx.onState(); } }, title));
   const nSl = slider({ label: 'Звёзд', min: 100, max: 4000, step: 50, value: st.n, show: (v) => String(v), onInput: (v) => { st.n = v; st.pr = ''; riddle = null; quick(); ctx.onState(); } });
   const vsSl = slider({ label: 'Разброс поперечных скоростей', min: 0, max: 1.5, step: 0.01, value: st.vs, show: (v) => fmt(v, 2), onInput: (v) => { st.vs = v; st.pr = ''; riddle = null; quick(); ctx.onState(); } });
   const hbSl = slider({ label: 'Ортогональных тел', min: 0, max: 12, step: 1, value: st.hb, show: (v) => String(v), onInput: (v) => { st.hb = v; st.pr = ''; quick(); ctx.onState(); } });
+  const rvSl = slider({ label: 'Обращённых звёзд', min: 0, max: 800, step: 10, value: st.rv, show: (v) => String(v), onInput: (v) => { st.rv = v; st.pr = ''; riddle = null; quick(); ctx.onState(); },
+    hint: 'Их стрела времени противоположна нашей: на подсвеченном небе они видны провалами.' });
+  const bgSl = slider({ label: 'Подсветка неба (для провалов)', min: 0, max: 1, step: 0.01, value: st.bg, show: (v) => fmt(v, 2), onInput: (v) => { st.bg = v; paint(); ctx.onState(); } });
   const parChk = check('летят одним направлением', st.par, (v) => { st.par = v; redraw(); ctx.onState(); });
   const aSl = slider({ label: 'Наблюдатель: угол мировой линии (вперёд — центр кадра)', min: 0, max: 89.9, step: 0.1, value: st.a, show: (v) => fmt(v, 1) + '° · v = ' + fmt(Math.tan(v * DEG), 2), onInput: (v) => { st.a = v; st.pr = ''; if (v) riddle = null; quick(); ctx.onState(); } });
   const wSl = slider({ label: 'Ширина видимой полосы ±', min: 2, max: 30, step: 0.5, value: st.w, show: (v) => fmt(v, 1) + '°', onInput: (v) => { st.w = v; quick(); ctx.onState(); } });
@@ -75,13 +79,13 @@ export function createSky(ctx) {
   L.left.append(
     h('h2', null, 'Небо'),
     h('p', { class: 'lede' }, 'Красный свет медленнее фиолетового и приходит от более раннего положения звезды. Движущаяся вбок звезда растягивается в спектр — цветовой след; его угол измеряет её скорость.'),
-    presetBox, nSl, vsSl, hbSl, parChk, aSl, wSl, exSl, h('div', { class: 'row' }, pjSeg, seedBtn), fovSl,
+    presetBox, nSl, vsSl, hbSl, parChk, rvSl, bgSl, aSl, wSl, exSl, h('div', { class: 'row' }, pjSeg, seedBtn), fovSl,
     h('h3', null, 'Загадка'), riddleBtn,
   );
   L.note.textContent = 'Щёлкните по звезде или полосе — справа её паспорт. Положения и цвета вычислены; яркости — модель (спектр × якобиан / r²).';
 
   function syncUi() {
-    nSl.set(st.n); vsSl.set(st.vs); hbSl.set(st.hb); parChk.set(st.par); aSl.set(st.a); wSl.set(st.w); exSl.set(st.ex); pjSeg.set(st.pj); fovSl.set(st.fov);
+    nSl.set(st.n); vsSl.set(st.vs); hbSl.set(st.hb); rvSl.set(st.rv); bgSl.set(st.bg); bgSl.hidden = !st.rv; parChk.set(st.par); aSl.set(st.a); wSl.set(st.w); exSl.set(st.ex); pjSeg.set(st.pj); fovSl.set(st.fov);
     fovSl.hidden = st.pj !== 'persp';
     for (const b of presetBox.children) b.classList.toggle('on', b.dataset.p === st.pr);
   }
@@ -96,8 +100,8 @@ export function createSky(ctx) {
 
   // Источники на странице — те же, что в потоке (генератор детерминирован): нужны паспорту и загадке.
   function sourcesHere() {
-    const key = [st.n, st.vs, st.hb, st.par, st.seed].join('|');
-    if (key !== localKey) { localSources = makeSky({ stars: st.n, rMin: 3, rMax: 60, vSpread: st.vs, bodies: st.hb, parallel: st.par, seed: st.seed }); localKey = key; }
+    const key = [st.n, st.vs, st.hb, st.par, st.seed, st.rv].join('|');
+    if (key !== localKey) { localSources = makeSky({ stars: st.n, rMin: 3, rMax: 60, vSpread: st.vs, bodies: st.hb, parallel: st.par, seed: st.seed, reversed: st.rv }); localKey = key; }
     return localSources;
   }
   function threadsOf(src, shiftT = 0, nSamples = 48) {
@@ -117,7 +121,7 @@ export function createSky(ctx) {
     const T = themeColors();
     g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
     if (!img || img.width !== w || img.height !== hh) img = new ImageData(w, hh);
-    tonemap(frame.img, img.data, Math.pow(10, st.ex));
+    tonemap(frame.img, img.data, Math.pow(10, st.ex), frame.neg, frame.neg ? st.bg : 0);
     if (T.draft) {
       // на бумаге свет рисуется чернилами того же оттенка: бумага смешивается с цветом в меру яркости
       const d = img.data;
@@ -219,9 +223,11 @@ export function createSky(ctx) {
   function srcPassport(src) {
     const th = threadsOf(src);
     const imgs = th.length;
-    const kids = [h('h3', null, src.kind === 'body' ? 'Ортогональное тело (Hurtler)' : 'Звезда №' + (src.id + 1))];
+    const kids = [h('h3', null, src.kind === 'body' ? 'Ортогональное тело (Hurtler)' : src.kind === 'rev' ? 'Обращённая звезда №' + (src.id - 19999) : 'Звезда №' + (src.id + 1))];
     const rows = [['изображений', String(imgs)]];
-    if (src.kind === 'star') {
+    if (src.kind === 'rev') {
+      rows.push(['расстояние', fmt(src.r, 2) + ' св. г.'], ['поперечная скорость', fmt(src.vt, 3), 'ortho'], ['стрела времени', 'обратная нашей']);
+    } else if (src.kind === 'star') {
       rows.push(['расстояние', fmt(src.r, 2) + ' св. г.'], ['поперечная скорость', fmt(src.vt, 3), 'ortho']);
       if (th[0] && th[0].pts.length > 1 && st.a === 0) {
         const p0 = th[0].pts[0], p1 = th[0].pts[th[0].pts.length - 1];
@@ -236,10 +242,12 @@ export function createSky(ctx) {
     for (const [k, t] of th.entries()) {
       const a = t.pts[0], b = t.pts[t.pts.length - 1];
       kids.push(h('p', { class: 'explain' }, (imgs > 1 ? `Изображение ${k + 1}: ` : ''),
-        h('span', { style: { color: cssOfNm(a.sm.nm) } }, '■'), ` свет испущен при t = ${fmt(a.e.t, 2)}, `,
-        h('span', { style: { color: cssOfNm(b.sm.nm) } }, '■'), ` при t = ${fmt(b.e.t, 2)}`));
+        h('span', { style: { color: cssOfNm(a.sm.nm) } }, '■'), src.kind === 'rev' ? ` свет будет поглощён при t = +${fmt(a.e.t, 2)}, ` : ` свет испущен при t = ${fmt(a.e.t, 2)}, `,
+        h('span', { style: { color: cssOfNm(b.sm.nm) } }, '■'), ` при t = ${src.kind === 'rev' ? '+' : ''}${fmt(b.e.t, 2)}`));
     }
     kids.push(miniDiagram(src, th));
+    if (src.kind === 'rev') kids.push(h('p', { class: 'explain' }, 'Стрела времени этой звезды противоположна нашей: свет она испускает в своё будущее — в наше прошлое. Поэтому с нами её связывают события на нашем будущем конусе. По нашей стреле не она светит нам, а наш приёмник испускает свет, который она поглотит: на подсвеченном небе она видна провалом в том цвете, который отдаёт приёмник.'),
+      h('p', { class: 'explain' }, 'Её цветовой след показывает не прошлое, а будущее: красный (медленный) конец — место, где звезда будет позже всего, и след вытянут вперёд по её движению. У Игана на этом построена связь с будущим: камеры, глядящие на обращённые звёзды, принимают свет из будущего.'));
     if (src.kind === 'body') kids.push(h('p', { class: 'explain' }, 'Его мировая линия перпендикулярна нашей оси времени: вся его история уместилась в одно наше мгновение t₀. До нас доходят только цвета, достаточно быстрые, чтобы покрыть расстояние за |t₀|; медленные застревают — отсюда тёмная середина. Справа и слева от неё изображения зеркальны.'));
     else if (st.a === 0) kids.push(h('p', { class: 'explain' }, 'Угол между красным и фиолетовым концами α ≈ v⊥·(1/v_кр − 1/v_фиол) — от расстояния не зависит. Так в ортогональном мире меряют скорости звёзд, не зная расстояний.'));
     return kids;
@@ -274,6 +282,7 @@ export function createSky(ctx) {
     const kids = [h('h2', null, 'Паспорт неба'),
       facts([['источников', String(S.sources)], ['нитей-изображений', String(S.threads)],
         ['источников с двумя изображениями', String(S.doubles)],
+        S.reversed ? ['изображений обращённых', String(S.reversed)] : null,
         ['скорость наблюдателя', fmt(Math.tan(st.a * DEG), 3), 'ortho'],
         ['красный край', 'v = ' + fmt(S.vRed, 3)], ['фиолетовый край', 'v = ' + fmt(S.vViolet, 3)],
         ['счёт', workerFailed ? 'на странице' : 'в рабочем потоке']])];
@@ -282,6 +291,7 @@ export function createSky(ctx) {
     else kids.push(h('div', { class: 'explain' },
       h('p', null, st.a > 0 ? 'Наблюдатель летит вперёд (к центру кадра). Переход в его отсчёт — поворот всей сцены в четырёхмерном евклидовом пространстве: аберрация и доплер получаются сами, без отдельных формул. При большой скорости источники позади начинают давать второе изображение, а цвета перестраиваются.'
         : 'Каждая звезда — не точка, а короткий спектр: красный конец там, где звезда была давно, фиолетовый — где недавно.'),
+      st.rv ? h('p', null, 'Тёмные провалы на подсвеченном небе — обращённые звёзды: их стрела времени противоположна нашей, и связь с ними идёт через наше будущее. Цвет провала — дополнительный к тому, что они поглощают.') : null,
       st.hb ? h('p', null, 'Яркие зеркальные полосы — ортогональные тела. У Игана это Hurtlers: камни, летящие относительно нас с бесконечной скоростью.') : null,
       h('p', { class: 'model' }, 'Модель яркости: спектр излучения sin²2φ × якобиан ds/dT (сколько собственного времени источника приходит в единицу нашего: приближающиеся ярче, на слиянии изображений — каустика) / r². Положения, цвета и число изображений — расчёт.')));
     L.right.replaceChildren(...kids);

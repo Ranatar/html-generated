@@ -6,7 +6,11 @@
 
 const EPS = 1e-12;
 
-export function emissionEvents(X0, U, v) {
+// future = true — для обращённого источника: его стрела времени противоположна нашей, свет он испускает в своё
+// будущее, то есть в наше прошлое. Связанные с нами события лежат на нашем БУДУЩЕМ конусе |x| = v·t, t > 0:
+// по нашей стреле это наш приёмник испускает свет, который источник поглотит. Уравнение то же (|x|² = v²t²),
+// меняется только отбор корней по знаку t.
+export function emissionEvents(X0, U, v, future = false) {
   const [t0, x0, y0, z0] = X0, [ut, ux, uy, uz] = U;
   const v2 = v * v;
   const A = ux * ux + uy * uy + uz * uz - v2 * ut * ut;
@@ -29,7 +33,7 @@ export function emissionEvents(X0, U, v) {
   const out = [];
   for (const s of roots.sort((a, b) => a - b)) {
     const t = t0 + ut * s;
-    if (t >= -1e-12) continue; // свет из будущего наблюдателя не приходит
+    if (future ? t <= 1e-12 : t >= -1e-12) continue; // обычный источник — только прошлое, обращённый — только будущее
     const x = x0 + ux * s, y = y0 + uy * s, z = z0 + uz * s;
     const r = Math.hypot(x, y, z);
     if (r < 1e-12) continue;

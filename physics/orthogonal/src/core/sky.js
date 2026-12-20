@@ -62,6 +62,17 @@ export function makeSky(p) {
     const U = [Math.cos(th), Math.sin(th) * d[0], Math.sin(th) * d[1], Math.sin(th) * d[2]];
     sources.push({ kind: 'body', id: 10000 + j, X0, U, lum: 3, dist, t0, dir: d });
   }
+  // Обращённые звёзды: та же статистика, но мировая линия ориентирована в наше прошлое (угол > 90°).
+  for (let k = 0; k < (p.reversed || 0); k++) {
+    const n = randUnit(R);
+    const r = p.rMin + (p.rMax - p.rMin) * Math.pow(R(), 0.6);
+    const vt = p.vSpread * Math.sqrt(-2 * Math.log(1 - R() * 0.999)) * 0.7;
+    const m = perp(n, R);
+    const th = Math.atan(vt);
+    const U = [-Math.cos(th), -Math.sin(th) * m[0], -Math.sin(th) * m[1], -Math.sin(th) * m[2]];
+    const lum = 0.6 + 1.6 * Math.pow(R(), 3);
+    sources.push({ kind: 'rev', id: 20000 + k, X0: [0, n[0] * r, n[1] * r, n[2] * r], U, lum, vTrue: Math.tan(th), vt, r, moveDir: m });
+  }
   return sources;
 }
 
@@ -107,7 +118,7 @@ export function traceSky(sources, smp, opts = {}) {
     let branches = [[], []];
     for (let i = 0; i < smp.list.length; i++) {
       const s = smp.list[i];
-      const ev = emissionEvents(src.X0, src.U, s.v);
+      const ev = emissionEvents(src.X0, src.U, s.v, src.kind === 'rev');
       const hits = ev.map((e) => ({ e, sm: s, i }));
       // корни упорядочены по s; разносим по двум ветвям
       if (hits.length === 2) { branches[0].push(hits[0]); branches[1].push(hits[1]); }
@@ -130,7 +141,7 @@ export const J_MAX = 30;
 
 // Растеризация нитей в буфер линейного света W×H×3 (Float32Array): отрезки между соседними отсчётами,
 // яркость модели — вес спектра × светимость / r². exposure — общий множитель.
-export function rasterize(threads, W, H, proj, fov, exposure = 1, buf = null) {
+export function rasterize(threads, W, H, proj, fov, exposure = 1, buf = null, only = null) {
   const img = buf || new Float32Array(W * H * 3);
   img.fill(0);
   const splat = (x, y, r, g, b) => {
@@ -144,6 +155,7 @@ export function rasterize(threads, W, H, proj, fov, exposure = 1, buf = null) {
     put(xi, yi, (1 - fx) * (1 - fy)); put(xi + 1, yi, fx * (1 - fy)); put(xi, yi + 1, (1 - fx) * fy); put(xi + 1, yi + 1, fx * fy);
   };
   for (const th of threads) {
+    if (only && !only(th.src)) continue;
     let prev = null;
     for (const h of th.pts) {
       const P = project(h.e.dir, proj, W, H, fov);
@@ -166,12 +178,15 @@ export function rasterize(threads, W, H, proj, fov, exposure = 1, buf = null) {
   return img;
 }
 
-// Тонмэппинг буфера линейного света в RGBA-байты.
-export function tonemap(img, out, gain = 1) {
+// Тонмэппинг буфера линейного света в RGBA-байты. neg — буфер «поглощения» обращённых источников:
+// он вычитается из подсветки фона bg, так что обращённая звезда видна провалом на засвеченном небе.
+export function tonemap(img, out, gain = 1, neg = null, bg = 0) {
   const n = img.length / 3;
   for (let i = 0; i < n; i++) {
     for (let c = 0; c < 3; c++) {
-      const u = 1 - Math.exp(-gain * img[i * 3 + c]);
+      let L = gain * img[i * 3 + c];
+      if (neg) L += bg * Math.exp(-20 * gain * neg[i * 3 + c]); // подсветка, съеденная поглощением в своём цвете
+      const u = 1 - Math.exp(-L);
       out[i * 4 + c] = u <= 0.0031308 ? 255 * 12.92 * u : 255 * (1.055 * Math.pow(u, 1 / 2.4) - 0.055);
     }
     out[i * 4 + 3] = 255;
@@ -183,15 +198,16 @@ export function tonemap(img, out, gain = 1) {
 // параметры → буфер линейного света, точки для выбора щелчком и сводка.
 // cache — объект, в котором между вызовами хранится сгенерированное небо.
 export function renderSky(p, cache = {}) {
-  const key = [p.n, p.vs, p.hb, p.par, p.seed].join('|');
+  const key = [p.n, p.vs, p.hb, p.par, p.seed, p.rev || 0].join('|');
   if (cache.key !== key) {
-    cache.sources = makeSky({ stars: p.n, rMin: 3, rMax: 60, vSpread: p.vs, bodies: p.hb, parallel: p.par, seed: p.seed });
+    cache.sources = makeSky({ stars: p.n, rMin: 3, rMax: 60, vSpread: p.vs, bodies: p.hb, parallel: p.par, seed: p.seed, reversed: p.rev || 0 });
     cache.key = key;
   }
   const smp = samples(p.halfWidth, p.fast ? 20 : 48);
   const boosted = boostSources(cache.sources, p.a, [0, 0, 1]);
   const threads = traceSky(boosted, smp);
-  const img = rasterize(threads, p.w, p.h, p.pj, p.fov, 40);
+  const img = rasterize(threads, p.w, p.h, p.pj, p.fov, 40, null, (s) => s.kind !== 'rev');
+  const neg = p.rev ? rasterize(threads, p.w, p.h, p.pj, p.fov, 40, null, (s) => s.kind === 'rev') : null;
   // точки для щелчка: каждая пятая точка нити и её концы
   const xy = [], ids = [];
   const seen = new Map();
@@ -207,7 +223,7 @@ export function renderSky(p, cache = {}) {
   }
   let doubles = 0; for (const c of seen.values()) if (c > 1) doubles++;
   return {
-    img, pickXY: new Float32Array(xy), pickId: new Int32Array(ids),
-    stats: { sources: cache.sources.length, threads: threads.length, doubles, vRed: smp.list[0].v, vViolet: smp.list[smp.list.length - 1].v },
+    img, neg, pickXY: new Float32Array(xy), pickId: new Int32Array(ids),
+    stats: { sources: cache.sources.length, threads: threads.length, doubles, reversed: threads.filter((t) => t.src.kind === 'rev').length, vRed: smp.list[0].v, vViolet: smp.list[smp.list.length - 1].v },
   };
 }

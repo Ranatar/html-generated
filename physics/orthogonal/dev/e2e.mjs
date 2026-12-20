@@ -16,7 +16,7 @@ await p.waitForTimeout(400);
 assert.match(await p.textContent('#mode-about'), /Mundus Orthogonalis/); ok('открывается «О мире»');
 
 // все вкладки
-for (const id of ['sign', 'lines', 'path', 'light', 'wave', 'sky', 'collide', 'riddles', 'about']) {
+for (const id of ['sign', 'lines', 'path', 'light', 'wave', 'sky', 'collide', 'gravity', 'heat', 'riddles', 'about']) {
   await p.click(`.tabs button[data-mode="${id}"]`); await p.waitForTimeout(250);
   assert.equal(await p.getAttribute(`.tabs button[data-mode="${id}"]`, 'aria-selected'), 'true');
 }
@@ -87,7 +87,7 @@ assert.match(await p.textContent('#mode-wave .right'), /время/); ok('«Во
 // SVG-экспорт: каждый режим отдаёт непустой SVG
 const svgs = await p.evaluate(async () => {
   const out = {};
-  for (const id of ['sign', 'lines', 'path', 'light', 'sky', 'collide', 'wave']) {
+  for (const id of ['sign', 'lines', 'path', 'light', 'sky', 'collide', 'wave', 'gravity', 'heat']) {
     document.querySelector(`.tabs button[data-mode="${id}"]`).click();
     await new Promise((r) => setTimeout(r, 700));
     let got = null;
@@ -103,7 +103,7 @@ const svgs = await p.evaluate(async () => {
 for (const [id, t] of Object.entries(svgs)) {
   assert.match(t, /^<svg[\s\S]*<\/svg>\s*$/, 'SVG ' + id);
   assert.ok(t.length > 2000, 'SVG ' + id + ' не пустой');
-  if (['sign', 'lines', 'path', 'collide'].includes(id)) assert.match(t, /<path /, 'SVG ' + id + ' векторный');
+  if (['sign', 'lines', 'path', 'collide', 'gravity', 'heat'].includes(id)) assert.match(t, /<path /, 'SVG ' + id + ' векторный');
 }
 ok('SVG-экспорт во всех режимах (векторный в диаграммах)');
 
@@ -134,6 +134,26 @@ const snap = () => p.evaluate(() => document.querySelector('#mode-collide .stage
 // до распада частица покоится (до 2 с), поэтому снимки берутся через полцикла
 const shots = []; for (let i = 0; i < 5; i++) { shots.push(await snap()); await p.waitForTimeout(600); }
 assert.ok(new Set(shots).size > 1); ok('«Удары»: сцена до/после движется');
+
+// «Тяготение»: нет чёрных дыр; радуга с обоими знаками
+await p.goto('about:blank'); await p.goto(file + '#m=gravity'); await p.waitForTimeout(400);
+await p.click('#mode-gravity .presets button[data-p="nohole"]'); await p.waitForTimeout(500);
+assert.match(await p.textContent('#mode-gravity .right'), /уходит на бесконечность/); ok('«Тяготение»: со старта у самой массы частица уходит');
+await p.click('#mode-gravity .presets button[data-p="flyby"]'); await p.waitForTimeout(500);
+assert.match(await p.textContent('#mode-gravity .right'), /у нас.*падает под горизонт/s); ok('«Тяготение»: у нас тот же пролёт падает под горизонт');
+await p.click('#mode-gravity .seg button[data-v="rays"]'); await p.waitForTimeout(600);
+const rtx = await p.textContent('#mode-gravity .right');
+assert.ok(/v = 0,7\s*[\d,]+°/.test(rtx) && /v = 1,43\s*−[\d,]+°/.test(rtx)); ok('«Тяготение»: красный к массе, фиолетовый от массы');
+
+// «Тепло»: в контакте медленный газ теряет полную энергию
+await p.goto('about:blank'); await p.goto(file + '#m=heat&sub=contact'); await p.waitForTimeout(3500);
+const ht = await p.textContent('#mode-heat .right');
+const ea = ht.match(/газ А: ⟨E⟩([\d,]+) \(было ([\d,]+)\)/);
+assert.ok(parseFloat(ea[1].replace(',', '.')) < parseFloat(ea[2].replace(',', '.')) - 0.1); ok('«Тепло»: медленный газ (T < 0) отдаёт полную энергию и разгоняется');
+
+// «Небо»: обращённые звёзды
+await p.goto('about:blank'); await p.goto(file + '#m=sky&n=300&rv=120'); await p.waitForTimeout(1200);
+assert.match(await p.textContent('#mode-sky .right'), /изображений обращённых120/); ok('«Небо»: обращённые звёзды видны');
 
 if (errors.length) { console.log('ОШИБКИ:\n' + errors.join('\n')); process.exitCode = 1; } else ok('ошибок в консоли нет');
 await b.close();

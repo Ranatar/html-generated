@@ -6,6 +6,8 @@ import { band, ray, DEG, nmOfPhi } from '../../core/light.js';
 import { cssOfNm } from '../../core/color.js';
 import { decay, emission } from '../../core/momentum.js';
 import { rng } from '../../core/sky.js';
+import { circularSpeed, clockRate } from '../../core/gravity.js';
+import { particleT } from '../../core/thermo.js';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 
@@ -51,6 +53,18 @@ function makeRiddles(seed) {
   { const kk = pick(1.1, 2.5), tauE = 1 / Math.sqrt(kk * kk - 1);
     list.push({ id: 'grow', mode: 'Волна', q: `Отсечку сняли. Гармоника с волновым числом k = ${fmt(kk, 2)}·ωₘ растёт экспоненциально. За какое время (в единицах 1/ωₘ) она вырастает в e раз?`,
       ans: tauE, tol: 0.02, how: `Показатель роста √(k² − ω²ₘ) = ωₘ·√(${fmt(kk, 2)}² − 1) = ${fmt(1 / tauE, 3)}·ωₘ; время e-кратного роста ${fmt(tauE, 3)}/ωₘ.` }); }
+  { const R0 = Math.round(pick(3, 30)), v = circularSpeed(1, 1, R0);
+    list.push({ id: 'circ', mode: 'Тяготение', q: `Какова скорость круговой орбиты на радиусе r = ${R0}M вокруг массы M (её измеряет неподвижный наблюдатель на этом радиусе)?`,
+      ans: v, tol: 0.02, how: `v² = M/(r + 2M) = 1/${R0 + 2}, v = ${fmt(v, 4)}. Ни на каком радиусе не быстрее 1/√2 ≈ 0,707; у нас было бы M/(r − 2M).` }); }
+  { const rr = pick(0.5, 6), T = Math.round(pick(5, 40)), far = T / clockRate(1, 1, rr);
+    list.push({ id: 'clock', mode: 'Тяготение', q: `Путешественник прожил ${T} лет, неподвижно вися на радиусе r = ${fmt(rr, 2)}M у массы M. Сколько лет за это время прошло вдали от массы?`,
+      ans: far, tol: 0.02, how: `Часы у массы идут в √(1 + 2M/r) = ${fmt(clockRate(1, 1, rr), 4)} раза быстрее: вдали прошло ${T}/${fmt(clockRate(1, 1, rr), 4)} = ${fmt(far, 3)} г. — меньше, чем у путешественника.` }); }
+  { const v = pick(0.1, 3), E = 1 / Math.sqrt(1 + v * v), T = particleT(1, E);
+    list.push({ id: 'ptemp', mode: 'Тепло', q: `Частица массы 1 летит со скоростью ${fmt(v, 2)}. Какова температура её оболочки энергии T = Ω/(dΩ/dE)? (Со знаком.)`,
+      ans: T, tol: 0.03, how: `E = 1/√(1 + v²) = ${fmt(E, 4)}, T = E(1 − E²)/(1 − 2E²) = ${fmt(T, 4)}. ${v < 1 ? 'Медленнее 1 — температура отрицательна.' : 'Быстрее 1 — температура положительна.'}` }); }
+  { const slowFirst = R() < 0.5;
+    list.push({ id: 'flow', mode: 'Тепло', yesno: true, yes: 'разгоняется', no: 'тормозится', q: `Газ медленных частиц (скорость около 0,2) привели в контакт с газом очень быстрых (около 3). Что будет с частицами ${slowFirst ? 'медленного' : 'быстрого'} газа?`,
+      ans: slowFirst, how: 'Медленный газ имеет отрицательную температуру, быстрый — положительную. Отрицательная «горячее»: полная энергия течёт от медленного газа к быстрому. Полная энергия противоположна кинетической, поэтому частицы медленного газа разгоняются, а быстрого — тормозятся. Проверьте во вкладке «Тепло → контакт двух газов».' }); }
   return list;
 }
 
@@ -82,7 +96,7 @@ export function createRiddles() {
         const how = h('p', { class: 'explain', hidden: true }, r.how);
         let ctl;
         const judge = (ok) => { verdict.className = 'verdict ' + (ok ? 'ok' : 'bad'); verdict.textContent = ok ? 'Верно.' : 'Неверно — попробуйте ещё или посмотрите решение.'; };
-        if (r.yesno) ctl = h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => judge(r.ans === true) }, 'возможно'), h('button', { class: 'btn', onclick: () => judge(r.ans === false) }, 'невозможно'));
+        if (r.yesno) ctl = h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => judge(r.ans === true) }, r.yes || 'возможно'), h('button', { class: 'btn', onclick: () => judge(r.ans === false) }, r.no || 'невозможно'));
         else {
           const inp = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'ответ' });
           const go = () => { const v = parseFloat(inp.value.replace(',', '.').replace('−', '-')); if (!isFinite(v)) { verdict.textContent = 'Нужно число.'; return; } judge(Math.abs(v - r.ans) <= r.tol * Math.max(1, Math.abs(r.ans))); };

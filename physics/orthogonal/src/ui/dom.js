@@ -73,7 +73,7 @@ export function check(label, value, onToggle) {
 }
 export function facts(rows) {
   const dl = h('dl', { class: 'facts' });
-  for (const [k, v, cls] of rows) dl.append(h('dt', null, k), h('dd', { class: cls || null }, v));
+  for (const row of rows) { if (!row) continue; const [k, v, cls] = row; dl.append(h('dt', null, k), h('dd', { class: cls || null }, v)); }
   return dl;
 }
 
