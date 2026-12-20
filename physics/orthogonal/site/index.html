@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mundus Orthogonalis — физика со знаком плюс</title>
+<meta name="description" content="Вселенная, где время — такое же направление, как пространство: метрика dt² + dx² вместо dt² − dx². Мировые линии, близнецы, свет без единой скорости, небо из цветовых следов, ортогональные тела, удары и распады.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Ccircle r='9' fill='%230b0e1d'/%3E%3Ccircle r='6' fill='none' stroke='%23e2bd62' stroke-width='1.4'/%3E%3Cpath d='M-3 0H3M0-3V3' stroke='%23e2bd62' stroke-width='1.4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="theme-night">
+<header class="top">
+  <div class="brand">
+    <svg class="brand-sign" viewBox="-12 -12 24 24" aria-hidden="true">
+      <path d="M-11 -10Q0 6 11 -10M-11 10Q0 -6 11 10" fill="none" stroke="var(--ours)" stroke-width="1.2"/>
+      <circle r="6.5" fill="none" stroke="var(--ortho)" stroke-width="1.6"/>
+      <path d="M-3 0H3M0-3V3" stroke="var(--ortho)" stroke-width="1.6"/>
+    </svg>
+    <h1>Mundus Orthogonalis <small>физика со знаком плюс</small></h1>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <div class="top-tools">
+    <button id="linkBtn" class="tool" title="Скопировать ссылку на этот опыт">⎘ ссылка</button>
+    <button id="pngBtn" class="tool" title="Сохранить картинку сцены">▣ PNG</button>
+    <button id="themeBtn" class="tool" title="Тема: ночь / чертёж">☾</button>
+    <button id="helpBtn" class="tool" title="Как читать">?</button>
+  </div>
+</header>
+<div id="modes" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>
+
+<div class="modal" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal-card">
+    <button class="modal-x" data-close aria-label="Закрыть">×</button>
+    <h2 id="helpTitle">Как читать</h2>
+    <p>Единицы — как у Игана: время и длина в одних мерах, скорость синего света равна 1. «Год» и «световой год» здесь — год и путь синего света за год.</p>
+    <p>Золотом рисуется ортогональный мир (окружности), холодным серебром — наш (гиперболы). Где можно, у прибора есть переключатель «наш / ортогональный».</p>
+    <p>Под значениями скорости — циферблат: вертикаль — наша ось времени, стрелка — мировая линия тела. Стрелка горизонтально — бесконечная скорость, ниже — обращённое движение, назад по нашему времени.</p>
+    <p>Что вычислено, а что модель: положения, скорости, цвета, времена, импульсы — расчёт. Яркость звёзд, спектр излучения и «радиационное» трение в яме — модели; они помечены.</p>
+    <p>Адрес страницы хранит опыт: кнопка «ссылка» копирует его, «PNG» сохраняет картинку сцены. Колесо мыши над диаграммой меняет масштаб.</p>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

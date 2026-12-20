@@ -1,0 +1,229 @@
+// «Удары»: энергия-импульс как многоугольник. Испускание света, распады, связанная пара, рассеяние, яма.
+import { h, seg, slider, facts, fmt, deg } from '../dom.js';
+import { instrument, canvasIn, rafThrottle } from '../layout.js';
+import { themeColors } from '../../render/plane.js';
+import { decay, emission, decayWithPhoton, scatter, wellTrajectory } from '../../core/momentum.js';
+import { band, isVisible, nmOfPhi, DEG, ray } from '../../core/light.js';
+import { cssOfNm } from '../../core/color.js';
+import { merge } from '../state.js';
+
+const DEF = { sub: 'emit', M: 1.15, m: 1, m1: 0.6, m2: 0.7, mu: 0.8, pg: 40, ph: 50, chi: 60, sm: 0.6 };
+
+export function createCollide(ctx) {
+  const L = instrument('collide');
+  let st = { ...DEF };
+  const canvas = canvasIn(L.stage);
+  const redraw = rafThrottle(() => { draw(); passport(); });
+
+  const subSeg = seg([['emit', 'испускание'], ['decay', 'распад'], ['bound', 'пара и фотон'], ['scatter', 'рассеяние'], ['well', 'яма']], st.sub, (v) => { st.sub = v; const k = { emit: 0, decay: 0, bound: 1, scatter: 0 }[v]; if (k !== undefined) Object.assign(st, PRE[v][k][1]); sync(); redraw(); ctx.onState(); });
+  const mk = (key, label, min, max, stp, show) => slider({ label, min, max, step: stp, value: st[key], show: show || ((v) => fmt(v, 2)), onInput: (v) => { st[key] = v; redraw(); ctx.onState(); } });
+  const sl = {
+    M: mk('M', 'Масса до (M)', 0.2, 2.5, 0.01), m: mk('m', 'Масса излучателя после (m)', 0.2, 2.5, 0.01),
+    m1: mk('m1', 'Масса продукта 1 (m₁)', 0.05, 2, 0.01), m2: mk('m2', 'Масса продукта 2 (m₂)', 0.05, 2, 0.01),
+    mu: mk('mu', 'Масса фотона (μ)', 0.05, 2, 0.01), pg: mk('pg', 'Угол фотона φ_γ', 1, 89, 0.5, (v) => fmt(v, 1) + '°'),
+    ph: mk('ph', 'Угол налетающего фотона φ', 1, 89, 0.5, (v) => fmt(v, 1) + '°'), chi: mk('chi', 'Отклонение фотона χ', 0, 180, 0.5, (v) => fmt(v, 1) + '°'),
+    sm: mk('sm', 'Масса частицы вещества (m)', 0.1, 3, 0.01),
+  };
+  const USE = { emit: ['M', 'm', 'mu'], decay: ['M', 'm1', 'm2'], bound: ['M', 'm1', 'm2', 'mu', 'pg'], scatter: ['mu', 'sm', 'ph', 'chi'], well: [] };
+  const presetBox = h('div', { class: 'presets' });
+  L.left.append(
+    h('h2', null, 'Удары и распады'),
+    h('p', { class: 'lede' }, 'Вектор энергии-импульса тела — стрелка длины m вдоль его мировой линии: E = m cos θ, p = m sin θ. Законы сохранения — замыкание многоугольника стрелок. В евклидовой геометрии это обычные треугольники.'),
+    subSeg, ...Object.values(sl), h('h3', null, 'Готовые случаи'), presetBox,
+  );
+  const PRE = {
+    emit: [['Излучение разгоняет', { M: 1, m: 1, mu: 0.8 }], ['Возбуждённая частица', { M: 1.2, m: 1, mu: 0.6 }]],
+    decay: [['Возможен у них, невозможен у нас', { M: 1, m1: 0.6, m2: 0.7 }], ['Возможен у нас, невозможен у них', { M: 1, m1: 0.3, m2: 0.4 }], ['На грани', { M: 1, m1: 0.5, m2: 0.5 }]],
+    bound: [['Слишком лёгкий фотон не помогает', { M: 1.15, m1: 0.5, m2: 0.5, mu: 0.1, pg: 40 }], ['Свет освобождает', { M: 1.15, m1: 0.5, m2: 0.5, mu: 0.6, pg: 40 }]],
+    scatter: [['Фотон тяжелее частицы', { mu: 1, sm: 0.6, ph: 50 }], ['Фотон легче частицы', { mu: 0.5, sm: 2, ph: 50 }]],
+    well: [],
+  };
+  function sync() {
+    subSeg.set(st.sub);
+    for (const [k, el] of Object.entries(sl)) { el.hidden = !USE[st.sub].includes(k); el.set(st[k]); }
+    presetBox.replaceChildren(...PRE[st.sub].map(([t, p]) => h('button', { onclick: () => { Object.assign(st, p); sync(); redraw(); ctx.onState(); } }, t)));
+  }
+
+  function fit() {
+    const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
+    const g = canvas.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { g, W, H };
+  }
+  function arrow(g, x0, y0, x1, y1, col, w = 2.5, label = '') {
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = w;
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    const a = Math.atan2(y1 - y0, x1 - x0), L2 = 10;
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - L2 * Math.cos(a - 0.35), y1 - L2 * Math.sin(a - 0.35)); g.lineTo(x1 - L2 * Math.cos(a + 0.35), y1 - L2 * Math.sin(a + 0.35)); g.closePath(); g.fill();
+    if (label) { g.font = '14px Spectral, serif'; g.fillText(label, (x0 + x1) / 2 + 8, (y0 + y1) / 2); }
+  }
+  // Многоугольник в плоскости (p, E): начало снизу, суммарный вектор вертикален.
+  function polygon(g, box, vecs, total, T, world, title) {
+    const { x, y, w, h: hh } = box;
+    let maxE = total[1], minP = 0, maxP = 0, cur = [0, 0];
+    for (const v of vecs) { cur = [cur[0] + v.P[0], cur[1] + v.P[1]]; minP = Math.min(minP, cur[0]); maxP = Math.max(maxP, cur[0]); maxE = Math.max(maxE, cur[1]); }
+    const s = Math.min((hh - 60) / (maxE * 1.15 || 1), (w - 40) / ((maxP - minP) * 1.4 + 0.6));
+    const ox = x + w / 2 - (minP + maxP) / 2 * s, oy = y + hh - 30;
+    const X = (p) => ox + p * s, Y = (e) => oy - e * s;
+    g.fillStyle = T.dim; g.font = '13px Spectral SC, Spectral, serif'; g.fillText(title, x + 8, y + 18);
+    g.strokeStyle = T.axis; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 10, oy); g.lineTo(x + w - 10, oy); g.moveTo(ox, oy + 10); g.lineTo(ox, y + 26); g.stroke();
+    g.fillStyle = T.dim; g.font = 'italic 13px Spectral, serif'; g.fillText('p', x + w - 20, oy - 4); g.fillText('E', ox + 4, y + 34);
+    const col = world > 0 ? T.ortho : T.ours;
+    arrow(g, X(0), Y(0), X(total[0]), Y(total[1]), T.dim, 1.6, 'M');
+    // «массовые оболочки»: у них — окружности, у нас — гиперболы
+    cur = [0, 0];
+    for (const v of vecs) {
+      const a = [cur[0], cur[1]], b = [cur[0] + v.P[0], cur[1] + v.P[1]];
+      g.setLineDash([2, 4]); g.strokeStyle = v.col || col; g.lineWidth = 0.8; g.beginPath();
+      if (world > 0) g.arc(X(a[0]), Y(a[1]), v.m * s, -Math.PI, 0);
+      else for (let k = -40; k <= 40; k++) { const u = k / 20, px = X(a[0] + v.m * Math.sinh(u)), py = Y(a[1] + v.m * Math.cosh(u)); if (k === -40) g.moveTo(px, py); else g.lineTo(px, py); }
+      g.stroke(); g.setLineDash([]);
+      arrow(g, X(a[0]), Y(a[1]), X(b[0]), Y(b[1]), v.col || col, 3, v.label);
+      cur = b;
+    }
+  }
+
+  function draw() {
+    const { g, W, H } = fit(), T = themeColors();
+    g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
+    const b = band(10 * DEG);
+    const photonCol = (phi) => (isVisible(phi, b) ? cssOfNm(nmOfPhi(phi, b)) : T.ink);
+    if (st.sub === 'emit') {
+      const e = emission(1, st.M, st.m, st.mu);
+      if (e.possible) polygon(g, { x: 0, y: 0, w: W * 0.55, h: H }, [{ P: e.P1, m: st.m, label: 'излучатель' }, { P: e.P2, m: st.mu, label: 'фотон', col: photonCol(e.phiGamma) }], [0, st.M], T, 1, 'Ортогональный мир');
+      else msg(g, 0, 0, W * 0.55, H, T, 'Испускание невозможно: ' + reasonText(e.reason, 1));
+      const o = emission(-1, st.M, st.m, st.mu);
+      if (o.possible) polygon(g, { x: W * 0.55, y: 0, w: W * 0.45, h: H }, [{ P: o.P1, m: st.m, label: 'излучатель' }, { P: o.P2, m: st.mu, label: 'частица μ' }], [0, st.M], T, -1, 'Наш мир (для сравнения)');
+      else msg(g, W * 0.55, 0, W * 0.45, H, T, 'У нас невозможно: ' + reasonText(o.reason, -1));
+    } else if (st.sub === 'decay') {
+      for (const [k, wd] of [[0, 1], [1, -1]]) {
+        const d = decay(wd, st.M, st.m1, st.m2), box = { x: k * W / 2, y: 0, w: W / 2, h: H };
+        if (d.possible) polygon(g, box, [{ P: d.P1, m: st.m1, label: 'm₁' }, { P: d.P2, m: st.m2, label: 'm₂' }], [0, st.M], T, wd, wd > 0 ? 'Ортогональный мир' : 'Наш мир');
+        else msg(g, box.x, 0, box.w, H, T, (wd > 0 ? 'Ортогональный: ' : 'Наш: ') + reasonText(d.reason, wd));
+      }
+      g.strokeStyle = T.line; g.beginPath(); g.moveTo(W / 2, 10); g.lineTo(W / 2, H - 10); g.stroke();
+    } else if (st.sub === 'bound') {
+      const two = decay(1, st.M, st.m1, st.m2);
+      const t = decayWithPhoton(st.M, st.m1, st.m2, st.mu, st.pg * DEG);
+      const box1 = { x: 0, y: 0, w: W / 2, h: H }, box2 = { x: W / 2, y: 0, w: W / 2, h: H };
+      if (two.possible) polygon(g, box1, [{ P: two.P1, m: st.m1, label: 'm₁' }, { P: two.P2, m: st.m2, label: 'm₂' }], [0, st.M], T, 1, 'Распад на две части');
+      else msg(g, 0, 0, W / 2, H, T, 'На две части не распадается: ' + reasonText(two.reason, 1));
+      if (t.possible) polygon(g, box2, [{ P: t.Pg, m: st.mu, label: 'фотон', col: photonCol(st.pg * DEG) }, { P: t.P1, m: st.m1, label: 'm₁' }, { P: t.P2, m: st.m2, label: 'm₂' }], [0, st.M], T, 1, 'С испусканием фотона');
+      else msg(g, W / 2, 0, W / 2, H, T, 'С фотоном такого цвета невозможно: ' + reasonText(t.reason, 1));
+      g.strokeStyle = T.line; g.beginPath(); g.moveTo(W / 2, 10); g.lineTo(W / 2, H - 10); g.stroke();
+    } else if (st.sub === 'scatter') drawScatter(g, W, H, T, photonCol);
+    else drawWell(g, W, H, T);
+  }
+
+  function msg(g, x, y, w, hh, T, text) {
+    g.fillStyle = T.warn; g.font = '15px Spectral, serif';
+    const words = text.split(' '); let line = '', yy = y + hh / 2 - 20;
+    for (const wd of words) { const t2 = line ? line + ' ' + wd : wd; if (g.measureText(t2).width > w - 40) { g.fillText(line, x + 20, yy); line = wd; yy += 20; } else line = t2; }
+    g.fillText(line, x + 20, yy);
+  }
+  function reasonText(r, wd) {
+    if (r === 'sum') return wd > 0 ? 'продукты в сумме легче целого — треугольник не замыкается (m₁ + m₂ < M).' : 'продукты в сумме тяжелее целого (m₁ + m₂ > M).';
+    if (r === 'diff') return 'одна часть слишком тяжела: |m₁ − m₂| > M.';
+    if (r === 'reversed') return 'один из продуктов ушёл бы назад во времени (E < 0).';
+    return 'законы сохранения не выполняются.';
+  }
+
+  function drawScatter(g, W, H, T, photonCol) {
+    // слева — векторы импульса в плоскости (pₓ, p_y); справа — какие отклонения χ возможны
+    const sols = scatter(st.mu, st.sm, st.ph * DEG, st.chi * DEG);
+    const box = { x: 0, y: 0, w: W * 0.5, h: H };
+    g.fillStyle = T.dim; g.font = '13px Spectral SC, Spectral, serif'; g.fillText('Импульсы (pₓ, p_y)', 10, 18);
+    const s = Math.min(box.w, H) / (3.2 * Math.max(st.mu, 0.3));
+    const ox = box.w * 0.25, oy = H * 0.55;
+    const pin = [st.mu * Math.sin(st.ph * DEG), 0];
+    arrow(g, ox, oy, ox + pin[0] * s, oy, photonCol(st.ph * DEG), 3, 'фотон до');
+    for (const so of sols) {
+      const pg = [so.Pg[1], so.Pg[2]], pm = [so.Pm[1], so.Pm[2]];
+      arrow(g, ox, oy, ox + pg[0] * s, oy - pg[1] * s, photonCol(so.phi), 2.5, 'фотон после');
+      arrow(g, ox + pg[0] * s, oy - pg[1] * s, ox + (pg[0] + pm[0]) * s, oy - (pg[1] + pm[1]) * s, T.ortho, 2.5, 'частица');
+    }
+    if (!sols.length) msg(g, 0, 0, box.w, H * 0.6, T, 'Отклонение на ' + fmt(st.chi, 1) + '° невозможно при этих массах.');
+    // карта: для каждого χ — углы φ′ решений
+    const bx = W * 0.52, bw = W * 0.45, by = 30, bh = H - 80;
+    g.strokeStyle = T.axis; g.lineWidth = 1; g.strokeRect(bx, by, bw, bh);
+    g.fillStyle = T.dim; g.font = '13px Spectral SC, Spectral, serif'; g.fillText('Цвет рассеянного фотона φ′ от угла χ', bx, by - 10);
+    g.font = '12px Spectral, serif'; g.fillText('χ: 0° … 180°', bx + bw - 80, by + bh + 16); g.fillText('φ′: 0° … 90°', bx + 4, by + 14);
+    for (let k = 0; k <= 360; k++) {
+      const chi = k / 2;
+      for (const so of scatter(st.mu, st.sm, st.ph * DEG, chi * DEG)) {
+        g.fillStyle = photonCol(so.phi);
+        g.fillRect(bx + chi / 180 * bw - 1, by + bh - so.phi / (Math.PI / 2) * bh - 1, 2.5, 2.5);
+      }
+    }
+    g.strokeStyle = T.accent; g.beginPath(); g.moveTo(bx + st.chi / 180 * bw, by); g.lineTo(bx + st.chi / 180 * bw, by + bh); g.stroke();
+  }
+
+  function drawWell(g, W, H, T) {
+    const a = wellTrajectory(1), o = wellTrajectory(-1);
+    const bx = 50, bw = W - 70, by = 30, bh = H - 70;
+    g.strokeStyle = T.axis; g.lineWidth = 1; g.beginPath(); g.moveTo(bx, by + bh / 2); g.lineTo(bx + bw, by + bh / 2); g.moveTo(bx, by); g.lineTo(bx, by + bh); g.stroke();
+    g.fillStyle = T.dim; g.font = '13px Spectral, serif'; g.fillText('x (положение)', bx + 4, by + 12); g.fillText('время →', bx + bw - 60, by + bh / 2 - 6);
+    const xr = 3.5;
+    // края ямы
+    g.setLineDash([3, 5]); g.strokeStyle = T.line;
+    for (const yy of [1, -1]) { g.beginPath(); g.moveTo(bx, by + bh / 2 - yy / xr * bh / 2); g.lineTo(bx + bw, by + bh / 2 - yy / xr * bh / 2); g.stroke(); }
+    g.setLineDash([]);
+    const plot = (tr, col) => {
+      g.strokeStyle = col; g.lineWidth = 1.8; g.beginPath();
+      const T0 = tr.ts[tr.ts.length - 1] || 1;
+      tr.xs.forEach((x, i) => { const X = bx + tr.ts[i] / 60 * bw, Y = by + bh / 2 - Math.max(-xr, Math.min(xr, x)) / xr * bh / 2; if (i === 0) g.moveTo(X, Y); else g.lineTo(X, Y); });
+      g.stroke(); return T0;
+    };
+    plot(o, T.ours); plot(a, T.ortho);
+    if (a.escaped > 0) {
+      const X = bx + a.escaped / 60 * bw;
+      g.strokeStyle = T.ortho; g.setLineDash([2, 4]); g.beginPath(); g.moveTo(X, by); g.lineTo(X, by + bh); g.stroke(); g.setLineDash([]);
+      g.fillStyle = T.ortho; g.textAlign = 'right'; g.fillText('энергия > 0: вылет', X - 6, by + 30); g.textAlign = 'left';
+    }
+    g.font = '14px Spectral, serif';
+    g.fillStyle = T.ortho; g.fillText('— ортогональный мир: излучение разгоняет', bx + 12, by + bh - 28);
+    g.fillStyle = T.ours; g.fillText('— наш мир: излучение тормозит', bx + 12, by + bh - 8);
+  }
+
+  function passport() {
+    const kids = [h('h2', null, 'Паспорт')];
+    if (st.sub === 'emit') {
+      const e = emission(1, st.M, st.m, st.mu);
+      kids.push(e.possible ? facts([['энергия излучателя после', fmt(e.E1, 3), 'ortho'], ['его скорость', fmt(e.emitterSpeed, 3)], ['его кинетическая энергия K = m − E', fmt(e.emitterK, 3)],
+        ['энергия фотона', fmt(e.E2, 3)], ['угол фотона φ_γ', deg(e.phiGamma)], ['скорость фотона', fmt(ray(e.phiGamma).v, 3)]]) : h('p', { class: 'model' }, 'Невозможно: ' + reasonText(e.reason, 1)),
+      h('div', { class: 'explain' }, h('p', null, 'Покоящаяся частица массы M испускает фотон массы μ и остаётся частицей массы m. Её энергия падает — а в этом мире энергия падает с ростом скорости. Излучатель не тормозит отдачей, а разгоняется: создание света порождает энергию движения.'),
+        h('p', null, 'Цвет фотона здесь не выбирается: его задаёт кинематика (cos φ_γ = E_γ/μ). У нас частица из покоя ничего испустить без потери массы не может.')));
+    } else if (st.sub === 'decay') {
+      const o = decay(1, st.M, st.m1, st.m2), u = decay(-1, st.M, st.m1, st.m2);
+      kids.push(facts([['m₁ + m₂', fmt(st.m1 + st.m2, 3)], ['M', fmt(st.M, 3)],
+        ['у них', o.possible ? 'возможен, v₁ = ' + fmt(o.v1, 3) : 'невозможен', 'ortho'], ['у нас', u.possible ? 'возможен, v₁ = ' + fmt(u.v1, 3) : 'невозможен', 'ours']]),
+      h('div', { class: 'explain' }, h('p', null, 'Энергии продуктов в обоих мирах одни и те же: E₁ = (M² + m₁² − m₂²)/2M. Разница — в импульсе: у них p² = m₁² − E₁², у нас p² = E₁² − m₁². Поэтому у них распад требует, чтобы продукты были в сумме тяжелее целого, а у нас — легче.'),
+        h('p', null, 'Следствие: связанная система в ортогональном мире тяжелее своих частей, дефект массы работает наоборот.')));
+    } else if (st.sub === 'bound') {
+      const t = decayWithPhoton(st.M, st.m1, st.m2, st.mu, st.pg * DEG);
+      kids.push(facts([['M', fmt(st.M, 3)], ['m₁ + m₂', fmt(st.m1 + st.m2, 3)], ['масса остатка после фотона', fmt(t.Mr, 3)], ['распад с фотоном', t.possible ? 'возможен' : 'невозможен', 'ortho']]),
+        h('div', { class: 'explain' }, h('p', null, 'Пара тяжелее суммы частей, и на две части сама не распадётся: треугольник не замыкается. Но если она испустит фотон, многоугольник из трёх сторон может замкнуться — свет освобождает связанные части. Так в этом мире вещество, способное светиться, рискует развалиться.')));
+    } else if (st.sub === 'scatter') {
+      const sols = scatter(st.mu, st.sm, st.ph * DEG, st.chi * DEG);
+      kids.push(facts([['решений при этом χ', String(sols.length)], ...sols.map((s2, i) => ['φ′ решения ' + (i + 1), deg(s2.phi) + ' · v = ' + fmt(ray(s2.phi).v, 2)]), ...sols.map((s2, i) => ['скорость частицы ' + (i + 1), fmt(s2.vm, 3)])]),
+        h('div', { class: 'explain' }, h('p', null, 'Фотон (масса μ) налетает на покоящуюся частицу вещества (у Игана — luxagen, масса m) и отклоняется на угол χ. Векторы (E, pₓ, p_y) евклидовы, и условие сохранения сводится к A cos φ′ + B sin φ′ = K. Справа — какие отклонения возможны и какого цвета будет рассеянный свет.'),
+          h('p', null, 'Если фотон тяжелее частицы, у отклонения есть предел — как у тяжёлого шара, налетевшего на лёгкий, — и под малыми углами два решения. Если легче, возможен любой угол, вплоть до отражения назад. В романах Игана наблюдаемый предел отклонения означает, что фотон тяжелее частицы вещества (разбор — у М. Уилдона, 2021).')));
+    } else {
+      const a = wellTrajectory(1);
+      kids.push(facts([['у них частица вылетела при t', a.escaped > 0 ? fmt(a.escaped, 1) : 'нет', 'ortho'], ['у нас', 'оседает на дно', 'ours']]),
+        h('div', { class: 'explain' }, h('p', null, 'Классическая частица качается в потенциальной яме и излучает. У нас излучение уносит энергию — колебания затухают. У них испускание света увеличивает кинетическую энергию — размах растёт, и частица вылетает из ямы.'),
+          h('p', { class: 'model' }, 'Модель: «радиационный» член ±γ·ẋ вместо настоящей теории излучения. У Игана твёрдое вещество спасает квантовая механика; классика этого не исправляет.')));
+    }
+    L.right.replaceChildren(...kids);
+  }
+
+  return {
+    id: 'collide', title: 'Удары', hint: 'Законы сохранения как многоугольники', el: L.el,
+    activate() { sync(); draw(); passport(); },
+    redraw() { if (!L.el.hidden) { draw(); passport(); } },
+    getState: () => ({ ...st }),
+    setState(s) { st = merge(DEF, s); if (!USE[st.sub]) st.sub = 'emit'; },
+    exportCanvas: () => canvas,
+  };
+}

@@ -1,0 +1,91 @@
+// «Загадки»: числа берутся из генератора, ответ проверяется расчётом ядра.
+import { h, fmt } from '../dom.js';
+import { themeColors } from '../../render/plane.js';
+import { addVelocities } from '../../core/metric.js';
+import { band, ray, DEG, nmOfPhi } from '../../core/light.js';
+import { cssOfNm } from '../../core/color.js';
+import { decay, emission } from '../../core/momentum.js';
+import { rng } from '../../core/sky.js';
+
+const r2 = (x) => Math.round(x * 100) / 100;
+
+function makeRiddles(seed) {
+  const R = rng(seed);
+  const pick = (a, b) => r2(a + (b - a) * R());
+  const b = band();
+  const vr = ray(b.red).v, vv = ray(b.violet).v;
+  const list = [];
+  { const vt = pick(0.05, 0.4), alpha = vt * (1 / vr - 1 / vv);
+    list.push({ id: 'trail', q: `Звезда оставила на небе цветовой след длиной ${fmt(alpha / DEG, 2)}°. Красный край полосы идёт со скоростью ${fmt(vr, 3)}, фиолетовый — ${fmt(vv, 3)}. Какова поперечная скорость звезды?`,
+      ans: vt, tol: 0.02, how: `α ≈ v⊥·(1/v_кр − 1/v_фиол), откуда v⊥ = ${fmt(alpha, 4)}/(${fmt(1 / vr, 3)} − ${fmt(1 / vv, 3)}) = ${fmt(vt, 3)}. Расстояние не нужно.`, trail: { alpha, vr, vv } }); }
+  { const v1 = pick(0.3, 0.9), v2 = pick(0.3, 0.9), v = addVelocities(1, v1, v2);
+    list.push({ id: 'add', q: `Корабль А летит от дома со скоростью ${fmt(v1, 2)}. С него вперёд запускают зонд Б со скоростью ${fmt(v2, 2)} относительно А. С какой скоростью Б удаляется от дома? (Если бесконечно — введите 0; если обращён — отрицательное число.)`,
+      ans: v === Infinity ? 0 : v, tol: 0.02, how: `v = (v₁ + v₂)/(1 − v₁v₂) = ${fmt(v1 + v2, 3)}/${fmt(1 - v1 * v2, 3)} = ${fmt(v, 3)}. Углы мировых линий складываются: arctg ${fmt(v1, 2)} + arctg ${fmt(v2, 2)} = ${fmt((Math.atan(v1) + Math.atan(v2)) / DEG, 1)}°.` }); }
+  { const v = pick(0.4, 2), T = Math.round(4 + 8 * R()), tau = T * Math.sqrt(1 + v * v);
+    list.push({ id: 'twins', q: `Близнец улетает со скоростью ${fmt(v, 2)} и тут же возвращается с той же скоростью; дома за это проходит ${T} лет. Сколько лет прошло на борту?`,
+      ans: tau, tol: 0.02, how: `Каждый участок — гипотенуза: на борту T·√(1 + v²) = ${T}·${fmt(Math.sqrt(1 + v * v), 3)} = ${fmt(tau, 2)} г. Путешественник старше домоседа.` }); }
+  { const Lr = pick(1, 5), v = pick(0.3, 3), L2 = Lr * Math.sqrt(1 + v * v);
+    list.push({ id: 'rod', q: `Стержень собственной длины ${fmt(Lr, 2)} летит вдоль себя со скоростью ${fmt(v, 2)}. Какой длины он в нашем отсчёте?`,
+      ans: L2, tol: 0.02, how: `Сечение наклонённой полосы: L/cos θ = L·√(1 + v²) = ${fmt(L2, 3)}. В движении предметы длиннее.` }); }
+  { const d = pick(1, 4), t0 = -pick(3, 8), vmin = d / Math.abs(t0);
+    list.push({ id: 'dark', q: `Ортогональное тело пролетело в наше мгновение t₀ = ${fmt(t0, 2)} на ближайшем расстоянии ${fmt(d, 2)}. Свет со скоростью ниже какой не дойдёт до нас вовсе (тёмный центр полосы)?`,
+      ans: vmin, tol: 0.02, how: `Изображения стоят в x = ±√(v²t₀² − d²); при v < d/|t₀| = ${fmt(vmin, 3)} корня нет. ${vmin > vr ? 'Это быстрее красного края: часть видимых цветов пропадёт.' : 'Это медленнее красного края: видимы все цвета.'}` }); }
+  { const M = 1, m1 = pick(0.2, 0.8), m2 = pick(0.2, 0.8), ok = decay(1, M, m1, m2).possible;
+    list.push({ id: 'decay', q: `Покоящаяся частица массы 1 в ортогональном мире хочет распасться на частицы масс ${fmt(m1, 2)} и ${fmt(m2, 2)}. Возможно ли это?`,
+      yesno: true, ans: ok, how: `Векторы энергии-импульса должны составить треугольник со сторонами 1, ${fmt(m1, 2)}, ${fmt(m2, 2)}: нужно m₁ + m₂ ≥ M. ${fmt(m1 + m2, 2)} ${ok ? '≥' : '<'} 1 — ${ok ? 'возможно' : 'невозможно'}. У нас условие обратное: M ≥ m₁ + m₂ — распад идёт, только если продукты легче целого.` }); }
+  { const mu = pick(0.2, 1.4), e = emission(1, 1, 1, mu);
+    list.push({ id: 'emit', q: `Покоящаяся частица массы 1 испускает фотон массы ${fmt(mu, 2)} и остаётся частицей массы 1. С какой скоростью она отлетит?`,
+      ans: e.emitterSpeed, tol: 0.02, how: `E₁ = (M² + m² − μ²)/2M = 1 − μ²/2 = ${fmt(e.E1, 3)}, p = √(1 − E₁²) = ${fmt(e.p, 3)}, v = p/E = ${fmt(e.emitterSpeed, 3)}. Энергия упала — скорость выросла.` }); }
+  return list;
+}
+
+export function createRiddles() {
+  const body = h('div', { class: 'doc-body' });
+  const el = h('main', { class: 'mode doc', id: 'mode-riddles' }, body);
+  let seed = 1;
+
+  function drawTrail(c, tr) {
+    const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    c.width = Math.round(r.width * dpr) || 600; c.height = Math.round(220 * dpr);
+    const g = c.getContext('2d'), T = themeColors(); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const W = c.width / dpr, H = 220;
+    g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
+    const b = band(), len = Math.min(W * 0.7, Math.max(40, tr.alpha / DEG * 60));
+    for (let i = 0; i <= 100; i++) { const u = i / 100, phi = b.red + u * (b.violet - b.red); g.fillStyle = cssOfNm(nmOfPhi(phi, b)); g.fillRect(W / 2 - len / 2 + u * len, H / 2 - 3, len / 100 + 1, 6); }
+    g.fillStyle = T.dim; g.font = '13px Spectral, serif'; g.fillText('красный край', W / 2 - len / 2 - 20, H / 2 + 24); g.fillText('фиолетовый край', W / 2 + len / 2 - 70, H / 2 - 14);
+    g.fillText('(масштаб условный)', 10, H - 10);
+  }
+
+  function render() {
+    const list = makeRiddles(seed);
+    body.replaceChildren(
+      h('h2', null, 'Загадки'),
+      h('p', null, 'Числа подставляются случайно; ответ проверяется тем же расчётом, что и в приборах (допуск 2 %). Единицы: скорость синего света — 1.'),
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { seed = (seed * 48271) % 2147483647; render(); } }, '⟳ новые числа')),
+      ...list.map((r, i) => {
+        const verdict = h('div', { class: 'verdict' });
+        const how = h('p', { class: 'explain', hidden: true }, r.how);
+        let ctl;
+        const judge = (ok) => { verdict.className = 'verdict ' + (ok ? 'ok' : 'bad'); verdict.textContent = ok ? 'Верно.' : 'Неверно — попробуйте ещё или посмотрите решение.'; };
+        if (r.yesno) ctl = h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => judge(r.ans === true) }, 'возможно'), h('button', { class: 'btn', onclick: () => judge(r.ans === false) }, 'невозможно'));
+        else {
+          const inp = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'ответ' });
+          const go = () => { const v = parseFloat(inp.value.replace(',', '.').replace('−', '-')); if (!isFinite(v)) { verdict.textContent = 'Нужно число.'; return; } judge(Math.abs(v - r.ans) <= r.tol * Math.max(1, Math.abs(r.ans))); };
+          inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+          ctl = h('div', { class: 'row' }, inp, h('button', { class: 'btn', onclick: go }, 'проверить'));
+        }
+        const card = h('div', { class: 'riddle' }, h('div', { class: 'q' }, h('b', null, (i + 1) + '. '), r.q));
+        if (r.trail) { const c = h('canvas'); card.append(c); requestAnimationFrame(() => drawTrail(c, r.trail)); }
+        card.append(ctl, verdict, h('button', { class: 'btn small', onclick: () => { how.hidden = !how.hidden; } }, 'решение'), how);
+        return card;
+      }));
+  }
+
+  return {
+    id: 'riddles', title: 'Загадки', hint: 'Посчитать самому', el,
+    activate() { render(); },
+    redraw() { if (!el.hidden) render(); },
+    getState: () => ({ s: seed }),
+    setState(s) { if (s && typeof s.s === 'number' && s.s > 0) seed = s.s; },
+  };
+}

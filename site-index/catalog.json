@@ -265,6 +265,29 @@
       "title": "Физические и космологические симуляции",
       "items": [
         {
+          "path": "physics/orthogonal.html",
+          "title": "Mundus Orthogonalis — физика со знаком плюс",
+          "desc": "Вселенная Игана, где время — такое же направление, как пространство (dt² + dx² вместо dt² − dx²): отсчёт — поворот, скорость без предела, путешественник старше домоседа, свет без единой скорости, небо из цветовых следов и ортогональных тел, испускание света разгоняет. Восемь приборов и загадки.",
+          "tags": [
+            "интерактив",
+            "физика"
+          ],
+          "era": "unimaginable",
+          "kind": "simulation"
+        },
+        {
+          "path": "physics/orthogonal/site/index.html",
+          "title": "Mundus Orthogonalis, файлами",
+          "desc": "Та же страница с исходниками ядра, тестами и сквозной проверкой.",
+          "tags": [
+            "физика",
+            "проект"
+          ],
+          "era": "unimaginable",
+          "kind": "simulation",
+          "status": "variant"
+        },
+        {
           "path": "physics/turing-patterns.html",
           "title": "Паттерны Тьюринга",
           "desc": "Реакция–диффузия Грея — Скотта: пресеты, окраска, запись видео.",
@@ -2267,6 +2290,26 @@
     [
       "chromalangva.html",
       "chromalangva/site/index.html"
+    ],
+    [
+      "orthogonal.html",
+      "waves/wave_lab.html"
+    ],
+    [
+      "orthogonal.html",
+      "wave_sim.html"
+    ],
+    [
+      "orthogonal.html",
+      "iass-spec.html"
+    ],
+    [
+      "orthogonal.html",
+      "complex-atlas.html"
+    ],
+    [
+      "orthogonal.html",
+      "orthogonal/site/index.html"
     ]
   ]
 }

@@ -1,0 +1,138 @@
+/* Каркас Mundus Orthogonalis: сетка, типографика, общие элементы. Цвета задают темы (themes.css). */
+@import url('https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Spectral+SC:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: 'Spectral', Georgia, 'Times New Roman', serif;
+  font-size: 15px; line-height: 1.45;
+  background: var(--bg); color: var(--ink);
+  display: flex; flex-direction: column; min-height: 100vh;
+}
+h1, h2, h3 { font-family: 'Spectral SC', 'Spectral', Georgia, serif; font-weight: 600; letter-spacing: 0.03em; margin: 0; }
+h2 { font-size: 15px; color: var(--accent); margin: 2px 0 8px; }
+h3 { font-size: 13px; color: var(--dim); margin: 14px 0 6px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+code, .mono { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; font-size: 0.92em; }
+a { color: var(--accent); }
+[hidden] { display: none !important; }
+::selection { background: var(--accent-bg); }
+
+/* ── шапка ── */
+.top {
+  display: flex; align-items: center; gap: 16px; padding: 8px 16px; flex-wrap: wrap;
+  border-bottom: 1px solid var(--line); background: var(--bar); position: sticky; top: 0; z-index: 5;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand h1 { font-size: 19px; color: var(--ink); white-space: nowrap; }
+.brand h1 small { font-size: 13px; color: var(--accent); font-weight: 400; margin-left: 4px; }
+.brand-sign { width: 24px; height: 24px; display: inline-block; }
+.tabs { display: flex; gap: 2px; flex-wrap: wrap; }
+.tabs button { background: none; border: 0; color: var(--dim); padding: 6px 10px; border-bottom: 2px solid transparent; font-family: 'Spectral SC', serif; font-size: 14px; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.top-tools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.tool, .btn { background: var(--btn); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; }
+.tool:hover, .btn:hover { border-color: var(--accent); }
+.btn.primary { border-color: var(--accent); background: var(--accent-bg); }
+.btn.small { padding: 1px 7px; font-size: 13px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; flex-wrap: wrap; }
+.seg button { background: var(--btn); color: var(--dim); border: 0; padding: 4px 10px; font-size: 13.5px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent-bg); color: var(--ink); }
+
+/* ── прибор: три колонки ── */
+main.mode { flex: 1; min-height: 0; }
+main.instrument { display: grid; grid-template-columns: minmax(260px, 310px) minmax(0, 1fr) minmax(280px, 340px); }
+.left, .right { padding: 12px 14px 40px; overflow: auto; background: var(--panel); }
+.left { border-right: 1px solid var(--line); }
+.right { border-left: 1px solid var(--line); }
+.center { display: flex; flex-direction: column; min-width: 0; padding: 10px 14px; gap: 8px; }
+.stage { flex: 1; min-height: 440px; border: 1px solid var(--line); border-radius: 10px; background: var(--board); position: relative; overflow: hidden; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.stage .split { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; }
+.stage .split > div { position: relative; border-right: 1px solid var(--line); }
+.stage .split > div:last-child { border-right: 0; }
+.stage-note { margin: 0; font-size: 13px; color: var(--dim); }
+.stage-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13.5px; }
+@media (max-width: 1100px) {
+  main.instrument { display: block; }
+  .left, .right { border: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+  .stage { min-height: 420px; height: 70vh; }
+}
+
+/* ── пульт ── */
+.lede { font-size: 13.5px; color: var(--dim); margin: 0 0 10px; }
+.ctl { margin: 10px 0; }
+.ctl label { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; }
+.ctl label b { font-family: 'JetBrains Mono', monospace; font-weight: 500; color: var(--accent); font-size: 12.5px; white-space: nowrap; }
+.ctl input[type=range] { width: 100%; accent-color: var(--accent); }
+.ctl .hint { font-size: 12px; color: var(--dim); }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+.check { display: flex; gap: 6px; align-items: center; font-size: 13.5px; margin: 4px 0; }
+.check input { accent-color: var(--accent); }
+.presets { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.presets button { text-align: left; background: var(--btn); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font-size: 13.5px; }
+.presets button:hover, .presets button.on { border-color: var(--accent); }
+.presets button.on { background: var(--accent-bg); }
+.legs { width: 100%; border-collapse: collapse; font-size: 13px; }
+.legs td { padding: 2px 3px; border-bottom: 1px dashed var(--line); }
+.legs input, .legs select { width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; }
+.legs .x { background: none; border: 0; color: var(--dim); }
+.legs .x:hover { color: var(--warn); }
+
+/* ── паспорт ── */
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 13.5px; margin: 6px 0 10px; }
+.facts dt { color: var(--dim); }
+.facts dd { margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; text-align: right; }
+.facts dd.ortho { color: var(--ortho); }
+.facts dd.ours { color: var(--ours); }
+.explain { font-size: 13.5px; }
+.explain p { margin: 6px 0; }
+.formula { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; margin: 6px 0; white-space: pre-wrap; }
+.tag { display: inline-block; border: 1px solid var(--line); border-radius: 10px; padding: 0 7px; font-size: 12px; color: var(--dim); }
+.tag.inf { color: var(--accent); border-color: var(--accent); }
+.tag.rev { color: var(--warn); border-color: var(--warn); }
+.model { font-size: 12px; color: var(--warn); }
+.dial { vertical-align: middle; }
+.compare { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+.compare th, .compare td { border: 1px solid var(--line); padding: 3px 5px; vertical-align: top; }
+.compare th { color: var(--dim); font-weight: 500; }
+.compare td.ortho { color: var(--ortho); }
+.compare td.ours { color: var(--ours); }
+
+/* ── текстовые режимы ── */
+main.doc { overflow: auto; }
+.doc-body { max-width: 880px; margin: 0 auto; padding: 20px 22px 80px; }
+.doc-body h2 { font-size: 20px; margin: 22px 0 8px; }
+.doc-body h3 { font-size: 15px; color: var(--accent); margin: 18px 0 6px; }
+.doc-body p, .doc-body li { font-size: 15.5px; }
+.doc-body .compare td, .doc-body .compare th { font-size: 14px; }
+.riddle { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 14px 0; background: var(--card); }
+.riddle .q { font-size: 15px; }
+.riddle input { background: var(--field); border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; width: 120px; font-family: 'JetBrains Mono', monospace; }
+.riddle .verdict { font-size: 14px; margin-top: 6px; }
+.riddle .verdict.ok { color: var(--ok); }
+.riddle .verdict.bad { color: var(--warn); }
+.riddle canvas { width: 100%; height: 220px; border: 1px solid var(--line); border-radius: 8px; background: var(--board); margin: 8px 0; display: block; }
+
+.modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; z-index: 20; }
+.modal-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; max-width: 640px; max-height: 85vh; overflow: auto; position: relative; }
+.modal-x { position: absolute; right: 10px; top: 6px; background: none; border: 0; font-size: 22px; color: var(--dim); }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--card); border: 1px solid var(--accent); border-radius: 8px; padding: 6px 14px; z-index: 30; }
+
+/* Ночь (по умолчанию): чернильное небо; ортогональный мир — золото, наш — холодное серебро. */
+body.theme-night {
+  --bg: #0b0e1d; --bar: #11152e; --panel: #10142a; --board: #070914; --card: #151a36;
+  --ink: #e9e5d8; --dim: #9aa0bd; --line: #262c58; --accent: #d9b25a; --accent-bg: #3a3220;
+  --btn: #161b38; --field: #0b0e1c; --warn: #e48a6a; --ok: #8fcf9c;
+  --ortho: #e2bd62; --ours: #9fb2cf; --grid: #1a1f40; --axis: #4a5288; --tick: #c9c3b0;
+}
+/* Чертёж: бумага и тушь; цвет — только там, где он физичен (спектр, следы). */
+body.theme-draft {
+  --bg: #f3eee1; --bar: #ece5d2; --panel: #f7f3e9; --board: #fbf9f2; --card: #fffdf6;
+  --ink: #1a1410; --dim: #6a5c48; --line: #cfc3a6; --accent: #8a1c12; --accent-bg: #ead9b8;
+  --btn: #f8f3e6; --field: #fffdf6; --warn: #8a1c12; --ok: #2f6b3a;
+  --ortho: #9a5b0b; --ours: #3a5576; --grid: #e6dfcc; --axis: #8d8068; --tick: #3a3026;
+}
+body.theme-draft h1, body.theme-draft h2 { color: var(--accent); }

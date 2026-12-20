@@ -1,0 +1,15 @@
+/* Ночь (по умолчанию): чернильное небо; ортогональный мир — золото, наш — холодное серебро. */
+body.theme-night {
+  --bg: #0b0e1d; --bar: #11152e; --panel: #10142a; --board: #070914; --card: #151a36;
+  --ink: #e9e5d8; --dim: #9aa0bd; --line: #262c58; --accent: #d9b25a; --accent-bg: #3a3220;
+  --btn: #161b38; --field: #0b0e1c; --warn: #e48a6a; --ok: #8fcf9c;
+  --ortho: #e2bd62; --ours: #9fb2cf; --grid: #1a1f40; --axis: #4a5288; --tick: #c9c3b0;
+}
+/* Чертёж: бумага и тушь; цвет — только там, где он физичен (спектр, следы). */
+body.theme-draft {
+  --bg: #f3eee1; --bar: #ece5d2; --panel: #f7f3e9; --board: #fbf9f2; --card: #fffdf6;
+  --ink: #1a1410; --dim: #6a5c48; --line: #cfc3a6; --accent: #8a1c12; --accent-bg: #ead9b8;
+  --btn: #f8f3e6; --field: #fffdf6; --warn: #8a1c12; --ok: #2f6b3a;
+  --ortho: #9a5b0b; --ours: #3a5576; --grid: #e6dfcc; --axis: #8d8068; --tick: #3a3026;
+}
+body.theme-draft h1, body.theme-draft h2 { color: var(--accent); }

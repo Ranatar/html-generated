@@ -1,0 +1,3821 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mundus Orthogonalis — физика со знаком плюс</title>
+<meta name="description" content="Вселенная, где время — такое же направление, как пространство: метрика dt² + dx² вместо dt² − dx². Мировые линии, близнецы, свет без единой скорости, небо из цветовых следов, ортогональные тела, удары и распады.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Ccircle r='9' fill='%230b0e1d'/%3E%3Ccircle r='6' fill='none' stroke='%23e2bd62' stroke-width='1.4'/%3E%3Cpath d='M-3 0H3M0-3V3' stroke='%23e2bd62' stroke-width='1.4'/%3E%3C/svg%3E">
+<style>
+/* Каркас Mundus Orthogonalis: сетка, типографика, общие элементы. Цвета задают темы (themes.css). */
+@import url('https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Spectral+SC:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: 'Spectral', Georgia, 'Times New Roman', serif;
+  font-size: 15px; line-height: 1.45;
+  background: var(--bg); color: var(--ink);
+  display: flex; flex-direction: column; min-height: 100vh;
+}
+h1, h2, h3 { font-family: 'Spectral SC', 'Spectral', Georgia, serif; font-weight: 600; letter-spacing: 0.03em; margin: 0; }
+h2 { font-size: 15px; color: var(--accent); margin: 2px 0 8px; }
+h3 { font-size: 13px; color: var(--dim); margin: 14px 0 6px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+code, .mono { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; font-size: 0.92em; }
+a { color: var(--accent); }
+[hidden] { display: none !important; }
+::selection { background: var(--accent-bg); }
+
+/* ── шапка ── */
+.top {
+  display: flex; align-items: center; gap: 16px; padding: 8px 16px; flex-wrap: wrap;
+  border-bottom: 1px solid var(--line); background: var(--bar); position: sticky; top: 0; z-index: 5;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand h1 { font-size: 19px; color: var(--ink); white-space: nowrap; }
+.brand h1 small { font-size: 13px; color: var(--accent); font-weight: 400; margin-left: 4px; }
+.brand-sign { width: 24px; height: 24px; display: inline-block; }
+.tabs { display: flex; gap: 2px; flex-wrap: wrap; }
+.tabs button { background: none; border: 0; color: var(--dim); padding: 6px 10px; border-bottom: 2px solid transparent; font-family: 'Spectral SC', serif; font-size: 14px; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.top-tools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.tool, .btn { background: var(--btn); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; }
+.tool:hover, .btn:hover { border-color: var(--accent); }
+.btn.primary { border-color: var(--accent); background: var(--accent-bg); }
+.btn.small { padding: 1px 7px; font-size: 13px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; flex-wrap: wrap; }
+.seg button { background: var(--btn); color: var(--dim); border: 0; padding: 4px 10px; font-size: 13.5px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent-bg); color: var(--ink); }
+
+/* ── прибор: три колонки ── */
+main.mode { flex: 1; min-height: 0; }
+main.instrument { display: grid; grid-template-columns: minmax(260px, 310px) minmax(0, 1fr) minmax(280px, 340px); }
+.left, .right { padding: 12px 14px 40px; overflow: auto; background: var(--panel); }
+.left { border-right: 1px solid var(--line); }
+.right { border-left: 1px solid var(--line); }
+.center { display: flex; flex-direction: column; min-width: 0; padding: 10px 14px; gap: 8px; }
+.stage { flex: 1; min-height: 440px; border: 1px solid var(--line); border-radius: 10px; background: var(--board); position: relative; overflow: hidden; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.stage .split { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; }
+.stage .split > div { position: relative; border-right: 1px solid var(--line); }
+.stage .split > div:last-child { border-right: 0; }
+.stage-note { margin: 0; font-size: 13px; color: var(--dim); }
+.stage-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13.5px; }
+@media (max-width: 1100px) {
+  main.instrument { display: block; }
+  .left, .right { border: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+  .stage { min-height: 420px; height: 70vh; }
+}
+
+/* ── пульт ── */
+.lede { font-size: 13.5px; color: var(--dim); margin: 0 0 10px; }
+.ctl { margin: 10px 0; }
+.ctl label { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; }
+.ctl label b { font-family: 'JetBrains Mono', monospace; font-weight: 500; color: var(--accent); font-size: 12.5px; white-space: nowrap; }
+.ctl input[type=range] { width: 100%; accent-color: var(--accent); }
+.ctl .hint { font-size: 12px; color: var(--dim); }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+.check { display: flex; gap: 6px; align-items: center; font-size: 13.5px; margin: 4px 0; }
+.check input { accent-color: var(--accent); }
+.presets { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.presets button { text-align: left; background: var(--btn); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font-size: 13.5px; }
+.presets button:hover, .presets button.on { border-color: var(--accent); }
+.presets button.on { background: var(--accent-bg); }
+.legs { width: 100%; border-collapse: collapse; font-size: 13px; }
+.legs td { padding: 2px 3px; border-bottom: 1px dashed var(--line); }
+.legs input, .legs select { width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; }
+.legs .x { background: none; border: 0; color: var(--dim); }
+.legs .x:hover { color: var(--warn); }
+
+/* ── паспорт ── */
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 13.5px; margin: 6px 0 10px; }
+.facts dt { color: var(--dim); }
+.facts dd { margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; text-align: right; }
+.facts dd.ortho { color: var(--ortho); }
+.facts dd.ours { color: var(--ours); }
+.explain { font-size: 13.5px; }
+.explain p { margin: 6px 0; }
+.formula { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; margin: 6px 0; white-space: pre-wrap; }
+.tag { display: inline-block; border: 1px solid var(--line); border-radius: 10px; padding: 0 7px; font-size: 12px; color: var(--dim); }
+.tag.inf { color: var(--accent); border-color: var(--accent); }
+.tag.rev { color: var(--warn); border-color: var(--warn); }
+.model { font-size: 12px; color: var(--warn); }
+.dial { vertical-align: middle; }
+.compare { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+.compare th, .compare td { border: 1px solid var(--line); padding: 3px 5px; vertical-align: top; }
+.compare th { color: var(--dim); font-weight: 500; }
+.compare td.ortho { color: var(--ortho); }
+.compare td.ours { color: var(--ours); }
+
+/* ── текстовые режимы ── */
+main.doc { overflow: auto; }
+.doc-body { max-width: 880px; margin: 0 auto; padding: 20px 22px 80px; }
+.doc-body h2 { font-size: 20px; margin: 22px 0 8px; }
+.doc-body h3 { font-size: 15px; color: var(--accent); margin: 18px 0 6px; }
+.doc-body p, .doc-body li { font-size: 15.5px; }
+.doc-body .compare td, .doc-body .compare th { font-size: 14px; }
+.riddle { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 14px 0; background: var(--card); }
+.riddle .q { font-size: 15px; }
+.riddle input { background: var(--field); border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; width: 120px; font-family: 'JetBrains Mono', monospace; }
+.riddle .verdict { font-size: 14px; margin-top: 6px; }
+.riddle .verdict.ok { color: var(--ok); }
+.riddle .verdict.bad { color: var(--warn); }
+.riddle canvas { width: 100%; height: 220px; border: 1px solid var(--line); border-radius: 8px; background: var(--board); margin: 8px 0; display: block; }
+
+.modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; z-index: 20; }
+.modal-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; max-width: 640px; max-height: 85vh; overflow: auto; position: relative; }
+.modal-x { position: absolute; right: 10px; top: 6px; background: none; border: 0; font-size: 22px; color: var(--dim); }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--card); border: 1px solid var(--accent); border-radius: 8px; padding: 6px 14px; z-index: 30; }
+
+/* Ночь (по умолчанию): чернильное небо; ортогональный мир — золото, наш — холодное серебро. */
+body.theme-night {
+  --bg: #0b0e1d; --bar: #11152e; --panel: #10142a; --board: #070914; --card: #151a36;
+  --ink: #e9e5d8; --dim: #9aa0bd; --line: #262c58; --accent: #d9b25a; --accent-bg: #3a3220;
+  --btn: #161b38; --field: #0b0e1c; --warn: #e48a6a; --ok: #8fcf9c;
+  --ortho: #e2bd62; --ours: #9fb2cf; --grid: #1a1f40; --axis: #4a5288; --tick: #c9c3b0;
+}
+/* Чертёж: бумага и тушь; цвет — только там, где он физичен (спектр, следы). */
+body.theme-draft {
+  --bg: #f3eee1; --bar: #ece5d2; --panel: #f7f3e9; --board: #fbf9f2; --card: #fffdf6;
+  --ink: #1a1410; --dim: #6a5c48; --line: #cfc3a6; --accent: #8a1c12; --accent-bg: #ead9b8;
+  --btn: #f8f3e6; --field: #fffdf6; --warn: #8a1c12; --ok: #2f6b3a;
+  --ortho: #9a5b0b; --ours: #3a5576; --grid: #e6dfcc; --axis: #8d8068; --tick: #3a3026;
+}
+body.theme-draft h1, body.theme-draft h2 { color: var(--accent); }
+
+</style>
+</head>
+<body class="theme-night">
+<header class="top">
+  <div class="brand">
+    <svg class="brand-sign" viewBox="-12 -12 24 24" aria-hidden="true">
+      <path d="M-11 -10Q0 6 11 -10M-11 10Q0 -6 11 10" fill="none" stroke="var(--ours)" stroke-width="1.2"/>
+      <circle r="6.5" fill="none" stroke="var(--ortho)" stroke-width="1.6"/>
+      <path d="M-3 0H3M0-3V3" stroke="var(--ortho)" stroke-width="1.6"/>
+    </svg>
+    <h1>Mundus Orthogonalis <small>физика со знаком плюс</small></h1>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <div class="top-tools">
+    <button id="linkBtn" class="tool" title="Скопировать ссылку на этот опыт">⎘ ссылка</button>
+    <button id="pngBtn" class="tool" title="Сохранить картинку сцены">▣ PNG</button>
+    <button id="themeBtn" class="tool" title="Тема: ночь / чертёж">☾</button>
+    <button id="helpBtn" class="tool" title="Как читать">?</button>
+  </div>
+</header>
+<div id="modes" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>
+
+<div class="modal" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal-card">
+    <button class="modal-x" data-close aria-label="Закрыть">×</button>
+    <h2 id="helpTitle">Как читать</h2>
+    <p>Единицы — как у Игана: время и длина в одних мерах, скорость синего света равна 1. «Год» и «световой год» здесь — год и путь синего света за год.</p>
+    <p>Золотом рисуется ортогональный мир (окружности), холодным серебром — наш (гиперболы). Где можно, у прибора есть переключатель «наш / ортогональный».</p>
+    <p>Под значениями скорости — циферблат: вертикаль — наша ось времени, стрелка — мировая линия тела. Стрелка горизонтально — бесконечная скорость, ниже — обращённое движение, назад по нашему времени.</p>
+    <p>Что вычислено, а что модель: положения, скорости, цвета, времена, импульсы — расчёт. Яркость звёзд, спектр излучения и «радиационное» трение в яме — модели; они помечены.</p>
+    <p>Адрес страницы хранит опыт: кнопка «ссылка» копирует его, «PNG» сохраняет картинку сцены. Колесо мыши над диаграммой меняет масштаб.</p>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script>
+(() => {
+  // src/ui/dom.js
+  for (const proto of [Element.prototype, DocumentFragment.prototype]) {
+    for (const name of ["append", "prepend", "replaceChildren"]) {
+      const native = proto[name];
+      if (!native) continue;
+      proto[name] = function(...kids) {
+        return native.apply(this, kids.filter((k) => k !== null && k !== void 0 && k !== false));
+      };
+    }
+  }
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    if (attrs) for (const k in attrs) {
+      const v = attrs[k];
+      if (v === null || v === void 0 || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else if (k === "html") el.innerHTML = v;
+      else if (v === true) el.setAttribute(k, "");
+      else el.setAttribute(k, v);
+    }
+    for (const c of kids.flat(Infinity)) {
+      if (c === null || c === void 0 || c === false) continue;
+      el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    }
+    return el;
+  }
+  function fmt(x, d = 3) {
+    if (x === Infinity) return "∞";
+    if (x === -Infinity) return "−∞";
+    if (Number.isNaN(x)) return "—";
+    const a = Math.abs(x);
+    if (a < 1e-9) return "0";
+    let s;
+    if (a !== 0 && (a >= 1e5 || a < 1e-3)) s = x.toExponential(2).replace("e", "·10^").replace("+", "");
+    else {
+      s = x.toFixed(d);
+      if (s.includes(".")) s = s.replace(/0+$/, "").replace(/\.$/, "");
+    }
+    if (s === "-0") s = "0";
+    return s.replace(".", ",").replace(/^-/, "−");
+  }
+  var deg = (rad, d = 1) => fmt(rad * 180 / Math.PI, d) + "°";
+  function slider({ label, min, max, step: step2, value, show, onInput, hint }) {
+    const val = h("b", null, show(value));
+    const inp = h("input", { type: "range", min, max, step: step2, value });
+    inp.addEventListener("input", () => {
+      const v = parseFloat(inp.value);
+      val.textContent = show(v);
+      onInput(v);
+    });
+    const el = h("div", { class: "ctl" }, h("label", null, h("span", null, label), val), inp, hint ? h("div", { class: "hint" }, hint) : null);
+    el.set = (v) => {
+      inp.value = v;
+      val.textContent = show(v);
+    };
+    return el;
+  }
+  function seg(options, value, onPick) {
+    const el = h("div", { class: "seg" });
+    const btns = options.map(([v, label]) => {
+      const b = h("button", { "aria-pressed": String(v === value), onclick: () => {
+        el.set(v);
+        onPick(v);
+      } }, label);
+      b.dataset.v = v;
+      return b;
+    });
+    el.append(...btns);
+    el.set = (v) => btns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(v))));
+    return el;
+  }
+  function check(label, value, onToggle) {
+    const inp = h("input", { type: "checkbox" });
+    inp.checked = !!value;
+    inp.addEventListener("change", () => onToggle(inp.checked));
+    const el = h("label", { class: "check" }, inp, label);
+    el.set = (v) => {
+      inp.checked = !!v;
+    };
+    return el;
+  }
+  function facts(rows) {
+    const dl = h("dl", { class: "facts" });
+    for (const [k, v, cls] of rows) dl.append(h("dt", null, k), h("dd", { class: cls || null }, v));
+    return dl;
+  }
+  function dial(angle, kind, size = 22) {
+    const c = h("canvas", { class: "dial", width: size * 2, height: size * 2, style: { width: size + "px", height: size + "px" } });
+    const g2 = c.getContext("2d");
+    const st = getComputedStyle(document.body);
+    const r = size - 3;
+    g2.translate(size, size);
+    g2.strokeStyle = st.getPropertyValue("--line");
+    g2.lineWidth = 2;
+    g2.beginPath();
+    g2.arc(0, 0, r, 0, 2 * Math.PI);
+    g2.stroke();
+    g2.strokeStyle = st.getPropertyValue("--dim");
+    g2.beginPath();
+    g2.moveTo(0, r);
+    g2.lineTo(0, -r);
+    g2.stroke();
+    g2.strokeStyle = kind === "reversed" ? st.getPropertyValue("--warn") : st.getPropertyValue("--ortho");
+    g2.lineWidth = 3;
+    g2.beginPath();
+    g2.moveTo(0, 0);
+    g2.lineTo(r * Math.sin(angle), -r * Math.cos(angle));
+    g2.stroke();
+    return c;
+  }
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toast.tm);
+    toast.tm = setTimeout(() => t.hidden = true, 1800);
+  }
+
+  // src/ui/state.js
+  function encodeState(mode, st) {
+    const p = new URLSearchParams();
+    p.set("m", mode);
+    for (const [k, v] of Object.entries(st || {})) {
+      if (v === void 0 || v === null) continue;
+      if (typeof v === "number") p.set(k, String(Math.round(v * 1e5) / 1e5));
+      else if (typeof v === "boolean") p.set(k, v ? "1" : "0");
+      else p.set(k, String(v));
+    }
+    return "#" + p.toString();
+  }
+  function decodeState(hash) {
+    const p = new URLSearchParams((hash || "").replace(/^#/, ""));
+    const mode = p.get("m");
+    const st = {};
+    for (const [k, v] of p.entries()) {
+      if (k === "m") continue;
+      st[k] = v !== "" && !isNaN(Number(v)) ? Number(v) : v;
+    }
+    return { mode, st };
+  }
+  function merge(defaults, st) {
+    const out = { ...defaults };
+    for (const k of Object.keys(defaults)) {
+      if (!(k in st)) continue;
+      const d = defaults[k], v = st[k];
+      if (typeof d === "number" && typeof v === "number" && isFinite(v)) out[k] = v;
+      else if (typeof d === "boolean") out[k] = v === 1 || v === "1" || v === true;
+      else if (typeof d === "string") out[k] = String(v);
+    }
+    return out;
+  }
+
+  // src/ui/modes/about.js
+  var ROWS = [
+    ["Смена системы отсчёта", "гиперболический поворот (буст)", "обычный поворот на угол θ; скорость v = tg θ"],
+    ["Предельная скорость", "есть: c", "нет; при θ = 90° скорость бесконечна, за 90° тело идёт назад по нашему времени"],
+    ["Сложение скоростей", "(v₁ + v₂)/(1 + v₁v₂)", "(v₁ + v₂)/(1 − v₁v₂): при v₁v₂ = 1 — бесконечность"],
+    ["Движущиеся часы", "отстают: τ = √(Δt² − Δx²) ≤ Δt", "спешат: τ = √(Δt² + Δx²) ≥ Δt"],
+    ["Близнец-путешественник", "моложе домоседа", "старше: 5 св. лет за 4 года — 6,4 года на борту"],
+    ["Движущийся стержень", "короче: L√(1 − v²)", "длиннее: L√(1 + v²)"],
+    ["Энергия", "E = m/√(1 − v²), растёт без предела", "E = m/√(1 + v²) = m cos θ: падает с ростом скорости; K = m − E ≤ m"],
+    ["Свет", "одна скорость для всех длин волн", "v = tg φ на окружности κ² + ν² = ν²_max: красный медленнее фиолетового"],
+    ["Распад M → m₁ + m₂", "если M ≥ m₁ + m₂", "если m₁ + m₂ ≥ M (неравенство треугольника)"],
+    ["Связанная система", "легче частей", "тяжелее частей"],
+    ["Испускание света", "тормозит излучателя", "разгоняет излучателя: создание света порождает энергию"]
+  ];
+  function createAbout(ctx2) {
+    const go2 = (id) => h("a", { href: "#m=" + id, onclick: (e) => {
+      e.preventDefault();
+      ctx2.go(id);
+    } }, "→");
+    const tbl = h(
+      "table",
+      { class: "compare" },
+      h("tr", null, h("th", null, ""), h("th", null, "наш мир (σ = −1)"), h("th", null, "ортогональный (σ = +1)")),
+      ...ROWS.map(([a, b, c]) => h("tr", null, h("th", { style: { textAlign: "left" } }, a), h("td", { class: "ours" }, b), h("td", { class: "ortho" }, c)))
+    );
+    const body = h(
+      "div",
+      { class: "doc-body" },
+      h("h2", null, "Mundus Orthogonalis"),
+      h("p", null, "В нашем мире квадрат интервала между событиями — dt² − dx² − dy² − dz². Время отличается от пространства одним знаком, и из этого минуса растёт вся теория относительности: предельная скорость, сокращение длин, отставание часов. Здесь минус заменён плюсом:"),
+      h("div", { class: "formula", style: { fontSize: "16px", textAlign: "center" } }, "ds² = dt² + dx² + dy² + dz²"),
+      h("p", null, "Время становится таким же направлением, как три пространственных. Пространство-время — обычное четырёхмерное евклидово пространство, и всё, что в нём можно делать с линейкой и транспортиром, становится физикой. Эта страница — не повесть, а прибор: одна перемена знака доведена до видимых следствий, и каждое следствие можно потрогать."),
+      h("p", null, "Посылка взята у Грега Игана — трилогия «Orthogonal» («The Clockwork Rocket», «The Eternal Flame», «The Arrows of Time», 2011–2013) и подробные физические заметки к ней на gregegan.net. Термины на странице свои; иганские даны в скобках при первом упоминании."),
+      h("h3", null, "Окружность вместо гиперболы"),
+      h("p", null, "Главный образ этого мира — окружность. У нас всё, что сохраняется при смене отсчёта, лежит на гиперболах: событие, отстоящее на год собственного времени, точка на массовой оболочке, частота и длина волны света. У них те же величины лежат на окружностях. Отсюда:"),
+      tbl,
+      h("h3", null, "Режимы"),
+      h(
+        "ul",
+        null,
+        h("li", null, h("b", null, "Знак "), go2("sign"), " — слайдер знака метрики: гипербола через пару прямых (мир Галилея) переходит в окружность."),
+        h("li", null, h("b", null, "Линии "), go2("lines"), " — мировые линии тел, переход в отсчёт тела (поворот), сложение скоростей до бесконечности, удлинение стержня, спорная одновременность."),
+        h("li", null, h("b", null, "Путь "), go2("path"), " — маршрут на плоскости (t, x), часы дома и на борту, близнецы, «ракета вечности» с участком бесконечной скорости."),
+        h("li", null, h("b", null, "Свет "), go2("light"), " — окружность дисперсии, плоская волна, расплывающийся пакет, доплер как поворот по окружности."),
+        h("li", null, h("b", null, "Волна "), go2("wave"), " — двумерный бассейн: импульс расслаивается в радугу; снятие отсечки показывает некорректность задачи Коши."),
+        h("li", null, h("b", null, "Небо "), go2("sky"), " — звёзды с цветовыми следами, ортогональные тела (Hurtlers) с тёмной серединой, разгон наблюдателя."),
+        h("li", null, h("b", null, "Удары "), go2("collide"), " — законы сохранения как многоугольники: испускание разгоняет, распады наоборот, свет освобождает связанную пару, рассеяние, яма."),
+        h("li", null, h("b", null, "Загадки "), go2("riddles"), " — посчитать самому.")
+      ),
+      h("h3", null, "Единицы и условности"),
+      h("p", null, "Время и длина измеряются одинаково; скорость синего света равна 1 (у Игана — так же). Частота света нормирована: ν_max = 1. Видимая полоса — дуга окружности дисперсии вокруг синего (угол 45°); по умолчанию ±10°, так что красный край идёт со скоростью ≈ 0,70, фиолетовый ≈ 1,43. Ширину полосы можно менять в «Свете», «Волне» и «Небе»."),
+      h("p", null, "Цвета привязаны к нашей шкале нанометров условно: красный край — 700 нм, фиолетовый — 400. Это соглашение о показе, а не физика ортогонального мира."),
+      h("p", null, "Вычислено: положения, углы, скорости, цвета, времена, импульсы, число изображений. Модели: спектр излучения звёзд (sin² 2φ), их яркость (∝ 1/r²), «радиационное» трение в яме. Модели помечены там, где используются."),
+      h("h3", null, "Одно неудобство"),
+      h("p", null, "Волновое уравнение этого мира, ∂²ₓA + ∂²ᵧA + ∂²_zA + ∂²ₜA + ω²ₘA = 0, — эллиптическое. Гармоники с длиной волны короче 1/ν_max не колеблются, а растут экспоненциально, и задача «по начальным данным» некорректна. В «Волне» бассейн считается в спектре с отсечкой таких гармоник; её можно снять и посмотреть на взрыв. У Игана исправление этой беды входит в сюжет."),
+      h("h3", null, "Что не вошло в эту версию"),
+      h(
+        "ul",
+        null,
+        h("li", null, "Тяготение. У Игана ортогональная общая теория относительности обходится без чёрных дыр."),
+        h("li", null, "Термодинамика: «горячее бесконечно горячего», отрицательные температуры."),
+        h("li", null, "Квантовая механика твёрдых тел, которая спасает вещество от неустойчивости из «Ударов»."),
+        h("li", null, "Три поляризации света, включая продольную; излучение обращённых источников (на небе они видны, но их физика описана только словами).")
+      ),
+      h("h3", null, "Словарь"),
+      h(
+        "ul",
+        null,
+        h("li", null, h("b", null, "Отсчёт"), " (frame) — система координат наблюдателя; здесь переход между отсчётами — поворот."),
+        h("li", null, h("b", null, "Ортогональное тело"), " (Hurtler) — тело, чья мировая линия перпендикулярна нашей оси времени: бесконечная скорость относительно нас."),
+        h("li", null, h("b", null, "Обращённое"), " (time-reversed) — тело или луч, чья мировая линия наклонена больше чем на 90°: идёт назад по нашему времени."),
+        h("li", null, h("b", null, "Частица вещества"), " (luxagen) — частица, из которой состоит обычное вещество и которая испускает свет."),
+        h("li", null, h("b", null, "Цветовой след"), " — спектр, в который растягивается изображение движущейся звезды.")
+      ),
+      h("h3", null, "Источники"),
+      h(
+        "ul",
+        null,
+        h("li", null, "Greg Egan, «Plus, Minus: A Gentle Introduction to the Physics of Orthogonal» — ", h("a", { href: "https://gregegan.net/ORTHOGONAL/00/PM.html", target: "_blank", rel: "noopener" }, "gregegan.net")),
+        h("li", null, "Greg Egan, «Geometry and Motion» — ", h("a", { href: "https://gregegan.net/ORTHOGONAL/02/Motion.html", target: "_blank", rel: "noopener" }, "gregegan.net")),
+        h("li", null, "Greg Egan, «Geometry and Waves» — ", h("a", { href: "https://gregegan.net/ORTHOGONAL/03/Waves.html", target: "_blank", rel: "noopener" }, "gregegan.net")),
+        h("li", null, "Greg Egan, «Riemannian Electromagnetism» — ", h("a", { href: "https://gregegan.net/ORTHOGONAL/04/EM.html", target: "_blank", rel: "noopener" }, "gregegan.net")),
+        h("li", null, "M. Wildon, «Collisions in Greg Egan’s Orthogonal physics» (2021)."),
+        h("li", null, "Цвета спектра: Wyman, Sloan, Shirley, «Simple Analytic Approximations to the CIE XYZ Color Matching Functions», JCGT, 2013.")
+      ),
+      h("p", { class: "lede" }, "Сопроводительное эссе с философской частью и полным техническим изложением — «Mundus Orthogonalis» в Synthesises-of-concepts (essays/mundus-orthogonalis.md).")
+    );
+    const el = h("main", { class: "mode doc", id: "mode-about" }, body);
+    return { id: "about", title: "О мире", hint: "Введение", el, getState: () => ({}) };
+  }
+
+  // src/ui/layout.js
+  function instrument(id) {
+    const left = h("aside", { class: "left" });
+    const right = h("aside", { class: "right" });
+    const bar = h("div", { class: "stage-bar" });
+    const stage = h("div", { class: "stage" });
+    const note = h("p", { class: "stage-note" });
+    const center = h("section", { class: "center" }, bar, stage, note);
+    const el = h("main", { class: "mode instrument", id: "mode-" + id }, left, center, right);
+    return { el, left, right, bar, stage, note, center };
+  }
+  function canvasIn(parent) {
+    const c = h("canvas");
+    parent.append(c);
+    return c;
+  }
+  function rafThrottle(fn) {
+    let q = false;
+    return () => {
+      if (q) return;
+      q = true;
+      requestAnimationFrame(() => {
+        q = false;
+        fn();
+      });
+    };
+  }
+
+  // src/render/plane.js
+  function themeColors() {
+    const st = getComputedStyle(document.body);
+    const g2 = (n) => st.getPropertyValue(n).trim();
+    return {
+      bg: g2("--board"),
+      ink: g2("--ink"),
+      dim: g2("--dim"),
+      line: g2("--line"),
+      grid: g2("--grid"),
+      axis: g2("--axis"),
+      ortho: g2("--ortho"),
+      ours: g2("--ours"),
+      accent: g2("--accent"),
+      warn: g2("--warn"),
+      ok: g2("--ok"),
+      tick: g2("--tick"),
+      draft: document.body.classList.contains("theme-draft")
+    };
+  }
+  var Plane = class {
+    constructor(canvas, opts = {}) {
+      this.c = canvas;
+      this.g = canvas.getContext("2d");
+      this.scale = opts.scale || 60;
+      this.ox = 0.5;
+      this.oy = opts.oy ?? 0.8;
+      this.dpr = 1;
+      this.W = 0;
+      this.H = 0;
+    }
+    fit() {
+      const r = this.c.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
+      if (W !== this.W || H !== this.H || dpr !== this.dpr) {
+        this.W = W;
+        this.H = H;
+        this.dpr = dpr;
+        this.c.width = Math.round(W * dpr);
+        this.c.height = Math.round(H * dpr);
+      }
+      this.g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      return this;
+    }
+    sx(x) {
+      return this.W * this.ox + x * this.scale;
+    }
+    sy(t) {
+      return this.H * this.oy - t * this.scale;
+    }
+    toWorld(px, py) {
+      return { x: (px - this.W * this.ox) / this.scale, t: (this.H * this.oy - py) / this.scale };
+    }
+    bounds() {
+      const a = this.toWorld(0, this.H), b = this.toWorld(this.W, 0);
+      return { x0: a.x, x1: b.x, t0: a.t, t1: b.t };
+    }
+    clear(col) {
+      const g2 = this.g;
+      g2.save();
+      g2.setTransform(1, 0, 0, 1, 0, 0);
+      g2.fillStyle = col;
+      g2.fillRect(0, 0, this.c.width, this.c.height);
+      g2.restore();
+    }
+    grid(col, step2 = 1) {
+      const g2 = this.g, b = this.bounds();
+      g2.strokeStyle = col;
+      g2.lineWidth = 1;
+      g2.beginPath();
+      for (let x = Math.ceil(b.x0 / step2) * step2; x <= b.x1; x += step2) {
+        g2.moveTo(this.sx(x), 0);
+        g2.lineTo(this.sx(x), this.H);
+      }
+      for (let t = Math.ceil(b.t0 / step2) * step2; t <= b.t1; t += step2) {
+        g2.moveTo(0, this.sy(t));
+        g2.lineTo(this.W, this.sy(t));
+      }
+      g2.stroke();
+    }
+    axes(col, labelCol, tLabel = "t", xLabel = "x") {
+      const g2 = this.g;
+      g2.strokeStyle = col;
+      g2.lineWidth = 1.2;
+      g2.beginPath();
+      g2.moveTo(0, this.sy(0));
+      g2.lineTo(this.W, this.sy(0));
+      g2.moveTo(this.sx(0), 0);
+      g2.lineTo(this.sx(0), this.H);
+      g2.stroke();
+      g2.fillStyle = labelCol;
+      g2.font = "italic 14px Spectral, Georgia, serif";
+      g2.fillText(tLabel, this.sx(0) + 6, 16);
+      g2.fillText(xLabel, this.W - 14, this.sy(0) - 6);
+    }
+    line(t1, x1, t2, x2, col, w = 1.5, dash = null) {
+      const g2 = this.g;
+      g2.strokeStyle = col;
+      g2.lineWidth = w;
+      g2.setLineDash(dash || []);
+      g2.beginPath();
+      g2.moveTo(this.sx(x1), this.sy(t1));
+      g2.lineTo(this.sx(x2), this.sy(t2));
+      g2.stroke();
+      g2.setLineDash([]);
+    }
+    // Прямая через событие (t, x) в направлении (dt, dx) во весь кадр.
+    infLine(t, x, dt, dx, col, w = 1, dash = null) {
+      const L = 4 * Math.max(this.W, this.H) / this.scale, n = Math.hypot(dt, dx) || 1;
+      this.line(t - dt / n * L, x - dx / n * L, t + dt / n * L, x + dx / n * L, col, w, dash);
+    }
+    poly(pts, col, w = 1.5, dash = null) {
+      if (!pts.length) return;
+      const g2 = this.g;
+      g2.strokeStyle = col;
+      g2.lineWidth = w;
+      g2.setLineDash(dash || []);
+      g2.beginPath();
+      let pen = false;
+      for (const p of pts) {
+        if (!p || !isFinite(p.t) || !isFinite(p.x)) {
+          pen = false;
+          continue;
+        }
+        const X = this.sx(p.x), Y = this.sy(p.t);
+        if (pen) g2.lineTo(X, Y);
+        else {
+          g2.moveTo(X, Y);
+          pen = true;
+        }
+      }
+      g2.stroke();
+      g2.setLineDash([]);
+    }
+    dot(t, x, col, r = 4, ring = false) {
+      const g2 = this.g;
+      g2.beginPath();
+      g2.arc(this.sx(x), this.sy(t), r, 0, 2 * Math.PI);
+      if (ring) {
+        g2.strokeStyle = col;
+        g2.lineWidth = 2;
+        g2.stroke();
+      } else {
+        g2.fillStyle = col;
+        g2.fill();
+      }
+    }
+    tick(t, x, dt, dx, col, len = 5) {
+      const g2 = this.g, X = this.sx(x), Y = this.sy(t);
+      const n = Math.hypot(dt, dx) || 1;
+      const ux = -dt / n, uy = -dx / n;
+      g2.strokeStyle = col;
+      g2.lineWidth = 1.4;
+      g2.beginPath();
+      g2.moveTo(X - ux * len, Y - uy * len);
+      g2.lineTo(X + ux * len, Y + uy * len);
+      g2.stroke();
+    }
+    text(s, t, x, col, dx = 6, dy = -6, font = "13px Spectral, Georgia, serif") {
+      const g2 = this.g;
+      g2.fillStyle = col;
+      g2.font = font;
+      g2.fillText(s, this.sx(x) + dx, this.sy(t) + dy);
+    }
+  };
+  function attachDrag(plane, { hit, drag, end, wheel }) {
+    const c = plane.c;
+    let cur = null;
+    const pos = (e) => {
+      const r = c.getBoundingClientRect();
+      return [e.clientX - r.left, e.clientY - r.top];
+    };
+    c.addEventListener("pointerdown", (e) => {
+      const [px, py] = pos(e);
+      const id = hit(px, py);
+      if (id !== null && id !== void 0) {
+        cur = id;
+        c.setPointerCapture(e.pointerId);
+        drag(cur, plane.toWorld(px, py), e);
+        e.preventDefault();
+      }
+    });
+    c.addEventListener("pointermove", (e) => {
+      const [px, py] = pos(e);
+      if (cur !== null) {
+        drag(cur, plane.toWorld(px, py), e);
+        return;
+      }
+      c.style.cursor = hit(px, py) !== null && hit(px, py) !== void 0 ? "grab" : "default";
+    });
+    const up = () => {
+      if (cur !== null) {
+        cur = null;
+        end && end();
+      }
+    };
+    c.addEventListener("pointerup", up);
+    c.addEventListener("pointercancel", up);
+    if (wheel) c.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      wheel(e.deltaY < 0 ? 1.15 : 1 / 1.15);
+    }, { passive: false });
+  }
+
+  // src/core/metric.js
+  var HALF_PI = Math.PI / 2;
+  function C(sigma, a) {
+    if (sigma > 0) return Math.cos(Math.sqrt(sigma) * a);
+    if (sigma < 0) return Math.cosh(Math.sqrt(-sigma) * a);
+    return 1;
+  }
+  function S(sigma, a) {
+    if (sigma > 0) {
+      const r = Math.sqrt(sigma);
+      return Math.sin(r * a) / r;
+    }
+    if (sigma < 0) {
+      const r = Math.sqrt(-sigma);
+      return Math.sinh(r * a) / r;
+    }
+    return a;
+  }
+  function angleFromV(sigma, v) {
+    if (sigma > 0) {
+      if (v === Infinity) return HALF_PI;
+      if (v === -Infinity) return -HALF_PI;
+      return Math.atan(v * Math.sqrt(sigma)) / Math.sqrt(sigma);
+    }
+    if (sigma < 0) {
+      const r = Math.sqrt(-sigma);
+      const u = Math.max(-0.999999999, Math.min(0.999999999, v * r));
+      return Math.atanh(u) / r;
+    }
+    return v;
+  }
+  function vFromAngle(sigma, a) {
+    const c = C(sigma, a);
+    if (sigma > 0 && Math.abs(c) < 1e-12) return a > 0 ? Infinity : -Infinity;
+    return S(sigma, a) / c;
+  }
+  function toFrame(sigma, a, t, x) {
+    const c = C(sigma, a), s = S(sigma, a);
+    return [c * t + sigma * s * x, -s * t + c * x];
+  }
+  function addVelocities(sigma, v1, v2) {
+    if (sigma > 0) return vFromAngle(sigma, angleFromV(sigma, v1) + angleFromV(sigma, v2));
+    return (v1 + v2) / (1 - sigma * v1 * v2);
+  }
+  function motionKind(sigma, a) {
+    if (sigma <= 0) return "normal";
+    const d = Math.abs(a) - HALF_PI;
+    if (Math.abs(d) < 1e-9) return "infinite";
+    return d > 0 ? "reversed" : "normal";
+  }
+  function rotationTN(a, n) {
+    const c = Math.cos(a), s = Math.sin(a);
+    return (v) => {
+      const xn = v[1] * n[0] + v[2] * n[1] + v[3] * n[2];
+      const t2 = c * v[0] + s * xn;
+      const xn2 = -s * v[0] + c * xn;
+      const d = xn2 - xn;
+      return [t2, v[1] + d * n[0], v[2] + d * n[1], v[3] + d * n[2]];
+    };
+  }
+
+  // src/ui/modes/sign.js
+  var DEF = { sg: 1, a: 0.5 };
+  function createSign(ctx2) {
+    const L = instrument("sign");
+    let st = { ...DEF };
+    const plane = new Plane(canvasIn(L.stage), { scale: 55, oy: 0.55 });
+    const redraw = rafThrottle(draw);
+    const sSigma = slider({
+      label: "Знак метрики σ",
+      min: -1,
+      max: 1,
+      step: 0.01,
+      value: st.sg,
+      show: (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), 2),
+      onInput: (v) => {
+        st.sg = Math.abs(v) < 0.015 ? 0 : v;
+        fixAngle();
+        changed();
+      },
+      hint: "ds² = dt² + σ·dx². Слева наш мир (σ = −1), справа ортогональный (σ = +1)."
+    });
+    L.left.append(
+      h("h2", null, "Один знак"),
+      h("p", { class: "lede" }, "Весь этот мир получается из нашего переменой одного знака в формуле интервала. Тяните ползунок и следите за кривой «единица собственного времени»: у нас это гипербола, у них — окружность."),
+      sSigma,
+      h(
+        "div",
+        { class: "row" },
+        h("button", { class: "btn small", onclick: () => {
+          st.sg = -1;
+          sSigma.set(-1);
+          fixAngle();
+          changed();
+        } }, "наш мир"),
+        h("button", { class: "btn small", onclick: () => {
+          st.sg = 0;
+          sSigma.set(0);
+          changed();
+        } }, "Галилей"),
+        h("button", { class: "btn small", onclick: () => {
+          st.sg = 1;
+          sSigma.set(1);
+          changed();
+        } }, "ортогональный")
+      ),
+      h("p", { class: "lede" }, "Тело (золотая или серебряная линия) можно поворачивать за ручку. Засечки на нём — годы его собственных часов: они всегда лежат на калибровочных кривых.")
+    );
+    L.note.textContent = "Пунктир — линия одновременности тела. При σ < 0 тонкие диагонали — предел скорости (у нас это свет).";
+    function fixAngle() {
+      if (st.sg < 0) {
+        const vmax = 1 / Math.sqrt(-st.sg);
+        const v = vFromAngle(st.sg, st.a);
+        if (!(Math.abs(v) < vmax * 0.98)) st.a = angleFromV(st.sg, Math.sign(v || 1) * vmax * 0.9);
+      }
+    }
+    function changed() {
+      redraw();
+      passport();
+      ctx2.onState();
+    }
+    attachDrag(plane, {
+      hit: (px, py) => {
+        const a = st.a;
+        const tip = [C(st.sg, a) * 3, S(st.sg, a) * 3];
+        return Math.hypot(plane.sx(tip[1]) - px, plane.sy(tip[0]) - py) < 14 ? "tip" : null;
+      },
+      drag: (_, w) => {
+        if (st.sg > 0) st.a = Math.atan2(Math.sqrt(st.sg) * w.x, w.t) / Math.sqrt(st.sg);
+        else if (st.sg < 0) {
+          if (w.t > 0.05) st.a = angleFromV(st.sg, w.x / w.t);
+          fixAngle();
+        } else if (w.t > 0.05) st.a = w.x / w.t;
+        changed();
+      },
+      wheel: (k) => {
+        plane.scale = Math.max(15, Math.min(200, plane.scale * k));
+        redraw();
+      }
+    });
+    function curve(sg, R) {
+      const pts = [];
+      if (sg > 0) {
+        const r = Math.sqrt(sg);
+        for (let i = 0; i <= 240; i++) {
+          const u = i / 240 * 2 * Math.PI;
+          pts.push({ t: R * Math.cos(u), x: R * Math.sin(u) / r });
+        }
+        return [pts];
+      }
+      if (sg < 0) {
+        const r = Math.sqrt(-sg), up = [], dn = [];
+        for (let i = -120; i <= 120; i++) {
+          const u = i / 30;
+          up.push({ t: R * Math.cosh(u), x: R * Math.sinh(u) / r });
+          dn.push({ t: -R * Math.cosh(u), x: R * Math.sinh(u) / r });
+        }
+        return [up, dn];
+      }
+      return [[{ t: R, x: -100 }, { t: R, x: 100 }], [{ t: -R, x: -100 }, { t: -R, x: 100 }]];
+    }
+    function draw() {
+      const T = themeColors();
+      plane.fit();
+      plane.clear(T.bg);
+      plane.grid(T.grid, 1);
+      plane.axes(T.axis, T.dim);
+      const sg = st.sg;
+      const col = sg > 0 ? T.ortho : sg < 0 ? T.ours : T.dim;
+      for (let R = 1; R <= 6; R++) for (const c2 of curve(sg, R)) plane.poly(c2, col, R === 1 ? 2 : 1, R === 1 ? null : [3, 4]);
+      if (sg < 0) {
+        const r = Math.sqrt(-sg);
+        plane.infLine(0, 0, r, 1, T.dim, 0.8, [2, 5]);
+        plane.infLine(0, 0, r, -1, T.dim, 0.8, [2, 5]);
+      }
+      const a = st.a, c = C(sg, a), s = S(sg, a);
+      plane.infLine(0, 0, c, s, col, 2.2);
+      const sd = [-sg * s, c];
+      plane.infLine(0, 0, sd[0], sd[1], col, 1, [6, 5]);
+      for (let k = -8; k <= 8; k++) if (k) {
+        plane.dot(c * k, s * k, col, 3);
+        plane.tick(c * k, s * k, c, s, col, 6);
+      }
+      plane.dot(c * 3, s * 3, T.accent, 7, true);
+      plane.text("1 год тела", c, s, col);
+    }
+    function passport() {
+      const sg = st.sg, a = st.a, kind = motionKind(sg, a), v = vFromAngle(sg, a);
+      const world = sg > 0.99 ? "ортогональный" : sg < -0.99 ? "наш" : sg === 0 ? "галилеев (вырожденный)" : "промежуточный";
+      const curveName = sg > 0 ? "окружность (эллипс)" : sg < 0 ? "гипербола" : "пара прямых";
+      L.right.replaceChildren(
+        h("h2", null, "Паспорт"),
+        facts([
+          ["мир", world, sg > 0 ? "ortho" : sg < 0 ? "ours" : ""],
+          ["единица времени", curveName],
+          ["скорость тела", h("span", null, fmt(Math.abs(v), 3), " ", dial(sg > 0 ? a * Math.sqrt(sg) : Math.atan(v), kind))],
+          ["угол / быстрота", sg > 0 ? deg(a * Math.sqrt(sg)) : fmt(a, 3)],
+          ["часы тела: дома за его год", fmt(C(sg, a), 3) + " г."],
+          ["стержень 1 в движении", fmt(1 / C(sg, a), 3)],
+          ["предел скорости", sg < 0 ? fmt(1 / Math.sqrt(-sg), 3) : "нет"]
+        ]),
+        kind !== "normal" ? h("p", null, h("span", { class: "tag " + (kind === "infinite" ? "inf" : "rev") }, kind === "infinite" ? "бесконечная скорость" : "обращённое: идёт назад по нашему времени")) : null,
+        h("div", { class: "formula" }, `ds² = dt² ${sg >= 0 ? "+" : "−"} ${fmt(Math.abs(sg), 2)}·dx²`),
+        h(
+          "div",
+          { class: "explain" },
+          h("p", null, sg > 0 ? "При σ > 0 пространство-время евклидово: смена отсчёта — обычный поворот, скорость — тангенс угла. Повернуть мировую линию на 90° можно — это бесконечная скорость; дальше линия идёт назад по нашему времени." : sg < 0 ? "При σ < 0 смена отсчёта — гиперболический поворот, буст. Мировая линия не может наклониться за диагональ: есть предельная скорость, и все наблюдатели с ней согласны." : "При σ = 0 время абсолютно: единица собственного времени — горизонталь, любые скорости допустимы, но одновременность у всех одна. Это мир Галилея — граница между двумя геометриями."),
+          h("p", null, "Засечки собственного времени ложатся на калибровочные кривые. У нас засечки движущихся часов уходят выше по нашей оси времени, чем засечки домашних, — часы отстают. У них засечки ниже — движущиеся часы спешат.")
+        )
+      );
+    }
+    return {
+      id: "sign",
+      title: "Знак",
+      hint: "Один знак в формуле интервала",
+      el: L.el,
+      activate() {
+        draw();
+        passport();
+      },
+      redraw() {
+        if (!L.el.hidden) {
+          draw();
+          passport();
+        }
+      },
+      getState: () => ({ ...st }),
+      setState(s) {
+        st = merge(DEF, s);
+        sSigma.set(st.sg);
+      },
+      exportCanvas: () => plane.c
+    };
+  }
+
+  // src/ui/modes/lines.js
+  var DEF2 = { sg: 1, n: 2, a1: 0.6, a2: -0.4, a3: 1.2, f: 0, rod: false, ev: true, pr: "" };
+  var NAMES = ["дом", "А", "Б", "В"];
+  function createLines(ctx2) {
+    const L = instrument("lines");
+    let st = { ...DEF2 };
+    let frameA = 0;
+    let anim = null;
+    const plane = new Plane(canvasIn(L.stage), { scale: 48, oy: 0.55 });
+    const redraw = rafThrottle(draw);
+    const ang = (i) => i === 0 ? 0 : st["a" + i];
+    const targetFrame = () => ang(st.f);
+    const world = seg([[1, "ортогональный"], [-1, "наш"]], st.sg, (v) => {
+      switchWorld(v);
+    });
+    const nSeg = seg([[1, "одно тело"], [2, "два"], [3, "три"]], st.n, (v) => {
+      st.n = v;
+      if (st.f > v) st.f = 0;
+      changed();
+    });
+    const frameBox = h("div", { class: "row" });
+    const rodChk = check("стержень длины 2, покоящийся в отсчёте А", st.rod, (v) => {
+      st.rod = v;
+      changed();
+    });
+    const evChk = check("события P и Q", st.ev, (v) => {
+      st.ev = v;
+      changed();
+    });
+    const presetBox = h("div", { class: "presets" });
+    const PRESETS = [
+      ["add", "Сложение до бесконечности", () => {
+        st.n = 2;
+        st.a1 = angleFromV(st.sg, st.sg > 0 ? 1 : 0.6);
+        st.a2 = 2 * st.a1;
+        st.f = 0;
+        st.rod = false;
+      }],
+      ["rod", "Стержень в движении длиннее", () => {
+        st.n = 1;
+        st.a1 = angleFromV(st.sg, 0.75);
+        st.rod = true;
+        st.f = 0;
+      }],
+      ["beyond", "Тело за девяносто градусов", () => {
+        st.n = 2;
+        st.a1 = st.sg > 0 ? 2.1 : angleFromV(-1, 0.95);
+        st.a2 = st.sg > 0 ? Math.PI / 2 : angleFromV(-1, 0.6);
+        st.f = 0;
+        st.rod = false;
+      }],
+      ["simult", "Спорная одновременность", () => {
+        st.n = 2;
+        st.a1 = angleFromV(st.sg, 0.5);
+        st.a2 = -angleFromV(st.sg, 0.5);
+        st.ev = true;
+        st.f = 0;
+        st.rod = false;
+      }]
+    ];
+    for (const [id, title, fn] of PRESETS) presetBox.append(h("button", { "data-p": id, onclick: () => {
+      fn();
+      st.pr = id;
+      frameA = targetFrame();
+      syncUi();
+      changed();
+    } }, title));
+    L.left.append(
+      h("h2", null, "Мировые линии"),
+      h("p", { class: "lede" }, "Каждое тело — прямая на плоскости (t, x). Тяните ручки на концах; засечки — годы собственных часов, пунктир — линия одновременности тела."),
+      world,
+      h("div", { class: "ctl" }, nSeg),
+      h("h3", null, "Смотреть из отсчёта"),
+      frameBox,
+      rodChk,
+      evChk,
+      h("h3", null, "Опыты"),
+      presetBox
+    );
+    L.note.textContent = "Переход в отсчёт тела у них — поворот всей картинки, у нас — буст: гиперболы остаются на месте, прямые скользят по ним.";
+    function syncUi() {
+      world.set(st.sg);
+      nSeg.set(st.n);
+      rodChk.set(st.rod);
+      evChk.set(st.ev);
+      frameBox.replaceChildren(...[0, 1, 2, 3].slice(0, st.n + 1).map((i) => h("button", { class: "btn small" + (st.f === i ? " primary" : ""), onclick: () => goFrame(i) }, NAMES[i])));
+      for (const b of presetBox.children) b.classList.toggle("on", b.dataset.p === st.pr);
+    }
+    function switchWorld(v) {
+      for (const i of [1, 2, 3]) {
+        let vel = vFromAngle(st.sg, st["a" + i]);
+        if (v < 0) {
+          if (!(Math.abs(vel) < 1) || motionKind(st.sg, st["a" + i]) !== "normal") vel = Math.sign(vel || 1) * 0.9;
+        }
+        st["a" + i] = angleFromV(v, vel);
+      }
+      st.sg = v;
+      frameA = targetFrame();
+      st.pr = "";
+      syncUi();
+      changed();
+    }
+    function goFrame(i) {
+      st.f = i;
+      syncUi();
+      const from = frameA, to = targetFrame(), t0 = performance.now();
+      cancelAnimationFrame(anim);
+      const tick = (now) => {
+        const u = Math.min(1, (now - t0) / 700), e = u * u * (3 - 2 * u);
+        frameA = from + (to - from) * e;
+        draw();
+        if (u < 1) anim = requestAnimationFrame(tick);
+        else {
+          passport();
+          ctx2.onState();
+        }
+      };
+      anim = requestAnimationFrame(tick);
+    }
+    function changed() {
+      syncUi();
+      redraw();
+      passport();
+      ctx2.onState();
+    }
+    const tipT = 4;
+    const rel = (i) => ang(i) - frameA;
+    attachDrag(plane, {
+      hit: (px, py) => {
+        for (let i = 1; i <= st.n; i++) {
+          const r = rel(i);
+          if (Math.hypot(plane.sx(S(st.sg, r) * tipT) - px, plane.sy(C(st.sg, r) * tipT) - py) < 14) return i;
+        }
+        return null;
+      },
+      drag: (i, w) => {
+        let r;
+        if (st.sg > 0) r = Math.atan2(w.x, w.t);
+        else {
+          if (w.t < 0.1) return;
+          r = angleFromV(-1, Math.max(-0.97, Math.min(0.97, w.x / w.t)));
+        }
+        st["a" + i] = r + frameA;
+        st.pr = "";
+        if (st.f === i) frameA = st["a" + i];
+        syncUi();
+        redraw();
+        passport();
+        ctx2.onState();
+      },
+      wheel: (k) => {
+        plane.scale = Math.max(15, Math.min(160, plane.scale * k));
+        redraw();
+      }
+    });
+    const EV = [{ id: "P", t: 1.5, x: -2.5 }, { id: "Q", t: 1.5, x: 2.5 }];
+    function draw() {
+      const T = themeColors(), sg = st.sg, col = sg > 0 ? T.ortho : T.ours;
+      plane.fit();
+      plane.clear(T.bg);
+      plane.grid(T.grid, 1);
+      plane.axes(T.axis, T.dim, "t′", "x′");
+      for (let R = 1; R <= 8; R++) {
+        const pts = [];
+        if (sg > 0) for (let k = 0; k <= 200; k++) {
+          const u = k / 200 * 2 * Math.PI;
+          pts.push({ t: R * Math.cos(u), x: R * Math.sin(u) });
+        }
+        else for (let k = -100; k <= 100; k++) {
+          const u = k / 25;
+          pts.push({ t: R * Math.cosh(u), x: R * Math.sinh(u) });
+        }
+        plane.poly(pts, T.grid === T.line ? T.dim : col, 0.6, [2, 6]);
+      }
+      if (sg < 0) {
+        plane.infLine(0, 0, 1, 1, T.dim, 0.8, [2, 5]);
+        plane.infLine(0, 0, 1, -1, T.dim, 0.8, [2, 5]);
+      }
+      const palette = [T.dim, col, T.accent, T.ok];
+      for (let i = 0; i <= st.n; i++) {
+        const r = rel(i), c = C(sg, r), s = S(sg, r);
+        const ccol = palette[i];
+        plane.infLine(0, 0, c, s, ccol, i === 0 ? 1.4 : 2.2);
+        for (let k = -10; k <= 10; k++) if (k) plane.tick(c * k, s * k, c, s, ccol, 5);
+        if (i === st.f) plane.infLine(0, 0, -sg * s, c, ccol, 1, [6, 5]);
+        if (i > 0) {
+          plane.dot(c * tipT, s * tipT, ccol, 7, true);
+          plane.text(NAMES[i], c * tipT, s * tipT, ccol, 10, -4, "bold 14px Spectral, serif");
+        } else plane.text("дом", c * 6.5, s * 6.5, ccol, 6, 0);
+      }
+      if (st.rod && st.n >= 1) {
+        const r = rel(1), c = C(sg, r), s = S(sg, r);
+        const [t2, x2] = toFrame(sg, -r, 0, 2);
+        plane.infLine(t2, x2, c, s, T.accent, 1.6, [8, 3]);
+        const xr = 2 / c;
+        plane.line(0, 0, 0, xr, T.warn, 4);
+        plane.text("длина сейчас " + fmt(Math.abs(xr), 3), 0, xr / 2, T.warn, -40, 22);
+      }
+      if (st.ev) for (const e of EV) {
+        const [t, x] = toFrame(sg, frameA, e.t, e.x);
+        plane.dot(t, x, T.ink, 4);
+        plane.text(e.id, t, x, T.ink, 6, -6, "bold 13px Spectral, serif");
+      }
+    }
+    function passport() {
+      const sg = st.sg, rows = [];
+      for (let i = 1; i <= st.n; i++) {
+        const a = ang(i) - ang(st.f), kind = motionKind(sg, a), v = vFromAngle(sg, a);
+        rows.push([
+          "скорость " + NAMES[i] + " от " + (st.f ? NAMES[st.f] : "дома"),
+          h("span", null, i === st.f ? "покоится" : fmt(v, 3), " ", dial(sg > 0 ? a : Math.atan(Math.tanh(a)), kind)),
+          sg > 0 ? "ortho" : "ours"
+        ]);
+      }
+      if (st.f !== 0) {
+        const a = -ang(st.f);
+        rows.push(["скорость дома", fmt(vFromAngle(sg, a), 3)]);
+      }
+      const kids = [h("h2", null, "Паспорт"), facts(rows)];
+      if (st.n >= 2) {
+        const v1 = vFromAngle(sg, ang(1)), v2r = vFromAngle(sg, ang(2) - ang(1)), v2 = vFromAngle(sg, ang(2));
+        kids.push(
+          h("h3", null, "Сложение скоростей"),
+          h("div", { class: "formula" }, `v(Б от дома) = (v₁ + v₂)/(1 ${sg > 0 ? "−" : "+"} v₁v₂)
+= (${fmt(v1, 3)} + ${fmt(v2r, 3)})/(1 ${sg > 0 ? "−" : "+"} ${fmt(Math.abs(v1 * v2r), 3)}) = ${fmt(v2, 3)}`),
+          h("p", { class: "explain" }, sg > 0 ? "Углы просто складываются. Если произведение скоростей равно 1 (два раза по 45°), сумма бесконечна; больше 1 — тело уже обращено." : "Складываются быстроты; сумма никогда не достигает 1 — предела скорости.")
+        );
+      }
+      if (st.ev) {
+        const tt = EV.map((e) => toFrame(sg, frameA, e.t, e.x)[0]);
+        kids.push(h("h3", null, "События P и Q"), facts([
+          ["время P", fmt(tt[0], 3)],
+          ["время Q", fmt(tt[1], 3)],
+          ["одновременны?", Math.abs(tt[0] - tt[1]) < 1e-6 ? "да" : "нет: " + (tt[0] < tt[1] ? "P раньше" : "Q раньше")]
+        ]));
+      }
+      if (st.rod && st.n >= 1) {
+        const a = ang(1) - frameA;
+        kids.push(
+          h("h3", null, "Стержень"),
+          facts([["собственная длина", "2"], ["в этом отсчёте", fmt(2 / Math.abs(C(sg, a)), 3)]]),
+          h("p", { class: "explain" }, sg > 0 ? "Сечение наклонённой полосы горизонталью длиннее её ширины: L′ = L/cos θ = L·√(1 + v²). В движении предметы удлиняются." : "У нас сечение полосы короче: L′ = L·√(1 − v²) — лоренцево сокращение.")
+        );
+      }
+      kids.push(h("div", { class: "explain" }, h("p", null, sg > 0 ? "Ортогональный мир: отсчёт — поворот. Угол тела можно довести до 90° (бесконечная скорость) и дальше — тогда его линия идёт вниз, в наше прошлое, а засечки его часов отсчитываются против нашего времени." : "Наш мир: отсчёт — буст. Линии тел зажаты между диагоналями света.")));
+      L.right.replaceChildren(...kids);
+    }
+    return {
+      id: "lines",
+      title: "Линии",
+      hint: "Мировые линии и отсчёты",
+      el: L.el,
+      activate() {
+        frameA = targetFrame();
+        syncUi();
+        draw();
+        passport();
+      },
+      redraw() {
+        if (!L.el.hidden) {
+          draw();
+          passport();
+        }
+      },
+      getState: () => ({ ...st }),
+      setState(s) {
+        st = merge(DEF2, s);
+        st.sg = st.sg < 0 ? -1 : 1;
+        st.n = Math.max(1, Math.min(3, Math.round(st.n)));
+        st.f = Math.max(0, Math.min(st.n, Math.round(st.f)));
+      },
+      exportCanvas: () => plane.c
+    };
+  }
+
+  // src/core/kinematics.js
+  function tracePath(sigma, legs, opts = {}) {
+    const step2 = opts.step || 0.02;
+    let t = 0, x = 0, a = opts.angle0 || 0, tau = 0;
+    const pts = [{ t, x, a, tau }];
+    const ticks = [];
+    let nextTick = opts.tick || 1;
+    const tickEvery = opts.tick || 1;
+    let valid = true;
+    const addTicksUntil = (tauEnd, at) => {
+      while (nextTick <= tauEnd + 1e-12) {
+        ticks.push(at(nextTick));
+        nextTick += tickEvery;
+      }
+    };
+    for (const leg of legs) {
+      if (leg.kind === "set") {
+        a = leg.angle;
+        pts.push({ t, x, a, tau });
+        continue;
+      }
+      if (leg.kind === "coast") {
+        const c = C(sigma, a), s = S(sigma, a);
+        const t0 = t, x0 = x, tau0 = tau;
+        addTicksUntil(tau0 + leg.tau, (q) => {
+          const d = q - tau0;
+          return { t: t0 + c * d, x: x0 + s * d, tau: q };
+        });
+        t += c * leg.tau;
+        x += s * leg.tau;
+        tau += leg.tau;
+        pts.push({ t, x, a, tau });
+        if (sigma < 0 && !isFinite(c)) valid = false;
+        continue;
+      }
+      if (leg.kind === "turn") {
+        const n = Math.max(2, Math.ceil(leg.tau / step2));
+        const a0 = a, t0 = t, x0 = x, tau0 = tau;
+        const at = (q) => {
+          const d = q - tau0;
+          if (Math.abs(leg.acc) < 1e-12) return { t: t0 + C(sigma, a0) * d, x: x0 + S(sigma, a0) * d, a: a0, tau: q };
+          const a1 = a0 + leg.acc * d;
+          return { t: t0 + (S(sigma, a1) - S(sigma, a0)) / leg.acc, x: x0 - sigma * (C(sigma, a1) - C(sigma, a0)) / leg.acc, a: a1, tau: q };
+        };
+        for (let i = 1; i <= n; i++) pts.push(at(tau0 + leg.tau * i / n));
+        addTicksUntil(tau0 + leg.tau, at);
+        const e = at(tau0 + leg.tau);
+        t = e.t;
+        x = e.x;
+        a = e.a;
+        tau = e.tau;
+        continue;
+      }
+    }
+    return { pts, ticks, end: { t, x, a, tau }, valid };
+  }
+  function presetJourneys(sigma) {
+    const tri = (v) => sigma > 0 ? Math.atan(v) : Math.atanh(Math.min(0.999, v));
+    return {
+      // 5 св. лет туда за 4 года по домашним часам (v = 1,25): на борту √(4² + 5²) ≈ 6,4 года.
+      five: { title: "Пять световых лет за четыре года", legs: [{ kind: "set", angle: tri(1.25) }, { kind: "coast", tau: sigma > 0 ? Math.hypot(4, 5) : 4 / Math.cosh(tri(1.25)) }] },
+      // Близнецы: туда и обратно с v = 0,6 по 5 лет домашнего времени.
+      twins: {
+        title: "Близнецы: туда и обратно",
+        legs: [
+          { kind: "set", angle: tri(0.6) },
+          { kind: "coast", tau: 5 / C(sigma, tri(0.6)) },
+          { kind: "set", angle: -tri(0.6) },
+          { kind: "coast", tau: 5 / C(sigma, tri(0.6)) }
+        ]
+      },
+      // Плавный разгон до бесконечной скорости, полёт поперёк времени, плавный возврат.
+      eternity: {
+        title: "Ракета вечности",
+        legs: sigma > 0 ? [
+          { kind: "coast", tau: 1 },
+          { kind: "turn", acc: 1, tau: HALF_PI },
+          { kind: "coast", tau: 6 },
+          { kind: "turn", acc: -2, tau: HALF_PI },
+          { kind: "coast", tau: 6 },
+          { kind: "turn", acc: 1, tau: HALF_PI },
+          { kind: "coast", tau: 1 }
+        ] : [
+          { kind: "coast", tau: 1 },
+          { kind: "turn", acc: 1, tau: 2 },
+          { kind: "coast", tau: 2 },
+          { kind: "turn", acc: -2, tau: 2 },
+          { kind: "coast", tau: 2 },
+          { kind: "turn", acc: 1, tau: 2 },
+          { kind: "coast", tau: 1 }
+        ]
+      },
+      // Разворот за 90°: мировая линия уходит в прошлое по домашнему времени.
+      beyond: {
+        title: "Поворот за девяносто градусов",
+        legs: sigma > 0 ? [{ kind: "coast", tau: 1.5 }, { kind: "turn", acc: 0.8, tau: 2.6 }, { kind: "coast", tau: 3 }] : [{ kind: "coast", tau: 1.5 }, { kind: "turn", acc: 0.8, tau: 2.6 }, { kind: "coast", tau: 3 }]
+      }
+    };
+  }
+
+  // src/ui/modes/path.js
+  var DEF3 = { sg: 1, pr: "five", legs: "", u: 1 };
+  function encodeLegs(legs, sg) {
+    return legs.map((l) => l.kind === "coast" ? "c" + r4(l.tau) : l.kind === "turn" ? "t" + r4(l.acc) + ":" + r4(l.tau) : "s" + r4(sg > 0 ? l.angle * 180 / Math.PI : vFromAngle(-1, l.angle))).join("_");
+  }
+  var r4 = (x) => Math.round(x * 1e4) / 1e4;
+  function decodeLegs(s, sg) {
+    const out = [];
+    for (const p of String(s || "").split("_")) {
+      if (!p) continue;
+      const k = p[0], a = p.slice(1).split(":").map(Number);
+      if (k === "c" && isFinite(a[0])) out.push({ kind: "coast", tau: Math.max(0, a[0]) });
+      else if (k === "t" && isFinite(a[0]) && isFinite(a[1])) out.push({ kind: "turn", acc: a[0], tau: Math.max(0, a[1]) });
+      else if (k === "s" && isFinite(a[0])) out.push({ kind: "set", angle: sg > 0 ? a[0] * Math.PI / 180 : angleFromV(-1, Math.max(-0.999, Math.min(0.999, a[0]))) });
+    }
+    return out;
+  }
+  function createPath(ctx2) {
+    const L = instrument("path");
+    let st = { ...DEF3 };
+    let legs = presetJourneys(1).five.legs;
+    let res = null;
+    const plane = new Plane(canvasIn(L.stage), { scale: 32, oy: 0.9 });
+    plane.ox = 0.35;
+    const redraw = rafThrottle(draw);
+    const world = seg([[1, "ортогональный"], [-1, "наш"]], st.sg, (v) => {
+      st.sg = v;
+      loadPreset(st.pr || "twins");
+    });
+    const presetBox = h("div", { class: "presets" });
+    const legBox = h("div");
+    const uSl = slider({ label: "Где корабль", min: 0, max: 1, step: 1e-3, value: st.u, show: (v) => fmt(v * 100, 0) + " % пути", onInput: (v) => {
+      st.u = v;
+      redraw();
+      passport();
+      ctx2.onState();
+    } });
+    L.left.append(
+      h("h2", null, "Путешествия"),
+      h("p", { class: "lede" }, "Собственное время — длина мировой линии. В ортогональном мире длина ломаной всегда больше её тени на оси времени: путешественник стареет быстрее домоседа."),
+      world,
+      h("h3", null, "Маршруты"),
+      presetBox,
+      h("h3", null, "Участки"),
+      legBox,
+      uSl
+    );
+    L.note.textContent = "Засечки — годы: на корабле золотые, дома серые. Пунктир — линия одновременности корабля в выбранной точке пути.";
+    function loadPreset(id) {
+      const P = presetJourneys(st.sg);
+      st.pr = P[id] ? id : "twins";
+      legs = P[st.pr].legs.map((l) => ({ ...l }));
+      changed();
+    }
+    function changed() {
+      res = tracePath(st.sg, legs, { tick: 1 });
+      st.legs = encodeLegs(legs, st.sg);
+      syncUi();
+      redraw();
+      passport();
+      ctx2.onState();
+    }
+    function syncUi() {
+      world.set(st.sg);
+      const P = presetJourneys(st.sg);
+      presetBox.replaceChildren(...Object.entries(P).map(([id, p]) => h("button", { class: st.pr === id ? "on" : "", onclick: () => loadPreset(id) }, p.title)));
+      const rows = legs.map((l, i) => {
+        const num = (val, on, w = "64px") => {
+          const inp = h("input", { type: "number", step: "0.1", value: r4(val), style: { width: w } });
+          inp.addEventListener("change", () => {
+            const v = parseFloat(inp.value);
+            if (isFinite(v)) {
+              on(v);
+              st.pr = "";
+              changed();
+            }
+          });
+          return inp;
+        };
+        const kindSel = h("select", null, ...[["coast", "идти"], ["turn", "поворот"], ["set", "удар"]].map(([k, t]) => h("option", { value: k, selected: l.kind === k }, t)));
+        kindSel.addEventListener("change", () => {
+          const k = kindSel.value;
+          legs[i] = k === "coast" ? { kind: k, tau: 1 } : k === "turn" ? { kind: k, acc: 0.5, tau: 1 } : { kind: k, angle: 0 };
+          st.pr = "";
+          changed();
+        });
+        let params;
+        if (l.kind === "coast") params = [h("span", null, "τ "), num(l.tau, (v) => l.tau = Math.max(0, v))];
+        else if (l.kind === "turn") params = [h("span", null, "g "), num(l.acc, (v) => l.acc = v, "52px"), h("span", null, " τ "), num(l.tau, (v) => l.tau = Math.max(0, v), "52px")];
+        else params = st.sg > 0 ? [h("span", null, "угол° "), num(l.angle * 180 / Math.PI, (v) => l.angle = v * Math.PI / 180)] : [h("span", null, "v "), num(vFromAngle(-1, l.angle), (v) => l.angle = angleFromV(-1, Math.max(-0.999, Math.min(0.999, v))))];
+        return h("tr", null, h("td", null, kindSel), h("td", null, ...params), h("td", null, h("button", { class: "x", title: "убрать", onclick: () => {
+          legs.splice(i, 1);
+          st.pr = "";
+          changed();
+        } }, "×")));
+      });
+      legBox.replaceChildren(
+        h("table", { class: "legs" }, ...rows),
+        h("div", { class: "row" }, h("button", { class: "btn small", onclick: () => {
+          legs.push({ kind: "coast", tau: 1 });
+          st.pr = "";
+          changed();
+        } }, "+ участок")),
+        h("div", { class: "hint lede" }, "«Идти» — τ лет по часам корабля без ускорения; «поворот» — ускорение g (радиан угла в год собственного времени) в течение τ; «удар» — мгновенно задать " + (st.sg > 0 ? "угол мировой линии к оси времени дома." : "скорость."))
+      );
+    }
+    function at(u) {
+      const tau = u * res.end.tau, pts = res.pts;
+      for (let i = 1; i < pts.length; i++) if (pts[i].tau >= tau - 1e-12 && pts[i].tau > pts[i - 1].tau) {
+        const a = pts[i - 1], b = pts[i], k = (tau - a.tau) / (b.tau - a.tau);
+        return { t: a.t + (b.t - a.t) * k, x: a.x + (b.x - a.x) * k, a: a.a + (b.a - a.a) * k, tau };
+      }
+      return pts[pts.length - 1];
+    }
+    function fitView() {
+      const b = { t0: 0, t1: 1, x0: -1, x1: 1 };
+      for (const p of res.pts) {
+        b.t0 = Math.min(b.t0, p.t);
+        b.t1 = Math.max(b.t1, p.t);
+        b.x0 = Math.min(b.x0, p.x);
+        b.x1 = Math.max(b.x1, p.x);
+      }
+      plane.fit();
+      const sc = Math.min((plane.W - 80) / (b.x1 - b.x0 + 2), (plane.H - 60) / (b.t1 - b.t0 + 2));
+      plane.scale = Math.max(6, Math.min(80, sc));
+      plane.ox = (40 + (1 - b.x0) * plane.scale) / plane.W;
+      plane.oy = (plane.H - 30 - (1 - b.t0) * plane.scale) / plane.H;
+    }
+    function draw() {
+      if (!res) res = tracePath(st.sg, legs, { tick: 1 });
+      const T = themeColors(), sg = st.sg, col = sg > 0 ? T.ortho : T.ours;
+      fitView();
+      plane.clear(T.bg);
+      plane.grid(T.grid, 1);
+      plane.axes(T.axis, T.dim, "t (дом)", "x");
+      const tEnd = res.end.t, bnd = plane.bounds();
+      for (let k = Math.ceil(bnd.t0); k <= bnd.t1; k++) {
+        plane.tick(k, 0, 1, 0, T.dim, 4);
+        if (k && k % 5 === 0) plane.text(String(k), k, 0, T.dim, -22, 4);
+      }
+      if (sg < 0) {
+        plane.infLine(0, 0, 1, 1, T.dim, 0.7, [2, 5]);
+        plane.infLine(0, 0, 1, -1, T.dim, 0.7, [2, 5]);
+      }
+      plane.poly(res.pts, col, 2.4);
+      for (const tk of res.ticks) {
+        const p2 = at(tk.tau / res.end.tau);
+        plane.tick(tk.t, tk.x, C(sg, p2.a), S(sg, p2.a), col, 6);
+      }
+      const p = at(st.u);
+      const c = C(sg, p.a), s = S(sg, p.a);
+      plane.infLine(p.t, p.x, -sg * s, c, col, 1, [6, 5]);
+      const lam = Math.abs(c) > 1e-9 ? -p.x / c : NaN;
+      const tHome = p.t + lam * (-sg * s);
+      if (isFinite(tHome)) plane.dot(tHome, 0, T.dim, 4, true);
+      plane.dot(p.t, p.x, T.accent, 6);
+      plane.dot(tEnd, res.end.x, col, 4);
+    }
+    function passport() {
+      if (!res) return;
+      const sg = st.sg, p = at(st.u), kind = motionKind(sg, p.a), v = vFromAngle(sg, p.a);
+      const back = Math.abs(res.end.x) < 1e-6;
+      const c = C(sg, p.a), s = S(sg, p.a);
+      const tHome = Math.abs(c) > 1e-9 ? p.t + -p.x / c * (-sg * s) : NaN;
+      const kids = [
+        h("h2", null, "Паспорт"),
+        facts([
+          ["на борту прошло", fmt(p.tau, 2) + " г.", sg > 0 ? "ortho" : "ours"],
+          ["время дома (координатное)", fmt(p.t, 2) + " г."],
+          ["дома «сейчас» по кораблю", fmt(tHome, 2) + " г."],
+          ["расстояние от дома", fmt(p.x, 2) + " св. г."],
+          ["скорость", h("span", null, fmt(Math.abs(v), 3), " ", dial(sg > 0 ? p.a : Math.atan(Math.tanh(p.a)), kind))]
+        ]),
+        kind !== "normal" ? h("p", null, h("span", { class: "tag " + (kind === "infinite" ? "inf" : "rev") }, kind === "infinite" ? "бесконечная скорость: дома время стоит" : "обращённое движение: корабль идёт в прошлое дома")) : null,
+        h("h3", null, "Итог маршрута"),
+        facts([
+          ["на борту", fmt(res.end.tau, 2) + " г.", sg > 0 ? "ortho" : "ours"],
+          ["дома", fmt(res.end.t, 2) + " г."],
+          ["конец пути", back ? "дома" : fmt(res.end.x, 2) + " св. г. от дома"]
+        ]),
+        back && res.end.t > 0 ? h("p", { class: "explain" }, sg > 0 ? `Путешественник вернулся старше домоседа на ${fmt(res.end.tau - res.end.t, 2)} г. В евклидовой геометрии прямая — кратчайший путь, так что домосед, стоявший на месте, прожил меньше всех.` : `Путешественник вернулся моложе домоседа на ${fmt(res.end.t - res.end.tau, 2)} г.: у нас прямая мировая линия — самая долгая.`) : null,
+        res.end.t < -1e-9 ? h("p", { class: "explain" }, "Конец маршрута — в прошлом дома. Что значит «вернуться» туда, откуда ты ещё не уходил? В ортогональном мире ответ даёт стрела времени: у обращённого тела энтропия растёт навстречу нашей.") : null,
+        st.pr === "five" && sg < 0 ? h("p", { class: "model" }, "У нас пять световых лет за четыре года пройти нельзя: скорость 1,25 выше предела. Маршрут сжат до почти световой скорости.") : null,
+        st.pr === "eternity" ? h("p", { class: "explain" }, sg > 0 ? "На участке поперёк времени корабль летит с бесконечной скоростью относительно дома: на борту идут годы, а дома не проходит ничего. Так у Игана беглецы выигрывают поколения, чтобы успеть до катастрофы." : "У нас та же схема даёт обратное: чем быстрее летишь, тем меньше стареешь.") : null
+      ];
+      L.right.replaceChildren(...kids);
+    }
+    return {
+      id: "path",
+      title: "Путь",
+      hint: "Близнецы и ракета вечности",
+      el: L.el,
+      activate() {
+        if (!res) changed();
+        else {
+          syncUi();
+          draw();
+          passport();
+        }
+      },
+      redraw() {
+        if (!L.el.hidden) {
+          draw();
+          passport();
+        }
+      },
+      getState: () => ({ sg: st.sg, pr: st.pr, legs: st.pr ? "" : st.legs, u: st.u }),
+      setState(s) {
+        st = merge(DEF3, s);
+        st.sg = st.sg < 0 ? -1 : 1;
+        const P = presetJourneys(st.sg);
+        if (st.legs) {
+          legs = decodeLegs(st.legs, st.sg);
+          st.pr = "";
+        } else legs = (P[st.pr] || P.twins).legs.map((l) => ({ ...l }));
+        uSl.set(st.u);
+        res = null;
+        res = tracePath(st.sg, legs, { tick: 1 });
+      },
+      exportCanvas: () => plane.c
+    };
+  }
+
+  // src/core/light.js
+  var DEG = Math.PI / 180;
+  var BLUE_PHI = Math.PI / 4;
+  var DEFAULT_HALF_WIDTH = 10 * DEG;
+  function band(halfWidth = DEFAULT_HALF_WIDTH) {
+    const w = Math.max(0.5 * DEG, Math.min(44 * DEG, halfWidth));
+    return { red: BLUE_PHI - w, violet: BLUE_PHI + w, w };
+  }
+  function ray(phi) {
+    const k = Math.sin(phi), nu = Math.cos(phi);
+    return {
+      phi,
+      kappa: k,
+      nu,
+      v: nu < 1e-12 ? Infinity : k / nu,
+      lambda: k < 1e-12 ? Infinity : 1 / k,
+      // длина волны в единицах 1/ν_max
+      period: nu < 1e-12 ? Infinity : 1 / nu,
+      E: nu,
+      // энергия ∝ временно́й частоте (в долях массы фотона)
+      p: k
+      // импульс ∝ пространственной
+    };
+  }
+  function bandPos(phi, b) {
+    return (phi - b.red) / (b.violet - b.red);
+  }
+  function isVisible(phi, b) {
+    const u = bandPos(phi, b);
+    return u >= 0 && u <= 1;
+  }
+  function nmOfPhi(phi, b) {
+    return 700 - 300 * bandPos(phi, b);
+  }
+  function dopplerRay(psi, a) {
+    let q = psi - a;
+    while (q > Math.PI) q -= 2 * Math.PI;
+    while (q <= -Math.PI) q += 2 * Math.PI;
+    const c = Math.cos(q);
+    const kind = Math.abs(c) < 1e-9 ? "infinite" : c < 0 ? "reversed" : "normal";
+    const phiEff = Math.min(Math.abs(q), Math.PI - Math.abs(q));
+    return { psi: q, dir: Math.sign(Math.sin(q)) || 0, kind, phi: phiEff, v: kind === "infinite" ? Infinity : Math.abs(Math.tan(q)) };
+  }
+  function emissionWeight(phi) {
+    if (phi <= 0 || phi >= HALF_PI) return 0;
+    const s = Math.sin(2 * phi);
+    return s * s;
+  }
+
+  // src/core/color.js
+  var g = (x, mu, s1, s2) => {
+    const t = (x - mu) / (x < mu ? s1 : s2);
+    return Math.exp(-0.5 * t * t);
+  };
+  function xyzOfNm(nm) {
+    const X = 1.056 * g(nm, 599.8, 37.9, 31) + 0.362 * g(nm, 442, 16, 26.7) - 0.065 * g(nm, 501.1, 20.4, 26.2);
+    const Y = 0.821 * g(nm, 568.8, 46.9, 40.5) + 0.286 * g(nm, 530.9, 16.3, 31.1);
+    const Z = 1.217 * g(nm, 437, 11.8, 36) + 0.681 * g(nm, 459, 26, 13.8);
+    return [X, Y, Z];
+  }
+  function linRgbOfXyz([X, Y, Z]) {
+    return [
+      3.2406 * X - 1.5372 * Y - 0.4986 * Z,
+      -0.9689 * X + 1.8758 * Y + 0.0415 * Z,
+      0.0557 * X - 0.204 * Y + 1.057 * Z
+    ];
+  }
+  var gamma = (u) => u <= 31308e-7 ? 12.92 * u : 1.055 * Math.pow(u, 1 / 2.4) - 0.055;
+  function displayRgbOfNm(nm) {
+    let [r, gg, b] = linRgbOfXyz(xyzOfNm(nm));
+    const m = Math.min(r, gg, b);
+    if (m < 0) {
+      r -= m;
+      gg -= m;
+      b -= m;
+    }
+    const M = Math.max(r, gg, b) || 1;
+    return [r / M, gg / M, b / M];
+  }
+  function linearLightOfNm(nm) {
+    let [r, gg, b] = linRgbOfXyz(xyzOfNm(nm));
+    const m = Math.min(r, gg, b);
+    if (m < 0) {
+      r -= m;
+      gg -= m;
+      b -= m;
+    }
+    return [r, gg, b];
+  }
+  function toByte(u) {
+    return Math.max(0, Math.min(255, Math.round(255 * gamma(Math.max(0, Math.min(1, u))))));
+  }
+  function cssOfNm(nm, alpha = 1) {
+    const [r, gg, b] = displayRgbOfNm(nm);
+    return alpha === 1 ? `rgb(${toByte(r)},${toByte(gg)},${toByte(b)})` : `rgba(${toByte(r)},${toByte(gg)},${toByte(b)},${alpha})`;
+  }
+
+  // src/ui/modes/light.js
+  var DEF4 = { sub: "ray", ph: 45, w: 10, a: 0, sp: 1 };
+  function createLight(ctx2) {
+    const L = instrument("light");
+    let st = { ...DEF4 };
+    const split = h("div", { class: "split" });
+    const cc = h("canvas"), wc = h("canvas");
+    split.append(h("div", null, cc), h("div", null, wc));
+    L.stage.append(split);
+    const redraw = rafThrottle(draw);
+    let dragging = false;
+    const subSeg = seg([["ray", "луч"], ["packet", "пакет"], ["doppler", "доплер"]], st.sub, (v) => {
+      st.sub = v;
+      changed();
+    });
+    const phSl = slider({ label: "Угол луча φ на окружности", min: 0.5, max: 89.5, step: 0.1, value: st.ph, show: (v) => fmt(v, 1) + "°", onInput: (v) => {
+      st.ph = v;
+      changed();
+    } });
+    const wSl = slider({
+      label: "Ширина видимой полосы ±",
+      min: 2,
+      max: 30,
+      step: 0.5,
+      value: st.w,
+      show: (v) => fmt(v, 1) + "°",
+      onInput: (v) => {
+        st.w = v;
+        changed();
+      },
+      hint: "Видимый свет — дуга вокруг синего (45°, скорость 1). По умолчанию ±10°: красный v ≈ 0,70, фиолетовый v ≈ 1,43."
+    });
+    const aSl = slider({ label: "Наблюдатель: угол мировой линии", min: -120, max: 120, step: 0.5, value: st.a, show: (v) => fmt(v, 1) + "°", onInput: (v) => {
+      st.a = v;
+      changed();
+    } });
+    const spSl = slider({ label: "Пакет: ширина спектра", min: 0.2, max: 3, step: 0.05, value: st.sp, show: (v) => "×" + fmt(v, 2), onInput: (v) => {
+      st.sp = v;
+      changed();
+    } });
+    L.left.append(
+      h("h2", null, "Свет без единой скорости"),
+      h("p", { class: "lede" }, "Плоская волна этого мира задаётся точкой на окружности κ² + ν² = 1: κ — пространственная частота, ν — временна́я. Скорость пакета — тангенс угла точки: v = κ/ν. Свет идёт вдоль своего волнового вектора, как тело вдоль мировой линии."),
+      subSeg,
+      phSl,
+      wSl,
+      aSl,
+      spSl
+    );
+    function changed() {
+      aSl.hidden = st.sub !== "doppler";
+      spSl.hidden = st.sub !== "packet";
+      subSeg.set(st.sub);
+      redraw();
+      passport();
+      if (!dragging) ctx2.onState();
+    }
+    function fitCanvas(c) {
+      const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+      const W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
+      if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) {
+        c.width = Math.round(W * dpr);
+        c.height = Math.round(H * dpr);
+      }
+      const g2 = c.getContext("2d");
+      g2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { g: g2, W, H, dpr };
+    }
+    const geo = () => {
+      const r = cc.getBoundingClientRect();
+      const full = st.sub === "doppler";
+      const R = full ? Math.min(r.width * 0.36, r.height * 0.36) : Math.min(r.width * 0.66, r.height * 0.62);
+      return full ? { cx: r.width * 0.5, cy: r.height * 0.5, R } : { cx: r.width * 0.16, cy: r.height * 0.5 + R * 0.5, R };
+    };
+    function drawCircle() {
+      const { g: g2, W, H } = fitCanvas(cc), T = themeColors();
+      g2.fillStyle = T.bg;
+      g2.fillRect(0, 0, W, H);
+      const { cx, cy, R } = geo(), b = band(st.w * DEG);
+      g2.strokeStyle = T.axis;
+      g2.lineWidth = 1;
+      g2.beginPath();
+      g2.moveTo(cx - R * 1.15, cy);
+      g2.lineTo(cx + R * 1.2, cy);
+      g2.moveTo(cx, cy + R * 1.15);
+      g2.lineTo(cx, cy - R * 1.2);
+      g2.stroke();
+      g2.fillStyle = T.dim;
+      g2.font = "italic 14px Spectral, serif";
+      g2.fillText("κ — простр. частота", cx + R * 0.45, cy + 18);
+      g2.fillText("ν — врем. частота", cx + 8, cy - R * 1.12 - 14);
+      g2.lineWidth = 2;
+      g2.strokeStyle = T.dim;
+      g2.setLineDash([3, 4]);
+      g2.beginPath();
+      g2.arc(cx, cy, R, 0, 2 * Math.PI);
+      g2.stroke();
+      g2.setLineDash([]);
+      for (let i = 0; i < 300; i++) {
+        const p0 = i / 300 * Math.PI / 2, p1 = (i + 1) / 300 * Math.PI / 2;
+        const mid = (p0 + p1) / 2;
+        g2.strokeStyle = isVisible(mid, b) ? cssOfNm(nmOfPhi(mid, b)) : T.ortho;
+        g2.lineWidth = isVisible(mid, b) ? 7 : 2.5;
+        g2.beginPath();
+        g2.arc(cx, cy, R, -Math.PI / 2 + p0, -Math.PI / 2 + p1);
+        g2.stroke();
+      }
+      g2.fillStyle = T.dim;
+      g2.font = "12.5px Spectral, serif";
+      g2.fillText("инфракрасный предел: v = 0", cx + 6, cy - R - 8);
+      g2.textAlign = "right";
+      g2.fillText("фиолетовый предел: v = ∞", cx + R - 6, cy - 8);
+      g2.textAlign = "left";
+      const point = (phi2, col2, big) => {
+        const x = cx + R * Math.sin(phi2), y = cy - R * Math.cos(phi2);
+        g2.strokeStyle = col2;
+        g2.lineWidth = big ? 2 : 1.4;
+        g2.beginPath();
+        g2.moveTo(cx, cy);
+        g2.lineTo(x, y);
+        g2.stroke();
+        g2.beginPath();
+        g2.arc(x, y, big ? 7 : 5, 0, 2 * Math.PI);
+        g2.fillStyle = col2;
+        g2.fill();
+        return [x, y];
+      };
+      const phi = st.ph * DEG;
+      const col = isVisible(phi, b) ? cssOfNm(nmOfPhi(phi, b)) : T.ink;
+      g2.strokeStyle = T.grid;
+      g2.lineWidth = 1;
+      g2.beginPath();
+      g2.moveTo(cx, cy - R);
+      g2.lineTo(cx + R * 2, cy - R);
+      g2.stroke();
+      const tv = Math.tan(phi);
+      if (tv < 2) {
+        g2.setLineDash([2, 3]);
+        g2.strokeStyle = col;
+        g2.beginPath();
+        g2.moveTo(cx + R * Math.sin(phi), cy - R * Math.cos(phi));
+        g2.lineTo(cx + R * tv, cy - R);
+        g2.stroke();
+        g2.setLineDash([]);
+        g2.fillStyle = col;
+        g2.fillText("v = " + fmt(tv, 2), cx + R * tv + 4, cy - R - 4);
+      }
+      point(phi, col, true);
+      if (st.sub === "doppler") {
+        const d = dopplerRay(phi, st.a * DEG);
+        const q = d.psi;
+        const x = cx + R * Math.sin(q), y = cy - R * Math.cos(q);
+        const c2 = d.kind === "normal" && isVisible(d.phi, b) ? cssOfNm(nmOfPhi(d.phi, b)) : d.kind === "reversed" ? T.warn : T.ink;
+        g2.strokeStyle = c2;
+        g2.lineWidth = 2;
+        g2.setLineDash([5, 4]);
+        g2.beginPath();
+        g2.moveTo(cx, cy);
+        g2.lineTo(x, y);
+        g2.stroke();
+        g2.setLineDash([]);
+        g2.beginPath();
+        g2.arc(x, y, 7, 0, 2 * Math.PI);
+        g2.strokeStyle = c2;
+        g2.lineWidth = 2.5;
+        g2.stroke();
+        g2.fillStyle = c2;
+        g2.fillText("у наблюдателя", x + 10, y + 4);
+        g2.strokeStyle = T.accent;
+        g2.lineWidth = 1.2;
+        g2.beginPath();
+        g2.arc(cx, cy, R * 0.28, -Math.PI / 2 + phi, -Math.PI / 2 + q, q < phi);
+        g2.stroke();
+      }
+    }
+    let img = null;
+    function drawWave() {
+      const { g: g2, W, H, dpr } = fitCanvas(wc), T = themeColors();
+      const b = band(st.w * DEG);
+      const s = Math.min(W, H) / 9;
+      const ox = st.sub === "doppler" ? W * 0.5 : W * 0.12, oy = st.sub === "doppler" ? H * 0.55 : H * 0.88;
+      const lw = Math.max(1, Math.round(W / 2)), lh = Math.max(1, Math.round(H / 2));
+      if (!img || img.width !== lw || img.height !== lh) img = new ImageData(lw, lh);
+      const data = img.data;
+      const bg = T.draft ? [251, 249, 242] : [7, 9, 20];
+      const phi0 = st.ph * DEG;
+      let comps;
+      if (st.sub === "packet") {
+        comps = [];
+        const n = 61, half = 10 * DEG * st.sp;
+        for (let j = 0; j < n; j++) {
+          const ph2 = phi0 + (j / (n - 1) - 0.5) * 2 * half;
+          if (ph2 <= 1e-3 || ph2 >= Math.PI / 2 - 1e-3) continue;
+          const r = ray(ph2), gw = Math.exp(-0.5 * ((ph2 - phi0) / (half / 2.2)) ** 2);
+          const rgb = isVisible(ph2, b) ? displayRgbOfNm(nmOfPhi(ph2, b)) : [0.55, 0.55, 0.55];
+          comps.push({ k: 2 * Math.PI * r.kappa * 2.5, n: 2 * Math.PI * r.nu * 2.5, g: gw, rgb });
+        }
+      } else {
+        let ph2 = phi0;
+        if (st.sub === "doppler") {
+          const d = dopplerRay(phi0, st.a * DEG);
+          ph2 = d.psi;
+        }
+        const rgb0 = (() => {
+          const p = Math.min(Math.abs(ph2), Math.PI - Math.abs(ph2));
+          return isVisible(p, b) ? displayRgbOfNm(nmOfPhi(p, b)) : [0.6, 0.6, 0.6];
+        })();
+        comps = [{ k: 2 * Math.PI * Math.sin(ph2) * 1.2, n: 2 * Math.PI * Math.cos(ph2) * 1.2, g: 1, rgb: rgb0 }];
+      }
+      const sum = comps.reduce((a, c) => a + c.g, 0) || 1;
+      for (let py = 0; py < lh; py++) {
+        const t = (oy - (py + 0.5) * 2) / s;
+        for (let px = 0; px < lw; px++) {
+          const x = ((px + 0.5) * 2 - ox) / s;
+          let r = 0, gg = 0, bb = 0;
+          if (st.sub === "packet") {
+            let rr = 0, ri = 0, gr = 0, gi = 0, br = 0, bi = 0, wr = 0;
+            for (const c of comps) {
+              const ph2 = c.k * x + c.n * t, co = Math.cos(ph2), si = Math.sin(ph2);
+              rr += c.g * c.rgb[0] * co;
+              ri += c.g * c.rgb[0] * si;
+              gr += c.g * c.rgb[1] * co;
+              gi += c.g * c.rgb[1] * si;
+              br += c.g * c.rgb[2] * co;
+              bi += c.g * c.rgb[2] * si;
+              wr += c.g * co;
+            }
+            const crest = 0.6 + 0.4 * Math.sign(wr) * Math.min(1, Math.abs(wr) / sum * 3);
+            const dimPast = t < 0 ? 0.35 : 1;
+            r = Math.hypot(rr, ri) / sum * 1.3 * crest * dimPast;
+            gg = Math.hypot(gr, gi) / sum * 1.3 * crest * dimPast;
+            bb = Math.hypot(br, bi) / sum * 1.3 * crest * dimPast;
+          } else {
+            const c = comps[0], v = 0.5 + 0.5 * Math.cos(c.k * x + c.n * t);
+            r = c.rgb[0] * v * 0.6;
+            gg = c.rgb[1] * v * 0.6;
+            bb = c.rgb[2] * v * 0.6;
+          }
+          const k = (py * lw + px) * 4;
+          if (T.draft) {
+            data[k] = 255 - toByte(Math.min(1, gg * 0.5 + bb * 0.5));
+            data[k + 1] = 255 - toByte(Math.min(1, r * 0.5 + bb * 0.5));
+            data[k + 2] = 255 - toByte(Math.min(1, r * 0.5 + gg * 0.5));
+          } else {
+            data[k] = Math.max(bg[0], toByte(Math.min(1, r)));
+            data[k + 1] = Math.max(bg[1], toByte(Math.min(1, gg)));
+            data[k + 2] = Math.max(bg[2], toByte(Math.min(1, bb)));
+          }
+          data[k + 3] = 255;
+        }
+      }
+      g2.save();
+      g2.setTransform(1, 0, 0, 1, 0, 0);
+      const tmp = document.createElement("canvas");
+      tmp.width = lw;
+      tmp.height = lh;
+      tmp.getContext("2d").putImageData(img, 0, 0);
+      g2.imageSmoothingEnabled = true;
+      g2.drawImage(tmp, 0, 0, W * dpr, H * dpr);
+      g2.restore();
+      g2.strokeStyle = T.axis;
+      g2.lineWidth = 1;
+      g2.beginPath();
+      g2.moveTo(0, oy);
+      g2.lineTo(W, oy);
+      g2.moveTo(ox, 0);
+      g2.lineTo(ox, H);
+      g2.stroke();
+      g2.fillStyle = T.dim;
+      g2.font = "italic 14px Spectral, serif";
+      g2.fillText(st.sub === "doppler" ? "t′ наблюдателя" : "t", ox + 6, 16);
+      g2.fillText(st.sub === "doppler" ? "x′" : "x", W - 16, oy - 6);
+      let ph = phi0;
+      if (st.sub === "doppler") ph = dopplerRay(phi0, st.a * DEG).psi;
+      g2.strokeStyle = T.accent;
+      g2.lineWidth = 1.6;
+      g2.setLineDash([7, 5]);
+      g2.beginPath();
+      g2.moveTo(ox, oy);
+      g2.lineTo(ox + Math.sin(ph) * s * 20, oy - Math.cos(ph) * s * 20);
+      g2.stroke();
+      g2.setLineDash([]);
+      g2.fillStyle = T.accent;
+      g2.font = "13px Spectral, serif";
+      g2.fillText("мировая линия пакета", ox + Math.sin(ph) * s * 3.2 + 8, oy - Math.cos(ph) * s * 3.2);
+    }
+    function draw() {
+      drawCircle();
+      drawWave();
+    }
+    cc.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      cc.setPointerCapture(e.pointerId);
+      moveTo(e);
+    });
+    cc.addEventListener("pointermove", (e) => {
+      if (dragging) moveTo(e);
+    });
+    const up = () => {
+      if (dragging) {
+        dragging = false;
+        ctx2.onState();
+      }
+    };
+    cc.addEventListener("pointerup", up);
+    cc.addEventListener("pointercancel", up);
+    function moveTo(e) {
+      const r = cc.getBoundingClientRect(), { cx, cy } = geo();
+      const x = e.clientX - r.left - cx, y = cy - (e.clientY - r.top);
+      let phi = Math.atan2(x, y) / DEG;
+      phi = Math.max(0.5, Math.min(89.5, phi));
+      st.ph = phi;
+      phSl.set(phi);
+      changed();
+    }
+    function passport() {
+      const b = band(st.w * DEG), phi = st.ph * DEG, r = ray(phi);
+      const vis = isVisible(phi, b);
+      const kids = [
+        h("h2", null, "Паспорт луча"),
+        facts([
+          ["угол φ", deg(phi)],
+          ["скорость пакета v = tg φ", fmt(r.v, 3), "ortho"],
+          ["длина волны λ = 1/κ", fmt(r.lambda, 3)],
+          ["период 1/ν", fmt(r.period, 3)],
+          ["энергия (доля массы фотона)", fmt(r.E, 3)],
+          ["цвет", vis ? h("span", { style: { color: cssOfNm(nmOfPhi(phi, b)) } }, "■ " + fmt(nmOfPhi(phi, b), 0) + " нм нашей шкалы") : phi < b.red ? "инфракрасный (медленнее красного)" : "ультрафиолет (быстрее фиолетового)"]
+        ])
+      ];
+      if (st.sub === "doppler") {
+        const d = dopplerRay(phi, st.a * DEG);
+        kids.push(
+          h("h3", null, "У наблюдателя"),
+          facts([
+            ["угол наблюдателя", deg(st.a * DEG)],
+            ["угол луча", deg(d.psi)],
+            ["скорость луча", h("span", null, fmt(d.v, 3), " ", d.dir < 0 ? "(навстречу)" : "(вдогонку)")],
+            ["цвет", d.kind === "normal" && isVisible(d.phi, b) ? h("span", { style: { color: cssOfNm(nmOfPhi(d.phi, b)) } }, "■ " + fmt(nmOfPhi(d.phi, b), 0) + " нм") : d.kind === "normal" ? "вне видимой полосы" : "—"]
+          ]),
+          d.kind !== "normal" ? h("p", null, h("span", { class: "tag " + (d.kind === "infinite" ? "inf" : "rev") }, d.kind === "infinite" ? "для этого наблюдателя луч бесконечно быстр" : "луч идёт из будущего наблюдателя: испускание и поглощение поменялись ролями")) : null,
+          h("p", { class: "explain" }, "Смена отсчёта поворачивает волновой вектор: точка едет по той же окружности. Поэтому доплер меняет у света сразу и цвет, и скорость. Догоняющий наблюдатель видит свет медленнее и краснее, встречный — быстрее и синее.")
+        );
+      }
+      if (st.sub === "packet") kids.push(h("p", { class: "explain" }, "Пакет из 61 плоской волны. Каждая доля спектра идёт со своей скоростью: красная медленнее, фиолетовая быстрее, и пакет расплывается веером. В евклидовом пространстве-времени расплывание пакета — то же, что дифракция пучка: пакет — это луч в плоскости (t, x), и чем уже его спектр, тем дольше он держится узким. Гребни внутри бегут назад, навстречу пакету: фазовая скорость противоположна групповой. Прошлое (t < 0) притемнено."));
+      else kids.push(h("p", { class: "explain" }, "Гребни волны в плоскости (t, x) перпендикулярны мировой линии пакета: в евклидовой геометрии волновой вектор и направление распространения — одна прямая. Сами гребни смещаются назад, со скоростью ν/κ = 1/v."));
+      const tbl = h("table", { class: "compare" }, h("tr", null, h("th", null, "цвет"), h("th", null, "φ"), h("th", null, "v"), h("th", null, "λ")));
+      for (const nm of [700, 620, 580, 530, 470, 420, 400]) {
+        const p = b.red + (700 - nm) / 300 * (b.violet - b.red), rr = ray(p);
+        tbl.append(h("tr", null, h("td", { style: { color: cssOfNm(nm) } }, "■ " + nm), h("td", null, deg(p)), h("td", null, fmt(rr.v, 3)), h("td", null, fmt(rr.lambda, 3))));
+      }
+      kids.push(
+        h("h3", null, "Видимая полоса"),
+        tbl,
+        h("p", { class: "model" }, "Нанометры — условная привязка к нашей шкале цветов: у ортогонального мира свои единицы. Спектр излучения в других режимах — модель.")
+      );
+      L.right.replaceChildren(...kids);
+    }
+    return {
+      id: "light",
+      title: "Свет",
+      hint: "Окружность дисперсии, пакет, доплер",
+      el: L.el,
+      activate() {
+        changed();
+      },
+      redraw() {
+        if (!L.el.hidden) {
+          draw();
+          passport();
+        }
+      },
+      getState: () => ({ ...st }),
+      setState(s) {
+        st = merge(DEF4, s);
+        if (!["ray", "packet", "doppler"].includes(st.sub)) st.sub = "ray";
+        phSl.set(st.ph);
+        wSl.set(st.w);
+        aSl.set(st.a);
+        spSl.set(st.sp);
+      },
+      exportCanvas: () => {
+        const c = document.createElement("canvas");
+        c.width = cc.width + wc.width;
+        c.height = Math.max(cc.height, wc.height);
+        const g2 = c.getContext("2d");
+        g2.drawImage(cc, 0, 0);
+        g2.drawImage(wc, cc.width, 0);
+        return c;
+      }
+    };
+  }
+
+  // src/core/waves.js
+  function fft1(re, im, inverse) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) {
+        let t = re[i];
+        re[i] = re[j];
+        re[j] = t;
+        t = im[i];
+        im[i] = im[j];
+        im[j] = t;
+      }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = (inverse ? 2 : -2) * Math.PI / len;
+      const wr = Math.cos(ang), wi = Math.sin(ang);
+      for (let i = 0; i < n; i += len) {
+        let cr = 1, ci = 0;
+        for (let k = 0; k < len / 2; k++) {
+          const a = i + k, b = a + len / 2;
+          const xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+          re[b] = re[a] - xr;
+          im[b] = im[a] - xi;
+          re[a] += xr;
+          im[a] += xi;
+          const ncr = cr * wr - ci * wi;
+          ci = cr * wi + ci * wr;
+          cr = ncr;
+        }
+      }
+    }
+    if (inverse) for (let i = 0; i < n; i++) {
+      re[i] /= n;
+      im[i] /= n;
+    }
+  }
+  function fft2(re, im, N2, inverse, rowRe, rowIm) {
+    const r = rowRe || new Float64Array(N2), m = rowIm || new Float64Array(N2);
+    for (let y = 0; y < N2; y++) {
+      for (let x = 0; x < N2; x++) {
+        r[x] = re[y * N2 + x];
+        m[x] = im[y * N2 + x];
+      }
+      fft1(r, m, inverse);
+      for (let x = 0; x < N2; x++) {
+        re[y * N2 + x] = r[x];
+        im[y * N2 + x] = m[x];
+      }
+    }
+    for (let x = 0; x < N2; x++) {
+      for (let y = 0; y < N2; y++) {
+        r[y] = re[y * N2 + x];
+        m[y] = im[y * N2 + x];
+      }
+      fft1(r, m, inverse);
+      for (let y = 0; y < N2; y++) {
+        re[y * N2 + x] = r[y];
+        im[y * N2 + x] = m[y];
+      }
+    }
+  }
+  function makePool(N2, L, wm, world = "ortho") {
+    const M = N2 * N2;
+    const pool = {
+      N: N2,
+      L,
+      wm,
+      world,
+      cutoff: true,
+      t: 0,
+      aRe: new Float64Array(M),
+      aIm: new Float64Array(M),
+      // гармоники поля
+      bRe: new Float64Array(M),
+      bIm: new Float64Array(M),
+      // гармоники ∂A/∂t
+      k: new Float64Array(M),
+      omega: new Float64Array(M),
+      grow: new Uint8Array(M),
+      phi: new Float64Array(M),
+      // угол на окружности дисперсии (для окраски): sin φ = k/ω_m
+      rowRe: new Float64Array(N2),
+      rowIm: new Float64Array(N2)
+    };
+    setWorld(pool, world, wm);
+    return pool;
+  }
+  function kOfIndex(i, N2, L) {
+    const n = i < N2 / 2 ? i : i - N2;
+    return 2 * Math.PI * n / L;
+  }
+  function setWorld(pool, world, wm = pool.wm) {
+    const { N: N2, L } = pool;
+    pool.world = world;
+    pool.wm = wm;
+    for (let y = 0; y < N2; y++) for (let x = 0; x < N2; x++) {
+      const i = y * N2 + x;
+      const kk = Math.hypot(kOfIndex(x, N2, L), kOfIndex(y, N2, L));
+      pool.k[i] = kk;
+      if (world === "ortho") {
+        if (kk < wm) {
+          pool.omega[i] = Math.sqrt(wm * wm - kk * kk);
+          pool.grow[i] = 0;
+          pool.phi[i] = Math.asin(kk / wm);
+        } else {
+          pool.omega[i] = Math.sqrt(kk * kk - wm * wm);
+          pool.grow[i] = 1;
+          pool.phi[i] = Math.PI / 2;
+        }
+      } else {
+        pool.omega[i] = kk;
+        pool.grow[i] = 0;
+        pool.phi[i] = kk < wm ? Math.asin(kk / wm) : Math.PI / 2;
+      }
+    }
+  }
+  function clear(pool) {
+    for (const a of [pool.aRe, pool.aIm, pool.bRe, pool.bIm]) a.fill(0);
+    pool.t = 0;
+  }
+  function step(pool, dt) {
+    const { aRe, aIm, bRe, bIm, omega, grow } = pool;
+    const ortho = pool.world === "ortho";
+    for (let i = 0; i < aRe.length; i++) {
+      const w = omega[i];
+      if (ortho && grow[i]) {
+        if (pool.cutoff) {
+          aRe[i] = aIm[i] = bRe[i] = bIm[i] = 0;
+          continue;
+        }
+        const ch = Math.cosh(w * dt), sh = Math.sinh(w * dt);
+        const ar2 = aRe[i], ai2 = aIm[i], br2 = bRe[i], bi2 = bIm[i];
+        aRe[i] = ar2 * ch + br2 * sh / w;
+        aIm[i] = ai2 * ch + bi2 * sh / w;
+        bRe[i] = ar2 * w * sh + br2 * ch;
+        bIm[i] = ai2 * w * sh + bi2 * ch;
+        continue;
+      }
+      if (w < 1e-12) {
+        aRe[i] += bRe[i] * dt;
+        aIm[i] += bIm[i] * dt;
+        continue;
+      }
+      const c = Math.cos(w * dt), s = Math.sin(w * dt);
+      const ar = aRe[i], ai = aIm[i], br = bRe[i], bi = bIm[i];
+      aRe[i] = ar * c + br * s / w;
+      aIm[i] = ai * c + bi * s / w;
+      bRe[i] = -ar * w * s + br * c;
+      bIm[i] = -ai * w * s + bi * c;
+    }
+    pool.t += dt;
+  }
+  function energy(pool) {
+    let e = 0;
+    for (let i = 0; i < pool.aRe.length; i++) {
+      if (pool.world === "ortho" && pool.grow[i]) continue;
+      const w = pool.omega[i];
+      e += pool.bRe[i] ** 2 + pool.bIm[i] ** 2 + w * w * (pool.aRe[i] ** 2 + pool.aIm[i] ** 2);
+    }
+    return e;
+  }
+  function growingNorm(pool) {
+    let e = 0;
+    for (let i = 0; i < pool.aRe.length; i++) if (pool.grow[i]) e += pool.aRe[i] ** 2 + pool.aIm[i] ** 2;
+    return Math.sqrt(e);
+  }
+  function kick(pool, x0, y0, amp, weightOfPhi) {
+    const { N: N2, L } = pool;
+    for (let y = 0; y < N2; y++) for (let x = 0; x < N2; x++) {
+      const i = y * N2 + x;
+      if (pool.world === "ortho" && pool.grow[i]) continue;
+      const kx = kOfIndex(x, N2, L), ky = kOfIndex(y, N2, L);
+      const w = weightOfPhi ? weightOfPhi(pool.phi[i], pool.k[i]) : 1;
+      if (!w) continue;
+      const ph = -(kx * x0 + ky * y0);
+      pool.bRe[i] += amp * w * Math.cos(ph);
+      pool.bIm[i] += amp * w * Math.sin(ph);
+    }
+  }
+  function drive(pool, x0, y0, amp, w0, bandWidth, dt) {
+    const { N: N2, L } = pool;
+    const f = amp * Math.cos(w0 * pool.t) * dt;
+    for (let y = 0; y < N2; y++) for (let x = 0; x < N2; x++) {
+      const i = y * N2 + x;
+      if (pool.world === "ortho" && pool.grow[i]) continue;
+      const dw = (pool.omega[i] - w0) / bandWidth;
+      if (dw * dw > 16) continue;
+      const g2 = Math.exp(-0.5 * dw * dw);
+      const kx = kOfIndex(x, N2, L), ky = kOfIndex(y, N2, L);
+      const ph = -(kx * x0 + ky * y0);
+      pool.bRe[i] += f * g2 * Math.cos(ph);
+      pool.bIm[i] += f * g2 * Math.sin(ph);
+    }
+  }
+  function seedNoise(pool, level = 1e-12, seed = 7) {
+    let s = seed >>> 0;
+    const R = () => {
+      s = s * 1664525 + 1013904223 >>> 0;
+      return s / 4294967296 - 0.5;
+    };
+    for (let i = 0; i < pool.aRe.length; i++) if (pool.grow[i]) {
+      pool.aRe[i] += level * R();
+      pool.aIm[i] += level * R();
+    }
+  }
+  function fieldChannels(pool, weights, out, scratchRe, scratchIm) {
+    const { N: N2 } = pool;
+    const M = N2 * N2;
+    for (let c = 0; c < weights.length; c++) {
+      const w = weights[c];
+      for (let i = 0; i < M; i++) {
+        const om = pool.omega[i], wi = w[i];
+        if (!wi) {
+          scratchRe[i] = 0;
+          scratchIm[i] = 0;
+          continue;
+        }
+        const q = om > 1e-9 ? 1 / om : 0;
+        scratchRe[i] = (pool.aRe[i] + pool.bIm[i] * q) * wi;
+        scratchIm[i] = (pool.aIm[i] - pool.bRe[i] * q) * wi;
+      }
+      fft2(scratchRe, scratchIm, N2, true, pool.rowRe, pool.rowIm);
+      const o = out[c];
+      for (let i = 0; i < M; i++) o[i] = Math.hypot(scratchRe[i], scratchIm[i]);
+    }
+    return out;
+  }
+
+  // src/ui/modes/wave.js
+  var N = 256;
+  var LEN = 256;
+  var WM = 0.42 * Math.PI;
+  var DEF5 = { wd: "ortho", src: "kick", w: 10, cut: true, sp: 1, col: "true", ph: 45, mv: 0.5 };
+  function createWave(ctx2) {
+    const L = instrument("wave");
+    let st = { ...DEF5 };
+    const canvas = canvasIn(L.stage);
+    let pool = null, chans = null, wts = null, scrRe = null, scrIm = null, img = null, tmp = null;
+    let running = false, raf = 0, gain = 1, lastE = 0, frame = 0, srcPos = { x: N / 2, y: N / 2 };
+    const worldSeg = seg([["ortho", "ортогональный"], ["ours", "наш"]], st.wd, (v) => {
+      st.wd = v;
+      rebuild();
+    });
+    const srcSeg = seg([["kick", "импульс"], ["emit", "излучатель"], ["move", "бегущий излучатель"]], st.src, (v) => {
+      st.src = v;
+      restart();
+    });
+    const wSl = slider({ label: "Ширина видимой полосы ±", min: 2, max: 30, step: 0.5, value: st.w, show: (v) => fmt(v, 1) + "°", onInput: (v) => {
+      st.w = v;
+      weights();
+      ctx2.onState();
+    } });
+    const phSl = slider({ label: "Цвет излучателя φ", min: 20, max: 70, step: 0.5, value: st.ph, show: (v) => fmt(v, 1) + "° · v = " + fmt(Math.tan(v * DEG), 2), onInput: (v) => {
+      st.ph = v;
+      ctx2.onState();
+    } });
+    const mvSl = slider({ label: "Скорость излучателя", min: 0, max: 1.5, step: 0.05, value: st.mv, show: (v) => fmt(v, 2), onInput: (v) => {
+      st.mv = v;
+      ctx2.onState();
+    } });
+    const spSl = slider({ label: "Темп", min: 0.25, max: 3, step: 0.05, value: st.sp, show: (v) => "×" + fmt(v, 2), onInput: (v) => {
+      st.sp = v;
+      ctx2.onState();
+    } });
+    const colSeg = seg([["true", "видимое"], ["all", "весь диапазон (условно)"]], st.col, (v) => {
+      st.col = v;
+      weights();
+      ctx2.onState();
+    });
+    const cutChk = check("отсечка высоких частот (k > ωₘ)", st.cut, (v) => {
+      st.cut = v;
+      if (pool) {
+        pool.cutoff = v;
+        if (!v) seedNoise(pool, 1e-13);
+        else for (let i = 0; i < pool.aRe.length; i++) if (pool.grow[i]) pool.aRe[i] = pool.aIm[i] = pool.bRe[i] = pool.bIm[i] = 0;
+      }
+      ctx2.onState();
+    });
+    const playBtn = h("button", { class: "btn", onclick: () => running ? stop() : start() }, "❚❚ пауза");
+    L.left.append(
+      h("h2", null, "Бассейн"),
+      h("p", { class: "lede" }, "Поле на плоскости, уравнение ортогонального мира. Каждая гармоника считается точно: поворот фазы с частотой ω = √(ω²ₘ − k²). Щелчок по бассейну — новый импульс в этом месте."),
+      worldSeg,
+      h("div", { class: "ctl" }, srcSeg),
+      phSl,
+      mvSl,
+      wSl,
+      spSl,
+      h("h3", null, "Окраска"),
+      colSeg,
+      cutChk,
+      h("div", { class: "row" }, playBtn, h("button", { class: "btn", onclick: () => restart() }, "↺ заново"))
+    );
+    L.note.textContent = "Цвет — длина волны: красное — длинные медленные волны, фиолетовое — короткие быстрые. В нашем мире все длины идут вместе, и кольцо белое.";
+    function rebuild() {
+      pool = makePool(N, LEN, WM, st.wd);
+      pool.cutoff = st.cut;
+      chans = [0, 1, 2].map(() => new Float64Array(N * N));
+      scrRe = new Float64Array(N * N);
+      scrIm = new Float64Array(N * N);
+      weights();
+      restart();
+    }
+    function weights() {
+      if (!pool) return;
+      const b = band(st.w * DEG);
+      wts = [0, 1, 2].map(() => new Float64Array(N * N));
+      for (let i = 0; i < N * N; i++) {
+        const phi = pool.phi[i];
+        let rgb;
+        if (st.col === "all") rgb = phi >= Math.PI / 2 ? [0, 0, 0] : displayRgbOfNm(700 - 300 * phi / (Math.PI / 2));
+        else rgb = isVisible(phi, b) ? displayRgbOfNm(nmOfPhi(phi, b)) : phi < Math.PI / 2 ? [0.12, 0.12, 0.12] : [0, 0, 0];
+        for (let c = 0; c < 3; c++) wts[c][i] = rgb[c];
+      }
+    }
+    function whiteKick(x, y) {
+      const b = band(st.w * DEG);
+      const mid = (b.red + b.violet) / 2, sig = (b.violet - b.red) * 0.35;
+      kick(pool, x, y, 30, (phi, k) => {
+        const u = (phi - mid) / sig;
+        if (k >= WM * 0.995 || Math.abs(u) > 4.5) return 0;
+        return Math.exp(-0.5 * u * u);
+      });
+    }
+    function restart() {
+      if (!pool) return;
+      clear(pool);
+      gain = 1;
+      frame = 0;
+      srcPos = { x: st.src === "move" ? N * 0.2 : N / 2, y: N / 2 };
+      if (st.src === "kick") whiteKick(N / 2, N / 2);
+      if (!st.cut) seedNoise(pool, 1e-13);
+      lastE = energy(pool);
+      phSl.hidden = st.src === "kick";
+      mvSl.hidden = st.src !== "move";
+      srcSeg.set(st.src);
+      worldSeg.set(st.wd);
+      cutChk.set(st.cut);
+      colSeg.set(st.col);
+      render();
+      passport();
+      ctx2.onState();
+    }
+    function stepFrame() {
+      const dt = 0.6 * st.sp;
+      if (st.src !== "kick") {
+        const sub = 3, dd = dt / sub;
+        for (let k = 0; k < sub; k++) {
+          if (st.src === "move") srcPos.x = N * 0.2 + st.mv * pool.t;
+          if (srcPos.x > N * 0.95) srcPos.x = N * 0.95;
+          const w0 = st.wd === "ortho" ? WM * Math.cos(st.ph * DEG) : WM * Math.sin(st.ph * DEG);
+          drive(pool, srcPos.x, srcPos.y, 4, w0, WM * 0.025, dd);
+          step(pool, dd);
+        }
+      } else {
+        step(pool, dt);
+        const vv = Math.tan(band(st.w * DEG).violet) * (st.wd === "ortho" ? 1 : 0) || 1;
+        if (pool.t * vv > N * 0.46) {
+          clear(pool);
+          if (!st.cut) seedNoise(pool, 1e-13);
+          whiteKick(N / 2, N / 2);
+          gain = 1;
+        }
+      }
+      frame++;
+    }
+    function render() {
+      const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+      const W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+      }
+      const g2 = canvas.getContext("2d");
+      const T = themeColors();
+      fieldChannels(pool, wts, chans, scrRe, scrIm);
+      let mx = 1e-30;
+      for (let c = 0; c < 3; c++) {
+        const a = chans[c];
+        for (let i = 0; i < a.length; i += 7) {
+          const v = Math.abs(a[i]);
+          if (v > mx) mx = v;
+        }
+      }
+      gain = Math.max(gain * 0.97, mx);
+      if (!img) {
+        img = new ImageData(N, N);
+        tmp = document.createElement("canvas");
+        tmp.width = N;
+        tmp.height = N;
+      }
+      const d = img.data, inv = 1 / gain;
+      const draft = T.draft;
+      for (let i = 0; i < N * N; i++) {
+        let rr = Math.min(1, chans[0][i] * inv * 1.6), gg = Math.min(1, chans[1][i] * inv * 1.6), bb = Math.min(1, chans[2][i] * inv * 1.6);
+        rr = Math.pow(rr, 0.8);
+        gg = Math.pow(gg, 0.8);
+        bb = Math.pow(bb, 0.8);
+        const k = i * 4;
+        if (draft) {
+          const m = Math.max(rr, gg, bb), q = Math.min(1, m * 1.2);
+          if (m <= 0) {
+            d[k] = 251;
+            d[k + 1] = 249;
+            d[k + 2] = 242;
+          } else {
+            d[k] = 251 * (1 - q) + 204 * rr / m * q;
+            d[k + 1] = 249 * (1 - q) + 204 * gg / m * q;
+            d[k + 2] = 242 * (1 - q) + 204 * bb / m * q;
+          }
+        } else {
+          d[k] = 7 + 248 * rr;
+          d[k + 1] = 9 + 246 * gg;
+          d[k + 2] = 20 + 235 * bb;
+        }
+        d[k + 3] = 255;
+      }
+      tmp.getContext("2d").putImageData(img, 0, 0);
+      g2.setTransform(1, 0, 0, 1, 0, 0);
+      g2.fillStyle = T.bg;
+      g2.fillRect(0, 0, canvas.width, canvas.height);
+      const side = Math.min(canvas.width, canvas.height);
+      const ox = (canvas.width - side) / 2, oy = (canvas.height - side) / 2;
+      g2.imageSmoothingEnabled = true;
+      g2.drawImage(tmp, ox, oy, side, side);
+      canvas._map = { ox: ox / dpr, oy: oy / dpr, side: side / dpr };
+      if (st.src !== "kick") {
+        g2.strokeStyle = T.accent;
+        g2.lineWidth = 2 * dpr;
+        g2.beginPath();
+        g2.arc(ox + srcPos.x / N * side, oy + srcPos.y / N * side, 5 * dpr, 0, 2 * Math.PI);
+        g2.stroke();
+      }
+    }
+    function loop() {
+      if (!running) return;
+      stepFrame();
+      render();
+      if (frame % 10 === 0) passport();
+      raf = requestAnimationFrame(loop);
+    }
+    function start() {
+      if (running) return;
+      running = true;
+      playBtn.textContent = "❚❚ пауза";
+      raf = requestAnimationFrame(loop);
+    }
+    function stop() {
+      running = false;
+      cancelAnimationFrame(raf);
+      playBtn.textContent = "▶ пуск";
+    }
+    canvas.addEventListener("pointerdown", (e) => {
+      const m = canvas._map;
+      if (!m) return;
+      const r = canvas.getBoundingClientRect();
+      const x = (e.clientX - r.left - m.ox) / m.side * N, y = (e.clientY - r.top - m.oy) / m.side * N;
+      if (x < 0 || y < 0 || x > N || y > N) return;
+      whiteKick(x, y);
+      render();
+    });
+    function passport() {
+      if (!pool) return;
+      const E = energy(pool), gr = growingNorm(pool);
+      const b = band(st.w * DEG);
+      const kids = [
+        h("h2", null, "Паспорт"),
+        facts([
+          ["мир", st.wd === "ortho" ? "ортогональный" : "наш", st.wd === "ortho" ? "ortho" : "ours"],
+          ["время", fmt(pool.t, 1)],
+          ["энергия колебаний", fmt(E, 4)],
+          st.wd === "ortho" ? ["растущие гармоники", fmt(gr, 3)] : null
+        ].filter(Boolean))
+      ];
+      if (st.wd === "ortho") {
+        kids.push(h("div", { class: "formula" }, "ä = (k² − ω²ₘ)·a\nk < ωₘ: ω = √(ω²ₘ − k²) — свет\nk > ωₘ: рост ~ e^{√(k² − ω²ₘ)·t}"));
+        kids.push(h(
+          "div",
+          { class: "explain" },
+          h("p", null, "Скорость кольца данного цвета — tg φ: красное (v ≈ " + fmt(ray(b.red).v, 2) + ") отстаёт, фиолетовое (v ≈ " + fmt(ray(b.violet).v, 2) + ") убегает. Импульс расслаивается в радугу, а не расходится одним фронтом."),
+          h("p", null, st.cut ? "Отсечка включена: гармоники с k > ωₘ выброшены. Это не уловка, а следствие самой физики: уравнение эллиптическое, и задача «по начальным данным» корректна только для света." : "Отсечка снята. Гармоники с k > ωₘ не колеблются, а растут экспоненциально; их запускает шум округления порядка 10⁻¹³ — и через десяток единиц времени он затопляет бассейн. У Игана исправление этой беды входит в сюжет; здесь его заменяет отсечка.")
+        ));
+        if (st.src === "move") kids.push(h("p", { class: "explain" }, "Бегущий излучатель: впереди волны сжаты (короче, быстрее, синее), позади растянуты (длиннее, медленнее, краснее). Излучатель может обогнать собственный красный свет."));
+      } else kids.push(h("p", { class: "explain" }, "Наш мир: ä = −k²a, все длины волн идут со скоростью 1, импульс расходится одним белым фронтом. Экспоненциальных гармоник нет."));
+      L.right.replaceChildren(...kids);
+      lastE = E;
+    }
+    return {
+      id: "wave",
+      title: "Волна",
+      hint: "Бассейн и отсечка высоких частот",
+      el: L.el,
+      activate() {
+        if (!pool) rebuild();
+        else {
+          render();
+          passport();
+        }
+        start();
+      },
+      deactivate() {
+        stop();
+      },
+      redraw() {
+        if (!L.el.hidden && pool) {
+          render();
+          passport();
+        }
+      },
+      getState: () => ({ ...st }),
+      setState(s) {
+        st = merge(DEF5, s);
+        if (!["ortho", "ours"].includes(st.wd)) st.wd = "ortho";
+        if (!["kick", "emit", "move"].includes(st.src)) st.src = "kick";
+        wSl.set(st.w);
+        phSl.set(st.ph);
+        mvSl.set(st.mv);
+        spSl.set(st.sp);
+        pool = null;
+      },
+      exportCanvas: () => canvas
+    };
+  }
+
+  // src/core/optics.js
+  var EPS = 1e-12;
+  function emissionEvents(X0, U, v) {
+    const [t0, x0, y0, z0] = X0, [ut, ux, uy, uz] = U;
+    const v2 = v * v;
+    const A = ux * ux + uy * uy + uz * uz - v2 * ut * ut;
+    const B = 2 * (x0 * ux + y0 * uy + z0 * uz - v2 * t0 * ut);
+    const Cc = x0 * x0 + y0 * y0 + z0 * z0 - v2 * t0 * t0;
+    const roots = [];
+    if (Math.abs(A) < EPS * (1 + Math.abs(B) + Math.abs(Cc))) {
+      if (Math.abs(B) > EPS) roots.push(-Cc / B);
+    } else {
+      const D = B * B - 4 * A * Cc;
+      if (D >= 0) {
+        const sq = Math.sqrt(D);
+        const q = -0.5 * (B + (B >= 0 ? sq : -sq));
+        const r1 = q / A, r22 = Math.abs(q) > EPS ? Cc / q : r1;
+        roots.push(r1);
+        if (D > 0 && Math.abs(r22 - r1) > 1e-12) roots.push(r22);
+      }
+    }
+    const out = [];
+    for (const s of roots.sort((a, b) => a - b)) {
+      const t = t0 + ut * s;
+      if (t >= -1e-12) continue;
+      const x = x0 + ux * s, y = y0 + uy * s, z = z0 + uz * s;
+      const r = Math.hypot(x, y, z);
+      if (r < 1e-12) continue;
+      out.push({ s, t, x, y, z, r, dir: [x / r, y / r, z / r] });
+    }
+    return out;
+  }
+  function transverseSpeedFromTrail(alpha, vRed, vViolet) {
+    return alpha / (1 / vRed - 1 / vViolet);
+  }
+
+  // src/core/sky.js
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0;
+      a = a + 1831565813 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function randUnit(R) {
+    const z = 2 * R() - 1, f = 2 * Math.PI * R(), r = Math.sqrt(1 - z * z);
+    return [r * Math.cos(f), r * Math.sin(f), z];
+  }
+  function perp(n, R) {
+    const a = randUnit(R);
+    const d = a[0] * n[0] + a[1] * n[1] + a[2] * n[2];
+    const p = [a[0] - d * n[0], a[1] - d * n[1], a[2] - d * n[2]];
+    const l = Math.hypot(...p) || 1;
+    return [p[0] / l, p[1] / l, p[2] / l];
+  }
+  function makeSky(p) {
+    const R = rng(p.seed || 1);
+    const sources = [];
+    for (let i = 0; i < p.stars; i++) {
+      const n = randUnit(R);
+      const r = p.rMin + (p.rMax - p.rMin) * Math.pow(R(), 0.6);
+      const vt = p.vSpread * Math.sqrt(-2 * Math.log(1 - R() * 0.999)) * 0.7;
+      const m = perp(n, R);
+      const vr = p.vSpread * 0.3 * (2 * R() - 1);
+      const th = Math.atan(Math.hypot(vt, vr));
+      const vx = vt * m[0] + vr * n[0], vy = vt * m[1] + vr * n[1], vz = vt * m[2] + vr * n[2];
+      const sp = Math.hypot(vx, vy, vz) || 1;
+      const U = [Math.cos(th), Math.sin(th) * vx / sp, Math.sin(th) * vy / sp, Math.sin(th) * vz / sp];
+      const lum = 0.4 + 1.6 * Math.pow(R(), 3);
+      sources.push({ kind: "star", id: i, X0: [0, n[0] * r, n[1] * r, n[2] * r], U, lum, vTrue: Math.tan(th), vt, r });
+    }
+    const dir0 = randUnit(R);
+    for (let j = 0; j < (p.bodies || 0); j++) {
+      const d = p.parallel ? dir0 : randUnit(R);
+      const off = perp(d, R);
+      const dist = 2 + 6 * R();
+      const t0 = -(dist / 0.6) * (1.2 + 2.5 * R());
+      const s0 = (R() - 0.5) * 4;
+      const X0 = [t0, off[0] * dist + d[0] * s0, off[1] * dist + d[1] * s0, off[2] * dist + d[2] * s0];
+      const th = p.exact ? HALF_PI : HALF_PI - 2e-3;
+      const U = [Math.cos(th), Math.sin(th) * d[0], Math.sin(th) * d[1], Math.sin(th) * d[2]];
+      sources.push({ kind: "body", id: 1e4 + j, X0, U, lum: 3, dist, t0, dir: d });
+    }
+    return sources;
+  }
+  function boostSources(sources, a, n = [0, 0, 1]) {
+    if (!a) return sources;
+    const rot = rotationTN(a, n);
+    return sources.map((s) => ({ ...s, X0: rot(s.X0), U: rot(s.U) }));
+  }
+  function samples(halfWidth, n) {
+    const b = band(halfWidth);
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const u = (i + 0.5) / n;
+      const phi = b.red + u * (b.violet - b.red);
+      const r = ray(phi);
+      const nm = nmOfPhi(phi, b);
+      out.push({ phi, v: r.v, nm, rgb: linearLightOfNm(nm), w: emissionWeight(phi) });
+    }
+    return { band: b, list: out };
+  }
+  function project(dir, proj, W, H, fov) {
+    const [x, y, z] = dir;
+    if (proj === "persp") {
+      if (z <= 1e-6) return null;
+      const f = W / 2 / Math.tan(fov / 2);
+      return [W / 2 + f * x / z, H / 2 - f * y / z];
+    }
+    const lon = Math.atan2(x, z), lat = Math.asin(Math.max(-1, Math.min(1, y)));
+    return [W / 2 + lon / Math.PI * (W / 2), H / 2 - lat / HALF_PI * (H / 2)];
+  }
+  function traceSky(sources, smp, opts = {}) {
+    const threads = [];
+    for (const src of sources) {
+      let branches = [[], []];
+      for (let i = 0; i < smp.list.length; i++) {
+        const s = smp.list[i];
+        const ev = emissionEvents(src.X0, src.U, s.v);
+        const hits = ev.map((e) => ({ e, sm: s, i }));
+        if (hits.length === 2) {
+          branches[0].push(hits[0]);
+          branches[1].push(hits[1]);
+        } else if (hits.length === 1) {
+          const h2 = hits[0];
+          const near = (br) => br.length ? Math.abs(br[br.length - 1].e.s - h2.e.s) : Infinity;
+          (near(branches[0]) <= near(branches[1]) ? branches[0] : branches[1]).push(h2);
+        }
+      }
+      for (const br of branches) if (br.length) threads.push({ src, pts: br });
+      if (opts.limit && threads.length > opts.limit) break;
+    }
+    return threads;
+  }
+  function rasterize(threads, W, H, proj, fov, exposure = 1, buf = null) {
+    const img = buf || new Float32Array(W * H * 3);
+    img.fill(0);
+    const splat = (x, y, r, g2, b) => {
+      const xi = Math.floor(x), yi = Math.floor(y);
+      const fx = x - xi, fy = y - yi;
+      const put = (X, Y, w) => {
+        if (X < 0 || Y < 0 || X >= W || Y >= H || w <= 0) return;
+        const k = (Y * W + X) * 3;
+        img[k] += r * w;
+        img[k + 1] += g2 * w;
+        img[k + 2] += b * w;
+      };
+      put(xi, yi, (1 - fx) * (1 - fy));
+      put(xi + 1, yi, fx * (1 - fy));
+      put(xi, yi + 1, (1 - fx) * fy);
+      put(xi + 1, yi + 1, fx * fy);
+    };
+    for (const th of threads) {
+      let prev = null;
+      for (const h2 of th.pts) {
+        const P = project(h2.e.dir, proj, W, H, fov);
+        const amp = exposure * th.src.lum * h2.sm.w / (h2.e.r * h2.e.r);
+        const col = [h2.sm.rgb[0] * amp, h2.sm.rgb[1] * amp, h2.sm.rgb[2] * amp];
+        if (!P) {
+          prev = null;
+          continue;
+        }
+        if (prev && Math.abs(prev.P[0] - P[0]) < W / 3 && Math.abs(prev.P[1] - P[1]) < H / 3) {
+          const dx = P[0] - prev.P[0], dy = P[1] - prev.P[1];
+          const n = Math.max(1, Math.ceil(Math.hypot(dx, dy)));
+          for (let k = 0; k < n; k++) {
+            const u = (k + 0.5) / n;
+            splat(
+              prev.P[0] + dx * u,
+              prev.P[1] + dy * u,
+              (prev.col[0] * (1 - u) + col[0] * u) / n,
+              (prev.col[1] * (1 - u) + col[1] * u) / n,
+              (prev.col[2] * (1 - u) + col[2] * u) / n
+            );
+          }
+        } else splat(P[0], P[1], col[0], col[1], col[2]);
+        prev = { P, col };
+      }
+    }
+    return img;
+  }
+  function tonemap(img, out, gain = 1) {
+    const n = img.length / 3;
+    for (let i = 0; i < n; i++) {
+      for (let c = 0; c < 3; c++) {
+        const u = 1 - Math.exp(-gain * img[i * 3 + c]);
+        out[i * 4 + c] = u <= 31308e-7 ? 255 * 12.92 * u : 255 * (1.055 * Math.pow(u, 1 / 2.4) - 0.055);
+      }
+      out[i * 4 + 3] = 255;
+    }
+    return out;
+  }
+
+  // src/ui/modes/sky.js
+  var DEF6 = { n: 1500, vs: 0.15, hb: 0, par: true, a: 0, w: 10, ex: 0, pj: "eq", fov: 100, seed: 7, pr: "calm" };
+  function createSky(ctx2) {
+    const L = instrument("sky");
+    let st = { ...DEF6 };
+    const canvas = canvasIn(L.stage);
+    let sources = null, srcKey = "", threads = [], buf = null, img = null, view = null, picked = null, smp = null;
+    let fast = false, fineTimer = 0;
+    const full = rafThrottle(() => {
+      fast = false;
+      compute();
+      paint();
+      passport();
+    });
+    const redraw = rafThrottle(() => {
+      compute();
+      paint();
+      passport();
+      if (fast) {
+        clearTimeout(fineTimer);
+        fineTimer = setTimeout(full, 200);
+      }
+    });
+    const quick = () => {
+      fast = true;
+      redraw();
+    };
+    const PRESETS = {
+      calm: ["Спокойное небо", { n: 1500, vs: 0.15, hb: 0, a: 0 }],
+      fast: ["Быстрые звёзды", { n: 1200, vs: 0.6, hb: 0, a: 0 }],
+      swarm: ["Рой ортогональных тел", { n: 900, vs: 0.12, hb: 7, par: true, a: 0 }],
+      accel: ["Наблюдатель разгоняется", { n: 1500, vs: 0.12, hb: 0, a: 55 }]
+    };
+    const presetBox = h("div", { class: "presets" });
+    for (const [id, [title, p]] of Object.entries(PRESETS)) presetBox.append(h("button", { "data-p": id, onclick: () => {
+      Object.assign(st, p);
+      st.pr = id;
+      syncUi();
+      redraw();
+      ctx2.onState();
+    } }, title));
+    const nSl = slider({ label: "Звёзд", min: 100, max: 4e3, step: 50, value: st.n, show: (v) => String(v), onInput: (v) => {
+      st.n = v;
+      st.pr = "";
+      quick();
+      ctx2.onState();
+    } });
+    const vsSl = slider({ label: "Разброс поперечных скоростей", min: 0, max: 1.5, step: 0.01, value: st.vs, show: (v) => fmt(v, 2), onInput: (v) => {
+      st.vs = v;
+      st.pr = "";
+      quick();
+      ctx2.onState();
+    } });
+    const hbSl = slider({ label: "Ортогональных тел", min: 0, max: 12, step: 1, value: st.hb, show: (v) => String(v), onInput: (v) => {
+      st.hb = v;
+      st.pr = "";
+      quick();
+      ctx2.onState();
+    } });
+    const parChk = check("летят одним направлением", st.par, (v) => {
+      st.par = v;
+      redraw();
+      ctx2.onState();
+    });
+    const aSl = slider({ label: "Наблюдатель: угол мировой линии (вперёд — центр кадра)", min: 0, max: 89.9, step: 0.1, value: st.a, show: (v) => fmt(v, 1) + "° · v = " + fmt(Math.tan(v * DEG), 2), onInput: (v) => {
+      st.a = v;
+      st.pr = "";
+      quick();
+      ctx2.onState();
+    } });
+    const wSl = slider({ label: "Ширина видимой полосы ±", min: 2, max: 30, step: 0.5, value: st.w, show: (v) => fmt(v, 1) + "°", onInput: (v) => {
+      st.w = v;
+      quick();
+      ctx2.onState();
+    } });
+    const exSl = slider({ label: "Выдержка", min: -3, max: 3, step: 0.05, value: st.ex, show: (v) => "×" + fmt(Math.pow(10, v), 2), onInput: (v) => {
+      st.ex = v;
+      paint();
+      ctx2.onState();
+    } });
+    const pjSeg = seg([["eq", "всё небо"], ["persp", "вперёд"]], st.pj, (v) => {
+      st.pj = v;
+      redraw();
+      ctx2.onState();
+    });
+    const seedBtn = h("button", { class: "btn small", onclick: () => {
+      st.seed = (st.seed * 7919 + 13) % 1e5;
+      redraw();
+      ctx2.onState();
+    } }, "⟳ другое небо");
+    L.left.append(
+      h("h2", null, "Небо"),
+      h("p", { class: "lede" }, "Красный свет медленнее фиолетового и приходит от более раннего положения звезды. Движущаяся вбок звезда растягивается в спектр — цветовой след; его угол измеряет её скорость."),
+      presetBox,
+      nSl,
+      vsSl,
+      hbSl,
+      parChk,
+      aSl,
+      wSl,
+      exSl,
+      h("div", { class: "row" }, pjSeg, seedBtn)
+    );
+    L.note.textContent = "Щёлкните по звезде или полосе — справа её паспорт. Положения и цвета вычислены; яркости — модель (спектр × 1/r²).";
+    function syncUi() {
+      nSl.set(st.n);
+      vsSl.set(st.vs);
+      hbSl.set(st.hb);
+      parChk.set(st.par);
+      aSl.set(st.a);
+      wSl.set(st.w);
+      exSl.set(st.ex);
+      pjSeg.set(st.pj);
+      for (const b of presetBox.children) b.classList.toggle("on", b.dataset.p === st.pr);
+    }
+    function geometry() {
+      const r = canvas.getBoundingClientRect();
+      const W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
+      let w = W, hgt = H;
+      if (st.pj === "eq") {
+        if (W / H > 2) w = H * 2;
+        else hgt = W / 2;
+      }
+      return { W, H, w: Math.round(w), h: Math.round(hgt), ox: Math.round((W - w) / 2), oy: Math.round((H - hgt) / 2) };
+    }
+    function compute() {
+      const key = [st.n, st.vs, st.hb, st.par, st.seed].join("|");
+      if (key !== srcKey) {
+        sources = makeSky({ stars: st.n, rMin: 3, rMax: 60, vSpread: st.vs, bodies: st.hb, parallel: st.par, seed: st.seed });
+        srcKey = key;
+      }
+      smp = samples(st.w * DEG, fast ? 20 : 48);
+      const boosted = boostSources(sources, st.a * DEG, [0, 0, 1]);
+      threads = traceSky(boosted, smp);
+      view = geometry();
+    }
+    function paint() {
+      if (!view) return;
+      const { W, H, w, h: hh, ox, oy } = view;
+      if (canvas.width !== W || canvas.height !== H) {
+        canvas.width = W;
+        canvas.height = H;
+      }
+      const g2 = canvas.getContext("2d"), T = themeColors();
+      g2.fillStyle = T.bg;
+      g2.fillRect(0, 0, W, H);
+      if (!buf || buf.length !== w * hh * 3) buf = new Float32Array(w * hh * 3);
+      rasterize(threads, w, hh, st.pj, st.fov * DEG, 40 * Math.pow(10, st.ex), buf);
+      if (!img || img.width !== w || img.height !== hh) img = new ImageData(w, hh);
+      tonemap(buf, img.data, 1);
+      if (T.draft) {
+        const d = img.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const m = Math.max(d[i], d[i + 1], d[i + 2]) / 255;
+          if (m <= 0) {
+            d[i] = 251;
+            d[i + 1] = 249;
+            d[i + 2] = 242;
+            continue;
+          }
+          const k = Math.min(1, m * 1.3);
+          for (let c = 0; c < 3; c++) d[i + c] = [251, 249, 242][c] * (1 - k) + d[i + c] / m * 0.8 * k;
+        }
+      }
+      g2.putImageData(img, ox, oy);
+      g2.strokeStyle = T.grid;
+      g2.lineWidth = 1;
+      g2.globalAlpha = 0.35;
+      if (st.pj === "eq") {
+        g2.beginPath();
+        for (let k = 0; k <= 12; k++) {
+          const x = ox + w * k / 12;
+          g2.moveTo(x, oy);
+          g2.lineTo(x, oy + hh);
+        }
+        for (let k = 0; k <= 6; k++) {
+          const y = oy + hh * k / 6;
+          g2.moveTo(ox, y);
+          g2.lineTo(ox + w, y);
+        }
+        g2.stroke();
+        g2.globalAlpha = 1;
+        g2.fillStyle = T.dim;
+        g2.font = "12px Spectral, serif";
+        g2.fillText("вперёд", ox + w / 2 + 4, oy + hh / 2 - 4);
+        g2.fillText("назад", ox + 4, oy + hh / 2 - 4);
+      }
+      g2.globalAlpha = 1;
+      if (picked) {
+        g2.strokeStyle = T.accent;
+        g2.lineWidth = 1.5;
+        for (const th of threads) if (th.src === picked.src || th.src.id === picked.src.id) for (const p of [th.pts[0], th.pts[th.pts.length - 1]]) {
+          const P = project(p.e.dir, st.pj, w, hh, st.fov * DEG);
+          if (!P) continue;
+          g2.beginPath();
+          g2.arc(ox + P[0], oy + P[1], 9, 0, 2 * Math.PI);
+          g2.stroke();
+        }
+      }
+    }
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!view) return;
+      const r = canvas.getBoundingClientRect();
+      const px = e.clientX - r.left - view.ox, py = e.clientY - r.top - view.oy;
+      let best = null, bd = 12;
+      for (const th of threads) for (const p of th.pts) {
+        const P = project(p.e.dir, st.pj, view.w, view.h, st.fov * DEG);
+        if (!P) continue;
+        const d = Math.hypot(P[0] - px, P[1] - py);
+        if (d < bd) {
+          bd = d;
+          best = th;
+        }
+      }
+      picked = best;
+      paint();
+      passport();
+    });
+    function srcPassport(src) {
+      const th = threads.filter((t) => t.src.id === src.id);
+      const imgs = th.length;
+      const kids = [h("h3", null, src.kind === "body" ? "Ортогональное тело (Hurtler)" : "Звезда №" + (src.id + 1))];
+      const rows = [["изображений", String(imgs)]];
+      if (src.kind === "star") {
+        rows.push(["расстояние", fmt(src.r, 2) + " св. г."], ["поперечная скорость", fmt(src.vt, 3), "ortho"]);
+        if (th[0] && th[0].pts.length > 1 && st.a === 0) {
+          const p0 = th[0].pts[0], p1 = th[0].pts[th[0].pts.length - 1];
+          const ang = Math.acos(Math.max(-1, Math.min(1, p0.e.dir[0] * p1.e.dir[0] + p0.e.dir[1] * p1.e.dir[1] + p0.e.dir[2] * p1.e.dir[2])));
+          const est = transverseSpeedFromTrail(ang, p0.sm.v, p1.sm.v);
+          rows.push(["длина следа", fmt(ang / DEG, 3) + "°"], ["скорость по следу", fmt(est, 3)]);
+        }
+      } else {
+        rows.push(
+          ["ближайшее расстояние", fmt(src.dist, 2)],
+          ["наше время его жизни", "t₀ = " + fmt(src.t0, 2)],
+          ["тёмный центр: не доходят v <", fmt(src.dist / Math.abs(src.t0), 3)]
+        );
+      }
+      kids.push(facts(rows));
+      for (const [k, t] of th.entries()) {
+        const a = t.pts[0], b = t.pts[t.pts.length - 1];
+        kids.push(h(
+          "p",
+          { class: "explain" },
+          imgs > 1 ? `Изображение ${k + 1}: ` : "",
+          h("span", { style: { color: cssOfNm(a.sm.nm) } }, "■"),
+          ` свет испущен при t = ${fmt(a.e.t, 2)}, `,
+          h("span", { style: { color: cssOfNm(b.sm.nm) } }, "■"),
+          ` при t = ${fmt(b.e.t, 2)}`
+        ));
+      }
+      kids.push(miniDiagram(src));
+      if (src.kind === "body") kids.push(h("p", { class: "explain" }, "Его мировая линия перпендикулярна нашей оси времени: вся его история уместилась в одно наше мгновение t₀. До нас доходят только цвета, достаточно быстрые, чтобы покрыть расстояние за |t₀|; медленные застревают — отсюда тёмная середина. Справа и слева от неё изображения зеркальны."));
+      else if (st.a === 0) kids.push(h("p", { class: "explain" }, "Угол между красным и фиолетовым концами α ≈ v⊥·(1/v_кр − 1/v_фиол) — от расстояния не зависит. Так в ортогональном мире меряют скорости звёзд, не зная расстояний."));
+      return kids;
+    }
+    function miniDiagram(src) {
+      const c = h("canvas", { width: 600, height: 360, style: { width: "100%", height: "180px", border: "1px solid var(--line)", borderRadius: "8px", background: "var(--board)" } });
+      const g2 = c.getContext("2d"), T = themeColors();
+      const U = src.U, sp = Math.hypot(U[1], U[2], U[3]) || 1, n = [U[1] / sp, U[2] / sp, U[3] / sp];
+      const th = threads.filter((t) => t.src.id === src.id);
+      const evs = th.flatMap((t) => t.pts);
+      let t0 = -1, t1 = 1, u0 = -1, u1 = 1;
+      const pr = (X2) => [X2[0], X2[1] * n[0] + X2[2] * n[1] + X2[3] * n[2]];
+      for (const p of evs) {
+        const [t, u] = pr([p.e.t, p.e.x, p.e.y, p.e.z]);
+        t0 = Math.min(t0, t);
+        t1 = Math.max(t1, t);
+        u0 = Math.min(u0, u);
+        u1 = Math.max(u1, u);
+      }
+      const [ts, us] = pr(src.X0);
+      t0 = Math.min(t0, ts);
+      t1 = Math.max(t1, ts);
+      u0 = Math.min(u0, us);
+      u1 = Math.max(u1, us);
+      const pad = 0.15, sx = 600 / ((u1 - u0) * (1 + 2 * pad) || 1), sy = 360 / ((t1 - t0) * (1 + 2 * pad) || 1), s = Math.min(sx, sy);
+      const cxp = 300 - (u0 + u1) / 2 * s, cyp = 180 + (t0 + t1) / 2 * s;
+      const X = (u) => cxp + u * s, Y = (t) => cyp - t * s;
+      g2.strokeStyle = T.axis;
+      g2.beginPath();
+      g2.moveTo(0, Y(0));
+      g2.lineTo(600, Y(0));
+      g2.moveTo(X(0), 0);
+      g2.lineTo(X(0), 360);
+      g2.stroke();
+      g2.strokeStyle = T.ortho;
+      g2.lineWidth = 3;
+      g2.beginPath();
+      for (let k = -1; k <= 1; k += 2) {
+        const L2 = 1e4;
+        const a = pr([src.X0[0] + U[0] * L2 * k, src.X0[1] + U[1] * L2 * k, src.X0[2] + U[2] * L2 * k, src.X0[3] + U[3] * L2 * k]);
+        if (k < 0) g2.moveTo(X(a[1]), Y(a[0]));
+        else g2.lineTo(X(a[1]), Y(a[0]));
+      }
+      g2.stroke();
+      for (const p of evs) {
+        const [t, u] = pr([p.e.t, p.e.x, p.e.y, p.e.z]);
+        g2.fillStyle = cssOfNm(p.sm.nm);
+        g2.beginPath();
+        g2.arc(X(u), Y(t), 5, 0, 2 * Math.PI);
+        g2.fill();
+        g2.strokeStyle = cssOfNm(p.sm.nm, 0.25);
+        g2.lineWidth = 1;
+        g2.beginPath();
+        g2.moveTo(X(u), Y(t));
+        g2.lineTo(X(0), Y(0));
+        g2.stroke();
+      }
+      g2.fillStyle = T.ink;
+      g2.beginPath();
+      g2.arc(X(0), Y(0), 6, 0, 2 * Math.PI);
+      g2.fill();
+      g2.font = "22px Spectral, serif";
+      g2.fillText("наблюдатель", X(0) + 10, Y(0) - 10);
+      return h("div", null, c, h("div", { class: "lede" }, "Мировая линия источника в проекции на плоскость (t, направление его движения): цветные точки — события испускания, лучи к наблюдателю."));
+    }
+    function passport() {
+      const bodies = threads.filter((t) => t.src.kind === "body");
+      const doubles = /* @__PURE__ */ new Set();
+      const seen = /* @__PURE__ */ new Map();
+      for (const t of threads) {
+        seen.set(t.src.id, (seen.get(t.src.id) || 0) + 1);
+        if (seen.get(t.src.id) > 1) doubles.add(t.src.id);
+      }
+      const kids = [
+        h("h2", null, "Паспорт неба"),
+        facts([
+          ["источников", String(sources ? sources.length : 0)],
+          ["нитей-изображений", String(threads.length)],
+          ["источников с двумя изображениями", String(doubles.size)],
+          ["скорость наблюдателя", fmt(Math.tan(st.a * DEG), 3), "ortho"],
+          ["красный край", "v = " + fmt(smp ? smp.list[0].v : 0, 3)],
+          ["фиолетовый край", "v = " + fmt(smp ? smp.list[smp.list.length - 1].v : 0, 3)]
+        ])
+      ];
+      if (picked) kids.push(...srcPassport(picked.src));
+      else kids.push(h(
+        "div",
+        { class: "explain" },
+        h("p", null, st.a > 0 ? "Наблюдатель летит вперёд (к центру кадра). Переход в его отсчёт — поворот всей сцены в четырёхмерном евклидовом пространстве: аберрация и доплер получаются сами, без отдельных формул. При большой скорости источники позади начинают давать второе изображение, а цвета перестраиваются." : "Каждая звезда — не точка, а короткий спектр: красный конец там, где звезда была давно, фиолетовый — где недавно."),
+        bodies.length ? h("p", null, "Яркие зеркальные полосы — ортогональные тела. У Игана это Hurtlers: камни, летящие относительно нас с бесконечной скоростью.") : null,
+        h("p", { class: "model" }, "Модель: спектр излучения sin²2φ, яркость ∝ 1/r². Положения, цвета и число изображений — расчёт.")
+      ));
+      L.right.replaceChildren(...kids);
+    }
+    return {
+      id: "sky",
+      title: "Небо",
+      hint: "Цветовые следы и ортогональные тела",
+      el: L.el,
+      activate() {
+        syncUi();
+        redraw();
+      },
+      redraw() {
+        if (!L.el.hidden) redraw();
+      },
+      getState: () => ({ ...st }),
+      setState(s) {
+        st = merge(DEF6, s);
+        if (!["eq", "persp"].includes(st.pj)) st.pj = "eq";
+        picked = null;
+        syncUi();
+      },
+      exportCanvas: () => canvas
+    };
+  }
+
+  // src/core/momentum.js
+  function decay(sigma, M, m1, m2) {
+    const E1 = (M * M + m1 * m1 - m2 * m2) / (2 * M);
+    const E2 = M - E1;
+    const p2 = sigma > 0 ? m1 * m1 - E1 * E1 : E1 * E1 - m1 * m1;
+    let reason = null;
+    if (sigma > 0) {
+      if (m1 + m2 < M - 1e-12) reason = "sum";
+      else if (Math.abs(m1 - m2) > M + 1e-12) reason = "diff";
+      else if (E1 <= 0 || E2 <= 0) reason = "reversed";
+    } else if (M < m1 + m2 - 1e-12) reason = "sum";
+    const possible = !reason && p2 >= -1e-12;
+    const p = possible ? Math.sqrt(Math.max(0, p2)) : NaN;
+    const v1 = possible ? p / E1 : NaN, v2 = possible ? p / E2 : NaN;
+    return {
+      possible,
+      reason,
+      E1,
+      E2,
+      p,
+      v1,
+      v2,
+      P1: possible ? [p, E1] : null,
+      P2: possible ? [-p, E2] : null
+    };
+  }
+  function emission(sigma, M, m, mu) {
+    const d = decay(sigma, M, m, mu);
+    if (!d.possible) return { ...d };
+    const phiGamma = sigma > 0 ? Math.acos(Math.max(-1, Math.min(1, d.E2 / mu))) : NaN;
+    const K = sigma > 0 ? m - d.E1 : d.E1 - m;
+    return { ...d, phiGamma, emitterSpeed: d.v1, emitterK: K };
+  }
+  function decayWithPhoton(M, m1, m2, mu, phiG) {
+    const Pg = [-mu * Math.sin(phiG), mu * Math.cos(phiG)];
+    const Rv = [0 - Pg[0], M - Pg[1]];
+    const Mr = Math.hypot(Rv[0], Rv[1]);
+    if (Rv[1] <= 0) return { possible: false, reason: "reversed", Pg, Mr };
+    const d = decay(1, Mr, m1, m2);
+    if (!d.possible) return { possible: false, reason: d.reason, Pg, Mr };
+    const ang = Math.atan2(Rv[0], Rv[1]);
+    const rot = ([p, E]) => [p * Math.cos(ang) + E * Math.sin(ang), -p * Math.sin(ang) + E * Math.cos(ang)];
+    return { possible: true, Pg, Mr, P1: rot(d.P1), P2: rot(d.P2) };
+  }
+  function scatter(mu, m, phi, chi) {
+    const A = mu * (mu * Math.cos(phi) + m), B = mu * mu * Math.sin(phi) * Math.cos(chi), K = mu * (mu + m * Math.cos(phi));
+    const R = Math.hypot(A, B), del = Math.atan2(B, A);
+    const sols = [];
+    if (Math.abs(K) <= R) {
+      const c = Math.acos(Math.max(-1, Math.min(1, K / R)));
+      for (const ph of [del + c, del - c]) {
+        if (ph <= 1e-9 || ph >= Math.PI / 2 - 1e-9) continue;
+        const Pg = [mu * Math.cos(ph), mu * Math.sin(ph) * Math.cos(chi), mu * Math.sin(ph) * Math.sin(chi)];
+        const Pm = [mu * Math.cos(phi) + m - Pg[0], mu * Math.sin(phi) - Pg[1], -Pg[2]];
+        if (Pm[0] <= 0) continue;
+        if (sols.some((s) => Math.abs(s.phi - ph) < 1e-9)) continue;
+        sols.push({ phi: ph, Pg, Pm, vm: Math.hypot(Pm[1], Pm[2]) / Pm[0] });
+      }
+    }
+    return sols;
+  }
+  function wellTrajectory(sigma, { V0 = 1, w = 1, gamma: gamma2 = 0.1, x0 = 0.3, v0 = 0, T = 60, dt = 0.01 } = {}) {
+    const acc = (x2, v2) => -(V0 * x2 / (w * w)) * Math.exp(-x2 * x2 / (2 * w * w)) + (sigma > 0 ? 1 : -1) * gamma2 * v2;
+    const xs = [], vs = [], ts = [];
+    let x = x0, v = v0;
+    let escaped = -1;
+    for (let i = 0, n = Math.round(T / dt); i <= n; i++) {
+      ts.push(i * dt);
+      xs.push(x);
+      vs.push(v);
+      const E = 0.5 * v * v - V0 * Math.exp(-x * x / (2 * w * w));
+      if (escaped < 0 && E > 0) escaped = i * dt;
+      const k1x = v, k1v = acc(x, v);
+      const k2x = v + k1v * dt / 2, k2v = acc(x + k1x * dt / 2, v + k1v * dt / 2);
+      const k3x = v + k2v * dt / 2, k3v = acc(x + k2x * dt / 2, v + k2v * dt / 2);
+      const k4x = v + k3v * dt, k4v = acc(x + k3x * dt, v + k3v * dt);
+      x += dt * (k1x + 2 * k2x + 2 * k3x + k4x) / 6;
+      v += dt * (k1v + 2 * k2v + 2 * k3v + k4v) / 6;
+      if (Math.abs(x) > 50) break;
+    }
+    return { ts, xs, vs, escaped };
+  }
+
+  // src/ui/modes/collide.js
+  var DEF7 = { sub: "emit", M: 1.15, m: 1, m1: 0.6, m2: 0.7, mu: 0.8, pg: 40, ph: 50, chi: 60, sm: 0.6 };
+  function createCollide(ctx2) {
+    const L = instrument("collide");
+    let st = { ...DEF7 };
+    const canvas = canvasIn(L.stage);
+    const redraw = rafThrottle(() => {
+      draw();
+      passport();
+    });
+    const subSeg = seg([["emit", "испускание"], ["decay", "распад"], ["bound", "пара и фотон"], ["scatter", "рассеяние"], ["well", "яма"]], st.sub, (v) => {
+      st.sub = v;
+      const k = { emit: 0, decay: 0, bound: 1, scatter: 0 }[v];
+      if (k !== void 0) Object.assign(st, PRE[v][k][1]);
+      sync();
+      redraw();
+      ctx2.onState();
+    });
+    const mk = (key, label, min, max, stp, show) => slider({ label, min, max, step: stp, value: st[key], show: show || ((v) => fmt(v, 2)), onInput: (v) => {
+      st[key] = v;
+      redraw();
+      ctx2.onState();
+    } });
+    const sl = {
+      M: mk("M", "Масса до (M)", 0.2, 2.5, 0.01),
+      m: mk("m", "Масса излучателя после (m)", 0.2, 2.5, 0.01),
+      m1: mk("m1", "Масса продукта 1 (m₁)", 0.05, 2, 0.01),
+      m2: mk("m2", "Масса продукта 2 (m₂)", 0.05, 2, 0.01),
+      mu: mk("mu", "Масса фотона (μ)", 0.05, 2, 0.01),
+      pg: mk("pg", "Угол фотона φ_γ", 1, 89, 0.5, (v) => fmt(v, 1) + "°"),
+      ph: mk("ph", "Угол налетающего фотона φ", 1, 89, 0.5, (v) => fmt(v, 1) + "°"),
+      chi: mk("chi", "Отклонение фотона χ", 0, 180, 0.5, (v) => fmt(v, 1) + "°"),
+      sm: mk("sm", "Масса частицы вещества (m)", 0.1, 3, 0.01)
+    };
+    const USE = { emit: ["M", "m", "mu"], decay: ["M", "m1", "m2"], bound: ["M", "m1", "m2", "mu", "pg"], scatter: ["mu", "sm", "ph", "chi"], well: [] };
+    const presetBox = h("div", { class: "presets" });
+    L.left.append(
+      h("h2", null, "Удары и распады"),
+      h("p", { class: "lede" }, "Вектор энергии-импульса тела — стрелка длины m вдоль его мировой линии: E = m cos θ, p = m sin θ. Законы сохранения — замыкание многоугольника стрелок. В евклидовой геометрии это обычные треугольники."),
+      subSeg,
+      ...Object.values(sl),
+      h("h3", null, "Готовые случаи"),
+      presetBox
+    );
+    const PRE = {
+      emit: [["Излучение разгоняет", { M: 1, m: 1, mu: 0.8 }], ["Возбуждённая частица", { M: 1.2, m: 1, mu: 0.6 }]],
+      decay: [["Возможен у них, невозможен у нас", { M: 1, m1: 0.6, m2: 0.7 }], ["Возможен у нас, невозможен у них", { M: 1, m1: 0.3, m2: 0.4 }], ["На грани", { M: 1, m1: 0.5, m2: 0.5 }]],
+      bound: [["Слишком лёгкий фотон не помогает", { M: 1.15, m1: 0.5, m2: 0.5, mu: 0.1, pg: 40 }], ["Свет освобождает", { M: 1.15, m1: 0.5, m2: 0.5, mu: 0.6, pg: 40 }]],
+      scatter: [["Фотон тяжелее частицы", { mu: 1, sm: 0.6, ph: 50 }], ["Фотон легче частицы", { mu: 0.5, sm: 2, ph: 50 }]],
+      well: []
+    };
+    function sync() {
+      subSeg.set(st.sub);
+      for (const [k, el] of Object.entries(sl)) {
+        el.hidden = !USE[st.sub].includes(k);
+        el.set(st[k]);
+      }
+      presetBox.replaceChildren(...PRE[st.sub].map(([t, p]) => h("button", { onclick: () => {
+        Object.assign(st, p);
+        sync();
+        redraw();
+        ctx2.onState();
+      } }, t)));
+    }
+    function fit() {
+      const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+      const W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+      }
+      const g2 = canvas.getContext("2d");
+      g2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { g: g2, W, H };
+    }
+    function arrow(g2, x0, y0, x1, y1, col, w = 2.5, label = "") {
+      g2.strokeStyle = col;
+      g2.fillStyle = col;
+      g2.lineWidth = w;
+      g2.beginPath();
+      g2.moveTo(x0, y0);
+      g2.lineTo(x1, y1);
+      g2.stroke();
+      const a = Math.atan2(y1 - y0, x1 - x0), L2 = 10;
+      g2.beginPath();
+      g2.moveTo(x1, y1);
+      g2.lineTo(x1 - L2 * Math.cos(a - 0.35), y1 - L2 * Math.sin(a - 0.35));
+      g2.lineTo(x1 - L2 * Math.cos(a + 0.35), y1 - L2 * Math.sin(a + 0.35));
+      g2.closePath();
+      g2.fill();
+      if (label) {
+        g2.font = "14px Spectral, serif";
+        g2.fillText(label, (x0 + x1) / 2 + 8, (y0 + y1) / 2);
+      }
+    }
+    function polygon(g2, box, vecs, total, T, world, title) {
+      const { x, y, w, h: hh } = box;
+      let maxE = total[1], minP = 0, maxP = 0, cur = [0, 0];
+      for (const v of vecs) {
+        cur = [cur[0] + v.P[0], cur[1] + v.P[1]];
+        minP = Math.min(minP, cur[0]);
+        maxP = Math.max(maxP, cur[0]);
+        maxE = Math.max(maxE, cur[1]);
+      }
+      const s = Math.min((hh - 60) / (maxE * 1.15 || 1), (w - 40) / ((maxP - minP) * 1.4 + 0.6));
+      const ox = x + w / 2 - (minP + maxP) / 2 * s, oy = y + hh - 30;
+      const X = (p) => ox + p * s, Y = (e) => oy - e * s;
+      g2.fillStyle = T.dim;
+      g2.font = "13px Spectral SC, Spectral, serif";
+      g2.fillText(title, x + 8, y + 18);
+      g2.strokeStyle = T.axis;
+      g2.lineWidth = 1;
+      g2.beginPath();
+      g2.moveTo(x + 10, oy);
+      g2.lineTo(x + w - 10, oy);
+      g2.moveTo(ox, oy + 10);
+      g2.lineTo(ox, y + 26);
+      g2.stroke();
+      g2.fillStyle = T.dim;
+      g2.font = "italic 13px Spectral, serif";
+      g2.fillText("p", x + w - 20, oy - 4);
+      g2.fillText("E", ox + 4, y + 34);
+      const col = world > 0 ? T.ortho : T.ours;
+      arrow(g2, X(0), Y(0), X(total[0]), Y(total[1]), T.dim, 1.6, "M");
+      cur = [0, 0];
+      for (const v of vecs) {
+        const a = [cur[0], cur[1]], b = [cur[0] + v.P[0], cur[1] + v.P[1]];
+        g2.setLineDash([2, 4]);
+        g2.strokeStyle = v.col || col;
+        g2.lineWidth = 0.8;
+        g2.beginPath();
+        if (world > 0) g2.arc(X(a[0]), Y(a[1]), v.m * s, -Math.PI, 0);
+        else for (let k = -40; k <= 40; k++) {
+          const u = k / 20, px = X(a[0] + v.m * Math.sinh(u)), py = Y(a[1] + v.m * Math.cosh(u));
+          if (k === -40) g2.moveTo(px, py);
+          else g2.lineTo(px, py);
+        }
+        g2.stroke();
+        g2.setLineDash([]);
+        arrow(g2, X(a[0]), Y(a[1]), X(b[0]), Y(b[1]), v.col || col, 3, v.label);
+        cur = b;
+      }
+    }
+    function draw() {
+      const { g: g2, W, H } = fit(), T = themeColors();
+      g2.fillStyle = T.bg;
+      g2.fillRect(0, 0, W, H);
+      const b = band(10 * DEG);
+      const photonCol = (phi) => isVisible(phi, b) ? cssOfNm(nmOfPhi(phi, b)) : T.ink;
+      if (st.sub === "emit") {
+        const e = emission(1, st.M, st.m, st.mu);
+        if (e.possible) polygon(g2, { x: 0, y: 0, w: W * 0.55, h: H }, [{ P: e.P1, m: st.m, label: "излучатель" }, { P: e.P2, m: st.mu, label: "фотон", col: photonCol(e.phiGamma) }], [0, st.M], T, 1, "Ортогональный мир");
+        else msg(g2, 0, 0, W * 0.55, H, T, "Испускание невозможно: " + reasonText(e.reason, 1));
+        const o = emission(-1, st.M, st.m, st.mu);
+        if (o.possible) polygon(g2, { x: W * 0.55, y: 0, w: W * 0.45, h: H }, [{ P: o.P1, m: st.m, label: "излучатель" }, { P: o.P2, m: st.mu, label: "частица μ" }], [0, st.M], T, -1, "Наш мир (для сравнения)");
+        else msg(g2, W * 0.55, 0, W * 0.45, H, T, "У нас невозможно: " + reasonText(o.reason, -1));
+      } else if (st.sub === "decay") {
+        for (const [k, wd] of [[0, 1], [1, -1]]) {
+          const d = decay(wd, st.M, st.m1, st.m2), box = { x: k * W / 2, y: 0, w: W / 2, h: H };
+          if (d.possible) polygon(g2, box, [{ P: d.P1, m: st.m1, label: "m₁" }, { P: d.P2, m: st.m2, label: "m₂" }], [0, st.M], T, wd, wd > 0 ? "Ортогональный мир" : "Наш мир");
+          else msg(g2, box.x, 0, box.w, H, T, (wd > 0 ? "Ортогональный: " : "Наш: ") + reasonText(d.reason, wd));
+        }
+        g2.strokeStyle = T.line;
+        g2.beginPath();
+        g2.moveTo(W / 2, 10);
+        g2.lineTo(W / 2, H - 10);
+        g2.stroke();
+      } else if (st.sub === "bound") {
+        const two = decay(1, st.M, st.m1, st.m2);
+        const t = decayWithPhoton(st.M, st.m1, st.m2, st.mu, st.pg * DEG);
+        const box1 = { x: 0, y: 0, w: W / 2, h: H }, box2 = { x: W / 2, y: 0, w: W / 2, h: H };
+        if (two.possible) polygon(g2, box1, [{ P: two.P1, m: st.m1, label: "m₁" }, { P: two.P2, m: st.m2, label: "m₂" }], [0, st.M], T, 1, "Распад на две части");
+        else msg(g2, 0, 0, W / 2, H, T, "На две части не распадается: " + reasonText(two.reason, 1));
+        if (t.possible) polygon(g2, box2, [{ P: t.Pg, m: st.mu, label: "фотон", col: photonCol(st.pg * DEG) }, { P: t.P1, m: st.m1, label: "m₁" }, { P: t.P2, m: st.m2, label: "m₂" }], [0, st.M], T, 1, "С испусканием фотона");
+        else msg(g2, W / 2, 0, W / 2, H, T, "С фотоном такого цвета невозможно: " + reasonText(t.reason, 1));
+        g2.strokeStyle = T.line;
+        g2.beginPath();
+        g2.moveTo(W / 2, 10);
+        g2.lineTo(W / 2, H - 10);
+        g2.stroke();
+      } else if (st.sub === "scatter") drawScatter(g2, W, H, T, photonCol);
+      else drawWell(g2, W, H, T);
+    }
+    function msg(g2, x, y, w, hh, T, text) {
+      g2.fillStyle = T.warn;
+      g2.font = "15px Spectral, serif";
+      const words = text.split(" ");
+      let line = "", yy = y + hh / 2 - 20;
+      for (const wd of words) {
+        const t2 = line ? line + " " + wd : wd;
+        if (g2.measureText(t2).width > w - 40) {
+          g2.fillText(line, x + 20, yy);
+          line = wd;
+          yy += 20;
+        } else line = t2;
+      }
+      g2.fillText(line, x + 20, yy);
+    }
+    function reasonText(r, wd) {
+      if (r === "sum") return wd > 0 ? "продукты в сумме легче целого — треугольник не замыкается (m₁ + m₂ < M)." : "продукты в сумме тяжелее целого (m₁ + m₂ > M).";
+      if (r === "diff") return "одна часть слишком тяжела: |m₁ − m₂| > M.";
+      if (r === "reversed") return "один из продуктов ушёл бы назад во времени (E < 0).";
+      return "законы сохранения не выполняются.";
+    }
+    function drawScatter(g2, W, H, T, photonCol) {
+      const sols = scatter(st.mu, st.sm, st.ph * DEG, st.chi * DEG);
+      const box = { x: 0, y: 0, w: W * 0.5, h: H };
+      g2.fillStyle = T.dim;
+      g2.font = "13px Spectral SC, Spectral, serif";
+      g2.fillText("Импульсы (pₓ, p_y)", 10, 18);
+      const s = Math.min(box.w, H) / (3.2 * Math.max(st.mu, 0.3));
+      const ox = box.w * 0.25, oy = H * 0.55;
+      const pin = [st.mu * Math.sin(st.ph * DEG), 0];
+      arrow(g2, ox, oy, ox + pin[0] * s, oy, photonCol(st.ph * DEG), 3, "фотон до");
+      for (const so of sols) {
+        const pg = [so.Pg[1], so.Pg[2]], pm = [so.Pm[1], so.Pm[2]];
+        arrow(g2, ox, oy, ox + pg[0] * s, oy - pg[1] * s, photonCol(so.phi), 2.5, "фотон после");
+        arrow(g2, ox + pg[0] * s, oy - pg[1] * s, ox + (pg[0] + pm[0]) * s, oy - (pg[1] + pm[1]) * s, T.ortho, 2.5, "частица");
+      }
+      if (!sols.length) msg(g2, 0, 0, box.w, H * 0.6, T, "Отклонение на " + fmt(st.chi, 1) + "° невозможно при этих массах.");
+      const bx = W * 0.52, bw = W * 0.45, by = 30, bh = H - 80;
+      g2.strokeStyle = T.axis;
+      g2.lineWidth = 1;
+      g2.strokeRect(bx, by, bw, bh);
+      g2.fillStyle = T.dim;
+      g2.font = "13px Spectral SC, Spectral, serif";
+      g2.fillText("Цвет рассеянного фотона φ′ от угла χ", bx, by - 10);
+      g2.font = "12px Spectral, serif";
+      g2.fillText("χ: 0° … 180°", bx + bw - 80, by + bh + 16);
+      g2.fillText("φ′: 0° … 90°", bx + 4, by + 14);
+      for (let k = 0; k <= 360; k++) {
+        const chi = k / 2;
+        for (const so of scatter(st.mu, st.sm, st.ph * DEG, chi * DEG)) {
+          g2.fillStyle = photonCol(so.phi);
+          g2.fillRect(bx + chi / 180 * bw - 1, by + bh - so.phi / (Math.PI / 2) * bh - 1, 2.5, 2.5);
+        }
+      }
+      g2.strokeStyle = T.accent;
+      g2.beginPath();
+      g2.moveTo(bx + st.chi / 180 * bw, by);
+      g2.lineTo(bx + st.chi / 180 * bw, by + bh);
+      g2.stroke();
+    }
+    function drawWell(g2, W, H, T) {
+      const a = wellTrajectory(1), o = wellTrajectory(-1);
+      const bx = 50, bw = W - 70, by = 30, bh = H - 70;
+      g2.strokeStyle = T.axis;
+      g2.lineWidth = 1;
+      g2.beginPath();
+      g2.moveTo(bx, by + bh / 2);
+      g2.lineTo(bx + bw, by + bh / 2);
+      g2.moveTo(bx, by);
+      g2.lineTo(bx, by + bh);
+      g2.stroke();
+      g2.fillStyle = T.dim;
+      g2.font = "13px Spectral, serif";
+      g2.fillText("x (положение)", bx + 4, by + 12);
+      g2.fillText("время →", bx + bw - 60, by + bh / 2 - 6);
+      const xr = 3.5;
+      g2.setLineDash([3, 5]);
+      g2.strokeStyle = T.line;
+      for (const yy of [1, -1]) {
+        g2.beginPath();
+        g2.moveTo(bx, by + bh / 2 - yy / xr * bh / 2);
+        g2.lineTo(bx + bw, by + bh / 2 - yy / xr * bh / 2);
+        g2.stroke();
+      }
+      g2.setLineDash([]);
+      const plot = (tr, col) => {
+        g2.strokeStyle = col;
+        g2.lineWidth = 1.8;
+        g2.beginPath();
+        const T0 = tr.ts[tr.ts.length - 1] || 1;
+        tr.xs.forEach((x, i) => {
+          const X = bx + tr.ts[i] / 60 * bw, Y = by + bh / 2 - Math.max(-xr, Math.min(xr, x)) / xr * bh / 2;
+          if (i === 0) g2.moveTo(X, Y);
+          else g2.lineTo(X, Y);
+        });
+        g2.stroke();
+        return T0;
+      };
+      plot(o, T.ours);
+      plot(a, T.ortho);
+      if (a.escaped > 0) {
+        const X = bx + a.escaped / 60 * bw;
+        g2.strokeStyle = T.ortho;
+        g2.setLineDash([2, 4]);
+        g2.beginPath();
+        g2.moveTo(X, by);
+        g2.lineTo(X, by + bh);
+        g2.stroke();
+        g2.setLineDash([]);
+        g2.fillStyle = T.ortho;
+        g2.textAlign = "right";
+        g2.fillText("энергия > 0: вылет", X - 6, by + 30);
+        g2.textAlign = "left";
+      }
+      g2.font = "14px Spectral, serif";
+      g2.fillStyle = T.ortho;
+      g2.fillText("— ортогональный мир: излучение разгоняет", bx + 12, by + bh - 28);
+      g2.fillStyle = T.ours;
+      g2.fillText("— наш мир: излучение тормозит", bx + 12, by + bh - 8);
+    }
+    function passport() {
+      const kids = [h("h2", null, "Паспорт")];
+      if (st.sub === "emit") {
+        const e = emission(1, st.M, st.m, st.mu);
+        kids.push(
+          e.possible ? facts([
+            ["энергия излучателя после", fmt(e.E1, 3), "ortho"],
+            ["его скорость", fmt(e.emitterSpeed, 3)],
+            ["его кинетическая энергия K = m − E", fmt(e.emitterK, 3)],
+            ["энергия фотона", fmt(e.E2, 3)],
+            ["угол фотона φ_γ", deg(e.phiGamma)],
+            ["скорость фотона", fmt(ray(e.phiGamma).v, 3)]
+          ]) : h("p", { class: "model" }, "Невозможно: " + reasonText(e.reason, 1)),
+          h(
+            "div",
+            { class: "explain" },
+            h("p", null, "Покоящаяся частица массы M испускает фотон массы μ и остаётся частицей массы m. Её энергия падает — а в этом мире энергия падает с ростом скорости. Излучатель не тормозит отдачей, а разгоняется: создание света порождает энергию движения."),
+            h("p", null, "Цвет фотона здесь не выбирается: его задаёт кинематика (cos φ_γ = E_γ/μ). У нас частица из покоя ничего испустить без потери массы не может.")
+          )
+        );
+      } else if (st.sub === "decay") {
+        const o = decay(1, st.M, st.m1, st.m2), u = decay(-1, st.M, st.m1, st.m2);
+        kids.push(
+          facts([
+            ["m₁ + m₂", fmt(st.m1 + st.m2, 3)],
+            ["M", fmt(st.M, 3)],
+            ["у них", o.possible ? "возможен, v₁ = " + fmt(o.v1, 3) : "невозможен", "ortho"],
+            ["у нас", u.possible ? "возможен, v₁ = " + fmt(u.v1, 3) : "невозможен", "ours"]
+          ]),
+          h(
+            "div",
+            { class: "explain" },
+            h("p", null, "Энергии продуктов в обоих мирах одни и те же: E₁ = (M² + m₁² − m₂²)/2M. Разница — в импульсе: у них p² = m₁² − E₁², у нас p² = E₁² − m₁². Поэтому у них распад требует, чтобы продукты были в сумме тяжелее целого, а у нас — легче."),
+            h("p", null, "Следствие: связанная система в ортогональном мире тяжелее своих частей, дефект массы работает наоборот.")
+          )
+        );
+      } else if (st.sub === "bound") {
+        const t = decayWithPhoton(st.M, st.m1, st.m2, st.mu, st.pg * DEG);
+        kids.push(
+          facts([["M", fmt(st.M, 3)], ["m₁ + m₂", fmt(st.m1 + st.m2, 3)], ["масса остатка после фотона", fmt(t.Mr, 3)], ["распад с фотоном", t.possible ? "возможен" : "невозможен", "ortho"]]),
+          h("div", { class: "explain" }, h("p", null, "Пара тяжелее суммы частей, и на две части сама не распадётся: треугольник не замыкается. Но если она испустит фотон, многоугольник из трёх сторон может замкнуться — свет освобождает связанные части. Так в этом мире вещество, способное светиться, рискует развалиться."))
+        );
+      } else if (st.sub === "scatter") {
+        const sols = scatter(st.mu, st.sm, st.ph * DEG, st.chi * DEG);
+        kids.push(
+          facts([["решений при этом χ", String(sols.length)], ...sols.map((s2, i) => ["φ′ решения " + (i + 1), deg(s2.phi) + " · v = " + fmt(ray(s2.phi).v, 2)]), ...sols.map((s2, i) => ["скорость частицы " + (i + 1), fmt(s2.vm, 3)])]),
+          h(
+            "div",
+            { class: "explain" },
+            h("p", null, "Фотон (масса μ) налетает на покоящуюся частицу вещества (у Игана — luxagen, масса m) и отклоняется на угол χ. Векторы (E, pₓ, p_y) евклидовы, и условие сохранения сводится к A cos φ′ + B sin φ′ = K. Справа — какие отклонения возможны и какого цвета будет рассеянный свет."),
+            h("p", null, "Если фотон тяжелее частицы, у отклонения есть предел — как у тяжёлого шара, налетевшего на лёгкий, — и под малыми углами два решения. Если легче, возможен любой угол, вплоть до отражения назад. В романах Игана наблюдаемый предел отклонения означает, что фотон тяжелее частицы вещества (разбор — у М. Уилдона, 2021).")
+          )
+        );
+      } else {
+        const a = wellTrajectory(1);
+        kids.push(
+          facts([["у них частица вылетела при t", a.escaped > 0 ? fmt(a.escaped, 1) : "нет", "ortho"], ["у нас", "оседает на дно", "ours"]]),
+          h(
+            "div",
+            { class: "explain" },
+            h("p", null, "Классическая частица качается в потенциальной яме и излучает. У нас излучение уносит энергию — колебания затухают. У них испускание света увеличивает кинетическую энергию — размах растёт, и частица вылетает из ямы."),
+            h("p", { class: "model" }, "Модель: «радиационный» член ±γ·ẋ вместо настоящей теории излучения. У Игана твёрдое вещество спасает квантовая механика; классика этого не исправляет.")
+          )
+        );
+      }
+      L.right.replaceChildren(...kids);
+    }
+    return {
+      id: "collide",
+      title: "Удары",
+      hint: "Законы сохранения как многоугольники",
+      el: L.el,
+      activate() {
+        sync();
+        draw();
+        passport();
+      },
+      redraw() {
+        if (!L.el.hidden) {
+          draw();
+          passport();
+        }
+      },
+      getState: () => ({ ...st }),
+      setState(s) {
+        st = merge(DEF7, s);
+        if (!USE[st.sub]) st.sub = "emit";
+      },
+      exportCanvas: () => canvas
+    };
+  }
+
+  // src/ui/modes/riddles.js
+  var r2 = (x) => Math.round(x * 100) / 100;
+  function makeRiddles(seed) {
+    const R = rng(seed);
+    const pick = (a, b2) => r2(a + (b2 - a) * R());
+    const b = band();
+    const vr = ray(b.red).v, vv = ray(b.violet).v;
+    const list = [];
+    {
+      const vt = pick(0.05, 0.4), alpha = vt * (1 / vr - 1 / vv);
+      list.push({
+        id: "trail",
+        q: `Звезда оставила на небе цветовой след длиной ${fmt(alpha / DEG, 2)}°. Красный край полосы идёт со скоростью ${fmt(vr, 3)}, фиолетовый — ${fmt(vv, 3)}. Какова поперечная скорость звезды?`,
+        ans: vt,
+        tol: 0.02,
+        how: `α ≈ v⊥·(1/v_кр − 1/v_фиол), откуда v⊥ = ${fmt(alpha, 4)}/(${fmt(1 / vr, 3)} − ${fmt(1 / vv, 3)}) = ${fmt(vt, 3)}. Расстояние не нужно.`,
+        trail: { alpha, vr, vv }
+      });
+    }
+    {
+      const v1 = pick(0.3, 0.9), v2 = pick(0.3, 0.9), v = addVelocities(1, v1, v2);
+      list.push({
+        id: "add",
+        q: `Корабль А летит от дома со скоростью ${fmt(v1, 2)}. С него вперёд запускают зонд Б со скоростью ${fmt(v2, 2)} относительно А. С какой скоростью Б удаляется от дома? (Если бесконечно — введите 0; если обращён — отрицательное число.)`,
+        ans: v === Infinity ? 0 : v,
+        tol: 0.02,
+        how: `v = (v₁ + v₂)/(1 − v₁v₂) = ${fmt(v1 + v2, 3)}/${fmt(1 - v1 * v2, 3)} = ${fmt(v, 3)}. Углы мировых линий складываются: arctg ${fmt(v1, 2)} + arctg ${fmt(v2, 2)} = ${fmt((Math.atan(v1) + Math.atan(v2)) / DEG, 1)}°.`
+      });
+    }
+    {
+      const v = pick(0.4, 2), T = Math.round(4 + 8 * R()), tau = T * Math.sqrt(1 + v * v);
+      list.push({
+        id: "twins",
+        q: `Близнец улетает со скоростью ${fmt(v, 2)} и тут же возвращается с той же скоростью; дома за это проходит ${T} лет. Сколько лет прошло на борту?`,
+        ans: tau,
+        tol: 0.02,
+        how: `Каждый участок — гипотенуза: на борту T·√(1 + v²) = ${T}·${fmt(Math.sqrt(1 + v * v), 3)} = ${fmt(tau, 2)} г. Путешественник старше домоседа.`
+      });
+    }
+    {
+      const Lr = pick(1, 5), v = pick(0.3, 3), L2 = Lr * Math.sqrt(1 + v * v);
+      list.push({
+        id: "rod",
+        q: `Стержень собственной длины ${fmt(Lr, 2)} летит вдоль себя со скоростью ${fmt(v, 2)}. Какой длины он в нашем отсчёте?`,
+        ans: L2,
+        tol: 0.02,
+        how: `Сечение наклонённой полосы: L/cos θ = L·√(1 + v²) = ${fmt(L2, 3)}. В движении предметы длиннее.`
+      });
+    }
+    {
+      const d = pick(1, 4), t0 = -pick(3, 8), vmin = d / Math.abs(t0);
+      list.push({
+        id: "dark",
+        q: `Ортогональное тело пролетело в наше мгновение t₀ = ${fmt(t0, 2)} на ближайшем расстоянии ${fmt(d, 2)}. Свет со скоростью ниже какой не дойдёт до нас вовсе (тёмный центр полосы)?`,
+        ans: vmin,
+        tol: 0.02,
+        how: `Изображения стоят в x = ±√(v²t₀² − d²); при v < d/|t₀| = ${fmt(vmin, 3)} корня нет. ${vmin > vr ? "Это быстрее красного края: часть видимых цветов пропадёт." : "Это медленнее красного края: видимы все цвета."}`
+      });
+    }
+    {
+      const M = 1, m1 = pick(0.2, 0.8), m2 = pick(0.2, 0.8), ok = decay(1, M, m1, m2).possible;
+      list.push({
+        id: "decay",
+        q: `Покоящаяся частица массы 1 в ортогональном мире хочет распасться на частицы масс ${fmt(m1, 2)} и ${fmt(m2, 2)}. Возможно ли это?`,
+        yesno: true,
+        ans: ok,
+        how: `Векторы энергии-импульса должны составить треугольник со сторонами 1, ${fmt(m1, 2)}, ${fmt(m2, 2)}: нужно m₁ + m₂ ≥ M. ${fmt(m1 + m2, 2)} ${ok ? "≥" : "<"} 1 — ${ok ? "возможно" : "невозможно"}. У нас условие обратное: M ≥ m₁ + m₂ — распад идёт, только если продукты легче целого.`
+      });
+    }
+    {
+      const mu = pick(0.2, 1.4), e = emission(1, 1, 1, mu);
+      list.push({
+        id: "emit",
+        q: `Покоящаяся частица массы 1 испускает фотон массы ${fmt(mu, 2)} и остаётся частицей массы 1. С какой скоростью она отлетит?`,
+        ans: e.emitterSpeed,
+        tol: 0.02,
+        how: `E₁ = (M² + m² − μ²)/2M = 1 − μ²/2 = ${fmt(e.E1, 3)}, p = √(1 − E₁²) = ${fmt(e.p, 3)}, v = p/E = ${fmt(e.emitterSpeed, 3)}. Энергия упала — скорость выросла.`
+      });
+    }
+    return list;
+  }
+  function createRiddles() {
+    const body = h("div", { class: "doc-body" });
+    const el = h("main", { class: "mode doc", id: "mode-riddles" }, body);
+    let seed = 1;
+    function drawTrail(c, tr) {
+      const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+      c.width = Math.round(r.width * dpr) || 600;
+      c.height = Math.round(220 * dpr);
+      const g2 = c.getContext("2d"), T = themeColors();
+      g2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const W = c.width / dpr, H = 220;
+      g2.fillStyle = T.bg;
+      g2.fillRect(0, 0, W, H);
+      const b = band(), len = Math.min(W * 0.7, Math.max(40, tr.alpha / DEG * 60));
+      for (let i = 0; i <= 100; i++) {
+        const u = i / 100, phi = b.red + u * (b.violet - b.red);
+        g2.fillStyle = cssOfNm(nmOfPhi(phi, b));
+        g2.fillRect(W / 2 - len / 2 + u * len, H / 2 - 3, len / 100 + 1, 6);
+      }
+      g2.fillStyle = T.dim;
+      g2.font = "13px Spectral, serif";
+      g2.fillText("красный край", W / 2 - len / 2 - 20, H / 2 + 24);
+      g2.fillText("фиолетовый край", W / 2 + len / 2 - 70, H / 2 - 14);
+      g2.fillText("(масштаб условный)", 10, H - 10);
+    }
+    function render() {
+      const list = makeRiddles(seed);
+      body.replaceChildren(
+        h("h2", null, "Загадки"),
+        h("p", null, "Числа подставляются случайно; ответ проверяется тем же расчётом, что и в приборах (допуск 2 %). Единицы: скорость синего света — 1."),
+        h("div", { class: "row" }, h("button", { class: "btn", onclick: () => {
+          seed = seed * 48271 % 2147483647;
+          render();
+        } }, "⟳ новые числа")),
+        ...list.map((r, i) => {
+          const verdict = h("div", { class: "verdict" });
+          const how = h("p", { class: "explain", hidden: true }, r.how);
+          let ctl;
+          const judge = (ok) => {
+            verdict.className = "verdict " + (ok ? "ok" : "bad");
+            verdict.textContent = ok ? "Верно." : "Неверно — попробуйте ещё или посмотрите решение.";
+          };
+          if (r.yesno) ctl = h("div", { class: "row" }, h("button", { class: "btn", onclick: () => judge(r.ans === true) }, "возможно"), h("button", { class: "btn", onclick: () => judge(r.ans === false) }, "невозможно"));
+          else {
+            const inp = h("input", { type: "text", inputmode: "decimal", placeholder: "ответ" });
+            const go2 = () => {
+              const v = parseFloat(inp.value.replace(",", ".").replace("−", "-"));
+              if (!isFinite(v)) {
+                verdict.textContent = "Нужно число.";
+                return;
+              }
+              judge(Math.abs(v - r.ans) <= r.tol * Math.max(1, Math.abs(r.ans)));
+            };
+            inp.addEventListener("keydown", (e) => {
+              if (e.key === "Enter") go2();
+            });
+            ctl = h("div", { class: "row" }, inp, h("button", { class: "btn", onclick: go2 }, "проверить"));
+          }
+          const card = h("div", { class: "riddle" }, h("div", { class: "q" }, h("b", null, i + 1 + ". "), r.q));
+          if (r.trail) {
+            const c = h("canvas");
+            card.append(c);
+            requestAnimationFrame(() => drawTrail(c, r.trail));
+          }
+          card.append(ctl, verdict, h("button", { class: "btn small", onclick: () => {
+            how.hidden = !how.hidden;
+          } }, "решение"), how);
+          return card;
+        })
+      );
+    }
+    return {
+      id: "riddles",
+      title: "Загадки",
+      hint: "Посчитать самому",
+      el,
+      activate() {
+        render();
+      },
+      redraw() {
+        if (!el.hidden) render();
+      },
+      getState: () => ({ s: seed }),
+      setState(s) {
+        if (s && typeof s.s === "number" && s.s > 0) seed = s.s;
+      }
+    };
+  }
+
+  // src/ui/main.js
+  var ctx = { onState: () => scheduleHash(), go: (id, st) => go(id, st) };
+  var MODES = [createAbout, createSign, createLines, createPath, createLight, createWave, createSky, createCollide, createRiddles].map((f) => f(ctx));
+  var byId = Object.fromEntries(MODES.map((m) => [m.id, m]));
+  var current = null;
+  var tabs = document.getElementById("tabs");
+  for (const m of MODES) tabs.append(h("button", { role: "tab", "data-mode": m.id, "aria-selected": "false", title: m.hint || "", onclick: () => go(m.id) }, m.title));
+  var host = document.getElementById("modes");
+  for (const m of MODES) {
+    m.el.hidden = true;
+    host.append(m.el);
+  }
+  function go(id, st) {
+    const m = byId[id] || byId.about;
+    if (current && current !== m) {
+      current.deactivate && current.deactivate();
+      current.el.hidden = true;
+    }
+    current = m;
+    m.el.hidden = false;
+    for (const b of tabs.children) b.setAttribute("aria-selected", String(b.dataset.mode === m.id));
+    if (st && m.setState) m.setState(st);
+    m.activate && m.activate();
+    scheduleHash();
+  }
+  var hashTimer = 0;
+  var writing = false;
+  function scheduleHash() {
+    clearTimeout(hashTimer);
+    hashTimer = setTimeout(() => {
+      if (!current) return;
+      const hs = encodeState(current.id, current.getState ? current.getState() : {});
+      if (location.hash !== hs) {
+        writing = true;
+        history.replaceState(null, "", hs);
+        writing = false;
+      }
+    }, 250);
+  }
+  window.addEventListener("hashchange", () => {
+    if (writing) return;
+    const d = decodeState(location.hash);
+    go(d.mode || "about", d.st);
+  });
+  function setTheme(t) {
+    document.body.classList.toggle("theme-night", t === "night");
+    document.body.classList.toggle("theme-draft", t === "draft");
+    try {
+      localStorage.setItem("mo-theme", t);
+    } catch (e) {
+    }
+    document.getElementById("themeBtn").textContent = t === "night" ? "☾" : "☀";
+    for (const m of MODES) m.redraw && m.redraw();
+  }
+  document.getElementById("themeBtn").addEventListener("click", () => setTheme(document.body.classList.contains("theme-night") ? "draft" : "night"));
+  document.getElementById("linkBtn").addEventListener("click", async () => {
+    const url = location.href.split("#")[0] + encodeState(current.id, current.getState ? current.getState() : {});
+    try {
+      await navigator.clipboard.writeText(url);
+      toast("Ссылка на опыт скопирована");
+    } catch (e) {
+      prompt("Ссылка на опыт:", url);
+    }
+  });
+  document.getElementById("pngBtn").addEventListener("click", () => {
+    const c = current && current.exportCanvas && current.exportCanvas();
+    if (!c) {
+      toast("В этом режиме нечего снимать");
+      return;
+    }
+    const a = document.createElement("a");
+    a.download = "mundus-orthogonalis-" + current.id + ".png";
+    a.href = c.toDataURL("image/png");
+    a.click();
+  });
+  var help = document.getElementById("help");
+  document.getElementById("helpBtn").addEventListener("click", () => help.hidden = false);
+  help.addEventListener("click", (e) => {
+    if (e.target === help || e.target.hasAttribute("data-close")) help.hidden = true;
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") help.hidden = true;
+  });
+  window.addEventListener("resize", () => current && current.redraw && current.redraw());
+  var theme = "night";
+  try {
+    theme = localStorage.getItem("mo-theme") || "night";
+  } catch (e) {
+  }
+  setTheme(theme);
+  var d0 = decodeState(location.hash);
+  go(d0.mode || "about", d0.st);
+})();
+
+</script>
+</body>
+</html>
