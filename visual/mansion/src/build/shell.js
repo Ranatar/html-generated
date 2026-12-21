@@ -5,7 +5,7 @@ const { halfX: HX, halfZ: HZ, wall: W, storey: S, ground: G, cornice: C, eaves: 
 
 /** Отделка комнат: пол и стены. Комнаты фазы Б меняют её в своих модулях по мере готовности. */
 const FINISH = {
-  foyer: ['marbleTile', 'wallHall'], gallery: ['marbleTile', 'wallHall'], living: ['parquet', 'wallLiving'], dining: ['parquet', 'plaster'], kitchen: ['tile', 'plaster'], library: ['parquet', 'plaster'],
+  foyer: ['marbleTile', 'wallHall'], gallery: ['marbleTile', 'wallHall'], living: ['parquet', 'wallLiving'], dining: ['parquet', 'wallDining'], kitchen: ['floorKitchen', 'wallKitchen'], library: ['parquet', 'plaster'],
   landing: ['boards', 'wallHall'], bedroom: ['boards', 'plaster'], bath: ['tile', 'plaster'], dressing: ['boards', 'plaster'], study: ['boards', 'plaster'],
 };
 
