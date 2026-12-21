@@ -35,5 +35,5 @@ export function mountPalace({ box, loci, viewById, goTo, engine, rig, store, vie
     } else box.append(el('p', {}, c.state === 'right' ? 'Верно: ' : 'Здесь было: ', el('b', { textContent: c.text })), acts(btn('Дальше', () => { if (P.step(1)) visit(); }, 'primary')), list());
   }
   const saved = Palace.texts(store.get('palace')); if (saved.length) place(saved); else render();
-  return { P, pick, place: t => place(parseList(t)), visit, render, draw };
+  return { P, pick, fill: t => { const l = parseList(t); if (l.length) { place(l); visit(); } }, place: t => place(parseList(t)), visit, render, draw };
 }

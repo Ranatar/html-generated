@@ -13,6 +13,8 @@
 <div id="veil" aria-hidden="true"></div>
 <div id="marks"></div>
 <div id="acts"></div>
+<div id="scope" hidden aria-hidden="true"></div>
+<div id="desk" hidden><div class="keys-top"><span id="d-text" role="status"></span><div id="d-acts"></div></div><div id="d-body"></div></div>
 <div id="keys" hidden><div class="keys-top"><button id="k-down" aria-label="Октавой ниже">◂ ниже</button><span id="k-name"></span><button id="k-up" aria-label="Октавой выше">выше ▸</button><button id="k-close" class="primary">Встать</button></div><div id="k-board" role="group" aria-label="Клавиатура рояля"></div><p class="fine">Играйте здесь, прямо по клавишам в кадре или с компьютерной клавиатуры: нижний ряд <kbd>Z</kbd>…<kbd>M</kbd>, верхний <kbd>Q</kbd>…<kbd>P</kbd>, диезы рядом выше.</p></div>
 
 <header id="head">
@@ -41,6 +43,7 @@
 
 <section id="rooms" class="sheet" role="dialog" aria-label="Выбор места" hidden><div class="sheet-head"><h2>Куда пойти</h2><button class="close" aria-label="Закрыть">×</button></div><div class="body"></div></section>
 <section id="palace" class="sheet side" role="dialog" aria-label="Дворец памяти" hidden><div class="sheet-head"><h2>Дворец памяти</h2><button class="close" aria-label="Закрыть">×</button></div><div class="body"></div></section>
+<section id="book" class="sheet side" role="dialog" aria-label="Книга на пюпитре" hidden><div class="sheet-head"><h2>Книга на пюпитре</h2><button class="close" aria-label="Закрыть">×</button></div><div class="body"></div></section>
 <section id="light" class="sheet side" role="dialog" aria-label="Время суток" hidden><div class="sheet-head"><h2>Время суток</h2><button class="close" aria-label="Закрыть">×</button></div><div class="body">
   <label for="hour"><b id="hour-text"></b> <span id="hour-sun" class="fine"></span></label><input id="hour" type="range" min="6" max="22" step="0.1">
   <div class="acts"><button data-hour="8.5">Утро</button><button data-hour="12">Полдень</button><button data-hour="15.2">После полудня</button><button data-hour="17.7">Закат</button><button data-hour="20.5">Вечер</button></div>
@@ -49,8 +52,8 @@
 <section id="help" class="sheet side" role="dialog" aria-label="Справка" hidden><div class="sheet-head"><h2>Управление</h2><button class="close" aria-label="Закрыть">×</button></div><div class="body">
   <dl>
     <dt>Мышь и палец</dt><dd>Потянуть — оглядеться или облететь. Колесо или щипок — ближе и дальше. Правая кнопка или два пальца — сдвиг в обзоре.</dd>
-    <dt>Ходить</dt><dd>Клавиши <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, с <kbd>Shift</kbd> быстрее. Или нажмите на пол, куда идти. Метки у дверей и лестницы ведут в соседнее место.</dd>
-    <dt>Трогать</dt><dd>Подойдите ближе: появится кнопка действия, на клавиатуре это <kbd>E</kbd>. Открываются двери и краны, играет рояль, крутятся глобус и небесная сфера, гаснет и разгорается камин.</dd>
+    <dt>Ходить</dt><dd>Клавиши <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, с <kbd>Shift</kbd> быстрее. Или нажмите на пол или ступени, куда идти. Метки у дверей и лестницы ведут в соседнее место.</dd>
+    <dt>Трогать</dt><dd>Подойдите ближе: появится кнопка действия, на клавиатуре это <kbd>E</kbd>. Открываются двери, окна и краны, на стулья и диваны садятся, рояль и граммофон играют, в шахматы можно сыграть, на машинке напечатать лист, в телескоп посмотреть на Луну.</dd>
     <dt>Клавиши</dt><dd><kbd>←↑↓→</kbd> взгляд, <kbd>N</kbd> <kbd>P</kbd> вперёд и назад по маршруту, <kbd>1</kbd>–<kbd>8</kbd> главные виды, <kbd>O</kbd> обзор, <kbd>M</kbd> план, <kbd>V</kbd> прогулка, <kbd>L</kbd> день или вечер, <kbd>[</kbd> <kbd>]</kbd> час назад и вперёд, <kbd>K</kbd> комнаты, <kbd>J</kbd> дворец, <kbd>+</kbd> <kbd>−</kbd> масштаб, <kbd>R</kbd> ракурс, <kbd>Esc</kbd> остановиться или закрыть.</dd>
   </dl>
   <p><button id="b-quality"></button></p>

@@ -1,5 +1,6 @@
 // Процедурные текстуры: ни одного стороннего файла. Каждая функция рисует цвет (sRGB, 0…1) и высоту h в точке (u, v) ∈ [0, 1)².
 // Шум периодический — плитка бесшовная.
+import { ruins, harbour, millefleurs } from './textures/canvases.js';
 import { seeded } from '../build/mesher.js';
 import dining, { SIZE as S1 } from './textures/dining-kitchen.js';
 import bedroom, { SIZE as S2 } from './textures/bedroom-bath.js';
@@ -71,6 +72,7 @@ const SIZE = { ...S1, ...S2, ...S3, parquet: 1024, checker: 1024, rug: 1024, roo
 /** Возвращает { color, height, S, W } — массивы RGBA; для рисованных — canvas. */
 export function paint(name, color, scale = 1) {
   if (name === 'painting' || name === 'paintingB') { const c = document.createElement('canvas'); c.width = 768; c.height = 540; landscape(c.getContext('2d'), 768, 540, name === 'paintingB'); return { canvas: c }; }
+  const art = { paintingC: ruins, paintingD: harbour, paintingTapA: c => millefleurs(c, false), paintingTapB: c => millefleurs(c, true) }[name]; if (art) return { canvas: art(document.createElement('canvas')) };
   if (name === 'leaf') { const c = document.createElement('canvas'); c.width = c.height = 128; leafCard(c.getContext('2d'), 128); return { canvas: c, cut: true }; }
   const f = T[name], S = Math.max(64, (SIZE[name] || 384) * scale | 0), rgb = [16, 8, 0].map(s => ((color >> s) & 255) / 255), out = new Uint8Array(S * S * 4), h = new Uint8Array(S * S * 4);
   for (let j = 0, k = 0; j < S; j++) for (let i = 0; i < S; i++, k += 4) { const p = f(i / S, j / S, rgb); out[k] = p[0] * 255; out[k + 1] = p[1] * 255; out[k + 2] = p[2] * 255; out[k + 3] = 255; h[k] = h[k + 1] = h[k + 2] = clamp(p[3]) * 255; h[k + 3] = 255; }

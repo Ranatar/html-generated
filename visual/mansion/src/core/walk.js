@@ -1,5 +1,5 @@
 // Ход посетителя: капсула по сетке 0,2 м, поиск A*, спрямление и скругление углов.
-import { DIM } from './house.js';
+import { DIM, SPIRAL, spiralAt } from './house.js';
 import { planDistance, supports } from './solids.js';
 const STEP = 0.2, RISE = 0.3;
 
@@ -47,6 +47,26 @@ export class Walker {
     let r = out; for (let pass = 0; pass < 3; pass++) { const s = [r[0]]; for (let i = 0; i + 1 < r.length; i++) { const A = r[i], B = r[i + 1], L = Math.hypot(B[0] - A[0], B[2] - A[2]), k = Math.min(0.25, 0.45 / Math.max(L, 0.01)), m = t => { const x = A[0] + (B[0] - A[0]) * t, z = A[2] + (B[2] - A[2]) * t, y = A[1] + (B[1] - A[1]) * t; return [x, this.floor(x, z, y, 0.9) ?? y, z]; }; if (i > 0) s.push(m(k)); if (i + 2 < r.length) s.push(m(1 - k)); } s.push(r[r.length - 1]); r = s; }
     return r;
   }
+}
+/** Шаг свободной ходьбы: сдвиг (dx, dz) из точки pos (глаз) со стопой на высоте foot. Скользит вдоль препятствий. → { x, z, foot } или null. */
+export function stroll(walker, x0, z0, foot, dx, dz) {
+  const near = walker.floor(x0, z0, foot, 0.6) ?? foot, stuck = walker.blocker(x0, near, z0), L = Math.hypot(dx, dz); if (L < 1e-5) return null;
+  for (const a of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.35, -1.35]) { const c = Math.cos(a), s = Math.sin(a), x = x0 + (dx * c - dz * s) * c, z = z0 + (dz * c + dx * s) * c, h = walker.floor(x, z, near, 0.3); if (h === null || (!stuck && walker.blocker(x, h, z))) continue; return { x, z, foot: h }; }
+  return null;
+}
+/** Ход по винтовой лестнице: шаг вперёд или назад вдоль марша, взгляд поворачивается вместе с ним. → { x, z, foot, turn } или null, если лестницы под ногами нет. */
+export function spiralStep(x, z, foot, dx, dz) {
+  const p = spiralAt(x, z), s = SPIRAL; if (p.u < 1 || p.u > s.turn - 1 || p.r < s.walk[0] - 0.05 || p.r > s.walk[1] + 0.05 || Math.abs(foot - s.y0 - (s.y1 - s.y0) * p.u / s.turn) > 0.35) return null;
+  const a = (s.from - p.u) * Math.PI / 180, tx = Math.sin(a), tz = -Math.cos(a), along = dx * tx + dz * tz, r = p.r + (0.74 - p.r) * 0.06, u = p.u + along / r * 180 / Math.PI, b = (s.from - u) * Math.PI / 180;
+  return { x: s.x + Math.cos(b) * r, z: s.z + Math.sin(b) * r, foot: s.y0 + (s.y1 - s.y0) * Math.min(1, Math.max(0, u / s.turn)), turn: (u - p.u) * Math.PI / 180 };
+}
+/** Расстояние по лучу до тела (или null). pad — запас толщины. */
+export function rayBox(b, o, d, pad = 0.03) { const lo = [-b.hx - pad, b.y0, -b.hz - pad], hi = [b.hx + pad, b.y1, b.hz + pad], x = o[0] - b.x, z = o[2] - b.z, O = [b.c * x - b.s * z, o[1], b.s * x + b.c * z], D = [b.c * d[0] - b.s * d[2], d[1], b.s * d[0] + b.c * d[2]]; let a = 0, e = 1e9; for (let k = 0; k < 3; k++) { if (Math.abs(D[k]) < 1e-9) { if (O[k] < lo[k] || O[k] > hi[k]) return null; continue; } const u = (lo[k] - O[k]) / D[k], v = (hi[k] - O[k]) / D[k]; a = Math.max(a, Math.min(u, v)); e = Math.min(e, Math.max(u, v)); } return a <= e ? a : null; }
+/** Куда указывает луч: первая поверхность под ногами — пол, ступень, площадка, земля. */
+export function groundHit(o, d, far = 18) {
+  if (d[1] > -0.02) return null; let y0 = o[1];
+  for (let t = 0.2; t < far; t += 0.05) { const x = o[0] + d[0] * t, y = o[1] + d[1] * t, z = o[2] + d[2] * t; for (const h of supports(x, z)) if (y0 + 0.08 > h && y <= h) return { at: [x, h, z], t }; y0 = y; }
+  return null;
 }
 /** Точки пути с шагом ds и высотой по опоре; возвращает ещё и длину. */
 export function sampleTrack(walker, pts, ds = 0.1) {

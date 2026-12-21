@@ -15,9 +15,11 @@ import gallery from './gallery.js';
 import terrace from './terrace.js';
 import garden from './garden.js';
 import side from './side.js';
+import attic from './attic.js';
+import { balconyFront, balconyGarden } from './balconies.js';
 
 
-export const ROOMS = [court, portico, foyer, living, library, landing, study, bedroom, dressing, bath, dining, kitchen, gallery, terrace, garden, side];
+export const ROOMS = [court, portico, foyer, living, library, landing, balconyFront, study, attic, bedroom, dressing, balconyGarden, bath, dining, kitchen, gallery, terrace, garden, side];
 export const roomByZone = Object.fromEntries(ROOMS.map(r => [r.zone, r]));
 export const VIEWS = ROOMS.flatMap(r => r.views.map(v => ({ ...v, zone: r.zone })));
 export const viewById = Object.fromEntries(VIEWS.map(v => [v.id, v]));
@@ -25,4 +27,4 @@ export const LOCI = ROOMS.flatMap(r => r.loci.map(l => ({ ...l, zone: r.zone }))
 export const LAMPS = ROOMS.flatMap(r => r.lamps);
 export const ITEMS = ROOMS.flatMap(r => r.items.map(i => ({ ...i, zone: r.zone })));
 /** Порядок пешего маршрута: двор → парадные комнаты → второй этаж → столовая и кухня → сад → вокруг дома снова ко двору. */
-export const ROUTE = ['court', 'court-axis', 'portico', 'foyer', 'foyer-west', 'living', 'living-hearth', 'living-window', 'library', 'library-window', 'foyer-stairfoot', 'landing-front', 'study', 'study-window', 'bedroom', 'dressing', 'landing-garden', 'bath', 'landing', 'foyer-east', 'dining', 'kitchen', 'gallery', 'terrace', 'garden-pool', 'garden', 'garden-gazebo', 'side'];
+export const ROUTE = ['court', 'court-axis', 'portico', 'foyer', 'foyer-west', 'living', 'living-hearth', 'living-window', 'library', 'library-window', 'foyer-stairfoot', 'landing-front', 'balcony-front', 'study', 'study-window', 'attic', 'attic-west', 'attic-window', 'study-chess', 'bedroom', 'dressing', 'landing-garden', 'balcony-garden', 'bath', 'landing', 'foyer-east', 'dining', 'kitchen', 'gallery', 'terrace', 'garden-pool', 'garden', 'garden-gazebo', 'side'];

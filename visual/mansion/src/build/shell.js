@@ -1,5 +1,5 @@
 // Оболочка: стены с проёмами, полы, потолки, перекрытия, окна, двери, фасады, кровля, портик, лестница.
-import { DIM, FLOORS, ZONES, zoneById, VOID, STAIR, STEPS, PLATFORMS, COLUMNS, CHIMNEY, OPENINGS, wallById } from '../core/house.js';
+import { DIM, FLOORS, ZONES, zoneById, VOID, STAIR, STEPS, PLATFORMS, COLUMNS, CHIMNEY, OPENINGS, wallById, indoor, SPIRAL, spiralAt, ATTIC } from '../core/house.js';
 import { part } from './parts-moving.js';
 import { baluster, balustrade, handrail, newel, stoneBalustrade, leaf, casing, panelFrame } from './parts.js';
 const { halfX: HX, halfZ: HZ, wall: W, storey: S, ground: G, cornice: C, eaves: E, overhang: OV, ridge: R } = DIM;
@@ -40,7 +40,7 @@ const PROFILE = {
 
 function rooms(M) {
   for (const z of ZONES) {
-    if (z.floor === null) continue;
+    if (!indoor(z.id) || z.floor === 2) continue;
     const F = FLOORS[z.floor], [x0, z0, x1, z1] = z.rect, [floorMat, wallMat] = FINISH[z.id], upper = z.floor === 1;
     const inVoid = (x, zz) => x > VOID.x0 && x < VOID.x1 && zz > VOID.z0 && zz < VOID.z1;
     const vx = [VOID.x0 - x0, VOID.x1 - x0], vz = [VOID.z0 - z0, VOID.z1 - z0], hasVoid = z.id === 'landing' || z.id === 'foyer';
@@ -48,7 +48,9 @@ function rooms(M) {
       // пол: сетка от угла комнаты, UV — от середины, чтобы рисунок лёг симметрично
       const us = M.cuts(0, x1 - x0, hasVoid ? vx : []), vs = M.cuts(0, z1 - z0, hasVoid ? vz : []), mx = (x1 - x0) / 2, mz = (z1 - z0) / 2;
       M.mat(floorMat).grid([x0, F.y, z1], [1, 0, 0], [0, 0, -1], us, M.cuts(0, z1 - z0, hasVoid ? vz.map(q => z1 - z0 - q) : []), z.id === 'landing' ? (u, v) => inVoid(x0 + u, z1 - v) : null, [-mx, -mz]);
-      M.mat('ceiling').grid([x0, F.ceiling, z0], [1, 0, 0], [0, 0, 1], us, vs, z.id === 'foyer' ? (u, v) => inVoid(x0 + u, z0 + v) : null);
+      const P = SPIRAL, st = z.id === 'study', H = P.hole;
+      M.mat('ceiling').grid([x0, F.ceiling, z0], [1, 0, 0], [0, 0, 1], st ? M.cuts(0, x1 - x0, [P.x - H - x0, P.x + H - x0]) : us, st ? M.cuts(0, z1 - z0, [P.z - H - z0, P.z + H - z0]) : vs, z.id === 'foyer' ? (u, v) => inVoid(x0 + u, z0 + v) : st ? (u, v) => Math.abs(x0 + u - P.x) < H && Math.abs(z0 + v - P.z) < H : null);
+      if (st) { const a = [P.x - H, P.z - H, P.x + H, P.z + H], y0 = F.ceiling, y1 = 2 * S; M.mat('trim'); M.quad([a[0], y0, a[1]], [a[2], y0, a[1]], [a[2], y1, a[1]], [a[0], y1, a[1]]); M.quad([a[2], y0, a[3]], [a[0], y0, a[3]], [a[0], y1, a[3]], [a[2], y1, a[3]]); M.quad([a[0], y0, a[3]], [a[0], y0, a[1]], [a[0], y1, a[1]], [a[0], y1, a[3]]); M.quad([a[2], y0, a[1]], [a[2], y0, a[3]], [a[2], y1, a[3]], [a[2], y1, a[1]]); M.molding([[0, 0], [0.04, 0], [0.04, 0.05], [0, 0.07]].slice(1), [[a[0], a[1]], [a[2], a[1]], [a[2], a[3]], [a[0], a[3]]], y0 - 0.02, true); }
       for (const s of roomSides(z)) {
         const a = sideLocal(s, s.from), b = sideLocal(s, s.to), from = Math.min(a, b), to = Math.max(a, b);
         const holes = s.openings.map(o => ({ o, x: sideLocal(s, o.at), w: o.w, y0: o.sill, y1: o.sill + o.h }));
@@ -80,7 +82,7 @@ function rooms(M) {
 /** Откосы, рамы, полотна. Локальная система проёма: x — вдоль стены, z — нормаль к стороне zone. */
 function openings(M) {
   for (const o of OPENINGS) {
-    const w = wallById[o.wall], y = FLOORS[w.floor].y, inner = o.type === 'window' ? o.sides[0] : (w.outer ? o.sides.find(q => zoneById[q].floor !== null) : (o.into || o.sides[0]));
+    const w = wallById[o.wall], y = FLOORS[w.floor].y, inner = o.type === 'window' ? o.sides[0] : (w.outer ? o.sides.find(indoor) : (o.into || o.sides[0]));
     const [x0, z0, x1, z1] = zoneById[inner].rect, mid = w.axis === 'x' ? (z0 + z1) / 2 : (x0 + x1) / 2, sgn = Math.sign(mid - w.at);
     const ry = w.axis === 'x' ? (sgn > 0 ? 0 : Math.PI) : (sgn > 0 ? Math.PI / 2 : -Math.PI / 2), t = w.t / 2, a = o.w / 2, h0 = o.sill, h1 = o.sill + o.h;
     const pos = w.axis === 'x' ? [o.at, y, w.at] : [w.at, y, o.at];
@@ -88,7 +90,7 @@ function openings(M) {
       M.mat('trim');
       M.quad([-a, h0, t], [-a, h0, -t], [-a, h1, -t], [-a, h1, t]); M.quad([a, h0, -t], [a, h0, t], [a, h1, t], [a, h1, -t]); M.quad([-a, h1, t], [-a, h1, -t], [a, h1, -t], [a, h1, t]);
       M.mat(o.type === 'window' ? 'trim' : 'marble'); M.quad([-a, h0, t], [a, h0, t], [a, h0, -t], [-a, h0, -t]);
-      if (o.type === 'window') sash(M, o.w, h0, h1, -t + 0.13);
+      if (o.type === 'window') sashWindow(M, o, inner, h0, h1, -t + 0.13);
       else if (o.type === 'arch') { /* гладкий проём: наличник уже есть с обеих сторон */ }
       else {
         const lw = o.w / o.leaves, lh = o.leafH || o.h, glazed = o.type === 'french';
@@ -123,6 +125,13 @@ function sash(M, w, y0, y1, z, fan = false) {
   M.mat('glass').box(w - 2 * f, h - 2 * f, 0.006, 0, y0 + f, z, 'kf', 4);
 }
 
+/** Подъёмное окно: верхняя створка стоит, нижняя — подвижная деталь и уходит вверх. */
+function sashWindow(M, o, zone, y0, y1, z) {
+  const f = 0.055, w = o.w, m = (y0 + y1) / 2, iw = w - 2 * f, half = (a, b, d) => { M.mat('trim'); M.box(iw, 0.045, 0.04, 0, a, d); M.box(iw, 0.045, 0.04, 0, b - 0.045, d); for (const s of [-1, 1]) M.box(0.04, b - a - 0.09, 0.04, s * (iw / 2 - 0.02), a + 0.045, d, 'lrkf'); M.box(0.028, b - a - 0.09, 0.03, 0, a + 0.045, d, 'lrkf'); M.box(iw - 0.08, 0.026, 0.03, 0, (a + b) / 2 - 0.013, d); M.mat('glass').box(iw - 0.08, b - a - 0.09, 0.006, 0, a + 0.045, d, 'kf', 4); };
+  M.mat('trim'); for (const s of [-1, 1]) M.box(f, y1 - y0, 0.11, s * (w / 2 - f / 2), y0, z); M.box(iw, f, 0.11, 0, y1 - f, z); M.box(iw, 0.03, 0.11, 0, y0, z);
+  half(m - 0.022, y1 - f, z - 0.024); part(M, { id: 'sash:' + o.id, zone, kind: 'slide', open: m - y0 - 0.12 }, () => { half(y0 + 0.03, m + 0.022, z + 0.024); M.mat('gold').box(0.09, 0.012, 0.03, 0, y0 + 0.05, z + 0.055); });
+}
+
 function facades(M) {
   M.in('facade', 'shell', () => {
     const face = (id, ry, half, off) => M.at(...(ry === 0 ? [0, 0, off] : ry === Math.PI ? [0, 0, -off] : ry > 0 ? [off, 0, 0] : [-off, 0, 0]), ry, () => {
@@ -154,7 +163,9 @@ export const roofY = (x, z) => { const k = (R - E) / (HZ + OV), dx = HX + OV - M
 function roof(M) {
   M.in('roof', 'roof', () => {
     const X = HX + OV, Z = HZ + OV, rx = X - Z, k = (R - E) / Z, st = 0.9;
-    M.mat('roof'); M.quad([-X, E, Z], [X, E, Z], [rx, R, 0], [-rx, R, 0], st); M.quad([X, E, -Z], [-X, E, -Z], [-rx, R, 0], [rx, R, 0], st);
+    // передний скат — с вырезами под слуховыми окнами: сквозь них на чердак идёт свет
+    const slope = (l0, r0, z0, l1, r1, z1) => { const b = M.batch(), nu = Math.max(1, Math.ceil(Math.max(r0 - l0, r1 - l1) / st)), nv = Math.max(1, Math.ceil((z0 - z1) * 1.07 / st)), n = [0, 1 / Math.hypot(1, k), k / Math.hypot(1, k)], id = b.pos.length / 3; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const t = j / nv, s = i / nu, z = z0 + (z1 - z0) * t, x = (l0 + (l1 - l0) * t) * (1 - s) + (r0 + (r1 - r0) * t) * s; M.v(b, [x, E + k * (Z - z), z], n, x + X, (Z - z) * Math.hypot(1, k)); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const q = id + j * (nu + 1) + i; b.idx.push(q, q + 1, q + nu + 2, q, q + nu + 2, q + nu + 1); } };
+    M.mat('roof'); { const h = z => rx + z, za = 7.45, zb = 5.3, d = 0.62; slope(-X, X, Z, -h(za), h(za), za); slope(-h(zb), h(zb), zb, -rx, rx, 0); slope(-h(za), -5.9 - d, za, -h(zb), -5.9 - d, zb); slope(-5.9 + d, 5.9 - d, za, -5.9 + d, 5.9 - d, zb); slope(5.9 + d, h(za), za, 5.9 + d, h(zb), zb); } M.quad([X, E, -Z], [-X, E, -Z], [-rx, R, 0], [rx, R, 0], st);
     M.quad([X, E, Z], [X, E, -Z], [rx, R, 0], [rx, R, 0.0001], st); M.quad([-X, E, -Z], [-X, E, Z], [-rx, R, 0.0001], [-rx, R, 0], st);
     M.tube([[-rx, R + 0.03, 0], [0, R + 0.03, 0], [rx, R + 0.03, 0]], 0.11, 8);
     for (const a of [-1, 1]) for (const b of [-1, 1]) M.tube([[a * X, E + 0.03, b * Z], [a * (X + rx) / 2, (E + R) / 2 + 0.03, b * Z / 2], [a * rx, R + 0.03, 0]], 0.1, 8);
@@ -165,9 +176,9 @@ function roof(M) {
     for (const s of [-1, 1]) M.at(s * 5.9, 0, 7.5, 0, () => {
       const w = 0.72, y0 = roofY(0, 7.5) - 0.15, y1 = 9.42, ap = 9.82, zb = y => 9.925 - (y - E) / k - 7.5;
       M.mat('stucco'); for (const q of [-1, 1]) { const A = [q * w, y0, 0], B = [q * w, y1, 0], D = [q * w, y1, zb(y1) - 0.1], F = [q * w, y0, Math.min(-0.02, zb(y0) - 0.1)]; q > 0 ? M.quad(A, F, D, B) : M.quad(F, A, B, D); }
-      M.mat('limestone').box(2 * w, 0.32, 0.06, 0, y0, -0.03, 'f'); M.box(0.24, 0.92, 0.08, -w + 0.12, y0 + 0.32, -0.02); M.box(0.24, 0.92, 0.08, w - 0.12, y0 + 0.32, -0.02); M.box(2 * w, y1 - y0 - 1.24, 0.08, 0, y0 + 1.24, -0.02);
+      M.mat('limestone').box(2 * w, 0.32, 0.06, 0, y0, -0.03, 'f'); M.box(0.24, 0.72, 0.08, -w + 0.12, y0 + 0.32, -0.02); M.box(0.24, 0.72, 0.08, w - 0.12, y0 + 0.32, -0.02); M.box(2 * w, y1 - y0 - 1.04, 0.08, 0, y0 + 1.04, -0.02);
       M.tri([-w - 0.06, y1, 0.02], [w + 0.06, y1, 0.02], [0, ap, 0.02]); M.box(2 * w + 0.36, 0.06, 0.2, 0, y1 - 0.05, 0.03);
-      M.at(0, 0, -0.03, 0, () => sash(M, 2 * w - 0.48, y0 + 0.32, y0 + 1.24, 0, true)); M.mat('soot').quad([-w + 0.24, y0 + 0.32, -0.1], [w - 0.24, y0 + 0.32, -0.1], [w - 0.24, y0 + 1.24, -0.1], [-w + 0.24, y0 + 1.24, -0.1]);
+      M.at(0, 0, -0.03, 0, () => sash(M, 2 * w - 0.48, y0 + 0.32, y0 + 1.04, 0, true));
       M.mat('roof'); const e = w + 0.2, ye = y1 - 0.06; M.quad([e, ye, 0.18], [e, ye, zb(ye) - 0.15], [0, ap + 0.05, zb(ap) - 0.15], [0, ap + 0.05, 0.18]); M.quad([-e, ye, zb(ye) - 0.15], [-e, ye, 0.18], [0, ap + 0.05, 0.18], [0, ap + 0.05, zb(ap) - 0.15]);
       M.mat('limestone'); M.quad([-e, ye - 0.08, 0.18], [0, ap - 0.04, 0.18], [0, ap + 0.05, 0.18], [-e, ye, 0.18]); M.quad([0, ap - 0.04, 0.18], [e, ye - 0.08, 0.18], [e, ye, 0.18], [0, ap + 0.05, 0.18]);
     });
@@ -252,6 +263,64 @@ function stair(M) {
 }
 function runnerQuad(M, b, [y0, z0], [y1, z1]) { M.quad([-b, y0, z0], [b, y0, z0], [b, y1, z1], [-b, y1, z1]); }
 
+/** Винтовая лестница: столб, клиновидные ступени, решётка и поручень по спирали. */
+function spiral(M) {
+  const s = SPIRAL, rise = (s.y1 - s.y0) / s.risers, A = u => (s.from - u) * Math.PI / 180, P = (r, u, y) => [s.x + Math.cos(A(u)) * r, y, s.z + Math.sin(A(u)) * r];
+  M.in('study', 'stair', () => {
+    M.mat('iron').cyl(0.05, 0.05, s.y1 - s.y0 + 0.98, 12, s.x, s.y0, s.z); M.mat('gold').ball(0.075, 14, s.x, s.y1 + 1.04, s.z); M.mat('iron').cyl(0.16, 0.16, 0.02, 18, s.x, s.y0, s.z);
+    const du = s.turn / s.risers;
+    for (let i = 0; i < s.risers - 1; i++) {
+      const y = s.y0 + (i + 1) * rise, u0 = i * du - 1.5, u1 = (i + 1) * du, n = 3, U = Array.from({ length: n + 1 }, (_, k) => u0 + (u1 - u0) * k / n); M.mat('oak');
+      for (let k = 0; k < n; k++) { M.quad(P(0.05, U[k], y), P(s.r, U[k], y), P(s.r, U[k + 1], y), P(0.05, U[k + 1], y)); M.quad(P(0.05, U[k + 1], y - 0.045), P(s.r, U[k + 1], y - 0.045), P(s.r, U[k], y - 0.045), P(0.05, U[k], y - 0.045)); M.quad(P(s.r, U[k], y - 0.045), P(s.r, U[k + 1], y - 0.045), P(s.r, U[k + 1], y), P(s.r, U[k], y)); }
+      M.quad(P(0.05, u0, y - 0.045), P(s.r, u0, y - 0.045), P(s.r, u0, y), P(0.05, u0, y)); M.quad(P(s.r, u1, y - 0.045), P(0.05, u1, y - 0.045), P(0.05, u1, y), P(s.r, u1, y));
+      M.mat('iron'); for (const q of [0.25, 0.75]) { const u = i * du + du * q, b = P(s.r - 0.045, u, 0), top = s.y0 + (u / du) * rise + 0.95; M.tube([[b[0], y, b[2]], [b[0], (y + top) / 2, b[2]], [b[0], top, b[2]]], 0.009, 5); if (q === 0.25) M.ball(0.02, 7, b[0], y + 0.42, b[2]); }
+    }
+    const rail = []; for (let u = du * 0.25; u <= s.turn; u += 7) rail.push(P(s.r - 0.045, u, s.y0 + u / du * rise + 0.95)); M.mat('woodDark').tube(rail, 0.026, 8);
+    // верхняя площадка — треугольник до края люка
+    const c = [s.x, s.y1, s.z], a = [s.x - s.hole, s.y1, s.z], b = [s.x - s.hole, s.y1, s.z + s.hole], dn = p => [p[0], p[1] - 0.05, p[2]]; M.mat('boards').tri(c, a, b); M.tri(dn(c), dn(b), dn(a)); M.quad(dn(c), dn(b), b, c); M.quad(dn(a), dn(c), c, a);
+  });
+}
+/** Чердак под вальмой: дощатый пол, колена стен, стропила, ниши слуховых окон. */
+function attic(M) {
+  const A = ATTIC, y = 2 * S, H = SPIRAL.hole, top = (x, z) => roofY(x, z) - 0.17, rx = HX - HZ, X = A.x, Z = A.z, zc = X - rx, P = (x, z) => [x, top(x, z), z];
+  M.in('attic', 'shell', () => {
+    const hole = (x, z) => Math.abs(x - SPIRAL.x) < H && Math.abs(z - SPIRAL.z) < H;
+    M.mat('boards').grid([-X, y, Z], [1, 0, 0], [0, 0, -1], M.cuts(0, 2 * X, [SPIRAL.x - H + X, SPIRAL.x + H + X]), M.cuts(0, 2 * Z, [Z - SPIRAL.z - H, Z - SPIRAL.z + H]), (u, v) => hole(u - X, Z - v));
+    // стены до ската
+    const wallUp = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0); M.surface((s, t) => { const x = x0 + (x1 - x0) * s, z = z0 + (z1 - z0) * s; return [x, y + (top(x, z) - y) * t, z]; }, Math.max(1, Math.round(L / 0.35)), 6, L, 2); };
+    M.mat('plaster'); wallUp(-X, -Z, X, -Z); wallUp(X, -Z, X, Z); wallUp(-X, Z, -X, -Z); const N = [[X, 6.5], [5.3, -5.3], [-6.5, -X]]; for (const [a, b] of N) wallUp(a, Z, b, Z);
+    // скаты изнутри
+    M.mat('ceiling'); const q = (a, b, c, d) => M.quad(P(...a), P(...b), P(...c), P(...d), 0.5); q([-X, zc], [X, zc], [X, Z], [-X, Z]); q([-rx, 0], [rx, 0], [X, zc], [-X, zc]); q([X, -zc], [-X, -zc], [-X, -Z], [X, -Z]); q([rx, 0], [-rx, 0], [-X, -zc], [X, -zc]);
+    for (const s of [-1, 1]) { const n = 6; for (let i = 0; i < n; i++) { const z0 = -zc + 2 * zc * i / n, z1 = -zc + 2 * zc * (i + 1) / n, in0 = [s * (rx + Math.abs(z0)), z0], in1 = [s * (rx + Math.abs(z1)), z1], o0 = [s * X, z0], o1 = [s * X, z1]; const poly = [in0, o0, o1, in1].filter((p, k, L) => k === 0 || Math.hypot(p[0] - L[k - 1][0], p[1] - L[k - 1][1]) > 1e-4); const t = poly.length === 3 ? (a, b, c) => M.tri(P(...a), P(...b), P(...c)) : (a, b, c, d) => M.quad(P(...a), P(...b), P(...c), P(...d), 0.5); t(...(s > 0 ? poly : poly.slice().reverse())); } }
+    // ниши
+    for (const n of A.niches) { const w = A.nicheHalf, z1 = A.nicheZ, y1 = 9.3, ap = 9.74, x0 = n - w, x1 = n + w, yk = top(n, Z);
+      M.mat('boards').quad([x0, y, z1], [x1, y, z1], [x1, y, Z], [x0, y, Z]); M.mat('plaster'); M.quad([x0, y, z1], [x0, y, Z], [x0, y1, Z], [x0, y1, z1]); M.quad([x1, y, Z], [x1, y, z1], [x1, y1, z1], [x1, y1, Z]);
+      const f = (a, b, c, d) => M.quad([x1 - a, c, z1], [x1 - b, c, z1], [x1 - b, d, z1], [x1 - a, d, z1]); f(0, 2 * w, y, 8.665); f(0, w - 0.48, 8.665, 9.385); f(w + 0.48, 2 * w, 8.665, 9.385); M.tri([x1, y1, z1], [x0, y1, z1], [n, ap, z1]);
+      M.quad([x0, yk, Z], [x1, yk, Z], [x1, y1, Z], [x0, y1, Z]); M.tri([x0, y1, Z], [x1, y1, Z], [n, ap, Z]); M.mat('ceiling'); M.quad([x0, y1, z1], [x0, y1, Z], [n, ap, Z], [n, ap, z1]); M.quad([x1, y1, Z], [x1, y1, z1], [n, ap, z1], [n, ap, Z]);
+      M.mat('oak').box(2 * w, 0.045, 0.2, n, 8.62, z1 - 0.09); for (const s of [-1, 1]) M.box(0.14, yk - y, 0.16, n + s * (w + 0.05), y, Z - 0.02); }
+    // стропила, коньковый брус, затяжки
+    M.mat('oak'); const bar = (a, b, w = 0.1, h = 0.14) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d), yaw = Math.atan2(-d[2], d[0]), pitch = Math.atan2(d[1], Math.hypot(d[0], d[2])); M.at(...a, yaw, () => M.tilt(2, pitch, () => M.box(L, h, w, L / 2, -h, 0, 'lrbkf', 0.6))); };
+    bar(P(-rx, 0), P(rx, 0), 0.16, 0.22); for (const a of [-1, 1]) for (const b of [-1, 1]) bar(P(a * X, b * zc), P(a * rx, 0), 0.13, 0.18);
+    for (let i = -3; i <= 3; i++) { const x = i * 1.04; for (const b of [-1, 1]) bar(P(x, b * Z), P(x, 0)); if (i % 3 === 0) bar([x, 10.15, -3.1], [x, 10.15, 3.1], 0.12, 0.16); } for (const x of [4.6, 5.9, 7.1]) for (const a of [-1, 1]) for (const b of [-1, 1]) { if (b > 0 && x === 5.9) continue; bar(P(a * x, b * Z), P(a * x, b * (x - rx))); } for (const z of [-2.6, -1.3, 0, 1.3, 2.6]) for (const a of [-1, 1]) bar(P(a * X, z), P(a * (rx + Math.abs(z)), z));
+    M.mat('trim').molding(PROFILE.base, [[-X, -Z], [X, -Z], [X, Z], [6.62, Z]], y); M.molding(PROFILE.base, [[5.18, Z], [-5.18, Z]], y); M.molding(PROFILE.base, [[-6.62, Z], [-X, Z], [-X, -Z]], y);
+    const h = H + 0.03, sx = SPIRAL.x, sz = SPIRAL.z, c = [[sx - h, sz], [sx - h, sz - h], [sx + h, sz - h], [sx + h, sz + h], [sx - h, sz + h]]; for (let i = 0; i < 4; i++) balustrade(M, c[i], c[i + 1], y, 0.9, 0.16); for (const p of c) newel(M, p[0], y, p[1], 1.02, p === c[0] || p === c[4]);
+  });
+  // черновой пол за коленами стен: виден только на плане чердака
+  M.in('attic', 'loft', () => { const y0 = y - 0.01, t = M.tess; M.tess = 3; M.mat('stucco'); for (const [a, b, c, d] of [[-HX, -HZ, HX, -Z - 0.12], [-HX, Z + 0.12, HX, HZ], [-HX, -Z - 0.12, -X - 0.12, Z + 0.12], [X + 0.12, -Z - 0.12, HX, Z + 0.12]]) M.grid([a, y0, d], [1, 0, 0], [0, 0, -1], M.cuts(0, c - a), M.cuts(0, d - b)); M.tess = t; });
+}
+/** Балконы второго этажа: плита на консолях и кованая решётка. */
+function balconies(M) {
+  for (const [zone, ry] of [['balcony-front', 0], ['balcony-garden', Math.PI]]) M.in(zone, 'shell', () => M.at(0, 0, ry ? -HZ : HZ, ry, () => {
+    const D = 1.5, W2 = 2.3; M.mat('paving').box(2 * W2, 0.001, D, 0, S - 0.001, D / 2, 't'); M.mat('limestone').box(2 * W2, 0.1, D, 0, S - 0.101, D / 2, 'lrbf'); M.molding([[0, 0], [0.05, 0], [0.05, 0.03], [0.02, 0.05], [0, 0.07]].slice(1), [[-W2, 0], [-W2, D], [W2, D], [W2, 0]], S - 0.08);
+    for (const x of [-1.42, 1.42]) M.surface((a, t) => { const q = 1.15 * (1 - t), h = 0.1 + 0.46 * Math.max(0, 1 - q / 1.15) ** 1.5; return [x + (0.5 - a) * 0.2, S - 0.1 - h, q]; }, 2, 10); for (const x of [-1.42, 1.42]) for (const s of [-1, 1]) for (let i = 0; i < 8; i++) { const f = i => { const q = 1.15 * i / 8; return [q, S - 0.1 - (0.1 + 0.46 * (1 - q / 1.15) ** 1.5)]; }, [a, ya] = f(i), [b, yb] = f(i + 1), X = x + s * 0.1; s > 0 ? M.quad([X, ya, a], [X, S - 0.1, a], [X, S - 0.1, b], [X, yb, b], 1) : M.quad([X, ya, a], [X, yb, b], [X, S - 0.1, b], [X, S - 0.1, a], 1); }
+    for (const x of [-2.1, 2.1]) M.box(0.16, 0.14, 1.3, x, S - 0.24, 0.65, 'lrbf');
+    // решётка: стойки, завитки, поручень
+    const y0 = S, h = 0.98, path = [[-2.25, 0.02], [-2.25, 1.42], [2.25, 1.42], [2.25, 0.02]]; M.mat('iron'); for (const yy of [0.09, 0.8]) for (let i = 0; i < 3; i++) M.tube([path[i], [(path[i][0] + path[i + 1][0]) / 2, (path[i][1] + path[i + 1][1]) / 2], path[i + 1]].map(p => [p[0], y0 + yy, p[1]]), 0.011, 5);
+    for (let i = 0; i < 3; i++) { const [a, b] = [path[i], path[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 0.125); for (let k = 0; k < n; k++) { const t = k / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; M.box(k % 4 ? 0.012 : 0.022, h, k % 4 ? 0.012 : 0.022, x, y0, z, 'lrkf', 1); if (k % 4 === 2) { const g = 2 * Math.PI, w = 0.05, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L; M.tube(Array.from({ length: 11 }, (_, j) => [x + dx * w * Math.cos(j / 10 * g), y0 + 0.45 + w * 1.5 * Math.sin(j / 10 * g), z + dz * w * Math.cos(j / 10 * g)]), 0.006, 4); } } }
+    M.mat('woodDark'); for (let i = 0; i < 3; i++) M.tube([path[i], [(path[i][0] + path[i + 1][0]) / 2, (path[i][1] + path[i + 1][1]) / 2], path[i + 1]].map(p => [p[0], y0 + h, p[1]]), 0.026, 8);
+  }));
+}
+
 function terrace(M) {
   M.in('terrace', 'shell', () => {
     M.tess = 0.5; const P = PLATFORMS[1];
@@ -265,4 +334,5 @@ function terrace(M) {
 /** Полотна парадной двери — отдельно: они открываются. Петля в начале координат. */
 export function mainDoorLeaf(M, side) { M.in('dynamic', side > 0 ? 'leafR' : 'leafL', () => M.at(0, 0, 0, side > 0 ? Math.PI : 0, () => leaf(M, 0.948, 2.44, 'woodDark'))); }
 
-export function buildShell(M) { rooms(M); openings(M); facades(M); roof(M); portico(M); stair(M); terrace(M); }
+export function buildShell(M) { rooms(M); openings(M); facades(M); roof(M); portico(M); stair(M); spiral(M); attic(M); balconies(M); terrace(M); }
+void spiralAt;

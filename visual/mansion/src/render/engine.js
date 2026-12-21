@@ -1,12 +1,13 @@
 // Рендер на Three.js r128: материалы, свет, отражения, вода и огонь. Знает о сцене, но не об интерфейсе.
 import * as THREE from 'three';
 import { MATERIALS } from '../core/materials.js';
-import { DIM, FLOORS, zoneById, FOUNTAIN, OPENINGS, WALLS, STAIR, SECTIONS, sectionRects } from '../core/house.js';
+import { DIM, FLOORS, zoneById, FOUNTAIN, OPENINGS, WALLS, STAIR, SECTIONS, sectionRects, indoor } from '../core/house.js';
 import { SUN, RANGE, LAMP_TINT, BAKE_HOURS, HOURS, atmosphere } from '../core/light.js';
 import { roomByZone, LAMPS } from '../rooms/index.js';
 import { buildHouse, buildDynamic } from '../build/index.js';
 import { MOVING } from '../build/parts-moving.js';
 import { ACTIONS, PIANO } from '../rooms/actions.js';
+import { Games } from './games.js';
 import { layout, keyAt, keyMesh } from './keys.js';
 import { emblemMesh } from '../build/emblems.js';
 import { signature } from '../build/signature.js';
@@ -16,8 +17,8 @@ const V3 = a => new THREE.Vector3(...a), C3 = a => new THREE.Color(...a);
 /** Свет фонарей на листве, которая не запекается. */
 const YARD = LAMPS.filter(l => Math.abs(l.pos[0]) > DIM.halfX || Math.abs(l.pos[2]) > DIM.halfZ);
 function lampAt(x, y, z) { let s = 0; for (const l of YARD) { const d = (x - l.pos[0]) ** 2 + (y - l.pos[1]) ** 2 + (z - l.pos[2]) ** 2; if (d < 90) s += 0.45 * l.power / (d + 0.4); } return Math.min(255, 255 * Math.sqrt(s / RANGE.lamp)); }
-const OUT = new Set(['court', 'portico', 'terrace', 'garden', 'side', 'facade', 'roof']);
-const ENV_AT = { out: [3, 2.2, 19], foyer: [2.75, 1.6, 3.4], landing: [0.6, 5.3, -4.9], living: [-6.0, 1.6, 4.6], bedroom: [-7.0, 5.2, 6.0], bath: [6.6, 5.2, -5.6] };
+const OUT = new Set(['court', 'portico', 'terrace', 'garden', 'side', 'facade', 'roof', 'balcony-front', 'balcony-garden']);
+const ENV_AT = { out: [3, 2.2, 19], foyer: [2.75, 1.6, 3.4], landing: [0.6, 5.3, -4.9], living: [-6.0, 1.6, 4.6], bedroom: [-7.0, 5.2, 6.0], bath: [6.6, 5.2, -5.6], attic: [0.6, 8.9, 0.4], study: [8.3, 5.3, 6.4] };
 export const QUALITY = {
   high: { shadow: 4096, dpr: 2, env: 256, tex: 1, bump: true, aniso: 8 },
   eco: { shadow: 2048, dpr: 1, env: 128, tex: 0.5, bump: false, aniso: 2 },
@@ -46,13 +47,13 @@ export class Engine {
       for (let i = 0; i < c; i++) { for (let j = 0; j < 3; j++) L[i * 4 + j] = planes ? planes[j * n + b.first + i] : [120, 60, 128][j]; for (let j = 0; j < 4; j++) Q[i * 4 + j] = planes ? planes[(3 + j) * n + b.first + i] : 60; }
       if (m.nobake) for (let i = 0; i < c; i++) { const y = b.pos[i * 3 + 1], d = m.cut ? 0.62 + 0.3 * Math.min(1, Math.max(0, (y + 0.7) / 6)) : 0.85, inside = !OUT.has(b.zone); L[i * 4] = 255 * d * (inside ? 0.35 : 0.66); L[i * 4 + 1] = inside ? 110 : lampAt(b.pos[i * 3], y, b.pos[i * 3 + 2]); L[i * 4 + 2] = 128; for (let j = 0; j < 4; j++) Q[i * 4 + j] = inside ? 60 : 105; }
       g.setAttribute('aLight', new THREE.BufferAttribute(L, 4, true)); g.setAttribute('aSun', new THREE.BufferAttribute(Q, 4, true)); g.setIndex(new THREE.BufferAttribute(b.idx, 1));
-      const env = b.layer === 'windows' && b.mat === 'glass' || OUT.has(b.zone) ? 'out' : b.zone, mesh = new THREE.Mesh(g, this.material(b.mat, env, OUT.has(b.zone) || b.mat === 'glass'));
-      mesh.name = b.key; mesh.matrixAutoUpdate = false; mesh.userData = { zone: b.zone, layer: b.layer }; const solid = !m.opacity && b.mat !== 'hills' && !m.glow; mesh.castShadow = solid && b.layer !== 'ground'; mesh.receiveShadow = !m.opacity;
+      const env = (b.layer === 'windows' || b.layer.startsWith('part:sash')) && b.mat === 'glass' || OUT.has(b.zone) ? 'out' : b.zone, mesh = new THREE.Mesh(g, this.material(b.mat, env, OUT.has(b.zone) || b.mat === 'glass'));
+      mesh.name = b.key; mesh.matrixAutoUpdate = false; mesh.userData = { zone: b.zone, layer: b.layer }; const solid = !m.opacity && b.mat !== 'hills' && !m.glow; mesh.castShadow = solid && b.layer !== 'ground' && b.layer !== 'loft'; mesh.receiveShadow = !m.opacity;
       if (m.cut) mesh.customDepthMaterial = this.cutDepth(b.mat); if (m.opacity) mesh.renderOrder = m.water ? 1 : 2; this.scene.add(mesh);
     }
     // средний свет комнат: насколько комната темнее гостиной, настолько сильнее привыкает глаз
     this.zoneMean = {}; if (planes) for (const z of Object.keys(roomByZone)) { const m = new Float64Array(2 + BAKE_HOURS.length); let c = 0; for (const b of house.batches) if (b.zone === z && b.layer === 'shell') for (let i = 0; i < b.pos.length / 3; i += 3) { const at = k => (planes[k * n + b.first + i] / 255) ** 2; m[0] += at(0) * RANGE.sky; m[1] += at(1) * RANGE.lamp; for (let k = 0; k < BAKE_HOURS.length; k++) m[2 + k] += at(3 + k) * RANGE.sun; c++; } if (c) this.zoneMean[z] = m.map(v => v / c); }
-    this.buildDoors(); this.buildParts(); this.buildTaps(); this.buildKeys(); this.buildLights(); this.buildSky(); this.buildWater(); this.buildFire(); this.buildSections(); this.palace = new THREE.Group(); this.scene.add(this.palace);
+    this.buildDoors(); this.buildParts(); this.buildTaps(); this.buildKeys(); this.games = new Games(this); this.buildBurner(); this.buildLights(); this.buildSky(); this.buildWater(); this.buildFire(); this.buildSections(); this.palace = new THREE.Group(); this.scene.add(this.palace);
     progress(0.72, 'материалы'); await pause();
     const pm = this.pmrem = new THREE.PMREMGenerator(this.renderer); void pm; this.applyHour(HOURS.day); this.renderer.shadowMap.needsUpdate = true; this.capture('out'); this.envs.get('out').mood = this.hour; this.stale = false; progress(0.86, 'отражения'); await pause();
     for (const z of ['foyer', 'living']) { this.capture(z); await pause(); } progress(0.97, 'первый кадр'); await pause();
@@ -64,8 +65,8 @@ export class Engine {
     if (p.canvas) out.map = set(new THREE.CanvasTexture(p.canvas), true); else { out.map = set(new THREE.DataTexture(p.data, p.S, p.S, THREE.RGBAFormat), true); if (m.bump && this.q.bump) out.bump = set(new THREE.DataTexture(p.height, p.S, p.S, THREE.RGBAFormat), false); }
     this.tex.set(key, out); return out;
   }
-  material(id, env, outdoor, flat = null) {
-    const key = id + '|' + env + '|' + (flat ? 'flat' : ''); this.mats = this.mats || new Map(); if (this.mats.has(key)) return this.mats.get(key);
+  material(id, env, outdoor, flat = null, own1 = '') {
+    const key = id + '|' + env + '|' + (flat ? 'flat' : '') + own1; this.mats = this.mats || new Map(); if (this.mats.has(key)) return this.mats.get(key);
     const m = MATERIALS[id], t = this.textures(id), o = { color: t.map && !m.cut ? 0xffffff : m.color, roughness: m.rough, metalness: m.metal };
     if (t.map) o.map = t.map; if (t.bump) { o.bumpMap = t.bump; o.bumpScale = 0.007 * m.bump; } if (m.cut) o.alphaTest = 0.45; if (m.double) o.side = THREE.DoubleSide; if (m.opacity) { o.transparent = true; o.opacity = m.opacity; o.depthWrite = !!m.water; }
     if (m.glow) { const k = { lamp: 7, shade: 0.75, fire: 3 }[m.glow]; o.emissive = m.glow === 'fire' ? new THREE.Color(1, 0.22, 0.04) : C3(LAMP_TINT); o.emissiveIntensity = k; }
@@ -89,7 +90,7 @@ export class Engine {
   }
   blank() { const rt = new THREE.WebGLCubeRenderTarget(16, { format: THREE.RGBAFormat, type: THREE.HalfFloatType }); const cc = new THREE.CubeCamera(0.1, 10, rt), s = new THREE.Scene(); this.renderer.setClearColor(0x6d6a62, 1); cc.update(this.renderer, s); this.renderer.setClearColor(0x2a221c, 1); return rt.texture; }
   /** Отражения зоны готовятся при первом входе и после смены света. */
-  ready(zone) { if (zone && zoneById[zone] && zoneById[zone].floor !== null && !this.stale && this.envMood(zone) !== this.hour) { this.capture(zone); this.envs.get(zone).mood = this.hour; return true; } return false; }
+  ready(zone) { if (zone && indoor(zone) && !this.stale && this.envMood(zone) !== this.hour) { this.capture(zone); this.envs.get(zone).mood = this.hour; return true; } return false; }
   /** Снять в свободную минуту одну из комнат, чьи отражения не готовы. Возвращает true, если что-то снято. */
   idleCapture() { if (this.stale) return false; for (const z of this.byEnv.keys()) if (z !== 'out' && this.envMood(z) !== this.hour) return this.ready(z); return false; }
   envMood(z) { const e = this.envs.get(z); return e ? e.mood : null; }
@@ -102,7 +103,7 @@ export class Engine {
     const s = this.sun = new THREE.DirectionalLight(0xffffff, 1); s.color.setRGB(...SUN.color); const c = [0, 2, 9]; s.target.position.set(...c); s.position.set(...c.map((v, i) => v + SUN.dir[i] * 90)); s.castShadow = true; s.shadow.mapSize.set(this.q.shadow, this.q.shadow); Object.assign(s.shadow.camera, { left: -38, right: 38, top: 30, bottom: -30, near: 10, far: 170 }); s.shadow.bias = -0.0003; s.shadow.normalBias = 0.025; s.shadow.radius = 1.2; this.scene.add(s, s.target);
     const f = this.fire = new THREE.PointLight(0xffffff, 1, 6.5, 1.6); f.color.setRGB(1, 0.42, 0.13); f.position.set(-11.0, 0.55, 4.5); this.scene.add(f);
   }
-  buildSky() { const U = this.skyU = { ...this.G, uZenith: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uSunDir: { value: V3(SUN.dir) }, uSunCol: { value: C3(SUN.color) }, uStars: { value: 0 }, uSunOn: { value: 1 } }; const m = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.ShaderMaterial({ uniforms: U, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false })); m.renderOrder = -1; m.frustumCulled = false; this.sky = m; this.scene.add(m); }
+  buildSky() { const U = this.skyU = { ...this.G, uZenith: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uSunDir: { value: V3(SUN.dir) }, uSunCol: { value: C3(SUN.color) }, uStars: { value: 0 }, uScope: this.scope = { value: 0 }, uSunOn: { value: 1 } }; const m = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.ShaderMaterial({ uniforms: U, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false })); m.renderOrder = -1; m.frustumCulled = false; this.sky = m; this.scene.add(m); }
   buildWater() {
     const U = { ...this.G, uJet: { value: new THREE.Color(0.75, 0.82, 0.85) } }, mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: JET_VERT, fragmentShader: JET_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide }); this.jetU = U; const pos = [], uv = [], idx = [], y0 = DIM.ground;
     const ribbon = (f, w, n = 14) => { for (const turn of [0, Math.PI / 2]) { const b = pos.length / 3; for (let i = 0; i <= n; i++) { const p = f(i / n), k = w * (1 + 0.8 * i / n); for (const s of [-1, 1]) { pos.push(p[0] + Math.cos(turn) * p[3] * k * s, p[1], p[2] + Math.cos(turn) * p[4] * k * s); if (turn) { pos[pos.length - 3] += -p[4] * k * s; pos[pos.length - 1] += p[3] * k * s; } uv.push(i / n, (s + 1) / 2); } } for (let i = 0; i < n; i++) { const q = b + i * 2; idx.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); } } };
@@ -118,14 +119,20 @@ export class Engine {
     const n = hi[0] - lo[0] < hi[1] - lo[1] ? 0 : 1, mid = (lo[n] + hi[n]) / 2, key = (u, y, d) => `${Math.round(u * 80)},${Math.round(y * 80)},${d > 0 ? 1 : 0}`, best = new Map(), L = m => [m.geometry.attributes.aLight, m.geometry.attributes.aSun], mean = new Float64Array(8); for (const [m, i, q, y] of P) { const k = key(q[1 - n], y, q[n] - mid), v = L(m).flatMap(a => Array.from(a.array.subarray(i * 4, i * 4 + 4))), w = best.get(k); best.set(k, w ? w.map((o, j) => Math.max(o, v[j])) : v); v.forEach((o, j) => { mean[j] += 1.4 * o / P.length; }); }
     p.light = p.meshes.map(m => L(m).map(a => ({ a, open: a.array.slice(), shut: a.array.slice() }))); for (const [m, i, q, y] of P) { const w = best.get(key(q[1 - n], y, mid - q[n])) || mean, g = p.light[p.meshes.indexOf(m)]; for (let j = 0; j < 8; j++) { const o = g[j >> 2].shut; o[i * 4 + (j & 3)] = Math.min(255, Math.max(o[i * 4 + (j & 3)], w[j])); } }
   }
-  turnPart(id, angle) { const p = this.parts.get(id); if (!p) return; p.angle = angle; const [x, y, z] = p.def.pivot, M = new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationAxis(V3(p.def.axis).normalize(), angle)).multiply(new THREE.Matrix4().makeTranslation(-x, -y, -z)); for (const m of p.meshes) { m.matrix.copy(M); m.matrixWorldNeedsUpdate = true; }
+  turnPart(id, angle) { const p = this.parts.get(id); if (!p) return; p.angle = angle; if (p.def.kind === 'slide') { for (const m of p.meshes) { m.matrix.makeTranslation(0, angle, 0); m.matrixWorldNeedsUpdate = true; } return; } const [x, y, z] = p.def.pivot, M = new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationAxis(V3(p.def.axis).normalize(), angle)).multiply(new THREE.Matrix4().makeTranslation(-x, -y, -z)); for (const m of p.meshes) { m.matrix.copy(M); m.matrixWorldNeedsUpdate = true; }
     if (p.light) { const k = Math.min(1, Math.abs(angle / p.def.closed)); for (const { a, open, shut } of p.light.flat()) { for (let i = 0; i < open.length; i++) a.array[i] = open[i] + (shut[i] - open[i]) * k; a.needsUpdate = true; } } }
   /** Дверь комнаты: закрыть или открыть обе створки. */
   setDoor(id, shut) { shut ? this.shut.add(id) : this.shut.delete(id); for (const [k, p] of this.parts) if (p.def.door === id) p.goal = shut ? p.def.closed : 0; }
+  /** Нижняя створка окна: поднять или опустить. */
+  setSash(id, open) { const p = this.parts.get(id); p.goal = open ? p.def.open : 0; }
+  rock(id) { const p = this.parts.get(id); p.swing = Math.min(0.2, (p.swing || 0) + 0.13); }
+  buildBurner() { const a = ACTIONS.find(q => q.id === 'burner').ring, pos = [], uv = [], idx = []; for (let i = 0; i < 14; i++) { const t = i / 14 * 2 * Math.PI, x = a[0] + Math.sin(t) * 0.052, z = a[2] + Math.cos(t) * 0.052, w = 0.009, b = pos.length / 3; for (const [s, h] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { pos.push(x + Math.cos(t) * w * s + Math.sin(t) * h * 0.012, a[1] + h * 0.03, z - Math.sin(t) * w * s + Math.cos(t) * h * 0.012); uv.push((s + 1) / 2, h); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2)); g.setIndex(idx); this.burner = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 vU; void main() { float a = (1.0 - abs(vU.x * 2.0 - 1.0) - vU.y * 0.75) * 2.0; gl_FragColor = vec4(mix(vec3(0.12, 0.3, 1.0), vec3(0.5, 0.75, 1.0), 1.0 - vU.y) * clamp(a, 0.0, 1.0), 1.0); }' })); this.burner.visible = false; this.burner.renderOrder = 4; this.scene.add(this.burner); }
   spin(id) { const p = this.parts.get(id); if (p) p.spin = Math.min(9, p.spin + 4.5); }
   /** Шаг движения деталей; true — что-то ещё движется. */
   moveParts(dt) {
-    let busy = false; for (const [id, p] of this.parts) { if (p.goal !== p.angle && p.def.kind === 'door') { const d = p.goal - p.angle, s = Math.sign(d) * dt * (1.4 + 2.2 * Math.min(1, Math.abs(d))); this.turnPart(id, Math.abs(d) <= Math.abs(s) ? p.goal : p.angle + s); this.renderer.shadowMap.needsUpdate = true; busy = true; } if (p.spin > 0.01) { this.turnPart(id, (p.angle + p.spin * dt) % (2 * Math.PI)); p.spin *= Math.exp(-dt * 0.55); if (p.spin < 0.03) p.spin = 0; busy = true; } }
+    let busy = false; for (const [id, p] of this.parts) { if (p.goal !== p.angle && p.def.kind === 'door') { const d = p.goal - p.angle, s = Math.sign(d) * dt * (1.4 + 2.2 * Math.min(1, Math.abs(d))); this.turnPart(id, Math.abs(d) <= Math.abs(s) ? p.goal : p.angle + s); this.renderer.shadowMap.needsUpdate = true; busy = true; } if (p.def.kind === 'slide' && p.goal !== p.angle) { const d = p.goal - p.angle, s = Math.sign(d) * dt * (0.25 + 1.1 * Math.min(1, Math.abs(d) * 2)); this.turnPart(id, Math.abs(d) <= Math.abs(s) ? p.goal : p.angle + s); this.renderer.shadowMap.needsUpdate = true; busy = true; }
+      if (p.def.kind === 'disc' && this.playing) { this.turnPart(id, (p.angle - dt * 8.2) % (2 * Math.PI)); busy = true; } if (p.swing) { p.phase = (p.phase || 0) + dt * 3.4; p.swing *= Math.exp(-dt * 0.28); if (p.swing < 0.004) p.swing = 0; this.turnPart(id, p.swing * Math.sin(p.phase)); busy = true; }
+      if (p.spin > 0.01) { this.turnPart(id, (p.angle + p.spin * dt) % (2 * Math.PI)); p.spin *= Math.exp(-dt * 0.55); if (p.spin < 0.03) p.spin = 0; busy = true; } }
     return busy;
   }
   /** Струи воды из кранов — скрыты, пока кран закрыт. */
@@ -155,6 +162,7 @@ export class Engine {
     for (const f of FLOORS) { const g = new THREE.Group(), y = f.y + 1.31; const add = (w, a, b, t, m) => { if (b - a < 0.01) return; const q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); q.rotation.x = -Math.PI / 2; const mid = (a + b) / 2; if (w.axis === 'x') { q.position.set(mid, y, w.at); q.scale.set(b - a, t, 1); } else { q.position.set(w.at, y, mid); q.scale.set(t, b - a, 1); } g.add(q); };
       for (const w of WALLS.filter(q => q.floor === f.index)) { let c = w.from; for (const o of OPENINGS.filter(q => q.wall === w.id).sort((a, b) => a.at - b.at)) { add(w, c, o.at - o.w / 2, w.t, ink); if (o.type === 'window') add(w, o.at - o.w / 2, o.at + o.w / 2, 0.08, pane); c = o.at + o.w / 2; } add(w, c, w.to, w.t, ink); }
       // марш за линией разреза: заливка и ступени
+      if (f.index === 2) { g.userData.floor = 2; this.sections.add(g); continue; }
       const up = f.index === 1, flat = new THREE.MeshBasicMaterial({ color: 0x9a8a74 }), z0 = STAIR.endZ, z1 = up ? STAIR.startZ : STAIR.startZ - 7 * STAIR.tread, bar = (a, b, m, h) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); q.rotation.x = -Math.PI / 2; q.position.set(0, h, (a + b) / 2); q.scale.set(2 * STAIR.halfWidth, b - a, 1); g.add(q); };
       if (!up) { bar(z0, z1, flat, y - 0.004); for (let i = 7; i <= 21; i++) { const z = i <= 10 ? STAIR.startZ - i * STAIR.tread : STAIR.landingTo - (i - 11) * STAIR.tread; bar(z - 0.015, z + 0.015, ink, y - 0.002); } }
       g.userData.floor = f.index; this.sections.add(g); }
@@ -193,11 +201,11 @@ export class Engine {
   }
   /** Глаз привыкает к свету: снаружи и внутри разная экспозиция; snap — без привыкания. */
   adapt(pose, zone, dt, snap) {
-    const m = this.air, k = pose.mode === 'plan' ? 'plan' : pose.mode === 'visit' && zone && zoneById[zone].floor !== null ? 'in' : 'out', e = this.G.uExposure; this.G.uOutK.value = k === 'plan' ? m.planOut : 1;
+    const m = this.air, k = pose.mode === 'plan' ? 'plan' : pose.mode === 'visit' && zone && indoor(zone) ? 'in' : 'out', e = this.G.uExposure; this.G.uOutK.value = k === 'plan' ? m.planOut : 1;
     const goal = m[k] * (k === 'in' ? this.gain(zone) : 1); if (Math.abs(e.value / goal - 1) < 0.004) { e.value = goal; return false; } e.value = snap ? goal : e.value * (goal / e.value) ** (1 - Math.exp(-dt * 2.6)); return true;
   }
   /** Скрыть слои зон, которых из зоны посетителя не видно ни через один проём (bake/pvs.json). */
-  cull(zone) { const key = this.pvs && zone && this.pvs[zone] ? zone : null; if (key === this.culled) return; this.culled = key; const set = key ? new Set(this.pvs[key]) : null; for (const m of this.scene.children) if (m.isMesh && m.userData.layer) m.visible = !set || set.has(m.userData.zone + '|' + m.userData.layer); this.keys.visible = !set || set.has('living|items'); }
+  cull(zone) { const key = this.pvs && zone && this.pvs[zone] ? zone : null; if (key === this.culled) return; this.culled = key; const set = key ? new Set(this.pvs[key]) : null; for (const m of this.scene.children) if (m.isMesh && m.userData.layer) m.visible = !set || set.has(m.userData.zone + '|' + m.userData.layer); this.keys.visible = !set || set.has('living|items'); this.games.board.visible = this.games.sheet.visible = !set || set.has('study|items'); }
   setView(pose) {
     const S = this.sections, plan = pose.mode === 'plan', cut = plan ? SECTIONS[pose.floor] : null, floor = plan ? pose.floor : -1; this.camera = pose.mode === 'plan' ? this.top : this.cam; S.visible = plan; if (plan) S.children.forEach(g => { g.visible = g.userData.floor === floor; }); this.sky.visible = !plan; this.flames.visible = (!plan || !!cut) && !this.fireOff; const N = this.G.uCutN.value; if (cut) { N.set(cut.axis === 'x' ? -cut.look : 0, 0, cut.axis === 'z' ? -cut.look : 0); this.G.uCut.value = -cut.look * cut.at; } else { N.set(0, 1, 0); this.G.uCut.value = plan ? FLOORS[floor].y + 1.3 : 1e9; }
     if (plan) { const a = this.w / this.h, h = Math.max(pose.size, pose.size * (cut ? 2.15 : 1.22) / a) / 2, t = this.top; t.left = -h * a; t.right = h * a; t.top = h; t.bottom = -h; if (cut) { const c = cut.center, y = c[1] - pose.z; if (cut.axis === 'x') { t.position.set(cut.at - cut.look * 20, y, c[0] - pose.x); t.rotation.set(0, Math.PI / 2, 0); } else { t.position.set(c[0] - pose.x, y, cut.at - cut.look * 20); t.rotation.set(0, Math.PI, 0); } } else { t.position.set(pose.x, 30, pose.z); t.rotation.set(-Math.PI / 2, 0, 0); } t.updateProjectionMatrix(); }
@@ -208,9 +216,9 @@ export class Engine {
   /** Экранная точка для метки: { x, y, front }. */
   project(p) { const v = V3(p).project(this.camera), d = V3(p).applyMatrix4(this.camera.matrixWorldInverse).z; return { x: (v.x + 1) / 2 * this.w, y: (1 - v.y) / 2 * this.h, front: d < -0.05 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1, dist: -d }; }
   /** Нужен ли постоянный рендер: видны вода, огонь или движется дверь. */
-  live(pose, zone) { if (pose.mode === 'plan') return !!SECTIONS[pose.floor]; if (this.doors !== this.doorGoal || this.palace.children.length || [...this.taps.values()].some(t => t.on)) return true; for (const p of this.parts.values()) if (p.spin || (p.def.kind === 'door' && p.goal !== p.angle)) return true; if (pose.mode === 'orbit') return Math.cos(pose.yaw) > -0.2; return zone === 'court' || zone === 'portico' || zone === 'living' || zone === 'bath' || zone === 'garden' || zone === 'terrace' || zone === 'side' || (zone === 'foyer' && pose.pos[0] < 0); }
+  live(pose, zone) { if (pose.mode === 'plan') return !!SECTIONS[pose.floor]; if (this.doors !== this.doorGoal || this.palace.children.length || [...this.taps.values()].some(t => t.on)) return true; for (const p of this.parts.values()) if (p.spin || p.swing || p.goal !== p.angle && (p.def.kind === 'door' || p.def.kind === 'slide')) return true; if (this.games.anim.length || (this.playing && zone === 'attic')) return true; if (pose.mode === 'orbit') return Math.cos(pose.yaw) > -0.2; return zone === 'court' || zone === 'portico' || zone === 'living' || zone === 'bath' || zone === 'garden' || zone === 'terrace' || zone === 'side' || zone === 'balcony-front' || (zone === 'foyer' && pose.pos[0] < 0); }
   render(time, dt) {
-    this.moveParts(dt); this.G.uTime.value = time; if (this.doors !== this.doorGoal) { const d = Math.sign(this.doorGoal - this.doors) * dt * 0.9; this.doors = Math.abs(this.doorGoal - this.doors) <= Math.abs(d) ? this.doorGoal : this.doors + d; const a = this.doors * this.doors * (3 - 2 * this.doors) * 1.62; this.leaves[0].rotation.y = a; this.leaves[1].rotation.y = -a; this.renderer.shadowMap.needsUpdate = true; }
+    this.moveParts(dt); this.games.step(dt); this.G.uTime.value = time; if (this.doors !== this.doorGoal) { const d = Math.sign(this.doorGoal - this.doors) * dt * 0.9; this.doors = Math.abs(this.doorGoal - this.doors) <= Math.abs(d) ? this.doorGoal : this.doors + d; const a = this.doors * this.doors * (3 - 2 * this.doors) * 1.62; this.leaves[0].rotation.y = a; this.leaves[1].rotation.y = -a; this.renderer.shadowMap.needsUpdate = true; }
     const k = this.fire.userData.k; this.fire.intensity = k * (1.5 + 0.18 * Math.sin(time * 9.1) + 0.14 * Math.sin(time * 14.7 + 1) + 0.1 * Math.sin(time * 5.3)); this.palace.children.forEach(g => { g.scale.setScalar(Math.min(2.6, Math.max(1, g.position.distanceTo(this.camera.position) / 3))); const e = g.getObjectByName('emblem'); if (e) { e.rotation.y = time * 0.7 + g.userData.phase; e.position.y = -0.05 + 0.015 * Math.sin(time * 1.6 + g.userData.phase); } });
     this.renderer.render(this.scene, this.camera);
   }

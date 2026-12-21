@@ -19,7 +19,7 @@ export class Rig {
   constructor({ reduced = false } = {}) {
     this.mode = 'orbit'; this.reduced = reduced; this.fov = 52; this.orbit = { ...ORBITS.front, target: ORBITS.front.target.slice() };
     this.pos = [0, DIM.eye, 0]; this.yaw = 0; this.pitch = 0; this.plan = { x: 0, z: 0, size: 24, floor: 0 };
-    this.move = null; this.fade = 0; this.dirty = true; this.onArrive = null;
+    this.move = null; this.fade = 0; this.dirty = true; this.onArrive = null; this.fovLimit = null;
   }
   get busy() { return this.move !== null; }
   start(m, now) { this.move = { t0: now, ...m }; this.dirty = true; }
@@ -43,7 +43,7 @@ export class Rig {
   }
   turn(look, now) { const a = aim(this.pos, look); this.start({ kind: 'turn', dur: this.reduced ? 1 : 800, yaw0: this.yaw, pitch0: this.pitch, end: a }, now); }
   /** Плавно перенести глаз в точку, не считаясь с обстановкой: сесть, встать. */
-  glide(to, look, now, done) { if (this.reduced) return this.jump(to, look, now, done); this.start({ kind: 'glide', dur: 1100, from: this.pos.slice(), to, yaw0: this.yaw, pitch0: this.pitch, end: aim(to, look), done }, now); }
+  glide(to, look, now, done, fov = this.fov) { if (this.reduced) return this.jump(to, look, now, done); this.start({ kind: 'glide', dur: 1100, from: this.pos.slice(), to, yaw0: this.yaw, pitch0: this.pitch, end: aim(to, look), fov0: this.fov, fov1: fov, done }, now); }
   /** Остановить движение там, где камера сейчас. */
   stop() { if (this.move && this.move.kind !== 'cut') { this.move = null; this.dirty = true; return true; } return false; }
   // ── жесты: перехватывают управление взглядом, но не ломают переход
@@ -61,7 +61,7 @@ export class Rig {
   zoom(f) {
     this.dirty = true;
     if (this.mode === 'orbit') { if (this.move && this.move.kind === 'orbit') this.move = null; this.orbit.dist = clamp(this.orbit.dist * f, ...LIMIT.dist); }
-    else if (this.mode === 'visit') this.fov = clamp(this.fov * f, ...LIMIT.fov); else this.plan.size = clamp(this.plan.size * f, ...LIMIT.zoom);
+    else if (this.mode === 'visit') this.fov = clamp(this.fov * f, ...(this.fovLimit || LIMIT.fov)); else this.plan.size = clamp(this.plan.size * f, ...LIMIT.zoom);
   }
   /** Поворот взгляда с клавиатуры на угол. */
   look(dyaw, dpitch) { if (this.mode === 'visit') { if (this.move && this.move.kind === 'walk') this.move.free = true; else if (this.move && this.move.kind === 'turn') this.move = null; this.yaw = wrap(this.yaw + dyaw); this.pitch = clamp(this.pitch + dpitch, ...LIMIT.pitch); this.dirty = true; } else this.drag(-dyaw * 200, -dpitch * 200); }
@@ -71,7 +71,7 @@ export class Rig {
     const t = clamp((now - m.t0) / m.dur, 0, 1);
     if (m.kind === 'orbit') { const k = ease(t), o = this.orbit; o.az = angleTo(m.from.az, m.to.az, k); o.el = lerp(m.from.el, m.to.el, k); o.dist = lerp(m.from.dist, m.to.dist, k); o.target = lerp3(m.from.target, m.to.target, k); }
     else if (m.kind === 'cut') { this.fade = t < 0.5 ? t * 2 : 2 - t * 2; if (t >= 0.5 && !m.applied) { m.applied = true; m.apply(); } }
-    else if (m.kind === 'glide') { const k = ease(t); this.pos = lerp3(m.from, m.to, k); this.yaw = angleTo(m.yaw0, m.end.yaw, k); this.pitch = lerp(m.pitch0, m.end.pitch, k); }
+    else if (m.kind === 'glide') { const k = ease(t); this.pos = lerp3(m.from, m.to, k); this.yaw = angleTo(m.yaw0, m.end.yaw, k); this.pitch = lerp(m.pitch0, m.end.pitch, k); this.fov = lerp(m.fov0, m.fov1, k); }
     else if (m.kind === 'turn') { const k = ease(t); this.yaw = angleTo(m.yaw0, m.end.yaw, k); this.pitch = lerp(m.pitch0, m.end.pitch, k); }
     else if (m.kind === 'walk') {
       const k = t < 0.15 ? t * t / 0.255 : t > 0.85 ? 1 - (1 - t) ** 2 / 0.255 : (t - 0.075) / 0.85, n = m.eye.length - 1, q = clamp(k, 0, 1) * n, i = Math.min(n - 1, Math.floor(q)); this.pos = n > 0 ? lerp3(m.eye[Math.max(0, i)], m.eye[i + 1], q - i) : m.eye[0].slice();

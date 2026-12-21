@@ -1,6 +1,6 @@
 // Валидатор дома. Ловит то, чем болела прежняя сцена: стену через лестницу, камин сквозь фасад, картину поверх окна,
 // закопанный пол, стулья спиной к столу, камеру за перекрытием. Возвращает список { rule, ok, detail }.
-import { DIM, FLOORS, ZONES, zoneById, WALLS, OPENINGS, wallById, LINKS, VOID, STAIR, stairHeight, zonePath, openingCenter, openingFloorY } from './house.js';
+import { DIM, FLOORS, ZONES, zoneById, WALLS, OPENINGS, wallById, LINKS, VOID, STAIR, indoor, stairHeight, zonePath, openingCenter, openingFloorY } from './house.js';
 import { wallSolids, leafSolids, itemSolids, fixedSolids, slabSolids, supports } from './solids.js';
 import { Walker, sampleTrack } from './walk.js';
 import { MATERIALS } from './materials.js';
@@ -25,7 +25,7 @@ export function validate({ rooms, floorOf, mesh, route }) {
   { const bad = []; for (const o of OPENINGS) {
     const w = wallById[o.wall], [cx, cz] = openingCenter(o); if (o.at - o.w / 2 < w.from + 0.05 || o.at + o.w / 2 > w.to - 0.05) bad.push(`${o.id}: выходит за стену`);
     if (o.sill + o.h > DIM.storey - DIM.slab - 0.05) bad.push(`${o.id}: выше потолка`);
-    for (const s of o.sides) { const z = zoneById[s]; if (!z) { bad.push(`${o.id}: нет зоны ${s}`); continue; } if (z.floor === null && w.floor === 1) continue; const [x0, z0, x1, z1] = z.rect, d = Math.hypot(Math.max(x0 - cx, 0, cx - x1), Math.max(z0 - cz, 0, cz - z1)); if (d > w.t / 2 + 0.3 && z.floor !== null) bad.push(`${o.id}: зона ${s} не примыкает (${d.toFixed(2)} м)`); }
+    for (const s of o.sides) { const z = zoneById[s]; if (!z) { bad.push(`${o.id}: нет зоны ${s}`); continue; } if (!indoor(s) && w.floor === 1) continue; const [x0, z0, x1, z1] = z.rect, d = Math.hypot(Math.max(x0 - cx, 0, cx - x1), Math.max(z0 - cz, 0, cz - z1)); if (d > w.t / 2 + 0.3 && indoor(z.id)) bad.push(`${o.id}: зона ${s} не примыкает (${d.toFixed(2)} м)`); }
     for (const p of OPENINGS) if (p !== o && p.wall === o.wall && Math.abs(p.at - o.at) < (p.w + o.w) / 2 + 0.25) bad.push(`${o.id} и ${p.id} слишком близко`);
     // перегородка не должна упираться в проём
     for (const q of WALLS) if (q.floor === w.floor && q.axis !== w.axis && q.at > o.at - o.w / 2 - 0.12 && q.at < o.at + o.w / 2 + 0.12 && q.from - 0.3 < w.at && q.to + 0.3 > w.at) bad.push(`${o.id}: в проём упирается стена ${q.id}`);
@@ -69,7 +69,7 @@ export function validate({ rooms, floorOf, mesh, route }) {
     const list = []; for (const b of mesh.batches) { const m = MATERIALS[b.mat]; if (m.opacity || m.cut || m.glow) continue; for (let i = 0; i < b.idx.length; i++) { const k = b.idx[i] * 3; list.push(b.pos[k], b.pos[k + 1], b.pos[k + 2]); } }
     const bvh = new Bvh(new Float32Array(list)), free = (a, b, slack) => { const d = b.map((v, i) => v - a[i]), L = Math.hypot(...d), h = bvh.hit(a, d.map(v => v / L)); return !h || h.t > L - slack; };
     const boxOf = id => {
-      if (id === 'stair-main') return [[-1.1, 0.3, -2], [1.1, 2.4, 3.6]]; if (id === 'steps-garden') return [[-2, -0.7, -14.3], [2, 0, -12.8]];
+      if (id === 'stair-attic') return [[4.2, 3.7, 1.1], [5.8, 6.2, 2.7]]; if (id === 'stair-main') return [[-1.1, 0.3, -2], [1.1, 2.4, 3.6]]; if (id === 'steps-garden') return [[-2, -0.7, -14.3], [2, 0, -12.8]];
       const o = OPENINGS.find(q => q.id === id); if (o) { const [x, z] = openingCenter(o), y = openingFloorY(o), al = wallById[o.wall].axis === 'x'; return [[x - (al ? o.w / 2 : 0.2), y + 0.2, z - (al ? 0.2 : o.w / 2)], [x + (al ? o.w / 2 : 0.2), y + o.h - 0.2, z + (al ? 0.2 : o.w / 2)]]; }
       const i = items.find(q => q.id === id); if (!i) return null; const y = floorOf(i.zone) + (i.y || 0), r = Math.abs(Math.sin(i.ry || 0)), hx = (i.w * (1 - r) + i.d * r) / 2, hz = (i.d * (1 - r) + i.w * r) / 2; return [[i.x - hx, y, i.z - hz], [i.x + hx, y + i.h, i.z + hz]];
     };
@@ -80,10 +80,11 @@ export function validate({ rooms, floorOf, mesh, route }) {
     check('Из каждой точки видна её цель', bad); out[out.length - 1].note = share.join(', ');
     check('Каждое место памяти видно со своей точки', loci.filter(l => { const v = views.find(q => q.id === l.view); return !v || !free(eyeOf(v, floorOf), l.at, 0.02); }).map(l => `${l.id} (${l.title})`));
     // 8. Чистый пол ничем не накрыт: луч сверху находит именно пол зоны
-    const buried = []; for (const z of ZONES) { if (z.floor === null) continue; const y = FLOORS[z.floor].y; let top = 0, n = 0; for (let i = 1; i < 8; i++) for (let j = 1; j < 8; j++) { const x = z.rect[0] + (z.rect[2] - z.rect[0]) * i / 8, zz = z.rect[1] + (z.rect[3] - z.rect[1]) * j / 8; if (!supports(x, zz).some(h => Math.abs(h - y) < 0.01)) continue; n++; const h = bvh.hit([x, y + 0.25, zz], [0, -1, 0]); if (h && 0.25 - h.t > 0.02) top++; } if (top > n * 0.2) buried.push(`${z.id}: ${top} из ${n}`); }
+    const buried = []; for (const z of ZONES) { if (!indoor(z.id)) continue; const y = FLOORS[z.floor].y; let top = 0, n = 0; for (let i = 1; i < 8; i++) for (let j = 1; j < 8; j++) { const x = z.rect[0] + (z.rect[2] - z.rect[0]) * i / 8, zz = z.rect[1] + (z.rect[3] - z.rect[1]) * j / 8; if (!supports(x, zz).some(h => Math.abs(h - y) < 0.01)) continue; n++; const h = bvh.hit([x, y + 0.25, zz], [0, -1, 0]); if (h && 0.25 - h.t > 0.02) top++; } if (top > n * 0.2) buried.push(`${z.id}: ${top} из ${n}`); }
     check('Чистые полы ничем не накрыты', buried);
     // 9. Оболочка цела: из комнаты луч уходит наружу только через проём
-    const leaks = []; for (const z of ZONES) { if (z.floor === null) continue; const y = FLOORS[z.floor].y + 1.5, c = [(z.rect[0] + z.rect[2]) / 2 + 0.013, y, (z.rect[1] + z.rect[3]) / 2 + 1.017]; if (z.id === 'foyer') c[0] = 2.3; for (let i = 0; i < 400; i++) { const u = 1 - 2 * (i + 0.5) / 400, a = i * 2.399963, s = Math.sqrt(1 - u * u), d = [s * Math.cos(a), u, s * Math.sin(a)], h = bvh.hit(c, d); if (h && h.t < 40) continue; const tx = d[0] > 0 ? (DIM.halfX - c[0]) / d[0] : (-DIM.halfX - c[0]) / d[0], tz = d[2] > 0 ? (DIM.halfZ - c[2]) / d[2] : (-DIM.halfZ - c[2]) / d[2], t = Math.min(tx, tz), p = c.map((v, k) => v + d[k] * t), along = tx < tz ? 'z' : 'x', at = along === 'z' ? p[2] : p[0]; if (!OPENINGS.some(o => wallById[o.wall].outer && wallById[o.wall].axis === along && Math.abs(o.at - at) < o.w / 2 + 0.25 && p[1] > openingFloorY(o) + o.sill - 0.25 && p[1] < openingFloorY(o) + o.sill + o.h + 0.25)) { leaks.push(`${z.id}: дыра у (${p.map(v => v.toFixed(1))})`); break; } } }
+    const leaks = []; for (const z of ZONES) { if (!indoor(z.id)) continue; const y = FLOORS[z.floor].y + 1.5, c = [(z.rect[0] + z.rect[2]) / 2 + 0.013, y, (z.rect[1] + z.rect[3]) / 2 + 1.017]; if (z.id === 'foyer') c[0] = 2.3; if (z.id === 'attic') c[2] = 0.017; for (let i = 0; i < 400; i++) { const u = 1 - 2 * (i + 0.5) / 400, a = i * 2.399963, s = Math.sqrt(1 - u * u), d = [s * Math.cos(a), u, s * Math.sin(a)], h = bvh.hit(c, d); if (h && h.t < 40) continue; if (z.id === 'attic' && d[2] > 0.5) continue;   // слуховые окна
+      const tx = d[0] > 0 ? (DIM.halfX - c[0]) / d[0] : (-DIM.halfX - c[0]) / d[0], tz = d[2] > 0 ? (DIM.halfZ - c[2]) / d[2] : (-DIM.halfZ - c[2]) / d[2], t = Math.min(tx, tz), p = c.map((v, k) => v + d[k] * t), along = tx < tz ? 'z' : 'x', at = along === 'z' ? p[2] : p[0]; if (!OPENINGS.some(o => wallById[o.wall].outer && wallById[o.wall].axis === along && Math.abs(o.at - at) < o.w / 2 + 0.25 && p[1] > openingFloorY(o) + o.sill - 0.25 && p[1] < openingFloorY(o) + o.sill + o.h + 0.25)) { leaks.push(`${z.id}: дыра у (${p.map(v => v.toFixed(1))})`); break; } } }
     check('В оболочке нет дыр кроме проёмов', leaks);
   }
   return out;

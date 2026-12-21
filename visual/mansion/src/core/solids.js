@@ -1,5 +1,5 @@
 // Препятствия и опоры. Капсула посетителя и валидатор пользуются одними и теми же телами.
-import { DIM, FLOORS, ZONES, zoneById, VOID, STAIR, STEPS, PLATFORMS, COLUMNS, WALLS, OPENINGS, wallById, stairHeight, SITE, PITS } from './house.js';
+import { DIM, FLOORS, ZONES, zoneById, VOID, STAIR, STEPS, PLATFORMS, COLUMNS, WALLS, OPENINGS, wallById, stairHeight, SITE, PITS, SPIRAL, spiralAt, ATTIC, indoor } from './house.js';
 const { halfX: HX, halfZ: HZ, ground: G, storey: S } = DIM;
 export const OPEN_ANGLE = { door: 2.85, french: 1.62 };
 
@@ -20,7 +20,7 @@ export function leafSolids() {
   const out = [];
   for (const o of OPENINGS) {
     if (o.type !== 'door' && o.type !== 'french') continue;
-    const w = wallById[o.wall], y = FLOORS[w.floor].y, room = o.main ? 'foyer' : w.outer ? o.sides.find(q => zoneById[q].floor !== null) : o.into, [x0, z0, x1, z1] = zoneById[room].rect;
+    const w = wallById[o.wall], y = FLOORS[w.floor].y, room = o.main ? 'foyer' : w.outer ? o.sides.find(indoor) : o.into, [x0, z0, x1, z1] = zoneById[room].rect;
     const mid = w.axis === 'x' ? (z0 + z1) / 2 : (x0 + x1) / 2, sg = Math.sign(mid - w.at), ry = w.axis === 'x' ? (sg > 0 ? 0 : Math.PI) : (sg > 0 ? Math.PI / 2 : -Math.PI / 2);
     const pos = w.axis === 'x' ? [o.at, w.at] : [w.at, o.at], a = o.w / 2, L = o.w / o.leaves, open = o.main ? 1.62 : OPEN_ANGLE[o.type], tz = w.t / 2 + 0.03, c = Math.cos(ry), s = Math.sin(ry);
     for (const q of o.leaves === 2 ? [-1, 1] : [-1]) {
@@ -39,16 +39,21 @@ export function fixedSolids() {
   for (const q of [-1, 1]) out.push(solid('rail', q * (V.x1 + 1.2) / 2, V.z0 - o, (V.x1 - 1.2) / 2, t, y, y + h));
   const s = STAIR; out.push(solid('stair', 0, (s.startZ + s.endZ) / 2, s.halfWidth, (s.startZ - s.endZ) / 2, 0, S - DIM.slab, 0, { stair: true }));
   // верхняя половина марша над проходом под галереей не проходит: тело марша доходит до пола
+  // балконы и ограждение проёма на чердаке
+  for (const q of [-1, 1]) { const zf = q * (HZ + 1.42); out.push(solid('balcony', 0, zf, 2.3, 0.05, S, S + 1), solid('balcony', -2.25, q * (HZ + 0.72), 0.05, 0.74, S, S + 1), solid('balcony', 2.25, q * (HZ + 0.72), 0.05, 0.74, S, S + 1)); }
+  { const p = SPIRAL, h = p.hole + 0.03, y2 = p.y1; for (const [x, z, a, b] of [[p.x, p.z - h, h, 0.03], [p.x, p.z + h, h, 0.03], [p.x + h, p.z, 0.03, h], [p.x - h, p.z - h / 2, 0.03, h / 2]]) out.push(solid('hatch', x, z, a, b, y2, y2 + 0.95)); }
   for (const x of COLUMNS.xs) out.push(solid('column', x, COLUMNS.z, COLUMNS.r * 1.35, COLUMNS.r * 1.35, 0, 7));
   for (const q of [-1, 1]) { out.push(solid('cheek', q * 4.12, 13.3, 0.5, 1.0, G, 0.05)); out.push(solid('balustrade', q * 5.6, PLATFORMS[1].z0 + 0.2, 3.4, 0.17, 0, 1)); out.push(solid('balustrade', q * 8.8, -11.1, 0.17, 1.55, 0, 1)); }
   for (const q of [-1, 1]) out.push(solid('hedge', q * 26.6, 2.4, 0.5, 42, G, 1)); out.push(solid('hedge', 0, -39.6, 27, 0.5, G, 1));
   out.push(solid('gate', 0, SITE.z1 - 0.4, 27, 0.5, G, 1));
   return out;
 }
+/** Верхнее перекрытие с люком винтовой лестницы. */
+function around(x, z, h) { const y0 = 2 * S - DIM.slab, y1 = 2 * S, box = (a, b, c, d) => solid('slab', (a + c) / 2, (b + d) / 2, (c - a) / 2, (d - b) / 2, y0, y1); return [box(-HX, -HZ, x - h, HZ), box(x + h, -HZ, HX, HZ), box(x - h, -HZ, x + h, z - h), box(x - h, z + h, x + h, HZ)]; }
 /** Перекрытия — для проверки высоты над головой. */
 export function slabSolids() {
   const V = VOID, y0 = S - DIM.slab, y1 = S, out = [solid('slab', -(HX + V.x1) / 2, 0, (HX - V.x1) / 2, HZ, y0, y1), solid('slab', (HX + V.x1) / 2, 0, (HX - V.x1) / 2, HZ, y0, y1)];
-  out.push(solid('slab', 0, (V.z1 + HZ) / 2, V.x1, (HZ - V.z1) / 2, y0, y1), solid('slab', 0, (V.z0 - HZ) / 2, V.x1, (HZ + V.z0) / 2, y0, y1), solid('slab', 0, 0, HX, HZ, 2 * S - DIM.slab, 2 * S));
+  out.push(solid('slab', 0, (V.z1 + HZ) / 2, V.x1, (HZ - V.z1) / 2, y0, y1), solid('slab', 0, (V.z0 - HZ) / 2, V.x1, (HZ + V.z0) / 2, y0, y1), ...around(SPIRAL.x, SPIRAL.z, SPIRAL.hole));
   return out;
 }
 /** Расстояние в плане от точки до тела (0 — внутри). */
@@ -62,9 +67,13 @@ export function supports(x, z) {
   const st = Math.abs(x) <= STAIR.halfWidth - 0.13 ? stairHeight(z) : null; if (st !== null) out.push(st);
   if (Math.abs(x) < HX && Math.abs(z) < HZ) {
     if (!(Math.abs(x) < STAIR.halfWidth + 0.02 && z < STAIR.startZ + STAIR.tread && z > STAIR.endZ)) out.push(0);
-    if (!(x > VOID.x0 && x < VOID.x1 && z > VOID.z0 && z < VOID.z1)) out.push(S);
+    if (!(x > VOID.x0 && x < VOID.x1 && z > VOID.z0 && z < VOID.z1)) { const p = spiralAt(x, z); if (p.r > SPIRAL.r + 0.06 || p.u >= 290) out.push(S); }
+    { const p = spiralAt(x, z), s = SPIRAL; if (p.r < s.r + 0.06 && p.u <= s.turn && p.r >= s.walk[0] && p.r <= s.walk[1]) out.push(s.y0 + (s.y1 - s.y0) * p.u / s.turn);
+      const top = p.box && p.u >= s.top[0] && p.u <= s.top[1] && p.r > 0.3, ax = Math.abs(x), az = Math.abs(z);
+      if (top || (!p.box && ((ax < ATTIC.x && az < ATTIC.z) || (z > 0 && z < ATTIC.nicheZ && ATTIC.niches.some(n => Math.abs(x - n) < ATTIC.nicheHalf))))) out.push(2 * S); }
     return out;
   }
+  if (Math.abs(x) < 2.3 && Math.abs(z) < HZ + 1.5) out.push(S);   // балконы
   for (const p of PLATFORMS) if (x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1) { out.push(p.y); return out; }
   for (const s of STEPS) { const t = (z - s.zTop) * s.dir, L = s.risers * s.tread; if (x >= s.x0 && x <= s.x1 && t >= 0 && t <= L) { out.push(s.yTop + (G - s.yTop) * t / L); return out; } }
   if (PITS.some(p => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1)) return out;

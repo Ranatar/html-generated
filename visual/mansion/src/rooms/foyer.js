@@ -1,5 +1,6 @@
 // Фойе: шахматный мрамор с каймой, консоль с зеркалом, скамья, люстра в двусветном пространстве.
 import { chandelier, framed, panelFrame } from '../build/parts.js';
+import { palm } from './decor.js';
 export default {
   zone: 'foyer',
   text: 'Двусветный вестибюль. Марш ведёт на верхнюю галерею, по сторонам — гостиная и столовая, за аркой — выход к саду.',
@@ -9,6 +10,8 @@ export default {
     { id: 'foyer-vase', title: 'Синяя ваза', type: 'vase', x: 3.24, z: 2.6, y: 0.86, ry: -Math.PI / 2, w: 0.3, d: 0.3, h: 0.75 },
     { id: 'foyer-bench', title: 'Скамья', type: 'bench', x: -3.22, z: 2.6, ry: Math.PI / 2, w: 1.4, d: 0.44, h: 0.48 },
     { id: 'foyer-art', title: 'Пейзаж с кипарисами', type: 'art', x: -3.46, z: 2.6, y: 1.25, ry: Math.PI / 2, w: 1.5, d: 0.07, h: 1.1 },
+    { id: 'foyer-art-n', title: 'Гавань с колоннадой', type: 'art', mat: 'paintingD', x: -3.46, z: -2.85, y: 1.3, ry: Math.PI / 2, w: 1.5, d: 0.07, h: 1.1 }, { id: 'foyer-art-e', title: 'Вечерние холмы', type: 'art', mat: 'paintingB', x: 3.46, z: -2.85, y: 1.3, ry: -Math.PI / 2, w: 1.5, d: 0.07, h: 1.1 },
+    ...[-1, 1].map(s => ({ id: 'foyer-palm-' + (s < 0 ? 'w' : 'e'), title: 'Кентия', type: 'palm', x: s * 3.17, z: 7.85, w: 0.44, d: 0.44, h: 2.3, round: true, seed: 1010 + s * 7 })),
     { id: 'foyer-chandelier', title: 'Большая люстра', type: 'chandelier', x: 0, z: 5.1, y: 4.05, w: 1.7, d: 1.7, h: 2.85, solid: false },
     { id: 'foyer-band', type: 'band', x: 0, z: 0, w: 7, d: 13.3, h: 0.004, solid: false },
     { id: 'foyer-panels', type: 'panels', x: 0, z: 0, w: 7, d: 13.3, h: 0.02, solid: false },
@@ -20,7 +23,7 @@ export default {
       M.box(1.1, 0.03, 0.05, 0, 0.12, -0.02);
     },
     mirror(M, it) { M.at(0, it.h / 2, -0.03, 0, () => framed(M, it.w - 0.18, it.h - 0.18, 'mirror')); },
-    art(M, it) { M.at(0, it.h / 2, -0.03, 0, () => framed(M, it.w - 0.18, it.h - 0.18, 'painting')); },
+    art(M, it) { M.at(0, it.h / 2, -0.03, 0, () => framed(M, it.w - 0.18, it.h - 0.18, it.mat || 'painting')); }, palm,
     vase(M) {
       M.mat('cobalt').lathe([[0, 0], [0.07, 0], [0.075, 0.02], [0.06, 0.04], [0.12, 0.14], [0.135, 0.22], [0.11, 0.31], [0.05, 0.37], [0.045, 0.41], [0.065, 0.43], [0.055, 0.43], [0.035, 0.4]], 24);
       for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.05 + 0.016 * i; const e = [Math.cos(a) * r, 0.6 + (i % 3) * 0.05, Math.sin(a) * r]; M.mat('hedge'); M.tube([[0, 0.4, 0], [e[0] * 0.4, 0.5, e[2] * 0.4], e], 0.004, 4); M.mat(['petalA', 'petalB', 'petalC'][i % 3]).ball(0.036, 8, e[0], e[1], e[2], 0.8); }
