@@ -775,7 +775,7 @@
                                 <span>Лабиринт</span>
                             </button>
                         </div>
-                        <div class="preset-heading"><strong>Живые</strong> — движутся и после 100 000 шагов (проверено на торе 256×256)</div>
+                        <div class="preset-heading"><strong>Живые</strong> — движутся и после 100 000 шагов (проверено на торе 256×256). «Облака» включают постоянный шум 5%, без него они обычно гаснут</div>
                         <div class="preset-grid">
                             <button class="preset-btn" data-preset="vortices" onclick="loadPreset('vortices')">
                                 <span>Водовороты</span>
@@ -794,6 +794,9 @@
                             </button>
                             <button class="preset-btn" data-preset="pulse" onclick="loadPreset('pulse')">
                                 <span>Пульс</span>
+                            </button>
+                            <button class="preset-btn" data-preset="clouds" onclick="loadPreset('clouds')" title="Живут за счёт постоянного шума 5%: без него почти всегда гаснут">
+                                <span>Облака</span>
                             </button>
                         </div>
                         <button onclick="resetPresetsTab()" style="margin-top: 1rem; width: 100%;">
@@ -865,6 +868,14 @@
                                 <span class="value-display" id="speedValue">10x</span>
                             </label>
                             <input type="range" id="speed" min="1" max="10" step="1" value="10">
+                        </div>
+
+                        <div class="control-group">
+                            <label title="Случайная добавка к B на каждом шаге, пропорциональная количеству B. Один номер старта даёт одну и ту же случайность">
+                                Постоянный шум (%)
+                                <span class="value-display" id="processNoiseValue">0.0</span>
+                            </label>
+                            <input type="range" id="processNoise" min="0" max="10" step="0.5" value="0">
                         </div>
 
                         <button onclick="resetSimulationTab()" style="margin-top: 1rem; width: 100%;">
@@ -996,7 +1007,7 @@
                                 Кликните по карте, чтобы установить параметры feed (f) и kill (k). Красная точка с белым кольцом — текущие значения, остальные точки — пресеты.
                             </p>
                             <p style="font-size: 0.65rem; color: var(--text-secondary); line-height: 1.4;">
-                                Карта посчитана этой же моделью: 1599 запусков на торе 128×128 по 20 000 шагов, dA = 1.00, dB = 0.50, один старт на клетку. У границ областей исход зависит от старта.
+                                Карта посчитана этой же моделью: 1599 запусков на торе 128×128 по 20 000 шагов, dA = 1.00, dB = 0.50, без постоянного шума, один старт на клетку. У границ областей исход зависит от старта.
                             </p>
                         </div>
                     </div>
@@ -1054,6 +1065,7 @@
                     - Сфера — как на глобусе (через полюс — на противоположный меридиан)<br>
                     - Проективная — односторонняя поверхность (как лист Мёбиуса)<br><br>
                     <strong>🗺️ Карта:</strong> Вкладка "Карта" показывает параметрическое пространство (f, k). Кликните по карте для быстрой установки параметров.<br><br>
+                    <strong>🌫️ Шум:</strong> Начальный шум (вкладка "Инициализация") задаёт только фон в момент запуска. Постоянный шум (вкладка "Симуляция") действует на каждом шаге.<br><br>
                     <strong>⌨️ Горячие клавиши:</strong> Пробел — пауза/воспроизведение, R — перезапуск, C — очистить холст, V — запись видео.<br><br>
                     <strong>📹 Запись видео:</strong> Выберите качество перед записью. "Высокое" 
                     рекомендуется для большинства устройств (использует аппаратное ускорение H.264).
@@ -1083,6 +1095,16 @@
         let seedCount = 10;
         let seedSize = 5;
         let noiseLevel = 1;
+        
+        // Постоянный шум (%): B умножается на 1 + σ·√dt·ξ, ξ — случайная величина с единичной дисперсией.
+        // ξ берётся из двух таблиц случайных чисел, каждая на каждом шаге сдвигается по тору случайно;
+        // таблицы и сдвиги зависят только от номера старта, поэтому CPU и GPU видят один и тот же шум
+        let processNoise = 0;
+        let noiseTables = null;      // { key, first, second } — значения от -1 до 1
+        let noiseTexture = null;     // те же таблицы в каналах R и G
+        let noiseTextureKey = '';
+        let noiseRandom = null;      // генератор сдвигов
+        let noiseShift = [0, 0, 0, 0];
         let boundaryType = 'toroidal';
         
         // Текущий активный пресет
@@ -1145,6 +1167,10 @@
             uniform float dt;
             uniform int boundaryType; // 0=toroidal, 1=bounded, 2=dirichlet, 3=absorbing, 4=cylinder, 5=sphere, 6=projective
             uniform int computeChannel; // 0=A, 1=B
+            uniform sampler2D noiseTexture;
+            uniform vec2 noiseShiftFirst;
+            uniform vec2 noiseShiftSecond;
+            uniform float noiseGain; // 0 — шума нет
             
             varying vec2 vTexCoord;
             
@@ -1252,7 +1278,13 @@
                 } else {
                     // Вычисляем B
                     float newB = b + (dB * laplaceB + ab2 - (killRate + feedRate) * b) * dt;
-                    gl_FragColor = vec4(clamp(newB, 0.0, 1.0), 0.0, 0.0, 1.0);
+                    newB = clamp(newB, 0.0, 1.0);
+                    if (noiseGain > 0.0) {
+                        float xi = texture2D(noiseTexture, fract(vTexCoord + noiseShiftFirst / resolution)).r +
+                                   texture2D(noiseTexture, fract(vTexCoord + noiseShiftSecond / resolution)).g;
+                        newB = clamp(newB * (1.0 + noiseGain * xi), 0.0, 1.0);
+                    }
+                    gl_FragColor = vec4(newB, 0.0, 0.0, 1.0);
                 }
             }
         `;
@@ -2455,6 +2487,12 @@
 
         // Оптимизированный шаг симуляции
         function simulate() {
+            // Сдвиги тянем и без шума: случайность зависит от номера шага, а не от момента включения
+            for (let i = 0; i < 4; i++) {
+                noiseShift[i] = Math.floor(noiseRandom() * size);
+            }
+            if (processNoise > 0) ensureNoiseTables();
+            
             if (useGPU && isWebGLReady) {
                 simulateGPU();
             } else {
@@ -2467,8 +2505,45 @@
             }
         }
         
+        // Множитель при сумме двух равномерных величин: дисперсия суммы 2/3, отсюда 1.5
+        function getNoiseGain() {
+            return processNoise / 100 * Math.sqrt(dt * 1.5);
+        }
+        
+        function ensureNoiseTables() {
+            const key = `${startSeed}/${size}`;
+            if (!noiseTables || noiseTables.key !== key) {
+                const random = createRandom(startSeed ^ 0x5F356495);
+                const first = new Float32Array(size * size);
+                const second = new Float32Array(size * size);
+                for (let i = 0; i < size * size; i++) {
+                    first[i] = random() * 2 - 1;
+                    second[i] = random() * 2 - 1;
+                }
+                noiseTables = { key, first, second };
+            }
+            
+            if (useGPU && isWebGLReady && (!noiseTexture || noiseTextureKey !== key)) {
+                // Строки перевёрнуты, как в syncCPUtoGPU
+                const data = new Float32Array(size * size * 4);
+                for (let y = 0; y < size; y++) {
+                    for (let x = 0; x < size; x++) {
+                        const src = x + y * size;
+                        const dst = (x + (size - 1 - y) * size) * 4;
+                        data[dst] = noiseTables.first[src];
+                        data[dst + 1] = noiseTables.second[src];
+                    }
+                }
+                if (!noiseTexture) noiseTexture = createTexture(gl, null);
+                gl.bindTexture(gl.TEXTURE_2D, noiseTexture);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.FLOAT, data);
+                noiseTextureKey = key;
+            }
+        }
+        
         // Сброс счётчика шагов и активности (новое поле)
         function resetProgress() {
+            noiseRandom = createRandom(startSeed ^ 0x2C1B3C6D);
             stepCount = 0;
             activitySample = null;
             activityText = '';
@@ -2523,6 +2598,7 @@
             const deviation = Math.sqrt(Math.max(0, sumSq / sample.length - mean * mean));
             
             const state = deviation < 0.001 ? (mean < 0.01 ? 'погасло' : 'однородно')
+                        : processNoise > 0 ? 'под шумом' // дрожь не отличить от движения узора
                         : change > 0.005 ? 'движется'
                         : change > 0.0005 ? 'медленно меняется' : 'застыло';
             activityText = ` · ${state} (${change.toFixed(4)})`;
@@ -2546,6 +2622,21 @@
         
                     nextA[idx] = Math.max(0, Math.min(1, nextA[idx]));
                     nextB[idx] = Math.max(0, Math.min(1, nextB[idx]));
+                }
+            }
+        
+            if (processNoise > 0) {
+                const gain = getNoiseGain();
+                const { first, second } = noiseTables;
+                const [x1, y1, x2, y2] = noiseShift;
+                for (let y = 0; y < size; y++) {
+                    const row1 = ((y + y1) % size) * size;
+                    const row2 = ((y + y2) % size) * size;
+                    for (let x = 0; x < size; x++) {
+                        const xi = first[row1 + (x + x1) % size] + second[row2 + (x + x2) % size];
+                        const idx = x + y * size;
+                        nextB[idx] = Math.max(0, Math.min(1, nextB[idx] * (1 + gain * xi)));
+                    }
                 }
             }
         
@@ -2577,6 +2668,15 @@
             gl.uniform1f(gl.getUniformLocation(simulationProgram, 'dB'), dB);
             gl.uniform1f(gl.getUniformLocation(simulationProgram, 'dt'), dt);
             gl.uniform1i(gl.getUniformLocation(simulationProgram, 'boundaryType'), boundaryTypeMap[boundaryType] || 0);
+            
+            // Постоянный шум; по Y сдвиг обратный — строки текстуры перевёрнуты
+            const noisy = processNoise > 0;
+            gl.uniform1f(gl.getUniformLocation(simulationProgram, 'noiseGain'), noisy ? getNoiseGain() : 0);
+            gl.uniform2f(gl.getUniformLocation(simulationProgram, 'noiseShiftFirst'), noiseShift[0], -noiseShift[1]);
+            gl.uniform2f(gl.getUniformLocation(simulationProgram, 'noiseShiftSecond'), noiseShift[2], -noiseShift[3]);
+            gl.uniform1i(gl.getUniformLocation(simulationProgram, 'noiseTexture'), 2);
+            gl.activeTexture(gl.TEXTURE2);
+            gl.bindTexture(gl.TEXTURE_2D, noisy ? noiseTexture : textureA);
             
             // Настройка буфера вершин
             const positionLoc = gl.getAttribLocation(simulationProgram, 'position');
@@ -3044,6 +3144,8 @@
             document.getElementById('dA').value = dA;
             document.getElementById('dB').value = dB;
             document.getElementById('speed').value = speed;
+            processNoise = 0;
+            document.getElementById('processNoise').value = processNoise;
             document.getElementById('boundaryType').value = boundaryType;
             updateValueDisplays();
             updateParamMap();
@@ -3416,7 +3518,9 @@
             division: { title: 'Деление', f: 0.017, k: 0.052, dA: 1.0, dB: 0.5, live: true },
             pearls: { title: 'Жемчуг', f: 0.023, k: 0.057, dA: 1.0, dB: 0.5, live: true },
             flashes: { title: 'Вспышки', f: 0.026, k: 0.052, dA: 1.0, dB: 0.5, live: true },
-            pulse: { title: 'Пульс', f: 0.020, k: 0.048, dA: 1.0, dB: 0.5, live: true }
+            pulse: { title: 'Пульс', f: 0.020, k: 0.048, dA: 1.0, dB: 0.5, live: true },
+            // Без постоянного шума выживают 7 стартов из 40, с шумом 5% — все проверенные
+            clouds: { title: 'Облака', f: 0.011, k: 0.036, dA: 1.0, dB: 0.5, noise: 5, live: true }
         };
         
         // Снимает подсветку пресета, если параметры от него отошли
@@ -3438,6 +3542,8 @@
             killRate = preset.k;
             dA = preset.dA;
             dB = preset.dB;
+            processNoise = preset.noise || 0;
+            document.getElementById('processNoise').value = processNoise;
             document.getElementById('feedRate').value = feedRate;
             document.getElementById('killRate').value = killRate;
             document.getElementById('dA').value = dA;
@@ -3536,6 +3642,7 @@
             document.getElementById('seedCountValue').textContent = seedCount;
             document.getElementById('seedSizeValue').textContent = seedSize;
             document.getElementById('noiseValue').textContent = noiseLevel.toFixed(1);
+            document.getElementById('processNoiseValue').textContent = processNoise.toFixed(1);
         }
 
         // Обработчики событий
@@ -3563,6 +3670,11 @@
             dB = parseFloat(e.target.value);
             updateValueDisplays();
             checkActivePreset();
+        });
+
+        document.getElementById('processNoise').addEventListener('input', (e) => {
+            processNoise = parseFloat(e.target.value);
+            updateValueDisplays();
         });
 
         document.getElementById('speed').addEventListener('input', (e) => {
@@ -3918,6 +4030,8 @@
                 if (textureNextB) gl.deleteTexture(textureNextB);
                 if (framebuffers[0]) gl.deleteFramebuffer(framebuffers[0]);
                 if (framebuffers[1]) gl.deleteFramebuffer(framebuffers[1]);
+                if (noiseTexture) gl.deleteTexture(noiseTexture);
+                noiseTexture = null;
                 if (quadBuffer) gl.deleteBuffer(quadBuffer);
                 if (simulationProgram) gl.deleteProgram(simulationProgram);
                 if (renderProgram) gl.deleteProgram(renderProgram);
