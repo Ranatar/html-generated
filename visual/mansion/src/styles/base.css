@@ -37,6 +37,8 @@ button:disabled { opacity: .4; cursor: default; }
 dt { font-weight: 700; margin-top: 10px; } dt:first-child { margin-top: 0; } kbd { font: 13px/1 ui-monospace, Consolas, monospace; border: 1px solid var(--line); border-radius: 3px; padding: 1px 5px; }
 textarea, input[type="text"] { width: 100%; background: #1a1410; border: 1px solid rgba(233, 214, 180, .35); border-radius: 3px; padding: 10px 12px; font-size: 16px; } textarea { min-height: 170px; resize: vertical; }
 .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } ol.loci { padding: 0; margin-top: 12px; list-style: none; } ol.loci li { display: grid; grid-template-columns: 26px 1fr; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line); } ol.loci li > span { color: var(--soft); } ol.loci b { font-weight: 600; } ol.loci small { display: block; color: var(--soft); } ol.loci li.now { color: #ffd9a8; } .right b { color: #b9d59a; } .wrong b, .shown b { color: #f0a68a; }
+input[type="range"] { width: 100%; height: 44px; accent-color: var(--mark); margin-top: 4px; }
+#hour-text { font: 600 28px Cormorant, Georgia, serif; }
 #splash { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; text-align: center; background: var(--ink); transition: opacity .5s; } body[data-state="ready"] #splash { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .5s, visibility 0s .5s; }
 #splash h2 { font-size: 44px; } #splash p { font-size: 20px; color: var(--soft); } .line { width: 220px; height: 2px; margin: 16px auto 0; background: var(--line); } .line i { display: block; height: 100%; width: 0; background: var(--mark); }
 body:not([data-state="ready"]) :is(#head, #modes, #tools, #bar, #mini, #marks) { visibility: hidden; }
@@ -53,5 +55,5 @@ body:not([data-state="ready"]) :is(#head, #modes, #tools, #bar, #mini, #marks) {
 @media (max-height: 460px) { #next { display: none; } #mini { display: none; } #modes { top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); } .side { top: 10px; bottom: 10px; max-height: none; left: auto; width: min(370px, 60vw); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media (max-width: 360px) { #bar .row { gap: 5px; } .row button { padding: 0 8px; font-size: 14px; } #b-next { min-width: 0; } #head h1 { display: none; } #where { font-size: 21px; } }
-body[data-sheet="palace"] #mini, body[data-sheet="help"] #mini { visibility: hidden !important; }
+body[data-sheet="palace"] #mini, body[data-sheet="help"] #mini, body[data-sheet="light"] #mini { visibility: hidden !important; }
 @media (max-width: 860px) { body[data-sheet="palace"] #marks { visibility: hidden; } }

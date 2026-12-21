@@ -11,19 +11,19 @@ export function patch(material, U, opt) {
   material.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aLight; varying vec4 vBake; varying vec3 vWorldP; uniform vec3 uRange; uniform vec4 uFlat;`)
+      attribute vec4 aLight; attribute vec4 aSun; uniform vec4 uSunW; varying vec4 vBake; varying vec3 vWorldP; uniform vec3 uRange; uniform vec4 uFlat;`)
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
       vWorldP = (modelMatrix * vec4(transformed, 1.0)).xyz;
-      vBake = uFlat.w > 0.5 ? vec4(uFlat.xyz, 0.0) : vec4(aLight.xyz * aLight.xyz * uRange, (aLight.w * 255.0 - 128.0) / 64.0);`);
+      vBake = uFlat.w > 0.5 ? vec4(uFlat.xyz, 0.0) : vec4(aLight.x * aLight.x * uRange.x, dot(aSun * aSun, uSunW) * uRange.y, aLight.y * aLight.y * uRange.z, (aLight.z * 255.0 - 128.0) / 64.0);`);
     let f = s.fragmentShader.replace('#include <common>', `#include <common>
       ${COMMON}
-      varying vec4 vBake; varying vec3 vWorldP; uniform vec3 uSky, uLampTint, uBoxMin, uBoxMax, uEnvPos; uniform float uOutK, uBounce, uLamp, uCut, uTime, uEnvK, uBoxOn;
+      varying vec4 vBake; varying vec3 vWorldP; uniform vec3 uBounceC, uSky, uLampTint, uCutN, uBoxMin, uBoxMax, uEnvPos; uniform float uOutK, uLamp, uCut, uTime, uEnvK, uBoxOn;
       ${opt.mirror ? 'uniform samplerCube uCube;' : ''}
       vec3 villaBox(vec3 d) { if (uBoxOn < 0.5) return d; vec3 a = (uBoxMax - vWorldP) / d, b = (uBoxMin - vWorldP) / d, m = max(a, b); float t = max(min(min(m.x, m.y), m.z), 0.0); return vWorldP + d * t - uEnvPos; }`)
-      .replace('#include <clipping_planes_fragment>', 'if (vWorldP.y > uCut) discard;')
+      .replace('#include <clipping_planes_fragment>', 'if (dot(vWorldP, uCutN) > uCut) discard;')
       .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
       float bw = exp2(vBake.w * 0.28); vec3 btint = vec3(bw, 1.0, 1.0 / bw); btint /= dot(btint, vec3(0.2126, 0.7152, 0.0722));
-      vec3 bakeE = btint * (uSky * vBake.x + uBounce * vBake.y) + uLampTint * uLamp * vBake.z;
+      vec3 bakeE = btint * (uSky * vBake.x + uBounceC * vBake.y) + uLampTint * uLamp * vBake.z;
       irradiance += bakeE * PI;`)
       .replace('#include <lights_fragment_maps>', `
       #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )

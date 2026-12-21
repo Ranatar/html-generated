@@ -156,6 +156,21 @@ export function zoneAt(x, y, z) {
   }
   return null;
 }
+/** Вертикальные разрезы: плоскость, сторона взгляда и то, что она рассекает (прямоугольники в координатах [вдоль, высота]). */
+export const SECTIONS = {
+  long: { title: 'Разрез по оси', axis: 'x', at: 0, look: -1, center: [1.2, 4.2], size: 15 },     // смотрим на запад
+  cross: { title: 'Разрез по гостиной', axis: 'z', at: 3.15, look: 1, center: [0, 4.2], size: 15 },   // смотрим на юг
+};
+export function sectionRects(id) {
+  const s = SECTIONS[id], run = s.axis === 'x' ? 'x' : 'z', out = [], add = (a, b, y0, y1, kind = 'ink') => { if (b - a > 1e-3 && y1 - y0 > 1e-3) out.push({ a, b, y0, y1, kind }); };
+  for (const w of WALLS) {   // рассечены стены, идущие поперёк плоскости
+    if (w.axis !== run || s.at < w.from || s.at > w.to) continue; const y = FLOORS[w.floor].y, a = w.at - w.t / 2, b = w.at + w.t / 2, o = OPENINGS.find(q => q.wall === w.id && Math.abs(q.at - s.at) < q.w / 2);
+    if (!o) { add(a, b, y, y + S); continue; } add(a, b, y, y + o.sill); add(a, b, y + o.sill + o.h, y + S); if (o.type === 'window') add(w.at - 0.03, w.at + 0.03, y + o.sill, y + o.sill + o.h, 'pane');
+  }
+  const L = run === 'x' ? HZ : HX, v = run === 'x' ? [VOID.z0, VOID.z1] : [VOID.x0, VOID.x1]; add(-L, L, -0.3, 0); add(-L, v[0], S - SL, S); add(v[1], L, S - SL, S); add(-L, L, 2 * S - SL, 2 * S); add(-L, -L + W, DIM.ground - 0.6, -0.3); add(L - W, L, DIM.ground - 0.6, -0.3);
+  if (run === 'x') { add(COLUMNS.z + 0.05, COLUMNS.z + 0.45, COLUMNS.height, 9.12); add(5.3, COLUMNS.z + 0.8, 9.12, 9.24); for (const p of PLATFORMS) add(p.z0, p.z1, -0.3, p.y); let y = 0; for (let i = 0; i < 21; i++) { y = (i + 1) * STAIR.rise; const zf = i < 11 ? STAIR.startZ - i * STAIR.tread : STAIR.landingTo - (i - 11) * STAIR.tread; add(i === 10 ? STAIR.landingTo : zf - STAIR.tread, zf, 0, y - 0.04, 'solid'); } }
+  return out;
+}
 /** Кратчайшая цепочка зон. */
 export function zonePath(from, to) {
   const prev = { [from]: null }, queue = [from];

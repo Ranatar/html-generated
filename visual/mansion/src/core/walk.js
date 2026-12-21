@@ -19,7 +19,7 @@ export class Walker {
   floor(x, z, y, reach = RISE) { let best = null; for (const h of supports(x, z)) if (Math.abs(h - y) <= reach && (best === null || Math.abs(h - y) < Math.abs(best - y))) best = h; return best; }
   clear(a, b) {
     const L = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.ceil(L / 0.08)); let y = a[1];
-    for (let i = 1; i <= n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, z = a[2] + (b[2] - a[2]) * i / n, h = this.floor(x, z, y, 0.17); if (h === null || this.blocker(x, h, z)) return false; y = h; }
+    for (let i = 1; i <= n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, z = a[2] + (b[2] - a[2]) * i / n, h = this.floor(x, z, y, 0.1); if (h === null || this.blocker(x, h, z)) return false; y = h; }
     return Math.abs(y - b[1]) < 0.05;
   }
   /** Путь [[x, y, z], …] или null. */
@@ -52,5 +52,6 @@ export class Walker {
 export function sampleTrack(walker, pts, ds = 0.1) {
   const out = [pts[0].slice()]; let y = pts[0][1], len = 0;
   for (let i = 1; i < pts.length; i++) { const A = pts[i - 1], B = pts[i], L = Math.hypot(B[0] - A[0], B[2] - A[2]), n = Math.max(1, Math.round(L / ds)); for (let k = 1; k <= n; k++) { const x = A[0] + (B[0] - A[0]) * k / n, z = A[2] + (B[2] - A[2]) * k / n; y = walker.floor(x, z, y, 0.45) ?? y; out.push([x, y, z]); } len += L; }
+  for (let pass = 0; pass < 2; pass++) { const h = out.map(p => p[1]); for (let i = 1; i < out.length - 1; i++) { let s = 0, c = 0; for (let k = Math.max(0, i - 2); k <= Math.min(out.length - 1, i + 2); k++) { s += h[k]; c++; } out[i][1] = s / c; } }   // походка сглаживает кромки ступеней
   return { points: out, length: len };
 }

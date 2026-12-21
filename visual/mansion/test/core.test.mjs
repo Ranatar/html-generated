@@ -9,7 +9,8 @@ import { MATERIALS } from '../src/core/materials.js';
 import { Rig, ORBITS, wrap, aim } from '../src/core/rig.js';
 import { Palace, parseList, matches } from '../src/core/palace.js';
 import { sunDirection } from '../src/core/sun.js';
-import { ZONES, zonePath, zoneAt, LINKS } from '../src/core/house.js';
+import { atmosphere, BAKE_HOURS, HOURS } from '../src/core/light.js';
+import { SECTIONS, sectionRects, ZONES, zonePath, zoneAt, LINKS } from '../src/core/house.js';
 const mesh = buildHouse(), run = r => validate({ rooms: r || ROOMS, floorOf, mesh, route: ROUTE });
 
 for (const c of run()) test('дом: ' + c.rule, () => assert.deepEqual(c.detail, []));
@@ -43,6 +44,9 @@ test('камера: остановка на полпути и пределы м�
 test('камера: прицел смотрит на цель', () => { const { yaw, pitch } = aim([0, 1, 0], [3, 1, -3]); assert.ok(Math.abs(-Math.sin(yaw) - Math.SQRT1_2) < 1e-9 && Math.abs(-Math.cos(yaw) + Math.SQRT1_2) < 1e-9); assert.equal(pitch, 0); });
 test('путь: дом проходится от фонтана до верхней галереи одним следом', () => { const w = makeWalker(ROOMS, floorOf), p = w.path([5.1, -0.75, 31.2], [-0.3, 3.6, -4.7]); assert.ok(p); assert.ok(Math.abs(p[p.length - 1][1] - 3.6) < 1e-6); });
 
+// ── свет
+test('свет: веса запечённых часов складываются в единицу, свет непрерывен по часу', () => { let prev = null; for (let h = 6; h <= 22; h += 0.05) { const a = atmosphere(h); assert.ok(Math.abs(a.weights.reduce((x, y) => x + y, 0) - 1) < 1e-9); if (prev) for (const k of ['sun', 'lamp', 'out', 'in']) assert.ok(Math.abs(a[k] - prev[k]) < 0.12, `${k} в ${h}`); prev = a; } assert.equal(atmosphere(20.5).sun, 0); assert.ok(BAKE_HOURS.includes(HOURS.day)); });
+test('разрезы: рассечённые тела не пересекают проём над лестницей', () => { for (const id in SECTIONS) assert.ok(sectionRects(id).length > 8); assert.ok(!sectionRects('long').some(r => r.kind === 'ink' && r.a < 1 && r.b > 1 && r.y0 > 3 && r.y1 < 3.7)); });
 // ── дворец памяти
 test('дворец: разбор списка, раскладка по порядку, лишнее не теряется', () => { assert.deepEqual(parseList('1. хлеб\n- соль; \n\n • ключ'), ['хлеб', 'соль', 'ключ']); const p = new Palace(LOCI), rest = p.place(Array.from({ length: LOCI.length + 2 }, (_, i) => 'пункт ' + i)); assert.equal(rest.length, 2); assert.equal(p.items[0].locus.id, 'court-1'); assert.equal(p.items.at(-1).locus.id, LOCI.at(-1).id); for (let i = 1; i < p.items.length; i++) assert.notEqual(p.items[i].emblem, p.items[i - 1].emblem); });
 test('дворец: обратный обход, ответы, счёт', () => { const p = new Palace(LOCI); p.place(['ёлка', 'письмо Марку', 'хлеб']); p.recall(-1); assert.equal(p.current.text, 'хлеб'); assert.equal(p.visible(2), false); assert.equal(p.answer('ХЛЕБ!'), true); assert.ok(p.step()); assert.equal(p.answer('письмо марко'), true); p.step(); assert.equal(p.answer('сосна'), false); assert.ok(p.finished); assert.equal(p.score, 2); assert.equal(p.step(), false); });

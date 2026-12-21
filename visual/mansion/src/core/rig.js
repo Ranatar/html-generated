@@ -1,6 +1,6 @@
 // Камера без three.js: чистое состояние и время. Три режима: облёт (orbit), прогулка (visit), план (plan).
 // Завершение перехода определяет только время — не близость углов, поэтому совпавший ракурс при другом центре доезжает всегда.
-import { DIM } from './house.js';
+import { DIM, SECTIONS } from './house.js';
 const lerp = (a, b, t) => a + (b - a) * t, lerp3 = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 export const ease = t => t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 export const wrap = a => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; };
@@ -30,7 +30,7 @@ export class Rig {
     const from = { ...this.orbit, target: this.orbit.target.slice() }; if (this.reduced) return this.cut(now, () => Object.assign(this.orbit, to, { target: to.target.slice() }));
     this.start({ kind: 'orbit', dur: 1500, from, to }, now);
   }
-  toPlan(floor, now) { const go = () => { this.mode = 'plan'; this.plan = { x: 0, z: 0, size: 24, floor }; }; if (this.mode === 'plan') { this.plan.floor = floor; this.dirty = true; } else this.cut(now, go); }
+  toPlan(floor, now) { const go = () => { this.mode = 'plan'; this.plan = { x: 0, z: 0, size: SECTIONS[floor] ? SECTIONS[floor].size : 24, floor }; }; if (this.mode === 'plan' && !this.move) { const s = f => typeof f === 'string'; if (s(floor) || s(this.plan.floor)) go(); else this.plan.floor = floor; this.dirty = true; } else this.cut(now, go); }
   /** Смена пространства через короткое затемнение. */
   cut(now, apply, done) { this.start({ kind: 'cut', dur: this.reduced ? 240 : 620, apply, applied: false, done }, now); }
   /** Мгновенный перенос в точку (через затемнение). */

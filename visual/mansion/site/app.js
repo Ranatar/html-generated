@@ -205,6 +205,47 @@
     }
     return null;
   }
+  var SECTIONS = {
+    long: { title: "Разрез по оси", axis: "x", at: 0, look: -1, center: [1.2, 4.2], size: 15 },
+    // смотрим на запад
+    cross: { title: "Разрез по гостиной", axis: "z", at: 3.15, look: 1, center: [0, 4.2], size: 15 }
+    // смотрим на юг
+  };
+  function sectionRects(id) {
+    const s2 = SECTIONS[id], run = s2.axis === "x" ? "x" : "z", out = [], add = (a, b, y0, y1, kind = "ink") => {
+      if (b - a > 1e-3 && y1 - y0 > 1e-3) out.push({ a, b, y0, y1, kind });
+    };
+    for (const w of WALLS) {
+      if (w.axis !== run || s2.at < w.from || s2.at > w.to) continue;
+      const y = FLOORS[w.floor].y, a = w.at - w.t / 2, b = w.at + w.t / 2, o = OPENINGS.find((q) => q.wall === w.id && Math.abs(q.at - s2.at) < q.w / 2);
+      if (!o) {
+        add(a, b, y, y + S);
+        continue;
+      }
+      add(a, b, y, y + o.sill);
+      add(a, b, y + o.sill + o.h, y + S);
+      if (o.type === "window") add(w.at - 0.03, w.at + 0.03, y + o.sill, y + o.sill + o.h, "pane");
+    }
+    const L = run === "x" ? HZ : HX, v = run === "x" ? [VOID.z0, VOID.z1] : [VOID.x0, VOID.x1];
+    add(-L, L, -0.3, 0);
+    add(-L, v[0], S - SL, S);
+    add(v[1], L, S - SL, S);
+    add(-L, L, 2 * S - SL, 2 * S);
+    add(-L, -L + W, DIM.ground - 0.6, -0.3);
+    add(L - W, L, DIM.ground - 0.6, -0.3);
+    if (run === "x") {
+      add(COLUMNS.z + 0.05, COLUMNS.z + 0.45, COLUMNS.height, 9.12);
+      add(5.3, COLUMNS.z + 0.8, 9.12, 9.24);
+      for (const p of PLATFORMS) add(p.z0, p.z1, -0.3, p.y);
+      let y = 0;
+      for (let i = 0; i < 21; i++) {
+        y = (i + 1) * STAIR.rise;
+        const zf = i < 11 ? STAIR.startZ - i * STAIR.tread : STAIR.landingTo - (i - 11) * STAIR.tread;
+        add(i === 10 ? STAIR.landingTo : zf - STAIR.tread, zf, 0, y - 0.04, "solid");
+      }
+    }
+    return out;
+  }
   function zonePath(from, to) {
     const prev = { [from]: null }, queue = [from];
     while (queue.length) {
@@ -277,10 +318,12 @@
     toPlan(floor, now2) {
       const go = () => {
         this.mode = "plan";
-        this.plan = { x: 0, z: 0, size: 24, floor };
+        this.plan = { x: 0, z: 0, size: SECTIONS[floor] ? SECTIONS[floor].size : 24, floor };
       };
-      if (this.mode === "plan") {
-        this.plan.floor = floor;
+      if (this.mode === "plan" && !this.move) {
+        const s2 = (f) => typeof f === "string";
+        if (s2(floor) || s2(this.plan.floor)) go();
+        else this.plan.floor = floor;
         this.dirty = true;
       } else this.cut(now2, go);
     }
@@ -555,7 +598,7 @@
       const L = Math.hypot(b[0] - a[0], b[2] - a[2]), n2 = Math.max(1, Math.ceil(L / 0.08));
       let y = a[1];
       for (let i = 1; i <= n2; i++) {
-        const x = a[0] + (b[0] - a[0]) * i / n2, z = a[2] + (b[2] - a[2]) * i / n2, h = this.floor(x, z, y, 0.17);
+        const x = a[0] + (b[0] - a[0]) * i / n2, z = a[2] + (b[2] - a[2]) * i / n2, h = this.floor(x, z, y, 0.1);
         if (h === null || this.blocker(x, h, z)) return false;
         y = h;
       }
@@ -655,6 +698,17 @@
       }
       len2 += L;
     }
+    for (let pass = 0; pass < 2; pass++) {
+      const h = out.map((p) => p[1]);
+      for (let i = 1; i < out.length - 1; i++) {
+        let s2 = 0, c = 0;
+        for (let k = Math.max(0, i - 2); k <= Math.min(out.length - 1, i + 2); k++) {
+          s2 += h[k];
+          c++;
+        }
+        out[i][1] = s2 / c;
+      }
+    }
     return { points: out, length: len2 };
   }
 
@@ -753,6 +807,59 @@
     const y = floorOf2(view.zone), h = supports(view.at[0], view.at[1]).reduce((b, v) => Math.abs(v - y) < Math.abs(b - y) ? v : b, 1e9);
     return [view.at[0], h + DIM.eye, view.at[1]];
   }
+
+  // src/core/sun.js
+  var PLACE = { lat: 42, facadeAzimuth: 205 };
+  var DAY = { dayOfYear: 262, hour: 15.2 };
+  function sunDirection({ lat = PLACE.lat, facadeAzimuth = PLACE.facadeAzimuth, dayOfYear, hour }) {
+    const R2 = Math.PI / 180, decl = 23.44 * R2 * Math.sin(2 * Math.PI * (dayOfYear - 81) / 365.25);
+    const H2 = (hour - 12) * 15 * R2, p = lat * R2;
+    const sinEl = Math.sin(p) * Math.sin(decl) + Math.cos(p) * Math.cos(decl) * Math.cos(H2), el3 = Math.asin(sinEl);
+    const az = Math.atan2(Math.sin(H2), Math.cos(H2) * Math.sin(p) - Math.tan(decl) * Math.cos(p)) + Math.PI;
+    const rel = az - facadeAzimuth * R2;
+    return { dir: [-Math.sin(rel) * Math.cos(el3), sinEl, Math.cos(rel) * Math.cos(el3)], elevation: el3 / R2, azimuth: az / R2 };
+  }
+
+  // src/core/light.js
+  var sunAt = (hour) => sunDirection({ dayOfYear: DAY.dayOfYear, hour });
+  var BAKE_HOURS = [8.5, 12, DAY.hour, 17.2];
+  var s = sunAt(DAY.hour);
+  var SUN = { dir: s.dir, elevation: s.elevation, color: [3.6, 3, 2.25] };
+  var LAMP_TINT = [1, 0.66, 0.38];
+  var RANGE = { sky: 1.2, sun: 1.2, lamp: 2.4 };
+  var KEYS = [
+    { el: -11, sky: [0.05, 0.075, 0.14], sun: 0, tint: [1, 0.5, 0.25], lamp: 1, fire: 1.4, out: 1.7, in: 1.2, plan: 1.3, planOut: 1.4, zenith: [0.012, 0.022, 0.065], horizon: [0.17, 0.105, 0.1], fog: [0.05, 0.045, 0.06], stars: 1, jet: [0.09, 0.09, 0.12] },
+    { el: -3, sky: [0.17, 0.19, 0.3], sun: 0, tint: [1, 0.42, 0.2], lamp: 0.75, fire: 1.2, out: 1.5, in: 1.5, plan: 1.7, planOut: 0.9, zenith: [0.05, 0.085, 0.22], horizon: [0.62, 0.34, 0.22], fog: [0.26, 0.19, 0.19], stars: 0.25, jet: [0.25, 0.25, 0.3] },
+    { el: 3, sky: [0.42, 0.42, 0.5], sun: 0.32, tint: [1, 0.5, 0.24], lamp: 0.42, fire: 0.9, out: 1.12, in: 2.1, plan: 2.6, planOut: 0.45, zenith: [0.12, 0.22, 0.46], horizon: [0.95, 0.62, 0.38], fog: [0.62, 0.5, 0.42], stars: 0, jet: [0.6, 0.55, 0.52] },
+    { el: 13, sky: [0.8, 0.8, 0.84], sun: 0.78, tint: [1, 0.76, 0.54], lamp: 0.22, fire: 0.7, out: 0.84, in: 2.5, plan: 3.6, planOut: 0.22, zenith: [0.17, 0.35, 0.7], horizon: [0.97, 0.82, 0.62], fog: [0.78, 0.74, 0.67], stars: 0, jet: [0.78, 0.8, 0.8] },
+    { el: 28, sky: [1, 1.02, 1.06], sun: 1, tint: [1, 1, 1], lamp: 0.16, fire: 0.6, out: 0.74, in: 2.7, plan: 4.2, planOut: 0.17, zenith: [0.2, 0.4, 0.8], horizon: [0.96, 0.9, 0.78], fog: [0.8, 0.81, 0.78], stars: 0, jet: [0.8, 0.86, 0.9] }
+  ];
+  var mix = (a, b, t) => Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * t) : a + (b - a) * t;
+  function atmosphere(hour) {
+    const sun = sunAt(hour), e = sun.elevation;
+    let i = 1;
+    while (i < KEYS.length - 1 && e > KEYS[i].el) i++;
+    const A = KEYS[i - 1], B = KEYS[i], t = Math.max(0, Math.min(1, (e - A.el) / (B.el - A.el))), o = { hour, elevation: e, dir: sun.dir };
+    for (const k in A) if (k !== "el") o[k] = mix(A[k], B[k], t);
+    const H2 = BAKE_HOURS, w = H2.map(() => 0);
+    if (hour <= H2[0]) w[0] = 1;
+    else if (hour >= H2[H2.length - 1]) w[H2.length - 1] = 1;
+    else {
+      let j = 0;
+      while (hour > H2[j + 1]) j++;
+      const f = (hour - H2[j]) / (H2[j + 1] - H2[j]);
+      w[j] = 1 - f;
+      w[j + 1] = f;
+    }
+    o.weights = w;
+    o.bounce = o.sun * 0.85;
+    return o;
+  }
+  var HOURS = { min: 6, max: 22, day: DAY.hour, evening: 20.5 };
+  var clockText = (h) => {
+    const m = Math.round(h * 60 / 5) * 5;
+    return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+  };
 
   // src/build/parts.js
   function baluster(M2, h, k = 1, seg = 7) {
@@ -964,6 +1071,7 @@
     views: [
       { id: "foyer", title: "Фойе", at: [0, 7.7], look: [0, 2, 0], sees: "stair-main" },
       { id: "foyer-west", title: "Перед гостиной", at: [-1.9, 5.4], look: [-6.5, 1.35, 5], sees: "door-living" },
+      { id: "foyer-east", title: "Перед столовой", at: [1.9, 5.4], look: [6.5, 1.35, 5], sees: "door-dining" },
       { id: "foyer-stairfoot", title: "У подножия лестницы", at: [1.9, 4.3], look: [3.4, 1.55, 2.5], sees: "foyer-mirror" }
     ],
     loci: [
@@ -1925,14 +2033,14 @@
     { zone: "dressing", text: "Комната для расширения тура.", views: [{ id: "dressing", title: "Гардеробная", at: [-4.8, -5.2], look: [-11, 4.9, -3.4], sees: null }] },
     { zone: "study", text: "Комната для расширения тура.", views: [{ id: "study", title: "Кабинет", at: [4.8, 3.2], look: [11, 4.9, 6.5], sees: null }] }
   ].map(emptyRoom);
-  var ROOMS = [court, portico, foyer_default, living_default, dining_default, kitchen_default, gallery_default, landing_default, bedroom_default, bath_default, terrace_default, garden_default2, side_default, ...later];
+  var ROOMS = [court, portico, foyer_default, living_default, landing_default, bedroom_default, bath_default, dining_default, kitchen_default, gallery_default, terrace_default, garden_default2, side_default, ...later];
   var roomByZone = Object.fromEntries(ROOMS.map((r) => [r.zone, r]));
   var VIEWS = ROOMS.flatMap((r) => r.views.map((v) => ({ ...v, zone: r.zone })));
   var viewById = Object.fromEntries(VIEWS.map((v) => [v.id, v]));
   var LOCI = ROOMS.flatMap((r) => r.loci.map((l) => ({ ...l, zone: r.zone })));
   var LAMPS = ROOMS.flatMap((r) => r.lamps);
   var ITEMS = ROOMS.flatMap((r) => r.items.map((i) => ({ ...i, zone: r.zone })));
-  var ROUTE = ["court", "court-axis", "portico", "foyer", "foyer-west", "living", "living-hearth", "living-window", "foyer-stairfoot", "landing", "landing-front", "landing-garden"];
+  var ROUTE = ["court", "court-axis", "portico", "foyer", "foyer-west", "living", "living-hearth", "living-window", "foyer-stairfoot", "landing-front", "bedroom", "landing-garden", "bath", "landing", "foyer-east", "dining", "kitchen", "gallery", "terrace", "garden", "side"];
 
   // src/build/shell.js
   var { halfX: HX3, halfZ: HZ3, wall: W2, storey: S3, ground: G3, cornice: C, eaves: E, overhang: OV, ridge: R } = DIM;
@@ -2355,28 +2463,6 @@
   // src/render/engine.js
   var THREE = __toESM(require_three(), 1);
 
-  // src/core/sun.js
-  var PLACE = { lat: 42, facadeAzimuth: 205 };
-  var DAY = { dayOfYear: 262, hour: 15.2 };
-  function sunDirection({ lat = PLACE.lat, facadeAzimuth = PLACE.facadeAzimuth, dayOfYear, hour }) {
-    const R2 = Math.PI / 180, decl = 23.44 * R2 * Math.sin(2 * Math.PI * (dayOfYear - 81) / 365.25);
-    const H2 = (hour - 12) * 15 * R2, p = lat * R2;
-    const sinEl = Math.sin(p) * Math.sin(decl) + Math.cos(p) * Math.cos(decl) * Math.cos(H2), el3 = Math.asin(sinEl);
-    const az = Math.atan2(Math.sin(H2), Math.cos(H2) * Math.sin(p) - Math.tan(decl) * Math.cos(p)) + Math.PI;
-    const rel = az - facadeAzimuth * R2;
-    return { dir: [-Math.sin(rel) * Math.cos(el3), sinEl, Math.cos(rel) * Math.cos(el3)], elevation: el3 / R2, azimuth: az / R2 };
-  }
-
-  // src/core/light.js
-  var s = sunDirection(DAY);
-  var SUN = { dir: s.dir, elevation: s.elevation, color: [3.6, 3, 2.25] };
-  var LAMP_TINT = [1, 0.66, 0.38];
-  var RANGE = { sky: 1.2, sun: 1.2, lamp: 2.4 };
-  var MOODS = {
-    day: { title: "День", sky: [1, 1.02, 1.06], bounce: 0.85, sun: 1, lamp: 0.16, fire: 0.6, exposure: { out: 0.74, in: 2.7, plan: 4.2 }, planOut: 0.17, zenith: [0.2, 0.4, 0.8], horizon: [0.96, 0.9, 0.78], fog: [0.8, 0.81, 0.78] },
-    evening: { title: "Вечер", sky: [0.05, 0.075, 0.14], bounce: 0, sun: 0, lamp: 1, fire: 1.4, exposure: { out: 1.7, in: 1.2, plan: 1.3 }, planOut: 1.4, zenith: [0.012, 0.022, 0.065], horizon: [0.17, 0.105, 0.1], fog: [0.05, 0.045, 0.06] }
-  };
-
   // src/build/emblems.js
   var T2 = 2 * Math.PI;
   var ring = (r, n2 = 28, y = 0) => Array.from({ length: n2 }, (_, i) => [Math.cos(i / n2 * T2) * r, y, Math.sin(i / n2 * T2) * r]);
@@ -2469,14 +2555,14 @@
   // src/build/signature.js
   function signature(house) {
     let h = 2166136261;
-    const mix2 = (n2) => {
+    const mix3 = (n2) => {
       h = Math.imul(h ^ (n2 | 0), 16777619) >>> 0;
     };
     for (const b of house.batches) {
-      for (let i = 0; i < b.key.length; i++) mix2(b.key.charCodeAt(i));
-      mix2(b.pos.length);
-      mix2(b.idx.length);
-      for (let i = 0; i < b.pos.length; i += 303) mix2(Math.round(b.pos[i] * 100));
+      for (let i = 0; i < b.key.length; i++) mix3(b.key.charCodeAt(i));
+      mix3(b.pos.length);
+      mix3(b.idx.length);
+      for (let i = 0; i < b.pos.length; i += 303) mix3(Math.round(b.pos[i] * 100));
     }
     return h.toString(16);
   }
@@ -2504,11 +2590,11 @@
   })();
   var hash = (i, j) => PERM[PERM[i & 255] + (j & 255)] / 255;
   var smooth = (t) => t * t * (3 - 2 * t);
-  var mix = (a, b, t) => a + (b - a) * t;
+  var mix2 = (a, b, t) => a + (b - a) * t;
   var clamp2 = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
   function noise(u, v, p, q = p, s2 = 0) {
     const x = u * p, y = v * q, i = Math.floor(x), j = Math.floor(y), a = smooth(x - i), b = smooth(y - j), m = (k, n2) => (k % n2 + n2) % n2, i0 = m(i, p) + s2 * 17, i1 = m(i + 1, p) + s2 * 17, j0 = m(j, q) + s2 * 31, j1 = m(j + 1, q) + s2 * 31;
-    return mix(mix(hash(i0, j0), hash(i1, j0), a), mix(hash(i0, j1), hash(i1, j1), a), b);
+    return mix2(mix2(hash(i0, j0), hash(i1, j0), a), mix2(hash(i0, j1), hash(i1, j1), a), b);
   }
   function fbm(u, v, p, oct = 4, s2 = 0, q = p) {
     let f = 0, a = 0.5, t = 0;
@@ -2520,7 +2606,7 @@
     return f / t;
   }
   var shade = (c, k) => [clamp2(c[0] * k), clamp2(c[1] * k), clamp2(c[2] * k)];
-  var blend = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+  var blend = (a, b, t) => [mix2(a[0], b[0], t), mix2(a[1], b[1], t), mix2(a[2], b[2], t)];
   var vein = (u, v, p, s2, w) => {
     const d = fbm(u, v, p, 5, s2) - 0.5;
     return Math.exp(-(d * d) / (w * w));
@@ -2544,7 +2630,7 @@
     },
     ashlar: (u, v, c) => {
       const [m, id] = courses(u, v, 2, 3, 0.012), n2 = fbm(u, v, 10, 4, 3);
-      return [...shade(c, (0.82 + 0.2 * n2 + 0.12 * (id - 0.5)) * mix(0.6, 1, m)), m * (0.75 + 0.25 * n2)];
+      return [...shade(c, (0.82 + 0.2 * n2 + 0.12 * (id - 0.5)) * mix2(0.6, 1, m)), m * (0.75 + 0.25 * n2)];
     },
     brick: (u, v, c) => {
       const [m, id] = courses(u, v, 4, 12, 7e-3), n2 = fbm(u, v, 16, 3, 1);
@@ -2576,11 +2662,11 @@
         id = hash(((j - (q - 1)) % N + N) % N + 40, i + 9);
       }
       const e = Math.min(Math.min(a, 1 - a) * 4, Math.min(b, 1 - b)), m = smooth(clamp2(e / 0.045)), g = horiz ? fbm(u, v, 4, 4, 2, 64) : fbm(u, v, 64, 4, 2, 4);
-      return [...shade(blend(c, [0.72, 0.5, 0.3], 0.35 * id), (0.72 + 0.36 * id + 0.35 * (g - 0.5)) * mix(0.55, 1, m)), m * 0.8 + 0.2 * g];
+      return [...shade(blend(c, [0.72, 0.5, 0.3], 0.35 * id), (0.72 + 0.36 * id + 0.35 * (g - 0.5)) * mix2(0.55, 1, m)), m * 0.8 + 0.2 * g];
     },
     boards: (u, v, c) => {
       const N = 10, y = u * N, r = Math.floor(y), f = y - r, sh = hash(r, 3), a = (v + sh) % 1, e = Math.min(Math.min(f, 1 - f), Math.min(a, 1 - a) * 12), m = smooth(clamp2(e / 0.05)), g = fbm(u, v, 80, 3, r % 5, 4), id = hash(r, 8);
-      return [...shade(blend(c, [0.76, 0.58, 0.38], 0.4 * id), (0.78 + 0.25 * id + 0.35 * (g - 0.5)) * mix(0.5, 1, m)), m * 0.8 + 0.2 * g];
+      return [...shade(blend(c, [0.76, 0.58, 0.38], 0.4 * id), (0.78 + 0.25 * id + 0.35 * (g - 0.5)) * mix2(0.5, 1, m)), m * 0.8 + 0.2 * g];
     },
     tile: (u, v, c) => {
       const [m, id] = courses(u, v, 4, 4, 4e-3, 0), n2 = fbm(u, v, 8, 4, 3);
@@ -2678,7 +2764,7 @@
     },
     paving: (u, v, c) => {
       const [m, id] = courses(u, v, 3, 4, 7e-3), n2 = fbm(u, v, 9, 5, 4);
-      return [...shade(c, (0.84 + 0.16 * id + 0.22 * (n2 - 0.5)) * mix(0.55, 1, m)), m * (0.85 + 0.15 * n2)];
+      return [...shade(c, (0.84 + 0.16 * id + 0.22 * (n2 - 0.5)) * mix2(0.55, 1, m)), m * (0.85 + 0.15 * n2)];
     },
     bark: (u, v, c) => {
       const n2 = fbm(u, v, 14, 4, 2, 4);
@@ -2689,7 +2775,7 @@
       return [...shade(blend(c, [0.5, 0.58, 0.25], 0.4 * b), 0.35 + 0.9 * h), h];
     }
   };
-  var H = { noise, fbm, courses, marble, shade, blend, smooth, clamp: clamp2, mix, hash };
+  var H = { noise, fbm, courses, marble, shade, blend, smooth, clamp: clamp2, mix: mix2, hash };
   Object.assign(T3, dining_kitchen_default2(H), bedroom_bath_default2(H), garden_default3(H));
   function landscape(ctx, W3, H2, dusk) {
     const r = seeded(dusk ? 91 : 17), sky = ctx.createLinearGradient(0, 0, 0, H2 * 0.62);
@@ -2786,16 +2872,16 @@ vec3 villaFog(vec3 c, float d) { return mix(c, uFog, 1.0 - exp(-d * d * uFogDens
     material.onBeforeCompile = (s2) => {
       Object.assign(s2.uniforms, U);
       s2.vertexShader = s2.vertexShader.replace("#include <common>", `#include <common>
-      attribute vec4 aLight; varying vec4 vBake; varying vec3 vWorldP; uniform vec3 uRange; uniform vec4 uFlat;`).replace("#include <worldpos_vertex>", `#include <worldpos_vertex>
+      attribute vec4 aLight; attribute vec4 aSun; uniform vec4 uSunW; varying vec4 vBake; varying vec3 vWorldP; uniform vec3 uRange; uniform vec4 uFlat;`).replace("#include <worldpos_vertex>", `#include <worldpos_vertex>
       vWorldP = (modelMatrix * vec4(transformed, 1.0)).xyz;
-      vBake = uFlat.w > 0.5 ? vec4(uFlat.xyz, 0.0) : vec4(aLight.xyz * aLight.xyz * uRange, (aLight.w * 255.0 - 128.0) / 64.0);`);
+      vBake = uFlat.w > 0.5 ? vec4(uFlat.xyz, 0.0) : vec4(aLight.x * aLight.x * uRange.x, dot(aSun * aSun, uSunW) * uRange.y, aLight.y * aLight.y * uRange.z, (aLight.z * 255.0 - 128.0) / 64.0);`);
       let f = s2.fragmentShader.replace("#include <common>", `#include <common>
       ${COMMON}
-      varying vec4 vBake; varying vec3 vWorldP; uniform vec3 uSky, uLampTint, uBoxMin, uBoxMax, uEnvPos; uniform float uOutK, uBounce, uLamp, uCut, uTime, uEnvK, uBoxOn;
+      varying vec4 vBake; varying vec3 vWorldP; uniform vec3 uBounceC, uSky, uLampTint, uCutN, uBoxMin, uBoxMax, uEnvPos; uniform float uOutK, uLamp, uCut, uTime, uEnvK, uBoxOn;
       ${opt.mirror ? "uniform samplerCube uCube;" : ""}
-      vec3 villaBox(vec3 d) { if (uBoxOn < 0.5) return d; vec3 a = (uBoxMax - vWorldP) / d, b = (uBoxMin - vWorldP) / d, m = max(a, b); float t = max(min(min(m.x, m.y), m.z), 0.0); return vWorldP + d * t - uEnvPos; }`).replace("#include <clipping_planes_fragment>", "if (vWorldP.y > uCut) discard;").replace("#include <lights_fragment_begin>", `#include <lights_fragment_begin>
+      vec3 villaBox(vec3 d) { if (uBoxOn < 0.5) return d; vec3 a = (uBoxMax - vWorldP) / d, b = (uBoxMin - vWorldP) / d, m = max(a, b); float t = max(min(min(m.x, m.y), m.z), 0.0); return vWorldP + d * t - uEnvPos; }`).replace("#include <clipping_planes_fragment>", "if (dot(vWorldP, uCutN) > uCut) discard;").replace("#include <lights_fragment_begin>", `#include <lights_fragment_begin>
       float bw = exp2(vBake.w * 0.28); vec3 btint = vec3(bw, 1.0, 1.0 / bw); btint /= dot(btint, vec3(0.2126, 0.7152, 0.0722));
-      vec3 bakeE = btint * (uSky * vBake.x + uBounce * vBake.y) + uLampTint * uLamp * vBake.z;
+      vec3 bakeE = btint * (uSky * vBake.x + uBounceC * vBake.y) + uLampTint * uLamp * vBake.z;
       irradiance += bakeE * PI;`).replace("#include <lights_fragment_maps>", `
       #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
       { vec3 rv = reflect(-geometry.viewDir, geometry.normal); rv = inverseTransformDirection(normalize(mix(rv, geometry.normal, material.specularRoughness * material.specularRoughness)), viewMatrix); rv = villaBox(rv);
@@ -2855,28 +2941,29 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       r.shadowMap.enabled = true;
       r.shadowMap.type = THREE.PCFSoftShadowMap;
       r.shadowMap.autoUpdate = false;
+      r.setClearColor(2761244, 1);
       this.dpr = Math.min(window.devicePixelRatio || 1, this.q.dpr);
       this.scene = new THREE.Scene();
       this.cam = new THREE.PerspectiveCamera(52, 1, 0.08, 700);
       this.cam.rotation.order = "YXZ";
       this.top = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60);
-      this.G = { uTone: { value: 1 }, uExposure: { value: 1 }, uOutK: { value: 1 }, uFog: { value: new THREE.Color() }, uFogDensity: { value: 45e-4 }, uRange: { value: new THREE.Vector3(RANGE.sky, RANGE.sun, RANGE.lamp) }, uSky: { value: new THREE.Vector3(1, 1, 1) }, uBounce: { value: 1 }, uLamp: { value: 0 }, uLampTint: { value: V3(LAMP_TINT) }, uCut: { value: 1e9 }, uTime: { value: 0 }, uEnvK: { value: 1 } };
+      this.G = { uTone: { value: 1 }, uExposure: { value: 1 }, uOutK: { value: 1 }, uFog: { value: new THREE.Color() }, uFogDensity: { value: 45e-4 }, uRange: { value: new THREE.Vector3(RANGE.sky, RANGE.sun, RANGE.lamp) }, uSky: { value: new THREE.Vector3(1, 1, 1) }, uBounceC: { value: new THREE.Vector3(1, 1, 1) }, uSunW: { value: new THREE.Vector4() }, uLamp: { value: 0 }, uLampTint: { value: V3(LAMP_TINT) }, uCut: { value: 1e9 }, uCutN: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uEnvK: { value: 1 } };
       this.envs = /* @__PURE__ */ new Map();
       this.byEnv = /* @__PURE__ */ new Map();
       this.tex = /* @__PURE__ */ new Map();
       this.doors = 0;
       this.doorGoal = 0;
-      this.animated = false;
-      this.mood = "day";
+      this.hour = HOURS.day;
+      this.air = atmosphere(this.hour);
     }
     /** Загрузка по шагам: progress(доля, подпись) вызывается после действительно сделанной работы. */
     async load(light, progress, pause) {
       const house = this.house = buildHouse();
       progress(0.12, "стены и кровля");
       await pause();
-      this.baked = !!(light && light.meta.verts === house.verts && light.meta.signature === signature(house) && light.bytes.length === house.verts * 4);
+      this.baked = !!(light && light.meta.verts === house.verts && light.meta.signature === signature(house) && light.bytes.length === house.verts * (3 + BAKE_HOURS.length));
       const planes = this.baked ? light.bytes : null, n2 = house.verts;
-      if (planes) for (let k2 = 0; k2 < 4; k2++) {
+      if (planes) for (let k2 = 0; k2 < 3 + BAKE_HOURS.length; k2++) {
         let v = 0;
         for (let i = k2 * n2; i < (k2 + 1) * n2; i++) planes[i] = v = v + planes[i] & 255;
       }
@@ -2890,21 +2977,25 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         await pause();
       }
       for (const b of house.batches) {
-        const g = new THREE.BufferGeometry(), c = b.pos.length / 3, L = new Uint8Array(c * 4), m = MATERIALS[b.mat];
+        const g = new THREE.BufferGeometry(), c = b.pos.length / 3, L = new Uint8Array(c * 4), Q = new Uint8Array(c * 4), m = MATERIALS[b.mat];
         g.setAttribute("position", new THREE.BufferAttribute(b.pos, 3));
         const N = new Int8Array(c * 4);
         for (let i = 0; i < c; i++) for (let j = 0; j < 3; j++) N[i * 4 + j] = Math.round(b.nor[i * 3 + j] * 127);
         g.setAttribute("normal", new THREE.BufferAttribute(N, 4, true));
         g.setAttribute("uv", new THREE.BufferAttribute(b.uv, 2));
-        for (let i = 0; i < c; i++) for (let j = 0; j < 4; j++) L[i * 4 + j] = planes ? planes[j * n2 + b.first + i] : [120, 60, 60, 128][j];
+        for (let i = 0; i < c; i++) {
+          for (let j = 0; j < 3; j++) L[i * 4 + j] = planes ? planes[j * n2 + b.first + i] : [120, 60, 128][j];
+          for (let j = 0; j < 4; j++) Q[i * 4 + j] = planes ? planes[(3 + j) * n2 + b.first + i] : 60;
+        }
         if (m.nobake) for (let i = 0; i < c; i++) {
           const y = b.pos[i * 3 + 1], d = m.cut ? 0.62 + 0.3 * Math.min(1, Math.max(0, (y + 0.7) / 6)) : 0.85, inside = !OUT.has(b.zone);
           L[i * 4] = 255 * d * (inside ? 0.35 : 0.66);
-          L[i * 4 + 1] = inside ? 60 : 105;
-          L[i * 4 + 2] = inside ? 110 : 0;
-          L[i * 4 + 3] = 128;
+          L[i * 4 + 1] = inside ? 110 : 0;
+          L[i * 4 + 2] = 128;
+          for (let j = 0; j < 4; j++) Q[i * 4 + j] = inside ? 60 : 105;
         }
         g.setAttribute("aLight", new THREE.BufferAttribute(L, 4, true));
+        g.setAttribute("aSun", new THREE.BufferAttribute(Q, 4, true));
         g.setIndex(new THREE.BufferAttribute(b.idx, 1));
         const env = b.layer === "windows" && b.mat === "glass" || OUT.has(b.zone) ? "out" : b.zone, mesh = new THREE.Mesh(g, this.material(b.mat, env, OUT.has(b.zone) || b.mat === "glass"));
         mesh.name = b.key;
@@ -2917,19 +3008,19 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         if (m.opacity) mesh.renderOrder = m.water ? 1 : 2;
         this.scene.add(mesh);
       }
-      const mean = {};
-      for (const z of Object.keys(roomByZone)) {
-        let s2 = 0, c = 0;
-        if (planes) {
-          for (const b of house.batches) if (b.zone === z && b.layer === "shell") for (let i = 0; i < b.pos.length / 3; i += 3) {
-            s2 += (planes[b.first + i] / 255) ** 2 * RANGE.sky + (planes[n2 + b.first + i] / 255) ** 2 * RANGE.sun;
-            c++;
-          }
+      this.zoneMean = {};
+      if (planes) for (const z of Object.keys(roomByZone)) {
+        const m = new Float64Array(2 + BAKE_HOURS.length);
+        let c = 0;
+        for (const b of house.batches) if (b.zone === z && b.layer === "shell") for (let i = 0; i < b.pos.length / 3; i += 3) {
+          const at = (k2) => (planes[k2 * n2 + b.first + i] / 255) ** 2;
+          m[0] += at(0) * RANGE.sky;
+          m[1] += at(1) * RANGE.lamp;
+          for (let k2 = 0; k2 < BAKE_HOURS.length; k2++) m[2 + k2] += at(3 + k2) * RANGE.sun;
+          c++;
         }
-        mean[z] = c ? s2 / c : 0;
+        if (c) this.zoneMean[z] = m.map((v) => v / c);
       }
-      this.zoneGain = {};
-      for (const z in mean) this.zoneGain[z] = mean[z] ? Math.min(3, Math.max(0.8, (mean.living / mean[z]) ** 0.95)) : 1;
       this.buildDoors();
       this.buildLights();
       this.buildSky();
@@ -2941,9 +3032,11 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       progress(0.72, "материалы");
       await pause();
       const pm = this.pmrem = new THREE.PMREMGenerator(this.renderer);
-      this.applyMood("day");
+      this.applyHour(HOURS.day);
       this.renderer.shadowMap.needsUpdate = true;
       this.capture("out");
+      this.envs.get("out").mood = this.hour;
+      this.stale = false;
       progress(0.86, "отражения");
       await pause();
       for (const z of ["foyer", "living"]) {
@@ -3068,14 +3161,14 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       const cc = new THREE.CubeCamera(0.1, 10, rt), s2 = new THREE.Scene();
       this.renderer.setClearColor(7170658, 1);
       cc.update(this.renderer, s2);
-      this.renderer.setClearColor(0, 1);
+      this.renderer.setClearColor(2761244, 1);
       return rt.texture;
     }
     /** Отражения зоны готовятся при первом входе и после смены света. */
     ready(zone) {
-      if (zone && zoneById[zone] && zoneById[zone].floor !== null && this.envMood(zone) !== this.mood) {
+      if (zone && zoneById[zone] && zoneById[zone].floor !== null && !this.stale && this.envMood(zone) !== this.hour) {
         this.capture(zone);
-        this.envs.get(zone).mood = this.mood;
+        this.envs.get(zone).mood = this.hour;
         return true;
       }
       return false;
@@ -3104,6 +3197,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         g.setAttribute("normal", new THREE.BufferAttribute(b.nor, 3));
         g.setAttribute("uv", new THREE.BufferAttribute(b.uv, 2));
         g.setAttribute("aLight", new THREE.BufferAttribute(new Uint8Array(c * 4), 4, true));
+        g.setAttribute("aSun", g.getAttribute("aLight"));
         g.setIndex(new THREE.BufferAttribute(b.idx, 1));
         const m = new THREE.Mesh(g, this.material(b.mat, "foyer", false, flat));
         m.castShadow = m.receiveShadow = true;
@@ -3238,31 +3332,73 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         g.userData.floor = f.index;
         this.sections.add(g);
       }
+      const tone = { ink, pane, solid: new THREE.MeshBasicMaterial({ color: 7035464 }) }, two = Object.values(tone);
+      two.forEach((m) => {
+        m.side = THREE.DoubleSide;
+      });
+      for (const [id, s2] of Object.entries(SECTIONS)) {
+        const g = new THREE.Group(), long = s2.axis === "x", e = s2.at - s2.look * 4e-3;
+        const put = (a2, y, w, h, m, r = 0) => {
+          const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+          if (long) {
+            q.position.set(e, y, a2);
+            q.rotation.set(0, Math.PI / 2, 0);
+            q.rotateZ(-r);
+          } else {
+            q.position.set(a2, y, e);
+            q.rotation.z = r;
+          }
+          g.add(q);
+        };
+        for (const r of sectionRects(id)) put((r.a + r.b) / 2, (r.y0 + r.y1) / 2, r.b - r.a, r.y1 - r.y0, tone[r.kind]);
+        const k = (DIM.ridge - DIM.eaves) / (DIM.halfZ + DIM.overhang), E2 = (long ? DIM.halfZ : DIM.halfX) + DIM.overhang, flat = long ? 0 : Math.min(DIM.ridge, DIM.eaves + k * (DIM.halfZ + DIM.overhang - Math.abs(s2.at))), top = long ? DIM.ridge : flat, run = (top - DIM.eaves) / k, a = Math.atan(k), len2 = Math.hypot(run, top - DIM.eaves);
+        for (const q of [-1, 1]) put(q * (E2 - run / 2), (DIM.eaves + top) / 2 - 0.08, len2, 0.16, ink, -q * a);
+        if (!long) put(0, top - 0.08, 2 * (E2 - run), 0.16, ink);
+        g.userData.floor = id;
+        this.sections.add(g);
+      }
       this.sections.visible = false;
       this.scene.add(this.sections);
     }
-    applyMood(name) {
-      const m = MOODS[name], g = this.G;
-      this.mood = name;
+    /** Перевести часы: солнце, небо, лампы. Отражения обновляет settle() — это дороже. */
+    applyHour(hour) {
+      const m = this.air = atmosphere(hour), g = this.G;
+      this.hour = hour;
       g.uSky.value.set(...m.sky);
-      g.uBounce.value = m.bounce;
+      g.uBounceC.value.set(...m.tint.map((v) => v * m.bounce));
+      g.uSunW.value.set(...m.weights);
       g.uLamp.value = m.lamp;
       g.uFog.value.setRGB(...m.fog);
-      this.sun.intensity = m.sun;
       this.fire.userData.k = m.fire;
-      this.fire.intensity = m.fire * 1.6;
-      this.skyU.uZenith.value.setRGB(...m.zenith);
-      this.skyU.uHorizon.value.setRGB(...m.horizon);
-      this.skyU.uSunOn.value = m.sun;
-      this.skyU.uStars.value = name === "evening" ? 1 : 0;
-      this.jetU.uJet.value.setRGB(...name === "evening" ? [0.09, 0.09, 0.12] : [0.8, 0.86, 0.9]);
+      const c = [0, 2, 9];
+      this.sun.intensity = m.sun;
+      this.sun.color.setRGB(...SUN.color.map((v, i) => v * m.tint[i]));
+      if (m.sun > 1e-3) {
+        this.sun.position.set(...c.map((v, i) => v + m.dir[i] * 90));
+        this.renderer.shadowMap.needsUpdate = true;
+      }
+      const S6 = this.skyU;
+      S6.uZenith.value.setRGB(...m.zenith);
+      S6.uHorizon.value.setRGB(...m.horizon);
+      S6.uSunOn.value = m.sun;
+      S6.uStars.value = m.stars;
+      S6.uSunDir.value.set(...m.dir);
+      S6.uSunCol.value.copy(this.sun.color);
+      this.jetU.uJet.value.setRGB(...m.jet);
+      this.stale = true;
     }
-    setMood(name, zone) {
-      this.applyMood(name);
+    settle(zone) {
+      if (!this.stale) return false;
+      this.stale = false;
       this.capture("out");
-      this.envs.get("out").mood = name;
-      for (const z of this.envs.keys()) if (z !== "out") this.envs.get(z).mood = null;
+      this.envs.get("out").mood = this.hour;
       this.ready(zone);
+      return true;
+    }
+    /** Во сколько раз комната темнее гостиной в этот час. */
+    gain(zone) {
+      const M2 = this.zoneMean, a = this.air, f = (m) => m ? m[0] * a.sky[1] + m[1] * a.lamp * 0.6 + a.weights.reduce((s2, w, k) => s2 + w * m[2 + k], 0) * a.bounce : 0, x = f(M2[zone]), y = f(M2.living);
+      return x > 0 && y > 0 ? Math.min(3, Math.max(0.8, (y / x) ** 0.95)) : 1;
     }
     resize(w, h) {
       this.w = w;
@@ -3295,6 +3431,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
             q.setAttribute("normal", new THREE.BufferAttribute(b.nor, 3));
             q.setAttribute("uv", new THREE.BufferAttribute(b.uv, 2));
             q.setAttribute("aLight", new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 4), 4, true));
+            q.setAttribute("aSun", q.getAttribute("aLight"));
             q.setIndex(new THREE.BufferAttribute(b.idx, 1));
             this.geo.set(p.emblem, q);
           }
@@ -3317,9 +3454,9 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     }
     /** Глаз привыкает к свету: снаружи и внутри разная экспозиция; snap — без привыкания. */
     adapt(pose, zone, dt, snap) {
-      const m = MOODS[this.mood], k = pose.mode === "plan" ? "plan" : pose.mode === "visit" && zone && zoneById[zone].floor !== null ? "in" : "out", e = this.G.uExposure;
+      const m = this.air, k = pose.mode === "plan" ? "plan" : pose.mode === "visit" && zone && zoneById[zone].floor !== null ? "in" : "out", e = this.G.uExposure;
       this.G.uOutK.value = k === "plan" ? m.planOut : 1;
-      const goal = m.exposure[k] * (k === "in" && this.mood === "day" ? this.zoneGain[zone] || 1 : 1);
+      const goal = m[k] * (k === "in" ? this.gain(zone) : 1);
       if (Math.abs(e.value / goal - 1) < 4e-3) {
         e.value = goal;
         return false;
@@ -3328,23 +3465,41 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       return true;
     }
     setView(pose) {
-      const S6 = this.sections, floor = pose.mode === "plan" ? pose.floor : -1;
+      const S6 = this.sections, plan2 = pose.mode === "plan", cut = plan2 ? SECTIONS[pose.floor] : null, floor = plan2 ? pose.floor : -1;
       this.camera = pose.mode === "plan" ? this.top : this.cam;
-      S6.visible = floor >= 0;
-      if (floor >= 0) S6.children.forEach((g) => {
+      S6.visible = plan2;
+      if (plan2) S6.children.forEach((g) => {
         g.visible = g.userData.floor === floor;
       });
-      this.sky.visible = floor < 0;
-      this.G.uCut.value = floor >= 0 ? FLOORS[floor].y + 1.3 : 1e9;
-      this.flames.visible = floor < 0;
-      if (floor >= 0) {
-        const a = this.w / this.h, h = Math.max(pose.size, pose.size * 1.22 / a) / 2, t = this.top;
+      this.sky.visible = !plan2;
+      this.flames.visible = !plan2 || !!cut;
+      const N = this.G.uCutN.value;
+      if (cut) {
+        N.set(cut.axis === "x" ? -cut.look : 0, 0, cut.axis === "z" ? -cut.look : 0);
+        this.G.uCut.value = -cut.look * cut.at;
+      } else {
+        N.set(0, 1, 0);
+        this.G.uCut.value = plan2 ? FLOORS[floor].y + 1.3 : 1e9;
+      }
+      if (plan2) {
+        const a = this.w / this.h, h = Math.max(pose.size, pose.size * (cut ? 2.15 : 1.22) / a) / 2, t = this.top;
         t.left = -h * a;
         t.right = h * a;
         t.top = h;
         t.bottom = -h;
-        t.position.set(pose.x, 30, pose.z);
-        t.rotation.set(-Math.PI / 2, 0, 0);
+        if (cut) {
+          const c = cut.center, y = c[1] - pose.z;
+          if (cut.axis === "x") {
+            t.position.set(cut.at - cut.look * 20, y, c[0] - pose.x);
+            t.rotation.set(0, Math.PI / 2, 0);
+          } else {
+            t.position.set(c[0] - pose.x, y, cut.at - cut.look * 20);
+            t.rotation.set(0, Math.PI, 0);
+          }
+        } else {
+          t.position.set(pose.x, 30, pose.z);
+          t.rotation.set(-Math.PI / 2, 0, 0);
+        }
         t.updateProjectionMatrix();
       } else {
         const c = this.cam;
@@ -3377,7 +3532,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     }
     /** Нужен ли постоянный рендер: видны вода, огонь или движется дверь. */
     live(pose, zone) {
-      if (pose.mode === "plan") return false;
+      if (pose.mode === "plan") return !!SECTIONS[pose.floor];
       if (this.doors !== this.doorGoal || this.palace.children.length) return true;
       if (pose.mode === "orbit") return Math.cos(pose.yaw) > -0.2;
       return zone === "court" || zone === "portico" || zone === "living" || zone === "foyer" && pose.pos[0] < 0;
@@ -3728,7 +3883,8 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
   var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches || params.has("still");
   var small = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 700;
   var quality = params.get("q") || store.get("quality") || (small ? "eco" : "high");
-  var S5 = { mode: "orbit", view: null, zone: null, mood: "day", floor: 0, target: null };
+  var SHEETS = ["rooms", "palace", "light", "help"];
+  var S5 = { mode: "orbit", view: null, zone: null, hour: HOURS.day, floor: 0, target: null };
   var rig = new Rig({ reduced });
   var walker = makeWalker(ROOMS, floorOf);
   var engine = null;
@@ -3801,19 +3957,30 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
   function reset() {
     if (S5.mode === "orbit") orbit(S5.orbit || "front");
     else if (S5.mode === "plan") {
-      rig.plan = { x: 0, z: 0, size: 24, floor: S5.floor };
-      rig.dirty = true;
+      rig.mode = "visit";
+      rig.toPlan(S5.floor, now());
     } else {
       rig.fov = 60;
       goTo(S5.view || S5.target || ROUTE[0]);
     }
   }
-  function mood(m = S5.mood === "day" ? "evening" : "day") {
-    S5.mood = m;
-    engine.setMood(m, S5.zone);
+  var settleAt = 0;
+  function setHour(h, instant = false) {
+    h = Math.max(HOURS.min, Math.min(HOURS.max, h));
+    engine.applyHour(h);
+    S5.hour = h;
+    settleAt = instant ? 0 : now() + 260;
+    if (instant) engine.settle(S5.zone);
+    const e = engine.air.elevation;
+    $("b-light").textContent = clockText(h);
+    $("hour").value = h;
+    $("hour-text").textContent = clockText(h);
+    $("hour-sun").textContent = e > 0 ? `солнце на ${Math.round(e)}° над горизонтом` : "солнце зашло";
+    document.querySelectorAll("[data-hour]").forEach((b) => b.setAttribute("aria-pressed", Math.abs(+b.dataset.hour - h) < 0.05));
     rig.dirty = true;
-    $("b-mood").textContent = m === "day" ? "Вечер" : "День";
-    $("b-mood").setAttribute("aria-pressed", m !== "day");
+  }
+  function mood(m = S5.hour > 18 ? "day" : "evening") {
+    setHour(HOURS[m], true);
   }
   var el2 = (tag, props = {}, ...kids) => {
     const e = Object.assign(document.createElement(tag), props);
@@ -3824,7 +3991,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     document.body.dataset.mode = S5.mode;
     for (const b of $("modes").children) b.setAttribute("aria-current", b.dataset.mode === S5.mode);
     const v = viewById[S5.target || S5.view], z = v ? zoneById[v.zone] : null;
-    $("where").textContent = S5.mode === "orbit" ? ORBITS[S5.orbit || "front"].title : S5.mode === "plan" ? FLOORS[S5.floor].title : v ? z.title === v.title ? v.title : `${z.title}: ${v.title.toLowerCase()}` : "";
+    $("where").textContent = S5.mode === "orbit" ? ORBITS[S5.orbit || "front"].title : S5.mode === "plan" ? (SECTIONS[S5.floor] || FLOORS[S5.floor]).title : v ? z.title === v.title ? v.title : `${z.title}: ${v.title.toLowerCase()}` : "";
     const nx = $("next");
     nx.replaceChildren();
     const add = (t, f2, cur) => {
@@ -3833,13 +4000,15 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       nx.append(b);
     };
     if (S5.mode === "orbit") for (const [k, o] of Object.entries(ORBITS)) add(o.title, () => orbit(k), k === (S5.orbit || "front"));
-    else if (S5.mode === "plan") FLOORS.forEach((f2) => add(f2.title, () => plan(f2.index), f2.index === S5.floor));
-    else if (z) {
+    else if (S5.mode === "plan") {
+      FLOORS.forEach((f2) => add(f2.title, () => plan(f2.index), f2.index === S5.floor));
+      for (const [k, s2] of Object.entries(SECTIONS)) add(s2.title, () => plan(k), k === S5.floor);
+    } else if (z) {
       for (const n2 of neighbours(z.id).filter((q, i, a) => a.findIndex((r) => r.zone === q.zone) === i)) add(zoneById[n2.zone].title, () => goTo(roomByZone[n2.zone].views[0].id));
       add("Наружу, к фасаду", () => orbit());
     }
     document.querySelectorAll(".p-zone").forEach((r) => r.classList.toggle("here", !!z && S5.mode === "visit" && r.dataset.zone === z.id));
-    const f = z && z.floor !== null ? z.floor : S5.mode === "plan" ? S5.floor : 0;
+    const f = z && z.floor !== null ? z.floor : S5.mode === "plan" && !SECTIONS[S5.floor] ? S5.floor : 0;
     minis.forEach((m, i) => {
       m.style.display = i === f ? "" : "none";
     });
@@ -3896,13 +4065,13 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
   }
   function sheet(id, open) {
     queueMicrotask(() => {
-      document.body.dataset.sheet = ["rooms", "palace", "help"].find((s2) => !$(s2).hidden) || "";
+      document.body.dataset.sheet = SHEETS.find((s2) => !$(s2).hidden) || "";
       if (engine) {
         engine.shift = document.body.dataset.sheet === "palace" && innerWidth <= 860 && innerHeight > innerWidth ? 0.27 : 0;
         rig.dirty = true;
       }
     });
-    for (const s2 of ["rooms", "palace", "help"]) {
+    for (const s2 of SHEETS) {
       const on = s2 === id ? open ?? $(s2).hidden : false;
       if ($(s2).hidden === !on) continue;
       $(s2).hidden = !on;
@@ -3989,9 +4158,9 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     });
     addEventListener("keydown", (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const t = e.target, typing = t.matches && t.matches("input, textarea");
+      const t = e.target, typing = t.matches && t.matches("input:not([type=range]), textarea");
       if (e.key === "Escape") {
-        if (["rooms", "palace", "help"].some((s2) => !$(s2).hidden)) sheet(null);
+        if (SHEETS.some((s2) => !$(s2).hidden)) sheet(null);
         else if (rig.stop()) {
           S5.view = null;
           S5.target = null;
@@ -4005,12 +4174,12 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       if (typing) return;
       const a = 0.09, K = { ArrowLeft: () => rig.look(a, 0), ArrowRight: () => rig.look(-a, 0), ArrowUp: () => rig.look(0, a * 0.7), ArrowDown: () => rig.look(0, -a * 0.7), "+": () => rig.zoom(0.9), "=": () => rig.zoom(0.9), "-": () => rig.zoom(1.11) };
       if (K[e.key]) {
-        if (e.key.startsWith("Arrow") && t.closest && t.closest(".sheet")) return;
+        if (t.closest && t.closest(".sheet")) return;
         e.preventDefault();
         return K[e.key]();
       }
       if (e.repeat) return;
-      const C2 = { KeyN: () => step(1), KeyP: () => step(-1), PageDown: () => step(1), PageUp: () => step(-1), KeyO: () => orbit(), KeyM: () => plan(), KeyV: visit, KeyL: () => mood(), KeyK: () => sheet("rooms"), KeyD: () => sheet("palace"), KeyH: () => sheet("help"), KeyR: reset };
+      const C2 = { KeyN: () => step(1), KeyP: () => step(-1), PageDown: () => step(1), PageUp: () => step(-1), KeyO: () => orbit(), KeyM: () => plan(), KeyV: visit, KeyL: () => mood(), BracketLeft: () => setHour(S5.hour - 1, true), BracketRight: () => setHour(S5.hour + 1, true), KeyK: () => sheet("rooms"), KeyD: () => sheet("palace"), KeyH: () => sheet("help"), KeyR: reset };
       if (C2[e.code]) {
         e.preventDefault();
         return C2[e.code]();
@@ -4025,8 +4194,11 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     $("b-prev").onclick = () => step(-1);
     $("b-next").onclick = () => step(1);
     $("b-reset").onclick = reset;
-    $("b-mood").onclick = () => mood();
-    for (const s2 of ["rooms", "palace", "help"]) {
+    $("hour").oninput = (e) => setHour(+e.target.value);
+    document.querySelectorAll("[data-hour]").forEach((b) => {
+      b.onclick = () => setHour(+b.dataset.hour, true);
+    });
+    for (const s2 of SHEETS) {
       $("b-" + s2).onclick = () => sheet(s2);
       $(s2).querySelector(".close").onclick = () => sheet(s2, false);
     }
@@ -4065,6 +4237,10 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     if (pose.mode === "visit" && !S5.target) {
     }
     const inZone = pose.mode === "visit" ? zoneAt(pose.pos[0], pose.pos[1], pose.pos[2]) : null;
+    if (engine.stale && t >= settleAt) {
+      engine.settle(inZone);
+      rig.dirty = true;
+    }
     if (inZone && engine.ready(inZone)) rig.dirty = true;
     const live = engine.live(pose, inZone) && !reduced;
     if (!rig.dirty && !live) return false;
@@ -4164,7 +4340,11 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       }
       refresh();
       engine.snapDoors();
-      if (params.get("light") === "evening") mood("evening");
+      {
+        const l = params.get("light");
+        if (l) setHour(l in HOURS ? HOURS[l] : +l || HOURS.day, true);
+        else setHour(HOURS.day, true);
+      }
       draw(now(), 0);
       document.body.dataset.state = "ready";
       if (!params.has("manual")) requestAnimationFrame((t) => {
@@ -4176,7 +4356,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       fallback("Дом не удалось собрать: " + e.message + ".");
     }
   }
-  window.villa = { S: S5, rig, goTo, orbit, plan, step, mood, draw, VIEWS, ROUTE, get engine() {
+  window.villa = { S: S5, rig, goTo, orbit, plan, step, mood, setHour, draw, VIEWS, ROUTE, get engine() {
     return engine;
   }, get palace() {
     return palace;

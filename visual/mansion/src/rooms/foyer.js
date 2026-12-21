@@ -50,6 +50,7 @@ export default {
   views: [
     { id: 'foyer', title: 'Фойе', at: [0, 7.7], look: [0, 2.0, 0], sees: 'stair-main' },
     { id: 'foyer-west', title: 'Перед гостиной', at: [-1.9, 5.4], look: [-6.5, 1.35, 5.0], sees: 'door-living' },
+    { id: 'foyer-east', title: 'Перед столовой', at: [1.9, 5.4], look: [6.5, 1.35, 5.0], sees: 'door-dining' },
     { id: 'foyer-stairfoot', title: 'У подножия лестницы', at: [1.9, 4.3], look: [3.4, 1.55, 2.5], sees: 'foyer-mirror' },
   ],
   loci: [

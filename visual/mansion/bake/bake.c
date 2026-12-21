@@ -1,6 +1,6 @@
-// Запекание света по вершинам. Три канала: небо, отскок солнца, лампы — яркость; четвёртый — теплота дневного света.
+// Запекание света по вершинам. Каналы: небо, лампы и отскок солнца для четырёх опорных часов.
 // Величины в «единицах three.js»: исходящий свет = albedo × E. Прямое солнце в канал не входит: его даёт карта теней.
-// Вход: scene.bin (см. bake.mjs). Выход: float32 × 9 на вершину (небо RGB, солнце RGB, лампы RGB).
+// Вход: scene.bin (см. bake.mjs). Выход: float32 RGB на вершину — небо, лампы, затем солнце по часам.
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -20,8 +20,9 @@ typedef struct { float lo[3], hi[3]; int l, c; } Node;   // l — левый р�
 typedef struct { V alb; float through; int dbl; } Mat;
 typedef struct { V p, col; float r; } Lamp;
 static int NV, NT, NM, NL, NB; static V *P, *N, *S; static unsigned char *BK; static Tri *T; static Node *B; static int nb; static Mat *M; static Lamp *L;
-static V sun, sunCol, zen, hor, gnd; static int RAYS;
-static V *sky[2], *sn[2], *lm[2], *dsun; static V *outSky, *outSun, *outLamp, *dlamp;
+#define SUNS 4
+static V sun[SUNS], sunCol, zen, hor, gnd; static int RAYS;
+static V *sky[2], *sn[SUNS][2], *lm[2], *dsun[SUNS]; static V *outSky, *outSun, *outLamp, *dlamp;
 static int axis_; static int cmp(const void *a, const void *b) { const Tri *p = a, *q = b; float u = ((float *)&p->a)[axis_] + (((float *)&p->e1)[axis_] + ((float *)&p->e2)[axis_]) / 3, w = ((float *)&q->a)[axis_] + (((float *)&q->e1)[axis_] + ((float *)&q->e2)[axis_]) / 3; return u < w ? -1 : u > w; }
 static void bounds(int a, int b, Node *n) { for (int k = 0; k < 3; k++) { n->lo[k] = 1e9; n->hi[k] = -1e9; } for (int i = a; i < b; i++) { V q[3] = {T[i].a, add(T[i].a, T[i].e1), add(T[i].a, T[i].e2)}; for (int j = 0; j < 3; j++) for (int k = 0; k < 3; k++) { float f = ((float *)&q[j])[k]; if (f < n->lo[k]) n->lo[k] = f; if (f > n->hi[k]) n->hi[k] = f; } } }
 static float area(Node *n) { float x = n->hi[0] - n->lo[0], y = n->hi[1] - n->lo[1], z = n->hi[2] - n->lo[2]; return x * y + y * z + z * x; }
@@ -57,17 +58,17 @@ static void basis(V n, V *t, V *b) { *t = norm(fabsf(n.y) < 0.9f ? cross(v(0, 1,
 static int pass; static volatile int next_;
 #define CH 256
 static void *directW(void *q) { (void)q; for (;;) { int s = __sync_fetch_and_add(&next_, CH); if (s >= NV) return 0; for (int i = s; i < s + CH && i < NV; i++) {
-  unsigned sd = 7919u * (i + 1) ^ 0x9E3779B9u; float t, a, b; V n = N[i], o = S[i]; float c = dot(n, sun); float vis = 0;
-  if (c > 0) { for (int k = 0; k < 8; k++) { V j = norm(add(sun, mul(v(rf(&sd) - .5f, rf(&sd) - .5f, rf(&sd) - .5f), 0.012f))); if (hit(o, j, 1e4f, 1, &sd, &t, &a, &b) < 0) vis += 0.125f; } } dsun[i] = mul(sunCol, vis * fmaxf(c, 0));
+  unsigned sd = 7919u * (i + 1) ^ 0x9E3779B9u; float t, a, b; V n = N[i], o = S[i]; for (int w = 0; w < SUNS; w++) { float c = dot(n, sun[w]), vis = 0;
+  if (c > 0) for (int k = 0; k < 8; k++) { V j = norm(add(sun[w], mul(v(rf(&sd) - .5f, rf(&sd) - .5f, rf(&sd) - .5f), 0.012f))); if (hit(o, j, 1e4f, 1, &sd, &t, &a, &b) < 0) vis += 0.125f; } dsun[w][i] = mul(sunCol, vis * fmaxf(c, 0)); }
   V e = v(0, 0, 0); if (BK[i]) for (int l = 0; l < NL; l++) { V d0 = sub(L[l].p, o); float r2 = dot(d0, d0); if (r2 > 900) continue; float q2 = 0; for (int k = 0; k < 24; k++) { float u = 1 - 2 * (k + rf(&sd)) / 24, w = 6.2831853f * (k * 0.618034f + rf(&sd) * .1f), g = sqrtf(1 - u * u); V d = sub(add(L[l].p, mul(v(g * cosf(w), u, g * sinf(w)), L[l].r)), o); float D = sqrtf(dot(d, d)); d = mul(d, 1 / D); float cs = dot(n, d); if (cs <= 0) continue; if (hit(o, d, D - 0.02f, 1, &sd, &t, &a, &b) < 0) q2 += cs / (D * D + 0.02f); } e = add(e, mul(L[l].col, q2 / 24)); } dlamp[i] = e; } } }
 static void *gatherW(void *q) { (void)q; int cur = pass & 1, prv = cur ^ 1; for (;;) { int s = __sync_fetch_and_add(&next_, CH); if (s >= NV) return 0; for (int i = s; i < s + CH && i < NV; i++) {
-  if (!BK[i]) { sky[cur][i] = mul(skyAt(v(0, 1, 0)), 0.5f); sn[cur][i] = v(0, 0, 0); lm[cur][i] = v(0, 0, 0); continue; }
-  unsigned sd = 104729u * (i + 1) ^ (pass * 7919u) ^ 0xA5A5A5u; rnd(&sd); float r1 = rf(&sd), r2 = rf(&sd); V n = N[i], o = S[i], t, b; basis(n, &t, &b); V E = v(0, 0, 0), F = E, G = E; int m = BK[i] == 2 ? RAYS / 4 : RAYS;
+  if (!BK[i]) { sky[cur][i] = mul(skyAt(v(0, 1, 0)), 0.5f); for (int w = 0; w < SUNS; w++) sn[w][cur][i] = v(0, 0, 0); lm[cur][i] = v(0, 0, 0); continue; }
+  unsigned sd = 104729u * (i + 1) ^ (pass * 7919u) ^ 0xA5A5A5u; rnd(&sd); float r1 = rf(&sd), r2 = rf(&sd); V n = N[i], o = S[i], t, b; basis(n, &t, &b); V E = v(0, 0, 0), F[SUNS] = {{0}}, G = E; int m = BK[i] == 2 ? RAYS / 4 : RAYS;
   for (int k = 0; k < m; k++) { float u = (k + r1) / m, w = k * 0.61803398875f + r2; w = (w - floorf(w)) * 6.2831853f; float r = sqrtf(u), z = sqrtf(1 - u); V d = add(add(mul(t, r * cosf(w)), mul(b, r * sinf(w))), mul(n, z)); float h, a, c; int j = hit(o, d, 1e4f, 0, &sd, &h, &a, &c);
     if (j < 0) { E = add(E, skyAt(d)); continue; } Tri *q = &T[j]; Mat *mt = &M[q->mat]; if (dot(q->n, d) > 0 && !mt->dbl) continue; float g = 1 - a - c; int *I = q->i; V al = mt->alb;
     #define IP(X) add(add(mul(X[I[0]], g), mul(X[I[1]], a)), mul(X[I[2]], c))
-    if (pass) { E = add(E, mulv(al, IP(sky[prv]))); F = add(F, mulv(al, add(IP(sn[prv]), IP(dsun)))); G = add(G, mulv(al, IP(lm[prv]))); } else { F = add(F, mulv(al, IP(dsun))); G = add(G, mulv(al, IP(dlamp))); } }
-  sky[cur][i] = mul(E, 1.0f / m); sn[cur][i] = mul(F, 1.0f / m); lm[cur][i] = add(mul(G, 1.0f / m), dlamp[i]); } } }
+    if (pass) { E = add(E, mulv(al, IP(sky[prv]))); for (int y = 0; y < SUNS; y++) F[y] = add(F[y], mulv(al, add(IP(sn[y][prv]), IP(dsun[y])))); G = add(G, mulv(al, IP(lm[prv]))); } else { for (int y = 0; y < SUNS; y++) F[y] = add(F[y], mulv(al, IP(dsun[y]))); G = add(G, mulv(al, IP(dlamp))); } }
+  sky[cur][i] = mul(E, 1.0f / m); for (int y = 0; y < SUNS; y++) sn[y][cur][i] = mul(F[y], 1.0f / m); lm[cur][i] = add(mul(G, 1.0f / m), dlamp[i]); } } }
 /** Точка под накладкой (филёнка, наличник, рама) видит изнанку вплотную: выносим её наружу. */
 static void *unburyW(void *q) { (void)q; for (;;) { int s = __sync_fetch_and_add(&next_, CH); if (s >= NV) return 0; for (int i = s; i < s + CH && i < NV; i++) { if (!BK[i]) continue; unsigned sd = i + 1; for (int k = 0; k < 3; k++) { float t, a, b; int j = hit(S[i], N[i], 0.07f, 0, &sd, &t, &a, &b); if (j < 0 || dot(T[j].n, N[i]) < 0.05f) break; S[i] = add(S[i], mul(N[i], t + 0.006f)); } } } }
 /** Сглаживание вдоль поверхности: соседи по рёбрам с близкой нормалью и близкой яркостью. Граница тени остаётся. */
@@ -78,14 +79,14 @@ static void smooth(V *E) { for (int i = 0; i < NV; i++) { V s = E[i]; float w = 
 static void run(void *(*f)(void *), int nt) { pthread_t th[16]; next_ = 0; for (int i = 0; i < nt; i++) pthread_create(&th[i], 0, f, 0); for (int i = 0; i < nt; i++) pthread_join(th[i], 0); }
 int main(int argc, char **argv) {
   FILE *f = fopen(argv[1], "rb"); RAYS = atoi(argv[3]); int passes = atoi(argv[4]), nt = argc > 5 ? atoi(argv[5]) : 2; int h[5]; if (!f || fread(h, 4, 5, f) != 5) return 1; NV = h[0]; NT = h[1]; NM = h[2]; NL = h[3];
-  float env[15]; size_t ok = fread(env, 4, 15, f); sun = v(env[0], env[1], env[2]); sunCol = v(env[3], env[4], env[5]); zen = v(env[6], env[7], env[8]); hor = v(env[9], env[10], env[11]); gnd = v(env[12], env[13], env[14]);
+  float env[12], sd3[3 * SUNS]; size_t ok = fread(sd3, 4, 3 * SUNS, f); ok += fread(env, 4, 12, f); for (int w = 0; w < SUNS; w++) sun[w] = v(sd3[w * 3], sd3[w * 3 + 1], sd3[w * 3 + 2]); sunCol = v(env[0], env[1], env[2]); zen = v(env[3], env[4], env[5]); hor = v(env[6], env[7], env[8]); gnd = v(env[9], env[10], env[11]);
   P = malloc(NV * sizeof(V)); N = malloc(NV * sizeof(V)); S = calloc(NV, sizeof(V)); BK = malloc(NV); T = malloc(NT * sizeof(Tri)); M = malloc(NM * sizeof(Mat)); L = malloc((NL + 1) * sizeof(Lamp)); B = malloc(2 * NT * sizeof(Node)); int *I = malloc(NT * 16);
   ok += fread(P, sizeof(V), NV, f); ok += fread(N, sizeof(V), NV, f); ok += fread(BK, 1, NV, f); ok += fread(I, 16, NT, f);
   for (int i = 0; i < NM; i++) { float q[5]; ok += fread(q, 4, 5, f); M[i].alb = v(q[0], q[1], q[2]); M[i].through = q[3]; M[i].dbl = q[4] > 0; } for (int i = 0; i < NL; i++) { float q[7]; ok += fread(q, 4, 7, f); L[i].p = v(q[0], q[1], q[2]); L[i].col = v(q[3], q[4], q[5]); L[i].r = q[6]; } fclose(f); (void)ok;
   // точка измерения: чуть внутрь своих треугольников и над поверхностью — чтобы угол не попадал в соседнюю стену
   float *w = calloc(NV, 4); V *C = calloc(NV, sizeof(V)); for (int i = 0; i < NT; i++) { int *q = I + i * 4; V a = P[q[0]], b = P[q[1]], c = P[q[2]]; Tri *t = &T[i]; t->a = a; t->e1 = sub(b, a); t->e2 = sub(c, a); t->n = norm(cross(t->e1, t->e2)); t->i[0] = q[0]; t->i[1] = q[1]; t->i[2] = q[2]; t->mat = q[3]; V m = mul(add(add(a, b), c), 1 / 3.f); for (int k = 0; k < 3; k++) { C[q[k]] = add(C[q[k]], m); w[q[k]]++; } }
   for (int i = 0; i < NV; i++) { V m = w[i] ? mul(C[i], 1 / w[i]) : P[i], d = sub(m, P[i]); float l = sqrtf(dot(d, d)); S[i] = add(add(P[i], mul(d, l > 0.03f ? 0.03f / l : 1)), mul(N[i], 0.006f)); }
-  nb = 1; build(0, 0, NT); adjacency(I); for (int k = 0; k < 2; k++) { sky[k] = calloc(NV, sizeof(V)); sn[k] = calloc(NV, sizeof(V)); lm[k] = calloc(NV, sizeof(V)); } dsun = calloc(NV, sizeof(V)); dlamp = calloc(NV, sizeof(V));
-  run(unburyW, nt); run(directW, nt); fprintf(stderr, "прямой свет готов\n"); for (pass = 0; pass < passes; pass++) { run(gatherW, nt); int c = pass & 1; for (int k = 0; k < (pass == passes - 1 ? 4 : 2); k++) { smooth(sky[c]); smooth(sn[c]); if (k < 2) smooth(lm[c]); } fprintf(stderr, "проход %d\n", pass + 1); }
-  int c = (passes - 1) & 1; f = fopen(argv[2], "wb"); fwrite(sky[c], sizeof(V), NV, f); fwrite(sn[c], sizeof(V), NV, f); fwrite(lm[c], sizeof(V), NV, f); fclose(f); return 0;
+  nb = 1; build(0, 0, NT); adjacency(I); for (int k = 0; k < 2; k++) { sky[k] = calloc(NV, sizeof(V)); for (int w = 0; w < SUNS; w++) sn[w][k] = calloc(NV, sizeof(V)); lm[k] = calloc(NV, sizeof(V)); } for (int w = 0; w < SUNS; w++) dsun[w] = calloc(NV, sizeof(V)); dlamp = calloc(NV, sizeof(V));
+  run(unburyW, nt); run(directW, nt); fprintf(stderr, "прямой свет готов\n"); for (pass = 0; pass < passes; pass++) { run(gatherW, nt); int c = pass & 1; for (int k = 0; k < (pass == passes - 1 ? 4 : 2); k++) { smooth(sky[c]); for (int w = 0; w < SUNS; w++) smooth(sn[w][c]); if (k < 2) smooth(lm[c]); } fprintf(stderr, "проход %d\n", pass + 1); }
+  int c = (passes - 1) & 1; f = fopen(argv[2], "wb"); fwrite(sky[c], sizeof(V), NV, f); fwrite(lm[c], sizeof(V), NV, f); for (int w = 0; w < SUNS; w++) fwrite(sn[w][c], sizeof(V), NV, f); fclose(f); return 0;
 }
