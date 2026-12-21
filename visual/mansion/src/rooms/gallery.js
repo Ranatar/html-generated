@@ -38,7 +38,7 @@ export default {
     chair(M, it) { wickerSeat(M, it.w, 'canvas', [it.x < 0 ? 'canvasStripe' : 'canvasCoral'], it.d); },
     palm(M, it) {
       const y = pot(M, 0.22, 0.4), r = seeded(it.seed), s = it.x < 0 ? 1 : -1;   // вайи гнутся от стен
-      for (let i = 0; i < 12; i++) { const a = r() * 6.283, dx = Math.cos(a) * 0.3 + s * 0.24, dz = Math.sin(a) * 0.34 + 0.16, H = 1.35 + 0.65 * r(), P = t => [dx * t * t * 1.25, y + (H - y + 0.25) * Math.sin(t * 1.9) / Math.sin(1.9) - 0.25 * t ** 3, dz * t * t * 1.25]; M.mat(i % 3 ? 'frond' : 'frondB').tube([0, 0.3, 0.6, 0.85, 1].map(P), [0.009, 0.007, 0.005, 0.004, 0.002], 4);
+      for (let i = 0; i < 12; i++) { const a = r() * 6.283, ex = Math.cos(a) * 0.3 + s * 0.24, ez = Math.sin(a) * 0.34 + 0.16, m = Math.max(1, 0.3 / Math.hypot(ex, ez)), dx = ex * m, dz = ez * m, H = 1.35 + 0.65 * r(), P = t => [dx * t * t * 1.25, y + (H - y + 0.25) * Math.sin(t * 1.9) / Math.sin(1.9) - 0.25 * t ** 3, dz * t * t * 1.25]; M.mat(i % 3 ? 'frond' : 'frondB').tube([0, 0.25, 0.45, 0.6, 0.72, 0.82, 0.91, 1].map(P), [0.009, 0.007, 0.006, 0.005, 0.004, 0.004, 0.003, 0.002], 3);
         const l = Math.hypot(dx, dz), px = -dz / l, pz = dx / l; for (let k = 0; k < 13; k++) { const t = 0.42 + 0.58 * k / 12, p = P(t), q = P(Math.min(1, t + 0.05)), L = 0.27 * Math.sin(PI * (0.18 + 0.72 * k / 12)); for (const e of [-1, 1]) { const tip = [p[0] + px * e * L + dx * 0.22, p[1] - 0.1 - 0.25 * L, p[2] + pz * e * L + dz * 0.22]; e > 0 ? M.tri(p, tip, [q[0], q[1] - 0.004, q[2]]) : M.tri(p, [q[0], q[1] - 0.004, q[2]], tip); } } }
     },
     stand(M) {

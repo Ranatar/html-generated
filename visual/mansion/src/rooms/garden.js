@@ -22,7 +22,8 @@ export function coarse(M, fn, step = 0.8) { const t = M.tess; M.tess = step; fn(
 export function card(M, c, U, V, s, N) {
   const b = M.batch(), at = (x, y, n = N) => M.v(b, c.map((v, j) => v + (U[j] * x + V[j] * y) * s), n, (x + 1) / 2, (y + 1) / 2);
   if (!M.matId.startsWith('bloom')) { const i = at(-1, -1), j = at(1, -1), k = at(1, 1), l = at(-1, 1); b.idx.push(i, j, k, i, k, l); return; }
-  const o = at(0, 0), rim = [0, 1, 2, 3, 4].map(i => { const x = Math.sin(i * 1.2566), y = Math.cos(i * 1.2566); return at(x * 0.6, y * 0.6, N.map((v, j) => v * 0.5 + (U[j] * x + V[j] * y) * 1.2)); }); for (let i = 0; i < 5; i++) b.idx.push(o, rim[i], rim[(i + 1) % 5]);
+  const o = at(0, 0), rim = [0, 1, 2, 3, 4].map(i => { const x = Math.sin(i * 1.2566), y = Math.cos(i * 1.2566); return at(x * 0.6, y * 0.6, N.map((v, j) => v * 0.5 + (U[j] * x + V[j] * y) * 1.2)); }); const up = N[0] * (U[1] * V[2] - U[2] * V[1]) + N[1] * (U[2] * V[0] - U[0] * V[2]) + N[2] * (U[0] * V[1] - U[1] * V[0]) > 0 ? 1 : 0;   // лицо — в сторону N
+  for (let i = 0; i < 5; i++) b.idx.push(o, rim[(i + up) % 5], rim[(i + 1 - up) % 5]);
 }
 /** Карточки по верхней полусфере куста: листва и цвет. */
 export function shell(M, mat, c, r, n, size, seed, low = -0.15) {

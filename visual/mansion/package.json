@@ -7,6 +7,7 @@
   "license": "SEE LICENSE IN ../../LICENSE",
   "scripts": {
     "bake": "node bake/bake.mjs",
+    "pvs": "node bake/pvs.mjs",
     "build": "node build.mjs",
     "test": "node --test test/*.test.mjs",
     "compat": "eslint --no-eslintrc -c compat.eslintrc.json src --ext .js",
