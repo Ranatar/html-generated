@@ -11,7 +11,7 @@ import { paint } from './textures.js';
 import { patch, SKY_VERT, SKY_FRAG, FIRE_VERT, FIRE_FRAG, JET_VERT, JET_FRAG } from './shaders.js';
 const V3 = a => new THREE.Vector3(...a), C3 = a => new THREE.Color(...a);
 const OUT = new Set(['court', 'portico', 'terrace', 'garden', 'side', 'facade', 'roof']);
-const ENV_AT = { out: [3, 2.2, 19], foyer: [2.75, 1.6, 3.4], landing: [0.6, 5.3, -4.9], living: [-6.0, 1.6, 4.6] };
+const ENV_AT = { out: [3, 2.2, 19], foyer: [2.75, 1.6, 3.4], landing: [0.6, 5.3, -4.9], living: [-6.0, 1.6, 4.6], bedroom: [-7.0, 5.2, 6.0], bath: [6.6, 5.2, -5.6] };
 export const QUALITY = {
   high: { shadow: 4096, dpr: 2, env: 256, tex: 1, bump: true, aniso: 8 },
   eco: { shadow: 2048, dpr: 1, env: 128, tex: 0.5, bump: false, aniso: 2 },
@@ -162,7 +162,7 @@ export class Engine {
   /** Экранная точка для метки: { x, y, front }. */
   project(p) { const v = V3(p).project(this.camera), d = V3(p).applyMatrix4(this.camera.matrixWorldInverse).z; return { x: (v.x + 1) / 2 * this.w, y: (1 - v.y) / 2 * this.h, front: d < -0.05 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1, dist: -d }; }
   /** Нужен ли постоянный рендер: видны вода, огонь или движется дверь. */
-  live(pose, zone) { if (pose.mode === 'plan') return !!SECTIONS[pose.floor]; if (this.doors !== this.doorGoal || this.palace.children.length) return true; if (pose.mode === 'orbit') return Math.cos(pose.yaw) > -0.2; return zone === 'court' || zone === 'portico' || zone === 'living' || (zone === 'foyer' && pose.pos[0] < 0); }
+  live(pose, zone) { if (pose.mode === 'plan') return !!SECTIONS[pose.floor]; if (this.doors !== this.doorGoal || this.palace.children.length) return true; if (pose.mode === 'orbit') return Math.cos(pose.yaw) > -0.2; return zone === 'court' || zone === 'portico' || zone === 'living' || zone === 'bath' || zone === 'garden' || zone === 'terrace' || zone === 'side' || (zone === 'foyer' && pose.pos[0] < 0); }
   render(time, dt) {
     this.G.uTime.value = time; if (this.doors !== this.doorGoal) { const d = Math.sign(this.doorGoal - this.doors) * dt * 0.9; this.doors = Math.abs(this.doorGoal - this.doors) <= Math.abs(d) ? this.doorGoal : this.doors + d; const a = this.doors * this.doors * (3 - 2 * this.doors) * 1.62; this.leaves[0].rotation.y = a; this.leaves[1].rotation.y = -a; this.renderer.shadowMap.needsUpdate = true; }
     const k = this.fire.userData.k; this.fire.intensity = k * (1.5 + 0.18 * Math.sin(time * 9.1) + 0.14 * Math.sin(time * 14.7 + 1) + 0.1 * Math.sin(time * 5.3)); this.palace.children.forEach(g => { g.scale.setScalar(Math.min(2.6, Math.max(1, g.position.distanceTo(this.camera.position) / 3))); const e = g.getObjectByName('emblem'); if (e) { e.rotation.y = time * 0.7 + g.userData.phase; e.position.y = -0.05 + 0.015 * Math.sin(time * 1.6 + g.userData.phase); } });

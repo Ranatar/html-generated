@@ -163,8 +163,8 @@ export default {
     curtains(M) { for (const [x, z, ry] of windowsOf) M.at(x, 0, z, ry, () => curtains(M, 1.3, 2.94)); },
     panels(M) {   // филёнчатая панель под поясом и пояс 0,9 м
       const cols = [[-T, -3.7, z => z, [[6.45, 8.8], [0.3, 4.4]]], [T, -12.05, z => -z, [[5.75, 8.8], [0.3, 3.25]]]];
-      for (const [ry, x, L, runs] of cols) M.at(x, 0, 0, ry, () => runs.forEach(([a, b]) => wainscot(M, Math.min(L(a), L(b)), Math.max(L(a), L(b)))));
-      M.at(0, 0, 8.925, Math.PI, () => wainscot(M, 3.8, 11.95)); M.at(0, 0, 0.1, 0, () => { wainscot(M, -11.95, -9.95); wainscot(M, -4.45, -3.8); });
+      for (const [ry, x, L, runs] of cols) M.at(x, 0, 0, ry, () => runs.forEach(([a, b]) => aroundWindows(M, Math.min(L(a), L(b)), Math.max(L(a), L(b)), x < -12 ? [-1.9, -7.1] : [])));
+      M.at(0, 0, 8.925, Math.PI, () => aroundWindows(M, 3.8, 11.95, [5.9, 9.9])); M.at(0, 0, 0.1, 0, () => { wainscot(M, -11.95, -9.95); wainscot(M, -4.45, -3.8); });
     },
   },
   lamps: [
@@ -189,6 +189,10 @@ export default {
 };
 function panelAt(M, x, z) { M.at(x, 0, 0, 0, () => panelFrame(M, -0.07, 0.22, 0.07, 0.94, z, 0.02, 0.008)); }
 function book(M, mat, w, h, d) { M.mat(mat).box(w, 0.004, d, 0, 0, 0); M.box(w, 0.004, d, 0, h - 0.004, 0); M.box(0.005, h, d, -w / 2 + 0.0025, 0, 0); M.mat('paper').box(w - 0.012, h - 0.008, d - 0.01, 0.002, 0.004, 0, 'rkf'); }
+/** Панель у окон прерывается: под подоконником — низкая филёнка. */
+function aroundWindows(M, a, b, windows) {
+  const g = 0.78; let c = a; for (const w of windows.filter(q => q > a && q < b).sort((p, q) => p - q)) { if (w - g - c > 0.05) wainscot(M, c, w - g); M.mat('trim').box(2 * g, 0.5, 0.012, w, 0, 0.006, 'lrf'); M.box(2 * g, 0.16, 0.026, w, 0, 0.013, 'lrtf'); panelFrame(M, w - g + 0.09, 0.21, w + g - 0.09, 0.46, 0.012, 0.035, 0.014); c = w + g; } if (b - c > 0.05) wainscot(M, c, b);
+}
 function wainscot(M, a, b) {
   M.mat('trim').box(b - a, 0.88, 0.012, (a + b) / 2, 0, 0.006, 'lrtf'); M.box(b - a, 0.045, 0.045, (a + b) / 2, 0.88, 0.0225); M.box(b - a, 0.16, 0.026, (a + b) / 2, 0, 0.013, 'lrtf');
   const n = Math.max(1, Math.round((b - a) / 0.75)), w = (b - a) / n; for (let i = 0; i < n; i++) panelFrame(M, a + i * w + 0.07, 0.24, a + (i + 1) * w - 0.07, 0.8, 0.012, 0.035, 0.014);

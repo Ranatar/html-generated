@@ -88,10 +88,10 @@ export function framed(M, w, h, mat, frame = 'gold', fw = 0.09) {
   for (let i = k; i < B.uv.length; i += 2) { B.uv[i] /= w; B.uv[i + 1] /= h; }
 }
 /** Занавеси по сторонам окна шириной w: полотно от y = 0 до h, складки. */
-export function curtains(M, w, h, z = 0.13) {
+export function curtains(M, w, h, z = 0.13, cloth = 'curtain') {
   M.mat('gold').tube([[-w / 2 - 0.5, h + 0.03, z], [0, h + 0.03, z], [w / 2 + 0.5, h + 0.03, z]], 0.016, 8);
   for (const s of [-1, 1]) { M.ball(0.035, 10, s * (w / 2 + 0.53), h + 0.03, z); }
-  M.mat('curtain');
+  M.mat(cloth);
   for (const s of [-1, 1]) M.surface((a, t) => {
     // подхват на высоте ~1/3: полотно стянуто к стене
     const tie = Math.exp(-(((t * h - h * 0.36) / 0.42) ** 2)), wd = 0.55 * (1 - 0.5 * tie), u = s > 0 ? a : 1 - a;
