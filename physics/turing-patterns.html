@@ -120,6 +120,67 @@
             z-index: 10;
         }
 
+        .sim-status {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--text-primary);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .preset-heading {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            margin: 1rem 0 0.6rem;
+            line-height: 1.4;
+        }
+
+        .preset-heading strong {
+            color: var(--accent-cyan);
+        }
+
+        .seed-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 0.5rem;
+        }
+
+        .seed-row input[type="number"] {
+            width: 100%;
+            min-width: 0;
+            padding: 0.7rem;
+            background: rgba(0, 229, 255, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .map-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.3rem 0.8rem;
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .map-legend i {
+            display: inline-block;
+            width: 0.7rem;
+            height: 0.7rem;
+            margin-right: 0.3rem;
+            border-radius: 2px;
+            vertical-align: -0.05rem;
+        }
+
         .brush-cursor {
             position: absolute;
             border: 2px solid var(--accent-cyan);
@@ -676,6 +737,7 @@
                 <div class="loading">ИНИЦИАЛИЗАЦИЯ...</div>
                 <canvas id="canvas"></canvas>
                 <div class="brush-cursor" id="brushCursor"></div>
+                <div class="sim-status" id="simStatus" title="Активность — среднее по клеткам |ΔB| за 200 шагов">шаг 0</div>
                 <div class="fps-counter" id="fpsCounter">-- FPS</div>
             </div>
 
@@ -692,11 +754,12 @@
 
                     <!-- Пресеты -->
                     <div id="presets" class="tab-content active">
+                        <div class="preset-heading" style="margin-top: 0;"><strong>Устойчивые</strong> — узор складывается и почти замирает</div>
                         <div class="preset-grid">
-                            <button class="preset-btn active" data-preset="bacteria" onclick="loadPreset('bacteria')">
+                            <button class="preset-btn" data-preset="bacteria" onclick="loadPreset('bacteria')">
                                 <span>Бактерии</span>
                             </button>
-                            <button class="preset-btn" data-preset="coral" onclick="loadPreset('coral')">
+                            <button class="preset-btn active" data-preset="coral" onclick="loadPreset('coral')">
                                 <span>Кораллы</span>
                             </button>
                             <button class="preset-btn" data-preset="fingerprint" onclick="loadPreset('fingerprint')">
@@ -710,6 +773,27 @@
                             </button>
                             <button class="preset-btn" data-preset="maze" onclick="loadPreset('maze')">
                                 <span>Лабиринт</span>
+                            </button>
+                        </div>
+                        <div class="preset-heading"><strong>Живые</strong> — движутся и после 100 000 шагов (проверено на торе 256×256). Включают скорость 10x</div>
+                        <div class="preset-grid">
+                            <button class="preset-btn" data-preset="vortices" onclick="loadPreset('vortices')">
+                                <span>Водовороты</span>
+                            </button>
+                            <button class="preset-btn" data-preset="livingStripes" onclick="loadPreset('livingStripes')">
+                                <span>Живые полосы</span>
+                            </button>
+                            <button class="preset-btn" data-preset="division" onclick="loadPreset('division')">
+                                <span>Деление</span>
+                            </button>
+                            <button class="preset-btn" data-preset="pearls" onclick="loadPreset('pearls')">
+                                <span>Жемчуг</span>
+                            </button>
+                            <button class="preset-btn" data-preset="flashes" onclick="loadPreset('flashes')">
+                                <span>Вспышки</span>
+                            </button>
+                            <button class="preset-btn" data-preset="pulse" onclick="loadPreset('pulse')">
+                                <span>Пульс</span>
                             </button>
                         </div>
                         <button onclick="resetPresetsTab()" style="margin-top: 1rem; width: 100%;">
@@ -871,6 +955,19 @@
                             <input type="range" id="noise" min="0" max="5" step="0.5" value="1">
                         </div>
 
+                        <div class="control-group">
+                            <label title="Один и тот же номер при тех же параметрах даёт одно и то же начальное поле">Номер старта</label>
+                            <div class="seed-row">
+                                <input type="number" id="startSeed" min="1" max="999999" step="1" value="1">
+                                <button onclick="newStart()">
+                                    <span>🎲 Новый</span>
+                                </button>
+                            </div>
+                            <label style="margin-top: 0.6rem; cursor: pointer; display: block;">
+                                <input type="checkbox" id="lockSeed"> Повторять этот старт при перезапуске
+                            </label>
+                        </div>
+
                         <div class="compact-buttons">
                             <button onclick="applyInitParams()">
                                 <span>✓ Применить</span>
@@ -887,12 +984,19 @@
                             <canvas id="paramMapCanvas" width="280" height="280"></canvas>
                         </div>
                         <div class="map-info">
+                            <div class="map-legend">
+                                <span><i style="background: rgb(255, 0, 110);"></i>движется</span>
+                                <span><i style="background: rgb(255, 190, 11);"></i>медленно меняется</span>
+                                <span><i style="background: rgb(0, 150, 170);"></i>застывает</span>
+                                <span><i style="background: rgb(40, 52, 72);"></i>однородное поле</span>
+                                <span><i style="background: rgb(10, 14, 20); border: 1px solid var(--border);"></i>всё гаснет</span>
+                            </div>
                             <p style="font-size: 0.7rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
                                 <strong style="color: var(--accent-cyan);">Параметрическое пространство</strong><br>
-                                Кликните по карте, чтобы установить параметры feed (f) и kill (k). Красная точка — текущие значения.
+                                Кликните по карте, чтобы установить параметры feed (f) и kill (k). Красная точка с белым кольцом — текущие значения, остальные точки — пресеты.
                             </p>
                             <p style="font-size: 0.65rem; color: var(--text-secondary); line-height: 1.4;">
-                                Различные области создают разные паттерны: пятна, полосы, волны, спирали, хаос.
+                                Карта посчитана этой же моделью: 1599 запусков на торе 128×128 по 20 000 шагов, dA = 1.00, dB = 0.50, один старт на клетку. У границ областей исход зависит от старта.
                             </p>
                         </div>
                     </div>
@@ -922,29 +1026,6 @@
                             <span id="recordBtnText">⏺ Запись видео</span>
                         </button>
                         
-                        <!-- НОВАЯ ОПЦИЯ: Оффлайн рендеринг -->
-                        <div class="control-group" style="margin-top: 0.5rem; margin-bottom: 1rem;">
-                            <details style="cursor: pointer;">
-                                <summary style="font-size: 0.7rem; color: var(--text-secondary); padding: 0.5rem; background: rgba(0, 229, 255, 0.05); border-radius: 4px;">
-                                    🎬 Продвинутые опции
-                                </summary>
-                                <div style="margin-top: 0.5rem; padding: 0.5rem; background: rgba(0, 0, 0, 0.3); border-radius: 4px;">
-                                    <p style="font-size: 0.65rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
-                                        <strong style="color: var(--accent-cyan);">Оффлайн-рендеринг:</strong><br>
-                                        Захват без замедления симуляции (экспериментально)
-                                    </p>
-                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
-                                        <button onclick="renderOfflineVideo(10, 30)" style="padding: 0.6rem; font-size: 0.7rem;">
-                                            <span>10 сек @ 30 FPS</span>
-                                        </button>
-                                        <button onclick="renderOfflineVideo(30, 30)" style="padding: 0.6rem; font-size: 0.7rem;">
-                                            <span>30 сек @ 30 FPS</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            </details>
-                        </div>
-                        
                         <button onclick="resetSimulation()">
                             <span>🔄 Перезапуск</span>
                         </button>
@@ -970,7 +1051,7 @@
                     - Дирихле — "подпитка" значений у краёв<br>
                     - Поглощающие — "поглощение" значений у краёв<br>
                     - Цилиндр — горизонтально бесшовно<br>
-                    - Сфера — как на глобусе (с полюсами)<br>
+                    - Сфера — как на глобусе (через полюс — на противоположный меридиан)<br>
                     - Проективная — односторонняя поверхность (как лист Мёбиуса)<br><br>
                     <strong>🗺️ Карта:</strong> Вкладка "Карта" показывает параметрическое пространство (f, k). Кликните по карте для быстрой установки параметров.<br><br>
                     <strong>⌨️ Горячие клавиши:</strong> Пробел — пауза/воспроизведение, R — перезапуск, C — очистить холст, V — запись видео.<br><br>
@@ -1005,14 +1086,22 @@
         let boundaryType = 'toroidal';
         
         // Текущий активный пресет
-        let currentPreset = 'bacteria';
+        let currentPreset = 'coral';
 
         // Состояние симуляции
         let running = true;
         let isDrawing = false;
         let lastDrawX = -1;
         let lastDrawY = -1;
-        window.currentFrame = 0;
+
+        // Счётчик шагов и активность: среднее |ΔB| за ACTIVITY_INTERVAL шагов
+        const ACTIVITY_INTERVAL = 200;
+        let stepCount = 0;
+        let activitySample = null;
+        let activityText = '';
+
+        // Номер старта: задаёт фон и затравки
+        let startSeed = 1;
         
         // WebGL переменные
         let useGPU = true;
@@ -1021,7 +1110,8 @@
         let renderProgram = null;
         let textureA = null;
         let textureB = null;
-        let textureTemp = null;
+        let textureNextA = null;
+        let textureNextB = null;
         let framebuffers = [null, null];
         let quadBuffer = null;
         let isWebGLReady = false;
@@ -1085,8 +1175,8 @@
                     // Sphere - wrap X, special handling for Y poles
                     float y = coord.y;
                     if (y < 0.0 || y > 1.0) {
-                        // На полюсах возвращаем усреднённое значение (аппроксимация)
-                        return vec2(0.5, clamp(y, 0.0, 1.0));
+                        // За полюсом — та же широта на противоположном меридиане
+                        return vec2(fract(coord.x + 0.5), clamp(y, 0.0, 1.0));
                     }
                     return vec2(fract(coord.x), y);
                     
@@ -1546,13 +1636,78 @@
         const paramMapCanvas = document.getElementById('paramMapCanvas');
         const paramMapCtx = paramMapCanvas.getContext('2d');
         
-        // Диапазоны для карты (основанные на исследованиях Gray-Scott)
+        // Диапазоны карты совпадают с посчитанной сеткой regimeMap
         const mapRange = {
-            fMin: 0.01,
+            fMin: 0.005,
             fMax: 0.1,
-            kMin: 0.045,
-            kMax: 0.07
+            kMin: 0.03,
+            kMax: 0.08
         };
+
+        // Исход на сетке f × k: строки — f от 0.005 с шагом 0.0025, столбцы — k от 0.03 с шагом 0.00125.
+        // Тор 128×128, 20 000 шагов, dA = 1, dB = 0.5, одновременное обновление A и B.
+        // m — движется, s — медленно меняется, z — застывает, o — однородное поле, . — всё гаснет
+        const regimeMap = [
+            '.........................................',
+            '.............mm..........................',
+            'oomm.........mmmm........................',
+            'ooooo.m.......mmmmm......................',
+            'oooooooommm...mmmmmmm....................',
+            'ooooooooooommmmmmmmmmm...................',
+            'ooooooooooooommmmmmmmmmm.................',
+            'oooooooooooooo.mmmmmmmmms................',
+            'oooooooooooooooommmsmmmmms...............',
+            'oooooooooooooooooomzzssssz...............',
+            'ooooooooooooooooooomzzsssss..............',
+            'ooooooooooooooooooooszssssss.............',
+            'oooooooooooooooooooooszssssss............',
+            'oooooooooooooooooooooozssssssz...........',
+            'ooooooooooooooooooooooozzssssz...........',
+            'ooooooooooooooooooooooozssssszz..........',
+            'oooooooooooooooooooooooozsssszzz.........',
+            'oooooooooooooooooooooooozsssszzz.........',
+            'oooooooooooooooooooooooozsssszzz.........',
+            'ooooooooooooooooooooooooosssszzzz........',
+            'ooooooooooooooooooooooooosssszzzz........',
+            'ooooooooooooooooooooooooosssszzzz........',
+            'ooooooooooooooooooooooooosssszzzz........',
+            'ooooooooooooooooooooooooossszzzzz........',
+            'ooooooooooooooooooooooooossszzzz.........',
+            'ooooooooooooooooooooooooossszzzz.........',
+            'ooooooooooooooooooooooooossszzzz.........',
+            'oooooooooooooooooooooooossszzzz..........',
+            'oooooooooooooooooooooooossszzzz..........',
+            'oooooooooooooooooooooooosszzzzz..........',
+            'ooooooooooooooooooooooozsszzzz...........',
+            'ooooooooooooooooooooooozszzzzz...........',
+            'ooooooooooooooooooooooosszzzz............',
+            'oooooooooooooooooooooosszzzz.............',
+            'ooooooooooooooooooooooszzzz..............',
+            'ooooooooooooooooooooooszzzz..............',
+            'oooooooooooooooooooooszzzz...............',
+            'oooooooooooooooooooooszzz................',
+            'ooooooooooooooooooooszzzz................'
+        ];
+        const regimeStepF = 0.0025;
+        const regimeStepK = 0.00125;
+        const regimeColors = {
+            m: 'rgba(255, 0, 110, 0.45)',
+            s: 'rgba(255, 190, 11, 0.35)',
+            z: 'rgba(0, 180, 200, 0.35)',
+            o: 'rgba(90, 115, 160, 0.22)'
+        };
+
+        // Клетки с узором, окружённые узором, — отсюда берёт параметры кнопка «Случайно»
+        const patternCells = { moving: [], calm: [] };
+        regimeMap.forEach((row, i) => {
+            for (let j = 0; j < row.length; j++) {
+                const isPattern = (r, c) => 'msz'.includes((regimeMap[r] || '')[c] || '.');
+                if (isPattern(i, j) && isPattern(i - 1, j) && isPattern(i + 1, j) &&
+                    isPattern(i, j - 1) && isPattern(i, j + 1)) {
+                    patternCells[row[j] === 'm' ? 'moving' : 'calm'].push([i, j]);
+                }
+            }
+        });
 
         // Рисование карты параметров
         function drawParamMap() {
@@ -1562,6 +1717,18 @@
             // Фон
             paramMapCtx.fillStyle = '#0a0e14';
             paramMapCtx.fillRect(0, 0, w, h);
+            
+            // Посчитанные режимы
+            const cellW = regimeStepF / (mapRange.fMax - mapRange.fMin) * w;
+            const cellH = regimeStepK / (mapRange.kMax - mapRange.kMin) * h;
+            regimeMap.forEach((row, i) => {
+                for (let j = 0; j < row.length; j++) {
+                    const color = regimeColors[row[j]];
+                    if (!color) continue;
+                    paramMapCtx.fillStyle = color;
+                    paramMapCtx.fillRect((i - 0.5) * cellW, h - (j + 0.5) * cellH, cellW, cellH);
+                }
+            });
             
             // Сетка
             paramMapCtx.strokeStyle = 'rgba(0, 229, 255, 0.1)';
@@ -1579,55 +1746,16 @@
                 paramMapCtx.stroke();
             }
             
-            // Области паттернов (приблизительные)
-            const regions = [
-                { name: 'Пятна', f: [0.02, 0.05], k: [0.055, 0.065], color: 'rgba(255, 0, 110, 0.2)' },
-                { name: 'Полосы', f: [0.025, 0.04], k: [0.055, 0.062], color: 'rgba(0, 229, 255, 0.2)' },
-                { name: 'Волны', f: [0.01, 0.03], k: [0.05, 0.06], color: 'rgba(255, 190, 11, 0.2)' },
-                { name: 'Хаос', f: [0.06, 0.08], k: [0.055, 0.065], color: 'rgba(150, 150, 150, 0.2)' }
-            ];
-            
-            regions.forEach(region => {
-                const x1 = ((region.f[0] - mapRange.fMin) / (mapRange.fMax - mapRange.fMin)) * w;
-                const x2 = ((region.f[1] - mapRange.fMin) / (mapRange.fMax - mapRange.fMin)) * w;
-                const y1 = h - ((region.k[0] - mapRange.kMin) / (mapRange.kMax - mapRange.kMin)) * h;
-                const y2 = h - ((region.k[1] - mapRange.kMin) / (mapRange.kMax - mapRange.kMin)) * h;
-                
-                paramMapCtx.fillStyle = region.color;
-                paramMapCtx.fillRect(x1, y2, x2 - x1, y1 - y2);
-                
-                // Подписи областей
-                paramMapCtx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-                paramMapCtx.font = '10px "IBM Plex Mono"';
-                paramMapCtx.fillText(region.name, x1 + 5, y2 + 15);
-            });
-            
-            // Пресеты как точки
-            const presetLabels = {
-                bacteria: 'Бак',
-                coral: 'Кор',
-                fingerprint: 'Отп',
-                waves: 'Вол',
-                spots: 'Пят',
-                maze: 'Лаб'
-            };
-            
-            Object.entries(presets).forEach(([name, preset]) => {
-                const x = ((preset.f - mapRange.fMin) / (mapRange.fMax - mapRange.fMin)) * w;
-                const y = h - ((preset.k - mapRange.kMin) / (mapRange.kMax - mapRange.kMin)) * h;
-                
-                if (x >= 0 && x <= w && y >= 0 && y <= h) {
-                    // Точка пресета
-                    paramMapCtx.fillStyle = 'rgba(0, 229, 255, 0.7)';
-                    paramMapCtx.beginPath();
-                    paramMapCtx.arc(x, y, 5, 0, Math.PI * 2);
-                    paramMapCtx.fill();
-                    
-                    // Подпись
-                    paramMapCtx.fillStyle = 'rgba(0, 229, 255, 0.9)';
-                    paramMapCtx.font = 'bold 9px "IBM Plex Mono"';
-                    paramMapCtx.fillText(presetLabels[name] || name.slice(0, 3), x + 8, y + 3);
-                }
+            // Пресеты как точки; название появляется при наведении
+            Object.values(presets).forEach(preset => {
+                const { x, y } = mapPoint(preset.f, preset.k);
+                paramMapCtx.fillStyle = preset.live ? '#ffffff' : 'rgb(0, 229, 255)';
+                paramMapCtx.strokeStyle = '#0a0e14';
+                paramMapCtx.lineWidth = 1;
+                paramMapCtx.beginPath();
+                paramMapCtx.arc(x, y, 3.5, 0, Math.PI * 2);
+                paramMapCtx.fill();
+                paramMapCtx.stroke();
             });
             
             // Текущая позиция (большая красная точка)
@@ -1642,6 +1770,13 @@
             paramMapCtx.rotate(-Math.PI / 2);
             paramMapCtx.fillText('kill (k) →', -30, 0);
             paramMapCtx.restore();
+        }
+
+        function mapPoint(f, k) {
+            return {
+                x: (f - mapRange.fMin) / (mapRange.fMax - mapRange.fMin) * paramMapCanvas.width,
+                y: (mapRange.kMax - k) / (mapRange.kMax - mapRange.kMin) * paramMapCanvas.height
+            };
         }
 
         function drawCurrentPosition() {
@@ -1723,13 +1858,26 @@
             paramMapCtx.stroke();
             paramMapCtx.setLineDash([]);
             
-            // Показываем значения
+            // Показываем значения и название ближайшего пресета
+            let nearest = null, nearestDist = 9;
+            Object.values(presets).forEach(preset => {
+                const point = mapPoint(preset.f, preset.k);
+                const dist = Math.hypot(point.x - px, point.y - py);
+                if (dist < nearestDist) {
+                    nearest = preset;
+                    nearestDist = dist;
+                }
+            });
+            const lines = [`f: ${previewF.toFixed(3)}`, `k: ${previewK.toFixed(3)}`];
+            if (nearest) lines.unshift(nearest.title);
+            const boxH = lines.length * 11 + 6;
+            const boxX = px + 15 + 90 > w ? px - 105 : px + 15;
+            const boxY = Math.max(0, Math.min(h - boxH, py - 10));
             paramMapCtx.fillStyle = 'rgba(0, 0, 0, 0.8)';
-            paramMapCtx.fillRect(px + 15, py - 10, 90, 25);
+            paramMapCtx.fillRect(boxX, boxY, 90, boxH);
             paramMapCtx.fillStyle = '#ffffff';
             paramMapCtx.font = '10px "IBM Plex Mono"';
-            paramMapCtx.fillText(`f: ${previewF.toFixed(3)}`, px + 20, py + 2);
-            paramMapCtx.fillText(`k: ${previewK.toFixed(3)}`, px + 20, py + 12);
+            lines.forEach((line, i) => paramMapCtx.fillText(line, boxX + 5, boxY + 12 + i * 11));
         });
 
         paramMapCanvas.addEventListener('mouseleave', () => {
@@ -1848,85 +1996,86 @@
         // Обработчик движения мыши для курсора
         // УДАЛЕНО: Обработчики теперь устанавливаются через setupCanvasEventListeners()
         
-        // Инициализация сеток
+        // Генератор случайных чисел с заданным номером (mulberry32)
+        function createRandom(seed) {
+            let state = seed >>> 0;
+            return () => {
+                state = (state + 0x6D2B79F5) >>> 0;
+                let t = state;
+                t = Math.imul(t ^ (t >>> 15), t | 1);
+                t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+        
+        // Номер старта: закреплённый берём из поля, иначе выбираем новый
+        function chooseStartSeed() {
+            const input = document.getElementById('startSeed');
+            if (document.getElementById('lockSeed').checked) {
+                const value = parseInt(input.value);
+                startSeed = Math.max(1, Math.min(999999, isNaN(value) ? startSeed : value));
+            } else {
+                startSeed = 1 + Math.floor(Math.random() * 999999);
+            }
+            input.value = startSeed;
+        }
+        
+        // Инициализация сеток: поле целиком строится в массивах, поэтому
+        // при одном номере старта CPU и GPU начинают с одинакового состояния
         function initGrid() {
+            chooseStartSeed();
+            const random = createRandom(startSeed);
+            
             for (let i = 0; i < size * size; i++) {
                 gridA[i] = 1;
-                gridB[i] = Math.random() * (noiseLevel / 100);
+                gridB[i] = random() * (noiseLevel / 100);
             }
 
             for (let i = 0; i < seedCount; i++) {
-                const x = Math.floor(Math.random() * size);
-                const y = Math.floor(Math.random() * size);
-                const radius = seedSize + Math.random() * seedSize;
-                
-                // Для CPU режима просто добавляем химикат
-                if (!useGPU || !isWebGLReady) {
-                    const radiusSq = radius * radius;
-                    const minX = Math.max(0, Math.floor(x - radius));
-                    const maxX = Math.min(size - 1, Math.floor(x + radius));
-                    const minY = Math.max(0, Math.floor(y - radius));
-                    const maxY = Math.min(size - 1, Math.floor(y + radius));
-
-                    for (let px = minX; px <= maxX; px++) {
-                        for (let py = minY; py <= maxY; py++) {
-                            const dx = px - x;
-                            const dy = py - y;
-                            const distSq = dx * dx + dy * dy;
-                            
-                            if (distSq <= radiusSq) {
-                                const idx = px + py * size;
-                                const strength = (1 - Math.sqrt(distSq) / radius) * 0.7;
-                                gridB[idx] = Math.min(1, gridB[idx] + strength);
-                                gridA[idx] = Math.max(0, gridA[idx] - strength * 0.3);
-                            }
-                        }
-                    }
-                }
+                const x = Math.floor(random() * size);
+                const y = Math.floor(random() * size);
+                const radius = seedSize + random() * seedSize;
+                addChemicalCPU(x, y, radius);
             }
             
-            // Синхронизация с GPU (загружаем данные в текстуры)
+            // Загружаем готовое поле в текстуры
             if (useGPU && isWebGLReady) {
                 syncCPUtoGPU();
-                
-                // ВАЖНО: Добавляем точки уже после загрузки базовых данных
-                for (let i = 0; i < seedCount; i++) {
-                    const x = Math.floor(Math.random() * size);
-                    const y = Math.floor(Math.random() * size);
-                    const radius = seedSize + Math.random() * seedSize;
-                    addChemicalGPU(x, y, radius);
-                }
             }
+            
+            resetProgress();
         }
 
         // Добавление химического вещества B с интерполяцией для плавного рисования
         function addChemical(x, y, radius) {
+            // НЕ синхронизируем поле целиком при рисовании - слишком медленно:
+            // в GPU режиме правим только нужную область текстур
+            if (useGPU && isWebGLReady) {
+                addChemicalGPU(x, y, radius);
+            } else {
+                addChemicalCPU(x, y, radius);
+            }
+        }
+
+        // Затравка в массивах gridA / gridB
+        function addChemicalCPU(x, y, radius) {
             const radiusSq = radius * radius;
             const minX = Math.max(0, Math.floor(x - radius));
             const maxX = Math.min(size - 1, Math.floor(x + radius));
             const minY = Math.max(0, Math.floor(y - radius));
             const maxY = Math.min(size - 1, Math.floor(y + radius));
 
-            // НЕ синхронизируем при рисовании - слишком медленно!
-            // Работаем напрямую с текстурами через временный буфер
-
-            if (useGPU && isWebGLReady) {
-                // Для GPU режима модифицируем текстуру напрямую
-                addChemicalGPU(x, y, radius);
-            } else {
-                // CPU режим - работаем с массивами
+            for (let py = minY; py <= maxY; py++) {
                 for (let px = minX; px <= maxX; px++) {
-                    for (let py = minY; py <= maxY; py++) {
-                        const dx = px - x;
-                        const dy = py - y;
-                        const distSq = dx * dx + dy * dy;
-                        
-                        if (distSq <= radiusSq) {
-                            const idx = px + py * size;
-                            const strength = (1 - Math.sqrt(distSq) / radius) * 0.7;
-                            gridB[idx] = Math.min(1, gridB[idx] + strength);
-                            gridA[idx] = Math.max(0, gridA[idx] - strength * 0.3);
-                        }
+                    const dx = px - x;
+                    const dy = py - y;
+                    const distSq = dx * dx + dy * dy;
+                    
+                    if (distSq <= radiusSq) {
+                        const idx = px + py * size;
+                        const strength = (1 - Math.sqrt(distSq) / radius) * 0.7;
+                        gridB[idx] = Math.min(1, gridB[idx] + strength);
+                        gridA[idx] = Math.max(0, gridA[idx] - strength * 0.3);
                     }
                 }
             }
@@ -2207,12 +2356,12 @@
             } else if (boundaryType === 'sphere') {
                 const xp1 = (x + 1) % size;
                 const xm1 = (x - 1 + size) % size;
+                const half = size >> 1; // за полюсом — противоположный меридиан
                 
                 if (y === 0) {
-                    const poleValue = isGridA ? window.sphereNorthPoleCacheA : window.sphereNorthPoleCacheB;
-                    up = poleValue;
-                    upLeft = poleValue;
-                    upRight = poleValue;
+                    up = grid[(x + half) % size];
+                    upLeft = grid[(xm1 + half) % size];
+                    upRight = grid[(xp1 + half) % size];
                     down = grid[x + size];
                     downRight = grid[xp1 + size];
                     downLeft = grid[xm1 + size];
@@ -2220,10 +2369,9 @@
                     left = grid[xm1];
                     
                 } else if (y === size - 1) {
-                    const poleValue = isGridA ? window.sphereSouthPoleCacheA : window.sphereSouthPoleCacheB;
-                    down = poleValue;
-                    downLeft = poleValue;
-                    downRight = poleValue;
+                    down = grid[(x + half) % size + y * size];
+                    downLeft = grid[(xm1 + half) % size + y * size];
+                    downRight = grid[(xp1 + half) % size + y * size];
                     up = grid[x + (y - 1) * size];
                     upRight = grid[xp1 + (y - 1) * size];
                     upLeft = grid[xm1 + (y - 1) * size];
@@ -2312,32 +2460,76 @@
             } else {
                 simulateCPU();
             }
+            
+            stepCount++;
+            if (stepCount % ACTIVITY_INTERVAL === 0) {
+                measureActivity();
+            }
+        }
+        
+        // Сброс счётчика шагов и активности (новое поле)
+        function resetProgress() {
+            stepCount = 0;
+            activitySample = null;
+            activityText = '';
+            updateSimStatus();
+        }
+        
+        function updateSimStatus() {
+            document.getElementById('simStatus').textContent =
+                `шаг ${stepCount.toLocaleString('ru-RU')}${activityText}`;
+        }
+        
+        // Выборка поля B: четыре полосы, не больше 65536 клеток (до 256×256 — всё поле)
+        function sampleFieldB() {
+            const bands = 4;
+            const rows = Math.min(size / bands, Math.floor(65536 / size / bands));
+            const sample = new Float32Array(rows * bands * size);
+            const onGPU = useGPU && isWebGLReady;
+            const pixels = onGPU ? new Float32Array(rows * size * 4) : null;
+            
+            if (onGPU) {
+                gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffers[0]);
+                gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textureB, 0);
+            }
+            for (let band = 0; band < bands; band++) {
+                const y0 = band * size / bands;
+                const offset = band * rows * size;
+                if (onGPU) {
+                    gl.readPixels(0, y0, size, rows, gl.RGBA, gl.FLOAT, pixels);
+                    for (let i = 0; i < rows * size; i++) sample[offset + i] = pixels[i * 4];
+                } else {
+                    sample.set(gridB.subarray(y0 * size, (y0 + rows) * size), offset);
+                }
+            }
+            if (onGPU) gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            return sample;
+        }
+        
+        function measureActivity() {
+            const sample = sampleFieldB();
+            const previous = activitySample;
+            activitySample = sample;
+            if (!previous || previous.length !== sample.length) return;
+            
+            let change = 0, sum = 0, sumSq = 0;
+            for (let i = 0; i < sample.length; i++) {
+                change += Math.abs(sample[i] - previous[i]);
+                sum += sample[i];
+                sumSq += sample[i] * sample[i];
+            }
+            change /= sample.length;
+            const mean = sum / sample.length;
+            const deviation = Math.sqrt(Math.max(0, sumSq / sample.length - mean * mean));
+            
+            const state = deviation < 0.001 ? (mean < 0.01 ? 'погасло' : 'однородно')
+                        : change > 0.005 ? 'движется'
+                        : change > 0.0005 ? 'медленно меняется' : 'застыло';
+            activityText = ` · ${state} (${change.toFixed(4)})`;
         }
         
         // Новая CPU версия (старая функция simulate переименована)
         function simulateCPU() {
-            window.currentFrame = (window.currentFrame || 0) + 1;
-            
-            // Предвычисляем для сферы (если используется)
-            if (boundaryType === 'sphere') {
-                let northSumA = 0, northSumB = 0;
-                for (let px = 0; px < size; px++) {
-                    northSumA += gridA[px];
-                    northSumB += gridB[px];
-                }
-                window.sphereNorthPoleCacheA = northSumA / size;
-                window.sphereNorthPoleCacheB = northSumB / size;
-                
-                let southSumA = 0, southSumB = 0;
-                const baseIdx = (size - 1) * size;
-                for (let px = 0; px < size; px++) {
-                    southSumA += gridA[baseIdx + px];
-                    southSumB += gridB[baseIdx + px];
-                }
-                window.sphereSouthPoleCacheA = southSumA / size;
-                window.sphereSouthPoleCacheB = southSumB / size;
-            }
-            
             for (let y = 0; y < size; y++) {
                 for (let x = 0; x < size; x++) {
                     const idx = x + y * size;
@@ -2405,7 +2597,7 @@
             gl.bindTexture(gl.TEXTURE_2D, textureB);
             
             gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffers[0]);
-            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textureTemp, 0);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textureNextA, 0);
             
             // Проверка framebuffer
             if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
@@ -2415,9 +2607,6 @@
             
             gl.drawArrays(gl.TRIANGLES, 0, 6);
             
-            // Копируем результат обратно в textureA
-            [textureA, textureTemp] = [textureTemp, textureA];
-            
             // Вычисляем B
             gl.uniform1i(gl.getUniformLocation(simulationProgram, 'computeChannel'), 1);
             gl.activeTexture(gl.TEXTURE0);
@@ -2426,7 +2615,7 @@
             gl.bindTexture(gl.TEXTURE_2D, textureB);
             
             gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffers[1]);
-            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textureTemp, 0);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textureNextB, 0);
             
             // Проверка framebuffer
             if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
@@ -2436,9 +2625,9 @@
             
             gl.drawArrays(gl.TRIANGLES, 0, 6);
             
-            // Копируем результат обратно в textureB
-            [textureB, textureTemp] = [textureTemp, textureB];
-            
+            // Оба прохода читали A и B одного временного слоя.
+            [textureA, textureNextA] = [textureNextA, textureA];
+            [textureB, textureNextB] = [textureNextB, textureB];
             gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         }
         
@@ -2835,8 +3024,8 @@
 
         // Функции сброса параметров по вкладкам
         function resetPresetsTab() {
-            // Возвращаем к пресету "бактерии"
-            loadPreset('bacteria');
+            // Возвращаем к начальному пресету
+            loadPreset('coral');
             showResetFeedback('#presets');
         }
 
@@ -2847,6 +3036,7 @@
             dA = 1.0;
             dB = 0.5;
             speed = 2;
+            speedBeforeLive = null;
             boundaryType = 'toroidal';
             
             // Обновляем UI
@@ -3024,73 +3214,6 @@
             }
         }
 
-        function renderOfflineVideo(duration = 10, fps = 30) {
-            console.log(`Начинается оффлайн-рендеринг: ${duration}s @ ${fps} FPS`);
-            
-            const frames = [];
-            const totalFrames = duration * fps;
-            const wasRunning = running;
-            
-            // Останавливаем реальную симуляцию
-            running = false;
-            
-            // Создаём временный canvas для захвата
-            const tempCanvas = document.createElement('canvas');
-            tempCanvas.width = size;
-            tempCanvas.height = size;
-            const tempCtx = tempCanvas.getContext('2d');
-            
-            let frameCount = 0;
-            
-            function captureFrame() {
-                if (frameCount >= totalFrames) {
-                    // Закончили захват, начинаем кодирование
-                    running = wasRunning;
-                    console.log('Захват завершён, начинается кодирование...');
-                    encodeOfflineVideo(frames, fps);
-                    return;
-                }
-                
-                // Делаем один шаг симуляции
-                for (let i = 0; i < speed; i++) {
-                    simulate();
-                }
-                draw();
-                
-                // Захватываем кадр
-                tempCtx.drawImage(canvas, 0, 0);
-                tempCanvas.toBlob((blob) => {
-                    frames.push(blob);
-                    frameCount++;
-                    
-                    // Показываем прогресс
-                    const progress = ((frameCount / totalFrames) * 100).toFixed(1);
-                    console.log(`Захват: ${frameCount}/${totalFrames} кадров (${progress}%)`);
-                    
-                    // Обновляем UI
-                    const recordBtnText = document.getElementById('recordBtnText');
-                    if (recordBtnText) {
-                        recordBtnText.textContent = `⏺ Захват: ${progress}%`;
-                    }
-                    
-                    // Захватываем следующий кадр
-                    requestAnimationFrame(captureFrame);
-                }, 'image/png');
-            }
-            
-            captureFrame();
-        }
-
-        function encodeOfflineVideo(frames, fps) {
-            console.log('Кодирование пока не реализовано полностью');
-            console.log('Используйте встроенную запись или внешние инструменты');
-            
-            // Здесь можно реализовать кодирование через WebCodecs API
-            // Или просто сохранить кадры как ZIP архив изображений
-            
-            alert(`Захвачено ${frames.length} кадров.\n\nДля создания видео используйте:\n- Встроенную запись (⏺ Запись видео)\n- Или ffmpeg: ffmpeg -framerate ${fps} -i frame%d.png output.mp4`);
-        }
-        
         function updateRecordingUI() {
             const recordBtn = document.getElementById('recordBtn');
             const recordBtnText = document.getElementById('recordBtnText');
@@ -3266,6 +3389,7 @@
             
             // Рисуем ВСЕГДА, даже если симуляция остановлена
             draw();
+            updateSimStatus();
 
             // Подсчёт FPS
             frameCount++;
@@ -3281,20 +3405,55 @@
 
         // Пресеты
         const presets = {
-            bacteria: { f: 0.055, k: 0.062 },
-            coral: { f: 0.0545, k: 0.062 },
-            fingerprint: { f: 0.055, k: 0.062 },
-            waves: { f: 0.028, k: 0.062 },
-            spots: { f: 0.039, k: 0.058 },
-            maze: { f: 0.029, k: 0.057 }
+            bacteria: { title: 'Бактерии', f: 0.035, k: 0.064, dA: 1.0, dB: 0.5 },
+            coral: { title: 'Кораллы', f: 0.055, k: 0.062, dA: 1.0, dB: 0.5 },
+            fingerprint: { title: 'Отпечатки', f: 0.037, k: 0.060, dA: 1.0, dB: 0.5 },
+            waves: { title: 'Волны', f: 0.028, k: 0.062, dA: 1.0, dB: 0.5 },
+            spots: { title: 'Пятна', f: 0.039, k: 0.058, dA: 1.0, dB: 0.5 },
+            maze: { title: 'Лабиринт', f: 0.029, k: 0.057, dA: 1.0, dB: 0.5 },
+            // Живые режимы: 12 из 12 случайных стартов движутся после 100 000 шагов
+            vortices: { title: 'Водовороты', f: 0.017, k: 0.048, dA: 1.0, dB: 0.5, live: true },
+            livingStripes: { title: 'Живые полосы', f: 0.020, k: 0.052, dA: 1.0, dB: 0.5, live: true },
+            division: { title: 'Деление', f: 0.017, k: 0.052, dA: 1.0, dB: 0.5, live: true },
+            pearls: { title: 'Жемчуг', f: 0.023, k: 0.057, dA: 1.0, dB: 0.5, live: true },
+            flashes: { title: 'Вспышки', f: 0.026, k: 0.052, dA: 1.0, dB: 0.5, live: true },
+            pulse: { title: 'Пульс', f: 0.020, k: 0.048, dA: 1.0, dB: 0.5, live: true }
         };
+        
+        // Скорость до включения живого пресета (он ставит 10x); null — менять нечего
+        let speedBeforeLive = null;
+        
+        // Снимает подсветку пресета, если параметры от него отошли
+        function checkActivePreset() {
+            if (!currentPreset) return;
+            const preset = presets[currentPreset];
+            if (Math.abs(feedRate - preset.f) > 0.0001 || Math.abs(killRate - preset.k) > 0.0001 ||
+                Math.abs(dA - preset.dA) > 0.0001 || Math.abs(dB - preset.dB) > 0.0001) {
+                currentPreset = null;
+                document.querySelectorAll('.preset-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+            }
+        }
 
         function loadPreset(name) {
             const preset = presets[name];
             feedRate = preset.f;
             killRate = preset.k;
+            dA = preset.dA;
+            dB = preset.dB;
+            if (preset.live) {
+                if (speedBeforeLive === null) speedBeforeLive = speed;
+                speed = 10;
+            } else if (speedBeforeLive !== null) {
+                speed = speedBeforeLive;
+                speedBeforeLive = null;
+            }
             document.getElementById('feedRate').value = feedRate;
             document.getElementById('killRate').value = killRate;
+            document.getElementById('dA').value = dA;
+            document.getElementById('dB').value = dB;
+            document.getElementById('speed').value = speed;
             updateValueDisplays();
             updateParamMap();
             
@@ -3338,12 +3497,33 @@
                 syncCPUtoGPU();
             }
             
+            resetProgress();
             draw();
         }
 
+        // Новый номер старта, даже если прежний закреплён
+        function newStart() {
+            const lock = document.getElementById('lockSeed');
+            const wasLocked = lock.checked;
+            lock.checked = false;
+            resetSimulation();
+            lock.checked = wasLocked;
+        }
+
         function randomize() {
-            feedRate = Math.random() * 0.06 + 0.01;
-            killRate = Math.random() * 0.07 + 0.03;
+            // Берём клетку посчитанной карты, где узор живёт; половина попаданий — движущиеся
+            const cells = Math.random() < 0.5 ? patternCells.moving : patternCells.calm;
+            const [i, j] = cells[Math.floor(Math.random() * cells.length)];
+            const jitter = () => (Math.random() - 0.5) * 0.6;
+            const f = mapRange.fMin + (i + jitter()) * regimeStepF;
+            const k = mapRange.kMin + (j + jitter()) * regimeStepK;
+            feedRate = Math.round(f * 1000) / 1000; // шаг ползунков
+            killRate = Math.round(k * 1000) / 1000;
+            // Карта посчитана при этих коэффициентах диффузии
+            dA = 1.0;
+            dB = 0.5;
+            document.getElementById('dA').value = dA;
+            document.getElementById('dB').value = dB;
             document.getElementById('feedRate').value = feedRate;
             document.getElementById('killRate').value = killRate;
             updateValueDisplays();
@@ -3375,46 +3555,31 @@
             feedRate = parseFloat(e.target.value);
             updateValueDisplays();
             updateParamMap();
-            // Убираем активное состояние пресетов при ручном изменении
-            if (currentPreset) {
-                const preset = presets[currentPreset];
-                if (Math.abs(feedRate - preset.f) > 0.0001 || Math.abs(killRate - preset.k) > 0.0001) {
-                    currentPreset = null;
-                    document.querySelectorAll('.preset-btn').forEach(btn => {
-                        btn.classList.remove('active');
-                    });
-                }
-            }
+            checkActivePreset();
         });
 
         document.getElementById('killRate').addEventListener('input', (e) => {
             killRate = parseFloat(e.target.value);
             updateValueDisplays();
             updateParamMap();
-            // Убираем активное состояние пресетов при ручном изменении
-            if (currentPreset) {
-                const preset = presets[currentPreset];
-                if (Math.abs(feedRate - preset.f) > 0.0001 || Math.abs(killRate - preset.k) > 0.0001) {
-                    currentPreset = null;
-                    document.querySelectorAll('.preset-btn').forEach(btn => {
-                        btn.classList.remove('active');
-                    });
-                }
-            }
+            checkActivePreset();
         });
 
         document.getElementById('dA').addEventListener('input', (e) => {
             dA = parseFloat(e.target.value);
             updateValueDisplays();
+            checkActivePreset();
         });
 
         document.getElementById('dB').addEventListener('input', (e) => {
             dB = parseFloat(e.target.value);
             updateValueDisplays();
+            checkActivePreset();
         });
 
         document.getElementById('speed').addEventListener('input', (e) => {
             speed = parseInt(e.target.value);
+            speedBeforeLive = null; // скорость выбрана вручную
             updateValueDisplays();
         });
 
@@ -3451,6 +3616,12 @@
         document.getElementById('noise').addEventListener('input', (e) => {
             noiseLevel = parseFloat(e.target.value);
             updateValueDisplays();
+        });
+        
+        // Введённый номер старта сразу закрепляется
+        document.getElementById('startSeed').addEventListener('change', () => {
+            document.getElementById('lockSeed').checked = true;
+            resetSimulation();
         });
         
         document.getElementById('boundaryType').addEventListener('change', (e) => {
@@ -3713,7 +3884,8 @@
             // Создаём текстуры и загружаем данные из CPU массивов
             textureA = createTexture(gl, gridA);
             textureB = createTexture(gl, gridB);
-            textureTemp = createTexture(gl, null);
+            textureNextA = createTexture(gl, null);
+            textureNextB = createTexture(gl, null);
             
             // Создаём framebuffer'ы
             framebuffers[0] = gl.createFramebuffer();
@@ -3723,6 +3895,7 @@
         // ПЕРЕКЛЮЧЕНИЕ МЕЖДУ CPU И GPU РЕЖИМАМИ
         function switchComputeMode(newMode) {
             const targetGPU = (newMode === 'gpu');
+            activitySample = null; // строки GPU и CPU идут в разном порядке
             
             // Если режим не меняется, ничего не делаем
             if (targetGPU === useGPU) {
@@ -3754,7 +3927,8 @@
                 // Освобождаем WebGL ресурсы
                 if (textureA) gl.deleteTexture(textureA);
                 if (textureB) gl.deleteTexture(textureB);
-                if (textureTemp) gl.deleteTexture(textureTemp);
+                if (textureNextA) gl.deleteTexture(textureNextA);
+                if (textureNextB) gl.deleteTexture(textureNextB);
                 if (framebuffers[0]) gl.deleteFramebuffer(framebuffers[0]);
                 if (framebuffers[1]) gl.deleteFramebuffer(framebuffers[1]);
                 if (quadBuffer) gl.deleteBuffer(quadBuffer);
@@ -3970,7 +4144,8 @@
             // Удаляем старые текстуры
             if (textureA) gl.deleteTexture(textureA);
             if (textureB) gl.deleteTexture(textureB);
-            if (textureTemp) gl.deleteTexture(textureTemp);
+            if (textureNextA) gl.deleteTexture(textureNextA);
+            if (textureNextB) gl.deleteTexture(textureNextB);
             if (framebuffers[0]) gl.deleteFramebuffer(framebuffers[0]);
             if (framebuffers[1]) gl.deleteFramebuffer(framebuffers[1]);
             
