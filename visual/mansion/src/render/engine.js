@@ -1,0 +1,167 @@
+// Рендер на Three.js r128: материалы, свет, отражения, вода и огонь. Знает о сцене, но не об интерфейсе.
+import * as THREE from 'three';
+import { MATERIALS } from '../core/materials.js';
+import { DIM, FLOORS, zoneById, FOUNTAIN, OPENINGS, WALLS, STAIR } from '../core/house.js';
+import { SUN, RANGE, LAMP_TINT, MOODS } from '../core/light.js';
+import { roomByZone } from '../rooms/index.js';
+import { buildHouse, buildDynamic } from '../build/index.js';
+import { emblemMesh } from '../build/emblems.js';
+import { signature } from '../build/signature.js';
+import { paint } from './textures.js';
+import { patch, SKY_VERT, SKY_FRAG, FIRE_VERT, FIRE_FRAG, JET_VERT, JET_FRAG } from './shaders.js';
+const V3 = a => new THREE.Vector3(...a), C3 = a => new THREE.Color(...a);
+const OUT = new Set(['court', 'portico', 'terrace', 'garden', 'side', 'facade', 'roof']);
+const ENV_AT = { out: [3, 2.2, 19], foyer: [2.75, 1.6, 3.4], landing: [0.6, 5.3, -4.9], living: [-6.7, 1.6, 5.3] };
+export const QUALITY = {
+  high: { shadow: 4096, dpr: 2, env: 256, tex: 1, bump: true, aniso: 8 },
+  eco: { shadow: 2048, dpr: 1, env: 128, tex: 0.5, bump: false, aniso: 2 },
+};
+
+export class Engine {
+  constructor(canvas, quality) {
+    this.q = QUALITY[quality]; this.quality = quality;
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    r.toneMapping = THREE.NoToneMapping; r.outputEncoding = THREE.LinearEncoding; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.q.dpr); this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(52, 1, 0.08, 700); this.cam.rotation.order = 'YXZ'; this.top = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60);
+    this.G = { uTone: { value: 1 }, uExposure: { value: 1 }, uOutK: { value: 1 }, uFog: { value: new THREE.Color() }, uFogDensity: { value: 0.0045 }, uRange: { value: new THREE.Vector3(RANGE.sky, RANGE.sun, RANGE.lamp) }, uSky: { value: new THREE.Vector3(1, 1, 1) }, uBounce: { value: 1 }, uLamp: { value: 0 }, uLampTint: { value: V3(LAMP_TINT) }, uCut: { value: 1e9 }, uTime: { value: 0 }, uEnvK: { value: 1 } };
+    this.envs = new Map(); this.byEnv = new Map(); this.tex = new Map(); this.doors = 0; this.doorGoal = 0; this.animated = false; this.mood = 'day';
+  }
+  /** Загрузка по шагам: progress(доля, подпись) вызывается после действительно сделанной работы. */
+  async load(light, progress, pause) {
+    const house = this.house = buildHouse(); progress(0.12, 'стены и кровля'); await pause();
+    this.baked = !!(light && light.meta.verts === house.verts && light.meta.signature === signature(house) && light.bytes.length === house.verts * 4);
+    const planes = this.baked ? light.bytes : null, n = house.verts;
+    if (planes) for (let k = 0; k < 4; k++) { let v = 0; for (let i = k * n; i < (k + 1) * n; i++) planes[i] = v = (v + planes[i]) & 255; }
+    progress(0.2, 'свет'); await pause();
+    const need = new Set(house.batches.map(b => b.mat)); let k = 0; for (const id of need) { this.textures(id); progress(0.2 + 0.45 * ++k / need.size, 'мрамор и паркет'); await pause(); }
+    for (const b of house.batches) {
+      const g = new THREE.BufferGeometry(), c = b.pos.length / 3, L = new Uint8Array(c * 4), m = MATERIALS[b.mat];
+      g.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); const N = new Int8Array(c * 4); for (let i = 0; i < c; i++) for (let j = 0; j < 3; j++) N[i * 4 + j] = Math.round(b.nor[i * 3 + j] * 127); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(b.uv, 2));
+      for (let i = 0; i < c; i++) for (let j = 0; j < 4; j++) L[i * 4 + j] = planes ? planes[j * n + b.first + i] : [120, 60, 60, 128][j];
+      if (m.nobake) for (let i = 0; i < c; i++) { const y = b.pos[i * 3 + 1], d = m.cut ? 0.62 + 0.3 * Math.min(1, Math.max(0, (y + 0.7) / 6)) : 0.85, inside = !OUT.has(b.zone); L[i * 4] = 255 * d * (inside ? 0.35 : 0.66); L[i * 4 + 1] = inside ? 60 : 105; L[i * 4 + 2] = inside ? 110 : 0; L[i * 4 + 3] = 128; }
+      g.setAttribute('aLight', new THREE.BufferAttribute(L, 4, true)); g.setIndex(new THREE.BufferAttribute(b.idx, 1));
+      const env = b.layer === 'windows' && b.mat === 'glass' || OUT.has(b.zone) ? 'out' : b.zone, mesh = new THREE.Mesh(g, this.material(b.mat, env, OUT.has(b.zone) || b.mat === 'glass'));
+      mesh.name = b.key; mesh.matrixAutoUpdate = false; mesh.userData = { zone: b.zone, layer: b.layer }; const solid = !m.opacity && b.mat !== 'hills' && !m.glow; mesh.castShadow = solid && b.layer !== 'ground'; mesh.receiveShadow = !m.opacity;
+      if (m.cut) mesh.customDepthMaterial = this.cutDepth(b.mat); if (m.opacity) mesh.renderOrder = m.water ? 1 : 2; this.scene.add(mesh);
+    }
+    // насколько комната темнее гостиной — настолько сильнее привыкает глаз
+    const mean = {}; for (const z of Object.keys(roomByZone)) { let s = 0, c = 0; if (planes) for (const b of house.batches) if (b.zone === z && b.layer === 'shell') for (let i = 0; i < b.pos.length / 3; i += 3) { s += (planes[b.first + i] / 255) ** 2 * RANGE.sky + (planes[n + b.first + i] / 255) ** 2 * RANGE.sun; c++; } mean[z] = c ? s / c : 0; }
+    this.zoneGain = {}; for (const z in mean) this.zoneGain[z] = mean[z] ? Math.min(3, Math.max(0.8, (mean.living / mean[z]) ** 0.95)) : 1;
+    this.buildDoors(); this.buildLights(); this.buildSky(); this.buildWater(); this.buildFire(); this.buildSections(); this.palace = new THREE.Group(); this.scene.add(this.palace);
+    progress(0.72, 'материалы'); await pause();
+    const pm = this.pmrem = new THREE.PMREMGenerator(this.renderer); void pm; this.applyMood('day'); this.renderer.shadowMap.needsUpdate = true; this.capture('out'); progress(0.86, 'отражения'); await pause();
+    for (const z of ['foyer', 'living']) { this.capture(z); await pause(); } progress(0.97, 'первый кадр'); await pause();
+  }
+  textures(id) {
+    const m = MATERIALS[id]; if (!m.tex) return {}; const key = m.tex + (m.cut || m.tex.startsWith('painting') ? '' : m.color); if (this.tex.has(key)) return this.tex.get(key);
+    const p = paint(m.tex, m.color, this.q.tex), an = Math.min(this.q.aniso, this.renderer.capabilities.getMaxAnisotropy()), out = {};
+    const set = (t, srgb) => { t.wrapS = t.wrapT = p.canvas ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.encoding = srgb ? THREE.sRGBEncoding : THREE.LinearEncoding; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = an; t.repeat.set(1 / m.size, 1 / m.size); t.needsUpdate = true; return t; };
+    if (p.canvas) out.map = set(new THREE.CanvasTexture(p.canvas), true); else { out.map = set(new THREE.DataTexture(p.data, p.S, p.S, THREE.RGBAFormat), true); if (m.bump && this.q.bump) out.bump = set(new THREE.DataTexture(p.height, p.S, p.S, THREE.RGBAFormat), false); }
+    this.tex.set(key, out); return out;
+  }
+  material(id, env, outdoor, flat = null) {
+    const key = id + '|' + env + '|' + (flat ? 'flat' : ''); this.mats = this.mats || new Map(); if (this.mats.has(key)) return this.mats.get(key);
+    const m = MATERIALS[id], t = this.textures(id), o = { color: t.map && !m.cut ? 0xffffff : m.color, roughness: m.rough, metalness: m.metal };
+    if (t.map) o.map = t.map; if (t.bump) { o.bumpMap = t.bump; o.bumpScale = 0.007 * m.bump; } if (m.cut) o.alphaTest = 0.45; if (m.double) o.side = THREE.DoubleSide; if (m.opacity) { o.transparent = true; o.opacity = m.opacity; o.depthWrite = !!m.water; }
+    if (m.glow) { const k = { lamp: 7, shade: 0.75, fire: 3 }[m.glow]; o.emissive = m.glow === 'fire' ? new THREE.Color(1, 0.22, 0.04) : C3(LAMP_TINT); o.emissiveIntensity = k; }
+    const mat = new THREE.MeshStandardMaterial(o), z = zoneById[env], own = { uBoxOn: { value: 0 }, uBoxMin: { value: new THREE.Vector3() }, uBoxMax: { value: new THREE.Vector3() }, uEnvPos: { value: new THREE.Vector3() }, uFlat: { value: flat || new THREE.Vector4(0, 0, 0, 0) }, uCube: { value: null } };
+    if (!m.cut) mat.shadowSide = THREE.DoubleSide;
+    if (z && z.floor !== null) { const hall = env === 'foyer' || env === 'landing', y0 = hall ? 0 : FLOORS[z.floor].y, y1 = hall ? FLOORS[1].ceiling : FLOORS[z.floor].ceiling, r = hall ? zoneById.landing.rect : z.rect; own.uBoxOn.value = 1; own.uBoxMin.value.set(r[0], y0, r[1]); own.uBoxMax.value.set(r[2], y1, r[3]); own.uEnvPos.value.set(...this.envAt(env)); }
+    patch(mat, { ...this.G, ...own }, { mirror: id === 'mirror' || undefined, outdoor: outdoor || undefined, glow: m.glow, sheen: m.sheen, water: m.water }); mat.userData.own = own;
+    this.mats.set(key, mat); if (!this.byEnv.has(env)) this.byEnv.set(env, []); this.byEnv.get(env).push(mat); return mat;
+  }
+  envAt(z) { if (ENV_AT[z]) return ENV_AT[z]; const r = zoneById[z].rect; return [(r[0] + r[2]) / 2, FLOORS[zoneById[z].floor].y + 1.6, (r[1] + r[3]) / 2]; }
+  /** Снимок окружения из зоны: одна и та же сцена, тон выключен. */
+  capture(zone) {
+    const old = this.envs.get(zone), size = zone === 'out' ? 256 : this.q.env; const rt = old ? old.rt : new THREE.WebGLCubeRenderTarget(size, { format: THREE.RGBAFormat, type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    const cc = new THREE.CubeCamera(0.05, 700, rt), g = this.G, keep = [g.uCut.value, this.palace && this.palace.visible]; cc.position.set(...this.envAt(zone)); cc.updateMatrixWorld(true);
+    if (!this.first) { this.first = this.pmrem.fromCubemap(this.blank()); for (const m of this.mats.values()) { m.envMap = this.first.texture; m.userData.own.uCube.value = rt.texture; } }
+    g.uTone.value = 0; g.uCut.value = 1e9; if (this.palace) this.palace.visible = false; this.sections.visible = false; const mirrors = [...this.mats.entries()].filter(([k]) => k.startsWith('mirror')).map(e => e[1]); mirrors.forEach(m => { m.visible = false; });
+    cc.update(this.renderer, this.scene); mirrors.forEach(m => { m.visible = true; }); g.uTone.value = 1; g.uCut.value = keep[0]; if (this.palace) this.palace.visible = keep[1];
+    const pm = this.pmrem.fromCubemap(rt.texture); this.envs.set(zone, { rt, pm }); if (old) old.pm.dispose();
+    for (const m of this.byEnv.get(zone) || []) { m.envMap = pm.texture; m.userData.own.uCube.value = rt.texture; }
+    if (zone === 'out') for (const [z, list] of this.byEnv) if (!this.envs.has(z)) for (const m of list) { m.envMap = pm.texture; }
+  }
+  blank() { const rt = new THREE.WebGLCubeRenderTarget(16, { format: THREE.RGBAFormat, type: THREE.HalfFloatType }); const cc = new THREE.CubeCamera(0.1, 10, rt), s = new THREE.Scene(); this.renderer.setClearColor(0x6d6a62, 1); cc.update(this.renderer, s); this.renderer.setClearColor(0, 1); return rt.texture; }
+  /** Отражения зоны готовятся при первом входе и после смены света. */
+  ready(zone) { if (zone && zoneById[zone] && zoneById[zone].floor !== null && this.envMood(zone) !== this.mood) { this.capture(zone); this.envs.get(zone).mood = this.mood; return true; } return false; }
+  envMood(z) { const e = this.envs.get(z); return e ? e.mood : null; }
+  cutDepth(id) { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: this.textures(id).map, alphaTest: 0.45 }); m.side = THREE.DoubleSide; return m; }
+  buildDoors() {
+    const d = buildDynamic(); this.leaves = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(s * 0.95, 0, 8.96); this.scene.add(g); return g; }); const flat = new THREE.Vector4(0.2, 0.08, 0.22, 1);
+    for (const b of d.batches) { const g = new THREE.BufferGeometry(), c = b.pos.length / 3; g.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(b.nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(b.uv, 2)); g.setAttribute('aLight', new THREE.BufferAttribute(new Uint8Array(c * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(b.idx, 1)); const m = new THREE.Mesh(g, this.material(b.mat, 'foyer', false, flat)); m.castShadow = m.receiveShadow = true; this.leaves[b.layer === 'leafR' ? 1 : 0].add(m); }
+  }
+  buildLights() {
+    const s = this.sun = new THREE.DirectionalLight(0xffffff, 1); s.color.setRGB(...SUN.color); const c = [0, 2, 9]; s.target.position.set(...c); s.position.set(...c.map((v, i) => v + SUN.dir[i] * 90)); s.castShadow = true; s.shadow.mapSize.set(this.q.shadow, this.q.shadow); Object.assign(s.shadow.camera, { left: -38, right: 38, top: 30, bottom: -30, near: 10, far: 170 }); s.shadow.bias = -0.0003; s.shadow.normalBias = 0.025; s.shadow.radius = 1.2; this.scene.add(s, s.target);
+    const f = this.fire = new THREE.PointLight(0xffffff, 1, 6.5, 1.6); f.color.setRGB(1, 0.42, 0.13); f.position.set(-11.0, 0.55, 4.5); this.scene.add(f);
+  }
+  buildSky() { const U = this.skyU = { ...this.G, uZenith: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uSunDir: { value: V3(SUN.dir) }, uSunCol: { value: C3(SUN.color) }, uStars: { value: 0 }, uSunOn: { value: 1 } }; const m = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.ShaderMaterial({ uniforms: U, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false })); m.renderOrder = -1; m.frustumCulled = false; this.sky = m; this.scene.add(m); }
+  buildWater() {
+    const U = { ...this.G, uJet: { value: new THREE.Color(0.75, 0.82, 0.85) } }, mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: JET_VERT, fragmentShader: JET_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide }); this.jetU = U; const pos = [], uv = [], idx = [], y0 = DIM.ground;
+    const ribbon = (f, w, n = 14) => { for (const turn of [0, Math.PI / 2]) { const b = pos.length / 3; for (let i = 0; i <= n; i++) { const p = f(i / n), k = w * (1 + 0.8 * i / n); for (const s of [-1, 1]) { pos.push(p[0] + Math.cos(turn) * p[3] * k * s, p[1], p[2] + Math.cos(turn) * p[4] * k * s); if (turn) { pos[pos.length - 3] += -p[4] * k * s; pos[pos.length - 1] += p[3] * k * s; } uv.push(i / n, (s + 1) / 2); } } for (let i = 0; i < n; i++) { const q = b + i * 2; idx.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); } } };
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a); ribbon(t => [FOUNTAIN.x + c * (0.44 + 0.42 * t), y0 + 2.12 + 0.22 * t - 0.84 * t * t, FOUNTAIN.z + s * (0.44 + 0.42 * t), -s, c], 0.012); }
+    for (let i = 0; i < 16; i++) { const a = (i + 0.5) / 16 * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a); ribbon(t => [FOUNTAIN.x + c * (1.18 + 0.5 * t), y0 + 1.53 + 0.12 * t - 1.2 * t * t, FOUNTAIN.z + s * (1.18 + 0.5 * t), -s, c], 0.014); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2)); g.setIndex(idx); this.jets = new THREE.Mesh(g, mat); this.jets.renderOrder = 3; this.jets.userData.zone = 'court'; this.scene.add(this.jets);
+  }
+  buildFire() {
+    this.flames = new THREE.Group(); const it = roomByZone.living.items.find(i => i.id === 'fireplace'); this.fireU = [];
+    for (let i = 0; i < 4; i++) { const U = { ...this.G, uSeed: { value: i * 1.37 }, uPower: { value: 1 } }; this.fireU.push(U); const m = new THREE.Mesh(new THREE.PlaneGeometry(i === 3 ? 0.62 : 0.5, i % 2 ? 0.48 : 0.6), new THREE.ShaderMaterial({ uniforms: U, vertexShader: FIRE_VERT, fragmentShader: FIRE_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.position.set(it.x + 0.06 + [0.02, -0.06, 0.08, -0.12][i], 0.38 + (i % 2 ? -0.03 : 0.02), it.z + [0, 0.1, -0.1, 0][i]); m.rotation.y = Math.PI / 2 + [0.1, 0.5, -0.5, 0][i]; m.renderOrder = 4; this.flames.add(m); }
+    this.scene.add(this.flames);
+  }
+  /** Заливка разрезанных стен для плана: отрезки стен без проёмов, окна — тонкой линией. */
+  buildSections() {
+    this.sections = new THREE.Group(); const ink = new THREE.MeshBasicMaterial({ color: 0x2f2620 }), pane = new THREE.MeshBasicMaterial({ color: 0x9fb6bb });
+    for (const f of FLOORS) { const g = new THREE.Group(), y = f.y + 1.31; const add = (w, a, b, t, m) => { if (b - a < 0.01) return; const q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); q.rotation.x = -Math.PI / 2; const mid = (a + b) / 2; if (w.axis === 'x') { q.position.set(mid, y, w.at); q.scale.set(b - a, t, 1); } else { q.position.set(w.at, y, mid); q.scale.set(t, b - a, 1); } g.add(q); };
+      for (const w of WALLS.filter(q => q.floor === f.index)) { let c = w.from; for (const o of OPENINGS.filter(q => q.wall === w.id).sort((a, b) => a.at - b.at)) { add(w, c, o.at - o.w / 2, w.t, ink); if (o.type === 'window') add(w, o.at - o.w / 2, o.at + o.w / 2, 0.08, pane); c = o.at + o.w / 2; } add(w, c, w.to, w.t, ink); }
+      // марш за линией разреза: заливка и ступени
+      const up = f.index === 1, flat = new THREE.MeshBasicMaterial({ color: 0x9a8a74 }), z0 = STAIR.endZ, z1 = up ? STAIR.startZ : STAIR.startZ - 7 * STAIR.tread, bar = (a, b, m, h) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); q.rotation.x = -Math.PI / 2; q.position.set(0, h, (a + b) / 2); q.scale.set(2 * STAIR.halfWidth, b - a, 1); g.add(q); };
+      if (!up) { bar(z0, z1, flat, y - 0.004); for (let i = 7; i <= 21; i++) { const z = i <= 10 ? STAIR.startZ - i * STAIR.tread : STAIR.landingTo - (i - 11) * STAIR.tread; bar(z - 0.015, z + 0.015, ink, y - 0.002); } }
+      g.userData.floor = f.index; this.sections.add(g); }
+    this.sections.visible = false; this.scene.add(this.sections);
+  }
+  applyMood(name) {
+    const m = MOODS[name], g = this.G; this.mood = name; g.uSky.value.set(...m.sky); g.uBounce.value = m.bounce; g.uLamp.value = m.lamp; g.uFog.value.setRGB(...m.fog); this.sun.intensity = m.sun; this.fire.userData.k = m.fire; this.fire.intensity = m.fire * 1.6;
+    this.skyU.uZenith.value.setRGB(...m.zenith); this.skyU.uHorizon.value.setRGB(...m.horizon); this.skyU.uSunOn.value = m.sun; this.skyU.uStars.value = name === 'evening' ? 1 : 0; this.jetU.uJet.value.setRGB(...(name === 'evening' ? [0.09, 0.09, 0.12] : [0.8, 0.86, 0.9]));
+  }
+  setMood(name, zone) { this.applyMood(name); this.capture('out'); this.envs.get('out').mood = name; for (const z of this.envs.keys()) if (z !== 'out') this.envs.get(z).mood = null; this.ready(zone); }
+  resize(w, h) { this.w = w; this.h = h; this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
+  /** Знаки дворца: список { at, emblem, hue, shown, current, label }. */
+  setPalace(list) {
+    for (const o of [...this.palace.children]) { this.palace.remove(o); o.traverse(q => { if (q.isSprite) { q.material.map.dispose(); q.material.dispose(); } }); }
+    this.geo = this.geo || new Map();
+    for (const p of list) {
+      const g = new THREE.Group(); g.position.set(...p.at); g.userData.phase = p.at[0] + p.at[2];
+      if (p.shown) { if (!this.geo.has(p.emblem)) { const b = emblemMesh(p.emblem), q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); q.setAttribute('normal', new THREE.BufferAttribute(b.nor, 3)); q.setAttribute('uv', new THREE.BufferAttribute(b.uv, 2)); q.setAttribute('aLight', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 4), 4, true)); q.setIndex(new THREE.BufferAttribute(b.idx, 1)); this.geo.set(p.emblem, q); }
+        const c = new THREE.Color().setHSL(p.hue / 360, 0.7, 0.34), mat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.1, roughness: 0.35 }); mat.envMap = this.envs.get('out').pm.texture; patch(mat, { ...this.G, uBoxOn: { value: 0 }, uBoxMin: { value: new THREE.Vector3() }, uBoxMax: { value: new THREE.Vector3() }, uEnvPos: { value: new THREE.Vector3() }, uFlat: { value: new THREE.Vector4(0.13, 0.06, 0.3, 1) } }, { emblem: 1 });
+        const m = new THREE.Mesh(this.geo.get(p.emblem), mat); m.position.y = -0.05; m.name = 'emblem'; g.add(m); }
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: plaque(p), transparent: true, depthWrite: false })); const k = p.current ? 1.15 : 0.9; s.scale.set(0.62 * k, 0.186 * k, 1); s.position.y = p.shown ? -0.17 : 0; s.renderOrder = 6; g.add(s); this.palace.add(g);
+    }
+  }
+  /** Глаз привыкает к свету: снаружи и внутри разная экспозиция; snap — без привыкания. */
+  adapt(pose, zone, dt, snap) {
+    const m = MOODS[this.mood], k = pose.mode === 'plan' ? 'plan' : pose.mode === 'visit' && zone && zoneById[zone].floor !== null ? 'in' : 'out', e = this.G.uExposure; this.G.uOutK.value = k === 'plan' ? m.planOut : 1;
+    const goal = m.exposure[k] * (k === 'in' && this.mood === 'day' ? this.zoneGain[zone] || 1 : 1); if (Math.abs(e.value / goal - 1) < 0.004) { e.value = goal; return false; } e.value = snap ? goal : e.value * (goal / e.value) ** (1 - Math.exp(-dt * 2.6)); return true;
+  }
+  setView(pose) {
+    const S = this.sections, floor = pose.mode === 'plan' ? pose.floor : -1; this.camera = pose.mode === 'plan' ? this.top : this.cam; S.visible = floor >= 0; if (floor >= 0) S.children.forEach(g => { g.visible = g.userData.floor === floor; }); this.sky.visible = floor < 0; this.G.uCut.value = floor >= 0 ? FLOORS[floor].y + 1.3 : 1e9; this.flames.visible = floor < 0;
+    if (floor >= 0) { const a = this.w / this.h, h = Math.max(pose.size, pose.size * 1.22 / a) / 2, t = this.top; t.left = -h * a; t.right = h * a; t.top = h; t.bottom = -h; t.position.set(pose.x, 30, pose.z); t.rotation.set(-Math.PI / 2, 0, 0); t.updateProjectionMatrix(); }
+    else { const c = this.cam; c.position.set(...pose.pos); c.rotation.set(pose.pitch, pose.yaw, 0); const portrait = this.h > this.w ? Math.min(82, pose.fov * 1.28) : pose.fov; if (c.fov !== portrait || c.near !== (pose.mode === 'orbit' ? 1 : 0.08)) { c.fov = portrait; c.near = pose.mode === 'orbit' ? 1 : 0.08; c.updateProjectionMatrix(); } this.sky.position.set(...pose.pos); if (this.shift) c.setViewOffset(this.w, this.h, 0, this.h * this.shift, this.w, this.h); else if (c.view) { c.clearViewOffset(); } }
+    this.camera.updateMatrixWorld(true);
+  }
+  snapDoors() { this.doors = this.doorGoal; this.leaves[0].rotation.y = this.doors * 1.62; this.leaves[1].rotation.y = -this.doors * 1.62; this.renderer.shadowMap.needsUpdate = true; }
+  /** Экранная точка для метки: { x, y, front }. */
+  project(p) { const v = V3(p).project(this.camera), d = V3(p).applyMatrix4(this.camera.matrixWorldInverse).z; return { x: (v.x + 1) / 2 * this.w, y: (1 - v.y) / 2 * this.h, front: d < -0.05 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1, dist: -d }; }
+  /** Нужен ли постоянный рендер: видны вода, огонь или движется дверь. */
+  live(pose, zone) { if (pose.mode === 'plan') return false; if (this.doors !== this.doorGoal || this.palace.children.length) return true; if (pose.mode === 'orbit') return Math.cos(pose.yaw) > -0.2; return zone === 'court' || zone === 'portico' || zone === 'living' || (zone === 'foyer' && pose.pos[0] < 0); }
+  render(time, dt) {
+    this.G.uTime.value = time; if (this.doors !== this.doorGoal) { const d = Math.sign(this.doorGoal - this.doors) * dt * 0.9; this.doors = Math.abs(this.doorGoal - this.doors) <= Math.abs(d) ? this.doorGoal : this.doors + d; const a = this.doors * this.doors * (3 - 2 * this.doors) * 1.62; this.leaves[0].rotation.y = a; this.leaves[1].rotation.y = -a; this.renderer.shadowMap.needsUpdate = true; }
+    const k = this.fire.userData.k; this.fire.intensity = k * (1.5 + 0.18 * Math.sin(time * 9.1) + 0.14 * Math.sin(time * 14.7 + 1) + 0.1 * Math.sin(time * 5.3)); this.palace.children.forEach(g => { g.scale.setScalar(Math.min(2.6, Math.max(1, g.position.distanceTo(this.camera.position) / 3))); const e = g.getObjectByName('emblem'); if (e) { e.rotation.y = time * 0.7 + g.userData.phase; e.position.y = -0.05 + 0.015 * Math.sin(time * 1.6 + g.userData.phase); } });
+    this.renderer.render(this.scene, this.camera);
+  }
+  stats() { const i = this.renderer.info; return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, vertices: this.house.verts, baked: this.baked, quality: this.quality, dpr: this.dpr }; }
+}
+function plaque(p) {
+  const c = document.createElement('canvas'); c.width = 640; c.height = 192; const x = c.getContext('2d'), r = 34; x.beginPath(); x.moveTo(r, 6); x.arcTo(634, 6, 634, 186, r); x.arcTo(634, 186, 6, 186, r); x.arcTo(6, 186, 6, 6, r); x.arcTo(6, 6, 634, 6, r); x.closePath();
+  x.fillStyle = p.current ? 'rgba(246,236,214,.97)' : 'rgba(40,32,26,.84)'; x.fill(); x.lineWidth = 6; x.strokeStyle = `hsl(${p.hue} 55% ${p.current ? 40 : 58}%)`; x.stroke(); x.fillStyle = p.current ? '#2b211a' : '#f4ead6'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  let s = 78; const t = p.label; do { x.font = `600 ${s}px Cormorant, Georgia, serif`; s -= 4; } while (x.measureText(t).width > 570 && s > 30); x.fillText(t, 320, 100, 580); const q = new THREE.CanvasTexture(c); q.anisotropy = 4; return q;
+}

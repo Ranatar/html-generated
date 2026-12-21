@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Villa Aureliana — дворец памяти</title>
+<meta name="description" content="Неоклассическая вилла в объёме: облёт, план этажей, прогулка от фонтана к камину — и дворец памяти, где ваш список раскладывается по местам дома.">
+<meta name="theme-color" content="#1f1914">
+<style>/*CSS*/</style>
+</head>
+<body data-state="loading">
+<canvas id="stage" tabindex="0" aria-label="Вилла в объёме. Стрелки поворачивают взгляд, N и P — следующая и предыдущая точка, H — все команды."></canvas>
+<div id="veil" aria-hidden="true"></div>
+<div id="marks"></div>
+
+<header id="head">
+  <h1>Villa Aureliana</h1>
+  <p id="where" aria-live="polite"></p>
+</header>
+<nav id="modes" aria-label="Режим">
+  <button data-mode="orbit">Обзор</button><button data-mode="plan">План</button><button data-mode="visit">Прогулка</button>
+</nav>
+<div id="tools">
+  <button id="b-mood" aria-pressed="false">Вечер</button>
+  <button id="b-palace" aria-expanded="false" aria-controls="palace">Дворец памяти</button>
+  <button id="b-help" aria-expanded="false" aria-controls="help" aria-label="Справка">?</button>
+</div>
+
+<div id="mini" aria-label="Мини-план"></div>
+<footer id="bar">
+  <div id="next" aria-label="Соседние места"></div>
+  <div class="row">
+    <button id="b-prev" aria-label="Предыдущая точка маршрута">←</button>
+    <button id="b-rooms" aria-expanded="false" aria-controls="rooms">Комнаты</button>
+    <button id="b-next" aria-label="Следующая точка маршрута">Дальше →</button>
+    <button id="b-reset" aria-label="Вернуть ракурс точки">Ракурс</button>
+  </div>
+</footer>
+
+<section id="rooms" class="sheet" role="dialog" aria-label="Выбор места" hidden><div class="sheet-head"><h2>Куда пойти</h2><button class="close" aria-label="Закрыть">×</button></div><div class="body"></div></section>
+<section id="palace" class="sheet side" role="dialog" aria-label="Дворец памяти" hidden><div class="sheet-head"><h2>Дворец памяти</h2><button class="close" aria-label="Закрыть">×</button></div><div class="body"></div></section>
+<section id="help" class="sheet side" role="dialog" aria-label="Справка" hidden><div class="sheet-head"><h2>Управление</h2><button class="close" aria-label="Закрыть">×</button></div><div class="body">
+  <dl>
+    <dt>Мышь и палец</dt><dd>Потянуть — оглядеться или облететь. Колесо или щипок — ближе и дальше. Правая кнопка или два пальца — сдвиг в обзоре.</dd>
+    <dt>Метки в кадре</dt><dd>Нажмите метку у двери или лестницы, чтобы пройти туда. То же делают кнопки внизу.</dd>
+    <dt>Клавиши</dt><dd><kbd>←↑↓→</kbd> взгляд, <kbd>N</kbd> <kbd>P</kbd> вперёд и назад по маршруту, <kbd>1</kbd>–<kbd>8</kbd> главные виды, <kbd>O</kbd> обзор, <kbd>M</kbd> план, <kbd>V</kbd> прогулка, <kbd>L</kbd> день или вечер, <kbd>K</kbd> комнаты, <kbd>D</kbd> дворец, <kbd>+</kbd> <kbd>−</kbd> масштаб, <kbd>R</kbd> ракурс, <kbd>Esc</kbd> остановиться или закрыть.</dd>
+  </dl>
+  <p><button id="b-quality"></button></p>
+  <p class="fine">Дом, материалы и свет построены программой, сторонних моделей и текстур нет. Three.js r128 (MIT), шрифт Cormorant (OFL). Список дворца памяти хранится только в этом браузере.</p>
+</div></section>
+
+<div id="splash" role="status"><div><h2>Villa Aureliana</h2><p id="load-text">Открываем дом</p><div class="line"><i id="load-bar"></i></div></div></div>
+<main id="fallback" hidden><h1>Villa Aureliana</h1><p id="fall-text"></p><div id="fall-plans"></div><div id="fall-list"></div></main>
+<script>/*DATA*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

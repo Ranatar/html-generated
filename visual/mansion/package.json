@@ -1,0 +1,23 @@
+{
+  "name": "villa-aureliana",
+  "version": "2.0.0",
+  "description": "Villa Aureliana — вилла в объёме и дворец памяти",
+  "private": true,
+  "type": "module",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "scripts": {
+    "bake": "node bake/bake.mjs",
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "compat": "eslint --no-eslintrc -c compat.eslintrc.json src --ext .js",
+    "e2e": "node dev/e2e.mjs",
+    "shots": "node dev/shots.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "eslint": "^8.57.0",
+    "eslint-plugin-compat": "^4.2.0",
+    "@fontsource/cormorant": "^5.0.0",
+    "three": "^0.128.0"
+  }
+}

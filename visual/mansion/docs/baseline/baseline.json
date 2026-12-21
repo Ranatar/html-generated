@@ -1,0 +1,51 @@
+{
+ "browser": "158.0.8127.107",
+ "viewport": [
+  1280,
+  720
+ ],
+ "dpr": 1,
+ "startMs": 1440,
+ "views": {
+  "exterior": {
+   "ms": 835,
+   "calls": 1013,
+   "triangles": 72313
+  },
+  "foyer": {
+   "ms": 1251,
+   "calls": 379,
+   "triangles": 25839
+  },
+  "living": {
+   "ms": 1643,
+   "calls": 317,
+   "triangles": 20798
+  },
+  "dining": {
+   "ms": 1441,
+   "calls": 537,
+   "triangles": 35423
+  },
+  "kitchen": {
+   "ms": 1359,
+   "calls": 304,
+   "triangles": 15450
+  },
+  "bedroom": {
+   "ms": 1380,
+   "calls": 354,
+   "triangles": 26191
+  },
+  "bath": {
+   "ms": 1299,
+   "calls": 507,
+   "triangles": 28656
+  },
+  "garden": {
+   "ms": 979,
+   "calls": 984,
+   "triangles": 69209
+  }
+ }
+}

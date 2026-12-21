@@ -1,0 +1,167 @@
+// Данные дома. Единица — метр. +Z — парадный подъезд, −Z — сад, X — ширина, Y — вверх; чистый пол первого этажа — 0.
+// Прежняя сцена была в условных единицах: 1 м ≈ 1,6 единицы, отсюда 25 × 18,75 м вместо 40 × 30.
+// Из этих данных строится всё: сетка, план, список переходов, столкновения и проверки.
+
+export const DIM = {
+  halfX: 12.5, halfZ: 9.375,      // наружные грани
+  wall: 0.45, part: 0.2,          // толщина наружной стены и перегородки
+  storey: 3.6, slab: 0.3,         // шаг этажа и перекрытие: в чистоте 3,3 м
+  ground: -0.75,                  // отметка земли
+  cornice: 7.2, eaves: 7.62,      // верх стен и низ кровельного ската
+  overhang: 0.55, ridge: 11.2,    // свес и конёк
+  eye: 1.62, radius: 0.24, head: 1.9,
+};
+const { halfX: HX, halfZ: HZ, wall: W, part: P, storey: S, slab: SL } = DIM;
+const IX = HX - W, IZ = HZ - W;   // внутренние грани: 12.05 и 8.925
+const BAY = 3.5;                  // полуширина средней оси (вестибюль)
+
+export const FLOORS = [
+  { id: 'ground', index: 0, title: 'Первый этаж', y: 0, ceiling: S - SL },
+  { id: 'upper', index: 1, title: 'Второй этаж', y: S, ceiling: 2 * S - SL },
+];
+
+// Прямоугольник зоны: [x0, z0, x1, z1]. stage: A — готово, B — пока без обстановки, later — расширение после тура.
+export const ZONES = [
+  { id: 'court', title: 'Парадный двор', floor: null, rect: [-27, 14.1, 27, 45], stage: 'A', accent: 'фонтан на оси подъезда' },
+  { id: 'portico', title: 'Портик', floor: null, rect: [-4.7, HZ, 4.7, 14.1], stage: 'A', accent: 'четыре колонны и дверь' },
+  { id: 'foyer', title: 'Фойе', floor: 0, rect: [-BAY, -4.4, BAY, IZ], stage: 'A', accent: 'лестница и свет сверху' },
+  { id: 'living', title: 'Гостиная', floor: 0, rect: [-IX, 0.1, -BAY - P, IZ], stage: 'A', accent: 'камин' },
+  { id: 'dining', title: 'Столовая', floor: 0, rect: [BAY + P, 0.1, IX, IZ], stage: 'B', accent: 'стол на оси люстры' },
+  { id: 'kitchen', title: 'Кухня', floor: 0, rect: [BAY + P, -IZ, IX, -0.1], stage: 'B', accent: 'остров' },
+  { id: 'library', title: 'Библиотека', floor: 0, rect: [-IX, -IZ, -BAY - P, -0.1], stage: 'later', accent: 'книжные стены' },
+  { id: 'gallery', title: 'Садовая галерея', floor: 0, rect: [-BAY, -IZ, BAY, -4.6], stage: 'B', accent: 'выход на террасу' },
+  { id: 'landing', title: 'Верхняя галерея', floor: 1, rect: [-BAY, -IZ, BAY, IZ], stage: 'A', accent: 'взгляд на фойе сверху' },
+  { id: 'bedroom', title: 'Спальня', floor: 1, rect: [-IX, 0.1, -BAY - P, IZ], stage: 'B', accent: 'кровать у окна' },
+  { id: 'bath', title: 'Ванная', floor: 1, rect: [BAY + P, -IZ, IX, -0.1], stage: 'B', accent: 'ванна с открытой чашей' },
+  { id: 'dressing', title: 'Гардеробная', floor: 1, rect: [-IX, -IZ, -BAY - P, -0.1], stage: 'later', accent: 'зеркало' },
+  { id: 'study', title: 'Кабинет', floor: 1, rect: [BAY + P, 0.1, IX, IZ], stage: 'later', accent: 'стол у окна' },
+  { id: 'terrace', title: 'Терраса', floor: null, rect: [-9, -14.4, 9, -HZ], stage: 'B', accent: 'балюстрада к саду' },
+  { id: 'garden', title: 'Сад', floor: null, rect: [-27, -40, 27, -14.4], stage: 'B', accent: 'беседка и бассейн' },
+  { id: 'side', title: 'Боковая дорожка', floor: null, rect: [HX, -14.4, 27, 14.1], stage: 'B', accent: 'проход между двором и садом' },
+];
+export const zoneById = Object.fromEntries(ZONES.map(z => [z.id, z]));
+
+// Проём в полу второго этажа над фойе и лестницей.
+export const VOID = { x0: -2.1, x1: 2.1, z0: -3.6, z1: 6.9 };
+
+// Парадный марш: 22 подступенка по 163,6 мм, проступь 300 мм, посередине площадка.
+export const STAIR = {
+  halfWidth: 1.2, risers: 22, rise: S / 22, tread: 0.3, startZ: 3.6,
+  landingFrom: 0.6, landingTo: -0.6, endZ: -3.6, from: 'foyer', to: 'landing',
+};
+/** Высота «пандуса» марша в точке z (для шага и камеры) или null вне марша. */
+export function stairHeight(z) {
+  const s = STAIR, half = s.rise * s.risers / 2;
+  if (z > s.startZ + s.tread || z < s.endZ) return null;
+  if (z >= s.landingFrom) return Math.min(half, (s.startZ + s.tread - z) / (s.startZ + s.tread - s.landingFrom) * half);
+  if (z >= s.landingTo) return half;
+  return half + Math.min(half, (s.landingTo - z) / (s.landingTo - s.endZ) * half);
+}
+
+// Наружные ступени: ряд подступенков от верхней площадки к земле.
+export const STEPS = [
+  { id: 'front', x0: -3.6, x1: 3.6, zTop: 12.4, dir: 1, risers: 5, tread: 0.34, yTop: 0 },
+  { id: 'garden', x0: -2.2, x1: 2.2, zTop: -12.7, dir: -1, risers: 5, tread: 0.34, yTop: 0 },
+];
+export const PLATFORMS = [
+  { id: 'portico', x0: -4.7, x1: 4.7, z0: HZ, z1: 12.4, y: 0 },
+  { id: 'terrace', x0: -9, x1: 9, z0: -12.7, z1: -HZ, y: 0 },
+];
+export const COLUMNS = { z: 11.75, xs: [-3.7, -1.35, 1.35, 3.7], r: 0.34, height: 6.55 };
+export const FOUNTAIN = { x: 0, z: 27, r: 2.7, ring: 6.4 };
+export const SITE = { x0: -27, x1: 27, z0: -40, z1: 45, gate: 2.4 };
+export const CHIMNEY = { x: -11.55, z: 4.5, w: 1.5, d: 0.95, top: 10.1 };
+
+// Стены: axis 'x' — идёт вдоль X при z = at; axis 'z' — вдоль Z при x = at.
+export const WALLS = [];
+const wall = (id, floor, axis, at, from, to, t, outer = false) => WALLS.push({ id, floor, axis, at, from, to, t, outer });
+for (const f of [0, 1]) {
+  wall(`front${f}`, f, 'x', HZ - W / 2, -HX, HX, W, true);
+  wall(`back${f}`, f, 'x', -HZ + W / 2, -HX, HX, W, true);
+  wall(`west${f}`, f, 'z', -HX + W / 2, -HZ, HZ, W, true);
+  wall(`east${f}`, f, 'z', HX - W / 2, -HZ, HZ, W, true);
+  wall(`hallW${f}`, f, 'z', -BAY - P / 2, -IZ, IZ, P);
+  wall(`hallE${f}`, f, 'z', BAY + P / 2, -IZ, IZ, P);
+  wall(`crossW${f}`, f, 'x', 0, -IX, -BAY - P, P);
+  wall(`crossE${f}`, f, 'x', 0, BAY + P, IX, P);
+}
+wall('hallBack', 0, 'x', -4.5, -BAY, BAY, P);
+export const wallById = Object.fromEntries(WALLS.map(w => [w.id, w]));
+
+// Проёмы. at — координата середины вдоль стены; sill — от чистого пола своего этажа.
+export const OPENINGS = [];
+const opening = (id, type, wallId, at, w, h, sill, sides, extra = {}) => OPENINGS.push({ id, type, wall: wallId, at, w, h, sill, sides, ...extra });
+const win = (wallId, at, zone, outside, w = 1.3) => { const up = wallId.endsWith('1'); opening(`win-${wallId}-${at}`, 'window', wallId, at, w, up ? 1.95 : 2.2, up ? 0.75 : 0.65, [zone, outside]); };
+
+opening('door-main', 'door', 'front0', 0, 1.9, 3.05, 0, ['portico', 'foyer'], { leafH: 2.45, leaves: 2, main: true });
+for (const s of [-1, 1]) {
+  win('front0', s * 2.4, 'foyer', 'portico', 1.0);
+  win('front0', s * 5.9, s < 0 ? 'living' : 'dining', 'court'); win('front0', s * 9.9, s < 0 ? 'living' : 'dining', 'court');
+  win('front1', s * 2.4, 'landing', 'court', 1.0);
+  win('front1', s * 5.9, s < 0 ? 'bedroom' : 'study', 'court'); win('front1', s * 9.9, s < 0 ? 'bedroom' : 'study', 'court');
+  win('back0', s * 2.4, 'gallery', 'terrace', 1.0);
+  win('back0', s * 5.9, s < 0 ? 'library' : 'kitchen', 'terrace'); win('back0', s * 9.9, s < 0 ? 'library' : 'kitchen', 'garden');
+  win('back1', s * 2.4, 'landing', 'garden', 1.0);
+  win('back1', s * 5.9, s < 0 ? 'dressing' : 'bath', 'garden'); win('back1', s * 9.9, s < 0 ? 'dressing' : 'bath', 'garden');
+}
+win('front1', 0, 'landing', 'court'); win('back1', 0, 'landing', 'garden');
+for (const z of [1.9, 7.1]) {
+  win('west0', z, 'living', 'court'); win('west1', z, 'bedroom', 'court');
+  win('east0', z, 'dining', 'side'); win('east1', z, 'study', 'side');
+}
+for (const z of [-2.6, -6.4]) {
+  win('west0', z, 'library', 'garden'); win('west1', z, 'dressing', 'garden');
+  win('east0', z, 'kitchen', 'side'); win('east1', z, 'bath', 'side');
+}
+opening('door-terrace', 'french', 'back0', 0, 1.7, 2.85, 0, ['terrace', 'gallery'], { leafH: 2.35, leaves: 2 });
+opening('door-living', 'door', 'hallW0', 5.4, 1.6, 2.5, 0, ['foyer', 'living'], { leaves: 2, into: 'living' });
+opening('door-dining', 'door', 'hallE0', 5.4, 1.6, 2.5, 0, ['foyer', 'dining'], { leaves: 2, into: 'dining' });
+opening('arch-west', 'arch', 'hallBack', -2.35, 1.5, 2.55, 0, ['foyer', 'gallery']);
+opening('arch-east', 'arch', 'hallBack', 2.35, 1.5, 2.55, 0, ['foyer', 'gallery']);
+opening('door-library', 'door', 'hallW0', -6.8, 1.0, 2.3, 0, ['gallery', 'library'], { leaves: 1, into: 'library' });
+opening('door-kitchen', 'door', 'hallE0', -6.8, 1.0, 2.3, 0, ['gallery', 'kitchen'], { leaves: 1, into: 'kitchen' });
+opening('door-living-library', 'door', 'crossW0', -5.2, 1.0, 2.3, 0, ['living', 'library'], { leaves: 1, into: 'library' });
+opening('door-dining-kitchen', 'door', 'crossE0', 5.2, 1.0, 2.3, 0, ['dining', 'kitchen'], { leaves: 1, into: 'kitchen' });
+opening('door-bedroom', 'door', 'hallW1', 4.5, 1.0, 2.3, 0, ['landing', 'bedroom'], { leaves: 1, into: 'bedroom' });
+opening('door-study', 'door', 'hallE1', 4.5, 1.0, 2.3, 0, ['landing', 'study'], { leaves: 1, into: 'study' });
+opening('door-dressing', 'door', 'hallW1', -6.4, 1.0, 2.3, 0, ['landing', 'dressing'], { leaves: 1, into: 'dressing' });
+opening('door-bath', 'door', 'hallE1', -6.4, 1.0, 2.3, 0, ['landing', 'bath'], { leaves: 1, into: 'bath' });
+opening('door-bedroom-dressing', 'door', 'crossW1', -5.2, 1.0, 2.3, 0, ['bedroom', 'dressing'], { leaves: 1, into: 'dressing' });
+export const openingById = Object.fromEntries(OPENINGS.map(o => [o.id, o]));
+
+// Переходы: через проём, по лестнице, по ступеням или по открытой дорожке. at — точка перехода.
+const passable = OPENINGS.filter(o => o.type !== 'window');
+export const LINKS = passable.map(o => ({ id: o.id, kind: o.type, a: o.sides[0], b: o.sides[1], at: openingCenter(o) }));
+LINKS.push(
+  { id: 'steps-front', kind: 'steps', a: 'court', b: 'portico', at: [0, 13.2] },
+  { id: 'stair-main', kind: 'stair', a: 'foyer', b: 'landing', at: [0, 0] },
+  { id: 'steps-garden', kind: 'steps', a: 'terrace', b: 'garden', at: [0, -13.5] },
+  { id: 'path-court-side', kind: 'path', a: 'court', b: 'side', at: [16, 14.1] },
+  { id: 'path-side-garden', kind: 'path', a: 'side', b: 'garden', at: [16, -14.4] },
+);
+export function openingCenter(o) { const w = wallById[o.wall]; return w.axis === 'x' ? [o.at, w.at] : [w.at, o.at]; }
+export function openingFloorY(o) { return FLOORS[wallById[o.wall].floor].y; }
+export function neighbours(zoneId) { return LINKS.filter(l => l.a === zoneId || l.b === zoneId).map(l => ({ link: l, zone: l.a === zoneId ? l.b : l.a })); }
+
+/** Какой зоне принадлежит точка. */
+export function zoneAt(x, y, z) {
+  const f = y > S - 0.9 ? 1 : 0;
+  for (const q of ZONES) {
+    if (q.floor !== null && q.floor !== f) continue;
+    if (q.floor === null && f === 1) continue;
+    const [x0, z0, x1, z1] = q.rect;
+    if (x >= x0 - 0.12 && x <= x1 + 0.12 && z >= z0 - 0.12 && z <= z1 + 0.12) return q.id;
+  }
+  return null;
+}
+/** Кратчайшая цепочка зон. */
+export function zonePath(from, to) {
+  const prev = { [from]: null }, queue = [from];
+  while (queue.length) {
+    const z = queue.shift(); if (z === to) break;
+    for (const n of neighbours(z)) if (!(n.zone in prev)) { prev[n.zone] = z; queue.push(n.zone); }
+  }
+  if (!(to in prev)) return null;
+  const out = []; for (let z = to; z; z = prev[z]) out.unshift(z);
+  return out;
+}

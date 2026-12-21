@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { validate, overlap, makeWalker } from '../src/core/validate.js';
+import { ROOMS, ROUTE, VIEWS, viewById, LOCI } from '../src/rooms/index.js';
+import { buildHouse, buildDynamic, floorOf } from '../src/build/index.js';
+import { signature } from '../src/build/signature.js';
+import { MATERIALS } from '../src/core/materials.js';
+import { Rig, ORBITS, wrap, aim } from '../src/core/rig.js';
+import { Palace, parseList, matches } from '../src/core/palace.js';
+import { sunDirection } from '../src/core/sun.js';
+import { ZONES, zonePath, zoneAt, LINKS } from '../src/core/house.js';
+const mesh = buildHouse(), run = r => validate({ rooms: r || ROOMS, floorOf, mesh, route: ROUTE });
+
+for (const c of run()) test('дом: ' + c.rule, () => assert.deepEqual(c.detail, []));
+
+// Валидатор обязан ловить дефекты прежней сцены: портим данные и ждём отказа
+const spoil = (zone, f) => ROOMS.map(r => r.zone === zone ? { ...r, items: r.items.map(i => ({ ...i })).map(f).filter(Boolean) } : r), failed = r => validate({ rooms: r, floorOf, route: ROUTE }).filter(c => !c.ok).map(c => c.rule).join(' | ');
+test('валидатор: камин сквозь наружную стену', () => assert.match(failed(spoil('living', i => i.id === 'fireplace' ? { ...i, x: -12.4 } : i)), /не пересекает стены/));
+test('валидатор: шкаф поперёк окна', () => assert.match(failed(spoil('living', i => i.id === 'bookcase' ? { ...i, x: -9.9, z: 8.7 } : i)), /не заслонены/));
+test('валидатор: диван на проходе в гостиную', () => assert.match(failed(spoil('living', i => i.id === 'sofa' ? { ...i, x: -4.4, z: 5.4 } : i)), /не заслонены|проходит/));
+test('валидатор: пересечение повёрнутых тел', () => { const b = (x, ry) => ({ x, z: 0, hx: 1, hz: 0.1, y0: 0, y1: 1, ry, c: Math.cos(ry), s: Math.sin(ry) }); assert.ok(overlap(b(0, 0), b(1.5, Math.PI / 2)) === 0); assert.ok(overlap(b(0, 0), b(1.5, 0)) > 0.15); });
+
+test('сетка: порядок вершин повторяем, обход треугольников согласован с нормалями', () => {
+  assert.equal(signature(buildHouse()), signature(mesh));
+  for (const b of [...mesh.batches, ...buildDynamic().batches]) { assert.ok(MATERIALS[b.mat], b.mat); assert.ok(b.pos.every(Number.isFinite) && b.nor.every(Number.isFinite), b.key); if (MATERIALS[b.mat].cut) continue; let bad = 0;
+    for (let i = 0; i < b.idx.length; i += 3) { const [p, q, r] = [0, 1, 2].map(k => b.idx[i + k] * 3), P = b.pos, N = b.nor, u = [0, 1, 2].map(k => P[q + k] - P[p + k]), v = [0, 1, 2].map(k => P[r + k] - P[p + k]), c = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if ([0, 1, 2].reduce((s, k) => s + c[k] * (N[p + k] + N[q + k] + N[r + k]), 0) < -1e-9) bad++; } assert.equal(bad, 0, b.key); }
+});
+test('запечённый свет соответствует текущей геометрии', () => { const m = JSON.parse(fs.readFileSync(new URL('../bake/light.json', import.meta.url))); assert.equal(m.verts, mesh.verts); assert.equal(m.signature, signature(mesh), 'геометрия изменилась — нужен npm run bake'); });
+
+test('граф: ссылки точек, маршрута и мест памяти целы', () => { assert.equal(new Set(VIEWS.map(v => v.id)).size, VIEWS.length); for (const r of ROUTE) assert.ok(viewById[r], r); for (const l of LOCI) assert.ok(viewById[l.view], l.id); for (const l of LINKS) for (const s of [l.a, l.b]) assert.ok(ZONES.some(z => z.id === s)); for (const z of ZONES) assert.deepEqual(zonePath('court', z.id).slice().reverse()[0], z.id); });
+test('маршрут соседних точек не перескакивает через зоны', () => { for (let i = 1; i < ROUTE.length; i++) assert.ok(zonePath(viewById[ROUTE[i - 1]].zone, viewById[ROUTE[i]].zone).length <= 2, ROUTE[i]); });
+test('зона по координатам', () => { assert.equal(zoneAt(-8, 1.6, 4), 'living'); assert.equal(zoneAt(-8, 5.2, 4), 'bedroom'); assert.equal(zoneAt(0, 1, 30), 'court'); });
+
+// ── камера
+const pump = (r, t0, dt = 16, n = 1000) => { let t = t0; for (let i = 0; i < n && r.busy; i++) r.update(t += dt); return t; };
+test('камера: совпавшие углы и дистанция при другом центре всё равно доезжают', () => { const r = new Rig(); r.orbit = { ...ORBITS.front, target: [20, 9, -20] }; r.toOrbit('front', 0); r.update(16); assert.ok(r.busy); pump(r, 16); assert.deepEqual(r.orbit.target, ORBITS.front.target); });
+test('камера: повторный выбор той же точки', () => { const r = new Rig(); for (let i = 0; i < 3; i++) { r.toOrbit('front', i * 5000); pump(r, i * 5000); } assert.ok(!r.busy); assert.ok(Math.abs(r.orbit.az - ORBITS.front.az) < 1e-9); });
+test('камера: быстрые переходы A → B → C кончаются в C', () => { const r = new Rig(); let a = [], t = 0; for (const p of [[0, 1.6, 0], [5, 1.6, 5], [9, 1.6, 1]]) { r.jump(p, [0, 1, 0], t, () => a.push(p[0])); r.update(t += 100); } pump(r, t); assert.deepEqual(r.pos, [9, 1.6, 1]); assert.deepEqual(a, [9]); assert.equal(r.fade, 0); });
+test('камера: кратчайший поворот через границу угла', () => { const r = new Rig(); r.mode = 'visit'; r.pos = [0, 1.6, 0]; r.yaw = 3.0; r.turn([Math.sin(3.0) * 5, 1.6, Math.cos(3.0) * 5].map((v, i) => i === 0 ? v : v), 0); let mx = 0, y = r.yaw; const end = r.move.end.yaw, need = Math.abs(wrap(end - 3.0)); let t = 0, sum = 0; while (r.busy) { r.update(t += 16); sum += Math.abs(wrap(r.yaw - y)); mx = Math.max(mx, Math.abs(wrap(r.yaw - y))); y = r.yaw; } assert.ok(sum <= need + 1e-6); assert.ok(mx < 0.3); });
+test('камера: жест прерывает облёт и отдаёт взгляд при ходьбе, путь доходит до конца', () => { const r = new Rig(); r.toOrbit('garden', 0); r.update(300); r.drag(10, 0); assert.ok(!r.busy); r.mode = 'visit'; r.pos = [0, 1.62, 0]; let done = false; r.walk(Array.from({ length: 40 }, (_, i) => [0, 0, -i * 0.1]), 3.9, [0, 1.6, -10], 1000, () => { done = true; }); r.update(1400); r.drag(200, 0); const y = r.yaw; r.update(1600); assert.equal(r.yaw, y); pump(r, 1600); assert.ok(done); assert.ok(Math.abs(r.pos[2] + 3.9) < 1e-6); });
+test('камера: остановка на полпути и пределы масштаба', () => { const r = new Rig(); r.mode = 'visit'; r.walk([[0, 0, 0], [0, 0, -5]], 5, [0, 1, -9], 0); r.update(800); assert.ok(r.stop()); assert.ok(r.pos[2] < 0 && r.pos[2] > -5); for (let i = 0; i < 99; i++) r.zoom(0.5); assert.ok(r.fov >= 32); r.mode = 'orbit'; for (let i = 0; i < 99; i++) r.zoom(2); assert.ok(r.orbit.dist <= 110); });
+test('камера: прицел смотрит на цель', () => { const { yaw, pitch } = aim([0, 1, 0], [3, 1, -3]); assert.ok(Math.abs(-Math.sin(yaw) - Math.SQRT1_2) < 1e-9 && Math.abs(-Math.cos(yaw) + Math.SQRT1_2) < 1e-9); assert.equal(pitch, 0); });
+test('путь: дом проходится от фонтана до верхней галереи одним следом', () => { const w = makeWalker(ROOMS, floorOf), p = w.path([5.1, -0.75, 31.2], [-0.3, 3.6, -4.7]); assert.ok(p); assert.ok(Math.abs(p[p.length - 1][1] - 3.6) < 1e-6); });
+
+// ── дворец памяти
+test('дворец: разбор списка, раскладка по порядку, лишнее не теряется', () => { assert.deepEqual(parseList('1. хлеб\n- соль; \n\n • ключ'), ['хлеб', 'соль', 'ключ']); const p = new Palace(LOCI), rest = p.place(Array.from({ length: LOCI.length + 2 }, (_, i) => 'пункт ' + i)); assert.equal(rest.length, 2); assert.equal(p.items[0].locus.id, 'court-1'); assert.equal(p.items.at(-1).locus.id, LOCI.at(-1).id); for (let i = 1; i < p.items.length; i++) assert.notEqual(p.items[i].emblem, p.items[i - 1].emblem); });
+test('дворец: обратный обход, ответы, счёт', () => { const p = new Palace(LOCI); p.place(['ёлка', 'письмо Марку', 'хлеб']); p.recall(-1); assert.equal(p.current.text, 'хлеб'); assert.equal(p.visible(2), false); assert.equal(p.answer('ХЛЕБ!'), true); assert.ok(p.step()); assert.equal(p.answer('письмо марко'), true); p.step(); assert.equal(p.answer('сосна'), false); assert.ok(p.finished); assert.equal(p.score, 2); assert.equal(p.step(), false); });
+test('дворец: сравнение терпит опечатку в длинном слове, но не в коротком', () => { assert.ok(matches('елка', 'Ёлка')); assert.ok(matches('билеты на четверк', 'билеты на четверг')); assert.ok(!matches('кот', 'код')); assert.ok(!matches('', 'код')); });
+test('дворец: испорченное сохранение не ломает страницу', () => { assert.deepEqual(Palace.texts('{'), []); assert.deepEqual(Palace.texts(null), []); const p = new Palace(LOCI); p.place(['а', 'б']); assert.deepEqual(Palace.texts(p.save()), ['а', 'б']); });
+test('солнце: полдень равноденствия и запад после полудня', () => { const s = sunDirection({ lat: 42, facadeAzimuth: 180, dayOfYear: 81, hour: 12 }); assert.ok(Math.abs(s.elevation - 48) < 0.01 && Math.abs(s.azimuth - 180) < 1e-6 && s.dir[2] > 0); assert.ok(sunDirection({ lat: 42, facadeAzimuth: 180, dayOfYear: 81, hour: 16 }).dir[0] < 0); });

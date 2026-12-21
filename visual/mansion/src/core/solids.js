@@ -1,0 +1,73 @@
+// Препятствия и опоры. Капсула посетителя и валидатор пользуются одними и теми же телами.
+import { DIM, FLOORS, ZONES, zoneById, VOID, STAIR, STEPS, PLATFORMS, COLUMNS, WALLS, OPENINGS, wallById, stairHeight, SITE } from './house.js';
+const { halfX: HX, halfZ: HZ, ground: G, storey: S } = DIM;
+export const OPEN_ANGLE = { door: 2.85, french: 1.62 };
+
+/** Тело: центр в плане, полуразмеры, поворот, высоты; round — цилиндр радиусом hx. */
+const solid = (id, x, z, hx, hz, y0, y1, ry = 0, extra = {}) => ({ id, x, z, hx, hz, y0, y1, ry, c: Math.cos(ry), s: Math.sin(ry), ...extra });
+
+export function wallSolids() {
+  const out = [];
+  for (const w of WALLS) {
+    const y = FLOORS[w.floor].y, top = y + S, holes = OPENINGS.filter(o => o.wall === w.id && o.type !== 'window').sort((a, b) => a.at - b.at);
+    const seg = (a, b, y0, y1, id) => { if (b - a < 1e-3) return; const m = (a + b) / 2, h = (b - a) / 2; out.push(w.axis === 'x' ? solid(id, m, w.at, h, w.t / 2, y0, y1, 0, { wall: true }) : solid(id, w.at, m, w.t / 2, h, y0, y1, 0, { wall: true })); };
+    let c = w.from; for (const o of holes) { seg(c, o.at - o.w / 2, y, top, w.id); seg(o.at - o.w / 2, o.at + o.w / 2, y + (o.leafH || o.h), top, w.id); c = o.at + o.w / 2; } seg(c, w.to, y, top, w.id);
+  }
+  return out;
+}
+/** Распахнутые полотна — тонкие тела (ось петли и угол те же, что у сетки). */
+export function leafSolids() {
+  const out = [];
+  for (const o of OPENINGS) {
+    if (o.type !== 'door' && o.type !== 'french') continue;
+    const w = wallById[o.wall], y = FLOORS[w.floor].y, room = o.main ? 'foyer' : w.outer ? o.sides.find(q => zoneById[q].floor !== null) : o.into, [x0, z0, x1, z1] = zoneById[room].rect;
+    const mid = w.axis === 'x' ? (z0 + z1) / 2 : (x0 + x1) / 2, sg = Math.sign(mid - w.at), ry = w.axis === 'x' ? (sg > 0 ? 0 : Math.PI) : (sg > 0 ? Math.PI / 2 : -Math.PI / 2);
+    const pos = w.axis === 'x' ? [o.at, w.at] : [w.at, o.at], a = o.w / 2, L = o.w / o.leaves, open = o.main ? 1.62 : OPEN_ANGLE[o.type], tz = w.t / 2 + 0.03, c = Math.cos(ry), s = Math.sin(ry);
+    for (const q of o.leaves === 2 ? [-1, 1] : [-1]) {
+      const an = q < 0 ? -open : open + Math.PI, cx = q * a + Math.cos(an) * L / 2, cz = tz - Math.sin(an) * L / 2;
+      out.push(solid('leaf:' + o.id, pos[0] + c * cx + s * cz, pos[1] - s * cx + c * cz, L / 2, 0.025, y, y + (o.leafH || o.h), ry + an, { leaf: true }));
+    }
+  }
+  return out;
+}
+export function itemSolids(items, floorOf) {
+  return items.filter(i => i.solid !== false).map(i => { const y = floorOf(i.zone) + (i.y || 0); return solid(i.id, i.x, i.z, i.w / 2, i.d / 2, y, y + i.h, i.ry || 0, { item: true, zone: i.zone, round: i.round }); });
+}
+export function fixedSolids() {
+  const V = VOID, y = S, h = 1.0, t = 0.06, o = 0.07, out = [];
+  out.push(solid('rail', V.x0 - o, (V.z0 + V.z1) / 2, t, (V.z1 - V.z0) / 2 + o, y, y + h), solid('rail', V.x1 + o, (V.z0 + V.z1) / 2, t, (V.z1 - V.z0) / 2 + o, y, y + h), solid('rail', 0, V.z1 + o, V.x1 + o, t, y, y + h));
+  for (const q of [-1, 1]) out.push(solid('rail', q * (V.x1 + 1.2) / 2, V.z0 - o, (V.x1 - 1.2) / 2, t, y, y + h));
+  const s = STAIR; out.push(solid('stair', 0, (s.startZ + s.endZ) / 2, s.halfWidth, (s.startZ - s.endZ) / 2, 0, S - DIM.slab, 0, { stair: true }));
+  // верхняя половина марша над проходом под галереей не проходит: тело марша доходит до пола
+  for (const x of COLUMNS.xs) out.push(solid('column', x, COLUMNS.z, COLUMNS.r * 1.35, COLUMNS.r * 1.35, 0, 7));
+  for (const q of [-1, 1]) { out.push(solid('cheek', q * 4.12, 13.3, 0.5, 1.0, G, 0.05)); out.push(solid('balustrade', q * 5.6, PLATFORMS[1].z0 + 0.2, 3.4, 0.17, 0, 1)); out.push(solid('balustrade', q * 8.8, -11.1, 0.17, 1.55, 0, 1)); }
+  for (const q of [-1, 1]) out.push(solid('hedge', q * 26.6, 2.4, 0.5, 42, G, 1)); out.push(solid('hedge', 0, -39.6, 27, 0.5, G, 1));
+  out.push(solid('gate', 0, SITE.z1 - 0.4, 27, 0.5, G, 1));
+  return out;
+}
+/** Перекрытия — для проверки высоты над головой. */
+export function slabSolids() {
+  const V = VOID, y0 = S - DIM.slab, y1 = S, out = [solid('slab', -(HX + V.x1) / 2, 0, (HX - V.x1) / 2, HZ, y0, y1), solid('slab', (HX + V.x1) / 2, 0, (HX - V.x1) / 2, HZ, y0, y1)];
+  out.push(solid('slab', 0, (V.z1 + HZ) / 2, V.x1, (HZ - V.z1) / 2, y0, y1), solid('slab', 0, (V.z0 - HZ) / 2, V.x1, (HZ + V.z0) / 2, y0, y1), solid('slab', 0, 0, HX, HZ, 2 * S - DIM.slab, 2 * S));
+  return out;
+}
+/** Расстояние в плане от точки до тела (0 — внутри). */
+export function planDistance(b, x, z) {
+  const dx = x - b.x, dz = z - b.z; if (b.round) return Math.max(0, Math.hypot(dx, dz) - b.hx);
+  const u = Math.abs(b.c * dx - b.s * dz) - b.hx, v = Math.abs(b.s * dx + b.c * dz) - b.hz; return Math.hypot(Math.max(0, u), Math.max(0, v));
+}
+/** Высоты, на которых в этой точке можно стоять. */
+export function supports(x, z) {
+  const out = [];
+  const st = Math.abs(x) <= STAIR.halfWidth - 0.13 ? stairHeight(z) : null; if (st !== null) out.push(st);
+  if (Math.abs(x) < HX && Math.abs(z) < HZ) {
+    if (!(Math.abs(x) < STAIR.halfWidth + 0.02 && z < STAIR.startZ + STAIR.tread && z > STAIR.endZ)) out.push(0);
+    if (!(x > VOID.x0 && x < VOID.x1 && z > VOID.z0 && z < VOID.z1)) out.push(S);
+    return out;
+  }
+  for (const p of PLATFORMS) if (x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1) { out.push(p.y); return out; }
+  for (const s of STEPS) { const t = (z - s.zTop) * s.dir, L = s.risers * s.tread; if (x >= s.x0 && x <= s.x1 && t >= 0 && t <= L) { out.push(s.yTop + (G - s.yTop) * t / L); return out; } }
+  if (x > SITE.x0 && x < SITE.x1 && z > SITE.z0 && z < SITE.z1) out.push(G);
+  return out;
+}
+void ZONES;

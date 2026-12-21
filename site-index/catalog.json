@@ -1559,13 +1559,37 @@
         },
         {
           "path": "visual/mansion.html",
-          "title": "Villa Aureliana",
-          "desc": "Виртуальный тур по особняку: экстерьер и комнаты.",
+          "title": "Villa Aureliana — дворец памяти",
+          "desc": "Неоклассическая вилла в объёме: облёт, план этажей, прогулка от фонтана к камину, день и вечер. Ваш список раскладывается по местам дома и вспоминается на обратном пути.",
+          "tags": [
+            "3D",
+            "интерактив"
+          ],
+          "era": "present",
+          "kind": "art"
+        },
+        {
+          "path": "visual/mansion/site/index.html",
+          "title": "Villa Aureliana, файлами",
+          "desc": "Та же страница с исходниками, проверками дома и запеканием света.",
+          "tags": [
+            "3D",
+            "проект"
+          ],
+          "era": "present",
+          "kind": "art",
+          "status": "variant"
+        },
+        {
+          "path": "archive/mansion-r1.html",
+          "title": "Villa Aureliana (первая редакция)",
+          "desc": "Прежний виртуальный тур — точка отсчёта для сравнения.",
           "tags": [
             "3D"
           ],
           "era": "present",
-          "kind": "art"
+          "kind": "art",
+          "status": "draft"
         }
       ],
       "short": "Анимации"

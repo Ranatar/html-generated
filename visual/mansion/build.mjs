@@ -1,0 +1,21 @@
+// Сборка: ../mansion.html — вся страница одним файлом (открывается с диска двойным щелчком);
+//         site/ — та же страница файлами для GitHub Pages и чтения.
+import { build } from 'esbuild';
+import fs from 'node:fs';
+const target = ['chrome109', 'firefox115', 'safari16.4'], opt = { bundle: true, format: 'iife', write: false, charset: 'utf8', target };
+const three = '/* three.js r128 — MIT License, Copyright © 2010-2021 three.js authors (см. three-LICENSE) */\n' + (await build({ ...opt, entryPoints: ['src/vendor/three-entry.js'], globalName: 'VillaThree', minify: true, legalComments: 'none' })).outputFiles[0].text;
+const js = (await build({ ...opt, entryPoints: ['src/ui/main.js'], minify: process.argv.includes('--min'), legalComments: 'none', plugins: [{ name: 'three', setup(b) { b.onResolve({ filter: /^three$/ }, () => ({ path: 'three', namespace: 'g' })); b.onLoad({ filter: /.*/, namespace: 'g' }, () => ({ contents: 'module.exports = VillaThree;', loader: 'js' })); } }] })).outputFiles[0].text;
+const font = w => ['cyrillic', 'latin'].map(s => ({ w, s, f: `node_modules/@fontsource/cormorant/files/cormorant-${s}-${w}-normal.woff2`, r: s === 'latin' ? 'U+0000-00FF,U+2000-206F,U+2190-21FF' : 'U+0400-045F,U+0490-0491,U+2116' }));
+const face = (x, url) => `@font-face{font-family:Cormorant;font-weight:${x.w};font-display:swap;src:url(${url}) format("woff2");unicode-range:${x.r}}`;
+const css = fs.readFileSync('src/styles/base.css', 'utf8'), tpl = fs.readFileSync('src/index.html', 'utf8'), safe = s => s.replace(/<\/script/gi, '<\\/script'), b64 = f => fs.readFileSync(f).toString('base64');
+const meta = JSON.parse(fs.readFileSync('bake/light.json', 'utf8')), stills = fs.existsSync('src/stills') ? fs.readdirSync('src/stills').filter(f => f.endsWith('.jpg')) : [], id = f => f.replace('.jpg', '');
+const put = (s, a, b) => { if (!s.includes(a)) throw new Error('Нет метки ' + a); return s.replace(a, () => b); };
+const data = o => 'window.VILLA = ' + JSON.stringify(o) + ';';
+let one = put(tpl, '<style>/*CSS*/</style>', `<style>\n${font(600).map(x => face(x, 'data:font/woff2;base64,' + b64(x.f))).join('\n')}\n${css}</style>`);
+one = put(one, '<script>/*DATA*/</script>', `<script>\n${data({ light: { meta, data: b64('bake/light.bin') }, stills: Object.fromEntries(stills.map(f => [id(f), 'data:image/jpeg;base64,' + b64('src/stills/' + f)])) })}\n</script>`);
+one = put(one, '<script>/*APP*/</script>', `<script>\n${safe(three)}\n</script>\n<script>\n${safe(js)}\n</script>`); fs.writeFileSync('../mansion.html', one);
+fs.rmSync('site', { recursive: true, force: true }); fs.mkdirSync('site/stills', { recursive: true });
+let site = put(tpl, '<style>/*CSS*/</style>', '<link rel="stylesheet" href="app.css">'); site = put(site, '<script>/*DATA*/</script>', `<script>${data({ light: { meta, url: 'light.bin' }, stills: Object.fromEntries(stills.map(f => [id(f), 'stills/' + f])) })}</script>`); site = put(site, '<script>/*APP*/</script>', '<script src="three.js"></script>\n<script src="app.js"></script>');
+fs.writeFileSync('site/index.html', site); fs.writeFileSync('site/app.js', js); fs.writeFileSync('site/three.js', three); for (const x of font(600)) fs.copyFileSync(x.f, `site/cormorant-${x.s}-600.woff2`);
+fs.writeFileSync('site/app.css', font(600).map(x => face(x, `cormorant-${x.s}-600.woff2`)).join('\n') + '\n' + css); fs.copyFileSync('bake/light.bin', 'site/light.bin'); fs.copyFileSync('src/vendor/three-LICENSE', 'site/three-LICENSE'); fs.copyFileSync('node_modules/@fontsource/cormorant/LICENSE', 'site/cormorant-LICENSE'); for (const f of stills) fs.copyFileSync('src/stills/' + f, 'site/stills/' + f);
+console.log(`../mansion.html ${(one.length / 1048576).toFixed(2)} МБ (three.js ${(three.length / 1024).toFixed(0)} КБ, код ${(js.length / 1024).toFixed(0)} КБ, свет ${(fs.statSync('bake/light.bin').size / 1024).toFixed(0)} КБ)`);
