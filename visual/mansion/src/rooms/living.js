@@ -160,7 +160,7 @@ export default {
       crown(M, 'leafOlive', [0, 1.5, 0], [0.42, 0.45, 0.42], 150, 0.2, 5);
     },
     chandelier(M) { M.at(0, 1.3, 0, 0, () => chandelier(M, 0.5, 8, 0.62)); },
-    curtains(M) { for (const [x, z, ry] of windowsOf) M.at(x, 0, z, ry, () => curtains(M, 1.3, 2.94)); },
+    curtains(M) { for (const [x, z, ry] of windowsOf) M.at(x, 0, z, ry, () => curtains(M, 1.3, 2.94, 0.19)); },
     panels(M) {   // филёнчатая панель под поясом и пояс 0,9 м
       const cols = [[-T, -3.7, z => z, [[6.45, 8.8], [0.3, 4.4]]], [T, -12.05, z => -z, [[5.75, 8.8], [0.3, 3.25]]]];
       for (const [ry, x, L, runs] of cols) M.at(x, 0, 0, ry, () => runs.forEach(([a, b]) => aroundWindows(M, Math.min(L(a), L(b)), Math.max(L(a), L(b)), x < -12 ? [-1.9, -7.1] : [])));

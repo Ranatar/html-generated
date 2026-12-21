@@ -29,4 +29,4 @@ export const LOCI = ROOMS.flatMap(r => r.loci.map(l => ({ ...l, zone: r.zone }))
 export const LAMPS = ROOMS.flatMap(r => r.lamps);
 export const ITEMS = ROOMS.flatMap(r => r.items.map(i => ({ ...i, zone: r.zone })));
 /** Порядок пешего маршрута: двор → парадные комнаты → второй этаж → столовая и кухня → сад → вокруг дома снова ко двору. */
-export const ROUTE = ['court', 'court-axis', 'portico', 'foyer', 'foyer-west', 'living', 'living-hearth', 'living-window', 'foyer-stairfoot', 'landing-front', 'bedroom', 'landing-garden', 'bath', 'landing', 'foyer-east', 'dining', 'kitchen', 'gallery', 'terrace', 'garden', 'side'];
+export const ROUTE = ['court', 'court-axis', 'portico', 'foyer', 'foyer-west', 'living', 'living-hearth', 'living-window', 'foyer-stairfoot', 'landing-front', 'bedroom', 'landing-garden', 'bath', 'landing', 'foyer-east', 'dining', 'kitchen', 'gallery', 'terrace', 'garden-pool', 'garden', 'garden-gazebo', 'side'];

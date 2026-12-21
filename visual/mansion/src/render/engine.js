@@ -3,13 +3,16 @@ import * as THREE from 'three';
 import { MATERIALS } from '../core/materials.js';
 import { DIM, FLOORS, zoneById, FOUNTAIN, OPENINGS, WALLS, STAIR, SECTIONS, sectionRects } from '../core/house.js';
 import { SUN, RANGE, LAMP_TINT, BAKE_HOURS, HOURS, atmosphere } from '../core/light.js';
-import { roomByZone } from '../rooms/index.js';
+import { roomByZone, LAMPS } from '../rooms/index.js';
 import { buildHouse, buildDynamic } from '../build/index.js';
 import { emblemMesh } from '../build/emblems.js';
 import { signature } from '../build/signature.js';
 import { paint } from './textures.js';
 import { patch, SKY_VERT, SKY_FRAG, FIRE_VERT, FIRE_FRAG, JET_VERT, JET_FRAG } from './shaders.js';
 const V3 = a => new THREE.Vector3(...a), C3 = a => new THREE.Color(...a);
+/** Свет фонарей на листве, которая не запекается. */
+const YARD = LAMPS.filter(l => Math.abs(l.pos[0]) > DIM.halfX || Math.abs(l.pos[2]) > DIM.halfZ);
+function lampAt(x, y, z) { let s = 0; for (const l of YARD) { const d = (x - l.pos[0]) ** 2 + (y - l.pos[1]) ** 2 + (z - l.pos[2]) ** 2; if (d < 90) s += 0.45 * l.power / (d + 0.4); } return Math.min(255, 255 * Math.sqrt(s / RANGE.lamp)); }
 const OUT = new Set(['court', 'portico', 'terrace', 'garden', 'side', 'facade', 'roof']);
 const ENV_AT = { out: [3, 2.2, 19], foyer: [2.75, 1.6, 3.4], landing: [0.6, 5.3, -4.9], living: [-6.0, 1.6, 4.6], bedroom: [-7.0, 5.2, 6.0], bath: [6.6, 5.2, -5.6] };
 export const QUALITY = {
@@ -38,7 +41,7 @@ export class Engine {
       const g = new THREE.BufferGeometry(), c = b.pos.length / 3, L = new Uint8Array(c * 4), Q = new Uint8Array(c * 4), m = MATERIALS[b.mat];
       g.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); const N = new Int8Array(c * 4); for (let i = 0; i < c; i++) for (let j = 0; j < 3; j++) N[i * 4 + j] = Math.round(b.nor[i * 3 + j] * 127); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(b.uv, 2));
       for (let i = 0; i < c; i++) { for (let j = 0; j < 3; j++) L[i * 4 + j] = planes ? planes[j * n + b.first + i] : [120, 60, 128][j]; for (let j = 0; j < 4; j++) Q[i * 4 + j] = planes ? planes[(3 + j) * n + b.first + i] : 60; }
-      if (m.nobake) for (let i = 0; i < c; i++) { const y = b.pos[i * 3 + 1], d = m.cut ? 0.62 + 0.3 * Math.min(1, Math.max(0, (y + 0.7) / 6)) : 0.85, inside = !OUT.has(b.zone); L[i * 4] = 255 * d * (inside ? 0.35 : 0.66); L[i * 4 + 1] = inside ? 110 : 0; L[i * 4 + 2] = 128; for (let j = 0; j < 4; j++) Q[i * 4 + j] = inside ? 60 : 105; }
+      if (m.nobake) for (let i = 0; i < c; i++) { const y = b.pos[i * 3 + 1], d = m.cut ? 0.62 + 0.3 * Math.min(1, Math.max(0, (y + 0.7) / 6)) : 0.85, inside = !OUT.has(b.zone); L[i * 4] = 255 * d * (inside ? 0.35 : 0.66); L[i * 4 + 1] = inside ? 110 : lampAt(b.pos[i * 3], y, b.pos[i * 3 + 2]); L[i * 4 + 2] = 128; for (let j = 0; j < 4; j++) Q[i * 4 + j] = inside ? 60 : 105; }
       g.setAttribute('aLight', new THREE.BufferAttribute(L, 4, true)); g.setAttribute('aSun', new THREE.BufferAttribute(Q, 4, true)); g.setIndex(new THREE.BufferAttribute(b.idx, 1));
       const env = b.layer === 'windows' && b.mat === 'glass' || OUT.has(b.zone) ? 'out' : b.zone, mesh = new THREE.Mesh(g, this.material(b.mat, env, OUT.has(b.zone) || b.mat === 'glass'));
       mesh.name = b.key; mesh.matrixAutoUpdate = false; mesh.userData = { zone: b.zone, layer: b.layer }; const solid = !m.opacity && b.mat !== 'hills' && !m.glow; mesh.castShadow = solid && b.layer !== 'ground'; mesh.receiveShadow = !m.opacity;
@@ -76,7 +79,7 @@ export class Engine {
     const cc = new THREE.CubeCamera(0.05, 700, rt), g = this.G, keep = [g.uCut.value, this.palace && this.palace.visible]; cc.position.set(...this.envAt(zone)); cc.updateMatrixWorld(true);
     if (!this.first) { this.first = this.pmrem.fromCubemap(this.blank()); for (const m of this.mats.values()) { m.envMap = this.first.texture; m.userData.own.uCube.value = rt.texture; } }
     g.uTone.value = 0; g.uCut.value = 1e9; if (this.palace) this.palace.visible = false; this.sections.visible = false; const mirrors = [...this.mats.entries()].filter(([k]) => k.startsWith('mirror')).map(e => e[1]); mirrors.forEach(m => { m.visible = false; });
-    cc.update(this.renderer, this.scene); mirrors.forEach(m => { m.visible = true; }); g.uTone.value = 1; g.uCut.value = keep[0]; if (this.palace) this.palace.visible = keep[1];
+    const was = this.culled; this.cull(null); cc.update(this.renderer, this.scene); this.cull(was); mirrors.forEach(m => { m.visible = true; }); g.uTone.value = 1; g.uCut.value = keep[0]; if (this.palace) this.palace.visible = keep[1];
     const pm = this.pmrem.fromCubemap(rt.texture); this.envs.set(zone, { rt, pm }); if (old) old.pm.dispose();
     for (const m of this.byEnv.get(zone) || []) { m.envMap = pm.texture; m.userData.own.uCube.value = rt.texture; }
     if (zone === 'out') for (const [z, list] of this.byEnv) if (!this.envs.has(z)) for (const m of list) { m.envMap = pm.texture; }
@@ -152,6 +155,8 @@ export class Engine {
     const m = this.air, k = pose.mode === 'plan' ? 'plan' : pose.mode === 'visit' && zone && zoneById[zone].floor !== null ? 'in' : 'out', e = this.G.uExposure; this.G.uOutK.value = k === 'plan' ? m.planOut : 1;
     const goal = m[k] * (k === 'in' ? this.gain(zone) : 1); if (Math.abs(e.value / goal - 1) < 0.004) { e.value = goal; return false; } e.value = snap ? goal : e.value * (goal / e.value) ** (1 - Math.exp(-dt * 2.6)); return true;
   }
+  /** Скрыть слои зон, которых из зоны посетителя не видно ни через один проём (bake/pvs.json). */
+  cull(zone) { const key = this.pvs && zone && this.pvs[zone] ? zone : null; if (key === this.culled) return; this.culled = key; const set = key ? new Set(this.pvs[key]) : null; for (const m of this.scene.children) if (m.isMesh && m.userData.layer) m.visible = !set || set.has(m.userData.zone + '|' + m.userData.layer); }
   setView(pose) {
     const S = this.sections, plan = pose.mode === 'plan', cut = plan ? SECTIONS[pose.floor] : null, floor = plan ? pose.floor : -1; this.camera = pose.mode === 'plan' ? this.top : this.cam; S.visible = plan; if (plan) S.children.forEach(g => { g.visible = g.userData.floor === floor; }); this.sky.visible = !plan; this.flames.visible = !plan || !!cut; const N = this.G.uCutN.value; if (cut) { N.set(cut.axis === 'x' ? -cut.look : 0, 0, cut.axis === 'z' ? -cut.look : 0); this.G.uCut.value = -cut.look * cut.at; } else { N.set(0, 1, 0); this.G.uCut.value = plan ? FLOORS[floor].y + 1.3 : 1e9; }
     if (plan) { const a = this.w / this.h, h = Math.max(pose.size, pose.size * (cut ? 2.15 : 1.22) / a) / 2, t = this.top; t.left = -h * a; t.right = h * a; t.top = h; t.bottom = -h; if (cut) { const c = cut.center, y = c[1] - pose.z; if (cut.axis === 'x') { t.position.set(cut.at - cut.look * 20, y, c[0] - pose.x); t.rotation.set(0, Math.PI / 2, 0); } else { t.position.set(c[0] - pose.x, y, cut.at - cut.look * 20); t.rotation.set(0, Math.PI, 0); } } else { t.position.set(pose.x, 30, pose.z); t.rotation.set(-Math.PI / 2, 0, 0); } t.updateProjectionMatrix(); }

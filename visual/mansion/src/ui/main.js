@@ -113,7 +113,7 @@ function frame(t) {
 function draw(t, dt) {
   rig.update(t); const pose = rig.pose(); if (pose.mode === 'visit' && !S.target) { /* зона известна */ } const inZone = pose.mode === 'visit' ? zoneAt(pose.pos[0], pose.pos[1], pose.pos[2]) : null;
   if (engine.stale && t >= settleAt) { engine.settle(inZone); rig.dirty = true; } if (inZone && engine.ready(inZone)) rig.dirty = true; const live = engine.live(pose, inZone) && !reduced; if (!rig.dirty && !live) return false; rig.dirty = false; const snap = reduced || (rig.busy && rig.move.kind === 'cut') || dt === 0; if (engine.adapt(pose, inZone, dt, snap)) rig.dirty = true;
-  engine.setView(pose); const a = now(); engine.render(reduced ? 1.3 : t / 1000, dt); $('veil').style.opacity = rig.fade; placeMarks(); count++;
+  engine.cull(pose.mode === 'visit' && !engine.renderer.shadowMap.needsUpdate ? inZone : null); engine.setView(pose); const a = now(); engine.render(reduced ? 1.3 : t / 1000, dt); $('veil').style.opacity = rig.fade; placeMarks(); count++;
   const you = pose.mode === 'visit'; for (const s of document.querySelectorAll('.plan')) if (s.offsetParent !== null) placeYou(s, pose.pos || [0, 0, 0], pose.yaw || 0, you && +s.dataset.floor === (pose.pos[1] > 3.4 ? 1 : 0));
   if (dt > 0 && dt < 0.099) { times.push(dt * 1000); if (times.length > 600) times.shift(); } if (live && !params.has('fix')) { frames++; if (dt > 0.036) slow++; if (frames >= 45) { if (slow > 30 && engine.dpr > 0.6) { engine.dpr = Math.max(0.6, engine.dpr * 0.8); resize(); } frames = slow = 0; } } void a; return true;
 }
@@ -134,7 +134,7 @@ async function start() {
   $('stage').addEventListener('webglcontextlost', e => { e.preventDefault(); engine.lost = true; document.body.dataset.state = 'loading'; $('load-text').textContent = 'Видеокарта прервала работу, восстанавливаем'; }); $('stage').addEventListener('webglcontextrestored', () => location.reload());
   try {
     let light = null; try { light = await readLight(); } catch (e) { console.warn('Запечённый свет не прочитан', e); }
-    await engine.load(light, bar, pause); resize(); addEventListener('resize', resize); bindInput();
+    await engine.load(light, bar, pause); engine.pvs = D.pvs; resize(); addEventListener('resize', resize); bindInput();
     palace = mountPalace({ box: $('palace').querySelector('.body'), loci: LOCI, viewById, goTo, engine, rig, store, refresh, view: () => S });
     const h = location.hash.slice(1); if (viewById[h]) { const v = viewById[h], e = eyeOf(v, floorOf); rig.mode = 'visit'; rig.pos = e; rig.fov = 60; Object.assign(rig, { yaw: 0 }); const d = v.look.map((x, i) => x - e[i]); rig.yaw = Math.atan2(-d[0], -d[2]); rig.pitch = Math.atan2(d[1], Math.hypot(d[0], d[2])); S.mode = 'visit'; S.view = h; S.zone = v.zone; }
     refresh(); engine.snapDoors(); { const l = params.get('light'); if (l) setHour(l in HOURS ? HOURS[l] : +l || HOURS.day, true); else setHour(HOURS.day, true); } draw(now(), 0);
