@@ -765,17 +765,17 @@
                             <button class="preset-btn" data-preset="fingerprint" onclick="loadPreset('fingerprint')">
                                 <span>Отпечатки</span>
                             </button>
-                            <button class="preset-btn" data-preset="waves" onclick="loadPreset('waves')">
-                                <span>Волны</span>
-                            </button>
                             <button class="preset-btn" data-preset="spots" onclick="loadPreset('spots')">
                                 <span>Пятна</span>
+                            </button>
+                            <button class="preset-btn" data-preset="pores" onclick="loadPreset('pores')">
+                                <span>Поры</span>
                             </button>
                             <button class="preset-btn" data-preset="maze" onclick="loadPreset('maze')">
                                 <span>Лабиринт</span>
                             </button>
                         </div>
-                        <div class="preset-heading"><strong>Живые</strong> — движутся и после 100 000 шагов (проверено на торе 256×256). Включают скорость 10x</div>
+                        <div class="preset-heading"><strong>Живые</strong> — движутся и после 100 000 шагов (проверено на торе 256×256)</div>
                         <div class="preset-grid">
                             <button class="preset-btn" data-preset="vortices" onclick="loadPreset('vortices')">
                                 <span>Водовороты</span>
@@ -862,9 +862,9 @@
                         <div class="control-group">
                             <label>
                                 Скорость
-                                <span class="value-display" id="speedValue">2x</span>
+                                <span class="value-display" id="speedValue">10x</span>
                             </label>
-                            <input type="range" id="speed" min="1" max="10" step="1" value="2">
+                            <input type="range" id="speed" min="1" max="10" step="1" value="10">
                         </div>
 
                         <button onclick="resetSimulationTab()" style="margin-top: 1rem; width: 100%;">
@@ -1072,7 +1072,7 @@
         let dA = 1.0;
         let dB = 0.5;
         let dt = 0.6; // Уменьшен для стабильности
-        let speed = 2; // Увеличена скорость по умолчанию
+        let speed = 10; // Шагов за кадр; по умолчанию максимум
         let brushSize = 10;
         
         // Параметры визуализации
@@ -3035,8 +3035,7 @@
             killRate = 0.062;
             dA = 1.0;
             dB = 0.5;
-            speed = 2;
-            speedBeforeLive = null;
+            speed = 10;
             boundaryType = 'toroidal';
             
             // Обновляем UI
@@ -3408,8 +3407,8 @@
             bacteria: { title: 'Бактерии', f: 0.035, k: 0.064, dA: 1.0, dB: 0.5 },
             coral: { title: 'Кораллы', f: 0.055, k: 0.062, dA: 1.0, dB: 0.5 },
             fingerprint: { title: 'Отпечатки', f: 0.037, k: 0.060, dA: 1.0, dB: 0.5 },
-            waves: { title: 'Волны', f: 0.028, k: 0.062, dA: 1.0, dB: 0.5 },
-            spots: { title: 'Пятна', f: 0.039, k: 0.058, dA: 1.0, dB: 0.5 },
+            spots: { title: 'Пятна', f: 0.028, k: 0.062, dA: 1.0, dB: 0.5 },
+            pores: { title: 'Поры', f: 0.039, k: 0.058, dA: 1.0, dB: 0.5 },
             maze: { title: 'Лабиринт', f: 0.029, k: 0.057, dA: 1.0, dB: 0.5 },
             // Живые режимы: 12 из 12 случайных стартов движутся после 100 000 шагов
             vortices: { title: 'Водовороты', f: 0.017, k: 0.048, dA: 1.0, dB: 0.5, live: true },
@@ -3419,9 +3418,6 @@
             flashes: { title: 'Вспышки', f: 0.026, k: 0.052, dA: 1.0, dB: 0.5, live: true },
             pulse: { title: 'Пульс', f: 0.020, k: 0.048, dA: 1.0, dB: 0.5, live: true }
         };
-        
-        // Скорость до включения живого пресета (он ставит 10x); null — менять нечего
-        let speedBeforeLive = null;
         
         // Снимает подсветку пресета, если параметры от него отошли
         function checkActivePreset() {
@@ -3442,18 +3438,10 @@
             killRate = preset.k;
             dA = preset.dA;
             dB = preset.dB;
-            if (preset.live) {
-                if (speedBeforeLive === null) speedBeforeLive = speed;
-                speed = 10;
-            } else if (speedBeforeLive !== null) {
-                speed = speedBeforeLive;
-                speedBeforeLive = null;
-            }
             document.getElementById('feedRate').value = feedRate;
             document.getElementById('killRate').value = killRate;
             document.getElementById('dA').value = dA;
             document.getElementById('dB').value = dB;
-            document.getElementById('speed').value = speed;
             updateValueDisplays();
             updateParamMap();
             
@@ -3579,7 +3567,6 @@
 
         document.getElementById('speed').addEventListener('input', (e) => {
             speed = parseInt(e.target.value);
-            speedBeforeLive = null; // скорость выбрана вручную
             updateValueDisplays();
         });
 
