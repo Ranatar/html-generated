@@ -11,7 +11,7 @@ import { paint } from './textures.js';
 import { patch, SKY_VERT, SKY_FRAG, FIRE_VERT, FIRE_FRAG, JET_VERT, JET_FRAG } from './shaders.js';
 const V3 = a => new THREE.Vector3(...a), C3 = a => new THREE.Color(...a);
 const OUT = new Set(['court', 'portico', 'terrace', 'garden', 'side', 'facade', 'roof']);
-const ENV_AT = { out: [3, 2.2, 19], foyer: [2.75, 1.6, 3.4], landing: [0.6, 5.3, -4.9], living: [-6.7, 1.6, 5.3] };
+const ENV_AT = { out: [3, 2.2, 19], foyer: [2.75, 1.6, 3.4], landing: [0.6, 5.3, -4.9], living: [-6.0, 1.6, 4.6] };
 export const QUALITY = {
   high: { shadow: 4096, dpr: 2, env: 256, tex: 1, bump: true, aniso: 8 },
   eco: { shadow: 2048, dpr: 1, env: 128, tex: 0.5, bump: false, aniso: 2 },

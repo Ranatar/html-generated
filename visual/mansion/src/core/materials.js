@@ -1,8 +1,12 @@
 // Каталог материалов. albedo — средний цвет в линейном пространстве (для запекания), tex — имя процедурной текстуры,
 // size — размер повтора в метрах, rough / metal — параметры, bump — сила рельефа.
+import dining from './materials/dining-kitchen.js';
+import bedroom from './materials/bedroom-bath.js';
+import garden from './materials/garden.js';
 const hex = h => [16, 8, 0].map(s => { const c = ((h >> s) & 255) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 const M = (color, rough, o = {}) => ({ color, albedo: hex(color), rough, metal: 0, ...o });
 export const MATERIALS = {
+  ...dining(M), ...bedroom(M), ...garden(M),
   // оболочка
   stucco: M(0xe9dcc3, 0.92, { tex: 'stucco', size: 2.4, bump: 0.5 }),
   limestone: M(0xe2d8c4, 0.78, { tex: 'limestone', size: 1.6, bump: 0.5 }),
@@ -25,6 +29,8 @@ export const MATERIALS = {
   // дерево и металл
   wood: M(0x6e4326, 0.42, { tex: 'wood', size: 0.9, bump: 0.12, env: 0.6 }),
   woodDark: M(0x3d2416, 0.4, { tex: 'wood', size: 0.9, bump: 0.12, env: 0.7 }),
+  ebony: M(0x14110f, 0.12, { env: 1 }),
+  globe: M(0x9a8a62, 0.35, { tex: 'globe', size: 1, env: 0.5 }),
   gold: M(0xcfa04a, 0.28, { metal: 1, env: 1 }),
   iron: M(0x2b2a29, 0.55, { metal: 0.7, env: 0.7 }),
   mirror: M(0xdadcdc, 0.02, { metal: 1, env: 1 }),

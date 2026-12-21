@@ -1,6 +1,9 @@
 // Процедурные текстуры: ни одного стороннего файла. Каждая функция рисует цвет (sRGB, 0…1) и высоту h в точке (u, v) ∈ [0, 1)².
 // Шум периодический — плитка бесшовная.
 import { seeded } from '../build/mesher.js';
+import dining, { SIZE as S1 } from './textures/dining-kitchen.js';
+import bedroom, { SIZE as S2 } from './textures/bedroom-bath.js';
+import garden, { SIZE as S3 } from './textures/garden.js';
 const PERM = (() => { const r = seeded(20261221), p = Array.from({ length: 256 }, (_, i) => i); for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } return Uint8Array.from([...p, ...p]); })();
 const hash = (i, j) => PERM[PERM[i & 255] + (j & 255)] / 255;
 const smooth = t => t * t * (3 - 2 * t), mix = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
@@ -42,12 +45,15 @@ const T = {
     return [...shade(c, 0.82 + 0.28 * n), n]; },
   spine: (u, v, c) => { const b = (v * 0.3 * 100) % 6, l = b > 4.6 && b < 5.2; return [...(l ? [0.76, 0.6, 0.33] : shade(c, 0.85 + 0.25 * noise(u, v, 30, 30, 5))), 0.5]; },
   cobalt: (u, v, c) => { const a = Math.sin(u * 2 * Math.PI * 6) * Math.sin(v * 2 * Math.PI * 5), l = Math.abs(a) < 0.09; return [...(l ? [0.85, 0.78, 0.6] : shade(c, 0.95 + 0.15 * a)), 0.5]; },
+  globe: (u, v) => { // старинный глобус: условные материки, градусная сетка
+    const n = fbm(u, v, 4, 5, 11, 3), pole = Math.abs(v - 0.5) * 2, land = n - 0.06 * pole > 0.52, g = Math.min(Math.abs((u * 24) % 1 - 0.5), Math.abs((v * 12) % 1 - 0.5)) > 0.485, coast = Math.abs(n - 0.06 * pole - 0.52) < 0.007; let c = land ? blend([0.74, 0.6, 0.36], [0.55, 0.52, 0.3], clamp((n - 0.52) * 7)) : [0.42, 0.53, 0.5]; if (pole > 0.86) c = [0.86, 0.82, 0.7]; if (coast) c = [0.3, 0.22, 0.14]; else if (g) c = shade(c, 0.82); return [...shade(c, 0.93 + 0.12 * noise(u, v, 60, 60, 2)), 0.5]; },
   grass: (u, v, c) => { const n = fbm(u, v, 24, 4, 1), f = noise(u, v, 170, 170, 3), g = noise(u, v, 90, 90, 5), l = fbm(u, v, 3, 3, 6); return [...blend(shade(c, 0.52 + 0.34 * n + 0.5 * f * g + 0.22 * l), [0.62, 0.57, 0.33], 0.32 * g), 0.3 * n + 0.7 * f]; },
   gravel: (u, v, c) => { const N = 46; let d1 = 9, id = 0; const x = u * N, y = v * N, i = Math.floor(x), j = Math.floor(y); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const p = ((i + a) % N + N) % N, q = ((j + b) % N + N) % N, dx = i + a + 0.2 + 0.6 * hash(p, q) - x, dy = j + b + 0.2 + 0.6 * hash(p + 71, q + 13) - y, d = dx * dx + dy * dy; if (d < d1) { d1 = d; id = hash(p + 9, q + 40); } } const h = 1 - Math.sqrt(d1); return [...shade(blend(c, [0.62, 0.56, 0.48], id * 0.6), 0.6 + 0.5 * h), h]; },
   paving: (u, v, c) => { const [m, id] = courses(u, v, 3, 4, 0.007), n = fbm(u, v, 9, 5, 4); return [...shade(c, (0.84 + 0.16 * id + 0.22 * (n - 0.5)) * mix(0.55, 1, m)), m * (0.85 + 0.15 * n)]; },
   bark: (u, v, c) => { const n = fbm(u, v, 14, 4, 2, 4); return [...shade(c, 0.5 + 0.95 * n), n]; },
   hedge: (u, v, c) => { const a = noise(u, v, 26, 26, 1), b = noise(u, v, 57, 57, 2), h = Math.max(a, b * 0.95); return [...shade(blend(c, [0.5, 0.58, 0.25], 0.4 * b), 0.35 + 0.9 * h), h]; },
 };
+const H = { noise, fbm, courses, marble, shade, blend, smooth, clamp, mix, hash }; Object.assign(T, dining(H), bedroom(H), garden(H));
 /** Масляный пейзаж: слоистые холмы, кипарисы, солнце. */
 function landscape(ctx, W, H, dusk) {
   const r = seeded(dusk ? 91 : 17), sky = ctx.createLinearGradient(0, 0, 0, H * 0.62); (dusk ? ['#33415f', '#8c6a72', '#e2a35e'] : ['#7fa3bd', '#c4d0c8', '#efdcae']).forEach((c, i) => sky.addColorStop(i / 2, c)); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
@@ -61,7 +67,7 @@ function leafCard(ctx, S) {
   ctx.clearRect(0, 0, S, S); const r = seeded(5);
   for (let i = 0; i < 46; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * S * 0.38, x = S / 2 + Math.cos(a) * d, y = S / 2 + Math.sin(a) * d, k = 0.7 + r() * 0.5, t = 150 + r() * 80; ctx.save(); ctx.translate(x, y); ctx.rotate(r() * 6.283); ctx.fillStyle = `rgb(${t * k | 0},${(t + 12) * k | 0},${t * 0.82 * k | 0})`; ctx.beginPath(); ctx.ellipse(0, 0, S * 0.085, S * 0.036, 0, 0, 7); ctx.fill(); ctx.restore(); }
 }
-const SIZE = { parquet: 1024, checker: 1024, rug: 1024, rooftile: 512, runner: 512, damask: 512, gravel: 512, grass: 512, ashlar: 512, paving: 512, brick: 512, marble: 512, marbleDark: 512, hedge: 256, weave: 256, spine: 128, cobalt: 256, bark: 256 };
+const SIZE = { ...S1, ...S2, ...S3, parquet: 1024, checker: 1024, rug: 1024, rooftile: 512, runner: 512, damask: 512, gravel: 512, grass: 512, ashlar: 512, paving: 512, brick: 512, marble: 512, marbleDark: 512, hedge: 256, weave: 256, spine: 128, cobalt: 256, globe: 512, bark: 256 };
 /** Возвращает { color, height, S, W } — массивы RGBA; для рисованных — canvas. */
 export function paint(name, color, scale = 1) {
   if (name === 'painting' || name === 'paintingB') { const c = document.createElement('canvas'); c.width = 768; c.height = 540; landscape(c.getContext('2d'), 768, 540, name === 'paintingB'); return { canvas: c }; }

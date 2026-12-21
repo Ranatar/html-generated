@@ -1,7 +1,7 @@
 // Парадный двор, портик и временная основа сада. Сад, террасу и боковую дорожку заполняет фаза Б.
 import { seeded } from '../build/mesher.js';
 import { crown } from './living.js';
-import { DIM, FOUNTAIN, SITE, PLATFORMS, STEPS } from '../core/house.js';
+import { DIM, FOUNTAIN, SITE, PLATFORMS, STEPS, PITS } from '../core/house.js';
 const G = DIM.ground, F = FOUNTAIN;
 const TREES = [[-17, 18, 3.4, 11], [17.5, 17.5, 3.1, 12], [-19, 31, 3.6, 13], [19, 32, 3.8, 14], [-18, -24, 3.4, 15], [17, -30, 3.2, 16]];
 const CYPRESS = []; for (const s of [-1, 1]) for (const z of [35.5, 38.5, 41.5]) CYPRESS.push([s * 4.6, z, 6.2 + (z % 2)]); for (const s of [-1, 1]) for (const z of [11.2, -12]) CYPRESS.push([s * 14.6, z, 8.4]);
@@ -70,8 +70,8 @@ function bumpyHedge(M, w, h, d, x, z) { M.mat('hedge').rbox(w, h, d, 0.06, x, 0,
 export function buildSite(M) {
   M.in('court', 'ground', () => {
     const P = PLATFORMS, hx = DIM.halfX, hz = DIM.halfZ;
-    const inside = (x, z) => (Math.abs(x) < hx && Math.abs(z) < hz) || P.some(p => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1);
-    const xs = M.cuts(-34, 34, [-hx, hx, ...P.flatMap(p => [p.x0, p.x1])], 0.8), zs = M.cuts(-44, 50, [-hz, hz, ...P.flatMap(p => [p.z0, p.z1])], 0.8);
+    const inside = (x, z) => (Math.abs(x) < hx && Math.abs(z) < hz) || PITS.some(p => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) || P.some(p => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1);
+    const xs = M.cuts(-34, 34, [-hx, hx, ...[...P, ...PITS].flatMap(p => [p.x0, p.x1])], 0.8), zs = M.cuts(-44, 50, [-hz, hz, ...[...P, ...PITS].flatMap(p => [p.z0, p.z1])], 0.8);
     M.mat('grass').grid([0, G, 0], [1, 0, 0], [0, 0, -1], xs, zs.map(q => -q).reverse(), (u, v) => inside(u, -v));
     const far = 260; for (const [a, b, c, d] of [[-far, -far, far, -44], [-far, 50, far, far], [-far, -44, -34, 50], [34, -44, far, 50]]) M.grid([a, G, d], [1, 0, 0], [0, 0, -1], M.cuts(0, c - a, [], 26), M.cuts(0, d - b, [], 26));
     // дорожки: подход к ступеням, кольцо, аллея к воротам, обход дома с востока, подход к саду

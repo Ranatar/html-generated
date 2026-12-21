@@ -113,6 +113,7 @@
   var COLUMNS = { z: 11.75, xs: [-3.7, -1.35, 1.35, 3.7], r: 0.34, height: 6.55 };
   var FOUNTAIN = { x: 0, z: 27, r: 2.7, ring: 6.4 };
   var SITE = { x0: -27, x1: 27, z0: -40, z1: 45, gate: 2.4 };
+  var PITS = [];
   var CHIMNEY = { x: -11.55, z: 4.5, w: 1.5, d: 0.95, top: 10.1 };
   var WALLS = [];
   var wall = (id, floor, axis, at, from, to, t, outer = false) => WALLS.push({ id, floor, axis, at, from, to, t, outer });
@@ -508,6 +509,7 @@
         return out;
       }
     }
+    if (PITS.some((p) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1)) return out;
     if (x > SITE.x0 && x < SITE.x1 && z > SITE.z0 && z < SITE.z1) out.push(G);
     return out;
   }
@@ -563,7 +565,7 @@
     path(from, to, limit = 9e4) {
       const q = (v) => Math.round(v / STEP), key = (i, j, y) => i + "," + j + "," + Math.round(y / 0.9);
       const start2 = { i: q(from[0]), j: q(from[2]), y: from[1], g: 0, p: null }, heap = [], seen = /* @__PURE__ */ new Map();
-      const H = (i, j, y) => Math.hypot(i * STEP - to[0], j * STEP - to[2]) + Math.abs(y - to[1]) * 1.2;
+      const H2 = (i, j, y) => Math.hypot(i * STEP - to[0], j * STEP - to[2]) + Math.abs(y - to[1]) * 1.2;
       const push = (n2) => {
         heap.push(n2);
         let k = heap.length - 1;
@@ -589,7 +591,7 @@
         }
         return t;
       };
-      start2.f = H(start2.i, start2.j, start2.y);
+      start2.f = H2(start2.i, start2.j, start2.y);
       push(start2);
       seen.set(key(start2.i, start2.j, start2.y), 0);
       let end = null, count2 = 0;
@@ -609,7 +611,7 @@
           const tight = this.blocker(x, h, z, DIM.radius + 0.22) ? 0.5 : 0, g = n2.g + Math.hypot(a, b) * STEP * (1 + tight), k = key(i, j, h);
           if (seen.has(k) && seen.get(k) <= g + 1e-9) continue;
           seen.set(k, g);
-          push({ i, j, y: h, g, f: g + H(i, j, h), p: n2 });
+          push({ i, j, y: h, g, f: g + H2(i, j, h), p: n2 });
         }
       }
       if (!end) return null;
@@ -656,6 +658,15 @@
     return { points: out, length: len2 };
   }
 
+  // src/core/materials/dining-kitchen.js
+  var dining_kitchen_default = (M2) => ({});
+
+  // src/core/materials/bedroom-bath.js
+  var bedroom_bath_default = (M2) => ({});
+
+  // src/core/materials/garden.js
+  var garden_default = (M2) => ({});
+
   // src/core/materials.js
   var hex = (h) => [16, 8, 0].map((s2) => {
     const c = (h >> s2 & 255) / 255;
@@ -663,6 +674,9 @@
   });
   var M = (color, rough, o = {}) => ({ color, albedo: hex(color), rough, metal: 0, ...o });
   var MATERIALS = {
+    ...dining_kitchen_default(M),
+    ...bedroom_bath_default(M),
+    ...garden_default(M),
     // оболочка
     stucco: M(15326403, 0.92, { tex: "stucco", size: 2.4, bump: 0.5 }),
     limestone: M(14866628, 0.78, { tex: "limestone", size: 1.6, bump: 0.5 }),
@@ -685,6 +699,8 @@
     // дерево и металл
     wood: M(7226150, 0.42, { tex: "wood", size: 0.9, bump: 0.12, env: 0.6 }),
     woodDark: M(4006934, 0.4, { tex: "wood", size: 0.9, bump: 0.12, env: 0.7 }),
+    ebony: M(1315087, 0.12, { env: 1 }),
+    globe: M(10127970, 0.35, { tex: "globe", size: 1, env: 0.5 }),
     gold: M(13606986, 0.28, { metal: 1, env: 1 }),
     iron: M(2828841, 0.55, { metal: 0.7, env: 0.7 }),
     mirror: M(14343388, 0.02, { metal: 1, env: 1 }),
@@ -809,13 +825,13 @@
     });
   }
   function casing(M2, w, h, y0 = 0, full = false, cw = 0.12) {
-    const t = 0.028, H = h + (full ? 0 : 0);
+    const t = 0.028, H2 = h + (full ? 0 : 0);
     for (const s2 of [-1, 1]) {
-      M2.box(cw, H, t, s2 * (w / 2 + cw / 2), y0, t / 2, "lrf");
-      M2.box(0.03, H, t + 0.014, s2 * (w / 2 + cw - 0.015), y0, (t + 0.014) / 2, "lrf");
+      M2.box(cw, H2, t, s2 * (w / 2 + cw / 2), y0, t / 2, "lrf");
+      M2.box(0.03, H2, t + 0.014, s2 * (w / 2 + cw - 0.015), y0, (t + 0.014) / 2, "lrf");
     }
-    M2.box(w + 2 * cw, cw, t, 0, y0 + H, t / 2, "lrtf");
-    M2.box(w + 2 * cw + 0.06, 0.035, t + 0.03, 0, y0 + H + cw, (t + 0.03) / 2);
+    M2.box(w + 2 * cw, cw, t, 0, y0 + H2, t / 2, "lrtf");
+    M2.box(w + 2 * cw + 0.06, 0.035, t + 0.03, 0, y0 + H2 + cw, (t + 0.03) / 2);
   }
   function chandelier(M2, r, arms, drop) {
     M2.mat("gold").cyl(0.075, 0.05, 0.035, 14, 0, -0.035, 0);
@@ -844,7 +860,7 @@
   function framed(M2, w, h, mat, frame2 = "gold", fw = 0.09) {
     const b = [[0, 0], [0, 0.035], [fw * 0.3, 0.06], [fw * 0.65, 0.04], [fw * 0.8, 0.045], [fw, 0.018], [fw, 0]];
     M2.mat(frame2);
-    const W3 = w / 2 + fw, H = h / 2 + fw, ring2 = [[-W3, -H], [W3, -H], [W3, H], [-W3, H]], sx = [1, -1, -1, 1], sy = [1, 1, -1, -1];
+    const W3 = w / 2 + fw, H2 = h / 2 + fw, ring2 = [[-W3, -H2], [W3, -H2], [W3, H2], [-W3, H2]], sx = [1, -1, -1, 1], sy = [1, 1, -1, -1];
     for (let e = 0; e < 4; e++) for (let k2 = 0; k2 + 1 < b.length; k2++) {
       const f = (e + 1) % 4, q = (i, o, z) => [ring2[i][0] + sx[i] * o, ring2[i][1] + sy[i] * o, z];
       M2.quad(q(e, b[k2][0], b[k2][1]), q(f, b[k2][0], b[k2][1]), q(f, b[k2 + 1][0], b[k2 + 1][1]), q(e, b[k2 + 1][0], b[k2 + 1][1]), 0.5);
@@ -1321,7 +1337,7 @@
   }
   var living_default = {
     zone: "living",
-    text: "Комната собрана вокруг камина. Солнце входит с запада после полудня, вечером главный свет — огонь и люстра.",
+    text: "Комната собрана вокруг камина, у южных окон стоит рояль. Солнце входит с запада после полудня, вечером главный свет — огонь и люстра.",
     items: [
       { id: "fireplace", title: "Камин", type: "fireplace", x: -11.75, z: 4.5, ry: T, w: 2.2, d: 0.6, h: 3.3 },
       { id: "hearth", type: "hearth", x: -11.2, z: 4.5, ry: T, w: 1.9, d: 0.5, h: 0.03, solid: false },
@@ -1334,6 +1350,12 @@
       { id: "bookcase", title: "Книжный шкаф", type: "bookcase", x: -8.6, z: 0.3, w: 2.6, d: 0.38, h: 2.75 },
       { id: "lamp-table", title: "Лампа", type: "lamptable", x: -8.05, z: 6.1, w: 0.5, d: 0.5, h: 1.3 },
       { id: "living-desk", title: "Письменный стол", type: "desk", x: -4.12, z: 2.2, ry: -T, w: 1.3, d: 0.6, h: 0.78 },
+      { id: "desk-chair", title: "Стул у стола", type: "chair", x: -4.78, z: 2.2, ry: T, w: 0.46, d: 0.5, h: 0.94 },
+      { id: "sofa-table", title: "Консоль за диваном", type: "sofatable", x: -7.24, z: 4.5, ry: T, w: 1.7, d: 0.36, h: 0.76 },
+      { id: "piano", title: "Рояль", type: "piano", x: -6.75, z: 7.4, ry: T, w: 1.48, d: 1.7, h: 1 },
+      { id: "piano-bench", title: "Банкетка", type: "pianobench", x: -5.45, z: 7.4, ry: T, w: 0.76, d: 0.36, h: 0.5 },
+      { id: "living-globe", title: "Глобус", type: "globe", x: -6.75, z: 0.62, w: 0.62, d: 0.62, h: 1.05, round: true },
+      { id: "living-art-south", title: "Вечерние холмы", type: "artb", x: -7.9, z: 8.89, y: 1.3, ry: Math.PI, w: 1.2, d: 0.07, h: 0.9 },
       { id: "living-art", title: "Пейзаж", type: "art", x: -3.74, z: 2.2, y: 1.2, ry: -T, w: 1.5, d: 0.07, h: 1.1 },
       { id: "living-olive", title: "Олива в кадке", type: "olive", x: -4.3, z: 8.35, w: 0.7, d: 0.7, h: 2 },
       { id: "living-chandelier", title: "Люстра", type: "chandelier", x: -8.6, z: 4.5, y: 2, w: 1.1, d: 1.1, h: 1.3, solid: false },
@@ -1343,11 +1365,11 @@
     build: {
       // Настоящая топка: полость с кладкой, портал вокруг неё, выступ дымохода до потолка.
       fireplace(M2) {
-        const w = 2.2, d = 0.6, H = 3.3, ow = 1, oh = 0.86, fz = d / 2, bz = fz - 0.48;
+        const w = 2.2, d = 0.6, H2 = 3.3, ow = 1, oh = 0.86, fz = d / 2, bz = fz - 0.48;
         M2.mat("wallLiving");
-        const us = M2.cuts(-w / 2, w / 2, [-ow / 2, ow / 2]), vs = M2.cuts(0, H, [oh]);
+        const us = M2.cuts(-w / 2, w / 2, [-ow / 2, ow / 2]), vs = M2.cuts(0, H2, [oh]);
         M2.grid([0, 0, fz], [1, 0, 0], [0, 1, 0], us, vs, (u, v) => Math.abs(u) < ow / 2 && v < oh);
-        for (const s2 of [-1, 1]) M2.box(1e-4, H, d, s2 * w / 2, 0, 0, s2 > 0 ? "r" : "l");
+        for (const s2 of [-1, 1]) M2.box(1e-4, H2, d, s2 * w / 2, 0, 0, s2 > 0 ? "r" : "l");
         M2.mat("soot");
         const e = 0.36;
         M2.quad([-ow / 2, 0, fz], [-e, 0, bz], [-e, oh + 0.25, bz], [-ow / 2, oh, fz], 0.12);
@@ -1509,6 +1531,148 @@
         });
         M2.mat("gold").lathe([[0, 0], [0.04, 0], [0.04, 0.03], [0.02, 0.045], [0, 0.045]], 14, -0.4, 0.78, -0.05);
       },
+      artb(M2, it) {
+        M2.at(0, it.h / 2, -0.03, 0, () => framed(M2, it.w - 0.18, it.h - 0.18, "paintingB"));
+      },
+      chair(M2) {
+        M2.mat("woodDark");
+        for (const x of [-0.19, 0.19]) {
+          M2.lathe([[0.012, 0], [0.018, 0.05], [0.024, 0.42]], 8, x, 0, 0.2);
+          M2.tube([[x, 0, -0.23], [x, 0.22, -0.2], [x, 0.45, -0.2], [x * 0.98, 0.7, -0.225], [x * 0.92, 0.93, -0.26]], [0.015, 0.02, 0.021, 0.018, 0.015], 8);
+        }
+        M2.box(0.42, 0.05, 0.42, 0, 0.4, 0);
+        M2.mat("velvetRed").rbox(0.42, 0.055, 0.42, 0.025, 0, 0.445, 5e-3, 0.015);
+        M2.mat("woodDark");
+        M2.surface((a, t) => [(a - 0.5) * 0.37, 0.8 + 0.12 * t + 0.02 * Math.sin(Math.PI * a) * t, -0.24 - 0.02 * t - 0.025 * Math.sin(Math.PI * a)], 10, 3);
+        M2.surface((a, t) => [(0.5 - a) * 0.37, 0.8 + 0.12 * t + 0.02 * Math.sin(Math.PI * a) * t, -0.262 - 0.02 * t - 0.025 * Math.sin(Math.PI * a)], 10, 3);
+        for (const x of [-0.09, 0, 0.09]) M2.tube([[x, 0.45, -0.2], [x, 0.63, -0.235], [x, 0.82, -0.265]], 9e-3, 6);
+      },
+      // Узкая консоль закрывает спинку дивана от входа: лампа, книги, чаша.
+      sofatable(M2) {
+        M2.mat("woodDark").rbox(1.7, 0.03, 0.36, 0.01, 0, 0.73, 0);
+        M2.box(1.6, 0.09, 0.28, 0, 0.64, 0);
+        M2.box(1.56, 0.025, 0.26, 0, 0.16, 0);
+        for (const x of [-0.77, 0.77]) for (const z of [-0.12, 0.12]) M2.lathe([[0.013, 0], [0.018, 0.05], [0.02, 0.16], [0.026, 0.64]], 8, x, 0, z);
+        M2.at(0.56, 0.76, 0, 0, () => {
+          M2.mat("porcelain").lathe([[0, 0], [0.055, 0], [0.055, 0.012], [0.035, 0.03], [0.075, 0.12], [0.07, 0.19], [0.025, 0.25], [0.02, 0.27], [0, 0.27]], 18);
+          M2.mat("gold").cyl(7e-3, 7e-3, 0.16, 6, 0, 0.27, 0);
+          M2.mat("shade").lathe([[0.165, 0.36], [0.11, 0.58]], 22);
+          M2.mat("bulb").ball(0.026, 10, 0, 0.44, 0);
+        });
+        M2.at(-0.5, 0.76, 0, 0.15, () => {
+          book(M2, "book2", 0.28, 0.035, 0.2);
+          M2.at(0.01, 0.035, 0, -0.25, () => book(M2, "book3", 0.25, 0.03, 0.18));
+        });
+        M2.mat("cobalt").lathe([[0, 0], [0.05, 0], [0.045, 0.015], [0.11, 0.06], [0.135, 0.1], [0.13, 0.1], [0.1, 0.06], [0, 0.025]], 24, 0.02, 0.76, 0);
+        const r = seeded(77);
+        for (let i = 0; i < 6; i++) M2.mat("book" + (1 + i % 5)).box(0.05, 0.22 + r() * 0.05, 0.18, -0.3 + i * 0.052, 0.185, 0, "lrtkf", 0.5);
+      },
+      // Кабинетный рояль: клавиатура со стороны +z, хвост к −z, крышка поднята в сторону комнаты.
+      piano(M2, it) {
+        const L = it.d, W3 = it.w, zf = L / 2, y0 = 0.62, y1 = 0.92, out = [];
+        const curve = (t) => {
+          const u = t, x = W3 / 2 - 0.62 * (3 * u * u - 2 * u * u * u), z = zf - 0.3 - (L - 0.34) * u + 0.05 * Math.sin(Math.PI * 2 * u);
+          return [x, z];
+        };
+        out.push([-W3 / 2, -zf + 0.22], [-W3 / 2, zf - 0.3], [W3 / 2, zf - 0.3]);
+        for (let i = 1; i <= 16; i++) out.push(curve(i / 16));
+        const e = out[out.length - 1];
+        out.push([(e[0] - W3 / 2) / 2 + 0.02, -zf + 0], [-W3 / 2 + 0.12, -zf + 0.06]);
+        const n2 = out.length, side = (a, b, h0, h1) => M2.quad([a[0], h0, a[1]], [b[0], h0, b[1]], [b[0], h1, b[1]], [a[0], h1, a[1]], 0.3);
+        M2.mat("ebony");
+        for (let i = 0; i < n2; i++) side(out[i], out[(i + 1) % n2], y0, y1);
+        const c = [-0.2, 0.05], fan = (y, up, k = 1) => {
+          for (let i = 0; i < n2; i++) {
+            const a = out[i], b = out[(i + 1) % n2], A = [c[0] + (a[0] - c[0]) * k, y, c[1] + (a[1] - c[1]) * k], B = [c[0] + (b[0] - c[0]) * k, y, c[1] + (b[1] - c[1]) * k], C2 = [c[0], y, c[1]];
+            up ? M2.tri(C2, A, B) : M2.tri(C2, B, A);
+          }
+        };
+        fan(y0, false);
+        M2.mat("gold");
+        fan(y1 - 0.07, true, 0.955);
+        M2.mat("ebony");
+        for (let i = 0; i < n2; i++) {
+          const a = out[i], b = out[(i + 1) % n2], q = (p) => [c[0] + (p[0] - c[0]) * 0.955, c[1] + (p[1] - c[1]) * 0.955], A = q(a), B = q(b);
+          M2.quad([a[0], y1, a[1]], [b[0], y1, b[1]], [B[0], y1, B[1]], [A[0], y1, A[1]], 0.4);
+          M2.quad([B[0], y1 - 0.07, B[1]], [A[0], y1 - 0.07, A[1]], [A[0], y1, A[1]], [B[0], y1, B[1]], 0.4);
+        }
+        M2.mat("iron");
+        for (let i = 0; i < 22; i++) {
+          const x = -0.6 + i * 0.05, s2 = Math.max(-zf + 0.2, -zf + 0.25 + Math.max(0, x + 0.05) * 1.35);
+          M2.tube([[x, y1 - 0.055, zf - 0.42], [x - 0.02, y1 - 0.055, (zf - 0.42 + s2) / 2], [x - 0.05, y1 - 0.055, s2]], 22e-4, 3);
+        }
+        M2.mat("ebony").box(W3, 0.1, 0.3, 0, y0, zf - 0.15);
+        for (const s2 of [-1, 1]) M2.box(0.09, 0.14, 0.3, s2 * (W3 / 2 - 0.045), y0 + 0.1, zf - 0.15);
+        M2.box(W3 - 0.18, 0.13, 0.03, 0, y0 + 0.1, zf - 0.285);
+        M2.box(W3 - 0.18, 0.03, 0.025, 0, y0 + 0.1, zf - 0.013);
+        const kw = (W3 - 0.18) / 52;
+        M2.mat("paper");
+        M2.box(W3 - 0.18, 0.022, 0.14, 0, y0 + 0.1, zf - 0.1, "tf", 0.3);
+        M2.mat("ebony");
+        for (let i = 1; i < 52; i++) {
+          const x = -(W3 - 0.18) / 2 + i * kw;
+          M2.box(16e-4, 8e-4, 0.14, x, y0 + 0.1218, zf - 0.1, "t", 1);
+          if (![2, 6].includes((i + 4) % 7)) M2.box(kw * 0.56, 0.012, 0.088, x, y0 + 0.122, zf - 0.126, "lrtf", 1);
+        }
+        M2.at(0, y1 + 5e-3, zf - 0.42, 0, () => M2.tilt(0, -0.3, () => {
+          M2.box(0.66, 0.23, 0.014);
+          M2.mat("paper").box(0.4, 0.27, 4e-3, 0, 0.012, 0.014);
+          M2.mat("ebony");
+        }));
+        const la = 0.62, hx = -W3 / 2, lid = (p, d) => [hx + (p[0] - hx) * Math.cos(la) - Math.sin(la) * d, y1 + 0.012 + (p[0] - hx) * Math.sin(la) + Math.cos(la) * d, p[1]], back = out.filter((p) => p[1] <= zf - 0.3 + 1e-6).map((p) => [p[0], Math.min(p[1], zf - 0.5)]), m = back.length, lc = [-0.2, -0.05];
+        for (let i = 0; i < m; i++) {
+          const a = back[i], b = back[(i + 1) % m];
+          if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-4) continue;
+          M2.tri(lid(lc, 0.02), lid(a, 0.02), lid(b, 0.02));
+          M2.tri(lid(lc, 0), lid(b, 0), lid(a, 0));
+          M2.quad(lid(a, 0), lid(b, 0), lid(b, 0.02), lid(a, 0.02), 1);
+        }
+        const pr = lid([W3 / 2 - 0.22, 0.12], 0);
+        M2.tube([[W3 / 2 - 0.09, y1 - 0.02, 0.2], [(W3 / 2 - 0.09 + pr[0]) / 2, (y1 + pr[1]) / 2, 0.16], pr], 0.011, 6);
+        for (const [x, z] of [[-W3 / 2 + 0.16, zf - 0.32], [W3 / 2 - 0.16, zf - 0.32], [-W3 / 2 + 0.34, -zf + 0.32]]) {
+          M2.lathe([[0.03, 0.05], [0.036, 0.09], [0.028, 0.14], [0.05, 0.42], [0.062, 0.58], [0.07, y0]], 14, x, 0, z);
+          M2.mat("gold").ball(0.027, 12, x, 0.027, z);
+          M2.mat("ebony");
+        }
+        for (const s2 of [-1, 1]) M2.tube([[s2 * 0.09, 0.12, zf - 0.4], [s2 * 0.08, 0.36, zf - 0.4], [s2 * 0.07, y0, zf - 0.4]], 0.012, 6);
+        M2.box(0.28, 0.06, 0.09, 0, 0.09, zf - 0.4);
+        M2.mat("gold");
+        for (const x of [-0.07, 0, 0.07]) M2.rbox(0.022, 0.012, 0.1, 5e-3, x, 0.085, zf - 0.32);
+      },
+      pianobench(M2) {
+        M2.mat("ebony");
+        for (const x of [-0.32, 0.32]) for (const z of [-0.13, 0.13]) M2.lathe([[0.014, 0], [0.024, 0.38]], 8, x, 0, z);
+        M2.box(0.74, 0.06, 0.34, 0, 0.38, 0);
+        M2.mat("velvetBlue").rbox(0.72, 0.075, 0.33, 0.03, 0, 0.42, 0, 0.015);
+      },
+      globe(M2) {
+        M2.mat("woodDark");
+        for (let i = 0; i < 3; i++) M2.at(0, 0, 0, i * 2.094, () => M2.tube([[0, 0.42, 0.03], [0, 0.22, 0.09], [0, 0.03, 0.25]], [0.026, 0.02, 0.016], 8));
+        M2.lathe([[0.02, 0.2], [0.035, 0.32], [0.028, 0.45], [0.04, 0.5]], 12);
+        M2.lathe([[0.268, 0.74], [0.305, 0.74], [0.305, 0.765], [0.268, 0.765], [0.268, 0.74]], 32);
+        for (let i = 0; i < 4; i++) {
+          const a = i * 1.571 + 0.785;
+          M2.tube([[Math.cos(a) * 0.03, 0.47, Math.sin(a) * 0.03], [Math.cos(a) * 0.2, 0.56, Math.sin(a) * 0.2], [Math.cos(a) * 0.285, 0.74, Math.sin(a) * 0.285]], 0.011, 6);
+        }
+        M2.at(0, 0.755, 0, 0.5, () => M2.tilt(2, 0.41, () => {
+          const g = M2.mat("globe").batch(), k = g.uv.length;
+          M2.lathe(Array.from({ length: 25 }, (_, i) => {
+            const a = -Math.PI / 2 + Math.PI * i / 24;
+            return [Math.max(0, Math.cos(a) * 0.245), Math.sin(a) * 0.245];
+          }), 40);
+          const p = g.pos, base = p.length / 3 - (g.uv.length - k) / 2;
+          let q = base;
+          for (let i = 0; i < 24; i++) for (let j = 0; j <= 40; j++) for (const d of [0, 1]) {
+            g.uv[q * 2] = j / 40;
+            g.uv[q * 2 + 1] = (i + d) / 24;
+            q++;
+          }
+          M2.mat("gold").tube(Array.from({ length: 32 }, (_, i) => {
+            const a = i / 32 * 2 * Math.PI;
+            return [Math.cos(a) * 0.258, Math.sin(a) * 0.258, 0];
+          }), 6e-3, 6, true);
+        }));
+      },
       olive(M2) {
         M2.mat("limestone").lathe([[0, 0], [0.18, 0], [0.2, 0.04], [0.24, 0.36], [0.28, 0.4], [0.28, 0.45], [0.24, 0.45], [0.23, 0.4], [0, 0.4]], 20);
         M2.mat("bark").tube([[0, 0.38, 0], [0.03, 0.75, 0.01], [-0.02, 1.1, 0], [0.02, 1.35, 0.02]], [0.03, 0.026, 0.02, 0.012], 7);
@@ -1533,10 +1697,11 @@
     lamps: [
       { id: "living-chandelier", pos: [-8.6, 2.75, 4.5], color: [1, 0.76, 0.48], power: 6.5, r: 0.42 },
       { id: "living-lamp", pos: [-8.05, 1.12, 6.1], color: [1, 0.7, 0.4], power: 1.3, r: 0.07 },
+      { id: "living-sofa-lamp", pos: [-7.24, 1.2, 3.94], color: [1, 0.7, 0.4], power: 1.1, r: 0.06 },
       { id: "living-fire", pos: [-11.55, 0.32, 4.5], color: [1, 0.42, 0.13], power: 4.2, r: 0.14, fire: true }
     ],
     views: [
-      { id: "living", title: "Гостиная", at: [-4.6, 5.9], look: [-11.6, 1.25, 4.3], sees: "fireplace" },
+      { id: "living", title: "Гостиная", at: [-4.5, 5.7], look: [-10.6, 1.15, 4.95], sees: "fireplace" },
       { id: "living-hearth", title: "У камина", at: [-8.95, 6.6], look: [-11.7, 0.95, 4.35], sees: "fireplace" },
       { id: "living-window", title: "От камина к двери", at: [-10.9, 6.1], look: [-6.2, 1.2, 2.3], sees: "bookcase" }
     ],
@@ -1545,7 +1710,8 @@
       { id: "living-2", title: "Спинка дивана", at: [-7.7, 1.25, 4.3], view: "living" },
       { id: "living-3", title: "Каминная полка", at: [-11.25, 1.72, 4.5], view: "living" },
       { id: "living-4", title: "Лампа у окна", at: [-8.05, 1.72, 6.1], view: "living" },
-      { id: "living-5", title: "Письменный стол", at: [-4.2, 1.25, 2.2], view: "living-window" }
+      { id: "living-5", title: "Письменный стол", at: [-4.2, 1.25, 2.2], view: "living-window" },
+      { id: "living-6", title: "Рояль", at: [-6.6, 1.95, 7.2], view: "living-window" }
     ]
   };
   function panelAt(M2, x, z) {
@@ -1686,8 +1852,8 @@
   function buildSite(M2) {
     M2.in("court", "ground", () => {
       const P2 = PLATFORMS, hx = DIM.halfX, hz = DIM.halfZ;
-      const inside = (x, z) => Math.abs(x) < hx && Math.abs(z) < hz || P2.some((p) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1);
-      const xs = M2.cuts(-34, 34, [-hx, hx, ...P2.flatMap((p) => [p.x0, p.x1])], 0.8), zs = M2.cuts(-44, 50, [-hz, hz, ...P2.flatMap((p) => [p.z0, p.z1])], 0.8);
+      const inside = (x, z) => Math.abs(x) < hx && Math.abs(z) < hz || PITS.some((p) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) || P2.some((p) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1);
+      const xs = M2.cuts(-34, 34, [-hx, hx, ...[...P2, ...PITS].flatMap((p) => [p.x0, p.x1])], 0.8), zs = M2.cuts(-44, 50, [-hz, hz, ...[...P2, ...PITS].flatMap((p) => [p.z0, p.z1])], 0.8);
       M2.mat("grass").grid([0, G2, 0], [1, 0, 0], [0, 0, -1], xs, zs.map((q) => -q).reverse(), (u, v) => inside(u, -v));
       const far = 260;
       for (const [a, b, c, d] of [[-far, -far, far, -44], [-far, 50, far, far], [-far, -44, -34, 50], [34, -44, far, 50]]) M2.grid([a, G2, d], [1, 0, 0], [0, 0, -1], M2.cuts(0, c - a, [], 26), M2.cuts(0, d - b, [], 26));
@@ -1721,26 +1887,45 @@
     });
   }
 
-  // src/rooms/index.js
-  var shellOnly = [
-    { zone: "dining", text: "Обстановка появится в следующей фазе.", views: [{ id: "dining", title: "Столовая", at: [5, 6.4], look: [11, 1.3, 2.6], sees: null }] },
-    { zone: "kitchen", text: "Обстановка появится в следующей фазе.", views: [{ id: "kitchen", title: "Кухня", at: [5.4, -1.4], look: [11, 1.3, -7], sees: null }] },
-    { zone: "gallery", text: "Отсюда выход на террасу и служебные двери.", views: [{ id: "gallery", title: "Садовая галерея", at: [1.4, -5.4], look: [-0.4, 1.5, -9.2], sees: "door-terrace" }] },
-    { zone: "library", text: "Комната для расширения тура.", views: [{ id: "library", title: "Библиотека", at: [-5.2, -1.4], look: [-11, 1.3, -6.5], sees: null }] },
-    { zone: "bedroom", text: "Обстановка появится в следующей фазе.", views: [{ id: "bedroom", title: "Спальня", at: [-4.8, 3.2], look: [-11, 4.9, 6.5], sees: null }] },
-    { zone: "bath", text: "Обстановка появится в следующей фазе.", views: [{ id: "bath", title: "Ванная", at: [4.8, -5.2], look: [11, 4.9, -3.4], sees: null }] },
-    { zone: "dressing", text: "Комната для расширения тура.", views: [{ id: "dressing", title: "Гардеробная", at: [-4.8, -5.2], look: [-11, 4.9, -3.4], sees: null }] },
-    { zone: "study", text: "Комната для расширения тура.", views: [{ id: "study", title: "Кабинет", at: [4.8, 3.2], look: [11, 4.9, 6.5], sees: null }] },
-    { zone: "terrace", text: "Каменная терраса со ступенями к саду.", views: [{ id: "terrace", title: "Терраса", at: [0, -10.4], look: [0, 0.6, -24], sees: "steps-garden" }] },
-    { zone: "garden", text: "Беседка и бассейн появятся в следующей фазе.", views: [{ id: "garden", title: "Сад", at: [3.6, -23], look: [0, 2.6, -9.4], sees: "door-terrace" }] },
-    { zone: "side", text: "Дорожка вдоль восточной стены связывает двор и сад.", views: [{ id: "side", title: "Боковая дорожка", at: [16.6, 9.6], look: [15, 1.2, -6], sees: null }] }
-  ].map((r) => {
+  // src/rooms/empty.js
+  function emptyRoom(r) {
     const z = zoneById[r.zone], f = z.floor === null ? null : FLOORS[z.floor], x = (z.rect[0] + z.rect[2]) / 2, c = (z.rect[1] + z.rect[3]) / 2;
     return { loci: [], build: { lantern(M2) {
       M2.at(0, 1.2, 0, 0, () => chandelier(M2, 0.42, 6, 0.55));
     } }, items: f ? [{ id: r.zone + "-lantern", type: "lantern", x, z: c, y: 2.1, w: 0.9, d: 0.9, h: 1.2, solid: false }] : [], lamps: f ? [{ id: r.zone + "-lantern", pos: [x, f.y + 2.8, c], color: [1, 0.76, 0.48], power: r.zone === "gallery" ? 2.6 : 5.5, r: 0.36 }] : [], ...r };
-  });
-  var ROOMS = [court, portico, foyer_default, living_default, landing_default, ...shellOnly];
+  }
+
+  // src/rooms/dining.js
+  var dining_default = emptyRoom({ zone: "dining", text: "Обстановка появится в следующей фазе.", views: [{ id: "dining", title: "Столовая", at: [5, 6.4], look: [11, 1.3, 2.6], sees: null }] });
+
+  // src/rooms/kitchen.js
+  var kitchen_default = emptyRoom({ zone: "kitchen", text: "Обстановка появится в следующей фазе.", views: [{ id: "kitchen", title: "Кухня", at: [5.4, -1.4], look: [11, 1.3, -7], sees: null }] });
+
+  // src/rooms/bedroom.js
+  var bedroom_default = emptyRoom({ zone: "bedroom", text: "Обстановка появится в следующей фазе.", views: [{ id: "bedroom", title: "Спальня", at: [-4.8, 3.2], look: [-11, 4.9, 6.5], sees: null }] });
+
+  // src/rooms/bath.js
+  var bath_default = emptyRoom({ zone: "bath", text: "Обстановка появится в следующей фазе.", views: [{ id: "bath", title: "Ванная", at: [4.8, -5.2], look: [11, 4.9, -3.4], sees: null }] });
+
+  // src/rooms/gallery.js
+  var gallery_default = emptyRoom({ zone: "gallery", text: "Отсюда выход на террасу и служебные двери.", views: [{ id: "gallery", title: "Садовая галерея", at: [1.4, -5.4], look: [-0.4, 1.5, -9.2], sees: "door-terrace" }] });
+
+  // src/rooms/terrace.js
+  var terrace_default = emptyRoom({ zone: "terrace", text: "Каменная терраса со ступенями к саду.", views: [{ id: "terrace", title: "Терраса", at: [0, -10.4], look: [0, 0.6, -24], sees: "steps-garden" }] });
+
+  // src/rooms/garden.js
+  var garden_default2 = emptyRoom({ zone: "garden", text: "Беседка и бассейн появятся в следующей фазе.", views: [{ id: "garden", title: "Сад", at: [3.6, -23], look: [0, 2.6, -9.4], sees: "door-terrace" }] });
+
+  // src/rooms/side.js
+  var side_default = emptyRoom({ zone: "side", text: "Дорожка вдоль восточной стены связывает двор и сад.", views: [{ id: "side", title: "Боковая дорожка", at: [16.6, 9.6], look: [15, 1.2, -6], sees: null }] });
+
+  // src/rooms/index.js
+  var later = [
+    { zone: "library", text: "Комната для расширения тура.", views: [{ id: "library", title: "Библиотека", at: [-5.2, -1.4], look: [-11, 1.3, -6.5], sees: null }] },
+    { zone: "dressing", text: "Комната для расширения тура.", views: [{ id: "dressing", title: "Гардеробная", at: [-4.8, -5.2], look: [-11, 4.9, -3.4], sees: null }] },
+    { zone: "study", text: "Комната для расширения тура.", views: [{ id: "study", title: "Кабинет", at: [4.8, 3.2], look: [11, 4.9, 6.5], sees: null }] }
+  ].map(emptyRoom);
+  var ROOMS = [court, portico, foyer_default, living_default, dining_default, kitchen_default, gallery_default, landing_default, bedroom_default, bath_default, terrace_default, garden_default2, side_default, ...later];
   var roomByZone = Object.fromEntries(ROOMS.map((r) => [r.zone, r]));
   var VIEWS = ROOMS.flatMap((r) => r.views.map((v) => ({ ...v, zone: r.zone })));
   var viewById = Object.fromEntries(VIEWS.map((v) => [v.id, v]));
@@ -1994,7 +2179,7 @@
   function portico2(M2) {
     M2.in("portico", "shell", () => {
       M2.tess = 0.4;
-      const P2 = PLATFORMS[0], cz = COLUMNS.z, H = COLUMNS.height, hw = 4.25, zf = cz + 0.45;
+      const P2 = PLATFORMS[0], cz = COLUMNS.z, H2 = COLUMNS.height, hw = 4.25, zf = cz + 0.45;
       M2.mat("paving").grid([P2.x0, 0, P2.z1], [1, 0, 0], [0, 0, -1], M2.cuts(0, P2.x1 - P2.x0), M2.cuts(0, P2.z1 - P2.z0));
       M2.mat("plinth");
       M2.quad([P2.x0, G3, P2.z1], [P2.x1, G3, P2.z1], [P2.x1, 0, P2.z1], [P2.x0, 0, P2.z1]);
@@ -2012,18 +2197,18 @@
         const p = [[r * 1.3, 0.13], [r * 1.36, 0.18], [r * 1.3, 0.25], [r * 1.12, 0.28], [r * 1.1, 0.33], [r * 1.2, 0.37], [r * 1.1, 0.41], [r, 0.45]];
         for (let i = 1; i <= 12; i++) {
           const t = i / 12;
-          p.push([r * (1 - 0.16 * t ** 1.8), 0.45 + (H - 0.95) * t]);
+          p.push([r * (1 - 0.16 * t ** 1.8), 0.45 + (H2 - 0.95) * t]);
         }
-        p.push([r * 0.9, H - 0.47], [r * 0.9, H - 0.42], [r * 0.84, H - 0.4], [r * 0.84, H - 0.28], [r * 1, H - 0.2], [r * 1.12, H - 0.14]);
+        p.push([r * 0.9, H2 - 0.47], [r * 0.9, H2 - 0.42], [r * 0.84, H2 - 0.4], [r * 0.84, H2 - 0.28], [r * 1, H2 - 0.2], [r * 1.12, H2 - 0.14]);
         M2.lathe(p, 28);
-        M2.box(r * 2.5, 0.14, r * 2.5, 0, H - 0.14, 0);
+        M2.box(r * 2.5, 0.14, r * 2.5, 0, H2 - 0.14, 0);
       });
       for (const x of [-3.7, 3.7]) M2.at(x, 0, HZ3, 0, () => {
         M2.box(0.66, 0.3, 0.14, 0, 0, 0.07);
-        M2.box(0.56, H - 0.55, 0.1, 0, 0.3, 0.05);
-        M2.box(0.7, 0.25, 0.16, 0, H - 0.25, 0.08);
+        M2.box(0.56, H2 - 0.55, 0.1, 0, 0.3, 0.05);
+        M2.box(0.7, 0.25, 0.16, 0, H2 - 0.25, 0.08);
       });
-      const y0 = H, prof = [[0, y0], [0, y0 + 0.3], [0.05, y0 + 0.32], [0.05, y0 + 0.4], [0.02, y0 + 0.42], [0.02, y0 + 0.68], [0.1, y0 + 0.72], [0.28, y0 + 0.78], [0.28, y0 + 0.92], [0.36, y0 + 1], [0.36, E]];
+      const y0 = H2, prof = [[0, y0], [0, y0 + 0.3], [0.05, y0 + 0.32], [0.05, y0 + 0.4], [0.02, y0 + 0.42], [0.02, y0 + 0.68], [0.1, y0 + 0.72], [0.28, y0 + 0.78], [0.28, y0 + 0.92], [0.36, y0 + 1], [0.36, E]];
       M2.molding(prof, [[-hw, HZ3], [-hw, zf], [hw, zf], [hw, HZ3]], 0, false, 0.5);
       M2.mat("trim");
       const cu = M2.cuts(0, 2 * hw), cv = M2.cuts(0, zf - HZ3);
@@ -2081,7 +2266,7 @@
       for (const q of [-1, 1]) M2.at(q * hw, 0, 0, q * Math.PI / 2, () => {
         for (const [a, b, h] of [[-0.5, 0.5, 1.5], [0.8, 1.8, 1.9], [2, 3.3, 2.5]]) panelFrame(M2, q > 0 ? a : -b, 0.3, q > 0 ? b : -a, h, 2e-3, 0.05);
       });
-      const H = 0.92;
+      const H2 = 0.92;
       for (const q of [-1, 1]) {
         const x = q * (hw - 0.07), line = [];
         for (const [i, [zf, zb, y]] of tops.entries()) {
@@ -2089,11 +2274,11 @@
           for (let k = 0; k < n2; k++) {
             if (i === 0 && k === 0) continue;
             const z = zf + (zb - zf) * (k + 0.5) / n2, slope = i === 10 ? 0 : (k + 0.5) / n2 * s2.rise;
-            M2.mat("trim").at(x, y, z, 0, () => baluster(M2, H + slope));
+            M2.mat("trim").at(x, y, z, 0, () => baluster(M2, H2 + slope));
           }
         }
         const r1 = 11 * s2.rise;
-        line.push([x, s2.rise + H, s2.startZ - 0.02], [x, (s2.rise + r1) / 2 + H, (s2.startZ + s2.landingFrom) / 2], [x, r1 + H, s2.landingFrom], [x, r1 + H, 0], [x, r1 + H, s2.landingTo], [x, (r1 + S3) / 2 + H, (s2.landingTo + s2.endZ) / 2], [x, S3 + H, s2.endZ]);
+        line.push([x, s2.rise + H2, s2.startZ - 0.02], [x, (s2.rise + r1) / 2 + H2, (s2.startZ + s2.landingFrom) / 2], [x, r1 + H2, s2.landingFrom], [x, r1 + H2, 0], [x, r1 + H2, s2.landingTo], [x, (r1 + S3) / 2 + H2, (s2.landingTo + s2.endZ) / 2], [x, S3 + H2, s2.endZ]);
         handrail(M2, line);
         newel(M2, x, 0, s2.startZ + 0.03, 1.2);
         newel(M2, x, S3, s2.endZ - 0.06, 1.06);
@@ -2156,7 +2341,7 @@
     buildShell(M2);
     buildSite(M2);
     for (const r of ROOMS) M2.in(r.zone, "items", () => {
-      for (const it of r.items) M2.at(it.x, floorOf(r.zone) + (it.y || 0), it.z, it.ry || 0, () => r.build[it.type](M2, it));
+      for (const it of r.items) if (it.type) M2.at(it.x, floorOf(r.zone) + (it.y || 0), it.z, it.ry || 0, () => r.build[it.type](M2, it));
     });
     return M2.finish();
   }
@@ -2175,9 +2360,9 @@
   var DAY = { dayOfYear: 262, hour: 15.2 };
   function sunDirection({ lat = PLACE.lat, facadeAzimuth = PLACE.facadeAzimuth, dayOfYear, hour }) {
     const R2 = Math.PI / 180, decl = 23.44 * R2 * Math.sin(2 * Math.PI * (dayOfYear - 81) / 365.25);
-    const H = (hour - 12) * 15 * R2, p = lat * R2;
-    const sinEl = Math.sin(p) * Math.sin(decl) + Math.cos(p) * Math.cos(decl) * Math.cos(H), el3 = Math.asin(sinEl);
-    const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(p) - Math.tan(decl) * Math.cos(p)) + Math.PI;
+    const H2 = (hour - 12) * 15 * R2, p = lat * R2;
+    const sinEl = Math.sin(p) * Math.sin(decl) + Math.cos(p) * Math.cos(decl) * Math.cos(H2), el3 = Math.asin(sinEl);
+    const az = Math.atan2(Math.sin(H2), Math.cos(H2) * Math.sin(p) - Math.tan(decl) * Math.cos(p)) + Math.PI;
     const rel = az - facadeAzimuth * R2;
     return { dir: [-Math.sin(rel) * Math.cos(el3), sinEl, Math.cos(rel) * Math.cos(el3)], elevation: el3 / R2, azimuth: az / R2 };
   }
@@ -2295,6 +2480,18 @@
     }
     return h.toString(16);
   }
+
+  // src/render/textures/dining-kitchen.js
+  var dining_kitchen_default2 = (H2) => ({});
+  var SIZE = {};
+
+  // src/render/textures/bedroom-bath.js
+  var bedroom_bath_default2 = (H2) => ({});
+  var SIZE2 = {};
+
+  // src/render/textures/garden.js
+  var garden_default3 = (H2) => ({});
+  var SIZE3 = {};
 
   // src/render/textures.js
   var PERM = (() => {
@@ -2415,8 +2612,8 @@
       return [...q, n2];
     },
     rug: (u, v) => {
-      const n2 = noise(u, v, 256, 256, 2), W3 = 4.4, H = 3.4, x = u * W3, y = v * H, e = Math.min(Math.min(x, W3 - x), Math.min(y, H - y)), red = [0.5, 0.17, 0.14], navy = [0.13, 0.16, 0.27], sand = [0.83, 0.72, 0.52], och = [0.72, 0.5, 0.24];
-      const X = Math.abs(x - W3 / 2), Y = Math.abs(y - H / 2);
+      const n2 = noise(u, v, 256, 256, 2), W3 = 4.4, H2 = 3.4, x = u * W3, y = v * H2, e = Math.min(Math.min(x, W3 - x), Math.min(y, H2 - y)), red = [0.5, 0.17, 0.14], navy = [0.13, 0.16, 0.27], sand = [0.83, 0.72, 0.52], och = [0.72, 0.5, 0.24];
+      const X = Math.abs(x - W3 / 2), Y = Math.abs(y - H2 / 2);
       let c;
       const ros = (a, b, k) => {
         a = (a / k % 1 + 1) % 1 - 0.5;
@@ -2453,6 +2650,14 @@
       const a = Math.sin(u * 2 * Math.PI * 6) * Math.sin(v * 2 * Math.PI * 5), l = Math.abs(a) < 0.09;
       return [...l ? [0.85, 0.78, 0.6] : shade(c, 0.95 + 0.15 * a), 0.5];
     },
+    globe: (u, v) => {
+      const n2 = fbm(u, v, 4, 5, 11, 3), pole = Math.abs(v - 0.5) * 2, land = n2 - 0.06 * pole > 0.52, g = Math.min(Math.abs(u * 24 % 1 - 0.5), Math.abs(v * 12 % 1 - 0.5)) > 0.485, coast = Math.abs(n2 - 0.06 * pole - 0.52) < 7e-3;
+      let c = land ? blend([0.74, 0.6, 0.36], [0.55, 0.52, 0.3], clamp2((n2 - 0.52) * 7)) : [0.42, 0.53, 0.5];
+      if (pole > 0.86) c = [0.86, 0.82, 0.7];
+      if (coast) c = [0.3, 0.22, 0.14];
+      else if (g) c = shade(c, 0.82);
+      return [...shade(c, 0.93 + 0.12 * noise(u, v, 60, 60, 2)), 0.5];
+    },
     grass: (u, v, c) => {
       const n2 = fbm(u, v, 24, 4, 1), f = noise(u, v, 170, 170, 3), g = noise(u, v, 90, 90, 5), l = fbm(u, v, 3, 3, 6);
       return [...blend(shade(c, 0.52 + 0.34 * n2 + 0.5 * f * g + 0.22 * l), [0.62, 0.57, 0.33], 0.32 * g), 0.3 * n2 + 0.7 * f];
@@ -2484,29 +2689,31 @@
       return [...shade(blend(c, [0.5, 0.58, 0.25], 0.4 * b), 0.35 + 0.9 * h), h];
     }
   };
-  function landscape(ctx, W3, H, dusk) {
-    const r = seeded(dusk ? 91 : 17), sky = ctx.createLinearGradient(0, 0, 0, H * 0.62);
+  var H = { noise, fbm, courses, marble, shade, blend, smooth, clamp: clamp2, mix, hash };
+  Object.assign(T3, dining_kitchen_default2(H), bedroom_bath_default2(H), garden_default3(H));
+  function landscape(ctx, W3, H2, dusk) {
+    const r = seeded(dusk ? 91 : 17), sky = ctx.createLinearGradient(0, 0, 0, H2 * 0.62);
     (dusk ? ["#33415f", "#8c6a72", "#e2a35e"] : ["#7fa3bd", "#c4d0c8", "#efdcae"]).forEach((c, i) => sky.addColorStop(i / 2, c));
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, W3, H);
+    ctx.fillRect(0, 0, W3, H2);
     ctx.globalAlpha = 0.9;
     ctx.fillStyle = dusk ? "#f6d28a" : "#fbf0cd";
     ctx.beginPath();
-    ctx.arc(W3 * (dusk ? 0.68 : 0.27), H * (dusk ? 0.5 : 0.24), H * 0.05, 0, 7);
+    ctx.arc(W3 * (dusk ? 0.68 : 0.27), H2 * (dusk ? 0.5 : 0.24), H2 * 0.05, 0, 7);
     ctx.fill();
     ctx.globalAlpha = 1;
     const pal = dusk ? ["#75606f", "#5a5162", "#474a4c", "#343c33", "#232a20"] : ["#9fb0a6", "#8a9f7e", "#79894f", "#6d7434", "#4d5426"];
     pal.forEach((c, k) => {
-      const y0 = H * (0.5 + 0.1 * k), a = r() * 6, f = 1.2 + k * 0.5;
+      const y0 = H2 * (0.5 + 0.1 * k), a = r() * 6, f = 1.2 + k * 0.5;
       ctx.fillStyle = c;
       ctx.beginPath();
-      ctx.moveTo(0, H);
-      const Y = (x) => y0 + H * 0.055 * (Math.sin(x / W3 * f * 5 + a) + 0.5 * Math.sin(x / W3 * f * 11 + a * 2));
+      ctx.moveTo(0, H2);
+      const Y = (x) => y0 + H2 * 0.055 * (Math.sin(x / W3 * f * 5 + a) + 0.5 * Math.sin(x / W3 * f * 11 + a * 2));
       for (let x = 0; x <= W3; x += 4) ctx.lineTo(x, Y(x));
-      ctx.lineTo(W3, H);
+      ctx.lineTo(W3, H2);
       ctx.fill();
       if (k > 0) for (let i = 0; i < 3 + k * 2; i++) {
-        const x = r() * W3, h = H * (0.035 + 0.045 * k) * (0.7 + 0.6 * r()), w = h * 0.17;
+        const x = r() * W3, h = H2 * (0.035 + 0.045 * k) * (0.7 + 0.6 * r()), w = h * 0.17;
         ctx.fillStyle = dusk ? "#1d2420" : ["#4c5c3c", "#3f5130", "#354526", "#2a381c", "#22301a"][k];
         ctx.beginPath();
         ctx.ellipse(x, Y(x) - h * 0.45, w, h * 0.55, 0, 0, 7);
@@ -2514,7 +2721,7 @@
       }
     });
     for (let i = 0; i < 2600; i++) {
-      const x = r() * W3, y = r() * H, d = ctx.getImageData ? 0 : 0;
+      const x = r() * W3, y = r() * H2, d = ctx.getImageData ? 0 : 0;
       ctx.globalAlpha = 0.05;
       ctx.fillStyle = r() < 0.5 ? "#fff3d0" : "#2a2018";
       ctx.fillRect(x, y, 3 + r() * 14, 1 + r() * 2.4);
@@ -2536,7 +2743,7 @@
       ctx.restore();
     }
   }
-  var SIZE = { parquet: 1024, checker: 1024, rug: 1024, rooftile: 512, runner: 512, damask: 512, gravel: 512, grass: 512, ashlar: 512, paving: 512, brick: 512, marble: 512, marbleDark: 512, hedge: 256, weave: 256, spine: 128, cobalt: 256, bark: 256 };
+  var SIZE4 = { ...SIZE, ...SIZE2, ...SIZE3, parquet: 1024, checker: 1024, rug: 1024, rooftile: 512, runner: 512, damask: 512, gravel: 512, grass: 512, ashlar: 512, paving: 512, brick: 512, marble: 512, marbleDark: 512, hedge: 256, weave: 256, spine: 128, cobalt: 256, globe: 512, bark: 256 };
   function paint(name, color, scale = 1) {
     if (name === "painting" || name === "paintingB") {
       const c = document.createElement("canvas");
@@ -2551,7 +2758,7 @@
       leafCard(c.getContext("2d"), 128);
       return { canvas: c, cut: true };
     }
-    const f = T3[name], S6 = Math.max(64, (SIZE[name] || 384) * scale | 0), rgb = [16, 8, 0].map((s2) => (color >> s2 & 255) / 255), out = new Uint8Array(S6 * S6 * 4), h = new Uint8Array(S6 * S6 * 4);
+    const f = T3[name], S6 = Math.max(64, (SIZE4[name] || 384) * scale | 0), rgb = [16, 8, 0].map((s2) => (color >> s2 & 255) / 255), out = new Uint8Array(S6 * S6 * 4), h = new Uint8Array(S6 * S6 * 4);
     for (let j = 0, k = 0; j < S6; j++) for (let i = 0; i < S6; i++, k += 4) {
       const p = f(i / S6, j / S6, rgb);
       out[k] = p[0] * 255;
@@ -2633,7 +2840,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
   var V3 = (a) => new THREE.Vector3(...a);
   var C3 = (a) => new THREE.Color(...a);
   var OUT = /* @__PURE__ */ new Set(["court", "portico", "terrace", "garden", "side", "facade", "roof"]);
-  var ENV_AT = { out: [3, 2.2, 19], foyer: [2.75, 1.6, 3.4], landing: [0.6, 5.3, -4.9], living: [-6.7, 1.6, 5.3] };
+  var ENV_AT = { out: [3, 2.2, 19], foyer: [2.75, 1.6, 3.4], landing: [0.6, 5.3, -4.9], living: [-6, 1.6, 4.6] };
   var QUALITY = {
     high: { shadow: 4096, dpr: 2, env: 256, tex: 1, bump: true, aniso: 8 },
     eco: { shadow: 2048, dpr: 1, env: 128, tex: 0.5, bump: false, aniso: 2 }

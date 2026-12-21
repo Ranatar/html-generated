@@ -10,7 +10,7 @@ function cushion(M, mat, x, y, z, s = 0.44, ry = 0, lean = -0.28) { M.mat(mat).a
 
 export default {
   zone: 'living',
-  text: 'Комната собрана вокруг камина. Солнце входит с запада после полудня, вечером главный свет — огонь и люстра.',
+  text: 'Комната собрана вокруг камина, у южных окон стоит рояль. Солнце входит с запада после полудня, вечером главный свет — огонь и люстра.',
   items: [
     { id: 'fireplace', title: 'Камин', type: 'fireplace', x: -11.75, z: 4.5, ry: T, w: 2.2, d: 0.6, h: 3.3 },
     { id: 'hearth', type: 'hearth', x: -11.2, z: 4.5, ry: T, w: 1.9, d: 0.5, h: 0.03, solid: false },
@@ -23,6 +23,12 @@ export default {
     { id: 'bookcase', title: 'Книжный шкаф', type: 'bookcase', x: -8.6, z: 0.3, w: 2.6, d: 0.38, h: 2.75 },
     { id: 'lamp-table', title: 'Лампа', type: 'lamptable', x: -8.05, z: 6.1, w: 0.5, d: 0.5, h: 1.3 },
     { id: 'living-desk', title: 'Письменный стол', type: 'desk', x: -4.12, z: 2.2, ry: -T, w: 1.3, d: 0.6, h: 0.78 },
+    { id: 'desk-chair', title: 'Стул у стола', type: 'chair', x: -4.78, z: 2.2, ry: T, w: 0.46, d: 0.5, h: 0.94 },
+    { id: 'sofa-table', title: 'Консоль за диваном', type: 'sofatable', x: -7.24, z: 4.5, ry: T, w: 1.7, d: 0.36, h: 0.76 },
+    { id: 'piano', title: 'Рояль', type: 'piano', x: -6.75, z: 7.4, ry: T, w: 1.48, d: 1.7, h: 1.0 },
+    { id: 'piano-bench', title: 'Банкетка', type: 'pianobench', x: -5.45, z: 7.4, ry: T, w: 0.76, d: 0.36, h: 0.5 },
+    { id: 'living-globe', title: 'Глобус', type: 'globe', x: -6.75, z: 0.62, w: 0.62, d: 0.62, h: 1.05, round: true },
+    { id: 'living-art-south', title: 'Вечерние холмы', type: 'artb', x: -7.9, z: 8.89, y: 1.3, ry: Math.PI, w: 1.2, d: 0.07, h: 0.9 },
     { id: 'living-art', title: 'Пейзаж', type: 'art', x: -3.74, z: 2.2, y: 1.2, ry: -T, w: 1.5, d: 0.07, h: 1.1 },
     { id: 'living-olive', title: 'Олива в кадке', type: 'olive', x: -4.3, z: 8.35, w: 0.7, d: 0.7, h: 2.0 },
     { id: 'living-chandelier', title: 'Люстра', type: 'chandelier', x: -8.6, z: 4.5, y: 2.0, w: 1.1, d: 1.1, h: 1.3, solid: false },
@@ -104,6 +110,51 @@ export default {
       M.at(-0.05, 0.78, 0.06, 0.12, () => { M.mat('paper').box(0.3, 0.004, 0.21); M.at(0.02, 0.004, 0.01, 0.2, () => M.box(0.3, 0.003, 0.21)); }); M.at(0.42, 0.78, -0.1, 0.2, () => { book(M, 'book3', 0.24, 0.04, 0.17); M.at(0, 0.04, 0, 0.3, () => book(M, 'book4', 0.22, 0.03, 0.16)); });
       M.mat('gold').lathe([[0, 0], [0.04, 0], [0.04, 0.03], [0.02, 0.045], [0, 0.045]], 14, -0.4, 0.78, -0.05);
     },
+    artb(M, it) { M.at(0, it.h / 2, -0.03, 0, () => framed(M, it.w - 0.18, it.h - 0.18, 'paintingB')); },
+    chair(M) {
+      M.mat('woodDark'); for (const x of [-0.19, 0.19]) { M.lathe([[0.012, 0], [0.018, 0.05], [0.024, 0.42]], 8, x, 0, 0.2); M.tube([[x, 0, -0.23], [x, 0.22, -0.2], [x, 0.45, -0.2], [x * 0.98, 0.7, -0.225], [x * 0.92, 0.93, -0.26]], [0.015, 0.02, 0.021, 0.018, 0.015], 8); }
+      M.box(0.42, 0.05, 0.42, 0, 0.4, 0); M.mat('velvetRed').rbox(0.42, 0.055, 0.42, 0.025, 0, 0.445, 0.005, 0.015); M.mat('woodDark');
+      M.surface((a, t) => [(a - 0.5) * 0.37, 0.8 + 0.12 * t + 0.02 * Math.sin(Math.PI * a) * t, -0.24 - 0.02 * t - 0.025 * Math.sin(Math.PI * a)], 10, 3); M.surface((a, t) => [(0.5 - a) * 0.37, 0.8 + 0.12 * t + 0.02 * Math.sin(Math.PI * a) * t, -0.262 - 0.02 * t - 0.025 * Math.sin(Math.PI * a)], 10, 3);
+      for (const x of [-0.09, 0, 0.09]) M.tube([[x, 0.45, -0.2], [x, 0.63, -0.235], [x, 0.82, -0.265]], 0.009, 6);
+    },
+    // Узкая консоль закрывает спинку дивана от входа: лампа, книги, чаша.
+    sofatable(M) {
+      M.mat('woodDark').rbox(1.7, 0.03, 0.36, 0.01, 0, 0.73, 0); M.box(1.6, 0.09, 0.28, 0, 0.64, 0); M.box(1.56, 0.025, 0.26, 0, 0.16, 0);
+      for (const x of [-0.77, 0.77]) for (const z of [-0.12, 0.12]) M.lathe([[0.013, 0], [0.018, 0.05], [0.02, 0.16], [0.026, 0.64]], 8, x, 0, z);
+      M.at(0.56, 0.76, 0, 0, () => { M.mat('porcelain').lathe([[0, 0], [0.055, 0], [0.055, 0.012], [0.035, 0.03], [0.075, 0.12], [0.07, 0.19], [0.025, 0.25], [0.02, 0.27], [0, 0.27]], 18); M.mat('gold').cyl(0.007, 0.007, 0.16, 6, 0, 0.27, 0); M.mat('shade').lathe([[0.165, 0.36], [0.11, 0.58]], 22); M.mat('bulb').ball(0.026, 10, 0, 0.44, 0); });
+      M.at(-0.5, 0.76, 0, 0.15, () => { book(M, 'book2', 0.28, 0.035, 0.2); M.at(0.01, 0.035, 0, -0.25, () => book(M, 'book3', 0.25, 0.03, 0.18)); });
+      M.mat('cobalt').lathe([[0, 0], [0.05, 0], [0.045, 0.015], [0.11, 0.06], [0.135, 0.1], [0.13, 0.1], [0.1, 0.06], [0, 0.025]], 24, 0.02, 0.76, 0);
+      const r = seeded(77); for (let i = 0; i < 6; i++) M.mat('book' + (1 + i % 5)).box(0.05, 0.22 + r() * 0.05, 0.18, -0.3 + i * 0.052, 0.185, 0, 'lrtkf', 0.5);
+    },
+    // Кабинетный рояль: клавиатура со стороны +z, хвост к −z, крышка поднята в сторону комнаты.
+    piano(M, it) {
+      const L = it.d, W = it.w, zf = L / 2, y0 = 0.62, y1 = 0.92, out = [];
+      // контур корпуса (вид сверху, против часовой): прямой басовый борт, хвост, изогнутый дискантовый борт
+      const curve = t => { const u = t, x = W / 2 - 0.62 * (3 * u * u - 2 * u * u * u), z = zf - 0.3 - (L - 0.34) * u + 0.05 * Math.sin(Math.PI * 2 * u); return [x, z]; };
+      out.push([-W / 2, -zf + 0.22], [-W / 2, zf - 0.3], [W / 2, zf - 0.3]); for (let i = 1; i <= 16; i++) out.push(curve(i / 16)); const e = out[out.length - 1]; out.push([(e[0] - W / 2) / 2 + 0.02, -zf + 0.0], [-W / 2 + 0.12, -zf + 0.06]);
+      const n = out.length, side = (a, b, h0, h1) => M.quad([a[0], h0, a[1]], [b[0], h0, b[1]], [b[0], h1, b[1]], [a[0], h1, a[1]], 0.3);
+      M.mat('ebony'); for (let i = 0; i < n; i++) side(out[i], out[(i + 1) % n], y0, y1);
+      const c = [-0.2, 0.05], fan = (y, up, k = 1) => { for (let i = 0; i < n; i++) { const a = out[i], b = out[(i + 1) % n], A = [c[0] + (a[0] - c[0]) * k, y, c[1] + (a[1] - c[1]) * k], B = [c[0] + (b[0] - c[0]) * k, y, c[1] + (b[1] - c[1]) * k], C = [c[0], y, c[1]]; up ? M.tri(C, A, B) : M.tri(C, B, A); } };
+      fan(y0, false); M.mat('gold'); fan(y1 - 0.07, true, 0.955); M.mat('ebony');
+      for (let i = 0; i < n; i++) { const a = out[i], b = out[(i + 1) % n], q = p => [c[0] + (p[0] - c[0]) * 0.955, c[1] + (p[1] - c[1]) * 0.955], A = q(a), B = q(b); M.quad([a[0], y1, a[1]], [b[0], y1, b[1]], [B[0], y1, B[1]], [A[0], y1, A[1]], 0.4); M.quad([B[0], y1 - 0.07, B[1]], [A[0], y1 - 0.07, A[1]], [A[0], y1, A[1]], [B[0], y1, B[1]], 0.4); }
+      M.mat('iron'); for (let i = 0; i < 22; i++) { const x = -0.6 + i * 0.05, s = Math.max(-zf + 0.2, -zf + 0.25 + Math.max(0, x + 0.05) * 1.35); M.tube([[x, y1 - 0.055, zf - 0.42], [x - 0.02, y1 - 0.055, (zf - 0.42 + s) / 2], [x - 0.05, y1 - 0.055, s]], 0.0022, 3); }
+      // клавиатура
+      M.mat('ebony').box(W, 0.1, 0.3, 0, y0, zf - 0.15); for (const s of [-1, 1]) M.box(0.09, 0.14, 0.3, s * (W / 2 - 0.045), y0 + 0.1, zf - 0.15); M.box(W - 0.18, 0.13, 0.03, 0, y0 + 0.1, zf - 0.285); M.box(W - 0.18, 0.03, 0.025, 0, y0 + 0.1, zf - 0.013);
+      const kw = (W - 0.18) / 52; M.mat('paper'); M.box(W - 0.18, 0.022, 0.14, 0, y0 + 0.1, zf - 0.1, 'tf', 0.3); M.mat('ebony'); for (let i = 1; i < 52; i++) { const x = -(W - 0.18) / 2 + i * kw; M.box(0.0016, 0.0008, 0.14, x, y0 + 0.1218, zf - 0.1, 't', 1); if (![2, 6].includes((i + 4) % 7)) M.box(kw * 0.56, 0.012, 0.088, x, y0 + 0.122, zf - 0.126, 'lrtf', 1); }
+      // пюпитр, крышка на подпорке, ножки, педали
+      M.at(0, y1 + 0.005, zf - 0.42, 0, () => M.tilt(0, -0.3, () => { M.box(0.66, 0.23, 0.014); M.mat('paper').box(0.4, 0.27, 0.004, 0, 0.012, 0.014); M.mat('ebony'); }));
+      const la = 0.62, hx = -W / 2, lid = (p, d) => [hx + (p[0] - hx) * Math.cos(la) - Math.sin(la) * d, y1 + 0.012 + (p[0] - hx) * Math.sin(la) + Math.cos(la) * d, p[1]], back = out.filter(p => p[1] <= zf - 0.3 + 1e-6).map(p => [p[0], Math.min(p[1], zf - 0.5)]), m = back.length, lc = [-0.2, -0.05];
+      for (let i = 0; i < m; i++) { const a = back[i], b = back[(i + 1) % m]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-4) continue; M.tri(lid(lc, 0.02), lid(a, 0.02), lid(b, 0.02)); M.tri(lid(lc, 0), lid(b, 0), lid(a, 0)); M.quad(lid(a, 0), lid(b, 0), lid(b, 0.02), lid(a, 0.02), 1); }
+      const pr = lid([W / 2 - 0.22, 0.12], 0); M.tube([[W / 2 - 0.09, y1 - 0.02, 0.2], [(W / 2 - 0.09 + pr[0]) / 2, (y1 + pr[1]) / 2, 0.16], pr], 0.011, 6);
+      for (const [x, z] of [[-W / 2 + 0.16, zf - 0.32], [W / 2 - 0.16, zf - 0.32], [-W / 2 + 0.34, -zf + 0.32]]) { M.lathe([[0.03, 0.05], [0.036, 0.09], [0.028, 0.14], [0.05, 0.42], [0.062, 0.58], [0.07, y0]], 14, x, 0, z); M.mat('gold').ball(0.027, 12, x, 0.027, z); M.mat('ebony'); }
+      for (const s of [-1, 1]) M.tube([[s * 0.09, 0.12, zf - 0.4], [s * 0.08, 0.36, zf - 0.4], [s * 0.07, y0, zf - 0.4]], 0.012, 6); M.box(0.28, 0.06, 0.09, 0, 0.09, zf - 0.4); M.mat('gold'); for (const x of [-0.07, 0, 0.07]) M.rbox(0.022, 0.012, 0.1, 0.005, x, 0.085, zf - 0.32);
+    },
+    pianobench(M) { M.mat('ebony'); for (const x of [-0.32, 0.32]) for (const z of [-0.13, 0.13]) M.lathe([[0.014, 0], [0.024, 0.38]], 8, x, 0, z); M.box(0.74, 0.06, 0.34, 0, 0.38, 0); M.mat('velvetBlue').rbox(0.72, 0.075, 0.33, 0.03, 0, 0.42, 0, 0.015); },
+    globe(M) {
+      M.mat('woodDark'); for (let i = 0; i < 3; i++) M.at(0, 0, 0, i * 2.094, () => M.tube([[0, 0.42, 0.03], [0, 0.22, 0.09], [0, 0.03, 0.25]], [0.026, 0.02, 0.016], 8)); M.lathe([[0.02, 0.2], [0.035, 0.32], [0.028, 0.45], [0.04, 0.5]], 12);
+      M.lathe([[0.268, 0.74], [0.305, 0.74], [0.305, 0.765], [0.268, 0.765], [0.268, 0.74]], 32); for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.785; M.tube([[Math.cos(a) * 0.03, 0.47, Math.sin(a) * 0.03], [Math.cos(a) * 0.2, 0.56, Math.sin(a) * 0.2], [Math.cos(a) * 0.285, 0.74, Math.sin(a) * 0.285]], 0.011, 6); }
+      M.at(0, 0.755, 0, 0.5, () => M.tilt(2, 0.41, () => { const g = M.mat('globe').batch(), k = g.uv.length; M.lathe(Array.from({ length: 25 }, (_, i) => { const a = -Math.PI / 2 + Math.PI * i / 24; return [Math.max(0, Math.cos(a) * 0.245), Math.sin(a) * 0.245]; }), 40); const p = g.pos, base = p.length / 3 - (g.uv.length - k) / 2; let q = base; for (let i = 0; i < 24; i++) for (let j = 0; j <= 40; j++) for (const d of [0, 1]) { g.uv[q * 2] = j / 40; g.uv[q * 2 + 1] = (i + d) / 24; q++; } M.mat('gold').tube(Array.from({ length: 32 }, (_, i) => { const a = i / 32 * 2 * Math.PI; return [Math.cos(a) * 0.258, Math.sin(a) * 0.258, 0]; }), 0.006, 6, true); }));
+    },
     olive(M) {
       M.mat('limestone').lathe([[0, 0], [0.18, 0], [0.2, 0.04], [0.24, 0.36], [0.28, 0.4], [0.28, 0.45], [0.24, 0.45], [0.23, 0.4], [0, 0.4]], 20); M.mat('bark').tube([[0, 0.38, 0], [0.03, 0.75, 0.01], [-0.02, 1.1, 0], [0.02, 1.35, 0.02]], [0.03, 0.026, 0.02, 0.012], 7);
       crown(M, 'leafOlive', [0, 1.5, 0], [0.42, 0.45, 0.42], 150, 0.2, 5);
@@ -119,10 +170,11 @@ export default {
   lamps: [
     { id: 'living-chandelier', pos: [-8.6, 2.75, 4.5], color: [1, 0.76, 0.48], power: 6.5, r: 0.42 },
     { id: 'living-lamp', pos: [-8.05, 1.12, 6.1], color: [1, 0.7, 0.4], power: 1.3, r: 0.07 },
+    { id: 'living-sofa-lamp', pos: [-7.24, 1.2, 3.94], color: [1, 0.7, 0.4], power: 1.1, r: 0.06 },
     { id: 'living-fire', pos: [-11.55, 0.32, 4.5], color: [1, 0.42, 0.13], power: 4.2, r: 0.14, fire: true },
   ],
   views: [
-    { id: 'living', title: 'Гостиная', at: [-4.6, 5.9], look: [-11.6, 1.25, 4.3], sees: 'fireplace' },
+    { id: 'living', title: 'Гостиная', at: [-4.5, 5.7], look: [-10.6, 1.15, 4.95], sees: 'fireplace' },
     { id: 'living-hearth', title: 'У камина', at: [-8.95, 6.6], look: [-11.7, 0.95, 4.35], sees: 'fireplace' },
     { id: 'living-window', title: 'От камина к двери', at: [-10.9, 6.1], look: [-6.2, 1.2, 2.3], sees: 'bookcase' },
   ],
@@ -132,6 +184,7 @@ export default {
     { id: 'living-3', title: 'Каминная полка', at: [-11.25, 1.72, 4.5], view: 'living' },
     { id: 'living-4', title: 'Лампа у окна', at: [-8.05, 1.72, 6.1], view: 'living' },
     { id: 'living-5', title: 'Письменный стол', at: [-4.2, 1.25, 2.2], view: 'living-window' },
+    { id: 'living-6', title: 'Рояль', at: [-6.6, 1.95, 7.2], view: 'living-window' },
   ],
 };
 function panelAt(M, x, z) { M.at(x, 0, 0, 0, () => panelFrame(M, -0.07, 0.22, 0.07, 0.94, z, 0.02, 0.008)); }

@@ -1,5 +1,5 @@
 // Препятствия и опоры. Капсула посетителя и валидатор пользуются одними и теми же телами.
-import { DIM, FLOORS, ZONES, zoneById, VOID, STAIR, STEPS, PLATFORMS, COLUMNS, WALLS, OPENINGS, wallById, stairHeight, SITE } from './house.js';
+import { DIM, FLOORS, ZONES, zoneById, VOID, STAIR, STEPS, PLATFORMS, COLUMNS, WALLS, OPENINGS, wallById, stairHeight, SITE, PITS } from './house.js';
 const { halfX: HX, halfZ: HZ, ground: G, storey: S } = DIM;
 export const OPEN_ANGLE = { door: 2.85, french: 1.62 };
 
@@ -67,6 +67,7 @@ export function supports(x, z) {
   }
   for (const p of PLATFORMS) if (x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1) { out.push(p.y); return out; }
   for (const s of STEPS) { const t = (z - s.zTop) * s.dir, L = s.risers * s.tread; if (x >= s.x0 && x <= s.x1 && t >= 0 && t <= L) { out.push(s.yTop + (G - s.yTop) * t / L); return out; } }
+  if (PITS.some(p => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1)) return out;
   if (x > SITE.x0 && x < SITE.x1 && z > SITE.z0 && z < SITE.z1) out.push(G);
   return out;
 }
