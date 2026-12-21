@@ -857,7 +857,7 @@
   }
   var HOURS = { min: 6, max: 22, day: DAY.hour, evening: 20.5 };
   var clockText = (h) => {
-    const m = Math.round(h * 60 / 5) * 5;
+    const m = Math.round(h * 60);
     return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
   };
 

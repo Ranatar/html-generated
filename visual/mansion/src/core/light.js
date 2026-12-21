@@ -26,4 +26,4 @@ export function atmosphere(hour) {
   o.weights = w; o.bounce = o.sun * 0.85; return o;
 }
 export const HOURS = { min: 6, max: 22, day: DAY.hour, evening: 20.5 };
-export const clockText = h => { const m = Math.round(h * 60 / 5) * 5; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+export const clockText = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
