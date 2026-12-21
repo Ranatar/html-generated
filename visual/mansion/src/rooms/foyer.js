@@ -54,7 +54,7 @@ export default {
     { id: 'foyer-stairfoot', title: 'У подножия лестницы', at: [1.9, 4.3], look: [3.4, 1.55, 2.5], sees: 'foyer-mirror' },
   ],
   loci: [
-    { id: 'foyer-1', title: 'Скамья слева', at: [-3.1, 0.95, 2.6], view: 'foyer' },
+    { id: 'foyer-1', title: 'Скамья слева', at: [-2.7, 1.15, 2.75], view: 'foyer' },
     { id: 'foyer-2', title: 'Тумба лестницы', at: [-1.13, 1.75, 3.62], view: 'foyer' },
     { id: 'foyer-3', title: 'Под люстрой', at: [0, 3.35, 5.1], view: 'foyer' },
     { id: 'foyer-4', title: 'Консоль с зеркалом', at: [3.05, 1.75, 2.6], view: 'foyer' },

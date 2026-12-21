@@ -16,7 +16,7 @@ export const MATERIALS = {
   wallLiving: M(0x7f927f, 0.86, { tex: 'damask', size: 0.9, bump: 0.15 }),
   ceiling: M(0xf4efe4, 0.95),
   trim: M(0xf1ebdd, 0.55),
-  roof: M(0x9a5f45, 0.85, { tex: 'rooftile', size: 1.2, bump: 1.4 }),
+  roof: M(0x9a5f45, 0.85, { tex: 'rooftile', size: 1.2, bump: 1.4, double: true }),
   brick: M(0x8d5a45, 0.92, { tex: 'brick', size: 1.0, bump: 1 }),
   soot: M(0x2a2320, 1, { tex: 'brick', size: 0.8, bump: 1 }),
   // полы

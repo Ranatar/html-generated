@@ -10,7 +10,7 @@ for (const s of [-1, 1]) for (const z of [-34.3, -37.6]) CYPRESS.push([s * 5.3, 
 const items = [
   { id: 'fountain', title: 'Фонтан', type: 'fountain', x: F.x, z: F.z, w: 2 * F.r, d: 2 * F.r, h: 2.6, round: true },
   ...TREES.map(([x, z, r], i) => ({ id: 'tree-' + i, type: 'tree', x, z, w: 0.7, d: 0.7, h: 8, r, seed: TREES[i][3], round: true })),
-  ...CYPRESS.map(([x, z, h], i) => ({ id: 'cypress-' + i, type: 'cypress', x, z, w: 1.3, d: 1.3, h, seed: 40 + i, round: true })),
+  ...CYPRESS.map(([x, z, h], i) => ({ id: 'cypress-' + i, type: 'cypress', x, z, w: 1.9, d: 1.9, h, seed: 40 + i, round: true })),
   ...[-1, 1].flatMap(s => [{ id: `urn-${s}`, title: 'Ваза у ступеней', type: 'urn', x: s * 4.12, z: 13.6, y: 0.8, w: 0.7, d: 0.7, h: 1.1, round: true }, { id: `bed-${s}`, type: 'bed', x: s * 8.6, z: 11.6, w: 6.4, d: 1.8, h: 0.7 }]),
   { id: 'gate', title: 'Ворота', type: 'gate', x: 0, z: SITE.z1 - 0.4, w: 54, d: 0.8, h: 3, solid: false },
 ];

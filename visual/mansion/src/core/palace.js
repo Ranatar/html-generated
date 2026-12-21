@@ -5,7 +5,10 @@ export const parseList = text => text.split(/\n|;/).map(s => s.replace(/^\s*(\d+
 /** Сравнение ответа: регистр, ё, знаки препинания и мелкие опечатки не считаются ошибкой. */
 export const normal = s => s.toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 export function distance(a, b) { const p = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { let d = p[0]; p[0] = i; for (let j = 1; j <= b.length; j++) { const t = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, d + (a[i - 1] === b[j - 1] ? 0 : 1)); d = t; } } return p[b.length]; }
-export function matches(answer, text) { const a = normal(answer), b = normal(text); return a.length > 0 && distance(a, b) <= Math.floor(b.length / 5); }
+export function matches(answer, text) { const a = normal(answer), b = normal(text); if (a.length > 0 && distance(a, b) <= Math.floor(b.length / 5)) return true;
+  // длинный пункт узнают по опорному слову: «архив» — это «позвонить в архив и узнать часы работы»
+  const words = b.split(' '), key = w => w.length >= 5; return words.length >= 3 && a.split(' ').some(w => key(w) && words.some(v => key(v) && distance(w, v) <= Math.floor(v.length / 5)));
+}
 
 export class Palace {
   constructor(loci) { this.loci = loci; this.items = []; this.phase = 'empty'; this.index = 0; this.order = 1; }

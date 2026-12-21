@@ -88,7 +88,7 @@ function openings(M) {
       M.quad([-a, h0, t], [-a, h0, -t], [-a, h1, -t], [-a, h1, t]); M.quad([a, h0, -t], [a, h0, t], [a, h1, t], [a, h1, -t]); M.quad([-a, h1, t], [-a, h1, -t], [a, h1, -t], [a, h1, t]);
       M.mat(o.type === 'window' ? 'trim' : 'marble'); M.quad([-a, h0, t], [a, h0, t], [a, h0, -t], [-a, h0, -t]);
       if (o.type === 'window') sash(M, o.w, h0, h1, -t + 0.13);
-      else if (o.type === 'arch') { M.mat('trim'); for (const s of [-1, 1]) M.box(0.1, 0.1, w.t + 0.12, s * (a - 0.05), h1 - 0.1, 0); }
+      else if (o.type === 'arch') { /* гладкий проём: наличник уже есть с обеих сторон */ }
       else {
         const lw = o.w / o.leaves, lh = o.leafH || o.h, glazed = o.type === 'french';
         if (lh < o.h) { M.mat(o.main ? 'woodDark' : 'trim').box(o.w, 0.07, 0.12, 0, lh, -t + 0.12); sash(M, o.w, lh + 0.07, h1, -t + 0.12, true); }
@@ -133,7 +133,7 @@ function facades(M) {
     face('front', 0, HX, HZ); face('back', Math.PI, HX, HZ); face('east', Math.PI / 2, HZ, HX); face('west', -Math.PI / 2, HZ, HX);
     const around = (d = 0) => [[-HX - d, HZ + d], [HX + d, HZ + d], [HX + d, -HZ - d], [-HX - d, -HZ - d]];
     // цоколь, межэтажная тяга, венчающий карниз с сухариками
-    M.mat('plinth').molding([[0.09, G], [0.09, -0.1], [0.05, -0.05], [0, -0.05]], around(), 0, true, 0.5);
+    M.mat('plinth').molding([[0.09, G], [0.09, -0.1], [0.05, -0.04], [0.02, 0.004], [0, 0.004]], around(), 0, true, 0.5);
     M.mat('limestone').molding([[0, 3.3], [0.05, 3.3], [0.05, 3.4], [0.09, 3.43], [0.09, 3.5], [0, 3.55]], breakPath(), 0, false, 0.6);
     M.molding([[0, 6.72], [0.05, 6.72], [0.05, 6.86], [0.09, 6.9], [0.09, 7.12], [0.26, 7.14], [0.26, 7.2], [0.46, 7.24], [0.46, 7.38], [0.55, 7.5], [0.55, E]], around(), 0, true, 0.6);
     const t0 = M.tess; M.tess = 1;

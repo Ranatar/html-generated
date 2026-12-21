@@ -82,11 +82,13 @@ export class Engine {
     const was = this.culled; this.cull(null); cc.update(this.renderer, this.scene); this.cull(was); mirrors.forEach(m => { m.visible = true; }); g.uTone.value = 1; g.uCut.value = keep[0]; if (this.palace) this.palace.visible = keep[1];
     const pm = this.pmrem.fromCubemap(rt.texture); this.envs.set(zone, { rt, pm }); if (old) old.pm.dispose();
     for (const m of this.byEnv.get(zone) || []) { m.envMap = pm.texture; m.userData.own.uCube.value = rt.texture; }
-    if (zone === 'out') for (const [z, list] of this.byEnv) if (!this.envs.has(z)) for (const m of list) { m.envMap = pm.texture; }
+    if (zone === 'out' || zone === 'foyer') for (const [z, list] of this.byEnv) if (z !== 'out' && !this.envs.has(z)) for (const m of list) { m.envMap = pm.texture; }   // пока комната не снята, она отражает фойе, а не улицу
   }
   blank() { const rt = new THREE.WebGLCubeRenderTarget(16, { format: THREE.RGBAFormat, type: THREE.HalfFloatType }); const cc = new THREE.CubeCamera(0.1, 10, rt), s = new THREE.Scene(); this.renderer.setClearColor(0x6d6a62, 1); cc.update(this.renderer, s); this.renderer.setClearColor(0x2a221c, 1); return rt.texture; }
   /** Отражения зоны готовятся при первом входе и после смены света. */
   ready(zone) { if (zone && zoneById[zone] && zoneById[zone].floor !== null && !this.stale && this.envMood(zone) !== this.hour) { this.capture(zone); this.envs.get(zone).mood = this.hour; return true; } return false; }
+  /** Снять в свободную минуту одну из комнат, чьи отражения не готовы. Возвращает true, если что-то снято. */
+  idleCapture() { if (this.stale) return false; for (const z of this.byEnv.keys()) if (z !== 'out' && this.envMood(z) !== this.hour) return this.ready(z); return false; }
   envMood(z) { const e = this.envs.get(z); return e ? e.mood : null; }
   cutDepth(id) { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: this.textures(id).map, alphaTest: 0.45 }); m.side = THREE.DoubleSide; return m; }
   buildDoors() {
@@ -143,11 +145,11 @@ export class Engine {
     for (const o of [...this.palace.children]) { this.palace.remove(o); o.traverse(q => { if (q.isSprite) { q.material.map.dispose(); q.material.dispose(); } }); }
     this.geo = this.geo || new Map();
     for (const p of list) {
-      const g = new THREE.Group(); g.position.set(...p.at); g.userData.phase = p.at[0] + p.at[2];
+      const g = new THREE.Group(); g.position.set(...p.at); g.userData.phase = p.at[0] + p.at[2]; g.userData.at = p.at;
       if (p.shown) { if (!this.geo.has(p.emblem)) { const b = emblemMesh(p.emblem), q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); q.setAttribute('normal', new THREE.BufferAttribute(b.nor, 3)); q.setAttribute('uv', new THREE.BufferAttribute(b.uv, 2)); q.setAttribute('aLight', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 4), 4, true)); q.setAttribute('aSun', q.getAttribute('aLight')); q.setIndex(new THREE.BufferAttribute(b.idx, 1)); this.geo.set(p.emblem, q); }
         const c = new THREE.Color().setHSL(p.hue / 360, 0.7, 0.34), mat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.1, roughness: 0.35 }); mat.envMap = this.envs.get('out').pm.texture; patch(mat, { ...this.G, uBoxOn: { value: 0 }, uBoxMin: { value: new THREE.Vector3() }, uBoxMax: { value: new THREE.Vector3() }, uEnvPos: { value: new THREE.Vector3() }, uFlat: { value: new THREE.Vector4(0.13, 0.06, 0.3, 1) } }, { emblem: 1 });
         const m = new THREE.Mesh(this.geo.get(p.emblem), mat); m.position.y = -0.05; m.name = 'emblem'; g.add(m); }
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: plaque(p), transparent: true, depthWrite: false })); const k = p.current ? 1.15 : 0.9; s.scale.set(0.62 * k, 0.186 * k, 1); s.position.y = p.shown ? -0.17 : 0; s.renderOrder = 6; g.add(s); this.palace.add(g);
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: plaque(p), transparent: true, depthWrite: false, depthTest: false })); const k = p.current ? 1.15 : 0.9; s.scale.set(0.62 * k, 0.186 * k, 1); s.position.y = p.shown ? -0.17 : 0; s.renderOrder = 6; g.add(s); this.palace.add(g);
     }
   }
   /** Глаз привыкает к свету: снаружи и внутри разная экспозиция; snap — без привыкания. */
@@ -178,5 +180,8 @@ export class Engine {
 function plaque(p) {
   const c = document.createElement('canvas'); c.width = 640; c.height = 192; const x = c.getContext('2d'), r = 34; x.beginPath(); x.moveTo(r, 6); x.arcTo(634, 6, 634, 186, r); x.arcTo(634, 186, 6, 186, r); x.arcTo(6, 186, 6, 6, r); x.arcTo(6, 6, 634, 6, r); x.closePath();
   x.fillStyle = p.current ? 'rgba(246,236,214,.97)' : 'rgba(40,32,26,.84)'; x.fill(); x.lineWidth = 6; x.strokeStyle = `hsl(${p.hue} 55% ${p.current ? 40 : 58}%)`; x.stroke(); x.fillStyle = p.current ? '#2b211a' : '#f4ead6'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  let s = 78; const t = p.label; do { x.font = `600 ${s}px Cormorant, Georgia, serif`; s -= 4; } while (x.measureText(t).width > 570 && s > 30); x.fillText(t, 320, 100, 580); const q = new THREE.CanvasTexture(c); q.anisotropy = 4; return q;
+  const words = p.label.split(/\s+/), wrap = size => { x.font = `600 ${size}px Cormorant, Georgia, serif`; const L = ['']; for (const w of words) { const t = L[L.length - 1] ? L[L.length - 1] + ' ' + w : w; if (x.measureText(t).width <= 570 || !L[L.length - 1]) L[L.length - 1] = t; else L.push(w); } return L; };
+  let lines = null, s = 0; for (const [size, max] of [[78, 1], [66, 1], [58, 2], [50, 3]]) { const L = wrap(size); if (L.length <= max && L.every(t => x.measureText(t).width <= 580)) { lines = L; s = size; break; } }
+  if (!lines) { s = 46; lines = wrap(s); if (lines.length > 3) { lines = lines.slice(0, 3); lines[2] = lines[2].replace(/.{1,2}$/, '') + '…'; } }
+  lines.forEach((t, i) => x.fillText(t, 320, 100 + (i - (lines.length - 1) / 2) * s * 0.98, 580)); const q = new THREE.CanvasTexture(c); q.anisotropy = 4; return q;
 }

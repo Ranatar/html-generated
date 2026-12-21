@@ -2,7 +2,7 @@
 // Результат — bake/pvs.json: зона → слои «зона|слой», которые нужно рисовать. Всё неподвижное вне списка скрывается.
 import { buildHouse } from '../src/build/index.js';
 import { MATERIALS } from '../src/core/materials.js';
-import { ZONES, DIM, FLOORS, neighbours } from '../src/core/house.js';
+import { ZONES, DIM, FLOORS, neighbours, zoneById } from '../src/core/house.js';
 import { supports } from '../src/core/solids.js';
 import { Bvh } from '../src/core/bvh.js';
 import { seeded } from '../src/build/mesher.js';
@@ -14,9 +14,11 @@ const A = new Bvh(Float32Array.from(solid)), B = new Bvh(Float32Array.from(soft)
 for (const z of ZONES) {
   const [x0, z0, x1, z1] = z.rect, see = new Set(), y = z.floor === null ? null : FLOORS[z.floor].y, n = z.floor === null ? 90 : 60, rays = 1500;
   for (const k of all) if (k.startsWith(z.id + '|')) see.add(k);
-  for (const q of neighbours(z.id)) for (const k of all) if (k.startsWith(q.zone + '|')) see.add(k);
+  const near = new Set(neighbours(z.id).map(q => q.zone)); if (z.floor !== null) for (const q of [...near]) for (const r of neighbours(q)) if (zoneById[r.zone].floor !== null) near.add(r.zone);
+  for (const k of all) if (near.has(k.split('|')[0])) see.add(k);
+  const doors = neighbours(z.id).map(q => q.link.at);
   for (let i = 0; i < n; i++) {
-    const x = x0 + 0.3 + (x1 - x0 - 0.6) * rnd(), w = z0 + 0.3 + (z1 - z0 - 0.6) * rnd(), h = supports(x, w); if (!h.length) continue; const f = y === null ? Math.max(...h.filter(v => v < 1)) : h.reduce((a, b) => Math.abs(b - y) < Math.abs(a - y) ? b : a), o = [x, f + DIM.eye - 0.25 + 0.4 * rnd(), w];
+    const at = i % 3 === 0 ? doors[(i / 3) % doors.length] : null, x = at ? at[0] + (rnd() - 0.5) * 0.7 : x0 + 0.3 + (x1 - x0 - 0.6) * rnd(), w = at ? at[1] + (rnd() - 0.5) * 0.7 : z0 + 0.3 + (z1 - z0 - 0.6) * rnd(), h = supports(x, w); if (!h.length) continue; const f = y === null ? Math.max(...h.filter(v => v < 1)) : h.reduce((a, b) => Math.abs(b - y) < Math.abs(a - y) ? b : a), o = [x, f + DIM.eye - 0.25 + 0.4 * rnd(), w];
     for (let r = 0; r < rays; r++) { const u = (r + rnd()) / rays * 1.7 - 0.85, a = rnd() * 6.2832, s = Math.sqrt(1 - u * u), d = [s * Math.cos(a), u, s * Math.sin(a)], q = A.hit(o, d); if (q) see.add(own[q.tri]); const p = B.hit(o, d, q ? q.t : 1e9); if (p) see.add(ownSoft[p.tri]); }
   }
   out[z.id] = [...see].sort();

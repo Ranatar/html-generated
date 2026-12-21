@@ -841,7 +841,7 @@
     wallLiving: M(8360575, 0.86, { tex: "damask", size: 0.9, bump: 0.15 }),
     ceiling: M(16052196, 0.95),
     trim: M(15854557, 0.55),
-    roof: M(10116933, 0.85, { tex: "rooftile", size: 1.2, bump: 1.4 }),
+    roof: M(10116933, 0.85, { tex: "rooftile", size: 1.2, bump: 1.4, double: true }),
     brick: M(9263685, 0.92, { tex: "brick", size: 1, bump: 1 }),
     soot: M(2761504, 1, { tex: "brick", size: 0.8, bump: 1 }),
     // полы
@@ -1176,7 +1176,7 @@
       { id: "foyer-stairfoot", title: "У подножия лестницы", at: [1.9, 4.3], look: [3.4, 1.55, 2.5], sees: "foyer-mirror" }
     ],
     loci: [
-      { id: "foyer-1", title: "Скамья слева", at: [-3.1, 0.95, 2.6], view: "foyer" },
+      { id: "foyer-1", title: "Скамья слева", at: [-2.7, 1.15, 2.75], view: "foyer" },
       { id: "foyer-2", title: "Тумба лестницы", at: [-1.13, 1.75, 3.62], view: "foyer" },
       { id: "foyer-3", title: "Под люстрой", at: [0, 3.35, 5.1], view: "foyer" },
       { id: "foyer-4", title: "Консоль с зеркалом", at: [3.05, 1.75, 2.6], view: "foyer" }
@@ -1975,7 +1975,7 @@
   var items = [
     { id: "fountain", title: "Фонтан", type: "fountain", x: F.x, z: F.z, w: 2 * F.r, d: 2 * F.r, h: 2.6, round: true },
     ...TREES.map(([x, z, r], i) => ({ id: "tree-" + i, type: "tree", x, z, w: 0.7, d: 0.7, h: 8, r, seed: TREES[i][3], round: true })),
-    ...CYPRESS.map(([x, z, h], i) => ({ id: "cypress-" + i, type: "cypress", x, z, w: 1.3, d: 1.3, h, seed: 40 + i, round: true })),
+    ...CYPRESS.map(([x, z, h], i) => ({ id: "cypress-" + i, type: "cypress", x, z, w: 1.9, d: 1.9, h, seed: 40 + i, round: true })),
     ...[-1, 1].flatMap((s2) => [{ id: `urn-${s2}`, title: "Ваза у ступеней", type: "urn", x: s2 * 4.12, z: 13.6, y: 0.8, w: 0.7, d: 0.7, h: 1.1, round: true }, { id: `bed-${s2}`, type: "bed", x: s2 * 8.6, z: 11.6, w: 6.4, d: 1.8, h: 0.7 }]),
     { id: "gate", title: "Ворота", type: "gate", x: 0, z: SITE.z1 - 0.4, w: 54, d: 0.8, h: 3, solid: false }
   ];
@@ -3365,7 +3365,7 @@
       },
       // Полукруглая корона и полотнища, подхваченные у изголовья.
       canopy(M2) {
-        const y = 2.66, r = 0.4, edge = (Y) => mix2(0.9, 0.35, Math.max(0, (Y - 1.5) / (y - 1.5)) ** 1.2);
+        const y = 2.66, r = 0.4, edge2 = (Y) => mix2(0.9, 0.35, Math.max(0, (Y - 1.5) / (y - 1.5)) ** 1.2);
         M2.mat("gold").lathe([[0, 0.012], [r - 0.05, 0.012], [r - 0.05, 0], [r - 0.02, 0], [r, 0.02], [r - 0.012, 0.045], [r - 0.012, 0.095], [r + 0.02, 0.115], [r + 0.035, 0.14], [r + 0.035, 0.155], [0, 0.165]], 20, 0, y, 5e-3, -T4, T4);
         for (let i = 0; i < 7; i++) {
           const a = -1.35 + i * 0.45;
@@ -3374,7 +3374,7 @@
         M2.mat("bedSilk");
         M2.surface((a, t) => {
           const x = (a - 0.5) * 2, Y = 1.15 + t * (y - 1.14);
-          return [x * edge(Y), Y, 0.024 + 0.014 * Math.sin(a * 60)];
+          return [x * edge2(Y), Y, 0.024 + 0.014 * Math.sin(a * 60)];
         }, 50, 7, 1.4, 1.5);
         for (const s2 of [-1, 1]) {
           M2.mat("bedSilk").surface((a, t) => {
@@ -5175,8 +5175,6 @@
         M2.quad([-a, h0, t], [a, h0, t], [a, h0, -t], [-a, h0, -t]);
         if (o.type === "window") sash(M2, o.w, h0, h1, -t + 0.13);
         else if (o.type === "arch") {
-          M2.mat("trim");
-          for (const s2 of [-1, 1]) M2.box(0.1, 0.1, w.t + 0.12, s2 * (a - 0.05), h1 - 0.1, 0);
         } else {
           const lw = o.w / o.leaves, lh = o.leafH || o.h, glazed = o.type === "french";
           if (lh < o.h) {
@@ -5241,7 +5239,7 @@
       face2("east", Math.PI / 2, HZ3, HX4);
       face2("west", -Math.PI / 2, HZ3, HX4);
       const around = (d = 0) => [[-HX4 - d, HZ3 + d], [HX4 + d, HZ3 + d], [HX4 + d, -HZ3 - d], [-HX4 - d, -HZ3 - d]];
-      M2.mat("plinth").molding([[0.09, G4], [0.09, -0.1], [0.05, -0.05], [0, -0.05]], around(), 0, true, 0.5);
+      M2.mat("plinth").molding([[0.09, G4], [0.09, -0.1], [0.05, -0.04], [0.02, 4e-3], [0, 4e-3]], around(), 0, true, 0.5);
       M2.mat("limestone").molding([[0, 3.3], [0.05, 3.3], [0.05, 3.4], [0.09, 3.43], [0.09, 3.5], [0, 3.55]], breakPath(), 0, false, 0.6);
       M2.molding([[0, 6.72], [0.05, 6.72], [0.05, 6.86], [0.09, 6.9], [0.09, 7.12], [0.26, 7.14], [0.26, 7.2], [0.46, 7.24], [0.46, 7.38], [0.55, 7.5], [0.55, E]], around(), 0, true, 0.6);
       const t0 = M2.tess;
@@ -6448,8 +6446,8 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         m.envMap = pm.texture;
         m.userData.own.uCube.value = rt.texture;
       }
-      if (zone === "out") {
-        for (const [z, list] of this.byEnv) if (!this.envs.has(z)) for (const m of list) {
+      if (zone === "out" || zone === "foyer") {
+        for (const [z, list] of this.byEnv) if (z !== "out" && !this.envs.has(z)) for (const m of list) {
           m.envMap = pm.texture;
         }
       }
@@ -6469,6 +6467,12 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         this.envs.get(zone).mood = this.hour;
         return true;
       }
+      return false;
+    }
+    /** Снять в свободную минуту одну из комнат, чьи отражения не готовы. Возвращает true, если что-то снято. */
+    idleCapture() {
+      if (this.stale) return false;
+      for (const z of this.byEnv.keys()) if (z !== "out" && this.envMood(z) !== this.hour) return this.ready(z);
       return false;
     }
     envMood(z) {
@@ -6722,6 +6726,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         const g = new THREE.Group();
         g.position.set(...p.at);
         g.userData.phase = p.at[0] + p.at[2];
+        g.userData.at = p.at;
         if (p.shown) {
           if (!this.geo.has(p.emblem)) {
             const b = emblemMesh(p.emblem), q = new THREE.BufferGeometry();
@@ -6741,7 +6746,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
           m.name = "emblem";
           g.add(m);
         }
-        const s2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: plaque(p), transparent: true, depthWrite: false }));
+        const s2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: plaque(p), transparent: true, depthWrite: false, depthTest: false }));
         const k = p.current ? 1.15 : 0.9;
         s2.scale.set(0.62 * k, 0.186 * k, 1);
         s2.position.y = p.shown ? -0.17 : 0;
@@ -6890,13 +6895,34 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     x.fillStyle = p.current ? "#2b211a" : "#f4ead6";
     x.textAlign = "center";
     x.textBaseline = "middle";
-    let s2 = 78;
-    const t = p.label;
-    do {
-      x.font = `600 ${s2}px Cormorant, Georgia, serif`;
-      s2 -= 4;
-    } while (x.measureText(t).width > 570 && s2 > 30);
-    x.fillText(t, 320, 100, 580);
+    const words = p.label.split(/\s+/), wrap2 = (size) => {
+      x.font = `600 ${size}px Cormorant, Georgia, serif`;
+      const L = [""];
+      for (const w of words) {
+        const t = L[L.length - 1] ? L[L.length - 1] + " " + w : w;
+        if (x.measureText(t).width <= 570 || !L[L.length - 1]) L[L.length - 1] = t;
+        else L.push(w);
+      }
+      return L;
+    };
+    let lines = null, s2 = 0;
+    for (const [size, max] of [[78, 1], [66, 1], [58, 2], [50, 3]]) {
+      const L = wrap2(size);
+      if (L.length <= max && L.every((t) => x.measureText(t).width <= 580)) {
+        lines = L;
+        s2 = size;
+        break;
+      }
+    }
+    if (!lines) {
+      s2 = 46;
+      lines = wrap2(s2);
+      if (lines.length > 3) {
+        lines = lines.slice(0, 3);
+        lines[2] = lines[2].replace(/.{1,2}$/, "") + "…";
+      }
+    }
+    lines.forEach((t, i) => x.fillText(t, 320, 100 + (i - (lines.length - 1) / 2) * s2 * 0.98, 580));
     const q = new THREE.CanvasTexture(c);
     q.anisotropy = 4;
     return q;
@@ -6969,7 +6995,9 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
   }
   function matches(answer, text) {
     const a = normal(answer), b = normal(text);
-    return a.length > 0 && distance(a, b) <= Math.floor(b.length / 5);
+    if (a.length > 0 && distance(a, b) <= Math.floor(b.length / 5)) return true;
+    const words = b.split(" "), key = (w) => w.length >= 5;
+    return words.length >= 3 && a.split(" ").some((w) => key(w) && words.some((v) => key(v) && distance(w, v) <= Math.floor(v.length / 5)));
   }
   var Palace = class {
     constructor(loci) {
@@ -7271,6 +7299,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     }
   }
   var settleAt = 0;
+  var idleAt = 0;
   function setHour(h, instant = false) {
     h = Math.max(HOURS.min, Math.min(HOURS.max, h));
     engine.applyHour(h);
@@ -7297,7 +7326,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     document.body.dataset.mode = S5.mode;
     for (const b of $("modes").children) b.setAttribute("aria-current", b.dataset.mode === S5.mode);
     const v = viewById[S5.target || S5.view], z = v ? zoneById[v.zone] : null;
-    $("where").textContent = S5.mode === "orbit" ? ORBITS[S5.orbit || "front"].title : S5.mode === "plan" ? (SECTIONS[S5.floor] || FLOORS[S5.floor]).title : v ? z.title === v.title ? v.title : `${z.title}: ${v.title.toLowerCase()}` : "";
+    $("where").textContent = S5.mode === "orbit" ? ORBITS[S5.orbit || "front"].title : S5.mode === "plan" ? (SECTIONS[S5.floor] || FLOORS[S5.floor]).title : v ? z.title === v.title || innerWidth <= 860 ? v.title : `${z.title}: ${v.title.toLowerCase()}` : "";
     const nx = $("next");
     nx.replaceChildren();
     const add = (t, f2, cur) => {
@@ -7313,6 +7342,9 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       for (const n2 of neighbours(z.id).filter((q, i, a) => a.findIndex((r) => r.zone === q.zone) === i)) add(zoneById[n2.zone].title, () => goTo(roomByZone[n2.zone].views[0].id));
       add("Наружу, к фасаду", () => orbit());
     }
+    const on = nx.querySelector('[aria-current="true"]');
+    if (on) nx.scrollLeft = on.offsetLeft - nx.offsetLeft - 20;
+    edge();
     document.querySelectorAll(".p-zone").forEach((r) => r.classList.toggle("here", !!z && S5.mode === "visit" && r.dataset.zone === z.id));
     const f = z && z.floor !== null ? z.floor : S5.mode === "plan" && !SECTIONS[S5.floor] ? S5.floor : 0;
     minis.forEach((m, i) => {
@@ -7326,11 +7358,21 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     buildMarks();
     rig.dirty = true;
   }
+  function edge() {
+    const n2 = $("next");
+    n2.classList.toggle("more", n2.scrollWidth - n2.clientWidth - n2.scrollLeft > 6);
+    n2.classList.toggle("less", n2.scrollLeft > 6);
+  }
   var marks = [];
   function buildMarks() {
     const box = $("marks");
     box.replaceChildren();
     marks = [];
+    if (S5.mode === "plan" && !SECTIONS[S5.floor]) for (const q of ZONES.filter((q2) => q2.floor === S5.floor)) {
+      const [x0, z0, x1, z1] = q.rect, b = el2("button", { className: "room", textContent: q.title, onclick: () => goTo(roomByZone[q.id].views[0].id) });
+      box.append(b);
+      marks.push({ b, at: [(x0 + x1) / 2, FLOORS[S5.floor].y + 1.3, q.id === "landing" ? -6.4 : q.id === "foyer" ? 7.4 : (z0 + z1) / 2 + (z1 > 5 ? 2.2 : -2.2) * (q.id === "gallery" ? 0 : 1)], plan: true });
+    }
     if (S5.mode !== "visit" || S5.target || !S5.view) return;
     const z = S5.zone;
     for (const n2 of neighbours(z)) {
@@ -7356,12 +7398,14 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     return true;
   }
   function placeMarks() {
+    const visit2 = S5.mode === "visit";
+    for (const g of engine.palace.children) g.visible = !visit2 || sight(rig.pos, g.userData.at);
     const used = [];
     for (const m of marks) {
       const p = engine.project(m.at);
-      let ok = p.front && p.x > 30 && p.x < innerWidth - 30 && p.y > 110 && p.y < innerHeight - 120 && sight(rig.pos, m.at);
+      let ok = m.plan ? p.x > 0 && p.x < innerWidth && p.y > 60 && p.y < innerHeight - 90 : p.front && p.x > 30 && p.x < innerWidth - 30 && p.y > 110 && p.y < innerHeight - 120 && sight(rig.pos, m.at);
       let y = p.y;
-      if (ok) {
+      if (ok && !m.plan) {
         for (const u of used) if (Math.abs(u[0] - p.x) < 130 && Math.abs(u[1] - y) < 46) y = u[1] - 48;
         used.push([p.x, y]);
       }
@@ -7548,6 +7592,10 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       rig.dirty = true;
     }
     if (inZone && engine.ready(inZone)) rig.dirty = true;
+    else if (!rig.busy && t > idleAt) {
+      idleAt = t + 350;
+      if (engine.idleCapture()) rig.dirty = true;
+    }
     const live = engine.live(pose, inZone) && !reduced;
     if (!rig.dirty && !live) return false;
     rig.dirty = false;
@@ -7555,10 +7603,10 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     if (engine.adapt(pose, inZone, dt, snap)) rig.dirty = true;
     engine.cull(pose.mode === "visit" && !engine.renderer.shadowMap.needsUpdate ? inZone : null);
     engine.setView(pose);
+    placeMarks();
     const a = now();
     engine.render(reduced ? 1.3 : t / 1e3, dt);
     $("veil").style.opacity = rig.fade;
-    placeMarks();
     count++;
     const you = pose.mode === "visit";
     for (const s2 of document.querySelectorAll(".plan")) if (s2.offsetParent !== null) placeYou(s2, pose.pos || [0, 0, 0], pose.yaw || 0, you && +s2.dataset.floor === (pose.pos[1] > 3.4 ? 1 : 0));
@@ -7631,6 +7679,8 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       resize();
       addEventListener("resize", resize);
       bindInput();
+      $("next").addEventListener("scroll", edge);
+      addEventListener("resize", edge);
       palace = mountPalace({ box: $("palace").querySelector(".body"), loci: LOCI, viewById, goTo, engine, rig, store, refresh, view: () => S5 });
       const h = location.hash.slice(1);
       if (viewById[h]) {
