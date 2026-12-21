@@ -19,6 +19,7 @@ export const MATERIALS = {
   roof: M(0x9a5f45, 0.85, { tex: 'rooftile', size: 1.2, bump: 1.4, double: true }),
   brick: M(0x8d5a45, 0.92, { tex: 'brick', size: 1.0, bump: 1 }),
   soot: M(0x2a2320, 1, { tex: 'brick', size: 0.8, bump: 1 }),
+  wallLibrary: M(0xa8584a, 0.86, { tex: 'damask', size: 0.9, bump: 0.15 }), wallDressing: M(0xe6d3c8, 0.88, { tex: 'stucco', size: 3.2, bump: 0.12 }), wallStudy: M(0xd6b67c, 0.88, { tex: 'damask', size: 1.1, bump: 0.12 }),
   // полы
   marbleTile: M(0xb9b2a6, 0.16, { tex: 'checker', size: 1.0, bump: 0.05, env: 1 }),
   marbleBand: M(0x57504a, 0.18, { tex: 'marbleDark', size: 1.5, env: 1 }),
@@ -29,6 +30,7 @@ export const MATERIALS = {
   // дерево и металл
   wood: M(0x6e4326, 0.42, { tex: 'wood', size: 0.9, bump: 0.12, env: 0.6 }),
   woodDark: M(0x3d2416, 0.4, { tex: 'wood', size: 0.9, bump: 0.12, env: 0.7 }),
+  ivory: M(0xf2ecdc, 0.22, { env: 0.8 }),
   ebony: M(0x14110f, 0.12, { env: 1 }),
   globe: M(0x9a8a62, 0.35, { tex: 'globe', size: 1, env: 0.5 }),
   gold: M(0xcfa04a, 0.28, { metal: 1, env: 1 }),
@@ -42,6 +44,8 @@ export const MATERIALS = {
   ember: M(0xff6a20, 1, { glow: 'fire' }),
   shade: M(0xe9d7b0, 0.9, { glow: 'shade', through: 0.6, double: true }),
   // ткани
+  leather: M(0x8a4c2c, 0.5, { tex: 'limestone', size: 0.8, bump: 0.35, env: 0.5 }), felt: M(0x3f7352, 0.95, { tex: 'weave', size: 0.2, bump: 0.2 }),
+  clothA: M(0x34455c, 0.92, { tex: 'weave', size: 0.2, bump: 0.3 }), clothB: M(0x8a5a58, 0.9, { tex: 'weave', size: 0.2, bump: 0.3 }), clothC: M(0xcdbb98, 0.92, { tex: 'weave', size: 0.2, bump: 0.3 }), clothD: M(0x4d5a45, 0.92, { tex: 'weave', size: 0.2, bump: 0.3 }), clothE: M(0xeae4d8, 0.9, { tex: 'weave', size: 0.2, bump: 0.3 }),
   linen: M(0xd9ccb2, 0.95, { tex: 'weave', size: 0.35, bump: 0.5 }),
   velvetBlue: M(0x2c3f5e, 0.85, { tex: 'weave', size: 0.25, bump: 0.25, sheen: 0.5 }),
   velvetRed: M(0x7a2322, 0.85, { tex: 'weave', size: 0.25, bump: 0.25, sheen: 0.4 }),

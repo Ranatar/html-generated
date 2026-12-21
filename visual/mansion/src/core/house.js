@@ -20,7 +20,7 @@ export const FLOORS = [
   { id: 'upper', index: 1, title: 'Второй этаж', y: S, ceiling: 2 * S - SL },
 ];
 
-// Прямоугольник зоны: [x0, z0, x1, z1]. stage: A — готово, later — расширение после тура.
+// Прямоугольник зоны: [x0, z0, x1, z1]. stage: A — готово, later — пустая комната на будущее.
 export const ZONES = [
   { id: 'court', title: 'Парадный двор', floor: null, rect: [-27, 14.1, 27, 45], stage: 'A', accent: 'фонтан на оси подъезда' },
   { id: 'portico', title: 'Портик', floor: null, rect: [-4.7, HZ, 4.7, 14.1], stage: 'A', accent: 'четыре колонны и дверь' },
@@ -28,13 +28,13 @@ export const ZONES = [
   { id: 'living', title: 'Гостиная', floor: 0, rect: [-IX, 0.1, -BAY - P, IZ], stage: 'A', accent: 'камин' },
   { id: 'dining', title: 'Столовая', floor: 0, rect: [BAY + P, 0.1, IX, IZ], stage: 'A', accent: 'стол на оси люстры' },
   { id: 'kitchen', title: 'Кухня', floor: 0, rect: [BAY + P, -IZ, IX, -0.1], stage: 'A', accent: 'остров' },
-  { id: 'library', title: 'Библиотека', floor: 0, rect: [-IX, -IZ, -BAY - P, -0.1], stage: 'later', accent: 'книжные стены' },
+  { id: 'library', title: 'Библиотека', floor: 0, rect: [-IX, -IZ, -BAY - P, -0.1], stage: 'A', accent: 'книжные стены' },
   { id: 'gallery', title: 'Садовая галерея', floor: 0, rect: [-BAY, -IZ, BAY, -4.6], stage: 'A', accent: 'выход на террасу' },
   { id: 'landing', title: 'Верхняя галерея', floor: 1, rect: [-BAY, -IZ, BAY, IZ], stage: 'A', accent: 'взгляд на фойе сверху' },
   { id: 'bedroom', title: 'Спальня', floor: 1, rect: [-IX, 0.1, -BAY - P, IZ], stage: 'A', accent: 'кровать у окна' },
   { id: 'bath', title: 'Ванная', floor: 1, rect: [BAY + P, -IZ, IX, -0.1], stage: 'A', accent: 'ванна с открытой чашей' },
-  { id: 'dressing', title: 'Гардеробная', floor: 1, rect: [-IX, -IZ, -BAY - P, -0.1], stage: 'later', accent: 'зеркало' },
-  { id: 'study', title: 'Кабинет', floor: 1, rect: [BAY + P, 0.1, IX, IZ], stage: 'later', accent: 'стол у окна' },
+  { id: 'dressing', title: 'Гардеробная', floor: 1, rect: [-IX, -IZ, -BAY - P, -0.1], stage: 'A', accent: 'зеркало' },
+  { id: 'study', title: 'Кабинет', floor: 1, rect: [BAY + P, 0.1, IX, IZ], stage: 'A', accent: 'стол у окна' },
   { id: 'terrace', title: 'Терраса', floor: null, rect: [-9, -14.4, 9, -HZ], stage: 'A', accent: 'балюстрада к саду' },
   { id: 'garden', title: 'Сад', floor: null, rect: [-27, -40, 27, -14.4], stage: 'A', accent: 'беседка и бассейн' },
   { id: 'side', title: 'Боковая дорожка', floor: null, rect: [HX, -14.4, 27, 14.1], stage: 'A', accent: 'проход между двором и садом' },

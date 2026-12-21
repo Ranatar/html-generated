@@ -14,6 +14,8 @@ static inline V mul(V a, float s) { return v(a.x * s, a.y * s, a.z * s); }
 static inline V mulv(V a, V b) { return v(a.x * b.x, a.y * b.y, a.z * b.z); }
 static inline float dot(V a, V b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 static inline V cross(V a, V b) { return v(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
+// -ffast-math выбрасывает isfinite, поэтому проверка по битам
+static inline int bad(float f) { unsigned u; memcpy(&u, &f, 4); return (u & 0x7f800000u) == 0x7f800000u; }
 static inline V norm(V a) { float l = sqrtf(dot(a, a)); return l > 1e-12f ? mul(a, 1 / l) : v(0, 1, 0); }
 typedef struct { V a, e1, e2, n; int i[3], mat; } Tri;
 typedef struct { float lo[3], hi[3]; int l, c; } Node;   // l — левый ребёнок или первый треугольник, c — число треугольников (0 — узел)
@@ -68,6 +70,7 @@ static void *gatherW(void *q) { (void)q; int cur = pass & 1, prv = cur ^ 1; for 
     if (j < 0) { E = add(E, skyAt(d)); continue; } Tri *q = &T[j]; Mat *mt = &M[q->mat]; if (dot(q->n, d) > 0 && !mt->dbl) continue; float g = 1 - a - c; int *I = q->i; V al = mt->alb;
     #define IP(X) add(add(mul(X[I[0]], g), mul(X[I[1]], a)), mul(X[I[2]], c))
     if (pass) { E = add(E, mulv(al, IP(sky[prv]))); for (int y = 0; y < SUNS; y++) F[y] = add(F[y], mulv(al, add(IP(sn[y][prv]), IP(dsun[y])))); G = add(G, mulv(al, IP(lm[prv]))); } else { for (int y = 0; y < SUNS; y++) F[y] = add(F[y], mulv(al, IP(dsun[y]))); G = add(G, mulv(al, IP(dlamp))); } }
+  if (bad(E.x + E.y + E.z + G.x + G.y + G.z)) { static int told; if (!told++) fprintf(stderr, "не число в вершине %d\n", i); E = G = v(0, 0, 0); }
   sky[cur][i] = mul(E, 1.0f / m); for (int y = 0; y < SUNS; y++) sn[y][cur][i] = mul(F[y], 1.0f / m); lm[cur][i] = add(mul(G, 1.0f / m), dlamp[i]); } } }
 /** Точка под накладкой (филёнка, наличник, рама) видит изнанку вплотную: выносим её наружу. */
 static void *unburyW(void *q) { (void)q; for (;;) { int s = __sync_fetch_and_add(&next_, CH); if (s >= NV) return 0; for (int i = s; i < s + CH && i < NV; i++) { if (!BK[i]) continue; unsigned sd = i + 1; for (int k = 0; k < 3; k++) { float t, a, b; int j = hit(S[i], N[i], 0.07f, 0, &sd, &t, &a, &b); if (j < 0 || dot(T[j].n, N[i]) < 0.05f) break; S[i] = add(S[i], mul(N[i], t + 0.006f)); } } } }
@@ -83,6 +86,7 @@ int main(int argc, char **argv) {
   P = malloc(NV * sizeof(V)); N = malloc(NV * sizeof(V)); S = calloc(NV, sizeof(V)); BK = malloc(NV); T = malloc(NT * sizeof(Tri)); M = malloc(NM * sizeof(Mat)); L = malloc((NL + 1) * sizeof(Lamp)); B = malloc(2 * NT * sizeof(Node)); int *I = malloc(NT * 16);
   ok += fread(P, sizeof(V), NV, f); ok += fread(N, sizeof(V), NV, f); ok += fread(BK, 1, NV, f); ok += fread(I, 16, NT, f);
   for (int i = 0; i < NM; i++) { float q[5]; ok += fread(q, 4, 5, f); M[i].alb = v(q[0], q[1], q[2]); M[i].through = q[3]; M[i].dbl = q[4] > 0; } for (int i = 0; i < NL; i++) { float q[7]; ok += fread(q, 4, 7, f); L[i].p = v(q[0], q[1], q[2]); L[i].col = v(q[3], q[4], q[5]); L[i].r = q[6]; } fclose(f); (void)ok;
+  for (int i = 0; i < NV; i++) if (bad(N[i].x + N[i].y + N[i].z) || dot(N[i], N[i]) < .25f) N[i] = v(0, 1, 0);
   // точка измерения: чуть внутрь своих треугольников и над поверхностью — чтобы угол не попадал в соседнюю стену
   float *w = calloc(NV, 4); V *C = calloc(NV, sizeof(V)); for (int i = 0; i < NT; i++) { int *q = I + i * 4; V a = P[q[0]], b = P[q[1]], c = P[q[2]]; Tri *t = &T[i]; t->a = a; t->e1 = sub(b, a); t->e2 = sub(c, a); t->n = norm(cross(t->e1, t->e2)); t->i[0] = q[0]; t->i[1] = q[1]; t->i[2] = q[2]; t->mat = q[3]; V m = mul(add(add(a, b), c), 1 / 3.f); for (int k = 0; k < 3; k++) { C[q[k]] = add(C[q[k]], m); w[q[k]]++; } }
   for (int i = 0; i < NV; i++) { V m = w[i] ? mul(C[i], 1 / w[i]) : P[i], d = sub(m, P[i]); float l = sqrtf(dot(d, d)); S[i] = add(add(P[i], mul(d, l > 0.03f ? 0.03f / l : 1)), mul(N[i], 0.006f)); }

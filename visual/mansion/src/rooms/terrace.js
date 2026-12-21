@@ -11,7 +11,7 @@ export function wickerSeat(M, w, cushion = 'canvas', pillows = ['canvasStripe'],
   const a = w / 2, b = d / 2, r = 0.2, path = [[-a, b], [-a, -b + r], [-a + r * 0.3, -b + r * 0.3], [-a + r, -b], [a - r, -b], [a - r * 0.3, -b + r * 0.3], [a, -b + r], [a, b]], L = [0]; for (let i = 1; i < path.length; i++) L.push(L[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
   const T = L[L.length - 1], at = t => { const q = Math.min(1, Math.max(0, t)) * T; let i = 0; while (i < L.length - 2 && L[i + 1] < q) i++; const k = (q - L[i]) / (L[i + 1] - L[i]); return [path[i][0] + (path[i + 1][0] - path[i][0]) * k, path[i][1] + (path[i + 1][1] - path[i][1]) * k]; };
   const top = t => { const z = at(t)[1], k = Math.min(1, Math.max(0, (b - z) / (d * 0.95))); return 0.56 + 0.22 * k * k * (3 - 2 * k); }, n = Math.round(T / 0.16);
-  M.mat('wicker'); M.surface((s, t) => { const [x, z] = at(1 - s); return [x, 0.06 + (top(1 - s) - 0.06) * t, z]; }, n, 3, T, 0.8); M.surface((s, t) => { const [x, z] = at(s), k = 0.94; return [x * k, 0.3 + (top(s) - 0.3) * t, z * k + 0.01]; }, n, 2, T, 0.8);
+  M.mat('wickerPale'); M.surface((s, t) => { const [x, z] = at(1 - s); return [x, 0.06 + (top(1 - s) - 0.06) * t, z]; }, n, 3, T, 0.8); M.surface((s, t) => { const [x, z] = at(s), k = 0.94; return [x * k, 0.3 + (top(s) - 0.3) * t, z * k + 0.01]; }, n, 2, T, 0.8);
   M.tube(Array.from({ length: n + 1 }, (_, i) => { const [x, z] = at(i / n); return [x * 0.97, top(i / n), z * 0.97]; }), 0.028, 5); for (const s of [-1, 1]) { M.tube([[s * a * 0.97, 0, b - 0.01], [s * a * 0.97, 0.3, b - 0.01], [s * a * 0.97, 0.57, b - 0.01]], 0.024, 5); M.ball(0.03, 8, s * a * 0.97, 0.565, b - 0.01); }
   M.box(w - 0.08, 0.2, 0.03, 0, 0.1, b - 0.05, 'fk'); M.box(w - 0.08, 0.03, d - 0.08, 0, 0.29, 0, 't');
   const m = Math.max(1, Math.round((w - 0.14) / 0.68)), cw = (w - 0.14) / m; for (let i = 0; i < m; i++) { const x = -(w - 0.14) / 2 + cw * (i + 0.5); M.mat(cushion).rbox(cw - 0.015, 0.13, d - 0.12, 0.045, x, 0.31, 0.03, 0.025, 2); M.at(x, 0.42, -b + 0.13, 0, () => M.tilt(0, -0.2, () => M.rbox(cw - 0.04, 0.4, 0.13, 0.055, 0, 0, 0, 0, 2))); }
@@ -61,7 +61,7 @@ export default {
     ball(M) { M.mat('limestone').box(0.5, 0.05, 0.5); M.box(0.44, 0.44, 0.44, 0, 0.05, 0, 'lrkf'); M.box(0.5, 0.06, 0.5, 0, 0.47, 0); M.mat('boxwood').ball(0.3, 16, 0, 0.81, 0); },
     olive(M, it) { const y = pot(M, 0.32, 0.52); M.mat('bark').tube([[0, y - 0.03, 0], [0.04, 0.85, 0.02], [-0.03, 1.2, 0], [0.02, 1.5, 0.02]], [0.036, 0.03, 0.024, 0.014], 7); crown(M, 'leafOlive', [0, 1.68, 0], [0.48, 0.48, 0.48], 170, 0.22, it.seed); },
     urn(M, it) { urnPlanter(M, it.seed, ['bloomCoral', 'bloomCoral'], 0.76); },
-    climber(M, it) { M.mat('terracotta').box(it.w * 0.7, 0.34, 0.24, 0, 0, 0.08); M.at(0, 0.3, -0.07, 0, () => climber(M, it.w, 2.6, it.seed, it.bloom)); },
+    climber(M, it) { M.mat('terracottaPot').box(it.w * 0.7, 0.34, 0.24, 0, 0, 0.08); M.at(0, 0.3, -0.07, 0, () => climber(M, it.w, 2.6, it.seed, it.bloom)); },
     sconce(M) { M.mat('iron').box(0.09, 0.2, 0.02, 0, 0.3, 0.01); M.tube([[0, 0.42, 0.02], [0, 0.54, 0.08], [0, 0.54, 0.16], [0, 0.42, 0.17]], 0.009, 6); M.at(0, 0, 0.17, 0, () => lantern(M, 1.05)); },
   },
   lamps: [...[-1, 1].map(s => ({ id: 'terrace-lantern-' + (s < 0 ? 'w' : 'e'), pos: [s * 1.375, 2.08, W - 0.17], color: [1, 0.74, 0.44], power: 1.0, r: 0.05 })), { id: 'terrace-candle', pos: [6.13, 0.5, -11.45], color: [1, 0.68, 0.36], power: 0.25, r: 0.03 }],

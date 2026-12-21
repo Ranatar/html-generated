@@ -9,9 +9,11 @@
 <style>/*CSS*/</style>
 </head>
 <body data-state="loading">
-<canvas id="stage" tabindex="0" aria-label="Вилла в объёме. Стрелки поворачивают взгляд, N и P — следующая и предыдущая точка, H — все команды."></canvas>
+<canvas id="stage" tabindex="0" aria-label="Вилла в объёме. W A S D — идти, стрелки поворачивают взгляд, E — действие рядом, H — все команды."></canvas>
 <div id="veil" aria-hidden="true"></div>
 <div id="marks"></div>
+<div id="acts"></div>
+<div id="keys" hidden><div class="keys-top"><button id="k-down" aria-label="Октавой ниже">◂ ниже</button><span id="k-name"></span><button id="k-up" aria-label="Октавой выше">выше ▸</button><button id="k-close" class="primary">Встать</button></div><div id="k-board" role="group" aria-label="Клавиатура рояля"></div><p class="fine">Играйте здесь, прямо по клавишам в кадре или с компьютерной клавиатуры: нижний ряд <kbd>Z</kbd>…<kbd>M</kbd>, верхний <kbd>Q</kbd>…<kbd>P</kbd>, диезы рядом выше.</p></div>
 
 <header id="head">
   <h1>Villa Aureliana</h1>
@@ -47,10 +49,12 @@
 <section id="help" class="sheet side" role="dialog" aria-label="Справка" hidden><div class="sheet-head"><h2>Управление</h2><button class="close" aria-label="Закрыть">×</button></div><div class="body">
   <dl>
     <dt>Мышь и палец</dt><dd>Потянуть — оглядеться или облететь. Колесо или щипок — ближе и дальше. Правая кнопка или два пальца — сдвиг в обзоре.</dd>
-    <dt>Метки в кадре</dt><dd>Нажмите метку у двери или лестницы, чтобы пройти туда. То же делают кнопки внизу.</dd>
-    <dt>Клавиши</dt><dd><kbd>←↑↓→</kbd> взгляд, <kbd>N</kbd> <kbd>P</kbd> вперёд и назад по маршруту, <kbd>1</kbd>–<kbd>8</kbd> главные виды, <kbd>O</kbd> обзор, <kbd>M</kbd> план, <kbd>V</kbd> прогулка, <kbd>L</kbd> день или вечер, <kbd>[</kbd> <kbd>]</kbd> час назад и вперёд, <kbd>K</kbd> комнаты, <kbd>D</kbd> дворец, <kbd>+</kbd> <kbd>−</kbd> масштаб, <kbd>R</kbd> ракурс, <kbd>Esc</kbd> остановиться или закрыть.</dd>
+    <dt>Ходить</dt><dd>Клавиши <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, с <kbd>Shift</kbd> быстрее. Или нажмите на пол, куда идти. Метки у дверей и лестницы ведут в соседнее место.</dd>
+    <dt>Трогать</dt><dd>Подойдите ближе: появится кнопка действия, на клавиатуре это <kbd>E</kbd>. Открываются двери и краны, играет рояль, крутятся глобус и небесная сфера, гаснет и разгорается камин.</dd>
+    <dt>Клавиши</dt><dd><kbd>←↑↓→</kbd> взгляд, <kbd>N</kbd> <kbd>P</kbd> вперёд и назад по маршруту, <kbd>1</kbd>–<kbd>8</kbd> главные виды, <kbd>O</kbd> обзор, <kbd>M</kbd> план, <kbd>V</kbd> прогулка, <kbd>L</kbd> день или вечер, <kbd>[</kbd> <kbd>]</kbd> час назад и вперёд, <kbd>K</kbd> комнаты, <kbd>J</kbd> дворец, <kbd>+</kbd> <kbd>−</kbd> масштаб, <kbd>R</kbd> ракурс, <kbd>Esc</kbd> остановиться или закрыть.</dd>
   </dl>
   <p><button id="b-quality"></button></p>
+  <p class="fine">Высокое качество: чёткие тени и отражения, рельеф материалов, полное разрешение экрана. Обычное: тени и текстуры вдвое мельче, без рельефа. Обстановка и свет одинаковы.</p>
   <p class="fine">Дом, материалы и свет построены программой, сторонних моделей и текстур нет. Three.js r128 (MIT), шрифт Cormorant (OFL). Список дворца памяти хранится только в этом браузере.</p>
 </div></section>
 

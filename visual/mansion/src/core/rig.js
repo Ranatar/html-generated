@@ -42,6 +42,8 @@ export class Rig {
     this.start({ kind: 'walk', dur: clamp(length / 1.9, 0.9, 11) * 1000, eye, end: aim(end, look), free: false, yaw0: this.yaw, pitch0: this.pitch, done }, now);
   }
   turn(look, now) { const a = aim(this.pos, look); this.start({ kind: 'turn', dur: this.reduced ? 1 : 800, yaw0: this.yaw, pitch0: this.pitch, end: a }, now); }
+  /** Плавно перенести глаз в точку, не считаясь с обстановкой: сесть, встать. */
+  glide(to, look, now, done) { if (this.reduced) return this.jump(to, look, now, done); this.start({ kind: 'glide', dur: 1100, from: this.pos.slice(), to, yaw0: this.yaw, pitch0: this.pitch, end: aim(to, look), done }, now); }
   /** Остановить движение там, где камера сейчас. */
   stop() { if (this.move && this.move.kind !== 'cut') { this.move = null; this.dirty = true; return true; } return false; }
   // ── жесты: перехватывают управление взглядом, но не ломают переход
@@ -69,6 +71,7 @@ export class Rig {
     const t = clamp((now - m.t0) / m.dur, 0, 1);
     if (m.kind === 'orbit') { const k = ease(t), o = this.orbit; o.az = angleTo(m.from.az, m.to.az, k); o.el = lerp(m.from.el, m.to.el, k); o.dist = lerp(m.from.dist, m.to.dist, k); o.target = lerp3(m.from.target, m.to.target, k); }
     else if (m.kind === 'cut') { this.fade = t < 0.5 ? t * 2 : 2 - t * 2; if (t >= 0.5 && !m.applied) { m.applied = true; m.apply(); } }
+    else if (m.kind === 'glide') { const k = ease(t); this.pos = lerp3(m.from, m.to, k); this.yaw = angleTo(m.yaw0, m.end.yaw, k); this.pitch = lerp(m.pitch0, m.end.pitch, k); }
     else if (m.kind === 'turn') { const k = ease(t); this.yaw = angleTo(m.yaw0, m.end.yaw, k); this.pitch = lerp(m.pitch0, m.end.pitch, k); }
     else if (m.kind === 'walk') {
       const k = t < 0.15 ? t * t / 0.255 : t > 0.85 ? 1 - (1 - t) ** 2 / 0.255 : (t - 0.075) / 0.85, n = m.eye.length - 1, q = clamp(k, 0, 1) * n, i = Math.min(n - 1, Math.floor(q)); this.pos = n > 0 ? lerp3(m.eye[Math.max(0, i)], m.eye[i + 1], q - i) : m.eye[0].slice();

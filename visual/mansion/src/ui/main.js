@@ -8,6 +8,9 @@ import { ROOMS, roomByZone, VIEWS, viewById, ROUTE, LOCI } from '../rooms/index.
 import { floorOf } from '../build/index.js';
 import { Engine } from '../render/engine.js';
 import { planSvg, placeYou } from './plan.js';
+import { ACTIONS, PIANO } from '../rooms/actions.js';
+import { LOW, HIGH } from '../render/keys.js';
+import { noteOn, waterOn, waterOff, waterDistance, thud, quiet } from './sound.js';
 import { mountPalace } from './palace-panel.js';
 
 const $ = id => document.getElementById(id), D = window.VILLA || {}, params = new URLSearchParams(location.search);
@@ -25,8 +28,8 @@ const now = () => performance.now();
 const lookOf = v => v.look, foot = v => { const e = eyeOf(v, floorOf); return [e[0], e[1] - DIM.eye, e[2]]; };
 /** Перейти к точке. Соседняя зона — пешком через проём, дальняя — сменой пространства. */
 function goTo(id, look = null, done = null) {
-  const v = viewById[id]; if (!v) return false; const to = foot(v), aimAt = look || lookOf(v), from = S.mode === 'visit' && !rig.fade ? [rig.pos[0], rig.pos[1] - DIM.eye, rig.pos[2]] : null;
-  const same = from && Math.hypot(from[0] - to[0], from[2] - to[2]) < 0.15 && Math.abs(from[1] - to[1]) < 0.2, near = from && S.zone && (zonePath(S.zone, v.zone) || []).length <= 2;
+  const v = viewById[id]; if (!v) return false; if (S.piano) leavePiano(true); const to = foot(v), aimAt = look || lookOf(v), from = S.mode === 'visit' && !rig.fade ? [rig.pos[0], rig.pos[1] - DIM.eye, rig.pos[2]] : null;
+  const same = from && Math.hypot(from[0] - to[0], from[2] - to[2]) < 0.15 && Math.abs(from[1] - to[1]) < 0.2, near = from && S.zone && (zonePath(S.zone, v.zone) || []).length <= 3;
   S.target = id; const arrive = () => { S.view = id; S.target = null; S.zone = v.zone; refresh(); if (done) done(); };
   const e = [to[0], to[1] + DIM.eye, to[2]];
   if (same) { rig.turn(aimAt, now()); rig.move.done = arrive; }
@@ -34,15 +37,15 @@ function goTo(id, look = null, done = null) {
   if (S.mode !== 'visit') { S.mode = 'visit'; }
   refresh(); return true;
 }
-function orbit(name = 'front') { S.mode = 'orbit'; S.view = null; S.zone = null; S.target = null; S.orbit = name; rig.toOrbit(name, now()); refresh(); }
-function plan(floor = S.zone && zoneById[S.zone].floor || 0) { if (S.mode === 'visit') S.back = S.view; S.mode = 'plan'; S.floor = floor; S.target = null; rig.toPlan(floor, now()); refresh(); }
+function orbit(name = 'front') { if (S.piano) leavePiano(true); S.mode = 'orbit'; S.view = null; S.zone = null; S.target = null; S.orbit = name; rig.toOrbit(name, now()); refresh(); }
+function plan(floor = S.zone && zoneById[S.zone].floor || 0) { if (S.piano) leavePiano(true); if (S.mode === 'visit') S.back = S.view || (S.zone && roomByZone[S.zone].views[0].id); S.mode = 'plan'; S.floor = floor; S.target = null; rig.toPlan(floor, now()); refresh(); }
 function visit() { if (S.mode !== 'visit') goTo(S.back || S.view || ROUTE[0]); }
 function step(d) {
   if (S.mode !== 'visit') return goTo(S.back || ROUTE[0]);
   const cur = S.target || S.view; let i = ROUTE.indexOf(cur); if (i < 0) i = ROUTE.findIndex(r => viewById[r].zone === (S.zone || 'court')) - (d > 0 ? 1 : 0);
   return goTo(ROUTE[(i + d + ROUTE.length) % ROUTE.length]);
 }
-function reset() { if (S.mode === 'orbit') orbit(S.orbit || 'front'); else if (S.mode === 'plan') { rig.mode = 'visit'; rig.toPlan(S.floor, now()); } else { rig.fov = 60; goTo(S.view || S.target || ROUTE[0]); } }
+function reset() { if (S.mode === 'orbit') orbit(S.orbit || 'front'); else if (S.mode === 'plan') { rig.mode = 'visit'; rig.toPlan(S.floor, now()); } else { rig.fov = 60; goTo(S.view || S.target || (S.zone && roomByZone[S.zone].views[0].id) || ROUTE[0]); } }
 let settleAt = 0, idleAt = 0;
 /** Поставить час. Отражения переснимаются, когда ползунок остановился. */
 function setHour(h, instant = false) { h = Math.max(HOURS.min, Math.min(HOURS.max, h)); engine.applyHour(h); S.hour = h; settleAt = instant ? 0 : now() + 260; if (instant) engine.settle(S.zone); const e = engine.air.elevation; $('b-light').textContent = clockText(h); $('hour').value = h; $('hour-text').textContent = clockText(h); $('hour-sun').textContent = e > 0 ? `солнце на ${Math.round(e)}° над горизонтом` : 'солнце зашло'; document.querySelectorAll('[data-hour]').forEach(b => b.setAttribute('aria-pressed', Math.abs(+b.dataset.hour - h) < 0.05)); rig.dirty = true; }
@@ -52,8 +55,8 @@ function mood(m = S.hour > 18 ? 'day' : 'evening') { setHour(HOURS[m], true); }
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 function refresh() {
   document.body.dataset.mode = S.mode; for (const b of $('modes').children) b.setAttribute('aria-current', b.dataset.mode === S.mode);
-  const v = viewById[S.target || S.view], z = v ? zoneById[v.zone] : null;
-  $('where').textContent = S.mode === 'orbit' ? ORBITS[S.orbit || 'front'].title : S.mode === 'plan' ? (SECTIONS[S.floor] || FLOORS[S.floor]).title : v ? (z.title === v.title || innerWidth <= 860 ? v.title : `${z.title}: ${v.title.toLowerCase()}`) : '';
+  const v = viewById[S.target || S.view], z = v ? zoneById[v.zone] : S.mode === 'visit' && S.zone ? zoneById[S.zone] : null;
+  $('where').textContent = S.mode === 'orbit' ? ORBITS[S.orbit || 'front'].title : S.mode === 'plan' ? (SECTIONS[S.floor] || FLOORS[S.floor]).title : v ? (z.title === v.title || innerWidth <= 860 ? v.title : `${z.title}: ${v.title.toLowerCase()}`) : z ? z.title : '';
   const nx = $('next'); nx.replaceChildren(); const add = (t, f, cur) => { const b = el('button', { textContent: t, onclick: f }); if (cur) b.setAttribute('aria-current', 'true'); nx.append(b); };
   if (S.mode === 'orbit') for (const [k, o] of Object.entries(ORBITS)) add(o.title, () => orbit(k), k === (S.orbit || 'front'));
   else if (S.mode === 'plan') { FLOORS.forEach(f => add(f.title, () => plan(f.index), f.index === S.floor)); for (const [k, s] of Object.entries(SECTIONS)) add(s.title, () => plan(k), k === S.floor); }
@@ -71,7 +74,7 @@ function edge() { const n = $('next'); n.classList.toggle('more', n.scrollWidth 
 let marks = [];
 function buildMarks() {
   const box = $('marks'); box.replaceChildren(); marks = []; if (S.mode === 'plan' && !SECTIONS[S.floor]) for (const q of ZONES.filter(q => q.floor === S.floor)) { const [x0, z0, x1, z1] = q.rect, b = el('button', { className: 'room', textContent: q.title, onclick: () => goTo(roomByZone[q.id].views[0].id) }); box.append(b); marks.push({ b, at: [(x0 + x1) / 2, FLOORS[S.floor].y + 1.3, q.id === 'landing' ? -6.4 : q.id === 'foyer' ? 7.4 : (z0 + z1) / 2 + (z1 > 5 ? 2.2 : -2.2) * (q.id === 'gallery' ? 0 : 1)], plan: true }); }
-  if (S.mode !== 'visit' || S.target || !S.view) return; const z = S.zone;
+  if (S.mode !== 'visit' || S.target || !S.zone) return; const z = S.zone;
   for (const n of neighbours(z)) { const fy = n.link.kind === 'stair' ? (zoneById[z].floor === 1 ? 4.6 : 1.7) : n.link.kind === 'steps' || n.link.kind === 'path' ? floorOf(z) + 1.0 : FLOORS[zoneById[z].floor ?? zoneById[n.zone].floor ?? 0].y + 1.55; const at = n.link.kind === 'stair' ? [0, fy, zoneById[z].floor === 1 ? -3.4 : 3.3] : [n.link.at[0], fy, n.link.at[1]]; const b = el('button', { textContent: zoneById[n.zone].title, onclick: () => goTo(roomByZone[n.zone].views[0].id) }); box.append(b); marks.push({ b, at }); }
   for (const v of VIEWS.filter(q => q.zone === z)) if (v.id !== S.view) { const p = foot(v), b = el('button', { className: 'dot', onclick: () => goTo(v.id) }, el('span', { textContent: v.title })); b.setAttribute('aria-label', v.title); box.append(b); marks.push({ b, at: [p[0], p[1] + 0.05, p[2]] }); }
 }
@@ -89,21 +92,84 @@ function buildRooms() {
   document.addEventListener('click', e => { const z = e.target.closest && e.target.closest('.p-zone'); if (z && !$('fallback').contains(z)) { sheet('rooms', false); goTo(roomByZone[z.dataset.zone].views[0].id); } });
 }
 
+// ── ходьба: WASD или нажатие на пол
+const MOVE = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight']), held = new Set(), vel = [0, 0]; let was = null;
+/** Посетитель сошёл с точки осмотра: дальше его место определяют координаты. */
+function loose() { S.view = null; S.target = null; S.zone = zoneAt(rig.pos[0], rig.pos[1], rig.pos[2]) || S.zone; refresh(); }
+function roam(dt) {
+  const k = c => held.has(c) ? 1 : 0, f = k('KeyW') - k('KeyS'), r = k('KeyD') - k('KeyA'), L = Math.hypot(f, r) || 1, v = (f || r) ? (k('ShiftLeft') || k('ShiftRight') ? 4.2 : 2.1) : 0, s = Math.sin(rig.yaw), c = Math.cos(rig.yaw), a = 1 - Math.exp(-dt * 9);
+  vel[0] += ((-s * f + c * r) / L * v - vel[0]) * a; vel[1] += ((-c * f - s * r) / L * v - vel[1]) * a;
+  if (v && (rig.busy ? rig.move.kind !== 'cut' : true) && (S.view || S.target)) { rig.stop(); loose(); }
+  if (Math.hypot(vel[0], vel[1]) > 0.02 && !rig.busy) {
+    const y = rig.foot ?? rig.pos[1] - DIM.eye, near = walker.floor(rig.pos[0], rig.pos[2], y, 0.6) ?? y, stuck = walker.blocker(rig.pos[0], near, rig.pos[2]), dx = vel[0] * dt, dz = vel[1] * dt;
+    for (const [mx, mz] of [[dx, dz], [dx, 0], [0, dz], [dx * 0.7 - dz * 0.7, dz * 0.7 + dx * 0.7], [dx * 0.7 + dz * 0.7, dz * 0.7 - dx * 0.7]]) { if (Math.abs(mx) + Math.abs(mz) < 1e-5) continue; const x = rig.pos[0] + mx, z = rig.pos[2] + mz, h = walker.floor(x, z, near, 0.3); if (h === null || (!stuck && walker.blocker(x, h, z))) continue; rig.pos = [x, rig.pos[1], z]; rig.foot = h; break; }
+    rig.dirty = true; const q = zoneAt(rig.pos[0], rig.pos[1], rig.pos[2]); if (q && q !== S.zone) loose();
+  } else if (rig.busy) rig.foot = null;
+  if (rig.foot !== null && rig.foot !== undefined && !rig.busy) { const g = rig.foot + DIM.eye - rig.pos[1]; if (Math.abs(g) > 0.002) { rig.pos[1] += g * (1 - Math.exp(-dt * 11)); rig.dirty = true; } }
+  // закрытая дверь распахивается перед идущим к ней
+  if (was) { const mx = rig.pos[0] - was[0], mz = rig.pos[2] - was[2]; if (Math.hypot(mx, mz) > 1e-3 && !(rig.busy && rig.move.kind === 'cut')) for (const id of engine.shut) { const d = ACTIONS.find(q => q.id === id), ex = d.at[0] - rig.pos[0], ez = d.at[2] - rig.pos[2]; if (Math.abs(d.at[1] - rig.pos[1]) < 1.2 && Math.hypot(ex, ez) < 1.8 && ex * mx + ez * mz > 0) act(d, false); } } was = rig.pos.slice();
+  for (const [id, t] of engine.taps) if (t.on) { const p = ACTIONS.find(q => q.id === id).at; waterDistance(id, Math.hypot(p[0] - rig.pos[0], (p[1] - rig.pos[1]) * 2.5, p[2] - rig.pos[2])); }
+}
+/** Короткое нажатие: предмет, знак памяти или пол. */
+function tapAt(x, y) {
+  if (S.mode !== 'visit' || S.piano) return; const { o, d } = engine.ray(x, y); let best = null, bt = 6; const along = (p, r, far) => { const q = p.map((v, i) => v - o[i]), t = q[0] * d[0] + q[1] * d[1] + q[2] * d[2]; return t > 0.2 && t < far && Math.hypot(q[0] - d[0] * t, q[1] - d[1] * t, q[2] - d[2] * t) < r ? t : 1e9; };
+  for (const g of engine.palace.children) if (g.visible && along(g.userData.at, 0.3 * g.scale.x, 12) < 1e9) { palace.pick(engine.palace.children.indexOf(g)); return; }
+  for (const a of ACTIONS) if (here(a)) { const t = along(a.at, a.r, 4.2); if (t < bt && sight(rig.pos, a.at)) { bt = t; best = a; } }
+  const y0 = rig.pos[1] - DIM.eye, t = d[1] < -0.04 ? (y0 + 0.01 - o[1]) / d[1] : 1e9;
+  if (best && (bt < t + 0.4 || best.kind !== 'door')) return act(best);
+  if (t > 16) return; const p = [o[0] + d[0] * t, 0, o[2] + d[2] * t], h = walker.floor(p[0], p[2], y0, 0.8), f = walker.floor(rig.pos[0], rig.pos[2], y0, 0.6); if (h === null || f === null || !sight(rig.pos, [p[0], h + 0.05, p[2]])) return; p[1] = h; if (walker.blocker(...p)) return;
+  const path = walker.path([rig.pos[0], f, rig.pos[2]], p, 20000); if (!path) return; const T = sampleTrack(walker, path), a = path[path.length - 2], L = Math.hypot(p[0] - a[0], p[2] - a[2]) || 1; rig.walk(T.points, T.length, [p[0] + (p[0] - a[0]) / L * 5, h + DIM.eye - 0.35, p[2] + (p[2] - a[2]) / L * 5], now(), loose); S.view = null; rig.foot = null; refresh();
+}
+
+// ── действия с предметами
+const here = a => a.sides ? a.sides.includes(S.zone) : a.zone === S.zone, isOn = a => a.kind === 'door' ? !engine.shut.has(a.id) : a.kind === 'tap' ? engine.taps.get(a.id).on : a.kind === 'fire' ? !engine.fireOff : false;
+function act(a, sound = true) {
+  rig.dirty = true; const on = isOn(a); if (a.kind === 'door') { engine.setDoor(a.id, on); if (sound) thud(on ? 0.8 : 1.3); } else if (a.kind === 'tap') { engine.setTap(a.id, !on); on ? waterOff(a.id) : waterOn(a.id, a.n > 1); } else if (a.kind === 'spin') engine.spin(a.id);
+  else if (a.kind === 'fire') { engine.fireOff = on; engine.fire.userData.k = on ? 0 : engine.air.fire; } else if (a.kind === 'piano') sitDown();
+}
+const actBtn = new Map();
+function placeActs() {
+  const show = S.mode === 'visit' && !S.piano && !rig.fade ? ACTIONS.filter(here).map(a => ({ a, d: Math.hypot(a.at[0] - rig.pos[0], a.at[2] - rig.pos[2]) })).filter(q => q.d < (q.a.kind === 'piano' ? 3.4 : 2.7)).map(q => ({ ...q, p: engine.project(q.a.at) })).filter(q => q.p.front && q.p.x > 70 && q.p.x < innerWidth - 70 && q.p.y > 100 && q.p.y < innerHeight - 110 && sight(rig.pos, q.a.at)).sort((p, q) => Math.abs(p.p.x - innerWidth / 2) - Math.abs(q.p.x - innerWidth / 2)).slice(0, 2) : [];
+  S.near = show[0] ? show[0].a : null; const ids = new Set(show.map(q => q.a.id)); for (const [id, b] of actBtn) if (!ids.has(id)) { b.remove(); actBtn.delete(id); }
+  show.forEach((q, i) => { let b = actBtn.get(q.a.id); const t = isOn(q.a) ? q.a.off : q.a.on, key = t + i; if (!b) { b = el('button', { onclick: () => act(q.a) }); actBtn.set(q.a.id, b); $('acts').append(b); } if (b.dataset.t !== key) { b.dataset.t = key; b.textContent = t; if (!i) b.append(el('kbd', { textContent: 'E' })); } b.style.transform = `translate(-50%, -50%) translate(${q.p.x.toFixed(1)}px, ${(q.p.y + 50).toFixed(1)}px)`; });
+}
+function useNearest() { if (S.near) act(S.near); }
+
+// ── рояль
+const sounding = new Map(), PC = {}; 'KeyZ KeyS KeyX KeyD KeyC KeyV KeyG KeyB KeyH KeyN KeyJ KeyM Comma KeyL Period Semicolon Slash'.split(' ').forEach((c, i) => { PC[c] = i; }); 'KeyQ Digit2 KeyW Digit3 KeyE KeyR Digit5 KeyT Digit6 KeyY Digit7 KeyU KeyI Digit9 KeyO Digit0 KeyP'.split(' ').forEach((c, i) => { PC[c] = 12 + i; });
+const NAMES = ['до', '', 'ре', '', 'ми', 'фа', '', 'соль', '', 'ля', '', 'си'], OCT = ['субконтроктава', 'контроктава', 'большая октава', 'малая октава', 'первая октава', 'вторая октава', 'третья октава', 'четвёртая октава', 'пятая октава']; let base = 48;
+function press(m, down) { if (m < LOW || m > HIGH) return; const b = $('k-board').querySelector(`[data-m="${m}"]`); if (b) b.classList.toggle('on', down); engine.pressKey(m, down); rig.dirty = true; const old = sounding.get(m); if (old) { old.stop(down ? 0.05 : 0.22); sounding.delete(m); } if (down) { const n = noteOn(m, 0.85); if (n) sounding.set(m, n); } }
+function pianoKey(e, down) { if (e.code === 'Escape' || !(e.code in PC)) { if (down && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { shift(e.code === 'ArrowRight' ? 12 : -12); return true; } return false; } if (!(e.repeat && down)) press(base + PC[e.code], down); e.preventDefault(); return true; }
+function shift(d) { for (const m of [...sounding.keys()]) press(m, false); base = Math.max(24, Math.min(84, base + d)); board(); }
+function board() {
+  const n = innerWidth < 600 ? 12 : 24, box = $('k-board'), w = []; box.replaceChildren(); for (let m = base; m <= base + n; m++) if (NAMES[m % 12]) w.push(m); const W = 100 / w.length; for (let m = base; m <= base + n; m++) { const white = !!NAMES[m % 12], i = w.filter(q => q < m).length, k = el('i', { className: white ? 'w' : 'b' }); k.dataset.m = m; k.dataset.n = NAMES[m % 12]; k.style.left = (white ? i * W : i * W - W * 0.3) + '%'; k.style.width = (white ? W : W * 0.6) + '%'; box.append(k); }
+  $('k-name').textContent = OCT[Math.floor(base / 12) - 1] || '';
+}
+function mountKeys() {
+  const box = $('k-board'), P = new Map(), at = e => { const q = document.elementFromPoint(e.clientX, e.clientY); return q && q.dataset && q.dataset.m ? +q.dataset.m : null; }; box.addEventListener('pointerdown', e => { e.preventDefault(); box.setPointerCapture(e.pointerId); const m = at(e); P.set(e.pointerId, m); if (m) press(m, true); }); box.addEventListener('pointermove', e => { if (!P.has(e.pointerId)) return; const m = at(e), o = P.get(e.pointerId); if (m === o) return; if (o) press(o, false); if (m) press(m, true); P.set(e.pointerId, m); });
+  const up = e => { const m = P.get(e.pointerId); if (m) press(m, false); P.delete(e.pointerId); }; for (const t of ['pointerup', 'pointercancel']) box.addEventListener(t, up); $('k-down').onclick = () => shift(-12); $('k-up').onclick = () => shift(12); $('k-close').onclick = () => leavePiano(); addEventListener('resize', () => { if (S.piano) board(); });
+}
+function sitDown() { S.back = rig.pos.slice(); S.backLook = [rig.yaw, rig.pitch]; S.piano = true; S.view = null; held.clear(); sheet(null); document.body.dataset.piano = '1'; $('keys').hidden = false; board(); refresh(); rig.glide(PIANO.seat, PIANO.look, now()); }
+function leavePiano(now0 = false) { for (const m of [...sounding.keys()]) press(m, false); S.piano = false; document.body.dataset.piano = ''; $('keys').hidden = true; const p = S.back; S.back = null; if (p && !now0) { const [y, q] = S.backLook; rig.glide(p, [p[0] - Math.sin(y) * Math.cos(q), p[1] + Math.sin(q), p[2] - Math.cos(y) * Math.cos(q)], now(), loose); } else if (p) rig.pos = p; $('stage').focus({ preventScroll: true }); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { quiet(); if (engine && engine.taps) for (const [id, t] of engine.taps) if (t.on) engine.setTap(id, false); } });
+
 // ── ввод: Pointer Events; щипок → один палец продолжается без повторного касания
 function bindInput() {
-  const c = $('stage'), P = new Map(); let pinch = null, moved = 0;
+  const c = $('stage'), P = new Map(); let pinch = null, moved = 0, downAt = 0;
   const two = () => { const [a, b] = [...P.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
-  c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (P.size === 2) pinch = two(); moved = 0; });
-  c.addEventListener('pointermove', e => { const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+  c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (P.size === 2) pinch = two(); moved = P.size > 1 ? 99 : 0; downAt = now(); if (S.piano) { const k = engine.keyUnder(e.clientX, e.clientY); if (k) { P.get(e.pointerId).key = k; press(k, true); } } });
+  c.addEventListener('pointermove', e => { const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy); if (p.key) { const k = engine.keyUnder(e.clientX, e.clientY); if (k !== p.key) { press(p.key, false); p.key = k || -1; if (k) press(k, true); } return; }
     if (P.size === 1) { if (e.buttons & 2 || e.shiftKey) rig.pan(dx, dy); else rig.drag(dx, dy); } else if (P.size === 2 && pinch) { const q = two(); if (q.d > 10 && pinch.d > 10) rig.zoom(pinch.d / q.d); rig.pan(q.x - pinch.x, q.y - pinch.y); pinch = q; } });
-  const up = e => { P.delete(e.pointerId); pinch = P.size === 2 ? two() : null; }; for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) c.addEventListener(t, up);
+  const up = e => { const p = P.get(e.pointerId); if (p && p.key) { press(p.key, false); moved = 99; } if (p && e.type === 'pointerup' && P.size === 1 && moved < 9 && now() - downAt < 420) tapAt(e.clientX, e.clientY); P.delete(e.pointerId); pinch = P.size === 2 ? two() : null; }; for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) c.addEventListener(t, up);
   c.addEventListener('wheel', e => { e.preventDefault(); rig.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 20 : 1))) * 0.0018)); }, { passive: false }); c.addEventListener('contextmenu', e => e.preventDefault()); c.addEventListener('dblclick', () => { if (S.mode === 'plan') { /* план: двойной щелчок ничего не ломает */ } });
   addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target, typing = t.matches && t.matches('input:not([type=range]), textarea'); if (e.key === 'Escape') { if (SHEETS.some(s => !$(s).hidden)) sheet(null); else if (rig.stop()) { S.view = null; S.target = null; S.zone = zoneAt(rig.pos[0], rig.pos[1], rig.pos[2]) || S.zone; const v = roomByZone[S.zone].views[0]; S.view = v.id; refresh(); } return; } if (typing) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return; if (S.piano && pianoKey(e, true)) return; const t = e.target, typing = t.matches && t.matches('input:not([type=range]), textarea'); if (e.key === 'Escape') { if (S.piano) return leavePiano(); if (SHEETS.some(s => !$(s).hidden)) sheet(null); else if (rig.stop()) loose(); return; } if (typing) return;
+    if (MOVE.has(e.code) && S.mode === 'visit' && !S.piano) { held.add(e.code); rig.dirty = true; e.preventDefault(); return; }
     const a = 0.09, K = { ArrowLeft: () => rig.look(a, 0), ArrowRight: () => rig.look(-a, 0), ArrowUp: () => rig.look(0, a * 0.7), ArrowDown: () => rig.look(0, -a * 0.7), '+': () => rig.zoom(0.9), '=': () => rig.zoom(0.9), '-': () => rig.zoom(1.11) };
     if (K[e.key]) { if (t.closest && t.closest('.sheet')) return; e.preventDefault(); return K[e.key](); } if (e.repeat) return;
-    const C = { KeyN: () => step(1), KeyP: () => step(-1), PageDown: () => step(1), PageUp: () => step(-1), KeyO: () => orbit(), KeyM: () => plan(), KeyV: visit, KeyL: () => mood(), BracketLeft: () => setHour(S.hour - 1, true), BracketRight: () => setHour(S.hour + 1, true), KeyK: () => sheet('rooms'), KeyD: () => sheet('palace'), KeyH: () => sheet('help'), KeyR: reset }; if (C[e.code]) { e.preventDefault(); return C[e.code](); }
+    const C = { KeyN: () => step(1), KeyP: () => step(-1), PageDown: () => step(1), PageUp: () => step(-1), KeyO: () => orbit(), KeyM: () => plan(), KeyV: visit, KeyL: () => mood(), BracketLeft: () => setHour(S.hour - 1, true), BracketRight: () => setHour(S.hour + 1, true), KeyK: () => sheet('rooms'), KeyJ: () => sheet('palace'), KeyE: useNearest, KeyH: () => sheet('help'), KeyR: reset }; if (C[e.code]) { e.preventDefault(); return C[e.code](); }
     if (/^[1-8]$/.test(e.key)) { const m = MAIN[+e.key - 1]; if (m === 'front') orbit('front'); else goTo(m); } });
+  addEventListener('keyup', e => { held.delete(e.code); if (S.piano) pianoKey(e, false); }); addEventListener('blur', () => held.clear());
   for (const b of $('modes').children) b.onclick = () => ({ orbit, plan: () => plan(), visit })[b.dataset.mode](b.dataset.mode === 'orbit' ? undefined : undefined);
   $('b-prev').onclick = () => step(-1); $('b-next').onclick = () => step(1); $('b-reset').onclick = reset; $('hour').oninput = e => setHour(+e.target.value); document.querySelectorAll('[data-hour]').forEach(b => { b.onclick = () => setHour(+b.dataset.hour, true); }); for (const s of SHEETS) { $('b-' + s).onclick = () => sheet(s); $(s).querySelector('.close').onclick = () => sheet(s, false); }
   const q = $('b-quality'); q.textContent = quality === 'high' ? 'Включить экономный режим' : 'Включить высокое качество'; q.onclick = () => { store.set('quality', quality === 'high' ? 'eco' : 'high'); const u = new URL(location.href); u.searchParams.delete('q'); location.replace(u.href); location.reload(); };
@@ -116,9 +182,9 @@ function frame(t) {
   requestAnimationFrame(frame); if (document.hidden || !engine || engine.lost) { last = t; return; } const dt = Math.min(0.1, (t - last) / 1000); last = t; draw(t, dt);
 }
 function draw(t, dt) {
-  rig.update(t); const pose = rig.pose(); if (pose.mode === 'visit' && !S.target) { /* зона известна */ } const inZone = pose.mode === 'visit' ? zoneAt(pose.pos[0], pose.pos[1], pose.pos[2]) : null;
+  rig.update(t); if (S.mode === 'visit' && !S.piano) roam(dt); const pose = rig.pose(); if (pose.mode === 'visit' && !S.target) { /* зона известна */ } const inZone = pose.mode === 'visit' ? zoneAt(pose.pos[0], pose.pos[1], pose.pos[2]) : null;
   if (engine.stale && t >= settleAt) { engine.settle(inZone); rig.dirty = true; } if (inZone && engine.ready(inZone)) rig.dirty = true; else if (!rig.busy && t > idleAt) { idleAt = t + 350; if (engine.idleCapture()) rig.dirty = true; } const live = engine.live(pose, inZone) && !reduced; if (!rig.dirty && !live) return false; rig.dirty = false; const snap = reduced || (rig.busy && rig.move.kind === 'cut') || dt === 0; if (engine.adapt(pose, inZone, dt, snap)) rig.dirty = true;
-  engine.cull(pose.mode === 'visit' && !engine.renderer.shadowMap.needsUpdate ? inZone : null); engine.setView(pose); placeMarks(); const a = now(); engine.render(reduced ? 1.3 : t / 1000, dt); $('veil').style.opacity = rig.fade; count++;
+  engine.cull(pose.mode === 'visit' && !engine.renderer.shadowMap.needsUpdate ? inZone : null); engine.setView(pose); placeMarks(); placeActs(); const a = now(); engine.render(reduced ? 1.3 : t / 1000, dt); $('veil').style.opacity = rig.fade; count++;
   const you = pose.mode === 'visit'; for (const s of document.querySelectorAll('.plan')) if (s.offsetParent !== null) placeYou(s, pose.pos || [0, 0, 0], pose.yaw || 0, you && +s.dataset.floor === (pose.pos[1] > 3.4 ? 1 : 0));
   if (dt > 0 && dt < 0.099) { times.push(dt * 1000); if (times.length > 600) times.shift(); } if (live && !params.has('fix')) { frames++; if (dt > 0.036) slow++; if (frames >= 45) { if (slow > 30 && engine.dpr > 0.6) { engine.dpr = Math.max(0.6, engine.dpr * 0.8); resize(); } frames = slow = 0; } } void a; return true;
 }
@@ -140,12 +206,12 @@ async function start() {
   try {
     let light = null; try { light = await readLight(); } catch (e) { console.warn('Запечённый свет не прочитан', e); }
     await engine.load(light, bar, pause); engine.pvs = D.pvs; resize(); addEventListener('resize', resize); bindInput(); $('next').addEventListener('scroll', edge); addEventListener('resize', edge);
-    palace = mountPalace({ box: $('palace').querySelector('.body'), loci: LOCI, viewById, goTo, engine, rig, store, refresh, view: () => S });
+    mountKeys(); palace = mountPalace({ box: $('palace').querySelector('.body'), loci: LOCI, viewById, goTo, engine, rig, store, refresh, view: () => S });
     const h = location.hash.slice(1); if (viewById[h]) { const v = viewById[h], e = eyeOf(v, floorOf); rig.mode = 'visit'; rig.pos = e; rig.fov = 60; Object.assign(rig, { yaw: 0 }); const d = v.look.map((x, i) => x - e[i]); rig.yaw = Math.atan2(-d[0], -d[2]); rig.pitch = Math.atan2(d[1], Math.hypot(d[0], d[2])); S.mode = 'visit'; S.view = h; S.zone = v.zone; }
     refresh(); engine.snapDoors(); { const l = params.get('light'); if (l) setHour(l in HOURS ? HOURS[l] : +l || HOURS.day, true); else setHour(HOURS.day, true); } draw(now(), 0);
     document.body.dataset.state = 'ready'; if (!params.has('manual')) requestAnimationFrame(t => { last = t; frame(t); });
   } catch (e) { console.error(e); fallback('Дом не удалось собрать: ' + e.message + '.'); }
 }
-window.villa = { S, rig, goTo, orbit, plan, step, mood, setHour, draw, VIEWS, ROUTE, get engine() { return engine; }, get palace() { return palace; }, stats: () => ({ ...engine.stats(), rendered: count, frame: pct() }) };
+window.villa = { ACTIONS, zoneAt, act, tapAt, held, press, leavePiano, S, rig, goTo, orbit, plan, step, mood, setHour, draw, VIEWS, ROUTE, get engine() { return engine; }, get palace() { return palace; }, stats: () => ({ ...engine.stats(), rendered: count, frame: pct() }) };
 function pct() { const s = [...times].sort((a, b) => a - b); return s.length ? { n: s.length, p50: +s[s.length >> 1].toFixed(1), p95: +s[Math.floor(s.length * 0.95)].toFixed(1) } : null; }
 start();

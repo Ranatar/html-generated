@@ -1,14 +1,15 @@
 // Оболочка: стены с проёмами, полы, потолки, перекрытия, окна, двери, фасады, кровля, портик, лестница.
 import { DIM, FLOORS, ZONES, zoneById, VOID, STAIR, STEPS, PLATFORMS, COLUMNS, CHIMNEY, OPENINGS, wallById } from '../core/house.js';
+import { part } from './parts-moving.js';
 import { baluster, balustrade, handrail, newel, stoneBalustrade, leaf, casing, panelFrame } from './parts.js';
 const { halfX: HX, halfZ: HZ, wall: W, storey: S, ground: G, cornice: C, eaves: E, overhang: OV, ridge: R } = DIM;
 
 /** Отделка комнат: пол и стены. Комнаты фазы Б меняют её в своих модулях по мере готовности. */
 const FINISH = {
   foyer: ['marbleTile', 'wallHall'], gallery: ['cotto', 'wallGarden'], living: ['parquet', 'wallLiving'],
-  dining: ['parquet', 'wallDining'], kitchen: ['floorKitchen', 'wallKitchen'], library: ['parquet', 'plaster'],
+  dining: ['parquet', 'wallDining'], kitchen: ['floorKitchen', 'wallKitchen'], library: ['parquet', 'wallLibrary'],
   landing: ['boards', 'wallHall'], bedroom: ['bedFloor', 'wallBedroom'], bath: ['bathFloor', 'wallBath'],
-  dressing: ['boards', 'plaster'], study: ['boards', 'plaster'],
+  dressing: ['boards', 'wallDressing'], study: ['boards', 'wallStudy'],
 };
 
 /** Четыре стороны комнаты: лицевая грань, направление обхода и проёмы на ней. */
@@ -95,8 +96,9 @@ function openings(M) {
         if (!o.main) {   // распахнутые полотна у стены комнаты inner
           const open = glazed ? 1.62 : 2.85;
           M.mat('trim');
-          if (o.leaves === 2) { M.at(-a, 0, t + 0.03, -open, () => leaf(M, lw - 0.004, lh - 0.01, 'trim', glazed)); M.at(a, 0, t + 0.03, open + Math.PI, () => mirroredLeaf(M, lw - 0.004, lh - 0.01, glazed)); }
-          else M.at(-a, 0, t + 0.03, -open, () => leaf(M, lw - 0.01, lh - 0.01, 'trim', glazed));
+          const c = Math.cos(ry), s = Math.sin(ry), hinge = q => ({ id: `${o.id}:${q < 0 ? 0 : 1}`, zone: inner, kind: 'door', door: o.id, pivot: [pos[0] + c * q * a + s * (t + 0.03), 0, pos[2] - s * q * a + c * (t + 0.03)], axis: [0, 1, 0], closed: -q * open });
+          if (o.leaves === 2) { part(M, hinge(-1), () => M.at(-a, 0, t + 0.03, -open, () => leaf(M, lw - 0.004, lh - 0.01, 'trim', glazed))); part(M, hinge(1), () => M.at(a, 0, t + 0.03, open + Math.PI, () => mirroredLeaf(M, lw - 0.004, lh - 0.01, glazed))); }
+          else part(M, hinge(-1), () => M.at(-a, 0, t + 0.03, -open, () => leaf(M, lw - 0.01, lh - 0.01, 'trim', glazed)));
         }
       }
     }));

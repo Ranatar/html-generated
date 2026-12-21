@@ -12,6 +12,7 @@
     "test": "node --test test/*.test.mjs",
     "compat": "eslint --no-eslintrc -c compat.eslintrc.json src --ext .js",
     "e2e": "node dev/e2e.mjs",
+    "interact": "node dev/interact.mjs",
     "shots": "node dev/shots.mjs"
   },
   "devDependencies": {

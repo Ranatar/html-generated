@@ -1,5 +1,6 @@
 // Гостиная — образец качества для остальных комнат. Мебель собрана вокруг камина, проход от двери к окнам свободен.
 import { seeded } from '../build/mesher.js';
+import { part } from '../build/parts-moving.js';
 import { chandelier, framed, curtains, panelFrame } from '../build/parts.js';
 const T = Math.PI / 2;
 const windowsOf = [[-9.9, 8.925, Math.PI], [-5.9, 8.925, Math.PI], [-12.05, 1.9, T], [-12.05, 7.1, T]];
@@ -140,7 +141,7 @@ export default {
       M.mat('iron'); for (let i = 0; i < 22; i++) { const x = -0.6 + i * 0.05, s = Math.max(-zf + 0.2, -zf + 0.25 + Math.max(0, x + 0.05) * 1.35); M.tube([[x, y1 - 0.055, zf - 0.42], [x - 0.02, y1 - 0.055, (zf - 0.42 + s) / 2], [x - 0.05, y1 - 0.055, s]], 0.0022, 3); }
       // клавиатура
       M.mat('ebony').box(W, 0.1, 0.3, 0, y0, zf - 0.15); for (const s of [-1, 1]) M.box(0.09, 0.14, 0.3, s * (W / 2 - 0.045), y0 + 0.1, zf - 0.15); M.box(W - 0.18, 0.13, 0.03, 0, y0 + 0.1, zf - 0.285); M.box(W - 0.18, 0.03, 0.025, 0, y0 + 0.1, zf - 0.013);
-      const kw = (W - 0.18) / 52; M.mat('paper'); M.box(W - 0.18, 0.022, 0.14, 0, y0 + 0.1, zf - 0.1, 'tf', 0.3); M.mat('ebony'); for (let i = 1; i < 52; i++) { const x = -(W - 0.18) / 2 + i * kw; M.box(0.0016, 0.0008, 0.14, x, y0 + 0.1218, zf - 0.1, 't', 1); if (![2, 6].includes((i + 4) % 7)) M.box(kw * 0.56, 0.012, 0.088, x, y0 + 0.122, zf - 0.126, 'lrtf', 1); }
+      /* сами клавиши — подвижные, их ставит движок (render/keys.js) */
       // пюпитр, крышка на подпорке, ножки, педали
       M.at(0, y1 + 0.005, zf - 0.42, 0, () => M.tilt(0, -0.3, () => { M.box(0.66, 0.23, 0.014); M.mat('paper').box(0.4, 0.27, 0.004, 0, 0.012, 0.014); M.mat('ebony'); }));
       const la = 0.62, hx = -W / 2, lid = (p, d) => [hx + (p[0] - hx) * Math.cos(la) - Math.sin(la) * d, y1 + 0.012 + (p[0] - hx) * Math.sin(la) + Math.cos(la) * d, p[1]], back = out.filter(p => p[1] <= zf - 0.3 + 1e-6).map(p => [p[0], Math.min(p[1], zf - 0.5)]), m = back.length, lc = [-0.2, -0.05];
@@ -150,10 +151,10 @@ export default {
       for (const s of [-1, 1]) M.tube([[s * 0.09, 0.12, zf - 0.4], [s * 0.08, 0.36, zf - 0.4], [s * 0.07, y0, zf - 0.4]], 0.012, 6); M.box(0.28, 0.06, 0.09, 0, 0.09, zf - 0.4); M.mat('gold'); for (const x of [-0.07, 0, 0.07]) M.rbox(0.022, 0.012, 0.1, 0.005, x, 0.085, zf - 0.32);
     },
     pianobench(M) { M.mat('ebony'); for (const x of [-0.32, 0.32]) for (const z of [-0.13, 0.13]) M.lathe([[0.014, 0], [0.024, 0.38]], 8, x, 0, z); M.box(0.74, 0.06, 0.34, 0, 0.38, 0); M.mat('velvetBlue').rbox(0.72, 0.075, 0.33, 0.03, 0, 0.42, 0, 0.015); },
-    globe(M) {
+    globe(M, it) {
       M.mat('woodDark'); for (let i = 0; i < 3; i++) M.at(0, 0, 0, i * 2.094, () => M.tube([[0, 0.42, 0.03], [0, 0.22, 0.09], [0, 0.03, 0.25]], [0.026, 0.02, 0.016], 8)); M.lathe([[0.02, 0.2], [0.035, 0.32], [0.028, 0.45], [0.04, 0.5]], 12);
       M.lathe([[0.268, 0.74], [0.305, 0.74], [0.305, 0.765], [0.268, 0.765], [0.268, 0.74]], 32); for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.785; M.tube([[Math.cos(a) * 0.03, 0.47, Math.sin(a) * 0.03], [Math.cos(a) * 0.2, 0.56, Math.sin(a) * 0.2], [Math.cos(a) * 0.285, 0.74, Math.sin(a) * 0.285]], 0.011, 6); }
-      M.at(0, 0.755, 0, 0.5, () => M.tilt(2, 0.41, () => { const g = M.mat('globe').batch(), k = g.uv.length; M.lathe(Array.from({ length: 25 }, (_, i) => { const a = -Math.PI / 2 + Math.PI * i / 24; return [Math.max(0, Math.cos(a) * 0.245), Math.sin(a) * 0.245]; }), 40); const p = g.pos, base = p.length / 3 - (g.uv.length - k) / 2; let q = base; for (let i = 0; i < 24; i++) for (let j = 0; j <= 40; j++) for (const d of [0, 1]) { g.uv[q * 2] = j / 40; g.uv[q * 2 + 1] = (i + d) / 24; q++; } M.mat('gold').tube(Array.from({ length: 32 }, (_, i) => { const a = i / 32 * 2 * Math.PI; return [Math.cos(a) * 0.258, Math.sin(a) * 0.258, 0]; }), 0.006, 6, true); }));
+      part(M, { id: 'living-globe', zone: 'living', kind: 'spin', pivot: [it.x, 0.755, it.z], axis: [-Math.sin(0.41) * Math.cos(0.5), Math.cos(0.41), Math.sin(0.41) * Math.sin(0.5)], title: 'Повернуть глобус' }, () => M.at(0, 0.755, 0, 0.5, () => M.tilt(2, 0.41, () => { const g = M.mat('globe').batch(), k = g.uv.length; M.lathe(Array.from({ length: 25 }, (_, i) => { const a = -Math.PI / 2 + Math.PI * i / 24; return [Math.max(0, Math.cos(a) * 0.245), Math.sin(a) * 0.245]; }), 40); const p = g.pos, base = p.length / 3 - (g.uv.length - k) / 2; let q = base; for (let i = 0; i < 24; i++) for (let j = 0; j <= 40; j++) for (const d of [0, 1]) { g.uv[q * 2] = j / 40; g.uv[q * 2 + 1] = (i + d) / 24; q++; } M.mat('gold').tube(Array.from({ length: 32 }, (_, i) => { const a = i / 32 * 2 * Math.PI; return [Math.cos(a) * 0.258, Math.sin(a) * 0.258, 0]; }), 0.006, 6, true); })));
     },
     olive(M) {
       M.mat('limestone').lathe([[0, 0], [0.18, 0], [0.2, 0.04], [0.24, 0.36], [0.28, 0.4], [0.28, 0.45], [0.24, 0.45], [0.23, 0.4], [0, 0.4]], 20); M.mat('bark').tube([[0, 0.38, 0], [0.03, 0.75, 0.01], [-0.02, 1.1, 0], [0.02, 1.35, 0.02]], [0.03, 0.026, 0.02, 0.012], 7);

@@ -192,8 +192,10 @@ export class Mesher {
   surface(f, nu, nv, uvw = 1, uvh = 1) {
     const b = this.batch(), base = b.pos.length / 3, e = 1e-3;
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-      const s = i / nu, t = j / nv, p = f(s, t), U = sub(f(s + e, t), f(s - e, t)), V = sub(f(s, t + e), f(s, t - e));
-      this.v(b, p, norm(cross(U, V)), s * uvw, t * uvh);
+      const s = i / nu, t = j / nv, p = f(s, t), at = (s, t) => cross(sub(f(s + e, t), f(s - e, t)), sub(f(s, t + e), f(s, t - e))); let c = at(s, t);
+      // в полюсе и на стянутом крае касательные вырождены: нормаль берётся чуть внутри поверхности
+      if (Math.hypot(...c) < 1e-13) c = at(s + (0.5 - s) * 0.04, t + (0.5 - t) * 0.04);
+      this.v(b, p, norm(c), s * uvw, t * uvh);
     }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const k = base + j * (nu + 1) + i; b.idx.push(k, k + 1, k + nu + 2, k, k + nu + 2, k + nu + 1); }
     return this;

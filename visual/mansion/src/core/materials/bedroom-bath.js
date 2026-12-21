@@ -20,8 +20,8 @@ export default M => ({
   zellige: M(0x2c5f61, 0.16, { tex: 'zellige', size: 0.8, bump: 0.35, env: 1 }),
   bathWater: M(0x2f8488, 0.05, { opacity: 0.55, env: 1, water: true, through: 0.8 }),
   petrol: M(0x24494d, 0.32, { env: 0.8 }),
-  enamel: M(0x1f454a, 0.14, { env: 1 }),
+  enamelTub: M(0x1f454a, 0.14, { env: 1 }),
   terry: M(0xece7dc, 1, { tex: 'terry', size: 0.3, bump: 1.2 }),
   terryPetrol: M(0x2f5f63, 1, { tex: 'terry', size: 0.3, bump: 1.2 }),
-  wicker: M(0xa9855a, 0.85, { tex: 'wicker', size: 0.3, bump: 1.2 }),
+  wickerBath: M(0xa9855a, 0.85, { tex: 'wicker', size: 0.3, bump: 1.2 }),
 });

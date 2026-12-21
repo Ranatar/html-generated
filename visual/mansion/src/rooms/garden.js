@@ -43,7 +43,7 @@ export function flowers(M, at, n, h, blooms, seed, size = 0.17, leaf = 'leafRose
   }
 }
 /** Терракотовый горшок с валиком и ободом; возвращает высоту земли. */
-export function pot(M, r, h, mat = 'terracotta') {
+export function pot(M, r, h, mat = 'terracottaPot') {
   M.mat(mat).lathe([[0, 0], [r * 0.66, 0], [r * 0.7, 0.03], [r * 0.7, 0.05], [r * 0.64, 0.06], [r * 0.86, h * 0.68], [r * 0.93, h * 0.7], [r * 0.93, h * 0.75], [r * 0.88, h * 0.77], [r * 0.9, h - 0.06], [r, h - 0.05], [r, h], [r * 0.86, h], [r * 0.84, h - 0.05]], 16); M.mat('soil').lathe([[r * 0.85, h - 0.05], [0, h - 0.035]], 14); return h - 0.05;
 }
 /** Цитрус в кадке: штамб, плотная крона, плоды. */
@@ -169,7 +169,7 @@ export default {
       M.mat('marbleBand').lathe([[2.2, y0], [2.06, y0]], 48); M.mat('travertine').lathe([[2.06, y0], [1.4, y0], [0.72, y0]], 40); M.mat('marbleBand').lathe([[0.72, y0], [0.62, y0]], 36); M.mat('marble').lathe([[0.62, y0], [0, y0]], 32);
       M.mat('limestone'); for (const c of columns) M.at(c.x - GX, y0, c.z - CZ, Math.atan2(c.x - GX, c.z - CZ), () => { M.box(0.46, 0.08, 0.46); M.lathe([[0.215, 0.08], [0.225, 0.12], [0.2, 0.16], [0.175, 0.19], [0.17, 0.95], [0.145, H - 0.26], [0.16, H - 0.24], [0.145, H - 0.2], [0.145, H - 0.15], [0.2, H - 0.08]], 18); M.box(0.44, 0.08, 0.44, 0, H - 0.08, 0); });
       M.lathe([[2.2, yt + 0.62], [2.2, yt], [2.7, yt], [2.7, yt + 0.16], [2.73, yt + 0.18], [2.73, yt + 0.38], [2.8, yt + 0.42], [2.96, yt + 0.48], [2.96, yt + 0.55], [3.02, yt + 0.62], [2.72, yt + 0.66], [2.72, yt + 0.76], [2.6, yt + 0.76]], 56);
-      const yd = yt + 0.74, D = t => [2.62 * Math.cos(t * PI / 2) ** 0.92, yd + 1.85 * Math.sin(t * PI / 2)]; M.mat('copper').lathe([...Array.from({ length: 12 }, (_, i) => D(i / 12)), [0.2, yd + 1.85]], 48);
+      const yd = yt + 0.74, D = t => [2.62 * Math.cos(t * PI / 2) ** 0.92, yd + 1.85 * Math.sin(t * PI / 2)]; M.mat('patina').lathe([...Array.from({ length: 12 }, (_, i) => D(i / 12)), [0.2, yd + 1.85]], 48);
       for (let i = 0; i < 16; i++) { const [x, z] = polar(1, i * PI / 8); M.tube([0, 0.2, 0.4, 0.6, 0.8, 0.94].map(t => { const [r, y] = D(t); return [x * (r + 0.01), y + 0.01, z * (r + 0.01)]; }), 0.026, 5); }
       M.mat('limestone').lathe([[0.27, yd + 1.79], [0.29, yd + 1.87], [0.14, yd + 1.91], [0.1, yd + 1.99], [0.17, yd + 2.09], [0.16, yd + 2.21], [0.05, yd + 2.35], [0, yd + 2.37]], 18);
       M.mat('domeSky').lathe([...Array.from({ length: 9 }, (_, i) => [2.2 * Math.sin(i / 8 * PI / 2), yt + 0.5 + 1.25 * Math.cos(i / 8 * PI / 2)])], 40); M.mat('gold').lathe([[0.3, yt + 1.71], [0.24, yt + 1.68], [0, yt + 1.66]].reverse(), 20);

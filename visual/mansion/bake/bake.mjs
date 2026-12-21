@@ -10,17 +10,19 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url)), rays = process.argv[2] || '768', passes = process.argv[3] || '4', tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'villa-bake-'));
 const H = buildHouse(), ids = Object.keys(MATERIALS), parts = [], F = a => Buffer.from(new Float32Array(a).buffer), I = a => Buffer.from(new Int32Array(a).buffer);
+// створка двери видна светом, но сама его не заслоняет: её закрывают, и стена за ней не должна остаться чёрной
+const leafMat = b => b.layer.startsWith('part:door') ? ids.length : 0;
 const bk = new Uint8Array(H.verts), tri = [];
 for (const b of H.batches) {
-  const m = MATERIALS[b.mat], mi = ids.indexOf(b.mat), n = b.pos.length / 3;
+  const m = MATERIALS[b.mat], mi = ids.indexOf(b.mat) + leafMat(b), n = b.pos.length / 3;
   for (let i = 0; i < n; i++) { const p = b.pos, far = Math.max(Math.abs(p[i * 3]) - 30, Math.abs(p[i * 3 + 2]) - 46) > 0; bk[b.first + i] = m.nobake || m.glow && m.glow !== 'shade' ? 0 : far || b.layer === 'roof' || b.zone === 'court' || b.zone === 'terrace' ? 2 : 1; }
   if (b.mat === 'glass' || b.mat === 'hills' || b.mat === 'crystal' || b.mat === 'bulb') continue;
   for (let i = 0; i < b.idx.length; i += 3) tri.push(b.first + b.idx[i], b.first + b.idx[i + 1], b.first + b.idx[i + 2], mi);
 }
 const lamps = LAMPS.filter(l => !l.fire);
-parts.push(I([H.verts, tri.length / 4, ids.length, lamps.length, 0]), F([...BAKE_HOURS.flatMap(h => sunAt(h).dir), ...SUN.color, ...SKY.zenith, ...SKY.horizon, ...SKY.ground]));
+parts.push(I([H.verts, tri.length / 4, ids.length * 2, lamps.length, 0]), F([...BAKE_HOURS.flatMap(h => sunAt(h).dir), ...SUN.color, ...SKY.zenith, ...SKY.horizon, ...SKY.ground]));
 for (const k of ['pos', 'nor']) for (const b of H.batches) parts.push(Buffer.from(b[k].buffer));
-parts.push(Buffer.from(bk.buffer), I(tri), F(ids.flatMap(k => { const m = MATERIALS[k]; return [...m.albedo, m.cut ? 0.45 : m.through || 0, m.double ? 1 : 0]; })), F(lamps.flatMap(l => [...l.pos, ...l.color.map(c => c * l.power), l.r])));
+parts.push(Buffer.from(bk.buffer), I(tri), F([0, 1].flatMap(leaf => ids.flatMap(k => { const m = MATERIALS[k]; return [...m.albedo, leaf || (m.cut ? 0.45 : m.through || 0), m.double ? 1 : 0]; }))), F(lamps.flatMap(l => [...l.pos, ...l.color.map(c => c * l.power), l.r])));
 fs.writeFileSync(tmp + '/scene.bin', Buffer.concat(parts));
 execFileSync('gcc', ['-O3', '-march=native', '-ffast-math', '-w', '-o', tmp + '/bake', here + '/bake.c', '-lm', '-lpthread']);
 const t0 = Date.now(); execFileSync(tmp + '/bake', [tmp + '/scene.bin', tmp + '/out.bin', rays, passes, String(os.cpus().length)], { stdio: 'inherit' });
