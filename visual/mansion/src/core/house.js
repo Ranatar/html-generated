@@ -71,7 +71,7 @@ export const COLUMNS = { z: 11.75, xs: [-3.7, -1.35, 1.35, 3.7], r: 0.34, height
 export const FOUNTAIN = { x: 0, z: 27, r: 2.7, ring: 6.4 };
 export const SITE = { x0: -27, x1: 27, z0: -40, z1: 45, gate: 2.4 };
 // Котлованы в газоне (бассейн): здесь нет ни земли, ни опоры для ног. { id, x0, z0, x1, z1 }
-export const PITS = [];
+export const PITS = [{ id: 'pool', x0: -17.5, z0: -31, x1: -7.5, z1: -26 }];
 export const CHIMNEY = { x: -11.55, z: 4.5, w: 1.5, d: 0.95, top: 10.1 };
 
 // Стены: axis 'x' — идёт вдоль X при z = at; axis 'z' — вдоль Z при x = at.

@@ -3,8 +3,9 @@ import { seeded } from '../build/mesher.js';
 import { crown } from './living.js';
 import { DIM, FOUNTAIN, SITE, PLATFORMS, STEPS, PITS } from '../core/house.js';
 const G = DIM.ground, F = FOUNTAIN;
-const TREES = [[-17, 18, 3.4, 11], [17.5, 17.5, 3.1, 12], [-19, 31, 3.6, 13], [19, 32, 3.8, 14], [-18, -24, 3.4, 15], [17, -30, 3.2, 16]];
+const TREES = [[-17, 18, 3.4, 11], [17.5, 17.5, 3.1, 12], [-19, 31, 3.6, 13], [19, 32, 3.8, 14], [-22.8, -17, 3.2, 15], [22, -20.5, 3.2, 16], [-22, -36.4, 3.0, 17], [21, -35.6, 3.4, 18]];
 const CYPRESS = []; for (const s of [-1, 1]) for (const z of [35.5, 38.5, 41.5]) CYPRESS.push([s * 4.6, z, 6.2 + (z % 2)]); for (const s of [-1, 1]) for (const z of [11.2, -12]) CYPRESS.push([s * 14.6, z, 8.4]);
+for (const s of [-1, 1]) for (const z of [-34.3, -37.6]) CYPRESS.push([s * 5.3, z, 6.6 + (z < -36 ? 0.8 : 0)]);   // кулисы обелиска
 
 const items = [
   { id: 'fountain', title: 'Фонтан', type: 'fountain', x: F.x, z: F.z, w: 2 * F.r, d: 2 * F.r, h: 2.6, round: true },
@@ -78,10 +79,16 @@ export function buildSite(M) {
     const y = G + 0.02; M.mat('gravel');
     M.at(0, y, F.z, 0, () => M.surface((s, t) => { const a = s * 2 * Math.PI, r = 2.6 + (F.ring - 2.6) * (1 - t); return [Math.sin(a) * r, 0, Math.cos(a) * r]; }, 72, 6, 2 * Math.PI * 4.5, 3.8));
     const strip = (x0, z0, x1, z1, h = y) => M.grid([x0, h, z1], [1, 0, 0], [0, 0, -1], M.cuts(0, x1 - x0, [], 0.7), M.cuts(0, z1 - z0, [], 0.7));
-    strip(-2.3, 13.7, 2.3, 21.2); strip(-2.3, 32.8, 2.3, 47); strip(2.3, 15.2, 17.4, 16.8, y - 0.004); strip(15.8, -17.6, 17.4, 15.2, y - 0.004); strip(-1.2, -34, 1.2, -14, y); strip(1.2, -17.6, 15.8, -16, y - 0.004);
+    strip(-2.3, 13.7, 2.3, 21.2); strip(-2.3, 32.8, 2.3, 47); strip(2.3, 15.2, 17.4, 16.8, y - 0.004); strip(15.8, -17.6, 17.4, 15.2, y - 0.004); 
+    // сад: ось к обелиску, поперечная дорожка к боковой, спуски к бассейну и беседке, круг солнечных часов
+    strip(-1.2, -34, 1.2, -14, y); strip(-13.3, -17.6, -1.2, -16, y - 0.004); strip(1.2, -17.6, 15.8, -16, y - 0.004); strip(-13.3, -25, -11.7, -17.6, y - 0.004); strip(11.7, -25.4, 13.3, -17.6, y - 0.004); strip(-5.5, -29.3, -1.2, -27.7, y - 0.004); strip(1.2, -29.3, 9.5, -27.7, y - 0.004);
+    const disc = (z, r) => M.at(0, y + 0.004, z, 0, () => M.surface((s, t) => { const a = s * 2 * Math.PI, q = r * Math.max(0.001, 1 - t); return [Math.sin(a) * q, 0, Math.cos(a) * q]; }, 48, 6, 2 * Math.PI * r * 0.6, r)); disc(-28.5, 3.5); disc(-35.4, 3.4);
     M.mat('limestone'); const kerb = (x, z, w, d) => M.box(w, 0.07, d, x, G, z, 'lrtkf', 0.8);
     for (const s of [-1, 1]) { kerb(s * 2.36, 14.45, 0.12, 1.5); kerb(s * 2.36, 18.95, 0.12, s > 0 ? 4.2 : 4.2); kerb(s * 2.36, 40, 0.12, 14); }
-    void STEPS;
+    // бортики садовых дорожек: общие для обеих половин, затем боковая дорожка
+    const kx = (x0, x1, z) => kerb((x0 + x1) / 2, z, x1 - x0, 0.12), kz = (x, z0, z1) => kerb(x, (z0 + z1) / 2, 0.12, z1 - z0);
+    for (const s of [-1, 1]) { const h = (a, b, z) => kx(Math.min(s * a, s * b), Math.max(s * a, s * b), z); kz(s * 1.26, -25.1, -17.6); kz(s * 1.26, -16, -14.5); h(1.32, 13.3, -15.94); h(1.32, 11.58, -17.66); kz(s * 11.64, -24.9, -17.6); kz(s * 13.36, -24.9, s < 0 ? -15.88 : -17.6); h(3.6, s < 0 ? 5.3 : 9.2, -27.64); h(3.6, s < 0 ? 5.3 : 9.2, -29.36); }
+    kx(13.3, 15.8, -15.94); kx(13.42, 17.52, -17.66); kz(15.74, -15.88, 15.14); kz(17.46, -17.6, 16.8); void STEPS;
     // живая изгородь по границе
     for (const s of [-1, 1]) M.at(s * 26.6, G, 2.4, 0, () => M.mat('hedge').rbox(0.9, 1.7, 84, 0.12, 0, 0, 0, 0, 2)); M.at(0, G, -39.6, 0, () => M.mat('hedge').rbox(54, 1.7, 0.9, 0.12, 0, 0, 0, 0, 2));
     // холмы
