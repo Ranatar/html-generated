@@ -41,7 +41,7 @@ const PROFILE = {
 
 function rooms(M) {
   for (const z of ZONES) {
-    if (!indoor(z.id) || z.floor === 2) continue;
+    if (!indoor(z.id) || z.floor === 2 || z.floor === 3) continue;   // чердак и подвал строят свои модули
     const F = FLOORS[z.floor], [x0, z0, x1, z1] = z.rect, [floorMat, wallMat] = FINISH[z.id], upper = z.floor === 1;
     const inVoid = (x, zz) => x > VOID.x0 && x < VOID.x1 && zz > VOID.z0 && zz < VOID.z1;
     const vx = [VOID.x0 - x0, VOID.x1 - x0], vz = [VOID.z0 - z0, VOID.z1 - z0], hasVoid = z.id === 'landing' || z.id === 'foyer';

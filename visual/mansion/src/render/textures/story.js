@@ -59,3 +59,26 @@ export function estateMap(cv) {
   x.strokeStyle = '#3a2a1a'; x.lineWidth = 1.5; const cx = W - 90, cy = 96; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, l = i % 2 ? 28 : 52; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.sin(a) * l, cy - Math.cos(a) * l); x.stroke(); } hand('С', cx - 8, cy - 60, 24);
   return cv;
 }
+// Мел на полу подвала: черта поперёк прохода и подпись хранителя — докуда дошёл пол при нём.
+const MARKS = [
+  { t: 'И. В.  1938', font: '"Bad Script", cursive', tilt: -0.02 }, { t: 'С. Х.  1959', font: '"Caveat", cursive', tilt: 0.03 }, { t: 'Н. Е.  1977', font: '"Courier New", monospace', tilt: 0 },
+  { t: 'Х. С.  1999', font: '"Neucha", cursive', tilt: -0.04 }, { t: 'Л. М.  2019', font: '"Caveat", cursive', tilt: 0.02 },
+];
+/** u — вдоль черты (поперёк прохода), v — вдоль прохода; прозрачный фон, мел с пропусками. */
+export function chalk(cv, k) {
+  const W = cv.width = 1024, H = cv.height = 192, x = cv.getContext('2d'), r = seeded(930 + k * 17), m = MARKS[k];
+  x.clearRect(0, 0, W, H); x.strokeStyle = 'rgba(236,232,222,1)'; x.lineCap = 'round';
+  // черта: несколько неровных проходов мелом
+  for (let p = 0; p < 3; p++) { x.lineWidth = 5 + r() * 4; x.beginPath(); let y = H * 0.72 + (r() - 0.5) * 6; x.moveTo(16 + r() * 20, y); for (let i = 1; i <= 24; i++) { y += (r() - 0.5) * 3; x.lineTo(16 + (W - 40) * i / 24, y); } x.stroke(); }
+  x.save(); x.translate(W * 0.08, H * 0.48); x.rotate(m.tilt); x.fillStyle = 'rgba(236,232,222,1)'; x.font = `${k === 2 ? 64 : 86}px ${m.font}`; x.fillText(m.t, 0, 0); x.restore();
+  // мел ложится неровно: выбить пропуски
+  x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 2600; i++) { x.globalAlpha = 0.3 + r() * 0.7; x.fillRect(r() * W, r() * H, 1 + r() * 3, 1 + r() * 2); }
+  x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; return cv;
+}
+/** За краем подвала: почти чёрное, редкие холодные точки и едва заметная дымка. Повторяется без шва. */
+export function voidSky(cv) {
+  const S = cv.width = cv.height = 1024, x = cv.getContext('2d'), r = seeded(4242); x.fillStyle = '#04060c'; x.fillRect(0, 0, S, S);
+  for (let i = 0; i < 26; i++) { const px = r() * S, py = r() * S, rad = 60 + r() * 220, col = `rgba(${18 + r() * 14 | 0},${20 + r() * 16 | 0},${40 + r() * 30 | 0},0.22)`; for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) { const cx = px + dx, cy = py + dy, g = x.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(cx - rad, cy - rad, rad * 2, rad * 2); } }
+  for (let i = 0; i < 260; i++) { const b = r(), px = r() * S, py = r() * S, rad = 2 + 7 * b * b * b, col = `${200 + r() * 55 | 0},${210 + r() * 45 | 0},255`; for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) { const cx = px + dx, cy = py + dy; if (cx < -12 || cx > S + 12 || cy < -12 || cy > S + 12) continue; const g = x.createRadialGradient(cx, cy, 0, cx, cy, rad * 2.2); g.addColorStop(0, `rgba(${col},${0.55 + 0.45 * b})`); g.addColorStop(0.35, `rgba(${col},${0.25 + 0.3 * b})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.fillRect(cx - rad * 2.2, cy - rad * 2.2, rad * 4.4, rad * 4.4); } }
+  return cv;
+}

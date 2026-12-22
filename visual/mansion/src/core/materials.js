@@ -18,6 +18,13 @@ export const MATERIALS = {
   trim: M(0xf1ebdd, 0.55),
   roof: M(0x9a5f45, 0.85, { tex: 'rooftile', size: 1.2, bump: 1.4, double: true }),
   brick: M(0x8d5a45, 0.92, { tex: 'brick', size: 1.0, bump: 1 }),
+  // подвал: старый кирпич сводов, каменный пол, мел хранителей на полу, пустота за краем
+  cellarBrick: M(0x6f4a3a, 0.95, { tex: 'brick', size: 0.9, bump: 1.2 }),
+  cellarFloor: M(0x6b645b, 0.9, { tex: 'ashlar', size: 1.2, bump: 1 }),
+  rubble: M(0x4a4038, 1, { tex: 'ashlar', size: 0.5, bump: 1.4 }),
+  chalk0: M(0xe8e4d8, 0.95, { tex: 'chalk0', size: 1, cut: true }), chalk1: M(0xe8e4d8, 0.95, { tex: 'chalk1', size: 1, cut: true }), chalk2: M(0xe8e4d8, 0.95, { tex: 'chalk2', size: 1, cut: true }), chalk3: M(0xe8e4d8, 0.95, { tex: 'chalk3', size: 1, cut: true }), chalk4: M(0xe8e4d8, 0.95, { tex: 'chalk4', size: 1, cut: true }),
+  rope: M(0x9a8258, 0.95, { tex: 'weave', size: 0.05, bump: 0.6 }),
+  void: M(0x020306, 1, { nobake: true, void: true }),   // ровная темнота; точки в ней — Engine.buildVoid
   soot: M(0x2a2320, 1, { tex: 'brick', size: 0.8, bump: 1 }),
   wallLibrary: M(0xa8584a, 0.86, { tex: 'damask', size: 0.9, bump: 0.15 }), wallDressing: M(0xe6d3c8, 0.88, { tex: 'stucco', size: 3.2, bump: 0.12 }), wallStudy: M(0xd6b67c, 0.88, { tex: 'damask', size: 1.1, bump: 0.12 }),
   // полы

@@ -19,6 +19,8 @@ export const FLOORS = [
   { id: 'ground', index: 0, title: 'Первый этаж', y: 0, ceiling: S - SL },
   { id: 'upper', index: 1, title: 'Второй этаж', y: S, ceiling: 2 * S - SL },
   { id: 'attic', index: 2, title: 'Чердак', y: 2 * S, ceiling: 2 * S + 3.5 },
+  // подвал на планах не показан: о нём узнают, спустившись
+  { id: 'cellar', index: 3, title: 'Подвал', y: -3.9, ceiling: -0.5, hidden: true },
 ];
 
 // Прямоугольник зоны: [x0, z0, x1, z1]. stage: A — готово, later — пустая комната на будущее.
@@ -43,6 +45,7 @@ export const ZONES = [
   { id: 'terrace', title: 'Терраса', floor: null, rect: [-9, -14.4, 9, -HZ], stage: 'A', accent: 'балюстрада к саду' },
   { id: 'garden', title: 'Сад', floor: null, rect: [-27, -40, 27, -14.4], stage: 'A', accent: 'беседка и бассейн' },
   { id: 'side', title: 'Боковая дорожка', floor: null, rect: [HX, -14.4, 27, 14.1], stage: 'A', accent: 'проход между двором и садом' },
+  { id: 'cellar', title: 'Подвал', floor: 3, rect: [4.0, -IZ, IX, -1.0], stage: 'A', accent: 'своды и край', hidden: true },
 ];
 export const zoneById = Object.fromEntries(ZONES.map(z => [z.id, z]));
 /** Под крышей ли зона: со стенами, потолком и своим светом. */
@@ -84,7 +87,18 @@ export const COLUMNS = { z: 11.75, xs: [-3.7, -1.35, 1.35, 3.7], r: 0.34, height
 export const FOUNTAIN = { x: 0, z: 27, r: 2.7, ring: 6.4 };
 export const SITE = { x0: -27, x1: 27, z0: -40, z1: 45, gate: 2.4 };
 // Котлованы в газоне (бассейн): здесь нет ни земли, ни опоры для ног. { id, x0, z0, x1, z1 }
-export const PITS = [{ id: 'pool', x0: -17.5, z0: -31, x1: -7.5, z1: -26 }];
+export const PITS = [{ id: 'pool', x0: -17.5, z0: -31, x1: -7.5, z1: -26 }, { id: 'cellar', x0: HX, z0: -8.35 - 0.16, x1: HX + 1.3 + 0.16, z1: -1.0 }];
+// Спуск в подвал: приямок вдоль восточной стены, марш от земли на юг, площадка и дверь в фундаменте.
+// Обычно марш возвращает идущего вниз наверх; в ночь, когда часы в столовой идут верно, он доводит до двери.
+export const CELLAR = {
+  x0: HX + 0.06, x1: HX + 1.3, wall: 0.16, zTop: -1.0, zBot: -6.95, landing: -8.35, yTop: -0.75, yBot: -3.9, risers: 19,
+  door: { z: -7.65, w: 1.0, h: 2.15 }, edge: 4.0, loop: -2.5,
+};
+/** Высота марша в приямке или null. */
+export function cellarHeight(x, z) {
+  const c = CELLAR; if (x < c.x0 || x > c.x1 || z > c.zTop || z < c.landing) return null;
+  if (z <= c.zBot) return c.yBot; return c.yTop + (c.yBot - c.yTop) * (c.zTop - z) / (c.zTop - c.zBot);
+}
 export const CHIMNEY = { x: -11.55, z: 4.5, w: 1.5, d: 0.95, top: 10.1 };
 
 // Стены: axis 'x' — идёт вдоль X при z = at; axis 'z' — вдоль Z при x = at.
@@ -157,6 +171,7 @@ LINKS.push(
   { id: 'steps-garden', kind: 'steps', a: 'terrace', b: 'garden', at: [0, -13.5] },
   { id: 'path-court-side', kind: 'path', a: 'court', b: 'side', at: [16, 14.1] },
   { id: 'path-side-garden', kind: 'path', a: 'side', b: 'garden', at: [16, -14.4] },
+  { id: 'stair-cellar', kind: 'cellar', a: 'side', b: 'cellar', at: [HX + 0.2, -7.65] },
 );
 export function openingCenter(o) { const w = wallById[o.wall]; return w.axis === 'x' ? [o.at, w.at] : [w.at, o.at]; }
 export function openingFloorY(o) { return FLOORS[wallById[o.wall].floor].y; }
@@ -164,10 +179,10 @@ export function neighbours(zoneId) { return LINKS.filter(l => l.a === zoneId || 
 
 /** Какой зоне принадлежит точка. */
 export function zoneAt(x, y, z) {
-  const f = y > 2 * S + 0.55 ? 2 : y > S - 0.9 ? 1 : 0;
+  const f = y < -1.9 ? 3 : y > 2 * S + 0.55 ? 2 : y > S - 0.9 ? 1 : 0;
   for (const q of ZONES) {
     if (q.floor !== null && q.floor !== f) continue;
-    if (q.floor === null && f > 0) continue;
+    if (q.floor === null && f > 0 && f < 3) continue;
     const [x0, z0, x1, z1] = q.rect;
     if (x >= x0 - 0.12 && x <= x1 + 0.12 && z >= z0 - 0.12 && z <= z1 + 0.12) return q.id;
   }

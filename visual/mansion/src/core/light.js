@@ -55,4 +55,6 @@ export const clockText = h => { const m = Math.round(((h % 24) + 24) % 24 * 60) 
 /** День года по дате (1 января — 1). */
 export const dayOfYear = d => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86400000);
 /** Напольные часы в столовой идут по-своему: каждый день у них своё отставание, от двух до девяти с лишним часов. Ход верный, время чужое. */
-export const clockHour = (hour, day = 0) => { const k = ((day * 7919) % 97) / 97; return hour - 2 - 7.6 * k; };
+export const clockHour = (hour, day = 0) => { if (clockTrue(day)) return hour; const k = ((day * 7919) % 97) / 97; return hour - 2 - 7.6 * k; };
+/** Трижды в год — 7 апреля, 13 июля, 18 октября (день 97, 194, 291) — часы идут верно. В такую ночь лестница в приямке доводит до двери подвала. */
+export const clockTrue = day => day > 0 && day % 97 === 0;

@@ -5,6 +5,7 @@ import { DIM, FLOORS, zoneById, FOUNTAIN, OPENINGS, WALLS, STAIR, SECTIONS, sect
 import { SUN, MOON, RANGE, LAMP_TINT, HOURS, EQ, atmosphere, datePair, blendHours, bakeHours, moonPhase, clockHour } from '../core/light.js';
 import { roomByZone, LAMPS, GROUPS, groupOf } from '../rooms/index.js';
 import { buildHouse, buildDynamic } from '../build/index.js';
+import { seeded } from '../build/mesher.js';
 import { MOVING } from '../build/parts-moving.js';
 import { ACTIONS, PIANO } from '../rooms/actions.js';
 import { Games } from './games.js';
@@ -61,13 +62,13 @@ export class Engine {
       for (const k of LIGHT_ATTRS) g.setAttribute(k, new THREE.BufferAttribute(A[k], 4, !IDS.has(k))); g.setIndex(new THREE.BufferAttribute(b.idx, 1));
       this.lit.push({ first: b.first, count: c, L: g.attributes.aLight, Q: g.attributes.aSun, nobake: !!m.nobake, zone: b.zone, shell: b.layer === 'shell' });
       const env = (b.layer === 'windows' || b.layer.startsWith('part:sash')) && (b.mat === 'glass' || b.mat === 'pane') || OUT.has(b.zone) ? 'out' : b.zone, mesh = new THREE.Mesh(g, this.material(b.mat, env, OUT.has(b.zone) || b.mat === 'glass' || b.mat === 'pane', null, m.glow && m.glow !== 'fire' ? '|g' + zg : ''));
-      mesh.name = b.key; mesh.matrixAutoUpdate = false; mesh.userData = { zone: b.zone, layer: b.layer }; const solid = !m.opacity && b.mat !== 'hills' && !m.glow; mesh.castShadow = solid && b.layer !== 'ground' && b.layer !== 'loft'; mesh.receiveShadow = !m.opacity;
+      mesh.name = b.key; mesh.matrixAutoUpdate = false; mesh.userData = { zone: b.zone, layer: b.layer }; const solid = !m.opacity && b.mat !== 'hills' && !m.glow && !m.void; mesh.castShadow = solid && b.layer !== 'ground' && b.layer !== 'loft'; mesh.receiveShadow = !m.opacity;
       if (m.cut) mesh.customDepthMaterial = this.cutDepth(b.mat); if (m.opacity) mesh.renderOrder = m.water ? 1 : 2; if (b.layer === 'ice') { mesh.castShadow = false; mesh.userData.hidden = true; mesh.visible = false; (this.ice = this.ice || []).push(mesh); } this.scene.add(mesh);
     }
     // средний свет комнат: насколько комната темнее гостиной, настолько сильнее привыкает глаз. Лампы — по группам, небо и солнце — в setDate
     this.lampMean = {}; if (LP) for (const r of this.lit) if (r.shell && roomByZone[r.zone]) { const m = this.lampMean[r.zone] = this.lampMean[r.zone] || { s: new Float64Array(GROUPS.length), c: 0 }; for (let i = 0; i < r.count; i += 3) { const v = r.first + i; for (let k = 0; k < SLOTS; k++) m.s[LP[(SLOTS + k) * n + v]] += (LP[k * n + v] / 255) ** 2 * RANGE.lamp; m.c++; } }
     for (const m of Object.values(this.lampMean)) m.s = m.s.map(x => x / Math.max(1, m.c));
-    this.buildDoors(); this.buildParts(); this.buildTaps(); this.buildKeys(); this.games = new Games(this); this.buildBurner(); this.buildLights(); this.buildSky(); this.precip = new Precip(this.scene); this.buildWater(); this.buildFire(); this.buildSections(); this.palace = new THREE.Group(); this.scene.add(this.palace);
+    this.buildDoors(); this.buildParts(); this.buildTaps(); this.buildKeys(); this.games = new Games(this); this.buildBurner(); this.buildLights(); this.buildSky(); this.precip = new Precip(this.scene); this.buildWater(); this.buildFire(); this.buildVoid(); this.buildSections(); this.palace = new THREE.Group(); this.scene.add(this.palace);
     progress(0.72, 'материалы'); await pause();
     const pm = this.pmrem = new THREE.PMREMGenerator(this.renderer); void pm; this.setDate(this.day, true); this.applyHour(HOURS.day); this.renderer.shadowMap.needsUpdate = true; this.capture('out'); this.envs.get('out').mood = this.hour; this.stale = false; progress(0.86, 'отражения'); await pause();
     for (const z of ['foyer', 'living']) { this.capture(z); await pause(); } progress(0.97, 'первый кадр'); await pause();
@@ -82,6 +83,7 @@ export class Engine {
   material(id, env, outdoor, flat = null, own1 = '') {
     const key = id + '|' + env + '|' + (flat ? 'flat' : '') + own1; this.mats = this.mats || new Map(); if (this.mats.has(key)) return this.mats.get(key);
     const m = MATERIALS[id], t = this.textures(id), o = { color: t.map && !m.cut ? 0xffffff : m.color, roughness: m.rough, metalness: m.metal };
+    if (m.void) { this.voidMat = this.voidMat || new THREE.MeshBasicMaterial({ map: t.map || null, color: t.map ? 0xffffff : m.color, fog: false, side: THREE.DoubleSide, toneMapped: false }); return this.voidMat; }   // за краем подвала: ни света, ни тумана
     if (t.map) o.map = t.map; if (t.bump) { o.bumpMap = t.bump; o.bumpScale = 0.007 * m.bump; } if (m.cut) o.alphaTest = 0.45; if (m.double) o.side = THREE.DoubleSide; if (m.opacity) { o.transparent = true; o.opacity = m.opacity; o.depthWrite = !!m.water; }
     if (m.glow) { const k = { lamp: 7, shade: 0.75, fire: 3 }[m.glow]; o.emissive = m.glow === 'fire' ? new THREE.Color(1, 0.22, 0.04) : C3(LAMP_TINT); o.emissiveIntensity = k; }
     const gi = own1.startsWith('|g') ? +own1.slice(2) : -1, mat = new THREE.MeshStandardMaterial(o), z = zoneById[env], own = { uFireK: { value: env === 'living' ? 1 : 0 }, uGlow: gi >= 0 ? this.glowU[gi] : this.G.uLamp, uFlatG: { value: groupOf(env) >= 0 ? groupOf(env) : 0 }, uBoxOn: { value: 0 }, uBoxMin: { value: new THREE.Vector3() }, uBoxMax: { value: new THREE.Vector3() }, uEnvPos: { value: new THREE.Vector3() }, uFlat: { value: flat || new THREE.Vector4(0, 0, 0, 0) }, uCube: { value: null } };
@@ -142,6 +144,14 @@ export class Engine {
   turnPart(id, angle) { const p = this.parts.get(id); if (!p) return; p.angle = angle; if (p.def.kind === 'slide' || p.def.kind === 'drawer') { const [dx, dy, dz] = p.def.kind === 'drawer' ? p.def.dir.map(v => v * angle) : [0, angle, 0]; for (const m of p.meshes) { m.matrix.makeTranslation(dx, dy, dz); m.matrixWorldNeedsUpdate = true; } return; } const [x, y, z] = p.def.pivot, M = new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationAxis(V3(p.def.axis).normalize(), angle)).multiply(new THREE.Matrix4().makeTranslation(-x, -y, -z)); for (const m of p.meshes) { m.matrix.copy(M); m.matrixWorldNeedsUpdate = true; }
     if (p.light) { const k = Math.min(1, Math.abs(angle / p.def.closed)); for (const { a, ids, open, shut } of p.light.flat()) { if (ids) a.array.set(k > 0.5 ? shut : open); else for (let i = 0; i < open.length; i++) a.array[i] = open[i] + (shut[i] - open[i]) * k; a.needsUpdate = true; } } }
   /** Дверь комнаты: закрыть или открыть обе створки. */
+  /** За краем подвала: редкие холодные точки в глубине пустоты — с параллаксом, чтобы стены ящика не читались. */
+  buildVoid() {
+    const r = seeded(4242), n = 2600, p = new Float32Array(n * 3), c = new Float32Array(n * 3);
+    const box = [[-11.4, 3.9], [-25.9, -0.56], [-9.1, 9.1]], face = () => { const k = Math.floor(r() * 5), q = [box[0][0] + (box[0][1] - box[0][0]) * r(), box[1][0] + (box[1][1] - box[1][0]) * r(), box[2][0] + (box[2][1] - box[2][0]) * r()]; if (k === 0) q[0] = box[0][0] + 0.05; else if (k === 1) q[1] = box[1][0] + 0.05; else if (k === 2) q[0] = box[0][0] + 0.05 + 2 * r(); else q[2] = box[2][k === 3 ? 0 : 1] + (k === 3 ? 0.05 : -0.05); return q; };
+    for (let i = 0; i < n; i++) { p.set(i % 10 < 7 ? face() : [-11.2 + 14.4 * r(), -25.5 + 24.6 * r(), -9 + 18 * r()], i * 3); const b = 0.35 + 0.65 * r() ** 3; c.set([b * (0.8 + 0.2 * r()), b * (0.85 + 0.15 * r()), b], i * 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, fog: false, toneMapped: false, depthWrite: false })); pts.matrixAutoUpdate = false; pts.userData = { zone: 'cellar', layer: 'void' }; this.scene.add(pts); this.voidPts = pts;
+  }
   /** Дверцы и ящики шкафов: закрыть или открыть; snap — сразу, без хода. */
   setLid(id, shut, snap = false) { this.lids = this.lids || new Set(); shut ? this.lids.add(id) : this.lids.delete(id); for (const [k, p] of this.parts) if (p.def.door === id) { p.goal = shut ? p.def.closed : 0; if (snap) this.turnPart(k, p.goal); } this.renderer.shadowMap.needsUpdate = true; }
   lidOpen(id) { return !(this.lids && this.lids.has(id)); }

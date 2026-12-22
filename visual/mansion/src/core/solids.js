@@ -1,5 +1,5 @@
 // Препятствия и опоры. Капсула посетителя и валидатор пользуются одними и теми же телами.
-import { DIM, FLOORS, ZONES, zoneById, VOID, STAIR, STEPS, PLATFORMS, COLUMNS, WALLS, OPENINGS, wallById, stairHeight, SITE, PITS, SPIRAL, spiralAt, ATTIC, indoor } from './house.js';
+import { DIM, FLOORS, ZONES, zoneById, VOID, STAIR, STEPS, PLATFORMS, COLUMNS, WALLS, OPENINGS, wallById, stairHeight, SITE, PITS, SPIRAL, spiralAt, ATTIC, indoor, CELLAR, cellarHeight } from './house.js';
 const { halfX: HX, halfZ: HZ, ground: G, storey: S } = DIM;
 export const OPEN_ANGLE = { door: 2.85, french: 1.62 };
 
@@ -46,6 +46,20 @@ export function fixedSolids() {
   for (const q of [-1, 1]) { out.push(solid('cheek', q * 4.12, 13.3, 0.5, 1.0, G, 0.05)); out.push(solid('balustrade', q * 5.6, PLATFORMS[1].z0 + 0.2, 3.4, 0.17, 0, 1)); out.push(solid('balustrade', q * 8.8, -11.1, 0.17, 1.55, 0, 1)); }
   for (const q of [-1, 1]) out.push(solid('hedge', q * 26.6, 2.4, 0.5, 42, G, 1)); out.push(solid('hedge', 0, -39.6, 27, 0.5, G, 1));
   out.push(solid('gate', 0, SITE.z1 - 0.4, 27, 0.5, G, 1));
+  out.push(...cellarSolids());
+  return out;
+}
+/** Подвал и приямок: подпорные стены, парапет, фундамент с дверью, стены подвала. Край над пустотой стеной не закрыт — там просто нет пола. */
+export function cellarSolids() {
+  const c = CELLAR, zone = zoneById.cellar, [x0, z0, x1, z1] = zone.rect, y0 = c.yBot, y1 = FLOORS[3].ceiling, d = c.door, out = [];
+  out.push(solid('cellar', c.x1 + c.wall / 2, (c.zTop + c.landing) / 2 - c.wall / 2, c.wall / 2, (c.zTop - c.landing + c.wall) / 2, y0, G + 0.95));   // восточная подпорная стена с парапетом
+  out.push(solid('cellar', (c.x0 + c.x1) / 2, c.landing - c.wall / 2, (c.x1 - c.x0) / 2 + 0.1, c.wall / 2, y0, G + 0.95));                           // южный торец
+  // фундамент под восточной стеной дома: дверь на площадке
+  const fx = (HX + x1) / 2, fh = (HX - x1) / 2;
+  out.push(solid('cellar-door', fx - 0.15, d.z, 0.06, d.w / 2, y0, y0 + d.h, 0, { lid: 'cellar-door' }));   // дверь: закрыта — тело, открыта — проход (Walker.lids)
+  out.push(solid('cellar', fx, (z0 + d.z - d.w / 2) / 2, fh, (d.z - d.w / 2 - z0) / 2, y0, 0), solid('cellar', fx, (d.z + d.w / 2 + HZ) / 2, fh, (HZ - d.z - d.w / 2) / 2, y0, 0), solid('cellar', fx, d.z, fh, d.w / 2, y0 + d.h, 0));
+  // стены подвала: север и юг; потолок
+  out.push(solid('cellar', (x0 + x1) / 2, z1 + 0.15, (x1 - x0) / 2, 0.15, y0, y1), solid('cellar', (x0 + x1) / 2, z0 - 0.15, (x1 - x0) / 2, 0.15, y0, y1), solid('slab', (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, y1, 0));
   return out;
 }
 /** Верхнее перекрытие с люком винтовой лестницы. */
@@ -65,6 +79,7 @@ export function planDistance(b, x, z) {
 export function supports(x, z) {
   const out = [];
   const st = Math.abs(x) <= STAIR.halfWidth - 0.13 ? stairHeight(z) : null; if (st !== null) out.push(st);
+  { const [x0, z0, x1, z1] = zoneById.cellar.rect, d = CELLAR.door; if ((x >= CELLAR.edge && x <= x1 && z >= z0 && z <= z1) || (x > x1 && x < CELLAR.x0 + 0.01 && Math.abs(z - d.z) < d.w / 2 - 0.05)) out.push(CELLAR.yBot); const h = cellarHeight(x, z); if (h !== null) out.push(h); }
   if (Math.abs(x) < HX && Math.abs(z) < HZ) {
     if (!(Math.abs(x) < STAIR.halfWidth + 0.02 && z < STAIR.startZ + STAIR.tread && z > STAIR.endZ)) out.push(0);
     if (!(x > VOID.x0 && x < VOID.x1 && z > VOID.z0 && z < VOID.z1)) { const p = spiralAt(x, z); if (p.r > SPIRAL.r + 0.06 || p.u >= 290) out.push(S); }

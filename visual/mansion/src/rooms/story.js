@@ -29,6 +29,7 @@ export const STORY_ITEMS = [
   { id: 'desk-letters', zone: 'study', at: [8.55, UP + 0.782, 4.05], ry: 1.1, build: 'bundle', title: 'Пачка писем на столе' },
   { id: 'keepers-book', zone: 'attic', at: [-6.85, ATT + 0.622, -2.55], ry: 1.75, build: 'keepersBook', title: 'Книга хранителей' },
   { id: 'scope-journal', zone: 'attic', at: [6.75, ATT, 6.05], ry: 0.4, build: 'journal', title: 'Журнал наблюдений' },
+  { id: 'cellar-note', zone: 'cellar', at: [4.78, FLOORS[3].y + 0.487, -3.08], ry: -1.2, build: 'note', title: 'Листы на стуле' },
   ...[[-3.47, -5.45, Math.PI / 2], [-3.47, -7.85, Math.PI / 2], [3.47, -5.45, -Math.PI / 2], [3.47, -7.85, -Math.PI / 2], [1.32, -8.9, 0]].map(([x, z, ry], k) => ({ id: 'portrait-' + k, zone: 'gallery', at: [x, 1.78, z], ry, build: 'portrait', k, title: 'Портрет' })),
 ];
 export function buildStory(M) { for (const s of STORY_ITEMS) M.in(s.zone, 'items', () => M.at(s.at[0], s.at[1], s.at[2], s.ry, () => BUILD[s.build](M, s))); }

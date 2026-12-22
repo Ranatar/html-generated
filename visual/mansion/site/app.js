@@ -62,7 +62,9 @@
   var FLOORS = [
     { id: "ground", index: 0, title: "Первый этаж", y: 0, ceiling: S - SL },
     { id: "upper", index: 1, title: "Второй этаж", y: S, ceiling: 2 * S - SL },
-    { id: "attic", index: 2, title: "Чердак", y: 2 * S, ceiling: 2 * S + 3.5 }
+    { id: "attic", index: 2, title: "Чердак", y: 2 * S, ceiling: 2 * S + 3.5 },
+    // подвал на планах не показан: о нём узнают, спустившись
+    { id: "cellar", index: 3, title: "Подвал", y: -3.9, ceiling: -0.5, hidden: true }
   ];
   var ZONES = [
     { id: "court", title: "Парадный двор", floor: null, rect: [-27, 14.1, 27, 45], stage: "A", accent: "фонтан на оси подъезда" },
@@ -84,7 +86,8 @@
     { id: "attic", title: "Чердак", floor: 2, rect: [-7.5, -5.5, 7.5, 7.42], stage: "A", accent: "телескоп у слухового окна" },
     { id: "terrace", title: "Терраса", floor: null, rect: [-9, -14.4, 9, -HZ], stage: "A", accent: "балюстрада к саду" },
     { id: "garden", title: "Сад", floor: null, rect: [-27, -40, 27, -14.4], stage: "A", accent: "беседка и бассейн" },
-    { id: "side", title: "Боковая дорожка", floor: null, rect: [HX, -14.4, 27, 14.1], stage: "A", accent: "проход между двором и садом" }
+    { id: "side", title: "Боковая дорожка", floor: null, rect: [HX, -14.4, 27, 14.1], stage: "A", accent: "проход между двором и садом" },
+    { id: "cellar", title: "Подвал", floor: 3, rect: [4, -IZ, IX, -1], stage: "A", accent: "своды и край", hidden: true }
   ];
   var zoneById = Object.fromEntries(ZONES.map((z) => [z.id, z]));
   var indoor = (id) => {
@@ -128,7 +131,27 @@
   var COLUMNS = { z: 11.75, xs: [-3.7, -1.35, 1.35, 3.7], r: 0.34, height: 6.55 };
   var FOUNTAIN = { x: 0, z: 27, r: 2.7, ring: 6.4 };
   var SITE = { x0: -27, x1: 27, z0: -40, z1: 45, gate: 2.4 };
-  var PITS = [{ id: "pool", x0: -17.5, z0: -31, x1: -7.5, z1: -26 }];
+  var PITS = [{ id: "pool", x0: -17.5, z0: -31, x1: -7.5, z1: -26 }, { id: "cellar", x0: HX, z0: -8.35 - 0.16, x1: HX + 1.3 + 0.16, z1: -1 }];
+  var CELLAR = {
+    x0: HX + 0.06,
+    x1: HX + 1.3,
+    wall: 0.16,
+    zTop: -1,
+    zBot: -6.95,
+    landing: -8.35,
+    yTop: -0.75,
+    yBot: -3.9,
+    risers: 19,
+    door: { z: -7.65, w: 1, h: 2.15 },
+    edge: 4,
+    loop: -2.5
+  };
+  function cellarHeight(x, z) {
+    const c = CELLAR;
+    if (x < c.x0 || x > c.x1 || z > c.zTop || z < c.landing) return null;
+    if (z <= c.zBot) return c.yBot;
+    return c.yTop + (c.yBot - c.yTop) * (c.zTop - z) / (c.zTop - c.zBot);
+  }
   var CHIMNEY = { x: -11.55, z: 4.5, w: 1.5, d: 0.95, top: 10.1 };
   var WALLS = [];
   var wall = (id, floor, axis, at, from, to, t, outer = false) => WALLS.push({ id, floor, axis, at, from, to, t, outer });
@@ -211,7 +234,8 @@
     { id: "stair-attic", kind: "spiral", a: "study", b: "attic", at: [SPIRAL.x - 0.8, SPIRAL.z + 0.9] },
     { id: "steps-garden", kind: "steps", a: "terrace", b: "garden", at: [0, -13.5] },
     { id: "path-court-side", kind: "path", a: "court", b: "side", at: [16, 14.1] },
-    { id: "path-side-garden", kind: "path", a: "side", b: "garden", at: [16, -14.4] }
+    { id: "path-side-garden", kind: "path", a: "side", b: "garden", at: [16, -14.4] },
+    { id: "stair-cellar", kind: "cellar", a: "side", b: "cellar", at: [HX + 0.2, -7.65] }
   );
   function openingCenter(o) {
     const w = wallById[o.wall];
@@ -224,10 +248,10 @@
     return LINKS.filter((l) => l.a === zoneId || l.b === zoneId).map((l) => ({ link: l, zone: l.a === zoneId ? l.b : l.a }));
   }
   function zoneAt(x, y, z) {
-    const f = y > 2 * S + 0.55 ? 2 : y > S - 0.9 ? 1 : 0;
+    const f = y < -1.9 ? 3 : y > 2 * S + 0.55 ? 2 : y > S - 0.9 ? 1 : 0;
     for (const q of ZONES) {
       if (q.floor !== null && q.floor !== f) continue;
-      if (q.floor === null && f > 0) continue;
+      if (q.floor === null && f > 0 && f < 3) continue;
       const [x0, z0, x1, z1] = q.rect;
       if (x >= x0 - 0.12 && x <= x1 + 0.12 && z >= z0 - 0.12 && z <= z1 + 0.12) return q.id;
     }
@@ -569,6 +593,17 @@
     for (const q of [-1, 1]) out2.push(solid("hedge", q * 26.6, 2.4, 0.5, 42, G, 1));
     out2.push(solid("hedge", 0, -39.6, 27, 0.5, G, 1));
     out2.push(solid("gate", 0, SITE.z1 - 0.4, 27, 0.5, G, 1));
+    out2.push(...cellarSolids());
+    return out2;
+  }
+  function cellarSolids() {
+    const c = CELLAR, zone = zoneById.cellar, [x0, z0, x1, z1] = zone.rect, y0 = c.yBot, y1 = FLOORS[3].ceiling, d = c.door, out2 = [];
+    out2.push(solid("cellar", c.x1 + c.wall / 2, (c.zTop + c.landing) / 2 - c.wall / 2, c.wall / 2, (c.zTop - c.landing + c.wall) / 2, y0, G + 0.95));
+    out2.push(solid("cellar", (c.x0 + c.x1) / 2, c.landing - c.wall / 2, (c.x1 - c.x0) / 2 + 0.1, c.wall / 2, y0, G + 0.95));
+    const fx = (HX2 + x1) / 2, fh = (HX2 - x1) / 2;
+    out2.push(solid("cellar-door", fx - 0.15, d.z, 0.06, d.w / 2, y0, y0 + d.h, 0, { lid: "cellar-door" }));
+    out2.push(solid("cellar", fx, (z0 + d.z - d.w / 2) / 2, fh, (d.z - d.w / 2 - z0) / 2, y0, 0), solid("cellar", fx, (d.z + d.w / 2 + HZ2) / 2, fh, (HZ2 - d.z - d.w / 2) / 2, y0, 0), solid("cellar", fx, d.z, fh, d.w / 2, y0 + d.h, 0));
+    out2.push(solid("cellar", (x0 + x1) / 2, z1 + 0.15, (x1 - x0) / 2, 0.15, y0, y1), solid("cellar", (x0 + x1) / 2, z0 - 0.15, (x1 - x0) / 2, 0.15, y0, y1), solid("slab", (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, y1, 0));
     return out2;
   }
   function around(x, z, h) {
@@ -590,6 +625,12 @@
     const out2 = [];
     const st = Math.abs(x) <= STAIR.halfWidth - 0.13 ? stairHeight(z) : null;
     if (st !== null) out2.push(st);
+    {
+      const [x0, z0, x1, z1] = zoneById.cellar.rect, d = CELLAR.door;
+      if (x >= CELLAR.edge && x <= x1 && z >= z0 && z <= z1 || x > x1 && x < CELLAR.x0 + 0.01 && Math.abs(z - d.z) < d.w / 2 - 0.05) out2.push(CELLAR.yBot);
+      const h = cellarHeight(x, z);
+      if (h !== null) out2.push(h);
+    }
     if (Math.abs(x) < HX2 && Math.abs(z) < HZ2) {
       if (!(Math.abs(x) < STAIR.halfWidth + 0.02 && z < STAIR.startZ + STAIR.tread && z > STAIR.endZ)) out2.push(0);
       if (!(x > VOID.x0 && x < VOID.x1 && z > VOID.z0 && z < VOID.z1)) {
@@ -627,6 +668,7 @@
   var Walker = class {
     constructor(solids) {
       this.solids = solids;
+      this.lids = () => true;
       this.cell = 2;
       this.map = /* @__PURE__ */ new Map();
       for (const b2 of solids) {
@@ -645,6 +687,7 @@
     /** Что мешает капсуле стоять здесь (или null). */
     blocker(x, y, z, r = DIM.radius) {
       for (const b2 of this.near(x, z)) {
+        if (b2.lid && this.lids && this.lids(b2.lid)) continue;
         if (b2.y1 <= y + 0.12 || b2.y0 >= y + DIM.head) continue;
         if (b2.stair && y > 4e-3) continue;
         if (b2.id === "slab" && b2.y1 <= y + 0.4) continue;
@@ -672,7 +715,7 @@
     path(from, to, limit = 9e4) {
       const q = (v) => Math.round(v / STEP), key = (i, j, y) => i + "," + j + "," + Math.round(y / 0.9);
       const start3 = { i: q(from[0]), j: q(from[2]), y: from[1], g: 0, p: null }, heap = [], seen = /* @__PURE__ */ new Map();
-      const H2 = (i, j, y) => Math.hypot(i * STEP - to[0], j * STEP - to[2]) + Math.abs(y - to[1]) * 1.2;
+      const H3 = (i, j, y) => Math.hypot(i * STEP - to[0], j * STEP - to[2]) + Math.abs(y - to[1]) * 1.2;
       const push = (n2) => {
         heap.push(n2);
         let k = heap.length - 1;
@@ -698,7 +741,7 @@
         }
         return t;
       };
-      start3.f = H2(start3.i, start3.j, start3.y);
+      start3.f = H3(start3.i, start3.j, start3.y);
       push(start3);
       seen.set(key(start3.i, start3.j, start3.y), 0);
       let end = null, count2 = 0;
@@ -718,7 +761,7 @@
           const tight = this.blocker(x, h, z, DIM.radius + 0.22) ? 0.5 : 0, g2 = n2.g + Math.hypot(a, b2) * STEP * (1 + tight), k = key(i, j, h);
           if (seen.has(k) && seen.get(k) <= g2 + 1e-9) continue;
           seen.set(k, g2);
-          push({ i, j, y: h, g: g2, f: g2 + H2(i, j, h), p: n2 });
+          push({ i, j, y: h, g: g2, f: g2 + H3(i, j, h), p: n2 });
         }
       }
       if (!end) return null;
@@ -767,14 +810,14 @@
     return { x: s2.x + Math.cos(b2) * r, z: s2.z + Math.sin(b2) * r, foot: s2.y0 + (s2.y1 - s2.y0) * Math.min(1, Math.max(0, u / s2.turn)), turn: (u - p.u) * Math.PI / 180 };
   }
   function rayBox(b2, o, d, pad = 0.03) {
-    const lo = [-b2.hx - pad, b2.y0, -b2.hz - pad], hi = [b2.hx + pad, b2.y1, b2.hz + pad], x = o[0] - b2.x, z = o[2] - b2.z, O = [b2.c * x - b2.s * z, o[1], b2.s * x + b2.c * z], D2 = [b2.c * d[0] - b2.s * d[2], d[1], b2.s * d[0] + b2.c * d[2]];
+    const lo = [-b2.hx - pad, b2.y0, -b2.hz - pad], hi = [b2.hx + pad, b2.y1, b2.hz + pad], x = o[0] - b2.x, z = o[2] - b2.z, O = [b2.c * x - b2.s * z, o[1], b2.s * x + b2.c * z], D3 = [b2.c * d[0] - b2.s * d[2], d[1], b2.s * d[0] + b2.c * d[2]];
     let a = 0, e = 1e9;
     for (let k = 0; k < 3; k++) {
-      if (Math.abs(D2[k]) < 1e-9) {
+      if (Math.abs(D3[k]) < 1e-9) {
         if (O[k] < lo[k] || O[k] > hi[k]) return null;
         continue;
       }
-      const u = (lo[k] - O[k]) / D2[k], v = (hi[k] - O[k]) / D2[k];
+      const u = (lo[k] - O[k]) / D3[k], v = (hi[k] - O[k]) / D3[k];
       a = Math.max(a, Math.min(u, v));
       e = Math.min(e, Math.max(u, v));
     }
@@ -1121,9 +1164,9 @@
       };
       for (let j = 0; j + 1 < vs.length; j++) for (let i = 0; i + 1 < us.length; i++) {
         if (skip && skip((us[i] + us[i + 1]) / 2, (vs[j] + vs[j + 1]) / 2)) continue;
-        const A = at(i, j), B2 = at(i + 1, j), C2 = at(i + 1, j + 1), D2 = at(i, j + 1);
-        if (i + j & 1) b2.idx.push(A, B2, C2, A, C2, D2);
-        else b2.idx.push(A, B2, D2, B2, C2, D2);
+        const A = at(i, j), B2 = at(i + 1, j), C2 = at(i + 1, j + 1), D3 = at(i, j + 1);
+        if (i + j & 1) b2.idx.push(A, B2, C2, A, C2, D3);
+        else b2.idx.push(A, B2, D3, B2, C2, D3);
       }
       return this;
     }
@@ -1469,13 +1512,13 @@
     });
   }
   function casing(M2, w, h, y0 = 0, full = false, cw = 0.12) {
-    const t = 0.028, H2 = h + (full ? 0 : 0);
+    const t = 0.028, H3 = h + (full ? 0 : 0);
     for (const s2 of [-1, 1]) {
-      M2.box(cw, H2, t, s2 * (w / 2 + cw / 2), y0, t / 2, "lrf");
-      M2.box(0.03, H2, t + 0.014, s2 * (w / 2 + cw - 0.015), y0, (t + 0.014) / 2, "lrf");
+      M2.box(cw, H3, t, s2 * (w / 2 + cw / 2), y0, t / 2, "lrf");
+      M2.box(0.03, H3, t + 0.014, s2 * (w / 2 + cw - 0.015), y0, (t + 0.014) / 2, "lrf");
     }
-    M2.box(w + 2 * cw, cw, t, 0, y0 + H2, t / 2, "lrtf");
-    M2.box(w + 2 * cw + 0.06, 0.035, t + 0.03, 0, y0 + H2 + cw, (t + 0.03) / 2);
+    M2.box(w + 2 * cw, cw, t, 0, y0 + H3, t / 2, "lrtf");
+    M2.box(w + 2 * cw + 0.06, 0.035, t + 0.03, 0, y0 + H3 + cw, (t + 0.03) / 2);
   }
   function chandelier(M2, r, arms, drop) {
     M2.mat("gold").cyl(0.075, 0.05, 0.035, 14, 0, -0.035, 0);
@@ -1504,7 +1547,7 @@
   function framed(M2, w, h, mat, frame3 = "gold", fw = 0.09) {
     const b2 = [[0, 0], [0, 0.035], [fw * 0.3, 0.06], [fw * 0.65, 0.04], [fw * 0.8, 0.045], [fw, 0.018], [fw, 0]];
     M2.mat(frame3);
-    const W4 = w / 2 + fw, H2 = h / 2 + fw, ring2 = [[-W4, -H2], [W4, -H2], [W4, H2], [-W4, H2]], sx = [1, -1, -1, 1], sy = [1, 1, -1, -1];
+    const W4 = w / 2 + fw, H3 = h / 2 + fw, ring2 = [[-W4, -H3], [W4, -H3], [W4, H3], [-W4, H3]], sx = [1, -1, -1, 1], sy = [1, 1, -1, -1];
     for (let e = 0; e < 4; e++) for (let k2 = 0; k2 + 1 < b2.length; k2++) {
       const f = (e + 1) % 4, q = (i, o, z) => [ring2[i][0] + sx[i] * o, ring2[i][1] + sy[i] * o, z];
       M2.quad(q(e, b2[k2][0], b2[k2][1]), q(f, b2[k2][0], b2[k2][1]), q(f, b2[k2 + 1][0], b2[k2 + 1][1]), q(e, b2[k2 + 1][0], b2[k2 + 1][1]), 0.5);
@@ -1650,9 +1693,9 @@
   var spineBase = (cell) => cell >= SPINE.singles ? [0, 1, 0, 2][Math.floor((cell - SPINE.singles) / SPINE.vols)] : cell % 5;
   var rgb = (c, k = 1) => `rgb(${c.map((v) => Math.max(0, Math.min(255, v * k)) | 0).join(",")})`;
   function spines(cv) {
-    const W4 = 64, H2 = 512, cv2 = cv;
+    const W4 = 64, H3 = 512, cv2 = cv;
     cv2.width = W4 * SPINE.cols;
-    cv2.height = H2 * SPINE.rows;
+    cv2.height = H3 * SPINE.rows;
     const x = cv2.getContext("2d"), r = seeded(1847);
     const gold = (y0, y1) => {
       const g2 = x.createLinearGradient(0, y0, 0, y1);
@@ -1669,19 +1712,19 @@
       return Math.min(s2, h);
     };
     for (let c = 0; c < SPINE.cols * SPINE.rows; c++) {
-      const X0 = c % SPINE.cols * W4, Y0 = Math.floor(c / SPINE.cols) * H2, set = c >= SPINE.singles ? SETS[Math.floor((c - SPINE.singles) / SPINE.vols)] : null, vol = (c - SPINE.singles) % SPINE.vols, [au, ti] = set ? [set[0], set[1]] : TITLES[c % TITLES.length], kind = set ? 4 : Math.floor(r() * 4);
+      const X02 = c % SPINE.cols * W4, Y0 = Math.floor(c / SPINE.cols) * H3, set = c >= SPINE.singles ? SETS[Math.floor((c - SPINE.singles) / SPINE.vols)] : null, vol = (c - SPINE.singles) % SPINE.vols, [au, ti] = set ? [set[0], set[1]] : TITLES[c % TITLES.length], kind = set ? 4 : Math.floor(r() * 4);
       const base3 = set ? set[2].match(/\w\w/g).map((h) => parseInt(h, 16)) : BASE[c % 5].map((v) => v * (0.78 + 0.42 * r())), light = base3[0] + base3[1] + base3[2] > 420, ink = light ? "#2a1d14" : null;
       x.save();
-      x.translate(X0, Y0);
+      x.translate(X02, Y0);
       x.beginPath();
-      x.rect(0, 0, W4, H2);
+      x.rect(0, 0, W4, H3);
       x.clip();
       x.fillStyle = rgb(base3);
-      x.fillRect(0, 0, W4, H2);
+      x.fillRect(0, 0, W4, H3);
       for (let i = 0; i < 260; i++) {
         x.globalAlpha = 0.06 + 0.06 * r();
         x.fillStyle = r() < 0.5 ? "#000" : "#fff";
-        x.fillRect(r() * W4, r() * H2, 1 + r() * 3, 1 + r() * (kind === 1 ? 1 : 6));
+        x.fillRect(r() * W4, r() * H3, 1 + r() * 3, 1 + r() * (kind === 1 ? 1 : 6));
       }
       x.globalAlpha = 1;
       const sh = x.createLinearGradient(0, 0, W4, 0);
@@ -1691,7 +1734,7 @@
       sh.addColorStop(0.8, "rgba(0,0,0,0)");
       sh.addColorStop(1, "rgba(0,0,0,.5)");
       x.fillStyle = sh;
-      x.fillRect(0, 0, W4, H2);
+      x.fillRect(0, 0, W4, H3);
       const rule = (y, h = 3) => {
         x.fillStyle = ink || gold(y, y + h);
         x.fillRect(4, y, W4 - 8, h);
@@ -1780,14 +1823,14 @@
     return cv2;
   }
   function folio(cv, spread = 0) {
-    const W4 = cv.width = 2048, H2 = cv.height = 1418, x = cv.getContext("2d"), r = seeded(31 + spread);
+    const W4 = cv.width = 2048, H3 = cv.height = 1418, x = cv.getContext("2d"), r = seeded(31 + spread);
     x.fillStyle = "#e9dfc4";
-    x.fillRect(0, 0, W4, H2);
+    x.fillRect(0, 0, W4, H3);
     for (let i = 0; i < 1600; i++) {
       x.globalAlpha = 0.035;
       x.fillStyle = r() < 0.6 ? "#8a6a3a" : "#fff";
       x.beginPath();
-      x.arc(r() * W4, r() * H2, 2 + r() * 22, 0, 7);
+      x.arc(r() * W4, r() * H3, 2 + r() * 22, 0, 7);
       x.fill();
     }
     x.globalAlpha = 1;
@@ -1798,7 +1841,7 @@
     gut.addColorStop(0.53, "rgba(90,60,30,.28)");
     gut.addColorStop(1, "rgba(90,60,30,0)");
     x.fillStyle = gut;
-    x.fillRect(W4 / 2 - 170, 0, 340, H2);
+    x.fillRect(W4 / 2 - 170, 0, 340, H3);
     for (const side of [0, 1]) {
       const [no, text] = BOOK[spread % SPREADS * 2 + side], L = side ? W4 / 2 + 140 : 120, R3 = side ? W4 - 120 : W4 / 2 - 140, w = R3 - L, ink = "#2b2119";
       x.fillStyle = "#6d4c30";
@@ -1841,17 +1884,17 @@
       x.fillStyle = "#6d4c30";
       x.textAlign = "center";
       x.font = `32px ${SERIF}`;
-      x.fillText(String(17 + spread * 2 + side), (L + R3) / 2, H2 - 90);
+      x.fillText(String(17 + spread * 2 + side), (L + R3) / 2, H3 - 90);
       x.font = `54px ${SERIF}`;
-      x.fillText("❧", (L + R3) / 2, Math.min(H2 - 190, y + lines.length * lh + 70));
+      x.fillText("❧", (L + R3) / 2, Math.min(H3 - 190, y + lines.length * lh + 70));
     }
     return cv;
   }
   var KEYS = ["ЯЧСМИТЬБЮ,", "ФЫВАПРОЛДЖ", "ЙЦУКЕНГШЩЗ", "1234567890"];
   function typeKeys(cv) {
-    const S6 = 128, W4 = cv.width = S6 * 10, H2 = cv.height = S6 * 4, x = cv.getContext("2d");
+    const S6 = 128, W4 = cv.width = S6 * 10, H3 = cv.height = S6 * 4, x = cv.getContext("2d");
     x.fillStyle = "#e9e1cb";
-    x.fillRect(0, 0, W4, H2);
+    x.fillRect(0, 0, W4, H3);
     KEYS.forEach((row, j) => [...row].forEach((ch, i) => {
       const cx = i * S6 + S6 / 2, cy = j * S6 + S6 / 2, g2 = x.createRadialGradient(cx - 14, cy - 18, 6, cx, cy, S6 / 2);
       g2.addColorStop(0, "#fbf6e8");
@@ -1903,18 +1946,18 @@
   }
   function rail(M2, path, height, th, y0, nu) {
     M2.surface((s2, t) => {
-      const e = 1e-3, p = path(s2), a = path(s2 - e), b2 = path(s2 + e), l = Math.hypot(b2[0] - a[0], b2[1] - a[1]) || 1, n2 = [-(b2[1] - a[1]) / l, (b2[0] - a[0]) / l], H2 = height(s2), r = th / 2;
+      const e = 1e-3, p = path(s2), a = path(s2 - e), b2 = path(s2 + e), l = Math.hypot(b2[0] - a[0], b2[1] - a[1]) || 1, n2 = [-(b2[1] - a[1]) / l, (b2[0] - a[0]) / l], H3 = height(s2), r = th / 2;
       let o, y;
       if (t < 0.35) {
         o = r;
-        y = mix(y0, H2 - r, t / 0.35);
+        y = mix(y0, H3 - r, t / 0.35);
       } else if (t < 0.65) {
         const q = (t - 0.35) / 0.3 * Math.PI;
         o = r * Math.cos(q);
-        y = H2 - r + r * Math.sin(q);
+        y = H3 - r + r * Math.sin(q);
       } else {
         o = -r;
-        y = mix(H2 - r, y0, (t - 0.65) / 0.35);
+        y = mix(H3 - r, y0, (t - 0.65) / 0.35);
       }
       return [p[0] + n2[0] * o, y, p[1] + n2[1] * o];
     }, nu, 16, 1.4, 1.2);
@@ -1937,19 +1980,19 @@
     for (const k of knobs) M2.at(x + k, y + h * ky, z + 0.016, 0, () => M2.tilt(0, T, () => M2.lathe([[6e-3, 0], [6e-3, 0.012], [0.014, 0.02], [0.012, 0.03], [0, 0.034]], 9)));
   }
   function dado(M2, a, b2, wins, { mat = "trim", cap = "trim", h = 0.9, low = 0.622, frames: frames2 = true } = {}) {
-    const part2 = (u, v, H2, full) => {
+    const part2 = (u, v, H3, full) => {
       if (v - u < 0.04) return;
       const w = v - u, c2 = (u + v) / 2;
-      M2.mat(mat).box(w, H2 - 0.02, 0.012, c2, 0, 6e-3, "lrtf", 0.42);
+      M2.mat(mat).box(w, H3 - 0.02, 0.012, c2, 0, 6e-3, "lrtf", 0.42);
       M2.mat(cap);
       if (full) {
-        M2.box(w, 0.045, 0.045, c2, H2 - 0.02, 0.0225, "lrtbf", 0.42);
-        M2.box(w, 0.02, 0.028, c2, H2 - 0.04, 0.014, "lrbf", 0.42);
+        M2.box(w, 0.045, 0.045, c2, H3 - 0.02, 0.0225, "lrtbf", 0.42);
+        M2.box(w, 0.02, 0.028, c2, H3 - 0.04, 0.014, "lrbf", 0.42);
       }
       M2.box(w, 0.16, 0.028, c2, 0, 0.014, "lrtf", 0.42);
       if (frames2 && w > 0.3) {
         const n2 = Math.max(1, Math.round(w / 1.15)), q = w / n2;
-        for (let i = 0; i < n2; i++) panelFrame(M2, u + i * q + 0.07, 0.23, u + (i + 1) * q - 0.07, H2 - 0.1, 0.012, 0.035, 0.014);
+        for (let i = 0; i < n2; i++) panelFrame(M2, u + i * q + 0.07, 0.23, u + (i + 1) * q - 0.07, H3 - 0.1, 0.012, 0.035, 0.014);
       }
     };
     let c = a;
@@ -1996,10 +2039,10 @@
     build: {
       // Дымоход гостиной проходит за изголовьем: короб с карнизом, плинтусом и рамкой молдинга.
       breast(M2, it) {
-        const w = it.w, d = it.d, H2 = it.h;
-        M2.mat("wallBedroom").box(w, H2, d, 0, 0, 0, "lrf");
+        const w = it.w, d = it.d, H3 = it.h;
+        M2.mat("wallBedroom").box(w, H3, d, 0, 0, 0, "lrf");
         const path = [[-w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2]];
-        M2.mat("trim").molding([[0, -0.2], [0.018, -0.2], [0.018, -0.165], [0.045, -0.14], [0.06, -0.09], [0.1, -0.055], [0.13, -0.045], [0.13, -0.015], [0.15, -0.015], [0.15, 0]], path, H2, false, 0.5);
+        M2.mat("trim").molding([[0, -0.2], [0.018, -0.2], [0.018, -0.165], [0.045, -0.14], [0.06, -0.09], [0.1, -0.055], [0.13, -0.045], [0.13, -0.015], [0.15, -0.015], [0.15, 0]], path, H3, false, 0.5);
         M2.molding([[0.022, 0], [0.022, 0.13], [0.012, 0.15], [0.012, 0.165], [0, 0.175]], path, 0, false, 0.6);
       },
       // Полукруглая корона и полотнища, подхваченные у изголовья.
@@ -2037,7 +2080,7 @@
         for (const x of [-0.82, 0.82]) for (const z of [-0.9, 1]) M2.lathe([[0.022, 0], [0.036, 0.05], [0.03, 0.12]], 10, x, 0, z);
         const W4 = 1.84, top2 = (x) => 1.16 + 0.18 * Math.cos(Math.min(1, Math.abs(x) / 0.86) * T) ** 0.8, zh = zb + 0.05;
         M2.mat("bedSmoke").surface((s2, t) => {
-          const x = (s2 - 0.5) * (W4 - 0.12), H2 = top2(x) - 0.05, y = 0.28 + t * (H2 - 0.28), e = Math.min(1, Math.min(0.5 - Math.abs(s2 - 0.5), (1 - t) * 0.5) * 14), gx = x / 0.23, gy = (y - 0.42) / 0.2, a = Math.abs(Math.sin((gx + gy) * T)), b2 = Math.abs(Math.sin((gx - gy) * T));
+          const x = (s2 - 0.5) * (W4 - 0.12), H3 = top2(x) - 0.05, y = 0.28 + t * (H3 - 0.28), e = Math.min(1, Math.min(0.5 - Math.abs(s2 - 0.5), (1 - t) * 0.5) * 14), gx = x / 0.23, gy = (y - 0.42) / 0.2, a = Math.abs(Math.sin((gx + gy) * T)), b2 = Math.abs(Math.sin((gx - gy) * T));
           return [x, y, zh + 0.01 + 0.055 * Math.sqrt(Math.max(0, e)) * (0.45 + 0.55 * Math.sqrt(Math.min(a, b2)))];
         }, 56, 22, W4, 1);
         M2.mat("bedSmoke").box(W4 - 0.04, 0.9, 0.05, 0, 0.2, zh - 0.02, "lrk");
@@ -2303,11 +2346,11 @@
           for (let i = 0; i < 9; i++) {
             const a = i * 1.7, q = 0.1 + r() * 0.12, y = 0.42 + r() * 0.24, c = Math.cos(a), s2 = Math.sin(a), l = 0.09;
             M2.mat("hedge");
-            const A = [c * q, y, s2 * q], D2 = [c * (q + l), y + 0.05, s2 * (q + l)], B2 = [c * (q + l * 0.5) - s2 * 0.028, y + 0.045, s2 * (q + l * 0.5) + c * 0.028], C2 = [c * (q + l * 0.5) + s2 * 0.028, y + 0.045, s2 * (q + l * 0.5) - c * 0.028];
-            M2.tri(A, B2, D2);
-            M2.tri(A, D2, C2);
-            M2.tri(A, D2, B2);
-            M2.tri(A, C2, D2);
+            const A = [c * q, y, s2 * q], D3 = [c * (q + l), y + 0.05, s2 * (q + l)], B2 = [c * (q + l * 0.5) - s2 * 0.028, y + 0.045, s2 * (q + l * 0.5) + c * 0.028], C2 = [c * (q + l * 0.5) + s2 * 0.028, y + 0.045, s2 * (q + l * 0.5) - c * 0.028];
+            M2.tri(A, B2, D3);
+            M2.tri(A, D3, C2);
+            M2.tri(A, D3, B2);
+            M2.tri(A, C2, D3);
           }
         });
       },
@@ -2490,11 +2533,11 @@
     build: {
       // Настоящая топка: полость с кладкой, портал вокруг неё, выступ дымохода до потолка.
       fireplace(M2) {
-        const w = 2.2, d = 0.6, H2 = 3.3, ow = 1, oh = 0.86, fz = d / 2, bz = fz - 0.48;
+        const w = 2.2, d = 0.6, H3 = 3.3, ow = 1, oh = 0.86, fz = d / 2, bz = fz - 0.48;
         M2.mat("wallLiving");
-        const us = M2.cuts(-w / 2, w / 2, [-ow / 2, ow / 2]), vs = M2.cuts(0, H2, [oh]);
+        const us = M2.cuts(-w / 2, w / 2, [-ow / 2, ow / 2]), vs = M2.cuts(0, H3, [oh]);
         M2.grid([0, 0, fz], [1, 0, 0], [0, 1, 0], us, vs, (u, v) => Math.abs(u) < ow / 2 && v < oh);
-        for (const s2 of [-1, 1]) M2.box(1e-4, H2, d, s2 * w / 2, 0, 0, s2 > 0 ? "r" : "l");
+        for (const s2 of [-1, 1]) M2.box(1e-4, H3, d, s2 * w / 2, 0, 0, s2 > 0 ? "r" : "l");
         M2.mat("soot");
         const e = 0.36;
         M2.quad([-ow / 2, 0, fz], [-e, 0, bz], [-e, oh + 0.25, bz], [-ow / 2, oh, fz], 0.12);
@@ -2952,8 +2995,8 @@
     M2.mat("soil").lathe([[r * 0.85, h - 0.05], [0, h - 0.035]], 14);
     return h - 0.05;
   }
-  function citrus(M2, seed, H2 = 1.95, r = 0.3, fruit = "orange") {
-    const y = pot(M2, r, 0.5), c = H2 - 0.46, R3 = 0.43;
+  function citrus(M2, seed, H3 = 1.95, r = 0.3, fruit = "orange") {
+    const y = pot(M2, r, 0.5), c = H3 - 0.46, R3 = 0.43;
     M2.mat("bark").tube([[0, y - 0.02, 0], [0.02, (y + c) / 2, 0.01], [0, c - 0.1, 0]], [0.028, 0.024, 0.018], 7);
     crown(M2, "leafCitrus", [0, c, 0], [R3 * 0.86, R3 * 0.86, R3 * 0.86], 130, 0.2, seed);
     const q = seeded(seed + 5);
@@ -3195,7 +3238,7 @@
       },
       // Ротонда: восемь тосканских колонн, антаблемент и медный купол, сходящийся к шишке.
       gazebo(M2) {
-        const H2 = 2.75, y0 = 0.1, yt = y0 + H2;
+        const H3 = 2.75, y0 = 0.1, yt = y0 + H3;
         M2.mat("limestone").lathe([[3.2, 0], [3.2, 0.05], [2.95, 0.05], [2.95, y0], [2.2, y0]], 48);
         M2.mat("marbleBand").lathe([[2.2, y0], [2.06, y0]], 48);
         M2.mat("travertine").lathe([[2.06, y0], [1.4, y0], [0.72, y0]], 40);
@@ -3204,16 +3247,16 @@
         M2.mat("limestone");
         for (const c of columns) M2.at(c.x - GX, y0, c.z - CZ, Math.atan2(c.x - GX, c.z - CZ), () => {
           M2.box(0.46, 0.08, 0.46);
-          M2.lathe([[0.215, 0.08], [0.225, 0.12], [0.2, 0.16], [0.175, 0.19], [0.17, 0.95], [0.145, H2 - 0.26], [0.16, H2 - 0.24], [0.145, H2 - 0.2], [0.145, H2 - 0.15], [0.2, H2 - 0.08]], 18);
-          M2.box(0.44, 0.08, 0.44, 0, H2 - 0.08, 0);
+          M2.lathe([[0.215, 0.08], [0.225, 0.12], [0.2, 0.16], [0.175, 0.19], [0.17, 0.95], [0.145, H3 - 0.26], [0.16, H3 - 0.24], [0.145, H3 - 0.2], [0.145, H3 - 0.15], [0.2, H3 - 0.08]], 18);
+          M2.box(0.44, 0.08, 0.44, 0, H3 - 0.08, 0);
         });
         M2.lathe([[2.2, yt + 0.62], [2.2, yt], [2.7, yt], [2.7, yt + 0.16], [2.73, yt + 0.18], [2.73, yt + 0.38], [2.8, yt + 0.42], [2.96, yt + 0.48], [2.96, yt + 0.55], [3.02, yt + 0.62], [2.72, yt + 0.66], [2.72, yt + 0.76], [2.6, yt + 0.76]], 56);
-        const yd = yt + 0.74, D2 = (t) => [2.62 * Math.cos(t * PI / 2) ** 0.92, yd + 1.85 * Math.sin(t * PI / 2)];
-        M2.mat("patina").lathe([...Array.from({ length: 12 }, (_, i) => D2(i / 12)), [0.2, yd + 1.85]], 48);
+        const yd = yt + 0.74, D3 = (t) => [2.62 * Math.cos(t * PI / 2) ** 0.92, yd + 1.85 * Math.sin(t * PI / 2)];
+        M2.mat("patina").lathe([...Array.from({ length: 12 }, (_, i) => D3(i / 12)), [0.2, yd + 1.85]], 48);
         for (let i = 0; i < 16; i++) {
           const [x, z] = polar(1, i * PI / 8);
           M2.tube([0, 0.2, 0.4, 0.6, 0.8, 0.94].map((t) => {
-            const [r, y] = D2(t);
+            const [r, y] = D3(t);
             return [x * (r + 0.01), y + 0.01, z * (r + 0.01)];
           }), 0.026, 5);
         }
@@ -3556,7 +3599,7 @@
       palm(M2, it) {
         const y = pot(M2, 0.22, 0.4), r = seeded(it.seed), s2 = it.x < 0 ? 1 : -1;
         for (let i = 0; i < 12; i++) {
-          const a = r() * 6.283, ex = Math.cos(a) * 0.3 + s2 * 0.24, ez = Math.sin(a) * 0.34 + 0.16, m = Math.max(1, 0.3 / Math.hypot(ex, ez)), dx = ex * m, dz = ez * m, H2 = 1.35 + 0.65 * r(), P2 = (t) => [dx * t * t * 1.25, y + (H2 - y + 0.25) * Math.sin(t * 1.9) / Math.sin(1.9) - 0.25 * t ** 3, dz * t * t * 1.25];
+          const a = r() * 6.283, ex = Math.cos(a) * 0.3 + s2 * 0.24, ez = Math.sin(a) * 0.34 + 0.16, m = Math.max(1, 0.3 / Math.hypot(ex, ez)), dx = ex * m, dz = ez * m, H3 = 1.35 + 0.65 * r(), P2 = (t) => [dx * t * t * 1.25, y + (H3 - y + 0.25) * Math.sin(t * 1.9) / Math.sin(1.9) - 0.25 * t ** 3, dz * t * t * 1.25];
           M2.mat(i % 3 ? "frond" : "frondB").tube([0, 0.25, 0.45, 0.6, 0.72, 0.82, 0.91, 1].map(P2), [9e-3, 7e-3, 6e-3, 5e-3, 4e-3, 4e-3, 3e-3, 2e-3], 3);
           const l = Math.hypot(dx, dz), px = -dz / l, pz = dx / l;
           for (let k = 0; k < 13; k++) {
@@ -5333,13 +5376,13 @@
       },
       // Вытяжка: белёный колпак своим объёмом до потолка; снизу открытая полость с фильтром и светом.
       hood(M2, it) {
-        const w = it.w, d = it.d, H2 = it.h, zb = -d / 2, h0 = 0.2;
+        const w = it.w, d = it.d, H3 = it.h, zb = -d / 2, h0 = 0.2;
         M2.mat("plaster");
         const lvl = Array.from({ length: 9 }, (_, i) => {
           const t = i / 8, k = (1 - t) ** 2.2;
           return [h0 + (0.86 - h0) * t, 0.4 + (w / 2 - 0.05 - 0.4) * k, zb + 0.34 + (d - 0.05 - 0.34) * k];
         });
-        lvl.push([H2, 0.4, zb + 0.34]);
+        lvl.push([H3, 0.4, zb + 0.34]);
         for (let i = 0; i + 1 < lvl.length; i++) {
           const [y0, x0, z0] = lvl[i], [y1, x1, z1] = lvl[i + 1];
           M2.quad([-x0, y0, z0], [x0, y0, z0], [x1, y1, z1], [-x1, y1, z1]);
@@ -5372,7 +5415,7 @@
         for (const [x, r] of [[-0.14, 0.088], [0.1, 0.115]]) hungPan(M2, x, 0.69, 0, r);
       },
       fridge(M2, it) {
-        const w = it.w, d = it.d, h = it.h, fz = d / 2 - 0.05, bk = -d / 2 + 0.03, L = -w / 2 + 0.02, R3 = L + 0.92, m = (L + R3) / 2, OPEN = 1.5, PULL = 0.55;
+        const w = it.w, d = it.d, h = it.h, fz = d / 2 - 0.05, bk = -d / 2 + 0.03, L = -w / 2 + 0.02, R3 = L + 0.92, m = (L + R3) / 2, OPEN2 = 1.5, PULL = 0.55;
         M2.mat("iron").box(w - 0.04, 0.09, d - 0.1, 0, 0, -0.03, "lrf");
         M2.mat("cabinet").box(w, h - 0.18, d - 0.06, 0, 0.09, -0.03, "lrk");
         M2.molding([[0, 0], [0.015, 0], [0.05, 0.05], [0.05, 0.07], [0, 0.09]], [[-w / 2, -d / 2], [-w / 2, fz], [w / 2, fz], [w / 2, -d / 2]], h - 0.09, false, 0.5);
@@ -5383,8 +5426,8 @@
         M2.box(R3 - L, h - 0.18 - 2.18 + 0.09, 0.02, m, 2.18, fz, "f");
         M2.box(w / 2 - R3 - 0.02, h - 0.18, 0.02, (R3 + 0.02 + w / 2) / 2, 0.09, fz, "f");
         {
-          const H2 = 2.17 - 0.75, D2 = fz - bk, zc = (fz + bk) / 2;
-          M2.mat("enamel").box(R3 - L, H2, 0.01, m, 0.75, bk, "f").box(0.01, H2, D2, L, 0.75, zc, "r").box(0.01, H2, D2, R3, 0.75, zc, "l").box(R3 - L, 0.01, D2, m, 0.74, zc, "t").box(R3 - L, 0.01, D2, m, 2.17, zc, "b");
+          const H3 = 2.17 - 0.75, D3 = fz - bk, zc = (fz + bk) / 2;
+          M2.mat("enamel").box(R3 - L, H3, 0.01, m, 0.75, bk, "f").box(0.01, H3, D3, L, 0.75, zc, "r").box(0.01, H3, D3, R3, 0.75, zc, "l").box(R3 - L, 0.01, D3, m, 0.74, zc, "t").box(R3 - L, 0.01, D3, m, 2.17, zc, "b");
         }
         for (const y of [1.12, 1.5, 1.86]) M2.mat("glass").box(R3 - L - 0.04, 8e-3, fz - bk - 0.04, m, y, (fz + bk) / 2 - 0.01);
         for (let k = 0; k < 3; k++) M2.at(L + 0.16 + k * 0.12, 1.128, bk + 0.12 + k % 2 * 0.06, 0, () => {
@@ -5396,7 +5439,7 @@
         M2.mat("lemon").box(0.12, 0.04, 0.07, m + 0.2, 1.938, bk + 0.16);
         M2.mat("ivory").box(0.12, 0.06, 0.08, m - 0.05, 1.508, bk + 0.14);
         M2.mat("copper").lathe([[0, 0], [0.06, 0], [0.065, 0.11], [0.05, 0.13], [0, 0.13]], 14, m - 0.25, 1.868, bk + 0.13);
-        const leaf2 = (q, x0, x1) => part(M2, { id: "fridge:" + q, zone: "kitchen", kind: "door", door: "fridge", pivot: [it.x + (q ? x1 : x0), 0, it.z + fz + 0.022], axis: [0, 1, 0], closed: q ? -OPEN : OPEN }, () => M2.at(q ? x1 : x0, 0, fz + 0.022, q ? OPEN : -OPEN, () => {
+        const leaf2 = (q, x0, x1) => part(M2, { id: "fridge:" + q, zone: "kitchen", kind: "door", door: "fridge", pivot: [it.x + (q ? x1 : x0), 0, it.z + fz + 0.022], axis: [0, 1, 0], closed: q ? -OPEN2 : OPEN2 }, () => M2.at(q ? x1 : x0, 0, fz + 0.022, q ? OPEN2 : -OPEN2, () => {
           const W4 = x1 - x0, cx = q ? -W4 / 2 : W4 / 2;
           M2.mat("enamel").rbox(W4, 2.18 - 0.74, 0.05, 0.016, cx, 0.74, 0, 0, 1);
           M2.mat("gold");
@@ -5410,8 +5453,8 @@
           M2.mat("gold");
           grip(M2, [m - 0.22, 0.62], [m + 0.22, 0.62], fz + 0.045, fz + 0.08, 0.01);
           {
-            const W4 = R3 - L - 0.06, D2 = fz - bk - 0.08, zc = (fz + bk) / 2 - 0.02;
-            M2.mat("oak").box(W4, 0.37, 0.015, m, 0.32, zc - D2 / 2, "fkt").box(0.015, 0.37, D2, m - W4 / 2, 0.32, zc, "lrt").box(0.015, 0.37, D2, m + W4 / 2, 0.32, zc, "lrt").box(W4, 0.01, D2, m, 0.32, zc, "tb");
+            const W4 = R3 - L - 0.06, D3 = fz - bk - 0.08, zc = (fz + bk) / 2 - 0.02;
+            M2.mat("oak").box(W4, 0.37, 0.015, m, 0.32, zc - D3 / 2, "fkt").box(0.015, 0.37, D3, m - W4 / 2, 0.32, zc, "lrt").box(0.015, 0.37, D3, m + W4 / 2, 0.32, zc, "lrt").box(W4, 0.01, D3, m, 0.32, zc, "tb");
           }
           M2.mat("linen").box(R3 - L - 0.1, 4e-3, fz - bk - 0.12, m, 0.33, (fz + bk) / 2 - 0.02, "t");
           M2.mat("bread").lathe([[0, 0], [0.12, 0], [0.135, 0.03], [0.13, 0.07], [0.105, 0.12], [0.055, 0.15], [0, 0.155]], 20, m - 0.17, 0.334, -0.04);
@@ -5979,12 +6022,12 @@
       },
       // Душевая: поддон с бортиком, две стены тёмной плитки, стекло в латунной рамке; вход — слева от северного стекла.
       shower(M2, it) {
-        const w = it.w, d = it.d, hx = w / 2, hz = d / 2, H2 = 2.4;
+        const w = it.w, d = it.d, hx = w / 2, hz = d / 2, H3 = 2.4;
         M2.mat("marble").box(w, 0.03, d, 0, 0, 0, "lkt");
-        M2.mat("zellige").box(w, H2, 0.02, 0, 0, hz - 0.01, "kt");
-        M2.box(0.02, H2, d, hx - 0.01, 0, 0, "lt");
-        M2.mat("gold").box(0.012, H2, 0.024, -hx + 0, 0, hz - 0.012, "lkf");
-        M2.box(0.024, H2, 0.012, hx - 0.012, 0, -hz, "lk");
+        M2.mat("zellige").box(w, H3, 0.02, 0, 0, hz - 0.01, "kt");
+        M2.box(0.02, H3, d, hx - 0.01, 0, 0, "lt");
+        M2.mat("gold").box(0.012, H3, 0.024, -hx + 0, 0, hz - 0.012, "lkf");
+        M2.box(0.024, H3, 0.012, hx - 0.012, 0, -hz, "lk");
         M2.mat("iron").box(0.6, 4e-3, 0.05, 0.05, 0.029, hz - 0.12, "t");
         M2.mat("gold").box(0.62, 5e-3, 0.07, 0.05, 0.027, hz - 0.12, "lrkf");
         const pane = (L, h) => {
@@ -6230,8 +6273,10 @@
       { id: "pergola", title: "Пергола", type: "pergola", x: PXC, z: (POSTS[0] + POSTS[3]) / 2, w: 3.6, d: 9.3, h: 3, solid: false },
       ...posts,
       { id: "side-bench", title: "Скамья под глицинией", type: "bench", x: 17.86, z: -5.35, ry: -PI5 / 2, w: 1.55, d: 0.56, h: 0.92 },
-      ...[[-4.5, 7.4, 0], [4.5, 7.4, 1]].map(([z, w, i]) => ({ id: "side-bed-" + i, title: "Тенистый цветник", type: "bed", x: 13.3, z, ry: PI5 / 2, w, d: 1.25, h: 0.85, seed: 800 + i * 40 })),
-      ...[-4.5, 4.5].map((z, i) => ({ id: "espalier-" + i, title: "Шпалерная груша", type: "espalier", x: 12.56, z, ry: PI5 / 2, y: 0.1, w: 2.3, d: 0.16, h: 2.5, solid: false, seed: 880 + i * 7 })),
+      // у южной половины стены — приямок со спуском в подвал (CELLAR в house.js), у северной — цветник и шпалера
+      { id: "side-bed-1", title: "Тенистый цветник", type: "bed", x: 13.3, z: 4.5, ry: PI5 / 2, w: 7.4, d: 1.25, h: 0.85, seed: 840 },
+      { id: "espalier-1", title: "Шпалерная груша", type: "espalier", x: 12.56, z: 4.5, ry: PI5 / 2, y: 0.1, w: 2.3, d: 0.16, h: 2.5, solid: false, seed: 887 },
+      { id: "cellar-area", title: "Приямок", type: "area", x: 0, z: 0, w: 0.1, d: 0.1, h: 0.1, solid: false },
       // велосипед Хавьера: прислонён к столбу перголы, на нём он одиннадцать раз уезжал по дороге за ворота
       { id: "side-bicycle", title: "Велосипед", type: "bicycle", x: PXC + HX3 + 0.3, z: -0.25, w: 0.5, d: 1.75, h: 1.05 },
       { id: "bird-bath", title: "Птичья купальня", type: "bath", x: 20.6, z: 4.4, w: 0.9, d: 0.9, h: 1, round: true },
@@ -6274,6 +6319,53 @@
         }
         M2.mat("iron").tube([[0, 2.68, 0], [0, 2.6, 0], [0, 2.52, 0]], 7e-3, 5);
         M2.at(0, 2.12, 0, 0, () => lantern(M2, 1.05));
+      },
+      // Приямок: марш из известняка, подпорные стены с парапетом и решёткой, фундамент дома с дверью внизу. y — от земли.
+      area(M2) {
+        const c = CELLAR, G5 = DIM.ground, y0 = c.yBot - G5, n2 = c.risers, t = (c.zTop - c.zBot) / n2, rise = (c.yTop - c.yBot) / n2, w = c.wall, xm = (c.x0 + c.x1) / 2, W4 = c.x1 - c.x0, HX5 = DIM.halfX, d = c.door;
+        M2.mat("limestone");
+        for (let i = 0; i < n2; i++) {
+          const top2 = -(i + 1) * rise, z12 = c.zTop - i * t;
+          M2.box(W4, top2 - y0 + 0.1, t, xm, y0 - 0.1, z12 - t / 2, "tk");
+          M2.box(W4, 0.035, 0.03, xm, top2 - 0.035, z12 - t + 0.015, "tk");
+        }
+        M2.mat("cellarFloor").box(W4, 0.1, c.zBot - c.landing, xm, y0 - 0.1, (c.zBot + c.landing) / 2, "t");
+        M2.mat("plinth");
+        M2.quad([c.x1, y0, c.landing], [c.x1, y0, c.zTop], [c.x1, 0.12, c.zTop], [c.x1, 0.12, c.landing], 0.4);
+        M2.quad([c.x1 + w, 0, c.zTop], [c.x1 + w, 0, c.landing - w], [c.x1 + w, 0.12, c.landing - w], [c.x1 + w, 0.12, c.zTop], 0.4);
+        M2.quad([HX5, y0, c.landing], [c.x1, y0, c.landing], [c.x1, 0.12, c.landing], [HX5, 0.12, c.landing], 0.4);
+        M2.quad([c.x1 + w, 0, c.landing - w], [HX5, 0, c.landing - w], [HX5, 0.12, c.landing - w], [c.x1 + w, 0.12, c.landing - w], 0.4);
+        M2.quad([c.x1, 0, c.zTop], [c.x1 + w, 0, c.zTop], [c.x1 + w, 0.12, c.zTop], [c.x1, 0.12, c.zTop]);
+        M2.quad([c.x1, -rise - 0.02, c.zTop], [HX5, -rise - 0.02, c.zTop], [HX5, 0, c.zTop], [c.x1, 0, c.zTop]);
+        M2.mat("limestone").box(w + 0.1, 0.07, c.zTop - c.landing + w + 0.05, c.x1 + w / 2, 0.12, (c.zTop + c.landing - w) / 2);
+        M2.box(c.x1 + w - HX5 + 0.05, 0.07, w + 0.1, (HX5 + c.x1 + w) / 2, 0.12, c.landing - w / 2);
+        M2.mat("plinth");
+        M2.at(HX5, 0, 0, -PI5 / 2, () => M2.at(0, 0, 0, PI5, () => {
+          const us = M2.cuts(-c.zTop, -c.landing, [-(d.z + d.w / 2), -(d.z - d.w / 2)], 0.4), vs = M2.cuts(y0, 0, [y0 + d.h], 0.4);
+          M2.grid([0, 0, 0], [1, 0, 0], [0, 1, 0], us, vs, (u, v) => Math.abs(-u - d.z) < d.w / 2 && v < y0 + d.h);
+        }));
+        M2.mat("limestone");
+        for (const s2 of [-1, 1]) M2.box(0.06, d.h + 0.14, 0.16, HX5 + 0.03, y0, d.z + s2 * (d.w / 2 + 0.08));
+        M2.box(0.08, 0.16, d.w + 0.48, HX5 + 0.04, y0 + d.h, d.z);
+        M2.mat("iron");
+        const z0 = c.zTop - 0.1, z1 = c.landing - w / 2;
+        for (let k = 0; k <= 22; k++) {
+          const z = z0 + (z1 - z0) * k / 22;
+          M2.box(0.018, 0.82, 0.018, c.x1 + w / 2, 0.19, z, "lrkf");
+        }
+        M2.box(0.04, 0.03, z0 - z1 + 0.04, c.x1 + w / 2, 1, (z0 + z1) / 2);
+        M2.box(0.03, 0.02, z0 - z1, c.x1 + w / 2, 0.3, (z0 + z1) / 2);
+        for (let k = 0; k <= 6; k++) {
+          const x = HX5 + 0.15 + (c.x1 + w / 2 - HX5 - 0.15) * k / 6;
+          M2.box(0.018, 0.82, 0.018, x, 0.19, c.landing - w / 2, "lrkf");
+        }
+        M2.box(c.x1 + w / 2 - HX5 - 0.1, 0.03, 0.04, (HX5 + 0.1 + c.x1 + w / 2) / 2, 1, c.landing - w / 2);
+        M2.tube([[c.x1 - 0.06, 0.92, c.zTop + 0.05], [c.x1 - 0.06, y0 + 0.92, c.zBot], [c.x1 - 0.06, y0 + 0.92, c.landing + 0.12]], 0.022, 6);
+        for (const z of [c.zTop - 0.6, (c.zTop + c.zBot) / 2, c.zBot + 0.4]) {
+          const yy = 0.92 + y0 * (c.zTop - z) / (c.zTop - c.zBot);
+          M2.box(0.06, 0.02, 0.02, c.x1 - 0.03, yy - 0.01, z);
+        }
+        M2.mat("iron").box(0.4, 0.015, 0.25, xm, y0 + 2e-3, c.landing + 0.3, "t");
       },
       bicycle(M2) {
         M2.at(0, 0, 0, 0, () => M2.tilt(2, 0.13, () => {
@@ -6627,8 +6719,8 @@
       },
       covered(M2) {
         M2.mat("bedSheet").surface((s2, t) => {
-          const a = s2 * 2 * PI6, q = 1 - t, back = Math.max(0, -Math.cos(a)) ** 0.7, H2 = 0.62 + 0.4 * back, r0 = 0.42 * Math.min(1, q * 1.9), drop = Math.max(0, q - 0.52) / 0.48, f = 1 + 0.07 * drop * Math.sin(a * 11 + 1) + 0.05 * drop * Math.sin(a * 5);
-          return [Math.sin(a) * Math.max(5e-4, r0 + 0.045 * drop) * f, 0.015 + (H2 + 0.02 * Math.sin(a * 3)) * (1 - drop) * (q < 0.52 ? 1 - 0.12 * (1 - q / 0.52) * back : 1), Math.cos(a) * Math.max(5e-4, r0 + 0.045 * drop) * f];
+          const a = s2 * 2 * PI6, q = 1 - t, back = Math.max(0, -Math.cos(a)) ** 0.7, H3 = 0.62 + 0.4 * back, r0 = 0.42 * Math.min(1, q * 1.9), drop = Math.max(0, q - 0.52) / 0.48, f = 1 + 0.07 * drop * Math.sin(a * 11 + 1) + 0.05 * drop * Math.sin(a * 5);
+          return [Math.sin(a) * Math.max(5e-4, r0 + 0.045 * drop) * f, 0.015 + (H3 + 0.02 * Math.sin(a * 3)) * (1 - drop) * (q < 0.52 ? 1 - 0.12 * (1 - q / 0.52) * back : 1), Math.cos(a) * Math.max(5e-4, r0 + 0.045 * drop) * f];
         }, 60, 22, 1.4, 1.2);
       },
       frames(M2) {
@@ -6679,8 +6771,249 @@
     loci: [{ id: "balcony-garden-1", title: "Перила над террасой", at: [0.3, 4.75, -10.8], view: "balcony-garden" }]
   };
 
+  // src/rooms/cellar.js
+  var PI7 = Math.PI;
+  var [X0r, ZS, X1, ZN] = zoneById.cellar.rect;
+  var X0 = CELLAR.edge;
+  var FY = FLOORS[3].y;
+  var H = FLOORS[3].ceiling - FY;
+  var D = CELLAR.door;
+  var ZC = (ZN + ZS) / 2;
+  var AR = 0.25;
+  var SPR = 2.5;
+  var IMP = 1.6;
+  var PIERS = [4.25, 6, 8, 10];
+  var PW2 = 0.25;
+  var MARKS = [10.3, 8.9, 7.3, 5.9, 4.75];
+  var OPEN = 1.5;
+  function vault(M2, za, zb, x0, x1) {
+    const half = (zb - za) / 2, rise = H - SPR, R3 = (half * half + rise * rise) / (2 * rise), zc = (za + zb) / 2, yc = H - R3, a = Math.asin(half / R3), arc = 2 * a * R3;
+    M2.surface((s2, t) => {
+      const q = -a + 2 * a * t;
+      return [x0 + (x1 - x0) * s2, yc + R3 * Math.cos(q), zc + R3 * Math.sin(q)];
+    }, Math.ceil((x1 - x0) / 0.3), Math.ceil(arc / 0.28), x1 - x0, arc);
+    return { R: R3, yc, zc, a };
+  }
+  var vaultY = (v, z) => v.yc + Math.sqrt(Math.max(0, v.R * v.R - (z - v.zc) ** 2));
+  var cellar_default = {
+    zone: "cellar",
+    hidden: true,
+    eye: 1.55,
+    text: "Подвал под кухней: два кирпичных свода, у двери — полки с вареньем и ящики яблок. Дальше пол голый, на нём меловые черты с инициалами и годами. За последней — край.",
+    items: [
+      { id: "cellar-vaults", type: "vaults", x: 0, z: 0, w: 0.1, d: 0.1, h: 0.1, solid: false },
+      { id: "cellar-void", type: "void", x: 0, z: 0, w: 0.1, d: 0.1, h: 0.1, solid: false },
+      { id: "cellar-door", type: "door", x: 0, z: 0, w: 0.1, d: 0.1, h: 0.1, solid: false },
+      ...PIERS.map((x, i) => ({ id: "cellar-pier-" + i, x, z: ZC, w: 0.5, d: 0.5, h: SPR })),
+      { id: "cellar-shelves", title: "Полки с вареньем", type: "shelves", x: 11, z: ZN - 0.22, ry: PI7, w: 1.7, d: 0.42, h: 2.05 },
+      { id: "cellar-apples", title: "Ящики с яблоками", type: "apples", x: 11.45, z: -5.85, ry: -PI7 / 2, w: 1.25, d: 0.55, h: 0.62 },
+      { id: "cellar-barrels", title: "Бочки", type: "barrels", x: 10.55, z: ZS + 0.45, w: 1.9, d: 0.75, h: 1 },
+      { id: "cellar-chair", title: "Стул у края", type: "chair", x: 4.75, z: -3.1, ry: -PI7 / 2, w: 0.5, d: 0.5, h: 0.95 },
+      { id: "cellar-lantern", title: "Фонарь", type: "lantern", x: 4.85, z: -2.45, w: 0.24, d: 0.24, h: 0.42 },
+      { id: "cellar-hang", title: "Фонарь под сводом", type: "hang", x: 8.9, z: -2.86, w: 0.2, d: 0.2, h: 0.1, solid: false },
+      { id: "cellar-rope", title: "Бухта верёвки", type: "rope", x: 4.6, z: -3.85, w: 0.6, d: 0.6, h: 0.2, solid: false },
+      ...MARKS.map((x, k) => ({ id: "cellar-mark-" + k, type: "mark", k, x, z: 0, w: 0.1, d: 0.1, h: 0.01, solid: false }))
+    ],
+    build: {
+      vaults(M2) {
+        M2.in("cellar", "shell", () => {
+          M2.mat("cellarFloor").grid([X0, 0, ZN], [1, 0, 0], [0, 0, -1], M2.cuts(0, X1 - X0, [], 0.32), M2.cuts(0, ZN - ZS, [], 0.32), null, [-X0, 0]);
+          M2.mat("rubble").quad([X0, -0.7, ZS], [X0, -0.7, ZN], [X0, 0, ZN], [X0, 0, ZS]);
+          const r = /* @__PURE__ */ ((k) => () => {
+            k = k * 16807 % 2147483647;
+            return k / 2147483647;
+          })(7301);
+          for (let i = 0; i < 22; i++) {
+            const z = ZS + 0.2 + (ZN - ZS - 0.4) * r(), w = 0.12 + 0.25 * r();
+            M2.mat(i % 3 ? "cellarFloor" : "rubble").box(0.08 + 0.18 * r(), 0.06 + 0.12 * r(), w, X0 - 0.05 - 0.08 * r(), -0.12 - 0.3 * r(), z);
+          }
+          M2.mat("cellarBrick");
+          M2.quad([X1, 0, ZN], [X0, 0, ZN], [X0, SPR, ZN], [X1, SPR, ZN], 0.3);
+          M2.quad([X0, 0, ZS], [X1, 0, ZS], [X1, SPR, ZS], [X0, SPR, ZS], 0.3);
+          M2.at(X1, 0, 0, -PI7 / 2, () => {
+            const us = M2.cuts(ZS, ZN, [D.z - D.w / 2, D.z + D.w / 2], 0.3), vs = M2.cuts(0, SPR, [D.h], 0.3);
+            M2.grid([0, 0, 0], [1, 0, 0], [0, 1, 0], us, vs, (u, v) => Math.abs(u - D.z) < D.w / 2 && v < D.h);
+          });
+          const vN = vault(M2.mat("cellarBrick"), ZC + AR, ZN, X0, X1), vS = vault(M2, ZS, ZC - AR, X0, X1);
+          for (const v of [vN, vS]) {
+            const za2 = v.zc - v.R * Math.sin(v.a), zb2 = v.zc + v.R * Math.sin(v.a), n2 = 14;
+            for (let i = 0; i < n2; i++) {
+              const z0 = za2 + (zb2 - za2) * i / n2, z1 = za2 + (zb2 - za2) * (i + 1) / n2;
+              M2.quad([X1, SPR, z0], [X1, SPR, z1], [X1, vaultY(v, z1), z1], [X1, vaultY(v, z0), z0], 0.5);
+            }
+          }
+          const T13 = 0.38;
+          M2.mat("rubble");
+          for (const v of [vN, vS]) M2.surface((s2, t) => {
+            const q = -v.a + 2 * v.a * s2, rr = v.R + T13 * t;
+            return [X0, v.yc + rr * Math.cos(q), v.zc + rr * Math.sin(q)];
+          }, 12, 2, 1, 1);
+          M2.quad([X0, 0, ZN + T13], [X0, 0, ZN], [X0, SPR, ZN], [X0, SPR, ZN + T13]);
+          M2.quad([X0, 0, ZS], [X0, 0, ZS - T13], [X0, SPR, ZS - T13], [X0, SPR, ZS]);
+          const bays = [[PIERS[0] + PW2, PIERS[1] - PW2], [PIERS[1] + PW2, PIERS[2] - PW2], [PIERS[2] + PW2, PIERS[3] - PW2], [PIERS[3] + PW2, X1 - 0.35]];
+          for (const x of PIERS) {
+            M2.mat("cellarBrick").box(2 * PW2, IMP, 2 * AR, x, 0, ZC, "lrkf");
+            M2.mat("limestone").box(2 * PW2 + 0.12, 0.1, 2 * AR + 0.12, x, IMP, ZC, "lrkfb");
+          }
+          M2.mat("cellarBrick").box(0.35, IMP, 2 * AR, X1 - 0.175, 0, ZC, "lkf");
+          M2.mat("limestone").box(0.41, 0.1, 2 * AR + 0.12, X1 - 0.205, IMP, ZC, "lkfb");
+          M2.mat("cellarBrick").box(0.35, SPR - IMP - 0.1, 2 * AR, X1 - 0.175, IMP + 0.1, ZC, "lkf");
+          M2.mat("cellarBrick").box(2 * PW2, SPR - IMP - 0.1, 2 * AR, PIERS[0], IMP + 0.1, ZC, "lkf");
+          for (const [a, b2] of bays) {
+            const c = (a + b2) / 2, rr = (b2 - a) / 2, y0 = IMP + 0.1, ay = (x) => y0 + Math.sqrt(Math.max(0, rr * rr - (x - c) ** 2));
+            for (const [sz, side] of [[ZC + AR, 1], [ZC - AR, -1]]) M2.surface((s2, t) => {
+              const x = side > 0 ? a + (b2 - a) * s2 : b2 - (b2 - a) * s2, yA = Math.min(ay(x), SPR);
+              return [x, yA + (SPR - yA) * t, sz];
+            }, 12, 3, b2 - a, 1);
+            M2.surface((s2, t) => {
+              const q = PI7 * s2, x = c + rr * Math.cos(q);
+              return [x, Math.min(SPR, y0 + rr * Math.sin(q)), ZC + AR - 2 * AR * t];
+            }, 14, 2, PI7 * rr, 2 * AR);
+          }
+          M2.mat("plinth");
+          const za = D.z - D.w / 2, zb = D.z + D.w / 2, xo = DIM.halfX;
+          M2.quad([xo, 0, zb], [X1, 0, zb], [X1, D.h, zb], [xo, D.h, zb]);
+          M2.quad([X1, 0, za], [xo, 0, za], [xo, D.h, za], [X1, D.h, za]);
+          M2.quad([X1, D.h, zb], [X1, D.h, za], [xo, D.h, za], [xo, D.h, zb]);
+          M2.mat("cellarFloor").quad([X1, 1e-3, zb], [xo, 1e-3, zb], [xo, 1e-3, za], [X1, 1e-3, za]);
+          M2.mat("iron").box(0.04, 0.04, 0.22, X1 - 0.11, 2.05, D.z + 0.78);
+          M2.tube([[X1 - 0.02, 2, D.z + 0.78], [X1 - 0.22, 2.04, D.z + 0.78]], 0.012, 5);
+          lanternBody(M2, X1 - 0.22, 1.78, D.z + 0.78, 0.2);
+        });
+      },
+      // за краем: ящик без восточной грани, изнутри — почти чёрная даль с редкими точками
+      void(M2) {
+        M2.in("cellar", "void", () => {
+          const a = -11.5, b2 = X0 - 2e-3, y0 = -26 - FY, y1 = -0.46 - FY, z0 = -9.2, z1 = 9.2;
+          M2.mat("void");
+          M2.quad([a, y0, z1], [a, y0, z0], [a, y1, z0], [a, y1, z1], 2);
+          M2.quad([b2, y0, z1], [a, y0, z1], [a, y1, z1], [b2, y1, z1], 2);
+          M2.quad([a, y0, z0], [b2, y0, z0], [b2, y1, z0], [a, y1, z0], 2);
+          M2.quad([a, y0, z1], [b2, y0, z1], [b2, y0, z0], [a, y0, z0], 2);
+          M2.quad([a, y1, z0], [b2, y1, z0], [b2, y1, z1], [a, y1, z1], 2);
+        });
+      },
+      door(M2) {
+        const hz = D.z + D.w / 2 - 0.02, hx = X1 + 0.06;
+        part(M2, { id: "cellar-door:0", zone: "cellar", kind: "door", door: "cellar-door", pivot: [hx, FY, hz], axis: [0, 1, 0], closed: -OPEN }, () => M2.at(hx, 0, hz, OPEN, () => {
+          const w = D.w - 0.04, h = D.h - 0.02;
+          M2.mat("woodDark");
+          for (let i = 0; i < 6; i++) M2.box(0.045, h, w / 6 - 4e-3, 0, 0, -w / 12 - i * w / 6);
+          for (const y of [0.3, h - 0.35]) M2.box(0.06, 0.12, w - 0.04, -0.045, y, -w / 2);
+          M2.tube([[-0.06, 0.45, -0.05], [-0.06, h - 0.5, -w + 0.08]], 0.02, 5);
+          M2.mat("iron");
+          for (const y of [0.25, h - 0.3]) M2.box(0.012, 0.04, 0.42, 0.03, y, -0.21);
+          M2.cyl(0.03, 0.03, 0.02, 10, 0.04, 1.05, -w + 0.1);
+          M2.tube([[0.05, 1.08, -w + 0.1], [0.12, 1, -w + 0.1], [0.05, 0.92, -w + 0.1]], 8e-3, 5);
+        }));
+      },
+      shelves(M2, it) {
+        const w = it.w, d = it.d;
+        M2.mat("oak");
+        for (const s2 of [-1, 1]) M2.box(0.04, it.h, d, s2 * (w / 2 - 0.02), 0, 0);
+        const ys = [0.12, 0.6, 1.08, 1.56, 2], r = /* @__PURE__ */ ((k) => () => {
+          k = k * 48271 % 2147483647;
+          return k / 2147483647;
+        })(919);
+        for (const y of ys) M2.box(w - 0.08, 0.03, d, 0, y, 0);
+        const fills = ["velvetRed", "lemon", "bread", "leafRose", "velvetRed", "clothB"];
+        for (let row = 0; row < 4; row++) for (let i = 0; i < 9; i++) {
+          if (r() < 0.12) continue;
+          const x = -w / 2 + 0.14 + i * (w - 0.28) / 8, z = (r() - 0.5) * 0.12, y = ys[row] + 0.03, hh = 0.16 + 0.06 * (row % 2), f = fills[Math.floor(r() * fills.length)];
+          M2.mat(f).cyl(0.048, 0.048, hh * 0.82, 10, x, y + 4e-3, z);
+          M2.mat("glass").cyl(0.055, 0.055, hh, 12, x, y, z);
+          M2.mat(r() < 0.5 ? "linen" : "paper").cyl(0.062, 0.062, 0.03, 12, x, y + hh, z);
+        }
+      },
+      apples(M2) {
+        const r = /* @__PURE__ */ ((k) => () => {
+          k = k * 16807 % 2147483647;
+          return k / 2147483647;
+        })(311);
+        for (const [x, y] of [[-0.32, 0], [0.32, 0], [0, 0.31]]) M2.at(x, y, 0, 0, () => {
+          M2.mat("oak");
+          M2.box(0.6, 0.02, 0.5, 0, 0, 0);
+          for (const s2 of [-1, 1]) {
+            M2.box(0.02, 0.3, 0.5, s2 * 0.29, 0, 0);
+            for (const yy of [0.04, 0.17]) M2.box(0.58, 0.08, 0.02, 0, yy, s2 * 0.24);
+          }
+          for (let i = 0; i < 26; i++) M2.mat(r() < 0.7 ? "velvetRed" : "lemon").ball(0.04, 8, (r() - 0.5) * 0.48, 0.24 + r() * 0.05, (r() - 0.5) * 0.38);
+        });
+      },
+      barrels(M2) {
+        for (const x of [-0.5, 0.5]) M2.at(x, 0, 0, 0, () => {
+          M2.mat("woodDark");
+          M2.box(0.08, 0.16, 0.7, -0.28, 0, 0);
+          M2.box(0.08, 0.16, 0.7, 0.28, 0, 0);
+          M2.at(0, 0.48, 0, 0, () => M2.tilt(0, PI7 / 2, () => {
+            M2.mat("oak").lathe([[0, -0.42], [0.27, -0.42], [0.31, -0.2], [0.33, 0], [0.31, 0.2], [0.27, 0.42], [0, 0.42]], 18);
+            M2.mat("iron");
+            for (const y of [-0.34, -0.1, 0.1, 0.34]) M2.cyl(0.31 + 0.02 * (1 - Math.abs(y) * 2), 0.31 + 0.02 * (1 - Math.abs(y) * 2), 0.03, 18, 0, y - 0.015, 0);
+          }));
+        });
+      },
+      chair(M2) {
+        M2.mat("oak");
+        for (const [x, z] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) M2.box(0.035, 0.45, 0.035, x, 0, z);
+        M2.box(0.46, 0.035, 0.44, 0, 0.45, 0);
+        for (const x of [-0.2, 0.2]) M2.box(0.035, 0.48, 0.035, x, 0.48, -0.2);
+        for (const y of [0.62, 0.78, 0.92]) M2.box(0.42, 0.05, 0.022, 0, y, -0.2);
+        M2.box(0.42, 0.025, 0.025, 0, 0.14, 0.2);
+        M2.box(0.42, 0.025, 0.025, 0, 0.14, -0.2);
+      },
+      lantern(M2) {
+        lanternBody(M2, 0, 0, 0, 0.32);
+      },
+      hang(M2) {
+        M2.mat("iron");
+        for (let i = 0; i < 9; i++) M2.at(0, 2.42 + i * 0.1, 0, i % 2 ? PI7 / 2 : 0, () => {
+          M2.box(0.036, 0.1, 8e-3, 0, 0, 0, "lrkf");
+        });
+        lanternBody(M2, 0, 2.06, 0, 0.36);
+      },
+      rope(M2) {
+        M2.mat("rope");
+        for (let i = 0; i < 6; i++) M2.tube(Array.from({ length: 24 }, (_, k) => {
+          const a = k / 24 * 2 * PI7, rr = 0.17 + 0.012 * i + 0.01 * Math.sin(a * 3);
+          return [Math.cos(a) * rr, 0.018 + 0.026 * (i % 3) + 4e-3 * Math.sin(a * 2 + i), Math.sin(a) * rr];
+        }), 0.014, 5, true);
+        M2.tube([[0.2, 0.03, 0], [0.32, 0.02, 0.08], [0.45, 0.015, 0.05], [0.55, 0.015, 0.12]], 0.014, 5);
+        M2.mat("linen").ball(0.016, 6, 0.55, 0.016, 0.12);
+      },
+      mark(M2, it) {
+        M2.in("cellar", "shell", () => {
+          const x = it.x, w = 0.42, h = 4e-3;
+          M2.mat("chalk" + it.k).quadUV([x - w / 2, h, ZN - 0.1], [x + w / 2, h, ZN - 0.1], [x + w / 2, h, ZC + AR + 0.15], [x - w / 2, h, ZC + AR + 0.15], [[0, 1], [0, 0], [1, 0], [1, 1]]);
+        });
+      }
+    },
+    lamps: [
+      { id: "cellar-lamp", pos: [4.85, FY + 0.12, -2.45], color: [1, 0.72, 0.42], power: 3.4, r: 0.06 },
+      { id: "cellar-lamp-mid", pos: [8.9, FY + 2.17, -2.86], color: [1, 0.72, 0.42], power: 4.2, r: 0.07 },
+      { id: "cellar-lamp-door", pos: [X1 - 0.22, FY + 1.9, D.z + 0.78], color: [1, 0.72, 0.42], power: 4.6, r: 0.07 }
+    ],
+    views: [
+      { id: "cellar", title: "Подвал", at: [10.5, -7.4], look: [4.2, FY + 1, -3.4] },
+      { id: "cellar-edge", title: "Край", at: [5.6, -3.3], look: [-2, FY - 1.2, -3.4] }
+    ],
+    loci: []
+  };
+  function lanternBody(M2, x, y, z, h) {
+    const w = h * 0.42;
+    M2.at(x, y, z, 0, () => {
+      M2.mat("iron").box(w + 0.02, 0.02, w + 0.02, 0, 0, 0);
+      M2.box(w + 0.02, 0.02, w + 0.02, 0, h * 0.74, 0);
+      M2.cyl(w * 0.5, 0.01, h * 0.18, 4, 0, h * 0.76, 0);
+      M2.tube([[0, h * 0.94, 0], [0, h * 1.02, 0]], 6e-3, 4);
+      for (const [a, b2] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) M2.box(0.012, h * 0.74, 0.012, a * w / 2, 0, b2 * w / 2, "lrkf");
+      M2.mat("glass").box(w, h * 0.72, w, 0, 0.02, 0, "lrkf");
+      M2.mat("bulb").ball(h * 0.06, 8, 0, h * 0.3, 0, 1.6);
+      M2.mat("ivory").cyl(h * 0.06, h * 0.06, h * 0.22, 10, 0, 0.02, 0);
+    });
+  }
+
   // src/rooms/index.js
-  var ROOMS = [court, portico, foyer_default, living_default, library_default, landing_default, balconyFront, study_default, attic_default, bedroom_default, dressing_default, balconyGarden, bath_default, dining_default, kitchen_default, gallery_default, terrace_default, garden_default, side_default];
+  var ROOMS = [court, portico, foyer_default, living_default, library_default, landing_default, balconyFront, study_default, attic_default, bedroom_default, dressing_default, balconyGarden, bath_default, dining_default, kitchen_default, gallery_default, terrace_default, garden_default, side_default, cellar_default];
   var roomByZone = Object.fromEntries(ROOMS.map((r) => [r.zone, r]));
   var VIEWS = ROOMS.flatMap((r) => r.views.map((v) => ({ ...v, zone: r.zone })));
   var viewById = Object.fromEntries(VIEWS.map((v) => [v.id, v]));
@@ -6733,17 +7066,17 @@
   };
   function rooms(M2) {
     for (const z of ZONES) {
-      if (!indoor(z.id) || z.floor === 2) continue;
+      if (!indoor(z.id) || z.floor === 2 || z.floor === 3) continue;
       const F2 = FLOORS[z.floor], [x0, z0, x1, z1] = z.rect, [floorMat, wallMat] = FINISH[z.id], upper = z.floor === 1;
       const inVoid = (x, zz) => x > VOID.x0 && x < VOID.x1 && zz > VOID.z0 && zz < VOID.z1;
       const vx = [VOID.x0 - x0, VOID.x1 - x0], vz = [VOID.z0 - z0, VOID.z1 - z0], hasVoid = z.id === "landing" || z.id === "foyer";
       M2.in(z.id, "shell", () => {
         const us = M2.cuts(0, x1 - x0, hasVoid ? vx : []), vs = M2.cuts(0, z1 - z0, hasVoid ? vz : []), mx = (x1 - x0) / 2, mz = (z1 - z0) / 2;
         M2.mat(floorMat).grid([x0, F2.y, z1], [1, 0, 0], [0, 0, -1], us, M2.cuts(0, z1 - z0, hasVoid ? vz.map((q) => z1 - z0 - q) : []), z.id === "landing" ? (u, v) => inVoid(x0 + u, z1 - v) : null, [-mx, -mz]);
-        const P2 = SPIRAL, st = z.id === "study", H2 = P2.hole;
-        M2.mat("ceiling").grid([x0, F2.ceiling, z0], [1, 0, 0], [0, 0, 1], st ? M2.cuts(0, x1 - x0, [P2.x - H2 - x0, P2.x + H2 - x0]) : us, st ? M2.cuts(0, z1 - z0, [P2.z - H2 - z0, P2.z + H2 - z0]) : vs, z.id === "foyer" ? (u, v) => inVoid(x0 + u, z0 + v) : st ? (u, v) => Math.abs(x0 + u - P2.x) < H2 && Math.abs(z0 + v - P2.z) < H2 : null);
+        const P2 = SPIRAL, st = z.id === "study", H3 = P2.hole;
+        M2.mat("ceiling").grid([x0, F2.ceiling, z0], [1, 0, 0], [0, 0, 1], st ? M2.cuts(0, x1 - x0, [P2.x - H3 - x0, P2.x + H3 - x0]) : us, st ? M2.cuts(0, z1 - z0, [P2.z - H3 - z0, P2.z + H3 - z0]) : vs, z.id === "foyer" ? (u, v) => inVoid(x0 + u, z0 + v) : st ? (u, v) => Math.abs(x0 + u - P2.x) < H3 && Math.abs(z0 + v - P2.z) < H3 : null);
         if (st) {
-          const a = [P2.x - H2, P2.z - H2, P2.x + H2, P2.z + H2], y0 = F2.ceiling, y1 = 2 * S3;
+          const a = [P2.x - H3, P2.z - H3, P2.x + H3, P2.z + H3], y0 = F2.ceiling, y1 = 2 * S3;
           M2.mat("trim");
           M2.quad([a[0], y0, a[1]], [a[2], y0, a[1]], [a[2], y1, a[1]], [a[0], y1, a[1]]);
           M2.quad([a[2], y0, a[3]], [a[0], y0, a[3]], [a[0], y1, a[3]], [a[2], y1, a[3]]);
@@ -6967,8 +7300,8 @@
         const w = 0.72, y0 = roofY(0, 7.5) - 0.15, y1 = 9.42, ap = 9.82, zb = (y) => 9.925 - (y - E) / k - 7.5;
         M2.mat("stucco");
         for (const q of [-1, 1]) {
-          const A = [q * w, y0, 0], B2 = [q * w, y1, 0], D2 = [q * w, y1, zb(y1) - 0.1], F2 = [q * w, y0, Math.min(-0.02, zb(y0) - 0.1)];
-          q > 0 ? M2.quad(A, F2, D2, B2) : M2.quad(F2, A, B2, D2);
+          const A = [q * w, y0, 0], B2 = [q * w, y1, 0], D3 = [q * w, y1, zb(y1) - 0.1], F2 = [q * w, y0, Math.min(-0.02, zb(y0) - 0.1)];
+          q > 0 ? M2.quad(A, F2, D3, B2) : M2.quad(F2, A, B2, D3);
         }
         M2.mat("limestone").box(2 * w, 0.32, 0.06, 0, y0, -0.03, "f");
         M2.box(0.24, 0.72, 0.08, -w + 0.12, y0 + 0.32, -0.02);
@@ -6997,7 +7330,7 @@
   function portico2(M2) {
     M2.in("portico", "shell", () => {
       M2.tess = 0.4;
-      const P2 = PLATFORMS[0], cz = COLUMNS.z, H2 = COLUMNS.height, hw = 4.25, zf = cz + 0.45;
+      const P2 = PLATFORMS[0], cz = COLUMNS.z, H3 = COLUMNS.height, hw = 4.25, zf = cz + 0.45;
       M2.mat("paving").grid([P2.x0, 0, P2.z1], [1, 0, 0], [0, 0, -1], M2.cuts(0, P2.x1 - P2.x0), M2.cuts(0, P2.z1 - P2.z0));
       M2.mat("plinth");
       M2.quad([P2.x0, G4, P2.z1], [P2.x1, G4, P2.z1], [P2.x1, 0, P2.z1], [P2.x0, 0, P2.z1]);
@@ -7015,18 +7348,18 @@
         const p = [[r * 1.3, 0.13], [r * 1.36, 0.18], [r * 1.3, 0.25], [r * 1.12, 0.28], [r * 1.1, 0.33], [r * 1.2, 0.37], [r * 1.1, 0.41], [r, 0.45]];
         for (let i = 1; i <= 12; i++) {
           const t = i / 12;
-          p.push([r * (1 - 0.16 * t ** 1.8), 0.45 + (H2 - 0.95) * t]);
+          p.push([r * (1 - 0.16 * t ** 1.8), 0.45 + (H3 - 0.95) * t]);
         }
-        p.push([r * 0.9, H2 - 0.47], [r * 0.9, H2 - 0.42], [r * 0.84, H2 - 0.4], [r * 0.84, H2 - 0.28], [r * 1, H2 - 0.2], [r * 1.12, H2 - 0.14]);
+        p.push([r * 0.9, H3 - 0.47], [r * 0.9, H3 - 0.42], [r * 0.84, H3 - 0.4], [r * 0.84, H3 - 0.28], [r * 1, H3 - 0.2], [r * 1.12, H3 - 0.14]);
         M2.lathe(p, 28);
-        M2.box(r * 2.5, 0.14, r * 2.5, 0, H2 - 0.14, 0);
+        M2.box(r * 2.5, 0.14, r * 2.5, 0, H3 - 0.14, 0);
       });
       for (const x of [-3.7, 3.7]) M2.at(x, 0, HZ3, 0, () => {
         M2.box(0.66, 0.3, 0.14, 0, 0, 0.07);
-        M2.box(0.56, H2 - 0.55, 0.1, 0, 0.3, 0.05);
-        M2.box(0.7, 0.25, 0.16, 0, H2 - 0.25, 0.08);
+        M2.box(0.56, H3 - 0.55, 0.1, 0, 0.3, 0.05);
+        M2.box(0.7, 0.25, 0.16, 0, H3 - 0.25, 0.08);
       });
-      const y0 = H2, prof = [[0, y0], [0, y0 + 0.3], [0.05, y0 + 0.32], [0.05, y0 + 0.4], [0.02, y0 + 0.42], [0.02, y0 + 0.68], [0.1, y0 + 0.72], [0.28, y0 + 0.78], [0.28, y0 + 0.92], [0.36, y0 + 1], [0.36, E]];
+      const y0 = H3, prof = [[0, y0], [0, y0 + 0.3], [0.05, y0 + 0.32], [0.05, y0 + 0.4], [0.02, y0 + 0.42], [0.02, y0 + 0.68], [0.1, y0 + 0.72], [0.28, y0 + 0.78], [0.28, y0 + 0.92], [0.36, y0 + 1], [0.36, E]];
       M2.molding(prof, [[-hw, HZ3], [-hw, zf], [hw, zf], [hw, HZ3]], 0, false, 0.5);
       M2.mat("trim");
       const cu = M2.cuts(0, 2 * hw), cv = M2.cuts(0, zf - HZ3);
@@ -7084,7 +7417,7 @@
       for (const q of [-1, 1]) M2.at(q * hw, 0, 0, q * Math.PI / 2, () => {
         for (const [a, b2, h] of [[-0.5, 0.5, 1.5], [0.8, 1.8, 1.9], [2, 3.3, 2.5]]) panelFrame(M2, q > 0 ? a : -b2, 0.3, q > 0 ? b2 : -a, h, 2e-3, 0.05);
       });
-      const H2 = 0.92;
+      const H3 = 0.92;
       for (const q of [-1, 1]) {
         const x = q * (hw - 0.07), line = [];
         for (const [i, [zf, zb, y]] of tops.entries()) {
@@ -7092,11 +7425,11 @@
           for (let k = 0; k < n2; k++) {
             if (i === 0 && k === 0) continue;
             const z = zf + (zb - zf) * (k + 0.5) / n2, slope = i === 10 ? 0 : (k + 0.5) / n2 * s2.rise;
-            M2.mat("trim").at(x, y, z, 0, () => baluster(M2, H2 + slope));
+            M2.mat("trim").at(x, y, z, 0, () => baluster(M2, H3 + slope));
           }
         }
         const r1 = 11 * s2.rise;
-        line.push([x, s2.rise + H2, s2.startZ - 0.02], [x, (s2.rise + r1) / 2 + H2, (s2.startZ + s2.landingFrom) / 2], [x, r1 + H2, s2.landingFrom], [x, r1 + H2, 0], [x, r1 + H2, s2.landingTo], [x, (r1 + S3) / 2 + H2, (s2.landingTo + s2.endZ) / 2], [x, S3 + H2, s2.endZ]);
+        line.push([x, s2.rise + H3, s2.startZ - 0.02], [x, (s2.rise + r1) / 2 + H3, (s2.startZ + s2.landingFrom) / 2], [x, r1 + H3, s2.landingFrom], [x, r1 + H3, 0], [x, r1 + H3, s2.landingTo], [x, (r1 + S3) / 2 + H3, (s2.landingTo + s2.endZ) / 2], [x, S3 + H3, s2.endZ]);
         handrail(M2, line);
         newel(M2, x, 0, s2.startZ + 0.03, 1.2);
         newel(M2, x, S3, s2.endZ - 0.06, 1.06);
@@ -7153,10 +7486,10 @@
     });
   }
   function attic(M2) {
-    const A = ATTIC, y = 2 * S3, H2 = SPIRAL.hole, top2 = (x, z) => roofY(x, z) - 0.17, rx = HX4 - HZ3, X = A.x, Z2 = A.z, zc = X - rx, P2 = (x, z) => [x, top2(x, z), z];
+    const A = ATTIC, y = 2 * S3, H3 = SPIRAL.hole, top2 = (x, z) => roofY(x, z) - 0.17, rx = HX4 - HZ3, X = A.x, Z2 = A.z, zc = X - rx, P2 = (x, z) => [x, top2(x, z), z];
     M2.in("attic", "shell", () => {
-      const hole = (x, z) => Math.abs(x - SPIRAL.x) < H2 && Math.abs(z - SPIRAL.z) < H2;
-      M2.mat("boards").grid([-X, y, Z2], [1, 0, 0], [0, 0, -1], M2.cuts(0, 2 * X, [SPIRAL.x - H2 + X, SPIRAL.x + H2 + X]), M2.cuts(0, 2 * Z2, [Z2 - SPIRAL.z - H2, Z2 - SPIRAL.z + H2]), (u, v) => hole(u - X, Z2 - v));
+      const hole = (x, z) => Math.abs(x - SPIRAL.x) < H3 && Math.abs(z - SPIRAL.z) < H3;
+      M2.mat("boards").grid([-X, y, Z2], [1, 0, 0], [0, 0, -1], M2.cuts(0, 2 * X, [SPIRAL.x - H3 + X, SPIRAL.x + H3 + X]), M2.cuts(0, 2 * Z2, [Z2 - SPIRAL.z - H3, Z2 - SPIRAL.z + H3]), (u, v) => hole(u - X, Z2 - v));
       const wallUp = (x0, z0, x1, z1) => {
         const L = Math.hypot(x1 - x0, z1 - z0);
         M2.surface((s2, t) => {
@@ -7227,7 +7560,7 @@
       M2.mat("trim").molding(PROFILE.base, [[-X, -Z2], [X, -Z2], [X, Z2], [6.62, Z2]], y);
       M2.molding(PROFILE.base, [[5.18, Z2], [-5.18, Z2]], y);
       M2.molding(PROFILE.base, [[-6.62, Z2], [-X, Z2], [-X, -Z2]], y);
-      const h = H2 + 0.03, sx = SPIRAL.x, sz = SPIRAL.z, c = [[sx - h, sz], [sx - h, sz - h], [sx + h, sz - h], [sx + h, sz + h], [sx - h, sz + h]];
+      const h = H3 + 0.03, sx = SPIRAL.x, sz = SPIRAL.z, c = [[sx - h, sz], [sx - h, sz - h], [sx + h, sz - h], [sx + h, sz + h], [sx - h, sz + h]];
       for (let i = 0; i < 4; i++) balustrade(M2, c[i], c[i + 1], y, 0.9, 0.16);
       for (const p of c) newel(M2, p[0], y, p[1], 1.02, p === c[0] || p === c[4]);
     });
@@ -7241,10 +7574,10 @@
   }
   function balconies(M2) {
     for (const [zone, ry] of [["balcony-front", 0], ["balcony-garden", Math.PI]]) M2.in(zone, "shell", () => M2.at(0, 0, ry ? -HZ3 : HZ3, ry, () => {
-      const D2 = 1.5, W22 = 2.3;
-      M2.mat("paving").box(2 * W22, 1e-3, D2, 0, S3 - 1e-3, D2 / 2, "t");
-      M2.mat("limestone").box(2 * W22, 0.1, D2, 0, S3 - 0.101, D2 / 2, "lrbf");
-      M2.molding([[0, 0], [0.05, 0], [0.05, 0.03], [0.02, 0.05], [0, 0.07]].slice(1), [[-W22, 0], [-W22, D2], [W22, D2], [W22, 0]], S3 - 0.08);
+      const D3 = 1.5, W22 = 2.3;
+      M2.mat("paving").box(2 * W22, 1e-3, D3, 0, S3 - 1e-3, D3 / 2, "t");
+      M2.mat("limestone").box(2 * W22, 0.1, D3, 0, S3 - 0.101, D3 / 2, "lrbf");
+      M2.molding([[0, 0], [0.05, 0], [0.05, 0.03], [0.02, 0.05], [0, 0.07]].slice(1), [[-W22, 0], [-W22, D3], [W22, D3], [W22, 0]], S3 - 0.08);
       for (const x of [-1.42, 1.42]) M2.surface((a, t) => {
         const q = 1.15 * (1 - t), h2 = 0.1 + 0.46 * Math.max(0, 1 - q / 1.15) ** 1.5;
         return [x + (0.5 - a) * 0.2, S3 - 0.1 - h2, q];
@@ -7416,6 +7749,7 @@
     { id: "desk-letters", zone: "study", at: [8.55, UP6 + 0.782, 4.05], ry: 1.1, build: "bundle", title: "Пачка писем на столе" },
     { id: "keepers-book", zone: "attic", at: [-6.85, ATT + 0.622, -2.55], ry: 1.75, build: "keepersBook", title: "Книга хранителей" },
     { id: "scope-journal", zone: "attic", at: [6.75, ATT, 6.05], ry: 0.4, build: "journal", title: "Журнал наблюдений" },
+    { id: "cellar-note", zone: "cellar", at: [4.78, FLOORS[3].y + 0.487, -3.08], ry: -1.2, build: "note", title: "Листы на стуле" },
     ...[[-3.47, -5.45, Math.PI / 2], [-3.47, -7.85, Math.PI / 2], [3.47, -5.45, -Math.PI / 2], [3.47, -7.85, -Math.PI / 2], [1.32, -8.9, 0]].map(([x, z, ry], k) => ({ id: "portrait-" + k, zone: "gallery", at: [x, 1.78, z], ry, build: "portrait", k, title: "Портрет" }))
   ];
   function buildStory(M2) {
@@ -7490,6 +7824,8 @@
     { id: "fridge-drawer", kind: "lid", zone: "kitchen", at: world("kitchen-fridge", [-0.19, 0.62, 0.42]), r: 0.28, on: "Выдвинуть ящик с хлебом", off: "Задвинуть ящик" },
     // ворота открыты; дорога за ними ведёт к ним же
     { id: "gate", kind: "gate", zone: "court", at: [0, 1.3, SITE.z1 - 0.4], r: 1.4, on: "Выйти за ворота", eye: [0, 1.62, SITE.z1 - 2.2], look: [0, 3.2, 9.4] },
+    // дверь подвала внизу приямка: открывается изнутри и снаружи
+    { id: "cellar-door", kind: "lid", zone: "cellar", at: [DIM.halfX - 0.4, CELLAR.yBot + 1.1, CELLAR.door.z], r: 0.8, on: "Открыть дверь", off: "Закрыть дверь" },
     { id: "sleep", kind: "sleep", zone: "bedroom", at: world("bed", [0, 0.75, -0.55]), r: 0.6, on: "Уснуть", eye: world("bed", [0, 1.02, -0.6]), look: world("bed", [0, 2.6, 0.9]) },
     ...OPENINGS.filter((o) => o.type !== "window" && o.type !== "arch" && !o.main).map((o) => {
       const [x, z] = openingCenter(o), y = openingFloorY(o), side = (q) => {
@@ -7684,7 +8020,7 @@
     }
     /** Напечатанный текст: лист выезжает из-за валика строка за строкой. */
     type(text) {
-      const L = wrapText(text), c = this.canvas, x = c.getContext("2d"), px = c.width / 0.21, top2 = 0.02, now2 = top2 + L.length * LINE, H2 = 880 / px, scroll = Math.max(0, now2 + 0.02 - H2);
+      const L = wrapText(text), c = this.canvas, x = c.getContext("2d"), px = c.width / 0.21, top2 = 0.02, now2 = top2 + L.length * LINE, H3 = 880 / px, scroll = Math.max(0, now2 + 0.02 - H3);
       x.fillStyle = "#d9cfb6";
       x.fillRect(0, 0, c.width, c.height);
       x.fillStyle = "#120e0b";
@@ -7704,7 +8040,7 @@
         const h = shown * i / n2, y = 0.875 + h, z = -0.1 - 0.9 * h * h;
         for (const s2 of [0, 1]) {
           pos.push((s2 - 0.5) * 0.21, y, z);
-          uv.push(s2, 1 - Math.max(0, end - h) / H2);
+          uv.push(s2, 1 - Math.max(0, end - h) / H3);
         }
         if (i < n2) {
           const q = i * 2;
@@ -8743,6 +9079,18 @@
     trim: M(15854557, 0.55),
     roof: M(10116933, 0.85, { tex: "rooftile", size: 1.2, bump: 1.4, double: true }),
     brick: M(9263685, 0.92, { tex: "brick", size: 1, bump: 1 }),
+    // подвал: старый кирпич сводов, каменный пол, мел хранителей на полу, пустота за краем
+    cellarBrick: M(7293498, 0.95, { tex: "brick", size: 0.9, bump: 1.2 }),
+    cellarFloor: M(7038043, 0.9, { tex: "ashlar", size: 1.2, bump: 1 }),
+    rubble: M(4866104, 1, { tex: "ashlar", size: 0.5, bump: 1.4 }),
+    chalk0: M(15262936, 0.95, { tex: "chalk0", size: 1, cut: true }),
+    chalk1: M(15262936, 0.95, { tex: "chalk1", size: 1, cut: true }),
+    chalk2: M(15262936, 0.95, { tex: "chalk2", size: 1, cut: true }),
+    chalk3: M(15262936, 0.95, { tex: "chalk3", size: 1, cut: true }),
+    chalk4: M(15262936, 0.95, { tex: "chalk4", size: 1, cut: true }),
+    rope: M(10125912, 0.95, { tex: "weave", size: 0.05, bump: 0.6 }),
+    void: M(131846, 1, { nobake: true, void: true }),
+    // ровная темнота; точки в ней — Engine.buildVoid
     soot: M(2761504, 1, { tex: "brick", size: 0.8, bump: 1 }),
     wallLibrary: M(11032650, 0.86, { tex: "damask", size: 0.9, bump: 0.15 }),
     wallDressing: M(15127496, 0.88, { tex: "stucco", size: 3.2, bump: 0.12 }),
@@ -8850,9 +9198,9 @@
   }
   function skyDirection(declDeg, hourAngleDeg, lat = PLACE.lat, facadeAzimuth = PLACE.facadeAzimuth) {
     const R3 = Math.PI / 180, decl = declDeg * R3;
-    const H2 = hourAngleDeg * R3, p = lat * R3;
-    const sinEl = Math.sin(p) * Math.sin(decl) + Math.cos(p) * Math.cos(decl) * Math.cos(H2), el3 = Math.asin(sinEl);
-    const az = Math.atan2(Math.sin(H2), Math.cos(H2) * Math.sin(p) - Math.tan(decl) * Math.cos(p)) + Math.PI;
+    const H3 = hourAngleDeg * R3, p = lat * R3;
+    const sinEl = Math.sin(p) * Math.sin(decl) + Math.cos(p) * Math.cos(decl) * Math.cos(H3), el3 = Math.asin(sinEl);
+    const az = Math.atan2(Math.sin(H3), Math.cos(H3) * Math.sin(p) - Math.tan(decl) * Math.cos(p)) + Math.PI;
     const rel = az - facadeAzimuth * R3;
     return { dir: [-Math.sin(rel) * Math.cos(el3), sinEl, Math.cos(rel) * Math.cos(el3)], elevation: el3 / R3, azimuth: az / R3 };
   }
@@ -8892,8 +9240,8 @@
     return (d / m % 1 + 1) % 1;
   }
   function moonAt(hour, day, phase) {
-    const lon = 2 * Math.PI * (day - 81) / 365.25 + phase * 2 * Math.PI, decl = 23.44 * Math.sin(lon) + 5.1 * Math.sin(lon * 1.0749), H2 = (hour - 12) * 15 - phase * 360;
-    const m = skyDirection(decl, H2), lit = (1 - Math.cos(phase * 2 * Math.PI)) / 2;
+    const lon = 2 * Math.PI * (day - 81) / 365.25 + phase * 2 * Math.PI, decl = 23.44 * Math.sin(lon) + 5.1 * Math.sin(lon * 1.0749), H3 = (hour - 12) * 15 - phase * 360;
+    const m = skyDirection(decl, H3), lit = (1 - Math.cos(phase * 2 * Math.PI)) / 2;
     return { ...m, lit, waxing: phase < 0.5 };
   }
   function atmosphere(hour, day = EQ, phase = 0.5, hours = null) {
@@ -8902,13 +9250,13 @@
     while (i < KEYS2.length - 1 && e > KEYS2[i].el) i++;
     const A = KEYS2[i - 1], B2 = KEYS2[i], t = Math.max(0, Math.min(1, (e - A.el) / (B2.el - A.el))), o = { hour, day, elevation: e, dir: sun.dir };
     for (const k in A) if (k !== "el") o[k] = mix2(A[k], B2[k], t);
-    const H2 = hours || blendHours(day), w = H2.map(() => 0);
-    if (hour <= H2[0]) w[0] = 1;
-    else if (hour >= H2[H2.length - 1]) w[H2.length - 1] = 1;
+    const H3 = hours || blendHours(day), w = H3.map(() => 0);
+    if (hour <= H3[0]) w[0] = 1;
+    else if (hour >= H3[H3.length - 1]) w[H3.length - 1] = 1;
     else {
       let j = 0;
-      while (hour > H2[j + 1]) j++;
-      const f = (hour - H2[j]) / (H2[j + 1] - H2[j]);
+      while (hour > H3[j + 1]) j++;
+      const f = (hour - H3[j]) / (H3[j + 1] - H3[j]);
       w[j] = 1 - f;
       w[j + 1] = f;
     }
@@ -8926,9 +9274,11 @@
   };
   var dayOfYear = (d) => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5);
   var clockHour = (hour, day = 0) => {
+    if (clockTrue(day)) return hour;
     const k = day * 7919 % 97 / 97;
     return hour - 2 - 7.6 * k;
   };
+  var clockTrue = (day) => day > 0 && day % 97 === 0;
 
   // src/render/engine.js
   var THREE4 = __toESM(require_three(), 1);
@@ -9267,11 +9617,11 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     cs.forEach((c, i) => g2.addColorStop(i / (cs.length - 1), c));
     return g2;
   };
-  function strokes(x, W4, H2, r, n2 = 2600, k = 0.055) {
+  function strokes(x, W4, H3, r, n2 = 2600, k = 0.055) {
     for (let i = 0; i < n2; i++) {
       x.globalAlpha = k;
       x.fillStyle = r() < 0.5 ? "#fff3d0" : "#1a140e";
-      x.fillRect(r() * W4, r() * H2, 3 + r() * 14, 1 + r() * 2.4);
+      x.fillRect(r() * W4, r() * H3, 3 + r() * 14, 1 + r() * 2.4);
     }
     x.globalAlpha = 1;
   }
@@ -9291,42 +9641,42 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     }
   }
   function ruins(cv) {
-    const W4 = cv.width = 768, H2 = cv.height = 540, x = cv.getContext("2d"), r = seeded(404);
-    x.fillStyle = grad(x, 0, H2 * 0.66, ["#141d30", "#2b3a52", "#6f7f86"]);
-    x.fillRect(0, 0, W4, H2);
+    const W4 = cv.width = 768, H3 = cv.height = 540, x = cv.getContext("2d"), r = seeded(404);
+    x.fillStyle = grad(x, 0, H3 * 0.66, ["#141d30", "#2b3a52", "#6f7f86"]);
+    x.fillRect(0, 0, W4, H3);
     for (let i = 0; i < 26; i++) {
       x.globalAlpha = 0.07;
       x.fillStyle = "#c9d2cf";
       x.beginPath();
-      x.ellipse(r() * W4, H2 * (0.1 + 0.4 * r()), 60 + 130 * r(), 6 + 12 * r(), 0, 0, 7);
+      x.ellipse(r() * W4, H3 * (0.1 + 0.4 * r()), 60 + 130 * r(), 6 + 12 * r(), 0, 0, 7);
       x.fill();
     }
     x.globalAlpha = 1;
-    const g2 = x.createRadialGradient(W4 * 0.64, H2 * 0.25, 4, W4 * 0.64, H2 * 0.25, 150);
+    const g2 = x.createRadialGradient(W4 * 0.64, H3 * 0.25, 4, W4 * 0.64, H3 * 0.25, 150);
     g2.addColorStop(0, "rgba(244,238,214,.95)");
     g2.addColorStop(0.13, "rgba(244,238,214,.9)");
     g2.addColorStop(0.17, "rgba(190,200,200,.35)");
     g2.addColorStop(1, "rgba(120,140,150,0)");
     x.fillStyle = g2;
-    x.fillRect(0, 0, W4, H2);
+    x.fillRect(0, 0, W4, H3);
     x.fillStyle = "#33434a";
     x.beginPath();
-    x.moveTo(0, H2 * 0.62);
-    for (let i = 0; i <= W4; i += 8) x.lineTo(i, H2 * (0.57 + 0.035 * Math.sin(i / 90) + 0.02 * Math.sin(i / 37)));
-    x.lineTo(W4, H2);
-    x.lineTo(0, H2);
+    x.moveTo(0, H3 * 0.62);
+    for (let i = 0; i <= W4; i += 8) x.lineTo(i, H3 * (0.57 + 0.035 * Math.sin(i / 90) + 0.02 * Math.sin(i / 37)));
+    x.lineTo(W4, H3);
+    x.lineTo(0, H3);
     x.fill();
-    x.fillStyle = grad(x, H2 * 0.62, H2 * 0.86, ["#4c5c63", "#1f2a35"]);
-    x.fillRect(0, H2 * 0.63, W4, H2 * 0.24);
+    x.fillStyle = grad(x, H3 * 0.62, H3 * 0.86, ["#4c5c63", "#1f2a35"]);
+    x.fillRect(0, H3 * 0.63, W4, H3 * 0.24);
     for (let i = 0; i < 90; i++) {
       x.globalAlpha = 0.5 * r();
       x.fillStyle = "#dfe2cf";
-      const y = H2 * (0.635 + 0.22 * r() ** 1.3);
-      x.fillRect(W4 * 0.64 - 45 + (r() - 0.5) * 60 * (1 + y / H2), y, 20 + r() * 50, 1.6);
+      const y = H3 * (0.635 + 0.22 * r() ** 1.3);
+      x.fillRect(W4 * 0.64 - 45 + (r() - 0.5) * 60 * (1 + y / H3), y, 20 + r() * 50, 1.6);
     }
     x.globalAlpha = 1;
     const col = (X, h, w, lit) => {
-      const y0 = H2 * 0.86, q = x.createLinearGradient(X, 0, X + w, 0);
+      const y0 = H3 * 0.86, q = x.createLinearGradient(X, 0, X + w, 0);
       q.addColorStop(0, "#3a3f45");
       q.addColorStop(0.7, lit);
       q.addColorStop(1, "#6d746f");
@@ -9345,27 +9695,27 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       col(X, h, 30, "#a9ab9b");
       if (h > 200) {
         x.fillStyle = "#8f9486";
-        x.fillRect(X - 8, H2 * 0.86 - h - 14, 46, 14);
+        x.fillRect(X - 8, H3 * 0.86 - h - 14, 46, 14);
       }
     }
     x.fillStyle = "#7b8078";
-    x.fillRect(78, H2 * 0.86 - 340, 226, 34);
+    x.fillRect(78, H3 * 0.86 - 340, 226, 34);
     x.fillStyle = "#a3a594";
-    x.fillRect(72, H2 * 0.86 - 350, 238, 11);
+    x.fillRect(72, H3 * 0.86 - 350, 238, 11);
     x.fillStyle = "#161c1b";
     x.beginPath();
-    x.moveTo(0, H2);
-    x.lineTo(0, H2 * 0.84);
-    for (let i = 0; i <= W4; i += 6) x.lineTo(i, H2 * (0.865 + 0.014 * Math.sin(i / 23) + 0.02 * Math.sin(i / 71)));
-    x.lineTo(W4, H2);
+    x.moveTo(0, H3);
+    x.lineTo(0, H3 * 0.84);
+    for (let i = 0; i <= W4; i += 6) x.lineTo(i, H3 * (0.865 + 0.014 * Math.sin(i / 23) + 0.02 * Math.sin(i / 71)));
+    x.lineTo(W4, H3);
     x.fill();
-    tree(x, r, 668, H2 * 0.9, 250, ["#101614", "#16201b", "#1e2b24", "#27362c"]);
-    tree(x, r, 40, H2 * 0.93, 160, ["#101614", "#16201b", "#1e2b24"]);
-    strokes(x, W4, H2, r);
+    tree(x, r, 668, H3 * 0.9, 250, ["#101614", "#16201b", "#1e2b24", "#27362c"]);
+    tree(x, r, 40, H3 * 0.93, 160, ["#101614", "#16201b", "#1e2b24"]);
+    strokes(x, W4, H3, r);
     return cv;
   }
   function harbour(cv) {
-    const W4 = cv.width = 768, H2 = cv.height = 540, x = cv.getContext("2d"), r = seeded(808), hz = H2 * 0.6;
+    const W4 = cv.width = 768, H3 = cv.height = 540, x = cv.getContext("2d"), r = seeded(808), hz = H3 * 0.6;
     x.fillStyle = grad(x, 0, hz, ["#7a9bb4", "#d8cfae", "#f4d692"]);
     x.fillRect(0, 0, W4, hz);
     const g2 = x.createRadialGradient(W4 * 0.52, hz - 34, 5, W4 * 0.52, hz - 34, 260);
@@ -9374,19 +9724,19 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     g2.addColorStop(1, "rgba(250,215,140,0)");
     x.fillStyle = g2;
     x.fillRect(0, 0, W4, hz);
-    x.fillStyle = grad(x, hz, H2, ["#e6c987", "#7d9a92", "#3f5f62"]);
-    x.fillRect(0, hz, W4, H2 - hz);
+    x.fillStyle = grad(x, hz, H3, ["#e6c987", "#7d9a92", "#3f5f62"]);
+    x.fillRect(0, hz, W4, H3 - hz);
     for (let i = 0; i < 420; i++) {
-      const y = hz + (H2 - hz) * r() ** 1.4, d = (y - hz) / (H2 - hz);
+      const y = hz + (H3 - hz) * r() ** 1.4, d = (y - hz) / (H3 - hz);
       x.globalAlpha = 0.35;
       x.fillStyle = r() < 0.55 ? "#fbe7b0" : "#35535a";
       const c = r() < 0.5 ? W4 * 0.52 + (r() - 0.5) * (60 + 260 * d) : r() * W4;
       x.fillRect(c, y, 8 + 34 * d, 1 + 2.4 * d);
     }
     x.globalAlpha = 1;
-    const hall = (X0, n2, w, h, y, a, b2, dir) => {
+    const hall = (X02, n2, w, h, y, a, b2, dir) => {
       for (let i = 0; i < n2; i++) {
-        const k = 1 - i * 0.11, X = X0 + dir * i * w * 0.92, H1 = h * k;
+        const k = 1 - i * 0.11, X = X02 + dir * i * w * 0.92, H1 = h * k;
         x.fillStyle = b2;
         x.fillRect(X - w * 0.5 * k, y - H1 - 40 * k, w * k * 1.02, 40 * k);
         x.fillStyle = a;
@@ -9400,14 +9750,14 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         x.fillRect(X - 16 * k, y - 8 * k, 32 * k, 8 * k);
       }
     };
-    hall(46, 5, 66, 300, H2 * 0.8, "#f0dcae", "#8d7756", 1);
+    hall(46, 5, 66, 300, H3 * 0.8, "#f0dcae", "#8d7756", 1);
     x.fillStyle = "#6f6350";
-    x.fillRect(0, H2 * 0.8, 330, 26);
+    x.fillRect(0, H3 * 0.8, 330, 26);
     x.fillStyle = "#54493a";
-    x.fillRect(0, H2 * 0.8 + 26, 330, 60);
-    hall(740, 4, 58, 210, H2 * 0.72, "#ead2a0", "#7f6d52", -1);
+    x.fillRect(0, H3 * 0.8 + 26, 330, 60);
+    hall(740, 4, 58, 210, H3 * 0.72, "#ead2a0", "#7f6d52", -1);
     x.fillStyle = "#6a5f4e";
-    x.fillRect(560, H2 * 0.72, 210, 40);
+    x.fillRect(560, H3 * 0.72, 210, 40);
     const ship = (X, Y, s2) => {
       x.fillStyle = "#4a382a";
       x.beginPath();
@@ -9437,16 +9787,16 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     ship(476, hz + 30, 1);
     ship(385, hz + 8, 0.45);
     ship(560, hz + 6, 0.35);
-    strokes(x, W4, H2, r);
+    strokes(x, W4, H3, r);
     return cv;
   }
   function millefleurs(cv, unicorn) {
-    const W4 = cv.width = 900, H2 = cv.height = 800, x = cv.getContext("2d"), r = seeded(unicorn ? 61 : 23), ground = unicorn ? "#6b2a2a" : "#223228";
+    const W4 = cv.width = 900, H3 = cv.height = 800, x = cv.getContext("2d"), r = seeded(unicorn ? 61 : 23), ground = unicorn ? "#6b2a2a" : "#223228";
     x.fillStyle = ground;
-    x.fillRect(0, 0, W4, H2);
+    x.fillRect(0, 0, W4, H3);
     const pal = ["#e6d6a8", "#d98f72", "#c8a44f", "#9fb6b0", "#e9e2cf", "#b4594c"], leaf2 = unicorn ? ["#5f7048", "#7d8a55", "#3f5238"] : ["#5b7350", "#83935c", "#46603f"];
     for (let i = 0; i < 330; i++) {
-      const X = 70 + r() * (W4 - 140), Y = 70 + r() * (H2 - 140), s2 = 7 + 8 * r();
+      const X = 70 + r() * (W4 - 140), Y = 70 + r() * (H3 - 140), s2 = 7 + 8 * r();
       x.strokeStyle = leaf2[i % 3];
       x.lineWidth = 2;
       x.beginPath();
@@ -9471,13 +9821,13 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       x.arc(X, Y, s2 * 0.24, 0, 7);
       x.fill();
     }
-    const bough = (X0, Y0, X1, Y1, w) => {
+    const bough = (X02, Y0, X12, Y1, w) => {
       x.strokeStyle = "#8a6a45";
       x.lineWidth = w;
       x.lineCap = "round";
       x.beginPath();
-      x.moveTo(X0, Y0);
-      x.quadraticCurveTo((X0 + X1) / 2 + (Y1 - Y0) * 0.18, (Y0 + Y1) / 2, X1, Y1);
+      x.moveTo(X02, Y0);
+      x.quadraticCurveTo((X02 + X12) / 2 + (Y1 - Y0) * 0.18, (Y0 + Y1) / 2, X12, Y1);
       x.stroke();
     }, crown2 = (X, Y, R3, n2) => {
       for (let i = 0; i < n2; i++) {
@@ -9643,14 +9993,14 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     }
     x.lineWidth = 46;
     x.strokeStyle = unicorn ? "#243a4a" : "#6b2a2a";
-    x.strokeRect(23, 23, W4 - 46, H2 - 46);
+    x.strokeRect(23, 23, W4 - 46, H3 - 46);
     x.lineWidth = 5;
     x.strokeStyle = "#c8a44f";
-    x.strokeRect(48, 48, W4 - 96, H2 - 96);
-    x.strokeRect(5, 5, W4 - 10, H2 - 10);
+    x.strokeRect(48, 48, W4 - 96, H3 - 96);
+    x.strokeRect(5, 5, W4 - 10, H3 - 10);
     const dots = [];
-    for (let i = 0; i < 19; i++) dots.push([23 + (W4 - 46) * i / 18, 24], [23 + (W4 - 46) * i / 18, H2 - 24]);
-    for (let i = 1; i < 16; i++) dots.push([24, 23 + (H2 - 46) * i / 16], [W4 - 24, 23 + (H2 - 46) * i / 16]);
+    for (let i = 0; i < 19; i++) dots.push([23 + (W4 - 46) * i / 18, 24], [23 + (W4 - 46) * i / 18, H3 - 24]);
+    for (let i = 1; i < 16; i++) dots.push([24, 23 + (H3 - 46) * i / 16], [W4 - 24, 23 + (H3 - 46) * i / 16]);
     dots.forEach(([X, Y], i) => {
       x.fillStyle = pal[i % pal.length];
       x.beginPath();
@@ -9661,7 +10011,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       x.arc(X, Y, 3.5, 0, 7);
       x.fill();
     });
-    for (let y = 0; y < H2; y += 3) {
+    for (let y = 0; y < H3; y += 3) {
       x.globalAlpha = 0.09;
       x.fillStyle = y % 2 ? "#000" : "#fff";
       x.fillRect(0, y, W4, 1.4);
@@ -9669,7 +10019,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     for (let i = 0; i < 9e3; i++) {
       x.globalAlpha = 0.07;
       x.fillStyle = r() < 0.5 ? "#fff" : "#000";
-      x.fillRect(r() * W4, r() * H2, 6 + 10 * r(), 2);
+      x.fillRect(r() * W4, r() * H3, 6 + 10 * r(), 2);
     }
     x.globalAlpha = 1;
     return cv;
@@ -9683,12 +10033,12 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     { bg: ["#4b3a1e", "#8a6b3a"], coat: "#5d5e62", collar: "#e8e2d6", hair: "#3a2a20", beard: false, skin: "#e0b896", light: 1, hairShape: "short" },
     { bg: ["#1d2a3a", "#3d5470"], coat: "#e8e4da", collar: null, hair: "#1c1612", beard: "stubble", skin: "#c08a64", light: -1, hairShape: "modern" }
   ];
-  function strokes2(x, W4, H2, r, cols, n2, len2, alpha) {
+  function strokes2(x, W4, H3, r, cols, n2, len2, alpha) {
     for (let i = 0; i < n2; i++) {
       x.globalAlpha = alpha * (0.4 + 0.6 * r());
       x.strokeStyle = cols[Math.floor(r() * cols.length)];
       x.lineWidth = 2 + r() * 6;
-      const px = r() * W4, py = r() * H2, a = r() * 6.28;
+      const px = r() * W4, py = r() * H3, a = r() * 6.28;
       x.beginPath();
       x.moveTo(px, py);
       x.quadraticCurveTo(px + Math.cos(a) * len2 * 0.5 + (r() - 0.5) * 10, py + Math.sin(a) * len2 * 0.5, px + Math.cos(a) * len2, py + Math.sin(a) * len2);
@@ -9697,38 +10047,38 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     x.globalAlpha = 1;
   }
   function portrait(cv, k) {
-    const W4 = cv.width = 384, H2 = cv.height = 512, x = cv.getContext("2d"), p = KEEPERS[k], r = seeded(700 + k), cx = W4 / 2 + (r() - 0.5) * 16;
-    const bg = x.createRadialGradient(cx - p.light * 80, H2 * 0.35, 20, W4 / 2, H2 / 2, H2 * 0.7);
+    const W4 = cv.width = 384, H3 = cv.height = 512, x = cv.getContext("2d"), p = KEEPERS[k], r = seeded(700 + k), cx = W4 / 2 + (r() - 0.5) * 16;
+    const bg = x.createRadialGradient(cx - p.light * 80, H3 * 0.35, 20, W4 / 2, H3 / 2, H3 * 0.7);
     bg.addColorStop(0, p.bg[1]);
     bg.addColorStop(1, p.bg[0]);
     x.fillStyle = bg;
-    x.fillRect(0, 0, W4, H2);
-    strokes2(x, W4, H2, r, p.bg, 260, 40, 0.18);
+    x.fillRect(0, 0, W4, H3);
+    strokes2(x, W4, H3, r, p.bg, 260, 40, 0.18);
     x.fillStyle = p.coat;
     x.beginPath();
-    x.moveTo(cx - 175, H2);
-    x.bezierCurveTo(cx - 170, H2 * 0.72, cx - 90, H2 * 0.66, cx - 40, H2 * 0.63);
-    x.lineTo(cx + 40, H2 * 0.63);
-    x.bezierCurveTo(cx + 90, H2 * 0.66, cx + 170, H2 * 0.72, cx + 175, H2);
+    x.moveTo(cx - 175, H3);
+    x.bezierCurveTo(cx - 170, H3 * 0.72, cx - 90, H3 * 0.66, cx - 40, H3 * 0.63);
+    x.lineTo(cx + 40, H3 * 0.63);
+    x.bezierCurveTo(cx + 90, H3 * 0.66, cx + 170, H3 * 0.72, cx + 175, H3);
     x.closePath();
     x.fill();
     if (p.collar) {
       x.fillStyle = p.collar;
       x.beginPath();
-      x.moveTo(cx - 42, H2 * 0.63);
-      x.lineTo(cx, H2 * 0.75);
-      x.lineTo(cx + 42, H2 * 0.63);
-      x.lineTo(cx + 26, H2 * 0.62);
-      x.lineTo(cx, H2 * 0.7);
-      x.lineTo(cx - 26, H2 * 0.62);
+      x.moveTo(cx - 42, H3 * 0.63);
+      x.lineTo(cx, H3 * 0.75);
+      x.lineTo(cx + 42, H3 * 0.63);
+      x.lineTo(cx + 26, H3 * 0.62);
+      x.lineTo(cx, H3 * 0.7);
+      x.lineTo(cx - 26, H3 * 0.62);
       x.closePath();
       x.fill();
     }
-    strokes2(x, W4, H2, r, [p.coat, "#000", p.bg[1]], 120, 30, 0.12);
+    strokes2(x, W4, H3, r, [p.coat, "#000", p.bg[1]], 120, 30, 0.12);
     x.fillStyle = p.skin;
-    x.fillRect(cx - 22, H2 * 0.52, 44, H2 * 0.12);
+    x.fillRect(cx - 22, H3 * 0.52, 44, H3 * 0.12);
     x.beginPath();
-    x.ellipse(cx, H2 * 0.42, 58, 76, 0, 0, 7);
+    x.ellipse(cx, H3 * 0.42, 58, 76, 0, 0, 7);
     x.fill();
     const sh = x.createLinearGradient(cx - 70 * p.light, 0, cx + 70 * p.light, 0);
     sh.addColorStop(0, "rgba(255,240,220,0.18)");
@@ -9736,93 +10086,93 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     sh.addColorStop(1, "rgba(20,10,5,0.55)");
     x.fillStyle = sh;
     x.beginPath();
-    x.ellipse(cx, H2 * 0.42, 58, 76, 0, 0, 7);
+    x.ellipse(cx, H3 * 0.42, 58, 76, 0, 0, 7);
     x.fill();
     x.fillStyle = "rgba(40,22,14,0.45)";
     for (const s2 of [-1, 1]) {
       x.beginPath();
-      x.ellipse(cx + s2 * 22, H2 * 0.405, 13, 6, 0, 0, 7);
+      x.ellipse(cx + s2 * 22, H3 * 0.405, 13, 6, 0, 0, 7);
       x.fill();
     }
     x.fillStyle = "rgba(40,22,14,0.25)";
     x.beginPath();
-    x.moveTo(cx + 4 * p.light, H2 * 0.42);
-    x.lineTo(cx + 12 * p.light, H2 * 0.47);
-    x.lineTo(cx, H2 * 0.475);
+    x.moveTo(cx + 4 * p.light, H3 * 0.42);
+    x.lineTo(cx + 12 * p.light, H3 * 0.47);
+    x.lineTo(cx, H3 * 0.475);
     x.fill();
     x.fillStyle = "rgba(90,40,35,0.35)";
-    x.fillRect(cx - 14, H2 * 0.505, 28, 4);
+    x.fillRect(cx - 14, H3 * 0.505, 28, 4);
     if (p.glasses) {
       x.strokeStyle = "rgba(210,200,170,0.55)";
       x.lineWidth = 2;
       for (const s2 of [-1, 1]) {
         x.beginPath();
-        x.ellipse(cx + s2 * 22, H2 * 0.405, 16, 11, 0, 0, 7);
+        x.ellipse(cx + s2 * 22, H3 * 0.405, 16, 11, 0, 0, 7);
         x.stroke();
       }
       x.beginPath();
-      x.moveTo(cx - 6, H2 * 0.4);
-      x.lineTo(cx + 6, H2 * 0.4);
+      x.moveTo(cx - 6, H3 * 0.4);
+      x.lineTo(cx + 6, H3 * 0.4);
       x.stroke();
     }
     x.fillStyle = p.hair;
     x.beginPath();
     if (p.hairShape === "bun") {
-      x.ellipse(cx, H2 * 0.35, 62, 48, 0, Math.PI, 0);
+      x.ellipse(cx, H3 * 0.35, 62, 48, 0, Math.PI, 0);
       x.fill();
       x.beginPath();
-      x.ellipse(cx + 40 * p.light, H2 * 0.3, 26, 22, 0, 0, 7);
+      x.ellipse(cx + 40 * p.light, H3 * 0.3, 26, 22, 0, 0, 7);
       x.fill();
     } else if (p.hairShape === "short") {
-      x.ellipse(cx, H2 * 0.36, 64, 52, 0, Math.PI * 0.95, Math.PI * 2.05);
+      x.ellipse(cx, H3 * 0.36, 64, 52, 0, Math.PI * 0.95, Math.PI * 2.05);
       x.fill();
-      x.fillRect(cx - 64, H2 * 0.36, 16, 50);
-      x.fillRect(cx + 48, H2 * 0.36, 16, 50);
+      x.fillRect(cx - 64, H3 * 0.36, 16, 50);
+      x.fillRect(cx + 48, H3 * 0.36, 16, 50);
     } else if (p.hairShape === "thin") {
-      x.ellipse(cx, H2 * 0.33, 58, 30, 0, Math.PI * 1.15, Math.PI * 1.85);
+      x.ellipse(cx, H3 * 0.33, 58, 30, 0, Math.PI * 1.15, Math.PI * 1.85);
       x.fill();
-      x.fillRect(cx - 60, H2 * 0.36, 10, 30);
-      x.fillRect(cx + 50, H2 * 0.36, 10, 30);
+      x.fillRect(cx - 60, H3 * 0.36, 10, 30);
+      x.fillRect(cx + 50, H3 * 0.36, 10, 30);
     } else if (p.hairShape === "old") {
-      x.ellipse(cx, H2 * 0.34, 62, 42, 0, Math.PI, 0);
+      x.ellipse(cx, H3 * 0.34, 62, 42, 0, Math.PI, 0);
       x.fill();
-      x.fillRect(cx - 62, H2 * 0.34, 12, 40);
-      x.fillRect(cx + 50, H2 * 0.34, 12, 40);
+      x.fillRect(cx - 62, H3 * 0.34, 12, 40);
+      x.fillRect(cx + 50, H3 * 0.34, 12, 40);
     } else {
-      x.ellipse(cx, H2 * 0.34, 62, 44, 0, Math.PI * 0.98, Math.PI * 2.02);
+      x.ellipse(cx, H3 * 0.34, 62, 44, 0, Math.PI * 0.98, Math.PI * 2.02);
       x.fill();
     }
     if (p.beard === true) {
       x.fillStyle = p.hair;
       x.beginPath();
-      x.moveTo(cx - 50, H2 * 0.45);
-      x.quadraticCurveTo(cx, H2 * 0.66, cx + 50, H2 * 0.45);
-      x.quadraticCurveTo(cx, H2 * 0.53, cx - 50, H2 * 0.45);
+      x.moveTo(cx - 50, H3 * 0.45);
+      x.quadraticCurveTo(cx, H3 * 0.66, cx + 50, H3 * 0.45);
+      x.quadraticCurveTo(cx, H3 * 0.53, cx - 50, H3 * 0.45);
       x.fill();
     }
     if (p.beard === "stubble") {
       x.fillStyle = "rgba(30,22,18,0.3)";
       x.beginPath();
-      x.ellipse(cx, H2 * 0.49, 50, 30, 0, 0, Math.PI);
+      x.ellipse(cx, H3 * 0.49, 50, 30, 0, 0, Math.PI);
       x.fill();
     }
     if (p.pearl) {
       x.fillStyle = "#efe8dc";
       for (let i = -5; i <= 5; i++) {
         x.beginPath();
-        x.arc(cx + i * 9, H2 * 0.64 + Math.abs(i) * -1.2 + 8, 3.4, 0, 7);
+        x.arc(cx + i * 9, H3 * 0.64 + Math.abs(i) * -1.2 + 8, 3.4, 0, 7);
         x.fill();
       }
     }
-    strokes2(x, W4, H2, r, [p.skin, p.hair, p.bg[0]], 90, 18, 0.1);
+    strokes2(x, W4, H3, r, [p.skin, p.hair, p.bg[0]], 90, 18, 0.1);
     x.globalAlpha = 0.12;
     x.fillStyle = "#c8a060";
-    x.fillRect(0, 0, W4, H2);
+    x.fillRect(0, 0, W4, H3);
     x.globalAlpha = 0.18;
     x.strokeStyle = "#000";
     x.lineWidth = 0.6;
     for (let i = 0; i < 140; i++) {
-      let px = r() * W4, py = r() * H2;
+      let px = r() * W4, py = r() * H3;
       x.beginPath();
       x.moveTo(px, py);
       for (let j = 0; j < 4; j++) {
@@ -9833,29 +10183,29 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       x.stroke();
     }
     x.globalAlpha = 1;
-    const v = x.createRadialGradient(W4 / 2, H2 / 2, H2 * 0.3, W4 / 2, H2 / 2, H2 * 0.55);
+    const v = x.createRadialGradient(W4 / 2, H3 / 2, H3 * 0.3, W4 / 2, H3 / 2, H3 * 0.55);
     v.addColorStop(0, "rgba(0,0,0,0)");
     v.addColorStop(1, "rgba(0,0,0,0.55)");
     x.fillStyle = v;
-    x.fillRect(0, 0, W4, H2);
+    x.fillRect(0, 0, W4, H3);
     return cv;
   }
   function estateMap(cv) {
-    const W4 = cv.width = 1024, H2 = cv.height = 732, x = cv.getContext("2d"), r = seeded(1957);
+    const W4 = cv.width = 1024, H3 = cv.height = 732, x = cv.getContext("2d"), r = seeded(1957);
     x.fillStyle = "#dccca4";
-    x.fillRect(0, 0, W4, H2);
+    x.fillRect(0, 0, W4, H3);
     for (let i = 0; i < 2600; i++) {
       x.globalAlpha = 0.05 + r() * 0.05;
       x.fillStyle = r() < 0.5 ? "#b9a479" : "#efe2c0";
-      x.fillRect(r() * W4, r() * H2, 2 + r() * 14, 1 + r() * 3);
+      x.fillRect(r() * W4, r() * H3, 2 + r() * 14, 1 + r() * 3);
     }
     x.globalAlpha = 1;
-    const v = x.createRadialGradient(W4 / 2, H2 / 2, H2 * 0.3, W4 / 2, H2 / 2, W4 * 0.62);
+    const v = x.createRadialGradient(W4 / 2, H3 / 2, H3 * 0.3, W4 / 2, H3 / 2, W4 * 0.62);
     v.addColorStop(0, "rgba(0,0,0,0)");
     v.addColorStop(1, "rgba(90,60,20,0.35)");
     x.fillStyle = v;
-    x.fillRect(0, 0, W4, H2);
-    const S6 = 6.6, X = (q) => W4 / 2 + q * S6, Z2 = (q) => H2 * 0.47 + q * S6 * 0.9;
+    x.fillRect(0, 0, W4, H3);
+    const S6 = 6.6, X = (q) => W4 / 2 + q * S6, Z2 = (q) => H3 * 0.47 + q * S6 * 0.9;
     x.strokeStyle = "#3a2a1a";
     x.fillStyle = "#3a2a1a";
     x.lineWidth = 2;
@@ -9923,10 +10273,78 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     hand("С", cx - 8, cy - 60, 24);
     return cv;
   }
+  var MARKS2 = [
+    { t: "И. В.  1938", font: '"Bad Script", cursive', tilt: -0.02 },
+    { t: "С. Х.  1959", font: '"Caveat", cursive', tilt: 0.03 },
+    { t: "Н. Е.  1977", font: '"Courier New", monospace', tilt: 0 },
+    { t: "Х. С.  1999", font: '"Neucha", cursive', tilt: -0.04 },
+    { t: "Л. М.  2019", font: '"Caveat", cursive', tilt: 0.02 }
+  ];
+  function chalk(cv, k) {
+    const W4 = cv.width = 1024, H3 = cv.height = 192, x = cv.getContext("2d"), r = seeded(930 + k * 17), m = MARKS2[k];
+    x.clearRect(0, 0, W4, H3);
+    x.strokeStyle = "rgba(236,232,222,1)";
+    x.lineCap = "round";
+    for (let p = 0; p < 3; p++) {
+      x.lineWidth = 5 + r() * 4;
+      x.beginPath();
+      let y = H3 * 0.72 + (r() - 0.5) * 6;
+      x.moveTo(16 + r() * 20, y);
+      for (let i = 1; i <= 24; i++) {
+        y += (r() - 0.5) * 3;
+        x.lineTo(16 + (W4 - 40) * i / 24, y);
+      }
+      x.stroke();
+    }
+    x.save();
+    x.translate(W4 * 0.08, H3 * 0.48);
+    x.rotate(m.tilt);
+    x.fillStyle = "rgba(236,232,222,1)";
+    x.font = `${k === 2 ? 64 : 86}px ${m.font}`;
+    x.fillText(m.t, 0, 0);
+    x.restore();
+    x.globalCompositeOperation = "destination-out";
+    for (let i = 0; i < 2600; i++) {
+      x.globalAlpha = 0.3 + r() * 0.7;
+      x.fillRect(r() * W4, r() * H3, 1 + r() * 3, 1 + r() * 2);
+    }
+    x.globalCompositeOperation = "source-over";
+    x.globalAlpha = 1;
+    return cv;
+  }
+  function voidSky(cv) {
+    const S6 = cv.width = cv.height = 1024, x = cv.getContext("2d"), r = seeded(4242);
+    x.fillStyle = "#04060c";
+    x.fillRect(0, 0, S6, S6);
+    for (let i = 0; i < 26; i++) {
+      const px = r() * S6, py = r() * S6, rad = 60 + r() * 220, col = `rgba(${18 + r() * 14 | 0},${20 + r() * 16 | 0},${40 + r() * 30 | 0},0.22)`;
+      for (const dx of [-S6, 0, S6]) for (const dy of [-S6, 0, S6]) {
+        const cx = px + dx, cy = py + dy, g2 = x.createRadialGradient(cx, cy, 0, cx, cy, rad);
+        g2.addColorStop(0, col);
+        g2.addColorStop(1, "rgba(0,0,0,0)");
+        x.fillStyle = g2;
+        x.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+      }
+    }
+    for (let i = 0; i < 260; i++) {
+      const b2 = r(), px = r() * S6, py = r() * S6, rad = 2 + 7 * b2 * b2 * b2, col = `${200 + r() * 55 | 0},${210 + r() * 45 | 0},255`;
+      for (const dx of [-S6, 0, S6]) for (const dy of [-S6, 0, S6]) {
+        const cx = px + dx, cy = py + dy;
+        if (cx < -12 || cx > S6 + 12 || cy < -12 || cy > S6 + 12) continue;
+        const g2 = x.createRadialGradient(cx, cy, 0, cx, cy, rad * 2.2);
+        g2.addColorStop(0, `rgba(${col},${0.55 + 0.45 * b2})`);
+        g2.addColorStop(0.35, `rgba(${col},${0.25 + 0.3 * b2})`);
+        g2.addColorStop(1, `rgba(${col},0)`);
+        x.fillStyle = g2;
+        x.fillRect(cx - rad * 2.2, cy - rad * 2.2, rad * 4.4, rad * 4.4);
+      }
+    }
+    return cv;
+  }
 
   // src/render/textures/dining-kitchen.js
-  var dining_kitchen_default2 = (H2) => {
-    const { noise: noise3, fbm: fbm2, courses: courses2, shade: shade3, blend: blend2, smooth: smooth3, clamp: clamp3, hash: hash3 } = H2;
+  var dining_kitchen_default2 = (H3) => {
+    const { noise: noise3, fbm: fbm2, courses: courses2, shade: shade3, blend: blend2, smooth: smooth3, clamp: clamp3, hash: hash3 } = H3;
     const st = (a, b2, x) => smooth3(clamp3((x - a) / (b2 - a)));
     const W4 = 5.4, HH = 1.95, TREES2 = [];
     for (let k = 0; k < 3; k++) for (let i = 0; i < [11, 10, 5][k]; i++) {
@@ -10162,32 +10580,32 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
   var SIZE2 = { rugBedroom: 1024, rugRound: 512, artSea: 768, artFern: 512, octagon: 1024, marbleTiles: 768, stripe: 256, quilt: 512, terry: 256, wicker: 256 };
 
   // src/render/textures/garden.js
-  var garden_default3 = (H2) => ({
+  var garden_default3 = (H3) => ({
     /** Смальта 4 см: светлый шов, тон гуляет от кубика к кубику. */
     mosaic: (u, v, c) => {
-      const [m, id] = H2.courses(u, v, 24, 24, 5e-3, 0);
-      return [...H2.blend([0.8, 0.85, 0.82], H2.shade(c, 0.84 + 0.3 * id), m), m];
+      const [m, id] = H3.courses(u, v, 24, 24, 5e-3, 0);
+      return [...H3.blend([0.8, 0.85, 0.82], H3.shade(c, 0.84 + 0.3 * id), m), m];
     },
     /** Котто 24 см с глазурованными вставками на стыках. */
     cotto: (u, v, c) => {
-      const N2 = 5, [m, id, fx, fy] = H2.courses(u, v, N2, N2, 35e-4, 0), k = Math.min(fx, 1 - fx) + Math.min(fy, 1 - fy), n2 = H2.fbm(u, v, 9, 4, 2);
-      if (k < 0.17) return [...H2.shade([0.2, 0.36, 0.38], 0.85 + 0.3 * n2), 0.9];
+      const N2 = 5, [m, id, fx, fy] = H3.courses(u, v, N2, N2, 35e-4, 0), k = Math.min(fx, 1 - fx) + Math.min(fy, 1 - fy), n2 = H3.fbm(u, v, 9, 4, 2);
+      if (k < 0.17) return [...H3.shade([0.2, 0.36, 0.38], 0.85 + 0.3 * n2), 0.9];
       if (k < 0.2) return [0.6, 0.52, 0.42, 0.2];
-      return [...H2.blend([0.6, 0.52, 0.42], H2.shade(H2.blend(c, [0.84, 0.66, 0.48], 0.5 * id), 0.82 + 0.3 * n2), m), m];
+      return [...H3.blend([0.6, 0.52, 0.42], H3.shade(H3.blend(c, [0.84, 0.66, 0.48], 0.5 * id), 0.82 + 0.3 * n2), m), m];
     },
     /** Патина с бурыми потёками вдоль ската. */
     patina: (u, v, c) => {
-      const s2 = H2.fbm(u, v, 9, 4, 5, 5), n2 = H2.fbm(u, v, 6, 4, 1);
-      return [...H2.blend(H2.shade(c, 0.85 + 0.3 * n2), [0.42, 0.36, 0.26], 0.4 * H2.smooth(H2.clamp((s2 - 0.5) * 3))), n2];
+      const s2 = H3.fbm(u, v, 9, 4, 5, 5), n2 = H3.fbm(u, v, 6, 4, 1);
+      return [...H3.blend(H3.shade(c, 0.85 + 0.3 * n2), [0.42, 0.36, 0.26], 0.4 * H3.smooth(H3.clamp((s2 - 0.5) * 3))), n2];
     },
     /** Плетение: прутья через один. */
     wicker: (u, v, c) => {
       const x = u * 6, y = v * 6, i = Math.floor(x), j = Math.floor(y), a = x - i, b2 = y - j, over = i + j & 1, h = over ? Math.sin(a * Math.PI) * (0.6 + 0.4 * Math.abs(Math.sin(b2 * 3 * Math.PI))) : Math.sin(b2 * Math.PI) * (0.6 + 0.4 * Math.abs(Math.sin(a * 3 * Math.PI)));
-      return [...H2.shade(c, 0.45 + 0.62 * h), h];
+      return [...H3.shade(c, 0.45 + 0.62 * h), h];
     },
     stripe: (u, v, c) => {
-      const s2 = u * 4 % 1 < 0.5, n2 = H2.noise(u, v, 120, 120, 3);
-      return [...H2.shade(s2 ? c : [0.95, 0.91, 0.83], 0.88 + 0.16 * n2), n2];
+      const s2 = u * 4 % 1 < 0.5, n2 = H3.noise(u, v, 120, 120, 3);
+      return [...H3.shade(s2 ? c : [0.95, 0.91, 0.83], 0.88 + 0.16 * n2), n2];
     }
   });
   var SIZE3 = { mosaic: 512, cotto: 512, wicker: 128, stripe: 128, patina: 256 };
@@ -10311,8 +10729,8 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       return [...q, n2];
     },
     rug: (u, v) => {
-      const n2 = noise2(u, v, 256, 256, 2), W4 = 4.4, H2 = 3.4, x = u * W4, y = v * H2, e = Math.min(Math.min(x, W4 - x), Math.min(y, H2 - y)), red = [0.5, 0.17, 0.14], navy = [0.13, 0.16, 0.27], sand = [0.83, 0.72, 0.52], och = [0.72, 0.5, 0.24];
-      const X = Math.abs(x - W4 / 2), Y = Math.abs(y - H2 / 2);
+      const n2 = noise2(u, v, 256, 256, 2), W4 = 4.4, H3 = 3.4, x = u * W4, y = v * H3, e = Math.min(Math.min(x, W4 - x), Math.min(y, H3 - y)), red = [0.5, 0.17, 0.14], navy = [0.13, 0.16, 0.27], sand = [0.83, 0.72, 0.52], och = [0.72, 0.5, 0.24];
+      const X = Math.abs(x - W4 / 2), Y = Math.abs(y - H3 / 2);
       let c;
       const ros = (a, b2, k) => {
         a = (a / k % 1 + 1) % 1 - 0.5;
@@ -10388,31 +10806,31 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       return [...shade2(blend(c, [0.5, 0.58, 0.25], 0.4 * b2), 0.35 + 0.9 * h), h];
     }
   };
-  var H = { noise: noise2, fbm, courses, marble, shade: shade2, blend, smooth: smooth2, clamp: clamp2, mix: mix3, hash: hash2 };
-  Object.assign(T12, dining_kitchen_default2(H), bedroom_bath_default2(H), garden_default3(H));
-  function landscape(ctx2, W4, H2, dusk) {
-    const r = seeded(dusk ? 91 : 17), sky = ctx2.createLinearGradient(0, 0, 0, H2 * 0.62);
+  var H2 = { noise: noise2, fbm, courses, marble, shade: shade2, blend, smooth: smooth2, clamp: clamp2, mix: mix3, hash: hash2 };
+  Object.assign(T12, dining_kitchen_default2(H2), bedroom_bath_default2(H2), garden_default3(H2));
+  function landscape(ctx2, W4, H3, dusk) {
+    const r = seeded(dusk ? 91 : 17), sky = ctx2.createLinearGradient(0, 0, 0, H3 * 0.62);
     (dusk ? ["#33415f", "#8c6a72", "#e2a35e"] : ["#7fa3bd", "#c4d0c8", "#efdcae"]).forEach((c, i) => sky.addColorStop(i / 2, c));
     ctx2.fillStyle = sky;
-    ctx2.fillRect(0, 0, W4, H2);
+    ctx2.fillRect(0, 0, W4, H3);
     ctx2.globalAlpha = 0.9;
     ctx2.fillStyle = dusk ? "#f6d28a" : "#fbf0cd";
     ctx2.beginPath();
-    ctx2.arc(W4 * (dusk ? 0.68 : 0.27), H2 * (dusk ? 0.5 : 0.24), H2 * 0.05, 0, 7);
+    ctx2.arc(W4 * (dusk ? 0.68 : 0.27), H3 * (dusk ? 0.5 : 0.24), H3 * 0.05, 0, 7);
     ctx2.fill();
     ctx2.globalAlpha = 1;
     const pal = dusk ? ["#75606f", "#5a5162", "#474a4c", "#343c33", "#232a20"] : ["#9fb0a6", "#8a9f7e", "#79894f", "#6d7434", "#4d5426"];
     pal.forEach((c, k) => {
-      const y0 = H2 * (0.5 + 0.1 * k), a = r() * 6, f = 1.2 + k * 0.5;
+      const y0 = H3 * (0.5 + 0.1 * k), a = r() * 6, f = 1.2 + k * 0.5;
       ctx2.fillStyle = c;
       ctx2.beginPath();
-      ctx2.moveTo(0, H2);
-      const Y = (x) => y0 + H2 * 0.055 * (Math.sin(x / W4 * f * 5 + a) + 0.5 * Math.sin(x / W4 * f * 11 + a * 2));
+      ctx2.moveTo(0, H3);
+      const Y = (x) => y0 + H3 * 0.055 * (Math.sin(x / W4 * f * 5 + a) + 0.5 * Math.sin(x / W4 * f * 11 + a * 2));
       for (let x = 0; x <= W4; x += 4) ctx2.lineTo(x, Y(x));
-      ctx2.lineTo(W4, H2);
+      ctx2.lineTo(W4, H3);
       ctx2.fill();
       if (k > 0) for (let i = 0; i < 3 + k * 2; i++) {
-        const x = r() * W4, h = H2 * (0.035 + 0.045 * k) * (0.7 + 0.6 * r()), w = h * 0.17;
+        const x = r() * W4, h = H3 * (0.035 + 0.045 * k) * (0.7 + 0.6 * r()), w = h * 0.17;
         ctx2.fillStyle = dusk ? "#1d2420" : ["#4c5c3c", "#3f5130", "#354526", "#2a381c", "#22301a"][k];
         ctx2.beginPath();
         ctx2.ellipse(x, Y(x) - h * 0.45, w, h * 0.55, 0, 0, 7);
@@ -10420,7 +10838,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       }
     });
     for (let i = 0; i < 2600; i++) {
-      const x = r() * W4, y = r() * H2, d = ctx2.getImageData ? 0 : 0;
+      const x = r() * W4, y = r() * H3, d = ctx2.getImageData ? 0 : 0;
       ctx2.globalAlpha = 0.05;
       ctx2.fillStyle = r() < 0.5 ? "#fff3d0" : "#2a2018";
       ctx2.fillRect(x, y, 3 + r() * 14, 1 + r() * 2.4);
@@ -10451,7 +10869,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       landscape(c.getContext("2d"), 768, 540, name === "paintingB");
       return { canvas: c };
     }
-    const art = { paintingC: ruins, paintingD: harbour, paintingTapA: (c) => millefleurs(c, false), paintingTapB: (c) => millefleurs(c, true), spines, folio: (c) => folio(c, 0), typeKeys, estateMap, portrait0: (c) => portrait(c, 0), portrait1: (c) => portrait(c, 1), portrait2: (c) => portrait(c, 2), portrait3: (c) => portrait(c, 3), portrait4: (c) => portrait(c, 4) }[name];
+    const art = { paintingC: ruins, paintingD: harbour, paintingTapA: (c) => millefleurs(c, false), paintingTapB: (c) => millefleurs(c, true), spines, folio: (c) => folio(c, 0), typeKeys, estateMap, portrait0: (c) => portrait(c, 0), portrait1: (c) => portrait(c, 1), portrait2: (c) => portrait(c, 2), portrait3: (c) => portrait(c, 3), portrait4: (c) => portrait(c, 4), chalk0: (c) => chalk(c, 0), chalk1: (c) => chalk(c, 1), chalk2: (c) => chalk(c, 2), chalk3: (c) => chalk(c, 3), chalk4: (c) => chalk(c, 4), void: voidSky }[name];
     if (art) return { canvas: art(document.createElement("canvas")) };
     if (name === "leaf") {
       const c = document.createElement("canvas");
@@ -10721,7 +11139,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         mesh.name = b2.key;
         mesh.matrixAutoUpdate = false;
         mesh.userData = { zone: b2.zone, layer: b2.layer };
-        const solid2 = !m.opacity && b2.mat !== "hills" && !m.glow;
+        const solid2 = !m.opacity && b2.mat !== "hills" && !m.glow && !m.void;
         mesh.castShadow = solid2 && b2.layer !== "ground" && b2.layer !== "loft";
         mesh.receiveShadow = !m.opacity;
         if (m.cut) mesh.customDepthMaterial = this.cutDepth(b2.mat);
@@ -10757,6 +11175,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       this.precip = new Precip(this.scene);
       this.buildWater();
       this.buildFire();
+      this.buildVoid();
       this.buildSections();
       this.palace = new THREE4.Group();
       this.scene.add(this.palace);
@@ -10808,6 +11227,10 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       this.mats = this.mats || /* @__PURE__ */ new Map();
       if (this.mats.has(key)) return this.mats.get(key);
       const m = MATERIALS[id], t = this.textures(id), o = { color: t.map && !m.cut ? 16777215 : m.color, roughness: m.rough, metalness: m.metal };
+      if (m.void) {
+        this.voidMat = this.voidMat || new THREE4.MeshBasicMaterial({ map: t.map || null, color: t.map ? 16777215 : m.color, fog: false, side: THREE4.DoubleSide, toneMapped: false });
+        return this.voidMat;
+      }
       if (t.map) o.map = t.map;
       if (t.bump) {
         o.bumpMap = t.bump;
@@ -11099,6 +11522,31 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       }
     }
     /** Дверь комнаты: закрыть или открыть обе створки. */
+    /** За краем подвала: редкие холодные точки в глубине пустоты — с параллаксом, чтобы стены ящика не читались. */
+    buildVoid() {
+      const r = seeded(4242), n2 = 2600, p = new Float32Array(n2 * 3), c = new Float32Array(n2 * 3);
+      const box = [[-11.4, 3.9], [-25.9, -0.56], [-9.1, 9.1]], face2 = () => {
+        const k = Math.floor(r() * 5), q = [box[0][0] + (box[0][1] - box[0][0]) * r(), box[1][0] + (box[1][1] - box[1][0]) * r(), box[2][0] + (box[2][1] - box[2][0]) * r()];
+        if (k === 0) q[0] = box[0][0] + 0.05;
+        else if (k === 1) q[1] = box[1][0] + 0.05;
+        else if (k === 2) q[0] = box[0][0] + 0.05 + 2 * r();
+        else q[2] = box[2][k === 3 ? 0 : 1] + (k === 3 ? 0.05 : -0.05);
+        return q;
+      };
+      for (let i = 0; i < n2; i++) {
+        p.set(i % 10 < 7 ? face2() : [-11.2 + 14.4 * r(), -25.5 + 24.6 * r(), -9 + 18 * r()], i * 3);
+        const b2 = 0.35 + 0.65 * r() ** 3;
+        c.set([b2 * (0.8 + 0.2 * r()), b2 * (0.85 + 0.15 * r()), b2], i * 3);
+      }
+      const g2 = new THREE4.BufferGeometry();
+      g2.setAttribute("position", new THREE4.BufferAttribute(p, 3));
+      g2.setAttribute("color", new THREE4.BufferAttribute(c, 3));
+      const pts = new THREE4.Points(g2, new THREE4.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, fog: false, toneMapped: false, depthWrite: false }));
+      pts.matrixAutoUpdate = false;
+      pts.userData = { zone: "cellar", layer: "void" };
+      this.scene.add(pts);
+      this.voidPts = pts;
+    }
     /** Дверцы и ящики шкафов: закрыть или открыть; snap — сразу, без хода. */
     setLid(id, shut, snap = false) {
       this.lids = this.lids || /* @__PURE__ */ new Set();
@@ -11189,15 +11637,15 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       this.taps = /* @__PURE__ */ new Map();
       for (const a of ACTIONS) {
         if (a.kind !== "tap") continue;
-        const pos = [], uv = [], idx = [], [x, y, z] = a.from, H2 = y - a.bottom;
+        const pos = [], uv = [], idx = [], [x, y, z] = a.from, H3 = y - a.bottom;
         for (let k = 0; k < a.n; k++) {
           const q = k * 2.39996, r = a.spread * Math.sqrt((k + 0.5) / a.n), X = x + (a.n > 1 ? Math.cos(q) * r : 0), Z2 = z + (a.n > 1 ? Math.sin(q) * r : 0), w = a.n > 1 ? 28e-4 : 85e-4, off = k * 0.37;
           for (const t of [0, Math.PI / 2]) {
             const b2 = pos.length / 3;
             for (let i = 0; i <= 8; i++) for (const s2 of [-1, 1]) {
               const f = i / 8, ww = w * (1 - 0.25 * f);
-              pos.push(X + Math.cos(t) * ww * s2, y - H2 * f, Z2 + Math.sin(t) * ww * s2);
-              uv.push(off + f * H2 * 0.9, (s2 + 1) / 2);
+              pos.push(X + Math.cos(t) * ww * s2, y - H3 * f, Z2 + Math.sin(t) * ww * s2);
+              uv.push(off + f * H3 * 0.9, (s2 + 1) / 2);
             }
             for (let i = 0; i < 8; i++) {
               const q2 = b2 + i * 2;
@@ -11220,42 +11668,42 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     drip(dt, here2) {
       const t = this.taps.get("tap-kitchen");
       if (!t) return false;
-      const D2 = this.dropState || (this.dropState = { wait: 1.2, y: null, mesh: null });
-      if (!D2.mesh) {
+      const D3 = this.dropState || (this.dropState = { wait: 1.2, y: null, mesh: null });
+      if (!D3.mesh) {
         const a = ACTIONS.find((x) => x.id === "tap-kitchen");
-        D2.from = a.from;
-        D2.bottom = a.bottom;
-        D2.mesh = new THREE4.Mesh(new THREE4.SphereGeometry(55e-4, 8, 6), new THREE4.MeshBasicMaterial({ color: 10135210, transparent: true, opacity: 0.85 }));
-        D2.mesh.scale.y = 1.35;
-        D2.mesh.visible = false;
-        this.scene.add(D2.mesh);
+        D3.from = a.from;
+        D3.bottom = a.bottom;
+        D3.mesh = new THREE4.Mesh(new THREE4.SphereGeometry(55e-4, 8, 6), new THREE4.MeshBasicMaterial({ color: 10135210, transparent: true, opacity: 0.85 }));
+        D3.mesh.scale.y = 1.35;
+        D3.mesh.visible = false;
+        this.scene.add(D3.mesh);
       }
       if (!here2 || t.on) {
-        D2.mesh.visible = false;
-        D2.y = null;
+        D3.mesh.visible = false;
+        D3.y = null;
         return false;
       }
-      if (D2.y === null) {
-        D2.wait -= dt;
-        if (D2.wait > 0.35) return false;
-        const k = Math.max(0, D2.wait / 0.35);
-        D2.mesh.visible = true;
-        D2.mesh.scale.setScalar(1 - 0.5 * k);
-        D2.mesh.scale.y *= 1.35;
-        D2.mesh.position.set(D2.from[0], D2.from[1] - 4e-3, D2.from[2]);
-        if (D2.wait <= 0) {
-          D2.y = D2.from[1];
-          D2.v = 0;
+      if (D3.y === null) {
+        D3.wait -= dt;
+        if (D3.wait > 0.35) return false;
+        const k = Math.max(0, D3.wait / 0.35);
+        D3.mesh.visible = true;
+        D3.mesh.scale.setScalar(1 - 0.5 * k);
+        D3.mesh.scale.y *= 1.35;
+        D3.mesh.position.set(D3.from[0], D3.from[1] - 4e-3, D3.from[2]);
+        if (D3.wait <= 0) {
+          D3.y = D3.from[1];
+          D3.v = 0;
         }
         return true;
       }
-      D2.v += 9.8 * dt;
-      D2.y -= D2.v * dt;
-      D2.mesh.position.y = D2.y;
-      if (D2.y <= D2.bottom + 0.01) {
-        D2.y = null;
-        D2.mesh.visible = false;
-        D2.wait = 2.1 + Math.random() * 1.1;
+      D3.v += 9.8 * dt;
+      D3.y -= D3.v * dt;
+      D3.mesh.position.y = D3.y;
+      if (D3.y <= D3.bottom + 0.01) {
+        D3.y = null;
+        D3.mesh.visible = false;
+        D3.wait = 2.1 + Math.random() * 1.1;
         if (this.onDrip) this.onDrip();
       }
       return true;
@@ -12206,7 +12654,38 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
 
 Ты свободен уйти: ворота не заперты. Но если останешься хоть на вечер — зажги в кабинете свет. Я увижу.
 
-Т. А.` }
+Т. А.` },
+    // ── Подвал: подсказка на обороте карты и бумаги на стуле у края
+    { id: "hartley-cellar", item: "estate-map", hand: "hartley", title: "На обороте карты", act: 2, after: ["hartley-map"], text: `На обороте, карандашом, мелко:
+
+Приямок у восточной стены, под кухонными окнами. Девятнадцать ступеней вниз. Я спускался двадцать три раза и двадцать три раза оказывался на верхней ступени, ни разу не повернув назад. Ни головокружения, ни провала: просто снова наверху, будто лестница передумала.
+
+В ночь на 13 июля 1959 года я дошёл до двери. Перед тем я сверил часы в столовой по звёздам — в ту ночь они не врали ни на минуту. Так бывает трижды в год, я проверял пять лет подряд: 7 апреля, 13 июля, 18 октября. В остальные ночи не трать сил.
+
+Ирена знала. Она говорила «погреб» и больше ничего не говорила.
+
+С. Х.` },
+    { id: "cellar-floor", item: "cellar-note", hand: "javier", title: "Листы на стуле у края", act: 3, text: `Подвал. Х. С., октябрь 1999.
+
+Это не раскопки. Пол здесь не находят — его докладывают.
+
+Ирена спустилась в 1938 году и нашла полки с вареньем, ящики яблок и темноту сразу за ними. Темноту она называла стеной, чтобы не бояться, и провела мелом черту. Хартли через двадцать лет дошёл до второй арки. Нина — до третьей. Мои — ещё полтора метра.
+
+Я долго не понимал, откуда берётся пол. Потом спросил себя, что я помню о погребах. Отцовский погреб в Террасе: кирпич, пахнет землёй и яблоками, бочка с капустой, холод от пола через подошвы. Я сидел здесь и вспоминал его, пока не закоченел. Утром черту пришлось проводить на шаг дальше.
+
+Аурели в подвал не спускался — это делала кухарка. Он помнил только дверь, запах яблок и холод ступеней. Дом стоит ровно на этом. Остальное доложили мы.
+
+Верёвку я опускал за край на сорок метров, с гирькой. Вытянул чистый срез — без узла и без гирьки. Больше не опускаю.
+
+Х. С.
+
+Ниже, синими чернилами:
+
+Мой край — 2019. Я вспоминала бабушкин подпол в Цзилине: банки с бобами, лестница без перил, лампочка на шнуре. Полки здесь стали глубже на ладонь, а фонарь на полу — мой.
+
+Сядь на стул. Подумай о любом месте, где тебя ждали. Потом посмотри под ноги: черты ещё нет, а пол уже есть. Проведи её сам.
+
+Л.` }
   ];
   var WEEKDAYS = ["в воскресенье", "в понедельник", "во вторник", "в среду", "в четверг", "в пятницу", "в субботу"];
   var MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
@@ -12362,7 +12841,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       $2("b-found").textContent = `Найдено ${list.length}`;
       $2("b-found").dataset.n = `✉ ${list.length}`;
       if ($2("help-found")) $2("help-found").textContent = `Записная книжка: найдено ${list.length}`;
-      const stale = visits.length - +(store2.get("lastNew") || 1) >= 2, hint = stale && DOCS.find((d) => !found.has(d.id) && open(d));
+      const stale = visits.length - +(store2.get("lastNew") || 1) >= 2, hint = stale && DOCS.find((d) => !found.has(d.id) && open(d) && d.item !== "cellar-note");
       box.replaceChildren(
         el3("p", { className: "fine", textContent: `${list.length} из ${DOCS.length}. Бумаги хранителей лежат по всему дому; часть появляется не сразу — ночью, на другой день или после того, как прочитано прежнее.` }),
         el3("ol", { className: "docs" }, ...list.map((d) => el3("li", {}, el3("button", { onclick: () => {
@@ -12890,12 +13369,12 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     field: ["#1b1406", "#7a5a18", "#f2c84a"],
     corridor: ["#0c0b0a", "#36302a", "#cfc4b0"]
   };
-  function paint2(x, W4, H2, scene, t, seed) {
-    const [a, b2, c] = PAL[scene] || PAL.fog, r = seeded2(seed), g2 = x.createLinearGradient(0, 0, 0, H2);
+  function paint2(x, W4, H3, scene, t, seed) {
+    const [a, b2, c] = PAL[scene] || PAL.fog, r = seeded2(seed), g2 = x.createLinearGradient(0, 0, 0, H3);
     g2.addColorStop(0, a);
     g2.addColorStop(1, b2);
     x.fillStyle = g2;
-    x.fillRect(0, 0, W4, H2);
+    x.fillRect(0, 0, W4, H3);
     const glow = (px, py, rad, col, al) => {
       const q = x.createRadialGradient(px, py, 0, px, py, rad);
       q.addColorStop(0, col);
@@ -12911,40 +13390,40 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     x.lineWidth = 2;
     if (scene === "stairs") {
       for (let i = 0; i < 14; i++) {
-        const y = H2 * 0.9 - i * H2 * 0.055, w = W4 * (0.7 - i * 0.04);
+        const y = H3 * 0.9 - i * H3 * 0.055, w = W4 * (0.7 - i * 0.04);
         x.globalAlpha = 0.12 + i * 0.02;
         x.fillRect(W4 / 2 - w / 2 + drift, y, w, 6);
       }
-      glow(W4 / 2 + drift, H2 * 0.28, H2 * 0.2, c, 0.55);
+      glow(W4 / 2 + drift, H3 * 0.28, H3 * 0.2, c, 0.55);
     }
     if (scene === "piano") {
       x.globalAlpha = 0.25;
-      for (let i = 0; i < 36; i++) x.fillRect(W4 * 0.1 + i * W4 * 0.022, H2 * 0.62, W4 * 0.018, H2 * 0.2);
+      for (let i = 0; i < 36; i++) x.fillRect(W4 * 0.1 + i * W4 * 0.022, H3 * 0.62, W4 * 0.018, H3 * 0.2);
       x.globalAlpha = 0.6;
       x.fillStyle = a;
-      for (let i = 0; i < 36; i++) if ([1, 3, 6, 8, 10].includes(i % 12)) x.fillRect(W4 * 0.1 + i * W4 * 0.022 + W4 * 0.011, H2 * 0.62, W4 * 0.012, H2 * 0.12);
+      for (let i = 0; i < 36; i++) if ([1, 3, 6, 8, 10].includes(i % 12)) x.fillRect(W4 * 0.1 + i * W4 * 0.022 + W4 * 0.011, H3 * 0.62, W4 * 0.012, H3 * 0.12);
       x.fillStyle = c;
       for (let i = 0; i < 12; i++) {
         const k = (t * 0.5 + i * 0.7) % 6;
-        glow(W4 * (0.2 + 0.05 * i), H2 * 0.55 - k * 30, 30, c, Math.max(0, 0.4 - k * 0.07));
+        glow(W4 * (0.2 + 0.05 * i), H3 * 0.55 - k * 30, 30, c, Math.max(0, 0.4 - k * 0.07));
       }
     }
     if (scene === "sky" || scene === "snow") {
       for (let i = 0; i < 260; i++) {
-        const px = r() * W4, py = r() * H2, s2 = r() * 2 + 0.4;
+        const px = r() * W4, py = r() * H3, s2 = r() * 2 + 0.4;
         x.globalAlpha = 0.25 + 0.6 * r() * (0.6 + 0.4 * Math.sin(t * 2 + i));
         if (scene === "snow") {
           x.beginPath();
-          x.arc(px + Math.sin(t * 0.4 + i) * 10, (py + t * 18 * (0.5 + s2)) % H2, s2 * 1.6, 0, 7);
+          x.arc(px + Math.sin(t * 0.4 + i) * 10, (py + t * 18 * (0.5 + s2)) % H3, s2 * 1.6, 0, 7);
           x.fill();
         } else x.fillRect(px, py, s2, s2);
       }
       x.globalAlpha = 1;
-      if (scene === "sky") glow(W4 * 0.7, H2 * 0.22, 40, "#ffe9b0", 0.8);
+      if (scene === "sky") glow(W4 * 0.7, H3 * 0.22, 40, "#ffe9b0", 0.8);
     }
     if (scene === "keys") {
       for (let row = 0; row < 3; row++) for (let i = 0; i < 10 - row; i++) {
-        const px = W4 * 0.2 + i * W4 * 0.062 + row * W4 * 0.03, py = H2 * 0.45 + row * H2 * 0.1;
+        const px = W4 * 0.2 + i * W4 * 0.062 + row * W4 * 0.03, py = H3 * 0.45 + row * H3 * 0.1;
         x.globalAlpha = 0.3;
         x.beginPath();
         x.arc(px, py, W4 * 0.024, 0, 7);
@@ -12955,16 +13434,16 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     if (scene === "road") {
       x.globalAlpha = 0.35;
       x.beginPath();
-      x.moveTo(W4 * 0.1, H2);
-      x.lineTo(W4 * 0.48, H2 * 0.55);
-      x.lineTo(W4 * 0.52, H2 * 0.55);
-      x.lineTo(W4 * 0.9, H2);
+      x.moveTo(W4 * 0.1, H3);
+      x.lineTo(W4 * 0.48, H3 * 0.55);
+      x.lineTo(W4 * 0.52, H3 * 0.55);
+      x.lineTo(W4 * 0.9, H3);
       x.fill();
       x.globalAlpha = 0.25;
       x.beginPath();
-      x.moveTo(0, H2 * 0.55);
-      for (let i = 0; i <= 10; i++) x.lineTo(i * W4 / 10, H2 * (0.5 - 0.08 * Math.abs(Math.sin(i * 1.7 + 0.3))));
-      x.lineTo(W4, H2 * 0.55);
+      x.moveTo(0, H3 * 0.55);
+      for (let i = 0; i <= 10; i++) x.lineTo(i * W4 / 10, H3 * (0.5 - 0.08 * Math.abs(Math.sin(i * 1.7 + 0.3))));
+      x.lineTo(W4, H3 * 0.55);
       x.fill();
     }
     if (scene === "chess") {
@@ -12972,66 +13451,66 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       for (let i = -8; i < 8; i++) for (let j = 0; j < 6; j++) if ((i + j) % 2 === 0) {
         const p = 1 + j * 0.25;
         x.globalAlpha = 0.08 + j * 0.03;
-        x.fillRect(W4 / 2 + i * s2 * p + drift, H2 * 0.5 + j * j * 9 + j * 20, s2 * p, 10 + j * 7);
+        x.fillRect(W4 / 2 + i * s2 * p + drift, H3 * 0.5 + j * j * 9 + j * 20, s2 * p, 10 + j * 7);
       }
-      glow(W4 / 2, H2 * 0.45, 60, c, 0.5);
+      glow(W4 / 2, H3 * 0.45, 60, c, 0.5);
     }
     if (scene === "window") {
       x.globalAlpha = 0.4;
-      x.strokeRect(W4 * 0.38, H2 * 0.25, W4 * 0.24, H2 * 0.45);
+      x.strokeRect(W4 * 0.38, H3 * 0.25, W4 * 0.24, H3 * 0.45);
       x.beginPath();
-      x.moveTo(W4 / 2, H2 * 0.25);
-      x.lineTo(W4 / 2, H2 * 0.7);
-      x.moveTo(W4 * 0.38, H2 * 0.47);
-      x.lineTo(W4 * 0.62, H2 * 0.47);
+      x.moveTo(W4 / 2, H3 * 0.25);
+      x.lineTo(W4 / 2, H3 * 0.7);
+      x.moveTo(W4 * 0.38, H3 * 0.47);
+      x.lineTo(W4 * 0.62, H3 * 0.47);
       x.stroke();
       x.globalAlpha = 0.25;
-      x.strokeRect(W4 * 0.44, H2 * 0.36, W4 * 0.12, H2 * 0.22);
-      glow(W4 / 2, H2 * 0.47, 90, c, 0.25);
+      x.strokeRect(W4 * 0.44, H3 * 0.36, W4 * 0.12, H3 * 0.22);
+      glow(W4 / 2, H3 * 0.47, 90, c, 0.25);
     }
     if (scene === "sea") {
       for (let i = 0; i < 22; i++) {
-        const y = H2 * 0.55 + i * i * 0.9;
+        const y = H3 * 0.55 + i * i * 0.9;
         x.globalAlpha = 0.06 + i * 0.01;
         x.beginPath();
         for (let k = 0; k <= 40; k++) x.lineTo(k * W4 / 40, y + Math.sin(k * 0.6 + t * 0.7 + i) * (2 + i * 0.4));
         x.stroke();
       }
-      glow(W4 * 0.5, H2 * 0.5, H2 * 0.3, c, 0.35);
+      glow(W4 * 0.5, H3 * 0.5, H3 * 0.3, c, 0.35);
     }
     if (scene === "field") {
       for (let i = 0; i < 180; i++) {
-        const px = r() * W4, py = H2 * 0.6 + r() * H2 * 0.4, s2 = 3 + (py - H2 * 0.6) * 0.06;
+        const px = r() * W4, py = H3 * 0.6 + r() * H3 * 0.4, s2 = 3 + (py - H3 * 0.6) * 0.06;
         x.globalAlpha = 0.35;
         x.beginPath();
         x.arc(px + Math.sin(t + i) * 3, py, s2, 0, 7);
         x.fill();
       }
       x.globalAlpha = 0.3;
-      x.fillRect(0, H2 * 0.5 + drift * 0.3, W4, 8);
+      x.fillRect(0, H3 * 0.5 + drift * 0.3, W4, 8);
     }
     if (scene === "corridor") {
       x.globalAlpha = 0.25;
       for (let i = 1; i < 9; i++) {
-        const k = i / 9, w = W4 * (1 - k * 0.85), h = H2 * (1 - k * 0.8);
-        x.strokeRect(W4 / 2 - w / 2, H2 / 2 - h / 2, w, h);
+        const k = i / 9, w = W4 * (1 - k * 0.85), h = H3 * (1 - k * 0.8);
+        x.strokeRect(W4 / 2 - w / 2, H3 / 2 - h / 2, w, h);
       }
-      glow(W4 / 2, H2 / 2, 50, c, 0.6);
+      glow(W4 / 2, H3 / 2, 50, c, 0.6);
     }
     if (scene === "fog") {
       for (let i = 0; i < 14; i++) {
         x.globalAlpha = 0.08;
         x.beginPath();
-        x.ellipse(W4 * (0.5 + 0.4 * Math.sin(i * 2.1 + t * 0.05)), H2 * (0.4 + 0.3 * Math.sin(i * 1.3)), W4 * 0.4, H2 * 0.12, 0, 0, 7);
+        x.ellipse(W4 * (0.5 + 0.4 * Math.sin(i * 2.1 + t * 0.05)), H3 * (0.4 + 0.3 * Math.sin(i * 1.3)), W4 * 0.4, H3 * 0.12, 0, 0, 7);
         x.fill();
       }
     }
     x.globalAlpha = 1;
-    const v = x.createRadialGradient(W4 / 2, H2 / 2, H2 * 0.2, W4 / 2, H2 / 2, W4 * 0.75);
+    const v = x.createRadialGradient(W4 / 2, H3 / 2, H3 * 0.2, W4 / 2, H3 / 2, W4 * 0.75);
     v.addColorStop(0, "rgba(0,0,0,0)");
     v.addColorStop(1, "rgba(0,0,0,0.85)");
     x.fillStyle = v;
-    x.fillRect(0, 0, W4, H2);
+    x.fillRect(0, 0, W4, H3);
   }
   function mountDreams({ S: S6, $: $2, el: el3, store: store2, engine: engine2, games: games2, rig: rig2, now: now2, setHour: setHour2, time: time2, story: story2, toast: toast2 }) {
     const seen = new Set((() => {
@@ -13112,7 +13591,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   // src/ui/main.js
   var ACTIONS2 = [...ACTIONS, ...STORY_ACTS];
   var $ = (id) => document.getElementById(id);
-  var D = window.VILLA || {};
+  var D2 = window.VILLA || {};
   var params = new URLSearchParams(location.search);
   var store = { get(k) {
     try {
@@ -13271,10 +13750,10 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     };
     if (S5.mode === "orbit") for (const [k, o] of Object.entries(ORBITS)) add(o.title, () => orbit(k), k === (S5.orbit || "front"));
     else if (S5.mode === "plan") {
-      FLOORS.forEach((f2) => add(f2.title, () => plan(f2.index), f2.index === S5.floor));
+      FLOORS.filter((f2) => !f2.hidden).forEach((f2) => add(f2.title, () => plan(f2.index), f2.index === S5.floor));
       for (const [k, s2] of Object.entries(SECTIONS)) add(s2.title, () => plan(k), k === S5.floor);
     } else if (z) {
-      for (const n2 of neighbours(z.id).filter((q, i, a) => a.findIndex((r) => r.zone === q.zone) === i)) add(zoneById[n2.zone].title, () => goTo(roomByZone[n2.zone].views[0].id));
+      for (const n2 of neighbours(z.id).filter((q, i, a) => !zoneById[q.zone].hidden && a.findIndex((r) => r.zone === q.zone) === i)) add(zoneById[n2.zone].title, () => goTo(roomByZone[n2.zone].views[0].id));
       add("Наружу, к фасаду", () => orbit());
     }
     const on2 = nx.querySelector('[aria-current="true"]');
@@ -13310,7 +13789,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     }
     if (S5.mode !== "visit" || S5.target || !S5.zone) return;
     const z = S5.zone;
-    for (const n2 of neighbours(z)) {
+    for (const n2 of neighbours(z).filter((q) => !zoneById[q.zone].hidden || zoneById[z].hidden)) {
       const fy = n2.link.kind === "stair" ? zoneById[z].floor === 1 ? 4.6 : 1.7 : n2.link.kind === "steps" || n2.link.kind === "path" ? floorOf(z) + 1 : FLOORS[zoneById[z].floor ?? zoneById[n2.zone].floor ?? 0].y + 1.55;
       const at = n2.link.kind === "spiral" ? [SPIRAL.x - (z === "attic" ? 0.9 : 0.2), z === "attic" ? 2 * DIM.storey + 1.2 : DIM.storey + 1.5, SPIRAL.z + 0.9] : n2.link.kind === "stair" ? [0, fy, zoneById[z].floor === 1 ? -3.4 : 3.3] : [n2.link.at[0], fy, n2.link.at[1]];
       const b2 = el2("button", { textContent: zoneById[n2.zone].title, onclick: () => goTo(roomByZone[n2.zone].views[0].id) });
@@ -13448,6 +13927,22 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       }
     }
     was = rig.pos.slice();
+  }
+  var cellarOpen = () => !!engine && clockTrue(engine.day) && engine.air.sun === 0;
+  function stairLoop() {
+    const c = CELLAR, [x, y, z] = rig.pos, foot3 = y - DIM.eye;
+    if (S5.looping || x < c.x0 - 0.1 || x > c.x1 + 0.1 || z > c.zTop || z < c.landing || foot3 > c.loop || cellarOpen()) return;
+    const n2 = (+store.get("stairs") || 0) + 1;
+    store.set("stairs", n2);
+    S5.looping = true;
+    const at = [x, c.yTop + DIM.eye, c.zTop + 0.35], d = [-Math.sin(rig.yaw) * Math.cos(rig.pitch), Math.sin(rig.pitch), -Math.cos(rig.yaw) * Math.cos(rig.pitch)], look = at.map((v, k) => v + d[k]);
+    const say = n2 === 1 ? "Лестница вывела наверх." : n2 === 3 ? "Ступени те же. Верх тот же." : n2 === 7 ? "Сколько ни спускайся — наверху." : null;
+    rig.jump(at, look, now(), () => {
+      S5.looping = false;
+      rig.foot = c.yTop;
+      loose();
+      if (say) toast(say);
+    });
   }
   function kettle2() {
     if (!S5.kettleAt || !engine.burner.visible) return;
@@ -13963,7 +14458,10 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     if (time) time.tick(t, dt);
     if (story) story.tick(t);
     rig.update(t);
-    if (S5.mode === "visit" && !S5.play) roam(dt);
+    if (S5.mode === "visit" && !S5.play) {
+      roam(dt);
+      stairLoop();
+    }
     if (t > hearAt) {
       hearAt = t + 160;
       listen();
@@ -14021,27 +14519,27 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     $("splash").style.display = "none";
     $("fallback").hidden = false;
     $("fall-text").textContent = reason + " Ниже — планы этажей и снимки комнат.";
-    $("fall-plans").innerHTML = FLOORS.map((f) => `<div><h2>${f.title}</h2>${planSvg(f.index, { interactive: false })}</div>`).join("");
-    $("fall-list").replaceChildren(...ROOMS.filter((r) => zoneById[r.zone].stage !== "later").map((r) => {
-      const src = (D.stills || {})[r.views[0].id], a = el2("article");
+    $("fall-plans").innerHTML = FLOORS.filter((f) => !f.hidden).map((f) => `<div><h2>${f.title}</h2>${planSvg(f.index, { interactive: false })}</div>`).join("");
+    $("fall-list").replaceChildren(...ROOMS.filter((r) => zoneById[r.zone].stage !== "later" && !zoneById[r.zone].hidden).map((r) => {
+      const src = (D2.stills || {})[r.views[0].id], a = el2("article");
       if (src) a.append(el2("img", { src, alt: zoneById[r.zone].title, loading: "lazy", width: 640, height: 360 }));
       a.append(el2("h2", { textContent: zoneById[r.zone].title }), el2("p", { textContent: r.text }));
       return a;
     }));
   }
-  var lightKeys = () => Object.keys(D.light && (D.light.data || D.light.url) || {});
+  var lightKeys = () => Object.keys(D2.light && (D2.light.data || D2.light.url) || {});
   async function lightChunk(k) {
-    const L = D.light, src = L.data ? Uint8Array.from(atob(L.data[k]), (c) => c.charCodeAt(0)) : new Uint8Array(await (await fetch(L.url[k])).arrayBuffer());
+    const L = D2.light, src = L.data ? Uint8Array.from(atob(L.data[k]), (c) => c.charCodeAt(0)) : new Uint8Array(await (await fetch(L.url[k])).arrayBuffer());
     const s2 = new Response(new Blob([src]).stream().pipeThrough(new DecompressionStream("gzip")));
     return new Uint8Array(await s2.arrayBuffer());
   }
   async function readLight(first) {
-    if (!D.light) return null;
+    if (!D2.light) return null;
     const chunks = {};
     await Promise.all(lightKeys().filter((k) => first.has(k)).map(async (k) => {
       chunks[k] = await lightChunk(k);
     }));
-    return { meta: D.light.meta, chunks };
+    return { meta: D2.light.meta, chunks };
   }
   async function start2() {
     const bar = (p, text) => {
@@ -14076,7 +14574,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         console.warn("Запечённый свет не прочитан", e);
       }
       await engine.load(light, bar, pause);
-      engine.pvs = D.pvs;
+      engine.pvs = D2.pvs;
       setTimeout(async () => {
         for (const k of lightKeys().filter((q) => !first.has(q))) {
           try {
@@ -14087,13 +14585,13 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
           }
         }
       }, 1500);
-      if (D.frost) {
+      if (D2.frost) {
         const img = new Image();
         img.onload = () => {
           engine.setFrost(img);
           rig.dirty = true;
         };
-        img.src = D.frost;
+        img.src = D2.frost;
       }
       resize();
       addEventListener("resize", resize);
@@ -14128,6 +14626,8 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       }
       engine.setLid("fridge", true, true);
       engine.setLid("fridge-drawer", true, true);
+      engine.setLid("cellar-door", true, true);
+      walker.lids = (id) => engine.lidOpen(id);
       engine.onDrip = () => drip(S5.zone === "kitchen" ? 1 : 0.4);
       engine.onThunder = (d) => thunder(d, S5.mode === "visit" && S5.zone && indoor(S5.zone) ? 0.6 : 1);
       setVolume(+(store.get("volume") ?? 1));

@@ -4,6 +4,6 @@ export {
   MeshStandardMaterial, MeshBasicMaterial, MeshDepthMaterial, ShaderMaterial, DirectionalLight, PointLight,
   PMREMGenerator, WebGLCubeRenderTarget, CubeCamera, DataTexture, CanvasTexture, Sprite, SpriteMaterial, SphereGeometry, PlaneGeometry,
   Color, Vector2, Vector3, Vector4, Matrix4, FrontSide, BackSide, DoubleSide, PCFSoftShadowMap, RepeatWrapping, ClampToEdgeWrapping,
-  ShaderChunk, Points, LineSegments, InstancedMesh, Object3D, NearestFilter, LuminanceFormat, RedFormat, MirroredRepeatWrapping,
+  ShaderChunk, Points, PointsMaterial, LineSegments, InstancedMesh, Object3D, NearestFilter, LuminanceFormat, RedFormat, MirroredRepeatWrapping,
   LinearFilter, LinearMipmapLinearFilter, HalfFloatType, UnsignedByteType, RGBAFormat, RGBADepthPacking, sRGBEncoding, LinearEncoding, NoToneMapping, AdditiveBlending, REVISION,
 } from 'three';

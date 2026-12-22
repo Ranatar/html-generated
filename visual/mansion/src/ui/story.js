@@ -58,7 +58,7 @@ export function mountStory({ S, rig, $, el, store, games, sheet, engine, toast }
   /** Записная книжка: найденное по порядку, сны, подсказка через два дня без находок. */
   function renderList() {
     const box = $('found').querySelector('.body'), list = DOCS.filter(d => found.has(d.id)); $('b-found').textContent = `Найдено ${list.length}`; $('b-found').dataset.n = `✉ ${list.length}`; if ($('help-found')) $('help-found').textContent = `Записная книжка: найдено ${list.length}`;
-    const stale = visits.length - +(store.get('lastNew') || 1) >= 2, hint = stale && DOCS.find(d => !found.has(d.id) && open(d));
+    const stale = visits.length - +(store.get('lastNew') || 1) >= 2, hint = stale && DOCS.find(d => !found.has(d.id) && open(d) && d.item !== 'cellar-note');   // подвал не подсказывается: о нём говорит карта
     box.replaceChildren(el('p', { className: 'fine', textContent: `${list.length} из ${DOCS.length}. Бумаги хранителей лежат по всему дому; часть появляется не сразу — ночью, на другой день или после того, как прочитано прежнее.` }),
       el('ol', { className: 'docs' }, ...list.map(d => el('li', {}, el('button', { onclick: () => { sheet(null); show(d, list); }, textContent: d.title }), el('small', { textContent: HANDS[d.hand].name })))),
       ...(dreamt.length ? [el('h3', { textContent: 'Сны' }), el('ol', { className: 'docs' }, ...dreamt.map(q => el('li', {}, el('p', { className: 'fine', textContent: q.lines.join(' ') }))))] : []),

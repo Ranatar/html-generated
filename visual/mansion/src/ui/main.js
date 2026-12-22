@@ -1,11 +1,11 @@
 // Точка входа: состояния загрузки, ввод, маршрут, список комнат. Состояние — здесь, камера — core/rig.js, картинка — render/engine.js.
-import { ZONES, zoneById, zonePath, neighbours, zoneAt, DIM, FLOORS, SECTIONS, SPIRAL, indoor } from '../core/house.js';
+import { ZONES, zoneById, zonePath, neighbours, zoneAt, DIM, FLOORS, SECTIONS, SPIRAL, indoor, CELLAR } from '../core/house.js';
 import { Rig, ORBITS } from '../core/rig.js';
 import { sampleTrack, stroll, spiralStep, groundHit, rayBox } from '../core/walk.js';
 import { leafSolids } from '../core/solids.js';
 import { mountPlay } from './play.js';
 import { makeWalker, eyeOf } from '../core/validate.js';
-import { HOURS, clockText, datePair, dayOfYear } from '../core/light.js';
+import { HOURS, clockText, datePair, dayOfYear, clockTrue } from '../core/light.js';
 import { ROOMS, roomByZone, VIEWS, viewById, ROUTE, LOCI, GROUPS } from '../rooms/index.js';
 import { floorOf } from '../build/index.js';
 import { Engine } from '../render/engine.js';
@@ -68,8 +68,8 @@ function refresh() {
   $('where').textContent = S.play === 'scope' ? 'Телескоп' : S.mode === 'orbit' ? ORBITS[S.orbit || 'front'].title : S.mode === 'plan' ? (SECTIONS[S.floor] || FLOORS[S.floor]).title : v ? (z.title === v.title || innerWidth <= 860 ? v.title : `${z.title}: ${v.title.toLowerCase()}`) : z ? z.title : '';
   const nx = $('next'); nx.replaceChildren(); const add = (t, f, cur) => { const b = el('button', { textContent: t, onclick: f }); if (cur) b.setAttribute('aria-current', 'true'); nx.append(b); };
   if (S.mode === 'orbit') for (const [k, o] of Object.entries(ORBITS)) add(o.title, () => orbit(k), k === (S.orbit || 'front'));
-  else if (S.mode === 'plan') { FLOORS.forEach(f => add(f.title, () => plan(f.index), f.index === S.floor)); for (const [k, s] of Object.entries(SECTIONS)) add(s.title, () => plan(k), k === S.floor); }
-  else if (z) { for (const n of neighbours(z.id).filter((q, i, a) => a.findIndex(r => r.zone === q.zone) === i)) add(zoneById[n.zone].title, () => goTo(roomByZone[n.zone].views[0].id)); add('Наружу, к фасаду', () => orbit()); }
+  else if (S.mode === 'plan') { FLOORS.filter(f => !f.hidden).forEach(f => add(f.title, () => plan(f.index), f.index === S.floor)); for (const [k, s] of Object.entries(SECTIONS)) add(s.title, () => plan(k), k === S.floor); }
+  else if (z) { for (const n of neighbours(z.id).filter((q, i, a) => !zoneById[q.zone].hidden && a.findIndex(r => r.zone === q.zone) === i)) add(zoneById[n.zone].title, () => goTo(roomByZone[n.zone].views[0].id)); add('Наружу, к фасаду', () => orbit()); }
   const on = nx.querySelector('[aria-current="true"]'); if (on) nx.scrollLeft = on.offsetLeft - nx.offsetLeft - 20; edge();
   document.querySelectorAll('.p-zone').forEach(r => r.classList.toggle('here', !!z && S.mode === 'visit' && r.dataset.zone === z.id));
   const f = z && z.floor !== null ? z.floor : S.mode === 'plan' && !SECTIONS[S.floor] ? S.floor : 0; minis.forEach((m, i) => { m.style.display = i === f ? '' : 'none'; }); $('mini').style.visibility = S.mode === 'plan' ? 'hidden' : '';
@@ -84,7 +84,7 @@ let marks = [];
 function buildMarks() {
   const box = $('marks'); box.replaceChildren(); marks = []; if (S.mode === 'plan' && !SECTIONS[S.floor]) for (const q of ZONES.filter(q => q.floor === S.floor)) { const [x0, z0, x1, z1] = q.rect, b = el('button', { className: 'room', textContent: q.title, onclick: () => goTo(roomByZone[q.id].views[0].id) }); box.append(b); marks.push({ b, at: [(x0 + x1) / 2, FLOORS[S.floor].y + 1.3, q.id === 'landing' ? -6.4 : q.id === 'foyer' ? 7.4 : (z0 + z1) / 2 + (z1 > 5 ? 2.2 : -2.2) * (q.id === 'gallery' ? 0 : 1)], plan: true }); }
   if (S.mode !== 'visit' || S.target || !S.zone) return; const z = S.zone;
-  for (const n of neighbours(z)) { const fy = n.link.kind === 'stair' ? (zoneById[z].floor === 1 ? 4.6 : 1.7) : n.link.kind === 'steps' || n.link.kind === 'path' ? floorOf(z) + 1.0 : FLOORS[zoneById[z].floor ?? zoneById[n.zone].floor ?? 0].y + 1.55; const at = n.link.kind === 'spiral' ? [SPIRAL.x - (z === 'attic' ? 0.9 : 0.2), z === 'attic' ? 2 * DIM.storey + 1.2 : DIM.storey + 1.5, SPIRAL.z + 0.9] : n.link.kind === 'stair' ? [0, fy, zoneById[z].floor === 1 ? -3.4 : 3.3] : [n.link.at[0], fy, n.link.at[1]]; const b = el('button', { textContent: zoneById[n.zone].title, onclick: () => goTo(roomByZone[n.zone].views[0].id) }); box.append(b); marks.push({ b, at }); }
+  for (const n of neighbours(z).filter(q => !zoneById[q.zone].hidden || zoneById[z].hidden)) { const fy = n.link.kind === 'stair' ? (zoneById[z].floor === 1 ? 4.6 : 1.7) : n.link.kind === 'steps' || n.link.kind === 'path' ? floorOf(z) + 1.0 : FLOORS[zoneById[z].floor ?? zoneById[n.zone].floor ?? 0].y + 1.55; const at = n.link.kind === 'spiral' ? [SPIRAL.x - (z === 'attic' ? 0.9 : 0.2), z === 'attic' ? 2 * DIM.storey + 1.2 : DIM.storey + 1.5, SPIRAL.z + 0.9] : n.link.kind === 'stair' ? [0, fy, zoneById[z].floor === 1 ? -3.4 : 3.3] : [n.link.at[0], fy, n.link.at[1]]; const b = el('button', { textContent: zoneById[n.zone].title, onclick: () => goTo(roomByZone[n.zone].views[0].id) }); box.append(b); marks.push({ b, at }); }
   for (const v of VIEWS.filter(q => q.zone === z)) if (v.id !== S.view) { const p = foot(v), b = el('button', { className: 'dot', onclick: () => goTo(v.id) }, el('span', { textContent: v.title })); b.setAttribute('aria-label', v.title); box.append(b); marks.push({ b, at: [p[0], p[1] + 0.05, p[2]] }); }
 }
 /** Видна ли точка: луч глазом не упирается в стены (по телам столкновений). */
@@ -119,6 +119,16 @@ function roam(dt) {
   if (was) { const mx = rig.pos[0] - was[0], mz = rig.pos[2] - was[2]; if (Math.hypot(mx, mz) > 1e-3 && !(rig.busy && rig.move.kind === 'cut')) for (const id of [...engine.shut, ...(S.front ? [] : ['door-main'])]) { const d = byId[id], ex = d.at[0] - rig.pos[0], ez = d.at[2] - rig.pos[2]; if (Math.abs(d.at[1] - rig.pos[1]) < 1.2 && Math.hypot(ex, ez) < 1.8 && ex * mx + ez * mz > 0) act(d, false); } } was = rig.pos.slice();
 }
 /** Звуки вокруг: вода, граммофон и улица за открытым окном слышны по расстоянию. */
+/** Ночь, когда часы в столовой идут верно: лестница в приямке доводит до двери. */
+const cellarOpen = () => !!engine && clockTrue(engine.day) && engine.air.sun === 0;
+/** Лестница в приямке: ниже середины марша она возвращает идущего вниз на верхнюю ступень — короткое затемнение, взгляд тот же. */
+function stairLoop() {
+  const c = CELLAR, [x, y, z] = rig.pos, foot = y - DIM.eye; if (S.looping || x < c.x0 - 0.1 || x > c.x1 + 0.1 || z > c.zTop || z < c.landing || foot > c.loop || cellarOpen()) return;
+  const n = (+store.get('stairs') || 0) + 1; store.set('stairs', n); S.looping = true;
+  const at = [x, c.yTop + DIM.eye, c.zTop + 0.35], d = [-Math.sin(rig.yaw) * Math.cos(rig.pitch), Math.sin(rig.pitch), -Math.cos(rig.yaw) * Math.cos(rig.pitch)], look = at.map((v, k) => v + d[k]);
+  const say = n === 1 ? 'Лестница вывела наверх.' : n === 3 ? 'Ступени те же. Верх тот же.' : n === 7 ? 'Сколько ни спускайся — наверху.' : null;
+  rig.jump(at, look, now(), () => { S.looping = false; rig.foot = c.yTop; loose(); if (say) toast(say); });
+}
 /** Чайник на зажжённой конфорке закипает и свистит, пока огонь не погасят. */
 function kettle() {
   if (!S.kettleAt || !engine.burner.visible) return; const k = S.zone === 'kitchen' ? 1 : S.zone && indoor(S.zone) ? 0.35 : 0.12;
@@ -229,7 +239,7 @@ function frame(t) {
   requestAnimationFrame(frame); if (document.hidden || !engine || engine.lost) { last = t; return; } const dt = Math.min(0.1, (t - last) / 1000); last = t; draw(t, dt);
 }
 function draw(t, dt) {
-  if (time) time.tick(t, dt); if (story) story.tick(t); rig.update(t); if (S.mode === 'visit' && !S.play) roam(dt); if (t > hearAt) { hearAt = t + 160; listen(); } const pose = rig.pose(); if (pose.mode === 'visit' && !S.target) { /* зона известна */ } const inZone = pose.mode === 'visit' ? zoneAt(pose.pos[0], pose.pos[1], pose.pos[2]) : null;
+  if (time) time.tick(t, dt); if (story) story.tick(t); rig.update(t); if (S.mode === 'visit' && !S.play) { roam(dt); stairLoop(); } if (t > hearAt) { hearAt = t + 160; listen(); } const pose = rig.pose(); if (pose.mode === 'visit' && !S.target) { /* зона известна */ } const inZone = pose.mode === 'visit' ? zoneAt(pose.pos[0], pose.pos[1], pose.pos[2]) : null;
   if (engine.stale && t >= settleAt) { engine.settle(inZone); rig.dirty = true; } if (inZone && engine.ready(inZone)) rig.dirty = true; else if (!rig.busy && t > idleAt) { idleAt = t + 350; if (engine.idleCapture()) rig.dirty = true; } if (engine.drip(dt, pose.mode === 'visit' && inZone === 'kitchen')) rig.dirty = true; kettle(); const live = engine.live(pose, inZone) && !reduced; if (!rig.dirty && !live) return false; rig.dirty = false; const snap = reduced || (rig.busy && rig.move.kind === 'cut') || dt === 0; if (engine.adapt(pose, inZone, dt, snap)) rig.dirty = true;
   engine.cull(pose.mode === 'visit' && !engine.renderer.shadowMap.needsUpdate ? inZone : null); engine.setView(pose); placeMarks(); placeActs(); const a = now(); engine.render(reduced ? 1.3 : t / 1000, dt); $('veil').style.opacity = rig.fade; count++;
   const you = pose.mode === 'visit'; for (const s of document.querySelectorAll('.plan')) if (s.offsetParent !== null) placeYou(s, pose.pos || [0, 0, 0], pose.yaw || 0, you && +s.dataset.floor === (pose.pos[1] > 7.9 ? 2 : pose.pos[1] > 3.4 ? 1 : 0));
@@ -238,8 +248,8 @@ function draw(t, dt) {
 
 // ── запуск и резерв
 function fallback(reason) {
-  document.body.dataset.state = 'fallback'; $('splash').hidden = true; $('splash').style.display = 'none'; $('fallback').hidden = false; $('fall-text').textContent = reason + ' Ниже — планы этажей и снимки комнат.'; $('fall-plans').innerHTML = FLOORS.map(f => `<div><h2>${f.title}</h2>${planSvg(f.index, { interactive: false })}</div>`).join('');
-  $('fall-list').replaceChildren(...ROOMS.filter(r => zoneById[r.zone].stage !== 'later').map(r => { const src = (D.stills || {})[r.views[0].id], a = el('article'); if (src) a.append(el('img', { src, alt: zoneById[r.zone].title, loading: 'lazy', width: 640, height: 360 })); a.append(el('h2', { textContent: zoneById[r.zone].title }), el('p', { textContent: r.text })); return a; }));
+  document.body.dataset.state = 'fallback'; $('splash').hidden = true; $('splash').style.display = 'none'; $('fallback').hidden = false; $('fall-text').textContent = reason + ' Ниже — планы этажей и снимки комнат.'; $('fall-plans').innerHTML = FLOORS.filter(f => !f.hidden).map(f => `<div><h2>${f.title}</h2>${planSvg(f.index, { interactive: false })}</div>`).join('');
+  $('fall-list').replaceChildren(...ROOMS.filter(r => zoneById[r.zone].stage !== 'later' && !zoneById[r.zone].hidden).map(r => { const src = (D.stills || {})[r.views[0].id], a = el('article'); if (src) a.append(el('img', { src, alt: zoneById[r.zone].title, loading: 'lazy', width: 640, height: 360 })); a.append(el('h2', { textContent: zoneById[r.zone].title }), el('p', { textContent: r.text })); return a; }));
 }
 /** Части запечённого света: лампы, равноденствие и две опорные даты вокруг сегодняшней — сразу; остальные — после первого кадра. */
 const lightKeys = () => Object.keys((D.light && (D.light.data || D.light.url)) || {});
@@ -258,7 +268,7 @@ async function start() {
     await engine.load(light, bar, pause); engine.pvs = D.pvs; setTimeout(async () => { for (const k of lightKeys().filter(q => !first.has(q))) { try { engine.addChunk(k, await lightChunk(k)); rig.dirty = true; } catch (e) { console.warn('часть света не прочитана', k, e); } } }, 1500); if (D.frost) { const img = new Image(); img.onload = () => { engine.setFrost(img); rig.dirty = true; }; img.src = D.frost; } resize(); addEventListener('resize', resize); bindInput(); $('next').addEventListener('scroll', edge); addEventListener('resize', edge);
     mountKeys(); games = mountPlay({ S, rig, engine: () => engine, $, el, store, now, refresh, loose, toPalace: t => { sheet('palace', true); palace.fill(t); }, evening: () => setHour(HOURS.evening, true), sheet: id => sheet(id), stopWalk: () => { held.clear(); vel[0] = vel[1] = 0; rig.foot = null; } }); games.setup(); if (games.typed()) engine.games.type(games.typed()); palace = mountPalace({ box: $('palace').querySelector('.body'), loci: LOCI, viewById, goTo, engine, rig, store, refresh, view: () => S });
     const h = location.hash.slice(1) || (params.has('orbit') || params.has('manual') ? '' : 'court'); if (viewById[h]) { const v = viewById[h], e = eyeOf(v, floorOf); rig.mode = 'visit'; rig.pos = e; rig.fov = 60; Object.assign(rig, { yaw: 0 }); const d = v.look.map((x, i) => x - e[i]); rig.yaw = Math.atan2(-d[0], -d[2]); rig.pitch = Math.atan2(d[1], Math.hypot(d[0], d[2])); S.mode = 'visit'; S.view = h; S.zone = v.zone; }
-    engine.setLid('fridge', true, true); engine.setLid('fridge-drawer', true, true); engine.onDrip = () => drip(S.zone === 'kitchen' ? 1 : 0.4); engine.onThunder = d => thunder(d, S.mode === 'visit' && S.zone && indoor(S.zone) ? 0.6 : 1); setVolume(+(store.get('volume') ?? 1)); story = mountStory({ S, rig, $, el, store, games, sheet: id => sheet(id), engine: () => engine, toast }); story.mount(); $('help-found').onclick = () => sheet('found'); refresh(); engine.snapDoors(); time = mountTime({ S, engine: () => engine, $, store, rig, now, setHour }); dreams = mountDreams({ S, $, el, store, engine: () => engine, games, rig, now, setHour, time, story, toast }); { const l = params.get('light'), d = params.get('date'); time.start(l ? (l in HOURS ? HOURS[l] : +l || HOURS.day) : null); if (d) { const [y, m, q] = d.split('-').map(Number); if (y) time.setDate(new Date(y, m - 1, q), true); } if (params.get('sky')) time.setSky(params.get('sky')); if (params.get('lamps')) time.setLamps(params.get('lamps')); engine.snapDoors(); if (params.has('lit')) { time.setLamps('manual'); const on = new Set(params.get('lit').split(',')); GROUPS.forEach((g, i) => engine.setLamp(i, on.has(g), true)); } } draw(now(), 0);
+    engine.setLid('fridge', true, true); engine.setLid('fridge-drawer', true, true); engine.setLid('cellar-door', true, true); walker.lids = id => engine.lidOpen(id); engine.onDrip = () => drip(S.zone === 'kitchen' ? 1 : 0.4); engine.onThunder = d => thunder(d, S.mode === 'visit' && S.zone && indoor(S.zone) ? 0.6 : 1); setVolume(+(store.get('volume') ?? 1)); story = mountStory({ S, rig, $, el, store, games, sheet: id => sheet(id), engine: () => engine, toast }); story.mount(); $('help-found').onclick = () => sheet('found'); refresh(); engine.snapDoors(); time = mountTime({ S, engine: () => engine, $, store, rig, now, setHour }); dreams = mountDreams({ S, $, el, store, engine: () => engine, games, rig, now, setHour, time, story, toast }); { const l = params.get('light'), d = params.get('date'); time.start(l ? (l in HOURS ? HOURS[l] : +l || HOURS.day) : null); if (d) { const [y, m, q] = d.split('-').map(Number); if (y) time.setDate(new Date(y, m - 1, q), true); } if (params.get('sky')) time.setSky(params.get('sky')); if (params.get('lamps')) time.setLamps(params.get('lamps')); engine.snapDoors(); if (params.has('lit')) { time.setLamps('manual'); const on = new Set(params.get('lit').split(',')); GROUPS.forEach((g, i) => engine.setLamp(i, on.has(g), true)); } } draw(now(), 0);
     document.body.dataset.state = 'ready'; if (!params.has('manual')) requestAnimationFrame(t => { last = t; frame(t); });
   } catch (e) { console.error(e); fallback('Дом не удалось собрать: ' + e.message + '.'); }
 }

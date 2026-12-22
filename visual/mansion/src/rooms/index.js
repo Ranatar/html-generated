@@ -17,9 +17,10 @@ import garden from './garden.js';
 import side from './side.js';
 import attic from './attic.js';
 import { balconyFront, balconyGarden } from './balconies.js';
+import cellar from './cellar.js';
 
 
-export const ROOMS = [court, portico, foyer, living, library, landing, balconyFront, study, attic, bedroom, dressing, balconyGarden, bath, dining, kitchen, gallery, terrace, garden, side];
+export const ROOMS = [court, portico, foyer, living, library, landing, balconyFront, study, attic, bedroom, dressing, balconyGarden, bath, dining, kitchen, gallery, terrace, garden, side, cellar];
 export const roomByZone = Object.fromEntries(ROOMS.map(r => [r.zone, r]));
 export const VIEWS = ROOMS.flatMap(r => r.views.map(v => ({ ...v, zone: r.zone })));
 export const viewById = Object.fromEntries(VIEWS.map(v => [v.id, v]));

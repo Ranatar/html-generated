@@ -5,14 +5,14 @@ const STEP = 0.2, RISE = 0.3;
 
 export class Walker {
   constructor(solids) {
-    this.solids = solids; this.cell = 2; this.map = new Map();
+    this.solids = solids; this.lids = () => true; this.cell = 2; this.map = new Map();
     for (const b of solids) { const r = Math.hypot(b.hx, b.hz) + DIM.radius; const ex = Math.min(r, Math.abs(b.c) * b.hx + Math.abs(b.s) * b.hz + DIM.radius + 0.05), ez = Math.min(r, Math.abs(b.s) * b.hx + Math.abs(b.c) * b.hz + DIM.radius + 0.05);
       for (let i = Math.floor((b.x - ex) / this.cell); i <= Math.floor((b.x + ex) / this.cell); i++) for (let j = Math.floor((b.z - ez) / this.cell); j <= Math.floor((b.z + ez) / this.cell); j++) { const k = i + ',' + j; if (!this.map.has(k)) this.map.set(k, []); this.map.get(k).push(b); } }
   }
   near(x, z) { return this.map.get(Math.floor(x / this.cell) + ',' + Math.floor(z / this.cell)) || []; }
   /** Что мешает капсуле стоять здесь (или null). */
   blocker(x, y, z, r = DIM.radius) {
-    for (const b of this.near(x, z)) { if (b.y1 <= y + 0.12 || b.y0 >= y + DIM.head) continue; if (b.stair && y > 0.004) continue; if (b.id === 'slab' && b.y1 <= y + 0.4) continue; if (planDistance(b, x, z) < r) return b; }
+    for (const b of this.near(x, z)) { if (b.lid && this.lids && this.lids(b.lid)) continue; if (b.y1 <= y + 0.12 || b.y0 >= y + DIM.head) continue; if (b.stair && y > 0.004) continue; if (b.id === 'slab' && b.y1 <= y + 0.4) continue; if (planDistance(b, x, z) < r) return b; }
     return null;
   }
   /** Высота опоры, ближайшая к y и достижимая шагом. */

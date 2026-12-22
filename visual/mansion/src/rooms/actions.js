@@ -1,7 +1,7 @@
 // Что можно тронуть руками. at — мировая точка, r — радиус отклика; координаты берутся из обстановки, а не повторяются.
 import { ITEMS } from './index.js';
 import { floorOf } from '../build/index.js';
-import { OPENINGS, openingCenter, openingFloorY, wallById, SITE } from '../core/house.js';
+import { OPENINGS, openingCenter, openingFloorY, wallById, SITE, CELLAR, DIM } from '../core/house.js';
 import { SWITCHES, CORDS } from './switches.js';
 import { LAMPS } from './index.js';
 const item = id => ITEMS.find(i => i.id === id);
@@ -33,6 +33,8 @@ export const ACTIONS = [
   { id: 'fridge-drawer', kind: 'lid', zone: 'kitchen', at: world('kitchen-fridge', [-0.19, 0.62, 0.42]), r: 0.28, on: 'Выдвинуть ящик с хлебом', off: 'Задвинуть ящик' },
   // ворота открыты; дорога за ними ведёт к ним же
   { id: 'gate', kind: 'gate', zone: 'court', at: [0, 1.3, SITE.z1 - 0.4], r: 1.4, on: 'Выйти за ворота', eye: [0, 1.62, SITE.z1 - 2.2], look: [0, 3.2, 9.4] },
+  // дверь подвала внизу приямка: открывается изнутри и снаружи
+  { id: 'cellar-door', kind: 'lid', zone: 'cellar', at: [DIM.halfX - 0.4, CELLAR.yBot + 1.1, CELLAR.door.z], r: 0.8, on: 'Открыть дверь', off: 'Закрыть дверь' },
   { id: 'sleep', kind: 'sleep', zone: 'bedroom', at: world('bed', [0, 0.75, -0.55]), r: 0.6, on: 'Уснуть', eye: world('bed', [0, 1.02, -0.6]), look: world('bed', [0, 2.6, 0.9]) },
   ...OPENINGS.filter(o => o.type !== 'window' && o.type !== 'arch' && !o.main).map(o => { const [x, z] = openingCenter(o), y = openingFloorY(o), side = q => { const [a, b] = jamb(o, q); return [a, y + 1.05, b]; }; return { id: o.id, kind: 'door', zone: null, sides: o.sides, at: [x, y + 1.15, z], jambs: [side(-1), side(1)], r: 0.7, on: 'Открыть дверь', off: 'Закрыть дверь' }; }),
   tap('tap-kitchen', 'kitchen-sink', 'кран', 'kitchen', [0, 0.92 + 0.262, -0.066], 0.69),
