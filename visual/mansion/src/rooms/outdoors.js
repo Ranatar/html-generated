@@ -3,6 +3,13 @@ import { seeded } from '../build/mesher.js';
 import { crown } from './living.js';
 import { DIM, FOUNTAIN, SITE, PLATFORMS, STEPS, PITS } from '../core/house.js';
 const G = DIM.ground, F = FOUNTAIN;
+/** Ветви внутри кроны: летом их закрывает листва, зимой дерево стоит голым, но не пустым. */
+function twigs(M, r, seed) {
+  const rnd = seeded(seed + 900), c = [0, 3.2 + r * 0.72, 0]; M.mat('bark');
+  for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + rnd() * 0.6, up = 0.35 + rnd() * 0.5, y0 = 2.6 + rnd() * 1.4, L = r * (0.75 + rnd() * 0.25), d = [Math.cos(a), up, Math.sin(a)];
+    const p0 = [0.05 * d[0], y0, 0.05 * d[2]], p1 = [d[0] * L * 0.45, y0 + up * L * 0.55, d[2] * L * 0.45], p2 = [d[0] * L * 0.95, Math.min(c[1] + r * 0.7, y0 + up * L * 1.1 + 0.3), d[2] * L * 0.95]; M.tube([p0, p1, p2], [0.1, 0.06, 0.025], 6);
+    for (let k = 0; k < 4; k++) { const t = 0.35 + k * 0.17, b = [0, 1, 2].map(j => p1[j] + (p2[j] - p1[j]) * (t - 0.35) / 0.65), q = a + (rnd() - 0.5) * 1.8, l = r * (0.25 + rnd() * 0.25), e = [b[0] + Math.cos(q) * l, b[1] + l * (0.3 + rnd() * 0.6), b[2] + Math.sin(q) * l]; M.tube([b, [(b[0] + e[0]) / 2, (b[1] + e[1]) / 2 + 0.08, (b[2] + e[2]) / 2], e], [0.03, 0.02, 0.008], 4); } }
+}
 const TREES = [[-17, 18, 3.4, 11], [17.5, 17.5, 3.1, 12], [-19, 31, 3.6, 13], [19, 32, 3.8, 14], [-22.8, -17, 3.2, 15], [22, -20.5, 3.2, 16], [-22, -36.4, 3.0, 17], [21, -35.6, 3.4, 18]];
 const CYPRESS = []; for (const s of [-1, 1]) for (const z of [35.5, 38.5, 41.5]) CYPRESS.push([s * 4.6, z, 6.2 + (z % 2)]); for (const s of [-1, 1]) for (const z of [11.2, -12]) CYPRESS.push([s * 14.6, z, 8.4]);
 for (const s of [-1, 1]) for (const z of [-34.3, -37.6]) CYPRESS.push([s * 5.3, z, 6.6 + (z < -36 ? 0.8 : 0)]);   // кулисы обелиска
@@ -26,7 +33,7 @@ export const court = {
       M.mat('water').lathe([[1.1, 1.51], [0, 1.51]], 36);
       M.mat('limestone').lathe([[0.2, 1.4], [0.13, 1.6], [0.1, 1.85], [0.18, 1.95], [0.42, 2.08], [0.46, 2.14], [0.4, 2.14], [0.1, 2.06], [0.06, 2.2], [0.1, 2.28], [0.05, 2.38], [0, 2.4]], 28); M.tess = 0.28;
     },
-    tree(M, it) { const r = it.r; M.mat('bark').tube([[0, -0.1, 0], [0.12, 1.3, 0.05], [0.02, 2.6, 0], [0.1, 3.9, 0.05]], [0.3, 0.2, 0.17, 0.1], 9); for (const [x, z] of [[1.1, 0.5], [-1, 0.7], [0.2, -1.2]]) M.tube([[0.05, 2.5, 0], [x * 0.6, 3.5, z * 0.6], [x * 1.3, 4.4, z * 1.3]], [0.12, 0.08, 0.04], 6); crown(M, 'leaf', [0, 3.2 + r * 0.72, 0], [r, r * 0.78, r], 1150, 0.62, it.seed); },
+    tree(M, it) { const r = it.r; M.mat('bark').tube([[0, -0.1, 0], [0.12, 1.3, 0.05], [0.02, 2.6, 0], [0.1, 3.9, 0.05]], [0.3, 0.2, 0.17, 0.1], 9); for (const [x, z] of [[1.1, 0.5], [-1, 0.7], [0.2, -1.2]]) M.tube([[0.05, 2.5, 0], [x * 0.6, 3.5, z * 0.6], [x * 1.3, 4.4, z * 1.3]], [0.12, 0.08, 0.04], 6); twigs(M, r, it.seed); crown(M, 'leaf', [0, 3.2 + r * 0.72, 0], [r, r * 0.78, r], 1150, 0.62, it.seed); },
     cypress(M, it) {
       M.mat('bark').cyl(0.12, 0.09, 0.6, 7, 0, 0, 0, false); M.mat('cypress'); const b = M.batch(), rnd = seeded(it.seed), n = 620;
       for (let i = 0; i < n; i++) { const t = rnd() ** 1.25, y = 0.3 + t * (it.h - 0.4), rad = 0.72 * Math.sin(Math.PI * Math.min(1, 0.16 + t * 0.84) ** 0.8) ** 0.8 * (1 - t * 0.45) * (0.75 + 0.3 * rnd()), a = rnd() * 6.283, c = Math.cos(a), s = Math.sin(a), w = 0.2 + 0.16 * rnd(), q = a + 1.57 + (rnd() - 0.5), N = [c, 0.25, s], base = [];

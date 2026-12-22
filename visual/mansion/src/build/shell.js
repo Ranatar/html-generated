@@ -1,4 +1,5 @@
 // Оболочка: стены с проёмами, полы, потолки, перекрытия, окна, двери, фасады, кровля, портик, лестница.
+import { seeded } from './mesher.js';
 import { DIM, FLOORS, ZONES, zoneById, VOID, STAIR, STEPS, PLATFORMS, COLUMNS, CHIMNEY, OPENINGS, wallById, indoor, SPIRAL, spiralAt, ATTIC } from '../core/house.js';
 import { part } from './parts-moving.js';
 import { baluster, balustrade, handrail, newel, stoneBalustrade, leaf, casing, panelFrame } from './parts.js';
@@ -122,12 +123,12 @@ function sash(M, w, y0, y1, z, fan = false) {
   for (const s of [-1, 1]) M.box(f, h, 0.07, s * (w / 2 - f / 2), y0, z); M.box(w - 2 * f, f, 0.07, 0, y0, z); M.box(w - 2 * f, f, 0.07, 0, y1 - f, z);
   if (fan) { for (const x of [-w / 4, 0, w / 4]) M.box(0.028, h - 2 * f, 0.035, x, y0 + f, z); }
   else { M.box(0.05, h - 2 * f, 0.06, 0, y0 + f, z); for (const k of [1, 2, 3]) M.box(w - 2 * f, k === 2 ? 0.045 : 0.026, 0.045, 0, y0 + h * k / 4, z); }
-  M.mat('glass').box(w - 2 * f, h - 2 * f, 0.006, 0, y0 + f, z, 'kf', 4);
+  M.mat('pane').pane(w - 2 * f, h - 2 * f, 0.006, 0, y0 + f, z, fan ? 4 : 2, fan ? 1 : 4);
 }
 
 /** Подъёмное окно: верхняя створка стоит, нижняя — подвижная деталь и уходит вверх. */
 function sashWindow(M, o, zone, y0, y1, z) {
-  const f = 0.055, w = o.w, m = (y0 + y1) / 2, iw = w - 2 * f, half = (a, b, d) => { M.mat('trim'); M.box(iw, 0.045, 0.04, 0, a, d); M.box(iw, 0.045, 0.04, 0, b - 0.045, d); for (const s of [-1, 1]) M.box(0.04, b - a - 0.09, 0.04, s * (iw / 2 - 0.02), a + 0.045, d, 'lrkf'); M.box(0.028, b - a - 0.09, 0.03, 0, a + 0.045, d, 'lrkf'); M.box(iw - 0.08, 0.026, 0.03, 0, (a + b) / 2 - 0.013, d); M.mat('glass').box(iw - 0.08, b - a - 0.09, 0.006, 0, a + 0.045, d, 'kf', 4); };
+  const f = 0.055, w = o.w, m = (y0 + y1) / 2, iw = w - 2 * f, half = (a, b, d) => { M.mat('trim'); M.box(iw, 0.045, 0.04, 0, a, d); M.box(iw, 0.045, 0.04, 0, b - 0.045, d); for (const s of [-1, 1]) M.box(0.04, b - a - 0.09, 0.04, s * (iw / 2 - 0.02), a + 0.045, d, 'lrkf'); M.box(0.028, b - a - 0.09, 0.03, 0, a + 0.045, d, 'lrkf'); M.box(iw - 0.08, 0.026, 0.03, 0, (a + b) / 2 - 0.013, d); M.mat('pane').pane(iw - 0.08, b - a - 0.09, 0.006, 0, a + 0.045, d, 2, 2); };
   M.mat('trim'); for (const s of [-1, 1]) M.box(f, y1 - y0, 0.11, s * (w / 2 - f / 2), y0, z); M.box(iw, f, 0.11, 0, y1 - f, z); M.box(iw, 0.03, 0.11, 0, y0, z);
   half(m - 0.022, y1 - f, z - 0.024); part(M, { id: 'sash:' + o.id, zone, kind: 'slide', open: m - y0 - 0.12 }, () => { half(y0 + 0.03, m + 0.022, z + 0.024); M.mat('gold').box(0.09, 0.012, 0.03, 0, y0 + 0.05, z + 0.055); });
 }
@@ -171,6 +172,9 @@ function roof(M) {
     for (const a of [-1, 1]) for (const b of [-1, 1]) M.tube([[a * X, E + 0.03, b * Z], [a * (X + rx) / 2, (E + R) / 2 + 0.03, b * Z / 2], [a * rx, R + 0.03, 0]], 0.1, 8);
     M.mat('iron'); // желоб
     M.molding([[-0.02, -0.02], [0.09, -0.02], [0.12, 0.05], [0.12, 0.08]], [[-X, Z], [X, Z], [X, -Z], [-X, -Z]], E - 0.02, true, 2);
+    // сосульки по желобу: видны только зимой (слой ice)
+    M.in('roof', 'ice', () => { M.mat('ice'); const rnd = seeded(77), edge = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0.2; t < L - 0.2; t += 0.12 + rnd() * 0.3) { if (rnd() < 0.3) continue; const f = t / L, x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f, n = [Math.sign(x) * (Math.abs(Math.abs(x) - X) < 0.01 ? 1 : 0), Math.sign(z) * (Math.abs(Math.abs(z) - Z) < 0.01 ? 1 : 0)], h = 0.08 + rnd() ** 2 * 0.62, r = 0.018 + rnd() * 0.025; M.lathe([[0, -h], [r * 0.25, -h * 0.75], [r * 0.7, -h * 0.35], [r, -0.01], [0, 0]], 7, x + n[0] * 0.1, E - 0.05, z + n[1] * 0.1); } };
+      edge([-X, Z], [X, Z]); edge([X, Z], [X, -Z]); edge([X, -Z], [-X, -Z]); edge([-X, -Z], [-X, Z]); });
     for (const a of [-1, 1]) for (const b of [-1, 1]) M.tube([[a * (HX - 0.85), E - 0.03, b * (Z + 0.02)], [a * (HX - 0.85), 6.6, b * (HZ + 0.09)], [a * (HX - 0.85), 3.4, b * (HZ + 0.13)], [a * (HX - 0.85), G + 0.1, b * (HZ + 0.14)]], 0.05, 8);
     // слуховые окна по осям фасадных окон
     for (const s of [-1, 1]) M.at(s * 5.9, 0, 7.5, 0, () => {

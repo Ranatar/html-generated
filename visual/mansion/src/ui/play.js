@@ -14,7 +14,7 @@ export function mountPlay({ S, rig, engine, $, el, store, now, refresh, loose, t
   }
   /** Встать: вернуться туда, откуда садились. quick — без движения, перед другим переходом. */
   function leave(quick = false) {
-    if (!S.play) return; if (onLeave) onLeave(); onLeave = null; const was = S.play; S.play = null; S.seat = null; document.body.dataset.play = ''; $('desk').hidden = true; $('scope').hidden = true; rig.fovLimit = null; const p = S.home; S.home = null;
+    if (!S.play) return; if (onLeave) onLeave(); onLeave = null; const was = S.play; S.play = null; S.seat = null; document.body.dataset.play = ''; $('desk').hidden = true; $('scope').hidden = true; $('paper').hidden = true; rig.fovLimit = null; const p = S.home; S.home = null;
     if (quick) { rig.fov = 60; rig.pos = p; if (was === 'scope') S.zone = 'attic'; return; } const [y, q] = S.homeLook, look = [p[0] - Math.sin(y) * Math.cos(q), p[1] + Math.sin(q), p[2] - Math.cos(y) * Math.cos(q)];
     if (was === 'scope') rig.jump(p, look, now(), loose); else rig.glide(p, look, now(), loose, 60); $('stage').focus({ preventScroll: true });
   }

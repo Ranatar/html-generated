@@ -54,7 +54,7 @@ body:not([data-state="ready"])   :is(#head, #modes, #tools, #bar, #mini, #marks,
   #keys .fine, #acts kbd { display: none; }
   #head { max-width: calc(100vw - 2 * var(--pad)); } #head h1 { font-size: 24px; } #where { font-size: 17px; }
   #mini { display: none; } #modes { top: calc(max(14px, env(safe-area-inset-top)) + 56px); left: var(--pad); transform: none; } #tools { top: max(10px, env(safe-area-inset-top)); } #tools button { padding: 0 10px; font-size: 14px; } #modes button { padding: 0 10px; font-size: 14px; }
-  #b-palace { font-size: 0 !important; } #b-palace::after { content: "Дворец"; font-size: 14px; }
+  #b-palace { font-size: 0 !important; } #b-palace::after { content: "Дворец"; font-size: 14px; } #b-found { font-size: 0 !important; } #b-found::after { content: attr(data-n); font-size: 14px; }
   .side { left: 12px; right: 12px; width: auto; top: auto; bottom: 12px; max-height: 58dvh; } .cols { grid-template-columns: 1fr; } #rooms .plan { max-width: 260px; margin-inline: auto; } #rooms { max-height: calc(100dvh - 20px); }
   .places { grid-template-columns: 1fr 1fr; } #next { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; max-width: 100%; scrollbar-width: none; } #next button { flex: none; }
   #fall-plans { grid-template-columns: 1fr; }
@@ -69,3 +69,16 @@ body[data-sheet="palace"] :is(#marks, #acts) { display: none; }
 #next.more { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 46px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 46px), transparent); } #next.less { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 46px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 46px), transparent); } #next.more.less { -webkit-mask-image: linear-gradient(90deg, transparent, #000 46px, #000 calc(100% - 46px), transparent); mask-image: linear-gradient(90deg, transparent, #000 46px, #000 calc(100% - 46px), transparent); }
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+#light h3 { font-size: 15px; font-weight: 600; margin-top: 16px; color: var(--soft); } #light .seg { margin-top: 6px; } #light input[type=date] { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line, #6b5b48); background: transparent; color: inherit; color-scheme: dark; } #light .acts + p { margin-top: 8px; }
+#paper { position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -52%) rotate(-0.7deg); width: min(560px, calc(100vw - 28px)); max-height: min(78dvh, 720px); overflow: auto; padding: 34px 38px 26px; background: radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.35), transparent 60%), linear-gradient(170deg, var(--paper), color-mix(in srgb, var(--paper) 86%, #6b4b2a)); color: var(--ink); box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 2px 0 rgba(0,0,0,.15); border-radius: 2px; }
+#paper h2 { font: 600 14px Cormorant, Georgia, serif; letter-spacing: .08em; text-transform: uppercase; opacity: .55; margin-bottom: 14px; }
+#paper-text p { font-family: var(--hand); font-size: var(--size); line-height: 1.32; white-space: pre-line; } #paper-text p + p { margin-top: .55em; }
+#paper.typed #paper-text p { line-height: 1.5; letter-spacing: .02em; text-shadow: 0 0 .6px currentColor; }
+#paper-who { margin-top: 18px; font: 15px Cormorant, Georgia, serif; opacity: .6; text-align: right; } #paper .close { position: absolute; right: 6px; top: 6px; background: transparent; border: 0; color: var(--ink); font-size: 26px; }
+ol.docs { list-style: none; padding: 0; margin-top: 12px; display: grid; gap: 6px; } ol.docs button { width: 100%; text-align: left; } ol.docs small { display: block; color: var(--soft); margin: 2px 0 0 14px; }
+@media (max-width: 640px) { #paper { padding: 26px 22px 20px; } #paper-text p { font-size: calc(var(--size) * .88); } }
+@media (max-height: 460px) { #b-found { display: none; } }
+@media (max-width: 480px) { #b-found { display: none; } }
+.paper-foot { margin-top: 14px; text-align: right; } .paper-foot button { background: transparent; color: var(--ink); border-color: color-mix(in srgb, var(--ink) 35%, transparent); font: 15px Cormorant, Georgia, serif; min-height: 36px; }
+.plan .p-zone { transition: fill .6s; } .plan .p-zone.lit:not(.here) { fill: #7d5f37; }

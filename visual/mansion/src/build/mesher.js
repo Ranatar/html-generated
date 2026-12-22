@@ -86,6 +86,8 @@ export class Mesher {
     return this;
   }
   /** Четырёхугольник с заданными текстурными координатами вершин. */
+  /** Оконное стекло: две грани, развёртка в долях переплёта — nx × ny стёкол, каждое от 0 до 1. */
+  pane(w, h, d, x, y, z, nx = 1, ny = 1) { const x0 = x - w / 2, x1 = x + w / 2, y1 = y + h, f = z + d / 2, k = z - d / 2; this.quadUV([x0, y, f], [x1, y, f], [x1, y1, f], [x0, y1, f], [[0, 0], [nx, 0], [nx, ny], [0, ny]]); return this.quadUV([x1, y, k], [x0, y, k], [x0, y1, k], [x1, y1, k], [[nx, 0], [0, 0], [0, ny], [nx, ny]]); }
   quadUV(a, b, c, d, uv) { const bt = this.batch(), n = norm(cross(sub(b, a), sub(d, a))), i = [a, b, c, d].map((p, k) => this.v(bt, p, n, ...uv[k])); bt.idx.push(i[0], i[1], i[2], i[0], i[2], i[3]); return this; }
   tri(a, b, c) {
     const bt = this.batch(), n = norm(cross(sub(b, a), sub(c, a))), U = norm(sub(b, a)), V = cross(n, U);

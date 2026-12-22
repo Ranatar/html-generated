@@ -1,8 +1,8 @@
 // Звук без единого файла: рояль сложением обертонов, вода и дверь — из шума. Включается первым действием посетителя.
-let ctx = null, out = null, wet = null, noise = null; const notes = new Map(), water = new Map();
+let ctx = null, out = null, wet = null, noise = null, master = null, volume = 1; const notes = new Map(), water = new Map();
 function start() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return ctx; }
-  const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ctx = new A(); out = ctx.createDynamicsCompressor(); out.threshold.value = -16; out.connect(ctx.destination);
+  const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ctx = new A(); master = ctx.createGain(); master.gain.value = volume; master.connect(ctx.destination); out = ctx.createDynamicsCompressor(); out.threshold.value = -16; out.connect(master);
   const sr = ctx.sampleRate, n = sr * 1.6 | 0, ir = ctx.createBuffer(2, n, sr); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; }   // отзвук комнаты
   const cv = ctx.createConvolver(); cv.buffer = ir; wet = ctx.createGain(); wet.gain.value = 0.16; wet.connect(cv); cv.connect(out);
   noise = ctx.createBuffer(1, sr * 2, sr); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return ctx;
@@ -47,3 +47,25 @@ export function gramophone(on) {
   me.timer = setInterval(() => { while (me.t < c.currentTime + 0.35) { if (me.i >= seq.length) { if (me.i === seq.length) for (const [m] of end) note(m, me.t, 0.32, 3.5); me.i++; me.t += 0.5; if (me.i > seq.length + 10) { me.i = 0; } continue; } const [m, k] = seq[me.i++]; note(m, me.t, k ? 0.26 : 0.36, k < 2 ? dt * 7 : dt * 2.2); me.t += dt * (1 + 0.02 * Math.sin(me.i / 9)); } }, 90);
 }
 export const discDistance = d => { if (disc) disc.g.gain.setTargetAtTime(1.5 / (1 + (d / 3) ** 2), ctx.currentTime, 0.2); };
+
+/** Общая громкость 0…1; 0 — без звука. */
+export function setVolume(v) { volume = v; if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.05); }
+// ── звуковой фон: дождь по крыше и по листве, ветер, гром, часы, треск огня, скрип половиц, снег под ногами
+let amb = null;
+function loop(c, type, freq, q = 0.7) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = noise; s.loop = true; s.loopStart = Math.random(); f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(out); s.start(); return { f, g }; }
+/** Уровни слоёв 0…1: hiss — дождь снаружи, roof — по крыше над головой, wind — ветер, его порывы, tick — часы, fire — огонь. */
+export function ambience(L) {
+  if (!ctx && !Object.values(L).some(v => v > 0)) return; const c = start(); if (!c) return;
+  if (!amb) amb = { hiss: loop(c, 'bandpass', 4200, 0.45), roof: loop(c, 'lowpass', 520, 0.9), wind: loop(c, 'lowpass', 380, 1.2), next: 0, gust: 0, crack: 0, tickAt: 0 };
+  const t = c.currentTime, set = (n, v) => amb[n].g.gain.setTargetAtTime(v, t, 0.6);
+  set('hiss', 0.11 * L.hiss); set('roof', 0.2 * L.roof); amb.gust += (Math.random() - 0.5) * 0.3; amb.gust *= 0.96; set('wind', 0.12 * L.wind * (0.7 + 0.5 * Math.max(-0.6, Math.min(0.6, amb.gust)))); amb.wind.f.frequency.setTargetAtTime(280 + 420 * L.wind + 160 * amb.gust, t, 0.8);
+  if (L.tick > 0.02 && t > amb.tickAt) { amb.tickAt = Math.floor(t) + 1; const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), at = amb.tickAt; s.buffer = noise; f.type = 'bandpass'; f.frequency.value = (Math.floor(at) % 2 ? 2600 : 2200); f.Q.value = 6; g.gain.setValueAtTime(0.18 * L.tick, at); g.gain.exponentialRampToValueAtTime(0.0005, at + 0.03); s.connect(f); f.connect(g); g.connect(out); s.start(at, Math.random()); s.stop(at + 0.05); }
+  if (L.fire > 0.02 && t > amb.crack) { amb.crack = t + 0.08 + Math.random() * 0.7; const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = noise; f.type = 'highpass'; f.frequency.value = 900 + Math.random() * 2500; g.gain.setValueAtTime(0.25 * L.fire * Math.random(), t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.02 + Math.random() * 0.05); s.connect(f); f.connect(g); g.connect(out); g.connect(wet); s.start(t, Math.random()); s.stop(t + 0.1); }
+}
+/** Гром: низкий раскат через delay секунд после вспышки. */
+export function thunder(delay = 2, k = 1) { const c = start(); if (!c) return; const t = c.currentTime + delay, d = 3 + Math.random() * 3, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = noise; s.loop = true; f.type = 'lowpass'; f.frequency.setValueAtTime(220, t); f.frequency.exponentialRampToValueAtTime(70, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5 * k, t + 0.15); for (let i = 1; i < 6; i++) g.gain.linearRampToValueAtTime(0.5 * k * (0.3 + 0.7 * Math.random()) * (1 - i / 6), t + d * i / 6); g.gain.linearRampToValueAtTime(0, t + d); s.connect(f); f.connect(g); g.connect(out); g.connect(wet); s.start(t, Math.random()); s.stop(t + d + 0.1); }
+/** Шаг: по снегу — хруст, по старым доскам — изредка скрип. */
+export function step(kind) { const c = start(); if (!c) return; const t = c.currentTime;
+  if (kind === 'snow') { for (let i = 0; i < 6; i++) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), at = t + i * 0.018 + Math.random() * 0.01; s.buffer = noise; f.type = 'bandpass'; f.frequency.value = 1400 + Math.random() * 1800; f.Q.value = 2; g.gain.setValueAtTime(0.07, at); g.gain.exponentialRampToValueAtTime(0.0005, at + 0.03); s.connect(f); f.connect(g); g.connect(out); s.start(at, Math.random()); s.stop(at + 0.05); } }
+  if (kind === 'creak') { const o = c.createOscillator(), g = c.createGain(), f0 = 180 + Math.random() * 160; o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * (0.8 + Math.random() * 0.5), t + 0.35); const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 4; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.02, t + 0.06); g.gain.linearRampToValueAtTime(0, t + 0.38); o.connect(bp); bp.connect(g); g.connect(out); g.connect(wet); o.start(t); o.stop(t + 0.4); }
+}

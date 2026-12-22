@@ -1,14 +1,15 @@
 // Живые предметы кабинета: фигуры на доске и лист в пишущей машинке.
 import * as THREE from 'three';
+import { lightRecord, shadeLight } from './lightattrs.js';
 import { chessman, cellAt, cellUnder, CELL } from '../build/chessmen.js';
 import { world, itemById } from '../rooms/actions.js';
 import { folio } from './textures/books.js';
 import { pageY } from '../rooms/library.js';
 const TOP = 0.7212;
 /** Запечённый свет ближайшей к точке p вершины обстановки: предмет без своего запекания берёт его за основу. */
-function lightAt(engine, p, mats, zone = 'study') { let best = 9, L = [120, 60, 128, 0, 60, 60, 60, 60]; for (const m of engine.scene.children) { if (!m.userData || m.userData.zone !== zone || m.userData.layer !== 'items' || !mats.some(k => m.name.endsWith('|' + k))) continue; const a = m.geometry.attributes.position, N = m.geometry.attributes.normal; for (let i = 0; i < a.count; i++) { if (N.getY(i) < 0.8) continue; const d = Math.hypot(a.getX(i) - p[0], a.getY(i) - p[1], a.getZ(i) - p[2]); if (d < best) { best = d; const q = m.geometry.attributes; L = [...q.aLight.array.slice(i * 4, i * 4 + 4), ...q.aSun.array.slice(i * 4, i * 4 + 4)]; } } } return L; }
+function lightAt(engine, p, mats, zone = 'study') { let best = 9, L = null; for (const m of engine.scene.children) { if (!m.userData || m.userData.zone !== zone || m.userData.layer !== 'items' || !mats.some(k => m.name.endsWith('|' + k))) continue; const a = m.geometry.attributes.position, N = m.geometry.attributes.normal; for (let i = 0; i < a.count; i++) { if (N.getY(i) < 0.8) continue; const d = Math.hypot(a.getX(i) - p[0], a.getY(i) - p[1], a.getZ(i) - p[2]); if (d < best) { best = d; L = lightRecord(m.geometry, i); } } } return L || [120, 128, 60, 0, 60, 60, 60, 60, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; }
 /** Разложить основу по вершинам: светлее к окну и кверху, темнее у подножия. toWindow — направление на окно в местных осях. */
-function shade(g, L, toWindow, y1 = 0) { const N = g.attributes.normal, P = g.attributes.position, n = N.count, A = new Uint8Array(n * 4), S = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const k = 0.34 + 0.34 * (N.getY(i) * 0.5 + 0.5) + 0.62 * Math.max(0, N.getX(i) * toWindow[0] + N.getZ(i) * toWindow[1]), f = Math.sqrt(k * (y1 ? 0.55 + 0.45 * Math.min(1, P.getY(i) / y1) : 1)); for (let j = 0; j < 4; j++) { A[i * 4 + j] = j === 2 ? L[2] : Math.min(255, L[j] * f); S[i * 4 + j] = Math.min(255, L[4 + j] * f); } } g.setAttribute('aLight', new THREE.BufferAttribute(A, 4, true)); g.setAttribute('aSun', new THREE.BufferAttribute(S, 4, true)); }
+function shade(g, L, toWindow, y1 = 0) { const N = g.attributes.normal, P = g.attributes.position; shadeLight(g, L, i => Math.sqrt((0.34 + 0.34 * (N.getY(i) * 0.5 + 0.5) + 0.62 * Math.max(0, N.getX(i) * toWindow[0] + N.getZ(i) * toWindow[1])) * (y1 ? 0.55 + 0.45 * Math.min(1, P.getY(i) / y1) : 1))); }
 export const COLS = 34, LINE = 0.0088;
 /** Разбить текст на строки листа по COLS знаков. */
 export function wrapText(text, cols = COLS) { const out = []; for (const p of text.split('\n')) { let s = ''; for (const w of p.split(/(?<= )/)) { if (s.length + w.trimEnd().length > cols && s) { out.push(s.trimEnd()); s = ''; } s += w; while (s.length > cols && s.trimEnd().length > cols) { out.push(s.slice(0, cols)); s = s.slice(cols); } } out.push(s); } return out; }

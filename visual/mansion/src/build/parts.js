@@ -45,7 +45,7 @@ export function leaf(M, w, h, mat = 'trim', glazed = false, knob = 1) {
   if (glazed) {
     M.box(0.11, h, t, 0.055, 0, -t / 2); M.box(0.11, h, t, w - 0.055, 0, -t / 2); M.box(w - 0.22, 0.32, t, w / 2, 0, -t / 2); M.box(w - 0.22, 0.12, t, w / 2, h - 0.12, -t / 2);
     for (let i = 1; i < 4; i++) M.box(w - 0.22, 0.03, 0.03, w / 2, 0.32 + (h - 0.44) * i / 4, -t / 2);
-    M.mat('glass').box(w - 0.22, h - 0.44, 0.006, w / 2, 0.32, -t / 2, 'kf', 2); M.mat(mat);
+    M.mat('pane').pane(w - 0.22, h - 0.44, 0.006, w / 2, 0.32, -t / 2, 1, 4); M.mat(mat);
   } else {
     M.box(w, h, t, w / 2, 0, -t / 2);
     const rows = [[0.14, h * 0.3], [h * 0.34, h * 0.62], [h * 0.66, h - 0.13]], m = 0.11;

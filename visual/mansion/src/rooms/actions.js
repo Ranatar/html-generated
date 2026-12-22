@@ -2,6 +2,8 @@
 import { ITEMS } from './index.js';
 import { floorOf } from '../build/index.js';
 import { OPENINGS, openingCenter, openingFloorY, wallById } from '../core/house.js';
+import { SWITCHES, CORDS } from './switches.js';
+import { LAMPS } from './index.js';
 const item = id => ITEMS.find(i => i.id === id);
 /** Местная точка предмета → мировая. */
 export function world(id, [x, y, z]) { const i = item(id), a = i.ry || 0, c = Math.cos(a), s = Math.sin(a); return [i.x + c * x + s * z, floorOf(i.zone) + (i.y || 0) + y, i.z - s * x + c * z]; }
@@ -17,7 +19,13 @@ const place = (i, h, dz, on) => { const lie = !!on, up = i.type === 'bed' ? 1.7 
 export const SEATS = ITEMS.flatMap(i => { if (BUSY.has(i.id) || (i.type === 'bed' && i.zone !== 'bedroom')) return []; // «bed» в саду — клумба
   const s = SEAT[i.type]; if (s) return [place(i, ...s)]; return /^(gazebo-seat|exedra)-\d$/.test(i.id) ? [place(i, 1.16, 0.05)] : []; });
 export const WINDOWS = OPENINGS.filter(o => o.type === 'window').map(o => { const w = wallById[o.wall], [x, z] = openingCenter(o), k = w.t / 2 * -Math.sign(w.at), y = openingFloorY(o) + o.sill; return { id: 'win:' + o.id, kind: 'window', sash: 'sash:' + o.id, zone: o.sides[0], at: [w.axis === 'x' ? x : x + k, y + 0.5, w.axis === 'x' ? z + k : z], r: 0.62, on: 'Открыть окно', off: 'Закрыть окно' }; });
+const candle = LAMPS.find(l => l.id === 'terrace-candle');
+/** Свет: выключатели у дверей, шнурок на чердаке, свеча на террасе. */
+export const LIGHTS = [...SWITCHES.map(w => ({ id: w.id, kind: 'lamp', zone: w.zone, group: w.zone, at: w.at.map((v, i) => v + w.normal[i] * 0.06), r: 0.3, on: 'Включить свет', off: 'Погасить свет' })),
+  ...CORDS.map(c => ({ id: c.id, kind: 'lamp', zone: c.zone, group: c.zone, at: c.at, r: 0.35, on: 'Зажечь фонари', off: 'Погасить фонари' })),
+  { id: 'candle', kind: 'lamp', zone: 'terrace', group: 'terrace-candle', at: [candle.pos[0], candle.pos[1] + 0.05, candle.pos[2]], r: 0.3, on: 'Зажечь свечу', off: 'Задуть свечу' }];
 export const ACTIONS = [
+  ...LIGHTS,
   ...OPENINGS.filter(o => o.type !== 'window' && o.type !== 'arch' && !o.main).map(o => { const [x, z] = openingCenter(o), y = openingFloorY(o), side = q => { const [a, b] = jamb(o, q); return [a, y + 1.05, b]; }; return { id: o.id, kind: 'door', zone: null, sides: o.sides, at: [x, y + 1.15, z], jambs: [side(-1), side(1)], r: 0.7, on: 'Открыть дверь', off: 'Закрыть дверь' }; }),
   tap('tap-kitchen', 'kitchen-sink', 'кран', 'kitchen', [0, 0.92 + 0.262, -0.066], 0.69),
   tap('tap-tub', 'bath-filler', 'воду в ванной', 'bath', [0, 0.888, 0.315], 0.5),

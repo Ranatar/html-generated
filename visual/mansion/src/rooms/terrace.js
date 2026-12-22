@@ -64,7 +64,7 @@ export default {
     climber(M, it) { M.mat('terracottaPot').box(it.w * 0.7, 0.34, 0.24, 0, 0, 0.08); M.at(0, 0.3, -0.07, 0, () => climber(M, it.w, 2.6, it.seed, it.bloom)); },
     sconce(M) { M.mat('iron').box(0.09, 0.2, 0.02, 0, 0.3, 0.01); M.tube([[0, 0.42, 0.02], [0, 0.54, 0.08], [0, 0.54, 0.16], [0, 0.42, 0.17]], 0.009, 6); M.at(0, 0, 0.17, 0, () => lantern(M, 1.05)); },
   },
-  lamps: [...[-1, 1].map(s => ({ id: 'terrace-lantern-' + (s < 0 ? 'w' : 'e'), pos: [s * 1.375, 2.08, W - 0.17], color: [1, 0.74, 0.44], power: 1.0, r: 0.05 })), { id: 'terrace-candle', pos: [6.13, 0.5, -11.45], color: [1, 0.68, 0.36], power: 0.25, r: 0.03 }],
+  lamps: [...[-1, 1].map(s => ({ id: 'terrace-lantern-' + (s < 0 ? 'w' : 'e'), pos: [s * 1.375, 2.08, W - 0.17], color: [1, 0.74, 0.44], power: 1.0, r: 0.05 })), { id: 'terrace-candle', group: 'terrace-candle', pos: [6.13, 0.5, -11.45], color: [1, 0.68, 0.36], power: 0.25, r: 0.03 }],
   views: [
     { id: 'terrace', title: 'Терраса', at: [0, -9.9], look: [0, 0.35, -24], sees: 'steps-garden' },
     { id: 'terrace-table', title: 'У накрытого стола', at: [-2.5, -11.55], look: [-6.5, 0.7, -10.6], sees: 'terrace-table' },

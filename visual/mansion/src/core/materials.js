@@ -38,6 +38,10 @@ export const MATERIALS = {
   mirror: M(0xdadcdc, 0.02, { metal: 1, env: 1 }),
   // стекло, вода, свет
   glass: M(0xdfeaea, 0.04, { opacity: 0.14, through: 0.9, env: 1 }),
+  ice: M(0xdbe8f0, 0.08, { opacity: 0.72, through: 1, nobake: true, env: 1 }),   // сосульки
+  portrait0: M(0x6b5a4a, 0.55, { tex: 'portrait0', size: 1 }), portrait1: M(0x6b5a4a, 0.55, { tex: 'portrait1', size: 1 }), portrait2: M(0x6b5a4a, 0.55, { tex: 'portrait2', size: 1 }), portrait3: M(0x6b5a4a, 0.55, { tex: 'portrait3', size: 1 }), portrait4: M(0x6b5a4a, 0.55, { tex: 'portrait4', size: 1 }),
+  estateMap: M(0xd8c9a4, 0.85, { tex: 'estateMap', size: 1 }),
+  pane: M(0xdfeaea, 0.04, { opacity: 0.14, through: 0.9, env: 1 }),   // оконное стекло: на нём дождь и иней
   crystal: M(0xffffff, 0.05, { opacity: 0.45, through: 0.8, env: 1 }),
   water: M(0x3b5f63, 0.06, { opacity: 0.82, tex: null, env: 1, water: true }),
   bulb: M(0xffe2b0, 1, { glow: 'lamp', through: 1 }),
