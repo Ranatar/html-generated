@@ -1502,6 +1502,917 @@
     for (const s2 of [-1, 1]) M2.mat("gold").at(s2 * (w / 2 + 0.3), h * 0.36, z, 0, () => M2.box(0.34, 0.05, 0.13));
   }
 
+  // src/core/book.js
+  var BOOK = [
+    ["II, 1", "С утра сказать себе: встречу навязчивого, неблагодарного, заносчивого, коварного, завистливого, нелюдимого. Всё это сошлось в них от неведения добра и зла."],
+    ["IV, 3", "Ищут себе уединения: деревню, взморье, горы. А ведь можно в любой час уйти в себя. Нигде человеку не укрыться тише и спокойнее, чем в собственной душе."],
+    ["IV, 43", "Век — словно река из всего, что случается, и стремительный поток. Едва что-то показалось, его уже унесло, мимо несёт другое, унесёт и его."],
+    ["V, 1", "Поутру, когда не хочется вставать, держи наготове: я просыпаюсь для человеческого дела."],
+    ["V, 16", "Какие представления у тебя часты, таким будет и твой разум: душа окрашивается представлениями."],
+    ["VI, 6", "Лучший способ защититься — не уподобляться обидчику."],
+    ["VII, 59", "Смотри внутрь. Внутри источник добра, и он всегда может забить, если всегда копать."],
+    ["X, 16", "Хватит рассуждать, каким должен быть хороший человек. Пора им быть."]
+  ];
+  var SPREADS = BOOK.length / 2;
+
+  // src/render/textures/books.js
+  var SERIF = 'Georgia, "Times New Roman", "Liberation Serif", serif';
+  var SPINE = { cols: 32, rows: 4, singles: 96, sets: 4, vols: 8 };
+  var TITLES = [
+    ["ГОМЕР", "Илиада"],
+    ["ГОМЕР", "Одиссея"],
+    ["ГЕСИОД", "Труды и дни"],
+    ["ЭСХИЛ", "Орестея"],
+    ["СОФОКЛ", "Царь Эдип"],
+    ["ЕВРИПИД", "Медея"],
+    ["АРИСТОФАН", "Облака"],
+    ["ГЕРОДОТ", "История"],
+    ["ФУКИДИД", "История войны"],
+    ["КСЕНОФОНТ", "Анабасис"],
+    ["ПЛАТОН", "Государство"],
+    ["ПЛАТОН", "Пир"],
+    ["АРИСТОТЕЛЬ", "Метафизика"],
+    ["АРИСТОТЕЛЬ", "Никомахова этика"],
+    ["АРИСТОТЕЛЬ", "Поэтика"],
+    ["ЭПИКТЕТ", "Беседы"],
+    ["СЕНЕКА", "Письма к Луцилию"],
+    ["ЦИЦЕРОН", "Об обязанностях"],
+    ["ЛУКРЕЦИЙ", "О природе вещей"],
+    ["VERGILIVS", "AENEIS"],
+    ["HORATIVS", "CARMINA"],
+    ["ОВИДИЙ", "Метаморфозы"],
+    ["ТАЦИТ", "Анналы"],
+    ["СВЕТОНИЙ", "Жизнь двенадцати цезарей"],
+    ["ПЛИНИЙ", "Естественная история"],
+    ["МАРК АВРЕЛИЙ", "К себе"],
+    ["АВГУСТИН", "Исповедь"],
+    ["БОЭЦИЙ", "Утешение философией"],
+    ["ДАНТЕ", "Божественная комедия"],
+    ["ПЕТРАРКА", "Канцоньере"],
+    ["БОККАЧЧО", "Декамерон"],
+    ["МАКИАВЕЛЛИ", "Государь"],
+    ["ЭРАЗМ", "Похвала глупости"],
+    ["МОР", "Утопия"],
+    ["МОНТЕНЬ", "Опыты"],
+    ["СЕРВАНТЕС", "Дон Кихот"],
+    ["ШЕКСПИР", "Гамлет"],
+    ["ШЕКСПИР", "Буря"],
+    ["БЭКОН", "Новый Органон"],
+    ["ГАЛИЛЕЙ", "Диалог"],
+    ["ДЕКАРТ", "Рассуждение о методе"],
+    ["ПАСКАЛЬ", "Мысли"],
+    ["СПИНОЗА", "Этика"],
+    ["ГОББС", "Левиафан"],
+    ["МИЛЬТОН", "Потерянный рай"],
+    ["ЛОКК", "Опыт о разумении"],
+    ["НЬЮТОН", "Начала"],
+    ["ЛЕЙБНИЦ", "Монадология"],
+    ["СВИФТ", "Путешествия Гулливера"],
+    ["ДЕФО", "Робинзон Крузо"],
+    ["ВОЛЬТЕР", "Кандид"],
+    ["РУССО", "Общественный договор"],
+    ["ЮМ", "Трактат о природе"],
+    ["СМИТ", "Богатство народов"],
+    ["КАНТ", "Критика чистого разума"],
+    ["ГЁТЕ", "Фауст"],
+    ["ШИЛЛЕР", "Разбойники"],
+    ["ГЕГЕЛЬ", "Феноменология духа"],
+    ["ШОПЕНГАУЭР", "Мир как воля"],
+    ["ОСТИН", "Гордость и предубеждение"],
+    ["БАЙРОН", "Дон Жуан"],
+    ["ГЮГО", "Отверженные"],
+    ["БАЛЬЗАК", "Отец Горио"],
+    ["СТЕНДАЛЬ", "Красное и чёрное"],
+    ["ФЛОБЕР", "Госпожа Бовари"],
+    ["ДИККЕНС", "Холодный дом"],
+    ["ДАРВИН", "Происхождение видов"],
+    ["ГУМБОЛЬДТ", "Космос"],
+    ["КАРАМЗИН", "История государства"],
+    ["КРЫЛОВ", "Басни"],
+    ["ГРИБОЕДОВ", "Горе от ума"],
+    ["ПУШКИН", "Евгений Онегин"],
+    ["ЛЕРМОНТОВ", "Герой нашего времени"],
+    ["ГОГОЛЬ", "Мёртвые души"],
+    ["ТУРГЕНЕВ", "Записки охотника"],
+    ["ГОНЧАРОВ", "Обломов"],
+    ["ТЮТЧЕВ", "Стихотворения"],
+    ["ТОЛСТОЙ", "Война и мир"],
+    ["ТОЛСТОЙ", "Анна Каренина"],
+    ["ДОСТОЕВСКИЙ", "Братья Карамазовы"],
+    ["ДОСТОЕВСКИЙ", "Идиот"],
+    ["ЧЕХОВ", "Рассказы"],
+    ["ЛЕСКОВ", "Очарованный странник"],
+    ["СОЛОВЬЁВ", "Оправдание добра"],
+    ["ДАЛЬ", "Толковый словарь"],
+    ["ЕВКЛИД", "Начала"],
+    ["ПТОЛЕМЕЙ", "Альмагест"],
+    ["КОПЕРНИК", "О вращениях"],
+    ["КЕПЛЕР", "Новая астрономия"],
+    ["VITRVVIVS", "DE ARCHITECTVRA"],
+    ["ПАЛЛАДИО", "Четыре книги об архитектуре"],
+    ["LIVIVS", "AB VRBE CONDITA"],
+    ["CAESAR", "DE BELLO GALLICO"],
+    ["ЖУКОВСКИЙ", "Баллады"],
+    ["БАТЮШКОВ", "Опыты"],
+    ["ГЕРЦЕН", "Былое и думы"]
+  ];
+  var SETS = [["ЭНЦИКЛОПЕДИЯ", "Словарь", "#3a2a22"], ["ПЛУТАРХ", "Жизнеописания", "#2f4a3a"], ["ПУШКИН", "Сочинения", "#5e2320"], ["ГИББОН", "Упадок Рима", "#283a5a"]];
+  var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
+  var BASE = [[111, 35, 32], [44, 74, 53], [43, 58, 92], [123, 90, 52], [201, 185, 148]];
+  var spineBase = (cell) => cell >= SPINE.singles ? [0, 1, 0, 2][Math.floor((cell - SPINE.singles) / SPINE.vols)] : cell % 5;
+  var rgb = (c, k = 1) => `rgb(${c.map((v) => Math.max(0, Math.min(255, v * k)) | 0).join(",")})`;
+  function spines(cv) {
+    const W4 = 64, H2 = 512, cv2 = cv;
+    cv2.width = W4 * SPINE.cols;
+    cv2.height = H2 * SPINE.rows;
+    const x = cv2.getContext("2d"), r = seeded(1847);
+    const gold = (y0, y1) => {
+      const g = x.createLinearGradient(0, y0, 0, y1);
+      g.addColorStop(0, "#f3d98f");
+      g.addColorStop(0.5, "#c79a45");
+      g.addColorStop(1, "#8a6528");
+      return g;
+    };
+    const fit = (t, w, h, max) => {
+      let s2 = max;
+      x.font = `${s2}px ${SERIF}`;
+      const m = x.measureText(t).width;
+      if (m > w) s2 = Math.max(8, s2 * w / m);
+      return Math.min(s2, h);
+    };
+    for (let c = 0; c < SPINE.cols * SPINE.rows; c++) {
+      const X0 = c % SPINE.cols * W4, Y0 = Math.floor(c / SPINE.cols) * H2, set = c >= SPINE.singles ? SETS[Math.floor((c - SPINE.singles) / SPINE.vols)] : null, vol = (c - SPINE.singles) % SPINE.vols, [au, ti] = set ? [set[0], set[1]] : TITLES[c % TITLES.length], kind = set ? 4 : Math.floor(r() * 4);
+      const base3 = set ? set[2].match(/\w\w/g).map((h) => parseInt(h, 16)) : BASE[c % 5].map((v) => v * (0.78 + 0.42 * r())), light = base3[0] + base3[1] + base3[2] > 420, ink = light ? "#2a1d14" : null;
+      x.save();
+      x.translate(X0, Y0);
+      x.beginPath();
+      x.rect(0, 0, W4, H2);
+      x.clip();
+      x.fillStyle = rgb(base3);
+      x.fillRect(0, 0, W4, H2);
+      for (let i = 0; i < 260; i++) {
+        x.globalAlpha = 0.06 + 0.06 * r();
+        x.fillStyle = r() < 0.5 ? "#000" : "#fff";
+        x.fillRect(r() * W4, r() * H2, 1 + r() * 3, 1 + r() * (kind === 1 ? 1 : 6));
+      }
+      x.globalAlpha = 1;
+      const sh = x.createLinearGradient(0, 0, W4, 0);
+      sh.addColorStop(0, "rgba(0,0,0,.45)");
+      sh.addColorStop(0.22, "rgba(0,0,0,0)");
+      sh.addColorStop(0.55, "rgba(255,255,255,.08)");
+      sh.addColorStop(0.8, "rgba(0,0,0,0)");
+      sh.addColorStop(1, "rgba(0,0,0,.5)");
+      x.fillStyle = sh;
+      x.fillRect(0, 0, W4, H2);
+      const rule = (y, h = 3) => {
+        x.fillStyle = ink || gold(y, y + h);
+        x.fillRect(4, y, W4 - 8, h);
+      }, band = (y) => {
+        x.fillStyle = "rgba(0,0,0,.45)";
+        x.fillRect(0, y + 7, W4, 4);
+        x.fillStyle = "rgba(255,255,255,.22)";
+        x.fillRect(0, y, W4, 3);
+        rule(y - 5, 2);
+        rule(y + 13, 2);
+      };
+      let t0 = 120, t1 = 440;
+      if (kind === 0) {
+        for (const y of [40, 470]) band(y);
+        x.fillStyle = "#1c1210";
+        x.fillRect(5, 112, W4 - 10, 300);
+        x.strokeStyle = "#b08a44";
+        x.lineWidth = 2;
+        x.strokeRect(8, 116, W4 - 16, 292);
+        t0 = 124;
+        t1 = 404;
+      } else if (kind === 1) {
+        for (const y of [18, 26, 486, 494]) rule(y, 2);
+      } else if (kind === 2) {
+        x.fillStyle = light ? "#5c2a20" : "#e8dcbc";
+        x.fillRect(0, 22, W4, 70);
+        rule(18, 2);
+        rule(94, 2);
+        x.fillStyle = light ? "#e8dcbc" : "#2a1d14";
+        const s3 = fit(au, W4 - 12, 22, 18);
+        x.font = `${s3}px ${SERIF}`;
+        x.textAlign = "center";
+        x.fillText(au.length > 7 ? au.slice(0, 6) + "." : au, W4 / 2, 62);
+        t0 = 110;
+      } else {
+        for (const y of [30, 468]) {
+          rule(y, 3);
+          rule(y + 7, 1);
+          for (const q of [-1, 1]) {
+            x.fillStyle = ink || gold(y, y + 30);
+            x.beginPath();
+            x.ellipse(W4 / 2 + q * 9, y + (y < 100 ? 20 : -14), 5, 3, q * 0.6, 0, 7);
+            x.fill();
+          }
+        }
+      }
+      if (set) {
+        for (const y of [24, 488]) rule(y, 3);
+        x.fillStyle = "#1c1210";
+        x.fillRect(4, 60, W4 - 8, 58);
+        x.fillStyle = gold(60, 118);
+        x.textAlign = "center";
+        x.font = `bold 30px ${SERIF}`;
+        x.fillText(ROMAN[vol], W4 / 2, 102);
+        x.font = `13px ${SERIF}`;
+        x.fillText(au.slice(0, 7), W4 / 2, 50);
+        t0 = 140;
+        t1 = 470;
+      }
+      const latin = /^[A-Z]/.test(ti), text = set ? ti : ti, len2 = t1 - t0;
+      x.save();
+      x.translate(W4 / 2, latin ? t0 : t1);
+      x.rotate(latin ? Math.PI / 2 : -Math.PI / 2);
+      x.textAlign = "left";
+      x.textBaseline = "middle";
+      let s2 = fit(text, len2, 30, 30), L = [text];
+      if (s2 < 17 && text.includes(" ")) {
+        const w = text.split(" "), m = Math.ceil(w.length / 2);
+        L = [w.slice(0, m).join(" "), w.slice(m).join(" ")];
+        s2 = Math.min(...L.map((t) => fit(t, len2, 22, 22)));
+      }
+      x.fillStyle = ink || gold(-20, 20);
+      x.font = `${s2}px ${SERIF}`;
+      L.forEach((t, i) => {
+        const w = x.measureText(t).width;
+        x.fillText(t, (len2 - w) / 2, (i - (L.length - 1) / 2) * s2 * 1.05);
+      });
+      if (kind !== 2 && !set) {
+        x.font = `${Math.min(14, s2 * 0.6)}px ${SERIF}`;
+        x.globalAlpha = 0.85;
+        const a = au.length > 12 ? au.split(" ").pop() : au;
+      }
+      x.restore();
+      x.restore();
+    }
+    return cv2;
+  }
+  function folio(cv, spread = 0) {
+    const W4 = cv.width = 2048, H2 = cv.height = 1418, x = cv.getContext("2d"), r = seeded(31 + spread);
+    x.fillStyle = "#e9dfc4";
+    x.fillRect(0, 0, W4, H2);
+    for (let i = 0; i < 1600; i++) {
+      x.globalAlpha = 0.035;
+      x.fillStyle = r() < 0.6 ? "#8a6a3a" : "#fff";
+      x.beginPath();
+      x.arc(r() * W4, r() * H2, 2 + r() * 22, 0, 7);
+      x.fill();
+    }
+    x.globalAlpha = 1;
+    const gut = x.createLinearGradient(W4 / 2 - 170, 0, W4 / 2 + 170, 0);
+    gut.addColorStop(0, "rgba(90,60,30,0)");
+    gut.addColorStop(0.47, "rgba(90,60,30,.28)");
+    gut.addColorStop(0.5, "rgba(60,40,20,.42)");
+    gut.addColorStop(0.53, "rgba(90,60,30,.28)");
+    gut.addColorStop(1, "rgba(90,60,30,0)");
+    x.fillStyle = gut;
+    x.fillRect(W4 / 2 - 170, 0, 340, H2);
+    for (const side of [0, 1]) {
+      const [no, text] = BOOK[spread % SPREADS * 2 + side], L = side ? W4 / 2 + 140 : 120, R3 = side ? W4 - 120 : W4 / 2 - 140, w = R3 - L, ink = "#2b2119";
+      x.fillStyle = "#6d4c30";
+      x.textAlign = "center";
+      x.font = `italic 40px ${SERIF}`;
+      x.fillText(side ? "Книга " + no.split(",")[0] : "К себе", (L + R3) / 2, 130);
+      x.fillRect(L + w * 0.3, 154, w * 0.4, 2);
+      x.fillStyle = "#8b2a1e";
+      x.font = `600 54px ${SERIF}`;
+      x.fillText(no, (L + R3) / 2, 262);
+      const size = 66, lh = 96, cap = text[0], rest = text.slice(1);
+      x.font = `${size}px ${SERIF}`;
+      x.textAlign = "left";
+      const words = rest.split(" "), lines = [];
+      let line = "", y = 380, first = true, indent = 150;
+      for (const word of words) {
+        const max = w - (lines.length < 2 ? indent : 0), t = line ? line + " " + word : word;
+        if (x.measureText(t).width > max && line) {
+          lines.push(line);
+          line = word;
+        } else line = t;
+      }
+      lines.push(line);
+      x.fillStyle = "#8b2a1e";
+      x.font = `600 190px ${SERIF}`;
+      x.fillText(cap, L, y + 106);
+      x.font = `${size}px ${SERIF}`;
+      x.fillStyle = ink;
+      lines.forEach((t, i) => {
+        const left = L + (i < 2 ? indent : 0), max = R3 - left, ws = t.split(" ");
+        if (i < lines.length - 1 && ws.length > 1) {
+          const sp = (max - ws.reduce((s2, q) => s2 + x.measureText(q).width, 0)) / (ws.length - 1);
+          let px = left;
+          for (const q of ws) {
+            x.fillText(q, px, y + i * lh);
+            px += x.measureText(q).width + sp;
+          }
+        } else x.fillText(t, left, y + i * lh);
+      });
+      x.fillStyle = "#6d4c30";
+      x.textAlign = "center";
+      x.font = `32px ${SERIF}`;
+      x.fillText(String(17 + spread * 2 + side), (L + R3) / 2, H2 - 90);
+      x.font = `54px ${SERIF}`;
+      x.fillText("❧", (L + R3) / 2, Math.min(H2 - 190, y + lines.length * lh + 70));
+    }
+    return cv;
+  }
+  var KEYS = ["ЯЧСМИТЬБЮ,", "ФЫВАПРОЛДЖ", "ЙЦУКЕНГШЩЗ", "1234567890"];
+  function typeKeys(cv) {
+    const S6 = 128, W4 = cv.width = S6 * 10, H2 = cv.height = S6 * 4, x = cv.getContext("2d");
+    x.fillStyle = "#e9e1cb";
+    x.fillRect(0, 0, W4, H2);
+    KEYS.forEach((row, j) => [...row].forEach((ch, i) => {
+      const cx = i * S6 + S6 / 2, cy = j * S6 + S6 / 2, g = x.createRadialGradient(cx - 14, cy - 18, 6, cx, cy, S6 / 2);
+      g.addColorStop(0, "#fbf6e8");
+      g.addColorStop(0.8, "#e5dcc2");
+      g.addColorStop(1, "#b9ad8e");
+      x.fillStyle = g;
+      x.beginPath();
+      x.arc(cx, cy, S6 / 2, 0, 7);
+      x.fill();
+      x.strokeStyle = "#1c1612";
+      x.lineWidth = 7;
+      x.beginPath();
+      x.arc(cx, cy, S6 * 0.42, 0, 7);
+      x.stroke();
+      x.fillStyle = "#1c1612";
+      x.textAlign = "center";
+      x.textBaseline = "middle";
+      x.font = `bold ${ch === "," ? 72 : 60}px ${SERIF}`;
+      x.fillText(ch, cx, cy + 3);
+    }));
+    return cv;
+  }
+
+  // src/rooms/bedroom.js
+  var T = Math.PI / 2;
+  var UP = 3.6;
+  var windowsOf = [[-9.9, 8.925, Math.PI], [-5.9, 8.925, Math.PI], [-12.05, 1.9, T], [-12.05, 7.1, T]];
+  var sm = (t) => {
+    t = Math.max(0, Math.min(1, t));
+    return t * t * (3 - 2 * t);
+  };
+  var mix = (a, b2, t) => a + (b2 - a) * t;
+  var soft = (M2, w, h, d, r, x = 0, y = 0, z = 0, puff = 0, seg = Math.min(w, h, d) < 0.07 ? 1 : 2) => M2.rbox(w, h, d, r, x, y, z, puff, seg);
+  function cloth(M2, hx, z0, z1, top2, drop, { nu = 60, nv = 50, foot: foot3 = true, amp = 1, wave = 6e-3, seed = 0 } = {}) {
+    const R3 = 0.055;
+    M2.surface((s2, t) => {
+      const u = (0.5 - s2) * 2 * (hx + drop), v = z0 + t * (z1 - z0 + (foot3 ? drop : 0)), qx = Math.max(-hx, Math.min(hx, u)), qz = Math.min(z1, v), dx = u - qx, dz = v - qz, d = Math.hypot(dx, dz);
+      if (d < 1e-6) return [u, top2 + wave * (Math.sin(u * 5 + v * 3 + seed) + Math.sin(v * 9 - u * 4 + seed * 2)), v];
+      const a = Math.min(d / R3, T), k = sm(d / drop), p = qx * Math.sign(dz || 1) + qz * Math.sign(dx || 1) + Math.atan2(dz, Math.abs(dx)) * 0.16, o = R3 * Math.sin(a) + amp * k * (0.022 + 0.02 * Math.sin(p * 21 + seed) + 0.012 * Math.sin(p * 38 + 1 + seed));
+      return [qx + dx / d * o, Math.max(0.03, top2 + wave * (Math.sin(qx * 5 + qz * 3 + seed) + Math.sin(qz * 9 - qx * 4 + seed * 2)) * (1 - k) - R3 * (1 - Math.cos(a)) - Math.max(0, d - R3 * T)), qz + dz / d * o];
+    }, nu, nv, 2 * (hx + drop), z1 - z0 + drop);
+  }
+  function pillow(M2, mat, w, h, th, n2 = 9) {
+    M2.mat(mat);
+    for (const q of [1, -1]) M2.surface((s2, t) => {
+      const X = (s2 * 2 - 1) * q, Y = t * 2 - 1, k = Math.max(0, (1 - X * X) * (1 - Y * Y));
+      return [X * w / 2 * (1 - 0.07 * (1 - Y * Y)), h / 2 + Y * h / 2 * (1 - 0.07 * (1 - X * X)), q * th / 2 * k ** 0.42];
+    }, n2, n2, w, h);
+  }
+  function rail(M2, path, height, th, y0, nu) {
+    M2.surface((s2, t) => {
+      const e = 1e-3, p = path(s2), a = path(s2 - e), b2 = path(s2 + e), l = Math.hypot(b2[0] - a[0], b2[1] - a[1]) || 1, n2 = [-(b2[1] - a[1]) / l, (b2[0] - a[0]) / l], H2 = height(s2), r = th / 2;
+      let o, y;
+      if (t < 0.35) {
+        o = r;
+        y = mix(y0, H2 - r, t / 0.35);
+      } else if (t < 0.65) {
+        const q = (t - 0.35) / 0.3 * Math.PI;
+        o = r * Math.cos(q);
+        y = H2 - r + r * Math.sin(q);
+      } else {
+        o = -r;
+        y = mix(H2 - r, y0, (t - 0.65) / 0.35);
+      }
+      return [p[0] + n2[0] * o, y, p[1] + n2[1] * o];
+    }, nu, 16, 1.4, 1.2);
+  }
+  var legs = (M2, xs, zs, h, r = 0.024, mat = "woodDark") => {
+    M2.mat(mat);
+    for (const x of xs) for (const z of zs) M2.lathe([[r * 0.55, 0], [r * 0.75, h * 0.12], [r, h * 0.85], [r * 1.25, h * 0.9], [r * 1.25, h]], 8, x, 0, z);
+  };
+  function book(M2, mat, w, h, d) {
+    M2.mat(mat).box(w, 4e-3, d);
+    M2.box(w, 4e-3, d, 0, h - 4e-3, 0);
+    M2.box(5e-3, h, d, -w / 2 + 25e-4, 0, 0);
+    M2.mat("paper").box(w - 0.012, h - 8e-3, d - 0.01, 2e-3, 4e-3, 0, "rkf");
+  }
+  function front(M2, mat, x, y, z, w, h, knobs = [0], ky = 0.5) {
+    M2.mat(mat).box(w, h, 0.016, x, y, z + 8e-3, "lrtbf", 0.6);
+    const m = Math.min(0.045, h * 0.2);
+    panelFrame(M2, x - w / 2 + m, y + m, x + w / 2 - m, y + h - m, z + 0.016, 0.022, 8e-3);
+    M2.mat("gold");
+    for (const k of knobs) M2.at(x + k, y + h * ky, z + 0.016, 0, () => M2.tilt(0, T, () => M2.lathe([[6e-3, 0], [6e-3, 0.012], [0.014, 0.02], [0.012, 0.03], [0, 0.034]], 9)));
+  }
+  function dado(M2, a, b2, wins, { mat = "trim", cap = "trim", h = 0.9, low = 0.622, frames: frames2 = true } = {}) {
+    const part2 = (u, v, H2, full) => {
+      if (v - u < 0.04) return;
+      const w = v - u, c2 = (u + v) / 2;
+      M2.mat(mat).box(w, H2 - 0.02, 0.012, c2, 0, 6e-3, "lrtf", 0.42);
+      M2.mat(cap);
+      if (full) {
+        M2.box(w, 0.045, 0.045, c2, H2 - 0.02, 0.0225, "lrtbf", 0.42);
+        M2.box(w, 0.02, 0.028, c2, H2 - 0.04, 0.014, "lrbf", 0.42);
+      }
+      M2.box(w, 0.16, 0.028, c2, 0, 0.014, "lrtf", 0.42);
+      if (frames2 && w > 0.3) {
+        const n2 = Math.max(1, Math.round(w / 1.15)), q = w / n2;
+        for (let i = 0; i < n2; i++) panelFrame(M2, u + i * q + 0.07, 0.23, u + (i + 1) * q - 0.07, H2 - 0.1, 0.012, 0.035, 0.014);
+      }
+    };
+    let c = a;
+    for (const x of [...wins].sort((p, q) => p - q)) {
+      part2(c, x - 0.83, h, true);
+      part2(x - 0.83, x + 0.83, low, false);
+      c = x + 0.83;
+    }
+    part2(c, b2, h, true);
+  }
+  function lampShade(M2, y, r0, r1, h) {
+    M2.mat("shade").lathe([[r0, y], [r1, y + h]], 24);
+    M2.mat("bulb").ball(0.026, 10, 0, y + h * 0.35, 0);
+  }
+  var bedroom_default = {
+    zone: "bedroom",
+    text: "Кровать под лёгким балдахином стоит на оси двери: проснувшись, видишь всю комнату. Утро проводят у туалетного столика, вечер — на кушетке у южного окна.",
+    items: [
+      { id: "bedroom-breast", title: "Выступ дымохода", type: "breast", x: -11.825, z: 4.5, ry: T, w: 2, d: 0.45, h: 3.3 },
+      { id: "bedroom-canopy", title: "Балдахин", type: "canopy", x: -11.6, z: 4.5, ry: T, w: 2.2, d: 0.9, h: 2.8, solid: false },
+      { id: "bed", title: "Кровать", type: "bed", x: -10.49, z: 4.5, ry: T, w: 1.92, d: 2.2, h: 1.36 },
+      { id: "nightstand-n", title: "Тумба", type: "nightstand", x: -11.53, z: 3.17, ry: T, w: 0.48, d: 0.42, h: 0.62 },
+      { id: "nightstand-s", title: "Тумба", type: "nightstand", x: -11.53, z: 5.83, ry: T, w: 0.48, d: 0.42, h: 0.62 },
+      { id: "bed-bench", title: "Банкетка", type: "bench", x: -9.02, z: 4.5, ry: T, w: 1.4, d: 0.46, h: 0.5 },
+      { id: "bedroom-rug", title: "Ковёр", type: "rug", x: -9.6, z: 4.5, ry: T, w: 4.2, d: 3.6, h: 0.012, solid: false },
+      { id: "wardrobe", title: "Платяной шкаф", type: "wardrobe", x: -8.5, z: 0.43, w: 2.5, d: 0.62, h: 2.6 },
+      { id: "dresser", title: "Комод", type: "dresser", x: -4, z: 1.75, ry: -T, w: 1.5, d: 0.52, h: 0.9 },
+      { id: "dresser-mirror", title: "Зеркало над комодом", type: "mirror", x: -3.74, z: 1.75, y: 1.12, ry: -T, w: 1.1, d: 0.07, h: 1.4 },
+      { id: "vanity", title: "Туалетный столик", type: "vanity", x: -7.9, z: 8.6, ry: Math.PI, w: 1.2, d: 0.52, h: 1.62 },
+      { id: "vanity-stool", title: "Пуф у столика", type: "stool", x: -7.9, z: 7.95, w: 0.5, d: 0.5, h: 0.46, round: true },
+      { id: "chaise", title: "Кушетка", type: "chaise", x: -5.75, z: 7.85, ry: Math.PI, w: 1.8, d: 0.8, h: 0.86 },
+      { id: "bedroom-chair", title: "Кресло", type: "chair", x: -4.6, z: 6.25, ry: -2, w: 0.84, d: 0.84, h: 0.84, round: true },
+      { id: "bedroom-table", title: "Столик", type: "sidetable", x: -5.85, z: 6.72, w: 0.5, d: 0.5, h: 0.56, round: true },
+      { id: "bedroom-lamp", title: "Торшер", type: "floorlamp", x: -4.25, z: 8.35, w: 0.4, d: 0.4, h: 1.65, round: true },
+      { id: "bedroom-rug-small", type: "ruground", x: -5.6, z: 7, w: 2.7, d: 2.7, h: 0.012, solid: false },
+      { id: "bedroom-urn", title: "Ваза на колонне", type: "urn", x: -11.45, z: 8.4, w: 0.42, d: 0.42, h: 1.9 },
+      { id: "bedroom-plant", title: "Олива", type: "plant", x: -11.45, z: 0.72, w: 0.6, d: 0.6, h: 2.1, round: true },
+      { id: "bedroom-art", title: "Море после дождя", type: "sea", x: -3.735, z: 6.75, y: 1.2, ry: -T, w: 1.6, d: 0.07, h: 1.15 },
+      { id: "bedroom-print", title: "Папоротник", type: "fern", x: -6.5, z: 0.135, y: 1.25, w: 0.62, d: 0.06, h: 0.82 },
+      { id: "bedroom-chandelier", title: "Люстра", type: "chandelier", x: -7.6, z: 4.5, y: 2.05, w: 0.95, d: 0.95, h: 1.25, solid: false },
+      { id: "bedroom-curtains", type: "curtains", x: 0, z: 0, w: 8, d: 9, h: 2.98, solid: false },
+      { id: "bedroom-panels", type: "panels", x: 0, z: 0, w: 8, d: 9, h: 0.9, solid: false }
+    ],
+    build: {
+      // Дымоход гостиной проходит за изголовьем: короб с карнизом, плинтусом и рамкой молдинга.
+      breast(M2, it) {
+        const w = it.w, d = it.d, H2 = it.h;
+        M2.mat("wallBedroom").box(w, H2, d, 0, 0, 0, "lrf");
+        const path = [[-w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2]];
+        M2.mat("trim").molding([[0, -0.2], [0.018, -0.2], [0.018, -0.165], [0.045, -0.14], [0.06, -0.09], [0.1, -0.055], [0.13, -0.045], [0.13, -0.015], [0.15, -0.015], [0.15, 0]], path, H2, false, 0.5);
+        M2.molding([[0.022, 0], [0.022, 0.13], [0.012, 0.15], [0.012, 0.165], [0, 0.175]], path, 0, false, 0.6);
+      },
+      // Полукруглая корона и полотнища, подхваченные у изголовья.
+      canopy(M2) {
+        const y = 2.66, r = 0.4, edge2 = (Y) => mix(0.9, 0.35, Math.max(0, (Y - 1.5) / (y - 1.5)) ** 1.2);
+        M2.mat("gold").lathe([[0, 0.012], [r - 0.05, 0.012], [r - 0.05, 0], [r - 0.02, 0], [r, 0.02], [r - 0.012, 0.045], [r - 0.012, 0.095], [r + 0.02, 0.115], [r + 0.035, 0.14], [r + 0.035, 0.155], [0, 0.165]], 20, 0, y, 5e-3, -T, T);
+        for (let i = 0; i < 7; i++) {
+          const a = -1.35 + i * 0.45;
+          M2.at(Math.sin(a) * (r + 0.02), y + 0.15, Math.cos(a) * (r + 0.02), a, () => M2.lathe([[0, 0], [0.018, 6e-3], [0.026, 0.03], [0.012, 0.065], [0, 0.085]], 6));
+        }
+        M2.mat("bedSilk");
+        M2.surface((a, t) => {
+          const x = (a - 0.5) * 2, Y = 1.15 + t * (y - 1.14);
+          return [x * edge2(Y), Y, 0.024 + 0.014 * Math.sin(a * 60)];
+        }, 50, 7, 1.4, 1.5);
+        for (const s2 of [-1, 1]) {
+          M2.mat("bedSilk").surface((a, t) => {
+            const u = s2 > 0 ? a : 1 - a, Y = 0.02 + t * (y - 0.01), tie = 1.5, up = sm((Y - tie) / (y - tie)), lo = sm((tie - Y) / 0.9), ph = mix(0.5, 1.5, u), top2 = [Math.sin(ph) * (r - 0.055), Math.cos(ph) * (r - 0.055)], g = [mix(0.78, 0.98, u), 0.1 - 0.03 * u], bot = [mix(0.94, 1.08, u), 0.12 - 0.05 * u];
+            const sag = 0.1 * Math.sin(Math.PI * up) * (1 - u * 0.5), f = 0.02 * Math.sin(u * 4.5 * 2 * Math.PI) * (0.5 + 0.7 * up + 0.4 * lo), b2 = Y > tie ? [mix(g[0], top2[0], up ** 1.2), mix(g[1], top2[1], up)] : [mix(g[0], bot[0], lo), mix(g[1], bot[1], lo)];
+            return [s2 * (b2[0] + f * 0.35), Y - sag * 0.4 * Math.sin(Math.PI * u), b2[1] + f + sag * 0.35];
+          }, 28, 14, 0.8, y);
+          M2.mat("gold").at(s2 * 0.93, 1.5, 0.075, 0, () => {
+            M2.tube(Array.from({ length: 14 }, (_, i) => {
+              const a = i / 14 * 2 * Math.PI;
+              return [Math.cos(a) * 0.075, 0.012 * Math.cos(a), Math.sin(a) * 0.05];
+            }), 0.011, 6, true);
+            M2.at(s2 * 0.03, 0, 0.055, 0, () => M2.tilt(0, T, () => M2.lathe([[0.012, -0.02], [0.034, 0], [0.028, 0.012], [0, 0.02]], 14)));
+          });
+        }
+      },
+      // Кровать 1,8 × 2,1: рама, матрас, простёганное покрывало, плед, подушки в три ряда.
+      bed(M2, it) {
+        const zb = -it.d / 2, zf = it.d / 2 - 0.05, hx = 0.88;
+        M2.mat("woodDark").box(1.72, 0.2, 2.02, 0, 0.12, 0.04);
+        for (const x of [-0.82, 0.82]) for (const z of [-0.9, 1]) M2.lathe([[0.022, 0], [0.036, 0.05], [0.03, 0.12]], 10, x, 0, z);
+        const W4 = 1.84, top2 = (x) => 1.16 + 0.18 * Math.cos(Math.min(1, Math.abs(x) / 0.86) * T) ** 0.8, zh = zb + 0.05;
+        M2.mat("bedSmoke").surface((s2, t) => {
+          const x = (s2 - 0.5) * (W4 - 0.12), H2 = top2(x) - 0.05, y = 0.28 + t * (H2 - 0.28), e = Math.min(1, Math.min(0.5 - Math.abs(s2 - 0.5), (1 - t) * 0.5) * 14), gx = x / 0.23, gy = (y - 0.42) / 0.2, a = Math.abs(Math.sin((gx + gy) * T)), b2 = Math.abs(Math.sin((gx - gy) * T));
+          return [x, y, zh + 0.01 + 0.055 * Math.sqrt(Math.max(0, e)) * (0.45 + 0.55 * Math.sqrt(Math.min(a, b2)))];
+        }, 56, 22, W4, 1);
+        M2.mat("bedSmoke").box(W4 - 0.04, 0.9, 0.05, 0, 0.2, zh - 0.02, "lrk");
+        M2.mat("gold").tube([[-W4 / 2 + 0.03, 0.2, zh + 0.012], [-W4 / 2 + 0.03, 0.7, zh + 0.012], ...Array.from({ length: 19 }, (_, i) => {
+          const x = -W4 / 2 + 0.03 + (W4 - 0.06) * i / 18;
+          return [x, top2(x), zh + 0.012];
+        }), [W4 / 2 - 0.03, 0.7, zh + 0.012], [W4 / 2 - 0.03, 0.2, zh + 0.012]], 0.022, 6);
+        M2.mat("bedSmoke").surface((s2, t) => {
+          const x = (0.5 - s2) * (W4 - 0.08);
+          return [x, 0.2 + t * (top2(x) - 0.2), zh - 0.012];
+        }, 18, 4, W4, 1);
+        const z0 = zb + 0.16;
+        soft(M2.mat("bedSheet"), 1.78, 0.28, 2.02, 0.07, 0, 0.31, z0 + 1, 0.012);
+        M2.mat("bedQuilt");
+        cloth(M2, hx + 0.015, z0 + 0.62, z0 + 1.96, 0.615, 0.4, { nu: 50, nv: 34, seed: 1 });
+        M2.mat("bedSheet");
+        cloth(M2, hx + 0.03, z0 + 0.52, z0 + 0.8, 0.632, 0.3, { nu: 44, nv: 5, foot: false, amp: 0.8, seed: 1 });
+        soft(M2.mat("bedSheet"), 1.76, 0.05, 0.1, 0.024, 0, 0.594, z0 + 0.54);
+        M2.mat("bedRose");
+        cloth(M2, hx + 0.04, z0 + 1.28, z0 + 1.72, 0.636, 0.33, { nu: 46, nv: 7, foot: false, amp: 1.1, seed: 1 });
+        const P2 = (mat, x, z, y, w, h, th, lean, ry = 0) => M2.at(x, y, z, ry, () => M2.tilt(0, lean, () => pillow(M2, mat, w, h, th)));
+        for (const s2 of [-1, 1]) {
+          P2("bedQuilt", s2 * 0.43, z0 + 0.13, 0.59, 0.76, 0.62, 0.2, -0.2, 0);
+          P2("bedSheet", s2 * 0.42, z0 + 0.32, 0.585, 0.7, 0.44, 0.19, -0.5, s2 * -0.04);
+          P2("bedRose", s2 * 0.3, z0 + 0.5, 0.6, 0.42, 0.4, 0.15, -0.5, s2 * -0.14);
+        }
+        P2("bedSmoke", 0, z0 + 0.64, 0.61, 0.5, 0.28, 0.14, -0.45);
+      },
+      nightstand(M2, it) {
+        const w = it.w, d = it.d;
+        legs(M2, [-0.2, 0.2], [-0.17, 0.17], 0.16, 0.02, "gold");
+        M2.mat("wood").box(w - 0.03, 0.03, d - 0.03, 0, 0.16, 0);
+        M2.box(0.025, 0.4, d - 0.04, -w / 2 + 0.03, 0.18, 0);
+        M2.box(0.025, 0.4, d - 0.04, w / 2 - 0.03, 0.18, 0);
+        M2.box(w - 0.06, 0.4, 0.012, 0, 0.18, -d / 2 + 0.03);
+        M2.box(w - 0.06, 0.17, d - 0.05, 0, 0.41, -5e-3, "bf");
+        front(M2, "wood", 0, 0.42, d / 2 - 0.028, w - 0.09, 0.15);
+        soft(M2.mat("marble"), w, 0.026, d, 0.01, 0, 0.594, 0);
+        const n2 = it.id.endsWith("-n");
+        M2.at(-0.02, 0.19, 0, 0.1, () => {
+          book(M2, "book3", 0.24, 0.035, 0.3);
+          M2.at(0, 0.035, 0, 0.12, () => book(M2, "book5", 0.22, 0.03, 0.27));
+        });
+        M2.at(n2 ? -0.06 : 0.06, 0.62, -0.06, 0, () => {
+          M2.mat("porcelain").lathe([[0, 0], [0.055, 0], [0.055, 0.012], [0.03, 0.03], [0.07, 0.1], [0.075, 0.15], [0.03, 0.22], [0.018, 0.25], [0, 0.25]], 18);
+          M2.mat("gold").cyl(7e-3, 7e-3, 0.14, 6, 0, 0.25, 0);
+          lampShade(M2, 0.32, 0.165, 0.11, 0.21);
+        });
+        if (n2) M2.at(0.13, 0.62, 0.09, 0.4, () => book(M2, "book1", 0.13, 0.025, 0.19));
+        else {
+          M2.mat("crystal").lathe([[0, 4e-3], [0.03, 4e-3], [0.034, 0.1], [0.031, 0.1], [0.028, 0.012], [0, 0.012]], 14, -0.13, 0.62, 0.08);
+          M2.mat("gold").lathe([[0, 0], [0.045, 0], [0.05, 6e-3], [0, 6e-3]], 16, -0.13, 0.616, 0.08);
+        }
+      },
+      bench(M2) {
+        M2.mat("woodDark");
+        for (const x of [-0.6, 0.6]) for (const z of [-1, 1]) M2.tube([[x, 0, z * 0.2], [x, 0.14, z * 0.1], [x, 0.24, 0], [x, 0.36, -z * 0.17]], [0.015, 0.019, 0.022, 0.018], 8);
+        for (const x of [-0.6, 0.6]) {
+          M2.at(x, 0.24, 0, T, () => M2.tilt(0, T, () => M2.mat("gold").lathe([[0, -0.026], [0.024, -0.024], [0.024, 0.024], [0, 0.026]], 12)));
+        }
+        M2.mat("woodDark").tube([[-0.6, 0.24, 0], [0, 0.24, 0], [0.6, 0.24, 0]], 0.012, 8);
+        M2.box(1.34, 0.035, 0.42, 0, 0.35, 0);
+        soft(M2.mat("bedRose"), 1.38, 0.12, 0.45, 0.045, 0, 0.375, 0, 0.015);
+        M2.mat("bedSheet").at(0.38, 0, 0, 0, () => M2.surface((s2, t) => {
+          const q = (0.5 - t) * 2, a = Math.abs(q), z = 0.238 * Math.min(1, a * 1.7) * Math.sign(q), y = 0.516 - Math.max(0, a - 0.59) * 0.75 + 6e-3 * Math.sin(s2 * 9);
+          return [(s2 - 0.5) * 0.36, y, z];
+        }, 8, 24, 0.36, 0.9));
+      },
+      rug(M2, it) {
+        const k = M2.mat("rugBedroom").batch(), a = k.uv.length;
+        M2.box(it.w, 0.012, it.d, 0, 0, 0, "lrtkf");
+        for (let i = a; i < k.uv.length; i += 2) {
+          k.uv[i] /= it.w;
+          k.uv[i + 1] /= it.d;
+        }
+      },
+      ruground(M2, it) {
+        const r = it.w / 2, k = M2.mat("rugRound").batch(), p0 = k.pos.length;
+        for (let i = 0; i < 5; i++) M2.lathe([[r * (i + 1) / 5, 0.011], [r * i / 5, 0.0111]], 34);
+        M2.lathe([[r, 0], [r, 0.011]], 34);
+        const n2 = (k.pos.length - p0) / 3, b2 = p0 / 3;
+        for (let i = 0; i < n2; i++) {
+          k.uv[(b2 + i) * 2] = 0.5 + (k.pos[p0 + i * 3] - it.x) / it.w;
+          k.uv[(b2 + i) * 2 + 1] = 0.5 + (k.pos[p0 + i * 3 + 2] - it.z) / it.w;
+        }
+      },
+      wardrobe(M2, it) {
+        const w = it.w, h = it.h, d = it.d, f = d / 2 - 0.05;
+        M2.mat("bedPaint").box(w - 0.06, 0.12, d - 0.07, 0, 0, -0.01, "lrf");
+        M2.box(w - 0.02, h - 0.3, d - 0.05, 0, 0.12, -0.025, "lrf");
+        const prof = [[-0.02, 0], [0.012, 0], [0.012, 0.05], [0.03, 0.07], [0.055, 0.12], [0.055, 0.15], [0.075, 0.165], [0.075, 0.18]];
+        M2.molding(prof, [[-w / 2 + 0.075, -d / 2], [-w / 2 + 0.075, d / 2 - 0.075], [w / 2 - 0.075, d / 2 - 0.075], [w / 2 - 0.075, -d / 2]], h - 0.18, false, 0.5);
+        M2.box(w, 2e-3, d, 0, h - 2e-3, 0, "t");
+        const q = (w - 0.1) / 4;
+        for (let i = 0; i < 4; i++) {
+          const x = -w / 2 + 0.05 + q * (i + 0.5), k = i % 2 ? -1 : 1;
+          M2.mat("bedPaint").box(q - 0.012, h - 0.72, 0.02, x, 0.5, f + 0.01, "lrtbf");
+          for (const [a, b2] of [[0.54, 1.02], [1.08, h - 0.28]]) panelFrame(M2, x - q / 2 + 0.06, a, x + q / 2 - 0.06, b2, f + 0.02, 0.03, 0.012);
+          M2.mat("gold").tube([[x + k * (q / 2 - 0.035), 1, f + 0.02], [x + k * (q / 2 - 0.035), 1.01, f + 0.045], [x + k * (q / 2 - 0.035), 1.11, f + 0.045], [x + k * (q / 2 - 0.035), 1.12, f + 0.02]], 6e-3, 6);
+        }
+        for (const s2 of [-1, 1]) front(M2, "bedPaint", s2 * (w / 4 - 0.025), 0.16, f, w / 2 - 0.07, 0.31, [-0.28, 0.28]);
+        M2.mat("wickerBath").at(-0.55, h, -0.02, 0, () => {
+          soft(M2, 0.62, 0.22, 0.4, 0.03);
+          soft(M2, 0.64, 0.05, 0.42, 0.02, 0, 0.21, 0);
+        });
+        M2.at(0.62, h, -0.02, 0, () => {
+          M2.mat("bedSmoke").cyl(0.19, 0.19, 0.2, 18);
+          M2.cyl(0.2, 0.2, 0.05, 18, 0, 0.17, 0);
+        });
+      },
+      // Комод с выпуклым фасадом из трёх рядов ящиков.
+      dresser(M2, it) {
+        const w = it.w, d = it.d, f = d / 2 - 0.04;
+        legs(M2, [-0.68, 0.68], [-0.2, 0.19], 0.14, 0.03, "bedPaint");
+        M2.mat("bedPaint").box(w - 0.04, 0.73, d - 0.04, 0, 0.14, -0.02, "lrkfb");
+        M2.box(w, 0.03, d - 0.01, 0, 0.13, -5e-3);
+        soft(M2.mat("marble"), w, 0.032, d, 0.012, 0, 0.868, 0);
+        for (const [y, h] of [[0.18, 0.25], [0.445, 0.22], [0.68, 0.165]]) {
+          if (h < 0.17) for (const s2 of [-1, 1]) front(M2, "bedPaint", s2 * 0.355, y, f, 0.69, h, [0]);
+          else front(M2, "bedPaint", 0, y, f, 1.4, h, [-0.42, 0.42]);
+        }
+        M2.at(-0.52, 0.9, 0, 0, () => {
+          M2.mat("cobalt").lathe([[0, 0], [0.05, 0], [0.045, 0.015], [0.085, 0.09], [0.09, 0.15], [0.05, 0.22], [0.045, 0.25], [0.06, 0.27], [0.052, 0.27], [0, 0.24]], 18);
+          const r = seeded(91);
+          for (let i = 0; i < 11; i++) {
+            const a = i * 2.4, q = 0.035 + 0.11 * Math.sqrt(i / 11), y = 0.42 - q * 0.7 + r() * 0.05;
+            M2.mat("hedge").tube([[Math.cos(a) * 0.02, 0.22, Math.sin(a) * 0.02], [Math.cos(a) * q * 0.6, 0.33, Math.sin(a) * q * 0.6], [Math.cos(a) * q, y, Math.sin(a) * q]], 35e-4, 4);
+            M2.mat(i % 3 ? "petalB" : "bedRose").ball(0.036 + r() * 0.012, 6, Math.cos(a) * q, y + 0.015, Math.sin(a) * q, 0.8);
+          }
+        });
+        M2.at(0.34, 0.9, 0.04, 0.25, () => {
+          soft(M2.mat("wood"), 0.28, 0.12, 0.19, 0.012, 0, 0, 0);
+          M2.mat("gold").box(0.03, 0.035, 6e-3, 0, 0.055, 0.096);
+          M2.mat("gold").tube([[-0.05, 0.121, 0], [-0.03, 0.142, 0], [0.03, 0.142, 0], [0.05, 0.121, 0]], 5e-3, 6);
+        });
+        M2.at(-0.12, 0.9, 0.1, 0.1, () => {
+          soft(M2.mat("gold"), 0.3, 0.012, 0.18, 5e-3, 0, 0, 0);
+          M2.mat("crystal").lathe([[0, 0], [0.028, 0], [0.034, 0.03], [0.026, 0.065], [9e-3, 0.075], [9e-3, 0.09], [0, 0.09]], 12, -0.07, 0.013, -0.01);
+          M2.mat("gold").ball(0.014, 8, -0.07, 0.112, -0.01);
+          soft(M2.mat("crystal"), 0.045, 0.075, 0.03, 6e-3, 0.03, 0.013, 0.02);
+          M2.mat("gold").cyl(9e-3, 9e-3, 0.02, 8, 0.03, 0.088, 0.02);
+        });
+      },
+      mirror(M2, it) {
+        M2.at(0, it.h / 2, -0.033, 0, () => framed(M2, it.w - 0.18, it.h - 0.18, "mirror"));
+      },
+      sea(M2, it) {
+        M2.at(0, it.h / 2, -0.033, 0, () => framed(M2, it.w - 0.18, it.h - 0.18, "artSea"));
+      },
+      fern(M2, it) {
+        M2.at(0, it.h / 2, -0.03, 0, () => framed(M2, it.w - 0.1, it.h - 0.1, "artFern", "woodDark", 0.05));
+      },
+      vanity(M2, it) {
+        const w = it.w, d = it.d;
+        legs(M2, [-w / 2 + 0.05, w / 2 - 0.05], [-d / 2 + 0.05, d / 2 - 0.05], 0.6, 0.026, "bedPaint");
+        M2.mat("bedPaint").box(w - 0.05, 0.13, d - 0.05, 0, 0.6, 0, "lrkfb");
+        soft(M2, w, 0.026, d, 0.01, 0, 0.73, 0);
+        for (const x of [-0.39, 0.39]) front(M2, "bedPaint", x, 0.612, d / 2 - 0.025, 0.32, 0.105);
+        front(M2, "bedPaint", 0, 0.612, d / 2 - 0.025, 0.42, 0.105, []);
+        M2.at(0, 1.2, -d / 2 + 0.075, 0, () => {
+          const E2 = (n3, a, b3, z) => Array.from({ length: n3 }, (_, i) => {
+            const t = i / n3 * 2 * Math.PI;
+            return [Math.sin(t) * a, Math.cos(t) * b3, z];
+          });
+          M2.mat("gold").tube(E2(28, 0.27, 0.36, 0), 0.017, 7, true);
+          M2.mat("mirror");
+          const b2 = M2.batch(), c = M2.v(b2, [0, 0, 4e-3], [0, 0, 1], 0.5, 0.5), n2 = 40, ids = E2(n2, 0.262, 0.352, 4e-3).map((p) => M2.v(b2, p, [0, 0, 1], 0.5 + p[0], 0.5 + p[1]));
+          for (let i = 0; i < n2; i++) b2.idx.push(c, ids[(i + 1) % n2], ids[i]);
+          M2.mat("bedPaint").surface((s2, t) => {
+            const a = s2 * 2 * Math.PI;
+            return [-Math.sin(a) * 0.27 * t, Math.cos(a) * 0.36 * t, -0.012];
+          }, 32, 1);
+          M2.mat("gold");
+          for (const s2 of [-1, 1]) {
+            M2.tube([[s2 * 0.32, -0.44, 0], [s2 * 0.315, -0.2, 0], [s2 * 0.305, 0.02, 0]], [0.014, 0.01, 9e-3], 8);
+            M2.ball(0.017, 10, s2 * 0.305, 0.03, 0);
+            M2.tube([[s2 * 0.305, 0, 0], [s2 * 0.28, 0, 0], [s2 * 0.265, 0, 0]], 6e-3, 6);
+            M2.lathe([[0, 0], [0.05, 0], [0.045, 0.012], [0.015, 0.02]], 14, s2 * 0.32, -0.444, 0);
+          }
+          M2.lathe([[0, 0], [0.02, 0.012], [0.028, 0.04], [0.01, 0.07], [0, 0.085]], 10, 0, 0.37, 0);
+        });
+        M2.at(-0.43, 0.756, 0, 0, () => {
+          M2.mat("crystal").lathe([[0, 0], [0.03, 0], [0.038, 0.035], [0.02, 0.075], [9e-3, 0.085], [0, 0.085]], 12);
+          M2.mat("gold").ball(0.014, 8, 0, 0.097, 0);
+          soft(M2.mat("bedRose"), 0.05, 0.05, 0.05, 8e-3, 0.1, 0, 0.06);
+          soft(M2.mat("gold"), 0.054, 0.016, 0.054, 5e-3, 0.1, 0.05, 0.06);
+        });
+        M2.at(0.42, 0.756, 0.06, 0.5, () => {
+          M2.mat("gold").lathe([[0, 4e-3], [0.034, 4e-3], [0.036, 0.012], [0, 0.018]], 14);
+          M2.tube([[0, 0.01, 0.03], [0, 0.012, 0.08], [0, 0.01, 0.15]], [6e-3, 8e-3, 6e-3], 6);
+          M2.mat("porcelain").lathe([[0, 0], [0.035, 0], [0.04, 0.03], [0.03, 0.05], [0, 0.056]], 14, 0.02, 0, -0.14);
+        });
+      },
+      stool(M2) {
+        M2.mat("woodDark");
+        for (let i = 0; i < 4; i++) M2.at(0, 0, 0, i * T + 0.785, () => M2.lathe([[0.012, 0], [0.017, 0.05], [0.022, 0.32]], 8, 0, 0, 0.17));
+        M2.mat("gold").lathe([[0.2, 0.3], [0.222, 0.3], [0.222, 0.335], [0.2, 0.335]], 28);
+        M2.mat("bedRose").lathe([[0.215, 0.33], [0.235, 0.35], [0.24, 0.385], [0.225, 0.42], [0.17, 0.445], [0.08, 0.458], [0, 0.46]], 28);
+        M2.mat("gold").ball(0.012, 8, 0, 0.46, 0);
+      },
+      // Кушетка: длинное сиденье, пологая спинка сходит на нет к ногам.
+      chaise(M2) {
+        legs(M2, [-0.78, 0.78], [-0.29, 0.29], 0.17, 0.024);
+        soft(M2.mat("bedRose"), 1.76, 0.17, 0.74, 0.05, 0, 0.16, 0);
+        soft(M2, 1.6, 0.15, 0.64, 0.06, 0.06, 0.31, 0.04, 0.03);
+        const path = (s2) => s2 < 0.3 ? [-0.8 + 0.12 * Math.max(0, 1 - s2 / 0.18) ** 2 * 0, mix(0.34, -0.2, s2 / 0.3)] : s2 < 0.42 ? [-0.8 + 0.12 * (1 - Math.cos((s2 - 0.3) / 0.12 * T)), -0.2 - 0.12 * Math.sin((s2 - 0.3) / 0.12 * T)] : [mix(-0.68, 0.72, (s2 - 0.42) / 0.58), -0.32];
+        rail(M2, path, (s2) => s2 < 0.42 ? 0.86 - 0.16 * sm((0.12 - s2) / 0.12) : mix(0.86, 0.46, sm((s2 - 0.42) / 0.55)), 0.13, 0.2, 34);
+        for (const [x, z, h] of [[-0.8, 0.34, 0.7], [0.72, -0.32, 0.46]]) {
+          M2.cyl(0.064, 0.064, h - 0.264, 14, x, 0.2, z, false);
+          M2.ball(0.064, 14, x, h - 0.066, z);
+        }
+        M2.at(-0.6, 0.44, 0.02, T, () => M2.tilt(0, -0.35, () => pillow(M2, "bedQuilt", 0.5, 0.46, 0.17)));
+        M2.at(-0.44, 0.45, 0.08, T - 0.15, () => M2.tilt(0, -0.45, () => pillow(M2, "bedSmoke", 0.4, 0.32, 0.13)));
+        M2.mat("bedSheet").surface((s2, t) => {
+          const q = t * 1.05, z = Math.min(0.37, -0.24 + q * 0.72), over = Math.max(0, q - 0.85);
+          return [0.38 + (0.5 - s2) * 0.5 + 0.02 * Math.sin(t * 7), 0.502 - 0.045 * sm((q - 0.7) / 0.16) - over * 1.25 + 8e-3 * Math.sin(s2 * 14 + t * 4), z + (over ? 0.02 + 0.012 * Math.sin(s2 * 22) : 0)];
+        }, 22, 18, 0.5, 1);
+      },
+      chair(M2) {
+        legs(M2, [-0.24, 0.24], [-0.22, 0.24], 0.17, 0.022);
+        M2.mat("bedSmoke").lathe([[0, 0.16], [0.34, 0.16], [0.37, 0.19], [0.37, 0.32], [0, 0.32]], 28);
+        M2.lathe([[0.27, 0.31], [0.305, 0.34], [0.31, 0.4], [0.29, 0.44], [0.2, 0.465], [0, 0.475]], 28, 0, 0, 0.02);
+        const a0 = 0.85;
+        rail(M2, (s2) => {
+          const a = a0 + s2 * 2 * (Math.PI - a0);
+          return [Math.sin(a) * 0.355, Math.cos(a) * 0.355];
+        }, (s2) => 0.6 + 0.24 * sm(1 - Math.abs(s2 - 0.5) * 2.5), 0.11, 0.18, 30);
+        for (const s2 of [-1, 1]) {
+          const x = s2 * Math.sin(a0) * 0.355, z = Math.cos(a0) * 0.355;
+          M2.cyl(0.055, 0.055, 0.365, 12, x, 0.18, z, false);
+          M2.ball(0.055, 12, x, 0.545, z);
+        }
+        M2.at(0.02, 0.45, -0.12, 0.1, () => M2.tilt(0, -0.3, () => pillow(M2, "bedQuilt", 0.42, 0.36, 0.14)));
+      },
+      sidetable(M2) {
+        M2.mat("marble").lathe([[0, 0.53], [0.235, 0.53], [0.25, 0.54], [0.25, 0.552], [0.24, 0.56], [0, 0.56]], 26);
+        M2.mat("gold").lathe([[0, 0], [0.15, 0], [0.145, 0.015], [0.03, 0.035], [0.016, 0.08], [0.02, 0.26], [0.014, 0.45], [0.06, 0.53]], 18);
+        M2.at(-0.06, 0.56, 0.03, 0.5, () => {
+          book(M2, "book2", 0.2, 0.03, 0.15);
+          M2.at(0.01, 0.03, 0, 0.4, () => book(M2, "book4", 0.18, 0.022, 0.13));
+        });
+        M2.at(0.13, 0.56, -0.04, 0, () => {
+          M2.mat("porcelain").lathe([[0, 0], [0.06, 6e-3], [0.065, 0.012], [0.03, 0.01], [0.022, 0.012], [0.04, 0.045], [0.042, 0.065], [0.038, 0.065], [0.02, 0.02], [0, 0.018]], 18);
+        });
+      },
+      floorlamp(M2) {
+        M2.mat("gold").lathe([[0, 0], [0.15, 0], [0.145, 0.018], [0.03, 0.035], [0.012, 0.06], [0.01, 0.7], [0.02, 0.72], [0.01, 0.75], [9e-3, 1.38]], 16);
+        lampShade(M2, 1.32, 0.2, 0.13, 0.3);
+        M2.mat("gold").lathe([[4e-3, 1.38], [4e-3, 1.63], [0.012, 1.64], [0, 1.655]], 8);
+      },
+      urn(M2) {
+        M2.mat("marble").box(0.4, 0.07, 0.4);
+        M2.lathe([[0.19, 0.07], [0.19, 0.1], [0.155, 0.12], [0.145, 0.15], [0.13, 0.85], [0.15, 0.87], [0.165, 0.9], [0.165, 0.92]], 18);
+        M2.box(0.36, 0.05, 0.36, 0, 0.92, 0);
+        M2.at(0, 0.97, 0, 0, () => {
+          M2.mat("porcelain").lathe([[0, 0], [0.075, 0], [0.07, 0.02], [0.03, 0.04], [0.035, 0.07], [0.12, 0.16], [0.14, 0.24], [0.11, 0.31], [0.13, 0.34], [0.115, 0.34], [0.09, 0.3], [0, 0.29]], 16);
+          const r = seeded(23);
+          for (let i = 0; i < 10; i++) {
+            const a = i * 2.4, q = 0.26 * Math.sqrt((i + 0.5) / 10), y = 0.86 - q * 0.95 + r() * 0.08, c = Math.cos(a), s2 = Math.sin(a);
+            M2.mat("hedge").tube([[c * 0.03, 0.29, s2 * 0.03], [c * q * 0.55, 0.3 + (y - 0.3) * 0.6, s2 * q * 0.55], [c * q, y, s2 * q]], 4e-3, 4);
+            M2.mat(["bedRose", "petalB", "petalB"][i % 3]).lathe([[0, -0.03], [0.03, -0.022], [0.05, 0.012], [0.044, 0.028], [0.028, 0.03], [0.02, 0.012], [0, 0.01]], 6, c * q, y, s2 * q);
+          }
+          for (let i = 0; i < 9; i++) {
+            const a = i * 1.7, q = 0.1 + r() * 0.12, y = 0.42 + r() * 0.24, c = Math.cos(a), s2 = Math.sin(a), l = 0.09;
+            M2.mat("hedge");
+            const A = [c * q, y, s2 * q], D2 = [c * (q + l), y + 0.05, s2 * (q + l)], B2 = [c * (q + l * 0.5) - s2 * 0.028, y + 0.045, s2 * (q + l * 0.5) + c * 0.028], C2 = [c * (q + l * 0.5) + s2 * 0.028, y + 0.045, s2 * (q + l * 0.5) - c * 0.028];
+            M2.tri(A, B2, D2);
+            M2.tri(A, D2, C2);
+            M2.tri(A, D2, B2);
+            M2.tri(A, C2, D2);
+          }
+        });
+      },
+      plant(M2) {
+        M2.mat("porcelain").lathe([[0, 0], [0.16, 0], [0.19, 0.03], [0.24, 0.32], [0.26, 0.35], [0.26, 0.38], [0.225, 0.38], [0.22, 0.34]], 20);
+        M2.mat("soil").lathe([[0.222, 0.35], [0, 0.352]], 14);
+        M2.mat("bark").tube([[0, 0.34, 0], [-0.03, 0.75, 0.02], [0.03, 1.1, 0], [0, 1.55, 0.02]], [0.026, 0.022, 0.016, 9e-3], 6);
+        crown(M2, "leafOlive", [0, 1.55, 0], [0.4, 0.5, 0.4], 170, 0.2, 27);
+      },
+      chandelier(M2) {
+        M2.at(0, 1.25, 0, 0, () => chandelier(M2, 0.42, 6, 0.6));
+      },
+      // Занавеси из общего построителя, но своей ткани: материал подменяется на входе.
+      curtains(M2) {
+        const P2 = Object.create(M2);
+        P2.mat = (id) => {
+          P2.matId = id === "curtain" ? "bedSilk" : id;
+          return P2;
+        };
+        for (const [x, z, ry] of windowsOf) P2.at(x, 0, z, ry, () => curtains(P2, 1.3, 2.94));
+      },
+      panels(M2) {
+        M2.at(0, 0, 0.1, 0, () => {
+          dado(M2, -12.05, -5.83, []);
+          dado(M2, -4.57, -3.7, []);
+        });
+        M2.at(0, 0, 8.925, Math.PI, () => dado(M2, 3.7, 12.05, [5.9, 9.9]));
+        M2.at(-12.05, 0, 0, T, () => {
+          dado(M2, -8.925, -5.5, [-7.1]);
+          dado(M2, -3.5, -0.1, [-1.9]);
+        });
+        M2.at(-3.7, 0, 0, -T, () => {
+          dado(M2, 0.1, 3.87, []);
+          dado(M2, 5.13, 8.925, []);
+        });
+      }
+    },
+    lamps: [
+      { id: "bedroom-chandelier", pos: [-7.6, UP + 2.78, 4.5], color: [1, 0.76, 0.48], power: 5.2, r: 0.38 },
+      { id: "bedroom-lamp-n", pos: [-11.59, UP + 1.03, 3.23], color: [1, 0.7, 0.4], power: 1.2, r: 0.06 },
+      { id: "bedroom-lamp-s", pos: [-11.59, UP + 1.03, 5.77], color: [1, 0.7, 0.4], power: 1.2, r: 0.06 },
+      { id: "bedroom-floorlamp", pos: [-4.25, UP + 1.46, 8.35], color: [1, 0.7, 0.4], power: 1.4, r: 0.07 }
+    ],
+    views: [
+      { id: "bedroom", title: "Спальня", at: [-5.1, 3.3], look: [-10.6, UP + 1, 5.4], sees: "bed" },
+      { id: "bedroom-window", title: "Уголок у окна", at: [-8.6, 6], look: [-5, UP + 0.95, 7.4], sees: "chaise" },
+      { id: "bedroom-bed", title: "От изголовья к двери", at: [-11.2, 1.6], look: [-5.6, UP + 1, 3.7], sees: "dresser" }
+    ],
+    loci: [
+      { id: "bedroom-1", title: "Комод с зеркалом", at: [-4.1, UP + 1.3, 1.75], view: "bedroom-bed" },
+      { id: "bedroom-2", title: "Платяной шкаф", at: [-8.5, UP + 1.5, 0.95], view: "bedroom" },
+      { id: "bedroom-3", title: "Изголовье кровати", at: [-11.1, UP + 1.6, 4.5], view: "bedroom" },
+      { id: "bedroom-4", title: "Туалетный столик", at: [-7.9, UP + 1.25, 8.2], view: "bedroom-window" },
+      { id: "bedroom-5", title: "Кушетка у окна", at: [-5.7, UP + 1, 7.6], view: "bedroom-window" }
+    ]
+  };
+
+  // src/rooms/cases.js
+  function recolor(M2, map, fn) {
+    const was2 = M2.mat;
+    M2.mat = function(id) {
+      return was2.call(this, map[id] || id);
+    };
+    try {
+      fn();
+    } finally {
+      M2.mat = was2;
+    }
+  }
+  var borrow = (type, map = {}) => (M2, it) => recolor(M2, map, () => living_default.build[type](M2, it));
+  function bookWall(M2, { w, h, d }, seed, wood = "wood") {
+    const t = 0.045, n2 = Math.max(2, Math.round(w / 0.95)), bw = (w - t * (n2 + 1)) / n2, r = seeded(seed), base3 = 0.72, zb = -d / 2;
+    M2.mat(wood).box(w - 0.04, 0.09, d - 0.04, 0, 0, -0.01, "lrf");
+    M2.box(w, base3 - 0.13, d, 0, 0.09, 0, "lrf");
+    M2.box(w + 0.04, 0.04, d + 0.03, 0, base3 - 0.04, 5e-3);
+    M2.box(w, h - base3 - 0.12, 0.012, 0, base3, zb + 6e-3, "f");
+    for (let i = 0; i <= n2; i++) M2.box(t, h - base3 - 0.12, d - 0.05, -w / 2 + t / 2 + i * (bw + t), base3, -0.025, "lrf");
+    for (let i = 0; i < n2; i++) {
+      const x = -w / 2 + t + i * (bw + t) + bw / 2;
+      for (const s2 of [-1, 1]) {
+        const u = x + s2 * bw / 4;
+        M2.mat(wood);
+        frameFlat(M2, u - bw / 4 + 0.03, 0.14, u + bw / 4 - 0.03, base3 - 0.09, d / 2 + 1e-3);
+        M2.mat("gold").ball(0.012, 7, x + s2 * 0.035, 0.42, d / 2 + 0.012);
+      }
+    }
+    M2.mat(wood).molding([[0, 0], [0.012, 0], [0.012, 0.03], [0.055, 0.085], [0.055, 0.11], [0.075, 0.13], [0, 0.13]], [[-w / 2, zb], [-w / 2, d / 2 - 0.05], [w / 2, d / 2 - 0.05], [w / 2, zb]], h - 0.13, false, 0.8);
+    M2.box(w, 2e-3, d - 0.05, 0, h - 2e-3, -0.025, "t");
+    const k = Math.max(4, Math.round((h - base3 - 0.16) / 0.34)), gap = (h - base3 - 0.16) / k;
+    for (let j = 0; j <= k; j++) M2.mat(wood).box(w - 2 * t, 0.026, d - 0.06, 0, base3 + j * gap - (j ? 0.026 : 0.02), -0.03, "tbf");
+    let last2 = -1;
+    for (let i = 0; i < n2; i++) for (let j = 0; j < k; j++) {
+      const x0 = -w / 2 + t + i * (bw + t), y = base3 + j * gap + 4e-3, room = gap - 0.036;
+      let x = x0 + 0.012;
+      const gapEnd = r() < 0.22, end = x0 + bw * (gapEnd ? 0.66 : 0.985), set = r() < 0.3 ? 1 + Math.floor(r() * 5) : 0;
+      let hh = room * (0.74 + 0.2 * r());
+      const group = set ? (set + i * 3 + j) % SPINE.sets : 0;
+      let vol = 0;
+      while (x < end) {
+        const th = set ? 0.036 : 0.02 + r() * 0.032;
+        if (!set) hh = room * (0.66 + r() * 0.31);
+        if (x + th > x0 + bw) break;
+        const dp = 0.15 + r() * 0.06, back = r() < 0.4 ? 3e-3 + r() * 0.014 : 0;
+        let cell = set ? SPINE.singles + group * SPINE.vols + vol++ % SPINE.vols : Math.floor(r() * SPINE.singles);
+        if (cell === last2) cell = (cell + 7) % SPINE.singles;
+        last2 = cell;
+        spineBook(M2, x + th / 2, y, d / 2 - 0.09 - back, th * 0.95, hh, dp, cell, back > 0);
+        x += th;
+      }
+      if (gapEnd) {
+        const c = x0 + bw * 0.83;
+        if ((i + j) % 2) M2.at(c, y, 0.02, 0.1, () => {
+          book(M2, "book4", 0.19, 0.04, 0.16);
+          M2.at(5e-3, 0.04, 0, 0.2, () => book(M2, "book2", 0.17, 0.035, 0.15));
+        });
+        else M2.mat((i + j) % 4 ? "cobalt" : "limestone").lathe([[0, 0], [0.045, 0], [0.03, 0.02], [0.07, 0.09], [0.035, 0.18], [0.045, 0.2], [0, 0.19]], 12, c, y, 0.03);
+      }
+    }
+  }
+  function spineBook(M2, x, y, z, w, h, d, cell, sides) {
+    const c = cell % SPINE.cols, r = Math.floor(cell / SPINE.cols), u0 = (c + 0.05) / SPINE.cols, u1 = (c + 0.95) / SPINE.cols, v0 = 1 - (r + 1) / SPINE.rows + 4e-3, v1 = 1 - r / SPINE.rows - 4e-3, x0 = x - w / 2, x1 = x + w / 2;
+    M2.mat("spines").quadUV([x0, y, z], [x1, y, z], [x1, y + h, z], [x0, y + h, z], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]);
+    M2.mat("pages").box(w - 4e-3, 1e-3, d - 6e-3, x, y + h - 1e-3, z - d / 2 - 3e-3, "t", 1);
+    M2.mat("book" + (1 + spineBase(cell))).box(w, 2e-3, 6e-3, x, y + h - 2e-3, z - 3e-3, "t", 1);
+    if (sides) M2.box(w, h, d, x, y, z - d / 2, "lr", 1);
+  }
+  function frameFlat(M2, x0, y0, x1, y1, z) {
+    const w = 0.018, t = 6e-3;
+    M2.box(x1 - x0, w, t, (x0 + x1) / 2, y0, z + t / 2, "tbf", 1);
+    M2.box(x1 - x0, w, t, (x0 + x1) / 2, y1 - w, z + t / 2, "tbf", 1);
+    for (const x of [x0 + w / 2, x1 - w / 2]) M2.box(w, y1 - y0 - 2 * w, t, x, y0 + w, z + t / 2, "lrf", 1);
+  }
+
   // src/build/parts-moving.js
   var MOVING = /* @__PURE__ */ new Map();
   function part(M2, def, fn) {
@@ -1513,8 +2424,8 @@
   }
 
   // src/rooms/living.js
-  var T = Math.PI / 2;
-  var windowsOf = [[-9.9, 8.925, Math.PI], [-5.9, 8.925, Math.PI], [-12.05, 1.9, T], [-12.05, 7.1, T]];
+  var T2 = Math.PI / 2;
+  var windowsOf2 = [[-9.9, 8.925, Math.PI], [-5.9, 8.925, Math.PI], [-12.05, 1.9, T2], [-12.05, 7.1, T2]];
   function cushion(M2, mat, x, y, z, s2 = 0.44, ry = 0, lean = -0.28) {
     M2.mat(mat).at(x, y, z, ry, () => M2.tilt(0, lean, () => M2.surface((a, t) => {
       const u = a * 2 * Math.PI, v = (t - 0.5) * Math.PI, sq = (q) => Math.sign(q) * Math.abs(q) ** 0.45;
@@ -1525,24 +2436,24 @@
     zone: "living",
     text: "Комната собрана вокруг камина, у южных окон стоит рояль. Солнце входит с запада после полудня, вечером главный свет — огонь и люстра.",
     items: [
-      { id: "fireplace", title: "Камин", type: "fireplace", x: -11.75, z: 4.5, ry: T, w: 2.2, d: 0.6, h: 3.3 },
-      { id: "hearth", type: "hearth", x: -11.2, z: 4.5, ry: T, w: 1.9, d: 0.5, h: 0.03, solid: false },
-      { id: "overmantel", title: "Зеркало над камином", type: "mirror", x: -11.42, z: 4.5, y: 1.5, ry: T, w: 1.3, d: 0.08, h: 1.45, solid: false },
-      { id: "living-rug", title: "Ковёр", type: "rug", x: -9.35, z: 4.5, ry: T, w: 4.4, d: 3.4, h: 0.012, solid: false },
-      { id: "sofa", title: "Диван", type: "sofa", x: -8, z: 4.5, ry: -T, w: 2.3, d: 0.95, h: 0.86 },
+      { id: "fireplace", title: "Камин", type: "fireplace", x: -11.75, z: 4.5, ry: T2, w: 2.2, d: 0.6, h: 3.3 },
+      { id: "hearth", type: "hearth", x: -11.2, z: 4.5, ry: T2, w: 1.9, d: 0.5, h: 0.03, solid: false },
+      { id: "overmantel", title: "Зеркало над камином", type: "mirror", x: -11.42, z: 4.5, y: 1.5, ry: T2, w: 1.3, d: 0.08, h: 1.45, solid: false },
+      { id: "living-rug", title: "Ковёр", type: "rug", x: -9.35, z: 4.5, ry: T2, w: 4.4, d: 3.4, h: 0.012, solid: false },
+      { id: "sofa", title: "Диван", type: "sofa", x: -8, z: 4.5, ry: -T2, w: 2.3, d: 0.95, h: 0.86 },
       { id: "armchair-n", title: "Кресло", type: "armchair", x: -9.75, z: 2.45, ry: -0.35, w: 0.84, d: 0.86, h: 1.02 },
       { id: "armchair-s", title: "Кресло", type: "armchair", x: -9.75, z: 6.55, ry: Math.PI + 0.35, w: 0.84, d: 0.86, h: 1.02 },
-      { id: "coffee-table", title: "Столик с книгами", type: "table", x: -9.5, z: 4.5, ry: T, w: 1.2, d: 0.7, h: 0.44 },
+      { id: "coffee-table", title: "Столик с книгами", type: "table", x: -9.5, z: 4.5, ry: T2, w: 1.2, d: 0.7, h: 0.44 },
       { id: "bookcase", title: "Книжный шкаф", type: "bookcase", x: -8.6, z: 0.3, w: 2.6, d: 0.38, h: 2.75 },
       { id: "lamp-table", title: "Лампа", type: "lamptable", x: -8.05, z: 6.1, w: 0.5, d: 0.5, h: 1.3 },
-      { id: "living-desk", title: "Письменный стол", type: "desk", x: -4.12, z: 2.2, ry: -T, w: 1.3, d: 0.6, h: 0.78 },
-      { id: "desk-chair", title: "Стул у стола", type: "chair", x: -4.78, z: 2.2, ry: T, w: 0.46, d: 0.5, h: 0.94 },
-      { id: "sofa-table", title: "Консоль за диваном", type: "sofatable", x: -7.24, z: 4.5, ry: T, w: 1.7, d: 0.36, h: 0.76 },
-      { id: "piano", title: "Рояль", type: "piano", x: -6.75, z: 7.4, ry: T, w: 1.48, d: 1.7, h: 1 },
-      { id: "piano-bench", title: "Банкетка", type: "pianobench", x: -5.45, z: 7.4, ry: T, w: 0.76, d: 0.36, h: 0.5 },
+      { id: "living-desk", title: "Письменный стол", type: "desk", x: -4.12, z: 2.2, ry: -T2, w: 1.3, d: 0.6, h: 0.78 },
+      { id: "desk-chair", title: "Стул у стола", type: "chair", x: -4.78, z: 2.2, ry: T2, w: 0.46, d: 0.5, h: 0.94 },
+      { id: "sofa-table", title: "Консоль за диваном", type: "sofatable", x: -7.24, z: 4.5, ry: T2, w: 1.7, d: 0.36, h: 0.76 },
+      { id: "piano", title: "Рояль", type: "piano", x: -6.75, z: 7.4, ry: T2, w: 1.48, d: 1.7, h: 1 },
+      { id: "piano-bench", title: "Банкетка", type: "pianobench", x: -5.45, z: 7.4, ry: T2, w: 0.76, d: 0.36, h: 0.5 },
       { id: "living-globe", title: "Глобус", type: "globe", x: -6.75, z: 0.62, w: 0.62, d: 0.62, h: 1.05, round: true },
       { id: "living-art-south", title: "Вечерние холмы", type: "artb", x: -7.9, z: 8.89, y: 1.3, ry: Math.PI, w: 1.2, d: 0.07, h: 0.9 },
-      { id: "living-art", title: "Пейзаж", type: "art", x: -3.74, z: 2.2, y: 1.2, ry: -T, w: 1.5, d: 0.07, h: 1.1 },
+      { id: "living-art", title: "Пейзаж", type: "art", x: -3.74, z: 2.2, y: 1.2, ry: -T2, w: 1.5, d: 0.07, h: 1.1 },
       { id: "living-olive", title: "Олива в кадке", type: "olive", x: -4.3, z: 8.35, w: 0.7, d: 0.7, h: 2 },
       { id: "living-chandelier", title: "Люстра", type: "chandelier", x: -8.6, z: 4.5, y: 2, w: 1.1, d: 1.1, h: 1.3, solid: false },
       { id: "living-curtains", type: "curtains", x: 0, z: 0, w: 8, d: 9, h: 2.98, solid: false },
@@ -1574,7 +2485,7 @@
         M2.box(1.13, 0.055, 0.05, 0, oh, fz + 0.025);
         M2.box(1.58, 0.2, 0.11, 0, 1 - 0.085, fz + 0.055, "f");
         M2.box(1.58, 0.2, 0.11, 0, 0.94, fz + 0.055);
-        M2.mat("gold").at(0, 1.04, fz + 0.11, 0, () => M2.tilt(0, T, () => M2.lathe([[0, 0], [0.07, 0], [0.075, 0.012], [0.05, 0.02], [0.03, 0.03], [0, 0.034]], 20)));
+        M2.mat("gold").at(0, 1.04, fz + 0.11, 0, () => M2.tilt(0, T2, () => M2.lathe([[0, 0], [0.07, 0], [0.075, 0.012], [0.05, 0.02], [0.03, 0.03], [0, 0.034]], 20)));
         M2.mat("marble").molding([[0, 1.14], [0.04, 1.14], [0.05, 1.17], [0.1, 1.19], [0.13, 1.215], [0.16, 1.22], [0.16, 1.265], [0, 1.265]], [[-0.79, fz], [-0.79, fz + 0.11], [0.79, fz + 0.11], [0.79, fz]], 0, false, 0.3);
         M2.box(1.58, 2e-3, 0.11, 0, 1.263, fz + 0.055, "t");
         M2.at(0, 0, fz - 0.24, 0, () => {
@@ -1624,7 +2535,7 @@
         }));
         for (const s2 of [-1, 1]) {
           M2.rbox(0.2, 0.34, 0.86, 0.06, s2 * 1.03, 0.22, 0);
-          M2.at(s2 * 1.05, 0.56, -0.43, 0, () => M2.tilt(0, T, () => M2.lathe([[0, 0], [0.095, 4e-3], [0.11, 0.03], [0.11, 0.84], [0.095, 0.866], [0, 0.87]], 16)));
+          M2.at(s2 * 1.05, 0.56, -0.43, 0, () => M2.tilt(0, T2, () => M2.lathe([[0, 0], [0.095, 4e-3], [0.11, 0.03], [0.11, 0.84], [0.095, 0.866], [0, 0.87]], 16)));
         }
         cushion(M2, "velvetBlue", -0.72, 0.47, 0.03, 0.44, 0.25);
         cushion(M2, "velvetRed", 0.7, 0.47, 0.03, 0.42, -0.3);
@@ -1647,9 +2558,9 @@
         M2.mat("woodDark").box(1.06, 0.07, 0.56, 0, 0.335, 0);
         for (const x of [-0.48, 0.48]) for (const z of [-0.23, 0.23]) M2.lathe([[0.014, 0], [0.018, 0.03], [0.03, 0.25], [0.03, 0.335]], 8, x, 0, z);
         M2.at(-0.28, 0.44, 0.04, 0.3, () => {
-          book(M2, "book1", 0.3, 0.035, 0.21);
-          M2.at(0.01, 0.035, 0, -0.2, () => book(M2, "book2", 0.27, 0.03, 0.19));
-          M2.at(0, 0.065, 0, 0.25, () => book(M2, "book5", 0.24, 0.025, 0.17));
+          book2(M2, "book1", 0.3, 0.035, 0.21);
+          M2.at(0.01, 0.035, 0, -0.2, () => book2(M2, "book2", 0.27, 0.03, 0.19));
+          M2.at(0, 0.065, 0, 0.25, () => book2(M2, "book5", 0.24, 0.025, 0.17));
         });
         M2.at(0.3, 0.44, 0, 0, () => {
           M2.mat("porcelain").lathe([[0, 0], [0.05, 0], [0.055, 0.015], [0.13, 0.05], [0.155, 0.075], [0.15, 0.075], [0.12, 0.05], [0, 0.025]], 24);
@@ -1671,6 +2582,7 @@
         M2.box(w, 2e-3, d, 0, h - 2e-3, 0, "t");
         const shelves = [0.1, 0.62, 1.03, 1.42, 1.8, 2.16, h - 0.16];
         for (const y of shelves) M2.box(w - 2 * t, 0.03, d - 0.02, 0, y, -5e-3);
+        let last2 = -1;
         for (let i = 0; i < n2; i++) for (let k = 0; k < 6; k++) {
           const x0 = -w / 2 + t + i * (bw + t), y = shelves[k] + 0.03, room = shelves[k + 1] - y - 0.03;
           let x = x0 + 0.015;
@@ -1678,12 +2590,16 @@
           while (x < end) {
             const th = 0.018 + r() * 0.03, bh = room * (0.68 + r() * 0.3), dp = 0.17 + r() * 0.07;
             if (x + th > x0 + bw) break;
-            M2.mat("book" + (1 + Math.floor(r() * 5))).box(th * 0.94, bh, dp, x + th / 2, y, -d / 2 + 0.05 + dp / 2, "lrtf", 0.5);
+            const back = r() < 0.4 ? 3e-3 + r() * 0.012 : 0;
+            let cell = Math.floor(r() * SPINE.singles);
+            if (cell === last2) cell = (cell + 11) % SPINE.singles;
+            last2 = cell;
+            spineBook(M2, x + th / 2, y, -d / 2 + 0.05 + dp - back, th * 0.94, bh, dp, cell, true);
             x += th;
           }
           if (end < x0 + bw * 0.9) {
             const c = x0 + bw * 0.83;
-            M2.at(c, y, 0, 0, () => (k + i) % 2 ? M2.mat("cobalt").lathe([[0, 0], [0.04, 0], [0.065, 0.07], [0.03, 0.16], [0.04, 0.18], [0, 0.17]], 14) : book(M2, "book4", 0.15, 0.04, 0.2));
+            M2.at(c, y, 0, 0, () => (k + i) % 2 ? M2.mat("cobalt").lathe([[0, 0], [0.04, 0], [0.065, 0.07], [0.03, 0.16], [0.04, 0.18], [0, 0.17]], 14) : book2(M2, "book4", 0.15, 0.04, 0.2));
           }
         }
       },
@@ -1712,8 +2628,8 @@
           M2.at(0.02, 4e-3, 0.01, 0.2, () => M2.box(0.3, 3e-3, 0.21));
         });
         M2.at(0.42, 0.78, -0.1, 0.2, () => {
-          book(M2, "book3", 0.24, 0.04, 0.17);
-          M2.at(0, 0.04, 0, 0.3, () => book(M2, "book4", 0.22, 0.03, 0.16));
+          book2(M2, "book3", 0.24, 0.04, 0.17);
+          M2.at(0, 0.04, 0, 0.3, () => book2(M2, "book4", 0.22, 0.03, 0.16));
         });
         M2.mat("gold").lathe([[0, 0], [0.04, 0], [0.04, 0.03], [0.02, 0.045], [0, 0.045]], 14, -0.4, 0.78, -0.05);
       },
@@ -1746,8 +2662,8 @@
           M2.mat("bulb").ball(0.026, 10, 0, 0.44, 0);
         });
         M2.at(-0.5, 0.76, 0, 0.15, () => {
-          book(M2, "book2", 0.28, 0.035, 0.2);
-          M2.at(0.01, 0.035, 0, -0.25, () => book(M2, "book3", 0.25, 0.03, 0.18));
+          book2(M2, "book2", 0.28, 0.035, 0.2);
+          M2.at(0.01, 0.035, 0, -0.25, () => book2(M2, "book3", 0.25, 0.03, 0.18));
         });
         M2.mat("cobalt").lathe([[0, 0], [0.05, 0], [0.045, 0.015], [0.11, 0.06], [0.135, 0.1], [0.13, 0.1], [0.1, 0.06], [0, 0.025]], 24, 0.02, 0.76, 0);
         const r = seeded(77);
@@ -1859,10 +2775,10 @@
         M2.at(0, 1.3, 0, 0, () => chandelier(M2, 0.5, 8, 0.62));
       },
       curtains(M2) {
-        for (const [x, z, ry] of windowsOf) M2.at(x, 0, z, ry, () => curtains(M2, 1.3, 2.94, 0.19));
+        for (const [x, z, ry] of windowsOf2) M2.at(x, 0, z, ry, () => curtains(M2, 1.3, 2.94, 0.19));
       },
       panels(M2) {
-        const cols = [[-T, -3.7, (z) => z, [[6.45, 8.8], [0.3, 4.4]]], [T, -12.05, (z) => -z, [[5.75, 8.8], [0.3, 3.25]]]];
+        const cols = [[-T2, -3.7, (z) => z, [[6.45, 8.8], [0.3, 4.4]]], [T2, -12.05, (z) => -z, [[5.75, 8.8], [0.3, 3.25]]]];
         for (const [ry, x, L, runs] of cols) M2.at(x, 0, 0, ry, () => runs.forEach(([a, b2]) => aroundWindows(M2, Math.min(L(a), L(b2)), Math.max(L(a), L(b2)), x < -12 ? [-1.9, -7.1] : [])));
         M2.at(0, 0, 8.925, Math.PI, () => aroundWindows(M2, 3.8, 11.95, [5.9, 9.9]));
         M2.at(0, 0, 0.1, 0, () => {
@@ -1894,7 +2810,7 @@
   function panelAt(M2, x, z) {
     M2.at(x, 0, 0, 0, () => panelFrame(M2, -0.07, 0.22, 0.07, 0.94, z, 0.02, 8e-3));
   }
-  function book(M2, mat, w, h, d) {
+  function book2(M2, mat, w, h, d) {
     M2.mat(mat).box(w, 4e-3, d, 0, 0, 0);
     M2.box(w, 4e-3, d, 0, h - 4e-3, 0);
     M2.box(5e-3, h, d, -w / 2 + 25e-4, 0, 0);
@@ -2925,20 +3841,20 @@
   };
 
   // src/rooms/landing.js
-  var T2 = Math.PI / 2;
+  var T3 = Math.PI / 2;
   var landing_default = {
     zone: "landing",
     text: "Кольцо галереи вокруг проёма. Отсюда фойе видно сверху. По стенам — шпалеры, витрины и две статуи; стеклянные двери выходят на балконы.",
     items: [
       { id: "landing-settee", title: "Канапе", type: "settee", x: -2.35, z: -8.5, w: 1.6, d: 0.7, h: 0.73 },
-      { id: "landing-art", title: "Вечерние холмы", type: "art", mat: "paintingB", x: -3.46, z: 2.95, y: 1.3, ry: T2, w: 1.3, d: 0.07, h: 0.98 },
-      { id: "landing-art-e", title: "Руины при луне", type: "art", mat: "paintingC", x: 3.46, z: 2.95, y: 1.3, ry: -T2, w: 1.3, d: 0.07, h: 0.98 },
-      { id: "landing-tapestry-w", title: "Шпалера «Древо»", type: "tapestry", mat: "tapestryA", x: -3.46, z: 0.68, y: 0.98, ry: T2, w: 2.2, d: 0.08, h: 1.95 },
-      { id: "landing-tapestry-e", title: "Шпалера «Единорог в саду»", type: "tapestry", mat: "tapestryB", x: 3.46, z: 0.68, y: 0.98, ry: -T2, w: 2.2, d: 0.08, h: 1.95 },
-      { id: "landing-vitrine-w", title: "Витрина с вазами", type: "vitrine", set: "vases", x: -3.3, z: -2.05, ry: T2, w: 1.2, d: 0.36, h: 1.95 },
-      { id: "landing-vitrine-e", title: "Витрина со статуэтками", type: "vitrine", set: "figures", x: 3.3, z: -2.05, ry: -T2, w: 1.2, d: 0.36, h: 1.95 },
-      { id: "landing-statue-w", title: "Статуя с венком", type: "statue", side: 1, x: -3.2, z: -4.6, ry: T2, w: 0.5, d: 0.5, h: 2.15 },
-      { id: "landing-statue-e", title: "Статуя в плаще", type: "statue", side: -1, x: 3.2, z: -4.6, ry: -T2, w: 0.5, d: 0.5, h: 2.15 },
+      { id: "landing-art", title: "Вечерние холмы", type: "art", mat: "paintingB", x: -3.46, z: 2.95, y: 1.3, ry: T3, w: 1.3, d: 0.07, h: 0.98 },
+      { id: "landing-art-e", title: "Руины при луне", type: "art", mat: "paintingC", x: 3.46, z: 2.95, y: 1.3, ry: -T3, w: 1.3, d: 0.07, h: 0.98 },
+      { id: "landing-tapestry-w", title: "Шпалера «Древо»", type: "tapestry", mat: "tapestryA", x: -3.46, z: 0.68, y: 0.98, ry: T3, w: 2.2, d: 0.08, h: 1.95 },
+      { id: "landing-tapestry-e", title: "Шпалера «Единорог в саду»", type: "tapestry", mat: "tapestryB", x: 3.46, z: 0.68, y: 0.98, ry: -T3, w: 2.2, d: 0.08, h: 1.95 },
+      { id: "landing-vitrine-w", title: "Витрина с вазами", type: "vitrine", set: "vases", x: -3.3, z: -2.05, ry: T3, w: 1.2, d: 0.36, h: 1.95 },
+      { id: "landing-vitrine-e", title: "Витрина со статуэтками", type: "vitrine", set: "figures", x: 3.3, z: -2.05, ry: -T3, w: 1.2, d: 0.36, h: 1.95 },
+      { id: "landing-statue-w", title: "Статуя с венком", type: "statue", side: 1, x: -3.2, z: -4.6, ry: T3, w: 0.5, d: 0.5, h: 2.15 },
+      { id: "landing-statue-e", title: "Статуя в плаще", type: "statue", side: -1, x: 3.2, z: -4.6, ry: -T3, w: 0.5, d: 0.5, h: 2.15 },
       ...[-1, 1].map((s2) => ({ id: "landing-palm-" + (s2 < 0 ? "w" : "e"), title: "Кентия", type: "palm", x: s2 * 3.2, z: 7.9, w: 0.44, d: 0.44, h: 2.3, round: true, seed: 970 + s2 * 7 })),
       { id: "landing-palm-n", title: "Кентия", type: "palm", x: 3.2, z: -8.55, w: 0.44, d: 0.44, h: 2.3, round: true, seed: 991 },
       { id: "landing-lantern", title: "Фонарь", type: "lantern", x: 0, z: -5.9, y: 1.9, w: 0.5, d: 0.5, h: 1.4, solid: false },
@@ -3169,917 +4085,6 @@
         return [Math.sin(a) * (r + 30 * t), G3 - 2 + h * e * t, Math.cos(a) * (r + 30 * t)];
       }, 160, 3, 40, 3);
     });
-  }
-
-  // src/core/book.js
-  var BOOK = [
-    ["II, 1", "С утра сказать себе: встречу навязчивого, неблагодарного, заносчивого, коварного, завистливого, нелюдимого. Всё это сошлось в них от неведения добра и зла."],
-    ["IV, 3", "Ищут себе уединения: деревню, взморье, горы. А ведь можно в любой час уйти в себя. Нигде человеку не укрыться тише и спокойнее, чем в собственной душе."],
-    ["IV, 43", "Век — словно река из всего, что случается, и стремительный поток. Едва что-то показалось, его уже унесло, мимо несёт другое, унесёт и его."],
-    ["V, 1", "Поутру, когда не хочется вставать, держи наготове: я просыпаюсь для человеческого дела."],
-    ["V, 16", "Какие представления у тебя часты, таким будет и твой разум: душа окрашивается представлениями."],
-    ["VI, 6", "Лучший способ защититься — не уподобляться обидчику."],
-    ["VII, 59", "Смотри внутрь. Внутри источник добра, и он всегда может забить, если всегда копать."],
-    ["X, 16", "Хватит рассуждать, каким должен быть хороший человек. Пора им быть."]
-  ];
-  var SPREADS = BOOK.length / 2;
-
-  // src/render/textures/books.js
-  var SERIF = 'Georgia, "Times New Roman", "Liberation Serif", serif';
-  var SPINE = { cols: 32, rows: 4, singles: 96, sets: 4, vols: 8 };
-  var TITLES = [
-    ["ГОМЕР", "Илиада"],
-    ["ГОМЕР", "Одиссея"],
-    ["ГЕСИОД", "Труды и дни"],
-    ["ЭСХИЛ", "Орестея"],
-    ["СОФОКЛ", "Царь Эдип"],
-    ["ЕВРИПИД", "Медея"],
-    ["АРИСТОФАН", "Облака"],
-    ["ГЕРОДОТ", "История"],
-    ["ФУКИДИД", "История войны"],
-    ["КСЕНОФОНТ", "Анабасис"],
-    ["ПЛАТОН", "Государство"],
-    ["ПЛАТОН", "Пир"],
-    ["АРИСТОТЕЛЬ", "Метафизика"],
-    ["АРИСТОТЕЛЬ", "Никомахова этика"],
-    ["АРИСТОТЕЛЬ", "Поэтика"],
-    ["ЭПИКТЕТ", "Беседы"],
-    ["СЕНЕКА", "Письма к Луцилию"],
-    ["ЦИЦЕРОН", "Об обязанностях"],
-    ["ЛУКРЕЦИЙ", "О природе вещей"],
-    ["VERGILIVS", "AENEIS"],
-    ["HORATIVS", "CARMINA"],
-    ["ОВИДИЙ", "Метаморфозы"],
-    ["ТАЦИТ", "Анналы"],
-    ["СВЕТОНИЙ", "Жизнь двенадцати цезарей"],
-    ["ПЛИНИЙ", "Естественная история"],
-    ["МАРК АВРЕЛИЙ", "К себе"],
-    ["АВГУСТИН", "Исповедь"],
-    ["БОЭЦИЙ", "Утешение философией"],
-    ["ДАНТЕ", "Божественная комедия"],
-    ["ПЕТРАРКА", "Канцоньере"],
-    ["БОККАЧЧО", "Декамерон"],
-    ["МАКИАВЕЛЛИ", "Государь"],
-    ["ЭРАЗМ", "Похвала глупости"],
-    ["МОР", "Утопия"],
-    ["МОНТЕНЬ", "Опыты"],
-    ["СЕРВАНТЕС", "Дон Кихот"],
-    ["ШЕКСПИР", "Гамлет"],
-    ["ШЕКСПИР", "Буря"],
-    ["БЭКОН", "Новый Органон"],
-    ["ГАЛИЛЕЙ", "Диалог"],
-    ["ДЕКАРТ", "Рассуждение о методе"],
-    ["ПАСКАЛЬ", "Мысли"],
-    ["СПИНОЗА", "Этика"],
-    ["ГОББС", "Левиафан"],
-    ["МИЛЬТОН", "Потерянный рай"],
-    ["ЛОКК", "Опыт о разумении"],
-    ["НЬЮТОН", "Начала"],
-    ["ЛЕЙБНИЦ", "Монадология"],
-    ["СВИФТ", "Путешествия Гулливера"],
-    ["ДЕФО", "Робинзон Крузо"],
-    ["ВОЛЬТЕР", "Кандид"],
-    ["РУССО", "Общественный договор"],
-    ["ЮМ", "Трактат о природе"],
-    ["СМИТ", "Богатство народов"],
-    ["КАНТ", "Критика чистого разума"],
-    ["ГЁТЕ", "Фауст"],
-    ["ШИЛЛЕР", "Разбойники"],
-    ["ГЕГЕЛЬ", "Феноменология духа"],
-    ["ШОПЕНГАУЭР", "Мир как воля"],
-    ["ОСТИН", "Гордость и предубеждение"],
-    ["БАЙРОН", "Дон Жуан"],
-    ["ГЮГО", "Отверженные"],
-    ["БАЛЬЗАК", "Отец Горио"],
-    ["СТЕНДАЛЬ", "Красное и чёрное"],
-    ["ФЛОБЕР", "Госпожа Бовари"],
-    ["ДИККЕНС", "Холодный дом"],
-    ["ДАРВИН", "Происхождение видов"],
-    ["ГУМБОЛЬДТ", "Космос"],
-    ["КАРАМЗИН", "История государства"],
-    ["КРЫЛОВ", "Басни"],
-    ["ГРИБОЕДОВ", "Горе от ума"],
-    ["ПУШКИН", "Евгений Онегин"],
-    ["ЛЕРМОНТОВ", "Герой нашего времени"],
-    ["ГОГОЛЬ", "Мёртвые души"],
-    ["ТУРГЕНЕВ", "Записки охотника"],
-    ["ГОНЧАРОВ", "Обломов"],
-    ["ТЮТЧЕВ", "Стихотворения"],
-    ["ТОЛСТОЙ", "Война и мир"],
-    ["ТОЛСТОЙ", "Анна Каренина"],
-    ["ДОСТОЕВСКИЙ", "Братья Карамазовы"],
-    ["ДОСТОЕВСКИЙ", "Идиот"],
-    ["ЧЕХОВ", "Рассказы"],
-    ["ЛЕСКОВ", "Очарованный странник"],
-    ["СОЛОВЬЁВ", "Оправдание добра"],
-    ["ДАЛЬ", "Толковый словарь"],
-    ["ЕВКЛИД", "Начала"],
-    ["ПТОЛЕМЕЙ", "Альмагест"],
-    ["КОПЕРНИК", "О вращениях"],
-    ["КЕПЛЕР", "Новая астрономия"],
-    ["VITRVVIVS", "DE ARCHITECTVRA"],
-    ["ПАЛЛАДИО", "Четыре книги об архитектуре"],
-    ["LIVIVS", "AB VRBE CONDITA"],
-    ["CAESAR", "DE BELLO GALLICO"],
-    ["ЖУКОВСКИЙ", "Баллады"],
-    ["БАТЮШКОВ", "Опыты"],
-    ["ГЕРЦЕН", "Былое и думы"]
-  ];
-  var SETS = [["ЭНЦИКЛОПЕДИЯ", "Словарь", "#3a2a22"], ["ПЛУТАРХ", "Жизнеописания", "#2f4a3a"], ["ПУШКИН", "Сочинения", "#5e2320"], ["ГИББОН", "Упадок Рима", "#283a5a"]];
-  var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
-  var BASE = [[111, 35, 32], [44, 74, 53], [43, 58, 92], [123, 90, 52], [201, 185, 148]];
-  var spineBase = (cell) => cell >= SPINE.singles ? [0, 1, 0, 2][Math.floor((cell - SPINE.singles) / SPINE.vols)] : cell % 5;
-  var rgb = (c, k = 1) => `rgb(${c.map((v) => Math.max(0, Math.min(255, v * k)) | 0).join(",")})`;
-  function spines(cv) {
-    const W4 = 64, H2 = 512, cv2 = cv;
-    cv2.width = W4 * SPINE.cols;
-    cv2.height = H2 * SPINE.rows;
-    const x = cv2.getContext("2d"), r = seeded(1847);
-    const gold = (y0, y1) => {
-      const g = x.createLinearGradient(0, y0, 0, y1);
-      g.addColorStop(0, "#f3d98f");
-      g.addColorStop(0.5, "#c79a45");
-      g.addColorStop(1, "#8a6528");
-      return g;
-    };
-    const fit = (t, w, h, max) => {
-      let s2 = max;
-      x.font = `${s2}px ${SERIF}`;
-      const m = x.measureText(t).width;
-      if (m > w) s2 = Math.max(8, s2 * w / m);
-      return Math.min(s2, h);
-    };
-    for (let c = 0; c < SPINE.cols * SPINE.rows; c++) {
-      const X0 = c % SPINE.cols * W4, Y0 = Math.floor(c / SPINE.cols) * H2, set = c >= SPINE.singles ? SETS[Math.floor((c - SPINE.singles) / SPINE.vols)] : null, vol = (c - SPINE.singles) % SPINE.vols, [au, ti] = set ? [set[0], set[1]] : TITLES[c % TITLES.length], kind = set ? 4 : Math.floor(r() * 4);
-      const base3 = set ? set[2].match(/\w\w/g).map((h) => parseInt(h, 16)) : BASE[c % 5].map((v) => v * (0.78 + 0.42 * r())), light = base3[0] + base3[1] + base3[2] > 420, ink = light ? "#2a1d14" : null;
-      x.save();
-      x.translate(X0, Y0);
-      x.beginPath();
-      x.rect(0, 0, W4, H2);
-      x.clip();
-      x.fillStyle = rgb(base3);
-      x.fillRect(0, 0, W4, H2);
-      for (let i = 0; i < 260; i++) {
-        x.globalAlpha = 0.06 + 0.06 * r();
-        x.fillStyle = r() < 0.5 ? "#000" : "#fff";
-        x.fillRect(r() * W4, r() * H2, 1 + r() * 3, 1 + r() * (kind === 1 ? 1 : 6));
-      }
-      x.globalAlpha = 1;
-      const sh = x.createLinearGradient(0, 0, W4, 0);
-      sh.addColorStop(0, "rgba(0,0,0,.45)");
-      sh.addColorStop(0.22, "rgba(0,0,0,0)");
-      sh.addColorStop(0.55, "rgba(255,255,255,.08)");
-      sh.addColorStop(0.8, "rgba(0,0,0,0)");
-      sh.addColorStop(1, "rgba(0,0,0,.5)");
-      x.fillStyle = sh;
-      x.fillRect(0, 0, W4, H2);
-      const rule = (y, h = 3) => {
-        x.fillStyle = ink || gold(y, y + h);
-        x.fillRect(4, y, W4 - 8, h);
-      }, band = (y) => {
-        x.fillStyle = "rgba(0,0,0,.45)";
-        x.fillRect(0, y + 7, W4, 4);
-        x.fillStyle = "rgba(255,255,255,.22)";
-        x.fillRect(0, y, W4, 3);
-        rule(y - 5, 2);
-        rule(y + 13, 2);
-      };
-      let t0 = 120, t1 = 440;
-      if (kind === 0) {
-        for (const y of [40, 470]) band(y);
-        x.fillStyle = "#1c1210";
-        x.fillRect(5, 112, W4 - 10, 300);
-        x.strokeStyle = "#b08a44";
-        x.lineWidth = 2;
-        x.strokeRect(8, 116, W4 - 16, 292);
-        t0 = 124;
-        t1 = 404;
-      } else if (kind === 1) {
-        for (const y of [18, 26, 486, 494]) rule(y, 2);
-      } else if (kind === 2) {
-        x.fillStyle = light ? "#5c2a20" : "#e8dcbc";
-        x.fillRect(0, 22, W4, 70);
-        rule(18, 2);
-        rule(94, 2);
-        x.fillStyle = light ? "#e8dcbc" : "#2a1d14";
-        const s3 = fit(au, W4 - 12, 22, 18);
-        x.font = `${s3}px ${SERIF}`;
-        x.textAlign = "center";
-        x.fillText(au.length > 7 ? au.slice(0, 6) + "." : au, W4 / 2, 62);
-        t0 = 110;
-      } else {
-        for (const y of [30, 468]) {
-          rule(y, 3);
-          rule(y + 7, 1);
-          for (const q of [-1, 1]) {
-            x.fillStyle = ink || gold(y, y + 30);
-            x.beginPath();
-            x.ellipse(W4 / 2 + q * 9, y + (y < 100 ? 20 : -14), 5, 3, q * 0.6, 0, 7);
-            x.fill();
-          }
-        }
-      }
-      if (set) {
-        for (const y of [24, 488]) rule(y, 3);
-        x.fillStyle = "#1c1210";
-        x.fillRect(4, 60, W4 - 8, 58);
-        x.fillStyle = gold(60, 118);
-        x.textAlign = "center";
-        x.font = `bold 30px ${SERIF}`;
-        x.fillText(ROMAN[vol], W4 / 2, 102);
-        x.font = `13px ${SERIF}`;
-        x.fillText(au.slice(0, 7), W4 / 2, 50);
-        t0 = 140;
-        t1 = 470;
-      }
-      const latin = /^[A-Z]/.test(ti), text = set ? ti : ti, len2 = t1 - t0;
-      x.save();
-      x.translate(W4 / 2, latin ? t0 : t1);
-      x.rotate(latin ? Math.PI / 2 : -Math.PI / 2);
-      x.textAlign = "left";
-      x.textBaseline = "middle";
-      let s2 = fit(text, len2, 30, 30), L = [text];
-      if (s2 < 17 && text.includes(" ")) {
-        const w = text.split(" "), m = Math.ceil(w.length / 2);
-        L = [w.slice(0, m).join(" "), w.slice(m).join(" ")];
-        s2 = Math.min(...L.map((t) => fit(t, len2, 22, 22)));
-      }
-      x.fillStyle = ink || gold(-20, 20);
-      x.font = `${s2}px ${SERIF}`;
-      L.forEach((t, i) => {
-        const w = x.measureText(t).width;
-        x.fillText(t, (len2 - w) / 2, (i - (L.length - 1) / 2) * s2 * 1.05);
-      });
-      if (kind !== 2 && !set) {
-        x.font = `${Math.min(14, s2 * 0.6)}px ${SERIF}`;
-        x.globalAlpha = 0.85;
-        const a = au.length > 12 ? au.split(" ").pop() : au;
-      }
-      x.restore();
-      x.restore();
-    }
-    return cv2;
-  }
-  function folio(cv, spread = 0) {
-    const W4 = cv.width = 2048, H2 = cv.height = 1418, x = cv.getContext("2d"), r = seeded(31 + spread);
-    x.fillStyle = "#e9dfc4";
-    x.fillRect(0, 0, W4, H2);
-    for (let i = 0; i < 1600; i++) {
-      x.globalAlpha = 0.035;
-      x.fillStyle = r() < 0.6 ? "#8a6a3a" : "#fff";
-      x.beginPath();
-      x.arc(r() * W4, r() * H2, 2 + r() * 22, 0, 7);
-      x.fill();
-    }
-    x.globalAlpha = 1;
-    const gut = x.createLinearGradient(W4 / 2 - 170, 0, W4 / 2 + 170, 0);
-    gut.addColorStop(0, "rgba(90,60,30,0)");
-    gut.addColorStop(0.47, "rgba(90,60,30,.28)");
-    gut.addColorStop(0.5, "rgba(60,40,20,.42)");
-    gut.addColorStop(0.53, "rgba(90,60,30,.28)");
-    gut.addColorStop(1, "rgba(90,60,30,0)");
-    x.fillStyle = gut;
-    x.fillRect(W4 / 2 - 170, 0, 340, H2);
-    for (const side of [0, 1]) {
-      const [no, text] = BOOK[spread % SPREADS * 2 + side], L = side ? W4 / 2 + 140 : 120, R3 = side ? W4 - 120 : W4 / 2 - 140, w = R3 - L, ink = "#2b2119";
-      x.fillStyle = "#6d4c30";
-      x.textAlign = "center";
-      x.font = `italic 40px ${SERIF}`;
-      x.fillText(side ? "Книга " + no.split(",")[0] : "К себе", (L + R3) / 2, 130);
-      x.fillRect(L + w * 0.3, 154, w * 0.4, 2);
-      x.fillStyle = "#8b2a1e";
-      x.font = `600 54px ${SERIF}`;
-      x.fillText(no, (L + R3) / 2, 262);
-      const size = 66, lh = 96, cap = text[0], rest = text.slice(1);
-      x.font = `${size}px ${SERIF}`;
-      x.textAlign = "left";
-      const words = rest.split(" "), lines = [];
-      let line = "", y = 380, first = true, indent = 150;
-      for (const word of words) {
-        const max = w - (lines.length < 2 ? indent : 0), t = line ? line + " " + word : word;
-        if (x.measureText(t).width > max && line) {
-          lines.push(line);
-          line = word;
-        } else line = t;
-      }
-      lines.push(line);
-      x.fillStyle = "#8b2a1e";
-      x.font = `600 190px ${SERIF}`;
-      x.fillText(cap, L, y + 106);
-      x.font = `${size}px ${SERIF}`;
-      x.fillStyle = ink;
-      lines.forEach((t, i) => {
-        const left = L + (i < 2 ? indent : 0), max = R3 - left, ws = t.split(" ");
-        if (i < lines.length - 1 && ws.length > 1) {
-          const sp = (max - ws.reduce((s2, q) => s2 + x.measureText(q).width, 0)) / (ws.length - 1);
-          let px = left;
-          for (const q of ws) {
-            x.fillText(q, px, y + i * lh);
-            px += x.measureText(q).width + sp;
-          }
-        } else x.fillText(t, left, y + i * lh);
-      });
-      x.fillStyle = "#6d4c30";
-      x.textAlign = "center";
-      x.font = `32px ${SERIF}`;
-      x.fillText(String(17 + spread * 2 + side), (L + R3) / 2, H2 - 90);
-      x.font = `54px ${SERIF}`;
-      x.fillText("❧", (L + R3) / 2, Math.min(H2 - 190, y + lines.length * lh + 70));
-    }
-    return cv;
-  }
-  var KEYS = ["ЯЧСМИТЬБЮ,", "ФЫВАПРОЛДЖ", "ЙЦУКЕНГШЩЗ", "1234567890"];
-  function typeKeys(cv) {
-    const S6 = 128, W4 = cv.width = S6 * 10, H2 = cv.height = S6 * 4, x = cv.getContext("2d");
-    x.fillStyle = "#e9e1cb";
-    x.fillRect(0, 0, W4, H2);
-    KEYS.forEach((row, j) => [...row].forEach((ch, i) => {
-      const cx = i * S6 + S6 / 2, cy = j * S6 + S6 / 2, g = x.createRadialGradient(cx - 14, cy - 18, 6, cx, cy, S6 / 2);
-      g.addColorStop(0, "#fbf6e8");
-      g.addColorStop(0.8, "#e5dcc2");
-      g.addColorStop(1, "#b9ad8e");
-      x.fillStyle = g;
-      x.beginPath();
-      x.arc(cx, cy, S6 / 2, 0, 7);
-      x.fill();
-      x.strokeStyle = "#1c1612";
-      x.lineWidth = 7;
-      x.beginPath();
-      x.arc(cx, cy, S6 * 0.42, 0, 7);
-      x.stroke();
-      x.fillStyle = "#1c1612";
-      x.textAlign = "center";
-      x.textBaseline = "middle";
-      x.font = `bold ${ch === "," ? 72 : 60}px ${SERIF}`;
-      x.fillText(ch, cx, cy + 3);
-    }));
-    return cv;
-  }
-
-  // src/rooms/bedroom.js
-  var T3 = Math.PI / 2;
-  var UP = 3.6;
-  var windowsOf2 = [[-9.9, 8.925, Math.PI], [-5.9, 8.925, Math.PI], [-12.05, 1.9, T3], [-12.05, 7.1, T3]];
-  var sm = (t) => {
-    t = Math.max(0, Math.min(1, t));
-    return t * t * (3 - 2 * t);
-  };
-  var mix = (a, b2, t) => a + (b2 - a) * t;
-  var soft = (M2, w, h, d, r, x = 0, y = 0, z = 0, puff = 0, seg = Math.min(w, h, d) < 0.07 ? 1 : 2) => M2.rbox(w, h, d, r, x, y, z, puff, seg);
-  function cloth(M2, hx, z0, z1, top2, drop, { nu = 60, nv = 50, foot: foot3 = true, amp = 1, wave = 6e-3, seed = 0 } = {}) {
-    const R3 = 0.055;
-    M2.surface((s2, t) => {
-      const u = (0.5 - s2) * 2 * (hx + drop), v = z0 + t * (z1 - z0 + (foot3 ? drop : 0)), qx = Math.max(-hx, Math.min(hx, u)), qz = Math.min(z1, v), dx = u - qx, dz = v - qz, d = Math.hypot(dx, dz);
-      if (d < 1e-6) return [u, top2 + wave * (Math.sin(u * 5 + v * 3 + seed) + Math.sin(v * 9 - u * 4 + seed * 2)), v];
-      const a = Math.min(d / R3, T3), k = sm(d / drop), p = qx * Math.sign(dz || 1) + qz * Math.sign(dx || 1) + Math.atan2(dz, Math.abs(dx)) * 0.16, o = R3 * Math.sin(a) + amp * k * (0.022 + 0.02 * Math.sin(p * 21 + seed) + 0.012 * Math.sin(p * 38 + 1 + seed));
-      return [qx + dx / d * o, Math.max(0.03, top2 + wave * (Math.sin(qx * 5 + qz * 3 + seed) + Math.sin(qz * 9 - qx * 4 + seed * 2)) * (1 - k) - R3 * (1 - Math.cos(a)) - Math.max(0, d - R3 * T3)), qz + dz / d * o];
-    }, nu, nv, 2 * (hx + drop), z1 - z0 + drop);
-  }
-  function pillow(M2, mat, w, h, th, n2 = 9) {
-    M2.mat(mat);
-    for (const q of [1, -1]) M2.surface((s2, t) => {
-      const X = (s2 * 2 - 1) * q, Y = t * 2 - 1, k = Math.max(0, (1 - X * X) * (1 - Y * Y));
-      return [X * w / 2 * (1 - 0.07 * (1 - Y * Y)), h / 2 + Y * h / 2 * (1 - 0.07 * (1 - X * X)), q * th / 2 * k ** 0.42];
-    }, n2, n2, w, h);
-  }
-  function rail(M2, path, height, th, y0, nu) {
-    M2.surface((s2, t) => {
-      const e = 1e-3, p = path(s2), a = path(s2 - e), b2 = path(s2 + e), l = Math.hypot(b2[0] - a[0], b2[1] - a[1]) || 1, n2 = [-(b2[1] - a[1]) / l, (b2[0] - a[0]) / l], H2 = height(s2), r = th / 2;
-      let o, y;
-      if (t < 0.35) {
-        o = r;
-        y = mix(y0, H2 - r, t / 0.35);
-      } else if (t < 0.65) {
-        const q = (t - 0.35) / 0.3 * Math.PI;
-        o = r * Math.cos(q);
-        y = H2 - r + r * Math.sin(q);
-      } else {
-        o = -r;
-        y = mix(H2 - r, y0, (t - 0.65) / 0.35);
-      }
-      return [p[0] + n2[0] * o, y, p[1] + n2[1] * o];
-    }, nu, 16, 1.4, 1.2);
-  }
-  var legs = (M2, xs, zs, h, r = 0.024, mat = "woodDark") => {
-    M2.mat(mat);
-    for (const x of xs) for (const z of zs) M2.lathe([[r * 0.55, 0], [r * 0.75, h * 0.12], [r, h * 0.85], [r * 1.25, h * 0.9], [r * 1.25, h]], 8, x, 0, z);
-  };
-  function book2(M2, mat, w, h, d) {
-    M2.mat(mat).box(w, 4e-3, d);
-    M2.box(w, 4e-3, d, 0, h - 4e-3, 0);
-    M2.box(5e-3, h, d, -w / 2 + 25e-4, 0, 0);
-    M2.mat("paper").box(w - 0.012, h - 8e-3, d - 0.01, 2e-3, 4e-3, 0, "rkf");
-  }
-  function front(M2, mat, x, y, z, w, h, knobs = [0], ky = 0.5) {
-    M2.mat(mat).box(w, h, 0.016, x, y, z + 8e-3, "lrtbf", 0.6);
-    const m = Math.min(0.045, h * 0.2);
-    panelFrame(M2, x - w / 2 + m, y + m, x + w / 2 - m, y + h - m, z + 0.016, 0.022, 8e-3);
-    M2.mat("gold");
-    for (const k of knobs) M2.at(x + k, y + h * ky, z + 0.016, 0, () => M2.tilt(0, T3, () => M2.lathe([[6e-3, 0], [6e-3, 0.012], [0.014, 0.02], [0.012, 0.03], [0, 0.034]], 9)));
-  }
-  function dado(M2, a, b2, wins, { mat = "trim", cap = "trim", h = 0.9, low = 0.622, frames: frames2 = true } = {}) {
-    const part2 = (u, v, H2, full) => {
-      if (v - u < 0.04) return;
-      const w = v - u, c2 = (u + v) / 2;
-      M2.mat(mat).box(w, H2 - 0.02, 0.012, c2, 0, 6e-3, "lrtf", 0.42);
-      M2.mat(cap);
-      if (full) {
-        M2.box(w, 0.045, 0.045, c2, H2 - 0.02, 0.0225, "lrtbf", 0.42);
-        M2.box(w, 0.02, 0.028, c2, H2 - 0.04, 0.014, "lrbf", 0.42);
-      }
-      M2.box(w, 0.16, 0.028, c2, 0, 0.014, "lrtf", 0.42);
-      if (frames2 && w > 0.3) {
-        const n2 = Math.max(1, Math.round(w / 1.15)), q = w / n2;
-        for (let i = 0; i < n2; i++) panelFrame(M2, u + i * q + 0.07, 0.23, u + (i + 1) * q - 0.07, H2 - 0.1, 0.012, 0.035, 0.014);
-      }
-    };
-    let c = a;
-    for (const x of [...wins].sort((p, q) => p - q)) {
-      part2(c, x - 0.83, h, true);
-      part2(x - 0.83, x + 0.83, low, false);
-      c = x + 0.83;
-    }
-    part2(c, b2, h, true);
-  }
-  function lampShade(M2, y, r0, r1, h) {
-    M2.mat("shade").lathe([[r0, y], [r1, y + h]], 24);
-    M2.mat("bulb").ball(0.026, 10, 0, y + h * 0.35, 0);
-  }
-  var bedroom_default = {
-    zone: "bedroom",
-    text: "Кровать под лёгким балдахином стоит на оси двери: проснувшись, видишь всю комнату. Утро проводят у туалетного столика, вечер — на кушетке у южного окна.",
-    items: [
-      { id: "bedroom-breast", title: "Выступ дымохода", type: "breast", x: -11.825, z: 4.5, ry: T3, w: 2, d: 0.45, h: 3.3 },
-      { id: "bedroom-canopy", title: "Балдахин", type: "canopy", x: -11.6, z: 4.5, ry: T3, w: 2.2, d: 0.9, h: 2.8, solid: false },
-      { id: "bed", title: "Кровать", type: "bed", x: -10.49, z: 4.5, ry: T3, w: 1.92, d: 2.2, h: 1.36 },
-      { id: "nightstand-n", title: "Тумба", type: "nightstand", x: -11.53, z: 3.17, ry: T3, w: 0.48, d: 0.42, h: 0.62 },
-      { id: "nightstand-s", title: "Тумба", type: "nightstand", x: -11.53, z: 5.83, ry: T3, w: 0.48, d: 0.42, h: 0.62 },
-      { id: "bed-bench", title: "Банкетка", type: "bench", x: -9.02, z: 4.5, ry: T3, w: 1.4, d: 0.46, h: 0.5 },
-      { id: "bedroom-rug", title: "Ковёр", type: "rug", x: -9.6, z: 4.5, ry: T3, w: 4.2, d: 3.6, h: 0.012, solid: false },
-      { id: "wardrobe", title: "Платяной шкаф", type: "wardrobe", x: -8.5, z: 0.43, w: 2.5, d: 0.62, h: 2.6 },
-      { id: "dresser", title: "Комод", type: "dresser", x: -4, z: 1.75, ry: -T3, w: 1.5, d: 0.52, h: 0.9 },
-      { id: "dresser-mirror", title: "Зеркало над комодом", type: "mirror", x: -3.74, z: 1.75, y: 1.12, ry: -T3, w: 1.1, d: 0.07, h: 1.4 },
-      { id: "vanity", title: "Туалетный столик", type: "vanity", x: -7.9, z: 8.6, ry: Math.PI, w: 1.2, d: 0.52, h: 1.62 },
-      { id: "vanity-stool", title: "Пуф у столика", type: "stool", x: -7.9, z: 7.95, w: 0.5, d: 0.5, h: 0.46, round: true },
-      { id: "chaise", title: "Кушетка", type: "chaise", x: -5.75, z: 7.85, ry: Math.PI, w: 1.8, d: 0.8, h: 0.86 },
-      { id: "bedroom-chair", title: "Кресло", type: "chair", x: -4.6, z: 6.25, ry: -2, w: 0.84, d: 0.84, h: 0.84, round: true },
-      { id: "bedroom-table", title: "Столик", type: "sidetable", x: -5.85, z: 6.72, w: 0.5, d: 0.5, h: 0.56, round: true },
-      { id: "bedroom-lamp", title: "Торшер", type: "floorlamp", x: -4.25, z: 8.35, w: 0.4, d: 0.4, h: 1.65, round: true },
-      { id: "bedroom-rug-small", type: "ruground", x: -5.6, z: 7, w: 2.7, d: 2.7, h: 0.012, solid: false },
-      { id: "bedroom-urn", title: "Ваза на колонне", type: "urn", x: -11.45, z: 8.4, w: 0.42, d: 0.42, h: 1.9 },
-      { id: "bedroom-plant", title: "Олива", type: "plant", x: -11.45, z: 0.72, w: 0.6, d: 0.6, h: 2.1, round: true },
-      { id: "bedroom-art", title: "Море после дождя", type: "sea", x: -3.735, z: 6.75, y: 1.2, ry: -T3, w: 1.6, d: 0.07, h: 1.15 },
-      { id: "bedroom-print", title: "Папоротник", type: "fern", x: -6.5, z: 0.135, y: 1.25, w: 0.62, d: 0.06, h: 0.82 },
-      { id: "bedroom-chandelier", title: "Люстра", type: "chandelier", x: -7.6, z: 4.5, y: 2.05, w: 0.95, d: 0.95, h: 1.25, solid: false },
-      { id: "bedroom-curtains", type: "curtains", x: 0, z: 0, w: 8, d: 9, h: 2.98, solid: false },
-      { id: "bedroom-panels", type: "panels", x: 0, z: 0, w: 8, d: 9, h: 0.9, solid: false }
-    ],
-    build: {
-      // Дымоход гостиной проходит за изголовьем: короб с карнизом, плинтусом и рамкой молдинга.
-      breast(M2, it) {
-        const w = it.w, d = it.d, H2 = it.h;
-        M2.mat("wallBedroom").box(w, H2, d, 0, 0, 0, "lrf");
-        const path = [[-w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2]];
-        M2.mat("trim").molding([[0, -0.2], [0.018, -0.2], [0.018, -0.165], [0.045, -0.14], [0.06, -0.09], [0.1, -0.055], [0.13, -0.045], [0.13, -0.015], [0.15, -0.015], [0.15, 0]], path, H2, false, 0.5);
-        M2.molding([[0.022, 0], [0.022, 0.13], [0.012, 0.15], [0.012, 0.165], [0, 0.175]], path, 0, false, 0.6);
-      },
-      // Полукруглая корона и полотнища, подхваченные у изголовья.
-      canopy(M2) {
-        const y = 2.66, r = 0.4, edge2 = (Y) => mix(0.9, 0.35, Math.max(0, (Y - 1.5) / (y - 1.5)) ** 1.2);
-        M2.mat("gold").lathe([[0, 0.012], [r - 0.05, 0.012], [r - 0.05, 0], [r - 0.02, 0], [r, 0.02], [r - 0.012, 0.045], [r - 0.012, 0.095], [r + 0.02, 0.115], [r + 0.035, 0.14], [r + 0.035, 0.155], [0, 0.165]], 20, 0, y, 5e-3, -T3, T3);
-        for (let i = 0; i < 7; i++) {
-          const a = -1.35 + i * 0.45;
-          M2.at(Math.sin(a) * (r + 0.02), y + 0.15, Math.cos(a) * (r + 0.02), a, () => M2.lathe([[0, 0], [0.018, 6e-3], [0.026, 0.03], [0.012, 0.065], [0, 0.085]], 6));
-        }
-        M2.mat("bedSilk");
-        M2.surface((a, t) => {
-          const x = (a - 0.5) * 2, Y = 1.15 + t * (y - 1.14);
-          return [x * edge2(Y), Y, 0.024 + 0.014 * Math.sin(a * 60)];
-        }, 50, 7, 1.4, 1.5);
-        for (const s2 of [-1, 1]) {
-          M2.mat("bedSilk").surface((a, t) => {
-            const u = s2 > 0 ? a : 1 - a, Y = 0.02 + t * (y - 0.01), tie = 1.5, up = sm((Y - tie) / (y - tie)), lo = sm((tie - Y) / 0.9), ph = mix(0.5, 1.5, u), top2 = [Math.sin(ph) * (r - 0.055), Math.cos(ph) * (r - 0.055)], g = [mix(0.78, 0.98, u), 0.1 - 0.03 * u], bot = [mix(0.94, 1.08, u), 0.12 - 0.05 * u];
-            const sag = 0.1 * Math.sin(Math.PI * up) * (1 - u * 0.5), f = 0.02 * Math.sin(u * 4.5 * 2 * Math.PI) * (0.5 + 0.7 * up + 0.4 * lo), b2 = Y > tie ? [mix(g[0], top2[0], up ** 1.2), mix(g[1], top2[1], up)] : [mix(g[0], bot[0], lo), mix(g[1], bot[1], lo)];
-            return [s2 * (b2[0] + f * 0.35), Y - sag * 0.4 * Math.sin(Math.PI * u), b2[1] + f + sag * 0.35];
-          }, 28, 14, 0.8, y);
-          M2.mat("gold").at(s2 * 0.93, 1.5, 0.075, 0, () => {
-            M2.tube(Array.from({ length: 14 }, (_, i) => {
-              const a = i / 14 * 2 * Math.PI;
-              return [Math.cos(a) * 0.075, 0.012 * Math.cos(a), Math.sin(a) * 0.05];
-            }), 0.011, 6, true);
-            M2.at(s2 * 0.03, 0, 0.055, 0, () => M2.tilt(0, T3, () => M2.lathe([[0.012, -0.02], [0.034, 0], [0.028, 0.012], [0, 0.02]], 14)));
-          });
-        }
-      },
-      // Кровать 1,8 × 2,1: рама, матрас, простёганное покрывало, плед, подушки в три ряда.
-      bed(M2, it) {
-        const zb = -it.d / 2, zf = it.d / 2 - 0.05, hx = 0.88;
-        M2.mat("woodDark").box(1.72, 0.2, 2.02, 0, 0.12, 0.04);
-        for (const x of [-0.82, 0.82]) for (const z of [-0.9, 1]) M2.lathe([[0.022, 0], [0.036, 0.05], [0.03, 0.12]], 10, x, 0, z);
-        const W4 = 1.84, top2 = (x) => 1.16 + 0.18 * Math.cos(Math.min(1, Math.abs(x) / 0.86) * T3) ** 0.8, zh = zb + 0.05;
-        M2.mat("bedSmoke").surface((s2, t) => {
-          const x = (s2 - 0.5) * (W4 - 0.12), H2 = top2(x) - 0.05, y = 0.28 + t * (H2 - 0.28), e = Math.min(1, Math.min(0.5 - Math.abs(s2 - 0.5), (1 - t) * 0.5) * 14), gx = x / 0.23, gy = (y - 0.42) / 0.2, a = Math.abs(Math.sin((gx + gy) * T3)), b2 = Math.abs(Math.sin((gx - gy) * T3));
-          return [x, y, zh + 0.01 + 0.055 * Math.sqrt(Math.max(0, e)) * (0.45 + 0.55 * Math.sqrt(Math.min(a, b2)))];
-        }, 56, 22, W4, 1);
-        M2.mat("bedSmoke").box(W4 - 0.04, 0.9, 0.05, 0, 0.2, zh - 0.02, "lrk");
-        M2.mat("gold").tube([[-W4 / 2 + 0.03, 0.2, zh + 0.012], [-W4 / 2 + 0.03, 0.7, zh + 0.012], ...Array.from({ length: 19 }, (_, i) => {
-          const x = -W4 / 2 + 0.03 + (W4 - 0.06) * i / 18;
-          return [x, top2(x), zh + 0.012];
-        }), [W4 / 2 - 0.03, 0.7, zh + 0.012], [W4 / 2 - 0.03, 0.2, zh + 0.012]], 0.022, 6);
-        M2.mat("bedSmoke").surface((s2, t) => {
-          const x = (0.5 - s2) * (W4 - 0.08);
-          return [x, 0.2 + t * (top2(x) - 0.2), zh - 0.012];
-        }, 18, 4, W4, 1);
-        const z0 = zb + 0.16;
-        soft(M2.mat("bedSheet"), 1.78, 0.28, 2.02, 0.07, 0, 0.31, z0 + 1, 0.012);
-        M2.mat("bedQuilt");
-        cloth(M2, hx + 0.015, z0 + 0.62, z0 + 1.96, 0.615, 0.4, { nu: 50, nv: 34, seed: 1 });
-        M2.mat("bedSheet");
-        cloth(M2, hx + 0.03, z0 + 0.52, z0 + 0.8, 0.632, 0.3, { nu: 44, nv: 5, foot: false, amp: 0.8, seed: 1 });
-        soft(M2.mat("bedSheet"), 1.76, 0.05, 0.1, 0.024, 0, 0.594, z0 + 0.54);
-        M2.mat("bedRose");
-        cloth(M2, hx + 0.04, z0 + 1.28, z0 + 1.72, 0.636, 0.33, { nu: 46, nv: 7, foot: false, amp: 1.1, seed: 1 });
-        const P2 = (mat, x, z, y, w, h, th, lean, ry = 0) => M2.at(x, y, z, ry, () => M2.tilt(0, lean, () => pillow(M2, mat, w, h, th)));
-        for (const s2 of [-1, 1]) {
-          P2("bedQuilt", s2 * 0.43, z0 + 0.13, 0.59, 0.76, 0.62, 0.2, -0.2, 0);
-          P2("bedSheet", s2 * 0.42, z0 + 0.32, 0.585, 0.7, 0.44, 0.19, -0.5, s2 * -0.04);
-          P2("bedRose", s2 * 0.3, z0 + 0.5, 0.6, 0.42, 0.4, 0.15, -0.5, s2 * -0.14);
-        }
-        P2("bedSmoke", 0, z0 + 0.64, 0.61, 0.5, 0.28, 0.14, -0.45);
-      },
-      nightstand(M2, it) {
-        const w = it.w, d = it.d;
-        legs(M2, [-0.2, 0.2], [-0.17, 0.17], 0.16, 0.02, "gold");
-        M2.mat("wood").box(w - 0.03, 0.03, d - 0.03, 0, 0.16, 0);
-        M2.box(0.025, 0.4, d - 0.04, -w / 2 + 0.03, 0.18, 0);
-        M2.box(0.025, 0.4, d - 0.04, w / 2 - 0.03, 0.18, 0);
-        M2.box(w - 0.06, 0.4, 0.012, 0, 0.18, -d / 2 + 0.03);
-        M2.box(w - 0.06, 0.17, d - 0.05, 0, 0.41, -5e-3, "bf");
-        front(M2, "wood", 0, 0.42, d / 2 - 0.028, w - 0.09, 0.15);
-        soft(M2.mat("marble"), w, 0.026, d, 0.01, 0, 0.594, 0);
-        const n2 = it.id.endsWith("-n");
-        M2.at(-0.02, 0.19, 0, 0.1, () => {
-          book2(M2, "book3", 0.24, 0.035, 0.3);
-          M2.at(0, 0.035, 0, 0.12, () => book2(M2, "book5", 0.22, 0.03, 0.27));
-        });
-        M2.at(n2 ? -0.06 : 0.06, 0.62, -0.06, 0, () => {
-          M2.mat("porcelain").lathe([[0, 0], [0.055, 0], [0.055, 0.012], [0.03, 0.03], [0.07, 0.1], [0.075, 0.15], [0.03, 0.22], [0.018, 0.25], [0, 0.25]], 18);
-          M2.mat("gold").cyl(7e-3, 7e-3, 0.14, 6, 0, 0.25, 0);
-          lampShade(M2, 0.32, 0.165, 0.11, 0.21);
-        });
-        if (n2) M2.at(0.13, 0.62, 0.09, 0.4, () => book2(M2, "book1", 0.13, 0.025, 0.19));
-        else {
-          M2.mat("crystal").lathe([[0, 4e-3], [0.03, 4e-3], [0.034, 0.1], [0.031, 0.1], [0.028, 0.012], [0, 0.012]], 14, -0.13, 0.62, 0.08);
-          M2.mat("gold").lathe([[0, 0], [0.045, 0], [0.05, 6e-3], [0, 6e-3]], 16, -0.13, 0.616, 0.08);
-        }
-      },
-      bench(M2) {
-        M2.mat("woodDark");
-        for (const x of [-0.6, 0.6]) for (const z of [-1, 1]) M2.tube([[x, 0, z * 0.2], [x, 0.14, z * 0.1], [x, 0.24, 0], [x, 0.36, -z * 0.17]], [0.015, 0.019, 0.022, 0.018], 8);
-        for (const x of [-0.6, 0.6]) {
-          M2.at(x, 0.24, 0, T3, () => M2.tilt(0, T3, () => M2.mat("gold").lathe([[0, -0.026], [0.024, -0.024], [0.024, 0.024], [0, 0.026]], 12)));
-        }
-        M2.mat("woodDark").tube([[-0.6, 0.24, 0], [0, 0.24, 0], [0.6, 0.24, 0]], 0.012, 8);
-        M2.box(1.34, 0.035, 0.42, 0, 0.35, 0);
-        soft(M2.mat("bedRose"), 1.38, 0.12, 0.45, 0.045, 0, 0.375, 0, 0.015);
-        M2.mat("bedSheet").at(0.38, 0, 0, 0, () => M2.surface((s2, t) => {
-          const q = (0.5 - t) * 2, a = Math.abs(q), z = 0.238 * Math.min(1, a * 1.7) * Math.sign(q), y = 0.516 - Math.max(0, a - 0.59) * 0.75 + 6e-3 * Math.sin(s2 * 9);
-          return [(s2 - 0.5) * 0.36, y, z];
-        }, 8, 24, 0.36, 0.9));
-      },
-      rug(M2, it) {
-        const k = M2.mat("rugBedroom").batch(), a = k.uv.length;
-        M2.box(it.w, 0.012, it.d, 0, 0, 0, "lrtkf");
-        for (let i = a; i < k.uv.length; i += 2) {
-          k.uv[i] /= it.w;
-          k.uv[i + 1] /= it.d;
-        }
-      },
-      ruground(M2, it) {
-        const r = it.w / 2, k = M2.mat("rugRound").batch(), p0 = k.pos.length;
-        for (let i = 0; i < 5; i++) M2.lathe([[r * (i + 1) / 5, 0.011], [r * i / 5, 0.0111]], 34);
-        M2.lathe([[r, 0], [r, 0.011]], 34);
-        const n2 = (k.pos.length - p0) / 3, b2 = p0 / 3;
-        for (let i = 0; i < n2; i++) {
-          k.uv[(b2 + i) * 2] = 0.5 + (k.pos[p0 + i * 3] - it.x) / it.w;
-          k.uv[(b2 + i) * 2 + 1] = 0.5 + (k.pos[p0 + i * 3 + 2] - it.z) / it.w;
-        }
-      },
-      wardrobe(M2, it) {
-        const w = it.w, h = it.h, d = it.d, f = d / 2 - 0.05;
-        M2.mat("bedPaint").box(w - 0.06, 0.12, d - 0.07, 0, 0, -0.01, "lrf");
-        M2.box(w - 0.02, h - 0.3, d - 0.05, 0, 0.12, -0.025, "lrf");
-        const prof = [[-0.02, 0], [0.012, 0], [0.012, 0.05], [0.03, 0.07], [0.055, 0.12], [0.055, 0.15], [0.075, 0.165], [0.075, 0.18]];
-        M2.molding(prof, [[-w / 2 + 0.075, -d / 2], [-w / 2 + 0.075, d / 2 - 0.075], [w / 2 - 0.075, d / 2 - 0.075], [w / 2 - 0.075, -d / 2]], h - 0.18, false, 0.5);
-        M2.box(w, 2e-3, d, 0, h - 2e-3, 0, "t");
-        const q = (w - 0.1) / 4;
-        for (let i = 0; i < 4; i++) {
-          const x = -w / 2 + 0.05 + q * (i + 0.5), k = i % 2 ? -1 : 1;
-          M2.mat("bedPaint").box(q - 0.012, h - 0.72, 0.02, x, 0.5, f + 0.01, "lrtbf");
-          for (const [a, b2] of [[0.54, 1.02], [1.08, h - 0.28]]) panelFrame(M2, x - q / 2 + 0.06, a, x + q / 2 - 0.06, b2, f + 0.02, 0.03, 0.012);
-          M2.mat("gold").tube([[x + k * (q / 2 - 0.035), 1, f + 0.02], [x + k * (q / 2 - 0.035), 1.01, f + 0.045], [x + k * (q / 2 - 0.035), 1.11, f + 0.045], [x + k * (q / 2 - 0.035), 1.12, f + 0.02]], 6e-3, 6);
-        }
-        for (const s2 of [-1, 1]) front(M2, "bedPaint", s2 * (w / 4 - 0.025), 0.16, f, w / 2 - 0.07, 0.31, [-0.28, 0.28]);
-        M2.mat("wickerBath").at(-0.55, h, -0.02, 0, () => {
-          soft(M2, 0.62, 0.22, 0.4, 0.03);
-          soft(M2, 0.64, 0.05, 0.42, 0.02, 0, 0.21, 0);
-        });
-        M2.at(0.62, h, -0.02, 0, () => {
-          M2.mat("bedSmoke").cyl(0.19, 0.19, 0.2, 18);
-          M2.cyl(0.2, 0.2, 0.05, 18, 0, 0.17, 0);
-        });
-      },
-      // Комод с выпуклым фасадом из трёх рядов ящиков.
-      dresser(M2, it) {
-        const w = it.w, d = it.d, f = d / 2 - 0.04;
-        legs(M2, [-0.68, 0.68], [-0.2, 0.19], 0.14, 0.03, "bedPaint");
-        M2.mat("bedPaint").box(w - 0.04, 0.73, d - 0.04, 0, 0.14, -0.02, "lrkfb");
-        M2.box(w, 0.03, d - 0.01, 0, 0.13, -5e-3);
-        soft(M2.mat("marble"), w, 0.032, d, 0.012, 0, 0.868, 0);
-        for (const [y, h] of [[0.18, 0.25], [0.445, 0.22], [0.68, 0.165]]) {
-          if (h < 0.17) for (const s2 of [-1, 1]) front(M2, "bedPaint", s2 * 0.355, y, f, 0.69, h, [0]);
-          else front(M2, "bedPaint", 0, y, f, 1.4, h, [-0.42, 0.42]);
-        }
-        M2.at(-0.52, 0.9, 0, 0, () => {
-          M2.mat("cobalt").lathe([[0, 0], [0.05, 0], [0.045, 0.015], [0.085, 0.09], [0.09, 0.15], [0.05, 0.22], [0.045, 0.25], [0.06, 0.27], [0.052, 0.27], [0, 0.24]], 18);
-          const r = seeded(91);
-          for (let i = 0; i < 11; i++) {
-            const a = i * 2.4, q = 0.035 + 0.11 * Math.sqrt(i / 11), y = 0.42 - q * 0.7 + r() * 0.05;
-            M2.mat("hedge").tube([[Math.cos(a) * 0.02, 0.22, Math.sin(a) * 0.02], [Math.cos(a) * q * 0.6, 0.33, Math.sin(a) * q * 0.6], [Math.cos(a) * q, y, Math.sin(a) * q]], 35e-4, 4);
-            M2.mat(i % 3 ? "petalB" : "bedRose").ball(0.036 + r() * 0.012, 6, Math.cos(a) * q, y + 0.015, Math.sin(a) * q, 0.8);
-          }
-        });
-        M2.at(0.34, 0.9, 0.04, 0.25, () => {
-          soft(M2.mat("wood"), 0.28, 0.12, 0.19, 0.012, 0, 0, 0);
-          M2.mat("gold").box(0.03, 0.035, 6e-3, 0, 0.055, 0.096);
-          M2.mat("gold").tube([[-0.05, 0.121, 0], [-0.03, 0.142, 0], [0.03, 0.142, 0], [0.05, 0.121, 0]], 5e-3, 6);
-        });
-        M2.at(-0.12, 0.9, 0.1, 0.1, () => {
-          soft(M2.mat("gold"), 0.3, 0.012, 0.18, 5e-3, 0, 0, 0);
-          M2.mat("crystal").lathe([[0, 0], [0.028, 0], [0.034, 0.03], [0.026, 0.065], [9e-3, 0.075], [9e-3, 0.09], [0, 0.09]], 12, -0.07, 0.013, -0.01);
-          M2.mat("gold").ball(0.014, 8, -0.07, 0.112, -0.01);
-          soft(M2.mat("crystal"), 0.045, 0.075, 0.03, 6e-3, 0.03, 0.013, 0.02);
-          M2.mat("gold").cyl(9e-3, 9e-3, 0.02, 8, 0.03, 0.088, 0.02);
-        });
-      },
-      mirror(M2, it) {
-        M2.at(0, it.h / 2, -0.033, 0, () => framed(M2, it.w - 0.18, it.h - 0.18, "mirror"));
-      },
-      sea(M2, it) {
-        M2.at(0, it.h / 2, -0.033, 0, () => framed(M2, it.w - 0.18, it.h - 0.18, "artSea"));
-      },
-      fern(M2, it) {
-        M2.at(0, it.h / 2, -0.03, 0, () => framed(M2, it.w - 0.1, it.h - 0.1, "artFern", "woodDark", 0.05));
-      },
-      vanity(M2, it) {
-        const w = it.w, d = it.d;
-        legs(M2, [-w / 2 + 0.05, w / 2 - 0.05], [-d / 2 + 0.05, d / 2 - 0.05], 0.6, 0.026, "bedPaint");
-        M2.mat("bedPaint").box(w - 0.05, 0.13, d - 0.05, 0, 0.6, 0, "lrkfb");
-        soft(M2, w, 0.026, d, 0.01, 0, 0.73, 0);
-        for (const x of [-0.39, 0.39]) front(M2, "bedPaint", x, 0.612, d / 2 - 0.025, 0.32, 0.105);
-        front(M2, "bedPaint", 0, 0.612, d / 2 - 0.025, 0.42, 0.105, []);
-        M2.at(0, 1.2, -d / 2 + 0.075, 0, () => {
-          const E2 = (n3, a, b3, z) => Array.from({ length: n3 }, (_, i) => {
-            const t = i / n3 * 2 * Math.PI;
-            return [Math.sin(t) * a, Math.cos(t) * b3, z];
-          });
-          M2.mat("gold").tube(E2(28, 0.27, 0.36, 0), 0.017, 7, true);
-          M2.mat("mirror");
-          const b2 = M2.batch(), c = M2.v(b2, [0, 0, 4e-3], [0, 0, 1], 0.5, 0.5), n2 = 40, ids = E2(n2, 0.262, 0.352, 4e-3).map((p) => M2.v(b2, p, [0, 0, 1], 0.5 + p[0], 0.5 + p[1]));
-          for (let i = 0; i < n2; i++) b2.idx.push(c, ids[(i + 1) % n2], ids[i]);
-          M2.mat("bedPaint").surface((s2, t) => {
-            const a = s2 * 2 * Math.PI;
-            return [-Math.sin(a) * 0.27 * t, Math.cos(a) * 0.36 * t, -0.012];
-          }, 32, 1);
-          M2.mat("gold");
-          for (const s2 of [-1, 1]) {
-            M2.tube([[s2 * 0.32, -0.44, 0], [s2 * 0.315, -0.2, 0], [s2 * 0.305, 0.02, 0]], [0.014, 0.01, 9e-3], 8);
-            M2.ball(0.017, 10, s2 * 0.305, 0.03, 0);
-            M2.tube([[s2 * 0.305, 0, 0], [s2 * 0.28, 0, 0], [s2 * 0.265, 0, 0]], 6e-3, 6);
-            M2.lathe([[0, 0], [0.05, 0], [0.045, 0.012], [0.015, 0.02]], 14, s2 * 0.32, -0.444, 0);
-          }
-          M2.lathe([[0, 0], [0.02, 0.012], [0.028, 0.04], [0.01, 0.07], [0, 0.085]], 10, 0, 0.37, 0);
-        });
-        M2.at(-0.43, 0.756, 0, 0, () => {
-          M2.mat("crystal").lathe([[0, 0], [0.03, 0], [0.038, 0.035], [0.02, 0.075], [9e-3, 0.085], [0, 0.085]], 12);
-          M2.mat("gold").ball(0.014, 8, 0, 0.097, 0);
-          soft(M2.mat("bedRose"), 0.05, 0.05, 0.05, 8e-3, 0.1, 0, 0.06);
-          soft(M2.mat("gold"), 0.054, 0.016, 0.054, 5e-3, 0.1, 0.05, 0.06);
-        });
-        M2.at(0.42, 0.756, 0.06, 0.5, () => {
-          M2.mat("gold").lathe([[0, 4e-3], [0.034, 4e-3], [0.036, 0.012], [0, 0.018]], 14);
-          M2.tube([[0, 0.01, 0.03], [0, 0.012, 0.08], [0, 0.01, 0.15]], [6e-3, 8e-3, 6e-3], 6);
-          M2.mat("porcelain").lathe([[0, 0], [0.035, 0], [0.04, 0.03], [0.03, 0.05], [0, 0.056]], 14, 0.02, 0, -0.14);
-        });
-      },
-      stool(M2) {
-        M2.mat("woodDark");
-        for (let i = 0; i < 4; i++) M2.at(0, 0, 0, i * T3 + 0.785, () => M2.lathe([[0.012, 0], [0.017, 0.05], [0.022, 0.32]], 8, 0, 0, 0.17));
-        M2.mat("gold").lathe([[0.2, 0.3], [0.222, 0.3], [0.222, 0.335], [0.2, 0.335]], 28);
-        M2.mat("bedRose").lathe([[0.215, 0.33], [0.235, 0.35], [0.24, 0.385], [0.225, 0.42], [0.17, 0.445], [0.08, 0.458], [0, 0.46]], 28);
-        M2.mat("gold").ball(0.012, 8, 0, 0.46, 0);
-      },
-      // Кушетка: длинное сиденье, пологая спинка сходит на нет к ногам.
-      chaise(M2) {
-        legs(M2, [-0.78, 0.78], [-0.29, 0.29], 0.17, 0.024);
-        soft(M2.mat("bedRose"), 1.76, 0.17, 0.74, 0.05, 0, 0.16, 0);
-        soft(M2, 1.6, 0.15, 0.64, 0.06, 0.06, 0.31, 0.04, 0.03);
-        const path = (s2) => s2 < 0.3 ? [-0.8 + 0.12 * Math.max(0, 1 - s2 / 0.18) ** 2 * 0, mix(0.34, -0.2, s2 / 0.3)] : s2 < 0.42 ? [-0.8 + 0.12 * (1 - Math.cos((s2 - 0.3) / 0.12 * T3)), -0.2 - 0.12 * Math.sin((s2 - 0.3) / 0.12 * T3)] : [mix(-0.68, 0.72, (s2 - 0.42) / 0.58), -0.32];
-        rail(M2, path, (s2) => s2 < 0.42 ? 0.86 - 0.16 * sm((0.12 - s2) / 0.12) : mix(0.86, 0.46, sm((s2 - 0.42) / 0.55)), 0.13, 0.2, 34);
-        for (const [x, z, h] of [[-0.8, 0.34, 0.7], [0.72, -0.32, 0.46]]) {
-          M2.cyl(0.064, 0.064, h - 0.264, 14, x, 0.2, z, false);
-          M2.ball(0.064, 14, x, h - 0.066, z);
-        }
-        M2.at(-0.6, 0.44, 0.02, T3, () => M2.tilt(0, -0.35, () => pillow(M2, "bedQuilt", 0.5, 0.46, 0.17)));
-        M2.at(-0.44, 0.45, 0.08, T3 - 0.15, () => M2.tilt(0, -0.45, () => pillow(M2, "bedSmoke", 0.4, 0.32, 0.13)));
-        M2.mat("bedSheet").surface((s2, t) => {
-          const q = t * 1.05, z = Math.min(0.37, -0.24 + q * 0.72), over = Math.max(0, q - 0.85);
-          return [0.38 + (0.5 - s2) * 0.5 + 0.02 * Math.sin(t * 7), 0.502 - 0.045 * sm((q - 0.7) / 0.16) - over * 1.25 + 8e-3 * Math.sin(s2 * 14 + t * 4), z + (over ? 0.02 + 0.012 * Math.sin(s2 * 22) : 0)];
-        }, 22, 18, 0.5, 1);
-      },
-      chair(M2) {
-        legs(M2, [-0.24, 0.24], [-0.22, 0.24], 0.17, 0.022);
-        M2.mat("bedSmoke").lathe([[0, 0.16], [0.34, 0.16], [0.37, 0.19], [0.37, 0.32], [0, 0.32]], 28);
-        M2.lathe([[0.27, 0.31], [0.305, 0.34], [0.31, 0.4], [0.29, 0.44], [0.2, 0.465], [0, 0.475]], 28, 0, 0, 0.02);
-        const a0 = 0.85;
-        rail(M2, (s2) => {
-          const a = a0 + s2 * 2 * (Math.PI - a0);
-          return [Math.sin(a) * 0.355, Math.cos(a) * 0.355];
-        }, (s2) => 0.6 + 0.24 * sm(1 - Math.abs(s2 - 0.5) * 2.5), 0.11, 0.18, 30);
-        for (const s2 of [-1, 1]) {
-          const x = s2 * Math.sin(a0) * 0.355, z = Math.cos(a0) * 0.355;
-          M2.cyl(0.055, 0.055, 0.365, 12, x, 0.18, z, false);
-          M2.ball(0.055, 12, x, 0.545, z);
-        }
-        M2.at(0.02, 0.45, -0.12, 0.1, () => M2.tilt(0, -0.3, () => pillow(M2, "bedQuilt", 0.42, 0.36, 0.14)));
-      },
-      sidetable(M2) {
-        M2.mat("marble").lathe([[0, 0.53], [0.235, 0.53], [0.25, 0.54], [0.25, 0.552], [0.24, 0.56], [0, 0.56]], 26);
-        M2.mat("gold").lathe([[0, 0], [0.15, 0], [0.145, 0.015], [0.03, 0.035], [0.016, 0.08], [0.02, 0.26], [0.014, 0.45], [0.06, 0.53]], 18);
-        M2.at(-0.06, 0.56, 0.03, 0.5, () => {
-          book2(M2, "book2", 0.2, 0.03, 0.15);
-          M2.at(0.01, 0.03, 0, 0.4, () => book2(M2, "book4", 0.18, 0.022, 0.13));
-        });
-        M2.at(0.13, 0.56, -0.04, 0, () => {
-          M2.mat("porcelain").lathe([[0, 0], [0.06, 6e-3], [0.065, 0.012], [0.03, 0.01], [0.022, 0.012], [0.04, 0.045], [0.042, 0.065], [0.038, 0.065], [0.02, 0.02], [0, 0.018]], 18);
-        });
-      },
-      floorlamp(M2) {
-        M2.mat("gold").lathe([[0, 0], [0.15, 0], [0.145, 0.018], [0.03, 0.035], [0.012, 0.06], [0.01, 0.7], [0.02, 0.72], [0.01, 0.75], [9e-3, 1.38]], 16);
-        lampShade(M2, 1.32, 0.2, 0.13, 0.3);
-        M2.mat("gold").lathe([[4e-3, 1.38], [4e-3, 1.63], [0.012, 1.64], [0, 1.655]], 8);
-      },
-      urn(M2) {
-        M2.mat("marble").box(0.4, 0.07, 0.4);
-        M2.lathe([[0.19, 0.07], [0.19, 0.1], [0.155, 0.12], [0.145, 0.15], [0.13, 0.85], [0.15, 0.87], [0.165, 0.9], [0.165, 0.92]], 18);
-        M2.box(0.36, 0.05, 0.36, 0, 0.92, 0);
-        M2.at(0, 0.97, 0, 0, () => {
-          M2.mat("porcelain").lathe([[0, 0], [0.075, 0], [0.07, 0.02], [0.03, 0.04], [0.035, 0.07], [0.12, 0.16], [0.14, 0.24], [0.11, 0.31], [0.13, 0.34], [0.115, 0.34], [0.09, 0.3], [0, 0.29]], 16);
-          const r = seeded(23);
-          for (let i = 0; i < 10; i++) {
-            const a = i * 2.4, q = 0.26 * Math.sqrt((i + 0.5) / 10), y = 0.86 - q * 0.95 + r() * 0.08, c = Math.cos(a), s2 = Math.sin(a);
-            M2.mat("hedge").tube([[c * 0.03, 0.29, s2 * 0.03], [c * q * 0.55, 0.3 + (y - 0.3) * 0.6, s2 * q * 0.55], [c * q, y, s2 * q]], 4e-3, 4);
-            M2.mat(["bedRose", "petalB", "petalB"][i % 3]).lathe([[0, -0.03], [0.03, -0.022], [0.05, 0.012], [0.044, 0.028], [0.028, 0.03], [0.02, 0.012], [0, 0.01]], 6, c * q, y, s2 * q);
-          }
-          for (let i = 0; i < 9; i++) {
-            const a = i * 1.7, q = 0.1 + r() * 0.12, y = 0.42 + r() * 0.24, c = Math.cos(a), s2 = Math.sin(a), l = 0.09;
-            M2.mat("hedge");
-            const A = [c * q, y, s2 * q], D2 = [c * (q + l), y + 0.05, s2 * (q + l)], B2 = [c * (q + l * 0.5) - s2 * 0.028, y + 0.045, s2 * (q + l * 0.5) + c * 0.028], C2 = [c * (q + l * 0.5) + s2 * 0.028, y + 0.045, s2 * (q + l * 0.5) - c * 0.028];
-            M2.tri(A, B2, D2);
-            M2.tri(A, D2, C2);
-            M2.tri(A, D2, B2);
-            M2.tri(A, C2, D2);
-          }
-        });
-      },
-      plant(M2) {
-        M2.mat("porcelain").lathe([[0, 0], [0.16, 0], [0.19, 0.03], [0.24, 0.32], [0.26, 0.35], [0.26, 0.38], [0.225, 0.38], [0.22, 0.34]], 20);
-        M2.mat("soil").lathe([[0.222, 0.35], [0, 0.352]], 14);
-        M2.mat("bark").tube([[0, 0.34, 0], [-0.03, 0.75, 0.02], [0.03, 1.1, 0], [0, 1.55, 0.02]], [0.026, 0.022, 0.016, 9e-3], 6);
-        crown(M2, "leafOlive", [0, 1.55, 0], [0.4, 0.5, 0.4], 170, 0.2, 27);
-      },
-      chandelier(M2) {
-        M2.at(0, 1.25, 0, 0, () => chandelier(M2, 0.42, 6, 0.6));
-      },
-      // Занавеси из общего построителя, но своей ткани: материал подменяется на входе.
-      curtains(M2) {
-        const P2 = Object.create(M2);
-        P2.mat = (id) => {
-          P2.matId = id === "curtain" ? "bedSilk" : id;
-          return P2;
-        };
-        for (const [x, z, ry] of windowsOf2) P2.at(x, 0, z, ry, () => curtains(P2, 1.3, 2.94));
-      },
-      panels(M2) {
-        M2.at(0, 0, 0.1, 0, () => {
-          dado(M2, -12.05, -5.83, []);
-          dado(M2, -4.57, -3.7, []);
-        });
-        M2.at(0, 0, 8.925, Math.PI, () => dado(M2, 3.7, 12.05, [5.9, 9.9]));
-        M2.at(-12.05, 0, 0, T3, () => {
-          dado(M2, -8.925, -5.5, [-7.1]);
-          dado(M2, -3.5, -0.1, [-1.9]);
-        });
-        M2.at(-3.7, 0, 0, -T3, () => {
-          dado(M2, 0.1, 3.87, []);
-          dado(M2, 5.13, 8.925, []);
-        });
-      }
-    },
-    lamps: [
-      { id: "bedroom-chandelier", pos: [-7.6, UP + 2.78, 4.5], color: [1, 0.76, 0.48], power: 5.2, r: 0.38 },
-      { id: "bedroom-lamp-n", pos: [-11.59, UP + 1.03, 3.23], color: [1, 0.7, 0.4], power: 1.2, r: 0.06 },
-      { id: "bedroom-lamp-s", pos: [-11.59, UP + 1.03, 5.77], color: [1, 0.7, 0.4], power: 1.2, r: 0.06 },
-      { id: "bedroom-floorlamp", pos: [-4.25, UP + 1.46, 8.35], color: [1, 0.7, 0.4], power: 1.4, r: 0.07 }
-    ],
-    views: [
-      { id: "bedroom", title: "Спальня", at: [-5.1, 3.3], look: [-10.6, UP + 1, 5.4], sees: "bed" },
-      { id: "bedroom-window", title: "Уголок у окна", at: [-8.6, 6], look: [-5, UP + 0.95, 7.4], sees: "chaise" },
-      { id: "bedroom-bed", title: "От изголовья к двери", at: [-11.2, 1.6], look: [-5.6, UP + 1, 3.7], sees: "dresser" }
-    ],
-    loci: [
-      { id: "bedroom-1", title: "Комод с зеркалом", at: [-4.1, UP + 1.3, 1.75], view: "bedroom-bed" },
-      { id: "bedroom-2", title: "Платяной шкаф", at: [-8.5, UP + 1.5, 0.95], view: "bedroom" },
-      { id: "bedroom-3", title: "Изголовье кровати", at: [-11.1, UP + 1.6, 4.5], view: "bedroom" },
-      { id: "bedroom-4", title: "Туалетный столик", at: [-7.9, UP + 1.25, 8.2], view: "bedroom-window" },
-      { id: "bedroom-5", title: "Кушетка у окна", at: [-5.7, UP + 1, 7.6], view: "bedroom-window" }
-    ]
-  };
-
-  // src/rooms/cases.js
-  function recolor(M2, map, fn) {
-    const was2 = M2.mat;
-    M2.mat = function(id) {
-      return was2.call(this, map[id] || id);
-    };
-    try {
-      fn();
-    } finally {
-      M2.mat = was2;
-    }
-  }
-  var borrow = (type, map = {}) => (M2, it) => recolor(M2, map, () => living_default.build[type](M2, it));
-  function bookWall(M2, { w, h, d }, seed, wood = "wood") {
-    const t = 0.045, n2 = Math.max(2, Math.round(w / 0.95)), bw = (w - t * (n2 + 1)) / n2, r = seeded(seed), base3 = 0.72, zb = -d / 2;
-    M2.mat(wood).box(w - 0.04, 0.09, d - 0.04, 0, 0, -0.01, "lrf");
-    M2.box(w, base3 - 0.13, d, 0, 0.09, 0, "lrf");
-    M2.box(w + 0.04, 0.04, d + 0.03, 0, base3 - 0.04, 5e-3);
-    M2.box(w, h - base3 - 0.12, 0.012, 0, base3, zb + 6e-3, "f");
-    for (let i = 0; i <= n2; i++) M2.box(t, h - base3 - 0.12, d - 0.05, -w / 2 + t / 2 + i * (bw + t), base3, -0.025, "lrf");
-    for (let i = 0; i < n2; i++) {
-      const x = -w / 2 + t + i * (bw + t) + bw / 2;
-      for (const s2 of [-1, 1]) {
-        const u = x + s2 * bw / 4;
-        M2.mat(wood);
-        frameFlat(M2, u - bw / 4 + 0.03, 0.14, u + bw / 4 - 0.03, base3 - 0.09, d / 2 + 1e-3);
-        M2.mat("gold").ball(0.012, 7, x + s2 * 0.035, 0.42, d / 2 + 0.012);
-      }
-    }
-    M2.mat(wood).molding([[0, 0], [0.012, 0], [0.012, 0.03], [0.055, 0.085], [0.055, 0.11], [0.075, 0.13], [0, 0.13]], [[-w / 2, zb], [-w / 2, d / 2 - 0.05], [w / 2, d / 2 - 0.05], [w / 2, zb]], h - 0.13, false, 0.8);
-    M2.box(w, 2e-3, d - 0.05, 0, h - 2e-3, -0.025, "t");
-    const k = Math.max(4, Math.round((h - base3 - 0.16) / 0.34)), gap = (h - base3 - 0.16) / k;
-    for (let j = 0; j <= k; j++) M2.mat(wood).box(w - 2 * t, 0.026, d - 0.06, 0, base3 + j * gap - (j ? 0.026 : 0.02), -0.03, "tbf");
-    let last2 = -1;
-    for (let i = 0; i < n2; i++) for (let j = 0; j < k; j++) {
-      const x0 = -w / 2 + t + i * (bw + t), y = base3 + j * gap + 4e-3, room = gap - 0.036;
-      let x = x0 + 0.012;
-      const gapEnd = r() < 0.22, end = x0 + bw * (gapEnd ? 0.66 : 0.985), set = r() < 0.3 ? 1 + Math.floor(r() * 5) : 0;
-      let hh = room * (0.74 + 0.2 * r());
-      const group = set ? (set + i * 3 + j) % SPINE.sets : 0;
-      let vol = 0;
-      while (x < end) {
-        const th = set ? 0.036 : 0.02 + r() * 0.032;
-        if (!set) hh = room * (0.66 + r() * 0.31);
-        if (x + th > x0 + bw) break;
-        const dp = 0.15 + r() * 0.06, back = r() < 0.4 ? 3e-3 + r() * 0.014 : 0;
-        let cell = set ? SPINE.singles + group * SPINE.vols + vol++ % SPINE.vols : Math.floor(r() * SPINE.singles);
-        if (cell === last2) cell = (cell + 7) % SPINE.singles;
-        last2 = cell;
-        spineBook(M2, x + th / 2, y, d / 2 - 0.09 - back, th * 0.95, hh, dp, cell, back > 0);
-        x += th;
-      }
-      if (gapEnd) {
-        const c = x0 + bw * 0.83;
-        if ((i + j) % 2) M2.at(c, y, 0.02, 0.1, () => {
-          book2(M2, "book4", 0.19, 0.04, 0.16);
-          M2.at(5e-3, 0.04, 0, 0.2, () => book2(M2, "book2", 0.17, 0.035, 0.15));
-        });
-        else M2.mat((i + j) % 4 ? "cobalt" : "limestone").lathe([[0, 0], [0.045, 0], [0.03, 0.02], [0.07, 0.09], [0.035, 0.18], [0.045, 0.2], [0, 0.19]], 12, c, y, 0.03);
-      }
-    }
-  }
-  function spineBook(M2, x, y, z, w, h, d, cell, sides) {
-    const c = cell % SPINE.cols, r = Math.floor(cell / SPINE.cols), u0 = (c + 0.05) / SPINE.cols, u1 = (c + 0.95) / SPINE.cols, v0 = 1 - (r + 1) / SPINE.rows + 4e-3, v1 = 1 - r / SPINE.rows - 4e-3, x0 = x - w / 2, x1 = x + w / 2;
-    M2.mat("spines").quadUV([x0, y, z], [x1, y, z], [x1, y + h, z], [x0, y + h, z], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]);
-    M2.mat("pages").box(w - 4e-3, 1e-3, d - 6e-3, x, y + h - 1e-3, z - d / 2 - 3e-3, "t", 1);
-    M2.mat("book" + (1 + spineBase(cell))).box(w, 2e-3, 6e-3, x, y + h - 2e-3, z - 3e-3, "t", 1);
-    if (sides) M2.box(w, h, d, x, y, z - d / 2, "lr", 1);
-  }
-  function frameFlat(M2, x0, y0, x1, y1, z) {
-    const w = 0.018, t = 6e-3;
-    M2.box(x1 - x0, w, t, (x0 + x1) / 2, y0, z + t / 2, "tbf", 1);
-    M2.box(x1 - x0, w, t, (x0 + x1) / 2, y1 - w, z + t / 2, "tbf", 1);
-    for (const x of [x0 + w / 2, x1 - w / 2]) M2.box(w, y1 - y0 - 2 * w, t, x, y0 + w, z + t / 2, "lrf", 1);
   }
 
   // src/rooms/dining.js
@@ -4610,9 +4615,9 @@
         });
         M2.at(-0.05, 0.781, 0.18, 0.08, () => openBook(M2, 0.52, 0.36));
         M2.at(0.35, 0.781, -0.24, 0.5, () => {
-          book2(M2, "book1", 0.27, 0.045, 0.2);
-          M2.at(0.01, 0.045, 0, -0.3, () => book2(M2, "book3", 0.25, 0.035, 0.18));
-          M2.at(0, 0.08, 0, 0.15, () => book2(M2, "book5", 0.22, 0.03, 0.16));
+          book(M2, "book1", 0.27, 0.045, 0.2);
+          M2.at(0.01, 0.045, 0, -0.3, () => book(M2, "book3", 0.25, 0.035, 0.18));
+          M2.at(0, 0.08, 0, 0.15, () => book(M2, "book5", 0.22, 0.03, 0.16));
         });
         M2.at(-0.45, 0.781, -0.25, -0.35, () => openBook(M2, 0.36, 0.25));
         M2.mat("paper").at(1.05, 0.781, 0.28, 0.3, () => M2.box(0.21, 2e-3, 0.3));
@@ -4980,8 +4985,8 @@
           M2.at(0.03, 4e-3, 0.01, 0.12, () => M2.box(0.21, 2e-3, 0.29));
         });
         M2.at(0.6, 0.782, -0.18, 0.3, () => {
-          book2(M2, "book3", 0.28, 0.05, 0.2);
-          M2.at(0, 0.05, 0, -0.2, () => book2(M2, "book1", 0.26, 0.04, 0.19));
+          book(M2, "book3", 0.28, 0.05, 0.2);
+          M2.at(0, 0.05, 0, -0.2, () => book(M2, "book1", 0.26, 0.04, 0.19));
         });
         M2.at(0.36, 0.782, 0.2, -0.2, () => openBook(M2, 0.34, 0.24));
         M2.mat("ebony").lathe([[0, 0], [0.035, 0], [0.035, 0.035], [0.012, 0.045], [0, 0.04]], 14, -0.22, 0.782, -0.24);
@@ -5827,7 +5832,7 @@
           M2.mat("wood");
           for (const z of [-0.075, 0, 0.075]) soft(M2, 0.9, 0.018, 0.066, 6e-3, 0, 0, z);
           for (const x of [-0.3, 0.3]) M2.box(0.03, 0.012, 0.2, x, -0.012, 0);
-          M2.at(0.06, 0.018, 0, 0.12, () => book2(M2, "book3", 0.15, 0.022, 0.2));
+          M2.at(0.06, 0.018, 0, 0.12, () => book(M2, "book3", 0.15, 0.022, 0.2));
           candle(M2, -0.22, 0.018, 0);
           soft(M2.mat("terry"), 0.1, 0.03, 0.17, 0.012, 0.27, 0.018, 0);
         });
@@ -6083,7 +6088,7 @@
         M2.mat("gold").lathe([[0.517, 0.327], [0.527, 0.334], [0.517, 0.341]], 40);
         soft(M2.mat("gold"), 0.44, 0.014, 0.3, 6e-3, -0.05, 0.466, 0.02);
         candle(M2, 0.06, 0.48, 0.08, 0.1);
-        M2.at(-0.14, 0.48, 0, 0.3, () => book2(M2, "book5", 0.17, 0.025, 0.23));
+        M2.at(-0.14, 0.48, 0, 0.3, () => book(M2, "book5", 0.17, 0.025, 0.23));
         M2.mat("porcelain").lathe([[0, 0], [0.03, 0], [0.045, 0.05], [0.03, 0.11], [0.017, 0.14], [0.024, 0.155], [0.014, 0.14]], 14, 0.07, 0.48, -0.06);
         M2.mat("hedge").tube([[0.07, 0.6, -0.06], [0.075, 0.72, -0.055], [0.1, 0.82, -0.04]], 3e-3, 4);
         M2.mat("petalB");
@@ -6275,7 +6280,7 @@
   var UP5 = 7.2;
   var attic_default = {
     zone: "attic",
-    eye: 1.6,
+    eye: 1.3,
     text: "Стропила, сундуки и вещи, с которыми не решились расстаться. В нише правого слухового окна стоит телескоп, у левого можно читать. Граммофон ещё играет.",
     items: [
       { id: "attic-telescope", title: "Телескоп", type: "telescope", x: 5.9, z: 6.55, ry: 0, w: 0.8, d: 0.9, h: 1.65, round: true },
@@ -6296,7 +6301,7 @@
       { id: "attic-cage", title: "Птичья клетка на столике", type: "cage", x: -6.95, z: 0.6, w: 0.56, d: 0.56, h: 1.45, round: true },
       { id: "attic-screen", title: "Ширма", type: "screen", x: -6.2, z: 3.9, ry: 1.1, w: 1.5, d: 0.4, h: 1.65 },
       { id: "attic-lantern-w", title: "Фонарь у кресла", type: "lantern", x: -5.2, z: 2.4, y: 1.2, w: 0.6, d: 0.6, h: 1.1, solid: false },
-      { id: "attic-lantern", title: "Фонарь", type: "lantern", x: -1, z: 0, y: 1.9, w: 0.6, d: 0.6, h: 1.35, solid: false },
+      { id: "attic-lantern", title: "Фонарь", type: "lantern", x: -1, z: 0, y: 1.5, w: 0.6, d: 0.6, h: 1.75, solid: false },
       { id: "attic-lantern-e", title: "Фонарь у телескопа", type: "lantern", x: 3.12, z: 3.6, y: 1.35, w: 0.6, d: 0.6, h: 1.1, solid: false }
     ],
     build: {
@@ -6519,14 +6524,14 @@
           M2.at(0, h / 2 + 0.09, 0, 0, () => framed(M2, w, h, m, "wood", 0.07));
         }));
         M2.at(-0.45, 0, 0.12, 0.3, () => {
-          for (let i = 0; i < 4; i++) M2.at(0, i * 0.045, 0, i * 0.4 - 0.5, () => book2(M2, "book" + (1 + i), 0.24, 0.043, 0.17));
+          for (let i = 0; i < 4; i++) M2.at(0, i * 0.045, 0, i * 0.4 - 0.5, () => book(M2, "book" + (1 + i), 0.24, 0.043, 0.17));
         });
       },
       lantern(M2, it) {
         M2.at(0, it.h, 0, 0, () => chandelier(M2, 0.26, 4, it.h - 0.62));
       }
     },
-    lamps: [{ id: "attic-lamp", pos: [-1, UP5 + 2.42, 0], color: [1, 0.74, 0.46], power: 9, r: 0.25 }, { id: "attic-lamp-e", pos: [3.12, UP5 + 1.88, 3.6], color: [1, 0.74, 0.46], power: 5, r: 0.2 }, { id: "attic-lamp-w", pos: [-5.2, UP5 + 1.72, 2.4], color: [1, 0.74, 0.46], power: 4, r: 0.2 }],
+    lamps: [{ id: "attic-lamp", pos: [-1, UP5 + 2.02, 0], color: [1, 0.74, 0.46], power: 6.5, r: 0.25 }, { id: "attic-lamp-e", pos: [3.12, UP5 + 1.88, 3.6], color: [1, 0.74, 0.46], power: 5, r: 0.2 }, { id: "attic-lamp-w", pos: [-5.2, UP5 + 1.72, 2.4], color: [1, 0.74, 0.46], power: 4, r: 0.2 }],
     views: [
       { id: "attic", title: "Чердак", at: [3.2, 1], look: [-3.6, UP5 + 1, -0.6], sees: "attic-gramophone" },
       { id: "attic-window", title: "Телескоп", at: [5.75, 4.1], look: [5.95, UP5 + 1.45, 7.4], sees: "attic-telescope" },
@@ -7047,7 +7052,10 @@
         for (let i = 0; i < n2; i++) {
           const z0 = -zc + 2 * zc * i / n2, z1 = -zc + 2 * zc * (i + 1) / n2, in0 = [s2 * (rx + Math.abs(z0)), z0], in1 = [s2 * (rx + Math.abs(z1)), z1], o0 = [s2 * X, z0], o1 = [s2 * X, z1];
           const poly = [in0, o0, o1, in1].filter((p, k, L) => k === 0 || Math.hypot(p[0] - L[k - 1][0], p[1] - L[k - 1][1]) > 1e-4);
-          const t = poly.length === 3 ? (a, b2, c2) => M2.tri(P2(...a), P2(...b2), P2(...c2)) : (a, b2, c2, d) => M2.quad(P2(...a), P2(...b2), P2(...c2), P2(...d), 0.5);
+          const t = poly.length === 3 ? (a, b2, c2) => M2.surface((u, v) => {
+            const p = [a[0] + (b2[0] - a[0]) * u, a[1] + (b2[1] - a[1]) * u], q2 = [p[0] + (c2[0] - p[0]) * v, p[1] + (c2[1] - p[1]) * v];
+            return P2(...q2);
+          }, 6, 6) : (a, b2, c2, d) => M2.quad(P2(...a), P2(...b2), P2(...c2), P2(...d), 0.5);
           t(...s2 > 0 ? poly : poly.slice().reverse());
         }
       }
@@ -7956,18 +7964,41 @@
       store2.set("chess", fen(G5));
       setTimeout(() => click(0.55, 0.4), 330);
     }
+    let worker = null;
+    try {
+      if (window.Worker) {
+        worker = new Worker(URL.createObjectURL(new Blob(['(()=>{var O=[[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]],B=[[1,1],[1,-1],[-1,-1],[-1,1]],N=[[1,0],[-1,0],[0,1],[0,-1]],S=[...B,...N],D=" PNBRQK",g=[0,100,320,330,500,900,0],k=(o,n)=>o>=0&&o<8&&n>=0&&n<8;function T(o){let[n,t,e,a,c]=o.split(" "),r=new Int8Array(64);return n.split("/").forEach((i,l)=>{let u=0;for(let s of i)if(s>="1"&&s<="8")u+=+s;else{let v=D.indexOf(s.toUpperCase());r[(7-l)*8+u++]=s===s.toUpperCase()?v:-v}}),{b:r,side:t==="w"?1:-1,castle:(e.includes("K")?1:0)|(e.includes("Q")?2:0)|(e.includes("k")?4:0)|(e.includes("q")?8:0),ep:a==="-"?-1:"abcdefgh".indexOf(a[0])+8*(+a[1]-1),half:+c||0}}function K(o,n,t){let e=n&7,a=n>>3;for(let c of[-1,1])if(k(e+c,a-t)&&o[(a-t)*8+e+c]===t)return!0;for(let[c,r]of O)if(k(e+c,a+r)&&o[(a+r)*8+e+c]===2*t)return!0;for(let[c,r]of S)if(k(e+c,a+r)&&o[(a+r)*8+e+c]===6*t)return!0;for(let[c,r]of[[B,3],[N,4]])for(let[i,l]of c)for(let u=e+i,s=a+l;k(u,s);u+=i,s+=l){let v=o[s*8+u];if(v){if(v===r*t||v===5*t)return!0;break}}return!1}var C=(o,n=o.side)=>K(o.b,o.b.indexOf(6*n),-n);function Q(o,n){let t=o.b.slice(),e=t[n.from],a=Math.abs(e),c=t[n.to];t[n.to]=n.promo?n.promo*o.side:e,t[n.from]=0;let r=-1,i=o.castle;if(a===1&&(n.to===o.ep&&(t[n.to-8*o.side]=0),Math.abs(n.to-n.from)===16&&(r=(n.from+n.to)/2)),a===6&&Math.abs(n.to-n.from)===2){let l=n.to>n.from;t[n.to+(l?1:-2)]=0,t[n.to+(l?-1:1)]=4*o.side}for(let[l,u]of[[4,3],[60,12],[0,2],[7,1],[56,8],[63,4]])(n.from===l||n.to===l)&&(i&=~u);return{b:t,side:-o.side,castle:i,ep:r,half:a===1||c?0:o.half+1}}function $(o,n=!1){let t=o.b,e=o.side,a=[],c=(r,i)=>{let l=i>>3;if(Math.abs(t[r])===1&&(l===0||l===7))for(let u of n?[5]:[5,4,3,2])a.push({from:r,to:i,promo:u});else a.push({from:r,to:i})};for(let r=0;r<64;r++){let i=t[r]*e;if(i<=0)continue;let l=r&7,u=r>>3;if(i===1){let p=r+8*e;!t[p]&&(!n||(p>>3)%7===0)&&(c(r,p),!n&&u===(e>0?1:6)&&!t[p+8*e]&&c(r,p+8*e));for(let f of[-1,1])if(k(l+f,u+e)){let h=p+f;(t[h]*e<0||h===o.ep)&&c(r,h)}continue}let s=i===2?O:i===3?B:i===4?N:S,v=i>=3&&i<=5;for(let[p,f]of s)for(let h=l+p,d=u+f;k(h,d);h+=p,d+=f){let M=d*8+h,b=t[M]*e;if(b>0||((b<0||!n)&&c(r,M),b<0||!v))break}if(i===6&&!n){let p=e>0?0:56,f=e>0?1:4;r===p+4&&!K(t,r,-e)&&(o.castle&f&&!t[p+5]&&!t[p+6]&&!K(t,p+5,-e)&&c(r,p+6),o.castle&f*2&&!t[p+3]&&!t[p+2]&&!t[p+1]&&!K(t,p+3,-e)&&c(r,p+2))}}return a}var L=o=>$(o).filter(n=>!C(Q(o,n),o.side));function U(o){let n=0,t=0;for(let e=0;e<64;e++)t+=Math.abs(o.b[e])>=2&&Math.abs(o.b[e])<6?g[Math.abs(o.b[e])]:0;for(let e=0;e<64;e++){let a=o.b[e];if(!a)continue;let c=Math.sign(a),r=Math.abs(a),i=e&7,l=c>0?e>>3:7-(e>>3),u=3.5-Math.max(Math.abs(i-3.5),Math.abs((e>>3)-3.5)),s=g[r];r===1?s+=[0,0,4,10,22,45,80,0][l]+(u>2?12:0):r===2?s+=13*u-22:r===3?s+=8*u-8+(l===0?-9:0):r===4?s+=l===6?18:0:r===5?s+=3*u:s+=t>2600?l===0?i>5||i<3?32:0:-26*l:12*u,n+=c*s}return n*o.side}var R=(o,n)=>n.map(t=>[t,(o.b[t.to]?10*g[Math.abs(o.b[t.to])]-g[Math.abs(o.b[t.from])]+1e4:0)+(t.promo?g[t.promo]:0)]).sort((t,e)=>e[1]-t[1]).map(t=>t[0]);function A(o,{depth:n=3,ms:t=900,slack:e=12,rnd:a=Math.random}={}){let c=Date.now(),r=0,i=!1,l=(f,h,d,M)=>{let b=U(f);if(b>=d||M===0)return b;h=Math.max(h,b);for(let w of R(f,$(f,!0))){if(f.b[w.to]*f.side===-6)return 9e5;let m=Q(f,w);if(C(m,f.side))continue;let x=-l(m,-d,-h,M-1);if(x>=d)return x;x>h&&(h=x)}return h},u=(f,h,d,M,b)=>{if(!(++r&511)&&Date.now()-c>t&&(i=!0),i)return 0;if(h===0)return l(f,d,M,6);let w=!1;for(let m of R(f,$(f))){let x=Q(f,m);if(C(x,f.side))continue;w=!0;let P=-u(x,h-1,-M,-d,b+1);if(P>=M)return P;P>d&&(d=P)}return w?d:C(f)?-1e6+b:0},s=R(o,L(o)).map(f=>({m:f,v:0})),v=s[0];if(!v)return null;for(let f=1;f<=n;f++){let h=[],d=-1e9;for(let M of s){let b=-u(Q(o,M.m),f-1,-1e9,-(d-e-1),1);if(i)break;h.push({m:M.m,v:b}),b>d&&(d=b)}if(i||(s=h.sort((M,b)=>b.v-M.v),v=s[0],v.v>9e5))break}let p=s.filter(f=>f.v>=s[0].v-e);return i||v.v>9e5?v.m:p[Math.floor(a()*p.length)].m}self.onmessage=o=>{let{id:n,fen:t,opt:e}=o.data;self.postMessage({id:n,move:A(T(t),e)})};})();\n'], { type: "text/javascript" })));
+        worker.onerror = () => {
+          worker = null;
+        };
+      }
+    } catch {
+      worker = null;
+    }
+    const ask = (pos, opt) => new Promise((done) => {
+      if (!worker) return done(think(pos, opt));
+      const id = Math.random(), fall = setTimeout(() => {
+        worker = null;
+        done(think(pos, opt));
+      }, opt.ms + 4e3);
+      worker.onmessage = (e) => {
+        if (e.data.id !== id) return;
+        clearTimeout(fall);
+        done(e.data.move);
+      };
+      worker.postMessage({ id, fen: fen(pos), opt });
+    });
     function answer() {
       if (result(G5)) return state();
       const id = busy = now2();
       state();
-      setTimeout(() => {
-        if (busy !== id) return;
-        const m = think(G5, LEVEL[level][1]);
+      const opt = LEVEL[level][1], t0 = performance.now();
+      ask(G5, opt).then((m) => setTimeout(() => {
         if (busy !== id) return;
         busy = 0;
         if (m) play(m);
         state();
-      }, 520);
+      }, Math.max(0, 520 - (performance.now() - t0))));
     }
     function chessTap(x, y) {
       if (busy || result(G5) || G5.side < 0) return;

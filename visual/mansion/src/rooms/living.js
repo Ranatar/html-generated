@@ -1,4 +1,6 @@
 // Гостиная — образец качества для остальных комнат. Мебель собрана вокруг камина, проход от двери к окнам свободен.
+import { spineBook } from './cases.js';
+import { SPINE } from '../render/textures/books.js';
 import { seeded } from '../build/mesher.js';
 import { part } from '../build/parts-moving.js';
 import { chandelier, framed, curtains, panelFrame } from '../build/parts.js';
@@ -95,9 +97,9 @@ export default {
       M.molding([[0, 0], [0.012, 0], [0.012, 0.03], [0.05, 0.075], [0.05, 0.1], [0.07, 0.12], [0, 0.12]], [[-w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2]], h - 0.12, false, 0.5); M.box(w, 0.002, d, 0, h - 0.002, 0, 't');
       const shelves = [0.1, 0.62, 1.03, 1.42, 1.8, 2.16, h - 0.16];
       for (const y of shelves) M.box(w - 2 * t, 0.03, d - 0.02, 0, y, -0.005);
-      for (let i = 0; i < n; i++) for (let k = 0; k < 6; k++) {
+      let last = -1; for (let i = 0; i < n; i++) for (let k = 0; k < 6; k++) {
         const x0 = -w / 2 + t + i * (bw + t), y = shelves[k] + 0.03, room = shelves[k + 1] - y - 0.03; let x = x0 + 0.015; const end = x0 + bw * (r() < 0.3 ? 0.62 : 0.97);
-        while (x < end) { const th = 0.018 + r() * 0.03, bh = room * (0.68 + r() * 0.3), dp = 0.17 + r() * 0.07; if (x + th > x0 + bw) break; M.mat('book' + (1 + Math.floor(r() * 5))).box(th * 0.94, bh, dp, x + th / 2, y, -d / 2 + 0.05 + dp / 2, 'lrtf', 0.5); x += th; }
+        while (x < end) { const th = 0.018 + r() * 0.03, bh = room * (0.68 + r() * 0.3), dp = 0.17 + r() * 0.07; if (x + th > x0 + bw) break; const back = r() < 0.4 ? 0.003 + r() * 0.012 : 0; let cell = Math.floor(r() * SPINE.singles); if (cell === last) cell = (cell + 11) % SPINE.singles; last = cell; spineBook(M, x + th / 2, y, -d / 2 + 0.05 + dp - back, th * 0.94, bh, dp, cell, true); x += th; }
         if (end < x0 + bw * 0.9) { const c = x0 + bw * 0.83; M.at(c, y, 0, 0, () => (k + i) % 2 ? M.mat('cobalt').lathe([[0, 0], [0.04, 0], [0.065, 0.07], [0.03, 0.16], [0.04, 0.18], [0, 0.17]], 14) : book(M, 'book4', 0.15, 0.04, 0.2)); }
       }
     },

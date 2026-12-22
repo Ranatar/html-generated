@@ -8,7 +8,7 @@ import { horse } from './decor.js';
 import study from './study.js';
 const PI = Math.PI, T = PI / 2, UP = 7.2; void cloth; void framed;
 export default {
-  zone: 'attic', eye: 1.6,
+  zone: 'attic', eye: 1.3,
   text: 'Стропила, сундуки и вещи, с которыми не решились расстаться. В нише правого слухового окна стоит телескоп, у левого можно читать. Граммофон ещё играет.',
   items: [
     { id: 'attic-telescope', title: 'Телескоп', type: 'telescope', x: 5.9, z: 6.55, ry: 0, w: 0.8, d: 0.9, h: 1.65, round: true }, { id: 'attic-armchair', title: 'Кресло у слухового окна', type: 'armchair', x: -5.9, z: 6.55, ry: PI, w: 0.84, d: 0.86, h: 1.02 },
@@ -20,7 +20,7 @@ export default {
     { id: 'attic-easel', title: 'Мольберт', type: 'easel', x: -4.3, z: 4.35, ry: PI - 0.5, w: 0.75, d: 0.7, h: 1.72 }, { id: 'attic-crates', title: 'Ящики', type: 'crates', x: 6.75, z: -1.5, ry: -T, w: 1.5, d: 0.75, h: 1.12 },
     { id: 'attic-rolls', title: 'Свёрнутые ковры', type: 'rolls', x: -2.6, z: -5.1, w: 1.9, d: 0.6, h: 0.55 }, { id: 'attic-cage', title: 'Птичья клетка на столике', type: 'cage', x: -6.95, z: 0.6, w: 0.56, d: 0.56, h: 1.45, round: true }, { id: 'attic-screen', title: 'Ширма', type: 'screen', x: -6.2, z: 3.9, ry: 1.1, w: 1.5, d: 0.4, h: 1.65 },
     { id: 'attic-lantern-w', title: 'Фонарь у кресла', type: 'lantern', x: -5.2, z: 2.4, y: 1.2, w: 0.6, d: 0.6, h: 1.1, solid: false },
-    { id: 'attic-lantern', title: 'Фонарь', type: 'lantern', x: -1.0, z: 0, y: 1.9, w: 0.6, d: 0.6, h: 1.35, solid: false }, { id: 'attic-lantern-e', title: 'Фонарь у телескопа', type: 'lantern', x: 3.12, z: 3.6, y: 1.35, w: 0.6, d: 0.6, h: 1.1, solid: false },
+    { id: 'attic-lantern', title: 'Фонарь', type: 'lantern', x: -1.0, z: 0, y: 1.5, w: 0.6, d: 0.6, h: 1.75, solid: false }, { id: 'attic-lantern-e', title: 'Фонарь у телескопа', type: 'lantern', x: 3.12, z: 3.6, y: 1.35, w: 0.6, d: 0.6, h: 1.1, solid: false },
   ],
   build: {
     telescope: study.build.telescope, armchair: borrow('armchair', { velvetBlue: 'clothB' }), rug: study.build.rug, case(M, it) { bookWall(M, it, it.seed, 'wood'); },
@@ -53,7 +53,7 @@ export default {
     frames(M) { for (const [w, h, z, x, m, r] of [[0.9, 0.66, -0.06, -0.12, 'paintingB', 0.16], [0.6, 0.78, 0.06, 0.32, 'painting', 0.2]]) M.at(x, 0.0, z, 0, () => M.tilt(0, -r, () => { M.at(0, h / 2 + 0.09, 0, 0, () => framed(M, w, h, m, 'wood', 0.07)); })); M.at(-0.45, 0, 0.12, 0.3, () => { for (let i = 0; i < 4; i++) M.at(0, i * 0.045, 0, i * 0.4 - 0.5, () => book(M, 'book' + (1 + i), 0.24, 0.043, 0.17)); }); },
     lantern(M, it) { M.at(0, it.h, 0, 0, () => chandelier(M, 0.26, 4, it.h - 0.62)); },
   },
-  lamps: [{ id: 'attic-lamp', pos: [-1.0, UP + 2.42, 0], color: [1, 0.74, 0.46], power: 9, r: 0.25 }, { id: 'attic-lamp-e', pos: [3.12, UP + 1.88, 3.6], color: [1, 0.74, 0.46], power: 5, r: 0.2 }, { id: 'attic-lamp-w', pos: [-5.2, UP + 1.72, 2.4], color: [1, 0.74, 0.46], power: 4, r: 0.2 }],
+  lamps: [{ id: 'attic-lamp', pos: [-1.0, UP + 2.02, 0], color: [1, 0.74, 0.46], power: 6.5, r: 0.25 }, { id: 'attic-lamp-e', pos: [3.12, UP + 1.88, 3.6], color: [1, 0.74, 0.46], power: 5, r: 0.2 }, { id: 'attic-lamp-w', pos: [-5.2, UP + 1.72, 2.4], color: [1, 0.74, 0.46], power: 4, r: 0.2 }],
   views: [
     { id: 'attic', title: 'Чердак', at: [3.2, 1.0], look: [-3.6, UP + 1.0, -0.6], sees: 'attic-gramophone' }, { id: 'attic-window', title: 'Телескоп', at: [5.75, 4.1], look: [5.95, UP + 1.45, 7.4], sees: 'attic-telescope' }, { id: 'attic-west', title: 'Сундуки и конь', at: [-3.4, 0.0], look: [-5.9, UP + 0.6, -4.2], sees: 'attic-trunk-a' },
   ],
