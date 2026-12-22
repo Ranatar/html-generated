@@ -101,6 +101,11 @@ ol.docs { list-style: none; padding: 0; margin-top: 12px; display: grid; gap: 6p
 @media (max-width: 480px) { #b-found { display: none; } }
 .paper-foot { margin-top: 14px; text-align: right; } .paper-foot button { background: transparent; color: var(--ink); border-color: color-mix(in srgb, var(--ink) 35%, transparent); font: 15px Cormorant, Georgia, serif; min-height: 36px; }
 .plan .p-zone { transition: fill .6s; } .plan .p-zone.lit:not(.here) { fill: #7d5f37; }
+#dream { position: fixed; inset: 0; z-index: 40; background: #000; transition: opacity .9s; } #dream.wake { opacity: 0; } #dream canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+#dream-text { position: absolute; left: 50%; bottom: 16%; transform: translateX(-50%); width: min(720px, calc(100vw - 40px)); text-align: center; } #dream-text p { font: italic 600 clamp(19px, 2.6vw, 26px)/1.4 Cormorant, Georgia, serif; color: #e9dfcc; text-shadow: 0 0 18px #000; animation: dream-in 2.6s ease both; } #dream-text p + p { margin-top: .5em; }
+#dream > .fine { position: absolute; bottom: 18px; width: 100%; text-align: center; opacity: .45; } @keyframes dream-in { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: blur(0); } }
+#toast { position: fixed; z-index: 35; left: 50%; top: 84px; transform: translateX(-50%); max-width: min(560px, calc(100vw - 28px)); padding: 12px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; font-size: 16px; }
+#paper-nav { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 10px; } #paper-nav:empty { display: none; } #paper-nav button { background: transparent; color: var(--ink); border-color: color-mix(in srgb, var(--ink) 35%, transparent); min-height: 36px; } #paper-nav span { font: 15px Cormorant, Georgia, serif; opacity: .7; }
 </style>
 </head>
 <body data-state="loading">
@@ -109,7 +114,9 @@ ol.docs { list-style: none; padding: 0; margin-top: 12px; display: grid; gap: 6p
 <div id="marks"></div>
 <div id="acts"></div>
 <div id="scope" hidden aria-hidden="true"></div>
-<article id="paper" hidden aria-labelledby="paper-title"><button id="paper-close" class="close" aria-label="Положить лист">×</button><h2 id="paper-title"></h2><div id="paper-text"></div><p id="paper-who"></p><p class="paper-foot"><button id="paper-book">Записная книжка</button></p></article>
+<div id="dream" hidden tabindex="-1" role="dialog" aria-label="Сон"><canvas id="dream-canvas" aria-hidden="true"></canvas><div id="dream-text" aria-live="polite"></div><p class="fine">Нажмите или Esc — проснуться</p></div>
+<p id="toast" role="status" hidden></p>
+<article id="paper" hidden aria-labelledby="paper-title"><button id="paper-close" class="close" aria-label="Положить лист">×</button><h2 id="paper-title"></h2><div id="paper-text"></div><p id="paper-who"></p><div id="paper-nav"></div><p class="paper-foot"><button id="paper-book">Записная книжка</button></p></article>
 <div id="desk" hidden><div class="keys-top"><span id="d-text" role="status"></span><div id="d-acts"></div></div><div id="d-body"></div></div>
 <div id="keys" hidden><div class="keys-top"><button id="k-down" aria-label="Октавой ниже">◂ ниже</button><span id="k-name"></span><button id="k-up" aria-label="Октавой выше">выше ▸</button><button id="k-close" class="primary">Встать</button></div><div id="k-board" role="group" aria-label="Клавиатура рояля"></div><p class="fine">Играйте здесь, прямо по клавишам в кадре или с компьютерной клавиатуры: нижний ряд <kbd>Z</kbd>…<kbd>M</kbd>, верхний <kbd>Q</kbd>…<kbd>P</kbd>, диезы рядом выше.</p></div>
 
@@ -10673,8 +10680,11 @@ void main() {
     ...CORDS.map((c) => ({ id: c.id, kind: "lamp", zone: c.zone, group: c.zone, at: c.at, r: 0.35, on: "Зажечь фонари", off: "Погасить фонари" })),
     { id: "candle", kind: "lamp", zone: "terrace", group: "terrace-candle", at: [candle2.pos[0], candle2.pos[1] + 0.05, candle2.pos[2]], r: 0.3, on: "Зажечь свечу", off: "Задуть свечу" }
   ];
+  var FRONT = { id: "door-main", kind: "front", zone: null, sides: ["portico", "foyer"], at: [0, 1.25, 8.92], jambs: [[-1.45, 1.1, 8.6], [1.45, 1.1, 9.7]], r: 0.9, on: "Закрыть парадную дверь", off: "Открыть парадную дверь" };
   var ACTIONS = [
     ...LIGHTS,
+    FRONT,
+    { id: "sleep", kind: "sleep", zone: "bedroom", at: world("bed", [0, 0.75, -0.55]), r: 0.6, on: "Уснуть", eye: world("bed", [0, 1.02, -0.6]), look: world("bed", [0, 2.6, 0.9]) },
     ...OPENINGS.filter((o) => o.type !== "window" && o.type !== "arch" && !o.main).map((o) => {
       const [x, z] = openingCenter(o), y = openingFloorY(o), side = (q) => {
         const [a, b2] = jamb(o, q);
@@ -14987,6 +14997,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     house: { name: "без подписи", font: '"Marck Script", cursive', size: 28, ink: "#3a2614", paper: "#ece0c2", years: "" }
   };
   var DOCS = [
+    // ── I. «Будто хозяин вышел»
     { id: "lin-kitchen", item: "kitchen-note", hand: "lin", title: "Записка на кухонном столе", act: 1, text: `Молоко в леднике. То есть в холодильнике — но Хавьер упорно звал его ледником, и теперь я тоже.
 
 Хлеб в нижнем ящике. Он не черствеет. Не спрашивай почему, я перестала спрашивать на второй год.
@@ -14998,6 +15009,44 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
 За ворота ночью не ходи. Днём можно, только смысла нет.
 
 Л.` },
+    { id: "javier-repairs", item: "kitchen-pantry", hand: "javier", title: "Журнал починок на дверце кладовой", act: 1, text: `Журнал починок. Х. С.
+
+1991, март. Кухонный кран — сменил прокладку. Капает.
+1991, апрель. Кран — новая прокладка, своя, вырезал из сапога. Капает.
+1994. Кран — заменил целиком, нашёл новый в кладовой, хотя вчера его там не было. Капает.
+1996. Проводка на чердаке — сделал. Работает.
+1999. Кран — сдаюсь. Он не сломан. Он так помнит.
+2003. Новая плита. Где взял — не скажу, сам не знаю.
+2006. Лампочка в фойе. Перегорела в 1934 году, если верить Ирене. Заменил.` },
+    { id: "irena-record", item: "attic-gramophone", hand: "irena", title: "Надпись на конверте пластинки", act: 1, text: `И. С. Бах. Прелюдия до мажор, «Хорошо темперированный клавир», том I.
+
+Не ставить больше трёх раз подряд: на четвёртый она начинает играть сама, и тогда её не остановить до утра.
+
+Игла новая. Пластинки не царапаются. Здесь вообще ничего не стирается, кроме того, что забыто.
+
+И. В.` },
+    { id: "clock-face", item: "dining-clock", hand: "aureli", title: "Гравировка на циферблате", act: 1, text: `Под цифрой XII, мелко, гравёрскими буквами:
+
+HORA EST QVAM MEMORIA TENET
+
+Ниже, карандашом, по краю циферблата:
+
+«Час — тот, что удерживает память». Перевела как могла. И не верьте им после полуночи. — Н. Е.` },
+    { id: "sundial", item: "sundial", hand: "aureli", title: "Надпись на солнечных часах", act: 1, text: `По краю бронзового круга:
+
+SERENAS TANTVM NVMERO — «Считаю только ясные часы».
+
+А ниже, гвоздём по зелёной патине, кто-то нацарапал:
+
+«Здесь все часы ясные. Кроме тех, что в столовой».` },
+    { id: "nina-manuscript-1", item: "study-typist", hand: "nina", title: "Рукопись у машинки, лист первый", act: 1, text: `ГЛАВА ПЕРВАЯ
+
+Я приехала сюда в октябре шестьдесят шестого — то есть не приехала. Я заснула в электричке на Зеленогорск, с книжкой на коленях. Книжка была английская, по работе: я переводила тогда для «Прогресса» скучнейший трактат об устройстве памяти. Сорок страниц о методе мест.
+
+Проснулась я в кресле, в доме, где пахло воском и яблоками. На столике горела лампа. Рядом лежала записка английским почерком, только написана она была по-русски. Я прочла её дважды, а потом заплакала — не от страха, а потому что в записке было моё имя, а я его ещё никому не называла.
+
+Записки той больше нет. Я её помню. Здесь этого достаточно.` },
+    // ── II. «Слишком много почерков»
     { id: "irena-rules", item: "piano", hand: "irena", title: "Правила хранителя", act: 2, text: `Правила — для того, кто будет после меня.
 
 1. Каждый вечер обходи комнаты. Не обязательно все, но одну и ту же не пропускай два вечера подряд. Комната, в которую долго не входят, начинает себя забывать: сначала тускнеют картины, потом мебель.
@@ -15013,6 +15062,13 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
 6. Пиши. Тот, кто придёт после тебя, будет так же растерян, как ты сейчас.
 
 И. В. Вена — здесь. 1936` },
+    { id: "hartley-map", item: "estate-map", hand: "hartley", title: "Пометки на карте усадьбы", act: 2, text: `План снят шагами, 1957. Мой шаг — 0,78 м, проверен по длине фасада.
+
+Граница тумана не стоит на месте. В ясные дни она отступает шагов на тридцать. В дни, когда в доме никто не ходит по комнатам, — подступает. Неделю после ухода Ирены туман стоял у самой беседки, и я впервые испугался всерьёз.
+
+Горы на востоке не становятся ближе, сколько ни иди. На карте я их не нанёс: не знаю, где они.
+
+Дорога за воротами — см. записку Х. С. (это пишу я, Н. Е., в 1974 году, поверх Хартли: записки Х. С. ещё нет, но я уверена, что она будет. Здесь бывает и так).` },
     { id: "hartley-sky", item: "scope-journal", hand: "hartley", title: "Журнал наблюдений, 14 ноября 1952", act: 2, night: true, text: `14 ноября 1952. Ясно, ветер слабый.
 
 Сатурн высоко над садом, кольцо раскрыто. Юпитер на градус южнее. Всё в точности как в записи Т. А. от 18 сентября 1921 года.
@@ -15026,6 +15082,13 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
 Вывод для себя: небо здесь не настоящее. Оно запомненное. И запомнил его человек, который очень хотел увидеть то, чего увидеть не мог.
 
 Записывать ли это? Записываю. С. Х.` },
+    { id: "hartley-moon", item: "scope-journal", hand: "hartley", title: "Журнал наблюдений, 3 марта 1958", act: 2, night: true, after: ["hartley-sky"], text: `3 марта 1958. Луна в первой четверти, у края — гора Пико, отчётливо.
+
+Сверил фазу с календарём в моей записной книжке — английским, лондонским. Совпадает. С календарём дома — нет: в доме сегодня, если верить часам в столовой, осень.
+
+Отсюда гипотеза: Луна и Солнце здесь идут по времени того, кто держит дом. По моему. Небо — по времени того, кто его построил. Дом, значит, — место, где два времени сходятся и не мешают друг другу.
+
+Миссис Вальд сказала бы, что это два голоса в фуге. Я не музыкант. Я учитель географии из Хаддерсфилда. Но фугу я, кажется, понял.` },
     { id: "javier-road", item: "portico-note", hand: "javier", title: "Карточка у двери", act: 2, text: `Тому, кто найдёт.
 
 Дорога за воротами ведёт к воротам. Я проверил это одиннадцать раз: пешком, бегом, на велосипеде из кладовой и с клубком бечёвки. Бечёвка вернулась ко мне с другой стороны, натянутая, без единого узла.
@@ -15037,16 +15100,128 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
 Х. С., инженер.
 
 P. S. Свет на чердаке провёл я. Розетки тоже. Не благодари.` },
-    { id: "house-today", item: "mailbox", hand: "house", title: "Письмо из почтового ящика", act: 3, text: `{date}
+    { id: "nina-margins", item: "library-lectern", hand: "nina", title: "Пометки на полях фолианта", act: 2, text: `На полях, карандашом, мелко:
 
-Ты пришёл {weekday}, в {time}. Я знаю: ты ничего не ждал. Никто из вас не ждал.
+ПЕРЕВОД МОЙ, С ГРЕЧЕСКОГО. СЛОВАРЬ ВЕЙСМАНА НАШЁЛСЯ НА ВТОРОЙ ПОЛКЕ, ХОТЯ Я ЕГО СЮДА НЕ ПРИНОСИЛА.
 
-Не ищи, кто это пишет. Ищи тех, кто писал до тебя. Их бумаги лежат по всему дому, и каждая написана тебе, хотя никто из них не знал твоего имени.
+МАРК АВРЕЛИЙ ПИСАЛ «К СЕБЕ». МЫ ЗДЕСЬ ВСЕ ПИШЕМ К СЕБЕ — И ЕЩЁ К ТОМУ, КТО ПРИДЁТ. НЕ УВЕРЕНА, ЧТО ЭТО РАЗНЫЕ ЛЮДИ.
 
-Обойди комнаты. Зажги свет там, где ты есть.
+Т. А. ПОДЧЕРКНУЛ В КНИГЕ ВТОРОЙ: «ВСЁ, ЧТО СЛУЧАЕТСЯ, СЛУЧАЕТСЯ СПРАВЕДЛИВО». А РЯДОМ ДОПИСАЛ ЧЕРНИЛАМИ: «И ВСЁ, ЧТО ПОМНЯТ, — ЕСТЬ».
 
-Дом помнит всех, кто его помнил.` },
-    { id: "aureli-18", item: "desk-letters", hand: "aureli", title: "Из дневника, 18 сентября 1921", act: 3, text: `18 сентября 1921.
+Н. Е., 1971` },
+    { id: "nina-manuscript-2", item: "study-typist", hand: "nina", title: "Рукопись у машинки, лист второй", act: 2, after: ["nina-manuscript-1"], text: `ГЛАВА ВТОРАЯ
+
+Машинку я нашла на третий день. «Москва-4», с моей собственной царапиной на каретке — я поставила её в шестьдесят втором, уронив на машинку чайную ложку. То есть это была не похожая машинка. Это была моя.
+
+Я долго думала, что это значит, и придумала так. Дом не даёт новых вещей. Он даёт те, которые ты хорошо помнишь. Если вещь здесь появилась, значит, кто-то держал её в памяти так крепко, что она стала настоящей.
+
+Хавьер потом скажет, что плита появилась сама. Я ему не поверю, а потом вспомню машинку и поверю.
+
+(Хавьера ещё нет. Он будет. Я это знаю так же, как знаю, что перевод мой хорош.)` },
+    { id: "lin-chess", item: "study-chess", hand: "lin", title: "Карточка под шахматной доской", act: 2, text: `Партия по переписке. Одна партия на всех, один ход в год.
+
+1. e4 — Т. А., 1922. 1… c5 — И. В., 1934.
+2. Кf3 — И. В., 1935 (играла за обоих, пока никого не было).
+Потом Хартли, потом Нина: у Нины получились очень упрямые чёрные.
+Хавьер сделал три хода, а в четвёртый год сказал, что шахматы — это тот же кран, только честнее.
+
+Мой последний ход — 26… Фd7, январь 2025.
+
+Доска на столе — для тебя, там играет дом. Наша партия записана здесь и продолжается здесь. Ход белых. Не спеши.
+
+Л. М.` },
+    // ── письма в почтовом ящике: по одному на каждый новый день посещения
+    { id: "mail-hartley", item: "mailbox", hand: "hartley", title: "Открытка из почтового ящика", act: 2, visit: 1, text: `Дорогой незнакомец!
+
+Пишу на открытке, потому что в столе их сотня — все с видом Хаддерсфилда, которого здесь нет, — а адресатов ни одного. Одну отдаю тебе.
+
+Почтовый ящик у ворот работает. Не спрашивай, как: я сорок раз заглядывал в него пустым, а на сорок первый нашёл письмо от миссис Вальд, которая к тому времени уже ушла. Письма здесь приходят не по адресу, а по времени: тогда, когда их пора прочесть.
+
+Загляни сюда завтра. И послезавтра.
+
+С наилучшими пожеланиями, С. Хартли, 1953` },
+    { id: "mail-irena", item: "mailbox", hand: "irena", title: "Письмо из почтового ящика", act: 2, visit: 2, text: `Тому, кто будет.
+
+Я пришла сюда в марте тридцать четвёртого — заснула за роялем в пустом зале консерватории, после урока, на третьей части сонаты. Проснулась за этим роялем.
+
+Иногда мне кажется, что дом спас меня от чего-то, чего я так никогда и не узнаю. Что-то там, снаружи, должно было случиться — с городом, с моими учениками, со мной. Я не спрашиваю. Если спрошу, дом, может быть, ответит, а я не уверена, что хочу знать.
+
+Не бойся тишины. Тишина здесь — это не пустота. Это пауза, а паузу я всегда считала частью музыки.
+
+И. В., 1940` },
+    { id: "mail-javier", item: "mailbox", hand: "javier", title: "Письмо из почтового ящика", act: 2, visit: 3, text: `Как не сойти с ума. Инструкция. Х. С., 1997.
+
+1. Режим. Вставай в одно и то же время, даже если часы в столовой показывают другое.
+2. Работа руками. Что-нибудь чини. Сломанного здесь мало, зато всё можно сделать лучше.
+3. Не пытайся выйти, пока не прочтёшь всё, что тут лежит. Потом можешь. Потом не захочешь.
+4. Ешь горячее. Хлеб не черствеет, но горячий суп всё равно лучше.
+5. Разговаривай вслух. Дом не отвечает, но слушает. Ирена права.
+6. Если очень тоскливо — открой окно в библиотеке. Там всегда пахнет дождём, даже когда его нет.` },
+    { id: "mail-nina", item: "mailbox", hand: "nina", title: "Письмо из почтового ящика", act: 2, visit: 4, text: `ВЫ, НАВЕРНОЕ, ЗАМЕТИЛИ, ЧТО ВСЕ БУМАГИ ЗДЕСЬ ПО-РУССКИ.
+
+КОГДА Я ПРИШЛА, БЫЛО ТАК ЖЕ. ХАРТЛИ ПИСАЛ ПО-АНГЛИЙСКИ, ИРЕНА ПО-НЕМЕЦКИ, Т. А. ПО-ИТАЛЬЯНСКИ И НЕМНОГО ПО-ЛАТЫНИ. Я ЭТО ЗНАЮ ТОЧНО: В ПЕРВЫЙ ДЕНЬ, КОГДА Я ОТКРЫЛА ЖУРНАЛ НАБЛЮДЕНИЙ, БУКВЫ НА МОИХ ГЛАЗАХ ПЕРЕСТРАИВАЛИСЬ, КАК СТРОЙ ПТИЦ.
+
+ДОМ ГОВОРИТ НА ЯЗЫКЕ ТОГО, КТО ЕГО ДЕРЖИТ. ДЛЯ ПЕРЕВОДЧИКА ЭТО ОДНОВРЕМЕННО ЛУЧШЕЕ И ХУДШЕЕ, ЧТО МОЖНО УЗНАТЬ О МИРЕ.
+
+ЕСЛИ ВЫ ЧИТАЕТЕ ЭТО ПО-РУССКИ — ЗДРАВСТВУЙТЕ. ЕСЛИ НЕТ — ВСЁ РАВНО ЗДРАВСТВУЙТЕ.
+
+Н. ЕРШОВА` },
+    // ── ночные события
+    { id: "irena-night", item: "piano", hand: "irena", title: "Новый листок на пюпитре", act: 2, event: "piano", text: `Чернила ещё свежие:
+
+Вы слышали? Не пугайтесь. Это не призрак и не сквозняк. Это то, что от меня осталось в рояле, — тактов шесть, не больше. Больше, кажется, никто не остаётся.
+
+Сыграйте мне что-нибудь в ответ. Неважно что.
+
+И.` },
+    { id: "nina-line", item: "study-typist", hand: "nina", title: "Строка на листе в машинке", act: 2, event: "typewriter", text: `На листе, который вы оставили в машинке, ниже вашего текста, новая строка:
+
+ТЫ ЗДЕСЬ НЕ ОДИН. ЭТО ХОРОШАЯ НОВОСТЬ.
+
+Литера «Т» в этой строке чуть выше остальных — как на машинке Нины Ершовой.` },
+    { id: "lin-move", item: "study-chess", hand: "lin", title: "Записка у сдвинутой фигуры", act: 2, event: "chess", after: ["lin-chess"], text: `Чёрный ферзь стоит на d7.
+
+Под ним сложенный вчетверо листок:
+
+Это мой ход, а не дом балуется. Я его сделала давно — просто он дошёл только сейчас. Твой — когда захочешь. Можно через год.
+
+Л.` },
+    { id: "hartley-turned", item: "scope-journal", hand: "hartley", title: "Последняя запись в журнале", act: 2, event: "scope", night: true, after: ["hartley-sky"], text: `Телескоп повёрнут не туда, где его оставили, — на восток, к горам.
+
+В журнале свежая запись, карандаш затуплен:
+
+«Горы видны в трубу так же смутно, как без неё. Увеличение бессильно против того, что плохо запомнено. Это, пожалуй, единственное открытие, которое я сделал здесь сам. С. Х., последняя ночь».` },
+    { id: "javier-drip", item: "kitchen-pantry", hand: "javier", title: "Новая строка в журнале починок", act: 2, event: "tap", after: ["javier-repairs"], text: `Последняя строка, другими чернилами, чем все остальные:
+
+Сегодня — опять капает. Это я. Привет.
+
+Х.` },
+    { id: "mirror-word", item: "bath-mirror", hand: "house", title: "Слово на запотевшем зеркале", act: 2, event: "mirror", text: `На запотевшем зеркале, пальцем, крупно:
+
+ПОМНИ
+
+Пока вы смотрите, стекло высыхает от краёв к середине, и к последней букве слова уже нет.` },
+    { id: "easel", item: "attic-easel", hand: "house", title: "Картина на мольберте", act: 2, need: 6, text: `Незаконченная картина маслом: фойе, парадная лестница, свет из окон над дверью.
+
+У подножия лестницы — фигура, набросанная в несколько мазков. Она стоит ровно там, где стояли вы, когда пришли.
+
+Краска на фигуре ещё не высохла. Остальная картина — давно.` },
+    // ── III. «Тебя ждали»
+    { id: "aureli-1917", item: "desk-letters", hand: "aureli", title: "Из дневника, ноябрь 1917", act: 3, need: 8, text: `Ноябрь 1917.
+
+Виллу заняли под штаб. Меня просили уехать «на время», и я уехал, потому что спорить с полковником в моём возрасте — то же, что спорить с погодой.
+
+Вчера мне сказали, что её больше нет. Сгорела не от снаряда, а от печки, которую не умели топить. Тридцать лет я строил её и двадцать лет в ней жил, а сгорела она за одну ночь из-за чужой небрежности.
+
+Я не плакал. Я сел и закрыл глаза и обошёл её — от фонтана до чердака. Всё было на месте. Тогда я понял, что у меня осталось.` },
+    { id: "aureli-1920", item: "desk-letters", hand: "aureli", title: "Из дневника, март 1920", act: 3, after: ["aureli-1917"], text: `Март 1920.
+
+Перечитываю Камилло и «К Гереннию». Древние строили в уме дома, чтобы положить в их комнаты речи, которые нужно запомнить. Я делаю наоборот: кладу в память дом, чтобы он не забылся.
+
+Каждое утро — одна комната. Не просто вид: запах, звук двери, холод ручки, трещина в третьей ступени. Если хоть одна мелочь неверна, комната не держится, плывёт, как отражение в воде.
+
+Вчера у меня наконец получилась библиотека. Я стоял в ней и слышал, как в камине оседают угли. Мне шестьдесят девять лет, и я никогда не был так счастлив работой.` },
+    { id: "aureli-18", item: "desk-letters", hand: "aureli", title: "Из дневника, 18 сентября 1921", act: 3, after: ["aureli-1920"], text: `18 сентября 1921.
 
 Сегодня я поставил на место последнюю вещь: серебряный подсвечник, что стоял у матушки на клавесине. Я помню его тяжесть в руке, холод основания и вмятину на ободе — в тот год маленький Джулио уронил его с лестницы. Без вмятины это был бы другой подсвечник, и дом бы его не принял.
 
@@ -15056,13 +15231,55 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
 
 Если завтра я проснусь там же, где засыпаю, — значит, я просто старик, который хорошо запомнил свой дом. Если нет —
 
+Т. А.` },
+    { id: "keepers-book", item: "keepers-book", hand: "aureli", title: "Книга хранителей", act: 3, need: 10, text: `Книга хранителей.
+
+Теодоро Аурели — строитель. 19 сентября 1921.
+Ирена Вальд — 3 марта 1934 — 1951.
+Сэмюэл Хартли — 11 ноября 1951 — 1966.
+Нина Ершова — 14 октября 1966 — 1989.
+Хавьер Сольер — 2 июня 1989 — 2008.
+Лин Мэй — 30 января 2008 — 2025.
+
+{keeper}` },
+    { id: "lin-letter", item: "bed-letter", hand: "lin", title: "Письмо «тому, кто придёт после меня»", act: 3, after: ["keepers-book"], text: `Тому, кто придёт после меня.
+
+Я не знаю, когда ты придёшь, — Хартли считал, что дом зовёт следующего, когда прежний готов уйти, а я, кажется, готова. Не грусти по мне. Уйти здесь — не значит исчезнуть. Ирена в рояле. Хавьер в кране. Нина иногда печатает по ночам. Я, наверное, останусь в шахматах — у нас с ними давние счёты.
+
+Тебя позвали не случайно. Дом зовёт тех, кто в эту минуту держит в уме какое-нибудь место — дом, комнату, дорогу. Значит, ты тоже так умеешь. Значит, сможешь.
+
+Обходи комнаты. Зажигай свет там, где ты. Пиши — хотя бы список покупок. Дом любит списки, он и сам список.
+
+И загляни в почтовый ящик. Там для тебя есть письмо — без подписи. Мы все получили такое.
+
+Лин` },
+    { id: "house-today", item: "mailbox", hand: "house", title: "Письмо без подписи", act: 3, after: ["lin-letter"], text: `{date}
+
+Ты пришёл {weekday}, в {time}. Я знаю: ты ничего не ждал. Никто из вас не ждал.
+
+Не ищи, кто это пишет. Ищи тех, кто писал до тебя. Их бумаги лежат по всему дому, и каждая написана тебе, хотя никто из них не знал твоего имени.
+
+Обойди комнаты. Зажги свет там, где ты есть.
+
+Дом помнит всех, кто его помнил.` },
+    { id: "aureli-19", item: "desk-letters", hand: "aureli", title: "Из дневника, 19 сентября 1921", act: 3, after: ["aureli-18", "house-today"], text: `19 сентября 1921.
+
+Сегодня я вошёл и закрыл за собой дверь.` },
+    { id: "aureli-last", item: "study-desk", hand: "aureli", title: "Новая страница на столе в кабинете", act: 3, finale: true, text: `Тому, кто придёт через сто лет, — или через сколько придётся.
+
+Я не умер и не жив. Я там же, где все, кто держал этот дом: в его вещах, в его свете, в том, как скрипит третья ступень. Это не печально. Печально было бы, если бы дом забыли.
+
+Ты спросишь, что тебе делать. То же, что делали мы. Обходи комнаты. Разложи в них своё: то, что боишься забыть, — по местам, как раскладывают речь древние, от фонтана до чердака. Дом примет твоё, как принял мой подсвечник, и будет держать, пока держишь его ты.
+
+Ты свободен уйти: ворота не заперты. Но если останешься хоть на вечер — зажги в кабинете свет. Я увижу.
+
 Т. А.` }
   ];
   var WEEKDAYS = ["в воскресенье", "в понедельник", "во вторник", "в среду", "в четверг", "в пятницу", "в субботу"];
   var MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
-  function fill(text, came) {
-    const d = new Date(came);
-    return text.replace("{date}", `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`).replace("{weekday}", WEEKDAYS[d.getDay()]).replace("{time}", `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`);
+  function fill(text, came, done = null) {
+    const d = new Date(came), f = done ? new Date(done) : null;
+    return text.replace("{keeper}", f ? `Ты — ${f.getDate()} ${MONTHS[f.getMonth()]} ${f.getFullYear()} —` : "______________________ —").replace("{date}", `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`).replace("{weekday}", WEEKDAYS[d.getDay()]).replace("{time}", `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`);
   }
 
   // src/ui/story.js
@@ -15070,30 +15287,45 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   for (const d of DOCS) (byItem[d.item] = byItem[d.item] || []).push(d);
   var WALL = /* @__PURE__ */ new Set(["portrait", "card", "mailbox"]);
   var PORTRAITS = ["aureli", "irena", "hartley", "nina", "javier"];
+  var EXTRA = {
+    "kitchen-pantry": [[0, 1.3, 0.34], "Прочитать журнал починок", true],
+    "attic-gramophone": [[0.25, 0.85, 0], "Посмотреть конверт пластинки"],
+    "dining-clock": [[0, 1.85, 0.2], "Рассмотреть циферблат", true],
+    sundial: [[0, 1, 0.25], "Прочитать надпись"],
+    "study-typist": [[0.32, 0.85, 0.05], "Взять рукопись"],
+    "library-lectern": [[0, 1.12, 0.1], "Прочитать пометки на полях"],
+    "study-chess": [[0.2, 0.74, 0.25], "Взять карточку из-под доски"],
+    "bath-mirror": [[0, 0, 0.15], "Посмотреть в зеркало", true],
+    "attic-easel": [[0, 1.2, 0.3], "Рассмотреть картину", true],
+    "study-desk": [[0, 0.8, 0], "Прочитать новую страницу"]
+  };
+  var TITLES2 = { "kitchen-pantry": "журнал починок на кладовой", "attic-gramophone": "конверт пластинки у граммофона", "dining-clock": "циферблат часов", sundial: "солнечные часы", "study-typist": "рукопись у машинки", "library-lectern": "поля фолианта", "study-chess": "карточка под шахматной доской", "bath-mirror": "зеркало", "attic-easel": "картина на мольберте", "study-desk": "стол в кабинете", piano: "пюпитр рояля" };
   var STORY_ACTS = [
     ...STORY_ITEMS.filter((s2) => byItem[s2.id] || s2.build === "portrait").map((s2) => {
       const wall3 = WALL.has(s2.build), n2 = [Math.sin(s2.ry), 0, Math.cos(s2.ry)], up = s2.build === "journal" ? 0.48 : 0.06;
       return { id: "doc:" + s2.id, kind: "doc", item: s2.id, zone: s2.zone, at: wall3 ? s2.at.map((v, i) => v + n2[i] * 0.1) : [s2.at[0], s2.at[1] + up, s2.at[2]], r: wall3 ? 0.45 : 0.35, on: s2.build === "portrait" ? "Рассмотреть портрет" : s2.build === "mailbox" ? "Открыть почтовый ящик" : "Прочитать", wall: wall3, normal: n2, portrait: s2.build === "portrait" ? PORTRAITS[s2.k] : null };
     }),
-    { id: "doc:piano", kind: "doc", item: "piano", zone: "living", at: [PIANO.look[0], PIANO.look[1] + 0.4, PIANO.look[2]], r: 0.3, on: "Взять листок с пюпитра", wall: false, normal: [0, 0, 1] }
+    { id: "doc:piano", kind: "doc", item: "piano", zone: "living", at: [PIANO.look[0], PIANO.look[1] + 0.4, PIANO.look[2]], r: 0.3, on: "Взять листок с пюпитра", wall: false, normal: [0, 0, 1] },
+    ...Object.entries(EXTRA).map(([id, [p, on2, wall3]]) => {
+      const it = itemById(id), ry = it.ry || 0;
+      return { id: "doc:" + id, kind: "doc", item: id, zone: it.zone, at: world(id, p), r: 0.35, on: on2, wall: !!wall3, normal: [Math.sin(ry), 0, Math.cos(ry)], finale: id === "study-desk" || void 0 };
+    })
   ];
-  function mountStory({ S: S6, rig: rig2, $: $2, el: el3, store: store2, games: games2, sheet: sheet4 }) {
-    const came = Date.now(), found = new Set((() => {
+  var EVENTS = [{ id: "piano", zone: "living" }, { id: "typewriter", zone: "study" }, { id: "chess", zone: "study" }, { id: "scope", zone: "attic" }, { id: "tap", zone: "kitchen" }, { id: "mirror", zone: "bath", morning: true }];
+  var where = (item2) => {
+    const s2 = STORY_ITEMS.find((q) => q.id === item2), z = s2 ? s2.zone : (itemById(item2) || { zone: "living" }).zone;
+    return `${zoneById[z].title.toLowerCase()}, ${s2 ? s2.title.toLowerCase() : TITLES2[item2] || item2}`;
+  };
+  function mountStory({ S: S6, rig: rig2, $: $2, el: el3, store: store2, games: games2, sheet: sheet4, engine: engine2, toast: toast2 }) {
+    const load = (k, d) => {
       try {
-        return JSON.parse(store2.get("found") || "[]");
+        return JSON.parse(store2.get(k) || d);
       } catch {
-        return [];
+        return JSON.parse(d);
       }
-    })());
-    const save = () => store2.set("found", JSON.stringify([...found]));
-    let cur = null;
-    const visits = (() => {
-      try {
-        return JSON.parse(store2.get("visits") || "[]");
-      } catch {
-        return [];
-      }
-    })();
+    };
+    const came = Date.now(), found = new Set(load("found", "[]")), events = new Set(load("events", "[]")), visits = load("visits", "[]"), dreamt = load("dreamt", "[]"), nights = load("nights", "{}");
+    let done = load("finale", "null"), cur = null;
     {
       const today = (/* @__PURE__ */ new Date()).toDateString();
       if (visits[visits.length - 1] !== today) {
@@ -15101,10 +15333,18 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         store2.set("visits", JSON.stringify(visits.slice(-60)));
       }
     }
+    const save = () => store2.set("found", JSON.stringify([...found]));
     const night = () => S6.hour >= 20.5 || S6.hour < 5.5;
-    const open = (d) => (d.after || []).every((a) => found.has(a)) && (!d.night || night());
-    function show(d) {
-      const h = HANDS[d.hand], p = $2("paper"), body = fill(d.text, came).split(/\n\n+/);
+    const open = (d) => (d.after || []).every((a) => found.has(a)) && (!d.need || found.size >= d.need) && (!d.visit || visits.length >= d.visit) && (!d.event || events.has(d.event)) && (!d.night || night()) && (!d.finale || !!done);
+    function addDream(d) {
+      if (!dreamt.some((q) => q.id === d.id)) {
+        dreamt.push({ id: d.id, lines: d.lines });
+        store2.set("dreamt", JSON.stringify(dreamt));
+        renderList();
+      }
+    }
+    function show(d, list = null) {
+      const h = HANDS[d.hand], p = $2("paper"), body = fill(d.text, came, done).split(/\n\n+/);
       p.style.setProperty("--paper", h.paper);
       p.style.setProperty("--ink", h.ink);
       p.style.setProperty("--hand", h.font);
@@ -15113,6 +15353,12 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       $2("paper-text").replaceChildren(...body.map((t) => el3("p", { textContent: t })));
       $2("paper-title").textContent = d.title;
       $2("paper-who").textContent = `${h.name}${h.years ? ", " + h.years : ""}`;
+      const nav = $2("paper-nav");
+      nav.replaceChildren();
+      if (list && list.length > 1) {
+        const i = list.indexOf(d);
+        nav.append(el3("button", { textContent: "←", disabled: i <= 0, onclick: () => show(list[i - 1], list) }), el3("span", { textContent: `${i + 1} из ${list.length}` }), el3("button", { textContent: "→", disabled: i >= list.length - 1, onclick: () => show(list[i + 1], list) }));
+      }
       p.hidden = false;
       p.scrollTop = 0;
       p.tabIndex = -1;
@@ -15121,6 +15367,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         found.add(d.id);
         save();
         store2.set("lastNew", String(visits.length));
+        if (d.id === "aureli-19" && !done) finale();
       }
       cur = d;
       renderList();
@@ -15129,30 +15376,31 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       const docs = byItem[a.item] || [];
       if (a.portrait) {
         const h = HANDS[a.portrait];
-        return note(`Овальный портрет в золочёной раме. На табличке: «${h.name}». ${h.years ? "Годы в доме: " + h.years + "." : ""}`, a);
+        return note(`Овальный портрет в золочёной раме. Лицо в тени, как будто художник писал по памяти. На табличке: «${h.name}». Годы в доме: ${h.years}.`, a);
       }
       const avail = docs.filter(open), next = avail.find((d) => !found.has(d.id)) || avail[avail.length - 1];
       if (!next) {
-        const d = docs.find((q) => q.night);
-        return note(d ? "Журнал раскрыт на странице с пометкой «только при звёздах». Сейчас слишком светло, чтобы читать то, что тут записано про небо." : "Здесь пока ничего нет.", a);
+        const d = docs.find((q) => q.night && !q.event);
+        return note(d && !night() ? "Журнал раскрыт на странице с пометкой «читать при звёздах». Сейчас слишком светло, чтобы читать то, что тут записано про небо." : a.item === "mailbox" ? "Ящик пуст. Загляните завтра." : "Здесь пока ничего нет.", a);
       }
       approach(a);
-      show(next);
+      show(next, avail);
     }
     function approach(a) {
       const fy = floorOf(a.zone), at = a.at;
-      let eye, look = at;
+      let eye;
       if (a.wall) eye = [at[0] + a.normal[0] * 0.95, Math.max(at[1], fy + 1.45), at[2] + a.normal[2] * 0.95];
       else {
         const d = [rig2.pos[0] - at[0], rig2.pos[2] - at[2]], l = Math.hypot(...d) || 1;
         eye = [at[0] + d[0] / l * 0.55, at[1] + 0.62, at[2] + d[1] / l * 0.55];
       }
-      games2.enter("paper", { eye, look }, { fov: 50 });
+      games2.enter("paper", { eye, look: at }, { fov: 50 });
     }
     function note(t, a) {
       approach(a);
       $2("paper-title").textContent = "";
       $2("paper-who").textContent = "";
+      $2("paper-nav").replaceChildren();
       $2("paper-text").replaceChildren(el3("p", { textContent: t }));
       const p = $2("paper");
       p.style.setProperty("--paper", "#2a221c");
@@ -15168,21 +15416,59 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       cur = null;
       if (S6.play === "paper") games2.leave();
     }
+    function finale() {
+      done = Date.now();
+      store2.set("finale", String(done));
+      S6.keepOn = /* @__PURE__ */ new Set(["study"]);
+      engine2().setLamp("study", true);
+      toast2("Где-то наверху щёлкнул выключатель. В кабинете зажёгся свет.");
+      renderList();
+    }
     function renderList() {
       const box = $2("found").querySelector(".body"), list = DOCS.filter((d) => found.has(d.id));
       $2("b-found").textContent = `Найдено ${list.length}`;
       $2("b-found").dataset.n = `✉ ${list.length}`;
       if ($2("help-found")) $2("help-found").textContent = `Записная книжка: найдено ${list.length}`;
-      const stale = visits.length - +(store2.get("lastNew") || 1) >= 2, hint = stale && DOCS.find((d) => !found.has(d.id) && (d.after || []).every((x) => found.has(x))), where = hint && STORY_ITEMS.find((s2) => s2.id === hint.item);
+      const stale = visits.length - +(store2.get("lastNew") || 1) >= 2, hint = stale && DOCS.find((d) => !found.has(d.id) && open(d));
       box.replaceChildren(
-        el3("p", { className: "fine", textContent: `${list.length} из ${DOCS.length}. Бумаги хранителей лежат по всему дому. Найденное остаётся здесь — его можно перечитать.` }),
+        el3("p", { className: "fine", textContent: `${list.length} из ${DOCS.length}. Бумаги хранителей лежат по всему дому; часть появляется не сразу — ночью, на другой день или после того, как прочитано прежнее.` }),
         el3("ol", { className: "docs" }, ...list.map((d) => el3("li", {}, el3("button", { onclick: () => {
-          show(d);
+          sheet4(null);
+          show(d, list);
         }, textContent: d.title }), el3("small", { textContent: HANDS[d.hand].name })))),
-        ...hint && where ? [el3("p", { className: "fine", textContent: `Подсказка: загляните — ${zoneById[where.zone].title.toLowerCase()}, ${where.title.toLowerCase()}.` })] : []
+        ...dreamt.length ? [el3("h3", { textContent: "Сны" }), el3("ol", { className: "docs" }, ...dreamt.map((q) => el3("li", {}, el3("p", { className: "fine", textContent: q.lines.join(" ") }))))] : [],
+        ...hint ? [el3("p", { className: "fine", textContent: `Подсказка: ${where(hint.item)}.` })] : []
       );
     }
+    let stay = { zone: null, t: 0 };
+    function tick(t) {
+      const z = S6.mode === "visit" && !S6.play ? S6.zone : null;
+      if (z !== stay.zone) stay = { zone: z, t };
+      if (!z || t - stay.t < 3e4) return;
+      const key = `${S6.day}|${S6.hour < 12 ? "a" : "b"}`, morning = S6.hour >= 6 && S6.hour < 9.5;
+      if (nights[key]) return;
+      const ev = EVENTS.find((q) => q.zone === z && !events.has(q.id) && (q.morning ? morning && events.size > 0 : night()));
+      if (!ev) return;
+      nights[key] = ev.id;
+      store2.set("nights", JSON.stringify(nights));
+      events.add(ev.id);
+      store2.set("events", JSON.stringify([...events]));
+      stay.t = t;
+      play(ev.id);
+      renderList();
+    }
+    function play(id) {
+      if (id === "piano") PRELUDE.slice(0, 2).flat().forEach((m, i) => setTimeout(() => {
+        const n2 = noteOn(m, 0.45);
+        if (n2) setTimeout(() => n2.stop(0.6), 900);
+      }, i * 260));
+      if (id === "typewriter" || id === "chess") for (let i = 0; i < (id === "chess" ? 1 : 14); i++) setTimeout(() => click(1.1, 0.25), 400 + i * (110 + Math.random() * 90));
+      if (id === "tap") for (let i = 0; i < 6; i++) setTimeout(() => click(0.45, 0.2), i * 1700);
+      if (id === "scope") click(0.3, 0.15);
+      if (id === "mirror") toast2("Зеркало в ванной запотело, хотя воду никто не включал.");
+    }
     function mount() {
+      if (done) S6.keepOn = /* @__PURE__ */ new Set(["study"]);
       $2("paper-close").onclick = close;
       $2("paper-book").onclick = () => {
         close();
@@ -15190,9 +15476,11 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       };
       renderList();
     }
-    return { read, close, mount, renderList, get open() {
+    return { read, close, mount, renderList, addDream, tick, play, get open() {
       return !!cur || !$2("paper").hidden;
-    }, found };
+    }, found, events, get done() {
+      return done;
+    } };
   }
 
   // src/core/palace.js
@@ -15334,21 +15622,21 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       draw2();
       render();
     };
-    const where = (i) => `${zoneById[i.locus.zone].title}, ${i.locus.title.toLowerCase()}`;
+    const where2 = (i) => `${zoneById[i.locus.zone].title}, ${i.locus.title.toLowerCase()}`;
     const list = () => {
       const o = el("ol", { className: "loci" });
       P2.items.forEach((it, i) => {
-        const show = P2.visible(i), li = el("li", { className: (i === P2.index ? "now " : "") + (P2.phase === "recall" ? it.state : "") }, el("button", { onclick: () => pick(i), title: "Пойти к этому месту" }, el("span", { textContent: i + 1 }), el("div", {}, el("b", { textContent: show ? it.text : "…" }), el("small", { textContent: where(it) + (show && P2.phase === "placed" ? ` — ${it.emblem[1]}` : "") }))));
+        const show = P2.visible(i), li = el("li", { className: (i === P2.index ? "now " : "") + (P2.phase === "recall" ? it.state : "") }, el("button", { onclick: () => pick(i), title: "Пойти к этому месту" }, el("span", { textContent: i + 1 }), el("div", {}, el("b", { textContent: show ? it.text : "…" }), el("small", { textContent: where2(it) + (show && P2.phase === "placed" ? ` — ${it.emblem[1]}` : "") }))));
         o.append(li);
       });
       return o;
     };
     const acts = (...b2) => el("div", { className: "acts" }, ...b2.filter(Boolean)), btn = (t, f, c = "") => el("button", { textContent: t, onclick: f, className: c });
     function render() {
-      paint2();
+      paint3();
       box.scrollTop = 0;
     }
-    function paint2() {
+    function paint3() {
       box.replaceChildren();
       if (P2.phase === "empty" || editing) {
         const t = el("textarea", { value: P2.items.map((i) => i.text).join("\n"), placeholder: "Например:\nпозвонить в архив\nхлеб\nписьмо Марку\nбилеты на четверг" });
@@ -15372,7 +15660,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       }
       const c = P2.current;
       if (P2.phase === "placed") {
-        box.append(el("p", { innerHTML: "" }, el("b", { textContent: c.text }), ` — ${where(c)}. Знак места: ${c.emblem[1]}. Свяжите их в одну яркую, пусть нелепую картину и идите дальше.`), el("p", { className: "fine", textContent: "Нажмите любой пункт ниже или знак в доме, чтобы пойти к нему." }));
+        box.append(el("p", { innerHTML: "" }, el("b", { textContent: c.text }), ` — ${where2(c)}. Знак места: ${c.emblem[1]}. Свяжите их в одну яркую, пусть нелепую картину и идите дальше.`), el("p", { className: "fine", textContent: "Нажмите любой пункт ниже или знак в доме, чтобы пойти к нему." }));
         if (extra.length) box.append(el("p", { className: "fine", textContent: `Не поместилось: ${extra.join(", ")}. Мест прибавится, когда будут обставлены остальные комнаты.` }));
         box.append(acts(btn("Назад", () => {
           if (P2.step(-1)) visit2();
@@ -15415,7 +15703,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
             go();
           }
         };
-        box.append(el("p", { textContent: `${where(c)}. Что здесь лежало?` }), i, acts(btn("Ответить", go, "primary"), btn("Показать", () => {
+        box.append(el("p", { textContent: `${where2(c)}. Что здесь лежало?` }), i, acts(btn("Ответить", go, "primary"), btn("Показать", () => {
           P2.reveal();
           draw2();
           render();
@@ -15459,7 +15747,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   }
   function mountTime({ S: S6, engine: engine2, $: $2, store: store2, rig: rig2, now: now2, setHour: setHour2 }) {
     const E2 = () => engine2();
-    let mode = store2.get("time") || "clock", lamps = store2.get("lamps") || "auto", sky = store2.get("weather") || "auto", wxAt = null, date = /* @__PURE__ */ new Date(), userDate = false, next = 0, drift = 0, stamp = 0;
+    let seasonDoors = null, mode = store2.get("time") || "clock", lamps = store2.get("lamps") || "auto", sky = store2.get("weather") || "auto", wxAt = null, date = /* @__PURE__ */ new Date(), userDate = false, next = 0, drift = 0, stamp = 0;
     const seen = {}, override = /* @__PURE__ */ new Map();
     const press2 = (box, v) => {
       for (const b2 of $2(box).children) b2.setAttribute("aria-pressed", b2.dataset.v === v);
@@ -15489,6 +15777,13 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       S6.day = day;
       $2("date").value = iso(date);
       weather(true);
+      if (seasonDoors !== (day >= 90 && day < 300)) {
+        seasonDoors = day >= 90 && day < 300;
+        S6.front = seasonDoors;
+        e.doorGoal = S6.front ? 1 : 0;
+        const t = "door-terrace";
+        if (e.parts && [...e.parts.values()].some((p) => p.def.door === t)) e.setDoor(t, !seasonDoors);
+      }
       $2("date-text").textContent = `${date.getDate()} ${MONTHS2[date.getMonth()]}: ${seasonOf(day)}, ${moonWords(e.phase)}. Восход в ${clockText(sunEdge(day, true))}, закат в ${clockText(sunEdge(day, false))}.`;
       rig2.dirty = true;
     }
@@ -15521,7 +15816,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         if (g2 === CANDLE) return;
         if (lamps === "manual") return;
         let on3;
-        if (lamps === "all") on3 = true;
+        if (lamps === "all" || S6.keepOn && S6.keepOn.has(g2) && dark) on3 = true;
         else if (override.has(g2)) on3 = override.get(g2).on;
         else if (OUTSIDE.has(g2)) on3 = dark;
         else on3 = dark && (g2 === cur || near.has(g2) || t - (seen[g2] || -1e9) < (cur ? 2e4 : 6e4) || !cur && g2 === "foyer");
@@ -15610,11 +15905,275 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       tickLamps(true);
     }
     const lampAct = LIGHTS.map((a) => a.id);
-    return { tick, start: start3, toggle, setDate, setMode, setLamps, setSky, weather, tickLamps, get mode() {
+    return { nextDay: () => setDate(new Date(date.getTime() + 864e5), true), tick, start: start3, toggle, setDate, setMode, setLamps, setSky, weather, tickLamps, get mode() {
       return mode;
     }, get lamps() {
       return lamps;
     }, lampAct, preset, bakeHours };
+  }
+
+  // src/story/dreams.js
+  var DREAMS = [
+    { id: "candle", keeper: "aureli", scene: "stairs", lines: ["Ты несёшь по лестнице серебряный подсвечник.", "Он тяжелее, чем должен быть.", "На ободе вмятина. Ты помнишь, откуда она, хотя помнить этого не можешь.", "Кто-то внизу говорит по-итальянски: «Поставь на место. Иначе дом его не узнает»."] },
+    { id: "piano", keeper: "irena", scene: "piano", lines: ["Рояль играет сам.", "Ты узнаёшь пьесу, но не можешь вспомнить, как она называется.", "Женщина в тёмном платье переворачивает тебе ноты, хотя играешь не ты.", "«Ля — четыреста сорок, — говорит она. — Об остальном договоримся»."] },
+    { id: "sky", keeper: "hartley", after: ["hartley-sky"], scene: "sky", lines: ["Ты лежишь на траве и считаешь звёзды.", "Каждый раз выходит одно и то же число.", "Рядом кто-то чиркает карандашом в тетради.", "«Запомненное небо нельзя проверить, — говорит он. — Его можно только помнить дальше»."] },
+    { id: "keys", keeper: "nina", scene: "keys", lines: ["Ты печатаешь письмо, но на клавишах не буквы, а комнаты.", "Нажимаешь «библиотеку» — и в соседней комнате загорается свет.", "Лист выходит из машинки исписанным. Не тобой."] },
+    { id: "road", keeper: "javier", after: ["javier-road"], scene: "road", lines: ["Ты идёшь по дороге к горам.", "Горы не приближаются, а за спиной всё слышнее фонтан.", "Оборачиваешься — ворота уже впереди, открытые настежь.", "Кто-то смеётся: «Одиннадцать раз»"] },
+    { id: "chess", keeper: "lin", scene: "chess", lines: ["Шахматная доска без края.", "Фигуры ходят сами, по одной в год.", "Тебе протягивают белого коня.", "«Твой ход. Не спеши. Времени у всех нас было много»."] },
+    { id: "window", keeper: "house", scene: "window", lines: ["Ты в комнате, которой нет на плане.", "В ней ничего нет, кроме окна, а за окном — та же комната, и в ней ты.", "Ты поднимаешь руку. Тот, второй, поднимает её чуть позже."] },
+    { id: "indoor-snow", keeper: "house", season: "winter", scene: "snow", lines: ["Снег идёт внутри дома, мягко и без холода.", "Он ложится на ступени и на страницы раскрытых книг.", "Утром не найдёшь ни снежинки. Только страницы будут чуть влажными."] },
+    { id: "edge", keeper: "house", scene: "fog", lines: ["Ты стоишь у границы тумана.", "За ней нет ничего, даже темноты.", "Туман дышит, как спящий. И ты понимаешь: это дом спит, а ты — внутри его сна."] },
+    { id: "sea", scene: "sea", lines: ["Море, совсем спокойное.", "Ты стоишь в воде по колено и не чувствуешь холода.", "Откуда-то пахнет свежим хлебом."] },
+    { id: "train", scene: "field", lines: ["Поезд идёт через поле подсолнухов.", "Проводник проверяет билеты, и у всех они на завтра.", "Ты хочешь спросить, куда мы едем, но вагон уже пуст."] },
+    { id: "exam", scene: "corridor", lines: ["Ты опаздываешь на экзамен по предмету, который никогда не учил.", "Аудитория пуста. На доске одно слово: «помни».", "Мел крошится у тебя в пальцах."] },
+    { id: "cranes", scene: "sky", lines: ["Над городом медленно летят журавли.", "Ты считаешь: двенадцать, тринадцать…", "Один отстаёт и садится тебе на плечо, лёгкий, как лист бумаги."] },
+    { id: "coat", scene: "corridor", lines: ["Ты ищешь ключ в карманах чужого пальто.", "Карманов всё больше и больше.", "В последнем — записка твоим почерком: «не ищи»."] }
+  ];
+  var EMPTY = "Сна не было: только темнота и ровное дыхание дома.";
+  function pickDream(seen, found, season2, rnd = Math.random) {
+    if (rnd() < 0.15) return null;
+    const ok = (d) => (d.after || []).every((a) => found.has(a)) && (!d.season || d.season === season2);
+    const story2 = DREAMS.filter((d) => d.keeper && ok(d) && !seen.has(d.id)), loose2 = DREAMS.filter((d) => !d.keeper && ok(d)), all = DREAMS.filter(ok);
+    const pool = story2.length && rnd() < 0.6 ? story2 : loose2.length && rnd() < 0.7 ? loose2 : all;
+    return pool[Math.floor(rnd() * pool.length)];
+  }
+
+  // src/ui/dreams.js
+  var seeded2 = (s2) => () => {
+    s2 = s2 * 16807 % 2147483647;
+    return s2 / 2147483647;
+  };
+  var PAL = {
+    stairs: ["#140e0a", "#3b2a1c", "#c9a46a"],
+    piano: ["#0b0a0e", "#2b2230", "#e8dcc2"],
+    sky: ["#05070f", "#16213d", "#dfe6ff"],
+    keys: ["#0d0b09", "#3a3129", "#e8e0cc"],
+    road: ["#1a1612", "#5a5042", "#d6c7a6"],
+    chess: ["#0c0c0c", "#3c3630", "#efe6d2"],
+    window: ["#0b0d12", "#2a3140", "#bcc8d8"],
+    snow: ["#0b0e14", "#2e3746", "#f2f5fa"],
+    fog: ["#2c2f33", "#6e737a", "#c9ccd0"],
+    sea: ["#0a1420", "#2a4a62", "#e9dcc0"],
+    field: ["#1b1406", "#7a5a18", "#f2c84a"],
+    corridor: ["#0c0b0a", "#36302a", "#cfc4b0"]
+  };
+  function paint2(x, W4, H2, scene, t, seed) {
+    const [a, b2, c] = PAL[scene] || PAL.fog, r = seeded2(seed), g2 = x.createLinearGradient(0, 0, 0, H2);
+    g2.addColorStop(0, a);
+    g2.addColorStop(1, b2);
+    x.fillStyle = g2;
+    x.fillRect(0, 0, W4, H2);
+    const glow = (px, py, rad, col, al) => {
+      const q = x.createRadialGradient(px, py, 0, px, py, rad);
+      q.addColorStop(0, col);
+      q.addColorStop(1, "rgba(0,0,0,0)");
+      x.globalAlpha = al;
+      x.fillStyle = q;
+      x.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+      x.globalAlpha = 1;
+    };
+    const drift = Math.sin(t * 0.13) * 12;
+    x.strokeStyle = c;
+    x.fillStyle = c;
+    x.lineWidth = 2;
+    if (scene === "stairs") {
+      for (let i = 0; i < 14; i++) {
+        const y = H2 * 0.9 - i * H2 * 0.055, w = W4 * (0.7 - i * 0.04);
+        x.globalAlpha = 0.12 + i * 0.02;
+        x.fillRect(W4 / 2 - w / 2 + drift, y, w, 6);
+      }
+      glow(W4 / 2 + drift, H2 * 0.28, H2 * 0.2, c, 0.55);
+    }
+    if (scene === "piano") {
+      x.globalAlpha = 0.25;
+      for (let i = 0; i < 36; i++) x.fillRect(W4 * 0.1 + i * W4 * 0.022, H2 * 0.62, W4 * 0.018, H2 * 0.2);
+      x.globalAlpha = 0.6;
+      x.fillStyle = a;
+      for (let i = 0; i < 36; i++) if ([1, 3, 6, 8, 10].includes(i % 12)) x.fillRect(W4 * 0.1 + i * W4 * 0.022 + W4 * 0.011, H2 * 0.62, W4 * 0.012, H2 * 0.12);
+      x.fillStyle = c;
+      for (let i = 0; i < 12; i++) {
+        const k = (t * 0.5 + i * 0.7) % 6;
+        glow(W4 * (0.2 + 0.05 * i), H2 * 0.55 - k * 30, 30, c, Math.max(0, 0.4 - k * 0.07));
+      }
+    }
+    if (scene === "sky" || scene === "snow") {
+      for (let i = 0; i < 260; i++) {
+        const px = r() * W4, py = r() * H2, s2 = r() * 2 + 0.4;
+        x.globalAlpha = 0.25 + 0.6 * r() * (0.6 + 0.4 * Math.sin(t * 2 + i));
+        if (scene === "snow") {
+          x.beginPath();
+          x.arc(px + Math.sin(t * 0.4 + i) * 10, (py + t * 18 * (0.5 + s2)) % H2, s2 * 1.6, 0, 7);
+          x.fill();
+        } else x.fillRect(px, py, s2, s2);
+      }
+      x.globalAlpha = 1;
+      if (scene === "sky") glow(W4 * 0.7, H2 * 0.22, 40, "#ffe9b0", 0.8);
+    }
+    if (scene === "keys") {
+      for (let row = 0; row < 3; row++) for (let i = 0; i < 10 - row; i++) {
+        const px = W4 * 0.2 + i * W4 * 0.062 + row * W4 * 0.03, py = H2 * 0.45 + row * H2 * 0.1;
+        x.globalAlpha = 0.3;
+        x.beginPath();
+        x.arc(px, py, W4 * 0.024, 0, 7);
+        x.stroke();
+        if ((i + row * 3 + Math.floor(t)) % 11 === 0) glow(px, py, 40, c, 0.6);
+      }
+    }
+    if (scene === "road") {
+      x.globalAlpha = 0.35;
+      x.beginPath();
+      x.moveTo(W4 * 0.1, H2);
+      x.lineTo(W4 * 0.48, H2 * 0.55);
+      x.lineTo(W4 * 0.52, H2 * 0.55);
+      x.lineTo(W4 * 0.9, H2);
+      x.fill();
+      x.globalAlpha = 0.25;
+      x.beginPath();
+      x.moveTo(0, H2 * 0.55);
+      for (let i = 0; i <= 10; i++) x.lineTo(i * W4 / 10, H2 * (0.5 - 0.08 * Math.abs(Math.sin(i * 1.7 + 0.3))));
+      x.lineTo(W4, H2 * 0.55);
+      x.fill();
+    }
+    if (scene === "chess") {
+      const s2 = W4 * 0.07;
+      for (let i = -8; i < 8; i++) for (let j = 0; j < 6; j++) if ((i + j) % 2 === 0) {
+        const p = 1 + j * 0.25;
+        x.globalAlpha = 0.08 + j * 0.03;
+        x.fillRect(W4 / 2 + i * s2 * p + drift, H2 * 0.5 + j * j * 9 + j * 20, s2 * p, 10 + j * 7);
+      }
+      glow(W4 / 2, H2 * 0.45, 60, c, 0.5);
+    }
+    if (scene === "window") {
+      x.globalAlpha = 0.4;
+      x.strokeRect(W4 * 0.38, H2 * 0.25, W4 * 0.24, H2 * 0.45);
+      x.beginPath();
+      x.moveTo(W4 / 2, H2 * 0.25);
+      x.lineTo(W4 / 2, H2 * 0.7);
+      x.moveTo(W4 * 0.38, H2 * 0.47);
+      x.lineTo(W4 * 0.62, H2 * 0.47);
+      x.stroke();
+      x.globalAlpha = 0.25;
+      x.strokeRect(W4 * 0.44, H2 * 0.36, W4 * 0.12, H2 * 0.22);
+      glow(W4 / 2, H2 * 0.47, 90, c, 0.25);
+    }
+    if (scene === "sea") {
+      for (let i = 0; i < 22; i++) {
+        const y = H2 * 0.55 + i * i * 0.9;
+        x.globalAlpha = 0.06 + i * 0.01;
+        x.beginPath();
+        for (let k = 0; k <= 40; k++) x.lineTo(k * W4 / 40, y + Math.sin(k * 0.6 + t * 0.7 + i) * (2 + i * 0.4));
+        x.stroke();
+      }
+      glow(W4 * 0.5, H2 * 0.5, H2 * 0.3, c, 0.35);
+    }
+    if (scene === "field") {
+      for (let i = 0; i < 180; i++) {
+        const px = r() * W4, py = H2 * 0.6 + r() * H2 * 0.4, s2 = 3 + (py - H2 * 0.6) * 0.06;
+        x.globalAlpha = 0.35;
+        x.beginPath();
+        x.arc(px + Math.sin(t + i) * 3, py, s2, 0, 7);
+        x.fill();
+      }
+      x.globalAlpha = 0.3;
+      x.fillRect(0, H2 * 0.5 + drift * 0.3, W4, 8);
+    }
+    if (scene === "corridor") {
+      x.globalAlpha = 0.25;
+      for (let i = 1; i < 9; i++) {
+        const k = i / 9, w = W4 * (1 - k * 0.85), h = H2 * (1 - k * 0.8);
+        x.strokeRect(W4 / 2 - w / 2, H2 / 2 - h / 2, w, h);
+      }
+      glow(W4 / 2, H2 / 2, 50, c, 0.6);
+    }
+    if (scene === "fog") {
+      for (let i = 0; i < 14; i++) {
+        x.globalAlpha = 0.08;
+        x.beginPath();
+        x.ellipse(W4 * (0.5 + 0.4 * Math.sin(i * 2.1 + t * 0.05)), H2 * (0.4 + 0.3 * Math.sin(i * 1.3)), W4 * 0.4, H2 * 0.12, 0, 0, 7);
+        x.fill();
+      }
+    }
+    x.globalAlpha = 1;
+    const v = x.createRadialGradient(W4 / 2, H2 / 2, H2 * 0.2, W4 / 2, H2 / 2, W4 * 0.75);
+    v.addColorStop(0, "rgba(0,0,0,0)");
+    v.addColorStop(1, "rgba(0,0,0,0.85)");
+    x.fillStyle = v;
+    x.fillRect(0, 0, W4, H2);
+  }
+  function mountDreams({ S: S6, $: $2, el: el3, store: store2, engine: engine2, games: games2, rig: rig2, now: now2, setHour: setHour2, time: time2, story: story2, toast: toast2 }) {
+    const seen = new Set((() => {
+      try {
+        return JSON.parse(store2.get("dreams") || "[]");
+      } catch {
+        return [];
+      }
+    })());
+    let run = null;
+    function sleep(a) {
+      if (run) return;
+      games2.enter("seat", { ...a, id: "sit:bed", eye: a.eye, look: a.look }, { fov: 60 });
+      const E2 = engine2(), night = S6.hour >= 19 || S6.hour < 6, d = pickDream(seen, story2.found, season(S6.day));
+      const box = $2("dream"), cv = $2("dream-canvas"), tx = $2("dream-text");
+      box.hidden = false;
+      box.classList.remove("wake");
+      const sc = Math.min(1, 640 / innerWidth);
+      cv.width = Math.round(innerWidth * sc);
+      cv.height = Math.round(innerHeight * sc);
+      tx.replaceChildren();
+      const lines = d ? d.lines : [EMPTY], dur = 3 + lines.length * 4.6 + 3, t0 = now2(), seed = 1 + Math.floor(Math.random() * 1e6), x = cv.getContext("2d");
+      let shown = 0;
+      E2.setLamp("bedroom", false);
+      if (d) {
+        seen.add(d.id);
+        store2.set("dreams", JSON.stringify([...seen]));
+        if (d.keeper) story2.addDream(d);
+      }
+      let last2 = -1;
+      const frame3 = () => {
+        if (!run) return;
+        const t = (now2() - t0) / 1e3;
+        if (t - last2 < 0.06) {
+          run.raf = requestAnimationFrame(frame3);
+          return;
+        }
+        last2 = t;
+        const fade = Math.min(1, t / 3, Math.max(0, (dur - t) / 2.5));
+        if (d) {
+          paint2(x, cv.width, cv.height, d.scene, t, seed);
+          cv.style.opacity = (0.15 + 0.85 * fade) * Math.min(1, t / 6);
+        } else cv.style.opacity = 0;
+        const k = Math.min(lines.length, Math.floor((t - 2.5) / 4.6) + 1);
+        while (shown < k && t > 2.5) {
+          tx.append(el3("p", { textContent: lines[shown++] }));
+        }
+        if (t >= dur) return wake();
+        run.raf = requestAnimationFrame(frame3);
+      };
+      run = { raf: requestAnimationFrame(frame3), night };
+      box.onclick = () => wake();
+      box.focus({ preventScroll: true });
+    }
+    function wake() {
+      if (!run) return;
+      cancelAnimationFrame(run.raf);
+      const night = run.night;
+      run = null;
+      const box = $2("dream");
+      box.classList.add("wake");
+      setTimeout(() => {
+        box.hidden = true;
+      }, 900);
+      if (time2.mode === "clock") time2.setMode("stand");
+      let h = night ? 7.2 + Math.random() * 1.2 : S6.hour + 1.5;
+      if (night && S6.hour >= 19) time2.nextDay();
+      if (h >= 24) h -= 24;
+      setHour2(h, true);
+      toast2(`Вы проснулись в ${Math.floor(h)}:${String(Math.round(h % 1 * 60)).padStart(2, "0")}. Во сне часы не шли: время теперь стоит, вернуть ход — в панели «Свет и время».`);
+      rig2.dirty = true;
+    }
+    return { sleep, wake, get on() {
+      return !!run;
+    } };
   }
 
   // src/ui/main.js
@@ -15638,7 +16197,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   var small = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 700;
   var quality = params.get("q") || store.get("quality") || (small ? "eco" : "high");
   var SHEETS = ["rooms", "palace", "found", "light", "help"];
-  var S5 = { mode: "orbit", view: null, zone: null, hour: HOURS.day, floor: 0, target: null };
+  var S5 = { mode: "orbit", view: null, zone: null, hour: HOURS.day, floor: 0, target: null, front: true };
   var rig = new Rig({ reduced });
   var walker = makeWalker(ROOMS, floorOf);
   var engine = null;
@@ -15646,6 +16205,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   var games = null;
   var time = null;
   var story = null;
+  var dreams = null;
   var minis = [];
   var MAIN = ["front", "foyer", "living", "dining", "kitchen", "bedroom", "bath", "garden"];
   var now = () => performance.now();
@@ -15749,6 +16309,16 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     if (time && time.mode === "clock") time.setMode("stand");
     setHour(HOURS[m], true);
   }
+  var toastAt = 0;
+  function toast(t) {
+    const b2 = $("toast");
+    b2.textContent = t;
+    b2.hidden = false;
+    clearTimeout(toastAt);
+    toastAt = setTimeout(() => {
+      b2.hidden = true;
+    }, 9e3);
+  }
   var el2 = (tag, props = {}, ...kids) => {
     const e = Object.assign(document.createElement(tag), props);
     e.append(...kids);
@@ -15784,7 +16354,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     });
     $("mini").style.visibility = S5.mode === "plan" ? "hidden" : "";
     $("rooms").querySelectorAll("[data-view]").forEach((b2) => b2.setAttribute("aria-current", b2.dataset.view === (S5.target || S5.view) && S5.mode === "visit"));
-    if (engine) engine.doorGoal = S5.mode === "visit" && z && ["portico", "foyer", "court"].includes(z.id) && (S5.target || S5.view) !== "court" ? 1 : S5.mode === "visit" && z && zoneById[z.id].floor !== null ? 1 : 0;
+    if (engine) engine.doorGoal = S5.front ? 1 : 0;
     if (S5.mode === "visit" && v) history.replaceState(null, "", "#" + v.id);
     else history.replaceState(null, "", location.pathname + location.search);
     buildMarks();
@@ -15934,7 +16504,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     }
     if (was) {
       const mx = rig.pos[0] - was[0], mz = rig.pos[2] - was[2];
-      if (Math.hypot(mx, mz) > 1e-3 && !(rig.busy && rig.move.kind === "cut")) for (const id of engine.shut) {
+      if (Math.hypot(mx, mz) > 1e-3 && !(rig.busy && rig.move.kind === "cut")) for (const id of [...engine.shut, ...S5.front ? [] : ["door-main"]]) {
         const d = byId[id], ex = d.at[0] - rig.pos[0], ez = d.at[2] - rig.pos[2];
         if (Math.abs(d.at[1] - rig.pos[1]) < 1.2 && Math.hypot(ex, ez) < 1.8 && ex * mx + ez * mz > 0) act(d, false);
       }
@@ -16017,12 +16587,18 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   var opened = /* @__PURE__ */ new Set();
   for (const b2 of leafSolids()) (LEAVES2[b2.id.slice(5)] = LEAVES2[b2.id.slice(5)] || []).push(b2);
   var here = (a) => a.sides ? a.sides.includes(S5.zone) : a.zone === S5.zone;
-  var isOn = (a) => a.kind === "lamp" ? engine.lampState(a.group) : a.kind === "door" ? !engine.shut.has(a.id) : a.kind === "tap" ? engine.taps.get(a.id).on : a.kind === "fire" ? !engine.fireOff : a.kind === "window" ? opened.has(a.id) : a.kind === "disc" ? !!engine.playing : a.kind === "burner" ? engine.burner.visible : a === S5.seat;
+  var isOn = (a) => a.kind === "front" ? !!S5.front : a.kind === "lamp" ? engine.lampState(a.group) : a.kind === "door" ? !engine.shut.has(a.id) : a.kind === "tap" ? engine.taps.get(a.id).on : a.kind === "fire" ? !engine.fireOff : a.kind === "window" ? opened.has(a.id) : a.kind === "disc" ? !!engine.playing : a.kind === "burner" ? engine.burner.visible : a === S5.seat;
   var DO = {
+    sleep: (a) => dreams.sleep(a),
     doc: (a) => story.read(a),
     lamp: (a) => {
       time.toggle(a);
       click(0.6, 0.15);
+    },
+    front: (a, on2, sound) => {
+      S5.front = !on2;
+      engine.doorGoal = S5.front ? 1 : 0;
+      if (sound) thud(on2 ? 0.7 : 1.2);
     },
     door: (a, on2, sound) => {
       engine.setDoor(a.id, on2);
@@ -16086,7 +16662,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     return L.length ? L[0][0] : a.at;
   }
   function placeActs() {
-    const show = S5.mode === "visit" && (!S5.play || S5.play === "seat") && !rig.fade ? ACTIONS2.filter((a) => here(a) && a !== S5.seat && !(S5.play && (a.kind === "seat" || a.kind === "door"))).map((a) => {
+    const show = S5.mode === "visit" && (!S5.play || S5.play === "seat") && !rig.fade ? ACTIONS2.filter((a) => here(a) && a !== S5.seat && (!a.finale || story && story.done) && !(S5.play && (a.kind === "seat" || a.kind === "door"))).map((a) => {
       const at = a.kind === "door" && isOn(a) ? besideDoor(a) : a.at;
       return { a, at, d: Math.hypot(at[0] - rig.pos[0], at[2] - rig.pos[2]) };
     }).filter((q) => q.d < (REACH[q.a.kind] || 2.7)).map((q) => ({ ...q, p: engine.project(q.at) })).filter((q) => q.p.front && q.p.x > 70 && q.p.x < innerWidth - 70 && q.p.y > 100 && q.p.y < innerHeight - 110 && sight(rig.pos, q.at)).map((q) => ({ ...q, k: Math.abs(q.p.x - innerWidth / 2) + (MINOR[q.a.kind] || 0) + (q.a.kind === "door" && isOn(q.a) ? 140 : 0) })).sort((p, q) => p.k - q.k).slice(0, 2) : [];
@@ -16313,6 +16889,13 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       }
     });
     addEventListener("keydown", (e) => {
+      if (dreams && dreams.on) {
+        if (e.key === "Escape" || e.key === " " || e.key === "Enter" || e.code === "KeyE") {
+          e.preventDefault();
+          dreams.wake();
+        }
+        return;
+      }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (S5.play === "piano" && pianoKey(e, true)) return;
       if (S5.play === "book" && games.bookKey(e)) return;
@@ -16400,6 +16983,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   }
   function draw(t, dt) {
     if (time) time.tick(t, dt);
+    if (story) story.tick(t);
     rig.update(t);
     if (S5.mode === "visit" && !S5.play) roam(dt);
     if (t > hearAt) {
@@ -16548,7 +17132,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       games.setup();
       if (games.typed()) engine.games.type(games.typed());
       palace = mountPalace({ box: $("palace").querySelector(".body"), loci: LOCI, viewById, goTo, engine, rig, store, refresh, view: () => S5 });
-      const h = location.hash.slice(1);
+      const h = location.hash.slice(1) || (params.has("orbit") || params.has("manual") ? "" : "court");
       if (viewById[h]) {
         const v = viewById[h], e = eyeOf(v, floorOf);
         rig.mode = "visit";
@@ -16564,12 +17148,13 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       }
       engine.onThunder = (d) => thunder(d, S5.mode === "visit" && S5.zone && indoor(S5.zone) ? 0.6 : 1);
       setVolume(+(store.get("volume") ?? 1));
-      story = mountStory({ S: S5, rig, $, el: el2, store, games, sheet: (id) => sheet3(id) });
+      story = mountStory({ S: S5, rig, $, el: el2, store, games, sheet: (id) => sheet3(id), engine: () => engine, toast });
       story.mount();
       $("help-found").onclick = () => sheet3("found");
       refresh();
       engine.snapDoors();
       time = mountTime({ S: S5, engine: () => engine, $, store, rig, now, setHour });
+      dreams = mountDreams({ S: S5, $, el: el2, store, engine: () => engine, games, rig, now, setHour, time, story, toast });
       {
         const l = params.get("light"), d = params.get("date");
         time.start(l ? l in HOURS ? HOURS[l] : +l || HOURS.day : null);
@@ -16579,6 +17164,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         }
         if (params.get("sky")) time.setSky(params.get("sky"));
         if (params.get("lamps")) time.setLamps(params.get("lamps"));
+        engine.snapDoors();
         if (params.has("lit")) {
           time.setLamps("manual");
           const on2 = new Set(params.get("lit").split(","));
@@ -16598,6 +17184,10 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   }
   window.villa = { ACTIONS: ACTIONS2, opened, get story() {
     return story;
+  }, get dreams() {
+    return dreams;
+  }, get time() {
+    return time;
   }, get games() {
     return games;
   }, zoneAt, act, tapAt, held, press, leavePiano, S: S5, rig, goTo, orbit, plan, step: step2, mood, setHour, draw, VIEWS, ROUTE, get engine() {

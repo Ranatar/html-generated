@@ -24,8 +24,11 @@ const candle = LAMPS.find(l => l.id === 'terrace-candle');
 export const LIGHTS = [...SWITCHES.map(w => ({ id: w.id, kind: 'lamp', zone: w.zone, group: w.zone, at: w.at.map((v, i) => v + w.normal[i] * 0.06), r: 0.3, on: 'Включить свет', off: 'Погасить свет' })),
   ...CORDS.map(c => ({ id: c.id, kind: 'lamp', zone: c.zone, group: c.zone, at: c.at, r: 0.35, on: 'Зажечь фонари', off: 'Погасить фонари' })),
   { id: 'candle', kind: 'lamp', zone: 'terrace', group: 'terrace-candle', at: [candle.pos[0], candle.pos[1] + 0.05, candle.pos[2]], r: 0.3, on: 'Зажечь свечу', off: 'Задуть свечу' }];
+/** Парадная дверь: две створки движка, не деталь сетки. Открыта или закрыта — S.front. */
+export const FRONT = { id: 'door-main', kind: 'front', zone: null, sides: ['portico', 'foyer'], at: [0, 1.25, 8.92], jambs: [[-1.45, 1.1, 8.6], [1.45, 1.1, 9.7]], r: 0.9, on: 'Закрыть парадную дверь', off: 'Открыть парадную дверь' };
 export const ACTIONS = [
-  ...LIGHTS,
+  ...LIGHTS, FRONT,
+  { id: 'sleep', kind: 'sleep', zone: 'bedroom', at: world('bed', [0, 0.75, -0.55]), r: 0.6, on: 'Уснуть', eye: world('bed', [0, 1.02, -0.6]), look: world('bed', [0, 2.6, 0.9]) },
   ...OPENINGS.filter(o => o.type !== 'window' && o.type !== 'arch' && !o.main).map(o => { const [x, z] = openingCenter(o), y = openingFloorY(o), side = q => { const [a, b] = jamb(o, q); return [a, y + 1.05, b]; }; return { id: o.id, kind: 'door', zone: null, sides: o.sides, at: [x, y + 1.15, z], jambs: [side(-1), side(1)], r: 0.7, on: 'Открыть дверь', off: 'Закрыть дверь' }; }),
   tap('tap-kitchen', 'kitchen-sink', 'кран', 'kitchen', [0, 0.92 + 0.262, -0.066], 0.69),
   tap('tap-tub', 'bath-filler', 'воду в ванной', 'bath', [0, 0.888, 0.315], 0.5),
