@@ -29,6 +29,6 @@ export default M => ({
   blueRim: M(0x34557c, 0.16, { env: 0.8 }),
   napkin: M(0xf0ebdf, 0.95), tomato: M(0xb8321f, 0.35, { env: 0.6 }),
   bottle: M(0x3a4d2b, 0.12, { env: 1 }),
-  lemon: M(0xd29a14, 0.55), bread: M(0xb87a3e, 0.9), grain: M(0xd3b784, 0.95), spice: M(0x9a4a24, 0.95),
+  lemon: M(0xd29a14, 0.55), milk: M(0xf3f0e8, 0.45, { env: 0.25 }), bread: M(0xb87a3e, 0.9), grain: M(0xd3b784, 0.95), spice: M(0x9a4a24, 0.95),
   herb: M(0x5f8440, 0.9, { tex: 'leaf', size: 1, cut: true, double: true, through: 0.45, nobake: true }),
 });

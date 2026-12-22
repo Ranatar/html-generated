@@ -5157,6 +5157,12 @@
       M2.at(pull === "l" ? x0 + 0.035 : x1 - 0.035, y, z + 0.02, 0, () => M2.tilt(0, T8, () => M2.lathe([[5e-3, 0], [6e-3, 0.012], [0.015, 0.018], [0, 0.03]], 7)));
     }
   }
+  function kettle(M2) {
+    M2.mat("copper").lathe([[0, 0], [0.1, 0], [0.115, 0.05], [0.11, 0.12], [0.07, 0.17], [0.03, 0.19], [0, 0.19]], 18);
+    M2.tube([[0.1, 0.05, 0], [0.16, 0.12, 0], [0.2, 0.17, 0]], [0.022, 0.016, 0.01], 7);
+    M2.mat("ebony").tube([[-0.06, 0.18, 0], [-0.05, 0.27, 0], [0.05, 0.27, 0], [0.06, 0.18, 0]], 0.012, 6);
+    M2.mat("gold").ball(0.014, 8, 0, 0.2, 0);
+  }
   function grip(M2, a, b2, z0, z1, r, seg = 6) {
     M2.tube([[...a, z1], [...b2, z1]], r, seg);
     for (const p of [a, b2]) M2.tube([[...p, z0], [...p, z1]], r * 0.8, seg - 1);
@@ -5322,6 +5328,7 @@
           }
         }
         pot2(M2, -0.36, 0.948, -0.15, 0.115, 0.15);
+        M2.at(0, 0.948, 0.13, 0.6, () => kettle(M2));
         pot2(M2, 0.36, 0.948, 0.1, 0.1, 0.09, "enamel");
       },
       // Вытяжка: белёный колпак своим объёмом до потолка; снизу открытая полость с фильтром и светом.
@@ -5365,22 +5372,51 @@
         for (const [x, r] of [[-0.14, 0.088], [0.1, 0.115]]) hungPan(M2, x, 0.69, 0, r);
       },
       fridge(M2, it) {
-        const w = it.w, d = it.d, h = it.h, fz = d / 2 - 0.05;
+        const w = it.w, d = it.d, h = it.h, fz = d / 2 - 0.05, bk = -d / 2 + 0.03, L = -w / 2 + 0.02, R3 = L + 0.92, m = (L + R3) / 2, OPEN = 1.5, PULL = 0.55;
         M2.mat("iron").box(w - 0.04, 0.09, d - 0.1, 0, 0, -0.03, "lrf");
-        M2.mat("cabinet").box(w, h - 0.18, d - 0.06, 0, 0.09, -0.03, "lrkf");
+        M2.mat("cabinet").box(w, h - 0.18, d - 0.06, 0, 0.09, -0.03, "lrk");
         M2.molding([[0, 0], [0.015, 0], [0.05, 0.05], [0.05, 0.07], [0, 0.09]], [[-w / 2, -d / 2], [-w / 2, fz], [w / 2, fz], [w / 2, -d / 2]], h - 0.09, false, 0.5);
         M2.box(w, 2e-3, d - 0.05, 0, h - 2e-3, -0.025, "t");
-        const L = -w / 2 + 0.02, R3 = L + 0.92;
-        M2.mat("enamel");
-        for (const [x0, y0, x1, y1] of [[L, 0.12, R3, 0.72], [L, 0.74, (L + R3) / 2 - 4e-3, 2.18], [(L + R3) / 2 + 4e-3, 0.74, R3, 2.18]]) M2.mat("enamel").rbox(x1 - x0, y1 - y0, 0.05, 0.016, (x0 + x1) / 2, y0, fz + 0.022, 0, 1);
-        M2.mat("gold");
-        const m = (L + R3) / 2;
-        for (const s2 of [-1, 1]) grip(M2, [m + s2 * 0.05, 1.2], [m + s2 * 0.05, 1.66], fz + 0.045, fz + 0.08, 0.01);
-        grip(M2, [m - 0.22, 0.62], [m + 0.22, 0.62], fz + 0.045, fz + 0.08, 0.01);
-        for (const [x, y] of [[L + 0.03, 0.9], [L + 0.03, 2.02], [R3 - 0.03, 0.9], [R3 - 0.03, 2.02]]) M2.cyl(8e-3, 8e-3, 0.1, 7, x - Math.sign(x - m) * -0.03, y - 0.05, fz + 0.03);
-        M2.rbox(0.16, 0.04, 8e-3, 3e-3, m, 2.09, fz + 0.047, 0, 1);
-        front2(M2, "cabinet", R3 + 0.02, 0.12, w / 2 - 0.01, 1.16, fz, "l", 1);
-        front2(M2, "cabinet", R3 + 0.02, 1.17, w / 2 - 0.01, 2.18, fz, "l", 1.33);
+        M2.mat("cabinet").box(0.02, h - 0.18, 0.02, -w / 2 + 0.01, 0.09, fz, "f");
+        M2.box(R3 - L, 0.03, 0.02, m, 0.09, fz, "f");
+        M2.box(R3 - L, 0.02, 0.02, m, 0.725, fz, "f");
+        M2.box(R3 - L, h - 0.18 - 2.18 + 0.09, 0.02, m, 2.18, fz, "f");
+        M2.box(w / 2 - R3 - 0.02, h - 0.18, 0.02, (R3 + 0.02 + w / 2) / 2, 0.09, fz, "f");
+        {
+          const H2 = 2.17 - 0.75, D2 = fz - bk, zc = (fz + bk) / 2;
+          M2.mat("enamel").box(R3 - L, H2, 0.01, m, 0.75, bk, "f").box(0.01, H2, D2, L, 0.75, zc, "r").box(0.01, H2, D2, R3, 0.75, zc, "l").box(R3 - L, 0.01, D2, m, 0.74, zc, "t").box(R3 - L, 0.01, D2, m, 2.17, zc, "b");
+        }
+        for (const y of [1.12, 1.5, 1.86]) M2.mat("glass").box(R3 - L - 0.04, 8e-3, fz - bk - 0.04, m, y, (fz + bk) / 2 - 0.01);
+        for (let k = 0; k < 3; k++) M2.at(L + 0.16 + k * 0.12, 1.128, bk + 0.12 + k % 2 * 0.06, 0, () => {
+          M2.mat("milk").lathe([[0, 0], [0.036, 0], [0.038, 0.13], [0.024, 0.19], [0.017, 0.215], [0.017, 0.24], [0, 0.24]], 14);
+          M2.mat("gold").cyl(0.019, 0.019, 0.012, 10, 0, 0.236, 0);
+        });
+        M2.mat("bread").ball(0.07, 10, m + 0.22, 1.56, bk + 0.18, 1, 0.55, 1);
+        M2.mat("porcelain").box(0.16, 0.05, 0.1, m + 0.2, 1.888, bk + 0.16);
+        M2.mat("lemon").box(0.12, 0.04, 0.07, m + 0.2, 1.938, bk + 0.16);
+        M2.mat("ivory").box(0.12, 0.06, 0.08, m - 0.05, 1.508, bk + 0.14);
+        M2.mat("copper").lathe([[0, 0], [0.06, 0], [0.065, 0.11], [0.05, 0.13], [0, 0.13]], 14, m - 0.25, 1.868, bk + 0.13);
+        const leaf2 = (q, x0, x1) => part(M2, { id: "fridge:" + q, zone: "kitchen", kind: "door", door: "fridge", pivot: [it.x + (q ? x1 : x0), 0, it.z + fz + 0.022], axis: [0, 1, 0], closed: q ? -OPEN : OPEN }, () => M2.at(q ? x1 : x0, 0, fz + 0.022, q ? OPEN : -OPEN, () => {
+          const W4 = x1 - x0, cx = q ? -W4 / 2 : W4 / 2;
+          M2.mat("enamel").rbox(W4, 2.18 - 0.74, 0.05, 0.016, cx, 0.74, 0, 0, 1);
+          M2.mat("gold");
+          grip(M2, [cx + (q ? -1 : 1) * (W4 / 2 - 0.05), 1.2], [cx + (q ? -1 : 1) * (W4 / 2 - 0.05), 1.66], 0.023, 0.058, 0.01);
+          for (const y of [0.9, 2.02]) M2.cyl(8e-3, 8e-3, 0.1, 7, 0, y - 0.05, 8e-3);
+        }));
+        leaf2(0, L, m - 4e-3);
+        leaf2(1, m + 4e-3, R3);
+        part(M2, { id: "fridge:drawer", zone: "kitchen", kind: "drawer", door: "fridge-drawer", dir: [0, 0, 1], closed: -PULL, pivot: [0, 0, 0], axis: [0, 1, 0] }, () => M2.at(0, 0, PULL, 0, () => {
+          M2.mat("enamel").rbox(R3 - L, 0.6, 0.05, 0.016, m, 0.12, fz + 0.022, 0, 1);
+          M2.mat("gold");
+          grip(M2, [m - 0.22, 0.62], [m + 0.22, 0.62], fz + 0.045, fz + 0.08, 0.01);
+          {
+            const W4 = R3 - L - 0.06, D2 = fz - bk - 0.08, zc = (fz + bk) / 2 - 0.02;
+            M2.mat("oak").box(W4, 0.37, 0.015, m, 0.32, zc - D2 / 2, "fkt").box(0.015, 0.37, D2, m - W4 / 2, 0.32, zc, "lrt").box(0.015, 0.37, D2, m + W4 / 2, 0.32, zc, "lrt").box(W4, 0.01, D2, m, 0.32, zc, "tb");
+          }
+          M2.mat("linen").box(R3 - L - 0.1, 4e-3, fz - bk - 0.12, m, 0.33, (fz + bk) / 2 - 0.02, "t");
+          M2.mat("bread").lathe([[0, 0], [0.12, 0], [0.135, 0.03], [0.13, 0.07], [0.105, 0.12], [0.055, 0.15], [0, 0.155]], 20, m - 0.17, 0.334, -0.04);
+          for (const [x, z] of [[0.1, -0.1], [0.22, -0.02], [0.28, -0.14]]) M2.mat("bread").lathe([[0, 0], [0.028, 6e-3], [0.04, 0.04], [0.041, 0.3], [0.03, 0.34], [0, 0.35]], 12, m + x, 0.334, z);
+        }));
       },
       // Мойка: в мраморе вырез, под ним керамическая чаша с видимым дном и сливом.
       sink(M2, it) {
@@ -6196,6 +6232,8 @@
       { id: "side-bench", title: "Скамья под глицинией", type: "bench", x: 17.86, z: -5.35, ry: -PI5 / 2, w: 1.55, d: 0.56, h: 0.92 },
       ...[[-4.5, 7.4, 0], [4.5, 7.4, 1]].map(([z, w, i]) => ({ id: "side-bed-" + i, title: "Тенистый цветник", type: "bed", x: 13.3, z, ry: PI5 / 2, w, d: 1.25, h: 0.85, seed: 800 + i * 40 })),
       ...[-4.5, 4.5].map((z, i) => ({ id: "espalier-" + i, title: "Шпалерная груша", type: "espalier", x: 12.56, z, ry: PI5 / 2, y: 0.1, w: 2.3, d: 0.16, h: 2.5, solid: false, seed: 880 + i * 7 })),
+      // велосипед Хавьера: прислонён к столбу перголы, на нём он одиннадцать раз уезжал по дороге за ворота
+      { id: "side-bicycle", title: "Велосипед", type: "bicycle", x: PXC + HX3 + 0.3, z: -0.25, w: 0.5, d: 1.75, h: 1.05 },
       { id: "bird-bath", title: "Птичья купальня", type: "bath", x: 20.6, z: 4.4, w: 0.9, d: 0.9, h: 1, round: true },
       { id: "bath-ring", type: "ringbed", x: 20.6, z: 4.4, w: 3.4, d: 3.4, h: 0.4, solid: false },
       { id: "side-border", title: "Кустарники у изгороди", type: "border", x: 25.3, z: 0.5, ry: -PI5 / 2, w: 17, d: 1.3, h: 1.4, seed: 900 },
@@ -6236,6 +6274,38 @@
         }
         M2.mat("iron").tube([[0, 2.68, 0], [0, 2.6, 0], [0, 2.52, 0]], 7e-3, 5);
         M2.at(0, 2.12, 0, 0, () => lantern(M2, 1.05));
+      },
+      bicycle(M2) {
+        M2.at(0, 0, 0, 0, () => M2.tilt(2, 0.13, () => {
+          const R3 = 0.34, wheel = (z) => {
+            const c = Array.from({ length: 33 }, (_, i) => {
+              const a = i / 32 * 2 * PI5;
+              return [0, R3 + Math.sin(a) * (R3 - 0.02), z + Math.cos(a) * (R3 - 0.02)];
+            });
+            M2.mat("ebony").tube(c, 0.02, 6);
+            M2.mat("steel").tube(c.map(([x, y, q]) => [x, R3 + (y - R3) * 0.9, z + (q - z) * 0.9]), 8e-3, 4);
+            for (let i = 0; i < 12; i++) {
+              const a = i / 12 * 2 * PI5;
+              M2.tube([[i % 2 ? 0.02 : -0.02, R3, z], [0, R3 + Math.sin(a) * 0.3, z + Math.cos(a) * 0.3]], 18e-4, 3);
+            }
+            M2.cyl(0.025, 0.025, 0.1, 8, 0, R3 - 0.05, z);
+          };
+          wheel(-0.54);
+          wheel(0.54);
+          const bb = [0, 0.32, -0.04], seat2 = [0, 0.9, -0.2], head = [0, 0.86, 0.36];
+          M2.mat("enamelDark");
+          for (const [a, b2] of [[bb, seat2], [seat2, head], [bb, [0, 0.72, 0.39]], [bb, [0, R3, -0.54]], [[0, 0.84, -0.19], [0, R3, -0.54]]]) M2.tube([a, b2], 0.016, 7);
+          M2.tube([[0, 0.95, 0.35], [0, 0.72, 0.4], [0, 0.5, 0.48], [0, R3, 0.54]], 0.014, 7);
+          M2.mat("steel").tube([[0, 0.95, 0.35], [0, 1.02, 0.33]], 0.012, 6);
+          M2.tube([[-0.25, 1, 0.24], [-0.2, 1.03, 0.31], [0, 1.03, 0.34], [0.2, 1.03, 0.31], [0.25, 1, 0.24]], 0.011, 6);
+          M2.mat("leather");
+          for (const s2 of [-1, 1]) M2.tube([[s2 * 0.25, 1, 0.24], [s2 * 0.27, 0.99, 0.19]], 0.016, 6);
+          M2.rbox(0.13, 0.05, 0.25, 0.02, 0, 0.93, -0.22, 0, 1);
+          M2.mat("steel").tube([[0, 0.9, -0.2], [0, 0.93, -0.2]], 0.012, 5);
+          M2.cyl(0.09, 0.09, 0.012, 16, 0.04, 0.32, -0.04);
+          M2.mat("ebony").tube([[0.08, 0.32, -0.04], [0.08, 0.2, 0.05], [0.12, 0.2, 0.05]], 9e-3, 5);
+          M2.mat("steel").ball(0.035, 8, 0.05, 0.98, 0.31);
+        }));
       },
       bench(M2) {
         coarse(M2, () => {
@@ -7415,6 +7485,11 @@
   var ACTIONS = [
     ...LIGHTS,
     FRONT,
+    // ледник: верхний шкаф с молоком и нижний ящик с хлебом — как в записке Лин
+    { id: "fridge", kind: "lid", zone: "kitchen", at: world("kitchen-fridge", [-0.19, 1.45, 0.42]), r: 0.32, on: "Открыть ледник", off: "Закрыть ледник" },
+    { id: "fridge-drawer", kind: "lid", zone: "kitchen", at: world("kitchen-fridge", [-0.19, 0.62, 0.42]), r: 0.28, on: "Выдвинуть ящик с хлебом", off: "Задвинуть ящик" },
+    // ворота открыты; дорога за ними ведёт к ним же
+    { id: "gate", kind: "gate", zone: "court", at: [0, 1.3, SITE.z1 - 0.4], r: 1.4, on: "Выйти за ворота", eye: [0, 1.62, SITE.z1 - 2.2], look: [0, 3.2, 9.4] },
     { id: "sleep", kind: "sleep", zone: "bedroom", at: world("bed", [0, 0.75, -0.55]), r: 0.6, on: "Уснуть", eye: world("bed", [0, 1.02, -0.6]), look: world("bed", [0, 2.6, 0.9]) },
     ...OPENINGS.filter((o) => o.type !== "window" && o.type !== "arch" && !o.main).map((o) => {
       const [x, z] = openingCenter(o), y = openingFloorY(o), side = (q) => {
@@ -8162,6 +8237,69 @@
       o.stop(t + 0.4);
     }
   }
+  function drip(k = 1) {
+    const c = start();
+    if (!c) return;
+    const t = c.currentTime, o = c.createOscillator(), g2 = c.createGain(), f0 = 1250 + Math.random() * 500;
+    o.type = "sine";
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f0 * 2.1, t + 0.05);
+    g2.gain.setValueAtTime(1e-4, t);
+    g2.gain.exponentialRampToValueAtTime(0.09 * k, t + 4e-3);
+    g2.gain.exponentialRampToValueAtTime(1e-4, t + 0.11);
+    o.connect(g2);
+    g2.connect(out);
+    g2.connect(wet);
+    o.start(t);
+    o.stop(t + 0.13);
+    click(2.2, 0.05 * k);
+  }
+  var kettleNode = null;
+  function whistle(on2, k = 1) {
+    const c = start();
+    if (!c) return;
+    const t = c.currentTime;
+    if (!on2) {
+      if (kettleNode) {
+        const n2 = kettleNode;
+        kettleNode = null;
+        n2.g.gain.cancelScheduledValues(t);
+        n2.g.gain.setTargetAtTime(0, t, 0.25);
+        setTimeout(() => n2.os.forEach((o) => o.stop()), 1600);
+      }
+      return;
+    }
+    if (kettleNode) {
+      kettleNode.g.gain.setTargetAtTime(0.05 * k, t, 0.3);
+      return;
+    }
+    const g2 = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(), os = [2010, 2034].map((f) => {
+      const o = c.createOscillator();
+      o.type = "sine";
+      o.frequency.value = f;
+      lg.connect(o.frequency);
+      o.connect(g2);
+      o.start(t);
+      return o;
+    }), s2 = c.createBufferSource(), bf = c.createBiquadFilter();
+    lfo.frequency.value = 6.5;
+    lg.gain.value = 22;
+    lfo.connect(lg);
+    lfo.start(t);
+    s2.buffer = noise;
+    s2.loop = true;
+    bf.type = "bandpass";
+    bf.frequency.value = 2400;
+    bf.Q.value = 4;
+    s2.connect(bf);
+    bf.connect(g2);
+    s2.start(t);
+    g2.gain.setValueAtTime(0, t);
+    g2.gain.linearRampToValueAtTime(0.05 * k, t + 3.5);
+    g2.connect(out);
+    g2.connect(wet);
+    kettleNode = { g: g2, os: [...os, lfo, s2] };
+  }
 
   // src/ui/play.js
   function mountPlay({ S: S6, rig: rig2, engine: engine2, $: $2, el: el3, store: store2, now: now2, refresh: refresh2, loose: loose2, toPalace, evening, sheet: sheet4, stopWalk }) {
@@ -8506,6 +8644,7 @@
     tomato: M2(12071455, 0.35, { env: 0.6 }),
     bottle: M2(3820843, 0.12, { env: 1 }),
     lemon: M2(13802004, 0.55),
+    milk: M2(15986920, 0.45, { env: 0.25 }),
     bread: M2(12089918, 0.9),
     grain: M2(13875076, 0.95),
     spice: M2(10111524, 0.95),
@@ -8786,6 +8925,10 @@
     return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
   };
   var dayOfYear = (d) => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5);
+  var clockHour = (hour, day = 0) => {
+    const k = day * 7919 % 97 / 97;
+    return hour - 2 - 7.6 * k;
+  };
 
   // src/render/engine.js
   var THREE4 = __toESM(require_three(), 1);
@@ -10933,9 +11076,10 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       const p = this.parts.get(id);
       if (!p) return;
       p.angle = angle;
-      if (p.def.kind === "slide") {
+      if (p.def.kind === "slide" || p.def.kind === "drawer") {
+        const [dx, dy, dz] = p.def.kind === "drawer" ? p.def.dir.map((v) => v * angle) : [0, angle, 0];
         for (const m of p.meshes) {
-          m.matrix.makeTranslation(0, angle, 0);
+          m.matrix.makeTranslation(dx, dy, dz);
           m.matrixWorldNeedsUpdate = true;
         }
         return;
@@ -10955,6 +11099,19 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       }
     }
     /** Дверь комнаты: закрыть или открыть обе створки. */
+    /** Дверцы и ящики шкафов: закрыть или открыть; snap — сразу, без хода. */
+    setLid(id, shut, snap = false) {
+      this.lids = this.lids || /* @__PURE__ */ new Set();
+      shut ? this.lids.add(id) : this.lids.delete(id);
+      for (const [k, p] of this.parts) if (p.def.door === id) {
+        p.goal = shut ? p.def.closed : 0;
+        if (snap) this.turnPart(k, p.goal);
+      }
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    lidOpen(id) {
+      return !(this.lids && this.lids.has(id));
+    }
     setDoor(id, shut) {
       shut ? this.shut.add(id) : this.shut.delete(id);
       for (const [k, p] of this.parts) if (p.def.door === id) p.goal = shut ? p.def.closed : 0;
@@ -11001,7 +11158,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
           this.renderer.shadowMap.needsUpdate = true;
           busy = true;
         }
-        if (p.def.kind === "slide" && p.goal !== p.angle) {
+        if ((p.def.kind === "slide" || p.def.kind === "drawer") && p.goal !== p.angle) {
           const d = p.goal - p.angle, s2 = Math.sign(d) * dt * (0.25 + 1.1 * Math.min(1, Math.abs(d) * 2));
           this.turnPart(id, Math.abs(d) <= Math.abs(s2) ? p.goal : p.angle + s2);
           this.renderer.shadowMap.needsUpdate = true;
@@ -11058,6 +11215,50 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         this.taps.set(a.id, { mesh: m, on: false, U });
         this.scene.add(m);
       }
+    }
+    /** Капля из закрытого кухонного крана: раз в 2–3 с срывается и падает в мойку. Дом её не чинит. Возвращает true, пока капля в пути. */
+    drip(dt, here2) {
+      const t = this.taps.get("tap-kitchen");
+      if (!t) return false;
+      const D2 = this.dropState || (this.dropState = { wait: 1.2, y: null, mesh: null });
+      if (!D2.mesh) {
+        const a = ACTIONS.find((x) => x.id === "tap-kitchen");
+        D2.from = a.from;
+        D2.bottom = a.bottom;
+        D2.mesh = new THREE4.Mesh(new THREE4.SphereGeometry(55e-4, 8, 6), new THREE4.MeshBasicMaterial({ color: 10135210, transparent: true, opacity: 0.85 }));
+        D2.mesh.scale.y = 1.35;
+        D2.mesh.visible = false;
+        this.scene.add(D2.mesh);
+      }
+      if (!here2 || t.on) {
+        D2.mesh.visible = false;
+        D2.y = null;
+        return false;
+      }
+      if (D2.y === null) {
+        D2.wait -= dt;
+        if (D2.wait > 0.35) return false;
+        const k = Math.max(0, D2.wait / 0.35);
+        D2.mesh.visible = true;
+        D2.mesh.scale.setScalar(1 - 0.5 * k);
+        D2.mesh.scale.y *= 1.35;
+        D2.mesh.position.set(D2.from[0], D2.from[1] - 4e-3, D2.from[2]);
+        if (D2.wait <= 0) {
+          D2.y = D2.from[1];
+          D2.v = 0;
+        }
+        return true;
+      }
+      D2.v += 9.8 * dt;
+      D2.y -= D2.v * dt;
+      D2.mesh.position.y = D2.y;
+      if (D2.y <= D2.bottom + 0.01) {
+        D2.y = null;
+        D2.mesh.visible = false;
+        D2.wait = 2.1 + Math.random() * 1.1;
+        if (this.onDrip) this.onDrip();
+      }
+      return true;
     }
     setTap(id, on2) {
       const t = this.taps.get(id);
@@ -11228,8 +11429,9 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         this.sun.position.set(...c.map((v, i) => v + dir[i] * 90));
         this.renderer.shadowMap.needsUpdate = true;
       }
-      this.turnPart("clock-hour", -hour * Math.PI / 6 + 1.72);
-      this.turnPart("clock-minute", -(hour % 1) * 2 * Math.PI - 0.95);
+      const own = clockHour(hour, this.day);
+      this.turnPart("clock-hour", -own * Math.PI / 6 + 1.72);
+      this.turnPart("clock-minute", -(own % 1) * 2 * Math.PI - 0.95);
       const S6 = this.skyU;
       S6.uZenith.value.setRGB(...m.zenith);
       S6.uHorizon.value.setRGB(...m.horizon);
@@ -11542,7 +11744,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     live(pose, zone) {
       if (pose.mode === "plan") return !!SECTIONS[pose.floor] || this.lampBusy;
       if (this.lampBusy || Object.values(this.drafts || {}).some((d) => d.value > 0) || this.precip.rain.visible || this.precip.snow.visible || this.wx && (this.wx.storm > 0.3 || this.wx.wind > 0.3)) return true;
-      if (this.doors !== this.doorGoal || this.palace.children.length || [...this.taps.values()].some((t) => t.on)) return true;
+      if (this.doors !== this.doorGoal || this.palaceOn && this.palace.children.length || [...this.taps.values()].some((t) => t.on)) return true;
       for (const p of this.parts.values()) if (p.spin || p.swing || p.goal !== p.angle && (p.def.kind === "door" || p.def.kind === "slide")) return true;
       if (this.games.anim.length || this.games.flip || this.playing && zone === "attic") return true;
       if (pose.mode === "orbit") return Math.cos(pose.yaw) > -0.2;
@@ -11762,7 +11964,7 @@ HORA EST QVAM MEMORIA TENET
 
 Ниже, карандашом, по краю циферблата:
 
-«Час — тот, что удерживает память». Перевела как могла. И не верьте им после полуночи. — Н. Е.` },
+«Час — тот, что удерживает память». Перевела как могла. И не сверяйтесь с ними: они идут верно, но показывают какой-то свой час, каждый день другой. — Н. Е.` },
     { id: "sundial", item: "sundial", hand: "aureli", title: "Надпись на солнечных часах", act: 1, text: `По краю бронзового круга:
 
 SERENAS TANTVM NVMERO — «Считаю только ясные часы».
@@ -11822,7 +12024,7 @@ SERENAS TANTVM NVMERO — «Считаю только ясные часы».
 Миссис Вальд сказала бы, что это два голоса в фуге. Я не музыкант. Я учитель географии из Хаддерсфилда. Но фугу я, кажется, понял.` },
     { id: "javier-road", item: "portico-note", hand: "javier", title: "Карточка у двери", act: 2, text: `Тому, кто найдёт.
 
-Дорога за воротами ведёт к воротам. Я проверил это одиннадцать раз: пешком, бегом, на велосипеде из кладовой и с клубком бечёвки. Бечёвка вернулась ко мне с другой стороны, натянутая, без единого узла.
+Дорога за воротами ведёт к воротам. Я проверил это одиннадцать раз: пешком, бегом, на велосипеде (он и сейчас стоит у перголы на боковой дорожке) и с клубком бечёвки. Бечёвка вернулась ко мне с другой стороны, натянутая, без единого узла.
 
 Горы не становятся ближе. Я шёл к ним два дня.
 
@@ -13132,7 +13334,8 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   }
   function placeMarks() {
     const visit2 = S5.mode === "visit";
-    for (const g2 of engine.palace.children) g2.visible = !visit2 || sight(rig.pos, g2.userData.at);
+    engine.palaceOn = !!S5.palaceOn;
+    for (const g2 of engine.palace.children) g2.visible = S5.palaceOn && (!visit2 || sight(rig.pos, g2.userData.at));
     const used = [];
     for (const m of marks) {
       const p = engine.project(m.at);
@@ -13148,6 +13351,10 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     }
   }
   function sheet3(id, open) {
+    if (id === "palace" && open !== false) {
+      S5.palaceOn = true;
+      rig.dirty = true;
+    }
     queueMicrotask(() => {
       document.body.dataset.sheet = SHEETS.find((s2) => !$(s2).hidden) || "";
       if (engine) {
@@ -13242,6 +13449,30 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     }
     was = rig.pos.slice();
   }
+  function kettle2() {
+    if (!S5.kettleAt || !engine.burner.visible) return;
+    const k = S5.zone === "kitchen" ? 1 : S5.zone && indoor(S5.zone) ? 0.35 : 0.12;
+    if (now() >= S5.kettleAt) {
+      if (!S5.kettleOn) {
+        S5.kettleOn = true;
+        if (S5.zone === "kitchen") toast("Чайник закипел и свистит.");
+      }
+      if (Math.abs((S5.kettleK || 0) - k) > 0.01) {
+        S5.kettleK = k;
+        whistle(true, k);
+      }
+    }
+  }
+  function passGate(a) {
+    const n2 = (+store.get("road") || 0) + 1;
+    store.set("road", n2);
+    const say = ["Дорога за воротами шла прямо, не сворачивая, — и вывела к воротам.", "Вы шли дольше. Горы не приблизились. Снова ворота.", "Дорога ведёт к воротам. Как и было написано.", "Ворота не заперты. Дорога за ними ведёт сюда же."][Math.min(n2, 4) - 1];
+    rig.jump(a.eye, a.look, now(), () => {
+      loose();
+      toast(say);
+    });
+    step("gravel");
+  }
   function listen() {
     const far = (p) => Math.hypot(p[0] - rig.pos[0], (p[1] - rig.pos[1]) * 2.5, p[2] - rig.pos[2]);
     for (const [id, t] of engine.taps) if (t.on) waterDistance(id, far(byId[id].at));
@@ -13318,8 +13549,14 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   var opened = /* @__PURE__ */ new Set();
   for (const b2 of leafSolids()) (LEAVES2[b2.id.slice(5)] = LEAVES2[b2.id.slice(5)] || []).push(b2);
   var here = (a) => a.sides ? a.sides.includes(S5.zone) : a.zone === S5.zone;
-  var isOn = (a) => a.kind === "front" ? !!S5.front : a.kind === "lamp" ? engine.lampState(a.group) : a.kind === "door" ? !engine.shut.has(a.id) : a.kind === "tap" ? engine.taps.get(a.id).on : a.kind === "fire" ? !engine.fireOff : a.kind === "window" ? opened.has(a.id) : a.kind === "disc" ? !!engine.playing : a.kind === "burner" ? engine.burner.visible : a === S5.seat;
+  var isOn = (a) => a.kind === "front" ? !!S5.front : a.kind === "lamp" ? engine.lampState(a.group) : a.kind === "door" ? !engine.shut.has(a.id) : a.kind === "tap" ? engine.taps.get(a.id).on : a.kind === "fire" ? !engine.fireOff : a.kind === "window" ? opened.has(a.id) : a.kind === "disc" ? !!engine.playing : a.kind === "burner" ? engine.burner.visible : a.kind === "lid" ? engine.lidOpen(a.id) : a === S5.seat;
   var DO = {
+    lid: (a, on2) => {
+      engine.setLid(a.id, on2);
+      rig.dirty = true;
+      on2 ? thud(a.id === "fridge" ? 0.9 : 0.7) : click(0.55, 0.25);
+    },
+    gate: (a) => passGate(a),
     sleep: (a) => dreams.sleep(a),
     doc: (a) => story.read(a),
     lamp: (a) => {
@@ -13368,6 +13605,12 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       thud(0.7);
     },
     burner: (a, on2) => {
+      S5.kettleAt = on2 ? 0 : now() + 26e3;
+      if (on2) {
+        whistle(false);
+        S5.kettleOn = false;
+        S5.kettleK = 0;
+      }
       engine.burner.visible = !on2;
       on2 ? waterOff("burner") : (click(1.3, 0.3), waterOn("burner", true));
       if (!on2) waterDistance("burner", 4);
@@ -13544,6 +13787,10 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       outdoors(0, false);
       if (engine && engine.taps) {
         for (const [id, t] of engine.taps) if (t.on) engine.setTap(id, false);
+        whistle(false);
+        S5.kettleOn = false;
+        S5.kettleK = 0;
+        S5.kettleAt = 0;
         engine.burner.visible = false;
         if (engine.playing) {
           engine.playing = false;
@@ -13734,6 +13981,8 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       idleAt = t + 350;
       if (engine.idleCapture()) rig.dirty = true;
     }
+    if (engine.drip(dt, pose.mode === "visit" && inZone === "kitchen")) rig.dirty = true;
+    kettle2();
     const live = engine.live(pose, inZone) && !reduced;
     if (!rig.dirty && !live) return false;
     rig.dirty = false;
@@ -13877,6 +14126,9 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         S5.view = h;
         S5.zone = v.zone;
       }
+      engine.setLid("fridge", true, true);
+      engine.setLid("fridge-drawer", true, true);
+      engine.onDrip = () => drip(S5.zone === "kitchen" ? 1 : 0.4);
       engine.onThunder = (d) => thunder(d, S5.mode === "visit" && S5.zone && indoor(S5.zone) ? 0.6 : 1);
       setVolume(+(store.get("volume") ?? 1));
       story = mountStory({ S: S5, rig, $, el: el2, store, games, sheet: (id) => sheet3(id), engine: () => engine, toast });

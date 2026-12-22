@@ -13,6 +13,8 @@ export default {
     { id: 'side-bench', title: 'Скамья под глицинией', type: 'bench', x: 17.86, z: -5.35, ry: -PI / 2, w: 1.55, d: 0.56, h: 0.92 },
     ...[[-4.5, 7.4, 0], [4.5, 7.4, 1]].map(([z, w, i]) => ({ id: 'side-bed-' + i, title: 'Тенистый цветник', type: 'bed', x: 13.3, z, ry: PI / 2, w, d: 1.25, h: 0.85, seed: 800 + i * 40 })),
     ...[-4.5, 4.5].map((z, i) => ({ id: 'espalier-' + i, title: 'Шпалерная груша', type: 'espalier', x: 12.56, z, ry: PI / 2, y: 0.1, w: 2.3, d: 0.16, h: 2.5, solid: false, seed: 880 + i * 7 })),
+    // велосипед Хавьера: прислонён к столбу перголы, на нём он одиннадцать раз уезжал по дороге за ворота
+    { id: 'side-bicycle', title: 'Велосипед', type: 'bicycle', x: PXC + HX + 0.3, z: -0.25, w: 0.5, d: 1.75, h: 1.05 },
     { id: 'bird-bath', title: 'Птичья купальня', type: 'bath', x: 20.6, z: 4.4, w: 0.9, d: 0.9, h: 1.0, round: true },
     { id: 'bath-ring', type: 'ringbed', x: 20.6, z: 4.4, w: 3.4, d: 3.4, h: 0.4, solid: false },
     { id: 'side-border', title: 'Кустарники у изгороди', type: 'border', x: 25.3, z: 0.5, ry: -PI / 2, w: 17, d: 1.3, h: 1.4, seed: 900 },
@@ -28,6 +30,15 @@ export default {
       for (let i = 0; i < 84; i++) { const x = (r() - 0.5) * 3.2, z = z0 - 0.3 + (z1 - z0 + 0.6) * r(), L = 0.3 + 0.26 * r(); M.mat(i % 5 ? 'bloomLilac' : 'bloomWhite'); for (let k = 0; k < 9; k++) { const t = k / 9, a = r() * 6.283, w = 0.085 * (1 - t * 0.8); card(M, [x + Math.cos(a) * w, 2.66 - L * t, z + Math.sin(a) * w], [Math.sin(a), 0, -Math.cos(a)], [0.5 * Math.cos(a), 0.85, 0.5 * Math.sin(a)], 0.062 - 0.03 * t, [Math.cos(a), 0.6, Math.sin(a)]); } }
       M.mat('iron').tube([[0, 2.68, 0], [0, 2.6, 0], [0, 2.52, 0]], 0.007, 5); M.at(0, 2.12, 0, 0, () => lantern(M, 1.05));
     },
+    bicycle(M) { M.at(0, 0, 0, 0, () => M.tilt(2, 0.13, () => {
+      const R = 0.34, wheel = z => { const c = Array.from({ length: 33 }, (_, i) => { const a = i / 32 * 2 * PI; return [0, R + Math.sin(a) * (R - 0.02), z + Math.cos(a) * (R - 0.02)]; }); M.mat('ebony').tube(c, 0.02, 6); M.mat('steel').tube(c.map(([x, y, q]) => [x, R + (y - R) * 0.9, z + (q - z) * 0.9]), 0.008, 4); for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * PI; M.tube([[i % 2 ? 0.02 : -0.02, R, z], [0, R + Math.sin(a) * 0.3, z + Math.cos(a) * 0.3]], 0.0018, 3); } M.cyl(0.025, 0.025, 0.1, 8, 0, R - 0.05, z); };
+      wheel(-0.54); wheel(0.54); const bb = [0, 0.32, -0.04], seat = [0, 0.9, -0.2], head = [0, 0.86, 0.36];
+      M.mat('enamelDark'); for (const [a, b] of [[bb, seat], [seat, head], [bb, [0, 0.72, 0.39]], [bb, [0, R, -0.54]], [[0, 0.84, -0.19], [0, R, -0.54]]]) M.tube([a, b], 0.016, 7);
+      M.tube([[0, 0.95, 0.35], [0, 0.72, 0.4], [0, 0.5, 0.48], [0, R, 0.54]], 0.014, 7); M.mat('steel').tube([[0, 0.95, 0.35], [0, 1.02, 0.33]], 0.012, 6); M.tube([[-0.25, 1.0, 0.24], [-0.2, 1.03, 0.31], [0, 1.03, 0.34], [0.2, 1.03, 0.31], [0.25, 1.0, 0.24]], 0.011, 6);
+      M.mat('leather'); for (const s of [-1, 1]) M.tube([[s * 0.25, 1.0, 0.24], [s * 0.27, 0.99, 0.19]], 0.016, 6); M.rbox(0.13, 0.05, 0.25, 0.02, 0, 0.93, -0.22, 0, 1); M.mat('steel').tube([[0, 0.9, -0.2], [0, 0.93, -0.2]], 0.012, 5);
+      M.cyl(0.09, 0.09, 0.012, 16, 0.04, 0.32, -0.04); M.mat('ebony').tube([[0.08, 0.32, -0.04], [0.08, 0.2, 0.05], [0.12, 0.2, 0.05]], 0.009, 5);
+      M.mat('steel').ball(0.035, 8, 0.05, 0.98, 0.31);
+    })); },
     bench(M) { coarse(M, () => {
       M.mat('teak'); for (const x of [-0.72, 0.72]) { M.box(0.06, 0.62, 0.06, x, 0, 0.22); M.at(x, 0, -0.22, 0, () => { M.box(0.06, 0.42, 0.06); M.at(0, 0.42, 0, 0, () => M.tilt(0, -0.14, () => M.box(0.06, 0.5, 0.05))); }); M.box(0.07, 0.035, 0.56, x, 0.62, 0); M.box(0.05, 0.06, 0.4, x, 0.34, 0); }
       for (let i = 0; i < 5; i++) M.box(1.42, 0.028, 0.08, 0, 0.4, 0.21 - i * 0.098); M.at(0, 0.44, -0.23, 0, () => M.tilt(0, -0.14, () => { M.box(1.42, 0.07, 0.035, 0, 0.4, 0); M.box(1.42, 0.05, 0.03, 0, 0.06, 0); for (let i = 0; i < 13; i++) M.box(0.045, 0.29, 0.02, -0.63 + i * 0.105, 0.11, 0, 'lrkf'); })); M.mat('canvasStripe').at(-0.42, 0.44, -0.06, 0.2, () => M.tilt(0, -0.3, () => M.rbox(0.38, 0.36, 0.12, 0.055)));

@@ -69,3 +69,15 @@ export function step(kind) { const c = start(); if (!c) return; const t = c.curr
   if (kind === 'snow') { for (let i = 0; i < 6; i++) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), at = t + i * 0.018 + Math.random() * 0.01; s.buffer = noise; f.type = 'bandpass'; f.frequency.value = 1400 + Math.random() * 1800; f.Q.value = 2; g.gain.setValueAtTime(0.07, at); g.gain.exponentialRampToValueAtTime(0.0005, at + 0.03); s.connect(f); f.connect(g); g.connect(out); s.start(at, Math.random()); s.stop(at + 0.05); } }
   if (kind === 'creak') { const o = c.createOscillator(), g = c.createGain(), f0 = 180 + Math.random() * 160; o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * (0.8 + Math.random() * 0.5), t + 0.35); const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 4; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.02, t + 0.06); g.gain.linearRampToValueAtTime(0, t + 0.38); o.connect(bp); bp.connect(g); g.connect(out); g.connect(wet); o.start(t); o.stop(t + 0.4); }
 }
+/** Капля в мойку: короткий тон с падающей высотой и щелчок по фаянсу. */
+export function drip(k = 1) { const c = start(); if (!c) return; const t = c.currentTime, o = c.createOscillator(), g = c.createGain(), f0 = 1250 + Math.random() * 500; o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 2.1, t + 0.05); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09 * k, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11); o.connect(g); g.connect(out); g.connect(wet); o.start(t); o.stop(t + 0.13); click(2.2, 0.05 * k); }
+/** Свисток чайника: два близких тона с дрожью, нарастает и держится, пока не снимут с огня. */
+let kettleNode = null;
+export function whistle(on, k = 1) {
+  const c = start(); if (!c) return; const t = c.currentTime;
+  if (!on) { if (kettleNode) { const n = kettleNode; kettleNode = null; n.g.gain.cancelScheduledValues(t); n.g.gain.setTargetAtTime(0, t, 0.25); setTimeout(() => n.os.forEach(o => o.stop()), 1600); } return; }
+  if (kettleNode) { kettleNode.g.gain.setTargetAtTime(0.05 * k, t, 0.3); return; }
+  const g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(), os = [2010, 2034].map(f => { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f; lg.connect(o.frequency); o.connect(g); o.start(t); return o; }), s = c.createBufferSource(), bf = c.createBiquadFilter();
+  lfo.frequency.value = 6.5; lg.gain.value = 22; lfo.connect(lg); lfo.start(t); s.buffer = noise; s.loop = true; bf.type = 'bandpass'; bf.frequency.value = 2400; bf.Q.value = 4; s.connect(bf); bf.connect(g); s.start(t);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05 * k, t + 3.5); g.connect(out); g.connect(wet); kettleNode = { g, os: [...os, lfo, s] };
+}

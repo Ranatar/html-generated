@@ -1,7 +1,7 @@
 // Что можно тронуть руками. at — мировая точка, r — радиус отклика; координаты берутся из обстановки, а не повторяются.
 import { ITEMS } from './index.js';
 import { floorOf } from '../build/index.js';
-import { OPENINGS, openingCenter, openingFloorY, wallById } from '../core/house.js';
+import { OPENINGS, openingCenter, openingFloorY, wallById, SITE } from '../core/house.js';
 import { SWITCHES, CORDS } from './switches.js';
 import { LAMPS } from './index.js';
 const item = id => ITEMS.find(i => i.id === id);
@@ -28,6 +28,11 @@ export const LIGHTS = [...SWITCHES.map(w => ({ id: w.id, kind: 'lamp', zone: w.z
 export const FRONT = { id: 'door-main', kind: 'front', zone: null, sides: ['portico', 'foyer'], at: [0, 1.25, 8.92], jambs: [[-1.45, 1.1, 8.6], [1.45, 1.1, 9.7]], r: 0.9, on: 'Закрыть парадную дверь', off: 'Открыть парадную дверь' };
 export const ACTIONS = [
   ...LIGHTS, FRONT,
+  // ледник: верхний шкаф с молоком и нижний ящик с хлебом — как в записке Лин
+  { id: 'fridge', kind: 'lid', zone: 'kitchen', at: world('kitchen-fridge', [-0.19, 1.45, 0.42]), r: 0.32, on: 'Открыть ледник', off: 'Закрыть ледник' },
+  { id: 'fridge-drawer', kind: 'lid', zone: 'kitchen', at: world('kitchen-fridge', [-0.19, 0.62, 0.42]), r: 0.28, on: 'Выдвинуть ящик с хлебом', off: 'Задвинуть ящик' },
+  // ворота открыты; дорога за ними ведёт к ним же
+  { id: 'gate', kind: 'gate', zone: 'court', at: [0, 1.3, SITE.z1 - 0.4], r: 1.4, on: 'Выйти за ворота', eye: [0, 1.62, SITE.z1 - 2.2], look: [0, 3.2, 9.4] },
   { id: 'sleep', kind: 'sleep', zone: 'bedroom', at: world('bed', [0, 0.75, -0.55]), r: 0.6, on: 'Уснуть', eye: world('bed', [0, 1.02, -0.6]), look: world('bed', [0, 2.6, 0.9]) },
   ...OPENINGS.filter(o => o.type !== 'window' && o.type !== 'arch' && !o.main).map(o => { const [x, z] = openingCenter(o), y = openingFloorY(o), side = q => { const [a, b] = jamb(o, q); return [a, y + 1.05, b]; }; return { id: o.id, kind: 'door', zone: null, sides: o.sides, at: [x, y + 1.15, z], jambs: [side(-1), side(1)], r: 0.7, on: 'Открыть дверь', off: 'Закрыть дверь' }; }),
   tap('tap-kitchen', 'kitchen-sink', 'кран', 'kitchen', [0, 0.92 + 0.262, -0.066], 0.69),

@@ -54,3 +54,5 @@ export const HOURS = { min: 0, max: 24, day: DAY.hour, evening: 20.5 };
 export const clockText = h => { const m = Math.round(((h % 24) + 24) % 24 * 60) % 1440; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 /** День года по дате (1 января — 1). */
 export const dayOfYear = d => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86400000);
+/** Напольные часы в столовой идут по-своему: каждый день у них своё отставание, от двух до девяти с лишним часов. Ход верный, время чужое. */
+export const clockHour = (hour, day = 0) => { const k = ((day * 7919) % 97) / 97; return hour - 2 - 7.6 * k; };
