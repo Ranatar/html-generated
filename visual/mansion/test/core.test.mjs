@@ -9,7 +9,7 @@ import { MATERIALS } from '../src/core/materials.js';
 import { Rig, ORBITS, wrap, aim } from '../src/core/rig.js';
 import { Palace, parseList, matches } from '../src/core/palace.js';
 import { sunDirection } from '../src/core/sun.js';
-import { atmosphere, BAKE_HOURS, HOURS } from '../src/core/light.js';
+import { atmosphere, HOURS, DATES, bakeHours, datePair, blendHours, moonAt, moonPhase, dayOfYear } from '../src/core/light.js';
 import { SECTIONS, sectionRects, ZONES, zonePath, zoneAt, LINKS } from '../src/core/house.js';
 const mesh = buildHouse(), run = r => validate({ rooms: r || ROOMS, floorOf, mesh, route: ROUTE });
 
@@ -46,7 +46,9 @@ test('камера: прицел смотрит на цель', () => { const { 
 test('путь: дом проходится от фонтана до верхней галереи одним следом', () => { const w = makeWalker(ROOMS, floorOf), p = w.path([5.1, -0.75, 31.2], [-0.3, 3.6, -4.7]); assert.ok(p); assert.ok(Math.abs(p[p.length - 1][1] - 3.6) < 1e-6); });
 
 // ── свет
-test('свет: веса запечённых часов складываются в единицу, свет непрерывен по часу', () => { let prev = null; for (let h = 6; h <= 22; h += 0.05) { const a = atmosphere(h); assert.ok(Math.abs(a.weights.reduce((x, y) => x + y, 0) - 1) < 1e-9); if (prev) for (const k of ['sun', 'lamp', 'out', 'in']) assert.ok(Math.abs(a[k] - prev[k]) < 0.12, `${k} в ${h}`); prev = a; } assert.equal(atmosphere(20.5).sun, 0); assert.ok(BAKE_HOURS.includes(HOURS.day)); });
+test('свет: веса запечённых часов складываются в единицу, свет непрерывен по часу в любую дату', () => { for (const day of [1, 80, 172, 262, 355]) { let prev = null; for (let h = 0; h <= 24; h += 0.05) { const a = atmosphere(h, day); assert.ok(Math.abs(a.weights.reduce((x, y) => x + y, 0) - 1) < 1e-9); if (prev) for (const k of ['sun', 'lamp', 'out', 'in']) assert.ok(Math.abs(a[k] - prev[k]) < 0.12, `${k} в ${h} дня ${day}`); prev = a; } } assert.equal(atmosphere(20.5).sun, 0); assert.equal(atmosphere(2, 172).sun, 0); });
+test('свет: опорные часы дат — после восхода, полдень, перед закатом; даты смешиваются по склонению', () => { for (const d of Object.values(DATES)) { const h = bakeHours(d); assert.equal(h.length, 5); assert.equal(h[2], 12); for (const k of [0, 4]) { const e = atmosphere(h[k], d).elevation; assert.ok(e > 2 && e < 9, `${d}: ${e}`); } } assert.deepEqual(datePair(DATES.win), { a: 'win', b: 'eq', t: 0 }); assert.equal(datePair(DATES.sum).t, 1); assert.ok(Math.abs(blendHours(DATES.eq)[4] - bakeHours(DATES.eq)[4]) < 1e-9); });
+test('Луна: фаза по дате, полная Луна стоит напротив солнца', () => { assert.ok(Math.abs(moonPhase(new Date(Date.UTC(2000, 0, 6, 18, 14)))) < 1e-6); const p = moonPhase(new Date(Date.UTC(2024, 3, 23, 23, 49))); assert.ok(Math.abs(p - 0.5) < 0.04, p); const m = moonAt(0, 114, 0.5); assert.ok(m.elevation > 10 && m.lit > 0.99); assert.equal(dayOfYear(new Date(2026, 11, 22)), 356); });
 test('разрезы: рассечённые тела не пересекают проём над лестницей', () => { for (const id in SECTIONS) assert.ok(sectionRects(id).length > 8); assert.ok(!sectionRects('long').some(r => r.kind === 'ink' && r.a < 1 && r.b > 1 && r.y0 > 3 && r.y1 < 3.7)); });
 // ── дворец памяти
 test('дворец: разбор списка, раскладка по порядку, лишнее не теряется', () => { assert.deepEqual(parseList('1. хлеб\n- соль; \n\n • ключ'), ['хлеб', 'соль', 'ключ']); const p = new Palace(LOCI), rest = p.place(Array.from({ length: LOCI.length + 2 }, (_, i) => 'пункт ' + i)); assert.equal(rest.length, 2); assert.equal(p.items[0].locus.id, 'court-1'); assert.equal(p.items.at(-1).locus.id, LOCI.at(-1).id); for (let i = 1; i < p.items.length; i++) assert.notEqual(p.items[i].emblem, p.items[i - 1].emblem); });

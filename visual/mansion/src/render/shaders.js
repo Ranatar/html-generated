@@ -17,7 +17,7 @@ export function patch(material, U, opt) {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 aLight; attribute vec4 aSun; attribute vec4 aLamp; attribute vec4 aLamp2; attribute vec4 aGroup; attribute vec4 aGroup2; uniform vec4 uSunW; uniform float uSunW5; uniform float uGroup[24]; varying vec4 vBake; varying vec3 vWorldP; uniform vec3 uRange; uniform vec4 uFlat; uniform float uFlatG; uniform float uTime, uWind;
-      float villaLamp() { vec4 a = aLamp * aLamp; vec2 b = aLamp2.xy * aLamp2.xy; return a.x * uGroup[int(aGroup.x + 0.5)] + a.y * uGroup[int(aGroup.y + 0.5)] + a.z * uGroup[int(aGroup.z + 0.5)] + a.w * uGroup[int(aGroup.w + 0.5)] + b.x * uGroup[int(aGroup2.x + 0.5)] + b.y * uGroup[int(aGroup2.y + 0.5)]; }`)
+      float villaLamp() { vec4 a = aLamp * aLamp, b = aLamp2 * aLamp2; return a.x * uGroup[int(aGroup.x + 0.5)] + a.y * uGroup[int(aGroup.y + 0.5)] + a.z * uGroup[int(aGroup.z + 0.5)] + a.w * uGroup[int(aGroup.w + 0.5)] + b.x * uGroup[int(aGroup2.x + 0.5)] + b.y * uGroup[int(aGroup2.y + 0.5)] + b.z * uGroup[int(aGroup2.z + 0.5)] + b.w * uGroup[int(aGroup2.w + 0.5)]; }`)
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
       vWorldP = (modelMatrix * vec4(transformed, 1.0)).xyz;
       vBake = uFlat.w > 0.5 ? vec4(uFlat.xy, uFlat.z * uGroup[int(uFlatG + 0.5)], 0.0) : vec4(aLight.x * aLight.x * uRange.x, (dot(aSun * aSun, uSunW) + aLight.z * aLight.z * uSunW5) * uRange.y, villaLamp() * uRange.z, (aLight.y * 255.0 - 128.0) / 64.0);`);

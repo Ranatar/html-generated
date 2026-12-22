@@ -47,7 +47,7 @@ export class Engine {
     const house = this.house = buildHouse(); progress(0.12, 'стены и кровля'); await pause();
     const n = house.verts, meta = light && light.meta; this.baked = !!(meta && meta.verts === n && meta.signature === signature(house) && light.chunks && light.chunks.eq && light.chunks.lamp);
     this.chunks = this.baked ? light.chunks : {}; this.lightMeta = meta; for (const b of Object.values(this.chunks)) undelta(b, n);
-    const planes = this.chunks.eq || null, LP = this.chunks.lamp || null; this.lit = [];
+    const planes = this.chunks.eq || null, LP = this.chunks.lamp || null, SLOTS = LP ? LP.length / n / 2 : 0; this.lit = [];
     progress(0.2, 'свет'); await pause();
     const need = new Set(house.batches.map(b => b.mat)); let k = 0; for (const id of need) { this.textures(id); progress(0.2 + 0.45 * ++k / need.size, 'мрамор и паркет'); await pause(); }
     for (const b of house.batches) {
@@ -55,7 +55,7 @@ export class Engine {
       g.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); const N = new Int8Array(c * 4); for (let i = 0; i < c; i++) for (let j = 0; j < 3; j++) N[i * 4 + j] = Math.round(b.nor[i * 3 + j] * 127); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(b.uv, 2));
       for (let i = 0; i < c; i++) { const v = b.first + i; if (planes) for (let j = 0; j < 4; j++) A.aSun[i * 4 + j] = planes[(2 + j) * n + v]; else { A.aLight[i * 4] = 120; A.aLight[i * 4 + 1] = 128; A.aSun.fill(60, i * 4, i * 4 + 4); }
         if (planes) { A.aLight[i * 4] = planes[v]; A.aLight[i * 4 + 1] = planes[n + v]; A.aLight[i * 4 + 2] = planes[6 * n + v]; }
-        if (LP) for (let k = 0; k < 6; k++) { const at = k < 4 ? ['aLamp', 'aGroup', k] : ['aLamp2', 'aGroup2', k - 4]; A[at[0]][i * 4 + at[2]] = LP[k * n + v]; A[at[1]][i * 4 + at[2]] = LP[(6 + k) * n + v]; } else if (zg >= 0) { A.aLamp[i * 4] = 60; A.aGroup[i * 4] = zg; } }
+        if (LP) for (let k = 0; k < SLOTS; k++) { const at = k < 4 ? ['aLamp', 'aGroup', k] : ['aLamp2', 'aGroup2', k - 4]; A[at[0]][i * 4 + at[2]] = LP[k * n + v]; A[at[1]][i * 4 + at[2]] = LP[(SLOTS + k) * n + v]; } else if (zg >= 0) { A.aLamp[i * 4] = 60; A.aGroup[i * 4] = zg; } }
       if (m.nobake) for (let i = 0; i < c; i++) { const y = b.pos[i * 3 + 1], d = m.cut ? 0.62 + 0.3 * Math.min(1, Math.max(0, (y + 0.7) / 6)) : 0.85; A.aLight[i * 4] = 255 * d * (inside ? 0.35 : 0.66); A.aLight[i * 4 + 1] = 128; A.aLight[i * 4 + 2] = inside ? 60 : 105; A.aSun.fill(inside ? 60 : 105, i * 4, i * 4 + 4); A.aLamp.fill(0, i * 4, i * 4 + 4); A.aLamp2.fill(0, i * 4, i * 4 + 4);
         if (inside) { if (zg >= 0) { A.aLamp[i * 4] = 110; A.aGroup[i * 4] = zg; } } else lampAt(b.pos[i * 3], y, b.pos[i * 3 + 2]).forEach(([q, val], k) => { A.aLamp[i * 4 + k] = val; A.aGroup[i * 4 + k] = q; }); }
       for (const k of LIGHT_ATTRS) g.setAttribute(k, new THREE.BufferAttribute(A[k], 4, !IDS.has(k))); g.setIndex(new THREE.BufferAttribute(b.idx, 1));
@@ -65,7 +65,7 @@ export class Engine {
       if (m.cut) mesh.customDepthMaterial = this.cutDepth(b.mat); if (m.opacity) mesh.renderOrder = m.water ? 1 : 2; if (b.layer === 'ice') { mesh.castShadow = false; mesh.userData.hidden = true; mesh.visible = false; (this.ice = this.ice || []).push(mesh); } this.scene.add(mesh);
     }
     // средний свет комнат: насколько комната темнее гостиной, настолько сильнее привыкает глаз. Лампы — по группам, небо и солнце — в setDate
-    this.lampMean = {}; if (LP) for (const r of this.lit) if (r.shell && roomByZone[r.zone]) { const m = this.lampMean[r.zone] = this.lampMean[r.zone] || { s: new Float64Array(GROUPS.length), c: 0 }; for (let i = 0; i < r.count; i += 3) { const v = r.first + i; for (let k = 0; k < 6; k++) m.s[LP[(6 + k) * n + v]] += (LP[k * n + v] / 255) ** 2 * RANGE.lamp; m.c++; } }
+    this.lampMean = {}; if (LP) for (const r of this.lit) if (r.shell && roomByZone[r.zone]) { const m = this.lampMean[r.zone] = this.lampMean[r.zone] || { s: new Float64Array(GROUPS.length), c: 0 }; for (let i = 0; i < r.count; i += 3) { const v = r.first + i; for (let k = 0; k < SLOTS; k++) m.s[LP[(SLOTS + k) * n + v]] += (LP[k * n + v] / 255) ** 2 * RANGE.lamp; m.c++; } }
     for (const m of Object.values(this.lampMean)) m.s = m.s.map(x => x / Math.max(1, m.c));
     this.buildDoors(); this.buildParts(); this.buildTaps(); this.buildKeys(); this.games = new Games(this); this.buildBurner(); this.buildLights(); this.buildSky(); this.precip = new Precip(this.scene); this.buildWater(); this.buildFire(); this.buildSections(); this.palace = new THREE.Group(); this.scene.add(this.palace);
     progress(0.72, 'материалы'); await pause();
@@ -204,7 +204,7 @@ export class Engine {
   }
   settle(zone) { if (!this.stale) return false; this.stale = false; this.capture('out'); this.envs.get('out').mood = this.hour; this.ready(zone); return true; }
   /** Во сколько раз комната темнее гостиной в этот час. */
-  gain(zone) { const M = this.zoneMean, a = this.air, U = this.G.uGroup.value, f = (z, ref) => { const m = M[z], l = this.lampMean[z]; if (!m) return 0; let s = m[0] * a.sky[1] + a.weights.reduce((q, w, k) => q + w * m[1 + k], 0) * a.bounce; if (l) for (let g = 0; g < GROUPS.length; g++) s += 0.6 * (ref ? a.lamp : U[g]) * l.s[g]; if (z === 'living' && !ref && !this.fireOff) s += 0.06 * a.fire; return s; }, x = f(zone), y = f('living', true); const day = Math.min(1, a.weights.reduce((s, w) => s + w, 0)), eye = 1 + ((roomByZone[zone] || {}).eye - 1 || 0) * day;   // тёмные стены днём: глаз привыкает сильнее
+  gain(zone) { const M = this.zoneMean, a = this.air, U = this.G.uGroup.value, f = (z, ref) => { const m = M[z], l = this.lampMean[z]; if (!m) return 0; let s = m[0] * a.sky[1] + a.weights.reduce((q, w, k) => q + w * m[1 + k], 0) * a.bounce; if (l) for (let g = 0; g < GROUPS.length; g++) s += 0.6 * (ref ? Math.max(a.lamp, 0.42) : U[g]) * l.s[g]; if (z === 'living' && !ref && !this.fireOff) s += 0.03 * a.fire; return s; }, x = f(zone), y = f('living', true); const day = Math.min(1, a.weights.reduce((s, w) => s + w, 0)), eye = 1 + ((roomByZone[zone] || {}).eye - 1 || 0) * day;   // тёмные стены днём: глаз привыкает сильнее
     return x > 0 && y > 0 ? Math.min(11, Math.max(0.8, (y / x) ** 0.95)) * eye : 1; }
   /** Дата: смесь запечённых отскоков двух опорных дат; окна с часами и привыкание глаза — по ней же. */
   setDate(day, quiet = false) {

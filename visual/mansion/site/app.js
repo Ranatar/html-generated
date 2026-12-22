@@ -715,10 +715,10 @@
           if (h === null) continue;
           const hit = this.blocker(x, h, z);
           if (hit) continue;
-          const tight = this.blocker(x, h, z, DIM.radius + 0.22) ? 0.5 : 0, g = n2.g + Math.hypot(a, b2) * STEP * (1 + tight), k = key(i, j, h);
-          if (seen.has(k) && seen.get(k) <= g + 1e-9) continue;
-          seen.set(k, g);
-          push({ i, j, y: h, g, f: g + H2(i, j, h), p: n2 });
+          const tight = this.blocker(x, h, z, DIM.radius + 0.22) ? 0.5 : 0, g2 = n2.g + Math.hypot(a, b2) * STEP * (1 + tight), k = key(i, j, h);
+          if (seen.has(k) && seen.get(k) <= g2 + 1e-9) continue;
+          seen.set(k, g2);
+          push({ i, j, y: h, g: g2, f: g2 + H2(i, j, h), p: n2 });
         }
       }
       if (!end) return null;
@@ -1010,7 +1010,29 @@
   }
 
   // src/render/games.js
+  var THREE2 = __toESM(require_three(), 1);
+
+  // src/render/lightattrs.js
   var THREE = __toESM(require_three(), 1);
+  var LIGHT_ATTRS = ["aLight", "aSun", "aLamp", "aLamp2", "aGroup", "aGroup2"];
+  var IDS = /* @__PURE__ */ new Set(["aGroup", "aGroup2"]);
+  function blankLight(g2, n2) {
+    for (const k of LIGHT_ATTRS) g2.setAttribute(k, new THREE.BufferAttribute(new Uint8Array(n2 * 4), 4, !IDS.has(k)));
+  }
+  var lightRecord = (g2, i) => LIGHT_ATTRS.flatMap((k) => Array.from(g2.attributes[k].array.subarray(i * 4, i * 4 + 4)));
+  function shadeLight(g2, record, f) {
+    const n2 = g2.attributes.position.count, A = Object.fromEntries(LIGHT_ATTRS.map((k) => [k, new Uint8Array(n2 * 4)]));
+    for (let i = 0; i < n2; i++) {
+      const k = f(i);
+      LIGHT_ATTRS.forEach((a, j) => {
+        for (let c = 0; c < 4; c++) {
+          const v = record[j * 4 + c];
+          A[a][i * 4 + c] = IDS.has(a) || a === "aLight" && c === 1 ? v : Math.min(255, v * k);
+        }
+      });
+    }
+    for (const k of LIGHT_ATTRS) g2.setAttribute(k, new THREE.BufferAttribute(A[k], 4, !IDS.has(k)));
+  }
 
   // src/build/mesher.js
   var IDENT = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
@@ -1106,22 +1128,22 @@
       return this;
     }
     /** Деления отрезка не длиннее step, обязательно проходящие через точки breaks. */
-    cuts(a, b2, breaks = [], step2 = this.tess) {
+    cuts(a, b2, breaks = [], step3 = this.tess) {
       const pts = [a, ...breaks.filter((x) => x > a + 1e-4 && x < b2 - 1e-4).sort((x, y) => x - y), b2], out2 = [a];
       for (let i = 1; i < pts.length; i++) {
         if (pts[i] - pts[i - 1] < 1e-5) continue;
-        const n2 = Math.max(1, Math.ceil((pts[i] - pts[i - 1]) / step2 - 1e-6));
+        const n2 = Math.max(1, Math.ceil((pts[i] - pts[i - 1]) / step3 - 1e-6));
         for (let k = 1; k <= n2; k++) out2.push(pts[i - 1] + (pts[i] - pts[i - 1]) * k / n2);
       }
       return out2;
     }
     /** Четырёхугольник по углам (обход против часовой стрелки с лица). */
-    quad(a, b2, c, d, step2 = this.tess) {
+    quad(a, b2, c, d, step3 = this.tess) {
       const U = sub(b2, a), V = sub(d, a), lu = len(U), lv = len(V);
       if (lu < 1e-5 || lv < 1e-5) return this;
       const W22 = sub(c, a), flat3 = Math.abs(W22[0] - U[0] - V[0]) + Math.abs(W22[1] - U[1] - V[1]) + Math.abs(W22[2] - U[2] - V[2]) < 1e-5;
-      if (flat3) return this.grid(a, norm(U), norm(V), this.cuts(0, lu, [], step2), this.cuts(0, lv, [], step2));
-      const bt = this.batch(), nu = Math.max(1, Math.ceil(Math.max(lu, len(sub(c, d))) / step2)), nv = Math.max(1, Math.ceil(Math.max(lv, len(sub(c, b2))) / step2));
+      if (flat3) return this.grid(a, norm(U), norm(V), this.cuts(0, lu, [], step3), this.cuts(0, lv, [], step3));
+      const bt = this.batch(), nu = Math.max(1, Math.ceil(Math.max(lu, len(sub(c, d))) / step3)), nv = Math.max(1, Math.ceil(Math.max(lv, len(sub(c, b2))) / step3));
       const n2 = norm(cross(sub(c, a), sub(d, b2))), base3 = bt.pos.length / 3;
       for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
         const s2 = i / nu, t = j / nv, p = [0, 1, 2].map((k) => (a[k] * (1 - s2) + b2[k] * s2) * (1 - t) + (d[k] * (1 - s2) + c[k] * s2) * t);
@@ -1134,6 +1156,12 @@
       return this;
     }
     /** Четырёхугольник с заданными текстурными координатами вершин. */
+    /** Оконное стекло: две грани, развёртка в долях переплёта — nx × ny стёкол, каждое от 0 до 1. */
+    pane(w, h, d, x, y, z, nx = 1, ny = 1) {
+      const x0 = x - w / 2, x1 = x + w / 2, y1 = y + h, f = z + d / 2, k = z - d / 2;
+      this.quadUV([x0, y, f], [x1, y, f], [x1, y1, f], [x0, y1, f], [[0, 0], [nx, 0], [nx, ny], [0, ny]]);
+      return this.quadUV([x1, y, k], [x0, y, k], [x0, y1, k], [x1, y1, k], [[nx, 0], [0, 0], [0, ny], [nx, ny]]);
+    }
     quadUV(a, b2, c, d, uv) {
       const bt = this.batch(), n2 = norm(cross(sub(b2, a), sub(d, a))), i = [a, b2, c, d].map((p, k) => this.v(bt, p, n2, ...uv[k]));
       bt.idx.push(i[0], i[1], i[2], i[0], i[2], i[3]);
@@ -1149,15 +1177,15 @@
       return this;
     }
     /** Короб: центр по X и Z, низ на y. faces — строка из l r b t k f (лево, право, низ, верх, зад, перед). */
-    box(w, h, d, x = 0, y = 0, z = 0, faces = "lrbtkf", step2 = this.tess) {
+    box(w, h, d, x = 0, y = 0, z = 0, faces = "lrbtkf", step3 = this.tess) {
       const x0 = x - w / 2, x1 = x + w / 2, y1 = y + h, z0 = z - d / 2, z1 = z + d / 2;
-      const X = this.cuts(0, w, [], step2), Y = this.cuts(0, h, [], step2), Z = this.cuts(0, d, [], step2);
+      const X = this.cuts(0, w, [], step3), Y = this.cuts(0, h, [], step3), Z2 = this.cuts(0, d, [], step3);
       if (faces.includes("f")) this.grid([x0, y, z1], [1, 0, 0], [0, 1, 0], X, Y);
       if (faces.includes("k")) this.grid([x1, y, z0], [-1, 0, 0], [0, 1, 0], X, Y);
-      if (faces.includes("r")) this.grid([x1, y, z1], [0, 0, -1], [0, 1, 0], Z, Y);
-      if (faces.includes("l")) this.grid([x0, y, z0], [0, 0, 1], [0, 1, 0], Z, Y);
-      if (faces.includes("t")) this.grid([x0, y1, z1], [1, 0, 0], [0, 0, -1], X, Z);
-      if (faces.includes("b")) this.grid([x0, y, z0], [1, 0, 0], [0, 0, 1], X, Z);
+      if (faces.includes("r")) this.grid([x1, y, z1], [0, 0, -1], [0, 1, 0], Z2, Y);
+      if (faces.includes("l")) this.grid([x0, y, z0], [0, 0, 1], [0, 1, 0], Z2, Y);
+      if (faces.includes("t")) this.grid([x0, y1, z1], [1, 0, 0], [0, 0, -1], X, Z2);
+      if (faces.includes("b")) this.grid([x0, y, z0], [1, 0, 0], [0, 0, 1], X, Z2);
       return this;
     }
     /** Тело вращения: profile = [[r, y], …] снизу вверх; изломы круче 35° дают кромку. */
@@ -1224,7 +1252,7 @@
       return this;
     }
     /** Профиль [[вынос, высота], …] вдоль ломаной в плане [[x, z], …]; вынос — вправо по ходу. Углы на ус. */
-    molding(profile, path, y, closed = false, step2 = 0.6) {
+    molding(profile, path, y, closed = false, step3 = 0.6) {
       const b2 = this.batch(), n2 = path.length, dir = [];
       for (let i = 0; i < (closed ? n2 : n2 - 1); i++) {
         const a = path[i], c = path[(i + 1) % n2], l = Math.hypot(c[0] - a[0], c[1] - a[1]);
@@ -1237,7 +1265,7 @@
         return [s2[0] * k, s2[1] * k];
       };
       for (let i = 0; i < dir.length; i++) {
-        const A = path[i], B2 = path[(i + 1) % n2], mA = miter(i), mB = miter(i + 1), d = dir[i], r = right(d), cut2 = this.cuts(0, 1, [], step2 / d[2]);
+        const A = path[i], B2 = path[(i + 1) % n2], mA = miter(i), mB = miter(i + 1), d = dir[i], r = right(d), cut2 = this.cuts(0, 1, [], step3 / d[2]);
         let run = 0;
         for (let k = 0; k + 1 < profile.length; k++) {
           const [o0, h0] = profile[k], [o1, h1] = profile[k + 1], L = Math.hypot(o1 - o0, h1 - h0);
@@ -1284,13 +1312,13 @@
           b2.idx.push(k, k + 1, k + n2 + 1, k, k + n2 + 1, k + n2);
         }
       };
-      const X = { d: [1, 0, 0], h: hx }, Y = { d: [0, 1, 0], h: hy }, Z = { d: [0, 0, 1], h: hz }, nX = { d: [-1, 0, 0], h: hx }, nZ = { d: [0, 0, -1], h: hz };
+      const X = { d: [1, 0, 0], h: hx }, Y = { d: [0, 1, 0], h: hy }, Z2 = { d: [0, 0, 1], h: hz }, nX = { d: [-1, 0, 0], h: hx }, nZ = { d: [0, 0, -1], h: hz };
       face2(0, 0, 1, X, Y);
       face2(0, 0, -1, nX, Y);
       face2(1, 0, 0, nZ, Y);
-      face2(-1, 0, 0, Z, Y);
+      face2(-1, 0, 0, Z2, Y);
       face2(0, 1, 0, X, nZ);
-      face2(0, -1, 0, X, Z);
+      face2(0, -1, 0, X, Z2);
       return this;
     }
     /** Произвольная поверхность f(s, t) → [x, y, z], s, t ∈ [0, 1]; нормали по разностям. */
@@ -1425,7 +1453,7 @@
       M2.box(w - 0.22, 0.32, t, w / 2, 0, -t / 2);
       M2.box(w - 0.22, 0.12, t, w / 2, h - 0.12, -t / 2);
       for (let i = 1; i < 4; i++) M2.box(w - 0.22, 0.03, 0.03, w / 2, 0.32 + (h - 0.44) * i / 4, -t / 2);
-      M2.mat("glass").box(w - 0.22, h - 0.44, 6e-3, w / 2, 0.32, -t / 2, "kf", 2);
+      M2.mat("pane").pane(w - 0.22, h - 0.44, 6e-3, w / 2, 0.32, -t / 2, 1, 4);
       M2.mat(mat);
     } else {
       M2.box(w, h, t, w / 2, 0, -t / 2);
@@ -1627,11 +1655,11 @@
     cv2.height = H2 * SPINE.rows;
     const x = cv2.getContext("2d"), r = seeded(1847);
     const gold = (y0, y1) => {
-      const g = x.createLinearGradient(0, y0, 0, y1);
-      g.addColorStop(0, "#f3d98f");
-      g.addColorStop(0.5, "#c79a45");
-      g.addColorStop(1, "#8a6528");
-      return g;
+      const g2 = x.createLinearGradient(0, y0, 0, y1);
+      g2.addColorStop(0, "#f3d98f");
+      g2.addColorStop(0.5, "#c79a45");
+      g2.addColorStop(1, "#8a6528");
+      return g2;
     };
     const fit = (t, w, h, max) => {
       let s2 = max;
@@ -1825,11 +1853,11 @@
     x.fillStyle = "#e9e1cb";
     x.fillRect(0, 0, W4, H2);
     KEYS.forEach((row, j) => [...row].forEach((ch, i) => {
-      const cx = i * S6 + S6 / 2, cy = j * S6 + S6 / 2, g = x.createRadialGradient(cx - 14, cy - 18, 6, cx, cy, S6 / 2);
-      g.addColorStop(0, "#fbf6e8");
-      g.addColorStop(0.8, "#e5dcc2");
-      g.addColorStop(1, "#b9ad8e");
-      x.fillStyle = g;
+      const cx = i * S6 + S6 / 2, cy = j * S6 + S6 / 2, g2 = x.createRadialGradient(cx - 14, cy - 18, 6, cx, cy, S6 / 2);
+      g2.addColorStop(0, "#fbf6e8");
+      g2.addColorStop(0.8, "#e5dcc2");
+      g2.addColorStop(1, "#b9ad8e");
+      x.fillStyle = g2;
       x.beginPath();
       x.arc(cx, cy, S6 / 2, 0, 7);
       x.fill();
@@ -1989,8 +2017,8 @@
         }, 50, 7, 1.4, 1.5);
         for (const s2 of [-1, 1]) {
           M2.mat("bedSilk").surface((a, t) => {
-            const u = s2 > 0 ? a : 1 - a, Y = 0.02 + t * (y - 0.01), tie = 1.5, up = sm((Y - tie) / (y - tie)), lo = sm((tie - Y) / 0.9), ph = mix(0.5, 1.5, u), top2 = [Math.sin(ph) * (r - 0.055), Math.cos(ph) * (r - 0.055)], g = [mix(0.78, 0.98, u), 0.1 - 0.03 * u], bot = [mix(0.94, 1.08, u), 0.12 - 0.05 * u];
-            const sag = 0.1 * Math.sin(Math.PI * up) * (1 - u * 0.5), f = 0.02 * Math.sin(u * 4.5 * 2 * Math.PI) * (0.5 + 0.7 * up + 0.4 * lo), b2 = Y > tie ? [mix(g[0], top2[0], up ** 1.2), mix(g[1], top2[1], up)] : [mix(g[0], bot[0], lo), mix(g[1], bot[1], lo)];
+            const u = s2 > 0 ? a : 1 - a, Y = 0.02 + t * (y - 0.01), tie = 1.5, up = sm((Y - tie) / (y - tie)), lo = sm((tie - Y) / 0.9), ph = mix(0.5, 1.5, u), top2 = [Math.sin(ph) * (r - 0.055), Math.cos(ph) * (r - 0.055)], g2 = [mix(0.78, 0.98, u), 0.1 - 0.03 * u], bot = [mix(0.94, 1.08, u), 0.12 - 0.05 * u];
+            const sag = 0.1 * Math.sin(Math.PI * up) * (1 - u * 0.5), f = 0.02 * Math.sin(u * 4.5 * 2 * Math.PI) * (0.5 + 0.7 * up + 0.4 * lo), b2 = Y > tie ? [mix(g2[0], top2[0], up ** 1.2), mix(g2[1], top2[1], up)] : [mix(g2[0], bot[0], lo), mix(g2[1], bot[1], lo)];
             return [s2 * (b2[0] + f * 0.35), Y - sag * 0.4 * Math.sin(Math.PI * u), b2[1] + f + sag * 0.35];
           }, 28, 14, 0.8, y);
           M2.mat("gold").at(s2 * 0.93, 1.5, 0.075, 0, () => {
@@ -2748,16 +2776,16 @@
           M2.tube([[Math.cos(a) * 0.03, 0.47, Math.sin(a) * 0.03], [Math.cos(a) * 0.2, 0.56, Math.sin(a) * 0.2], [Math.cos(a) * 0.285, 0.74, Math.sin(a) * 0.285]], 0.011, 6);
         }
         part(M2, { id: "living-globe", zone: "living", kind: "spin", pivot: [it.x, 0.755, it.z], axis: [-Math.sin(0.41) * Math.cos(0.5), Math.cos(0.41), Math.sin(0.41) * Math.sin(0.5)], title: "Повернуть глобус" }, () => M2.at(0, 0.755, 0, 0.5, () => M2.tilt(2, 0.41, () => {
-          const g = M2.mat("globe").batch(), k = g.uv.length;
+          const g2 = M2.mat("globe").batch(), k = g2.uv.length;
           M2.lathe(Array.from({ length: 25 }, (_, i) => {
             const a = -Math.PI / 2 + Math.PI * i / 24;
             return [Math.max(0, Math.cos(a) * 0.245), Math.sin(a) * 0.245];
           }), 40);
-          const p = g.pos, base3 = p.length / 3 - (g.uv.length - k) / 2;
+          const p = g2.pos, base3 = p.length / 3 - (g2.uv.length - k) / 2;
           let q = base3;
           for (let i = 0; i < 24; i++) for (let j = 0; j <= 40; j++) for (const d of [0, 1]) {
-            g.uv[q * 2] = j / 40;
-            g.uv[q * 2 + 1] = (i + d) / 24;
+            g2.uv[q * 2] = j / 40;
+            g2.uv[q * 2 + 1] = (i + d) / 24;
             q++;
           }
           M2.mat("gold").tube(Array.from({ length: 32 }, (_, i) => {
@@ -2817,14 +2845,14 @@
     M2.mat("paper").box(w - 0.012, h - 8e-3, d - 0.01, 2e-3, 4e-3, 0, "rkf");
   }
   function aroundWindows(M2, a, b2, windows) {
-    const g = 0.78;
+    const g2 = 0.78;
     let c = a;
     for (const w of windows.filter((q) => q > a && q < b2).sort((p, q) => p - q)) {
-      if (w - g - c > 0.05) wainscot(M2, c, w - g);
-      M2.mat("trim").box(2 * g, 0.5, 0.012, w, 0, 6e-3, "lrf");
-      M2.box(2 * g, 0.16, 0.026, w, 0, 0.013, "lrtf");
-      panelFrame(M2, w - g + 0.09, 0.21, w + g - 0.09, 0.46, 0.012, 0.035, 0.014);
-      c = w + g;
+      if (w - g2 - c > 0.05) wainscot(M2, c, w - g2);
+      M2.mat("trim").box(2 * g2, 0.5, 0.012, w, 0, 6e-3, "lrf");
+      M2.box(2 * g2, 0.16, 0.026, w, 0, 0.013, "lrtf");
+      panelFrame(M2, w - g2 + 0.09, 0.21, w + g2 - 0.09, 0.46, 0.012, 0.035, 0.014);
+      c = w + g2;
     }
     if (b2 - c > 0.05) wainscot(M2, c, b2);
   }
@@ -2872,9 +2900,9 @@
       M2.quad([p[0] - s2[0], y, p[1] - s2[1]], [p[0] - s2[0], y + h - k * 0.5, p[1] - s2[1]], [p[0] + s2[0], y + h - k * 0.5, p[1] + s2[1]], [p[0] + s2[0], y, p[1] + s2[1]]);
     }
   }
-  function coarse(M2, fn, step2 = 0.8) {
+  function coarse(M2, fn, step3 = 0.8) {
     const t = M2.tess;
-    M2.tess = step2;
+    M2.tess = step3;
     fn();
     M2.tess = t;
   }
@@ -3068,7 +3096,7 @@
       },
       // Чаша: дно и стенки смальтой, римские ступени с востока, бортик, вода на 16 см ниже бортика.
       pool(M2) {
-        const a = PW / 2, b2 = PD / 2, t = 0.55, X = M2.cuts(-a, a, [], t), Z = M2.cuts(-b2, b2, [], t), low = -0.32;
+        const a = PW / 2, b2 = PD / 2, t = 0.55, X = M2.cuts(-a, a, [], t), Z2 = M2.cuts(-b2, b2, [], t), low = -0.32;
         M2.tess = t;
         const wall3 = (p, q) => {
           M2.mat("poolTile").quad([p[0], DEEP, p[1]], [q[0], DEEP, q[1]], [q[0], low, q[1]], [p[0], low, p[1]]);
@@ -3078,7 +3106,7 @@
         wall3([a, -b2], [a, b2]);
         wall3([a, b2], [-a, b2]);
         wall3([-a, b2], [-a, -b2]);
-        M2.mat("poolTile").grid([0, DEEP, 0], [1, 0, 0], [0, 0, -1], X, Z);
+        M2.mat("poolTile").grid([0, DEEP, 0], [1, 0, 0], [0, 0, -1], X, Z2);
         M2.mat("poolBand");
         const e = 0.6, f = 0.12;
         for (const s2 of [-1, 1]) {
@@ -3102,7 +3130,7 @@
           M2.mat("bronze").lathe([[0.13, 0], [0.13, 0.02], [0.095, 0.03]], 18);
           M2.mat("bulb").lathe([[0.095, 0.022], [0.05, 0.034], [0, 0.036]], 16);
         }));
-        M2.mat("poolWater").grid([0, WATER, 0], [1, 0, 0], [0, 0, -1], X, Z);
+        M2.mat("poolWater").grid([0, WATER, 0], [1, 0, 0], [0, 0, -1], X, Z2);
         M2.tess = 0.28;
       },
       deck(M2, it) {
@@ -3454,7 +3482,7 @@
         M2.at(0, 0, 0.17, 0, () => lantern(M2, 1.05));
       }
     },
-    lamps: [...[-1, 1].map((s2) => ({ id: "terrace-lantern-" + (s2 < 0 ? "w" : "e"), pos: [s2 * 1.375, 2.08, W2 - 0.17], color: [1, 0.74, 0.44], power: 1, r: 0.05 })), { id: "terrace-candle", pos: [6.13, 0.5, -11.45], color: [1, 0.68, 0.36], power: 0.25, r: 0.03 }],
+    lamps: [...[-1, 1].map((s2) => ({ id: "terrace-lantern-" + (s2 < 0 ? "w" : "e"), pos: [s2 * 1.375, 2.08, W2 - 0.17], color: [1, 0.74, 0.44], power: 1, r: 0.05 })), { id: "terrace-candle", group: "terrace-candle", pos: [6.13, 0.5, -11.45], color: [1, 0.68, 0.36], power: 0.25, r: 0.03 }],
     views: [
       { id: "terrace", title: "Терраса", at: [0, -9.9], look: [0, 0.35, -24], sees: "steps-garden" },
       { id: "terrace-table", title: "У накрытого стола", at: [-2.5, -11.55], look: [-6.5, 0.7, -10.6], sees: "terrace-table" }
@@ -3918,6 +3946,19 @@
   // src/rooms/outdoors.js
   var G3 = DIM.ground;
   var F = FOUNTAIN;
+  function twigs(M2, r, seed) {
+    const rnd = seeded(seed + 900), c = [0, 3.2 + r * 0.72, 0];
+    M2.mat("bark");
+    for (let i = 0; i < 7; i++) {
+      const a = i / 7 * 6.283 + rnd() * 0.6, up = 0.35 + rnd() * 0.5, y0 = 2.6 + rnd() * 1.4, L = r * (0.75 + rnd() * 0.25), d = [Math.cos(a), up, Math.sin(a)];
+      const p0 = [0.05 * d[0], y0, 0.05 * d[2]], p1 = [d[0] * L * 0.45, y0 + up * L * 0.55, d[2] * L * 0.45], p2 = [d[0] * L * 0.95, Math.min(c[1] + r * 0.7, y0 + up * L * 1.1 + 0.3), d[2] * L * 0.95];
+      M2.tube([p0, p1, p2], [0.1, 0.06, 0.025], 6);
+      for (let k = 0; k < 4; k++) {
+        const t = 0.35 + k * 0.17, b2 = [0, 1, 2].map((j) => p1[j] + (p2[j] - p1[j]) * (t - 0.35) / 0.65), q = a + (rnd() - 0.5) * 1.8, l = r * (0.25 + rnd() * 0.25), e = [b2[0] + Math.cos(q) * l, b2[1] + l * (0.3 + rnd() * 0.6), b2[2] + Math.sin(q) * l];
+        M2.tube([b2, [(b2[0] + e[0]) / 2, (b2[1] + e[1]) / 2 + 0.08, (b2[2] + e[2]) / 2], e], [0.03, 0.02, 8e-3], 4);
+      }
+    }
+  }
   var TREES = [[-17, 18, 3.4, 11], [17.5, 17.5, 3.1, 12], [-19, 31, 3.6, 13], [19, 32, 3.8, 14], [-22.8, -17, 3.2, 15], [22, -20.5, 3.2, 16], [-22, -36.4, 3, 17], [21, -35.6, 3.4, 18]];
   var CYPRESS = [];
   for (const s2 of [-1, 1]) for (const z of [35.5, 38.5, 41.5]) CYPRESS.push([s2 * 4.6, z, 6.2 + z % 2]);
@@ -3948,6 +3989,7 @@
         const r = it.r;
         M2.mat("bark").tube([[0, -0.1, 0], [0.12, 1.3, 0.05], [0.02, 2.6, 0], [0.1, 3.9, 0.05]], [0.3, 0.2, 0.17, 0.1], 9);
         for (const [x, z] of [[1.1, 0.5], [-1, 0.7], [0.2, -1.2]]) M2.tube([[0.05, 2.5, 0], [x * 0.6, 3.5, z * 0.6], [x * 1.3, 4.4, z * 1.3]], [0.12, 0.08, 0.04], 6);
+        twigs(M2, r, it.seed);
         crown(M2, "leaf", [0, 3.2 + r * 0.72, 0], [r, r * 0.78, r], 1150, 0.62, it.seed);
       },
       cypress(M2, it) {
@@ -3979,19 +4021,19 @@
         }
       },
       gate(M2) {
-        const L = SITE.x1, g = SITE.gate;
+        const L = SITE.x1, g2 = SITE.gate;
         for (const s2 of [-1, 1]) {
-          M2.at(s2 * (g + 0.45), 0, 0, 0, () => {
+          M2.at(s2 * (g2 + 0.45), 0, 0, 0, () => {
             M2.mat("stucco").box(0.8, 2.3, 0.8);
             M2.mat("limestone").box(0.92, 0.25, 0.92);
             M2.box(1, 0.14, 1, 0, 2.3, 0);
             M2.box(0.86, 0.08, 0.86, 0, 2.44, 0);
             M2.lathe([[0, 0], [0.12, 0], [0.09, 0.08], [0.24, 0.26], [0.24, 0.34], [0.1, 0.5], [0, 0.52]], 18, 0, 2.52, 0);
           });
-          const w = L - g - 0.9;
-          M2.mat("stucco").box(w, 1.1, 0.4, s2 * (g + 0.9 + w / 2), 0, 0, "lrtkf", 1.2);
-          M2.mat("limestone").box(w, 0.1, 0.52, s2 * (g + 0.9 + w / 2), 1.1, 0, "lrbtkf", 2);
-          M2.at(s2 * g, 0, -0.1, s2 > 0 ? 1.9 : Math.PI - 1.9, () => {
+          const w = L - g2 - 0.9;
+          M2.mat("stucco").box(w, 1.1, 0.4, s2 * (g2 + 0.9 + w / 2), 0, 0, "lrtkf", 1.2);
+          M2.mat("limestone").box(w, 0.1, 0.52, s2 * (g2 + 0.9 + w / 2), 1.1, 0, "lrbtkf", 2);
+          M2.at(s2 * g2, 0, -0.1, s2 > 0 ? 1.9 : Math.PI - 1.9, () => {
             M2.mat("iron").box(2.2, 0.05, 0.04, 1.1, 0.12, 0);
             M2.box(2.2, 0.05, 0.04, 1.1, 1.6, 0);
             for (let i = 0; i <= 14; i++) M2.lathe([[0.012, 0.08], [0.012, 1.95 + 0.2 * Math.sin(i / 14 * Math.PI)], [0.026, 2 + 0.2 * Math.sin(i / 14 * Math.PI)], [0, 2.12 + 0.2 * Math.sin(i / 14 * Math.PI)]], 5, i * 2.2 / 14, 0, 0);
@@ -4101,7 +4143,7 @@
     const k = CHAIR.d / 2 - CHAIR.tuck;
     return { id: "dining-chair-" + (i + 1), title: "Стул", type: "chair", x: CX + x - Math.sin(ry) * k, z: CZ2 + z - Math.cos(ry) * k, ry, w: CHAIR.w, d: CHAIR.d, h: CHAIR.h };
   });
-  function roundRect(w, d, r, seg = 4, step2 = 0.3) {
+  function roundRect(w, d, r, seg = 4, step3 = 0.3) {
     const out2 = [], c = [[1, 1, T4], [1, -1, 0], [-1, -1, -T4], [-1, 1, -2 * T4]];
     for (let k = 0; k < 4; k++) {
       const [sx, sz, a0] = c[k];
@@ -4109,7 +4151,7 @@
         const a = a0 - T4 * i / seg;
         out2.push([sx * (w / 2 - r) + Math.cos(a) * r, sz * (d / 2 - r) + Math.sin(a) * r]);
       }
-      const p = out2[out2.length - 1], L = k % 2 ? w - 2 * r : d - 2 * r, n2 = Math.ceil(L / step2), e = [[0, -1], [-1, 0], [0, 1], [1, 0]][k];
+      const p = out2[out2.length - 1], L = k % 2 ? w - 2 * r : d - 2 * r, n2 = Math.ceil(L / step3), e = [[0, -1], [-1, 0], [0, 1], [1, 0]][k];
       for (let i = 1; i < n2; i++) out2.push([p[0] + e[0] * L * i / n2, p[1] + e[1] * L * i / n2]);
     }
     return out2;
@@ -5104,8 +5146,8 @@
   var BT = [8.95, -3.1];
   var stools = [0.5, 2.07, 3.64, 5.21].map((a, i) => ({ id: "kitchen-chair-" + (i + 1), title: "Стул", type: "chair", x: BT[0] - Math.sin(a) * 0.8, z: BT[1] - Math.cos(a) * 0.8, ry: a, w: 0.44, d: 0.46, h: 0.9 }));
   function front2(M2, mat, x0, y0, x1, y1, z, pull, hy = null) {
-    const g = 2e-3, w = x1 - x0 - 2 * g, h = y1 - y0 - 2 * g, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, f = Math.min(0.055, h * 0.22);
-    M2.mat(mat).box(w, h, 0.02, cx, y0 + g, z + 0.01, "lrtbf");
+    const g2 = 2e-3, w = x1 - x0 - 2 * g2, h = y1 - y0 - 2 * g2, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, f = Math.min(0.055, h * 0.22);
+    M2.mat(mat).box(w, h, 0.02, cx, y0 + g2, z + 0.01, "lrtbf");
     panelFrame(M2, x0 + f, y0 + f, x1 - f, y1 - f, z + 0.02, 0.022, 9e-3);
     if (!pull) return;
     M2.mat("gold");
@@ -5145,8 +5187,8 @@
     M2.mat(mat);
     slab(M2, w, d, y, 0.04, x, z);
   }
-  function jar(M2, x, y, z, h, r, fill) {
-    M2.mat(fill).lathe([[r * 0.9, 4e-3], [r * 0.9, h * 0.62], [0, h * 0.62]], 7, x, y, z);
+  function jar(M2, x, y, z, h, r, fill2) {
+    M2.mat(fill2).lathe([[r * 0.9, 4e-3], [r * 0.9, h * 0.62], [0, h * 0.62]], 7, x, y, z);
     M2.mat("wineglass").lathe([[r, 0], [r, h * 0.8], [r * 0.8, h * 0.88]], 8, x, y, z);
     M2.mat("oak").lathe([[r * 0.82, h * 0.86], [r * 0.82, h], [0, h]], 8, x, y, z);
   }
@@ -5728,7 +5770,7 @@
   };
   function shell2(M2, rows, nu, nv, n2 = 2.3) {
     const at = (t, k) => {
-      const x = Math.max(0, Math.min(1, t)) * (rows.length - 1), i = Math.min(rows.length - 2, Math.floor(x)), f = x - i, g = (j) => rows[Math.max(0, Math.min(rows.length - 1, j))][k] || 0, a = g(i - 1), b2 = g(i), c = g(i + 1), d = g(i + 2);
+      const x = Math.max(0, Math.min(1, t)) * (rows.length - 1), i = Math.min(rows.length - 2, Math.floor(x)), f = x - i, g2 = (j) => rows[Math.max(0, Math.min(rows.length - 1, j))][k] || 0, a = g2(i - 1), b2 = g2(i), c = g2(i + 1), d = g2(i + 2);
       return b2 + 0.5 * f * (c - a + f * (2 * a - 5 * b2 + 4 * c - d + f * (3 * (b2 - c) + d - a)));
     };
     M2.surface((s2, t) => {
@@ -6423,11 +6465,11 @@
           M2.mat("limestone").box(1.06, 0.03, 0.8, 0, -0.03, 0);
           M2.box(1.08, 0.02, 0.82, 0, 0.298, 0);
           M2.mat("roof");
-          const X = 0.545, Z = 0.415, y = 0.318, r = 0.15, q = X - Z;
-          M2.quad([-X, y, Z], [X, y, Z], [q, y + r, 0], [-q, y + r, 0]);
-          M2.quad([X, y, -Z], [-X, y, -Z], [-q, y + r, 0], [q, y + r, 0]);
-          M2.tri([X, y, Z], [X, y, -Z], [q, y + r, 0]);
-          M2.tri([-X, y, -Z], [-X, y, Z], [-q, y + r, 0]);
+          const X = 0.545, Z2 = 0.415, y = 0.318, r = 0.15, q = X - Z2;
+          M2.quad([-X, y, Z2], [X, y, Z2], [q, y + r, 0], [-q, y + r, 0]);
+          M2.quad([X, y, -Z2], [-X, y, -Z2], [-q, y + r, 0], [q, y + r, 0]);
+          M2.tri([X, y, Z2], [X, y, -Z2], [q, y + r, 0]);
+          M2.tri([-X, y, -Z2], [-X, y, Z2], [-q, y + r, 0]);
           M2.mat("ebony");
           for (const f of [0, 1]) for (const x of [-9.9, -5.9, -2.4, 2.4, 5.9, 9.9]) for (const s2 of [-1, 1]) M2.box(0.052, 0.085, 3e-3, x / 24, 0.035 + f * 0.145, s2 * 0.391, s2 > 0 ? "f" : "k", 1);
           for (const f of [0, 1]) for (const z of [-6.4, -2.6, 1.9, 7.1]) for (const s2 of [-1, 1]) M2.box(3e-3, 0.085, 0.052, s2 * 0.521, 0.035 + f * 0.145, z / 24, s2 > 0 ? "r" : "l", 1);
@@ -6573,7 +6615,9 @@
   var VIEWS = ROOMS.flatMap((r) => r.views.map((v) => ({ ...v, zone: r.zone })));
   var viewById = Object.fromEntries(VIEWS.map((v) => [v.id, v]));
   var LOCI = ROOMS.flatMap((r) => r.loci.map((l) => ({ ...l, zone: r.zone })));
-  var LAMPS = ROOMS.flatMap((r) => r.lamps);
+  var LAMPS = ROOMS.flatMap((r) => r.lamps.map((l) => ({ ...l, zone: r.zone, group: l.fire ? null : l.group || r.zone })));
+  var GROUPS = [...new Set(LAMPS.filter((l) => l.group).map((l) => l.group))];
+  var groupOf = (id) => GROUPS.indexOf(id);
   var ITEMS = ROOMS.flatMap((r) => r.items.map((i) => ({ ...i, zone: r.zone })));
   var ROUTE = ["court", "court-axis", "portico", "foyer", "foyer-west", "living", "living-hearth", "living-window", "library", "library-window", "foyer-stairfoot", "landing-front", "balcony-front", "study", "study-window", "attic", "attic-west", "attic-window", "study-chess", "bedroom", "dressing", "landing-garden", "balcony-garden", "bath", "landing", "foyer-east", "dining", "kitchen", "gallery", "terrace", "garden-pool", "garden", "garden-gazebo", "side"];
 
@@ -6737,7 +6781,7 @@
       M2.box(0.05, h - 2 * f, 0.06, 0, y0 + f, z);
       for (const k of [1, 2, 3]) M2.box(w - 2 * f, k === 2 ? 0.045 : 0.026, 0.045, 0, y0 + h * k / 4, z);
     }
-    M2.mat("glass").box(w - 2 * f, h - 2 * f, 6e-3, 0, y0 + f, z, "kf", 4);
+    M2.mat("pane").pane(w - 2 * f, h - 2 * f, 6e-3, 0, y0 + f, z, fan ? 4 : 2, fan ? 1 : 4);
   }
   function sashWindow(M2, o, zone, y0, y1, z) {
     const f = 0.055, w = o.w, m = (y0 + y1) / 2, iw = w - 2 * f, half = (a, b2, d) => {
@@ -6747,7 +6791,7 @@
       for (const s2 of [-1, 1]) M2.box(0.04, b2 - a - 0.09, 0.04, s2 * (iw / 2 - 0.02), a + 0.045, d, "lrkf");
       M2.box(0.028, b2 - a - 0.09, 0.03, 0, a + 0.045, d, "lrkf");
       M2.box(iw - 0.08, 0.026, 0.03, 0, (a + b2) / 2 - 0.013, d);
-      M2.mat("glass").box(iw - 0.08, b2 - a - 0.09, 6e-3, 0, a + 0.045, d, "kf", 4);
+      M2.mat("pane").pane(iw - 0.08, b2 - a - 0.09, 6e-3, 0, a + 0.045, d, 2, 2);
     };
     M2.mat("trim");
     for (const s2 of [-1, 1]) M2.box(f, y1 - y0, 0.11, s2 * (w / 2 - f / 2), y0, z);
@@ -6805,12 +6849,12 @@
   };
   function roof(M2) {
     M2.in("roof", "roof", () => {
-      const X = HX4 + OV, Z = HZ3 + OV, rx = X - Z, k = (R2 - E) / Z, st = 0.9;
+      const X = HX4 + OV, Z2 = HZ3 + OV, rx = X - Z2, k = (R2 - E) / Z2, st = 0.9;
       const slope = (l0, r0, z0, l1, r1, z1) => {
         const b2 = M2.batch(), nu = Math.max(1, Math.ceil(Math.max(r0 - l0, r1 - l1) / st)), nv = Math.max(1, Math.ceil((z0 - z1) * 1.07 / st)), n2 = [0, 1 / Math.hypot(1, k), k / Math.hypot(1, k)], id = b2.pos.length / 3;
         for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
           const t = j / nv, s2 = i / nu, z = z0 + (z1 - z0) * t, x = (l0 + (l1 - l0) * t) * (1 - s2) + (r0 + (r1 - r0) * t) * s2;
-          M2.v(b2, [x, E + k * (Z - z), z], n2, x + X, (Z - z) * Math.hypot(1, k));
+          M2.v(b2, [x, E + k * (Z2 - z), z], n2, x + X, (Z2 - z) * Math.hypot(1, k));
         }
         for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
           const q = id + j * (nu + 1) + i;
@@ -6820,20 +6864,35 @@
       M2.mat("roof");
       {
         const h = (z) => rx + z, za = 7.45, zb = 5.3, d = 0.62;
-        slope(-X, X, Z, -h(za), h(za), za);
+        slope(-X, X, Z2, -h(za), h(za), za);
         slope(-h(zb), h(zb), zb, -rx, rx, 0);
         slope(-h(za), -5.9 - d, za, -h(zb), -5.9 - d, zb);
         slope(-5.9 + d, 5.9 - d, za, -5.9 + d, 5.9 - d, zb);
         slope(5.9 + d, h(za), za, 5.9 + d, h(zb), zb);
       }
-      M2.quad([X, E, -Z], [-X, E, -Z], [-rx, R2, 0], [rx, R2, 0], st);
-      M2.quad([X, E, Z], [X, E, -Z], [rx, R2, 0], [rx, R2, 1e-4], st);
-      M2.quad([-X, E, -Z], [-X, E, Z], [-rx, R2, 1e-4], [-rx, R2, 0], st);
+      M2.quad([X, E, -Z2], [-X, E, -Z2], [-rx, R2, 0], [rx, R2, 0], st);
+      M2.quad([X, E, Z2], [X, E, -Z2], [rx, R2, 0], [rx, R2, 1e-4], st);
+      M2.quad([-X, E, -Z2], [-X, E, Z2], [-rx, R2, 1e-4], [-rx, R2, 0], st);
       M2.tube([[-rx, R2 + 0.03, 0], [0, R2 + 0.03, 0], [rx, R2 + 0.03, 0]], 0.11, 8);
-      for (const a of [-1, 1]) for (const b2 of [-1, 1]) M2.tube([[a * X, E + 0.03, b2 * Z], [a * (X + rx) / 2, (E + R2) / 2 + 0.03, b2 * Z / 2], [a * rx, R2 + 0.03, 0]], 0.1, 8);
+      for (const a of [-1, 1]) for (const b2 of [-1, 1]) M2.tube([[a * X, E + 0.03, b2 * Z2], [a * (X + rx) / 2, (E + R2) / 2 + 0.03, b2 * Z2 / 2], [a * rx, R2 + 0.03, 0]], 0.1, 8);
       M2.mat("iron");
-      M2.molding([[-0.02, -0.02], [0.09, -0.02], [0.12, 0.05], [0.12, 0.08]], [[-X, Z], [X, Z], [X, -Z], [-X, -Z]], E - 0.02, true, 2);
-      for (const a of [-1, 1]) for (const b2 of [-1, 1]) M2.tube([[a * (HX4 - 0.85), E - 0.03, b2 * (Z + 0.02)], [a * (HX4 - 0.85), 6.6, b2 * (HZ3 + 0.09)], [a * (HX4 - 0.85), 3.4, b2 * (HZ3 + 0.13)], [a * (HX4 - 0.85), G4 + 0.1, b2 * (HZ3 + 0.14)]], 0.05, 8);
+      M2.molding([[-0.02, -0.02], [0.09, -0.02], [0.12, 0.05], [0.12, 0.08]], [[-X, Z2], [X, Z2], [X, -Z2], [-X, -Z2]], E - 0.02, true, 2);
+      M2.in("roof", "ice", () => {
+        M2.mat("ice");
+        const rnd = seeded(77), edge2 = (a, b2) => {
+          const L = Math.hypot(b2[0] - a[0], b2[1] - a[1]);
+          for (let t = 0.2; t < L - 0.2; t += 0.12 + rnd() * 0.3) {
+            if (rnd() < 0.3) continue;
+            const f = t / L, x = a[0] + (b2[0] - a[0]) * f, z = a[1] + (b2[1] - a[1]) * f, n2 = [Math.sign(x) * (Math.abs(Math.abs(x) - X) < 0.01 ? 1 : 0), Math.sign(z) * (Math.abs(Math.abs(z) - Z2) < 0.01 ? 1 : 0)], h = 0.08 + rnd() ** 2 * 0.62, r = 0.018 + rnd() * 0.025;
+            M2.lathe([[0, -h], [r * 0.25, -h * 0.75], [r * 0.7, -h * 0.35], [r, -0.01], [0, 0]], 7, x + n2[0] * 0.1, E - 0.05, z + n2[1] * 0.1);
+          }
+        };
+        edge2([-X, Z2], [X, Z2]);
+        edge2([X, Z2], [X, -Z2]);
+        edge2([X, -Z2], [-X, -Z2]);
+        edge2([-X, -Z2], [-X, Z2]);
+      });
+      for (const a of [-1, 1]) for (const b2 of [-1, 1]) M2.tube([[a * (HX4 - 0.85), E - 0.03, b2 * (Z2 + 0.02)], [a * (HX4 - 0.85), 6.6, b2 * (HZ3 + 0.09)], [a * (HX4 - 0.85), 3.4, b2 * (HZ3 + 0.13)], [a * (HX4 - 0.85), G4 + 0.1, b2 * (HZ3 + 0.14)]], 0.05, 8);
       for (const s2 of [-1, 1]) M2.at(s2 * 5.9, 0, 7.5, 0, () => {
         const w = 0.72, y0 = roofY(0, 7.5) - 0.15, y1 = 9.42, ap = 9.82, zb = (y) => 9.925 - (y - E) / k - 7.5;
         M2.mat("stucco");
@@ -7024,10 +7083,10 @@
     });
   }
   function attic(M2) {
-    const A = ATTIC, y = 2 * S3, H2 = SPIRAL.hole, top2 = (x, z) => roofY(x, z) - 0.17, rx = HX4 - HZ3, X = A.x, Z = A.z, zc = X - rx, P2 = (x, z) => [x, top2(x, z), z];
+    const A = ATTIC, y = 2 * S3, H2 = SPIRAL.hole, top2 = (x, z) => roofY(x, z) - 0.17, rx = HX4 - HZ3, X = A.x, Z2 = A.z, zc = X - rx, P2 = (x, z) => [x, top2(x, z), z];
     M2.in("attic", "shell", () => {
       const hole = (x, z) => Math.abs(x - SPIRAL.x) < H2 && Math.abs(z - SPIRAL.z) < H2;
-      M2.mat("boards").grid([-X, y, Z], [1, 0, 0], [0, 0, -1], M2.cuts(0, 2 * X, [SPIRAL.x - H2 + X, SPIRAL.x + H2 + X]), M2.cuts(0, 2 * Z, [Z - SPIRAL.z - H2, Z - SPIRAL.z + H2]), (u, v) => hole(u - X, Z - v));
+      M2.mat("boards").grid([-X, y, Z2], [1, 0, 0], [0, 0, -1], M2.cuts(0, 2 * X, [SPIRAL.x - H2 + X, SPIRAL.x + H2 + X]), M2.cuts(0, 2 * Z2, [Z2 - SPIRAL.z - H2, Z2 - SPIRAL.z + H2]), (u, v) => hole(u - X, Z2 - v));
       const wallUp = (x0, z0, x1, z1) => {
         const L = Math.hypot(x1 - x0, z1 - z0);
         M2.surface((s2, t) => {
@@ -7036,16 +7095,16 @@
         }, Math.max(1, Math.round(L / 0.35)), 6, L, 2);
       };
       M2.mat("plaster");
-      wallUp(-X, -Z, X, -Z);
-      wallUp(X, -Z, X, Z);
-      wallUp(-X, Z, -X, -Z);
+      wallUp(-X, -Z2, X, -Z2);
+      wallUp(X, -Z2, X, Z2);
+      wallUp(-X, Z2, -X, -Z2);
       const N2 = [[X, 6.5], [5.3, -5.3], [-6.5, -X]];
-      for (const [a, b2] of N2) wallUp(a, Z, b2, Z);
+      for (const [a, b2] of N2) wallUp(a, Z2, b2, Z2);
       M2.mat("ceiling");
       const q = (a, b2, c2, d) => M2.quad(P2(...a), P2(...b2), P2(...c2), P2(...d), 0.5);
-      q([-X, zc], [X, zc], [X, Z], [-X, Z]);
+      q([-X, zc], [X, zc], [X, Z2], [-X, Z2]);
       q([-rx, 0], [rx, 0], [X, zc], [-X, zc]);
-      q([X, -zc], [-X, -zc], [-X, -Z], [X, -Z]);
+      q([X, -zc], [-X, -zc], [-X, -Z2], [X, -Z2]);
       q([rx, 0], [-rx, 0], [-X, -zc], [X, -zc]);
       for (const s2 of [-1, 1]) {
         const n2 = 6;
@@ -7060,23 +7119,23 @@
         }
       }
       for (const n2 of A.niches) {
-        const w = A.nicheHalf, z1 = A.nicheZ, y1 = 9.3, ap = 9.74, x0 = n2 - w, x1 = n2 + w, yk = top2(n2, Z);
-        M2.mat("boards").quad([x0, y, z1], [x1, y, z1], [x1, y, Z], [x0, y, Z]);
+        const w = A.nicheHalf, z1 = A.nicheZ, y1 = 9.3, ap = 9.74, x0 = n2 - w, x1 = n2 + w, yk = top2(n2, Z2);
+        M2.mat("boards").quad([x0, y, z1], [x1, y, z1], [x1, y, Z2], [x0, y, Z2]);
         M2.mat("plaster");
-        M2.quad([x0, y, z1], [x0, y, Z], [x0, y1, Z], [x0, y1, z1]);
-        M2.quad([x1, y, Z], [x1, y, z1], [x1, y1, z1], [x1, y1, Z]);
+        M2.quad([x0, y, z1], [x0, y, Z2], [x0, y1, Z2], [x0, y1, z1]);
+        M2.quad([x1, y, Z2], [x1, y, z1], [x1, y1, z1], [x1, y1, Z2]);
         const f = (a, b2, c2, d) => M2.quad([x1 - a, c2, z1], [x1 - b2, c2, z1], [x1 - b2, d, z1], [x1 - a, d, z1]);
         f(0, 2 * w, y, 8.665);
         f(0, w - 0.48, 8.665, 9.385);
         f(w + 0.48, 2 * w, 8.665, 9.385);
         M2.tri([x1, y1, z1], [x0, y1, z1], [n2, ap, z1]);
-        M2.quad([x0, yk, Z], [x1, yk, Z], [x1, y1, Z], [x0, y1, Z]);
-        M2.tri([x0, y1, Z], [x1, y1, Z], [n2, ap, Z]);
+        M2.quad([x0, yk, Z2], [x1, yk, Z2], [x1, y1, Z2], [x0, y1, Z2]);
+        M2.tri([x0, y1, Z2], [x1, y1, Z2], [n2, ap, Z2]);
         M2.mat("ceiling");
-        M2.quad([x0, y1, z1], [x0, y1, Z], [n2, ap, Z], [n2, ap, z1]);
-        M2.quad([x1, y1, Z], [x1, y1, z1], [n2, ap, z1], [n2, ap, Z]);
+        M2.quad([x0, y1, z1], [x0, y1, Z2], [n2, ap, Z2], [n2, ap, z1]);
+        M2.quad([x1, y1, Z2], [x1, y1, z1], [n2, ap, z1], [n2, ap, Z2]);
         M2.mat("oak").box(2 * w, 0.045, 0.2, n2, 8.62, z1 - 0.09);
-        for (const s2 of [-1, 1]) M2.box(0.14, yk - y, 0.16, n2 + s2 * (w + 0.05), y, Z - 0.02);
+        for (const s2 of [-1, 1]) M2.box(0.14, yk - y, 0.16, n2 + s2 * (w + 0.05), y, Z2 - 0.02);
       }
       M2.mat("oak");
       const bar = (a, b2, w = 0.1, h2 = 0.14) => {
@@ -7087,17 +7146,17 @@
       for (const a of [-1, 1]) for (const b2 of [-1, 1]) bar(P2(a * X, b2 * zc), P2(a * rx, 0), 0.13, 0.18);
       for (let i = -3; i <= 3; i++) {
         const x = i * 1.04;
-        for (const b2 of [-1, 1]) bar(P2(x, b2 * Z), P2(x, 0));
+        for (const b2 of [-1, 1]) bar(P2(x, b2 * Z2), P2(x, 0));
         if (i % 3 === 0) bar([x, 10.15, -3.1], [x, 10.15, 3.1], 0.12, 0.16);
       }
       for (const x of [4.6, 5.9, 7.1]) for (const a of [-1, 1]) for (const b2 of [-1, 1]) {
         if (b2 > 0 && x === 5.9) continue;
-        bar(P2(a * x, b2 * Z), P2(a * x, b2 * (x - rx)));
+        bar(P2(a * x, b2 * Z2), P2(a * x, b2 * (x - rx)));
       }
       for (const z of [-2.6, -1.3, 0, 1.3, 2.6]) for (const a of [-1, 1]) bar(P2(a * X, z), P2(a * (rx + Math.abs(z)), z));
-      M2.mat("trim").molding(PROFILE.base, [[-X, -Z], [X, -Z], [X, Z], [6.62, Z]], y);
-      M2.molding(PROFILE.base, [[5.18, Z], [-5.18, Z]], y);
-      M2.molding(PROFILE.base, [[-6.62, Z], [-X, Z], [-X, -Z]], y);
+      M2.mat("trim").molding(PROFILE.base, [[-X, -Z2], [X, -Z2], [X, Z2], [6.62, Z2]], y);
+      M2.molding(PROFILE.base, [[5.18, Z2], [-5.18, Z2]], y);
+      M2.molding(PROFILE.base, [[-6.62, Z2], [-X, Z2], [-X, -Z2]], y);
       const h = H2 + 0.03, sx = SPIRAL.x, sz = SPIRAL.z, c = [[sx - h, sz], [sx - h, sz - h], [sx + h, sz - h], [sx + h, sz + h], [sx - h, sz + h]];
       for (let i = 0; i < 4; i++) balustrade(M2, c[i], c[i + 1], y, 0.9, 0.16);
       for (const p of c) newel(M2, p[0], y, p[1], 1.02, p === c[0] || p === c[4]);
@@ -7106,7 +7165,7 @@
       const y0 = y - 0.01, t = M2.tess;
       M2.tess = 3;
       M2.mat("stucco");
-      for (const [a, b2, c, d] of [[-HX4, -HZ3, HX4, -Z - 0.12], [-HX4, Z + 0.12, HX4, HZ3], [-HX4, -Z - 0.12, -X - 0.12, Z + 0.12], [X + 0.12, -Z - 0.12, HX4, Z + 0.12]]) M2.grid([a, y0, d], [1, 0, 0], [0, 0, -1], M2.cuts(0, c - a), M2.cuts(0, d - b2));
+      for (const [a, b2, c, d] of [[-HX4, -HZ3, HX4, -Z2 - 0.12], [-HX4, Z2 + 0.12, HX4, HZ3], [-HX4, -Z2 - 0.12, -X - 0.12, Z2 + 0.12], [X + 0.12, -Z2 - 0.12, HX4, Z2 + 0.12]]) M2.grid([a, y0, d], [1, 0, 0], [0, 0, -1], M2.cuts(0, c - a), M2.cuts(0, d - b2));
       M2.tess = t;
     });
   }
@@ -7137,8 +7196,8 @@
           const t = k / n2, x = a[0] + (b2[0] - a[0]) * t, z = a[1] + (b2[1] - a[1]) * t;
           M2.box(k % 4 ? 0.012 : 0.022, h, k % 4 ? 0.012 : 0.022, x, y0, z, "lrkf", 1);
           if (k % 4 === 2) {
-            const g = 2 * Math.PI, w = 0.05, dx = (b2[0] - a[0]) / L, dz = (b2[1] - a[1]) / L;
-            M2.tube(Array.from({ length: 11 }, (_, j) => [x + dx * w * Math.cos(j / 10 * g), y0 + 0.45 + w * 1.5 * Math.sin(j / 10 * g), z + dz * w * Math.cos(j / 10 * g)]), 6e-3, 4);
+            const g2 = 2 * Math.PI, w = 0.05, dx = (b2[0] - a[0]) / L, dz = (b2[1] - a[1]) / L;
+            M2.tube(Array.from({ length: 11 }, (_, j) => [x + dx * w * Math.cos(j / 10 * g2), y0 + 0.45 + w * 1.5 * Math.sin(j / 10 * g2), z + dz * w * Math.cos(j / 10 * g2)]), 6e-3, 4);
           }
         }
       }
@@ -7180,6 +7239,119 @@
     terrace(M2);
   }
 
+  // src/rooms/switches.js
+  var LEAVES = leafSolids();
+  var underLeaf = (x, z) => LEAVES.some((b2) => {
+    const dx = x - b2.x, dz = z - b2.z, u = b2.c * dx - b2.s * dz, v = b2.s * dx + b2.c * dz;
+    return Math.abs(u) < b2.hx + 0.14 && Math.abs(v) < b2.hz + 0.14;
+  });
+  var DOOR = { foyer: "door-main", gallery: "door-terrace", living: "door-living", dining: "door-dining", library: "door-library", kitchen: "door-kitchen", bedroom: "door-bedroom", study: "door-study", dressing: "door-dressing", bath: "door-bath" };
+  var crowd = (zone, x, z) => ITEMS.filter((i) => i.zone === zone && Math.hypot(i.x - x, i.z - z) < Math.max(i.w || 0.5, i.d || 0.5) / 2 + 0.45).length;
+  var SWITCHES = Object.entries(DOOR).map(([zone, door]) => {
+    const o = OPENINGS.find((q) => q.id === door), w = wallById[o.wall], [cx, cz] = openingCenter(o), r = zoneById[zone].rect, mid = w.axis === "x" ? (r[1] + r[3]) / 2 : (r[0] + r[2]) / 2, side = Math.sign(mid - w.at), off = w.t / 2 + 0.012;
+    const cand = [0.32, 0.6, 1, 1.35, 1.75].flatMap((d) => [-1, 1].map((q) => {
+      const along = (w.axis === "x" ? cx : cz) + q * (o.w / 2 + d);
+      return w.axis === "x" ? [along, w.at + side * off] : [w.at + side * off, along];
+    })).filter((p) => !underLeaf(...p));
+    const [x, z] = cand.map((p, i) => [p, crowd(zone, ...p) * 10 + i]).sort((a, b2) => a[1] - b2[1])[0][0], y = openingFloorY(o) + 1.32;
+    const ry = w.axis === "x" ? side > 0 ? 0 : Math.PI : side > 0 ? Math.PI / 2 : -Math.PI / 2;
+    return { id: "switch-" + zone, zone, group: groupOf(zone), at: [x, y, z], ry, normal: w.axis === "x" ? [0, 0, side] : [side, 0, 0] };
+  });
+  var attic2 = LAMPS.find((l) => l.id === "attic-lamp");
+  var CORDS = [{ id: "switch-attic", zone: "attic", group: groupOf("attic"), at: [attic2.pos[0] + 0.18, attic2.pos[1] - 0.75, attic2.pos[2]] }];
+  function switchPlate(M2) {
+    M2.tilt(0, Math.PI / 2, () => {
+      M2.mat("gold").cyl(0.05, 0.044, 8e-3, 20, 0, 0, 0);
+      M2.mat("ivory").cyl(0.017, 0.015, 0.03, 12, 0, 8e-3, 0);
+    });
+    M2.mat("ivory").box(0.012, 0.05, 0.012, 0, 0, 0.032);
+  }
+  function cord(M2, top2, len2) {
+    M2.mat("linen").cyl(3e-3, 3e-3, len2, 5, top2[0], top2[1] - len2, top2[2], false);
+    M2.mat("gold").ball(0.014, 8, top2[0], top2[1] - len2 - 0.01, top2[2]);
+  }
+
+  // src/rooms/story.js
+  var UP6 = FLOORS[1].y;
+  var ATT = FLOORS[2].y;
+  function sheet2(M2, w, d, mat = "paper") {
+    M2.mat(mat).box(w, 2e-3, d, 0, 0, 0, "lrbtkf", 1);
+  }
+  function envelope(M2, w = 0.2, d = 0.11) {
+    sheet2(M2, w, d);
+    M2.mat("paper").tri([-w / 2, 22e-4, -d / 2], [0, 22e-4, d * 0.1], [w / 2, 22e-4, -d / 2]);
+  }
+  var BUILD = {
+    mailbox(M2) {
+      M2.mat("iron").box(0.34, 0.42, 0.2, 0, 0, 0);
+      M2.box(0.38, 0.04, 0.24, 0, 0.42, 0);
+      M2.mat("gold").box(0.22, 0.018, 0.01, 0, 0.31, 0.105);
+      M2.box(0.03, 0.05, 0.01, 0, 0.16, 0.105);
+    },
+    estateMap(M2) {
+      M2.mat("estateMap").box(0.84, 2e-3, 0.6, 0, 0, 0, "lrbtkf", 1);
+      M2.mat("book3").box(0.05, 0.03, 0.62, -0.42, 0, 0);
+    },
+    note(M2) {
+      sheet2(M2, 0.15, 0.2);
+      M2.mat("ivory").cyl(0.03, 0.035, 0.09, 12, 0.13, 0, -0.04);
+    },
+    card(M2) {
+      M2.tilt(0, Math.PI / 2, () => sheet2(M2, 0.12, 0.17));
+      M2.mat("gold").cyl(6e-3, 6e-3, 0.012, 6, 0, 0.07, 3e-3);
+    },
+    letter(M2) {
+      envelope(M2);
+      M2.at(0.03, 3e-3, 0.02, 0.25, () => envelope(M2, 0.19, 0.1));
+    },
+    bundle(M2) {
+      for (let i = 0; i < 7; i++) M2.at(0, i * 4e-3, 0, i % 2 ? 0.04 : -0.03, () => envelope(M2));
+      M2.mat("velvetRed").box(0.012, 0.034, 0.122, 0, -2e-3, 0);
+      M2.box(0.212, 0.034, 0.012, 0, -2e-3, 0);
+    },
+    keepersBook(M2) {
+      M2.mat("leather").box(0.36, 0.08, 0.27, 0, 0, 0);
+      M2.mat("paper").box(0.34, 0.07, 0.255, 8e-3, 5e-3, 0, "rtkf");
+      M2.mat("gold").box(0.1, 2e-3, 0.06, 0, 0.08, 0);
+    },
+    journal(M2) {
+      M2.mat("woodDark").cyl(0.17, 0.17, 0.03, 18, 0, 0.42, 0);
+      for (const a of [0, 2.1, 4.2]) M2.tube([[Math.cos(a) * 0.12, 0.42, Math.sin(a) * 0.12], [Math.cos(a) * 0.17, 0, Math.sin(a) * 0.17]], 0.015, 5);
+      M2.mat("book2").box(0.16, 0.02, 0.22, 0, 0.45, 0);
+      M2.mat("paper").box(0.15, 0.018, 0.21, 4e-3, 0.451, 0, "rkf");
+    },
+    portrait(M2, it) {
+      const a = 0.27, b2 = 0.36, n2 = 40, bt = (M2.mat("portrait" + it.k), M2.batch()), c = M2.v(bt, [0, 0, 0.012], [0, 0, 1], 0.5, 0.5), ring2 = [];
+      for (let i = 0; i < n2; i++) {
+        const t = i / n2 * Math.PI * 2;
+        ring2.push(M2.v(bt, [Math.cos(t) * a, Math.sin(t) * b2, 0.012], [0, 0, 1], 0.5 + Math.cos(t) * 0.5, 0.5 + Math.sin(t) * 0.5));
+      }
+      for (let i = 0; i < n2; i++) bt.idx.push(c, ring2[i], ring2[(i + 1) % n2]);
+      M2.mat("gold").tube(Array.from({ length: n2 }, (_, i) => {
+        const t = i / n2 * Math.PI * 2;
+        return [Math.cos(t) * (a + 0.03), Math.sin(t) * (b2 + 0.03), 0.03];
+      }), 0.032, 7, true);
+      M2.mat("woodDark").box(2 * a + 0.04, 0.01, 0.02, 0, -b2 - 0.07, 0.01);
+      M2.mat("gold").box(0.2, 0.045, 8e-3, 0, -b2 - 0.12, 0.012);
+    }
+  };
+  var g = SITE.gate;
+  var Z = SITE.z1 - 0.4;
+  var STORY_ITEMS = [
+    { id: "mailbox", zone: "court", at: [g + 0.45, DIM.ground + 1.05, Z - 0.52], ry: Math.PI, build: "mailbox", title: "Почтовый ящик у ворот" },
+    { id: "estate-map", zone: "library", at: [-7.25, 0.782, -4.1], ry: 0.12, build: "estateMap", title: "Карта усадьбы" },
+    { id: "kitchen-note", zone: "kitchen", at: [8.72, 0.762, -2.92], ry: 0.5, build: "note", title: "Записка на кухонном столе" },
+    { id: "portico-note", zone: "portico", at: [1.32, 1.42, DIM.halfZ + 4e-3], ry: 0, build: "card", title: "Карточка у двери" },
+    { id: "bed-letter", zone: "bedroom", at: [-11.5, UP6 + 0.622, 3.08], ry: 1.3, build: "letter", title: "Письмо на тумбочке" },
+    { id: "desk-letters", zone: "study", at: [8.55, UP6 + 0.782, 4.05], ry: 1.1, build: "bundle", title: "Пачка писем на столе" },
+    { id: "keepers-book", zone: "attic", at: [-6.85, ATT + 0.622, -2.55], ry: 1.75, build: "keepersBook", title: "Книга хранителей" },
+    { id: "scope-journal", zone: "attic", at: [6.75, ATT, 6.05], ry: 0.4, build: "journal", title: "Журнал наблюдений" },
+    ...[[-3.47, -5.45, Math.PI / 2], [-3.47, -7.85, Math.PI / 2], [3.47, -5.45, -Math.PI / 2], [3.47, -7.85, -Math.PI / 2], [1.32, -8.9, 0]].map(([x, z, ry], k) => ({ id: "portrait-" + k, zone: "gallery", at: [x, 1.78, z], ry, build: "portrait", k, title: "Портрет" }))
+  ];
+  function buildStory(M2) {
+    for (const s2 of STORY_ITEMS) M2.in(s2.zone, "items", () => M2.at(s2.at[0], s2.at[1], s2.at[2], s2.ry, () => BUILD[s2.build](M2, s2)));
+  }
+
   // src/build/index.js
   function floorOf(zoneId) {
     const f = zoneById[zoneId].floor;
@@ -7192,6 +7364,9 @@
     for (const r of ROOMS) M2.in(r.zone, "items", () => {
       for (const it of r.items) if (it.type) M2.at(it.x, floorOf(r.zone) + (it.y || 0), it.z, it.ry || 0, () => r.build[it.type](M2, it));
     });
+    for (const w of SWITCHES) M2.in(w.zone, "items", () => M2.at(w.at[0], w.at[1], w.at[2], w.ry, () => switchPlate(M2)));
+    buildStory(M2);
+    for (const c of CORDS) M2.in(c.zone, "items", () => cord(M2, [c.at[0], c.at[1] + 0.75, c.at[2]], 0.72));
     return M2.finish();
   }
   function buildDynamic() {
@@ -7230,7 +7405,14 @@
     const w = wallById[o.wall], [x, z] = openingCenter(o), k = w.t / 2 * -Math.sign(w.at), y = openingFloorY(o) + o.sill;
     return { id: "win:" + o.id, kind: "window", sash: "sash:" + o.id, zone: o.sides[0], at: [w.axis === "x" ? x : x + k, y + 0.5, w.axis === "x" ? z + k : z], r: 0.62, on: "Открыть окно", off: "Закрыть окно" };
   });
+  var candle2 = LAMPS.find((l) => l.id === "terrace-candle");
+  var LIGHTS = [
+    ...SWITCHES.map((w) => ({ id: w.id, kind: "lamp", zone: w.zone, group: w.zone, at: w.at.map((v, i) => v + w.normal[i] * 0.06), r: 0.3, on: "Включить свет", off: "Погасить свет" })),
+    ...CORDS.map((c) => ({ id: c.id, kind: "lamp", zone: c.zone, group: c.zone, at: c.at, r: 0.35, on: "Зажечь фонари", off: "Погасить фонари" })),
+    { id: "candle", kind: "lamp", zone: "terrace", group: "terrace-candle", at: [candle2.pos[0], candle2.pos[1] + 0.05, candle2.pos[2]], r: 0.3, on: "Зажечь свечу", off: "Задуть свечу" }
+  ];
   var ACTIONS = [
+    ...LIGHTS,
     ...OPENINGS.filter((o) => o.type !== "window" && o.type !== "arch" && !o.main).map((o) => {
       const [x, z] = openingCenter(o), y = openingFloorY(o), side = (q) => {
         const [a, b2] = jamb(o, q);
@@ -7267,7 +7449,7 @@
   // src/render/games.js
   var TOP2 = 0.7212;
   function lightAt(engine2, p, mats, zone = "study") {
-    let best = 9, L = [120, 60, 128, 0, 60, 60, 60, 60];
+    let best = 9, L = null;
     for (const m of engine2.scene.children) {
       if (!m.userData || m.userData.zone !== zone || m.userData.layer !== "items" || !mats.some((k) => m.name.endsWith("|" + k))) continue;
       const a = m.geometry.attributes.position, N2 = m.geometry.attributes.normal;
@@ -7276,24 +7458,15 @@
         const d = Math.hypot(a.getX(i) - p[0], a.getY(i) - p[1], a.getZ(i) - p[2]);
         if (d < best) {
           best = d;
-          const q = m.geometry.attributes;
-          L = [...q.aLight.array.slice(i * 4, i * 4 + 4), ...q.aSun.array.slice(i * 4, i * 4 + 4)];
+          L = lightRecord(m.geometry, i);
         }
       }
     }
-    return L;
+    return L || [120, 128, 60, 0, 60, 60, 60, 60, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   }
-  function shade(g, L, toWindow, y1 = 0) {
-    const N2 = g.attributes.normal, P2 = g.attributes.position, n2 = N2.count, A = new Uint8Array(n2 * 4), S6 = new Uint8Array(n2 * 4);
-    for (let i = 0; i < n2; i++) {
-      const k = 0.34 + 0.34 * (N2.getY(i) * 0.5 + 0.5) + 0.62 * Math.max(0, N2.getX(i) * toWindow[0] + N2.getZ(i) * toWindow[1]), f = Math.sqrt(k * (y1 ? 0.55 + 0.45 * Math.min(1, P2.getY(i) / y1) : 1));
-      for (let j = 0; j < 4; j++) {
-        A[i * 4 + j] = j === 2 ? L[2] : Math.min(255, L[j] * f);
-        S6[i * 4 + j] = Math.min(255, L[4 + j] * f);
-      }
-    }
-    g.setAttribute("aLight", new THREE.BufferAttribute(A, 4, true));
-    g.setAttribute("aSun", new THREE.BufferAttribute(S6, 4, true));
+  function shade(g2, L, toWindow, y1 = 0) {
+    const N2 = g2.attributes.normal, P2 = g2.attributes.position;
+    shadeLight(g2, L, (i) => Math.sqrt((0.34 + 0.34 * (N2.getY(i) * 0.5 + 0.5) + 0.62 * Math.max(0, N2.getX(i) * toWindow[0] + N2.getZ(i) * toWindow[1])) * (y1 ? 0.55 + 0.45 * Math.min(1, P2.getY(i) / y1) : 1)));
   }
   var COLS = 34;
   var LINE = 88e-4;
@@ -7320,18 +7493,18 @@
     constructor(engine2) {
       this.E = engine2;
       this.anim = [];
-      const it = itemById("study-chess"), g = this.board = new THREE.Group();
-      g.position.set(...world("study-chess", [0, 0, 0]));
-      g.rotation.y = it.ry || 0;
-      engine2.scene.add(g);
+      const it = itemById("study-chess"), g2 = this.board = new THREE2.Group();
+      g2.position.set(...world("study-chess", [0, 0, 0]));
+      g2.rotation.y = it.ry || 0;
+      engine2.scene.add(g2);
       const L = lightAt(engine2, world("study-chess", [0, TOP2, 0]), ["oak", "ebony"]);
       this.geo = {};
       for (let t = 1; t <= 6; t++) {
-        const b2 = chessman(t), q = new THREE.BufferGeometry(), n2 = b2.pos.length / 3;
-        q.setAttribute("position", new THREE.BufferAttribute(b2.pos, 3));
-        q.setAttribute("normal", new THREE.BufferAttribute(b2.nor, 3));
-        q.setAttribute("uv", new THREE.BufferAttribute(b2.uv, 2));
-        q.setIndex(new THREE.BufferAttribute(b2.idx, 1));
+        const b2 = chessman(t), q = new THREE2.BufferGeometry(), n2 = b2.pos.length / 3;
+        q.setAttribute("position", new THREE2.BufferAttribute(b2.pos, 3));
+        q.setAttribute("normal", new THREE2.BufferAttribute(b2.nor, 3));
+        q.setAttribute("uv", new THREE2.BufferAttribute(b2.uv, 2));
+        q.setIndex(new THREE2.BufferAttribute(b2.idx, 1));
         shade(q, L, [0.95, 0.3], 0.03);
         this.geo[t] = q;
         const w = this.geo[-t] = q.clone();
@@ -7339,17 +7512,17 @@
       }
       this.men = /* @__PURE__ */ new Map();
       this.marks = [];
-      const tone = (c2, o) => new THREE.MeshBasicMaterial({ color: c2, transparent: true, opacity: o, depthWrite: false });
+      const tone = (c2, o) => new THREE2.MeshBasicMaterial({ color: c2, transparent: true, opacity: o, depthWrite: false });
       this.tone = { sel: tone(14715466, 0.85), to: tone(8368234, 0.75), last: tone(13214282, 0.5), check: tone(13124911, 0.8) };
-      this.cell = new THREE.PlaneGeometry(CELL * 0.96, CELL * 0.96);
+      this.cell = new THREE2.PlaneGeometry(CELL * 0.96, CELL * 0.96);
       this.cell.rotateX(-Math.PI / 2);
       const c = this.canvas = document.createElement("canvas");
       c.width = 640;
       c.height = 880;
-      this.tex = new THREE.CanvasTexture(c);
-      this.tex.encoding = THREE.sRGBEncoding;
+      this.tex = new THREE2.CanvasTexture(c);
+      this.tex.encoding = THREE2.sRGBEncoding;
       this.tex.anisotropy = 4;
-      const p = this.sheet = new THREE.Group(), base3 = itemById("study-typist");
+      const p = this.sheet = new THREE2.Group(), base3 = itemById("study-typist");
       p.position.set(...world("study-typist", [0, 0, 0]));
       p.rotation.y = base3.ry;
       engine2.scene.add(p);
@@ -7366,7 +7539,7 @@
       this.E.renderer.shadowMap.needsUpdate = true;
     }
     add(i, v) {
-      const m = new THREE.Mesh(this.geo[v], this.E.material(v > 0 ? "chessLight" : "chessDark", "study", false)), [x, z] = cellAt(i);
+      const m = new THREE2.Mesh(this.geo[v], this.E.material(v > 0 ? "chessLight" : "chessDark", "study", false)), [x, z] = cellAt(i);
       m.position.set(x, TOP2, z);
       m.rotation.y = v > 0 ? 0 : Math.PI;
       m.castShadow = m.receiveShadow = true;
@@ -7405,7 +7578,7 @@
       for (const m of this.marks) this.board.remove(m);
       this.marks = [];
       const add = (i, t) => {
-        const m = new THREE.Mesh(this.cell, this.tone[t]), [x, z] = cellAt(i);
+        const m = new THREE2.Mesh(this.cell, this.tone[t]), [x, z] = cellAt(i);
         m.position.set(x, TOP2 + 6e-4, z);
         m.renderOrder = 1;
         this.board.add(m);
@@ -7418,7 +7591,7 @@
     }
     /** Клетка под точкой экрана: сперва сами фигуры, затем доска. */
     pick(x, y) {
-      const r = this.E.ray(x, y), g = this.board, c = Math.cos(-g.rotation.y), s2 = Math.sin(-g.rotation.y), loc = (p) => [c * p[0] + s2 * p[2], p[1], -s2 * p[0] + c * p[2]], o = loc([r.o[0] - g.position.x, r.o[1] - g.position.y, r.o[2] - g.position.z]), d = loc(r.d);
+      const r = this.E.ray(x, y), g2 = this.board, c = Math.cos(-g2.rotation.y), s2 = Math.sin(-g2.rotation.y), loc = (p) => [c * p[0] + s2 * p[2], p[1], -s2 * p[0] + c * p[2]], o = loc([r.o[0] - g2.position.x, r.o[1] - g2.position.y, r.o[2] - g2.position.z]), d = loc(r.d);
       let best = -1, bt = 9;
       for (const [i, m] of this.men) {
         const p = [m.position.x, TOP2 + 0.03, m.position.z], q = p.map((v, k) => v - o[k]), t2 = q[0] * d[0] + q[1] * d[1] + q[2] * d[2];
@@ -7460,29 +7633,29 @@
           idx.push(q, q + 1, q + 3, q, q + 3, q + 2);
         }
       }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pos), 3));
-      g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(uv), 2));
-      g.setIndex(idx);
-      g.computeVertexNormals();
-      shade(g, this.lit, [0, 0.55]);
+      const g2 = new THREE2.BufferGeometry();
+      g2.setAttribute("position", new THREE2.BufferAttribute(new Float32Array(pos), 3));
+      g2.setAttribute("uv", new THREE2.BufferAttribute(new Float32Array(uv), 2));
+      g2.setIndex(idx);
+      g2.computeVertexNormals();
+      shade(g2, this.lit, [0, 0.55]);
       if (this.paper) {
         this.paper.geometry.dispose();
-        this.paper.geometry = g;
+        this.paper.geometry = g2;
         return;
       }
       const m = this.E.material("paper", "study", false, null, "sheet");
       m.map = this.tex;
       m.color.set(16777215);
-      m.side = THREE.DoubleSide;
+      m.side = THREE2.DoubleSide;
       m.needsUpdate = true;
-      this.paper = new THREE.Mesh(g, m);
+      this.paper = new THREE2.Mesh(g2, m);
       this.paper.frustumCulled = false;
       this.sheet.add(this.paper);
     }
     /** Перелистываемый лист фолианта: в системе книги на пюпитре, ось — корешок. */
     buildLeaf() {
-      const it = itemById("library-lectern"), a = new THREE.Group(), b2 = new THREE.Group(), c = new THREE.Group();
+      const it = itemById("library-lectern"), a = new THREE2.Group(), b2 = new THREE2.Group(), c = new THREE2.Group();
       a.position.set(...world("library-lectern", [0, 1.02, 0]));
       a.rotation.y = it.ry || 0;
       b2.rotation.x = 0.42;
@@ -7490,20 +7663,20 @@
       a.add(b2);
       b2.add(c);
       this.E.scene.add(a);
-      const nu = 12, g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.BufferAttribute(new Float32Array((nu + 1) * 2 * 3), 3));
-      g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array((nu + 1) * 2 * 3).fill(0.5), 3));
-      g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array((nu + 1) * 2 * 2), 2));
+      const nu = 12, g2 = new THREE2.BufferGeometry();
+      g2.setAttribute("position", new THREE2.BufferAttribute(new Float32Array((nu + 1) * 2 * 3), 3));
+      g2.setAttribute("normal", new THREE2.BufferAttribute(new Float32Array((nu + 1) * 2 * 3).fill(0.5), 3));
+      g2.setAttribute("uv", new THREE2.BufferAttribute(new Float32Array((nu + 1) * 2 * 2), 2));
       const idx = [];
       for (let i = 0; i < nu; i++) {
         const q = i * 2;
         idx.push(q, q + 1, q + 3, q, q + 3, q + 2);
       }
-      g.setIndex(idx);
-      shade(g, lightAt(this.E, world("library-lectern", [0, 1.06, 0]), ["folio", "paper"], "library"), [0, 1]);
+      g2.setIndex(idx);
+      shade(g2, lightAt(this.E, world("library-lectern", [0, 1.06, 0]), ["folio", "paper"], "library"), [0, 1]);
       const m = this.E.material("paper", "library", false, null, "leaf");
-      m.side = THREE.DoubleSide;
-      this.leaf = new THREE.Mesh(g, m);
+      m.side = THREE2.DoubleSide;
+      this.leaf = new THREE2.Mesh(g2, m);
       this.leaf.visible = false;
       this.leaf.frustumCulled = false;
       c.add(this.leaf);
@@ -7569,6 +7742,8 @@
   var out = null;
   var wet = null;
   var noise = null;
+  var master = null;
+  var volume = 1;
   var notes = /* @__PURE__ */ new Map();
   var water = /* @__PURE__ */ new Map();
   function start() {
@@ -7579,9 +7754,12 @@
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return null;
     ctx = new A();
+    master = ctx.createGain();
+    master.gain.value = volume;
+    master.connect(ctx.destination);
     out = ctx.createDynamicsCompressor();
     out.threshold.value = -16;
-    out.connect(ctx.destination);
+    out.connect(master);
     const sr = ctx.sampleRate, n2 = sr * 1.6 | 0, ir = ctx.createBuffer(2, n2, sr);
     for (let c = 0; c < 2; c++) {
       const d2 = ir.getChannelData(c);
@@ -7640,38 +7818,38 @@
       b2.copyToChannel(s3, 0);
       notes.set(midi, b2);
     }
-    const s2 = c.createBufferSource(), g = c.createGain();
+    const s2 = c.createBufferSource(), g2 = c.createGain();
     s2.buffer = notes.get(midi);
-    g.gain.value = 0.5 * vel2;
-    s2.connect(g);
-    g.connect(out);
-    g.connect(wet);
+    g2.gain.value = 0.5 * vel2;
+    s2.connect(g2);
+    g2.connect(out);
+    g2.connect(wet);
     s2.start();
     return { stop: (soft2 = 0.22) => {
       const t = c.currentTime;
-      g.gain.cancelScheduledValues(t);
-      g.gain.setValueAtTime(g.gain.value, t);
-      g.gain.exponentialRampToValueAtTime(8e-4, t + soft2);
+      g2.gain.cancelScheduledValues(t);
+      g2.gain.setValueAtTime(g2.gain.value, t);
+      g2.gain.exponentialRampToValueAtTime(8e-4, t + soft2);
       s2.stop(t + soft2 + 0.05);
     } };
   }
   function waterOn(id, big = false) {
     const c = start();
     if (!c || water.has(id)) return;
-    const s2 = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    const s2 = c.createBufferSource(), f = c.createBiquadFilter(), g2 = c.createGain();
     s2.buffer = noise;
     s2.loop = true;
     s2.loopStart = Math.random();
     f.type = "bandpass";
     f.frequency.value = big ? 2600 : 1500;
     f.Q.value = 0.5;
-    g.gain.value = 0;
-    g.gain.linearRampToValueAtTime(big ? 0.12 : 0.07, c.currentTime + 0.4);
+    g2.gain.value = 0;
+    g2.gain.linearRampToValueAtTime(big ? 0.12 : 0.07, c.currentTime + 0.4);
     s2.connect(f);
-    f.connect(g);
-    g.connect(out);
+    f.connect(g2);
+    g2.connect(out);
     s2.start();
-    water.set(id, { s: s2, g, big });
+    water.set(id, { s: s2, g: g2, big });
   }
   function waterOff(id) {
     const w = water.get(id);
@@ -7688,16 +7866,16 @@
   function thud(k = 1) {
     const c = start();
     if (!c) return;
-    const s2 = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime;
+    const s2 = c.createBufferSource(), f = c.createBiquadFilter(), g2 = c.createGain(), t = c.currentTime;
     s2.buffer = noise;
     f.type = "lowpass";
     f.frequency.value = 260 * k;
-    g.gain.setValueAtTime(0.35, t);
-    g.gain.exponentialRampToValueAtTime(1e-3, t + 0.16);
+    g2.gain.setValueAtTime(0.35, t);
+    g2.gain.exponentialRampToValueAtTime(1e-3, t + 0.16);
     s2.connect(f);
-    f.connect(g);
-    g.connect(out);
-    g.connect(wet);
+    f.connect(g2);
+    g2.connect(out);
+    g2.connect(wet);
     s2.start(t, Math.random());
     s2.stop(t + 0.2);
   }
@@ -7709,14 +7887,14 @@
     if (!c) return;
     const t = c.currentTime + at;
     for (const [k, a, d] of [[0.5, 0.5, 3.2], [1, 1, 2.6], [1.19, 0.5, 1.9], [1.5, 0.35, 1.4], [2, 0.5, 1.1], [2.74, 0.25, 0.6], [3.76, 0.15, 0.35]]) {
-      const o = c.createOscillator(), g = c.createGain();
+      const o = c.createOscillator(), g2 = c.createGain();
       o.frequency.value = f * k;
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(vel2 * a * 0.3, t + 4e-3);
-      g.gain.exponentialRampToValueAtTime(4e-4, t + d);
-      o.connect(g);
-      g.connect(out);
-      g.connect(wet);
+      g2.gain.setValueAtTime(0, t);
+      g2.gain.linearRampToValueAtTime(vel2 * a * 0.3, t + 4e-3);
+      g2.gain.exponentialRampToValueAtTime(4e-4, t + d);
+      o.connect(g2);
+      g2.connect(out);
+      g2.connect(wet);
       o.start(t);
       o.stop(t + d + 0.05);
     }
@@ -7724,17 +7902,17 @@
   function click(k = 1, vel2 = 0.3) {
     const c = start();
     if (!c) return;
-    const t = c.currentTime, s2 = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    const t = c.currentTime, s2 = c.createBufferSource(), f = c.createBiquadFilter(), g2 = c.createGain();
     s2.buffer = noise;
     f.type = "bandpass";
     f.frequency.value = 1900 * k;
     f.Q.value = 1.3;
-    g.gain.setValueAtTime(vel2, t);
-    g.gain.exponentialRampToValueAtTime(1e-3, t + 0.045);
+    g2.gain.setValueAtTime(vel2, t);
+    g2.gain.exponentialRampToValueAtTime(1e-3, t + 0.045);
     s2.connect(f);
-    f.connect(g);
-    g.connect(out);
-    g.connect(wet);
+    f.connect(g2);
+    g2.connect(out);
+    g2.connect(wet);
     s2.start(t, Math.random());
     s2.stop(t + 0.06);
   }
@@ -7744,17 +7922,17 @@
     const c = start();
     if (!c) return;
     if (!air) {
-      const s2 = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      const s2 = c.createBufferSource(), f = c.createBiquadFilter(), g2 = c.createGain();
       s2.buffer = noise;
       s2.loop = true;
       f.type = "lowpass";
       f.frequency.value = 420;
-      g.gain.value = 0;
+      g2.gain.value = 0;
       s2.connect(f);
-      f.connect(g);
-      g.connect(out);
+      f.connect(g2);
+      g2.connect(out);
       s2.start();
-      air = { g, level: 0, next: 0 };
+      air = { g: g2, level: 0, next: 0 };
     }
     if (Math.abs(level - air.level) > 0.01) {
       air.level = level;
@@ -7769,14 +7947,14 @@
       pan.connect(out);
     } else bus.connect(out);
     const tone = (at, f0, f1, d, a) => {
-      const o = c.createOscillator(), g = c.createGain();
+      const o = c.createOscillator(), g2 = c.createGain();
       o.frequency.setValueAtTime(f0, at);
       o.frequency.exponentialRampToValueAtTime(f1, at + d);
-      g.gain.setValueAtTime(0, at);
-      g.gain.linearRampToValueAtTime(a, at + d * 0.25);
-      g.gain.linearRampToValueAtTime(0, at + d);
-      o.connect(g);
-      g.connect(bus);
+      g2.gain.setValueAtTime(0, at);
+      g2.gain.linearRampToValueAtTime(a, at + d * 0.25);
+      g2.gain.linearRampToValueAtTime(0, at + d);
+      o.connect(g2);
+      g2.connect(bus);
       o.start(at);
       o.stop(at + d + 0.02);
     };
@@ -7803,16 +7981,16 @@
     }
     const c = start();
     if (!c || disc2) return;
-    const g = c.createGain(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), hiss = c.createBufferSource(), hg = c.createGain();
+    const g2 = c.createGain(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), hiss = c.createBufferSource(), hg = c.createGain();
     hp.type = "highpass";
     hp.frequency.value = 320;
     lp.type = "lowpass";
     lp.frequency.value = 2700;
-    g.gain.value = 0.9;
+    g2.gain.value = 0.9;
     hp.connect(lp);
-    lp.connect(g);
-    g.connect(out);
-    g.connect(wet);
+    lp.connect(g2);
+    g2.connect(out);
+    g2.connect(wet);
     hiss.buffer = noise;
     hiss.loop = true;
     hg.gain.value = 0.012;
@@ -7820,7 +7998,7 @@
     hg.connect(hp);
     hiss.start();
     const seq = PRELUDE.flatMap((b2) => [0, 1, 2, 3, 4, 2, 3, 4, 0, 1, 2, 3, 4, 2, 3, 4].map((i) => [b2[i], i])), dt = 0.215, end = [[36, 0], [48, 0], [55, 0], [64, 0], [72, 0]];
-    disc2 = { g, hiss, i: 0, t: c.currentTime + 0.9 };
+    disc2 = { g: g2, hiss, i: 0, t: c.currentTime + 0.9 };
     const me = disc2, note = (m, t, v, d) => {
       if (!notes.has(m)) {
         const s3 = pianoSamples(m, c.sampleRate), b2 = c.createBuffer(1, s3.length, c.sampleRate);
@@ -7858,9 +8036,132 @@
   var discDistance = (d) => {
     if (disc2) disc2.g.gain.setTargetAtTime(1.5 / (1 + (d / 3) ** 2), ctx.currentTime, 0.2);
   };
+  function setVolume(v) {
+    volume = v;
+    if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.05);
+  }
+  var amb = null;
+  function loop(c, type, freq, q = 0.7) {
+    const s2 = c.createBufferSource(), f = c.createBiquadFilter(), g2 = c.createGain();
+    s2.buffer = noise;
+    s2.loop = true;
+    s2.loopStart = Math.random();
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q;
+    g2.gain.value = 0;
+    s2.connect(f);
+    f.connect(g2);
+    g2.connect(out);
+    s2.start();
+    return { f, g: g2 };
+  }
+  function ambience(L) {
+    if (!ctx && !Object.values(L).some((v) => v > 0)) return;
+    const c = start();
+    if (!c) return;
+    if (!amb) amb = { hiss: loop(c, "bandpass", 4200, 0.45), roof: loop(c, "lowpass", 520, 0.9), wind: loop(c, "lowpass", 380, 1.2), next: 0, gust: 0, crack: 0, tickAt: 0 };
+    const t = c.currentTime, set = (n2, v) => amb[n2].g.gain.setTargetAtTime(v, t, 0.6);
+    set("hiss", 0.11 * L.hiss);
+    set("roof", 0.2 * L.roof);
+    amb.gust += (Math.random() - 0.5) * 0.3;
+    amb.gust *= 0.96;
+    set("wind", 0.12 * L.wind * (0.7 + 0.5 * Math.max(-0.6, Math.min(0.6, amb.gust))));
+    amb.wind.f.frequency.setTargetAtTime(280 + 420 * L.wind + 160 * amb.gust, t, 0.8);
+    if (L.tick > 0.02 && t > amb.tickAt) {
+      amb.tickAt = Math.floor(t) + 1;
+      const s2 = c.createBufferSource(), f = c.createBiquadFilter(), g2 = c.createGain(), at = amb.tickAt;
+      s2.buffer = noise;
+      f.type = "bandpass";
+      f.frequency.value = Math.floor(at) % 2 ? 2600 : 2200;
+      f.Q.value = 6;
+      g2.gain.setValueAtTime(0.18 * L.tick, at);
+      g2.gain.exponentialRampToValueAtTime(5e-4, at + 0.03);
+      s2.connect(f);
+      f.connect(g2);
+      g2.connect(out);
+      s2.start(at, Math.random());
+      s2.stop(at + 0.05);
+    }
+    if (L.fire > 0.02 && t > amb.crack) {
+      amb.crack = t + 0.08 + Math.random() * 0.7;
+      const s2 = c.createBufferSource(), f = c.createBiquadFilter(), g2 = c.createGain();
+      s2.buffer = noise;
+      f.type = "highpass";
+      f.frequency.value = 900 + Math.random() * 2500;
+      g2.gain.setValueAtTime(0.25 * L.fire * Math.random(), t);
+      g2.gain.exponentialRampToValueAtTime(5e-4, t + 0.02 + Math.random() * 0.05);
+      s2.connect(f);
+      f.connect(g2);
+      g2.connect(out);
+      g2.connect(wet);
+      s2.start(t, Math.random());
+      s2.stop(t + 0.1);
+    }
+  }
+  function thunder(delay = 2, k = 1) {
+    const c = start();
+    if (!c) return;
+    const t = c.currentTime + delay, d = 3 + Math.random() * 3, s2 = c.createBufferSource(), f = c.createBiquadFilter(), g2 = c.createGain();
+    s2.buffer = noise;
+    s2.loop = true;
+    f.type = "lowpass";
+    f.frequency.setValueAtTime(220, t);
+    f.frequency.exponentialRampToValueAtTime(70, t + d);
+    g2.gain.setValueAtTime(0, t);
+    g2.gain.linearRampToValueAtTime(0.5 * k, t + 0.15);
+    for (let i = 1; i < 6; i++) g2.gain.linearRampToValueAtTime(0.5 * k * (0.3 + 0.7 * Math.random()) * (1 - i / 6), t + d * i / 6);
+    g2.gain.linearRampToValueAtTime(0, t + d);
+    s2.connect(f);
+    f.connect(g2);
+    g2.connect(out);
+    g2.connect(wet);
+    s2.start(t, Math.random());
+    s2.stop(t + d + 0.1);
+  }
+  function step(kind) {
+    const c = start();
+    if (!c) return;
+    const t = c.currentTime;
+    if (kind === "snow") {
+      for (let i = 0; i < 6; i++) {
+        const s2 = c.createBufferSource(), f = c.createBiquadFilter(), g2 = c.createGain(), at = t + i * 0.018 + Math.random() * 0.01;
+        s2.buffer = noise;
+        f.type = "bandpass";
+        f.frequency.value = 1400 + Math.random() * 1800;
+        f.Q.value = 2;
+        g2.gain.setValueAtTime(0.07, at);
+        g2.gain.exponentialRampToValueAtTime(5e-4, at + 0.03);
+        s2.connect(f);
+        f.connect(g2);
+        g2.connect(out);
+        s2.start(at, Math.random());
+        s2.stop(at + 0.05);
+      }
+    }
+    if (kind === "creak") {
+      const o = c.createOscillator(), g2 = c.createGain(), f0 = 180 + Math.random() * 160;
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.linearRampToValueAtTime(f0 * (0.8 + Math.random() * 0.5), t + 0.35);
+      const bp = c.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 900;
+      bp.Q.value = 4;
+      g2.gain.setValueAtTime(0, t);
+      g2.gain.linearRampToValueAtTime(0.02, t + 0.06);
+      g2.gain.linearRampToValueAtTime(0, t + 0.38);
+      o.connect(bp);
+      bp.connect(g2);
+      g2.connect(out);
+      g2.connect(wet);
+      o.start(t);
+      o.stop(t + 0.4);
+    }
+  }
 
   // src/ui/play.js
-  function mountPlay({ S: S6, rig: rig2, engine: engine2, $: $2, el: el3, store: store2, now: now2, refresh: refresh2, loose: loose2, toPalace, evening, sheet: sheet3, stopWalk }) {
+  function mountPlay({ S: S6, rig: rig2, engine: engine2, $: $2, el: el3, store: store2, now: now2, refresh: refresh2, loose: loose2, toPalace, evening, sheet: sheet4, stopWalk }) {
     const btn = (t, f, c = "") => el3("button", { textContent: t, onclick: f, className: c }), text = (t) => {
       $2("d-text").textContent = t;
     };
@@ -7883,7 +8184,7 @@
       S6.seat = a;
       S6.view = null;
       S6.target = null;
-      if (kind !== "seat") sheet3(null);
+      if (kind !== "seat") sheet4(null);
       document.body.dataset.play = kind;
       refresh2();
       if (cut2) {
@@ -7906,6 +8207,7 @@
       document.body.dataset.play = "";
       $2("desk").hidden = true;
       $2("scope").hidden = true;
+      $2("paper").hidden = true;
       rig2.fovLimit = null;
       const p = S6.home;
       S6.home = null;
@@ -8321,6 +8623,16 @@
     mirror: M(14343388, 0.02, { metal: 1, env: 1 }),
     // стекло, вода, свет
     glass: M(14674666, 0.04, { opacity: 0.14, through: 0.9, env: 1 }),
+    ice: M(14412016, 0.08, { opacity: 0.72, through: 1, nobake: true, env: 1 }),
+    // сосульки
+    portrait0: M(7035466, 0.55, { tex: "portrait0", size: 1 }),
+    portrait1: M(7035466, 0.55, { tex: "portrait1", size: 1 }),
+    portrait2: M(7035466, 0.55, { tex: "portrait2", size: 1 }),
+    portrait3: M(7035466, 0.55, { tex: "portrait3", size: 1 }),
+    portrait4: M(7035466, 0.55, { tex: "portrait4", size: 1 }),
+    estateMap: M(14207396, 0.85, { tex: "estateMap", size: 1 }),
+    pane: M(14674666, 0.04, { opacity: 0.14, through: 0.9, env: 1 }),
+    // оконное стекло: на нём дождь и иней
     crystal: M(16777215, 0.05, { opacity: 0.45, through: 0.8, env: 1 }),
     water: M(3891043, 0.06, { opacity: 0.82, tex: null, env: 1, water: true }),
     bulb: M(16769712, 1, { glow: "lamp", through: 1 }),
@@ -8390,9 +8702,13 @@
   // src/core/sun.js
   var PLACE = { lat: 42, facadeAzimuth: 205 };
   var DAY = { dayOfYear: 262, hour: 15.2 };
-  function sunDirection({ lat = PLACE.lat, facadeAzimuth = PLACE.facadeAzimuth, dayOfYear, hour }) {
-    const R3 = Math.PI / 180, decl = 23.44 * R3 * Math.sin(2 * Math.PI * (dayOfYear - 81) / 365.25);
-    const H2 = (hour - 12) * 15 * R3, p = lat * R3;
+  var declination = (dayOfYear2) => 23.44 * Math.sin(2 * Math.PI * (dayOfYear2 - 81) / 365.25);
+  function sunDirection({ lat = PLACE.lat, facadeAzimuth = PLACE.facadeAzimuth, dayOfYear: dayOfYear2, hour }) {
+    return skyDirection(declination(dayOfYear2), (hour - 12) * 15, lat, facadeAzimuth);
+  }
+  function skyDirection(declDeg, hourAngleDeg, lat = PLACE.lat, facadeAzimuth = PLACE.facadeAzimuth) {
+    const R3 = Math.PI / 180, decl = declDeg * R3;
+    const H2 = hourAngleDeg * R3, p = lat * R3;
     const sinEl = Math.sin(p) * Math.sin(decl) + Math.cos(p) * Math.cos(decl) * Math.cos(H2), el3 = Math.asin(sinEl);
     const az = Math.atan2(Math.sin(H2), Math.cos(H2) * Math.sin(p) - Math.tan(decl) * Math.cos(p)) + Math.PI;
     const rel = az - facadeAzimuth * R3;
@@ -8400,13 +8716,28 @@
   }
 
   // src/core/light.js
-  var sunAt = (hour) => sunDirection({ dayOfYear: DAY.dayOfYear, hour });
-  var BAKE_HOURS = [8.5, 12, DAY.hour, 17.2];
+  var DATES = { eq: DAY.dayOfYear, win: 355, sum: 172 };
+  var EQ = DATES.eq;
+  var sunAt = (hour, day = EQ) => sunDirection({ dayOfYear: day, hour });
+  function bakeHours(day) {
+    const R3 = Math.PI / 180, d = declination(day) * R3, p = PLACE.lat * R3, H0 = Math.acos(Math.max(-1, Math.min(1, -Math.tan(p) * Math.tan(d)))) / R3 / 15, rise = 12 - H0;
+    return [rise + 0.55, (rise + 12) / 2, 12, (36 - rise) / 2, 24 - rise - 0.55].map((h) => Math.round(h * 1e3) / 1e3);
+  }
+  function datePair(day) {
+    const d = declination(day), w = declination(DATES.win), e = declination(DATES.eq), s2 = declination(DATES.sum);
+    return d <= e ? { a: "win", b: "eq", t: Math.max(0, Math.min(1, (d - w) / (e - w))) } : { a: "eq", b: "sum", t: Math.max(0, Math.min(1, (d - e) / (s2 - e))) };
+  }
+  function blendHours(day) {
+    const { a, b: b2, t } = datePair(day), A = bakeHours(DATES[a]), B2 = bakeHours(DATES[b2]);
+    return A.map((h, i) => h + (B2[i] - h) * t);
+  }
   var s = sunAt(DAY.hour);
   var SUN = { dir: s.dir, elevation: s.elevation, color: [3.6, 3, 2.25] };
+  var MOON = { color: [0.62, 0.7, 0.92], power: 0.011 };
   var LAMP_TINT = [1, 0.66, 0.38];
   var RANGE = { sky: 1.2, sun: 1.2, lamp: 2.4 };
   var KEYS2 = [
+    { el: -24, sky: [0.03, 0.042, 0.085], sun: 0, tint: [1, 0.5, 0.25], lamp: 1, fire: 1.45, out: 1.9, in: 1.15, plan: 1.3, planOut: 1.5, zenith: [4e-3, 7e-3, 0.022], horizon: [0.03, 0.035, 0.06], fog: [0.025, 0.028, 0.04], stars: 1.25, jet: [0.07, 0.075, 0.1] },
     { el: -11, sky: [0.05, 0.075, 0.14], sun: 0, tint: [1, 0.5, 0.25], lamp: 1, fire: 1.4, out: 1.7, in: 1.2, plan: 1.3, planOut: 1.4, zenith: [0.012, 0.022, 0.065], horizon: [0.17, 0.105, 0.1], fog: [0.05, 0.045, 0.06], stars: 1, jet: [0.09, 0.09, 0.12] },
     { el: -3, sky: [0.17, 0.19, 0.3], sun: 0, tint: [1, 0.42, 0.2], lamp: 0.75, fire: 1.2, out: 1.5, in: 1.5, plan: 1.7, planOut: 0.9, zenith: [0.05, 0.085, 0.22], horizon: [0.62, 0.34, 0.22], fog: [0.26, 0.19, 0.19], stars: 0.25, jet: [0.25, 0.25, 0.3] },
     { el: 3, sky: [0.42, 0.42, 0.5], sun: 0.32, tint: [1, 0.5, 0.24], lamp: 0.42, fire: 0.9, out: 1.12, in: 2.1, plan: 2.6, planOut: 0.45, zenith: [0.12, 0.22, 0.46], horizon: [0.95, 0.62, 0.38], fog: [0.62, 0.5, 0.42], stars: 0, jet: [0.6, 0.55, 0.52] },
@@ -8414,13 +8745,22 @@
     { el: 28, sky: [1, 1.02, 1.06], sun: 1, tint: [1, 1, 1], lamp: 0.16, fire: 0.6, out: 0.74, in: 2.7, plan: 4.2, planOut: 0.17, zenith: [0.2, 0.4, 0.8], horizon: [0.96, 0.9, 0.78], fog: [0.8, 0.81, 0.78], stars: 0, jet: [0.8, 0.86, 0.9] }
   ];
   var mix2 = (a, b2, t) => Array.isArray(a) ? a.map((v, i) => v + (b2[i] - v) * t) : a + (b2 - a) * t;
-  function atmosphere(hour) {
-    const sun = sunAt(hour), e = sun.elevation;
+  function moonPhase(date) {
+    const ms = (date instanceof Date ? date : new Date(date)).getTime(), d = (ms - Date.UTC(2e3, 0, 6, 18, 14)) / 864e5, m = 29.530588853;
+    return (d / m % 1 + 1) % 1;
+  }
+  function moonAt(hour, day, phase) {
+    const lon = 2 * Math.PI * (day - 81) / 365.25 + phase * 2 * Math.PI, decl = 23.44 * Math.sin(lon) + 5.1 * Math.sin(lon * 1.0749), H2 = (hour - 12) * 15 - phase * 360;
+    const m = skyDirection(decl, H2), lit = (1 - Math.cos(phase * 2 * Math.PI)) / 2;
+    return { ...m, lit, waxing: phase < 0.5 };
+  }
+  function atmosphere(hour, day = EQ, phase = 0.5, hours = null) {
+    const sun = sunAt(hour, day), e = sun.elevation;
     let i = 1;
     while (i < KEYS2.length - 1 && e > KEYS2[i].el) i++;
-    const A = KEYS2[i - 1], B2 = KEYS2[i], t = Math.max(0, Math.min(1, (e - A.el) / (B2.el - A.el))), o = { hour, elevation: e, dir: sun.dir };
+    const A = KEYS2[i - 1], B2 = KEYS2[i], t = Math.max(0, Math.min(1, (e - A.el) / (B2.el - A.el))), o = { hour, day, elevation: e, dir: sun.dir };
     for (const k in A) if (k !== "el") o[k] = mix2(A[k], B2[k], t);
-    const H2 = BAKE_HOURS, w = H2.map(() => 0);
+    const H2 = hours || blendHours(day), w = H2.map(() => 0);
     if (hour <= H2[0]) w[0] = 1;
     else if (hour >= H2[H2.length - 1]) w[H2.length - 1] = 1;
     else {
@@ -8432,16 +8772,197 @@
     }
     o.weights = w;
     o.bounce = o.sun * 0.85;
+    const moon = moonAt(hour, day, phase), night = Math.max(0, Math.min(1, (-e - 4) / 8)), up = Math.max(0, Math.min(1, moon.elevation / 8));
+    o.moon = { ...moon, k: night * up * moon.lit };
+    o.sky = o.sky.map((v, k) => v + o.moon.k * 0.09 * MOON.color[k]);
     return o;
   }
-  var HOURS = { min: 6, max: 22, day: DAY.hour, evening: 20.5 };
+  var HOURS = { min: 0, max: 24, day: DAY.hour, evening: 20.5 };
   var clockText = (h) => {
-    const m = Math.round(h * 60);
+    const m = Math.round((h % 24 + 24) % 24 * 60) % 1440;
     return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
   };
+  var dayOfYear = (d) => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5);
 
   // src/render/engine.js
-  var THREE2 = __toESM(require_three(), 1);
+  var THREE4 = __toESM(require_three(), 1);
+
+  // src/render/precip.js
+  var THREE3 = __toESM(require_three(), 1);
+  var BOX = [34, 18, 34];
+  var INSIDE = `bool villaInside(vec3 p) { return (abs(p.x) < ${(DIM.halfX + 0.15).toFixed(2)} && abs(p.z) < ${(DIM.halfZ + 0.15).toFixed(2)} && p.y < 12.6) || (abs(p.x) < 4.4 && p.z > 8.8 && p.z < 12.7 && p.y < 6.5) || p.y < ${DIM.ground.toFixed(2)}; }`;
+  var VERT = `${INSIDE}
+attribute vec4 aSeed; uniform vec3 uCam, uBox; uniform float uTime, uK, uWind, uSnow; varying float vA; varying vec3 vP;
+void main() { if (aSeed.w > uK) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; return; }
+  float t = uTime, fall = mix(8.5, 0.9, uSnow); vec3 p = aSeed.xyz * uBox - vec3(uWind * mix(2.2, 0.8, uSnow) * t, t * fall, uWind * 0.6 * t);
+  p += uSnow * vec3(0.35 * sin(t * 0.9 + aSeed.x * 40.0), 0.0, 0.35 * cos(t * 0.7 + aSeed.z * 40.0)); p = mod(p - uCam + uBox * 0.5, uBox) + uCam - uBox * 0.5;
+  #ifdef RAIN
+  p += vec3(uWind * 0.06, -0.34, uWind * 0.02) * position.x;
+  #endif
+  vP = p; vec4 v = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * v; float d = -v.z; vA = smoothstep(0.3, 1.5, d) * (1.0 - smoothstep(10.0, 17.0, d));
+  #ifndef RAIN
+  gl_PointSize = clamp(42.0 / d, 1.5, 9.0);
+  #endif
+}`;
+  var FRAG = `${INSIDE}
+uniform vec3 uCol; uniform float uK; varying float vA; varying vec3 vP;
+void main() { if (vA <= 0.0 || villaInside(vP)) discard;
+  #ifdef RAIN
+  gl_FragColor = vec4(uCol, 0.32 * vA);
+  #else
+  vec2 q = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.2, length(q)); gl_FragColor = vec4(uCol, 0.85 * a * vA);
+  #endif
+}`;
+  var Precip = class {
+    constructor(scene) {
+      this.U = { uCam: { value: new THREE3.Vector3() }, uBox: { value: new THREE3.Vector3(...BOX) }, uTime: { value: 0 }, uK: { value: 0 }, uWind: { value: 0 }, uSnow: { value: 0 }, uCol: { value: new THREE3.Color(0.7, 0.75, 0.8) } };
+      const make2 = (n2, rain) => {
+        const g2 = new THREE3.BufferGeometry(), k = rain ? 2 : 1, a = new Float32Array(n2 * k * 4);
+        for (let i = 0; i < n2; i++) {
+          const s2 = [Math.random(), Math.random(), Math.random(), Math.random()];
+          for (let j = 0; j < k; j++) a.set(s2, (i * k + j) * 4);
+        }
+        const e = new Float32Array(n2 * k * 3);
+        if (rain) for (let i = 0; i < n2; i++) e[(i * 2 + 1) * 3] = 1;
+        g2.setAttribute("aSeed", new THREE3.BufferAttribute(a, 4));
+        g2.setAttribute("position", new THREE3.BufferAttribute(e, 3));
+        const m = new THREE3.ShaderMaterial({ uniforms: this.U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, defines: rain ? { RAIN: "" } : {} });
+        const o = rain ? new THREE3.LineSegments(g2, m) : new THREE3.Points(g2, m);
+        o.frustumCulled = false;
+        o.renderOrder = 5;
+        o.visible = false;
+        scene.add(o);
+        return o;
+      };
+      this.rain = make2(9e3, true);
+      this.snow = make2(9e3, false);
+      this.before();
+    }
+    /** Дождь и снег по погоде; light — яркость неба для цвета капель. */
+    set(w, light) {
+      const r = w.rain, s2 = w.snow;
+      this.rain.visible = r > 0.01;
+      this.snow.visible = s2 > 0.01;
+      this.U.uWind.value = w.wind;
+      this.rainK = r;
+      this.snowK = s2;
+      const l = Math.min(1, 0.25 + light);
+      this.col = [0.55 * l + 0.1, 0.6 * l + 0.1, 0.68 * l + 0.12];
+      this.white = [0.95 * l + 0.05, 0.96 * l + 0.05, l];
+    }
+    step(time2, cam) {
+      this.U.uTime.value = time2;
+      this.U.uCam.value.copy(cam);
+    }
+    /** Перед отрисовкой каждого вида свой множитель числа частиц. */
+    before() {
+      this.rain.onBeforeRender = () => {
+        this.U.uK.value = this.rainK;
+        this.U.uSnow.value = 0;
+        this.U.uCol.value.setRGB(...this.col);
+      };
+      this.snow.onBeforeRender = () => {
+        this.U.uK.value = this.snowK;
+        this.U.uSnow.value = 1;
+        this.U.uCol.value.setRGB(...this.white);
+      };
+    }
+  };
+
+  // src/core/weather.js
+  var KINDS = ["clear", "cloudy", "rain", "storm", "fog", "snow"];
+  var KIND_TITLE = { auto: "Сама", clear: "Ясно", cloudy: "Облачно", rain: "Дождь", storm: "Гроза", fog: "Туман", snow: "Снег" };
+  var LOOK = {
+    clear: { cloud: 0.05, rain: 0, storm: 0, fog: 0, snow: 0, wind: 0.15 },
+    cloudy: { cloud: 0.75, rain: 0, storm: 0, fog: 0.1, snow: 0, wind: 0.35 },
+    rain: { cloud: 0.95, rain: 0.8, storm: 0, fog: 0.25, snow: 0, wind: 0.5 },
+    storm: { cloud: 1, rain: 1, storm: 1, fog: 0.2, snow: 0, wind: 0.95 },
+    fog: { cloud: 0.6, rain: 0, storm: 0, fog: 1, snow: 0, wind: 0.05 },
+    snow: { cloud: 0.9, rain: 0, storm: 0, fog: 0.35, snow: 1, wind: 0.3 }
+  };
+  var FIELDS = Object.keys(LOOK.clear);
+  var ODDS = {
+    winter: { clear: 0.32, cloudy: 0.3, rain: 0.04, storm: 0, fog: 0.12, snow: 0.22 },
+    spring: { clear: 0.4, cloudy: 0.3, rain: 0.2, storm: 0.05, fog: 0.05, snow: 0 },
+    summer: { clear: 0.58, cloudy: 0.18, rain: 0.08, storm: 0.16, fog: 0, snow: 0 },
+    autumn: { clear: 0.34, cloudy: 0.3, rain: 0.2, storm: 0.03, fog: 0.13, snow: 0 }
+  };
+  var season = (day) => day < 80 || day >= 355 ? "winter" : day < 172 ? "spring" : day < 266 ? "summer" : "autumn";
+  var hash = (a, b2) => {
+    let h = a * 374761393 + b2 * 668265263 | 0;
+    h = Math.imul(h ^ h >>> 13, 1274126177);
+    return ((h ^ h >>> 16) >>> 0) / 4294967296;
+  };
+  var BLOCK = 3;
+  function blockKind(year, n2) {
+    const day = Math.floor(n2 * BLOCK / 24) + 1, o = ODDS[season(day)], stay = hash(year * 7 + 1, n2) < 0.55 && n2 > 0;
+    if (stay) return blockKind(year, n2 - 1);
+    let r = hash(year, n2), k = "clear";
+    for (const q of KINDS) {
+      if (r < o[q]) {
+        k = q;
+        break;
+      }
+      r -= o[q];
+    }
+    return k;
+  }
+  var smooth = (t) => t * t * (3 - 2 * t);
+  function weatherAt(year, day, hour) {
+    const t = (day - 1) * 24 + hour, n2 = Math.floor(t / BLOCK), f = t / BLOCK - n2, a = LOOK[blockKind(year, n2)], b2 = LOOK[blockKind(year, n2 + 1)], k = smooth(Math.max(0, (f - 0.8) / 0.2)), o = {};
+    for (const q of FIELDS) o[q] = a[q] + (b2[q] - a[q]) * k;
+    o.kind = k < 0.5 ? blockKind(year, n2) : blockKind(year, n2 + 1);
+    return o;
+  }
+  var fixedWeather = (kind) => ({ ...LOOK[kind], kind });
+  function wetness(year, day, hour, fixed = null) {
+    if (fixed) return fixed === "rain" || fixed === "storm" ? 1 : 0;
+    let w = 0;
+    for (let k = 12; k >= 0; k--) {
+      const h = hour - k * 0.5, d = day + Math.floor(h / 24), r = weatherAt(year, d, (h % 24 + 24) % 24).rain;
+      w = Math.max(r, w * Math.exp(-0.5 / 3.5));
+    }
+    return Math.min(1, w);
+  }
+  function snowCover(year, day, hour, fixed = null) {
+    const base3 = day >= 340 || day < 45 ? 1 : day >= 320 ? (day - 320) / 20 : day < 75 ? (75 - day) / 30 : 0;
+    const falling = fixed ? fixed === "snow" ? 1 : 0 : weatherAt(year, day, hour).snow;
+    return Math.min(1, Math.max(base3, falling * 0.8));
+  }
+  function foliage(day) {
+    const leaf2 = day < 85 ? 0 : day < 125 ? (day - 85) / 40 : day < 300 ? 1 : day < 335 ? 1 - (day - 300) / 35 : 0;
+    const autumn = day < 250 ? 0 : day < 300 ? (day - 250) / 50 : 1, spring = day > 85 && day < 150 ? 1 - Math.abs(day - 115) / 35 : 0;
+    const bloom = day < 110 ? 0 : day < 140 ? (day - 110) / 30 : day < 280 ? 1 : day < 310 ? 1 - (day - 280) / 30 : 0;
+    return { leaf: Math.max(0, Math.min(1, leaf2)), autumn: Math.max(0, Math.min(1, autumn)), spring: Math.max(0, spring), bloom };
+  }
+  function frost(day, hour) {
+    const cold = day >= 330 || day < 60 ? 1 : day >= 305 ? (day - 305) / 25 : day < 85 ? (85 - day) / 25 : 0, h = (hour + 24 - 4) % 24, night = h < 6 ? 1 : h < 10 ? 1 - (h - 6) / 4 * 0.6 : h > 14 ? Math.min(1, 0.4 + (h - 14) / 6 * 0.6) : 0.4;
+    return Math.max(0, Math.min(1, cold * night));
+  }
+  function weatherAir(m, w, flash = 0) {
+    const c = w.cloud, grey = (v) => v.reduce((a, b2) => a + b2, 0) / 3;
+    m.sun *= Math.max(0, Math.min(1, 1 - 1.15 * c));
+    m.bounce *= 1 - 0.85 * c;
+    const g2 = grey(m.sky);
+    m.sky = m.sky.map((v) => (v + (g2 - v) * 0.7 * c) * (1 - 0.35 * c) * (1 + 6 * flash));
+    m.zenith = m.zenith.map((v) => {
+      const q = grey(m.zenith);
+      return (v + (q * 1.3 - v) * 0.8 * c) * (1 - 0.25 * c);
+    });
+    m.horizon = m.horizon.map((v) => {
+      const q = grey(m.horizon);
+      return (v + (q - v) * 0.75 * c) * (1 - 0.2 * c);
+    });
+    m.fog = m.fog.map((v) => {
+      const q = grey(m.fog);
+      return v + (q * 1.05 - v) * 0.7 * Math.max(c, w.fog);
+    });
+    m.fogK = 1 + 4.5 * w.fog * w.fog + 0.7 * w.rain + 0.9 * w.snow;
+    m.stars *= 1 - c;
+    m.out *= 1 + 0.35 * c;
+    m.in *= 1 + 0.2 * c;
+    return m;
+  }
 
   // src/render/keys.js
   var LOW = 21;
@@ -8472,7 +8993,7 @@
   function keyMesh(keys, y, front3) {
     const pos = [], nor = [], idx = { white: [], black: [] }, first = /* @__PURE__ */ new Map();
     for (const k of keys) {
-      const h = k.black ? 0.024 : 0.02, y1 = k.black ? y + 0.012 : y, z1 = k.black ? front3 - 0.082 : front3 - 0.03, d = k.black ? 0.088 : 0.142, X = [k.x - k.w / 2, k.x + k.w / 2], Y = [y1 - h, y1], Z = [z1 - d, z1], L = idx[k.black ? "black" : "white"];
+      const h = k.black ? 0.024 : 0.02, y1 = k.black ? y + 0.012 : y, z1 = k.black ? front3 - 0.082 : front3 - 0.03, d = k.black ? 0.088 : 0.142, X = [k.x - k.w / 2, k.x + k.w / 2], Y = [y1 - h, y1], Z2 = [z1 - d, z1], L = idx[k.black ? "black" : "white"];
       first.set(k.midi, pos.length / 3);
       const f = (a, b2, c, e, n2) => {
         const q = pos.length / 3;
@@ -8482,10 +9003,10 @@
         }
         L.push(q, q + 1, q + 2, q, q + 2, q + 3);
       };
-      f([X[0], Y[1], Z[1]], [X[1], Y[1], Z[1]], [X[1], Y[1], Z[0]], [X[0], Y[1], Z[0]], [0, 1, 0]);
-      f([X[0], Y[0], Z[1]], [X[1], Y[0], Z[1]], [X[1], Y[1], Z[1]], [X[0], Y[1], Z[1]], [0, 0, 1]);
-      f([X[0], Y[0], Z[0]], [X[0], Y[0], Z[1]], [X[0], Y[1], Z[1]], [X[0], Y[1], Z[0]], [-1, 0, 0]);
-      f([X[1], Y[0], Z[1]], [X[1], Y[0], Z[0]], [X[1], Y[1], Z[0]], [X[1], Y[1], Z[1]], [1, 0, 0]);
+      f([X[0], Y[1], Z2[1]], [X[1], Y[1], Z2[1]], [X[1], Y[1], Z2[0]], [X[0], Y[1], Z2[0]], [0, 1, 0]);
+      f([X[0], Y[0], Z2[1]], [X[1], Y[0], Z2[1]], [X[1], Y[1], Z2[1]], [X[0], Y[1], Z2[1]], [0, 0, 1]);
+      f([X[0], Y[0], Z2[0]], [X[0], Y[0], Z2[1]], [X[0], Y[1], Z2[1]], [X[0], Y[1], Z2[0]], [-1, 0, 0]);
+      f([X[1], Y[0], Z2[1]], [X[1], Y[0], Z2[0]], [X[1], Y[1], Z2[0]], [X[1], Y[1], Z2[1]], [1, 0, 0]);
     }
     return { pos: new Float32Array(pos), nor: new Float32Array(nor), idx, first };
   }
@@ -8596,9 +9117,9 @@
 
   // src/render/textures/canvases.js
   var grad = (x, y0, y1, cs) => {
-    const g = x.createLinearGradient(0, y0, 0, y1);
-    cs.forEach((c, i) => g.addColorStop(i / (cs.length - 1), c));
-    return g;
+    const g2 = x.createLinearGradient(0, y0, 0, y1);
+    cs.forEach((c, i) => g2.addColorStop(i / (cs.length - 1), c));
+    return g2;
   };
   function strokes(x, W4, H2, r, n2 = 2600, k = 0.055) {
     for (let i = 0; i < n2; i++) {
@@ -8635,12 +9156,12 @@
       x.fill();
     }
     x.globalAlpha = 1;
-    const g = x.createRadialGradient(W4 * 0.64, H2 * 0.25, 4, W4 * 0.64, H2 * 0.25, 150);
-    g.addColorStop(0, "rgba(244,238,214,.95)");
-    g.addColorStop(0.13, "rgba(244,238,214,.9)");
-    g.addColorStop(0.17, "rgba(190,200,200,.35)");
-    g.addColorStop(1, "rgba(120,140,150,0)");
-    x.fillStyle = g;
+    const g2 = x.createRadialGradient(W4 * 0.64, H2 * 0.25, 4, W4 * 0.64, H2 * 0.25, 150);
+    g2.addColorStop(0, "rgba(244,238,214,.95)");
+    g2.addColorStop(0.13, "rgba(244,238,214,.9)");
+    g2.addColorStop(0.17, "rgba(190,200,200,.35)");
+    g2.addColorStop(1, "rgba(120,140,150,0)");
+    x.fillStyle = g2;
     x.fillRect(0, 0, W4, H2);
     x.fillStyle = "#33434a";
     x.beginPath();
@@ -8701,11 +9222,11 @@
     const W4 = cv.width = 768, H2 = cv.height = 540, x = cv.getContext("2d"), r = seeded(808), hz = H2 * 0.6;
     x.fillStyle = grad(x, 0, hz, ["#7a9bb4", "#d8cfae", "#f4d692"]);
     x.fillRect(0, 0, W4, hz);
-    const g = x.createRadialGradient(W4 * 0.52, hz - 34, 5, W4 * 0.52, hz - 34, 260);
-    g.addColorStop(0, "rgba(255,246,206,1)");
-    g.addColorStop(0.09, "rgba(255,238,180,.95)");
-    g.addColorStop(1, "rgba(250,215,140,0)");
-    x.fillStyle = g;
+    const g2 = x.createRadialGradient(W4 * 0.52, hz - 34, 5, W4 * 0.52, hz - 34, 260);
+    g2.addColorStop(0, "rgba(255,246,206,1)");
+    g2.addColorStop(0.09, "rgba(255,238,180,.95)");
+    g2.addColorStop(1, "rgba(250,215,140,0)");
+    x.fillStyle = g2;
     x.fillRect(0, 0, W4, hz);
     x.fillStyle = grad(x, hz, H2, ["#e6c987", "#7d9a92", "#3f5f62"]);
     x.fillRect(0, hz, W4, H2 - hz);
@@ -9008,13 +9529,262 @@
     return cv;
   }
 
+  // src/render/textures/story.js
+  var KEEPERS = [
+    { bg: ["#2a1d14", "#4a3423"], coat: "#1a1411", collar: "#d9d0bd", hair: "#b9b2a6", beard: true, skin: "#c99c78", light: -1, hairShape: "old" },
+    { bg: ["#1f3433", "#3d5552"], coat: "#221a20", collar: null, hair: "#2a1a12", beard: false, skin: "#d8b090", light: 1, hairShape: "bun", pearl: true },
+    { bg: ["#2f3528", "#566048"], coat: "#5a4630", collar: "#e4dccb", hair: "#6b5a48", beard: false, skin: "#d2a684", light: -1, hairShape: "thin", glasses: true },
+    { bg: ["#4b3a1e", "#8a6b3a"], coat: "#5d5e62", collar: "#e8e2d6", hair: "#3a2a20", beard: false, skin: "#e0b896", light: 1, hairShape: "short" },
+    { bg: ["#1d2a3a", "#3d5470"], coat: "#e8e4da", collar: null, hair: "#1c1612", beard: "stubble", skin: "#c08a64", light: -1, hairShape: "modern" }
+  ];
+  function strokes2(x, W4, H2, r, cols, n2, len2, alpha) {
+    for (let i = 0; i < n2; i++) {
+      x.globalAlpha = alpha * (0.4 + 0.6 * r());
+      x.strokeStyle = cols[Math.floor(r() * cols.length)];
+      x.lineWidth = 2 + r() * 6;
+      const px = r() * W4, py = r() * H2, a = r() * 6.28;
+      x.beginPath();
+      x.moveTo(px, py);
+      x.quadraticCurveTo(px + Math.cos(a) * len2 * 0.5 + (r() - 0.5) * 10, py + Math.sin(a) * len2 * 0.5, px + Math.cos(a) * len2, py + Math.sin(a) * len2);
+      x.stroke();
+    }
+    x.globalAlpha = 1;
+  }
+  function portrait(cv, k) {
+    const W4 = cv.width = 384, H2 = cv.height = 512, x = cv.getContext("2d"), p = KEEPERS[k], r = seeded(700 + k), cx = W4 / 2 + (r() - 0.5) * 16;
+    const bg = x.createRadialGradient(cx - p.light * 80, H2 * 0.35, 20, W4 / 2, H2 / 2, H2 * 0.7);
+    bg.addColorStop(0, p.bg[1]);
+    bg.addColorStop(1, p.bg[0]);
+    x.fillStyle = bg;
+    x.fillRect(0, 0, W4, H2);
+    strokes2(x, W4, H2, r, p.bg, 260, 40, 0.18);
+    x.fillStyle = p.coat;
+    x.beginPath();
+    x.moveTo(cx - 175, H2);
+    x.bezierCurveTo(cx - 170, H2 * 0.72, cx - 90, H2 * 0.66, cx - 40, H2 * 0.63);
+    x.lineTo(cx + 40, H2 * 0.63);
+    x.bezierCurveTo(cx + 90, H2 * 0.66, cx + 170, H2 * 0.72, cx + 175, H2);
+    x.closePath();
+    x.fill();
+    if (p.collar) {
+      x.fillStyle = p.collar;
+      x.beginPath();
+      x.moveTo(cx - 42, H2 * 0.63);
+      x.lineTo(cx, H2 * 0.75);
+      x.lineTo(cx + 42, H2 * 0.63);
+      x.lineTo(cx + 26, H2 * 0.62);
+      x.lineTo(cx, H2 * 0.7);
+      x.lineTo(cx - 26, H2 * 0.62);
+      x.closePath();
+      x.fill();
+    }
+    strokes2(x, W4, H2, r, [p.coat, "#000", p.bg[1]], 120, 30, 0.12);
+    x.fillStyle = p.skin;
+    x.fillRect(cx - 22, H2 * 0.52, 44, H2 * 0.12);
+    x.beginPath();
+    x.ellipse(cx, H2 * 0.42, 58, 76, 0, 0, 7);
+    x.fill();
+    const sh = x.createLinearGradient(cx - 70 * p.light, 0, cx + 70 * p.light, 0);
+    sh.addColorStop(0, "rgba(255,240,220,0.18)");
+    sh.addColorStop(0.55, "rgba(0,0,0,0)");
+    sh.addColorStop(1, "rgba(20,10,5,0.55)");
+    x.fillStyle = sh;
+    x.beginPath();
+    x.ellipse(cx, H2 * 0.42, 58, 76, 0, 0, 7);
+    x.fill();
+    x.fillStyle = "rgba(40,22,14,0.45)";
+    for (const s2 of [-1, 1]) {
+      x.beginPath();
+      x.ellipse(cx + s2 * 22, H2 * 0.405, 13, 6, 0, 0, 7);
+      x.fill();
+    }
+    x.fillStyle = "rgba(40,22,14,0.25)";
+    x.beginPath();
+    x.moveTo(cx + 4 * p.light, H2 * 0.42);
+    x.lineTo(cx + 12 * p.light, H2 * 0.47);
+    x.lineTo(cx, H2 * 0.475);
+    x.fill();
+    x.fillStyle = "rgba(90,40,35,0.35)";
+    x.fillRect(cx - 14, H2 * 0.505, 28, 4);
+    if (p.glasses) {
+      x.strokeStyle = "rgba(210,200,170,0.55)";
+      x.lineWidth = 2;
+      for (const s2 of [-1, 1]) {
+        x.beginPath();
+        x.ellipse(cx + s2 * 22, H2 * 0.405, 16, 11, 0, 0, 7);
+        x.stroke();
+      }
+      x.beginPath();
+      x.moveTo(cx - 6, H2 * 0.4);
+      x.lineTo(cx + 6, H2 * 0.4);
+      x.stroke();
+    }
+    x.fillStyle = p.hair;
+    x.beginPath();
+    if (p.hairShape === "bun") {
+      x.ellipse(cx, H2 * 0.35, 62, 48, 0, Math.PI, 0);
+      x.fill();
+      x.beginPath();
+      x.ellipse(cx + 40 * p.light, H2 * 0.3, 26, 22, 0, 0, 7);
+      x.fill();
+    } else if (p.hairShape === "short") {
+      x.ellipse(cx, H2 * 0.36, 64, 52, 0, Math.PI * 0.95, Math.PI * 2.05);
+      x.fill();
+      x.fillRect(cx - 64, H2 * 0.36, 16, 50);
+      x.fillRect(cx + 48, H2 * 0.36, 16, 50);
+    } else if (p.hairShape === "thin") {
+      x.ellipse(cx, H2 * 0.33, 58, 30, 0, Math.PI * 1.15, Math.PI * 1.85);
+      x.fill();
+      x.fillRect(cx - 60, H2 * 0.36, 10, 30);
+      x.fillRect(cx + 50, H2 * 0.36, 10, 30);
+    } else if (p.hairShape === "old") {
+      x.ellipse(cx, H2 * 0.34, 62, 42, 0, Math.PI, 0);
+      x.fill();
+      x.fillRect(cx - 62, H2 * 0.34, 12, 40);
+      x.fillRect(cx + 50, H2 * 0.34, 12, 40);
+    } else {
+      x.ellipse(cx, H2 * 0.34, 62, 44, 0, Math.PI * 0.98, Math.PI * 2.02);
+      x.fill();
+    }
+    if (p.beard === true) {
+      x.fillStyle = p.hair;
+      x.beginPath();
+      x.moveTo(cx - 50, H2 * 0.45);
+      x.quadraticCurveTo(cx, H2 * 0.66, cx + 50, H2 * 0.45);
+      x.quadraticCurveTo(cx, H2 * 0.53, cx - 50, H2 * 0.45);
+      x.fill();
+    }
+    if (p.beard === "stubble") {
+      x.fillStyle = "rgba(30,22,18,0.3)";
+      x.beginPath();
+      x.ellipse(cx, H2 * 0.49, 50, 30, 0, 0, Math.PI);
+      x.fill();
+    }
+    if (p.pearl) {
+      x.fillStyle = "#efe8dc";
+      for (let i = -5; i <= 5; i++) {
+        x.beginPath();
+        x.arc(cx + i * 9, H2 * 0.64 + Math.abs(i) * -1.2 + 8, 3.4, 0, 7);
+        x.fill();
+      }
+    }
+    strokes2(x, W4, H2, r, [p.skin, p.hair, p.bg[0]], 90, 18, 0.1);
+    x.globalAlpha = 0.12;
+    x.fillStyle = "#c8a060";
+    x.fillRect(0, 0, W4, H2);
+    x.globalAlpha = 0.18;
+    x.strokeStyle = "#000";
+    x.lineWidth = 0.6;
+    for (let i = 0; i < 140; i++) {
+      let px = r() * W4, py = r() * H2;
+      x.beginPath();
+      x.moveTo(px, py);
+      for (let j = 0; j < 4; j++) {
+        px += (r() - 0.5) * 30;
+        py += (r() - 0.5) * 30;
+        x.lineTo(px, py);
+      }
+      x.stroke();
+    }
+    x.globalAlpha = 1;
+    const v = x.createRadialGradient(W4 / 2, H2 / 2, H2 * 0.3, W4 / 2, H2 / 2, H2 * 0.55);
+    v.addColorStop(0, "rgba(0,0,0,0)");
+    v.addColorStop(1, "rgba(0,0,0,0.55)");
+    x.fillStyle = v;
+    x.fillRect(0, 0, W4, H2);
+    return cv;
+  }
+  function estateMap(cv) {
+    const W4 = cv.width = 1024, H2 = cv.height = 732, x = cv.getContext("2d"), r = seeded(1957);
+    x.fillStyle = "#dccca4";
+    x.fillRect(0, 0, W4, H2);
+    for (let i = 0; i < 2600; i++) {
+      x.globalAlpha = 0.05 + r() * 0.05;
+      x.fillStyle = r() < 0.5 ? "#b9a479" : "#efe2c0";
+      x.fillRect(r() * W4, r() * H2, 2 + r() * 14, 1 + r() * 3);
+    }
+    x.globalAlpha = 1;
+    const v = x.createRadialGradient(W4 / 2, H2 / 2, H2 * 0.3, W4 / 2, H2 / 2, W4 * 0.62);
+    v.addColorStop(0, "rgba(0,0,0,0)");
+    v.addColorStop(1, "rgba(90,60,20,0.35)");
+    x.fillStyle = v;
+    x.fillRect(0, 0, W4, H2);
+    const S6 = 6.6, X = (q) => W4 / 2 + q * S6, Z2 = (q) => H2 * 0.47 + q * S6 * 0.9;
+    x.strokeStyle = "#3a2a1a";
+    x.fillStyle = "#3a2a1a";
+    x.lineWidth = 2;
+    x.strokeRect(X(-12.5), Z2(-9.4), 25 * S6, 18.8 * S6 * 0.9);
+    x.globalAlpha = 0.25;
+    x.fillRect(X(-12.5), Z2(-9.4), 25 * S6, 18.8 * S6 * 0.9);
+    x.globalAlpha = 1;
+    x.beginPath();
+    x.ellipse(X(0), Z2(28), 2.7 * S6, 2.7 * S6 * 0.9, 0, 0, 7);
+    x.stroke();
+    x.beginPath();
+    x.ellipse(X(0), Z2(28), 9 * S6, 9 * S6 * 0.9, 0, 0, 7);
+    x.stroke();
+    x.strokeRect(X(-14), Z2(-38), 28 * S6, 26 * S6 * 0.9);
+    x.beginPath();
+    x.moveTo(X(-27), Z2(44.6));
+    x.lineTo(X(-2.4), Z2(44.6));
+    x.moveTo(X(2.4), Z2(44.6));
+    x.lineTo(X(27), Z2(44.6));
+    x.stroke();
+    for (const [px, pz] of [[-17, 18], [17.5, 17.5], [-19, 31], [19, 32], [-22.8, -17], [22, -20.5], [-22, -36.4], [21, -35.6]]) {
+      x.beginPath();
+      x.arc(X(px), Z2(pz), 3.2 * S6 * 0.5, 0, 7);
+      x.stroke();
+    }
+    x.setLineDash([10, 8]);
+    x.lineWidth = 2.4;
+    x.strokeStyle = "#6a2c1a";
+    x.beginPath();
+    for (let i = 0; i <= 64; i++) {
+      const a = i / 64 * Math.PI * 2, rr = 1 + 0.06 * Math.sin(a * 5 + 1) + 0.04 * Math.sin(a * 11), px = X(Math.cos(a) * 36 * rr), pz = Z2(Math.sin(a) * 46 * rr + 2);
+      i ? x.lineTo(px, pz) : x.moveTo(px, pz);
+    }
+    x.stroke();
+    x.setLineDash([]);
+    const hand = (t, px, py, size = 26, rot = 0, col = "#3a2a1a") => {
+      x.save();
+      x.translate(px, py);
+      x.rotate(rot);
+      x.fillStyle = col;
+      x.font = `${size}px "Bad Script", "Caveat", cursive`;
+      x.fillText(t, 0, 0);
+      x.restore();
+    };
+    hand("План усадьбы", 40, 64, 40);
+    hand("снято шагами, 1957. С. Х.", 44, 100, 24);
+    hand("дом", X(-2), Z2(0.5), 26);
+    hand("фонтан", X(3.4), Z2(27), 22);
+    hand("сад", X(-3), Z2(-24), 26);
+    hand("ворота", X(-4.5), Z2(48.5), 22);
+    hand("дальше — туман", X(24), Z2(-30), 24, -0.5, "#6a2c1a");
+    hand("шёл 2 часа на север —", X(-36), Z2(-46), 22, 0.15, "#6a2c1a");
+    hand("вышел к воротам с юга", X(-34), Z2(-42.6), 22, 0.15, "#6a2c1a");
+    hand("горы не ближе", X(26), Z2(22), 22, 0.6, "#6a2c1a");
+    x.strokeStyle = "#3a2a1a";
+    x.lineWidth = 1.5;
+    const cx = W4 - 90, cy = 96;
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4, l = i % 2 ? 28 : 52;
+      x.beginPath();
+      x.moveTo(cx, cy);
+      x.lineTo(cx + Math.sin(a) * l, cy - Math.cos(a) * l);
+      x.stroke();
+    }
+    hand("С", cx - 8, cy - 60, 24);
+    return cv;
+  }
+
   // src/render/textures/dining-kitchen.js
   var dining_kitchen_default2 = (H2) => {
-    const { noise: noise3, fbm: fbm2, courses: courses2, shade: shade3, blend: blend2, smooth: smooth2, clamp: clamp3, hash: hash2 } = H2;
-    const st = (a, b2, x) => smooth2(clamp3((x - a) / (b2 - a)));
+    const { noise: noise3, fbm: fbm2, courses: courses2, shade: shade3, blend: blend2, smooth: smooth3, clamp: clamp3, hash: hash3 } = H2;
+    const st = (a, b2, x) => smooth3(clamp3((x - a) / (b2 - a)));
     const W4 = 5.4, HH = 1.95, TREES2 = [];
     for (let k = 0; k < 3; k++) for (let i = 0; i < [11, 10, 5][k]; i++) {
-      const a = hash2(i * 7 + 3, k * 31 + 5), b2 = hash2(i * 13 + 1, k * 17 + 9), c = hash2(i * 5 + 11, k * 23 + 2);
+      const a = hash3(i * 7 + 3, k * 31 + 5), b2 = hash3(i * 13 + 1, k * 17 + 9), c = hash3(i * 5 + 11, k * 23 + 2);
       TREES2.push([(i + 0.15 + 0.7 * a) / [11, 10, 5][k] * W4, k, [0.17, 0.34, 0.95][k] * (0.75 + 0.5 * b2), k === 2 ? i % 2 ? 1 : 0 : c < 0.45 ? 0 : c < 0.75 ? 1 : 2]);
     }
     const ridge = (x, k) => [1.02 + 0.13 * Math.sin(x * 1.1 + 0.6) + 0.07 * Math.sin(x * 2.7), 0.72 + 0.07 * Math.sin(x * 1.6 + 2.2) + 0.03 * Math.sin(x * 4.1), 0.52 + 0.08 * Math.sin(x * 1.25 + 4) + 0.02 * Math.sin(x * 5.3), 0.2 + 0.09 * Math.cos(x * 1.16) + 0.02 * Math.sin(x * 6)][k];
@@ -9076,11 +9846,11 @@
           }
           const r = ridge(x, k + 1) + wob;
           if (y < r && !(k === 0 && y < 0.6 && false)) {
-            const g = [[0.6, 0.66, 0.58], [0.47, 0.54, 0.45], [0.27, 0.36, 0.33]][k], f = fbm2(u, v, 30, 4, k + 2, 60);
+            const g2 = [[0.6, 0.66, 0.58], [0.47, 0.54, 0.45], [0.27, 0.36, 0.33]][k], f = fbm2(u, v, 30, 4, k + 2, 60);
             const d = clamp3((r - y) / 0.3);
             if (k === 0 && y < r - 0.09 - 0.02 * Math.sin(x * 3)) {
               c = shade3([0.8, 0.81, 0.73], 0.94 + 0.12 * noise3(u, v, 16, 220, 2));
-            } else c = blend2(shade3(g, 0.78 + 0.45 * f), [0.8, 0.7, 0.46], 0.3 * (1 - d) * f + e);
+            } else c = blend2(shade3(g2, 0.78 + 0.45 * f), [0.8, 0.7, 0.46], 0.3 * (1 - d) * f + e);
           }
         }
         return [...shade3(blend2(c, [0.88, 0.8, 0.64], 0.1), paper), 0.5];
@@ -9143,7 +9913,7 @@
       },
       cabochon: (u, v, c) => {
         const i = Math.floor(u * 2), j = Math.floor(v * 2), a = Math.abs(u * 2 - i - 0.5), b2 = Math.abs(v * 2 - j - 0.5), d = 1 - a - b2 - 0.13, m = clamp3(Math.min(d < 0 ? -d / 1.41 : Math.min(0.5 - a, 0.5 - b2, d / 1.41)) / 6e-3), n2 = fbm2(u, v, 8, 5, 3), p = noise3(u, v, 70, 70, 4) > 0.88 ? 0.94 : 1;
-        const q = d < 0 ? shade3([0.27, 0.33, 0.38], 0.8 + 0.4 * n2) : shade3(blend2(c, [0.76, 0.67, 0.53], 0.45 * hash2(i + 3, j + 8)), (0.88 + 0.22 * n2) * p);
+        const q = d < 0 ? shade3([0.27, 0.33, 0.38], 0.8 + 0.4 * n2) : shade3(blend2(c, [0.76, 0.67, 0.53], 0.45 * hash3(i + 3, j + 8)), (0.88 + 0.22 * n2) * p);
         return [...blend2([0.55, 0.5, 0.42], q, m), m * (0.9 + 0.1 * n2)];
       },
       glaze: (u, v, c) => {
@@ -9151,22 +9921,22 @@
         return [...blend2([0.74, 0.71, 0.64], shade3(blend2(c, [0.62, 0.73, 0.74], 0.55 * id * id), 0.9 + 0.12 * n2 + 0.05 * (id - 0.5)), m), m * (0.8 + 0.2 * n2)];
       },
       butcher: (u, v, c) => {
-        const N2 = 14, y = v * N2, r = Math.floor(y), f = y - r, a = (u * 2 + hash2(r, 5)) % 1, k = Math.floor(u * 2 + hash2(r, 5)) % 2, id = hash2(r * 3 + k, 21), e = Math.min(Math.min(f, 1 - f) * 0.057, Math.min(a, 1 - a) * 0.5), m = clamp3(e / 16e-4), g = fbm2(u, v, 4, 4, r % 7, 96);
-        return [...shade3(blend2(c, [0.72, 0.58, 0.41], 0.55 * id), (0.8 + 0.2 * id + 0.3 * (g - 0.5)) * (0.72 + 0.28 * m)), m * 0.7 + 0.3 * g];
+        const N2 = 14, y = v * N2, r = Math.floor(y), f = y - r, a = (u * 2 + hash3(r, 5)) % 1, k = Math.floor(u * 2 + hash3(r, 5)) % 2, id = hash3(r * 3 + k, 21), e = Math.min(Math.min(f, 1 - f) * 0.057, Math.min(a, 1 - a) * 0.5), m = clamp3(e / 16e-4), g2 = fbm2(u, v, 4, 4, r % 7, 96);
+        return [...shade3(blend2(c, [0.72, 0.58, 0.41], 0.55 * id), (0.8 + 0.2 * id + 0.3 * (g2 - 0.5)) * (0.72 + 0.28 * m)), m * 0.7 + 0.3 * g2];
       },
       wicker: (u, v, c) => {
         const x = u * 12, y = v * 16, i = Math.floor(x), j = Math.floor(y), o = i + j & 1, fx = x - i, fy = y - j, h = o ? Math.sin(fx * Math.PI) * Math.sqrt(Math.sin(fy * Math.PI)) : 0.45 * Math.sin(fy * Math.PI);
-        return [...shade3(c, 0.4 + 0.75 * h + 0.1 * hash2(i, j)), h];
+        return [...shade3(c, 0.4 + 0.75 * h + 0.1 * hash3(i, j)), h];
       }
     };
   };
   var SIZE = { scenic: 1024, stillLife: 512, rugDining: 1024, cabochon: 768, glaze: 512, butcher: 512, pinstripe: 256, wicker: 256 };
 
   // src/render/textures/bedroom-bath.js
-  var bedroom_bath_default2 = ({ noise: noise3, fbm: fbm2, courses: courses2, marble: marble2, shade: shade3, blend: blend2, smooth: smooth2, clamp: clamp3, mix: mix4, hash: hash2 }) => ({
+  var bedroom_bath_default2 = ({ noise: noise3, fbm: fbm2, courses: courses2, marble: marble2, shade: shade3, blend: blend2, smooth: smooth3, clamp: clamp3, mix: mix4, hash: hash3 }) => ({
     // обои в тихую полосу двух тонов с тонкой светлой нитью
     stripe: (u, v, c) => {
-      const x = u * 2 % 1, wide = smooth2(clamp3((0.25 - Math.abs(x - 0.5)) * 60)), line = smooth2(clamp3((7e-3 - Math.abs(Math.abs(x - 0.5) - 0.3)) * 260)), n2 = fbm2(u, v, 24, 3, 3);
+      const x = u * 2 % 1, wide = smooth3(clamp3((0.25 - Math.abs(x - 0.5)) * 60)), line = smooth3(clamp3((7e-3 - Math.abs(Math.abs(x - 0.5) - 0.3)) * 260)), n2 = fbm2(u, v, 24, 3, 3);
       return [...blend2(shade3(c, 0.96 + 0.05 * n2 + 0.055 * wide), [0.8, 0.79, 0.74], 0.3 * line), 0.5 + 0.3 * wide];
     },
     quilt: (u, v, c) => {
@@ -9196,12 +9966,12 @@
       const n2 = fbm2(u, v, 4, 5, 3, 10), hz = 0.4, s2 = Math.exp(-(((u - 0.62) / 0.22) ** 2));
       let c;
       if (v > hz) {
-        const t = (v - hz) / (1 - hz), cl = smooth2(clamp3((fbm2(u, v, 3, 5, 8, 7) - 0.42) * 5));
-        c = blend2(blend2([0.9, 0.83, 0.7], [0.42, 0.52, 0.62], smooth2(clamp3(t * 1.5))), [0.78, 0.76, 0.75], cl * 0.75);
+        const t = (v - hz) / (1 - hz), cl = smooth3(clamp3((fbm2(u, v, 3, 5, 8, 7) - 0.42) * 5));
+        c = blend2(blend2([0.9, 0.83, 0.7], [0.42, 0.52, 0.62], smooth3(clamp3(t * 1.5))), [0.78, 0.76, 0.75], cl * 0.75);
         c = blend2(c, [0.98, 0.9, 0.74], 0.5 * s2 * Math.exp(-t * 5));
       } else {
         const t = (hz - v) / hz, w = noise3(u, v, 12, 150, 5);
-        c = blend2([0.45, 0.55, 0.6], [0.16, 0.26, 0.33], smooth2(clamp3(t * 1.3)));
+        c = blend2([0.45, 0.55, 0.6], [0.16, 0.26, 0.33], smooth3(clamp3(t * 1.3)));
         c = shade3(c, 0.8 + 0.42 * w);
         c = blend2(c, [0.95, 0.88, 0.74], s2 * clamp3((w - 0.52) * 3) * (1 - 0.6 * t));
         if (t > 0.86 + 0.08 * n2) c = shade3([0.56, 0.5, 0.42], 0.8 + 0.4 * n2);
@@ -9222,7 +9992,7 @@
       return [...c, 0.5];
     },
     octagon: (u, v) => {
-      const N2 = 4, x = u * N2, y = v * N2, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, ax = Math.min(fx, 1 - fx), ay = Math.min(fy, 1 - fy), k = 0.2, dd = ax + ay - k, dot = dd < 0, d = dot ? -dd * 0.7 : Math.min(ax, ay, dd * 0.7), m = smooth2(clamp3(d / 9e-3)), id = hash2(i + 3, j * 5 + 1);
+      const N2 = 4, x = u * N2, y = v * N2, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, ax = Math.min(fx, 1 - fx), ay = Math.min(fy, 1 - fy), k = 0.2, dd = ax + ay - k, dot = dd < 0, d = dot ? -dd * 0.7 : Math.min(ax, ay, dd * 0.7), m = smooth3(clamp3(d / 9e-3)), id = hash3(i + 3, j * 5 + 1);
       const c = dot ? shade3([0.15, 0.29, 0.3], 0.9 + 0.3 * fbm2(u, v, 16, 3, 2)) : shade3(marble2(u + id * 0.37, v + id * 0.61, [0.92, 0.92, 0.9], [0.6, 0.63, 0.63], 2), 0.96 + 0.05 * id);
       return [...blend2([0.62, 0.6, 0.55], c, m), m];
     },
@@ -9240,7 +10010,7 @@
     },
     wicker: (u, v, c) => {
       const N2 = 14, x = u * N2, y = v * N2, i = Math.floor(x), j = Math.floor(y), over = i + j & 1, h = Math.abs(Math.sin(Math.PI * (over ? y : x))) * (0.55 + 0.45 * Math.abs(Math.sin(Math.PI * (over ? x : y))));
-      return [...shade3(c, 0.5 + 0.6 * h + 0.14 * (hash2(i, j) - 0.5)), h];
+      return [...shade3(c, 0.5 + 0.6 * h + 0.14 * (hash3(i, j) - 0.5)), h];
     }
   });
   var SIZE2 = { rugBedroom: 1024, rugRound: 512, artSea: 768, artFern: 512, octagon: 1024, marbleTiles: 768, stripe: 256, quilt: 512, terry: 256, wicker: 256 };
@@ -9285,13 +10055,13 @@
     }
     return Uint8Array.from([...p, ...p]);
   })();
-  var hash = (i, j) => PERM[PERM[i & 255] + (j & 255)] / 255;
-  var smooth = (t) => t * t * (3 - 2 * t);
+  var hash2 = (i, j) => PERM[PERM[i & 255] + (j & 255)] / 255;
+  var smooth2 = (t) => t * t * (3 - 2 * t);
   var mix3 = (a, b2, t) => a + (b2 - a) * t;
   var clamp2 = (x, a = 0, b2 = 1) => x < a ? a : x > b2 ? b2 : x;
   function noise2(u, v, p, q = p, s2 = 0) {
-    const x = u * p, y = v * q, i = Math.floor(x), j = Math.floor(y), a = smooth(x - i), b2 = smooth(y - j), m = (k, n2) => (k % n2 + n2) % n2, i0 = m(i, p) + s2 * 17, i1 = m(i + 1, p) + s2 * 17, j0 = m(j, q) + s2 * 31, j1 = m(j + 1, q) + s2 * 31;
-    return mix3(mix3(hash(i0, j0), hash(i1, j0), a), mix3(hash(i0, j1), hash(i1, j1), a), b2);
+    const x = u * p, y = v * q, i = Math.floor(x), j = Math.floor(y), a = smooth2(x - i), b2 = smooth2(y - j), m = (k, n2) => (k % n2 + n2) % n2, i0 = m(i, p) + s2 * 17, i1 = m(i + 1, p) + s2 * 17, j0 = m(j, q) + s2 * 31, j1 = m(j + 1, q) + s2 * 31;
+    return mix3(mix3(hash2(i0, j0), hash2(i1, j0), a), mix3(hash2(i0, j1), hash2(i1, j1), a), b2);
   }
   function fbm(u, v, p, oct = 4, s2 = 0, q = p) {
     let f = 0, a = 0.5, t = 0;
@@ -9309,17 +10079,17 @@
     return Math.exp(-(d * d) / (w * w));
   };
   function marble(u, v, base3, veinC, s2) {
-    const a = vein(u, v, 3, s2, 0.014) * 0.55 * smooth(noise2(u, v, 4, 4, s2 + 9)) + vein(u, v, 5, s2 + 4, 8e-3) * 0.3;
+    const a = vein(u, v, 3, s2, 0.014) * 0.55 * smooth2(noise2(u, v, 4, 4, s2 + 9)) + vein(u, v, 5, s2 + 4, 8e-3) * 0.3;
     return blend(shade2(base3, 0.94 + 0.12 * fbm(u, v, 4, 3, s2 + 2)), veinC, clamp2(a));
   }
   function courses(u, v, cols, rows, j, shift2 = 0.5) {
     const y = v * rows, r = Math.floor(y), x = u * cols + (r & 1) * shift2, c = Math.floor(x), fx = x - c, fy = y - r, d = Math.min(Math.min(fx, 1 - fx) / cols, Math.min(fy, 1 - fy) / rows);
-    return [smooth(clamp2(d / j)), hash((c % cols + cols) % cols + r * 13, r * 7 + 3), fx, fy];
+    return [smooth2(clamp2(d / j)), hash2((c % cols + cols) % cols + r * 13, r * 7 + 3), fx, fy];
   }
   var T12 = {
     stucco: (u, v, c) => {
-      const n2 = fbm(u, v, 8, 5), g = fbm(u, v, 3, 3, 7);
-      return [...shade2(c, 0.95 + 0.06 * n2 + 0.05 * (g - 0.5)), n2];
+      const n2 = fbm(u, v, 8, 5), g2 = fbm(u, v, 3, 3, 7);
+      return [...shade2(c, 0.95 + 0.06 * n2 + 0.05 * (g2 - 0.5)), n2];
     },
     limestone: (u, v, c) => {
       const n2 = fbm(u, v, 6, 5, 2), p = noise2(u, v, 60, 60, 4) > 0.86 ? 0.93 : 1;
@@ -9334,7 +10104,7 @@
       return [...blend([c[0] * 1.1, c[0] * 1.02, c[0] * 0.95], shade2(c, 0.72 + 0.5 * id + 0.25 * (n2 - 0.5)), m), m * (0.8 + 0.2 * n2)];
     },
     rooftile: (u, v, c) => {
-      const cols = 5, rows = 3, y = v * rows, r = Math.floor(y), fy = y - r, x = u * cols, k = Math.floor(x), fx = x - k, id = hash(k + 5 * r, r + 11), arc = Math.sqrt(Math.max(0, 1 - (2 * fx - 1) ** 2)), n2 = fbm(u, v, 12, 3, 2);
+      const cols = 5, rows = 3, y = v * rows, r = Math.floor(y), fy = y - r, x = u * cols, k = Math.floor(x), fx = x - k, id = hash2(k + 5 * r, r + 11), arc = Math.sqrt(Math.max(0, 1 - (2 * fx - 1) ** 2)), n2 = fbm(u, v, 12, 3, 2);
       const h = arc * 0.75 + 0.25 * (1 - fy);
       return [...shade2(blend(c, [0.72, 0.52, 0.38], 0.5 * id), (0.55 + 0.45 * arc) * (0.75 + 0.3 * n2) * (fy > 0.93 ? 0.6 : 1)), h];
     },
@@ -9351,34 +10121,34 @@
       if (horiz) {
         a = (k + x - i) / 4;
         b2 = y - j;
-        id = hash(((i - k) % N2 + N2) % N2, j);
+        id = hash2(((i - k) % N2 + N2) % N2, j);
       } else {
         const q = ((j - i) % 8 + 8) % 8;
         a = (q - 1 + y - j) / 4;
         b2 = x - i;
-        id = hash(((j - (q - 1)) % N2 + N2) % N2 + 40, i + 9);
+        id = hash2(((j - (q - 1)) % N2 + N2) % N2 + 40, i + 9);
       }
-      const e = Math.min(Math.min(a, 1 - a) * 4, Math.min(b2, 1 - b2)), m = smooth(clamp2(e / 0.045)), g = horiz ? fbm(u, v, 4, 4, 2, 64) : fbm(u, v, 64, 4, 2, 4);
-      return [...shade2(blend(c, [0.72, 0.5, 0.3], 0.35 * id), (0.72 + 0.36 * id + 0.35 * (g - 0.5)) * mix3(0.55, 1, m)), m * 0.8 + 0.2 * g];
+      const e = Math.min(Math.min(a, 1 - a) * 4, Math.min(b2, 1 - b2)), m = smooth2(clamp2(e / 0.045)), g2 = horiz ? fbm(u, v, 4, 4, 2, 64) : fbm(u, v, 64, 4, 2, 4);
+      return [...shade2(blend(c, [0.72, 0.5, 0.3], 0.35 * id), (0.72 + 0.36 * id + 0.35 * (g2 - 0.5)) * mix3(0.55, 1, m)), m * 0.8 + 0.2 * g2];
     },
     boards: (u, v, c) => {
-      const N2 = 10, y = u * N2, r = Math.floor(y), f = y - r, sh = hash(r, 3), a = (v + sh) % 1, e = Math.min(Math.min(f, 1 - f), Math.min(a, 1 - a) * 12), m = smooth(clamp2(e / 0.05)), g = fbm(u, v, 80, 3, r % 5, 4), id = hash(r, 8);
-      return [...shade2(blend(c, [0.76, 0.58, 0.38], 0.4 * id), (0.78 + 0.25 * id + 0.35 * (g - 0.5)) * mix3(0.5, 1, m)), m * 0.8 + 0.2 * g];
+      const N2 = 10, y = u * N2, r = Math.floor(y), f = y - r, sh = hash2(r, 3), a = (v + sh) % 1, e = Math.min(Math.min(f, 1 - f), Math.min(a, 1 - a) * 12), m = smooth2(clamp2(e / 0.05)), g2 = fbm(u, v, 80, 3, r % 5, 4), id = hash2(r, 8);
+      return [...shade2(blend(c, [0.76, 0.58, 0.38], 0.4 * id), (0.78 + 0.25 * id + 0.35 * (g2 - 0.5)) * mix3(0.5, 1, m)), m * 0.8 + 0.2 * g2];
     },
     tile: (u, v, c) => {
       const [m, id] = courses(u, v, 4, 4, 4e-3, 0), n2 = fbm(u, v, 8, 4, 3);
       return [...blend([0.55, 0.52, 0.47], shade2(c, 0.93 + 0.06 * id + 0.08 * (n2 - 0.5)), m), m];
     },
     wood: (u, v, c) => {
-      const w = fbm(u, v, 2, 3, 4), g = fbm(u + 0.02 * w, v, 3, 4, 2, 48), r = 0.5 + 0.5 * Math.sin((v * 9 + w * 2.2) * 2 * Math.PI);
-      return [...shade2(c, 0.72 + 0.34 * g + 0.22 * r), g];
+      const w = fbm(u, v, 2, 3, 4), g2 = fbm(u + 0.02 * w, v, 3, 4, 2, 48), r = 0.5 + 0.5 * Math.sin((v * 9 + w * 2.2) * 2 * Math.PI);
+      return [...shade2(c, 0.72 + 0.34 * g2 + 0.22 * r), g2];
     },
     damask: (u, v, c) => {
       const f = (a, b2) => {
         a = (a % 1 + 1) % 1 - 0.5;
         b2 = (b2 % 1 + 1) % 1 - 0.5;
         const r = Math.hypot(a * 1.55, b2), t = Math.atan2(b2 + 0.08, Math.abs(a) * 1.5), p = 0.19 + 0.13 * Math.abs(Math.sin(t * 3 + 0.6)) * (0.55 + 0.6 * Math.max(0, Math.sin(t))), q = Math.abs(r - 0.43 - 0.03 * Math.cos(t * 4));
-        return Math.max(smooth(clamp2((p - r) * 40)) * (1 - 0.85 * smooth(clamp2((p * 0.55 - r) * 40))), smooth(clamp2((0.011 - q) * 110)) * 0.8);
+        return Math.max(smooth2(clamp2((p - r) * 40)) * (1 - 0.85 * smooth2(clamp2((p * 0.55 - r) * 40))), smooth2(clamp2((0.011 - q) * 110)) * 0.8);
       };
       const m = Math.max(f(u, v), f(u + 0.5, v + 0.5) * (Math.hypot((u + 0.5) % 1 - 0.5, (v + 0.5) % 1 - 0.5) < 0.36 ? 1 : 0)), n2 = fbm(u, v, 32, 3, 3);
       return [...blend(shade2(c, 0.97 + 0.05 * n2), shade2(c, 1.14), m * 0.5), m];
@@ -9434,26 +10204,26 @@
       return [...l ? [0.85, 0.78, 0.6] : shade2(c, 0.95 + 0.15 * a), 0.5];
     },
     globe: (u, v) => {
-      const n2 = fbm(u, v, 4, 5, 11, 3), pole = Math.abs(v - 0.5) * 2, land = n2 - 0.06 * pole > 0.52, g = Math.min(Math.abs(u * 24 % 1 - 0.5), Math.abs(v * 12 % 1 - 0.5)) > 0.485, coast = Math.abs(n2 - 0.06 * pole - 0.52) < 7e-3;
+      const n2 = fbm(u, v, 4, 5, 11, 3), pole = Math.abs(v - 0.5) * 2, land = n2 - 0.06 * pole > 0.52, g2 = Math.min(Math.abs(u * 24 % 1 - 0.5), Math.abs(v * 12 % 1 - 0.5)) > 0.485, coast = Math.abs(n2 - 0.06 * pole - 0.52) < 7e-3;
       let c = land ? blend([0.74, 0.6, 0.36], [0.55, 0.52, 0.3], clamp2((n2 - 0.52) * 7)) : [0.42, 0.53, 0.5];
       if (pole > 0.86) c = [0.86, 0.82, 0.7];
       if (coast) c = [0.3, 0.22, 0.14];
-      else if (g) c = shade2(c, 0.82);
+      else if (g2) c = shade2(c, 0.82);
       return [...shade2(c, 0.93 + 0.12 * noise2(u, v, 60, 60, 2)), 0.5];
     },
     grass: (u, v, c) => {
-      const n2 = fbm(u, v, 24, 4, 1), f = noise2(u, v, 170, 170, 3), g = noise2(u, v, 90, 90, 5), l = fbm(u, v, 3, 3, 6);
-      return [...blend(shade2(c, 0.52 + 0.34 * n2 + 0.5 * f * g + 0.22 * l), [0.62, 0.57, 0.33], 0.32 * g), 0.3 * n2 + 0.7 * f];
+      const n2 = fbm(u, v, 24, 4, 1), f = noise2(u, v, 170, 170, 3), g2 = noise2(u, v, 90, 90, 5), l = fbm(u, v, 3, 3, 6);
+      return [...blend(shade2(c, 0.52 + 0.34 * n2 + 0.5 * f * g2 + 0.22 * l), [0.62, 0.57, 0.33], 0.32 * g2), 0.3 * n2 + 0.7 * f];
     },
     gravel: (u, v, c) => {
       const N2 = 46;
       let d1 = 9, id = 0;
       const x = u * N2, y = v * N2, i = Math.floor(x), j = Math.floor(y);
       for (let a = -1; a <= 1; a++) for (let b2 = -1; b2 <= 1; b2++) {
-        const p = ((i + a) % N2 + N2) % N2, q = ((j + b2) % N2 + N2) % N2, dx = i + a + 0.2 + 0.6 * hash(p, q) - x, dy = j + b2 + 0.2 + 0.6 * hash(p + 71, q + 13) - y, d = dx * dx + dy * dy;
+        const p = ((i + a) % N2 + N2) % N2, q = ((j + b2) % N2 + N2) % N2, dx = i + a + 0.2 + 0.6 * hash2(p, q) - x, dy = j + b2 + 0.2 + 0.6 * hash2(p + 71, q + 13) - y, d = dx * dx + dy * dy;
         if (d < d1) {
           d1 = d;
-          id = hash(p + 9, q + 40);
+          id = hash2(p + 9, q + 40);
         }
       }
       const h = 1 - Math.sqrt(d1);
@@ -9472,7 +10242,7 @@
       return [...shade2(blend(c, [0.5, 0.58, 0.25], 0.4 * b2), 0.35 + 0.9 * h), h];
     }
   };
-  var H = { noise: noise2, fbm, courses, marble, shade: shade2, blend, smooth, clamp: clamp2, mix: mix3, hash };
+  var H = { noise: noise2, fbm, courses, marble, shade: shade2, blend, smooth: smooth2, clamp: clamp2, mix: mix3, hash: hash2 };
   Object.assign(T12, dining_kitchen_default2(H), bedroom_bath_default2(H), garden_default3(H));
   function landscape(ctx2, W4, H2, dusk) {
     const r = seeded(dusk ? 91 : 17), sky = ctx2.createLinearGradient(0, 0, 0, H2 * 0.62);
@@ -9535,7 +10305,7 @@
       landscape(c.getContext("2d"), 768, 540, name === "paintingB");
       return { canvas: c };
     }
-    const art = { paintingC: ruins, paintingD: harbour, paintingTapA: (c) => millefleurs(c, false), paintingTapB: (c) => millefleurs(c, true), spines, folio: (c) => folio(c, 0), typeKeys }[name];
+    const art = { paintingC: ruins, paintingD: harbour, paintingTapA: (c) => millefleurs(c, false), paintingTapB: (c) => millefleurs(c, true), spines, folio: (c) => folio(c, 0), typeKeys, estateMap, portrait0: (c) => portrait(c, 0), portrait1: (c) => portrait(c, 1), portrait2: (c) => portrait(c, 2), portrait3: (c) => portrait(c, 3), portrait4: (c) => portrait(c, 4) }[name];
     if (art) return { canvas: art(document.createElement("canvas")) };
     if (name === "leaf") {
       const c = document.createElement("canvas");
@@ -9557,40 +10327,76 @@
   }
 
   // src/render/shaders.js
+  var import_three = __toESM(require_three(), 1);
   var COMMON = (
     /* glsl */
     `
 uniform float uTone; uniform float uExposure; uniform vec3 uFog; uniform float uFogDensity;
+float vh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(vh2(i), vh2(i + vec2(1, 0)), f.x), mix(vh2(i + vec2(0, 1)), vh2(i + vec2(1, 1)), f.x), f.y); }
 vec3 villaTone(vec3 c) { c *= uExposure; const mat3 A = mat3(0.59719, 0.076, 0.0284, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777), B = mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602);
   c = A * c; c = (c * (c + 0.0245786) - 0.000090537) / (c * (0.983729 * c + 0.4329510) + 0.238081); return clamp(B * c, 0.0, 1.0); }
 vec3 villaOut(vec3 c) { if (uTone < 0.5) return c; c = villaTone(c); return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0031308)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 vec3 villaFog(vec3 c, float d) { return mix(c, uFog, 1.0 - exp(-d * d * uFogDensity * uFogDensity)); }
 `
   );
+  var LIGHTS_BEGIN = import_three.ShaderChunk.lights_fragment_begin.replace("getPointDirectLightIrradiance( pointLight, geometry, directLight );", "getPointDirectLightIrradiance( pointLight, geometry, directLight ); directLight.color *= uFireK;");
   function patch(material, U, opt) {
     material.onBeforeCompile = (s2) => {
       Object.assign(s2.uniforms, U);
       s2.vertexShader = s2.vertexShader.replace("#include <common>", `#include <common>
-      attribute vec4 aLight; attribute vec4 aSun; uniform vec4 uSunW; varying vec4 vBake; varying vec3 vWorldP; uniform vec3 uRange; uniform vec4 uFlat;`).replace("#include <worldpos_vertex>", `#include <worldpos_vertex>
+      attribute vec4 aLight; attribute vec4 aSun; attribute vec4 aLamp; attribute vec4 aLamp2; attribute vec4 aGroup; attribute vec4 aGroup2; uniform vec4 uSunW; uniform float uSunW5; uniform float uGroup[24]; varying vec4 vBake; varying vec3 vWorldP; uniform vec3 uRange; uniform vec4 uFlat; uniform float uFlatG; uniform float uTime, uWind;
+      float villaLamp() { vec4 a = aLamp * aLamp, b = aLamp2 * aLamp2; return a.x * uGroup[int(aGroup.x + 0.5)] + a.y * uGroup[int(aGroup.y + 0.5)] + a.z * uGroup[int(aGroup.z + 0.5)] + a.w * uGroup[int(aGroup.w + 0.5)] + b.x * uGroup[int(aGroup2.x + 0.5)] + b.y * uGroup[int(aGroup2.y + 0.5)] + b.z * uGroup[int(aGroup2.z + 0.5)] + b.w * uGroup[int(aGroup2.w + 0.5)]; }`).replace("#include <worldpos_vertex>", `#include <worldpos_vertex>
       vWorldP = (modelMatrix * vec4(transformed, 1.0)).xyz;
-      vBake = uFlat.w > 0.5 ? vec4(uFlat.xyz, 0.0) : vec4(aLight.x * aLight.x * uRange.x, dot(aSun * aSun, uSunW) * uRange.y, aLight.y * aLight.y * uRange.z, (aLight.z * 255.0 - 128.0) / 64.0);`);
+      vBake = uFlat.w > 0.5 ? vec4(uFlat.xy, uFlat.z * uGroup[int(uFlatG + 0.5)], 0.0) : vec4(aLight.x * aLight.x * uRange.x, (dot(aSun * aSun, uSunW) + aLight.z * aLight.z * uSunW5) * uRange.y, villaLamp() * uRange.z, (aLight.y * 255.0 - 128.0) / 64.0);`);
       let f = s2.fragmentShader.replace("#include <common>", `#include <common>
       ${COMMON}
-      varying vec4 vBake; varying vec3 vWorldP; uniform vec3 uBounceC, uSky, uLampTint, uCutN, uBoxMin, uBoxMax, uEnvPos; uniform float uOutK, uLamp, uCut, uTime, uEnvK, uBoxOn;
+      varying vec4 vBake; varying vec3 vWorldP; uniform vec3 uBounceC, uSky, uLampTint, uCutN, uBoxMin, uBoxMax, uEnvPos; uniform float uOutK, uLamp, uGlow, uCut, uTime, uEnvK, uBoxOn, uFireK, uRain, uWet, uSnow, uFrost, uLeaf, uAutumn, uSpring, uBloom, uIce;
+      ${opt.pane ? "uniform sampler2D uFrostTex;" : ""}
       ${opt.mirror ? "uniform samplerCube uCube;" : ""}
-      vec3 villaBox(vec3 d) { if (uBoxOn < 0.5) return d; vec3 a = (uBoxMax - vWorldP) / d, b = (uBoxMin - vWorldP) / d, m = max(a, b); float t = max(min(min(m.x, m.y), m.z), 0.0); return vWorldP + d * t - uEnvPos; }`).replace("#include <clipping_planes_fragment>", "if (dot(vWorldP, uCutN) > uCut) discard;").replace("#include <lights_fragment_begin>", `#include <lights_fragment_begin>
+      vec3 villaBox(vec3 d) { if (uBoxOn < 0.5) return d; vec3 a = (uBoxMax - vWorldP) / d, b = (uBoxMin - vWorldP) / d, m = max(a, b); float t = max(min(min(m.x, m.y), m.z), 0.0); return vWorldP + d * t - uEnvPos; }`).replace("#include <clipping_planes_fragment>", "if (dot(vWorldP, uCutN) > uCut) discard;").replace("#include <lights_fragment_begin>", `${LIGHTS_BEGIN}
       float bw = exp2(vBake.w * 0.28); vec3 btint = vec3(bw, 1.0, 1.0 / bw); btint /= dot(btint, vec3(0.2126, 0.7152, 0.0722));
-      vec3 bakeE = btint * (uSky * vBake.x + uBounceC * vBake.y) + uLampTint * uLamp * vBake.z;
+      vec3 bakeE = btint * (uSky * vBake.x + uBounceC * vBake.y) + uLampTint * vBake.z;
       irradiance += bakeE * PI;`).replace("#include <lights_fragment_maps>", `
       #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
       { vec3 rv = reflect(-geometry.viewDir, geometry.normal); rv = inverseTransformDirection(normalize(mix(rv, geometry.normal, material.specularRoughness * material.specularRoughness)), viewMatrix); rv = villaBox(rv);
         ${opt.mirror ? "radiance += textureCube(uCube, rv).rgb;" : `float occ = clamp(dot(bakeE, vec3(0.333)) * 3.2 + 0.25, 0.0, 1.0); radiance += textureCubeUV(envMap, normalize(rv), material.specularRoughness).rgb * uEnvK * ${opt.outdoor ? "1.0" : "mix(1.0, occ, 0.7)"};`} }
       #endif`).replace("#include <tonemapping_fragment>", opt.outdoor ? "gl_FragColor.rgb = villaFog(gl_FragColor.rgb, length(vViewPosition)) * uOutK;" : "").replace("#include <encodings_fragment>", "gl_FragColor.rgb = villaOut(gl_FragColor.rgb);");
-      if (opt.glow) f = f.replace("#include <emissivemap_fragment>", `totalEmissiveRadiance *= ${opt.glow === "fire" ? "(0.75 + 0.25 * sin(uTime * 7.0 + vWorldP.x * 90.0) * sin(uTime * 4.3 + vWorldP.z * 70.0))" : "uLamp"};`);
+      if (opt.glow) f = f.replace("#include <emissivemap_fragment>", `totalEmissiveRadiance *= ${opt.glow === "fire" ? "(0.75 + 0.25 * sin(uTime * 7.0 + vWorldP.x * 90.0) * sin(uTime * 4.3 + vWorldP.z * 70.0))" : "uGlow"};`);
       if (opt.sheen) f = f.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
       diffuseColor.rgb *= 1.0 + ${opt.sheen.toFixed(2)} * 3.0 * pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0);`);
       if (opt.water) f = f.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
-      { vec2 p = vWorldP.xz * 7.0; float t = uTime; vec2 g = vec2(sin(p.x * 1.3 + p.y * 0.7 + t * 1.7) + 0.7 * sin(p.x * 2.9 - p.y * 2.1 - t * 2.3) + 0.5 * sin(p.y * 5.1 + p.x * 3.7 + t * 3.1), cos(p.y * 1.5 - p.x * 0.6 + t * 1.9) + 0.7 * sin(p.y * 3.1 + p.x * 1.9 - t * 2.1)); vec3 wn = normalize(vec3(g.x * 0.045, 1.0, g.y * 0.045)); normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }`);
+      { vec2 p = vWorldP.xz * 7.0; float t = uTime; vec2 g = vec2(sin(p.x * 1.3 + p.y * 0.7 + t * 1.7) + 0.7 * sin(p.x * 2.9 - p.y * 2.1 - t * 2.3) + 0.5 * sin(p.y * 5.1 + p.x * 3.7 + t * 3.1), cos(p.y * 1.5 - p.x * 0.6 + t * 1.9) + 0.7 * sin(p.y * 3.1 + p.x * 1.9 - t * 2.1)); vec3 wn = normalize(vec3(g.x * 0.045 * (1.0 - uIce) * (1.0 + 1.5 * uRain), 1.0, g.y * 0.045 * (1.0 - uIce) * (1.0 + 1.5 * uRain))); normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }`);
+      if (opt.sway) s2.vertexShader = s2.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+      { float hgt = clamp((position.y + 0.7) / 7.0, 0.0, 1.0); vec3 w = vec3(sin(uTime * 1.9 + position.x * 0.8 + position.z * 0.3) + 0.5 * sin(uTime * 3.7 + position.z * 1.7), 0.15 * sin(uTime * 2.3 + position.x), cos(uTime * 1.4 + position.x * 0.5) + 0.4 * sin(uTime * 4.1 + position.y)); transformed += w * hgt * (0.012 + 0.085 * uWind * uWind); }`);
+      if (opt.cloth) s2.vertexShader = s2.vertexShader.replace("#include <common>", "#include <common>\n uniform float uDraft, uFloorY;").replace("#include <begin_vertex>", `#include <begin_vertex>
+      { float k = clamp((uFloorY + 2.95 - position.y) / 2.95, 0.0, 1.0); transformed.xz += vec2(sin(uTime * 2.1 + position.x * 3.0 + position.z * 2.0 + position.y * 1.3), cos(uTime * 1.7 + position.z * 3.0 + position.y)) * 0.045 * uDraft * k * k; }`);
+      if (opt.decid) f = f.replace("#include <alphatest_fragment>", `#include <alphatest_fragment>
+      { float h = vh2(floor(vWorldP.xz * 3.0) + floor(vWorldP.y * 3.0) * 7.13); if (h > uLeaf) discard;
+        float k = vh2(floor(vWorldP.xz * 1.3) + 3.1), lum = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); vec3 au = mix(mix(vec3(0.95, 0.62, 0.12), vec3(0.85, 0.3, 0.08), k), vec3(0.55, 0.42, 0.16), step(0.8, k)) * lum * 2.6;
+        diffuseColor.rgb = mix(diffuseColor.rgb, au, uAutumn * smoothstep(0.0, 0.6, uAutumn * 1.3 - h * 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.15, 1.25, 0.75), uSpring); }`);
+      if (opt.bloom) f = f.replace("#include <alphatest_fragment>", `#include <alphatest_fragment>
+      if (vh2(floor(vWorldP.xz * 6.0) + floor(vWorldP.y * 6.0) * 3.7) > uBloom) discard;`);
+      if (opt.outdoor && !opt.pane && !opt.water) f = f.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+      { float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)); bool cover = abs(vWorldP.x) < 4.4 && vWorldP.z > 8.8 && vWorldP.z < 12.7 && vWorldP.y < 6.5;
+        if (!cover) { float wet = uWet * smoothstep(0.3, 0.9, up); diffuseColor.rgb *= 1.0 - 0.42 * wet; roughnessFactor = mix(roughnessFactor, 0.14, wet * 0.85);
+          float n = vn2(vWorldP.xz * 1.7 + vWorldP.y) * 0.6 + vn2(vWorldP.xz * 7.0) * 0.4, sn = uSnow * smoothstep(0.2, 0.65, up) * smoothstep(0.3, 0.5, n + uSnow * 0.42);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.96), sn); roughnessFactor = mix(roughnessFactor, 0.85, sn); } }`);
+      if (opt.pane) f = f.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+      { vec2 cell = fract(vUv), id = floor(vUv); float edge = min(min(cell.x, 1.0 - cell.x), min(cell.y, 1.0 - cell.y)) * 2.0, fr = 0.0;
+        if (uFrost > 0.0) { vec2 fq = vUv * vec2(0.71, 0.53) + vec2(vWorldP.x + vWorldP.z, vWorldP.y) * 0.42 + id * 0.37; vec4 ft = texture2D(uFrostTex, fq); float v = step(0.5, vh2(id + floor(vWorldP.xz * 0.5))); float dens = mix(ft.r, ft.b, v), age = mix(ft.g, ft.a, v);
+          float reach = uFrost * 1.05 - edge * 0.95 - cell.y * 0.28; fr = max(dens * smoothstep(0.0, 0.06, reach - age), 0.55 * smoothstep(-0.05, 0.25, reach - 0.25) * (0.7 + 0.3 * vn2(vUv * 9.0))); }
+        vec2 p = vec2(vWorldP.x + vWorldP.z, vWorldP.y); float d = 0.0;
+        if (uRain > 0.0) { const vec2 e = vec2(0.004, 0.0); float h0 = villaDrop(p, uTime), hx = villaDrop(p + e, uTime) - h0, hy = villaDrop(p + e.yx, uTime) - h0; d = h0 * uRain;
+          vec3 wn = inverseTransformDirection(normal, viewMatrix), ua = abs(wn.x) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0); wn = normalize(wn - (ua * hx + vec3(0.0, 1.0, 0.0) * hy) * 60.0 * uRain); normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }
+        diffuseColor.a = mix(diffuseColor.a, 0.2, d); diffuseColor.rgb *= 1.0 - 0.35 * d; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 1.0), fr); diffuseColor.a = mix(diffuseColor.a, 0.82, fr); roughnessFactor = mix(roughnessFactor, 0.75, fr); }`).replace("vec3 villaBox(vec3 d)", `float villaDrop(vec2 p, float t) { vec2 g = p * vec2(9.0, 3.2), i = floor(g), f = fract(g) - 0.5; float h = vh2(i), y = fract(h * 13.7 - t * (0.12 + h * 0.2)); vec2 c = vec2((h - 0.5) * 0.5, 0.5 - y), q = (f - c) * vec2(1.0, 0.5);
+        float drop = smoothstep(0.16, 0.05, length(q)), dy = f.y - c.y, trail = smoothstep(0.05, 0.0, abs(f.x - c.x - 0.03 * sin(dy * 9.0))) * smoothstep(0.0, 0.03, dy) * (1.0 - smoothstep(0.0, 0.6, dy)) * 0.45;
+        vec2 g2 = p * 24.0, i2 = floor(g2), f2 = fract(g2) - 0.5; float st = step(0.6, vh2(i2 + 17.0)) * smoothstep(0.3, 0.1, length(f2 - (vec2(vh2(i2), vh2(i2 + 3.0)) - 0.5) * 0.5)) * 0.8; return max(drop, max(trail, st)); }
+      vec3 villaBox(vec3 d)`);
+      if (opt.water) f = f.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+      { if (uRain > 0.0 && uIce < 0.5) { vec2 g = vWorldP.xz * 3.0, i = floor(g), q = fract(g) - 0.5 - (vec2(vh2(i + 5.0), vh2(i + 9.0)) - 0.5) * 0.4; float ph = fract(uTime * 0.8 + vh2(i)), r = length(q); diffuseColor.rgb += vec3(0.25) * uRain * smoothstep(0.03, 0.0, abs(r - ph * 0.45)) * (1.0 - ph); }
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.74, 0.8, 0.84) + 0.08 * vn2(vWorldP.xz * 5.0), uIce); diffuseColor.a = mix(diffuseColor.a, 0.97, uIce);
+        float sn = uSnow * uIce * smoothstep(0.35, 0.6, vn2(vWorldP.xz * 2.3) * 0.7 + 0.3 * uSnow); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.96), sn); }`);
       s2.fragmentShader = f;
     };
     const key = JSON.stringify(opt);
@@ -9599,24 +10405,27 @@ vec3 villaFog(vec3 c, float d) { return mix(c, uFog, 1.0 - exp(-d * d * uFogDens
   }
   var SKY_VERT = "varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }";
   var SKY_FRAG = `${COMMON}
-varying vec3 vD; uniform vec3 uZenith, uHorizon, uSunDir, uSunCol; uniform float uStars, uSunOn, uScope;
+varying vec3 vD; uniform vec3 uZenith, uHorizon, uSunDir, uSunCol, uMoonDir; uniform float uStars, uSunOn, uScope, uCloud, uTime, uFlash;
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
 float fb(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * n2(p); p = p * 2.03 + 7.1; a *= 0.5; } return s; }
 void main() { vec3 d = normalize(vD); float y = max(d.y, 0.0), k = pow(1.0 - y, 4.0); vec3 c = mix(uZenith, uHorizon, k);
-  float s = max(dot(d, uSunDir), 0.0); c += uSunCol * uSunOn * (0.035 * pow(s, 6.0) + 0.12 * pow(s, 60.0) + 6.0 * smoothstep(0.99985, 0.99995, s));
-  if (d.y > 0.02) { vec2 q = d.xz / (d.y + 0.16) * 1.4; float f = smoothstep(0.52, 0.86, fb(q + vec2(3.0, 1.0))); vec3 cl = mix(uHorizon * 1.05, vec3(dot(uHorizon, vec3(0.4))) * 1.4, 0.3) ; c = mix(c, cl, f * 0.55 * smoothstep(0.02, 0.2, d.y)); }
+  float s = max(dot(d, uSunDir), 0.0); c += uSunCol * uSunOn * (1.0 - uCloud) * (0.035 * pow(s, 6.0) + 0.12 * pow(s, 60.0) + 6.0 * smoothstep(0.99985, 0.99995, s));
+  if (d.y > 0.02) { vec2 q = d.xz / (d.y + 0.16) * 1.4; float f = smoothstep(0.52 - 0.5 * uCloud, 0.86 - 0.36 * uCloud, fb(q + vec2(3.0, 1.0) + vec2(uTime * 0.004, 0.0))); vec3 cl = mix(uHorizon * 1.05, vec3(dot(uHorizon, vec3(0.4))) * 1.4, 0.3) ; c = mix(c, cl * (1.0 - 0.45 * uCloud), f * (0.55 + 0.4 * uCloud) * smoothstep(0.02, 0.2, d.y)); }
   if (uStars > 0.0 && d.y > 0.0) { vec2 g = vec2(atan(d.x, d.z) * 70.0, asin(d.y) * 110.0), i = floor(g); float r = h2(i); if (r > 0.965) { vec2 o = fract(g) - 0.5; c += uStars * (r - 0.965) * 26.0 * exp(-dot(o, o) * 90.0) * smoothstep(0.0, 0.25, d.y); } }
   if (uStars > 0.0 && d.y > 0.0) {
     if (uScope > 0.5) { vec2 g = vec2(atan(d.x, d.z), asin(d.y)) * 420.0, i = floor(g); float r = h2(i + 3.0); if (r > 0.93) { vec2 o = fract(g) - 0.5 - 0.3 * (vec2(h2(i + 9.0), h2(i + 17.0)) - 0.5); c += uStars * (r - 0.93) * 6.0 * mix(vec3(0.75, 0.85, 1.2), vec3(1.2, 1.0, 0.75), h2(i + 5.0)) * exp(-dot(o, o) * 160.0); } }
     // луна: шар с терминатором, моря и кратеры
-    vec3 m = normalize(vec3(0.20, 0.46, 0.86)), t = normalize(cross(vec3(0.0, 1.0, 0.0), m)), b = cross(m, t); float md = dot(d, m); vec2 p = vec2(dot(d, t), dot(d, b)) / 0.0085; float rr = dot(p, p);
-    if (md > 0.0) { c += uStars * vec3(0.5, 0.52, 0.5) * 0.10 * exp(-max(0.0, sqrt(rr) - 1.0) * 0.55);
-      if (rr < 1.0) { vec3 n = vec3(p, sqrt(1.0 - rr)); float lit = max(0.0, dot(n, normalize(vec3(0.72, 0.18, 0.62)))); vec2 q = n.xy / (0.6 + n.z); float sea = smoothstep(0.46, 0.62, fb(q * 2.1 + 4.0)), k = 1.0; for (int a = 0; a < 3; a++) { float s = a == 0 ? 5.0 : a == 1 ? 11.0 : 23.0; vec2 g = q * s + 3.7, i = floor(g), f = fract(g) - 0.5 - 0.25 * (vec2(h2(i), h2(i + 7.0)) - 0.5); float e = length(f) / (0.16 + 0.2 * h2(i + 13.0)); k += (h2(i + 29.0) > 0.45 ? 1.0 : 0.0) * (0.22 * exp(-(e - 1.0) * (e - 1.0) * 26.0) - 0.2 * smoothstep(1.0, 0.5, e) + 0.25 * smoothstep(1.0, 0.7, e) * dot(normalize(f + 1e-4), vec2(-0.9, -0.2))); } c = mix(c, uStars * vec3(1.05, 1.0, 0.9) * (0.62 - 0.27 * sea) * k * pow(lit, 0.75) * 1.5 + c * 0.85, smoothstep(1.0, 0.97, rr)); } }
+    vec3 m = normalize(uMoonDir), t = normalize(cross(vec3(0.0, 1.0, 0.0), m)), b = cross(m, t); vec3 sl = vec3(dot(t, uSunDir), dot(b, uSunDir), -dot(m, uSunDir)); float md = dot(d, m); vec2 p = vec2(dot(d, t), dot(d, b)) / 0.0085; float rr = dot(p, p);
+    if (md > 0.0) { c += uStars * vec3(0.5, 0.52, 0.5) * 0.10 * (0.5 - 0.5 * dot(m, uSunDir)) * exp(-max(0.0, sqrt(rr) - 1.0) * 0.55);
+      if (rr < 1.0) { vec3 n = vec3(p, sqrt(1.0 - rr)); float lit = max(0.0, dot(n, normalize(sl))); vec2 q = n.xy / (0.6 + n.z); float sea = smoothstep(0.46, 0.62, fb(q * 2.1 + 4.0)), k = 1.0; for (int a = 0; a < 3; a++) { float s = a == 0 ? 5.0 : a == 1 ? 11.0 : 23.0; vec2 g = q * s + 3.7, i = floor(g), f = fract(g) - 0.5 - 0.25 * (vec2(h2(i), h2(i + 7.0)) - 0.5); float e = length(f) / (0.16 + 0.2 * h2(i + 13.0)); k += (h2(i + 29.0) > 0.45 ? 1.0 : 0.0) * (0.22 * exp(-(e - 1.0) * (e - 1.0) * 26.0) - 0.2 * smoothstep(1.0, 0.5, e) + 0.25 * smoothstep(1.0, 0.7, e) * dot(normalize(f + 1e-4), vec2(-0.9, -0.2))); } c = mix(c, uStars * vec3(1.05, 1.0, 0.9) * (0.62 - 0.27 * sea) * k * pow(lit, 0.75) * 1.5 + c * 0.85, smoothstep(1.0, 0.97, rr)); } }
     // Сатурн с кольцом: без телескопа — жёлтая звезда
     vec3 sm = normalize(vec3(-0.12, 0.40, 0.91)), st = normalize(cross(vec3(0.0, 1.0, 0.0), sm)), sb = cross(sm, st); vec2 w = vec2(dot(d, st), dot(d, sb)) / 0.0020; if (dot(d, sm) > 0.0) { if (uScope < 0.5) c += uStars * vec3(1.0, 0.85, 0.55) * exp(-dot(w, w) * 1.6) * 0.9; else { w = mat2(0.94, 0.34, -0.34, 0.94) * w; float ring = length(vec2(w.x, w.y / 0.32)), band = smoothstep(1.32, 1.4, ring) * smoothstep(2.3, 2.22, ring) * (1.0 - 0.8 * smoothstep(0.05, 0.02, abs(ring - 1.95))), ball = smoothstep(1.0, 0.94, length(w * vec2(1.0, 1.08))); vec3 col = vec3(1.0, 0.84, 0.56) * (0.55 + 0.45 * sqrt(max(0.0, 1.0 - dot(w, w)))) * (0.92 + 0.08 * sin(w.y * 17.0)); c = mix(c, uStars * 0.62 * vec3(0.95, 0.85, 0.66), band * (w.y < 0.0 ? 1.0 : 1.0 - ball)); c = mix(c, uStars * 0.78 * col, ball * (w.y < 0.0 ? 1.0 - band : 1.0)); } }
+    // Юпитер на градус южнее Сатурна — великое соединение 14 сентября 1921 года, только ночью, как его запомнил строитель
+    vec3 jm = normalize(sm - sb * 0.0181), jt = normalize(cross(vec3(0.0, 1.0, 0.0), jm)), jb = cross(jm, jt); vec2 jw = vec2(dot(d, jt), dot(d, jb)) / 0.0020; if (dot(d, jm) > 0.0) { if (uScope < 0.5) c += uStars * vec3(1.0, 0.95, 0.86) * exp(-dot(jw, jw) * 1.3) * 1.4; else { jw /= 2.1; float r2 = dot(jw, jw); if (r2 < 1.0) { float band = 0.5 + 0.5 * sin(jw.y * 9.0 + 0.8 * sin(jw.x * 3.0)), limb = sqrt(1.0 - r2); vec3 col = mix(vec3(0.82, 0.68, 0.52), vec3(0.98, 0.94, 0.86), band) * (0.45 + 0.55 * limb); col = mix(col, vec3(0.78, 0.45, 0.32), smoothstep(0.05, 0.0, length(jw - vec2(0.35, -0.38))) * 0.8); c = mix(c, uStars * 0.85 * col, smoothstep(1.0, 0.96, r2)); }
+      for (int q = 0; q < 4; q++) { float fq = float(q), xo = (fq < 2.0 ? -1.0 : 1.0) * (1.7 + fq * 1.3); vec2 mo = jw - vec2(xo, 0.02 * fq); c += uStars * vec3(0.95, 0.92, 0.85) * exp(-dot(mo, mo) * 90.0) * 0.8; } } }
   }
-  gl_FragColor = vec4(villaOut(c), 1.0); }`;
+  c += uFlash * vec3(0.8, 0.85, 1.0) * (0.6 + 0.4 * d.y); gl_FragColor = vec4(villaOut(c), 1.0); }`;
   var FIRE_VERT = "varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
   var FIRE_FRAG = `${COMMON}
 varying vec2 vU; uniform float uTime, uSeed, uPower;
@@ -9631,17 +10440,27 @@ varying vec2 vU; uniform float uTime; uniform vec3 uJet; float h1(float x) { ret
 void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), n = mix(h1(i), h1(i + 1.0), f * f * (3.0 - 2.0 * f)), e = 1.0 - abs(vU.y * 2.0 - 1.0); float a = (0.25 + 0.6 * n) * smoothstep(0.0, 0.5, e) * (1.0 - 0.5 * vU.x); gl_FragColor = vec4(villaOut(uJet), a * 0.7); }`;
 
   // src/render/engine.js
-  var V3 = (a) => new THREE2.Vector3(...a);
-  var C3 = (a) => new THREE2.Color(...a);
-  var YARD = LAMPS.filter((l) => Math.abs(l.pos[0]) > DIM.halfX || Math.abs(l.pos[2]) > DIM.halfZ);
+  var V3 = (a) => new THREE4.Vector3(...a);
+  var C3 = (a) => new THREE4.Color(...a);
+  function undelta(b2, n2) {
+    const k = b2.length / n2;
+    for (let j = 0; j < k; j++) {
+      let v = 0;
+      for (let i = j * n2; i < (j + 1) * n2; i++) b2[i] = v = v + b2[i] & 255;
+    }
+  }
+  var YARD = LAMPS.filter((l) => l.group && (Math.abs(l.pos[0]) > DIM.halfX || Math.abs(l.pos[2]) > DIM.halfZ));
   function lampAt(x, y, z) {
-    let s2 = 0;
+    const s2 = /* @__PURE__ */ new Map();
     for (const l of YARD) {
       const d = (x - l.pos[0]) ** 2 + (y - l.pos[1]) ** 2 + (z - l.pos[2]) ** 2;
-      if (d < 90) s2 += 0.45 * l.power / (d + 0.4);
+      if (d < 90) s2.set(l.group, (s2.get(l.group) || 0) + 0.45 * l.power / (d + 0.4));
     }
-    return Math.min(255, 255 * Math.sqrt(s2 / RANGE.lamp));
+    return [...s2].sort((a, b2) => b2[1] - a[1]).slice(0, 2).map(([g2, v]) => [groupOf(g2), Math.min(255, 255 * Math.sqrt(v / RANGE.lamp))]);
   }
+  var CLOTH = /* @__PURE__ */ new Set(["curtain", "clothC", "clothD", "bedSilk"]);
+  var DECID = /* @__PURE__ */ new Set(["leaf", "leafRose"]);
+  var BLOOM = (id) => /^(bloom|petal)/.test(id);
   var OUT = /* @__PURE__ */ new Set(["court", "portico", "terrace", "garden", "side", "facade", "roof", "balcony-front", "balcony-garden"]);
   var ENV_AT = { out: [3, 2.2, 19], foyer: [2.75, 1.6, 3.4], landing: [0.6, 5.3, -4.9], living: [-6, 1.6, 4.6], bedroom: [-7, 5.2, 6], bath: [6.6, 5.2, -5.6], attic: [0.6, 8.9, 0.4], study: [8.3, 5.3, 6.4] };
   var QUALITY = {
@@ -9652,38 +10471,46 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     constructor(canvas, quality2) {
       this.q = QUALITY[quality2];
       this.quality = quality2;
-      const r = this.renderer = new THREE2.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-      r.toneMapping = THREE2.NoToneMapping;
-      r.outputEncoding = THREE2.LinearEncoding;
+      const r = this.renderer = new THREE4.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+      r.toneMapping = THREE4.NoToneMapping;
+      r.outputEncoding = THREE4.LinearEncoding;
       r.shadowMap.enabled = true;
-      r.shadowMap.type = THREE2.PCFSoftShadowMap;
+      r.shadowMap.type = THREE4.PCFSoftShadowMap;
       r.shadowMap.autoUpdate = false;
       r.setClearColor(2761244, 1);
       this.dpr = Math.min(window.devicePixelRatio || 1, this.q.dpr);
-      this.scene = new THREE2.Scene();
-      this.cam = new THREE2.PerspectiveCamera(52, 1, 0.08, 700);
+      this.scene = new THREE4.Scene();
+      this.cam = new THREE4.PerspectiveCamera(52, 1, 0.08, 700);
       this.cam.rotation.order = "YXZ";
-      this.top = new THREE2.OrthographicCamera(-1, 1, 1, -1, 0.1, 60);
-      this.G = { uTone: { value: 1 }, uExposure: { value: 1 }, uOutK: { value: 1 }, uFog: { value: new THREE2.Color() }, uFogDensity: { value: 45e-4 }, uRange: { value: new THREE2.Vector3(RANGE.sky, RANGE.sun, RANGE.lamp) }, uSky: { value: new THREE2.Vector3(1, 1, 1) }, uBounceC: { value: new THREE2.Vector3(1, 1, 1) }, uSunW: { value: new THREE2.Vector4() }, uLamp: { value: 0 }, uLampTint: { value: V3(LAMP_TINT) }, uCut: { value: 1e9 }, uCutN: { value: new THREE2.Vector3(0, 1, 0) }, uTime: { value: 0 }, uEnvK: { value: 1 } };
+      this.top = new THREE4.OrthographicCamera(-1, 1, 1, -1, 0.1, 60);
+      this.G = { uTone: { value: 1 }, uExposure: { value: 1 }, uOutK: { value: 1 }, uFog: { value: new THREE4.Color() }, uFogDensity: { value: 45e-4 }, uRange: { value: new THREE4.Vector3(RANGE.sky, RANGE.sun, RANGE.lamp) }, uSky: { value: new THREE4.Vector3(1, 1, 1) }, uBounceC: { value: new THREE4.Vector3(1, 1, 1) }, uSunW: { value: new THREE4.Vector4() }, uSunW5: { value: 0 }, uGroup: { value: new Float32Array(24) }, uLamp: { value: 0 }, uRain: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uWind: { value: 0.15 }, uFrost: { value: 0 }, uLeaf: { value: 1 }, uAutumn: { value: 0 }, uSpring: { value: 0 }, uBloom: { value: 1 }, uIce: { value: 0 }, uLampTint: { value: V3(LAMP_TINT) }, uCut: { value: 1e9 }, uCutN: { value: new THREE4.Vector3(0, 1, 0) }, uTime: { value: 0 }, uEnvK: { value: 1 } };
       this.envs = /* @__PURE__ */ new Map();
       this.byEnv = /* @__PURE__ */ new Map();
       this.tex = /* @__PURE__ */ new Map();
       this.doors = 0;
       this.doorGoal = 0;
       this.hour = HOURS.day;
+      this.day = EQ;
+      this.phase = moonPhase(/* @__PURE__ */ new Date());
       this.air = atmosphere(this.hour);
+      this.lampOn = new Float32Array(GROUPS.length).fill(1);
+      this.lampLvl = new Float32Array(GROUPS.length).fill(1);
+      this.glowU = GROUPS.map(() => ({ value: 1 }));
+      this.flicker = /* @__PURE__ */ new Set([groupOf("terrace-candle")]);
+      for (const g2 of this.flicker) this.lampOn[g2] = this.lampLvl[g2] = 0;
     }
     /** Загрузка по шагам: progress(доля, подпись) вызывается после действительно сделанной работы. */
     async load(light, progress, pause) {
       const house = this.house = buildHouse();
       progress(0.12, "стены и кровля");
       await pause();
-      this.baked = !!(light && light.meta.verts === house.verts && light.meta.signature === signature(house) && light.bytes.length === house.verts * (3 + BAKE_HOURS.length));
-      const planes = this.baked ? light.bytes : null, n2 = house.verts;
-      if (planes) for (let k2 = 0; k2 < 3 + BAKE_HOURS.length; k2++) {
-        let v = 0;
-        for (let i = k2 * n2; i < (k2 + 1) * n2; i++) planes[i] = v = v + planes[i] & 255;
-      }
+      const n2 = house.verts, meta = light && light.meta;
+      this.baked = !!(meta && meta.verts === n2 && meta.signature === signature(house) && light.chunks && light.chunks.eq && light.chunks.lamp);
+      this.chunks = this.baked ? light.chunks : {};
+      this.lightMeta = meta;
+      for (const b2 of Object.values(this.chunks)) undelta(b2, n2);
+      const planes = this.chunks.eq || null, LP = this.chunks.lamp || null, SLOTS = LP ? LP.length / n2 / 2 : 0;
+      this.lit = [];
       progress(0.2, "свет");
       await pause();
       const need = new Set(house.batches.map((b2) => b2.mat));
@@ -9694,27 +10521,57 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         await pause();
       }
       for (const b2 of house.batches) {
-        const g = new THREE2.BufferGeometry(), c = b2.pos.length / 3, L = new Uint8Array(c * 4), Q = new Uint8Array(c * 4), m = MATERIALS[b2.mat];
-        g.setAttribute("position", new THREE2.BufferAttribute(b2.pos, 3));
+        const g2 = new THREE4.BufferGeometry(), c = b2.pos.length / 3, m = MATERIALS[b2.mat], A = Object.fromEntries(LIGHT_ATTRS.map((k2) => [k2, new Uint8Array(c * 4)])), zg = groupOf(b2.zone), inside = !OUT.has(b2.zone);
+        g2.setAttribute("position", new THREE4.BufferAttribute(b2.pos, 3));
         const N2 = new Int8Array(c * 4);
         for (let i = 0; i < c; i++) for (let j = 0; j < 3; j++) N2[i * 4 + j] = Math.round(b2.nor[i * 3 + j] * 127);
-        g.setAttribute("normal", new THREE2.BufferAttribute(N2, 4, true));
-        g.setAttribute("uv", new THREE2.BufferAttribute(b2.uv, 2));
+        g2.setAttribute("normal", new THREE4.BufferAttribute(N2, 4, true));
+        g2.setAttribute("uv", new THREE4.BufferAttribute(b2.uv, 2));
         for (let i = 0; i < c; i++) {
-          for (let j = 0; j < 3; j++) L[i * 4 + j] = planes ? planes[j * n2 + b2.first + i] : [120, 60, 128][j];
-          for (let j = 0; j < 4; j++) Q[i * 4 + j] = planes ? planes[(3 + j) * n2 + b2.first + i] : 60;
+          const v = b2.first + i;
+          if (planes) for (let j = 0; j < 4; j++) A.aSun[i * 4 + j] = planes[(2 + j) * n2 + v];
+          else {
+            A.aLight[i * 4] = 120;
+            A.aLight[i * 4 + 1] = 128;
+            A.aSun.fill(60, i * 4, i * 4 + 4);
+          }
+          if (planes) {
+            A.aLight[i * 4] = planes[v];
+            A.aLight[i * 4 + 1] = planes[n2 + v];
+            A.aLight[i * 4 + 2] = planes[6 * n2 + v];
+          }
+          if (LP) for (let k2 = 0; k2 < SLOTS; k2++) {
+            const at = k2 < 4 ? ["aLamp", "aGroup", k2] : ["aLamp2", "aGroup2", k2 - 4];
+            A[at[0]][i * 4 + at[2]] = LP[k2 * n2 + v];
+            A[at[1]][i * 4 + at[2]] = LP[(SLOTS + k2) * n2 + v];
+          }
+          else if (zg >= 0) {
+            A.aLamp[i * 4] = 60;
+            A.aGroup[i * 4] = zg;
+          }
         }
         if (m.nobake) for (let i = 0; i < c; i++) {
-          const y = b2.pos[i * 3 + 1], d = m.cut ? 0.62 + 0.3 * Math.min(1, Math.max(0, (y + 0.7) / 6)) : 0.85, inside = !OUT.has(b2.zone);
-          L[i * 4] = 255 * d * (inside ? 0.35 : 0.66);
-          L[i * 4 + 1] = inside ? 110 : lampAt(b2.pos[i * 3], y, b2.pos[i * 3 + 2]);
-          L[i * 4 + 2] = 128;
-          for (let j = 0; j < 4; j++) Q[i * 4 + j] = inside ? 60 : 105;
+          const y = b2.pos[i * 3 + 1], d = m.cut ? 0.62 + 0.3 * Math.min(1, Math.max(0, (y + 0.7) / 6)) : 0.85;
+          A.aLight[i * 4] = 255 * d * (inside ? 0.35 : 0.66);
+          A.aLight[i * 4 + 1] = 128;
+          A.aLight[i * 4 + 2] = inside ? 60 : 105;
+          A.aSun.fill(inside ? 60 : 105, i * 4, i * 4 + 4);
+          A.aLamp.fill(0, i * 4, i * 4 + 4);
+          A.aLamp2.fill(0, i * 4, i * 4 + 4);
+          if (inside) {
+            if (zg >= 0) {
+              A.aLamp[i * 4] = 110;
+              A.aGroup[i * 4] = zg;
+            }
+          } else lampAt(b2.pos[i * 3], y, b2.pos[i * 3 + 2]).forEach(([q, val], k2) => {
+            A.aLamp[i * 4 + k2] = val;
+            A.aGroup[i * 4 + k2] = q;
+          });
         }
-        g.setAttribute("aLight", new THREE2.BufferAttribute(L, 4, true));
-        g.setAttribute("aSun", new THREE2.BufferAttribute(Q, 4, true));
-        g.setIndex(new THREE2.BufferAttribute(b2.idx, 1));
-        const env = (b2.layer === "windows" || b2.layer.startsWith("part:sash")) && b2.mat === "glass" || OUT.has(b2.zone) ? "out" : b2.zone, mesh = new THREE2.Mesh(g, this.material(b2.mat, env, OUT.has(b2.zone) || b2.mat === "glass"));
+        for (const k2 of LIGHT_ATTRS) g2.setAttribute(k2, new THREE4.BufferAttribute(A[k2], 4, !IDS.has(k2)));
+        g2.setIndex(new THREE4.BufferAttribute(b2.idx, 1));
+        this.lit.push({ first: b2.first, count: c, L: g2.attributes.aLight, Q: g2.attributes.aSun, nobake: !!m.nobake, zone: b2.zone, shell: b2.layer === "shell" });
+        const env = (b2.layer === "windows" || b2.layer.startsWith("part:sash")) && (b2.mat === "glass" || b2.mat === "pane") || OUT.has(b2.zone) ? "out" : b2.zone, mesh = new THREE4.Mesh(g2, this.material(b2.mat, env, OUT.has(b2.zone) || b2.mat === "glass" || b2.mat === "pane", null, m.glow && m.glow !== "fire" ? "|g" + zg : ""));
         mesh.name = b2.key;
         mesh.matrixAutoUpdate = false;
         mesh.userData = { zone: b2.zone, layer: b2.layer };
@@ -9723,21 +10580,26 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         mesh.receiveShadow = !m.opacity;
         if (m.cut) mesh.customDepthMaterial = this.cutDepth(b2.mat);
         if (m.opacity) mesh.renderOrder = m.water ? 1 : 2;
+        if (b2.layer === "ice") {
+          mesh.castShadow = false;
+          mesh.userData.hidden = true;
+          mesh.visible = false;
+          (this.ice = this.ice || []).push(mesh);
+        }
         this.scene.add(mesh);
       }
-      this.zoneMean = {};
-      if (planes) for (const z of Object.keys(roomByZone)) {
-        const m = new Float64Array(2 + BAKE_HOURS.length);
-        let c = 0;
-        for (const b2 of house.batches) if (b2.zone === z && b2.layer === "shell") for (let i = 0; i < b2.pos.length / 3; i += 3) {
-          const at = (k2) => (planes[k2 * n2 + b2.first + i] / 255) ** 2;
-          m[0] += at(0) * RANGE.sky;
-          m[1] += at(1) * RANGE.lamp;
-          for (let k2 = 0; k2 < BAKE_HOURS.length; k2++) m[2 + k2] += at(3 + k2) * RANGE.sun;
-          c++;
+      this.lampMean = {};
+      if (LP) {
+        for (const r of this.lit) if (r.shell && roomByZone[r.zone]) {
+          const m = this.lampMean[r.zone] = this.lampMean[r.zone] || { s: new Float64Array(GROUPS.length), c: 0 };
+          for (let i = 0; i < r.count; i += 3) {
+            const v = r.first + i;
+            for (let k2 = 0; k2 < SLOTS; k2++) m.s[LP[(SLOTS + k2) * n2 + v]] += (LP[k2 * n2 + v] / 255) ** 2 * RANGE.lamp;
+            m.c++;
+          }
         }
-        if (c) this.zoneMean[z] = m.map((v) => v / c);
       }
+      for (const m of Object.values(this.lampMean)) m.s = m.s.map((x) => x / Math.max(1, m.c));
       this.buildDoors();
       this.buildParts();
       this.buildTaps();
@@ -9746,14 +10608,16 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       this.buildBurner();
       this.buildLights();
       this.buildSky();
+      this.precip = new Precip(this.scene);
       this.buildWater();
       this.buildFire();
       this.buildSections();
-      this.palace = new THREE2.Group();
+      this.palace = new THREE4.Group();
       this.scene.add(this.palace);
       progress(0.72, "материалы");
       await pause();
-      const pm = this.pmrem = new THREE2.PMREMGenerator(this.renderer);
+      const pm = this.pmrem = new THREE4.PMREMGenerator(this.renderer);
+      this.setDate(this.day, true);
       this.applyHour(HOURS.day);
       this.renderer.shadowMap.needsUpdate = true;
       this.capture("out");
@@ -9775,20 +10639,20 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       if (this.tex.has(key)) return this.tex.get(key);
       const p = paint(m.tex, m.color, this.q.tex), an = Math.min(this.q.aniso, this.renderer.capabilities.getMaxAnisotropy()), out2 = {};
       const set = (t, srgb) => {
-        t.wrapS = t.wrapT = p.canvas ? THREE2.ClampToEdgeWrapping : THREE2.RepeatWrapping;
-        t.encoding = srgb ? THREE2.sRGBEncoding : THREE2.LinearEncoding;
+        t.wrapS = t.wrapT = p.canvas ? THREE4.ClampToEdgeWrapping : THREE4.RepeatWrapping;
+        t.encoding = srgb ? THREE4.sRGBEncoding : THREE4.LinearEncoding;
         t.generateMipmaps = true;
-        t.minFilter = THREE2.LinearMipmapLinearFilter;
-        t.magFilter = THREE2.LinearFilter;
+        t.minFilter = THREE4.LinearMipmapLinearFilter;
+        t.magFilter = THREE4.LinearFilter;
         t.anisotropy = an;
         t.repeat.set(1 / m.size, 1 / m.size);
         t.needsUpdate = true;
         return t;
       };
-      if (p.canvas) out2.map = set(new THREE2.CanvasTexture(p.canvas), true);
+      if (p.canvas) out2.map = set(new THREE4.CanvasTexture(p.canvas), true);
       else {
-        out2.map = set(new THREE2.DataTexture(p.data, p.S, p.S, THREE2.RGBAFormat), true);
-        if (m.bump && this.q.bump) out2.bump = set(new THREE2.DataTexture(p.height, p.S, p.S, THREE2.RGBAFormat), false);
+        out2.map = set(new THREE4.DataTexture(p.data, p.S, p.S, THREE4.RGBAFormat), true);
+        if (m.bump && this.q.bump) out2.bump = set(new THREE4.DataTexture(p.height, p.S, p.S, THREE4.RGBAFormat), false);
       }
       this.tex.set(key, out2);
       return out2;
@@ -9804,7 +10668,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         o.bumpScale = 7e-3 * m.bump;
       }
       if (m.cut) o.alphaTest = 0.45;
-      if (m.double) o.side = THREE2.DoubleSide;
+      if (m.double) o.side = THREE4.DoubleSide;
       if (m.opacity) {
         o.transparent = true;
         o.opacity = m.opacity;
@@ -9812,11 +10676,11 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       }
       if (m.glow) {
         const k = { lamp: 7, shade: 0.75, fire: 3 }[m.glow];
-        o.emissive = m.glow === "fire" ? new THREE2.Color(1, 0.22, 0.04) : C3(LAMP_TINT);
+        o.emissive = m.glow === "fire" ? new THREE4.Color(1, 0.22, 0.04) : C3(LAMP_TINT);
         o.emissiveIntensity = k;
       }
-      const mat = new THREE2.MeshStandardMaterial(o), z = zoneById[env], own = { uBoxOn: { value: 0 }, uBoxMin: { value: new THREE2.Vector3() }, uBoxMax: { value: new THREE2.Vector3() }, uEnvPos: { value: new THREE2.Vector3() }, uFlat: { value: flat3 || new THREE2.Vector4(0, 0, 0, 0) }, uCube: { value: null } };
-      if (!m.cut) mat.shadowSide = THREE2.DoubleSide;
+      const gi = own1.startsWith("|g") ? +own1.slice(2) : -1, mat = new THREE4.MeshStandardMaterial(o), z = zoneById[env], own = { uFireK: { value: env === "living" ? 1 : 0 }, uGlow: gi >= 0 ? this.glowU[gi] : this.G.uLamp, uFlatG: { value: groupOf(env) >= 0 ? groupOf(env) : 0 }, uBoxOn: { value: 0 }, uBoxMin: { value: new THREE4.Vector3() }, uBoxMax: { value: new THREE4.Vector3() }, uEnvPos: { value: new THREE4.Vector3() }, uFlat: { value: flat3 || new THREE4.Vector4(0, 0, 0, 0) }, uCube: { value: null } };
+      if (!m.cut) mat.shadowSide = THREE4.DoubleSide;
       if (z && z.floor !== null) {
         const hall = env === "foyer" || env === "landing", y0 = hall ? 0 : FLOORS[z.floor].y, y1 = hall ? FLOORS[1].ceiling : FLOORS[z.floor].ceiling, r = hall ? zoneById.landing.rect : z.rect;
         own.uBoxOn.value = 1;
@@ -9824,7 +10688,16 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         own.uBoxMax.value.set(r[2], y1, r[3]);
         own.uEnvPos.value.set(...this.envAt(env));
       }
-      patch(mat, { ...this.G, ...own }, { mirror: id === "mirror" || void 0, outdoor: outdoor || void 0, glow: m.glow, sheen: m.sheen, water: m.water });
+      if (CLOTH.has(id) && z && z.floor !== null) {
+        this.drafts = this.drafts || {};
+        own.uDraft = this.drafts[env] = this.drafts[env] || { value: 0 };
+        own.uFloorY = { value: FLOORS[z.floor].y };
+      }
+      if (id === "pane") {
+        mat.defines = { USE_UV: "" };
+        own.uFrostTex = this.frostTex = this.frostTex || { value: null };
+      }
+      patch(mat, { ...this.G, ...own }, { mirror: id === "mirror" || void 0, outdoor: outdoor || void 0, glow: m.glow, sheen: m.sheen, water: m.water, pane: id === "pane" || void 0, cloth: !!own.uDraft || void 0, sway: outdoor && m.cut && m.nobake || void 0, decid: DECID.has(id) || void 0, bloom: BLOOM(id) || void 0 });
       mat.userData.own = own;
       this.mats.set(key, mat);
       if (!this.byEnv.has(env)) this.byEnv.set(env, []);
@@ -9839,8 +10712,8 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     /** Снимок окружения из зоны: одна и та же сцена, тон выключен. */
     capture(zone) {
       const old = this.envs.get(zone), size = zone === "out" ? 256 : this.q.env;
-      const rt = old ? old.rt : new THREE2.WebGLCubeRenderTarget(size, { format: THREE2.RGBAFormat, type: THREE2.HalfFloatType, generateMipmaps: true, minFilter: THREE2.LinearMipmapLinearFilter });
-      const cc = new THREE2.CubeCamera(0.05, 700, rt), g = this.G, keep = [g.uCut.value, this.palace && this.palace.visible];
+      const rt = old ? old.rt : new THREE4.WebGLCubeRenderTarget(size, { format: THREE4.RGBAFormat, type: THREE4.HalfFloatType, generateMipmaps: true, minFilter: THREE4.LinearMipmapLinearFilter });
+      const cc = new THREE4.CubeCamera(0.05, 700, rt), g2 = this.G, keep = [g2.uCut.value, this.palace && this.palace.visible];
       cc.position.set(...this.envAt(zone));
       cc.updateMatrixWorld(true);
       if (!this.first) {
@@ -9850,8 +10723,8 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
           m.userData.own.uCube.value = rt.texture;
         }
       }
-      g.uTone.value = 0;
-      g.uCut.value = 1e9;
+      g2.uTone.value = 0;
+      g2.uCut.value = 1e9;
       if (this.palace) this.palace.visible = false;
       this.sections.visible = false;
       const mirrors = [...this.mats.entries()].filter(([k]) => k.startsWith("mirror")).map((e) => e[1]);
@@ -9865,8 +10738,8 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       mirrors.forEach((m) => {
         m.visible = true;
       });
-      g.uTone.value = 1;
-      g.uCut.value = keep[0];
+      g2.uTone.value = 1;
+      g2.uCut.value = keep[0];
       if (this.palace) this.palace.visible = keep[1];
       const pm = this.pmrem.fromCubemap(rt.texture);
       this.envs.set(zone, { rt, pm });
@@ -9882,8 +10755,8 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       }
     }
     blank() {
-      const rt = new THREE2.WebGLCubeRenderTarget(16, { format: THREE2.RGBAFormat, type: THREE2.HalfFloatType });
-      const cc = new THREE2.CubeCamera(0.1, 10, rt), s2 = new THREE2.Scene();
+      const rt = new THREE4.WebGLCubeRenderTarget(16, { format: THREE4.RGBAFormat, type: THREE4.HalfFloatType });
+      const cc = new THREE4.CubeCamera(0.1, 10, rt), s2 = new THREE4.Scene();
       this.renderer.setClearColor(7170658, 1);
       cc.update(this.renderer, s2);
       this.renderer.setClearColor(2761244, 1);
@@ -9909,34 +10782,41 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       return e ? e.mood : null;
     }
     cutDepth(id) {
-      const m = new THREE2.MeshDepthMaterial({ depthPacking: THREE2.RGBADepthPacking, map: this.textures(id).map, alphaTest: 0.45 });
-      m.side = THREE2.DoubleSide;
+      const m = new THREE4.MeshDepthMaterial({ depthPacking: THREE4.RGBADepthPacking, map: this.textures(id).map, alphaTest: 0.45 });
+      m.side = THREE4.DoubleSide;
+      if (DECID.has(id)) {
+        m.onBeforeCompile = (s2) => {
+          s2.uniforms.uLeaf = this.G.uLeaf;
+          s2.vertexShader = s2.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP;").replace("#include <project_vertex>", "#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+          s2.fragmentShader = s2.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP; uniform float uLeaf; float vh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }").replace("#include <alphatest_fragment>", "#include <alphatest_fragment>\nif (vh2(floor(vWP.xz * 3.0) + floor(vWP.y * 3.0) * 7.13) > uLeaf) discard;");
+        };
+        m.customProgramCacheKey = () => "decid-depth";
+      }
       return m;
     }
     buildDoors() {
       const d = buildDynamic();
       this.leaves = [-1, 1].map((s2) => {
-        const g = new THREE2.Group();
-        g.position.set(s2 * 0.95, 0, 8.96);
-        this.scene.add(g);
-        return g;
+        const g2 = new THREE4.Group();
+        g2.position.set(s2 * 0.95, 0, 8.96);
+        this.scene.add(g2);
+        return g2;
       });
-      const flat3 = new THREE2.Vector4(0.2, 0.08, 0.22, 1);
+      const flat3 = new THREE4.Vector4(0.2, 0.08, 0.22, 1);
       for (const b2 of d.batches) {
-        const g = new THREE2.BufferGeometry(), c = b2.pos.length / 3;
-        g.setAttribute("position", new THREE2.BufferAttribute(b2.pos, 3));
-        g.setAttribute("normal", new THREE2.BufferAttribute(b2.nor, 3));
-        g.setAttribute("uv", new THREE2.BufferAttribute(b2.uv, 2));
-        g.setAttribute("aLight", new THREE2.BufferAttribute(new Uint8Array(c * 4), 4, true));
-        g.setAttribute("aSun", g.getAttribute("aLight"));
-        g.setIndex(new THREE2.BufferAttribute(b2.idx, 1));
-        const m = new THREE2.Mesh(g, this.material(b2.mat, "foyer", false, flat3));
+        const g2 = new THREE4.BufferGeometry(), c = b2.pos.length / 3;
+        g2.setAttribute("position", new THREE4.BufferAttribute(b2.pos, 3));
+        g2.setAttribute("normal", new THREE4.BufferAttribute(b2.nor, 3));
+        g2.setAttribute("uv", new THREE4.BufferAttribute(b2.uv, 2));
+        blankLight(g2, c);
+        g2.setIndex(new THREE4.BufferAttribute(b2.idx, 1));
+        const m = new THREE4.Mesh(g2, this.material(b2.mat, "foyer", false, flat3));
         m.castShadow = m.receiveShadow = true;
         this.leaves[b2.layer === "leafR" ? 1 : 0].add(m);
       }
     }
     buildLights() {
-      const s2 = this.sun = new THREE2.DirectionalLight(16777215, 1);
+      const s2 = this.sun = new THREE4.DirectionalLight(16777215, 1);
       s2.color.setRGB(...SUN.color);
       const c = [0, 2, 9];
       s2.target.position.set(...c);
@@ -9948,21 +10828,21 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       s2.shadow.normalBias = 0.025;
       s2.shadow.radius = 1.2;
       this.scene.add(s2, s2.target);
-      const f = this.fire = new THREE2.PointLight(16777215, 1, 6.5, 1.6);
+      const f = this.fire = new THREE4.PointLight(16777215, 1, 6.5, 1.6);
       f.color.setRGB(1, 0.42, 0.13);
       f.position.set(-11, 0.55, 4.5);
       this.scene.add(f);
     }
     buildSky() {
-      const U = this.skyU = { ...this.G, uZenith: { value: new THREE2.Color() }, uHorizon: { value: new THREE2.Color() }, uSunDir: { value: V3(SUN.dir) }, uSunCol: { value: C3(SUN.color) }, uStars: { value: 0 }, uScope: this.scope = { value: 0 }, uSunOn: { value: 1 } };
-      const m = new THREE2.Mesh(new THREE2.SphereGeometry(400, 48, 24), new THREE2.ShaderMaterial({ uniforms: U, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE2.BackSide, depthWrite: false }));
+      const U = this.skyU = { ...this.G, uZenith: { value: new THREE4.Color() }, uHorizon: { value: new THREE4.Color() }, uSunDir: { value: V3(SUN.dir) }, uSunCol: { value: C3(SUN.color) }, uMoonDir: { value: new THREE4.Vector3(0.2, 0.46, 0.86) }, uCloud: { value: 0 }, uFlash: { value: 0 }, uStars: { value: 0 }, uScope: this.scope = { value: 0 }, uSunOn: { value: 1 } };
+      const m = new THREE4.Mesh(new THREE4.SphereGeometry(400, 48, 24), new THREE4.ShaderMaterial({ uniforms: U, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE4.BackSide, depthWrite: false }));
       m.renderOrder = -1;
       m.frustumCulled = false;
       this.sky = m;
       this.scene.add(m);
     }
     buildWater() {
-      const U = { ...this.G, uJet: { value: new THREE2.Color(0.75, 0.82, 0.85) } }, mat = new THREE2.ShaderMaterial({ uniforms: U, vertexShader: JET_VERT, fragmentShader: JET_FRAG, transparent: true, depthWrite: false, side: THREE2.DoubleSide });
+      const U = { ...this.G, uJet: { value: new THREE4.Color(0.75, 0.82, 0.85) } }, mat = new THREE4.ShaderMaterial({ uniforms: U, vertexShader: JET_VERT, fragmentShader: JET_FRAG, transparent: true, depthWrite: false, side: THREE4.DoubleSide });
       this.jetU = U;
       const pos = [], uv = [], idx = [], y0 = DIM.ground;
       const ribbon = (f, w, n2 = 14) => {
@@ -9993,11 +10873,11 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         const a = (i + 0.5) / 16 * 2 * Math.PI, c = Math.cos(a), s2 = Math.sin(a);
         ribbon((t) => [FOUNTAIN.x + c * (1.18 + 0.5 * t), y0 + 1.53 + 0.12 * t - 1.2 * t * t, FOUNTAIN.z + s2 * (1.18 + 0.5 * t), -s2, c], 0.014);
       }
-      const g = new THREE2.BufferGeometry();
-      g.setAttribute("position", new THREE2.BufferAttribute(new Float32Array(pos), 3));
-      g.setAttribute("uv", new THREE2.BufferAttribute(new Float32Array(uv), 2));
-      g.setIndex(idx);
-      this.jets = new THREE2.Mesh(g, mat);
+      const g2 = new THREE4.BufferGeometry();
+      g2.setAttribute("position", new THREE4.BufferAttribute(new Float32Array(pos), 3));
+      g2.setAttribute("uv", new THREE4.BufferAttribute(new Float32Array(uv), 2));
+      g2.setIndex(idx);
+      this.jets = new THREE4.Mesh(g2, mat);
       this.jets.renderOrder = 3;
       this.jets.userData.zone = "court";
       this.scene.add(this.jets);
@@ -10016,7 +10896,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       }
       for (const p of this.parts.values()) if (p.def.kind === "door" && this.baked) this.twoLights(p);
     }
-    /** Свет запечён для открытой створки, и её сторона у стены тёмная. Для закрытой каждая вершина берёт свет лучшей из двух сторон полотна. */
+    /** Свет запечён для открытой створки, и её сторона у стены тёмная. Для закрытой каждая вершина берёт свет той стороны полотна, что светлее. */
     twoLights(p) {
       const [px, , pz] = p.def.pivot, c = Math.cos(p.def.closed), s2 = Math.sin(p.def.closed), P2 = [], lo = [1e9, 1e9], hi = [-1e9, -1e9];
       for (const m of p.meshes) {
@@ -10030,21 +10910,20 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
           P2.push([m, i, q, a.getY(i)]);
         }
       }
-      const n2 = hi[0] - lo[0] < hi[1] - lo[1] ? 0 : 1, mid = (lo[n2] + hi[n2]) / 2, key = (u, y, d) => `${Math.round(u * 80)},${Math.round(y * 80)},${d > 0 ? 1 : 0}`, best = /* @__PURE__ */ new Map(), L = (m) => [m.geometry.attributes.aLight, m.geometry.attributes.aSun], mean = new Float64Array(8);
+      const n2 = hi[0] - lo[0] < hi[1] - lo[1] ? 0 : 1, mid = (lo[n2] + hi[n2]) / 2, key = (u, y, d) => `${Math.round(u * 80)},${Math.round(y * 80)},${d > 0 ? 1 : 0}`, rec = (m, i) => LIGHT_ATTRS.flatMap((k) => Array.from(m.geometry.attributes[k].array.subarray(i * 4, i * 4 + 4))), lum = (r) => r.slice(0, 16).reduce((x, y) => x + y, 0), best = /* @__PURE__ */ new Map();
       for (const [m, i, q, y] of P2) {
-        const k = key(q[1 - n2], y, q[n2] - mid), v = L(m).flatMap((a) => Array.from(a.array.subarray(i * 4, i * 4 + 4))), w = best.get(k);
-        best.set(k, w ? w.map((o, j) => Math.max(o, v[j])) : v);
-        v.forEach((o, j) => {
-          mean[j] += 1.4 * o / P2.length;
-        });
+        const k = key(q[1 - n2], y, q[n2] - mid), r = rec(m, i), w = best.get(k);
+        if (!w || lum(r) > lum(w)) best.set(k, r);
       }
-      p.light = p.meshes.map((m) => L(m).map((a) => ({ a, open: a.array.slice(), shut: a.array.slice() })));
+      p.light = p.meshes.map((m) => LIGHT_ATTRS.map((k) => {
+        const a = m.geometry.attributes[k];
+        return { a, ids: IDS.has(k), open: a.array.slice(), shut: a.array.slice() };
+      }));
       for (const [m, i, q, y] of P2) {
-        const w = best.get(key(q[1 - n2], y, mid - q[n2])) || mean, g = p.light[p.meshes.indexOf(m)];
-        for (let j = 0; j < 8; j++) {
-          const o = g[j >> 2].shut;
-          o[i * 4 + (j & 3)] = Math.min(255, Math.max(o[i * 4 + (j & 3)], w[j]));
-        }
+        const w = best.get(key(q[1 - n2], y, mid - q[n2])), own = rec(m, i);
+        if (!w || lum(w) <= lum(own)) continue;
+        const g2 = p.light[p.meshes.indexOf(m)];
+        for (let j = 0; j < 24; j++) g2[j >> 2].shut[i * 4 + (j & 3)] = w[j];
       }
     }
     turnPart(id, angle) {
@@ -10058,15 +10937,16 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         }
         return;
       }
-      const [x, y, z] = p.def.pivot, M2 = new THREE2.Matrix4().makeTranslation(x, y, z).multiply(new THREE2.Matrix4().makeRotationAxis(V3(p.def.axis).normalize(), angle)).multiply(new THREE2.Matrix4().makeTranslation(-x, -y, -z));
+      const [x, y, z] = p.def.pivot, M2 = new THREE4.Matrix4().makeTranslation(x, y, z).multiply(new THREE4.Matrix4().makeRotationAxis(V3(p.def.axis).normalize(), angle)).multiply(new THREE4.Matrix4().makeTranslation(-x, -y, -z));
       for (const m of p.meshes) {
         m.matrix.copy(M2);
         m.matrixWorldNeedsUpdate = true;
       }
       if (p.light) {
         const k = Math.min(1, Math.abs(angle / p.def.closed));
-        for (const { a, open, shut } of p.light.flat()) {
-          for (let i = 0; i < open.length; i++) a.array[i] = open[i] + (shut[i] - open[i]) * k;
+        for (const { a, ids, open, shut } of p.light.flat()) {
+          if (ids) a.array.set(k > 0.5 ? shut : open);
+          else for (let i = 0; i < open.length; i++) a.array[i] = open[i] + (shut[i] - open[i]) * k;
           a.needsUpdate = true;
         }
       }
@@ -10095,11 +10975,11 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         }
         idx.push(b2, b2 + 1, b2 + 2, b2, b2 + 2, b2 + 3);
       }
-      const g = new THREE2.BufferGeometry();
-      g.setAttribute("position", new THREE2.BufferAttribute(new Float32Array(pos), 3));
-      g.setAttribute("uv", new THREE2.BufferAttribute(new Float32Array(uv), 2));
-      g.setIndex(idx);
-      this.burner = new THREE2.Mesh(g, new THREE2.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE2.DoubleSide, blending: THREE2.AdditiveBlending, vertexShader: "varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec2 vU; void main() { float a = (1.0 - abs(vU.x * 2.0 - 1.0) - vU.y * 0.75) * 2.0; gl_FragColor = vec4(mix(vec3(0.12, 0.3, 1.0), vec3(0.5, 0.75, 1.0), 1.0 - vU.y) * clamp(a, 0.0, 1.0), 1.0); }" }));
+      const g2 = new THREE4.BufferGeometry();
+      g2.setAttribute("position", new THREE4.BufferAttribute(new Float32Array(pos), 3));
+      g2.setAttribute("uv", new THREE4.BufferAttribute(new Float32Array(uv), 2));
+      g2.setIndex(idx);
+      this.burner = new THREE4.Mesh(g2, new THREE4.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE4.DoubleSide, blending: THREE4.AdditiveBlending, vertexShader: "varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec2 vU; void main() { float a = (1.0 - abs(vU.x * 2.0 - 1.0) - vU.y * 0.75) * 2.0; gl_FragColor = vec4(mix(vec3(0.12, 0.3, 1.0), vec3(0.5, 0.75, 1.0), 1.0 - vU.y) * clamp(a, 0.0, 1.0), 1.0); }" }));
       this.burner.visible = false;
       this.burner.renderOrder = 4;
       this.scene.add(this.burner);
@@ -10151,12 +11031,12 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         if (a.kind !== "tap") continue;
         const pos = [], uv = [], idx = [], [x, y, z] = a.from, H2 = y - a.bottom;
         for (let k = 0; k < a.n; k++) {
-          const q = k * 2.39996, r = a.spread * Math.sqrt((k + 0.5) / a.n), X = x + (a.n > 1 ? Math.cos(q) * r : 0), Z = z + (a.n > 1 ? Math.sin(q) * r : 0), w = a.n > 1 ? 28e-4 : 85e-4, off = k * 0.37;
+          const q = k * 2.39996, r = a.spread * Math.sqrt((k + 0.5) / a.n), X = x + (a.n > 1 ? Math.cos(q) * r : 0), Z2 = z + (a.n > 1 ? Math.sin(q) * r : 0), w = a.n > 1 ? 28e-4 : 85e-4, off = k * 0.37;
           for (const t of [0, Math.PI / 2]) {
             const b2 = pos.length / 3;
             for (let i = 0; i <= 8; i++) for (const s2 of [-1, 1]) {
               const f = i / 8, ww = w * (1 - 0.25 * f);
-              pos.push(X + Math.cos(t) * ww * s2, y - H2 * f, Z + Math.sin(t) * ww * s2);
+              pos.push(X + Math.cos(t) * ww * s2, y - H2 * f, Z2 + Math.sin(t) * ww * s2);
               uv.push(off + f * H2 * 0.9, (s2 + 1) / 2);
             }
             for (let i = 0; i < 8; i++) {
@@ -10165,11 +11045,11 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
             }
           }
         }
-        const g = new THREE2.BufferGeometry();
-        g.setAttribute("position", new THREE2.BufferAttribute(new Float32Array(pos), 3));
-        g.setAttribute("uv", new THREE2.BufferAttribute(new Float32Array(uv), 2));
-        g.setIndex(idx);
-        const U = { ...this.G, uJet: { value: new THREE2.Color(0.3, 0.33, 0.34) } }, m = new THREE2.Mesh(g, new THREE2.ShaderMaterial({ uniforms: U, vertexShader: JET_VERT, fragmentShader: JET_FRAG.replace("* (1.0 - 0.5 * vU.x)", ""), transparent: true, depthWrite: false, side: THREE2.DoubleSide }));
+        const g2 = new THREE4.BufferGeometry();
+        g2.setAttribute("position", new THREE4.BufferAttribute(new Float32Array(pos), 3));
+        g2.setAttribute("uv", new THREE4.BufferAttribute(new Float32Array(uv), 2));
+        g2.setIndex(idx);
+        const U = { ...this.G, uJet: { value: new THREE4.Color(0.3, 0.33, 0.34) } }, m = new THREE4.Mesh(g2, new THREE4.ShaderMaterial({ uniforms: U, vertexShader: JET_VERT, fragmentShader: JET_FRAG.replace("* (1.0 - 0.5 * vU.x)", ""), transparent: true, depthWrite: false, side: THREE4.DoubleSide }));
         m.visible = false;
         m.renderOrder = 3;
         this.taps.set(a.id, { mesh: m, on: false, U });
@@ -10184,26 +11064,25 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     buildKeys() {
       const it = roomByZone.living.items.find((i) => i.id === "piano");
       this.keyLayout = layout(PIANO.width);
-      const k = this.keyGeo = keyMesh(this.keyLayout, PIANO.top, PIANO.front), n2 = k.pos.length / 3, P2 = new THREE2.BufferAttribute(k.pos, 3), N2 = new THREE2.BufferAttribute(k.nor, 3), uv = new THREE2.BufferAttribute(new Float32Array(n2 * 2), 2), Z = new THREE2.BufferAttribute(new Uint8Array(n2 * 4), 4, true), flat3 = new THREE2.Vector4(0.2, 0.1, 0.32, 1);
-      const g = this.keys = new THREE2.Group();
-      g.position.set(it.x, 0, it.z);
-      g.rotation.y = it.ry;
+      const k = this.keyGeo = keyMesh(this.keyLayout, PIANO.top, PIANO.front), n2 = k.pos.length / 3, P2 = new THREE4.BufferAttribute(k.pos, 3), N2 = new THREE4.BufferAttribute(k.nor, 3), uv = new THREE4.BufferAttribute(new Float32Array(n2 * 2), 2), flat3 = new THREE4.Vector4(0.2, 0.1, 0.32, 1);
+      const g2 = this.keys = new THREE4.Group();
+      g2.position.set(it.x, 0, it.z);
+      g2.rotation.y = it.ry;
       for (const [c, mat] of [["white", "ivory"], ["black", "ebony"]]) {
-        const q = new THREE2.BufferGeometry();
+        const q = new THREE4.BufferGeometry();
         q.setAttribute("position", P2);
         q.setAttribute("normal", N2);
         q.setAttribute("uv", uv);
-        q.setAttribute("aLight", Z);
-        q.setAttribute("aSun", Z);
+        blankLight(q, n2);
         q.setIndex(k.idx[c]);
-        const m = new THREE2.Mesh(q, this.material(mat, "living", false, flat3));
+        const m = new THREE4.Mesh(q, this.material(mat, "living", false, flat3));
         m.receiveShadow = true;
         m.frustumCulled = false;
-        g.add(m);
+        g2.add(m);
       }
       this.keyPos = P2;
       this.keyDown = /* @__PURE__ */ new Set();
-      this.scene.add(g);
+      this.scene.add(g2);
     }
     pressKey(midi, down) {
       const i = this.keyGeo.first.get(midi);
@@ -10222,17 +11101,17 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     }
     /** Луч из точки экрана. */
     ray(x, y) {
-      const o = this.camera.position, v = new THREE2.Vector3(x / this.w * 2 - 1, 1 - y / this.h * 2, 0.5).unproject(this.camera).sub(o).normalize();
+      const o = this.camera.position, v = new THREE4.Vector3(x / this.w * 2 - 1, 1 - y / this.h * 2, 0.5).unproject(this.camera).sub(o).normalize();
       return { o: [o.x, o.y, o.z], d: [v.x, v.y, v.z] };
     }
     buildFire() {
-      this.flames = new THREE2.Group();
+      this.flames = new THREE4.Group();
       const it = roomByZone.living.items.find((i) => i.id === "fireplace");
       this.fireU = [];
       for (let i = 0; i < 4; i++) {
         const U = { ...this.G, uSeed: { value: i * 1.37 }, uPower: { value: 1 } };
         this.fireU.push(U);
-        const m = new THREE2.Mesh(new THREE2.PlaneGeometry(i === 3 ? 0.62 : 0.5, i % 2 ? 0.48 : 0.6), new THREE2.ShaderMaterial({ uniforms: U, vertexShader: FIRE_VERT, fragmentShader: FIRE_FRAG, transparent: true, depthWrite: false, blending: THREE2.AdditiveBlending, side: THREE2.DoubleSide }));
+        const m = new THREE4.Mesh(new THREE4.PlaneGeometry(i === 3 ? 0.62 : 0.5, i % 2 ? 0.48 : 0.6), new THREE4.ShaderMaterial({ uniforms: U, vertexShader: FIRE_VERT, fragmentShader: FIRE_FRAG, transparent: true, depthWrite: false, blending: THREE4.AdditiveBlending, side: THREE4.DoubleSide }));
         m.position.set(it.x + 0.06 + [0.02, -0.06, 0.08, -0.12][i], 0.38 + (i % 2 ? -0.03 : 0.02), it.z + [0, 0.1, -0.1, 0][i]);
         m.rotation.y = Math.PI / 2 + [0.1, 0.5, -0.5, 0][i];
         m.renderOrder = 4;
@@ -10242,13 +11121,13 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     }
     /** Заливка разрезанных стен для плана: отрезки стен без проёмов, окна — тонкой линией. */
     buildSections() {
-      this.sections = new THREE2.Group();
-      const ink = new THREE2.MeshBasicMaterial({ color: 3089952 }), pane = new THREE2.MeshBasicMaterial({ color: 10467003 });
+      this.sections = new THREE4.Group();
+      const ink = new THREE4.MeshBasicMaterial({ color: 3089952 }), pane = new THREE4.MeshBasicMaterial({ color: 10467003 });
       for (const f of FLOORS) {
-        const g = new THREE2.Group(), y = f.y + 1.31;
+        const g2 = new THREE4.Group(), y = f.y + 1.31;
         const add = (w, a, b2, t, m) => {
           if (b2 - a < 0.01) return;
-          const q = new THREE2.Mesh(new THREE2.PlaneGeometry(1, 1), m);
+          const q = new THREE4.Mesh(new THREE4.PlaneGeometry(1, 1), m);
           q.rotation.x = -Math.PI / 2;
           const mid = (a + b2) / 2;
           if (w.axis === "x") {
@@ -10258,7 +11137,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
             q.position.set(w.at, y, mid);
             q.scale.set(t, b2 - a, 1);
           }
-          g.add(q);
+          g2.add(q);
         };
         for (const w of WALLS.filter((q) => q.floor === f.index)) {
           let c = w.from;
@@ -10270,16 +11149,16 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
           add(w, c, w.to, w.t, ink);
         }
         if (f.index === 2) {
-          g.userData.floor = 2;
-          this.sections.add(g);
+          g2.userData.floor = 2;
+          this.sections.add(g2);
           continue;
         }
-        const up = f.index === 1, flat3 = new THREE2.MeshBasicMaterial({ color: 10127988 }), z0 = STAIR.endZ, z1 = up ? STAIR.startZ : STAIR.startZ - 7 * STAIR.tread, bar = (a, b2, m, h) => {
-          const q = new THREE2.Mesh(new THREE2.PlaneGeometry(1, 1), m);
+        const up = f.index === 1, flat3 = new THREE4.MeshBasicMaterial({ color: 10127988 }), z0 = STAIR.endZ, z1 = up ? STAIR.startZ : STAIR.startZ - 7 * STAIR.tread, bar = (a, b2, m, h) => {
+          const q = new THREE4.Mesh(new THREE4.PlaneGeometry(1, 1), m);
           q.rotation.x = -Math.PI / 2;
           q.position.set(0, h, (a + b2) / 2);
           q.scale.set(2 * STAIR.halfWidth, b2 - a, 1);
-          g.add(q);
+          g2.add(q);
         };
         if (!up) {
           bar(z0, z1, flat3, y - 4e-3);
@@ -10288,17 +11167,17 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
             bar(z - 0.015, z + 0.015, ink, y - 2e-3);
           }
         }
-        g.userData.floor = f.index;
-        this.sections.add(g);
+        g2.userData.floor = f.index;
+        this.sections.add(g2);
       }
-      const tone = { ink, pane, solid: new THREE2.MeshBasicMaterial({ color: 7035464 }) }, two = Object.values(tone);
+      const tone = { ink, pane, solid: new THREE4.MeshBasicMaterial({ color: 7035464 }) }, two = Object.values(tone);
       two.forEach((m) => {
-        m.side = THREE2.DoubleSide;
+        m.side = THREE4.DoubleSide;
       });
       for (const [id, s2] of Object.entries(SECTIONS)) {
-        const g = new THREE2.Group(), long = s2.axis === "x", e = s2.at - s2.look * 4e-3;
+        const g2 = new THREE4.Group(), long = s2.axis === "x", e = s2.at - s2.look * 4e-3;
         const put = (a2, y, w, h, m, r = 0) => {
-          const q = new THREE2.Mesh(new THREE2.PlaneGeometry(w, h), m);
+          const q = new THREE4.Mesh(new THREE4.PlaneGeometry(w, h), m);
           if (long) {
             q.position.set(e, y, a2);
             q.rotation.set(0, Math.PI / 2, 0);
@@ -10307,33 +11186,43 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
             q.position.set(a2, y, e);
             q.rotation.z = r;
           }
-          g.add(q);
+          g2.add(q);
         };
         for (const r of sectionRects(id)) put((r.a + r.b) / 2, (r.y0 + r.y1) / 2, r.b - r.a, r.y1 - r.y0, tone[r.kind]);
         const k = (DIM.ridge - DIM.eaves) / (DIM.halfZ + DIM.overhang), E2 = (long ? DIM.halfZ : DIM.halfX) + DIM.overhang, flat3 = long ? 0 : Math.min(DIM.ridge, DIM.eaves + k * (DIM.halfZ + DIM.overhang - Math.abs(s2.at))), top2 = long ? DIM.ridge : flat3, run = (top2 - DIM.eaves) / k, a = Math.atan(k), len2 = Math.hypot(run, top2 - DIM.eaves);
         for (const q of [-1, 1]) put(q * (E2 - run / 2), (DIM.eaves + top2) / 2 - 0.08, len2, 0.16, ink, -q * a);
         if (!long) put(0, top2 - 0.08, 2 * (E2 - run), 0.16, ink);
-        g.userData.floor = id;
-        this.sections.add(g);
+        g2.userData.floor = id;
+        this.sections.add(g2);
       }
       this.sections.visible = false;
       this.scene.add(this.sections);
     }
     /** Перевести часы: солнце, небо, лампы. Отражения обновляет settle() — это дороже. */
     applyHour(hour) {
-      const m = this.air = atmosphere(hour), g = this.G;
+      const m = this.air = atmosphere(hour, this.day, this.phase, this.hours), g2 = this.G;
       this.hour = hour;
-      g.uSky.value.set(...m.sky);
-      g.uBounceC.value.set(...m.tint.map((v) => v * m.bounce));
-      g.uSunW.value.set(...m.weights);
-      g.uLamp.value = m.lamp;
-      g.uFog.value.setRGB(...m.fog);
+      if (this.wx) {
+        weatherAir(m, this.wx);
+        m.moon.k *= 1 - 0.92 * this.wx.cloud;
+      }
+      g2.uFogDensity.value = 45e-4 * (m.fogK || 1);
+      this.skyBase = m.sky.slice();
+      g2.uSky.value.set(...m.sky);
+      g2.uBounceC.value.set(...m.tint.map((v) => v * m.bounce));
+      g2.uSunW.value.set(...m.weights.slice(0, 4));
+      g2.uSunW5.value = m.weights[4];
+      g2.uLamp.value = m.lamp;
+      this.updateLamps();
+      g2.uFog.value.setRGB(...m.fog);
       this.fire.userData.k = m.fire * (this.fireOff ? 0 : 1);
-      const c = [0, 2, 9];
-      this.sun.intensity = m.sun;
-      this.sun.color.setRGB(...SUN.color.map((v, i) => v * m.tint[i]));
-      if (m.sun > 1e-3) {
-        this.sun.position.set(...c.map((v, i) => v + m.dir[i] * 90));
+      const c = [0, 2, 9], moon = m.sun < 1e-3 && m.moon.k > 1e-3;
+      this.sun.intensity = moon ? m.moon.k * MOON.power * 90 : m.sun;
+      this.sun.color.setRGB(...moon ? MOON.color.map((v) => v / 90 * 3.6) : SUN.color.map((v, i) => v * m.tint[i]));
+      this.sun.visible = moon || m.sun > 1e-3;
+      const dir = moon ? m.moon.dir : m.dir;
+      if (this.sun.visible) {
+        this.sun.position.set(...c.map((v, i) => v + dir[i] * 90));
         this.renderer.shadowMap.needsUpdate = true;
       }
       this.turnPart("clock-hour", -hour * Math.PI / 6 + 1.72);
@@ -10343,10 +11232,13 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       S6.uHorizon.value.setRGB(...m.horizon);
       S6.uSunOn.value = m.sun;
       S6.uStars.value = m.stars;
+      S6.uCloud.value = this.wx ? this.wx.cloud : 0;
       S6.uSunDir.value.set(...m.dir);
+      S6.uMoonDir.value.set(...m.moon.dir);
       S6.uSunCol.value.copy(this.sun.color);
       this.jetU.uJet.value.setRGB(...m.jet);
       this.stale = true;
+      if (this.wx && this.precip) this.precip.set(this.wx, m.sky[1] * 4);
     }
     settle(zone) {
       if (!this.stale) return false;
@@ -10358,9 +11250,150 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     }
     /** Во сколько раз комната темнее гостиной в этот час. */
     gain(zone) {
-      const M2 = this.zoneMean, a = this.air, f = (m) => m ? m[0] * a.sky[1] + m[1] * a.lamp * 0.6 + a.weights.reduce((s2, w, k) => s2 + w * m[2 + k], 0) * a.bounce : 0, x = f(M2[zone]), y = f(M2.living);
+      const M2 = this.zoneMean, a = this.air, U = this.G.uGroup.value, f = (z, ref) => {
+        const m = M2[z], l = this.lampMean[z];
+        if (!m) return 0;
+        let s2 = m[0] * a.sky[1] + a.weights.reduce((q, w, k) => q + w * m[1 + k], 0) * a.bounce;
+        if (l) for (let g2 = 0; g2 < GROUPS.length; g2++) s2 += 0.6 * (ref ? Math.max(a.lamp, 0.42) : U[g2]) * l.s[g2];
+        if (z === "living" && !ref && !this.fireOff) s2 += 0.03 * a.fire;
+        return s2;
+      }, x = f(zone), y = f("living", true);
       const day = Math.min(1, a.weights.reduce((s2, w) => s2 + w, 0)), eye = 1 + ((roomByZone[zone] || {}).eye - 1 || 0) * day;
-      return x > 0 && y > 0 ? Math.min(3, Math.max(0.8, (y / x) ** 0.95)) * eye : 1;
+      return x > 0 && y > 0 ? Math.min(11, Math.max(0.8, (y / x) ** 0.95)) * eye : 1;
+    }
+    /** Дата: смесь запечённых отскоков двух опорных дат; окна с часами и привыкание глаза — по ней же. */
+    setDate(day, quiet2 = false) {
+      this.day = day;
+      const pr = datePair(day), full = !!(this.chunks[pr.a] && this.chunks[pr.b]);
+      this.hours = full ? blendHours(day) : bakeHours(EQ);
+      if (!this.baked) {
+        if (!quiet2) this.applyHour(this.hour);
+        return;
+      }
+      const { a, b: b2, t } = full ? pr : { a: "eq", b: "eq", t: 0 }, A = this.chunks[a], B2 = this.chunks[b2], n2 = this.house.verts, mx = (k, v) => A[k * n2 + v] + (B2[k * n2 + v] - A[k * n2 + v]) * t + 0.5 | 0;
+      const doors = this.parts ? [...this.parts].filter(([, p]) => p.light).map(([id, p]) => {
+        const k = p.angle;
+        for (const g2 of p.light) for (const q of g2) q.a.array.set(q.open);
+        return [id, p, k];
+      }) : [];
+      this.zoneMean = {};
+      const acc = {};
+      for (const r of this.lit) {
+        if (r.nobake) continue;
+        const L = r.L.array, Q = r.Q.array, z = r.shell && roomByZone[r.zone] ? acc[r.zone] = acc[r.zone] || { m: new Float64Array(6), c: 0 } : null;
+        for (let i = 0; i < r.count; i++) {
+          const v = r.first + i;
+          L[i * 4] = mx(0, v);
+          L[i * 4 + 1] = mx(1, v);
+          L[i * 4 + 2] = mx(6, v);
+          for (let j = 0; j < 4; j++) Q[i * 4 + j] = mx(2 + j, v);
+          if (z && i % 3 === 0) {
+            z.m[0] += (L[i * 4] / 255) ** 2 * RANGE.sky;
+            for (let j = 0; j < 4; j++) z.m[1 + j] += (Q[i * 4 + j] / 255) ** 2 * RANGE.sun;
+            z.m[5] += (L[i * 4 + 2] / 255) ** 2 * RANGE.sun;
+            z.c++;
+          }
+        }
+        r.L.needsUpdate = r.Q.needsUpdate = true;
+      }
+      for (const [zn, o] of Object.entries(acc)) this.zoneMean[zn] = o.m.map((v) => v / Math.max(1, o.c));
+      for (const [id, p, k] of doors) {
+        this.twoLights(p);
+        this.turnPart(id, k);
+      }
+      if (!quiet2) {
+        this.applyHour(this.hour);
+        this.stale = true;
+      }
+    }
+    /** Погода и время года: облака, дождь, снег, иней, листва. w — из core/weather.js плюс wet, cover, frost, leaf, autumn, spring, ice. */
+    setWeather(w) {
+      this.wx = w;
+      const g2 = this.G;
+      g2.uRain.value = w.rain;
+      g2.uWet.value = w.wet;
+      g2.uSnow.value = w.cover;
+      g2.uWind.value = w.wind;
+      g2.uFrost.value = w.frost;
+      g2.uLeaf.value = w.leaf;
+      g2.uAutumn.value = w.autumn;
+      g2.uSpring.value = w.spring;
+      g2.uBloom.value = w.bloom;
+      g2.uIce.value = w.ice;
+      this.jets.visible = !w.ice;
+      for (const m of this.ice || []) {
+        m.userData.hidden = !(w.ice && w.cover > 0.4);
+        m.visible = !m.userData.hidden;
+      }
+      this.applyHour(this.hour);
+      this.precip.set(w, this.air.sky[1] * 4);
+      this.stale = true;
+    }
+    /** Иней: бесшовный рисунок из tools/frost.c; картинка приходит после загрузки. */
+    setFrost(img) {
+      const c = document.createElement("canvas");
+      c.width = img.width;
+      c.height = img.height;
+      c.getContext("2d").drawImage(img, 0, 0);
+      const t = new THREE4.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE4.RepeatWrapping;
+      t.generateMipmaps = true;
+      t.minFilter = THREE4.LinearMipmapLinearFilter;
+      t.needsUpdate = true;
+      this.frostTex = this.frostTex || { value: null };
+      this.frostTex.value = t;
+    }
+    /** Сквозняк: занавески в комнате с открытым окном колышутся по ветру. */
+    setDraft(zone, v) {
+      const d = this.drafts && this.drafts[zone];
+      if (d) d.value = v;
+    }
+    /** Часть света, распакованная позже (дата, далёкая от сегодняшней). */
+    addChunk(k, bytes) {
+      if (!this.baked || this.chunks[k]) return;
+      undelta(bytes, this.house.verts);
+      this.chunks[k] = bytes;
+      this.setDate(this.day);
+    }
+    /** Включить или погасить группу ламп (номер или имя). */
+    setLamp(group, on2, instant = false) {
+      const g2 = typeof group === "number" ? group : groupOf(group);
+      if (g2 < 0) return;
+      this.lampOn[g2] = on2 ? 1 : 0;
+      if (instant) {
+        this.lampLvl[g2] = this.lampOn[g2];
+        this.updateLamps();
+      }
+      this.lampBusy = true;
+    }
+    lampState(group) {
+      const g2 = typeof group === "number" ? group : groupOf(group);
+      return g2 >= 0 && this.lampOn[g2] > 0.5;
+    }
+    updateLamps(time2 = 0) {
+      const U = this.G.uGroup.value, k = this.air.lamp;
+      for (let g2 = 0; g2 < GROUPS.length; g2++) {
+        const f = this.flicker.has(g2) ? 0.88 + 0.12 * Math.sin(time2 * 11.3 + g2) * Math.sin(time2 * 6.1) : 1;
+        U[g2] = this.lampLvl[g2] * k * f;
+        this.glowU[g2].value = U[g2];
+      }
+    }
+    /** Плавное включение ламп; отражения комнат переснимаются, когда свет в них изменился. */
+    stepLamps(dt, time2) {
+      let busy = false;
+      for (let g2 = 0; g2 < GROUPS.length; g2++) {
+        const d = this.lampOn[g2] - this.lampLvl[g2];
+        if (!d) continue;
+        const s2 = Math.sign(d) * dt / 0.6;
+        this.lampLvl[g2] = Math.abs(d) <= Math.abs(s2) ? this.lampOn[g2] : this.lampLvl[g2] + s2;
+        busy = true;
+        if (this.lampLvl[g2] === this.lampOn[g2]) {
+          const e = this.envs.get(GROUPS[g2]);
+          if (e) e.mood = null;
+        }
+      }
+      this.lampBusy = busy || [...this.flicker].some((g2) => this.lampLvl[g2] > 0);
+      this.updateLamps(time2);
     }
     resize(w, h) {
       this.w = w;
@@ -10383,36 +11416,35 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       }
       this.geo = this.geo || /* @__PURE__ */ new Map();
       for (const p of list) {
-        const g = new THREE2.Group();
-        g.position.set(...p.at);
-        g.userData.phase = p.at[0] + p.at[2];
-        g.userData.at = p.at;
+        const g2 = new THREE4.Group();
+        g2.position.set(...p.at);
+        g2.userData.phase = p.at[0] + p.at[2];
+        g2.userData.at = p.at;
         if (p.shown) {
           if (!this.geo.has(p.emblem)) {
-            const b2 = emblemMesh(p.emblem), q = new THREE2.BufferGeometry();
-            q.setAttribute("position", new THREE2.BufferAttribute(b2.pos, 3));
-            q.setAttribute("normal", new THREE2.BufferAttribute(b2.nor, 3));
-            q.setAttribute("uv", new THREE2.BufferAttribute(b2.uv, 2));
-            q.setAttribute("aLight", new THREE2.BufferAttribute(new Uint8Array(b2.pos.length / 3 * 4), 4, true));
-            q.setAttribute("aSun", q.getAttribute("aLight"));
-            q.setIndex(new THREE2.BufferAttribute(b2.idx, 1));
+            const b2 = emblemMesh(p.emblem), q = new THREE4.BufferGeometry();
+            q.setAttribute("position", new THREE4.BufferAttribute(b2.pos, 3));
+            q.setAttribute("normal", new THREE4.BufferAttribute(b2.nor, 3));
+            q.setAttribute("uv", new THREE4.BufferAttribute(b2.uv, 2));
+            blankLight(q, b2.pos.length / 3);
+            q.setIndex(new THREE4.BufferAttribute(b2.idx, 1));
             this.geo.set(p.emblem, q);
           }
-          const c = new THREE2.Color().setHSL(p.hue / 360, 0.7, 0.34), mat = new THREE2.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.1, roughness: 0.35 });
+          const c = new THREE4.Color().setHSL(p.hue / 360, 0.7, 0.34), mat = new THREE4.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.1, roughness: 0.35 });
           mat.envMap = this.envs.get("out").pm.texture;
-          patch(mat, { ...this.G, uBoxOn: { value: 0 }, uBoxMin: { value: new THREE2.Vector3() }, uBoxMax: { value: new THREE2.Vector3() }, uEnvPos: { value: new THREE2.Vector3() }, uFlat: { value: new THREE2.Vector4(0.13, 0.06, 0.3, 1) } }, { emblem: 1 });
-          const m = new THREE2.Mesh(this.geo.get(p.emblem), mat);
+          patch(mat, { ...this.G, uBoxOn: { value: 0 }, uBoxMin: { value: new THREE4.Vector3() }, uBoxMax: { value: new THREE4.Vector3() }, uEnvPos: { value: new THREE4.Vector3() }, uFlat: { value: new THREE4.Vector4(0.13, 0.06, 0.3, 1) } }, { emblem: 1 });
+          const m = new THREE4.Mesh(this.geo.get(p.emblem), mat);
           m.position.y = -0.05;
           m.name = "emblem";
-          g.add(m);
+          g2.add(m);
         }
-        const s2 = new THREE2.Sprite(new THREE2.SpriteMaterial({ map: plaque(p), transparent: true, depthWrite: false, depthTest: false }));
+        const s2 = new THREE4.Sprite(new THREE4.SpriteMaterial({ map: plaque(p), transparent: true, depthWrite: false, depthTest: false }));
         const k = p.current ? 1.15 : 0.9;
         s2.scale.set(0.62 * k, 0.186 * k, 1);
         s2.position.y = p.shown ? -0.17 : 0;
         s2.renderOrder = 6;
-        g.add(s2);
-        this.palace.add(g);
+        g2.add(s2);
+        this.palace.add(g2);
       }
     }
     /** Глаз привыкает к свету: снаружи и внутри разная экспозиция; snap — без привыкания. */
@@ -10433,7 +11465,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       if (key === this.culled) return;
       this.culled = key;
       const set = key ? new Set(this.pvs[key]) : null;
-      for (const m of this.scene.children) if (m.isMesh && m.userData.layer) m.visible = !set || set.has(m.userData.zone + "|" + m.userData.layer);
+      for (const m of this.scene.children) if (m.isMesh && m.userData.layer) m.visible = !m.userData.hidden && (!set || set.has(m.userData.zone + "|" + m.userData.layer) || m.userData.layer === "ice");
       this.keys.visible = !set || set.has("living|items");
       this.games.board.visible = this.games.sheet.visible = !set || set.has("study|items");
     }
@@ -10441,8 +11473,8 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       const S6 = this.sections, plan2 = pose.mode === "plan", cut2 = plan2 ? SECTIONS[pose.floor] : null, floor = plan2 ? pose.floor : -1;
       this.camera = pose.mode === "plan" ? this.top : this.cam;
       S6.visible = plan2;
-      if (plan2) S6.children.forEach((g) => {
-        g.visible = g.userData.floor === floor;
+      if (plan2) S6.children.forEach((g2) => {
+        g2.visible = g2.userData.floor === floor;
       });
       this.sky.visible = !plan2;
       this.flames.visible = (!plan2 || !!cut2) && !this.fireOff;
@@ -10478,9 +11510,9 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         const c = this.cam;
         c.position.set(...pose.pos);
         c.rotation.set(pose.pitch, pose.yaw, 0);
-        const portrait = this.h > this.w ? Math.min(82, pose.fov * 1.28) : pose.fov;
-        if (c.fov !== portrait || c.near !== (pose.mode === "orbit" ? 1 : 0.08)) {
-          c.fov = portrait;
+        const portrait2 = this.h > this.w ? Math.min(82, pose.fov * 1.28) : pose.fov;
+        if (c.fov !== portrait2 || c.near !== (pose.mode === "orbit" ? 1 : 0.08)) {
+          c.fov = portrait2;
           c.near = pose.mode === "orbit" ? 1 : 0.08;
           c.updateProjectionMatrix();
         }
@@ -10505,17 +11537,18 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     }
     /** Нужен ли постоянный рендер: видны вода, огонь или движется дверь. */
     live(pose, zone) {
-      if (pose.mode === "plan") return !!SECTIONS[pose.floor];
+      if (pose.mode === "plan") return !!SECTIONS[pose.floor] || this.lampBusy;
+      if (this.lampBusy || Object.values(this.drafts || {}).some((d) => d.value > 0) || this.precip.rain.visible || this.precip.snow.visible || this.wx && (this.wx.storm > 0.3 || this.wx.wind > 0.3)) return true;
       if (this.doors !== this.doorGoal || this.palace.children.length || [...this.taps.values()].some((t) => t.on)) return true;
       for (const p of this.parts.values()) if (p.spin || p.swing || p.goal !== p.angle && (p.def.kind === "door" || p.def.kind === "slide")) return true;
       if (this.games.anim.length || this.games.flip || this.playing && zone === "attic") return true;
       if (pose.mode === "orbit") return Math.cos(pose.yaw) > -0.2;
       return zone === "court" || zone === "portico" || zone === "living" || zone === "bath" || zone === "garden" || zone === "terrace" || zone === "side" || zone === "balcony-front" || zone === "foyer" && pose.pos[0] < 0;
     }
-    render(time, dt) {
+    render(time2, dt) {
       this.moveParts(dt);
       this.games.step(dt);
-      this.G.uTime.value = time;
+      this.G.uTime.value = time2;
       if (this.doors !== this.doorGoal) {
         const d = Math.sign(this.doorGoal - this.doors) * dt * 0.9;
         this.doors = Math.abs(this.doorGoal - this.doors) <= Math.abs(d) ? this.doorGoal : this.doors + d;
@@ -10524,17 +11557,47 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         this.leaves[1].rotation.y = -a;
         this.renderer.shadowMap.needsUpdate = true;
       }
+      this.stepLamps(dt, time2);
+      this.stepStorm(dt, time2);
+      this.precip.step(time2, this.camera.position);
       const k = this.fire.userData.k;
-      this.fire.intensity = k * (1.5 + 0.18 * Math.sin(time * 9.1) + 0.14 * Math.sin(time * 14.7 + 1) + 0.1 * Math.sin(time * 5.3));
-      this.palace.children.forEach((g) => {
-        g.scale.setScalar(Math.min(2.6, Math.max(1, g.position.distanceTo(this.camera.position) / 3)));
-        const e = g.getObjectByName("emblem");
+      this.fire.intensity = k * (1.5 + 0.18 * Math.sin(time2 * 9.1) + 0.14 * Math.sin(time2 * 14.7 + 1) + 0.1 * Math.sin(time2 * 5.3));
+      this.palace.children.forEach((g2) => {
+        g2.scale.setScalar(Math.min(2.6, Math.max(1, g2.position.distanceTo(this.camera.position) / 3)));
+        const e = g2.getObjectByName("emblem");
         if (e) {
-          e.rotation.y = time * 0.7 + g.userData.phase;
-          e.position.y = -0.05 + 0.015 * Math.sin(time * 1.6 + g.userData.phase);
+          e.rotation.y = time2 * 0.7 + g2.userData.phase;
+          e.position.y = -0.05 + 0.015 * Math.sin(time2 * 1.6 + g2.userData.phase);
         }
       });
       this.renderer.render(this.scene, this.camera);
+    }
+    /** Гроза: редкие вспышки, небо и комнаты на миг светлеют; onThunder(задержка) — для звука. */
+    stepStorm(dt, time2) {
+      const w = this.wx, S6 = this.skyU;
+      if (!w || w.storm < 0.3) {
+        if (this.flash) {
+          this.flash = 0;
+          S6.uFlash.value = 0;
+          this.G.uSky.value.set(...this.skyBase);
+        }
+        return;
+      }
+      if (!this.flash && Math.random() < dt * 0.09 * w.storm) {
+        this.flash = 1;
+        this.flashT = time2;
+        if (this.onThunder) this.onThunder(0.8 + Math.random() * 3);
+      }
+      if (this.flash) {
+        const a = time2 - this.flashT, k = a < 0.08 ? 1 : a < 0.16 ? 0.3 : a < 0.24 ? 0.9 : Math.max(0, 1 - (a - 0.24) / 0.25);
+        S6.uFlash.value = k * 0.9;
+        this.G.uSky.value.set(...this.skyBase.map((v) => v * (1 + 7 * k)));
+        if (a > 0.5) {
+          this.flash = 0;
+          S6.uFlash.value = 0;
+          this.G.uSky.value.set(...this.skyBase);
+        }
+      }
     }
     stats() {
       const i = this.renderer.info;
@@ -10589,7 +11652,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       }
     }
     lines.forEach((t, i) => x.fillText(t, 320, 100 + (i - (lines.length - 1) / 2) * s2 * 0.98, 580));
-    const q = new THREE2.CanvasTexture(c);
+    const q = new THREE4.CanvasTexture(c);
     q.anisotropy = 4;
     return q;
   }
@@ -10645,10 +11708,229 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     return `<svg class="plan" data-floor="${floor}" viewBox="-13.4 -15 26.8 30" role="img" aria-label="План: ${FLOORS[floor].title}">${s2}<g class="p-you" hidden><path d="M0 0L-1.6 -3.4A3.8 3.8 0 0 1 1.6 -3.4Z"/><circle r=".55"/></g></svg>`;
   }
   function placeYou(svg, pos, yaw, on2) {
-    const g = svg.querySelector(".p-you");
-    if (!g) return;
-    g.toggleAttribute("hidden", !on2);
-    if (on2) g.setAttribute("transform", `translate(${n(Math.max(-13, Math.min(13, pos[0])))} ${n(Math.max(-14.5, Math.min(14.5, pos[2])))}) rotate(${n(-yaw * 180 / Math.PI)})`);
+    const g2 = svg.querySelector(".p-you");
+    if (!g2) return;
+    g2.toggleAttribute("hidden", !on2);
+    if (on2) g2.setAttribute("transform", `translate(${n(Math.max(-13, Math.min(13, pos[0])))} ${n(Math.max(-14.5, Math.min(14.5, pos[2])))}) rotate(${n(-yaw * 180 / Math.PI)})`);
+  }
+
+  // src/story/texts.js
+  var HANDS = {
+    aureli: { name: "Теодоро Аурели", font: '"Marck Script", cursive', size: 27, ink: "#2a1a10", paper: "#eee2c4", years: "строитель, 1921" },
+    irena: { name: "Ирена Вальд", font: '"Bad Script", cursive', size: 24, ink: "#24203a", paper: "#efe7d2", years: "1934–1951" },
+    hartley: { name: "Сэмюэл Хартли", font: '"Caveat", cursive', size: 30, ink: "#1f2b3c", paper: "#e9e4d0", years: "1951–1966" },
+    nina: { name: "Нина Ершова", font: '"Courier New", Courier, monospace', size: 20, ink: "#1d1b1a", paper: "#f1ede2", years: "1966–1989", typed: true },
+    javier: { name: "Хавьер Сольер", font: '"Neucha", cursive', size: 27, ink: "#14243a", paper: "#f3f0e6", years: "1989–2008" },
+    lin: { name: "Лин Мэй", font: '"Caveat", cursive', size: 31, ink: "#173a6a", paper: "#f6f2e8", years: "2008–2025" },
+    house: { name: "без подписи", font: '"Marck Script", cursive', size: 28, ink: "#3a2614", paper: "#ece0c2", years: "" }
+  };
+  var DOCS = [
+    { id: "lin-kitchen", item: "kitchen-note", hand: "lin", title: "Записка на кухонном столе", act: 1, text: `Молоко в леднике. То есть в холодильнике — но Хавьер упорно звал его ледником, и теперь я тоже.
+
+Хлеб в нижнем ящике. Он не черствеет. Не спрашивай почему, я перестала спрашивать на второй год.
+
+Кран над мойкой капает. Это не поломка.
+
+Чайник свистит громко — не пугайся.
+
+За ворота ночью не ходи. Днём можно, только смысла нет.
+
+Л.` },
+    { id: "irena-rules", item: "piano", hand: "irena", title: "Правила хранителя", act: 2, text: `Правила — для того, кто будет после меня.
+
+1. Каждый вечер обходи комнаты. Не обязательно все, но одну и ту же не пропускай два вечера подряд. Комната, в которую долго не входят, начинает себя забывать: сначала тускнеют картины, потом мебель.
+
+2. Зажигай свет там, где ты есть. Так дому легче понять, где ты.
+
+3. Не считай дни по часам в столовой. Они идут верно, но не всегда в одну сторону.
+
+4. Играй. Неважно, хорошо ли. Дом слушает — в этом я уверена так же, как в том, что «ля» первой октавы — четыреста сорок колебаний.
+
+5. Если найдёшь то, чего вчера не было, не удивляйся. То есть удивляйся, но недолго.
+
+6. Пиши. Тот, кто придёт после тебя, будет так же растерян, как ты сейчас.
+
+И. В. Вена — здесь. 1936` },
+    { id: "hartley-sky", item: "scope-journal", hand: "hartley", title: "Журнал наблюдений, 14 ноября 1952", act: 2, night: true, text: `14 ноября 1952. Ясно, ветер слабый.
+
+Сатурн высоко над садом, кольцо раскрыто. Юпитер на градус южнее. Всё в точности как в записи Т. А. от 18 сентября 1921 года.
+
+Проверил по альманаху, который чудом нашёлся в моём саквояже. В сентябре 1921 года Юпитер и Сатурн действительно сошлись в Деве — но стояли в шести градусах от Солнца. Ночью их нельзя было увидеть ни из Виченцы, ни откуда угодно.
+
+А здесь они светят всю ночь. И не сдвигаются: ни в 23:40, ни в 3:10, ни через год. Небо над домом не вращается.
+
+Луна при этом ходит исправно: восходит, заходит, меняет фазы. Солнце тоже. Как будто кто-то помнил ту ночь целиком, а дни — по отдельности.
+
+Вывод для себя: небо здесь не настоящее. Оно запомненное. И запомнил его человек, который очень хотел увидеть то, чего увидеть не мог.
+
+Записывать ли это? Записываю. С. Х.` },
+    { id: "javier-road", item: "portico-note", hand: "javier", title: "Карточка у двери", act: 2, text: `Тому, кто найдёт.
+
+Дорога за воротами ведёт к воротам. Я проверил это одиннадцать раз: пешком, бегом, на велосипеде из кладовой и с клубком бечёвки. Бечёвка вернулась ко мне с другой стороны, натянутая, без единого узла.
+
+Горы не становятся ближе. Я шёл к ним два дня.
+
+Это не тюрьма: ворота не заперты. Просто снаружи нет ничего, кроме дороги обратно.
+
+Х. С., инженер.
+
+P. S. Свет на чердаке провёл я. Розетки тоже. Не благодари.` },
+    { id: "house-today", item: "mailbox", hand: "house", title: "Письмо из почтового ящика", act: 3, text: `{date}
+
+Ты пришёл {weekday}, в {time}. Я знаю: ты ничего не ждал. Никто из вас не ждал.
+
+Не ищи, кто это пишет. Ищи тех, кто писал до тебя. Их бумаги лежат по всему дому, и каждая написана тебе, хотя никто из них не знал твоего имени.
+
+Обойди комнаты. Зажги свет там, где ты есть.
+
+Дом помнит всех, кто его помнил.` },
+    { id: "aureli-18", item: "desk-letters", hand: "aureli", title: "Из дневника, 18 сентября 1921", act: 3, text: `18 сентября 1921.
+
+Сегодня я поставил на место последнюю вещь: серебряный подсвечник, что стоял у матушки на клавесине. Я помню его тяжесть в руке, холод основания и вмятину на ободе — в тот год маленький Джулио уронил его с лестницы. Без вмятины это был бы другой подсвечник, и дом бы его не принял.
+
+Я обошёл все места трижды, от фонтана до чердака, как учил Камилло: каждая комната — ящик, каждая вещь — знак. Ни разу не сбился.
+
+Газеты пишут, что Юпитер и Сатурн сошлись в Деве. Я их не вижу: они ушли за Солнце. Но я помню, как они должны стоять, и сегодня ночью поставлю их над садом.
+
+Если завтра я проснусь там же, где засыпаю, — значит, я просто старик, который хорошо запомнил свой дом. Если нет —
+
+Т. А.` }
+  ];
+  var WEEKDAYS = ["в воскресенье", "в понедельник", "во вторник", "в среду", "в четверг", "в пятницу", "в субботу"];
+  var MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+  function fill(text, came) {
+    const d = new Date(came);
+    return text.replace("{date}", `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`).replace("{weekday}", WEEKDAYS[d.getDay()]).replace("{time}", `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`);
+  }
+
+  // src/ui/story.js
+  var byItem = {};
+  for (const d of DOCS) (byItem[d.item] = byItem[d.item] || []).push(d);
+  var WALL = /* @__PURE__ */ new Set(["portrait", "card", "mailbox"]);
+  var PORTRAITS = ["aureli", "irena", "hartley", "nina", "javier"];
+  var STORY_ACTS = [
+    ...STORY_ITEMS.filter((s2) => byItem[s2.id] || s2.build === "portrait").map((s2) => {
+      const wall3 = WALL.has(s2.build), n2 = [Math.sin(s2.ry), 0, Math.cos(s2.ry)], up = s2.build === "journal" ? 0.48 : 0.06;
+      return { id: "doc:" + s2.id, kind: "doc", item: s2.id, zone: s2.zone, at: wall3 ? s2.at.map((v, i) => v + n2[i] * 0.1) : [s2.at[0], s2.at[1] + up, s2.at[2]], r: wall3 ? 0.45 : 0.35, on: s2.build === "portrait" ? "Рассмотреть портрет" : s2.build === "mailbox" ? "Открыть почтовый ящик" : "Прочитать", wall: wall3, normal: n2, portrait: s2.build === "portrait" ? PORTRAITS[s2.k] : null };
+    }),
+    { id: "doc:piano", kind: "doc", item: "piano", zone: "living", at: [PIANO.look[0], PIANO.look[1] + 0.4, PIANO.look[2]], r: 0.3, on: "Взять листок с пюпитра", wall: false, normal: [0, 0, 1] }
+  ];
+  function mountStory({ S: S6, rig: rig2, $: $2, el: el3, store: store2, games: games2, sheet: sheet4 }) {
+    const came = Date.now(), found = new Set((() => {
+      try {
+        return JSON.parse(store2.get("found") || "[]");
+      } catch {
+        return [];
+      }
+    })());
+    const save = () => store2.set("found", JSON.stringify([...found]));
+    let cur = null;
+    const visits = (() => {
+      try {
+        return JSON.parse(store2.get("visits") || "[]");
+      } catch {
+        return [];
+      }
+    })();
+    {
+      const today = (/* @__PURE__ */ new Date()).toDateString();
+      if (visits[visits.length - 1] !== today) {
+        visits.push(today);
+        store2.set("visits", JSON.stringify(visits.slice(-60)));
+      }
+    }
+    const night = () => S6.hour >= 20.5 || S6.hour < 5.5;
+    const open = (d) => (d.after || []).every((a) => found.has(a)) && (!d.night || night());
+    function show(d) {
+      const h = HANDS[d.hand], p = $2("paper"), body = fill(d.text, came).split(/\n\n+/);
+      p.style.setProperty("--paper", h.paper);
+      p.style.setProperty("--ink", h.ink);
+      p.style.setProperty("--hand", h.font);
+      p.style.setProperty("--size", h.size + "px");
+      p.classList.toggle("typed", !!h.typed);
+      $2("paper-text").replaceChildren(...body.map((t) => el3("p", { textContent: t })));
+      $2("paper-title").textContent = d.title;
+      $2("paper-who").textContent = `${h.name}${h.years ? ", " + h.years : ""}`;
+      p.hidden = false;
+      p.scrollTop = 0;
+      p.tabIndex = -1;
+      p.focus({ preventScroll: true });
+      if (!found.has(d.id)) {
+        found.add(d.id);
+        save();
+        store2.set("lastNew", String(visits.length));
+      }
+      cur = d;
+      renderList();
+    }
+    function read(a) {
+      const docs = byItem[a.item] || [];
+      if (a.portrait) {
+        const h = HANDS[a.portrait];
+        return note(`Овальный портрет в золочёной раме. На табличке: «${h.name}». ${h.years ? "Годы в доме: " + h.years + "." : ""}`, a);
+      }
+      const avail = docs.filter(open), next = avail.find((d) => !found.has(d.id)) || avail[avail.length - 1];
+      if (!next) {
+        const d = docs.find((q) => q.night);
+        return note(d ? "Журнал раскрыт на странице с пометкой «только при звёздах». Сейчас слишком светло, чтобы читать то, что тут записано про небо." : "Здесь пока ничего нет.", a);
+      }
+      approach(a);
+      show(next);
+    }
+    function approach(a) {
+      const fy = floorOf(a.zone), at = a.at;
+      let eye, look = at;
+      if (a.wall) eye = [at[0] + a.normal[0] * 0.95, Math.max(at[1], fy + 1.45), at[2] + a.normal[2] * 0.95];
+      else {
+        const d = [rig2.pos[0] - at[0], rig2.pos[2] - at[2]], l = Math.hypot(...d) || 1;
+        eye = [at[0] + d[0] / l * 0.55, at[1] + 0.62, at[2] + d[1] / l * 0.55];
+      }
+      games2.enter("paper", { eye, look }, { fov: 50 });
+    }
+    function note(t, a) {
+      approach(a);
+      $2("paper-title").textContent = "";
+      $2("paper-who").textContent = "";
+      $2("paper-text").replaceChildren(el3("p", { textContent: t }));
+      const p = $2("paper");
+      p.style.setProperty("--paper", "#2a221c");
+      p.style.setProperty("--ink", "#f3ead9");
+      p.style.setProperty("--hand", "Cormorant, Georgia, serif");
+      p.style.setProperty("--size", "21px");
+      p.classList.remove("typed");
+      p.hidden = false;
+      cur = null;
+    }
+    function close() {
+      $2("paper").hidden = true;
+      cur = null;
+      if (S6.play === "paper") games2.leave();
+    }
+    function renderList() {
+      const box = $2("found").querySelector(".body"), list = DOCS.filter((d) => found.has(d.id));
+      $2("b-found").textContent = `Найдено ${list.length}`;
+      $2("b-found").dataset.n = `✉ ${list.length}`;
+      if ($2("help-found")) $2("help-found").textContent = `Записная книжка: найдено ${list.length}`;
+      const stale = visits.length - +(store2.get("lastNew") || 1) >= 2, hint = stale && DOCS.find((d) => !found.has(d.id) && (d.after || []).every((x) => found.has(x))), where = hint && STORY_ITEMS.find((s2) => s2.id === hint.item);
+      box.replaceChildren(
+        el3("p", { className: "fine", textContent: `${list.length} из ${DOCS.length}. Бумаги хранителей лежат по всему дому. Найденное остаётся здесь — его можно перечитать.` }),
+        el3("ol", { className: "docs" }, ...list.map((d) => el3("li", {}, el3("button", { onclick: () => {
+          show(d);
+        }, textContent: d.title }), el3("small", { textContent: HANDS[d.hand].name })))),
+        ...hint && where ? [el3("p", { className: "fine", textContent: `Подсказка: загляните — ${zoneById[where.zone].title.toLowerCase()}, ${where.title.toLowerCase()}.` })] : []
+      );
+    }
+    function mount() {
+      $2("paper-close").onclick = close;
+      $2("paper-book").onclick = () => {
+        close();
+        sheet4("found");
+      };
+      renderList();
+    }
+    return { read, close, mount, renderList, get open() {
+      return !!cur || !$2("paper").hidden;
+    }, found };
   }
 
   // src/core/palace.js
@@ -10892,7 +12174,189 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     }, place: (t) => place2(parseList(t)), visit: visit2, render, draw: draw2 };
   }
 
+  // src/ui/time.js
+  var OUTSIDE = /* @__PURE__ */ new Set(["portico", "garden", "terrace", "side"]);
+  var CANDLE = "terrace-candle";
+  var MONTHS2 = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+  var localHour = (d) => d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+  var iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  function sunEdge(day, rising) {
+    let lo = rising ? 0 : 12, hi = rising ? 12 : 24;
+    for (let i = 0; i < 40; i++) {
+      const m = (lo + hi) / 2, up = sunAt(m, day).elevation > 0;
+      if (up === rising) hi = m;
+      else lo = m;
+    }
+    return (lo + hi) / 2;
+  }
+  function moonWords(p) {
+    return p < 0.03 || p > 0.97 ? "новолуние" : p < 0.22 ? "молодая Луна" : p < 0.28 ? "первая четверть" : p < 0.47 ? "растущая Луна" : p < 0.53 ? "полнолуние" : p < 0.72 ? "убывающая Луна" : p < 0.78 ? "последняя четверть" : "старая Луна";
+  }
+  function seasonOf(day) {
+    return day < 80 || day >= 355 ? "зима" : day < 172 ? "весна" : day < 266 ? "лето" : "осень";
+  }
+  function mountTime({ S: S6, engine: engine2, $: $2, store: store2, rig: rig2, now: now2, setHour: setHour2 }) {
+    const E2 = () => engine2();
+    let mode = store2.get("time") || "clock", lamps = store2.get("lamps") || "auto", sky = store2.get("weather") || "auto", wxAt = null, date = /* @__PURE__ */ new Date(), userDate = false, next = 0, drift = 0, stamp = 0;
+    const seen = {}, override = /* @__PURE__ */ new Map();
+    const press2 = (box, v) => {
+      for (const b2 of $2(box).children) b2.setAttribute("aria-pressed", b2.dataset.v === v);
+    };
+    function setMode(v) {
+      mode = v;
+      store2.set("time", v);
+      press2("time-mode", v);
+      if (v === "clock") {
+        if (!userDate) setDate(/* @__PURE__ */ new Date());
+        setHour2(localHour(/* @__PURE__ */ new Date()), true);
+      }
+    }
+    function setLamps(v) {
+      lamps = v;
+      store2.set("lamps", v);
+      press2("lamp-mode", v);
+      override.clear();
+      tickLamps(true);
+    }
+    function setDate(d, user = false) {
+      date = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+      userDate = user;
+      const e = E2(), day = dayOfYear(date);
+      e.phase = moonPhase(new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(S6.hour), S6.hour % 1 * 60));
+      e.setDate(day);
+      S6.day = day;
+      $2("date").value = iso(date);
+      weather(true);
+      $2("date-text").textContent = `${date.getDate()} ${MONTHS2[date.getMonth()]}: ${seasonOf(day)}, ${moonWords(e.phase)}. Восход в ${clockText(sunEdge(day, true))}, закат в ${clockText(sunEdge(day, false))}.`;
+      rig2.dirty = true;
+    }
+    function weather(force = false) {
+      const key = `${date.getFullYear()}|${S6.day}|${Math.round(S6.hour * 20)}|${sky}`;
+      if (!force && key === wxAt) return;
+      wxAt = key;
+      const y = date.getFullYear(), d = S6.day, h = S6.hour, fixed = sky === "auto" ? null : sky;
+      const w = fixed ? fixedWeather(fixed) : weatherAt(y, d, h), f = foliage(d);
+      const o = { ...w, wet: wetness(y, d, h, fixed), cover: snowCover(y, d, h, fixed), frost: frost(d, h), leaf: f.leaf, autumn: f.autumn, spring: f.spring, bloom: f.bloom, ice: d >= 345 || d < 50 ? 1 : 0 };
+      E2().setWeather(o);
+      S6.weather = o;
+      const words = { clear: "ясно", cloudy: "облачно", rain: "дождь", storm: "гроза", fog: "туман", snow: "снегопад" };
+      $2("weather-text").textContent = `${sky === "auto" ? "Сейчас " : ""}${words[w.kind]}${o.cover > 0.5 ? ", лежит снег" : ""}${o.wet > 0.3 && !w.rain ? ", после дождя мокро" : ""}${o.frost > 0.3 ? ", на стёклах иней" : ""}. ${sky === "auto" ? "Погода меняется сама, раз в несколько часов." : "Погода выбрана: " + KIND_TITLE[sky].toLowerCase() + "."}`;
+      rig2.dirty = true;
+    }
+    function setSky(v) {
+      sky = v;
+      store2.set("weather", v);
+      press2("weather-mode", v);
+      weather(true);
+    }
+    const preset = (v) => v === "dawn" ? sunEdge(S6.day, true) + 0.25 : v === "dusk" ? sunEdge(S6.day, false) - 0.2 : +v;
+    function tickLamps(instant = false) {
+      const e = E2(), t = now2(), cur = S6.mode === "visit" ? S6.zone : null, dark = e.air.elevation < 3 + 9 * (S6.weather ? S6.weather.cloud * S6.weather.cloud : 0);
+      if (cur) seen[cur] = t;
+      const near = new Set(cur ? LINKS.filter((l) => (l.a === cur || l.b === cur) && !e.shut.has(l.id)).map((l) => l.a === cur ? l.b : l.a) : []);
+      for (const [g2, o] of override) if (o.zone !== cur && !near.has(o.zone)) override.delete(g2);
+      GROUPS.forEach((g2, i) => {
+        if (g2 === CANDLE) return;
+        if (lamps === "manual") return;
+        let on3;
+        if (lamps === "all") on3 = true;
+        else if (override.has(g2)) on3 = override.get(g2).on;
+        else if (OUTSIDE.has(g2)) on3 = dark;
+        else on3 = dark && (g2 === cur || near.has(g2) || t - (seen[g2] || -1e9) < (cur ? 2e4 : 6e4) || !cur && g2 === "foyer");
+        if (e.lampState(i) !== on3) e.setLamp(i, on3, instant);
+      });
+      const lit = GROUPS.filter((g2, i) => e.lampState(i) && g2 !== CANDLE && indoor(g2)).length;
+      const on2 = new Set(GROUPS.filter((g2, i) => e.lampState(i)));
+      for (const r of document.querySelectorAll(".plan .p-zone")) r.classList.toggle("lit", on2.has(r.dataset.zone) && e.air.elevation < 8);
+      $2("lamp-text").textContent = lamps === "auto" ? `В сумерках свет зажигается там, где вы, и в соседних комнатах за открытой дверью. Сейчас горит в комнатах: ${lit}.` : lamps === "manual" ? `Выключатели у дверей и шнурок на чердаке. Сейчас горит в комнатах: ${lit}.` : "Горит весь дом — так виллу видно из сада.";
+    }
+    function toggle(a) {
+      const e = E2(), on2 = !e.lampState(a.group);
+      e.setLamp(a.group, on2);
+      if (lamps === "auto" && a.group !== CANDLE) override.set(a.group, { on: on2, zone: a.zone });
+      rig2.dirty = true;
+      tickLamps();
+    }
+    function tick(t, dt) {
+      if (mode === "clock" && t > next) {
+        next = t + 1e3;
+        const d = /* @__PURE__ */ new Date();
+        if (!userDate && (d.getDate() !== date.getDate() || d.getMonth() !== date.getMonth())) setDate(d);
+        const h = localHour(d);
+        if (Math.abs(h - S6.hour) > 0.4 / 60) setHour2(h, false, true);
+      }
+      if (mode === "fast" && dt > 0) {
+        drift += dt / 60;
+        if (t - stamp > 100) {
+          stamp = t;
+          let h = S6.hour + drift;
+          drift = 0;
+          if (h >= 24) {
+            h -= 24;
+            setDate(new Date(date.getTime() + 864e5), userDate);
+          }
+          setHour2(h, false, true);
+        }
+      }
+      if (t > (tickLamps.at || 0)) {
+        tickLamps.at = t + 400;
+        tickLamps();
+        weather();
+      }
+    }
+    function mount() {
+      for (const b2 of $2("time-mode").children) b2.onclick = () => setMode(b2.dataset.v);
+      for (const b2 of $2("lamp-mode").children) b2.onclick = () => setLamps(b2.dataset.v);
+      for (const b2 of $2("weather-mode").children) b2.onclick = () => setSky(b2.dataset.v);
+      document.querySelectorAll("[data-hour]").forEach((b2) => {
+        b2.onclick = () => {
+          if (mode === "clock") setMode("stand");
+          setHour2(preset(b2.dataset.hour), true);
+        };
+      });
+      $2("hour").addEventListener("input", () => {
+        if (mode === "clock") setMode("stand");
+      });
+      $2("date").onchange = (e) => {
+        const [y, m2, d] = e.target.value.split("-").map(Number);
+        if (y) setDate(new Date(y, m2 - 1, d), true);
+      };
+      $2("today").onclick = () => setDate(/* @__PURE__ */ new Date(), false);
+      const v = $2("volume"), m = $2("mute"), apply = (x) => {
+        store2.set("volume", x);
+        setVolume(x);
+        v.value = x;
+        m.setAttribute("aria-pressed", x === 0);
+      };
+      v.value = +(store2.get("volume") ?? 1);
+      m.setAttribute("aria-pressed", +v.value === 0);
+      v.oninput = () => apply(+v.value);
+      m.onclick = () => apply(+v.value > 0 ? 0 : 1);
+      press2("time-mode", mode);
+      press2("lamp-mode", lamps);
+      press2("weather-mode", sky);
+    }
+    function start3(fixedHour) {
+      mount();
+      setDate(/* @__PURE__ */ new Date());
+      if (fixedHour !== null) {
+        mode = "stand";
+        press2("time-mode", "stand");
+        setHour2(fixedHour, true);
+      } else if (mode === "clock") setHour2(localHour(/* @__PURE__ */ new Date()), true);
+      else setHour2(+(store2.get("hour") || HOURS.day), true);
+      tickLamps(true);
+    }
+    const lampAct = LIGHTS.map((a) => a.id);
+    return { tick, start: start3, toggle, setDate, setMode, setLamps, setSky, weather, tickLamps, get mode() {
+      return mode;
+    }, get lamps() {
+      return lamps;
+    }, lampAct, preset, bakeHours };
+  }
+
   // src/ui/main.js
+  var ACTIONS2 = [...ACTIONS, ...STORY_ACTS];
   var $ = (id) => document.getElementById(id);
   var D = window.VILLA || {};
   var params = new URLSearchParams(location.search);
@@ -10911,13 +12375,15 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
   var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches || params.has("still");
   var small = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 700;
   var quality = params.get("q") || store.get("quality") || (small ? "eco" : "high");
-  var SHEETS = ["rooms", "palace", "light", "help"];
+  var SHEETS = ["rooms", "palace", "found", "light", "help"];
   var S5 = { mode: "orbit", view: null, zone: null, hour: HOURS.day, floor: 0, target: null };
   var rig = new Rig({ reduced });
   var walker = makeWalker(ROOMS, floorOf);
   var engine = null;
   var palace = null;
   var games = null;
+  var time = null;
+  var story = null;
   var minis = [];
   var MAIN = ["front", "foyer", "living", "dining", "kitchen", "bedroom", "bath", "garden"];
   var now = () => performance.now();
@@ -10979,7 +12445,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
   function visit() {
     if (S5.mode !== "visit") goTo(S5.back || S5.view || ROUTE[0]);
   }
-  function step(d) {
+  function step2(d) {
     if (S5.mode !== "visit") return goTo(S5.back || ROUTE[0]);
     const cur = S5.target || S5.view;
     let i = ROUTE.indexOf(cur);
@@ -10999,21 +12465,26 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
   var settleAt = 0;
   var idleAt = 0;
   var hearAt = 0;
-  function setHour(h, instant = false) {
-    h = Math.max(HOURS.min, Math.min(HOURS.max, h));
+  function setHour(h, instant = false, drift = false) {
+    h = (h % 24 + 24) % 24;
     engine.applyHour(h);
     S5.hour = h;
-    settleAt = instant ? 0 : now() + 260;
+    if (drift) {
+      if (settleAt <= now()) settleAt = now() + 6e3;
+    } else settleAt = instant ? 0 : now() + 260;
+    if (!drift && time && time.mode === "stand") store.set("hour", h.toFixed(2));
     if (instant) engine.settle(S5.zone);
     const e = engine.air.elevation;
     $("b-light").textContent = clockText(h);
     $("hour").value = h;
     $("hour-text").textContent = clockText(h);
-    $("hour-sun").textContent = e > 0 ? `солнце на ${Math.round(e)}° над горизонтом` : "солнце зашло";
-    document.querySelectorAll("[data-hour]").forEach((b2) => b2.setAttribute("aria-pressed", Math.abs(+b2.dataset.hour - h) < 0.05));
+    const mo = engine.air.moon;
+    $("hour-sun").textContent = e > 0 ? `солнце на ${Math.round(e)}° над горизонтом` : mo.elevation > 0 ? `Луна на ${Math.round(mo.elevation)}°, освещена на ${Math.round(mo.lit * 100)}%` : e > -6 ? "сумерки" : "ночь, Луна за горизонтом";
+    document.querySelectorAll("[data-hour]").forEach((b2) => b2.setAttribute("aria-pressed", !!time && Math.abs(time.preset(b2.dataset.hour) - h) < 0.05));
     rig.dirty = true;
   }
-  function mood(m = S5.hour > 18 ? "day" : "evening") {
+  function mood(m = S5.hour > 18 || S5.hour < 6 ? "day" : "evening") {
+    if (time && time.mode === "clock") time.setMode("stand");
     setHour(HOURS[m], true);
   }
   var el2 = (tag, props = {}, ...kids) => {
@@ -11098,7 +12569,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
   }
   function placeMarks() {
     const visit2 = S5.mode === "visit";
-    for (const g of engine.palace.children) g.visible = !visit2 || sight(rig.pos, g.userData.at);
+    for (const g2 of engine.palace.children) g2.visible = !visit2 || sight(rig.pos, g2.userData.at);
     const used = [];
     for (const m of marks) {
       const p = engine.project(m.at);
@@ -11113,7 +12584,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       m.b.style.transform = `translate(-50%, -50%) translate(${p.x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     }
   }
-  function sheet2(id, open) {
+  function sheet3(id, open) {
     queueMicrotask(() => {
       document.body.dataset.sheet = SHEETS.find((s2) => !$(s2).hidden) || "";
       if (engine) {
@@ -11140,7 +12611,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       const l = el2("div", { className: "places" });
       for (const z of zones) for (const v of roomByZone[z.id].views) {
         const b2 = el2("button", { onclick: () => {
-          sheet2("rooms", false);
+          sheet3("rooms", false);
           goTo(v.id);
         } }, v.title);
         b2.dataset.view = v.id;
@@ -11158,7 +12629,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     document.addEventListener("click", (e) => {
       const z = e.target.closest && e.target.closest(".p-zone");
       if (z && !$("fallback").contains(z)) {
-        sheet2("rooms", false);
+        sheet3("rooms", false);
         goTo(roomByZone[z.dataset.zone].views[0].id);
       }
     });
@@ -11193,9 +12664,9 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       if (z && z !== S5.zone) loose();
     } else if (rig.busy) rig.foot = null;
     if (rig.foot !== null && rig.foot !== void 0 && !rig.busy) {
-      const g = rig.foot + DIM.eye - rig.pos[1];
-      if (Math.abs(g) > 2e-3) {
-        rig.pos[1] += g * (1 - Math.exp(-dt * 11));
+      const g2 = rig.foot + DIM.eye - rig.pos[1];
+      if (Math.abs(g2) > 2e-3) {
+        rig.pos[1] += g2 * (1 - Math.exp(-dt * 11));
         rig.dirty = true;
       }
     }
@@ -11214,12 +12685,30 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     if (engine.playing) discDistance(S5.mode === "visit" ? far(byId.gramophone.at) : 30);
     let o = 0;
     if (S5.mode === "visit") {
-      for (const w of WINDOWS) if (opened.has(w.id)) {
-        const d = far(w.at);
+      for (const w2 of WINDOWS) if (opened.has(w2.id)) {
+        const d = far(w2.at);
         if (d < 9) o = Math.max(o, 1 / (1 + (d / 2.4) ** 2));
       }
     }
-    outdoors(o, S5.hour > 18.4);
+    {
+      const wd = (S5.weather || { wind: 0.1 }).wind, by = {};
+      for (const q of WINDOWS) if (opened.has(q.id)) by[q.zone] = 1;
+      for (const zz of Object.keys(engine.drafts || {})) engine.setDraft(zz, by[zz] ? 0.35 + wd : 0);
+    }
+    const w = S5.weather || { rain: 0, wind: 0.1, snow: 0, cover: 0 }, z = S5.mode === "visit" ? S5.zone : null, inside = !!z && indoor(z), upper = inside && (zoneById[z].floor || 0) >= 1, near = (q) => z === q || neighbours(z || "").some((n2) => n2.zone === q && !engine.shut.has(n2.link.id));
+    const outLevel = S5.mode !== "visit" ? 0.5 : inside ? o : 1, winter = S5.weather && S5.weather.cover > 0.5, night = S5.hour > 18.4 || S5.hour < 5.5;
+    outdoors(outLevel * (w.rain > 0.3 ? 0.15 : 1) * (winter ? night ? 0 : 0.35 : 1), night);
+    ambience({ hiss: w.rain * (inside ? 0.12 + 0.6 * o : 1) * (S5.mode === "visit" ? 1 : 0.6), roof: w.rain * (z === "attic" ? 1 : upper ? 0.35 : inside ? 0.15 : 0), wind: w.wind * (inside ? z === "attic" ? 0.45 : 0.1 + 0.5 * o : S5.mode === "visit" ? 1 : 0.5), tick: near("dining") ? (z === "dining" ? 1 : 0.3) / (1 + (far(byId.clock.at) / 3) ** 2) * 1.6 : 0, fire: z === "living" && !engine.fireOff ? 1 / (1 + (far(byId.fire.at) / 3) ** 2) : 0 });
+    if (S5.mode === "visit" && !S5.play) {
+      const d = Math.hypot(rig.pos[0] - (listen.p || rig.pos)[0], rig.pos[2] - (listen.p || rig.pos)[2]);
+      listen.walk = (listen.walk || 0) + Math.min(d, 1);
+      if (listen.walk > 0.7) {
+        listen.walk = 0;
+        if (!inside && w.cover > 0.5) step("snow");
+        else if ((z === "attic" || z === "landing" || z === "gallery") && Math.random() < 0.12) step("creak");
+      }
+    }
+    listen.p = rig.pos.slice();
   }
   function tapAt(x, y) {
     if (S5.mode !== "visit") return;
@@ -11231,14 +12720,14 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       const q = p2.map((v, i) => v - o[i]), t = q[0] * d[0] + q[1] * d[1] + q[2] * d[2];
       return t > 0.2 && t < far && Math.hypot(q[0] - d[0] * t, q[1] - d[1] * t, q[2] - d[2] * t) < r ? t : 1e9;
     };
-    for (const g of engine.palace.children) if (g.visible && along(g.userData.at, 0.3 * g.scale.x, 12) < 1e9) {
-      palace.pick(engine.palace.children.indexOf(g));
+    for (const g2 of engine.palace.children) if (g2.visible && along(g2.userData.at, 0.3 * g2.scale.x, 12) < 1e9) {
+      palace.pick(engine.palace.children.indexOf(g2));
       return;
     }
-    for (const a2 of ACTIONS) if (here(a2) && a2 !== S5.seat) {
+    for (const a2 of ACTIONS2) if (here(a2) && a2 !== S5.seat) {
       let t = 1e9;
       if (a2.kind === "door" && isOn(a2)) {
-        for (const b2 of LEAVES[a2.id] || []) {
+        for (const b2 of LEAVES2[a2.id] || []) {
           const q = rayBox(b2, o, d);
           if (q !== null && q < 4.2 && Math.abs(b2.y0 - (rig.pos[1] - DIM.eye)) < 1.5) t = Math.min(t, q);
         }
@@ -11261,13 +12750,18 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     rig.foot = null;
     refresh();
   }
-  var byId = Object.fromEntries(ACTIONS.map((a) => [a.id, a]));
-  var LEAVES = {};
+  var byId = Object.fromEntries(ACTIONS2.map((a) => [a.id, a]));
+  var LEAVES2 = {};
   var opened = /* @__PURE__ */ new Set();
-  for (const b2 of leafSolids()) (LEAVES[b2.id.slice(5)] = LEAVES[b2.id.slice(5)] || []).push(b2);
+  for (const b2 of leafSolids()) (LEAVES2[b2.id.slice(5)] = LEAVES2[b2.id.slice(5)] || []).push(b2);
   var here = (a) => a.sides ? a.sides.includes(S5.zone) : a.zone === S5.zone;
-  var isOn = (a) => a.kind === "door" ? !engine.shut.has(a.id) : a.kind === "tap" ? engine.taps.get(a.id).on : a.kind === "fire" ? !engine.fireOff : a.kind === "window" ? opened.has(a.id) : a.kind === "disc" ? !!engine.playing : a.kind === "burner" ? engine.burner.visible : a === S5.seat;
+  var isOn = (a) => a.kind === "lamp" ? engine.lampState(a.group) : a.kind === "door" ? !engine.shut.has(a.id) : a.kind === "tap" ? engine.taps.get(a.id).on : a.kind === "fire" ? !engine.fireOff : a.kind === "window" ? opened.has(a.id) : a.kind === "disc" ? !!engine.playing : a.kind === "burner" ? engine.burner.visible : a === S5.seat;
   var DO = {
+    doc: (a) => story.read(a),
+    lamp: (a) => {
+      time.toggle(a);
+      click(0.6, 0.15);
+    },
     door: (a, on2, sound) => {
       engine.setDoor(a.id, on2);
       if (sound) thud(on2 ? 0.8 : 1.3);
@@ -11295,7 +12789,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     book: (a) => games.read(a),
     plan: () => plan(zoneById[S5.zone].floor || 0),
     orbit: () => orbit(),
-    hour: () => sheet2("light"),
+    hour: () => sheet3("light"),
     disc: (a, on2) => {
       engine.playing = !on2;
       gramophone(!on2);
@@ -11324,13 +12818,13 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
   }
   var actBtn = /* @__PURE__ */ new Map();
   var REACH = { piano: 3.4, chess: 3, seat: 1.9, window: 2.1, type: 2.4 };
-  var MINOR = { seat: 150, window: 130 };
+  var MINOR = { seat: 150, window: 130, lamp: 170 };
   function besideDoor(a) {
     const L = a.jambs.map((p) => [p, engine.project(p)]).filter(([, p]) => p.front && p.x > 74 && p.x < innerWidth - 74).sort((p, q) => Math.abs(p[1].x - innerWidth / 2) - Math.abs(q[1].x - innerWidth / 2));
     return L.length ? L[0][0] : a.at;
   }
   function placeActs() {
-    const show = S5.mode === "visit" && (!S5.play || S5.play === "seat") && !rig.fade ? ACTIONS.filter((a) => here(a) && a !== S5.seat && !(S5.play && (a.kind === "seat" || a.kind === "door"))).map((a) => {
+    const show = S5.mode === "visit" && (!S5.play || S5.play === "seat") && !rig.fade ? ACTIONS2.filter((a) => here(a) && a !== S5.seat && !(S5.play && (a.kind === "seat" || a.kind === "door"))).map((a) => {
       const at = a.kind === "door" && isOn(a) ? besideDoor(a) : a.at;
       return { a, at, d: Math.hypot(at[0] - rig.pos[0], at[2] - rig.pos[2]) };
     }).filter((q) => q.d < (REACH[q.a.kind] || 2.7)).map((q) => ({ ...q, p: engine.project(q.at) })).filter((q) => q.p.front && q.p.x > 70 && q.p.x < innerWidth - 70 && q.p.y > 100 && q.p.y < innerHeight - 110 && sight(rig.pos, q.at)).map((q) => ({ ...q, k: Math.abs(q.p.x - innerWidth / 2) + (MINOR[q.a.kind] || 0) + (q.a.kind === "door" && isOn(q.a) ? 140 : 0) })).sort((p, q) => p.k - q.k).slice(0, 2) : [];
@@ -11563,7 +13057,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       const t = e.target, typing = t.matches && t.matches("input:not([type=range]), textarea");
       if (e.key === "Escape") {
         if (S5.play && !SHEETS.some((k) => !$(k).hidden)) return games.leave();
-        if (SHEETS.some((s2) => !$(s2).hidden)) sheet2(null);
+        if (SHEETS.some((s2) => !$(s2).hidden)) sheet3(null);
         else if (rig.stop()) loose();
         return;
       }
@@ -11582,7 +13076,13 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         return K2[e.key]();
       }
       if (e.repeat) return;
-      const C2 = { KeyN: () => step(1), KeyP: () => step(-1), PageDown: () => step(1), PageUp: () => step(-1), KeyO: () => orbit(), KeyM: () => plan(), KeyV: visit, KeyL: () => mood(), BracketLeft: () => setHour(S5.hour - 1, true), BracketRight: () => setHour(S5.hour + 1, true), KeyK: () => sheet2("rooms"), KeyJ: () => sheet2("palace"), KeyE: useNearest, KeyH: () => sheet2("help"), KeyR: reset };
+      const C2 = { KeyN: () => step2(1), KeyP: () => step2(-1), PageDown: () => step2(1), PageUp: () => step2(-1), KeyO: () => orbit(), KeyM: () => plan(), KeyV: visit, KeyL: () => mood(), BracketLeft: () => {
+        if (time.mode === "clock") time.setMode("stand");
+        setHour(S5.hour - 1, true);
+      }, BracketRight: () => {
+        if (time.mode === "clock") time.setMode("stand");
+        setHour(S5.hour + 1, true);
+      }, KeyK: () => sheet3("rooms"), KeyJ: () => sheet3("palace"), KeyE: useNearest, KeyH: () => sheet3("help"), KeyR: reset };
       if (C2[e.code]) {
         e.preventDefault();
         return C2[e.code]();
@@ -11599,16 +13099,13 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     });
     addEventListener("blur", () => held.clear());
     for (const b2 of $("modes").children) b2.onclick = () => ({ orbit, plan: () => plan(), visit })[b2.dataset.mode](b2.dataset.mode === "orbit" ? void 0 : void 0);
-    $("b-prev").onclick = () => step(-1);
-    $("b-next").onclick = () => step(1);
+    $("b-prev").onclick = () => step2(-1);
+    $("b-next").onclick = () => step2(1);
     $("b-reset").onclick = reset;
     $("hour").oninput = (e) => setHour(+e.target.value);
-    document.querySelectorAll("[data-hour]").forEach((b2) => {
-      b2.onclick = () => setHour(+b2.dataset.hour, true);
-    });
     for (const s2 of SHEETS) {
-      if ($("b-" + s2)) $("b-" + s2).onclick = () => sheet2(s2);
-      $(s2).querySelector(".close").onclick = () => sheet2(s2, false);
+      if ($("b-" + s2)) $("b-" + s2).onclick = () => sheet3(s2);
+      $(s2).querySelector(".close").onclick = () => sheet3(s2, false);
     }
     const q = $("b-quality");
     q.textContent = quality === "high" ? "Включить экономный режим" : "Включить высокое качество";
@@ -11640,6 +13137,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     draw(t, dt);
   }
   function draw(t, dt) {
+    if (time) time.tick(t, dt);
     rig.update(t);
     if (S5.mode === "visit" && !S5.play) roam(dt);
     if (t > hearAt) {
@@ -11705,11 +13203,19 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       return a;
     }));
   }
-  async function readLight() {
-    if (!D.light) return null;
-    const src = D.light.data ? Uint8Array.from(atob(D.light.data), (c) => c.charCodeAt(0)) : new Uint8Array(await (await fetch(D.light.url)).arrayBuffer());
+  var lightKeys = () => Object.keys(D.light && (D.light.data || D.light.url) || {});
+  async function lightChunk(k) {
+    const L = D.light, src = L.data ? Uint8Array.from(atob(L.data[k]), (c) => c.charCodeAt(0)) : new Uint8Array(await (await fetch(L.url[k])).arrayBuffer());
     const s2 = new Response(new Blob([src]).stream().pipeThrough(new DecompressionStream("gzip")));
-    return { meta: D.light.meta, bytes: new Uint8Array(await s2.arrayBuffer()) };
+    return new Uint8Array(await s2.arrayBuffer());
+  }
+  async function readLight(first) {
+    if (!D.light) return null;
+    const chunks = {};
+    await Promise.all(lightKeys().filter((k) => first.has(k)).map(async (k) => {
+      chunks[k] = await lightChunk(k);
+    }));
+    return { meta: D.light.meta, chunks };
   }
   async function start2() {
     const bar = (p, text) => {
@@ -11732,14 +13238,37 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     });
     $("stage").addEventListener("webglcontextrestored", () => location.reload());
     try {
+      try {
+        await Promise.race([Promise.all(["Caveat", "Bad Script", "Marck Script", "Neucha"].map((f) => document.fonts.load(`24px "${f}"`, "Аа"))), new Promise((r) => setTimeout(r, 2500))]);
+      } catch {
+      }
+      const pr = datePair(dayOfYear(/* @__PURE__ */ new Date())), first = /* @__PURE__ */ new Set(["lamp", "eq", pr.a, pr.b]);
       let light = null;
       try {
-        light = await readLight();
+        light = await readLight(first);
       } catch (e) {
         console.warn("Запечённый свет не прочитан", e);
       }
       await engine.load(light, bar, pause);
       engine.pvs = D.pvs;
+      setTimeout(async () => {
+        for (const k of lightKeys().filter((q) => !first.has(q))) {
+          try {
+            engine.addChunk(k, await lightChunk(k));
+            rig.dirty = true;
+          } catch (e) {
+            console.warn("часть света не прочитана", k, e);
+          }
+        }
+      }, 1500);
+      if (D.frost) {
+        const img = new Image();
+        img.onload = () => {
+          engine.setFrost(img);
+          rig.dirty = true;
+        };
+        img.src = D.frost;
+      }
       resize();
       addEventListener("resize", resize);
       bindInput();
@@ -11747,9 +13276,9 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       addEventListener("resize", edge);
       mountKeys();
       games = mountPlay({ S: S5, rig, engine: () => engine, $, el: el2, store, now, refresh, loose, toPalace: (t) => {
-        sheet2("palace", true);
+        sheet3("palace", true);
         palace.fill(t);
-      }, evening: () => setHour(HOURS.evening, true), sheet: (id) => sheet2(id), stopWalk: () => {
+      }, evening: () => setHour(HOURS.evening, true), sheet: (id) => sheet3(id), stopWalk: () => {
         held.clear();
         vel[0] = vel[1] = 0;
         rig.foot = null;
@@ -11771,12 +13300,28 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         S5.view = h;
         S5.zone = v.zone;
       }
+      engine.onThunder = (d) => thunder(d, S5.mode === "visit" && S5.zone && indoor(S5.zone) ? 0.6 : 1);
+      setVolume(+(store.get("volume") ?? 1));
+      story = mountStory({ S: S5, rig, $, el: el2, store, games, sheet: (id) => sheet3(id) });
+      story.mount();
+      $("help-found").onclick = () => sheet3("found");
       refresh();
       engine.snapDoors();
+      time = mountTime({ S: S5, engine: () => engine, $, store, rig, now, setHour });
       {
-        const l = params.get("light");
-        if (l) setHour(l in HOURS ? HOURS[l] : +l || HOURS.day, true);
-        else setHour(HOURS.day, true);
+        const l = params.get("light"), d = params.get("date");
+        time.start(l ? l in HOURS ? HOURS[l] : +l || HOURS.day : null);
+        if (d) {
+          const [y, m, q] = d.split("-").map(Number);
+          if (y) time.setDate(new Date(y, m - 1, q), true);
+        }
+        if (params.get("sky")) time.setSky(params.get("sky"));
+        if (params.get("lamps")) time.setLamps(params.get("lamps"));
+        if (params.has("lit")) {
+          time.setLamps("manual");
+          const on2 = new Set(params.get("lit").split(","));
+          GROUPS.forEach((g2, i) => engine.setLamp(i, on2.has(g2), true));
+        }
       }
       draw(now(), 0);
       document.body.dataset.state = "ready";
@@ -11789,9 +13334,11 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       fallback("Дом не удалось собрать: " + e.message + ".");
     }
   }
-  window.villa = { ACTIONS, opened, get games() {
+  window.villa = { ACTIONS: ACTIONS2, opened, get story() {
+    return story;
+  }, get games() {
     return games;
-  }, zoneAt, act, tapAt, held, press, leavePiano, S: S5, rig, goTo, orbit, plan, step, mood, setHour, draw, VIEWS, ROUTE, get engine() {
+  }, zoneAt, act, tapAt, held, press, leavePiano, S: S5, rig, goTo, orbit, plan, step: step2, mood, setHour, draw, VIEWS, ROUTE, get engine() {
     return engine;
   }, get palace() {
     return palace;

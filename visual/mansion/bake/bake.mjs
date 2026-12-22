@@ -30,7 +30,7 @@ const q8 = (x, m) => Math.max(0, Math.min(255, Math.round(255 * Math.sqrt(Math.m
 const pack = planes => { const raw = Buffer.alloc(n * planes.length); planes.forEach((p, k) => { let last = 0; for (let i = 0; i < n; i++) { raw[k * n + i] = (p[i] - last) & 255; last = p[i]; } }); return zlib.gzipSync(raw, { level: 9 }); };
 const metaPath = here + '/light.json', old = fs.existsSync(metaPath) ? JSON.parse(fs.readFileSync(metaPath, 'utf8')) : {};
 const meta = old.signature === sig && old.verts === n && old.chunks ? old : { verts: n, signature: sig, chunks: {} }; meta.groups = GROUPS;
-const KS = 8, KEEP = 6;
+const KS = 10, KEEP = 8;
 for (const part of which) {
   const day = DATES[part], hours = bakeHours(day), withLamps = part === 'eq', tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'villa-bake-')), mats = [0, 1].flatMap(leaf => ids.flatMap(k => { const m = MATERIALS[k]; return [...m.albedo, leaf || (m.cut ? 0.45 : m.through || 0), m.double ? 1 : 0]; }));
   if (part === 'win') mats.push(...SNOW, 0, 0);
@@ -50,7 +50,7 @@ for (const part of which) {
   const gz = pack(planes); fs.writeFileSync(here + `/light-${part}.bin`, gz); meta.chunks[part] = { planes: planes.length, day, hours, rays: +rays, passes: +passes, kb: Math.round(gz.length / 1024) };
   let note = '';
   if (withLamps) {
-    // 12 байт: корни света шести сильнейших групп и их номера; свет остальных групп сложен в шестую
+    // 16 байт: корни света восьми сильнейших групп и их номера; свет остальных групп сложен в восьмую
     const L = Array.from({ length: KEEP * 2 }, () => new Uint8Array(n)), worst = []; let lmax = 0;
     for (let i = 0; i < n; i++) { const v = [], o = i * KS; let tot = rem[i]; for (let k = 0; k < KS; k++) { const l = lum(lampV, o + k) / tint; v.push(l); tot += l; } let kept = 0; for (let k = 0; k < KEEP - 1; k++) kept += v[k]; const last = tot - kept; for (let k = 0; k < KEEP; k++) { const val = k < KEEP - 1 ? v[k] : last; L[k][i] = q8(val, RANGE.lamp); L[KEEP + k][i] = lampIds[o + (val > 0 ? k : 0)]; } lmax = Math.max(lmax, tot); if (tot > 0.03) worst.push((last - v[KEEP - 1]) / tot); }
     worst.sort((a, b) => a - b); const err = { p999: +(worst[Math.floor(worst.length * 0.999)] || 0).toFixed(4), p99: +(worst[Math.floor(worst.length * 0.99)] || 0).toFixed(4), max: +(worst[worst.length - 1] || 0).toFixed(4) };

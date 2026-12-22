@@ -13,7 +13,7 @@ export const STORY_ACTS = [
     return { id: 'doc:' + s.id, kind: 'doc', item: s.id, zone: s.zone, at: wall ? s.at.map((v, i) => v + n[i] * 0.1) : [s.at[0], s.at[1] + up, s.at[2]], r: wall ? 0.45 : 0.35, on: s.build === 'portrait' ? 'Рассмотреть портрет' : s.build === 'mailbox' ? 'Открыть почтовый ящик' : 'Прочитать', wall, normal: n, portrait: s.build === 'portrait' ? PORTRAITS[s.k] : null }; }),
   { id: 'doc:piano', kind: 'doc', item: 'piano', zone: 'living', at: [PIANO.look[0], PIANO.look[1] + 0.4, PIANO.look[2]], r: 0.3, on: 'Взять листок с пюпитра', wall: false, normal: [0, 0, 1] },
 ];
-export function mountStory({ S, rig, $, el, store, now, games, refresh, sheet }) {
+export function mountStory({ S, rig, $, el, store, games, sheet }) {
   const came = Date.now(), found = new Set((() => { try { return JSON.parse(store.get('found') || '[]'); } catch { return []; } })());
   const save = () => store.set('found', JSON.stringify([...found])); let cur = null;
   const visits = (() => { try { return JSON.parse(store.get('visits') || '[]'); } catch { return []; } })(); { const today = new Date().toDateString(); if (visits[visits.length - 1] !== today) { visits.push(today); store.set('visits', JSON.stringify(visits.slice(-60))); } }

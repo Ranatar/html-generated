@@ -4,7 +4,7 @@ import { LINKS, indoor } from '../core/house.js';
 import { GROUPS } from '../rooms/index.js';
 import { LIGHTS } from '../rooms/actions.js';
 import { setVolume } from './sound.js';
-import { weatherAt, fixedWeather, wetness, snowCover, foliage, frost, KIND_TITLE, season } from '../core/weather.js';
+import { weatherAt, fixedWeather, wetness, snowCover, foliage, frost, KIND_TITLE } from '../core/weather.js';
 
 const OUTSIDE = new Set(['portico', 'garden', 'terrace', 'side']), CANDLE = 'terrace-candle';
 const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
@@ -30,8 +30,8 @@ export function mountTime({ S, engine, $, store, rig, now, setHour }) {
   /** Погода на дату и час: сама по себе или выбранная; плюс мокрая земля, снег, иней и листва по времени года. */
   function weather(force = false) {
     const key = `${date.getFullYear()}|${S.day}|${Math.round(S.hour * 20)}|${sky}`; if (!force && key === wxAt) return; wxAt = key; const y = date.getFullYear(), d = S.day, h = S.hour, fixed = sky === 'auto' ? null : sky;
-    const w = fixed ? fixedWeather(fixed) : weatherAt(y, d, h), f = foliage(d), winter = season(d) === 'winter';
-    const o = { ...w, wet: wetness(y, d, h, fixed), cover: snowCover(y, d, h, fixed), frost: frost(d, h) * (fixed === 'snow' ? 1 : 1), leaf: f.leaf, autumn: f.autumn, spring: f.spring, bloom: f.bloom, ice: d >= 345 || d < 50 ? 1 : 0 };
+    const w = fixed ? fixedWeather(fixed) : weatherAt(y, d, h), f = foliage(d);
+    const o = { ...w, wet: wetness(y, d, h, fixed), cover: snowCover(y, d, h, fixed), frost: frost(d, h), leaf: f.leaf, autumn: f.autumn, spring: f.spring, bloom: f.bloom, ice: d >= 345 || d < 50 ? 1 : 0 };
     E().setWeather(o); S.weather = o; const words = { clear: 'ясно', cloudy: 'облачно', rain: 'дождь', storm: 'гроза', fog: 'туман', snow: 'снегопад' };
     $('weather-text').textContent = `${sky === 'auto' ? 'Сейчас ' : ''}${words[w.kind]}${o.cover > 0.5 ? ', лежит снег' : ''}${o.wet > 0.3 && !w.rain ? ', после дождя мокро' : ''}${o.frost > 0.3 ? ', на стёклах иней' : ''}. ${sky === 'auto' ? 'Погода меняется сама, раз в несколько часов.' : 'Погода выбрана: ' + KIND_TITLE[sky].toLowerCase() + '.'}`; rig.dirty = true;
   }

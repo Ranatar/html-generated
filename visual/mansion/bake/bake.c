@@ -22,7 +22,7 @@ typedef struct { V a, e1, e2, n; int i[3], mat; } Tri;
 typedef struct { float lo[3], hi[3]; int l, c; } Node;   // l — левый ребёнок или первый треугольник, c — число треугольников (0 — узел)
 typedef struct { V alb; float through; int dbl; } Mat;
 typedef struct { V p, col; float r; int g; } Lamp;
-#define KS 8
+#define KS 10
 #define NG 32
 typedef struct { unsigned char id[KS]; V v[KS]; } Slots;
 static int NV, NT, NM, NL, NB; static V *P, *N, *S; static unsigned char *BK; static Tri *T; static Node *B; static int nb; static Mat *M; static Lamp *L;
