@@ -2,17 +2,7 @@
 import { parse, fen, START, moves, make, result, inCheck, think } from '../core/chess.js';
 import { wrapText } from '../render/games.js';
 import { click, bell, thud } from './sound.js';
-/** Марк Аврелий, «К себе»: перевод с греческого сделан для этой страницы. */
-export const BOOK = [
-  ['II, 1', 'С утра сказать себе: встречу навязчивого, неблагодарного, заносчивого, коварного, завистливого, нелюдимого. Всё это сошлось в них от неведения добра и зла.'],
-  ['IV, 3', 'Ищут себе уединения: деревню, взморье, горы. А ведь можно в любой час уйти в себя. Нигде человеку не укрыться тише и спокойнее, чем в собственной душе.'],
-  ['IV, 43', 'Век — словно река из всего, что случается, и стремительный поток. Едва что-то показалось, его уже унесло, мимо несёт другое, унесёт и его.'],
-  ['V, 1', 'Поутру, когда не хочется вставать, держи наготове: я просыпаюсь для человеческого дела.'],
-  ['V, 16', 'Какие представления у тебя часты, таким будет и твой разум: душа окрашивается представлениями.'],
-  ['VI, 6', 'Лучший способ защититься — не уподобляться обидчику.'],
-  ['VII, 59', 'Смотри внутрь. Внутри источник добра, и он всегда может забить, если всегда копать.'],
-  ['X, 16', 'Хватит рассуждать, каким должен быть хороший человек. Пора им быть.'],
-];
+import { BOOK, SPREADS } from '../core/book.js';
 export function mountPlay({ S, rig, engine, $, el, store, now, refresh, loose, toPalace, evening, sheet, stopWalk }) {
   const btn = (t, f, c = '') => el('button', { textContent: t, onclick: f, className: c }), text = t => { $('d-text').textContent = t; }; let onLeave = null;
   const panel = (acts, body = []) => { $('d-acts').replaceChildren(...acts); $('d-body').replaceChildren(...body); $('desk').hidden = false; };
@@ -63,6 +53,10 @@ export function mountPlay({ S, rig, engine, $, el, store, now, refresh, loose, t
   }
 
   // ── книга на пюпитре
-  let leafNo = 0; function read() { const b = $('book').querySelector('.body'), show = () => { const [n, t] = BOOK[leafNo]; b.replaceChildren(el('p', { className: 'verse', textContent: t }), el('p', { className: 'fine', textContent: `Марк Аврелий, «К себе», ${n}. Перевод с греческого сделан для этой виллы.` }), el('div', { className: 'acts' }, btn('Назад', () => { leafNo = (leafNo + BOOK.length - 1) % BOOK.length; click(0.5, 0.1); show(); }), btn('Перевернуть', () => { leafNo = (leafNo + 1) % BOOK.length; click(0.5, 0.1); show(); }, 'primary'))); }; show(); sheet('book', true); }
-  return { enter, leave, sit, chess, chessTap, typewriter, scope, read, setup, get G() { return G; }, set G(v) { G = v; engine().games.put(G.b); }, typed };
+  // ── фолиант на пюпитре: текст на самих страницах, внизу только листать
+  const page = n => { const E = engine(), to = (n + SPREADS) % SPREADS, dir = n > E.games.spread ? 1 : -1; if (to === E.games.spread) return; E.games.turn(dir, to); click(0.35, 0.18); setTimeout(() => click(0.3, 0.1), 380); rig.dirty = true; say(to); };
+  const say = n => { const a = BOOK[n * 2], b = BOOK[n * 2 + 1]; text(`Марк Аврелий, «К себе». Разворот ${n + 1} из ${SPREADS}`); $('d-sr').textContent = `${a[0]}. ${a[1]} ${b[0]}. ${b[1]}`; };
+  function read(a) { enter('book', a, { fov: innerHeight > innerWidth ? 58 : 40 }); panel([btn('← Назад', () => page(engine().games.spread - 1)), btn('Перевернуть →', () => page(engine().games.spread + 1)), up()], [el('p', { className: 'fine', textContent: 'Перевод с греческого сделан для этой виллы. Стрелки ← → листают.' }), el('p', { id: 'd-sr', className: 'sr' })]); say(engine().games.spread); }
+  const bookKey = e => { if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') { page(engine().games.spread + (e.code === 'ArrowRight' ? 1 : -1)); e.preventDefault(); return true; } return false; };
+  return { enter, leave, sit, chess, chessTap, typewriter, scope, read, bookKey, setup, get G() { return G; }, set G(v) { G = v; engine().games.put(G.b); }, typed };
 }

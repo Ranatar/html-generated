@@ -1133,6 +1133,12 @@
       }
       return this;
     }
+    /** Четырёхугольник с заданными текстурными координатами вершин. */
+    quadUV(a, b2, c, d, uv) {
+      const bt = this.batch(), n2 = norm(cross(sub(b2, a), sub(d, a))), i = [a, b2, c, d].map((p, k) => this.v(bt, p, n2, ...uv[k]));
+      bt.idx.push(i[0], i[1], i[2], i[0], i[2], i[3]);
+      return this;
+    }
     tri(a, b2, c) {
       const bt = this.batch(), n2 = norm(cross(sub(b2, a), sub(c, a))), U = norm(sub(b2, a)), V = cross(n2, U);
       const f = (p) => {
@@ -3165,6 +3171,351 @@
     });
   }
 
+  // src/core/book.js
+  var BOOK = [
+    ["II, 1", "С утра сказать себе: встречу навязчивого, неблагодарного, заносчивого, коварного, завистливого, нелюдимого. Всё это сошлось в них от неведения добра и зла."],
+    ["IV, 3", "Ищут себе уединения: деревню, взморье, горы. А ведь можно в любой час уйти в себя. Нигде человеку не укрыться тише и спокойнее, чем в собственной душе."],
+    ["IV, 43", "Век — словно река из всего, что случается, и стремительный поток. Едва что-то показалось, его уже унесло, мимо несёт другое, унесёт и его."],
+    ["V, 1", "Поутру, когда не хочется вставать, держи наготове: я просыпаюсь для человеческого дела."],
+    ["V, 16", "Какие представления у тебя часты, таким будет и твой разум: душа окрашивается представлениями."],
+    ["VI, 6", "Лучший способ защититься — не уподобляться обидчику."],
+    ["VII, 59", "Смотри внутрь. Внутри источник добра, и он всегда может забить, если всегда копать."],
+    ["X, 16", "Хватит рассуждать, каким должен быть хороший человек. Пора им быть."]
+  ];
+  var SPREADS = BOOK.length / 2;
+
+  // src/render/textures/books.js
+  var SERIF = 'Georgia, "Times New Roman", "Liberation Serif", serif';
+  var SPINE = { cols: 32, rows: 4, singles: 96, sets: 4, vols: 8 };
+  var TITLES = [
+    ["ГОМЕР", "Илиада"],
+    ["ГОМЕР", "Одиссея"],
+    ["ГЕСИОД", "Труды и дни"],
+    ["ЭСХИЛ", "Орестея"],
+    ["СОФОКЛ", "Царь Эдип"],
+    ["ЕВРИПИД", "Медея"],
+    ["АРИСТОФАН", "Облака"],
+    ["ГЕРОДОТ", "История"],
+    ["ФУКИДИД", "История войны"],
+    ["КСЕНОФОНТ", "Анабасис"],
+    ["ПЛАТОН", "Государство"],
+    ["ПЛАТОН", "Пир"],
+    ["АРИСТОТЕЛЬ", "Метафизика"],
+    ["АРИСТОТЕЛЬ", "Никомахова этика"],
+    ["АРИСТОТЕЛЬ", "Поэтика"],
+    ["ЭПИКТЕТ", "Беседы"],
+    ["СЕНЕКА", "Письма к Луцилию"],
+    ["ЦИЦЕРОН", "Об обязанностях"],
+    ["ЛУКРЕЦИЙ", "О природе вещей"],
+    ["VERGILIVS", "AENEIS"],
+    ["HORATIVS", "CARMINA"],
+    ["ОВИДИЙ", "Метаморфозы"],
+    ["ТАЦИТ", "Анналы"],
+    ["СВЕТОНИЙ", "Жизнь двенадцати цезарей"],
+    ["ПЛИНИЙ", "Естественная история"],
+    ["МАРК АВРЕЛИЙ", "К себе"],
+    ["АВГУСТИН", "Исповедь"],
+    ["БОЭЦИЙ", "Утешение философией"],
+    ["ДАНТЕ", "Божественная комедия"],
+    ["ПЕТРАРКА", "Канцоньере"],
+    ["БОККАЧЧО", "Декамерон"],
+    ["МАКИАВЕЛЛИ", "Государь"],
+    ["ЭРАЗМ", "Похвала глупости"],
+    ["МОР", "Утопия"],
+    ["МОНТЕНЬ", "Опыты"],
+    ["СЕРВАНТЕС", "Дон Кихот"],
+    ["ШЕКСПИР", "Гамлет"],
+    ["ШЕКСПИР", "Буря"],
+    ["БЭКОН", "Новый Органон"],
+    ["ГАЛИЛЕЙ", "Диалог"],
+    ["ДЕКАРТ", "Рассуждение о методе"],
+    ["ПАСКАЛЬ", "Мысли"],
+    ["СПИНОЗА", "Этика"],
+    ["ГОББС", "Левиафан"],
+    ["МИЛЬТОН", "Потерянный рай"],
+    ["ЛОКК", "Опыт о разумении"],
+    ["НЬЮТОН", "Начала"],
+    ["ЛЕЙБНИЦ", "Монадология"],
+    ["СВИФТ", "Путешествия Гулливера"],
+    ["ДЕФО", "Робинзон Крузо"],
+    ["ВОЛЬТЕР", "Кандид"],
+    ["РУССО", "Общественный договор"],
+    ["ЮМ", "Трактат о природе"],
+    ["СМИТ", "Богатство народов"],
+    ["КАНТ", "Критика чистого разума"],
+    ["ГЁТЕ", "Фауст"],
+    ["ШИЛЛЕР", "Разбойники"],
+    ["ГЕГЕЛЬ", "Феноменология духа"],
+    ["ШОПЕНГАУЭР", "Мир как воля"],
+    ["ОСТИН", "Гордость и предубеждение"],
+    ["БАЙРОН", "Дон Жуан"],
+    ["ГЮГО", "Отверженные"],
+    ["БАЛЬЗАК", "Отец Горио"],
+    ["СТЕНДАЛЬ", "Красное и чёрное"],
+    ["ФЛОБЕР", "Госпожа Бовари"],
+    ["ДИККЕНС", "Холодный дом"],
+    ["ДАРВИН", "Происхождение видов"],
+    ["ГУМБОЛЬДТ", "Космос"],
+    ["КАРАМЗИН", "История государства"],
+    ["КРЫЛОВ", "Басни"],
+    ["ГРИБОЕДОВ", "Горе от ума"],
+    ["ПУШКИН", "Евгений Онегин"],
+    ["ЛЕРМОНТОВ", "Герой нашего времени"],
+    ["ГОГОЛЬ", "Мёртвые души"],
+    ["ТУРГЕНЕВ", "Записки охотника"],
+    ["ГОНЧАРОВ", "Обломов"],
+    ["ТЮТЧЕВ", "Стихотворения"],
+    ["ТОЛСТОЙ", "Война и мир"],
+    ["ТОЛСТОЙ", "Анна Каренина"],
+    ["ДОСТОЕВСКИЙ", "Братья Карамазовы"],
+    ["ДОСТОЕВСКИЙ", "Идиот"],
+    ["ЧЕХОВ", "Рассказы"],
+    ["ЛЕСКОВ", "Очарованный странник"],
+    ["СОЛОВЬЁВ", "Оправдание добра"],
+    ["ДАЛЬ", "Толковый словарь"],
+    ["ЕВКЛИД", "Начала"],
+    ["ПТОЛЕМЕЙ", "Альмагест"],
+    ["КОПЕРНИК", "О вращениях"],
+    ["КЕПЛЕР", "Новая астрономия"],
+    ["VITRVVIVS", "DE ARCHITECTVRA"],
+    ["ПАЛЛАДИО", "Четыре книги об архитектуре"],
+    ["LIVIVS", "AB VRBE CONDITA"],
+    ["CAESAR", "DE BELLO GALLICO"],
+    ["ЖУКОВСКИЙ", "Баллады"],
+    ["БАТЮШКОВ", "Опыты"],
+    ["ГЕРЦЕН", "Былое и думы"]
+  ];
+  var SETS = [["ЭНЦИКЛОПЕДИЯ", "Словарь", "#3a2a22"], ["ПЛУТАРХ", "Жизнеописания", "#2f4a3a"], ["ПУШКИН", "Сочинения", "#5e2320"], ["ГИББОН", "Упадок Рима", "#283a5a"]];
+  var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
+  var BASE = [[111, 35, 32], [44, 74, 53], [43, 58, 92], [123, 90, 52], [201, 185, 148]];
+  var spineBase = (cell) => cell >= SPINE.singles ? [0, 1, 0, 2][Math.floor((cell - SPINE.singles) / SPINE.vols)] : cell % 5;
+  var rgb = (c, k = 1) => `rgb(${c.map((v) => Math.max(0, Math.min(255, v * k)) | 0).join(",")})`;
+  function spines(cv) {
+    const W4 = 64, H2 = 512, cv2 = cv;
+    cv2.width = W4 * SPINE.cols;
+    cv2.height = H2 * SPINE.rows;
+    const x = cv2.getContext("2d"), r = seeded(1847);
+    const gold = (y0, y1) => {
+      const g = x.createLinearGradient(0, y0, 0, y1);
+      g.addColorStop(0, "#f3d98f");
+      g.addColorStop(0.5, "#c79a45");
+      g.addColorStop(1, "#8a6528");
+      return g;
+    };
+    const fit = (t, w, h, max) => {
+      let s2 = max;
+      x.font = `${s2}px ${SERIF}`;
+      const m = x.measureText(t).width;
+      if (m > w) s2 = Math.max(8, s2 * w / m);
+      return Math.min(s2, h);
+    };
+    for (let c = 0; c < SPINE.cols * SPINE.rows; c++) {
+      const X0 = c % SPINE.cols * W4, Y0 = Math.floor(c / SPINE.cols) * H2, set = c >= SPINE.singles ? SETS[Math.floor((c - SPINE.singles) / SPINE.vols)] : null, vol = (c - SPINE.singles) % SPINE.vols, [au, ti] = set ? [set[0], set[1]] : TITLES[c % TITLES.length], kind = set ? 4 : Math.floor(r() * 4);
+      const base3 = set ? set[2].match(/\w\w/g).map((h) => parseInt(h, 16)) : BASE[c % 5].map((v) => v * (0.78 + 0.42 * r())), light = base3[0] + base3[1] + base3[2] > 420, ink = light ? "#2a1d14" : null;
+      x.save();
+      x.translate(X0, Y0);
+      x.beginPath();
+      x.rect(0, 0, W4, H2);
+      x.clip();
+      x.fillStyle = rgb(base3);
+      x.fillRect(0, 0, W4, H2);
+      for (let i = 0; i < 260; i++) {
+        x.globalAlpha = 0.06 + 0.06 * r();
+        x.fillStyle = r() < 0.5 ? "#000" : "#fff";
+        x.fillRect(r() * W4, r() * H2, 1 + r() * 3, 1 + r() * (kind === 1 ? 1 : 6));
+      }
+      x.globalAlpha = 1;
+      const sh = x.createLinearGradient(0, 0, W4, 0);
+      sh.addColorStop(0, "rgba(0,0,0,.45)");
+      sh.addColorStop(0.22, "rgba(0,0,0,0)");
+      sh.addColorStop(0.55, "rgba(255,255,255,.08)");
+      sh.addColorStop(0.8, "rgba(0,0,0,0)");
+      sh.addColorStop(1, "rgba(0,0,0,.5)");
+      x.fillStyle = sh;
+      x.fillRect(0, 0, W4, H2);
+      const rule = (y, h = 3) => {
+        x.fillStyle = ink || gold(y, y + h);
+        x.fillRect(4, y, W4 - 8, h);
+      }, band = (y) => {
+        x.fillStyle = "rgba(0,0,0,.45)";
+        x.fillRect(0, y + 7, W4, 4);
+        x.fillStyle = "rgba(255,255,255,.22)";
+        x.fillRect(0, y, W4, 3);
+        rule(y - 5, 2);
+        rule(y + 13, 2);
+      };
+      let t0 = 120, t1 = 440;
+      if (kind === 0) {
+        for (const y of [40, 470]) band(y);
+        x.fillStyle = "#1c1210";
+        x.fillRect(5, 112, W4 - 10, 300);
+        x.strokeStyle = "#b08a44";
+        x.lineWidth = 2;
+        x.strokeRect(8, 116, W4 - 16, 292);
+        t0 = 124;
+        t1 = 404;
+      } else if (kind === 1) {
+        for (const y of [18, 26, 486, 494]) rule(y, 2);
+      } else if (kind === 2) {
+        x.fillStyle = light ? "#5c2a20" : "#e8dcbc";
+        x.fillRect(0, 22, W4, 70);
+        rule(18, 2);
+        rule(94, 2);
+        x.fillStyle = light ? "#e8dcbc" : "#2a1d14";
+        const s3 = fit(au, W4 - 12, 22, 18);
+        x.font = `${s3}px ${SERIF}`;
+        x.textAlign = "center";
+        x.fillText(au.length > 7 ? au.slice(0, 6) + "." : au, W4 / 2, 62);
+        t0 = 110;
+      } else {
+        for (const y of [30, 468]) {
+          rule(y, 3);
+          rule(y + 7, 1);
+          for (const q of [-1, 1]) {
+            x.fillStyle = ink || gold(y, y + 30);
+            x.beginPath();
+            x.ellipse(W4 / 2 + q * 9, y + (y < 100 ? 20 : -14), 5, 3, q * 0.6, 0, 7);
+            x.fill();
+          }
+        }
+      }
+      if (set) {
+        for (const y of [24, 488]) rule(y, 3);
+        x.fillStyle = "#1c1210";
+        x.fillRect(4, 60, W4 - 8, 58);
+        x.fillStyle = gold(60, 118);
+        x.textAlign = "center";
+        x.font = `bold 30px ${SERIF}`;
+        x.fillText(ROMAN[vol], W4 / 2, 102);
+        x.font = `13px ${SERIF}`;
+        x.fillText(au.slice(0, 7), W4 / 2, 50);
+        t0 = 140;
+        t1 = 470;
+      }
+      const latin = /^[A-Z]/.test(ti), text = set ? ti : ti, len2 = t1 - t0;
+      x.save();
+      x.translate(W4 / 2, latin ? t0 : t1);
+      x.rotate(latin ? Math.PI / 2 : -Math.PI / 2);
+      x.textAlign = "left";
+      x.textBaseline = "middle";
+      let s2 = fit(text, len2, 30, 30), L = [text];
+      if (s2 < 17 && text.includes(" ")) {
+        const w = text.split(" "), m = Math.ceil(w.length / 2);
+        L = [w.slice(0, m).join(" "), w.slice(m).join(" ")];
+        s2 = Math.min(...L.map((t) => fit(t, len2, 22, 22)));
+      }
+      x.fillStyle = ink || gold(-20, 20);
+      x.font = `${s2}px ${SERIF}`;
+      L.forEach((t, i) => {
+        const w = x.measureText(t).width;
+        x.fillText(t, (len2 - w) / 2, (i - (L.length - 1) / 2) * s2 * 1.05);
+      });
+      if (kind !== 2 && !set) {
+        x.font = `${Math.min(14, s2 * 0.6)}px ${SERIF}`;
+        x.globalAlpha = 0.85;
+        const a = au.length > 12 ? au.split(" ").pop() : au;
+      }
+      x.restore();
+      x.restore();
+    }
+    return cv2;
+  }
+  function folio(cv, spread = 0) {
+    const W4 = cv.width = 2048, H2 = cv.height = 1418, x = cv.getContext("2d"), r = seeded(31 + spread);
+    x.fillStyle = "#e9dfc4";
+    x.fillRect(0, 0, W4, H2);
+    for (let i = 0; i < 1600; i++) {
+      x.globalAlpha = 0.035;
+      x.fillStyle = r() < 0.6 ? "#8a6a3a" : "#fff";
+      x.beginPath();
+      x.arc(r() * W4, r() * H2, 2 + r() * 22, 0, 7);
+      x.fill();
+    }
+    x.globalAlpha = 1;
+    const gut = x.createLinearGradient(W4 / 2 - 170, 0, W4 / 2 + 170, 0);
+    gut.addColorStop(0, "rgba(90,60,30,0)");
+    gut.addColorStop(0.47, "rgba(90,60,30,.28)");
+    gut.addColorStop(0.5, "rgba(60,40,20,.42)");
+    gut.addColorStop(0.53, "rgba(90,60,30,.28)");
+    gut.addColorStop(1, "rgba(90,60,30,0)");
+    x.fillStyle = gut;
+    x.fillRect(W4 / 2 - 170, 0, 340, H2);
+    for (const side of [0, 1]) {
+      const [no, text] = BOOK[spread % SPREADS * 2 + side], L = side ? W4 / 2 + 140 : 120, R3 = side ? W4 - 120 : W4 / 2 - 140, w = R3 - L, ink = "#2b2119";
+      x.fillStyle = "#6d4c30";
+      x.textAlign = "center";
+      x.font = `italic 40px ${SERIF}`;
+      x.fillText(side ? "Книга " + no.split(",")[0] : "К себе", (L + R3) / 2, 130);
+      x.fillRect(L + w * 0.3, 154, w * 0.4, 2);
+      x.fillStyle = "#8b2a1e";
+      x.font = `600 54px ${SERIF}`;
+      x.fillText(no, (L + R3) / 2, 262);
+      const size = 66, lh = 96, cap = text[0], rest = text.slice(1);
+      x.font = `${size}px ${SERIF}`;
+      x.textAlign = "left";
+      const words = rest.split(" "), lines = [];
+      let line = "", y = 380, first = true, indent = 150;
+      for (const word of words) {
+        const max = w - (lines.length < 2 ? indent : 0), t = line ? line + " " + word : word;
+        if (x.measureText(t).width > max && line) {
+          lines.push(line);
+          line = word;
+        } else line = t;
+      }
+      lines.push(line);
+      x.fillStyle = "#8b2a1e";
+      x.font = `600 190px ${SERIF}`;
+      x.fillText(cap, L, y + 106);
+      x.font = `${size}px ${SERIF}`;
+      x.fillStyle = ink;
+      lines.forEach((t, i) => {
+        const left = L + (i < 2 ? indent : 0), max = R3 - left, ws = t.split(" ");
+        if (i < lines.length - 1 && ws.length > 1) {
+          const sp = (max - ws.reduce((s2, q) => s2 + x.measureText(q).width, 0)) / (ws.length - 1);
+          let px = left;
+          for (const q of ws) {
+            x.fillText(q, px, y + i * lh);
+            px += x.measureText(q).width + sp;
+          }
+        } else x.fillText(t, left, y + i * lh);
+      });
+      x.fillStyle = "#6d4c30";
+      x.textAlign = "center";
+      x.font = `32px ${SERIF}`;
+      x.fillText(String(17 + spread * 2 + side), (L + R3) / 2, H2 - 90);
+      x.font = `54px ${SERIF}`;
+      x.fillText("❧", (L + R3) / 2, Math.min(H2 - 190, y + lines.length * lh + 70));
+    }
+    return cv;
+  }
+  var KEYS = ["ЯЧСМИТЬБЮ,", "ФЫВАПРОЛДЖ", "ЙЦУКЕНГШЩЗ", "1234567890"];
+  function typeKeys(cv) {
+    const S6 = 128, W4 = cv.width = S6 * 10, H2 = cv.height = S6 * 4, x = cv.getContext("2d");
+    x.fillStyle = "#e9e1cb";
+    x.fillRect(0, 0, W4, H2);
+    KEYS.forEach((row, j) => [...row].forEach((ch, i) => {
+      const cx = i * S6 + S6 / 2, cy = j * S6 + S6 / 2, g = x.createRadialGradient(cx - 14, cy - 18, 6, cx, cy, S6 / 2);
+      g.addColorStop(0, "#fbf6e8");
+      g.addColorStop(0.8, "#e5dcc2");
+      g.addColorStop(1, "#b9ad8e");
+      x.fillStyle = g;
+      x.beginPath();
+      x.arc(cx, cy, S6 / 2, 0, 7);
+      x.fill();
+      x.strokeStyle = "#1c1612";
+      x.lineWidth = 7;
+      x.beginPath();
+      x.arc(cx, cy, S6 * 0.42, 0, 7);
+      x.stroke();
+      x.fillStyle = "#1c1612";
+      x.textAlign = "center";
+      x.textBaseline = "middle";
+      x.font = `bold ${ch === "," ? 72 : 60}px ${SERIF}`;
+      x.fillText(ch, cx, cy + 3);
+    }));
+    return cv;
+  }
+
   // src/rooms/bedroom.js
   var T3 = Math.PI / 2;
   var UP = 3.6;
@@ -3688,17 +4039,23 @@
     M2.box(w, 2e-3, d - 0.05, 0, h - 2e-3, -0.025, "t");
     const k = Math.max(4, Math.round((h - base3 - 0.16) / 0.34)), gap = (h - base3 - 0.16) / k;
     for (let j = 0; j <= k; j++) M2.mat(wood).box(w - 2 * t, 0.026, d - 0.06, 0, base3 + j * gap - (j ? 0.026 : 0.02), -0.03, "tbf");
+    let last2 = -1;
     for (let i = 0; i < n2; i++) for (let j = 0; j < k; j++) {
       const x0 = -w / 2 + t + i * (bw + t), y = base3 + j * gap + 4e-3, room = gap - 0.036;
       let x = x0 + 0.012;
       const gapEnd = r() < 0.22, end = x0 + bw * (gapEnd ? 0.66 : 0.985), set = r() < 0.3 ? 1 + Math.floor(r() * 5) : 0;
       let hh = room * (0.74 + 0.2 * r());
+      const group = set ? (set + i * 3 + j) % SPINE.sets : 0;
+      let vol = 0;
       while (x < end) {
         const th = set ? 0.036 : 0.02 + r() * 0.032;
         if (!set) hh = room * (0.66 + r() * 0.31);
         if (x + th > x0 + bw) break;
-        const dp = 0.15 + r() * 0.06;
-        M2.mat("book" + (set || 1 + Math.floor(r() * 5))).box(th * 0.95, hh, dp, x + th / 2, y, d / 2 - 0.09 - dp / 2, "tf", 0.6);
+        const dp = 0.15 + r() * 0.06, back = r() < 0.4 ? 3e-3 + r() * 0.014 : 0;
+        let cell = set ? SPINE.singles + group * SPINE.vols + vol++ % SPINE.vols : Math.floor(r() * SPINE.singles);
+        if (cell === last2) cell = (cell + 7) % SPINE.singles;
+        last2 = cell;
+        spineBook(M2, x + th / 2, y, d / 2 - 0.09 - back, th * 0.95, hh, dp, cell, back > 0);
         x += th;
       }
       if (gapEnd) {
@@ -3710,6 +4067,13 @@
         else M2.mat((i + j) % 4 ? "cobalt" : "limestone").lathe([[0, 0], [0.045, 0], [0.03, 0.02], [0.07, 0.09], [0.035, 0.18], [0.045, 0.2], [0, 0.19]], 12, c, y, 0.03);
       }
     }
+  }
+  function spineBook(M2, x, y, z, w, h, d, cell, sides) {
+    const c = cell % SPINE.cols, r = Math.floor(cell / SPINE.cols), u0 = (c + 0.05) / SPINE.cols, u1 = (c + 0.95) / SPINE.cols, v0 = 1 - (r + 1) / SPINE.rows + 4e-3, v1 = 1 - r / SPINE.rows - 4e-3, x0 = x - w / 2, x1 = x + w / 2;
+    M2.mat("spines").quadUV([x0, y, z], [x1, y, z], [x1, y + h, z], [x0, y + h, z], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]);
+    M2.mat("pages").box(w - 4e-3, 1e-3, d - 6e-3, x, y + h - 1e-3, z - d / 2 - 3e-3, "t", 1);
+    M2.mat("book" + (1 + spineBase(cell))).box(w, 2e-3, 6e-3, x, y + h - 2e-3, z - 3e-3, "t", 1);
+    if (sides) M2.box(w, h, d, x, y, z - d / 2, "lr", 1);
   }
   function frameFlat(M2, x0, y0, x1, y1, z) {
     const w = 0.018, t = 6e-3;
@@ -4259,7 +4623,7 @@
         M2.at(0, 1.02, 0, 0, () => M2.tilt(0, 0.42, () => {
           M2.box(0.6, 0.025, 0.44);
           M2.box(0.6, 0.03, 0.02, 0, 0.025, 0.21);
-          M2.at(0, 0.026, -0.01, 0, () => openBook(M2, 0.52, 0.36));
+          M2.at(0, 0.026, -0.01, 0, () => openBook(M2, 0.52, 0.36, true));
         }));
       },
       // Кольца на постаменте; внутренняя часть вращается по нажатию.
@@ -4318,13 +4682,19 @@
       { id: "library-4", title: "Армиллярная сфера", at: [-5.75, 1.78, -7.5], view: "library-sphere" }
     ]
   };
-  function openBook(M2, w, d) {
+  var pageY = (u) => 8e-3 + 0.028 * Math.sin(Math.PI * Math.min(1, u * 1.05 + 0.04)) * (1 - 0.35 * u);
+  function openBook(M2, w, d, text = false) {
     M2.mat("book1").box(w + 0.02, 6e-3, d + 0.02);
-    M2.mat("paper");
-    for (const s2 of [-1, 1]) M2.surface((a, t) => {
-      const u = s2 > 0 ? a : 1 - a;
-      return [s2 * u * w / 2, 8e-3 + 0.028 * Math.sin(Math.PI * Math.min(1, u * 1.05 + 0.04)) * (1 - 0.35 * u), d / 2 - t * d];
-    }, 8, 2);
+    M2.mat(text ? "folio" : "paper");
+    for (const s2 of [-1, 1]) {
+      const B2 = M2.batch(), k = B2.uv.length;
+      M2.surface((a, t) => {
+        const u = s2 > 0 ? a : 1 - a;
+        return [s2 * u * w / 2, pageY(u), d / 2 - t * d];
+      }, text ? 16 : 8, text ? 4 : 2);
+      if (text) for (let i = k; i < B2.uv.length; i += 2) B2.uv[i] = s2 > 0 ? 0.5 + B2.uv[i] * 0.5 : B2.uv[i] * 0.5;
+    }
+    if (text) return;
     M2.mat("soot");
     for (const s2 of [-1, 1]) for (let i = 0; i < 9; i++) M2.box(w * 0.34, 6e-4, 4e-3, s2 * w * 0.27, 0.0345 - Math.abs(0), -d * 0.38 + i * d * 0.09, "t", 1);
   }
@@ -4537,6 +4907,14 @@
   var T7 = Math.PI / 2;
   var UP3 = 3.6;
   var windowsOf6 = [[9.9, 8.925, Math.PI], [5.9, 8.925, Math.PI], [12.05, 1.9, -T7], [12.05, 7.1, -T7]];
+  function keyCap(M2, x, y, z, R3, col, row) {
+    const b2 = M2.mat("typeKeys").batch(), n2 = [0, 1, 0], cu = (col + 0.5) / 10, cv = 1 - (row + 0.5) / 4, c = M2.v(b2, [x, y, z], n2, cu, cv), ring2 = [];
+    for (let k = 0; k <= 12; k++) {
+      const a = k / 12 * 2 * Math.PI;
+      ring2.push(M2.v(b2, [x + Math.cos(a) * R3, y, z - Math.sin(a) * R3], n2, cu + Math.cos(a) * 0.48 / 10, cv + Math.sin(a) * 0.48 / 4));
+    }
+    for (let k = 0; k < 12; k++) b2.idx.push(c, ring2[k], ring2[k + 1]);
+  }
   var study_default = {
     zone: "study",
     eye: 1.4,
@@ -4651,7 +5029,7 @@
           for (let r = 0; r < 4; r++) for (let i = 0; i < 10; i++) {
             const x = -0.126 + i * 0.027 + r * 4e-3, z = 0.135 - r * 0.032, y = 0.052 + r * 0.013;
             M2.mat("gold").cyl(95e-4, 95e-4, 4e-3, 8, x, y, z);
-            M2.mat("paper").lathe([[8e-3, 45e-4], [0, 5e-3]], 8, x, y, z);
+            keyCap(M2, x, y + 5e-3, z, 82e-4, i, r);
           }
           M2.mat("gold").box(0.13, 8e-3, 0.016, 0, 0.05, 0.158);
           M2.mat("ebony").tube([[-0.19, 0.165, -0.08], [0, 0.165, -0.08], [0.19, 0.165, -0.08]], 0.022, 12);
@@ -6862,7 +7240,7 @@
     { id: "living-globe", kind: "spin", zone: "living", at: world("living-globe", [0, 0.76, 0]), r: 0.34, on: "Повернуть глобус", off: "Повернуть глобус" },
     { id: "library-sphere", kind: "spin", zone: "library", at: world("library-sphere", [0, 1.13, 0]), r: 0.42, on: "Повернуть небесную сферу", off: "Повернуть небесную сферу" },
     { id: "chess", kind: "chess", zone: "study", at: world("study-chess", [0, 0.76, 0]), r: 0.4, on: "Сыграть в шахматы", off: "Встать", eye: world("study-chess", [0, 1.29, -0.42]), look: world("study-chess", [0, 0.7, -0.02]) },
-    { id: "typewriter", kind: "type", zone: "study", at: world("study-typist", [0, 0.85, 0]), r: 0.32, on: "Сесть за машинку", off: "Встать", eye: world("study-typist", [0, 1.2, 0.3]), look: world("study-typist", [0, 0.8, -0.1]) },
+    { id: "typewriter", kind: "type", zone: "study", at: world("study-typist", [0, 0.85, 0]), r: 0.32, on: "Сесть за машинку", off: "Встать", eye: world("study-typist", [0, 1.1, 0.4]), look: world("study-typist", [0, 0.63, -0.06]) },
     { id: "draft", kind: "plan", zone: "study", at: world("study-draft", [0, 1, 0]), r: 0.5, on: "Развернуть план дома" },
     { id: "scope", kind: "scope", zone: "attic", at: world("attic-telescope", [0, 1.3, 0]), r: 0.42, on: "Посмотреть в телескоп", eye: [5.9, 9, 7.75] },
     { id: "gramophone", kind: "disc", zone: "attic", at: world("attic-gramophone", [0, 1, 0]), r: 0.42, on: "Завести граммофон", off: "Снять иглу" },
@@ -6870,7 +7248,7 @@
     { id: "model", kind: "orbit", zone: "attic", at: world("attic-model", [0, 1, 0]), r: 0.55, on: "Осмотреть виллу снаружи" },
     { id: "clock", kind: "chime", zone: "dining", at: world("dining-clock", [0, 1.8, 0.1]), r: 0.4, on: "Послушать бой часов" },
     { id: "sundial", kind: "hour", zone: "garden", at: world("sundial", [0, 1.05, 0]), r: 0.6, on: "Сдвинуть солнце" },
-    { id: "lectern", kind: "book", zone: "library", at: world("library-lectern", [0, 1.05, 0]), r: 0.42, on: "Читать раскрытую книгу" },
+    { id: "lectern", kind: "book", zone: "library", at: world("library-lectern", [0, 1.05, 0]), r: 0.42, on: "Читать раскрытую книгу", off: "Встать", eye: world("library-lectern", [0, 1.6, 0.25]), look: world("library-lectern", [0, 1.075, 0.014]) },
     { id: "burner", kind: "burner", zone: "kitchen", at: world("kitchen-range", [0, 0.95, 0.13]), r: 0.3, on: "Зажечь конфорку", off: "Погасить конфорку", ring: world("kitchen-range", [0, 0.931, 0.13]) },
     { id: "flush", kind: "flush", zone: "bath", at: world("wc", [0, 0.7, -0.1]), r: 0.3, on: "Смыть" },
     ...WINDOWS,
@@ -6880,10 +7258,10 @@
 
   // src/render/games.js
   var TOP2 = 0.7212;
-  function lightAt(engine2, p, mats) {
+  function lightAt(engine2, p, mats, zone = "study") {
     let best = 9, L = [120, 60, 128, 0, 60, 60, 60, 60];
     for (const m of engine2.scene.children) {
-      if (!m.userData || m.userData.zone !== "study" || m.userData.layer !== "items" || !mats.some((k) => m.name.endsWith("|" + k))) continue;
+      if (!m.userData || m.userData.zone !== zone || m.userData.layer !== "items" || !mats.some((k) => m.name.endsWith("|" + k))) continue;
       const a = m.geometry.attributes.position, N2 = m.geometry.attributes.normal;
       for (let i = 0; i < a.count; i++) {
         if (N2.getY(i) < 0.8) continue;
@@ -6967,6 +7345,7 @@
       p.position.set(...world("study-typist", [0, 0, 0]));
       p.rotation.y = base3.ry;
       engine2.scene.add(p);
+      this.buildLeaf();
       this.paper = null;
       this.lit = lightAt(engine2, world("study-typist", [0, 0.72, 0.1]), ["oak", "paper"]);
       this.type("");
@@ -7093,8 +7472,75 @@
       this.paper.frustumCulled = false;
       this.sheet.add(this.paper);
     }
+    /** Перелистываемый лист фолианта: в системе книги на пюпитре, ось — корешок. */
+    buildLeaf() {
+      const it = itemById("library-lectern"), a = new THREE.Group(), b2 = new THREE.Group(), c = new THREE.Group();
+      a.position.set(...world("library-lectern", [0, 1.02, 0]));
+      a.rotation.y = it.ry || 0;
+      b2.rotation.x = 0.42;
+      c.position.set(0, 0.026, -0.01);
+      a.add(b2);
+      b2.add(c);
+      this.E.scene.add(a);
+      const nu = 12, g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(new Float32Array((nu + 1) * 2 * 3), 3));
+      g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array((nu + 1) * 2 * 3).fill(0.5), 3));
+      g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array((nu + 1) * 2 * 2), 2));
+      const idx = [];
+      for (let i = 0; i < nu; i++) {
+        const q = i * 2;
+        idx.push(q, q + 1, q + 3, q, q + 3, q + 2);
+      }
+      g.setIndex(idx);
+      shade(g, lightAt(this.E, world("library-lectern", [0, 1.06, 0]), ["folio", "paper"], "library"), [0, 1]);
+      const m = this.E.material("paper", "library", false, null, "leaf");
+      m.side = THREE.DoubleSide;
+      this.leaf = new THREE.Mesh(g, m);
+      this.leaf.visible = false;
+      this.leaf.frustumCulled = false;
+      c.add(this.leaf);
+      this.flip = null;
+      this.spread = 0;
+    }
+    /** Перевернуть: dir = 1 — вперёд, −1 — назад; текст сменится, когда лист встанет вертикально. */
+    turn(dir, spread) {
+      if (this.flip) this.setSpread(this.flip.to);
+      this.flip = { t: 0, dir, to: spread, swapped: false };
+      this.leaf.visible = true;
+    }
+    setSpread(n2) {
+      const t = this.E.textures("folio").map;
+      folio(t.image, n2);
+      t.needsUpdate = true;
+      this.spread = n2;
+    }
+    stepLeaf(dt) {
+      const f = this.flip;
+      if (!f) return false;
+      f.t = Math.min(1, f.t + dt / 0.7);
+      const k = f.t * f.t * (3 - 2 * f.t), w = 0.26, d = 0.36, P2 = this.leaf.geometry.attributes.position, nu = 12;
+      for (let i = 0; i <= nu; i++) {
+        const u = i / nu, ang = Math.PI * (f.dir > 0 ? k : 1 - k) - 0.55 * Math.sin(Math.PI * k) * u * f.dir, rho = u * w;
+        for (const s2 of [0, 1]) {
+          const j = i * 2 + s2;
+          P2.setXYZ(j, Math.cos(ang) * rho, pageY(0) + 2e-3 + Math.sin(ang) * rho + (1 - Math.sin(Math.PI * k)) * pageY(u), d / 2 - s2 * d);
+        }
+      }
+      P2.needsUpdate = true;
+      this.leaf.geometry.computeVertexNormals();
+      if (!f.swapped && f.t >= 0.5) {
+        f.swapped = true;
+        this.setSpread(f.to);
+      }
+      if (f.t >= 1) {
+        this.flip = null;
+        this.leaf.visible = false;
+      }
+      return true;
+    }
     step(dt) {
-      if (!this.anim.length) return false;
+      const leaf2 = this.stepLeaf(dt);
+      if (!this.anim.length) return leaf2;
       for (const a of [...this.anim]) {
         a.t = Math.min(1, a.t + dt / 0.42);
         const k = a.t * a.t * (3 - 2 * a.t);
@@ -7406,16 +7852,6 @@
   };
 
   // src/ui/play.js
-  var BOOK = [
-    ["II, 1", "С утра сказать себе: встречу навязчивого, неблагодарного, заносчивого, коварного, завистливого, нелюдимого. Всё это сошлось в них от неведения добра и зла."],
-    ["IV, 3", "Ищут себе уединения: деревню, взморье, горы. А ведь можно в любой час уйти в себя. Нигде человеку не укрыться тише и спокойнее, чем в собственной душе."],
-    ["IV, 43", "Век — словно река из всего, что случается, и стремительный поток. Едва что-то показалось, его уже унесло, мимо несёт другое, унесёт и его."],
-    ["V, 1", "Поутру, когда не хочется вставать, держи наготове: я просыпаюсь для человеческого дела."],
-    ["V, 16", "Какие представления у тебя часты, таким будет и твой разум: душа окрашивается представлениями."],
-    ["VI, 6", "Лучший способ защититься — не уподобляться обидчику."],
-    ["VII, 59", "Смотри внутрь. Внутри источник добра, и он всегда может забить, если всегда копать."],
-    ["X, 16", "Хватит рассуждать, каким должен быть хороший человек. Пора им быть."]
-  ];
   function mountPlay({ S: S6, rig: rig2, engine: engine2, $: $2, el: el3, store: store2, now: now2, refresh: refresh2, loose: loose2, toPalace, evening, sheet: sheet3, stopWalk }) {
     const btn = (t, f, c = "") => el3("button", { textContent: t, onclick: f, className: c }), text = (t) => {
       $2("d-text").textContent = t;
@@ -7666,24 +8102,34 @@
       };
       list();
     }
-    let leafNo = 0;
-    function read() {
-      const b2 = $2("book").querySelector(".body"), show = () => {
-        const [n2, t] = BOOK[leafNo];
-        b2.replaceChildren(el3("p", { className: "verse", textContent: t }), el3("p", { className: "fine", textContent: `Марк Аврелий, «К себе», ${n2}. Перевод с греческого сделан для этой виллы.` }), el3("div", { className: "acts" }, btn("Назад", () => {
-          leafNo = (leafNo + BOOK.length - 1) % BOOK.length;
-          click(0.5, 0.1);
-          show();
-        }), btn("Перевернуть", () => {
-          leafNo = (leafNo + 1) % BOOK.length;
-          click(0.5, 0.1);
-          show();
-        }, "primary")));
-      };
-      show();
-      sheet3("book", true);
+    const page = (n2) => {
+      const E2 = engine2(), to = (n2 + SPREADS) % SPREADS, dir = n2 > E2.games.spread ? 1 : -1;
+      if (to === E2.games.spread) return;
+      E2.games.turn(dir, to);
+      click(0.35, 0.18);
+      setTimeout(() => click(0.3, 0.1), 380);
+      rig2.dirty = true;
+      say(to);
+    };
+    const say = (n2) => {
+      const a = BOOK[n2 * 2], b2 = BOOK[n2 * 2 + 1];
+      text(`Марк Аврелий, «К себе». Разворот ${n2 + 1} из ${SPREADS}`);
+      $2("d-sr").textContent = `${a[0]}. ${a[1]} ${b2[0]}. ${b2[1]}`;
+    };
+    function read(a) {
+      enter("book", a, { fov: innerHeight > innerWidth ? 58 : 40 });
+      panel([btn("← Назад", () => page(engine2().games.spread - 1)), btn("Перевернуть →", () => page(engine2().games.spread + 1)), up()], [el3("p", { className: "fine", textContent: "Перевод с греческого сделан для этой виллы. Стрелки ← → листают." }), el3("p", { id: "d-sr", className: "sr" })]);
+      say(engine2().games.spread);
     }
-    return { enter, leave, sit, chess, chessTap, typewriter, scope, read, setup, get G() {
+    const bookKey = (e) => {
+      if (e.code === "ArrowRight" || e.code === "ArrowLeft") {
+        page(engine2().games.spread + (e.code === "ArrowRight" ? 1 : -1));
+        e.preventDefault();
+        return true;
+      }
+      return false;
+    };
+    return { enter, leave, sit, chess, chessTap, typewriter, scope, read, bookKey, setup, get G() {
       return G5;
     }, set G(v) {
       G5 = v;
@@ -7870,6 +8316,10 @@
     book4: M(8084020, 0.7, { tex: "spine", size: 0.3 }),
     book5: M(13220244, 0.75, { tex: "spine", size: 0.3 }),
     paper: M(15129794, 0.9),
+    pages: M(14273968, 0.92),
+    spines: M(6176560, 0.62, { tex: "spines", size: 1 }),
+    folio: M(14866106, 0.88, { tex: "folio", size: 1 }),
+    typeKeys: M(14867140, 0.45, { tex: "typeKeys", size: 1 }),
     porcelain: M(15921386, 0.14, { env: 0.8 }),
     cobalt: M(2573935, 0.18, { tex: "cobalt", size: 0.5, env: 0.8 }),
     painting: M(7039566, 0.6, { tex: "painting", size: 1 }),
@@ -7925,7 +8375,7 @@
   var SUN = { dir: s.dir, elevation: s.elevation, color: [3.6, 3, 2.25] };
   var LAMP_TINT = [1, 0.66, 0.38];
   var RANGE = { sky: 1.2, sun: 1.2, lamp: 2.4 };
-  var KEYS = [
+  var KEYS2 = [
     { el: -11, sky: [0.05, 0.075, 0.14], sun: 0, tint: [1, 0.5, 0.25], lamp: 1, fire: 1.4, out: 1.7, in: 1.2, plan: 1.3, planOut: 1.4, zenith: [0.012, 0.022, 0.065], horizon: [0.17, 0.105, 0.1], fog: [0.05, 0.045, 0.06], stars: 1, jet: [0.09, 0.09, 0.12] },
     { el: -3, sky: [0.17, 0.19, 0.3], sun: 0, tint: [1, 0.42, 0.2], lamp: 0.75, fire: 1.2, out: 1.5, in: 1.5, plan: 1.7, planOut: 0.9, zenith: [0.05, 0.085, 0.22], horizon: [0.62, 0.34, 0.22], fog: [0.26, 0.19, 0.19], stars: 0.25, jet: [0.25, 0.25, 0.3] },
     { el: 3, sky: [0.42, 0.42, 0.5], sun: 0.32, tint: [1, 0.5, 0.24], lamp: 0.42, fire: 0.9, out: 1.12, in: 2.1, plan: 2.6, planOut: 0.45, zenith: [0.12, 0.22, 0.46], horizon: [0.95, 0.62, 0.38], fog: [0.62, 0.5, 0.42], stars: 0, jet: [0.6, 0.55, 0.52] },
@@ -7936,8 +8386,8 @@
   function atmosphere(hour) {
     const sun = sunAt(hour), e = sun.elevation;
     let i = 1;
-    while (i < KEYS.length - 1 && e > KEYS[i].el) i++;
-    const A = KEYS[i - 1], B2 = KEYS[i], t = Math.max(0, Math.min(1, (e - A.el) / (B2.el - A.el))), o = { hour, elevation: e, dir: sun.dir };
+    while (i < KEYS2.length - 1 && e > KEYS2[i].el) i++;
+    const A = KEYS2[i - 1], B2 = KEYS2[i], t = Math.max(0, Math.min(1, (e - A.el) / (B2.el - A.el))), o = { hour, elevation: e, dir: sun.dir };
     for (const k in A) if (k !== "el") o[k] = mix2(A[k], B2[k], t);
     const H2 = BAKE_HOURS, w = H2.map(() => 0);
     if (hour <= H2[0]) w[0] = 1;
@@ -9054,7 +9504,7 @@
       landscape(c.getContext("2d"), 768, 540, name === "paintingB");
       return { canvas: c };
     }
-    const art = { paintingC: ruins, paintingD: harbour, paintingTapA: (c) => millefleurs(c, false), paintingTapB: (c) => millefleurs(c, true) }[name];
+    const art = { paintingC: ruins, paintingD: harbour, paintingTapA: (c) => millefleurs(c, false), paintingTapB: (c) => millefleurs(c, true), spines, folio: (c) => folio(c, 0), typeKeys }[name];
     if (art) return { canvas: art(document.createElement("canvas")) };
     if (name === "leaf") {
       const c = document.createElement("canvas");
@@ -9062,9 +9512,9 @@
       leafCard(c.getContext("2d"), 128);
       return { canvas: c, cut: true };
     }
-    const f = T12[name], S6 = Math.max(64, (SIZE4[name] || 384) * scale | 0), rgb = [16, 8, 0].map((s2) => (color >> s2 & 255) / 255), out2 = new Uint8Array(S6 * S6 * 4), h = new Uint8Array(S6 * S6 * 4);
+    const f = T12[name], S6 = Math.max(64, (SIZE4[name] || 384) * scale | 0), rgb2 = [16, 8, 0].map((s2) => (color >> s2 & 255) / 255), out2 = new Uint8Array(S6 * S6 * 4), h = new Uint8Array(S6 * S6 * 4);
     for (let j = 0, k = 0; j < S6; j++) for (let i = 0; i < S6; i++, k += 4) {
-      const p = f(i / S6, j / S6, rgb);
+      const p = f(i / S6, j / S6, rgb2);
       out2[k] = p[0] * 255;
       out2[k + 1] = p[1] * 255;
       out2[k + 2] = p[2] * 255;
@@ -10027,7 +10477,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       if (pose.mode === "plan") return !!SECTIONS[pose.floor];
       if (this.doors !== this.doorGoal || this.palace.children.length || [...this.taps.values()].some((t) => t.on)) return true;
       for (const p of this.parts.values()) if (p.spin || p.swing || p.goal !== p.angle && (p.def.kind === "door" || p.def.kind === "slide")) return true;
-      if (this.games.anim.length || this.playing && zone === "attic") return true;
+      if (this.games.anim.length || this.games.flip || this.playing && zone === "attic") return true;
       if (pose.mode === "orbit") return Math.cos(pose.yaw) > -0.2;
       return zone === "court" || zone === "portico" || zone === "living" || zone === "bath" || zone === "garden" || zone === "terrace" || zone === "side" || zone === "balcony-front" || zone === "foyer" && pose.pos[0] < 0;
     }
@@ -10430,7 +10880,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
   var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches || params.has("still");
   var small = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 700;
   var quality = params.get("q") || store.get("quality") || (small ? "eco" : "high");
-  var SHEETS = ["rooms", "palace", "light", "help", "book"];
+  var SHEETS = ["rooms", "palace", "light", "help"];
   var S5 = { mode: "orbit", view: null, zone: null, hour: HOURS.day, floor: 0, target: null };
   var rig = new Rig({ reduced });
   var walker = makeWalker(ROOMS, floorOf);
@@ -10811,7 +11261,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     chess: (a) => games.chess(a),
     type: (a) => games.typewriter(a),
     scope: (a) => games.scope(a),
-    book: () => games.read(),
+    book: (a) => games.read(a),
     plan: () => plan(zoneById[S5.zone].floor || 0),
     orbit: () => orbit(),
     hour: () => sheet2("light"),
@@ -11078,9 +11528,10 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     addEventListener("keydown", (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (S5.play === "piano" && pianoKey(e, true)) return;
+      if (S5.play === "book" && games.bookKey(e)) return;
       const t = e.target, typing = t.matches && t.matches("input:not([type=range]), textarea");
       if (e.key === "Escape") {
-        if ($("book").hidden && S5.play && !SHEETS.some((k) => !$(k).hidden)) return games.leave();
+        if (S5.play && !SHEETS.some((k) => !$(k).hidden)) return games.leave();
         if (SHEETS.some((s2) => !$(s2).hidden)) sheet2(null);
         else if (rig.stop()) loose();
         return;

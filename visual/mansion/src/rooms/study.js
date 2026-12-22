@@ -6,6 +6,8 @@ import { book, dado, lampShade, soft } from './bedroom.js';
 import { slab } from './dining.js';
 import { openBook } from './library.js';
 const T = Math.PI / 2, UP = 3.6, windowsOf = [[9.9, 8.925, Math.PI], [5.9, 8.925, Math.PI], [12.05, 1.9, -T], [12.05, 7.1, -T]];
+/** Колпачок клавиши: диск с буквой из атласа typeKeys (10 × 4, ряд 0 — ближний). */
+function keyCap(M, x, y, z, R, col, row) { const b = M.mat('typeKeys').batch(), n = [0, 1, 0], cu = (col + 0.5) / 10, cv = 1 - (row + 0.5) / 4, c = M.v(b, [x, y, z], n, cu, cv), ring = []; for (let k = 0; k <= 12; k++) { const a = k / 12 * 2 * Math.PI; ring.push(M.v(b, [x + Math.cos(a) * R, y, z - Math.sin(a) * R], n, cu + Math.cos(a) * 0.48 / 10, cv + Math.sin(a) * 0.48 / 4)); } for (let k = 0; k < 12; k++) b.idx.push(c, ring[k], ring[k + 1]); }
 export default {
   zone: 'study', eye: 1.4,
   text: 'Стол стоит лицом к двери, за спиной хозяина — старая карта. У южных окон чертят и печатают на машинке, у восточного играют в шахматы, а винтовая лестница ведёт на чердак.',
@@ -42,7 +44,7 @@ export default {
     },
     typewriter(M) {
       M.mat('oak'); slab(M, 1.0, 0.55, 0.7, 0.03); for (const x of [-0.44, 0.44]) for (const z of [-0.2, 0.2]) M.lathe([[0.012, 0], [0.018, 0.04], [0.025, 0.67]], 8, x, 0, z); M.box(0.9, 0.08, 0.46, 0, 0.59, 0, 'lrkf');
-      M.at(0, 0.7, 0, 0, () => { soft(M.mat('ebony'), 0.32, 0.05, 0.32, 0.015, 0, 0, 0.0); soft(M, 0.3, 0.1, 0.17, 0.02, 0, 0.04, -0.07); for (let r = 0; r < 4; r++) for (let i = 0; i < 10; i++) { const x = -0.126 + i * 0.027 + r * 0.004, z = 0.135 - r * 0.032, y = 0.052 + r * 0.013; M.mat('gold').cyl(0.0095, 0.0095, 0.004, 8, x, y, z); M.mat('paper').lathe([[0.008, 0.0045], [0, 0.005]], 8, x, y, z); } M.mat('gold').box(0.13, 0.008, 0.016, 0, 0.05, 0.158);
+      M.at(0, 0.7, 0, 0, () => { soft(M.mat('ebony'), 0.32, 0.05, 0.32, 0.015, 0, 0, 0.0); soft(M, 0.3, 0.1, 0.17, 0.02, 0, 0.04, -0.07); for (let r = 0; r < 4; r++) for (let i = 0; i < 10; i++) { const x = -0.126 + i * 0.027 + r * 0.004, z = 0.135 - r * 0.032, y = 0.052 + r * 0.013; M.mat('gold').cyl(0.0095, 0.0095, 0.004, 8, x, y, z); keyCap(M, x, y + 0.005, z, 0.0082, i, r); } M.mat('gold').box(0.13, 0.008, 0.016, 0, 0.05, 0.158);
         M.mat('ebony').tube([[-0.19, 0.165, -0.08], [0, 0.165, -0.08], [0.19, 0.165, -0.08]], 0.022, 12); for (const s of [-1, 1]) M.ball(0.024, 10, s * 0.2, 0.165, -0.08); M.mat('gold').tube([[-0.18, 0.18, -0.06], [-0.22, 0.2, -0.02], [-0.23, 0.2, 0.03]], 0.004, 5); });
       M.at(-0.37, 0.7, -0.07, 0, () => { M.mat('gold').lathe([[0, 0], [0.07, 0], [0.066, 0.012], [0.012, 0.028], [0.009, 0.26], [0, 0.26]], 14); lampShade(M, 0.24, 0.12, 0.07, 0.12); });
       M.at(0.36, 0.7, 0.02, 0.1, () => { M.mat('paper').box(0.21, 0.035, 0.29); });

@@ -35,7 +35,7 @@ export default {
       M.at(-0.45, 0.781, -0.25, -0.35, () => openBook(M, 0.36, 0.25)); M.mat('paper').at(1.05, 0.781, 0.28, 0.3, () => M.box(0.21, 0.002, 0.3)); M.mat('gold').tube([[1.1, 0.786, 0.2], [1.12, 0.787, 0.28], [1.14, 0.786, 0.36]], 0.004, 5);
     },
     lectern(M) {
-      M.mat('woodDark').lathe([[0, 0], [0.2, 0], [0.19, 0.03], [0.05, 0.08], [0.035, 0.3], [0.05, 0.55], [0.03, 0.85], [0.045, 1.0]], 16); M.at(0, 1.02, 0, 0, () => M.tilt(0, 0.42, () => { M.box(0.6, 0.025, 0.44); M.box(0.6, 0.03, 0.02, 0, 0.025, 0.21); M.at(0, 0.026, -0.01, 0, () => openBook(M, 0.52, 0.36)); }));
+      M.mat('woodDark').lathe([[0, 0], [0.2, 0], [0.19, 0.03], [0.05, 0.08], [0.035, 0.3], [0.05, 0.55], [0.03, 0.85], [0.045, 1.0]], 16); M.at(0, 1.02, 0, 0, () => M.tilt(0, 0.42, () => { M.box(0.6, 0.025, 0.44); M.box(0.6, 0.03, 0.02, 0, 0.025, 0.21); M.at(0, 0.026, -0.01, 0, () => openBook(M, 0.52, 0.36, true)); }));
     },
     // Кольца на постаменте; внутренняя часть вращается по нажатию.
     sphere(M, it) {
@@ -66,7 +66,8 @@ export default {
   ],
 };
 /** Раскрытая книга шириной w, глубиной d. */
-export function openBook(M, w, d) {
-  M.mat('book1').box(w + 0.02, 0.006, d + 0.02); M.mat('paper'); for (const s of [-1, 1]) M.surface((a, t) => { const u = s > 0 ? a : 1 - a; return [s * u * w / 2, 0.008 + 0.028 * Math.sin(Math.PI * Math.min(1, u * 1.05 + 0.04)) * (1 - 0.35 * u), d / 2 - t * d]; }, 8, 2);
-  M.mat('soot'); for (const s of [-1, 1]) for (let i = 0; i < 9; i++) M.box(w * 0.34, 0.0006, 0.004, s * w * 0.27, 0.0345 - Math.abs(0) , -d * 0.38 + i * d * 0.09, 't', 1);
+export const pageY = u => 0.008 + 0.028 * Math.sin(Math.PI * Math.min(1, u * 1.05 + 0.04)) * (1 - 0.35 * u);
+export function openBook(M, w, d, text = false) {
+  M.mat('book1').box(w + 0.02, 0.006, d + 0.02); M.mat(text ? 'folio' : 'paper'); for (const s of [-1, 1]) { const B = M.batch(), k = B.uv.length; M.surface((a, t) => { const u = s > 0 ? a : 1 - a; return [s * u * w / 2, pageY(u), d / 2 - t * d]; }, text ? 16 : 8, text ? 4 : 2); if (text) for (let i = k; i < B.uv.length; i += 2) B.uv[i] = s > 0 ? 0.5 + B.uv[i] * 0.5 : B.uv[i] * 0.5; }
+  if (text) return; M.mat('soot'); for (const s of [-1, 1]) for (let i = 0; i < 9; i++) M.box(w * 0.34, 0.0006, 0.004, s * w * 0.27, 0.0345 - Math.abs(0) , -d * 0.38 + i * d * 0.09, 't', 1);
 }

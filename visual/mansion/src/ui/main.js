@@ -20,7 +20,7 @@ const store = { get(k) { try { return localStorage.getItem('villa.' + k); } catc
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params.has('still');
 const small = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700;
 const quality = params.get('q') || store.get('quality') || (small ? 'eco' : 'high');
-const SHEETS = ['rooms', 'palace', 'light', 'help', 'book'];
+const SHEETS = ['rooms', 'palace', 'light', 'help'];
 const S = { mode: 'orbit', view: null, zone: null, hour: HOURS.day, floor: 0, target: null };
 const rig = new Rig({ reduced }), walker = makeWalker(ROOMS, floorOf); let engine = null, palace = null, games = null, minis = [];
 const MAIN = ['front', 'foyer', 'living', 'dining', 'kitchen', 'bedroom', 'bath', 'garden'];   // клавиши 1–8 — прежние восемь видов
@@ -132,7 +132,7 @@ const here = a => a.sides ? a.sides.includes(S.zone) : a.zone === S.zone, isOn =
 const DO = {
   door: (a, on, sound) => { engine.setDoor(a.id, on); if (sound) thud(on ? 0.8 : 1.3); }, tap: (a, on) => { engine.setTap(a.id, !on); on ? waterOff(a.id) : waterOn(a.id, a.n > 1); }, spin: a => engine.spin(a.id),
   window: (a, on) => { on ? opened.delete(a.id) : opened.add(a.id); engine.setSash(a.sash, !on); click(0.7, 0.25); thud(1.5); }, fire: (a, on) => { engine.fireOff = on; engine.fire.userData.k = on ? 0 : engine.air.fire; }, piano: () => sitDown(), seat: a => a === S.seat ? games.leave() : games.sit(a),
-  chess: a => games.chess(a), type: a => games.typewriter(a), scope: a => games.scope(a), book: () => games.read(), plan: () => plan(zoneById[S.zone].floor || 0), orbit: () => orbit(), hour: () => sheet('light'),
+  chess: a => games.chess(a), type: a => games.typewriter(a), scope: a => games.scope(a), book: a => games.read(a), plan: () => plan(zoneById[S.zone].floor || 0), orbit: () => orbit(), hour: () => sheet('light'),
   disc: (a, on) => { engine.playing = !on; gramophone(!on); }, rock: a => { engine.rock(a.id); thud(0.7); }, burner: (a, on) => { engine.burner.visible = !on; on ? waterOff('burner') : (click(1.3, 0.3), waterOn('burner', true)); if (!on) waterDistance('burner', 4); }, flush: () => { waterOn('flush', true); setTimeout(() => waterOff('flush'), 3200); },
   chime: () => { const h = (Math.round(S.hour) + 11) % 12 + 1; for (let i = 0; i < h; i++) bell(330, 0.32, 0.1 + i * 1.25); },
 };
@@ -179,7 +179,7 @@ function bindInput() {
   const up = e => { const p = P.get(e.pointerId); if (p && p.key) { press(p.key, false); moved = 99; } if (p && e.type === 'pointerup' && P.size === 1 && moved < 9 && now() - downAt < 420) tapAt(e.clientX, e.clientY); P.delete(e.pointerId); pinch = P.size === 2 ? two() : null; }; for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) c.addEventListener(t, up);
   c.addEventListener('wheel', e => { e.preventDefault(); rig.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 20 : 1))) * 0.0018)); }, { passive: false }); c.addEventListener('contextmenu', e => e.preventDefault()); c.addEventListener('dblclick', () => { if (S.mode === 'plan') { /* план: двойной щелчок ничего не ломает */ } });
   addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return; if (S.play === 'piano' && pianoKey(e, true)) return; const t = e.target, typing = t.matches && t.matches('input:not([type=range]), textarea'); if (e.key === 'Escape') { if ($('book').hidden && S.play && !SHEETS.some(k => !$(k).hidden)) return games.leave(); if (SHEETS.some(s => !$(s).hidden)) sheet(null); else if (rig.stop()) loose(); return; } if (typing) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return; if (S.play === 'piano' && pianoKey(e, true)) return; if (S.play === 'book' && games.bookKey(e)) return; const t = e.target, typing = t.matches && t.matches('input:not([type=range]), textarea'); if (e.key === 'Escape') { if (S.play && !SHEETS.some(k => !$(k).hidden)) return games.leave(); if (SHEETS.some(s => !$(s).hidden)) sheet(null); else if (rig.stop()) loose(); return; } if (typing) return;
     if (MOVE.has(e.code) && S.mode === 'visit' && (!S.play || S.play === 'seat')) { if (S.play && !e.code.startsWith('Shift')) games.leave(); held.add(e.code); rig.dirty = true; e.preventDefault(); return; }
     const a = 0.09, K = { ArrowLeft: () => rig.look(a, 0), ArrowRight: () => rig.look(-a, 0), ArrowUp: () => rig.look(0, a * 0.7), ArrowDown: () => rig.look(0, -a * 0.7), '+': () => rig.zoom(0.9), '=': () => rig.zoom(0.9), '-': () => rig.zoom(1.11) };
     if (K[e.key]) { if (t.closest && t.closest('.sheet')) return; e.preventDefault(); return K[e.key](); } if (e.repeat) return;

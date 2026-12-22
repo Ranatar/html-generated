@@ -2,9 +2,11 @@
 import * as THREE from 'three';
 import { chessman, cellAt, cellUnder, CELL } from '../build/chessmen.js';
 import { world, itemById } from '../rooms/actions.js';
+import { folio } from './textures/books.js';
+import { pageY } from '../rooms/library.js';
 const TOP = 0.7212;
 /** Запечённый свет ближайшей к точке p вершины обстановки: предмет без своего запекания берёт его за основу. */
-function lightAt(engine, p, mats) { let best = 9, L = [120, 60, 128, 0, 60, 60, 60, 60]; for (const m of engine.scene.children) { if (!m.userData || m.userData.zone !== 'study' || m.userData.layer !== 'items' || !mats.some(k => m.name.endsWith('|' + k))) continue; const a = m.geometry.attributes.position, N = m.geometry.attributes.normal; for (let i = 0; i < a.count; i++) { if (N.getY(i) < 0.8) continue; const d = Math.hypot(a.getX(i) - p[0], a.getY(i) - p[1], a.getZ(i) - p[2]); if (d < best) { best = d; const q = m.geometry.attributes; L = [...q.aLight.array.slice(i * 4, i * 4 + 4), ...q.aSun.array.slice(i * 4, i * 4 + 4)]; } } } return L; }
+function lightAt(engine, p, mats, zone = 'study') { let best = 9, L = [120, 60, 128, 0, 60, 60, 60, 60]; for (const m of engine.scene.children) { if (!m.userData || m.userData.zone !== zone || m.userData.layer !== 'items' || !mats.some(k => m.name.endsWith('|' + k))) continue; const a = m.geometry.attributes.position, N = m.geometry.attributes.normal; for (let i = 0; i < a.count; i++) { if (N.getY(i) < 0.8) continue; const d = Math.hypot(a.getX(i) - p[0], a.getY(i) - p[1], a.getZ(i) - p[2]); if (d < best) { best = d; const q = m.geometry.attributes; L = [...q.aLight.array.slice(i * 4, i * 4 + 4), ...q.aSun.array.slice(i * 4, i * 4 + 4)]; } } } return L; }
 /** Разложить основу по вершинам: светлее к окну и кверху, темнее у подножия. toWindow — направление на окно в местных осях. */
 function shade(g, L, toWindow, y1 = 0) { const N = g.attributes.normal, P = g.attributes.position, n = N.count, A = new Uint8Array(n * 4), S = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const k = 0.34 + 0.34 * (N.getY(i) * 0.5 + 0.5) + 0.62 * Math.max(0, N.getX(i) * toWindow[0] + N.getZ(i) * toWindow[1]), f = Math.sqrt(k * (y1 ? 0.55 + 0.45 * Math.min(1, P.getY(i) / y1) : 1)); for (let j = 0; j < 4; j++) { A[i * 4 + j] = j === 2 ? L[2] : Math.min(255, L[j] * f); S[i * 4 + j] = Math.min(255, L[4 + j] * f); } } g.setAttribute('aLight', new THREE.BufferAttribute(A, 4, true)); g.setAttribute('aSun', new THREE.BufferAttribute(S, 4, true)); }
 export const COLS = 34, LINE = 0.0088;
@@ -18,7 +20,7 @@ export class Games {
     this.men = new Map(); this.marks = []; const tone = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false }); this.tone = { sel: tone(0xe08a4a, 0.85), to: tone(0x7fb06a, 0.75), last: tone(0xc9a24a, 0.5), check: tone(0xc8452f, 0.8) }; this.cell = new THREE.PlaneGeometry(CELL * 0.96, CELL * 0.96); this.cell.rotateX(-Math.PI / 2);
     // лист: полоса над валиком, текст — холст
     const c = this.canvas = document.createElement('canvas'); c.width = 640; c.height = 880; this.tex = new THREE.CanvasTexture(c); this.tex.encoding = THREE.sRGBEncoding; this.tex.anisotropy = 4;
-    const p = this.sheet = new THREE.Group(), base = itemById('study-typist'); p.position.set(...world('study-typist', [0, 0, 0])); p.rotation.y = base.ry; engine.scene.add(p); this.paper = null; this.lit = lightAt(engine, world('study-typist', [0, 0.72, 0.1]), ['oak', 'paper']); this.type('');
+    const p = this.sheet = new THREE.Group(), base = itemById('study-typist'); p.position.set(...world('study-typist', [0, 0, 0])); p.rotation.y = base.ry; engine.scene.add(p); this.buildLeaf(); this.paper = null; this.lit = lightAt(engine, world('study-typist', [0, 0.72, 0.1]), ['oak', 'paper']); this.type('');
   }
   put(b) {
     for (const m of this.men.values()) this.board.remove(m); this.men.clear(); this.anim = []; for (let i = 0; i < 64; i++) if (b[i]) this.add(i, b[i]);
@@ -45,7 +47,21 @@ export class Games {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2)); g.setIndex(idx); g.computeVertexNormals(); shade(g, this.lit, [0, 0.55]);
     if (this.paper) { this.paper.geometry.dispose(); this.paper.geometry = g; return; } const m = this.E.material('paper', 'study', false, null, 'sheet'); m.map = this.tex; m.color.set(0xffffff); m.side = THREE.DoubleSide; m.needsUpdate = true; this.paper = new THREE.Mesh(g, m); this.paper.frustumCulled = false; this.sheet.add(this.paper);
   }
+  /** Перелистываемый лист фолианта: в системе книги на пюпитре, ось — корешок. */
+  buildLeaf() {
+    const it = itemById('library-lectern'), a = new THREE.Group(), b = new THREE.Group(), c = new THREE.Group(); a.position.set(...world('library-lectern', [0, 1.02, 0])); a.rotation.y = it.ry || 0; b.rotation.x = 0.42; c.position.set(0, 0.026, -0.01); a.add(b); b.add(c); this.E.scene.add(a);
+    const nu = 12, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((nu + 1) * 2 * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array((nu + 1) * 2 * 3).fill(0.5), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((nu + 1) * 2 * 2), 2)); const idx = []; for (let i = 0; i < nu; i++) { const q = i * 2; idx.push(q, q + 1, q + 3, q, q + 3, q + 2); } g.setIndex(idx); shade(g, lightAt(this.E, world('library-lectern', [0, 1.06, 0]), ['folio', 'paper'], 'library'), [0, 1]);
+    const m = this.E.material('paper', 'library', false, null, 'leaf'); m.side = THREE.DoubleSide; this.leaf = new THREE.Mesh(g, m); this.leaf.visible = false; this.leaf.frustumCulled = false; c.add(this.leaf); this.flip = null; this.spread = 0;
+  }
+  /** Перевернуть: dir = 1 — вперёд, −1 — назад; текст сменится, когда лист встанет вертикально. */
+  turn(dir, spread) { if (this.flip) this.setSpread(this.flip.to); this.flip = { t: 0, dir, to: spread, swapped: false }; this.leaf.visible = true; }
+  setSpread(n) { const t = this.E.textures('folio').map; folio(t.image, n); t.needsUpdate = true; this.spread = n; }
+  stepLeaf(dt) {
+    const f = this.flip; if (!f) return false; f.t = Math.min(1, f.t + dt / 0.7); const k = f.t * f.t * (3 - 2 * f.t), w = 0.26, d = 0.36, P = this.leaf.geometry.attributes.position, nu = 12;
+    for (let i = 0; i <= nu; i++) { const u = i / nu, ang = Math.PI * (f.dir > 0 ? k : 1 - k) - 0.55 * Math.sin(Math.PI * k) * u * f.dir, rho = u * w; for (const s of [0, 1]) { const j = i * 2 + s; P.setXYZ(j, Math.cos(ang) * rho, pageY(0) + 0.002 + Math.sin(ang) * rho + (1 - Math.sin(Math.PI * k)) * pageY(u), d / 2 - s * d); } }
+    P.needsUpdate = true; this.leaf.geometry.computeVertexNormals(); if (!f.swapped && f.t >= 0.5) { f.swapped = true; this.setSpread(f.to); } if (f.t >= 1) { this.flip = null; this.leaf.visible = false; } return true;
+  }
   step(dt) {
-    if (!this.anim.length) return false; for (const a of [...this.anim]) { a.t = Math.min(1, a.t + dt / 0.42); const k = a.t * a.t * (3 - 2 * a.t); a.m.position.set(a.a[0] + (a.b[0] - a.a[0]) * k, TOP + 0.07 * Math.sin(Math.PI * k), a.a[1] + (a.b[1] - a.a[1]) * k); if (a.t >= 1) { a.m.position.y = TOP; this.anim.splice(this.anim.indexOf(a), 1); a.done(); this.E.renderer.shadowMap.needsUpdate = true; } } return true;
+    const leaf = this.stepLeaf(dt); if (!this.anim.length) return leaf; for (const a of [...this.anim]) { a.t = Math.min(1, a.t + dt / 0.42); const k = a.t * a.t * (3 - 2 * a.t); a.m.position.set(a.a[0] + (a.b[0] - a.a[0]) * k, TOP + 0.07 * Math.sin(Math.PI * k), a.a[1] + (a.b[1] - a.a[1]) * k); if (a.t >= 1) { a.m.position.y = TOP; this.anim.splice(this.anim.indexOf(a), 1); a.done(); this.E.renderer.shadowMap.needsUpdate = true; } } return true;
   }
 }

@@ -55,7 +55,7 @@ export const MATERIALS = {
   // предметы
   book1: M(0x6f2320, 0.7, { tex: 'spine', size: 0.3 }), book2: M(0x2c4a35, 0.7, { tex: 'spine', size: 0.3 }),
   book3: M(0x2b3a5c, 0.7, { tex: 'spine', size: 0.3 }), book4: M(0x7b5a34, 0.7, { tex: 'spine', size: 0.3 }), book5: M(0xc9b994, 0.75, { tex: 'spine', size: 0.3 }),
-  paper: M(0xe6dcc2, 0.9),
+  paper: M(0xe6dcc2, 0.9), pages: M(0xd9cdb0, 0.92), spines: M(0x5e3f30, 0.62, { tex: 'spines', size: 1 }), folio: M(0xe2d6ba, 0.88, { tex: 'folio', size: 1 }), typeKeys: M(0xe2dac4, 0.45, { tex: 'typeKeys', size: 1 }),
   porcelain: M(0xf2f0ea, 0.14, { env: 0.8 }), cobalt: M(0x27466f, 0.18, { tex: 'cobalt', size: 0.5, env: 0.8 }),
   painting: M(0x6b6a4e, 0.6, { tex: 'painting', size: 1 }), paintingB: M(0x7b6a4e, 0.6, { tex: 'paintingB', size: 1 }),
   chessLight: M(0xe6d5ae, 0.34, { env: 0.35 }), chessDark: M(0x6a3020, 0.36, { env: 0.35 }),

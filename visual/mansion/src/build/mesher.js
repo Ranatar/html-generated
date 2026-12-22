@@ -85,6 +85,8 @@ export class Mesher {
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const k = base + j * (nu + 1) + i; bt.idx.push(k, k + 1, k + nu + 2, k, k + nu + 2, k + nu + 1); }
     return this;
   }
+  /** Четырёхугольник с заданными текстурными координатами вершин. */
+  quadUV(a, b, c, d, uv) { const bt = this.batch(), n = norm(cross(sub(b, a), sub(d, a))), i = [a, b, c, d].map((p, k) => this.v(bt, p, n, ...uv[k])); bt.idx.push(i[0], i[1], i[2], i[0], i[2], i[3]); return this; }
   tri(a, b, c) {
     const bt = this.batch(), n = norm(cross(sub(b, a), sub(c, a))), U = norm(sub(b, a)), V = cross(n, U);
     const f = p => { const d = sub(p, a); return [d[0] * U[0] + d[1] * U[1] + d[2] * U[2], d[0] * V[0] + d[1] * V[1] + d[2] * V[2]]; };
