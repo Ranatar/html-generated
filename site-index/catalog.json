@@ -1563,12 +1563,25 @@
         {
           "path": "visual/volga-light-animation.html",
           "title": "Ловец света на Волге",
-          "desc": "Анимация: лёд и небо над Волгой.",
+          "desc": "Фильм по стихотворению, 124 секунды: кто-то на льду наматывает свет на стеклянную верёвку. Ветер, снег и лёд — шумом, свет — шестью голосами.",
+          "tags": [
+            "анимация",
+            "WebGL",
+            "звук"
+          ],
+          "era": "present",
+          "kind": "art"
+        },
+        {
+          "path": "archive/volga-light-animation-svg.html",
+          "title": "Ловец света на Волге (первая редакция)",
+          "desc": "Прежняя анимация в SVG — точка отсчёта для сравнения.",
           "tags": [
             "анимация"
           ],
           "era": "present",
-          "kind": "art"
+          "kind": "art",
+          "status": "draft"
         },
         {
           "path": "visual/mansion.html",
