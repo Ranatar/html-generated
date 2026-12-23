@@ -4,6 +4,8 @@
 
 Сопроводительное эссе с философской частью и полным техническим изложением: [Mundus Orthogonalis](https://github.com/Ranatar/Synthesises-of-concepts/blob/main/essays/mundus-orthogonalis.md) (`essays/mundus-orthogonalis.md` в Synthesises-of-concepts).
 
+Дальше — романы: *The Clockwork Rocket* (2011; по-русски «Заводная ракета», 2017), *The Eternal Flame* (2012), *The Arrows of Time* (2013). Отрывки из всех трёх и физические заметки — на [странице трилогии у Игана](https://gregegan.net/ORTHOGONAL/ORTHOGONAL.html); по-русски о цикле — на [Фантлабе](https://fantlab.ru/work268319).
+
 ## Где открыть
 
 - `../orthogonal.html` — вся страница одним файлом. Открывается двойным щелчком, без сервера.

@@ -94,7 +94,14 @@ export function createAbout(ctx) {
       h('li', null, 'L. S. Schulman, «Opposite thermodynamic arrows of time», Physical Review Letters 83 (1999).'),
       h('li', null, 'M. Wildon, «Collisions in Greg Egan’s Orthogonal physics» (2021).'),
       h('li', null, 'Цвета спектра: Wyman, Sloan, Shirley, «Simple Analytic Approximations to the CIE XYZ Color Matching Functions», JCGT, 2013.')),
-    h('p', { class: 'lede' }, 'Сопроводительное эссе с философской частью и полным техническим изложением — «Mundus Orthogonalis» в Synthesises-of-concepts (essays/mundus-orthogonalis.md).'),
+    h('h3', null, 'Читать дальше'),
+    h('p', null, 'Сопроводительное эссе с философской частью и полным техническим изложением — ', h('a', { href: 'https://github.com/Ranatar/Synthesises-of-concepts/blob/main/essays/mundus-orthogonalis.md', target: '_blank', rel: 'noopener' }, '«Mundus Orthogonalis»'), ' в Synthesises-of-concepts.'),
+    h('p', null, 'Сам мир — в трилогии Грега Игана «Orthogonal». Страница не пересказывает романы: в них то же устройство мира прожито героями — с ракетой-горой, «световой недостаточностью», делением вместо рождения и посланиями из будущего.'),
+    h('ul', null,
+      h('li', null, h('i', null, 'The Clockwork Rocket'), ' (2011) — по-русски «Заводная ракета» (2017): Ялда открывает, что время её мира — такое же направление, как пространство, и что родине грозит ортогональное скопление.'),
+      h('li', null, h('i', null, 'The Eternal Flame'), ' (2012, «Вечное пламя» — перевод названия): шесть поколений спустя, квантовая механика, свет как двигатель и биология деления.'),
+      h('li', null, h('i', null, 'The Arrows of Time'), ' (2013, «Стрелы времени» — перевод названия): возвращение домой и послания из будущего.')),
+    h('p', null, 'Отрывки из всех трёх романов и полные физические заметки — на ', h('a', { href: 'https://gregegan.net/ORTHOGONAL/ORTHOGONAL.html', target: '_blank', rel: 'noopener' }, 'странице трилогии у Игана'), '; по-русски о цикле — на ', h('a', { href: 'https://fantlab.ru/work268319', target: '_blank', rel: 'noopener' }, 'Фантлабе'), ' (там же — ', h('a', { href: 'https://fantlab.ru/work268315', target: '_blank', rel: 'noopener' }, '«Заводная ракета»'), ').'),
   );
   const el = h('main', { class: 'mode doc', id: 'mode-about' }, body);
   return { id: 'about', title: 'О мире', hint: 'Введение', el, getState: () => ({}) };
