@@ -392,8 +392,8 @@
       layout(location = 2) in vec4 aM; // uv, материал, чья рука
       uniform vec3 uHL, uHR; // сдвиги кистей
       uniform mat4 uM;
-      uniform float uBreath;
-      out vec3 vP, vN, vL;
+      uniform float uBreath, uReach;
+      out vec3 vP, vN, vL, vS;
       out vec4 vM;
       flat out float vK;
       void main() {
@@ -402,7 +402,9 @@
         float w = abs(aM.w);
         p += (aM.w > 0.0 ? uHR : uHL) * w * w * (3.0 - 2.0 * w);
         p += aN * uBreath * 0.006 * ss(0.1, 0.4, aP.y) * ss(0.65, 0.5, aP.y) * (1.0 - w);
+        if (uReach > 0.0) p += vec3(0.0, 0.095, 0.335) * max(0.0, p.z - 0.3) * uReach;
         vL = aP;
+        vS = p;
         vP = (uM * vec4(p, 1.0)).xyz;
         vN = mat3(uM) * aN;
         vM = aM;
@@ -411,10 +413,11 @@
     </script>
 
     <script type="x-shader/x-fragment" id="BODY_FS">
-      in vec3 vP, vN, vL;
+      in vec3 vP, vN, vL, vS;
       in vec4 vM;
       flat in float vK;
-      uniform float uRb, uRbW, uTwist, uStand, uPinch, uBorn; // радуга на пиджаке: сила, ширина, корчи, узел, насколько проступила
+      uniform float uRb, uRbW, uTwist, uStand, uPinch, uBorn, uDrape;
+      uniform vec3 uHL, uHR; // радуга на пиджаке: сила, ширина, корчи, узел, насколько проступила
       uniform vec4 uHeads[6]; // головы лучей: где и куда тянут
       out vec4 o;
 
@@ -459,12 +462,54 @@
         return base * mix(0.62, 0.3 + 0.85 * loop, det) * (0.8 + 0.4 * fz);
       }
 
+      float ell(vec3 p, vec3 c, vec3 r) {
+        vec3 q = (p - c) / r;
+        float k = length(q);
+        return k * (k - 1.0) / max(length(q / r), 1e-4);
+      }
+
+      float ring(vec3 p, vec3 c, float R, float r) {
+        return length(vec2(length(p.xz - c.xz) - R, p.y - c.y)) - r;
+      }
+
+      int headMat(vec3 p) {
+        // те же формы, из которых вылеплена голова
+        float skin = min(
+          ell(p, vec3(0, 0.79, 0.005), vec3(0.078, 0.105, 0.094)),
+          ell(p, vec3(0, 0.775, 0.1), vec3(0.014, 0.022, 0.02))
+        );
+        float hat = min(
+          max(ell(p, vec3(0, 0.815, -0.003), vec3(0.095, 0.108, 0.108)), 0.805 - p.y),
+          min(ring(p, vec3(0, 0.808, 0), 0.094, 0.019), length(p - vec3(0, 0.955, 0)) - 0.038)
+        );
+        float scarf = min(
+          ring(p, vec3(0, 0.625 + 0.012 * sin(p.x * 30.0), 0), 0.082, 0.036),
+          ring(p, vec3(0, 0.682, 0.012), 0.076, 0.034)
+        );
+        float beard = min(
+          ell(p, vec3(0, 0.728, 0.06), vec3(0.062, 0.052, 0.05)),
+          ell(p, vec3(0, 0.752, 0.092), vec3(0.04, 0.012, 0.018))
+        );
+        float m = min(min(skin, hat), min(scarf, beard - 0.0015));
+        return m == skin
+          ? 4
+          : m == hat
+            ? 1
+            : m == scarf
+              ? 3
+              : 5;
+      }
+
       void main() {
         vec3 N = normalize(vN),
           V = normalize(uCam - vP);
         float d = length(uCam - vP),
           px = d / uRes.y;
-        int mat = int(vK + 0.5);
+        int mat = int(vK + 0.5),
+          pair = mat < 6 || mat == 7 ? int(vM.y + 0.5) : 0;
+        if (pair == 1) mat = vM.x < 0.0 ? 2 : 5;
+        else if (pair == 2) mat = vM.x < 0.0 ? 7 : 2;
+        else if (pair == 3) mat = headMat(vL);
         if ((mat == 0 || mat == 3) && vL.y < 0.6 && vL.z > 0.05) mat = abs(vL.x) < (vL.y - 0.365) * 0.36 ? 3 : 0; // вырез
         vec2 uv = vM.xy,
           g = vec2(0);
@@ -472,6 +517,27 @@
           // ткань раскроена по трём плоскостям, как и положено
           vec3 w = abs(vN);
           uv = w.z > max(w.x, w.y * 0.8) ? vL.xy : w.x > w.y * 0.8 ? vL.zy : vL.xz;
+          if (mat == 0 && uDrape > 0.5 && abs(vM.w) > 0.1) {
+            // рука опущена: ткань берётся по надетому рукаву, иначе на локте она растянута втрое
+            w = abs(normalize(cross(dFdx(vP), dFdy(vP))));
+            uv = w.z > max(w.x, w.y * 0.8) ? vP.xy : w.x > w.y * 0.8 ? vP.zy : vP.xz;
+          } else if (mat == 0 && abs(vM.w) > 0.22) {
+            // рукав: угол вокруг кости и расстояние вдоль неё, уже согнутой
+            const vec3 A = vec3(0.185, 0.52, -0.02),
+              E = vec3(0.305, 0.33, 0.12),
+              W = vec3(0.222, 0.452, 0.275);
+            vec3 side = vec3(sign(vM.w), 1.0, 1.0),
+              hand = (vM.w > 0.0 ? uHR : uHL) * side;
+            vec3 u = normalize(E - A),
+              l = normalize(W - E),
+              n = normalize(cross(u, l)),
+              e = vL * side - E,
+              E1 = E + hand * 0.5;
+            bool low = abs(vM.w) > 0.5;
+            vec3 ax = low ? l : u,
+              ax1 = low ? normalize(W + hand - E1) : normalize(E1 - A);
+            uv = vec2(atan(dot(e, cross(ax, n)), dot(e, n)) * 0.06366, dot(vS * side - E1, ax1));
+          }
         }
         float hgt = 0.0,
           sheen = 0.25,
@@ -1110,8 +1176,10 @@
       layout(location = 0) in vec2 aQ;
       uniform sampler2D uPts;
       uniform vec4 uRayC[8]; // сила, спектр по краям, стекло
-      uniform float uMirror, uThin;
-      out vec2 vX;
+      uniform float uMirror, uThin, uJoint;
+      flat out vec4 vS; // отрезок, которому принадлежит точка ленты, в пикселях
+      flat out vec2 vT; // куда бежит луч
+      out float vW;
       out vec4 vC;
       flat out float vK;
       out float vD, vB, vY;
@@ -1136,9 +1204,22 @@
         float bl = uThin > 0.5 ? 0.5 : coc(d) * (1.0 - seen(c.xy / max(c.w, 0.05) * 0.5 + 0.5));
         if (uMirror > 0.5) bl += (0.008 + 0.004 * min(-p.y, 5.0)) * uRes.y;
         float w = max(1.0, sqrt(r * r + bl * bl));
-        c.xy += vec2(-t.y, t.x) * aQ.y * w * 2.6 / uRes * 2.0 * c.w;
+        vec2 here = (c.xy / max(c.w, 0.05) * 0.5 + 0.5) * uRes,
+          from = (ca.xy / max(ca.w, 0.05) * 0.5 + 0.5) * uRes,
+          to = (cb.xy / max(cb.w, 0.05) * 0.5 + 0.5) * uRes;
+        vS = vec4(uJoint > 0.5 ? here : from, here);
+        vT = t;
+        vW = w;
+        bool idle = false;
+        if (uJoint > 0.5) {
+          // кружок на крутом повороте и на концах
+          int q = int(aQ.y + 0.5);
+          c.xy += vec2(q & 1, q >> 1) * 2.0 * w * 2.6 / uRes * 2.0 * c.w - w * 2.6 / uRes * 2.0 * c.w;
+          vec2 e = here - from,
+            g = to - here;
+          idle = i > 0 && i < 128 && (i > 16 || i % 2 > 0) && dot(e, g) > 0.985 * length(e) * length(g);
+        } else c.xy += vec2(-t.y, t.x) * aQ.y * w * 2.6 / uRes * 2.0 * c.w;
         gl_Position = c;
-        vX = vec2(aQ.y * 2.6, aQ.x);
         vD = d;
         vY = -p.y;
         vB = sat(bl / w);
@@ -1165,19 +1246,25 @@
           g = uRayC[k].x * min(1.0, r / w * 1.6) * (0.65 + 0.7 * pow(0.5 + 0.5 * sin(aQ.x * 15.0 - uT * 5.0), 4.0));
         }
         vC = vec4(col, g);
-        if (c.w < 0.04 || uRayC[k].x <= 0.0 || p.w <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        if (idle || c.w < 0.04 || uRayC[k].x <= 0.0 || p.w <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       }
     </script>
     <script type="x-shader/x-fragment" id="RAY_FS">
-      in vec2 vX;
+      flat in vec4 vS;
+      flat in vec2 vT;
+      in float vW;
       in vec4 vC;
       flat in float vK;
       in float vD, vB, vY;
       uniform sampler2D uSharp;
-      uniform float uMirror;
+      uniform float uMirror, uThin;
       out vec4 o;
       void main() {
-        float x = abs(vX.x);
+        // расстояние до самой линии, а не до середины ленты
+        vec2 q = gl_FragCoord.xy - vS.xy,
+          e = vS.zw - vS.xy;
+        float x = length(q - e * sat(dot(q, e) / max(dot(e, e), 1e-4))) / vW;
+        float side = dot(gl_FragCoord.xy - vS.zw, vec2(-vT.y, vT.x)) < 0.0 ? -x : x;
         float core = exp(-x * x * 7.0),
           body_ = exp(-x * x * 1.9),
           halo = exp(-x * 2.1) * 0.16;
@@ -1185,7 +1272,7 @@
           soft = ss(1.35, 0.55, x) * 1.05 + halo * 0.8;
         vec3 c = vC.rgb * mix(sharp, soft, vB) + vec3(1.0, 0.88, 0.66) * core * (1.0 - vB) * 0.9;
         // края раскладываются в радугу
-        c = mix(c, c * 0.75 + spectrum(sat(0.5 + vX.x * 0.33)) * body_ * 0.75, vK);
+        c = mix(c, c * 0.75 + spectrum(sat(0.5 + side * 0.33)) * body_ * 0.75, vK);
         c *= ss(2.6, 2.1, x) * vC.a;
         float dep = texelFetch(uSharp, ivec2(gl_FragCoord.xy), 0).a;
         // отражение видно там, где на пути к нему лёд, а не фигура
@@ -1194,8 +1281,30 @@
           uMirror > 0.5
             ? ss(way * 0.9 - 0.05, way * 0.97 - 0.02, dep) * step(0.0, vY) * ss(0.0, 0.02, way) * step(dep, 170.0)
             : ss(-0.03 - vD * 0.01, 0.0, dep - vD);
+        float R = vB * vW;
+        if (uMirror < 0.5 && uThin < 0.5 && R > 2.0) {
+          // размытая фигура и заслоняет размыто
+          for (int i = 0; i < 12; i++) {
+            float an = float(i) * 2.39996;
+            ivec2 at = clamp(
+              ivec2(gl_FragCoord.xy + vec2(cos(an), sin(an)) * sqrt((float(i) + 0.5) / 12.0) * R),
+              ivec2(0),
+              ivec2(uRes) - 1
+            );
+            vis += ss(-0.03 - vD * 0.01, 0.0, texelFetch(uSharp, at, 0).a - vD);
+          }
+          vis /= 13.0;
+        }
         // луч плотнее неба: немного закрывает собой фон, и золото не бледнеет на синем
         o = vec4(c * vis, sat(vC.a * (body_ * 0.75 + core * 0.25)) * vis * (uMirror > 0.5 ? 0.0 : 0.8));
+      }
+    </script>
+
+    <script type="x-shader/x-fragment" id="RAYLAY_FS">
+      uniform sampler2D uTex;
+      out vec4 o;
+      void main() {
+        o = texelFetch(uTex, ivec2(gl_FragCoord.xy), 0);
       }
     </script>
     <script>
@@ -1390,6 +1499,7 @@
       const quad = vao([[[-1, -1, 1, -1, -1, 1, 1, 1], 2]]);
 
       P.ray = program('RAY_VS', 'RAY_FS');
+      P.rayLay = program('QUAD_VS', 'RAYLAY_FS');
 
       /* ───────── фигура: тело лепится формулами расстояний и превращается в сетку ───────── */
       const len = Math.hypot;
@@ -1635,7 +1745,7 @@
         0.0085,
         (p) => {
           const d = [headD(p), hatD(p), scarfD(p), beardD(p)];
-          return [0, 0, [4, 1, 3, 5][d.indexOf(Math.min(...d))], 0];
+          return [0, 3, [4, 1, 3, 5][d.indexOf(Math.min(...d))], 0];
         },
         body,
       );
@@ -1663,7 +1773,7 @@
         [-0.4, 0, -0.12],
         [0.4, 0.22, 0.5],
         0.012,
-        (p) => [0, 0, legD(p) < bootD(p) ? 2 : 5, 0],
+        (p) => [legD(p) - bootD(p), 1, legD(p) < bootD(p) ? 2 : 5, 0],
         sitL,
       );
 
@@ -1690,7 +1800,7 @@
         [-0.24, 0, -0.12],
         [0.24, 0.9, 0.2],
         0.012,
-        (p) => [0, 0, poleD(p) < feltD(p) ? 2 : 5, 0],
+        (p) => [poleD(p) - feltD(p), 1, poleD(p) < feltD(p) ? 2 : 5, 0],
         standL,
       );
 
@@ -1810,7 +1920,7 @@
         [-0.12, -0.012, -0.15],
         [0.12, 0.25, 0.46],
         0.0055,
-        (p) => [0, 0, mittD(p) < cuffD(p) ? 7 : 2, 0],
+        (p) => [mittD(p) - cuffD(p), 2, mittD(p) < cuffD(p) ? 7 : 2, 0],
         mitt,
       );
       const mittV = solid(mitt);
@@ -1833,7 +1943,11 @@
         return a;
       };
 
-      const rayV = vao([[strip(NP), 2]]);
+      const joints = [];
+      for (let i = 0; i <= NP; i++) for (const c of [0, 1, 2, 2, 1, 3]) joints.push(i / NP, c);
+
+      const rayV = vao([[strip(NP), 2]]),
+        jointV = vao([[joints, 2]]);
 
       const RU = 420,
         RA = 30,
@@ -2183,8 +2297,8 @@
             o = (k * (NP + 1) + i) * 4;
 
           pts[o] = p[0];
-          pts[o + 1] = p[1];
-          pts[o + 2] = p[2];
+          pts[o + 1] = p[1] < 0.16 ? 0.04 + 0.12 * Math.exp((p[1] - 0.16) / 0.12) : p[1];
+          /* у льда луч стелется, а не уходит под лёд */ pts[o + 2] = p[2];
           pts[o + 3] = typeof r === 'function' ? r(u, p) : r;
         }
 
@@ -2961,6 +3075,7 @@
           out: target(w, h),
           lens: target(w, h),
           tmp: target(w, h),
+          ray: target(w, h),
         };
         for (let i = 0; i < 5; i++) T['b' + i] = target(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)));
       }
@@ -3054,6 +3169,8 @@
           uTwist: s.twist,
           uPinch: s.pinch,
           uBorn: s.born,
+          uReach: 0,
+          uDrape: s.sh === 2 || s.sh === 5 ? 1 : 0,
           uHeads: s.heads,
           uDim: s.dim,
           uStand: s.standing ? 1 : 0,
@@ -3097,7 +3214,7 @@
         mesh(bodyV, { uM: s.upper });
         mesh(s.standing ? standV : sitV, { uM: unit, ...none });
         if (s.sh === 1) for (const q of [1, -1]) mesh(mittV, { uM: mitten(t, q), ...none });
-        for (const m of s.hands) mesh(mittV, { uM: m, ...none });
+        for (const m of s.hands) mesh(mittV, { uM: m, ...none, uReach: 14 });
         copy(T.ms, T.sharp);
         gl.disable(gl.DEPTH_TEST);
         // 2. глаз без очков
@@ -3125,11 +3242,23 @@
             gl.drawArraysInstanced(m, 0, c, q);
           };
 
-        const rays = (o) => {
+        // луч складывается сам с собой по наибольшему, а не по сумме: на крутых поворотах лента не слипается веером
+        const rays = (to, o) => {
+          bind(T.ray);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
           gl.enable(gl.BLEND);
-          gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
-          use(P.ray, { ...all, uMirror: 0, uThin: 0, ...o });
+          gl.blendFunc(gl.ONE, gl.ONE);
+          gl.blendEquation(gl.MAX);
+          use(P.ray, { ...all, uMirror: 0, uThin: 0, uJoint: 0, ...o });
           inst(rayV, gl.TRIANGLE_STRIP, (NP + 1) * 2, NR);
+          use(P.ray, { ...all, uMirror: 0, uThin: 0, ...o, uJoint: 1 });
+          inst(jointV, gl.TRIANGLES, (NP + 1) * 6, NR);
+          gl.blendEquation(gl.FUNC_ADD);
+          bind(to);
+          gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+          use(P.rayLay, { ...all, uTex: T.ray.t });
+          full();
           add();
         };
 
@@ -3138,15 +3267,13 @@
         inst(discV, gl.TRIANGLE_STRIP, 4, 130);
         use(P.disc, { ...all, uKind: 1, uAmt: 1 });
         inst(discV, gl.TRIANGLE_STRIP, 4, 130);
-        rays({ uMirror: 1 });
+        rays(T.out, { uMirror: 1 });
         gl.disable(gl.BLEND);
 
         // 4. стекло: сквозь него мир резок, поэтому оно смотрит в снимок без размытия
         if (s.rope || s.shards) {
           copy(T.sharp, T.lens);
-          bind(T.lens);
-          add();
-          rays({ uThin: 1 });
+          rays(T.lens, { uThin: 1 });
           gl.disable(gl.BLEND);
           bind(T.over);
           gl.clearColor(0, 0, 0, 0);
@@ -3179,8 +3306,7 @@
           full();
         }
 
-        add();
-        rays();
+        rays(T.out);
         use(P.disc, { ...all, uKind: 2, uAmt: 0.8 });
         inst(discV, gl.TRIANGLE_STRIP, 4, 420);
         use(P.disc, { ...all, uKind: 4, uAmt: 1 });
