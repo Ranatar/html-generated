@@ -7,7 +7,7 @@ import { buildHouse, buildDynamic, floorOf } from '../src/build/index.js';
 import { signature } from '../src/build/signature.js';
 import { MATERIALS } from '../src/core/materials.js';
 import { Rig, ORBITS, wrap, aim } from '../src/core/rig.js';
-import { Palace, parseList, matches } from '../src/core/palace.js';
+import { Palace, Book, parseList, matches, routeLoci, pickToken, SURFACES, STAGES } from '../src/core/palace.js';
 import { sunDirection } from '../src/core/sun.js';
 import { atmosphere, HOURS, DATES, bakeHours, datePair, blendHours, moonAt, moonPhase, dayOfYear, clockTrue, clockHour, clockStrikes } from '../src/core/light.js';
 import { SECTIONS, sectionRects, ZONES, zonePath, zoneAt, LINKS } from '../src/core/house.js';
@@ -51,7 +51,7 @@ test('свет: опорные часы дат — после восхода, п
 test('Луна: фаза по дате, полная Луна стоит напротив солнца', () => { assert.ok(Math.abs(moonPhase(new Date(Date.UTC(2000, 0, 6, 18, 14)))) < 1e-6); const p = moonPhase(new Date(Date.UTC(2024, 3, 23, 23, 49))); assert.ok(Math.abs(p - 0.5) < 0.04, p); const m = moonAt(0, 114, 0.5); assert.ok(m.elevation > 10 && m.lit > 0.99); assert.equal(dayOfYear(new Date(2026, 11, 22)), 356); });
 test('разрезы: рассечённые тела не пересекают проём над лестницей', () => { for (const id in SECTIONS) assert.ok(sectionRects(id).length > 8); assert.ok(!sectionRects('long').some(r => r.kind === 'ink' && r.a < 1 && r.b > 1 && r.y0 > 3 && r.y1 < 3.7)); });
 // ── дворец памяти
-test('дворец: разбор списка, раскладка по порядку, лишнее не теряется', () => { assert.deepEqual(parseList('1. хлеб\n- соль; \n\n • ключ'), ['хлеб', 'соль', 'ключ']); const p = new Palace(LOCI), rest = p.place(Array.from({ length: LOCI.length + 2 }, (_, i) => 'пункт ' + i)); assert.equal(rest.length, 2); assert.equal(p.items[0].locus.id, 'court-1'); assert.equal(p.items.at(-1).locus.id, LOCI.at(-1).id); for (let i = 1; i < p.items.length; i++) assert.notEqual(p.items[i].emblem, p.items[i - 1].emblem); });
+test('дворец: разбор списка, раскладка по порядку, лишнее не теряется', () => { assert.deepEqual(parseList('1. хлеб\n- соль; \n\n • ключ'), ['хлеб', 'соль', 'ключ']); const p = new Palace(LOCI), rest = p.place(Array.from({ length: LOCI.length + 2 }, (_, i) => 'пункт ' + i)); assert.equal(rest.length, 2); assert.equal(p.items[0].locus.id, 'court-1'); assert.equal(p.items.at(-1).locus.id, LOCI.at(-1).id); for (let i = 1; i < p.items.length; i++) assert.notEqual(p.items[i].token, p.items[i - 1].token); });
 test('дворец: обратный обход, ответы, счёт', () => { const p = new Palace(LOCI); p.place(['ёлка', 'письмо Марку', 'хлеб']); p.recall(-1); assert.equal(p.current.text, 'хлеб'); assert.equal(p.visible(2), false); assert.equal(p.answer('ХЛЕБ!'), true); assert.ok(p.step()); assert.equal(p.answer('письмо марко'), true); p.step(); assert.equal(p.answer('сосна'), false); assert.ok(p.finished); assert.equal(p.score, 2); assert.equal(p.step(), false); });
 test('дворец: сравнение терпит опечатку в длинном слове, но не в коротком', () => { assert.ok(matches('елка', 'Ёлка')); assert.ok(matches('билеты на четверк', 'билеты на четверг')); assert.ok(!matches('кот', 'код')); assert.ok(!matches('', 'код')); assert.ok(matches('архив', 'позвонить в архив и узнать часы работы читального зала')); assert.ok(!matches('хлеб', 'позвонить в архив и узнать часы')); });
 test('дворец: испорченное сохранение не ломает страницу', () => { assert.deepEqual(Palace.texts('{'), []); assert.deepEqual(Palace.texts(null), []); const p = new Palace(LOCI); p.place(['а', 'б']); assert.deepEqual(Palace.texts(p.save()), ['а', 'б']); });
@@ -80,4 +80,37 @@ test('часы в столовой: верные ночи по календар�
     assert.equal(clockHour(1.5, day, y), 1.5); assert.equal(clockStrikes(23.2, day - 1, y), 11);
   }
   const day = dayOfYear(new Date(2027, 3, 8)); assert.ok(Math.abs(clockHour(15, day, 2027) - 15) >= 2); assert.equal(clockStrikes(15.66, day, 2027), ((Math.round(clockHour(15.66, day, 2027)) % 12) + 12) % 12 || 12);
+});
+// ── дворцы v2
+const floorOfZone = z => (ZONES.find(x => x.id === z) || {}).floor ?? 0;
+test('дворцы: маршрут — весь дом, этаж, отдельные комнаты; порядок обхода общий', () => {
+  const all = routeLoci(LOCI), f1 = routeLoci(LOCI, { kind: 'floor', floor: 1 }, floorOfZone), rooms = routeLoci(LOCI, { kind: 'rooms', zones: ['kitchen', 'living'] });
+  assert.equal(all.length, LOCI.length); assert.ok(f1.length > 5 && f1.every(l => floorOfZone(l.zone) === 1));
+  assert.deepEqual([...new Set(rooms.map(l => l.zone))], ['living', 'kitchen'].filter(z => LOCI.findIndex(l => l.zone === z) >= 0).sort((a, b) => LOCI.findIndex(l => l.zone === a) - LOCI.findIndex(l => l.zone === b)));
+});
+test('дворцы: вещь по поверхности, соседние не повторяются, смена вещи', () => {
+  assert.ok(SURFACES.table.includes(pickToken('table', 'хлеб'))); assert.ok(SURFACES.wall.includes(pickToken('wall', 'x')));
+  const p = new Palace(LOCI); p.place(['а', 'б', 'в', 'г', 'д', 'е', 'ж']); for (let i = 1; i < p.items.length; i++) assert.notEqual(p.items[i].token, p.items[i - 1].token);
+  const t0 = p.items[0].token; p.retoken(0); assert.notEqual(p.items[0].token, t0); assert.ok(p.items[0].own);
+});
+test('дворцы: четыре способа вспоминать', () => {
+  const p = new Palace(LOCI), T = Array.from({ length: 12 }, (_, i) => 'пункт ' + i); p.place(T);
+  p.recall('forward'); assert.equal(p.current.text, 'пункт 0'); p.recall('back'); assert.equal(p.current.text, 'пункт 11');
+  p.recall('random'); const seen = new Set(); do seen.add(p.index); while (p.step()); assert.equal(seen.size, 12);
+  p.recall('hand', 4); assert.equal(p.current.text, 'пункт 4'); assert.equal(p.asked.length, 5); for (let i = 0; i < 5; i++) { p.answer(p.current.text); p.step(); } assert.ok(p.finished); assert.ok(p.hand(4) && p.hand(9) && !p.hand(5));
+});
+test('дворцы: повторение по ступеням 1-3-7-21-60, откат при ошибках, тускнение', () => {
+  const p = new Palace(LOCI); p.place(['а', 'б', 'в', 'г', 'д'], { day: 10 }); assert.equal(p.due, 11); assert.equal(p.state(10), 'fresh'); assert.equal(p.state(11), 'due'); assert.equal(p.state(12), 'dusty');
+  const run = ok => { p.recall('back'); for (const it of p.items) { p.answer(ok ? p.current.text : 'нет'); p.step(); } };
+  run(true); assert.ok(p.review(12)); assert.equal(p.level, 1); assert.equal(p.due, 12 + STAGES[1]); assert.equal(p.bright(13), 1);
+  run(false); assert.ok(!p.review(15)); assert.equal(p.level, 0); assert.equal(p.due, 16);
+});
+test('дворцы: книга — несколько дворцов, активный, сохранение v2 и перенос старого списка', () => {
+  const b = new Book(LOCI, floorOfZone); b.load(null, JSON.stringify({ v: 1, items: ['ёлка', 'хлеб'] }), { day: 1 }); assert.equal(b.list.length, 1); assert.equal(b.current.name, 'Первый');
+  const r = b.add('Кухня', { kind: 'rooms', zones: ['kitchen'] }, ['соль', 'перец', 'мука', 'сахар', 'чай', 'кофе', 'рис'], { day: 2 }); assert.equal(r.rest.length, 2); assert.equal(b.active, r.palace.id);
+  const c = new Book(LOCI, floorOfZone).load(b.serialize()); assert.equal(c.list.length, 2); assert.equal(c.current.name, 'Кухня'); assert.equal(c.current.items[0].locus.zone, 'kitchen'); assert.equal(c.current.items[0].token, r.palace.items[0].token);
+  c.remove(c.active); assert.equal(c.current.name, 'Первый'); assert.deepEqual(new Book(LOCI, floorOfZone).load('{', null).list, []);
+});
+test('дворцы: у каждого места есть опора рядом с точкой места и известный тип поверхности', () => {
+  for (const l of LOCI) { assert.ok(SURFACES[l.surface], l.id + ': ' + l.surface); assert.ok(Math.hypot(l.anchor[0] - l.at[0], l.anchor[2] - l.at[2]) < (l.surface === 'wall' ? 1.65 : 0.65), l.id); assert.ok(l.anchor[1] <= l.at[1] + 0.31, l.id); if (l.surface === 'wall') assert.ok(l.normal, l.id + ' без нормали'); }
 });

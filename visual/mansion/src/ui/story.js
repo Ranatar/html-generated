@@ -29,7 +29,7 @@ export const NINA = 'ТЫ ЗДЕСЬ НЕ ОДИН. ЭТО ХОРОШАЯ НОВ
 /** Маленькая доска к записке Лин: чёрный ферзь на d7. */
 const FIGURES = { d7: () => { let q = ''; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) q += `<rect x="${c * 12}" y="${r * 12}" width="12" height="12" fill="${(r + c) % 2 ? '#8a7356' : '#e8dcc0'}"/>`; return `<svg viewBox="-10 -2 108 108" width="150" height="150" role="img" aria-label="Чёрный ферзь на поле d7">${q}<circle cx="42" cy="18" r="4.4" fill="#1d1712"/><path d="M36.5 22 L47.5 22 L46 15 L44 18 L42 13 L40 18 L38 15 Z" fill="#1d1712"/><text x="42" y="104" font-size="7" text-anchor="middle" fill="#3a2e22">a b c d e f g h</text></svg>`; } };
 const where = item => { const s = STORY_ITEMS.find(q => q.id === item), z = s ? s.zone : (itemById(item) || { zone: 'living' }).zone; return `${zoneById[z].title.toLowerCase()}, ${s ? s.title.toLowerCase() : TITLES[item] || item}`; };
-export function mountStory({ S, rig, $, el, store, games, sheet, engine, toast, dark }) {
+export function mountStory({ S, rig, $, el, store, games, sheet, engine, toast, dark, palaces = () => null }) {
   const load = (k, d) => { try { return JSON.parse(store.get(k) || d); } catch { return JSON.parse(d); } };
   const came = +(store.get('came') || 0) || Date.now(), found = new Set(load('found', '[]')), events = new Set(load('events', '[]')), visits = load('visits', '[]'), dreamt = load('dreamt', '[]'), nights = load('nights', '{}'); let done = load('finale', 'null'), cur = null;
   if (!store.get('came')) store.set('came', String(came));   // день прихода — первый вход, дальше не пересчитывается
@@ -40,19 +40,21 @@ export function mountStory({ S, rig, $, el, store, games, sheet, engine, toast, 
   const open = d => (d.after || []).every(a => found.has(a)) && (!d.need || found.size >= d.need) && (!d.visit || visits.length >= d.visit) && (!d.event || events.has(d.event)) && (!d.night || night()) && (!d.finale || !!done);
   function addDream(d) { if (!dreamt.some(q => q.id === d.id)) { dreamt.push({ id: d.id, lines: d.lines }); store.set('dreamt', JSON.stringify(dreamt)); renderList(); } }
   function show(d, list = null) {
-    const h = HANDS[d.hand], p = $('paper'), body = fill(d.text, came, done).split(/\n\n+/);
+    const h = HANDS[d.hand], p = $('paper'), P = palaces(), extra = d.id === 'keepers-book' && P && P.lines().length ? '\n\n' + P.lines().join('\n') : '', body = (fill(d.text, came, done) + extra).split(/\n\n+/);
     p.style.setProperty('--paper', h.paper); p.style.setProperty('--ink', h.ink); p.style.setProperty('--hand', h.font); p.style.setProperty('--size', h.size + 'px'); p.classList.toggle('typed', !!h.typed);
     $('paper-text').replaceChildren(...body.map(t => el('p', { textContent: t }))); if (d.figure && FIGURES[d.figure]) { const f = el('div', { className: 'figure' }); f.innerHTML = FIGURES[d.figure](); $('paper-text').append(f); } $('paper-title').textContent = d.title; $('paper-who').textContent = `${h.name}${h.years ? ', ' + h.years : ''}`;
     const nav = $('paper-nav'); nav.replaceChildren(); if (list && list.length > 1) { const i = list.indexOf(d); nav.append(el('button', { textContent: '←', disabled: i <= 0, onclick: () => show(list[i - 1], list) }), el('span', { textContent: `${i + 1} из ${list.length}` }), el('button', { textContent: '→', disabled: i >= list.length - 1, onclick: () => show(list[i + 1], list) })); }
     p.hidden = false; p.scrollTop = 0; p.tabIndex = -1; p.focus({ preventScroll: true });
-    if (!found.has(d.id)) { found.add(d.id); save(); store.set('lastNew', String(visits.length)); if (d.id === 'aureli-19' && !done) finale(); }
+    if (!d.loose && !found.has(d.id)) { found.add(d.id); save(); store.set('lastNew', String(visits.length)); if (d.id === 'aureli-19' && !done) finale(); }
     cur = d; renderList(); if (d.id === 'mirror-word' && store.get('fog') === '1') { store.set('fog', 'dry'); engine().dryMirror(); }
   }
   /** Взять вещь: подойти, посмотреть и открыть лист. */
   function read(a) {
     const docs = byItem[a.item] || [];
     if (a.portrait) { const h = HANDS[a.portrait]; return note(`Овальный портрет в золочёной раме. Лицо в тени, как будто художник писал по памяти. На табличке: «${h.name}». Годы в доме: ${h.years}.`, a); }
-    const avail = docs.filter(open), next = avail.find(d => d.event && !found.has(d.id)) || avail.find(d => !found.has(d.id)) || avail[avail.length - 1];
+    const avail = docs.filter(open), fresh = avail.find(d => d.event && !found.has(d.id)) || avail.find(d => !found.has(d.id)), P = a.item === 'mailbox' && !fresh && palaces(), letter = P && P.mail();
+    if (letter) { approach(a); show(letter); return; }   // письмо дома о тускнеющем дворце: в книжку не идёт
+    const next = fresh || avail[avail.length - 1];
     if (!next) { const d = docs.find(q => q.night && !q.event); return note(d && !night() ? 'Журнал раскрыт на странице с пометкой «читать при звёздах». Сейчас слишком светло, чтобы читать то, что тут записано про небо.' : a.item === 'mailbox' ? 'Ящик пуст. Загляните завтра.' : 'Здесь пока ничего нет.', a); }
     approach(a); show(next, avail);
   }

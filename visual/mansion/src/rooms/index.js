@@ -24,7 +24,9 @@ export const ROOMS = [court, portico, foyer, living, library, landing, balconyFr
 export const roomByZone = Object.fromEntries(ROOMS.map(r => [r.zone, r]));
 export const VIEWS = ROOMS.flatMap(r => r.views.map(v => ({ ...v, zone: r.zone })));
 export const viewById = Object.fromEntries(VIEWS.map(v => [v.id, v]));
-export const LOCI = ROOMS.flatMap(r => r.loci.map(l => ({ ...l, zone: r.zone })));
+import ANCHORS from './anchors.js';
+/** Места дворца. anchor — где лежит вещь (dev/anchors.mjs), surface — на чём: стол, полка, вода… */
+export const LOCI = ROOMS.flatMap(r => r.loci.map(l => { const a = ANCHORS[l.id] || { p: l.at, surface: 'table' }; return { ...l, zone: r.zone, anchor: a.p, surface: a.surface, normal: a.n || null }; }));
 /** Лампы с группой: группа — зона комнаты или своя (свеча). Огонь камина в группы не входит. */
 export const LAMPS = ROOMS.flatMap(r => r.lamps.map(l => ({ ...l, zone: r.zone, group: l.fire ? null : l.group || r.zone })));
 /** Группы ламп по порядку: номер группы — индекс в этом списке, он же номер в запечённом свете. */

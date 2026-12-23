@@ -9,11 +9,13 @@ import { seeded } from '../build/mesher.js';
 import { MOVING } from '../build/parts-moving.js';
 import { ACTIONS, PIANO, world, itemById } from '../rooms/actions.js';
 import { Games } from './games.js';
-import { LIGHT_ATTRS, IDS, blankLight } from './lightattrs.js';
+import { LIGHT_ATTRS, IDS, blankLight, lightRecord, shadeLight } from './lightattrs.js';
 import { Precip } from './precip.js';
 import { weatherAir } from '../core/weather.js';
 import { layout, keyAt, keyMesh } from './keys.js';
-import { emblemMesh } from '../build/emblems.js';
+import { tokenMesh, tokenHeight } from '../build/tokens.js';
+import { cellarRows, rowMark } from '../rooms/cellar.js';
+import { VISITOR_MARKS, visitorChalk } from './textures/story.js';
 import { signature } from '../build/signature.js';
 import { paint, EASEL } from './textures.js';
 import { patch, SKY_VERT, SKY_FRAG, FIRE_VERT, FIRE_FRAG, JET_VERT, JET_FRAG } from './shaders.js';
@@ -241,7 +243,7 @@ export class Engine {
   }
   settle(zone) { if (!this.stale) return false; this.stale = false; this.capture('out'); this.envs.get('out').mood = this.hour; this.ready(zone); return true; }
   /** Во сколько раз комната темнее гостиной в этот час. */
-  gain(zone) { const M = this.zoneMean, a = this.air, U = this.G.uGroup.value, f = (z, ref) => { const m = M[z], l = this.lampMean[z]; if (!m) return 0; let s = m[0] * a.sky[1] + a.weights.reduce((q, w, k) => q + w * m[1 + k], 0) * a.bounce; if (l) for (let g = 0; g < GROUPS.length; g++) s += 0.6 * (ref ? Math.max(a.lamp, 0.42) : U[g]) * l.s[g]; if (z === 'living' && !ref && !this.fireOff) s += 0.03 * a.fire; return s; }, x = f(zone), y = f('living', true); const day = Math.min(1, a.weights.reduce((s, w) => s + w, 0)), eye = 1 + ((roomByZone[zone] || {}).eye - 1 || 0) * day;   // тёмные стены днём: глаз привыкает сильнее
+  gain(zone) { const M = this.zoneMean, a = this.air; if (!M) return 1; const U = this.G.uGroup.value, f = (z, ref) => { const m = M[z], l = this.lampMean[z]; if (!m) return 0; let s = m[0] * a.sky[1] + a.weights.reduce((q, w, k) => q + w * m[1 + k], 0) * a.bounce; if (l) for (let g = 0; g < GROUPS.length; g++) s += 0.6 * (ref ? Math.max(a.lamp, 0.42) : U[g]) * l.s[g]; if (z === 'living' && !ref && !this.fireOff) s += 0.03 * a.fire; return s; }, x = f(zone), y = f('living', true); const day = Math.min(1, a.weights.reduce((s, w) => s + w, 0)), eye = 1 + ((roomByZone[zone] || {}).eye - 1 || 0) * day;   // тёмные стены днём: глаз привыкает сильнее
     return x > 0 && y > 0 ? Math.min(11, Math.max(0.8, (y / x) ** 0.95)) * eye : 1; }
   /** Дата: смесь запечённых отскоков двух опорных дат; окна с часами и привыкание глаза — по ней же. */
   setDate(day, quiet = false) {
@@ -271,25 +273,66 @@ export class Engine {
   /** Плавное включение ламп; отражения комнат переснимаются, когда свет в них изменился. */
   stepLamps(dt, time) { let busy = false; for (let g = 0; g < GROUPS.length; g++) { const d = this.lampOn[g] - this.lampLvl[g]; if (!d) continue; const s = Math.sign(d) * dt / 0.6; this.lampLvl[g] = Math.abs(d) <= Math.abs(s) ? this.lampOn[g] : this.lampLvl[g] + s; busy = true; if (this.lampLvl[g] === this.lampOn[g]) { const e = this.envs.get(GROUPS[g]); if (e) e.mood = null; } } this.lampBusy = busy || [...this.flicker].some(g => this.lampLvl[g] > 0); this.updateLamps(time); }
   resize(w, h) { this.w = w; this.h = h; this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
-  /** Знаки дворца: список { at, emblem, hue, shown, current, label }. */
-  setPalace(list) {
-    for (const o of [...this.palace.children]) { this.palace.remove(o); o.traverse(q => { if (q.isSprite) { q.material.map.dispose(); q.material.dispose(); } }); }
-    this.geo = this.geo || new Map();
-    for (const p of list) {
-      const g = new THREE.Group(); g.position.set(...p.at); g.userData.phase = p.at[0] + p.at[2]; g.userData.at = p.at;
-      if (p.shown) { if (!this.geo.has(p.emblem)) { const b = emblemMesh(p.emblem), q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); q.setAttribute('normal', new THREE.BufferAttribute(b.nor, 3)); q.setAttribute('uv', new THREE.BufferAttribute(b.uv, 2)); blankLight(q, b.pos.length / 3); q.setIndex(new THREE.BufferAttribute(b.idx, 1)); this.geo.set(p.emblem, q); }
-        const c = new THREE.Color().setHSL(p.hue / 360, 0.7, 0.34), mat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.1, roughness: 0.35 }); mat.envMap = this.envs.get('out').pm.texture; patch(mat, { ...this.G, uBoxOn: { value: 0 }, uBoxMin: { value: new THREE.Vector3() }, uBoxMax: { value: new THREE.Vector3() }, uEnvPos: { value: new THREE.Vector3() }, uFlat: { value: new THREE.Vector4(0.13, 0.06, 0.3, 1) } }, { emblem: 1 });
-        const m = new THREE.Mesh(this.geo.get(p.emblem), mat); m.position.y = -0.05; m.name = 'emblem'; g.add(m); }
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: plaque(p), transparent: true, depthWrite: false, depthTest: false })); const k = p.current ? 1.15 : 0.9; s.scale.set(0.62 * k, 0.186 * k, 1); s.position.y = p.shown ? -0.17 : 0; s.renderOrder = 6; g.add(s); this.palace.add(g);
-    }
+  /** Свет у опоры места: ближайшая запечённая вершина своей зоны, смотрящая туда же, куда поверхность. Запоминается по месту. */
+  lightNear(key, p, zone, n) {
+    this.nearLight = this.nearLight || new Map(); if (this.nearLight.has(key)) return this.nearLight.get(key); let best = 0.9, L = null;
+    const up = !n ? [0, 1, 0] : n.length === 3 ? n : [n[0], 0, n[1]];
+    // снаружи вершины редки: если рядом ничего нет, круг поиска шире
+    for (const reach of [0.9, 3.5]) { best = reach; for (const m of this.scene.children) { if (!m.isMesh || m.userData.zone !== zone || !m.geometry.attributes.aLight) continue; const a = m.geometry.attributes.position, N = m.geometry.attributes.normal;
+      for (let i = 0; i < a.count; i++) { const dx = a.getX(i) - p[0], dy = a.getY(i) - p[1], dz = a.getZ(i) - p[2]; if (Math.abs(dx) > best || Math.abs(dz) > best || Math.abs(dy) > best) continue; if (N.getX(i) * up[0] + N.getY(i) * up[1] + N.getZ(i) * up[2] < 0.7) continue; const d = Math.hypot(dx, dy, dz); if (d >= best) continue; const r = lightRecord(m.geometry, i); if (r[0] + r[2] + r[4] + r[5] + r[6] + r[7] + r[8] + r[9] + r[10] + r[11] < 24) continue;   // изнанка или грань в тени со всех сторон — свет не тот
+        best = d; L = r; } } if (L) break; }
+    L = L || [120, 128, 60, 0, 60, 60, 60, 60, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; this.nearLight.set(key, L); return L;
   }
+  /** Вещь дворца с запечённым светом места: k — насколько она светла (пыль). Геометрия общая для вещи, свет — свой. */
+  tokenGroup(token, key, p, zone, n, k) {
+    const L = this.lightNear(key, p, zone, n), g = new THREE.Group(), out = !zoneById[zone] || zoneById[zone].floor === null;
+    for (const b of tokenMesh(token)) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); q.setAttribute('normal', new THREE.BufferAttribute(b.nor, 3)); q.setAttribute('uv', new THREE.BufferAttribute(b.uv, 2)); q.setIndex(new THREE.BufferAttribute(b.idx, 1));
+      const N = q.attributes.normal; shadeLight(q, L, i => k * Math.sqrt(0.62 + 0.38 * (N.getY(i) * 0.5 + 0.5))); const m = new THREE.Mesh(q, this.material(b.mat, zone, out)); m.castShadow = false; m.name = 'token'; g.add(m); }
+    return g;
+  }
+  /** Дворец в доме: список { id, anchor, normal, zone, token, hand, shown, current, label, hue, bright, ry }. Вещь лежит на опоре; над ней — ярлык. */
+  setPalace(list) {
+    for (const o of [...this.palace.children]) { this.palace.remove(o); for (const q of [...o.children]) o.remove(q); }
+    this.tokens = this.tokens || new Map(); const keep = new Set();
+    const cached = (key, make) => { keep.add(key); if (!this.tokens.has(key)) this.tokens.set(key, make()); return this.tokens.get(key); };
+    for (const p of list) {
+      const a = p.anchor || p.at, g = new THREE.Group(), wall = !!p.normal, h = wall ? 0.12 : tokenHeight(p.token), tag = [a[0] + (wall ? p.normal[0] * 0.12 : 0), a[1] + h + (wall ? 0.05 : 0.17), a[2] + (wall ? p.normal[1] * 0.12 : 0)];
+      g.userData = { at: tag, zone: p.zone, phase: a[0] + a[2] };
+      if (p.token) { const b = Math.round((p.bright ?? 1) * 20) / 20, t = cached(`${p.id}|${p.token}|${b}`, () => this.tokenGroup(p.token, p.id, a, p.zone, p.normal, b)); t.position.set(...a); if (wall) t.rotation.y = Math.atan2(p.normal[0], p.normal[1]); else t.rotation.y = p.ry || 0; t.name = 'emblem'; g.add(t); }
+      if (p.hand) { const t = cached(p.id + '|hand', () => this.tokenGroup('hand', p.id + '|hand', a, p.zone, null, 1)), d = wall ? [0, 0] : [Math.cos(p.ry || 0) * 0.2, -Math.sin(p.ry || 0) * 0.2]; t.position.set(wall ? a[0] + p.normal[0] * 0.25 : a[0] + d[0], wall ? this.floorUnder(a, p.zone) : a[1], wall ? a[2] + p.normal[1] * 0.25 : a[2] + d[1]); t.rotation.y = (p.ry || 0) + 0.4; t.name = 'hand'; g.add(t); }
+      if (p.shown || p.current) { const s = cached(`tag|${p.label}|${p.hue}|${!!p.current}|${p.id}`, () => new THREE.Sprite(new THREE.SpriteMaterial({ map: plaque(p), transparent: true, depthWrite: false, depthTest: false }))), k = p.current ? 1.15 : 0.9; s.scale.set(0.62 * k, 0.186 * k, 1); s.position.set(...tag); s.renderOrder = 6; s.name = 'tag'; g.add(s); }
+      this.palace.add(g);
+    }
+    for (const [k, t] of this.tokens) if (!keep.has(k)) { t.traverse(q => { if (q.isMesh) q.geometry.dispose(); if (q.isSprite) { q.material.map.dispose(); q.material.dispose(); } }); this.tokens.delete(k); }
+  }
+  /** Пол подвала вырос на n рядов (дворцы, вспомненные целиком). marks — подписи черт посетителя по рядам.
+   * Свет рядов — с последнего запечённого: пол, северная и южная стены, свод; дальше от фонаря — темнее. */
+  setCellarRows(n, marks = []) {
+    if (this.grown) { this.scene.remove(this.grown); this.grown.traverse(q => { if (q.isMesh) q.geometry.dispose(); }); this.grown = null; } if (n <= 0) return;
+    const g = this.grown = new THREE.Group(), fy = FLOORS[3].y, x0 = 4.0, at = (y, z) => [x0 + 0.35, fy + y, z];
+    const L = { up: this.lightNear('cellar|up', at(0, -2.2), 'cellar', [0, 1, 0]), down: this.lightNear('cellar|down', at(2.9, -2.0), 'cellar', [0, -1, 0]), north: this.lightNear('cellar|n', at(1.2, -1.02), 'cellar', [0, 0, -1]), south: this.lightNear('cellar|s', at(1.2, -6.93), 'cellar', [0, 0, 1]) };
+    for (const b of cellarRows(n)) { const q = new THREE.BufferGeometry(), N = b.nor, P = b.pos, c = P.length / 3; q.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); q.setAttribute('normal', new THREE.BufferAttribute(b.nor, 3)); q.setAttribute('uv', new THREE.BufferAttribute(b.uv, 2)); q.setIndex(new THREE.BufferAttribute(b.idx, 1));
+      const A = Object.fromEntries(LIGHT_ATTRS.map(k => [k, new Uint8Array(c * 4)]));
+      for (let i = 0; i < c; i++) { const ny = N[i * 3 + 1], nz = N[i * 3 + 2], rec = ny > 0.5 ? L.up : ny < -0.5 ? L.down : nz < -0.5 ? L.north : nz > 0.5 ? L.south : L.up, k = Math.exp(-Math.max(0, x0 - P[i * 3]) / 2.4) * (ny > 0.5 || ny < -0.5 || Math.abs(nz) > 0.5 ? 1 : 0.55);
+        LIGHT_ATTRS.forEach((a, j) => { for (let ch = 0; ch < 4; ch++) { const v = rec[j * 4 + ch]; A[a][i * 4 + ch] = IDS.has(a) || (a === 'aLight' && ch === 1) ? v : Math.min(255, v * k); } }); }
+      for (const k of LIGHT_ATTRS) q.setAttribute(k, new THREE.BufferAttribute(A[k], 4, !IDS.has(k)));
+      const m = new THREE.Mesh(q, this.material(b.mat, 'cellar', false)); m.position.y = fy; m.receiveShadow = true; g.add(m); }
+    for (let k = 0; k < n; k++) { VISITOR_MARKS[k] = marks[k] || ''; const t = this.textures('chalkV' + k); if (t.map && t.map.image && t.map.image.getContext) { visitorChalk(t.map.image, k); t.map.needsUpdate = true; }
+      const r = rowMark(k), w = 0.42, q = new THREE.PlaneGeometry(r.z1 - r.z0, w); q.rotateX(-Math.PI / 2); q.rotateY(Math.PI / 2); shadeLight(q, L.up, () => Math.exp(-Math.max(0, x0 - r.x) / 2.4));
+      const m = new THREE.Mesh(q, this.material('chalkV' + k, 'cellar', false)); m.position.set(r.x, r.y, (r.z0 + r.z1) / 2); m.name = 'mark'; g.add(m); }
+    this.scene.add(g); this.renderer.shadowMap.needsUpdate = true;
+  }
+  /** Видна ли зона из нынешней (для вещей дворца). */
+  sees(zone) { return !this.seen || this.seen.has(zone + '|items') || this.seen.has(zone + '|shell'); }
+  /** Пол под точкой: для ладони у настенной вещи. */
+  floorUnder(a, zone) { const z = zoneById[zone]; return z && z.floor !== null ? FLOORS[z.floor].y : 0; }
   /** Глаз привыкает к свету: снаружи и внутри разная экспозиция; snap — без привыкания. */
   adapt(pose, zone, dt, snap) {
     const m = this.air, k = pose.mode === 'plan' ? 'plan' : pose.mode === 'visit' && zone && indoor(zone) ? 'in' : 'out', e = this.G.uExposure; this.G.uOutK.value = k === 'plan' ? m.planOut : 1;
     const goal = m[k] * (k === 'in' ? this.gain(zone) : 1); if (Math.abs(e.value / goal - 1) < 0.004) { e.value = goal; return false; } e.value = snap ? goal : e.value * (goal / e.value) ** (1 - Math.exp(-dt * 2.6)); return true;
   }
   /** Скрыть слои зон, которых из зоны посетителя не видно ни через один проём (bake/pvs.json). */
-  cull(zone) { const key = this.pvs && zone && this.pvs[zone] ? zone : null; if (key === this.culled) return; this.culled = key; const set = key ? new Set(this.pvs[key]) : null; for (const m of this.scene.children) if (m.isMesh && m.userData.layer) m.visible = !m.userData.hidden && (!set || set.has(m.userData.zone + '|' + m.userData.layer) || m.userData.layer === 'ice'); this.keys.visible = !set || set.has('living|items'); this.games.board.visible = this.games.sheet.visible = !set || set.has('study|items'); }
+  cull(zone) { const key = this.pvs && zone && this.pvs[zone] ? zone : null; if (key === this.culled) return; this.culled = key; const set = this.seen = key ? new Set(this.pvs[key]) : null; for (const m of this.scene.children) if (m.isMesh && m.userData.layer) m.visible = !m.userData.hidden && (!set || set.has(m.userData.zone + '|' + m.userData.layer) || m.userData.layer === 'ice'); this.keys.visible = !set || set.has('living|items'); this.games.board.visible = this.games.sheet.visible = !set || set.has('study|items'); }
   setView(pose) {
     const S = this.sections, plan = pose.mode === 'plan', cut = plan ? SECTIONS[pose.floor] : null, floor = plan ? pose.floor : -1; this.camera = pose.mode === 'plan' ? this.top : this.cam; S.visible = plan; if (plan) S.children.forEach(g => { g.visible = g.userData.floor === floor; }); this.sky.visible = !plan; this.flames.visible = (!plan || !!cut) && !this.fireOff; const N = this.G.uCutN.value; if (cut) { N.set(cut.axis === 'x' ? -cut.look : 0, 0, cut.axis === 'z' ? -cut.look : 0); this.G.uCut.value = -cut.look * cut.at; } else { N.set(0, 1, 0); this.G.uCut.value = plan ? FLOORS[floor].y + 1.3 : 1e9; }
     if (plan) { const a = this.w / this.h, h = Math.max(pose.size, pose.size * (cut ? 2.15 : 1.22) / a) / 2, t = this.top; t.left = -h * a; t.right = h * a; t.top = h; t.bottom = -h; if (cut) { const c = cut.center, y = c[1] - pose.z; if (cut.axis === 'x') { t.position.set(cut.at - cut.look * 20, y, c[0] - pose.x); t.rotation.set(0, Math.PI / 2, 0); } else { t.position.set(c[0] - pose.x, y, cut.at - cut.look * 20); t.rotation.set(0, Math.PI, 0); } } else { t.position.set(pose.x, 30, pose.z); t.rotation.set(-Math.PI / 2, 0, 0); } t.updateProjectionMatrix(); }

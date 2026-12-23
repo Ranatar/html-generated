@@ -92,8 +92,12 @@ export const PITS = [{ id: 'pool', x0: -17.5, z0: -31, x1: -7.5, z1: -26 }, { id
 // Обычно марш возвращает идущего вниз наверх; в ночь, когда часы в столовой идут верно, он доводит до двери.
 export const CELLAR = {
   x0: HX + 0.06, x1: HX + 1.3, wall: 0.16, zTop: -1.0, zBot: -6.95, landing: -8.35, yTop: -0.75, yBot: -3.9, risers: 19,
-  door: { z: -7.65, w: 1.0, h: 2.15 }, edge: 4.0, loop: -2.5,
+  door: { z: -7.65, w: 1.0, h: 2.15 }, base: 4.0, rows: 0, loop: -2.5,
+  /** Край пола: запечённый край минус выросшие ряды по 0,6 м. */
+  get edge() { return this.base - 0.6 * this.rows; },
 };
+/** Пол подвала вырос на n рядов: край, прямоугольник зоны и опора меняются вместе. */
+export function growCellar(n) { CELLAR.rows = Math.max(0, Math.min(8, n | 0)); zoneById.cellar.rect[0] = CELLAR.edge; return CELLAR.edge; }
 /** Высота марша в приямке или null. */
 export function cellarHeight(x, z) {
   const c = CELLAR; if (x < c.x0 || x > c.x1 || z > c.zTop || z < c.landing) return null;

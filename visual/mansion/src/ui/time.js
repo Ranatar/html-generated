@@ -39,14 +39,16 @@ export function mountTime({ S, engine, $, store, rig, now, setHour }) {
   /** Час-закладка: «dawn» и «dusk» зависят от даты. */
   const preset = v => v === 'dawn' ? sunEdge(S.day, true) + 0.25 : v === 'dusk' ? sunEdge(S.day, false) - 0.2 : +v;
   /** Решить, какие лампы горят: в режиме «сам» — там, где посетитель, у открытых соседей и где он был недавно. */
+  let lastCur = null, arrived = 0;
   function tickLamps(instant = false) {
-    const e = E(), t = now(), cur = S.mode === 'visit' ? S.zone : null, dark = e.air.elevation < 3 + 9 * (S.weather ? S.weather.cloud * S.weather.cloud : 0); if (cur) seen[cur] = t;
+    const e = E(), t = now(), cur = S.mode === 'visit' ? S.zone : null, dark = e.air.elevation < 3 + 9 * (S.weather ? S.weather.cloud * S.weather.cloud : 0); if (cur) seen[cur] = t; if (cur !== lastCur) { lastCur = cur; arrived = t; }
     const near = new Set(cur ? LINKS.filter(l => (l.a === cur || l.b === cur) && !e.shut.has(l.id)).map(l => l.a === cur ? l.b : l.a) : []);
     for (const [g, o] of override) if (o.zone !== cur && !near.has(o.zone)) override.delete(g);
     GROUPS.forEach((g, i) => {
       if (g === CANDLE) return; if (lamps === 'manual') return; let on;
       if (S.finaleLamp && S.finaleLamp !== cur && cur) S.finaleLamp = null;   // финальный свет держится, пока посетитель в кабинете; выключатель сильнее
       if (lamps === 'all') on = true; else if (override.has(g)) on = override.get(g).on; else if (S.finaleLamp === g || (S.keepOn && S.keepOn.has(g) && dark)) on = true; else if (OUTSIDE.has(g)) on = dark; else on = dark && (g === cur || near.has(g) || t - (seen[g] || -1e9) < (cur ? 20000 : 60000) || (!cur && g === 'foyer'));
+      if (on && g === cur && lamps === 'auto' && S.dusty && S.dusty.has(g) && t - arrived < 2600 && !override.has(g)) on = false;   // в давно не повторённой комнате свет вспоминает, что надо гореть, не сразу
       if (e.lampState(i) !== on) e.setLamp(i, on, instant);
     });
     const lit = GROUPS.filter((g, i) => e.lampState(i) && g !== CANDLE && indoor(g)).length;

@@ -64,13 +64,16 @@ const MARKS = [
   { t: 'И. В.  1938', font: '"Bad Script", cursive', tilt: -0.02 }, { t: 'С. Х.  1959', font: '"Caveat", cursive', tilt: 0.03 }, { t: 'Н. Е.  1977', font: '"Courier New", monospace', tilt: 0 },
   { t: 'Х. С.  1999', font: '"Neucha", cursive', tilt: -0.04 }, { t: 'Л. М.  2019', font: '"Caveat", cursive', tilt: 0.02 },
 ];
+/** Черты посетителя на выросших рядах: «инициалы · дата · имя дворца». Пишет src/ui/main.js, перерисовывает движок. */
+export const VISITOR_MARKS = [];
+export const visitorChalk = (cv, k) => chalk(cv, 100 + k, VISITOR_MARKS[k] ? { t: VISITOR_MARKS[k], font: '"Caveat", cursive', tilt: [0.02, -0.03, 0.01, -0.02][k % 4], size: 62 } : { t: '', font: 'serif', tilt: 0 });
 /** u — вдоль черты (поперёк прохода), v — вдоль прохода; прозрачный фон, мел с пропусками. */
-export function chalk(cv, k) {
-  const W = cv.width = 1024, H = cv.height = 192, x = cv.getContext('2d'), r = seeded(930 + k * 17), m = MARKS[k];
+export function chalk(cv, k, mark = null) {
+  const W = cv.width = 1024, H = cv.height = 192, x = cv.getContext('2d'), r = seeded(930 + k * 17), m = mark || MARKS[k];
   x.clearRect(0, 0, W, H); x.strokeStyle = 'rgba(236,232,222,1)'; x.lineCap = 'round';
   // черта: несколько неровных проходов мелом
   for (let p = 0; p < 3; p++) { x.lineWidth = 5 + r() * 4; x.beginPath(); let y = H * 0.72 + (r() - 0.5) * 6; x.moveTo(16 + r() * 20, y); for (let i = 1; i <= 24; i++) { y += (r() - 0.5) * 3; x.lineTo(16 + (W - 40) * i / 24, y); } x.stroke(); }
-  x.save(); x.translate(W * 0.08, H * 0.48); x.rotate(m.tilt); x.fillStyle = 'rgba(236,232,222,1)'; x.font = `${k === 2 ? 64 : 86}px ${m.font}`; x.fillText(m.t, 0, 0); x.restore();
+  x.save(); x.translate(W * 0.08, H * 0.48); x.rotate(m.tilt); x.fillStyle = 'rgba(236,232,222,1)'; x.font = `${m.size || (k === 2 ? 64 : 86)}px ${m.font}`; x.fillText(m.t, 0, 0); x.restore();
   // мел ложится неровно: выбить пропуски
   x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 2600; i++) { x.globalAlpha = 0.3 + r() * 0.7; x.fillRect(r() * W, r() * H, 1 + r() * 3, 1 + r() * 2); }
   x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; return cv;

@@ -143,9 +143,19 @@
     yBot: -3.9,
     risers: 19,
     door: { z: -7.65, w: 1, h: 2.15 },
-    edge: 4,
-    loop: -2.5
+    base: 4,
+    rows: 0,
+    loop: -2.5,
+    /** Край пола: запечённый край минус выросшие ряды по 0,6 м. */
+    get edge() {
+      return this.base - 0.6 * this.rows;
+    }
   };
+  function growCellar(n2) {
+    CELLAR.rows = Math.max(0, Math.min(8, n2 | 0));
+    zoneById.cellar.rect[0] = CELLAR.edge;
+    return CELLAR.edge;
+  }
   function cellarHeight(x, z) {
     const c = CELLAR;
     if (x < c.x0 || x > c.x1 || z > c.zTop || z < c.landing) return null;
@@ -564,9 +574,9 @@
     }
     return out2;
   }
-  function itemSolids(items2, floorOf2) {
+  function itemSolids(items2, floorOf3) {
     return items2.filter((i) => i.solid !== false).map((i) => {
-      const y = floorOf2(i.zone) + (i.y || 0);
+      const y = floorOf3(i.zone) + (i.y || 0);
       return solid(i.id, i.x, i.z, i.w / 2, i.d / 2, y, y + i.h, i.ry || 0, { item: true, zone: i.zone, round: i.round });
     });
   }
@@ -780,8 +790,8 @@
       for (let pass = 0; pass < 3; pass++) {
         const s2 = [r[0]];
         for (let i = 0; i + 1 < r.length; i++) {
-          const A = r[i], B2 = r[i + 1], L = Math.hypot(B2[0] - A[0], B2[2] - A[2]), k = Math.min(0.25, 0.45 / Math.max(L, 0.01)), m = (t) => {
-            const x = A[0] + (B2[0] - A[0]) * t, z = A[2] + (B2[2] - A[2]) * t, y = A[1] + (B2[1] - A[1]) * t;
+          const A = r[i], B3 = r[i + 1], L = Math.hypot(B3[0] - A[0], B3[2] - A[2]), k = Math.min(0.25, 0.45 / Math.max(L, 0.01)), m = (t) => {
+            const x = A[0] + (B3[0] - A[0]) * t, z = A[2] + (B3[2] - A[2]) * t, y = A[1] + (B3[1] - A[1]) * t;
             return [x, this.floor(x, z, y, 0.9) ?? y, z];
           };
           if (i > 0) s2.push(m(k));
@@ -837,9 +847,9 @@
     const out2 = [pts[0].slice()];
     let y = pts[0][1], len2 = 0;
     for (let i = 1; i < pts.length; i++) {
-      const A = pts[i - 1], B2 = pts[i], L = Math.hypot(B2[0] - A[0], B2[2] - A[2]), n2 = Math.max(1, Math.round(L / ds));
+      const A = pts[i - 1], B3 = pts[i], L = Math.hypot(B3[0] - A[0], B3[2] - A[2]), n2 = Math.max(1, Math.round(L / ds));
       for (let k = 1; k <= n2; k++) {
-        const x = A[0] + (B2[0] - A[0]) * k / n2, z = A[2] + (B2[2] - A[2]) * k / n2;
+        const x = A[0] + (B3[0] - A[0]) * k / n2, z = A[2] + (B3[2] - A[2]) * k / n2;
         y = walker2.floor(x, z, y, 0.45) ?? y;
         out2.push([x, y, z]);
       }
@@ -1164,9 +1174,9 @@
       };
       for (let j = 0; j + 1 < vs.length; j++) for (let i = 0; i + 1 < us.length; i++) {
         if (skip && skip((us[i] + us[i + 1]) / 2, (vs[j] + vs[j + 1]) / 2)) continue;
-        const A = at(i, j), B2 = at(i + 1, j), C2 = at(i + 1, j + 1), D3 = at(i, j + 1);
-        if (i + j & 1) b2.idx.push(A, B2, C2, A, C2, D3);
-        else b2.idx.push(A, B2, D3, B2, C2, D3);
+        const A = at(i, j), B3 = at(i + 1, j), C2 = at(i + 1, j + 1), D3 = at(i, j + 1);
+        if (i + j & 1) b2.idx.push(A, B3, C2, A, C2, D3);
+        else b2.idx.push(A, B3, D3, B3, C2, D3);
       }
       return this;
     }
@@ -1289,8 +1299,8 @@
       }
       const rows = closed ? n2 : n2 - 1;
       for (let i = 0; i < rows; i++) for (let k = 0; k < seg; k++) {
-        const A = base3 + i * (seg + 1) + k, B2 = base3 + (i + 1) % n2 * (seg + 1) + k;
-        b2.idx.push(A, B2, A + 1, B2, B2 + 1, A + 1);
+        const A = base3 + i * (seg + 1) + k, B3 = base3 + (i + 1) % n2 * (seg + 1) + k;
+        b2.idx.push(A, B3, A + 1, B3, B3 + 1, A + 1);
       }
       return this;
     }
@@ -1308,14 +1318,14 @@
         return [s2[0] * k, s2[1] * k];
       };
       for (let i = 0; i < dir.length; i++) {
-        const A = path[i], B2 = path[(i + 1) % n2], mA = miter(i), mB = miter(i + 1), d = dir[i], r = right(d), cut2 = this.cuts(0, 1, [], step3 / d[2]);
+        const A = path[i], B3 = path[(i + 1) % n2], mA = miter(i), mB = miter(i + 1), d = dir[i], r = right(d), cut2 = this.cuts(0, 1, [], step3 / d[2]);
         let run = 0;
         for (let k = 0; k + 1 < profile.length; k++) {
           const [o0, h0] = profile[k], [o1, h1] = profile[k + 1], L = Math.hypot(o1 - o0, h1 - h0);
           if (L < 1e-6) continue;
           const nn = [(h1 - h0) / L, (o0 - o1) / L], N2 = [r[0] * nn[0], nn[1], r[1] * nn[0]], base3 = b2.pos.length / 3;
           for (const t of cut2) for (const [o, h, w] of [[o0, h0, 0], [o1, h1, L]]) {
-            const ax = A[0] + mA[0] * o, az = A[1] + mA[1] * o, bx = B2[0] + mB[0] * o, bz = B2[1] + mB[1] * o;
+            const ax = A[0] + mA[0] * o, az = A[1] + mA[1] * o, bx = B3[0] + mB[0] * o, bz = B3[1] + mB[1] * o;
             this.v(b2, [ax + (bx - ax) * t, y + h, az + (bz - az) * t], N2, t * d[2], run + w);
           }
           for (let j = 0; j + 1 < cut2.length; j++) {
@@ -1331,7 +1341,7 @@
     rbox(w, h, d, r, x = 0, y = 0, z = 0, puff = 0, seg = 3) {
       r = Math.min(r, w / 2, h / 2, d / 2);
       const b2 = this.batch(), hx = w / 2 - r, hy = h / 2 - r, hz = d / 2 - r, cy = y + h / 2;
-      const face2 = (ax, ay, az, U, V) => {
+      const face = (ax, ay, az, U, V) => {
         const axis = (L) => {
           const o = [], e = L.h, m = Math.max(1, Math.ceil(2 * e / Math.max(0.22, e / 30)));
           for (let i = 0; i <= seg; i++) o.push([-e, -Math.PI / 4 + Math.PI / 4 * i / seg]);
@@ -1356,12 +1366,12 @@
         }
       };
       const X = { d: [1, 0, 0], h: hx }, Y = { d: [0, 1, 0], h: hy }, Z2 = { d: [0, 0, 1], h: hz }, nX = { d: [-1, 0, 0], h: hx }, nZ = { d: [0, 0, -1], h: hz };
-      face2(0, 0, 1, X, Y);
-      face2(0, 0, -1, nX, Y);
-      face2(1, 0, 0, nZ, Y);
-      face2(-1, 0, 0, Z2, Y);
-      face2(0, 1, 0, X, nZ);
-      face2(0, -1, 0, X, Z2);
+      face(0, 0, 1, X, Y);
+      face(0, 0, -1, nX, Y);
+      face(1, 0, 0, nZ, Y);
+      face(-1, 0, 0, Z2, Y);
+      face(0, 1, 0, X, nZ);
+      face(0, -1, 0, X, Z2);
       return this;
     }
     /** Произвольная поверхность f(s, t) → [x, y, z], s, t ∈ [0, 1]; нормали по разностям. */
@@ -1553,11 +1563,11 @@
       M2.quad(q(e, b2[k2][0], b2[k2][1]), q(f, b2[k2][0], b2[k2][1]), q(f, b2[k2 + 1][0], b2[k2 + 1][1]), q(e, b2[k2 + 1][0], b2[k2 + 1][1]), 0.5);
     }
     M2.mat(mat);
-    const B2 = M2.batch(), k = B2.uv.length;
+    const B3 = M2.batch(), k = B3.uv.length;
     M2.grid([-w / 2, -h / 2, 0.012], [1, 0, 0], [0, 1, 0], M2.cuts(0, w), M2.cuts(0, h));
-    for (let i = k; i < B2.uv.length; i += 2) {
-      B2.uv[i] /= w;
-      B2.uv[i + 1] /= h;
+    for (let i = k; i < B3.uv.length; i += 2) {
+      B3.uv[i] /= w;
+      B3.uv[i + 1] /= h;
     }
   }
   function curtains(M2, w, h, z = 0.13, cloth2 = "curtain") {
@@ -1892,22 +1902,22 @@
   }
   var KEYS = ["ЯЧСМИТЬБЮ,", "ФЫВАПРОЛДЖ", "ЙЦУКЕНГШЩЗ", "1234567890"];
   function typeKeys(cv) {
-    const S6 = 128, W4 = cv.width = S6 * 10, H3 = cv.height = S6 * 4, x = cv.getContext("2d");
+    const S5 = 128, W4 = cv.width = S5 * 10, H3 = cv.height = S5 * 4, x = cv.getContext("2d");
     x.fillStyle = "#e9e1cb";
     x.fillRect(0, 0, W4, H3);
     KEYS.forEach((row, j) => [...row].forEach((ch, i) => {
-      const cx = i * S6 + S6 / 2, cy = j * S6 + S6 / 2, g2 = x.createRadialGradient(cx - 14, cy - 18, 6, cx, cy, S6 / 2);
+      const cx = i * S5 + S5 / 2, cy = j * S5 + S5 / 2, g2 = x.createRadialGradient(cx - 14, cy - 18, 6, cx, cy, S5 / 2);
       g2.addColorStop(0, "#fbf6e8");
       g2.addColorStop(0.8, "#e5dcc2");
       g2.addColorStop(1, "#b9ad8e");
       x.fillStyle = g2;
       x.beginPath();
-      x.arc(cx, cy, S6 / 2, 0, 7);
+      x.arc(cx, cy, S5 / 2, 0, 7);
       x.fill();
       x.strokeStyle = "#1c1612";
       x.lineWidth = 7;
       x.beginPath();
-      x.arc(cx, cy, S6 * 0.42, 0, 7);
+      x.arc(cx, cy, S5 * 0.42, 0, 7);
       x.stroke();
       x.fillStyle = "#1c1612";
       x.textAlign = "center";
@@ -2346,10 +2356,10 @@
           for (let i = 0; i < 9; i++) {
             const a = i * 1.7, q = 0.1 + r() * 0.12, y = 0.42 + r() * 0.24, c = Math.cos(a), s2 = Math.sin(a), l = 0.09;
             M2.mat("hedge");
-            const A = [c * q, y, s2 * q], D3 = [c * (q + l), y + 0.05, s2 * (q + l)], B2 = [c * (q + l * 0.5) - s2 * 0.028, y + 0.045, s2 * (q + l * 0.5) + c * 0.028], C2 = [c * (q + l * 0.5) + s2 * 0.028, y + 0.045, s2 * (q + l * 0.5) - c * 0.028];
-            M2.tri(A, B2, D3);
+            const A = [c * q, y, s2 * q], D3 = [c * (q + l), y + 0.05, s2 * (q + l)], B3 = [c * (q + l * 0.5) - s2 * 0.028, y + 0.045, s2 * (q + l * 0.5) + c * 0.028], C2 = [c * (q + l * 0.5) + s2 * 0.028, y + 0.045, s2 * (q + l * 0.5) - c * 0.028];
+            M2.tri(A, B3, D3);
             M2.tri(A, D3, C2);
-            M2.tri(A, D3, B2);
+            M2.tri(A, D3, B3);
             M2.tri(A, C2, D3);
           }
         });
@@ -2756,8 +2766,8 @@
         for (let i = 0; i < n2; i++) side(out2[i], out2[(i + 1) % n2], y0, y1);
         const c = [-0.2, 0.05], fan = (y, up, k = 1) => {
           for (let i = 0; i < n2; i++) {
-            const a = out2[i], b2 = out2[(i + 1) % n2], A = [c[0] + (a[0] - c[0]) * k, y, c[1] + (a[1] - c[1]) * k], B2 = [c[0] + (b2[0] - c[0]) * k, y, c[1] + (b2[1] - c[1]) * k], C2 = [c[0], y, c[1]];
-            up ? M2.tri(C2, A, B2) : M2.tri(C2, B2, A);
+            const a = out2[i], b2 = out2[(i + 1) % n2], A = [c[0] + (a[0] - c[0]) * k, y, c[1] + (a[1] - c[1]) * k], B3 = [c[0] + (b2[0] - c[0]) * k, y, c[1] + (b2[1] - c[1]) * k], C2 = [c[0], y, c[1]];
+            up ? M2.tri(C2, A, B3) : M2.tri(C2, B3, A);
           }
         };
         fan(y0, false);
@@ -2765,9 +2775,9 @@
         fan(y1 - 0.07, true, 0.955);
         M2.mat("ebony");
         for (let i = 0; i < n2; i++) {
-          const a = out2[i], b2 = out2[(i + 1) % n2], q = (p) => [c[0] + (p[0] - c[0]) * 0.955, c[1] + (p[1] - c[1]) * 0.955], A = q(a), B2 = q(b2);
-          M2.quad([a[0], y1, a[1]], [b2[0], y1, b2[1]], [B2[0], y1, B2[1]], [A[0], y1, A[1]], 0.4);
-          M2.quad([B2[0], y1 - 0.07, B2[1]], [A[0], y1 - 0.07, A[1]], [A[0], y1, A[1]], [B2[0], y1, B2[1]], 0.4);
+          const a = out2[i], b2 = out2[(i + 1) % n2], q = (p) => [c[0] + (p[0] - c[0]) * 0.955, c[1] + (p[1] - c[1]) * 0.955], A = q(a), B3 = q(b2);
+          M2.quad([a[0], y1, a[1]], [b2[0], y1, b2[1]], [B3[0], y1, B3[1]], [A[0], y1, A[1]], 0.4);
+          M2.quad([B3[0], y1 - 0.07, B3[1]], [A[0], y1 - 0.07, A[1]], [A[0], y1, A[1]], [B3[0], y1, B3[1]], 0.4);
         }
         M2.mat("iron");
         for (let i = 0; i < 22; i++) {
@@ -3281,11 +3291,11 @@
       gazebobeds(M2) {
         let k = 0;
         for (const [a, b2] of [[24, 243], [297, 336]]) {
-          const A = a * PI / 180, B2 = b2 * PI / 180, n2 = Math.round((B2 - A) * 3.95 / 0.95), p = Array.from({ length: Math.round((B2 - A) * 8) + 1 }, (_, i, q) => polar(4.45, A + (B2 - A) * i / Math.round((B2 - A) * 8)));
+          const A = a * PI / 180, B3 = b2 * PI / 180, n2 = Math.round((B3 - A) * 3.95 / 0.95), p = Array.from({ length: Math.round((B3 - A) * 8) + 1 }, (_, i, q) => polar(4.45, A + (B3 - A) * i / Math.round((B3 - A) * 8)));
           hedgeRun(M2, p, 0.26, 0.32);
-          M2.mat("soil").lathe([[4.36, 0.03], [3.3, 0.03]], Math.round((B2 - A) * 10), 0, 0, 0, A, B2);
+          M2.mat("soil").lathe([[4.36, 0.03], [3.3, 0.03]], Math.round((B3 - A) * 10), 0, 0, 0, A, B3);
           for (let i = 0; i < n2; i++) {
-            const t = A + (B2 - A) * (i + 0.5) / n2, [x, z] = polar(3.88, t);
+            const t = A + (B3 - A) * (i + 0.5) / n2, [x, z] = polar(3.88, t);
             shrub(M2, x, z, 0.46, i % 3 ? 0.72 : 0.95, "leafRose", ["bloomWhite", "bloomRose", "bloomWhite", "bloomLilac"][k++ % 4], 500 + k * 3, 34, 22);
           }
         }
@@ -4235,11 +4245,11 @@
   }
   function sheet(M2, mat, w, h, z = 0) {
     M2.mat(mat);
-    const B2 = M2.batch(), k = B2.uv.length;
+    const B3 = M2.batch(), k = B3.uv.length;
     M2.grid([-w / 2, 0, z], [1, 0, 0], [0, 1, 0], M2.cuts(0, w), M2.cuts(0, h));
-    for (let i = k; i < B2.uv.length; i += 2) {
-      B2.uv[i] /= w;
-      B2.uv[i + 1] /= h;
+    for (let i = k; i < B3.uv.length; i += 2) {
+      B3.uv[i] /= w;
+      B3.uv[i + 1] /= h;
     }
   }
   function plate(M2, r, x = 0, y = 0, z = 0, seg = 18, mat = "porcelain") {
@@ -4777,12 +4787,12 @@
     M2.mat("book1").box(w + 0.02, 6e-3, d + 0.02);
     M2.mat(text ? "folio" : "paper");
     for (const s2 of [-1, 1]) {
-      const B2 = M2.batch(), k = B2.uv.length;
+      const B3 = M2.batch(), k = B3.uv.length;
       M2.surface((a, t) => {
         const u = s2 > 0 ? a : 1 - a;
         return [s2 * u * w / 2, pageY(u), d / 2 - t * d];
       }, text ? 16 : 8, text ? 4 : 2);
-      if (text) for (let i = k; i < B2.uv.length; i += 2) B2.uv[i] = s2 > 0 ? 0.5 + B2.uv[i] * 0.5 : B2.uv[i] * 0.5;
+      if (text) for (let i = k; i < B3.uv.length; i += 2) B3.uv[i] = s2 > 0 ? 0.5 + B3.uv[i] * 0.5 : B3.uv[i] * 0.5;
     }
     if (text) return;
     M2.mat("soot");
@@ -5728,14 +5738,14 @@
         M2.mat("oak");
         M2.box(w - 0.02, h - 0.9, 0.012, 0, 0.835, zb + 6e-3, "f");
         for (let i = 0; i <= n2; i++) M2.box(t, h - 0.835 - 0.07, ud, -w / 2 + t / 2 + i * (bw + t), 0.835, zc, "lrkf");
-        const S6 = [0.835, 1.25, 1.6, 1.93];
-        for (const y of S6.slice(1)) M2.box(w - 2 * t, 0.025, ud - 0.02, 0, y, zc - 5e-3, "btf");
+        const S5 = [0.835, 1.25, 1.6, 1.93];
+        for (const y of S5.slice(1)) M2.box(w - 2 * t, 0.025, ud - 0.02, 0, y, zc - 5e-3, "btf");
         M2.box(w, 0.02, ud, 0, h - 0.07, zc, "btf");
         M2.molding([[0, 0], [0.035, 0.04], [0.035, 0.05], [0, 0.05]], [[-w / 2, zb], [-w / 2, zb + ud], [w / 2, zb + ud], [w / 2, zb]], h - 0.05, false, 0.6);
         M2.box(w, 2e-3, ud, 0, h - 2e-3, zc, "t");
         const fills = ["grain", "spice", "bark", "lemon", "grain"];
         for (let i = 0; i < n2; i++) for (let k = 0; k < 4; k++) {
-          const c = -w / 2 + t + bw / 2 + i * (bw + t), y = S6[k] + (k ? 0.025 : 0), kind = (i * 2 + k) % 4;
+          const c = -w / 2 + t + bw / 2 + i * (bw + t), y = S5[k] + (k ? 0.025 : 0), kind = (i * 2 + k) % 4;
           if (kind === 0) {
             for (let j = 0; j < 4; j++) jar(M2, c - 0.27 + j * 0.18, y, zc - 0.01, 0.2 + 0.045 * ((j * 2 + i) % 3) * (k ? 0.6 : 1), 0.056, fills[(j + i + k) % 5]);
           } else if (kind === 1) {
@@ -6654,11 +6664,11 @@
         M2.box(0.66, 0.03, 0.06, 0, 0.72, 0.08);
         M2.at(0, 0.75, 0.075, 0, () => M2.tilt(0, -0.15, () => {
           M2.mat("paintingE");
-          const B2 = M2.batch(), k = B2.uv.length;
+          const B3 = M2.batch(), k = B3.uv.length;
           M2.grid([-0.36, 0, 0.012], [1, 0, 0], [0, 1, 0], M2.cuts(0, 0.72), M2.cuts(0, 0.51));
-          for (let i = k; i < B2.uv.length; i += 2) {
-            B2.uv[i] /= 0.72;
-            B2.uv[i + 1] /= 0.51;
+          for (let i = k; i < B3.uv.length; i += 2) {
+            B3.uv[i] /= 0.72;
+            B3.uv[i + 1] /= 0.51;
           }
           M2.mat("linen").box(0.72, 0.51, 0.02, 0, 0, 0, "lrtbk");
         }));
@@ -6813,7 +6823,8 @@
       { id: "cellar-lantern", title: "Фонарь", type: "lantern", x: 4.85, z: -2.45, w: 0.24, d: 0.24, h: 0.42 },
       { id: "cellar-hang", title: "Фонарь под сводом", type: "hang", x: 8.9, z: -2.86, w: 0.2, d: 0.2, h: 0.1, solid: false },
       { id: "cellar-rope", title: "Бухта верёвки", type: "rope", x: 4.6, z: -3.85, w: 0.6, d: 0.6, h: 0.2, solid: false },
-      ...MARKS.map((x, k) => ({ id: "cellar-mark-" + k, type: "mark", k, x, z: 0, w: 0.1, d: 0.1, h: 0.01, solid: false }))
+      ...MARKS.map((mx, k) => ({ id: "cellar-mark-" + k, type: "mark", k, mx, x: 0, z: 0, w: 0.1, d: 0.1, h: 0.01, solid: false }))
+      // координаты мировые: предмет стоит в нуле
     ],
     build: {
       vaults(M2) {
@@ -6983,7 +6994,7 @@
       },
       mark(M2, it) {
         M2.in("cellar", "shell", () => {
-          const x = it.x, w = 0.42, h = 4e-3;
+          const x = it.mx, w = 0.42, h = 4e-3;
           M2.mat("chalk" + it.k).quadUV([x - w / 2, h, ZN - 0.1], [x + w / 2, h, ZN - 0.1], [x + w / 2, h, ZC + AR + 0.15], [x - w / 2, h, ZC + AR + 0.15], [[0, 1], [0, 0], [1, 0], [1, 1]]);
         });
       }
@@ -7012,13 +7023,124 @@
       M2.mat("ivory").cyl(h * 0.06, h * 0.06, h * 0.22, 10, 0, 0.02, 0);
     });
   }
+  var ROW = 0.6;
+  function cellarRows(n2) {
+    const M2 = new Mesher(), a = X0 - ROW * n2, b2 = X0 + 1e-3;
+    if (n2 <= 0) return [];
+    M2.in("cellar", "grown", () => {
+      M2.mat("cellarFloor").grid([a, 0, ZN], [1, 0, 0], [0, 0, -1], M2.cuts(0, b2 - a, [], 0.32), M2.cuts(0, ZN - ZS, [], 0.32), null, [-a, 0]);
+      M2.mat("cellarBrick");
+      M2.quad([b2, 0, ZN], [a, 0, ZN], [a, SPR, ZN], [b2, SPR, ZN], 0.3);
+      M2.quad([a, 0, ZS], [b2, 0, ZS], [b2, SPR, ZS], [a, SPR, ZS], 0.3);
+      const vN = vault(M2, ZC + AR, ZN, a, b2), vS = vault(M2, ZS, ZC - AR, a, b2);
+      M2.mat("cellarBrick").box(b2 - a, SPR - 2.15, 2 * AR, (a + b2) / 2, 2.15, ZC, "kfb");
+      M2.mat("rubble").quad([a, -0.7, ZS], [a, -0.7, ZN], [a, 0, ZN], [a, 0, ZS]);
+      const T13 = 0.38;
+      for (const v of [vN, vS]) M2.surface((s2, t) => {
+        const q = -v.a + 2 * v.a * s2, rr = v.R + T13 * t;
+        return [a, v.yc + rr * Math.cos(q), v.zc + rr * Math.sin(q)];
+      }, 12, 2, 1, 1);
+      M2.quad([a, 0, ZN + T13], [a, 0, ZN], [a, SPR, ZN], [a, SPR, ZN + T13]);
+      M2.quad([a, 0, ZS], [a, 0, ZS - T13], [a, SPR, ZS - T13], [a, SPR, ZS]);
+      M2.quad([a, 2.15, ZC - AR], [a, 2.15, ZC + AR], [a, SPR, ZC + AR], [a, SPR, ZC - AR]);
+      const r = /* @__PURE__ */ ((k) => () => {
+        k = k * 16807 % 2147483647;
+        return k / 2147483647;
+      })(7301 + n2);
+      for (let i = 0; i < 16; i++) {
+        const z = ZS + 0.2 + (ZN - ZS - 0.4) * r();
+        M2.mat(i % 3 ? "cellarFloor" : "rubble").box(0.08 + 0.18 * r(), 0.06 + 0.12 * r(), 0.12 + 0.25 * r(), a - 0.05 - 0.08 * r(), -0.12 - 0.3 * r(), z);
+      }
+    });
+    return M2.finish().batches;
+  }
+  var rowMark = (k) => ({ x: X0 - ROW * (k + 0.5), z0: ZC + AR + 0.15, z1: ZN - 0.1, y: FY + 4e-3 });
+
+  // src/rooms/anchors.js
+  var anchors_default = {
+    "court-1": { "p": [0.9, 1.51, 28.6], "surface": "water" },
+    "court-2": { "p": [-4.12, 0.61, 13.6], "surface": "stone" },
+    "court-3": { "p": [0, 0, 13.9], "surface": "stone" },
+    "portico-1": { "p": [-1.35, 2.1, 12.104], "surface": "wall", "n": [0, 1] },
+    "portico-2": { "p": [0, 2.47, 9.335], "surface": "wall", "n": [0, 1] },
+    "foyer-1": { "p": [-3.06, 0.487, 2.75], "surface": "seat" },
+    "foyer-2": { "p": [-1.13, 1.2, 3.62], "surface": "table" },
+    "foyer-3": { "p": [0, 0, 5.1], "surface": "floor" },
+    "foyer-4": { "p": [3.458, 1.5, 2.6], "surface": "wall", "n": [-1, 0] },
+    "living-1": { "p": [-8.72, 1.83, 0.412], "surface": "shelf" },
+    "living-2": { "p": [-7.34, 0.76, 4.3], "surface": "seat" },
+    "living-3": { "p": [-11.25, 1.265, 4.5], "surface": "mantel" },
+    "living-4": { "p": [-8.05, 0.6, 6.1], "surface": "table" },
+    "living-5": { "p": [-4.2, 0.787, 2.2], "surface": "table" },
+    "living-6": { "p": [-6.72, 0.85, 6.992], "surface": "instrument" },
+    "library-1": { "p": [-7.9, 0.787, -3.85], "surface": "table" },
+    "library-2": { "p": [-10.6, 0.99, -0.79], "surface": "shelf" },
+    "library-3": { "p": [-10.8, 0.521, -6.95], "surface": "seat" },
+    "library-4": { "p": [-5.75, 0, -7.5], "surface": "floor" },
+    "landing-1": { "p": [-2.35, 4.076, -8.35], "surface": "seat" },
+    "landing-2": { "p": [-3.686, 4.95, 4.986], "surface": "wall", "n": [0.707, -0.707] },
+    "landing-3": { "p": [1.25, 4.605, 6.95], "surface": "rail" },
+    "landing-4": { "p": [-3.15, 5.55, -2.05], "surface": "shelf" },
+    "landing-5": { "p": [3, 4.38, -4.6], "surface": "floor" },
+    "balcony-front-1": { "p": [0.35, 4.604, 10.8], "surface": "rail" },
+    "study-1": { "p": [8.7, 4.381, 4.5], "surface": "table" },
+    "study-2": { "p": [12.008, 5.1, 4.5], "surface": "wall", "n": [-1, 0] },
+    "study-3": { "p": [4.45, 4.1, 7.2], "surface": "seat" },
+    "study-4": { "p": [10.75, 4.32, 2], "surface": "table" },
+    "study-5": { "p": [7.9, 4.35, 8.5], "surface": "table" },
+    "attic-1": { "p": [1.9, 8.423, -2.3], "surface": "table" },
+    "attic-2": { "p": [5.9, 7.2, 6.2], "surface": "floor" },
+    "attic-3": { "p": [-0.9, 8.03, 2.2], "surface": "instrument" },
+    "attic-4": { "p": [-3.78, 8.076, -3.5], "surface": "floor" },
+    "attic-5": { "p": [-6.76, 7.902, -2.496], "surface": "floor" },
+    "bedroom-1": { "p": [-3.72, 4.65, 1.75], "surface": "wall", "n": [-1, 0] },
+    "bedroom-2": { "p": [-8.5, 3.6, 0.95], "surface": "floor" },
+    "bedroom-3": { "p": [-11.1, 4.197, 4.5], "surface": "seat" },
+    "bedroom-4": { "p": [-7.78, 4.356, 8.408], "surface": "table" },
+    "bedroom-5": { "p": [-5.7, 4.075, 7.6], "surface": "seat" },
+    "dressing-1": { "p": [-7.7, 4.52, -4.3], "surface": "table" },
+    "dressing-2": { "p": [-7.42, 5.54, -0.638], "surface": "shelf" },
+    "dressing-3": { "p": [-10.9, 3.6, -7.5], "surface": "floor" },
+    "dressing-4": { "p": [-11.898, 4.8, -4.5], "surface": "wall", "n": [1, 0] },
+    "balcony-garden-1": { "p": [0.3, 4.604, -10.8], "surface": "rail" },
+    "bath-1": { "p": [7.6, 4.825, -8.92], "surface": "seat" },
+    "bath-2": { "p": [9.588, 4.085, -6.28], "surface": "water" },
+    "bath-3": { "p": [10.8, 3.6, -1.9], "surface": "floor" },
+    "bath-4": { "p": [5.93, 5.35, -0.438], "surface": "shelf" },
+    "bath-5": { "p": [4.246, 4.44, -2.69], "surface": "table" },
+    "dining-1": { "p": [4.1, 1.59, 1.95], "surface": "wall", "n": [1, 0] },
+    "dining-2": { "p": [9, 0.92, 0.5], "surface": "table" },
+    "dining-3": { "p": [7.875, 0.763, 4.5], "surface": "table" },
+    "dining-4": { "p": [11.81, 1.756, 4.5], "surface": "shelf" },
+    "dining-5": { "p": [10.66, 0.72, 7.42], "surface": "table" },
+    "kitchen-1": { "p": [3.988, 1.625, -3.12], "surface": "shelf" },
+    "kitchen-2": { "p": [7.9, 0.915, -8.3], "surface": "table" },
+    "kitchen-3": { "p": [7.92, 0.92, -6.15], "surface": "table" },
+    "kitchen-4": { "p": [11.91, 1.585, -4.5], "surface": "table" },
+    "kitchen-5": { "p": [8.742, 0.764, -2.98], "surface": "table" },
+    "gallery-1": { "p": [0, 0.94, -4.88], "surface": "stone" },
+    "gallery-2": { "p": [2.35, 0.461, -7.95], "surface": "seat" },
+    "gallery-3": { "p": [-3, 0.65, -8.88], "surface": "floor" },
+    "terrace-1": { "p": [-5.75, 0.74, -11], "surface": "table" },
+    "terrace-2": { "p": [2.52, 1.302, -12.5], "surface": "rail" },
+    "garden-1": { "p": [0, 0.27, -28.5], "surface": "stone" },
+    "garden-2": { "p": [-8, 0, -28.5], "surface": "stone" },
+    "garden-3": { "p": [-11.15, 0, -32.6], "surface": "floor" },
+    "garden-4": { "p": [-20.35, -0.07, -28.5], "surface": "stone" },
+    "garden-5": { "p": [14.1, 0, -29.3], "surface": "floor" },
+    "side-1": { "p": [17.7, 0, -5.35], "surface": "floor" },
+    "side-2": { "p": [20.6, 0.195, 4.4], "surface": "water" }
+  };
 
   // src/rooms/index.js
   var ROOMS = [court, portico, foyer_default, living_default, library_default, landing_default, balconyFront, study_default, attic_default, bedroom_default, dressing_default, balconyGarden, bath_default, dining_default, kitchen_default, gallery_default, terrace_default, garden_default, side_default, cellar_default];
   var roomByZone = Object.fromEntries(ROOMS.map((r) => [r.zone, r]));
   var VIEWS = ROOMS.flatMap((r) => r.views.map((v) => ({ ...v, zone: r.zone })));
   var viewById = Object.fromEntries(VIEWS.map((v) => [v.id, v]));
-  var LOCI = ROOMS.flatMap((r) => r.loci.map((l) => ({ ...l, zone: r.zone })));
+  var LOCI = ROOMS.flatMap((r) => r.loci.map((l) => {
+    const a = anchors_default[l.id] || { p: l.at, surface: "table" };
+    return { ...l, zone: r.zone, anchor: a.p, surface: a.surface, normal: a.n || null };
+  }));
   var LAMPS = ROOMS.flatMap((r) => r.lamps.map((l) => ({ ...l, zone: r.zone, group: l.fire ? null : l.group || r.zone })));
   var GROUPS = [...new Set(LAMPS.filter((l) => l.group).map((l) => l.group))];
   var groupOf = (id) => GROUPS.indexOf(id);
@@ -7209,7 +7331,7 @@
   }
   function facades(M2) {
     M2.in("facade", "shell", () => {
-      const face2 = (id, ry, half, off) => M2.at(...ry === 0 ? [0, 0, off] : ry === Math.PI ? [0, 0, -off] : ry > 0 ? [off, 0, 0] : [-off, 0, 0], ry, () => {
+      const face = (id, ry, half, off) => M2.at(...ry === 0 ? [0, 0, off] : ry === Math.PI ? [0, 0, -off] : ry > 0 ? [off, 0, 0] : [-off, 0, 0], ry, () => {
         const holes = OPENINGS.filter((o) => o.wall === id + 0 || o.wall === id + 1).map((o) => {
           const y = FLOORS[wallById[o.wall].floor].y + o.sill, x = ry === 0 ? o.at : ry === Math.PI ? -o.at : ry > 0 ? -o.at : o.at;
           return { x, w: o.w, y0: y, y1: y + o.h };
@@ -7218,10 +7340,10 @@
         wallFace(M2, -half, half, 0, C, holes);
       });
       M2.tess = 0.4;
-      face2("front", 0, HX4, HZ3);
-      face2("back", Math.PI, HX4, HZ3);
-      face2("east", Math.PI / 2, HZ3, HX4);
-      face2("west", -Math.PI / 2, HZ3, HX4);
+      face("front", 0, HX4, HZ3);
+      face("back", Math.PI, HX4, HZ3);
+      face("east", Math.PI / 2, HZ3, HX4);
+      face("west", -Math.PI / 2, HZ3, HX4);
       const around2 = (d = 0) => [[-HX4 - d, HZ3 + d], [HX4 + d, HZ3 + d], [HX4 + d, -HZ3 - d], [-HX4 - d, -HZ3 - d]];
       M2.mat("plinth").molding([[0.09, G4], [0.09, -0.1], [0.05, -0.04], [0.02, 4e-3], [0, 4e-3]], around2(), 0, true, 0.5);
       M2.mat("limestone").molding([[0, 3.3], [0.05, 3.3], [0.05, 3.4], [0.09, 3.43], [0.09, 3.5], [0, 3.55]], breakPath(), 0, false, 0.6);
@@ -7301,8 +7423,8 @@
         const w = 0.72, y0 = roofY(0, 7.5) - 0.15, y1 = 9.42, ap = 9.82, zb = (y) => 9.925 - (y - E) / k - 7.5;
         M2.mat("stucco");
         for (const q of [-1, 1]) {
-          const A = [q * w, y0, 0], B2 = [q * w, y1, 0], D3 = [q * w, y1, zb(y1) - 0.1], F2 = [q * w, y0, Math.min(-0.02, zb(y0) - 0.1)];
-          q > 0 ? M2.quad(A, F2, D3, B2) : M2.quad(F2, A, B2, D3);
+          const A = [q * w, y0, 0], B3 = [q * w, y1, 0], D3 = [q * w, y1, zb(y1) - 0.1], F2 = [q * w, y0, Math.min(-0.02, zb(y0) - 0.1)];
+          q > 0 ? M2.quad(A, F2, D3, B3) : M2.quad(F2, A, B3, D3);
         }
         M2.mat("limestone").box(2 * w, 0.32, 0.06, 0, y0, -0.03, "f");
         M2.box(0.24, 0.72, 0.08, -w + 0.12, y0 + 0.32, -0.02);
@@ -8195,10 +8317,10 @@
     return ctx;
   }
   function pianoSamples(midi, sr) {
-    const f0 = 440 * 2 ** ((midi - 69) / 12), T13 = Math.min(7, 1.6 + 5.2 * 2 ** (-(midi - 45) / 18)), n2 = sr * T13 | 0, out2 = new Float32Array(n2), B2 = 35e-5 * 2 ** ((midi - 60) / 14);
+    const f0 = 440 * 2 ** ((midi - 69) / 12), T13 = Math.min(7, 1.6 + 5.2 * 2 ** (-(midi - 45) / 18)), n2 = sr * T13 | 0, out2 = new Float32Array(n2), B3 = 35e-5 * 2 ** ((midi - 60) / 14);
     let peak = 0;
     for (let k = 1; k <= 14; k++) {
-      const f = f0 * k * Math.sqrt(1 + B2 * k * k);
+      const f = f0 * k * Math.sqrt(1 + B3 * k * k);
       if (f > sr * 0.42 || f > 11e3) break;
       const a = Math.abs(Math.sin(Math.PI * k * 0.121)) / k ** (0.95 + (midi - 60) * 8e-3), t1 = T13 * 0.42 / (1 + 0.32 * (k - 1)), t2 = t1 * 0.22;
       for (const det of [0.9996, 1.0005]) {
@@ -8642,7 +8764,7 @@
   }
 
   // src/ui/play.js
-  function mountPlay({ S: S6, rig: rig2, engine: engine2, $: $2, el: el3, store: store2, now: now2, refresh: refresh2, loose: loose2, toPalace, evening, sheet: sheet4, stopWalk, dark }) {
+  function mountPlay({ S: S5, rig: rig2, engine: engine2, $: $2, el: el3, store: store2, now: now2, refresh: refresh2, loose: loose2, toPalace, evening, sheet: sheet4, stopWalk, dark }) {
     const btn = (t, f, c = "") => el3("button", { textContent: t, onclick: f, className: c }), text = (t) => {
       $2("d-text").textContent = t;
     };
@@ -8653,18 +8775,18 @@
       $2("desk").hidden = false;
     };
     function enter(kind, a, { fov = 60, cut: cut2 = false } = {}) {
-      if (!S6.play) {
-        S6.home = rig2.pos.slice();
-        S6.homeLook = [rig2.yaw, rig2.pitch];
+      if (!S5.play) {
+        S5.home = rig2.pos.slice();
+        S5.homeLook = [rig2.yaw, rig2.pitch];
       } else if (onLeave) {
         onLeave();
         onLeave = null;
       }
       stopWalk();
-      S6.play = kind;
-      S6.seat = a;
-      S6.view = null;
-      S6.target = null;
+      S5.play = kind;
+      S5.seat = a;
+      S5.view = null;
+      S5.target = null;
       if (kind !== "seat") sheet4(null);
       document.body.dataset.play = kind;
       refresh2();
@@ -8679,26 +8801,26 @@
       } else rig2.glide(a.eye, a.look, now2(), null, fov);
     }
     function leave(quick = false) {
-      if (!S6.play) return;
+      if (!S5.play) return;
       if (onLeave) onLeave();
       onLeave = null;
-      const was2 = S6.play;
-      S6.play = null;
-      S6.seat = null;
+      const was2 = S5.play;
+      S5.play = null;
+      S5.seat = null;
       document.body.dataset.play = "";
       $2("desk").hidden = true;
       $2("scope").hidden = true;
       $2("paper").hidden = true;
       rig2.fovLimit = null;
-      const p = S6.home;
-      S6.home = null;
+      const p = S5.home;
+      S5.home = null;
       if (quick) {
         rig2.fov = 60;
         rig2.pos = p;
-        if (was2 === "scope") S6.zone = "attic";
+        if (was2 === "scope") S5.zone = "attic";
         return;
       }
-      const [y, q] = S6.homeLook, look = [p[0] - Math.sin(y) * Math.cos(q), p[1] + Math.sin(q), p[2] - Math.cos(y) * Math.cos(q)];
+      const [y, q] = S5.homeLook, look = [p[0] - Math.sin(y) * Math.cos(q), p[1] + Math.sin(q), p[2] - Math.cos(y) * Math.cos(q)];
       if (was2 === "scope") rig2.jump(p, look, now2(), loose2);
       else rig2.glide(p, look, now2(), loose2, 60);
       $2("stage").focus({ preventScroll: true });
@@ -8901,9 +9023,9 @@
       const turned = store2.get("scopeEast") === "1";
       if (turned) store2.set("scopeEast", "seen");
       const first = turned ? HILLS : dark() ? risen() ? moon() : SATURN : [0.02, -0.16, 1];
-      S6.zone = "balcony-front";
+      S5.zone = "balcony-front";
       enter("scope", { ...a, look: at(first) }, { fov: turned ? 4 : dark() ? 2.6 : 9, cut: true });
-      S6.zone = "balcony-front";
+      S5.zone = "balcony-front";
       rig2.fovLimit = [0.5, 24];
       $2("scope").hidden = false;
       engine2().scope.value = 1;
@@ -9095,6 +9217,7 @@
     cellarBrick: M(7293498, 0.95, { tex: "brick", size: 0.9, bump: 1.2 }),
     cellarFloor: M(7038043, 0.9, { tex: "ashlar", size: 1.2, bump: 1 }),
     rubble: M(4866104, 1, { tex: "ashlar", size: 0.5, bump: 1.4 }),
+    ...Object.fromEntries(Array.from({ length: 8 }, (_, k) => ["chalkV" + k, M(15262936, 0.95, { tex: "chalkV" + k, size: 1, cut: true, nobake: true })])),
     chalk0: M(15262936, 0.95, { tex: "chalk0", size: 1, cut: true }),
     chalk1: M(15262936, 0.95, { tex: "chalk1", size: 1, cut: true }),
     chalk2: M(15262936, 0.95, { tex: "chalk2", size: 1, cut: true }),
@@ -9194,11 +9317,11 @@
   };
 
   // src/core/validate.js
-  function makeWalker(rooms2, floorOf2) {
-    return new Walker([...wallSolids(), ...leafSolids(), ...fixedSolids(), ...slabSolids(), ...itemSolids(rooms2.flatMap((r) => r.items.map((i) => ({ ...i, zone: r.zone }))), floorOf2)]);
+  function makeWalker(rooms2, floorOf3) {
+    return new Walker([...wallSolids(), ...leafSolids(), ...fixedSolids(), ...slabSolids(), ...itemSolids(rooms2.flatMap((r) => r.items.map((i) => ({ ...i, zone: r.zone }))), floorOf3)]);
   }
-  function eyeOf(view, floorOf2) {
-    const y = floorOf2(view.zone), h = supports(view.at[0], view.at[1]).reduce((b2, v) => Math.abs(v - y) < Math.abs(b2 - y) ? v : b2, 1e9);
+  function eyeOf(view, floorOf3) {
+    const y = floorOf3(view.zone), h = supports(view.at[0], view.at[1]).reduce((b2, v) => Math.abs(v - y) < Math.abs(b2 - y) ? v : b2, 1e9);
     return [view.at[0], h + DIM.eye, view.at[1]];
   }
 
@@ -9231,8 +9354,8 @@
     return d <= e ? { a: "win", b: "eq", t: Math.max(0, Math.min(1, (d - w) / (e - w))) } : { a: "eq", b: "sum", t: Math.max(0, Math.min(1, (d - e) / (s2 - e))) };
   }
   function blendHours(day) {
-    const { a, b: b2, t } = datePair(day), A = bakeHours(DATES[a]), B2 = bakeHours(DATES[b2]);
-    return A.map((h, i) => h + (B2[i] - h) * t);
+    const { a, b: b2, t } = datePair(day), A = bakeHours(DATES[a]), B3 = bakeHours(DATES[b2]);
+    return A.map((h, i) => h + (B3[i] - h) * t);
   }
   var s = sunAt(DAY.hour);
   var SUN = { dir: s.dir, elevation: s.elevation, color: [3.6, 3, 2.25] };
@@ -9248,8 +9371,8 @@
     { el: 28, sky: [1, 1.02, 1.06], sun: 1, tint: [1, 1, 1], lamp: 0.16, fire: 0.6, out: 0.74, in: 2.7, plan: 4.2, planOut: 0.17, zenith: [0.2, 0.4, 0.8], horizon: [0.96, 0.9, 0.78], fog: [0.8, 0.81, 0.78], stars: 0, jet: [0.8, 0.86, 0.9] }
   ];
   var mix2 = (a, b2, t) => Array.isArray(a) ? a.map((v, i) => v + (b2[i] - v) * t) : a + (b2 - a) * t;
-  function moonPhase(date) {
-    const ms = (date instanceof Date ? date : new Date(date)).getTime(), d = (ms - Date.UTC(2e3, 0, 6, 18, 14)) / 864e5, m = 29.530588853;
+  function moonPhase(date2) {
+    const ms = (date2 instanceof Date ? date2 : new Date(date2)).getTime(), d = (ms - Date.UTC(2e3, 0, 6, 18, 14)) / 864e5, m = 29.530588853;
     return (d / m % 1 + 1) % 1;
   }
   function moonAt(hour, day, phase) {
@@ -9261,8 +9384,8 @@
     const sun = sunAt(hour, day), e = sun.elevation;
     let i = 1;
     while (i < KEYS2.length - 1 && e > KEYS2[i].el) i++;
-    const A = KEYS2[i - 1], B2 = KEYS2[i], t = Math.max(0, Math.min(1, (e - A.el) / (B2.el - A.el))), o = { hour, day, elevation: e, dir: sun.dir };
-    for (const k in A) if (k !== "el") o[k] = mix2(A[k], B2[k], t);
+    const A = KEYS2[i - 1], B3 = KEYS2[i], t = Math.max(0, Math.min(1, (e - A.el) / (B3.el - A.el))), o = { hour, day, elevation: e, dir: sun.dir };
+    for (const k in A) if (k !== "el") o[k] = mix2(A[k], B3[k], t);
     const H3 = hours || blendHours(day), w = H3.map(() => 0);
     if (hour <= H3[0]) w[0] = 1;
     else if (hour >= H3[H3.length - 1]) w[H3.length - 1] = 1;
@@ -9529,93 +9652,526 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     return { pos: new Float32Array(pos), nor: new Float32Array(nor), idx, first };
   }
 
-  // src/build/emblems.js
+  // src/build/tokens.js
   var T11 = 2 * Math.PI;
-  var ring = (r, n2 = 28, y = 0) => Array.from({ length: n2 }, (_, i) => [Math.cos(i / n2 * T11) * r, y, Math.sin(i / n2 * T11) * r]);
-  var face = (r, n2 = 24, c = 0) => Array.from({ length: n2 }, (_, i) => [Math.cos(i / n2 * T11) * r, c + Math.sin(i / n2 * T11) * r, 0]);
-  var S4 = {
-    amphora: (M2) => {
-      M2.lathe([[0, 0], [0.03, 0], [0.025, 0.02], [0.09, 0.14], [0.08, 0.2], [0.03, 0.24], [0.028, 0.29], [0.045, 0.3], [0, 0.3]], 24);
-      for (const s2 of [-1, 1]) M2.tube([[s2 * 0.03, 0.28, 0], [s2 * 0.09, 0.27, 0], [s2 * 0.1, 0.22, 0], [s2 * 0.075, 0.19, 0]], 9e-3, 8);
+  var ring = (r, n2, y = 0) => Array.from({ length: n2 }, (_, i) => [Math.cos(i / n2 * T11) * r, y, Math.sin(i / n2 * T11) * r]);
+  var flatRing = (r, n2, y = 0, z = 0) => Array.from({ length: n2 }, (_, i) => [Math.cos(i / n2 * T11) * r, y + Math.sin(i / n2 * T11) * r, z]);
+  var lump = (M2, x, y, z, r, mat) => {
+    M2.mat(mat).ball(r, 12, x, y + r, z);
+  };
+  var B2 = {
+    book: (M2) => {
+      M2.mat("leather").box(0.16, 8e-3, 0.22, -0.085, 0, 0);
+      M2.box(0.16, 8e-3, 0.22, 0.085, 0, 0);
+      M2.mat("pages").tilt(2, 0.05, () => M2.box(0.15, 0.018, 0.205, -0.078, 8e-3, 0));
+      M2.tilt(2, -0.05, () => M2.box(0.15, 0.018, 0.205, 0.078, 8e-3, 0));
+      M2.mat("velvetRed").box(8e-3, 2e-3, 0.12, 0.01, 0.027, 0.06);
     },
-    bell: (M2) => {
-      M2.lathe([[0.13, 0], [0.12, 0.02], [0.09, 0.08], [0.075, 0.17], [0.04, 0.22], [0, 0.23]], 28);
-      M2.lathe([[0, 0.02], [0.128, 5e-3]], 28);
-      M2.tube([[0, 0.22, 0], [0.03, 0.26, 0], [0, 0.295, 0], [-0.03, 0.26, 0], [0, 0.22, 0]], 9e-3, 8);
-      M2.ball(0.028, 14, 0, -5e-3, 0);
+    envelope: (M2) => {
+      M2.mat("paper").box(0.2, 6e-3, 0.12, 0, 0, 0);
+      M2.mat("pages").tri([-0.1, 62e-4, -0.06], [0.1, 62e-4, -0.06], [0, 62e-4, 0.012]);
+      M2.mat("velvetRed").cyl(0.016, 0.016, 6e-3, 16, 0, 6e-3, 6e-3);
     },
-    crown: (M2) => {
-      M2.tube(ring(0.12, 32, 0.04), 0.02, 8, true);
-      for (let i = 0; i < 8; i++) {
-        const a = i / 8 * T11, c = Math.cos(a) * 0.12, s2 = Math.sin(a) * 0.12;
-        M2.tube([[c, 0.05, s2], [c * 1.12, 0.14, s2 * 1.12], [c * 1.2, 0.21, s2 * 1.2]], [0.022, 0.014, 4e-3], 8);
-        M2.ball(0.017, 10, c * 1.2, 0.225, s2 * 1.2);
+    cup: (M2) => {
+      M2.mat("porcelain").lathe([[0, 0], [0.075, 0], [0.078, 8e-3], [0.055, 0.012], [0, 0.012]], 28);
+      M2.lathe([[0, 0.012], [0.03, 0.012], [0.045, 0.03], [0.048, 0.075], [0.043, 0.075], [0.04, 0.032], [0, 0.03]], 28);
+      M2.tube([[0.046, 0.065, 0], [0.072, 0.06, 0], [0.072, 0.035, 0], [0.044, 0.03, 0]], 6e-3, 8);
+      M2.mat("cobalt").cyl(0.0485, 0.0485, 5e-3, 28, 0, 0.068, 0, false);
+    },
+    candle: (M2) => {
+      M2.mat("gold").lathe([[0, 0], [0.06, 0], [0.058, 0.012], [0.018, 0.03], [0.014, 0.1], [0.035, 0.11], [0.03, 0.12], [0, 0.12]], 24);
+      M2.mat("ivory").cyl(0.016, 0.016, 0.15, 16, 0, 0.12, 0);
+      M2.mat("ebony").cyl(2e-3, 2e-3, 0.012, 6, 0, 0.27, 0);
+    },
+    watch: (M2) => {
+      M2.mat("gold").cyl(0.03, 0.03, 0.011, 28, 0, 0, 0);
+      M2.mat("ivory").cyl(0.026, 0.026, 0.0125, 28, 0, 0, 0);
+      M2.mat("gold").tube(ring(7e-3, 12, 6e-3).map(([x, y, z]) => [x, y, z + 0.039]), 2e-3, 6, true);
+      M2.tube([[4e-3, 9e-3, 0.047], [0.04, 3e-3, 0.12], [0.08, 2e-3, 0.16]], 15e-4, 5);
+    },
+    glasses: (M2) => {
+      for (const s2 of [-1, 1]) {
+        M2.mat("gold").tube(flatRing(0.026, 20, 0.03, 0).map(([x, y]) => [x + s2 * 0.034, y, 0]), 18e-4, 6, true);
+        M2.mat("glass").cyl(0.025, 0.025, 2e-3, 20, s2 * 0.034, 0.029, 0);
+        M2.mat("gold").tube([[s2 * 0.06, 0.035, 0], [s2 * 0.066, 0.034, -0.06], [s2 * 0.064, 2e-3, -0.11]], 16e-4, 5);
       }
+      M2.tube([[-9e-3, 0.036, 0], [0, 0.042, 0], [9e-3, 0.036, 0]], 16e-4, 5);
     },
-    key: (M2) => {
-      M2.tube(face(0.055, 24, 0.24), 0.014, 8, true);
-      M2.tube([[0, 0.185, 0], [0, 0.1, 0], [0, 0, 0]], 0.014, 10);
-      M2.box(0.07, 0.022, 0.018, 0.04, 0.01, 0);
-      M2.box(0.055, 0.022, 0.018, 0.032, 0.05, 0);
+    inkwell: (M2) => {
+      M2.mat("crystal").lathe([[0, 0], [0.045, 0], [0.045, 0.05], [0.02, 0.058], [0.016, 0.065], [0, 0.065]], 8);
+      M2.mat("ebony").cyl(0.018, 0.018, 0.012, 16, 0, 0.065, 0);
+      M2.mat("paper").tube([[0, 0.07, 0], [0.03, 0.15, -0.01], [0.06, 0.24, -0.02]], [2e-3, 0.012, 4e-3], 6);
+    },
+    books: (M2) => {
+      [[0.18, 0.035, 0.24, "book1", 0], [0.17, 0.03, 0.23, "book3", 0.18], [0.15, 0.04, 0.21, "book5", -0.12], [0.14, 0.028, 0.19, "book2", 0.3]].reduce((y, [w, h, d, m, r]) => {
+        M2.mat(m).at(0, y, 0, r, () => M2.box(w, h, d, 0, 0, 0));
+        return y + h;
+      }, 0);
+    },
+    jar: (M2) => {
+      M2.mat("glass").lathe([[0, 0], [0.045, 0], [0.048, 0.08], [0.036, 0.1], [0, 0.1]], 24);
+      M2.mat("orange").cyl(0.043, 0.043, 0.075, 24, 0, 3e-3, 0);
+      M2.mat("linen").lathe([[0, 0.112], [0.05, 0.106], [0.048, 0.09], [0.038, 0.096]], 20);
+      M2.mat("rope").tube(ring(0.039, 20, 0.098), 3e-3, 5, true);
+    },
+    casket: (M2) => {
+      M2.mat("mahogany").box(0.18, 0.07, 0.11, 0, 0, 0);
+      M2.rbox(0.184, 0.035, 0.114, 0.015, 0, 0.07, 0);
+      M2.mat("gold").box(0.02, 0.025, 4e-3, 0, 0.055, 0.057);
+      for (const x of [-0.09, 0.09]) M2.box(6e-3, 0.105, 0.116, x, 0, 0);
+    },
+    figurine: (M2) => {
+      M2.mat("porcelain").cyl(0.045, 0.05, 0.02, 24, 0, 0, 0);
+      M2.lathe([[0, 0.02], [0.05, 0.02], [0.04, 0.06], [0.022, 0.13], [0.018, 0.16], [0, 0.16]], 20);
+      M2.ball(0.022, 14, 0, 0.18, 0);
+      M2.mat("cobalt").lathe([[0.041, 0.055], [0.044, 0.045]], 20);
     },
     hourglass: (M2) => {
-      M2.lathe([[0, 0], [0.1, 0], [0.1, 0.02], [0.08, 0.02], [0.075, 0.07], [0.012, 0.15], [0.075, 0.23], [0.08, 0.28], [0.1, 0.28], [0.1, 0.3], [0, 0.3]], 28);
-      for (let i = 0; i < 3; i++) M2.cyl(7e-3, 7e-3, 0.26, 8, Math.cos(i / 3 * T11) * 0.088, 0.02, Math.sin(i / 3 * T11) * 0.088);
+      M2.mat("wood").cyl(0.06, 0.06, 0.014, 6, 0, 0, 0);
+      M2.cyl(0.06, 0.06, 0.014, 6, 0, 0.2, 0);
+      for (let i = 0; i < 3; i++) M2.cyl(6e-3, 6e-3, 0.19, 6, Math.cos(i / 3 * T11) * 0.05, 0.012, Math.sin(i / 3 * T11) * 0.05);
+      M2.mat("glass").lathe([[0, 0.014], [0.038, 0.014], [0.035, 0.06], [6e-3, 0.107], [0.035, 0.155], [0.038, 0.2], [0, 0.2]], 20);
+      M2.mat("grain").lathe([[0, 0.016], [0.036, 0.016], [0.03, 0.045], [0, 0.06]], 16);
     },
-    egg: (M2) => {
-      const p = [];
-      for (let i = 0; i <= 16; i++) {
-        const a = Math.PI * i / 16;
-        p.push([0.095 * Math.sin(a) * (1 + 0.16 * Math.cos(a)), 0.15 - 0.145 * Math.cos(a)]);
-      }
-      M2.lathe(p, 28);
+    letters: (M2) => {
+      for (let i = 0; i < 6; i++) M2.mat(i % 2 ? "pages" : "paper").at(0, i * 5e-3, 0, (i * 37 % 9 - 4) * 0.02, () => M2.box(0.19, 5e-3, 0.12, 0, 0, 0));
+      M2.mat("rope").box(6e-3, 0.033, 0.124, 0, -1e-3, 0);
+      M2.box(0.194, 0.033, 6e-3, 0, -1e-3, 0);
     },
-    star: (M2) => {
-      const P2 = Array.from({ length: 10 }, (_, i) => {
-        const a = i / 10 * T11 + Math.PI / 2, r = i % 2 ? 0.065 : 0.155;
-        return [Math.cos(a) * r, 0.155 + Math.sin(a) * r, 0];
+    keys: (M2) => {
+      M2.mat("iron").tube(ring(0.035, 24, 4e-3), 3e-3, 6, true);
+      for (let i = 0; i < 3; i++) M2.at(0, 0, 0, i * 0.9 - 0.6, () => {
+        M2.mat("bronze").tube([[0.035, 5e-3, 0], [0.12, 5e-3, 0]], 4e-3, 6);
+        M2.tube(ring(0.012, 14, 5e-3).map(([x, y, z]) => [x + 0.045, y, z]), 3e-3, 5, true);
+        M2.box(0.01, 6e-3, 0.02, 0.112, 2e-3, 0.012);
       });
-      for (let i = 0; i < 10; i++) {
-        M2.tri([0, 0.155, 0.045], P2[i], P2[(i + 1) % 10]);
-        M2.tri([0, 0.155, -0.045], P2[(i + 1) % 10], P2[i]);
-      }
     },
-    anchor: (M2) => {
-      M2.tube([[0, 0.02, 0], [0, 0.12, 0], [0, 0.24, 0]], 0.014, 8);
-      M2.tube(face(0.028, 16, 0.27), 9e-3, 8, true);
-      M2.tube([[-0.07, 0.21, 0], [0, 0.21, 0], [0.07, 0.21, 0]], 0.01, 8);
-      M2.tube(Array.from({ length: 13 }, (_, i) => {
-        const a = Math.PI * (1.08 + 0.84 * i / 12);
-        return [Math.cos(a) * 0.12, 0.14 + Math.sin(a) * 0.12, 0];
-      }), Array.from({ length: 13 }, (_, i) => 5e-3 + 0.011 * Math.sin(Math.PI * i / 12)), 8);
-    },
-    chalice: (M2) => M2.lathe([[0, 0], [0.075, 0], [0.07, 0.015], [0.018, 0.04], [0.016, 0.1], [0.028, 0.12], [0.016, 0.14], [0.06, 0.17], [0.09, 0.22], [0.095, 0.3], [0.087, 0.3], [0.08, 0.23], [0, 0.18]], 28),
-    ladder: (M2) => {
-      for (const s2 of [-1, 1]) M2.box(0.018, 0.31, 0.018, s2 * 0.055, 0, 0);
-      for (let i = 0; i < 6; i++) M2.box(0.11, 0.013, 0.014, 0, 0.025 + i * 0.05, 0);
+    clock: (M2) => {
+      M2.mat("woodDark").box(0.15, 0.02, 0.08, 0, 0, 0);
+      M2.rbox(0.13, 0.14, 0.07, 0.02, 0, 0.02, 0);
+      M2.mat("gold").tube(flatRing(0.048, 24, 0.09, 0.037), 4e-3, 6, true);
+      M2.mat("ivory").box(0.088, 0.088, 3e-3, 0, 0.046, 0.0355);
+      M2.mat("ebony").box(4e-3, 0.03, 2e-3, 0, 0.09, 0.0375);
+      M2.box(0.022, 3e-3, 2e-3, 0.01, 0.089, 0.0375);
     },
     shell: (M2) => {
-      const p = [], r = [];
-      for (let i = 0; i <= 70; i++) {
-        const t = i / 70, a = t * T11 * 3.1, q = 0.012 + 0.072 * t * t;
-        p.push([Math.cos(a) * q * 1.25, 0.27 - 0.2 * t ** 1.4, Math.sin(a) * q * 1.25]);
-        r.push(4e-3 + 0.05 * t * t);
-      }
-      M2.tube(p, r, 12);
+      M2.mat("porcelain").surface((u, v) => {
+        const a = (u - 0.5) * 2.6, r = 0.1 * v;
+        return [Math.sin(a) * r, 0.035 * Math.sin(Math.PI * v) * (1 + 0.15 * Math.cos(a * 9)), -0.05 + Math.cos(a) * r];
+      }, 24, 8);
     },
-    torch: (M2) => {
-      M2.lathe([[0, 0], [0.012, 0], [0.024, 0.15], [0.045, 0.17], [0.045, 0.19], [0, 0.19]], 16);
-      M2.lathe([[0, 0.185], [0.036, 0.205], [0.04, 0.23], [0.02, 0.275], [0, 0.31]], 14);
+    hat: (M2) => {
+      M2.mat("felt").lathe([[0, 0], [0.17, 0], [0.175, 8e-3], [0.1, 0.012], [0.095, 0.1], [0.085, 0.12], [0, 0.125]], 32);
+      M2.mat("velvetRed").cyl(0.097, 0.097, 0.022, 32, 0, 0.014, 0, false);
+    },
+    shawl: (M2) => {
+      M2.mat("clothB").surface((u, v) => [(u - 0.5) * 0.42, 0.01 + 0.03 * Math.sin(u * 9 + v * 4) ** 2 * (1 - Math.abs(u - 0.5)), (v - 0.5) * 0.3], 18, 12);
+    },
+    bag: (M2) => {
+      M2.mat("leather").rbox(0.36, 0.22, 0.16, 0.05);
+      M2.mat("gold").box(0.33, 0.012, 0.15, 0, 0.215, 0);
+      M2.mat("leather").tube([[-0.07, 0.226, 0], [-0.05, 0.31, 0], [0.05, 0.31, 0], [0.07, 0.226, 0]], 8e-3, 6);
+    },
+    basket: (M2) => {
+      M2.mat("wicker").lathe([[0, 0], [0.12, 0], [0.15, 0.11], [0.155, 0.115], [0.14, 0.115], [0.11, 0.015], [0, 0.015]], 28);
+      M2.tube([[-0.14, 0.11, 0], [-0.11, 0.25, 0], [0.11, 0.25, 0], [0.14, 0.11, 0]], 8e-3, 6);
+      for (const [x, z] of [[0, 0], [0.06, 0.03], [-0.06, 0.02], [0.02, -0.06], [-0.04, -0.05], [0.07, -0.04]]) lump(M2, x, 0.06, z, 0.038, "tomato");
+    },
+    umbrella: (M2) => {
+      M2.at(-0.36, 0.025, 0, 0, () => M2.mat("clothB").tilt(2, -1.5, () => {
+        M2.lathe([[0, 0], [0.03, 0.08], [0.04, 0.5], [6e-3, 0.62], [0, 0.62]], 8);
+        M2.mat("woodDark").cyl(7e-3, 7e-3, 0.78, 8, 0, -0.06, 0);
+        M2.tube([[0, 0.72, 0], [0, 0.78, 0], [0.04, 0.8, 0], [0.06, 0.77, 0]], 0.01, 6);
+      }));
+    },
+    globe: (M2) => {
+      M2.mat("woodDark").lathe([[0, 0], [0.08, 0], [0.08, 0.015], [0.02, 0.03], [0.012, 0.1], [0, 0.1]], 20);
+      M2.mat("globe").ball(0.11, 24, 0, 0.2, 0);
+      M2.mat("gold").tube(flatRing(0.122, 32, 0.2, 0), 4e-3, 6, true);
+    },
+    hookkey: (M2) => {
+      M2.mat("iron").box(0.05, 0.08, 0.01, 0, 0, 0);
+      M2.tube([[0, 0.03, 5e-3], [0, 0.03, 0.04], [0, 0.05, 0.05]], 5e-3, 6);
+      M2.mat("bronze").tube(flatRing(0.02, 16, 0, 0.04), 4e-3, 6, true);
+      M2.tube([[0, -0.02, 0.04], [0, -0.14, 0.04]], 5e-3, 6);
+      M2.box(0.026, 0.02, 8e-3, 0.012, -0.145, 0.036);
+    },
+    postcard: (M2) => {
+      M2.mat("paintingC").tilt(0, -Math.PI / 2, () => M2.box(0.15, 3e-3, 0.1, 0, 1e-3, 0.05));
+      M2.mat("gold").ball(8e-3, 10, 0, 0.09, 8e-3);
+    },
+    scarf: (M2) => {
+      M2.mat("clothD").tube([[-0.12, -0.25, 0.03], [-0.1, -0.05, 0.03], [-0.05, 0.03, 0.02], [0, 0.04, 0], [0.05, 0.03, -0.02], [0.08, -0.12, -0.03], [0.09, -0.3, -0.03]], 0.028, 8);
+    },
+    gloves: (M2) => {
+      for (const s2 of [-1, 1]) M2.at(s2 * 0.045, 0, 0, s2 * 0.25, () => {
+        M2.mat("leather").rbox(0.075, 0.02, 0.14, 0.01, 0, 0, 0);
+        for (let f = 0; f < 4; f++) M2.box(0.014, 0.014, 0.06, -0.026 + f * 0.017, 2e-3, 0.095);
+        M2.box(0.016, 0.014, 0.05, s2 * 0.045, 2e-3, 0.03);
+      });
+    },
+    boat: (M2) => {
+      M2.mat("paper").tri([-0.11, 0.04, 0], [0.11, 0.04, 0], [0, 0, 0]);
+      M2.tri([0.11, 0.04, 0], [-0.11, 0.04, 0], [0, 0, 0]);
+      for (const z of [-0.035, 0.035]) {
+        M2.tri([-0.09, 0, 0], [0.09, 0, 0], [0.11, 0.045, z]);
+        M2.tri([-0.09, 0, 0], [0.11, 0.045, z], [-0.11, 0.045, z]);
+        M2.tri([0.09, 0, 0], [-0.09, 0, 0], [-0.11, 0.045, z]);
+        M2.tri([0.09, 0, 0], [-0.11, 0.045, z], [0.11, 0.045, z]);
+      }
+      M2.tri([-0.05, 0.045, 0], [0.05, 0.045, 0], [0, 0.14, 0]);
+      M2.tri([0.05, 0.045, 0], [-0.05, 0.045, 0], [0, 0.14, 0]);
+    },
+    coin: (M2) => {
+      M2.mat("copper").cyl(0.022, 0.022, 4e-3, 24, 0, 0, 0);
+      M2.cyl(0.022, 0.022, 4e-3, 24, 0.03, 0, 0.012);
+      M2.at(-0.02, 4e-3, -0.015, 0, () => M2.cyl(0.022, 0.022, 4e-3, 24));
+    },
+    wreath: (M2) => {
+      M2.mat("leaf").tube(ring(0.1, 28, 0.015), 0.018, 6, true);
+      for (let i = 0; i < 9; i++) {
+        const a = i / 9 * T11;
+        lump(M2, Math.cos(a) * 0.1, 0.018, Math.sin(a) * 0.1, 0.014, i % 3 ? "bloomWhite" : "bloomRose");
+      }
+    },
+    score: (M2) => {
+      M2.mat("pages").tilt(0, -1.2, () => M2.box(0.22, 3e-3, 0.3, 0, 0, 0.15));
+      M2.mat("ebony").box(0.22, 0.01, 0.01, 0, 0, 4e-3);
     }
   };
-  function emblemMesh(id) {
+  var HAND = (M2) => {
+    M2.mat("bronze").rbox(0.09, 0.025, 0.1, 0.012, 0, 0, 0);
+    for (let f = 0; f < 4; f++) M2.tube([[-0.033 + f * 0.022, 0.014, 0.045], [-0.035 + f * 0.023, 0.016, 0.09 + (f === 1 || f === 2 ? 0.015 : 0)], [-0.037 + f * 0.024, 0.012, 0.118 + (f === 1 || f === 2 ? 0.015 : 0) - (f === 3 ? 0.02 : 0)]], 9e-3, 7);
+    M2.tube([[0.04, 0.012, -0.01], [0.075, 0.014, 0.03], [0.09, 0.012, 0.06]], 0.011, 7);
+    M2.cyl(0.032, 0.036, 0.022, 16, 0, -4e-3, -0.07);
+  };
+  var TOKEN_IDS = Object.keys(B2);
+  var TOKEN_SCALE = 1.5;
+  function tokenMesh(id) {
     const M2 = new Mesher();
     M2.tess = 1;
-    M2.in("palace", id, () => {
-      M2.mat("gold");
-      S4[id](M2);
-    });
-    return M2.finish().batches[0];
+    M2.in("palace", id, () => M2.at(0, 0, 0, 0, () => (id === "hand" ? HAND : B2[id] || B2.book)(M2), TOKEN_SCALE));
+    return M2.finish().batches;
+  }
+  var tokenHeight = (id) => TOKEN_SCALE * ({ book: 0.04, envelope: 0.02, cup: 0.08, candle: 0.28, watch: 0.02, glasses: 0.06, inkwell: 0.2, books: 0.14, jar: 0.12, casket: 0.11, figurine: 0.2, hourglass: 0.22, letters: 0.04, keys: 0.02, clock: 0.17, shell: 0.04, hat: 0.13, shawl: 0.04, bag: 0.32, basket: 0.26, umbrella: 0.1, globe: 0.32, hookkey: 0.06, postcard: 0.1, scarf: 0.05, gloves: 0.03, boat: 0.14, coin: 0.01, wreath: 0.04, score: 0.28, hand: 0.03 }[id] ?? 0.1);
+
+  // src/render/textures/story.js
+  var KEEPERS = [
+    { bg: ["#2a1d14", "#4a3423"], coat: "#1a1411", collar: "#d9d0bd", hair: "#b9b2a6", beard: true, skin: "#c99c78", light: -1, hairShape: "old" },
+    { bg: ["#1f3433", "#3d5552"], coat: "#221a20", collar: null, hair: "#2a1a12", beard: false, skin: "#d8b090", light: 1, hairShape: "bun", pearl: true },
+    { bg: ["#2f3528", "#566048"], coat: "#5a4630", collar: "#e4dccb", hair: "#6b5a48", beard: false, skin: "#d2a684", light: -1, hairShape: "thin", glasses: true },
+    { bg: ["#4b3a1e", "#8a6b3a"], coat: "#5d5e62", collar: "#e8e2d6", hair: "#3a2a20", beard: false, skin: "#e0b896", light: 1, hairShape: "short" },
+    { bg: ["#1d2a3a", "#3d5470"], coat: "#e8e4da", collar: null, hair: "#1c1612", beard: "stubble", skin: "#c08a64", light: -1, hairShape: "modern" }
+  ];
+  function strokes(x, W4, H3, r, cols, n2, len2, alpha) {
+    for (let i = 0; i < n2; i++) {
+      x.globalAlpha = alpha * (0.4 + 0.6 * r());
+      x.strokeStyle = cols[Math.floor(r() * cols.length)];
+      x.lineWidth = 2 + r() * 6;
+      const px = r() * W4, py = r() * H3, a = r() * 6.28;
+      x.beginPath();
+      x.moveTo(px, py);
+      x.quadraticCurveTo(px + Math.cos(a) * len2 * 0.5 + (r() - 0.5) * 10, py + Math.sin(a) * len2 * 0.5, px + Math.cos(a) * len2, py + Math.sin(a) * len2);
+      x.stroke();
+    }
+    x.globalAlpha = 1;
+  }
+  function portrait(cv, k) {
+    const W4 = cv.width = 384, H3 = cv.height = 512, x = cv.getContext("2d"), p = KEEPERS[k], r = seeded(700 + k), cx = W4 / 2 + (r() - 0.5) * 16;
+    const bg = x.createRadialGradient(cx - p.light * 80, H3 * 0.35, 20, W4 / 2, H3 / 2, H3 * 0.7);
+    bg.addColorStop(0, p.bg[1]);
+    bg.addColorStop(1, p.bg[0]);
+    x.fillStyle = bg;
+    x.fillRect(0, 0, W4, H3);
+    strokes(x, W4, H3, r, p.bg, 260, 40, 0.18);
+    x.fillStyle = p.coat;
+    x.beginPath();
+    x.moveTo(cx - 175, H3);
+    x.bezierCurveTo(cx - 170, H3 * 0.72, cx - 90, H3 * 0.66, cx - 40, H3 * 0.63);
+    x.lineTo(cx + 40, H3 * 0.63);
+    x.bezierCurveTo(cx + 90, H3 * 0.66, cx + 170, H3 * 0.72, cx + 175, H3);
+    x.closePath();
+    x.fill();
+    if (p.collar) {
+      x.fillStyle = p.collar;
+      x.beginPath();
+      x.moveTo(cx - 42, H3 * 0.63);
+      x.lineTo(cx, H3 * 0.75);
+      x.lineTo(cx + 42, H3 * 0.63);
+      x.lineTo(cx + 26, H3 * 0.62);
+      x.lineTo(cx, H3 * 0.7);
+      x.lineTo(cx - 26, H3 * 0.62);
+      x.closePath();
+      x.fill();
+    }
+    strokes(x, W4, H3, r, [p.coat, "#000", p.bg[1]], 120, 30, 0.12);
+    x.fillStyle = p.skin;
+    x.fillRect(cx - 22, H3 * 0.52, 44, H3 * 0.12);
+    x.beginPath();
+    x.ellipse(cx, H3 * 0.42, 58, 76, 0, 0, 7);
+    x.fill();
+    const sh = x.createLinearGradient(cx - 70 * p.light, 0, cx + 70 * p.light, 0);
+    sh.addColorStop(0, "rgba(255,240,220,0.18)");
+    sh.addColorStop(0.55, "rgba(0,0,0,0)");
+    sh.addColorStop(1, "rgba(20,10,5,0.55)");
+    x.fillStyle = sh;
+    x.beginPath();
+    x.ellipse(cx, H3 * 0.42, 58, 76, 0, 0, 7);
+    x.fill();
+    x.fillStyle = "rgba(40,22,14,0.45)";
+    for (const s2 of [-1, 1]) {
+      x.beginPath();
+      x.ellipse(cx + s2 * 22, H3 * 0.405, 13, 6, 0, 0, 7);
+      x.fill();
+    }
+    x.fillStyle = "rgba(40,22,14,0.25)";
+    x.beginPath();
+    x.moveTo(cx + 4 * p.light, H3 * 0.42);
+    x.lineTo(cx + 12 * p.light, H3 * 0.47);
+    x.lineTo(cx, H3 * 0.475);
+    x.fill();
+    x.fillStyle = "rgba(90,40,35,0.35)";
+    x.fillRect(cx - 14, H3 * 0.505, 28, 4);
+    if (p.glasses) {
+      x.strokeStyle = "rgba(210,200,170,0.55)";
+      x.lineWidth = 2;
+      for (const s2 of [-1, 1]) {
+        x.beginPath();
+        x.ellipse(cx + s2 * 22, H3 * 0.405, 16, 11, 0, 0, 7);
+        x.stroke();
+      }
+      x.beginPath();
+      x.moveTo(cx - 6, H3 * 0.4);
+      x.lineTo(cx + 6, H3 * 0.4);
+      x.stroke();
+    }
+    x.fillStyle = p.hair;
+    x.beginPath();
+    if (p.hairShape === "bun") {
+      x.ellipse(cx, H3 * 0.35, 62, 48, 0, Math.PI, 0);
+      x.fill();
+      x.beginPath();
+      x.ellipse(cx + 40 * p.light, H3 * 0.3, 26, 22, 0, 0, 7);
+      x.fill();
+    } else if (p.hairShape === "short") {
+      x.ellipse(cx, H3 * 0.36, 64, 52, 0, Math.PI * 0.95, Math.PI * 2.05);
+      x.fill();
+      x.fillRect(cx - 64, H3 * 0.36, 16, 50);
+      x.fillRect(cx + 48, H3 * 0.36, 16, 50);
+    } else if (p.hairShape === "thin") {
+      x.ellipse(cx, H3 * 0.33, 58, 30, 0, Math.PI * 1.15, Math.PI * 1.85);
+      x.fill();
+      x.fillRect(cx - 60, H3 * 0.36, 10, 30);
+      x.fillRect(cx + 50, H3 * 0.36, 10, 30);
+    } else if (p.hairShape === "old") {
+      x.ellipse(cx, H3 * 0.34, 62, 42, 0, Math.PI, 0);
+      x.fill();
+      x.fillRect(cx - 62, H3 * 0.34, 12, 40);
+      x.fillRect(cx + 50, H3 * 0.34, 12, 40);
+    } else {
+      x.ellipse(cx, H3 * 0.34, 62, 44, 0, Math.PI * 0.98, Math.PI * 2.02);
+      x.fill();
+    }
+    if (p.beard === true) {
+      x.fillStyle = p.hair;
+      x.beginPath();
+      x.moveTo(cx - 50, H3 * 0.45);
+      x.quadraticCurveTo(cx, H3 * 0.66, cx + 50, H3 * 0.45);
+      x.quadraticCurveTo(cx, H3 * 0.53, cx - 50, H3 * 0.45);
+      x.fill();
+    }
+    if (p.beard === "stubble") {
+      x.fillStyle = "rgba(30,22,18,0.3)";
+      x.beginPath();
+      x.ellipse(cx, H3 * 0.49, 50, 30, 0, 0, Math.PI);
+      x.fill();
+    }
+    if (p.pearl) {
+      x.fillStyle = "#efe8dc";
+      for (let i = -5; i <= 5; i++) {
+        x.beginPath();
+        x.arc(cx + i * 9, H3 * 0.64 + Math.abs(i) * -1.2 + 8, 3.4, 0, 7);
+        x.fill();
+      }
+    }
+    strokes(x, W4, H3, r, [p.skin, p.hair, p.bg[0]], 90, 18, 0.1);
+    x.globalAlpha = 0.12;
+    x.fillStyle = "#c8a060";
+    x.fillRect(0, 0, W4, H3);
+    x.globalAlpha = 0.18;
+    x.strokeStyle = "#000";
+    x.lineWidth = 0.6;
+    for (let i = 0; i < 140; i++) {
+      let px = r() * W4, py = r() * H3;
+      x.beginPath();
+      x.moveTo(px, py);
+      for (let j = 0; j < 4; j++) {
+        px += (r() - 0.5) * 30;
+        py += (r() - 0.5) * 30;
+        x.lineTo(px, py);
+      }
+      x.stroke();
+    }
+    x.globalAlpha = 1;
+    const v = x.createRadialGradient(W4 / 2, H3 / 2, H3 * 0.3, W4 / 2, H3 / 2, H3 * 0.55);
+    v.addColorStop(0, "rgba(0,0,0,0)");
+    v.addColorStop(1, "rgba(0,0,0,0.55)");
+    x.fillStyle = v;
+    x.fillRect(0, 0, W4, H3);
+    return cv;
+  }
+  function estateMap(cv) {
+    const W4 = cv.width = 1024, H3 = cv.height = 732, x = cv.getContext("2d"), r = seeded(1957);
+    x.fillStyle = "#dccca4";
+    x.fillRect(0, 0, W4, H3);
+    for (let i = 0; i < 2600; i++) {
+      x.globalAlpha = 0.05 + r() * 0.05;
+      x.fillStyle = r() < 0.5 ? "#b9a479" : "#efe2c0";
+      x.fillRect(r() * W4, r() * H3, 2 + r() * 14, 1 + r() * 3);
+    }
+    x.globalAlpha = 1;
+    const v = x.createRadialGradient(W4 / 2, H3 / 2, H3 * 0.3, W4 / 2, H3 / 2, W4 * 0.62);
+    v.addColorStop(0, "rgba(0,0,0,0)");
+    v.addColorStop(1, "rgba(90,60,20,0.35)");
+    x.fillStyle = v;
+    x.fillRect(0, 0, W4, H3);
+    const S5 = 6.6, X = (q) => W4 / 2 + q * S5, Z2 = (q) => H3 * 0.47 + q * S5 * 0.9;
+    x.strokeStyle = "#3a2a1a";
+    x.fillStyle = "#3a2a1a";
+    x.lineWidth = 2;
+    x.strokeRect(X(-12.5), Z2(-9.4), 25 * S5, 18.8 * S5 * 0.9);
+    x.globalAlpha = 0.25;
+    x.fillRect(X(-12.5), Z2(-9.4), 25 * S5, 18.8 * S5 * 0.9);
+    x.globalAlpha = 1;
+    x.beginPath();
+    x.ellipse(X(0), Z2(28), 2.7 * S5, 2.7 * S5 * 0.9, 0, 0, 7);
+    x.stroke();
+    x.beginPath();
+    x.ellipse(X(0), Z2(28), 9 * S5, 9 * S5 * 0.9, 0, 0, 7);
+    x.stroke();
+    x.strokeRect(X(-14), Z2(-38), 28 * S5, 26 * S5 * 0.9);
+    x.beginPath();
+    x.moveTo(X(-27), Z2(44.6));
+    x.lineTo(X(-2.4), Z2(44.6));
+    x.moveTo(X(2.4), Z2(44.6));
+    x.lineTo(X(27), Z2(44.6));
+    x.stroke();
+    for (const [px, pz] of [[-17, 18], [17.5, 17.5], [-19, 31], [19, 32], [-22.8, -17], [22, -20.5], [-22, -36.4], [21, -35.6]]) {
+      x.beginPath();
+      x.arc(X(px), Z2(pz), 3.2 * S5 * 0.5, 0, 7);
+      x.stroke();
+    }
+    x.setLineDash([10, 8]);
+    x.lineWidth = 2.4;
+    x.strokeStyle = "#6a2c1a";
+    x.beginPath();
+    for (let i = 0; i <= 64; i++) {
+      const a = i / 64 * Math.PI * 2, rr = 1 + 0.06 * Math.sin(a * 5 + 1) + 0.04 * Math.sin(a * 11), px = X(Math.cos(a) * 36 * rr), pz = Z2(Math.sin(a) * 46 * rr + 2);
+      i ? x.lineTo(px, pz) : x.moveTo(px, pz);
+    }
+    x.stroke();
+    x.setLineDash([]);
+    const hand = (t, px, py, size = 26, rot = 0, col = "#3a2a1a") => {
+      x.save();
+      x.translate(px, py);
+      x.rotate(rot);
+      x.fillStyle = col;
+      x.font = `${size}px "Bad Script", "Caveat", cursive`;
+      x.fillText(t, 0, 0);
+      x.restore();
+    };
+    hand("План усадьбы", 40, 64, 40);
+    hand("снято шагами, 1957. С. Х.", 44, 100, 24);
+    hand("дом", X(-2), Z2(0.5), 26);
+    hand("фонтан", X(3.4), Z2(27), 22);
+    hand("сад", X(-3), Z2(-24), 26);
+    hand("ворота", X(-4.5), Z2(48.5), 22);
+    hand("дальше — туман", X(24), Z2(-30), 24, -0.5, "#6a2c1a");
+    hand("шёл 2 часа на север —", X(-36), Z2(-46), 22, 0.15, "#6a2c1a");
+    hand("вышел к воротам с юга", X(-34), Z2(-42.6), 22, 0.15, "#6a2c1a");
+    hand("горы не ближе", X(26), Z2(22), 22, 0.6, "#6a2c1a");
+    x.strokeStyle = "#3a2a1a";
+    x.lineWidth = 1.5;
+    const cx = W4 - 90, cy = 96;
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4, l = i % 2 ? 28 : 52;
+      x.beginPath();
+      x.moveTo(cx, cy);
+      x.lineTo(cx + Math.sin(a) * l, cy - Math.cos(a) * l);
+      x.stroke();
+    }
+    hand("С", cx - 8, cy - 60, 24);
+    return cv;
+  }
+  var MARKS2 = [
+    { t: "И. В.  1938", font: '"Bad Script", cursive', tilt: -0.02 },
+    { t: "С. Х.  1959", font: '"Caveat", cursive', tilt: 0.03 },
+    { t: "Н. Е.  1977", font: '"Courier New", monospace', tilt: 0 },
+    { t: "Х. С.  1999", font: '"Neucha", cursive', tilt: -0.04 },
+    { t: "Л. М.  2019", font: '"Caveat", cursive', tilt: 0.02 }
+  ];
+  var VISITOR_MARKS = [];
+  var visitorChalk = (cv, k) => chalk(cv, 100 + k, VISITOR_MARKS[k] ? { t: VISITOR_MARKS[k], font: '"Caveat", cursive', tilt: [0.02, -0.03, 0.01, -0.02][k % 4], size: 62 } : { t: "", font: "serif", tilt: 0 });
+  function chalk(cv, k, mark = null) {
+    const W4 = cv.width = 1024, H3 = cv.height = 192, x = cv.getContext("2d"), r = seeded(930 + k * 17), m = mark || MARKS2[k];
+    x.clearRect(0, 0, W4, H3);
+    x.strokeStyle = "rgba(236,232,222,1)";
+    x.lineCap = "round";
+    for (let p = 0; p < 3; p++) {
+      x.lineWidth = 5 + r() * 4;
+      x.beginPath();
+      let y = H3 * 0.72 + (r() - 0.5) * 6;
+      x.moveTo(16 + r() * 20, y);
+      for (let i = 1; i <= 24; i++) {
+        y += (r() - 0.5) * 3;
+        x.lineTo(16 + (W4 - 40) * i / 24, y);
+      }
+      x.stroke();
+    }
+    x.save();
+    x.translate(W4 * 0.08, H3 * 0.48);
+    x.rotate(m.tilt);
+    x.fillStyle = "rgba(236,232,222,1)";
+    x.font = `${m.size || (k === 2 ? 64 : 86)}px ${m.font}`;
+    x.fillText(m.t, 0, 0);
+    x.restore();
+    x.globalCompositeOperation = "destination-out";
+    for (let i = 0; i < 2600; i++) {
+      x.globalAlpha = 0.3 + r() * 0.7;
+      x.fillRect(r() * W4, r() * H3, 1 + r() * 3, 1 + r() * 2);
+    }
+    x.globalCompositeOperation = "source-over";
+    x.globalAlpha = 1;
+    return cv;
+  }
+  function voidSky(cv) {
+    const S5 = cv.width = cv.height = 1024, x = cv.getContext("2d"), r = seeded(4242);
+    x.fillStyle = "#04060c";
+    x.fillRect(0, 0, S5, S5);
+    for (let i = 0; i < 26; i++) {
+      const px = r() * S5, py = r() * S5, rad = 60 + r() * 220, col = `rgba(${18 + r() * 14 | 0},${20 + r() * 16 | 0},${40 + r() * 30 | 0},0.22)`;
+      for (const dx of [-S5, 0, S5]) for (const dy of [-S5, 0, S5]) {
+        const cx = px + dx, cy = py + dy, g2 = x.createRadialGradient(cx, cy, 0, cx, cy, rad);
+        g2.addColorStop(0, col);
+        g2.addColorStop(1, "rgba(0,0,0,0)");
+        x.fillStyle = g2;
+        x.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+      }
+    }
+    for (let i = 0; i < 260; i++) {
+      const b2 = r(), px = r() * S5, py = r() * S5, rad = 2 + 7 * b2 * b2 * b2, col = `${200 + r() * 55 | 0},${210 + r() * 45 | 0},255`;
+      for (const dx of [-S5, 0, S5]) for (const dy of [-S5, 0, S5]) {
+        const cx = px + dx, cy = py + dy;
+        if (cx < -12 || cx > S5 + 12 || cy < -12 || cy > S5 + 12) continue;
+        const g2 = x.createRadialGradient(cx, cy, 0, cx, cy, rad * 2.2);
+        g2.addColorStop(0, `rgba(${col},${0.55 + 0.45 * b2})`);
+        g2.addColorStop(0.35, `rgba(${col},${0.25 + 0.3 * b2})`);
+        g2.addColorStop(1, `rgba(${col},0)`);
+        x.fillStyle = g2;
+        x.fillRect(cx - rad * 2.2, cy - rad * 2.2, rad * 4.4, rad * 4.4);
+      }
+    }
+    return cv;
   }
 
   // src/build/signature.js
@@ -9639,7 +10195,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     cs.forEach((c, i) => g2.addColorStop(i / (cs.length - 1), c));
     return g2;
   };
-  function strokes(x, W4, H3, r, n2 = 2600, k = 0.055) {
+  function strokes2(x, W4, H3, r, n2 = 2600, k = 0.055) {
     for (let i = 0; i < n2; i++) {
       x.globalAlpha = k;
       x.fillStyle = r() < 0.5 ? "#fff3d0" : "#1a140e";
@@ -9733,7 +10289,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     x.fill();
     tree(x, r, 668, H3 * 0.9, 250, ["#101614", "#16201b", "#1e2b24", "#27362c"]);
     tree(x, r, 40, H3 * 0.93, 160, ["#101614", "#16201b", "#1e2b24"]);
-    strokes(x, W4, H3, r);
+    strokes2(x, W4, H3, r);
     return cv;
   }
   function harbour(cv) {
@@ -9809,7 +10365,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     ship(476, hz + 30, 1);
     ship(385, hz + 8, 0.45);
     ship(560, hz + 6, 0.35);
-    strokes(x, W4, H3, r);
+    strokes2(x, W4, H3, r);
     return cv;
   }
   function millefleurs(cv, unicorn) {
@@ -10135,7 +10691,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       x.fillStyle = q;
       x.fillRect(s2 ? W4 - 170 : 0, 0, 170, H3);
     }
-    strokes(x, W4, H3, r, 2200, 0.05);
+    strokes2(x, W4, H3, r, 2200, 0.05);
     x.globalAlpha = 0.9;
     x.fillStyle = "#cbbd9e";
     x.beginPath();
@@ -10207,330 +10763,13 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     return cv;
   }
 
-  // src/render/textures/story.js
-  var KEEPERS = [
-    { bg: ["#2a1d14", "#4a3423"], coat: "#1a1411", collar: "#d9d0bd", hair: "#b9b2a6", beard: true, skin: "#c99c78", light: -1, hairShape: "old" },
-    { bg: ["#1f3433", "#3d5552"], coat: "#221a20", collar: null, hair: "#2a1a12", beard: false, skin: "#d8b090", light: 1, hairShape: "bun", pearl: true },
-    { bg: ["#2f3528", "#566048"], coat: "#5a4630", collar: "#e4dccb", hair: "#6b5a48", beard: false, skin: "#d2a684", light: -1, hairShape: "thin", glasses: true },
-    { bg: ["#4b3a1e", "#8a6b3a"], coat: "#5d5e62", collar: "#e8e2d6", hair: "#3a2a20", beard: false, skin: "#e0b896", light: 1, hairShape: "short" },
-    { bg: ["#1d2a3a", "#3d5470"], coat: "#e8e4da", collar: null, hair: "#1c1612", beard: "stubble", skin: "#c08a64", light: -1, hairShape: "modern" }
-  ];
-  function strokes2(x, W4, H3, r, cols, n2, len2, alpha) {
-    for (let i = 0; i < n2; i++) {
-      x.globalAlpha = alpha * (0.4 + 0.6 * r());
-      x.strokeStyle = cols[Math.floor(r() * cols.length)];
-      x.lineWidth = 2 + r() * 6;
-      const px = r() * W4, py = r() * H3, a = r() * 6.28;
-      x.beginPath();
-      x.moveTo(px, py);
-      x.quadraticCurveTo(px + Math.cos(a) * len2 * 0.5 + (r() - 0.5) * 10, py + Math.sin(a) * len2 * 0.5, px + Math.cos(a) * len2, py + Math.sin(a) * len2);
-      x.stroke();
-    }
-    x.globalAlpha = 1;
-  }
-  function portrait(cv, k) {
-    const W4 = cv.width = 384, H3 = cv.height = 512, x = cv.getContext("2d"), p = KEEPERS[k], r = seeded(700 + k), cx = W4 / 2 + (r() - 0.5) * 16;
-    const bg = x.createRadialGradient(cx - p.light * 80, H3 * 0.35, 20, W4 / 2, H3 / 2, H3 * 0.7);
-    bg.addColorStop(0, p.bg[1]);
-    bg.addColorStop(1, p.bg[0]);
-    x.fillStyle = bg;
-    x.fillRect(0, 0, W4, H3);
-    strokes2(x, W4, H3, r, p.bg, 260, 40, 0.18);
-    x.fillStyle = p.coat;
-    x.beginPath();
-    x.moveTo(cx - 175, H3);
-    x.bezierCurveTo(cx - 170, H3 * 0.72, cx - 90, H3 * 0.66, cx - 40, H3 * 0.63);
-    x.lineTo(cx + 40, H3 * 0.63);
-    x.bezierCurveTo(cx + 90, H3 * 0.66, cx + 170, H3 * 0.72, cx + 175, H3);
-    x.closePath();
-    x.fill();
-    if (p.collar) {
-      x.fillStyle = p.collar;
-      x.beginPath();
-      x.moveTo(cx - 42, H3 * 0.63);
-      x.lineTo(cx, H3 * 0.75);
-      x.lineTo(cx + 42, H3 * 0.63);
-      x.lineTo(cx + 26, H3 * 0.62);
-      x.lineTo(cx, H3 * 0.7);
-      x.lineTo(cx - 26, H3 * 0.62);
-      x.closePath();
-      x.fill();
-    }
-    strokes2(x, W4, H3, r, [p.coat, "#000", p.bg[1]], 120, 30, 0.12);
-    x.fillStyle = p.skin;
-    x.fillRect(cx - 22, H3 * 0.52, 44, H3 * 0.12);
-    x.beginPath();
-    x.ellipse(cx, H3 * 0.42, 58, 76, 0, 0, 7);
-    x.fill();
-    const sh = x.createLinearGradient(cx - 70 * p.light, 0, cx + 70 * p.light, 0);
-    sh.addColorStop(0, "rgba(255,240,220,0.18)");
-    sh.addColorStop(0.55, "rgba(0,0,0,0)");
-    sh.addColorStop(1, "rgba(20,10,5,0.55)");
-    x.fillStyle = sh;
-    x.beginPath();
-    x.ellipse(cx, H3 * 0.42, 58, 76, 0, 0, 7);
-    x.fill();
-    x.fillStyle = "rgba(40,22,14,0.45)";
-    for (const s2 of [-1, 1]) {
-      x.beginPath();
-      x.ellipse(cx + s2 * 22, H3 * 0.405, 13, 6, 0, 0, 7);
-      x.fill();
-    }
-    x.fillStyle = "rgba(40,22,14,0.25)";
-    x.beginPath();
-    x.moveTo(cx + 4 * p.light, H3 * 0.42);
-    x.lineTo(cx + 12 * p.light, H3 * 0.47);
-    x.lineTo(cx, H3 * 0.475);
-    x.fill();
-    x.fillStyle = "rgba(90,40,35,0.35)";
-    x.fillRect(cx - 14, H3 * 0.505, 28, 4);
-    if (p.glasses) {
-      x.strokeStyle = "rgba(210,200,170,0.55)";
-      x.lineWidth = 2;
-      for (const s2 of [-1, 1]) {
-        x.beginPath();
-        x.ellipse(cx + s2 * 22, H3 * 0.405, 16, 11, 0, 0, 7);
-        x.stroke();
-      }
-      x.beginPath();
-      x.moveTo(cx - 6, H3 * 0.4);
-      x.lineTo(cx + 6, H3 * 0.4);
-      x.stroke();
-    }
-    x.fillStyle = p.hair;
-    x.beginPath();
-    if (p.hairShape === "bun") {
-      x.ellipse(cx, H3 * 0.35, 62, 48, 0, Math.PI, 0);
-      x.fill();
-      x.beginPath();
-      x.ellipse(cx + 40 * p.light, H3 * 0.3, 26, 22, 0, 0, 7);
-      x.fill();
-    } else if (p.hairShape === "short") {
-      x.ellipse(cx, H3 * 0.36, 64, 52, 0, Math.PI * 0.95, Math.PI * 2.05);
-      x.fill();
-      x.fillRect(cx - 64, H3 * 0.36, 16, 50);
-      x.fillRect(cx + 48, H3 * 0.36, 16, 50);
-    } else if (p.hairShape === "thin") {
-      x.ellipse(cx, H3 * 0.33, 58, 30, 0, Math.PI * 1.15, Math.PI * 1.85);
-      x.fill();
-      x.fillRect(cx - 60, H3 * 0.36, 10, 30);
-      x.fillRect(cx + 50, H3 * 0.36, 10, 30);
-    } else if (p.hairShape === "old") {
-      x.ellipse(cx, H3 * 0.34, 62, 42, 0, Math.PI, 0);
-      x.fill();
-      x.fillRect(cx - 62, H3 * 0.34, 12, 40);
-      x.fillRect(cx + 50, H3 * 0.34, 12, 40);
-    } else {
-      x.ellipse(cx, H3 * 0.34, 62, 44, 0, Math.PI * 0.98, Math.PI * 2.02);
-      x.fill();
-    }
-    if (p.beard === true) {
-      x.fillStyle = p.hair;
-      x.beginPath();
-      x.moveTo(cx - 50, H3 * 0.45);
-      x.quadraticCurveTo(cx, H3 * 0.66, cx + 50, H3 * 0.45);
-      x.quadraticCurveTo(cx, H3 * 0.53, cx - 50, H3 * 0.45);
-      x.fill();
-    }
-    if (p.beard === "stubble") {
-      x.fillStyle = "rgba(30,22,18,0.3)";
-      x.beginPath();
-      x.ellipse(cx, H3 * 0.49, 50, 30, 0, 0, Math.PI);
-      x.fill();
-    }
-    if (p.pearl) {
-      x.fillStyle = "#efe8dc";
-      for (let i = -5; i <= 5; i++) {
-        x.beginPath();
-        x.arc(cx + i * 9, H3 * 0.64 + Math.abs(i) * -1.2 + 8, 3.4, 0, 7);
-        x.fill();
-      }
-    }
-    strokes2(x, W4, H3, r, [p.skin, p.hair, p.bg[0]], 90, 18, 0.1);
-    x.globalAlpha = 0.12;
-    x.fillStyle = "#c8a060";
-    x.fillRect(0, 0, W4, H3);
-    x.globalAlpha = 0.18;
-    x.strokeStyle = "#000";
-    x.lineWidth = 0.6;
-    for (let i = 0; i < 140; i++) {
-      let px = r() * W4, py = r() * H3;
-      x.beginPath();
-      x.moveTo(px, py);
-      for (let j = 0; j < 4; j++) {
-        px += (r() - 0.5) * 30;
-        py += (r() - 0.5) * 30;
-        x.lineTo(px, py);
-      }
-      x.stroke();
-    }
-    x.globalAlpha = 1;
-    const v = x.createRadialGradient(W4 / 2, H3 / 2, H3 * 0.3, W4 / 2, H3 / 2, H3 * 0.55);
-    v.addColorStop(0, "rgba(0,0,0,0)");
-    v.addColorStop(1, "rgba(0,0,0,0.55)");
-    x.fillStyle = v;
-    x.fillRect(0, 0, W4, H3);
-    return cv;
-  }
-  function estateMap(cv) {
-    const W4 = cv.width = 1024, H3 = cv.height = 732, x = cv.getContext("2d"), r = seeded(1957);
-    x.fillStyle = "#dccca4";
-    x.fillRect(0, 0, W4, H3);
-    for (let i = 0; i < 2600; i++) {
-      x.globalAlpha = 0.05 + r() * 0.05;
-      x.fillStyle = r() < 0.5 ? "#b9a479" : "#efe2c0";
-      x.fillRect(r() * W4, r() * H3, 2 + r() * 14, 1 + r() * 3);
-    }
-    x.globalAlpha = 1;
-    const v = x.createRadialGradient(W4 / 2, H3 / 2, H3 * 0.3, W4 / 2, H3 / 2, W4 * 0.62);
-    v.addColorStop(0, "rgba(0,0,0,0)");
-    v.addColorStop(1, "rgba(90,60,20,0.35)");
-    x.fillStyle = v;
-    x.fillRect(0, 0, W4, H3);
-    const S6 = 6.6, X = (q) => W4 / 2 + q * S6, Z2 = (q) => H3 * 0.47 + q * S6 * 0.9;
-    x.strokeStyle = "#3a2a1a";
-    x.fillStyle = "#3a2a1a";
-    x.lineWidth = 2;
-    x.strokeRect(X(-12.5), Z2(-9.4), 25 * S6, 18.8 * S6 * 0.9);
-    x.globalAlpha = 0.25;
-    x.fillRect(X(-12.5), Z2(-9.4), 25 * S6, 18.8 * S6 * 0.9);
-    x.globalAlpha = 1;
-    x.beginPath();
-    x.ellipse(X(0), Z2(28), 2.7 * S6, 2.7 * S6 * 0.9, 0, 0, 7);
-    x.stroke();
-    x.beginPath();
-    x.ellipse(X(0), Z2(28), 9 * S6, 9 * S6 * 0.9, 0, 0, 7);
-    x.stroke();
-    x.strokeRect(X(-14), Z2(-38), 28 * S6, 26 * S6 * 0.9);
-    x.beginPath();
-    x.moveTo(X(-27), Z2(44.6));
-    x.lineTo(X(-2.4), Z2(44.6));
-    x.moveTo(X(2.4), Z2(44.6));
-    x.lineTo(X(27), Z2(44.6));
-    x.stroke();
-    for (const [px, pz] of [[-17, 18], [17.5, 17.5], [-19, 31], [19, 32], [-22.8, -17], [22, -20.5], [-22, -36.4], [21, -35.6]]) {
-      x.beginPath();
-      x.arc(X(px), Z2(pz), 3.2 * S6 * 0.5, 0, 7);
-      x.stroke();
-    }
-    x.setLineDash([10, 8]);
-    x.lineWidth = 2.4;
-    x.strokeStyle = "#6a2c1a";
-    x.beginPath();
-    for (let i = 0; i <= 64; i++) {
-      const a = i / 64 * Math.PI * 2, rr = 1 + 0.06 * Math.sin(a * 5 + 1) + 0.04 * Math.sin(a * 11), px = X(Math.cos(a) * 36 * rr), pz = Z2(Math.sin(a) * 46 * rr + 2);
-      i ? x.lineTo(px, pz) : x.moveTo(px, pz);
-    }
-    x.stroke();
-    x.setLineDash([]);
-    const hand = (t, px, py, size = 26, rot = 0, col = "#3a2a1a") => {
-      x.save();
-      x.translate(px, py);
-      x.rotate(rot);
-      x.fillStyle = col;
-      x.font = `${size}px "Bad Script", "Caveat", cursive`;
-      x.fillText(t, 0, 0);
-      x.restore();
-    };
-    hand("План усадьбы", 40, 64, 40);
-    hand("снято шагами, 1957. С. Х.", 44, 100, 24);
-    hand("дом", X(-2), Z2(0.5), 26);
-    hand("фонтан", X(3.4), Z2(27), 22);
-    hand("сад", X(-3), Z2(-24), 26);
-    hand("ворота", X(-4.5), Z2(48.5), 22);
-    hand("дальше — туман", X(24), Z2(-30), 24, -0.5, "#6a2c1a");
-    hand("шёл 2 часа на север —", X(-36), Z2(-46), 22, 0.15, "#6a2c1a");
-    hand("вышел к воротам с юга", X(-34), Z2(-42.6), 22, 0.15, "#6a2c1a");
-    hand("горы не ближе", X(26), Z2(22), 22, 0.6, "#6a2c1a");
-    x.strokeStyle = "#3a2a1a";
-    x.lineWidth = 1.5;
-    const cx = W4 - 90, cy = 96;
-    for (let i = 0; i < 8; i++) {
-      const a = i * Math.PI / 4, l = i % 2 ? 28 : 52;
-      x.beginPath();
-      x.moveTo(cx, cy);
-      x.lineTo(cx + Math.sin(a) * l, cy - Math.cos(a) * l);
-      x.stroke();
-    }
-    hand("С", cx - 8, cy - 60, 24);
-    return cv;
-  }
-  var MARKS2 = [
-    { t: "И. В.  1938", font: '"Bad Script", cursive', tilt: -0.02 },
-    { t: "С. Х.  1959", font: '"Caveat", cursive', tilt: 0.03 },
-    { t: "Н. Е.  1977", font: '"Courier New", monospace', tilt: 0 },
-    { t: "Х. С.  1999", font: '"Neucha", cursive', tilt: -0.04 },
-    { t: "Л. М.  2019", font: '"Caveat", cursive', tilt: 0.02 }
-  ];
-  function chalk(cv, k) {
-    const W4 = cv.width = 1024, H3 = cv.height = 192, x = cv.getContext("2d"), r = seeded(930 + k * 17), m = MARKS2[k];
-    x.clearRect(0, 0, W4, H3);
-    x.strokeStyle = "rgba(236,232,222,1)";
-    x.lineCap = "round";
-    for (let p = 0; p < 3; p++) {
-      x.lineWidth = 5 + r() * 4;
-      x.beginPath();
-      let y = H3 * 0.72 + (r() - 0.5) * 6;
-      x.moveTo(16 + r() * 20, y);
-      for (let i = 1; i <= 24; i++) {
-        y += (r() - 0.5) * 3;
-        x.lineTo(16 + (W4 - 40) * i / 24, y);
-      }
-      x.stroke();
-    }
-    x.save();
-    x.translate(W4 * 0.08, H3 * 0.48);
-    x.rotate(m.tilt);
-    x.fillStyle = "rgba(236,232,222,1)";
-    x.font = `${k === 2 ? 64 : 86}px ${m.font}`;
-    x.fillText(m.t, 0, 0);
-    x.restore();
-    x.globalCompositeOperation = "destination-out";
-    for (let i = 0; i < 2600; i++) {
-      x.globalAlpha = 0.3 + r() * 0.7;
-      x.fillRect(r() * W4, r() * H3, 1 + r() * 3, 1 + r() * 2);
-    }
-    x.globalCompositeOperation = "source-over";
-    x.globalAlpha = 1;
-    return cv;
-  }
-  function voidSky(cv) {
-    const S6 = cv.width = cv.height = 1024, x = cv.getContext("2d"), r = seeded(4242);
-    x.fillStyle = "#04060c";
-    x.fillRect(0, 0, S6, S6);
-    for (let i = 0; i < 26; i++) {
-      const px = r() * S6, py = r() * S6, rad = 60 + r() * 220, col = `rgba(${18 + r() * 14 | 0},${20 + r() * 16 | 0},${40 + r() * 30 | 0},0.22)`;
-      for (const dx of [-S6, 0, S6]) for (const dy of [-S6, 0, S6]) {
-        const cx = px + dx, cy = py + dy, g2 = x.createRadialGradient(cx, cy, 0, cx, cy, rad);
-        g2.addColorStop(0, col);
-        g2.addColorStop(1, "rgba(0,0,0,0)");
-        x.fillStyle = g2;
-        x.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
-      }
-    }
-    for (let i = 0; i < 260; i++) {
-      const b2 = r(), px = r() * S6, py = r() * S6, rad = 2 + 7 * b2 * b2 * b2, col = `${200 + r() * 55 | 0},${210 + r() * 45 | 0},255`;
-      for (const dx of [-S6, 0, S6]) for (const dy of [-S6, 0, S6]) {
-        const cx = px + dx, cy = py + dy;
-        if (cx < -12 || cx > S6 + 12 || cy < -12 || cy > S6 + 12) continue;
-        const g2 = x.createRadialGradient(cx, cy, 0, cx, cy, rad * 2.2);
-        g2.addColorStop(0, `rgba(${col},${0.55 + 0.45 * b2})`);
-        g2.addColorStop(0.35, `rgba(${col},${0.25 + 0.3 * b2})`);
-        g2.addColorStop(1, `rgba(${col},0)`);
-        x.fillStyle = g2;
-        x.fillRect(cx - rad * 2.2, cy - rad * 2.2, rad * 4.4, rad * 4.4);
-      }
-    }
-    return cv;
-  }
-
   // src/render/textures/dining-kitchen.js
   var dining_kitchen_default2 = (H3) => {
-    const { noise: noise3, fbm: fbm2, courses: courses2, shade: shade3, blend: blend2, smooth: smooth3, clamp: clamp3, hash: hash3 } = H3;
+    const { noise: noise3, fbm: fbm2, courses: courses2, shade: shade3, blend: blend2, smooth: smooth3, clamp: clamp3, hash: hash4 } = H3;
     const st = (a, b2, x) => smooth3(clamp3((x - a) / (b2 - a)));
     const W4 = 5.4, HH = 1.95, TREES2 = [];
     for (let k = 0; k < 3; k++) for (let i = 0; i < [11, 10, 5][k]; i++) {
-      const a = hash3(i * 7 + 3, k * 31 + 5), b2 = hash3(i * 13 + 1, k * 17 + 9), c = hash3(i * 5 + 11, k * 23 + 2);
+      const a = hash4(i * 7 + 3, k * 31 + 5), b2 = hash4(i * 13 + 1, k * 17 + 9), c = hash4(i * 5 + 11, k * 23 + 2);
       TREES2.push([(i + 0.15 + 0.7 * a) / [11, 10, 5][k] * W4, k, [0.17, 0.34, 0.95][k] * (0.75 + 0.5 * b2), k === 2 ? i % 2 ? 1 : 0 : c < 0.45 ? 0 : c < 0.75 ? 1 : 2]);
     }
     const ridge = (x, k) => [1.02 + 0.13 * Math.sin(x * 1.1 + 0.6) + 0.07 * Math.sin(x * 2.7), 0.72 + 0.07 * Math.sin(x * 1.6 + 2.2) + 0.03 * Math.sin(x * 4.1), 0.52 + 0.08 * Math.sin(x * 1.25 + 4) + 0.02 * Math.sin(x * 5.3), 0.2 + 0.09 * Math.cos(x * 1.16) + 0.02 * Math.sin(x * 6)][k];
@@ -10659,7 +10898,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       },
       cabochon: (u, v, c) => {
         const i = Math.floor(u * 2), j = Math.floor(v * 2), a = Math.abs(u * 2 - i - 0.5), b2 = Math.abs(v * 2 - j - 0.5), d = 1 - a - b2 - 0.13, m = clamp3(Math.min(d < 0 ? -d / 1.41 : Math.min(0.5 - a, 0.5 - b2, d / 1.41)) / 6e-3), n2 = fbm2(u, v, 8, 5, 3), p = noise3(u, v, 70, 70, 4) > 0.88 ? 0.94 : 1;
-        const q = d < 0 ? shade3([0.27, 0.33, 0.38], 0.8 + 0.4 * n2) : shade3(blend2(c, [0.76, 0.67, 0.53], 0.45 * hash3(i + 3, j + 8)), (0.88 + 0.22 * n2) * p);
+        const q = d < 0 ? shade3([0.27, 0.33, 0.38], 0.8 + 0.4 * n2) : shade3(blend2(c, [0.76, 0.67, 0.53], 0.45 * hash4(i + 3, j + 8)), (0.88 + 0.22 * n2) * p);
         return [...blend2([0.55, 0.5, 0.42], q, m), m * (0.9 + 0.1 * n2)];
       },
       glaze: (u, v, c) => {
@@ -10667,19 +10906,19 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         return [...blend2([0.74, 0.71, 0.64], shade3(blend2(c, [0.62, 0.73, 0.74], 0.55 * id * id), 0.9 + 0.12 * n2 + 0.05 * (id - 0.5)), m), m * (0.8 + 0.2 * n2)];
       },
       butcher: (u, v, c) => {
-        const N2 = 14, y = v * N2, r = Math.floor(y), f = y - r, a = (u * 2 + hash3(r, 5)) % 1, k = Math.floor(u * 2 + hash3(r, 5)) % 2, id = hash3(r * 3 + k, 21), e = Math.min(Math.min(f, 1 - f) * 0.057, Math.min(a, 1 - a) * 0.5), m = clamp3(e / 16e-4), g2 = fbm2(u, v, 4, 4, r % 7, 96);
+        const N2 = 14, y = v * N2, r = Math.floor(y), f = y - r, a = (u * 2 + hash4(r, 5)) % 1, k = Math.floor(u * 2 + hash4(r, 5)) % 2, id = hash4(r * 3 + k, 21), e = Math.min(Math.min(f, 1 - f) * 0.057, Math.min(a, 1 - a) * 0.5), m = clamp3(e / 16e-4), g2 = fbm2(u, v, 4, 4, r % 7, 96);
         return [...shade3(blend2(c, [0.72, 0.58, 0.41], 0.55 * id), (0.8 + 0.2 * id + 0.3 * (g2 - 0.5)) * (0.72 + 0.28 * m)), m * 0.7 + 0.3 * g2];
       },
       wicker: (u, v, c) => {
         const x = u * 12, y = v * 16, i = Math.floor(x), j = Math.floor(y), o = i + j & 1, fx = x - i, fy = y - j, h = o ? Math.sin(fx * Math.PI) * Math.sqrt(Math.sin(fy * Math.PI)) : 0.45 * Math.sin(fy * Math.PI);
-        return [...shade3(c, 0.4 + 0.75 * h + 0.1 * hash3(i, j)), h];
+        return [...shade3(c, 0.4 + 0.75 * h + 0.1 * hash4(i, j)), h];
       }
     };
   };
   var SIZE = { scenic: 1024, stillLife: 512, rugDining: 1024, cabochon: 768, glaze: 512, butcher: 512, pinstripe: 256, wicker: 256 };
 
   // src/render/textures/bedroom-bath.js
-  var bedroom_bath_default2 = ({ noise: noise3, fbm: fbm2, courses: courses2, marble: marble2, shade: shade3, blend: blend2, smooth: smooth3, clamp: clamp3, mix: mix4, hash: hash3 }) => ({
+  var bedroom_bath_default2 = ({ noise: noise3, fbm: fbm2, courses: courses2, marble: marble2, shade: shade3, blend: blend2, smooth: smooth3, clamp: clamp3, mix: mix4, hash: hash4 }) => ({
     // обои в тихую полосу двух тонов с тонкой светлой нитью
     stripe: (u, v, c) => {
       const x = u * 2 % 1, wide = smooth3(clamp3((0.25 - Math.abs(x - 0.5)) * 60)), line = smooth3(clamp3((7e-3 - Math.abs(Math.abs(x - 0.5) - 0.3)) * 260)), n2 = fbm2(u, v, 24, 3, 3);
@@ -10738,7 +10977,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       return [...c, 0.5];
     },
     octagon: (u, v) => {
-      const N2 = 4, x = u * N2, y = v * N2, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, ax = Math.min(fx, 1 - fx), ay = Math.min(fy, 1 - fy), k = 0.2, dd = ax + ay - k, dot = dd < 0, d = dot ? -dd * 0.7 : Math.min(ax, ay, dd * 0.7), m = smooth3(clamp3(d / 9e-3)), id = hash3(i + 3, j * 5 + 1);
+      const N2 = 4, x = u * N2, y = v * N2, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, ax = Math.min(fx, 1 - fx), ay = Math.min(fy, 1 - fy), k = 0.2, dd = ax + ay - k, dot = dd < 0, d = dot ? -dd * 0.7 : Math.min(ax, ay, dd * 0.7), m = smooth3(clamp3(d / 9e-3)), id = hash4(i + 3, j * 5 + 1);
       const c = dot ? shade3([0.15, 0.29, 0.3], 0.9 + 0.3 * fbm2(u, v, 16, 3, 2)) : shade3(marble2(u + id * 0.37, v + id * 0.61, [0.92, 0.92, 0.9], [0.6, 0.63, 0.63], 2), 0.96 + 0.05 * id);
       return [...blend2([0.62, 0.6, 0.55], c, m), m];
     },
@@ -10756,7 +10995,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     },
     wicker: (u, v, c) => {
       const N2 = 14, x = u * N2, y = v * N2, i = Math.floor(x), j = Math.floor(y), over = i + j & 1, h = Math.abs(Math.sin(Math.PI * (over ? y : x))) * (0.55 + 0.45 * Math.abs(Math.sin(Math.PI * (over ? x : y))));
-      return [...shade3(c, 0.5 + 0.6 * h + 0.14 * (hash3(i, j) - 0.5)), h];
+      return [...shade3(c, 0.5 + 0.6 * h + 0.14 * (hash4(i, j) - 0.5)), h];
     }
   });
   var SIZE2 = { rugBedroom: 1024, rugRound: 512, artSea: 768, artFern: 512, octagon: 1024, marbleTiles: 768, stripe: 256, quilt: 512, terry: 256, wicker: 256 };
@@ -11027,17 +11266,17 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     }
     ctx2.globalAlpha = 1;
   }
-  function leafCard(ctx2, S6) {
-    ctx2.clearRect(0, 0, S6, S6);
+  function leafCard(ctx2, S5) {
+    ctx2.clearRect(0, 0, S5, S5);
     const r = seeded(5);
     for (let i = 0; i < 46; i++) {
-      const a = r() * 6.283, d = Math.sqrt(r()) * S6 * 0.38, x = S6 / 2 + Math.cos(a) * d, y = S6 / 2 + Math.sin(a) * d, k = 0.7 + r() * 0.5, t = 150 + r() * 80;
+      const a = r() * 6.283, d = Math.sqrt(r()) * S5 * 0.38, x = S5 / 2 + Math.cos(a) * d, y = S5 / 2 + Math.sin(a) * d, k = 0.7 + r() * 0.5, t = 150 + r() * 80;
       ctx2.save();
       ctx2.translate(x, y);
       ctx2.rotate(r() * 6.283);
       ctx2.fillStyle = `rgb(${t * k | 0},${(t + 12) * k | 0},${t * 0.82 * k | 0})`;
       ctx2.beginPath();
-      ctx2.ellipse(0, 0, S6 * 0.085, S6 * 0.036, 0, 0, 7);
+      ctx2.ellipse(0, 0, S5 * 0.085, S5 * 0.036, 0, 0, 7);
       ctx2.fill();
       ctx2.restore();
     }
@@ -11051,7 +11290,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       landscape(c.getContext("2d"), 768, 540, name === "paintingB");
       return { canvas: c };
     }
-    const art = { paintingC: ruins, paintingD: harbour, paintingE: easelFoyer, paintingTapA: (c) => millefleurs(c, false), paintingTapB: (c) => millefleurs(c, true), spines, folio: (c) => folio(c, 0), typeKeys, estateMap, portrait0: (c) => portrait(c, 0), portrait1: (c) => portrait(c, 1), portrait2: (c) => portrait(c, 2), portrait3: (c) => portrait(c, 3), portrait4: (c) => portrait(c, 4), chalk0: (c) => chalk(c, 0), chalk1: (c) => chalk(c, 1), chalk2: (c) => chalk(c, 2), chalk3: (c) => chalk(c, 3), chalk4: (c) => chalk(c, 4), void: voidSky }[name];
+    const art = { paintingC: ruins, paintingD: harbour, paintingE: easelFoyer, paintingTapA: (c) => millefleurs(c, false), paintingTapB: (c) => millefleurs(c, true), spines, folio: (c) => folio(c, 0), typeKeys, estateMap, portrait0: (c) => portrait(c, 0), portrait1: (c) => portrait(c, 1), portrait2: (c) => portrait(c, 2), portrait3: (c) => portrait(c, 3), portrait4: (c) => portrait(c, 4), ...Object.fromEntries(Array.from({ length: 8 }, (_, k) => ["chalkV" + k, (c) => visitorChalk(c, k)])), chalk0: (c) => chalk(c, 0), chalk1: (c) => chalk(c, 1), chalk2: (c) => chalk(c, 2), chalk3: (c) => chalk(c, 3), chalk4: (c) => chalk(c, 4), void: voidSky }[name];
     if (art) return { canvas: art(document.createElement("canvas")) };
     if (name === "leaf") {
       const c = document.createElement("canvas");
@@ -11059,9 +11298,9 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       leafCard(c.getContext("2d"), 128);
       return { canvas: c, cut: true };
     }
-    const f = T12[name], S6 = Math.max(64, (SIZE4[name] || 384) * scale | 0), rgb2 = [16, 8, 0].map((s2) => (color >> s2 & 255) / 255), out2 = new Uint8Array(S6 * S6 * 4), h = new Uint8Array(S6 * S6 * 4);
-    for (let j = 0, k = 0; j < S6; j++) for (let i = 0; i < S6; i++, k += 4) {
-      const p = f(i / S6, j / S6, rgb2);
+    const f = T12[name], S5 = Math.max(64, (SIZE4[name] || 384) * scale | 0), rgb2 = [16, 8, 0].map((s2) => (color >> s2 & 255) / 255), out2 = new Uint8Array(S5 * S5 * 4), h = new Uint8Array(S5 * S5 * 4);
+    for (let j = 0, k = 0; j < S5; j++) for (let i = 0; i < S5; i++, k += 4) {
+      const p = f(i / S5, j / S5, rgb2);
       out2[k] = p[0] * 255;
       out2[k + 1] = p[1] * 255;
       out2[k + 2] = p[2] * 255;
@@ -11069,7 +11308,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       h[k] = h[k + 1] = h[k + 2] = clamp2(p[3]) * 255;
       h[k + 3] = 255;
     }
-    return { data: out2, height: h, S: S6 };
+    return { data: out2, height: h, S: S5 };
   }
 
   // src/render/shaders.js
@@ -11707,7 +11946,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     /** За краем подвала: редкие холодные точки в глубине пустоты — с параллаксом, чтобы стены ящика не читались. */
     buildVoid() {
       const r = seeded(4242), n2 = 2600, p = new Float32Array(n2 * 3), c = new Float32Array(n2 * 3);
-      const box = [[-11.4, 3.9], [-25.9, -0.56], [-9.1, 9.1]], face2 = () => {
+      const box = [[-11.4, 3.9], [-25.9, -0.56], [-9.1, 9.1]], face = () => {
         const k = Math.floor(r() * 5), q = [box[0][0] + (box[0][1] - box[0][0]) * r(), box[1][0] + (box[1][1] - box[1][0]) * r(), box[2][0] + (box[2][1] - box[2][0]) * r()];
         if (k === 0) q[0] = box[0][0] + 0.05;
         else if (k === 1) q[1] = box[1][0] + 0.05;
@@ -11716,7 +11955,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         return q;
       };
       for (let i = 0; i < n2; i++) {
-        p.set(i % 10 < 7 ? face2() : [-11.2 + 14.4 * r(), -25.5 + 24.6 * r(), -9 + 18 * r()], i * 3);
+        p.set(i % 10 < 7 ? face() : [-11.2 + 14.4 * r(), -25.5 + 24.6 * r(), -9 + 18 * r()], i * 3);
         const b2 = 0.35 + 0.65 * r() ** 3;
         c.set([b2 * (0.8 + 0.2 * r()), b2 * (0.85 + 0.15 * r()), b2], i * 3);
       }
@@ -12151,15 +12390,15 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       const own = clockHour(hour, this.day, this.year || (/* @__PURE__ */ new Date()).getFullYear());
       this.turnPart("clock-hour", -own * Math.PI / 6 + 1.72);
       this.turnPart("clock-minute", -(own % 1) * 2 * Math.PI - 0.95);
-      const S6 = this.skyU;
-      S6.uZenith.value.setRGB(...m.zenith);
-      S6.uHorizon.value.setRGB(...m.horizon);
-      S6.uSunOn.value = m.sun;
-      S6.uStars.value = m.stars;
-      S6.uCloud.value = this.wx ? this.wx.cloud : 0;
-      S6.uSunDir.value.set(...m.dir);
-      S6.uMoonDir.value.set(...m.moon.dir);
-      S6.uSunCol.value.copy(this.sun.color);
+      const S5 = this.skyU;
+      S5.uZenith.value.setRGB(...m.zenith);
+      S5.uHorizon.value.setRGB(...m.horizon);
+      S5.uSunOn.value = m.sun;
+      S5.uStars.value = m.stars;
+      S5.uCloud.value = this.wx ? this.wx.cloud : 0;
+      S5.uSunDir.value.set(...m.dir);
+      S5.uMoonDir.value.set(...m.moon.dir);
+      S5.uSunCol.value.copy(this.sun.color);
       this.jetU.uJet.value.setRGB(...m.jet);
       this.stale = true;
       if (this.wx && this.precip) this.precip.set(this.wx, m.sky[1] * 4);
@@ -12174,7 +12413,9 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     }
     /** Во сколько раз комната темнее гостиной в этот час. */
     gain(zone) {
-      const M2 = this.zoneMean, a = this.air, U = this.G.uGroup.value, f = (z, ref) => {
+      const M2 = this.zoneMean, a = this.air;
+      if (!M2) return 1;
+      const U = this.G.uGroup.value, f = (z, ref) => {
         const m = M2[z], l = this.lampMean[z];
         if (!m) return 0;
         let s2 = m[0] * a.sky[1] + a.weights.reduce((q, w, k) => q + w * m[1 + k], 0) * a.bounce;
@@ -12194,7 +12435,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         if (!quiet2) this.applyHour(this.hour);
         return;
       }
-      const { a, b: b2, t } = full ? pr : { a: "eq", b: "eq", t: 0 }, A = this.chunks[a], B2 = this.chunks[b2], n2 = this.house.verts, mx = (k, v) => A[k * n2 + v] + (B2[k * n2 + v] - A[k * n2 + v]) * t + 0.5 | 0;
+      const { a, b: b2, t } = full ? pr : { a: "eq", b: "eq", t: 0 }, A = this.chunks[a], B3 = this.chunks[b2], n2 = this.house.verts, mx = (k, v) => A[k * n2 + v] + (B3[k * n2 + v] - A[k * n2 + v]) * t + 0.5 | 0;
       const doors = this.parts ? [...this.parts].filter(([, p]) => p.light).map(([id, p]) => {
         const k = p.angle;
         for (const g2 of p.light) for (const q of g2) q.a.array.set(q.open);
@@ -12327,49 +12568,167 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       this.cam.aspect = w / h;
       this.cam.updateProjectionMatrix();
     }
-    /** Знаки дворца: список { at, emblem, hue, shown, current, label }. */
+    /** Свет у опоры места: ближайшая запечённая вершина своей зоны, смотрящая туда же, куда поверхность. Запоминается по месту. */
+    lightNear(key, p, zone, n2) {
+      this.nearLight = this.nearLight || /* @__PURE__ */ new Map();
+      if (this.nearLight.has(key)) return this.nearLight.get(key);
+      let best = 0.9, L = null;
+      const up = !n2 ? [0, 1, 0] : n2.length === 3 ? n2 : [n2[0], 0, n2[1]];
+      for (const reach of [0.9, 3.5]) {
+        best = reach;
+        for (const m of this.scene.children) {
+          if (!m.isMesh || m.userData.zone !== zone || !m.geometry.attributes.aLight) continue;
+          const a = m.geometry.attributes.position, N2 = m.geometry.attributes.normal;
+          for (let i = 0; i < a.count; i++) {
+            const dx = a.getX(i) - p[0], dy = a.getY(i) - p[1], dz = a.getZ(i) - p[2];
+            if (Math.abs(dx) > best || Math.abs(dz) > best || Math.abs(dy) > best) continue;
+            if (N2.getX(i) * up[0] + N2.getY(i) * up[1] + N2.getZ(i) * up[2] < 0.7) continue;
+            const d = Math.hypot(dx, dy, dz);
+            if (d >= best) continue;
+            const r = lightRecord(m.geometry, i);
+            if (r[0] + r[2] + r[4] + r[5] + r[6] + r[7] + r[8] + r[9] + r[10] + r[11] < 24) continue;
+            best = d;
+            L = r;
+          }
+        }
+        if (L) break;
+      }
+      L = L || [120, 128, 60, 0, 60, 60, 60, 60, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      this.nearLight.set(key, L);
+      return L;
+    }
+    /** Вещь дворца с запечённым светом места: k — насколько она светла (пыль). Геометрия общая для вещи, свет — свой. */
+    tokenGroup(token, key, p, zone, n2, k) {
+      const L = this.lightNear(key, p, zone, n2), g2 = new THREE4.Group(), out2 = !zoneById[zone] || zoneById[zone].floor === null;
+      for (const b2 of tokenMesh(token)) {
+        const q = new THREE4.BufferGeometry();
+        q.setAttribute("position", new THREE4.BufferAttribute(b2.pos, 3));
+        q.setAttribute("normal", new THREE4.BufferAttribute(b2.nor, 3));
+        q.setAttribute("uv", new THREE4.BufferAttribute(b2.uv, 2));
+        q.setIndex(new THREE4.BufferAttribute(b2.idx, 1));
+        const N2 = q.attributes.normal;
+        shadeLight(q, L, (i) => k * Math.sqrt(0.62 + 0.38 * (N2.getY(i) * 0.5 + 0.5)));
+        const m = new THREE4.Mesh(q, this.material(b2.mat, zone, out2));
+        m.castShadow = false;
+        m.name = "token";
+        g2.add(m);
+      }
+      return g2;
+    }
+    /** Дворец в доме: список { id, anchor, normal, zone, token, hand, shown, current, label, hue, bright, ry }. Вещь лежит на опоре; над ней — ярлык. */
     setPalace(list) {
       for (const o of [...this.palace.children]) {
         this.palace.remove(o);
-        o.traverse((q) => {
+        for (const q of [...o.children]) o.remove(q);
+      }
+      this.tokens = this.tokens || /* @__PURE__ */ new Map();
+      const keep = /* @__PURE__ */ new Set();
+      const cached = (key, make2) => {
+        keep.add(key);
+        if (!this.tokens.has(key)) this.tokens.set(key, make2());
+        return this.tokens.get(key);
+      };
+      for (const p of list) {
+        const a = p.anchor || p.at, g2 = new THREE4.Group(), wall3 = !!p.normal, h = wall3 ? 0.12 : tokenHeight(p.token), tag = [a[0] + (wall3 ? p.normal[0] * 0.12 : 0), a[1] + h + (wall3 ? 0.05 : 0.17), a[2] + (wall3 ? p.normal[1] * 0.12 : 0)];
+        g2.userData = { at: tag, zone: p.zone, phase: a[0] + a[2] };
+        if (p.token) {
+          const b2 = Math.round((p.bright ?? 1) * 20) / 20, t = cached(`${p.id}|${p.token}|${b2}`, () => this.tokenGroup(p.token, p.id, a, p.zone, p.normal, b2));
+          t.position.set(...a);
+          if (wall3) t.rotation.y = Math.atan2(p.normal[0], p.normal[1]);
+          else t.rotation.y = p.ry || 0;
+          t.name = "emblem";
+          g2.add(t);
+        }
+        if (p.hand) {
+          const t = cached(p.id + "|hand", () => this.tokenGroup("hand", p.id + "|hand", a, p.zone, null, 1)), d = wall3 ? [0, 0] : [Math.cos(p.ry || 0) * 0.2, -Math.sin(p.ry || 0) * 0.2];
+          t.position.set(wall3 ? a[0] + p.normal[0] * 0.25 : a[0] + d[0], wall3 ? this.floorUnder(a, p.zone) : a[1], wall3 ? a[2] + p.normal[1] * 0.25 : a[2] + d[1]);
+          t.rotation.y = (p.ry || 0) + 0.4;
+          t.name = "hand";
+          g2.add(t);
+        }
+        if (p.shown || p.current) {
+          const s2 = cached(`tag|${p.label}|${p.hue}|${!!p.current}|${p.id}`, () => new THREE4.Sprite(new THREE4.SpriteMaterial({ map: plaque(p), transparent: true, depthWrite: false, depthTest: false }))), k = p.current ? 1.15 : 0.9;
+          s2.scale.set(0.62 * k, 0.186 * k, 1);
+          s2.position.set(...tag);
+          s2.renderOrder = 6;
+          s2.name = "tag";
+          g2.add(s2);
+        }
+        this.palace.add(g2);
+      }
+      for (const [k, t] of this.tokens) if (!keep.has(k)) {
+        t.traverse((q) => {
+          if (q.isMesh) q.geometry.dispose();
           if (q.isSprite) {
             q.material.map.dispose();
             q.material.dispose();
           }
         });
+        this.tokens.delete(k);
       }
-      this.geo = this.geo || /* @__PURE__ */ new Map();
-      for (const p of list) {
-        const g2 = new THREE4.Group();
-        g2.position.set(...p.at);
-        g2.userData.phase = p.at[0] + p.at[2];
-        g2.userData.at = p.at;
-        if (p.shown) {
-          if (!this.geo.has(p.emblem)) {
-            const b2 = emblemMesh(p.emblem), q = new THREE4.BufferGeometry();
-            q.setAttribute("position", new THREE4.BufferAttribute(b2.pos, 3));
-            q.setAttribute("normal", new THREE4.BufferAttribute(b2.nor, 3));
-            q.setAttribute("uv", new THREE4.BufferAttribute(b2.uv, 2));
-            blankLight(q, b2.pos.length / 3);
-            q.setIndex(new THREE4.BufferAttribute(b2.idx, 1));
-            this.geo.set(p.emblem, q);
-          }
-          const c = new THREE4.Color().setHSL(p.hue / 360, 0.7, 0.34), mat = new THREE4.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.1, roughness: 0.35 });
-          mat.envMap = this.envs.get("out").pm.texture;
-          patch(mat, { ...this.G, uBoxOn: { value: 0 }, uBoxMin: { value: new THREE4.Vector3() }, uBoxMax: { value: new THREE4.Vector3() }, uEnvPos: { value: new THREE4.Vector3() }, uFlat: { value: new THREE4.Vector4(0.13, 0.06, 0.3, 1) } }, { emblem: 1 });
-          const m = new THREE4.Mesh(this.geo.get(p.emblem), mat);
-          m.position.y = -0.05;
-          m.name = "emblem";
-          g2.add(m);
+    }
+    /** Пол подвала вырос на n рядов (дворцы, вспомненные целиком). marks — подписи черт посетителя по рядам.
+     * Свет рядов — с последнего запечённого: пол, северная и южная стены, свод; дальше от фонаря — темнее. */
+    setCellarRows(n2, marks2 = []) {
+      if (this.grown) {
+        this.scene.remove(this.grown);
+        this.grown.traverse((q) => {
+          if (q.isMesh) q.geometry.dispose();
+        });
+        this.grown = null;
+      }
+      if (n2 <= 0) return;
+      const g2 = this.grown = new THREE4.Group(), fy = FLOORS[3].y, x0 = 4, at = (y, z) => [x0 + 0.35, fy + y, z];
+      const L = { up: this.lightNear("cellar|up", at(0, -2.2), "cellar", [0, 1, 0]), down: this.lightNear("cellar|down", at(2.9, -2), "cellar", [0, -1, 0]), north: this.lightNear("cellar|n", at(1.2, -1.02), "cellar", [0, 0, -1]), south: this.lightNear("cellar|s", at(1.2, -6.93), "cellar", [0, 0, 1]) };
+      for (const b2 of cellarRows(n2)) {
+        const q = new THREE4.BufferGeometry(), N2 = b2.nor, P2 = b2.pos, c = P2.length / 3;
+        q.setAttribute("position", new THREE4.BufferAttribute(b2.pos, 3));
+        q.setAttribute("normal", new THREE4.BufferAttribute(b2.nor, 3));
+        q.setAttribute("uv", new THREE4.BufferAttribute(b2.uv, 2));
+        q.setIndex(new THREE4.BufferAttribute(b2.idx, 1));
+        const A = Object.fromEntries(LIGHT_ATTRS.map((k) => [k, new Uint8Array(c * 4)]));
+        for (let i = 0; i < c; i++) {
+          const ny = N2[i * 3 + 1], nz = N2[i * 3 + 2], rec = ny > 0.5 ? L.up : ny < -0.5 ? L.down : nz < -0.5 ? L.north : nz > 0.5 ? L.south : L.up, k = Math.exp(-Math.max(0, x0 - P2[i * 3]) / 2.4) * (ny > 0.5 || ny < -0.5 || Math.abs(nz) > 0.5 ? 1 : 0.55);
+          LIGHT_ATTRS.forEach((a, j) => {
+            for (let ch = 0; ch < 4; ch++) {
+              const v = rec[j * 4 + ch];
+              A[a][i * 4 + ch] = IDS.has(a) || a === "aLight" && ch === 1 ? v : Math.min(255, v * k);
+            }
+          });
         }
-        const s2 = new THREE4.Sprite(new THREE4.SpriteMaterial({ map: plaque(p), transparent: true, depthWrite: false, depthTest: false }));
-        const k = p.current ? 1.15 : 0.9;
-        s2.scale.set(0.62 * k, 0.186 * k, 1);
-        s2.position.y = p.shown ? -0.17 : 0;
-        s2.renderOrder = 6;
-        g2.add(s2);
-        this.palace.add(g2);
+        for (const k of LIGHT_ATTRS) q.setAttribute(k, new THREE4.BufferAttribute(A[k], 4, !IDS.has(k)));
+        const m = new THREE4.Mesh(q, this.material(b2.mat, "cellar", false));
+        m.position.y = fy;
+        m.receiveShadow = true;
+        g2.add(m);
       }
+      for (let k = 0; k < n2; k++) {
+        VISITOR_MARKS[k] = marks2[k] || "";
+        const t = this.textures("chalkV" + k);
+        if (t.map && t.map.image && t.map.image.getContext) {
+          visitorChalk(t.map.image, k);
+          t.map.needsUpdate = true;
+        }
+        const r = rowMark(k), w = 0.42, q = new THREE4.PlaneGeometry(r.z1 - r.z0, w);
+        q.rotateX(-Math.PI / 2);
+        q.rotateY(Math.PI / 2);
+        shadeLight(q, L.up, () => Math.exp(-Math.max(0, x0 - r.x) / 2.4));
+        const m = new THREE4.Mesh(q, this.material("chalkV" + k, "cellar", false));
+        m.position.set(r.x, r.y, (r.z0 + r.z1) / 2);
+        m.name = "mark";
+        g2.add(m);
+      }
+      this.scene.add(g2);
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    /** Видна ли зона из нынешней (для вещей дворца). */
+    sees(zone) {
+      return !this.seen || this.seen.has(zone + "|items") || this.seen.has(zone + "|shell");
+    }
+    /** Пол под точкой: для ладони у настенной вещи. */
+    floorUnder(a, zone) {
+      const z = zoneById[zone];
+      return z && z.floor !== null ? FLOORS[z.floor].y : 0;
     }
     /** Глаз привыкает к свету: снаружи и внутри разная экспозиция; snap — без привыкания. */
     adapt(pose, zone, dt, snap) {
@@ -12388,16 +12747,16 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       const key = this.pvs && zone && this.pvs[zone] ? zone : null;
       if (key === this.culled) return;
       this.culled = key;
-      const set = key ? new Set(this.pvs[key]) : null;
+      const set = this.seen = key ? new Set(this.pvs[key]) : null;
       for (const m of this.scene.children) if (m.isMesh && m.userData.layer) m.visible = !m.userData.hidden && (!set || set.has(m.userData.zone + "|" + m.userData.layer) || m.userData.layer === "ice");
       this.keys.visible = !set || set.has("living|items");
       this.games.board.visible = this.games.sheet.visible = !set || set.has("study|items");
     }
     setView(pose) {
-      const S6 = this.sections, plan2 = pose.mode === "plan", cut2 = plan2 ? SECTIONS[pose.floor] : null, floor = plan2 ? pose.floor : -1;
+      const S5 = this.sections, plan2 = pose.mode === "plan", cut2 = plan2 ? SECTIONS[pose.floor] : null, floor = plan2 ? pose.floor : -1;
       this.camera = pose.mode === "plan" ? this.top : this.cam;
-      S6.visible = plan2;
-      if (plan2) S6.children.forEach((g2) => {
+      S5.visible = plan2;
+      if (plan2) S5.children.forEach((g2) => {
         g2.visible = g2.userData.floor === floor;
       });
       this.sky.visible = !plan2;
@@ -12498,11 +12857,11 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     }
     /** Гроза: редкие вспышки, небо и комнаты на миг светлеют; onThunder(задержка) — для звука. */
     stepStorm(dt, time2) {
-      const w = this.wx, S6 = this.skyU;
+      const w = this.wx, S5 = this.skyU;
       if (!w || w.storm < 0.3) {
         if (this.flash) {
           this.flash = 0;
-          S6.uFlash.value = 0;
+          S5.uFlash.value = 0;
           this.G.uSky.value.set(...this.skyBase);
         }
         return;
@@ -12514,11 +12873,11 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       }
       if (this.flash) {
         const a = time2 - this.flashT, k = a < 0.08 ? 1 : a < 0.16 ? 0.3 : a < 0.24 ? 0.9 : Math.max(0, 1 - (a - 0.24) / 0.25);
-        S6.uFlash.value = k * 0.9;
+        S5.uFlash.value = k * 0.9;
         this.G.uSky.value.set(...this.skyBase.map((v) => v * (1 + 7 * k)));
         if (a > 0.5) {
           this.flash = 0;
-          S6.uFlash.value = 0;
+          S5.uFlash.value = 0;
           this.G.uSky.value.set(...this.skyBase);
         }
       }
@@ -13012,7 +13371,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     const s2 = STORY_ITEMS.find((q) => q.id === item2), z = s2 ? s2.zone : (itemById(item2) || { zone: "living" }).zone;
     return `${zoneById[z].title.toLowerCase()}, ${s2 ? s2.title.toLowerCase() : TITLES2[item2] || item2}`;
   };
-  function mountStory({ S: S6, rig: rig2, $: $2, el: el3, store: store2, games: games2, sheet: sheet4, engine: engine2, toast: toast2, dark }) {
+  function mountStory({ S: S5, rig: rig2, $: $2, el: el3, store: store2, games: games2, sheet: sheet4, engine: engine2, toast: toast2, dark, palaces = () => null }) {
     const load = (k, d) => {
       try {
         return JSON.parse(store2.get(k) || d);
@@ -13041,7 +13400,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       }
     }
     function show(d, list = null) {
-      const h = HANDS[d.hand], p = $2("paper"), body = fill(d.text, came, done).split(/\n\n+/);
+      const h = HANDS[d.hand], p = $2("paper"), P2 = palaces(), extra = d.id === "keepers-book" && P2 && P2.lines().length ? "\n\n" + P2.lines().join("\n") : "", body = (fill(d.text, came, done) + extra).split(/\n\n+/);
       p.style.setProperty("--paper", h.paper);
       p.style.setProperty("--ink", h.ink);
       p.style.setProperty("--hand", h.font);
@@ -13065,7 +13424,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       p.scrollTop = 0;
       p.tabIndex = -1;
       p.focus({ preventScroll: true });
-      if (!found.has(d.id)) {
+      if (!d.loose && !found.has(d.id)) {
         found.add(d.id);
         save();
         store2.set("lastNew", String(visits.length));
@@ -13084,7 +13443,13 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         const h = HANDS[a.portrait];
         return note(`Овальный портрет в золочёной раме. Лицо в тени, как будто художник писал по памяти. На табличке: «${h.name}». Годы в доме: ${h.years}.`, a);
       }
-      const avail = docs.filter(open), next = avail.find((d) => d.event && !found.has(d.id)) || avail.find((d) => !found.has(d.id)) || avail[avail.length - 1];
+      const avail = docs.filter(open), fresh = avail.find((d) => d.event && !found.has(d.id)) || avail.find((d) => !found.has(d.id)), P2 = a.item === "mailbox" && !fresh && palaces(), letter = P2 && P2.mail();
+      if (letter) {
+        approach(a);
+        show(letter);
+        return;
+      }
+      const next = fresh || avail[avail.length - 1];
       if (!next) {
         const d = docs.find((q) => q.night && !q.event);
         return note(d && !night() ? "Журнал раскрыт на странице с пометкой «читать при звёздах». Сейчас слишком светло, чтобы читать то, что тут записано про небо." : a.item === "mailbox" ? "Ящик пуст. Загляните завтра." : "Здесь пока ничего нет.", a);
@@ -13120,17 +13485,17 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     function close() {
       $2("paper").hidden = true;
       cur = null;
-      if (S6.play === "paper") games2.leave();
+      if (S5.play === "paper") games2.leave();
     }
     function finale() {
       done = Date.now();
       store2.set("finale", String(done));
       const E2 = engine2(), i = GROUPS.indexOf("study"), lit = E2.lampState(i);
-      S6.finaleLamp = "study";
+      S5.finaleLamp = "study";
       if (lit) {
         E2.setLamp(i, false, true);
-        S6.finaleFlicker = setTimeout(() => {
-          S6.finaleFlicker = null;
+        S5.finaleFlicker = setTimeout(() => {
+          S5.finaleFlicker = null;
           E2.setLamp(i, true);
         }, 380);
       } else E2.setLamp(i, true);
@@ -13156,11 +13521,11 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     }
     let stay = { ev: null, t: 0 };
     const dayKey = (back) => {
-      const d = new Date(S6.year || (/* @__PURE__ */ new Date()).getFullYear(), 0, S6.day - back);
+      const d = new Date(S5.year || (/* @__PURE__ */ new Date()).getFullYear(), 0, S5.day - back);
       return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
     };
     function tick(t) {
-      const z = S6.mode === "visit" && !S6.play ? S6.zone : null, p = rig2.pos, morning = S6.hour >= 6 && S6.hour < 9.5, nk = "n|" + dayKey(S6.hour < 12 ? 1 : 0), mk = "m|" + dayKey(0), prev = nights["n|" + dayKey(1)];
+      const z = S5.mode === "visit" && !S5.play ? S5.zone : null, p = rig2.pos, morning = S5.hour >= 6 && S5.hour < 9.5, nk = "n|" + dayKey(S5.hour < 12 ? 1 : 0), mk = "m|" + dayKey(0), prev = nights["n|" + dayKey(1)];
       const near = (q) => {
         const a = q.at();
         return Math.hypot(a[0] - p[0], a[2] - p[2]) < 2.6 && Math.abs(a[1] - p[1]) < 2.2;
@@ -13231,8 +13596,9 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   }
 
   // src/core/palace.js
-  var MAX_ITEMS = 40;
-  var EMBLEMS = [["amphora", "амфора"], ["bell", "колокол"], ["crown", "корона"], ["key", "ключ"], ["hourglass", "песочные часы"], ["egg", "яйцо"], ["star", "звезда"], ["anchor", "якорь"], ["chalice", "кубок"], ["ladder", "лесенка"], ["shell", "раковина"], ["torch", "факел"]];
+  var MAX_ITEMS = 72;
+  var MAX_PALACES = 12;
+  var STAGES = [1, 3, 7, 21, 60];
   var parseList = (text) => text.split(/\n|;/).map((s2) => s2.replace(/^\s*(\d+[.)]|[-–—•*])\s*/, "").trim()).filter(Boolean).slice(0, MAX_ITEMS);
   var normal = (s2) => s2.toLowerCase().replace(/ё/g, "е").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   function distance(a, b2) {
@@ -13254,48 +13620,173 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     const words = b2.split(" "), key = (w) => w.length >= 5;
     return words.length >= 3 && a.split(" ").some((w) => key(w) && words.some((v) => key(v) && distance(w, v) <= Math.floor(v.length / 5)));
   }
+  var TOKENS = {
+    book: "раскрытая книга",
+    envelope: "конверт с сургучом",
+    cup: "чашка на блюдце",
+    candle: "свеча в подсвечнике",
+    watch: "карманные часы",
+    glasses: "очки",
+    inkwell: "чернильница с пером",
+    books: "стопка книг",
+    jar: "банка варенья",
+    casket: "шкатулка",
+    figurine: "фарфоровая фигурка",
+    hourglass: "песочные часы",
+    letters: "пачка писем",
+    keys: "связка ключей",
+    clock: "маленькие часы",
+    shell: "раковина",
+    hat: "шляпа",
+    shawl: "шаль",
+    bag: "саквояж",
+    basket: "корзина яблок",
+    umbrella: "зонт",
+    globe: "маленький глобус",
+    hookkey: "ключ на крючке",
+    postcard: "открытка",
+    scarf: "шарф",
+    gloves: "перчатки",
+    boat: "бумажный кораблик",
+    coin: "медная монета",
+    wreath: "венок",
+    score: "ноты"
+  };
+  var SURFACES = {
+    table: ["book", "envelope", "cup", "candle", "watch", "glasses", "inkwell", "letters", "keys", "hourglass"],
+    shelf: ["books", "jar", "casket", "figurine", "hourglass", "clock", "shell", "candle"],
+    mantel: ["candle", "clock", "shell", "figurine", "casket", "hourglass"],
+    seat: ["hat", "shawl", "book", "gloves", "letters"],
+    floor: ["bag", "basket", "umbrella", "globe"],
+    wall: ["hookkey", "postcard"],
+    rail: ["scarf", "gloves", "shawl"],
+    water: ["boat", "wreath"],
+    stone: ["coin", "wreath", "basket", "shell"],
+    instrument: ["score", "candle", "watch"]
+  };
+  var hash3 = (t) => {
+    let h = 7;
+    for (const c of t) h = h * 31 + c.codePointAt(0) >>> 0;
+    return h;
+  };
+  function pickToken(surface, text, prev) {
+    const set = SURFACES[surface] || SURFACES.table;
+    let k = set[hash3(text) % set.length];
+    if (k === prev && set.length > 1) k = set[(set.indexOf(k) + 1) % set.length];
+    return k;
+  }
+  function routeLoci(loci, route = { kind: "all" }, floorOf3 = () => 0) {
+    if (route.kind === "floor") return loci.filter((l) => floorOf3(l.zone) === route.floor);
+    if (route.kind === "rooms") {
+      const z = new Set(route.zones || []);
+      return loci.filter((l) => z.has(l.zone));
+    }
+    return loci.slice();
+  }
   var Palace = class {
-    constructor(loci) {
+    constructor(loci, data = {}) {
       this.loci = loci;
+      this.id = data.id || "p" + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+      this.name = data.name || "Дворец";
+      this.route = data.route || { kind: "all" };
       this.items = [];
       this.phase = "empty";
       this.index = 0;
       this.order = 1;
+      this.seq = [];
+      this.pos = 0;
+      this.mode = "back";
+      this.level = data.level || 0;
+      this.last = data.last ?? null;
+      this.due = data.due ?? null;
+      this.placed = data.placed || null;
+      this.reviews = data.reviews || [];
+      this.grew = !!data.grew;
+      if (data.items) {
+        const byId2 = new Map(loci.map((l) => [l.id, l]));
+        this.items = data.items.map((x, i) => ({ text: x.text, locus: byId2.get(x.locus) || loci[i], token: x.token, own: !!x.own })).filter((x) => x.locus);
+        this.phase = this.items.length ? "placed" : "empty";
+      }
     }
     get capacity() {
       return this.loci.length;
     }
-    /** Раскладка: по одному образу на место, в порядке обхода. Лишнее возвращается, а не теряется молча. */
-    place(texts) {
-      const used = texts.slice(0, this.capacity);
-      let prev = -1;
+    /** Раскладка: по одному пункту на место, в порядке обхода. Лишнее возвращается, а не теряется молча. */
+    place(texts, when2 = null) {
+      const used = texts.slice(0, Math.min(this.capacity, MAX_ITEMS));
+      let prev = null;
       this.items = used.map((text, i) => {
-        let h = 7;
-        for (const c of text) h = h * 31 + c.codePointAt(0) >>> 0;
-        let e = h % EMBLEMS.length;
-        if (e === prev) e = (e + 1) % EMBLEMS.length;
-        prev = e;
-        return { text, locus: this.loci[i], emblem: EMBLEMS[e], hue: (h >>> 5) % 360, state: "hidden", seen: false };
+        const locus = this.loci[i], token = pickToken(locus.surface, text, prev);
+        prev = token;
+        return { text, locus, token };
       });
       this.phase = used.length ? "placed" : "empty";
       this.index = 0;
       this.order = 1;
-      return texts.slice(this.capacity);
+      this.placed = when2;
+      this.level = 0;
+      this.reviews = [];
+      this.last = when2 ? when2.day : null;
+      this.due = this.last === null ? null : this.last + STAGES[0];
+      return texts.slice(used.length);
     }
-    /** Проверка: order = −1 — обратный обход, с последнего места к первому. */
-    recall(order2 = -1) {
+    /** Сменить вещь на месте i на следующую из подходящих поверхности. */
+    retoken(i) {
+      const it = this.items[i];
+      if (!it) return null;
+      const set = SURFACES[it.locus.surface] || SURFACES.table;
+      it.token = set[(set.indexOf(it.token) + 1) % set.length];
+      it.own = true;
+      return it.token;
+    }
+    /** Вспоминание. mode: 'back' (с последнего места), 'forward', 'random' (вразбивку), 'hand' (от ладони: пятёрка мест с номера start). Число −1/1 — старый вызов. */
+    recall(mode = "back", start3 = 0) {
+      if (mode === -1) mode = "back";
+      if (mode === 1) mode = "forward";
+      const n2 = this.items.length, all = [...Array(n2).keys()];
       for (const i of this.items) i.state = "hidden";
       this.phase = "recall";
-      this.order = order2;
-      this.index = order2 > 0 ? 0 : this.items.length - 1;
+      this.mode = mode;
+      this.order = mode === "back" ? -1 : 1;
+      if (mode === "back") this.seq = all.reverse();
+      else if (mode === "random") {
+        this.seq = all;
+        for (let i = n2 - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [this.seq[i], this.seq[j]] = [this.seq[j], this.seq[i]];
+        }
+      } else if (mode === "hand") {
+        const s2 = Math.max(0, Math.min(n2 - 1, start3));
+        this.seq = all.slice(s2, s2 + 5);
+        for (const i of this.items.keys()) if (!this.seq.includes(i)) this.items[i].state = "skip";
+      } else this.seq = all;
+      this.pos = 0;
+      this.index = this.seq[0] ?? 0;
     }
     get current() {
       return this.items[this.index] || null;
     }
     step(d = 1) {
-      const n2 = this.index + d * (this.phase === "recall" ? this.order : 1);
-      if (n2 < 0 || n2 >= this.items.length) return false;
-      this.index = n2;
+      if (this.phase !== "recall") {
+        const n2 = this.index + d;
+        if (n2 < 0 || n2 >= this.items.length) return false;
+        this.index = n2;
+        return true;
+      }
+      const p = this.pos + d;
+      if (p < 0 || p >= this.seq.length) return false;
+      this.pos = p;
+      this.index = this.seq[p];
+      return true;
+    }
+    /** Перейти к месту i (в раскладке — любое; при вспоминании — если оно в нынешнем обходе). */
+    go(i) {
+      if (this.phase === "recall") {
+        const p = this.seq.indexOf(i);
+        if (p < 0) return false;
+        this.pos = p;
+      }
+      this.index = i;
       return true;
     }
     answer(text) {
@@ -13308,14 +13799,62 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       const c = this.current;
       if (c && c.state === "hidden") c.state = "shown";
     }
+    get asked() {
+      return this.items.filter((i) => i.state && i.state !== "skip");
+    }
     get finished() {
-      return this.phase === "recall" && this.items.every((i) => i.state !== "hidden");
+      return this.phase === "recall" && this.asked.every((i) => i.state !== "hidden");
     }
     get score() {
       return this.items.filter((i) => i.state === "right").length;
     }
+    /** Номер места в маршруте, начиная с единицы; у каждого пятого — бронзовая ладонь. */
+    number(i) {
+      return i + 1;
+    }
+    hand(i) {
+      return (i + 1) % 5 === 0;
+    }
     visible(i) {
-      return this.phase === "placed" || this.items[i].state !== "hidden";
+      return this.phase === "placed" || this.items[i].state === "right" || this.items[i].state === "wrong" || this.items[i].state === "shown" || this.items[i].state === "skip";
+    }
+    /** Итог вспоминания в день посещения day: ступень выше, если верно не меньше 80 %, иначе ниже. Возвращает true при полном успехе. */
+    review(day, date2 = null) {
+      const asked = this.asked, right = asked.filter((i) => i.state === "right").length, total = asked.length;
+      if (!total) return false;
+      this.reviews.push({ day, date: date2, mode: this.mode, right, total });
+      this.reviews = this.reviews.slice(-40);
+      const full = this.mode !== "hand" && right === total && total === this.items.length;
+      if (this.mode !== "hand") {
+        this.level = right / total >= 0.8 ? Math.min(STAGES.length - 1, this.level + 1) : Math.max(0, this.level - 1);
+        this.last = day;
+        this.due = day + STAGES[this.level];
+      }
+      return full;
+    }
+    /** Состояние в день посещения day: свежий, пора повторить, тускнеет (просрочен вдвое и более). */
+    state(day) {
+      if (this.due === null || this.last === null) return "fresh";
+      if (day < this.due) return "fresh";
+      return day - this.last >= 2 * STAGES[this.level] ? "dusty" : "due";
+    }
+    /** Насколько светлы вещи: 1 — свежий, 0.6 — пора, 0.35 — тускнеет. */
+    bright(day) {
+      return { fresh: 1, due: 0.6, dusty: 0.35 }[this.state(day)];
+    }
+    /** Строка для книги хранителей. */
+    line() {
+      const n2 = this.items.length, r = [...this.reviews].reverse().find((q) => q.right === q.total && q.date), w = n2 % 10 === 1 && n2 % 100 !== 11 ? "место" : [2, 3, 4].includes(n2 % 10) && ![12, 13, 14].includes(n2 % 100) ? "места" : "мест";
+      return `${this.name} — ${n2} ${w}, разложено ${this.placed && this.placed.date || "—"}` + (r ? `, вспомнено ${r.date}.` : ", ещё не вспомнено.");
+    }
+    /** Комнаты дворца, где больше всего его мест — первыми. */
+    zones() {
+      const c = /* @__PURE__ */ new Map();
+      for (const i of this.items) c.set(i.locus.zone, (c.get(i.locus.zone) || 0) + 1);
+      return [...c.entries()].sort((a, b2) => b2[1] - a[1]).map((e) => e[0]);
+    }
+    toJSON() {
+      return { id: this.id, name: this.name, route: this.route, items: this.items.map((i) => ({ text: i.text, locus: i.locus.id, token: i.token, own: i.own || void 0 })), level: this.level, last: this.last, due: this.due, placed: this.placed, reviews: this.reviews, grew: this.grew || void 0 };
     }
     save() {
       return JSON.stringify({ v: 1, items: this.items.map((i) => i.text) });
@@ -13329,119 +13868,384 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       }
     }
   };
+  var Book = class {
+    constructor(loci, floorOf3) {
+      this.all = loci;
+      this.floorOf = floorOf3;
+      this.list = [];
+      this.active = null;
+    }
+    lociOf(route) {
+      return routeLoci(this.all, route, this.floorOf);
+    }
+    get(id) {
+      return this.list.find((p) => p.id === id) || null;
+    }
+    get current() {
+      return this.get(this.active);
+    }
+    add(name, route, texts, when2) {
+      if (this.list.length >= MAX_PALACES) return null;
+      const p = new Palace(this.lociOf(route), { name, route });
+      const rest = p.place(texts, when2);
+      this.list.push(p);
+      this.active = p.id;
+      return { palace: p, rest };
+    }
+    remove(id) {
+      this.list = this.list.filter((p) => p.id !== id);
+      if (this.active === id) this.active = this.list[0] ? this.list[0].id : null;
+    }
+    serialize() {
+      return JSON.stringify({ v: 2, active: this.active, list: this.list.map((p) => p.toJSON()) });
+    }
+    load(json, legacy, when2) {
+      try {
+        const d = JSON.parse(json || "null");
+        if (d && d.v === 2 && Array.isArray(d.list)) {
+          this.list = d.list.slice(0, MAX_PALACES).map((x) => new Palace(this.lociOf(x.route || { kind: "all" }), x)).filter((p) => p.items.length);
+          this.active = this.get(d.active) ? d.active : this.list[0] ? this.list[0].id : null;
+          return this;
+        }
+      } catch {
+      }
+      const texts = Palace.texts(legacy);
+      if (texts.length) {
+        const r = this.add("Первый", { kind: "all" }, texts, when2);
+      }
+      return this;
+    }
+  };
 
   // src/ui/palace-panel.js
   var el = (tag, props = {}, ...kids) => {
     const e = Object.assign(document.createElement(tag), props);
-    e.append(...kids);
+    e.append(...kids.filter((k) => k !== null && k !== void 0 && k !== false));
     return e;
   };
-  function mountPalace({ box, loci, viewById: viewById2, goTo: goTo2, engine: engine2, rig: rig2, store: store2, view }) {
-    const P2 = new Palace(loci);
-    let editing = false, extra = [];
+  var floorOf2 = (z) => zoneById[z].floor ?? 0;
+  var FLOOR_NAMES = ["Первый этаж и сад", "Второй этаж", "Чердак"];
+  var STATE = { fresh: "свежий", due: "пора повторить", dusty: "тускнеет" };
+  var MODES = [["back", "С конца", "с последнего места к первому"], ["forward", "С начала", "с первого места к последнему"], ["random", "Вразбивку", "дом называет номер места, вы находите его по ладоням"], ["hand", "От ладони", "пятёрка мест у ближайшей ладони"]];
+  var when = (S5, engine2) => {
+    const h = S5.hour ?? 12, p = engine2.precip || {}, part2 = h < 5 ? "ночью" : h < 11 ? "утром" : h < 17 ? "днём" : h < 22 ? "вечером" : "ночью", sky = p.snow && p.snow.visible ? ", в снег" : p.rain && p.rain.visible ? ", в дождь" : "";
+    return part2 + sky;
+  };
+  var places = (n2) => n2 + " " + (n2 % 10 === 1 && n2 % 100 !== 11 ? "место" : [2, 3, 4].includes(n2 % 10) && ![12, 13, 14].includes(n2 % 100) ? "места" : "мест");
+  var date = () => (/* @__PURE__ */ new Date()).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+  function mountPalace({ box, loci, viewById: viewById2, goTo: goTo2, engine: engine2, rig: rig2, store: store2, view, onFull = () => false, initials = () => {
+  } }) {
+    const book3 = new Book(loci, floorOf2), today = () => {
+      try {
+        return Math.max(1, JSON.parse(store2.get("visits") || "[]").length);
+      } catch {
+        return 1;
+      }
+    };
+    let screen2 = "work", extra = [], draft = null, mode = "back", grewNow = false;
+    const P2 = () => book3.current, save = () => store2.set("palaces", book3.serialize());
+    const hue = (p) => (30 + 47 * Math.max(0, book3.list.indexOf(p))) % 360;
     const draw2 = () => {
-      engine2.setPalace(P2.items.map((it, i) => {
-        const show = P2.visible(i);
-        return { at: it.locus.at, emblem: it.emblem[0], hue: it.hue, shown: show, current: i === P2.index, label: show ? it.text : "?" };
+      const p = P2();
+      dusty();
+      if (!p) {
+        engine2.setPalace([]);
+        rig2.dirty = true;
+        return;
+      }
+      const b2 = p.bright(today()), h = hue(p);
+      engine2.setPalace(p.items.map((it, i) => {
+        const show = p.visible(i) && it.state !== "skip", l = it.locus;
+        return { id: l.id, anchor: l.anchor, normal: l.normal, zone: l.zone, at: l.at, token: it.token, hand: p.hand(i), hue: h, bright: b2, shown: show, current: i === p.index && !(p.phase === "recall" && p.mode === "random" && it.state === "hidden"), label: show ? it.text : "?" };
       }));
       rig2.dirty = true;
     };
-    const visit2 = () => {
-      const c = P2.current;
+    const visit2 = (force = false) => {
+      const p = P2(), c = p && p.current;
       if (!c) return;
-      if (P2.phase === "placed") c.seen = true;
-      const v = viewById2[c.locus.view];
       draw2();
-      const s2 = view();
+      if (p.phase === "recall" && p.mode === "random" && !force) {
+        render();
+        return;
+      }
+      const v = viewById2[c.locus.view], s2 = view();
       if (s2.view === v.id && !s2.target && s2.mode === "visit") rig2.turn(c.locus.at, performance.now());
       else goTo2(v.id, c.locus.at);
       render();
     };
+    const dusty = () => {
+      const d = today();
+      view().dusty = new Set(book3.list.filter((p) => p.state(d) === "dusty").flatMap((p) => p.zones()));
+    };
+    const mail = () => {
+      const d = today();
+      if (+(store2.get("palaceMail") || 0) >= d) return null;
+      const due = book3.list.filter((p2) => p2.state(d) !== "fresh").sort((a, b2) => (b2.state(d) === "dusty") - (a.state(d) === "dusty"));
+      if (!due.length) return null;
+      const p = due[0], z = p.zones().slice(0, 2).map((q) => zoneById[q].title.toLowerCase());
+      store2.set("palaceMail", String(d));
+      const text = p.state(d) === "dusty" ? `Давно никто не заходил — ${z.join(", ")}. Кое-что там начинает себя забывать. Вещи «${p.name}» лежат, но уже не уверены, что их положили нарочно.` : `${z[0][0].toUpperCase() + z[0].slice(1)} тускнеет. Вещи «${p.name}» ждут, когда их спросят. Срок подошёл; если пройти их сегодня, они вспомнят, зачем лежат.`;
+      return { id: "house-palace", item: "mailbox", hand: "house", title: "Письмо без подписи", loose: true, text };
+    };
+    const lines = () => book3.list.map((p) => p.line());
     const pick = (i) => {
-      if (i < 0 || i >= P2.items.length) return;
-      P2.index = i;
-      visit2();
+      const p = P2();
+      if (!p || i < 0 || i >= p.items.length) return;
+      if (p.go(i)) visit2(true);
     };
-    const place2 = (texts) => {
-      extra = P2.place(texts);
-      editing = false;
-      store2.set("palace", P2.save());
-      draw2();
-      render();
-    };
-    const where2 = (i) => `${zoneById[i.locus.zone].title}, ${i.locus.title.toLowerCase()}`;
-    const list = () => {
+    const where2 = (it) => `${zoneById[it.locus.zone].title}, ${it.locus.title.toLowerCase()}`;
+    const acts = (...b2) => el("div", { className: "acts" }, ...b2), btn = (t, f, c = "") => el("button", { textContent: t, onclick: f, className: c });
+    const list = (p) => {
       const o = el("ol", { className: "loci" });
-      P2.items.forEach((it, i) => {
-        const show = P2.visible(i), li = el("li", { className: (i === P2.index ? "now " : "") + (P2.phase === "recall" ? it.state : "") }, el("button", { onclick: () => pick(i), title: "Пойти к этому месту" }, el("span", { textContent: i + 1 }), el("div", {}, el("b", { textContent: show ? it.text : "…" }), el("small", { textContent: where2(it) + (show && P2.phase === "placed" ? ` — ${it.emblem[1]}` : "") }))));
+      p.items.forEach((it, i) => {
+        const show = p.visible(i) && it.state !== "skip", li = el("li", { className: (i === p.index ? "now " : "") + (p.phase === "recall" ? it.state || "" : "") }, el("button", { onclick: () => pick(i), title: "Пойти к этому месту" }, el("span", { textContent: (p.hand(i) ? "✋" : "") + (i + 1) }), el("div", {}, el("b", { textContent: show ? it.text : "…" }), el("small", { textContent: where2(it) + (show && p.phase === "placed" ? ` — ${TOKENS[it.token]}` : "") }))));
         o.append(li);
       });
       return o;
     };
-    const acts = (...b2) => el("div", { className: "acts" }, ...b2.filter(Boolean)), btn = (t, f, c = "") => el("button", { textContent: t, onclick: f, className: c });
     function render() {
       paint3();
       box.scrollTop = 0;
     }
+    function finish() {
+      const p = P2(), full = p.review(today(), date());
+      grewNow = false;
+      if (full && !p.grew && p.items.length >= 7) {
+        p.grew = true;
+        grewNow = !!onFull(p);
+      }
+      save();
+      draw2();
+    }
+    function shelf() {
+      box.append(el("p", { textContent: "Дворцов может быть несколько; в доме разложен один — активный." }));
+      const ul = el("ol", { className: "loci" });
+      for (const p of book3.list) {
+        const st = p.state(today());
+        ul.append(el("li", { className: p.id === book3.active ? "now" : "" }, el(
+          "div",
+          { className: "palace-row" },
+          el("div", {}, el("b", { textContent: p.name }), el("small", { textContent: `${places(p.items.length)} · ${STATE[st]}${p.placed ? " · разложено " + p.placed.date + ", " + p.placed.when : ""}` })),
+          acts(p.id !== book3.active ? btn("Сделать активным", () => {
+            book3.active = p.id;
+            save();
+            screen2 = "work";
+            p.phase = "placed";
+            p.index = 0;
+            draw2();
+            render();
+          }) : null, btn("Вспомнить", () => {
+            book3.active = p.id;
+            save();
+            screen2 = "work";
+            start3(mode);
+          }, st === "fresh" ? "" : "primary"), btn("Разложить заново", () => {
+            draft = { name: p.name, route: p.route, text: p.items.map((i) => i.text).join("\n"), replace: p.id };
+            screen2 = "new";
+            render();
+          }), btn("Удалить", () => {
+            if (confirmDel === p.id) {
+              book3.remove(p.id);
+              confirmDel = null;
+              save();
+              draw2();
+            } else confirmDel = p.id;
+            render();
+          }, confirmDel === p.id ? "primary" : ""))
+        )));
+      }
+      box.append(ul, acts(book3.list.length < MAX_PALACES ? btn("Новый дворец", () => {
+        draft = null;
+        screen2 = "new";
+        render();
+      }, book3.list.length ? "" : "primary") : el("span", { className: "fine", textContent: `Не больше ${MAX_PALACES} дворцов.` }), P2() ? btn("К активному", () => {
+        screen2 = "work";
+        render();
+      }) : null));
+      if (confirmDel) box.append(el("p", { className: "fine", textContent: "Нажмите «Удалить» ещё раз, чтобы стереть дворец." }));
+    }
+    let confirmDel = null;
+    function form() {
+      const d = draft || { name: book3.list.length ? "Дворец " + (book3.list.length + 1) : "Первый", route: { kind: "all" }, text: "" };
+      draft = d;
+      const name = el("input", { type: "text", value: d.name, maxLength: 40, oninput: () => {
+        d.name = name.value;
+      } });
+      name.setAttribute("aria-label", "Имя дворца");
+      const count2 = el("p", { className: "fine" }), recount = () => {
+        const n2 = book3.lociOf(d.route).length;
+        count2.textContent = `Мест на маршруте: ${n2}.`;
+      };
+      const kinds = el("div", { className: "seg", role: "radiogroup" }), rooms2 = el("div", { className: "rooms-pick" }), floorSel = el("select", { onchange: () => {
+        d.route = { kind: "floor", floor: +floorSel.value };
+        recount();
+      } });
+      FLOOR_NAMES.forEach((t2, i) => floorSel.append(el("option", { value: i, textContent: t2, selected: d.route.floor === i })));
+      floorSel.setAttribute("aria-label", "Этаж");
+      const zones = ZONES.filter((z) => loci.some((l) => l.zone === z.id)), picked = new Set(d.route.kind === "rooms" ? d.route.zones : []);
+      for (const f of [0, 1, 2]) {
+        const g2 = zones.filter((z) => floorOf2(z.id) === f);
+        if (!g2.length) continue;
+        rooms2.append(el("small", { textContent: FLOOR_NAMES[f] }));
+        for (const z of g2) {
+          const c = el("input", { type: "checkbox", checked: picked.has(z.id), onchange: () => {
+            if (c.checked) picked.add(z.id);
+            else picked.delete(z.id);
+            d.route = { kind: "rooms", zones: zones.map((q) => q.id).filter((q) => picked.has(q)) };
+            recount();
+          } });
+          rooms2.append(el("label", {}, c, " " + z.title + ` (${loci.filter((l) => l.zone === z.id).length})`));
+        }
+      }
+      const setKind = (k) => {
+        d.route = k === "all" ? { kind: "all" } : k === "floor" ? { kind: "floor", floor: +floorSel.value } : { kind: "rooms", zones: zones.map((q) => q.id).filter((q) => picked.has(q)) };
+        for (const b2 of kinds.children) b2.setAttribute("aria-pressed", String(b2.dataset.k === k));
+        floorSel.hidden = k !== "floor";
+        rooms2.hidden = k !== "rooms";
+        recount();
+      };
+      for (const [k, t2] of [["all", "Весь дом"], ["floor", "Этаж"], ["rooms", "Комнаты"]]) kinds.append(el("button", { textContent: t2, onclick: () => setKind(k), type: "button" })), kinds.lastChild.dataset.k = k;
+      const t = el("textarea", { value: d.text, placeholder: "Например:\nпозвонить в архив\nхлеб\nписьмо Марку\nбилеты на четверг", oninput: () => {
+        d.text = t.value;
+      } });
+      t.setAttribute("aria-label", "Список, по одному пункту на строку");
+      const ol = el("ol", { className: "steps" });
+      for (const q of ["Впишите, что хотите запомнить: дела, покупки, тезисы, имена.", "Дом положит на каждое место маршрута свою вещь и пункт к ней.", "Обойдите места. У каждого свяжите пункт с вещью и комнатой в одну нелепую картину.", "Потом вспомните: с конца, с начала, вразбивку или от ладони."]) ol.append(el("li", { textContent: q }));
+      box.append(
+        el("p", { textContent: "Старый приём ораторов: легче запомнить путь по дому, чем список." }),
+        ol,
+        el("label", { className: "field" }, "Имя ", name),
+        el("p", { className: "fine", textContent: "Маршрут" }),
+        kinds,
+        floorSel,
+        rooms2,
+        count2,
+        t,
+        acts(btn("Разложить по дому", () => {
+          const l = parseList(t.value);
+          if (!l.length) {
+            t.focus();
+            return;
+          }
+          if (d.route.kind === "rooms" && !d.route.zones.length) return;
+          create(d, l);
+        }, "primary"), !d.text ? btn("Подставить пример", () => {
+          t.value = d.text = "позвонить в архив\nхлеб\nписьмо Марку\nбилеты на четверг\nлампочка в прихожую\nдочитать Спинозу";
+          t.focus();
+        }) : null, book3.list.length ? btn("Отмена", () => {
+          draft = null;
+          screen2 = book3.current ? "work" : "shelf";
+          render();
+        }) : null)
+      );
+      setKind(d.route.kind);
+    }
+    function create(d, texts) {
+      if (d.replace) book3.remove(d.replace);
+      const r = book3.add(d.name.trim() || "Дворец", d.route, texts, { day: today(), date: date(), when: when(view(), engine2) });
+      if (!r) return;
+      extra = r.rest;
+      draft = null;
+      screen2 = "work";
+      save();
+      visit2();
+    }
+    function chalkName() {
+      const has = store2.get("initials"), i = el("input", { type: "text", maxLength: 12, value: has || "", placeholder: "Н. Я." });
+      i.setAttribute("aria-label", "Инициалы для меловой черты");
+      const go = () => {
+        if (!i.value.trim()) return;
+        initials(i.value);
+        grewNow = false;
+        render();
+      };
+      i.onkeydown = (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          go();
+        }
+      };
+      return el("div", { className: "chalk-name" }, el("p", { textContent: has ? "Внизу, у края, легла новая плита, и на ней ваша черта." : "Внизу, у края, легла новая плита. Чем подписать черту на ней?" }), has ? null : i, has ? null : acts(btn("Подписать", go, "primary")));
+    }
+    function start3(m) {
+      const p = P2();
+      mode = m;
+      let s2 = 0;
+      if (m === "hand") {
+        const pos = rig2.pos || [0, 0, 0];
+        let best = 1e9;
+        p.items.forEach((it, i) => {
+          if (!p.hand(i)) return;
+          const a = it.locus.at, d = Math.hypot(a[0] - pos[0], a[1] - pos[1], a[2] - pos[2]);
+          if (d < best) {
+            best = d;
+            s2 = i - 4;
+          }
+        });
+        if (best === 1e9) s2 = 0;
+      }
+      p.recall(m, s2);
+      visit2();
+    }
+    const modes = () => el("div", { className: "acts" }, ...MODES.map(([k, t, tip]) => btn(t, () => start3(k), k === mode ? "primary" : "")).map((b2, i) => {
+      b2.title = MODES[i][2];
+      if (MODES[i][0] === "hand" && P2().items.length < 5) b2.disabled = true;
+      return b2;
+    }));
     function paint3() {
       box.replaceChildren();
-      if (P2.phase === "empty" || editing) {
-        const t = el("textarea", { value: P2.items.map((i) => i.text).join("\n"), placeholder: "Например:\nпозвонить в архив\nхлеб\nписьмо Марку\nбилеты на четверг" });
-        t.setAttribute("aria-label", "Список, по одному пункту на строку");
-        const ol = el("ol", { className: "steps" });
-        for (const q of ["Впишите, что хотите запомнить: дела, покупки, тезисы доклада, имена.", `Дом разложит пункты по местам в порядке прогулки, всего мест ${P2.capacity}.`, "Обойдите места. У каждого свяжите пункт с предметом рядом в одну нелепую картину: ёлка торчит из фонтана.", "Пройдите обратно и вспомните. Места напомнят картины, а картины — список."]) ol.append(el("li", { textContent: q }));
-        box.append(el("p", { textContent: "Старый приём ораторов: легче запомнить путь по дому, чем список." }), ol, t, acts(btn("Разложить по дому", () => {
-          const l = parseList(t.value);
-          if (l.length) {
-            place2(l);
-            visit2();
-          }
-        }, "primary"), P2.items.length ? btn("Отмена", () => {
-          editing = false;
+      const p = P2();
+      if (screen2 === "new" || !book3.list.length) {
+        form();
+        return;
+      }
+      if (screen2 === "shelf" || !p) {
+        shelf();
+        return;
+      }
+      const head = el("p", { className: "palace-head" }, el("b", { textContent: p.name }), ` · ${places(p.items.length)} · ${STATE[p.state(today())]} `, btn("Все дворцы", () => {
+        screen2 = "shelf";
+        render();
+      }));
+      const c = p.current;
+      box.append(head);
+      if (p.phase !== "recall") {
+        box.append(el("p", {}, el("b", { textContent: c.text }), ` — ${where2(c)}. Здесь лежит ${TOKENS[c.token]}.`), el("p", { className: "fine", textContent: "Представьте пункт вместе с вещью и комнатой — чем нелепее, тем крепче. Нажмите пункт ниже или вещь в доме, чтобы пойти к ней." }));
+        if (extra.length) box.append(el("p", { className: "fine", textContent: `Не поместилось: ${extra.join(", ")}. Выберите маршрут длиннее.` }));
+        box.append(acts(btn("← Предыдущее", () => {
+          if (p.step(-1)) visit2();
+        }), p.index < p.items.length - 1 ? btn("Следующее место", () => {
+          if (p.step(1)) visit2();
+        }, "primary") : null, btn("Другая вещь", () => {
+          p.retoken(p.index);
+          save();
+          draw2();
           render();
-        }) : btn("Подставить пример", () => {
-          t.value = "позвонить в архив\nхлеб\nписьмо Марку\nбилеты на четверг\nлампочка в прихожую\nдочитать Спинозу";
-          t.focus();
-        })));
-        return;
-      }
-      const c = P2.current;
-      if (P2.phase === "placed") {
-        box.append(el("p", { innerHTML: "" }, el("b", { textContent: c.text }), ` — ${where2(c)}. Знак места: ${c.emblem[1]}. Свяжите их в одну яркую, пусть нелепую картину и идите дальше.`), el("p", { className: "fine", textContent: "Нажмите любой пункт ниже или знак в доме, чтобы пойти к нему." }));
-        if (extra.length) box.append(el("p", { className: "fine", textContent: `Не поместилось: ${extra.join(", ")}. Мест прибавится, когда будут обставлены остальные комнаты.` }));
-        box.append(acts(btn("Назад", () => {
-          if (P2.step(-1)) visit2();
-        }), P2.index < P2.items.length - 1 ? btn("Следующее место", () => {
-          if (P2.step(1)) visit2();
-        }, "primary") : null, btn("Проверить себя", () => {
-          P2.recall(-1);
-          visit2();
-        }, P2.index === P2.items.length - 1 ? "primary" : ""), btn("Изменить список", () => {
-          editing = true;
+        })), el("p", { className: "fine", textContent: "Вспомнить:" }), modes(), acts(btn("Разложить заново", () => {
+          draft = { name: p.name, route: p.route, text: p.items.map((i) => i.text).join("\n"), replace: p.id };
+          screen2 = "new";
           render();
-        }), btn("Убрать всё", () => {
-          place2([]);
-        })), list());
+        })), list(p));
         return;
       }
-      if (P2.finished) {
-        box.append(el("p", {}, el("b", { textContent: `Вспомнено ${P2.score} из ${P2.items.length}.` }), P2.score === P2.items.length ? " Дом держит весь список." : " Вернитесь к местам, которые промолчали, и сделайте их картины резче."), acts(btn("Пройти места заново", () => {
-          P2.phase = "placed";
-          P2.index = 0;
+      if (p.finished) {
+        const all = p.asked.length, sc = p.asked.filter((i) => i.state === "right").length;
+        box.append(el("p", {}, el("b", { textContent: `Вспомнено ${sc} из ${all}.` }), sc === all ? " Дом держит этот список." : " Вернитесь к местам, которые промолчали, и сделайте их картины резче."), grewNow ? chalkName() : null, acts(btn("Пройти места заново", () => {
+          p.phase = "placed";
+          p.index = 0;
           visit2();
-        }, "primary"), btn("Проверить в прямом порядке", () => {
-          P2.recall(1);
-          visit2();
-        })), list());
+        }, "primary")), el("p", { className: "fine", textContent: "Вспомнить ещё раз:" }), modes(), list(p));
         return;
       }
+      const n2 = p.seq.length, k = p.pos + 1, label = p.mode === "random" ? `Место № ${p.index + 1}. Найдите его по ладоням — они у каждого пятого места.` : `${where2(c)}. Что здесь лежало?`;
       if (c.state === "hidden") {
         const i = el("input", { type: "text", autocomplete: "off" });
         i.setAttribute("aria-label", "Что лежало на этом месте");
         const go = () => {
           if (!i.value.trim()) return;
-          P2.answer(i.value);
-          draw2();
+          p.answer(i.value);
+          if (p.finished) finish();
+          else draw2();
           render();
         };
         i.onkeydown = (e) => {
@@ -13450,25 +14254,43 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
             go();
           }
         };
-        box.append(el("p", { textContent: `${where2(c)}. Что здесь лежало?` }), i, acts(btn("Ответить", go, "primary"), btn("Показать", () => {
-          P2.reveal();
-          draw2();
+        box.append(el("p", { className: "fine", textContent: `${k} из ${n2}` }), el("p", { textContent: label }), i, acts(btn("Ответить", go, "primary"), btn("Показать", () => {
+          p.reveal();
+          if (p.finished) finish();
+          else draw2();
           render();
-        })), list());
+        }), p.mode === "random" ? btn("Где это?", () => visit2(true)) : null), list(p));
       } else box.append(el("p", {}, c.state === "right" ? "Верно: " : "Здесь было: ", el("b", { textContent: c.text })), acts(btn("Дальше", () => {
-        if (P2.step(1)) visit2();
-      }, "primary")), list());
+        if (p.step(1)) visit2();
+      }, "primary")), list(p));
     }
-    const saved = Palace.texts(store2.get("palace"));
-    if (saved.length) place2(saved);
-    else render();
-    return { P: P2, pick, fill: (t) => {
-      const l = parseList(t);
-      if (l.length) {
-        place2(l);
-        visit2();
-      }
-    }, place: (t) => place2(parseList(t)), visit: visit2, render, draw: draw2 };
+    book3.load(store2.get("palaces"), store2.get("palace"), { day: today(), date: date(), when: "до перестройки дома" });
+    if (book3.list.length) save();
+    screen2 = book3.current ? "work" : "new";
+    if (book3.current) draw2();
+    render();
+    return {
+      get P() {
+        return P2();
+      },
+      book: book3,
+      pick,
+      visit: visit2,
+      render,
+      draw: draw2,
+      today,
+      mail,
+      lines,
+      /** Текст с машинки: открыть форму нового дворца с этим списком. */
+      fill: (t) => {
+        draft = { name: "С машинки", route: { kind: "all" }, text: parseList(t).join("\n") };
+        screen2 = "new";
+        render();
+      },
+      /** Сразу разложить список (проверки): новый дворец по всему дому. */
+      place: (t, route = { kind: "all" }, name = "Проверка") => create({ name, route }, parseList(t)),
+      start: start3
+    };
   }
 
   // src/ui/time.js
@@ -13492,9 +14314,9 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   function seasonOf(day) {
     return day < 80 || day >= 355 ? "зима" : day < 172 ? "весна" : day < 266 ? "лето" : "осень";
   }
-  function mountTime({ S: S6, engine: engine2, $: $2, store: store2, rig: rig2, now: now2, setHour: setHour2 }) {
+  function mountTime({ S: S5, engine: engine2, $: $2, store: store2, rig: rig2, now: now2, setHour: setHour2 }) {
     const E2 = () => engine2();
-    let seasonDoors = null, mode = store2.get("time") || "clock", lamps = store2.get("lamps") || "auto", sky = store2.get("weather") || "auto", wxAt = null, date = /* @__PURE__ */ new Date(), userDate = false, next = 0, drift = 0, stamp = 0;
+    let seasonDoors = null, mode = store2.get("time") || "clock", lamps = store2.get("lamps") || "auto", sky = store2.get("weather") || "auto", wxAt = null, date2 = /* @__PURE__ */ new Date(), userDate = false, next = 0, drift = 0, stamp = 0;
     const seen = {}, override = /* @__PURE__ */ new Map();
     const press2 = (box, v) => {
       for (const b2 of $2(box).children) b2.setAttribute("aria-pressed", b2.dataset.v === v);
@@ -13516,34 +14338,34 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       tickLamps(true);
     }
     function setDate(d, user = false) {
-      date = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+      date2 = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
       userDate = user;
-      const e = E2(), day = dayOfYear(date);
-      e.year = S6.year = date.getFullYear();
-      e.phase = moonPhase(new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(S6.hour), S6.hour % 1 * 60));
+      const e = E2(), day = dayOfYear(date2);
+      e.year = S5.year = date2.getFullYear();
+      e.phase = moonPhase(new Date(date2.getFullYear(), date2.getMonth(), date2.getDate(), Math.floor(S5.hour), S5.hour % 1 * 60));
       e.setDate(day);
-      S6.day = day;
-      $2("date").value = iso(date);
+      S5.day = day;
+      $2("date").value = iso(date2);
       weather(true);
       if (seasonDoors !== (day >= 90 && day < 300)) {
         seasonDoors = day >= 90 && day < 300;
-        S6.front = seasonDoors;
-        e.doorGoal = S6.front ? 1 : 0;
+        S5.front = seasonDoors;
+        e.doorGoal = S5.front ? 1 : 0;
         const t = "door-terrace";
         if (e.parts && [...e.parts.values()].some((p) => p.def.door === t)) e.setDoor(t, !seasonDoors);
       }
-      $2("date-text").textContent = `${date.getDate()} ${MONTHS2[date.getMonth()]}: ${seasonOf(day)}, ${moonWords(e.phase)}. Восход в ${clockText(sunEdge(day, true))}, закат в ${clockText(sunEdge(day, false))}.`;
+      $2("date-text").textContent = `${date2.getDate()} ${MONTHS2[date2.getMonth()]}: ${seasonOf(day)}, ${moonWords(e.phase)}. Восход в ${clockText(sunEdge(day, true))}, закат в ${clockText(sunEdge(day, false))}.`;
       rig2.dirty = true;
     }
     function weather(force = false) {
-      const key = `${date.getFullYear()}|${S6.day}|${Math.round(S6.hour * 20)}|${sky}`;
+      const key = `${date2.getFullYear()}|${S5.day}|${Math.round(S5.hour * 20)}|${sky}`;
       if (!force && key === wxAt) return;
       wxAt = key;
-      const y = date.getFullYear(), d = S6.day, h = S6.hour, fixed = sky === "auto" ? null : sky;
+      const y = date2.getFullYear(), d = S5.day, h = S5.hour, fixed = sky === "auto" ? null : sky;
       const w = fixed ? fixedWeather(fixed) : weatherAt(y, d, h), f = foliage(d);
       const o = { ...w, wet: wetness(y, d, h, fixed), cover: snowCover(y, d, h, fixed), frost: frost(d, h), leaf: f.leaf, autumn: f.autumn, spring: f.spring, bloom: f.bloom, ice: d >= 345 || d < 50 ? 1 : 0 };
       E2().setWeather(o);
-      S6.weather = o;
+      S5.weather = o;
       const words = { clear: "ясно", cloudy: "облачно", rain: "дождь", storm: "гроза", fog: "туман", snow: "снегопад" };
       $2("weather-text").textContent = `${sky === "auto" ? "Сейчас " : ""}${words[w.kind]}${o.cover > 0.5 ? ", лежит снег" : ""}${o.wet > 0.3 && !w.rain ? ", после дождя мокро" : ""}${o.frost > 0.3 ? ", на стёклах иней" : ""}. ${sky === "auto" ? "Погода меняется сама, раз в несколько часов." : "Погода выбрана: " + KIND_TITLE[sky].toLowerCase() + "."}`;
       rig2.dirty = true;
@@ -13554,22 +14376,28 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       press2("weather-mode", v);
       weather(true);
     }
-    const preset = (v) => v === "dawn" ? sunEdge(S6.day, true) + 0.25 : v === "dusk" ? sunEdge(S6.day, false) - 0.2 : +v;
+    const preset = (v) => v === "dawn" ? sunEdge(S5.day, true) + 0.25 : v === "dusk" ? sunEdge(S5.day, false) - 0.2 : +v;
+    let lastCur = null, arrived = 0;
     function tickLamps(instant = false) {
-      const e = E2(), t = now2(), cur = S6.mode === "visit" ? S6.zone : null, dark = e.air.elevation < 3 + 9 * (S6.weather ? S6.weather.cloud * S6.weather.cloud : 0);
+      const e = E2(), t = now2(), cur = S5.mode === "visit" ? S5.zone : null, dark = e.air.elevation < 3 + 9 * (S5.weather ? S5.weather.cloud * S5.weather.cloud : 0);
       if (cur) seen[cur] = t;
+      if (cur !== lastCur) {
+        lastCur = cur;
+        arrived = t;
+      }
       const near = new Set(cur ? LINKS.filter((l) => (l.a === cur || l.b === cur) && !e.shut.has(l.id)).map((l) => l.a === cur ? l.b : l.a) : []);
       for (const [g2, o] of override) if (o.zone !== cur && !near.has(o.zone)) override.delete(g2);
       GROUPS.forEach((g2, i) => {
         if (g2 === CANDLE) return;
         if (lamps === "manual") return;
         let on3;
-        if (S6.finaleLamp && S6.finaleLamp !== cur && cur) S6.finaleLamp = null;
+        if (S5.finaleLamp && S5.finaleLamp !== cur && cur) S5.finaleLamp = null;
         if (lamps === "all") on3 = true;
         else if (override.has(g2)) on3 = override.get(g2).on;
-        else if (S6.finaleLamp === g2 || S6.keepOn && S6.keepOn.has(g2) && dark) on3 = true;
+        else if (S5.finaleLamp === g2 || S5.keepOn && S5.keepOn.has(g2) && dark) on3 = true;
         else if (OUTSIDE.has(g2)) on3 = dark;
         else on3 = dark && (g2 === cur || near.has(g2) || t - (seen[g2] || -1e9) < (cur ? 2e4 : 6e4) || !cur && g2 === "foyer");
+        if (on3 && g2 === cur && lamps === "auto" && S5.dusty && S5.dusty.has(g2) && t - arrived < 2600 && !override.has(g2)) on3 = false;
         if (e.lampState(i) !== on3) e.setLamp(i, on3, instant);
       });
       const lit = GROUPS.filter((g2, i) => e.lampState(i) && g2 !== CANDLE && indoor(g2)).length;
@@ -13579,11 +14407,11 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     }
     function toggle(a) {
       const name = typeof a.group === "number" ? GROUPS[a.group] : a.group;
-      if (S6.finaleFlicker && name === "study") {
-        clearTimeout(S6.finaleFlicker);
-        S6.finaleFlicker = null;
+      if (S5.finaleFlicker && name === "study") {
+        clearTimeout(S5.finaleFlicker);
+        S5.finaleFlicker = null;
       }
-      if (S6.finaleLamp === name) S6.finaleLamp = null;
+      if (S5.finaleLamp === name) S5.finaleLamp = null;
       const e = E2(), on2 = !e.lampState(a.group);
       e.setLamp(a.group, on2);
       if (lamps === "auto" && a.group !== CANDLE) override.set(a.group, { on: on2, zone: a.zone });
@@ -13594,19 +14422,19 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       if (mode === "clock" && t > next) {
         next = t + 1e3;
         const d = /* @__PURE__ */ new Date();
-        if (!userDate && (d.getDate() !== date.getDate() || d.getMonth() !== date.getMonth())) setDate(d);
+        if (!userDate && (d.getDate() !== date2.getDate() || d.getMonth() !== date2.getMonth())) setDate(d);
         const h = localHour(d);
-        if (Math.abs(h - S6.hour) > 0.4 / 60) setHour2(h, false, true);
+        if (Math.abs(h - S5.hour) > 0.4 / 60) setHour2(h, false, true);
       }
       if (mode === "fast" && dt > 0) {
         drift += dt / 60;
         if (t - stamp > 100) {
           stamp = t;
-          let h = S6.hour + drift;
+          let h = S5.hour + drift;
           drift = 0;
           if (h >= 24) {
             h -= 24;
-            setDate(new Date(date.getTime() + 864e5), userDate);
+            setDate(new Date(date2.getTime() + 864e5), userDate);
           }
           setHour2(h, false, true);
         }
@@ -13661,7 +14489,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       tickLamps(true);
     }
     const lampAct = LIGHTS.map((a) => a.id);
-    return { nextDay: () => setDate(new Date(date.getTime() + 864e5), true), tick, start: start3, toggle, setDate, setMode, setLamps, setSky, weather, tickLamps, get mode() {
+    return { nextDay: () => setDate(new Date(date2.getTime() + 864e5), true), tick, start: start3, toggle, setDate, setMode, setLamps, setSky, weather, tickLamps, get mode() {
       return mode;
     }, get lamps() {
       return lamps;
@@ -13856,7 +14684,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     x.fillStyle = v;
     x.fillRect(0, 0, W4, H3);
   }
-  function mountDreams({ S: S6, $: $2, el: el3, store: store2, engine: engine2, games: games2, rig: rig2, now: now2, setHour: setHour2, time: time2, story: story2, toast: toast2 }) {
+  function mountDreams({ S: S5, $: $2, el: el3, store: store2, engine: engine2, games: games2, rig: rig2, now: now2, setHour: setHour2, time: time2, story: story2, toast: toast2 }) {
     const seen = new Set((() => {
       try {
         return JSON.parse(store2.get("dreams") || "[]");
@@ -13868,7 +14696,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     function sleep(a) {
       if (run) return;
       games2.enter("seat", { ...a, id: "sit:bed", eye: a.eye, look: a.look }, { fov: 60 });
-      const E2 = engine2(), night = S6.hour >= 19 || S6.hour < 6, d = pickDream(seen, story2.found, season(S6.day));
+      const E2 = engine2(), night = S5.hour >= 19 || S5.hour < 6, d = pickDream(seen, story2.found, season(S5.day));
       const box = $2("dream"), cv = $2("dream-canvas"), tx = $2("dream-text");
       box.hidden = false;
       box.classList.remove("wake");
@@ -13920,8 +14748,8 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         box.hidden = true;
       }, 900);
       if (time2.mode !== "stand") time2.setMode("stand");
-      let h = night ? 7.2 + Math.random() * 1.2 : S6.hour + 1.5;
-      if (night && S6.hour >= 19) time2.nextDay();
+      let h = night ? 7.2 + Math.random() * 1.2 : S5.hour + 1.5;
+      if (night && S5.hour >= 19) time2.nextDay();
       if (h >= 24) h -= 24;
       setHour2(h, true);
       toast2(`Вы проснулись в ${Math.floor(h)}:${String(Math.round(h % 1 * 60)).padStart(2, "0")}. Во сне часы не шли: время теперь стоит, вернуть ход — в панели «Свет и время».`);
@@ -13953,7 +14781,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   var small = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 700;
   var quality = params.get("q") || store.get("quality") || (small ? "eco" : "high");
   var SHEETS = ["rooms", "palace", "found", "light", "help"];
-  var S5 = { mode: "orbit", view: null, zone: null, hour: HOURS.day, floor: 0, target: null, front: true };
+  var S4 = { mode: "orbit", view: null, zone: null, hour: HOURS.day, floor: 0, target: null, front: true };
   var rig = new Rig({ reduced });
   var walker = makeWalker(ROOMS, floorOf);
   var engine = null;
@@ -13973,14 +14801,14 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   function goTo(id, look = null, done = null) {
     const v = viewById[id];
     if (!v) return false;
-    if (S5.play) games.leave(true);
-    const to = foot2(v), aimAt = look || lookOf(v), from = S5.mode === "visit" && !rig.fade ? [rig.pos[0], rig.pos[1] - DIM.eye, rig.pos[2]] : null;
-    const same = from && Math.hypot(from[0] - to[0], from[2] - to[2]) < 0.15 && Math.abs(from[1] - to[1]) < 0.2, near = from && S5.zone && (zonePath(S5.zone, v.zone) || []).length <= 3;
-    S5.target = id;
+    if (S4.play) games.leave(true);
+    const to = foot2(v), aimAt = look || lookOf(v), from = S4.mode === "visit" && !rig.fade ? [rig.pos[0], rig.pos[1] - DIM.eye, rig.pos[2]] : null;
+    const same = from && Math.hypot(from[0] - to[0], from[2] - to[2]) < 0.15 && Math.abs(from[1] - to[1]) < 0.2, near = from && S4.zone && (zonePath(S4.zone, v.zone) || []).length <= 3;
+    S4.target = id;
     const arrive = () => {
-      S5.view = id;
-      S5.target = null;
-      S5.zone = v.zone;
+      S4.view = id;
+      S4.target = null;
+      S4.zone = v.zone;
       refresh();
       if (done) done();
     };
@@ -13995,49 +14823,49 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         rig.walk(t.points, t.length, aimAt, now(), arrive);
       } else rig.jump(e, aimAt, now(), arrive);
     }
-    if (S5.mode !== "visit") {
-      S5.mode = "visit";
+    if (S4.mode !== "visit") {
+      S4.mode = "visit";
     }
     refresh();
     return true;
   }
   function orbit(name = "front") {
-    if (S5.play) games.leave(true);
-    S5.mode = "orbit";
-    S5.view = null;
-    S5.zone = null;
-    S5.target = null;
-    S5.orbit = name;
+    if (S4.play) games.leave(true);
+    S4.mode = "orbit";
+    S4.view = null;
+    S4.zone = null;
+    S4.target = null;
+    S4.orbit = name;
     rig.toOrbit(name, now());
     refresh();
   }
-  function plan(floor = S5.zone && zoneById[S5.zone].floor || 0) {
-    if (S5.play) games.leave(true);
-    if (S5.mode === "visit") S5.back = S5.view || S5.zone && roomByZone[S5.zone].views[0].id;
-    S5.mode = "plan";
-    S5.floor = floor;
-    S5.target = null;
+  function plan(floor = S4.zone && zoneById[S4.zone].floor || 0) {
+    if (S4.play) games.leave(true);
+    if (S4.mode === "visit") S4.back = S4.view || S4.zone && roomByZone[S4.zone].views[0].id;
+    S4.mode = "plan";
+    S4.floor = floor;
+    S4.target = null;
     rig.toPlan(floor, now());
     refresh();
   }
   function visit() {
-    if (S5.mode !== "visit") goTo(S5.back || S5.view || ROUTE[0]);
+    if (S4.mode !== "visit") goTo(S4.back || S4.view || ROUTE[0]);
   }
   function step2(d) {
-    if (S5.mode !== "visit") return goTo(S5.back || ROUTE[0]);
-    const cur = S5.target || S5.view;
+    if (S4.mode !== "visit") return goTo(S4.back || ROUTE[0]);
+    const cur = S4.target || S4.view;
     let i = ROUTE.indexOf(cur);
-    if (i < 0) i = ROUTE.findIndex((r) => viewById[r].zone === (S5.zone || "court")) - (d > 0 ? 1 : 0);
+    if (i < 0) i = ROUTE.findIndex((r) => viewById[r].zone === (S4.zone || "court")) - (d > 0 ? 1 : 0);
     return goTo(ROUTE[(i + d + ROUTE.length) % ROUTE.length]);
   }
   function reset() {
-    if (S5.mode === "orbit") orbit(S5.orbit || "front");
-    else if (S5.mode === "plan") {
+    if (S4.mode === "orbit") orbit(S4.orbit || "front");
+    else if (S4.mode === "plan") {
       rig.mode = "visit";
-      rig.toPlan(S5.floor, now());
+      rig.toPlan(S4.floor, now());
     } else {
       rig.fov = 60;
-      goTo(S5.view || S5.target || S5.zone && roomByZone[S5.zone].views[0].id || ROUTE[0]);
+      goTo(S4.view || S4.target || S4.zone && roomByZone[S4.zone].views[0].id || ROUTE[0]);
     }
   }
   var settleAt = 0;
@@ -14046,12 +14874,12 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   function setHour(h, instant = false, drift = false) {
     h = (h % 24 + 24) % 24;
     engine.applyHour(h);
-    S5.hour = h;
+    S4.hour = h;
     if (drift) {
       if (settleAt <= now()) settleAt = now() + 6e3;
     } else settleAt = instant ? 0 : now() + 260;
     if (!drift && time && time.mode === "stand") store.set("hour", h.toFixed(2));
-    if (instant) engine.settle(S5.zone);
+    if (instant) engine.settle(S4.zone);
     const e = engine.air.elevation;
     $("b-light").textContent = clockText(h);
     $("hour").value = h;
@@ -14061,11 +14889,37 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     document.querySelectorAll("[data-hour]").forEach((b2) => b2.setAttribute("aria-pressed", !!time && Math.abs(time.preset(b2.dataset.hour) - h) < 0.05));
     rig.dirty = true;
   }
-  function mood(m = S5.hour > 18 || S5.hour < 6 ? "day" : "evening") {
+  function mood(m = S4.hour > 18 || S4.hour < 6 ? "day" : "evening") {
     if (time && time.mode === "clock") time.setMode("stand");
     setHour(HOURS[m], true);
   }
   var toastAt = 0;
+  function rowsSaved() {
+    try {
+      const r = JSON.parse(store.get("cellarRows") || "[]");
+      return Array.isArray(r) ? r.slice(0, 8) : [];
+    } catch {
+      return [];
+    }
+  }
+  function cellarRows2() {
+    const r = rowsSaved(), ini = store.get("initials") || "";
+    growCellar(r.length);
+    engine.setCellarRows(r.length, r.map((q) => [ini, q.date, "«" + q.name + "»"].filter(Boolean).join("  ")));
+  }
+  function grow(p) {
+    const r = rowsSaved();
+    if (r.length >= 8) return false;
+    r.push({ date: (/* @__PURE__ */ new Date()).toLocaleDateString("ru-RU"), name: p.name });
+    store.set("cellarRows", JSON.stringify(r));
+    cellarRows2();
+    toast(r.length === 1 ? "Внизу, у края, пол стал длиннее на одну плиту." : "Внизу, у края, прибавилась ещё одна плита.");
+    return true;
+  }
+  function setInitials(t) {
+    store.set("initials", t.trim().slice(0, 12));
+    cellarRows2();
+  }
   function toast(t) {
     const b2 = $("toast");
     b2.textContent = t;
@@ -14081,10 +14935,10 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     return e;
   };
   function refresh() {
-    document.body.dataset.mode = S5.mode;
-    for (const b2 of $("modes").children) b2.setAttribute("aria-current", b2.dataset.mode === S5.mode);
-    const v = viewById[S5.target || S5.view], z = v ? zoneById[v.zone] : S5.mode === "visit" && S5.zone ? zoneById[S5.zone] : null;
-    $("where").textContent = S5.play === "scope" ? "Телескоп" : S5.mode === "orbit" ? ORBITS[S5.orbit || "front"].title : S5.mode === "plan" ? (SECTIONS[S5.floor] || FLOORS[S5.floor]).title : v ? z.title === v.title || innerWidth <= 860 ? v.title : `${z.title}: ${v.title.toLowerCase()}` : z ? z.title : "";
+    document.body.dataset.mode = S4.mode;
+    for (const b2 of $("modes").children) b2.setAttribute("aria-current", b2.dataset.mode === S4.mode);
+    const v = viewById[S4.target || S4.view], z = v ? zoneById[v.zone] : S4.mode === "visit" && S4.zone ? zoneById[S4.zone] : null;
+    $("where").textContent = S4.play === "scope" ? "Телескоп" : S4.mode === "orbit" ? ORBITS[S4.orbit || "front"].title : S4.mode === "plan" ? (SECTIONS[S4.floor] || FLOORS[S4.floor]).title : v ? z.title === v.title || innerWidth <= 860 ? v.title : `${z.title}: ${v.title.toLowerCase()}` : z ? z.title : "";
     const nx = $("next");
     nx.replaceChildren();
     const add = (t, f2, cur) => {
@@ -14092,10 +14946,10 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       if (cur) b2.setAttribute("aria-current", "true");
       nx.append(b2);
     };
-    if (S5.mode === "orbit") for (const [k, o] of Object.entries(ORBITS)) add(o.title, () => orbit(k), k === (S5.orbit || "front"));
-    else if (S5.mode === "plan") {
-      FLOORS.filter((f2) => !f2.hidden).forEach((f2) => add(f2.title, () => plan(f2.index), f2.index === S5.floor));
-      for (const [k, s2] of Object.entries(SECTIONS)) add(s2.title, () => plan(k), k === S5.floor);
+    if (S4.mode === "orbit") for (const [k, o] of Object.entries(ORBITS)) add(o.title, () => orbit(k), k === (S4.orbit || "front"));
+    else if (S4.mode === "plan") {
+      FLOORS.filter((f2) => !f2.hidden).forEach((f2) => add(f2.title, () => plan(f2.index), f2.index === S4.floor));
+      for (const [k, s2] of Object.entries(SECTIONS)) add(s2.title, () => plan(k), k === S4.floor);
     } else if (z) {
       for (const n2 of neighbours(z.id).filter((q, i, a) => !zoneById[q.zone].hidden && a.findIndex((r) => r.zone === q.zone) === i)) add(zoneById[n2.zone].title, () => goTo(roomByZone[n2.zone].views[0].id));
       add("Наружу, к фасаду", () => orbit());
@@ -14103,15 +14957,15 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     const on2 = nx.querySelector('[aria-current="true"]');
     if (on2) nx.scrollLeft = on2.offsetLeft - nx.offsetLeft - 20;
     edge();
-    document.querySelectorAll(".p-zone").forEach((r) => r.classList.toggle("here", !!z && S5.mode === "visit" && r.dataset.zone === z.id));
-    const f = z && z.floor !== null ? z.floor : S5.mode === "plan" && !SECTIONS[S5.floor] ? S5.floor : 0;
+    document.querySelectorAll(".p-zone").forEach((r) => r.classList.toggle("here", !!z && S4.mode === "visit" && r.dataset.zone === z.id));
+    const f = z && z.floor !== null ? z.floor : S4.mode === "plan" && !SECTIONS[S4.floor] ? S4.floor : 0;
     minis.forEach((m, i) => {
       m.style.display = i === f ? "" : "none";
     });
-    $("mini").style.visibility = S5.mode === "plan" ? "hidden" : "";
-    $("rooms").querySelectorAll("[data-view]").forEach((b2) => b2.setAttribute("aria-current", b2.dataset.view === (S5.target || S5.view) && S5.mode === "visit"));
-    if (engine) engine.doorGoal = S5.front ? 1 : 0;
-    if (S5.mode === "visit" && v) history.replaceState(null, "", "#" + v.id);
+    $("mini").style.visibility = S4.mode === "plan" ? "hidden" : "";
+    $("rooms").querySelectorAll("[data-view]").forEach((b2) => b2.setAttribute("aria-current", b2.dataset.view === (S4.target || S4.view) && S4.mode === "visit"));
+    if (engine) engine.doorGoal = S4.front ? 1 : 0;
+    if (S4.mode === "visit" && v) history.replaceState(null, "", "#" + v.id);
     else history.replaceState(null, "", location.pathname + location.search);
     buildMarks();
     rig.dirty = true;
@@ -14126,13 +14980,13 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     const box = $("marks");
     box.replaceChildren();
     marks = [];
-    if (S5.mode === "plan" && !SECTIONS[S5.floor]) for (const q of ZONES.filter((q2) => q2.floor === S5.floor)) {
+    if (S4.mode === "plan" && !SECTIONS[S4.floor]) for (const q of ZONES.filter((q2) => q2.floor === S4.floor)) {
       const [x0, z0, x1, z1] = q.rect, b2 = el2("button", { className: "room", textContent: q.title, onclick: () => goTo(roomByZone[q.id].views[0].id) });
       box.append(b2);
-      marks.push({ b: b2, at: [(x0 + x1) / 2, FLOORS[S5.floor].y + 1.3, q.id === "landing" ? -6.4 : q.id === "foyer" ? 7.4 : (z0 + z1) / 2 + (z1 > 5 ? 2.2 : -2.2) * (q.id === "gallery" ? 0 : 1)], plan: true });
+      marks.push({ b: b2, at: [(x0 + x1) / 2, FLOORS[S4.floor].y + 1.3, q.id === "landing" ? -6.4 : q.id === "foyer" ? 7.4 : (z0 + z1) / 2 + (z1 > 5 ? 2.2 : -2.2) * (q.id === "gallery" ? 0 : 1)], plan: true });
     }
-    if (S5.mode !== "visit" || S5.target || !S5.zone) return;
-    const z = S5.zone;
+    if (S4.mode !== "visit" || S4.target || !S4.zone) return;
+    const z = S4.zone;
     for (const n2 of neighbours(z).filter((q) => !zoneById[q.zone].hidden || zoneById[z].hidden)) {
       const fy = n2.link.kind === "stair" ? zoneById[z].floor === 1 ? 4.6 : 1.7 : n2.link.kind === "steps" || n2.link.kind === "path" ? floorOf(z) + 1 : FLOORS[zoneById[z].floor ?? zoneById[n2.zone].floor ?? 0].y + 1.55;
       const at = n2.link.kind === "spiral" ? [SPIRAL.x - (z === "attic" ? 0.9 : 0.2), z === "attic" ? 2 * DIM.storey + 1.2 : DIM.storey + 1.5, SPIRAL.z + 0.9] : n2.link.kind === "stair" ? [0, fy, zoneById[z].floor === 1 ? -3.4 : 3.3] : [n2.link.at[0], fy, n2.link.at[1]];
@@ -14140,7 +14994,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       box.append(b2);
       marks.push({ b: b2, at });
     }
-    for (const v of VIEWS.filter((q) => q.zone === z)) if (v.id !== S5.view) {
+    for (const v of VIEWS.filter((q) => q.zone === z)) if (v.id !== S4.view) {
       const p = foot2(v), b2 = el2("button", { className: "dot", onclick: () => goTo(v.id) }, el2("span", { textContent: v.title }));
       b2.setAttribute("aria-label", v.title);
       box.append(b2);
@@ -14156,9 +15010,9 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     return true;
   }
   function placeMarks() {
-    const visit2 = S5.mode === "visit";
-    engine.palaceOn = !!S5.palaceOn;
-    for (const g2 of engine.palace.children) g2.visible = S5.palaceOn && (!visit2 || sight(rig.pos, g2.userData.at));
+    const visit2 = S4.mode === "visit";
+    engine.palaceOn = !!S4.palaceOn;
+    for (const g2 of engine.palace.children) g2.visible = S4.palaceOn && engine.sees(g2.userData.zone) && (!visit2 || sight(rig.pos, g2.userData.at));
     const used = [];
     for (const m of marks) {
       const p = engine.project(m.at);
@@ -14175,7 +15029,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   }
   function sheet3(id, open) {
     if (id === "palace" && open !== false) {
-      S5.palaceOn = true;
+      S4.palaceOn = true;
       rig.dirty = true;
     }
     queueMicrotask(() => {
@@ -14232,16 +15086,16 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   var vel = [0, 0];
   var was = null;
   function loose() {
-    S5.view = null;
-    S5.target = null;
-    S5.zone = zoneAt(rig.pos[0], rig.pos[1], rig.pos[2]) || S5.zone;
+    S4.view = null;
+    S4.target = null;
+    S4.zone = zoneAt(rig.pos[0], rig.pos[1], rig.pos[2]) || S4.zone;
     refresh();
   }
   function roam(dt) {
     const k = (c2) => held.has(c2) ? 1 : 0, f = k("KeyW") - k("KeyS"), r = k("KeyD") - k("KeyA"), L = Math.hypot(f, r) || 1, v = f || r ? k("ShiftLeft") || k("ShiftRight") ? 4.2 : 2.1 : 0, s2 = Math.sin(rig.yaw), c = Math.cos(rig.yaw), a = 1 - Math.exp(-dt * 9);
     vel[0] += ((-s2 * f + c * r) / L * v - vel[0]) * a;
     vel[1] += ((-c * f - s2 * r) / L * v - vel[1]) * a;
-    if (v && (rig.busy ? rig.move.kind !== "cut" : true) && (S5.view || S5.target)) {
+    if (v && (rig.busy ? rig.move.kind !== "cut" : true) && (S4.view || S4.target)) {
       rig.stop();
       loose();
     }
@@ -14254,7 +15108,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       }
       rig.dirty = true;
       const z = zoneAt(rig.pos[0], rig.pos[1], rig.pos[2]);
-      if (z && z !== S5.zone) loose();
+      if (z && z !== S4.zone) loose();
     } else if (rig.busy) rig.foot = null;
     if (rig.foot !== null && rig.foot !== void 0 && !rig.busy) {
       const g2 = rig.foot + DIM.eye - rig.pos[1];
@@ -14265,50 +15119,50 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     }
     if (was) {
       const mx = rig.pos[0] - was[0], mz = rig.pos[2] - was[2];
-      if (Math.hypot(mx, mz) > 1e-3 && !(rig.busy && rig.move.kind === "cut")) for (const id of [...engine.shut, ...S5.front ? [] : ["door-main"]]) {
+      if (Math.hypot(mx, mz) > 1e-3 && !(rig.busy && rig.move.kind === "cut")) for (const id of [...engine.shut, ...S4.front ? [] : ["door-main"]]) {
         const d = byId[id], ex = d.at[0] - rig.pos[0], ez = d.at[2] - rig.pos[2];
         if (Math.abs(d.at[1] - rig.pos[1]) < 1.2 && Math.hypot(ex, ez) < 1.8 && ex * mx + ez * mz > 0) act(d, false);
       }
     }
     was = rig.pos.slice();
   }
-  var cellarOpen = () => !!engine && clockTrue(engine.day, engine.year, S5.hour) && engine.air.sun === 0;
+  var cellarOpen = () => !!engine && clockTrue(engine.day, engine.year, S4.hour) && engine.air.sun === 0;
   function stairLoop() {
     const c = CELLAR, [x, y, z] = rig.pos, foot3 = y - DIM.eye;
-    if (S5.looping || x < c.x0 - 0.1 || x > c.x1 + 0.1 || z > c.zTop || z < c.landing || foot3 > c.loop || cellarOpen()) return;
+    if (S4.looping || x < c.x0 - 0.1 || x > c.x1 + 0.1 || z > c.zTop || z < c.landing || foot3 > c.loop || cellarOpen()) return;
     const n2 = (+store.get("stairs") || 0) + 1;
     store.set("stairs", n2);
-    S5.looping = true;
+    S4.looping = true;
     const at = [x, c.yTop + DIM.eye, c.zTop + 0.35], d = [-Math.sin(rig.yaw) * Math.cos(rig.pitch), Math.sin(rig.pitch), -Math.cos(rig.yaw) * Math.cos(rig.pitch)], look = at.map((v, k) => v + d[k]);
     const say = n2 === 1 ? "Лестница вывела наверх." : n2 === 3 ? "Ступени те же. Верх тот же." : n2 === 7 ? "Сколько ни спускайся — наверху." : null;
     rig.jump(at, look, now(), () => {
-      S5.looping = false;
+      S4.looping = false;
       rig.foot = c.yTop;
       loose();
       if (say) toast(say);
     });
   }
   function discMorning() {
-    const d = S5.discSelf;
+    const d = S4.discSelf;
     if (!d) return;
-    const t = (S5.year || 0) * 400 * 24 + S5.day * 24 + S5.hour, dawn = d.t - d.h + (d.h < 6 ? 6 : 30);
+    const t = (S4.year || 0) * 400 * 24 + S4.day * 24 + S4.hour, dawn = d.t - d.h + (d.h < 6 ? 6 : 30);
     if (t >= dawn || t < d.t - 0.01) {
-      S5.discSelf = null;
+      S4.discSelf = null;
       engine.playing = false;
       gramophone(false);
-      if (S5.zone === "attic") toast("Утро. Пластинка остановилась сама.");
+      if (S4.zone === "attic") toast("Утро. Пластинка остановилась сама.");
     }
   }
   function kettle2() {
-    if (!S5.kettleAt || !engine.burner.visible) return;
-    const k = S5.zone === "kitchen" ? 1 : S5.zone && indoor(S5.zone) ? 0.35 : 0.12;
-    if (now() >= S5.kettleAt) {
-      if (!S5.kettleOn) {
-        S5.kettleOn = true;
-        if (S5.zone === "kitchen") toast("Чайник закипел и свистит.");
+    if (!S4.kettleAt || !engine.burner.visible) return;
+    const k = S4.zone === "kitchen" ? 1 : S4.zone && indoor(S4.zone) ? 0.35 : 0.12;
+    if (now() >= S4.kettleAt) {
+      if (!S4.kettleOn) {
+        S4.kettleOn = true;
+        if (S4.zone === "kitchen") toast("Чайник закипел и свистит.");
       }
-      if (Math.abs((S5.kettleK || 0) - k) > 0.01) {
-        S5.kettleK = k;
+      if (Math.abs((S4.kettleK || 0) - k) > 0.01) {
+        S4.kettleK = k;
         whistle(true, k);
       }
     }
@@ -14326,26 +15180,26 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   function listen() {
     const far = (p) => Math.hypot(p[0] - rig.pos[0], (p[1] - rig.pos[1]) * 2.5, p[2] - rig.pos[2]);
     for (const [id, t] of engine.taps) if (t.on) waterDistance(id, far(byId[id].at));
-    if (engine.playing) discDistance(S5.mode === "visit" ? S5.discSelf ? Math.min(far(byId.gramophone.at), 13) : far(byId.gramophone.at) : 30);
-    if (S5.zone !== "attic") S5.discRuns = 0;
+    if (engine.playing) discDistance(S4.mode === "visit" ? S4.discSelf ? Math.min(far(byId.gramophone.at), 13) : far(byId.gramophone.at) : 30);
+    if (S4.zone !== "attic") S4.discRuns = 0;
     discMorning();
     let o = 0;
-    if (S5.mode === "visit") {
+    if (S4.mode === "visit") {
       for (const w2 of WINDOWS) if (opened.has(w2.id)) {
         const d = far(w2.at);
         if (d < 9) o = Math.max(o, 1 / (1 + (d / 2.4) ** 2));
       }
     }
     {
-      const wd = (S5.weather || { wind: 0.1 }).wind, by = {};
+      const wd = (S4.weather || { wind: 0.1 }).wind, by = {};
       for (const q of WINDOWS) if (opened.has(q.id)) by[q.zone] = 1;
       for (const zz of Object.keys(engine.drafts || {})) engine.setDraft(zz, by[zz] ? 0.35 + wd : 0);
     }
-    const w = S5.weather || { rain: 0, wind: 0.1, snow: 0, cover: 0 }, z = S5.mode === "visit" ? S5.zone : null, inside = !!z && indoor(z), upper = inside && (zoneById[z].floor || 0) >= 1, near = (q) => z === q || neighbours(z || "").some((n2) => n2.zone === q && !engine.shut.has(n2.link.id));
-    const outLevel = S5.mode !== "visit" ? 0.5 : inside ? o : 1, winter = S5.weather && S5.weather.cover > 0.5, night = S5.hour > 18.4 || S5.hour < 5.5;
+    const w = S4.weather || { rain: 0, wind: 0.1, snow: 0, cover: 0 }, z = S4.mode === "visit" ? S4.zone : null, inside = !!z && indoor(z), upper = inside && (zoneById[z].floor || 0) >= 1, near = (q) => z === q || neighbours(z || "").some((n2) => n2.zone === q && !engine.shut.has(n2.link.id));
+    const outLevel = S4.mode !== "visit" ? 0.5 : inside ? o : 1, winter = S4.weather && S4.weather.cover > 0.5, night = S4.hour > 18.4 || S4.hour < 5.5;
     outdoors(outLevel * (w.rain > 0.3 ? 0.15 : 1) * (winter ? night ? 0 : 0.35 : 1), night);
-    ambience({ hiss: w.rain * (inside ? 0.12 + 0.6 * o : 1) * (S5.mode === "visit" ? 1 : 0.6), roof: w.rain * (z === "attic" ? 1 : upper ? 0.35 : inside ? 0.15 : 0), wind: w.wind * (inside ? z === "attic" ? 0.45 : 0.1 + 0.5 * o : S5.mode === "visit" ? 1 : 0.5), tick: near("dining") ? (z === "dining" ? 1 : 0.3) / (1 + (far(byId.clock.at) / 3) ** 2) * 1.6 : 0, fire: z === "living" && !engine.fireOff ? 1 / (1 + (far(byId.fire.at) / 3) ** 2) : 0 });
-    if (S5.mode === "visit" && !S5.play) {
+    ambience({ hiss: w.rain * (inside ? 0.12 + 0.6 * o : 1) * (S4.mode === "visit" ? 1 : 0.6), roof: w.rain * (z === "attic" ? 1 : upper ? 0.35 : inside ? 0.15 : 0), wind: w.wind * (inside ? z === "attic" ? 0.45 : 0.1 + 0.5 * o : S4.mode === "visit" ? 1 : 0.5), tick: near("dining") ? (z === "dining" ? 1 : 0.3) / (1 + (far(byId.clock.at) / 3) ** 2) * 1.6 : 0, fire: z === "living" && !engine.fireOff ? 1 / (1 + (far(byId.fire.at) / 3) ** 2) : 0 });
+    if (S4.mode === "visit" && !S4.play) {
       const d = Math.hypot(rig.pos[0] - (listen.p || rig.pos)[0], rig.pos[2] - (listen.p || rig.pos)[2]);
       listen.walk = (listen.walk || 0) + Math.min(d, 1);
       if (listen.walk > 0.7) {
@@ -14357,9 +15211,9 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     listen.p = rig.pos.slice();
   }
   function tapAt(x, y) {
-    if (S5.mode !== "visit") return;
-    if (S5.play === "chess") return games.chessTap(x, y);
-    if (S5.play && S5.play !== "seat") return;
+    if (S4.mode !== "visit") return;
+    if (S4.play === "chess") return games.chessTap(x, y);
+    if (S4.play && S4.play !== "seat") return;
     const { o, d } = engine.ray(x, y);
     let best = null, bt = 6;
     const along = (p2, r, far) => {
@@ -14370,7 +15224,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       palace.pick(engine.palace.children.indexOf(g2));
       return;
     }
-    for (const a2 of ACTIONS2) if (here(a2) && a2 !== S5.seat) {
+    for (const a2 of ACTIONS2) if (here(a2) && a2 !== S4.seat) {
       let t = 1e9;
       if (a2.kind === "door" && isOn(a2)) {
         for (const b2 of LEAVES2[a2.id] || []) {
@@ -14385,14 +15239,14 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     }
     const hit = groundHit(o, d);
     if (best && bt < (hit ? hit.t + (best.kind === "seat" ? 0.1 : 0.4) : 9)) return act(best);
-    if (S5.play || !hit || hit.t > 16 || !sight(rig.pos, [hit.at[0], hit.at[1] + 0.05, hit.at[2]])) return;
+    if (S4.play || !hit || hit.t > 16 || !sight(rig.pos, [hit.at[0], hit.at[1] + 0.05, hit.at[2]])) return;
     const p = hit.at, y0 = rig.pos[1] - DIM.eye, f = walker.floor(rig.pos[0], rig.pos[2], y0, 0.6);
     if (f === null || walker.blocker(...p)) return;
     const path = walker.path([rig.pos[0], f, rig.pos[2]], p, 3e4);
     if (!path) return;
     const T13 = sampleTrack(walker, path), a = path[path.length - 2], L = Math.hypot(p[0] - a[0], p[2] - a[2]) || 1;
     rig.walk(T13.points, T13.length, [p[0] + (p[0] - a[0]) / L * 5, p[1] + DIM.eye - 0.35, p[2] + (p[2] - a[2]) / L * 5], now(), loose);
-    S5.view = null;
+    S4.view = null;
     rig.foot = null;
     refresh();
   }
@@ -14400,8 +15254,8 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   var LEAVES2 = {};
   var opened = /* @__PURE__ */ new Set();
   for (const b2 of leafSolids()) (LEAVES2[b2.id.slice(5)] = LEAVES2[b2.id.slice(5)] || []).push(b2);
-  var here = (a) => a.sides ? a.sides.includes(S5.zone) : a.zone === S5.zone;
-  var isOn = (a) => a.kind === "front" ? !!S5.front : a.kind === "lamp" ? engine.lampState(a.group) : a.kind === "door" ? !engine.shut.has(a.id) : a.kind === "tap" ? engine.taps.get(a.id).on : a.kind === "fire" ? !engine.fireOff : a.kind === "window" ? opened.has(a.id) : a.kind === "disc" ? !!engine.playing : a.kind === "burner" ? engine.burner.visible : a.kind === "lid" ? engine.lidOpen(a.id) : a === S5.seat;
+  var here = (a) => a.sides ? a.sides.includes(S4.zone) : a.zone === S4.zone;
+  var isOn = (a) => a.kind === "front" ? !!S4.front : a.kind === "lamp" ? engine.lampState(a.group) : a.kind === "door" ? !engine.shut.has(a.id) : a.kind === "tap" ? engine.taps.get(a.id).on : a.kind === "fire" ? !engine.fireOff : a.kind === "window" ? opened.has(a.id) : a.kind === "disc" ? !!engine.playing : a.kind === "burner" ? engine.burner.visible : a.kind === "lid" ? engine.lidOpen(a.id) : a === S4.seat;
   var DO = {
     lid: (a, on2) => {
       engine.setLid(a.id, on2);
@@ -14416,8 +15270,8 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       click(0.6, 0.15);
     },
     front: (a, on2, sound) => {
-      S5.front = !on2;
-      engine.doorGoal = S5.front ? 1 : 0;
+      S4.front = !on2;
+      engine.doorGoal = S4.front ? 1 : 0;
       if (sound) thud(on2 ? 0.7 : 1.2);
     },
     door: (a, on2, sound) => {
@@ -14440,17 +15294,17 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       engine.fire.userData.k = on2 ? 0 : engine.air.fire;
     },
     piano: () => sitDown(),
-    seat: (a) => a === S5.seat ? games.leave() : games.sit(a),
+    seat: (a) => a === S4.seat ? games.leave() : games.sit(a),
     chess: (a) => games.chess(a),
     type: (a) => games.typewriter(a),
     scope: (a) => games.scope(a),
     book: (a) => games.read(a),
-    plan: () => plan(zoneById[S5.zone].floor || 0),
+    plan: () => plan(zoneById[S4.zone].floor || 0),
     orbit: () => orbit(),
     hour: () => sheet3("light"),
     disc: (a, on2) => {
       if (on2) {
-        if (S5.discSelf) {
+        if (S4.discSelf) {
           toast("Игла не поднимается: пластинка играет сама. До утра её не остановить.");
           return;
         }
@@ -14458,12 +15312,12 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         gramophone(false);
         return;
       }
-      S5.discRuns = (S5.discRuns || 0) + 1;
+      S4.discRuns = (S4.discRuns || 0) + 1;
       engine.playing = true;
       gramophone(true);
-      if (S5.discRuns >= 4) {
-        S5.discRuns = 0;
-        S5.discSelf = { t: (S5.year || 0) * 400 * 24 + S5.day * 24 + S5.hour, h: S5.hour };
+      if (S4.discRuns >= 4) {
+        S4.discRuns = 0;
+        S4.discSelf = { t: (S4.year || 0) * 400 * 24 + S4.day * 24 + S4.hour, h: S4.hour };
         toast("Игла опустилась сама, раньше, чем вы отпустили рычаг. Теперь прелюдию слышно по всему дому — и до утра её не снять.");
       }
     },
@@ -14472,11 +15326,11 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       thud(0.7);
     },
     burner: (a, on2) => {
-      S5.kettleAt = on2 ? 0 : now() + 26e3;
+      S4.kettleAt = on2 ? 0 : now() + 26e3;
       if (on2) {
         whistle(false);
-        S5.kettleOn = false;
-        S5.kettleK = 0;
+        S4.kettleOn = false;
+        S4.kettleK = 0;
       }
       engine.burner.visible = !on2;
       on2 ? waterOff("burner") : (click(1.3, 0.3), waterOn("burner", true));
@@ -14487,7 +15341,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       setTimeout(() => waterOff("flush"), 3200);
     },
     chime: () => {
-      const h = clockStrikes(S5.hour, engine.day, engine.year);
+      const h = clockStrikes(S4.hour, engine.day, engine.year);
       for (let i = 0; i < h; i++) bell(330, 0.32, 0.1 + i * 1.25);
     }
   };
@@ -14503,11 +15357,11 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     return L.length ? L[0][0] : a.at;
   }
   function placeActs() {
-    const show = S5.mode === "visit" && (!S5.play || S5.play === "seat") && !rig.fade ? ACTIONS2.filter((a) => here(a) && a !== S5.seat && (!a.finale || story && story.done) && !(S5.play && (a.kind === "seat" || a.kind === "door"))).map((a) => {
+    const show = S4.mode === "visit" && (!S4.play || S4.play === "seat") && !rig.fade ? ACTIONS2.filter((a) => here(a) && a !== S4.seat && (!a.finale || story && story.done) && !(S4.play && (a.kind === "seat" || a.kind === "door"))).map((a) => {
       const at = a.kind === "door" && isOn(a) ? besideDoor(a) : a.at;
       return { a, at, d: Math.hypot(at[0] - rig.pos[0], at[2] - rig.pos[2]) };
     }).filter((q) => q.d < (REACH[q.a.kind] || 2.7)).map((q) => ({ ...q, p: engine.project(q.at) })).filter((q) => q.p.front && q.p.x > 70 && q.p.x < innerWidth - 70 && q.p.y > 100 && q.p.y < innerHeight - 110 && sight(rig.pos, q.at)).map((q) => ({ ...q, k: Math.abs(q.p.x - innerWidth / 2) + (MINOR[q.a.kind] || 0) + (q.a.kind === "door" && isOn(q.a) ? 140 : 0) })).sort((p, q) => p.k - q.k).slice(0, 2) : [];
-    S5.near = show[0] ? show[0].a : null;
+    S4.near = show[0] ? show[0].a : null;
     const ids = new Set(show.map((q) => q.a.id)), taken = marks.filter((m) => m.box).map((m) => m.box);
     for (const [id, b2] of actBtn) if (!ids.has(id)) {
       b2.remove();
@@ -14539,8 +15393,8 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     });
   }
   function useNearest() {
-    if (S5.near) act(S5.near);
-    else if (S5.play === "seat") games.leave();
+    if (S4.near) act(S4.near);
+    else if (S4.play === "seat") games.leave();
   }
   var sounding = /* @__PURE__ */ new Map();
   var PC = {};
@@ -14631,7 +15485,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     $("k-up").onclick = () => shift(12);
     $("k-close").onclick = () => leavePiano();
     addEventListener("resize", () => {
-      if (S5.play === "piano") board();
+      if (S4.play === "piano") board();
     });
   }
   function sitDown() {
@@ -14655,14 +15509,14 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       if (engine && engine.taps) {
         for (const [id, t] of engine.taps) if (t.on) engine.setTap(id, false);
         whistle(false);
-        S5.kettleOn = false;
-        S5.kettleK = 0;
-        S5.kettleAt = 0;
+        S4.kettleOn = false;
+        S4.kettleK = 0;
+        S4.kettleAt = 0;
         engine.burner.visible = false;
         if (engine.playing) {
           engine.playing = false;
           gramophone(false);
-          S5.discSelf = null;
+          S4.discSelf = null;
         }
       }
     }
@@ -14680,7 +15534,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       if (P2.size === 2) pinch = two();
       moved = P2.size > 1 ? 99 : 0;
       downAt = now();
-      if (S5.play === "piano") {
+      if (S4.play === "piano") {
         const k = engine.keyUnder(e.clientX, e.clientY);
         if (k) {
           P2.get(e.pointerId).key = k;
@@ -14731,7 +15585,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     }, { passive: false });
     c.addEventListener("contextmenu", (e) => e.preventDefault());
     c.addEventListener("dblclick", () => {
-      if (S5.mode === "plan") {
+      if (S4.mode === "plan") {
       }
     });
     addEventListener("keydown", (e) => {
@@ -14743,18 +15597,18 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (S5.play === "piano" && pianoKey(e, true)) return;
-      if (S5.play === "book" && games.bookKey(e)) return;
+      if (S4.play === "piano" && pianoKey(e, true)) return;
+      if (S4.play === "book" && games.bookKey(e)) return;
       const t = e.target, typing = t.matches && t.matches("input:not([type=range]), textarea");
       if (e.key === "Escape") {
-        if (S5.play && !SHEETS.some((k) => !$(k).hidden)) return games.leave();
+        if (S4.play && !SHEETS.some((k) => !$(k).hidden)) return games.leave();
         if (SHEETS.some((s2) => !$(s2).hidden)) sheet3(null);
         else if (rig.stop()) loose();
         return;
       }
       if (typing) return;
-      if (MOVE.has(e.code) && S5.mode === "visit" && (!S5.play || S5.play === "seat")) {
-        if (S5.play && !e.code.startsWith("Shift")) games.leave();
+      if (MOVE.has(e.code) && S4.mode === "visit" && (!S4.play || S4.play === "seat")) {
+        if (S4.play && !e.code.startsWith("Shift")) games.leave();
         held.add(e.code);
         rig.dirty = true;
         e.preventDefault();
@@ -14769,10 +15623,10 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       if (e.repeat) return;
       const C2 = { KeyN: () => step2(1), KeyP: () => step2(-1), PageDown: () => step2(1), PageUp: () => step2(-1), KeyO: () => orbit(), KeyM: () => plan(), KeyV: visit, KeyL: () => mood(), BracketLeft: () => {
         if (time.mode === "clock") time.setMode("stand");
-        setHour(S5.hour - 1, true);
+        setHour(S4.hour - 1, true);
       }, BracketRight: () => {
         if (time.mode === "clock") time.setMode("stand");
-        setHour(S5.hour + 1, true);
+        setHour(S4.hour + 1, true);
       }, KeyK: () => sheet3("rooms"), KeyJ: () => sheet3("palace"), KeyE: useNearest, KeyH: () => sheet3("help"), KeyR: reset };
       if (C2[e.code]) {
         e.preventDefault();
@@ -14786,7 +15640,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     });
     addEventListener("keyup", (e) => {
       held.delete(e.code);
-      if (S5.play === "piano") pianoKey(e, false);
+      if (S4.play === "piano") pianoKey(e, false);
     });
     addEventListener("blur", () => held.clear());
     for (const b2 of $("modes").children) b2.onclick = () => ({ orbit, plan: () => plan(), visit })[b2.dataset.mode](b2.dataset.mode === "orbit" ? void 0 : void 0);
@@ -14831,17 +15685,17 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     if (time) time.tick(t, dt);
     if (story) story.tick(t);
     rig.update(t);
-    if (S5.mode === "visit" && !S5.play) {
+    if (S4.mode === "visit" && !S4.play) {
       roam(dt);
       stairLoop();
-      if (S5.zone === "cellar" && !params.has("cellar") && !store.get("cellarPassed")) store.set("cellarPassed", "1");
+      if (S4.zone === "cellar" && !params.has("cellar") && !store.get("cellarPassed")) store.set("cellarPassed", "1");
     }
     if (t > hearAt) {
       hearAt = t + 160;
       listen();
     }
     const pose = rig.pose();
-    if (pose.mode === "visit" && !S5.target) {
+    if (pose.mode === "visit" && !S4.target) {
     }
     const inZone = pose.mode === "visit" ? zoneAt(pose.pos[0], pose.pos[1], pose.pos[2]) : null;
     if (engine.stale && t >= settleAt) {
@@ -14974,7 +15828,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       $("next").addEventListener("scroll", edge);
       addEventListener("resize", edge);
       mountKeys();
-      games = mountPlay({ S: S5, rig, engine: () => engine, $, el: el2, store, now, refresh, loose, toPalace: (t) => {
+      games = mountPlay({ S: S4, rig, engine: () => engine, $, el: el2, store, now, refresh, loose, toPalace: (t) => {
         sheet3("palace", true);
         palace.fill(t);
       }, evening: () => {
@@ -14988,7 +15842,8 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       } });
       games.setup();
       if (games.typed()) engine.games.type(games.typed());
-      palace = mountPalace({ box: $("palace").querySelector(".body"), loci: LOCI, viewById, goTo, engine, rig, store, refresh, view: () => S5 });
+      palace = mountPalace({ box: $("palace").querySelector(".body"), loci: LOCI, viewById, goTo, engine, rig, store, refresh, view: () => S4, onFull: grow, initials: setInitials });
+      cellarRows2();
       let h = params.has("cellar") ? "cellar" : location.hash.slice(1) || (params.has("orbit") || params.has("manual") ? "" : "court");
       if (viewById[h] && zoneById[viewById[h].zone].hidden && !params.has("cellar") && !store.get("cellarPassed")) {
         h = "side-area";
@@ -15003,24 +15858,24 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         const d = v.look.map((x, i) => x - e[i]);
         rig.yaw = Math.atan2(-d[0], -d[2]);
         rig.pitch = Math.atan2(d[1], Math.hypot(d[0], d[2]));
-        S5.mode = "visit";
-        S5.view = h;
-        S5.zone = v.zone;
+        S4.mode = "visit";
+        S4.view = h;
+        S4.zone = v.zone;
       }
       engine.setLid("fridge", true, true);
       engine.setLid("fridge-drawer", true, true);
       engine.setLid("cellar-door", !params.has("cellar"), true);
       walker.lids = (id) => engine.lidOpen(id);
-      engine.onDrip = () => drip(S5.zone === "kitchen" ? 1 : 0.4);
-      engine.onThunder = (d) => thunder(d, S5.mode === "visit" && S5.zone && indoor(S5.zone) ? 0.6 : 1);
+      engine.onDrip = () => drip(S4.zone === "kitchen" ? 1 : 0.4);
+      engine.onThunder = (d) => thunder(d, S4.mode === "visit" && S4.zone && indoor(S4.zone) ? 0.6 : 1);
       setVolume(+(store.get("volume") ?? 1));
-      story = mountStory({ S: S5, rig, $, el: el2, store, games, sheet: (id) => sheet3(id), engine: () => engine, toast, dark: () => engine.air.sun === 0 });
+      story = mountStory({ S: S4, rig, $, el: el2, store, games, sheet: (id) => sheet3(id), engine: () => engine, toast, dark: () => engine.air.sun === 0, palaces: () => palace });
       story.mount();
       $("help-found").onclick = () => sheet3("found");
       refresh();
       engine.snapDoors();
-      time = mountTime({ S: S5, engine: () => engine, $, store, rig, now, setHour });
-      dreams = mountDreams({ S: S5, $, el: el2, store, engine: () => engine, games, rig, now, setHour, time, story, toast });
+      time = mountTime({ S: S4, engine: () => engine, $, store, rig, now, setHour });
+      dreams = mountDreams({ S: S4, $, el: el2, store, engine: () => engine, games, rig, now, setHour, time, story, toast });
       {
         const l = params.get("light"), d = params.get("date");
         time.start(l ? l in HOURS ? HOURS[l] : +l || HOURS.day : null);
@@ -15056,7 +15911,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     return time;
   }, get games() {
     return games;
-  }, zoneAt, act, tapAt, held, press, leavePiano, S: S5, rig, goTo, orbit, plan, step: step2, mood, setHour, draw, VIEWS, ROUTE, get engine() {
+  }, zoneAt, act, tapAt, held, press, leavePiano, S: S4, rig, goTo, orbit, plan, step: step2, mood, setHour, draw, VIEWS, ROUTE, get engine() {
     return engine;
   }, get palace() {
     return palace;

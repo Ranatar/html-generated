@@ -22,7 +22,7 @@ export const MATERIALS = {
   cellarBrick: M(0x6f4a3a, 0.95, { tex: 'brick', size: 0.9, bump: 1.2 }),
   cellarFloor: M(0x6b645b, 0.9, { tex: 'ashlar', size: 1.2, bump: 1 }),
   rubble: M(0x4a4038, 1, { tex: 'ashlar', size: 0.5, bump: 1.4 }),
-  chalk0: M(0xe8e4d8, 0.95, { tex: 'chalk0', size: 1, cut: true }), chalk1: M(0xe8e4d8, 0.95, { tex: 'chalk1', size: 1, cut: true }), chalk2: M(0xe8e4d8, 0.95, { tex: 'chalk2', size: 1, cut: true }), chalk3: M(0xe8e4d8, 0.95, { tex: 'chalk3', size: 1, cut: true }), chalk4: M(0xe8e4d8, 0.95, { tex: 'chalk4', size: 1, cut: true }),
+  ...Object.fromEntries(Array.from({ length: 8 }, (_, k) => ['chalkV' + k, M(0xe8e4d8, 0.95, { tex: 'chalkV' + k, size: 1, cut: true, nobake: true })])), chalk0: M(0xe8e4d8, 0.95, { tex: 'chalk0', size: 1, cut: true }), chalk1: M(0xe8e4d8, 0.95, { tex: 'chalk1', size: 1, cut: true }), chalk2: M(0xe8e4d8, 0.95, { tex: 'chalk2', size: 1, cut: true }), chalk3: M(0xe8e4d8, 0.95, { tex: 'chalk3', size: 1, cut: true }), chalk4: M(0xe8e4d8, 0.95, { tex: 'chalk4', size: 1, cut: true }),
   rope: M(0x9a8258, 0.95, { tex: 'weave', size: 0.05, bump: 0.6 }),
   void: M(0x020306, 1, { nobake: true, void: true }),   // ровная темнота; точки в ней — Engine.buildVoid
   soot: M(0x2a2320, 1, { tex: 'brick', size: 0.8, bump: 1 }),

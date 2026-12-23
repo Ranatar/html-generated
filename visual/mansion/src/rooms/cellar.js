@@ -3,6 +3,7 @@
 // Координаты — мировые x, z; высота — от пола подвала. Вход — из приямка на боковой дорожке (src/rooms/side.js).
 import { CELLAR, zoneById, FLOORS, DIM } from '../core/house.js';
 import { part } from '../build/parts-moving.js';
+import { Mesher } from '../build/mesher.js';
 const PI = Math.PI, [X0r, ZS, X1, ZN] = zoneById.cellar.rect, X0 = CELLAR.edge, FY = FLOORS[3].y, H = FLOORS[3].ceiling - FY, D = CELLAR.door;
 const ZC = (ZN + ZS) / 2, AR = 0.25, SPR = 2.5, IMP = 1.6;    // ось арочного ряда, полутолщина ряда, пята сводов, импост арок
 const PIERS = [4.25, 6.0, 8.0, 10.0], PW = 0.25;                // столбы ряда (полуширина)
@@ -34,7 +35,7 @@ export default {
     { id: 'cellar-lantern', title: 'Фонарь', type: 'lantern', x: 4.85, z: -2.45, w: 0.24, d: 0.24, h: 0.42 },
     { id: 'cellar-hang', title: 'Фонарь под сводом', type: 'hang', x: 8.9, z: -2.86, w: 0.2, d: 0.2, h: 0.1, solid: false },
     { id: 'cellar-rope', title: 'Бухта верёвки', type: 'rope', x: 4.6, z: -3.85, w: 0.6, d: 0.6, h: 0.2, solid: false },
-    ...MARKS.map((x, k) => ({ id: 'cellar-mark-' + k, type: 'mark', k, x, z: 0, w: 0.1, d: 0.1, h: 0.01, solid: false })),
+    ...MARKS.map((mx, k) => ({ id: 'cellar-mark-' + k, type: 'mark', k, mx, x: 0, z: 0, w: 0.1, d: 0.1, h: 0.01, solid: false })),   // координаты мировые: предмет стоит в нуле
   ],
   build: {
     vaults(M) {
@@ -119,7 +120,7 @@ export default {
       M.tube([[0.2, 0.03, 0], [0.32, 0.02, 0.08], [0.45, 0.015, 0.05], [0.55, 0.015, 0.12]], 0.014, 5); M.mat('linen').ball(0.016, 6, 0.55, 0.016, 0.12);
     },
     mark(M, it) {
-      M.in('cellar', 'shell', () => { const x = it.x, w = 0.42, h = 0.004; M.mat('chalk' + it.k).quadUV([x - w / 2, h, ZN - 0.1], [x + w / 2, h, ZN - 0.1], [x + w / 2, h, ZC + AR + 0.15], [x - w / 2, h, ZC + AR + 0.15], [[0, 1], [0, 0], [1, 0], [1, 1]]); });
+      M.in('cellar', 'shell', () => { const x = it.mx, w = 0.42, h = 0.004; M.mat('chalk' + it.k).quadUV([x - w / 2, h, ZN - 0.1], [x + w / 2, h, ZN - 0.1], [x + w / 2, h, ZC + AR + 0.15], [x - w / 2, h, ZC + AR + 0.15], [[0, 1], [0, 0], [1, 0], [1, 1]]); });
     },
   },
   lamps: [
@@ -141,3 +142,26 @@ export function lanternBody(M, x, y, z, h) {
     M.mat('glass').box(w, h * 0.72, w, 0, 0.02, 0, 'lrkf'); M.mat('bulb').ball(h * 0.06, 8, 0, h * 0.3, 0, 1.6); M.mat('ivory').cyl(h * 0.06, h * 0.06, h * 0.22, 10, 0, 0.02, 0);
   });
 }
+
+/** Ряды, которыми пол подвала прирастает от полностью вспомненных дворцов (src/ui/main.js): плиты, стены, своды и пята арочного ряда,
+ * у нового края — срез кладки и обломки. Мировые x, z; y — от пола подвала. Свет копируется движком с последнего запечённого ряда. */
+export const ROW = 0.6, MAX_ROWS = 8;
+export function cellarRows(n) {
+  const M = new Mesher(), a = X0 - ROW * n, b = X0 + 0.001; if (n <= 0) return [];
+  M.in('cellar', 'grown', () => {
+    M.mat('cellarFloor').grid([a, 0, ZN], [1, 0, 0], [0, 0, -1], M.cuts(0, b - a, [], 0.32), M.cuts(0, ZN - ZS, [], 0.32), null, [-a, 0]);
+    M.mat('cellarBrick'); M.quad([b, 0, ZN], [a, 0, ZN], [a, SPR, ZN], [b, SPR, ZN], 0.3); M.quad([a, 0, ZS], [b, 0, ZS], [b, SPR, ZS], [a, SPR, ZS], 0.3);
+    const vN = vault(M, ZC + AR, ZN, a, b), vS = vault(M, ZS, ZC - AR, a, b);
+    // пята арочного ряда продолжается балкой под сводами — без столбов, высоко над головой
+    M.mat('cellarBrick').box(b - a, SPR - 2.15, 2 * AR, (a + b) / 2, 2.15, ZC, 'kfb');
+    // новый край: срез пола, сводов и стен, обломки
+    M.mat('rubble').quad([a, -0.7, ZS], [a, -0.7, ZN], [a, 0, ZN], [a, 0, ZS]); const T = 0.38;
+    for (const v of [vN, vS]) M.surface((s2, t) => { const q = -v.a + 2 * v.a * s2, rr = v.R + T * t; return [a, v.yc + rr * Math.cos(q), v.zc + rr * Math.sin(q)]; }, 12, 2, 1, 1);
+    M.quad([a, 0, ZN + T], [a, 0, ZN], [a, SPR, ZN], [a, SPR, ZN + T]); M.quad([a, 0, ZS], [a, 0, ZS - T], [a, SPR, ZS - T], [a, SPR, ZS]); M.quad([a, 2.15, ZC - AR], [a, 2.15, ZC + AR], [a, SPR, ZC + AR], [a, SPR, ZC - AR]);
+    const r = (k => () => { k = (k * 16807) % 2147483647; return k / 2147483647; })(7301 + n);
+    for (let i = 0; i < 16; i++) { const z = ZS + 0.2 + (ZN - ZS - 0.4) * r(); M.mat(i % 3 ? 'cellarFloor' : 'rubble').box(0.08 + 0.18 * r(), 0.06 + 0.12 * r(), 0.12 + 0.25 * r(), a - 0.05 - 0.08 * r(), -0.12 - 0.3 * r(), z); }
+  });
+  return M.finish().batches;
+}
+/** Где черта k-го выросшего ряда: середина ряда, поперёк северного пролёта. */
+export const rowMark = k => ({ x: X0 - ROW * (k + 0.5), z0: ZC + AR + 0.15, z1: ZN - 0.1, y: FY + 0.004 });
