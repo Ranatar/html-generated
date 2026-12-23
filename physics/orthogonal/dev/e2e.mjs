@@ -17,7 +17,7 @@ await p.waitForTimeout(400);
 assert.match(await p.textContent('#mode-about'), /Mundus Orthogonalis/); ok('открывается «О мире»');
 
 // все вкладки
-for (const id of ['sign', 'lines', 'path', 'light', 'wave', 'sky', 'collide', 'gravity', 'heat', 'cosmos', 'matter', 'polar', 'particles', 'arrows', 'riddles', 'about']) {
+for (const id of ['sign', 'lines', 'path', 'light', 'wave', 'sky', 'collide', 'gravity', 'heat', 'cosmos', 'matter', 'polar', 'particles', 'arrows', 'life', 'riddles', 'about']) {
   await p.click(`.tabs button[data-mode="${id}"]`); await p.waitForTimeout(250);
   assert.equal(await p.getAttribute(`.tabs button[data-mode="${id}"]`, 'aria-selected'), 'true');
 }
@@ -88,7 +88,7 @@ assert.match(await p.textContent('#mode-wave .right'), /время/); ok('«Во
 // SVG-экспорт: каждый режим отдаёт непустой SVG
 const svgs = await p.evaluate(async () => {
   const out = {};
-  for (const id of ['sign', 'lines', 'path', 'light', 'sky', 'collide', 'wave', 'gravity', 'heat', 'cosmos', 'matter', 'polar', 'particles', 'arrows']) {
+  for (const id of ['sign', 'lines', 'path', 'light', 'sky', 'collide', 'wave', 'gravity', 'heat', 'cosmos', 'matter', 'polar', 'particles', 'arrows', 'life']) {
     document.querySelector(`.tabs button[data-mode="${id}"]`).click();
     await new Promise((r) => setTimeout(r, 700));
     let got = null;
@@ -270,4 +270,20 @@ await p.goto('about:blank'); await p.goto(file + '?gpu#m=cosmos&sub=pm'); await 
 assert.match(await txt('cosmos'), /видеокарта \(WebGL2\), 64³/); ok('?gpu: трёхмерная модель 64³ на видеокарте запущена');
 await p.goto('about:blank');
 assert.deepEqual(gpuErr, []); ok('новые пути без ошибок страницы');
+// v8: жизнь и макромолекулы.
+await p.goto('about:blank'); await p.goto(file + '#m=life&sub=leaf&Td=1.5&Tn=0.05&lph=45'); await p.waitForTimeout(800);
+assert.match(await txt('life'), /запас ночью \/ днём у них \(без расхода\)\s*1 \/ 0,616/); ok('«Жизнь → лист»: у них ночью запас полон, днём 0,616');
+await p.locator('#mode-life .presets button', { hasText: 'Белые ночи' }).click(); await p.waitForTimeout(400);
+assert.match(await txt('life'), /у них \(без расхода\)\s*0,616 \/ 0,616/); ok('«Жизнь → лист»: в белые ночи кормиться нечем');
+await p.goto('about:blank'); await p.goto(file + '#m=life&sub=memory'); await p.waitForTimeout(800);
+{ const t = await txt('life'); const a = t.match(/мир A: след до события \/ после\s*(\d+) \/ (\d+)/), b = t.match(/мир B: след до события \/ после\s*(\d+) \/ (\d+)/);
+  assert.ok(+a[1] === 0 && +a[2] > 50 && +b[1] > 50 && +b[2] === 0, t.slice(0, 200)); ok('«Жизнь → отпечаток»: у A след после события, у B — до'); }
+await p.goto('about:blank'); await p.goto(file + '#m=matter&sub=mol'); await p.waitForTimeout(600);
+await p.locator('#mode-matter .presets button', { hasText: 'Цепь у предела' }).click(); await p.waitForTimeout(300);
+assert.match(await txt('matter'), /основное состояние\s*устойчиво/);
+await p.locator('#mode-matter .presets button', { hasText: 'Та же цепь чуть длиннее' }).click(); await p.waitForTimeout(300);
+assert.match(await txt('matter'), /основное состояние\s*излучает/); ok('«Вещество → макромолекула»: цепь длиннее предела излучает');
+await p.locator('#mode-matter .presets button', { hasText: 'Лист 9×9' }).click(); await p.waitForTimeout(300);
+assert.match(await txt('matter'), /основное состояние\s*устойчиво/); ok('«Вещество → макромолекула»: лист 9×9 держит при связях, где цепь — только 9');
+assert.deepEqual(gpuErr, []); ok('новые режимы без ошибок страницы');
 await b.close();

@@ -203,7 +203,7 @@
               void 0 !== n2 && (t2 += s(r5) + ":" + n2 + ";");
             }
             return t2;
-          }, P = function(e2, t2, r5) {
+          }, P2 = function(e2, t2, r5) {
             if (this.classes = e2 || [], this.attributes = {}, this.height = 0, this.depth = 0, this.maxFontSize = 0, this.style = r5 || {}, t2) {
               t2.style.isTight() && this.classes.push("mtight");
               const e3 = t2.getColor();
@@ -230,7 +230,7 @@
           };
           class U {
             constructor(e2, t2, r5, n2) {
-              this.children = void 0, this.attributes = void 0, this.classes = void 0, this.height = void 0, this.depth = void 0, this.width = void 0, this.maxFontSize = void 0, this.style = void 0, this.italic = void 0, P.call(this, e2, r5, n2), this.children = t2 || [];
+              this.children = void 0, this.attributes = void 0, this.classes = void 0, this.height = void 0, this.depth = void 0, this.width = void 0, this.maxFontSize = void 0, this.style = void 0, this.italic = void 0, P2.call(this, e2, r5, n2), this.children = t2 || [];
             }
             setAttribute(e2, t2) {
               this.attributes[e2] = t2;
@@ -247,7 +247,7 @@
           }
           class X {
             constructor(e2, t2, r5, n2) {
-              this.children = void 0, this.attributes = void 0, this.classes = void 0, this.height = void 0, this.depth = void 0, this.maxFontSize = void 0, this.style = void 0, P.call(this, t2, n2), this.children = r5 || [], this.setAttribute("href", e2);
+              this.children = void 0, this.attributes = void 0, this.classes = void 0, this.height = void 0, this.depth = void 0, this.maxFontSize = void 0, this.style = void 0, P2.call(this, t2, n2), this.children = r5 || [], this.setAttribute("href", e2);
             }
             setAttribute(e2, t2) {
               this.attributes[e2] = t2;
@@ -3730,10 +3730,11 @@
         h("li", null, h("b", null, "Тяготение "), go2("gravity"), " — орбиты у массы (без горизонта, с отталкиванием близких пролётов), гравитационная радуга, ход часов у массы."),
         h("li", null, h("b", null, "Тепло "), go2("heat"), " — температура одной частицы и газа, контакт двух газов, свечение нагретого тела."),
         h("li", null, h("b", null, "Космос "), go2("cosmos"), " — форма четырёхмерия, «начало времени» как полюс оси, пыль и особенность, рост комков, нелинейные «блины», трёхмерная сеть, приливы и фокусировка у полюсов."),
-        h("li", null, h("b", null, "Вещество "), go2("matter"), " — потенциал заряда, кристалл с резонансным шагом, квантовая лестница, которая запирает испускание."),
+        h("li", null, h("b", null, "Вещество "), go2("matter"), " — потенциал заряда, кристалл с резонансным шагом, квантовая лестница, которая запирает испускание, и макромолекулы: почему лист держит больше вещества, чем цепь."),
         h("li", null, h("b", null, "Поляризация "), go2("polar"), " — три моды света, поляроиды в трёх измерениях, поля E и B."),
         h("li", null, h("b", null, "Частицы "), go2("particles"), " — одна вершина «частица + фотон» в рассказах разных наблюдателей; распад фотона в пару; спин и $SO(4)$."),
         h("li", null, h("b", null, "Две стрелы "), go2("arrows"), " — вещество с противоположными стрелами времени: кольца Каца, поле с условиями в прошлом и будущем, газ в хаотическом бильярде и карта, где история с двумя стрелами находится."),
+        h("li", null, h("b", null, "Жизнь "), go2("life"), " — лист, который кормится собственным свечением в тёмное небо, и отпечаток события: в какую сторону времени может помнить живое."),
         h("li", null, h("b", null, "Загадки "), go2("riddles"), " — посчитать самому.")
       ),
       h("h3", null, "Единицы и условности"),
@@ -3748,6 +3749,7 @@
       h(
         "ul",
         null,
+        h("li", null, "Живое как таковое. У Игана биология — правдоподобный вымысел поверх физики, разбора её в его заметках нет; «Жизнь» и «макромолекула» — наши модели на его физике, а сознание прибором не считается. Об этом — в эссе."),
         h("li", null, "Петлевые поправки в «Частицах»: темп распада фотона в пару посчитан на древесном уровне — с абсолютной нормировкой, но без поправок порядка $\\alpha^2$; для них нужна перенормировка римановой электродинамики."),
         h("li", null, "Доказательство, что истории с двумя стрелами нет: поиск последовательными приближениями может только не сойтись. Карта сходимости показывает, где это происходит, но не больше."),
         h("li", null, "Формулы на холстах (подписи графиков и сцен) — обычным текстом. Перенести туда KaTeX можно только через картинку из разметки, а она «заражает» холст и ломает снимок PNG."),
@@ -3895,6 +3897,16 @@
     }
     closePath() {
       this.path.push("Z");
+    }
+    // Эллипс — ломаной (64 звена хватает для экранных размеров).
+    ellipse(cx, cy, rx, ry, rot, a0, a1) {
+      const n = 64, c = Math.cos(rot), sn = Math.sin(rot);
+      for (let i = 0; i <= n; i++) {
+        const a = a0 + (a1 - a0) * i / n, x = rx * Math.cos(a), y = ry * Math.sin(a);
+        const px = cx + x * c - y * sn, py = cy + x * sn + y * c;
+        if (i === 0 && !this.path.length) this.moveTo(px, py);
+        else this.lineTo(px, py);
+      }
     }
     arc(cx, cy, r, a0, a1, ccw = false) {
       let da = a1 - a0;
@@ -4877,9 +4889,9 @@ ${body}
     );
     L.note.textContent = "Засечки — годы: на корабле золотые, дома серые. Пунктир — линия одновременности корабля в выбранной точке пути.";
     function loadPreset(id) {
-      const P = presetJourneys(st.sg);
-      st.pr = P[id] ? id : "twins";
-      legs = P[st.pr].legs.map((l) => ({ ...l }));
+      const P2 = presetJourneys(st.sg);
+      st.pr = P2[id] ? id : "twins";
+      legs = P2[st.pr].legs.map((l) => ({ ...l }));
       changed();
     }
     function changed() {
@@ -4892,8 +4904,8 @@ ${body}
     }
     function syncUi() {
       world.set(st.sg);
-      const P = presetJourneys(st.sg);
-      presetBox.replaceChildren(...Object.entries(P).map(([id, p]) => h("button", { class: st.pr === id ? "on" : "", onclick: () => loadPreset(id) }, p.title)));
+      const P2 = presetJourneys(st.sg);
+      presetBox.replaceChildren(...Object.entries(P2).map(([id, p]) => h("button", { class: st.pr === id ? "on" : "", onclick: () => loadPreset(id) }, p.title)));
       const rows = legs.map((l, i) => {
         const num = (val, on, w = "64px") => {
           const inp = h("input", { type: "number", step: "0.1", value: r4(val), style: { width: w } });
@@ -4944,7 +4956,7 @@ ${body}
     }
     let fk = 0, animRaf = 0;
     function frameXf() {
-      const P = at(st.u), A = P.a * fk, T0 = P.t * fk, X0 = P.x * fk, sg = st.sg;
+      const P2 = at(st.u), A = P2.a * fk, T0 = P2.t * fk, X0 = P2.x * fk, sg = st.sg;
       const pt = (t, x) => {
         const [a, b] = toFrame(sg, A, t - T0, x - X0);
         return { t: a, x: b };
@@ -5075,11 +5087,11 @@ ${body}
       setState(s) {
         st = merge(DEF3, s);
         st.sg = st.sg < 0 ? -1 : 1;
-        const P = presetJourneys(st.sg);
+        const P2 = presetJourneys(st.sg);
         if (st.legs) {
           legs = decodeLegs(st.legs, st.sg);
           st.pr = "";
-        } else legs = (P[st.pr] || P.twins).legs.map((l) => ({ ...l }));
+        } else legs = (P2[st.pr] || P2.twins).legs.map((l) => ({ ...l }));
         uSl.set(st.u);
         res = null;
         if (st.fr !== "ship") st.fr = "home";
@@ -6174,7 +6186,7 @@ void main() {
   } else o = vec4((vec3(7.0, 9.0, 20.0) + vec3(248.0, 246.0, 235.0) * c) / 255.0, 1.0);
 }`;
   function createWaveGL(g2, N, L, wm, world) {
-    const P = {
+    const P2 = {
       step: program(g2, FULL_VS, STEP_FS),
       kick: program(g2, FULL_VS, KICK_FS),
       drive: program(g2, FULL_VS, DRIVE_FS),
@@ -6229,16 +6241,16 @@ void main() {
       resetGain = true;
     };
     self2.step = (dt) => {
-      run2(P.step, (pr) => g2.uniform1f(pr.u.uDt, dt));
+      run2(P2.step, (pr) => g2.uniform1f(pr.u.uDt, dt));
       self2.t += dt;
     };
-    self2.kick = (x0, y0, amp, mid, sig) => run2(P.kick, (pr) => {
+    self2.kick = (x0, y0, amp, mid, sig) => run2(P2.kick, (pr) => {
       g2.uniform2f(pr.u.uX0, x0, y0);
       g2.uniform1f(pr.u.uAmp, amp);
       g2.uniform1f(pr.u.uMid, mid);
       g2.uniform1f(pr.u.uSig, sig);
     });
-    self2.drive = (x0, y0, amp, w0, bw, dt) => run2(P.drive, (pr) => {
+    self2.drive = (x0, y0, amp, w0, bw, dt) => run2(P2.drive, (pr) => {
       g2.uniform2f(pr.u.uX0, x0, y0);
       g2.uniform1f(pr.u.uF, amp * Math.cos(w0 * self2.t) * dt);
       g2.uniform1f(pr.u.uW0, w0);
@@ -6247,7 +6259,7 @@ void main() {
     function fft22(src, tmp) {
       let a = src, b = tmp;
       for (const axis of [0, 1]) for (let sub = 2; sub <= N; sub *= 2) {
-        pass(g2, P.fft, b, (pr) => {
+        pass(g2, P2.fft, b, (pr) => {
           bindTex(g2, pr, "uIn", a, 0);
           g2.uniform1f(pr.u.uN, N);
           g2.uniform1f(pr.u.uSub, sub);
@@ -6259,25 +6271,25 @@ void main() {
     }
     self2.render = (draft) => {
       g2.bindVertexArray(vao);
-      for (let part = 0; part < 2; part++) pass(g2, P.compose, C2[part], (pr) => {
+      for (let part = 0; part < 2; part++) pass(g2, P2.compose, C2[part], (pr) => {
         bindTex(g2, pr, "uS", S3[cur], 0);
         bindTex(g2, pr, "uLut", lut, 1);
         common(pr);
         g2.uniform1f(pr.u.uPart, part);
       });
       const A = fft22(C2[0], F[0]), B = fft22(C2[1], F[1]);
-      pass(g2, P.mag, Mg, (pr) => {
+      pass(g2, P2.mag, Mg, (pr) => {
         bindTex(g2, pr, "uA", A, 0);
         bindTex(g2, pr, "uB", B, 1);
         g2.uniform1f(pr.u.uScale, 1 / (N * N));
       });
       let src = Mg;
       for (const r of red) {
-        pass(g2, P.max, r, (pr) => bindTex(g2, pr, "uIn", src, 0));
+        pass(g2, P2.max, r, (pr) => bindTex(g2, pr, "uIn", src, 0));
         src = r;
       }
       const ng = 1 - gcur;
-      pass(g2, P.gain, G[ng], (pr) => {
+      pass(g2, P2.gain, G[ng], (pr) => {
         bindTex(g2, pr, "uOld", G[gcur], 0);
         bindTex(g2, pr, "uMax", src, 1);
         g2.uniform1f(pr.u.uReset, resetGain ? 1 : 0);
@@ -6289,7 +6301,7 @@ void main() {
         cv.width = N;
         cv.height = N;
       }
-      pass(g2, P.show, null, (pr) => {
+      pass(g2, P2.show, null, (pr) => {
         bindTex(g2, pr, "uM", Mg, 0);
         bindTex(g2, pr, "uG", G[gcur], 1);
         g2.uniform1f(pr.u.uDraft, draft ? 1 : 0);
@@ -6326,7 +6338,7 @@ void main() {
       return { energy: e, growing: 0 };
     };
     self2.dispose = () => {
-      for (const p of Object.values(P)) g2.deleteProgram(p.p);
+      for (const p of Object.values(P2)) g2.deleteProgram(p.p);
     };
     return self2;
   }
@@ -6881,15 +6893,15 @@ void main() {
       if (only && !only(th.src)) continue;
       let prev = null;
       for (const h2 of th.pts) {
-        const P = project(h2.e.dir, proj2, W, H, fov);
+        const P2 = project(h2.e.dir, proj2, W, H, fov);
         const amp = exposure * th.src.lum * h2.sm.w * Math.min(J_MAX, h2.e.j) / (h2.e.r * h2.e.r);
         const col = [h2.sm.rgb[0] * amp, h2.sm.rgb[1] * amp, h2.sm.rgb[2] * amp];
-        if (!P) {
+        if (!P2) {
           prev = null;
           continue;
         }
-        if (prev && Math.abs(prev.P[0] - P[0]) < W / 3 && Math.abs(prev.P[1] - P[1]) < H / 3) {
-          const dx = P[0] - prev.P[0], dy = P[1] - prev.P[1];
+        if (prev && Math.abs(prev.P[0] - P2[0]) < W / 3 && Math.abs(prev.P[1] - P2[1]) < H / 3) {
+          const dx = P2[0] - prev.P[0], dy = P2[1] - prev.P[1];
           const n = Math.max(1, Math.ceil(Math.hypot(dx, dy)));
           for (let k = 0; k < n; k++) {
             const u = (k + 0.5) / n;
@@ -6901,8 +6913,8 @@ void main() {
               (prev.col[2] * (1 - u) + col[2] * u) / n
             );
           }
-        } else splat(P[0], P[1], col[0], col[1], col[2]);
-        prev = { P, col };
+        } else splat(P2[0], P2[1], col[0], col[1], col[2]);
+        prev = { P: P2, col };
       }
     }
     return img;
@@ -6938,9 +6950,9 @@ void main() {
       const n = th.pts.length;
       for (let i = 0; i < n; i++) {
         if (i % 5 && i !== n - 1) continue;
-        const P = project(th.pts[i].e.dir, p.pj, p.w, p.h, p.fov);
-        if (!P) continue;
-        xy.push(P[0], P[1]);
+        const P2 = project(th.pts[i].e.dir, p.pj, p.w, p.h, p.fov);
+        if (!P2) continue;
+        xy.push(P2[0], P2[1]);
         ids.push(th.src.id);
       }
     }
@@ -7574,14 +7586,14 @@ void main() {
           const pts = th.pts.map((p) => project(p.e.dir, st.pj, w, hh, st.fov * DEG)).filter(Boolean);
           if (!pts.length) continue;
           let cx = 0, cy = 0;
-          for (const P of pts) {
-            cx += P[0];
-            cy += P[1];
+          for (const P2 of pts) {
+            cx += P2[0];
+            cy += P2[1];
           }
           cx /= pts.length;
           cy /= pts.length;
           let rad = 9;
-          for (const P of pts) rad = Math.max(rad, Math.hypot(P[0] - cx, P[1] - cy) + 6);
+          for (const P2 of pts) rad = Math.max(rad, Math.hypot(P2[0] - cx, P2[1] - cy) + 6);
           g2.strokeStyle = col;
           g2.lineWidth = 1.5;
           g2.beginPath();
@@ -7597,10 +7609,10 @@ void main() {
           g2.lineWidth = 2;
           g2.beginPath();
           th.pts.forEach((p, i) => {
-            const P = project(p.e.dir, st.pj, w, hh, st.fov * DEG);
-            if (!P) return;
-            if (i) g2.lineTo(ox + P[0], oy + P[1]);
-            else g2.moveTo(ox + P[0], oy + P[1]);
+            const P2 = project(p.e.dir, st.pj, w, hh, st.fov * DEG);
+            if (!P2) return;
+            if (i) g2.lineTo(ox + P2[0], oy + P2[1]);
+            else g2.moveTo(ox + P2[0], oy + P2[1]);
           });
           g2.stroke();
         }
@@ -8132,10 +8144,10 @@ void main() {
       else drawWell(g2, W, H, T);
       if (st.sub !== "well") drawScene(g2, 0, H, W, Hfull - H, T, photonCol);
     }
-    const vel = (P) => P.length === 2 ? [P[0] / P[1], 0] : [P[1] / P[0], P[2] / P[0]];
+    const vel = (P2) => P2.length === 2 ? [P2[0] / P2[1], 0] : [P2[1] / P2[0], P2[2] / P2[0]];
     function sceneObjects(photonCol, T) {
       const b = { before: [], after: [], note: "" };
-      const body = (P, m, col, label2) => ({ v: vel(P), m, col, label: label2 });
+      const body = (P2, m, col, label2) => ({ v: vel(P2), m, col, label: label2 });
       if (st.sub === "emit") {
         const e = emission(1, st.M, st.m, st.mu);
         b.before.push({ v: [0, 0], m: st.M, col: T.ortho, label: "M" });
@@ -8666,12 +8678,12 @@ void main() {
   }
   function collide(a, i, b, j, R) {
     if (a === b && i === j) return false;
-    const P = [a[4 * i] + b[4 * j], a[4 * i + 1] + b[4 * j + 1], a[4 * i + 2] + b[4 * j + 2], a[4 * i + 3] + b[4 * j + 3]];
+    const P2 = [a[4 * i] + b[4 * j], a[4 * i + 1] + b[4 * j + 1], a[4 * i + 2] + b[4 * j + 2], a[4 * i + 3] + b[4 * j + 3]];
     const D = [(a[4 * i] - b[4 * j]) / 2, (a[4 * i + 1] - b[4 * j + 1]) / 2, (a[4 * i + 2] - b[4 * j + 2]) / 2, (a[4 * i + 3] - b[4 * j + 3]) / 2];
     const dl = Math.hypot(...D);
-    const pl = Math.hypot(...P);
+    const pl = Math.hypot(...P2);
     if (pl < 1e-12 || dl < 1e-15) return false;
-    const ph = P.map((x) => x / pl);
+    const ph = P2.map((x) => x / pl);
     for (let tries = 0; tries < 6; tries++) {
       const w = [gaussRand(R), gaussRand(R), gaussRand(R), gaussRand(R)];
       const d = w[0] * ph[0] + w[1] * ph[1] + w[2] * ph[2] + w[3] * ph[3];
@@ -8679,11 +8691,11 @@ void main() {
       const wl = Math.hypot(...w);
       if (wl < 1e-12) continue;
       const Dn = w.map((x) => x / wl * dl);
-      const e1 = P[0] / 2 + Dn[0], e2 = P[0] / 2 - Dn[0];
+      const e1 = P2[0] / 2 + Dn[0], e2 = P2[0] / 2 - Dn[0];
       if (e1 <= 0 || e2 <= 0) continue;
       for (let k = 0; k < 4; k++) {
-        a[4 * i + k] = P[k] / 2 + Dn[k];
-        b[4 * j + k] = P[k] / 2 - Dn[k];
+        a[4 * i + k] = P2[k] / 2 + Dn[k];
+        b[4 * j + k] = P2[k] / 2 - Dn[k];
       }
       return true;
     }
@@ -8852,10 +8864,10 @@ void main() {
     return out;
   }
   function escapeStats(full, rates) {
-    const S3 = full.states, P = new Float64Array(S3.length), Nph = new Float64Array(S3.length), tot = new Float64Array(S3.length);
+    const S3 = full.states, P2 = new Float64Array(S3.length), Nph = new Float64Array(S3.length), tot = new Float64Array(S3.length);
     for (let i = S3.length - 1; i >= 0; i--) {
       if (S3[i].free) {
-        P[i] = 1;
+        P2[i] = 1;
         continue;
       }
       const list = rates.get(i) || [];
@@ -8863,18 +8875,18 @@ void main() {
       for (const t of list) G += t.rate;
       tot[i] = G;
       if (G <= 0) {
-        P[i] = 0;
+        P2[i] = 0;
         continue;
       }
       let p = 0, nn = 0;
       for (const t of list) {
-        p += t.rate / G * P[t.j];
+        p += t.rate / G * P2[t.j];
         nn += t.rate / G * (1 + Nph[t.j]);
       }
-      P[i] = p;
+      P2[i] = p;
       Nph[i] = nn;
     }
-    return { P, Nph, total: tot };
+    return { P: P2, Nph, total: tot };
   }
   function climbWeighted(full, rates, R, start = 0) {
     const S3 = full.states;
@@ -9051,6 +9063,172 @@ void main() {
       m = Math.max(m, (sigma > 0 ? modeLaw(1, k, T) : modeLawOurs(k, T)).amp);
     }
     return m;
+  }
+
+  // src/core/life.js
+  function modeDensity(sigma, eps) {
+    if (!(eps > 0)) return 0;
+    if (sigma > 0) return eps >= 1 ? 0 : 2 * eps * Math.sqrt(1 - eps * eps);
+    return eps * eps;
+  }
+  function occupation(eps, T) {
+    if (!(T > 0)) return 0;
+    const x = eps / T;
+    return x > 700 ? 0 : 1 / Math.expm1(x);
+  }
+  function dfdt(sigma, f2, eps, n, A0 = 1, gamma2 = 0) {
+    const A = A0 * modeDensity(sigma, eps);
+    const up = sigma > 0 ? A * (n + 1) : A * n, down = sigma > 0 ? A * n : A * (n + 1);
+    return up * (1 - f2) - down * f2 - gamma2 * f2;
+  }
+  function steady(sigma, eps, n, A0 = 1, gamma2 = 0) {
+    const A = A0 * modeDensity(sigma, eps);
+    const up = sigma > 0 ? A * (n + 1) : A * n, down = sigma > 0 ? A * n : A * (n + 1);
+    const s = up + down + gamma2;
+    return s > 0 ? up / s : 0;
+  }
+  function skyT(t, o) {
+    const P2 = o.P || 10, ph = (t % P2 + P2) % P2 / P2, d = o.dayFrac ?? 0.5, w = 0.04;
+    const s = (x) => 1 / (1 + Math.exp(-x / w));
+    const day = s(ph) * s(d - ph) + s(ph - 1);
+    return { T: o.Tnight + (o.Tday - o.Tnight) * day, day };
+  }
+  function leafHistory(sigma, o) {
+    const days = o.days || 4, P2 = o.P || 10, dt = o.dt || 0.02, n = Math.round(days * P2 / dt);
+    const ts = new Float64Array(n + 1), fs = new Float64Array(n + 1), food = new Float64Array(n + 1), dayA = new Float64Array(n + 1);
+    let f2 = o.f0 ?? 0, acc = 0;
+    const rhs2 = (t, x) => dfdt(sigma, x, o.eps, occupation(o.eps, skyT(t, o).T), o.A0 ?? 1, o.gamma ?? 0);
+    for (let i = 0; i <= n; i++) {
+      const t = i * dt;
+      ts[i] = t;
+      fs[i] = f2;
+      food[i] = acc;
+      dayA[i] = skyT(t, o).day;
+      if (i === n) break;
+      const k1 = rhs2(t, f2), k2 = rhs2(t + dt / 2, f2 + dt / 2 * k1), k3 = rhs2(t + dt / 2, f2 + dt / 2 * k2), k4 = rhs2(t + dt, f2 + dt * k3);
+      const f22 = Math.min(1, Math.max(0, f2 + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4)));
+      acc += (o.gamma ?? 0) * 0.5 * (f2 + f22) * o.eps * dt;
+      f2 = f22;
+    }
+    return { ts, f: fs, food, day: dayA };
+  }
+  function dailyFood(sigma, o) {
+    const h2 = leafHistory(sigma, { ...o, days: o.days || 5 });
+    const P2 = o.P || 10, n = h2.ts.length - 1, dt = h2.ts[1] - h2.ts[0], k = Math.round(P2 / dt);
+    return h2.food[n] - h2.food[n - k];
+  }
+  function bestEps(sigma, o) {
+    let best = 0, be = 0.5;
+    for (let i = 1; i < 40; i++) {
+      const e = i / 40;
+      const v = dailyFood(sigma, { ...o, eps: e, days: 3 });
+      if (v > best) {
+        best = v;
+        be = e;
+      }
+    }
+    let lo = Math.max(0.01, be - 0.03), hi = Math.min(0.999, be + 0.03);
+    for (let it = 0; it < 30; it++) {
+      const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3;
+      if (dailyFood(sigma, { ...o, eps: m1, days: 3 }) < dailyFood(sigma, { ...o, eps: m2, days: 3 })) lo = m1;
+      else hi = m2;
+    }
+    return 0.5 * (lo + hi);
+  }
+
+  // src/core/molecule.js
+  function eigSym(Ain, n) {
+    const A = Float64Array.from(Ain), V = new Float64Array(n * n);
+    for (let i = 0; i < n; i++) V[i * n + i] = 1;
+    for (let sweep = 0; sweep < 60; sweep++) {
+      let off = 0;
+      for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += A[p * n + q] ** 2;
+      if (off < 1e-22) break;
+      for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
+        const apq = A[p * n + q];
+        if (Math.abs(apq) < 1e-300) continue;
+        const th = (A[q * n + q] - A[p * n + p]) / (2 * apq), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1));
+        const c = 1 / Math.sqrt(t * t + 1), s = t * c;
+        for (let k = 0; k < n; k++) {
+          const akp = A[k * n + p], akq = A[k * n + q];
+          A[k * n + p] = c * akp - s * akq;
+          A[k * n + q] = s * akp + c * akq;
+        }
+        for (let k = 0; k < n; k++) {
+          const apk = A[p * n + k], aqk = A[q * n + k];
+          A[p * n + k] = c * apk - s * aqk;
+          A[q * n + k] = s * apk + c * aqk;
+        }
+        for (let k = 0; k < n; k++) {
+          const vkp = V[k * n + p], vkq = V[k * n + q];
+          V[k * n + p] = c * vkp - s * vkq;
+          V[k * n + q] = s * vkp + c * vkq;
+        }
+      }
+    }
+    const vals = Array.from({ length: n }, (_, i) => A[i * n + i]);
+    const order = vals.map((_, i) => i).sort((a, b) => vals[a] - vals[b]);
+    return { vals: order.map((i) => vals[i]), vecs: order.map((i) => Float64Array.from({ length: n }, (_, k) => V[k * n + i])) };
+  }
+  function graph(kind, size) {
+    const nodes = [], bonds = [];
+    if (kind === "sheet") {
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) nodes.push([x / Math.max(1, size - 1), y / Math.max(1, size - 1)]);
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+        const i = y * size + x;
+        if (x + 1 < size) bonds.push([i, i + 1]);
+        if (y + 1 < size) bonds.push([i, i + size]);
+      }
+    } else {
+      for (let i = 0; i < size; i++) nodes.push(kind === "ring" ? [0.5 + 0.5 * Math.cos(2 * Math.PI * i / size), 0.5 + 0.5 * Math.sin(2 * Math.PI * i / size)] : [i / Math.max(1, size - 1), 0.5]);
+      for (let i = 0; i + 1 < size; i++) bonds.push([i, i + 1]);
+      if (kind === "ring" && size > 2) bonds.push([size - 1, 0]);
+    }
+    return { nodes, bonds };
+  }
+  function normalModes(kind, size, wb, disorder = 0, seed = 1) {
+    const { nodes, bonds } = graph(kind, size), n = nodes.length, R = rng(seed);
+    const mass = Float64Array.from({ length: n }, () => 1 + disorder * (2 * R() - 1));
+    const K = new Float64Array(n * n);
+    for (const [a, b] of bonds) {
+      K[a * n + a] += 1;
+      K[b * n + b] += 1;
+      K[a * n + b] -= 1;
+      K[b * n + a] -= 1;
+    }
+    const D = new Float64Array(n * n);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) D[i * n + j] = wb * wb * K[i * n + j] / Math.sqrt(mass[i] * mass[j]);
+    const { vals, vecs } = eigSym(D, n);
+    const omega = [], modes = [];
+    vals.forEach((v, i) => {
+      if (v > 1e-9 * wb * wb) {
+        omega.push(Math.sqrt(v));
+        modes.push(vecs[i].map((x, k) => x / Math.sqrt(mass[k])));
+      }
+    });
+    return { omega, modes, n, nodes, bonds, mass };
+  }
+  function assess(m, tol = 1e-6) {
+    const w = m.omega, soft = w.length ? w[0] : Infinity;
+    let channels = 0, minGap = Infinity;
+    const distinct = [];
+    for (const x of w) if (!distinct.length || x - distinct[distinct.length - 1] > tol) distinct.push(x);
+    for (let i = 0; i < distinct.length; i++) for (let j = 0; j < i; j++) {
+      const d = distinct[i] - distinct[j];
+      if (d <= 1) channels++;
+    }
+    for (let i = 1; i < distinct.length; i++) minGap = Math.min(minGap, distinct[i] - distinct[i - 1]);
+    return { soft, groundStable: soft > 1, channels, distinct: distinct.length, minGap, modes: w.length };
+  }
+  function maxSize(kind, wb) {
+    if (wb <= 0.5) return 1;
+    const a = Math.asin(Math.min(1, 1 / (2 * wb)));
+    if (kind === "ring") return Math.floor(Math.PI / a - 1e-9);
+    return Math.floor(Math.PI / (2 * a) - 1e-9);
+  }
+  function atomsAtMax(kind, wb) {
+    const s = maxSize(kind, wb);
+    return kind === "sheet" ? s * s : s;
   }
 
   // src/ui/modes/riddles.js
@@ -9314,6 +9492,39 @@ void main() {
         ans: Tn,
         tol: 0.01,
         how: `Решение гармоники делится на sin(νT), ν = √(ω²ₘ − k²) = ${fmt(nu, 4)}. Резонанс при νT = nπ: T = ${n}π/${fmt(nu, 4)} = ${fmt(Tn, 3)}. Гармоники с k > ω_m резонансов не имеют — они затухают от концов внутрь (${modeLaw(1, 2, 5).kind === "exp" ? "sh" : ""}).`
+      });
+    }
+    {
+      const eps = r2(0.3 + 0.6 * R()), T = r2(0.3 + 2 * R()), n = occupation(eps, T), f2 = steady(1, eps, n);
+      list.push({
+        id: "leaf",
+        mode: "Жизнь",
+        q: `Лист ортогонального мира кормится испусканием света с $\\varepsilon = ${tn(eps, 2)}\\,m_{\\text{ph}}$. Небо светит на этой частоте как фотонный газ при $T = ${tn(T, 2)}$. Какая доля насосов листа будет «сыта» в равновесии с небом, если пищу не тратить?`,
+        ans: f2,
+        tol: 0.02,
+        how: `Испускание поднимает насос с темпом $\\propto n + 1$, поглощение опускает с темпом $\\propto n$: $f/(1 - f) = (n + 1)/n = e^{\\varepsilon/T} = ${tn(Math.exp(eps / T), 3)}$, откуда $f = ${tn(f2, 3)}$. Чем темнее небо, тем ближе к 1; у нас при тех же условиях было бы $1 - f = ${tn(1 - f2, 3)}$.`
+      });
+    }
+    {
+      const wb = r2(3 + 12 * R()), N = maxSize("chain", wb);
+      list.push({
+        id: "chain",
+        mode: "Вещество",
+        q: `Молекула — цепь одинаковых частиц на одинаковых связях с частотой $\\omega_{b} = ${tn(wb, 2)}\\,m_{\\text{ph}}$. Из скольких частиц наибольшая цепь, основное состояние которой не излучает?`,
+        ans: N,
+        tol: 1e-3,
+        how: `Нижняя мода свободной цепи из N: $\\omega_{1} = 2\\omega_{b}\\sin(\\pi/2N)$. Нужно $\\omega_{1} > m_{\\text{ph}}$: $\\sin(\\pi/2N) > ${tn(1 / (2 * wb), 4)}$, $N < ${tn(Math.PI / (2 * Math.asin(1 / (2 * wb))), 3)}$, то есть $N = ${N}$ (оценка $\\pi\\omega_{b} \\approx ${tn(Math.PI * wb, 1)}$). Лист со стороной ${N} держит уже ${N * N} частиц.`
+      });
+    }
+    {
+      const t0 = Math.round(20 + 40 * R());
+      list.push({
+        id: "memory",
+        mode: "Жизнь",
+        q: `В мире B порядок задан в конце истории. В момент $t = ${t0}$ по нашим часам в нём сделали малое вмешательство. Останется ли его след в моменты раньше ${t0}?`,
+        yesno: true,
+        ans: true,
+        how: "Историю мира B определяет его упорядоченный конец: её считают оттуда назад, и изменение в момент вмешательства расходится к меньшим t. След лежит со стороны большей энтропии мира — для B это наше «раньше». Существо мира B помнит то, что для нас ещё не случилось."
       });
     }
     return list;
@@ -10925,7 +11136,7 @@ void main() {
   function createPMGL(g2, N) {
     if (N < 8 || N & N - 1) throw new Error("N — степень двойки ≥ 8");
     const AW = N * 8, AH = N * N / 8, M2 = N * N * N;
-    const P = {
+    const P2 = {
       fft: program(g2, FULL_VS, FFT_FS2),
       dep: program(g2, DEP_VS, ONE_FS),
       poisson: program(g2, FULL_VS, POISSON_FS),
@@ -10955,7 +11166,7 @@ void main() {
     function fft32(src, bufs, sign) {
       let a = src, b = src === bufs[0] ? bufs[1] : bufs[0];
       for (const axis of [0, 1, 2]) for (let sub = 2; sub <= N; sub *= 2) {
-        pass(g2, P.fft, b, (pr) => {
+        pass(g2, P2.fft, b, (pr) => {
           bindTex(g2, pr, "uIn", a, 0);
           at(pr);
           g2.uniform1f(pr.u.uSub, sub);
@@ -10972,10 +11183,10 @@ void main() {
       g2.viewport(0, 0, AW, AH);
       g2.clearColor(0, 0, 0, 0);
       g2.clear(g2.COLOR_BUFFER_BIT);
-      g2.useProgram(P.dep.p);
-      bindTex(g2, P.dep, "uPos", posT, 0);
-      at(P.dep);
-      g2.uniform2f(P.dep.u.uA, AW, AH);
+      g2.useProgram(P2.dep.p);
+      bindTex(g2, P2.dep, "uPos", posT, 0);
+      at(P2.dep);
+      g2.uniform2f(P2.dep.u.uA, AW, AH);
       g2.enable(g2.BLEND);
       g2.blendFunc(g2.ONE, g2.ONE);
       g2.blendEquation(g2.FUNC_ADD);
@@ -10989,10 +11200,10 @@ void main() {
       return out[0];
     }
     function rms() {
-      pass(g2, P.sq, sq, (pr) => bindTex(g2, pr, "uIn", rho, 0));
+      pass(g2, P2.sq, sq, (pr) => bindTex(g2, pr, "uIn", rho, 0));
       let src = sq;
       for (const r of red) {
-        pass(g2, P.sum, r, (pr) => bindTex(g2, pr, "uIn", src, 0));
+        pass(g2, P2.sum, r, (pr) => bindTex(g2, pr, "uIn", src, 0));
         src = r;
       }
       return Math.sqrt(readOne(src) / M2);
@@ -11007,10 +11218,10 @@ void main() {
       g2.viewport(0, 0, img, img);
       g2.clearColor(0, 0, 0, 0);
       g2.clear(g2.COLOR_BUFFER_BIT);
-      g2.useProgram(P.proj.p);
-      bindTex(g2, P.proj, "uPos", posT, 0);
-      g2.uniform1f(P.proj.u.uImg, img);
-      g2.uniform1f(P.proj.u.uW, AW);
+      g2.useProgram(P2.proj.p);
+      bindTex(g2, P2.proj, "uPos", posT, 0);
+      g2.uniform1f(P2.proj.u.uImg, img);
+      g2.uniform1f(P2.proj.u.uW, AW);
       g2.enable(g2.BLEND);
       g2.blendFunc(g2.ONE, g2.ONE);
       g2.drawArrays(g2.POINTS, 0, M2);
@@ -11046,13 +11257,13 @@ void main() {
     function stepParticles(S3, dt, Gc, H) {
       deposit2(S3.pos[S3.c]);
       const F = fft32(rho, A, -1);
-      pass(g2, P.poisson, G1[0], (pr) => {
+      pass(g2, P2.poisson, G1[0], (pr) => {
         bindTex(g2, pr, "uF", F, 0);
         at(pr);
         g2.uniform1f(pr.u.uG, Gc);
         g2.uniform1i(pr.u.uPart, 0);
       });
-      pass(g2, P.poisson, G2[0], (pr) => {
+      pass(g2, P2.poisson, G2[0], (pr) => {
         bindTex(g2, pr, "uF", F, 0);
         at(pr);
         g2.uniform1f(pr.u.uG, Gc);
@@ -11060,7 +11271,7 @@ void main() {
       });
       const g1 = fft32(G1[0], G1, 1), g22 = fft32(G2[0], G2, 1);
       const nc = 1 - S3.c;
-      pass(g2, P.vel, S3.vel[nc], (pr) => {
+      pass(g2, P2.vel, S3.vel[nc], (pr) => {
         bindTex(g2, pr, "uPos", S3.pos[S3.c], 0);
         bindTex(g2, pr, "uVel", S3.vel[S3.c], 1);
         bindTex(g2, pr, "uG1", g1, 2);
@@ -11070,7 +11281,7 @@ void main() {
         g2.uniform1f(pr.u.uH, H);
         g2.uniform1f(pr.u.uScale, 1 / M2);
       });
-      pass(g2, P.pos, S3.pos[nc], (pr) => {
+      pass(g2, P2.pos, S3.pos[nc], (pr) => {
         bindTex(g2, pr, "uPos", S3.pos[S3.c], 0);
         bindTex(g2, pr, "uVel", S3.vel[nc], 1);
         g2.uniform1f(pr.u.uDt, dt);
@@ -11895,8 +12106,8 @@ void main() {
   }
 
   // src/ui/modes/matter.js
-  var DEF11 = { sub: "pot", R: 8, lD: 2, lm: 0, ex: 0, seed: 1 };
-  var subs = ["pot", "levels", "map"];
+  var DEF11 = { sub: "pot", R: 8, lD: 2, lm: 0, ex: 0, seed: 1, mk: "chain", ms: 20, mw: 8, md: 0, mi: 0 };
+  var subs = ["pot", "levels", "map", "mol"];
   function createMatter(ctx2) {
     const L = instrument("matter");
     let st = { ...DEF11 };
@@ -11912,7 +12123,7 @@ void main() {
       ctx2.onState();
     };
     const D = () => Math.pow(10, st.lD), m = () => Math.pow(10, st.lm);
-    const subSeg = seg([["pot", "заряд и кристалл"], ["levels", "лестница уровней"], ["map", "карта устойчивости"]], st.sub, (v) => {
+    const subSeg = seg([["pot", "заряд и кристалл"], ["levels", "лестница уровней"], ["map", "карта устойчивости"], ["mol", "макромолекула"]], st.sub, (v) => {
       st.sub = v;
       sync();
       changed();
@@ -11933,12 +12144,60 @@ void main() {
         specCache = climbCache = null;
         changed();
       } }),
+      ms: slider({ label: "Молекула: число частиц (для листа — сторона квадрата)", min: 3, max: 120, step: 1, value: st.ms, show: (v) => st.mk === "sheet" ? v + "×" + v : String(v), onInput: (v) => {
+        st.ms = v;
+        molCache = null;
+        changed();
+      } }),
+      mw: slider({ label: "Жёсткость связи: частота ω_b (в $m_{\\text{ph}}$)", min: 0.6, max: 30, step: 0.1, value: st.mw, show: (v) => fmt(v, 1), onInput: (v) => {
+        st.mw = v;
+        molCache = null;
+        changed();
+      } }),
+      md: slider({ label: "Неупорядоченность: разброс масс ±", min: 0, max: 0.5, step: 0.01, value: st.md, show: (v) => fmt(v * 100, 0) + " %", onInput: (v) => {
+        st.md = v;
+        molCache = null;
+        changed();
+      } }),
+      mi: slider({ label: "Показать моду № (0 — самая мягкая)", min: 0, max: 60, step: 1, value: st.mi, show: (v) => String(v), onInput: (v) => {
+        st.mi = v;
+        changed();
+      } }),
       ex: slider({ label: "Начальное возбуждение (номер уровня снизу)", min: 0, max: 400, step: 1, value: st.ex, show: (v) => String(v), onInput: (v) => {
         st.ex = v;
         climbCache = null;
         changed();
       } })
     };
+    const kindSeg = seg([["chain", "цепь"], ["ring", "кольцо"], ["sheet", "лист"]], st.mk, (v) => {
+      st.mk = v;
+      if (v === "sheet" && st.ms > 12) st.ms = 8;
+      if (v !== "sheet" && st.ms < 8) st.ms = 20;
+      sl.ms.querySelector("input").max = v === "sheet" ? "12" : "120";
+      sl.ms.set(st.ms);
+      molCache = null;
+      changed();
+    });
+    const molPre = h("div", { class: "presets" });
+    for (const [t, p] of [
+      ["Цепь у предела", { mk: "chain", ms: 25, mw: 8, md: 0 }],
+      ["Та же цепь чуть длиннее", { mk: "chain", ms: 27, mw: 8, md: 0 }],
+      ["Кольцо вдвое длиннее", { mk: "ring", ms: 50, mw: 8, md: 0 }],
+      ["Цепь из 9 при слабых связях", { mk: "chain", ms: 9, mw: 3, md: 0 }],
+      ["Лист 9×9 при тех же связях", { mk: "sheet", ms: 9, mw: 3, md: 0 }],
+      ["Лист 10×10 — уже излучает", { mk: "sheet", ms: 10, mw: 3, md: 0 }],
+      ["Симметричное кольцо", { mk: "ring", ms: 30, mw: 6, md: 0 }],
+      ["То же кольцо, массы вразброс", { mk: "ring", ms: 30, mw: 6, md: 0.3 }]
+    ])
+      molPre.append(h("button", { onclick: () => {
+        Object.assign(st, p);
+        st.mi = 0;
+        kindSeg.set(st.mk);
+        sl.ms.querySelector("input").max = st.mk === "sheet" ? "12" : "120";
+        pushControls();
+        molCache = null;
+        changed();
+      } }, t));
     const againBtn = h("button", { class: "btn", onclick: () => {
       st.seed = st.seed * 48271 % 2147483647;
       climbCache = null;
@@ -11968,7 +12227,13 @@ void main() {
       sl.lD,
       sl.lm,
       sl.ex,
-      againBtn
+      againBtn,
+      kindSeg,
+      molPre,
+      sl.ms,
+      sl.mw,
+      sl.md,
+      sl.mi
     );
     function pushControls() {
       subSeg.set(st.sub);
@@ -11977,12 +12242,17 @@ void main() {
     function sync() {
       subSeg.set(st.sub);
       sl.R.hidden = st.sub !== "pot";
-      sl.lD.hidden = sl.lm.hidden = st.sub === "pot";
+      sl.lD.hidden = sl.lm.hidden = st.sub === "pot" || st.sub === "mol";
+      const mol2 = st.sub === "mol";
+      kindSeg.hidden = molPre.hidden = sl.ms.hidden = sl.mw.hidden = sl.md.hidden = sl.mi.hidden = !mol2;
+      kindSeg.set(st.mk);
+      sl.ms.querySelector("input").max = st.mk === "sheet" ? "12" : "120";
       sl.ex.hidden = againBtn.hidden = st.sub !== "levels";
-      presetBox.hidden = st.sub === "pot";
+      presetBox.hidden = st.sub === "pot" || mol2;
       L.note.textContent = {
         pot: "Вверху — энергия двух одноимённых зарядов: у нас отталкивание $1/r$, у них $-\\cos(\\omega_{m} r)/r$ — вблизи притяжение, дальше чередуются гребни и впадины через $\\lambda_{\\text{min}}$. Внизу — глубина ямы в центре кластера решётки A3 (как уложены апельсины) радиуса R в зависимости от расстояния между соседями.",
         levels: "Уровни частицы в яме $U = -D\\cdot \\sin(x)/x$: по горизонтали — момент l, по вертикали — энергия; цвет — вероятность вылета. Стрелки — один путь испусканий, выбранный по скоростям переходов: каждое испускание поднимает частицу на $\\varepsilon \\le  m_{\\text{ph}}$. Скобка — окно, куда может попасть следующий переход.",
+        mol: "Молекула как целое: частицы на узлах цепи, кольца или листа, связи — одинаковые пружины. Слева — сама молекула и выбранная мода колебаний, справа — лестница частот всех мод; полоса внизу — частоты до $m_{\\text{ph}}$, куда свет может раскачать моду из основного состояния.",
         map: "Что происходит с основным состоянием при разных массе частицы m и глубине ямы D. Пунктир — $\\hbar \\omega = m_{\\text{ph}}$ для гармонической ямы $(D = 3m)$: выше и левее основное состояние уже не может излучить."
       }[st.sub];
     }
@@ -12003,12 +12273,89 @@ void main() {
       }
       return climbCache;
     }
+    let molCache = null, molRaf = 0;
+    function mol() {
+      if (!molCache) {
+        const mm = normalModes(st.mk, Math.round(st.ms), st.mw, st.md, 7);
+        molCache = { mm, a: assess(mm) };
+      }
+      return molCache;
+    }
+    function molLoop() {
+      if (L.el.hidden || st.sub !== "mol") {
+        molRaf = 0;
+        return;
+      }
+      draw();
+      molRaf = requestAnimationFrame(molLoop);
+    }
+    function drawMol(g2, T, W, H) {
+      const { mm, a } = mol(), split = W * 0.6;
+      const k = Math.min(st.mi, mm.omega.length - 1), vec = mm.modes[k] || [], w = mm.omega[k] || 0;
+      const box = { x: 40, y: 50, w: split - 70, h: H - 120 };
+      const ph = performance.now() / 1e3 * 2 * Math.PI * 0.6;
+      let mx = 1e-9;
+      for (const v of vec) mx = Math.max(mx, Math.abs(v));
+      const amp = (st.mk === "sheet" ? 0.35 : 0.3) * Math.min(box.w, box.h) / Math.max(4, Math.sqrt(mm.n)) / mx;
+      const P2 = (i, j) => [box.x + mm.nodes[i][0] * box.w, box.y + mm.nodes[i][1] * box.h + (j ? 0 : 0)];
+      const disp = (i) => vec.length ? vec[i] * amp * Math.cos(ph) : 0;
+      const pos = (i) => {
+        const [x, y] = P2(i);
+        if (st.mk === "ring") {
+          const ang = 2 * Math.PI * i / mm.n;
+          return [x + Math.cos(ang) * disp(i), y + Math.sin(ang) * disp(i)];
+        }
+        return [x, y - disp(i)];
+      };
+      g2.strokeStyle = T.line;
+      g2.lineWidth = 1.4;
+      for (const [i, j] of mm.bonds) {
+        const p = pos(i), q = pos(j);
+        g2.beginPath();
+        g2.moveTo(p[0], p[1]);
+        g2.lineTo(q[0], q[1]);
+        g2.stroke();
+      }
+      const rr = Math.max(2, Math.min(7, 140 / Math.sqrt(mm.n)));
+      for (let i = 0; i < mm.n; i++) {
+        const p = pos(i);
+        g2.fillStyle = mm.mass[i] > 1.05 ? T.warn : mm.mass[i] < 0.95 ? T.ours : T.ortho;
+        g2.beginPath();
+        g2.arc(p[0], p[1], rr * Math.sqrt(mm.mass[i]), 0, 2 * Math.PI);
+        g2.fill();
+      }
+      label(g2, T, "мода № " + k + ": ħω = " + fmt(w, 3) + " m_ph" + (w <= 1 ? " — свет раскачает её из покоя" : ""), box.x, 30, w <= 1 ? T.warn : T.ortho);
+      const lx = split + 20, lw = W - split - 60, ly = 40, lh = H - 110, wMax = Math.max(1.5, mm.omega[mm.omega.length - 1] * 1.05 || 1.5);
+      const Y = (v) => ly + lh - v / wMax * lh;
+      g2.fillStyle = T.warn;
+      g2.globalAlpha = 0.15;
+      g2.fillRect(lx, Y(1), lw, Y(0) - Y(1));
+      g2.globalAlpha = 1;
+      g2.strokeStyle = T.axis;
+      g2.lineWidth = 1;
+      g2.strokeRect(lx, ly, lw, lh);
+      label(g2, T, "частоты мод ħω (в m_ph)", lx, ly - 10, T.dim);
+      for (let v = 0; v <= wMax; v += wMax > 20 ? 10 : wMax > 6 ? 2 : 1) label(g2, T, String(v), lx - 26, Y(v) + 4, T.dim);
+      label(g2, T, "m_ph", lx + lw + 4, Y(1) + 4, T.warn);
+      mm.omega.forEach((v, i) => {
+        g2.strokeStyle = i === k ? T.accent : v <= 1 ? T.warn : T.ortho;
+        g2.lineWidth = i === k ? 2.5 : 1.2;
+        g2.beginPath();
+        g2.moveTo(lx + 6, Y(v));
+        g2.lineTo(lx + lw - 6, Y(v));
+        g2.stroke();
+      });
+      label(g2, T, a.groundStable ? "основное состояние устойчиво" : "основное состояние излучает", lx, ly + lh + 22, a.groundStable ? T.ok : T.warn);
+      label(g2, T, "каналы перетекания: " + a.channels, lx, ly + lh + 42, T.dim);
+      if (!svgOver && !molRaf) molRaf = requestAnimationFrame(molLoop);
+    }
     function draw() {
       const { g: g2, W, H } = fitCanvas(canvas, svgOver), T = themeColors();
       g2.fillStyle = T.bg;
       g2.fillRect(0, 0, W, H);
       if (st.sub === "pot") drawPot(g2, T, W, H);
       else if (st.sub === "levels") drawLevels(g2, T, W, H);
+      else if (st.sub === "mol") drawMol(g2, T, W, H);
       else drawMap(g2, T, W, H);
     }
     function drawPot(g2, T, W, H) {
@@ -12095,28 +12442,28 @@ void main() {
       for (let i = 0; i < ST.length; i++) {
         const q = ST[i];
         if (q.free || q.l > lMax) continue;
-        const P2 = F.e.P[i];
-        g2.strokeStyle = P2 < 0.01 ? T.ok : P2 > 0.99 ? T.warn : T.accent;
-        g2.globalAlpha = P2 < 0.01 ? 0.55 : 0.95;
-        g2.lineWidth = P2 < 0.01 ? 1.2 : 2;
+        const P3 = F.e.P[i];
+        g2.strokeStyle = P3 < 0.01 ? T.ok : P3 > 0.99 ? T.warn : T.accent;
+        g2.globalAlpha = P3 < 0.01 ? 0.55 : 0.95;
+        g2.lineWidth = P3 < 0.01 ? 1.2 : 2;
         g2.beginPath();
         g2.moveTo(X(q.l) - tw / 2, Y(q.E));
         g2.lineTo(X(q.l) + tw / 2, Y(q.E));
         g2.stroke();
       }
       g2.globalAlpha = 1;
-      const P = cl.path.map((i) => ST[i]);
-      for (let i = 1; i < P.length; i++) {
-        const b = P[i];
+      const P2 = cl.path.map((i) => ST[i]);
+      for (let i = 1; i < P2.length; i++) {
+        const b = P2[i];
         if (b.free) {
-          arrow(g2, X(P[i - 1].l), Y(P[i - 1].E), X(P[i - 1].l), Y(top) - 18, T.warn, 2, 8);
-          label(g2, T, "вылет", X(P[i - 1].l) + 8, Y(top) - 20, T.warn);
-        } else arrow(g2, X(P[i - 1].l), Y(P[i - 1].E), X(b.l), Y(b.E), T.ortho, 1.6, 6);
+          arrow(g2, X(P2[i - 1].l), Y(P2[i - 1].E), X(P2[i - 1].l), Y(top) - 18, T.warn, 2, 8);
+          label(g2, T, "вылет", X(P2[i - 1].l) + 8, Y(top) - 20, T.warn);
+        } else arrow(g2, X(P2[i - 1].l), Y(P2[i - 1].E), X(b.l), Y(b.E), T.ortho, 1.6, 6);
       }
-      const last = P[P.length - 1].free ? P[P.length - 2] : P[P.length - 1];
+      const last = P2[P2.length - 1].free ? P2[P2.length - 2] : P2[P2.length - 1];
       g2.fillStyle = T.accent;
       g2.beginPath();
-      g2.arc(X(P[0].l), Y(P[0].E), 4, 0, 2 * Math.PI);
+      g2.arc(X(P2[0].l), Y(P2[0].E), 4, 0, 2 * Math.PI);
       g2.fill();
       g2.fillStyle = cl.end === "free" ? T.warn : T.ok;
       g2.beginPath();
@@ -12296,7 +12643,7 @@ void main() {
             h("p", null, "Множитель $\\kappa(2\\varepsilon^{2} + 1)/3$: медленный свет $(\\varepsilon \\to  m_{\\text{ph}})$ почти не испускается — у него нет фазового объёма; мягкие фотоны уносятся в основном продольной модой, поле которой не слабеет с частотой.")
           )
         );
-      } else {
+      } else if (st.sub === "map") {
         const c = classify(D(), m()), w = win();
         kids.push(
           facts([
@@ -12321,7 +12668,31 @@ void main() {
           )
         );
       }
-      kids.push(h("p", { class: "model" }, "Потенциал заряда — Иган, «Riemannian Electromagnetism [Extra]»; кластер — прямая сумма по узлам. Форма ямы $-D\\cdot \\sin(x)/x$ и критерий «зазор $\\le  m_{\\text{ph}}$» — по «Riemannian Quantum Mechanics»; уровни и функции — численное решение радиального уравнения Шрёдингера; скорости переходов — золотое правило с дипольным элементом и плотностью состояний риманова света (модель, относительные единицы)."));
+      if (st.sub !== "mol") kids.push(h("p", { class: "model" }, "Потенциал заряда — Иган, «Riemannian Electromagnetism [Extra]»; кластер — прямая сумма по узлам. Форма ямы $-D\\cdot \\sin(x)/x$ и критерий «зазор $\\le  m_{\\text{ph}}$» — по «Riemannian Quantum Mechanics»; уровни и функции — численное решение радиального уравнения Шрёдингера; скорости переходов — золотое правило с дипольным элементом и плотностью состояний риманова света (модель, относительные единицы)."));
+      if (st.sub === "mol") {
+        const { mm, a } = mol(), lim = maxSize(st.mk, st.mw), atoms = atomsAtMax(st.mk, st.mw);
+        kids.push(
+          facts([
+            ["частиц", String(mm.n)],
+            ["мод колебаний", String(a.modes) + " (разных частот " + a.distinct + ")"],
+            ["самая мягкая мода ħω", fmt(a.soft, 3) + " $m_{\\text{ph}}$", a.groundStable ? "ok" : "warn"],
+            ["основное состояние", a.groundStable ? "устойчиво" : "излучает: свет раскачивает мягкие моды", a.groundStable ? "ok" : "warn"],
+            ["предел при этой жёсткости", st.mk === "sheet" ? "сторона " + lim + " — " + atoms + " частиц" : lim + " частиц"],
+            ["для сравнения: цепь / кольцо / лист", atomsAtMax("chain", st.mw) + " / " + atomsAtMax("ring", st.mw) + " / " + atomsAtMax("sheet", st.mw) + " частиц"],
+            ["каналы перетекания $0 < \\omega_{i} - \\omega_{j} \\le  m_{\\text{ph}}$", String(a.channels), a.channels > 2 * a.distinct ? "warn" : ""],
+            ["наименьший зазор между частотами", isFinite(a.minGap) ? fmt(a.minGap, 4) + " $m_{\\text{ph}}$" : "—"]
+          ]),
+          fx(String.raw`\text{цепь: } \omega_k = 2\omega_b\sin\tfrac{k\pi}{2N}`, String.raw`\text{кольцо: } \omega_k = 2\omega_b\sin\tfrac{k\pi}{N}`, String.raw`\omega_{\min} > m_{\text{ph}} \Rightarrow N_{\text{цепи}} \lesssim \pi\,\omega_b/m_{\text{ph}}`),
+          h(
+            "div",
+            { class: "explain" },
+            h("p", null, "Устойчивость отдельной частицы (лестница уровней) ещё не делает устойчивой молекулу: у неё есть коллективные колебания, и самые мягкие из них медленнее любой связи. Если квант мягкой моды не больше $m_{\\text{ph}}$, молекула в покое испускает свет и раскачивается — так же, как частица в мелкой яме."),
+            h("p", null, "Длинная цепь мягче короткой: её нижняя частота падает как $1/N$, и при данной жёсткости цепь не может быть длиннее $\\approx  \\pi \\omega_{b}/m_{\\text{ph}}$. Кольцо вдвое длиннее, потому что у него нет свободных концов. Лист со стороной $n$ так же мягок, как цепь из $n$, но частиц в нём $n^{2}$. Это и есть довод Игана в пользу больших «полимерных, может быть, листовых» молекул: при той же жёсткости лист держит в $\\pi\\omega_{b}$ раз больше вещества, чем цепь."),
+            h("p", null, "Возбуждённая молекула опаснее: энергия может перетекать между модами, испуская свет, если разность их частот лежит в $(0, m_{\\text{ph}}]$. Симметрия собирает частоты в одинаковые группы — между равными частотами перетекать нечему. Разброс масс разбивает группы в «чащу» близких уровней, и каналов становится много: у Игана это довод за упорядоченное, почти кристаллическое строение живого вещества.")
+          ),
+          h("p", { class: "model" }, "Модель наша: одинаковые пружины, одна поляризация смещений, гармоническое приближение, сдвиг молекулы целиком отброшен. Вращение не учтено: его уровни $\\propto J(J+1)$, зазоры растут, и раскачка вращения светом останавливается сама. У Игана — только качественные критерии из раздела «Macromolecules».")
+        );
+      }
       L.right.replaceChildren(...kids);
     }
     return {
@@ -12334,6 +12705,10 @@ void main() {
         draw();
         passport();
       },
+      deactivate() {
+        cancelAnimationFrame(molRaf);
+        molRaf = 0;
+      },
       redraw() {
         if (!L.el.hidden) {
           draw();
@@ -12344,7 +12719,8 @@ void main() {
       setState(s) {
         st = merge(DEF11, s);
         if (!subs.includes(st.sub)) st.sub = "pot";
-        specCache = climbCache = scanCache = null;
+        if (!["chain", "ring", "sheet"].includes(st.mk)) st.mk = "chain";
+        specCache = climbCache = scanCache = molCache = null;
         pushControls();
       },
       exportCanvas: () => canvas,
@@ -12394,8 +12770,8 @@ void main() {
     let r = rho;
     const out = [];
     for (const w of wires) {
-      const P = proj(w);
-      r = mul(mul(P, r), P);
+      const P2 = proj(w);
+      r = mul(mul(P2, r), P2);
       out.push(tr(r));
     }
     return { fractions: out, rho: r };
@@ -13506,11 +13882,11 @@ void main() {
       g2.beginPath();
       g2.arc(bx + 0.5 * side, by + 0.5 * side, 0.2 * side, 0, 2 * Math.PI);
       g2.stroke();
-      for (const [P, col] of [[Gs.A[t], T.ortho], [Gs.B[t], T.ok]]) {
+      for (const [P2, col] of [[Gs.A[t], T.ortho], [Gs.B[t], T.ok]]) {
         g2.fillStyle = col;
-        for (let i = 0; i < P.length / 2; i++) {
+        for (let i = 0; i < P2.length / 2; i++) {
           g2.beginPath();
-          g2.arc(bx + P[2 * i] * side, by + (1 - P[2 * i + 1]) * side, 3.2, 0, 2 * Math.PI);
+          g2.arc(bx + P2[2 * i] * side, by + (1 - P2[2 * i + 1]) * side, 3.2, 0, 2 * Math.PI);
           g2.fill();
         }
       }
@@ -13785,14 +14161,14 @@ void main() {
       else if (st.sub === "rates") drawRates(g2, T, W, H);
       else drawSpin(g2, T, W, H);
     }
-    const P = (cx, cy, s) => (v) => [cx + s * v[1], cy - s * v[0]];
+    const P2 = (cx, cy, s) => (v) => [cx + s * v[1], cy - s * v[0]];
     function drawVertex(g2, T, W, H) {
       const vx = vertex(st.m, 1, st.or * D2R), a = st.a * D2R;
       if (!vx) {
         label(g2, T, "Треугольник не замыкается: нужно M ≤ 2m.", 30, 40, T.warn);
         return;
       }
-      const s = Math.min(W * 0.18, H * 0.28) / Math.max(1, st.m), cx = W * 0.25, cy = H * 0.5, p = P(cx, cy, s);
+      const s = Math.min(W * 0.18, H * 0.28) / Math.max(1, st.m), cx = W * 0.25, cy = H * 0.5, p = P2(cx, cy, s);
       g2.strokeStyle = T.grid;
       g2.lineWidth = 1;
       g2.beginPath();
@@ -13835,7 +14211,7 @@ void main() {
       label(g2, T, "до", cx2 - s2 * 1.2, cy2 + s2 * 0.95, T.dim);
       arrow(g2, cx2 - s2 * 1.25, cy2 + s2, cx2 - s2 * 1.25, cy2 - s2, T.axis, 1, 6);
       label(g2, T, "t′", cx2 - s2 * 1.25 + 6, cy2 - s2);
-      const q = P(cx2, cy2, s2 / st.m);
+      const q = P2(cx2, cy2, s2 / st.m);
       const vin = inFrame(vx.pin, a), vout = inFrame(vx.pout, a), vk = inFrame(vx.k, a);
       const A = q([-vin[0], -vin[1]]), B = q([0, 0]), C2 = q(vout), K0 = q([-vk[0] * st.m, -vk[1] * st.m]);
       const colIn = vin[0] >= 0 ? T.ortho : T.warn, colOut = vout[0] >= 0 ? T.ortho : T.warn;
@@ -13900,7 +14276,7 @@ void main() {
     }
     function drawSpin(g2, T, W, H) {
       const al = st.al * D2R, be = st.be * D2R, q = isoclinic(al, be);
-      const s = Math.min(W * 0.14, H * 0.2), cx = W * 0.2, cy = H * 0.33, p = P(cx, cy, s);
+      const s = Math.min(W * 0.14, H * 0.2), cx = W * 0.2, cy = H * 0.33, p = P2(cx, cy, s);
       g2.strokeStyle = T.grid;
       g2.beginPath();
       g2.arc(cx, cy, s, 0, 2 * Math.PI);
@@ -13951,12 +14327,12 @@ void main() {
         const top = [cx, y0 - s];
         arrow(g2, cx, y0, top[0], top[1], T.accent, 2, 7);
         for (const sg of [1, -1]) {
-          const P2 = [cx + sg * k.q * s, y0 - 0.5 * s];
-          arrow(g2, cx, y0, P2[0], P2[1], col, 2, 7);
+          const P3 = [cx + sg * k.q * s, y0 - 0.5 * s];
+          arrow(g2, cx, y0, P3[0], P3[1], col, 2, 7);
           g2.setLineDash([3, 3]);
           g2.strokeStyle = col;
           g2.beginPath();
-          g2.moveTo(P2[0], P2[1]);
+          g2.moveTo(P3[0], P3[1]);
           g2.lineTo(top[0], top[1]);
           g2.stroke();
           g2.setLineDash([]);
@@ -14142,9 +14518,457 @@ void main() {
     };
   }
 
+  // src/core/footprint.js
+  var TAU = 2 * Math.PI;
+  var wrap = (x) => x - Math.floor(x);
+  function force(q, i, L, K, c) {
+    const a = q[(i + 1) % L], b = q[(i - 1 + L) % L], x = q[i];
+    return (K * Math.sin(TAU * x) + c * (Math.sin(TAU * (a - x)) + Math.sin(TAU * (b - x)))) / TAU;
+  }
+  function stepFwd(q, p, K, c) {
+    const L = q.length, F = new Float64Array(L);
+    for (let i = 0; i < L; i++) F[i] = force(q, i, L, K, c);
+    for (let i = 0; i < L; i++) {
+      p[i] += F[i];
+      q[i] = wrap(q[i] + p[i]);
+    }
+  }
+  function stepBack(q, p, K, c) {
+    const L = q.length;
+    for (let i = 0; i < L; i++) q[i] = wrap(q[i] - p[i]);
+    const F = new Float64Array(L);
+    for (let i = 0; i < L; i++) F[i] = force(q, i, L, K, c);
+    for (let i = 0; i < L; i++) p[i] -= F[i];
+  }
+  function ordered(L, s, seed) {
+    const R = rng(seed), q = new Float64Array(L), p = new Float64Array(L);
+    for (let i = 0; i < L; i++) {
+      q[i] = wrap(s * (R() - 0.5));
+      p[i] = s * 0.2 * (R() - 0.5);
+    }
+    return { q, p };
+  }
+  function coarseEntropy(q, p) {
+    const H = new Float64Array(64), L = q.length;
+    for (let i = 0; i < L; i++) H[Math.floor(q[i] * 8) * 8 + Math.floor(wrap(p[i]) * 8)]++;
+    let s = 0;
+    for (const h2 of H) if (h2 > 0) {
+      const P2 = h2 / L;
+      s -= P2 * Math.log(P2);
+    }
+    return s / Math.log(64);
+  }
+  function history3(arrow2, o, kick2) {
+    const { L, T, K, c, s, seed } = o;
+    const Q = Array.from({ length: T + 1 }), P2 = Array.from({ length: T + 1 });
+    const st = ordered(L, s, seed);
+    if (arrow2 > 0) {
+      for (let t = 0; t <= T; t++) {
+        if (kick2 && t === kick2.t) st.p[kick2.x] += kick2.d;
+        Q[t] = Float64Array.from(st.q);
+        P2[t] = Float64Array.from(st.p);
+        if (t < T) stepFwd(st.q, st.p, K, c);
+      }
+    } else {
+      for (let t = T; t >= 0; t--) {
+        if (kick2 && t === kick2.t) st.p[kick2.x] += kick2.d;
+        Q[t] = Float64Array.from(st.q);
+        P2[t] = Float64Array.from(st.p);
+        if (t > 0) stepBack(st.q, st.p, K, c);
+      }
+    }
+    return { Q, P: P2 };
+  }
+  function footprint(arrow2, o) {
+    const base = history3(arrow2, o), kicked = history3(arrow2, o, { t: o.t0, x: o.x0, d: o.delta });
+    const map = new Float32Array((o.T + 1) * o.L), S3 = new Float64Array(o.T + 1);
+    for (let t = 0; t <= o.T; t++) {
+      S3[t] = coarseEntropy(base.Q[t], base.P[t]);
+      for (let i = 0; i < o.L; i++) {
+        let d = Math.abs(base.Q[t][i] - kicked.Q[t][i]);
+        d = Math.min(d, 1 - d);
+        const dp = Math.abs(base.P[t][i] - kicked.P[t][i]);
+        const v = Math.max(d, dp);
+        map[t * o.L + i] = v > 0 ? Math.log10(v) : -20;
+      }
+    }
+    return { map, S: S3 };
+  }
+  function sides(fp, o, thr = -6) {
+    let before = 0, after = 0;
+    for (let t = 0; t <= o.T; t++) for (let i = 0; i < o.L; i++) if (fp.map[t * o.L + i] > thr) {
+      if (t < o.t0) before++;
+      else if (t > o.t0) after++;
+    }
+    return { before, after };
+  }
+
+  // src/ui/modes/life.js
+  var DEF15 = { sub: "leaf", lph: 45, Td: 1.5, Tn: 0.05, lg: 0.2, x0: 48, t0: 40, fK: 1.2, fc: 0.5, seed: 2 };
+  var SUBS2 = ["leaf", "memory"];
+  var P = 10;
+  var DAYS = 4;
+  var FP = { L: 96, T: 80, s: 0.02, delta: 1e-9 };
+  function createLife(ctx2) {
+    const L = instrument("life");
+    let st = { ...DEF15 };
+    const canvas = canvasIn(L.stage);
+    let svgOver = null, raf = 0, t0 = 0;
+    const redraw = rafThrottle(() => {
+      draw();
+      passport();
+    });
+    const changed = () => {
+      cache2 = null;
+      fcache = null;
+      redraw();
+      ctx2.onState();
+    };
+    const subSeg = seg([["leaf", "лист, питающийся свечением"], ["memory", "отпечаток события: память и стрела"]], st.sub, (v) => {
+      st.sub = v;
+      sync();
+      changed();
+    });
+    const mk = (k, label2, min, max, step3, show) => slider({ label: label2, min, max, step: step3, value: st[k], show: show || ((v) => fmt(v, 2)), onInput: (v) => {
+      st[k] = v;
+      changed();
+    } });
+    const sl = {
+      lph: mk("lph", "Цвет излучения листа: угол φ на окружности дисперсии", 3, 87, 0.5, (v) => fmt(v, 1) + "° (ε = " + fmt(Math.cos(v * DEG), 3) + " m_ph)"),
+      Td: mk("Td", "Небо днём: температура света", 0.02, 5, 0.01, (v) => fmt(v, 2)),
+      Tn: mk("Tn", "Небо ночью: температура света", 0.01, 5, 0.01, (v) => fmt(v, 2)),
+      lg: mk("lg", "Расход пищи γ (в долях темпа насоса A)", 0, 3, 0.01, (v) => fmt(v, 2)),
+      t0: mk("t0", "Момент вмешательства t₀", 8, FP.T - 8, 1, (v) => String(v)),
+      x0: mk("x0", "Место вмешательства x₀", 0, FP.L - 1, 1, (v) => String(v)),
+      fK: mk("fK", "Хаотичность K", 0.3, 3, 0.05),
+      fc: mk("fc", "Связь соседей c", 0, 1.5, 0.05)
+    };
+    const presetBox = h("div", { class: "presets" });
+    const PRE = [
+      ["Тёмная ночь, светлый день", { Td: 1.5, Tn: 0.05, lg: 0.2 }],
+      ["Белые ночи", { Td: 1.5, Tn: 1.5, lg: 0.2 }],
+      ["Вечная ночь", { Td: 0.02, Tn: 0.02, lg: 0.2 }],
+      ["Голодный лист: γ > A", { Td: 1.5, Tn: 0.05, lg: 2 }],
+      ["Красный свет (почти покой)", { lph: 8 }],
+      ["Бесконечно быстрый свет", { lph: 85 }],
+      ["Лучший цвет", null]
+    ];
+    for (const [t, p] of PRE) presetBox.append(h("button", { onclick: () => {
+      if (p) Object.assign(st, p);
+      else st.lph = Math.acos(bestEps(1, opts())) / DEG;
+      st.lph = Math.round(st.lph * 2) / 2;
+      pushControls();
+      changed();
+    } }, t));
+    L.left.append(
+      h("h2", null, "Жизнь"),
+      h("p", { class: "lede" }, "У Игана растения делают пищу, излучая свет в тёмное ночное небо: рождение света прибавляет веществу энергии. Здесь — наша модель такого листа и опыт о том, в какую сторону времени живое может помнить."),
+      subSeg,
+      sl.lph,
+      sl.Td,
+      sl.Tn,
+      sl.lg,
+      presetBox,
+      sl.t0,
+      sl.x0,
+      sl.fK,
+      sl.fc
+    );
+    function pushControls() {
+      for (const k of Object.keys(sl)) sl[k].set(st[k]);
+      subSeg.set(st.sub);
+    }
+    function sync() {
+      subSeg.set(st.sub);
+      const leaf = st.sub === "leaf";
+      for (const k of ["lph", "Td", "Tn", "lg"]) sl[k].hidden = !leaf;
+      presetBox.hidden = !leaf;
+      for (const k of ["t0", "x0", "fK", "fc"]) sl[k].hidden = leaf;
+      L.note.textContent = leaf ? "Доля «накормленных» насосов листа за четверо суток: золото — ортогональный мир (кормит испускание), серебро — наш (кормит поглощение). Фон — день и ночь. Внизу — суточная пища по цвету излучения. Время — в единицах $1/A$." : "Слева мир A (порядок в начале истории), справа мир B (порядок в конце). Время идёт вверх. Яркость — насколько история с вмешательством в точке ★ отличается от истории без него (логарифм). Справа от каждой карты — грубая энтропия.";
+      if (!raf && !L.el.hidden) {
+        t0 = performance.now();
+        raf = requestAnimationFrame(loop);
+      }
+    }
+    function loop() {
+      if (L.el.hidden) {
+        raf = 0;
+        return;
+      }
+      if (st.sub === "leaf") draw();
+      raf = requestAnimationFrame(loop);
+    }
+    const opts = () => ({ eps: Math.cos(st.lph * DEG), Tday: st.Td, Tnight: st.Tn, gamma: st.lg, A0: 1, P, dayFrac: 0.5 });
+    let cache2 = null;
+    function leafData() {
+      if (!cache2) {
+        const o = opts();
+        const spec = (sg) => {
+          const a = [];
+          for (let i = 1; i <= 60; i++) {
+            const e = i / 61;
+            a.push([e, dailyFood(sg, { ...o, eps: e, days: 3 })]);
+          }
+          return a;
+        };
+        cache2 = { o, A: leafHistory(1, { ...o, days: DAYS }), U: leafHistory(-1, { ...o, days: DAYS }), sA: spec(1), sU: spec(-1), fA: dailyFood(1, o), fU: dailyFood(-1, o) };
+      }
+      return cache2;
+    }
+    let fcache = null;
+    function fpData() {
+      if (!fcache) {
+        const o = { ...FP, K: st.fK, c: st.fc, seed: st.seed, t0: st.t0, x0: st.x0 };
+        const A = footprint(1, o), B = footprint(-1, o);
+        fcache = { o, A, B, sA: sides(A, o), sB: sides(B, o) };
+      }
+      return fcache;
+    }
+    const colorOfPhi = (phi) => {
+      const b = band(10 * DEG);
+      return isVisible(phi, b) ? cssOfNm(nmOfPhi(phi, b)) : null;
+    };
+    function drawLeaf(g2, T, W, H) {
+      const d = leafData(), split = W * 0.64;
+      const box = { x: 60, y: 30, w: split - 80, h: H * 0.5 - 40 };
+      const tEnd = DAYS * P;
+      const X = (t) => box.x + t / tEnd * box.w;
+      for (let i = 0; i < d.A.ts.length; i += 10) {
+        if (d.A.day[i] > 0.5) {
+          g2.fillStyle = T.grid;
+          g2.fillRect(X(d.A.ts[i]), box.y, box.w / d.A.ts.length * 10 + 1, box.h);
+        }
+      }
+      const fr = frame(g2, T, box, [0, tEnd], [0, 1], "время (сутки по " + P + ")", "доля накормленных насосов f", [[0, "0"], [P, "1"], [2 * P, "2"], [3 * P, "3"], [4 * P, "4"]], [[0, "0"], [0.5, "0,5"], [1, "1"]]);
+      const pts = (hh) => Array.from(hh.ts, (t, i) => [fr.X(t), fr.Y(hh.f[i])]);
+      curve(g2, pts(d.U), T.ours, 2);
+      curve(g2, pts(d.A), T.ortho, 2.4);
+      label(g2, T, "полосы — день", box.x + 6, box.y + 14, T.dim);
+      const tNow = (performance.now() - t0) / 1e3 * 2 % tEnd;
+      g2.strokeStyle = T.accent;
+      g2.lineWidth = 1;
+      g2.beginPath();
+      g2.moveTo(fr.X(tNow), box.y);
+      g2.lineTo(fr.X(tNow), box.y + box.h);
+      g2.stroke();
+      const sb = { x: 60, y: H * 0.5 + 40, w: split - 80, h: H * 0.5 - 90 };
+      const mx = Math.max(...d.sA.map((p) => p[1]), ...d.sU.map((p) => p[1]), 1e-9);
+      const sf = frame(g2, T, sb, [0, 1], [0, mx * 1.1], "ε = ħω/m_ph  (1 — медленный красный край, 0 — бесконечно быстрый свет)", "пища за сутки на насос", [[0, "0"], [0.25, "¼"], [0.5, "½"], [Math.SQRT1_2, "1/√2"], [1, "1"]], []);
+      curve(g2, d.sU.map(([e2, v]) => [sf.X(e2), sf.Y(v)]), T.ours, 1.8);
+      curve(g2, d.sA.map(([e2, v]) => [sf.X(e2), sf.Y(v)]), T.ortho, 2.2);
+      const e = d.o.eps;
+      g2.strokeStyle = T.accent;
+      g2.beginPath();
+      g2.moveTo(sf.X(e), sb.y);
+      g2.lineTo(sf.X(e), sb.y + sb.h);
+      g2.stroke();
+      const sx = split + 10, sw = W - split - 30, sy = 30, sh = H - 60;
+      const k = Math.floor(tNow / (d.A.ts[1] - d.A.ts[0])), day = d.A.day[Math.min(k, d.A.day.length - 1)];
+      const sky = skyT(tNow, d.o).T, n = occupation(e, sky);
+      g2.fillStyle = T.draft ? day > 0.5 ? "#e9e4d2" : "#cfd3dc" : day > 0.5 ? "#2a3550" : "#05070f";
+      g2.fillRect(sx, sy, sw, sh * 0.7);
+      g2.fillStyle = T.draft ? "#d9cfae" : "#1b1a12";
+      g2.fillRect(sx, sy + sh * 0.7, sw, sh * 0.3);
+      if (day > 0.5) {
+        g2.fillStyle = T.draft ? "#c9a227" : "#f2d27a";
+        g2.beginPath();
+        g2.arc(sx + sw * 0.8, sy + sh * 0.12, 16, 0, 2 * Math.PI);
+        g2.fill();
+      } else for (let i = 0; i < 30; i++) {
+        g2.fillStyle = T.dim;
+        g2.fillRect(sx + i * 73 % 97 / 97 * sw, sy + i * 41 % 89 / 89 * sh * 0.6, 1.5, 1.5);
+      }
+      const lx = sx + sw / 2, ly = sy + sh * 0.7;
+      const fA = d.A.f[Math.min(k, d.A.f.length - 1)], fU = d.U.f[Math.min(k, d.U.f.length - 1)];
+      const lc = colorOfPhi(st.lph * DEG) || T.accent;
+      g2.fillStyle = T.draft ? "#7a8f4a" : "#3d5a2c";
+      g2.beginPath();
+      g2.ellipse(lx, ly - 30, 60, 22, -0.25, 0, 2 * Math.PI);
+      g2.fill();
+      g2.fillStyle = T.ortho;
+      g2.globalAlpha = 0.25 + 0.6 * fA;
+      g2.beginPath();
+      g2.ellipse(lx, ly - 30, 60 * fA, 22 * fA, -0.25, 0, 2 * Math.PI);
+      g2.fill();
+      g2.globalAlpha = 1;
+      g2.strokeStyle = T.ink;
+      g2.lineWidth = 1.5;
+      g2.beginPath();
+      g2.moveTo(lx, ly);
+      g2.lineTo(lx, ly - 18);
+      g2.stroke();
+      const net = modeDensity(1, e) * ((n + 1) * (1 - fA) - n * fA);
+      const count = Math.max(0, Math.min(40, Math.round(net * 30)));
+      const ph = performance.now() / 1e3;
+      for (let i = 0; i < count; i++) {
+        const a = -Math.PI / 2 + (i * 0.618 % 1 - 0.5) * 2.2, r = (ph * 0.6 + i * 0.37) % 1 * sh * 0.6;
+        g2.fillStyle = lc;
+        g2.beginPath();
+        g2.arc(lx + Math.cos(a) * r, ly - 30 + Math.sin(a) * r, 2.2, 0, 2 * Math.PI);
+        g2.fill();
+      }
+      label(g2, T, day > 0.5 ? "день" : "ночь", sx + 8, sy + 18, T.draft ? T.ink : "#ddd");
+      label(g2, T, "запас у них " + fmt(fA, 2) + ", у нас " + fmt(fU, 2), sx + 8, sy + sh * 0.7 + 22, T.ortho);
+      label(g2, T, "заселённость неба n = " + fmt(n, 3), sx + 8, sy + sh * 0.7 + 42, T.dim);
+      label(g2, T, "точки — свет, уходящий из листа (у них)", sx + 8, sy + sh * 0.7 + 62, T.dim);
+    }
+    function heat(g2, T, map, o, box, col) {
+      const off = document.createElement("canvas");
+      off.width = o.L;
+      off.height = o.T + 1;
+      const c = off.getContext("2d"), im = c.createImageData(o.L, o.T + 1);
+      const rgb = (s) => {
+        s = s.trim();
+        if (s[0] === "#") {
+          const x = s.length === 4 ? s.slice(1).split("").map((c2) => c2 + c2).join("") : s.slice(1, 7);
+          return [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16));
+        }
+        const m = s.match(/\d+(\.\d+)?/g);
+        return m ? m.slice(0, 3).map(Number) : [128, 128, 128];
+      };
+      const bg = rgb(getComputedStyle(document.body).getPropertyValue("--board")), fg = rgb(col);
+      for (let t = 0; t <= o.T; t++) for (let i = 0; i < o.L; i++) {
+        const v = Math.max(0, Math.min(1, (map[t * o.L + i] + 12) / 12)), j = 4 * ((o.T - t) * o.L + i);
+        for (let k = 0; k < 3; k++) im.data[j + k] = bg[k] + (fg[k] - bg[k]) * v;
+        im.data[j + 3] = 255;
+      }
+      c.putImageData(im, 0, 0);
+      g2.imageSmoothingEnabled = false;
+      g2.drawImage(off, box.x, box.y, box.w, box.h);
+      g2.imageSmoothingEnabled = true;
+      g2.strokeStyle = T.axis;
+      g2.lineWidth = 1;
+      g2.strokeRect(box.x, box.y, box.w, box.h);
+    }
+    function drawMemory(g2, T, W, H) {
+      const d = fpData(), o = d.o;
+      const pw = (W - 120) / 2 - 70, ph = H - 90;
+      [[d.A, "мир A: порядок в начале", T.ortho, 40], [d.B, "мир B: порядок в конце", T.ours, 40 + pw + 130]].forEach(([fp, name, col, x]) => {
+        const box = { x, y: 40, w: pw, h: ph };
+        heat(g2, T, fp.map, o, box, col);
+        label(g2, T, name, x, 28, col);
+        const ex = box.x + (o.x0 + 0.5) / o.L * box.w, ey = box.y + box.h - (o.t0 + 0.5) / (o.T + 1) * box.h;
+        g2.fillStyle = T.accent;
+        g2.font = "18px serif";
+        g2.fillText("★", ex - 7, ey + 6);
+        g2.strokeStyle = T.accent;
+        g2.setLineDash([3, 4]);
+        g2.beginPath();
+        g2.moveTo(box.x, ey);
+        g2.lineTo(box.x + box.w, ey);
+        g2.stroke();
+        g2.setLineDash([]);
+        label(g2, T, "время ↑", x - 4, box.y + box.h + 18, T.dim);
+        label(g2, T, "узлы →", x + box.w - 44, box.y + box.h + 18, T.dim);
+        const sx = box.x + box.w + 12, sw = 46;
+        g2.strokeStyle = T.axis;
+        g2.strokeRect(sx, box.y, sw, box.h);
+        curve(g2, Array.from(fp.S, (s, t) => [sx + s * sw, box.y + box.h - (t + 0.5) / (o.T + 1) * box.h]), col, 1.8);
+        label(g2, T, "S", sx + sw / 2 - 4, box.y - 4, T.dim);
+      });
+    }
+    function draw() {
+      const { g: g2, W, H } = fitCanvas(canvas, svgOver), T = themeColors();
+      g2.fillStyle = T.bg;
+      g2.fillRect(0, 0, W, H);
+      if (st.sub === "leaf") drawLeaf(g2, T, W, H);
+      else drawMemory(g2, T, W, H);
+    }
+    function passport() {
+      const kids = [h("h2", null, "Паспорт")];
+      if (st.sub === "leaf") {
+        const d = leafData(), o = d.o, nN = occupation(o.eps, o.Tnight), nD = occupation(o.eps, o.Tday);
+        const best = bestEps(1, o);
+        kids.push(
+          facts([
+            ["цвет: $\\varepsilon = \\cos\\varphi$", fmt(o.eps, 3) + " $m_{\\text{ph}}$"],
+            ["плотность световых мод у них $g(\\varepsilon)$", fmt(modeDensity(1, o.eps), 3)],
+            ["запас ночью / днём у них (без расхода)", fmt(steady(1, o.eps, nN), 3) + " / " + fmt(steady(1, o.eps, nD), 3), "ortho"],
+            ["запас ночью / днём у нас (без расхода)", fmt(steady(-1, o.eps, nN), 3) + " / " + fmt(steady(-1, o.eps, nD), 3), "ours"],
+            ["пища за сутки у них", fmt(d.fA, 4), "ortho"],
+            ["пища за сутки у нас", fmt(d.fU, 4), "ours"],
+            ["лучший цвет у них при этом небе", "ε = " + fmt(best, 3) + " (φ = " + fmt(Math.acos(best) / DEG, 1) + "°)"],
+            ["яркое небо", st.lg > 1 ? "помогает: голодный лист кормит вынужденное испускание" : "мешает: тянет запас к ½"]
+          ]),
+          fx(String.raw`\text{у них: } \dot f = A\,g(\varepsilon)\,[(n+1)(1-f) - n f] - \gamma f`, String.raw`\text{у нас: } \dot f = A\,g(\varepsilon)\,[n(1-f) - (n+1) f] - \gamma f`, String.raw`n = \frac{1}{e^{\varepsilon/T_{\text{неба}}}-1},\quad g(\varepsilon) = 2\varepsilon\sqrt{1-\varepsilon^2}`),
+          h(
+            "div",
+            { class: "explain" },
+            h("p", null, "Насос листа переходит из «пусто» в «запасено» на $\\varepsilon$. У нас его поднимает поглощённый свет — растение ловит солнце и ночью только тратит. У них поднимает испускание: свет, рождаясь, прибавляет веществу энергии. Поэтому лист ортогонального мира кормится ночью, а днём, когда небо полно света той же частоты, поглощение отнимает запас."),
+            h("p", null, "Без расхода запас приходит к равновесию с небом: $f/(1 - f) = (n + 1)/n = e^{\\varepsilon/T}$. Это и есть отрицательная температура вещества: верхнее состояние заселено гуще нижнего. Холодное тёмное небо даёт $f \\to 1$, сколь угодно яркое — только ½."),
+            h("p", null, "Цвет решает дважды: пища с одного фотона — $\\varepsilon$, а темп — плотность световых мод $g(\\varepsilon)$, которая у них обращается в нуль на обоих краях спектра: у медленного красного и у бесконечно быстрого света. Если насос быстр и лист почти всегда сыт, решает $\\varepsilon$ — выгоден свет у красного края. Если насос не поспевает за расходом, пища $\\propto  \\varepsilon\\, g(\\varepsilon) \\propto  \\varepsilon^{2}\\sqrt{1 - \\varepsilon^{2}}$ с максимумом при $\\varepsilon = \\sqrt{2/3}$. Лучший цвет всегда между этими пределами: медленнее синего, но не у самого края — там свету некуда родиться."),
+            h("p", null, "Яркое небо ускоряет обмен: вынужденное испускание растёт с $n$ так же, как поглощение. Если лист тратит быстрее, чем насос успевает ($\\gamma > A$), это выгодно, и свет неба его подкармливает; если медленнее — вредно.")
+          ),
+          h("p", { class: "model" }, "Модель наша: два уровня, коэффициенты Эйнштейна, небо — фотонный газ при $T > 0$ (эссе, § 22). Плотность мод $g$ — из спектра чёрного тела Игана; у нас для сравнения $g \\propto \\varepsilon^{2}$, нормировки разные, сравнивать стоит форму, а не числа. У Игана только факт: растения светятся в ночное небо, чтобы питаться.")
+        );
+      } else {
+        const d = fpData();
+        kids.push(
+          facts([
+            ["мир A: след до события / после", d.sA.before + " / " + d.sA.after, "ortho"],
+            ["мир B: след до события / после", d.sB.before + " / " + d.sB.after, "ours"],
+            ["энтропия A в начале → в конце", fmt(d.A.S[0], 2) + " → " + fmt(d.A.S[FP.T], 2), "ortho"],
+            ["энтропия B в начале → в конце", fmt(d.B.S[0], 2) + " → " + fmt(d.B.S[FP.T], 2), "ours"],
+            ["вмешательство", "δp = 10⁻⁹ в узле " + st.x0 + " при t = " + st.t0]
+          ]),
+          fx(String.raw`p'_i = p_i + F_i(q),\quad q'_i = q_i + p'_i`, String.raw`2\pi F_i = K\sin 2\pi q_i + c\!\sum_{j=i\pm1}\!\sin 2\pi(q_j-q_i)`),
+          h(
+            "div",
+            { class: "explain" },
+            h("p", null, "Динамика одна и та же в обе стороны времени, и она хаотична. Стрелу задаёт только граница: мир A упорядочен в начале истории, мир B — в конце. Историю каждого мира считают от того конца, где задан порядок."),
+            h("p", null, "Малое вмешательство оставляет след только с одной стороны: у A — после события, у B — до него по нашим часам. Это сторона, где энтропия мира больше, то есть «потом» этого мира. Существо мира B может помнить событие, которое для нас ещё не случилось, и не может помнить того, что для нас уже было."),
+            h("p", null, "Память — не свойство времени, а свойство следа: запись о событии лежит там, куда расходится влияние, а влияние расходится от упорядоченной границы. Поэтому вопрос «помнит ли он будущее» не имеет смысла без вопроса «чья стрела».")
+          ),
+          h("p", { class: "model" }, "Модель наша: решётка из " + FP.L + " связанных стандартных отображений, " + FP.T + " шагов. Миры здесь не взаимодействуют — каково им вместе, показывает «Две стрелы». След — разность двух историй с вмешательством и без, порог заметности $10^{-6}$.")
+        );
+      }
+      L.right.replaceChildren(...kids);
+    }
+    return {
+      id: "life",
+      title: "Жизнь",
+      hint: "Лист, кормящийся свечением; память и стрела",
+      el: L.el,
+      activate() {
+        sync();
+        draw();
+        passport();
+      },
+      deactivate() {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      },
+      redraw() {
+        if (!L.el.hidden) {
+          draw();
+          passport();
+        }
+      },
+      getState: () => ({ ...st }),
+      setState(s) {
+        st = merge(DEF15, s);
+        if (!SUBS2.includes(st.sub)) st.sub = "leaf";
+        cache2 = fcache = null;
+        pushControls();
+      },
+      exportCanvas: () => canvas,
+      exportSvg: () => {
+        const s = new SvgContext(canvas.width, canvas.height);
+        svgOver = s;
+        try {
+          draw();
+        } finally {
+          svgOver = null;
+        }
+        draw();
+        return s.toString();
+      }
+    };
+  }
+
   // src/ui/main.js
   var ctx = { onState: () => scheduleHash(), go: (id, st) => go(id, st) };
-  var MODES = [createAbout, createSign, createLines, createPath, createLight, createWave, createSky, createCollide, createGravity, createHeat, createCosmos, createMatter, createPolar, createParticles, createArrows, createRiddles].map((f2) => f2(ctx));
+  var MODES = [createAbout, createSign, createLines, createPath, createLight, createWave, createSky, createCollide, createGravity, createHeat, createCosmos, createMatter, createPolar, createParticles, createArrows, createLife, createRiddles].map((f2) => f2(ctx));
   var byId = Object.fromEntries(MODES.map((m) => [m.id, m]));
   var current = null;
   var tabs = document.getElementById("tabs");

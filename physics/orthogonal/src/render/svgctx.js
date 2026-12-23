@@ -30,6 +30,15 @@ export class SvgContext {
   moveTo(x, y) { const [X, Y] = this.tp(x, y); this.path.push('M' + r3(X) + ' ' + r3(Y)); }
   lineTo(x, y) { const [X, Y] = this.tp(x, y); this.path.push((this.path.length ? 'L' : 'M') + r3(X) + ' ' + r3(Y)); }
   closePath() { this.path.push('Z'); }
+  // Эллипс — ломаной (64 звена хватает для экранных размеров).
+  ellipse(cx, cy, rx, ry, rot, a0, a1) {
+    const n = 64, c = Math.cos(rot), sn = Math.sin(rot);
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + (a1 - a0) * i / n, x = rx * Math.cos(a), y = ry * Math.sin(a);
+      const px = cx + x * c - y * sn, py = cy + x * sn + y * c;
+      if (i === 0 && !this.path.length) this.moveTo(px, py); else this.lineTo(px, py);
+    }
+  }
   arc(cx, cy, r, a0, a1, ccw = false) {
     // дугу раскладываем на короткие отрезки: так проще и с преобразованиями, и с направлением обхода
     let da = a1 - a0;
