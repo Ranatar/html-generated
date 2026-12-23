@@ -8,6 +8,9 @@ Python 3.8+, без сторонних пакетов. Даты берутся �
 Проверки: каждый путь каталога существует; каждая .html в корне
 и в каждой папке, где лежат записи каталога, есть в каталоге — иначе
 сборка перечисляет пропущенные и завершается с кодом 1.
+История git нужна полная: в обрезанном клоне (git clone --depth) все даты
+съезжают на день клонирования, а с ними и звёзды карты неба, поэтому такая
+сборка останавливается, ничего не записав.
 404.html строится из site-index/redirects.json: старые адреса страниц
 (до раскладки по папкам 2026-12-08) переводятся на новые.
 """
@@ -57,6 +60,17 @@ def _git_log_dates(paths, extra=()):
             universal_newlines=True, encoding="utf-8").stdout.split()
     except OSError:
         return []
+
+
+def is_shallow():
+    """Обрезан ли клон (git clone --depth N)."""
+    try:
+        return subprocess.run(
+            ["git", "-C", ROOT, "rev-parse", "--is-shallow-repository"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            universal_newlines=True, encoding="utf-8").stdout.strip() == "true"
+    except OSError:
+        return False
 
 
 def git_dates(path):
@@ -479,6 +493,10 @@ def render_readme(cat):
 
 
 def main():
+    if is_shallow():
+        print("История git неполная (клон с --depth): даты страниц получились бы неверными.")
+        print("Догрузите её и повторите сборку:  git fetch --unshallow")
+        sys.exit(1)
     cat, problems = load()
     threads = resolve_threads(cat, problems) if not problems else []
     if problems:
