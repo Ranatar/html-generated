@@ -1540,12 +1540,25 @@
         {
           "path": "visual/dark-gold-animation.html",
           "title": "Тёмное золото",
-          "desc": "Кинематографическая анимация в SVG.",
+          "desc": "Фильм по стихотворению, 86 секунд: волосы становятся косой, перья — паркетом, а следы на нём — почерком. Музыка и шёпот.",
+          "tags": [
+            "анимация",
+            "WebGL",
+            "звук"
+          ],
+          "era": "timeless",
+          "kind": "art"
+        },
+        {
+          "path": "archive/dark-gold-animation-svg.html",
+          "title": "Тёмное золото (первая редакция)",
+          "desc": "Прежняя анимация в SVG — точка отсчёта для сравнения.",
           "tags": [
             "анимация"
           ],
           "era": "timeless",
-          "kind": "art"
+          "kind": "art",
+          "status": "draft"
         },
         {
           "path": "visual/volga-light-animation.html",
