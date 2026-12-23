@@ -50,6 +50,8 @@ export function fixedSolids() {
   return out;
 }
 /** Подвал и приямок: подпорные стены, парапет, фундамент с дверью, стены подвала. Край над пустотой стеной не закрыт — там просто нет пола. */
+/** Столбы выросших рядов подвала (src/rooms/cellar.js grownPiers) как препятствия ходьбы. */
+export function grownSolids(piers) { const y0 = CELLAR.yBot, y1 = FLOORS[3].ceiling; return piers.map((p, i) => solid('cellar-grown-' + i, (p.x0 + p.x1) / 2, p.z, (p.x1 - p.x0) / 2, p.hz, y0, y1)); }
 export function cellarSolids() {
   const c = CELLAR, zone = zoneById.cellar, [x0, z0, x1, z1] = zone.rect, y0 = c.yBot, y1 = FLOORS[3].ceiling, d = c.door, out = [];
   out.push(solid('cellar', c.x1 + c.wall / 2, (c.zTop + c.landing) / 2 - c.wall / 2, c.wall / 2, (c.zTop - c.landing + c.wall) / 2, y0, G + 0.95));   // восточная подпорная стена с парапетом

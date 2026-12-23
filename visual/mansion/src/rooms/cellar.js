@@ -146,18 +146,30 @@ export function lanternBody(M, x, y, z, h) {
 /** Ряды, которыми пол подвала прирастает от полностью вспомненных дворцов (src/ui/main.js): плиты, стены, своды и пята арочного ряда,
  * у нового края — срез кладки и обломки. Мировые x, z; y — от пола подвала. Свет копируется движком с последнего запечённого ряда. */
 export const ROW = 0.6, MAX_ROWS = 8;
+/** Столбы арочного ряда в выросших рядах (для препятствий ходьбы): x центров, полуширина, ось ряда. */
+export const grownPiers = n => [PIERS[0] - 2, PIERS[0] - 4].filter(x => x + PW > X0 - ROW * n).map(x => ({ x0: Math.max(X0 - ROW * n, x - PW), x1: x + PW, z: ZC, hz: AR }));
 export function cellarRows(n) {
   const M = new Mesher(), a = X0 - ROW * n, b = X0 + 0.001; if (n <= 0) return [];
   M.in('cellar', 'grown', () => {
     M.mat('cellarFloor').grid([a, 0, ZN], [1, 0, 0], [0, 0, -1], M.cuts(0, b - a, [], 0.32), M.cuts(0, ZN - ZS, [], 0.32), null, [-a, 0]);
     M.mat('cellarBrick'); M.quad([b, 0, ZN], [a, 0, ZN], [a, SPR, ZN], [b, SPR, ZN], 0.3); M.quad([a, 0, ZS], [b, 0, ZS], [b, SPR, ZS], [a, SPR, ZS], 0.3);
     const vN = vault(M, ZC + AR, ZN, a, b), vS = vault(M, ZS, ZC - AR, a, b);
-    // пята арочного ряда продолжается балкой под сводами — без столбов, высоко над головой
-    M.mat('cellarBrick').box(b - a, SPR - 2.15, 2 * AR, (a + b) / 2, 2.15, ZC, 'kfb');
+    // арочный ряд продолжается: столбы через два метра, арки между ними; у края арка и столб срезаны
+    const E = a, piers = [PIERS[0], PIERS[0] - 2, PIERS[0] - 4], y0 = IMP + 0.1;
+    for (const x of piers.slice(1)) { const l = Math.max(E, x - PW), r = x + PW; if (r <= E) continue; M.mat('cellarBrick').box(r - l, IMP, 2 * AR, (l + r) / 2, 0, ZC, 'lrkf'); M.mat('limestone').box(r - l + (l > x - PW ? 0.06 : 0.12), 0.1, 2 * AR + 0.12, (l + r) / 2 + (l > x - PW ? 0.03 : 0), IMP, ZC, 'lrkfb');
+      if (l > x - PW) { M.mat('cellarBrick').box(r - l, SPR - y0, 2 * AR, (l + r) / 2, y0, ZC, 'kf'); M.mat('rubble').quad([l, 0, ZC - AR], [l, 0, ZC + AR], [l, SPR, ZC + AR], [l, SPR, ZC - AR]); } }
+    for (let k = 0; k < piers.length - 1; k++) {
+      const pa = piers[k + 1] + PW, pb = piers[k] - PW; if (pb <= E) continue; const c = (pa + pb) / 2, rr = (pb - pa) / 2, xa = Math.max(E, pa), ay = x => y0 + Math.sqrt(Math.max(0, rr * rr - (x - c) ** 2));
+      M.mat('cellarBrick');
+      for (const [sz, side] of [[ZC + AR, 1], [ZC - AR, -1]]) M.surface((s2, t) => { const x = side > 0 ? xa + (pb - xa) * s2 : pb - (pb - xa) * s2, yA = Math.min(ay(x), SPR); return [x, yA + (SPR - yA) * t, sz]; }, 12, 3, pb - xa, 1);
+      const qm = Math.acos(Math.max(-1, Math.min(1, (xa - c) / rr)));
+      M.surface((s2, t) => { const q = qm * s2, x = c + rr * Math.cos(q); return [x, Math.min(SPR, y0 + rr * Math.sin(q)), ZC + AR - 2 * AR * t]; }, 14, 2, qm * rr, 2 * AR);
+      if (xa > pa) { const yc = Math.min(SPR, ay(xa)); M.mat('rubble').quad([xa, yc, ZC - AR], [xa, yc, ZC + AR], [xa, SPR, ZC + AR], [xa, SPR, ZC - AR]); }   // срез пазухи у края
+    }
     // новый край: срез пола, сводов и стен, обломки
     M.mat('rubble').quad([a, -0.7, ZS], [a, -0.7, ZN], [a, 0, ZN], [a, 0, ZS]); const T = 0.38;
     for (const v of [vN, vS]) M.surface((s2, t) => { const q = -v.a + 2 * v.a * s2, rr = v.R + T * t; return [a, v.yc + rr * Math.cos(q), v.zc + rr * Math.sin(q)]; }, 12, 2, 1, 1);
-    M.quad([a, 0, ZN + T], [a, 0, ZN], [a, SPR, ZN], [a, SPR, ZN + T]); M.quad([a, 0, ZS], [a, 0, ZS - T], [a, SPR, ZS - T], [a, SPR, ZS]); M.quad([a, 2.15, ZC - AR], [a, 2.15, ZC + AR], [a, SPR, ZC + AR], [a, SPR, ZC - AR]);
+    M.quad([a, 0, ZN + T], [a, 0, ZN], [a, SPR, ZN], [a, SPR, ZN + T]); M.quad([a, 0, ZS], [a, 0, ZS - T], [a, SPR, ZS - T], [a, SPR, ZS]);
     const r = (k => () => { k = (k * 16807) % 2147483647; return k / 2147483647; })(7301 + n);
     for (let i = 0; i < 16; i++) { const z = ZS + 0.2 + (ZN - ZS - 0.4) * r(); M.mat(i % 3 ? 'cellarFloor' : 'rubble').box(0.08 + 0.18 * r(), 0.06 + 0.12 * r(), 0.12 + 0.25 * r(), a - 0.05 - 0.08 * r(), -0.12 - 0.3 * r(), z); }
   });

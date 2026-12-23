@@ -2,7 +2,8 @@
 import { ZONES, zoneById, zonePath, neighbours, zoneAt, DIM, FLOORS, SECTIONS, SPIRAL, indoor, CELLAR, growCellar } from '../core/house.js';
 import { Rig, ORBITS } from '../core/rig.js';
 import { sampleTrack, stroll, spiralStep, groundHit, rayBox } from '../core/walk.js';
-import { leafSolids } from '../core/solids.js';
+import { leafSolids, grownSolids } from '../core/solids.js';
+import { grownPiers } from '../rooms/cellar.js';
 import { mountPlay } from './play.js';
 import { makeWalker, eyeOf } from '../core/validate.js';
 import { HOURS, clockText, datePair, dayOfYear, clockTrue, clockStrikes, sunAt } from '../core/light.js';
@@ -62,7 +63,7 @@ let toastAt = 0;
 /** Короткое сообщение сверху, гаснет само. */
 /** Подвал растёт: первый целиком вспомненный дворец (не меньше семи мест) — ещё ряд плит за краем, до восьми. */
 function rowsSaved() { try { const r = JSON.parse(store.get('cellarRows') || '[]'); return Array.isArray(r) ? r.slice(0, 8) : []; } catch { return []; } }
-function cellarRows() { const r = rowsSaved(), ini = store.get('initials') || ''; growCellar(r.length); engine.setCellarRows(r.length, r.map(q => [ini, q.date, '«' + q.name + '»'].filter(Boolean).join('  '))); }
+function cellarRows() { const r = rowsSaved(), ini = store.get('initials') || ''; growCellar(r.length); walker.setExtra(grownSolids(grownPiers(r.length))); engine.setCellarRows(r.length, r.map(q => [ini, q.date, '«' + q.name + '»'].filter(Boolean).join('  '))); }
 function grow(p) { const r = rowsSaved(); if (r.length >= 8) return false; r.push({ date: new Date().toLocaleDateString('ru-RU'), name: p.name }); store.set('cellarRows', JSON.stringify(r)); cellarRows(); toast(r.length === 1 ? 'Внизу, у края, пол стал длиннее на одну плиту.' : 'Внизу, у края, прибавилась ещё одна плита.'); return true; }
 function setInitials(t) { store.set('initials', t.trim().slice(0, 12)); cellarRows(); }
 function toast(t) { const b = $('toast'); b.textContent = t; b.hidden = false; clearTimeout(toastAt); toastAt = setTimeout(() => { b.hidden = true; }, 9000); }
@@ -95,7 +96,7 @@ function buildMarks() {
 /** Видна ли точка: луч глазом не упирается в стены (по телам столкновений). */
 function sight(a, b) { const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.ceil(L / 0.12); for (let i = 1; i < n - 3; i++) { const t = i / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z = a[2] + (b[2] - a[2]) * t; for (const s of walker.near(x, z)) if ((s.wall || s.id === 'slab') && y > s.y0 && y < s.y1 && Math.abs(x - s.x) < s.hx && Math.abs(z - s.z) < s.hz) return false; } return true; }
 function placeMarks() {
-  const visit = S.mode === 'visit'; engine.palaceOn = !!S.palaceOn; for (const g of engine.palace.children) g.visible = S.palaceOn && engine.sees(g.userData.zone) && (!visit || sight(rig.pos, g.userData.at));
+  engine.palaceOn = !!S.palaceOn; const visit = S.mode === 'visit'; for (const g of engine.palace.children) g.visible = S.palaceOn && engine.sees(g.userData.zone) && (!visit || sight(rig.pos, g.userData.at));   // бирка видна поверх всего, поэтому прячется за стенами engine.palaceTokens.visible = !!S.palaceOn;
   const used = []; for (const m of marks) { const p = engine.project(m.at); let ok = m.plan ? p.x > 0 && p.x < innerWidth && p.y > 60 && p.y < innerHeight - 90 : p.front && p.x > 30 && p.x < innerWidth - 30 && p.y > 110 && p.y < innerHeight - 120 && sight(rig.pos, m.at); let y = p.y; if (ok && !m.plan) { for (const u of used) if (Math.abs(u[0] - p.x) < 130 && Math.abs(u[1] - y) < 46) y = u[1] - 48; used.push([p.x, y]); } m.b.style.visibility = ok && !rig.busy ? 'visible' : 'hidden'; m.box = ok && !rig.busy && !m.plan ? [p.x, y, m.w = m.w || m.b.offsetWidth] : null; m.b.style.transform = `translate(-50%, -50%) translate(${p.x.toFixed(1)}px, ${y.toFixed(1)}px)`; }
 }
 function sheet(id, open) { if (id === 'palace' && open !== false) { S.palaceOn = true; rig.dirty = true; } queueMicrotask(() => { document.body.dataset.sheet = SHEETS.find(s => !$(s).hidden) || ''; if (engine) { engine.shift = document.body.dataset.sheet === 'palace' && innerWidth <= 860 && innerHeight > innerWidth ? 0.27 : 0; rig.dirty = true; } }); for (const s of SHEETS) { const on = s === id ? (open ?? $(s).hidden) : false; if ($(s).hidden === !on) continue; $(s).hidden = !on; const tab = $('b-' + s); if (tab) tab.setAttribute('aria-expanded', on); if (on) { const f = $(s).querySelector('.body button, .body textarea, .body input') || $(s).querySelector('.close'); if (f && !small) f.focus(); } else if ($(s).contains(document.activeElement) || document.activeElement === document.body) (tab || $('stage')).focus(); } }
@@ -163,7 +164,7 @@ function listen() {
 /** Короткое нажатие: предмет, знак памяти, пол или ступень. Открытый проём — путь, а не дверь: закрывает её нажатие на само полотно. */
 function tapAt(x, y) {
   if (S.mode !== 'visit') return; if (S.play === 'chess') return games.chessTap(x, y); if (S.play && S.play !== 'seat') return; const { o, d } = engine.ray(x, y); let best = null, bt = 6; const along = (p, r, far) => { const q = p.map((v, i) => v - o[i]), t = q[0] * d[0] + q[1] * d[1] + q[2] * d[2]; return t > 0.2 && t < far && Math.hypot(q[0] - d[0] * t, q[1] - d[1] * t, q[2] - d[2] * t) < r ? t : 1e9; };
-  for (const g of engine.palace.children) if (g.visible && along(g.userData.at, 0.3 * g.scale.x, 12) < 1e9) { palace.pick(engine.palace.children.indexOf(g)); return; }
+  for (const g of engine.palace.children) if (g.visible && along(g.userData.at, 0.3 * (g.userData.k || 1), 12) < 1e9) { palace.pick(engine.palace.children.indexOf(g)); return; }
   for (const a of ACTIONS) if (here(a) && a !== S.seat) { let t = 1e9; if (a.kind === 'door' && isOn(a)) { for (const b of LEAVES[a.id] || []) { const q = rayBox(b, o, d); if (q !== null && q < 4.2 && Math.abs(b.y0 - (rig.pos[1] - DIM.eye)) < 1.5) t = Math.min(t, q); } } else t = along(a.at, a.r, 4.2); if (t < bt && sight(rig.pos, a.at)) { bt = t; best = a; } }
   const hit = groundHit(o, d); if (best && bt < (hit ? hit.t + (best.kind === 'seat' ? 0.1 : 0.4) : 9)) return act(best); if (S.play || !hit || hit.t > 16 || !sight(rig.pos, [hit.at[0], hit.at[1] + 0.05, hit.at[2]])) return;
   const p = hit.at, y0 = rig.pos[1] - DIM.eye, f = walker.floor(rig.pos[0], rig.pos[2], y0, 0.6); if (f === null || walker.blocker(...p)) return;

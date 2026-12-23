@@ -18,19 +18,21 @@ export const TOKENS = {
   book: 'раскрытая книга', envelope: 'конверт с сургучом', cup: 'чашка на блюдце', candle: 'свеча в подсвечнике', watch: 'карманные часы', glasses: 'очки', inkwell: 'чернильница с пером',
   books: 'стопка книг', jar: 'банка варенья', casket: 'шкатулка', figurine: 'фарфоровая фигурка', hourglass: 'песочные часы', letters: 'пачка писем', keys: 'связка ключей',
   clock: 'маленькие часы', shell: 'раковина', hat: 'шляпа', shawl: 'шаль', bag: 'саквояж', basket: 'корзина яблок', umbrella: 'зонт', globe: 'маленький глобус',
-  hookkey: 'ключ на крючке', postcard: 'открытка', scarf: 'шарф', gloves: 'перчатки', boat: 'бумажный кораблик', coin: 'медная монета', wreath: 'венок', score: 'ноты',
+  hookkey: 'ключ на крючке', drawerLetters: 'пачка писем в выдвинутом ящике', drawerKeys: 'связка ключей в выдвинутом ящике', drawerCase: 'футляр в выдвинутом ящике', case: 'футляр', cuckoo: 'маленькие часы с кукушкой', fork: 'камертон', wallGloves: 'перчатки на крючке', postcard: 'открытка', scarf: 'шарф', gloves: 'перчатки', boat: 'бумажный кораблик', coin: 'медная монета', wreath: 'венок', score: 'ноты',
 };
 export const SURFACES = {
-  table: ['book', 'envelope', 'cup', 'candle', 'watch', 'glasses', 'inkwell', 'letters', 'keys', 'hourglass'],
-  shelf: ['books', 'jar', 'casket', 'figurine', 'hourglass', 'clock', 'shell', 'candle'],
-  mantel: ['candle', 'clock', 'shell', 'figurine', 'casket', 'hourglass'],
+  table: ['book', 'envelope', 'cup', 'candle', 'watch', 'glasses', 'inkwell', 'letters', 'keys', 'hourglass', 'case'],
+  shelf: ['books', 'jar', 'casket', 'figurine', 'hourglass', 'clock', 'shell', 'candle', 'case'],
+  drawer: ['drawerLetters', 'drawerKeys', 'drawerCase'],
+  bed: ['hat', 'shawl', 'book', 'letters', 'gloves'],
+  mantel: ['candle', 'cuckoo', 'clock', 'shell', 'figurine', 'casket', 'hourglass'],
   seat: ['hat', 'shawl', 'book', 'gloves', 'letters'],
   floor: ['bag', 'basket', 'umbrella', 'globe'],
-  wall: ['hookkey', 'postcard'],
-  rail: ['scarf', 'gloves', 'shawl'],
+  wall: ['hookkey', 'postcard', 'wallGloves'],
+  rail: ['scarf'],
   water: ['boat', 'wreath'],
-  stone: ['coin', 'wreath', 'basket', 'shell'],
-  instrument: ['score', 'candle', 'watch'],
+  stone: ['wreath', 'basket', 'shell', 'umbrella'],
+  instrument: ['score', 'fork', 'candle', 'watch'],
 };
 const hash = t => { let h = 7; for (const c of t) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; };
 /** Вещь для места: по поверхности и тексту, не такая же, как на соседнем месте. */
@@ -55,14 +57,14 @@ export class Palace {
   place(texts, when = null) {
     const used = texts.slice(0, Math.min(this.capacity, MAX_ITEMS)); let prev = null;
     this.items = used.map((text, i) => { const locus = this.loci[i], token = pickToken(locus.surface, text, prev); prev = token; return { text, locus, token }; });
-    this.phase = used.length ? 'placed' : 'empty'; this.index = 0; this.order = 1; this.placed = when; this.level = 0; this.reviews = []; this.last = when ? when.day : null; this.due = this.last === null ? null : this.last + STAGES[0];
+    this.phase = used.length ? 'placed' : 'empty'; this.index = 0; this.order = 1; this.walking = null; this.placed = when; this.level = 0; this.reviews = []; this.last = when ? when.day : null; this.due = this.last === null ? null : this.last + STAGES[0];
     return texts.slice(used.length);
   }
   /** Сменить вещь на месте i на следующую из подходящих поверхности. */
   retoken(i) { const it = this.items[i]; if (!it) return null; const set = SURFACES[it.locus.surface] || SURFACES.table; it.token = set[(set.indexOf(it.token) + 1) % set.length]; it.own = true; return it.token; }
   /** Вспоминание. mode: 'back' (с последнего места), 'forward', 'random' (вразбивку), 'hand' (от ладони: пятёрка мест с номера start). Число −1/1 — старый вызов. */
   recall(mode = 'back', start = 0) {
-    if (mode === -1) mode = 'back'; if (mode === 1) mode = 'forward'; const n = this.items.length, all = [...Array(n).keys()];
+    this.walking = null; if (mode === -1) mode = 'back'; if (mode === 1) mode = 'forward'; const n = this.items.length, all = [...Array(n).keys()];
     for (const i of this.items) i.state = 'hidden'; this.phase = 'recall'; this.mode = mode; this.order = mode === 'back' ? -1 : 1;
     if (mode === 'back') this.seq = all.reverse(); else if (mode === 'random') { this.seq = all; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.seq[i], this.seq[j]] = [this.seq[j], this.seq[i]]; } }
     else if (mode === 'hand') { const s = Math.max(0, Math.min(n - 1, start)); this.seq = all.slice(s, s + 5); for (const i of this.items.keys()) if (!this.seq.includes(i)) this.items[i].state = 'skip'; }
@@ -70,7 +72,12 @@ export class Palace {
     this.pos = 0; this.index = this.seq[0] ?? 0;
   }
   get current() { return this.items[this.index] || null; }
+  /** Пройти заново только места из списка (ошибки последнего вспоминания), с открытыми пунктами. */
+  walk(list) { const seq = list.filter(i => i >= 0 && i < this.items.length); if (!seq.length) return false; this.phase = 'placed'; this.walking = seq; this.pos = 0; this.index = seq[0]; return true; }
+  /** Места, которые в последнем вспоминании промолчали: ответ неверный или подсмотрен. */
+  get missed() { return this.items.map((it, i) => it.state === 'wrong' || it.state === 'shown' ? i : -1).filter(i => i >= 0); }
   step(d = 1) {
+    if (this.phase !== 'recall' && this.walking) { const p = this.pos + d; if (p < 0 || p >= this.walking.length) return false; this.pos = p; this.index = this.walking[p]; return true; }
     if (this.phase !== 'recall') { const n = this.index + d; if (n < 0 || n >= this.items.length) return false; this.index = n; return true; }
     const p = this.pos + d; if (p < 0 || p >= this.seq.length) return false; this.pos = p; this.index = this.seq[p]; return true;
   }
@@ -95,8 +102,8 @@ export class Palace {
   }
   /** Состояние в день посещения day: свежий, пора повторить, тускнеет (просрочен вдвое и более). */
   state(day) { if (this.due === null || this.last === null) return 'fresh'; if (day < this.due) return 'fresh'; return day - this.last >= 2 * STAGES[this.level] ? 'dusty' : 'due'; }
-  /** Насколько светлы вещи: 1 — свежий, 0.6 — пора, 0.35 — тускнеет. */
-  bright(day) { return { fresh: 1, due: 0.6, dusty: 0.35 }[this.state(day)]; }
+  /** Насколько светлы вещи: 1 — свежий, 0.6 — пора, 0.5 — тускнеет (и в пыли). */
+  bright(day) { return { fresh: 1, due: 0.6, dusty: 0.5 }[this.state(day)]; }
   /** Строка для книги хранителей. */
   line() { const n = this.items.length, r = [...this.reviews].reverse().find(q => q.right === q.total && q.date), w = n % 10 === 1 && n % 100 !== 11 ? 'место' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'места' : 'мест'; return `${this.name} — ${n} ${w}, разложено ${this.placed && this.placed.date || '—'}` + (r ? `, вспомнено ${r.date}.` : ', ещё не вспомнено.'); }
   /** Комнаты дворца, где больше всего его мест — первыми. */
@@ -121,3 +128,8 @@ export class Book {
     return this;
   }
 }
+
+const UNITS = ['', 'первое', 'второе', 'третье', 'четвёртое', 'пятое', 'шестое', 'седьмое', 'восьмое', 'девятое'], TEENS = ['десятое', 'одиннадцатое', 'двенадцатое', 'тринадцатое', 'четырнадцатое', 'пятнадцатое', 'шестнадцатое', 'семнадцатое', 'восемнадцатое', 'девятнадцатое'];
+const TENS = ['', '', 'двадцать', 'тридцать', 'сорок', 'пятьдесят', 'шестьдесят', 'семьдесят', 'восемьдесят', 'девяносто'], TENTHS = ['', '', 'двадцатое', 'тридцатое', 'сороковое', 'пятидесятое', 'шестидесятое', 'семидесятое', 'восьмидесятое', 'девяностое'];
+/** Порядковое числительное среднего рода: 7 → «седьмое», 42 → «сорок второе». */
+export function ordinal(n) { if (n < 10) return UNITS[n]; if (n < 20) return TEENS[n - 10]; const t = Math.floor(n / 10), u = n % 10; return u ? TENS[t] + ' ' + UNITS[u] : TENTHS[t]; }

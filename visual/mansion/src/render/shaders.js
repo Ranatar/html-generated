@@ -17,10 +17,11 @@ export function patch(material, U, opt) {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 aLight; attribute vec4 aSun; attribute vec4 aLamp; attribute vec4 aLamp2; attribute vec4 aGroup; attribute vec4 aGroup2; uniform vec4 uSunW; uniform float uSunW5; uniform float uGroup[24]; varying vec4 vBake; varying vec3 vWorldP; uniform vec3 uRange; uniform vec4 uFlat; uniform float uFlatG; uniform float uTime, uWind;
+      ${opt.dust ? 'varying float vDustUp;' : ''}
       float villaLamp() { vec4 a = aLamp * aLamp, b = aLamp2 * aLamp2; return a.x * uGroup[int(aGroup.x + 0.5)] + a.y * uGroup[int(aGroup.y + 0.5)] + a.z * uGroup[int(aGroup.z + 0.5)] + a.w * uGroup[int(aGroup.w + 0.5)] + b.x * uGroup[int(aGroup2.x + 0.5)] + b.y * uGroup[int(aGroup2.y + 0.5)] + b.z * uGroup[int(aGroup2.z + 0.5)] + b.w * uGroup[int(aGroup2.w + 0.5)]; }`)
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
       vWorldP = (modelMatrix * vec4(transformed, 1.0)).xyz;
-      vBake = uFlat.w > 0.5 ? vec4(uFlat.xy, uFlat.z * uGroup[int(uFlatG + 0.5)], 0.0) : vec4(aLight.x * aLight.x * uRange.x, (dot(aSun * aSun, uSunW) + aLight.z * aLight.z * uSunW5) * uRange.y, villaLamp() * uRange.z, (aLight.y * 255.0 - 128.0) / 64.0);`);
+      vBake = uFlat.w > 0.5 ? vec4(uFlat.xy, uFlat.z * uGroup[int(uFlatG + 0.5)], 0.0) : vec4(aLight.x * aLight.x * uRange.x, (dot(aSun * aSun, uSunW) + aLight.z * aLight.z * uSunW5) * uRange.y, villaLamp() * uRange.z, (aLight.y * 255.0 - 128.0) / 64.0);${opt.dust ? '\n      vDustUp = normal.y;' : ''}`);
     let f = s.fragmentShader.replace('#include <common>', `#include <common>
       ${COMMON}
       varying vec4 vBake; varying vec3 vWorldP; uniform vec3 uBounceC, uSky, uLampTint, uCutN, uBoxMin, uBoxMax, uEnvPos; uniform float uOutK, uLamp, uGlow, uCut, uTime, uEnvK, uBoxOn, uFireK, uRain, uWet, uSnow, uFrost, uLeaf, uAutumn, uSpring, uBloom, uIce;
@@ -39,6 +40,9 @@ export function patch(material, U, opt) {
       #endif`)
       .replace('#include <tonemapping_fragment>', opt.outdoor ? 'gl_FragColor.rgb = villaFog(gl_FragColor.rgb, length(vViewPosition)) * uOutK;' : '')
       .replace('#include <encodings_fragment>', 'gl_FragColor.rgb = villaOut(gl_FragColor.rgb);');
+    // пыль на забытых вещах: серый налёт гуще сверху, крупное зерно, блеска нет
+    if (opt.dust) { f = f.replace('#include <common>', '#include <common>\nvarying float vDustUp;').replace('#include <color_fragment>', `#include <color_fragment>
+      { float g = vh2(floor(vWorldP.xz * 260.0) + floor(vWorldP.y * 260.0) * 3.1), k = 0.35 + 0.5 * smoothstep(-0.3, 0.9, vDustUp) + 0.15 * g, l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(l), vec3(0.6, 0.58, 0.54), 0.55) * (0.85 + 0.3 * g), k * 0.8); }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n      roughnessFactor = 1.0;').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n      metalnessFactor *= 0.2;'); }
     if (opt.glow) f = f.replace('#include <emissivemap_fragment>', `totalEmissiveRadiance *= ${opt.glow === 'fire' ? '(0.75 + 0.25 * sin(uTime * 7.0 + vWorldP.x * 90.0) * sin(uTime * 4.3 + vWorldP.z * 70.0))' : 'uGlow'};`);
     if (opt.sheen) f = f.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       diffuseColor.rgb *= 1.0 + ${opt.sheen.toFixed(2)} * 3.0 * pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0);`);

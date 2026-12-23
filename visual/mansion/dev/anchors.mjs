@@ -3,29 +3,11 @@
 // Ручные поправки — в OVERRIDE. Результат: src/rooms/anchors.js. Запуск: node dev/anchors.mjs
 import fs from 'node:fs';
 import { buildHouse } from '../src/build/index.js';
-import { LOCI } from '../src/rooms/index.js';
+import { caster } from '../src/build/raycast.js';
+import { LOCI, VIEWS } from '../src/rooms/index.js';
 import { FLOORS } from '../src/core/house.js';
 
-const { batches } = buildHouse(), tris = [];
-for (const b of Object.values(batches)) { if (b.layer === 'glass') continue; const P = b.pos, I = b.idx; for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, c = I[i + 1] * 3, d = I[i + 2] * 3; tris.push([P[a], P[a + 1], P[a + 2], P[c], P[c + 1], P[c + 2], P[d], P[d + 1], P[d + 2], b.mat, b.zone]); const t = tris.at(-1), u = [t[3] - t[0], t[4] - t[1], t[5] - t[2]], w = [t[6] - t[0], t[7] - t[1], t[8] - t[2]]; t.area = Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) / 2; } }
-/** Пересечение луча с треугольником (Мёллер — Трумбор): расстояние и нормаль. */
-function hit(o, v, t) {
-  const e1 = [t[3] - t[0], t[4] - t[1], t[5] - t[2]], e2 = [t[6] - t[0], t[7] - t[1], t[8] - t[2]], p = [v[1] * e2[2] - v[2] * e2[1], v[2] * e2[0] - v[0] * e2[2], v[0] * e2[1] - v[1] * e2[0]], det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2];
-  if (Math.abs(det) < 1e-9) return null; const s = [o[0] - t[0], o[1] - t[1], o[2] - t[2]], u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / det; if (u < 0 || u > 1) return null;
-  const q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]], w = (v[0] * q[0] + v[1] * q[1] + v[2] * q[2]) / det; if (w < 0 || u + w > 1) return null;
-  const d = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det; if (d < 1e-4) return null;
-  const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], l = Math.hypot(...n); return { d, n: n.map(x => x / l), mat: t[9] };
-}
-// сетка 0,5 м по плану, чтобы луч перебирал только свои клетки
-const CELL = 0.5, grid = new Map(), key = (i, k) => i * 100003 + k;
-tris.forEach((t, n) => { const i0 = Math.floor(Math.min(t[0], t[3], t[6]) / CELL), i1 = Math.floor(Math.max(t[0], t[3], t[6]) / CELL), k0 = Math.floor(Math.min(t[2], t[5], t[8]) / CELL), k1 = Math.floor(Math.max(t[2], t[5], t[8]) / CELL);
-  if ((i1 - i0 + 1) * (k1 - k0 + 1) > 60000) return; for (let i = i0; i <= i1; i++) for (let k = k0; k <= k1; k++) { const g = grid.get(key(i, k)); if (g) g.push(n); else grid.set(key(i, k), [n]); } });
-function cast(o, v, max, minArea = 0) {
-  let best = null; const seen = new Set(), steps = Math.ceil(max / (CELL / 2)) + 1;
-  for (let s = 0; s <= steps; s++) { const d = Math.min(max, s * CELL / 2), i = Math.floor((o[0] + v[0] * d) / CELL), k = Math.floor((o[2] + v[2] * d) / CELL);
-    for (const n of grid.get(key(i, k)) || []) { if (seen.has(n)) continue; seen.add(n); const t = tris[n]; if (minArea && t.area < minArea) continue; const h = hit(o, v, t); if (h && h.d <= max && (!best || h.d < best.d)) best = h; } }
-  return best;
-}
+const cast = caster(buildHouse().batches);
 
 // тип поверхности по названию: первое совпадение
 const BY_TITLE = [[/фонтан|бассейн|купальн|ванна/i, 'water'], [/перил|балюстрад/i, 'rail'], [/рояль|граммофон/i, 'instrument'], [/камин/i, 'mantel'], [/дверь|фрамуг|карта|зеркал|часы у двери|колонн/i, 'wall'],
@@ -33,21 +15,46 @@ const BY_TITLE = [[/фонтан|бассейн|купальн|ванна/i, 'wa
   [/под люстрой|пальм|статуя|манекен|конь|сундук|душев|сфера|телескоп|макет|голова/i, 'floor']];
 const OVERRIDE = {
   // места, где вещь лучше лежит не там, куда смотрит луч
-  'court-1': { p: [0.9, 1.51, 28.6], surface: 'water' }, 'garden-2': { surface: 'stone' }, 'foyer-3': { surface: 'floor' }, 'attic-1': { surface: 'table' }, 'library-4': { surface: 'floor' }, 'gallery-1': { surface: 'stone' }, 'dining-1': { surface: 'wall' },
+  'court-1': { p: [0.9, 0.445, 28.35], surface: 'water' }, 'kitchen-3': { from: [7.92, 1.22, -5.75] }, 'court-2': { from: [-4.12, 1.75, 14.45] }, 'garden-2': { surface: 'stone' }, 'foyer-3': { surface: 'floor' },
+  'bedroom-1': { surface: 'drawer' }, 'dressing-1': { surface: 'drawer' }, 'dining-2': { surface: 'drawer' }, 'bedroom-3': { surface: 'bed' }, 'attic-1': { surface: 'table' }, 'library-4': { surface: 'floor' }, 'gallery-1': { surface: 'stone' }, 'dining-1': { surface: 'wall' },
 };
-const floorY = l => { const z = { court: 0, portico: 0, garden: 0, side: 0, terrace: 0 }[l.zone]; if (z !== undefined) return z; return FLOORS.reduce((a, f) => !f.hidden && l.at[1] >= f.y - 0.2 && f.y > a ? f.y : a, -9); };
+const floorY = l => { const z = { court: -1, portico: -1, garden: -1, side: -1, terrace: -1 }[l.zone]; if (z !== undefined) return z;   /* снаружи земля ниже нуля: луч ищет её сам */ return FLOORS.reduce((a, f) => !f.hidden && l.at[1] >= f.y - 0.2 && f.y > a ? f.y : a, -9); };
 const out = {}, report = [];
-for (const l of LOCI) {
-  const o = l.at.slice(), fy = floorY(l); let surface = (BY_TITLE.find(([r]) => r.test(l.title)) || [0, 'table'])[1], p, n = null, how;
+const r3 = v => +v.toFixed(3), VIEW = Object.fromEntries(VIEWS.map(v => [v.id, v]));
+/** Опора по типу поверхности от точки o. */
+function anchorFrom(l, o, surface, fy) {
+  let p = null, n = null, how = '';
+  if (surface === 'drawer') {   // фасад мебели со стороны точки обзора, на высоте ящика
+    const v = VIEW[l.view], d0 = [v.at[0] - o[0], v.at[1] - o[2]], L = Math.hypot(...d0), d = [d0[0] / L, d0[1] / L], y = fy + 0.55, q = [o[0] + d[0] * 1.2, y, o[2] + d[1] * 1.2], h = cast(q, [-d[0], 0, -d[1]], 1.6, 0.0064);
+    if (h) { let nn = [h.n[0], h.n[2]]; const nl = Math.hypot(...nn) || 1; nn = nn.map(x => x / nl); if (nn[0] * d[0] + nn[1] * d[1] < 0) nn = nn.map(x => -x); return { p: [r3(q[0] - d[0] * (h.d - 0.005)), r3(y), r3(q[2] - d[1] * (h.d - 0.005))], n: nn.map(r3), surface, how: 'фасад:' + h.mat }; }
+    surface = 'table';
+  }
   // сверху — выше всех горизонтальных граней в круге 0,6 м, не мельче 8×8 см и не ниже 0,25 м над полом (мебель); ближе к центру — лучше
-  let top = null; if (surface !== 'wall') for (let r = 0; r <= 0.6; r += 0.12) for (let a = 0; a < (r ? 12 : 1); a++) { const q = [o[0] + r * Math.cos(a * Math.PI / 6), o[1] + 0.3, o[2] + r * Math.sin(a * Math.PI / 6)], h = cast(q, [0, -1, 0], q[1] - fy + 0.05, surface === "rail" ? 0.0008 : 0.0064);
-    if (!h || h.n[1] < 0.9) continue; const y = q[1] - h.d, water = /water|Water/.test(h.mat), ok = surface === 'water' ? water : y - fy > 0.25 || ['floor', 'stone'].includes(surface); if (!ok) continue; const score = (surface === 'water' ? 0 : y) - r * 0.8; if (!top || score > top.score) top = { score, y, q, mat: h.mat }; }
-  if (top) { p = [+top.q[0].toFixed(3), +top.y.toFixed(3), +top.q[2].toFixed(3)]; how = 'вниз:' + top.mat; }
-  else if (surface !== 'wall') { const h = cast([o[0], o[1] + 0.3, o[2]], [0, -1, 0], o[1] - fy + 0.4, 0.0064); p = [o[0], +(h ? o[1] + 0.3 - h.d : fy).toFixed(3), o[2]]; how = 'пол:' + (h ? h.mat : '—'); if (!['water', 'stone', 'rail'].includes(surface)) surface = 'floor'; }
+  let top = null; if (surface !== 'wall') for (let r = 0; r <= 0.6; r += 0.12) for (let a = 0; a < (r ? 12 : 1); a++) { const q = [o[0] + r * Math.cos(a * Math.PI / 6), o[1] + 0.3, o[2] + r * Math.sin(a * Math.PI / 6)], h = cast(q, [0, -1, 0], q[1] - fy + 0.05, surface === 'rail' ? 0.0008 : 0.0064);
+    if (!h || h.n[1] < 0.9) continue; const y = q[1] - h.d, water = /water|Water/.test(h.mat), ok = surface === 'water' ? water : surface === 'floor' ? fy < -0.5 || y - fy < 0.12 : y - fy > 0.25 || surface === 'stone'; if (!ok) continue; const score = (surface === 'water' ? 0 : y) - r * 0.8; if (!top || score > top.score) top = { score, y, q, mat: h.mat }; }
+  if (top) { const e = cast(top.q, [0, -1, 0], top.q[1] - top.y + 0.01), y = e && e.n[1] > 0.5 ? top.q[1] - e.d : top.y; p = [r3(top.q[0]), r3(y), r3(top.q[2])]; how = 'вниз:' + (e ? e.mat : top.mat); }   // мелкая деталь сверху (обод, планка) — вещь ложится на неё, а не в неё
+  else if (surface !== 'wall') { const h = cast([o[0], o[1] + 0.3, o[2]], [0, -1, 0], o[1] - fy + 0.4, 0.0064); p = [o[0], r3(h ? o[1] + 0.3 - h.d : fy), o[2]]; how = 'пол:' + (h ? h.mat : '—'); if (!['water', 'stone', 'rail'].includes(surface)) surface = 'floor'; }
   if (!p) { let best = null; for (let a = 0; a < 16; a++) { const v = [Math.cos(a * Math.PI / 8), 0, Math.sin(a * Math.PI / 8)], h = cast([o[0], o[1] - 0.25, o[2]], v, 1.6, 0.0064); if (h && Math.abs(h.n[1]) < 0.3 && (!best || h.d < best.d)) best = { ...h, v }; }
-    if (best) { p = [+(o[0] + best.v[0] * (best.d - 0.02)).toFixed(3), +(o[1] - 0.25).toFixed(3), +(o[2] + best.v[2] * (best.d - 0.02)).toFixed(3)]; n = [-best.v[0], -best.v[2]].map(x => +x.toFixed(3)); how = 'вбок:' + best.mat; }
+    if (best) { p = [r3(o[0] + best.v[0] * (best.d - 0.004)), r3(o[1] - 0.25), r3(o[2] + best.v[2] * (best.d - 0.004))]; n = [-best.v[0], -best.v[2]].map(r3); how = 'вбок:' + best.mat; surface = surface === 'water' || surface === 'rail' ? surface : 'wall'; }
     else { p = [o[0], fy, o[2]]; how = 'пол по умолчанию'; surface = 'floor'; } }
-  Object.assign(out[l.id] = { p, surface }, n ? { n } : {}, OVERRIDE[l.id] || {}); report.push(`${l.id.padEnd(18)} ${out[l.id].surface.padEnd(10)} ${how.padEnd(22)} ${l.title}`);
+  // на полу вещь кладётся на полшага ближе к точке обзора, чтобы не входить в мебель места
+  if (surface === 'floor' && !n) { const v = VIEW[l.view], d0 = [v.at[0] - p[0], v.at[1] - p[2]], L = Math.hypot(...d0); if (L > 0.8) { const q = [p[0] + d0[0] / L * 0.5, p[1] + 0.6, p[2] + d0[1] / L * 0.5], h = cast(q, [0, -1, 0], 1.2, 0.0064); if (h && h.n[1] > 0.9 && Math.abs(q[1] - h.d - p[1]) < 0.08) { p = [r3(q[0]), r3(q[1] - h.d), r3(q[2])]; how += ' +к зрителю'; } } }
+  if ((surface === 'seat' || surface === 'bed') && p) p = [p[0], r3(p[1] + 0.02), p[2]];   // подушки пухлее своих граней
+  return { p, n, surface, how };
+}
+/** Бронзовая ладонь: ближайшая стена или опора на высоте 1,25 м над полом; снаружи без стен — на земле рядом с вещью. */
+function handFrom(o, fy) {
+  let best = null; const q = [o[0], fy + 1.25, o[2]];
+  for (let a = 0; a < 24; a++) { const v = [Math.cos(a * Math.PI / 12), 0, Math.sin(a * Math.PI / 12)], h = cast(q, v, 2.2, 0.02); if (h && Math.abs(h.n[1]) < 0.25 && (!best || h.d < best.d)) best = { ...h, v }; }
+  if (!best) return null; let n = [best.n[0], best.n[2]]; const L = Math.hypot(...n) || 1; n = n.map(x => x / L); if (n[0] * best.v[0] + n[1] * best.v[2] > 0) n = n.map(x => -x);
+  return { p: [r3(q[0] + best.v[0] * best.d + n[0] * 0.012), r3(q[1]), r3(q[2] + best.v[2] * best.d + n[1] * 0.012)], n: n.map(r3) };
+}
+for (const l of LOCI) {
+  const ov = OVERRIDE[l.id] || {}, o = ov.from || l.at.slice(), fy = floorY(l), surface0 = ov.surface || (BY_TITLE.find(([r]) => r.test(l.title)) || [0, 'table'])[1];
+  const r = ov.p ? { p: ov.p, n: ov.n || null, surface: surface0, how: 'вручную' } : anchorFrom(l, o, surface0, fy), v = VIEW[l.view];
+  // вещь повёрнута лицом к точке обзора места
+  const yaw = r.n ? null : r3(Math.atan2(v.at[0] - r.p[0], v.at[1] - r.p[2])), hand = ov.hand !== undefined ? ov.hand : handFrom(l.at, fy);
+  out[l.id] = Object.assign({ p: r.p, surface: r.surface }, r.n ? { n: r.n } : { yaw }, hand ? { h: hand } : {}); report.push(`${l.id.padEnd(18)} ${r.surface.padEnd(10)} ${r.how.padEnd(22)} ${hand ? 'ладонь на стене' : 'ладонь на полу'}  ${l.title}`);
 }
 fs.writeFileSync(new URL('../src/rooms/anchors.js', import.meta.url), '// Создано dev/anchors.mjs — опоры мест дворца: точка, где лежит вещь, тип поверхности, нормаль стены.\nexport default ' + JSON.stringify(out).replace(/\},"/g, '},\n"') + ';\n');
 console.log(report.join('\n'));

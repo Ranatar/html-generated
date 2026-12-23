@@ -5,8 +5,13 @@ const STEP = 0.2, RISE = 0.3;
 
 export class Walker {
   constructor(solids) {
-    this.solids = solids; this.lids = () => true; this.cell = 2; this.map = new Map();
-    for (const b of solids) { const r = Math.hypot(b.hx, b.hz) + DIM.radius; const ex = Math.min(r, Math.abs(b.c) * b.hx + Math.abs(b.s) * b.hz + DIM.radius + 0.05), ez = Math.min(r, Math.abs(b.s) * b.hx + Math.abs(b.c) * b.hz + DIM.radius + 0.05);
+    this.solids = solids; this.lids = () => true; this.cell = 2; this.map = new Map(); this.extra = [];
+    for (const b of solids) this.put(b);
+  }
+  /** Добавочные препятствия, которые меняются по ходу (столбы выросших рядов подвала): прежние снимаются. */
+  setExtra(list) { for (const b of this.extra) for (const v of this.map.values()) { const i = v.indexOf(b); if (i >= 0) v.splice(i, 1); } this.extra = list; for (const b of list) this.put(b); }
+  put(b) {
+    { const r = Math.hypot(b.hx, b.hz) + DIM.radius; const ex = Math.min(r, Math.abs(b.c) * b.hx + Math.abs(b.s) * b.hz + DIM.radius + 0.05), ez = Math.min(r, Math.abs(b.s) * b.hx + Math.abs(b.c) * b.hz + DIM.radius + 0.05);
       for (let i = Math.floor((b.x - ex) / this.cell); i <= Math.floor((b.x + ex) / this.cell); i++) for (let j = Math.floor((b.z - ez) / this.cell); j <= Math.floor((b.z + ez) / this.cell); j++) { const k = i + ',' + j; if (!this.map.has(k)) this.map.set(k, []); this.map.get(k).push(b); } }
   }
   near(x, z) { return this.map.get(Math.floor(x / this.cell) + ',' + Math.floor(z / this.cell)) || []; }

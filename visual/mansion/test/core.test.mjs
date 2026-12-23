@@ -5,12 +5,15 @@ import { validate, overlap, makeWalker } from '../src/core/validate.js';
 import { ROOMS, ROUTE, VIEWS, viewById, LOCI } from '../src/rooms/index.js';
 import { buildHouse, buildDynamic, floorOf } from '../src/build/index.js';
 import { signature } from '../src/build/signature.js';
+import { caster } from '../src/build/raycast.js';
 import { MATERIALS } from '../src/core/materials.js';
 import { Rig, ORBITS, wrap, aim } from '../src/core/rig.js';
-import { Palace, Book, parseList, matches, routeLoci, pickToken, SURFACES, STAGES } from '../src/core/palace.js';
+import { Palace, Book, parseList, matches, routeLoci, pickToken, SURFACES, STAGES, ordinal } from '../src/core/palace.js';
 import { sunDirection } from '../src/core/sun.js';
 import { atmosphere, HOURS, DATES, bakeHours, datePair, blendHours, moonAt, moonPhase, dayOfYear, clockTrue, clockHour, clockStrikes } from '../src/core/light.js';
-import { SECTIONS, sectionRects, ZONES, zonePath, zoneAt, LINKS } from '../src/core/house.js';
+import { SECTIONS, sectionRects, ZONES, zonePath, zoneAt, LINKS, growCellar, CELLAR, zoneById } from '../src/core/house.js';
+import { grownPiers } from '../src/rooms/cellar.js';
+import { grownSolids, supports } from '../src/core/solids.js';
 const mesh = buildHouse(), run = r => validate({ rooms: r || ROOMS, floorOf, mesh, route: ROUTE });
 
 for (const c of run()) test('дом: ' + c.rule, () => assert.deepEqual(c.detail, []));
@@ -111,6 +114,26 @@ test('дворцы: книга — несколько дворцов, актив
   const c = new Book(LOCI, floorOfZone).load(b.serialize()); assert.equal(c.list.length, 2); assert.equal(c.current.name, 'Кухня'); assert.equal(c.current.items[0].locus.zone, 'kitchen'); assert.equal(c.current.items[0].token, r.palace.items[0].token);
   c.remove(c.active); assert.equal(c.current.name, 'Первый'); assert.deepEqual(new Book(LOCI, floorOfZone).load('{', null).list, []);
 });
-test('дворцы: у каждого места есть опора рядом с точкой места и известный тип поверхности', () => {
-  for (const l of LOCI) { assert.ok(SURFACES[l.surface], l.id + ': ' + l.surface); assert.ok(Math.hypot(l.anchor[0] - l.at[0], l.anchor[2] - l.at[2]) < (l.surface === 'wall' ? 1.65 : 0.65), l.id); assert.ok(l.anchor[1] <= l.at[1] + 0.31, l.id); if (l.surface === 'wall') assert.ok(l.normal, l.id + ' без нормали'); }
+test('дворцы: опора каждого места лежит на поверхности дома — луч вниз или в стену попадает в сетку в пределах 2 см', () => {
+  const cast = caster(mesh.batches), bad = [];
+  for (const l of LOCI) {
+    assert.ok(SURFACES[l.surface], l.id + ': ' + l.surface); const a = l.anchor, n = l.normal, lift = ['seat', 'bed'].includes(l.surface) ? 0.02 : 0;
+    if (l.surface === 'water') continue;   // вода — анимированная поверхность вне сетки дома
+    const h = n ? cast([a[0] + n[0] * 0.05, a[1], a[2] + n[1] * 0.05], [-n[0], 0, -n[1]], 0.2) : cast([a[0], a[1] + 0.05, a[2]], [0, -1, 0], 0.2), gap = h ? h.d - 0.05 - lift : 1;
+    if (Math.abs(gap) > 0.02) bad.push(`${l.id} ${gap.toFixed(3)}`);
+    if (l.hand && Math.hypot(l.hand.p[0] - l.at[0], l.hand.p[2] - l.at[2]) > 2.3) bad.push(l.id + ' ладонь далеко');
+  }
+  assert.deepEqual(bad, []);
+});
+test('дворцы: порядковые числительные и обход промолчавших мест', () => {
+  assert.deepEqual([1, 7, 12, 20, 40, 42, 72].map(ordinal), ['первое', 'седьмое', 'двенадцатое', 'двадцатое', 'сороковое', 'сорок второе', 'семьдесят второе']);
+  const p = new Palace(LOCI); p.place(['а', 'б', 'в', 'г', 'д']); p.recall('forward'); const ans = ['а', 'нет', 'в', 'нет', 'д']; for (const a of ans) { p.answer(a); p.step(); } p.go(4); assert.ok(p.finished); assert.deepEqual(p.missed, [1, 3]);
+  assert.ok(p.walk(p.missed)); assert.equal(p.phase, 'placed'); assert.equal(p.current.text, 'б'); assert.ok(p.step()); assert.equal(p.current.text, 'г'); assert.ok(!p.step()); p.recall('back'); assert.equal(p.walking, null);
+});
+test('подвал растёт: край, зона, опора пола и столбы арочного ряда двигаются вместе', () => {
+  try {
+    growCellar(4); assert.equal(CELLAR.edge, 4.0 - 2.4); assert.equal(zoneById.cellar.rect[0], CELLAR.edge); assert.ok(supports(2.0, -3.0).includes(CELLAR.yBot)); assert.ok(!supports(1.4, -3.0).includes(CELLAR.yBot));
+    const s = grownSolids(grownPiers(4)); assert.equal(s.length, 1); assert.ok(Math.abs(s[0].x - 2.25) < 1e-9 && s[0].y0 === CELLAR.yBot);
+    const w = makeWalker(ROOMS, floorOf); w.setExtra(s); assert.ok(w.near(2.25, s[0].z).includes(s[0])); w.setExtra([]); assert.ok(!w.near(2.25, s[0].z).includes(s[0]));
+  } finally { growCellar(0); }
 });

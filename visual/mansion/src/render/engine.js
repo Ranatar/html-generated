@@ -70,7 +70,7 @@ export class Engine {
     // средний свет комнат: насколько комната темнее гостиной, настолько сильнее привыкает глаз. Лампы — по группам, небо и солнце — в setDate
     this.lampMean = {}; if (LP) for (const r of this.lit) if (r.shell && roomByZone[r.zone]) { const m = this.lampMean[r.zone] = this.lampMean[r.zone] || { s: new Float64Array(GROUPS.length), c: 0 }; for (let i = 0; i < r.count; i += 3) { const v = r.first + i; for (let k = 0; k < SLOTS; k++) m.s[LP[(SLOTS + k) * n + v]] += (LP[k * n + v] / 255) ** 2 * RANGE.lamp; m.c++; } }
     for (const m of Object.values(this.lampMean)) m.s = m.s.map(x => x / Math.max(1, m.c));
-    this.buildDoors(); this.buildParts(); this.buildTaps(); this.buildKeys(); this.games = new Games(this); this.buildBurner(); this.buildLights(); this.buildSky(); this.precip = new Precip(this.scene); this.buildWater(); this.buildFire(); this.buildVoid(); this.buildSections(); this.palace = new THREE.Group(); this.scene.add(this.palace);
+    this.buildDoors(); this.buildParts(); this.buildTaps(); this.buildKeys(); this.games = new Games(this); this.buildBurner(); this.buildLights(); this.buildSky(); this.precip = new Precip(this.scene); this.buildWater(); this.buildFire(); this.buildVoid(); this.buildSections(); this.palace = new THREE.Group(); this.palaceTokens = new THREE.Group(); this.palaceRoot = new THREE.Group(); this.palaceRoot.add(this.palace, this.palaceTokens); this.scene.add(this.palaceRoot);
     progress(0.72, 'материалы'); await pause();
     const pm = this.pmrem = new THREE.PMREMGenerator(this.renderer); void pm; this.setDate(this.day, true); this.applyHour(HOURS.day); this.renderer.shadowMap.needsUpdate = true; this.capture('out'); this.envs.get('out').mood = this.hour; this.stale = false; progress(0.86, 'отражения'); await pause();
     for (const z of ['foyer', 'living']) { this.capture(z); await pause(); } progress(0.97, 'первый кадр'); await pause();
@@ -93,17 +93,17 @@ export class Engine {
     if (z && z.floor !== null) { const hall = env === 'foyer' || env === 'landing', y0 = hall ? 0 : FLOORS[z.floor].y, y1 = hall ? FLOORS[1].ceiling : FLOORS[z.floor].ceiling, r = hall ? zoneById.landing.rect : z.rect; own.uBoxOn.value = 1; own.uBoxMin.value.set(r[0], y0, r[1]); own.uBoxMax.value.set(r[2], y1, r[3]); own.uEnvPos.value.set(...this.envAt(env)); }
     if (CLOTH.has(id) && z && z.floor !== null) { this.drafts = this.drafts || {}; own.uDraft = this.drafts[env] = this.drafts[env] || { value: 0 }; own.uFloorY = { value: FLOORS[z.floor].y }; }
     if (id === 'pane') { mat.defines = { USE_UV: '' }; own.uFrostTex = this.frostTex = this.frostTex || { value: null }; }
-    patch(mat, { ...this.G, ...own }, { mirror: id === 'mirror' || undefined, outdoor: outdoor || undefined, glow: m.glow, sheen: m.sheen, water: m.water, pane: id === 'pane' || undefined, cloth: !!own.uDraft || undefined, sway: outdoor && m.cut && m.nobake || undefined, decid: DECID.has(id) || undefined, bloom: BLOOM(id) || undefined }); mat.userData.own = own;
+    patch(mat, { ...this.G, ...own }, { mirror: id === 'mirror' || undefined, outdoor: outdoor || undefined, glow: m.glow, sheen: m.sheen, water: m.water, pane: id === 'pane' || undefined, cloth: !!own.uDraft || undefined, sway: outdoor && m.cut && m.nobake || undefined, decid: DECID.has(id) || undefined, bloom: BLOOM(id) || undefined, dust: own1.includes('|dust') || undefined }); mat.userData.own = own;
     this.mats.set(key, mat); if (!this.byEnv.has(env)) this.byEnv.set(env, []); this.byEnv.get(env).push(mat); return mat;
   }
   envAt(z) { if (ENV_AT[z]) return ENV_AT[z]; const r = zoneById[z].rect; return [(r[0] + r[2]) / 2, FLOORS[zoneById[z].floor].y + 1.6, (r[1] + r[3]) / 2]; }
   /** Снимок окружения из зоны: одна и та же сцена, тон выключен. */
   capture(zone) {
     const old = this.envs.get(zone), size = zone === 'out' ? 256 : this.q.env; const rt = old ? old.rt : new THREE.WebGLCubeRenderTarget(size, { format: THREE.RGBAFormat, type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-    const cc = new THREE.CubeCamera(0.05, 700, rt), g = this.G, keep = [g.uCut.value, this.palace && this.palace.visible]; cc.position.set(...this.envAt(zone)); cc.updateMatrixWorld(true);
+    const cc = new THREE.CubeCamera(0.05, 700, rt), g = this.G, keep = [g.uCut.value, this.palaceRoot && this.palaceRoot.visible]; cc.position.set(...this.envAt(zone)); cc.updateMatrixWorld(true);
     if (!this.first) { this.first = this.pmrem.fromCubemap(this.blank()); for (const m of this.mats.values()) { m.envMap = this.first.texture; m.userData.own.uCube.value = rt.texture; } }
-    g.uTone.value = 0; g.uCut.value = 1e9; if (this.palace) this.palace.visible = false; this.sections.visible = false; const mirrors = [...this.mats.entries()].filter(([k]) => k.startsWith('mirror')).map(e => e[1]); mirrors.forEach(m => { m.visible = false; });
-    const was = this.culled; this.cull(null); cc.update(this.renderer, this.scene); this.cull(was); mirrors.forEach(m => { m.visible = true; }); g.uTone.value = 1; g.uCut.value = keep[0]; if (this.palace) this.palace.visible = keep[1];
+    g.uTone.value = 0; g.uCut.value = 1e9; if (this.palaceRoot) this.palaceRoot.visible = false; this.sections.visible = false; const mirrors = [...this.mats.entries()].filter(([k]) => k.startsWith('mirror')).map(e => e[1]); mirrors.forEach(m => { m.visible = false; });
+    const was = this.culled; this.cull(null); cc.update(this.renderer, this.scene); this.cull(was); mirrors.forEach(m => { m.visible = true; }); g.uTone.value = 1; g.uCut.value = keep[0]; if (this.palaceRoot) this.palaceRoot.visible = keep[1];
     const pm = this.pmrem.fromCubemap(rt.texture); this.envs.set(zone, { rt, pm }); if (old) old.pm.dispose();
     for (const m of this.byEnv.get(zone) || []) { m.envMap = pm.texture; m.userData.own.uCube.value = rt.texture; }
     if (zone === 'out' || zone === 'foyer') for (const [z, list] of this.byEnv) if (z !== 'out' && !this.envs.has(z)) for (const m of list) { m.envMap = pm.texture; }   // пока комната не снята, она отражает фойе, а не улицу
@@ -283,42 +283,68 @@ export class Engine {
         best = d; L = r; } } if (L) break; }
     L = L || [120, 128, 60, 0, 60, 60, 60, 60, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; this.nearLight.set(key, L); return L;
   }
-  /** Вещь дворца с запечённым светом места: k — насколько она светла (пыль). Геометрия общая для вещи, свет — свой. */
-  tokenGroup(token, key, p, zone, n, k) {
-    const L = this.lightNear(key, p, zone, n), g = new THREE.Group(), out = !zoneById[zone] || zoneById[zone].floor === null;
-    for (const b of tokenMesh(token)) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); q.setAttribute('normal', new THREE.BufferAttribute(b.nor, 3)); q.setAttribute('uv', new THREE.BufferAttribute(b.uv, 2)); q.setIndex(new THREE.BufferAttribute(b.idx, 1));
-      const N = q.attributes.normal; shadeLight(q, L, i => k * Math.sqrt(0.62 + 0.38 * (N.getY(i) * 0.5 + 0.5))); const m = new THREE.Mesh(q, this.material(b.mat, zone, out)); m.castShadow = false; m.name = 'token'; g.add(m); }
-    return g;
-  }
-  /** Дворец в доме: список { id, anchor, normal, zone, token, hand, shown, current, label, hue, bright, ry }. Вещь лежит на опоре; над ней — ярлык. */
-  setPalace(list) {
-    for (const o of [...this.palace.children]) { this.palace.remove(o); for (const q of [...o.children]) o.remove(q); }
-    this.tokens = this.tokens || new Map(); const keep = new Set();
-    const cached = (key, make) => { keep.add(key); if (!this.tokens.has(key)) this.tokens.set(key, make()); return this.tokens.get(key); };
+  /** Вещи дворца — экземпляры: одна сетка на тип вещи и материал, у каждого экземпляра свой запечённый свет места.
+   * Ярлык — бумажная бирка на нитке, текст почерком; при вспоминании бирка пуста, у забытого дворца выцветает. */
+  setPalace(list, { dust = false, fade = false } = {}) {
+    for (const o of [...this.palace.children]) { this.palace.remove(o); o.traverse(q => { if (q.isLine) q.geometry.dispose(); }); }
+    for (const m of [...this.palaceTokens.children]) { this.palaceTokens.remove(m); m.geometry.dispose(); m.dispose && m.dispose(); }
+    this.tokenGeo = this.tokenGeo || new Map(); this.tags = this.tags || new Map(); const keep = new Set(), Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
+    const kinds = new Map(), add = (token, rec, matrix, out) => { const k = token + '|' + (out ? 1 : 0); if (!kinds.has(k)) kinds.set(k, { token, out, rec: [], mx: [] }); const q = kinds.get(k); q.rec.push(rec); q.mx.push(matrix); };
+    const place = (pos, yaw, tilt = 0) => { const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(Y, yaw); if (tilt) q.multiply(new THREE.Quaternion().setFromAxisAngle(X, tilt)); return m.compose(new THREE.Vector3(...pos), q, new THREE.Vector3(1, 1, 1)); };
     for (const p of list) {
-      const a = p.anchor || p.at, g = new THREE.Group(), wall = !!p.normal, h = wall ? 0.12 : tokenHeight(p.token), tag = [a[0] + (wall ? p.normal[0] * 0.12 : 0), a[1] + h + (wall ? 0.05 : 0.17), a[2] + (wall ? p.normal[1] * 0.12 : 0)];
+      const a = p.anchor || p.at, onWall = !!p.normal, out = !zoneById[p.zone] || zoneById[p.zone].floor === null, h = onWall ? 0.16 : tokenHeight(p.token), g = new THREE.Group();
+      const tag = onWall ? [a[0] + p.normal[0] * 0.2, a[1] + 0.34, a[2] + p.normal[1] * 0.2] : [a[0], a[1] + h + 0.26, a[2]];
       g.userData = { at: tag, zone: p.zone, phase: a[0] + a[2] };
-      if (p.token) { const b = Math.round((p.bright ?? 1) * 20) / 20, t = cached(`${p.id}|${p.token}|${b}`, () => this.tokenGroup(p.token, p.id, a, p.zone, p.normal, b)); t.position.set(...a); if (wall) t.rotation.y = Math.atan2(p.normal[0], p.normal[1]); else t.rotation.y = p.ry || 0; t.name = 'emblem'; g.add(t); }
-      if (p.hand) { const t = cached(p.id + '|hand', () => this.tokenGroup('hand', p.id + '|hand', a, p.zone, null, 1)), d = wall ? [0, 0] : [Math.cos(p.ry || 0) * 0.2, -Math.sin(p.ry || 0) * 0.2]; t.position.set(wall ? a[0] + p.normal[0] * 0.25 : a[0] + d[0], wall ? this.floorUnder(a, p.zone) : a[1], wall ? a[2] + p.normal[1] * 0.25 : a[2] + d[1]); t.rotation.y = (p.ry || 0) + 0.4; t.name = 'hand'; g.add(t); }
-      if (p.shown || p.current) { const s = cached(`tag|${p.label}|${p.hue}|${!!p.current}|${p.id}`, () => new THREE.Sprite(new THREE.SpriteMaterial({ map: plaque(p), transparent: true, depthWrite: false, depthTest: false }))), k = p.current ? 1.15 : 0.9; s.scale.set(0.62 * k, 0.186 * k, 1); s.position.set(...tag); s.renderOrder = 6; s.name = 'tag'; g.add(s); }
+      if (p.token) { const yaw = onWall ? Math.atan2(p.normal[0], p.normal[1]) : p.yaw || 0; add(p.token, this.lightNear(p.id, a, p.zone, p.normal), place(a, yaw), out); }
+      if (p.hand) { const hp = p.hand.p, hn = p.hand.n; add('hand', this.lightNear(p.id + '|hand', hp, p.zone, hn), hn ? place(hp, Math.atan2(hn[0], hn[1]), -Math.PI / 2) : place(hp, (p.yaw || 0) + 0.5), out); }
+      // бирка и нитка к вещи
+      const key = `tag|${p.shown ? p.label : ''}|${!!p.current}|${p.hue}|${fade}`; keep.add(key); if (!this.tags.has(key)) this.tags.set(key, new THREE.SpriteMaterial({ map: paperTag(p.shown ? p.label : '', p.current, p.hue, fade), transparent: true, depthWrite: false, depthTest: false }));
+      const s = new THREE.Sprite(this.tags.get(key)), k = p.current ? 1.12 : 1; s.userData = { w: 0.44 * k, h: 0.172 * k }; s.scale.set(s.userData.w, s.userData.h, 1); s.center.set(0.5, 0.15); s.position.set(...tag); s.renderOrder = 6; s.name = 'tag'; g.add(s);
+      const top = onWall ? [a[0] + p.normal[0] * 0.04, a[1] + 0.06, a[2] + p.normal[1] * 0.04] : [a[0], a[1] + h * 0.9, a[2]], lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...top), new THREE.Vector3(tag[0], tag[1] + 0.01, tag[2])]);
+      const line = new THREE.Line(lg, this.thread || (this.thread = new THREE.LineBasicMaterial({ color: 0x5a4a38, transparent: true, opacity: 0.8, depthTest: false }))); line.name = 'thread'; line.renderOrder = 5; g.add(line);
       this.palace.add(g);
     }
-    for (const [k, t] of this.tokens) if (!keep.has(k)) { t.traverse(q => { if (q.isMesh) q.geometry.dispose(); if (q.isSprite) { q.material.map.dispose(); q.material.dispose(); } }); this.tokens.delete(k); }
+    const bright = list.length ? list[0].bright ?? 1 : 1, suffix = dust ? '|dust' : '';
+    // все вещи сливаются в одну сетку на материал: так дешевле, чем экземпляры по типам (рисунков столько, сколько материалов)
+    const merged = new Map(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
+    for (const { token, out, rec, mx } of kinds.values()) {
+      if (!this.tokenGeo.has(token)) this.tokenGeo.set(token, tokenMesh(token));
+      for (const b of this.tokenGeo.get(token)) { const k = b.mat + '|' + (out ? 1 : 0); if (!merged.has(k)) merged.set(k, { mat: b.mat, out, parts: [] }); for (let i = 0; i < rec.length; i++) merged.get(k).parts.push({ b, rec: rec[i], M: mx[i] }); }
+    }
+    this.palaceStats = { tokens: list.filter(p => p.token).length, hands: list.filter(p => p.hand).length };
+    for (const { mat, out, parts } of merged.values()) {
+      let nv = 0, ni = 0; for (const { b } of parts) { nv += b.pos.length / 3; ni += b.idx.length; }
+      const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), I = new Uint32Array(ni), A = Object.fromEntries(LIGHT_ATTRS.map(k => [k, new Uint8Array(nv * 4)])); let o = 0, oi = 0;
+      for (const { b, rec, M } of parts) {
+        nm.getNormalMatrix(M); const c = b.pos.length / 3;
+        for (let i = 0; i < c; i++) {
+          v.set(b.pos[i * 3], b.pos[i * 3 + 1], b.pos[i * 3 + 2]).applyMatrix4(M); P.set([v.x, v.y, v.z], (o + i) * 3); v.set(b.nor[i * 3], b.nor[i * 3 + 1], b.nor[i * 3 + 2]).applyMatrix3(nm).normalize(); N.set([v.x, v.y, v.z], (o + i) * 3); U[(o + i) * 2] = b.uv[i * 2]; U[(o + i) * 2 + 1] = b.uv[i * 2 + 1];
+          const f = bright * Math.sqrt(0.62 + 0.38 * (v.y * 0.5 + 0.5));   // сверху вещь светлее, снизу — в тени своей поверхности
+          LIGHT_ATTRS.forEach((name, j) => { for (let ch = 0; ch < 4; ch++) { const x = rec[j * 4 + ch]; A[name][(o + i) * 4 + ch] = IDS.has(name) || (name === 'aLight' && ch === 1) ? x : Math.min(255, x * f); } });
+        }
+        for (let i = 0; i < b.idx.length; i++) I[oi + i] = b.idx[i] + o; o += c; oi += b.idx.length;
+      }
+      const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.BufferAttribute(N, 3)); q.setAttribute('uv', new THREE.BufferAttribute(U, 2)); q.setIndex(new THREE.BufferAttribute(I, 1)); for (const k of LIGHT_ATTRS) q.setAttribute(k, new THREE.BufferAttribute(A[k], 4, !IDS.has(k)));
+      const m = new THREE.Mesh(q, this.material(mat, out ? 'palaceOut' : 'palace', out, null, suffix)); m.receiveShadow = true; m.name = parts.every(p => p.b.key.includes('|hand|')) ? 'hand' : 'token'; this.palaceTokens.add(m);
+    }
+    for (const [k, t] of this.tags) if (!keep.has(k)) { t.map.dispose(); t.dispose(); this.tags.delete(k); }
   }
   /** Пол подвала вырос на n рядов (дворцы, вспомненные целиком). marks — подписи черт посетителя по рядам.
    * Свет рядов — с последнего запечённого: пол, северная и южная стены, свод; дальше от фонаря — темнее. */
   setCellarRows(n, marks = []) {
     if (this.grown) { this.scene.remove(this.grown); this.grown.traverse(q => { if (q.isMesh) q.geometry.dispose(); }); this.grown = null; } if (n <= 0) return;
     const g = this.grown = new THREE.Group(), fy = FLOORS[3].y, x0 = 4.0, at = (y, z) => [x0 + 0.35, fy + y, z];
-    const L = { up: this.lightNear('cellar|up', at(0, -2.2), 'cellar', [0, 1, 0]), down: this.lightNear('cellar|down', at(2.9, -2.0), 'cellar', [0, -1, 0]), north: this.lightNear('cellar|n', at(1.2, -1.02), 'cellar', [0, 0, -1]), south: this.lightNear('cellar|s', at(1.2, -6.93), 'cellar', [0, 0, 1]) };
+    const ref = { up: at(0, -2.2), down: at(2.9, -2.0), north: at(1.2, -1.02), south: at(1.2, -6.93) }, L = { up: this.lightNear('cellar|up', ref.up, 'cellar', [0, 1, 0]), down: this.lightNear('cellar|down', ref.down, 'cellar', [0, -1, 0]), north: this.lightNear('cellar|n', ref.north, 'cellar', [0, 0, -1]), south: this.lightNear('cellar|s', ref.south, 'cellar', [0, 0, 1]) };
+    // свет фонаря у стула: запечённая запись — у прежнего края, дальше спадает как от точечного источника
+    const lamp = [4.85, fy + 0.3, -2.45], dist = p => Math.hypot(p[0] - lamp[0], p[1] - lamp[1], p[2] - lamp[2]), fall = (p, r) => Math.min(1, ((dist(r) + 2) / (dist(p) + 2)) ** 2);
     for (const b of cellarRows(n)) { const q = new THREE.BufferGeometry(), N = b.nor, P = b.pos, c = P.length / 3; q.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); q.setAttribute('normal', new THREE.BufferAttribute(b.nor, 3)); q.setAttribute('uv', new THREE.BufferAttribute(b.uv, 2)); q.setIndex(new THREE.BufferAttribute(b.idx, 1));
       const A = Object.fromEntries(LIGHT_ATTRS.map(k => [k, new Uint8Array(c * 4)]));
-      for (let i = 0; i < c; i++) { const ny = N[i * 3 + 1], nz = N[i * 3 + 2], rec = ny > 0.5 ? L.up : ny < -0.5 ? L.down : nz < -0.5 ? L.north : nz > 0.5 ? L.south : L.up, k = Math.exp(-Math.max(0, x0 - P[i * 3]) / 2.4) * (ny > 0.5 || ny < -0.5 || Math.abs(nz) > 0.5 ? 1 : 0.55);
+      for (let i = 0; i < c; i++) { const ny = N[i * 3 + 1], nz = N[i * 3 + 2], side = ny > 0.5 ? 'up' : ny < -0.5 ? 'down' : nz < -0.5 ? 'north' : nz > 0.5 ? 'south' : 'up', rec = L[side], k = Math.sqrt(fall([P[i * 3], P[i * 3 + 1] + fy, P[i * 3 + 2]], ref[side])) * (side !== 'up' || ny > 0.5 ? 1 : 0.55);
         LIGHT_ATTRS.forEach((a, j) => { for (let ch = 0; ch < 4; ch++) { const v = rec[j * 4 + ch]; A[a][i * 4 + ch] = IDS.has(a) || (a === 'aLight' && ch === 1) ? v : Math.min(255, v * k); } }); }
       for (const k of LIGHT_ATTRS) q.setAttribute(k, new THREE.BufferAttribute(A[k], 4, !IDS.has(k)));
       const m = new THREE.Mesh(q, this.material(b.mat, 'cellar', false)); m.position.y = fy; m.receiveShadow = true; g.add(m); }
     for (let k = 0; k < n; k++) { VISITOR_MARKS[k] = marks[k] || ''; const t = this.textures('chalkV' + k); if (t.map && t.map.image && t.map.image.getContext) { visitorChalk(t.map.image, k); t.map.needsUpdate = true; }
-      const r = rowMark(k), w = 0.42, q = new THREE.PlaneGeometry(r.z1 - r.z0, w); q.rotateX(-Math.PI / 2); q.rotateY(Math.PI / 2); shadeLight(q, L.up, () => Math.exp(-Math.max(0, x0 - r.x) / 2.4));
+      const r = rowMark(k), w = 0.42, q = new THREE.PlaneGeometry(r.z1 - r.z0, w); q.rotateX(-Math.PI / 2); q.rotateY(Math.PI / 2); shadeLight(q, L.up, () => Math.sqrt(fall([r.x, r.y, (r.z0 + r.z1) / 2], ref.up)));
       const m = new THREE.Mesh(q, this.material('chalkV' + k, 'cellar', false)); m.position.set(r.x, r.y, (r.z0 + r.z1) / 2); m.name = 'mark'; g.add(m); }
     this.scene.add(g); this.renderer.shadowMap.needsUpdate = true;
   }
@@ -346,7 +372,7 @@ export class Engine {
   live(pose, zone) { if (pose.mode === 'plan') return !!SECTIONS[pose.floor] || this.lampBusy;  if (this.lampBusy || Object.values(this.drafts || {}).some(d => d.value > 0) || this.precip.rain.visible || this.precip.snow.visible || (this.wx && (this.wx.storm > 0.3 || this.wx.wind > 0.3))) return true; if (this.doors !== this.doorGoal || (this.palaceOn && this.palace.children.length) || [...this.taps.values()].some(t => t.on)) return true; for (const p of this.parts.values()) if (p.spin || p.swing || p.goal !== p.angle && (p.def.kind === 'door' || p.def.kind === 'slide')) return true; if (this.games.anim.length || this.games.flip || (this.playing && zone === 'attic')) return true; if (pose.mode === 'orbit') return Math.cos(pose.yaw) > -0.2; return zone === 'court' || zone === 'portico' || zone === 'living' || zone === 'bath' || zone === 'garden' || zone === 'terrace' || zone === 'side' || zone === 'balcony-front' || (zone === 'foyer' && pose.pos[0] < 0); }
   render(time, dt) {
     this.moveParts(dt); this.games.step(dt); this.G.uTime.value = time; if (this.doors !== this.doorGoal) { const d = Math.sign(this.doorGoal - this.doors) * dt * 0.9; this.doors = Math.abs(this.doorGoal - this.doors) <= Math.abs(d) ? this.doorGoal : this.doors + d; const a = this.doors * this.doors * (3 - 2 * this.doors) * 1.62; this.leaves[0].rotation.y = a; this.leaves[1].rotation.y = -a; this.renderer.shadowMap.needsUpdate = true; }
-    this.stepLamps(dt, time); this.stepStorm(dt, time); this.precip.step(time, this.camera.position); const k = this.fire.userData.k; this.fire.intensity = k * (1.5 + 0.18 * Math.sin(time * 9.1) + 0.14 * Math.sin(time * 14.7 + 1) + 0.1 * Math.sin(time * 5.3)); this.palace.children.forEach(g => { g.scale.setScalar(Math.min(2.6, Math.max(1, g.position.distanceTo(this.camera.position) / 3))); const e = g.getObjectByName('emblem'); if (e) { e.rotation.y = time * 0.7 + g.userData.phase; e.position.y = -0.05 + 0.015 * Math.sin(time * 1.6 + g.userData.phase); } });
+    this.stepLamps(dt, time); this.stepStorm(dt, time); this.precip.step(time, this.camera.position); const k = this.fire.userData.k; this.fire.intensity = k * (1.5 + 0.18 * Math.sin(time * 9.1) + 0.14 * Math.sin(time * 14.7 + 1) + 0.1 * Math.sin(time * 5.3)); this.palace.children.forEach(g => { const t = g.children[0]; if (t && t.isSprite) { const k = Math.min(2.6, Math.max(1, t.position.distanceTo(this.camera.position) / 3.5)); t.scale.set(t.userData.w * k, t.userData.h * k, 1); g.userData.k = k; } });   // издали бирка крупнее, чтобы читалась
     this.renderer.render(this.scene, this.camera);
   }
   /** Гроза: редкие вспышки, небо и комнаты на миг светлеют; onThunder(задержка) — для звука. */
@@ -355,11 +381,14 @@ export class Engine {
     if (this.flash) { const a = time - this.flashT, k = a < 0.08 ? 1 : a < 0.16 ? 0.3 : a < 0.24 ? 0.9 : Math.max(0, 1 - (a - 0.24) / 0.25); S.uFlash.value = k * 0.9; this.G.uSky.value.set(...this.skyBase.map(v => v * (1 + 7 * k))); if (a > 0.5) { this.flash = 0; S.uFlash.value = 0; this.G.uSky.value.set(...this.skyBase); } } }
   stats() { const i = this.renderer.info; return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, vertices: this.house.verts, baked: this.baked, quality: this.quality, dpr: this.dpr }; }
 }
-function plaque(p) {
-  const c = document.createElement('canvas'); c.width = 640; c.height = 192; const x = c.getContext('2d'), r = 34; x.beginPath(); x.moveTo(r, 6); x.arcTo(634, 6, 634, 186, r); x.arcTo(634, 186, 6, 186, r); x.arcTo(6, 186, 6, 6, r); x.arcTo(6, 6, 634, 6, r); x.closePath();
-  x.fillStyle = p.current ? 'rgba(246,236,214,.97)' : 'rgba(40,32,26,.84)'; x.fill(); x.lineWidth = 6; x.strokeStyle = `hsl(${p.hue} 55% ${p.current ? 40 : 58}%)`; x.stroke(); x.fillStyle = p.current ? '#2b211a' : '#f4ead6'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  const words = p.label.split(/\s+/), wrap = size => { x.font = `600 ${size}px Cormorant, Georgia, serif`; const L = ['']; for (const w of words) { const t = L[L.length - 1] ? L[L.length - 1] + ' ' + w : w; if (x.measureText(t).width <= 570 || !L[L.length - 1]) L[L.length - 1] = t; else L.push(w); } return L; };
-  let lines = null, s = 0; for (const [size, max] of [[78, 1], [66, 1], [58, 2], [50, 3]]) { const L = wrap(size); if (L.length <= max && L.every(t => x.measureText(t).width <= 580)) { lines = L; s = size; break; } }
-  if (!lines) { s = 46; lines = wrap(s); if (lines.length > 3) { lines = lines.slice(0, 3); lines[2] = lines[2].replace(/.{1,2}$/, '') + '…'; } }
-  lines.forEach((t, i) => x.fillText(t, 320, 100 + (i - (lines.length - 1) / 2) * s * 0.98, 580)); const q = new THREE.CanvasTexture(c); q.anisotropy = 4; return q;
+/** Бумажная бирка: дырочка с ниткой слева, текст почерком; пустая — при вспоминании; выцветшая — у забытого дворца. */
+function paperTag(text, current, hue, fade) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 200; const x = c.getContext('2d'), r = 22, W = 500, H = 140, y0 = 50;
+  x.save(); x.translate(6, y0); x.beginPath(); x.moveTo(40, 0); x.lineTo(W - r, 0); x.arcTo(W, 0, W, r, r); x.lineTo(W, H - r); x.arcTo(W, H, W - r, H, r); x.lineTo(40, H); x.lineTo(0, H - 40); x.lineTo(0, 40); x.closePath();
+  x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 8; x.fillStyle = fade ? '#cfc8b8' : '#efe5cf'; x.fill(); x.shadowBlur = 0; x.lineWidth = current ? 7 : 2; x.strokeStyle = current ? `hsl(${hue} 60% 42%)` : 'rgba(120,96,70,.6)'; x.stroke();
+  x.beginPath(); x.arc(30, H / 2, 9, 0, 7); x.fillStyle = '#6a5a48'; x.fill(); x.restore();
+  if (text) { x.fillStyle = fade ? 'rgba(60,48,36,.38)' : '#2b2118'; x.textBaseline = 'middle'; let size = 74; const fit = () => { x.font = `${size}px "Caveat", "Neucha", cursive`; return x.measureText(text).width; }; while (fit() > 430 && size > 36) size -= 4;
+    if (fit() > 430) { const words = text.split(' '), lines = ['']; for (const w of words) { const t = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w; if (x.measureText(t).width <= 430 || !lines[lines.length - 1]) lines[lines.length - 1] = t; else lines.push(w); } lines.slice(0, 2).forEach((t, i) => x.fillText(t + (i === 1 && lines.length > 2 ? '…' : ''), 66, y0 + H / 2 + (i - 0.5) * size * 0.95, 430)); }
+    else x.fillText(text, 66, y0 + H / 2 + 4, 430); }
+  const q = new THREE.CanvasTexture(c); q.anisotropy = 4; return q;
 }
