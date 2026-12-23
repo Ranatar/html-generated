@@ -164,6 +164,7 @@ node dev/perf.mjs      # время кадра неба и частота кад
 node dev/wavecheck.mjs # бассейн на видеокарте против процессорного: состояние, огибающая, энергия
 node dev/gpucompare.mjs  # небо: снимки видеокарты и процессора и средняя яркость
 node dev/pmcheck.mjs   # трёхмерная модель: видеокарта против процессора, линейный рост на 64³
+node dev/essaymath.mjs <путь к essays/mundus-orthogonalis.md>  # формулы эссе: KaTeX, запрещённые на GitHub макросы, голые $
 ```
 
 ## Видеокарта (WebGL2)
