@@ -5,7 +5,7 @@ import { sampleTrack, stroll, spiralStep, groundHit, rayBox } from '../core/walk
 import { leafSolids } from '../core/solids.js';
 import { mountPlay } from './play.js';
 import { makeWalker, eyeOf } from '../core/validate.js';
-import { HOURS, clockText, datePair, dayOfYear, clockTrue } from '../core/light.js';
+import { HOURS, clockText, datePair, dayOfYear, clockTrue, clockStrikes, sunAt } from '../core/light.js';
 import { ROOMS, roomByZone, VIEWS, viewById, ROUTE, LOCI, GROUPS } from '../rooms/index.js';
 import { floorOf } from '../build/index.js';
 import { Engine } from '../render/engine.js';
@@ -120,7 +120,7 @@ function roam(dt) {
 }
 /** Звуки вокруг: вода, граммофон и улица за открытым окном слышны по расстоянию. */
 /** Ночь, когда часы в столовой идут верно: лестница в приямке доводит до двери. */
-const cellarOpen = () => !!engine && clockTrue(engine.day) && engine.air.sun === 0;
+const cellarOpen = () => !!engine && clockTrue(engine.day, engine.year, S.hour) && engine.air.sun === 0;
 /** Лестница в приямке: ниже середины марша она возвращает идущего вниз на верхнюю ступень — короткое затемнение, взгляд тот же. */
 function stairLoop() {
   const c = CELLAR, [x, y, z] = rig.pos, foot = y - DIM.eye; if (S.looping || x < c.x0 - 0.1 || x > c.x1 + 0.1 || z > c.zTop || z < c.landing || foot > c.loop || cellarOpen()) return;
@@ -128,6 +128,11 @@ function stairLoop() {
   const at = [x, c.yTop + DIM.eye, c.zTop + 0.35], d = [-Math.sin(rig.yaw) * Math.cos(rig.pitch), Math.sin(rig.pitch), -Math.cos(rig.yaw) * Math.cos(rig.pitch)], look = at.map((v, k) => v + d[k]);
   const say = n === 1 ? 'Лестница вывела наверх.' : n === 3 ? 'Ступени те же. Верх тот же.' : n === 7 ? 'Сколько ни спускайся — наверху.' : null;
   rig.jump(at, look, now(), () => { S.looping = false; rig.foot = c.yTop; loose(); if (say) toast(say); });
+}
+/** Пластинка, игравшая сама, стихает с утром: в шесть часов после ночи, в которую её поставили в четвёртый раз (или если время повернули назад). */
+function discMorning() {
+  const d = S.discSelf; if (!d) return; const t = (S.year || 0) * 400 * 24 + S.day * 24 + S.hour, dawn = d.t - d.h + (d.h < 6 ? 6 : 30);
+  if (t >= dawn || t < d.t - 0.01) { S.discSelf = null; engine.playing = false; gramophone(false); if (S.zone === 'attic') toast('Утро. Пластинка остановилась сама.'); }
 }
 /** Чайник на зажжённой конфорке закипает и свистит, пока огонь не погасят. */
 function kettle() {
@@ -141,7 +146,7 @@ function passGate(a) {
   rig.jump(a.eye, a.look, now(), () => { loose(); toast(say); }); footstep('gravel');
 }
 function listen() {
-  const far = p => Math.hypot(p[0] - rig.pos[0], (p[1] - rig.pos[1]) * 2.5, p[2] - rig.pos[2]); for (const [id, t] of engine.taps) if (t.on) waterDistance(id, far(byId[id].at)); if (engine.playing) discDistance(S.mode === 'visit' ? far(byId.gramophone.at) : 30);
+  const far = p => Math.hypot(p[0] - rig.pos[0], (p[1] - rig.pos[1]) * 2.5, p[2] - rig.pos[2]); for (const [id, t] of engine.taps) if (t.on) waterDistance(id, far(byId[id].at)); if (engine.playing) discDistance(S.mode === 'visit' ? (S.discSelf ? Math.min(far(byId.gramophone.at), 13) : far(byId.gramophone.at)) : 30); if (S.zone !== 'attic') S.discRuns = 0; discMorning();
   let o = 0; if (S.mode === 'visit') for (const w of WINDOWS) if (opened.has(w.id)) { const d = far(w.at); if (d < 9) o = Math.max(o, 1 / (1 + (d / 2.4) ** 2)); }
   { const wd = (S.weather || { wind: 0.1 }).wind, by = {}; for (const q of WINDOWS) if (opened.has(q.id)) by[q.zone] = 1; for (const zz of Object.keys(engine.drafts || {})) engine.setDraft(zz, by[zz] ? 0.35 + wd : 0); }
   const w = S.weather || { rain: 0, wind: 0.1, snow: 0, cover: 0 }, z = S.mode === 'visit' ? S.zone : null, inside = !!z && indoor(z), upper = inside && (zoneById[z].floor || 0) >= 1, near = q => z === q || (neighbours(z || '').some(n => n.zone === q && !engine.shut.has(n.link.id)));
@@ -173,8 +178,13 @@ const DO = {
   door: (a, on, sound) => { engine.setDoor(a.id, on); if (sound) thud(on ? 0.8 : 1.3); }, tap: (a, on) => { engine.setTap(a.id, !on); on ? waterOff(a.id) : waterOn(a.id, a.n > 1); }, spin: a => engine.spin(a.id),
   window: (a, on) => { on ? opened.delete(a.id) : opened.add(a.id); engine.setSash(a.sash, !on); click(0.7, 0.25); thud(1.5); }, fire: (a, on) => { engine.fireOff = on; engine.fire.userData.k = on ? 0 : engine.air.fire; }, piano: () => sitDown(), seat: a => a === S.seat ? games.leave() : games.sit(a),
   chess: a => games.chess(a), type: a => games.typewriter(a), scope: a => games.scope(a), book: a => games.read(a), plan: () => plan(zoneById[S.zone].floor || 0), orbit: () => orbit(), hour: () => sheet('light'),
-  disc: (a, on) => { engine.playing = !on; gramophone(!on); }, rock: a => { engine.rock(a.id); thud(0.7); }, burner: (a, on) => { S.kettleAt = on ? 0 : now() + 26000; if (on) { whistle(false); S.kettleOn = false; S.kettleK = 0; } engine.burner.visible = !on; on ? waterOff('burner') : (click(1.3, 0.3), waterOn('burner', true)); if (!on) waterDistance('burner', 4); }, flush: () => { waterOn('flush', true); setTimeout(() => waterOff('flush'), 3200); },
-  chime: () => { const h = (Math.round(S.hour) + 11) % 12 + 1; for (let i = 0; i < h; i++) bell(330, 0.32, 0.1 + i * 1.25); },
+  disc: (a, on) => {
+    // Ирена: не ставить больше трёх раз подряд (не выходя с чердака) — на четвёртый пластинка играет сама и не останавливается до утра
+    if (on) { if (S.discSelf) { toast('Игла не поднимается: пластинка играет сама. До утра её не остановить.'); return; } engine.playing = false; gramophone(false); return; }
+    S.discRuns = (S.discRuns || 0) + 1; engine.playing = true; gramophone(true);
+    if (S.discRuns >= 4) { S.discRuns = 0; S.discSelf = { t: (S.year || 0) * 400 * 24 + S.day * 24 + S.hour, h: S.hour }; toast('Прелюдия доиграла — и игла сама вернулась к началу. Теперь её слышно по всему дому.'); }
+  }, rock: a => { engine.rock(a.id); thud(0.7); }, burner: (a, on) => { S.kettleAt = on ? 0 : now() + 26000; if (on) { whistle(false); S.kettleOn = false; S.kettleK = 0; } engine.burner.visible = !on; on ? waterOff('burner') : (click(1.3, 0.3), waterOn('burner', true)); if (!on) waterDistance('burner', 4); }, flush: () => { waterOn('flush', true); setTimeout(() => waterOff('flush'), 3200); },
+  chime: () => { const h = clockStrikes(S.hour, engine.day, engine.year); for (let i = 0; i < h; i++) bell(330, 0.32, 0.1 + i * 1.25); },
 };
 function act(a, sound = true) { rig.dirty = true; DO[a.kind](a, isOn(a), sound); }
 const actBtn = new Map(), REACH = { piano: 3.4, chess: 3, seat: 1.9, window: 2.1, type: 2.4 }, MINOR = { seat: 150, window: 130, lamp: 170 };
@@ -207,7 +217,7 @@ function sitDown() { games.enter('piano', { eye: PIANO.seat, look: PIANO.look })
 function leavePiano() { games.leave(); }
 /** Рояль закрывается вместе с занятием. */
 new MutationObserver(() => { if (document.body.dataset.play !== 'piano' && !$('keys').hidden) { for (const m of [...sounding.keys()]) press(m, false); $('keys').hidden = true; } }).observe(document.body, { attributes: true, attributeFilter: ['data-play'] });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { quiet(); outdoors(0, false); if (engine && engine.taps) { for (const [id, t] of engine.taps) if (t.on) engine.setTap(id, false); whistle(false); S.kettleOn = false; S.kettleK = 0; S.kettleAt = 0; engine.burner.visible = false; if (engine.playing) { engine.playing = false; gramophone(false); } } } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { quiet(); outdoors(0, false); if (engine && engine.taps) { for (const [id, t] of engine.taps) if (t.on) engine.setTap(id, false); whistle(false); S.kettleOn = false; S.kettleK = 0; S.kettleAt = 0; engine.burner.visible = false; if (engine.playing) { engine.playing = false; gramophone(false); S.discSelf = null; } } } });
 
 // ── ввод: Pointer Events; щипок → один палец продолжается без повторного касания
 function bindInput() {
@@ -239,8 +249,8 @@ function frame(t) {
   requestAnimationFrame(frame); if (document.hidden || !engine || engine.lost) { last = t; return; } const dt = Math.min(0.1, (t - last) / 1000); last = t; draw(t, dt);
 }
 function draw(t, dt) {
-  if (time) time.tick(t, dt); if (story) story.tick(t); rig.update(t); if (S.mode === 'visit' && !S.play) { roam(dt); stairLoop(); } if (t > hearAt) { hearAt = t + 160; listen(); } const pose = rig.pose(); if (pose.mode === 'visit' && !S.target) { /* зона известна */ } const inZone = pose.mode === 'visit' ? zoneAt(pose.pos[0], pose.pos[1], pose.pos[2]) : null;
-  if (engine.stale && t >= settleAt) { engine.settle(inZone); rig.dirty = true; } if (inZone && engine.ready(inZone)) rig.dirty = true; else if (!rig.busy && t > idleAt) { idleAt = t + 350; if (engine.idleCapture()) rig.dirty = true; } if (engine.drip(dt, pose.mode === 'visit' && inZone === 'kitchen')) rig.dirty = true; kettle(); const live = engine.live(pose, inZone) && !reduced; if (!rig.dirty && !live) return false; rig.dirty = false; const snap = reduced || (rig.busy && rig.move.kind === 'cut') || dt === 0; if (engine.adapt(pose, inZone, dt, snap)) rig.dirty = true;
+  if (time) time.tick(t, dt); if (story) story.tick(t); rig.update(t); if (S.mode === 'visit' && !S.play) { roam(dt); stairLoop(); if (S.zone === 'cellar' && !params.has('cellar') && !store.get('cellarPassed')) store.set('cellarPassed', '1'); } if (t > hearAt) { hearAt = t + 160; listen(); } const pose = rig.pose(); if (pose.mode === 'visit' && !S.target) { /* зона известна */ } const inZone = pose.mode === 'visit' ? zoneAt(pose.pos[0], pose.pos[1], pose.pos[2]) : null;
+  if (engine.stale && t >= settleAt) { engine.settle(inZone); rig.dirty = true; } if (inZone && engine.ready(inZone)) rig.dirty = true; else if (!rig.busy && t > idleAt) { idleAt = t + 350; if (engine.idleCapture()) rig.dirty = true; } if (engine.drip(dt, pose.mode === 'visit' && inZone === 'kitchen')) rig.dirty = true; if (engine.stepFog()) rig.dirty = true; kettle(); const live = engine.live(pose, inZone) && !reduced; if (!rig.dirty && !live) return false; rig.dirty = false; const snap = reduced || (rig.busy && rig.move.kind === 'cut') || dt === 0; if (engine.adapt(pose, inZone, dt, snap)) rig.dirty = true;
   engine.cull(pose.mode === 'visit' && !engine.renderer.shadowMap.needsUpdate ? inZone : null); engine.setView(pose); placeMarks(); placeActs(); const a = now(); engine.render(reduced ? 1.3 : t / 1000, dt); $('veil').style.opacity = rig.fade; count++;
   const you = pose.mode === 'visit'; for (const s of document.querySelectorAll('.plan')) if (s.offsetParent !== null) placeYou(s, pose.pos || [0, 0, 0], pose.yaw || 0, you && +s.dataset.floor === (pose.pos[1] > 7.9 ? 2 : pose.pos[1] > 3.4 ? 1 : 0));
   if (dt > 0 && dt < 0.099) { times.push(dt * 1000); if (times.length > 600) times.shift(); } if (live && !params.has('fix')) { frames++; if (dt > 0.036) slow++; if (frames >= 45) { if (slow > 30 && engine.dpr > 0.6) { engine.dpr = Math.max(0.6, engine.dpr * 0.8); resize(); } frames = slow = 0; } } void a; return true;
@@ -266,9 +276,11 @@ async function start() {
     try { await Promise.race([Promise.all(['Caveat', 'Bad Script', 'Marck Script', 'Neucha'].map(f => document.fonts.load(`24px "${f}"`, 'Аа'))), new Promise(r => setTimeout(r, 2500))]); } catch { /* рукописные шрифты не важны для запуска */ }
     const pr = datePair(dayOfYear(new Date())), first = new Set(['lamp', 'eq', pr.a, pr.b]); let light = null; try { light = await readLight(first); } catch (e) { console.warn('Запечённый свет не прочитан', e); }
     await engine.load(light, bar, pause); engine.pvs = D.pvs; setTimeout(async () => { for (const k of lightKeys().filter(q => !first.has(q))) { try { engine.addChunk(k, await lightChunk(k)); rig.dirty = true; } catch (e) { console.warn('часть света не прочитана', k, e); } } }, 1500); if (D.frost) { const img = new Image(); img.onload = () => { engine.setFrost(img); rig.dirty = true; }; img.src = D.frost; } resize(); addEventListener('resize', resize); bindInput(); $('next').addEventListener('scroll', edge); addEventListener('resize', edge);
-    mountKeys(); games = mountPlay({ S, rig, engine: () => engine, $, el, store, now, refresh, loose, toPalace: t => { sheet('palace', true); palace.fill(t); }, evening: () => setHour(HOURS.evening, true), sheet: id => sheet(id), stopWalk: () => { held.clear(); vel[0] = vel[1] = 0; rig.foot = null; } }); games.setup(); if (games.typed()) engine.games.type(games.typed()); palace = mountPalace({ box: $('palace').querySelector('.body'), loci: LOCI, viewById, goTo, engine, rig, store, refresh, view: () => S });
-    const h = location.hash.slice(1) || (params.has('orbit') || params.has('manual') ? '' : 'court'); if (viewById[h]) { const v = viewById[h], e = eyeOf(v, floorOf); rig.mode = 'visit'; rig.pos = e; rig.fov = 60; Object.assign(rig, { yaw: 0 }); const d = v.look.map((x, i) => x - e[i]); rig.yaw = Math.atan2(-d[0], -d[2]); rig.pitch = Math.atan2(d[1], Math.hypot(d[0], d[2])); S.mode = 'visit'; S.view = h; S.zone = v.zone; }
-    engine.setLid('fridge', true, true); engine.setLid('fridge-drawer', true, true); engine.setLid('cellar-door', true, true); walker.lids = id => engine.lidOpen(id); engine.onDrip = () => drip(S.zone === 'kitchen' ? 1 : 0.4); engine.onThunder = d => thunder(d, S.mode === 'visit' && S.zone && indoor(S.zone) ? 0.6 : 1); setVolume(+(store.get('volume') ?? 1)); story = mountStory({ S, rig, $, el, store, games, sheet: id => sheet(id), engine: () => engine, toast }); story.mount(); $('help-found').onclick = () => sheet('found'); refresh(); engine.snapDoors(); time = mountTime({ S, engine: () => engine, $, store, rig, now, setHour }); dreams = mountDreams({ S, $, el, store, engine: () => engine, games, rig, now, setHour, time, story, toast }); { const l = params.get('light'), d = params.get('date'); time.start(l ? (l in HOURS ? HOURS[l] : +l || HOURS.day) : null); if (d) { const [y, m, q] = d.split('-').map(Number); if (y) time.setDate(new Date(y, m - 1, q), true); } if (params.get('sky')) time.setSky(params.get('sky')); if (params.get('lamps')) time.setLamps(params.get('lamps')); engine.snapDoors(); if (params.has('lit')) { time.setLamps('manual'); const on = new Set(params.get('lit').split(',')); GROUPS.forEach((g, i) => engine.setLamp(i, on.has(g), true)); } } draw(now(), 0);
+    mountKeys(); games = mountPlay({ S, rig, engine: () => engine, $, el, store, now, refresh, loose, toPalace: t => { sheet('palace', true); palace.fill(t); }, evening: () => { let h = HOURS.evening; while (h < 23.75 && sunAt(h, engine.day).elevation > -3) h += 0.25; setHour(h, true); }, dark: () => engine.air.sun === 0, sheet: id => sheet(id), stopWalk: () => { held.clear(); vel[0] = vel[1] = 0; rig.foot = null; } }); games.setup(); if (games.typed()) engine.games.type(games.typed()); palace = mountPalace({ box: $('palace').querySelector('.body'), loci: LOCI, viewById, goTo, engine, rig, store, refresh, view: () => S });
+    let h = params.has('cellar') ? 'cellar' : location.hash.slice(1) || (params.has('orbit') || params.has('manual') ? '' : 'court');
+    // в подвал по ссылке не попасть, пока через дверь не прошли сами; ?cellar — вход для проверки, без отметки
+    if (viewById[h] && zoneById[viewById[h].zone].hidden && !params.has('cellar') && !store.get('cellarPassed')) { h = 'side-area'; if (location.hash) history.replaceState(null, '', location.pathname + location.search + '#side-area'); } if (viewById[h]) { const v = viewById[h], e = eyeOf(v, floorOf); rig.mode = 'visit'; rig.pos = e; rig.fov = 60; Object.assign(rig, { yaw: 0 }); const d = v.look.map((x, i) => x - e[i]); rig.yaw = Math.atan2(-d[0], -d[2]); rig.pitch = Math.atan2(d[1], Math.hypot(d[0], d[2])); S.mode = 'visit'; S.view = h; S.zone = v.zone; }
+    engine.setLid('fridge', true, true); engine.setLid('fridge-drawer', true, true); engine.setLid('cellar-door', !params.has('cellar'), true); walker.lids = id => engine.lidOpen(id); engine.onDrip = () => drip(S.zone === 'kitchen' ? 1 : 0.4); engine.onThunder = d => thunder(d, S.mode === 'visit' && S.zone && indoor(S.zone) ? 0.6 : 1); setVolume(+(store.get('volume') ?? 1)); story = mountStory({ S, rig, $, el, store, games, sheet: id => sheet(id), engine: () => engine, toast, dark: () => engine.air.sun === 0 }); story.mount(); $('help-found').onclick = () => sheet('found'); refresh(); engine.snapDoors(); time = mountTime({ S, engine: () => engine, $, store, rig, now, setHour }); dreams = mountDreams({ S, $, el, store, engine: () => engine, games, rig, now, setHour, time, story, toast }); { const l = params.get('light'), d = params.get('date'); time.start(l ? (l in HOURS ? HOURS[l] : +l || HOURS.day) : null); if (d) { const [y, m, q] = d.split('-').map(Number); if (y) time.setDate(new Date(y, m - 1, q), true); } if (params.get('sky')) time.setSky(params.get('sky')); if (params.get('lamps')) time.setLamps(params.get('lamps')); engine.snapDoors(); if (params.has('lit')) { time.setLamps('manual'); const on = new Set(params.get('lit').split(',')); GROUPS.forEach((g, i) => engine.setLamp(i, on.has(g), true)); } } draw(now(), 0);
     document.body.dataset.state = 'ready'; if (!params.has('manual')) requestAnimationFrame(t => { last = t; frame(t); });
   } catch (e) { console.error(e); fallback('Дом не удалось собрать: ' + e.message + '.'); }
 }

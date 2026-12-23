@@ -85,6 +85,7 @@ export default {
   views: [
     { id: 'side', title: 'Боковая дорожка', at: [16.6, 8.2], look: [16.1, 0.9, -8], sees: 'pergola' },
     { id: 'side-pergola', title: 'Под перголой', at: [16.35, -9.0], look: [17.2, 0.7, -2.0], sees: 'side-bench' },
+    { id: 'side-area', title: 'Приямок', at: [13.18, 0.4], look: [13.18, -2.9, -6.2] },
   ],
   loci: [
     { id: 'side-1', title: 'Скамья под глицинией', at: [17.7, 0.25, -5.35], view: 'side-pergola' },

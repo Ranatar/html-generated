@@ -70,7 +70,7 @@ export const MATERIALS = {
   porcelain: M(0xf2f0ea, 0.14, { env: 0.8 }), cobalt: M(0x27466f, 0.18, { tex: 'cobalt', size: 0.5, env: 0.8 }),
   painting: M(0x6b6a4e, 0.6, { tex: 'painting', size: 1 }), paintingB: M(0x7b6a4e, 0.6, { tex: 'paintingB', size: 1 }),
   chessLight: M(0xe6d5ae, 0.34, { env: 0.35 }), chessDark: M(0x6a3020, 0.36, { env: 0.35 }),
-  paintingC: M(0x3f4a5a, 0.6, { tex: 'paintingC', size: 1 }), paintingD: M(0x9a8f70, 0.6, { tex: 'paintingD', size: 1 }), tapestryA: M(0x4a5540, 0.96, { tex: 'paintingTapA', size: 1 }), tapestryB: M(0x7a3a34, 0.96, { tex: 'paintingTapB', size: 1 }),
+  paintingC: M(0x3f4a5a, 0.6, { tex: 'paintingC', size: 1 }), paintingD: M(0x9a8f70, 0.6, { tex: 'paintingD', size: 1 }), paintingE: M(0x8a7458, 0.6, { tex: 'paintingE', size: 1 }), tapestryA: M(0x4a5540, 0.96, { tex: 'paintingTapA', size: 1 }), tapestryB: M(0x7a3a34, 0.96, { tex: 'paintingTapB', size: 1 }),
   goldIn: M(0x7a4a2a, 0.3, { metal: 0.8, env: 0.8 }),
   // двор
   grass: M(0x71803f, 1, { tex: 'grass', size: 3.5, bump: 0.8 }),

@@ -7,7 +7,7 @@ import { roomByZone, LAMPS, GROUPS, groupOf } from '../rooms/index.js';
 import { buildHouse, buildDynamic } from '../build/index.js';
 import { seeded } from '../build/mesher.js';
 import { MOVING } from '../build/parts-moving.js';
-import { ACTIONS, PIANO } from '../rooms/actions.js';
+import { ACTIONS, PIANO, world, itemById } from '../rooms/actions.js';
 import { Games } from './games.js';
 import { LIGHT_ATTRS, IDS, blankLight } from './lightattrs.js';
 import { Precip } from './precip.js';
@@ -15,7 +15,7 @@ import { weatherAir } from '../core/weather.js';
 import { layout, keyAt, keyMesh } from './keys.js';
 import { emblemMesh } from '../build/emblems.js';
 import { signature } from '../build/signature.js';
-import { paint } from './textures.js';
+import { paint, EASEL } from './textures.js';
 import { patch, SKY_VERT, SKY_FRAG, FIRE_VERT, FIRE_FRAG, JET_VERT, JET_FRAG } from './shaders.js';
 const V3 = a => new THREE.Vector3(...a), C3 = a => new THREE.Color(...a);
 /** Разности соседних вершин обратно в значения: по плоскостям длиной n. */
@@ -152,6 +152,23 @@ export class Engine {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
     const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, fog: false, toneMapped: false, depthWrite: false })); pts.matrixAutoUpdate = false; pts.userData = { zone: 'cellar', layer: 'void' }; this.scene.add(pts); this.voidPts = pts;
   }
+  /** Запотевшее зеркало в ванной со словом, написанным пальцем; dryMirror — высыхает от краёв к середине. */
+  setMirrorFog(k) {
+    if (!this.fog) { const it = itemById('bath-mirror'), c = document.createElement('canvas'); c.width = 512; c.height = 334; const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(it.w - 0.2, it.h - 0.2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); m.position.set(...world('bath-mirror', [0, it.h / 2, -0.0165])); m.rotation.y = it.ry || 0; m.renderOrder = 2; m.userData = { zone: 'bath', layer: 'items' }; m.visible = false; this.scene.add(m); this.fog = { m, c, t, dry: 0, t0: 0 }; }
+    this.fog.dry = 0; this.fog.t0 = 0; this.fog.m.visible = k > 0; if (k > 0) this.paintFog(0); }
+  paintFog(dry) {
+    const { c, t } = this.fog, x = c.getContext('2d'), W = c.width, H = c.height, r = seeded(77); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H);
+    x.fillStyle = 'rgba(222,226,228,0.66)'; x.fillRect(0, 0, W, H); for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(255,255,255,${0.05 + 0.1 * r()})`; x.beginPath(); x.arc(r() * W, r() * H, 1 + 3 * r(), 0, 7); x.fill(); }
+    x.globalCompositeOperation = 'destination-out'; x.font = 'bold 128px "Caveat", "Neucha", cursive'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 9; x.strokeStyle = x.fillStyle = 'rgba(0,0,0,0.92)'; x.save(); x.translate(W / 2, H / 2); x.rotate(-0.05); x.fillText('ПОМНИ', 0, 0); x.strokeText('ПОМНИ', 0, 0); x.restore();
+    for (let i = 0; i < 7; i++) { const X = W * (0.24 + 0.09 * i + 0.02 * r()), Y = H * 0.62; x.fillStyle = 'rgba(0,0,0,0.85)'; x.fillRect(X, Y, 3, 24 + 60 * r()); }   // потёки под буквами
+    if (dry > 0) { x.globalCompositeOperation = 'destination-in'; const R = Math.hypot(W, H) * 0.62 * (1 - dry), g = x.createRadialGradient(W / 2, H / 2, R * 0.55, W / 2, H / 2, Math.max(1, R)); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+    x.globalCompositeOperation = 'source-over'; t.needsUpdate = true; }
+  dryMirror() { if (this.fog && this.fog.m.visible) this.fog.t0 = performance.now(); }
+  /** Шаг высыхания; true, пока идёт. */
+  stepFog() { const f = this.fog; if (!f || !f.t0 || !f.m.visible) return false; const k = Math.min(1, (performance.now() - f.t0) / 9000); if (k - f.dry < 0.02 && k < 1) return true; f.dry = k; this.paintFog(k); if (k >= 1) { f.m.visible = false; f.t0 = 0; } return true; }
+  /** Картина на мольберте: дописать фигуру у подножия лестницы (или стереть её). */
+  setEaselFigure(on) { if (EASEL.figure === on) return; EASEL.figure = on; const t = this.textures('paintingE').map; if (t) { t.image = paint('paintingE').canvas; t.needsUpdate = true; } }
   /** Дверцы и ящики шкафов: закрыть или открыть; snap — сразу, без хода. */
   setLid(id, shut, snap = false) { this.lids = this.lids || new Set(); shut ? this.lids.add(id) : this.lids.delete(id); for (const [k, p] of this.parts) if (p.def.door === id) { p.goal = shut ? p.def.closed : 0; if (snap) this.turnPart(k, p.goal); } this.renderer.shadowMap.needsUpdate = true; }
   lidOpen(id) { return !(this.lids && this.lids.has(id)); }
@@ -219,7 +236,7 @@ export class Engine {
   applyHour(hour) {
     const m = this.air = atmosphere(hour, this.day, this.phase, this.hours), g = this.G; this.hour = hour; if (this.wx) { weatherAir(m, this.wx); m.moon.k *= 1 - 0.92 * this.wx.cloud; } g.uFogDensity.value = 0.0045 * (m.fogK || 1); this.skyBase = m.sky.slice(); g.uSky.value.set(...m.sky); g.uBounceC.value.set(...m.tint.map(v => v * m.bounce)); g.uSunW.value.set(...m.weights.slice(0, 4)); g.uSunW5.value = m.weights[4]; g.uLamp.value = m.lamp; this.updateLamps(); g.uFog.value.setRGB(...m.fog); this.fire.userData.k = m.fire * (this.fireOff ? 0 : 1);
     const c = [0, 2, 9], moon = m.sun < 0.001 && m.moon.k > 0.001; this.sun.intensity = moon ? m.moon.k * MOON.power * 90 : m.sun; this.sun.color.setRGB(...(moon ? MOON.color.map(v => v / 90 * 3.6) : SUN.color.map((v, i) => v * m.tint[i]))); this.sun.visible = moon || m.sun > 0.001; const dir = moon ? m.moon.dir : m.dir; if (this.sun.visible) { this.sun.position.set(...c.map((v, i) => v + dir[i] * 90)); this.renderer.shadowMap.needsUpdate = true; }
-    const own = clockHour(hour, this.day); this.turnPart('clock-hour', -own * Math.PI / 6 + 1.72); this.turnPart('clock-minute', -(own % 1) * 2 * Math.PI - 0.95);
+    const own = clockHour(hour, this.day, this.year || new Date().getFullYear()); this.turnPart('clock-hour', -own * Math.PI / 6 + 1.72); this.turnPart('clock-minute', -(own % 1) * 2 * Math.PI - 0.95);
     const S = this.skyU; S.uZenith.value.setRGB(...m.zenith); S.uHorizon.value.setRGB(...m.horizon); S.uSunOn.value = m.sun; S.uStars.value = m.stars; S.uCloud.value = this.wx ? this.wx.cloud : 0; S.uSunDir.value.set(...m.dir); S.uMoonDir.value.set(...m.moon.dir); S.uSunCol.value.copy(this.sun.color); this.jetU.uJet.value.setRGB(...m.jet); this.stale = true; if (this.wx && this.precip) this.precip.set(this.wx, m.sky[1] * 4);
   }
   settle(zone) { if (!this.stale) return false; this.stale = false; this.capture('out'); this.envs.get('out').mood = this.hour; this.ready(zone); return true; }

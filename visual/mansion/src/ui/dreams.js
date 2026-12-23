@@ -40,7 +40,7 @@ export function mountDreams({ S, $, el, store, engine, games, rig, now, setHour,
   /** Проснуться: время уходит вперёд, часы встают — во сне они не шли. */
   function wake() {
     if (!run) return; cancelAnimationFrame(run.raf); const night = run.night; run = null; const box = $('dream'); box.classList.add('wake'); setTimeout(() => { box.hidden = true; }, 900);
-    if (time.mode === 'clock') time.setMode('stand'); let h = night ? 7.2 + Math.random() * 1.2 : S.hour + 1.5; if (night && S.hour >= 19) time.nextDay(); if (h >= 24) h -= 24; setHour(h, true);
+    if (time.mode !== 'stand') time.setMode('stand'); let h = night ? 7.2 + Math.random() * 1.2 : S.hour + 1.5; if (night && S.hour >= 19) time.nextDay(); if (h >= 24) h -= 24; setHour(h, true);
     toast(`Вы проснулись в ${Math.floor(h)}:${String(Math.round(h % 1 * 60)).padStart(2, '0')}. Во сне часы не шли: время теперь стоит, вернуть ход — в панели «Свет и время».`); rig.dirty = true;
   }
   return { sleep, wake, get on() { return !!run; } };

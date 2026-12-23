@@ -24,7 +24,7 @@ export function mountTime({ S, engine, $, store, rig, now, setHour }) {
   function setLamps(v) { lamps = v; store.set('lamps', v); press('lamp-mode', v); override.clear(); tickLamps(true); }
   /** Поставить дату (объект Date): солнце, запечённый отскок и Луна. */
   function setDate(d, user = false) {
-    date = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12); userDate = user; const e = E(), day = dayOfYear(date); e.phase = moonPhase(new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(S.hour), (S.hour % 1) * 60)); e.setDate(day); S.day = day; $('date').value = iso(date); weather(true); if (seasonDoors !== (day >= 90 && day < 300)) { seasonDoors = day >= 90 && day < 300; S.front = seasonDoors; e.doorGoal = S.front ? 1 : 0; const t = 'door-terrace'; if (e.parts && [...e.parts.values()].some(p => p.def.door === t)) e.setDoor(t, !seasonDoors); }
+    date = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12); userDate = user; const e = E(), day = dayOfYear(date); e.year = S.year = date.getFullYear(); e.phase = moonPhase(new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(S.hour), (S.hour % 1) * 60)); e.setDate(day); S.day = day; $('date').value = iso(date); weather(true); if (seasonDoors !== (day >= 90 && day < 300)) { seasonDoors = day >= 90 && day < 300; S.front = seasonDoors; e.doorGoal = S.front ? 1 : 0; const t = 'door-terrace'; if (e.parts && [...e.parts.values()].some(p => p.def.door === t)) e.setDoor(t, !seasonDoors); }
     $('date-text').textContent = `${date.getDate()} ${MONTHS[date.getMonth()]}: ${seasonOf(day)}, ${moonWords(e.phase)}. Восход в ${clockText(sunEdge(day, true))}, закат в ${clockText(sunEdge(day, false))}.`; rig.dirty = true;
   }
   /** Погода на дату и час: сама по себе или выбранная; плюс мокрая земля, снег, иней и листва по времени года. */
@@ -45,7 +45,8 @@ export function mountTime({ S, engine, $, store, rig, now, setHour }) {
     for (const [g, o] of override) if (o.zone !== cur && !near.has(o.zone)) override.delete(g);
     GROUPS.forEach((g, i) => {
       if (g === CANDLE) return; if (lamps === 'manual') return; let on;
-      if (lamps === 'all' || (S.keepOn && S.keepOn.has(g) && dark)) on = true; else if (override.has(g)) on = override.get(g).on; else if (OUTSIDE.has(g)) on = dark; else on = dark && (g === cur || near.has(g) || t - (seen[g] || -1e9) < (cur ? 20000 : 60000) || (!cur && g === 'foyer'));
+      if (S.finaleLamp && S.finaleLamp !== cur && cur) S.finaleLamp = null;   // финальный свет держится, пока посетитель в кабинете; выключатель сильнее
+      if (lamps === 'all') on = true; else if (override.has(g)) on = override.get(g).on; else if (S.finaleLamp === g || (S.keepOn && S.keepOn.has(g) && dark)) on = true; else if (OUTSIDE.has(g)) on = dark; else on = dark && (g === cur || near.has(g) || t - (seen[g] || -1e9) < (cur ? 20000 : 60000) || (!cur && g === 'foyer'));
       if (e.lampState(i) !== on) e.setLamp(i, on, instant);
     });
     const lit = GROUPS.filter((g, i) => e.lampState(i) && g !== CANDLE && indoor(g)).length;

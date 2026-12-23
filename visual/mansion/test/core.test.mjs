@@ -9,7 +9,7 @@ import { MATERIALS } from '../src/core/materials.js';
 import { Rig, ORBITS, wrap, aim } from '../src/core/rig.js';
 import { Palace, parseList, matches } from '../src/core/palace.js';
 import { sunDirection } from '../src/core/sun.js';
-import { atmosphere, HOURS, DATES, bakeHours, datePair, blendHours, moonAt, moonPhase, dayOfYear } from '../src/core/light.js';
+import { atmosphere, HOURS, DATES, bakeHours, datePair, blendHours, moonAt, moonPhase, dayOfYear, clockTrue, clockHour, clockStrikes } from '../src/core/light.js';
 import { SECTIONS, sectionRects, ZONES, zonePath, zoneAt, LINKS } from '../src/core/house.js';
 const mesh = buildHouse(), run = r => validate({ rooms: r || ROOMS, floorOf, mesh, route: ROUTE });
 
@@ -72,3 +72,12 @@ test('шахматы: число позиций совпадает с извес
 test('шахматы: соперник ставит мат в один ход, запись позиции обратима', () => { const s = chess.parse('6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1'), m = chess.think(s, { depth: 3 }); assert.equal(chess.result(chess.make(s, m)), 'mate'); assert.equal(chess.fen(chess.parse(chess.START)), chess.START); });
 test('граммофон: в прелюдии 32 такта по пять нот', () => { assert.equal(PRELUDE.length, 32); assert.ok(PRELUDE.every(b => b.length === 5 && b.every((n, i) => !i || n >= b[i - 1]))); });
 if (wrapText) test('машинка: перенос строк не теряет слов', () => { const t = 'дочитать третий том и ответить на письмо из Самары до четверга'; assert.equal(wrapText(t).join(' '), t); assert.ok(wrapText(t).every(s => s.length <= 34)); });
+test('часы в столовой: верные ночи по календарю, в високосный год тоже', () => {
+  for (const y of [2027, 2028]) for (const [m, d] of [[3, 7], [6, 13], [9, 18]]) {
+    const day = dayOfYear(new Date(y, m, d));
+    assert.ok(clockTrue(day - 1, y, 23), `${y}-${m + 1}-${d}: вечер накануне`); assert.ok(clockTrue(day, y, 1), `${y}-${m + 1}-${d}: после полуночи`);
+    assert.ok(!clockTrue(day, y, 13), `${y}-${m + 1}-${d}: днём уже нет`); assert.ok(!clockTrue(day - 1, y, 11), `${y}-${m + 1}-${d}: утром накануне ещё нет`);
+    assert.equal(clockHour(1.5, day, y), 1.5); assert.equal(clockStrikes(23.2, day - 1, y), 11);
+  }
+  const day = dayOfYear(new Date(2027, 3, 8)); assert.ok(Math.abs(clockHour(15, day, 2027) - 15) >= 2); assert.equal(clockStrikes(15.66, day, 2027), ((Math.round(clockHour(15.66, day, 2027)) % 12) + 12) % 12 || 12);
+});

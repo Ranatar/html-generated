@@ -46,3 +46,38 @@ export function millefleurs(cv, unicorn) {
   // ткацкая фактура: утки и основа
   for (let y = 0; y < H; y += 3) { x.globalAlpha = 0.09; x.fillStyle = y % 2 ? '#000' : '#fff'; x.fillRect(0, y, W, 1.4); } for (let i = 0; i < 9000; i++) { x.globalAlpha = 0.07; x.fillStyle = r() < 0.5 ? '#fff' : '#000'; x.fillRect(r() * W, r() * H, 6 + 10 * r(), 2); } x.globalAlpha = 1; return cv;
 }
+/** Незаконченная картина на мольберте: фойе, парадная лестница, свет из окон над дверью. figure — фигура у подножия лестницы, свежими мазками. */
+export const EASEL = { figure: false };
+export function easelFoyer(cv) {
+  const W = cv.width = 768, H = cv.height = 540, x = cv.getContext('2d'), r = seeded(1921);
+  // стены и глубина: тёплый полумрак, светлее к лестнице
+  x.fillStyle = grad(x, 0, H, ['#3a2e24', '#5c4936', '#2a2119']); x.fillRect(0, 0, W, H);
+  const g = x.createRadialGradient(W * 0.5, H * 0.34, 10, W * 0.5, H * 0.4, 420); g.addColorStop(0, 'rgba(250,226,170,.55)'); g.addColorStop(1, 'rgba(250,226,170,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // окна над дверью (полукруглое и два боковых), из них свет
+  x.fillStyle = '#f3e3b8'; x.beginPath(); x.arc(W * 0.5, H * 0.17, 52, Math.PI, 0); x.lineTo(W * 0.5 + 52, H * 0.25); x.lineTo(W * 0.5 - 52, H * 0.25); x.fill(); for (const s of [-1, 1]) x.fillRect(W * 0.5 + s * 120 - 18, H * 0.1, 36, H * 0.15);
+  x.strokeStyle = '#4a3a2a'; x.lineWidth = 3; for (let i = -2; i <= 2; i++) { x.beginPath(); x.moveTo(W * 0.5, H * 0.25); x.lineTo(W * 0.5 + i * 24, H * 0.17 - Math.sqrt(Math.max(0, 52 * 52 - (i * 24) ** 2))); x.stroke(); }
+  for (let i = 0; i < 9; i++) { x.globalAlpha = 0.05; x.fillStyle = '#fff1c8'; x.beginPath(); x.moveTo(W * 0.5 - 40, H * 0.22); x.lineTo(W * 0.5 + 40, H * 0.22); x.lineTo(W * (0.62 + 0.03 * i), H * 0.95); x.lineTo(W * (0.38 - 0.03 * i), H * 0.95); x.fill(); } x.globalAlpha = 1;
+  // пол в шашку, сходящийся к лестнице
+  const hz = H * 0.62; for (let row = 0; row < 9; row++) { const y0 = hz + (H - hz) * (row / 9) ** 1.5, y1 = hz + (H - hz) * ((row + 1) / 9) ** 1.5; for (let c = -9; c <= 9; c++) { const k0 = 0.25 + 0.75 * (row / 9) ** 1.5, k1 = 0.25 + 0.75 * ((row + 1) / 9) ** 1.5, w = 70; x.fillStyle = (row + c) % 2 ? '#2b231c' : '#a89474'; x.beginPath(); x.moveTo(W / 2 + c * w * k0, y0); x.lineTo(W / 2 + (c + 1) * w * k0, y0); x.lineTo(W / 2 + (c + 1) * w * k1, y1); x.lineTo(W / 2 + c * w * k1, y1); x.fill(); } }
+  // лестница: широкий марш к площадке, перила по сторонам
+  const steps = 11; for (let i = 0; i < steps; i++) { const t = i / steps, y = hz - t * H * 0.3, w = (1 - t * 0.45) * W * 0.4; x.fillStyle = i % 2 ? '#cdb58c' : '#e3cfa6'; x.fillRect(W / 2 - w / 2, y - H * 0.03, w, H * 0.03); x.fillStyle = 'rgba(40,28,18,.35)'; x.fillRect(W / 2 - w / 2, y - 2, w, 2); }
+  x.strokeStyle = '#3c2a1c'; x.lineWidth = 7; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(W / 2 + s * W * 0.2, hz - 4); x.lineTo(W / 2 + s * W * 0.11, hz - H * 0.3); x.stroke(); x.lineWidth = 3; for (let i = 0; i < 12; i++) { const t = i / 11, X = W / 2 + s * W * (0.2 - 0.09 * t), Y = hz - 4 - t * H * 0.3; x.beginPath(); x.moveTo(X, Y); x.lineTo(X, Y + 30 * (1 - t * 0.4)); x.stroke(); } x.lineWidth = 7; }
+  // колонны по сторонам, тень у краёв
+  for (const s of [-1, 1]) { const X = W / 2 + s * W * 0.36; x.fillStyle = grad(x, 0, H, ['#d8c7a2', '#b19c78']); x.fillRect(X - 26, H * 0.06, 52, hz - H * 0.06 + 10); x.fillStyle = 'rgba(30,20,12,.35)'; x.fillRect(X + (s > 0 ? 8 : -26), H * 0.06, 18, hz - H * 0.06 + 10); }
+  for (const s of [0, 1]) { const q = x.createLinearGradient(s ? W : 0, 0, s ? W - 170 : 170, 0); q.addColorStop(0, 'rgba(15,10,6,.75)'); q.addColorStop(1, 'rgba(15,10,6,0)'); x.fillStyle = q; x.fillRect(s ? W - 170 : 0, 0, 170, H); }
+  strokes(x, W, H, r, 2200, 0.05);
+  // незаконченность: верх справа и низ слева — голый грунт с подмалёвком
+  x.globalAlpha = 0.9; x.fillStyle = '#cbbd9e'; x.beginPath(); x.moveTo(W, 0); x.lineTo(W * 0.72, 0); x.quadraticCurveTo(W * 0.8, H * 0.12, W, H * 0.2); x.fill(); x.beginPath(); x.moveTo(0, H); x.lineTo(0, H * 0.86); x.quadraticCurveTo(W * 0.12, H * 0.9, W * 0.22, H); x.fill(); x.globalAlpha = 1;
+  x.strokeStyle = 'rgba(70,50,30,.5)'; x.lineWidth = 2; for (let i = 0; i < 14; i++) { x.beginPath(); const X = W * 0.76 + r() * W * 0.22, Y = r() * H * 0.18; x.moveTo(X, Y); x.lineTo(X + 30 * r(), Y + 20 * r()); x.stroke(); }
+  if (EASEL.figure) {
+    // фигура на первой ступени: несколько свежих мазков, темнее и плотнее остального, с влажным бликом
+    const X = W * 0.5, Y = hz - H * 0.015; x.fillStyle = '#1d1712'; x.strokeStyle = '#1d1712'; x.lineCap = 'round'; x.lineJoin = 'round';
+    // пальто до колен: плечи, расширение книзу; голова запрокинута — смотрит наверх, на окна
+    x.beginPath(); x.moveTo(X - 15, Y - 92); x.quadraticCurveTo(X - 19, Y - 60, X - 21, Y - 24); x.lineTo(X + 21, Y - 24); x.quadraticCurveTo(X + 19, Y - 60, X + 15, Y - 92); x.quadraticCurveTo(X, Y - 98, X - 15, Y - 92); x.fill();
+    x.lineWidth = 7; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(X + s * 7, Y - 26); x.lineTo(X + s * 8, Y); x.stroke(); x.beginPath(); x.moveTo(X + s * 15, Y - 88); x.quadraticCurveTo(X + s * 21, Y - 66, X + s * 18, Y - 46); x.stroke(); }
+    x.lineWidth = 8; x.beginPath(); x.moveTo(X, Y - 96); x.lineTo(X - 1, Y - 103); x.stroke(); x.beginPath(); x.ellipse(X - 2, Y - 112, 9, 11, -0.35, 0, 7); x.fill();
+    x.strokeStyle = 'rgba(255,240,205,.55)'; x.lineWidth = 2.2; x.beginPath(); x.moveTo(X + 13, Y - 86); x.quadraticCurveTo(X + 17, Y - 56, X + 19, Y - 28); x.stroke(); x.beginPath(); x.arc(X + 1, Y - 115, 5, -1.6, 0.2); x.stroke();
+    x.fillStyle = 'rgba(29,23,18,.35)'; x.beginPath(); x.ellipse(X + 18, Y + 4, 30, 6, 0, 0, 7); x.fill();
+  }
+  return cv;
+}

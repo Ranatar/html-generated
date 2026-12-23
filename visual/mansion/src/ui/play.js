@@ -3,7 +3,7 @@ import { parse, fen, START, moves, make, result, inCheck, think } from '../core/
 import { wrapText } from '../render/games.js';
 import { click, bell, thud } from './sound.js';
 import { BOOK, SPREADS } from '../core/book.js';
-export function mountPlay({ S, rig, engine, $, el, store, now, refresh, loose, toPalace, evening, sheet, stopWalk }) {
+export function mountPlay({ S, rig, engine, $, el, store, now, refresh, loose, toPalace, evening, sheet, stopWalk, dark }) {
   const btn = (t, f, c = '') => el('button', { textContent: t, onclick: f, className: c }), text = t => { $('d-text').textContent = t; }; let onLeave = null;
   const panel = (acts, body = []) => { $('d-acts').replaceChildren(...acts); $('d-body').replaceChildren(...body); $('desk').hidden = false; };
   /** Занять место: kind — занятие, a — действие с глазами eye и целью look. */
@@ -49,10 +49,17 @@ export function mountPlay({ S, rig, engine, $, el, store, now, refresh, loose, t
   }
 
   // ── телескоп: окуляр поверх кадра, поле зрения узкое
-  const SKY = { moon: [0.20, 0.46, 0.86], saturn: [-0.12, 0.40, 0.91] };
+  // Сатурн — постоянная точка запомненного неба (1921 год); Луна — там же, где её рисует небо.
+  const SATURN = [-0.12, 0.40, 0.91], HILLS = [0.34, -0.012, 0.94], YARD = [0.02, -0.2, 1];
   function scope(a) {
-    const at = d => a.eye.map((v, i) => v + d[i] * 40), night = S.hour > 18.6; S.zone = 'balcony-front'; enter('scope', { ...a, look: at(night ? SKY.moon : [0.02, -0.16, 1]) }, { fov: night ? 2.6 : 9, cut: true }); S.zone = 'balcony-front'; rig.fovLimit = [0.5, 24]; $('scope').hidden = false; engine().scope.value = 1; onLeave = () => { engine().scope.value = 0; };
-    const go = (d, f) => { rig.glide(rig.pos.slice(), at(d), now(), null, f); }; const list = () => { const n = S.hour > 18.6; text(n ? 'Тяните кадр, колесо или щипок меняют увеличение.' : 'Днём видны двор и холмы, вечером — Луна и Сатурн.'); panel([...(n ? [btn('Луна', () => go(SKY.moon, 1.5)), btn('Сатурн', () => go(SKY.saturn, 0.9))] : [btn('Дождаться вечера', () => { evening(); list(); go(SKY.moon, 2.6); })]), btn('Двор', () => go([0.02, -0.2, 1], 14)), btn('Отойти', () => leave(), 'primary')]); }; list();
+    const at = d => a.eye.map((v, i) => v + d[i] * 40), moon = () => { const v = engine().skyU.uMoonDir.value; return [v.x, v.y, v.z]; }, risen = () => moon()[1] > 0.03;
+    const turned = store.get('scopeEast') === '1'; if (turned) store.set('scopeEast', 'seen');   // после ночного щелчка труба смотрит на горы
+    const first = turned ? HILLS : dark() ? (risen() ? moon() : SATURN) : [0.02, -0.16, 1];
+    S.zone = 'balcony-front'; enter('scope', { ...a, look: at(first) }, { fov: turned ? 4 : dark() ? 2.6 : 9, cut: true }); S.zone = 'balcony-front'; rig.fovLimit = [0.5, 24]; $('scope').hidden = false; engine().scope.value = 1; onLeave = () => { engine().scope.value = 0; };
+    const go = (d, f) => { rig.glide(rig.pos.slice(), at(d), now(), null, f); };
+    const list = note => { const n = dark(); text(note || (n ? 'Тяните кадр, колесо или щипок меняют увеличение.' : 'Днём видны двор и горы, ночью — Луна и Сатурн.'));
+      panel([...(n ? [btn('Луна', () => risen() ? go(moon(), 1.5) : text('Луна сейчас за горизонтом.')), btn('Сатурн', () => go(SATURN, 0.9))] : [btn('Дождаться ночи', () => { evening(); list(); go(risen() ? moon() : SATURN, 2.6); })]), btn('Горы', () => go(HILLS, 5)), btn('Двор', () => go(YARD, 14)), btn('Отойти', () => leave(), 'primary')]); };
+    list(turned ? 'Труба повёрнута к горам — не туда, где её оставили. Горы в окуляре такие же смутные, как без него.' : null);
   }
 
   // ── книга на пюпитре

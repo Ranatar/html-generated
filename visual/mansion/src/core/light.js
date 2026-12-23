@@ -54,7 +54,12 @@ export const HOURS = { min: 0, max: 24, day: DAY.hour, evening: 20.5 };
 export const clockText = h => { const m = Math.round(((h % 24) + 24) % 24 * 60) % 1440; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 /** День года по дате (1 января — 1). */
 export const dayOfYear = d => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86400000);
-/** Напольные часы в столовой идут по-своему: каждый день у них своё отставание, от двух до девяти с лишним часов. Ход верный, время чужое. */
-export const clockHour = (hour, day = 0) => { if (clockTrue(day)) return hour; const k = ((day * 7919) % 97) / 97; return hour - 2 - 7.6 * k; };
-/** Трижды в год — 7 апреля, 13 июля, 18 октября (день 97, 194, 291) — часы идут верно. В такую ночь лестница в приямке доводит до двери подвала. */
-export const clockTrue = day => day > 0 && day % 97 === 0;
+/** Три календарные даты в году, когда часы в столовой идут верно: 7 апреля, 13 июля, 18 октября (месяцы с нуля). */
+export const TRUE_DATES = [[3, 7], [6, 13], [9, 18]];
+const trueDate = (year, day) => { const d = new Date(year, 0, day); return TRUE_DATES.some(([m, n]) => d.getMonth() === m && d.getDate() === n); };
+/** Ночь «на 7 апреля»: с полудня 6-го до полудня 7-го часы идут верно. day — номер дня года, hour — час сцены. */
+export const clockTrue = (day, year, hour) => hour >= 12 ? trueDate(year, day + 1) : trueDate(year, day);
+/** Напольные часы в столовой идут по-своему: каждый день своё отставание, от двух до девяти с лишним часов. Ход верный, время чужое — кроме трёх ночей в году. */
+export const clockHour = (hour, day = 0, year = 2027) => { if (clockTrue(day, year, hour)) return hour; const k = ((day * 7919 + year * 31) % 97) / 97; return hour - 2 - 7.6 * k; };
+/** Сколько ударов отбивают часы: по их собственному циферблату. */
+export const clockStrikes = (hour, day, year) => { const h = ((Math.round(clockHour(hour, day, year)) % 12) + 12) % 12; return h === 0 ? 12 : h; };

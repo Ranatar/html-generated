@@ -37,16 +37,17 @@ const unpack = (file, m, count) => { const raw = zlib.gunzipSync(fs.readFileSync
 
 // ——— отпечатки зон ———
 const fnv = () => { let h = 2166136261; return { mix: x => { h = Math.imul(h ^ (x | 0), 16777619) >>> 0; }, str: t => { for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0; }, get: () => h.toString(16) }; };
+const matSig = k => { const m = MATERIALS[k]; return JSON.stringify([m.albedo, m.cut, m.through, m.double, m.nobake, m.glow]); };   // свойства материала входят в отпечаток зон, где он лежит
 const zoneOf = b => b.zone || '_', zones = {};
-for (const b of H.batches) { const z = zoneOf(b), q = zones[z] || (zones[z] = { h: fnv(), ranges: [], n: 0 }), c = b.pos.length / 3; q.h.str(b.key + '|' + b.mat); for (let i = 0; i < b.pos.length; i++) q.h.mix(Math.round(b.pos[i] * 1e4)); for (let i = 0; i < b.nor.length; i++) q.h.mix(Math.round(b.nor[i] * 1e3)); for (let i = 0; i < b.idx.length; i++) q.h.mix(b.idx[i]); const last = q.ranges[q.ranges.length - 1]; if (last && last[0] + last[1] === b.first) last[1] += c; else q.ranges.push([b.first, c]); q.n += c; }
+for (const b of H.batches) { const z = zoneOf(b), q = zones[z] || (zones[z] = { h: fnv(), ranges: [], n: 0 }), c = b.pos.length / 3; q.h.str(b.key + '|' + b.mat + '|' + matSig(b.mat)); for (let i = 0; i < b.pos.length; i++) q.h.mix(Math.round(b.pos[i] * 1e4)); for (let i = 0; i < b.nor.length; i++) q.h.mix(Math.round(b.nor[i] * 1e3)); for (let i = 0; i < b.idx.length; i++) q.h.mix(b.idx[i]); const last = q.ranges[q.ranges.length - 1]; if (last && last[0] + last[1] === b.first) last[1] += c; else q.ranges.push([b.first, c]); q.n += c; }
 for (const l of lamps) { const q = zones[l.zone || '_']; if (q) q.h.str(JSON.stringify([l.pos, l.color, l.power, l.r, l.group])); }
 // всё, что меняет свет всюду сразу: материалы, небо, солнце, шкалы, число лучей, сама программа
-const glob = fnv(); glob.str(JSON.stringify([ids.map(k => [k, MATERIALS[k].albedo, MATERIALS[k].cut, MATERIALS[k].through, MATERIALS[k].double, MATERIALS[k].nobake, MATERIALS[k].glow]), SUN, SKY, LAMP_TINT, RANGE, DATES, rays, passes, SNOW])); glob.str(fs.readFileSync(here + '/bake.c', 'utf8'));
+const glob = fnv(); glob.str(JSON.stringify([SUN, SKY, LAMP_TINT, RANGE, DATES, rays, passes, SNOW])); glob.str(fs.readFileSync(here + '/bake.c', 'utf8'));
 const zoneMeta = Object.fromEntries(Object.entries(zones).map(([k, q]) => [k, { hash: q.h.get(), n: q.n, ranges: q.ranges }])), globalHash = glob.get();
 
 const metaPath = here + '/light.json', old = fs.existsSync(metaPath) ? JSON.parse(fs.readFileSync(metaPath, 'utf8')) : {};
 // принять прежние файлы без пересчёта, если сетка не изменилась, а отпечатков зон ещё нет (заведение кэша)
-if (old.signature === sig && old.verts === n && old.chunks && !old.zones && !FULL) { old.zones = zoneMeta; old.global = globalHash; }
+if (old.signature === sig && old.verts === n && old.chunks && (!old.zones || flags.includes('adopt')) && !FULL) { old.zones = zoneMeta; old.global = globalHash; }
 const cacheOK = !FULL && old.zones && old.global === globalHash && old.chunks;
 const changed = new Set(Object.keys(zoneMeta).filter(z => !cacheOK || !old.zones[z] || old.zones[z].hash !== zoneMeta[z].hash || old.zones[z].n !== zoneMeta[z].n));
 for (const z of Object.keys(old.zones || {})) if (!zoneMeta[z]) changed.add(z);   // исчезнувшая зона меняет свет соседей

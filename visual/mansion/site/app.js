@@ -6470,7 +6470,8 @@
     ],
     views: [
       { id: "side", title: "Боковая дорожка", at: [16.6, 8.2], look: [16.1, 0.9, -8], sees: "pergola" },
-      { id: "side-pergola", title: "Под перголой", at: [16.35, -9], look: [17.2, 0.7, -2], sees: "side-bench" }
+      { id: "side-pergola", title: "Под перголой", at: [16.35, -9], look: [17.2, 0.7, -2], sees: "side-bench" },
+      { id: "side-area", title: "Приямок", at: [13.18, 0.4], look: [13.18, -2.9, -6.2] }
     ],
     loci: [
       { id: "side-1", title: "Скамья под глицинией", at: [17.7, 0.25, -5.35], view: "side-pergola" },
@@ -6652,7 +6653,7 @@
         M2.tube([[0, 0, -0.33], [0, 0.85, -0.2], [0, 1.62, -0.1]], 0.015, 6);
         M2.box(0.66, 0.03, 0.06, 0, 0.72, 0.08);
         M2.at(0, 0.75, 0.075, 0, () => M2.tilt(0, -0.15, () => {
-          M2.mat("paintingD");
+          M2.mat("paintingE");
           const B2 = M2.batch(), k = B2.uv.length;
           M2.grid([-0.36, 0, 0.012], [1, 0, 0], [0, 1, 0], M2.cuts(0, 0.72), M2.cuts(0, 0.51));
           for (let i = k; i < B2.uv.length; i += 2) {
@@ -8020,20 +8021,23 @@
     }
     /** Напечатанный текст: лист выезжает из-за валика строка за строкой. */
     type(text) {
-      const L = wrapText(text), c = this.canvas, x = c.getContext("2d"), px = c.width / 0.21, top2 = 0.02, now2 = top2 + L.length * LINE, H3 = 880 / px, scroll = Math.max(0, now2 + 0.02 - H3);
+      const R3 = this.reply ? wrapText(this.reply) : [], L0 = wrapText(text), L = R3.length ? [...L0, "", ...R3] : L0, own = L0.length, c = this.canvas, x = c.getContext("2d"), px = c.width / 0.21, top2 = 0.02, now2 = top2 + L.length * LINE, H3 = 880 / px, scroll = Math.max(0, now2 + 0.02 - H3);
       x.fillStyle = "#d9cfb6";
       x.fillRect(0, 0, c.width, c.height);
       x.fillStyle = "#120e0b";
       x.font = `bold ${LINE * px * 0.95}px "Courier New", Courier, monospace`;
       x.textBaseline = "alphabetic";
       L.forEach((s2, i) => {
+        const nina = i > own;
+        x.fillStyle = nina ? "#2c2a3a" : "#120e0b";
         [...s2].forEach((ch, k) => {
-          const j = Math.sin(i * 91 + k * 37) * 0.7;
-          x.globalAlpha = 0.9 + 0.1 * Math.sin(i * 13 + k * 7);
+          const j = Math.sin(i * 91 + k * 37) * 0.7 - (nina && ch === "Т" ? LINE * px * 0.12 : 0);
+          x.globalAlpha = nina ? 0.72 + 0.1 * Math.sin(k * 5) : 0.9 + 0.1 * Math.sin(i * 13 + k * 7);
           x.fillText(ch, 0.014 * px + k * 54e-4 * px, (top2 + (i + 0.8) * LINE - scroll) * px + j);
         });
       });
       x.globalAlpha = 1;
+      x.fillStyle = "#120e0b";
       this.tex.needsUpdate = true;
       const shown = Math.min(0.24, now2 + 4e-3), n2 = 10, pos = [], uv = [], idx = [], end = now2 - scroll;
       for (let i = 0; i <= n2; i++) {
@@ -8638,7 +8642,7 @@
   }
 
   // src/ui/play.js
-  function mountPlay({ S: S6, rig: rig2, engine: engine2, $: $2, el: el3, store: store2, now: now2, refresh: refresh2, loose: loose2, toPalace, evening, sheet: sheet4, stopWalk }) {
+  function mountPlay({ S: S6, rig: rig2, engine: engine2, $: $2, el: el3, store: store2, now: now2, refresh: refresh2, loose: loose2, toPalace, evening, sheet: sheet4, stopWalk, dark }) {
     const btn = (t, f, c = "") => el3("button", { textContent: t, onclick: f, className: c }), text = (t) => {
       $2("d-text").textContent = t;
     };
@@ -8886,11 +8890,17 @@
       }), up()], [t]);
       setTimeout(() => t.focus({ preventScroll: true }), 60);
     }
-    const SKY = { moon: [0.2, 0.46, 0.86], saturn: [-0.12, 0.4, 0.91] };
+    const SATURN = [-0.12, 0.4, 0.91], HILLS = [0.34, -0.012, 0.94], YARD2 = [0.02, -0.2, 1];
     function scope(a) {
-      const at = (d) => a.eye.map((v, i) => v + d[i] * 40), night = S6.hour > 18.6;
+      const at = (d) => a.eye.map((v, i) => v + d[i] * 40), moon = () => {
+        const v = engine2().skyU.uMoonDir.value;
+        return [v.x, v.y, v.z];
+      }, risen = () => moon()[1] > 0.03;
+      const turned = store2.get("scopeEast") === "1";
+      if (turned) store2.set("scopeEast", "seen");
+      const first = turned ? HILLS : dark() ? risen() ? moon() : SATURN : [0.02, -0.16, 1];
       S6.zone = "balcony-front";
-      enter("scope", { ...a, look: at(night ? SKY.moon : [0.02, -0.16, 1]) }, { fov: night ? 2.6 : 9, cut: true });
+      enter("scope", { ...a, look: at(first) }, { fov: turned ? 4 : dark() ? 2.6 : 9, cut: true });
       S6.zone = "balcony-front";
       rig2.fovLimit = [0.5, 24];
       $2("scope").hidden = false;
@@ -8901,16 +8911,16 @@
       const go = (d, f) => {
         rig2.glide(rig2.pos.slice(), at(d), now2(), null, f);
       };
-      const list = () => {
-        const n2 = S6.hour > 18.6;
-        text(n2 ? "Тяните кадр, колесо или щипок меняют увеличение." : "Днём видны двор и холмы, вечером — Луна и Сатурн.");
-        panel([...n2 ? [btn("Луна", () => go(SKY.moon, 1.5)), btn("Сатурн", () => go(SKY.saturn, 0.9))] : [btn("Дождаться вечера", () => {
+      const list = (note) => {
+        const n2 = dark();
+        text(note || (n2 ? "Тяните кадр, колесо или щипок меняют увеличение." : "Днём видны двор и горы, ночью — Луна и Сатурн."));
+        panel([...n2 ? [btn("Луна", () => risen() ? go(moon(), 1.5) : text("Луна сейчас за горизонтом.")), btn("Сатурн", () => go(SATURN, 0.9))] : [btn("Дождаться ночи", () => {
           evening();
           list();
-          go(SKY.moon, 2.6);
-        })], btn("Двор", () => go([0.02, -0.2, 1], 14)), btn("Отойти", () => leave(), "primary")]);
+          go(risen() ? moon() : SATURN, 2.6);
+        })], btn("Горы", () => go(HILLS, 5)), btn("Двор", () => go(YARD2, 14)), btn("Отойти", () => leave(), "primary")]);
       };
-      list();
+      list(turned ? "Труба повёрнута к горам — не туда, где её оставили. Горы в окуляре такие же смутные, как без него." : null);
     }
     const page = (n2) => {
       const E2 = engine2(), to = (n2 + SPREADS) % SPREADS, dir = n2 > E2.games.spread ? 1 : -1;
@@ -9161,6 +9171,7 @@
     chessDark: M(6959136, 0.36, { env: 0.35 }),
     paintingC: M(4147802, 0.6, { tex: "paintingC", size: 1 }),
     paintingD: M(10129264, 0.6, { tex: "paintingD", size: 1 }),
+    paintingE: M(9073752, 0.6, { tex: "paintingE", size: 1 }),
     tapestryA: M(4871488, 0.96, { tex: "paintingTapA", size: 1 }),
     tapestryB: M(8010292, 0.96, { tex: "paintingTapB", size: 1 }),
     goldIn: M(8014378, 0.3, { metal: 0.8, env: 0.8 }),
@@ -9273,12 +9284,21 @@
     return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
   };
   var dayOfYear = (d) => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5);
-  var clockHour = (hour, day = 0) => {
-    if (clockTrue(day)) return hour;
-    const k = day * 7919 % 97 / 97;
+  var TRUE_DATES = [[3, 7], [6, 13], [9, 18]];
+  var trueDate = (year, day) => {
+    const d = new Date(year, 0, day);
+    return TRUE_DATES.some(([m, n2]) => d.getMonth() === m && d.getDate() === n2);
+  };
+  var clockTrue = (day, year, hour) => hour >= 12 ? trueDate(year, day + 1) : trueDate(year, day);
+  var clockHour = (hour, day = 0, year = 2027) => {
+    if (clockTrue(day, year, hour)) return hour;
+    const k = (day * 7919 + year * 31) % 97 / 97;
     return hour - 2 - 7.6 * k;
   };
-  var clockTrue = (day) => day > 0 && day % 97 === 0;
+  var clockStrikes = (hour, day, year) => {
+    const h = (Math.round(clockHour(hour, day, year)) % 12 + 12) % 12;
+    return h === 0 ? 12 : h;
+  };
 
   // src/render/engine.js
   var THREE4 = __toESM(require_three(), 1);
@@ -10022,6 +10042,166 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       x.fillRect(r() * W4, r() * H3, 6 + 10 * r(), 2);
     }
     x.globalAlpha = 1;
+    return cv;
+  }
+  var EASEL = { figure: false };
+  function easelFoyer(cv) {
+    const W4 = cv.width = 768, H3 = cv.height = 540, x = cv.getContext("2d"), r = seeded(1921);
+    x.fillStyle = grad(x, 0, H3, ["#3a2e24", "#5c4936", "#2a2119"]);
+    x.fillRect(0, 0, W4, H3);
+    const g2 = x.createRadialGradient(W4 * 0.5, H3 * 0.34, 10, W4 * 0.5, H3 * 0.4, 420);
+    g2.addColorStop(0, "rgba(250,226,170,.55)");
+    g2.addColorStop(1, "rgba(250,226,170,0)");
+    x.fillStyle = g2;
+    x.fillRect(0, 0, W4, H3);
+    x.fillStyle = "#f3e3b8";
+    x.beginPath();
+    x.arc(W4 * 0.5, H3 * 0.17, 52, Math.PI, 0);
+    x.lineTo(W4 * 0.5 + 52, H3 * 0.25);
+    x.lineTo(W4 * 0.5 - 52, H3 * 0.25);
+    x.fill();
+    for (const s2 of [-1, 1]) x.fillRect(W4 * 0.5 + s2 * 120 - 18, H3 * 0.1, 36, H3 * 0.15);
+    x.strokeStyle = "#4a3a2a";
+    x.lineWidth = 3;
+    for (let i = -2; i <= 2; i++) {
+      x.beginPath();
+      x.moveTo(W4 * 0.5, H3 * 0.25);
+      x.lineTo(W4 * 0.5 + i * 24, H3 * 0.17 - Math.sqrt(Math.max(0, 52 * 52 - (i * 24) ** 2)));
+      x.stroke();
+    }
+    for (let i = 0; i < 9; i++) {
+      x.globalAlpha = 0.05;
+      x.fillStyle = "#fff1c8";
+      x.beginPath();
+      x.moveTo(W4 * 0.5 - 40, H3 * 0.22);
+      x.lineTo(W4 * 0.5 + 40, H3 * 0.22);
+      x.lineTo(W4 * (0.62 + 0.03 * i), H3 * 0.95);
+      x.lineTo(W4 * (0.38 - 0.03 * i), H3 * 0.95);
+      x.fill();
+    }
+    x.globalAlpha = 1;
+    const hz = H3 * 0.62;
+    for (let row = 0; row < 9; row++) {
+      const y0 = hz + (H3 - hz) * (row / 9) ** 1.5, y1 = hz + (H3 - hz) * ((row + 1) / 9) ** 1.5;
+      for (let c = -9; c <= 9; c++) {
+        const k0 = 0.25 + 0.75 * (row / 9) ** 1.5, k1 = 0.25 + 0.75 * ((row + 1) / 9) ** 1.5, w = 70;
+        x.fillStyle = (row + c) % 2 ? "#2b231c" : "#a89474";
+        x.beginPath();
+        x.moveTo(W4 / 2 + c * w * k0, y0);
+        x.lineTo(W4 / 2 + (c + 1) * w * k0, y0);
+        x.lineTo(W4 / 2 + (c + 1) * w * k1, y1);
+        x.lineTo(W4 / 2 + c * w * k1, y1);
+        x.fill();
+      }
+    }
+    const steps = 11;
+    for (let i = 0; i < steps; i++) {
+      const t = i / steps, y = hz - t * H3 * 0.3, w = (1 - t * 0.45) * W4 * 0.4;
+      x.fillStyle = i % 2 ? "#cdb58c" : "#e3cfa6";
+      x.fillRect(W4 / 2 - w / 2, y - H3 * 0.03, w, H3 * 0.03);
+      x.fillStyle = "rgba(40,28,18,.35)";
+      x.fillRect(W4 / 2 - w / 2, y - 2, w, 2);
+    }
+    x.strokeStyle = "#3c2a1c";
+    x.lineWidth = 7;
+    for (const s2 of [-1, 1]) {
+      x.beginPath();
+      x.moveTo(W4 / 2 + s2 * W4 * 0.2, hz - 4);
+      x.lineTo(W4 / 2 + s2 * W4 * 0.11, hz - H3 * 0.3);
+      x.stroke();
+      x.lineWidth = 3;
+      for (let i = 0; i < 12; i++) {
+        const t = i / 11, X = W4 / 2 + s2 * W4 * (0.2 - 0.09 * t), Y = hz - 4 - t * H3 * 0.3;
+        x.beginPath();
+        x.moveTo(X, Y);
+        x.lineTo(X, Y + 30 * (1 - t * 0.4));
+        x.stroke();
+      }
+      x.lineWidth = 7;
+    }
+    for (const s2 of [-1, 1]) {
+      const X = W4 / 2 + s2 * W4 * 0.36;
+      x.fillStyle = grad(x, 0, H3, ["#d8c7a2", "#b19c78"]);
+      x.fillRect(X - 26, H3 * 0.06, 52, hz - H3 * 0.06 + 10);
+      x.fillStyle = "rgba(30,20,12,.35)";
+      x.fillRect(X + (s2 > 0 ? 8 : -26), H3 * 0.06, 18, hz - H3 * 0.06 + 10);
+    }
+    for (const s2 of [0, 1]) {
+      const q = x.createLinearGradient(s2 ? W4 : 0, 0, s2 ? W4 - 170 : 170, 0);
+      q.addColorStop(0, "rgba(15,10,6,.75)");
+      q.addColorStop(1, "rgba(15,10,6,0)");
+      x.fillStyle = q;
+      x.fillRect(s2 ? W4 - 170 : 0, 0, 170, H3);
+    }
+    strokes(x, W4, H3, r, 2200, 0.05);
+    x.globalAlpha = 0.9;
+    x.fillStyle = "#cbbd9e";
+    x.beginPath();
+    x.moveTo(W4, 0);
+    x.lineTo(W4 * 0.72, 0);
+    x.quadraticCurveTo(W4 * 0.8, H3 * 0.12, W4, H3 * 0.2);
+    x.fill();
+    x.beginPath();
+    x.moveTo(0, H3);
+    x.lineTo(0, H3 * 0.86);
+    x.quadraticCurveTo(W4 * 0.12, H3 * 0.9, W4 * 0.22, H3);
+    x.fill();
+    x.globalAlpha = 1;
+    x.strokeStyle = "rgba(70,50,30,.5)";
+    x.lineWidth = 2;
+    for (let i = 0; i < 14; i++) {
+      x.beginPath();
+      const X = W4 * 0.76 + r() * W4 * 0.22, Y = r() * H3 * 0.18;
+      x.moveTo(X, Y);
+      x.lineTo(X + 30 * r(), Y + 20 * r());
+      x.stroke();
+    }
+    if (EASEL.figure) {
+      const X = W4 * 0.5, Y = hz - H3 * 0.015;
+      x.fillStyle = "#1d1712";
+      x.strokeStyle = "#1d1712";
+      x.lineCap = "round";
+      x.lineJoin = "round";
+      x.beginPath();
+      x.moveTo(X - 15, Y - 92);
+      x.quadraticCurveTo(X - 19, Y - 60, X - 21, Y - 24);
+      x.lineTo(X + 21, Y - 24);
+      x.quadraticCurveTo(X + 19, Y - 60, X + 15, Y - 92);
+      x.quadraticCurveTo(X, Y - 98, X - 15, Y - 92);
+      x.fill();
+      x.lineWidth = 7;
+      for (const s2 of [-1, 1]) {
+        x.beginPath();
+        x.moveTo(X + s2 * 7, Y - 26);
+        x.lineTo(X + s2 * 8, Y);
+        x.stroke();
+        x.beginPath();
+        x.moveTo(X + s2 * 15, Y - 88);
+        x.quadraticCurveTo(X + s2 * 21, Y - 66, X + s2 * 18, Y - 46);
+        x.stroke();
+      }
+      x.lineWidth = 8;
+      x.beginPath();
+      x.moveTo(X, Y - 96);
+      x.lineTo(X - 1, Y - 103);
+      x.stroke();
+      x.beginPath();
+      x.ellipse(X - 2, Y - 112, 9, 11, -0.35, 0, 7);
+      x.fill();
+      x.strokeStyle = "rgba(255,240,205,.55)";
+      x.lineWidth = 2.2;
+      x.beginPath();
+      x.moveTo(X + 13, Y - 86);
+      x.quadraticCurveTo(X + 17, Y - 56, X + 19, Y - 28);
+      x.stroke();
+      x.beginPath();
+      x.arc(X + 1, Y - 115, 5, -1.6, 0.2);
+      x.stroke();
+      x.fillStyle = "rgba(29,23,18,.35)";
+      x.beginPath();
+      x.ellipse(X + 18, Y + 4, 30, 6, 0, 0, 7);
+      x.fill();
+    }
     return cv;
   }
 
@@ -10869,7 +11049,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       landscape(c.getContext("2d"), 768, 540, name === "paintingB");
       return { canvas: c };
     }
-    const art = { paintingC: ruins, paintingD: harbour, paintingTapA: (c) => millefleurs(c, false), paintingTapB: (c) => millefleurs(c, true), spines, folio: (c) => folio(c, 0), typeKeys, estateMap, portrait0: (c) => portrait(c, 0), portrait1: (c) => portrait(c, 1), portrait2: (c) => portrait(c, 2), portrait3: (c) => portrait(c, 3), portrait4: (c) => portrait(c, 4), chalk0: (c) => chalk(c, 0), chalk1: (c) => chalk(c, 1), chalk2: (c) => chalk(c, 2), chalk3: (c) => chalk(c, 3), chalk4: (c) => chalk(c, 4), void: voidSky }[name];
+    const art = { paintingC: ruins, paintingD: harbour, paintingE: easelFoyer, paintingTapA: (c) => millefleurs(c, false), paintingTapB: (c) => millefleurs(c, true), spines, folio: (c) => folio(c, 0), typeKeys, estateMap, portrait0: (c) => portrait(c, 0), portrait1: (c) => portrait(c, 1), portrait2: (c) => portrait(c, 2), portrait3: (c) => portrait(c, 3), portrait4: (c) => portrait(c, 4), chalk0: (c) => chalk(c, 0), chalk1: (c) => chalk(c, 1), chalk2: (c) => chalk(c, 2), chalk3: (c) => chalk(c, 3), chalk4: (c) => chalk(c, 4), void: voidSky }[name];
     if (art) return { canvas: art(document.createElement("canvas")) };
     if (name === "leaf") {
       const c = document.createElement("canvas");
@@ -11547,6 +11727,95 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       this.scene.add(pts);
       this.voidPts = pts;
     }
+    /** Запотевшее зеркало в ванной со словом, написанным пальцем; dryMirror — высыхает от краёв к середине. */
+    setMirrorFog(k) {
+      if (!this.fog) {
+        const it = itemById("bath-mirror"), c = document.createElement("canvas");
+        c.width = 512;
+        c.height = 334;
+        const t = new THREE4.CanvasTexture(c);
+        t.encoding = THREE4.sRGBEncoding;
+        const m = new THREE4.Mesh(new THREE4.PlaneGeometry(it.w - 0.2, it.h - 0.2), new THREE4.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false }));
+        m.position.set(...world("bath-mirror", [0, it.h / 2, -0.0165]));
+        m.rotation.y = it.ry || 0;
+        m.renderOrder = 2;
+        m.userData = { zone: "bath", layer: "items" };
+        m.visible = false;
+        this.scene.add(m);
+        this.fog = { m, c, t, dry: 0, t0: 0 };
+      }
+      this.fog.dry = 0;
+      this.fog.t0 = 0;
+      this.fog.m.visible = k > 0;
+      if (k > 0) this.paintFog(0);
+    }
+    paintFog(dry) {
+      const { c, t } = this.fog, x = c.getContext("2d"), W4 = c.width, H3 = c.height, r = seeded(77);
+      x.globalCompositeOperation = "source-over";
+      x.clearRect(0, 0, W4, H3);
+      x.fillStyle = "rgba(222,226,228,0.66)";
+      x.fillRect(0, 0, W4, H3);
+      for (let i = 0; i < 900; i++) {
+        x.fillStyle = `rgba(255,255,255,${0.05 + 0.1 * r()})`;
+        x.beginPath();
+        x.arc(r() * W4, r() * H3, 1 + 3 * r(), 0, 7);
+        x.fill();
+      }
+      x.globalCompositeOperation = "destination-out";
+      x.font = 'bold 128px "Caveat", "Neucha", cursive';
+      x.textAlign = "center";
+      x.textBaseline = "middle";
+      x.lineWidth = 9;
+      x.strokeStyle = x.fillStyle = "rgba(0,0,0,0.92)";
+      x.save();
+      x.translate(W4 / 2, H3 / 2);
+      x.rotate(-0.05);
+      x.fillText("ПОМНИ", 0, 0);
+      x.strokeText("ПОМНИ", 0, 0);
+      x.restore();
+      for (let i = 0; i < 7; i++) {
+        const X = W4 * (0.24 + 0.09 * i + 0.02 * r()), Y = H3 * 0.62;
+        x.fillStyle = "rgba(0,0,0,0.85)";
+        x.fillRect(X, Y, 3, 24 + 60 * r());
+      }
+      if (dry > 0) {
+        x.globalCompositeOperation = "destination-in";
+        const R3 = Math.hypot(W4, H3) * 0.62 * (1 - dry), g2 = x.createRadialGradient(W4 / 2, H3 / 2, R3 * 0.55, W4 / 2, H3 / 2, Math.max(1, R3));
+        g2.addColorStop(0, "rgba(0,0,0,1)");
+        g2.addColorStop(1, "rgba(0,0,0,0)");
+        x.fillStyle = g2;
+        x.fillRect(0, 0, W4, H3);
+      }
+      x.globalCompositeOperation = "source-over";
+      t.needsUpdate = true;
+    }
+    dryMirror() {
+      if (this.fog && this.fog.m.visible) this.fog.t0 = performance.now();
+    }
+    /** Шаг высыхания; true, пока идёт. */
+    stepFog() {
+      const f = this.fog;
+      if (!f || !f.t0 || !f.m.visible) return false;
+      const k = Math.min(1, (performance.now() - f.t0) / 9e3);
+      if (k - f.dry < 0.02 && k < 1) return true;
+      f.dry = k;
+      this.paintFog(k);
+      if (k >= 1) {
+        f.m.visible = false;
+        f.t0 = 0;
+      }
+      return true;
+    }
+    /** Картина на мольберте: дописать фигуру у подножия лестницы (или стереть её). */
+    setEaselFigure(on2) {
+      if (EASEL.figure === on2) return;
+      EASEL.figure = on2;
+      const t = this.textures("paintingE").map;
+      if (t) {
+        t.image = paint("paintingE").canvas;
+        t.needsUpdate = true;
+      }
+    }
     /** Дверцы и ящики шкафов: закрыть или открыть; snap — сразу, без хода. */
     setLid(id, shut, snap = false) {
       this.lids = this.lids || /* @__PURE__ */ new Set();
@@ -11877,7 +12146,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         this.sun.position.set(...c.map((v, i) => v + dir[i] * 90));
         this.renderer.shadowMap.needsUpdate = true;
       }
-      const own = clockHour(hour, this.day);
+      const own = clockHour(hour, this.day, this.year || (/* @__PURE__ */ new Date()).getFullYear());
       this.turnPart("clock-hour", -own * Math.PI / 6 + 1.72);
       this.turnPart("clock-minute", -(own % 1) * 2 * Math.PI - 0.95);
       const S6 = this.skyU;
@@ -12430,7 +12699,7 @@ SERENAS TANTVM NVMERO — «Считаю только ясные часы».
     // ── II. «Слишком много почерков»
     { id: "irena-rules", item: "piano", hand: "irena", title: "Правила хранителя", act: 2, text: `Правила — для того, кто будет после меня.
 
-1. Каждый вечер обходи комнаты. Не обязательно все, но одну и ту же не пропускай два вечера подряд. Комната, в которую долго не входят, начинает себя забывать: сначала тускнеют картины, потом мебель.
+1. Каждый вечер обходи комнаты. Не обязательно все, но одну и ту же не пропускай два вечера подряд. В комнате, где давно никого не было, дом гасит свет: он не держит его там, где не знает, есть ли кто-нибудь. Если не входить ещё дольше, она начинает себя забывать — до этого я ни одну не доводила.
 
 2. Зажигай свет там, где ты есть. Так дому легче понять, где ты.
 
@@ -12560,14 +12829,14 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
 ТЫ ЗДЕСЬ НЕ ОДИН. ЭТО ХОРОШАЯ НОВОСТЬ.
 
 Литера «Т» в этой строке чуть выше остальных — как на машинке Нины Ершовой.` },
-    { id: "lin-move", item: "study-chess", hand: "lin", title: "Записка у сдвинутой фигуры", act: 2, event: "chess", after: ["lin-chess"], text: `Чёрный ферзь стоит на d7.
+    { id: "lin-move", figure: "d7", item: "study-chess", hand: "lin", title: "Записка у сдвинутой фигуры", act: 2, event: "chess", after: ["lin-chess"], text: `На карточке партии, под последней записью, — свежие чернила: «26… Фd7» и маленький рисунок доски с чёрным ферзём на d7. На столе с вами по-прежнему играет дом; эта партия — та, что в записи.
 
-Под ним сложенный вчетверо листок:
+Под карточкой сложенный вчетверо листок:
 
 Это мой ход, а не дом балуется. Я его сделала давно — просто он дошёл только сейчас. Твой — когда захочешь. Можно через год.
 
 Л.` },
-    { id: "hartley-turned", item: "scope-journal", hand: "hartley", title: "Последняя запись в журнале", act: 2, event: "scope", night: true, after: ["hartley-sky"], text: `Телескоп повёрнут не туда, где его оставили, — на восток, к горам.
+    { id: "hartley-turned", item: "scope-journal", hand: "hartley", title: "Последняя запись в журнале", act: 2, event: "scope", night: true, after: ["hartley-sky"], text: `Телескоп повёрнут не туда, где его оставили, — к горам.
 
 В журнале свежая запись, карандаш затуплен:
 
@@ -12584,7 +12853,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
 Пока вы смотрите, стекло высыхает от краёв к середине, и к последней букве слова уже нет.` },
     { id: "easel", item: "attic-easel", hand: "house", title: "Картина на мольберте", act: 2, need: 6, text: `Незаконченная картина маслом: фойе, парадная лестница, свет из окон над дверью.
 
-У подножия лестницы — фигура, набросанная в несколько мазков. Она стоит ровно там, где стояли вы, когда пришли.
+На первой ступени — фигура, набросанная в несколько мазков: человек стоит, запрокинув голову, как стоят все, кто входит в этот дом впервые. Вы узнаёте себя.
 
 Краска на фигуре ещё не высохла. Остальная картина — давно.` },
     // ── III. «Тебя ждали»
@@ -12660,7 +12929,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
 
 Приямок у восточной стены, под кухонными окнами. Девятнадцать ступеней вниз. Я спускался двадцать три раза и двадцать три раза оказывался на верхней ступени, ни разу не повернув назад. Ни головокружения, ни провала: просто снова наверху, будто лестница передумала.
 
-В ночь на 13 июля 1959 года я дошёл до двери. Перед тем я сверил часы в столовой по звёздам — в ту ночь они не врали ни на минуту. Так бывает трижды в год, я проверял пять лет подряд: 7 апреля, 13 июля, 18 октября. В остальные ночи не трать сил.
+В ночь на 13 июля 1959 года я дошёл до двери. Перед тем я сверил часы в столовой по звёздам — в ту ночь они не врали ни на минуту. Так бывает трижды в год, я проверял пять лет подряд: в ночь на 7 апреля, на 13 июля и на 18 октября — с вечера накануне до рассвета. Бой в такую ночь совпадает со звёздами. В остальные ночи не трать сил.
 
 Ирена знала. Она говорила «погреб» и больше ничего не говорила.
 
@@ -12723,12 +12992,25 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       return { id: "doc:" + id, kind: "doc", item: id, zone: it.zone, at: world(id, p), r: 0.35, on: on2, wall: !!wall3, normal: [Math.sin(ry), 0, Math.cos(ry)], finale: id === "study-desk" || void 0 };
     })
   ];
-  var EVENTS = [{ id: "piano", zone: "living" }, { id: "typewriter", zone: "study" }, { id: "chess", zone: "study" }, { id: "scope", zone: "attic" }, { id: "tap", zone: "kitchen" }, { id: "mirror", zone: "bath", morning: true }];
+  var EVENTS = [
+    { id: "piano", zone: "living", at: () => PIANO.look },
+    { id: "typewriter", zone: "study", at: () => world("study-typist", [0, 0.8, 0]) },
+    { id: "chess", zone: "study", at: () => world("study-chess", [0, 0.75, 0]) },
+    { id: "scope", zone: "attic", at: () => world("attic-telescope", [0, 1.3, 0]) },
+    { id: "tap", zone: "kitchen", at: () => world("kitchen-sink", [0, 0.9, 0]) },
+    { id: "mirror", zone: "bath", at: () => world("bath-mirror", [0, 0, 0]), morning: true }
+  ];
+  var NINA = "ТЫ ЗДЕСЬ НЕ ОДИН. ЭТО ХОРОШАЯ НОВОСТЬ.";
+  var FIGURES = { d7: () => {
+    let q = "";
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) q += `<rect x="${c * 12}" y="${r * 12}" width="12" height="12" fill="${(r + c) % 2 ? "#8a7356" : "#e8dcc0"}"/>`;
+    return `<svg viewBox="-10 -2 108 108" width="150" height="150" role="img" aria-label="Чёрный ферзь на поле d7">${q}<circle cx="42" cy="18" r="4.4" fill="#1d1712"/><path d="M36.5 22 L47.5 22 L46 15 L44 18 L42 13 L40 18 L38 15 Z" fill="#1d1712"/><text x="42" y="104" font-size="7" text-anchor="middle" fill="#3a2e22">a b c d e f g h</text></svg>`;
+  } };
   var where = (item2) => {
     const s2 = STORY_ITEMS.find((q) => q.id === item2), z = s2 ? s2.zone : (itemById(item2) || { zone: "living" }).zone;
     return `${zoneById[z].title.toLowerCase()}, ${s2 ? s2.title.toLowerCase() : TITLES2[item2] || item2}`;
   };
-  function mountStory({ S: S6, rig: rig2, $: $2, el: el3, store: store2, games: games2, sheet: sheet4, engine: engine2, toast: toast2 }) {
+  function mountStory({ S: S6, rig: rig2, $: $2, el: el3, store: store2, games: games2, sheet: sheet4, engine: engine2, toast: toast2, dark }) {
     const load = (k, d) => {
       try {
         return JSON.parse(store2.get(k) || d);
@@ -12736,8 +13018,9 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         return JSON.parse(d);
       }
     };
-    const came = Date.now(), found = new Set(load("found", "[]")), events = new Set(load("events", "[]")), visits = load("visits", "[]"), dreamt = load("dreamt", "[]"), nights = load("nights", "{}");
+    const came = +(store2.get("came") || 0) || Date.now(), found = new Set(load("found", "[]")), events = new Set(load("events", "[]")), visits = load("visits", "[]"), dreamt = load("dreamt", "[]"), nights = load("nights", "{}");
     let done = load("finale", "null"), cur = null;
+    if (!store2.get("came")) store2.set("came", String(came));
     {
       const today = (/* @__PURE__ */ new Date()).toDateString();
       if (visits[visits.length - 1] !== today) {
@@ -12746,7 +13029,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       }
     }
     const save = () => store2.set("found", JSON.stringify([...found]));
-    const night = () => S6.hour >= 20.5 || S6.hour < 5.5;
+    const night = () => dark();
     const open = (d) => (d.after || []).every((a) => found.has(a)) && (!d.need || found.size >= d.need) && (!d.visit || visits.length >= d.visit) && (!d.event || events.has(d.event)) && (!d.night || night()) && (!d.finale || !!done);
     function addDream(d) {
       if (!dreamt.some((q) => q.id === d.id)) {
@@ -12763,6 +13046,11 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       p.style.setProperty("--size", h.size + "px");
       p.classList.toggle("typed", !!h.typed);
       $2("paper-text").replaceChildren(...body.map((t) => el3("p", { textContent: t })));
+      if (d.figure && FIGURES[d.figure]) {
+        const f = el3("div", { className: "figure" });
+        f.innerHTML = FIGURES[d.figure]();
+        $2("paper-text").append(f);
+      }
       $2("paper-title").textContent = d.title;
       $2("paper-who").textContent = `${h.name}${h.years ? ", " + h.years : ""}`;
       const nav = $2("paper-nav");
@@ -12783,6 +13071,10 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       }
       cur = d;
       renderList();
+      if (d.id === "mirror-word" && store2.get("fog") === "1") {
+        store2.set("fog", "dry");
+        engine2().dryMirror();
+      }
     }
     function read(a) {
       const docs = byItem[a.item] || [];
@@ -12790,7 +13082,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         const h = HANDS[a.portrait];
         return note(`Овальный портрет в золочёной раме. Лицо в тени, как будто художник писал по памяти. На табличке: «${h.name}». Годы в доме: ${h.years}.`, a);
       }
-      const avail = docs.filter(open), next = avail.find((d) => !found.has(d.id)) || avail[avail.length - 1];
+      const avail = docs.filter(open), next = avail.find((d) => d.event && !found.has(d.id)) || avail.find((d) => !found.has(d.id)) || avail[avail.length - 1];
       if (!next) {
         const d = docs.find((q) => q.night && !q.event);
         return note(d && !night() ? "Журнал раскрыт на странице с пометкой «читать при звёздах». Сейчас слишком светло, чтобы читать то, что тут записано про небо." : a.item === "mailbox" ? "Ящик пуст. Загляните завтра." : "Здесь пока ничего нет.", a);
@@ -12831,12 +13123,17 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     function finale() {
       done = Date.now();
       store2.set("finale", String(done));
-      S6.keepOn = /* @__PURE__ */ new Set(["study"]);
-      engine2().setLamp("study", true);
-      toast2("Где-то наверху щёлкнул выключатель. В кабинете зажёгся свет.");
+      const E2 = engine2(), i = GROUPS.indexOf("study"), lit = E2.lampState(i);
+      S6.finaleLamp = "study";
+      if (lit) {
+        E2.setLamp(i, false, true);
+        setTimeout(() => E2.setLamp(i, true), 380);
+      } else E2.setLamp(i, true);
+      toast2(lit ? "Свет в кабинете мигнул и разгорелся снова. На столе, рядом с письмами, лежит страница, которой не было." : "Щёлкнул выключатель, хотя вы его не трогали: в кабинете зажёгся свет. На столе, рядом с письмами, лежит страница, которой не было.");
       renderList();
     }
     function renderList() {
+      engine2().setEaselFigure(found.size >= 6);
       const box = $2("found").querySelector(".body"), list = DOCS.filter((d) => found.has(d.id));
       $2("b-found").textContent = `Найдено ${list.length}`;
       $2("b-found").dataset.n = `✉ ${list.length}`;
@@ -12852,20 +13149,32 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         ...hint ? [el3("p", { className: "fine", textContent: `Подсказка: ${where(hint.item)}.` })] : []
       );
     }
-    let stay = { zone: null, t: 0 };
+    let stay = { ev: null, t: 0 };
+    const dayKey = (back) => {
+      const d = new Date(S6.year || (/* @__PURE__ */ new Date()).getFullYear(), 0, S6.day - back);
+      return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    };
     function tick(t) {
-      const z = S6.mode === "visit" && !S6.play ? S6.zone : null;
-      if (z !== stay.zone) stay = { zone: z, t };
-      if (!z || t - stay.t < 3e4) return;
-      const key = `${S6.day}|${S6.hour < 12 ? "a" : "b"}`, morning = S6.hour >= 6 && S6.hour < 9.5;
-      if (nights[key]) return;
-      const ev = EVENTS.find((q) => q.zone === z && !events.has(q.id) && (q.morning ? morning && events.size > 0 : night()));
-      if (!ev) return;
-      nights[key] = ev.id;
+      const z = S6.mode === "visit" && !S6.play ? S6.zone : null, p = rig2.pos, morning = S6.hour >= 6 && S6.hour < 9.5, nk = "n|" + dayKey(S6.hour < 12 ? 1 : 0), mk = "m|" + dayKey(0), prev = nights["n|" + dayKey(1)];
+      const near = (q) => {
+        const a = q.at();
+        return Math.hypot(a[0] - p[0], a[2] - p[2]) < 2.6 && Math.abs(a[1] - p[1]) < 2.2;
+      };
+      const ev = z && EVENTS.find((q) => q.zone === z && !events.has(q.id) && near(q) && (q.morning ? morning && !nights[mk] && prev && prev !== "mirror" : night() && !nights[nk] && (q.id !== "typewriter" || games2.typed().trim())));
+      if (!ev) {
+        stay = { ev: null, t };
+        return;
+      }
+      if (stay.ev !== ev.id) {
+        stay = { ev: ev.id, t };
+        return;
+      }
+      if (t - stay.t < 2e4) return;
+      nights[ev.morning ? mk : nk] = ev.id;
       store2.set("nights", JSON.stringify(nights));
       events.add(ev.id);
       store2.set("events", JSON.stringify([...events]));
-      stay.t = t;
+      stay = { ev: null, t };
       play(ev.id);
       renderList();
     }
@@ -12874,13 +13183,33 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         const n2 = noteOn(m, 0.45);
         if (n2) setTimeout(() => n2.stop(0.6), 900);
       }, i * 260));
-      if (id === "typewriter" || id === "chess") for (let i = 0; i < (id === "chess" ? 1 : 14); i++) setTimeout(() => click(1.1, 0.25), 400 + i * (110 + Math.random() * 90));
-      if (id === "tap") for (let i = 0; i < 6; i++) setTimeout(() => click(0.45, 0.2), i * 1700);
-      if (id === "scope") click(0.3, 0.15);
-      if (id === "mirror") toast2("Зеркало в ванной запотело, хотя воду никто не включал.");
+      if (id === "typewriter") {
+        reply();
+        for (let i = 0; i < NINA.length; i++) setTimeout(() => click(1.1, 0.25), 400 + i * 120 + Math.random() * 60);
+      }
+      if (id === "chess") click(1.1, 0.25);
+      if (id === "tap") [0, 0.5, 0.75, 1, 1.5, 2.5, 3].forEach((s2) => setTimeout(() => drip(1.4), 600 + s2 * 520));
+      if (id === "scope") {
+        click(0.3, 0.15);
+        setTimeout(() => click(0.25, 0.12), 260);
+        store2.set("scopeEast", "1");
+      }
+      if (id === "mirror") {
+        store2.set("fog", "1");
+        engine2().setMirrorFog(1);
+        toast2("Зеркало в ванной запотело, хотя воду никто не включал.");
+      }
+    }
+    function reply() {
+      const E2 = engine2();
+      E2.games.reply = NINA;
+      E2.games.type(games2.typed());
+      rig2.dirty = true;
     }
     function mount() {
-      if (done) S6.keepOn = /* @__PURE__ */ new Set(["study"]);
+      if (events.has("typewriter")) reply();
+      if (store2.get("fog") === "1") engine2().setMirrorFog(1);
+      engine2().setEaselFigure(found.size >= 6);
       $2("paper-close").onclick = close;
       $2("paper-book").onclick = () => {
         close();
@@ -13184,6 +13513,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       date = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
       userDate = user;
       const e = E2(), day = dayOfYear(date);
+      e.year = S6.year = date.getFullYear();
       e.phase = moonPhase(new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(S6.hour), S6.hour % 1 * 60));
       e.setDate(day);
       S6.day = day;
@@ -13228,8 +13558,10 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         if (g2 === CANDLE) return;
         if (lamps === "manual") return;
         let on3;
-        if (lamps === "all" || S6.keepOn && S6.keepOn.has(g2) && dark) on3 = true;
+        if (S6.finaleLamp && S6.finaleLamp !== cur && cur) S6.finaleLamp = null;
+        if (lamps === "all") on3 = true;
         else if (override.has(g2)) on3 = override.get(g2).on;
+        else if (S6.finaleLamp === g2 || S6.keepOn && S6.keepOn.has(g2) && dark) on3 = true;
         else if (OUTSIDE.has(g2)) on3 = dark;
         else on3 = dark && (g2 === cur || near.has(g2) || t - (seen[g2] || -1e9) < (cur ? 2e4 : 6e4) || !cur && g2 === "foyer");
         if (e.lampState(i) !== on3) e.setLamp(i, on3, instant);
@@ -13575,7 +13907,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       setTimeout(() => {
         box.hidden = true;
       }, 900);
-      if (time2.mode === "clock") time2.setMode("stand");
+      if (time2.mode !== "stand") time2.setMode("stand");
       let h = night ? 7.2 + Math.random() * 1.2 : S6.hour + 1.5;
       if (night && S6.hour >= 19) time2.nextDay();
       if (h >= 24) h -= 24;
@@ -13928,7 +14260,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     }
     was = rig.pos.slice();
   }
-  var cellarOpen = () => !!engine && clockTrue(engine.day) && engine.air.sun === 0;
+  var cellarOpen = () => !!engine && clockTrue(engine.day, engine.year, S5.hour) && engine.air.sun === 0;
   function stairLoop() {
     const c = CELLAR, [x, y, z] = rig.pos, foot3 = y - DIM.eye;
     if (S5.looping || x < c.x0 - 0.1 || x > c.x1 + 0.1 || z > c.zTop || z < c.landing || foot3 > c.loop || cellarOpen()) return;
@@ -13943,6 +14275,17 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       loose();
       if (say) toast(say);
     });
+  }
+  function discMorning() {
+    const d = S5.discSelf;
+    if (!d) return;
+    const t = (S5.year || 0) * 400 * 24 + S5.day * 24 + S5.hour, dawn = d.t - d.h + (d.h < 6 ? 6 : 30);
+    if (t >= dawn || t < d.t - 0.01) {
+      S5.discSelf = null;
+      engine.playing = false;
+      gramophone(false);
+      if (S5.zone === "attic") toast("Утро. Пластинка остановилась сама.");
+    }
   }
   function kettle2() {
     if (!S5.kettleAt || !engine.burner.visible) return;
@@ -13971,7 +14314,9 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   function listen() {
     const far = (p) => Math.hypot(p[0] - rig.pos[0], (p[1] - rig.pos[1]) * 2.5, p[2] - rig.pos[2]);
     for (const [id, t] of engine.taps) if (t.on) waterDistance(id, far(byId[id].at));
-    if (engine.playing) discDistance(S5.mode === "visit" ? far(byId.gramophone.at) : 30);
+    if (engine.playing) discDistance(S5.mode === "visit" ? S5.discSelf ? Math.min(far(byId.gramophone.at), 13) : far(byId.gramophone.at) : 30);
+    if (S5.zone !== "attic") S5.discRuns = 0;
+    discMorning();
     let o = 0;
     if (S5.mode === "visit") {
       for (const w2 of WINDOWS) if (opened.has(w2.id)) {
@@ -14092,8 +14437,23 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     orbit: () => orbit(),
     hour: () => sheet3("light"),
     disc: (a, on2) => {
-      engine.playing = !on2;
-      gramophone(!on2);
+      if (on2) {
+        if (S5.discSelf) {
+          toast("Игла не поднимается: пластинка играет сама. До утра её не остановить.");
+          return;
+        }
+        engine.playing = false;
+        gramophone(false);
+        return;
+      }
+      S5.discRuns = (S5.discRuns || 0) + 1;
+      engine.playing = true;
+      gramophone(true);
+      if (S5.discRuns >= 4) {
+        S5.discRuns = 0;
+        S5.discSelf = { t: (S5.year || 0) * 400 * 24 + S5.day * 24 + S5.hour, h: S5.hour };
+        toast("Прелюдия доиграла — и игла сама вернулась к началу. Теперь её слышно по всему дому.");
+      }
     },
     rock: (a) => {
       engine.rock(a.id);
@@ -14115,7 +14475,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       setTimeout(() => waterOff("flush"), 3200);
     },
     chime: () => {
-      const h = (Math.round(S5.hour) + 11) % 12 + 1;
+      const h = clockStrikes(S5.hour, engine.day, engine.year);
       for (let i = 0; i < h; i++) bell(330, 0.32, 0.1 + i * 1.25);
     }
   };
@@ -14290,6 +14650,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         if (engine.playing) {
           engine.playing = false;
           gramophone(false);
+          S5.discSelf = null;
         }
       }
     }
@@ -14461,6 +14822,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     if (S5.mode === "visit" && !S5.play) {
       roam(dt);
       stairLoop();
+      if (S5.zone === "cellar" && !params.has("cellar") && !store.get("cellarPassed")) store.set("cellarPassed", "1");
     }
     if (t > hearAt) {
       hearAt = t + 160;
@@ -14480,6 +14842,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       if (engine.idleCapture()) rig.dirty = true;
     }
     if (engine.drip(dt, pose.mode === "visit" && inZone === "kitchen")) rig.dirty = true;
+    if (engine.stepFog()) rig.dirty = true;
     kettle2();
     const live = engine.live(pose, inZone) && !reduced;
     if (!rig.dirty && !live) return false;
@@ -14602,7 +14965,11 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       games = mountPlay({ S: S5, rig, engine: () => engine, $, el: el2, store, now, refresh, loose, toPalace: (t) => {
         sheet3("palace", true);
         palace.fill(t);
-      }, evening: () => setHour(HOURS.evening, true), sheet: (id) => sheet3(id), stopWalk: () => {
+      }, evening: () => {
+        let h2 = HOURS.evening;
+        while (h2 < 23.75 && sunAt(h2, engine.day).elevation > -3) h2 += 0.25;
+        setHour(h2, true);
+      }, dark: () => engine.air.sun === 0, sheet: (id) => sheet3(id), stopWalk: () => {
         held.clear();
         vel[0] = vel[1] = 0;
         rig.foot = null;
@@ -14610,7 +14977,11 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       games.setup();
       if (games.typed()) engine.games.type(games.typed());
       palace = mountPalace({ box: $("palace").querySelector(".body"), loci: LOCI, viewById, goTo, engine, rig, store, refresh, view: () => S5 });
-      const h = location.hash.slice(1) || (params.has("orbit") || params.has("manual") ? "" : "court");
+      let h = params.has("cellar") ? "cellar" : location.hash.slice(1) || (params.has("orbit") || params.has("manual") ? "" : "court");
+      if (viewById[h] && zoneById[viewById[h].zone].hidden && !params.has("cellar") && !store.get("cellarPassed")) {
+        h = "side-area";
+        if (location.hash) history.replaceState(null, "", location.pathname + location.search + "#side-area");
+      }
       if (viewById[h]) {
         const v = viewById[h], e = eyeOf(v, floorOf);
         rig.mode = "visit";
@@ -14626,12 +14997,12 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       }
       engine.setLid("fridge", true, true);
       engine.setLid("fridge-drawer", true, true);
-      engine.setLid("cellar-door", true, true);
+      engine.setLid("cellar-door", !params.has("cellar"), true);
       walker.lids = (id) => engine.lidOpen(id);
       engine.onDrip = () => drip(S5.zone === "kitchen" ? 1 : 0.4);
       engine.onThunder = (d) => thunder(d, S5.mode === "visit" && S5.zone && indoor(S5.zone) ? 0.6 : 1);
       setVolume(+(store.get("volume") ?? 1));
-      story = mountStory({ S: S5, rig, $, el: el2, store, games, sheet: (id) => sheet3(id), engine: () => engine, toast });
+      story = mountStory({ S: S5, rig, $, el: el2, store, games, sheet: (id) => sheet3(id), engine: () => engine, toast, dark: () => engine.air.sun === 0 });
       story.mount();
       $("help-found").onclick = () => sheet3("found");
       refresh();
