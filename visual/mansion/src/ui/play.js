@@ -45,7 +45,8 @@ export function mountPlay({ S, rig, engine, $, el, store, now, refresh, loose, t
     enter('type', a, { fov: 48 }); const t = el('textarea', { value: typed(), placeholder: 'Печатайте. Каждая строка может стать пунктом дворца памяти.', spellcheck: false, rows: 3 }); t.setAttribute('aria-label', 'Лист в машинке'); let prev = t.value, rows = wrapText(prev).length;
     t.oninput = () => { const v = t.value, n = wrapText(v).length; if (v.length > prev.length) { click(0.9 + 0.3 * Math.random(), 0.28); if (n > rows) { thud(1.6); } else { const L = wrapText(v), c = L[L.length - 1].length; if (c === 29) bell(1900, 0.18); } } else click(0.6, 0.12); prev = v; rows = n; store.set('typed', v); engine().games.type(v); rig.dirty = true; };
     const copy = btn('Скопировать', async () => { try { await navigator.clipboard.writeText(t.value); copy.textContent = 'Скопировано'; } catch { t.select(); copy.textContent = 'Выделено, скопируйте'; } setTimeout(() => { copy.textContent = 'Скопировать'; }, 1600); });
-    text('Лист в машинке'); panel([btn('В дворец памяти', () => { if (!t.value.trim()) { t.focus(); return; } const v = t.value; leave(true); toPalace(v); }), copy, btn('Новый лист', () => { t.value = prev = ''; rows = 1; store.set('typed', ''); engine().games.type(''); thud(1.6); rig.dirty = true; t.focus(); }), up()], [t]); setTimeout(() => t.focus({ preventScroll: true }), 60);
+    text('Лист в машинке'); panel([btn('В дворец памяти', () => { if (!t.value.trim()) { t.focus(); return; } const v = t.value; leave(true); toPalace(v); }), copy, btn('Новый лист', () => { t.value = prev = ''; rows = 1; store.set('typed', ''); store.set('ninaOn', ''); engine().games.reply = null;   // строка Нины осталась на старом листе
+ engine().games.type(''); thud(1.6); rig.dirty = true; t.focus(); }), up()], [t]); setTimeout(() => t.focus({ preventScroll: true }), 60);
   }
 
   // ── телескоп: окуляр поверх кадра, поле зрения узкое

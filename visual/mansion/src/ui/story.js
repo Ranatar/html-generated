@@ -62,7 +62,7 @@ export function mountStory({ S, rig, $, el, store, games, sheet, engine, toast, 
   /** Финал: свет в кабинете, новая страница на столе, строка в книге хранителей. */
   function finale() {
     done = Date.now(); store.set('finale', String(done)); const E = engine(), i = GROUPS.indexOf('study'), lit = E.lampState(i); S.finaleLamp = 'study';
-    if (lit) { E.setLamp(i, false, true); setTimeout(() => E.setLamp(i, true), 380); } else E.setLamp(i, true);
+    if (lit) { E.setLamp(i, false, true); S.finaleFlicker = setTimeout(() => { S.finaleFlicker = null; E.setLamp(i, true); }, 380); } else E.setLamp(i, true);
     toast(lit ? 'Свет в кабинете мигнул и разгорелся снова. На столе, рядом с письмами, лежит страница, которой не было.' : 'Щёлкнул выключатель, хотя вы его не трогали: в кабинете зажёгся свет. На столе, рядом с письмами, лежит страница, которой не было.'); renderList();
   }
   /** Записная книжка: найденное по порядку, сны, подсказка через два дня без находок. */
@@ -94,7 +94,7 @@ export function mountStory({ S, rig, $, el, store, games, sheet, engine, toast, 
     if (id === 'mirror') { store.set('fog', '1'); engine().setMirrorFog(1); toast('Зеркало в ванной запотело, хотя воду никто не включал.'); }
   }
   /** Строка Нины — на листе в машинке, ниже текста посетителя, другим оттиском. */
-  function reply() { const E = engine(); E.games.reply = NINA; E.games.type(games.typed()); rig.dirty = true; }
-  function mount() { if (events.has('typewriter')) reply(); if (store.get('fog') === '1') engine().setMirrorFog(1); engine().setEaselFigure(found.size >= 6); $('paper-close').onclick = close; $('paper-book').onclick = () => { close(); sheet('found'); }; renderList(); }
+  function reply() { const E = engine(); store.set('ninaOn', '1'); E.games.reply = NINA; E.games.type(games.typed()); rig.dirty = true; }
+  function mount() { if (store.get('ninaOn') === '1' || (events.has('typewriter') && store.get('ninaOn') === null)) reply(); if (store.get('fog') === '1') engine().setMirrorFog(1); engine().setEaselFigure(found.size >= 6); $('paper-close').onclick = close; $('paper-book').onclick = () => { close(); sheet('found'); }; renderList(); }
   return { read, close, mount, renderList, addDream, tick, play, get open() { return !!cur || !$('paper').hidden; }, found, events, get done() { return done; } };
 }

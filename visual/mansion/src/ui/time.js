@@ -54,7 +54,7 @@ export function mountTime({ S, engine, $, store, rig, now, setHour }) {
     $('lamp-text').textContent = lamps === 'auto' ? `В сумерках свет зажигается там, где вы, и в соседних комнатах за открытой дверью. Сейчас горит в комнатах: ${lit}.` : lamps === 'manual' ? `Выключатели у дверей и шнурок на чердаке. Сейчас горит в комнатах: ${lit}.` : 'Горит весь дом — так виллу видно из сада.';
   }
   /** Выключатель: в режиме «сам» действует, пока посетитель рядом. */
-  function toggle(a) { const e = E(), on = !e.lampState(a.group); e.setLamp(a.group, on); if (lamps === 'auto' && a.group !== CANDLE) override.set(a.group, { on, zone: a.zone }); rig.dirty = true; tickLamps(); }
+  function toggle(a) { const name = typeof a.group === 'number' ? GROUPS[a.group] : a.group; if (S.finaleFlicker && name === 'study') { clearTimeout(S.finaleFlicker); S.finaleFlicker = null; } if (S.finaleLamp === name) S.finaleLamp = null; /* выключатель сильнее финального мигания */ const e = E(), on = !e.lampState(a.group); e.setLamp(a.group, on); if (lamps === 'auto' && a.group !== CANDLE) override.set(a.group, { on, zone: a.zone }); rig.dirty = true; tickLamps(); }
   /** Шаг: часы посетителя, быстрое время, автоматика ламп. */
   function tick(t, dt) {
     if (mode === 'clock' && t > next) { next = t + 1000; const d = new Date(); if (!userDate && (d.getDate() !== date.getDate() || d.getMonth() !== date.getMonth())) setDate(d); const h = localHour(d); if (Math.abs(h - S.hour) > 0.4 / 60) setHour(h, false, true); }

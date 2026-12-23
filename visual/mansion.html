@@ -12153,6 +12153,8 @@ void main() {
         t.value = prev = "";
         rows = 1;
         store2.set("typed", "");
+        store2.set("ninaOn", "");
+        engine2().games.reply = null;
         engine2().games.type("");
         thud(1.6);
         rig2.dirty = true;
@@ -16397,7 +16399,10 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       S6.finaleLamp = "study";
       if (lit) {
         E2.setLamp(i, false, true);
-        setTimeout(() => E2.setLamp(i, true), 380);
+        S6.finaleFlicker = setTimeout(() => {
+          S6.finaleFlicker = null;
+          E2.setLamp(i, true);
+        }, 380);
       } else E2.setLamp(i, true);
       toast2(lit ? "Свет в кабинете мигнул и разгорелся снова. На столе, рядом с письмами, лежит страница, которой не было." : "Щёлкнул выключатель, хотя вы его не трогали: в кабинете зажёгся свет. На столе, рядом с письмами, лежит страница, которой не было.");
       renderList();
@@ -16472,12 +16477,13 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     }
     function reply() {
       const E2 = engine2();
+      store2.set("ninaOn", "1");
       E2.games.reply = NINA;
       E2.games.type(games2.typed());
       rig2.dirty = true;
     }
     function mount() {
-      if (events.has("typewriter")) reply();
+      if (store2.get("ninaOn") === "1" || events.has("typewriter") && store2.get("ninaOn") === null) reply();
       if (store2.get("fog") === "1") engine2().setMirrorFog(1);
       engine2().setEaselFigure(found.size >= 6);
       $2("paper-close").onclick = close;
@@ -16842,6 +16848,12 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       $2("lamp-text").textContent = lamps === "auto" ? `В сумерках свет зажигается там, где вы, и в соседних комнатах за открытой дверью. Сейчас горит в комнатах: ${lit}.` : lamps === "manual" ? `Выключатели у дверей и шнурок на чердаке. Сейчас горит в комнатах: ${lit}.` : "Горит весь дом — так виллу видно из сада.";
     }
     function toggle(a) {
+      const name = typeof a.group === "number" ? GROUPS[a.group] : a.group;
+      if (S6.finaleFlicker && name === "study") {
+        clearTimeout(S6.finaleFlicker);
+        S6.finaleFlicker = null;
+      }
+      if (S6.finaleLamp === name) S6.finaleLamp = null;
       const e = E2(), on2 = !e.lampState(a.group);
       e.setLamp(a.group, on2);
       if (lamps === "auto" && a.group !== CANDLE) override.set(a.group, { on: on2, zone: a.zone });
@@ -17722,7 +17734,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       if (S5.discRuns >= 4) {
         S5.discRuns = 0;
         S5.discSelf = { t: (S5.year || 0) * 400 * 24 + S5.day * 24 + S5.hour, h: S5.hour };
-        toast("Прелюдия доиграла — и игла сама вернулась к началу. Теперь её слышно по всему дому.");
+        toast("Игла опустилась сама, раньше, чем вы отпустили рычаг. Теперь прелюдию слышно по всему дому — и до утра её не снять.");
       }
     },
     rock: (a) => {

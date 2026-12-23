@@ -182,7 +182,7 @@ const DO = {
     // Ирена: не ставить больше трёх раз подряд (не выходя с чердака) — на четвёртый пластинка играет сама и не останавливается до утра
     if (on) { if (S.discSelf) { toast('Игла не поднимается: пластинка играет сама. До утра её не остановить.'); return; } engine.playing = false; gramophone(false); return; }
     S.discRuns = (S.discRuns || 0) + 1; engine.playing = true; gramophone(true);
-    if (S.discRuns >= 4) { S.discRuns = 0; S.discSelf = { t: (S.year || 0) * 400 * 24 + S.day * 24 + S.hour, h: S.hour }; toast('Прелюдия доиграла — и игла сама вернулась к началу. Теперь её слышно по всему дому.'); }
+    if (S.discRuns >= 4) { S.discRuns = 0; S.discSelf = { t: (S.year || 0) * 400 * 24 + S.day * 24 + S.hour, h: S.hour }; toast('Игла опустилась сама, раньше, чем вы отпустили рычаг. Теперь прелюдию слышно по всему дому — и до утра её не снять.'); }
   }, rock: a => { engine.rock(a.id); thud(0.7); }, burner: (a, on) => { S.kettleAt = on ? 0 : now() + 26000; if (on) { whistle(false); S.kettleOn = false; S.kettleK = 0; } engine.burner.visible = !on; on ? waterOff('burner') : (click(1.3, 0.3), waterOn('burner', true)); if (!on) waterDistance('burner', 4); }, flush: () => { waterOn('flush', true); setTimeout(() => waterOff('flush'), 3200); },
   chime: () => { const h = clockStrikes(S.hour, engine.day, engine.year); for (let i = 0; i < h; i++) bell(330, 0.32, 0.1 + i * 1.25); },
 };
