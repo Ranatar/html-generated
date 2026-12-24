@@ -1284,6 +1284,110 @@ const Lab = (() => {
   };
   const control = p => Widgets.control(p, st.controls, () => st.design, change);
 
+  /* три задания для первого раза: увидеть поломку, починить, удешевить */
+  const strength = () => {
+    if (st.strongFor !== st.sim.h) {
+      st.strongFor = st.sim.h;
+      st.strong = Yard.holds(st.sim.h);
+    }
+    return st.strong;
+  };
+  const sameSize = d => d.form === 'box' && d.length === 300 && d.beam === 50 && d.height === 30;
+  const FIRSTWOOD = Hull.build(Design.preset('genesis')).volume;
+  const m = v => Units.fmt(v, 1);
+  const DRILLS = [
+    {
+      name: 'Посмотри, как он сдаёт',
+      text: 'Это ковчег по первому счёту: доски на шипах, внутри пусто. Волна пять метров. Подожди и прочти справа, что случилось.',
+      done: s => s.event === 'broken' || s.event === 'sunk',
+      now: s => 'На воде ' + Words.span(s.slow) + '.',
+      hint: 'Кнопка «Износ» под рисунком ускоряет время. Если корпус держится, выбери наверху «Ковчег Бытия».',
+    },
+    {
+      name: 'Сделай, чтобы он выдержал',
+      text: 'Тот же размер, та же волна в пять метров. Меняй швы и то, что внутри.',
+      done: (s, d) => sameSize(d) && strength() >= 5,
+      now: (s, d) =>
+        sameSize(d) ? 'Сейчас швы терпят ' + m(strength()) + ' м из 5.' : 'Верни размер: 300, 50 и 30 локтей.',
+      hint: 'Шпонки вместо шипов, две-три продольные стены, ткань под смолой. Потом прибавляй соединений.',
+    },
+    {
+      name: 'Теперь дешевле',
+      text: 'Пусть терпит те же пять метров, но дерева уйдёт не больше, чем на первый корпус.',
+      done: (s, d) => sameSize(d) && strength() >= 5 && s.h.volume <= FIRSTWOOD,
+      now: (s, d) =>
+        sameSize(d)
+          ? 'Терпит ' +
+            m(strength()) +
+            ' м из 5. Дерева ' +
+            Units.fmt(s.h.volume) +
+            ' м³, можно ' +
+            Units.fmt(FIRSTWOOD) +
+            '.'
+          : 'Верни размер: 300, 50 и 30 локтей.',
+      hint: 'Толщина почти не помогает против сдвига, а дерева берёт больше всего. Попробуй железные диагонали.',
+    },
+  ];
+  const drill = () => {
+    const box = $('drill'),
+      n = st.drill;
+    if (n < 0) {
+      if (st.drillShown !== -1) {
+        st.drillShown = -1;
+        box.className = 'off';
+        box.replaceChildren(
+          Widgets.el('button', {
+            type: 'button',
+            className: 'plain',
+            textContent: 'Показать задания',
+            onclick: () => step(0),
+          })
+        );
+      }
+      return;
+    }
+    const q = DRILLS[n];
+    if (st.drillShown !== n) {
+      st.drillShown = n;
+      box.className = '';
+      const quit = Widgets.el('button', {
+        type: 'button',
+        className: 'plain',
+        textContent: q ? 'Без заданий' : 'Закрыть',
+        onclick: () => step(-1),
+      });
+      if (!q)
+        box.replaceChildren(
+          Widgets.el('h2', { textContent: 'Все три сделаны' }),
+          Widgets.el('p', {
+            textContent: 'Запомни этот счёт: на стройке пригодится. Дальше испытывай что хочешь, хоть куб Гильгамеша.',
+          }),
+          quit
+        );
+      else
+        box.replaceChildren(
+          Widgets.el('h2', { textContent: 'Задание ' + (n + 1) + ' из ' + DRILLS.length + '. ' + q.name }),
+          Widgets.el('p', { textContent: q.text }),
+          Widgets.el('p', { id: 'drillNow' }),
+          Widgets.el(
+            'details',
+            {},
+            Widgets.el('summary', { textContent: 'Подсказка' }),
+            Widgets.el('p', { textContent: q.hint })
+          ),
+          quit
+        );
+    }
+    if (!q) return;
+    setText($('drillNow'), q.now(st.sim, st.design));
+    if (q.done(st.sim, st.design)) step(n + 1);
+  };
+  const step = n => {
+    st.drill = n;
+    Widgets.store.set('ark.drill', String(n));
+    drill();
+  };
+
   const reads = (host, rows) =>
     rows.map(([key, label, value, alarm, why]) => {
       const val = el('span', { className: 'val' }),
@@ -1304,6 +1408,7 @@ const Lab = (() => {
       st.lastVerdict = key;
     }
     setText($('clock'), 'На воде ' + Words.span(s.slow) + (s.spec.limited ? '. Волна круче не бывает: ломается.' : ''));
+    drill();
     for (const r of st.rows) {
       const text = r.value(s, st.stat),
         other = st.kept ? r.value(st.kept.sim, st.kept.stat) : '';
@@ -1401,6 +1506,8 @@ const Lab = (() => {
   };
 
   const build = () => {
+    const was = parseInt(Widgets.store.get('ark.drill'), 10);
+    st.drill = Number.isFinite(was) ? Units.clamp(was, -1, DRILLS.length) : 0;
     const groups = [
       ['size', 'Меры', true],
       ['wood', 'Дерево', true],

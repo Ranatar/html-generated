@@ -185,6 +185,7 @@ const Voyage = (() => {
       s.lost = g.hullState.lost || [];
       s.breach = g.hullState.breach === undefined ? -1 : g.hullState.breach;
     } else bless(g, s);
+    s.given = g.sea ? g.sea.given : undefined;
     h.tol *= mixture(g);
     s.cap = Seams.capacity(h);
     if (g.sea) lighten(g, s, true);
@@ -650,6 +651,66 @@ const Voyage = (() => {
   };
 
   /* шторм вживую: тот же корпус, подробная модель */
+  /* где борт ближе всего к тому, чтобы разойтись: сечение и сколько поясов из восьми сдвинулось */
+  const strain = (v, s, dt) => {
+    const limit = s.h.joint.limit || 10,
+      parts = s.flood.length;
+    let most = 0,
+      at = -1;
+    for (let st = 0; st < 24; st++) {
+      if (s.lost.includes(Math.min(parts - 1, Math.floor(((st + 0.5) / 24) * parts)))) continue;
+      let n = 0;
+      for (let r = 3; r < 7; r++) for (const side of [0, 216]) if (s.cells.slip[side + st * 9 + r] > limit) n++;
+      if (n > most) {
+        most = n;
+        at = st;
+      }
+    }
+    /* волна отпускает и берёт снова: об опасности помнят, пока не прошла пара волн */
+    const w = v.storm;
+    w.calm = most >= (w.risk || 0) ? 0 : (w.calm || 0) + dt;
+    if (!w.calm || w.calm > 12) {
+      w.risk = most;
+      w.riskAt = at;
+      w.calm = 0;
+    }
+  };
+  /* что сейчас опаснее всего и чем на это ответить: [ключ кнопки, слова] */
+  const advice = g => {
+    const v = g.sea,
+      w = v.storm;
+    if (!w || v.over) return ['', ''];
+    const s = wake(g),
+      hs = v.sea[v.day].hs,
+      hold = openFlood(s) / 1000,
+      three = s.flood.length > 2;
+    if (w.risk >= 5 && three && !s.lost.length)
+      return [
+        'give',
+        'В сечении ' + (w.riskAt + 1) + ' доски выходят из гнёзд. Заложите отсек сами, пока он не открылся.',
+      ];
+    if (v.shut > 5 && hs > 3) return ['shut', 'Через окно заливает.'];
+    if (!w.allHands && (hold > 60 || s.leakIn > s.h.d.bail)) return ['bail', 'Вода приходит быстрее, чем её черпают.'];
+    if (s.leakIn > 2 && (w.patches || 0) < 5 && v.tar > 0.05) {
+      let id = -1;
+      s.cells.leak.forEach((q, i) => {
+        if (s.cells.pitch[i] < 0.85 && (id < 0 || q > s.cells.leak[id])) id = i;
+      });
+      if (id >= 0 && s.cells.leak[id] * 3600 > 0.15)
+        return [
+          'patch',
+          'Сильнее всего течёт ' +
+            (id % 9 ? (id < 216 ? 'левый борт' : 'правый борт') : 'днище') +
+            ', сечение ' +
+            (Math.floor((id % 216) / 9) + 1) +
+            '.',
+          id,
+        ];
+    }
+    if (w.risk >= 5) return ['', 'В сечении ' + (w.riskAt + 1) + ' доски выходят из гнёзд. Помочь этому уже нечем.'];
+    if (!w.huddle && hs > 4) return ['huddle', 'Зверей швыряет о стены.'];
+    return ['wait', 'Корпус держит. Остаётся переждать.'];
+  };
   const stormStep = (g, dt, rate) => {
     const v = g.sea,
       s = wake(g),
@@ -673,6 +734,7 @@ const Voyage = (() => {
     if (v.shut > 5 && q.hs > 3)
       s.flood[1 % s.flood.length] += (((v.shut / 100) * (q.hs - 3) * 20 * h.winH) / 86400) * dt * rate * 2;
     v.storm.left -= dt * rate;
+    strain(v, s, dt);
     loseBay(g, s);
     if (s.event && !v.over) {
       v.over = s.event;
@@ -778,8 +840,12 @@ const Voyage = (() => {
     s.flood.forEach((q, k) => {
       if (q > s.flood[most]) most = k;
     });
-    v.given = most;
+    /* отдают тот, где борт расходится; если такого нет — самый мокрый */
+    if (v.storm && v.storm.risk >= 3)
+      most = Math.min(s.flood.length - 1, Math.floor(((v.storm.riskAt + 0.5) / 24) * s.flood.length));
+    v.given = s.given = most;
     s.lost.push(most);
+    if (v.storm) v.storm.risk = 0;
     v.tired = Math.min(1, v.tired + 0.06);
     loseBay(g, s);
     return true;
@@ -858,6 +924,7 @@ const Voyage = (() => {
     stormStep,
     finishStorm,
     patch,
+    advice,
     jettison,
     yieldBay,
     openFlood,

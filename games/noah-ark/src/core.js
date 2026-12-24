@@ -1082,7 +1082,8 @@ const Sim = (() => {
       s.vEnv[i] = Math.max(Math.abs(s.V[i]), s.vEnv[i] * fade);
       s.mEnv[i] = Math.max(Math.abs(s.M[i]), s.mEnv[i] * fade);
     }
-    const compVol = s.flood.length;
+    const compVol = s.flood.length,
+      torn = () => s.lost.filter(k => k !== s.given); // отданный заранее отсек заложен как следует и корпус не ослабляет
     for (let st = 0; st < S; st++) {
       const i = Math.floor((st + 0.5) * per),
         V = (s.V[i] + s.V[i + 1]) / 2,
@@ -1140,10 +1141,10 @@ const Sim = (() => {
         /* переборки спасают один раз: разошёлся отсек, остальные держат */
         if (
           Math.abs(s.M[i]) * h.sigmaK[i] > 28e6 ||
-          (open >= 7 && (compVol < 3 || s.lost.some(k => Math.abs(k - own) < 2)))
+          (open >= 7 && (compVol < 3 || torn().some(k => Math.abs(k - own) < 2)))
         )
           s.broken = st; // соседние отсеки — уже перелом
-        else if (open >= 7 && s.lost.length) {
+        else if (open >= 7 && torn().length) {
           s.breach = st;
           s.event = s.event || 'sunk';
         } // второй отсек вдали от первого: спина цела, но всплыть нечем

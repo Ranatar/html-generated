@@ -167,7 +167,8 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
 .facts { margin-top: 26px; border-top: 1px solid var(--groove); padding-top: 10px; } .facts summary { cursor: pointer; font: 600 17px/1.3 var(--voice); list-style: none; text-decoration: underline; text-underline-offset: 4px; }
 .answers { display: grid; gap: 6px; margin-top: 14px; } .answer { text-align: left; background: none; border: 1px solid var(--ink-soft); border-radius: 2px; padding: 8px 12px; min-height: 38px; } .answer:hover:not(:disabled) { background: rgba(37,33,27,.1); }
 .stage.t-sea { display: flex; flex-direction: column; overflow: hidden; } .seaWrap { position: relative; flex: 1; min-height: 200px; } #seaBig { position: absolute; inset: 0; width: 100%; height: 100%; } #seaSkin { position: static; height: 170px; width: 100%; cursor: crosshair; } #seaCell { margin: 0; padding: 4px 18px 10px; min-height: 52px; }
-#stormBar { position: absolute; left: 16px; top: 12px; right: 16px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; } #stormBar b { font: 600 18px/1 var(--voice); font-feature-settings: "lnum"; margin-right: 8px; } #stormBar .pick { flex: none; background: rgba(20,18,15,.82); }
+#stormBar:empty { display: none; }
+#stormBar { flex: none; padding: 9px 16px 8px; background: #171512; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; } #stormBar b { font: 600 18px/1 var(--voice); font-feature-settings: "lnum"; margin-right: 8px; } #stormBar .pick { flex: none; background: rgba(20,18,15,.82); }
 .pensWrap { padding: 22px 28px; } .pens { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 14px; border: 6px solid var(--gopher); background: var(--gopher); } .pen { background: var(--groove); border: 0; min-height: 96px; padding: 10px; text-align: left; vertical-align: top; color: var(--scratch-dim); } .pen:hover { background: var(--clay-deep); } .pen b { display: block; margin-top: 6px; font: 600 17px/1.3 var(--voice); color: var(--scratch); }
 .ending { padding: 26px 34px 40px; max-width: 76ch; font-size: 16px; } .ending h1 { font-size: 34px; } .ending h2 { margin: 22px 0 6px; } .ending p { margin: 8px 0; } .ending .roll { font: 400 17px/1.6 var(--voice); }
 
@@ -199,8 +200,20 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
 #guideText dl { display: grid; grid-template-columns: minmax(110px, 11em) 1fr; margin: 4px 0 14px; } #guideText dt { font-weight: 700; } #guideText dt, #guideText dd { margin: 0; padding: 6px 12px 6px 0; border-top: 1px solid rgba(37,33,27,.28); }
 .spoiler summary { cursor: pointer; text-decoration: underline; text-underline-offset: 4px; font-weight: 700; } .spoiler p { margin-top: 8px !important; }
 
+/* на низком экране важнее видеть корпус, чем силы в нём */
+@media (max-height: 800px) and (min-width: 621px) { #stormForces { display: none; } }
+#stormTip { flex-basis: 100%; margin: 3px 0 0; font: 600 17px/1.3 var(--voice); color: var(--scratch); min-height: 22px; }
+#stormBar .pick.urged { border-color: var(--gopher-pale); box-shadow: 0 0 0 1px var(--gopher-pale); color: var(--act); }
+#drill { border: 1px solid rgba(233,226,208,.38); border-radius: 2px; padding: 10px 12px; margin: 12px 0 14px; } #drill.off { border: 0; padding: 0; } #drill h2 { font-size: 18px; margin: 0 0 6px; } #drill p { margin: 0 0 7px; } #drillNow { font-weight: 700; } #drill summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; } #drill details { margin-bottom: 6px; } #drill details p { margin-top: 5px; } #drill .plain { color: var(--scratch-dim); }
+.mainPicks { padding-top: 18px; } .mainPicks > h2 { margin: 0 26px; font-size: 20px; } .mainPicks .tabletGrid { padding-top: 10px; padding-bottom: 8px; }
+.more { padding: 4px 0 20px; } .more > summary { margin: 0 26px; padding: 10px 0; border-top: 1px solid rgba(233,226,208,.38); cursor: pointer; max-width: 1048px; font-weight: 700; } .more .tabletGrid { padding-top: 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 3px 20px; margin: 0; padding: 6px 18px 10px; color: var(--scratch-dim); font-size: 15px; } .legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw { width: 22px; height: 14px; border: 1px solid rgba(233,226,208,.38); display: inline-block; } .sw.raw { background: #b78a52; } .sw.tar { background: #1c1712; } .sw.hatch { background: repeating-linear-gradient(135deg, #7a5630 0 4px, #c6bda8 4px 5px); } .sw.cross { background: linear-gradient(to top right, transparent 44%, #f2b598 44% 56%, transparent 56%), linear-gradient(to bottom right, transparent 44%, #f2b598 44% 56%, transparent 56%), #1c1712; } .sw.dry { background: #5d3d20; } .sw.edge { background: #d0a468; } .sw.drop { background: radial-gradient(circle, #8fc2bd 0 3.5px, #5d3d20 4px); }
+.stage.t-skin { display: flex; flex-direction: column; } #yardSkin { position: static; flex: 1; min-height: 260px; height: 0; width: 100%; }
+.years { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 10px 30px 8px; background: #2a251e; } .years button { background: none; border: 0; padding: 3px 0; color: var(--scratch-dim); border-bottom: 1px solid transparent; } .years button:hover { color: var(--scratch); border-color: var(--gopher-pale); }
+
 /* палец толще мыши */
-@media (pointer: coarse) { .pick, .mini, .work .prior, #stormBar .pick { min-height: 42px; padding-left: 11px; padding-right: 11px; } #top button, #yardTabs button { min-height: 40px; } .seaWrap { min-height: 380px; } }
+@media (pointer: coarse) { .pick, .mini, .work .prior, #stormBar .pick { min-height: 42px; padding-left: 11px; padding-right: 11px; } #top button, #yardTabs button { min-height: 40px; } .seaWrap { min-height: 240px; } }
 
 /* подсказки новичку */
 .steps { border: 1px solid var(--ink-soft); border-radius: 2px; padding: 10px 12px 8px; margin-bottom: 16px; } .steps h2 { margin: 0 0 4px !important; }
@@ -257,6 +270,7 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
   <section id="tablet" class="wet" aria-label="Табличка: проект корпуса">
     <h1>Лаборатория</h1>
     <p class="lead">Процарапай корпус на глине и спусти его на волну.</p>
+    <div id="drill"></div>
     <div id="groups"></div>
   </section>
   <section id="middle" class="wet" aria-label="Испытание на волне">
@@ -269,6 +283,7 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
     <div id="weather"></div>
     <div class="sheet"><canvas id="forces" role="img" aria-label="Перерезывающая сила и изгибающий момент по длине корпуса"></canvas></div>
     <div class="sheet"><canvas id="skin" tabindex="0" role="application" aria-label="Развёртка обшивки. Стрелками выбирается пояс"></canvas></div>
+    <p class="legend"><span><i class="sw dry"></i>спокоен</span><span><i class="sw edge"></i>на пределе</span><span><i class="sw drop"></i>течёт</span></p>
     <p id="cellNote" aria-live="polite"></p>
   </section>
   <section id="reading" class="dry" aria-label="Что показала вода">
@@ -1370,7 +1385,8 @@ const Sim = (() => {
       s.vEnv[i] = Math.max(Math.abs(s.V[i]), s.vEnv[i] * fade);
       s.mEnv[i] = Math.max(Math.abs(s.M[i]), s.mEnv[i] * fade);
     }
-    const compVol = s.flood.length;
+    const compVol = s.flood.length,
+      torn = () => s.lost.filter(k => k !== s.given); // отданный заранее отсек заложен как следует и корпус не ослабляет
     for (let st = 0; st < S; st++) {
       const i = Math.floor((st + 0.5) * per),
         V = (s.V[i] + s.V[i + 1]) / 2,
@@ -1428,10 +1444,10 @@ const Sim = (() => {
         /* переборки спасают один раз: разошёлся отсек, остальные держат */
         if (
           Math.abs(s.M[i]) * h.sigmaK[i] > 28e6 ||
-          (open >= 7 && (compVol < 3 || s.lost.some(k => Math.abs(k - own) < 2)))
+          (open >= 7 && (compVol < 3 || torn().some(k => Math.abs(k - own) < 2)))
         )
           s.broken = st; // соседние отсеки — уже перелом
-        else if (open >= 7 && s.lost.length) {
+        else if (open >= 7 && torn().length) {
           s.breach = st;
           s.event = s.event || 'sunk';
         } // второй отсек вдали от первого: спина цела, но всплыть нечем
@@ -7811,6 +7827,7 @@ const Voyage = (() => {
       s.lost = g.hullState.lost || [];
       s.breach = g.hullState.breach === undefined ? -1 : g.hullState.breach;
     } else bless(g, s);
+    s.given = g.sea ? g.sea.given : undefined;
     h.tol *= mixture(g);
     s.cap = Seams.capacity(h);
     if (g.sea) lighten(g, s, true);
@@ -8276,6 +8293,66 @@ const Voyage = (() => {
   };
 
   /* шторм вживую: тот же корпус, подробная модель */
+  /* где борт ближе всего к тому, чтобы разойтись: сечение и сколько поясов из восьми сдвинулось */
+  const strain = (v, s, dt) => {
+    const limit = s.h.joint.limit || 10,
+      parts = s.flood.length;
+    let most = 0,
+      at = -1;
+    for (let st = 0; st < 24; st++) {
+      if (s.lost.includes(Math.min(parts - 1, Math.floor(((st + 0.5) / 24) * parts)))) continue;
+      let n = 0;
+      for (let r = 3; r < 7; r++) for (const side of [0, 216]) if (s.cells.slip[side + st * 9 + r] > limit) n++;
+      if (n > most) {
+        most = n;
+        at = st;
+      }
+    }
+    /* волна отпускает и берёт снова: об опасности помнят, пока не прошла пара волн */
+    const w = v.storm;
+    w.calm = most >= (w.risk || 0) ? 0 : (w.calm || 0) + dt;
+    if (!w.calm || w.calm > 12) {
+      w.risk = most;
+      w.riskAt = at;
+      w.calm = 0;
+    }
+  };
+  /* что сейчас опаснее всего и чем на это ответить: [ключ кнопки, слова] */
+  const advice = g => {
+    const v = g.sea,
+      w = v.storm;
+    if (!w || v.over) return ['', ''];
+    const s = wake(g),
+      hs = v.sea[v.day].hs,
+      hold = openFlood(s) / 1000,
+      three = s.flood.length > 2;
+    if (w.risk >= 5 && three && !s.lost.length)
+      return [
+        'give',
+        'В сечении ' + (w.riskAt + 1) + ' доски выходят из гнёзд. Заложите отсек сами, пока он не открылся.',
+      ];
+    if (v.shut > 5 && hs > 3) return ['shut', 'Через окно заливает.'];
+    if (!w.allHands && (hold > 60 || s.leakIn > s.h.d.bail)) return ['bail', 'Вода приходит быстрее, чем её черпают.'];
+    if (s.leakIn > 2 && (w.patches || 0) < 5 && v.tar > 0.05) {
+      let id = -1;
+      s.cells.leak.forEach((q, i) => {
+        if (s.cells.pitch[i] < 0.85 && (id < 0 || q > s.cells.leak[id])) id = i;
+      });
+      if (id >= 0 && s.cells.leak[id] * 3600 > 0.15)
+        return [
+          'patch',
+          'Сильнее всего течёт ' +
+            (id % 9 ? (id < 216 ? 'левый борт' : 'правый борт') : 'днище') +
+            ', сечение ' +
+            (Math.floor((id % 216) / 9) + 1) +
+            '.',
+          id,
+        ];
+    }
+    if (w.risk >= 5) return ['', 'В сечении ' + (w.riskAt + 1) + ' доски выходят из гнёзд. Помочь этому уже нечем.'];
+    if (!w.huddle && hs > 4) return ['huddle', 'Зверей швыряет о стены.'];
+    return ['wait', 'Корпус держит. Остаётся переждать.'];
+  };
   const stormStep = (g, dt, rate) => {
     const v = g.sea,
       s = wake(g),
@@ -8299,6 +8376,7 @@ const Voyage = (() => {
     if (v.shut > 5 && q.hs > 3)
       s.flood[1 % s.flood.length] += (((v.shut / 100) * (q.hs - 3) * 20 * h.winH) / 86400) * dt * rate * 2;
     v.storm.left -= dt * rate;
+    strain(v, s, dt);
     loseBay(g, s);
     if (s.event && !v.over) {
       v.over = s.event;
@@ -8404,8 +8482,12 @@ const Voyage = (() => {
     s.flood.forEach((q, k) => {
       if (q > s.flood[most]) most = k;
     });
-    v.given = most;
+    /* отдают тот, где борт расходится; если такого нет — самый мокрый */
+    if (v.storm && v.storm.risk >= 3)
+      most = Math.min(s.flood.length - 1, Math.floor(((v.storm.riskAt + 0.5) / 24) * s.flood.length));
+    v.given = s.given = most;
     s.lost.push(most);
+    if (v.storm) v.storm.risk = 0;
     v.tired = Math.min(1, v.tired + 0.06);
     loseBay(g, s);
     return true;
@@ -8484,6 +8566,7 @@ const Voyage = (() => {
     stormStep,
     finishStorm,
     patch,
+    advice,
     jettison,
     yieldBay,
     openFlood,
@@ -10069,6 +10152,110 @@ const Lab = (() => {
   };
   const control = p => Widgets.control(p, st.controls, () => st.design, change);
 
+  /* три задания для первого раза: увидеть поломку, починить, удешевить */
+  const strength = () => {
+    if (st.strongFor !== st.sim.h) {
+      st.strongFor = st.sim.h;
+      st.strong = Yard.holds(st.sim.h);
+    }
+    return st.strong;
+  };
+  const sameSize = d => d.form === 'box' && d.length === 300 && d.beam === 50 && d.height === 30;
+  const FIRSTWOOD = Hull.build(Design.preset('genesis')).volume;
+  const m = v => Units.fmt(v, 1);
+  const DRILLS = [
+    {
+      name: 'Посмотри, как он сдаёт',
+      text: 'Это ковчег по первому счёту: доски на шипах, внутри пусто. Волна пять метров. Подожди и прочти справа, что случилось.',
+      done: s => s.event === 'broken' || s.event === 'sunk',
+      now: s => 'На воде ' + Words.span(s.slow) + '.',
+      hint: 'Кнопка «Износ» под рисунком ускоряет время. Если корпус держится, выбери наверху «Ковчег Бытия».',
+    },
+    {
+      name: 'Сделай, чтобы он выдержал',
+      text: 'Тот же размер, та же волна в пять метров. Меняй швы и то, что внутри.',
+      done: (s, d) => sameSize(d) && strength() >= 5,
+      now: (s, d) =>
+        sameSize(d) ? 'Сейчас швы терпят ' + m(strength()) + ' м из 5.' : 'Верни размер: 300, 50 и 30 локтей.',
+      hint: 'Шпонки вместо шипов, две-три продольные стены, ткань под смолой. Потом прибавляй соединений.',
+    },
+    {
+      name: 'Теперь дешевле',
+      text: 'Пусть терпит те же пять метров, но дерева уйдёт не больше, чем на первый корпус.',
+      done: (s, d) => sameSize(d) && strength() >= 5 && s.h.volume <= FIRSTWOOD,
+      now: (s, d) =>
+        sameSize(d)
+          ? 'Терпит ' +
+            m(strength()) +
+            ' м из 5. Дерева ' +
+            Units.fmt(s.h.volume) +
+            ' м³, можно ' +
+            Units.fmt(FIRSTWOOD) +
+            '.'
+          : 'Верни размер: 300, 50 и 30 локтей.',
+      hint: 'Толщина почти не помогает против сдвига, а дерева берёт больше всего. Попробуй железные диагонали.',
+    },
+  ];
+  const drill = () => {
+    const box = $('drill'),
+      n = st.drill;
+    if (n < 0) {
+      if (st.drillShown !== -1) {
+        st.drillShown = -1;
+        box.className = 'off';
+        box.replaceChildren(
+          Widgets.el('button', {
+            type: 'button',
+            className: 'plain',
+            textContent: 'Показать задания',
+            onclick: () => step(0),
+          })
+        );
+      }
+      return;
+    }
+    const q = DRILLS[n];
+    if (st.drillShown !== n) {
+      st.drillShown = n;
+      box.className = '';
+      const quit = Widgets.el('button', {
+        type: 'button',
+        className: 'plain',
+        textContent: q ? 'Без заданий' : 'Закрыть',
+        onclick: () => step(-1),
+      });
+      if (!q)
+        box.replaceChildren(
+          Widgets.el('h2', { textContent: 'Все три сделаны' }),
+          Widgets.el('p', {
+            textContent: 'Запомни этот счёт: на стройке пригодится. Дальше испытывай что хочешь, хоть куб Гильгамеша.',
+          }),
+          quit
+        );
+      else
+        box.replaceChildren(
+          Widgets.el('h2', { textContent: 'Задание ' + (n + 1) + ' из ' + DRILLS.length + '. ' + q.name }),
+          Widgets.el('p', { textContent: q.text }),
+          Widgets.el('p', { id: 'drillNow' }),
+          Widgets.el(
+            'details',
+            {},
+            Widgets.el('summary', { textContent: 'Подсказка' }),
+            Widgets.el('p', { textContent: q.hint })
+          ),
+          quit
+        );
+    }
+    if (!q) return;
+    setText($('drillNow'), q.now(st.sim, st.design));
+    if (q.done(st.sim, st.design)) step(n + 1);
+  };
+  const step = n => {
+    st.drill = n;
+    Widgets.store.set('ark.drill', String(n));
+    drill();
+  };
+
   const reads = (host, rows) =>
     rows.map(([key, label, value, alarm, why]) => {
       const val = el('span', { className: 'val' }),
@@ -10089,6 +10276,7 @@ const Lab = (() => {
       st.lastVerdict = key;
     }
     setText($('clock'), 'На воде ' + Words.span(s.slow) + (s.spec.limited ? '. Волна круче не бывает: ломается.' : ''));
+    drill();
     for (const r of st.rows) {
       const text = r.value(s, st.stat),
         other = st.kept ? r.value(st.kept.sim, st.kept.stat) : '';
@@ -10186,6 +10374,8 @@ const Lab = (() => {
   };
 
   const build = () => {
+    const was = parseInt(Widgets.store.get('ark.drill'), 10);
+    st.drill = Number.isFinite(was) ? Units.clamp(was, -1, DRILLS.length) : 0;
     const groups = [
       ['size', 'Меры', true],
       ['wood', 'Дерево', true],
@@ -10693,7 +10883,7 @@ const Guide = (() => {
           ['Площадка', 'Стройка и список работ. Кнопка справа от работы меняет её очередь: ждать, наравне, сначала.'],
           [
             'Табличка',
-            'Проект корпуса. Двигай что угодно: стройка пойдёт по новому счёту, только когда ты его примешь. Строки справа раскрываются и объясняют число.',
+            'Проект корпуса. Наверху пять главных решений, остальные под строкой «Подробнее». Двигай что угодно: стройка пойдёт по новому счёту, только когда ты его примешь. Строки справа раскрываются и объясняют число.',
           ],
           ['Обшивка', 'Борт, развёрнутый плашмя. Каждый пояс помнит, кто его клал и кто смотрел.'],
           ['Дороги', 'Лес, волы, сплав, закупки.'],
@@ -10757,14 +10947,17 @@ const Guide = (() => {
         'Год на воде идёт сам. Пишет теперь Адатанеса, дела раздаёт Емзара. В спокойные дни вмешиваться не нужно.',
         '**Восемь пар рук.** Кормить, выгребать, черпать, конопатить, отдыхать. Если растёт вода в трюме, прибавь черпать и конопатить. Кто не отдыхает, скоро не сможет ничего.',
         '**Ставни.** Закрыты — душно, открыты — в шторм заливает.',
-        'В **шторм** время замедляется, и сверху появляются кнопки:',
+        'В **шторм** время замедляется, и сверху появляются кнопки. Под ними одной строкой сказано, что сейчас опаснее всего, а нужная кнопка обведена. Когда доски начинают выходить из гнёзд, время останавливается само:',
         [
           ['Все к вёдрам', 'Больше рук черпает, все устают.'],
           ['Закрыть ставни', 'Перестаёт заливать через окно.'],
           ['Наложить пластырь', 'Нажми и тронь мокрый пояс на развёртке. Всего пять.'],
           ['Выбросить сено', 'Дважды, чтобы не случайно. Корпус легче, но зимой его не хватит.'],
           ['Согнать зверей к середине', 'Меньше покалечит качкой.'],
-          ['Отдать отсек', 'Крайнее средство. Вода останется за переборкой, но навсегда.'],
+          [
+            'Отдать отсек',
+            'Крайнее средство, когда доски выходят из гнёзд. Вода останется там навсегда, зато корпус выдержит ещё один разрыв.',
+          ],
           ['Переждать не глядя', 'Шторм просчитается сразу.'],
         ],
         'На развёртке капля — мокрый шов, светлое дерево — шов на пределе. Тронь его, и узнаешь, кто его клал и что было записано в те дни.',
@@ -10774,6 +10967,7 @@ const Guide = (() => {
       'lab',
       'Лаборатория',
       [
+        'Слева три задания для первого раза: увидеть, как корпус сдаёт, починить его и сделать дешевле.',
         '**Под корпусом** — силы по его длине. Пунктир на верхнем графике показывает, сколько швы держат. Ниже — обшивка плашмя: посередине днище, по краям борта.',
         '**Справа** любое число можно раскрыть и увидеть, откуда оно взялось.',
         'Волна идёт вживую. Износ и вода в трюме идут быстрее, во столько раз, сколько указано под кнопкой скорости. Прогиб на рисунке преувеличен, множитель подписан.',
@@ -11672,9 +11866,12 @@ const Game = (() => {
     const [a, b] = r;
     return f(a, d) === f(b, d) ? f(a, d) : f(a, d) + '–' + f(b, d);
   };
+  /* четыре держат корпус, пятый съедает больше всего труда */
+  const MAIN = [['joint', 'per'], ['inner', 'cloth'], ['side']];
   const NOTES = {
     bottom: 'Тяжелее и дороже, но на сдвиг влияет мало',
-    side: 'То же: толщиной сдвиг не взять',
+    side: 'Прочности почти не даёт, а труда съедает больше всего',
+    ballastAt: 'Ровно — безопаснее. Иначе корпус гнёт и на тихой воде',
     roof: 'Держит только себя и дождь',
     inner: 'Делят сдвиг с бортами. Сильно помогают',
     frame: 'Реже рёбра — меньше труда, доска гнётся сильнее',
@@ -11695,41 +11892,59 @@ const Game = (() => {
     ui.draft = ui.draft || { ...g.design };
     for (const k of Yard.OPEN) if (Yard.locked(g, k)) ui.draft[k] = g.design[k];
     ui.reg = {};
-    const col = el('div', { className: 'tabletGrid' }),
-      names = { wood: 'Дерево', seam: 'Швы', load: 'Груз' };
-    for (const [id, title] of Object.entries(names)) {
-      const box = el('section', {}, el('h2', { textContent: title }));
-      for (const k of Yard.OPEN) {
-        const p = Design.BY_KEY[k];
-        if (p.group !== id) continue;
-        let q = p;
-        if (k === 'joint') {
-          q = { ...p, options: { ...p.options } };
-          delete q.options.sewn;
-        }
-        const c = Widgets.control(
-          q,
-          ui.reg,
-          () => ui.draft,
-          patch => {
-            ui.draft = Design.normalize({ ...ui.draft, ...patch, ...Yard.FIXED });
-            Widgets.sync(ui.reg, ui.draft);
-            tabletSide();
-          },
-          'y-'
-        );
-        const why = Yard.locked(g, k);
-        if (why) {
-          c.classList.add('locked');
-          c.title = why;
-          for (const x of c.querySelectorAll('input,button')) x.disabled = true;
-          c.append(el('small', { textContent: why }));
-        } else if (NOTES[k]) c.append(el('span', { className: 'note', textContent: NOTES[k] }));
-        box.append(c);
+    const field = k => {
+      let q = Design.BY_KEY[k];
+      if (k === 'joint') {
+        q = { ...q, options: { ...q.options } };
+        delete q.options.sewn;
       }
-      col.append(box);
-    }
-    stage.append(col);
+      const c = Widgets.control(
+        q,
+        ui.reg,
+        () => ui.draft,
+        patch => {
+          ui.draft = Design.normalize({ ...ui.draft, ...patch, ...Yard.FIXED });
+          Widgets.sync(ui.reg, ui.draft);
+          tabletSide();
+        },
+        'y-'
+      );
+      const why = Yard.locked(g, k);
+      if (why) {
+        c.classList.add('locked');
+        c.title = why;
+        for (const x of c.querySelectorAll('input,button')) x.disabled = true;
+        c.append(el('small', { textContent: why }));
+      } else if (NOTES[k]) c.append(el('span', { className: 'note', textContent: NOTES[k] }));
+      return c;
+    };
+    const grid = groups =>
+      el(
+        'div',
+        { className: 'tabletGrid' },
+        ...groups.map(([title, keys]) =>
+          el('section', {}, title ? el('h2', { textContent: title }) : '', ...keys.map(field))
+        )
+      );
+    const rest = Yard.OPEN.filter(k => !MAIN.flat().includes(k)),
+      of = group => rest.filter(k => Design.BY_KEY[k].group === group),
+      more = el(
+        'details',
+        { className: 'more', open: !!ui.more },
+        el('summary', { textContent: 'Подробнее: остальные ' + rest.length + ', их можно не трогать' }),
+        grid([
+          ['Дерево', of('wood')],
+          ['Швы', of('seam')],
+          ['Груз', of('load')],
+        ])
+      );
+    more.addEventListener('toggle', () => {
+      ui.more = more.open;
+    });
+    stage.append(
+      el('div', { className: 'mainPicks' }, el('h2', { textContent: 'Главное' }), grid(MAIN.map(keys => ['', keys]))),
+      more
+    );
     Widgets.sync(ui.reg, ui.draft);
     tabletSide();
   };
@@ -11951,11 +12166,22 @@ const Game = (() => {
       (q.lay ? 'Смолы слоёв: ' + q.lay + '.' : 'Не просмолен.')
     );
   };
+  const legend = items =>
+    el('p', { className: 'legend' }, ...items.map(([k, t]) => el('span', {}, el('i', { className: 'sw ' + k }), t)));
   const skinTab = (side, stage) => {
     const g = ui.g,
       c = el('canvas', { id: 'yardSkin', tabIndex: 0 });
     c.setAttribute('aria-label', 'Развёртка обшивки, стрелками выбирается пояс');
-    stage.append(c);
+    stage.append(
+      c,
+      legend([
+        ['empty', 'ещё не уложен'],
+        ['raw', 'уложен, без смолы'],
+        ['tar', 'просмолён'],
+        ['hatch', 'никто не проверял'],
+        ['cross', 'известный брак'],
+      ])
+    );
     const choose = (st, lane) => {
       if (st < 0 || st > 23 || lane < 0 || lane > 17) return;
       ui.pick = { st, lane };
@@ -11999,8 +12225,7 @@ const Game = (() => {
       line('Известный брак', String(bad.length), bad.length ? 'bad' : ''),
       el('p', {
         className: 'hint',
-        textContent:
-          'Штрих — никто не проверял. Крест — брак, о котором мы знаем. Если записать, где он, на воде его найдут сразу. Если нет, придётся искать в темноте.',
+        textContent: 'Если записать, где брак, на воде его найдут сразу. Если нет, придётся искать в темноте.',
       }),
       el('p', {
         className: 'cell',
@@ -12339,15 +12564,42 @@ const Game = (() => {
   const bookTab = (side, stage) => {
     const g = ui.g,
       all = [
-        ...g.log.map(l => ({ t: Yard.date(l.day), text: l.text, minor: l.minor })),
-        ...(g.sea ? g.sea.notes.map(l => ({ t: 'На воде, день ' + (l.day + 1), text: l.text, sea: true })) : []),
+        ...g.log.map(l => ({
+          t: Yard.date(l.day),
+          text: l.text,
+          minor: l.minor,
+          year: 'Год ' + (Math.floor(l.day / 360) + 1),
+        })),
+        ...(g.sea
+          ? g.sea.notes.map(l => ({ t: 'На воде, день ' + (l.day + 1), text: l.text, sea: true, year: 'Вода' }))
+          : []),
       ],
       box = el('div', { className: 'book' });
-    if (!ui.fromStart) all.reverse();
-    for (const l of all)
-      box.append(
-        el('p', { className: l.sea ? 'sea' : l.minor ? 'minor' : '' }, el('time', { textContent: l.t }), l.text)
+    const shown = ui.onlyMain ? all.filter(l => !l.minor) : all;
+    if (!ui.fromStart) shown.reverse();
+    const nav = el('nav', { className: 'years' });
+    nav.setAttribute('aria-label', 'Перейти к году');
+    let year = null;
+    for (const l of shown) {
+      const p = el(
+        'p',
+        { className: l.sea ? 'sea' : l.minor ? 'minor' : '' },
+        el('time', { textContent: l.t }),
+        l.text
       );
+      if (l.year !== year) {
+        year = l.year;
+        nav.append(
+          el('button', {
+            type: 'button',
+            textContent: year,
+            onclick: () => stage.scrollTo({ top: p.offsetTop - nav.offsetHeight - 10 }),
+          })
+        );
+      }
+      box.append(p);
+    }
+    if (nav.children.length > 1) stage.append(nav);
     stage.append(box);
     const file = el('input', { type: 'file', accept: '.json', hidden: true });
     file.addEventListener('change', async () => {
@@ -12365,6 +12617,9 @@ const Game = (() => {
       el('h2', { textContent: 'Повесть' }),
       picks('Читать', { false: 'С последней', true: 'С начала' }, !!ui.fromStart, k => {
         ui.fromStart = k === 'true';
+      }),
+      picks('Показывать', { false: 'Всё', true: 'Без мелочей' }, !!ui.onlyMain, k => {
+        ui.onlyMain = k === 'true';
       }),
       el(
         'div',
@@ -12418,7 +12673,18 @@ const Game = (() => {
       storm = el('div', { id: 'stormBar' });
     c.setAttribute('aria-label', 'Ковчег на воде');
     k.setAttribute('aria-label', 'Обшивка: где мокро');
-    stage.append(el('div', { className: 'seaWrap' }, c, storm), fc, k, el('p', { id: 'seaCell' }));
+    stage.append(
+      storm,
+      el('div', { className: 'seaWrap' }, c),
+      fc,
+      k,
+      legend([
+        ['dry', 'спокоен'],
+        ['edge', 'на пределе'],
+        ['drop', 'течёт'],
+      ]),
+      el('p', { id: 'seaCell' })
+    );
     const at = (st, lane) => {
       if (st < 0 || st > 23 || lane < 0 || lane > 17) return;
       ui.pick = { st, lane };
@@ -12567,6 +12833,10 @@ const Game = (() => {
       );
     stormBar();
   };
+  const laneOf = id => ({
+    st: Math.floor((id % 216) / 9),
+    lane: Paint.LANES.findIndex(q => q[0] === (id < 216 ? 0 : 1) && q[1] === id % 9),
+  });
   const stormBar = () => {
     const g = ui.g,
       v = g.sea,
@@ -12578,6 +12848,7 @@ const Game = (() => {
       return;
     }
     const w = v.storm,
+      tip = Voyage.advice(g),
       left = 'Шторм, ещё ' + f(Math.max(0, w.left / 3600), 1) + ' ч',
       key = [
         w.allHands,
@@ -12591,10 +12862,20 @@ const Game = (() => {
         w.huddle,
         Voyage.wake(g).lost.length,
       ].join();
+    /* совет держится хотя бы секунду с лишним, чтобы его успеть прочесть */
+    const now = performance.now();
+    if (!ui.tip || ui.tip.at + 1400 < now || ui.tip.act === 'wait' || !ui.tip.text)
+      if (!ui.tip || ui.tip.text !== tip[1]) ui.tip = { act: tip[0], text: tip[1], id: tip[2], at: now };
+    const advise = () => {
+      setText($('stormTip'), ui.tip.text + (ui.tip.act === 'give' && !ui.speed ? ' Время остановлено.' : ''));
+      for (const b of bar.querySelectorAll('button')) b.classList.toggle('urged', b.dataset.act === ui.tip.act);
+    };
     if (bar.dataset.key === key) {
       setText(bar.firstChild, left);
+      advise();
       return;
     }
+    ui.tip = { act: tip[0], text: tip[1], id: tip[2], at: now };
     bar.dataset.key = key;
     bar.replaceChildren();
     bar.append(
@@ -12619,6 +12900,8 @@ const Game = (() => {
         ui.patching ? 'Тронь пояс на развёртке' : 'Наложить пластырь, есть ' + (5 - (w.patches || 0)),
         () => {
           ui.patching = !ui.patching;
+          /* совет назвал шов — сразу показать его на развёртке */
+          if (ui.patching && ui.tip && ui.tip.act === 'patch' && ui.tip.id !== undefined) ui.pick = laneOf(ui.tip.id);
           stormBar();
         },
         { pressed: ui.patching, disabled: (w.patches || 0) >= 5 || v.tar <= 0.05 }
@@ -12668,6 +12951,24 @@ const Game = (() => {
         render();
       })
     );
+    [...bar.querySelectorAll('button')].forEach(b => {
+      const t = b.textContent;
+      b.dataset.act = /вёдрам/.test(t)
+        ? 'bail'
+        : /ставни/.test(t)
+          ? 'shut'
+          : /пояс|пластырь/.test(t)
+            ? 'patch'
+            : /зверей/.test(t)
+              ? 'huddle'
+              : /отдать|Отдать/.test(t)
+                ? 'give'
+                : /глядя/.test(t)
+                  ? 'wait'
+                  : 'toss';
+    });
+    bar.append(el('p', { id: 'stormTip' }));
+    advise();
   };
 
   /* --- загрузка перед дверью --- */
@@ -13521,7 +13822,17 @@ const Game = (() => {
         if (v.storm) {
           if (ui.speed) {
             const n = Math.max(1, Math.round(gap * 60));
-            for (let i = 0; i < n && v.storm && gap > 0; i++) Voyage.stormStep(g, gap / n, STORMRATE[ui.speed]);
+            for (let i = 0; i < n && v.storm && gap > 0; i++) {
+              Voyage.stormStep(g, gap / n, STORMRATE[ui.speed]);
+              /* от первых вышедших досок до разрыва — одна волна: время встаёт само, иначе не успеть */
+              if (v.storm && !v.storm.warned && Voyage.advice(g)[0] === 'give') {
+                v.storm.warned = true;
+                ui.tip = null;
+                speed(0);
+                stormBar();
+                break;
+              }
+            }
             if (g.phase === 'end') {
               ui.tab = 'end';
               speed(0);

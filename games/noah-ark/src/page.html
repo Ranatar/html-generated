@@ -158,7 +158,8 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
 .facts { margin-top: 26px; border-top: 1px solid var(--groove); padding-top: 10px; } .facts summary { cursor: pointer; font: 600 17px/1.3 var(--voice); list-style: none; text-decoration: underline; text-underline-offset: 4px; }
 .answers { display: grid; gap: 6px; margin-top: 14px; } .answer { text-align: left; background: none; border: 1px solid var(--ink-soft); border-radius: 2px; padding: 8px 12px; min-height: 38px; } .answer:hover:not(:disabled) { background: rgba(37,33,27,.1); }
 .stage.t-sea { display: flex; flex-direction: column; overflow: hidden; } .seaWrap { position: relative; flex: 1; min-height: 200px; } #seaBig { position: absolute; inset: 0; width: 100%; height: 100%; } #seaSkin { position: static; height: 170px; width: 100%; cursor: crosshair; } #seaCell { margin: 0; padding: 4px 18px 10px; min-height: 52px; }
-#stormBar { position: absolute; left: 16px; top: 12px; right: 16px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; } #stormBar b { font: 600 18px/1 var(--voice); font-feature-settings: "lnum"; margin-right: 8px; } #stormBar .pick { flex: none; background: rgba(20,18,15,.82); }
+#stormBar:empty { display: none; }
+#stormBar { flex: none; padding: 9px 16px 8px; background: #171512; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; } #stormBar b { font: 600 18px/1 var(--voice); font-feature-settings: "lnum"; margin-right: 8px; } #stormBar .pick { flex: none; background: rgba(20,18,15,.82); }
 .pensWrap { padding: 22px 28px; } .pens { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 14px; border: 6px solid var(--gopher); background: var(--gopher); } .pen { background: var(--groove); border: 0; min-height: 96px; padding: 10px; text-align: left; vertical-align: top; color: var(--scratch-dim); } .pen:hover { background: var(--clay-deep); } .pen b { display: block; margin-top: 6px; font: 600 17px/1.3 var(--voice); color: var(--scratch); }
 .ending { padding: 26px 34px 40px; max-width: 76ch; font-size: 16px; } .ending h1 { font-size: 34px; } .ending h2 { margin: 22px 0 6px; } .ending p { margin: 8px 0; } .ending .roll { font: 400 17px/1.6 var(--voice); }
 
@@ -190,8 +191,20 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
 #guideText dl { display: grid; grid-template-columns: minmax(110px, 11em) 1fr; margin: 4px 0 14px; } #guideText dt { font-weight: 700; } #guideText dt, #guideText dd { margin: 0; padding: 6px 12px 6px 0; border-top: 1px solid rgba(37,33,27,.28); }
 .spoiler summary { cursor: pointer; text-decoration: underline; text-underline-offset: 4px; font-weight: 700; } .spoiler p { margin-top: 8px !important; }
 
+/* на низком экране важнее видеть корпус, чем силы в нём */
+@media (max-height: 800px) and (min-width: 621px) { #stormForces { display: none; } }
+#stormTip { flex-basis: 100%; margin: 3px 0 0; font: 600 17px/1.3 var(--voice); color: var(--scratch); min-height: 22px; }
+#stormBar .pick.urged { border-color: var(--gopher-pale); box-shadow: 0 0 0 1px var(--gopher-pale); color: var(--act); }
+#drill { border: 1px solid rgba(233,226,208,.38); border-radius: 2px; padding: 10px 12px; margin: 12px 0 14px; } #drill.off { border: 0; padding: 0; } #drill h2 { font-size: 18px; margin: 0 0 6px; } #drill p { margin: 0 0 7px; } #drillNow { font-weight: 700; } #drill summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; } #drill details { margin-bottom: 6px; } #drill details p { margin-top: 5px; } #drill .plain { color: var(--scratch-dim); }
+.mainPicks { padding-top: 18px; } .mainPicks > h2 { margin: 0 26px; font-size: 20px; } .mainPicks .tabletGrid { padding-top: 10px; padding-bottom: 8px; }
+.more { padding: 4px 0 20px; } .more > summary { margin: 0 26px; padding: 10px 0; border-top: 1px solid rgba(233,226,208,.38); cursor: pointer; max-width: 1048px; font-weight: 700; } .more .tabletGrid { padding-top: 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 3px 20px; margin: 0; padding: 6px 18px 10px; color: var(--scratch-dim); font-size: 15px; } .legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw { width: 22px; height: 14px; border: 1px solid rgba(233,226,208,.38); display: inline-block; } .sw.raw { background: #b78a52; } .sw.tar { background: #1c1712; } .sw.hatch { background: repeating-linear-gradient(135deg, #7a5630 0 4px, #c6bda8 4px 5px); } .sw.cross { background: linear-gradient(to top right, transparent 44%, #f2b598 44% 56%, transparent 56%), linear-gradient(to bottom right, transparent 44%, #f2b598 44% 56%, transparent 56%), #1c1712; } .sw.dry { background: #5d3d20; } .sw.edge { background: #d0a468; } .sw.drop { background: radial-gradient(circle, #8fc2bd 0 3.5px, #5d3d20 4px); }
+.stage.t-skin { display: flex; flex-direction: column; } #yardSkin { position: static; flex: 1; min-height: 260px; height: 0; width: 100%; }
+.years { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 10px 30px 8px; background: #2a251e; } .years button { background: none; border: 0; padding: 3px 0; color: var(--scratch-dim); border-bottom: 1px solid transparent; } .years button:hover { color: var(--scratch); border-color: var(--gopher-pale); }
+
 /* палец толще мыши */
-@media (pointer: coarse) { .pick, .mini, .work .prior, #stormBar .pick { min-height: 42px; padding-left: 11px; padding-right: 11px; } #top button, #yardTabs button { min-height: 40px; } .seaWrap { min-height: 380px; } }
+@media (pointer: coarse) { .pick, .mini, .work .prior, #stormBar .pick { min-height: 42px; padding-left: 11px; padding-right: 11px; } #top button, #yardTabs button { min-height: 40px; } .seaWrap { min-height: 240px; } }
 
 /* подсказки новичку */
 .steps { border: 1px solid var(--ink-soft); border-radius: 2px; padding: 10px 12px 8px; margin-bottom: 16px; } .steps h2 { margin: 0 0 4px !important; }
@@ -248,6 +261,7 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
   <section id="tablet" class="wet" aria-label="Табличка: проект корпуса">
     <h1>Лаборатория</h1>
     <p class="lead">Процарапай корпус на глине и спусти его на волну.</p>
+    <div id="drill"></div>
     <div id="groups"></div>
   </section>
   <section id="middle" class="wet" aria-label="Испытание на волне">
@@ -260,6 +274,7 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
     <div id="weather"></div>
     <div class="sheet"><canvas id="forces" role="img" aria-label="Перерезывающая сила и изгибающий момент по длине корпуса"></canvas></div>
     <div class="sheet"><canvas id="skin" tabindex="0" role="application" aria-label="Развёртка обшивки. Стрелками выбирается пояс"></canvas></div>
+    <p class="legend"><span><i class="sw dry"></i>спокоен</span><span><i class="sw edge"></i>на пределе</span><span><i class="sw drop"></i>течёт</span></p>
     <p id="cellNote" aria-live="polite"></p>
   </section>
   <section id="reading" class="dry" aria-label="Что показала вода">
