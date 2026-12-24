@@ -1213,7 +1213,7 @@ function bindInput() {
       return;
     }
     if (typing) return;
-    if (MOVE.has(e.code) && S.mode === 'visit' && (!S.play || S.play === 'seat')) {
+    if (MOVE.has(e.code) && S.mode === 'visit' && (!S.play || S.play === 'seat' || S.play === 'belong')) {
       if (S.play && !e.code.startsWith('Shift')) games.leave();
       held.add(e.code);
       rig.dirty = true;

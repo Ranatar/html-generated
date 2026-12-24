@@ -181,30 +181,43 @@ export function mountBelongings({
     }
     rig.dirty = true;
   }
+  /** Положить вещь: по умолчанию она плавно возвращается на своё место (quick — сразу, перед другой вещью). */
   function putBack(quick = false) {
     if (!taken) return;
     engine.belongInspect(null);
     $('inspect').hidden = true;
     document.body.classList.remove('inspecting');
-    engine.belongTake(null);
-    taken = null;
-    anim = null;
     $('paper').classList.remove('thing');
-    if (!quick) rig.dirty = true;
+    const at = anim && pose(anim);
+    taken = null;
+    if (quick || !at) {
+      anim = null;
+      engine.belongTake(null);
+    } else anim = { g: anim.g, a: at.p, b: anim.a, from: at.yaw, to: anim.from, t: 0, back: true };
+    rig.dirty = true;
   }
+  const pose = q => {
+    const k = q.t * q.t * (3 - 2 * q.t);
+    return {
+      p: q.a.map((v, i) => v + (q.b[i] - v) * k),
+      yaw: q.from + (((q.to - q.from + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * k,
+    };
+  };
   function step(dt) {
     if (taken && S.play !== 'belong') {
       putBack();
       $('paper').hidden = true;
     }
     if (!anim) return;
-    anim.t = Math.min(1, anim.t + dt / 0.55);
-    const k = anim.t * anim.t * (3 - 2 * anim.t),
-      p = anim.a.map((v, i) => v + (anim.b[i] - v) * k),
-      yaw = anim.from + (((anim.to - anim.from + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * k;
-    anim.g.matrix.fromArray(M4(p, yaw));
+    anim.t = Math.min(1, anim.t + dt / (anim.back ? 0.45 : 0.55));
+    const q = pose(anim);
+    anim.g.matrix.fromArray(M4(q.p, q.yaw));
     rig.dirty = true;
-    if (anim.t >= 1) anim.t = 1;
+    if (anim.t >= 1 && anim.back) {
+      // долетела: снова в общей сетке комнаты, на прежнем месте
+      anim = null;
+      if (!taken) engine.belongTake(null);
+    }
   }
 
   // ── карточка

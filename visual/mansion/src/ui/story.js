@@ -275,7 +275,8 @@ export function mountStory({
   function close() {
     $('paper').hidden = true;
     cur = null;
-    if (S.play === 'paper') games.leave();
+    // тот же лист служит карточкой взятой вещи: закрыть его — значит и положить вещь, и отпустить игрока
+    if (S.play === 'paper' || S.play === 'belong') games.leave();
   }
   /** Финал: свет в кабинете, новая страница на столе, строка в книге хранителей. */
   function finale() {

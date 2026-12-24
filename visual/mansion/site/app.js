@@ -23435,7 +23435,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     function close() {
       $2("paper").hidden = true;
       cur = null;
-      if (S5.play === "paper") games2.leave();
+      if (S5.play === "paper" || S5.play === "belong") games2.leave();
     }
     function finale() {
       done = Date.now();
@@ -25502,23 +25502,36 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       engine2.belongInspect(null);
       $2("inspect").hidden = true;
       document.body.classList.remove("inspecting");
-      engine2.belongTake(null);
-      taken = null;
-      anim = null;
       $2("paper").classList.remove("thing");
-      if (!quick) rig2.dirty = true;
+      const at = anim && pose(anim);
+      taken = null;
+      if (quick || !at) {
+        anim = null;
+        engine2.belongTake(null);
+      } else anim = { g: anim.g, a: at.p, b: anim.a, from: at.yaw, to: anim.from, t: 0, back: true };
+      rig2.dirty = true;
     }
+    const pose = (q) => {
+      const k = q.t * q.t * (3 - 2 * q.t);
+      return {
+        p: q.a.map((v, i) => v + (q.b[i] - v) * k),
+        yaw: q.from + ((q.to - q.from + Math.PI * 3) % (Math.PI * 2) - Math.PI) * k
+      };
+    };
     function step3(dt) {
       if (taken && S5.play !== "belong") {
         putBack();
         $2("paper").hidden = true;
       }
       if (!anim) return;
-      anim.t = Math.min(1, anim.t + dt / 0.55);
-      const k = anim.t * anim.t * (3 - 2 * anim.t), p = anim.a.map((v, i) => v + (anim.b[i] - v) * k), yaw = anim.from + ((anim.to - anim.from + Math.PI * 3) % (Math.PI * 2) - Math.PI) * k;
-      anim.g.matrix.fromArray(M4(p, yaw));
+      anim.t = Math.min(1, anim.t + dt / (anim.back ? 0.45 : 0.55));
+      const q = pose(anim);
+      anim.g.matrix.fromArray(M4(q.p, q.yaw));
       rig2.dirty = true;
-      if (anim.t >= 1) anim.t = 1;
+      if (anim.t >= 1 && anim.back) {
+        anim = null;
+        if (!taken) engine2.belongTake(null);
+      }
     }
     function lines(b2) {
       const ex = (b2.extra || []).filter((e) => cond(e.when));
@@ -27322,7 +27335,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         return;
       }
       if (typing) return;
-      if (MOVE.has(e.code) && S4.mode === "visit" && (!S4.play || S4.play === "seat")) {
+      if (MOVE.has(e.code) && S4.mode === "visit" && (!S4.play || S4.play === "seat" || S4.play === "belong")) {
         if (S4.play && !e.code.startsWith("Shift")) games.leave();
         held.add(e.code);
         rig.dirty = true;

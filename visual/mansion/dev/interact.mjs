@@ -1157,6 +1157,38 @@ ok(
   })
 );
 ok(
+  'вещи: закрыть карточку крестиком — вещь возвращается на место, игрок снова ходит',
+  await ev(() => {
+    const id = 'irena-shoes',
+      it = villa.engine.belong.items.get(id),
+      before = it.M.elements.slice(12, 15).join(',');
+    villa.goTo('dressing');
+    run(6);
+    villa.belong.take(id);
+    run(1);
+    const moved = villa.engine.belong.takenGroup.matrix.elements.slice(12, 15).join(',') !== before;
+    document.getElementById('paper-close').click();
+    run(0.2);
+    const free = villa.S.play !== 'belong' && document.getElementById('paper').hidden && !villa.belong.taken;
+    run(1.2);
+    const home =
+      !villa.engine.belong.taken && !villa.engine.belong.takenGroup && it.M.elements.slice(12, 15).join(',') === before;
+    const p0 = villa.rig.pos.slice();
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w' }));
+    run(0.8);
+    dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w' }));
+    const walked = Math.hypot(villa.rig.pos[0] - p0[0], villa.rig.pos[2] - p0[2]) > 0.2;
+    // и шаг при взятой вещи тоже кладёт её
+    villa.belong.take(id);
+    run(1);
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', key: 's' }));
+    run(0.3);
+    dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyS', key: 's' }));
+    run(1);
+    return [moved, free, home, walked, !villa.belong.taken && villa.S.play !== 'belong'].every(Boolean);
+  })
+);
+ok(
   'вещи: осмотренная попадает в записную книжку и в хранилище',
   await ev(
     () =>
