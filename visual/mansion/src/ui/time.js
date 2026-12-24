@@ -109,8 +109,9 @@ export function mountTime({ S, engine, $, store, rig, now, setHour }) {
       seasonDoors = day >= 90 && day < 300;
       S.front = seasonDoors;
       e.doorGoal = S.front ? 1 : 0;
-      const t = 'door-terrace';
-      if (e.parts && [...e.parts.values()].some(p => p.def.door === t)) e.setDoor(t, !seasonDoors);
+      // в холодную половину года стеклянные двери в сад и на оба балкона закрыты, в тёплую — открыты
+      for (const t of ['door-terrace', 'door-balcony-front', 'door-balcony-garden'])
+        if (e.parts && [...e.parts.values()].some(p => p.def.door === t)) e.setDoor(t, !seasonDoors);
     }
     $('date-text').textContent =
       `${date.getDate()} ${MONTHS[date.getMonth()]}: ${seasonOf(day)}, ${moonWords(e.phase)}. Восход в ${clockText(sunEdge(day, true))}, закат в ${clockText(sunEdge(day, false))}.`;
@@ -160,7 +161,8 @@ export function mountTime({ S, engine, $, store, rig, now, setHour }) {
     const e = E(),
       t = now(),
       cur = S.mode === 'visit' ? S.zone : null,
-      dark = e.air.elevation < 3 + 9 * (S.weather ? S.weather.cloud * S.weather.cloud : 0);
+      // темно — когда солнце у горизонта или за ним; плотные тучи сдвигают это на час раньше (до 6°), а не на полдня
+      dark = e.air.elevation < 2 + 4 * (S.weather ? S.weather.cloud * S.weather.cloud : 0);
     if (cur) seen[cur] = t;
     if (cur !== lastCur) {
       lastCur = cur;
@@ -183,7 +185,8 @@ export function mountTime({ S, engine, $, store, rig, now, setHour }) {
       else if (OUTSIDE.has(g)) on = dark;
       else
         on =
-          dark &&
+          // темно снаружи — или в самой комнате мало дневного света (чердак, библиотека в пасмурный день)
+          (dark || (indoor(g) && e.dayLevel(g) < 0.0125)) &&
           (g === cur || near.has(g) || t - (seen[g] || -1e9) < (cur ? 20000 : 60000) || (!cur && g === 'foyer'));
       if (on && g === cur && lamps === 'auto' && S.dusty && S.dusty.has(g) && t - arrived < 2600 && !override.has(g))
         on = false; // в давно не повторённой комнате свет вспоминает, что надо гореть, не сразу
@@ -195,7 +198,7 @@ export function mountTime({ S, engine, $, store, rig, now, setHour }) {
       r.classList.toggle('lit', on.has(r.dataset.zone) && e.air.elevation < 8);
     $('lamp-text').textContent =
       lamps === 'auto'
-        ? `В сумерках свет зажигается там, где вы, и в соседних комнатах за открытой дверью. Сейчас горит в комнатах: ${lit}.`
+        ? `Свет зажигается, когда темно — в сумерках или в комнате, куда мало попадает дня, — там, где вы, и в соседних комнатах за открытой дверью. Сейчас горит в комнатах: ${lit}.`
         : lamps === 'manual'
           ? `Выключатели у дверей и шнурок на чердаке. Сейчас горит в комнатах: ${lit}.`
           : 'Горит весь дом — так виллу видно из сада.';

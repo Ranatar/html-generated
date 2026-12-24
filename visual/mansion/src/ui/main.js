@@ -717,7 +717,8 @@ function tapAt(x, y) {
   for (const a of ACTIONS)
     if (here(a) && a !== S.seat) {
       let t = 1e9;
-      if (a.kind === 'door' && isOn(a)) {
+      // открытая дверь ловит щелчок только створками: проём свободен для шага
+      if ((a.kind === 'door' || a.kind === 'front') && isOn(a)) {
         for (const b of LEAVES[a.id] || []) {
           const q = rayBox(b, o, d);
           if (q !== null && q < 4.2 && Math.abs(b.y0 - (rig.pos[1] - DIM.eye)) < 1.5) t = Math.min(t, q);
@@ -903,7 +904,7 @@ function placeActs() {
             !(S.play && (a.kind === 'seat' || a.kind === 'door'))
         )
           .map(a => {
-            const at = a.kind === 'door' && isOn(a) ? besideDoor(a) : a.at;
+            const at = (a.kind === 'door' || a.kind === 'front') && isOn(a) ? besideDoor(a) : a.at;
             return { a, at, d: Math.hypot(at[0] - rig.pos[0], at[2] - rig.pos[2]) };
           })
           .filter(q => q.d < (REACH[q.a.kind] || 2.7))
@@ -919,7 +920,10 @@ function placeActs() {
           )
           .map(q => ({
             ...q,
-            k: Math.abs(q.p.x - innerWidth / 2) + (MINOR[q.a.kind] || 0) + (q.a.kind === 'door' && isOn(q.a) ? 140 : 0),
+            k:
+              Math.abs(q.p.x - innerWidth / 2) +
+              (MINOR[q.a.kind] || 0) +
+              ((q.a.kind === 'door' || q.a.kind === 'front') && isOn(q.a) ? 140 : 0),
           }))
           .sort((p, q) => p.k - q.k)
           .slice(0, 2)

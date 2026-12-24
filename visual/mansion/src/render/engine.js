@@ -122,6 +122,7 @@ export class Engine {
       uTone: { value: 1 },
       uExposure: { value: 1 },
       uOutK: { value: 1 },
+      uWinK: { value: 1 },
       uFog: { value: new THREE.Color() },
       uFogDensity: { value: 0.0045 },
       uRange: { value: new THREE.Vector3(RANGE.sky, RANGE.sun, RANGE.lamp) },
@@ -1418,6 +1419,14 @@ export class Engine {
     return true;
   }
   /** Во сколько раз комната темнее гостиной в этот час. */
+  /** Сколько в комнате дневного света сейчас (по запечённому небу и солнцу, без ламп): для автоматики света. */
+  dayLevel(zone) {
+    const M = this.zoneMean,
+      a = this.air,
+      m = M && M[zone];
+    if (!m) return 1;
+    return m[0] * a.sky[1] + a.weights.reduce((q, w, k) => q + w * m[1 + k], 0) * a.bounce;
+  }
   gain(zone) {
     const M = this.zoneMean,
       a = this.air;
@@ -2126,6 +2135,8 @@ export class Engine {
       k = pose.mode === 'plan' ? 'plan' : pose.mode === 'visit' && zone && indoor(zone) ? 'in' : 'out',
       e = this.G.uExposure;
     this.G.uOutK.value = k === 'plan' ? m.planOut : 1;
+    // из комнаты вид наружу (и небо, и сад) приглушён, сильнее при снеге — см. weatherAir
+    this.G.uWinK.value = k === 'in' ? m.window || 1 : 1;
     const goal = m[k] * (k === 'in' ? this.gain(zone) : 1);
     if (Math.abs(e.value / goal - 1) < 0.004) {
       e.value = goal;

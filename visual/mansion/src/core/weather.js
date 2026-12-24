@@ -130,5 +130,11 @@ export function weatherAir(m, w, flash = 0) {
   m.stars *= 1 - c;
   m.out *= 1 + 0.35 * c;
   m.in *= 1 + 0.2 * c;
+  // снег отражает свет впятеро сильнее земли и травы: снаружи глаз прищуривается, а вид в окно из комнаты
+  // приглушается (местное привыкание глаза) — иначе всё за стеклом уходит в белое
+  const snow = Math.max(0, Math.min(1, w.cover || 0)),
+    lit = Math.max(0, Math.min(1, m.sun / 1.5 + 0.35));
+  m.out /= 1 + 0.85 * snow * lit;
+  m.window = 1 / (1 + 1.1 * snow * lit);
   return m;
 }

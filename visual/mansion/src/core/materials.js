@@ -212,4 +212,10 @@ export const MATERIALS = {
   soybean: M(0xd9c48a, 0.6, { nobake: true }),
   cabbage: M(0xc8c98a, 0.45, { tex: 'stucco', size: 0.06, bump: 0.6, env: 0.3, nobake: true }),
   salt: M(0xf2f0ea, 0.9, { tex: 'stucco', size: 0.04, bump: 0.8, nobake: true }),
+  // пальмы в горшках: третий оттенок листочков и черешки
+  frondC: M(0x4a6b2a, 0.62, { double: true, through: 0.45, nobake: true }),
+  frondStem: M(0x5c6a33, 0.7, { nobake: true }),
+  // абажуры: изнанка светится теплее, кант по краям
+  shadeIn: M(0xf3e6c8, 0.9, { glow: 'shade', through: 0.6 }),
+  shadeTrim: M(0xb89a62, 0.8, {}),
 };

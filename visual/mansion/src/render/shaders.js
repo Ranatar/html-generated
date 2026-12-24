@@ -37,7 +37,7 @@ export function patch(material, U, opt) {
         '#include <common>',
         `#include <common>
       ${COMMON}
-      varying vec4 vBake; varying vec3 vWorldP; uniform vec3 uBounceC, uSky, uLampTint, uCutN, uBoxMin, uBoxMax, uEnvPos; uniform float uOutK, uLamp, uGlow, uCut, uTime, uEnvK, uBoxOn, uFireK, uRain, uWet, uSnow, uFrost, uLeaf, uAutumn, uSpring, uBloom, uIce;
+      varying vec4 vBake; varying vec3 vWorldP; uniform vec3 uBounceC, uSky, uLampTint, uCutN, uBoxMin, uBoxMax, uEnvPos; uniform float uOutK, uWinK, uLamp, uGlow, uCut, uTime, uEnvK, uBoxOn, uFireK, uRain, uWet, uSnow, uFrost, uLeaf, uAutumn, uSpring, uBloom, uIce;
       ${opt.pane ? 'uniform sampler2D uFrostTex;' : ''}
       ${opt.mirror ? 'uniform samplerCube uCube;' : ''}
       vec3 villaBox(vec3 d) { if (uBoxOn < 0.5) return d; vec3 a = (uBoxMax - vWorldP) / d, b = (uBoxMin - vWorldP) / d, m = max(a, b); float t = max(min(min(m.x, m.y), m.z), 0.0); return vWorldP + d * t - uEnvPos; }`
@@ -60,7 +60,7 @@ export function patch(material, U, opt) {
       )
       .replace(
         '#include <tonemapping_fragment>',
-        opt.outdoor ? 'gl_FragColor.rgb = villaFog(gl_FragColor.rgb, length(vViewPosition)) * uOutK;' : ''
+        opt.outdoor ? 'gl_FragColor.rgb = villaFog(gl_FragColor.rgb, length(vViewPosition)) * uOutK * uWinK;' : ''
       )
       .replace('#include <encodings_fragment>', 'gl_FragColor.rgb = villaOut(gl_FragColor.rgb);');
     // пыль на забытых вещах: серый налёт гуще сверху, крупное зерно, блеска нет
@@ -141,8 +141,12 @@ export function patch(material, U, opt) {
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
       { vec2 cell = fract(vUv), id = floor(vUv); float edge = min(min(cell.x, 1.0 - cell.x), min(cell.y, 1.0 - cell.y)) * 2.0, fr = 0.0;
-        if (uFrost > 0.0) { vec2 fq = vUv * vec2(0.71, 0.53) + vec2(vWorldP.x + vWorldP.z, vWorldP.y) * 0.42 + id * 0.37; vec4 ft = texture2D(uFrostTex, fq); float v = step(0.5, vh2(id + floor(vWorldP.xz * 0.5))); float dens = mix(ft.r, ft.b, v), age = mix(ft.g, ft.a, v);
-          float reach = uFrost * 1.05 - edge * 0.95 - cell.y * 0.28; fr = max(dens * smoothstep(0.0, 0.06, reach - age), 0.55 * smoothstep(-0.05, 0.25, reach - 0.25) * (0.7 + 0.3 * vn2(vUv * 9.0))); }
+        if (uFrost > 0.0) { float h = vh2(id + floor(vWorldP.xz * 0.5) * 3.1), k = floor(h * 8.0); vec2 c2 = vec2(fract(h * 7.3) > 0.5 ? 1.0 - cell.x : cell.x, cell.y);
+          vec2 fq = (vec2(mod(k, 4.0), floor(k / 4.0)) + 0.006 + c2 * 0.988) * vec2(0.25, 0.5); vec4 ft = texture2D(uFrostTex, fq);
+          float reach = uFrost * 1.06, haze = uFrost * 1.05 - edge * 0.95 - cell.y * 0.28;
+          vec4 fb = texture2D(uFrostTex, fq, 2.5); float grown = smoothstep(0.0, 0.05, reach - ft.g);
+          // ветвь — плотная, вокруг неё изморозь светлее стекла (ореол из размытого уровня)
+          fr = max(max(pow(ft.r, 0.7) * grown, fb.r * 0.55 * smoothstep(0.0, 0.08, reach - fb.g)), 0.45 * smoothstep(-0.05, 0.25, haze - 0.3) * (0.7 + 0.3 * vn2(vUv * 9.0))); }
         vec2 p = vec2(vWorldP.x + vWorldP.z, vWorldP.y); float d = 0.0;
         if (uRain > 0.0) { const vec2 e = vec2(0.004, 0.0); float h0 = villaDrop(p, uTime), hx = villaDrop(p + e, uTime) - h0, hy = villaDrop(p + e.yx, uTime) - h0; d = h0 * uRain;
           vec3 wn = inverseTransformDirection(normal, viewMatrix), ua = abs(wn.x) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0); wn = normalize(wn - (ua * hx + vec3(0.0, 1.0, 0.0) * hy) * 60.0 * uRain); normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }
@@ -172,7 +176,7 @@ export function patch(material, U, opt) {
 export const SKY_VERT =
   'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }';
 export const SKY_FRAG = `${COMMON}
-varying vec3 vD; uniform vec3 uZenith, uHorizon, uSunDir, uSunCol, uMoonDir; uniform float uStars, uSunOn, uScope, uCloud, uTime, uFlash;
+varying vec3 vD; uniform vec3 uZenith, uHorizon, uSunDir, uSunCol, uMoonDir; uniform float uStars, uSunOn, uScope, uCloud, uTime, uFlash, uWinK;
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
 float fb(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * n2(p); p = p * 2.03 + 7.1; a *= 0.5; } return s; }
@@ -192,7 +196,7 @@ void main() { vec3 d = normalize(vD); float y = max(d.y, 0.0), k = pow(1.0 - y, 
     vec3 jm = normalize(sm - sb * 0.0181), jt = normalize(cross(vec3(0.0, 1.0, 0.0), jm)), jb = cross(jm, jt); vec2 jw = vec2(dot(d, jt), dot(d, jb)) / 0.0020; if (dot(d, jm) > 0.0) { if (uScope < 0.5) c += uStars * vec3(1.0, 0.95, 0.86) * exp(-dot(jw, jw) * 1.3) * 1.4; else { jw /= 2.1; float r2 = dot(jw, jw); if (r2 < 1.0) { float band = 0.5 + 0.5 * sin(jw.y * 9.0 + 0.8 * sin(jw.x * 3.0)), limb = sqrt(1.0 - r2); vec3 col = mix(vec3(0.82, 0.68, 0.52), vec3(0.98, 0.94, 0.86), band) * (0.45 + 0.55 * limb); col = mix(col, vec3(0.78, 0.45, 0.32), smoothstep(0.05, 0.0, length(jw - vec2(0.35, -0.38))) * 0.8); c = mix(c, uStars * 0.85 * col, smoothstep(1.0, 0.96, r2)); }
       for (int q = 0; q < 4; q++) { float fq = float(q), xo = (fq < 2.0 ? -1.0 : 1.0) * (1.7 + fq * 1.3); vec2 mo = jw - vec2(xo, 0.02 * fq); c += uStars * vec3(0.95, 0.92, 0.85) * exp(-dot(mo, mo) * 90.0) * 0.8; } } }
   }
-  c += uFlash * vec3(0.8, 0.85, 1.0) * (0.6 + 0.4 * d.y); gl_FragColor = vec4(villaOut(c), 1.0); }`;
+  c += uFlash * vec3(0.8, 0.85, 1.0) * (0.6 + 0.4 * d.y); gl_FragColor = vec4(villaOut(c * uWinK), 1.0); }`;
 export const FIRE_VERT =
   'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 export const FIRE_FRAG = `${COMMON}

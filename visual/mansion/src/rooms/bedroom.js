@@ -164,9 +164,55 @@ export function dado(M, a, b, wins, { mat = 'trim', cap = 'trim', h = 0.9, low =
   }
   part(c, b, h, true);
 }
-/** Тканевый абажур с лампой внутри. */
+/** Тканевый абажур с лампой внутри: мягкие складки, канты по краям, светлая изнанка, «паук» и навершие. */
 export function lampShade(M, y, r0, r1, h) {
-  M.mat('shade').lathe([[r0, y], [r1, y + h]], 24);
+  const n = 18,
+    R = (t, a) => lerp(r0, r1, t) * (1 + 0.025 * Math.cos(a * n)),
+    lerp = (a, b, t) => a + (b - a) * t;
+  M.mat('shade');
+  // снаружи: обход по возрастанию угла при t вверх — лицом наружу
+  M.surface(
+    (s, t) => {
+      const a = s * 2 * Math.PI;
+      return [Math.sin(a) * R(t, a), y + t * h, Math.cos(a) * R(t, a)];
+    },
+    72,
+    3,
+    2 * Math.PI * r0,
+    h
+  );
+  M.mat('shadeIn').surface(
+    (s, t) => {
+      const a = (1 - s) * 2 * Math.PI;
+      return [Math.sin(a) * R(t, a) * 0.985, y + t * h, Math.cos(a) * R(t, a) * 0.985];
+    },
+    36,
+    2
+  );
+  M.mat('shadeTrim');
+  for (const [t, r] of [[0, r0], [1, r1]])
+    M.tube(
+      Array.from({ length: 36 }, (_, i) => {
+        const a = (i / 36) * 2 * Math.PI;
+        return [Math.sin(a) * R(t, a) * 1.01, y + t * h, Math.cos(a) * R(t, a) * 1.01];
+      }),
+      Math.max(0.003, r * 0.025),
+      4,
+      true
+    );
+  M.mat('gold');
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * 2 * Math.PI;
+    M.tube(
+      [
+        [0, y + h * 0.62, 0],
+        [Math.sin(a) * r1 * 0.98, y + h * 0.98, Math.cos(a) * r1 * 0.98],
+      ],
+      0.0018,
+      3
+    );
+  }
+  M.lathe([[0, y + h * 0.62], [0.008, y + h * 0.62], [0.006, y + h * 0.7], [0.01, y + h * 0.76], [0, y + h * 0.8]], 8);
   M.mat('bulb').ball(0.026, 10, 0, y + h * 0.35, 0);
 }
 

@@ -78,6 +78,18 @@ export function bookWall(M, { w, h, d }, seed, wood = 'wood') {
         spineBook(M, x + th / 2, y, d / 2 - 0.09 - back, th * 0.95, hh, dp, cell, back > 0);
         x += th;
       }
+      // в конце ряда, где осталось место, книга прислонена наискосок к соседке
+      const left = x0 + bw - 0.006 - x;
+      if (!gapEnd && left > 0.045 && r() < 0.7) {
+        const th = Math.min(0.03, left * 0.45),
+          hh2 = room * (0.7 + 0.22 * r()),
+          a = Math.max(0.1, Math.min(0.42, Math.asin(Math.min(1, (left - th - 0.004) / hh2))));
+        let cell = Math.floor(r() * SPINE.singles);
+        if (cell === last) cell = (cell + 5) % SPINE.singles;
+        M.at(x + hh2 * Math.sin(a), y, 0, 0, () =>
+          M.tilt(2, a, () => spineBook(M, th / 2, 0, d / 2 - 0.09, th * 0.95, hh2, 0.16 + r() * 0.04, cell, true))
+        );
+      }
       if (gapEnd) {
         const c = x0 + bw * 0.83;
         if ((i + j) % 2)
@@ -103,13 +115,24 @@ export function spineBook(M, x, y, z, w, h, d, cell, sides) {
     v1 = 1 - r / SPINE.rows - 0.004,
     x0 = x - w / 2,
     x1 = x + w / 2;
-  M.mat('spines').quadUV(
-    [x0, y, z],
-    [x1, y, z],
-    [x1, y + h, z],
-    [x0, y + h, z],
-    [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]
-  );
+  // корешок — полукругом вперёд (у толстых книг заметнее), три полосы по ширине
+  const bulge = Math.min(0.006, w * 0.14),
+    X = k => x0 + (x1 - x0) * k,
+    Z = k => z + bulge * Math.sin(Math.PI * k),
+    U = k => u0 + (u1 - u0) * k;
+  for (const [a, b] of [[0, 0.3], [0.3, 0.7], [0.7, 1]])
+    M.mat('spines').quadUV(
+      [X(a), y, Z(a)],
+      [X(b), y, Z(b)],
+      [X(b), y + h, Z(b)],
+      [X(a), y + h, Z(a)],
+      [
+        [U(a), v0],
+        [U(b), v0],
+        [U(b), v1],
+        [U(a), v1],
+      ]
+    );
   M.mat('pages').box(w - 0.004, 0.001, d - 0.006, x, y + h - 0.001, z - d / 2 - 0.003, 't', 1);
   M.mat('book' + (1 + spineBase(cell))).box(w, 0.002, 0.006, x, y + h - 0.002, z - 0.003, 't', 1);
   if (sides) M.box(w, h, d, x, y, z - d / 2, 'lr', 1);

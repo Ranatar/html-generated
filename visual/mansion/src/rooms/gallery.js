@@ -185,39 +185,94 @@ export default {
     chair(M, it) {
       wickerSeat(M, it.w, 'canvas', [it.x < 0 ? 'canvasStripe' : 'canvasCoral'], it.d);
     },
+    // Пальма в горшке (кентия): вайи — черешок дугой; листочки — узкие ленты со сгибом по средней жилке,
+    // свисающие к концу и заострённые, гуще к середине вайи; три оттенка зелени.
     palm(M, it) {
       const y = pot(M, 0.22, 0.4),
         r = seeded(it.seed),
         s = it.x < 0 ? 1 : -1; // вайи гнутся от стен
-      for (let i = 0; i < 12; i++) {
+      const mats = ['frond', 'frondB', 'frondC'];
+      for (let i = 0; i < 13; i++) {
         const a = r() * 6.283,
           ex = Math.cos(a) * 0.3 + s * 0.24,
           ez = Math.sin(a) * 0.34 + 0.16,
           m = Math.max(1, 0.3 / Math.hypot(ex, ez)),
           dx = ex * m,
           dz = ez * m,
-          H = 1.35 + 0.65 * r(),
+          H = 1.3 + 0.7 * r(),
           P = t => [
             dx * t * t * 1.25,
             y + ((H - y + 0.25) * Math.sin(t * 1.9)) / Math.sin(1.9) - 0.25 * t ** 3,
             dz * t * t * 1.25,
           ];
-        M.mat(i % 3 ? 'frond' : 'frondB').tube(
+        M.mat('frondStem').tube(
           [0, 0.25, 0.45, 0.6, 0.72, 0.82, 0.91, 1].map(P),
-          [0.009, 0.007, 0.006, 0.005, 0.004, 0.004, 0.003, 0.002],
-          3
+          [0.009, 0.007, 0.006, 0.005, 0.004, 0.0035, 0.003, 0.002],
+          4
         );
         const l = Math.hypot(dx, dz),
           px = -dz / l,
-          pz = dx / l;
-        for (let k = 0; k < 13; k++) {
-          const t = 0.42 + (0.58 * k) / 12,
+          pz = dx / l,
+          mat = mats[i % 3];
+        M.mat(mat);
+        const n = 22;
+        for (let k = 0; k < n; k++) {
+          const t = 0.36 + (0.63 * k) / (n - 1),
             p = P(t),
-            q = P(Math.min(1, t + 0.05)),
-            L = 0.27 * Math.sin(PI * (0.18 + (0.72 * k) / 12));
+            q = P(Math.min(1, t + 0.02)),
+            tg = [q[0] - p[0], q[1] - p[1], q[2] - p[2]],
+            tl = Math.hypot(...tg) || 1,
+            L = 0.3 * Math.sin(PI * (0.14 + (0.78 * k) / (n - 1))) * (0.85 + 0.3 * r()),
+            W = 0.017 + 0.008 * Math.sin((PI * k) / (n - 1));
           for (const e of [-1, 1]) {
-            const tip = [p[0] + px * e * L + dx * 0.22, p[1] - 0.1 - 0.25 * L, p[2] + pz * e * L + dz * 0.22];
-            e > 0 ? M.tri(p, tip, [q[0], q[1] - 0.004, q[2]]) : M.tri(p, [q[0], q[1] - 0.004, q[2]], tip);
+            // лента листочка: 5 отрезков, ширина — веретено, сгиб по жилке вниз (V), конец свисает
+            const droop = 0.15 + 0.12 * r(),
+              fwd = 0.35 + 0.15 * r(),
+              pt = u => {
+                const out = [px * e, 0, pz * e],
+                  along = [tg[0] / tl, tg[1] / tl, tg[2] / tl];
+                return [
+                  p[0] + (out[0] * (1 - fwd) + along[0] * fwd) * L * u,
+                  p[1] - L * (droop * u * u + 0.08 * u),
+                  p[2] + (out[2] * (1 - fwd) + along[2] * fwd) * L * u,
+                ];
+              },
+              side = [(-dz / l) * 0 + tg[0] / tl, 0, tg[2] / tl];
+            void side;
+            for (let j = 0; j < 5; j++) {
+              const u0 = j / 5,
+                u1 = (j + 1) / 5,
+                a0 = pt(u0),
+                a1 = pt(u1),
+                w0 = W * Math.sin(PI * Math.min(1, 0.15 + u0 * 0.95)) * (j === 0 ? 0.5 : 1),
+                w1 = W * Math.sin(PI * Math.min(1, 0.15 + u1 * 0.95)) * (j === 4 ? 0.02 : 1),
+                // поперёк листочка — вдоль черешка; края чуть ниже жилки
+                c0 = [tg[0] / tl, tg[1] / tl, tg[2] / tl],
+                L0 = [a0[0] + c0[0] * w0, a0[1] - w0 * 0.45, a0[2] + c0[2] * w0],
+                R0 = [a0[0] - c0[0] * w0, a0[1] - w0 * 0.45, a0[2] - c0[2] * w0],
+                L1 = [a1[0] + c0[0] * w1, a1[1] - w1 * 0.45, a1[2] + c0[2] * w1],
+                R1 = [a1[0] - c0[0] * w1, a1[1] - w1 * 0.45, a1[2] - c0[2] * w1];
+              if (j === 4) {
+                // кончик — один треугольник на сторону, без вырожденных
+                if (e > 0) {
+                  M.tri(a0, L0, a1);
+                  M.tri(a0, a1, R0);
+                } else {
+                  M.tri(a0, a1, L0);
+                  M.tri(a0, R0, a1);
+                }
+              } else if (e > 0) {
+                M.tri(a0, L0, L1);
+                M.tri(a0, L1, a1);
+                M.tri(a0, a1, R1);
+                M.tri(a0, R1, R0);
+              } else {
+                M.tri(a0, L1, L0);
+                M.tri(a0, a1, L1);
+                M.tri(a0, R1, a1);
+                M.tri(a0, R0, R1);
+              }
+            }
           }
         }
       }

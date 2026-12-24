@@ -1682,12 +1682,12 @@
               M2.quad([X1, SPR, z0], [X1, SPR, z1], [X1, vaultY(v, z1), z1], [X1, vaultY(v, z0), z0], 0.5);
             }
           }
-          const T15 = 0.38;
+          const T16 = 0.38;
           M2.mat("rubble");
           for (const v of [vN, vS])
             M2.surface(
               (s2, t) => {
-                const q = -v.a + 2 * v.a * s2, rr = v.R + T15 * t;
+                const q = -v.a + 2 * v.a * s2, rr = v.R + T16 * t;
                 return [X0, v.yc + rr * Math.cos(q), v.zc + rr * Math.sin(q)];
               },
               12,
@@ -1695,8 +1695,8 @@
               1,
               1
             );
-          M2.quad([X0, 0, ZN + T15], [X0, 0, ZN], [X0, SPR, ZN], [X0, SPR, ZN + T15]);
-          M2.quad([X0, 0, ZS], [X0, 0, ZS - T15], [X0, SPR, ZS - T15], [X0, SPR, ZS]);
+          M2.quad([X0, 0, ZN + T16], [X0, 0, ZN], [X0, SPR, ZN], [X0, SPR, ZN + T16]);
+          M2.quad([X0, 0, ZS], [X0, 0, ZS - T16], [X0, SPR, ZS - T16], [X0, SPR, ZS]);
           const bays = [
             [PIERS[0] + PW, PIERS[1] - PW],
             [PIERS[1] + PW, PIERS[2] - PW],
@@ -2002,11 +2002,11 @@
         }
       }
       M2.mat("rubble").quad([a, -0.7, ZS], [a, -0.7, ZN], [a, 0, ZN], [a, 0, ZS]);
-      const T15 = 0.38;
+      const T16 = 0.38;
       for (const v of [vN, vS])
         M2.surface(
           (s2, t) => {
-            const q = -v.a + 2 * v.a * s2, rr = v.R + T15 * t;
+            const q = -v.a + 2 * v.a * s2, rr = v.R + T16 * t;
             return [a, v.yc + rr * Math.cos(q), v.zc + rr * Math.sin(q)];
           },
           12,
@@ -2014,8 +2014,8 @@
           1,
           1
         );
-      M2.quad([a, 0, ZN + T15], [a, 0, ZN], [a, SPR, ZN], [a, SPR, ZN + T15]);
-      M2.quad([a, 0, ZS], [a, 0, ZS - T15], [a, SPR, ZS - T15], [a, SPR, ZS]);
+      M2.quad([a, 0, ZN + T16], [a, 0, ZN], [a, SPR, ZN], [a, SPR, ZN + T16]);
+      M2.quad([a, 0, ZS], [a, 0, ZS - T16], [a, SPR, ZS - T16], [a, SPR, ZS]);
       const r = /* @__PURE__ */ ((k) => () => {
         k = k * 16807 % 2147483647;
         return k / 2147483647;
@@ -2919,11 +2919,11 @@
       lines.forEach((t, i) => {
         const left = L + (i < 2 ? indent : 0), max = R3 - left, ws = t.split(" ");
         if (i < lines.length - 1 && ws.length > 1) {
-          const sp = (max - ws.reduce((s2, q) => s2 + x.measureText(q).width, 0)) / (ws.length - 1);
+          const sp2 = (max - ws.reduce((s2, q) => s2 + x.measureText(q).width, 0)) / (ws.length - 1);
           let px = left;
           for (const q of ws) {
             x.fillText(q, px, y + i * lh);
-            px += x.measureText(q).width + sp;
+            px += x.measureText(q).width + sp2;
           }
         } else x.fillText(t, left, y + i * lh);
       });
@@ -3096,7 +3096,50 @@
     part2(c, b2, h, true);
   }
   function lampShade(M2, y, r0, r1, h) {
-    M2.mat("shade").lathe([[r0, y], [r1, y + h]], 24);
+    const n2 = 18, R3 = (t, a) => lerp4(r0, r1, t) * (1 + 0.025 * Math.cos(a * n2)), lerp4 = (a, b2, t) => a + (b2 - a) * t;
+    M2.mat("shade");
+    M2.surface(
+      (s2, t) => {
+        const a = s2 * 2 * Math.PI;
+        return [Math.sin(a) * R3(t, a), y + t * h, Math.cos(a) * R3(t, a)];
+      },
+      72,
+      3,
+      2 * Math.PI * r0,
+      h
+    );
+    M2.mat("shadeIn").surface(
+      (s2, t) => {
+        const a = (1 - s2) * 2 * Math.PI;
+        return [Math.sin(a) * R3(t, a) * 0.985, y + t * h, Math.cos(a) * R3(t, a) * 0.985];
+      },
+      36,
+      2
+    );
+    M2.mat("shadeTrim");
+    for (const [t, r] of [[0, r0], [1, r1]])
+      M2.tube(
+        Array.from({ length: 36 }, (_, i) => {
+          const a = i / 36 * 2 * Math.PI;
+          return [Math.sin(a) * R3(t, a) * 1.01, y + t * h, Math.cos(a) * R3(t, a) * 1.01];
+        }),
+        Math.max(3e-3, r * 0.025),
+        4,
+        true
+      );
+    M2.mat("gold");
+    for (let i = 0; i < 3; i++) {
+      const a = i / 3 * 2 * Math.PI;
+      M2.tube(
+        [
+          [0, y + h * 0.62, 0],
+          [Math.sin(a) * r1 * 0.98, y + h * 0.98, Math.cos(a) * r1 * 0.98]
+        ],
+        18e-4,
+        3
+      );
+    }
+    M2.lathe([[0, y + h * 0.62], [8e-3, y + h * 0.62], [6e-3, y + h * 0.7], [0.01, y + h * 0.76], [0, y + h * 0.8]], 8);
     M2.mat("bulb").ball(0.026, 10, 0, y + h * 0.35, 0);
   }
   var bedroom_default = {
@@ -3989,6 +4032,19 @@
           spineBook(M2, x + th / 2, y, d / 2 - 0.09 - back, th * 0.95, hh, dp, cell, back > 0);
           x += th;
         }
+        const left = x0 + bw - 6e-3 - x;
+        if (!gapEnd && left > 0.045 && r() < 0.7) {
+          const th = Math.min(0.03, left * 0.45), hh2 = room * (0.7 + 0.22 * r()), a = Math.max(0.1, Math.min(0.42, Math.asin(Math.min(1, (left - th - 4e-3) / hh2))));
+          let cell = Math.floor(r() * SPINE.singles);
+          if (cell === last2) cell = (cell + 5) % SPINE.singles;
+          M2.at(
+            x + hh2 * Math.sin(a),
+            y,
+            0,
+            0,
+            () => M2.tilt(2, a, () => spineBook(M2, th / 2, 0, d / 2 - 0.09, th * 0.95, hh2, 0.16 + r() * 0.04, cell, true))
+          );
+        }
         if (gapEnd) {
           const c = x0 + bw * 0.83;
           if ((i + j) % 2)
@@ -4009,13 +4065,20 @@
   }
   function spineBook(M2, x, y, z, w, h, d, cell, sides) {
     const c = cell % SPINE.cols, r = Math.floor(cell / SPINE.cols), u0 = (c + 0.05) / SPINE.cols, u1 = (c + 0.95) / SPINE.cols, v0 = 1 - (r + 1) / SPINE.rows + 4e-3, v1 = 1 - r / SPINE.rows - 4e-3, x0 = x - w / 2, x1 = x + w / 2;
-    M2.mat("spines").quadUV(
-      [x0, y, z],
-      [x1, y, z],
-      [x1, y + h, z],
-      [x0, y + h, z],
-      [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]
-    );
+    const bulge = Math.min(6e-3, w * 0.14), X = (k) => x0 + (x1 - x0) * k, Z2 = (k) => z + bulge * Math.sin(Math.PI * k), U = (k) => u0 + (u1 - u0) * k;
+    for (const [a, b2] of [[0, 0.3], [0.3, 0.7], [0.7, 1]])
+      M2.mat("spines").quadUV(
+        [X(a), y, Z2(a)],
+        [X(b2), y, Z2(b2)],
+        [X(b2), y + h, Z2(b2)],
+        [X(a), y + h, Z2(a)],
+        [
+          [U(a), v0],
+          [U(b2), v0],
+          [U(b2), v1],
+          [U(a), v1]
+        ]
+      );
     M2.mat("pages").box(w - 4e-3, 1e-3, d - 6e-3, x, y + h - 1e-3, z - d / 2 - 3e-3, "t", 1);
     M2.mat("book" + (1 + spineBase(cell))).box(w, 2e-3, 6e-3, x, y + h - 2e-3, z - 3e-3, "t", 1);
     if (sides) M2.box(w, h, d, x, y, z - d / 2, "lr", 1);
@@ -4027,9 +4090,140 @@
     for (const x of [x0 + w / 2, x1 - w / 2]) M2.box(w, y1 - y0 - 2 * w, t, x, y0 + w, z + t / 2, "lrf", 1);
   }
 
+  // src/build/soft.js
+  var PI2 = Math.PI;
+  var T2 = 2 * PI2;
+  var sp = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
+  function softBox(M2, w, h, d, x = 0, y = 0, z = 0, o = {}) {
+    const e = o.round == null ? 0.3 : o.round, crown2 = o.crown || 0, belly = o.belly || 0, sag = o.sag || 0, wr = o.wrinkle == null ? 4e-3 : o.wrinkle, r = seeded(o.seed || 1), ph = [r() * T2, r() * T2, r() * T2], tuft = o.tuft, arch = o.arch || (() => 0);
+    const P2 = (u, v) => {
+      const cu = Math.sin(u), su = Math.cos(u), cv = Math.cos(v), sv = Math.sin(v), ex = sp(cu, e) * sp(cv, e), ez = sp(su, e) * sp(cv, e), ey = sp(sv, e), top2 = Math.max(0, ey), mid = 1 - Math.abs(ey);
+      let X = ex * w / 2, Z2 = ez * d / 2, Y = (ey + 1) / 2 * h;
+      const xn = clamp2(2 * X / w), zn = clamp2(2 * Z2 / d), dome = Math.max(0, (1 - xn * xn) * (1 - zn * zn));
+      Y += top2 * (crown2 * dome - sag * dome * dome + arch(xn));
+      X *= 1 + belly * mid * (1 - zn * zn);
+      Z2 *= 1 + belly * mid * (1 - xn * xn);
+      const n2 = wr * (Math.sin(xn * 9 + ph[0]) * Math.sin(zn * 7 + ph[1]) + 0.6 * Math.sin((xn + zn) * 13 + ph[2]));
+      Y += top2 * n2;
+      Z2 += Math.max(0, ez) * mid * n2;
+      if (tuft && ez > 0.3 && Math.abs(ey) < 0.92) {
+        const [cols, rows, depth] = tuft, gx = (xn + 1) / 2 * cols, gy = Y / h * rows % 1, row = Math.floor(Y / h * rows), off = row & 1 ? 0.5 : 0, fx = (gx + off) % 1, dd = Math.hypot((fx - 0.5) * 1.2, gy - 0.5);
+        Z2 -= depth * Math.exp(-dd * dd * 28) * smooth(clamp2((ez - 0.3) / 0.4));
+      }
+      return [x + X, y + Y, z + Z2];
+    };
+    const U = arcTable((u) => [sp(Math.sin(u), e) * w, sp(Math.cos(u), e) * d], 0, T2), V = arcTable((v) => [sp(Math.cos(v), e) * Math.min(w, d), sp(Math.sin(v), e) * h], -PI2 / 2, PI2 / 2);
+    const pole = PI2 / 2 - 1e-9;
+    M2.surface(
+      (s2, t) => P2(U(s2), Math.max(-pole, Math.min(pole, V(t)))),
+      tuft ? 60 : 30,
+      tuft ? 30 : 14,
+      2 * (w + d),
+      h + 0.2
+    );
+    if (o.pipe) {
+      const ring2 = (yy, k) => Array.from({ length: 32 }, (_, i) => {
+        const u = U(i / 32 % 1), v = Math.asin(Math.pow(Math.abs(yy), 1 / e)) * Math.sign(yy), p = P2(u, v), q = [p[0] - x, p[2] - z], l = Math.hypot(q[0], q[1]) || 1;
+        return [p[0] + q[0] / l * k, p[1], p[2] + q[1] / l * k];
+      });
+      M2.mat(o.pipe).tube(ring2(0.72, 4e-3), o.pipeR || 8e-3, 4, true);
+      if (o.pipeLow) M2.tube(ring2(-0.72, 4e-3), o.pipeR || 8e-3, 4, true);
+    }
+    if (tuft && tuft[3]) {
+      const [cols, rows] = tuft;
+      M2.mat(tuft[3]);
+      for (let j = 0; j < rows; j++)
+        for (let i = 0; i < cols; i++) {
+          const xn = (i + 0.5 - (j & 1 ? 0.5 : 0)) / cols * 2 - 1, yy = (j + 0.5) / rows * h;
+          if (Math.abs(xn) > 0.88 || yy > h * 0.9 || yy < h * 0.1) continue;
+          M2.ball(0.011, 6, x + xn * w / 2, y + yy, z + d / 2 - tuft[2] * 0.85, 0.6);
+        }
+    }
+  }
+  function arcTable(f, a, b2, n2 = 720) {
+    const L = [0];
+    let prev = f(a);
+    for (let i = 1; i <= n2; i++) {
+      const q = f(a + (b2 - a) * i / n2);
+      L.push(L[i - 1] + Math.hypot(q[0] - prev[0], q[1] - prev[1]));
+      prev = q;
+    }
+    const tot = L[n2];
+    return (s2) => {
+      if (s2 <= 0) return a + s2 * (b2 - a);
+      if (s2 >= 1) return b2 + (s2 - 1) * (b2 - a);
+      const x = s2 * tot;
+      let lo = 0, hi = n2;
+      while (hi - lo > 1) {
+        const m = lo + hi >> 1;
+        if (L[m] < x) lo = m;
+        else hi = m;
+      }
+      const k = (x - L[lo]) / (L[hi] - L[lo] || 1);
+      return a + (b2 - a) * (lo + k) / n2;
+    };
+  }
+  var clamp2 = (v, a = -1, b2 = 1) => v < a ? a : v > b2 ? b2 : v;
+  var smooth = (t) => t * t * (3 - 2 * t);
+  function rollArm(M2, x, y, z, len2, rad, face = null, side = 1) {
+    M2.surface(
+      (s2, t) => {
+        const a = T2 * (1 - s2), zz = z - len2 / 2 + t * len2, end = Math.min(t, 1 - t) * len2, k = end < rad * 0.5 ? Math.sqrt(Math.max(4e-4, 1 - Math.pow(1 - end / (rad * 0.5), 2))) * 0.25 + 0.75 : 1, rr = rad * k * (1 + 0.04 * Math.cos(a * 2));
+        return [x + Math.sin(a) * rr, y + Math.cos(a) * rr, zz];
+      },
+      14,
+      10,
+      T2 * rad,
+      len2
+    );
+    for (const zz of [z + len2 / 2 - rad * 0.06, z - len2 / 2 + rad * 0.06]) {
+      const fwd = zz > z ? 1 : -1;
+      M2.surface(
+        (s2, t) => {
+          const a = T2 * (fwd > 0 ? 1 - s2 : s2), rr = rad * 0.84 * Math.max(4e-3, 1 - t) * (1 + 0.06 * Math.sin(a * 10) * (1 - t));
+          return [x + Math.sin(a) * rr, y + Math.cos(a) * rr, zz + fwd * (0.012 * (1 - t) * t * 4)];
+        },
+        20,
+        3
+      );
+      if (face && fwd > 0) {
+        M2.mat(face);
+        M2.at(
+          x,
+          y,
+          zz + 0.012,
+          0,
+          () => M2.tilt(
+            0,
+            PI2 / 2,
+            () => M2.lathe([[0, -5e-3], [rad * 0.3, -5e-3], [rad * 0.32, 4e-3], [rad * 0.18, 0.012], [0, 0.014]], 14)
+          )
+        );
+      }
+    }
+  }
+  function turnedLeg(M2, x, z, h, wood = "woodDark", cap = "gold") {
+    M2.mat(cap).cyl(0.02, 0.022, 0.025, 10, x, 0, z);
+    M2.mat(wood).lathe(
+      [
+        [0.02, 0.025],
+        [0.024, 0.04],
+        [0.018, h * 0.45],
+        [0.03, h * 0.7],
+        [0.034, h * 0.85],
+        [0.028, h * 0.95],
+        [0.036, h]
+      ],
+      10,
+      x,
+      0,
+      z
+    );
+  }
+
   // src/rooms/living.js
-  var T2 = Math.PI / 2;
-  var windowsOf2 = [[-9.9, 8.925, Math.PI], [-5.9, 8.925, Math.PI], [-12.05, 1.9, T2], [-12.05, 7.1, T2]];
+  var T3 = Math.PI / 2;
+  var windowsOf2 = [[-9.9, 8.925, Math.PI], [-5.9, 8.925, Math.PI], [-12.05, 1.9, T3], [-12.05, 7.1, T3]];
   function cushion(M2, mat, x, y, z, s2 = 0.44, ry = 0, lean = -0.28) {
     M2.mat(mat).at(
       x,
@@ -4060,8 +4254,8 @@
     zone: "living",
     text: "Комната собрана вокруг камина, у южных окон стоит рояль. Солнце входит с запада после полудня, вечером главный свет — огонь и люстра.",
     items: [
-      { id: "fireplace", title: "Камин", type: "fireplace", x: -11.75, z: 4.5, ry: T2, w: 2.2, d: 0.6, h: 3.3 },
-      { id: "hearth", type: "hearth", x: -11.2, z: 4.5, ry: T2, w: 1.9, d: 0.5, h: 0.03, solid: false },
+      { id: "fireplace", title: "Камин", type: "fireplace", x: -11.75, z: 4.5, ry: T3, w: 2.2, d: 0.6, h: 3.3 },
+      { id: "hearth", type: "hearth", x: -11.2, z: 4.5, ry: T3, w: 1.9, d: 0.5, h: 0.03, solid: false },
       {
         id: "overmantel",
         title: "Зеркало над камином",
@@ -4069,14 +4263,14 @@
         x: -11.42,
         z: 4.5,
         y: 1.5,
-        ry: T2,
+        ry: T3,
         w: 1.3,
         d: 0.08,
         h: 1.45,
         solid: false
       },
-      { id: "living-rug", title: "Ковёр", type: "rug", x: -9.35, z: 4.5, ry: T2, w: 4.4, d: 3.4, h: 0.012, solid: false },
-      { id: "sofa", title: "Диван", type: "sofa", x: -8, z: 4.5, ry: -T2, w: 2.3, d: 0.95, h: 0.86 },
+      { id: "living-rug", title: "Ковёр", type: "rug", x: -9.35, z: 4.5, ry: T3, w: 4.4, d: 3.4, h: 0.012, solid: false },
+      { id: "sofa", title: "Диван", type: "sofa", x: -8, z: 4.5, ry: -T3, w: 2.3, d: 0.95, h: 0.86 },
       { id: "armchair-n", title: "Кресло", type: "armchair", x: -9.75, z: 2.45, ry: -0.35, w: 0.84, d: 0.86, h: 1.02 },
       {
         id: "armchair-s",
@@ -4089,24 +4283,24 @@
         d: 0.86,
         h: 1.02
       },
-      { id: "coffee-table", title: "Столик с книгами", type: "table", x: -9.5, z: 4.5, ry: T2, w: 1.2, d: 0.7, h: 0.44 },
+      { id: "coffee-table", title: "Столик с книгами", type: "table", x: -9.5, z: 4.5, ry: T3, w: 1.2, d: 0.7, h: 0.44 },
       { id: "bookcase", title: "Книжный шкаф", type: "bookcase", x: -8.6, z: 0.3, w: 2.6, d: 0.38, h: 2.75 },
       { id: "lamp-table", title: "Лампа", type: "lamptable", x: -8.05, z: 6.1, w: 0.5, d: 0.5, h: 1.3 },
-      { id: "living-desk", title: "Письменный стол", type: "desk", x: -4.12, z: 2.2, ry: -T2, w: 1.3, d: 0.6, h: 0.78 },
-      { id: "desk-chair", title: "Стул у стола", type: "chair", x: -4.78, z: 2.2, ry: T2, w: 0.46, d: 0.5, h: 0.94 },
+      { id: "living-desk", title: "Письменный стол", type: "desk", x: -4.12, z: 2.2, ry: -T3, w: 1.3, d: 0.6, h: 0.78 },
+      { id: "desk-chair", title: "Стул у стола", type: "chair", x: -4.78, z: 2.2, ry: T3, w: 0.46, d: 0.5, h: 0.94 },
       {
         id: "sofa-table",
         title: "Консоль за диваном",
         type: "sofatable",
         x: -7.24,
         z: 4.5,
-        ry: T2,
+        ry: T3,
         w: 1.7,
         d: 0.36,
         h: 0.76
       },
-      { id: "piano", title: "Рояль", type: "piano", x: -6.75, z: 7.4, ry: T2, w: 1.48, d: 1.7, h: 1 },
-      { id: "piano-bench", title: "Банкетка", type: "pianobench", x: -5.45, z: 7.4, ry: T2, w: 0.76, d: 0.36, h: 0.5 },
+      { id: "piano", title: "Рояль", type: "piano", x: -6.75, z: 7.4, ry: T3, w: 1.48, d: 1.7, h: 1 },
+      { id: "piano-bench", title: "Банкетка", type: "pianobench", x: -5.45, z: 7.4, ry: T3, w: 0.76, d: 0.36, h: 0.5 },
       { id: "living-globe", title: "Глобус", type: "globe", x: -6.75, z: 0.62, w: 0.62, d: 0.62, h: 1.05, round: true },
       {
         id: "living-art-south",
@@ -4120,7 +4314,7 @@
         d: 0.07,
         h: 0.9
       },
-      { id: "living-art", title: "Пейзаж", type: "art", x: -3.74, z: 2.2, y: 1.2, ry: -T2, w: 1.5, d: 0.07, h: 1.1 },
+      { id: "living-art", title: "Пейзаж", type: "art", x: -3.74, z: 2.2, y: 1.2, ry: -T3, w: 1.5, d: 0.07, h: 1.1 },
       { id: "living-olive", title: "Олива в кадке", type: "olive", x: -4.3, z: 8.35, w: 0.7, d: 0.7, h: 2 },
       {
         id: "living-chandelier",
@@ -4170,7 +4364,7 @@
           0,
           () => M2.tilt(
             0,
-            T2,
+            T3,
             () => M2.lathe([[0, 0], [0.07, 0], [0.075, 0.012], [0.05, 0.02], [0.03, 0.03], [0, 0.034]], 20)
           )
         );
@@ -4249,59 +4443,128 @@
           k.uv[i + 1] /= it.d;
         }
       },
-      sofa(M2) {
-        M2.mat("woodDark");
-        for (const x of [-1.02, 1.02])
-          for (const z of [-0.36, 0.36])
-            M2.lathe([[0.018, 0], [0.034, 0.1], [0.034, 0.13]], 8, x, 0, z);
-        M2.mat("linen").rbox(2.2, 0.2, 0.86, 0.05, 0, 0.12, 0);
-        for (const s2 of [-0.49, 0, 0.49]) M2.rbox(s2 ? 0.61 : 0.6, 0.17, 0.66, 0.05, s2 * 1.27, 0.3, 0.08, 0.035);
+      // Диван: обитое основание с кантом, три подушки сиденья, спинка с пологим «верблюжьим» верхом и подушками,
+      // подлокотники-валики с розеткой на торце, точёные ножки. it.tuft — стёжка с пуговицами (кожаный в кабинете).
+      sofa(M2, it = {}) {
+        for (const x of [-1.02, 1.02]) for (const z of [-0.36, 0.36]) turnedLeg(M2, x, z, 0.11);
+        const tuft = it.tuft;
+        M2.mat("linen");
+        softBox(M2, 2.2, 0.22, 0.86, 0, 0.1, 0, { round: 0.18, belly: 0.03, pipe: "linen", seed: 3 });
+        if (!tuft)
+          for (const k of [-1, 0, 1])
+            softBox(M2.mat("linen"), 0.65, 0.15, 0.66, k * 0.67, 0.31, 0.085, {
+              round: 0.32,
+              crown: 0.025,
+              sag: 0.012,
+              belly: 0.04,
+              wrinkle: 5e-3,
+              pipe: "linen",
+              pipeLow: true,
+              seed: 5 + k
+            });
+        else
+          softBox(M2.mat("linen"), 2, 0.14, 0.66, 0, 0.31, 0.085, {
+            round: 0.22,
+            crown: 0.02,
+            sag: 8e-3,
+            belly: 0.03,
+            pipe: "linen",
+            seed: 9
+          });
         M2.at(
           0,
           0.3,
           -0.33,
           0,
           () => M2.tilt(0, -0.14, () => {
-            M2.rbox(2.12, 0.55, 0.2, 0.08);
-            for (const s2 of [-1, 0, 1]) M2.rbox(0.62, 0.4, 0.15, 0.065, s2 * 0.625, 0.14, 0.14, 0.01);
+            softBox(M2.mat("linen"), 2.12, 0.56, 0.2, 0, 0, 0, {
+              round: 0.25,
+              arch: (xn) => 0.05 * Math.cos(xn * Math.PI / 2) ** 2,
+              pipe: "linen",
+              tuft: tuft ? [9, 4, 0.05, "linen"] : null,
+              seed: 11
+            });
+            if (!tuft)
+              for (const k of [-1, 0, 1])
+                softBox(M2.mat("linen"), 0.64, 0.42, 0.15, k * 0.65, 0.12, 0.13, {
+                  round: 0.42,
+                  crown: 0.02,
+                  belly: 0.07,
+                  wrinkle: 6e-3,
+                  pipe: "linen",
+                  pipeLow: true,
+                  seed: 15 + k
+                });
           })
         );
-        for (const s2 of [-1, 1]) {
-          M2.rbox(0.2, 0.34, 0.86, 0.06, s2 * 1.03, 0.22, 0);
-          M2.at(
-            s2 * 1.05,
-            0.56,
-            -0.43,
-            0,
-            () => M2.tilt(
-              0,
-              T2,
-              () => M2.lathe([[0, 0], [0.095, 4e-3], [0.11, 0.03], [0.11, 0.84], [0.095, 0.866], [0, 0.87]], 16)
-            )
-          );
+        for (const sd of [-1, 1]) {
+          softBox(M2.mat("linen"), 0.18, 0.34, 0.86, sd * 1.03, 0.2, 0, {
+            round: 0.25,
+            tuft: tuft ? [2, 3, 0.02, "linen"] : null,
+            seed: 20 + sd
+          });
+          M2.mat("linen");
+          rollArm(M2, sd * 1.05, 0.56, 0, 0.87, 0.105, tuft ? "linen" : "woodDark", sd);
         }
         cushion(M2, "velvetBlue", -0.72, 0.47, 0.03, 0.44, 0.25);
         cushion(M2, "velvetRed", 0.7, 0.47, 0.03, 0.42, -0.3);
       },
-      armchair(M2) {
-        M2.mat("woodDark");
-        for (const x of [-0.32, 0.32])
-          for (const z of [-0.32, 0.32])
-            M2.lathe([[0.016, 0], [0.03, 0.12], [0.03, 0.16]], 8, x, 0, z);
-        M2.mat("velvetBlue").rbox(0.78, 0.18, 0.78, 0.05, 0, 0.15, 0);
-        M2.rbox(0.54, 0.17, 0.62, 0.06, 0, 0.32, 0.07, 0.035);
+      // Кресло; it.type === 'wing' — с «ушами» по бокам спинки (библиотека).
+      armchair(M2, it = {}) {
+        for (const x of [-0.32, 0.32]) for (const z of [-0.32, 0.32]) turnedLeg(M2, x, z, 0.14);
+        M2.mat("velvetBlue");
+        softBox(M2, 0.78, 0.18, 0.78, 0, 0.13, 0, { round: 0.18, belly: 0.03, pipe: "velvetBlue", seed: 31 });
+        softBox(M2.mat("velvetBlue"), 0.55, 0.17, 0.62, 0, 0.3, 0.07, {
+          round: 0.32,
+          crown: 0.03,
+          sag: 0.012,
+          belly: 0.05,
+          wrinkle: 5e-3,
+          pipe: "velvetBlue",
+          pipeLow: true,
+          seed: 33
+        });
+        const wing = it.type === "wing";
         M2.at(
           0,
-          0.33,
+          0.32,
           -0.3,
           0,
           () => M2.tilt(0, -0.17, () => {
-            M2.rbox(0.7, 0.68, 0.17, 0.08);
-            M2.rbox(0.5, 0.5, 0.1, 0.05, 0, 0.12, 0.09, 0);
+            softBox(M2.mat("velvetBlue"), 0.72, wing ? 0.78 : 0.68, 0.17, 0, 0, 0, {
+              round: 0.28,
+              arch: (xn) => (wing ? 0.06 : 0.04) * Math.cos(xn * Math.PI / 2),
+              pipe: "velvetBlue",
+              seed: 35
+            });
+            softBox(M2.mat("velvetBlue"), 0.52, 0.5, 0.11, 0, 0.12, 0.1, {
+              round: 0.45,
+              crown: 0.015,
+              belly: 0.06,
+              wrinkle: 5e-3,
+              seed: 37
+            });
+            if (wing)
+              for (const sd of [-1, 1])
+                M2.at(
+                  sd * 0.33,
+                  0.36,
+                  0.1,
+                  -sd * 0.22,
+                  () => softBox(M2.mat("velvetBlue"), 0.1, 0.44, 0.3, 0, 0, 0, {
+                    round: 0.3,
+                    arch: (zn) => 0,
+                    belly: 0.04,
+                    pipe: "velvetBlue",
+                    seed: 40 + sd
+                  })
+                );
           })
         );
-        for (const s2 of [-1, 1]) {
-          M2.rbox(0.15, 0.36, 0.74, 0.055, s2 * 0.335, 0.26, 0.02);
+        for (const sd of [-1, 1]) {
+          softBox(M2.mat("velvetBlue"), 0.14, 0.34, 0.74, sd * 0.335, 0.22, 0.02, { round: 0.25, seed: 44 + sd });
+          M2.mat("velvetBlue");
+          rollArm(M2, sd * 0.345, 0.57, 0.02, 0.75, 0.085, "woodDark", sd);
         }
       },
       table(M2) {
@@ -4677,13 +4940,13 @@
       panels(M2) {
         const cols = [
           [
-            -T2,
+            -T3,
             -3.7,
             (z) => z,
             [[6.45, 8.8], [0.3, 4.4]]
           ],
           [
-            T2,
+            T3,
             -12.05,
             (z) => -z,
             [[5.75, 8.8], [0.3, 3.25]]
@@ -4777,7 +5040,7 @@
   }
 
   // src/rooms/garden.js
-  var PI2 = Math.PI;
+  var PI3 = Math.PI;
   var CZ = -28.5;
   var GX = 12.5;
   var OB = -35.4;
@@ -4789,7 +5052,7 @@
   var DEEP = -1.45;
   var WATER = -0.1;
   var DECK = { x0: -19.3, x1: -5.4, z0: -34.3, z1: -24.9 };
-  var POOL_LIGHTS = [[POOL.x0, CZ, PI2 / 2], [PX - 2, POOL.z0, 0], [PX + 2, POOL.z0, 0]];
+  var POOL_LIGHTS = [[POOL.x0, CZ, PI3 / 2], [PX - 2, POOL.z0, 0], [PX + 2, POOL.z0, 0]];
   var COL_R = 2.45;
   var polar = (r, a) => [Math.sin(a) * r, Math.cos(a) * r];
   function hedgeRun(M2, path, w, h, y = 0, closed = false, mat = "boxwood") {
@@ -4942,7 +5205,7 @@
   }
   function lantern(M2, k = 1) {
     const v = (r, i, y) => {
-      const a = i * PI2 / 3;
+      const a = i * PI3 / 3;
       return [Math.sin(a) * r * k, y * k, Math.cos(a) * r * k];
     };
     M2.mat("iron");
@@ -4994,15 +5257,15 @@
     );
   }
   var columns = Array.from({ length: 8 }, (_, i) => {
-    const [x, z] = polar(COL_R, (i + 0.5) * PI2 / 4);
+    const [x, z] = polar(COL_R, (i + 0.5) * PI3 / 4);
     return { id: "gazebo-col-" + i, x: GX + x, z: CZ + z, w: 0.4, d: 0.4, h: 3.2, round: true };
   });
   var seats = [0, 1, 2].map((i) => {
-    const a = (90 + 45 * i) * PI2 / 180, [x, z] = polar(1.88, a);
+    const a = (90 + 45 * i) * PI3 / 180, [x, z] = polar(1.88, a);
     return { id: "gazebo-seat-" + i, x: GX + x, z: CZ + z, ry: a, w: 1.36, d: 0.46, h: 0.56 };
   });
   var exedra = Array.from({ length: 9 }, (_, i) => {
-    const a = PI2 + (i - 4) * 0.4, [x, z] = polar(3.75, a);
+    const a = PI3 + (i - 4) * 0.4, [x, z] = polar(3.75, a);
     return { id: "exedra-" + i, x, z: OB + z, ry: a, w: 1.32, d: 0.6, h: 2.2 };
   });
   var PARTERRE = { w: 6.6, d: 5.4, x: 5.35, z: -21.6 };
@@ -5083,8 +5346,8 @@
         h: 0.7,
         round: true
       },
-      { id: "pool-ring", title: "Каменное кольцо", type: "ring", x: -20.4, z: CZ, ry: PI2 / 2, w: 1.5, d: 0.6, h: 2.35 },
-      { id: "pool-hedge-w", type: "screen", x: -21.7, z: CZ, ry: PI2 / 2, w: 9.4, d: 0.7, h: 1.9 },
+      { id: "pool-ring", title: "Каменное кольцо", type: "ring", x: -20.4, z: CZ, ry: PI3 / 2, w: 1.5, d: 0.6, h: 2.35 },
+      { id: "pool-hedge-w", type: "screen", x: -21.7, z: CZ, ry: PI3 / 2, w: 9.4, d: 0.7, h: 1.9 },
       { id: "pool-hedge-n", type: "screen", x: PX - 0.6, z: -35.2, w: 12.2, d: 0.6, h: 1.15 },
       // беседка
       { id: "gazebo", title: "Беседка", type: "gazebo", x: GX, z: CZ, w: 6.4, d: 6.4, h: 6, solid: false },
@@ -5148,7 +5411,7 @@
         hedgeRun(M2, [[-i0, -k0], [i0, -k0], [i0, k0], [-i0, k0]], 0.34, 0.4, 0, true);
         hedgeRun(
           M2,
-          Array.from({ length: 20 }, (_, i) => polar(R3, i / 20 * 2 * PI2)),
+          Array.from({ length: 20 }, (_, i) => polar(R3, i / 20 * 2 * PI3)),
           0.3,
           0.36,
           0,
@@ -5223,7 +5486,7 @@
         M2.at(0, 1.02, 0, 0, () => {
           M2.mat("bronze").lathe([[0.2, 0], [0.2, 0.012], [0.17, 0.016], [0, 0.016]], 30);
           for (let i = 0; i < 12; i++)
-            M2.at(0, 0.016, 0, i * PI2 / 6, () => M2.box(6e-3, 4e-3, 0.035, 0, 0, 0.15, "lrtkf"));
+            M2.at(0, 0.016, 0, i * PI3 / 6, () => M2.box(6e-3, 4e-3, 0.035, 0, 0, 0.15, "lrtkf"));
           for (const s2 of [-1, 1]) {
             const p = [[s2 * 4e-3, 0.016, 0.12], [s2 * 4e-3, 0.016, -0.12], [s2 * 4e-3, 0.17, -0.12]];
             s2 < 0 ? M2.tri(p[1], p[0], p[2]) : M2.tri(...p);
@@ -5286,7 +5549,7 @@
             -0.62,
             z - CZ,
             q,
-            () => M2.tilt(0, PI2 / 2, () => {
+            () => M2.tilt(0, PI3 / 2, () => {
               M2.mat("bronze").lathe([[0.13, 0], [0.13, 0.02], [0.095, 0.03]], 18);
               M2.mat("bulb").lathe([[0.095, 0.022], [0.05, 0.034], [0, 0.036]], 16);
             })
@@ -5336,7 +5599,7 @@
         M2.mat("teak").cyl(0.024, 0.02, 2.6, 10, 0, 0.1, 0);
         M2.ball(0.035, 10, 0, 2.72, 0);
         for (let i = 0; i < 8; i++) {
-          const a = i * PI2 / 4;
+          const a = i * PI3 / 4;
           M2.mat(i & 1 ? "parasolB" : "parasol").lathe(
             [[1.5, 2], [1.52, 2.14], [0.8, 2.44], [0.05, 2.68]],
             3,
@@ -5344,7 +5607,7 @@
             0,
             0,
             a,
-            a + PI2 / 4
+            a + PI3 / 4
           );
           M2.mat("teak");
           const [x, z] = polar(1, a);
@@ -5369,10 +5632,10 @@
         M2.box(0.5, 0.1, 0.34, 0, 0.58, 0);
         M2.mat("marble").tube(
           Array.from({ length: 36 }, (_, i) => {
-            const a = i / 36 * 2 * PI2;
+            const a = i / 36 * 2 * PI3;
             return [Math.sin(a) * 0.62, 1.48 + Math.cos(a) * 0.62 + 0, 0.05 * Math.sin(2 * a)];
           }),
-          Array.from({ length: 36 }, (_, i) => 0.15 + 0.045 * Math.cos(i / 36 * 2 * PI2 + PI2)),
+          Array.from({ length: 36 }, (_, i) => 0.15 + 0.045 * Math.cos(i / 36 * 2 * PI3 + PI3)),
           14,
           true
         );
@@ -5435,10 +5698,10 @@
           ],
           56
         );
-        const yd = yt + 0.74, D3 = (t) => [2.62 * Math.cos(t * PI2 / 2) ** 0.92, yd + 1.85 * Math.sin(t * PI2 / 2)];
+        const yd = yt + 0.74, D3 = (t) => [2.62 * Math.cos(t * PI3 / 2) ** 0.92, yd + 1.85 * Math.sin(t * PI3 / 2)];
         M2.mat("patina").lathe([...Array.from({ length: 12 }, (_, i) => D3(i / 12)), [0.2, yd + 1.85]], 48);
         for (let i = 0; i < 16; i++) {
-          const [x, z] = polar(1, i * PI2 / 8);
+          const [x, z] = polar(1, i * PI3 / 8);
           M2.tube(
             [0, 0.2, 0.4, 0.6, 0.8, 0.94].map((t) => {
               const [r, y] = D3(t);
@@ -5464,8 +5727,8 @@
         M2.mat("domeSky").lathe(
           [
             ...Array.from({ length: 9 }, (_, i) => [
-              2.2 * Math.sin(i / 8 * PI2 / 2),
-              yt + 0.5 + 1.25 * Math.cos(i / 8 * PI2 / 2)
+              2.2 * Math.sin(i / 8 * PI3 / 2),
+              yt + 0.5 + 1.25 * Math.cos(i / 8 * PI3 / 2)
             ])
           ],
           40
@@ -5476,7 +5739,7 @@
         );
         M2.mat("iron").tube([[0, yt + 1.7, 0], [0, yt + 0.9, 0], [0, yt + 0.02, 0]], 8e-3, 5);
         M2.at(0, yt - 0.42, 0, 0, () => lantern(M2, 1.1));
-        const a0 = 68 * PI2 / 180, a1 = 202 * PI2 / 180;
+        const a0 = 68 * PI3 / 180, a1 = 202 * PI3 / 180;
         M2.mat("limestone").lathe(
           [
             [1.68, 0.46],
@@ -5504,13 +5767,13 @@
           const [x, z] = polar(1.87, a);
           M2.at(x, 0.462, z, a, () => M2.box(0.03, 0.08, 0.44));
         }
-        M2.at(...[polar(1.86, 1.9)].map(([x, z]) => [x, 0.54, z])[0], 1.9 + PI2, () => cushions(M2));
-        M2.at(...[polar(1.86, 2.9)].map(([x, z]) => [x, 0.54, z])[0], 2.9 + PI2, () => cushions(M2, "canvasCoral"));
+        M2.at(...[polar(1.86, 1.9)].map(([x, z]) => [x, 0.54, z])[0], 1.9 + PI3, () => cushions(M2));
+        M2.at(...[polar(1.86, 2.9)].map(([x, z]) => [x, 0.54, z])[0], 2.9 + PI3, () => cushions(M2, "canvasCoral"));
       },
       gazebobeds(M2) {
         let k = 0;
         for (const [a, b2] of [[24, 243], [297, 336]]) {
-          const A = a * PI2 / 180, B4 = b2 * PI2 / 180, n2 = Math.round((B4 - A) * 3.95 / 0.95), p = Array.from(
+          const A = a * PI3 / 180, B4 = b2 * PI3 / 180, n2 = Math.round((B4 - A) * 3.95 / 0.95), p = Array.from(
             { length: Math.round((B4 - A) * 8) + 1 },
             (_, i, q) => polar(4.45, A + (B4 - A) * i / Math.round((B4 - A) * 8))
           );
@@ -5541,7 +5804,7 @@
           }
         }
         for (const i of [0, 5]) {
-          const [x, z] = polar(COL_R, (i + 0.5) * PI2 / 4), r = seeded(560 + i);
+          const [x, z] = polar(COL_R, (i + 0.5) * PI3 / 4), r = seeded(560 + i);
           for (let j = 0; j < 7; j++)
             shell(
               M2,
@@ -5576,7 +5839,7 @@
         for (const x of [-1, 1]) for (const z of [-1, 1]) M2.ball(0.07, 12, x * 0.24, 1.25, z * 0.24, 0.85);
         M2.mat("limestone");
         const v = (r, y, i) => {
-          const a = i * PI2 / 2 + PI2 / 4;
+          const a = i * PI3 / 2 + PI3 / 4;
           return [Math.sin(a) * r * 1.4142, y, Math.cos(a) * r * 1.4142];
         };
         M2.box(0.66, 0.06, 0.66, 0, 1.31, 0);
@@ -5591,7 +5854,7 @@
           0,
           () => M2.tilt(
             0,
-            PI2 / 2,
+            PI3 / 2,
             () => M2.lathe([[0.24, 0], [0.24, 0.02], [0.19, 0.03], [0.17, 0.015], [0.05, 0.015], [0, 0.04]], 28)
           )
         );
@@ -5599,7 +5862,7 @@
       exedra(M2) {
         hedgeRun(
           M2,
-          Array.from({ length: 29 }, (_, i) => polar(3.75, PI2 + (i / 14 - 1) * 1.78)),
+          Array.from({ length: 29 }, (_, i) => polar(3.75, PI3 + (i / 14 - 1) * 1.78)),
           0.62,
           2.2,
           0,
@@ -5607,7 +5870,7 @@
           "hedge"
         );
         for (const s2 of [-1, 1]) {
-          const [x, z] = polar(3.75, PI2 + s2 * 1.86);
+          const [x, z] = polar(3.75, PI3 + s2 * 1.86);
           M2.mat("boxwood").ball(0.5, 18, x, 2.45, z * 1);
           M2.mat("hedge").box(0.8, 2.1, 0.8, x, 0, z, "lrtkf");
         }
@@ -5689,19 +5952,19 @@
   }
 
   // src/rooms/terrace.js
-  var PI3 = Math.PI;
+  var PI4 = Math.PI;
   var W2 = -9.375;
   var TX = -5.75;
   var TZ = -11;
   var seat = [0, 1, 2, 3].map((i) => {
-    const a = PI3 / 4 + i * PI3 / 2;
+    const a = PI4 / 4 + i * PI4 / 2;
     return {
       id: "terrace-chair-" + i,
       title: "Садовый стул",
       type: "chair",
       x: TX + Math.sin(a) * 1.07,
       z: TZ + Math.cos(a) * 1.07,
-      ry: a + PI3,
+      ry: a + PI4,
       w: 0.44,
       d: 0.48,
       h: 0.88
@@ -5720,8 +5983,8 @@
     ], L = [0];
     for (let i = 1; i < path.length; i++)
       L.push(L[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
-    const T15 = L[L.length - 1], at = (t) => {
-      const q = Math.min(1, Math.max(0, t)) * T15;
+    const T16 = L[L.length - 1], at = (t) => {
+      const q = Math.min(1, Math.max(0, t)) * T16;
       let i = 0;
       while (i < L.length - 2 && L[i + 1] < q) i++;
       const k = (q - L[i]) / (L[i + 1] - L[i]);
@@ -5730,7 +5993,7 @@
     const top2 = (t) => {
       const z = at(t)[1], k = Math.min(1, Math.max(0, (b2 - z) / (d * 0.95)));
       return 0.56 + 0.22 * k * k * (3 - 2 * k);
-    }, n2 = Math.round(T15 / 0.16);
+    }, n2 = Math.round(T16 / 0.16);
     M2.mat("wickerPale");
     M2.surface(
       (s2, t) => {
@@ -5739,7 +6002,7 @@
       },
       n2,
       3,
-      T15,
+      T16,
       0.8
     );
     M2.surface(
@@ -5749,7 +6012,7 @@
       },
       n2,
       2,
-      T15,
+      T16,
       0.8
     );
     M2.tube(
@@ -5826,14 +6089,14 @@
         round: true
       },
       ...seat,
-      { id: "terrace-sofa", title: "Плетёный диван", type: "sofa", x: 5.9, z: -10.27, ry: PI3, w: 1.95, d: 0.84, h: 0.86 },
+      { id: "terrace-sofa", title: "Плетёный диван", type: "sofa", x: 5.9, z: -10.27, ry: PI4, w: 1.95, d: 0.84, h: 0.86 },
       {
         id: "terrace-armchair-w",
         title: "Плетёное кресло",
         type: "armchair",
         x: 4.15,
         z: -11.45,
-        ry: PI3 / 2 + 0.12,
+        ry: PI4 / 2 + 0.12,
         w: 0.8,
         d: 0.8,
         h: 0.86
@@ -5844,7 +6107,7 @@
         type: "armchair",
         x: 7.38,
         z: -11.2,
-        ry: -PI3 / 2,
+        ry: -PI4 / 2,
         w: 0.8,
         d: 0.8,
         h: 0.86
@@ -5897,7 +6160,7 @@
         type: "climber",
         x,
         z: W2 - 0.08,
-        ry: PI3,
+        ry: PI4,
         w,
         d: 0.14,
         h: 2.9,
@@ -5911,7 +6174,7 @@
         x: s2 * 1.375,
         z: W2,
         y: 1.95,
-        ry: PI3,
+        ry: PI4,
         w: 0.3,
         d: 0.3,
         h: 0.6,
@@ -5928,7 +6191,7 @@
             0,
             0,
             0,
-            i * PI3 / 2,
+            i * PI4 / 2,
             () => M2.tube(
               [[0, 0.3, 0.03], [0, 0.2, 0.14], [0, 0.07, 0.24], [0, 0.02, 0.34]],
               [0.02, 0.018, 0.016, 0.02],
@@ -5936,7 +6199,7 @@
             )
           );
         for (let i = 0; i < 4; i++)
-          M2.at(0, 0.74, 0, PI3 / 4 + i * PI3 / 2, () => {
+          M2.at(0, 0.74, 0, PI4 / 4 + i * PI4 / 2, () => {
             M2.mat("canvasStripe").box(0.36, 3e-3, 0.27, 0, 0, 0.37, "lrtkf");
             M2.mat("porcelain").lathe(
               [[0, 4e-3], [0.06, 4e-3], [0.1, 0.018], [0.098, 0.021], [0.06, 9e-3], [0, 9e-3]],
@@ -5979,7 +6242,7 @@
         }
         M2.tube(
           Array.from({ length: 14 }, (_, i) => {
-            const a = i / 14 * 2 * PI3;
+            const a = i / 14 * 2 * PI4;
             return [Math.sin(a) * 0.105, 0.68 + Math.cos(a) * 0.105, -0.205];
           }),
           8e-3,
@@ -6078,12 +6341,12 @@
   };
 
   // src/rooms/gallery.js
-  var PI4 = Math.PI;
+  var PI5 = Math.PI;
   var gallery_default = {
     zone: "gallery",
     text: "Переход из дома в сад: глазурованные вставки в полу, пальмы у окон и мраморная голова на консоли. Отсюда же двери в библиотеку и кухню.",
     items: [
-      { id: "gallery-console", title: "Консоль", type: "console", x: 0, z: -4.84, ry: PI4, w: 1.5, d: 0.42, h: 0.84 },
+      { id: "gallery-console", title: "Консоль", type: "console", x: 0, z: -4.84, ry: PI5, w: 1.5, d: 0.42, h: 0.84 },
       {
         id: "gallery-head",
         title: "Мраморная голова",
@@ -6091,7 +6354,7 @@
         x: 0,
         z: -4.86,
         y: 0.84,
-        ry: PI4,
+        ry: PI5,
         w: 0.3,
         d: 0.26,
         h: 0.56
@@ -6103,7 +6366,7 @@
         x: 0,
         z: -4.64,
         y: 1.28,
-        ry: PI4,
+        ry: PI5,
         w: 1.26,
         d: 0.08,
         h: 1.5,
@@ -6205,7 +6468,7 @@
         M2.mat("marble");
         M2.surface(
           (s2, t) => {
-            const a = -s2 * 2 * PI4, y = t, q = 0.045 + 0.012 * Math.cos(2 * PI4 * (y - 0.1));
+            const a = -s2 * 2 * PI5, y = t, q = 0.045 + 0.012 * Math.cos(2 * PI5 * (y - 0.1));
             return [Math.sin(-a) * q, 0.1 + 0.13 * y, Math.cos(a) * q - 0.012 * y];
           },
           18,
@@ -6223,7 +6486,7 @@
             0.1,
             () => M2.surface(
               (s2, t) => {
-                const a = s2 * 2 * PI4, v = -PI4 / 2 + Math.min(1, Math.max(0, t)) * PI4, c = Math.max(1e-4, Math.cos(v)), y = Math.sin(v), w = 0.105 * (1 - 0.16 * Math.max(0, -y)), nose = 0.026 * Math.exp(-((Math.atan2(Math.sin(a), Math.cos(a)) / 0.2) ** 2)) * Math.exp(-(((y + 0.12) / 0.36) ** 2));
+                const a = s2 * 2 * PI5, v = -PI5 / 2 + Math.min(1, Math.max(0, t)) * PI5, c = Math.max(1e-4, Math.cos(v)), y = Math.sin(v), w = 0.105 * (1 - 0.16 * Math.max(0, -y)), nose = 0.026 * Math.exp(-((Math.atan2(Math.sin(a), Math.cos(a)) / 0.2) ** 2)) * Math.exp(-(((y + 0.12) / 0.36) ** 2));
                 return [Math.sin(a) * c * w * 0.86, y * 0.165, Math.cos(a) * c * (w * 1.02) + nose];
               },
               32,
@@ -6265,25 +6528,58 @@
       chair(M2, it) {
         wickerSeat(M2, it.w, "canvas", [it.x < 0 ? "canvasStripe" : "canvasCoral"], it.d);
       },
+      // Пальма в горшке (кентия): вайи — черешок дугой; листочки — узкие ленты со сгибом по средней жилке,
+      // свисающие к концу и заострённые, гуще к середине вайи; три оттенка зелени.
       palm(M2, it) {
         const y = pot(M2, 0.22, 0.4), r = seeded(it.seed), s2 = it.x < 0 ? 1 : -1;
-        for (let i = 0; i < 12; i++) {
-          const a = r() * 6.283, ex = Math.cos(a) * 0.3 + s2 * 0.24, ez = Math.sin(a) * 0.34 + 0.16, m = Math.max(1, 0.3 / Math.hypot(ex, ez)), dx = ex * m, dz = ez * m, H3 = 1.35 + 0.65 * r(), P2 = (t) => [
+        const mats = ["frond", "frondB", "frondC"];
+        for (let i = 0; i < 13; i++) {
+          const a = r() * 6.283, ex = Math.cos(a) * 0.3 + s2 * 0.24, ez = Math.sin(a) * 0.34 + 0.16, m = Math.max(1, 0.3 / Math.hypot(ex, ez)), dx = ex * m, dz = ez * m, H3 = 1.3 + 0.7 * r(), P2 = (t) => [
             dx * t * t * 1.25,
             y + (H3 - y + 0.25) * Math.sin(t * 1.9) / Math.sin(1.9) - 0.25 * t ** 3,
             dz * t * t * 1.25
           ];
-          M2.mat(i % 3 ? "frond" : "frondB").tube(
+          M2.mat("frondStem").tube(
             [0, 0.25, 0.45, 0.6, 0.72, 0.82, 0.91, 1].map(P2),
-            [9e-3, 7e-3, 6e-3, 5e-3, 4e-3, 4e-3, 3e-3, 2e-3],
-            3
+            [9e-3, 7e-3, 6e-3, 5e-3, 4e-3, 35e-4, 3e-3, 2e-3],
+            4
           );
-          const l = Math.hypot(dx, dz), px = -dz / l, pz = dx / l;
-          for (let k = 0; k < 13; k++) {
-            const t = 0.42 + 0.58 * k / 12, p = P2(t), q = P2(Math.min(1, t + 0.05)), L = 0.27 * Math.sin(PI4 * (0.18 + 0.72 * k / 12));
+          const l = Math.hypot(dx, dz), px = -dz / l, pz = dx / l, mat = mats[i % 3];
+          M2.mat(mat);
+          const n2 = 22;
+          for (let k = 0; k < n2; k++) {
+            const t = 0.36 + 0.63 * k / (n2 - 1), p = P2(t), q = P2(Math.min(1, t + 0.02)), tg = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], tl = Math.hypot(...tg) || 1, L = 0.3 * Math.sin(PI5 * (0.14 + 0.78 * k / (n2 - 1))) * (0.85 + 0.3 * r()), W4 = 0.017 + 8e-3 * Math.sin(PI5 * k / (n2 - 1));
             for (const e of [-1, 1]) {
-              const tip = [p[0] + px * e * L + dx * 0.22, p[1] - 0.1 - 0.25 * L, p[2] + pz * e * L + dz * 0.22];
-              e > 0 ? M2.tri(p, tip, [q[0], q[1] - 4e-3, q[2]]) : M2.tri(p, [q[0], q[1] - 4e-3, q[2]], tip);
+              const droop = 0.15 + 0.12 * r(), fwd = 0.35 + 0.15 * r(), pt = (u) => {
+                const out2 = [px * e, 0, pz * e], along2 = [tg[0] / tl, tg[1] / tl, tg[2] / tl];
+                return [
+                  p[0] + (out2[0] * (1 - fwd) + along2[0] * fwd) * L * u,
+                  p[1] - L * (droop * u * u + 0.08 * u),
+                  p[2] + (out2[2] * (1 - fwd) + along2[2] * fwd) * L * u
+                ];
+              }, side = [-dz / l * 0 + tg[0] / tl, 0, tg[2] / tl];
+              for (let j = 0; j < 5; j++) {
+                const u0 = j / 5, u1 = (j + 1) / 5, a0 = pt(u0), a1 = pt(u1), w0 = W4 * Math.sin(PI5 * Math.min(1, 0.15 + u0 * 0.95)) * (j === 0 ? 0.5 : 1), w1 = W4 * Math.sin(PI5 * Math.min(1, 0.15 + u1 * 0.95)) * (j === 4 ? 0.02 : 1), c0 = [tg[0] / tl, tg[1] / tl, tg[2] / tl], L0 = [a0[0] + c0[0] * w0, a0[1] - w0 * 0.45, a0[2] + c0[2] * w0], R0 = [a0[0] - c0[0] * w0, a0[1] - w0 * 0.45, a0[2] - c0[2] * w0], L1 = [a1[0] + c0[0] * w1, a1[1] - w1 * 0.45, a1[2] + c0[2] * w1], R1 = [a1[0] - c0[0] * w1, a1[1] - w1 * 0.45, a1[2] - c0[2] * w1];
+                if (j === 4) {
+                  if (e > 0) {
+                    M2.tri(a0, L0, a1);
+                    M2.tri(a0, a1, R0);
+                  } else {
+                    M2.tri(a0, a1, L0);
+                    M2.tri(a0, R0, a1);
+                  }
+                } else if (e > 0) {
+                  M2.tri(a0, L0, L1);
+                  M2.tri(a0, L1, a1);
+                  M2.tri(a0, a1, R1);
+                  M2.tri(a0, R1, R0);
+                } else {
+                  M2.tri(a0, L1, L0);
+                  M2.tri(a0, a1, L1);
+                  M2.tri(a0, R1, a1);
+                  M2.tri(a0, R0, R1);
+                }
+              }
             }
           }
         }
@@ -6311,7 +6607,7 @@
             0,
             i * 1.26,
             () => M2.surface(
-              (a, t) => [(a - 0.5) * 0.06 * Math.sin(PI4 * (0.12 + 0.88 * t)), 0.09 * Math.sin(t * 2.4), 0.02 + 0.17 * t],
+              (a, t) => [(a - 0.5) * 0.06 * Math.sin(PI5 * (0.12 + 0.88 * t)), 0.09 * Math.sin(t * 2.4), 0.02 + 0.17 * t],
               2,
               6
             )
@@ -6339,7 +6635,7 @@
       },
       lantern(M2) {
         const h = 1.25, v = (r, i, y) => {
-          const a = (i + 0.5) * PI4 / 3;
+          const a = (i + 0.5) * PI5 / 3;
           return [Math.sin(a) * r, y, Math.cos(a) * r];
         };
         M2.mat("iron").cyl(0.06, 0.045, 0.03, 14, 0, h - 0.03, 0);
@@ -6380,12 +6676,12 @@
             M2.box(w, i && i < k ? 0.018 : 0.04, 0.012, (x0 + x1) / 2, y0 + (y1 - y0) * i / k - 0.01, 0.026, "tf", 0.7);
         };
         for (const s2 of [-1, 1])
-          M2.at(s2 * 3.5, 0, 0, -s2 * PI4 / 2, () => {
+          M2.at(s2 * 3.5, 0, 0, -s2 * PI5 / 2, () => {
             const L = (z) => s2 < 0 ? -z : z;
             for (const [a, b2] of [[-6.02, -4.85], [-8.7, -7.58]])
               lat(Math.min(L(a), L(b2)), Math.max(L(a), L(b2)));
           });
-        M2.at(0, 0, -4.6, PI4, () => {
+        M2.at(0, 0, -4.6, PI5, () => {
           for (const s2 of [-1, 1]) lat(s2 < 0 ? -1.4 : 0.72, s2 < 0 ? -0.72 : 1.4);
         });
       },
@@ -6395,8 +6691,8 @@
         M2.mat("marble").lathe([[0.74, 4e-3], [0, 4e-3]], 40);
         M2.mat("marbleBand");
         for (let i = 0; i < 16; i++) {
-          const a = i * PI4 / 8, q = i & 1 ? 0.42 : 0.68, p = (r, d) => [Math.sin(a + d) * r, 6e-3, Math.cos(a + d) * r];
-          M2.tri([0, 6e-3, 0], p(0.2, -PI4 / 16), p(q, 0));
+          const a = i * PI5 / 8, q = i & 1 ? 0.42 : 0.68, p = (r, d) => [Math.sin(a + d) * r, 6e-3, Math.cos(a + d) * r];
+          M2.tri([0, 6e-3, 0], p(0.2, -PI5 / 16), p(q, 0));
         }
       }
     },
@@ -6419,7 +6715,7 @@
   };
 
   // src/rooms/decor.js
-  var PI5 = Math.PI;
+  var PI6 = Math.PI;
   function figure(M2, h, mat = "marble", turn = 0.35, arm = 1, fine = 1) {
     M2.at(
       0,
@@ -6449,7 +6745,7 @@
         };
         M2.surface(
           (s2, t) => {
-            const a = s2 * 2 * PI5, [y, w, d] = at(Math.min(1, Math.max(0, t))), k = Math.max(0, 1 - y / 0.6), fold2 = 1 + 0.075 * k ** 0.7 * Math.sin(a * 15 + 2.2 * Math.sin(y * 5)) + (y > 0.5 && y < 0.62 ? 0.03 * Math.sin(a * 22) : 0), sway = 0.018 * Math.sin(y * 4.4), knee = 0.035 * Math.exp(-(((y - 0.3) / 0.12) ** 2)) * Math.exp(-((Math.atan2(Math.sin(a - 0.5), Math.cos(a - 0.5)) / 0.45) ** 2));
+            const a = s2 * 2 * PI6, [y, w, d] = at(Math.min(1, Math.max(0, t))), k = Math.max(0, 1 - y / 0.6), fold2 = 1 + 0.075 * k ** 0.7 * Math.sin(a * 15 + 2.2 * Math.sin(y * 5)) + (y > 0.5 && y < 0.62 ? 0.03 * Math.sin(a * 22) : 0), sway = 0.018 * Math.sin(y * 4.4), knee = 0.035 * Math.exp(-(((y - 0.3) / 0.12) ** 2)) * Math.exp(-((Math.atan2(Math.sin(a - 0.5), Math.cos(a - 0.5)) / 0.45) ** 2));
             return [Math.sin(a) * (w + knee) * fold2 + sway, y, Math.cos(a) * (d + knee) * fold2];
           },
           Math.round(48 * fine),
@@ -6476,7 +6772,7 @@
         M2.at(0, 0.935, 5e-3, turn, () => {
           M2.surface(
             (s2, t) => {
-              const a = s2 * 2 * PI5, v = -PI5 / 2 + Math.min(1, Math.max(0, t)) * PI5, c = Math.max(1e-4, Math.cos(v)), y = Math.sin(v), w = 0.047 * (1 - 0.18 * Math.max(0, -y)), nose = 0.012 * Math.exp(-((Math.atan2(Math.sin(a), Math.cos(a)) / 0.2) ** 2)) * Math.exp(-(((y + 0.12) / 0.36) ** 2));
+              const a = s2 * 2 * PI6, v = -PI6 / 2 + Math.min(1, Math.max(0, t)) * PI6, c = Math.max(1e-4, Math.cos(v)), y = Math.sin(v), w = 0.047 * (1 - 0.18 * Math.max(0, -y)), nose = 0.012 * Math.exp(-((Math.atan2(Math.sin(a), Math.cos(a)) / 0.2) ** 2)) * Math.exp(-(((y + 0.12) / 0.36) ** 2));
               return [Math.sin(a) * c * w * 0.88, y * 0.066, Math.cos(a) * c * w + nose];
             },
             Math.round(20 * fine),
@@ -6484,7 +6780,7 @@
           );
           M2.surface(
             (s2, t) => {
-              const a = s2 * 2 * PI5, v = 0.07 + t * PI5 * 0.53, r = 0.052 * (1 + 0.03 * Math.sin(a * 14));
+              const a = s2 * 2 * PI6, v = 0.07 + t * PI6 * 0.53, r = 0.052 * (1 + 0.03 * Math.sin(a * 14));
               return [Math.sin(a) * Math.sin(v) * r, 0.012 + Math.cos(v) * 0.06, -8e-3 - Math.cos(-a) * Math.sin(v) * r];
             },
             Math.round(28 * fine),
@@ -6973,7 +7269,7 @@
   };
 
   // src/rooms/landing.js
-  var T3 = Math.PI / 2;
+  var T4 = Math.PI / 2;
   var landing_default = {
     zone: "landing",
     text: "Кольцо галереи вокруг проёма. Отсюда фойе видно сверху. По стенам — шпалеры, витрины и две статуи; стеклянные двери выходят на балконы.",
@@ -6987,7 +7283,7 @@
         x: -3.46,
         z: 2.95,
         y: 1.3,
-        ry: T3,
+        ry: T4,
         w: 1.3,
         d: 0.07,
         h: 0.98
@@ -7000,7 +7296,7 @@
         x: 3.46,
         z: 2.95,
         y: 1.3,
-        ry: -T3,
+        ry: -T4,
         w: 1.3,
         d: 0.07,
         h: 0.98
@@ -7013,7 +7309,7 @@
         x: -3.46,
         z: 0.68,
         y: 0.98,
-        ry: T3,
+        ry: T4,
         w: 2.2,
         d: 0.08,
         h: 1.95
@@ -7026,7 +7322,7 @@
         x: 3.46,
         z: 0.68,
         y: 0.98,
-        ry: -T3,
+        ry: -T4,
         w: 2.2,
         d: 0.08,
         h: 1.95
@@ -7038,7 +7334,7 @@
         set: "vases",
         x: -3.3,
         z: -2.05,
-        ry: T3,
+        ry: T4,
         w: 1.2,
         d: 0.36,
         h: 1.95
@@ -7050,7 +7346,7 @@
         set: "figures",
         x: 3.3,
         z: -2.05,
-        ry: -T3,
+        ry: -T4,
         w: 1.2,
         d: 0.36,
         h: 1.95
@@ -7062,7 +7358,7 @@
         side: 1,
         x: -3.2,
         z: -4.6,
-        ry: T3,
+        ry: T4,
         w: 0.5,
         d: 0.5,
         h: 2.15
@@ -7074,7 +7370,7 @@
         side: -1,
         x: 3.2,
         z: -4.6,
-        ry: -T3,
+        ry: -T4,
         w: 0.5,
         d: 0.5,
         h: 2.15
@@ -7552,17 +7848,17 @@
   }
 
   // src/rooms/dining.js
-  var T4 = Math.PI / 2;
+  var T5 = Math.PI / 2;
   var CX = 7.875;
   var CZ2 = 4.5;
   var TW = 3;
   var TD = 1.2;
   var TOP = 0.76;
-  var windowsOf3 = [[5.9, 8.925, Math.PI], [9.9, 8.925, Math.PI], [12.05, 1.9, -T4], [12.05, 7.1, -T4]];
+  var windowsOf3 = [[5.9, 8.925, Math.PI], [9.9, 8.925, Math.PI], [12.05, 1.9, -T5], [12.05, 7.1, -T5]];
   var SEATS = [
     ...[-0.94, 0, 0.94].flatMap((x) => [[x, -TD / 2, 0], [x, TD / 2, Math.PI]]),
-    [-TW / 2, 0, T4],
-    [TW / 2, 0, -T4]
+    [-TW / 2, 0, T5],
+    [TW / 2, 0, -T5]
   ];
   var CHAIR = { w: 0.5, d: 0.56, h: 1, tuck: 0.15 };
   var chairs = SEATS.map(([x, z, ry], i) => {
@@ -7580,11 +7876,11 @@
     };
   });
   function roundRect(w, d, r, seg = 4, step3 = 0.3) {
-    const out2 = [], c = [[1, 1, T4], [1, -1, 0], [-1, -1, -T4], [-1, 1, -2 * T4]];
+    const out2 = [], c = [[1, 1, T5], [1, -1, 0], [-1, -1, -T5], [-1, 1, -2 * T5]];
     for (let k = 0; k < 4; k++) {
       const [sx, sz, a0] = c[k];
       for (let i = 0; i <= seg; i++) {
-        const a = a0 - T4 * i / seg;
+        const a = a0 - T5 * i / seg;
         out2.push([sx * (w / 2 - r) + Math.cos(a) * r, sz * (d / 2 - r) + Math.sin(a) * r]);
       }
       const p = out2[out2.length - 1], L = k % 2 ? w - 2 * r : d - 2 * r, n2 = Math.ceil(L / step3), e = [[0, -1], [-1, 0], [0, 1], [1, 0]][k];
@@ -7662,7 +7958,7 @@
       y + r * 0.99,
       z,
       0,
-      () => M2.tilt(0, T4 - 0.2, () => {
+      () => M2.tilt(0, T5 - 0.2, () => {
         M2.mat("porcelain").lathe([[r * 0.8, 0.013], [0, 8e-3]], 13);
         M2.mat(rim).lathe([[r, 0.022], [r * 0.8, 0.013]], 13);
       })
@@ -7712,7 +8008,7 @@
       { id: "dining-table-core", x: CX, z: CZ2, w: TW - 0.34, d: TD - 0.34, h: TOP },
       // стулья задвинуты под край, поэтому тело стола меньше столешницы
       ...chairs,
-      { id: "dining-china", title: "Горка с посудой", type: "china", x: 11.77, z: CZ2, ry: -T4, w: 2.5, d: 0.46, h: 2.62 },
+      { id: "dining-china", title: "Горка с посудой", type: "china", x: 11.77, z: CZ2, ry: -T5, w: 2.5, d: 0.46, h: 2.62 },
       { id: "dining-sideboard", title: "Буфет", type: "sideboard", x: 9, z: 0.42, w: 2.3, d: 0.5, h: 0.92 },
       {
         id: "dining-scenic",
@@ -7726,7 +8022,7 @@
         h: 2.11,
         solid: false
       },
-      { id: "dining-clock", title: "Напольные часы", type: "clock", x: 3.93, z: 1.95, ry: T4, w: 0.56, d: 0.34, h: 2.35 },
+      { id: "dining-clock", title: "Напольные часы", type: "clock", x: 3.93, z: 1.95, ry: T5, w: 0.56, d: 0.34, h: 2.35 },
       {
         id: "dining-cart",
         title: "Столик с графинами",
@@ -7830,7 +8126,7 @@
               14
             );
             for (let i = 0; i < 4; i++)
-              M2.at(0, 0, 0, T4 / 2 + i * T4, () => {
+              M2.at(0, 0, 0, T5 / 2 + i * T5, () => {
                 M2.mat("mahogany").tube(
                   [[0, 0.25, 0.05], [0, 0.26, 0.16], [0, 0.17, 0.3], [0, 0.06, 0.4], [0, 0.045, 0.43]],
                   [0.036, 0.036, 0.03, 0.024, 0.02],
@@ -8091,7 +8387,7 @@
           0,
           () => M2.tilt(
             0,
-            T4,
+            T5,
             () => M2.lathe([[0.062, 0], [0.05, 7e-3], [0, 9e-3]], 18)
           )
         );
@@ -8104,7 +8400,7 @@
         M2.box(w - 0.07, 0.52, d - 0.04, 0, 1.58, 0, "lrbkf");
         const hz = d / 2 - 0.02, cy = 1.84;
         M2.at(0, cy, hz, 0, () => {
-          M2.tilt(0, T4, () => {
+          M2.tilt(0, T5, () => {
             M2.mat("gold").lathe([[0.205, 0], [0.205, 0.014], [0.185, 0.018], [0.18, 6e-3]], 32);
             M2.mat("paper").lathe([[0.182, 6e-3], [0, 6e-3]], 32);
           });
@@ -8118,7 +8414,7 @@
           const hand = (id, f) => part(M2, { id, zone: "dining", kind: "hand", pivot: [it.x, cy, it.z], axis: [1, 0, 0] }, f);
           hand("clock-hour", () => M2.box(0.011, 0.1, 3e-3, 0, -0.015, 95e-4, "f", 1));
           hand("clock-minute", () => M2.box(7e-3, 0.15, 3e-3, 0, -0.02, 0.0115, "f", 1));
-          M2.mat("gold").at(0, 0, 0.012, 0, () => M2.tilt(0, T4, () => M2.cyl(0.01, 8e-3, 4e-3, 10)));
+          M2.mat("gold").at(0, 0, 0.012, 0, () => M2.tilt(0, T5, () => M2.cyl(0.01, 8e-3, 4e-3, 10)));
         });
         M2.mat("mahogany").molding(
           [[0, 0], [0.015, 0], [0.045, 0.05], [0.045, 0.075], [0, 0.075]],
@@ -8147,7 +8443,7 @@
               0,
               () => M2.tilt(
                 2,
-                T4,
+                T5,
                 () => M2.lathe([[0, -0.012], [0.04, -0.012], [0.04, 0.012], [0, 0.012]], 10)
               )
             );
@@ -8323,11 +8619,11 @@
           dado2(M2, a, to);
         });
         side(0, 8.925, Math.PI, -12.038, -3.712, [-9.9, -5.9]);
-        side(12.05, 0, -T4, 0.112, 8.913, [1.9, 7.1]);
+        side(12.05, 0, -T5, 0.112, 8.913, [1.9, 7.1]);
         side(0, 0.1, 0, 5.85, 12.038, []);
         side(0, 0.1, 0, 3.712, 4.55, []);
-        side(3.7, 0, T4, -4.45, -0.112, []);
-        side(3.7, 0, T4, -8.913, -6.35, []);
+        side(3.7, 0, T5, -4.45, -0.112, []);
+        side(3.7, 0, T5, -8.913, -6.35, []);
       }
     },
     lamps: [
@@ -8438,7 +8734,7 @@
 
   // src/rooms/library.js
   var windowsOf4 = [[-9.9, -8.925, 0], [-5.9, -8.925, 0], [-12.05, -2.6, Math.PI / 2], [-12.05, -6.4, Math.PI / 2]];
-  var T5 = Math.PI / 2;
+  var T6 = Math.PI / 2;
   var wall2 = (id, x, z, ry, w, seed) => ({
     id: "library-case-" + id,
     title: "Книжная стена",
@@ -8458,10 +8754,10 @@
     items: [
       wall2("s1", -10.55, -0.31, Math.PI, 2.9, 11),
       wall2("s2", -7.6, -0.31, Math.PI, 2.9, 12),
-      wall2("e1", -3.91, -2.35, -T5, 2.55, 13),
-      wall2("e2", -3.91, -4.95, -T5, 2.55, 14),
+      wall2("e1", -3.91, -2.35, -T6, 2.55, 13),
+      wall2("e2", -3.91, -4.95, -T6, 2.55, 14),
       wall2("n", -7.9, -8.71, 0, 2.3, 15),
-      wall2("w", -11.84, -4.5, T5, 2.1, 16),
+      wall2("w", -11.84, -4.5, T6, 2.1, 16),
       { id: "library-rug", type: "rug", x: -7.9, z: -4, w: 4.4, d: 3, h: 0.012, solid: false },
       {
         id: "library-table",
@@ -8492,7 +8788,7 @@
         type: "wing",
         x: -10.95,
         z: -7,
-        ry: T5 - 0.25,
+        ry: T6 - 0.25,
         w: 0.84,
         d: 0.86,
         h: 1.02
@@ -8503,7 +8799,7 @@
         type: "wing",
         x: -9.45,
         z: -7.55,
-        ry: -T5 + 0.5,
+        ry: -T6 + 0.5,
         w: 0.84,
         d: 0.86,
         h: 1.02
@@ -8537,7 +8833,7 @@
         type: "lectern",
         x: -5.55,
         z: -5,
-        ry: -T5,
+        ry: -T6,
         w: 0.6,
         d: 0.5,
         h: 1.2
@@ -8755,10 +9051,10 @@
   }
 
   // src/rooms/dressing.js
-  var T6 = Math.PI / 2;
+  var T7 = Math.PI / 2;
   var UP2 = 3.6;
   var IV = "bedPaint";
-  var windowsOf5 = [[-9.9, -8.925, 0], [-5.9, -8.925, 0], [-12.05, -2.6, T6], [-12.05, -6.4, T6]];
+  var windowsOf5 = [[-9.9, -8.925, 0], [-5.9, -8.925, 0], [-12.05, -2.6, T7], [-12.05, -6.4, T7]];
   function frame(M2, { w, h, d }, n2) {
     const t = 0.04, bw = (w - t * (n2 + 1)) / n2;
     M2.mat(IV).box(w - 0.04, 0.09, d - 0.05, 0, 0, -0.01, "lrf");
@@ -8918,7 +9214,7 @@
         type: "shoewall",
         x: -3.92,
         z: -2.25,
-        ry: -T6,
+        ry: -T7,
         w: 2.6,
         d: 0.42,
         h: 2.75
@@ -8929,7 +9225,7 @@
         type: "linenwall",
         x: -3.92,
         z: -4.68,
-        ry: -T6,
+        ry: -T7,
         w: 2,
         d: 0.42,
         h: 2.75
@@ -8942,7 +9238,7 @@
         type: "mirror",
         x: -11.93,
         z: -4.5,
-        ry: T6,
+        ry: T7,
         w: 1.3,
         d: 0.2,
         h: 2.3
@@ -9147,9 +9443,9 @@
   };
 
   // src/rooms/study.js
-  var T7 = Math.PI / 2;
+  var T8 = Math.PI / 2;
   var UP3 = 3.6;
-  var windowsOf6 = [[9.9, 8.925, Math.PI], [5.9, 8.925, Math.PI], [12.05, 1.9, -T7], [12.05, 7.1, -T7]];
+  var windowsOf6 = [[9.9, 8.925, Math.PI], [5.9, 8.925, Math.PI], [12.05, 1.9, -T8], [12.05, 7.1, -T8]];
   function keyCap(M2, x, y, z, R3, col, row) {
     const b2 = M2.mat("typeKeys").batch(), n2 = [0, 1, 0], cu = (col + 0.5) / 10, cv = 1 - (row + 0.5) / 4, c = M2.v(b2, [x, y, z], n2, cu, cv), ring2 = [];
     for (let k = 0; k <= 12; k++) {
@@ -9174,15 +9470,15 @@
       { id: "study-case-1", title: "Книжный шкаф", type: "case", x: 6.75, z: 0.31, w: 2.7, d: 0.4, h: 2.9, seed: 31 },
       { id: "study-case-2", title: "Книжный шкаф", type: "case", x: 9.5, z: 0.31, w: 2.7, d: 0.4, h: 2.9, seed: 32 },
       { id: "study-rug", type: "rug", x: 8.3, z: 4.5, w: 4.4, d: 3.2, h: 0.012, solid: false },
-      { id: "study-desk", title: "Письменный стол", type: "desk", x: 8.7, z: 4.5, ry: T7, w: 1.9, d: 0.95, h: 0.78 },
-      { id: "study-seat", title: "Рабочее кресло", type: "seat", x: 9.75, z: 4.5, ry: -T7, w: 0.84, d: 0.86, h: 1.02 },
+      { id: "study-desk", title: "Письменный стол", type: "desk", x: 8.7, z: 4.5, ry: T8, w: 1.9, d: 0.95, h: 0.78 },
+      { id: "study-seat", title: "Рабочее кресло", type: "seat", x: 9.75, z: 4.5, ry: -T8, w: 0.84, d: 0.86, h: 1.02 },
       ...[3.75, 5.25].map((z, i) => ({
         id: "study-guest-" + i,
         title: "Стул посетителя",
         type: "chair",
         x: 7.55,
         z,
-        ry: T7,
+        ry: T8,
         w: 0.46,
         d: 0.5,
         h: 0.94
@@ -9194,12 +9490,23 @@
         x: 12.01,
         z: 4.5,
         y: 1.15,
-        ry: -T7,
+        ry: -T8,
         w: 2,
         d: 0.07,
         h: 1.35
       },
-      { id: "study-sofa", title: "Кожаный диван", type: "sofa", x: 4.32, z: 7.2, ry: T7, w: 2.2, d: 0.95, h: 0.86 },
+      {
+        id: "study-sofa",
+        title: "Кожаный диван",
+        type: "sofa",
+        x: 4.32,
+        z: 7.2,
+        ry: T8,
+        w: 2.2,
+        d: 0.95,
+        h: 0.86,
+        tuft: true
+      },
       { id: "study-lamp", title: "Лампа", type: "lamp", x: 4.12, z: 8.6, w: 0.5, d: 0.5, h: 1.3 },
       { id: "study-chess", title: "Шахматный столик", type: "chess", x: 10.75, z: 2, w: 0.62, d: 0.62, h: 0.72 },
       { id: "study-chess-n", title: "Стул", type: "chair", x: 10.75, z: 1.28, w: 0.46, d: 0.5, h: 0.94 },
@@ -9399,7 +9706,7 @@
           1.28,
           0,
           0,
-          () => M2.tilt(0, T7 - 0.42, () => {
+          () => M2.tilt(0, T8 - 0.42, () => {
             M2.mat("woodDark").lathe([[0.046, -0.32], [0.046, 0.22]], 18);
             M2.mat("gold").lathe(
               [
@@ -9427,9 +9734,9 @@
       },
       panels(M2) {
         const o = { mat: "wood", cap: "woodDark" };
-        M2.at(12.05, 0, 0, -T7, () => dado(M2, 0.15, 8.9, [1.9, 7.1], o));
+        M2.at(12.05, 0, 0, -T8, () => dado(M2, 0.15, 8.9, [1.9, 7.1], o));
         M2.at(0, 0, 8.925, Math.PI, () => dado(M2, -12, -3.75, [-9.9, -5.9], o));
-        M2.at(3.7, 0, 0, T7, () => {
+        M2.at(3.7, 0, 0, T8, () => {
           dado(M2, -8.9, -5.15, [], o);
           dado(M2, -3.85, -0.15, [], o);
         });
@@ -9463,7 +9770,7 @@
   };
 
   // src/rooms/kitchen.js
-  var T8 = Math.PI / 2;
+  var T9 = Math.PI / 2;
   var CH = 0.92;
   var flat2 = "lrtkf";
   var BT = [8.95, -3.1];
@@ -9499,7 +9806,7 @@
         0,
         () => M2.tilt(
           0,
-          T8,
+          T9,
           () => M2.lathe([[5e-3, 0], [6e-3, 0.012], [0.015, 0.018], [0, 0.03]], 7)
         )
       );
@@ -9585,7 +9892,7 @@
         0,
         () => M2.tilt(
           0,
-          T8,
+          T9,
           () => M2.mat("copper").lathe([[r * 0.98, 0.03], [r, 0.045], [r * 0.86, 6e-3], [0, 6e-3]], 20)
         )
       );
@@ -9681,14 +9988,14 @@
       { id: "kitchen-shelf-l", type: "spiceshelf", x: 6.97, z: -8.835, y: 1.42, w: 0.5, d: 0.18, h: 0.5, solid: false },
       { id: "kitchen-shelf-r", type: "panrail", x: 8.86, z: -8.87, y: 1.12, w: 0.5, d: 0.1, h: 0.75, solid: false },
       { id: "kitchen-fridge", title: "Холодильный шкаф", type: "fridge", x: 11.36, z: -8.565, w: 1.34, d: 0.72, h: 2.3 },
-      { id: "kitchen-sink", title: "Мойка", type: "sink", x: 11.725, z: -4.5, ry: -T8, w: 2.24, d: 0.65, h: CH },
+      { id: "kitchen-sink", title: "Мойка", type: "sink", x: 11.725, z: -4.5, ry: -T9, w: 2.24, d: 0.65, h: CH },
       {
         id: "kitchen-sink-splash",
         type: "sinksplash",
         x: 12.05,
         z: -4.5,
         y: 0.9,
-        ry: -T8,
+        ry: -T9,
         w: 2.24,
         d: 0.02,
         h: 0.62,
@@ -9701,7 +10008,7 @@
         x: 11.93,
         z: -4.5,
         y: 1.56,
-        ry: -T8,
+        ry: -T9,
         w: 2,
         d: 0.24,
         h: 0.66
@@ -9783,7 +10090,7 @@
         type: "dresser",
         x: 3.93,
         z: -2.75,
-        ry: T8,
+        ry: T9,
         w: 2.5,
         d: 0.44,
         h: 2.3
@@ -9804,7 +10111,7 @@
       { id: "kitchen-herbs-e", type: "herbs", x: 9.9, z: -9.05, y: 0.65, w: 1.2, d: 0.2, h: 0.32, solid: false },
       { id: "kitchen-radiator-w", type: "radiator", x: 5.9, z: -8.83, w: 1.1, d: 0.16, h: 0.52 },
       { id: "kitchen-radiator-e", type: "radiator", x: 9.9, z: -8.83, w: 1.1, d: 0.16, h: 0.52 },
-      ...[[5.9, -8.925, 0], [9.9, -8.925, 0], [12.05, -2.6, -T8], [12.05, -6.4, -T8]].map(([x, z, ry], i) => ({
+      ...[[5.9, -8.925, 0], [9.9, -8.925, 0], [12.05, -2.6, -T9], [12.05, -6.4, -T9]].map(([x, z, ry], i) => ({
         id: "kitchen-blind-" + (i + 1),
         type: "blind",
         x,
@@ -9926,7 +10233,7 @@
             0.8,
             fz,
             0,
-            () => M2.tilt(0, T8, () => {
+            () => M2.tilt(0, T9, () => {
               M2.mat("gold").lathe([[0.033, 0], [0, 7e-3]], 12);
               M2.mat("ebony").lathe([[0.022, 4e-3], [0.019, 0.036], [0, 0.038]], 9);
             })
@@ -10214,7 +10521,7 @@
             0,
             () => M2.tilt(
               2,
-              -T8 + 0.12,
+              -T9 + 0.12,
               () => M2.mat(i % 4 === 2 ? "cobalt" : "porcelain").lathe([[0.07, 0], [0.12, 0.016], [0, 8e-3]], 12)
             )
           );
@@ -10246,7 +10553,7 @@
           ])
             M2.at(s2 * 0.98, 0, 0, ry, () => M2.at(0, 0, bd / 4, 0, () => base(M2, mat, -0.44, bd / 2, [[0.88, kind]])));
         for (const s2 of [-1, 1])
-          M2.at(s2 * 1.42, 0, 0, s2 * T8, () => {
+          M2.at(s2 * 1.42, 0, 0, s2 * T9, () => {
             for (const x of [-0.26, 0.26]) {
               M2.mat(mat);
               panelFrame(M2, x - 0.2, 0.18, x + 0.2, CH - 0.12, 1e-3, 0.03, 0.012);
@@ -10333,7 +10640,7 @@
             0,
             0,
             0,
-            i * T8,
+            i * T9,
             () => M2.tube(
               [[0, 0.2, 0.04], [0, 0.17, 0.16], [0, 0.07, 0.3], [0, 0.026, 0.38]],
               [0.036, 0.034, 0.028, 0.026],
@@ -10454,7 +10761,7 @@
               0,
               () => M2.tilt(
                 0,
-                T8,
+                T9,
                 () => M2.lathe([[0.022, 0], [0.019, 0.022], [0, 0.024]], 12)
               )
             );
@@ -10642,7 +10949,7 @@
               y,
               0.024,
               0,
-              () => M2.tilt(0, T8, () => {
+              () => M2.tilt(0, T9, () => {
                 M2.mat("bottle").lathe([[0.039, 0.04], [0.015, 0.09]], 6);
                 M2.mat(r() < 0.5 ? "gold" : "velvetRed").lathe([[0.0155, 0.085], [0.0155, 0.15], [0, 0.152]], 5);
               })
@@ -10744,9 +11051,9 @@
   }
 
   // src/rooms/bath.js
-  var T9 = Math.PI / 2;
+  var T10 = Math.PI / 2;
   var UP4 = 3.6;
-  var windowsOf7 = [[5.9, -8.925, 0], [9.9, -8.925, 0], [12.05, -2.6, -T9], [12.05, -6.4, -T9]];
+  var windowsOf7 = [[5.9, -8.925, 0], [9.9, -8.925, 0], [12.05, -2.6, -T10], [12.05, -6.4, -T10]];
   var sm2 = (t) => {
     t = Math.max(0, Math.min(1, t));
     return t * t * (3 - 2 * t);
@@ -10810,7 +11117,7 @@
     0,
     () => M2.tilt(
       0,
-      T9,
+      T10,
       () => M2.at(
         0,
         0,
@@ -10850,7 +11157,7 @@
         type: "filler",
         x: 10.62,
         z: -6.4,
-        ry: -T9,
+        ry: -T10,
         w: 0.3,
         d: 0.16,
         h: 1.05
@@ -10930,7 +11237,7 @@
         type: "washstand",
         x: 4,
         z: -2.75,
-        ry: T9,
+        ry: T10,
         w: 2.2,
         d: 0.56,
         h: 1.02
@@ -10942,14 +11249,14 @@
         x: 3.74,
         z: -2.75,
         y: 1.26,
-        ry: T9,
+        ry: T10,
         w: 1.9,
         d: 0.07,
         h: 1.3
       },
-      { id: "bath-sconce-s", type: "sconce", x: 3.78, z: -1.55, y: 1.55, ry: T9, w: 0.16, d: 0.2, h: 0.5, solid: false },
-      { id: "bath-sconce-n", type: "sconce", x: 3.78, z: -3.95, y: 1.55, ry: T9, w: 0.16, d: 0.2, h: 0.5, solid: false },
-      { id: "bath-mat", type: "mat", x: 4.85, z: -2.75, ry: T9, w: 1.7, d: 0.7, h: 0.02, solid: false },
+      { id: "bath-sconce-s", type: "sconce", x: 3.78, z: -1.55, y: 1.55, ry: T10, w: 0.16, d: 0.2, h: 0.5, solid: false },
+      { id: "bath-sconce-n", type: "sconce", x: 3.78, z: -3.95, y: 1.55, ry: T10, w: 0.16, d: 0.2, h: 0.5, solid: false },
+      { id: "bath-mat", type: "mat", x: 4.85, z: -2.75, ry: T10, w: 1.7, d: 0.7, h: 0.02, solid: false },
       {
         id: "bath-ottoman",
         title: "Круглый пуф",
@@ -11043,7 +11350,7 @@
           candle(M2, -0.22, 0.018, 0);
           soft(M2.mat("terry"), 0.1, 0.03, 0.17, 0.012, 0.27, 0.018, 0);
         });
-        M2.at(0.418, 0.632, -0.28, T9, () => towel(M2, "terry", 0.42, 0.42, 0.16, 0.026));
+        M2.at(0.418, 0.632, -0.28, T10, () => towel(M2, "terry", 0.42, 0.42, 0.16, 0.026));
       },
       // Напольный смеситель: две стойки, излив над водой, ручная лейка.
       filler(M2) {
@@ -11215,7 +11522,7 @@
           M2.box(L, 0.022, 0.026, 0, h, 0);
           M2.box(L, 0.022, 0.026, 0, 0.02, 0);
         };
-        M2.at(-hx, 0, 0, T9, () => pane(d - 0.03, 2.08));
+        M2.at(-hx, 0, 0, T10, () => pane(d - 0.03, 2.08));
         M2.at(hx - 0.45, 0, -hz + 0.02, 0, () => pane(0.88, 2.08));
         M2.tube([[-hx, 2.09, -hz + 0.02], [-hx + 0.35, 2.09, -hz + 0.02], [hx - 0.88, 2.09, -hz + 0.02]], 0.011, 8);
         M2.at(0.05, 0, hz - 0.02, Math.PI, () => {
@@ -11226,7 +11533,7 @@
             0,
             () => M2.tilt(
               0,
-              T9,
+              T10,
               () => M2.lathe([[0, 0], [0.035, 0], [0.035, 0.01], [0.012, 0.014]], 14)
             )
           );
@@ -11247,7 +11554,7 @@
               0,
               () => M2.tilt(
                 2,
-                s2 * -T9,
+                s2 * -T10,
                 () => M2.lathe([[0, -0.02], [0.026, -0.02], [0.028, 0.03], [0, 0.034]], 12)
               )
             );
@@ -11351,7 +11658,7 @@
         soft(M2.mat("marbleBand"), w + 0.04, 0.04, d + 0.04, 0.012, 0, h - 0.04, 0);
         if (it.id === "wc-screen-w") {
           M2.mat("gold").tube([[0.08, 0.72, 0.2], [0.13, 0.72, 0.2], [0.13, 0.72, 0.36]], 7e-3, 6);
-          M2.mat("paper").at(0.135, 0.7, 0.21, 0, () => M2.tilt(0, T9, () => M2.cyl(0.05, 0.05, 0.11, 16)));
+          M2.mat("paper").at(0.135, 0.7, 0.21, 0, () => M2.tilt(0, T10, () => M2.cyl(0.05, 0.05, 0.11, 16)));
         }
         if (it.id === "wc-screen-n") {
           M2.at(-0.2, h, 0, 0, () => {
@@ -11537,7 +11844,7 @@
           soft(M2.mat("terryPetrol"), 0.1, 0.05, 0.13, 0.02, 0.1, 0.014, 0);
         });
         for (const s2 of [-1, 1])
-          M2.at(s2 * (w / 2 - 5e-3), 0.66, 0.02, s2 * T9, () => {
+          M2.at(s2 * (w / 2 - 5e-3), 0.66, 0.02, s2 * T10, () => {
             M2.mat("gold");
             for (const x of [-0.17, 0.17])
               M2.tube([[x, 0, -0.025], [x, 0, 0], [x, 0, 0.03]], 7e-3, 6);
@@ -11557,7 +11864,7 @@
             0,
             () => M2.tilt(
               0,
-              T9,
+              T10,
               () => M2.lathe([[0, 0], [0.05, 0], [0.048, 0.012], [0.02, 0.02], [0, 0.022]], 18)
             )
           );
@@ -11634,8 +11941,8 @@
         const o = { mat: "bathTile", cap: "marbleBand", h: 1.2, low: 0.622, frames: false };
         M2.at(0, 0, -8.925, 0, () => dado(M2, 3.7, 12.05, [5.9, 9.9], o));
         M2.at(0, 0, -0.1, Math.PI, () => dado(M2, -10.44, -3.7, [], o));
-        M2.at(12.05, 0, 0, -T9, () => dado(M2, -8.925, -1.74, [-6.4, -2.6], o));
-        M2.at(3.7, 0, 0, T9, () => {
+        M2.at(12.05, 0, 0, -T10, () => dado(M2, -8.925, -1.74, [-6.4, -2.6], o));
+        M2.at(3.7, 0, 0, T10, () => {
           dado(M2, 0.1, 5.77, [], o);
           dado(M2, 7.03, 8.925, [], o);
         });
@@ -11668,7 +11975,7 @@
   };
 
   // src/rooms/side.js
-  var PI6 = Math.PI;
+  var PI7 = Math.PI;
   var PXC = 16.6;
   var POSTS = [-9.4, -6.7, -4, -1.3];
   var HX3 = 1.42;
@@ -11705,7 +12012,7 @@
         type: "bench",
         x: 17.86,
         z: -5.35,
-        ry: -PI6 / 2,
+        ry: -PI7 / 2,
         w: 1.55,
         d: 0.56,
         h: 0.92
@@ -11717,7 +12024,7 @@
         type: "bed",
         x: 13.3,
         z: 4.5,
-        ry: PI6 / 2,
+        ry: PI7 / 2,
         w: 7.4,
         d: 1.25,
         h: 0.85,
@@ -11729,7 +12036,7 @@
         type: "espalier",
         x: 12.56,
         z: 4.5,
-        ry: PI6 / 2,
+        ry: PI7 / 2,
         y: 0.1,
         w: 2.3,
         d: 0.16,
@@ -11748,7 +12055,7 @@
         type: "border",
         x: 25.3,
         z: 0.5,
-        ry: -PI6 / 2,
+        ry: -PI7 / 2,
         w: 17,
         d: 1.3,
         h: 1.4,
@@ -11876,8 +12183,8 @@
           HX5,
           0,
           0,
-          -PI6 / 2,
-          () => M2.at(0, 0, 0, PI6, () => {
+          -PI7 / 2,
+          () => M2.at(0, 0, 0, PI7, () => {
             const us = M2.cuts(-c.zTop, -c.landing, [-(d.z + d.w / 2), -(d.z - d.w / 2)], 0.4), vs = M2.cuts(y0, 0, [y0 + d.h], 0.4);
             M2.grid([0, 0, 0], [1, 0, 0], [0, 1, 0], us, vs, (u, v) => Math.abs(-u - d.z) < d.w / 2 && v < y0 + d.h);
           })
@@ -11922,7 +12229,7 @@
           () => M2.tilt(2, 0.13, () => {
             const R3 = 0.34, wheel = (z) => {
               const c = Array.from({ length: 33 }, (_, i) => {
-                const a = i / 32 * 2 * PI6;
+                const a = i / 32 * 2 * PI7;
                 return [0, R3 + Math.sin(a) * (R3 - 0.02), z + Math.cos(a) * (R3 - 0.02)];
               });
               M2.mat("ebony").tube(c, 0.02, 6);
@@ -11932,7 +12239,7 @@
                 4
               );
               for (let i = 0; i < 12; i++) {
-                const a = i / 12 * 2 * PI6;
+                const a = i / 12 * 2 * PI7;
                 M2.tube(
                   [
                     [i % 2 ? 0.02 : -0.02, R3, z],
@@ -12083,7 +12390,7 @@
         M2.mat("poolWater").lathe([[0.385, 0.945], [0, 0.945]], 24);
       },
       ringbed(M2) {
-        const p = (r) => Array.from({ length: 22 }, (_, i) => [Math.sin(i / 22 * 2 * PI6) * r, Math.cos(i / 22 * 2 * PI6) * r]);
+        const p = (r) => Array.from({ length: 22 }, (_, i) => [Math.sin(i / 22 * 2 * PI7) * r, Math.cos(i / 22 * 2 * PI7) * r]);
         hedgeRun(M2, p(1.6), 0.24, 0.28, 0, true);
         M2.mat("soil").lathe([[1.5, 0.03], [0.6, 0.03]], 30);
         M2.mat("gravelPale").lathe([[0.62, 0.032], [0.28, 0.032]], 24);
@@ -12141,8 +12448,8 @@
   };
 
   // src/rooms/attic.js
-  var PI7 = Math.PI;
-  var T10 = PI7 / 2;
+  var PI8 = Math.PI;
+  var T11 = PI8 / 2;
   var UP5 = 7.2;
   var attic_default = {
     zone: "attic",
@@ -12167,7 +12474,7 @@
         type: "armchair",
         x: -5.9,
         z: 6.55,
-        ry: PI7,
+        ry: PI8,
         w: 0.84,
         d: 0.86,
         h: 1.02
@@ -12180,7 +12487,7 @@
         type: "gramophone",
         x: -0.9,
         z: 2.35,
-        ry: PI7 + 0.5,
+        ry: PI8 + 0.5,
         w: 0.62,
         d: 0.62,
         h: 1.5,
@@ -12193,7 +12500,7 @@
         type: "trunk",
         x: -6.85,
         z: -2.6,
-        ry: T10,
+        ry: T11,
         w: 1.15,
         d: 0.62,
         h: 0.62
@@ -12204,7 +12511,7 @@
         type: "cases",
         x: -6.9,
         z: -4.35,
-        ry: T10,
+        ry: T11,
         w: 0.95,
         d: 0.6,
         h: 0.85
@@ -12233,8 +12540,8 @@
         h: 1.05
       },
       { id: "attic-frames", title: "Картины у стены", type: "frames", x: 3.3, z: -5.25, w: 1.4, d: 0.4, h: 1.1 },
-      { id: "attic-easel", title: "Мольберт", type: "easel", x: -4.3, z: 4.35, ry: PI7 - 0.5, w: 0.75, d: 0.7, h: 1.72 },
-      { id: "attic-crates", title: "Ящики", type: "crates", x: 6.75, z: -1.5, ry: -T10, w: 1.5, d: 0.75, h: 1.12 },
+      { id: "attic-easel", title: "Мольберт", type: "easel", x: -4.3, z: 4.35, ry: PI8 - 0.5, w: 0.75, d: 0.7, h: 1.72 },
+      { id: "attic-crates", title: "Ящики", type: "crates", x: 6.75, z: -1.5, ry: -T11, w: 1.5, d: 0.75, h: 1.12 },
       { id: "attic-rolls", title: "Свёрнутые ковры", type: "rolls", x: -2.6, z: -5.1, w: 1.9, d: 0.6, h: 0.55 },
       {
         id: "attic-cage",
@@ -12358,7 +12665,7 @@
             0.62,
             () => M2.surface(
               (s2, t) => {
-                const a = s2 * 2 * PI7, r = 0.02 + 0.27 * Math.max(0, t) ** 2.4 * (1 + 0.05 * Math.cos(a * 8) * t), y = 0.52 * t;
+                const a = s2 * 2 * PI8, r = 0.02 + 0.27 * Math.max(0, t) ** 2.4 * (1 + 0.05 * Math.cos(a * 8) * t), y = 0.52 * t;
                 return [Math.sin(a) * r, y, -Math.cos(a) * r];
               },
               40,
@@ -12376,7 +12683,7 @@
             0.62,
             () => M2.surface(
               (s2, t) => {
-                const a = s2 * 2 * PI7, r = 0.017 + 0.27 * Math.max(0, t) ** 2.4 * (1 + 0.05 * Math.cos(a * 8) * t), y = 0.52 * t;
+                const a = s2 * 2 * PI8, r = 0.017 + 0.27 * Math.max(0, t) ** 2.4 * (1 + 0.05 * Math.cos(a * 8) * t), y = 0.52 * t;
                 return [Math.sin(a) * r, y, Math.cos(a) * r];
               },
               40,
@@ -12389,7 +12696,7 @@
         M2.mat("leather").box(w, 0.4, d, 0, 0.03, 0);
         M2.surface(
           (s2, t) => {
-            const a = PI7 * t;
+            const a = PI8 * t;
             return [(s2 - 0.5) * w, 0.43 + 0.19 * Math.sin(a), d / 2 * Math.cos(a)];
           },
           4,
@@ -12400,7 +12707,7 @@
         for (const s2 of [-1, 1])
           M2.surface(
             (a, t) => {
-              const q = PI7 * (s2 > 0 ? 1 - a : a);
+              const q = PI8 * (s2 > 0 ? 1 - a : a);
               return [s2 * w / 2, 0.43 + 0.19 * Math.sin(q) * t, -d / 2 * Math.cos(q) * t];
             },
             12,
@@ -12411,7 +12718,7 @@
           M2.box(0.05, 0.4, 0.012, x * w, 0.03, d / 2 + 5e-3, "lrf");
           M2.surface(
             (s2, t) => {
-              const a = PI7 * t;
+              const a = PI8 * t;
               return [x * w + (s2 - 0.5) * 0.05, 0.43 + 0.202 * Math.sin(a), (d / 2 + 0.012) * Math.cos(a)];
             },
             1,
@@ -12595,7 +12902,7 @@
             0,
             () => M2.tilt(
               2,
-              -T10,
+              -T11,
               () => M2.lathe([[0, 0], [r * 0.3, 1e-3], [r, 0], [r, L], [r * 0.3, L - 1e-3], [0, L]], 18)
             )
           );
@@ -12603,7 +12910,7 @@
           for (const s2 of [-0.3, 0.3])
             M2.tube(
               Array.from({ length: 13 }, (_, i) => {
-                const a = i / 12 * 2 * PI7;
+                const a = i / 12 * 2 * PI8;
                 return [s2 * L, y + Math.cos(a) * (r + 4e-3), z + Math.sin(a) * (r + 4e-3)];
               }),
               6e-3,
@@ -12618,7 +12925,7 @@
         );
         M2.mat("gold").lathe([[0, 0.7], [0.22, 0.7], [0.22, 0.75], [0.21, 0.75], [0.21, 0.715], [0, 0.715]], 24);
         for (let i = 0; i < 18; i++) {
-          const a = i / 18 * 2 * PI7, c = Math.sin(a), s2 = Math.cos(a);
+          const a = i / 18 * 2 * PI8, c = Math.sin(a), s2 = Math.cos(a);
           M2.tube(
             [
               [c * 0.215, 0.74, s2 * 0.215],
@@ -12634,7 +12941,7 @@
         for (const y of [0.92, 1.12])
           M2.tube(
             Array.from({ length: 19 }, (_, i) => {
-              const a = i / 18 * 2 * PI7;
+              const a = i / 18 * 2 * PI8;
               return [Math.sin(a) * 0.216, y, Math.cos(a) * 0.216];
             }),
             4e-3,
@@ -12644,7 +12951,7 @@
         M2.ball(0.018, 8, 0, 1.395, 0);
         M2.tube(
           Array.from({ length: 11 }, (_, i) => {
-            const a = i / 10 * 2 * PI7;
+            const a = i / 10 * 2 * PI8;
             return [Math.sin(a) * 0.028, 1.44 + Math.cos(a) * 0.028, 0];
           }),
           35e-4,
@@ -12664,7 +12971,7 @@
       covered(M2) {
         M2.mat("bedSheet").surface(
           (s2, t) => {
-            const a = s2 * 2 * PI7, q = 1 - t, back = Math.max(0, -Math.cos(a)) ** 0.7, H3 = 0.62 + 0.4 * back, r0 = 0.42 * Math.min(1, q * 1.9), drop = Math.max(0, q - 0.52) / 0.48, f = 1 + 0.07 * drop * Math.sin(a * 11 + 1) + 0.05 * drop * Math.sin(a * 5);
+            const a = s2 * 2 * PI8, q = 1 - t, back = Math.max(0, -Math.cos(a)) ** 0.7, H3 = 0.62 + 0.4 * back, r0 = 0.42 * Math.min(1, q * 1.9), drop = Math.max(0, q - 0.52) / 0.48, f = 1 + 0.07 * drop * Math.sin(a * 11 + 1) + 0.05 * drop * Math.sin(a * 5);
             return [
               Math.sin(a) * Math.max(5e-4, r0 + 0.045 * drop) * f,
               0.015 + (H3 + 0.02 * Math.sin(a * 3)) * (1 - drop) * (q < 0.52 ? 1 - 0.12 * (1 - q / 0.52) * back : 1),
@@ -12798,14 +13105,14 @@
     "foyer-3": { "p": [0, 0, 5.6], "surface": "floor", "yaw": 0 },
     "foyer-4": { "p": [3.474, 1.5, 2.6], "surface": "wall", "n": [-1, 0], "h": { "p": [3.466, 1.25, 2.6], "n": [-1, 0] } },
     "living-1": { "p": [-8.72, 1.83, 0.412], "surface": "shelf", "yaw": 0.674, "h": { "p": [-8.669, 1.25, 0.317], "n": [1, 0] } },
-    "living-2": { "p": [-7.34, 0.78, 4.3], "surface": "seat", "yaw": 1.113 },
+    "living-2": { "p": [-7.596, 0.913, 4.24], "surface": "seat", "yaw": 1.13 },
     "living-3": { "p": [-11.25, 1.265, 4.5], "surface": "mantel", "yaw": 1.395, "h": { "p": [-11.438, 1.25, 4.5], "n": [1, 0] } },
     "living-4": { "p": [-8.05, 1.13, 6.1], "surface": "table", "yaw": 1.683 },
     "living-5": { "p": [-4.2, 0.787, 2.2], "surface": "table", "yaw": -1.044, "h": { "p": [-3.712, 1.25, 2.2], "n": [-1, 0] } },
     "living-6": { "p": [-6.72, 0.85, 6.992], "surface": "instrument", "yaw": -1.781 },
     "library-1": { "p": [-7.9, 0.807, -3.85], "surface": "table", "yaw": 0.876 },
     "library-2": { "p": [-10.6, 0.99, -0.79], "surface": "shelf", "yaw": 1.669, "h": { "p": [-10.991, 1.25, -0.451], "n": [1, 0] } },
-    "library-3": { "p": [-10.8, 0.541, -6.95], "surface": "seat", "yaw": 1.212, "h": { "p": [-12.038, 1.25, -7.285], "n": [1, 0] } },
+    "library-3": { "p": [-10.8, 0.676, -7.31], "surface": "seat", "yaw": 1.104, "h": { "p": [-12.038, 1.25, -7.285], "n": [1, 0] } },
     "library-4": { "p": [-5.75, 1.165, -7.5], "surface": "floor", "yaw": -0.616, "h": { "p": [-4.927, 1.25, -8.913], "n": [0, 1] } },
     "landing-1": { "p": [-2.35, 4.096, -8.35], "surface": "seat", "yaw": 0.626, "h": { "p": [-1.775, 4.85, -8.913], "n": [0, 1] } },
     "landing-2": { "p": [-3.697, 4.95, 4.997], "surface": "wall", "n": [0.707, -0.707], "h": { "p": [-3.488, 4.85, 3.98], "n": [1, 0] } },
@@ -12815,7 +13122,7 @@
     "balcony-front-1": { "p": [0.35, 4.604, 10.8], "surface": "rail", "yaw": -2.224, "h": { "p": [0.724, 4.85, 9.415], "n": [0, 1] } },
     "study-1": { "p": [8.7, 4.381, 4.5], "surface": "table", "yaw": -1.583 },
     "study-2": { "p": [12.024, 5.1, 4.5], "surface": "wall", "n": [-1, 0], "h": { "p": [12.016, 4.85, 4.5], "n": [-1, 0] } },
-    "study-3": { "p": [4.45, 4.12, 7.2], "surface": "seat", "yaw": 1.839, "h": { "p": [3.712, 4.85, 7.2], "n": [1, 0] } },
+    "study-3": { "p": [4.21, 4.081, 7.2], "surface": "seat", "yaw": 1.817, "h": { "p": [3.712, 4.85, 7.2], "n": [1, 0] } },
     "study-4": { "p": [10.75, 4.321, 2], "surface": "table", "yaw": -1.292, "h": { "p": [12.038, 4.85, 2.751], "n": [-1, 0] } },
     "study-5": { "p": [7.9, 4.35, 8.5], "surface": "table", "yaw": -2.706, "h": { "p": [7.9, 4.85, 8.913], "n": [0, -1] } },
     "attic-1": { "p": [1.9, 8.423, -2.3], "surface": "table", "yaw": 0.375 },
@@ -14826,12 +15133,12 @@
     return ctx;
   }
   function pianoSamples(midi, sr) {
-    const f0 = 440 * 2 ** ((midi - 69) / 12), T15 = Math.min(7, 1.6 + 5.2 * 2 ** (-(midi - 45) / 18)), n2 = sr * T15 | 0, out2 = new Float32Array(n2), B4 = 35e-5 * 2 ** ((midi - 60) / 14);
+    const f0 = 440 * 2 ** ((midi - 69) / 12), T16 = Math.min(7, 1.6 + 5.2 * 2 ** (-(midi - 45) / 18)), n2 = sr * T16 | 0, out2 = new Float32Array(n2), B4 = 35e-5 * 2 ** ((midi - 60) / 14);
     let peak = 0;
     for (let k = 1; k <= 14; k++) {
       const f = f0 * k * Math.sqrt(1 + B4 * k * k);
       if (f > sr * 0.42 || f > 11e3) break;
-      const a = Math.abs(Math.sin(Math.PI * k * 0.121)) / k ** (0.95 + (midi - 60) * 8e-3), t1 = T15 * 0.42 / (1 + 0.32 * (k - 1)), t2 = t1 * 0.22;
+      const a = Math.abs(Math.sin(Math.PI * k * 0.121)) / k ** (0.95 + (midi - 60) * 8e-3), t1 = T16 * 0.42 / (1 + 0.32 * (k - 1)), t2 = t1 * 0.22;
       for (const det of [0.9996, 1.0005]) {
         const w = 2 * Math.PI * f * det / sr;
         const c = 2 * Math.cos(w), e1 = Math.exp(-1 / (t1 * sr)), e2 = Math.exp(-1 / (t2 * sr));
@@ -16026,7 +16333,13 @@
     apricot: M(14718255, 0.35, { env: 0.4, nobake: true }),
     soybean: M(14271626, 0.6, { nobake: true }),
     cabbage: M(13158794, 0.45, { tex: "stucco", size: 0.06, bump: 0.6, env: 0.3, nobake: true }),
-    salt: M(15921386, 0.9, { tex: "stucco", size: 0.04, bump: 0.8, nobake: true })
+    salt: M(15921386, 0.9, { tex: "stucco", size: 0.04, bump: 0.8, nobake: true }),
+    // пальмы в горшках: третий оттенок листочков и черешки
+    frondC: M(4877098, 0.62, { double: true, through: 0.45, nobake: true }),
+    frondStem: M(6056499, 0.7, { nobake: true }),
+    // абажуры: изнанка светится теплее, кант по краям
+    shadeIn: M(15984328, 0.9, { glow: "shade", through: 0.6 }),
+    shadeTrim: M(12098146, 0.8, {})
   };
 
   // src/core/validate.js
@@ -16393,9 +16706,9 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     }
     return k;
   }
-  var smooth = (t) => t * t * (3 - 2 * t);
+  var smooth2 = (t) => t * t * (3 - 2 * t);
   function weatherAt(year, day, hour) {
-    const t = (day - 1) * 24 + hour, n2 = Math.floor(t / BLOCK), f = t / BLOCK - n2, a = LOOK[blockKind(year, n2)], b2 = LOOK[blockKind(year, n2 + 1)], k = smooth(Math.max(0, (f - 0.8) / 0.2)), o = {};
+    const t = (day - 1) * 24 + hour, n2 = Math.floor(t / BLOCK), f = t / BLOCK - n2, a = LOOK[blockKind(year, n2)], b2 = LOOK[blockKind(year, n2 + 1)], k = smooth2(Math.max(0, (f - 0.8) / 0.2)), o = {};
     for (const q of FIELDS) o[q] = a[q] + (b2[q] - a[q]) * k;
     o.kind = k < 0.5 ? blockKind(year, n2) : blockKind(year, n2 + 1);
     return o;
@@ -16452,6 +16765,9 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     m.stars *= 1 - c;
     m.out *= 1 + 0.35 * c;
     m.in *= 1 + 0.2 * c;
+    const snow = Math.max(0, Math.min(1, w.cover || 0)), lit = Math.max(0, Math.min(1, m.sun / 1.5 + 0.35));
+    m.out /= 1 + 0.85 * snow * lit;
+    m.window = 1 / (1 + 1.1 * snow * lit);
     return m;
   }
 
@@ -16503,9 +16819,9 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
   }
 
   // src/build/tokens.js
-  var T11 = 2 * Math.PI;
-  var ring = (r, n2, y = 0) => Array.from({ length: n2 }, (_, i) => [Math.cos(i / n2 * T11) * r, y, Math.sin(i / n2 * T11) * r]);
-  var flatRing = (r, n2, y = 0, z = 0) => Array.from({ length: n2 }, (_, i) => [Math.cos(i / n2 * T11) * r, y + Math.sin(i / n2 * T11) * r, z]);
+  var T12 = 2 * Math.PI;
+  var ring = (r, n2, y = 0) => Array.from({ length: n2 }, (_, i) => [Math.cos(i / n2 * T12) * r, y, Math.sin(i / n2 * T12) * r]);
+  var flatRing = (r, n2, y = 0, z = 0) => Array.from({ length: n2 }, (_, i) => [Math.cos(i / n2 * T12) * r, y + Math.sin(i / n2 * T12) * r, z]);
   var lump = (M2, x, y, z, r, mat) => {
     M2.mat(mat).ball(r, 12, x, y + r, z);
   };
@@ -16602,7 +16918,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       M2.mat("wood").cyl(0.06, 0.06, 0.014, 6, 0, 0, 0);
       M2.cyl(0.06, 0.06, 0.014, 6, 0, 0.2, 0);
       for (let i = 0; i < 3; i++)
-        M2.cyl(6e-3, 6e-3, 0.19, 6, Math.cos(i / 3 * T11) * 0.05, 0.012, Math.sin(i / 3 * T11) * 0.05);
+        M2.cyl(6e-3, 6e-3, 0.19, 6, Math.cos(i / 3 * T12) * 0.05, 0.012, Math.sin(i / 3 * T12) * 0.05);
       M2.mat("glass").lathe(
         [[0, 0.014], [0.038, 0.014], [0.035, 0.06], [6e-3, 0.107], [0.035, 0.155], [0.038, 0.2], [0, 0.2]],
         20
@@ -16756,7 +17072,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     wreath: (M2) => {
       M2.mat("leaf").tube(ring(0.1, 28, 0.015), 0.018, 6, true);
       for (let i = 0; i < 9; i++) {
-        const a = i / 9 * T11;
+        const a = i / 9 * T12;
         lump(M2, Math.cos(a) * 0.1, 0.018, Math.sin(a) * 0.1, 0.014, i % 3 ? "bloomWhite" : "bloomRose");
       }
     },
@@ -16906,11 +17222,11 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
   }[id] ?? 0.1);
 
   // src/build/belongings.js
-  var PI8 = Math.PI;
-  var T12 = 2 * PI8;
+  var PI9 = Math.PI;
+  var T13 = 2 * PI9;
   var lerp2 = (a, b2, t) => a + (b2 - a) * t;
-  var clamp2 = (x, a = 0, b2 = 1) => x < a ? a : x > b2 ? b2 : x;
-  var smooth2 = (t) => t * t * (3 - 2 * t);
+  var clamp3 = (x, a = 0, b2 = 1) => x < a ? a : x > b2 ? b2 : x;
+  var smooth3 = (t) => t * t * (3 - 2 * t);
   var spow = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p);
   var along = (pts, t) => {
     for (let i = 1; i < pts.length; i++)
@@ -16924,7 +17240,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     return [a[0] / l, a[1] / l, a[2] / l];
   };
   function disc3(M2, p, n2, r, h, seg = 10, dome = 0.4) {
-    const ry = Math.atan2(n2[0], n2[2]), rx = -Math.asin(clamp2(n2[1], -1, 1));
+    const ry = Math.atan2(n2[0], n2[2]), rx = -Math.asin(clamp3(n2[1], -1, 1));
     M2.at(
       p[0],
       p[1],
@@ -16932,7 +17248,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       ry,
       () => M2.tilt(
         0,
-        PI8 / 2 + rx,
+        PI9 / 2 + rx,
         () => M2.lathe([[0, -h / 2], [r, -h / 2], [r, h / 2 - h * dome], [r * 0.6, h / 2], [0, h / 2]], seg)
       )
     );
@@ -16946,7 +17262,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     M2.mat(mat);
     M2.surface(
       (s2, t) => {
-        const x = (s2 - 0.5) * w, q = Math.abs(x) / (w / 2), y = -0.045 - 0.045 * q * q, a = t * T12, th = 8e-3 + 0.01 * q * q, hz = 6e-3 + 0.016 * Math.pow(q, 3);
+        const x = (s2 - 0.5) * w, q = Math.abs(x) / (w / 2), y = -0.045 - 0.045 * q * q, a = t * T13, th = 8e-3 + 0.01 * q * q, hz = 6e-3 + 0.016 * Math.pow(q, 3);
         return [x, y + Math.cos(a) * th, Math.sin(a) * hz];
       },
       20,
@@ -16955,9 +17271,9 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     M2.mat("gold").ball(8e-3, 8, 0, -0.04, 0);
   }
   function garment(M2, o) {
-    const r = seeded(o.seed || 7), L = o.L, W0 = along(o.widths, 0), W4 = (t) => along(o.widths, t), D0 = o.depth || 0.1, D3 = (t) => D0 * (1 - 0.45 * smooth2(clamp2(t * 1.4))) + (o.flare || 0) * t * t, tOpen = o.tOpen || 0.36, g2 = (t) => o.open ? o.open * Math.max(0, 1 - t / tOpen) : 0, p = o.p || 0.62, nF = o.folds || 7, drape = o.drape == null ? 0.16 : o.drape, ph = [r() * T12, r() * T12, r() * T12], shY = (x) => -0.034 - 0.05 * Math.pow(Math.min(1, Math.abs(x) / (W0 / 2)), 1.6), hemY = (a) => -L - 0.012 * Math.sin(2 * a + ph[0]) * drape * 4 - 6e-3 * Math.sin(5 * a + ph[1]), bands = o.bands || 0;
+    const r = seeded(o.seed || 7), L = o.L, W0 = along(o.widths, 0), W4 = (t) => along(o.widths, t), D0 = o.depth || 0.1, D3 = (t) => D0 * (1 - 0.45 * smooth3(clamp3(t * 1.4))) + (o.flare || 0) * t * t, tOpen = o.tOpen || 0.36, g2 = (t) => o.open ? o.open * Math.max(0, 1 - t / tOpen) : 0, p = o.p || 0.62, nF = o.folds || 7, drape = o.drape == null ? 0.16 : o.drape, ph = [r() * T13, r() * T13, r() * T13], shY = (x) => -0.034 - 0.05 * Math.pow(Math.min(1, Math.abs(x) / (W0 / 2)), 1.6), hemY = (a) => -L - 0.012 * Math.sin(2 * a + ph[0]) * drape * 4 - 6e-3 * Math.sin(5 * a + ph[1]), bands = o.bands || 0;
     const raw = (t0, a) => {
-      const t = clamp2(t0, 0, 1), sx = spow(Math.sin(a), p), sz = spow(Math.cos(a), p), A = drape * (0.06 + Math.pow(t, 1.4)), f = A * (Math.sin(nF * a + ph[2] + t * 2.2) * 0.6 + Math.sin(nF * 1.7 * a + ph[0] - t * 3) * 0.4), b2 = bands ? 0.16 * (Math.pow(Math.abs(Math.sin(PI8 * bands * t)), 0.6) - 0.55) : 0, w = W4(t) / 2 * (1 + f * 0.25 + b2 * 0.25), d = D3(t) / 2 * (1 + f + b2), x = sx * w, top2 = shY(spow(Math.sin(a), p) * (W0 / 2));
+      const t = clamp3(t0, 0, 1), sx = spow(Math.sin(a), p), sz = spow(Math.cos(a), p), A = drape * (0.06 + Math.pow(t, 1.4)), f = A * (Math.sin(nF * a + ph[2] + t * 2.2) * 0.6 + Math.sin(nF * 1.7 * a + ph[0] - t * 3) * 0.4), b2 = bands ? 0.16 * (Math.pow(Math.abs(Math.sin(PI9 * bands * t)), 0.6) - 0.55) : 0, w = W4(t) / 2 * (1 + f * 0.25 + b2 * 0.25), d = D3(t) / 2 * (1 + f + b2), x = sx * w, top2 = shY(spow(Math.sin(a), p) * (W0 / 2));
       return [x, lerp2(top2, hemY(a), t), sz * d];
     };
     const nrm = (t, a) => {
@@ -16974,7 +17290,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     hanger(M2, Math.min(0.46, W0 + 0.01));
     M2.mat(o.lining || "lining").surface(
       (s2, t) => {
-        const tt = t * Math.max(0.45, tOpen + 0.1), a = s2 * T12, q = raw(tt, a);
+        const tt = t * Math.max(0.45, tOpen + 0.1), a = s2 * T13, q = raw(tt, a);
         return [q[0] * 0.94, q[1] - 4e-3, q[2] * 0.9];
       },
       28,
@@ -16984,7 +17300,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     );
     M2.mat(o.mat).surface(
       (s2, t) => {
-        const a = ring2(s2, g2(t), T12 - g2(t));
+        const a = ring2(s2, g2(t), T13 - g2(t));
         return raw(t, a);
       },
       44,
@@ -16995,7 +17311,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     const neck = o.neck || 0.068, g0 = g2(0), neckY = shY(0) + 6e-3;
     M2.surface(
       (s2, u) => {
-        const a = ring2(s2, g0, T12 - g0), q = raw(0, a), nx = Math.sin(a) * neck, nz = Math.cos(a) * neck * 0.82 - 0.012, x = lerp2(nx, q[0], u), z = lerp2(nz, q[2], u), y = lerp2(neckY, q[1], u) + 6e-3 * Math.sin(u * PI8);
+        const a = ring2(s2, g0, T13 - g0), q = raw(0, a), nx = Math.sin(a) * neck, nz = Math.cos(a) * neck * 0.82 - 0.012, x = lerp2(nx, q[0], u), z = lerp2(nz, q[2], u), y = lerp2(neckY, q[1], u) + 6e-3 * Math.sin(u * PI9);
         return [x, y, z];
       },
       44,
@@ -17008,7 +17324,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       M2.mat(o.collar || o.stand);
       M2.surface(
         (s2, u) => {
-          const a = T12 - back0 - s2 * (T12 - 2 * back0), k = clamp2(u) * (prof.length - 1), i = Math.min(prof.length - 2, Math.floor(k)), f = k - i, dr = lerp2(prof[i][0], prof[i + 1][0], f), dy = lerp2(prof[i][1], prof[i + 1][1], f), rr = neck + 4e-3 + dr * (neck / 0.068), end = Math.min(1, Math.min(s2, 1 - s2) / 0.08);
+          const a = T13 - back0 - s2 * (T13 - 2 * back0), k = clamp3(u) * (prof.length - 1), i = Math.min(prof.length - 2, Math.floor(k)), f = k - i, dr = lerp2(prof[i][0], prof[i + 1][0], f), dy = lerp2(prof[i][1], prof[i + 1][1], f), rr = neck + 4e-3 + dr * (neck / 0.068), end = Math.min(1, Math.min(s2, 1 - s2) / 0.08);
           return [Math.sin(a) * rr, neckY + dy * (neck / 0.068) * (0.5 + 0.5 * end), Math.cos(a) * rr * 0.82 - 0.012];
         },
         36,
@@ -17020,7 +17336,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       for (const side of [1, -1])
         M2.surface(
           (s2, u) => {
-            const t = s2 * tOpen, wid = (o.lapelW || 0.42) * Math.sin(PI8 * Math.min(1, s2 * 1.15 + 0.12)), notch = o.notch !== false && s2 < 0.16 ? 0.45 + 0.55 * smooth2(clamp2((s2 - 0.1) / 0.06)) : 1, gi = Math.max(g2(t), 0.02), a = gi + u * wid * notch * (1 - s2 * 0.85), aa = side > 0 ? a : T12 - a;
+            const t = s2 * tOpen, wid = (o.lapelW || 0.42) * Math.sin(PI9 * Math.min(1, s2 * 1.15 + 0.12)), notch = o.notch !== false && s2 < 0.16 ? 0.45 + 0.55 * smooth3(clamp3((s2 - 0.1) / 0.06)) : 1, gi = Math.max(g2(t), 0.02), a = gi + u * wid * notch * (1 - s2 * 0.85), aa = side > 0 ? a : T13 - a;
             return P2(t, aa, 5e-3 + 4e-3 * (1 - u));
           },
           14,
@@ -17033,7 +17349,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       M2.surface(
         (s2, u) => {
           const t = lerp2(t0, 0.995, s2), a = 0.03 + u * 0.07;
-          return P2(t, a, 4e-3 * Math.sin(u * PI8) + 2e-3);
+          return P2(t, a, 4e-3 * Math.sin(u * PI9) + 2e-3);
         },
         24,
         3
@@ -17043,16 +17359,16 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       const sl = o.sleeves * L, R3 = o.sleeveR || 0.062;
       for (const sx of [1, -1]) {
         const x0 = sx * (W0 / 2 - 0.016), y0 = shY(W0 / 2) + 4e-3, tEnd = Math.min(1, (sl + 0.05) / L), c = (t) => {
-          const xe = sx * (W4(tEnd * 0.9) / 2 + R3 * 0.55), k = smooth2(clamp2(t * 2.5));
+          const xe = sx * (W4(tEnd * 0.9) / 2 + R3 * 0.55), k = smooth3(clamp3(t * 2.5));
           return [
-            lerp2(x0, xe, k) + sx * 8e-3 * Math.sin(t * PI8),
+            lerp2(x0, xe, k) + sx * 8e-3 * Math.sin(t * PI9),
             y0 - t * sl,
-            0.012 + 0.03 * Math.sin(t * PI8 * 0.9) * (o.sleeveFwd == null ? 1 : o.sleeveFwd)
+            0.012 + 0.03 * Math.sin(t * PI9 * 0.9) * (o.sleeveFwd == null ? 1 : o.sleeveFwd)
           ];
         };
         M2.mat(o.mat).surface(
           (s2, t) => {
-            const a = ring2(s2, 0, T12), cap = t < 0.1 ? Math.sqrt(Math.max(4e-3, t / 0.1)) : 1, wr = 1 + 0.05 * Math.sin(t * 23 + ph[1]) * t + (bands ? 0.12 * (Math.abs(Math.sin(t * PI8 * bands * 1.4)) - 0.5) : 0), rx2 = R3 * (1 - 0.3 * t) * cap * wr, rz2 = R3 * 1.12 * (1 - 0.28 * t) * cap * wr, q = c(t);
+            const a = ring2(s2, 0, T13), cap = t < 0.1 ? Math.sqrt(Math.max(4e-3, t / 0.1)) : 1, wr = 1 + 0.05 * Math.sin(t * 23 + ph[1]) * t + (bands ? 0.12 * (Math.abs(Math.sin(t * PI9 * bands * 1.4)) - 0.5) : 0), rx2 = R3 * (1 - 0.3 * t) * cap * wr, rz2 = R3 * 1.12 * (1 - 0.28 * t) * cap * wr, q = c(t);
             return [q[0] + Math.sin(a) * rx2 * 0.85, q[1] + (t < 0.1 ? (1 - cap) * R3 * 0.5 : 0), q[2] + Math.cos(a) * rz2];
           },
           16,
@@ -17063,7 +17379,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         const e = c(1), rx = R3 * 0.7 * 0.85 * 1.06, rz = R3 * 1.12 * 0.72 * 1.06;
         M2.mat(o.cuff || o.trim || o.mat).surface(
           (s2, t) => {
-            const a = ring2(s2, 0, T12);
+            const a = ring2(s2, 0, T13);
             return [e[0] + Math.sin(a) * rx, e[1] + 0.035 - t * 0.04, e[2] + Math.cos(a) * rz];
           },
           16,
@@ -17071,7 +17387,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         );
         M2.mat(o.lining || "lining").surface(
           (s2, t) => {
-            const a = ring2(s2, 0, T12);
+            const a = ring2(s2, 0, T13);
             return [e[0] + Math.sin(a) * rx * (1 - t), e[1] - 5e-3 + t * 0.03, e[2] + Math.cos(a) * rz * (1 - t)];
           },
           16,
@@ -17088,18 +17404,18 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       const cols = o.double ? [0.2, -0.2] : [o.open ? 0.07 : 0.035], t0 = o.btnFrom != null ? o.btnFrom : o.open ? tOpen : 0.1, t1 = o.btnTo != null ? o.btnTo : 0.62;
       for (const a of cols)
         for (let i = 0; i < o.buttons; i++)
-          btnAt(lerp2(t0, t1, o.buttons > 1 ? i / (o.buttons - 1) : 0), a < 0 ? T12 + a : a);
+          btnAt(lerp2(t0, t1, o.buttons > 1 ? i / (o.buttons - 1) : 0), a < 0 ? T13 + a : a);
     }
     if (o.pockets) {
       const tp = o.pocketAt || 0.62;
-      for (const a of [0.62, T12 - 0.62]) {
+      for (const a of [0.62, T13 - 0.62]) {
         const n2 = nrm(tp, a);
         M2.mat(o.pockets);
         patch(M2, P2(tp, a, 4e-3), n2, o.pocketW || 0.15, 0.055, 7e-3);
       }
     }
     if (o.breast) {
-      const a = T12 - 0.48, n2 = nrm(0.3, a);
+      const a = T13 - 0.48, n2 = nrm(0.3, a);
       M2.mat(o.breast);
       patch(M2, P2(0.3, a, 3e-3), n2, 0.1, 0.022, 5e-3, 3e-3);
     }
@@ -17107,8 +17423,8 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       const tb = o.beltAt || 0.4;
       M2.mat(o.belt).surface(
         (s2, u) => {
-          const a = ring2(s2, 0, T12), t = tb + (u - 0.5) * 0.045;
-          return P2(t, a, 7e-3 + 2e-3 * Math.sin(u * PI8));
+          const a = ring2(s2, 0, T13), t = tb + (u - 0.5) * 0.045;
+          return P2(t, a, 7e-3 + 2e-3 * Math.sin(u * PI9));
         },
         40,
         3
@@ -17125,8 +17441,8 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     if (o.waist) {
       M2.mat(o.waistMat || o.mat).surface(
         (s2, u) => {
-          const a = ring2(s2, 0, T12);
-          return P2(o.waist + (u - 0.5) * 0.012, a, 3e-3 * Math.sin(u * PI8) + 1e-3);
+          const a = ring2(s2, 0, T13);
+          return P2(o.waist + (u - 0.5) * 0.012, a, 3e-3 * Math.sin(u * PI9) + 1e-3);
         },
         40,
         2
@@ -17135,8 +17451,8 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     if (o.trim) {
       M2.mat(o.trim).surface(
         (s2, u) => {
-          const a = ring2(s2, g2(1), T12 - g2(1)), t = 0.93 + u * 0.07;
-          return P2(t, a, 8e-3 + 5e-3 * Math.sin(u * PI8));
+          const a = ring2(s2, g2(1), T13 - g2(1)), t = 0.93 + u * 0.07;
+          return P2(t, a, 8e-3 + 5e-3 * Math.sin(u * PI9));
         },
         44,
         4
@@ -17145,7 +17461,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     if (o.hood) {
       M2.mat(o.hood).surface(
         (s2, t) => {
-          const x = (s2 - 0.5) * 0.3 * Math.sin(PI8 * (0.25 + 0.75 * t)), q = raw(t * 0.32, PI8), bulge = 0.055 * Math.sin(PI8 * t) * (1 - Math.pow(2 * s2 - 1, 2));
+          const x = (s2 - 0.5) * 0.3 * Math.sin(PI9 * (0.25 + 0.75 * t)), q = raw(t * 0.32, PI9), bulge = 0.055 * Math.sin(PI9 * t) * (1 - Math.pow(2 * s2 - 1, 2));
           return [x, neckY + 0.02 - t * 0.36 * L * 0.85, q[2] - 6e-3 - bulge];
         },
         12,
@@ -17153,7 +17469,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       );
       M2.mat(o.hoodLining || o.lining || "lining").surface(
         (s2, t) => {
-          const x = (0.5 - s2) * 0.3 * Math.sin(PI8 * (0.25 + 0.75 * t)), q = raw(t * 0.32, PI8);
+          const x = (0.5 - s2) * 0.3 * Math.sin(PI9 * (0.25 + 0.75 * t)), q = raw(t * 0.32, PI9);
           return [x, neckY + 0.02 - t * 0.36 * L * 0.85, q[2] - 4e-3];
         },
         12,
@@ -17163,7 +17479,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     if (o.chain) {
       const pts = [];
       for (let i = 0; i <= 10; i++) {
-        const k = i / 10, a = lerp2(0.62, 0.06, k), t = lerp2(0.42, 0.44, k) + 0.07 * Math.sin(k * PI8);
+        const k = i / 10, a = lerp2(0.62, 0.06, k), t = lerp2(0.42, 0.44, k) + 0.07 * Math.sin(k * PI9);
         pts.push(P2(t, a, 5e-3));
       }
       M2.mat("gold").tube(pts, 22e-4, 4);
@@ -17192,7 +17508,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     M2.tube([[w * 0.4, top2 - 2e-3, d * 0.32], [0, top2 + 4e-3, 0], [-w * 0.36, top2 - 2e-3, -d * 0.35]], 0.012, 8);
     M2.tube(
       Array.from({ length: 13 }, (_, i) => {
-        const a = PI8 * (i / 12);
+        const a = PI9 * (i / 12);
         return [Math.cos(a) * 0.07, top2 + 4e-3, -d / 2 + 0.03 + Math.sin(a) * 0.05];
       }),
       8e-3,
@@ -17204,14 +17520,14 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
   }
   function shoe(M2, mat, o, sx = 0, mirror = 1) {
     const len2 = o.len, w = o.w || 0.088, heel = o.heel || 0, sole = o.sole || 0.01, tv = o.vamp || 0.5, H3 = o.H || ((t) => 0.07 * (1 - 0.55 * Math.pow(Math.max(0, t - 0.45) / 0.55, 1.3))), top2 = o.top || ((t) => H3(t) * 0.6), tip = (t) => t > 0.88 ? Math.sqrt(Math.max(4e-4, 1 - Math.pow((t - 0.88) / 0.12, 2))) : 1, back = (t) => t < 0.07 ? Math.sqrt(Math.max(4e-4, 1 - Math.pow((0.07 - t) / 0.07, 2))) : 1, b2 = (t) => {
-      const q = clamp2(t);
-      return w / 2 * tip(q) * back(q) * (q < 0.65 ? 0.8 + 0.2 * smooth2(q / 0.65) : 1 - 0.2 * Math.pow((q - 0.65) / 0.35, 2));
-    }, Hk = (t) => H3(clamp2(t)) * Math.pow(tip(clamp2(t)), 0.7), P2 = o.P || (() => 0.75), sway = (t) => mirror * 0.01 * Math.sin(PI8 * clamp2(t)) * clamp2((t - 0.3) * 2), lift = (t) => heel * (1 - smooth2(clamp2((t - 0.1) / 0.55))), z = (t) => -len2 / 2 + clamp2(t) * len2, sec = (t, f, k = 1) => {
+      const q = clamp3(t);
+      return w / 2 * tip(q) * back(q) * (q < 0.65 ? 0.8 + 0.2 * smooth3(q / 0.65) : 1 - 0.2 * Math.pow((q - 0.65) / 0.35, 2));
+    }, Hk = (t) => H3(clamp3(t)) * Math.pow(tip(clamp3(t)), 0.7), P2 = o.P || (() => 0.75), sway = (t) => mirror * 0.01 * Math.sin(PI9 * clamp3(t)) * clamp3((t - 0.3) * 2), lift = (t) => heel * (1 - smooth3(clamp3((t - 0.1) / 0.55))), z = (t) => -len2 / 2 + clamp3(t) * len2, sec = (t, f, k = 1) => {
       const bb = b2(t) * k, hh = Hk(t) * k, sn = Math.max(0, Math.sin(f));
       return [sway(t) - Math.cos(f) * bb * (1 - 0.1 * sn), lift(t) + Math.pow(sn, P2(t)) * hh, z(t)];
     }, fmax = (t) => {
-      if (t >= tv) return PI8 / 2;
-      const r = lerp2(clamp2(top2(t) / H3(t), 0.02, 0.999), 0.999, smooth2(clamp2((t - (tv - 0.16)) / 0.16)));
+      if (t >= tv) return PI9 / 2;
+      const r = lerp2(clamp3(top2(t) / H3(t), 0.02, 0.999), 0.999, smooth3(clamp3((t - (tv - 0.16)) / 0.16)));
       return Math.asin(Math.pow(r, 1 / P2(t)));
     };
     M2.at(sx, 0, 0, 0, () => {
@@ -17247,7 +17563,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         const hz = z(0.1), y0 = lift(0.1) - sole;
         M2.mat(o.heelMat || o.solem || "leatherBlack").surface(
           (u, v) => {
-            const a = u * T12, sc = o.stiletto ? lerp2(1, 0.25, smooth2(v)) : lerp2(1, 0.8, v);
+            const a = u * T13, sc = o.stiletto ? lerp2(1, 0.25, smooth3(v)) : lerp2(1, 0.8, v);
             return [
               sway(0.1) + Math.sin(a) * b2(0.1) * 0.7 * sc,
               lerp2(y0, 4e-3, v),
@@ -17280,7 +17596,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         M2.surface(
           (u, v) => {
             const t = v * tv, f = u * fmax(t);
-            return sec(t, sd ? PI8 - f : f);
+            return sec(t, sd ? PI9 - f : f);
           },
           6,
           20,
@@ -17290,7 +17606,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       M2.surface(
         (u, v) => {
           const t = tv + v * (0.999 - tv);
-          return sec(t, u * PI8);
+          return sec(t, u * PI9);
         },
         14,
         14,
@@ -17302,7 +17618,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         M2.tube(
           Array.from({ length: 13 }, (_, i) => {
             const t = i / 12 * tv, f = fmax(t);
-            return sec(t, sd ? PI8 - f : f);
+            return sec(t, sd ? PI9 - f : f);
           }),
           25e-4,
           4
@@ -17312,7 +17628,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         M2.surface(
           (u, v) => {
             const t = v * tv * 0.99, f = u * fmax(t) * 0.98;
-            return sec(t, sd ? PI8 - f : f, 0.93);
+            return sec(t, sd ? PI9 - f : f, 0.93);
           },
           4,
           12
@@ -17321,7 +17637,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         M2.mat(o.toe).surface(
           (u, v) => {
             const t = 0.86 + v * 0.138;
-            return sec(t, u * PI8, 1.035);
+            return sec(t, u * PI9, 1.035);
           },
           12,
           5
@@ -17329,7 +17645,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       if (o.tongue) {
         M2.mat(o.tongueMat || mat).surface(
           (u, v) => {
-            const t = lerp2(tv + 0.03, tv * 0.35, v), p = sec(t, PI8 / 2), x = (u - 0.5) * b2(t) * 1.1;
+            const t = lerp2(tv + 0.03, tv * 0.35, v), p = sec(t, PI9 / 2), x = (u - 0.5) * b2(t) * 1.1;
             return [
               p[0] + x,
               lift(t) + Math.max(H3(t) * 0.95, top2(t) + 0.012) + v * 0.012 - Math.pow((u - 0.5) * 2, 2) * 8e-3,
@@ -17342,7 +17658,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       }
       if (o.laces) {
         for (let i = 0; i < o.lacesN; i++) {
-          const t = tv - 0.01 - i * (tv * 0.55 / o.lacesN), f = fmax(t) * 0.97, a = sec(t, f), c = sec(t, PI8 - f), y = Math.max(a[1], c[1]) + 6e-3;
+          const t = tv - 0.01 - i * (tv * 0.55 / o.lacesN), f = fmax(t) * 0.97, a = sec(t, f), c = sec(t, PI9 - f), y = Math.max(a[1], c[1]) + 6e-3;
           M2.mat(o.laces).tube([a, [(a[0] + c[0]) / 2, y + 4e-3, a[2] - 4e-3], c], 24e-4, 4);
           M2.mat("tin");
           for (const p of [a, c]) M2.ball(4e-3, 6, p[0], p[1], p[2], 0.6);
@@ -17355,7 +17671,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       const cz = -len2 / 2 + len2 * 0.2;
       M2.mat(mat).surface(
         (u, v) => {
-          const a = u * T12, y = y0 + v * hgt, k = 1 + 0.1 * v + 0.025 * Math.sin(v * 11) * v;
+          const a = u * T13, y = y0 + v * hgt, k = 1 + 0.1 * v + 0.025 * Math.sin(v * 11) * v;
           return [Math.sin(a) * rx * k, y, cz + Math.cos(a) * rz * k - 0.012 * v];
         },
         20,
@@ -17365,7 +17681,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       );
       M2.mat(rim || "lining").surface(
         (u, v) => {
-          const a = u * T12, k = (1.1 + 0.01) * (1 - 0.05 * v);
+          const a = u * T13, k = (1.1 + 0.01) * (1 - 0.05 * v);
           return [Math.sin(a) * rx * k, y0 + hgt - v * 0.05, cz + Math.cos(a) * rz * k - 0.012];
         },
         20,
@@ -17388,7 +17704,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     for (const sx of [-1, 1]) M2.rbox(bt, h, d - 2e-3, 12e-4, sx * (w / 2 - bt / 2), 0, -1e-3, 0, 2);
     M2.surface(
       (s2, t) => {
-        const a = PI8 / 2 - s2 * PI8, y = t * h;
+        const a = PI9 / 2 - s2 * PI9, y = t * h;
         return [Math.sin(a) * (w / 2), y, d / 2 - 6e-3 + Math.cos(a) * 9e-3];
       },
       10,
@@ -17399,7 +17715,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     for (const y of [0, h])
       M2.surface(
         (s2, t) => {
-          const a = PI8 / 2 - s2 * PI8;
+          const a = PI9 / 2 - s2 * PI9;
           return [Math.sin(a) * (w / 2) * (1 - t), y, d / 2 - 6e-3 + Math.cos(a) * 9e-3 * (1 - t)];
         },
         8,
@@ -17409,7 +17725,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       for (const k of [0.16, 0.36, 0.56, 0.76])
         M2.mat(cover).tube(
           Array.from({ length: 9 }, (_, i) => {
-            const a = PI8 / 2 - i / 8 * PI8;
+            const a = PI9 / 2 - i / 8 * PI9;
             return [Math.sin(a) * (w / 2 + 1e-3), h * k, d / 2 - 6e-3 + Math.cos(a) * 0.0105];
           }),
           22e-4,
@@ -17419,7 +17735,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     for (const k of old ? [0.43, 0.49] : [0.8, 0.86, 0.12])
       M2.surface(
         (s2, t) => {
-          const a = PI8 / 2 - (0.12 + s2 * 0.76) * PI8;
+          const a = PI9 / 2 - (0.12 + s2 * 0.76) * PI9;
           return [
             Math.sin(a) * (w / 2 + 6e-4),
             h * k + t * (old ? 0.022 : 6e-3),
@@ -17451,7 +17767,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     );
     if (o.bits)
       for (let i = 0; i < 26; i++) {
-        const a = rd() * T12, rr = (r - 0.012) * Math.sqrt(0.55 + 0.45 * rd()), y = 0.012 + rd() * (fh - 0.02);
+        const a = rd() * T13, rr = (r - 0.012) * Math.sqrt(0.55 + 0.45 * rd()), y = 0.012 + rd() * (fh - 0.02);
         M2.mat(o.bits).ball(o.bitR || 9e-3, 7, Math.cos(a) * rr, y, Math.sin(a) * rr);
       }
     M2.mat("glass").lathe(prof, 22);
@@ -17460,7 +17776,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     if (o.cloth) {
       M2.mat(o.cloth).surface(
         (s2, t) => {
-          const a = T12 - s2 * T12, wav = 6e-3 * Math.sin(a * 7 + rd() * 0.01), rr = t < 0.5 ? r * 0.85 * (t * 2) : lerp2(r * 0.85, r * 0.98 + wav, (t - 0.5) * 2), y = t < 0.5 ? h + 8e-3 - t * 8e-3 : h + 4e-3 - (t - 0.5) * 2 * (0.035 + wav * 2);
+          const a = T13 - s2 * T13, wav = 6e-3 * Math.sin(a * 7 + rd() * 0.01), rr = t < 0.5 ? r * 0.85 * (t * 2) : lerp2(r * 0.85, r * 0.98 + wav, (t - 0.5) * 2), y = t < 0.5 ? h + 8e-3 - t * 8e-3 : h + 4e-3 - (t - 0.5) * 2 * (0.035 + wav * 2);
           return [Math.cos(a) * rr, y, Math.sin(a) * rr];
         },
         28,
@@ -17468,7 +17784,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       );
       M2.mat("rope").tube(
         Array.from({ length: 25 }, (_, i) => {
-          const a = i / 24 * T12;
+          const a = i / 24 * T13;
           return [Math.cos(a) * r * 0.8, h * 0.95, Math.sin(a) * r * 0.8];
         }),
         22e-4,
@@ -17480,13 +17796,13 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         22
       );
       for (let i = 0; i < 18; i++) {
-        const a = i / 18 * T12;
+        const a = i / 18 * T13;
         M2.box(2e-3, 0.016, 2e-3, Math.cos(a) * r * 0.83, h * 0.935, Math.sin(a) * r * 0.83);
       }
     }
     M2.mat(o.labelMat || "paper").surface(
       (s2, t) => {
-        const a = -0.9 + s2 * 1.8, aa = PI8 / 2 - a;
+        const a = -0.9 + s2 * 1.8, aa = PI9 / 2 - a;
         return [Math.cos(aa) * (r + 12e-4), h * 0.3 + t * h * 0.28, Math.sin(aa) * (r + 12e-4)];
       },
       10,
@@ -17496,7 +17812,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     for (let i = 0; i < 2; i++)
       M2.surface(
         (s2, t) => {
-          const a = -0.55 + s2 * (1.1 - i * 0.4), aa = PI8 / 2 - a;
+          const a = -0.55 + s2 * (1.1 - i * 0.4), aa = PI9 / 2 - a;
           return [Math.cos(aa) * (r + 16e-4), h * (0.42 - i * 0.07) + t * 6e-3, Math.sin(aa) * (r + 16e-4)];
         },
         6,
@@ -17510,7 +17826,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         (a[0] + b2[0]) / 2,
         (a[1] + b2[1]) / 2,
         (a[2] + b2[2]) / 2,
-        Math.atan2(dx, dz) + PI8 / 2,
+        Math.atan2(dx, dz) + PI9 / 2,
         () => M2.tilt(2, Math.atan2(dy, Math.hypot(dx, dz)), () => M2.box(l + 2e-3, th, w, 0, -th / 2, 0))
       );
     }
@@ -17845,7 +18161,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         insole: "leather",
         lining: "leather",
         H: (t) => 0.058 * (1 - 0.68 * Math.pow(Math.max(0, t - 0.42) / 0.58, 1.1)),
-        top: (t) => 0.058 * (t < 0.12 ? 0.82 : lerp2(0.82, 0.3, smooth2(clamp2((t - 0.12) / 0.3))))
+        top: (t) => 0.058 * (t < 0.12 ? 0.82 : lerp2(0.82, 0.3, smooth3(clamp3((t - 0.12) / 0.3))))
       };
       shoe(M2, "patentBlack", o, -0.05, -1);
       M2.at(0.05, 0, 0.014, -0.1, () => shoe(M2, "patentBlack", o, 0, 1));
@@ -17865,7 +18181,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         lining: "cotton",
         insole: "cotton",
         H: (t) => 0.082 * (1 - 0.5 * Math.pow(Math.max(0, t - 0.45) / 0.55, 1.2)),
-        top: (t) => 0.082 * (t < 0.15 ? 0.95 : lerp2(0.95, 0.72, smooth2(clamp2((t - 0.15) / 0.25))))
+        top: (t) => 0.082 * (t < 0.15 ? 0.95 : lerp2(0.95, 0.72, smooth3(clamp3((t - 0.15) / 0.25))))
       };
       shoe(M2, "canvasCoral", o, -0.06, -1);
       M2.at(0.062, 0, -0.012, 0.07, () => shoe(M2, "canvasCoral", o, 0, 1));
@@ -17888,7 +18204,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       }
     },
     workBoot: (M2) => {
-      const H3 = (t) => lerp2(0.165, 0.092, smooth2(clamp2((t - 0.22) / 0.3))) * (1 - 0.45 * Math.pow(Math.max(0, t - 0.55) / 0.45, 1.2)), o = {
+      const H3 = (t) => lerp2(0.165, 0.092, smooth3(clamp3((t - 0.22) / 0.3))) * (1 - 0.45 * Math.pow(Math.max(0, t - 0.55) / 0.45, 1.2)), o = {
         len: 0.29,
         w: 0.108,
         sole: 0.03,
@@ -17902,7 +18218,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         lacesN: 6,
         lining: "leatherDark",
         H: H3,
-        P: (t) => lerp2(0.28, 0.7, smooth2(clamp2((t - 0.2) / 0.35))),
+        P: (t) => lerp2(0.28, 0.7, smooth3(clamp3((t - 0.2) / 0.35))),
         top: (t) => t < 0.2 ? H3(t) * 0.97 : H3(t) - 0.014
       };
       shoe(M2, "leatherBoot", o, 0, 1);
@@ -17959,7 +18275,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       M2.mat("cassis").lathe([[0, 0.012], [0.032, 0.012], [0.032, 0.145], [0, 0.146]], 16);
       M2.mat("paper").surface(
         (s2, t) => {
-          const a = PI8 / 2 - (-1 + s2 * 2);
+          const a = PI9 / 2 - (-1 + s2 * 2);
           return [Math.cos(a) * 0.0372, 0.06 + t * 0.06, Math.sin(a) * 0.0372];
         },
         10,
@@ -17967,7 +18283,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       );
       M2.mat("ink").surface(
         (s2, t) => {
-          const a = PI8 / 2 - (-0.6 + s2 * 1.2);
+          const a = PI9 / 2 - (-0.6 + s2 * 1.2);
           return [Math.cos(a) * 0.0376, 0.085 + t * 0.01, Math.sin(a) * 0.0376];
         },
         6,
@@ -17980,7 +18296,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     satchel: (M2) => {
       M2.mat("leather").surface(
         (s2, t) => {
-          const a = T12 - s2 * T12, x = Math.cos(a) * 0.21, k = Math.sin(a), y = t * 0.25, zz = (0.1 - 0.035 * t * t) * Math.sign(k) * Math.pow(Math.abs(k), 0.5);
+          const a = T13 - s2 * T13, x = Math.cos(a) * 0.21, k = Math.sin(a), y = t * 0.25, zz = (0.1 - 0.035 * t * t) * Math.sign(k) * Math.pow(Math.abs(k), 0.5);
           return [x * (1 - 0.06 * t), y, zz];
         },
         40,
@@ -17990,7 +18306,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       );
       M2.mat("leather").surface(
         (s2, u) => {
-          const a = s2 * T12, k = Math.sin(a);
+          const a = s2 * T13, k = Math.sin(a);
           return [Math.cos(a) * 0.209 * u, 1e-3, 0.099 * Math.sign(k) * Math.pow(Math.abs(k), 0.5) * u];
         },
         40,
@@ -17999,7 +18315,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       M2.mat("gold").tube([[-0.2, 0.25, 0], [0.2, 0.25, 0]], 6e-3, 6);
       M2.mat("leatherDark").surface(
         (s2, t) => {
-          const a = PI8 * t;
+          const a = PI9 * t;
           return [
             lerp2(-0.2, 0.2, s2),
             0.25 + Math.sin(a) * 0.012,
@@ -18070,7 +18386,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         M2.surface((s2, t) => [x, 0.152 + 0.045 * (1 - Math.abs(2 * s2 - 1)) * t, (s2 - 0.5) * 0.2 * (x > 0 ? -1 : 1)], 2, 1);
       M2.mat("iron").box(0.462, 6e-3, 0.202, 0, 0.15, 0);
       M2.mat("tin").tube([[-0.11, 0.197, 0], [-0.11, 0.24, 0], [0.11, 0.24, 0], [0.11, 0.197, 0]], 65e-4, 6);
-      M2.mat("rubberBlack").tilt(2, PI8 / 2, () => M2.cyl(0.012, 0.012, 0.16, 10, 0.24, 0.08, 0));
+      M2.mat("rubberBlack").tilt(2, PI9 / 2, () => M2.cyl(0.012, 0.012, 0.16, 10, 0.24, 0.08, 0));
       M2.mat("tin");
       for (const x of [-0.17, 0.17]) M2.rbox(0.025, 0.04, 0.01, 3e-3, x, 0.12, 0.104);
       M2.mat("paper").box(0.06, 0.035, 2e-3, 0.05, 0.06, 0.101);
@@ -18080,7 +18396,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     rucksack: (M2) => {
       M2.mat("canvasStripe").surface(
         (s2, t) => {
-          const a = T12 - s2 * T12, y = t * 0.42, k = 1 - 0.18 * Math.pow(t, 3) + 0.05 * Math.sin(t * PI8);
+          const a = T13 - s2 * T13, y = t * 0.42, k = 1 - 0.18 * Math.pow(t, 3) + 0.05 * Math.sin(t * PI9);
           return [Math.sin(a) * 0.15 * k, y, Math.cos(a) * 0.09 * k];
         },
         24,
@@ -18088,23 +18404,23 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         0.8,
         0.42
       );
-      M2.surface((s2, t) => [Math.sin(T12 - s2 * T12) * 0.15 * (1 - t), 0, Math.cos(T12 - s2 * T12) * 0.09 * (1 - t)], 24, 1);
+      M2.surface((s2, t) => [Math.sin(T13 - s2 * T13) * 0.15 * (1 - t), 0, Math.cos(T13 - s2 * T13) * 0.09 * (1 - t)], 24, 1);
       M2.surface(
         (s2, t) => {
-          const a = s2 * T12, k = (1 - 0.18 + 0.05 * Math.sin(PI8)) * (1 - t * 0.85);
-          return [Math.sin(a) * 0.15 * k, 0.42 + 0.03 * Math.sin(PI8 * t), Math.cos(a) * 0.09 * k];
+          const a = s2 * T13, k = (1 - 0.18 + 0.05 * Math.sin(PI9)) * (1 - t * 0.85);
+          return [Math.sin(a) * 0.15 * k, 0.42 + 0.03 * Math.sin(PI9 * t), Math.cos(a) * 0.09 * k];
         },
         24,
         3
       );
       M2.mat("rope").tube(
-        Array.from({ length: 17 }, (_, i) => [Math.sin(i / 16 * T12) * 0.124, 0.425, Math.cos(i / 16 * T12) * 0.074]),
+        Array.from({ length: 17 }, (_, i) => [Math.sin(i / 16 * T13) * 0.124, 0.425, Math.cos(i / 16 * T13) * 0.074]),
         3e-3,
         4
       );
       M2.mat("canvasDark").surface(
         (s2, t) => {
-          const x = (s2 - 0.5) * 0.3, a = t * PI8 * 0.75, w = 1 - 0.3 * Math.pow(2 * s2 - 1, 6);
+          const x = (s2 - 0.5) * 0.3, a = t * PI9 * 0.75, w = 1 - 0.3 * Math.pow(2 * s2 - 1, 6);
           return [
             x * w,
             0.42 + Math.sin(a) * 0.03 - t * t * 0.17,
@@ -18134,9 +18450,9 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     },
     chest: (M2) => {
       M2.mat("mahogany").rbox(0.5, 0.26, 0.32, 6e-3, 0, 0, 0, 0, 2);
-      M2.surface((s2, t) => [lerp2(-0.25, 0.25, t), 0.26 + Math.sin(s2 * PI8) * 0.075, 0.16 - s2 * 0.32], 10, 2, 0.5, 0.5);
+      M2.surface((s2, t) => [lerp2(-0.25, 0.25, t), 0.26 + Math.sin(s2 * PI9) * 0.075, 0.16 - s2 * 0.32], 10, 2, 0.5, 0.5);
       for (const x of [-0.25, 0.25])
-        M2.surface((s2, t) => [x, 0.26 + Math.sin(s2 * PI8) * 0.075 * t, (0.16 - s2 * 0.32) * (x > 0 ? 1 : -1)], 10, 1);
+        M2.surface((s2, t) => [x, 0.26 + Math.sin(s2 * PI9) * 0.075 * t, (0.16 - s2 * 0.32) * (x > 0 ? 1 : -1)], 10, 1);
       M2.mat("iron");
       for (const x of [-0.16, 0, 0.16])
         M2.tube(
@@ -18145,7 +18461,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
             [x, 0.26, 0.163],
             ...Array.from({ length: 9 }, (_, i) => [
               x,
-              0.262 + Math.sin((i + 1) / 10 * PI8) * 0.077,
+              0.262 + Math.sin((i + 1) / 10 * PI9) * 0.077,
               0.162 - (i + 1) / 10 * 0.324
             ]),
             [x, 0.26, -0.163],
@@ -18190,7 +18506,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     brolly: (M2) => {
       M2.mat("umbrellaCloth").surface(
         (s2, t) => {
-          const a = T12 - s2 * T12, y = lerp2(0.12, 0.8, t), env = Math.sin(PI8 * Math.pow(clamp2(t), 0.75)) * 0.05 + 4e-3, k = 0.55 + 0.45 * Math.pow(Math.abs(Math.cos(a * 4)), 0.7);
+          const a = T13 - s2 * T13, y = lerp2(0.12, 0.8, t), env = Math.sin(PI9 * Math.pow(clamp3(t), 0.75)) * 0.05 + 4e-3, k = 0.55 + 0.45 * Math.pow(Math.abs(Math.cos(a * 4)), 0.7);
           return [Math.sin(a) * env * k, y, Math.cos(a) * env * k];
         },
         48,
@@ -18198,7 +18514,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       );
       M2.mat("umbrellaCloth").surface(
         (s2, t) => {
-          const a = s2 * T12;
+          const a = s2 * T13;
           return [Math.sin(a) * 0.022 * (1 - t), 0.12 + 4e-3 * t, Math.cos(a) * 0.022 * (1 - t)];
         },
         16,
@@ -18237,7 +18553,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     hardhat: (M2) => {
       M2.mat("hardhatOrange").surface(
         (s2, t) => {
-          const a = T12 - s2 * T12, ph = t * PI8 * 0.5, rib = 1 + 0.025 * Math.exp(-Math.pow(Math.sin(a) * 6, 2)) * (1 - t), rx = 0.11 * Math.cos(ph) * rib, rz = 0.13 * Math.cos(ph) * rib;
+          const a = T13 - s2 * T13, ph = t * PI9 * 0.5, rib = 1 + 0.025 * Math.exp(-Math.pow(Math.sin(a) * 6, 2)) * (1 - t), rx = 0.11 * Math.cos(ph) * rib, rz = 0.13 * Math.cos(ph) * rib;
           return [Math.sin(a) * rx, 0.03 + 0.12 * Math.sin(ph), Math.cos(a) * rz + 4e-3];
         },
         36,
@@ -18245,7 +18561,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       );
       M2.surface(
         (s2, t) => {
-          const a = T12 - s2 * T12, ext = 0.012 + 0.05 * Math.pow(Math.max(0, Math.cos(a)), 3), r = 1 + t * ext * 9;
+          const a = T13 - s2 * T13, ext = 0.012 + 0.05 * Math.pow(Math.max(0, Math.cos(a)), 3), r = 1 + t * ext * 9;
           return [
             Math.sin(a) * 0.11 * r,
             0.03 - t * 0.012 - t * Math.max(0, Math.cos(a)) * 6e-3,
@@ -18257,7 +18573,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       );
       M2.mat("hardhatOrange").surface(
         (s2, t) => {
-          const a = s2 * T12, ext = 0.012 + 0.05 * Math.pow(Math.max(0, Math.cos(a)), 3), r = 1 + ext * 9;
+          const a = s2 * T13, ext = 0.012 + 0.05 * Math.pow(Math.max(0, Math.cos(a)), 3), r = 1 + ext * 9;
           return [
             Math.sin(a) * 0.11 * r * (1 - t * 0.1),
             0.018 - 4e-3 * t,
@@ -18299,7 +18615,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         M2.mat("ivory").cyl(8e-3, 8e-3, 0.02, 10, x, -1e-3, 0);
         M2.mat("tin");
         for (let i = 0; i < 6; i++) {
-          const a = i / 6 * T12;
+          const a = i / 6 * T13;
           M2.box(3e-3, 26e-4, 0.012, x + Math.cos(a) * 0.017, 0.0175, Math.sin(a) * 0.017);
         }
       }
@@ -18369,12 +18685,12 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     key: (M2) => {
       M2.mat("bronze");
       for (let k = 0; k < 3; k++) {
-        const a = k / 3 * T12 + PI8 / 2, cx = -0.012 + Math.cos(a) * 8e-3, cz = Math.sin(a) * 8e-3;
+        const a = k / 3 * T13 + PI9 / 2, cx = -0.012 + Math.cos(a) * 8e-3, cz = Math.sin(a) * 8e-3;
         M2.tube(
           Array.from({ length: 13 }, (_, i) => [
-            cx + Math.cos(i / 12 * T12) * 7e-3,
+            cx + Math.cos(i / 12 * T13) * 7e-3,
             4e-3,
-            cz + Math.sin(i / 12 * T12) * 7e-3
+            cz + Math.sin(i / 12 * T13) * 7e-3
           ]),
           22e-4,
           5,
@@ -18414,7 +18730,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
           0,
           0,
           0,
-          i / 6 * T12,
+          i / 6 * T13,
           () => M2.tube(
             [
               [0.028, 1.62 - i % 2 * 0.12, 0],
@@ -18431,7 +18747,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
           0,
           0,
           0,
-          i / 3 * T12 + 0.5,
+          i / 3 * T13 + 0.5,
           () => M2.tube([[0.04, 0.08, 0], [0.22, 0.02, 0], [0.28, 0, 0]], 0.018, 8)
         );
     },
@@ -19468,8 +19784,8 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
 
   // src/render/textures/dining-kitchen.js
   var dining_kitchen_default2 = (H3) => {
-    const { noise: noise3, fbm: fbm2, courses: courses2, shade: shade3, blend: blend2, smooth: smooth4, clamp: clamp4, hash: hash4 } = H3;
-    const st = (a, b2, x) => smooth4(clamp4((x - a) / (b2 - a)));
+    const { noise: noise3, fbm: fbm2, courses: courses2, shade: shade3, blend: blend2, smooth: smooth5, clamp: clamp5, hash: hash4 } = H3;
+    const st = (a, b2, x) => smooth5(clamp5((x - a) / (b2 - a)));
     const W4 = 5.4, HH = 1.95, TREES2 = [];
     for (let k = 0; k < 3; k++)
       for (let i = 0; i < [11, 10, 5][k]; i++) {
@@ -19558,17 +19874,17 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
               if (q < 0.08) m = Math.abs(dx) < 1.1 ? 1 : 0;
               else if (q < 0.56) {
                 m = Math.abs(dx) < 0.92 ? 1 : 0;
-                const z = Math.sin(Math.asin(clamp4(dx, -1, 1)) * 6.2);
+                const z = Math.sin(Math.asin(clamp5(dx, -1, 1)) * 6.2);
                 s2 = z > -0.25 ? 1 : 0.55;
               } else if (q < 0.66) m = Math.abs(dx) < 1.02 ? 1 : 0;
               else m = dx * dx + ((q - 0.66) / 0.33) ** 2 < 0.8 ? 1 : 0;
-              if (m) c = shade3([0.95, 0.9, 0.78], s2 * (0.98 - 0.22 * clamp4(dx * 0.6 + 0.3)));
+              if (m) c = shade3([0.95, 0.9, 0.78], s2 * (0.98 - 0.22 * clamp5(dx * 0.6 + 0.3)));
             }
           }
           const r = ridge(x, k + 1) + wob;
           if (y < r && !(k === 0 && y < 0.6 && false)) {
             const g2 = [[0.6, 0.66, 0.58], [0.47, 0.54, 0.45], [0.27, 0.36, 0.33]][k], f = fbm2(u, v, 30, 4, k + 2, 60);
-            const d = clamp4((r - y) / 0.3);
+            const d = clamp5((r - y) / 0.3);
             if (k === 0 && y < r - 0.09 - 0.02 * Math.sin(x * 3)) {
               c = shade3([0.8, 0.81, 0.73], 0.94 + 0.12 * noise3(u, v, 16, 220, 2));
             } else c = blend2(shade3(g2, 0.78 + 0.45 * f), [0.8, 0.7, 0.46], 0.3 * (1 - d) * f + e);
@@ -19588,7 +19904,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         };
         const j = jug2(u, v);
         if (Math.abs(j) < 1) {
-          const l = clamp4(0.55 - 0.75 * j) ** 1.3;
+          const l = clamp5(0.55 - 0.75 * j) ** 1.3;
           c = shade3([0.62, 0.66, 0.68], 0.16 + 0.95 * l);
           if (Math.abs(j + 0.45) < 0.07) c = blend2(c, [1, 0.97, 0.9], 0.6);
           if (Math.abs(v - 0.5) < 0.012 || Math.abs(v - 0.47) < 5e-3) c = shade3([0.16, 0.25, 0.42], 0.4 + l);
@@ -19602,7 +19918,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         for (const [cx, cy, rx, ry, col] of FRUIT) {
           const dx = (u - cx) / rx, dy = (v - cy) / ry, r = dx * dx + dy * dy;
           if (r < 1) {
-            const nz = Math.sqrt(1 - r), l = clamp4(-0.55 * dx + 0.55 * dy + 0.62 * nz);
+            const nz = Math.sqrt(1 - r), l = clamp5(-0.55 * dx + 0.55 * dy + 0.62 * nz);
             c = shade3(col, 0.18 + 1.15 * l + 0.12 * (n2 - 0.5));
             if (l > 0.965) c = blend2(c, [1, 0.95, 0.82], (l - 0.965) * 22);
           }
@@ -19633,7 +19949,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         return [...shade3(c, 0.84 + 0.26 * n2), n2];
       },
       cabochon: (u, v, c) => {
-        const i = Math.floor(u * 2), j = Math.floor(v * 2), a = Math.abs(u * 2 - i - 0.5), b2 = Math.abs(v * 2 - j - 0.5), d = 1 - a - b2 - 0.13, m = clamp4(Math.min(d < 0 ? -d / 1.41 : Math.min(0.5 - a, 0.5 - b2, d / 1.41)) / 6e-3), n2 = fbm2(u, v, 8, 5, 3), p = noise3(u, v, 70, 70, 4) > 0.88 ? 0.94 : 1;
+        const i = Math.floor(u * 2), j = Math.floor(v * 2), a = Math.abs(u * 2 - i - 0.5), b2 = Math.abs(v * 2 - j - 0.5), d = 1 - a - b2 - 0.13, m = clamp5(Math.min(d < 0 ? -d / 1.41 : Math.min(0.5 - a, 0.5 - b2, d / 1.41)) / 6e-3), n2 = fbm2(u, v, 8, 5, 3), p = noise3(u, v, 70, 70, 4) > 0.88 ? 0.94 : 1;
         const q = d < 0 ? shade3([0.27, 0.33, 0.38], 0.8 + 0.4 * n2) : shade3(blend2(c, [0.76, 0.67, 0.53], 0.45 * hash4(i + 3, j + 8)), (0.88 + 0.22 * n2) * p);
         return [...blend2([0.55, 0.5, 0.42], q, m), m * (0.9 + 0.1 * n2)];
       },
@@ -19649,7 +19965,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         ];
       },
       butcher: (u, v, c) => {
-        const N2 = 14, y = v * N2, r = Math.floor(y), f = y - r, a = (u * 2 + hash4(r, 5)) % 1, k = Math.floor(u * 2 + hash4(r, 5)) % 2, id = hash4(r * 3 + k, 21), e = Math.min(Math.min(f, 1 - f) * 0.057, Math.min(a, 1 - a) * 0.5), m = clamp4(e / 16e-4), g2 = fbm2(u, v, 4, 4, r % 7, 96);
+        const N2 = 14, y = v * N2, r = Math.floor(y), f = y - r, a = (u * 2 + hash4(r, 5)) % 1, k = Math.floor(u * 2 + hash4(r, 5)) % 2, id = hash4(r * 3 + k, 21), e = Math.min(Math.min(f, 1 - f) * 0.057, Math.min(a, 1 - a) * 0.5), m = clamp5(e / 16e-4), g2 = fbm2(u, v, 4, 4, r % 7, 96);
         return [
           ...shade3(blend2(c, [0.72, 0.58, 0.41], 0.55 * id), (0.8 + 0.2 * id + 0.3 * (g2 - 0.5)) * (0.72 + 0.28 * m)),
           m * 0.7 + 0.3 * g2
@@ -19673,10 +19989,10 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
   };
 
   // src/render/textures/bedroom-bath.js
-  var bedroom_bath_default2 = ({ noise: noise3, fbm: fbm2, courses: courses2, marble: marble2, shade: shade3, blend: blend2, smooth: smooth4, clamp: clamp4, mix: mix4, hash: hash4 }) => ({
+  var bedroom_bath_default2 = ({ noise: noise3, fbm: fbm2, courses: courses2, marble: marble2, shade: shade3, blend: blend2, smooth: smooth5, clamp: clamp5, mix: mix4, hash: hash4 }) => ({
     // обои в тихую полосу двух тонов с тонкой светлой нитью
     stripe: (u, v, c) => {
-      const x = u * 2 % 1, wide = smooth4(clamp4((0.25 - Math.abs(x - 0.5)) * 60)), line = smooth4(clamp4((7e-3 - Math.abs(Math.abs(x - 0.5) - 0.3)) * 260)), n2 = fbm2(u, v, 24, 3, 3);
+      const x = u * 2 % 1, wide = smooth5(clamp5((0.25 - Math.abs(x - 0.5)) * 60)), line = smooth5(clamp5((7e-3 - Math.abs(Math.abs(x - 0.5) - 0.3)) * 260)), n2 = fbm2(u, v, 24, 3, 3);
       return [...blend2(shade3(c, 0.96 + 0.05 * n2 + 0.055 * wide), [0.8, 0.79, 0.74], 0.3 * line), 0.5 + 0.3 * wide];
     },
     quilt: (u, v, c) => {
@@ -19711,14 +20027,14 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       const n2 = fbm2(u, v, 4, 5, 3, 10), hz = 0.4, s2 = Math.exp(-(((u - 0.62) / 0.22) ** 2));
       let c;
       if (v > hz) {
-        const t = (v - hz) / (1 - hz), cl = smooth4(clamp4((fbm2(u, v, 3, 5, 8, 7) - 0.42) * 5));
-        c = blend2(blend2([0.9, 0.83, 0.7], [0.42, 0.52, 0.62], smooth4(clamp4(t * 1.5))), [0.78, 0.76, 0.75], cl * 0.75);
+        const t = (v - hz) / (1 - hz), cl = smooth5(clamp5((fbm2(u, v, 3, 5, 8, 7) - 0.42) * 5));
+        c = blend2(blend2([0.9, 0.83, 0.7], [0.42, 0.52, 0.62], smooth5(clamp5(t * 1.5))), [0.78, 0.76, 0.75], cl * 0.75);
         c = blend2(c, [0.98, 0.9, 0.74], 0.5 * s2 * Math.exp(-t * 5));
       } else {
         const t = (hz - v) / hz, w = noise3(u, v, 12, 150, 5);
-        c = blend2([0.45, 0.55, 0.6], [0.16, 0.26, 0.33], smooth4(clamp4(t * 1.3)));
+        c = blend2([0.45, 0.55, 0.6], [0.16, 0.26, 0.33], smooth5(clamp5(t * 1.3)));
         c = shade3(c, 0.8 + 0.42 * w);
-        c = blend2(c, [0.95, 0.88, 0.74], s2 * clamp4((w - 0.52) * 3) * (1 - 0.6 * t));
+        c = blend2(c, [0.95, 0.88, 0.74], s2 * clamp5((w - 0.52) * 3) * (1 - 0.6 * t));
         if (t > 0.86 + 0.08 * n2) c = shade3([0.56, 0.5, 0.42], 0.8 + 0.4 * n2);
       }
       const sail = Math.abs(u - 0.33) < 0.018 * (1 - (v - 0.4) / 0.13) && v > 0.4 && v < 0.53;
@@ -19738,7 +20054,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       return [...c, 0.5];
     },
     octagon: (u, v) => {
-      const N2 = 4, x = u * N2, y = v * N2, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, ax = Math.min(fx, 1 - fx), ay = Math.min(fy, 1 - fy), k = 0.2, dd = ax + ay - k, dot = dd < 0, d = dot ? -dd * 0.7 : Math.min(ax, ay, dd * 0.7), m = smooth4(clamp4(d / 9e-3)), id = hash4(i + 3, j * 5 + 1);
+      const N2 = 4, x = u * N2, y = v * N2, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, ax = Math.min(fx, 1 - fx), ay = Math.min(fy, 1 - fy), k = 0.2, dd = ax + ay - k, dot = dd < 0, d = dot ? -dd * 0.7 : Math.min(ax, ay, dd * 0.7), m = smooth5(clamp5(d / 9e-3)), id = hash4(i + 3, j * 5 + 1);
       const c = dot ? shade3([0.15, 0.29, 0.3], 0.9 + 0.3 * fbm2(u, v, 16, 3, 2)) : shade3(marble2(u + id * 0.37, v + id * 0.61, [0.92, 0.92, 0.9], [0.6, 0.63, 0.63], 2), 0.96 + 0.05 * id);
       return [...blend2([0.62, 0.6, 0.55], c, m), m];
     },
@@ -19816,11 +20132,11 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     return Uint8Array.from([...p, ...p]);
   })();
   var hash2 = (i, j) => PERM[PERM[i & 255] + (j & 255)] / 255;
-  var smooth3 = (t) => t * t * (3 - 2 * t);
+  var smooth4 = (t) => t * t * (3 - 2 * t);
   var mix3 = (a, b2, t) => a + (b2 - a) * t;
-  var clamp3 = (x, a = 0, b2 = 1) => x < a ? a : x > b2 ? b2 : x;
+  var clamp4 = (x, a = 0, b2 = 1) => x < a ? a : x > b2 ? b2 : x;
   function noise2(u, v, p, q = p, s2 = 0) {
-    const x = u * p, y = v * q, i = Math.floor(x), j = Math.floor(y), a = smooth3(x - i), b2 = smooth3(y - j), m = (k, n2) => (k % n2 + n2) % n2, i0 = m(i, p) + s2 * 17, i1 = m(i + 1, p) + s2 * 17, j0 = m(j, q) + s2 * 31, j1 = m(j + 1, q) + s2 * 31;
+    const x = u * p, y = v * q, i = Math.floor(x), j = Math.floor(y), a = smooth4(x - i), b2 = smooth4(y - j), m = (k, n2) => (k % n2 + n2) % n2, i0 = m(i, p) + s2 * 17, i1 = m(i + 1, p) + s2 * 17, j0 = m(j, q) + s2 * 31, j1 = m(j + 1, q) + s2 * 31;
     return mix3(mix3(hash2(i0, j0), hash2(i1, j0), a), mix3(hash2(i0, j1), hash2(i1, j1), a), b2);
   }
   function fbm(u, v, p, oct = 4, s2 = 0, q = p) {
@@ -19832,21 +20148,21 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     }
     return f / t;
   }
-  var shade2 = (c, k) => [clamp3(c[0] * k), clamp3(c[1] * k), clamp3(c[2] * k)];
+  var shade2 = (c, k) => [clamp4(c[0] * k), clamp4(c[1] * k), clamp4(c[2] * k)];
   var blend = (a, b2, t) => [mix3(a[0], b2[0], t), mix3(a[1], b2[1], t), mix3(a[2], b2[2], t)];
   var vein = (u, v, p, s2, w) => {
     const d = fbm(u, v, p, 5, s2) - 0.5;
     return Math.exp(-(d * d) / (w * w));
   };
   function marble(u, v, base3, veinC, s2) {
-    const a = vein(u, v, 3, s2, 0.014) * 0.55 * smooth3(noise2(u, v, 4, 4, s2 + 9)) + vein(u, v, 5, s2 + 4, 8e-3) * 0.3;
-    return blend(shade2(base3, 0.94 + 0.12 * fbm(u, v, 4, 3, s2 + 2)), veinC, clamp3(a));
+    const a = vein(u, v, 3, s2, 0.014) * 0.55 * smooth4(noise2(u, v, 4, 4, s2 + 9)) + vein(u, v, 5, s2 + 4, 8e-3) * 0.3;
+    return blend(shade2(base3, 0.94 + 0.12 * fbm(u, v, 4, 3, s2 + 2)), veinC, clamp4(a));
   }
   function courses(u, v, cols, rows, j, shift2 = 0.5) {
     const y = v * rows, r = Math.floor(y), x = u * cols + (r & 1) * shift2, c = Math.floor(x), fx = x - c, fy = y - r, d = Math.min(Math.min(fx, 1 - fx) / cols, Math.min(fy, 1 - fy) / rows);
-    return [smooth3(clamp3(d / j)), hash2((c % cols + cols) % cols + r * 13, r * 7 + 3), fx, fy];
+    return [smooth4(clamp4(d / j)), hash2((c % cols + cols) % cols + r * 13, r * 7 + 3), fx, fy];
   }
-  var T13 = {
+  var T14 = {
     stucco: (u, v, c) => {
       const n2 = fbm(u, v, 8, 5), g2 = fbm(u, v, 3, 3, 7);
       return [...shade2(c, 0.95 + 0.06 * n2 + 0.05 * (g2 - 0.5)), n2];
@@ -19875,7 +20191,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       ];
     },
     checker: (u, v) => {
-      const i = Math.floor(u * 2), j = Math.floor(v * 2), d = Math.min(Math.min(u * 2 - i, 1 - (u * 2 - i)), Math.min(v * 2 - j, 1 - (v * 2 - j))), dark = i + j & 1, m = clamp3(d / 6e-3), s2 = i * 3 + j * 5;
+      const i = Math.floor(u * 2), j = Math.floor(v * 2), d = Math.min(Math.min(u * 2 - i, 1 - (u * 2 - i)), Math.min(v * 2 - j, 1 - (v * 2 - j))), dark = i + j & 1, m = clamp4(d / 6e-3), s2 = i * 3 + j * 5;
       const c = dark ? marble(u, v, [0.2, 0.19, 0.19], [0.66, 0.6, 0.52], s2 + 1) : marble(u, v, [0.93, 0.9, 0.85], [0.58, 0.53, 0.47], s2 + 2);
       return [...blend([0.45, 0.42, 0.38], c, m), m];
     },
@@ -19894,14 +20210,14 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         b2 = x - i;
         id = hash2(((j - (q - 1)) % N2 + N2) % N2 + 40, i + 9);
       }
-      const e = Math.min(Math.min(a, 1 - a) * 4, Math.min(b2, 1 - b2)), m = smooth3(clamp3(e / 0.045)), g2 = horiz ? fbm(u, v, 4, 4, 2, 64) : fbm(u, v, 64, 4, 2, 4);
+      const e = Math.min(Math.min(a, 1 - a) * 4, Math.min(b2, 1 - b2)), m = smooth4(clamp4(e / 0.045)), g2 = horiz ? fbm(u, v, 4, 4, 2, 64) : fbm(u, v, 64, 4, 2, 4);
       return [
         ...shade2(blend(c, [0.72, 0.5, 0.3], 0.35 * id), (0.72 + 0.36 * id + 0.35 * (g2 - 0.5)) * mix3(0.55, 1, m)),
         m * 0.8 + 0.2 * g2
       ];
     },
     boards: (u, v, c) => {
-      const N2 = 10, y = u * N2, r = Math.floor(y), f = y - r, sh = hash2(r, 3), a = (v + sh) % 1, e = Math.min(Math.min(f, 1 - f), Math.min(a, 1 - a) * 12), m = smooth3(clamp3(e / 0.05)), g2 = fbm(u, v, 80, 3, r % 5, 4), id = hash2(r, 8);
+      const N2 = 10, y = u * N2, r = Math.floor(y), f = y - r, sh = hash2(r, 3), a = (v + sh) % 1, e = Math.min(Math.min(f, 1 - f), Math.min(a, 1 - a) * 12), m = smooth4(clamp4(e / 0.05)), g2 = fbm(u, v, 80, 3, r % 5, 4), id = hash2(r, 8);
       return [
         ...shade2(blend(c, [0.76, 0.58, 0.38], 0.4 * id), (0.78 + 0.25 * id + 0.35 * (g2 - 0.5)) * mix3(0.5, 1, m)),
         m * 0.8 + 0.2 * g2
@@ -19921,8 +20237,8 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         b2 = (b2 % 1 + 1) % 1 - 0.5;
         const r = Math.hypot(a * 1.55, b2), t = Math.atan2(b2 + 0.08, Math.abs(a) * 1.5), p = 0.19 + 0.13 * Math.abs(Math.sin(t * 3 + 0.6)) * (0.55 + 0.6 * Math.max(0, Math.sin(t))), q = Math.abs(r - 0.43 - 0.03 * Math.cos(t * 4));
         return Math.max(
-          smooth3(clamp3((p - r) * 40)) * (1 - 0.85 * smooth3(clamp3((p * 0.55 - r) * 40))),
-          smooth3(clamp3((0.011 - q) * 110)) * 0.8
+          smooth4(clamp4((p - r) * 40)) * (1 - 0.85 * smooth4(clamp4((p * 0.55 - r) * 40))),
+          smooth4(clamp4((0.011 - q) * 110)) * 0.8
         );
       };
       const m = Math.max(
@@ -19944,18 +20260,18 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       return [...q, h];
     },
     knit: (u, v, c) => {
-      const C2 = 16, R3 = 22, x = u * C2, y = v * R3, fx = x - Math.floor(x), fy = y - Math.floor(y), half = fx < 0.5 ? fx * 2 : (1 - fx) * 2, loop2 = Math.sin(Math.PI * clamp3((fy + half * 0.55) % 1)), gap = Math.pow(Math.sin(Math.PI * fx), 0.6), h = clamp3(loop2 * gap), n2 = fbm(u, v, 8, 3, 7);
+      const C2 = 16, R3 = 22, x = u * C2, y = v * R3, fx = x - Math.floor(x), fy = y - Math.floor(y), half = fx < 0.5 ? fx * 2 : (1 - fx) * 2, loop2 = Math.sin(Math.PI * clamp4((fy + half * 0.55) % 1)), gap = Math.pow(Math.sin(Math.PI * fx), 0.6), h = clamp4(loop2 * gap), n2 = fbm(u, v, 8, 3, 7);
       return [...shade2(c, 0.66 + 0.42 * h + 0.12 * (n2 - 0.5)), h];
     },
     quiltTex: (u, v, c) => {
-      const a = (u + v) * 6, b2 = (u - v + 1) * 6, da = Math.abs(a - Math.round(a)), db = Math.abs(b2 - Math.round(b2)), e = Math.min(da, db), h = clamp3(e * 6) * (0.8 + 0.2 * Math.sin(Math.PI * clamp3(e * 2))), n2 = fbm(u, v, 16, 3, 8), w = 0.5 + 0.5 * Math.sin(u * 160 * Math.PI) * Math.sin(v * 160 * Math.PI);
+      const a = (u + v) * 6, b2 = (u - v + 1) * 6, da = Math.abs(a - Math.round(a)), db = Math.abs(b2 - Math.round(b2)), e = Math.min(da, db), h = clamp4(e * 6) * (0.8 + 0.2 * Math.sin(Math.PI * clamp4(e * 2))), n2 = fbm(u, v, 16, 3, 8), w = 0.5 + 0.5 * Math.sin(u * 160 * Math.PI) * Math.sin(v * 160 * Math.PI);
       return [...shade2(c, 0.62 + 0.45 * h + 0.06 * w + 0.08 * (n2 - 0.5)), h];
     },
     floral: (u, v, c) => {
       const N2 = 6, y = v * N2, r = Math.floor(y), x = u * N2 + (r & 1) * 0.5, cx = x - Math.floor(x) - 0.5, cy = y - r - 0.5, d = Math.hypot(cx, cy), ang = Math.atan2(cy, cx), petal2 = 0.18 + 0.05 * Math.cos(ang * 5), n2 = fbm(u, v, 12, 3, 9), wv = 0.5 + 0.25 * Math.sin(u * 240 * Math.PI) * Math.sin(v * 240 * Math.PI);
       let q = shade2([0.93, 0.88, 0.78], 0.95 + 0.06 * wv + 0.05 * n2), h = 0.3;
       if (d < petal2) {
-        q = blend(c, shade2(c, 0.6), clamp3(1 - d / petal2) * 0.6 * (0.5 + 0.5 * Math.cos(ang * 5 + d * 30)));
+        q = blend(c, shade2(c, 0.6), clamp4(1 - d / petal2) * 0.6 * (0.5 + 0.5 * Math.cos(ang * 5 + d * 30)));
         h = 0.6;
       } else {
         const lx = cx - 0.24 * Math.cos(0.8 + (r & 1)), ly = cy - 0.24 * Math.sin(0.8 + (r & 1)), leaf2 = Math.hypot(lx * 1.8, ly * 0.9);
@@ -20008,7 +20324,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         const m = X / 1.15 + Y / 0.82 + 0.05 * Math.cos(Math.atan2(Y, X) * 16);
         if (m < 1) {
           const k = Math.floor(m * 7);
-          c = [och, navy, sand, red, navy, och, sand][clamp3(k, 0, 6)];
+          c = [och, navy, sand, red, navy, och, sand][clamp4(k, 0, 6)];
           if (k > 1 && ros(X + 0.07, Y + 0.07, 0.14)) c = shade2(c, 1.25);
         } else {
           const q = ros(x + 0.1, y + 0.1, 0.27);
@@ -20027,7 +20343,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     },
     globe: (u, v) => {
       const n2 = fbm(u, v, 4, 5, 11, 3), pole = Math.abs(v - 0.5) * 2, land = n2 - 0.06 * pole > 0.52, g2 = Math.min(Math.abs(u * 24 % 1 - 0.5), Math.abs(v * 12 % 1 - 0.5)) > 0.485, coast = Math.abs(n2 - 0.06 * pole - 0.52) < 7e-3;
-      let c = land ? blend([0.74, 0.6, 0.36], [0.55, 0.52, 0.3], clamp3((n2 - 0.52) * 7)) : [0.42, 0.53, 0.5];
+      let c = land ? blend([0.74, 0.6, 0.36], [0.55, 0.52, 0.3], clamp4((n2 - 0.52) * 7)) : [0.42, 0.53, 0.5];
       if (pole > 0.86) c = [0.86, 0.82, 0.7];
       if (coast) c = [0.3, 0.22, 0.14];
       else if (g2) c = shade2(c, 0.82);
@@ -20068,8 +20384,8 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       return [...shade2(blend(c, [0.5, 0.58, 0.25], 0.4 * b2), 0.35 + 0.9 * h), h];
     }
   };
-  var H2 = { noise: noise2, fbm, courses, marble, shade: shade2, blend, smooth: smooth3, clamp: clamp3, mix: mix3, hash: hash2 };
-  Object.assign(T13, dining_kitchen_default2(H2), bedroom_bath_default2(H2), garden_default3(H2));
+  var H2 = { noise: noise2, fbm, courses, marble, shade: shade2, blend, smooth: smooth4, clamp: clamp4, mix: mix3, hash: hash2 };
+  Object.assign(T14, dining_kitchen_default2(H2), bedroom_bath_default2(H2), garden_default3(H2));
   function landscape(ctx2, W4, H3, dusk) {
     const r = seeded(dusk ? 91 : 17), sky = ctx2.createLinearGradient(0, 0, 0, H3 * 0.62);
     (dusk ? ["#33415f", "#8c6a72", "#e2a35e"] : ["#7fa3bd", "#c4d0c8", "#efdcae"]).forEach(
@@ -20194,7 +20510,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       leafCard(c.getContext("2d"), 128);
       return { canvas: c, cut: true };
     }
-    const f = T13[name], S5 = Math.max(64, (SIZE4[name] || 384) * scale | 0), rgb2 = [16, 8, 0].map((s2) => (color >> s2 & 255) / 255), out2 = new Uint8Array(S5 * S5 * 4), h = new Uint8Array(S5 * S5 * 4);
+    const f = T14[name], S5 = Math.max(64, (SIZE4[name] || 384) * scale | 0), rgb2 = [16, 8, 0].map((s2) => (color >> s2 & 255) / 255), out2 = new Uint8Array(S5 * S5 * 4), h = new Uint8Array(S5 * S5 * 4);
     for (let j = 0, k = 0; j < S5; j++)
       for (let i = 0; i < S5; i++, k += 4) {
         const p = f(i / S5, j / S5, rgb2);
@@ -20202,7 +20518,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         out2[k + 1] = p[1] * 255;
         out2[k + 2] = p[2] * 255;
         out2[k + 3] = 255;
-        h[k] = h[k + 1] = h[k + 2] = clamp3(p[3]) * 255;
+        h[k] = h[k + 1] = h[k + 2] = clamp4(p[3]) * 255;
         h[k + 3] = 255;
       }
     return { data: out2, height: h, S: S5 };
@@ -20245,7 +20561,7 @@ vec3 villaFog(vec3 c, float d) { return mix(c, uFog, 1.0 - exp(-d * d * uFogDens
         "#include <common>",
         `#include <common>
       ${COMMON}
-      varying vec4 vBake; varying vec3 vWorldP; uniform vec3 uBounceC, uSky, uLampTint, uCutN, uBoxMin, uBoxMax, uEnvPos; uniform float uOutK, uLamp, uGlow, uCut, uTime, uEnvK, uBoxOn, uFireK, uRain, uWet, uSnow, uFrost, uLeaf, uAutumn, uSpring, uBloom, uIce;
+      varying vec4 vBake; varying vec3 vWorldP; uniform vec3 uBounceC, uSky, uLampTint, uCutN, uBoxMin, uBoxMax, uEnvPos; uniform float uOutK, uWinK, uLamp, uGlow, uCut, uTime, uEnvK, uBoxOn, uFireK, uRain, uWet, uSnow, uFrost, uLeaf, uAutumn, uSpring, uBloom, uIce;
       ${opt.pane ? "uniform sampler2D uFrostTex;" : ""}
       ${opt.mirror ? "uniform samplerCube uCube;" : ""}
       vec3 villaBox(vec3 d) { if (uBoxOn < 0.5) return d; vec3 a = (uBoxMax - vWorldP) / d, b = (uBoxMin - vWorldP) / d, m = max(a, b); float t = max(min(min(m.x, m.y), m.z), 0.0); return vWorldP + d * t - uEnvPos; }`
@@ -20264,7 +20580,7 @@ vec3 villaFog(vec3 c, float d) { return mix(c, uFog, 1.0 - exp(-d * d * uFogDens
       #endif`
       ).replace(
         "#include <tonemapping_fragment>",
-        opt.outdoor ? "gl_FragColor.rgb = villaFog(gl_FragColor.rgb, length(vViewPosition)) * uOutK;" : ""
+        opt.outdoor ? "gl_FragColor.rgb = villaFog(gl_FragColor.rgb, length(vViewPosition)) * uOutK * uWinK;" : ""
       ).replace("#include <encodings_fragment>", "gl_FragColor.rgb = villaOut(gl_FragColor.rgb);");
       if (opt.dust) {
         f = f.replace("#include <common>", "#include <common>\nvarying float vDustUp;").replace(
@@ -20330,8 +20646,12 @@ vec3 villaFog(vec3 c, float d) { return mix(c, uFog, 1.0 - exp(-d * d * uFogDens
           "#include <normal_fragment_maps>",
           `#include <normal_fragment_maps>
       { vec2 cell = fract(vUv), id = floor(vUv); float edge = min(min(cell.x, 1.0 - cell.x), min(cell.y, 1.0 - cell.y)) * 2.0, fr = 0.0;
-        if (uFrost > 0.0) { vec2 fq = vUv * vec2(0.71, 0.53) + vec2(vWorldP.x + vWorldP.z, vWorldP.y) * 0.42 + id * 0.37; vec4 ft = texture2D(uFrostTex, fq); float v = step(0.5, vh2(id + floor(vWorldP.xz * 0.5))); float dens = mix(ft.r, ft.b, v), age = mix(ft.g, ft.a, v);
-          float reach = uFrost * 1.05 - edge * 0.95 - cell.y * 0.28; fr = max(dens * smoothstep(0.0, 0.06, reach - age), 0.55 * smoothstep(-0.05, 0.25, reach - 0.25) * (0.7 + 0.3 * vn2(vUv * 9.0))); }
+        if (uFrost > 0.0) { float h = vh2(id + floor(vWorldP.xz * 0.5) * 3.1), k = floor(h * 8.0); vec2 c2 = vec2(fract(h * 7.3) > 0.5 ? 1.0 - cell.x : cell.x, cell.y);
+          vec2 fq = (vec2(mod(k, 4.0), floor(k / 4.0)) + 0.006 + c2 * 0.988) * vec2(0.25, 0.5); vec4 ft = texture2D(uFrostTex, fq);
+          float reach = uFrost * 1.06, haze = uFrost * 1.05 - edge * 0.95 - cell.y * 0.28;
+          vec4 fb = texture2D(uFrostTex, fq, 2.5); float grown = smoothstep(0.0, 0.05, reach - ft.g);
+          // ветвь — плотная, вокруг неё изморозь светлее стекла (ореол из размытого уровня)
+          fr = max(max(pow(ft.r, 0.7) * grown, fb.r * 0.55 * smoothstep(0.0, 0.08, reach - fb.g)), 0.45 * smoothstep(-0.05, 0.25, haze - 0.3) * (0.7 + 0.3 * vn2(vUv * 9.0))); }
         vec2 p = vec2(vWorldP.x + vWorldP.z, vWorldP.y); float d = 0.0;
         if (uRain > 0.0) { const vec2 e = vec2(0.004, 0.0); float h0 = villaDrop(p, uTime), hx = villaDrop(p + e, uTime) - h0, hy = villaDrop(p + e.yx, uTime) - h0; d = h0 * uRain;
           vec3 wn = inverseTransformDirection(normal, viewMatrix), ua = abs(wn.x) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0); wn = normalize(wn - (ua * hx + vec3(0.0, 1.0, 0.0) * hy) * 60.0 * uRain); normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }
@@ -20359,7 +20679,7 @@ vec3 villaFog(vec3 c, float d) { return mix(c, uFog, 1.0 - exp(-d * d * uFogDens
   }
   var SKY_VERT = "varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }";
   var SKY_FRAG = `${COMMON}
-varying vec3 vD; uniform vec3 uZenith, uHorizon, uSunDir, uSunCol, uMoonDir; uniform float uStars, uSunOn, uScope, uCloud, uTime, uFlash;
+varying vec3 vD; uniform vec3 uZenith, uHorizon, uSunDir, uSunCol, uMoonDir; uniform float uStars, uSunOn, uScope, uCloud, uTime, uFlash, uWinK;
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
 float fb(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * n2(p); p = p * 2.03 + 7.1; a *= 0.5; } return s; }
@@ -20379,7 +20699,7 @@ void main() { vec3 d = normalize(vD); float y = max(d.y, 0.0), k = pow(1.0 - y, 
     vec3 jm = normalize(sm - sb * 0.0181), jt = normalize(cross(vec3(0.0, 1.0, 0.0), jm)), jb = cross(jm, jt); vec2 jw = vec2(dot(d, jt), dot(d, jb)) / 0.0020; if (dot(d, jm) > 0.0) { if (uScope < 0.5) c += uStars * vec3(1.0, 0.95, 0.86) * exp(-dot(jw, jw) * 1.3) * 1.4; else { jw /= 2.1; float r2 = dot(jw, jw); if (r2 < 1.0) { float band = 0.5 + 0.5 * sin(jw.y * 9.0 + 0.8 * sin(jw.x * 3.0)), limb = sqrt(1.0 - r2); vec3 col = mix(vec3(0.82, 0.68, 0.52), vec3(0.98, 0.94, 0.86), band) * (0.45 + 0.55 * limb); col = mix(col, vec3(0.78, 0.45, 0.32), smoothstep(0.05, 0.0, length(jw - vec2(0.35, -0.38))) * 0.8); c = mix(c, uStars * 0.85 * col, smoothstep(1.0, 0.96, r2)); }
       for (int q = 0; q < 4; q++) { float fq = float(q), xo = (fq < 2.0 ? -1.0 : 1.0) * (1.7 + fq * 1.3); vec2 mo = jw - vec2(xo, 0.02 * fq); c += uStars * vec3(0.95, 0.92, 0.85) * exp(-dot(mo, mo) * 90.0) * 0.8; } } }
   }
-  c += uFlash * vec3(0.8, 0.85, 1.0) * (0.6 + 0.4 * d.y); gl_FragColor = vec4(villaOut(c), 1.0); }`;
+  c += uFlash * vec3(0.8, 0.85, 1.0) * (0.6 + 0.4 * d.y); gl_FragColor = vec4(villaOut(c * uWinK), 1.0); }`;
   var FIRE_VERT = "varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
   var FIRE_FRAG = `${COMMON}
 varying vec2 vU; uniform float uTime, uSeed, uPower;
@@ -20464,6 +20784,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         uTone: { value: 1 },
         uExposure: { value: 1 },
         uOutK: { value: 1 },
+        uWinK: { value: 1 },
         uFog: { value: new THREE4.Color() },
         uFogDensity: { value: 45e-4 },
         uRange: { value: new THREE4.Vector3(RANGE.sky, RANGE.sun, RANGE.lamp) },
@@ -21624,6 +21945,12 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       return true;
     }
     /** Во сколько раз комната темнее гостиной в этот час. */
+    /** Сколько в комнате дневного света сейчас (по запечённому небу и солнцу, без ламп): для автоматики света. */
+    dayLevel(zone) {
+      const M2 = this.zoneMean, a = this.air, m = M2 && M2[zone];
+      if (!m) return 1;
+      return m[0] * a.sky[1] + a.weights.reduce((q, w, k) => q + w * m[1 + k], 0) * a.bounce;
+    }
     gain(zone) {
       const M2 = this.zoneMean, a = this.air;
       if (!M2) return 1;
@@ -22233,6 +22560,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     adapt(pose, zone, dt, snap) {
       const m = this.air, k = pose.mode === "plan" ? "plan" : pose.mode === "visit" && zone && indoor(zone) ? "in" : "out", e = this.G.uExposure;
       this.G.uOutK.value = k === "plan" ? m.planOut : 1;
+      this.G.uWinK.value = k === "in" ? m.window || 1 : 1;
       const goal = m[k] * (k === "in" ? this.gain(zone) : 1);
       if (Math.abs(e.value / goal - 1) < 4e-3) {
         e.value = goal;
@@ -25295,7 +25623,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   var KEEPERS_COUNT = 7;
 
   // src/rooms/belongings-place.js
-  var T14 = Math.PI / 2;
+  var T15 = Math.PI / 2;
   function bookLocal(it, bay, row, frac, depth) {
     const t = 0.045, n2 = Math.max(2, Math.round(it.w / 0.95)), bw = (it.w - t * (n2 + 1)) / n2, base3 = 0.72, k = Math.max(4, Math.round((it.h - base3 - 0.16) / 0.34)), gap = (it.h - base3 - 0.16) / k;
     return [-it.w / 2 + t + bay * (bw + t) + frac * bw, base3 + row * gap + 4e-3, it.d / 2 - depth / 2 + 0.05];
@@ -25321,7 +25649,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       } else if (b2.place === "dressing") {
         const q = SLOTS[b2.slot], it = itemById(q.item);
         pos = world(q.item, slotLocal(q, it));
-        yaw = (it.ry || 0) + (q.rail ? T14 : 0);
+        yaw = (it.ry || 0) + (q.rail ? T15 : 0);
         hangs = !!q.rail;
       } else if (b2.shelf) {
         const [id, bay, row, frac] = b2.shelf, it = itemById(id);
@@ -25771,8 +26099,8 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         seasonDoors = day >= 90 && day < 300;
         S5.front = seasonDoors;
         e.doorGoal = S5.front ? 1 : 0;
-        const t = "door-terrace";
-        if (e.parts && [...e.parts.values()].some((p) => p.def.door === t)) e.setDoor(t, !seasonDoors);
+        for (const t of ["door-terrace", "door-balcony-front", "door-balcony-garden"])
+          if (e.parts && [...e.parts.values()].some((p) => p.def.door === t)) e.setDoor(t, !seasonDoors);
       }
       $2("date-text").textContent = `${date2.getDate()} ${MONTHS2[date2.getMonth()]}: ${seasonOf(day)}, ${moonWords(e.phase)}. Восход в ${clockText(sunEdge(day, true))}, закат в ${clockText(sunEdge(day, false))}.`;
       rig2.dirty = true;
@@ -25809,7 +26137,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     const preset = (v) => v === "dawn" ? sunEdge(S5.day, true) + 0.25 : v === "dusk" ? sunEdge(S5.day, false) - 0.2 : +v;
     let lastCur = null, arrived = 0;
     function tickLamps(instant = false) {
-      const e = E2(), t = now2(), cur = S5.mode === "visit" ? S5.zone : null, dark = e.air.elevation < 3 + 9 * (S5.weather ? S5.weather.cloud * S5.weather.cloud : 0);
+      const e = E2(), t = now2(), cur = S5.mode === "visit" ? S5.zone : null, dark = e.air.elevation < 2 + 4 * (S5.weather ? S5.weather.cloud * S5.weather.cloud : 0);
       if (cur) seen[cur] = t;
       if (cur !== lastCur) {
         lastCur = cur;
@@ -25829,7 +26157,8 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         else if (S5.finaleLamp === g2 || S5.keepOn && S5.keepOn.has(g2) && dark) on3 = true;
         else if (OUTSIDE.has(g2)) on3 = dark;
         else
-          on3 = dark && (g2 === cur || near.has(g2) || t - (seen[g2] || -1e9) < (cur ? 2e4 : 6e4) || !cur && g2 === "foyer");
+          on3 = // темно снаружи — или в самой комнате мало дневного света (чердак, библиотека в пасмурный день)
+          (dark || indoor(g2) && e.dayLevel(g2) < 0.0125) && (g2 === cur || near.has(g2) || t - (seen[g2] || -1e9) < (cur ? 2e4 : 6e4) || !cur && g2 === "foyer");
         if (on3 && g2 === cur && lamps === "auto" && S5.dusty && S5.dusty.has(g2) && t - arrived < 2600 && !override.has(g2))
           on3 = false;
         if (e.lampState(i) !== on3) e.setLamp(i, on3, instant);
@@ -25838,7 +26167,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       const on2 = new Set(GROUPS.filter((g2, i) => e.lampState(i)));
       for (const r of document.querySelectorAll(".plan .p-zone"))
         r.classList.toggle("lit", on2.has(r.dataset.zone) && e.air.elevation < 8);
-      $2("lamp-text").textContent = lamps === "auto" ? `В сумерках свет зажигается там, где вы, и в соседних комнатах за открытой дверью. Сейчас горит в комнатах: ${lit}.` : lamps === "manual" ? `Выключатели у дверей и шнурок на чердаке. Сейчас горит в комнатах: ${lit}.` : "Горит весь дом — так виллу видно из сада.";
+      $2("lamp-text").textContent = lamps === "auto" ? `Свет зажигается, когда темно — в сумерках или в комнате, куда мало попадает дня, — там, где вы, и в соседних комнатах за открытой дверью. Сейчас горит в комнатах: ${lit}.` : lamps === "manual" ? `Выключатели у дверей и шнурок на чердаке. Сейчас горит в комнатах: ${lit}.` : "Горит весь дом — так виллу видно из сада.";
     }
     function toggle(a) {
       const name = typeof a.group === "number" ? GROUPS[a.group] : a.group;
@@ -26916,7 +27245,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     for (const a2 of ACTIONS2)
       if (here(a2) && a2 !== S4.seat) {
         let t = 1e9;
-        if (a2.kind === "door" && isOn(a2)) {
+        if ((a2.kind === "door" || a2.kind === "front") && isOn(a2)) {
           for (const b2 of LEAVES2[a2.id] || []) {
             const q = rayBox(b2, o, d);
             if (q !== null && q < 4.2 && Math.abs(b2.y0 - (rig.pos[1] - DIM.eye)) < 1.5) t = Math.min(t, q);
@@ -26934,10 +27263,10 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     if (f === null || walker.blocker(...p)) return;
     const path = walker.path([rig.pos[0], f, rig.pos[2]], p, 3e4);
     if (!path) return;
-    const T15 = sampleTrack(walker, path), a = path[path.length - 2], L = Math.hypot(p[0] - a[0], p[2] - a[2]) || 1;
+    const T16 = sampleTrack(walker, path), a = path[path.length - 2], L = Math.hypot(p[0] - a[0], p[2] - a[2]) || 1;
     rig.walk(
-      T15.points,
-      T15.length,
+      T16.points,
+      T16.length,
       [p[0] + (p[0] - a[0]) / L * 5, p[1] + DIM.eye - 0.35, p[2] + (p[2] - a[2]) / L * 5],
       now(),
       loose
@@ -27063,13 +27392,13 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     const show = S4.mode === "visit" && (!S4.play || S4.play === "seat") && !rig.fade ? ACTIONS2.filter(
       (a) => here(a) && a !== S4.seat && (!a.finale || story && story.done) && !(S4.play && (a.kind === "seat" || a.kind === "door"))
     ).map((a) => {
-      const at = a.kind === "door" && isOn(a) ? besideDoor(a) : a.at;
+      const at = (a.kind === "door" || a.kind === "front") && isOn(a) ? besideDoor(a) : a.at;
       return { a, at, d: Math.hypot(at[0] - rig.pos[0], at[2] - rig.pos[2]) };
     }).filter((q) => q.d < (REACH[q.a.kind] || 2.7)).map((q) => ({ ...q, p: engine.project(q.at) })).filter(
       (q) => q.p.front && q.p.x > 70 && q.p.x < innerWidth - 70 && q.p.y > 100 && q.p.y < innerHeight - 110 && sight(rig.pos, q.at)
     ).map((q) => ({
       ...q,
-      k: Math.abs(q.p.x - innerWidth / 2) + (MINOR[q.a.kind] || 0) + (q.a.kind === "door" && isOn(q.a) ? 140 : 0)
+      k: Math.abs(q.p.x - innerWidth / 2) + (MINOR[q.a.kind] || 0) + ((q.a.kind === "door" || q.a.kind === "front") && isOn(q.a) ? 140 : 0)
     })).sort((p, q) => p.k - q.k).slice(0, 2) : [];
     S4.near = show[0] ? show[0].a : null;
     const ids = new Set(show.map((q) => q.a.id)), taken = marks.filter((m) => m.box).map((m) => m.box);

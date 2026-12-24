@@ -4,6 +4,7 @@ import { SPINE } from '../render/textures/books.js';
 import { seeded } from '../build/mesher.js';
 import { part } from '../build/parts-moving.js';
 import { chandelier, framed, curtains, panelFrame } from '../build/parts.js';
+import { softBox, rollArm, turnedLeg } from '../build/soft.js';
 const T = Math.PI / 2;
 const windowsOf = [[-9.9, 8.925, Math.PI], [-5.9, 8.925, Math.PI], [-12.05, 1.9, T], [-12.05, 7.1, T]];
 
@@ -218,45 +219,116 @@ export default {
         k.uv[i + 1] /= it.d;
       }
     },
-    sofa(M) {
-      M.mat('woodDark');
-      for (const x of [-1.02, 1.02])
-        for (const z of [-0.36, 0.36])
-          M.lathe([[0.018, 0], [0.034, 0.1], [0.034, 0.13]], 8, x, 0, z);
-      M.mat('linen').rbox(2.2, 0.2, 0.86, 0.05, 0, 0.12, 0);
-      for (const s of [-0.49, 0, 0.49]) M.rbox(s ? 0.61 : 0.6, 0.17, 0.66, 0.05, s * 1.27, 0.3, 0.08, 0.035);
+    // Диван: обитое основание с кантом, три подушки сиденья, спинка с пологим «верблюжьим» верхом и подушками,
+    // подлокотники-валики с розеткой на торце, точёные ножки. it.tuft — стёжка с пуговицами (кожаный в кабинете).
+    sofa(M, it = {}) {
+      for (const x of [-1.02, 1.02]) for (const z of [-0.36, 0.36]) turnedLeg(M, x, z, 0.11);
+      const tuft = it.tuft;
+      M.mat('linen');
+      softBox(M, 2.2, 0.22, 0.86, 0, 0.1, 0, { round: 0.18, belly: 0.03, pipe: 'linen', seed: 3 });
+      if (!tuft)
+        for (const k of [-1, 0, 1])
+          softBox(M.mat('linen'), 0.65, 0.15, 0.66, k * 0.67, 0.31, 0.085, {
+            round: 0.32,
+            crown: 0.025,
+            sag: 0.012,
+            belly: 0.04,
+            wrinkle: 0.005,
+            pipe: 'linen',
+            pipeLow: true,
+            seed: 5 + k,
+          });
+      else
+        softBox(M.mat('linen'), 2.0, 0.14, 0.66, 0, 0.31, 0.085, {
+          round: 0.22,
+          crown: 0.02,
+          sag: 0.008,
+          belly: 0.03,
+          pipe: 'linen',
+          seed: 9,
+        });
       M.at(0, 0.3, -0.33, 0, () =>
         M.tilt(0, -0.14, () => {
-          M.rbox(2.12, 0.55, 0.2, 0.08);
-          for (const s of [-1, 0, 1]) M.rbox(0.62, 0.4, 0.15, 0.065, s * 0.625, 0.14, 0.14, 0.01);
+          softBox(M.mat('linen'), 2.12, 0.56, 0.2, 0, 0, 0, {
+            round: 0.25,
+            arch: xn => 0.05 * Math.cos((xn * Math.PI) / 2) ** 2,
+            pipe: 'linen',
+            tuft: tuft ? [9, 4, 0.05, 'linen'] : null,
+            seed: 11,
+          });
+          if (!tuft)
+            for (const k of [-1, 0, 1])
+              softBox(M.mat('linen'), 0.64, 0.42, 0.15, k * 0.65, 0.12, 0.13, {
+                round: 0.42,
+                crown: 0.02,
+                belly: 0.07,
+                wrinkle: 0.006,
+                pipe: 'linen',
+                pipeLow: true,
+                seed: 15 + k,
+              });
         })
       );
-      for (const s of [-1, 1]) {
-        M.rbox(0.2, 0.34, 0.86, 0.06, s * 1.03, 0.22, 0);
-        M.at(s * 1.05, 0.56, -0.43, 0, () =>
-          M.tilt(0, T, () =>
-            M.lathe([[0, 0], [0.095, 0.004], [0.11, 0.03], [0.11, 0.84], [0.095, 0.866], [0, 0.87]], 16)
-          )
-        );
+      for (const sd of [-1, 1]) {
+        softBox(M.mat('linen'), 0.18, 0.34, 0.86, sd * 1.03, 0.2, 0, {
+          round: 0.25,
+          tuft: tuft ? [2, 3, 0.02, 'linen'] : null,
+          seed: 20 + sd,
+        });
+        M.mat('linen');
+        rollArm(M, sd * 1.05, 0.56, 0, 0.87, 0.105, tuft ? 'linen' : 'woodDark', sd);
       }
       cushion(M, 'velvetBlue', -0.72, 0.47, 0.03, 0.44, 0.25);
       cushion(M, 'velvetRed', 0.7, 0.47, 0.03, 0.42, -0.3);
     },
-    armchair(M) {
-      M.mat('woodDark');
-      for (const x of [-0.32, 0.32])
-        for (const z of [-0.32, 0.32])
-          M.lathe([[0.016, 0], [0.03, 0.12], [0.03, 0.16]], 8, x, 0, z);
-      M.mat('velvetBlue').rbox(0.78, 0.18, 0.78, 0.05, 0, 0.15, 0);
-      M.rbox(0.54, 0.17, 0.62, 0.06, 0, 0.32, 0.07, 0.035);
-      M.at(0, 0.33, -0.3, 0, () =>
+    // Кресло; it.type === 'wing' — с «ушами» по бокам спинки (библиотека).
+    armchair(M, it = {}) {
+      for (const x of [-0.32, 0.32]) for (const z of [-0.32, 0.32]) turnedLeg(M, x, z, 0.14);
+      M.mat('velvetBlue');
+      softBox(M, 0.78, 0.18, 0.78, 0, 0.13, 0, { round: 0.18, belly: 0.03, pipe: 'velvetBlue', seed: 31 });
+      softBox(M.mat('velvetBlue'), 0.55, 0.17, 0.62, 0, 0.3, 0.07, {
+        round: 0.32,
+        crown: 0.03,
+        sag: 0.012,
+        belly: 0.05,
+        wrinkle: 0.005,
+        pipe: 'velvetBlue',
+        pipeLow: true,
+        seed: 33,
+      });
+      const wing = it.type === 'wing';
+      M.at(0, 0.32, -0.3, 0, () =>
         M.tilt(0, -0.17, () => {
-          M.rbox(0.7, 0.68, 0.17, 0.08);
-          M.rbox(0.5, 0.5, 0.1, 0.05, 0, 0.12, 0.09, 0);
+          softBox(M.mat('velvetBlue'), 0.72, wing ? 0.78 : 0.68, 0.17, 0, 0, 0, {
+            round: 0.28,
+            arch: xn => (wing ? 0.06 : 0.04) * Math.cos((xn * Math.PI) / 2),
+            pipe: 'velvetBlue',
+            seed: 35,
+          });
+          softBox(M.mat('velvetBlue'), 0.52, 0.5, 0.11, 0, 0.12, 0.1, {
+            round: 0.45,
+            crown: 0.015,
+            belly: 0.06,
+            wrinkle: 0.005,
+            seed: 37,
+          });
+          if (wing)
+            for (const sd of [-1, 1])
+              M.at(sd * 0.33, 0.36, 0.1, -sd * 0.22, () =>
+                softBox(M.mat('velvetBlue'), 0.1, 0.44, 0.3, 0, 0, 0, {
+                  round: 0.3,
+                  arch: zn => 0,
+                  belly: 0.04,
+                  pipe: 'velvetBlue',
+                  seed: 40 + sd,
+                })
+              );
         })
       );
-      for (const s of [-1, 1]) {
-        M.rbox(0.15, 0.36, 0.74, 0.055, s * 0.335, 0.26, 0.02);
+      for (const sd of [-1, 1]) {
+        softBox(M.mat('velvetBlue'), 0.14, 0.34, 0.74, sd * 0.335, 0.22, 0.02, { round: 0.25, seed: 44 + sd });
+        M.mat('velvetBlue');
+        rollArm(M, sd * 0.345, 0.57, 0.02, 0.75, 0.085, 'woodDark', sd);
       }
     },
     table(M) {

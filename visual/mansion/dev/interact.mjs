@@ -231,6 +231,23 @@ ok(
     return villa.rig.pos[1] > 1.9;
   })
 );
+ok(
+  'парадная дверь: закрытая открывается щелчком, открытая пропускает щелчок в проём — шаг наружу',
+  await ev(() => {
+    const front = villa.ACTIONS.find(a => a.id === 'door-main');
+    if (villa.S.front) villa.act(front);
+    run(1);
+    at(0, 7.3, 0, 1.4, 10);
+    villa.tapAt(innerWidth / 2, innerHeight * 0.55);
+    run(1);
+    const opened = !!villa.S.front;
+    at(0, 7.3, 0, 1.3, 10);
+    const z0 = villa.rig.pos[2];
+    villa.tapAt(innerWidth / 2, innerHeight * 0.62);
+    run(4);
+    return opened && !!villa.S.front && villa.rig.pos[2] > z0 + 0.4;
+  })
+);
 await ev(() => {
   at(4.75, 3.35, 4.9, 4.6, 2.4, 5.22);
   villa.rig.yaw = Math.atan2(-0.35, 0.94);
@@ -1241,6 +1258,38 @@ ok(
       villa.belong.wind.strikes === 7 &&
       /пробили семь/.test(document.getElementById('toast').textContent)
     );
+  })
+);
+ok(
+  'двери по сезону: зимой в сад и на оба балкона закрыты, летом открыты',
+  await ev(() => {
+    const D = ['door-terrace', 'door-balcony-front', 'door-balcony-garden'];
+    villa.time.setDate(new Date(2026, 11, 24));
+    const win = D.every(d => villa.engine.shut.has(d)) && !villa.S.front;
+    villa.time.setDate(new Date(2026, 6, 10));
+    const sum = D.every(d => !villa.engine.shut.has(d)) && villa.S.front;
+    villa.time.setDate(new Date(2026, 11, 24));
+    return win && sum;
+  })
+);
+ok(
+  'автосвет: ясным зимним днём в светлой спальне ламп нет, на тёмном чердаке горят, вечером горят и в спальне',
+  await ev(() => {
+    villa.time.setLamps('auto');
+    villa.time.setSky('clear');
+    villa.setHour(12.5, true);
+    const lit = z => {
+      villa.goTo(z);
+      run(6);
+      villa.time.tickLamps(true);
+      const a = villa.ACTIONS.find(q => q.kind === 'lamp' && q.zone === z);
+      return villa.engine.lampState(a.group);
+    };
+    const day = !lit('bedroom') && lit('attic');
+    villa.setHour(19, true);
+    const eve = lit('bedroom');
+    villa.time.setSky('auto');
+    return day && eve;
   })
 );
 await page.keyboard.press('Escape');
