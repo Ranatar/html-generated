@@ -1,0 +1,9 @@
+# сторонний код и сгенерированное
+node_modules/
+src/vendor/
+src/rooms/anchors.js
+bake/*.json
+bake/*.bin
+site/
+archive/
+*.html

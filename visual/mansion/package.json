@@ -13,7 +13,9 @@
     "compat": "eslint --no-eslintrc -c compat.eslintrc.json src --ext .js",
     "e2e": "node dev/e2e.mjs",
     "interact": "node dev/interact.mjs",
-    "shots": "node dev/shots.mjs"
+    "shots": "node dev/shots.mjs",
+    "format": "node tools/format.mjs",
+    "format:check": "node tools/format.mjs --check"
   },
   "devDependencies": {
     "@fontsource/bad-script": "^5.3.1",
@@ -24,6 +26,7 @@
     "esbuild": "^0.24.0",
     "eslint": "^8.57.0",
     "eslint-plugin-compat": "^4.2.0",
+    "prettier": "^3.10.3",
     "three": "^0.128.0"
   }
 }

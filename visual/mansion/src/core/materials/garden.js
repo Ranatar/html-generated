@@ -19,7 +19,8 @@ export default M => ({
   canvas: M(0xf3ebda, 0.92, { tex: 'weave', size: 0.3, bump: 0.3 }),
   canvasStripe: M(0x3d7f86, 0.92, { tex: 'stripe', size: 0.5, bump: 0.2 }),
   canvasCoral: M(0xd8694e, 0.92, { tex: 'weave', size: 0.3, bump: 0.3 }),
-  parasol: M(0xf6eedd, 0.9, { double: true, through: 0.35 }), parasolB: M(0x3d7f86, 0.9, { double: true, through: 0.3 }),
+  parasol: M(0xf6eedd, 0.9, { double: true, through: 0.35 }),
+  parasolB: M(0x3d7f86, 0.9, { double: true, through: 0.3 }),
   // галерея
   cotto: M(0xc58a68, 0.5, { tex: 'cotto', size: 1.2, bump: 0.2, env: 0.5 }),
   wallGarden: M(0xdbe8dc, 0.88, { tex: 'stucco', size: 3.2, bump: 0.12 }),
@@ -28,8 +29,13 @@ export default M => ({
   gravelPale: M(0xe0d2b2, 1, { tex: 'gravel', size: 1.1, bump: 0.8 }),
   leafCitrus: M(0x4f8038, 0.7, { ...cut, through: 0.4 }),
   leafRose: M(0x6f9048, 0.9, { ...cut, through: 0.45 }),
-  lath: M(0xf1ebdd, 0.55, { through: 0.85 }),   // рейки почти не заслоняют стену при запекании
+  lath: M(0xf1ebdd, 0.55, { through: 0.85 }), // рейки почти не заслоняют стену при запекании
   frond: M(0x35591f, 0.6, { double: true, through: 0.4, nobake: true }),
   frondB: M(0x5c8436, 0.6, { double: true, through: 0.4, nobake: true }),
-  bloomRose: M(0xf0869f, 0.75, petal), bloomWhite: M(0xfbf6e6, 0.75, petal), bloomCoral: M(0xe8573c, 0.75, petal), bloomLilac: M(0xa184dc, 0.75, petal), bloomBlue: M(0x8fb0ea, 0.75, petal), orange: M(0xf2901f, 0.55, { nobake: true }),
+  bloomRose: M(0xf0869f, 0.75, petal),
+  bloomWhite: M(0xfbf6e6, 0.75, petal),
+  bloomCoral: M(0xe8573c, 0.75, petal),
+  bloomLilac: M(0xa184dc, 0.75, petal),
+  bloomBlue: M(0x8fb0ea, 0.75, petal),
+  orange: M(0xf2901f, 0.55, { nobake: true }),
 });

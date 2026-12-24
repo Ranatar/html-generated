@@ -27,14 +27,74 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
 }`;
 export class Precip {
   constructor(scene) {
-    this.U = { uCam: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(...BOX) }, uTime: { value: 0 }, uK: { value: 0 }, uWind: { value: 0 }, uSnow: { value: 0 }, uCol: { value: new THREE.Color(0.7, 0.75, 0.8) } };
-    const make = (n, rain) => { const g = new THREE.BufferGeometry(), k = rain ? 2 : 1, a = new Float32Array(n * k * 4); for (let i = 0; i < n; i++) { const s = [Math.random(), Math.random(), Math.random(), Math.random()]; for (let j = 0; j < k; j++) a.set(s, (i * k + j) * 4); } const e = new Float32Array(n * k * 3); if (rain) for (let i = 0; i < n; i++) e[(i * 2 + 1) * 3] = 1; g.setAttribute('aSeed', new THREE.BufferAttribute(a, 4)); g.setAttribute('position', new THREE.BufferAttribute(e, 3));
-      const m = new THREE.ShaderMaterial({ uniforms: this.U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, defines: rain ? { RAIN: '' } : {} }); const o = rain ? new THREE.LineSegments(g, m) : new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = 5; o.visible = false; scene.add(o); return o; };
-    this.rain = make(9000, true); this.snow = make(9000, false); this.before();
+    this.U = {
+      uCam: { value: new THREE.Vector3() },
+      uBox: { value: new THREE.Vector3(...BOX) },
+      uTime: { value: 0 },
+      uK: { value: 0 },
+      uWind: { value: 0 },
+      uSnow: { value: 0 },
+      uCol: { value: new THREE.Color(0.7, 0.75, 0.8) },
+    };
+    const make = (n, rain) => {
+      const g = new THREE.BufferGeometry(),
+        k = rain ? 2 : 1,
+        a = new Float32Array(n * k * 4);
+      for (let i = 0; i < n; i++) {
+        const s = [Math.random(), Math.random(), Math.random(), Math.random()];
+        for (let j = 0; j < k; j++) a.set(s, (i * k + j) * 4);
+      }
+      const e = new Float32Array(n * k * 3);
+      if (rain) for (let i = 0; i < n; i++) e[(i * 2 + 1) * 3] = 1;
+      g.setAttribute('aSeed', new THREE.BufferAttribute(a, 4));
+      g.setAttribute('position', new THREE.BufferAttribute(e, 3));
+      const m = new THREE.ShaderMaterial({
+        uniforms: this.U,
+        vertexShader: VERT,
+        fragmentShader: FRAG,
+        transparent: true,
+        depthWrite: false,
+        defines: rain ? { RAIN: '' } : {},
+      });
+      const o = rain ? new THREE.LineSegments(g, m) : new THREE.Points(g, m);
+      o.frustumCulled = false;
+      o.renderOrder = 5;
+      o.visible = false;
+      scene.add(o);
+      return o;
+    };
+    this.rain = make(9000, true);
+    this.snow = make(9000, false);
+    this.before();
   }
   /** Дождь и снег по погоде; light — яркость неба для цвета капель. */
-  set(w, light) { const r = w.rain, s = w.snow; this.rain.visible = r > 0.01; this.snow.visible = s > 0.01; this.U.uWind.value = w.wind; this.rainK = r; this.snowK = s; const l = Math.min(1, 0.25 + light); this.col = [0.55 * l + 0.1, 0.6 * l + 0.1, 0.68 * l + 0.12]; this.white = [0.95 * l + 0.05, 0.96 * l + 0.05, l]; }
-  step(time, cam) { this.U.uTime.value = time; this.U.uCam.value.copy(cam); }
+  set(w, light) {
+    const r = w.rain,
+      s = w.snow;
+    this.rain.visible = r > 0.01;
+    this.snow.visible = s > 0.01;
+    this.U.uWind.value = w.wind;
+    this.rainK = r;
+    this.snowK = s;
+    const l = Math.min(1, 0.25 + light);
+    this.col = [0.55 * l + 0.1, 0.6 * l + 0.1, 0.68 * l + 0.12];
+    this.white = [0.95 * l + 0.05, 0.96 * l + 0.05, l];
+  }
+  step(time, cam) {
+    this.U.uTime.value = time;
+    this.U.uCam.value.copy(cam);
+  }
   /** Перед отрисовкой каждого вида свой множитель числа частиц. */
-  before() { this.rain.onBeforeRender = () => { this.U.uK.value = this.rainK; this.U.uSnow.value = 0; this.U.uCol.value.setRGB(...this.col); }; this.snow.onBeforeRender = () => { this.U.uK.value = this.snowK; this.U.uSnow.value = 1; this.U.uCol.value.setRGB(...this.white); }; }
+  before() {
+    this.rain.onBeforeRender = () => {
+      this.U.uK.value = this.rainK;
+      this.U.uSnow.value = 0;
+      this.U.uCol.value.setRGB(...this.col);
+    };
+    this.snow.onBeforeRender = () => {
+      this.U.uK.value = this.snowK;
+      this.U.uSnow.value = 1;
+      this.U.uCol.value.setRGB(...this.white);
+    };
+  }
 }
