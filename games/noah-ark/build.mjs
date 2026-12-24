@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FONTS = path.join(HERE, '../../fonts');
 const RAW = 'https://raw.githubusercontent.com/Ranatar/html-generated/refs/heads/main/fonts/';
-export const ORDER = ['core', 'selftest', 'yard', 'story', 'voyage', 'view', 'sound', 'game'];
+export const ORDER = ['core', 'selftest', 'yard', 'story', 'voyage', 'view', 'sound', 'guide', 'game'];
 const read = f => fs.readFileSync(path.join(HERE, 'src', f), 'utf8');
 
 const RANGE = {

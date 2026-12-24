@@ -110,9 +110,6 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
 .faith .choice legend { float: left; margin: 0; }
 #test { padding: 24px; max-width: 900px; margin: 0 auto; }
 #test td { padding: 4px 12px 4px 0; border-top: 1px solid #4a443a; vertical-align: top; }
-#help { max-width: 640px; border: 0; padding: 22px 26px; color: var(--ink); background-color: var(--clay-dry); background-image: var(--grain-dry); font-size: 16px; }
-#help::backdrop { background: rgba(20,18,15,.7); }
-#help h2 { font-size: 22px; }
 
 /* вход и стройка */
 #soundOn { margin-left: auto; } #levels { display: flex; gap: 16px; margin-left: auto; color: var(--scratch-dim); } #levels + #soundOn { margin-left: 0; } #levels[hidden] + #soundOn { margin-left: auto; } #levels label { display: flex; align-items: center; gap: 7px; } #levels input { width: 84px; }
@@ -122,12 +119,12 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
 #top button:hover, #yardTabs button:hover { color: var(--scratch); }
 #top button[aria-pressed=true], #yardTabs button[aria-pressed=true] { color: var(--scratch); border-color: var(--gopher-pale); }
 #game { height: calc(100vh - 38px); display: flex; flex-direction: column; }
-#yardBar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding: 7px 18px; }
-#yardDate { font: 600 18px/1.2 var(--voice); font-feature-settings: "lnum"; min-width: 15em; }
-#yardAct { font: 600 16px/1.2 var(--voice); color: var(--act); min-width: 7em; }
-#yardMoney { color: var(--scratch-dim); min-width: 12em; }
+#yardBar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 7px 18px; }
+#yardDate { font: 600 18px/1.2 var(--voice); font-feature-settings: "lnum"; min-width: 11.5em; }
+#yardAct { font: 600 16px/1.2 var(--voice); color: var(--act); min-width: 5.5em; }
+#yardMoney { color: var(--scratch-dim); min-width: 11.5em; }
 #speeds .pick { flex: none; }
-#yardTabs { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-left: auto; }
+#yardTabs { display: flex; flex-wrap: wrap; gap: 2px 15px; margin-left: auto; }
 #yardMain { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
 .stage { position: relative; min-height: 0; overflow: auto; background-color: var(--clay-wet); background-image: var(--grain-wet); scrollbar-color: var(--scratch-dim) transparent; }
 .stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -148,7 +145,7 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
 #yardStrip p { margin: 3px 0 0; } #yardStrip .voice { font-size: 16px; line-height: 1.35; }
 .order { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 6px; } .order > span { min-width: 104px; }
 .mini { background: none; border: 1px solid var(--groove); border-radius: 2px; padding: 3px 8px; min-height: 28px; } .mini[aria-pressed=true] { background: var(--groove); box-shadow: inset 0 0 0 1px var(--scratch); }
-.tabletGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px 34px; padding: 18px 26px; max-width: 1100px; } .tabletGrid h2 { margin: 0 0 10px; font-size: 20px; }
+.tabletGrid { align-content: start; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px 34px; padding: 18px 26px; max-width: 1100px; } .tabletGrid h2 { margin: 0 0 10px; font-size: 20px; }
 .locked small { grid-column: 1 / -1; color: var(--scratch-dim); font-size: 14px; } .locked input, .locked .pick { opacity: .55; }
 .try { border-top: 1px solid rgba(37,33,27,.28); padding: 5px 0 8px; } .try em { font-style: normal; color: var(--ink-soft); }
 .counter { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; padding: 4px 0; } .counter small { grid-column: 1 / -1; color: var(--ink-soft); font-size: 14px; } .counter .step { display: flex; align-items: center; gap: 8px; } .counter b { min-width: 26px; text-align: center; } .counter .pick { min-width: 32px; }
@@ -183,6 +180,24 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
 #stormForces { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 150px; background: rgba(20,18,15,.9); pointer-events: none; }
 .ending .replayBox { height: 300px; margin: 20px 0 0; }
 
+/* руководство */
+#guide { height: calc(100vh - 38px); display: grid; grid-template-columns: 250px minmax(0, 1fr); }
+#guideNav { padding: 20px 20px; overflow-y: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+#guideNav button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 5px 0; text-align: left; font-size: 16px; color: var(--scratch-dim); } #guideNav button:hover { color: var(--scratch); } #guideNav button[aria-pressed=true] { color: var(--scratch); border-color: var(--gopher-pale); }
+#guideText { overflow-y: auto; padding: 8px 44px 40vh; font-size: 17px; line-height: 1.45; } #guideText:focus-visible { outline-offset: -3px; }
+#guideText section { max-width: 70ch; padding-top: 20px; } #guideText h2 { font-size: 26px; margin-bottom: 8px; } #guideText p { margin: 0 0 11px; }
+#guideText dl { display: grid; grid-template-columns: minmax(110px, 11em) 1fr; margin: 4px 0 14px; } #guideText dt { font-weight: 700; } #guideText dt, #guideText dd { margin: 0; padding: 6px 12px 6px 0; border-top: 1px solid rgba(37,33,27,.28); }
+.spoiler summary { cursor: pointer; text-decoration: underline; text-underline-offset: 4px; font-weight: 700; } .spoiler p { margin-top: 8px !important; }
+
+/* подсказки новичку */
+.steps { border: 1px solid var(--ink-soft); border-radius: 2px; padding: 10px 12px 8px; margin-bottom: 16px; } .steps h2 { margin: 0 0 4px !important; }
+.step1 { display: grid; grid-template-columns: 20px 1fr; gap: 0 4px; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid rgba(37,33,27,.28); padding: 6px 0; } .step1:hover b { text-decoration: underline; text-underline-offset: 3px; } .step1 span { grid-column: 2; color: var(--ink-soft); } .step1.done b { font-weight: 400; color: var(--ink-soft); } .step1.done span { display: none; }
+.steps .plain { color: var(--ink-soft); margin-top: 4px; }
+.verdict { font: 600 17px/1.35 var(--voice); margin: 0 0 8px !important; } .verdict.bad { color: var(--iron); }
+.note { display: block; grid-column: 1 / -1; color: var(--scratch-dim); font-size: 14px; line-height: 1.25; margin-top: -2px; } .choice .note { margin-top: 4px; }
+#whyGo { color: var(--act); } #card:focus { outline: none; }
+.answers { counter-reset: a; } .answer { counter-increment: a; } .answer::before { content: counter(a); display: inline-block; min-width: 1.3em; font: 500 14px/1 var(--text); color: var(--ink-soft); } @media (hover: none) { .answer::before { content: none; } }
+
 @media (max-width: 1100px) {
   #game { height: auto; min-height: calc(100vh - 38px); }
   #yardMain { display: block; } .stage { min-height: 320px; } .stage.t-sea { min-height: 560px; } .stage.t-tablet, .stage.t-people, .stage.t-book, .stage.t-end, .stage.t-past, .stage.t-pens { min-height: 0; } #yardSide { overflow: visible; }
@@ -195,6 +210,7 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
   #tablet { order: 1; }
 }
 @media (max-width: 620px) {
+  #guide { display: block; height: auto; } #guideNav { flex-direction: row; flex-wrap: wrap; gap: 0 14px; padding: 8px 18px; } #guideText { padding: 0 18px 40px; } #guideText dl { display: block; } #guideText dd { border: 0; padding-top: 0; }
   .replay { flex-wrap: wrap; gap: 4px 12px; } .replay b { order: 3; width: 100%; min-width: 0; } .replayBox { min-height: 300px; }
   #top { height: auto; min-height: 38px; flex-wrap: wrap; gap: 0 14px; padding: 4px 18px; } #levels { order: 9; width: 100%; margin: 0; }
   #weather { grid-template-columns: 1fr 1fr; }
@@ -205,7 +221,7 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
 </style>
 </head>
 <body>
-<header id="top"><b>План Ковчега</b><button type="button" id="toYard">Стройка</button><button type="button" id="toLab">Лаборатория</button><span id="levels" hidden><label>Работа <input type="range" id="level-work" min="0" max="100" value="70"></label><label>Вода <input type="range" id="level-water" min="0" max="100" value="70"></label></span><button type="button" id="soundOn" aria-pressed="false">Звук выключен</button><button type="button" id="helpOpen">Справка</button></header>
+<header id="top"><b>План Ковчега</b><button type="button" id="toYard">Стройка</button><button type="button" id="toLab">Лаборатория</button><button type="button" id="toGuide">Руководство</button><span id="levels" hidden><label>Работа <input type="range" id="level-work" min="0" max="100" value="70"></label><label>Вода <input type="range" id="level-water" min="0" max="100" value="70"></label></span><button type="button" id="soundOn" aria-pressed="false">Звук выключен</button></header>
 <main id="game" hidden>
   <div id="yardBar" class="wet">
     <span id="yardDate"></span><span id="yardAct"></span><span id="yardMoney"></span>
@@ -215,14 +231,15 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
   <div id="yardMain">
     <div id="yardStage" class="stage"></div>
     <aside id="yardSide" class="dry"></aside>
-    <section id="card" class="dry" role="dialog" aria-label="Случай" hidden></section>
+    <section id="card" class="dry" tabindex="-1" role="dialog" aria-label="Случай" hidden></section>
   </div>
   <div id="yardStrip" class="wet">
     <div id="orders"></div>
-    <div><h2 id="whyHead"></h2><p id="whyBody"></p></div>
+    <div><h2 id="whyHead"></h2><p id="whyBody"></p><button type="button" class="plain" id="whyGo"></button></div>
     <div><h2>Последняя запись</h2><p id="lastNote" class="voice"></p></div>
   </div>
 </main>
+<main id="guide" hidden></main>
 <main id="lab" hidden>
   <section id="tablet" class="wet" aria-label="Табличка: проект корпуса">
     <h1>Лаборатория</h1>
@@ -255,29 +272,6 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
     <div class="faith" id="faith"></div>
   </section>
 </main>
-<dialog id="help" class="dry">
-  <div id="helpYard">
-    <h2>Как вести стройку</h2>
-    <p>Ты записываешь за Ноем и считаешь. Габариты даны, остальное решаешь ты. Когда придёт вода, неизвестно, и проверка будет одна.</p>
-    <p><b>Табличка.</b> Здесь толщина, соединения, стены, смола. Меняй смело: новый счёт вступит в силу, только когда ты его примешь. Опыты делают числа точнее.</p>
-    <p><b>Люди и Дороги.</b> Нанимай артели, следи, чтобы денег хватало на год. Брус возят волы, их сперва мало. Кто где работает, решает Иафет, пока ты не возьмёшься сам.</p>
-    <p><b>Обшивка.</b> Каждый пояс помнит, кто его клал. Брак, место которого записано в хронике, на воде находят сразу.</p>
-    <p><b>Разбор.</b> Стройку можно прокрутить назад по лунам и увидеть, где ушло время. Назад она от этого не пойдёт.</p>
-    <p><b>Внизу</b> всегда сказано, что сейчас держит работу. Если стройка стоит, начни оттуда.</p>
-    <p><b>Записи.</b> После сцен ты выбираешь, что останется на табличке. Можно промолчать. Из этого складывается повесть, и не только она.</p>
-    <p>Пробел — пауза, 1–3 — скорость. Партия сохраняется сама, отката нет.</p>
-  </div>
-  <div id="helpLab">
-  <h2>Как это читать</h2>
-  <p>Длинный деревянный корпус губит не слабое дерево, а сдвиг. Волна приподнимает середину, концы повисают, и пояса обшивки ползут друг по другу. Смола терпит малое смещение, потом рвётся, и шов начинает пить воду.</p>
-  <p><b>Под корпусом</b> — силы по его длине. Пунктир на верхнем графике показывает, сколько швы держат. Ниже — обшивка, развёрнутая плашмя: посередине днище, по краям борта. Светлое дерево нагружено до предела, а мокрый шов отмечен каплей.</p>
-  <p><b>Справа</b> любое число можно раскрыть и увидеть, откуда оно взялось.</p>
-  <p>Волна идёт вживую. Износ и вода в трюме идут быстрее, во столько раз, сколько указано под кнопкой скорости. Прогиб на рисунке преувеличен, множитель подписан.</p>
-  <p>Прочность соединений, терпимость смолы и труд — допущения. Модель поверена на шхуне «Вайоминг»: в волну четыре метра она течёт, но живёт на насосах.</p>
-  <p>Пробел — пауза, R — спустить заново.</p>
-  </div>
-  <p><button class="pick" id="helpClose">Закрыть</button></p>
-</dialog>
 <script>
 /*SCRIPT*/
 </script>

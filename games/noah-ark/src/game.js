@@ -613,6 +613,121 @@ const Game = (() => {
   };
   const panel = () => $('yardSide');
 
+  const TAB_TITLES = {
+    yard: 'Стройка и список работ',
+    tablet: 'Проект корпуса и опыты',
+    skin: 'Обшивка: кто клал и кто смотрел',
+    roads: 'Лес, волы, закупки',
+    people: 'Артели, наём, деньги',
+    book: 'Записи и сохранение',
+    past: 'Как шла стройка',
+    pens: 'Кто из зверей где стоит',
+    sea: 'Корпус на волне и восемь пар рук',
+    end: 'Чем кончилось',
+  };
+  const drafted = g => g.phase === 'yard' && !!ui.draft && Yard.OPEN.some(k => g.design[k] !== ui.draft[k]);
+  /* сколько метров зыби терпят швы; считается заново, только когда сменился проект */
+  const strength = design => {
+    const key = Design.encode(design);
+    if (ui.holdKey !== key) {
+      ui.holdKey = key;
+      ui.holdVal = Yard.holds(Hull.build(design));
+    }
+    return ui.holdVal;
+  };
+  const verdict = v =>
+    v < 1
+      ? ['Разойдётся в первую же бурю.', 'bad']
+      : v < 2.5
+        ? ['До берега может не дойти.', 'bad']
+        : v < 4
+          ? ['Выдержит, если работа будет чистой.', '']
+          : ['Есть запас и на плохие руки.', ''];
+  /* первые шаги и последние сборы: список, который сам себя отмечает */
+  const steps = () => {
+    const g = ui.g;
+    if (g.guideOff) return '';
+    const men = Yard.people(g),
+      late = g.done.shell > 0.8,
+      list = late
+        ? [
+            [g.hay >= 590, 'Сено на год', 'Есть ' + f(g.hay) + ' т, нужно 590.', 'roads'],
+            [g.fish >= 45, 'Рыба для хищных', 'Есть ' + f(g.fish) + ' т, нужно 45.', 'roads'],
+            [
+              !g.cells.some(c => c && c.known && !c.noted),
+              'Разобраться с браком',
+              'Переложить его или записать, где он: на воде найдут сразу.',
+              'skin',
+            ],
+          ]
+        : [
+            [
+              strength(g.design) >= 2.5,
+              'Сделать счёт крепче',
+              'Швы терпят зыбь до ' + span(Yard.range(g, strength(g.design), 1), 1) + ' м. Нужно хотя бы 2,5.',
+              'tablet',
+            ],
+            [
+              men >= 45,
+              'Нанять людей',
+              'Сейчас ' +
+                men +
+                ', нужно около 50. ' +
+                (g.offers.length ? 'У ворот ждут.' : 'Приходят раз в три-четыре недели.'),
+              'people',
+            ],
+            [g.oxen >= 14, 'Купить волов', 'Сейчас пар: ' + g.oxen + '. Нужно хотя бы 14.', 'roads'],
+            [
+              g.check !== 'none',
+              'Решить, кто принимает швы',
+              'Это внизу слева. Сим видит почти всё, Хам — половину.',
+              'people',
+            ],
+            [g.day > 0, 'Пустить время', 'Само остановится, когда понадобится решение.', ''],
+          ];
+    if (list.every(q => q[0])) return '';
+    const box = el(
+      'section',
+      { className: 'steps' },
+      el('h2', { textContent: late ? 'Пока не пришла вода' : 'С чего начать' })
+    );
+    for (const [done, name, text, tab] of list)
+      box.append(
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'step1' + (done ? ' done' : ''),
+            onclick: () => {
+              if (tab) {
+                ui.tab = tab;
+                render();
+              } else speed(2);
+            },
+          },
+          el('i', { textContent: done ? '✓' : '' }),
+          el('b', { textContent: name }),
+          el('span', { textContent: text })
+        )
+      );
+    box.append(
+      button(
+        'Больше не подсказывать',
+        () => {
+          g.guideOff = true;
+          render();
+        },
+        { className: 'plain' }
+      )
+    );
+    return box;
+  };
+  const yardSide = () => [
+    steps(),
+    el('h2', { textContent: 'Работы' }),
+    el('p', { className: 'hint', textContent: 'Кнопка справа меняет очередь: ждать, наравне, сначала.' }),
+    works(),
+  ];
   const works = () => {
     const g = ui.g,
       n = Yard.hullOf(g).norm,
@@ -681,9 +796,28 @@ const Game = (() => {
     const [a, b] = r;
     return f(a, d) === f(b, d) ? f(a, d) : f(a, d) + '–' + f(b, d);
   };
+  const NOTES = {
+    bottom: 'Тяжелее и дороже, но на сдвиг влияет мало',
+    side: 'То же: толщиной сдвиг не взять',
+    roof: 'Держит только себя и дождь',
+    inner: 'Делят сдвиг с бортами. Сильно помогают',
+    frame: 'Реже рёбра — меньше труда, доска гнётся сильнее',
+    stagger: 'Чтобы стыки не пришлись на одно место',
+    bulk: 'Держат воду в одном отсеке. От трёх отсеков',
+    joint: 'От этого корпус зависит больше всего',
+    per: 'Чаще — крепче, но и труда больше',
+    diag: 'Берут на себя часть сдвига',
+    pitchOut: 'Каждый слой — ещё смола и труд',
+    pitchIn: 'Вторая преграда, если снаружи порвётся',
+    cloth: 'Шов терпит вдвое большее смещение',
+    ballast: 'Держит на киле. Много — тяжелее волне и рукам',
+    tank: 'Дождь их пополняет. Полные добавляют веса',
+    window: 'Ниже — душно, выше — заливает',
+  };
   const tablet = (side, stage) => {
     const g = ui.g;
     ui.draft = ui.draft || { ...g.design };
+    for (const k of Yard.OPEN) if (Yard.locked(g, k)) ui.draft[k] = g.design[k];
     ui.reg = {};
     const col = el('div', { className: 'tabletGrid' }),
       names = { wood: 'Дерево', seam: 'Швы', load: 'Груз' };
@@ -714,7 +848,7 @@ const Game = (() => {
           c.title = why;
           for (const x of c.querySelectorAll('input,button')) x.disabled = true;
           c.append(el('small', { textContent: why }));
-        }
+        } else if (NOTES[k]) c.append(el('span', { className: 'note', textContent: NOTES[k] }));
         box.append(c);
       }
       col.append(box);
@@ -806,27 +940,13 @@ const Game = (() => {
       });
       return box;
     };
-    side.replaceChildren(
-      el('h2', { textContent: 'Что выходит по счёту' }),
-      row('Швы терпят зыбь до', span(rg(a.holds, 1), 1) + ' м', span(rg(b.holds, 1), 1) + ' м'),
-      row('Осталось труда, лет', span(rg(a.years, 2), 1), span(rg(b.years, 2), 1)),
-      row('Ещё нужно бруса', span(rg(a.lumber, 3)) + ' м³', span(rg(b.lumber, 3)) + ' м³'),
-      row('Смолы на весь корпус', span(rg(a.pitch, 4)) + ' т', span(rg(b.pitch, 4)) + ' т'),
-      row('Железа', f(a.iron) + ' т', f(b.iron) + ' т'),
-      row('Осадка', span(rg(a.T, 5), 1) + ' м', span(rg(b.T, 5), 1) + ' м'),
-      row('Качнёт за', span(rg(a.period, 6), 1) + ' с', span(rg(b.period, 6), 1) + ' с'),
-      el('p', {
-        className: 'hint',
-        textContent:
-          g.know < 3
-            ? 'Мы считаем грубо, поэтому вместо чисел — промежутки. Опыты их сузят. Годы считаны для всех, кто сейчас с нами. Тронь строку, чтобы увидеть, из чего она сложена.'
-            : 'Точнее без большой воды не узнать.',
-      })
-    );
+    const head = el('div'),
+      [says, tone] = verdict(strength(ui.draft));
+    head.append(el('p', { className: 'verdict ' + tone, textContent: says }));
     if (diff) {
       const now = Yard.stiffness(ui.draft),
         weak = g.cells.filter(c => c && Yard.stiffness(c) < now * 0.8).length;
-      side.append(
+      head.append(
         el('p', {
           className: 'hint strong',
           textContent: weak
@@ -835,7 +955,7 @@ const Game = (() => {
               ' ' +
               pl(weak, 'пояс', 'пояса', 'поясов') +
               ' по старому счёту. Они останутся слабее, пока их не переложат.'
-            : 'Уложенного это не касается.',
+            : 'Пока это черта на глине. Стройка пойдёт по новому счёту, когда ты его примешь.',
         }),
         el(
           'div',
@@ -846,7 +966,7 @@ const Game = (() => {
             save();
             render();
           }),
-          button('Стереть', () => {
+          button('Вернуть прежний', () => {
             ui.draft = null;
             render();
           })
@@ -855,7 +975,7 @@ const Game = (() => {
     } else {
       const weak = Yard.weaker(g);
       if (weak.length)
-        side.append(
+        head.append(
           el(
             'div',
             { className: 'actions' },
@@ -874,6 +994,24 @@ const Game = (() => {
           )
         );
     }
+    side.replaceChildren(
+      el('h2', { textContent: 'Что выходит по счёту' }),
+      head,
+      row('Швы терпят зыбь до', span(rg(a.holds, 1), 1) + ' м', span(rg(b.holds, 1), 1) + ' м'),
+      row('Осталось труда, лет', span(rg(a.years, 2), 1), span(rg(b.years, 2), 1)),
+      row('Ещё нужно бруса', span(rg(a.lumber, 3)) + ' м³', span(rg(b.lumber, 3)) + ' м³'),
+      row('Смолы на весь корпус', span(rg(a.pitch, 4)) + ' т', span(rg(b.pitch, 4)) + ' т'),
+      row('Железа', f(a.iron) + ' т', f(b.iron) + ' т'),
+      row('Осадка', span(rg(a.T, 5), 1) + ' м', span(rg(b.T, 5), 1) + ' м'),
+      row('Качнёт за', span(rg(a.period, 6), 1) + ' с', span(rg(b.period, 6), 1) + ' с'),
+      el('p', {
+        className: 'hint',
+        textContent:
+          g.know < 3
+            ? 'Мы считаем грубо, поэтому вместо чисел — промежутки. Опыты их сузят. Годы считаны для всех, кто сейчас с нами. Тронь строку, чтобы увидеть, из чего она сложена.'
+            : 'Точнее без большой воды не узнать.',
+      })
+    );
     side.append(el('h2', { textContent: 'Опыты' }));
     for (const [id, t] of Object.entries(Yard.TRIES))
       side.append(
@@ -1088,7 +1226,7 @@ const Game = (() => {
       item = (what, text, cost) =>
         shop.append(
           button(
-            text + ' — ' + cost,
+            text + ' — ' + coin(cost),
             () => {
               Yard.buy(g, what);
               render();
@@ -1101,6 +1239,41 @@ const Game = (() => {
     item('hay', 'Сено, 25 т', 45);
     item('fish', 'Сушёная рыба, 10 т', 20);
     side.append(
+      el('h2', { textContent: 'Возить' }),
+      counter(
+        'Воловьи пары',
+        String(g.oxen),
+        () => Yard.sell(g, 'ox'),
+        () => Yard.buy(g, 'ox'),
+        'Пара стоит 24 сикля и везёт кубометр за семь дней. Нужно ещё ' +
+          f(Math.max(0, need)) +
+          ' м³' +
+          (need > 50 && g.oxen ? ', с этими парами года на ' + f(Math.max(1, (need * 7) / g.oxen / 330)) : '') +
+          '.'
+      ),
+      g.done.pier >= 1
+        ? counter(
+            'Лодки на сплаве',
+            String(g.rafts),
+            () => Yard.sell(g, 'raft'),
+            () => Yard.buy(g, 'raft'),
+            'Лодка — 18 сиклей и 2 в луну. Быстро, но брус приходит мокрым; летом Река мелеет.'
+          )
+        : button(
+            g.prior.pier ? 'Причал строится: ' + f(g.done.pier * 100) + ' %' : 'Строить причал для сплава',
+            () => {
+              g.prior.pier = g.prior.pier ? 0 : 2;
+              render();
+            },
+            { pressed: g.prior.pier > 0 }
+          ),
+      el('h2', { textContent: 'Купить' }),
+      shop,
+      el('h2', { textContent: 'Лежит у нас' }),
+      line('Смола', f(g.pitch) + ' т, на корпус нужно ' + f(Yard.hullOf(g).norm.pitchTon)),
+      line('Железо', f(g.iron, 1) + ' т'),
+      line('Сено', f(g.hay) + ' т, на год нужно 590'),
+      line('Рыба', f(g.fish) + ' т, хищным на год нужно 45'),
       el('h2', { textContent: 'Лес' }),
       picks(
         'Где рубить',
@@ -1136,37 +1309,7 @@ const Game = (() => {
       }),
       picks('Сырой брус в обшивку', { true: 'Можно', false: 'Ждать сухого' }, g.wet, k => {
         g.wet = k === 'true';
-      }),
-      counter(
-        'Воловьи пары',
-        String(g.oxen),
-        () => Yard.sell(g, 'ox'),
-        () => Yard.buy(g, 'ox'),
-        'Пара стоит 24 сикля и везёт кубометр за семь дней. Всего нужно ещё ' + f(Math.max(0, need)) + ' м³.'
-      ),
-      g.done.pier >= 1
-        ? counter(
-            'Лодки на сплаве',
-            String(g.rafts),
-            () => Yard.sell(g, 'raft'),
-            () => Yard.buy(g, 'raft'),
-            'Лодка — 18 сиклей и 2 в луну. Быстро, но брус приходит мокрым; летом Река мелеет.'
-          )
-        : button(
-            g.prior.pier ? 'Причал строится: ' + f(g.done.pier * 100) + ' %' : 'Строить причал для сплава',
-            () => {
-              g.prior.pier = g.prior.pier ? 0 : 2;
-              render();
-            },
-            { pressed: g.prior.pier > 0 }
-          ),
-      el('h2', { textContent: 'Купить' }),
-      shop,
-      el('h2', { textContent: 'Лежит у нас' }),
-      line('Смола', f(g.pitch) + ' т, на корпус нужно ' + f(Yard.hullOf(g).norm.pitchTon)),
-      line('Железо', f(g.iron, 1) + ' т'),
-      line('Сено', f(g.hay) + ' т, на год нужно 590'),
-      line('Рыба', f(g.fish) + ' т, хищным на год нужно 45')
+      })
     );
   };
 
@@ -1239,34 +1382,7 @@ const Game = (() => {
       list.append(card);
     }
     stage.append(list);
-    side.append(
-      el('h2', { textContent: 'Как работать' }),
-      picks('Людей расставляет', { true: 'Иафет', false: 'Я сам' }, g.auto, k => {
-        g.auto = k === 'true';
-        if (g.auto) Yard.advise(g);
-      }),
-      picks('Темп', Yard.PACE, g.pace, k => {
-        g.pace = k;
-      }),
-      picks('Швы принимает', Yard.CHECK, g.check, k => {
-        g.check = k;
-      }),
-      picks('Седьмой день', { true: 'Покой', false: 'Работать' }, g.rest, k => {
-        g.rest = k === 'true';
-      }),
-      line('Уходит за год', coin(Yard.outgo(g))),
-      line('Приходит за год', coin(Yard.INCOME)),
-      line(
-        'Хватит',
-        Yard.outgo(g) <= Yard.INCOME
-          ? 'надолго'
-          : g.money <= 0
-            ? 'уже не хватает'
-            : 'на ' + f(g.money / (Yard.outgo(g) - Yard.INCOME), 1) + ' года',
-        Yard.outgo(g) > Yard.INCOME && g.money < (Yard.outgo(g) - Yard.INCOME) * 2 ? 'bad' : ''
-      ),
-      el('h2', { textContent: 'Просятся в работу' })
-    );
+    side.append(el('h2', { textContent: 'Просятся в работу' }));
     if (!g.offers.length)
       side.append(
         el('p', { className: 'hint', textContent: 'Сегодня у ворот никого. Заходят раз в три-четыре недели.' })
@@ -1300,6 +1416,34 @@ const Game = (() => {
           )
         )
       );
+    side.append(
+      el('h2', { textContent: 'Как работать' }),
+      picks('Людей расставляет', { true: 'Иафет', false: 'Я сам' }, g.auto, k => {
+        g.auto = k === 'true';
+        if (g.auto) Yard.advise(g);
+      }),
+      picks('Темп', Yard.PACE, g.pace, k => {
+        g.pace = k;
+      }),
+      picks('Швы принимает', Yard.CHECK, g.check, k => {
+        g.check = k;
+      }),
+      picks('Седьмой день', { true: 'Покой', false: 'Работать' }, g.rest, k => {
+        g.rest = k === 'true';
+      }),
+      line('Труда осталось, лет', span(Yard.range(g, est(g.design).years, 2), 1)),
+      line('Уходит за год', coin(Yard.outgo(g))),
+      line('Приходит за год', coin(Yard.INCOME)),
+      line(
+        'Хватит',
+        Yard.outgo(g) <= Yard.INCOME
+          ? 'надолго'
+          : g.money <= 0
+            ? 'уже не хватает'
+            : 'на ' + f(g.money / (Yard.outgo(g) - Yard.INCOME), 1) + ' года',
+        Yard.outgo(g) > Yard.INCOME && g.money < (Yard.outgo(g) - Yard.INCOME) * 2 ? 'bad' : ''
+      )
+    );
   };
   const give = (name, text, type) => {
     const a = el('a', {
@@ -1444,7 +1588,20 @@ const Game = (() => {
       notes = el('div', { className: 'notes' });
     for (const n of v.notes.slice(-3).reverse())
       notes.append(el('p', {}, el('time', { textContent: 'День ' + (n.day + 1) }), n.text));
+    const tip = el(
+      'details',
+      { className: 'count', open: ui.seaTip === undefined ? v.day < 20 : ui.seaTip },
+      el('summary', {}, el('b', { textContent: 'Что здесь делать' })),
+      el('p', {
+        textContent:
+          'В спокойные дни ничего: Емзара раздаёт дела сама. Следи за водой в трюме и усталостью. В шторм сверху появятся кнопки. Мокрый шов на развёртке отмечен каплей, тронь его.',
+      })
+    );
+    tip.addEventListener('toggle', () => {
+      ui.seaTip = tip.open;
+    });
     side.replaceChildren(
+      tip,
       el('h2', { textContent: 'Адатанеса пишет' }),
       notes,
       line('Приходит воды', f(v.leakDay || 0, 0) + ' м³ в сутки', (v.leakDay || 0) > 80 ? 'bad' : ''),
@@ -2056,23 +2213,30 @@ const Game = (() => {
       }),
       el('p', {
         textContent:
-          'Толщину борта, соединения, стены внутри, людей, лес и смолу решаешь ты. Когда придёт вода, не знает никто. Проверка будет одна.',
+          'Всё остальное решаешь ты: толщину, соединения, людей, лес, смолу. Построй корпус, пока не пришла вода, и проживи на ней год. Срока не знает никто, проверка будет одна.',
       }),
       el('p', {
         textContent:
-          'Ты — тот, кто записывает. После пролога загляни в табличку: первый счёт на ней слабый. Потом найми людей и пусти время.',
+          'Ты ещё и записываешь. Сначала будет короткая сцена, потом на площадке появится список, с чего начать.',
       }),
-      el('p', {}, el('label', { htmlFor: 'seedBox', textContent: 'Зерно партии ' }), num),
       el(
         'div',
         { className: 'actions' },
         button('Начать стройку', () => begin(Units.clamp(Math.round(+num.value) || 1, 1, 999999))),
+        button('Прочитать руководство', () => App.show('guide')),
         again && ui.g
           ? button('Вернуться', () => {
               card.hidden = true;
               render();
             })
           : ''
+      ),
+      el(
+        'p',
+        { className: 'hint' },
+        el('label', { htmlFor: 'seedBox', textContent: 'Зерно партии ' }),
+        num,
+        ' То же число — та же партия.'
       )
     );
     card.dataset.kind = '';
@@ -2165,8 +2329,7 @@ const Game = (() => {
     );
     card.hidden = false;
     card.scrollTop = 0;
-    const b = card.querySelector('button:not(:disabled)');
-    if (b) b.focus({ preventScroll: true });
+    card.focus({ preventScroll: true });
     const cue = {
       flute: () => Sound.flute(1),
       s52: () => Sound.flute(1.25),
@@ -2184,7 +2347,7 @@ const Game = (() => {
     if ((p.scene === 's0' && p.step === 'record') || (p.scene === 's318' && p.step === 'record'))
       Sound.knock(3, 0.3, 0.6);
   };
-  const halt = ([head, body]) => {
+  const halt = ([head, body, to, label]) => {
     const card = $('card');
     card.dataset.kind = 'halt';
     card.classList.remove('wide');
@@ -2200,7 +2363,7 @@ const Game = (() => {
       el(
         'div',
         { className: 'actions' },
-        button('К дорогам и закупкам', () => leave('roads')),
+        to ? button(label, () => leave(to)) : '',
         button('Знаю, пусть идёт', () => {
           leave('');
           speed(ui.wasSpeed || 2);
@@ -2213,6 +2376,7 @@ const Game = (() => {
   const answer = i => {
     const g = ui.g,
       was = g.phase;
+    if (performance.now() - (ui.cutAt || -999) < 350) return; // время прервалось под рукой: это нажатие было не сюда
     Happenings.choose(g, i);
     if (g.phase !== was) {
       ui.tab = '';
@@ -2247,10 +2411,10 @@ const Game = (() => {
       ...Object.entries(tabs).map(([k, n]) => {
         const b = el('button', {
           type: 'button',
-          textContent: n,
+          textContent: n + (k === 'tablet' && drafted(g) ? ' •' : ''),
+          title: k === 'tablet' && drafted(g) ? 'Здесь есть непринятый счёт' : TAB_TITLES[k] || '',
           onclick: () => {
             ui.tab = k;
-            ui.draft = null;
             render();
           },
         });
@@ -2264,7 +2428,7 @@ const Game = (() => {
     side.replaceChildren();
     if (ui.tab === 'yard') {
       stage.append(el('canvas', { id: 'yardView' }));
-      side.append(el('h2', { textContent: 'Работы' }), works());
+      side.append(...yardSide());
     } else if (ui.tab === 'tablet') tablet(side, stage);
     else if (ui.tab === 'skin') skinTab(side, stage);
     else if (ui.tab === 'roads') roads(side, stage);
@@ -2286,7 +2450,16 @@ const Game = (() => {
       sea = g.phase === 'sea' || g.sea;
     setText(
       $('yardDate'),
-      g.phase === 'end' && !g.sea ? '' : g.sea ? 'На воде, день ' + (g.sea.day + 1) : Yard.date(g.day)
+      g.phase === 'end' && !g.sea
+        ? ''
+        : g.sea
+          ? 'На воде, день ' + (g.sea.day + 1)
+          : 'Год ' +
+            (Math.floor(g.day / 360) + 1) +
+            ', луна ' +
+            (Math.floor((g.day % 360) / 30) + 1) +
+            ', день ' +
+            ((g.day % 30) + 1)
     );
     setText(
       $('yardMoney'),
@@ -2299,9 +2472,13 @@ const Game = (() => {
     setText($('yardAct'), g.phase === 'end' ? '' : ACTS[g.sea ? 6 : g.act]);
     box.hidden = !!sea || g.phase !== 'yard';
     if (box.hidden) return;
-    const [head, body] = Yard.reason(g);
+    const [head, body, tab, label] = Yard.reason(g),
+      go = $('whyGo');
     setText($('whyHead'), head);
     setText($('whyBody'), body);
+    setText(go, label);
+    go.hidden = !tab || tab === ui.tab;
+    go.dataset.tab = tab;
     let n = g.log.length - 1;
     while (n > 0 && g.log[n].minor) n--;
     setText($('lastNote'), g.log[n] ? g.log[n].text : '');
@@ -2400,6 +2577,7 @@ const Game = (() => {
         }
         if (g.pending) {
           ui.wasSpeed = ui.speed;
+          ui.cutAt = now;
           speed(0);
           ui.acc = 0;
           save();
@@ -2409,9 +2587,26 @@ const Game = (() => {
           ui.tab = 'end';
           save();
           render();
+        } else if (g.done.keel > 0.08 && g.done.keel < 0.3 && !g.stuckAt.keel && strength(g.design) < 2.5) {
+          /* последний миг, когда толщину ещё можно изменить */
+          g.stuckAt.keel = g.day;
+          ui.wasSpeed = ui.speed;
+          speed(0);
+          ui.acc = 0;
+          halt([
+            '«Ещё не поздно, — сказал Сим и сел на килевой брус, чтобы его не тянули дальше. — Посчитай снова».',
+            'По нынешнему счёту швы терпят зыбь до ' +
+              span(Yard.range(g, strength(g.design), 1), 1) +
+              ' м. ' +
+              verdict(strength(g.design))[0] +
+              ' Когда киль ляжет, толщину днища и борта уже не изменить.',
+            'tablet',
+            'К табличке',
+          ]);
         } else if (g.stuck >= 6 && g.day - (g.stuckAt[g.short] || -999) > 180) {
           g.stuckAt[g.short] = g.day;
           g.stuck = 0;
+          ui.wasSpeed = ui.speed;
           speed(0);
           ui.acc = 0;
           halt(Yard.reason(g));
@@ -2439,6 +2634,7 @@ const Game = (() => {
               ui.dirty = true;
               if (g.pending) {
                 ui.wasSpeed = ui.speed;
+                ui.cutAt = now;
                 speed(0);
                 save();
                 render();
@@ -2488,12 +2684,17 @@ const Game = (() => {
         if (ui.tab === 'yard') {
           const at = panel().scrollTop,
             a = [...panel().querySelectorAll('button')].indexOf(document.activeElement);
-          panel().replaceChildren(el('h2', { textContent: 'Работы' }), works());
+          panel().replaceChildren(...yardSide());
           panel().scrollTop = at;
           if (a >= 0) {
             const b = panel().querySelectorAll('button')[a];
             if (b) b.focus({ preventScroll: true });
           }
+        } else if ((ui.tab === 'people' || ui.tab === 'roads') && !busy) {
+          const all = () => [...$('yardMain').querySelectorAll('button')],
+            a = all().indexOf(document.activeElement);
+          render();
+          if (a >= 0 && all()[a]) all()[a].focus({ preventScroll: true });
         } else if (ui.tab === 'sea' && !busy) {
           const a = [...panel().querySelectorAll('button')].indexOf(document.activeElement),
             at = panel().scrollTop;
@@ -2512,22 +2713,37 @@ const Game = (() => {
   };
   const build = () => {
     ['Стоять', 'Дни', 'Недели', 'Луны'].forEach((n, i) =>
-      $('speeds').append(button(n, () => speed(i), { pressed: i === 0 }))
-    );
-    document.addEventListener('keydown', e => {
-      if (
-        !ui.shown ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.altKey ||
-        !$('card').hidden ||
-        /^(INPUT|BUTTON|SUMMARY)$/.test(e.target.tagName)
+      $('speeds').append(
+        button(n, () => speed(i), {
+          pressed: i === 0,
+          title: [
+            'Остановить время (пробел)',
+            'Два дня в секунду (1)',
+            'Почти две недели в секунду (2)',
+            'Полторы луны в секунду (3)',
+          ][i],
+        })
       )
+    );
+    $('whyGo').addEventListener('click', () => {
+      ui.tab = $('whyGo').dataset.tab;
+      render();
+    });
+    document.addEventListener('keydown', e => {
+      if (!ui.shown || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'INPUT') return;
+      const digit = /^Digit[1-9]$/.test(e.code) ? +e.code.slice(5) : 0;
+      if (!$('card').hidden) {
+        const b = digit && $('card').querySelectorAll('.answer')[digit - 1];
+        if (b && !b.disabled) b.click();
         return;
+      }
+      /* после нажатия на скорость пробел должен останавливать время, а не нажимать её ещё раз */
+      const onBar = e.target.closest && e.target.closest('#speeds, #yardTabs');
+      if (e.code === 'Space' && !onBar && /^(BUTTON|SUMMARY)$/.test(e.target.tagName)) return;
       if (e.code === 'Space') {
         e.preventDefault();
         speed(ui.speed ? 0 : ui.wasSpeed || 1);
-      } else if (/^Digit[1-3]$/.test(e.code)) speed(+e.code.slice(5));
+      } else if (digit >= 1 && digit <= 3 && !$('speeds').hidden) speed(digit);
     });
     /* пока палец на кнопке, панель не перестраивается, иначе нажатие потеряется */
     document.addEventListener(
@@ -2577,6 +2793,7 @@ const Game = (() => {
         render();
       } else {
         ui.g = Yard.create(1);
+        ui.g.guideOff = true; // пока партии нет, подсказывать нечего
         render();
         ui.g = null;
         intro(false);
@@ -2585,7 +2802,12 @@ const Game = (() => {
     ui.last = performance.now();
     requestAnimationFrame(tick);
   };
-  return { show, ui, render, begin, speed, cellWords };
+  const pause = () => {
+    if (!ui.speed) return;
+    ui.wasSpeed = ui.speed;
+    speed(0);
+  };
+  return { show, ui, render, begin, speed, pause, cellWords };
 })();
 
 /* ===== 19. Вход ===== */
@@ -2599,18 +2821,19 @@ const App = {
     document.getElementById('levels').hidden = !ok;
     Widgets.store.set('ark.sound', ok ? '1' : '0');
   },
-  help(mode) {
-    document.getElementById('helpLab').hidden = mode !== 'lab';
-    document.getElementById('helpYard').hidden = mode !== 'yard';
-    document.getElementById('help').showModal();
-  },
   show(mode) {
+    const from = App.mode === 'lab' ? 'lab' : Game.ui.tab;
+    if (mode === 'guide' && App.mode === 'yard') Game.pause();
+    if (mode === 'guide' && App.mode === 'guide') mode = App.back || 'yard';
+    else if (mode === 'guide') App.back = App.mode;
     App.mode = mode;
     Sound.quiet();
+    document.getElementById('toGuide').setAttribute('aria-pressed', String(mode === 'guide'));
     document.getElementById('toYard').setAttribute('aria-pressed', String(mode === 'yard'));
     document.getElementById('toLab').setAttribute('aria-pressed', String(mode === 'lab'));
     Game.show(mode === 'yard');
     Lab.show(mode === 'lab');
+    Guide.show(mode === 'guide', from);
   },
   start() {
     const root = document.documentElement.style;
@@ -2637,8 +2860,7 @@ const App = {
       saved = {};
     }
     $('soundOn').addEventListener('click', () => App.sound(!Sound.st.on));
-    $('helpOpen').addEventListener('click', () => App.help(App.mode));
-    $('helpClose').addEventListener('click', () => $('help').close());
+    $('toGuide').addEventListener('click', () => App.show('guide'));
     for (const k of ['work', 'water']) {
       const r = $('level-' + k);
       if (Number.isFinite(saved[k])) r.value = saved[k];

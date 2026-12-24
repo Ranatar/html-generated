@@ -1520,7 +1520,6 @@ const Lab = (() => {
         e.ctrlKey ||
         e.metaKey ||
         e.altKey ||
-        $('help').open ||
         (/^(INPUT|BUTTON|SUMMARY|TEXTAREA)$/.test(e.target.tagName) && e.code !== 'KeyR') ||
         e.target.type === 'number'
       )
