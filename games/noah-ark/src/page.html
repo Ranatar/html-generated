@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>План Ковчега</title>
+<meta name="description" content="Рассчитай, построй и спусти на воду ковчег в триста локтей. Срок неизвестен, проверка одна.">
+<style>
+/*FONTS*/
+:root {
+  --clay-wet: #4b463d; --clay-deep: #3a362f; --clay-dry: #b9ae97; --clay-pale: #cbc1ab;
+  --scratch: #e9e2d0; --scratch-dim: #c6bda8; --groove: #2c2923; --ink: #25211b; --ink-soft: #443d31;
+  --gopher: #a9743d; --gopher-pale: #d0a468; --pitch: #14120f; --water: #3f5a58; --wet-seam: #8fc2bd;
+  --iron: #642c1c; --iron-light: #f2b598; --act: #e2bd87;
+  --text: "Alegreya Sans", "Segoe UI", sans-serif; --voice: "Vollkorn", Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--pitch); color: var(--scratch); font: 400 15px/1.35 var(--text); font-variant-numeric: lining-nums tabular-nums; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--wet-seam); outline-offset: 2px; }
+.dry :focus-visible { outline-color: var(--iron); }
+#lab { display: grid; grid-template-columns: 304px minmax(0, 1fr) 316px; height: calc(100vh - 38px); }
+[hidden] { display: none !important; }
+.wet { background-color: var(--clay-wet); background-image: var(--grain-wet); }
+.dry { background-color: var(--clay-dry); background-image: var(--grain-dry); color: var(--ink); }
+#tablet, #reading { overflow-y: auto; padding: 16px 18px 28px; scrollbar-width: thin; }
+#tablet { scrollbar-color: var(--scratch-dim) transparent; }
+#reading { scrollbar-color: var(--ink-soft) transparent; }
+
+h1, h2, #verdict { font-feature-settings: "lnum"; }
+h1 { font: 600 25px/1.1 var(--voice); margin: 0; }
+h2 { font: 600 17px/1.2 var(--voice); margin: 0; }
+.lead { margin: 6px 0 14px; color: var(--scratch-dim); }
+
+/* табличка */
+details.group { border-top: 1px solid var(--groove); box-shadow: inset 0 1px 0 rgba(233,226,208,.16); }
+details.group > summary { list-style: none; cursor: pointer; padding: 9px 0 8px; display: flex; justify-content: space-between; align-items: baseline; }
+summary::-webkit-details-marker { display: none; }
+details.group > summary::after { content: "+"; font-size: 18px; line-height: 1; color: var(--scratch-dim); }
+details.group[open] > summary::after { content: "–"; }
+.group-body { padding-bottom: 10px; }
+.param { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; align-items: baseline; margin: 0 0 7px; }
+.param label { min-width: 0; }
+.param .amount { white-space: nowrap; color: var(--scratch-dim); }
+.param input[type=number] { width: 54px; text-align: right; background: transparent; border: 0; border-bottom: 1px solid transparent; padding: 0 1px; color: var(--scratch); font-weight: 700; -moz-appearance: textfield; appearance: textfield; }
+.param input[type=number]:hover, .param input[type=number]:focus { border-bottom-color: var(--scratch-dim); }
+input[type=number]::-webkit-inner-spin-button { display: none; }
+input[type=range] { grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 20px; margin: 0; background: transparent; cursor: ew-resize; }
+input[type=range]::-webkit-slider-runnable-track { height: 3px; background: var(--groove); box-shadow: 0 1px 0 rgba(233,226,208,.45); }
+input[type=range]::-moz-range-track { height: 3px; background: var(--groove); box-shadow: 0 1px 0 rgba(233,226,208,.45); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 18px; margin-top: -8px; border: 0; border-radius: 4px 4px 1px 1px; background: var(--scratch); box-shadow: 1px 2px 2px rgba(0,0,0,.45); }
+input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; border-radius: 4px 4px 1px 1px; background: var(--scratch); box-shadow: 1px 2px 2px rgba(0,0,0,.45); }
+.choice { margin: 2px 0 10px; border: 0; padding: 0; min-width: 0; }
+.choice legend { padding: 0; margin-bottom: 4px; }
+.picks { display: flex; flex-wrap: wrap; gap: 4px; }
+.pick { flex: 1 1 auto; background: transparent; border: 1px solid var(--groove); border-radius: 2px; padding: 4px 7px; min-height: 30px; box-shadow: 0 1px 0 rgba(233,226,208,.16); color: var(--scratch); }
+.pick svg { display: block; margin: 1px auto 2px; width: 34px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.pick:hover { background: rgba(20,18,15,.18); }
+.pick[aria-pressed=true] { background: var(--groove); box-shadow: inset 0 0 0 1px var(--scratch); }
+.dry .pick { color: var(--ink); border-color: var(--ink-soft); box-shadow: none; flex: 0 0 auto; }
+.dry .pick:hover { background: rgba(37,33,27,.1); }
+.dry .pick[aria-pressed=true] { background: var(--ink); color: var(--scratch); }
+
+/* середина */
+#middle { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; }
+#presets { display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 9px 16px 7px; background: var(--pitch); }
+#presets button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 3px 0; color: var(--scratch-dim); }
+#presets button:hover { color: var(--scratch); }
+#presets button[aria-pressed=true] { color: var(--scratch); border-color: var(--gopher-pale); }
+#seaBox { position: relative; flex: 1 1 260px; min-height: 230px; }
+#sea { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#seaNote { position: absolute; left: 16px; top: 8px; margin: 0; max-width: 60ch; color: var(--scratch); text-shadow: 0 1px 3px var(--pitch), 0 0 8px var(--pitch); pointer-events: none; }
+#seaBar { position: absolute; right: 12px; bottom: 10px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+#seaBar button { background: rgba(20,18,15,.82); border: 1px solid #6a6354; border-radius: 2px; padding: 4px 9px; min-height: 30px; color: var(--scratch); }
+#seaBar button:hover { background: #2c2923; }
+#seaBar button[aria-pressed=true] { border-color: var(--scratch); background: #3a362f; }
+#weather { display: grid; grid-template-columns: auto repeat(3, minmax(90px, 1fr)); gap: 0 18px; align-items: end; padding: 8px 16px 4px; }
+#weather .choice { margin: 0 0 6px; }
+#weather .param { margin: 0; }
+#trials { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 14px; color: var(--scratch-dim); }
+#trials button { background: none; border: 0; padding: 3px 0; text-decoration: underline; text-decoration-color: rgba(233,226,208,.4); text-underline-offset: 3px; }
+#trials button:hover { color: var(--scratch); text-decoration-color: currentColor; }
+.sheet { position: relative; padding: 0; }
+.sheet canvas { display: block; width: 100%; }
+#forces { height: 150px; }
+#skin { height: 148px; cursor: crosshair; }
+#cellNote { margin: 0; padding: 2px 16px 10px; min-height: 46px; color: var(--scratch); }
+
+/* чтение */
+#verdict { font: 400 19px/1.35 var(--voice); margin: 6px 0 4px; min-height: 128px; font-variant-numeric: lining-nums; }
+#verdict b { font-weight: 600; }
+#clock { margin: 0; color: var(--ink-soft); }
+.actions { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 14px; }
+.reads { margin: 0 0 14px; }
+.reads details { border-top: 1px solid rgba(37,33,27,.32); }
+.reads summary { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 4px 0; list-style: none; cursor: help; align-items: baseline; }
+.reads summary:hover { background: rgba(37,33,27,.07); }
+.reads .val { font-weight: 700; text-align: right; }
+.reads .val span { display: block; font-weight: 500; color: var(--iron); }
+.reads .bad .val { box-shadow: inset 0 -2px 0 var(--iron); }
+.reads .why { margin: 0 0 8px; padding-left: 10px; border-left: 2px solid var(--iron); color: var(--ink); }
+#reading h2 { margin: 16px 0 6px; }
+#profile, #arm { display: block; width: 100%; }
+#profile { height: 172px; background: var(--pitch); }
+#arm { height: 118px; }
+.faith p { margin: 6px 0; }
+.faith .choice { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; }
+.faith .choice legend { float: left; margin: 0; }
+#test { padding: 24px; max-width: 900px; margin: 0 auto; }
+#test td { padding: 4px 12px 4px 0; border-top: 1px solid #4a443a; vertical-align: top; }
+#help { max-width: 640px; border: 0; padding: 22px 26px; color: var(--ink); background-color: var(--clay-dry); background-image: var(--grain-dry); font-size: 16px; }
+#help::backdrop { background: rgba(20,18,15,.7); }
+#help h2 { font-size: 22px; }
+
+/* вход и стройка */
+#soundOn { margin-left: auto; } #levels { display: flex; gap: 16px; margin-left: auto; color: var(--scratch-dim); } #levels + #soundOn { margin-left: 0; } #levels[hidden] + #soundOn { margin-left: auto; } #levels label { display: flex; align-items: center; gap: 7px; } #levels input { width: 84px; }
+#top { height: 38px; display: flex; align-items: center; gap: 18px; padding: 0 18px; background: var(--pitch); border-bottom: 1px solid #38332a; }
+#top b { font: 600 17px/1 var(--voice); margin-right: 8px; }
+#top button, #yardTabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 4px 0; color: var(--scratch-dim); }
+#top button:hover, #yardTabs button:hover { color: var(--scratch); }
+#top button[aria-pressed=true], #yardTabs button[aria-pressed=true] { color: var(--scratch); border-color: var(--gopher-pale); }
+#game { height: calc(100vh - 38px); display: flex; flex-direction: column; }
+#yardBar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding: 7px 18px; }
+#yardDate { font: 600 18px/1.2 var(--voice); font-feature-settings: "lnum"; min-width: 15em; }
+#yardAct { font: 600 16px/1.2 var(--voice); color: var(--act); min-width: 7em; }
+#yardMoney { color: var(--scratch-dim); min-width: 12em; }
+#speeds .pick { flex: none; }
+#yardTabs { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-left: auto; }
+#yardMain { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
+.stage { position: relative; min-height: 0; overflow: auto; background-color: var(--clay-wet); background-image: var(--grain-wet); scrollbar-color: var(--scratch-dim) transparent; }
+.stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#yardSide { overflow-y: auto; padding: 14px 18px 24px; scrollbar-width: thin; scrollbar-color: var(--ink-soft) transparent; }
+#yardSide h2 { margin: 16px 0 7px; } #yardSide h2:first-child { margin-top: 0; }
+#yardSide p { margin: 5px 0; }
+#yardSide .pick { flex: 0 1 auto; } #yardSide .pick.wide { display: block; width: 100%; text-align: left; margin: 4px 0; }
+.pick:disabled, .answer:disabled { opacity: .5; cursor: default; }
+.row { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid rgba(37,33,27,.28); padding: 4px 0; margin: 0 !important; }
+.row b { text-align: right; } .row.bad b { color: var(--iron); }
+.hint { color: var(--ink-soft); } .hint.strong { color: var(--iron); font-weight: 700; }
+.voice { font-family: var(--voice); font-feature-settings: "lnum"; font-size: 17px; line-height: 1.4; }
+.work { display: grid; grid-template-columns: 1fr 74px 72px; gap: 2px 8px; align-items: center; padding: 4px 0; border-top: 1px solid rgba(37,33,27,.28); }
+.work .bar { height: 7px; background: rgba(37,33,27,.2); } .work .bar i { display: block; height: 100%; background: #7a4c1e; }
+.work .prior { background: none; border: 1px solid var(--ink-soft); border-radius: 2px; padding: 1px 0; min-height: 26px; } .work .prior.p2 { background: var(--ink); color: var(--scratch); } .work .prior.p0 { border-style: dashed; color: var(--ink-soft); }
+.work small { grid-column: 1 / -1; color: var(--ink-soft); font-size: 14px; } .work em { font-style: normal; text-align: center; color: var(--ink-soft); } .work.done > span:first-child { color: var(--ink-soft); }
+#yardStrip { display: grid; grid-template-columns: minmax(300px, 1.1fr) 1fr 1.2fr; gap: 24px; padding: 9px 18px 11px; border-top: 1px solid var(--groove); height: 108px; overflow: hidden; }
+#yardStrip p { margin: 3px 0 0; } #yardStrip .voice { font-size: 16px; line-height: 1.35; }
+.order { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 6px; } .order > span { min-width: 104px; }
+.mini { background: none; border: 1px solid var(--groove); border-radius: 2px; padding: 3px 8px; min-height: 28px; } .mini[aria-pressed=true] { background: var(--groove); box-shadow: inset 0 0 0 1px var(--scratch); }
+.tabletGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px 34px; padding: 18px 26px; max-width: 1100px; } .tabletGrid h2 { margin: 0 0 10px; font-size: 20px; }
+.locked small { grid-column: 1 / -1; color: var(--scratch-dim); font-size: 14px; } .locked input, .locked .pick { opacity: .55; }
+.try { border-top: 1px solid rgba(37,33,27,.28); padding: 5px 0 8px; } .try em { font-style: normal; color: var(--ink-soft); }
+.counter { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; padding: 4px 0; } .counter small { grid-column: 1 / -1; color: var(--ink-soft); font-size: 14px; } .counter .step { display: flex; align-items: center; gap: 8px; } .counter b { min-width: 26px; text-align: center; } .counter .pick { min-width: 32px; }
+.crews { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 0 30px; padding: 14px 26px; } .crew { border-top: 1px solid var(--groove); box-shadow: inset 0 1px 0 rgba(233,226,208,.16); padding: 10px 0 14px; } .crew h3 { font: 600 18px/1.2 var(--voice); margin: 0; } .crew p { margin: 4px 0; } .crew .names { color: var(--scratch-dim); } .crew .foot { display: flex; justify-content: space-between; margin-top: 7px; }
+.plain { background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+.offer { display: flex; gap: 10px; align-items: center; justify-content: space-between; border-top: 1px solid rgba(37,33,27,.28); padding: 5px 0; }
+.book { padding: 18px 30px; max-width: 74ch; } .book p { font: 400 17px/1.5 var(--voice); font-feature-settings: "lnum"; margin: 0 0 12px; } .book time, .notes time { display: block; font: 500 14px/1.3 var(--text); color: var(--scratch-dim); } .notes time { color: var(--ink-soft); } .notes p { font: 400 17px/1.4 var(--voice); font-feature-settings: "lnum"; margin: 0 0 9px !important; } .book .minor { font: 400 15px/1.4 var(--text); color: var(--scratch-dim); } .book .sea { padding-left: 14px; border-left: 2px solid var(--wet-seam); }
+#card { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); width: min(600px, calc(100% - 32px)); max-height: calc(100% - 40px); overflow-y: auto; padding: 18px 24px 20px; box-shadow: 0 10px 44px rgba(20,18,15,.6); z-index: 3; } #card p { margin: 0 0 10px; } #card input { width: 92px; background: transparent; border: 0; border-bottom: 1px solid var(--ink-soft); font-weight: 700; }
+#card.wide { width: min(700px, calc(100% - 32px)); } .ask { margin: 16px 0 0 !important; color: var(--ink-soft); font-weight: 700; } .answer.write { font: 400 17px/1.4 var(--voice); font-feature-settings: "lnum"; } .answer.quiet { border-style: dashed; color: var(--ink-soft); }
+.facts { margin-top: 26px; border-top: 1px solid var(--groove); padding-top: 10px; } .facts summary { cursor: pointer; font: 600 17px/1.3 var(--voice); list-style: none; text-decoration: underline; text-underline-offset: 4px; }
+.answers { display: grid; gap: 6px; margin-top: 14px; } .answer { text-align: left; background: none; border: 1px solid var(--ink-soft); border-radius: 2px; padding: 8px 12px; min-height: 38px; } .answer:hover:not(:disabled) { background: rgba(37,33,27,.1); }
+.stage.t-sea { display: flex; flex-direction: column; overflow: hidden; } .seaWrap { position: relative; flex: 1; min-height: 200px; } #seaBig { position: absolute; inset: 0; width: 100%; height: 100%; } #seaSkin { position: static; height: 170px; width: 100%; cursor: crosshair; } #seaCell { margin: 0; padding: 4px 18px 10px; min-height: 52px; }
+#stormBar { position: absolute; left: 16px; top: 12px; right: 16px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; } #stormBar b { font: 600 18px/1 var(--voice); font-feature-settings: "lnum"; margin-right: 8px; } #stormBar .pick { flex: none; background: rgba(20,18,15,.82); }
+.pensWrap { padding: 22px 28px; } .pens { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 14px; border: 6px solid var(--gopher); background: var(--gopher); } .pen { background: var(--groove); border: 0; min-height: 96px; padding: 10px; text-align: left; vertical-align: top; color: var(--scratch-dim); } .pen:hover { background: var(--clay-deep); } .pen b { display: block; margin-top: 6px; font: 600 17px/1.3 var(--voice); color: var(--scratch); }
+.ending { padding: 26px 34px 40px; max-width: 76ch; font-size: 16px; } .ending h1 { font-size: 34px; } .ending h2 { margin: 22px 0 6px; } .ending p { margin: 8px 0; } .ending .roll { font: 400 17px/1.6 var(--voice); }
+
+/* глина, дерево, смола, вода: материал меняется вместе с действием */
+[data-act="2"] .stage, [data-act="2"] #yardStrip, [data-act="2"] #yardBar { background-color: #47321f; }
+[data-act="3"] .stage, [data-act="3"] #yardStrip, [data-act="3"] #yardBar { background-color: #38281a; }
+[data-act="4"] .stage, [data-act="4"] #yardStrip, [data-act="4"] #yardBar { background-color: #2a251e; }
+[data-act="5"] .stage, [data-act="5"] #yardStrip, [data-act="5"] #yardBar { background-color: #1f1b16; }
+[data-act="6"] .stage, [data-act="6"] #yardBar { background-color: #22302f; }
+.sign { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; vertical-align: -4px; margin-right: 6px; flex: none; }
+.pen .sign { width: 26px; height: 26px; color: var(--act); vertical-align: -7px; }
+.crew h3 .sign { color: var(--act); }
+.tally { letter-spacing: 1px; } .tally svg { height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; vertical-align: -2px; margin-right: 5px; }
+.count { border-top: 1px solid rgba(37,33,27,.28); } .count summary { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; list-style: none; cursor: help; } .count summary b { text-align: right; } .count p { margin: 0 0 8px !important; padding-left: 10px; border-left: 2px solid var(--iron); }
+.logs { display: flex; gap: 18px; justify-content: center; margin: 6px 0 14px; } .logs svg { width: 130px; height: 130px; }
+.replay { display: flex; align-items: center; gap: 12px; position: absolute; left: 0; right: 0; bottom: 0; padding: 9px 18px; background: rgba(20,18,15,.82); } .replay input { flex: 1; } .replay .pick { flex: none; } .replay b { min-width: 15em; font: 600 16px/1.2 var(--voice); font-feature-settings: "lnum"; }
+.stage.t-past { display: grid; grid-template-rows: minmax(230px, 1fr) auto; overflow: auto; } .replayBox { position: relative; min-height: 230px; } .replayBox canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 20px; padding: 6px 18px 12px; } .plots canvas { width: 100%; height: 132px; display: block; }
+#stormForces { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 150px; background: rgba(20,18,15,.9); pointer-events: none; }
+.ending .replayBox { height: 300px; margin: 20px 0 0; }
+
+@media (max-width: 1100px) {
+  #game { height: auto; min-height: calc(100vh - 38px); }
+  #yardMain { display: block; } .stage { min-height: 320px; } .stage.t-sea { min-height: 560px; } .stage.t-tablet, .stage.t-people, .stage.t-book, .stage.t-end, .stage.t-past, .stage.t-pens { min-height: 0; } #yardSide { overflow: visible; }
+  #yardTabs { margin-left: 0; } #yardStrip { grid-template-columns: 1fr; height: auto; gap: 10px; } #card { position: fixed; bottom: 12px; } .pen { min-height: 78px; }
+  #lab { display: flex; flex-direction: column; height: auto; }
+  #middle { order: -1; overflow: visible; }
+  #seaBox { flex: none; height: 300px; }
+  #tablet, #reading { overflow: visible; }
+  #reading { order: 0; }
+  #tablet { order: 1; }
+}
+@media (max-width: 620px) {
+  .replay { flex-wrap: wrap; gap: 4px 12px; } .replay b { order: 3; width: 100%; min-width: 0; } .replayBox { min-height: 300px; }
+  #top { height: auto; min-height: 38px; flex-wrap: wrap; gap: 0 14px; padding: 4px 18px; } #levels { order: 9; width: 100%; margin: 0; }
+  #weather { grid-template-columns: 1fr 1fr; }
+  #weather .choice { grid-column: 1 / -1; }
+  #seaNote { font-size: 14px; right: 16px; }
+  #seaBar { left: 8px; right: 8px; }
+}
+</style>
+</head>
+<body>
+<header id="top"><b>План Ковчега</b><button type="button" id="toYard">Стройка</button><button type="button" id="toLab">Лаборатория</button><span id="levels" hidden><label>Работа <input type="range" id="level-work" min="0" max="100" value="70"></label><label>Вода <input type="range" id="level-water" min="0" max="100" value="70"></label></span><button type="button" id="soundOn" aria-pressed="false">Звук выключен</button><button type="button" id="helpOpen">Справка</button></header>
+<main id="game" hidden>
+  <div id="yardBar" class="wet">
+    <span id="yardDate"></span><span id="yardAct"></span><span id="yardMoney"></span>
+    <div id="speeds" class="picks" role="group" aria-label="Ход времени"></div>
+    <nav id="yardTabs" aria-label="Разделы"></nav>
+  </div>
+  <div id="yardMain">
+    <div id="yardStage" class="stage"></div>
+    <aside id="yardSide" class="dry"></aside>
+    <section id="card" class="dry" role="dialog" aria-label="Случай" hidden></section>
+  </div>
+  <div id="yardStrip" class="wet">
+    <div id="orders"></div>
+    <div><h2 id="whyHead"></h2><p id="whyBody"></p></div>
+    <div><h2>Последняя запись</h2><p id="lastNote" class="voice"></p></div>
+  </div>
+</main>
+<main id="lab" hidden>
+  <section id="tablet" class="wet" aria-label="Табличка: проект корпуса">
+    <h1>Лаборатория</h1>
+    <p class="lead">Процарапай корпус на глине и спусти его на волну.</p>
+    <div id="groups"></div>
+  </section>
+  <section id="middle" class="wet" aria-label="Испытание на волне">
+    <nav id="presets" aria-label="Готовые корпуса"></nav>
+    <div id="seaBox">
+      <canvas id="sea" role="img" aria-label="Корпус на волне"></canvas>
+      <p id="seaNote"></p>
+      <div id="seaBar"></div>
+    </div>
+    <div id="weather"></div>
+    <div class="sheet"><canvas id="forces" role="img" aria-label="Перерезывающая сила и изгибающий момент по длине корпуса"></canvas></div>
+    <div class="sheet"><canvas id="skin" tabindex="0" role="application" aria-label="Развёртка обшивки. Стрелками выбирается пояс"></canvas></div>
+    <p id="cellNote" aria-live="polite"></p>
+  </section>
+  <section id="reading" class="dry" aria-label="Что показала вода">
+    <p id="clock"></p>
+    <p id="verdict" aria-live="polite"></p>
+    <div class="actions" id="actions"></div>
+    <div class="reads" id="reads"></div>
+    <h2>Поперёк</h2>
+    <canvas id="profile" role="img" aria-label="Поперечный разрез и крен"></canvas>
+    <canvas id="arm" role="img" aria-label="Плечо, которое возвращает корпус на ровный киль"></canvas>
+    <h2>Чего это стоит</h2>
+    <div class="reads" id="costs"></div>
+    <h2>Взято на веру</h2>
+    <div class="faith" id="faith"></div>
+  </section>
+</main>
+<dialog id="help" class="dry">
+  <div id="helpYard">
+    <h2>Как вести стройку</h2>
+    <p>Ты записываешь за Ноем и считаешь. Габариты даны, остальное решаешь ты. Когда придёт вода, неизвестно, и проверка будет одна.</p>
+    <p><b>Табличка.</b> Здесь толщина, соединения, стены, смола. Меняй смело: новый счёт вступит в силу, только когда ты его примешь. Опыты делают числа точнее.</p>
+    <p><b>Люди и Дороги.</b> Нанимай артели, следи, чтобы денег хватало на год. Брус возят волы, их сперва мало. Кто где работает, решает Иафет, пока ты не возьмёшься сам.</p>
+    <p><b>Обшивка.</b> Каждый пояс помнит, кто его клал. Брак, место которого записано в хронике, на воде находят сразу.</p>
+    <p><b>Разбор.</b> Стройку можно прокрутить назад по лунам и увидеть, где ушло время. Назад она от этого не пойдёт.</p>
+    <p><b>Внизу</b> всегда сказано, что сейчас держит работу. Если стройка стоит, начни оттуда.</p>
+    <p><b>Записи.</b> После сцен ты выбираешь, что останется на табличке. Можно промолчать. Из этого складывается повесть, и не только она.</p>
+    <p>Пробел — пауза, 1–3 — скорость. Партия сохраняется сама, отката нет.</p>
+  </div>
+  <div id="helpLab">
+  <h2>Как это читать</h2>
+  <p>Длинный деревянный корпус губит не слабое дерево, а сдвиг. Волна приподнимает середину, концы повисают, и пояса обшивки ползут друг по другу. Смола терпит малое смещение, потом рвётся, и шов начинает пить воду.</p>
+  <p><b>Под корпусом</b> — силы по его длине. Пунктир на верхнем графике показывает, сколько швы держат. Ниже — обшивка, развёрнутая плашмя: посередине днище, по краям борта. Светлое дерево нагружено до предела, а мокрый шов отмечен каплей.</p>
+  <p><b>Справа</b> любое число можно раскрыть и увидеть, откуда оно взялось.</p>
+  <p>Волна идёт вживую. Износ и вода в трюме идут быстрее, во столько раз, сколько указано под кнопкой скорости. Прогиб на рисунке преувеличен, множитель подписан.</p>
+  <p>Прочность соединений, терпимость смолы и труд — допущения. Модель поверена на шхуне «Вайоминг»: в волну четыре метра она течёт, но живёт на насосах.</p>
+  <p>Пробел — пауза, R — спустить заново.</p>
+  </div>
+  <p><button class="pick" id="helpClose">Закрыть</button></p>
+</dialog>
+<script>
+/*SCRIPT*/
+</script>
+</body>
+</html>
