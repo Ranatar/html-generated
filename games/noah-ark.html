@@ -64,7 +64,7 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
 .choice { margin: 2px 0 10px; border: 0; padding: 0; min-width: 0; }
 .choice legend { padding: 0; margin-bottom: 4px; }
 .picks { display: flex; flex-wrap: wrap; gap: 4px; }
-.pick { flex: 1 1 auto; background: transparent; border: 1px solid var(--groove); border-radius: 2px; padding: 4px 7px; min-height: 30px; box-shadow: 0 1px 0 rgba(233,226,208,.16); color: var(--scratch); }
+.pick { flex: 1 1 auto; background: transparent; border: 1px solid rgba(233,226,208,.38); border-radius: 2px; padding: 4px 7px; min-height: 30px; box-shadow: 0 1px 0 rgba(233,226,208,.16); color: var(--scratch); }
 .pick svg { display: block; margin: 1px auto 2px; width: 34px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .pick:hover { background: rgba(20,18,15,.18); }
 .pick[aria-pressed=true] { background: var(--groove); box-shadow: inset 0 0 0 1px var(--scratch); }
@@ -153,7 +153,7 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
 #yardStrip { display: grid; grid-template-columns: minmax(300px, 1.1fr) 1fr 1.2fr; gap: 24px; padding: 9px 18px 11px; border-top: 1px solid var(--groove); height: 108px; overflow: hidden; }
 #yardStrip p { margin: 3px 0 0; } #yardStrip .voice { font-size: 16px; line-height: 1.35; }
 .order { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 6px; } .order > span { min-width: 104px; }
-.mini { background: none; border: 1px solid var(--groove); border-radius: 2px; padding: 3px 8px; min-height: 28px; } .mini[aria-pressed=true] { background: var(--groove); box-shadow: inset 0 0 0 1px var(--scratch); }
+.mini { background: none; border: 1px solid rgba(233,226,208,.38); border-radius: 2px; padding: 3px 8px; min-height: 28px; } .mini[aria-pressed=true] { background: var(--groove); box-shadow: inset 0 0 0 1px var(--scratch); }
 .tabletGrid { align-content: start; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px 34px; padding: 18px 26px; max-width: 1100px; } .tabletGrid h2 { margin: 0 0 10px; font-size: 20px; }
 .locked small { grid-column: 1 / -1; color: var(--scratch-dim); font-size: 14px; } .locked input, .locked .pick { opacity: .55; }
 .try { border-top: 1px solid rgba(37,33,27,.28); padding: 5px 0 8px; } .try em { font-style: normal; color: var(--ink-soft); }
@@ -186,7 +186,8 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
 .replay { display: flex; align-items: center; gap: 12px; position: absolute; left: 0; right: 0; bottom: 0; padding: 9px 18px; background: rgba(20,18,15,.82); } .replay input { flex: 1; } .replay .pick { flex: none; } .replay b { min-width: 15em; font: 600 16px/1.2 var(--voice); font-feature-settings: "lnum"; }
 .stage.t-past { display: grid; grid-template-rows: minmax(230px, 1fr) auto; overflow: auto; } .replayBox { position: relative; min-height: 230px; } .replayBox canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 20px; padding: 6px 18px 12px; } .plots canvas { width: 100%; height: 132px; display: block; }
-#stormForces { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 150px; background: rgba(20,18,15,.9); pointer-events: none; }
+#stormForces { position: static; flex: none; width: 100%; height: 152px; background: #171512; }
+.outcome { font-weight: 700; margin: 0 0 14px !important; }
 .ending .replayBox { height: 300px; margin: 20px 0 0; }
 
 /* руководство */
@@ -197,6 +198,9 @@ input[type=range]::-moz-range-thumb { width: 9px; height: 18px; border: 0; borde
 #guideText section { max-width: 70ch; padding-top: 20px; } #guideText h2 { font-size: 26px; margin-bottom: 8px; } #guideText p { margin: 0 0 11px; }
 #guideText dl { display: grid; grid-template-columns: minmax(110px, 11em) 1fr; margin: 4px 0 14px; } #guideText dt { font-weight: 700; } #guideText dt, #guideText dd { margin: 0; padding: 6px 12px 6px 0; border-top: 1px solid rgba(37,33,27,.28); }
 .spoiler summary { cursor: pointer; text-decoration: underline; text-underline-offset: 4px; font-weight: 700; } .spoiler p { margin-top: 8px !important; }
+
+/* палец толще мыши */
+@media (pointer: coarse) { .pick, .mini, .work .prior, #stormBar .pick { min-height: 42px; padding-left: 11px; padding-right: 11px; } #top button, #yardTabs button { min-height: 40px; } .seaWrap { min-height: 380px; } }
 
 /* подсказки новичку */
 .steps { border: 1px solid var(--ink-soft); border-radius: 2px; padding: 10px 12px 8px; margin-bottom: 16px; } .steps h2 { margin: 0 0 4px !important; }
@@ -10758,7 +10762,7 @@ const Guide = (() => {
           ['Все к вёдрам', 'Больше рук черпает, все устают.'],
           ['Закрыть ставни', 'Перестаёт заливать через окно.'],
           ['Наложить пластырь', 'Нажми и тронь мокрый пояс на развёртке. Всего пять.'],
-          ['Выбросить сено', 'Корпус легче, но зимой его не хватит.'],
+          ['Выбросить сено', 'Дважды, чтобы не случайно. Корпус легче, но зимой его не хватит.'],
           ['Согнать зверей к середине', 'Меньше покалечит качкой.'],
           ['Отдать отсек', 'Крайнее средство. Вода останется за переборкой, но навсегда.'],
           ['Переждать не глядя', 'Шторм просчитается сразу.'],
@@ -11596,11 +11600,17 @@ const Game = (() => {
   const works = () => {
     const g = ui.g,
       n = Yard.hullOf(g).norm,
+      ready = [],
       box = el('div', { className: 'works' });
     for (const t of Yard.TASKS) {
       if (t.id !== 'check' && !Yard.active(g, t) && g.done[t.id] < 1) continue;
       const seenLeft = g.cells.filter(c => c && c.seen < 2).length;
       if (t.id === 'check' && !seenLeft) continue;
+      if (t.id === 'pier' && !g.prior.pier) continue; // строится с вкладки «Дороги»
+      if (t.id !== 'check' && g.done[t.id] >= 1) {
+        ready.push(t.name.toLowerCase());
+        continue;
+      }
       const open = Yard.ready(g, t),
         done = t.id === 'check' ? 1 - seenLeft / Math.max(1, g.cells.filter(Boolean).length) : g.done[t.id],
         bar = el('i');
@@ -11629,6 +11639,7 @@ const Game = (() => {
       }
       box.append(row);
     }
+    if (ready.length) box.append(el('p', { className: 'hint', textContent: 'Готово: ' + ready.join(', ') + '.' }));
     return box;
   };
 
@@ -12407,7 +12418,7 @@ const Game = (() => {
       storm = el('div', { id: 'stormBar' });
     c.setAttribute('aria-label', 'Ковчег на воде');
     k.setAttribute('aria-label', 'Обшивка: где мокро');
-    stage.append(el('div', { className: 'seaWrap' }, c, fc, storm), k, el('p', { id: 'seaCell' }));
+    stage.append(el('div', { className: 'seaWrap' }, c, storm), fc, k, el('p', { id: 'seaCell' }));
     const at = (st, lane) => {
       if (st < 0 || st > 23 || lane < 0 || lane > 17) return;
       ui.pick = { st, lane };
@@ -12573,6 +12584,7 @@ const Game = (() => {
         v.shut,
         ui.patching,
         ui.giving,
+        ui.tossing,
         w.patches,
         v.hay < 80,
         v.tar <= 0.05,
@@ -12612,8 +12624,14 @@ const Game = (() => {
         { pressed: ui.patching, disabled: (w.patches || 0) >= 5 || v.tar <= 0.05 }
       ),
       button(
-        'Выбросить сено',
+        ui.tossing ? 'Точно выбросить? 60 т не вернуть' : 'Выбросить сено',
         () => {
+          if (!ui.tossing) {
+            ui.tossing = true;
+            stormBar();
+            return;
+          }
+          ui.tossing = false;
           Voyage.jettison(g);
           seaSide();
         },
@@ -12711,7 +12729,7 @@ const Game = (() => {
             pl(q.kinds.length, 'род', 'рода', 'родов') +
             ', ' +
             f(Beasts.units(q.id)) +
-            ' овечьих единиц',
+            ' овец по корму',
           () => {
             ui.hold = q.id;
             render();
@@ -12746,8 +12764,8 @@ const Game = (() => {
           high: 'Наверху сухо. Но сотни тонн над головой делают качку длиннее и глубже.',
         }[g.stow],
       }),
-      line('Сено', f(Math.min(760, g.hay)) + ' т из 590', g.hay < 560 ? 'bad' : ''),
-      line('Рыба', f(Math.min(60, g.fish)) + ' т из 45', g.fish < 40 ? 'bad' : '')
+      line('Сено', f(Math.min(760, g.hay)) + ' т, нужно 590', g.hay < 560 ? 'bad' : ''),
+      line('Рыба', f(Math.min(60, g.fish)) + ' т, нужно 45', g.fish < 40 ? 'bad' : '')
     );
   };
 
@@ -12927,6 +12945,27 @@ const Game = (() => {
   };
 
   /* --- исход --- */
+  /* чем кончилось, без иносказаний: повесть — ниже */
+  const plainly = (g, e, o) => {
+    const years = d => f(d / 360, 1) + ' года';
+    if (o.hull === 'barn') return 'Вода не пришла. Корпус строили ' + years(g.day) + '.';
+    if (!g.sea) return 'Не успели: вода пришла через ' + years(g.flood) + ', а корпус не был закрыт.';
+    const shut = 'Корпус закрыли до воды. ';
+    if (e.alive) return shut + 'Год на воде пережили, вышло родов: ' + o.kinds + ' из ' + o.of + '.';
+    const why = {
+      broken: 'корпус переломился',
+      sunk: 'разошлось больше швов, чем успевали вычерпать',
+      capsized: 'корпус лёг на борт',
+    };
+    return (
+      shut +
+      'На ' +
+      (o.day + 1) +
+      '-й день ' +
+      (why[g.sea.over] || 'корпус погиб') +
+      '. Ниже показан шов, с которого началось.'
+    );
+  };
   const endTab = (side, stage) => {
     const g = ui.g,
       o = g.outcome,
@@ -12939,6 +12978,7 @@ const Game = (() => {
         'div',
         { className: 'ending' },
         el('h1', { textContent: e.title }),
+        el('p', { className: 'outcome', textContent: plainly(g, e, o) }),
         ...para(Story.EPILOGUE[e.final], 'voice')
       ),
       roll = [

@@ -731,11 +731,17 @@ const Game = (() => {
   const works = () => {
     const g = ui.g,
       n = Yard.hullOf(g).norm,
+      ready = [],
       box = el('div', { className: 'works' });
     for (const t of Yard.TASKS) {
       if (t.id !== 'check' && !Yard.active(g, t) && g.done[t.id] < 1) continue;
       const seenLeft = g.cells.filter(c => c && c.seen < 2).length;
       if (t.id === 'check' && !seenLeft) continue;
+      if (t.id === 'pier' && !g.prior.pier) continue; // строится с вкладки «Дороги»
+      if (t.id !== 'check' && g.done[t.id] >= 1) {
+        ready.push(t.name.toLowerCase());
+        continue;
+      }
       const open = Yard.ready(g, t),
         done = t.id === 'check' ? 1 - seenLeft / Math.max(1, g.cells.filter(Boolean).length) : g.done[t.id],
         bar = el('i');
@@ -764,6 +770,7 @@ const Game = (() => {
       }
       box.append(row);
     }
+    if (ready.length) box.append(el('p', { className: 'hint', textContent: 'Готово: ' + ready.join(', ') + '.' }));
     return box;
   };
 
@@ -1542,7 +1549,7 @@ const Game = (() => {
       storm = el('div', { id: 'stormBar' });
     c.setAttribute('aria-label', 'Ковчег на воде');
     k.setAttribute('aria-label', 'Обшивка: где мокро');
-    stage.append(el('div', { className: 'seaWrap' }, c, fc, storm), k, el('p', { id: 'seaCell' }));
+    stage.append(el('div', { className: 'seaWrap' }, c, storm), fc, k, el('p', { id: 'seaCell' }));
     const at = (st, lane) => {
       if (st < 0 || st > 23 || lane < 0 || lane > 17) return;
       ui.pick = { st, lane };
@@ -1708,6 +1715,7 @@ const Game = (() => {
         v.shut,
         ui.patching,
         ui.giving,
+        ui.tossing,
         w.patches,
         v.hay < 80,
         v.tar <= 0.05,
@@ -1747,8 +1755,14 @@ const Game = (() => {
         { pressed: ui.patching, disabled: (w.patches || 0) >= 5 || v.tar <= 0.05 }
       ),
       button(
-        'Выбросить сено',
+        ui.tossing ? 'Точно выбросить? 60 т не вернуть' : 'Выбросить сено',
         () => {
+          if (!ui.tossing) {
+            ui.tossing = true;
+            stormBar();
+            return;
+          }
+          ui.tossing = false;
           Voyage.jettison(g);
           seaSide();
         },
@@ -1846,7 +1860,7 @@ const Game = (() => {
             pl(q.kinds.length, 'род', 'рода', 'родов') +
             ', ' +
             f(Beasts.units(q.id)) +
-            ' овечьих единиц',
+            ' овец по корму',
           () => {
             ui.hold = q.id;
             render();
@@ -1881,8 +1895,8 @@ const Game = (() => {
           high: 'Наверху сухо. Но сотни тонн над головой делают качку длиннее и глубже.',
         }[g.stow],
       }),
-      line('Сено', f(Math.min(760, g.hay)) + ' т из 590', g.hay < 560 ? 'bad' : ''),
-      line('Рыба', f(Math.min(60, g.fish)) + ' т из 45', g.fish < 40 ? 'bad' : '')
+      line('Сено', f(Math.min(760, g.hay)) + ' т, нужно 590', g.hay < 560 ? 'bad' : ''),
+      line('Рыба', f(Math.min(60, g.fish)) + ' т, нужно 45', g.fish < 40 ? 'bad' : '')
     );
   };
 
@@ -2062,6 +2076,27 @@ const Game = (() => {
   };
 
   /* --- исход --- */
+  /* чем кончилось, без иносказаний: повесть — ниже */
+  const plainly = (g, e, o) => {
+    const years = d => f(d / 360, 1) + ' года';
+    if (o.hull === 'barn') return 'Вода не пришла. Корпус строили ' + years(g.day) + '.';
+    if (!g.sea) return 'Не успели: вода пришла через ' + years(g.flood) + ', а корпус не был закрыт.';
+    const shut = 'Корпус закрыли до воды. ';
+    if (e.alive) return shut + 'Год на воде пережили, вышло родов: ' + o.kinds + ' из ' + o.of + '.';
+    const why = {
+      broken: 'корпус переломился',
+      sunk: 'разошлось больше швов, чем успевали вычерпать',
+      capsized: 'корпус лёг на борт',
+    };
+    return (
+      shut +
+      'На ' +
+      (o.day + 1) +
+      '-й день ' +
+      (why[g.sea.over] || 'корпус погиб') +
+      '. Ниже показан шов, с которого началось.'
+    );
+  };
   const endTab = (side, stage) => {
     const g = ui.g,
       o = g.outcome,
@@ -2074,6 +2109,7 @@ const Game = (() => {
         'div',
         { className: 'ending' },
         el('h1', { textContent: e.title }),
+        el('p', { className: 'outcome', textContent: plainly(g, e, o) }),
         ...para(Story.EPILOGUE[e.final], 'voice')
       ),
       roll = [
