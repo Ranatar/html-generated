@@ -111,7 +111,20 @@ const where = item => {
     z = s ? s.zone : (itemById(item) || { zone: 'living' }).zone;
   return `${zoneById[z].title.toLowerCase()}, ${s ? s.title.toLowerCase() : TITLES[item] || item}`;
 };
-export function mountStory({ S, rig, $, el, store, games, sheet, engine, toast, dark, palaces = () => null }) {
+export function mountStory({
+  S,
+  rig,
+  $,
+  el,
+  store,
+  games,
+  sheet,
+  engine,
+  toast,
+  dark,
+  palaces = () => null,
+  things = () => null,
+}) {
   const load = (k, d) => {
     try {
       return JSON.parse(store.get(k) || d);
@@ -329,6 +342,7 @@ export function mountStory({ S, rig, $, el, store, games, sheet, engine, toast, 
             ),
           ]
         : []),
+      ...(things() ? things().foundList() : []),
       ...(hint ? [el('p', { className: 'fine', textContent: `Подсказка: ${where(hint.item)}.` })] : [])
     );
   }

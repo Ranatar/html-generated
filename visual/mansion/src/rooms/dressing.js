@@ -26,14 +26,75 @@ function frame(M, { w, h, d }, n) {
   M.box(w, 0.002, d, 0, h - 0.002, 0, 't');
   return Array.from({ length: n }, (_, i) => [-w / 2 + t + i * (bw + t), bw]);
 }
-/** Штанга с одеждой: плечики поперёк, вещи видны с торца. */
-function hang(M, x0, w, y, len, seed) {
+// Места вещей хранителей (src/story/belongings.js): в шкафу на этих местах зазор, вещь висит или лежит отдельно,
+// не запечённая — её можно снять. Координаты местные, шкаф — по item; bay/row/q — для обуви и стопок белья.
+const G0 = -1.41,
+  G1 = -0.4567,
+  G2 = 0.4967;
+export const SLOTS = {
+  'irena-dress': { item: 'dressing-ward-1', rail: [G0 + 0.2, 2.3] },
+  'irena-coat': { item: 'dressing-ward-1', rail: [G0 + 0.6, 2.3] },
+  'nina-coat': { item: 'dressing-ward-1', rail: [G1 + 0.22, 2.3] },
+  'nina-dress': { item: 'dressing-ward-1', rail: [G1 + 0.62, 2.3] },
+  'lin-down': { item: 'dressing-ward-1', rail: [G2 + 0.16, 2.3] },
+  'lin-vest': { item: 'dressing-ward-1', rail: [G2 + 0.47, 2.3] },
+  'visitor-coat': { item: 'dressing-ward-1', rail: [G2 + 0.79, 2.3] },
+  'aureli-frock': { item: 'dressing-ward-2', rail: [G0 + 0.16, 2.3] },
+  'aureli-waistcoat': { item: 'dressing-ward-2', rail: [G0 + 0.42, 2.3] },
+  'aureli-child': { item: 'dressing-ward-2', rail: [G0 + 0.3, 1.22] },
+  'colonel-greatcoat': { item: 'dressing-ward-2', rail: [G0 + 0.78, 2.3], also: 1.22 },
+  'hartley-tweed': { item: 'dressing-ward-2', rail: [G2 + 0.16, 2.3] },
+  'hartley-mac': { item: 'dressing-ward-2', rail: [G2 + 0.45, 2.3], also: 1.22 },
+  'javier-work': { item: 'dressing-ward-2', rail: [G2 + 0.76, 2.3] },
+  'javier-wind': { item: 'dressing-ward-2', rail: [G2 + 0.76, 1.22] },
+  'irena-shoes': { item: 'dressing-shoes', shoe: [0, 3, 0] },
+  'lin-sneakers': { item: 'dressing-shoes', shoe: [2, 2, 1] },
+  'hartley-boots': { item: 'dressing-shoes', floor: [-0.62, 0.36] },
+  'javier-boot': { item: 'dressing-shoes', floor: [0.55, 0.34] },
+  'irena-cardigan': { item: 'dressing-linen', fold: [0, 1, 0] },
+  'nina-cardigan': { item: 'dressing-linen', fold: [1, 1, 1] },
+};
+/** Местная точка места: для штанги — крючок плечиков, для полки и пола — середина основания вещи. */
+export function slotLocal(q, it) {
+  const bay = (w, n, i) => {
+    const t = 0.04,
+      bw = (w - t * (n + 1)) / n;
+    return [-w / 2 + t + i * (bw + t), bw];
+  };
+  if (q.rail) return [q.rail[0], q.rail[1], 0];
+  if (q.shoe) {
+    const [x, bw] = bay(it.w, 3, q.shoe[0]);
+    return [x + bw * (0.2 + 0.3 * q.shoe[2]), 0.13 + 0.24 * q.shoe[1], 0.02];
+  }
+  if (q.fold) {
+    const [x, bw] = bay(it.w, 2, q.fold[0]);
+    return [x + bw * (q.fold[2] ? 0.73 : 0.27), 0.95 + q.fold[1] * 0.32, 0.02];
+  }
+  return [q.floor[0], 0, q.floor[1]];
+}
+const holesOf = (item, y) =>
+  Object.values(SLOTS)
+    .filter(q => q.item === item && q.rail && (q.rail[1] === y || q.also === y))
+    .map(q => [q.rail[0] - 0.08, q.rail[0] + 0.08]);
+const skipOf = (item, key) =>
+  new Set(
+    Object.values(SLOTS)
+      .filter(q => q.item === item && q[key])
+      .map(q => q[key].join(':'))
+  );
+/** Штанга с одеждой: плечики поперёк, вещи видны с торца. holes — зазоры под вещи хранителей. */
+function hang(M, x0, w, y, len, seed, holes = []) {
   const r = seeded(seed);
   M.mat('gold').tube([[x0, y, 0], [x0 + w / 2, y, 0], [x0 + w, y, 0]], 0.012, 7);
   for (let x = x0 + 0.07; x < x0 + w - 0.05;) {
     const th = 0.04 + r() * 0.03,
       L = len * (0.72 + 0.28 * r()),
-      W = 0.4 + 0.05 * r();
+      W = 0.4 + 0.05 * r(),
+      hole = holes.find(([a, b]) => x + th / 2 > a && x - th / 2 < b);
+    if (hole) {
+      x = hole[1] + th / 2 + 0.004;
+      continue;
+    }
     M.mat('gold').tube([[x, y + 0.012, 0], [x, y - 0.03, 0], [x, y - 0.06, 0]], 0.003, 4);
     M.mat('cloth' + 'ABCDE'[Math.floor(r() * 5)]);
     const f = r() * 6;
@@ -188,7 +249,7 @@ export default {
     gowns(M, it) {
       const b = frame(M, it, 3);
       b.forEach(([x, w], i) => {
-        hang(M, x, w, 2.3, 1.62, it.seed + i * 7);
+        hang(M, x, w, 2.3, 1.62, it.seed + i * 7, holesOf(it.id, 2.3));
         M.mat(IV).box(w, 0.02, 0.56, x + w / 2, 2.38, -0.01, 'tbf');
         shoes(M, x + w * 0.3, 0.12, 0.08, 'clothB');
         shoes(M, x + w * 0.7, 0.12, 0.08, 'clothE');
@@ -207,20 +268,22 @@ export default {
             fold(M, x + w * 0.73, y, 0.05, 0.34, n - 1, (y * 77) | 0);
           }
         } else {
-          hang(M, x, w, 2.3, 0.92, it.seed + i * 5);
-          hang(M, x, w, 1.22, 0.92, it.seed + i * 9 + 1);
+          hang(M, x, w, 2.3, 0.92, it.seed + i * 5, holesOf(it.id, 2.3));
+          hang(M, x, w, 1.22, 0.92, it.seed + i * 9 + 1, holesOf(it.id, 1.22));
         }
         M.mat(IV).box(w, 0.02, 0.56, x + w / 2, 2.38, -0.01, 'tbf');
       });
     },
     shoewall(M, it) {
       const b = frame(M, it, 3),
-        c = ['clothA', 'clothB', 'leather', 'ebony', 'clothC', 'clothE'];
+        c = ['clothA', 'clothB', 'leather', 'ebony', 'clothC', 'clothE'],
+        skip = skipOf(it.id, 'shoe');
       b.forEach(([x, w], i) => {
         for (let k = 0; k < 7; k++) {
           const y = 0.13 + k * 0.24;
           if (k) M.mat(IV).box(w, 0.02, 0.38, x + w / 2, y - 0.02, 0, 'tbf');
-          for (let q = 0; q < 3; q++) shoes(M, x + w * (0.2 + 0.3 * q), y, 0.02, c[(i * 2 + k + q * 3) % 6]);
+          for (let q = 0; q < 3; q++)
+            if (!skip.has(`${i}:${k}:${q}`)) shoes(M, x + w * (0.2 + 0.3 * q), y, 0.02, c[(i * 2 + k + q * 3) % 6]);
         }
         M.mat(IV).box(w, 0.02, 0.38, x + w / 2, 1.81, 0, 'tbf');
         hatbox(M, x + w * 0.3, 1.83, 0, 0.16, 0.2, i % 2 ? 'bedSmoke' : 'clothE');
@@ -229,7 +292,8 @@ export default {
       });
     },
     linenwall(M, it) {
-      const b = frame(M, it, 2);
+      const b = frame(M, it, 2),
+        skip = skipOf(it.id, 'fold');
       b.forEach(([x, w], i) => {
         for (let k = 0; k < 3; k++) front(M, IV, x + w / 2, 0.14 + k * 0.26, it.d / 2 - 0.03, w - 0.02, 0.24, [0]);
         for (let k = 0; k < 5; k++) {
@@ -237,8 +301,8 @@ export default {
           M.mat(IV).box(w, 0.022, 0.38, x + w / 2, y - 0.022, 0, 'tbf');
           if ((i + k) % 4 === 3) hatbox(M, x + w / 2, y, 0, 0.14, 0.22, 'bedSmoke');
           else {
-            fold(M, x + w * 0.27, y, 0.02, 0.34, 2 + ((i * 3 + k) % 4), i * 10 + k);
-            fold(M, x + w * 0.73, y, 0.02, 0.34, 2 + ((i + k * 3) % 4), i * 13 + k + 5);
+            if (!skip.has(`${i}:${k}:0`)) fold(M, x + w * 0.27, y, 0.02, 0.34, 2 + ((i * 3 + k) % 4), i * 10 + k);
+            if (!skip.has(`${i}:${k}:1`)) fold(M, x + w * 0.73, y, 0.02, 0.34, 2 + ((i + k * 3) % 4), i * 13 + k + 5);
           }
         }
       });

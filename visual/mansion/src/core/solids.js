@@ -26,7 +26,7 @@ const { halfX: HX, halfZ: HZ, ground: G, storey: S } = DIM;
 export const OPEN_ANGLE = { door: 2.85, french: 1.62 };
 
 /** Тело: центр в плане, полуразмеры, поворот, высоты; round — цилиндр радиусом hx. */
-const solid = (id, x, z, hx, hz, y0, y1, ry = 0, extra = {}) => ({
+export const solid = (id, x, z, hx, hz, y0, y1, ry = 0, extra = {}) => ({
   id,
   x,
   z,

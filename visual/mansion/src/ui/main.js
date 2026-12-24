@@ -15,7 +15,7 @@ import {
 } from '../core/house.js';
 import { Rig, ORBITS } from '../core/rig.js';
 import { sampleTrack, stroll, spiralStep, groundHit, rayBox } from '../core/walk.js';
-import { leafSolids, grownSolids } from '../core/solids.js';
+import { leafSolids, grownSolids, solid as makeSolid } from '../core/solids.js';
 import { grownPiers } from '../rooms/cellar.js';
 import { mountPlay } from './play.js';
 import { makeWalker, eyeOf } from '../core/validate.js';
@@ -48,6 +48,7 @@ import {
   whistle,
 } from './sound.js';
 import { mountPalace } from './palace-panel.js';
+import { mountBelongings } from './belongings.js';
 import { mountTime } from './time.js';
 import { mountDreams } from './dreams.js';
 
@@ -82,6 +83,7 @@ let engine = null,
   games = null,
   time = null,
   story = null,
+  belong = null,
   dreams = null,
   minis = [];
 const MAIN = ['front', 'foyer', 'living', 'dining', 'kitchen', 'bedroom', 'bath', 'garden']; // клавиши 1–8 — прежние восемь видов
@@ -220,7 +222,7 @@ function cellarRows() {
   const r = rowsSaved(),
     ini = store.get('initials') || '';
   growCellar(r.length);
-  walker.setExtra(grownSolids(grownPiers(r.length)));
+  walker.setExtra(grownSolids(grownPiers(r.length)), 'cellar');
   engine.setCellarRows(
     r.length,
     r.map(q => [ini, q.date, '«' + q.name + '»'].filter(Boolean).join('  '))
@@ -755,7 +757,7 @@ const byId = Object.fromEntries(ACTIONS.map(a => [a.id, a])),
   LEAVES = {},
   opened = new Set();
 for (const b of leafSolids()) (LEAVES[b.id.slice(5)] = LEAVES[b.id.slice(5)] || []).push(b);
-const here = a => (a.sides ? a.sides.includes(S.zone) : a.zone === S.zone),
+const here = a => !(a.hide && a.hide()) && (a.sides ? a.sides.includes(S.zone) : a.zone === S.zone),
   isOn = a =>
     a.kind === 'front'
       ? !!S.front
@@ -863,6 +865,12 @@ const DO = {
     waterOn('flush', true);
     setTimeout(() => waterOff('flush'), 3200);
   },
+  belong: a => belong && belong.take(a.bid),
+  wind: () => {
+    // ключ Аурели: часы бьют по разу за каждого, кто держал дом, — шесть хранителей и вы
+    for (let i = 0; i < belong.wind.strikes; i++) bell(330, 0.32, 0.1 + i * 1.25);
+    toast('Ключ повернулся туго, на полтора оборота. Часы пробили семь — по разу за каждого, кто держал этот дом.');
+  },
   chime: () => {
     const h = clockStrikes(S.hour, engine.day, engine.year);
     for (let i = 0; i < h; i++) bell(330, 0.32, 0.1 + i * 1.25);
@@ -873,8 +881,8 @@ function act(a, sound = true) {
   DO[a.kind](a, isOn(a), sound);
 }
 const actBtn = new Map(),
-  REACH = { piano: 3.4, chess: 3, seat: 1.9, window: 2.1, type: 2.4 },
-  MINOR = { seat: 150, window: 130, lamp: 170 };
+  REACH = { piano: 3.4, chess: 3, seat: 1.9, window: 2.1, type: 2.4, belong: 2.1 },
+  MINOR = { seat: 150, window: 130, lamp: 170, belong: 60 };
 /** Кнопка открытой двери висит у косяка, чтобы проём остался свободен; на узком экране, где косяков не видно, — в проёме. */
 function besideDoor(a) {
   const L = a.jambs
@@ -1167,6 +1175,10 @@ function bindInput() {
     pinch = P.size === 2 ? two() : null;
   };
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) c.addEventListener(t, up);
+  // вещь хранителя под курсором мыши подсвечивается вблизи
+  c.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse' && !P.size && belong) belong.hover(e.clientX, e.clientY);
+  });
   c.addEventListener(
     'wheel',
     e => {
@@ -1307,6 +1319,10 @@ function frame(t) {
 function draw(t, dt) {
   if (time) time.tick(t, dt);
   if (story) story.tick(t);
+  if (belong) {
+    belong.step(dt);
+    belong.tick(t);
+  }
   rig.update(t);
   if (S.mode === 'visit' && !S.play) {
     roam(dt);
@@ -1567,7 +1583,38 @@ async function start() {
       toast,
       dark: () => engine.air.sun === 0,
       palaces: () => palace,
+      things: () => belong,
     });
+    belong = mountBelongings({
+      engine,
+      rig,
+      S,
+      store,
+      story: () => story,
+      games,
+      palace: () => palace,
+      $,
+      el,
+      sheet: id => sheet(id),
+      toast,
+      walker,
+      makeSolid,
+      sight,
+    });
+    ACTIONS.push(...belong.actions);
+    {
+      const c = ACTIONS.find(a => a.kind === 'chime');
+      if (c)
+        ACTIONS.push({
+          id: 'clock-wind',
+          kind: 'wind',
+          zone: c.zone,
+          at: [c.at[0], c.at[1] - 0.25, c.at[2]],
+          r: c.r,
+          on: 'Завести часы ключом',
+          hide: () => !store.get('clockKey'),
+        });
+    }
     story.mount();
     $('help-found').onclick = () => sheet('found');
     refresh();
@@ -1606,6 +1653,9 @@ async function start() {
 window.villa = {
   ACTIONS,
   opened,
+  get belong() {
+    return belong;
+  },
   get story() {
     return story;
   },

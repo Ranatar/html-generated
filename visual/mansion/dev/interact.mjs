@@ -1095,6 +1095,122 @@ ok(
     return villa.engine.palace.children.every(g => !g.visible);
   })
 );
+
+// ── вещи хранителей
+ok(
+  'вещи: 59 на местах, в гардеробной — вешалки и обувь',
+  await ev(() => {
+    villa.games.leave(true);
+    villa.goTo('dressing');
+    run(8);
+    return (
+      villa.belong.list.length === 59 &&
+      villa.engine.belong.items.size >= 59 &&
+      villa.ACTIONS.filter(a => a.kind === 'belong').length === 59
+    );
+  })
+);
+ok(
+  'вещи: подсветка под курсором только вблизи',
+  await ev(() => {
+    const b = villa.belong.byId.get('hartley-tweed'),
+      E = villa.engine;
+    villa.rig.pos = [
+      b.pos[0] + Math.sin(b.yaw - Math.PI / 2) * 1.2,
+      b.pos[1] - 0.6,
+      b.pos[2] + Math.cos(b.yaw - Math.PI / 2) * 1.2,
+    ];
+    const p = [b.pos[0], b.pos[1] - 0.45, b.pos[2]];
+    villa.rig.yaw = Math.atan2(villa.rig.pos[0] - p[0], villa.rig.pos[2] - p[2]);
+    villa.rig.pitch = 0;
+    run(0.5);
+    villa.belong.hover(innerWidth / 2, innerHeight / 2);
+    const near = E.belong.hoverId === 'hartley-tweed';
+    villa.goTo('dressing');
+    run(4);
+    villa.rig.pos = [villa.rig.pos[0], villa.rig.pos[1], villa.rig.pos[2]];
+    villa.belong.hover(5, 5);
+    return near && !E.belong.hoverId;
+  })
+);
+ok(
+  'вещи: взять, карточка, осмотр с вращением, положить на место',
+  await ev(() => {
+    villa.belong.take('hartley-tweed');
+    run(1.5);
+    const p = document.getElementById('paper'),
+      card = !p.hidden && p.classList.contains('thing') && /Твидовый/.test(p.textContent) && villa.S.play === 'belong';
+    [...document.querySelectorAll('#paper-nav button')].find(b => b.textContent === 'Повертеть').click();
+    const yaw0 = villa.engine.inspect.yaw;
+    document
+      .getElementById('inspect')
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    const turned =
+      villa.engine.inspect.yaw !== yaw0 &&
+      !document.getElementById('inspect').hidden &&
+      document.body.classList.contains('inspecting');
+    document.getElementById('inspect-close').click();
+    const back = !villa.engine.inspect && !document.body.classList.contains('inspecting');
+    [...document.querySelectorAll('#paper-nav button')].find(b => b.textContent.startsWith('Положить')).click();
+    run(1.5);
+    return card && turned && back && !villa.belong.taken && p.hidden && villa.S.play !== 'belong';
+  })
+);
+ok(
+  'вещи: осмотренная попадает в записную книжку и в хранилище',
+  await ev(
+    () =>
+      villa.belong.seen.has('hartley-tweed') &&
+      Object.keys(localStorage).some(k => /belongings/.test(k) && localStorage.getItem(k).includes('hartley-tweed'))
+  )
+);
+ok(
+  'вещи: шинель полковника появляется только после записи 1917 года',
+  await ev(() => {
+    const s = villa.story.found,
+      had = s.has('aureli-1917');
+    s.delete('aureli-1917');
+    villa.belong.tick((window.T += 2000));
+    const hid =
+      villa.engine.belong.items.get('colonel-greatcoat').hidden &&
+      villa.ACTIONS.find(a => a.id === 'belong:colonel-greatcoat').hide();
+    s.add('aureli-1917');
+    villa.belong.tick((window.T += 2000));
+    const shown = !villa.engine.belong.items.get('colonel-greatcoat').hidden;
+    if (!had) s.delete('aureli-1917');
+    return hid && shown;
+  })
+);
+ok(
+  'вещи: карманы пальто посетителя наполняются (дворец, ряды, финал)',
+  await ev(() => {
+    const b = villa.belong.byId.get('visitor-coat'),
+      t = villa.belong.lines(b).join(' '),
+      ex = b.extra.filter(e => villa.belong.cond(e.when));
+    return ex.length > 0 && ex.every(e => t.includes(e.text.split('{')[0].slice(0, 24)));
+  })
+);
+ok(
+  'вещи: ключ из жилета Аурели — и часы бьют семь раз',
+  await ev(() => {
+    const wind = villa.ACTIONS.find(a => a.kind === 'wind'),
+      before = wind.hide();
+    villa.belong.take('aureli-waistcoat');
+    run(1);
+    [...document.querySelectorAll('#paper-nav button')].find(b => b.textContent === 'Взять ключ').click();
+    [...document.querySelectorAll('#paper-nav button')].find(b => b.textContent.startsWith('Положить')).click();
+    run(1.5);
+    const after = !wind.hide();
+    villa.act(wind);
+    run(0.5);
+    return (
+      before &&
+      after &&
+      villa.belong.wind.strikes === 7 &&
+      /пробили семь/.test(document.getElementById('toast').textContent)
+    );
+  })
+);
 await page.keyboard.press('Escape');
 await browser.close();
 console.log(bad.length ? 'Не прошло: ' + bad.join('\n') : 'Всё прошло');

@@ -14,15 +14,19 @@ export class Walker {
     for (const b of solids) this.put(b);
   }
   /** Добавочные препятствия, которые меняются по ходу (столбы выросших рядов подвала): прежние снимаются. */
-  setExtra(list) {
-    for (const b of this.extra)
+  /** Добавочные препятствия по ключу (столбы выросших рядов подвала, вешалка в прихожей): прежние под тем же ключом снимаются. */
+  setExtra(list, key = '') {
+    this.extraBy = this.extraBy || new Map();
+    for (const b of this.extraBy.get(key) || [])
       for (const v of this.map.values()) {
         const i = v.indexOf(b);
         if (i >= 0) v.splice(i, 1);
       }
-    this.extra = list;
+    this.extraBy.set(key, list);
+    this.extra = [...this.extraBy.values()].flat();
     for (const b of list) this.put(b);
   }
+
   put(b) {
     {
       const r = Math.hypot(b.hx, b.hz) + DIM.radius;
