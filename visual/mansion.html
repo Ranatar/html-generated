@@ -10773,7 +10773,7 @@ void main() {
       strip(11.7, -25.4, 13.3, -17.6, y - 4e-3);
       strip(-5.5, -29.3, -1.2, -27.7, y - 4e-3);
       strip(1.2, -29.3, 9.5, -27.7, y - 4e-3);
-      const disc3 = (z, r) => M2.at(
+      const disc4 = (z, r) => M2.at(
         0,
         y + 4e-3,
         z,
@@ -10789,8 +10789,8 @@ void main() {
           r
         )
       );
-      disc3(-28.5, 3.5);
-      disc3(-35.4, 3.4);
+      disc4(-28.5, 3.5);
+      disc4(-35.4, 3.4);
       M2.mat("limestone");
       const kerb = (x, z, w, d) => M2.box(w, 0.07, d, x, G3, z, "lrtkf", 0.8);
       for (const s2 of [-1, 1]) {
@@ -19223,24 +19223,90 @@ void main() {
     petalC: M(10705542, 0.8, { nobake: true }),
     hills: M(8359787, 1, { nobake: true, through: 1 }),
     // вещи хранителей (src/build/belongings.js): ткани разных лет
-    tweed: M(7036231, 0.95, { tex: "weave", size: 0.12, bump: 0.45, nobake: true }),
-    frockBlack: M(2302239, 0.88, { tex: "weave", size: 0.18, bump: 0.25, sheen: 0.3, nobake: true }),
-    velvetNavy: M(1911372, 0.82, { tex: "weave", size: 0.25, bump: 0.2, sheen: 0.6, nobake: true }),
-    astrakhan: M(2827553, 0.97, { tex: "stucco", size: 0.08, bump: 1, nobake: true }),
-    chintz: M(13209724, 0.9, { tex: "weave", size: 0.1, bump: 0.2, nobake: true }),
-    coatGrey: M(7106418, 0.93, { tex: "weave", size: 0.16, bump: 0.35, nobake: true }),
-    macTan: M(11771250, 0.72, { tex: "weave", size: 0.3, bump: 0.15, nobake: true }),
-    khaki: M(6775882, 0.95, { tex: "weave", size: 0.16, bump: 0.4, nobake: true }),
-    workBlue: M(3099766, 0.9, { tex: "weave", size: 0.14, bump: 0.35, nobake: true }),
-    nylonTeal: M(1940118, 0.5, { tex: "weave", size: 0.5, bump: 0.08, env: 0.3, nobake: true }),
-    downNavy: M(2765904, 0.62, { tex: "weave", size: 0.5, bump: 0.1, env: 0.2, nobake: true }),
-    quilt: M(3889739, 0.85, { tex: "weave", size: 0.2, bump: 0.3, nobake: true }),
-    knitOat: M(13482904, 0.98, { tex: "weave", size: 0.06, bump: 0.6, nobake: true }),
-    knitMoss: M(6253381, 0.98, { tex: "weave", size: 0.06, bump: 0.6, nobake: true }),
-    scarfMaroon: M(7020849, 0.95, { tex: "weave", size: 0.08, bump: 0.5, nobake: true }),
+    tweed: M(8022608, 0.95, { tex: "herring", size: 0.16, bump: 0.5, nobake: true, double: true }),
+    frockBlack: M(2302239, 0.88, { tex: "weave", size: 0.18, bump: 0.25, sheen: 0.3, nobake: true, double: true }),
+    velvetNavy: M(1911372, 0.82, { tex: "weave", size: 0.25, bump: 0.2, sheen: 0.6, nobake: true, double: true }),
+    astrakhan: M(2827553, 0.97, { tex: "stucco", size: 0.08, bump: 1, nobake: true, double: true }),
+    chintz: M(11883087, 0.9, { tex: "floral", size: 0.14, bump: 0.15, nobake: true, double: true }),
+    coatGrey: M(7106418, 0.93, { tex: "weave", size: 0.16, bump: 0.35, nobake: true, double: true }),
+    macTan: M(11771250, 0.72, { tex: "weave", size: 0.3, bump: 0.15, nobake: true, double: true }),
+    khaki: M(6775882, 0.95, { tex: "weave", size: 0.16, bump: 0.4, nobake: true, double: true }),
+    workBlue: M(3099766, 0.9, { tex: "weave", size: 0.14, bump: 0.35, nobake: true, double: true }),
+    nylonTeal: M(1940118, 0.5, { tex: "weave", size: 0.5, bump: 0.08, env: 0.3, nobake: true, double: true }),
+    downNavy: M(2765904, 0.62, { tex: "weave", size: 0.5, bump: 0.1, env: 0.2, nobake: true, double: true }),
+    quilt: M(3889739, 0.8, { tex: "quiltTex", size: 0.35, bump: 0.9, nobake: true, double: true }),
+    knitOat: M(13482904, 0.98, { tex: "knit", size: 0.09, bump: 0.9, nobake: true }),
+    knitMoss: M(6253381, 0.98, { tex: "knit", size: 0.09, bump: 0.9, nobake: true }),
+    scarfMaroon: M(7020849, 0.95, { tex: "knit", size: 0.08, bump: 0.9, nobake: true, double: true }),
     rubberBlack: M(2105632, 0.6, { bump: 0.1, nobake: true }),
-    childBlue: M(4018035, 0.93, { tex: "weave", size: 0.14, bump: 0.35, nobake: true }),
-    tin: M(9277324, 0.45, { metal: 0.8, env: 0.6, nobake: true })
+    childBlue: M(4018035, 0.93, { tex: "weave", size: 0.14, bump: 0.35, nobake: true, double: true }),
+    tin: M(9277324, 0.45, { metal: 0.8, env: 0.6, nobake: true }),
+    // вещи хранителей: подкладки, фурнитура, обувь, мелочи
+    lining: M(4010028, 0.55, { tex: "weave", size: 0.3, bump: 0.08, sheen: 0.5, nobake: true, double: true }),
+    liningRed: M(7217704, 0.5, { tex: "weave", size: 0.3, bump: 0.08, sheen: 0.6, nobake: true, double: true }),
+    liningNavy: M(1778232, 0.5, { tex: "weave", size: 0.3, bump: 0.08, sheen: 0.6, nobake: true, double: true }),
+    liningGold: M(9398837, 0.5, { tex: "weave", size: 0.3, bump: 0.08, sheen: 0.6, nobake: true, double: true }),
+    liningGrey: M(4869458, 0.6, { tex: "weave", size: 0.3, bump: 0.08, nobake: true, double: true }),
+    liningCheck: M(13087884, 0.8, { tex: "check", size: 0.25, bump: 0.1, nobake: true, double: true }),
+    silkBlack: M(1446933, 0.32, {
+      tex: "weave",
+      size: 0.5,
+      bump: 0.05,
+      sheen: 0.8,
+      env: 0.25,
+      nobake: true,
+      double: true
+    }),
+    silkIvory: M(15327177, 0.35, { tex: "weave", size: 0.5, bump: 0.05, sheen: 0.7, nobake: true, double: true }),
+    waistcoatGreen: M(4082226, 0.85, { tex: "damask", size: 0.18, bump: 0.25, sheen: 0.3, nobake: true, double: true }),
+    coatPlum: M(4861754, 0.92, { tex: "weave", size: 0.16, bump: 0.35, nobake: true, double: true }),
+    visitorWool: M(3883600, 0.94, { tex: "herring", size: 0.22, bump: 0.3, nobake: true, double: true }),
+    ribGrey: M(5987936, 0.95, { tex: "knit", size: 0.05, bump: 0.8, nobake: true, double: true }),
+    quiltCord: M(5913898, 0.85, { tex: "weave", size: 0.08, bump: 0.6, nobake: true, double: true }),
+    beretWool: M(3159356, 0.98, { tex: "weave", size: 0.1, bump: 0.3, nobake: true }),
+    linScarf: M(13200764, 0.85, { tex: "weave", size: 0.12, bump: 0.2, sheen: 0.3, nobake: true, double: true }),
+    umbrellaCloth: M(1974824, 0.7, { tex: "weave", size: 0.2, bump: 0.15, sheen: 0.3, nobake: true }),
+    gingham: M(12075839, 0.92, { tex: "gingham", size: 0.1, bump: 0.2, nobake: true, double: true }),
+    cover1: M(7283488, 0.62, { tex: "limestone", size: 0.25, bump: 0.35, env: 0.25, nobake: true }),
+    cover2: M(2902581, 0.8, { tex: "weave", size: 0.12, bump: 0.3, nobake: true }),
+    cover3: M(2832988, 0.8, { tex: "weave", size: 0.12, bump: 0.3, nobake: true }),
+    cover4: M(8084020, 0.6, { tex: "limestone", size: 0.25, bump: 0.35, env: 0.2, nobake: true }),
+    cover5: M(13220244, 0.85, { tex: "weave", size: 0.1, bump: 0.25, nobake: true }),
+    jarLinen: M(14273714, 0.95, { tex: "weave", size: 0.2, bump: 0.5, nobake: true, double: true }),
+    horn: M(5125156, 0.35, { tex: "marbleDark", size: 0.05, env: 0.4, nobake: true }),
+    brassBtn: M(11962940, 0.3, { metal: 1, env: 1, nobake: true }),
+    leatherBtn: M(5911072, 0.5, { tex: "limestone", size: 0.05, bump: 0.6, nobake: true }),
+    ebonyBtn: M(1709846, 0.3, { env: 0.4, nobake: true }),
+    leatherBlack: M(1775382, 0.55, { tex: "limestone", size: 0.3, bump: 0.25, env: 0.25, nobake: true }),
+    patentBlack: M(1315347, 0.12, { env: 0.6, nobake: true, double: true }),
+    leatherDark: M(4860958, 0.55, { tex: "limestone", size: 0.3, bump: 0.35, env: 0.3, nobake: true, double: true }),
+    leatherBoot: M(8014378, 0.62, { tex: "limestone", size: 0.25, bump: 0.5, env: 0.25, nobake: true, double: true }),
+    rubberWhite: M(15262680, 0.6, { nobake: true, double: true }),
+    rubberGreen: M(3096880, 0.4, { env: 0.3, nobake: true, double: true }),
+    cotton: M(15789282, 0.95, { nobake: true }),
+    hardhatOrange: M(12865820, 0.45, { env: 0.3, nobake: true, double: true }),
+    fibre: M(6965811, 0.7, { tex: "weave", size: 0.3, bump: 0.15, nobake: true }),
+    toolRed: M(10103587, 0.45, { metal: 0.3, env: 0.4, nobake: true, double: true }),
+    oliveLid: M(4016682, 0.4, { metal: 0.5, env: 0.5, nobake: true }),
+    canvasDark: M(5067328, 0.95, { tex: "weave", size: 0.12, bump: 0.5, nobake: true, double: true }),
+    marbled: M(3824250, 0.8, { tex: "marbledPaper", size: 0.3, nobake: true }),
+    phoneGrey: M(3817027, 0.45, { metal: 0.2, env: 0.3, nobake: true }),
+    screenGreen: M(9413482, 0.3, { env: 0.4, nobake: true }),
+    boxwood: M(14205066, 0.5, { tex: "wood", size: 0.3, nobake: true }),
+    ink: M(1841698, 0.8, { nobake: true }),
+    inkRed: M(10100254, 0.8, { nobake: true }),
+    inkRibbon: M(2039074, 0.7, { tex: "weave", size: 0.05, nobake: true }),
+    stamp: M(5929626, 0.8, { nobake: true }),
+    cassis: M(3804958, 0.2, { opacity: 0.9, env: 0.6, nobake: true }),
+    cork: M(10517070, 0.95, { tex: "stucco", size: 0.05, bump: 0.6, nobake: true }),
+    waxRed: M(9051164, 0.35, { env: 0.3, nobake: true }),
+    cherrySyrup: M(2753804, 0.15, { env: 0.6, nobake: true }),
+    cherry: M(7212570, 0.25, { env: 0.6, nobake: true }),
+    apricotSyrup: M(13073194, 0.15, { env: 0.6, nobake: true }),
+    apricot: M(14718255, 0.35, { env: 0.4, nobake: true }),
+    soybean: M(14271626, 0.6, { nobake: true }),
+    cabbage: M(13158794, 0.45, { tex: "stucco", size: 0.06, bump: 0.6, env: 0.3, nobake: true }),
+    salt: M(15921386, 0.9, { tex: "stucco", size: 0.04, bump: 0.8, nobake: true })
   };
 
   // src/core/validate.js
@@ -20122,530 +20188,1507 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
   // src/build/belongings.js
   var PI8 = Math.PI;
   var T12 = 2 * PI8;
-  var flatRing2 = (r, n2, y = 0, z = 0) => Array.from({ length: n2 }, (_, i) => [Math.cos(i / n2 * T12) * r, y + Math.sin(i / n2 * T12) * r, z]);
   var lerp2 = (a, b2, t) => a + (b2 - a) * t;
+  var clamp2 = (x, a = 0, b2 = 1) => x < a ? a : x > b2 ? b2 : x;
+  var smooth2 = (t) => t * t * (3 - 2 * t);
+  var spow = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p);
   var along = (pts, t) => {
     for (let i = 1; i < pts.length; i++)
       if (t <= pts[i][0]) return lerp2(pts[i - 1][1], pts[i][1], (t - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]));
     return pts[pts.length - 1][1];
   };
-  function hanger(M2, w = 0.42, mat = "woodDark") {
-    M2.mat("gold").tube([[0, 0.01, 0], [0, 0.03, 0], [0.025, 0.035, 0], [0.03, 0.01, 0]], 3e-3, 5);
-    M2.mat(mat).tube(
-      [[-w / 2, -0.09, 0], [-w / 4, -0.06, 0], [0, -0.045, 0], [w / 4, -0.06, 0], [w / 2, -0.09, 0]],
-      9e-3,
-      6
+  var sub2 = (a, b2) => [a[0] - b2[0], a[1] - b2[1], a[2] - b2[2]];
+  var cross2 = (a, b2) => [a[1] * b2[2] - a[2] * b2[1], a[2] * b2[0] - a[0] * b2[2], a[0] * b2[1] - a[1] * b2[0]];
+  var unit = (a) => {
+    const l = Math.hypot(a[0], a[1], a[2]) || 1;
+    return [a[0] / l, a[1] / l, a[2] / l];
+  };
+  function disc3(M2, p, n2, r, h, seg = 10, dome = 0.4) {
+    const ry = Math.atan2(n2[0], n2[2]), rx = -Math.asin(clamp2(n2[1], -1, 1));
+    M2.at(
+      p[0],
+      p[1],
+      p[2],
+      ry,
+      () => M2.tilt(
+        0,
+        PI8 / 2 + rx,
+        () => M2.lathe([[0, -h / 2], [r, -h / 2], [r, h / 2 - h * dome], [r * 0.6, h / 2], [0, h / 2]], seg)
+      )
     );
-    M2.mat("gold").tube([[0, 0.01, 0], [0, -0.045, 0]], 3e-3, 4);
+  }
+  function patch(M2, p, n2, w, h, d, r = 6e-3) {
+    const ry = Math.atan2(n2[0], n2[2]);
+    M2.at(p[0], p[1], p[2], ry, () => M2.rbox(w, h, d, r, 0, -h / 2, 0, 2e-3, 2));
+  }
+  function hanger(M2, w = 0.42, mat = "woodDark") {
+    M2.mat("gold").tube([[0, -0.03, 0], [0, 0.02, 0], [0.012, 0.042, 0], [0.034, 0.04, 0], [0.04, 0.018, 0]], 28e-4, 6);
+    M2.mat(mat);
+    M2.surface(
+      (s2, t) => {
+        const x = (s2 - 0.5) * w, q = Math.abs(x) / (w / 2), y = -0.045 - 0.045 * q * q, a = t * T12, th = 8e-3 + 0.01 * q * q, hz = 6e-3 + 0.016 * Math.pow(q, 3);
+        return [x, y + Math.cos(a) * th, Math.sin(a) * hz];
+      },
+      20,
+      8
+    );
+    M2.mat("gold").ball(8e-3, 8, 0, -0.04, 0);
   }
   function garment(M2, o) {
-    const L = o.L, W4 = (t) => along(o.widths, t), D3 = (t) => (o.depth || 0.1) * (1 - 0.35 * t) * (o.bands ? 1 + 0.18 * Math.abs(Math.sin(t * PI8 * o.bands)) : 1), y0 = -0.07;
-    hanger(M2, Math.min(0.46, W4(0) + 0.02));
-    M2.mat(o.mat).surface(
+    const r = seeded(o.seed || 7), L = o.L, W0 = along(o.widths, 0), W4 = (t) => along(o.widths, t), D0 = o.depth || 0.1, D3 = (t) => D0 * (1 - 0.45 * smooth2(clamp2(t * 1.4))) + (o.flare || 0) * t * t, tOpen = o.tOpen || 0.36, g2 = (t) => o.open ? o.open * Math.max(0, 1 - t / tOpen) : 0, p = o.p || 0.62, nF = o.folds || 7, drape = o.drape == null ? 0.16 : o.drape, ph = [r() * T12, r() * T12, r() * T12], shY = (x) => -0.034 - 0.05 * Math.pow(Math.min(1, Math.abs(x) / (W0 / 2)), 1.6), hemY = (a) => -L - 0.012 * Math.sin(2 * a + ph[0]) * drape * 4 - 6e-3 * Math.sin(5 * a + ph[1]), bands = o.bands || 0;
+    const raw = (t0, a) => {
+      const t = clamp2(t0, 0, 1), sx = spow(Math.sin(a), p), sz = spow(Math.cos(a), p), A = drape * (0.06 + Math.pow(t, 1.4)), f = A * (Math.sin(nF * a + ph[2] + t * 2.2) * 0.6 + Math.sin(nF * 1.7 * a + ph[0] - t * 3) * 0.4), b2 = bands ? 0.16 * (Math.pow(Math.abs(Math.sin(PI8 * bands * t)), 0.6) - 0.55) : 0, w = W4(t) / 2 * (1 + f * 0.25 + b2 * 0.25), d = D3(t) / 2 * (1 + f + b2), x = sx * w, top2 = shY(spow(Math.sin(a), p) * (W0 / 2));
+      return [x, lerp2(top2, hemY(a), t), sz * d];
+    };
+    const nrm = (t, a) => {
+      const e = 1e-3, n2 = unit(cross2(sub2(raw(t, a - e), raw(t, a + e)), sub2(raw(t + e, a), raw(t - e, a))));
+      return n2;
+    };
+    const P2 = (t, a, off = 0) => {
+      const q = raw(t, a);
+      if (!off) return q;
+      const n2 = nrm(t, a);
+      return [q[0] + n2[0] * off, q[1] + n2[1] * off, q[2] + n2[2] * off];
+    };
+    const ring2 = (s2, a0, a1) => a1 - s2 * (a1 - a0);
+    hanger(M2, Math.min(0.46, W0 + 0.01));
+    M2.mat(o.lining || "lining").surface(
       (s2, t) => {
-        const a = s2 * T12, sh = t < 0.06 ? Math.sqrt(Math.max(0, t) / 0.06) * 0.35 + 0.65 : 1;
-        return [
-          Math.cos(a) * W4(t) * sh / 2,
-          y0 - 0.02 - t * L + 0.012 * Math.sin(a * 3 + t * 7) * t,
-          Math.sin(a) * D3(t) / 2
-        ];
+        const tt = t * Math.max(0.45, tOpen + 0.1), a = s2 * T12, q = raw(tt, a);
+        return [q[0] * 0.94, q[1] - 4e-3, q[2] * 0.9];
       },
-      24,
-      16,
-      1,
-      L
-    );
-    M2.surface(
-      (s2, t) => [
-        lerp2(-W4(0) / 2, W4(0) / 2, s2) * 0.98,
-        y0 - 0.015 - 0.02 * Math.abs(s2 - 0.5) * 2 - 0,
-        (t - 0.5) * D3(0) * 0.92
-      ],
-      8,
-      2,
+      28,
+      10,
       1,
       1
     );
-    if (o.sleeves) {
-      const sl = o.sleeves * L;
-      for (const sx of [-1, 1])
-        M2.tube(
-          [
-            [sx * (W4(0) / 2 - 0.01), y0 - 0.04, 0],
-            [sx * (W4(0.1) / 2 + 0.035), y0 - sl * 0.45, 0.01],
-            [sx * (W4(0.25) / 2 + 0.03), y0 - sl, 0.025]
-          ],
-          [0.06, 0.055, 0.048],
-          10
-        );
-      if (o.cuff) M2.mat(o.cuff);
-    }
-    if (o.collar)
-      M2.mat(o.collar).tube(
-        [
-          [-0.07, y0 - 5e-3, -0.01],
-          [0, y0 + 0.012, -0.045],
-          [0.07, y0 - 5e-3, -0.01],
-          [0.05, y0 - 0.04, 0.045],
-          [-0.05, y0 - 0.04, 0.045],
-          [-0.07, y0 - 5e-3, -0.01]
-        ],
-        0.022,
-        8
-      );
-    if (o.lapel)
-      for (const sx of [-1, 1])
-        M2.mat(o.lapel).tri(
-          [sx * 0.01, y0 - 0.22, D3(0.2) / 2 + 4e-3],
-          [sx * 0.09, y0 - 0.03, D3(0) / 2 + 4e-3],
-          [sx * 0.035, y0 - 0.03, D3(0) / 2 + 6e-3]
-        );
-    const fz = (t) => D3(t) / 2 + 4e-3;
-    if (o.buttons) {
-      const cols = o.double ? [-0.06, 0.06] : [0];
-      for (const x of cols)
-        for (let i = 0; i < o.buttons; i++) {
-          const t = 0.18 + i / Math.max(1, o.buttons - 1) * (o.btnTo || 0.42);
-          M2.mat(o.btn || "gold").ball(9e-3, 6, x, y0 - t * L, fz(t));
-        }
-    }
-    if (o.belt)
-      M2.mat(o.belt).surface(
-        (s2, t) => {
-          const a = s2 * T12, tt = o.beltAt || 0.4;
-          return [
-            Math.cos(a) * (W4(tt) + 0.012) / 2,
-            y0 - tt * L + (t - 0.5) * 0.04,
-            Math.sin(a) * (D3(tt) + 0.012) / 2
-          ];
+    M2.mat(o.mat).surface(
+      (s2, t) => {
+        const a = ring2(s2, g2(t), T12 - g2(t));
+        return raw(t, a);
+      },
+      44,
+      36,
+      W0 * 1.6,
+      L
+    );
+    const neck = o.neck || 0.068, g0 = g2(0), neckY = shY(0) + 6e-3;
+    M2.surface(
+      (s2, u) => {
+        const a = ring2(s2, g0, T12 - g0), q = raw(0, a), nx = Math.sin(a) * neck, nz = Math.cos(a) * neck * 0.82 - 0.012, x = lerp2(nx, q[0], u), z = lerp2(nz, q[2], u), y = lerp2(neckY, q[1], u) + 6e-3 * Math.sin(u * PI8);
+        return [x, y, z];
+      },
+      44,
+      5,
+      W0,
+      0.2
+    );
+    if (o.collar || o.stand) {
+      const back0 = o.open ? g0 * 0.85 : 0.35, prof = o.stand ? [[0, 0], [2e-3, 0.03], [4e-3, 0.035]] : [[0, 0], [3e-3, 0.028], [0.014, 0.04], [0.036, 0.022], [0.05, -0.012]];
+      M2.mat(o.collar || o.stand);
+      M2.surface(
+        (s2, u) => {
+          const a = T12 - back0 - s2 * (T12 - 2 * back0), k = clamp2(u) * (prof.length - 1), i = Math.min(prof.length - 2, Math.floor(k)), f = k - i, dr = lerp2(prof[i][0], prof[i + 1][0], f), dy = lerp2(prof[i][1], prof[i + 1][1], f), rr = neck + 4e-3 + dr * (neck / 0.068), end = Math.min(1, Math.min(s2, 1 - s2) / 0.08);
+          return [Math.sin(a) * rr, neckY + dy * (neck / 0.068) * (0.5 + 0.5 * end), Math.cos(a) * rr * 0.82 - 0.012];
         },
-        20,
-        1,
-        1,
-        1
+        36,
+        prof.length * 2
       );
-    if (o.pocket) M2.mat(o.pocket).box(0.09, 0.1, 6e-3, 0.09, y0 - 0.32 * L, fz(0.27));
-    if (o.chain)
-      M2.mat("gold").tube(
-        [
-          [-0.07, y0 - 0.33 * L, fz(0.33)],
-          [-0.02, y0 - 0.38 * L, fz(0.38) + 4e-3],
-          [0.04, y0 - 0.36 * L, fz(0.36)]
-        ],
-        3e-3,
-        4
-      );
-    if (o.trim)
-      M2.mat(o.trim).surface(
-        (s2, t) => {
-          const a = s2 * T12, tt = 0.985 + t * 0.015;
-          return [Math.cos(a) * (W4(tt) + 8e-3) / 2, y0 - 0.02 - tt * L, Math.sin(a) * (D3(tt) + 8e-3) / 2];
+    }
+    if (o.open && o.lapel !== false) {
+      M2.mat(o.lapel || o.mat);
+      for (const side of [1, -1])
+        M2.surface(
+          (s2, u) => {
+            const t = s2 * tOpen, wid = (o.lapelW || 0.42) * Math.sin(PI8 * Math.min(1, s2 * 1.15 + 0.12)), notch = o.notch !== false && s2 < 0.16 ? 0.45 + 0.55 * smooth2(clamp2((s2 - 0.1) / 0.06)) : 1, gi = Math.max(g2(t), 0.02), a = gi + u * wid * notch * (1 - s2 * 0.85), aa = side > 0 ? a : T12 - a;
+            return P2(t, aa, 5e-3 + 4e-3 * (1 - u));
+          },
+          14,
+          5
+        );
+    }
+    if (o.open || o.placket) {
+      M2.mat(o.mat);
+      const t0 = o.open ? tOpen * 0.98 : 0.05;
+      M2.surface(
+        (s2, u) => {
+          const t = lerp2(t0, 0.995, s2), a = 0.03 + u * 0.07;
+          return P2(t, a, 4e-3 * Math.sin(u * PI8) + 2e-3);
         },
         24,
-        1,
-        1,
-        1
+        3
       );
-    if (o.hood)
-      M2.mat(o.hood).lathe(
-        [[0.01, 0], [0.09, 0.02], [0.11, 0.07], [0.08, 0.12], [0, 0.13]],
-        12,
-        0,
-        y0 - 0.06,
-        -D3(0) / 2 - 0.02
-      );
-    if (o.ribbon) M2.mat(o.ribbon).box(0.03, 5e-3, 2e-3, -0.05, y0 - 0.36 * L, -D3(0.36) / 2 - 2e-3);
-  }
-  function folded(M2, mat, w = 0.34, d = 0.3, layers = 3) {
-    for (let i = 0; i < layers; i++) M2.mat(mat).rbox(w - i * 0.01, 0.028, d - i * 8e-3, 0.012, 0, i * 0.026, 0, 4e-3);
-    for (let i = 0; i < 4; i++)
-      M2.mat("ivory").cyl(7e-3, 7e-3, 4e-3, 8, -0.06 + i * 0.04, layers * 0.026 + 2e-3, d / 2 - 0.05);
-  }
-  function shoe(M2, mat, len2, h, heel = 0, sx = 0) {
-    M2.at(sx, 0, 0, 0, () => {
-      M2.mat(mat).surface(
-        (a, t) => {
-          const q = a * T12, u = (0.038 + 8e-3 * Math.sin(t * PI8)) * (1 - 0.3 * Math.abs(t - 0.4)), hh = h * (t < 0.45 ? 0.55 + 0.45 * (t / 0.45) : Math.max(0.35, 1 - (t - 0.45) * 1.3));
+    }
+    if (o.sleeves) {
+      const sl = o.sleeves * L, R3 = o.sleeveR || 0.062;
+      for (const sx of [1, -1]) {
+        const x0 = sx * (W0 / 2 - 0.016), y0 = shY(W0 / 2) + 4e-3, tEnd = Math.min(1, (sl + 0.05) / L), c = (t) => {
+          const xe = sx * (W4(tEnd * 0.9) / 2 + R3 * 0.55), k = smooth2(clamp2(t * 2.5));
           return [
-            Math.cos(q) * u * (t > 0.95 ? 0.4 : 1),
-            heel * (1 - t) * 0.9 + hh / 2 + Math.sin(q) * hh / 2,
-            -len2 / 2 + t * len2
+            lerp2(x0, xe, k) + sx * 8e-3 * Math.sin(t * PI8),
+            y0 - t * sl,
+            0.012 + 0.03 * Math.sin(t * PI8 * 0.9) * (o.sleeveFwd == null ? 1 : o.sleeveFwd)
           ];
-        },
-        10,
-        8
-      );
-      if (heel) M2.mat(mat).box(0.022, heel, 0.03, 0, 0, -len2 / 2 + 0.03);
-    });
-  }
-  function boots(M2, mat, hgt, pair = true) {
-    for (const sx of pair ? [-0.06, 0.06] : [0])
-      M2.at(sx, 0, 0, 0, () => {
-        M2.mat(mat).surface(
-          (a, t) => {
-            const q = a * T12, u = 0.04 + 4e-3 * Math.sin(t * 9), y = t * hgt;
-            return [Math.cos(q) * u, y, Math.sin(q) * u * (t < 0.25 ? 1 : 1.1) - (t < 0.25 ? 0 : 0.01)];
+        };
+        M2.mat(o.mat).surface(
+          (s2, t) => {
+            const a = ring2(s2, 0, T12), cap = t < 0.1 ? Math.sqrt(Math.max(4e-3, t / 0.1)) : 1, wr = 1 + 0.05 * Math.sin(t * 23 + ph[1]) * t + (bands ? 0.12 * (Math.abs(Math.sin(t * PI8 * bands * 1.4)) - 0.5) : 0), rx2 = R3 * (1 - 0.3 * t) * cap * wr, rz2 = R3 * 1.12 * (1 - 0.28 * t) * cap * wr, q = c(t);
+            return [q[0] + Math.sin(a) * rx2 * 0.85, q[1] + (t < 0.1 ? (1 - cap) * R3 * 0.5 : 0), q[2] + Math.cos(a) * rz2];
           },
-          12,
-          6
+          16,
+          18,
+          R3 * 6,
+          sl
         );
-        M2.surface(
-          (a, t) => {
-            const q = a * T12, u = 0.04 * (1 - 0.2 * t);
-            return [Math.cos(q) * u, 0.02 + Math.sin(q) * 0.02 * (1 - t), 0 + t * 0.15];
+        const e = c(1), rx = R3 * 0.7 * 0.85 * 1.06, rz = R3 * 1.12 * 0.72 * 1.06;
+        M2.mat(o.cuff || o.trim || o.mat).surface(
+          (s2, t) => {
+            const a = ring2(s2, 0, T12);
+            return [e[0] + Math.sin(a) * rx, e[1] + 0.035 - t * 0.04, e[2] + Math.cos(a) * rz];
           },
+          16,
+          2
+        );
+        M2.mat(o.lining || "lining").surface(
+          (s2, t) => {
+            const a = ring2(s2, 0, T12);
+            return [e[0] + Math.sin(a) * rx * (1 - t), e[1] - 5e-3 + t * 0.03, e[2] + Math.cos(a) * rz * (1 - t)];
+          },
+          16,
+          2
+        );
+        if (o.cuffBtn) disc3(M2, [e[0] + sx * rx * 0.9, e[1] + 0.03, e[2] + rz * 0.3], [sx, 0, 0.3], 6e-3, 3e-3);
+      }
+    }
+    const btnAt = (t, a) => {
+      const n2 = nrm(t, a);
+      disc3(M2.mat(o.btn || "horn"), P2(t, a, 3e-3), n2, o.btnR || 0.0105, 5e-3, 12);
+    };
+    if (o.buttons) {
+      const cols = o.double ? [0.2, -0.2] : [o.open ? 0.07 : 0.035], t0 = o.btnFrom != null ? o.btnFrom : o.open ? tOpen : 0.1, t1 = o.btnTo != null ? o.btnTo : 0.62;
+      for (const a of cols)
+        for (let i = 0; i < o.buttons; i++)
+          btnAt(lerp2(t0, t1, o.buttons > 1 ? i / (o.buttons - 1) : 0), a < 0 ? T12 + a : a);
+    }
+    if (o.pockets) {
+      const tp = o.pocketAt || 0.62;
+      for (const a of [0.62, T12 - 0.62]) {
+        const n2 = nrm(tp, a);
+        M2.mat(o.pockets);
+        patch(M2, P2(tp, a, 4e-3), n2, o.pocketW || 0.15, 0.055, 7e-3);
+      }
+    }
+    if (o.breast) {
+      const a = T12 - 0.48, n2 = nrm(0.3, a);
+      M2.mat(o.breast);
+      patch(M2, P2(0.3, a, 3e-3), n2, 0.1, 0.022, 5e-3, 3e-3);
+    }
+    if (o.belt) {
+      const tb = o.beltAt || 0.4;
+      M2.mat(o.belt).surface(
+        (s2, u) => {
+          const a = ring2(s2, 0, T12), t = tb + (u - 0.5) * 0.045;
+          return P2(t, a, 7e-3 + 2e-3 * Math.sin(u * PI8));
+        },
+        40,
+        3
+      );
+      const q = P2(tb, 0, 0.012), n2 = nrm(tb, 0);
+      M2.mat(o.buckle || "gold").at(
+        q[0],
+        q[1],
+        q[2],
+        Math.atan2(n2[0], n2[2]),
+        () => M2.tube([[-0.025, -0.022, 0], [0.025, -0.022, 0], [0.025, 0.022, 0], [-0.025, 0.022, 0]], 4e-3, 5, true)
+      );
+    }
+    if (o.waist) {
+      M2.mat(o.waistMat || o.mat).surface(
+        (s2, u) => {
+          const a = ring2(s2, 0, T12);
+          return P2(o.waist + (u - 0.5) * 0.012, a, 3e-3 * Math.sin(u * PI8) + 1e-3);
+        },
+        40,
+        2
+      );
+    }
+    if (o.trim) {
+      M2.mat(o.trim).surface(
+        (s2, u) => {
+          const a = ring2(s2, g2(1), T12 - g2(1)), t = 0.93 + u * 0.07;
+          return P2(t, a, 8e-3 + 5e-3 * Math.sin(u * PI8));
+        },
+        44,
+        4
+      );
+    }
+    if (o.hood) {
+      M2.mat(o.hood).surface(
+        (s2, t) => {
+          const x = (s2 - 0.5) * 0.3 * Math.sin(PI8 * (0.25 + 0.75 * t)), q = raw(t * 0.32, PI8), bulge = 0.055 * Math.sin(PI8 * t) * (1 - Math.pow(2 * s2 - 1, 2));
+          return [x, neckY + 0.02 - t * 0.36 * L * 0.85, q[2] - 6e-3 - bulge];
+        },
+        12,
+        10
+      );
+      M2.mat(o.hoodLining || o.lining || "lining").surface(
+        (s2, t) => {
+          const x = (0.5 - s2) * 0.3 * Math.sin(PI8 * (0.25 + 0.75 * t)), q = raw(t * 0.32, PI8);
+          return [x, neckY + 0.02 - t * 0.36 * L * 0.85, q[2] - 4e-3];
+        },
+        12,
+        6
+      );
+    }
+    if (o.chain) {
+      const pts = [];
+      for (let i = 0; i <= 10; i++) {
+        const k = i / 10, a = lerp2(0.62, 0.06, k), t = lerp2(0.42, 0.44, k) + 0.07 * Math.sin(k * PI8);
+        pts.push(P2(t, a, 5e-3));
+      }
+      M2.mat("gold").tube(pts, 22e-4, 4);
+      const q = P2(0.42, 0.62, 8e-3);
+      M2.ball(4e-3, 6, q[0], q[1], q[2]);
+    }
+    if (o.ribbon) {
+      const q = P2(o.waist || 0.3, 0, 0.01), n2 = nrm(o.waist || 0.3, 0);
+      M2.mat(o.ribbon).at(q[0], q[1], q[2], Math.atan2(n2[0], n2[2]), () => {
+        M2.ball(0.012, 8, 0, 0, 0, 0.7);
+        for (const sx of [-1, 1]) {
+          M2.tube([[0, 0, 0], [sx * 0.03, 0.018, 4e-3], [sx * 0.045, 2e-3, 2e-3], [0, 0, 0]], 6e-3, 6);
+          M2.tube([[0, 0, 0], [sx * 0.012, -0.05, 4e-3], [sx * 0.02, -0.1, 0]], 5e-3, 5);
+        }
+      });
+    }
+  }
+  function folded(M2, mat, w = 0.34, d = 0.3, layers = 3, seed = 3) {
+    const r = seeded(seed), h = 0.03;
+    for (let i = 0; i < layers; i++) {
+      const ww = w - i * 0.012 - r() * 6e-3, dd = d - i * 0.01;
+      M2.mat(mat).rbox(ww, h, dd, 0.014, (r() - 0.5) * 6e-3, i * (h - 4e-3), (r() - 0.5) * 4e-3, 6e-3, 3);
+    }
+    const top2 = layers * (h - 4e-3) + 2e-3;
+    M2.mat(mat).tube([[-w * 0.4, top2, d * 0.35], [0, top2 + 6e-3, 0.02], [w * 0.38, top2, -d * 0.36]], 0.013, 8);
+    M2.tube([[w * 0.4, top2 - 2e-3, d * 0.32], [0, top2 + 4e-3, 0], [-w * 0.36, top2 - 2e-3, -d * 0.35]], 0.012, 8);
+    M2.tube(
+      Array.from({ length: 13 }, (_, i) => {
+        const a = PI8 * (i / 12);
+        return [Math.cos(a) * 0.07, top2 + 4e-3, -d / 2 + 0.03 + Math.sin(a) * 0.05];
+      }),
+      8e-3,
+      6
+    );
+    M2.rbox(w - 0.02, h * 0.7, 0.03, 0.01, 0, top2 - h * 1.2, d / 2 - 0.012, 4e-3, 2);
+    M2.mat("horn");
+    for (let i = 0; i < 4; i++) disc3(M2, [-0.075 + i * 0.05, top2 - h * 0.35, d / 2 + 2e-3], [0, 0, 1], 7e-3, 4e-3);
+  }
+  function shoe(M2, mat, o, sx = 0, mirror = 1) {
+    const len2 = o.len, w = o.w || 0.088, heel = o.heel || 0, sole = o.sole || 0.01, tv = o.vamp || 0.5, H3 = o.H || ((t) => 0.07 * (1 - 0.55 * Math.pow(Math.max(0, t - 0.45) / 0.55, 1.3))), top2 = o.top || ((t) => H3(t) * 0.6), tip = (t) => t > 0.88 ? Math.sqrt(Math.max(4e-4, 1 - Math.pow((t - 0.88) / 0.12, 2))) : 1, back = (t) => t < 0.07 ? Math.sqrt(Math.max(4e-4, 1 - Math.pow((0.07 - t) / 0.07, 2))) : 1, b2 = (t) => {
+      const q = clamp2(t);
+      return w / 2 * tip(q) * back(q) * (q < 0.65 ? 0.8 + 0.2 * smooth2(q / 0.65) : 1 - 0.2 * Math.pow((q - 0.65) / 0.35, 2));
+    }, Hk = (t) => H3(clamp2(t)) * Math.pow(tip(clamp2(t)), 0.7), P2 = o.P || (() => 0.75), sway = (t) => mirror * 0.01 * Math.sin(PI8 * clamp2(t)) * clamp2((t - 0.3) * 2), lift = (t) => heel * (1 - smooth2(clamp2((t - 0.1) / 0.55))), z = (t) => -len2 / 2 + clamp2(t) * len2, sec = (t, f, k = 1) => {
+      const bb = b2(t) * k, hh = Hk(t) * k, sn = Math.max(0, Math.sin(f));
+      return [sway(t) - Math.cos(f) * bb * (1 - 0.1 * sn), lift(t) + Math.pow(sn, P2(t)) * hh, z(t)];
+    }, fmax = (t) => {
+      if (t >= tv) return PI8 / 2;
+      const r = lerp2(clamp2(top2(t) / H3(t), 0.02, 0.999), 0.999, smooth2(clamp2((t - (tv - 0.16)) / 0.16)));
+      return Math.asin(Math.pow(r, 1 / P2(t)));
+    };
+    M2.at(sx, 0, 0, 0, () => {
+      const rim = (t, sd) => [sway(t) + sd * b2(t) * 1.07, lift(t), z(t)];
+      M2.mat(o.solem || "leatherBlack");
+      for (const sd of [-1, 1])
+        M2.surface(
+          (u, v) => {
+            const t = 2e-3 + u * 0.996, p = rim(t, sd);
+            return [p[0], p[1] - v * sole, p[2]];
+          },
+          28,
+          1
+        );
+      for (const t of [2e-3, 0.998])
+        M2.surface(
+          (u, v) => {
+            const p = rim(t, u * 2 - 1);
+            return [p[0], p[1] - v * sole, p[2]];
+          },
+          4,
+          1
+        );
+      M2.surface(
+        (u, v) => {
+          const t = 2e-3 + v * 0.996, p = rim(t, u * 2 - 1);
+          return [p[0], p[1] - sole, p[2]];
+        },
+        6,
+        28
+      );
+      if (heel) {
+        const hz = z(0.1), y0 = lift(0.1) - sole;
+        M2.mat(o.heelMat || o.solem || "leatherBlack").surface(
+          (u, v) => {
+            const a = u * T12, sc = o.stiletto ? lerp2(1, 0.25, smooth2(v)) : lerp2(1, 0.8, v);
+            return [
+              sway(0.1) + Math.sin(a) * b2(0.1) * 0.7 * sc,
+              lerp2(y0, 4e-3, v),
+              hz - (o.stiletto ? 0.012 * v : 0) + Math.cos(a) * 0.03 * sc
+            ];
+          },
+          16,
+          5
+        );
+        M2.mat("leatherBlack").cyl(
+          o.stiletto ? 7e-3 : 0.024,
+          o.stiletto ? 7e-3 : 0.024,
+          5e-3,
           10,
+          sway(0.1),
+          0,
+          hz - (o.stiletto ? 0.012 : 0)
+        );
+      }
+      M2.mat(o.insole || "leather").surface(
+        (u, v) => {
+          const t = 0.01 + v * 0.95, p = rim(t, (u * 2 - 1) * 0.9);
+          return [p[0], p[1] + 3e-3, p[2]];
+        },
+        6,
+        20
+      );
+      M2.mat(mat);
+      for (const sd of [0, 1])
+        M2.surface(
+          (u, v) => {
+            const t = v * tv, f = u * fmax(t);
+            return sec(t, sd ? PI8 - f : f);
+          },
+          6,
+          20,
+          0.1,
+          0.2
+        );
+      M2.surface(
+        (u, v) => {
+          const t = tv + v * (0.999 - tv);
+          return sec(t, u * PI8);
+        },
+        14,
+        14,
+        0.2,
+        0.2
+      );
+      M2.mat(o.edge || mat);
+      for (const sd of [0, 1])
+        M2.tube(
+          Array.from({ length: 13 }, (_, i) => {
+            const t = i / 12 * tv, f = fmax(t);
+            return sec(t, sd ? PI8 - f : f);
+          }),
+          25e-4,
           4
         );
-        M2.mat(mat).cyl(0.042, 0.042, 0.012, 12, 0, 0, 0);
-      });
+      M2.mat(o.lining || "leather");
+      for (const sd of [0, 1])
+        M2.surface(
+          (u, v) => {
+            const t = v * tv * 0.99, f = u * fmax(t) * 0.98;
+            return sec(t, sd ? PI8 - f : f, 0.93);
+          },
+          4,
+          12
+        );
+      if (o.toe)
+        M2.mat(o.toe).surface(
+          (u, v) => {
+            const t = 0.86 + v * 0.138;
+            return sec(t, u * PI8, 1.035);
+          },
+          12,
+          5
+        );
+      if (o.tongue) {
+        M2.mat(o.tongueMat || mat).surface(
+          (u, v) => {
+            const t = lerp2(tv + 0.03, tv * 0.35, v), p = sec(t, PI8 / 2), x = (u - 0.5) * b2(t) * 1.1;
+            return [
+              p[0] + x,
+              lift(t) + Math.max(H3(t) * 0.95, top2(t) + 0.012) + v * 0.012 - Math.pow((u - 0.5) * 2, 2) * 8e-3,
+              p[2]
+            ];
+          },
+          6,
+          8
+        );
+      }
+      if (o.laces) {
+        for (let i = 0; i < o.lacesN; i++) {
+          const t = tv - 0.01 - i * (tv * 0.55 / o.lacesN), f = fmax(t) * 0.97, a = sec(t, f), c = sec(t, PI8 - f), y = Math.max(a[1], c[1]) + 6e-3;
+          M2.mat(o.laces).tube([a, [(a[0] + c[0]) / 2, y + 4e-3, a[2] - 4e-3], c], 24e-4, 4);
+          M2.mat("tin");
+          for (const p of [a, c]) M2.ball(4e-3, 6, p[0], p[1], p[2], 0.6);
+        }
+      }
+    });
+  }
+  function shaft(M2, mat, len2, hgt, rx = 0.043, rz = 0.055, sx = 0, rim = null, y0 = 0.05) {
+    M2.at(sx, 0, 0, 0, () => {
+      const cz = -len2 / 2 + len2 * 0.2;
+      M2.mat(mat).surface(
+        (u, v) => {
+          const a = u * T12, y = y0 + v * hgt, k = 1 + 0.1 * v + 0.025 * Math.sin(v * 11) * v;
+          return [Math.sin(a) * rx * k, y, cz + Math.cos(a) * rz * k - 0.012 * v];
+        },
+        20,
+        10,
+        0.35,
+        hgt
+      );
+      M2.mat(rim || "lining").surface(
+        (u, v) => {
+          const a = u * T12, k = (1.1 + 0.01) * (1 - 0.05 * v);
+          return [Math.sin(a) * rx * k, y0 + hgt - v * 0.05, cz + Math.cos(a) * rz * k - 0.012];
+        },
+        20,
+        2
+      );
+    });
+  }
+  function book3(M2, o = {}) {
+    const w = o.w || 0.04, h = o.h || 0.24, d = o.d || 0.17, bt = 35e-4, over = 3e-3, cover = (o.cover || "book1").replace(/^book(\d)$/, "cover$1"), old = o.bands !== false && (o.old || cover === "cover1" || cover === "leather");
+    M2.mat("pages").surface(
+      (s2, t) => {
+        const x = (s2 - 0.5) * (w - 2 * bt), z = d / 2 - bt - 4e-3 - (d - 2 * bt - over) * t - 4e-3 * Math.pow((s2 - 0.5) * 2, 2) * (1 - t);
+        return [x, over, z];
+      },
+      6,
+      6
+    );
+    M2.box(w - 2 * bt - 1e-3, h - 2 * over, d - bt - over - 4e-3, 0, over, -over / 2 + 2e-3 - bt / 2);
+    M2.mat(cover);
+    for (const sx of [-1, 1]) M2.rbox(bt, h, d - 2e-3, 12e-4, sx * (w / 2 - bt / 2), 0, -1e-3, 0, 2);
+    M2.surface(
+      (s2, t) => {
+        const a = PI8 / 2 - s2 * PI8, y = t * h;
+        return [Math.sin(a) * (w / 2), y, d / 2 - 6e-3 + Math.cos(a) * 9e-3];
+      },
+      10,
+      old ? 24 : 2,
+      w * 1.6,
+      h
+    );
+    for (const y of [0, h])
+      M2.surface(
+        (s2, t) => {
+          const a = PI8 / 2 - s2 * PI8;
+          return [Math.sin(a) * (w / 2) * (1 - t), y, d / 2 - 6e-3 + Math.cos(a) * 9e-3 * (1 - t)];
+        },
+        8,
+        1
+      );
+    if (old)
+      for (const k of [0.16, 0.36, 0.56, 0.76])
+        M2.mat(cover).tube(
+          Array.from({ length: 9 }, (_, i) => {
+            const a = PI8 / 2 - i / 8 * PI8;
+            return [Math.sin(a) * (w / 2 + 1e-3), h * k, d / 2 - 6e-3 + Math.cos(a) * 0.0105];
+          }),
+          22e-4,
+          4
+        );
+    M2.mat(o.label || "gold");
+    for (const k of old ? [0.43, 0.49] : [0.8, 0.86, 0.12])
+      M2.surface(
+        (s2, t) => {
+          const a = PI8 / 2 - (0.12 + s2 * 0.76) * PI8;
+          return [
+            Math.sin(a) * (w / 2 + 6e-4),
+            h * k + t * (old ? 0.022 : 6e-3),
+            d / 2 - 6e-3 + Math.cos(a) * 97e-4
+          ];
+        },
+        6,
+        1
+      );
+    if (o.mark) M2.mat(o.mark).box(6e-3, 0.07, 15e-4, w / 2 * 0.2, h - 0.035, -d / 2 + 0.03);
+    if (o.leaf) M2.mat("leafOlive").box(0.026, 0.03, 1e-3, 0, h - 4e-3, 0);
+  }
+  function jar2(M2, o = {}) {
+    const r = o.r || 0.045, h = o.h || 0.13, lvl = o.level || 0.8, rd = seeded(o.seed || Math.round(r * 1e4 + h * 1e3));
+    const prof = [
+      [0, 2e-3],
+      [r * 0.9, 0],
+      [r, 8e-3],
+      [r, h * 0.78],
+      [r * 0.94, h * 0.86],
+      [r * 0.74, h * 0.9],
+      [r * 0.74, h],
+      [0, h]
+    ];
+    const fh = h * lvl * 0.86;
+    M2.mat(o.fill || "orange").lathe(
+      [[0, 4e-3], [r * 0.93, 6e-3], [r * 0.95, fh - 4e-3], [r * 0.9, fh], [0, fh + 2e-3]],
+      20
+    );
+    if (o.bits)
+      for (let i = 0; i < 26; i++) {
+        const a = rd() * T12, rr = (r - 0.012) * Math.sqrt(0.55 + 0.45 * rd()), y = 0.012 + rd() * (fh - 0.02);
+        M2.mat(o.bits).ball(o.bitR || 9e-3, 7, Math.cos(a) * rr, y, Math.sin(a) * rr);
+      }
+    M2.mat("glass").lathe(prof, 22);
+    M2.mat("glass");
+    for (let i = 0; i < 3; i++) M2.cyl(r * 0.77, r * 0.77, 2e-3, 22, 0, h * 0.93 + i * 6e-3, 0, false);
+    if (o.cloth) {
+      M2.mat(o.cloth).surface(
+        (s2, t) => {
+          const a = T12 - s2 * T12, wav = 6e-3 * Math.sin(a * 7 + rd() * 0.01), rr = t < 0.5 ? r * 0.85 * (t * 2) : lerp2(r * 0.85, r * 0.98 + wav, (t - 0.5) * 2), y = t < 0.5 ? h + 8e-3 - t * 8e-3 : h + 4e-3 - (t - 0.5) * 2 * (0.035 + wav * 2);
+          return [Math.cos(a) * rr, y, Math.sin(a) * rr];
+        },
+        28,
+        8
+      );
+      M2.mat("rope").tube(
+        Array.from({ length: 25 }, (_, i) => {
+          const a = i / 24 * T12;
+          return [Math.cos(a) * r * 0.8, h * 0.95, Math.sin(a) * r * 0.8];
+        }),
+        22e-4,
+        4
+      );
+    } else {
+      M2.mat(o.lid || "tin").lathe(
+        [[r * 0.8, h * 0.92], [r * 0.82, h * 0.93], [r * 0.82, h + 0.012], [r * 0.7, h + 0.016], [0, h + 0.017]],
+        22
+      );
+      for (let i = 0; i < 18; i++) {
+        const a = i / 18 * T12;
+        M2.box(2e-3, 0.016, 2e-3, Math.cos(a) * r * 0.83, h * 0.935, Math.sin(a) * r * 0.83);
+      }
+    }
+    M2.mat(o.labelMat || "paper").surface(
+      (s2, t) => {
+        const a = -0.9 + s2 * 1.8, aa = PI8 / 2 - a;
+        return [Math.cos(aa) * (r + 12e-4), h * 0.3 + t * h * 0.28, Math.sin(aa) * (r + 12e-4)];
+      },
+      10,
+      1
+    );
+    M2.mat("ink");
+    for (let i = 0; i < 2; i++)
+      M2.surface(
+        (s2, t) => {
+          const a = -0.55 + s2 * (1.1 - i * 0.4), aa = PI8 / 2 - a;
+          return [Math.cos(aa) * (r + 16e-4), h * (0.42 - i * 0.07) + t * 6e-3, Math.sin(aa) * (r + 16e-4)];
+        },
+        6,
+        1
+      );
+  }
+  function strap(M2, mat, pts, w = 0.02, th = 4e-3) {
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i], b2 = pts[i + 1], dx = b2[0] - a[0], dy = b2[1] - a[1], dz = b2[2] - a[2], l = Math.hypot(dx, dy, dz);
+      M2.mat(mat).at(
+        (a[0] + b2[0]) / 2,
+        (a[1] + b2[1]) / 2,
+        (a[2] + b2[2]) / 2,
+        Math.atan2(dx, dz) + PI8 / 2,
+        () => M2.tilt(2, Math.atan2(dy, Math.hypot(dx, dz)), () => M2.box(l + 2e-3, th, w, 0, -th / 2, 0))
+      );
+    }
+  }
+  function buckle(M2, p, ry = 0, w = 0.024, mat = "gold") {
+    M2.mat(mat).at(
+      p[0],
+      p[1],
+      p[2],
+      ry,
+      () => M2.tube([[-w / 2, -w * 0.6, 0], [w / 2, -w * 0.6, 0], [w / 2, w * 0.6, 0], [-w / 2, w * 0.6, 0]], 25e-4, 5, true)
+    );
   }
   var B3 = {
-    // ── одежда
+    // ── одежда (у каждой своя «ткань», двусторонняя — изнанка видна в вырезах)
     frock: (M2) => garment(M2, {
+      seed: 11,
       mat: "frockBlack",
       L: 0.98,
-      widths: [[0, 0.44], [0.32, 0.36], [0.5, 0.42], [1, 0.52]],
+      widths: [[0, 0.44], [0.3, 0.37], [0.42, 0.4], [1, 0.48]],
       depth: 0.11,
+      open: 0.55,
+      tOpen: 0.3,
       sleeves: 0.62,
       collar: "frockBlack",
-      lapel: "velvetBlue",
+      lapel: "silkBlack",
+      lapelW: 0.5,
       buttons: 3,
-      btnTo: 0.18
+      btnFrom: 0.31,
+      btnTo: 0.44,
+      btn: "silkBlack",
+      lining: "liningRed",
+      pockets: false,
+      breast: "frockBlack",
+      drape: 0.12,
+      cuffBtn: true
     }),
     waistcoat: (M2) => garment(M2, {
-      mat: "clothD",
+      seed: 12,
+      mat: "waistcoatGreen",
       L: 0.58,
-      widths: [[0, 0.38], [0.6, 0.34], [1, 0.36]],
+      widths: [[0, 0.37], [0.6, 0.34], [1, 0.36]],
       depth: 0.1,
+      open: 0.5,
+      tOpen: 0.3,
+      lapel: false,
       buttons: 6,
-      btnTo: 0.6,
-      chain: true
+      btnFrom: 0.31,
+      btnTo: 0.88,
+      btnR: 8e-3,
+      btn: "gold",
+      chain: true,
+      lining: "liningRed",
+      drape: 0.05,
+      pockets: "waistcoatGreen",
+      pocketAt: 0.7,
+      pocketW: 0.1
     }),
     childCoat: (M2) => garment(M2, {
+      seed: 13,
       mat: "childBlue",
       L: 0.56,
       widths: [[0, 0.28], [0.4, 0.3], [1, 0.38]],
       depth: 0.08,
       sleeves: 0.62,
+      sleeveR: 0.048,
+      neck: 0.05,
       collar: "velvetRed",
       buttons: 4,
       double: true,
-      btn: "ivory"
+      btnFrom: 0.12,
+      btnTo: 0.6,
+      btn: "ivory",
+      placket: true,
+      pockets: "childBlue",
+      pocketW: 0.09,
+      drape: 0.1
     }),
     greatcoat: (M2) => garment(M2, {
+      seed: 14,
       mat: "khaki",
       L: 1.3,
-      widths: [[0, 0.48], [0.35, 0.42], [1, 0.58]],
+      widths: [[0, 0.48], [0.33, 0.42], [1, 0.6]],
       depth: 0.13,
+      flare: 0.06,
       sleeves: 0.5,
+      sleeveR: 0.068,
       collar: "khaki",
       buttons: 5,
       double: true,
+      btnFrom: 0.1,
       btnTo: 0.38,
+      btn: "brassBtn",
+      btnR: 0.012,
       belt: "leather",
-      beltAt: 0.36
+      beltAt: 0.36,
+      pockets: "khaki",
+      pocketAt: 0.5,
+      placket: true,
+      drape: 0.2,
+      folds: 6
     }),
     gown: (M2) => garment(M2, {
+      seed: 15,
       mat: "velvetNavy",
       L: 1.38,
-      widths: [[0, 0.34], [0.22, 0.27], [0.32, 0.3], [1, 0.66]],
-      depth: 0.1,
-      sleeves: 0.16,
-      ribbon: "linen"
+      widths: [[0, 0.34], [0.22, 0.26], [0.3, 0.3], [1, 0.7]],
+      depth: 0.09,
+      flare: 0.22,
+      neck: 0.085,
+      sleeves: 0.14,
+      sleeveR: 0.07,
+      ribbon: "silkIvory",
+      waist: 0.25,
+      drape: 0.26,
+      folds: 9,
+      lining: "liningNavy"
     }),
     astrakhanCoat: (M2) => garment(M2, {
-      mat: "clothA",
+      seed: 16,
+      mat: "coatPlum",
       L: 1.12,
-      widths: [[0, 0.42], [0.3, 0.37], [1, 0.52]],
+      widths: [[0, 0.42], [0.3, 0.36], [1, 0.54]],
       depth: 0.12,
+      flare: 0.04,
       sleeves: 0.55,
       collar: "astrakhan",
+      cuff: "astrakhan",
       buttons: 3,
-      btn: "ebony",
-      trim: "astrakhan"
+      btnFrom: 0.12,
+      btnTo: 0.42,
+      btn: "horn",
+      btnR: 0.014,
+      trim: "astrakhan",
+      placket: true,
+      drape: 0.18
     }),
     tweed: (M2) => garment(M2, {
+      seed: 17,
       mat: "tweed",
       L: 0.78,
-      widths: [[0, 0.46], [0.5, 0.42], [1, 0.44]],
+      widths: [[0, 0.46], [0.45, 0.41], [1, 0.45]],
       depth: 0.11,
+      open: 0.5,
+      tOpen: 0.42,
       sleeves: 0.78,
+      collar: "tweed",
       lapel: "tweed",
       buttons: 2,
-      btnTo: 0.15,
-      btn: "leather",
-      pocket: "tweed"
+      btnFrom: 0.44,
+      btnTo: 0.56,
+      btn: "leatherBtn",
+      pockets: "tweed",
+      breast: "tweed",
+      cuffBtn: true,
+      lining: "liningGold",
+      drape: 0.1
     }),
     mac: (M2) => garment(M2, {
+      seed: 18,
       mat: "macTan",
       L: 1.16,
-      widths: [[0, 0.46], [0.4, 0.42], [1, 0.56]],
+      widths: [[0, 0.47], [0.38, 0.42], [1, 0.58]],
       depth: 0.12,
+      flare: 0.05,
+      open: 0.42,
+      tOpen: 0.2,
       sleeves: 0.55,
       collar: "macTan",
+      lapel: "macTan",
+      lapelW: 0.62,
+      notch: false,
       buttons: 4,
       double: true,
-      btnTo: 0.3,
-      btn: "leather",
+      btnFrom: 0.22,
+      btnTo: 0.42,
+      btn: "horn",
       belt: "macTan",
-      beltAt: 0.38
+      buckle: "leatherBtn",
+      beltAt: 0.38,
+      pockets: "macTan",
+      lining: "liningCheck",
+      drape: 0.2
     }),
     ninaCoat: (M2) => garment(M2, {
+      seed: 19,
       mat: "coatGrey",
       L: 1.02,
-      widths: [[0, 0.4], [0.35, 0.36], [1, 0.48]],
+      widths: [[0, 0.4], [0.34, 0.35], [1, 0.5]],
       depth: 0.1,
+      flare: 0.04,
       sleeves: 0.58,
+      sleeveR: 0.056,
       collar: "coatGrey",
       buttons: 3,
-      btn: "ebony"
+      btnFrom: 0.1,
+      btnTo: 0.4,
+      btn: "ebonyBtn",
+      btnR: 0.013,
+      placket: true,
+      pockets: "coatGrey",
+      drape: 0.16
     }),
     chintz: (M2) => garment(M2, {
+      seed: 20,
       mat: "chintz",
       L: 1.08,
-      widths: [[0, 0.34], [0.25, 0.28], [0.33, 0.32], [1, 0.54]],
-      depth: 0.09,
+      widths: [[0, 0.34], [0.24, 0.27], [0.31, 0.3], [1, 0.58]],
+      depth: 0.08,
+      flare: 0.14,
+      neck: 0.075,
       sleeves: 0.14,
+      sleeveR: 0.06,
       belt: "chintz",
-      beltAt: 0.27
+      buckle: "chintz",
+      beltAt: 0.27,
+      buttons: 5,
+      btnFrom: 0.06,
+      btnTo: 0.24,
+      btnR: 7e-3,
+      btn: "ivory",
+      collar: "linen",
+      drape: 0.24,
+      folds: 9,
+      lining: "linen"
     }),
     workJacket: (M2) => garment(M2, {
+      seed: 21,
       mat: "workBlue",
       L: 0.74,
       widths: [[0, 0.5], [0.5, 0.48], [1, 0.48]],
       depth: 0.12,
       sleeves: 0.8,
+      sleeveR: 0.066,
       collar: "workBlue",
       buttons: 5,
-      btnTo: 0.65,
+      btnFrom: 0.08,
+      btnTo: 0.8,
       btn: "tin",
-      pocket: "workBlue"
+      placket: true,
+      pockets: "workBlue",
+      pocketAt: 0.32,
+      pocketW: 0.12,
+      trim: "workBlue",
+      drape: 0.1
     }),
     windbreaker: (M2) => garment(M2, {
+      seed: 22,
       mat: "nylonTeal",
       L: 0.7,
       widths: [[0, 0.5], [0.6, 0.5], [1, 0.46]],
       depth: 0.13,
       sleeves: 0.82,
-      collar: "velvetRed",
-      trim: "clothA",
-      hood: "nylonTeal"
+      sleeveR: 0.07,
+      stand: "nylonTeal",
+      trim: "ribGrey",
+      cuff: "ribGrey",
+      hood: "nylonTeal",
+      placket: true,
+      pockets: "nylonTeal",
+      pocketAt: 0.66,
+      lining: "liningGrey",
+      drape: 0.14,
+      zip: true
     }),
     puffer: (M2) => garment(M2, {
+      seed: 23,
       mat: "downNavy",
       L: 0.92,
-      widths: [[0, 0.46], [0.5, 0.46], [1, 0.48]],
+      widths: [[0, 0.46], [0.5, 0.47], [1, 0.48]],
       depth: 0.16,
       sleeves: 0.66,
+      sleeveR: 0.074,
       bands: 7,
-      collar: "downNavy",
-      hood: "downNavy"
+      stand: "downNavy",
+      hood: "downNavy",
+      placket: true,
+      lining: "liningGrey",
+      drape: 0.06
     }),
     quiltVest: (M2) => garment(M2, {
+      seed: 24,
       mat: "quilt",
       L: 0.6,
       widths: [[0, 0.4], [1, 0.42]],
       depth: 0.12,
-      bands: 5,
-      buttons: 4,
-      btnTo: 0.6,
-      btn: "ebony",
-      trim: "linen"
+      stand: "quiltCord",
+      buttons: 5,
+      btnFrom: 0.08,
+      btnTo: 0.82,
+      btn: "tin",
+      placket: true,
+      trim: "quiltCord",
+      pockets: "quilt",
+      pocketAt: 0.7,
+      lining: "liningCheck",
+      drape: 0.05
     }),
     visitorCoat: (M2) => garment(M2, {
-      mat: "clothA",
+      seed: 25,
+      mat: "visitorWool",
       L: 1,
       widths: [[0, 0.46], [0.4, 0.42], [1, 0.5]],
       depth: 0.12,
+      open: 0.46,
+      tOpen: 0.3,
       sleeves: 0.6,
-      collar: "clothA",
+      collar: "visitorWool",
+      lapel: "visitorWool",
       buttons: 3,
-      btn: "ebony"
+      btnFrom: 0.32,
+      btnTo: 0.6,
+      btn: "horn",
+      btnR: 0.013,
+      pockets: "visitorWool",
+      breast: "visitorWool",
+      lining: "liningGrey",
+      drape: 0.16
     }),
-    cardigan: (M2) => folded(M2, "knitOat"),
-    ninaKnit: (M2) => folded(M2, "knitMoss"),
+    cardigan: (M2) => folded(M2, "knitOat", 0.34, 0.3, 3, 5),
+    ninaKnit: (M2) => folded(M2, "knitMoss", 0.32, 0.28, 3, 9),
+    // ── обувь: пара, левая и правая
     pumps: (M2) => {
-      shoe(M2, "ebony", 0.23, 0.06, 0.05, -0.05);
-      shoe(M2, "ebony", 0.23, 0.06, 0.05, 0.05);
+      const o = {
+        len: 0.235,
+        w: 0.074,
+        heel: 0.07,
+        sole: 5e-3,
+        vamp: 0.66,
+        stiletto: true,
+        solem: "leatherBlack",
+        insole: "leather",
+        lining: "leather",
+        H: (t) => 0.058 * (1 - 0.68 * Math.pow(Math.max(0, t - 0.42) / 0.58, 1.1)),
+        top: (t) => 0.058 * (t < 0.12 ? 0.82 : lerp2(0.82, 0.3, smooth2(clamp2((t - 0.12) / 0.3))))
+      };
+      shoe(M2, "patentBlack", o, -0.05, -1);
+      M2.at(0.05, 0, 0.014, -0.1, () => shoe(M2, "patentBlack", o, 0, 1));
     },
     sneakers: (M2) => {
-      for (const sx of [-0.055, 0.055]) {
-        shoe(M2, "canvasCoral", 0.26, 0.075, 0, sx);
-        M2.mat("ivory").box(0.08, 0.015, 0.27, sx, 0, 0);
+      const o = {
+        len: 0.27,
+        w: 0.1,
+        sole: 0.024,
+        vamp: 0.62,
+        solem: "rubberWhite",
+        toe: "rubberWhite",
+        edge: "rubberWhite",
+        tongue: true,
+        laces: "cotton",
+        lacesN: 5,
+        lining: "cotton",
+        insole: "cotton",
+        H: (t) => 0.082 * (1 - 0.5 * Math.pow(Math.max(0, t - 0.45) / 0.55, 1.2)),
+        top: (t) => 0.082 * (t < 0.15 ? 0.95 : lerp2(0.95, 0.72, smooth2(clamp2((t - 0.15) / 0.25))))
+      };
+      shoe(M2, "canvasCoral", o, -0.06, -1);
+      M2.at(0.062, 0, -0.012, 0.07, () => shoe(M2, "canvasCoral", o, 0, 1));
+    },
+    wellies: (M2) => {
+      const o = {
+        len: 0.29,
+        w: 0.104,
+        sole: 0.02,
+        vamp: 0.32,
+        solem: "rubberBlack",
+        insole: "rubberBlack",
+        lining: "rubberBlack",
+        H: (t) => 0.09 * (1 - 0.45 * Math.pow(Math.max(0, t - 0.45) / 0.55, 1.2)),
+        top: (t) => 0.085
+      };
+      for (const [sx, m] of [[-0.066, -1], [0.066, 1]]) {
+        shoe(M2, "rubberGreen", o, sx, m);
+        shaft(M2, "rubberGreen", 0.29, 0.31, 0.048, 0.06, sx, "rubberBlack", 0.04);
       }
     },
-    wellies: (M2) => boots(M2, "rubberBlack", 0.36),
     workBoot: (M2) => {
-      boots(M2, "leather", 0.22, false);
-      M2.mat("rubble").box(0.07, 0.05, 2e-3, 0, 0.12, 0.045);
+      const H3 = (t) => lerp2(0.165, 0.092, smooth2(clamp2((t - 0.22) / 0.3))) * (1 - 0.45 * Math.pow(Math.max(0, t - 0.55) / 0.45, 1.2)), o = {
+        len: 0.29,
+        w: 0.108,
+        sole: 0.03,
+        vamp: 0.6,
+        solem: "rubberBlack",
+        toe: "leatherDark",
+        edge: "leatherDark",
+        tongue: true,
+        tongueMat: "leatherDark",
+        laces: "rope",
+        lacesN: 6,
+        lining: "leatherDark",
+        H: H3,
+        P: (t) => lerp2(0.28, 0.7, smooth2(clamp2((t - 0.2) / 0.35))),
+        top: (t) => t < 0.2 ? H3(t) * 0.97 : H3(t) - 0.014
+      };
+      shoe(M2, "leatherBoot", o, 0, 1);
+      M2.mat("soil").ball(0.02, 7, 0.025, 0.04, 0.11, 0.45);
     },
     scarfHook: (M2) => {
-      M2.mat("iron").box(0.04, 0.05, 0.01, 0, 0, 0);
-      M2.tube([[0, 0, 5e-3], [0, 0, 0.04], [0, 0.02, 0.05]], 5e-3, 6);
-      M2.mat("scarfMaroon").tube(
+      M2.mat("iron").rbox(0.03, 0.05, 8e-3, 3e-3, 0, -0.025, 0);
+      M2.tube([[0, 0, 4e-3], [0, -4e-3, 0.035], [0, 0.014, 0.05]], 45e-4, 6);
+      M2.mat("scarfMaroon");
+      for (const [x0, y1, sgn] of [[-0.03, -0.66, -1], [0.035, -0.58, 1]]) {
+        M2.surface(
+          (s2, t) => {
+            const y = lerp2(4e-3, y1, t), x = x0 + sgn * 0.02 * t + (s2 - 0.5) * 0.11 * (1 - 0.1 * t), z = 0.04 + 0.01 * Math.sin(t * 5 + s2 * 2) + (s2 - 0.5) * 0.012 * sgn;
+            return [x, y, z];
+          },
+          6,
+          16,
+          0.11,
+          0.6
+        );
+        for (let i = 0; i < 9; i++)
+          M2.tube(
+            [
+              [x0 + sgn * 0.02 + (i / 8 - 0.5) * 0.1, y1, 0.04],
+              [x0 + sgn * 0.02 + (i / 8 - 0.5) * 0.1 + 2e-3, y1 - 0.05, 0.042]
+            ],
+            22e-4,
+            3
+          );
+      }
+      M2.tube([[-0.07, 0, 0.04], [0, 0.012, 0.052], [0.075, 0, 0.04]], 0.016, 8);
+    },
+    // ── книги
+    book: (M2, o = {}) => book3(M2, o),
+    // ── банки
+    jar: (M2, o = {}) => jar2(M2, o),
+    bottle: (M2) => {
+      M2.mat("bottle").lathe(
         [
-          [-0.05, -0.62, 0.03],
-          [-0.04, -0.2, 0.04],
-          [-0.02, 0, 0.045],
-          [0.02, 0, 0.045],
-          [0.05, -0.2, 0.04],
-          [0.06, -0.55, 0.03]
+          [0, 6e-3],
+          [0.02, 0.012],
+          [0.03, 0],
+          [0.036, 4e-3],
+          [0.036, 0.15],
+          [0.03, 0.185],
+          [0.013, 0.205],
+          [0.012, 0.25],
+          [0.014, 0.252],
+          [0.014, 0.258],
+          [0, 0.258]
         ],
-        0.03,
-        8
+        18
       );
-      for (const x of [-0.05, 0.06]) M2.mat("ivory").box(0.07, 0.03, 0.02, x, x < 0 ? -0.64 : -0.57, 0.03);
-    },
-    // ── книги: корешок к +z, стоит на нижнем обрезе
-    book: (M2, o = {}) => {
-      const w = o.w || 0.04, h = o.h || 0.24, d = o.d || 0.17;
-      M2.mat(o.cover || "book1").box(w, h, d, 0, 0, 0);
-      M2.mat("pages").box(w - 6e-3, h - 8e-3, d - 4e-3, 0, 4e-3, -3e-3);
-      M2.mat("gold").box(w + 1e-3, 6e-3, 2e-3, 0, h * 0.82, d / 2 + 1e-3);
-      M2.box(w + 1e-3, 6e-3, 2e-3, 0, h * 0.18, d / 2 + 1e-3);
-      if (o.mark) M2.mat(o.mark).box(8e-3, 0.05, 2e-3, 0, h - 0.01, -0.02);
-      if (o.leaf) M2.mat("leaf").box(0.03, 0.025, 1e-3, 0, h - 5e-3, 0.02);
-    },
-    // ── банки: основание на полке
-    jar: (M2, o = {}) => {
-      const r = o.r || 0.045, h = o.h || 0.13;
-      M2.mat("glass").lathe([[0, 0], [r, 0], [r + 3e-3, h * 0.85], [r * 0.75, h], [0, h]], 18);
-      M2.mat(o.fill || "orange").cyl(r - 3e-3, r - 3e-3, h * (o.level || 0.8), 16, 0, 3e-3, 0);
-      M2.mat("paper").cyl(r + 4e-3, r + 4e-3, h * 0.32, 18, 0, h * 0.28, 0, false);
-      M2.mat(o.lid || "linen").lathe([[0, h + 0.012], [r * 0.95, h + 6e-3], [r * 0.85, h - 0.012]], 16);
-    },
-    bottle: (M2, o = {}) => {
-      M2.mat("bottle").lathe([[0, 0], [0.035, 0], [0.036, 0.16], [0.012, 0.21], [0.011, 0.25], [0, 0.25]], 14);
-      M2.mat("paper").cyl(0.038, 0.038, 0.06, 14, 0, 0.06, 0, false);
-      M2.mat("woodDark").cyl(0.011, 0.011, 0.025, 8, 0, 0.245, 0);
+      M2.mat("cassis").lathe([[0, 0.012], [0.032, 0.012], [0.032, 0.145], [0, 0.146]], 16);
+      M2.mat("paper").surface(
+        (s2, t) => {
+          const a = PI8 / 2 - (-1 + s2 * 2);
+          return [Math.cos(a) * 0.0372, 0.06 + t * 0.06, Math.sin(a) * 0.0372];
+        },
+        10,
+        1
+      );
+      M2.mat("ink").surface(
+        (s2, t) => {
+          const a = PI8 / 2 - (-0.6 + s2 * 1.2);
+          return [Math.cos(a) * 0.0376, 0.085 + t * 0.01, Math.sin(a) * 0.0376];
+        },
+        6,
+        1
+      );
+      M2.mat("cork").cyl(0.0105, 0.0105, 0.03, 10, 0, 0.245, 0);
+      M2.mat("waxRed").lathe([[0.016, 0.24], [0.017, 0.262], [0.012, 0.272], [0, 0.274]], 12);
     },
     // ── багаж
     satchel: (M2) => {
-      M2.mat("leather").rbox(0.42, 0.24, 0.2, 0.04, 0, 0, 0, 4e-3);
-      M2.mat("gold").box(0.4, 0.02, 0.06, 0, 0.23, 0);
-      M2.mat("leather").tube([[-0.08, 0.25, 0], [-0.06, 0.33, 0], [0.06, 0.33, 0], [0.08, 0.25, 0]], 0.01, 6);
-      M2.mat("paper").box(0.06, 0.035, 2e-3, 0.13, 0.15, 0.101);
+      M2.mat("leather").surface(
+        (s2, t) => {
+          const a = T12 - s2 * T12, x = Math.cos(a) * 0.21, k = Math.sin(a), y = t * 0.25, zz = (0.1 - 0.035 * t * t) * Math.sign(k) * Math.pow(Math.abs(k), 0.5);
+          return [x * (1 - 0.06 * t), y, zz];
+        },
+        40,
+        8,
+        0.8,
+        0.3
+      );
+      M2.mat("leather").surface(
+        (s2, u) => {
+          const a = s2 * T12, k = Math.sin(a);
+          return [Math.cos(a) * 0.209 * u, 1e-3, 0.099 * Math.sign(k) * Math.pow(Math.abs(k), 0.5) * u];
+        },
+        40,
+        2
+      );
+      M2.mat("gold").tube([[-0.2, 0.25, 0], [0.2, 0.25, 0]], 6e-3, 6);
+      M2.mat("leatherDark").surface(
+        (s2, t) => {
+          const a = PI8 * t;
+          return [
+            lerp2(-0.2, 0.2, s2),
+            0.25 + Math.sin(a) * 0.012,
+            Math.cos(a) * 0.065 * (1 - 0.6 * Math.pow(2 * s2 - 1, 8))
+          ];
+        },
+        20,
+        6
+      );
+      M2.mat("leatherDark").tube([[-0.07, 0.262, 0], [-0.06, 0.32, 0], [0.06, 0.32, 0], [0.07, 0.262, 0]], 9e-3, 8);
+      M2.mat("gold");
+      for (const x of [-0.07, 0.07]) M2.rbox(0.02, 0.012, 0.016, 3e-3, x, 0.256, 0);
+      M2.rbox(0.04, 0.03, 6e-3, 4e-3, 0, 0.215, 0.093);
+      for (const x of [-0.19, 0.19]) for (const z of [-0.085, 0.085]) M2.ball(6e-3, 6, x, 4e-3, z, 0.6);
+      M2.mat("paper").at(0.13, 0.15, 0.09, 0.12, () => M2.box(0.06, 0.035, 2e-3, 0, 0, 0));
+      M2.mat("rope").tube([[0.13, 0.168, 0.092], [0.12, 0.2, 0.093], [0.08, 0.245, 0.07]], 12e-4, 3);
     },
     folio: (M2) => {
-      M2.mat("velvetRed").rbox(0.38, 0.05, 0.3, 0.01, 0, 0, 0);
-      M2.mat("linen").box(0.012, 0.052, 0.31, 0.04, 0, 0);
-      M2.mat("paper").box(0.06, 2e-3, 0.035, 0.12, 0.051, 0.1);
+      M2.mat("velvetRed").rbox(0.38, 0.045, 0.3, 8e-3, 0, 0, 0, 4e-3, 2);
+      M2.mat("marbled").box(0.3, 2e-3, 0.29, 0.035, 0.045, 0);
+      M2.mat("linen").box(0.035, 0.047, 0.305, -0.175, 0, 0);
+      for (const sx of [-1, 1])
+        for (const z of [-0.13, 0.13])
+          M2.mat("leather").at(sx * 0.17, 0.0225, z, 0, () => M2.box(0.04, 0.047, 0.04, 0, -0.0235, 0));
+      M2.mat("silkIvory");
+      M2.tube([[0.19, 0.022, 0], [0.22, 0.02, 0.01], [0.25, 5e-3, 0.02], [0.27, -0.01, -0.01]], 35e-4, 4);
+      M2.tube([[0.19, 0.022, 0], [0.22, 0.018, -0.02], [0.24, 0, -0.05]], 35e-4, 4);
+      M2.mat("paper").box(0.07, 2e-3, 0.04, 0.1, 0.0475, 0.1);
     },
     suitcase: (M2) => {
-      M2.mat("wood").rbox(0.62, 0.2, 0.4, 0.015, 0, 0, 0);
-      M2.mat("tin").box(0.64, 0.012, 0.41, 0, 0.1, 0);
-      M2.mat("leather").tube([[-0.07, 0.2, 0], [-0.05, 0.25, 0], [0.05, 0.25, 0], [0.07, 0.2, 0]], 0.01, 6);
-      M2.mat("paper").box(0.12, 2e-3, 0.08, -0.16, 0.201, 0.08);
-      M2.mat("canvasCoral").box(0.09, 2e-3, 0.06, 0.18, 0.201, -0.1);
+      M2.mat("fibre").rbox(0.62, 0.19, 0.4, 0.02, 0, 0, 0, 4e-3, 3);
+      M2.mat("leatherDark").box(0.63, 0.012, 0.41, 0, 0.13, 0);
+      for (const x of [-0.3, 0.3])
+        for (const z of [-0.19, 0.19])
+          M2.mat("leatherDark").rbox(0.05, 0.195, 0.05, 0.015, x * 0.97, 0, z * 0.97, 2e-3, 2);
+      for (const x of [-0.18, 0.18]) {
+        strap(
+          M2,
+          "leather",
+          [[x, 0, 0.205], [x, 0.196, 0.205], [x, 0.198, 0.1], [x, 0.198, -0.205], [x, 0, -0.205]],
+          0.026,
+          4e-3
+        );
+        buckle(M2, [x, 0.15, 0.209], 0, 0.03);
+      }
+      M2.mat("tin");
+      for (const x of [-0.1, 0.1]) M2.rbox(0.03, 0.04, 8e-3, 4e-3, x, 0.1, 0.204);
+      M2.mat("leatherDark").tube(
+        [[-0.06, 0.15, 0.205], [-0.055, 0.175, 0.225], [0.055, 0.175, 0.225], [0.06, 0.15, 0.205]],
+        9e-3,
+        8
+      );
+      M2.mat("paper").box(0.12, 2e-3, 0.08, -0.06, 0.1935, 0.08);
+      M2.mat("canvasCoral").at(0.06, 0.1935, -0.06, 0.4, () => M2.box(0.09, 2e-3, 0.06, 0, 0, 0));
+      M2.mat("ink").at(0.06, 0.1945, -0.06, 0.4, () => M2.box(0.06, 1e-3, 0.01, 0, 0, 0));
     },
     toolbox: (M2) => {
-      M2.mat("velvetRed").box(0.46, 0.16, 0.2, 0, 0, 0);
-      M2.mat("velvetRed").box(0.46, 0.05, 0.2, 0, 0.165, 0);
-      M2.mat("tin").tube([[-0.12, 0.215, 0], [-0.1, 0.27, 0], [0.1, 0.27, 0], [0.12, 0.215, 0]], 8e-3, 6);
-      M2.mat("paper").box(0.06, 0.035, 2e-3, 0.15, 0.09, 0.101);
+      M2.mat("toolRed").rbox(0.46, 0.15, 0.2, 6e-3, 0, 0, 0, 0, 2);
+      M2.surface(
+        (s2, t) => {
+          const x = lerp2(-0.23, 0.23, t), z = (s2 - 0.5) * 0.2, y = 0.152 + 0.045 * (1 - Math.abs(2 * s2 - 1));
+          return [x, y, z];
+        },
+        2,
+        2
+      );
+      for (const x of [-0.23, 0.23])
+        M2.surface((s2, t) => [x, 0.152 + 0.045 * (1 - Math.abs(2 * s2 - 1)) * t, (s2 - 0.5) * 0.2 * (x > 0 ? -1 : 1)], 2, 1);
+      M2.mat("iron").box(0.462, 6e-3, 0.202, 0, 0.15, 0);
+      M2.mat("tin").tube([[-0.11, 0.197, 0], [-0.11, 0.24, 0], [0.11, 0.24, 0], [0.11, 0.197, 0]], 65e-4, 6);
+      M2.mat("rubberBlack").tilt(2, PI8 / 2, () => M2.cyl(0.012, 0.012, 0.16, 10, 0.24, 0.08, 0));
+      M2.mat("tin");
+      for (const x of [-0.17, 0.17]) M2.rbox(0.025, 0.04, 0.01, 3e-3, x, 0.12, 0.104);
+      M2.mat("paper").box(0.06, 0.035, 2e-3, 0.05, 0.06, 0.101);
+      M2.mat("soil");
+      for (let i = 0; i < 6; i++) M2.ball(6e-3, 5, -0.2 + i * 0.07, 4e-3, 0.101, 0.5);
     },
     rucksack: (M2) => {
-      M2.mat("canvasStripe").rbox(0.3, 0.42, 0.18, 0.08, 0, 0, 0, 0.01);
-      M2.mat("canvasStripe").rbox(0.22, 0.14, 0.05, 0.03, 0, 0.08, 0.1);
-      M2.mat("ebony").tube([[-0.08, 0.36, -0.09], [-0.1, 0.2, -0.12], [-0.08, 0.04, -0.09]], 0.012, 5);
-      M2.tube([[0.08, 0.36, -0.09], [0.1, 0.2, -0.12], [0.08, 0.04, -0.09]], 0.012, 5);
-      M2.mat("paper").box(0.05, 0.03, 2e-3, 0.1, 0.3, 0.092);
+      M2.mat("canvasStripe").surface(
+        (s2, t) => {
+          const a = T12 - s2 * T12, y = t * 0.42, k = 1 - 0.18 * Math.pow(t, 3) + 0.05 * Math.sin(t * PI8);
+          return [Math.sin(a) * 0.15 * k, y, Math.cos(a) * 0.09 * k];
+        },
+        24,
+        10,
+        0.8,
+        0.42
+      );
+      M2.surface((s2, t) => [Math.sin(T12 - s2 * T12) * 0.15 * (1 - t), 0, Math.cos(T12 - s2 * T12) * 0.09 * (1 - t)], 24, 1);
+      M2.surface(
+        (s2, t) => {
+          const a = s2 * T12, k = (1 - 0.18 + 0.05 * Math.sin(PI8)) * (1 - t * 0.85);
+          return [Math.sin(a) * 0.15 * k, 0.42 + 0.03 * Math.sin(PI8 * t), Math.cos(a) * 0.09 * k];
+        },
+        24,
+        3
+      );
+      M2.mat("rope").tube(
+        Array.from({ length: 17 }, (_, i) => [Math.sin(i / 16 * T12) * 0.124, 0.425, Math.cos(i / 16 * T12) * 0.074]),
+        3e-3,
+        4
+      );
+      M2.mat("canvasDark").surface(
+        (s2, t) => {
+          const x = (s2 - 0.5) * 0.3, a = t * PI8 * 0.75, w = 1 - 0.3 * Math.pow(2 * s2 - 1, 6);
+          return [
+            x * w,
+            0.42 + Math.sin(a) * 0.03 - t * t * 0.17,
+            (0.09 * Math.cos(a) * 1.08 - 0.04 + 0.04 * t) * (t < 0.1 ? 1 : 1) + 0.02
+          ];
+        },
+        12,
+        8
+      );
+      for (const x of [-0.05, 0.05]) {
+        strap(
+          M2,
+          "leather",
+          [[x, 0.42, 0.118], [x, 0.31, 0.118], [x, 0.24, 0.117]],
+          0.018,
+          4e-3
+        );
+        buckle(M2, [x, 0.275, 0.122], 0, 0.022);
+      }
+      M2.mat("canvasDark");
+      for (const sx of [-1, 1]) M2.rbox(0.05, 0.16, 0.12, 0.02, sx * 0.165, 0.04, 0, 4e-3, 2);
+      M2.mat("canvasDark").rbox(0.18, 0.12, 0.04, 0.02, 0, 0.05, 0.085, 4e-3, 2);
+      M2.mat("leather");
+      for (const x of [-0.08, 0.08])
+        M2.tube([[x, 0.4, -0.09], [x * 1.3, 0.3, -0.135], [x * 1.4, 0.12, -0.12], [x, 0.03, -0.09]], 0.012, 6);
+      M2.mat("paper").box(0.05, 0.03, 2e-3, 0.03, 0.1, 0.107);
     },
     chest: (M2) => {
-      M2.mat("mahogany").box(0.5, 0.26, 0.32, 0, 0, 0);
-      M2.surface((s2, t) => [lerp2(-0.25, 0.25, t), 0.26 + Math.sin(s2 * PI8) * 0.08, -0.16 + s2 * 0.32], 8, 2, 1, 1);
-      M2.mat("gold").box(0.04, 0.05, 4e-3, 0, 0.2, 0.162);
-      M2.mat("paper").box(0.07, 0.04, 2e-3, 0.16, 0.12, 0.161);
+      M2.mat("mahogany").rbox(0.5, 0.26, 0.32, 6e-3, 0, 0, 0, 0, 2);
+      M2.surface((s2, t) => [lerp2(-0.25, 0.25, t), 0.26 + Math.sin(s2 * PI8) * 0.075, 0.16 - s2 * 0.32], 10, 2, 0.5, 0.5);
+      for (const x of [-0.25, 0.25])
+        M2.surface((s2, t) => [x, 0.26 + Math.sin(s2 * PI8) * 0.075 * t, (0.16 - s2 * 0.32) * (x > 0 ? 1 : -1)], 10, 1);
+      M2.mat("iron");
+      for (const x of [-0.16, 0, 0.16])
+        M2.tube(
+          [
+            [x, 0, 0.163],
+            [x, 0.26, 0.163],
+            ...Array.from({ length: 9 }, (_, i) => [
+              x,
+              0.262 + Math.sin((i + 1) / 10 * PI8) * 0.077,
+              0.162 - (i + 1) / 10 * 0.324
+            ]),
+            [x, 0.26, -0.163],
+            [x, 0, -0.163]
+          ],
+          6e-3,
+          4
+        );
+      M2.box(0.506, 0.016, 0.326, 0, 0.245, 0);
+      for (const x of [-0.24, 0.24])
+        for (const z of [-0.155, 0.155]) for (const y of [0, 0.22]) M2.rbox(0.035, 0.04, 0.035, 4e-3, x, y, z, 0, 2);
+      M2.mat("gold").rbox(0.05, 0.06, 8e-3, 8e-3, 0, 0.19, 0.163);
+      M2.mat("ebony").box(8e-3, 0.016, 2e-3, 0, 0.21, 0.168);
+      M2.mat("iron");
+      for (const sx of [-1, 1])
+        M2.tube(
+          [[sx * 0.252, 0.16, -0.05], [sx * 0.275, 0.15, -0.04], [sx * 0.275, 0.15, 0.04], [sx * 0.252, 0.16, 0.05]],
+          5e-3,
+          5
+        );
+      M2.mat("paper").box(0.07, 0.04, 2e-3, 0.15, 0.12, 0.166);
     },
     // ── прихожая
     cane: (M2) => {
-      M2.mat("ebony").cyl(0.011, 0.012, 0.86, 8, 0, 0, 0);
-      M2.tube([[0, 0.86, 0], [0, 0.9, 0], [0.04, 0.93, 0], [0.08, 0.91, 0], [0.09, 0.87, 0]], 0.012, 8);
-      M2.mat("silver").cyl(0.013, 0.013, 0.03, 8, 0, 0.84, 0);
+      M2.mat("ebony").cyl(0.0105, 0.0125, 0.84, 10, 0, 0.03, 0);
+      M2.mat("tin").cyl(0.0105, 95e-4, 0.032, 10, 0, 0, 0);
+      M2.mat("silver").lathe([[0.0125, 0.86], [0.015, 0.865], [0.015, 0.89], [0.0125, 0.9]], 12);
+      M2.mat("ebony").tube(
+        [
+          [0, 0.87, 0],
+          [0, 0.93, 0],
+          [0.012, 0.965, 0],
+          [0.045, 0.975, 0],
+          [0.075, 0.955, 0],
+          [0.085, 0.925, 0],
+          [0.083, 0.9, 0]
+        ],
+        0.0125,
+        10
+      );
     },
     brolly: (M2) => {
-      M2.mat("clothA").lathe([[0, 0.12], [0.03, 0.18], [0.045, 0.6], [6e-3, 0.78], [0, 0.78]], 8);
-      M2.mat("woodDark").cyl(7e-3, 7e-3, 0.9, 8, 0, 0.02, 0);
-      M2.tube([[0, 0.9, 0], [0, 0.96, 0], [0.04, 0.98, 0], [0.06, 0.95, 0]], 0.011, 6);
-      M2.mat("tin").cyl(4e-3, 2e-3, 0.04, 6, 0, 0, 0);
-    },
-    beret: (M2) => {
-      M2.mat("clothB").lathe([[0, 0], [0.12, 5e-3], [0.135, 0.03], [0.11, 0.055], [0, 0.065]], 20);
-      M2.mat("clothB").cyl(4e-3, 4e-3, 0.015, 6, 0, 0.064, 0);
-    },
-    hardhat: (M2) => {
-      M2.mat("canvasCoral").lathe(
-        [[0, 0.15], [0.07, 0.145], [0.11, 0.11], [0.125, 0.04], [0.15, 0.02], [0.15, 5e-3], [0.12, 0.012], [0, 0]],
-        20
+      M2.mat("umbrellaCloth").surface(
+        (s2, t) => {
+          const a = T12 - s2 * T12, y = lerp2(0.12, 0.8, t), env = Math.sin(PI8 * Math.pow(clamp2(t), 0.75)) * 0.05 + 4e-3, k = 0.55 + 0.45 * Math.pow(Math.abs(Math.cos(a * 4)), 0.7);
+          return [Math.sin(a) * env * k, y, Math.cos(a) * env * k];
+        },
+        48,
+        14
       );
-      M2.mat("paper").box(0.05, 0.02, 2e-3, 0, 0.08, 0.122);
-    },
-    linScarf: (M2) => {
-      M2.mat("bedRose").tube(
-        [
-          [-0.06, -0.5, 0.02],
-          [-0.05, -0.15, 0.03],
-          [-0.02, 0, 0.035],
-          [0.02, 0, 0.035],
-          [0.05, -0.15, 0.03],
-          [0.06, -0.45, 0.02]
-        ],
-        0.025,
+      M2.mat("umbrellaCloth").surface(
+        (s2, t) => {
+          const a = s2 * T12;
+          return [Math.sin(a) * 0.022 * (1 - t), 0.12 + 4e-3 * t, Math.cos(a) * 0.022 * (1 - t)];
+        },
+        16,
+        1
+      );
+      M2.mat("woodDark").cyl(6e-3, 6e-3, 0.12, 8, 0, 0.8, 0);
+      M2.mat("tin").cyl(4e-3, 15e-4, 0.12, 6, 0, 0, 0);
+      M2.mat("umbrellaCloth").cyl(0.03, 0.03, 0.025, 14, 0, 0.47, 0);
+      M2.mat("horn").ball(6e-3, 6, 0.03, 0.482, 0, 1);
+      M2.mat("woodDark").tube(
+        [[0, 0.9, 0], [0, 0.96, 0], [0.012, 0.99, 0], [0.04, 1, 0], [0.065, 0.985, 0], [0.072, 0.955, 0]],
+        0.012,
         8
       );
+      M2.mat("gold").cyl(9e-3, 9e-3, 0.015, 10, 0, 0.9, 0);
+    },
+    beret: (M2) => {
+      M2.mat("beretWool").lathe(
+        [
+          [0, 2e-3],
+          [0.08, 4e-3],
+          [0.1, 0],
+          [0.108, 4e-3],
+          [0.11, 0.014],
+          [0.14, 0.03],
+          [0.145, 0.045],
+          [0.13, 0.06],
+          [0.07, 0.072],
+          [0, 0.074]
+        ],
+        28
+      );
+      M2.mat("beretWool").cyl(3e-3, 2e-3, 0.016, 6, 0, 0.072, 0);
+      M2.mat("leatherDark").cyl(0.109, 0.109, 0.01, 28, 0, 2e-3, 0, false);
+    },
+    hardhat: (M2) => {
+      M2.mat("hardhatOrange").surface(
+        (s2, t) => {
+          const a = T12 - s2 * T12, ph = t * PI8 * 0.5, rib = 1 + 0.025 * Math.exp(-Math.pow(Math.sin(a) * 6, 2)) * (1 - t), rx = 0.11 * Math.cos(ph) * rib, rz = 0.13 * Math.cos(ph) * rib;
+          return [Math.sin(a) * rx, 0.03 + 0.12 * Math.sin(ph), Math.cos(a) * rz + 4e-3];
+        },
+        36,
+        12
+      );
+      M2.surface(
+        (s2, t) => {
+          const a = T12 - s2 * T12, ext = 0.012 + 0.05 * Math.pow(Math.max(0, Math.cos(a)), 3), r = 1 + t * ext * 9;
+          return [
+            Math.sin(a) * 0.11 * r,
+            0.03 - t * 0.012 - t * Math.max(0, Math.cos(a)) * 6e-3,
+            Math.cos(a) * 0.13 * r + 4e-3
+          ];
+        },
+        36,
+        2
+      );
+      M2.mat("hardhatOrange").surface(
+        (s2, t) => {
+          const a = s2 * T12, ext = 0.012 + 0.05 * Math.pow(Math.max(0, Math.cos(a)), 3), r = 1 + ext * 9;
+          return [
+            Math.sin(a) * 0.11 * r * (1 - t * 0.1),
+            0.018 - 4e-3 * t,
+            Math.cos(a) * 0.13 * r * (1 - t * 0.1) + 4e-3
+          ];
+        },
+        36,
+        1
+      );
+      M2.mat("rubberBlack").cyl(0.095, 0.095, 0.018, 20, 0, 0.012, 4e-3, false);
+      M2.mat("paper").surface(
+        (s2, t) => {
+          const a = -0.35 + s2 * 0.7;
+          return [Math.sin(a) * 0.1113, 0.075 + t * 0.022, Math.cos(a) * 0.1313 + 4e-3];
+        },
+        6,
+        1
+      );
+    },
+    linScarf: (M2) => {
+      M2.mat("linScarf");
+      for (const [y1, sgn] of [[-0.52, -1], [-0.44, 1]])
+        M2.surface(
+          (s2, t) => {
+            const y = lerp2(5e-3, y1, t), x = sgn * (0.01 + 0.03 * t) + (s2 - 0.5) * 0.09, z = 0.03 + 0.012 * Math.sin(t * 7 + s2 * 3) * t + sgn * 4e-3;
+            return [x, y, z];
+          },
+          5,
+          16
+        );
+      M2.tube([[-0.05, 0, 0.03], [0, 0.01, 0.038], [0.05, 0, 0.03]], 0.012, 8);
     },
     // ── ящик стола
     ribbons: (M2) => {
       for (const x of [-0.05, 0.05]) {
-        M2.mat("tin").cyl(0.035, 0.035, 0.018, 18, x, 0, 0);
-        M2.mat("velvetRed").cyl(0.03, 0.03, 0.019, 18, x, 5e-4, 0, false);
+        M2.mat("tin").cyl(0.036, 0.036, 25e-4, 20, x, 0, 0);
+        M2.cyl(0.036, 0.036, 25e-4, 20, x, 0.0165, 0);
+        M2.mat(x < 0 ? "inkRibbon" : "velvetRed").cyl(0.028, 0.028, 0.0145, 20, x, 25e-4, 0);
+        M2.mat("ivory").cyl(8e-3, 8e-3, 0.02, 10, x, -1e-3, 0);
+        M2.mat("tin");
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * T12;
+          M2.box(3e-3, 26e-4, 0.012, x + Math.cos(a) * 0.017, 0.0175, Math.sin(a) * 0.017);
+        }
       }
+      M2.mat("velvetRed").box(0.06, 2e-4 + 0.012, 4e-4 + 0, 0, 3e-3, 0.028);
     },
     tsquare: (M2) => {
-      M2.mat("oak").box(0.6, 6e-3, 0.04, 0, 0, 0);
-      M2.box(0.04, 0.014, 0.14, -0.3, 0, 0);
+      M2.mat("oak").rbox(0.6, 6e-3, 0.042, 2e-3, 0.03, 0, 0, 0, 2);
+      M2.mat("ebony").rbox(0.04, 0.016, 0.16, 3e-3, -0.29, 0, 0, 0, 2);
+      M2.mat("ink");
+      for (let i = 0; i < 50; i++)
+        M2.box(8e-4, 4e-4, i % 10 ? 6e-3 : 0.012, -0.24 + i * 0.01, 6e-3, 0.017 - (i % 10 ? 0 : 3e-3));
+      M2.mat("gold");
+      for (const z of [-0.02, 0.02]) M2.cyl(4e-3, 4e-3, 0.018, 8, -0.29, 0, z);
     },
     letters: (M2) => {
-      for (let i = 0; i < 6; i++)
-        M2.mat(i % 2 ? "pages" : "paper").at(
-          0,
-          i * 4e-3,
-          0,
-          (i * 37 % 9 - 4) * 0.02,
-          () => M2.box(0.16, 4e-3, 0.11, 0, 0, 0)
+      const r = seeded(31);
+      for (let i = 0; i < 7; i++)
+        M2.mat(i % 3 ? "paper" : "pages").at(
+          (r() - 0.5) * 6e-3,
+          i * 45e-4,
+          (r() - 0.5) * 6e-3,
+          (r() - 0.5) * 0.12,
+          () => {
+            M2.box(0.16, 3e-3, 0.11, 0, 0, 0);
+            if (i % 2) M2.mat("stamp").box(0.022, 35e-4, 0.026, 0.06, 0, 0.035);
+          }
         );
-      M2.mat("rope").box(5e-3, 0.028, 0.114, 0, -1e-3, 0);
+      const top2 = 7 * 45e-4 + 2e-3;
+      M2.mat("rope");
+      M2.tube([[-0, -2e-3, -0.058], [0, top2, -0.05], [0, top2 + 1e-3, 0.05], [0, -2e-3, 0.058]], 16e-4, 4);
+      M2.tube([[-0.084, -2e-3, 0], [-0.075, top2, 0], [0.075, top2 + 1e-3, 0], [0.084, -2e-3, 0]], 16e-4, 4);
+      M2.ball(5e-3, 6, 0, top2 + 3e-3, 0, 0.6);
+      M2.tube([[0, top2 + 3e-3, 0], [0.02, top2 + 2e-3, 0.03], [0.025, top2, 0.06]], 14e-4, 3);
+      M2.mat("ink").box(0.07, 2e-4, 5e-3, -0.03, top2 - 1e-3, 0.02);
     },
     slideRule: (M2) => {
-      M2.mat("ivory").box(0.3, 8e-3, 0.04, 0, 0, 0);
-      M2.mat("glass").box(0.03, 0.012, 0.045, 0.06, 0, 0);
-      M2.mat("ebony").box(2e-3, 0.013, 0.045, 0.06, 0, 0);
+      M2.mat("ivory").rbox(0.3, 8e-3, 0.012, 1e-3, 0, 0, -0.016, 0, 1);
+      M2.rbox(0.3, 8e-3, 0.012, 1e-3, 0, 0, 0.016, 0, 1);
+      M2.mat("boxwood").box(0.3, 7e-3, 0.019, 0.012, 0, 0);
+      M2.mat("ink");
+      for (let i = 0; i <= 60; i++) {
+        const x = -0.14 + Math.log10(1 + i / 60 * 9) * 0.28, l = i % 6 ? 3e-3 : 6e-3;
+        M2.box(5e-4, 3e-4, l, x, 8e-3, -0.0105 + l / 2);
+        M2.box(5e-4, 3e-4, l, x + 0.012, 72e-4, 95e-4 - l / 2);
+      }
+      M2.mat("glass").box(0.026, 2e-3, 0.046, 0.05, 95e-4, 0);
+      M2.mat("inkRed").box(6e-4, 3e-4, 0.044, 0.05, 0.0106, 0);
+      M2.mat("tin");
+      for (const z of [-0.023, 0.023]) M2.box(0.026, 0.012, 3e-3, 0.05, 2e-3, z);
     },
     phone: (M2) => {
-      M2.mat("rubberBlack").rbox(0.048, 0.016, 0.11, 8e-3, 0, 0, 0);
-      M2.mat("glass").box(0.036, 2e-3, 0.035, 0, 0.016, 0.022);
-      M2.mat("tin").box(0.036, 2e-3, 0.04, 0, 0.016, -0.025);
+      M2.mat("phoneGrey").rbox(0.046, 0.017, 0.108, 8e-3, 0, 0, 0, 2e-3, 3);
+      M2.mat("rubberBlack").rbox(0.038, 2e-3, 0.038, 3e-3, 0, 0.0165, 0.025, 0, 2);
+      M2.mat("screenGreen").box(0.028, 6e-4, 0.024, 0, 0.0186, 0.026);
+      M2.mat("rubberBlack");
+      for (let i = 0; i < 4; i++)
+        for (let j = 0; j < 3; j++)
+          M2.rbox(0.01, 25e-4, 65e-4, 2e-3, -0.012 + j * 0.012, 0.0165, -6e-3 - i * 95e-4, 0, 1);
+      M2.rbox(0.03, 25e-4, 9e-3, 3e-3, 0, 0.0165, 35e-4, 0, 1);
+      M2.mat("tin").box(0.012, 1e-3, 2e-3, 0, 0.0175, 0.048);
     },
     emptyNote: (M2) => {
-      M2.mat("paper").box(0.1, 2e-3, 0.07, 0, 0, 0);
+      M2.mat("paper").at(0, 0, 0, 0.08, () => {
+        M2.surface((s2, t) => [(s2 - 0.5) * 0.1, 15e-4 + 3e-3 * Math.pow(t, 3), (t - 0.5) * 0.07], 2, 6);
+      });
     },
     key: (M2) => {
-      M2.mat("bronze").tube(
-        flatRing2(0.012, 14, 4e-3, 0).map(([x, y]) => [x, 4e-3, y]),
-        3e-3,
-        5,
-        true
-      );
-      M2.tube([[0.012, 4e-3, 0], [0.06, 4e-3, 0]], 4e-3, 6);
+      M2.mat("bronze");
+      for (let k = 0; k < 3; k++) {
+        const a = k / 3 * T12 + PI8 / 2, cx = -0.012 + Math.cos(a) * 8e-3, cz = Math.sin(a) * 8e-3;
+        M2.tube(
+          Array.from({ length: 13 }, (_, i) => [
+            cx + Math.cos(i / 12 * T12) * 7e-3,
+            4e-3,
+            cz + Math.sin(i / 12 * T12) * 7e-3
+          ]),
+          22e-4,
+          5,
+          true
+        );
+      }
+      M2.tube([[0, 4e-3, 0], [0.065, 4e-3, 0]], 32e-4, 8);
+      M2.cyl(5e-3, 5e-3, 4e-3, 10, 4e-3, 2e-3, 0);
+      M2.box(0.01, 3e-3, 0.014, 0.056, 25e-4, 8e-3);
+      M2.box(4e-3, 3e-3, 6e-3, 0.05, 25e-4, 0.016);
     }
   };
   var FIXTURES = {
     coatStand: (M2) => {
       M2.mat("woodDark").lathe(
-        [[0, 0], [0.2, 0], [0.19, 0.03], [0.04, 0.06], [0.03, 1.7], [0.045, 1.75], [0.02, 1.82], [0, 1.83]],
-        14
+        [
+          [0, 0],
+          [0.2, 0],
+          [0.205, 0.01],
+          [0.19, 0.03],
+          [0.06, 0.05],
+          [0.045, 0.08],
+          [0.035, 0.12],
+          [0.03, 1.66],
+          [0.042, 1.7],
+          [0.05, 1.74],
+          [0.03, 1.78],
+          [0.018, 1.82],
+          [0, 1.84]
+        ],
+        16
       );
+      for (const y of [0.12, 1])
+        M2.lathe([[0.036, y - 0.01], [0.044, y], [0.036, y + 0.01]], 14);
       for (let i = 0; i < 6; i++)
         M2.at(
           0,
@@ -20654,38 +21697,74 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
           i / 6 * T12,
           () => M2.tube(
             [
-              [0.03, 1.66 - i % 2 * 0.12, 0],
-              [0.09, 1.7 - i % 2 * 0.12, 0],
-              [0.13, 1.76 - i % 2 * 0.12, 0]
+              [0.028, 1.62 - i % 2 * 0.12, 0],
+              [0.08, 1.66 - i % 2 * 0.12, 0],
+              [0.12, 1.72 - i % 2 * 0.12, 0],
+              [0.135, 1.76 - i % 2 * 0.12, 0]
             ],
-            0.012,
-            6
-          )
+            0.011,
+            8
+          ).ball(0.016, 8, 0.137, 1.765 - i % 2 * 0.12, 0)
+        );
+      for (let i = 0; i < 3; i++)
+        M2.at(
+          0,
+          0,
+          0,
+          i / 3 * T12 + 0.5,
+          () => M2.tube([[0.04, 0.08, 0], [0.22, 0.02, 0], [0.28, 0, 0]], 0.018, 8)
         );
     },
     jarShelf: (M2) => {
-      M2.mat("oak").box(1.6, 0.03, 0.22, 0, 0, 0);
-      for (const x of [-0.6, 0.6])
-        M2.mat("iron").tube([[x, -5e-3, -0.1], [x, -0.12, -0.1], [x, -5e-3, 0.06]], 8e-3, 5);
-      M2.mat("oak").box(1.6, 0.03, 0.22, 0, 0.4, 0);
-      for (const x of [-0.6, 0.6])
-        M2.mat("iron").tube([[x, 0.395, -0.1], [x, 0.28, -0.1], [x, 0.395, 0.06]], 8e-3, 5);
+      for (const y of [0, 0.4]) {
+        M2.mat("oak").rbox(1.6, 0.03, 0.22, 4e-3, 0, y, 0, 0, 2);
+        M2.mat("oak").box(1.6, 0.012, 4e-3, 0, y + 0.03, 0.108);
+        for (const x of [-0.6, 0.6])
+          M2.mat("iron").tube([[x, y - 4e-3, -0.106], [x, y - 0.12, -0.106], [x, y - 4e-3, 0.06]], 7e-3, 6);
+      }
+      M2.mat("linen").box(1.56, 2e-3, 0.2, 0, 0.031, 0);
     },
     deskDrawer: (M2) => {
       const w = 0.5, d = 0.42, h = 0.1;
       M2.mat("oak").box(w, 0.012, d, 0, 0, d / 2);
       for (const x of [-w / 2 + 6e-3, w / 2 - 6e-3]) M2.box(0.012, h, d, x, 0, d / 2);
-      M2.mat("mahogany").box(w + 0.03, h + 0.03, 0.018, 0, -0.01, d);
+      M2.box(w, h, 0.012, 0, 0, 6e-3);
+      M2.mat("mahogany").rbox(w + 0.03, h + 0.03, 0.02, 4e-3, 0, -0.01, d, 0, 2);
       M2.mat("gold").tube(
         [[-0.05, 0.05, d + 0.012], [-0.04, 0.05, d + 0.03], [0.04, 0.05, d + 0.03], [0.05, 0.05, d + 0.012]],
         4e-3,
         6
       );
+      M2.mat("gold").rbox(0.03, 0.02, 4e-3, 3e-3, 0, 0.075, d + 0.012);
     }
   };
   var BELONGING_KINDS = Object.keys(B3);
+  function orient(M2) {
+    const base3 = M2.surface.bind(M2);
+    M2.surface = (f, nu, nv, uw = 1, uh = 1) => {
+      const e = 1e-3, pts = [], ns = [];
+      for (let j = 0; j <= 6; j++)
+        for (let i = 0; i <= 6; i++) {
+          const s2 = 0.02 + i / 6 * 0.96, t = 0.02 + j / 6 * 0.96;
+          pts.push(f(s2, t));
+          ns.push(cross2(sub2(f(s2 + e, t), f(s2 - e, t)), sub2(f(s2, t + e), f(s2, t - e))));
+        }
+      const c = [0, 1, 2].map((k2) => pts.reduce((a, p) => a + p[k2], 0) / pts.length);
+      let out2 = 0, mag = 0, up = 0, fz = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const n2 = unit(ns[i]), d = sub2(pts[i], c), l = Math.hypot(d[0], d[1], d[2]) || 1;
+        out2 += (n2[0] * d[0] + n2[1] * d[1] + n2[2] * d[2]) / l;
+        mag += 1;
+        up += n2[1];
+        fz += n2[2];
+      }
+      const k = out2 / mag, flip = Math.abs(k) > 0.12 ? k < 0 : Math.abs(up) > Math.abs(fz) * 0.5 ? up < 0 : fz < 0;
+      return base3(flip ? (s2, t) => f(1 - s2, t) : f, nu, nv, uw, uh);
+    };
+    return M2;
+  }
   function belongingMesh(kind, o = {}) {
-    const M2 = new Mesher();
+    const M2 = orient(new Mesher());
     M2.tess = 1;
     M2.in("belongings", kind, () => (B3[kind] || FIXTURES[kind])(M2, o));
     return M2.finish().batches;
@@ -21669,8 +22748,8 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
 
   // src/render/textures/dining-kitchen.js
   var dining_kitchen_default2 = (H3) => {
-    const { noise: noise3, fbm: fbm2, courses: courses2, shade: shade3, blend: blend2, smooth: smooth3, clamp: clamp3, hash: hash4 } = H3;
-    const st = (a, b2, x) => smooth3(clamp3((x - a) / (b2 - a)));
+    const { noise: noise3, fbm: fbm2, courses: courses2, shade: shade3, blend: blend2, smooth: smooth4, clamp: clamp4, hash: hash4 } = H3;
+    const st = (a, b2, x) => smooth4(clamp4((x - a) / (b2 - a)));
     const W4 = 5.4, HH = 1.95, TREES2 = [];
     for (let k = 0; k < 3; k++)
       for (let i = 0; i < [11, 10, 5][k]; i++) {
@@ -21759,17 +22838,17 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
               if (q < 0.08) m = Math.abs(dx) < 1.1 ? 1 : 0;
               else if (q < 0.56) {
                 m = Math.abs(dx) < 0.92 ? 1 : 0;
-                const z = Math.sin(Math.asin(clamp3(dx, -1, 1)) * 6.2);
+                const z = Math.sin(Math.asin(clamp4(dx, -1, 1)) * 6.2);
                 s2 = z > -0.25 ? 1 : 0.55;
               } else if (q < 0.66) m = Math.abs(dx) < 1.02 ? 1 : 0;
               else m = dx * dx + ((q - 0.66) / 0.33) ** 2 < 0.8 ? 1 : 0;
-              if (m) c = shade3([0.95, 0.9, 0.78], s2 * (0.98 - 0.22 * clamp3(dx * 0.6 + 0.3)));
+              if (m) c = shade3([0.95, 0.9, 0.78], s2 * (0.98 - 0.22 * clamp4(dx * 0.6 + 0.3)));
             }
           }
           const r = ridge(x, k + 1) + wob;
           if (y < r && !(k === 0 && y < 0.6 && false)) {
             const g2 = [[0.6, 0.66, 0.58], [0.47, 0.54, 0.45], [0.27, 0.36, 0.33]][k], f = fbm2(u, v, 30, 4, k + 2, 60);
-            const d = clamp3((r - y) / 0.3);
+            const d = clamp4((r - y) / 0.3);
             if (k === 0 && y < r - 0.09 - 0.02 * Math.sin(x * 3)) {
               c = shade3([0.8, 0.81, 0.73], 0.94 + 0.12 * noise3(u, v, 16, 220, 2));
             } else c = blend2(shade3(g2, 0.78 + 0.45 * f), [0.8, 0.7, 0.46], 0.3 * (1 - d) * f + e);
@@ -21789,7 +22868,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         };
         const j = jug2(u, v);
         if (Math.abs(j) < 1) {
-          const l = clamp3(0.55 - 0.75 * j) ** 1.3;
+          const l = clamp4(0.55 - 0.75 * j) ** 1.3;
           c = shade3([0.62, 0.66, 0.68], 0.16 + 0.95 * l);
           if (Math.abs(j + 0.45) < 0.07) c = blend2(c, [1, 0.97, 0.9], 0.6);
           if (Math.abs(v - 0.5) < 0.012 || Math.abs(v - 0.47) < 5e-3) c = shade3([0.16, 0.25, 0.42], 0.4 + l);
@@ -21803,7 +22882,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         for (const [cx, cy, rx, ry, col] of FRUIT) {
           const dx = (u - cx) / rx, dy = (v - cy) / ry, r = dx * dx + dy * dy;
           if (r < 1) {
-            const nz = Math.sqrt(1 - r), l = clamp3(-0.55 * dx + 0.55 * dy + 0.62 * nz);
+            const nz = Math.sqrt(1 - r), l = clamp4(-0.55 * dx + 0.55 * dy + 0.62 * nz);
             c = shade3(col, 0.18 + 1.15 * l + 0.12 * (n2 - 0.5));
             if (l > 0.965) c = blend2(c, [1, 0.95, 0.82], (l - 0.965) * 22);
           }
@@ -21834,7 +22913,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         return [...shade3(c, 0.84 + 0.26 * n2), n2];
       },
       cabochon: (u, v, c) => {
-        const i = Math.floor(u * 2), j = Math.floor(v * 2), a = Math.abs(u * 2 - i - 0.5), b2 = Math.abs(v * 2 - j - 0.5), d = 1 - a - b2 - 0.13, m = clamp3(Math.min(d < 0 ? -d / 1.41 : Math.min(0.5 - a, 0.5 - b2, d / 1.41)) / 6e-3), n2 = fbm2(u, v, 8, 5, 3), p = noise3(u, v, 70, 70, 4) > 0.88 ? 0.94 : 1;
+        const i = Math.floor(u * 2), j = Math.floor(v * 2), a = Math.abs(u * 2 - i - 0.5), b2 = Math.abs(v * 2 - j - 0.5), d = 1 - a - b2 - 0.13, m = clamp4(Math.min(d < 0 ? -d / 1.41 : Math.min(0.5 - a, 0.5 - b2, d / 1.41)) / 6e-3), n2 = fbm2(u, v, 8, 5, 3), p = noise3(u, v, 70, 70, 4) > 0.88 ? 0.94 : 1;
         const q = d < 0 ? shade3([0.27, 0.33, 0.38], 0.8 + 0.4 * n2) : shade3(blend2(c, [0.76, 0.67, 0.53], 0.45 * hash4(i + 3, j + 8)), (0.88 + 0.22 * n2) * p);
         return [...blend2([0.55, 0.5, 0.42], q, m), m * (0.9 + 0.1 * n2)];
       },
@@ -21850,7 +22929,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         ];
       },
       butcher: (u, v, c) => {
-        const N2 = 14, y = v * N2, r = Math.floor(y), f = y - r, a = (u * 2 + hash4(r, 5)) % 1, k = Math.floor(u * 2 + hash4(r, 5)) % 2, id = hash4(r * 3 + k, 21), e = Math.min(Math.min(f, 1 - f) * 0.057, Math.min(a, 1 - a) * 0.5), m = clamp3(e / 16e-4), g2 = fbm2(u, v, 4, 4, r % 7, 96);
+        const N2 = 14, y = v * N2, r = Math.floor(y), f = y - r, a = (u * 2 + hash4(r, 5)) % 1, k = Math.floor(u * 2 + hash4(r, 5)) % 2, id = hash4(r * 3 + k, 21), e = Math.min(Math.min(f, 1 - f) * 0.057, Math.min(a, 1 - a) * 0.5), m = clamp4(e / 16e-4), g2 = fbm2(u, v, 4, 4, r % 7, 96);
         return [
           ...shade3(blend2(c, [0.72, 0.58, 0.41], 0.55 * id), (0.8 + 0.2 * id + 0.3 * (g2 - 0.5)) * (0.72 + 0.28 * m)),
           m * 0.7 + 0.3 * g2
@@ -21874,10 +22953,10 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
   };
 
   // src/render/textures/bedroom-bath.js
-  var bedroom_bath_default2 = ({ noise: noise3, fbm: fbm2, courses: courses2, marble: marble2, shade: shade3, blend: blend2, smooth: smooth3, clamp: clamp3, mix: mix4, hash: hash4 }) => ({
+  var bedroom_bath_default2 = ({ noise: noise3, fbm: fbm2, courses: courses2, marble: marble2, shade: shade3, blend: blend2, smooth: smooth4, clamp: clamp4, mix: mix4, hash: hash4 }) => ({
     // обои в тихую полосу двух тонов с тонкой светлой нитью
     stripe: (u, v, c) => {
-      const x = u * 2 % 1, wide = smooth3(clamp3((0.25 - Math.abs(x - 0.5)) * 60)), line = smooth3(clamp3((7e-3 - Math.abs(Math.abs(x - 0.5) - 0.3)) * 260)), n2 = fbm2(u, v, 24, 3, 3);
+      const x = u * 2 % 1, wide = smooth4(clamp4((0.25 - Math.abs(x - 0.5)) * 60)), line = smooth4(clamp4((7e-3 - Math.abs(Math.abs(x - 0.5) - 0.3)) * 260)), n2 = fbm2(u, v, 24, 3, 3);
       return [...blend2(shade3(c, 0.96 + 0.05 * n2 + 0.055 * wide), [0.8, 0.79, 0.74], 0.3 * line), 0.5 + 0.3 * wide];
     },
     quilt: (u, v, c) => {
@@ -21912,14 +22991,14 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       const n2 = fbm2(u, v, 4, 5, 3, 10), hz = 0.4, s2 = Math.exp(-(((u - 0.62) / 0.22) ** 2));
       let c;
       if (v > hz) {
-        const t = (v - hz) / (1 - hz), cl = smooth3(clamp3((fbm2(u, v, 3, 5, 8, 7) - 0.42) * 5));
-        c = blend2(blend2([0.9, 0.83, 0.7], [0.42, 0.52, 0.62], smooth3(clamp3(t * 1.5))), [0.78, 0.76, 0.75], cl * 0.75);
+        const t = (v - hz) / (1 - hz), cl = smooth4(clamp4((fbm2(u, v, 3, 5, 8, 7) - 0.42) * 5));
+        c = blend2(blend2([0.9, 0.83, 0.7], [0.42, 0.52, 0.62], smooth4(clamp4(t * 1.5))), [0.78, 0.76, 0.75], cl * 0.75);
         c = blend2(c, [0.98, 0.9, 0.74], 0.5 * s2 * Math.exp(-t * 5));
       } else {
         const t = (hz - v) / hz, w = noise3(u, v, 12, 150, 5);
-        c = blend2([0.45, 0.55, 0.6], [0.16, 0.26, 0.33], smooth3(clamp3(t * 1.3)));
+        c = blend2([0.45, 0.55, 0.6], [0.16, 0.26, 0.33], smooth4(clamp4(t * 1.3)));
         c = shade3(c, 0.8 + 0.42 * w);
-        c = blend2(c, [0.95, 0.88, 0.74], s2 * clamp3((w - 0.52) * 3) * (1 - 0.6 * t));
+        c = blend2(c, [0.95, 0.88, 0.74], s2 * clamp4((w - 0.52) * 3) * (1 - 0.6 * t));
         if (t > 0.86 + 0.08 * n2) c = shade3([0.56, 0.5, 0.42], 0.8 + 0.4 * n2);
       }
       const sail = Math.abs(u - 0.33) < 0.018 * (1 - (v - 0.4) / 0.13) && v > 0.4 && v < 0.53;
@@ -21939,7 +23018,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       return [...c, 0.5];
     },
     octagon: (u, v) => {
-      const N2 = 4, x = u * N2, y = v * N2, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, ax = Math.min(fx, 1 - fx), ay = Math.min(fy, 1 - fy), k = 0.2, dd = ax + ay - k, dot = dd < 0, d = dot ? -dd * 0.7 : Math.min(ax, ay, dd * 0.7), m = smooth3(clamp3(d / 9e-3)), id = hash4(i + 3, j * 5 + 1);
+      const N2 = 4, x = u * N2, y = v * N2, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, ax = Math.min(fx, 1 - fx), ay = Math.min(fy, 1 - fy), k = 0.2, dd = ax + ay - k, dot = dd < 0, d = dot ? -dd * 0.7 : Math.min(ax, ay, dd * 0.7), m = smooth4(clamp4(d / 9e-3)), id = hash4(i + 3, j * 5 + 1);
       const c = dot ? shade3([0.15, 0.29, 0.3], 0.9 + 0.3 * fbm2(u, v, 16, 3, 2)) : shade3(marble2(u + id * 0.37, v + id * 0.61, [0.92, 0.92, 0.9], [0.6, 0.63, 0.63], 2), 0.96 + 0.05 * id);
       return [...blend2([0.62, 0.6, 0.55], c, m), m];
     },
@@ -22017,11 +23096,11 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     return Uint8Array.from([...p, ...p]);
   })();
   var hash2 = (i, j) => PERM[PERM[i & 255] + (j & 255)] / 255;
-  var smooth2 = (t) => t * t * (3 - 2 * t);
+  var smooth3 = (t) => t * t * (3 - 2 * t);
   var mix3 = (a, b2, t) => a + (b2 - a) * t;
-  var clamp2 = (x, a = 0, b2 = 1) => x < a ? a : x > b2 ? b2 : x;
+  var clamp3 = (x, a = 0, b2 = 1) => x < a ? a : x > b2 ? b2 : x;
   function noise2(u, v, p, q = p, s2 = 0) {
-    const x = u * p, y = v * q, i = Math.floor(x), j = Math.floor(y), a = smooth2(x - i), b2 = smooth2(y - j), m = (k, n2) => (k % n2 + n2) % n2, i0 = m(i, p) + s2 * 17, i1 = m(i + 1, p) + s2 * 17, j0 = m(j, q) + s2 * 31, j1 = m(j + 1, q) + s2 * 31;
+    const x = u * p, y = v * q, i = Math.floor(x), j = Math.floor(y), a = smooth3(x - i), b2 = smooth3(y - j), m = (k, n2) => (k % n2 + n2) % n2, i0 = m(i, p) + s2 * 17, i1 = m(i + 1, p) + s2 * 17, j0 = m(j, q) + s2 * 31, j1 = m(j + 1, q) + s2 * 31;
     return mix3(mix3(hash2(i0, j0), hash2(i1, j0), a), mix3(hash2(i0, j1), hash2(i1, j1), a), b2);
   }
   function fbm(u, v, p, oct = 4, s2 = 0, q = p) {
@@ -22033,19 +23112,19 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     }
     return f / t;
   }
-  var shade2 = (c, k) => [clamp2(c[0] * k), clamp2(c[1] * k), clamp2(c[2] * k)];
+  var shade2 = (c, k) => [clamp3(c[0] * k), clamp3(c[1] * k), clamp3(c[2] * k)];
   var blend = (a, b2, t) => [mix3(a[0], b2[0], t), mix3(a[1], b2[1], t), mix3(a[2], b2[2], t)];
   var vein = (u, v, p, s2, w) => {
     const d = fbm(u, v, p, 5, s2) - 0.5;
     return Math.exp(-(d * d) / (w * w));
   };
   function marble(u, v, base3, veinC, s2) {
-    const a = vein(u, v, 3, s2, 0.014) * 0.55 * smooth2(noise2(u, v, 4, 4, s2 + 9)) + vein(u, v, 5, s2 + 4, 8e-3) * 0.3;
-    return blend(shade2(base3, 0.94 + 0.12 * fbm(u, v, 4, 3, s2 + 2)), veinC, clamp2(a));
+    const a = vein(u, v, 3, s2, 0.014) * 0.55 * smooth3(noise2(u, v, 4, 4, s2 + 9)) + vein(u, v, 5, s2 + 4, 8e-3) * 0.3;
+    return blend(shade2(base3, 0.94 + 0.12 * fbm(u, v, 4, 3, s2 + 2)), veinC, clamp3(a));
   }
   function courses(u, v, cols, rows, j, shift2 = 0.5) {
     const y = v * rows, r = Math.floor(y), x = u * cols + (r & 1) * shift2, c = Math.floor(x), fx = x - c, fy = y - r, d = Math.min(Math.min(fx, 1 - fx) / cols, Math.min(fy, 1 - fy) / rows);
-    return [smooth2(clamp2(d / j)), hash2((c % cols + cols) % cols + r * 13, r * 7 + 3), fx, fy];
+    return [smooth3(clamp3(d / j)), hash2((c % cols + cols) % cols + r * 13, r * 7 + 3), fx, fy];
   }
   var T13 = {
     stucco: (u, v, c) => {
@@ -22076,7 +23155,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       ];
     },
     checker: (u, v) => {
-      const i = Math.floor(u * 2), j = Math.floor(v * 2), d = Math.min(Math.min(u * 2 - i, 1 - (u * 2 - i)), Math.min(v * 2 - j, 1 - (v * 2 - j))), dark = i + j & 1, m = clamp2(d / 6e-3), s2 = i * 3 + j * 5;
+      const i = Math.floor(u * 2), j = Math.floor(v * 2), d = Math.min(Math.min(u * 2 - i, 1 - (u * 2 - i)), Math.min(v * 2 - j, 1 - (v * 2 - j))), dark = i + j & 1, m = clamp3(d / 6e-3), s2 = i * 3 + j * 5;
       const c = dark ? marble(u, v, [0.2, 0.19, 0.19], [0.66, 0.6, 0.52], s2 + 1) : marble(u, v, [0.93, 0.9, 0.85], [0.58, 0.53, 0.47], s2 + 2);
       return [...blend([0.45, 0.42, 0.38], c, m), m];
     },
@@ -22095,14 +23174,14 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         b2 = x - i;
         id = hash2(((j - (q - 1)) % N2 + N2) % N2 + 40, i + 9);
       }
-      const e = Math.min(Math.min(a, 1 - a) * 4, Math.min(b2, 1 - b2)), m = smooth2(clamp2(e / 0.045)), g2 = horiz ? fbm(u, v, 4, 4, 2, 64) : fbm(u, v, 64, 4, 2, 4);
+      const e = Math.min(Math.min(a, 1 - a) * 4, Math.min(b2, 1 - b2)), m = smooth3(clamp3(e / 0.045)), g2 = horiz ? fbm(u, v, 4, 4, 2, 64) : fbm(u, v, 64, 4, 2, 4);
       return [
         ...shade2(blend(c, [0.72, 0.5, 0.3], 0.35 * id), (0.72 + 0.36 * id + 0.35 * (g2 - 0.5)) * mix3(0.55, 1, m)),
         m * 0.8 + 0.2 * g2
       ];
     },
     boards: (u, v, c) => {
-      const N2 = 10, y = u * N2, r = Math.floor(y), f = y - r, sh = hash2(r, 3), a = (v + sh) % 1, e = Math.min(Math.min(f, 1 - f), Math.min(a, 1 - a) * 12), m = smooth2(clamp2(e / 0.05)), g2 = fbm(u, v, 80, 3, r % 5, 4), id = hash2(r, 8);
+      const N2 = 10, y = u * N2, r = Math.floor(y), f = y - r, sh = hash2(r, 3), a = (v + sh) % 1, e = Math.min(Math.min(f, 1 - f), Math.min(a, 1 - a) * 12), m = smooth3(clamp3(e / 0.05)), g2 = fbm(u, v, 80, 3, r % 5, 4), id = hash2(r, 8);
       return [
         ...shade2(blend(c, [0.76, 0.58, 0.38], 0.4 * id), (0.78 + 0.25 * id + 0.35 * (g2 - 0.5)) * mix3(0.5, 1, m)),
         m * 0.8 + 0.2 * g2
@@ -22122,8 +23201,8 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         b2 = (b2 % 1 + 1) % 1 - 0.5;
         const r = Math.hypot(a * 1.55, b2), t = Math.atan2(b2 + 0.08, Math.abs(a) * 1.5), p = 0.19 + 0.13 * Math.abs(Math.sin(t * 3 + 0.6)) * (0.55 + 0.6 * Math.max(0, Math.sin(t))), q = Math.abs(r - 0.43 - 0.03 * Math.cos(t * 4));
         return Math.max(
-          smooth2(clamp2((p - r) * 40)) * (1 - 0.85 * smooth2(clamp2((p * 0.55 - r) * 40))),
-          smooth2(clamp2((0.011 - q) * 110)) * 0.8
+          smooth3(clamp3((p - r) * 40)) * (1 - 0.85 * smooth3(clamp3((p * 0.55 - r) * 40))),
+          smooth3(clamp3((0.011 - q) * 110)) * 0.8
         );
       };
       const m = Math.max(
@@ -22135,6 +23214,50 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     weave: (u, v, c) => {
       const N2 = 40, a = Math.sin(u * N2 * 2 * Math.PI), b2 = Math.sin(v * N2 * 2 * Math.PI), h = 0.5 + 0.25 * (a * b2 + Math.abs(a) - Math.abs(b2)), n2 = fbm(u, v, 6, 3, 2);
       return [...shade2(c, 0.86 + 0.16 * h + 0.16 * (n2 - 0.5)), h];
+    },
+    // ткани вещей хранителей
+    herring: (u, v, c) => {
+      const N2 = 8, col = Math.floor(u * N2), x = u * N2 - col, dir = col & 1 ? 1 : -1, d = (v * 24 + dir * x * 3 + 10) % 1, tw = Math.sin(d * 2 * Math.PI), fleck = noise2(u, v, 96, 96, 4), n2 = fbm(u, v, 8, 3, 5), h = 0.5 + 0.35 * tw * (Math.min(x, 1 - x) > 0.05 ? 1 : 0.2);
+      let q = shade2(c, 0.78 + 0.3 * h + 0.18 * (n2 - 0.5));
+      if (fleck > 0.86) q = blend(q, [0.62, 0.32, 0.22], 0.5);
+      else if (fleck < 0.1) q = blend(q, [0.75, 0.72, 0.55], 0.4);
+      return [...q, h];
+    },
+    knit: (u, v, c) => {
+      const C2 = 16, R3 = 22, x = u * C2, y = v * R3, fx = x - Math.floor(x), fy = y - Math.floor(y), half = fx < 0.5 ? fx * 2 : (1 - fx) * 2, loop2 = Math.sin(Math.PI * clamp3((fy + half * 0.55) % 1)), gap = Math.pow(Math.sin(Math.PI * fx), 0.6), h = clamp3(loop2 * gap), n2 = fbm(u, v, 8, 3, 7);
+      return [...shade2(c, 0.66 + 0.42 * h + 0.12 * (n2 - 0.5)), h];
+    },
+    quiltTex: (u, v, c) => {
+      const a = (u + v) * 6, b2 = (u - v + 1) * 6, da = Math.abs(a - Math.round(a)), db = Math.abs(b2 - Math.round(b2)), e = Math.min(da, db), h = clamp3(e * 6) * (0.8 + 0.2 * Math.sin(Math.PI * clamp3(e * 2))), n2 = fbm(u, v, 16, 3, 8), w = 0.5 + 0.5 * Math.sin(u * 160 * Math.PI) * Math.sin(v * 160 * Math.PI);
+      return [...shade2(c, 0.62 + 0.45 * h + 0.06 * w + 0.08 * (n2 - 0.5)), h];
+    },
+    floral: (u, v, c) => {
+      const N2 = 6, y = v * N2, r = Math.floor(y), x = u * N2 + (r & 1) * 0.5, cx = x - Math.floor(x) - 0.5, cy = y - r - 0.5, d = Math.hypot(cx, cy), ang = Math.atan2(cy, cx), petal2 = 0.18 + 0.05 * Math.cos(ang * 5), n2 = fbm(u, v, 12, 3, 9), wv = 0.5 + 0.25 * Math.sin(u * 240 * Math.PI) * Math.sin(v * 240 * Math.PI);
+      let q = shade2([0.93, 0.88, 0.78], 0.95 + 0.06 * wv + 0.05 * n2), h = 0.3;
+      if (d < petal2) {
+        q = blend(c, shade2(c, 0.6), clamp3(1 - d / petal2) * 0.6 * (0.5 + 0.5 * Math.cos(ang * 5 + d * 30)));
+        h = 0.6;
+      } else {
+        const lx = cx - 0.24 * Math.cos(0.8 + (r & 1)), ly = cy - 0.24 * Math.sin(0.8 + (r & 1)), leaf2 = Math.hypot(lx * 1.8, ly * 0.9);
+        if (leaf2 < 0.09) q = [0.42, 0.5, 0.33];
+        else if (d < 0.36 && Math.abs(d - 0.3 - 0.02 * Math.sin(ang * 3)) < 8e-3) q = [0.55, 0.6, 0.45];
+      }
+      return [...q, h];
+    },
+    check: (u, v, c) => {
+      const f = (t, w) => Math.abs(t * 4 % 1 - 0.5) < w ? 1 : 0, a = f(u, 0.08) + f(v, 0.08), b2 = f(u + 0.125, 0.015) + f(v + 0.125, 0.015), n2 = fbm(u, v, 16, 2, 10);
+      let q = shade2(c, 0.95 + 0.06 * n2);
+      if (a) q = blend(q, [0.18, 0.16, 0.14], 0.45 * a);
+      if (b2) q = blend(q, [0.66, 0.16, 0.14], 0.8);
+      return [...q, 0.5];
+    },
+    gingham: (u, v, c) => {
+      const a = u * 10 % 1 < 0.5 ? 1 : 0, b2 = v * 10 % 1 < 0.5 ? 1 : 0, k = (a + b2) / 2;
+      return [...blend([0.95, 0.93, 0.88], c, k), 0.4 + 0.2 * k];
+    },
+    marbledPaper: (u, v, c) => {
+      const w = fbm(u, v, 3, 5, 11), s2 = Math.sin((u * 6 + w * 5) * Math.PI * 2), q = s2 > 0.6 ? [0.75, 0.25, 0.2] : s2 > 0 ? c : s2 > -0.5 ? [0.85, 0.78, 0.6] : [0.2, 0.3, 0.45];
+      return [...q, 0.5];
     },
     runner: (u, v, c) => {
       const w = Math.abs((u * 1.5 - 0.72 + 10) % 1.5 - 0), x = u * 1.5 - 0.72, e = Math.abs(x);
@@ -22165,7 +23288,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         const m = X / 1.15 + Y / 0.82 + 0.05 * Math.cos(Math.atan2(Y, X) * 16);
         if (m < 1) {
           const k = Math.floor(m * 7);
-          c = [och, navy, sand, red, navy, och, sand][clamp2(k, 0, 6)];
+          c = [och, navy, sand, red, navy, och, sand][clamp3(k, 0, 6)];
           if (k > 1 && ros(X + 0.07, Y + 0.07, 0.14)) c = shade2(c, 1.25);
         } else {
           const q = ros(x + 0.1, y + 0.1, 0.27);
@@ -22184,7 +23307,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     },
     globe: (u, v) => {
       const n2 = fbm(u, v, 4, 5, 11, 3), pole = Math.abs(v - 0.5) * 2, land = n2 - 0.06 * pole > 0.52, g2 = Math.min(Math.abs(u * 24 % 1 - 0.5), Math.abs(v * 12 % 1 - 0.5)) > 0.485, coast = Math.abs(n2 - 0.06 * pole - 0.52) < 7e-3;
-      let c = land ? blend([0.74, 0.6, 0.36], [0.55, 0.52, 0.3], clamp2((n2 - 0.52) * 7)) : [0.42, 0.53, 0.5];
+      let c = land ? blend([0.74, 0.6, 0.36], [0.55, 0.52, 0.3], clamp3((n2 - 0.52) * 7)) : [0.42, 0.53, 0.5];
       if (pole > 0.86) c = [0.86, 0.82, 0.7];
       if (coast) c = [0.3, 0.22, 0.14];
       else if (g2) c = shade2(c, 0.82);
@@ -22225,7 +23348,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       return [...shade2(blend(c, [0.5, 0.58, 0.25], 0.4 * b2), 0.35 + 0.9 * h), h];
     }
   };
-  var H2 = { noise: noise2, fbm, courses, marble, shade: shade2, blend, smooth: smooth2, clamp: clamp2, mix: mix3, hash: hash2 };
+  var H2 = { noise: noise2, fbm, courses, marble, shade: shade2, blend, smooth: smooth3, clamp: clamp3, mix: mix3, hash: hash2 };
   Object.assign(T13, dining_kitchen_default2(H2), bedroom_bath_default2(H2), garden_default3(H2));
   function landscape(ctx2, W4, H3, dusk) {
     const r = seeded(dusk ? 91 : 17), sky = ctx2.createLinearGradient(0, 0, 0, H3 * 0.62);
@@ -22301,6 +23424,13 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     marbleDark: 512,
     hedge: 256,
     weave: 256,
+    herring: 512,
+    knit: 512,
+    quiltTex: 256,
+    floral: 512,
+    check: 256,
+    gingham: 128,
+    marbledPaper: 256,
     spine: 128,
     cobalt: 256,
     globe: 512,
@@ -22352,7 +23482,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         out2[k + 1] = p[1] * 255;
         out2[k + 2] = p[2] * 255;
         out2[k + 3] = 255;
-        h[k] = h[k + 1] = h[k + 2] = clamp2(p[3]) * 255;
+        h[k] = h[k + 1] = h[k + 2] = clamp3(p[3]) * 255;
         h[k + 3] = 255;
       }
     return { data: out2, height: h, S: S5 };
@@ -22376,7 +23506,7 @@ vec3 villaFog(vec3 c, float d) { return mix(c, uFog, 1.0 - exp(-d * d * uFogDens
     "getPointDirectLightIrradiance( pointLight, geometry, directLight );",
     "getPointDirectLightIrradiance( pointLight, geometry, directLight ); directLight.color *= uFireK;"
   );
-  function patch(material, U, opt) {
+  function patch2(material, U, opt) {
     material.onBeforeCompile = (s2) => {
       Object.assign(s2.uniforms, U);
       s2.vertexShader = s2.vertexShader.replace(
@@ -22897,7 +24027,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         mat.defines = { USE_UV: "" };
         own.uFrostTex = this.frostTex = this.frostTex || { value: null };
       }
-      patch(
+      patch2(
         mat,
         { ...this.G, ...own },
         {
@@ -24161,8 +25291,13 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         }
       }
       const ms = [];
+      const env = out2 ? "palaceOut" : indoor(zone) ? zone : "palace";
       for (const [mat, parts] of byMat) {
-        const m = this.mergeLit(parts, mat, out2 ? "palaceOut" : "palace", out2);
+        const m = this.mergeLit(parts, mat, env, out2), E2 = this.envs.get(env);
+        if (E2) {
+          m.material.envMap = E2.pm.texture;
+          m.material.userData.own.uCube.value = E2.rt.texture;
+        } else if (this.first && !m.material.envMap) m.material.envMap = this.first.texture;
         m.userData.zone = zone;
         m.name = "belong";
         B4.group.add(m);
@@ -24195,7 +25330,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         const j = LIGHT_ATTRS.indexOf(k);
         for (let c = 0; c < 4; c++) r[j * 4 + c] = 0;
       }
-      r[LIGHT_ATTRS.indexOf("aLight") * 4] = 210;
+      r[LIGHT_ATTRS.indexOf("aLight") * 4] = 85;
       return r;
     }
     /** Взять вещь: снять с места и вести её матрицей M (или вернуть, id = null). */
@@ -24255,7 +25390,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     belongInspect(id) {
       if (this.inspect) {
         this.inspect.group.traverse((q) => q.isMesh && q.geometry.dispose());
-        for (const [m, k] of this.inspect.env) m.envMapIntensity = k;
+        for (const [m, k] of this.inspect.env) m.envMap = k;
         this.inspect = null;
       }
       if (!id) {
@@ -24268,15 +25403,25 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       pivot.add(g2);
       scene.add(pivot);
       scene.background = new THREE4.Color(2300950);
+      for (const [col, k, x, y, z] of [
+        [16773340, 1.7, -1.3, 2.1, 2.2],
+        [13227775, 0.5, 2.2, 0.4, 1.2],
+        [16774890, 0.9, 0.6, 1.6, -2.6]
+      ]) {
+        const l = new THREE4.DirectionalLight(col, k);
+        l.position.set(x, y, z);
+        scene.add(l);
+      }
       const cam = new THREE4.PerspectiveCamera(32, innerWidth / innerHeight, 0.01, 50);
       const env = /* @__PURE__ */ new Map();
       g2.traverse((q) => {
         if (q.isMesh && !env.has(q.material)) {
-          env.set(q.material, q.material.envMapIntensity);
-          q.material.envMapIntensity *= 0.3;
+          env.set(q.material, q.material.envMap);
+          if (this.first) q.material.envMap = this.first.texture;
         }
       });
-      this.inspect = { scene, pivot, cam, group: g2, r, yaw: 0, pitch: 0.12, zoom: 1, env };
+      const sz = box.getSize(new THREE4.Vector3()), flat3 = sz.y < 0.35 * Math.max(sz.x, sz.z);
+      this.inspect = { scene, pivot, cam, group: g2, r, yaw: flat3 ? 0.25 : 0.45, pitch: flat3 ? 0.8 : 0.16, zoom: 1, env };
       this.inspectView(0, 0, 1);
     }
     /** Повернуть и приблизить вещь в окне осмотра. */
@@ -24501,7 +25646,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       if (this.belong) for (const m of this.belong.group.children) m.visible = this.sees(m.userData.zone);
       if (this.inspect) {
         const G5 = this.G, keep = [G5.uSky.value.clone(), G5.uExposure.value, G5.uTone.value, G5.uFogDensity.value, G5.uBounceC.value.clone()];
-        G5.uSky.value.set(1.5, 1.45, 1.38);
+        G5.uSky.value.set(1.2, 1.17, 1.12);
         G5.uExposure.value = 1;
         G5.uTone.value = 1;
         G5.uFogDensity.value = 0;
@@ -26167,7 +27312,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     }
   }) {
     box.setAttribute("aria-live", "polite");
-    const book3 = new Book(loci, floorOf2), today = () => {
+    const book4 = new Book(loci, floorOf2), today = () => {
       try {
         return Math.max(1, JSON.parse(store2.get("visits") || "[]").length);
       } catch {
@@ -26175,8 +27320,8 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       }
     };
     let screen2 = "work", extra = [], draft = null, mode = "back", grewNow = false;
-    const P2 = () => book3.current, save = () => store2.set("palaces", book3.serialize());
-    const hue = (p) => (30 + 47 * Math.max(0, book3.list.indexOf(p))) % 360;
+    const P2 = () => book4.current, save = () => store2.set("palaces", book4.serialize());
+    const hue = (p) => (30 + 47 * Math.max(0, book4.list.indexOf(p))) % 360;
     const draw2 = () => {
       const p = P2();
       dusty();
@@ -26225,19 +27370,19 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     };
     const dusty = () => {
       const d = today();
-      view().dusty = new Set(book3.list.filter((p) => p.state(d) === "dusty").flatMap((p) => p.zones()));
+      view().dusty = new Set(book4.list.filter((p) => p.state(d) === "dusty").flatMap((p) => p.zones()));
     };
     const mail = () => {
       const d = today();
       if (+(store2.get("palaceMail") || 0) >= d) return null;
-      const due = book3.list.filter((p2) => p2.state(d) !== "fresh").sort((a, b2) => (b2.state(d) === "dusty") - (a.state(d) === "dusty"));
+      const due = book4.list.filter((p2) => p2.state(d) !== "fresh").sort((a, b2) => (b2.state(d) === "dusty") - (a.state(d) === "dusty"));
       if (!due.length) return null;
       const p = due[0], z = p.zones().slice(0, 2).map((q) => zoneById[q].title.toLowerCase());
       store2.set("palaceMail", String(d));
       const text = p.state(d) === "dusty" ? `Давно никто не заходил — ${z.join(", ")}. Кое-что там начинает себя забывать. Вещи «${p.name}» лежат, но уже не уверены, что их положили нарочно.` : `${z[0][0].toUpperCase() + z[0].slice(1)} тускнеет. Вещи «${p.name}» ждут, когда их спросят. Срок подошёл; если пройти их сегодня, они вспомнят, зачем лежат.`;
       return { id: "house-palace", item: "mailbox", hand: "house", title: "Письмо без подписи", loose: true, text };
     };
-    const lines = () => book3.list.map((p) => p.line());
+    const lines = () => book4.list.map((p) => p.line());
     const pick = (i) => {
       const p = P2();
       if (!p || i < 0 || i >= p.items.length) return;
@@ -26284,12 +27429,12 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     function shelf2() {
       box.append(el("p", { textContent: "Дворцов может быть несколько; в доме разложен один — активный." }));
       const ul = el("ol", { className: "loci" });
-      for (const p of book3.list) {
+      for (const p of book4.list) {
         const st = p.state(today());
         ul.append(
           el(
             "li",
-            { className: p.id === book3.active ? "now" : "" },
+            { className: p.id === book4.active ? "now" : "" },
             el(
               "div",
               { className: "palace-row" },
@@ -26302,8 +27447,8 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
                 })
               ),
               acts(
-                p.id !== book3.active ? btn("Сделать активным", () => {
-                  book3.active = p.id;
+                p.id !== book4.active ? btn("Сделать активным", () => {
+                  book4.active = p.id;
                   save();
                   screen2 = "work";
                   p.phase = "placed";
@@ -26314,7 +27459,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
                 btn(
                   "Вспомнить",
                   () => {
-                    book3.active = p.id;
+                    book4.active = p.id;
                     save();
                     screen2 = "work";
                     start3(mode);
@@ -26330,7 +27475,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
                   "Удалить",
                   () => {
                     if (confirmDel === p.id) {
-                      book3.remove(p.id);
+                      book4.remove(p.id);
                       confirmDel = null;
                       save();
                       draw2();
@@ -26347,14 +27492,14 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       box.append(
         ul,
         acts(
-          book3.list.length < MAX_PALACES ? btn(
+          book4.list.length < MAX_PALACES ? btn(
             "Новый дворец",
             () => {
               draft = null;
               screen2 = "new";
               render();
             },
-            book3.list.length ? "" : "primary"
+            book4.list.length ? "" : "primary"
           ) : el("span", { className: "fine", textContent: `Не больше ${MAX_PALACES} дворцов.` }),
           P2() ? btn("К активному", () => {
             screen2 = "work";
@@ -26368,7 +27513,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     let confirmDel = null;
     function form() {
       const d = draft || {
-        name: book3.list.length ? "Дворец " + (book3.list.length + 1) : "Первый",
+        name: book4.list.length ? "Дворец " + (book4.list.length + 1) : "Первый",
         route: { kind: "all" },
         text: ""
       };
@@ -26383,7 +27528,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       });
       name.setAttribute("aria-label", "Имя дворца");
       const count2 = el("p", { className: "fine" }), recount = () => {
-        const n2 = book3.lociOf(d.route).length;
+        const n2 = book4.lociOf(d.route).length;
         count2.textContent = `Мест на маршруте: ${n2}.`;
       };
       const kinds = el("div", { className: "seg", role: "radiogroup" }), rooms2 = el("div", { className: "rooms-pick" }), floorSel = el("select", {
@@ -26472,9 +27617,9 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
             t.value = d.text = "позвонить в архив\nхлеб\nписьмо Марку\nбилеты на четверг\nлампочка в прихожую\nдочитать Спинозу";
             t.focus();
           }) : null,
-          book3.list.length ? btn("Отмена", () => {
+          book4.list.length ? btn("Отмена", () => {
             draft = null;
-            screen2 = book3.current ? "work" : "shelf";
+            screen2 = book4.current ? "work" : "shelf";
             render();
           }) : null
         )
@@ -26482,8 +27627,8 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       setKind(d.route.kind);
     }
     function create(d, texts) {
-      if (d.replace) book3.remove(d.replace);
-      const r = book3.add(d.name.trim() || "Дворец", d.route, texts, {
+      if (d.replace) book4.remove(d.replace);
+      const r = book4.add(d.name.trim() || "Дворец", d.route, texts, {
         day: today(),
         date: date(),
         when: when(view(), engine2)
@@ -26552,7 +27697,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     function paint3() {
       box.replaceChildren();
       const p = P2();
-      if (screen2 === "new" || !book3.list.length) {
+      if (screen2 === "new" || !book4.list.length) {
         form();
         return;
       }
@@ -26701,16 +27846,16 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
           list(p)
         );
     }
-    book3.load(store2.get("palaces"), store2.get("palace"), { day: today(), date: date(), when: "до перестройки дома" });
-    if (book3.list.length) save();
-    screen2 = book3.current ? "work" : "new";
-    if (book3.current) draw2();
+    book4.load(store2.get("palaces"), store2.get("palace"), { day: today(), date: date(), when: "до перестройки дома" });
+    if (book4.list.length) save();
+    screen2 = book4.current ? "work" : "new";
+    if (book4.current) draw2();
     render();
     return {
       get P() {
         return P2();
       },
-      book: book3,
+      book: book4,
       pick,
       visit: visit2,
       render,
@@ -27115,7 +28260,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       zone: "kitchen",
       kind: "jar",
       jar: [0, -0.62],
-      opt: { fill: "velvetRed", lid: "linen" },
+      opt: { fill: "cherrySyrup", bits: "cherry", bitR: 85e-4, cloth: "jarLinen", seed: 3 },
       owner: "hartley",
       year: 1952,
       title: "Вишня",
@@ -27128,7 +28273,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       zone: "kitchen",
       kind: "jar",
       jar: [0, -0.4],
-      opt: { fill: "orange", lid: "clothE" },
+      opt: { fill: "apricotSyrup", bits: "apricot", bitR: 0.014, cloth: "gingham", r: 0.05, h: 0.15, seed: 4 },
       owner: "irena",
       year: 1937,
       title: "Абрикосы",
@@ -27141,7 +28286,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       zone: "kitchen",
       kind: "jar",
       jar: [0, -0.15],
-      opt: { fill: "glass", level: 0.01, lid: "tin" },
+      opt: { fill: "glass", level: 0.02, lid: "tin", r: 0.042, h: 0.12 },
       owner: "nina",
       year: 1971,
       title: "Банка с надписью «Не открывать»",
@@ -27154,7 +28299,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       zone: "kitchen",
       kind: "jar",
       jar: [0, 0.12],
-      opt: { fill: "tin", level: 0.5, lid: "tin" },
+      opt: { fill: "iron", level: 0.42, bits: "tin", bitR: 75e-4, lid: "oliveLid", r: 0.04, h: 0.15, seed: 6 },
       owner: "javier",
       year: 1996,
       title: "Болты в банке из-под оливок",
@@ -27167,7 +28312,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       zone: "kitchen",
       kind: "jar",
       jar: [0, 0.38],
-      opt: { fill: "ivory", lid: "velvetRed" },
+      opt: { fill: "soybean", bits: "soybean", bitR: 62e-4, level: 0.7, lid: "toolRed", seed: 7 },
       owner: "lin",
       year: 2011,
       title: "Соевые бобы",
@@ -27180,7 +28325,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       zone: "kitchen",
       kind: "jar",
       jar: [1, -0.5],
-      opt: { fill: "leaf", lid: "linen", h: 0.18, r: 0.06 },
+      opt: { fill: "cabbage", bits: "cabbage", bitR: 0.012, lid: "tin", h: 0.18, r: 0.06, seed: 8 },
       owner: "lin",
       year: 2015,
       title: "Квашеная капуста",
@@ -27205,7 +28350,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       zone: "kitchen",
       kind: "jar",
       jar: [1, 0.35],
-      opt: { fill: "clothE", lid: "clothA" },
+      opt: { fill: "salt", level: 0.6, lid: "woodDark", r: 0.04, h: 0.11 },
       owner: "visitor",
       year: 0,
       title: "Соль",

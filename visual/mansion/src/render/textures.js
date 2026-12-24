@@ -209,6 +209,100 @@ const T = {
       n = fbm(u, v, 6, 3, 2);
     return [...shade(c, 0.86 + 0.16 * h + 0.16 * (n - 0.5)), h];
   },
+  // ткани вещей хранителей
+  herring: (u, v, c) => {
+    // ёлочка: полосы по 1/8 плитки, в соседних — диагональ в другую сторону; нити двух тонов
+    const N = 8,
+      col = Math.floor(u * N),
+      x = u * N - col,
+      dir = col & 1 ? 1 : -1,
+      d = (v * 24 + dir * x * 3 + 10) % 1,
+      tw = Math.sin(d * 2 * Math.PI),
+      fleck = noise(u, v, 96, 96, 4),
+      n = fbm(u, v, 8, 3, 5),
+      h = 0.5 + 0.35 * tw * (Math.min(x, 1 - x) > 0.05 ? 1 : 0.2);
+    let q = shade(c, 0.78 + 0.3 * h + 0.18 * (n - 0.5));
+    if (fleck > 0.86) q = blend(q, [0.62, 0.32, 0.22], 0.5);
+    else if (fleck < 0.1) q = blend(q, [0.75, 0.72, 0.55], 0.4);
+    return [...q, h];
+  },
+  knit: (u, v, c) => {
+    // лицевая гладь: столбики «ёлочек» — V-петли
+    const C = 16,
+      R = 22,
+      x = u * C,
+      y = v * R,
+      fx = x - Math.floor(x),
+      fy = y - Math.floor(y),
+      half = fx < 0.5 ? fx * 2 : (1 - fx) * 2,
+      loop = Math.sin(Math.PI * clamp((fy + half * 0.55) % 1)),
+      gap = Math.pow(Math.sin(Math.PI * fx), 0.6),
+      h = clamp(loop * gap),
+      n = fbm(u, v, 8, 3, 7);
+    return [...shade(c, 0.66 + 0.42 * h + 0.12 * (n - 0.5)), h];
+  },
+  quiltTex: (u, v, c) => {
+    // стёжка ромбами: швы — тёмные впадины, подушки между ними — светлее
+    const a = (u + v) * 6,
+      b = (u - v + 1) * 6,
+      da = Math.abs(a - Math.round(a)),
+      db = Math.abs(b - Math.round(b)),
+      e = Math.min(da, db),
+      h = clamp(e * 6) * (0.8 + 0.2 * Math.sin(Math.PI * clamp(e * 2))),
+      n = fbm(u, v, 16, 3, 8),
+      w = 0.5 + 0.5 * Math.sin(u * 160 * Math.PI) * Math.sin(v * 160 * Math.PI);
+    return [...shade(c, 0.62 + 0.45 * h + 0.06 * w + 0.08 * (n - 0.5)), h];
+  },
+  floral: (u, v, c) => {
+    // ситец: мелкие розочки с листиками по светлому полю в шахматном сдвиге
+    const N = 6,
+      y = v * N,
+      r = Math.floor(y),
+      x = u * N + (r & 1) * 0.5,
+      cx = x - Math.floor(x) - 0.5,
+      cy = y - r - 0.5,
+      d = Math.hypot(cx, cy),
+      ang = Math.atan2(cy, cx),
+      petal = 0.18 + 0.05 * Math.cos(ang * 5),
+      n = fbm(u, v, 12, 3, 9),
+      wv = 0.5 + 0.25 * Math.sin(u * 240 * Math.PI) * Math.sin(v * 240 * Math.PI);
+    let q = shade([0.93, 0.88, 0.78], 0.95 + 0.06 * wv + 0.05 * n),
+      h = 0.3;
+    if (d < petal) {
+      q = blend(c, shade(c, 0.6), clamp(1 - d / petal) * 0.6 * (0.5 + 0.5 * Math.cos(ang * 5 + d * 30)));
+      h = 0.6;
+    } else {
+      const lx = cx - 0.24 * Math.cos(0.8 + (r & 1)),
+        ly = cy - 0.24 * Math.sin(0.8 + (r & 1)),
+        leaf = Math.hypot(lx * 1.8, ly * 0.9);
+      if (leaf < 0.09) q = [0.42, 0.5, 0.33];
+      else if (d < 0.36 && Math.abs(d - 0.3 - 0.02 * Math.sin(ang * 3)) < 0.008) q = [0.55, 0.6, 0.45];
+    }
+    return [...q, h];
+  },
+  check: (u, v, c) => {
+    // клетка подкладки: светлое поле, тёмные и красные полосы
+    const f = (t, w) => (Math.abs(((t * 4) % 1) - 0.5) < w ? 1 : 0),
+      a = f(u, 0.08) + f(v, 0.08),
+      b = f(u + 0.125, 0.015) + f(v + 0.125, 0.015),
+      n = fbm(u, v, 16, 2, 10);
+    let q = shade(c, 0.95 + 0.06 * n);
+    if (a) q = blend(q, [0.18, 0.16, 0.14], 0.45 * a);
+    if (b) q = blend(q, [0.66, 0.16, 0.14], 0.8);
+    return [...q, 0.5];
+  },
+  gingham: (u, v, c) => {
+    const a = (u * 10) % 1 < 0.5 ? 1 : 0,
+      b = (v * 10) % 1 < 0.5 ? 1 : 0,
+      k = (a + b) / 2;
+    return [...blend([0.95, 0.93, 0.88], c, k), 0.4 + 0.2 * k];
+  },
+  marbledPaper: (u, v, c) => {
+    const w = fbm(u, v, 3, 5, 11),
+      s = Math.sin((u * 6 + w * 5) * Math.PI * 2),
+      q = s > 0.6 ? [0.75, 0.25, 0.2] : s > 0 ? c : s > -0.5 ? [0.85, 0.78, 0.6] : [0.2, 0.3, 0.45];
+    return [...q, 0.5];
+  },
   runner: (u, v, c) => {
     const w = Math.abs(((u * 1.5 - 0.72 + 10) % 1.5) - 0.0),
       x = u * 1.5 - 0.72,
@@ -428,6 +522,13 @@ const SIZE = {
   marbleDark: 512,
   hedge: 256,
   weave: 256,
+  herring: 512,
+  knit: 512,
+  quiltTex: 256,
+  floral: 512,
+  check: 256,
+  gingham: 128,
+  marbledPaper: 256,
   spine: 128,
   cobalt: 256,
   globe: 512,

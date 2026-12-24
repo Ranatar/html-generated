@@ -1861,8 +1861,15 @@ export class Engine {
       }
     }
     const ms = [];
+    // отражения — из куба своей комнаты (как у запечённых вещей рядом); общий «palace» отражал бы фойе или небо
+    const env = out ? 'palaceOut' : indoor(zone) ? zone : 'palace';
     for (const [mat, parts] of byMat) {
-      const m = this.mergeLit(parts, mat, out ? 'palaceOut' : 'palace', out);
+      const m = this.mergeLit(parts, mat, env, out),
+        E = this.envs.get(env);
+      if (E) {
+        m.material.envMap = E.pm.texture;
+        m.material.userData.own.uCube.value = E.rt.texture;
+      } else if (this.first && !m.material.envMap) m.material.envMap = this.first.texture;
       m.userData.zone = zone;
       m.name = 'belong';
       B.group.add(m);
@@ -1899,7 +1906,7 @@ export class Engine {
       const j = LIGHT_ATTRS.indexOf(k);
       for (let c = 0; c < 4; c++) r[j * 4 + c] = 0;
     }
-    r[LIGHT_ATTRS.indexOf('aLight') * 4] = 210;
+    r[LIGHT_ATTRS.indexOf('aLight') * 4] = 85;
     return r;
   }
   /** Взять вещь: снять с места и вести её матрицей M (или вернуть, id = null). */
@@ -1963,7 +1970,7 @@ export class Engine {
   belongInspect(id) {
     if (this.inspect) {
       this.inspect.group.traverse(q => q.isMesh && q.geometry.dispose());
-      for (const [m, k] of this.inspect.env) m.envMapIntensity = k;
+      for (const [m, k] of this.inspect.env) m.envMap = k;
       this.inspect = null;
     }
     if (!id) {
@@ -1980,16 +1987,27 @@ export class Engine {
     pivot.add(g);
     scene.add(pivot);
     scene.background = new THREE.Color(0x231c16);
+    // студийный свет: тёплый ключевой сверху слева, холодный заполняющий справа, контровой сзади — объём читается в любой час
+    for (const [col, k, x, y, z] of [
+      [0xfff0dc, 1.7, -1.3, 2.1, 2.2], [0xc9d6ff, 0.5, 2.2, 0.4, 1.2], [0xfff6ea, 0.9, 0.6, 1.6, -2.6],
+    ]) {
+      const l = new THREE.DirectionalLight(col, k);
+      l.position.set(x, y, z);
+      scene.add(l);
+    }
     const cam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.01, 50);
-    // в окне осмотра нет комнаты вокруг: отражение неба из куба дома серит тёмные вещи — пока смотрим, отражений меньше (материалы общие, дом в это время не рисуется)
+    // в окне осмотра комнаты вокруг нет: отражается ровный серый куб, а не фойе или небо (материалы общие, дом в это время не рисуется)
     const env = new Map();
     g.traverse(q => {
       if (q.isMesh && !env.has(q.material)) {
-        env.set(q.material, q.material.envMapIntensity);
-        q.material.envMapIntensity *= 0.3;
+        env.set(q.material, q.material.envMap);
+        if (this.first) q.material.envMap = this.first.texture;
       }
     });
-    this.inspect = { scene, pivot, cam, group: g, r, yaw: 0, pitch: 0.12, zoom: 1, env };
+    const sz = box.getSize(new THREE.Vector3()),
+      flat = sz.y < 0.35 * Math.max(sz.x, sz.z);
+    // плоское (письма, линейка, телефон) — сверху, остальное — чуть сверху и вполоборота
+    this.inspect = { scene, pivot, cam, group: g, r, yaw: flat ? 0.25 : 0.45, pitch: flat ? 0.8 : 0.16, zoom: 1, env };
     this.inspectView(0, 0, 1);
   }
   /** Повернуть и приблизить вещь в окне осмотра. */
@@ -2273,7 +2291,7 @@ export class Engine {
       // окно осмотра освещено одинаково в любой час: на один кадр — дневное небо и обычная выдержка, потом всё как было
       const G = this.G,
         keep = [G.uSky.value.clone(), G.uExposure.value, G.uTone.value, G.uFogDensity.value, G.uBounceC.value.clone()];
-      G.uSky.value.set(1.5, 1.45, 1.38);
+      G.uSky.value.set(1.2, 1.17, 1.12);
       G.uExposure.value = 1;
       G.uTone.value = 1;
       G.uFogDensity.value = 0;
