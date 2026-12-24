@@ -426,11 +426,7 @@ const idle = p => p.waitForFunction(() => !villa.rig.busy && !villa.S.target, nu
     return villa.rig.move && villa.rig.move.kind;
   });
   await idle(p);
-  await p.waitForFunction(
-    () => [...villa.engine.byEnv.keys()].every(z => z === 'out' || villa.engine.envMood(z) === villa.engine.hour),
-    null,
-    { timeout: 120000 }
-  );
+  await p.waitForFunction(() => !villa.engine.envPending().length, null, { timeout: 120000 });
   await p.waitForTimeout(500);
   const a = await p.evaluate(() => villa.stats().rendered);
   await p.waitForTimeout(700);

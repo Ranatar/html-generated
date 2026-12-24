@@ -22997,8 +22997,12 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     /** Снять в свободную минуту одну из комнат, чьи отражения не готовы. Возвращает true, если что-то снято. */
     idleCapture() {
       if (this.stale) return false;
-      for (const z of this.byEnv.keys()) if (z !== "out" && this.envMood(z) !== this.hour) return this.ready(z);
-      return false;
+      const z = this.envPending()[0];
+      return z ? this.ready(z) : false;
+    }
+    /** Комнаты, чьи отражения ещё не сняты при нынешнем свете (окружения «out», «palace» — не комнаты, их не снимают). */
+    envPending() {
+      return [...this.byEnv.keys()].filter((z) => z !== "out" && zoneById[z] && indoor(z) && this.envMood(z) !== this.hour);
     }
     envMood(z) {
       const e = this.envs.get(z);
