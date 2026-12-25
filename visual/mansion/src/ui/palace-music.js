@@ -2,8 +2,10 @@
 // Играется в браузере записанными нотами (src/ui/sampler.js): заранее этого не записать — это ноты посетителя.
 import { hold, RANK } from './music.js';
 import { note, hasSet } from './sampler.js';
-import { musicMuted } from './sound.js';
+import { musicMuted, audio } from './sound.js';
+const audioNow = () => (audio() ? audio().currentTime : 0);
 import BOX from '../story/cellar-box.json';
+import GRID from '../story/finale-grid.json';
 
 /** Лад дворца — по комнате первого места: чья комната, того хранителя лад; у ничьих — до мажор. */
 const ROOM = {
@@ -103,11 +105,14 @@ export function cellarBox(rows, { seconds = 90, onend } = {}) {
     }
     t += loop + (bars < BOX.bars ? barLen : 0); // неполная шкатулка: после последнего такта — пустой такт
   }
-  const end = setTimeout(() => {
-    stopped = true;
-    h.release();
-    if (onend) onend();
-  }, slow(seconds) * 1000 + 800);
+  const end = setTimeout(
+    () => {
+      stopped = true;
+      h.release();
+      if (onend) onend();
+    },
+    slow(seconds) * 1000 + 800
+  );
   return {
     stop: () => {
       if (stopped) return;
@@ -117,4 +122,33 @@ export function cellarBox(rows, { seconds = 90, onend } = {}) {
       h.release();
     },
   };
+}
+
+/**
+ * Седьмой голос «Прелюдии хранителей» (Д6): ноты первого дворца посетителя на тактах 24–31 прелюдии, пианино,
+ * в среднем регистре (до–до), притянутые к звукам аккорда своего такта. at — время начала записи в контексте звука,
+ * dest — узел, куда идёт запись (громкость по расстоянию). Без дворца — пауза: «паузу я всегда считала частью музыки».
+ */
+export function seventhVoice(p, at, dest) {
+  if (!p || !p.items || !p.items.length || !hasSet('upright')) return [];
+  const bars = GRID.visitor,
+    span = bars.length * GRID.bar,
+    n = Math.min(p.items.length, bars.length * 2),
+    step = span / n,
+    out = [];
+  let prev = 66;
+  for (let j = 0; j < n; j++) {
+    const t = bars[0].t + j * step,
+      bar = bars[Math.min(bars.length - 1, Math.floor((t - bars[0].t) / GRID.bar))],
+      raw = pitchOf(p, j),
+      cand = [];
+    for (let m = GRID.lo; m <= GRID.hi; m++) if (bar.pcs.includes(m % 12)) cand.push(m);
+    // ближе к высоте места, но и к прежней ноте — линия, а не скачки
+    const m = cand.reduce((a, b) =>
+      Math.abs(b - raw) * 0.6 + Math.abs(b - prev) * 0.4 < Math.abs(a - raw) * 0.6 + Math.abs(a - prev) * 0.4 ? b : a
+    );
+    prev = m;
+    out.push(note('upright', m, 0.48, { when: Math.max(0, at - audioNow() + t), dur: step * 0.9, gain: 1.2, dest }));
+  }
+  return out;
 }

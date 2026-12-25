@@ -146,7 +146,13 @@ ok('пробуждение гасит музыку сна', dream && !dream.afte
 const pal = await ev(async () => {
   const A = villa.ACTIONS.find(a => a.id === 'cellar-box'),
     rows0 = localStorage.getItem('villa.cellarRows');
-  localStorage.setItem('villa.cellarRows', JSON.stringify([{ date: '1', name: 'тест' }, { date: '2', name: 'тест' }]));
+  localStorage.setItem(
+    'villa.cellarRows',
+    JSON.stringify([
+      { date: '1', name: 'тест' },
+      { date: '2', name: 'тест' },
+    ])
+  );
   villa.act(A);
   await new Promise(r => setTimeout(r, 1200));
   const during = villa.music.playing().slice(),
@@ -163,6 +169,21 @@ const pal = await ev(async () => {
 ok('шкатулка заводится при рядах у пола', pal.on && pal.during.includes(4));
 ok('шкатулку можно остановить', pal.after.length === 0);
 ok('без рядов шкатулке нечего играть', pal.empty);
+// финал: «Прелюдия хранителей» из кабинета, седьмой голос из первого дворца, пластинка без этикетки в стопке
+const fin = await ev(async () => {
+  villa.palace.place('хлеб\nмолоко\nписьмо Ане\nключи\nзонт\nлампочка\nмарки\nчай', { kind: 'all' }, 'Финал');
+  const n0 = villa.music.playing().slice();
+  villa.story.finale();
+  for (let i = 0; i < 60 && !villa.S.finaleGain; i++) await new Promise(r => setTimeout(r, 100));
+  const playing = villa.music.playing().slice(),
+    seventh = (villa.S.seventh || []).length,
+    stack = villa.ACTIONS.find(a => a.id === 'record-next').hide();
+  villa.music.stopAll();
+  return { n0, playing, seventh, gain: !!villa.S.finaleGain, stack };
+});
+ok('финал звучит из кабинета', fin.gain && fin.playing.includes(5));
+ok(`седьмой голос — ${fin.seventh} нот первого дворца`, fin.seventh === 8);
+ok('после финала стопка пластинок открыта (без этикетки)', fin.stack === false);
 console.log(JSON.stringify(dur));
 await browser.close();
 if (bad.length) {

@@ -45,6 +45,8 @@ import {
   step as footstep,
   setVolume,
   setPianoVoice,
+  audio,
+  musicBus,
   drip,
   whistle,
 } from './sound.js';
@@ -52,7 +54,7 @@ import * as Music from './music.js';
 import { note as sampleNote, hasSet } from './sampler.js';
 import * as MusicSets from './sampler.js';
 import { RECORDS } from '../story/records.js';
-import { cellarBox } from './palace-music.js';
+import { cellarBox, seventhVoice } from './palace-music.js';
 import { DOCS } from '../story/texts.js';
 import { mountPalace } from './palace-panel.js';
 import { mountBelongings } from './belongings.js';
@@ -661,6 +663,9 @@ function listen() {
       S.mode === 'visit' ? (S.discSelf ? Math.min(far(byId.gramophone.at), 13) : far(byId.gramophone.at)) : 30
     );
   if (S.zone !== 'attic') S.discRuns = 0;
+  if (S.finaleGain) {
+    S.finaleGain.gain.setTargetAtTime(Math.max(0.28, 1 / (1 + (far(STUDY_AT) / 7) ** 2)), audio().currentTime, 0.3);
+  }
   discMorning();
   let o = 0;
   if (S.mode === 'visit')
@@ -782,11 +787,11 @@ const here = a => !(a.hide && a.hide()) && (a.sides ? a.sides.includes(S.zone) :
                   ? !!engine.playing
                   : a.kind === 'box'
                     ? !!S.box
-                  : a.kind === 'burner'
-                    ? engine.burner.visible
-                    : a.kind === 'lid'
-                      ? engine.lidOpen(a.id)
-                      : a === S.seat;
+                    : a.kind === 'burner'
+                      ? engine.burner.visible
+                      : a.kind === 'lid'
+                        ? engine.lidOpen(a.id)
+                        : a === S.seat;
 const DO = {
   lid: (a, on) => {
     engine.setLid(a.id, on);
@@ -883,7 +888,9 @@ const DO = {
     if (was) discOff();
     S.discRuns = 0;
     const own = DOCS.find(d => d.id === 'irena-record');
-    story.paper(r.envelope ? { hand: r.keeper, title: 'Конверт: ' + r.title, text: r.envelope } : { ...own });
+    story.paper(
+      r.envelope ? { hand: r.keeper || 'house', title: 'Конверт: ' + r.title, text: r.envelope } : { ...own }
+    );
     toast('На диске: ' + r.title + (was ? '. Поставьте иглу снова.' : '.'));
   },
   box: (a, on) => {
@@ -901,7 +908,10 @@ const DO = {
           ? 'Ключ провернулся, но шкатулка молчит.'
           : 'Ключ проворачивается, пружина заведена — а играть шкатулке нечего. Ни одного такта.'
       );
-    else if (rows < 8) toast(`Шкатулка играет ${rows === 1 ? 'один такт' : rows + ' такта'} — и замолкает. Дальше её песня не дописана.`);
+    else if (rows < 8)
+      toast(
+        `Шкатулка играет ${rows === 1 ? 'один такт' : rows + ' такта'} — и замолкает. Дальше её песня не дописана.`
+      );
   },
   wind: () => {
     // ключ Аурели: часы бьют по разу за каждого, кто держал дом, — шесть хранителей и вы
@@ -915,16 +925,26 @@ const DO = {
 };
 /** Пластинки в стопке: прелюдия Ирены — всегда, остальные — когда найдена бумага руки хозяина. */
 const records = () =>
-  RECORDS.filter(r => r.id === 'irena' || DOCS.some(d => d.hand === r.keeper && story && story.found.has(d.id)));
+  RECORDS.filter(r =>
+    r.id === 'irena'
+      ? true
+      : r.id === 'finale'
+        ? !!(story && story.done)
+        : DOCS.some(d => d.hand === r.keeper && story && story.found.has(d.id))
+  );
 let discHold = null;
 /** Поставить пластинку: файл декодируется при первом разе; пока звучит — мотивы молчат (ранг пластинки). */
 function discOn(rec) {
   engine.playing = true;
   discHold = Music.hold(Music.RANK.record);
-  Music.decode('record-' + rec).then(buf => {
+  const r = RECORDS.find(x => x.id === rec);
+  Music.decode((r && r.file) || 'record-' + rec).then(buf => {
     if (engine.playing && S.discPlaying !== rec) {
       S.discPlaying = rec;
       gramophone(true, buf);
+      // «Прелюдия хранителей» на граммофоне: седьмой голос — с первого оборота, если есть дворец
+      if (rec === 'finale' && buf)
+        seventhVoice(palace && palace.book && palace.book.list[0], audio().currentTime + 0.9);
     }
   });
 }
@@ -934,6 +954,26 @@ function discOff() {
   gramophone(false);
   if (discHold) discHold.release();
   discHold = null;
+}
+const STUDY_AT = [8.7, FLOORS[1].y + 1.0, 4.5]; // письменный стол в кабинете
+/** «Прелюдия хранителей» (docs/plan-music.md, Д6): звучит из кабинета, когда в финале зажигается свет;
+ *  громкость — по расстоянию до кабинета; седьмой голос — ноты первого дворца посетителя. */
+async function startFinale() {
+  const c = Music.has('finale') && audio();
+  if (!c) return;
+  const g = c.createGain();
+  g.gain.value = 1;
+  g.connect(musicBus());
+  const h = await Music.play('finale', {
+    rank: Music.RANK.finale,
+    dest: g,
+    delay: 1.2,
+    onended: () => (S.finaleGain = null),
+  });
+  if (!h) return;
+  S.finaleGain = g;
+  const first = palace && palace.book && palace.book.list[0];
+  S.seventh = seventhVoice(first, h.at, g);
 }
 /** Удар часов в столовой: записанный трубчатый колокол (ми первой октавы), без набора — синтез. */
 function strike(i, vel) {
@@ -1658,6 +1698,7 @@ async function start() {
       dark: () => engine.air.sun === 0,
       palaces: () => palace,
       things: () => belong,
+      onFinale: () => startFinale(),
     });
     belong = mountBelongings({
       engine,

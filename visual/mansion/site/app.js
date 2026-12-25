@@ -24565,7 +24565,9 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     toast: toast2,
     dark,
     palaces = () => null,
-    things: things2 = () => null
+    things: things2 = () => null,
+    onFinale = () => {
+    }
   }) {
     const load = (k, d) => {
       try {
@@ -24716,6 +24718,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       toast2(
         lit ? "Свет в кабинете мигнул и разгорелся снова. На столе, рядом с письмами, лежит страница, которой не было." : "Щёлкнул выключатель, хотя вы его не трогали: в кабинете зажёгся свет. На столе, рядом с письмами, лежит страница, которой не было."
       );
+      onFinale();
       renderList();
     }
     function renderList() {
@@ -24837,6 +24840,8 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     return {
       read,
       close,
+      /** Финал без чтения дневника — для проверок (dev/music.mjs). */
+      finale: () => !done && finale(),
       /** Лист, который не идёт в счёт находок (конверт пластинки). */
       paper: (d) => show({ loose: true, ...d }),
       mount,
@@ -24987,13 +24992,25 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       keeper: "lin",
       title: "Доска без края",
       envelope: "Белый конверт, сверху иероглифы, ниже перевод её же рукой: «无边的棋盘 — Доска без края. Если ходить достаточно долго, придёшь туда, откуда начала. Это не проигрыш. Л. М.»"
+    },
+    {
+      id: "finale",
+      keeper: null,
+      // ложится в стопку после финала
+      title: "Пластинка без этикетки",
+      file: "finale",
+      envelope: "Конверт чистый, этикетки нет. Только внизу, карандашом, семь чёрточек в ряд. Шесть ровных, седьмая короче — её будто только начали."
     }
   ];
 
   // src/story/cellar-box.json
   var cellar_box_default = { bpm: 80, meter: [3, 4], bars: 8, notes: [{ bar: 0, e: 0, d: 1, m: 84, v: 0.55 }, { bar: 0, e: 1, d: 1, m: 88, v: 0.55 }, { bar: 0, e: 2, d: 1, m: 91, v: 0.55 }, { bar: 0, e: 3, d: 1, m: 96, v: 0.55 }, { bar: 0, e: 4, d: 1, m: 91, v: 0.55 }, { bar: 0, e: 5, d: 1, m: 88, v: 0.55 }, { bar: 0, e: 0, d: 2.6, m: 60, v: 0.45 }, { bar: 0, e: 3, d: 2.6, m: 60, v: 0.45 }, { bar: 1, e: 0, d: 2, m: 84, v: 0.55 }, { bar: 1, e: 2, d: 2, m: 89, v: 0.55 }, { bar: 1, e: 4, d: 1, m: 88, v: 0.55 }, { bar: 1, e: 5, d: 1, m: 89, v: 0.55 }, { bar: 1, e: 0, d: 2.6, m: 65, v: 0.45 }, { bar: 1, e: 3, d: 2.6, m: 65, v: 0.45 }, { bar: 1, e: 4, d: 2.6, m: 64, v: 0.45 }, { bar: 2, e: 0, d: 1, m: 79, v: 0.55 }, { bar: 2, e: 1, d: 5, m: 88, v: 0.55 }, { bar: 2, e: 0, d: 2.6, m: 60, v: 0.45 }, { bar: 2, e: 3, d: 2.6, m: 60, v: 0.45 }, { bar: 3, e: 0, d: 1, m: 81, v: 0.55 }, { bar: 3, e: 1, d: 1, m: 84, v: 0.55 }, { bar: 3, e: 2, d: 1, m: 88, v: 0.55 }, { bar: 3, e: 3, d: 1, m: 84, v: 0.55 }, { bar: 3, e: 4, d: 1, m: 81, v: 0.55 }, { bar: 3, e: 5, d: 1, m: 84, v: 0.55 }, { bar: 3, e: 0, d: 2.6, m: 69, v: 0.45 }, { bar: 3, e: 3, d: 2.6, m: 69, v: 0.45 }, { bar: 4, e: 0, d: 1, m: 89, v: 0.55 }, { bar: 4, e: 1, d: 0.5, m: 84, v: 0.55 }, { bar: 4, e: 1.5, d: 0.5, m: 84, v: 0.55 }, { bar: 4, e: 2, d: 1, m: 89, v: 0.55 }, { bar: 4, e: 3, d: 2, m: 84, v: 0.55 }, { bar: 4, e: 5, d: 1, m: 84, v: 0.55 }, { bar: 4, e: 0, d: 2.6, m: 65, v: 0.45 }, { bar: 4, e: 3, d: 2.6, m: 65, v: 0.45 }, { bar: 5, e: 0, d: 1.5, m: 81, v: 0.55 }, { bar: 5, e: 1.5, d: 1.5, m: 84, v: 0.55 }, { bar: 5, e: 3, d: 1.5, m: 86, v: 0.55 }, { bar: 5, e: 0, d: 2.6, m: 62, v: 0.45 }, { bar: 5, e: 3, d: 2.6, m: 62, v: 0.45 }, { bar: 6, e: 0, d: 1, m: 84, v: 0.55 }, { bar: 6, e: 1, d: 1, m: 86, v: 0.55 }, { bar: 6, e: 2, d: 1, m: 88, v: 0.55 }, { bar: 6, e: 3, d: 1, m: 91, v: 0.55 }, { bar: 6, e: 4, d: 2, m: 93, v: 0.55 }, { bar: 6, e: 0, d: 2.6, m: 60, v: 0.45 }, { bar: 6, e: 3, d: 2.6, m: 60, v: 0.45 }, { bar: 7, e: 0, d: 2, m: 91, v: 0.55 }, { bar: 7, e: 2, d: 2, m: 86, v: 0.55 }, { bar: 7, e: 4, d: 2, m: 84, v: 0.55 }, { bar: 7, e: 0, d: 2.6, m: 67, v: 0.45 }, { bar: 7, e: 3, d: 2.6, m: 67, v: 0.45 }, { bar: 7, e: 4, d: 2.6, m: 60, v: 0.45 }] };
 
+  // src/story/finale-grid.json
+  var finale_grid_default = { bar: 8, start: 0.6, visitor: [{ t: 184.6, pcs: [2, 5, 7, 11] }, { t: 192.6, pcs: [0, 4, 7] }, { t: 200.6, pcs: [0, 2, 5, 7] }, { t: 208.6, pcs: [2, 5, 7, 11] }, { t: 216.6, pcs: [0, 3, 6, 7, 9] }, { t: 224.6, pcs: [0, 4, 7] }, { t: 232.6, pcs: [0, 2, 5, 7] }, { t: 240.6, pcs: [2, 5, 7, 11] }], lo: 60, hi: 72 };
+
   // src/ui/palace-music.js
+  var audioNow = () => audio() ? audio().currentTime : 0;
   var ROOM = {
     dining: "aureli",
     foyer: "aureli",
@@ -25079,11 +25096,14 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       }
       t += loop2 + (bars < cellar_box_default.bars ? barLen : 0);
     }
-    const end = setTimeout(() => {
-      stopped = true;
-      h.release();
-      if (onend) onend();
-    }, slow2(seconds) * 1e3 + 800);
+    const end = setTimeout(
+      () => {
+        stopped = true;
+        h.release();
+        if (onend) onend();
+      },
+      slow2(seconds) * 1e3 + 800
+    );
     return {
       stop: () => {
         if (stopped) return;
@@ -25093,6 +25113,21 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         h.release();
       }
     };
+  }
+  function seventhVoice(p, at, dest) {
+    if (!p || !p.items || !p.items.length || !hasSet("upright")) return [];
+    const bars = finale_grid_default.visitor, span = bars.length * finale_grid_default.bar, n2 = Math.min(p.items.length, bars.length * 2), step3 = span / n2, out2 = [];
+    let prev = 66;
+    for (let j = 0; j < n2; j++) {
+      const t = bars[0].t + j * step3, bar = bars[Math.min(bars.length - 1, Math.floor((t - bars[0].t) / finale_grid_default.bar))], raw = pitchOf(p, j), cand = [];
+      for (let m2 = finale_grid_default.lo; m2 <= finale_grid_default.hi; m2++) if (bar.pcs.includes(m2 % 12)) cand.push(m2);
+      const m = cand.reduce(
+        (a, b2) => Math.abs(b2 - raw) * 0.6 + Math.abs(b2 - prev) * 0.4 < Math.abs(a - raw) * 0.6 + Math.abs(a - prev) * 0.4 ? b2 : a
+      );
+      prev = m;
+      out2.push(note("upright", m, 0.48, { when: Math.max(0, at - audioNow() + t), dur: step3 * 0.9, gain: 1.2, dest }));
+    }
+    return out2;
   }
 
   // src/core/palace.js
@@ -28390,6 +28425,9 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         S4.mode === "visit" ? S4.discSelf ? Math.min(far(byId.gramophone.at), 13) : far(byId.gramophone.at) : 30
       );
     if (S4.zone !== "attic") S4.discRuns = 0;
+    if (S4.finaleGain) {
+      S4.finaleGain.gain.setTargetAtTime(Math.max(0.28, 1 / (1 + (far(STUDY_AT) / 7) ** 2)), audio().currentTime, 0.3);
+    }
     discMorning();
     let o = 0;
     if (S4.mode === "visit") {
@@ -28571,7 +28609,9 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       if (was2) discOff();
       S4.discRuns = 0;
       const own = DOCS.find((d) => d.id === "irena-record");
-      story.paper(r.envelope ? { hand: r.keeper, title: "Конверт: " + r.title, text: r.envelope } : { ...own });
+      story.paper(
+        r.envelope ? { hand: r.keeper || "house", title: "Конверт: " + r.title, text: r.envelope } : { ...own }
+      );
       toast("На диске: " + r.title + (was2 ? ". Поставьте иглу снова." : "."));
     },
     box: (a, on2) => {
@@ -28587,7 +28627,10 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         toast(
           rows ? "Ключ провернулся, но шкатулка молчит." : "Ключ проворачивается, пружина заведена — а играть шкатулке нечего. Ни одного такта."
         );
-      else if (rows < 8) toast(`Шкатулка играет ${rows === 1 ? "один такт" : rows + " такта"} — и замолкает. Дальше её песня не дописана.`);
+      else if (rows < 8)
+        toast(
+          `Шкатулка играет ${rows === 1 ? "один такт" : rows + " такта"} — и замолкает. Дальше её песня не дописана.`
+        );
     },
     wind: () => {
       for (let i = 0; i < belong.wind.strikes; i++) strike(i, 0.32);
@@ -28598,15 +28641,20 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       for (let i = 0; i < h; i++) strike(i, 0.32);
     }
   };
-  var records = () => RECORDS.filter((r) => r.id === "irena" || DOCS.some((d) => d.hand === r.keeper && story && story.found.has(d.id)));
+  var records = () => RECORDS.filter(
+    (r) => r.id === "irena" ? true : r.id === "finale" ? !!(story && story.done) : DOCS.some((d) => d.hand === r.keeper && story && story.found.has(d.id))
+  );
   var discHold = null;
   function discOn(rec) {
     engine.playing = true;
     discHold = hold(RANK.record);
-    decode("record-" + rec).then((buf) => {
+    const r = RECORDS.find((x) => x.id === rec);
+    decode(r && r.file || "record-" + rec).then((buf) => {
       if (engine.playing && S4.discPlaying !== rec) {
         S4.discPlaying = rec;
         gramophone(true, buf);
+        if (rec === "finale" && buf)
+          seventhVoice(palace && palace.book && palace.book.list[0], audio().currentTime + 0.9);
       }
     });
   }
@@ -28616,6 +28664,24 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     gramophone(false);
     if (discHold) discHold.release();
     discHold = null;
+  }
+  var STUDY_AT = [8.7, FLOORS[1].y + 1, 4.5];
+  async function startFinale() {
+    const c = has("finale") && audio();
+    if (!c) return;
+    const g2 = c.createGain();
+    g2.gain.value = 1;
+    g2.connect(musicBus());
+    const h = await play("finale", {
+      rank: RANK.finale,
+      dest: g2,
+      delay: 1.2,
+      onended: () => S4.finaleGain = null
+    });
+    if (!h) return;
+    S4.finaleGain = g2;
+    const first = palace && palace.book && palace.book.list[0];
+    S4.seventh = seventhVoice(first, h.at, g2);
   }
   function strike(i, vel2) {
     if (hasSet("tubular")) note("tubular", 64, 0.6, { when: 0.1 + i * 1.25, dur: 4.6, gain: vel2 * 2.2, wet: 0.7 });
@@ -29259,7 +29325,8 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         toast,
         dark: () => engine.air.sun === 0,
         palaces: () => palace,
-        things: () => belong
+        things: () => belong,
+        onFinale: () => startFinale()
       });
       belong = mountBelongings({
         engine,
