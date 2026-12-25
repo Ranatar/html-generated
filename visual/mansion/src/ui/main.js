@@ -44,10 +44,15 @@ import {
   thunder,
   step as footstep,
   setVolume,
+  setPianoVoice,
   drip,
   whistle,
 } from './sound.js';
 import * as Music from './music.js';
+import { note as sampleNote, hasSet } from './sampler.js';
+import * as MusicSets from './sampler.js';
+import { RECORDS } from '../story/records.js';
+import { DOCS } from '../story/texts.js';
 import { mountPalace } from './palace-panel.js';
 import { mountBelongings } from './belongings.js';
 import { mountTime } from './time.js';
@@ -612,8 +617,7 @@ function discMorning() {
     dawn = d.t - d.h + (d.h < 6 ? 6 : 30);
   if (t >= dawn || t < d.t - 0.01) {
     S.discSelf = null;
-    engine.playing = false;
-    gramophone(false);
+    discOff();
     if (S.zone === 'attic') toast('Утро. Пластинка остановилась сама.');
   }
 }
@@ -833,13 +837,12 @@ const DO = {
         toast('Игла не поднимается: пластинка играет сама. До утра её не остановить.');
         return;
       }
-      engine.playing = false;
-      gramophone(false);
+      discOff();
       return;
     }
-    S.discRuns = (S.discRuns || 0) + 1;
-    engine.playing = true;
-    gramophone(true);
+    const rec = S.record || 'irena';
+    S.discRuns = rec === 'irena' ? (S.discRuns || 0) + 1 : 0;
+    discOn(rec);
     if (S.discRuns >= 4) {
       S.discRuns = 0;
       S.discSelf = { t: (S.year || 0) * 400 * 24 + S.day * 24 + S.hour, h: S.hour };
@@ -868,16 +871,55 @@ const DO = {
     setTimeout(() => waterOff('flush'), 3200);
   },
   belong: a => belong && belong.take(a.bid),
+  record: () => {
+    const list = records(),
+      i = list.findIndex(r => r.id === (S.record || 'irena')),
+      r = list[(i + 1) % list.length],
+      was = engine.playing;
+    S.record = r.id;
+    if (was) discOff();
+    S.discRuns = 0;
+    const own = DOCS.find(d => d.id === 'irena-record');
+    story.paper(r.envelope ? { hand: r.keeper, title: 'Конверт: ' + r.title, text: r.envelope } : { ...own });
+    toast('На диске: ' + r.title + (was ? '. Поставьте иглу снова.' : '.'));
+  },
   wind: () => {
     // ключ Аурели: часы бьют по разу за каждого, кто держал дом, — шесть хранителей и вы
-    for (let i = 0; i < belong.wind.strikes; i++) bell(330, 0.32, 0.1 + i * 1.25);
+    for (let i = 0; i < belong.wind.strikes; i++) strike(i, 0.32);
     toast('Ключ повернулся туго, на полтора оборота. Часы пробили семь — по разу за каждого, кто держал этот дом.');
   },
   chime: () => {
     const h = clockStrikes(S.hour, engine.day, engine.year);
-    for (let i = 0; i < h; i++) bell(330, 0.32, 0.1 + i * 1.25);
+    for (let i = 0; i < h; i++) strike(i, 0.32);
   },
 };
+/** Пластинки в стопке: прелюдия Ирены — всегда, остальные — когда найдена бумага руки хозяина. */
+const records = () =>
+  RECORDS.filter(r => r.id === 'irena' || DOCS.some(d => d.hand === r.keeper && story && story.found.has(d.id)));
+let discHold = null;
+/** Поставить пластинку: файл декодируется при первом разе; пока звучит — мотивы молчат (ранг пластинки). */
+function discOn(rec) {
+  engine.playing = true;
+  discHold = Music.hold(Music.RANK.record);
+  Music.decode('record-' + rec).then(buf => {
+    if (engine.playing && S.discPlaying !== rec) {
+      S.discPlaying = rec;
+      gramophone(true, buf);
+    }
+  });
+}
+function discOff() {
+  engine.playing = false;
+  S.discPlaying = null;
+  gramophone(false);
+  if (discHold) discHold.release();
+  discHold = null;
+}
+/** Удар часов в столовой: записанный трубчатый колокол (ми первой октавы), без набора — синтез. */
+function strike(i, vel) {
+  if (hasSet('tubular')) sampleNote('tubular', 64, 0.6, { when: 0.1 + i * 1.25, dur: 4.6, gain: vel * 2.2, wet: 0.7 });
+  else bell(330, vel, 0.1 + i * 1.25);
+}
 function act(a, sound = true) {
   rig.dirty = true;
   DO[a.kind](a, isOn(a), sound);
@@ -1109,8 +1151,7 @@ document.addEventListener('visibilitychange', () => {
       S.kettleAt = 0;
       engine.burner.visible = false;
       if (engine.playing) {
-        engine.playing = false;
-        gramophone(false);
+        discOff();
         S.discSelf = null;
       }
     }
@@ -1576,6 +1617,14 @@ async function start() {
     engine.onDrip = () => drip(S.zone === 'kitchen' ? 1 : 0.4);
     engine.onThunder = d => thunder(d, S.mode === 'visit' && S.zone && indoor(S.zone) ? 0.6 : 1);
     setVolume(+(store.get('volume') ?? 1));
+    // рояль в гостиной — записанный концертный рояль Sonatina (docs/plan-music.md, Д2)
+    setPianoVoice((m, v) => (hasSet('piano') ? sampleNote('piano', m, v, { gain: 0.9, wet: 0.5 }) : null));
+    // наборы режутся заранее, чтобы первая клавиша не ждала: после первого жеста, когда звук уже включён
+    addEventListener(
+      'pointerdown',
+      () => setTimeout(() => ['piano', 'tubular'].forEach(k => MusicSets.loadSet(k)), 1500),
+      { once: true }
+    );
     story = mountStory({
       S,
       rig,
@@ -1607,6 +1656,19 @@ async function start() {
       sight,
     });
     ACTIONS.push(...belong.actions);
+    {
+      // стопка пластинок у граммофона: сменить, прочитать конверт (docs/plan-music.md, Д3)
+      const g = ACTIONS.find(a => a.id === 'gramophone');
+      ACTIONS.push({
+        id: 'record-next',
+        kind: 'record',
+        zone: 'attic',
+        at: [g.at[0] + 0.25, g.at[1] - 0.25, g.at[2]],
+        r: g.r,
+        on: 'Сменить пластинку',
+        hide: () => records().length < 2 || !!S.discSelf,
+      });
+    }
     {
       const c = ACTIONS.find(a => a.kind === 'chime');
       if (c)
@@ -1658,6 +1720,7 @@ async function start() {
 window.villa = {
   ACTIONS,
   music: Music,
+  musicSets: MusicSets,
   opened,
   get belong() {
     return belong;

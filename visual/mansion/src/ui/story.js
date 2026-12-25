@@ -456,6 +456,8 @@ export function mountStory({
   return {
     read,
     close,
+    /** Лист, который не идёт в счёт находок (конверт пластинки). */
+    paper: d => show({ loose: true, ...d }),
     mount,
     renderList,
     addDream,

@@ -1442,18 +1442,18 @@
         return [s2[0] * k, s2[1] * k];
       };
       for (let i = 0; i < dir.length; i++) {
-        const A = path[i], B4 = path[(i + 1) % n2], mA = miter(i), mB = miter(i + 1), d = dir[i], r = right(d), cut2 = this.cuts(0, 1, [], step3 / d[2]);
+        const A = path[i], B4 = path[(i + 1) % n2], mA = miter(i), mB = miter(i + 1), d = dir[i], r = right(d), cut3 = this.cuts(0, 1, [], step3 / d[2]);
         let run = 0;
         for (let k = 0; k + 1 < profile.length; k++) {
           const [o0, h0] = profile[k], [o1, h1] = profile[k + 1], L = Math.hypot(o1 - o0, h1 - h0);
           if (L < 1e-6) continue;
           const nn = [(h1 - h0) / L, (o0 - o1) / L], N2 = [r[0] * nn[0], nn[1], r[1] * nn[0]], base3 = b2.pos.length / 3;
-          for (const t of cut2)
+          for (const t of cut3)
             for (const [o, h, w] of [[o0, h0, 0], [o1, h1, L]]) {
               const ax = A[0] + mA[0] * o, az = A[1] + mA[1] * o, bx = B4[0] + mB[0] * o, bz = B4[1] + mB[1] * o;
               this.v(b2, [ax + (bx - ax) * t, y + h, az + (bz - az) * t], N2, t * d[2], run + w);
             }
-          for (let j = 0; j + 1 < cut2.length; j++) {
+          for (let j = 0; j + 1 < cut3.length; j++) {
             const q = base3 + j * 2;
             b2.idx.push(q, q + 2, q + 1, q + 2, q + 3, q + 1);
           }
@@ -15176,9 +15176,13 @@
     for (let i = 0; i < n2; i++) out2[i] *= 0.8 / peak;
     return out2;
   }
+  var pianoVoice = null;
+  var setPianoVoice = (f) => pianoVoice = f;
   function noteOn(midi, vel2 = 0.8) {
     const c = start();
     if (!c) return null;
+    const rec = pianoVoice && pianoVoice(midi, vel2);
+    if (rec) return rec;
     if (!notes.has(midi)) {
       const s3 = pianoSamples(midi, c.sampleRate), b2 = c.createBuffer(1, s3.length, c.sampleRate);
       b2.copyToChannel(s3, 0);
@@ -15352,10 +15356,16 @@
   }
   var PRELUDE = "60 64 67 72 76|60 62 69 74 77|59 62 67 74 77|60 64 67 72 76|60 64 69 76 81|60 62 66 69 74|59 62 67 74 79|59 60 64 67 72|57 60 64 67 72|50 57 62 66 72|55 59 62 67 71|55 58 64 67 73|53 57 62 69 74|53 56 62 65 71|52 55 60 67 72|52 53 57 60 65|50 53 57 60 65|43 50 55 59 65|48 52 55 60 64|48 55 58 60 64|41 53 57 60 64|42 48 57 60 64|44 53 59 60 62|43 53 55 59 62|43 52 55 60 64|43 50 55 60 65|43 50 55 59 65|43 51 57 60 66|43 52 55 60 67|43 50 55 60 65|43 50 55 59 65|36 48 55 58 64".split("|").map((s2) => s2.split(" ").map(Number));
   var disc2 = null;
-  function gramophone(on2) {
+  function gramophone(on2, buf = null) {
     if (!on2) {
       if (disc2) {
         clearInterval(disc2.timer);
+        clearTimeout(disc2.timer);
+        if (disc2.src)
+          try {
+            disc2.src.stop(ctx.currentTime + 0.3);
+          } catch {
+          }
         disc2.g.gain.setTargetAtTime(0, ctx.currentTime, 0.15);
         disc2.hiss.stop(ctx.currentTime + 1);
         disc2 = null;
@@ -15380,9 +15390,29 @@
     hiss.connect(hg);
     hg.connect(hp);
     hiss.start();
+    if (buf) {
+      hp.frequency.value = 90;
+      lp.frequency.value = 7500;
+      hg.gain.value = 6e-3;
+      g2.gain.value = 1.15;
+      disc2 = { g: g2, hiss, timer: 0, src: null };
+      const me2 = disc2, spin = (at) => {
+        if (disc2 !== me2) return;
+        const s2 = c.createBufferSource();
+        s2.buffer = buf;
+        s2.connect(hp);
+        s2.start(at);
+        me2.src = s2;
+        s2.onended = () => {
+          if (disc2 === me2) me2.timer = setTimeout(() => spin(c.currentTime + 0.1), 2600);
+        };
+      };
+      spin(c.currentTime + 0.9);
+      return;
+    }
     const seq = PRELUDE.flatMap((b2) => [0, 1, 2, 3, 4, 2, 3, 4, 0, 1, 2, 3, 4, 2, 3, 4].map((i) => [b2[i], i])), dt = 0.215, end = [[36, 0], [48, 0], [55, 0], [64, 0], [72, 0]];
     disc2 = { g: g2, hiss, i: 0, t: c.currentTime + 0.9 };
-    const me = disc2, note = (m, t, v, d) => {
+    const me = disc2, note2 = (m, t, v, d) => {
       if (!notes.has(m)) {
         const s3 = pianoSamples(m, c.sampleRate), b2 = c.createBuffer(1, s3.length, c.sampleRate);
         b2.copyToChannel(s3, 0);
@@ -15402,7 +15432,7 @@
     me.timer = setInterval(() => {
       while (me.t < c.currentTime + 0.35) {
         if (me.i >= seq.length) {
-          if (me.i === seq.length) for (const [m2] of end) note(m2, me.t, 0.32, 3.5);
+          if (me.i === seq.length) for (const [m2] of end) note2(m2, me.t, 0.32, 3.5);
           me.i++;
           me.t += 0.5;
           if (me.i > seq.length + 10) {
@@ -15411,7 +15441,7 @@
           continue;
         }
         const [m, k] = seq[me.i++];
-        note(m, me.t, k ? 0.26 : 0.36, k < 2 ? dt * 7 : dt * 2.2);
+        note2(m, me.t, k ? 0.26 : 0.36, k < 2 ? dt * 7 : dt * 2.2);
         me.t += dt * (1 + 0.02 * Math.sin(me.i / 9));
       }
     }, 90);
@@ -15651,7 +15681,7 @@
       $2("d-body").replaceChildren(...body);
       $2("desk").hidden = false;
     };
-    function enter(kind, a, { fov = 60, cut: cut2 = false } = {}) {
+    function enter(kind, a, { fov = 60, cut: cut3 = false } = {}) {
       if (!S5.play) {
         S5.home = rig2.pos.slice();
         S5.homeLook = [rig2.yaw, rig2.pitch];
@@ -15667,7 +15697,7 @@
       if (kind !== "seat") sheet4(null);
       document.body.dataset.play = kind;
       refresh2();
-      if (cut2) {
+      if (cut3) {
         const d = a.look.map((v, i) => v - a.eye[i]);
         rig2.cut(now2(), () => {
           rig2.pos = a.eye.slice();
@@ -15946,10 +15976,10 @@
       const go = (d, f) => {
         rig2.glide(rig2.pos.slice(), at(d), now2(), null, f);
       };
-      const list = (note) => {
+      const list = (note2) => {
         const n2 = dark();
         text(
-          note || (n2 ? "Тяните кадр, колесо или щипок меняют увеличение." : "Днём видны двор и горы, ночью — Луна и Сатурн.")
+          note2 || (n2 ? "Тяните кадр, колесо или щипок меняют увеличение." : "Днём видны двор и горы, ночью — Луна и Сатурн.")
         );
         panel([
           ...n2 ? [
@@ -23377,7 +23407,7 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
       this.games.board.visible = this.games.sheet.visible = !set || set.has("study|items");
     }
     setView(pose) {
-      const S5 = this.sections, plan2 = pose.mode === "plan", cut2 = plan2 ? SECTIONS[pose.floor] : null, floor = plan2 ? pose.floor : -1;
+      const S5 = this.sections, plan2 = pose.mode === "plan", cut3 = plan2 ? SECTIONS[pose.floor] : null, floor = plan2 ? pose.floor : -1;
       this.camera = pose.mode === "plan" ? this.top : this.cam;
       S5.visible = plan2;
       if (plan2)
@@ -23385,28 +23415,28 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
           g2.visible = g2.userData.floor === floor;
         });
       this.sky.visible = !plan2;
-      this.flames.visible = (!plan2 || !!cut2) && !this.fireOff;
+      this.flames.visible = (!plan2 || !!cut3) && !this.fireOff;
       const N2 = this.G.uCutN.value;
-      if (cut2) {
-        N2.set(cut2.axis === "x" ? -cut2.look : 0, 0, cut2.axis === "z" ? -cut2.look : 0);
-        this.G.uCut.value = -cut2.look * cut2.at;
+      if (cut3) {
+        N2.set(cut3.axis === "x" ? -cut3.look : 0, 0, cut3.axis === "z" ? -cut3.look : 0);
+        this.G.uCut.value = -cut3.look * cut3.at;
       } else {
         N2.set(0, 1, 0);
         this.G.uCut.value = plan2 ? FLOORS[floor].y + 1.3 : 1e9;
       }
       if (plan2) {
-        const a = this.w / this.h, h = Math.max(pose.size, pose.size * (cut2 ? 2.15 : 1.22) / a) / 2, t = this.top;
+        const a = this.w / this.h, h = Math.max(pose.size, pose.size * (cut3 ? 2.15 : 1.22) / a) / 2, t = this.top;
         t.left = -h * a;
         t.right = h * a;
         t.top = h;
         t.bottom = -h;
-        if (cut2) {
-          const c = cut2.center, y = c[1] - pose.z;
-          if (cut2.axis === "x") {
-            t.position.set(cut2.at - cut2.look * 20, y, c[0] - pose.x);
+        if (cut3) {
+          const c = cut3.center, y = c[1] - pose.z;
+          if (cut3.axis === "x") {
+            t.position.set(cut3.at - cut3.look * 20, y, c[0] - pose.x);
             t.rotation.set(0, Math.PI / 2, 0);
           } else {
-            t.position.set(c[0] - pose.x, y, cut2.at - cut2.look * 20);
+            t.position.set(c[0] - pose.x, y, cut3.at - cut3.look * 20);
             t.rotation.set(0, Math.PI, 0);
           }
         } else {
@@ -24619,7 +24649,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       const docs = byItem[a.item] || [];
       if (a.portrait) {
         const h = HANDS[a.portrait];
-        return note(
+        return note2(
           `Овальный портрет в золочёной раме. Лицо в тени, как будто художник писал по памяти. На табличке: «${h.name}». Годы в доме: ${h.years}.`,
           a
         );
@@ -24633,7 +24663,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       const next = fresh || avail[avail.length - 1];
       if (!next) {
         const d = docs.find((q) => q.night && !q.event);
-        return note(
+        return note2(
           d && !night() ? "Журнал раскрыт на странице с пометкой «читать при звёздах». Сейчас слишком светло, чтобы читать то, что тут записано про небо." : a.item === "mailbox" ? "Ящик пуст. Загляните завтра." : "Здесь пока ничего нет.",
           a
         );
@@ -24651,7 +24681,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       }
       games2.enter("paper", { eye, look: at }, { fov: 50 });
     }
-    function note(t, a) {
+    function note2(t, a) {
       approach(a);
       $2("paper-title").textContent = "";
       $2("paper-who").textContent = "";
@@ -24807,6 +24837,8 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     return {
       read,
       close,
+      /** Лист, который не идёт в счёт находок (конверт пластинки). */
+      paper: (d) => show({ loose: true, ...d }),
       mount,
       renderList,
       addDream,
@@ -24825,6 +24857,138 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       }
     };
   }
+
+  // src/ui/sampler.js
+  var sampler_exports = {};
+  __export(sampler_exports, {
+    hasSet: () => hasSet,
+    loadSet: () => loadSet,
+    note: () => note
+  });
+  var SETS2 = () => window.VILLA && window.VILLA.samples || {};
+  var ready = /* @__PURE__ */ new Map();
+  var hasSet = (name) => !!SETS2()[name];
+  function loadSet(name) {
+    if (!ready.has(name)) {
+      const meta = SETS2()[name];
+      ready.set(
+        name,
+        !meta ? Promise.resolve(null) : decode("samples-" + name).then((buf) => buf ? cut2(buf, meta) : null)
+      );
+    }
+    return ready.get(name);
+  }
+  function cut2(buf, meta) {
+    const c = audio(), sr = buf.sampleRate, slot = Math.round(meta.slot * sr), ch = [...Array(buf.numberOfChannels)].map((_, i) => buf.getChannelData(i)), notes2 = [];
+    meta.notes.forEach((n2, k) => {
+      let a = k * slot;
+      const lim = Math.min(ch[0].length, a + sr * 0.25 | 0);
+      let peak = 0;
+      for (let i = a; i < Math.min(ch[0].length, a + slot); i++) peak = Math.max(peak, Math.abs(ch[0][i]));
+      const thr = peak * 0.04;
+      for (let i = Math.max(0, a - (sr * 0.05 | 0)); i < lim; i++)
+        if (Math.abs(ch[0][i]) > thr) {
+          a = Math.max(0, i - (sr * 3e-3 | 0));
+          break;
+        }
+      const len2 = Math.max(1, Math.min(slot - (a - k * slot) - 1, ch[0].length - a)), b2 = c.createBuffer(ch.length, len2, sr);
+      ch.forEach((d, i) => b2.copyToChannel(d.subarray(a, a + len2), i));
+      notes2.push({ m: n2.m, v: n2.v || 0.7, b: b2 });
+    });
+    return notes2;
+  }
+  function pick(notes2, midi, vel2) {
+    let best = null, sc = 1e9;
+    for (const n2 of notes2) {
+      const s2 = Math.abs(n2.m - midi) * 10 + Math.abs(n2.v - vel2) * 4;
+      if (s2 < sc) sc = s2, best = n2;
+    }
+    return best;
+  }
+  function note(set, midi, vel2 = 0.7, o = {}) {
+    const c = audio();
+    if (!c || !hasSet(set)) return null;
+    let s2 = null, g2 = null, cancelled = false;
+    const t0 = c.currentTime + (o.when || 0);
+    loadSet(set).then((notes2) => {
+      if (!notes2 || cancelled) return;
+      const n2 = pick(notes2, midi, vel2), t = Math.max(c.currentTime, t0), dest = o.dest || things().out;
+      s2 = c.createBufferSource();
+      g2 = c.createGain();
+      s2.buffer = n2.b;
+      s2.playbackRate.value = 2 ** ((midi - n2.m) / 12) * (o.rate || 1);
+      g2.gain.value = (o.gain ?? 1) * (0.55 + 0.45 * vel2);
+      s2.connect(g2);
+      g2.connect(dest);
+      if (!o.dest && o.wet !== 0) {
+        const w = c.createGain();
+        w.gain.value = o.wet ?? 0.6;
+        g2.connect(w);
+        w.connect(things().wet);
+      }
+      if (o.dur) {
+        g2.gain.setValueAtTime(g2.gain.value, t + o.dur);
+        g2.gain.exponentialRampToValueAtTime(8e-4, t + o.dur + 0.35);
+        s2.stop(t + o.dur + 0.4);
+      }
+      s2.start(t);
+    });
+    return {
+      stop: (soft2 = 0.25) => {
+        cancelled = true;
+        if (!s2) return;
+        const t = c.currentTime;
+        g2.gain.cancelScheduledValues(t);
+        g2.gain.setValueAtTime(g2.gain.value, t);
+        g2.gain.exponentialRampToValueAtTime(8e-4, t + soft2);
+        try {
+          s2.stop(t + soft2 + 0.05);
+        } catch {
+        }
+      }
+    };
+  }
+
+  // src/story/records.js
+  var RECORDS = [
+    {
+      id: "irena",
+      keeper: "irena",
+      title: "И. С. Бах. Прелюдия до мажор",
+      envelope: null
+      // надпись на конверте — бумага irena-record
+    },
+    {
+      id: "aureli",
+      keeper: "aureli",
+      title: "Ricercar per l’organo di casa",
+      envelope: "Валик без коробки. На бумажной ленте вокруг него — чернилами, с наклоном: «Ricercar. Домашний орган, Виченца, 1879. Играл сам. Т. А.» Ниже карандашом: «Граммофон дисковый, валику на нём не место. Но играет. — Н. Е.»"
+    },
+    {
+      id: "hartley",
+      keeper: "hartley",
+      title: "Fields Above Huddersfield",
+      envelope: "Шеллак, семьдесят восемь оборотов. Хор гимназии Хаддерсфилда, 1953. На конверте его рукой: «Это поле видно с холма за школой. Отсюда его не видно. Отсюда его слышно. С. Х.»"
+    },
+    {
+      id: "nina",
+      keeper: "nina",
+      title: "Колыбельная для машинки",
+      envelope: "Конверт «Мелодии», на этикетке пусто. Шариковой ручкой: «Колыбельная для машинки. Записала, как помнила: пальцами по клавишам, а не по струнам. Н. Е., 1979»"
+    },
+    {
+      id: "javier",
+      keeper: "javier",
+      title: "Sardana de l’aixeta",
+      envelope: "Компакт-диск в картонном конверте. Фломастером: «Сардана крана. Кобла из Террассы сыграла бы лучше. Но кран стучит в такт. Х. С.» Как он играет на граммофоне — дом не объясняет."
+    },
+    {
+      id: "lin",
+      keeper: "lin",
+      title: "Доска без края",
+      envelope: "Белый конверт, сверху иероглифы, ниже перевод её же рукой: «无边的棋盘 — Доска без края. Если ходить достаточно долго, придёшь туда, откуда начала. Это не проигрыш. Л. М.»"
+    }
+  ];
 
   // src/core/palace.js
   var MAX_ITEMS = 72;
@@ -25340,7 +25504,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       return { id: "house-palace", item: "mailbox", hand: "house", title: "Письмо без подписи", loose: true, text };
     };
     const lines = () => book4.list.map((p) => p.line());
-    const pick = (i) => {
+    const pick2 = (i) => {
       const p = P2();
       if (!p || i < 0 || i >= p.items.length) return;
       if (p.go(i)) visit2(true);
@@ -25355,7 +25519,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
           { className: (i === p.index ? "now " : "") + (p.phase === "recall" ? it.state || "" : "") },
           el(
             "button",
-            { onclick: () => pick(i), title: "Пойти к этому месту" },
+            { onclick: () => pick2(i), title: "Пойти к этому месту" },
             el("span", { textContent: (p.hand(i) ? "✋" : "") + (i + 1) }),
             el(
               "div",
@@ -25813,7 +25977,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         return P2();
       },
       book: book4,
-      pick,
+      pick: pick2,
       visit: visit2,
       render,
       draw: draw2,
@@ -28077,8 +28241,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     const t = (S4.year || 0) * 400 * 24 + S4.day * 24 + S4.hour, dawn = d.t - d.h + (d.h < 6 ? 6 : 30);
     if (t >= dawn || t < d.t - 0.01) {
       S4.discSelf = null;
-      engine.playing = false;
-      gramophone(false);
+      discOff();
       if (S4.zone === "attic") toast("Утро. Пластинка остановилась сама.");
     }
   }
@@ -28260,13 +28423,12 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
           toast("Игла не поднимается: пластинка играет сама. До утра её не остановить.");
           return;
         }
-        engine.playing = false;
-        gramophone(false);
+        discOff();
         return;
       }
-      S4.discRuns = (S4.discRuns || 0) + 1;
-      engine.playing = true;
-      gramophone(true);
+      const rec = S4.record || "irena";
+      S4.discRuns = rec === "irena" ? (S4.discRuns || 0) + 1 : 0;
+      discOn(rec);
       if (S4.discRuns >= 4) {
         S4.discRuns = 0;
         S4.discSelf = { t: (S4.year || 0) * 400 * 24 + S4.day * 24 + S4.hour, h: S4.hour };
@@ -28295,15 +28457,47 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       setTimeout(() => waterOff("flush"), 3200);
     },
     belong: (a) => belong && belong.take(a.bid),
+    record: () => {
+      const list = records(), i = list.findIndex((r2) => r2.id === (S4.record || "irena")), r = list[(i + 1) % list.length], was2 = engine.playing;
+      S4.record = r.id;
+      if (was2) discOff();
+      S4.discRuns = 0;
+      const own = DOCS.find((d) => d.id === "irena-record");
+      story.paper(r.envelope ? { hand: r.keeper, title: "Конверт: " + r.title, text: r.envelope } : { ...own });
+      toast("На диске: " + r.title + (was2 ? ". Поставьте иглу снова." : "."));
+    },
     wind: () => {
-      for (let i = 0; i < belong.wind.strikes; i++) bell(330, 0.32, 0.1 + i * 1.25);
+      for (let i = 0; i < belong.wind.strikes; i++) strike(i, 0.32);
       toast("Ключ повернулся туго, на полтора оборота. Часы пробили семь — по разу за каждого, кто держал этот дом.");
     },
     chime: () => {
       const h = clockStrikes(S4.hour, engine.day, engine.year);
-      for (let i = 0; i < h; i++) bell(330, 0.32, 0.1 + i * 1.25);
+      for (let i = 0; i < h; i++) strike(i, 0.32);
     }
   };
+  var records = () => RECORDS.filter((r) => r.id === "irena" || DOCS.some((d) => d.hand === r.keeper && story && story.found.has(d.id)));
+  var discHold = null;
+  function discOn(rec) {
+    engine.playing = true;
+    discHold = hold(RANK.record);
+    decode("record-" + rec).then((buf) => {
+      if (engine.playing && S4.discPlaying !== rec) {
+        S4.discPlaying = rec;
+        gramophone(true, buf);
+      }
+    });
+  }
+  function discOff() {
+    engine.playing = false;
+    S4.discPlaying = null;
+    gramophone(false);
+    if (discHold) discHold.release();
+    discHold = null;
+  }
+  function strike(i, vel2) {
+    if (hasSet("tubular")) note("tubular", 64, 0.6, { when: 0.1 + i * 1.25, dur: 4.6, gain: vel2 * 2.2, wet: 0.7 });
+    else bell(330, vel2, 0.1 + i * 1.25);
+  }
   function act(a, sound = true) {
     rig.dirty = true;
     DO[a.kind](a, isOn(a), sound);
@@ -28491,8 +28685,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         S4.kettleAt = 0;
         engine.burner.visible = false;
         if (engine.playing) {
-          engine.playing = false;
-          gramophone(false);
+          discOff();
           S4.discSelf = null;
         }
       }
@@ -28925,6 +29118,12 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       engine.onDrip = () => drip(S4.zone === "kitchen" ? 1 : 0.4);
       engine.onThunder = (d) => thunder(d, S4.mode === "visit" && S4.zone && indoor(S4.zone) ? 0.6 : 1);
       setVolume(+(store.get("volume") ?? 1));
+      setPianoVoice((m, v) => hasSet("piano") ? note("piano", m, v, { gain: 0.9, wet: 0.5 }) : null);
+      addEventListener(
+        "pointerdown",
+        () => setTimeout(() => ["piano", "tubular"].forEach((k) => loadSet(k)), 1500),
+        { once: true }
+      );
       story = mountStory({
         S: S4,
         rig,
@@ -28956,6 +29155,18 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         sight
       });
       ACTIONS2.push(...belong.actions);
+      {
+        const g2 = ACTIONS2.find((a) => a.id === "gramophone");
+        ACTIONS2.push({
+          id: "record-next",
+          kind: "record",
+          zone: "attic",
+          at: [g2.at[0] + 0.25, g2.at[1] - 0.25, g2.at[2]],
+          r: g2.r,
+          on: "Сменить пластинку",
+          hide: () => records().length < 2 || !!S4.discSelf
+        });
+      }
       {
         const c = ACTIONS2.find((a) => a.kind === "chime");
         if (c)
@@ -29006,6 +29217,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   window.villa = {
     ACTIONS: ACTIONS2,
     music: music_exports,
+    musicSets: sampler_exports,
     opened,
     get belong() {
       return belong;

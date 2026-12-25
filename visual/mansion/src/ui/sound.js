@@ -91,9 +91,14 @@ export function pianoSamples(midi, sr) {
   for (let i = 0; i < n; i++) out[i] *= 0.8 / peak;
   return out;
 }
+let pianoVoice = null;
+/** Записанный рояль (наборы immollimma, src/ui/sampler.js); без набора — синтез ниже. */
+export const setPianoVoice = f => (pianoVoice = f);
 export function noteOn(midi, vel = 0.8) {
   const c = start();
   if (!c) return null;
+  const rec = pianoVoice && pianoVoice(midi, vel);
+  if (rec) return rec;
   if (!notes.has(midi)) {
     const s = pianoSamples(midi, c.sampleRate),
       b = c.createBuffer(1, s.length, c.sampleRate);
@@ -287,10 +292,18 @@ export const PRELUDE =
     .split('|')
     .map(s => s.split(' ').map(Number));
 let disc = null;
-export function gramophone(on) {
+/** Граммофон. buf — записанная пластинка (src/music/record-*.mp3); без неё — синтез прелюдии ниже. */
+export function gramophone(on, buf = null) {
   if (!on) {
     if (disc) {
       clearInterval(disc.timer);
+      clearTimeout(disc.timer);
+      if (disc.src)
+        try {
+          disc.src.stop(ctx.currentTime + 0.3);
+        } catch {
+          /* уже */
+        }
       disc.g.gain.setTargetAtTime(0, ctx.currentTime, 0.15);
       disc.hiss.stop(ctx.currentTime + 1);
       disc = null;
@@ -319,6 +332,28 @@ export function gramophone(on) {
   hiss.connect(hg);
   hg.connect(hp);
   hiss.start();
+  if (buf) {
+    // рупор и игла: полоса уже в записи, здесь только комната; пластинка кончается — пауза — снова сначала
+    hp.frequency.value = 90;
+    lp.frequency.value = 7500;
+    hg.gain.value = 0.006;
+    g.gain.value = 1.15;
+    disc = { g, hiss, timer: 0, src: null };
+    const me = disc,
+      spin = at => {
+        if (disc !== me) return;
+        const s = c.createBufferSource();
+        s.buffer = buf;
+        s.connect(hp);
+        s.start(at);
+        me.src = s;
+        s.onended = () => {
+          if (disc === me) me.timer = setTimeout(() => spin(c.currentTime + 0.1), 2600);
+        };
+      };
+    spin(c.currentTime + 0.9);
+    return;
+  }
   const seq = PRELUDE.flatMap(b => [0, 1, 2, 3, 4, 2, 3, 4, 0, 1, 2, 3, 4, 2, 3, 4].map(i => [b[i], i])),
     dt = 0.215,
     end = [[36, 0], [48, 0], [55, 0], [64, 0], [72, 0]];

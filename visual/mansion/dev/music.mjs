@@ -61,6 +61,66 @@ const off = await ev(async () => {
 });
 ok('«Без музыки» не даёт начаться мотиву', !off.a);
 ok('выключатель возвращает музыку', off.b);
+const sets = await ev(async () => {
+  const out = {};
+  for (const k of Object.keys(window.VILLA.samples || {})) {
+    const n = await villa.musicSets.loadSet(k);
+    out[k] = n ? n.length : 0;
+  }
+  return out;
+});
+for (const [k, n] of Object.entries(sets)) ok(`набор «${k}»: ${n} нот`, n > 0);
+ok(
+  'наборы: рояль, пианино, колокола, челеста',
+  ['piano', 'upright', 'tubular', 'celesta'].every(k => sets[k] > 0)
+);
+const onset = await ev(async () => {
+  const n = await villa.musicSets.loadSet('piano'),
+    d = n[10].b.getChannelData(0);
+  let i = 0;
+  while (i < d.length && Math.abs(d[i]) < 0.01) i++;
+  return i / n[10].b.sampleRate;
+});
+ok(`нота набора начинается сразу (${(onset * 1000).toFixed(1)} мс)`, onset < 0.012);
+// пластинки: стопка растёт с находками, смена пластинки, игра из файла, мотив молчит поверх пластинки
+const rec = await ev(async () => {
+  const A = id => villa.ACTIONS.find(a => a.id === id),
+    st = villa.story,
+    hidden0 = A('record-next').hide();
+  st.found.add('lin-kitchen');
+  const hidden1 = A('record-next').hide();
+  villa.act(A('record-next'));
+  const paper = !document.getElementById('paper').hidden,
+    title = document.getElementById('paper-title').textContent;
+  st.close();
+  villa.act(A('gramophone'));
+  for (let i = 0; i < 50 && villa.S.discPlaying !== 'lin'; i++) await new Promise(r => setTimeout(r, 100));
+  const playing = villa.S.discPlaying,
+    ranks = villa.music.playing().slice(),
+    m = await villa.music.play('motif-irena', { rank: villa.music.RANK.motif });
+  villa.act(A('gramophone'));
+  const after = villa.music.playing().slice();
+  st.found.delete('lin-kitchen');
+  villa.S.record = 'irena';
+  return {
+    hidden0,
+    hidden1,
+    rec: villa.S.record,
+    paper,
+    title,
+    playing,
+    ranks,
+    m: !!m,
+    after,
+    on: villa.engine.playing,
+  };
+});
+ok('одна пластинка — менять нечего', rec.hidden0);
+ok('бумага Лин — её пластинка в стопке', !rec.hidden1);
+ok('смена пластинки открывает конверт: ' + rec.title, rec.paper && /Доска без края/.test(rec.title));
+ok('граммофон играет пластинку Лин из файла', rec.playing === 'lin');
+ok('пластинка держит очередь, мотив поверх неё молчит', rec.ranks.includes(4) && !rec.m);
+ok('игла снята — очередь свободна', rec.after.length === 0 && !rec.on);
 console.log(JSON.stringify(dur));
 await browser.close();
 if (bad.length) {
