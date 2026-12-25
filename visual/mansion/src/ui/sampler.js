@@ -82,12 +82,12 @@ export function note(set, midi, vel = 0.7, o = {}) {
       g.connect(w);
       w.connect(things().wet);
     }
+    s.start(t);
     if (o.dur) {
       g.gain.setValueAtTime(g.gain.value, t + o.dur);
       g.gain.exponentialRampToValueAtTime(0.0008, t + o.dur + 0.35);
       s.stop(t + o.dur + 0.4);
     }
-    s.start(t);
   });
   return {
     stop: (soft = 0.25) => {

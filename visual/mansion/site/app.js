@@ -24926,12 +24926,12 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         g2.connect(w);
         w.connect(things().wet);
       }
+      s2.start(t);
       if (o.dur) {
         g2.gain.setValueAtTime(g2.gain.value, t + o.dur);
         g2.gain.exponentialRampToValueAtTime(8e-4, t + o.dur + 0.35);
         s2.stop(t + o.dur + 0.4);
       }
-      s2.start(t);
     });
     return {
       stop: (soft2 = 0.25) => {
@@ -24989,6 +24989,111 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       envelope: "Белый конверт, сверху иероглифы, ниже перевод её же рукой: «无边的棋盘 — Доска без края. Если ходить достаточно долго, придёшь туда, откуда начала. Это не проигрыш. Л. М.»"
     }
   ];
+
+  // src/story/cellar-box.json
+  var cellar_box_default = { bpm: 80, meter: [3, 4], bars: 8, notes: [{ bar: 0, e: 0, d: 1, m: 84, v: 0.55 }, { bar: 0, e: 1, d: 1, m: 88, v: 0.55 }, { bar: 0, e: 2, d: 1, m: 91, v: 0.55 }, { bar: 0, e: 3, d: 1, m: 96, v: 0.55 }, { bar: 0, e: 4, d: 1, m: 91, v: 0.55 }, { bar: 0, e: 5, d: 1, m: 88, v: 0.55 }, { bar: 0, e: 0, d: 2.6, m: 60, v: 0.45 }, { bar: 0, e: 3, d: 2.6, m: 60, v: 0.45 }, { bar: 1, e: 0, d: 2, m: 84, v: 0.55 }, { bar: 1, e: 2, d: 2, m: 89, v: 0.55 }, { bar: 1, e: 4, d: 1, m: 88, v: 0.55 }, { bar: 1, e: 5, d: 1, m: 89, v: 0.55 }, { bar: 1, e: 0, d: 2.6, m: 65, v: 0.45 }, { bar: 1, e: 3, d: 2.6, m: 65, v: 0.45 }, { bar: 1, e: 4, d: 2.6, m: 64, v: 0.45 }, { bar: 2, e: 0, d: 1, m: 79, v: 0.55 }, { bar: 2, e: 1, d: 5, m: 88, v: 0.55 }, { bar: 2, e: 0, d: 2.6, m: 60, v: 0.45 }, { bar: 2, e: 3, d: 2.6, m: 60, v: 0.45 }, { bar: 3, e: 0, d: 1, m: 81, v: 0.55 }, { bar: 3, e: 1, d: 1, m: 84, v: 0.55 }, { bar: 3, e: 2, d: 1, m: 88, v: 0.55 }, { bar: 3, e: 3, d: 1, m: 84, v: 0.55 }, { bar: 3, e: 4, d: 1, m: 81, v: 0.55 }, { bar: 3, e: 5, d: 1, m: 84, v: 0.55 }, { bar: 3, e: 0, d: 2.6, m: 69, v: 0.45 }, { bar: 3, e: 3, d: 2.6, m: 69, v: 0.45 }, { bar: 4, e: 0, d: 1, m: 89, v: 0.55 }, { bar: 4, e: 1, d: 0.5, m: 84, v: 0.55 }, { bar: 4, e: 1.5, d: 0.5, m: 84, v: 0.55 }, { bar: 4, e: 2, d: 1, m: 89, v: 0.55 }, { bar: 4, e: 3, d: 2, m: 84, v: 0.55 }, { bar: 4, e: 5, d: 1, m: 84, v: 0.55 }, { bar: 4, e: 0, d: 2.6, m: 65, v: 0.45 }, { bar: 4, e: 3, d: 2.6, m: 65, v: 0.45 }, { bar: 5, e: 0, d: 1.5, m: 81, v: 0.55 }, { bar: 5, e: 1.5, d: 1.5, m: 84, v: 0.55 }, { bar: 5, e: 3, d: 1.5, m: 86, v: 0.55 }, { bar: 5, e: 0, d: 2.6, m: 62, v: 0.45 }, { bar: 5, e: 3, d: 2.6, m: 62, v: 0.45 }, { bar: 6, e: 0, d: 1, m: 84, v: 0.55 }, { bar: 6, e: 1, d: 1, m: 86, v: 0.55 }, { bar: 6, e: 2, d: 1, m: 88, v: 0.55 }, { bar: 6, e: 3, d: 1, m: 91, v: 0.55 }, { bar: 6, e: 4, d: 2, m: 93, v: 0.55 }, { bar: 6, e: 0, d: 2.6, m: 60, v: 0.45 }, { bar: 6, e: 3, d: 2.6, m: 60, v: 0.45 }, { bar: 7, e: 0, d: 2, m: 91, v: 0.55 }, { bar: 7, e: 2, d: 2, m: 86, v: 0.55 }, { bar: 7, e: 4, d: 2, m: 84, v: 0.55 }, { bar: 7, e: 0, d: 2.6, m: 67, v: 0.45 }, { bar: 7, e: 3, d: 2.6, m: 67, v: 0.45 }, { bar: 7, e: 4, d: 2.6, m: 60, v: 0.45 }] };
+
+  // src/ui/palace-music.js
+  var ROOM = {
+    dining: "aureli",
+    foyer: "aureli",
+    portico: "aureli",
+    living: "irena",
+    gallery: "irena",
+    attic: "hartley",
+    library: "hartley",
+    garden: "hartley",
+    study: "nina",
+    landing: "nina",
+    kitchen: "javier",
+    side: "javier",
+    court: "javier",
+    bedroom: "lin",
+    dressing: "lin",
+    bath: "lin"
+  };
+  var MODES = {
+    aureli: { root: 62, steps: [0, 2, 4, 5, 7, 9, 10] },
+    // ре миксолидийский
+    irena: { root: 60, steps: [0, 2, 4, 5, 7, 9, 11] },
+    // до мажор
+    hartley: { root: 67, steps: [0, 2, 3, 5, 7, 9, 10] },
+    // соль дорийский
+    nina: { root: 69, steps: [0, 2, 3, 5, 7, 8, 10] },
+    // ля минор натуральный
+    javier: { root: 65, steps: [0, 2, 4, 6, 7, 9, 11] },
+    // фа лидийский
+    lin: { root: 69, steps: [0, 3, 5, 7, 10] },
+    // пентатоника от ля
+    house: { root: 60, steps: [0, 2, 4, 5, 7, 9, 11] }
+  };
+  var WAVE = [0, 2, 1, 3, 2, 4, 3, 5, 4, 6, 5, 7, 6, 4, 5, 3, 4, 2, 3, 1];
+  function modeOf(p) {
+    const z = p.items[0] && p.items[0].locus && p.items[0].locus.zone;
+    return MODES[ROOM[z] || "house"];
+  }
+  function pitchOf(p, i) {
+    const md = modeOf(p), d = WAVE[i % WAVE.length] + 7 * Math.floor(i / WAVE.length / 2), n2 = md.steps.length, o = Math.floor(d / n2);
+    let m = md.root + 12 * o + md.steps[(d % n2 + n2) % n2];
+    while (m > 84) m -= 12;
+    return m;
+  }
+  var can = () => hasSet("upright") && !musicMuted();
+  function placeNote(p, i) {
+    if (!can()) return;
+    const h = hold(RANK.note);
+    if (!h) return;
+    note("upright", pitchOf(p, i), 0.5, { dur: 1.6, gain: 1.1, wet: 0.7 });
+    setTimeout(() => h.release(), 1800);
+  }
+  function palaceLine(p) {
+    if (!can()) return false;
+    const q = 60 / 72, n2 = p.items.length, h = hold(RANK.note);
+    if (!h) return false;
+    const voices = [];
+    for (let i = 0; i < n2; i++) {
+      const m = pitchOf(p, i);
+      voices.push(note("upright", m, 0.46 + 0.06 * (i % 4 === 0), { when: 0.4 + i * q, dur: q * 1.6, wet: 0.7 }));
+      if (i % 4 === 0) {
+        const b2 = m - 24 >= 36 ? m - 24 : m - 12;
+        voices.push(note("upright", b2, 0.4, { when: 0.4 + i * q, dur: q * 3.8, wet: 0.6 }));
+      }
+    }
+    setTimeout(() => h.release(), (0.4 + n2 * q + 1.5) * 1e3);
+    return { stop: () => (voices.forEach((v) => v && v.stop()), h.release()) };
+  }
+  function cellarBox(rows, { seconds = 90, onend } = {}) {
+    const bars = Math.max(0, Math.min(cellar_box_default.bars, rows));
+    if (!bars || !hasSet("celesta") || musicMuted()) return null;
+    const h = hold(RANK.record);
+    if (!h) return null;
+    const e8 = 60 / cellar_box_default.bpm / 2, barLen = 6 * e8, loop2 = bars * barLen, voices = [];
+    let t = 0.3, stopped = false;
+    const play2 = cellar_box_default.notes.filter((x) => x.bar < bars);
+    const slow2 = (s2) => s2 < seconds - 20 ? s2 : seconds - 20 + (s2 - seconds + 20) * (1 + (s2 - seconds + 20) / 20 * 0.9);
+    for (let k = 0; t < seconds; k++) {
+      for (const x of play2) {
+        const s2 = t + x.bar * barLen + x.e * e8;
+        if (s2 >= seconds) break;
+        voices.push(note("celesta", x.m, x.v, { when: slow2(s2), dur: x.d * e8 * 1.5, gain: 0.9, wet: 0.5 }));
+      }
+      t += loop2 + (bars < cellar_box_default.bars ? barLen : 0);
+    }
+    const end = setTimeout(() => {
+      stopped = true;
+      h.release();
+      if (onend) onend();
+    }, slow2(seconds) * 1e3 + 800);
+    return {
+      stop: () => {
+        if (stopped) return;
+        stopped = true;
+        clearTimeout(end);
+        voices.forEach((v) => v && v.stop(0.3));
+        h.release();
+      }
+    };
+  }
 
   // src/core/palace.js
   var MAX_ITEMS = 72;
@@ -25407,7 +25512,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   var floorOf2 = (z) => zoneById[z].floor ?? 0;
   var FLOOR_NAMES = ["Первый этаж и сад", "Второй этаж", "Чердак"];
   var STATE = { fresh: "свежий", due: "пора повторить", dusty: "тускнеет" };
-  var MODES = [
+  var MODES2 = [
     ["back", "С конца", "с последнего места к первому"],
     ["forward", "С начала", "с первого места к последнему"],
     ["random", "Вразбивку", "дом называет номер места, вы находите его по ладоням"],
@@ -25540,6 +25645,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     function finish() {
       const p = P2(), full = p.review(today(), date());
       grewNow = false;
+      if (full) setTimeout(() => palaceLine(p), 1900);
       if (full && !p.grew && p.items.length >= 7) {
         p.grew = true;
         grewNow = !!onFull(p);
@@ -25809,9 +25915,9 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     const modes = () => el(
       "div",
       { className: "acts" },
-      ...MODES.map(([k, t, tip]) => btn(t, () => start3(k), k === mode ? "primary" : "")).map((b2, i) => {
-        b2.title = MODES[i][2];
-        if (MODES[i][0] === "hand" && P2().items.length < 5) b2.disabled = true;
+      ...MODES2.map(([k, t, tip]) => btn(t, () => start3(k), k === mode ? "primary" : "")).map((b2, i) => {
+        b2.title = MODES2[i][2];
+        if (MODES2[i][0] === "hand" && P2().items.length < 5) b2.disabled = true;
         return b2;
       })
     );
@@ -25925,7 +26031,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         i.setAttribute("aria-label", "Что лежало на этом месте");
         const go = () => {
           if (!i.value.trim()) return;
-          p.answer(i.value);
+          if (p.answer(i.value)) placeNote(p, p.index);
           if (p.finished) finish();
           else draw2();
           render();
@@ -28372,7 +28478,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   var opened = /* @__PURE__ */ new Set();
   for (const b2 of leafSolids()) (LEAVES2[b2.id.slice(5)] = LEAVES2[b2.id.slice(5)] || []).push(b2);
   var here = (a) => !(a.hide && a.hide()) && (a.sides ? a.sides.includes(S4.zone) : a.zone === S4.zone);
-  var isOn = (a) => a.kind === "front" ? !!S4.front : a.kind === "lamp" ? engine.lampState(a.group) : a.kind === "door" ? !engine.shut.has(a.id) : a.kind === "tap" ? engine.taps.get(a.id).on : a.kind === "fire" ? !engine.fireOff : a.kind === "window" ? opened.has(a.id) : a.kind === "disc" ? !!engine.playing : a.kind === "burner" ? engine.burner.visible : a.kind === "lid" ? engine.lidOpen(a.id) : a === S4.seat;
+  var isOn = (a) => a.kind === "front" ? !!S4.front : a.kind === "lamp" ? engine.lampState(a.group) : a.kind === "door" ? !engine.shut.has(a.id) : a.kind === "tap" ? engine.taps.get(a.id).on : a.kind === "fire" ? !engine.fireOff : a.kind === "window" ? opened.has(a.id) : a.kind === "disc" ? !!engine.playing : a.kind === "box" ? !!S4.box : a.kind === "burner" ? engine.burner.visible : a.kind === "lid" ? engine.lidOpen(a.id) : a === S4.seat;
   var DO = {
     lid: (a, on2) => {
       engine.setLid(a.id, on2);
@@ -28467,6 +28573,21 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       const own = DOCS.find((d) => d.id === "irena-record");
       story.paper(r.envelope ? { hand: r.keeper, title: "Конверт: " + r.title, text: r.envelope } : { ...own });
       toast("На диске: " + r.title + (was2 ? ". Поставьте иглу снова." : "."));
+    },
+    box: (a, on2) => {
+      if (on2) {
+        S4.box.stop();
+        S4.box = null;
+        return;
+      }
+      const rows = rowsSaved().length;
+      click(0.5, 0.2);
+      S4.box = cellarBox(rows, { onend: () => S4.box = null });
+      if (!S4.box)
+        toast(
+          rows ? "Ключ провернулся, но шкатулка молчит." : "Ключ проворачивается, пружина заведена — а играть шкатулке нечего. Ни одного такта."
+        );
+      else if (rows < 8) toast(`Шкатулка играет ${rows === 1 ? "один такт" : rows + " такта"} — и замолкает. Дальше её песня не дописана.`);
     },
     wind: () => {
       for (let i = 0; i < belong.wind.strikes; i++) strike(i, 0.32);
@@ -29169,6 +29290,16 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
           hide: () => records().length < 2 || !!S4.discSelf
         });
       }
+      ACTIONS2.push({
+        id: "cellar-box",
+        kind: "box",
+        zone: "cellar",
+        at: [4.85, -3.9 + 0.5, -2.45],
+        // фонарь у стула — он же шкатулка: снизу ключ завода
+        r: 0.3,
+        on: "Завести шкатулку",
+        off: "Остановить шкатулку"
+      });
       {
         const c = ACTIONS2.find((a) => a.kind === "chime");
         if (c)

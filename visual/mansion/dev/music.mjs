@@ -142,6 +142,27 @@ const dream = await ev(async () => {
 });
 ok('сон о хранителе звучит: ' + (dream && dream.id), dream && dream.during.includes(3));
 ok('пробуждение гасит музыку сна', dream && !dream.after.includes(3));
+// дворец: лад по комнате первого места, линия дворца, шкатулка в подвале по числу рядов
+const pal = await ev(async () => {
+  const A = villa.ACTIONS.find(a => a.id === 'cellar-box'),
+    rows0 = localStorage.getItem('villa.cellarRows');
+  localStorage.setItem('villa.cellarRows', JSON.stringify([{ date: '1', name: 'тест' }, { date: '2', name: 'тест' }]));
+  villa.act(A);
+  await new Promise(r => setTimeout(r, 1200));
+  const during = villa.music.playing().slice(),
+    on = !!villa.S.box;
+  villa.act(A);
+  const after = villa.music.playing().slice();
+  localStorage.setItem('villa.cellarRows', JSON.stringify([]));
+  villa.act(A);
+  const empty = !villa.S.box;
+  if (rows0 === null) localStorage.removeItem('villa.cellarRows');
+  else localStorage.setItem('villa.cellarRows', rows0);
+  return { during, on, after, empty };
+});
+ok('шкатулка заводится при рядах у пола', pal.on && pal.during.includes(4));
+ok('шкатулку можно остановить', pal.after.length === 0);
+ok('без рядов шкатулке нечего играть', pal.empty);
 console.log(JSON.stringify(dur));
 await browser.close();
 if (bad.length) {

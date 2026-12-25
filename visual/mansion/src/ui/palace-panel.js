@@ -2,6 +2,7 @@
 // Активный дворец разложен в доме вещами; у каждого пятого места — бронзовая ладонь. Хранится в браузере.
 import { Book, parseList, MAX_PALACES, TOKENS, ordinal } from '../core/palace.js';
 import { zoneById, ZONES } from '../core/house.js';
+import { placeNote, palaceLine } from './palace-music.js';
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props);
   e.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
@@ -179,6 +180,7 @@ export function mountPalace({
     const p = P(),
       full = p.review(today(), date());
     grewNow = false;
+    if (full) setTimeout(() => palaceLine(p), 1900); // целиком вспомненный дворец звучит своей линией
     if (full && !p.grew && p.items.length >= 7) {
       p.grew = true;
       grewNow = !!onFull(p);
@@ -611,7 +613,7 @@ export function mountPalace({
       i.setAttribute('aria-label', 'Что лежало на этом месте');
       const go = () => {
         if (!i.value.trim()) return;
-        p.answer(i.value);
+        if (p.answer(i.value)) placeNote(p, p.index);
         if (p.finished) finish();
         else draw();
         render();

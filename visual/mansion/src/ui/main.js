@@ -52,6 +52,7 @@ import * as Music from './music.js';
 import { note as sampleNote, hasSet } from './sampler.js';
 import * as MusicSets from './sampler.js';
 import { RECORDS } from '../story/records.js';
+import { cellarBox } from './palace-music.js';
 import { DOCS } from '../story/texts.js';
 import { mountPalace } from './palace-panel.js';
 import { mountBelongings } from './belongings.js';
@@ -779,6 +780,8 @@ const here = a => !(a.hide && a.hide()) && (a.sides ? a.sides.includes(S.zone) :
                 ? opened.has(a.id)
                 : a.kind === 'disc'
                   ? !!engine.playing
+                  : a.kind === 'box'
+                    ? !!S.box
                   : a.kind === 'burner'
                     ? engine.burner.visible
                     : a.kind === 'lid'
@@ -882,6 +885,23 @@ const DO = {
     const own = DOCS.find(d => d.id === 'irena-record');
     story.paper(r.envelope ? { hand: r.keeper, title: 'Конверт: ' + r.title, text: r.envelope } : { ...own });
     toast('На диске: ' + r.title + (was ? '. Поставьте иглу снова.' : '.'));
+  },
+  box: (a, on) => {
+    if (on) {
+      S.box.stop();
+      S.box = null;
+      return;
+    }
+    const rows = rowsSaved().length;
+    click(0.5, 0.2);
+    S.box = cellarBox(rows, { onend: () => (S.box = null) });
+    if (!S.box)
+      toast(
+        rows
+          ? 'Ключ провернулся, но шкатулка молчит.'
+          : 'Ключ проворачивается, пружина заведена — а играть шкатулке нечего. Ни одного такта.'
+      );
+    else if (rows < 8) toast(`Шкатулка играет ${rows === 1 ? 'один такт' : rows + ' такта'} — и замолкает. Дальше её песня не дописана.`);
   },
   wind: () => {
     // ключ Аурели: часы бьют по разу за каждого, кто держал дом, — шесть хранителей и вы
@@ -1669,6 +1689,16 @@ async function start() {
         hide: () => records().length < 2 || !!S.discSelf,
       });
     }
+    // шкатулка у стула в подвале: столько тактов, сколько рядов у пола (docs/plan-music.md, Д5)
+    ACTIONS.push({
+      id: 'cellar-box',
+      kind: 'box',
+      zone: 'cellar',
+      at: [4.85, -3.9 + 0.5, -2.45], // фонарь у стула — он же шкатулка: снизу ключ завода
+      r: 0.3,
+      on: 'Завести шкатулку',
+      off: 'Остановить шкатулку',
+    });
     {
       const c = ACTIONS.find(a => a.kind === 'chime');
       if (c)
