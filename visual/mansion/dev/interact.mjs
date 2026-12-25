@@ -1,5 +1,5 @@
 // Проверка интерактивностей: ходьба, двери, краны, рояль, глобус, камин, список дворца. node dev/interact.mjs [папка кадров] [touch]
-import { launch, serve } from './browser.mjs';
+import { launch, house, URL0 } from './browser.mjs';
 import fs from 'node:fs';
 const dir = process.argv[2] || '/tmp/interact',
   touch = process.argv[3] === 'touch';
@@ -22,8 +22,8 @@ const ok = (t, v) => {
     if (!v) bad.push(t);
   },
   ev = (f, a) => page.evaluate(f, a);
-await serve(page, { '/': '../mansion.html' });
-await page.goto('http://villa.test/?manual&q=eco&light=day');
+await house(page);
+await page.goto(URL0 + '?manual&q=eco&light=day');
 await page.waitForFunction(() => document.body.dataset.state !== 'loading', null, { timeout: 100000 });
 // время двигает проверка: шаг 40 мс
 await ev(() => {

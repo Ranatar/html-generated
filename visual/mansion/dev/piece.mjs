@@ -9,7 +9,7 @@ const args = process.argv.slice(2),
   out = args.length && !args[args.length - 1].includes(':') ? args.pop() : '/tmp/piece';
 fs.mkdirSync(out, { recursive: true });
 const entry = `
-import * as THREE from './src/vendor/three-entry.js';
+import * as THREE from 'three';
 import { Mesher } from './src/build/mesher.js';
 import { MATERIALS } from './src/core/materials.js';
 import { ROOMS } from './src/rooms/index.js';
@@ -45,7 +45,14 @@ window.piece = (room, type, opts, yaw, pitch) => {
 };`;
 fs.writeFileSync('/tmp/piece-entry.js', entry.replace(/\.\/src\//g, process.cwd() + '/src/'));
 const js = (
-  await build({ entryPoints: ['/tmp/piece-entry.js'], bundle: true, write: false, format: 'iife', logLevel: 'error' })
+  await build({
+    entryPoints: ['/tmp/piece-entry.js'],
+    bundle: true,
+    write: false,
+    format: 'iife',
+    logLevel: 'error',
+    alias: { three: process.cwd() + '/src/vendor/three.module.js' },
+  })
 ).outputFiles[0].text;
 const { browser } = await launch(),
   page = await (await browser.newContext({ viewport: { width: 640, height: 480 } })).newPage();

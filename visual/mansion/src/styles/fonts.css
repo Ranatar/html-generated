@@ -1,0 +1,11 @@
+/* Шрифты страницы (лицензии — src/fonts/*-LICENSE): Cormorant — текст, рукописные — почерки хранителей. */
+@font-face{font-family:Cormorant;font-weight:600;font-display:swap;src:url(../fonts/cormorant-cyrillic-600.woff2) format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+2116}
+@font-face{font-family:Cormorant;font-weight:600;font-display:swap;src:url(../fonts/cormorant-latin-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+@font-face{font-family:"Caveat";font-weight:500;font-display:block;src:url(../fonts/caveat-cyrillic.woff2) format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+2116}
+@font-face{font-family:"Caveat";font-weight:500;font-display:block;src:url(../fonts/caveat-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:"Bad Script";font-weight:400;font-display:block;src:url(../fonts/bad-script-cyrillic.woff2) format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+2116}
+@font-face{font-family:"Bad Script";font-weight:400;font-display:block;src:url(../fonts/bad-script-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:"Marck Script";font-weight:400;font-display:block;src:url(../fonts/marck-script-cyrillic.woff2) format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+2116}
+@font-face{font-family:"Marck Script";font-weight:400;font-display:block;src:url(../fonts/marck-script-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:"Neucha";font-weight:400;font-display:block;src:url(../fonts/neucha-cyrillic.woff2) format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+2116}
+@font-face{font-family:"Neucha";font-weight:400;font-display:block;src:url(../fonts/neucha-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}

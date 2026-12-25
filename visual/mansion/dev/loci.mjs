@@ -1,6 +1,6 @@
 // Лист кадров дворца: дворец на весь дом, у каждого места — кадр вблизи (вещь, ладонь, ярлык) и, по желанию, от точки обзора.
 // node dev/loci.mjs [папка] [первое] [последнее] [час] [view]
-import { launch, serve } from './browser.mjs';
+import { launch, house, URL0 } from './browser.mjs';
 import fs from 'node:fs';
 const dir = process.argv[2] || '/tmp/loci',
   from = +(process.argv[3] || 0),
@@ -13,8 +13,8 @@ const { browser } = await launch(),
   page = await (await browser.newContext({ viewport: { width: 640, height: 400 } })).newPage(),
   bad = [];
 page.on('pageerror', e => bad.push(e.message));
-await serve(page, { '/': '../mansion.html' });
-await page.goto('http://villa.test/?manual&q=eco&light=day');
+await house(page);
+await page.goto(URL0 + '?manual&q=eco&light=day');
 await page.waitForFunction(() => document.body.dataset.state !== 'loading', null, { timeout: 100000 });
 await page.evaluate(h => {
   window.T = performance.now();

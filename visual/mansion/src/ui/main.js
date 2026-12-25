@@ -1518,12 +1518,9 @@ function fallback(reason) {
   );
 }
 /** Части запечённого света: лампы, равноденствие и две опорные даты вокруг сегодняшней — сразу; остальные — после первого кадра. */
-const lightKeys = () => Object.keys((D.light && (D.light.data || D.light.url)) || {});
+const lightKeys = () => Object.keys((D.light && D.light.url) || {});
 async function lightChunk(k) {
-  const L = D.light,
-    src = L.data
-      ? Uint8Array.from(atob(L.data[k]), c => c.charCodeAt(0))
-      : new Uint8Array(await (await fetch(L.url[k])).arrayBuffer());
+  const src = new Uint8Array(await (await fetch(D.light.url[k])).arrayBuffer());
   const s = new Response(new Blob([src]).stream().pipeThrough(new DecompressionStream('gzip')));
   return new Uint8Array(await s.arrayBuffer());
 }

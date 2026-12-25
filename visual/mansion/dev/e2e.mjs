@@ -1,10 +1,8 @@
-// Сквозная проверка собранной страницы в Chromium: запуск с диска без сети, маршрут, ввод, экраны, отказы, дворец памяти.
-import { launch, serve } from './browser.mjs';
-import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+// Сквозная проверка страницы в Chromium (index.html и исходные модули, как на GitHub Pages): запуск без внешней сети,
+// маршрут, ввод, экраны, отказы, дворец памяти.
+import { launch, house, URL0 } from './browser.mjs';
 import fs from 'node:fs';
-const page0 = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../mansion.html'),
-  out = process.argv[2] || '/tmp/e2e';
+const out = process.argv[2] || '/tmp/e2e';
 fs.mkdirSync(out, { recursive: true });
 let bad = 0;
 const ok = (n, c, d = '') => {
@@ -30,18 +28,16 @@ const idle = p => p.waitForFunction(() => !villa.rig.busy && !villa.S.target, nu
   const p = await browser.newPage({ viewport: { width: 640, height: 400 } }),
     e = watch(p),
     net = [];
-  p.on('request', r => {
-    if (/^https?:/.test(r.url())) net.push(r.url());
-  });
+  await house(p, net);
   const t = Date.now();
-  await p.goto(pathToFileURL(page0) + '?q=eco&dpr=0.5&fix');
+  await p.goto(URL0 + '?q=eco&dpr=0.5&fix');
   await ready(p);
   ok(
-    'страница открывается с диска',
+    'страница открывается',
     (await p.evaluate(() => document.body.dataset.state)) === 'ready',
     `${Date.now() - t} мс до первого кадра`
   );
-  ok('сеть не нужна', net.length === 0, net[0] || '');
+  ok('чужие адреса не нужны', net.length === 0, net[0] || '');
   ok('запечённый свет подошёл к сетке', await p.evaluate(() => villa.stats().baked));
   ok(
     'шрифт встроен',
@@ -336,14 +332,10 @@ const idle = p => p.waitForFunction(() => !villa.rig.busy && !villa.S.target, nu
   // 9. прямая ссылка на комнату и файловая сборка
   const p = await browser.newPage({ viewport: { width: 480, height: 320 } }),
     e = watch(p);
-  await serve(p, { '/': 'site/index.html', '/s/': 'site/' });
-  await p.goto('http://villa.test/s/index.html?q=eco&dpr=0.5&fix#living');
+  await house(p);
+  await p.goto(URL0 + '?q=eco&dpr=0.5&fix#living');
   await ready(p);
-  ok(
-    'site/: работает по HTTP с относительными путями, ссылка #living',
-    await p.evaluate(() => villa.S.view === 'living' && villa.stats().baked),
-    e[0] || ''
-  );
+  ok('прямая ссылка #living', await p.evaluate(() => villa.S.view === 'living' && villa.stats().baked), e[0] || '');
   // 10. потеря контекста
   await p.evaluate(() => {
     const g = villa.engine.renderer.getContext();
@@ -365,13 +357,14 @@ const idle = p => p.waitForFunction(() => !villa.rig.busy && !villa.S.target, nu
 {
   // 11. без WebGL
   const p = await browser.newPage({ viewport: { width: 1000, height: 760 } });
+  await house(p);
   await p.addInitScript(() => {
     const o = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (t, ...a) {
       return /webgl/.test(t) ? null : o.call(this, t, ...a);
     };
   });
-  await p.goto(pathToFileURL(page0).href);
+  await p.goto(URL0);
   await ready(p);
   ok(
     'без WebGL: планы, список комнат и снимки',
@@ -388,12 +381,9 @@ const idle = p => p.waitForFunction(() => !villa.rig.busy && !villa.S.target, nu
 {
   // 12. испорченный свет не мешает запуску
   const p = await browser.newPage({ viewport: { width: 480, height: 320 } });
+  await house(p);
   await p.route('**/light-*.bin', r => r.fulfill({ status: 404, body: '' }));
-  await p.route('http://villa.test/s/**', r => {
-    const f = path.resolve(path.dirname(page0), 'mansion/site', new URL(r.request().url()).pathname.slice(3));
-    return /light-[a-z]+\.bin/.test(r.request().url()) ? r.fulfill({ status: 404, body: '' }) : r.fulfill({ path: f });
-  });
-  await p.goto('http://villa.test/s/index.html?q=eco&dpr=0.5&fix');
+  await p.goto(URL0 + '?q=eco&dpr=0.5&fix');
   await ready(p);
   ok(
     'без файла света страница всё равно открывается',
@@ -404,10 +394,11 @@ const idle = p => p.waitForFunction(() => !villa.rig.busy && !villa.S.target, nu
 {
   // 12б. подвал: прямая ссылка ведёт к приямку, ?cellar — вход для проверки
   const p = await browser.newPage({ viewport: { width: 480, height: 320 } });
-  await p.goto(pathToFileURL(page0) + '?q=eco&dpr=0.5#cellar-edge');
+  await house(p);
+  await p.goto(URL0 + '?q=eco&dpr=0.5#cellar-edge');
   await ready(p);
   const a = await p.evaluate(() => [villa.S.view, villa.S.zone, location.hash]);
-  await p.goto(pathToFileURL(page0) + '?q=eco&dpr=0.5&cellar');
+  await p.goto(URL0 + '?q=eco&dpr=0.5&cellar');
   await ready(p);
   const b = await p.evaluate(() => [villa.S.zone, villa.engine.lidOpen('cellar-door')]);
   ok(
@@ -419,7 +410,8 @@ const idle = p => p.waitForFunction(() => !villa.rig.busy && !villa.S.target, nu
 {
   // 13. уменьшенное движение
   const p = await browser.newPage({ viewport: { width: 480, height: 320 }, reducedMotion: 'reduce' });
-  await p.goto(pathToFileURL(page0) + '?q=eco&dpr=0.5&fix#foyer');
+  await house(p);
+  await p.goto(URL0 + '?q=eco&dpr=0.5&fix#foyer');
   await ready(p);
   const k = await p.evaluate(() => {
     villa.goTo('foyer-west');

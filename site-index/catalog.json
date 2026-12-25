@@ -1596,7 +1596,7 @@
           "status": "draft"
         },
         {
-          "path": "visual/mansion.html",
+          "path": "visual/mansion/index.html",
           "title": "Villa Aureliana — дворец памяти",
           "desc": "Неоклассическая вилла в объёме: облёт, планы и разрезы, прогулка по комнатам и саду, солнце по часам, рояль, шахматы, пишущая машинка и телескоп на чердаке. Ваш список раскладывается по местам дома и вспоминается на обратном пути.",
           "tags": [
@@ -1605,18 +1605,6 @@
           ],
           "era": "present",
           "kind": "art"
-        },
-        {
-          "path": "visual/mansion/site/index.html",
-          "title": "Villa Aureliana, файлами",
-          "desc": "Та же страница с исходниками, проверками дома и запеканием света.",
-          "tags": [
-            "3D",
-            "проект"
-          ],
-          "era": "present",
-          "kind": "art",
-          "status": "variant"
         },
         {
           "path": "archive/mansion-r1.html",

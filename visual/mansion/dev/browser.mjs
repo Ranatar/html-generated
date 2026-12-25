@@ -36,7 +36,12 @@ const TYPES = {
   '.jpg': 'image/jpeg',
   '.png': 'image/png',
   '.woff2': 'font/woff2',
+  '.mp3': 'audio/mpeg',
+  '.json': 'application/json',
 };
+/** Страница villa.test/v/ — папка проекта как есть (index.html + исходные модули), как на GitHub Pages. */
+export const URL0 = 'http://villa.test/v/index.html';
+export const house = (page, blocked) => serve(page, { '/v/': '.' }, blocked);
 export async function serve(page, map, blocked = []) {
   await page.route('**/*', r => {
     const u = new URL(r.request().url());

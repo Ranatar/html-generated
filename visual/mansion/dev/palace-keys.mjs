@@ -1,6 +1,6 @@
 // Панель дворцов с клавиатуры и для экранного чтеца: у всего, до чего доходит Tab, есть имя; дворец создаётся и вспоминается без мыши.
 // node dev/palace-keys.mjs
-import { launch, serve } from './browser.mjs';
+import { launch, house, URL0 } from './browser.mjs';
 const { browser } = await launch(),
   page = await (await browser.newContext({ viewport: { width: 1100, height: 760 } })).newPage(),
   bad = [];
@@ -9,8 +9,8 @@ const ok = (t, v, d = '') => {
   console.log((v ? '✓ ' : '✗ ') + t + (d ? ' — ' + d : ''));
   if (!v) bad.push(t);
 };
-await serve(page, { '/': '../mansion.html' });
-await page.goto('http://villa.test/?manual&q=eco&light=day');
+await house(page);
+await page.goto(URL0 + '?manual&q=eco&light=day');
 await page.waitForFunction(() => document.body.dataset.state !== 'loading', null, { timeout: 100000 });
 const name = () =>
   page.evaluate(() => {

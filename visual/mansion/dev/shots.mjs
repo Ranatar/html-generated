@@ -1,5 +1,5 @@
 // Контрольные кадры: node dev/shots.mjs [папка] [виды через запятую] [day|evening|час] [ширина×высота] [high|eco] [доп. параметры адреса: date=2026-12-21&lamps=all]
-import { launch, serve } from './browser.mjs';
+import { launch, house, URL0 } from './browser.mjs';
 import fs from 'node:fs';
 const [dir = '/tmp/shots', list, mood = 'day', size = '1120x630', q = 'high', extra = ''] = process.argv.slice(2),
   [w, h] = size.split('x').map(Number);
@@ -9,9 +9,9 @@ page.on('console', m => {
   if (m.type() !== 'log') console.log(m.type(), m.text().slice(0, 1500));
 });
 page.on('pageerror', e => console.log('ОШИБКА', e.message, e.stack.slice(0, 400)));
-await serve(page, { '/': '../mansion.html' });
+await house(page);
 const t0 = Date.now();
-await page.goto(`http://villa.test/?manual&fix&still&q=${q}&light=${mood}${extra ? '&' + extra : ''}`);
+await page.goto(`${URL0}?manual&fix&still&q=${q}&light=${mood}${extra ? '&' + extra : ''}`);
 await page.waitForFunction(() => document.body.dataset.state !== 'loading', null, { timeout: 240000 });
 console.log('готово за', Date.now() - t0, 'мс', await page.evaluate(() => document.body.dataset.state));
 fs.mkdirSync(dir, { recursive: true });

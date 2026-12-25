@@ -6,7 +6,8 @@
 <title>Villa Aureliana — дворец памяти</title>
 <meta name="description" content="Неоклассическая вилла в объёме: облёт, планы и разрезы, прогулка по комнатам и саду — и дворец памяти, где ваш список раскладывается по местам дома.">
 <meta name="theme-color" content="#1f1914">
-<style>/*CSS*/</style>
+<link rel="stylesheet" href="src/styles/fonts.css">
+<link rel="stylesheet" href="src/styles/base.css">
 </head>
 <body data-state="loading">
 <canvas id="stage" tabindex="0" aria-label="Вилла в объёме. W A S D — идти, стрелки поворачивают взгляд, E — действие рядом, H — все команды."></canvas>
@@ -75,7 +76,8 @@
 
 <div id="splash" role="status"><div><h2>Villa Aureliana</h2><p id="load-text">Открываем дом</p><div class="line"><i id="load-bar"></i></div></div></div>
 <main id="fallback" hidden><h1>Villa Aureliana</h1><p id="fall-text"></p><div id="fall-plans"></div><div id="fall-list"></div></main>
-<script>/*DATA*/</script>
-<script>/*APP*/</script>
+<script src="data.js"></script>
+<script type="importmap">{ "imports": { "three": "./src/vendor/three.module.js" } }</script>
+<script type="module" src="src/ui/main.js"></script>
 </body>
 </html>

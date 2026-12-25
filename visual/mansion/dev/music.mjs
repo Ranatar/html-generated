@@ -1,6 +1,6 @@
 // Проверка музыки дома (docs/plan-music.md): файлы декодируются, очередь старшинства, мотивы при чтении,
 // голова на следующей бумаге, молчание при ночном знаке, «Без музыки», наборы нот. node dev/music.mjs
-import { launch, serve } from './browser.mjs';
+import { launch, house, URL0 } from './browser.mjs';
 const { browser } = await launch(['--autoplay-policy=no-user-gesture-required']),
   page = await (await browser.newContext({ viewport: { width: 960, height: 600 } })).newPage(),
   bad = [];
@@ -11,8 +11,8 @@ const ok = (t, v) => {
     if (!v) bad.push(t);
   },
   ev = (f, a) => page.evaluate(f, a);
-await serve(page, { '/': '../mansion.html' });
-await page.goto('http://villa.test/?manual&q=eco&light=day');
+await house(page);
+await page.goto(URL0 + '?manual&q=eco&light=day');
 await page.waitForFunction(() => document.body.dataset.state !== 'loading', null, { timeout: 100000 });
 await page.mouse.click(480, 300);
 const names = await ev(() => Object.keys(window.VILLA.music || {}));

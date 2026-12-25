@@ -166,8 +166,8 @@ export function mountPlay({
   /** Соперник думает в отдельном потоке; если поток недоступен или молчит, ход считается здесь же. */
   let worker = null;
   try {
-    if (typeof CHESS_WORKER === 'string' && window.Worker) {
-      worker = new Worker(URL.createObjectURL(new Blob([CHESS_WORKER], { type: 'text/javascript' })));
+    if (window.Worker) {
+      worker = new Worker(new URL('../core/chess-worker.js', import.meta.url), { type: 'module' });
       worker.onerror = () => {
         worker = null;
       };

@@ -4,8 +4,8 @@ import { hold, RANK } from './music.js';
 import { note, hasSet } from './sampler.js';
 import { musicMuted, audio } from './sound.js';
 const audioNow = () => (audio() ? audio().currentTime : 0);
-import BOX from '../story/cellar-box.json';
-import GRID from '../story/finale-grid.json';
+import BOX from '../story/cellar-box.js';
+import GRID from '../story/finale-grid.js';
 
 /** Лад дворца — по комнате первого места: чья комната, того хранителя лад; у ничьих — до мажор. */
 const ROOM = {
