@@ -27748,7 +27748,8 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         if (t >= dur) return wake();
         run.raf = requestAnimationFrame(frame3);
       };
-      run = { raf: requestAnimationFrame(frame3), night };
+      const music2 = d && d.keeper ? play("dream-" + d.id, { rank: RANK.dream, delay: 2.5 }) : null;
+      run = { raf: requestAnimationFrame(frame3), night, music: music2 };
       box.onclick = () => wake();
       box.focus({ preventScroll: true });
     }
@@ -27756,6 +27757,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       if (!run) return;
       cancelAnimationFrame(run.raf);
       const night = run.night;
+      if (run.music) run.music.then((h2) => h2 && h2.stop(1.6));
       run = null;
       const box = $2("dream");
       box.classList.add("wake");

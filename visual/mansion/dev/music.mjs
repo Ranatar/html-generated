@@ -121,6 +121,27 @@ ok('смена пластинки открывает конверт: ' + rec.tit
 ok('граммофон играет пластинку Лин из файла', rec.playing === 'lin');
 ok('пластинка держит очередь, мотив поверх неё молчит', rec.ranks.includes(4) && !rec.m);
 ok('игла снята — очередь свободна', rec.after.length === 0 && !rec.on);
+// сны: сон о хранителе звучит под картиной (ранг сна), пробуждение гасит музыку
+const dream = await ev(async () => {
+  const a = villa.ACTIONS.find(x => x.id === 'sleep');
+  for (let i = 0; i < 12; i++) {
+    const before = JSON.parse(localStorage.getItem('villa.dreams') || '[]').length;
+    villa.dreams.sleep(a);
+    const seen = JSON.parse(localStorage.getItem('villa.dreams') || '[]'),
+      id = seen.length > before ? seen[seen.length - 1] : null,
+      keeper = ['candle', 'piano', 'sky', 'keys', 'road', 'chess'].includes(id);
+    await new Promise(r => setTimeout(r, 3600));
+    const during = villa.music.playing().slice();
+    villa.dreams.wake();
+    await new Promise(r => setTimeout(r, 1900));
+    const after = villa.music.playing().slice();
+    villa.games.leave && villa.games.leave();
+    if (keeper) return { id, during, after };
+  }
+  return null;
+});
+ok('сон о хранителе звучит: ' + (dream && dream.id), dream && dream.during.includes(3));
+ok('пробуждение гасит музыку сна', dream && !dream.after.includes(3));
 console.log(JSON.stringify(dur));
 await browser.close();
 if (bad.length) {

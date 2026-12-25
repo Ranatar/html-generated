@@ -1,6 +1,7 @@
 // Сон: лечь на кровать, уснуть, увидеть сон — картину, которая медленно проступает, и строки по одной. Проснуться утром.
 import { pickDream, EMPTY } from '../story/dreams.js';
 import { season as seasonOf } from '../core/weather.js';
+import { play as playMusic, RANK } from './music.js';
 const seeded = s => () => {
   s = (s * 16807) % 2147483647;
   return s / 2147483647;
@@ -246,7 +247,9 @@ export function mountDreams({ S, $, el, store, engine, games, rig, now, setHour,
       if (t >= dur) return wake();
       run.raf = requestAnimationFrame(frame);
     };
-    run = { raf: requestAnimationFrame(frame), night };
+    // сны о хранителях звучат: мотив в увеличении, с первой строкой; к пробуждению гаснет (docs/plan-music.md, Д4)
+    const music = d && d.keeper ? playMusic('dream-' + d.id, { rank: RANK.dream, delay: 2.5 }) : null;
+    run = { raf: requestAnimationFrame(frame), night, music };
     box.onclick = () => wake();
     box.focus({ preventScroll: true });
   }
@@ -255,6 +258,7 @@ export function mountDreams({ S, $, el, store, engine, games, rig, now, setHour,
     if (!run) return;
     cancelAnimationFrame(run.raf);
     const night = run.night;
+    if (run.music) run.music.then(h => h && h.stop(1.6));
     run = null;
     const box = $('dream');
     box.classList.add('wake');
