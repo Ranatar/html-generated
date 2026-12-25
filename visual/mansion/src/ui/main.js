@@ -47,6 +47,7 @@ import {
   drip,
   whistle,
 } from './sound.js';
+import * as Music from './music.js';
 import { mountPalace } from './palace-panel.js';
 import { mountBelongings } from './belongings.js';
 import { mountTime } from './time.js';
@@ -1656,6 +1657,7 @@ async function start() {
 }
 window.villa = {
   ACTIONS,
+  music: Music,
   opened,
   get belong() {
     return belong;

@@ -8,6 +8,10 @@
   var __commonJS = (cb, mod) => function __require() {
     return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
   };
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
   var __copyProps = (to, from, except, desc) => {
     if (from && typeof from === "object" || typeof from === "function") {
       for (let key of __getOwnPropNames(from))
@@ -722,7 +726,7 @@
   function wallSolids() {
     const out2 = [];
     for (const w of WALLS) {
-      const y = FLOORS[w.floor].y, top2 = y + S2, holes = OPENINGS.filter((o) => o.wall === w.id && o.type !== "window").sort((a, b2) => a.at - b2.at);
+      const y = FLOORS[w.floor].y, top3 = y + S2, holes = OPENINGS.filter((o) => o.wall === w.id && o.type !== "window").sort((a, b2) => a.at - b2.at);
       const seg = (a, b2, y0, y1, id) => {
         if (b2 - a < 1e-3) return;
         const m = (a + b2) / 2, h = (b2 - a) / 2;
@@ -732,11 +736,11 @@
       };
       let c = w.from;
       for (const o of holes) {
-        seg(c, o.at - o.w / 2, y, top2, w.id);
-        seg(o.at - o.w / 2, o.at + o.w / 2, y + (o.leafH || o.h), top2, w.id);
+        seg(c, o.at - o.w / 2, y, top3, w.id);
+        seg(o.at - o.w / 2, o.at + o.w / 2, y + (o.leafH || o.h), top3, w.id);
         c = o.at + o.w / 2;
       }
-      seg(c, w.to, y, top2, w.id);
+      seg(c, w.to, y, top3, w.id);
     }
     return out2;
   }
@@ -902,8 +906,8 @@
         const p = spiralAt(x, z), s2 = SPIRAL;
         if (p.r < s2.r + 0.06 && p.u <= s2.turn && p.r >= s2.walk[0] && p.r <= s2.walk[1])
           out2.push(s2.y0 + (s2.y1 - s2.y0) * p.u / s2.turn);
-        const top2 = p.box && p.u >= s2.top[0] && p.u <= s2.top[1] && p.r > 0.3, ax = Math.abs(x), az = Math.abs(z);
-        if (top2 || !p.box && (ax < ATTIC.x && az < ATTIC.z || z > 0 && z < ATTIC.nicheZ && ATTIC.niches.some((n2) => Math.abs(x - n2) < ATTIC.nicheHalf)))
+        const top3 = p.box && p.u >= s2.top[0] && p.u <= s2.top[1] && p.r > 0.3, ax = Math.abs(x), az = Math.abs(z);
+        if (top3 || !p.box && (ax < ATTIC.x && az < ATTIC.z || z > 0 && z < ATTIC.nicheZ && ATTIC.niches.some((n2) => Math.abs(x - n2) < ATTIC.nicheHalf)))
           out2.push(2 * S2);
       }
       return out2;
@@ -2976,18 +2980,18 @@
   };
   var mix = (a, b2, t) => a + (b2 - a) * t;
   var soft = (M2, w, h, d, r, x = 0, y = 0, z = 0, puff = 0, seg = Math.min(w, h, d) < 0.07 ? 1 : 2) => M2.rbox(w, h, d, r, x, y, z, puff, seg);
-  function cloth(M2, hx, z0, z1, top2, drop, { nu = 60, nv = 50, foot: foot3 = true, amp = 1, wave = 6e-3, seed = 0 } = {}) {
+  function cloth(M2, hx, z0, z1, top3, drop, { nu = 60, nv = 50, foot: foot3 = true, amp = 1, wave = 6e-3, seed = 0 } = {}) {
     const R3 = 0.055;
     M2.surface(
       (s2, t) => {
         const u = (0.5 - s2) * 2 * (hx + drop), v = z0 + t * (z1 - z0 + (foot3 ? drop : 0)), qx = Math.max(-hx, Math.min(hx, u)), qz = Math.min(z1, v), dx = u - qx, dz = v - qz, d = Math.hypot(dx, dz);
-        if (d < 1e-6) return [u, top2 + wave * (Math.sin(u * 5 + v * 3 + seed) + Math.sin(v * 9 - u * 4 + seed * 2)), v];
+        if (d < 1e-6) return [u, top3 + wave * (Math.sin(u * 5 + v * 3 + seed) + Math.sin(v * 9 - u * 4 + seed * 2)), v];
         const a = Math.min(d / R3, T), k = sm(d / drop), p = qx * Math.sign(dz || 1) + qz * Math.sign(dx || 1) + Math.atan2(dz, Math.abs(dx)) * 0.16, o = R3 * Math.sin(a) + amp * k * (0.022 + 0.02 * Math.sin(p * 21 + seed) + 0.012 * Math.sin(p * 38 + 1 + seed));
         return [
           qx + dx / d * o,
           Math.max(
             0.03,
-            top2 + wave * (Math.sin(qx * 5 + qz * 3 + seed) + Math.sin(qz * 9 - qx * 4 + seed * 2)) * (1 - k) - R3 * (1 - Math.cos(a)) - Math.max(0, d - R3 * T)
+            top3 + wave * (Math.sin(qx * 5 + qz * 3 + seed) + Math.sin(qz * 9 - qx * 4 + seed * 2)) * (1 - k) - R3 * (1 - Math.cos(a)) - Math.max(0, d - R3 * T)
           ),
           qz + dz / d * o
         ];
@@ -3330,8 +3334,8 @@
         for (const s2 of [-1, 1]) {
           M2.mat("bedSilk").surface(
             (a, t) => {
-              const u = s2 > 0 ? a : 1 - a, Y = 0.02 + t * (y - 0.01), tie = 1.5, up = sm((Y - tie) / (y - tie)), lo = sm((tie - Y) / 0.9), ph = mix(0.5, 1.5, u), top2 = [Math.sin(ph) * (r - 0.055), Math.cos(ph) * (r - 0.055)], g2 = [mix(0.78, 0.98, u), 0.1 - 0.03 * u], bot = [mix(0.94, 1.08, u), 0.12 - 0.05 * u];
-              const sag = 0.1 * Math.sin(Math.PI * up) * (1 - u * 0.5), f = 0.02 * Math.sin(u * 4.5 * 2 * Math.PI) * (0.5 + 0.7 * up + 0.4 * lo), b2 = Y > tie ? [mix(g2[0], top2[0], up ** 1.2), mix(g2[1], top2[1], up)] : [mix(g2[0], bot[0], lo), mix(g2[1], bot[1], lo)];
+              const u = s2 > 0 ? a : 1 - a, Y = 0.02 + t * (y - 0.01), tie = 1.5, up = sm((Y - tie) / (y - tie)), lo = sm((tie - Y) / 0.9), ph = mix(0.5, 1.5, u), top3 = [Math.sin(ph) * (r - 0.055), Math.cos(ph) * (r - 0.055)], g2 = [mix(0.78, 0.98, u), 0.1 - 0.03 * u], bot = [mix(0.94, 1.08, u), 0.12 - 0.05 * u];
+              const sag = 0.1 * Math.sin(Math.PI * up) * (1 - u * 0.5), f = 0.02 * Math.sin(u * 4.5 * 2 * Math.PI) * (0.5 + 0.7 * up + 0.4 * lo), b2 = Y > tie ? [mix(g2[0], top3[0], up ** 1.2), mix(g2[1], top3[1], up)] : [mix(g2[0], bot[0], lo), mix(g2[1], bot[1], lo)];
               return [s2 * (b2[0] + f * 0.35), Y - sag * 0.4 * Math.sin(Math.PI * u), b2[1] + f + sag * 0.35];
             },
             28,
@@ -3370,10 +3374,10 @@
         for (const x of [-0.82, 0.82])
           for (const z of [-0.9, 1])
             M2.lathe([[0.022, 0], [0.036, 0.05], [0.03, 0.12]], 10, x, 0, z);
-        const W4 = 1.84, top2 = (x) => 1.16 + 0.18 * Math.cos(Math.min(1, Math.abs(x) / 0.86) * T) ** 0.8, zh = zb + 0.05;
+        const W4 = 1.84, top3 = (x) => 1.16 + 0.18 * Math.cos(Math.min(1, Math.abs(x) / 0.86) * T) ** 0.8, zh = zb + 0.05;
         M2.mat("bedSmoke").surface(
           (s2, t) => {
-            const x = (s2 - 0.5) * (W4 - 0.12), H3 = top2(x) - 0.05, y = 0.28 + t * (H3 - 0.28), e = Math.min(1, Math.min(0.5 - Math.abs(s2 - 0.5), (1 - t) * 0.5) * 14), gx = x / 0.23, gy = (y - 0.42) / 0.2, a = Math.abs(Math.sin((gx + gy) * T)), b2 = Math.abs(Math.sin((gx - gy) * T));
+            const x = (s2 - 0.5) * (W4 - 0.12), H3 = top3(x) - 0.05, y = 0.28 + t * (H3 - 0.28), e = Math.min(1, Math.min(0.5 - Math.abs(s2 - 0.5), (1 - t) * 0.5) * 14), gx = x / 0.23, gy = (y - 0.42) / 0.2, a = Math.abs(Math.sin((gx + gy) * T)), b2 = Math.abs(Math.sin((gx - gy) * T));
             return [x, y, zh + 0.01 + 0.055 * Math.sqrt(Math.max(0, e)) * (0.45 + 0.55 * Math.sqrt(Math.min(a, b2)))];
           },
           56,
@@ -3388,7 +3392,7 @@
             [-W4 / 2 + 0.03, 0.7, zh + 0.012],
             ...Array.from({ length: 19 }, (_, i) => {
               const x = -W4 / 2 + 0.03 + (W4 - 0.06) * i / 18;
-              return [x, top2(x), zh + 0.012];
+              return [x, top3(x), zh + 0.012];
             }),
             [W4 / 2 - 0.03, 0.7, zh + 0.012],
             [W4 / 2 - 0.03, 0.2, zh + 0.012]
@@ -3399,7 +3403,7 @@
         M2.mat("bedSmoke").surface(
           (s2, t) => {
             const x = (0.5 - s2) * (W4 - 0.08);
-            return [x, 0.2 + t * (top2(x) - 0.2), zh - 0.012];
+            return [x, 0.2 + t * (top3(x) - 0.2), zh - 0.012];
           },
           18,
           4,
@@ -4097,14 +4101,14 @@
   function softBox(M2, w, h, d, x = 0, y = 0, z = 0, o = {}) {
     const e = o.round == null ? 0.3 : o.round, crown2 = o.crown || 0, belly = o.belly || 0, sag = o.sag || 0, wr = o.wrinkle == null ? 4e-3 : o.wrinkle, r = seeded(o.seed || 1), ph = [r() * T2, r() * T2, r() * T2], tuft = o.tuft, arch = o.arch || (() => 0);
     const P2 = (u, v) => {
-      const cu = Math.sin(u), su = Math.cos(u), cv = Math.cos(v), sv = Math.sin(v), ex = sp(cu, e) * sp(cv, e), ez = sp(su, e) * sp(cv, e), ey = sp(sv, e), top2 = Math.max(0, ey), mid = 1 - Math.abs(ey);
+      const cu = Math.sin(u), su = Math.cos(u), cv = Math.cos(v), sv = Math.sin(v), ex = sp(cu, e) * sp(cv, e), ez = sp(su, e) * sp(cv, e), ey = sp(sv, e), top3 = Math.max(0, ey), mid = 1 - Math.abs(ey);
       let X = ex * w / 2, Z2 = ez * d / 2, Y = (ey + 1) / 2 * h;
       const xn = clamp2(2 * X / w), zn = clamp2(2 * Z2 / d), dome = Math.max(0, (1 - xn * xn) * (1 - zn * zn));
-      Y += top2 * (crown2 * dome - sag * dome * dome + arch(xn));
+      Y += top3 * (crown2 * dome - sag * dome * dome + arch(xn));
       X *= 1 + belly * mid * (1 - zn * zn);
       Z2 *= 1 + belly * mid * (1 - xn * xn);
       const n2 = wr * (Math.sin(xn * 9 + ph[0]) * Math.sin(zn * 7 + ph[1]) + 0.6 * Math.sin((xn + zn) * 13 + ph[2]));
-      Y += top2 * n2;
+      Y += top3 * n2;
       Z2 += Math.max(0, ez) * mid * n2;
       if (tuft && ez > 0.3 && Math.abs(ey) < 0.92) {
         const [cols, rows, depth] = tuft, gx = (xn + 1) / 2 * cols, gy = Y / h * rows % 1, row = Math.floor(Y / h * rows), off = row & 1 ? 0.5 : 0, fx = (gx + off) % 1, dd = Math.hypot((fx - 0.5) * 1.2, gy - 0.5);
@@ -5990,7 +5994,7 @@
       const k = (q - L[i]) / (L[i + 1] - L[i]);
       return [path[i][0] + (path[i + 1][0] - path[i][0]) * k, path[i][1] + (path[i + 1][1] - path[i][1]) * k];
     };
-    const top2 = (t) => {
+    const top3 = (t) => {
       const z = at(t)[1], k = Math.min(1, Math.max(0, (b2 - z) / (d * 0.95)));
       return 0.56 + 0.22 * k * k * (3 - 2 * k);
     }, n2 = Math.round(T16 / 0.16);
@@ -5998,7 +6002,7 @@
     M2.surface(
       (s2, t) => {
         const [x, z] = at(1 - s2);
-        return [x, 0.06 + (top2(1 - s2) - 0.06) * t, z];
+        return [x, 0.06 + (top3(1 - s2) - 0.06) * t, z];
       },
       n2,
       3,
@@ -6008,7 +6012,7 @@
     M2.surface(
       (s2, t) => {
         const [x, z] = at(s2), k = 0.94;
-        return [x * k, 0.3 + (top2(s2) - 0.3) * t, z * k + 0.01];
+        return [x * k, 0.3 + (top3(s2) - 0.3) * t, z * k + 0.01];
       },
       n2,
       2,
@@ -6018,7 +6022,7 @@
     M2.tube(
       Array.from({ length: n2 + 1 }, (_, i) => {
         const [x, z] = at(i / n2);
-        return [x * 0.97, top2(i / n2), z * 0.97];
+        return [x * 0.97, top3(i / n2), z * 0.97];
       }),
       0.028,
       5
@@ -8532,8 +8536,8 @@
         M2.rbox(0.5, 0.15, 0.54, 0.055, 0, 0.29, 0.06, 0.03, 2);
         const wall3 = (r, s2) => M2.surface(
           (a, t) => {
-            const q = Math.PI * (s2 > 0 ? 1 - a : a) * 1.24 - Math.PI * 0.12, k = Math.max(0, Math.sin(q)) ** 1.4, top2 = 0.6 + 0.23 * k;
-            return [Math.cos(q) * (r + 0.02 * t), 0.24 + (top2 - 0.24) * t, -Math.sin(q) * (r + 0.02 * t) * 0.98 + 0.03];
+            const q = Math.PI * (s2 > 0 ? 1 - a : a) * 1.24 - Math.PI * 0.12, k = Math.max(0, Math.sin(q)) ** 1.4, top3 = 0.6 + 0.23 * k;
+            return [Math.cos(q) * (r + 0.02 * t), 0.24 + (top3 - 0.24) * t, -Math.sin(q) * (r + 0.02 * t) * 0.98 + 0.03];
           },
           20,
           3,
@@ -9132,7 +9136,7 @@
       const f = r() * 6;
       M2.surface(
         (s2, t) => {
-          const a = s2 * 2 * Math.PI, top2 = Math.min(1, (1 - t) / 0.12), k = t > 0.88 ? Math.sqrt(Math.max(0, top2)) : 1, e = 1 + 0.12 * (1 - t);
+          const a = s2 * 2 * Math.PI, top3 = Math.min(1, (1 - t) / 0.12), k = t > 0.88 ? Math.sqrt(Math.max(0, top3)) : 1, e = 1 + 0.12 * (1 - t);
           return [
             x + Math.sin(a) * th / 2 * (0.6 + 0.4 * k) * (1 + 0.25 * Math.sin(t * 5 + f)),
             y - 0.05 - L * (1 - t),
@@ -9838,13 +9842,13 @@
         const q = [y0, 0.4, 0.66, y1];
         for (let i = 0; i < 3; i++) front2(M2, mat, a, q[i], b2, q[i + 1], fz, "c");
       } else {
-        const top2 = kind === "mix" ? 0.68 : y1;
+        const top3 = kind === "mix" ? 0.68 : y1;
         if (kind === "mix") front2(M2, mat, a, 0.68, b2, y1, fz, "c");
         if (cw > 0.62) {
           const m = (a + b2) / 2;
-          front2(M2, mat, a, y0, m, top2, fz, "r", top2 - 0.12);
-          front2(M2, mat, m, y0, b2, top2, fz, "l", top2 - 0.12);
-        } else front2(M2, mat, a, y0, b2, top2, fz, x - x0 < w / 2 ? "r" : "l", top2 - 0.12);
+          front2(M2, mat, a, y0, m, top3, fz, "r", top3 - 0.12);
+          front2(M2, mat, m, y0, b2, top3, fz, "l", top3 - 0.12);
+        } else front2(M2, mat, a, y0, b2, top3, fz, x - x0 < w / 2 ? "r" : "l", top3 - 0.12);
       }
       x += cw;
     }
@@ -12145,9 +12149,9 @@
         const c = CELLAR, G5 = DIM.ground, y0 = c.yBot - G5, n2 = c.risers, t = (c.zTop - c.zBot) / n2, rise = (c.yTop - c.yBot) / n2, w = c.wall, xm = (c.x0 + c.x1) / 2, W4 = c.x1 - c.x0, HX5 = DIM.halfX, d = c.door;
         M2.mat("limestone");
         for (let i = 0; i < n2; i++) {
-          const top2 = -(i + 1) * rise, z12 = c.zTop - i * t;
-          M2.box(W4, top2 - y0 + 0.1, t, xm, y0 - 0.1, z12 - t / 2, "tk");
-          M2.box(W4, 0.035, 0.03, xm, top2 - 0.035, z12 - t + 0.015, "tk");
+          const top3 = -(i + 1) * rise, z12 = c.zTop - i * t;
+          M2.box(W4, top3 - y0 + 0.1, t, xm, y0 - 0.1, z12 - t / 2, "tk");
+          M2.box(W4, 0.035, 0.03, xm, top3 - 0.035, z12 - t + 0.015, "tk");
         }
         M2.mat("cellarFloor").box(W4, 0.1, c.zBot - c.landing, xm, y0 - 0.1, (c.zBot + c.landing) / 2, "t");
         M2.mat("plinth");
@@ -13933,12 +13937,12 @@
         M2.quad(P2(s2.r, u1, y - 0.045), P2(0.05, u1, y - 0.045), P2(0.05, u1, y), P2(s2.r, u1, y));
         M2.mat("iron");
         for (const q of [0.25, 0.75]) {
-          const u = i * du + du * q, b3 = P2(s2.r - 0.045, u, 0), top2 = s2.y0 + u / du * rise + 0.95;
+          const u = i * du + du * q, b3 = P2(s2.r - 0.045, u, 0), top3 = s2.y0 + u / du * rise + 0.95;
           M2.tube(
             [
               [b3[0], y, b3[2]],
-              [b3[0], (y + top2) / 2, b3[2]],
-              [b3[0], top2, b3[2]]
+              [b3[0], (y + top3) / 2, b3[2]],
+              [b3[0], top3, b3[2]]
             ],
             9e-3,
             5
@@ -13957,7 +13961,7 @@
     });
   }
   function attic(M2) {
-    const A = ATTIC, y = 2 * S3, H3 = SPIRAL.hole, top2 = (x, z) => roofY(x, z) - 0.17, rx = HX4 - HZ3, X = A.x, Z2 = A.z, zc = X - rx, P2 = (x, z) => [x, top2(x, z), z];
+    const A = ATTIC, y = 2 * S3, H3 = SPIRAL.hole, top3 = (x, z) => roofY(x, z) - 0.17, rx = HX4 - HZ3, X = A.x, Z2 = A.z, zc = X - rx, P2 = (x, z) => [x, top3(x, z), z];
     M2.in("attic", "shell", () => {
       const hole = (x, z) => Math.abs(x - SPIRAL.x) < H3 && Math.abs(z - SPIRAL.z) < H3;
       M2.mat("boards").grid(
@@ -13973,7 +13977,7 @@
         M2.surface(
           (s2, t) => {
             const x = x0 + (x1 - x0) * s2, z = z0 + (z1 - z0) * s2;
-            return [x, y + (top2(x, z) - y) * t, z];
+            return [x, y + (top3(x, z) - y) * t, z];
           },
           Math.max(1, Math.round(L / 0.35)),
           6,
@@ -14012,7 +14016,7 @@
         }
       }
       for (const n2 of A.niches) {
-        const w = A.nicheHalf, z1 = A.nicheZ, y1 = 9.3, ap = 9.74, x0 = n2 - w, x1 = n2 + w, yk = top2(n2, Z2);
+        const w = A.nicheHalf, z1 = A.nicheZ, y1 = 9.3, ap = 9.74, x0 = n2 - w, x1 = n2 + w, yk = top3(n2, Z2);
         M2.mat("boards").quad([x0, y, z1], [x1, y, z1], [x1, y, Z2], [x0, y, Z2]);
         M2.mat("plaster");
         M2.quad([x0, y, z1], [x0, y, Z2], [x0, y1, Z2], [x0, y1, z1]);
@@ -14244,9 +14248,9 @@
     });
     M2.mat("ivory").box(0.012, 0.05, 0.012, 0, 0, 0.032);
   }
-  function cord(M2, top2, len2) {
-    M2.mat("linen").cyl(3e-3, 3e-3, len2, 5, top2[0], top2[1] - len2, top2[2], false);
-    M2.mat("gold").ball(0.014, 8, top2[0], top2[1] - len2 - 0.01, top2[2]);
+  function cord(M2, top3, len2) {
+    M2.mat("linen").cyl(3e-3, 3e-3, len2, 5, top3[0], top3[1] - len2, top3[2], false);
+    M2.mat("gold").ball(0.014, 8, top3[0], top3[1] - len2 - 0.01, top3[2]);
   }
 
   // src/rooms/story.js
@@ -14950,7 +14954,7 @@
     }
     /** Напечатанный текст: лист выезжает из-за валика строка за строкой. */
     type(text) {
-      const R3 = this.reply ? wrapText(this.reply) : [], L0 = wrapText(text), L = R3.length ? [...L0, "", ...R3] : L0, own = L0.length, c = this.canvas, x = c.getContext("2d"), px = c.width / 0.21, top2 = 0.02, now2 = top2 + L.length * LINE, H3 = 880 / px, scroll = Math.max(0, now2 + 0.02 - H3);
+      const R3 = this.reply ? wrapText(this.reply) : [], L0 = wrapText(text), L = R3.length ? [...L0, "", ...R3] : L0, own = L0.length, c = this.canvas, x = c.getContext("2d"), px = c.width / 0.21, top3 = 0.02, now2 = top3 + L.length * LINE, H3 = 880 / px, scroll = Math.max(0, now2 + 0.02 - H3);
       x.fillStyle = "#d9cfb6";
       x.fillRect(0, 0, c.width, c.height);
       x.fillStyle = "#120e0b";
@@ -14962,7 +14966,7 @@
         [...s2].forEach((ch, k) => {
           const j = Math.sin(i * 91 + k * 37) * 0.7 - (nina && ch === "Т" ? LINE * px * 0.12 : 0);
           x.globalAlpha = nina ? 0.72 + 0.1 * Math.sin(k * 5) : 0.9 + 0.1 * Math.sin(i * 13 + k * 7);
-          x.fillText(ch, 0.014 * px + k * 54e-4 * px, (top2 + (i + 0.8) * LINE - scroll) * px + j);
+          x.fillText(ch, 0.014 * px + k * 54e-4 * px, (top3 + (i + 0.8) * LINE - scroll) * px + j);
         });
       });
       x.globalAlpha = 1;
@@ -15099,6 +15103,9 @@
   var wet = null;
   var noise = null;
   var master = null;
+  var music = null;
+  var musicLevel = 0.8;
+  var musicOn = true;
   var volume = 1;
   var notes = /* @__PURE__ */ new Map();
   var water = /* @__PURE__ */ new Map();
@@ -15113,6 +15120,9 @@
     master = ctx.createGain();
     master.gain.value = volume;
     master.connect(ctx.destination);
+    music = ctx.createGain();
+    music.gain.value = musicOn ? musicLevel : 0;
+    music.connect(master);
     out = ctx.createDynamicsCompressor();
     out.threshold.value = -16;
     out.connect(master);
@@ -15409,6 +15419,15 @@
   var discDistance = (d) => {
     if (disc2) disc2.g.gain.setTargetAtTime(1.5 / (1 + (d / 3) ** 2), ctx.currentTime, 0.2);
   };
+  var audio = () => start();
+  var musicBus = () => start() ? music : null;
+  var things = () => start() ? { out, wet } : null;
+  function setMusic(level, on2) {
+    musicLevel = level;
+    musicOn = on2;
+    if (music) music.gain.setTargetAtTime(on2 ? level : 0, ctx.currentTime, 0.08);
+  }
+  var musicMuted = () => !musicOn || musicLevel === 0 || volume === 0;
   function setVolume(v) {
     volume = v;
     if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.05);
@@ -15694,7 +15713,7 @@
       ["Средний", { depth: 2, ms: 600, slack: 20 }],
       ["Сильный", { depth: 4, ms: 1500, slack: 6 }]
     ];
-    let G5 = null, past = [], sel = -1, last2 = [], busy = 0, level = +(store2.get("chess-level") || 1);
+    let G5 = null, past = [], sel = -1, last2 = [], busy2 = 0, level = +(store2.get("chess-level") || 1);
     const board2 = () => {
       const E2 = engine2();
       if (!G5) {
@@ -15718,7 +15737,7 @@
     function state(t) {
       const r = result(G5), c = inCheck(G5);
       text(
-        t || (r === "mate" ? G5.side > 0 ? "Мат. Дом выиграл." : "Мат. Вы выиграли." : r === "draw" ? "Ничья." : busy ? "Дом думает…" : c ? "Шах. Ваш ход." : "Ваш ход, вы играете белыми.")
+        t || (r === "mate" ? G5.side > 0 ? "Мат. Дом выиграл." : "Мат. Вы выиграли." : r === "draw" ? "Ничья." : busy2 ? "Дом думает…" : c ? "Шах. Ваш ход." : "Ваш ход, вы играете белыми.")
       );
       engine2().games.paint({
         sel,
@@ -15727,9 +15746,9 @@
         check: c ? G5.b.indexOf(6 * G5.side) : -1
       });
       rig2.dirty = true;
-      $2("d-back") && ($2("d-back").disabled = !past.length || busy);
+      $2("d-back") && ($2("d-back").disabled = !past.length || busy2);
     }
-    function play(m) {
+    function play2(m) {
       const next = make(G5, m);
       engine2().games.move(m, next.b);
       G5 = next;
@@ -15764,15 +15783,15 @@
     });
     function answer() {
       if (result(G5)) return state();
-      const id = busy = now2();
+      const id = busy2 = now2();
       state();
       const opt = LEVEL[level][1], t0 = performance.now();
       ask(G5, opt).then(
         (m) => setTimeout(
           () => {
-            if (busy !== id) return;
-            busy = 0;
-            if (m) play(m);
+            if (busy2 !== id) return;
+            busy2 = 0;
+            if (m) play2(m);
             state();
           },
           Math.max(0, 520 - (performance.now() - t0))
@@ -15780,7 +15799,7 @@
       );
     }
     function chessTap(x, y) {
-      if (busy || result(G5) || G5.side < 0) return;
+      if (busy2 || result(G5) || G5.side < 0) return;
       const i = engine2().games.pick(x, y);
       if (i < 0) {
         sel = -1;
@@ -15789,7 +15808,7 @@
       const L = moves(G5).filter((m) => m.from === sel && m.to === i);
       if (L.length) {
         past.push(fen(G5));
-        play(L[0]);
+        play2(L[0]);
         answer();
       } else {
         sel = G5.b[i] > 0 && i !== sel ? i : -1;
@@ -15805,7 +15824,7 @@
         lv.textContent = "Соперник: " + LEVEL[level][0].toLowerCase();
       });
       const back = btn("Вернуть ход", () => {
-        if (busy || !past.length) return;
+        if (busy2 || !past.length) return;
         G5 = parse(past.pop());
         last2 = [];
         sel = -1;
@@ -15816,7 +15835,7 @@
       back.id = "d-back";
       panel([
         btn("Новая партия", () => {
-          busy = 0;
+          busy2 = 0;
           G5 = parse(START);
           past = [];
           last2 = [];
@@ -16883,8 +16902,8 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
   function garment(M2, o) {
     const r = seeded(o.seed || 7), L = o.L, W0 = along(o.widths, 0), W4 = (t) => along(o.widths, t), D0 = o.depth || 0.1, D3 = (t) => D0 * (1 - 0.45 * smooth3(clamp3(t * 1.4))) + (o.flare || 0) * t * t, tOpen = o.tOpen || 0.36, g2 = (t) => o.open ? o.open * Math.max(0, 1 - t / tOpen) : 0, p = o.p || 0.62, nF = o.folds || 7, drape = o.drape == null ? 0.16 : o.drape, ph = [r() * T12, r() * T12, r() * T12], shY = (x) => -0.034 - 0.05 * Math.pow(Math.min(1, Math.abs(x) / (W0 / 2)), 1.6), hemY = (a) => -L - 0.012 * Math.sin(2 * a + ph[0]) * drape * 4 - 6e-3 * Math.sin(5 * a + ph[1]), bands = o.bands || 0;
     const raw = (t0, a) => {
-      const t = clamp3(t0, 0, 1), sx = spow(Math.sin(a), p), sz = spow(Math.cos(a), p), A = drape * (0.06 + Math.pow(t, 1.4)), f = A * (Math.sin(nF * a + ph[2] + t * 2.2) * 0.6 + Math.sin(nF * 1.7 * a + ph[0] - t * 3) * 0.4), b2 = bands ? 0.16 * (Math.pow(Math.abs(Math.sin(PI9 * bands * t)), 0.6) - 0.55) : 0, w = W4(t) / 2 * (1 + f * 0.25 + b2 * 0.25), d = D3(t) / 2 * (1 + f + b2), x = sx * w, top2 = shY(spow(Math.sin(a), p) * (W0 / 2));
-      return [x, lerp2(top2, hemY(a), t), sz * d];
+      const t = clamp3(t0, 0, 1), sx = spow(Math.sin(a), p), sz = spow(Math.cos(a), p), A = drape * (0.06 + Math.pow(t, 1.4)), f = A * (Math.sin(nF * a + ph[2] + t * 2.2) * 0.6 + Math.sin(nF * 1.7 * a + ph[0] - t * 3) * 0.4), b2 = bands ? 0.16 * (Math.pow(Math.abs(Math.sin(PI9 * bands * t)), 0.6) - 0.55) : 0, w = W4(t) / 2 * (1 + f * 0.25 + b2 * 0.25), d = D3(t) / 2 * (1 + f + b2), x = sx * w, top3 = shY(spow(Math.sin(a), p) * (W0 / 2));
+      return [x, lerp2(top3, hemY(a), t), sz * d];
     };
     const nrm = (t, a) => {
       const e = 1e-3, n2 = unit(cross2(sub2(raw(t, a - e), raw(t, a + e)), sub2(raw(t + e, a), raw(t - e, a))));
@@ -17113,23 +17132,23 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       const ww = w - i * 0.012 - r() * 6e-3, dd = d - i * 0.01;
       M2.mat(mat).rbox(ww, h, dd, 0.014, (r() - 0.5) * 6e-3, i * (h - 4e-3), (r() - 0.5) * 4e-3, 6e-3, 3);
     }
-    const top2 = layers * (h - 4e-3) + 2e-3;
-    M2.mat(mat).tube([[-w * 0.4, top2, d * 0.35], [0, top2 + 6e-3, 0.02], [w * 0.38, top2, -d * 0.36]], 0.013, 8);
-    M2.tube([[w * 0.4, top2 - 2e-3, d * 0.32], [0, top2 + 4e-3, 0], [-w * 0.36, top2 - 2e-3, -d * 0.35]], 0.012, 8);
+    const top3 = layers * (h - 4e-3) + 2e-3;
+    M2.mat(mat).tube([[-w * 0.4, top3, d * 0.35], [0, top3 + 6e-3, 0.02], [w * 0.38, top3, -d * 0.36]], 0.013, 8);
+    M2.tube([[w * 0.4, top3 - 2e-3, d * 0.32], [0, top3 + 4e-3, 0], [-w * 0.36, top3 - 2e-3, -d * 0.35]], 0.012, 8);
     M2.tube(
       Array.from({ length: 13 }, (_, i) => {
         const a = PI9 * (i / 12);
-        return [Math.cos(a) * 0.07, top2 + 4e-3, -d / 2 + 0.03 + Math.sin(a) * 0.05];
+        return [Math.cos(a) * 0.07, top3 + 4e-3, -d / 2 + 0.03 + Math.sin(a) * 0.05];
       }),
       8e-3,
       6
     );
-    M2.rbox(w - 0.02, h * 0.7, 0.03, 0.01, 0, top2 - h * 1.2, d / 2 - 0.012, 4e-3, 2);
+    M2.rbox(w - 0.02, h * 0.7, 0.03, 0.01, 0, top3 - h * 1.2, d / 2 - 0.012, 4e-3, 2);
     M2.mat("horn");
-    for (let i = 0; i < 4; i++) disc3(M2, [-0.075 + i * 0.05, top2 - h * 0.35, d / 2 + 2e-3], [0, 0, 1], 7e-3, 4e-3);
+    for (let i = 0; i < 4; i++) disc3(M2, [-0.075 + i * 0.05, top3 - h * 0.35, d / 2 + 2e-3], [0, 0, 1], 7e-3, 4e-3);
   }
   function shoe(M2, mat, o, sx = 0, mirror = 1) {
-    const len2 = o.len, w = o.w || 0.088, heel = o.heel || 0, sole = o.sole || 0.01, tv = o.vamp || 0.5, H3 = o.H || ((t) => 0.07 * (1 - 0.55 * Math.pow(Math.max(0, t - 0.45) / 0.55, 1.3))), top2 = o.top || ((t) => H3(t) * 0.6), tip = (t) => t > 0.88 ? Math.sqrt(Math.max(4e-4, 1 - Math.pow((t - 0.88) / 0.12, 2))) : 1, back = (t) => t < 0.07 ? Math.sqrt(Math.max(4e-4, 1 - Math.pow((0.07 - t) / 0.07, 2))) : 1, b2 = (t) => {
+    const len2 = o.len, w = o.w || 0.088, heel = o.heel || 0, sole = o.sole || 0.01, tv = o.vamp || 0.5, H3 = o.H || ((t) => 0.07 * (1 - 0.55 * Math.pow(Math.max(0, t - 0.45) / 0.55, 1.3))), top3 = o.top || ((t) => H3(t) * 0.6), tip = (t) => t > 0.88 ? Math.sqrt(Math.max(4e-4, 1 - Math.pow((t - 0.88) / 0.12, 2))) : 1, back = (t) => t < 0.07 ? Math.sqrt(Math.max(4e-4, 1 - Math.pow((0.07 - t) / 0.07, 2))) : 1, b2 = (t) => {
       const q = clamp3(t);
       return w / 2 * tip(q) * back(q) * (q < 0.65 ? 0.8 + 0.2 * smooth3(q / 0.65) : 1 - 0.2 * Math.pow((q - 0.65) / 0.35, 2));
     }, Hk = (t) => H3(clamp3(t)) * Math.pow(tip(clamp3(t)), 0.7), P2 = o.P || (() => 0.75), sway = (t) => mirror * 0.01 * Math.sin(PI9 * clamp3(t)) * clamp3((t - 0.3) * 2), lift = (t) => heel * (1 - smooth3(clamp3((t - 0.1) / 0.55))), z = (t) => -len2 / 2 + clamp3(t) * len2, sec = (t, f, k = 1) => {
@@ -17137,7 +17156,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       return [sway(t) - Math.cos(f) * bb * (1 - 0.1 * sn), lift(t) + Math.pow(sn, P2(t)) * hh, z(t)];
     }, fmax = (t) => {
       if (t >= tv) return PI9 / 2;
-      const r = lerp2(clamp3(top2(t) / H3(t), 0.02, 0.999), 0.999, smooth3(clamp3((t - (tv - 0.16)) / 0.16)));
+      const r = lerp2(clamp3(top3(t) / H3(t), 0.02, 0.999), 0.999, smooth3(clamp3((t - (tv - 0.16)) / 0.16)));
       return Math.asin(Math.pow(r, 1 / P2(t)));
     };
     M2.at(sx, 0, 0, 0, () => {
@@ -17258,7 +17277,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
             const t = lerp2(tv + 0.03, tv * 0.35, v), p = sec(t, PI9 / 2), x = (u - 0.5) * b2(t) * 1.1;
             return [
               p[0] + x,
-              lift(t) + Math.max(H3(t) * 0.95, top2(t) + 0.012) + v * 0.012 - Math.pow((u - 0.5) * 2, 2) * 8e-3,
+              lift(t) + Math.max(H3(t) * 0.95, top3(t) + 0.012) + v * 0.012 - Math.pow((u - 0.5) * 2, 2) * 8e-3,
               p[2]
             ];
           },
@@ -18253,13 +18272,13 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
             if (i % 2) M2.mat("stamp").box(0.022, 35e-4, 0.026, 0.06, 0, 0.035);
           }
         );
-      const top2 = 7 * 45e-4 + 2e-3;
+      const top3 = 7 * 45e-4 + 2e-3;
       M2.mat("rope");
-      M2.tube([[-0, -2e-3, -0.058], [0, top2, -0.05], [0, top2 + 1e-3, 0.05], [0, -2e-3, 0.058]], 16e-4, 4);
-      M2.tube([[-0.084, -2e-3, 0], [-0.075, top2, 0], [0.075, top2 + 1e-3, 0], [0.084, -2e-3, 0]], 16e-4, 4);
-      M2.ball(5e-3, 6, 0, top2 + 3e-3, 0, 0.6);
-      M2.tube([[0, top2 + 3e-3, 0], [0.02, top2 + 2e-3, 0.03], [0.025, top2, 0.06]], 14e-4, 3);
-      M2.mat("ink").box(0.07, 2e-4, 5e-3, -0.03, top2 - 1e-3, 0.02);
+      M2.tube([[-0, -2e-3, -0.058], [0, top3, -0.05], [0, top3 + 1e-3, 0.05], [0, -2e-3, 0.058]], 16e-4, 4);
+      M2.tube([[-0.084, -2e-3, 0], [-0.075, top3, 0], [0.075, top3 + 1e-3, 0], [0.084, -2e-3, 0]], 16e-4, 4);
+      M2.ball(5e-3, 6, 0, top3 + 3e-3, 0, 0.6);
+      M2.tube([[0, top3 + 3e-3, 0], [0.02, top3 + 2e-3, 0.03], [0.025, top3, 0.06]], 14e-4, 3);
+      M2.mat("ink").box(0.07, 2e-4, 5e-3, -0.03, top3 - 1e-3, 0.02);
     },
     slideRule: (M2) => {
       M2.mat("ivory").rbox(0.3, 8e-3, 0.012, 1e-3, 0, 0, -0.016, 0, 1);
@@ -18488,25 +18507,25 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
           for (let k = 0; k < 3; k++) M2.box(0.08 - k * 0.015, 45e-4, 3e-3, -0.01, 0, -0.01 + k * 0.012);
         }
       });
-    const top2 = n2 * 5e-3 + 1e-3;
+    const top3 = n2 * 5e-3 + 1e-3;
     M2.mat("rope");
     M2.tube(
-      [[0, -1e-3, -d / 2 - 2e-3], [0, top2, -d / 2 + 0.01], [0, top2 + 1e-3, d / 2 - 0.01], [0, -1e-3, d / 2 + 2e-3]],
+      [[0, -1e-3, -d / 2 - 2e-3], [0, top3, -d / 2 + 0.01], [0, top3 + 1e-3, d / 2 - 0.01], [0, -1e-3, d / 2 + 2e-3]],
       16e-4,
       4
     );
     M2.tube(
-      [[-w / 2 - 2e-3, -1e-3, 0], [-w / 2 + 0.01, top2, 0], [w / 2 - 0.01, top2 + 1e-3, 0], [w / 2 + 2e-3, -1e-3, 0]],
+      [[-w / 2 - 2e-3, -1e-3, 0], [-w / 2 + 0.01, top3, 0], [w / 2 - 0.01, top3 + 1e-3, 0], [w / 2 + 2e-3, -1e-3, 0]],
       16e-4,
       4
     );
     for (const s2 of [-1, 1])
       M2.tube(
-        [[0, top2 + 2e-3, 0], [s2 * 0.018, top2 + 6e-3, 0.01], [s2 * 0.012, top2 + 3e-3, 2e-3], [0, top2 + 2e-3, 0]],
+        [[0, top3 + 2e-3, 0], [s2 * 0.018, top3 + 6e-3, 0.01], [s2 * 0.012, top3 + 3e-3, 2e-3], [0, top3 + 2e-3, 0]],
         16e-4,
         4
       );
-    M2.tube([[0, top2 + 2e-3, 0], [0.012, top2 + 1e-3, 0.035], [0.02, top2 - 1e-3, 0.05]], 14e-4, 3);
+    M2.tube([[0, top3 + 2e-3, 0], [0.012, top3 + 1e-3, 0.035], [0.02, top3 - 1e-3, 0.05]], 14e-4, 3);
   }
   function oldKey(M2, L = 0.11, mat = "bronze", seed = 1) {
     const r = seeded(seed);
@@ -22385,39 +22404,39 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     }
     /** Шаг движения деталей; true — что-то ещё движется. */
     moveParts(dt) {
-      let busy = false;
+      let busy2 = false;
       for (const [id, p] of this.parts) {
         if (p.goal !== p.angle && p.def.kind === "door") {
           const d = p.goal - p.angle, s2 = Math.sign(d) * dt * (1.4 + 2.2 * Math.min(1, Math.abs(d)));
           this.turnPart(id, Math.abs(d) <= Math.abs(s2) ? p.goal : p.angle + s2);
           this.renderer.shadowMap.needsUpdate = true;
-          busy = true;
+          busy2 = true;
         }
         if ((p.def.kind === "slide" || p.def.kind === "drawer") && p.goal !== p.angle) {
           const d = p.goal - p.angle, s2 = Math.sign(d) * dt * (0.25 + 1.1 * Math.min(1, Math.abs(d) * 2));
           this.turnPart(id, Math.abs(d) <= Math.abs(s2) ? p.goal : p.angle + s2);
           this.renderer.shadowMap.needsUpdate = true;
-          busy = true;
+          busy2 = true;
         }
         if (p.def.kind === "disc" && this.playing) {
           this.turnPart(id, (p.angle - dt * 8.2) % (2 * Math.PI));
-          busy = true;
+          busy2 = true;
         }
         if (p.swing) {
           p.phase = (p.phase || 0) + dt * 3.4;
           p.swing *= Math.exp(-dt * 0.28);
           if (p.swing < 4e-3) p.swing = 0;
           this.turnPart(id, p.swing * Math.sin(p.phase));
-          busy = true;
+          busy2 = true;
         }
         if (p.spin > 0.01) {
           this.turnPart(id, (p.angle + p.spin * dt) % (2 * Math.PI));
           p.spin *= Math.exp(-dt * 0.55);
           if (p.spin < 0.03) p.spin = 0;
-          busy = true;
+          busy2 = true;
         }
       }
-      return busy;
+      return busy2;
     }
     /** Струи воды из кранов — скрыты, пока кран закрыт. */
     buildTaps() {
@@ -22660,9 +22679,9 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
           g2.add(q);
         };
         for (const r of sectionRects(id)) put((r.a + r.b) / 2, (r.y0 + r.y1) / 2, r.b - r.a, r.y1 - r.y0, tone[r.kind]);
-        const k = (DIM.ridge - DIM.eaves) / (DIM.halfZ + DIM.overhang), E2 = (long ? DIM.halfZ : DIM.halfX) + DIM.overhang, flat3 = long ? 0 : Math.min(DIM.ridge, DIM.eaves + k * (DIM.halfZ + DIM.overhang - Math.abs(s2.at))), top2 = long ? DIM.ridge : flat3, run = (top2 - DIM.eaves) / k, a = Math.atan(k), len2 = Math.hypot(run, top2 - DIM.eaves);
-        for (const q of [-1, 1]) put(q * (E2 - run / 2), (DIM.eaves + top2) / 2 - 0.08, len2, 0.16, ink, -q * a);
-        if (!long) put(0, top2 - 0.08, 2 * (E2 - run), 0.16, ink);
+        const k = (DIM.ridge - DIM.eaves) / (DIM.halfZ + DIM.overhang), E2 = (long ? DIM.halfZ : DIM.halfX) + DIM.overhang, flat3 = long ? 0 : Math.min(DIM.ridge, DIM.eaves + k * (DIM.halfZ + DIM.overhang - Math.abs(s2.at))), top3 = long ? DIM.ridge : flat3, run = (top3 - DIM.eaves) / k, a = Math.atan(k), len2 = Math.hypot(run, top3 - DIM.eaves);
+        for (const q of [-1, 1]) put(q * (E2 - run / 2), (DIM.eaves + top3) / 2 - 0.08, len2, 0.16, ink, -q * a);
+        if (!long) put(0, top3 - 0.08, 2 * (E2 - run), 0.16, ink);
         g2.userData.floor = id;
         this.sections.add(g2);
       }
@@ -22863,19 +22882,19 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
     }
     /** Плавное включение ламп; отражения комнат переснимаются, когда свет в них изменился. */
     stepLamps(dt, time2) {
-      let busy = false;
+      let busy2 = false;
       for (let g2 = 0; g2 < GROUPS.length; g2++) {
         const d = this.lampOn[g2] - this.lampLvl[g2];
         if (!d) continue;
         const s2 = Math.sign(d) * dt / 0.6;
         this.lampLvl[g2] = Math.abs(d) <= Math.abs(s2) ? this.lampOn[g2] : this.lampLvl[g2] + s2;
-        busy = true;
+        busy2 = true;
         if (this.lampLvl[g2] === this.lampOn[g2]) {
           const e = this.envs.get(GROUPS[g2]);
           if (e) e.mood = null;
         }
       }
-      this.lampBusy = busy || [...this.flicker].some((g2) => this.lampLvl[g2] > 0);
+      this.lampBusy = busy2 || [...this.flicker].some((g2) => this.lampLvl[g2] > 0);
       this.updateLamps(time2);
     }
     resize(w, h) {
@@ -22981,8 +23000,8 @@ void main() { float q = vU.x * 34.0 - uTime * 15.0, i = floor(q), f = fract(q), 
         s2.renderOrder = 6;
         s2.name = "tag";
         g2.add(s2);
-        const top2 = onWall ? [a[0] + p.normal[0] * 0.04, a[1] + 0.06, a[2] + p.normal[1] * 0.04] : [a[0], a[1] + h * 0.9, a[2]], lg = new THREE4.BufferGeometry().setFromPoints([
-          new THREE4.Vector3(...top2),
+        const top3 = onWall ? [a[0] + p.normal[0] * 0.04, a[1] + 0.06, a[2] + p.normal[1] * 0.04] : [a[0], a[1] + h * 0.9, a[2]], lg = new THREE4.BufferGeometry().setFromPoints([
+          new THREE4.Vector3(...top3),
           new THREE4.Vector3(tag[0], tag[1] + 0.01, tag[2])
         ]);
         const line = new THREE4.Line(
@@ -24307,6 +24326,108 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     ).replace("{date}", `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`).replace("{weekday}", WEEKDAYS[d.getDay()]).replace("{time}", `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`);
   }
 
+  // src/ui/music.js
+  var music_exports = {};
+  __export(music_exports, {
+    RANK: () => RANK,
+    addBlocker: () => addBlocker,
+    busy: () => busy,
+    decode: () => decode,
+    has: () => has,
+    hold: () => hold,
+    play: () => play,
+    playing: () => playing,
+    stopAll: () => stopAll
+  });
+  var RANK = { note: 1, motif: 2, dream: 3, record: 4, finale: 5 };
+  var SRC = () => window.VILLA && window.VILLA.music || {};
+  var cache = /* @__PURE__ */ new Map();
+  var active = /* @__PURE__ */ new Set();
+  var blockers = [];
+  var has = (name) => !!SRC()[name];
+  function decode(name) {
+    const url = SRC()[name];
+    if (!url) return Promise.resolve(null);
+    if (!cache.has(name)) {
+      const c = audio();
+      if (!c) return Promise.resolve(null);
+      cache.set(
+        name,
+        fetch(url).then((r) => r.arrayBuffer()).then((b2) => new Promise((ok, no) => c.decodeAudioData(b2, ok, no))).catch(() => null)
+      );
+    }
+    return cache.get(name);
+  }
+  var addBlocker = (f) => blockers.push(f);
+  var top2 = () => Math.max(0, ...[...active].map((a) => a.rank));
+  var busy = (rank = RANK.note) => top2() >= rank;
+  function allowed(rank, bus) {
+    if (bus === "music" && musicMuted()) return false;
+    if (rank <= RANK.motif && blockers.some((f) => f())) return false;
+    return top2() < rank;
+  }
+  function hold(rank, stop = () => {
+  }) {
+    if (!allowed(rank, "thing")) return null;
+    for (const a of [...active]) if (a.rank < rank) a.stop();
+    const h = { rank, stop: () => (active.delete(h), stop()) };
+    active.add(h);
+    return { release: () => active.delete(h), stop: h.stop };
+  }
+  async function play(name, o = {}) {
+    const { rank = RANK.motif, gain = 1, delay = 0, bus = "music", wet: wet2 = 0, dest = null, loop: loop2 = false, guard } = o;
+    if (!has(name) || !allowed(rank, bus)) return null;
+    const c = audio(), buf = await decode(name);
+    if (!c || !buf || !allowed(rank, bus) || guard && !guard()) return null;
+    for (const a of [...active]) if (a.rank < rank) a.stop();
+    const s2 = c.createBufferSource(), g2 = c.createGain(), at = c.currentTime + delay;
+    s2.buffer = buf;
+    s2.loop = loop2;
+    g2.gain.value = gain;
+    s2.connect(g2);
+    if (dest) g2.connect(dest);
+    else if (bus === "music") g2.connect(musicBus());
+    else {
+      const t = things();
+      g2.connect(t.out);
+      if (wet2) {
+        const w = c.createGain();
+        w.gain.value = wet2;
+        g2.connect(w);
+        w.connect(t.wet);
+      }
+    }
+    let done = false;
+    const h = {
+      rank,
+      stop: (fade = 0.5) => {
+        if (done) return;
+        done = true;
+        active.delete(h);
+        const t = c.currentTime;
+        g2.gain.cancelScheduledValues(t);
+        g2.gain.setValueAtTime(g2.gain.value, t);
+        g2.gain.linearRampToValueAtTime(0, t + fade);
+        try {
+          s2.stop(t + fade + 0.05);
+        } catch {
+        }
+      }
+    };
+    active.add(h);
+    s2.onended = () => {
+      done = true;
+      active.delete(h);
+      if (o.onended) o.onended();
+    };
+    s2.start(at);
+    return { stop: h.stop, gain: g2, at, duration: buf.duration, src: s2 };
+  }
+  function stopAll(maxRank = RANK.finale) {
+    for (const a of [...active]) if (a.rank <= maxRank) a.stop();
+  }
+  var playing = () => [...active].map((a) => a.rank);
+
   // src/ui/story.js
   var byItem = {};
   for (const d of DOCS) (byItem[d.item] = byItem[d.item] || []).push(d);
@@ -24414,7 +24535,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
     toast: toast2,
     dark,
     palaces = () => null,
-    things = () => null
+    things: things2 = () => null
   }) {
     const load = (k, d) => {
       try {
@@ -24473,6 +24594,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       p.tabIndex = -1;
       p.focus({ preventScroll: true });
       if (!d.loose && !found.has(d.id)) {
+        sign(d);
         found.add(d.id);
         save();
         store2.set("lastNew", String(visits.length));
@@ -24485,6 +24607,14 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         engine2().dryMirror();
       }
     }
+    function sign(d) {
+      const keeper = ["aureli", "irena", "hartley", "nina", "javier", "lin"].includes(d.hand);
+      if (!keeper && d.hand !== "house") return;
+      const first = !DOCS.some((x) => x.hand === d.hand && x !== d && found.has(x.id)), name = !keeper ? "house-chord" : first ? "motif-" + d.hand : `motif-${d.hand}-head`;
+      lastSign = name;
+      play(name, { rank: RANK.motif, delay: 0.6, gain: keeper && !first ? 0.85 + 0.3 * Math.random() : 1 });
+    }
+    addBlocker(() => !!stay.ev);
     function read(a) {
       const docs = byItem[a.item] || [];
       if (a.portrait) {
@@ -24596,11 +24726,11 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
             ...dreamt.map((q) => el3("li", {}, el3("p", { className: "fine", textContent: q.lines.join(" ") })))
           )
         ] : [],
-        ...things() ? things().foundList() : [],
+        ...things2() ? things2().foundList() : [],
         ...hint ? [el3("p", { className: "fine", textContent: `Подсказка: ${where(hint.item)}.` })] : []
       );
     }
-    let stay = { ev: null, t: 0 };
+    let stay = { ev: null, t: 0 }, lastSign = null;
     const dayKey = (back) => {
       const d = new Date(S5.year || (/* @__PURE__ */ new Date()).getFullYear(), 0, S5.day - back);
       return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -24628,10 +24758,10 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       events.add(ev.id);
       store2.set("events", JSON.stringify([...events]));
       stay = { ev: null, t };
-      play(ev.id);
+      play2(ev.id);
       renderList();
     }
-    function play(id) {
+    function play2(id) {
       if (id === "piano")
         PRELUDE.slice(0, 2).flat().forEach(
           (m, i) => setTimeout(() => {
@@ -24681,7 +24811,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       renderList,
       addDream,
       tick,
-      play,
+      play: play2,
       get open() {
         return !!cur || !$2("paper").hidden;
       },
@@ -24689,6 +24819,9 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       events,
       get done() {
         return done;
+      },
+      get lastSign() {
+        return lastSign;
       }
     };
   }
@@ -25465,7 +25598,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       visit2();
     }
     function chalkName() {
-      const has = store2.get("initials"), i = el("input", { type: "text", maxLength: 12, value: has || "", placeholder: "Н. Я." });
+      const has2 = store2.get("initials"), i = el("input", { type: "text", maxLength: 12, value: has2 || "", placeholder: "Н. Я." });
       i.setAttribute("aria-label", "Инициалы для меловой черты");
       const go = () => {
         if (!i.value.trim()) return;
@@ -25483,10 +25616,10 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
         "div",
         { className: "chalk-name" },
         el("p", {
-          textContent: has ? "Внизу, у края, легла новая плита, и на ней ваша черта." : "Внизу, у края, легла новая плита. Чем подписать черту на ней?"
+          textContent: has2 ? "Внизу, у края, легла новая плита, и на ней ваша черта." : "Внизу, у края, легла новая плита. Чем подписать черту на ней?"
         }),
-        has ? null : i,
-        has ? null : acts(btn("Подписать", go, "primary"))
+        has2 ? null : i,
+        has2 ? null : acts(btn("Подписать", go, "primary"))
       );
     }
     function start3(m) {
@@ -26595,6 +26728,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       games2.enter("belong", { eye, look }, { fov: 50 });
       card2(id);
       if (!seen.has(id)) {
+        if (id === "colonel-greatcoat") play("colonel", { rank: RANK.motif, delay: 0.4 });
         seen.add(id);
         save();
         story2().renderList();
@@ -27013,6 +27147,23 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
       m.setAttribute("aria-pressed", +v.value === 0);
       v.oninput = () => apply(+v.value);
       m.onclick = () => apply(+v.value > 0 ? 0 : 1);
+      const mv = $2("music-volume"), mo = $2("music-off"), music2 = () => {
+        const lv = +(store2.get("musicVolume") ?? 0.8), on2 = store2.get("musicOff") !== "1";
+        mv.value = lv;
+        mo.setAttribute("aria-pressed", !on2);
+        setMusic(lv, on2);
+        if (!on2) stopAll(RANK.dream);
+      };
+      mv.oninput = () => {
+        store2.set("musicVolume", +mv.value);
+        if (+mv.value > 0) store2.set("musicOff", "0");
+        music2();
+      };
+      mo.onclick = () => {
+        store2.set("musicOff", store2.get("musicOff") === "1" ? "0" : "1");
+        music2();
+      };
+      music2();
       press2("time-mode", mode);
       press2("lamp-mode", lamps);
       press2("weather-mode", sky);
@@ -28854,6 +29005,7 @@ P. S. Свет на чердаке провёл я. Розетки тоже. Н�
   }
   window.villa = {
     ACTIONS: ACTIONS2,
+    music: music_exports,
     opened,
     get belong() {
       return belong;

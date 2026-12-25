@@ -8,6 +8,7 @@ import { zoneById } from '../core/house.js';
 import { GROUPS } from '../rooms/index.js';
 import { floorOf } from '../build/index.js';
 import { noteOn, click, drip, PRELUDE } from './sound.js';
+import { play as playMusic, addBlocker, RANK } from './music.js';
 const byItem = {};
 for (const d of DOCS) (byItem[d.item] = byItem[d.item] || []).push(d);
 const WALL = new Set(['portrait', 'card', 'mailbox']);
@@ -199,6 +200,7 @@ export function mountStory({
     p.tabIndex = -1;
     p.focus({ preventScroll: true });
     if (!d.loose && !found.has(d.id)) {
+      sign(d);
       found.add(d.id);
       save();
       store.set('lastNew', String(visits.length));
@@ -211,6 +213,17 @@ export function mountStory({
       engine().dryMirror();
     }
   }
+  /** Подпись руки (docs/plan-music.md, Д1): первая бумага хранителя — его мотив, каждая следующая — голова
+   *  его ячейки; бумаги без подписи — аккорд дома. Звучит через 0,6 с после листа; не время — пропускается. */
+  function sign(d) {
+    const keeper = ['aureli', 'irena', 'hartley', 'nina', 'javier', 'lin'].includes(d.hand);
+    if (!keeper && d.hand !== 'house') return;
+    const first = !DOCS.some(x => x.hand === d.hand && x !== d && found.has(x.id)),
+      name = !keeper ? 'house-chord' : first ? 'motif-' + d.hand : `motif-${d.hand}-head`;
+    lastSign = name;
+    playMusic(name, { rank: RANK.motif, delay: 0.6, gain: keeper && !first ? 0.85 + 0.3 * Math.random() : 1 });
+  }
+  addBlocker(() => !!stay.ev);
   /** Взять вещь: подойти, посмотреть и открыть лист. */
   function read(a) {
     const docs = byItem[a.item] || [];
@@ -349,7 +362,8 @@ export function mountStory({
   }
   /** Ночные знаки: не больше одного за ночь (от вечера до утра, с датой и годом), рядом с вещью, после двадцати секунд ожидания у неё.
    *  Утро у зеркала — только после ночи, в которую что-то случилось. */
-  let stay = { ev: null, t: 0 };
+  let stay = { ev: null, t: 0 },
+    lastSign = null;
   const dayKey = back => {
     const d = new Date(S.year || new Date().getFullYear(), 0, S.day - back);
     return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -454,6 +468,9 @@ export function mountStory({
     events,
     get done() {
       return done;
+    },
+    get lastSign() {
+      return lastSign;
     },
   };
 }

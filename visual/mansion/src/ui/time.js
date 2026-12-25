@@ -3,7 +3,8 @@ import { HOURS, clockText, dayOfYear, sunAt, moonPhase, bakeHours } from '../cor
 import { LINKS, indoor } from '../core/house.js';
 import { GROUPS } from '../rooms/index.js';
 import { LIGHTS } from '../rooms/actions.js';
-import { setVolume } from './sound.js';
+import { setVolume, setMusic } from './sound.js';
+import { stopAll as stopMusic, RANK } from './music.js';
 import { weatherAt, fixedWeather, wetness, snowCover, foliage, frost, KIND_TITLE } from '../core/weather.js';
 
 const OUTSIDE = new Set(['portico', 'garden', 'terrace', 'side']),
@@ -276,6 +277,26 @@ export function mountTime({ S, engine, $, store, rig, now, setHour }) {
     m.setAttribute('aria-pressed', +v.value === 0);
     v.oninput = () => apply(+v.value);
     m.onclick = () => apply(+v.value > 0 ? 0 : 1);
+    const mv = $('music-volume'),
+      mo = $('music-off'),
+      music = () => {
+        const lv = +(store.get('musicVolume') ?? 0.8),
+          on = store.get('musicOff') !== '1';
+        mv.value = lv;
+        mo.setAttribute('aria-pressed', !on);
+        setMusic(lv, on);
+        if (!on) stopMusic(RANK.dream);
+      };
+    mv.oninput = () => {
+      store.set('musicVolume', +mv.value);
+      if (+mv.value > 0) store.set('musicOff', '0');
+      music();
+    };
+    mo.onclick = () => {
+      store.set('musicOff', store.get('musicOff') === '1' ? '0' : '1');
+      music();
+    };
+    music();
     press('time-mode', mode);
     press('lamp-mode', lamps);
     press('weather-mode', sky);

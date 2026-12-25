@@ -4,6 +4,9 @@ let ctx = null,
   wet = null,
   noise = null,
   master = null,
+  music = null,
+  musicLevel = 0.8,
+  musicOn = true,
   volume = 1;
 const notes = new Map(),
   water = new Map();
@@ -18,6 +21,9 @@ function start() {
   master = ctx.createGain();
   master.gain.value = volume;
   master.connect(ctx.destination);
+  music = ctx.createGain(); // музыка дома — мимо компрессора, своя громкость (docs/plan-music.md)
+  music.gain.value = musicOn ? musicLevel : 0;
+  music.connect(master);
   out = ctx.createDynamicsCompressor();
   out.threshold.value = -16;
   out.connect(master);
@@ -358,6 +364,19 @@ export const discDistance = d => {
   if (disc) disc.g.gain.setTargetAtTime(1.5 / (1 + (d / 3) ** 2), ctx.currentTime, 0.2);
 };
 
+/** Контекст звука (создаётся первым действием посетителя). */
+export const audio = () => start();
+/** Шина музыки: мотивы, сны, финал. Пластинки и рояль — звук вещей, они идут через things(). */
+export const musicBus = () => (start() ? music : null);
+/** Шина вещей в комнате: сухой выход и посыл в отзвук. */
+export const things = () => (start() ? { out, wet } : null);
+/** Громкость музыки 0…1 и выключатель «Без музыки». */
+export function setMusic(level, on) {
+  musicLevel = level;
+  musicOn = on;
+  if (music) music.gain.setTargetAtTime(on ? level : 0, ctx.currentTime, 0.08);
+}
+export const musicMuted = () => !musicOn || musicLevel === 0 || volume === 0;
 /** Общая громкость 0…1; 0 — без звука. */
 export function setVolume(v) {
   volume = v;

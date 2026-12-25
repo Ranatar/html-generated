@@ -2,6 +2,7 @@
 // «Повертеть» открывает окно осмотра. Узнанное хранится в браузере; часть вещей открывается и меняется по ходу истории.
 import { HANDS, DOCS } from '../story/texts.js';
 import { KEEPERS_COUNT } from '../story/belongings.js';
+import { play as playMusic, RANK } from './music.js';
 import { placeBelongings, fixtures } from '../rooms/belongings-place.js';
 
 const WHO = { colonel: 'Хозяина нет в книге хранителей', visitor: 'Ваше', null: 'Чья — неизвестно' };
@@ -175,6 +176,8 @@ export function mountBelongings({
     games.enter('belong', { eye, look }, { fov: 50 });
     card(id);
     if (!seen.has(id)) {
+      // полковник — не хранитель: своей темы нет, только чужой звук при первом осмотре шинели (docs/plan-music.md)
+      if (id === 'colonel-greatcoat') playMusic('colonel', { rank: RANK.motif, delay: 0.4 });
       seen.add(id);
       save();
       story().renderList();

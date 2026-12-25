@@ -71,6 +71,27 @@ const css = fs.readFileSync('src/styles/base.css', 'utf8'),
   tpl = fs.readFileSync('src/index.html', 'utf8'),
   safe = s => s.replace(/<\/script/gi, '<\\/script'),
   b64 = f => fs.readFileSync(f).toString('base64');
+// Музыка дома (docs/plan-music.md): src/music/*.mp3 — пьесы, src/music/samples/*.mp3 + *.json — наборы нот.
+const MUS = 'src/music',
+  musicFiles = fs.existsSync(MUS) ? fs.readdirSync(MUS).filter(f => f.endsWith('.mp3')) : [],
+  sampleSets = fs.existsSync(MUS + '/samples')
+    ? fs
+        .readdirSync(MUS + '/samples')
+        .filter(f => f.endsWith('.json'))
+        .map(f => f.replace('.json', ''))
+    : [],
+  musicKey = f => f.replace('.mp3', ''),
+  musicMap = url => ({
+    ...Object.fromEntries(musicFiles.map(f => [musicKey(f), url(`${MUS}/${f}`, f)])),
+    ...Object.fromEntries(sampleSets.map(k => ['samples-' + k, url(`${MUS}/samples/${k}.mp3`, `samples-${k}.mp3`)])),
+  }),
+  samples = Object.fromEntries(
+    sampleSets.map(k => [k, JSON.parse(fs.readFileSync(`${MUS}/samples/${k}.json`, 'utf8'))])
+  ),
+  musicKB = [...musicFiles.map(f => `${MUS}/${f}`), ...sampleSets.map(k => `${MUS}/samples/${k}.mp3`)].reduce(
+    (a, f) => a + fs.statSync(f).size / 1024,
+    0
+  );
 const pvs = fs.existsSync('bake/pvs.json') ? JSON.parse(fs.readFileSync('bake/pvs.json', 'utf8')) : null,
   meta = JSON.parse(fs.readFileSync('bake/light.json', 'utf8')),
   stills = fs.existsSync('src/stills') ? fs.readdirSync('src/stills').filter(f => f.endsWith('.jpg')) : [],
@@ -92,7 +113,7 @@ let one = put(
 one = put(
   one,
   '<script>/*DATA*/</script>',
-  `<script>\n${data({ pvs, light: { meta, data: Object.fromEntries(parts.map(k => [k, b64(`bake/light-${k}.bin`)])) }, frost: 'data:image/png;base64,' + b64('src/textures/frost.png'), stills: Object.fromEntries(stills.map(f => [id(f), 'data:image/jpeg;base64,' + b64('src/stills/' + f)])) })}\n</script>`
+  `<script>\n${data({ pvs, light: { meta, data: Object.fromEntries(parts.map(k => [k, b64(`bake/light-${k}.bin`)])) }, frost: 'data:image/png;base64,' + b64('src/textures/frost.png'), music: musicMap(f => 'data:audio/mpeg;base64,' + b64(f)), samples, stills: Object.fromEntries(stills.map(f => [id(f), 'data:image/jpeg;base64,' + b64('src/stills/' + f)])) })}\n</script>`
 );
 one = put(one, '<script>/*APP*/</script>', `<script>\n${safe(three)}\n</script>\n<script>\n${safe(js)}\n</script>`);
 fs.writeFileSync('../mansion.html', one);
@@ -102,7 +123,7 @@ let site = put(tpl, '<style>/*CSS*/</style>', '<link rel="stylesheet" href="app.
 site = put(
   site,
   '<script>/*DATA*/</script>',
-  `<script>${data({ pvs, light: { meta, url: Object.fromEntries(parts.map(k => [k, `light-${k}.bin`])) }, frost: 'frost.png', stills: Object.fromEntries(stills.map(f => [id(f), 'stills/' + f])) })}</script>`
+  `<script>${data({ pvs, light: { meta, url: Object.fromEntries(parts.map(k => [k, `light-${k}.bin`])) }, frost: 'frost.png', music: musicMap((f, n) => 'music/' + n), samples, stills: Object.fromEntries(stills.map(f => [id(f), 'stills/' + f])) })}</script>`
 );
 site = put(site, '<script>/*APP*/</script>', '<script src="three.js"></script>\n<script src="app.js"></script>');
 fs.writeFileSync('site/index.html', site);
@@ -124,9 +145,12 @@ for (const k of ['caveat', 'bad-script', 'marck-script', 'neucha'])
   fs.copyFileSync(`node_modules/@fontsource/${k}/LICENSE`, `site/${k}-LICENSE`);
 for (const k of parts) fs.copyFileSync(`bake/light-${k}.bin`, `site/light-${k}.bin`);
 fs.copyFileSync('src/textures/frost.png', 'site/frost.png');
+if (musicFiles.length || sampleSets.length) fs.mkdirSync('site/music', { recursive: true });
+for (const f of musicFiles) fs.copyFileSync(`${MUS}/${f}`, 'site/music/' + f);
+for (const k of sampleSets) fs.copyFileSync(`${MUS}/samples/${k}.mp3`, `site/music/samples-${k}.mp3`);
 fs.copyFileSync('src/vendor/three-LICENSE', 'site/three-LICENSE');
 fs.copyFileSync('node_modules/@fontsource/cormorant/LICENSE', 'site/cormorant-LICENSE');
 for (const f of stills) fs.copyFileSync('src/stills/' + f, 'site/stills/' + f);
 console.log(
-  `../mansion.html ${(one.length / 1048576).toFixed(2)} МБ (three.js ${(three.length / 1024).toFixed(0)} КБ, код ${(js.length / 1024).toFixed(0)} КБ, свет ${lightKB.toFixed(0)} КБ: ${parts.join(', ')})`
+  `../mansion.html ${(one.length / 1048576).toFixed(2)} МБ (three.js ${(three.length / 1024).toFixed(0)} КБ, код ${(js.length / 1024).toFixed(0)} КБ, свет ${lightKB.toFixed(0)} КБ: ${parts.join(', ')}; музыка ${musicKB.toFixed(0)} КБ, ${musicFiles.length} пьес и ${sampleSets.length} наборов)`
 );
