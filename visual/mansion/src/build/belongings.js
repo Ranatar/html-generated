@@ -24,7 +24,7 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
     return [a[0] / l, a[1] / l, a[2] / l];
   };
 /** Диск (пуговица, заклёпка), лицом по нормали n. */
-function disc(M, p, n, r, h, seg = 10, dome = 0.4) {
+export function disc(M, p, n, r, h, seg = 10, dome = 0.4) {
   const ry = Math.atan2(n[0], n[2]),
     rx = -Math.asin(clamp(n[1], -1, 1));
   M.at(p[0], p[1], p[2], ry, () =>
@@ -1771,12 +1771,14 @@ const FIXTURES = {
   },
 };
 export const BELONGING_KINDS = Object.keys(B);
+/** Построители вещей — их берут и вещи дворца памяти (саквояж, зонт, ключ, книга, банка, письма). */
+export const BELONGING_BUILDERS = B;
 /** Пачки вещи по виду (o — параметры, например обложка книги или наполнение банки). */
 /**
  * Поверхности вещей строятся с разными направлениями параметров; чтобы не следить за этим в каждой, лицо
  * поворачивается наружу само: по выборке точек — от центра; у почти плоских листов — вверх (а у отвесных — к +z).
  */
-function orient(M) {
+export function orient(M) {
   const base = M.surface.bind(M);
   M.surface = (f, nu, nv, uw = 1, uh = 1) => {
     const e = 1e-3,

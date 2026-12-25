@@ -29,7 +29,7 @@ static float rnd(void) {
 typedef struct {
   float x, y, a, w, t, left, step; // позиция, направление, толщина, время, запас длины, путь до следующей ветки
   int gen, side, owner, parent, grace;
-  float o, bend; // ориентация решётки, изгиб ствола
+  float o, bend, k; // ориентация решётки, изгиб, текущая кривизна
 } Br;
 static Br *Q;
 static int nq, capq;
@@ -89,6 +89,20 @@ static void claim(float x, float y, float r, int owner) {
     for (int i = ci - rr; i <= ci + rr; i++)
       if (i >= 0 && j >= 0 && i < GN && j < GN && !OCC[j * GN + i]) OCC[j * GN + i] = (unsigned short)owner;
 }
+/** Сколько льда вокруг точки (клетки 5×5 грубой сетки), не считая своей ветви и её родителя. */
+static float crowd(float x, float y, int own, int parent) {
+  int ci = (int)(x / G), cj = (int)(y / G), n = 0;
+  for (int j = cj - 2; j <= cj + 2; j++)
+    for (int i = ci - 2; i <= ci + 2; i++) {
+      if (i < 0 || j < 0 || i >= GN || j >= GN) {
+        n++;
+        continue;
+      }
+      int o = OCC[j * GN + i];
+      if (o && o != own && o != parent) n++;
+    }
+  return n / 25.f;
+}
 /** Ближайшая к a ось решётки: o + k·60°. */
 static float snap(float a, float o) {
   float k = roundf((a - o) / (float)(M_PI / 3));
@@ -126,7 +140,8 @@ int main(int argc, char **argv) {
       b.gen = 0;
       b.side = rnd() < 0.5f ? 1 : -1;
       b.owner = NEXT++;
-      b.bend = (rnd() - 0.5f) * 0.006f;
+      b.bend = 0;
+      b.k = (rnd() - 0.5f) * 0.01f;
       push(b);
     }
   // царапины: короткий ряд зародышей вдоль линии, ветви поперёк неё
@@ -147,7 +162,8 @@ int main(int argc, char **argv) {
       b.gen = 1;
       b.side = k & 1 ? 1 : -1;
       b.owner = NEXT++;
-      b.bend = (rnd() - 0.5f) * 0.006f;
+      b.bend = 0;
+      b.k = (rnd() - 0.5f) * 0.01f;
       push(b);
     }
   }
@@ -173,12 +189,15 @@ int main(int argc, char **argv) {
     if (b.grace > 0) b.grace--;
     b.t += ds / (N * 0.5f) / (0.1f + sp); // к тёплой середине — медленнее
     b.w *= 1 - 0.0010f * (1 + b.gen) / sc;
-    // ствол плавно изгибается, ветки идут ровнее — по оси решётки
-    if (b.gen == 0) b.a += b.bend + (rnd() - 0.5f) * 0.02f;
-    else {
-      b.a += (rnd() - 0.5f) * 0.03f;
-      b.a += (snap(b.a, b.o) - b.a) * 0.1f;
-    }
+    // Кривизна: (1) решётка не жёсткая — кривизна ветви медленно блуждает; (2) кончик уходит от чужого льда к свободному
+    // месту — там больше пара (сравниваем, сколько льда впереди слева и справа); (3) у веток — закрутка в свою сторону.
+    b.k += (rnd() - 0.5) * 0.0045;
+    b.k *= 0.985;
+    float la = 7 * sc, sl = b.a + 0.55f, sr = b.a - 0.55f;
+    float dl = crowd(b.x + cosf(sl) * la, b.y + sinf(sl) * la, b.owner, b.parent), dr = crowd(b.x + cosf(sr) * la, b.y + sinf(sr) * la, b.owner, b.parent);
+    b.a += b.k + 0.09f * (dr - dl) + (b.gen ? b.side * 0.0035f * (1 + b.gen) : 0);
+    // и лишь слабая память о решётке у веток
+    if (b.gen) b.a += (snap(b.a, b.o) - b.a) * 0.01f;
     b.step -= ds;
     if (b.step <= 0 && b.gen < 3) {
       // боковые ветки под 60°: у ствола — парами в обе стороны (перо), у веток — в одну
@@ -186,8 +205,9 @@ int main(int argc, char **argv) {
         Br c = b;
         c.gen = b.gen + 1;
         c.side = k ? -b.side : b.side;
-        c.a = b.a + c.side * (float)(M_PI / 3) * (0.9f + 0.2f * rnd());
+        c.a = b.a + c.side * (float)(M_PI / 3) * (0.85f + 0.3f * rnd());
         c.o = c.a;
+        c.k = 0;
         c.w = b.w * (0.6f + 0.12f * rnd());
         c.left = fminf(b.left * (0.18f + 0.25f * rnd()) * bush, N * 0.16f / (1 + b.gen));
         c.step = (4 + rnd() * 3) * sc / (1 + 0.5f * b.gen);

@@ -3096,7 +3096,7 @@
     part2(c, b2, h, true);
   }
   function lampShade(M2, y, r0, r1, h) {
-    const n2 = 18, R3 = (t, a) => lerp4(r0, r1, t) * (1 + 0.025 * Math.cos(a * n2)), lerp4 = (a, b2, t) => a + (b2 - a) * t;
+    const n2 = 18, R3 = (t, a) => lerp5(r0, r1, t) * (1 + 0.025 * Math.cos(a * n2)), lerp5 = (a, b2, t) => a + (b2 - a) * t;
     M2.mat("shade");
     M2.surface(
       (s2, t) => {
@@ -13112,7 +13112,7 @@
     "living-6": { "p": [-6.72, 0.85, 6.992], "surface": "instrument", "yaw": -1.781 },
     "library-1": { "p": [-7.9, 0.807, -3.85], "surface": "table", "yaw": 0.876 },
     "library-2": { "p": [-10.6, 0.99, -0.79], "surface": "shelf", "yaw": 1.669, "h": { "p": [-10.991, 1.25, -0.451], "n": [1, 0] } },
-    "library-3": { "p": [-10.8, 0.676, -7.31], "surface": "seat", "yaw": 1.104, "h": { "p": [-12.038, 1.25, -7.285], "n": [1, 0] } },
+    "library-3": { "p": [-10.746, 0.51, -6.89], "surface": "seat", "yaw": 1.225, "h": { "p": [-12.038, 1.25, -7.285], "n": [1, 0] } },
     "library-4": { "p": [-5.75, 1.165, -7.5], "surface": "floor", "yaw": -0.616, "h": { "p": [-4.927, 1.25, -8.913], "n": [0, 1] } },
     "landing-1": { "p": [-2.35, 4.096, -8.35], "surface": "seat", "yaw": 0.626, "h": { "p": [-1.775, 4.85, -8.913], "n": [0, 1] } },
     "landing-2": { "p": [-3.697, 4.95, 4.997], "surface": "wall", "n": [0.707, -0.707], "h": { "p": [-3.488, 4.85, 3.98], "n": [1, 0] } },
@@ -16339,7 +16339,20 @@
     frondStem: M(6056499, 0.7, { nobake: true }),
     // абажуры: изнанка светится теплее, кант по краям
     shadeIn: M(15984328, 0.9, { glow: "shade", through: 0.6 }),
-    shadeTrim: M(12098146, 0.8, {})
+    shadeTrim: M(12098146, 0.8, {}),
+    // вещи дворца памяти
+    featherWhite: M(15854816, 0.85, { double: true, through: 0.3, nobake: true }),
+    figGold: M(12884546, 0.3, { metal: 1, env: 1, nobake: true }),
+    shellPink: M(14260858, 0.45, { tex: "limestone", size: 0.08, bump: 0.4, env: 0.4, double: true, nobake: true }),
+    shawlWool: M(9063266, 0.95, { tex: "knit", size: 0.08, bump: 0.8, double: true, nobake: true }),
+    gloveKid: M(6964786, 0.6, { tex: "limestone", size: 0.2, bump: 0.3, env: 0.2, nobake: true }),
+    paperD: M(15920352, 0.9, { tex: "weave", size: 0.3, bump: 0.1, double: true, nobake: true }),
+    postcardView: M(7178920, 0.7, { tex: "marbledPaper", size: 0.12, nobake: true }),
+    apple: M(11019804, 0.35, { env: 0.5, nobake: true }),
+    appleGreen: M(10135610, 0.4, { env: 0.4, nobake: true }),
+    appleStem: M(4863008, 0.8, { nobake: true }),
+    tea: M(5909006, 0.1, { env: 0.8, nobake: true }),
+    inkD: M(1841698, 0.8, { double: true, nobake: true })
   };
 
   // src/core/validate.js
@@ -16818,412 +16831,9 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     return { pos: new Float32Array(pos), nor: new Float32Array(nor), idx, first };
   }
 
-  // src/build/tokens.js
-  var T12 = 2 * Math.PI;
-  var ring = (r, n2, y = 0) => Array.from({ length: n2 }, (_, i) => [Math.cos(i / n2 * T12) * r, y, Math.sin(i / n2 * T12) * r]);
-  var flatRing = (r, n2, y = 0, z = 0) => Array.from({ length: n2 }, (_, i) => [Math.cos(i / n2 * T12) * r, y + Math.sin(i / n2 * T12) * r, z]);
-  var lump = (M2, x, y, z, r, mat) => {
-    M2.mat(mat).ball(r, 12, x, y + r, z);
-  };
-  var B2 = {
-    book: (M2) => {
-      M2.mat("leather").box(0.16, 8e-3, 0.22, -0.085, 0, 0);
-      M2.box(0.16, 8e-3, 0.22, 0.085, 0, 0);
-      M2.mat("pages").tilt(2, 0.05, () => M2.box(0.15, 0.018, 0.205, -0.078, 8e-3, 0));
-      M2.tilt(2, -0.05, () => M2.box(0.15, 0.018, 0.205, 0.078, 8e-3, 0));
-      M2.mat("velvetRed").box(8e-3, 2e-3, 0.12, 0.01, 0.027, 0.06);
-    },
-    envelope: (M2) => {
-      M2.mat("paper").box(0.2, 6e-3, 0.12, 0, 0, 0);
-      M2.mat("pages").tri([-0.1, 62e-4, -0.06], [0.1, 62e-4, -0.06], [0, 62e-4, 0.012]);
-      M2.mat("velvetRed").cyl(0.016, 0.016, 6e-3, 16, 0, 6e-3, 6e-3);
-    },
-    cup: (M2) => {
-      M2.mat("porcelain").lathe([[0, 0], [0.075, 0], [0.078, 8e-3], [0.055, 0.012], [0, 0.012]], 28);
-      M2.lathe([[0, 0.012], [0.03, 0.012], [0.045, 0.03], [0.048, 0.075], [0.043, 0.075], [0.04, 0.032], [0, 0.03]], 28);
-      M2.tube([[0.046, 0.065, 0], [0.072, 0.06, 0], [0.072, 0.035, 0], [0.044, 0.03, 0]], 6e-3, 8);
-      M2.mat("cobalt").cyl(0.0485, 0.0485, 5e-3, 28, 0, 0.068, 0, false);
-    },
-    candle: (M2) => {
-      M2.mat("gold").lathe(
-        [[0, 0], [0.06, 0], [0.058, 0.012], [0.018, 0.03], [0.014, 0.1], [0.035, 0.11], [0.03, 0.12], [0, 0.12]],
-        24
-      );
-      M2.mat("ivory").cyl(0.016, 0.016, 0.15, 16, 0, 0.12, 0);
-      M2.mat("ebony").cyl(2e-3, 2e-3, 0.012, 6, 0, 0.27, 0);
-    },
-    watch: (M2) => {
-      M2.mat("gold").cyl(0.03, 0.03, 0.011, 28, 0, 0, 0);
-      M2.mat("ivory").cyl(0.026, 0.026, 0.0125, 28, 0, 0, 0);
-      M2.mat("gold").tube(
-        ring(7e-3, 12, 6e-3).map(([x, y, z]) => [x, y, z + 0.039]),
-        2e-3,
-        6,
-        true
-      );
-      M2.tube([[4e-3, 9e-3, 0.047], [0.04, 3e-3, 0.12], [0.08, 2e-3, 0.16]], 15e-4, 5);
-    },
-    glasses: (M2) => {
-      for (const s2 of [-1, 1]) {
-        M2.mat("gold").tube(
-          flatRing(0.026, 20, 0.03, 0).map(([x, y]) => [x + s2 * 0.034, y, 0]),
-          18e-4,
-          6,
-          true
-        );
-        M2.mat("glass").cyl(0.025, 0.025, 2e-3, 20, s2 * 0.034, 0.029, 0);
-        M2.mat("gold").tube([[s2 * 0.06, 0.035, 0], [s2 * 0.066, 0.034, -0.06], [s2 * 0.064, 2e-3, -0.11]], 16e-4, 5);
-      }
-      M2.tube([[-9e-3, 0.036, 0], [0, 0.042, 0], [9e-3, 0.036, 0]], 16e-4, 5);
-    },
-    inkwell: (M2) => {
-      M2.mat("crystal").lathe([[0, 0], [0.045, 0], [0.045, 0.05], [0.02, 0.058], [0.016, 0.065], [0, 0.065]], 8);
-      M2.mat("ebony").cyl(0.018, 0.018, 0.012, 16, 0, 0.065, 0);
-      M2.mat("paper").tube(
-        [[0, 0.07, 0], [0.03, 0.15, -0.01], [0.06, 0.24, -0.02]],
-        [2e-3, 0.012, 4e-3],
-        6
-      );
-    },
-    books: (M2) => {
-      [
-        [0.18, 0.035, 0.24, "book1", 0],
-        [0.17, 0.03, 0.23, "book3", 0.18],
-        [0.15, 0.04, 0.21, "book5", -0.12],
-        [0.14, 0.028, 0.19, "book2", 0.3]
-      ].reduce((y, [w, h, d, m, r]) => {
-        M2.mat(m).at(0, y, 0, r, () => M2.box(w, h, d, 0, 0, 0));
-        return y + h;
-      }, 0);
-    },
-    jar: (M2) => {
-      M2.mat("glass").lathe([[0, 0], [0.045, 0], [0.048, 0.08], [0.036, 0.1], [0, 0.1]], 24);
-      M2.mat("orange").cyl(0.043, 0.043, 0.075, 24, 0, 3e-3, 0);
-      M2.mat("linen").lathe([[0, 0.112], [0.05, 0.106], [0.048, 0.09], [0.038, 0.096]], 20);
-      M2.mat("rope").tube(ring(0.039, 20, 0.098), 3e-3, 5, true);
-    },
-    casket: (M2) => {
-      M2.mat("mahogany").box(0.18, 0.07, 0.11, 0, 0, 0);
-      M2.rbox(0.184, 0.035, 0.114, 0.015, 0, 0.07, 0);
-      M2.mat("gold").box(0.02, 0.025, 4e-3, 0, 0.055, 0.057);
-      for (const x of [-0.09, 0.09]) M2.box(6e-3, 0.105, 0.116, x, 0, 0);
-    },
-    figurine: (M2) => {
-      M2.mat("porcelain").cyl(0.045, 0.05, 0.02, 24, 0, 0, 0);
-      M2.lathe([[0, 0.02], [0.05, 0.02], [0.04, 0.06], [0.022, 0.13], [0.018, 0.16], [0, 0.16]], 20);
-      M2.ball(0.022, 14, 0, 0.18, 0);
-      M2.mat("cobalt").lathe([[0.041, 0.055], [0.044, 0.045]], 20);
-    },
-    hourglass: (M2) => {
-      M2.mat("wood").cyl(0.06, 0.06, 0.014, 6, 0, 0, 0);
-      M2.cyl(0.06, 0.06, 0.014, 6, 0, 0.2, 0);
-      for (let i = 0; i < 3; i++)
-        M2.cyl(6e-3, 6e-3, 0.19, 6, Math.cos(i / 3 * T12) * 0.05, 0.012, Math.sin(i / 3 * T12) * 0.05);
-      M2.mat("glass").lathe(
-        [[0, 0.014], [0.038, 0.014], [0.035, 0.06], [6e-3, 0.107], [0.035, 0.155], [0.038, 0.2], [0, 0.2]],
-        20
-      );
-      M2.mat("grain").lathe([[0, 0.016], [0.036, 0.016], [0.03, 0.045], [0, 0.06]], 16);
-    },
-    letters: (M2) => {
-      for (let i = 0; i < 6; i++)
-        M2.mat(i % 2 ? "pages" : "paper").at(
-          0,
-          i * 5e-3,
-          0,
-          (i * 37 % 9 - 4) * 0.02,
-          () => M2.box(0.19, 5e-3, 0.12, 0, 0, 0)
-        );
-      M2.mat("rope").box(6e-3, 0.033, 0.124, 0, -1e-3, 0);
-      M2.box(0.194, 0.033, 6e-3, 0, -1e-3, 0);
-    },
-    keys: (M2) => {
-      M2.mat("iron").tube(ring(0.035, 24, 4e-3), 3e-3, 6, true);
-      for (let i = 0; i < 3; i++)
-        M2.at(0, 0, 0, i * 0.9 - 0.6, () => {
-          M2.mat("bronze").tube([[0.035, 5e-3, 0], [0.12, 5e-3, 0]], 4e-3, 6);
-          M2.tube(
-            ring(0.012, 14, 5e-3).map(([x, y, z]) => [x + 0.045, y, z]),
-            3e-3,
-            5,
-            true
-          );
-          M2.box(0.01, 6e-3, 0.02, 0.112, 2e-3, 0.012);
-        });
-    },
-    clock: (M2) => {
-      M2.mat("woodDark").box(0.15, 0.02, 0.08, 0, 0, 0);
-      M2.rbox(0.13, 0.14, 0.07, 0.02, 0, 0.02, 0);
-      M2.mat("gold").tube(flatRing(0.048, 24, 0.09, 0.037), 4e-3, 6, true);
-      M2.mat("ivory").box(0.088, 0.088, 3e-3, 0, 0.046, 0.0355);
-      M2.mat("ebony").box(4e-3, 0.03, 2e-3, 0, 0.09, 0.0375);
-      M2.box(0.022, 3e-3, 2e-3, 0.01, 0.089, 0.0375);
-    },
-    shell: (M2) => {
-      M2.mat("porcelain").surface(
-        (u, v) => {
-          const a = (u - 0.5) * 2.6, r = 0.1 * v;
-          return [Math.sin(a) * r, 0.035 * Math.sin(Math.PI * v) * (1 + 0.15 * Math.cos(a * 9)), -0.05 + Math.cos(a) * r];
-        },
-        24,
-        8
-      );
-    },
-    hat: (M2) => {
-      M2.mat("felt").lathe([[0, 0], [0.17, 0], [0.175, 8e-3], [0.1, 0.012], [0.095, 0.1], [0.085, 0.12], [0, 0.125]], 32);
-      M2.mat("velvetRed").cyl(0.097, 0.097, 0.022, 32, 0, 0.014, 0, false);
-    },
-    shawl: (M2) => {
-      M2.mat("clothB").surface(
-        (u, v) => [
-          (u - 0.5) * 0.42,
-          0.01 + 0.03 * Math.sin(u * 9 + v * 4) ** 2 * (1 - Math.abs(u - 0.5)),
-          (v - 0.5) * 0.3
-        ],
-        18,
-        12
-      );
-    },
-    bag: (M2) => {
-      M2.mat("leather").rbox(0.36, 0.22, 0.16, 0.05);
-      M2.mat("gold").box(0.33, 0.012, 0.15, 0, 0.215, 0);
-      M2.mat("leather").tube([[-0.07, 0.226, 0], [-0.05, 0.31, 0], [0.05, 0.31, 0], [0.07, 0.226, 0]], 8e-3, 6);
-    },
-    basket: (M2) => {
-      M2.mat("wicker").lathe(
-        [[0, 0], [0.12, 0], [0.15, 0.11], [0.155, 0.115], [0.14, 0.115], [0.11, 0.015], [0, 0.015]],
-        28
-      );
-      M2.tube([[-0.14, 0.11, 0], [-0.11, 0.25, 0], [0.11, 0.25, 0], [0.14, 0.11, 0]], 8e-3, 6);
-      for (const [x, z] of [[0, 0], [0.06, 0.03], [-0.06, 0.02], [0.02, -0.06], [-0.04, -0.05], [0.07, -0.04]])
-        lump(M2, x, 0.06, z, 0.038, "tomato");
-    },
-    umbrella: (M2) => {
-      M2.at(
-        -0.36,
-        0.025,
-        0,
-        0,
-        () => M2.mat("clothB").tilt(2, -1.5, () => {
-          M2.lathe([[0, 0], [0.03, 0.08], [0.04, 0.5], [6e-3, 0.62], [0, 0.62]], 8);
-          M2.mat("woodDark").cyl(7e-3, 7e-3, 0.78, 8, 0, -0.06, 0);
-          M2.tube([[0, 0.72, 0], [0, 0.78, 0], [0.04, 0.8, 0], [0.06, 0.77, 0]], 0.01, 6);
-        })
-      );
-    },
-    globe: (M2) => {
-      M2.mat("woodDark").lathe([[0, 0], [0.08, 0], [0.08, 0.015], [0.02, 0.03], [0.012, 0.1], [0, 0.1]], 20);
-      M2.mat("globe").ball(0.11, 24, 0, 0.2, 0);
-      M2.mat("gold").tube(flatRing(0.122, 32, 0.2, 0), 4e-3, 6, true);
-    },
-    hookkey: (M2) => {
-      M2.mat("iron").box(0.05, 0.08, 0.01, 0, 0, 0);
-      M2.tube([[0, 0.03, 5e-3], [0, 0.03, 0.04], [0, 0.05, 0.05]], 5e-3, 6);
-      M2.mat("bronze").tube(flatRing(0.02, 16, 0, 0.04), 4e-3, 6, true);
-      M2.tube([[0, -0.02, 0.04], [0, -0.14, 0.04]], 5e-3, 6);
-      M2.box(0.026, 0.02, 8e-3, 0.012, -0.145, 0.036);
-    },
-    postcard: (M2) => {
-      M2.mat("paper").box(0.15, 0.1, 4e-3, 0, -5e-3, 3e-3);
-      M2.mat("cobalt").box(0.07, 0.05, 2e-3, -0.03, 0.01, 55e-4);
-      M2.mat("velvetRed").box(0.022, 0.026, 2e-3, 0.05, 0.055, 55e-4);
-      M2.mat("gold").ball(8e-3, 10, 0, 0.09, 0.01);
-    },
-    scarf: (M2) => {
-      M2.mat("clothD").tube(
-        [
-          [-0.12, -0.25, 0.03],
-          [-0.1, -0.05, 0.03],
-          [-0.05, 0.03, 0.02],
-          [0, 0.04, 0],
-          [0.05, 0.03, -0.02],
-          [0.08, -0.12, -0.03],
-          [0.09, -0.3, -0.03]
-        ],
-        0.028,
-        8
-      );
-    },
-    gloves: (M2) => {
-      for (const s2 of [-1, 1])
-        M2.at(s2 * 0.045, 0, 0, s2 * 0.25, () => {
-          M2.mat("felt").rbox(0.075, 0.02, 0.14, 0.01, 0, 0, 0);
-          for (let f = 0; f < 4; f++) M2.box(0.014, 0.014, 0.06, -0.026 + f * 0.017, 2e-3, 0.095);
-          M2.box(0.016, 0.014, 0.05, s2 * 0.045, 2e-3, 0.03);
-        });
-    },
-    boat: (M2) => {
-      M2.mat("paper").tri([-0.11, 0.04, 0], [0.11, 0.04, 0], [0, 0, 0]);
-      M2.tri([0.11, 0.04, 0], [-0.11, 0.04, 0], [0, 0, 0]);
-      for (const z of [-0.035, 0.035]) {
-        M2.tri([-0.09, 0, 0], [0.09, 0, 0], [0.11, 0.045, z]);
-        M2.tri([-0.09, 0, 0], [0.11, 0.045, z], [-0.11, 0.045, z]);
-        M2.tri([0.09, 0, 0], [-0.09, 0, 0], [-0.11, 0.045, z]);
-        M2.tri([0.09, 0, 0], [-0.11, 0.045, z], [0.11, 0.045, z]);
-      }
-      M2.tri([-0.05, 0.045, 0], [0.05, 0.045, 0], [0, 0.14, 0]);
-      M2.tri([0.05, 0.045, 0], [-0.05, 0.045, 0], [0, 0.14, 0]);
-    },
-    coin: (M2) => {
-      M2.mat("copper").cyl(0.022, 0.022, 4e-3, 24, 0, 0, 0);
-      M2.cyl(0.022, 0.022, 4e-3, 24, 0.03, 0, 0.012);
-      M2.at(-0.02, 4e-3, -0.015, 0, () => M2.cyl(0.022, 0.022, 4e-3, 24));
-    },
-    wreath: (M2) => {
-      M2.mat("leaf").tube(ring(0.1, 28, 0.015), 0.018, 6, true);
-      for (let i = 0; i < 9; i++) {
-        const a = i / 9 * T12;
-        lump(M2, Math.cos(a) * 0.1, 0.018, Math.sin(a) * 0.1, 0.014, i % 3 ? "bloomWhite" : "bloomRose");
-      }
-    },
-    // ящик комода, выдвинутый наполовину: задник у z = 0 (фасад мебели), ящик выходит к +z; внутри — пункт
-    drawerLetters: (M2) => {
-      drawer(M2);
-      for (let i = 0; i < 5; i++)
-        M2.mat(i % 2 ? "pages" : "paper").at(
-          0,
-          0.022 + i * 6e-3,
-          0.12,
-          (i * 37 % 9 - 4) * 0.03,
-          () => M2.box(0.2, 6e-3, 0.13, 0, 0, 0)
-        );
-      M2.mat("rope").box(6e-3, 0.034, 0.134, 0, 0.02, 0.12);
-    },
-    drawerKeys: (M2) => {
-      drawer(M2);
-      M2.at(0, 0.022, 0.12, 0.3, () => B2.keys(M2));
-    },
-    drawerCase: (M2) => {
-      drawer(M2);
-      M2.at(0, 0.022, 0.12, 0.2, () => B2.case(M2));
-    },
-    case: (M2) => {
-      M2.mat("leather").rbox(0.2, 0.05, 0.08, 0.02, 0, 0, 0);
-      M2.mat("gold").box(0.016, 0.02, 4e-3, 0.06, 0.02, 0.041);
-      M2.box(0.016, 0.02, 4e-3, -0.06, 0.02, 0.041);
-      M2.mat("velvetRed").box(0.19, 4e-3, 0.07, 0, 0.05, 0);
-    },
-    cuckoo: (M2) => {
-      M2.mat("woodDark").box(0.14, 0.13, 0.07, 0, 0, 0);
-      M2.tri([-0.09, 0.13, 0.04], [0.09, 0.13, 0.04], [0, 0.21, 0.04]);
-      M2.tri([0.09, 0.13, -0.04], [-0.09, 0.13, -0.04], [0, 0.21, -0.04]);
-      for (const sx of [-1, 1]) M2.at(0, 0, 0, 0, () => M2.tilt(2, sx * 0.72, () => M2.box(0.13, 8e-3, 0.1, 0, 0.13, 0)));
-      M2.mat("ivory").cyl(0.035, 0.035, 4e-3, 20, 0, 0, 0);
-      M2.at(0, 0.065, 0.036, 0, () => M2.tilt(0, Math.PI / 2, () => M2.mat("ivory").cyl(0.035, 0.035, 4e-3, 20)));
-      M2.mat("ebony").box(0.022, 0.026, 4e-3, 0, 0.13, 0.036);
-      M2.mat("leaf").box(0.03, 0.012, 4e-3, -0.04, 0.12, 0.037);
-      M2.box(0.03, 0.012, 4e-3, 0.04, 0.12, 0.037);
-      M2.mat("iron").tube([[0.02, 0, 0], [0.02, -2e-3, 0]], 1e-3, 4);
-    },
-    fork: (M2) => {
-      M2.mat("steel").cyl(6e-3, 6e-3, 0.06, 10, 0, 0, 0);
-      M2.tube([[-0.012, 0.06, 0], [-0.012, 0.16, 0]], 4e-3, 6);
-      M2.tube([[0.012, 0.06, 0], [0.012, 0.16, 0]], 4e-3, 6);
-      M2.tube([[-0.012, 0.062, 0], [0, 0.056, 0], [0.012, 0.062, 0]], 4e-3, 6);
-      M2.mat("woodDark").box(0.06, 0.012, 0.06, 0, -0.012, 0);
-    },
-    wallGloves: (M2) => {
-      M2.mat("iron").box(0.04, 0.03, 0.01, 0, 0, 0);
-      M2.tube([[0, 0, 5e-3], [0, 0, 0.035], [0, 0.015, 0.04]], 4e-3, 6);
-      for (const s2 of [-1, 1])
-        M2.at(
-          s2 * 0.03,
-          -0.01,
-          0.03,
-          0,
-          () => M2.tilt(
-            0,
-            -Math.PI / 2,
-            () => M2.tilt(2, s2 * 0.25, () => {
-              M2.mat("felt").rbox(0.065, 0.016, 0.12, 8e-3, 0, 0, -0.06);
-              for (let f = 0; f < 4; f++) M2.box(0.012, 0.012, 0.05, -0.022 + f * 0.015, 2e-3, -0.14);
-            })
-          )
-        );
-    },
-    score: (M2) => {
-      M2.mat("pages").tilt(0, -1.2, () => M2.box(0.22, 3e-3, 0.3, 0, 0, 0.15));
-      M2.mat("ebony").box(0.22, 0.01, 0.01, 0, 0, 4e-3);
-    }
-  };
-  function drawer(M2) {
-    const w = 0.34, d = 0.26, h = 0.09;
-    M2.mat("oak").box(w, 0.012, d, 0, 0.01, d / 2);
-    for (const x of [-w / 2 + 6e-3, w / 2 - 6e-3]) M2.box(0.012, h, d, x, 0.01, d / 2);
-    M2.mat("mahogany").box(w + 0.03, h + 0.04, 0.018, 0, -5e-3, d);
-    M2.mat("gold").tube(
-      [[-0.04, 0.05, d + 0.012], [-0.03, 0.05, d + 0.03], [0.03, 0.05, d + 0.03], [0.04, 0.05, d + 0.012]],
-      4e-3,
-      6
-    );
-  }
-  var HAND = (M2) => {
-    M2.mat("bronze").rbox(0.09, 0.025, 0.1, 0.012, 0, 0, 0);
-    for (let f = 0; f < 4; f++)
-      M2.tube(
-        [
-          [-0.033 + f * 0.022, 0.014, 0.045],
-          [-0.035 + f * 0.023, 0.016, 0.09 + (f === 1 || f === 2 ? 0.015 : 0)],
-          [-0.037 + f * 0.024, 0.012, 0.118 + (f === 1 || f === 2 ? 0.015 : 0) - (f === 3 ? 0.02 : 0)]
-        ],
-        9e-3,
-        7
-      );
-    M2.tube([[0.04, 0.012, -0.01], [0.075, 0.014, 0.03], [0.09, 0.012, 0.06]], 0.011, 7);
-    M2.cyl(0.032, 0.036, 0.022, 16, 0, -4e-3, -0.07);
-  };
-  var TOKEN_IDS = Object.keys(B2);
-  var TOKEN_SCALE = 1.5;
-  function tokenMesh(id) {
-    const M2 = new Mesher();
-    M2.tess = 1;
-    M2.in("palace", id, () => M2.at(0, 0, 0, 0, () => (id === "hand" ? HAND : B2[id] || B2.book)(M2), TOKEN_SCALE));
-    return M2.finish().batches;
-  }
-  var tokenHeight = (id) => TOKEN_SCALE * ({
-    book: 0.04,
-    envelope: 0.02,
-    cup: 0.08,
-    candle: 0.28,
-    watch: 0.02,
-    glasses: 0.06,
-    inkwell: 0.2,
-    books: 0.14,
-    jar: 0.12,
-    casket: 0.11,
-    figurine: 0.2,
-    hourglass: 0.22,
-    letters: 0.04,
-    keys: 0.02,
-    clock: 0.17,
-    shell: 0.04,
-    hat: 0.13,
-    shawl: 0.04,
-    bag: 0.32,
-    basket: 0.26,
-    umbrella: 0.1,
-    globe: 0.32,
-    hookkey: 0.06,
-    postcard: 0.1,
-    scarf: 0.05,
-    gloves: 0.03,
-    boat: 0.14,
-    coin: 0.01,
-    wreath: 0.04,
-    score: 0.28,
-    hand: 0.03,
-    drawerLetters: 0.12,
-    drawerKeys: 0.12,
-    drawerCase: 0.12,
-    case: 0.06,
-    cuckoo: 0.21,
-    fork: 0.16,
-    wallGloves: 0.1
-  }[id] ?? 0.1);
-
   // src/build/belongings.js
   var PI9 = Math.PI;
-  var T13 = 2 * PI9;
+  var T12 = 2 * PI9;
   var lerp2 = (a, b2, t) => a + (b2 - a) * t;
   var clamp3 = (x, a = 0, b2 = 1) => x < a ? a : x > b2 ? b2 : x;
   var smooth3 = (t) => t * t * (3 - 2 * t);
@@ -17262,7 +16872,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     M2.mat(mat);
     M2.surface(
       (s2, t) => {
-        const x = (s2 - 0.5) * w, q = Math.abs(x) / (w / 2), y = -0.045 - 0.045 * q * q, a = t * T13, th = 8e-3 + 0.01 * q * q, hz = 6e-3 + 0.016 * Math.pow(q, 3);
+        const x = (s2 - 0.5) * w, q = Math.abs(x) / (w / 2), y = -0.045 - 0.045 * q * q, a = t * T12, th = 8e-3 + 0.01 * q * q, hz = 6e-3 + 0.016 * Math.pow(q, 3);
         return [x, y + Math.cos(a) * th, Math.sin(a) * hz];
       },
       20,
@@ -17271,7 +16881,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     M2.mat("gold").ball(8e-3, 8, 0, -0.04, 0);
   }
   function garment(M2, o) {
-    const r = seeded(o.seed || 7), L = o.L, W0 = along(o.widths, 0), W4 = (t) => along(o.widths, t), D0 = o.depth || 0.1, D3 = (t) => D0 * (1 - 0.45 * smooth3(clamp3(t * 1.4))) + (o.flare || 0) * t * t, tOpen = o.tOpen || 0.36, g2 = (t) => o.open ? o.open * Math.max(0, 1 - t / tOpen) : 0, p = o.p || 0.62, nF = o.folds || 7, drape = o.drape == null ? 0.16 : o.drape, ph = [r() * T13, r() * T13, r() * T13], shY = (x) => -0.034 - 0.05 * Math.pow(Math.min(1, Math.abs(x) / (W0 / 2)), 1.6), hemY = (a) => -L - 0.012 * Math.sin(2 * a + ph[0]) * drape * 4 - 6e-3 * Math.sin(5 * a + ph[1]), bands = o.bands || 0;
+    const r = seeded(o.seed || 7), L = o.L, W0 = along(o.widths, 0), W4 = (t) => along(o.widths, t), D0 = o.depth || 0.1, D3 = (t) => D0 * (1 - 0.45 * smooth3(clamp3(t * 1.4))) + (o.flare || 0) * t * t, tOpen = o.tOpen || 0.36, g2 = (t) => o.open ? o.open * Math.max(0, 1 - t / tOpen) : 0, p = o.p || 0.62, nF = o.folds || 7, drape = o.drape == null ? 0.16 : o.drape, ph = [r() * T12, r() * T12, r() * T12], shY = (x) => -0.034 - 0.05 * Math.pow(Math.min(1, Math.abs(x) / (W0 / 2)), 1.6), hemY = (a) => -L - 0.012 * Math.sin(2 * a + ph[0]) * drape * 4 - 6e-3 * Math.sin(5 * a + ph[1]), bands = o.bands || 0;
     const raw = (t0, a) => {
       const t = clamp3(t0, 0, 1), sx = spow(Math.sin(a), p), sz = spow(Math.cos(a), p), A = drape * (0.06 + Math.pow(t, 1.4)), f = A * (Math.sin(nF * a + ph[2] + t * 2.2) * 0.6 + Math.sin(nF * 1.7 * a + ph[0] - t * 3) * 0.4), b2 = bands ? 0.16 * (Math.pow(Math.abs(Math.sin(PI9 * bands * t)), 0.6) - 0.55) : 0, w = W4(t) / 2 * (1 + f * 0.25 + b2 * 0.25), d = D3(t) / 2 * (1 + f + b2), x = sx * w, top2 = shY(spow(Math.sin(a), p) * (W0 / 2));
       return [x, lerp2(top2, hemY(a), t), sz * d];
@@ -17290,7 +16900,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     hanger(M2, Math.min(0.46, W0 + 0.01));
     M2.mat(o.lining || "lining").surface(
       (s2, t) => {
-        const tt = t * Math.max(0.45, tOpen + 0.1), a = s2 * T13, q = raw(tt, a);
+        const tt = t * Math.max(0.45, tOpen + 0.1), a = s2 * T12, q = raw(tt, a);
         return [q[0] * 0.94, q[1] - 4e-3, q[2] * 0.9];
       },
       28,
@@ -17300,7 +16910,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     );
     M2.mat(o.mat).surface(
       (s2, t) => {
-        const a = ring2(s2, g2(t), T13 - g2(t));
+        const a = ring2(s2, g2(t), T12 - g2(t));
         return raw(t, a);
       },
       44,
@@ -17311,7 +16921,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     const neck = o.neck || 0.068, g0 = g2(0), neckY = shY(0) + 6e-3;
     M2.surface(
       (s2, u) => {
-        const a = ring2(s2, g0, T13 - g0), q = raw(0, a), nx = Math.sin(a) * neck, nz = Math.cos(a) * neck * 0.82 - 0.012, x = lerp2(nx, q[0], u), z = lerp2(nz, q[2], u), y = lerp2(neckY, q[1], u) + 6e-3 * Math.sin(u * PI9);
+        const a = ring2(s2, g0, T12 - g0), q = raw(0, a), nx = Math.sin(a) * neck, nz = Math.cos(a) * neck * 0.82 - 0.012, x = lerp2(nx, q[0], u), z = lerp2(nz, q[2], u), y = lerp2(neckY, q[1], u) + 6e-3 * Math.sin(u * PI9);
         return [x, y, z];
       },
       44,
@@ -17324,7 +16934,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       M2.mat(o.collar || o.stand);
       M2.surface(
         (s2, u) => {
-          const a = T13 - back0 - s2 * (T13 - 2 * back0), k = clamp3(u) * (prof.length - 1), i = Math.min(prof.length - 2, Math.floor(k)), f = k - i, dr = lerp2(prof[i][0], prof[i + 1][0], f), dy = lerp2(prof[i][1], prof[i + 1][1], f), rr = neck + 4e-3 + dr * (neck / 0.068), end = Math.min(1, Math.min(s2, 1 - s2) / 0.08);
+          const a = T12 - back0 - s2 * (T12 - 2 * back0), k = clamp3(u) * (prof.length - 1), i = Math.min(prof.length - 2, Math.floor(k)), f = k - i, dr = lerp2(prof[i][0], prof[i + 1][0], f), dy = lerp2(prof[i][1], prof[i + 1][1], f), rr = neck + 4e-3 + dr * (neck / 0.068), end = Math.min(1, Math.min(s2, 1 - s2) / 0.08);
           return [Math.sin(a) * rr, neckY + dy * (neck / 0.068) * (0.5 + 0.5 * end), Math.cos(a) * rr * 0.82 - 0.012];
         },
         36,
@@ -17336,7 +16946,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       for (const side of [1, -1])
         M2.surface(
           (s2, u) => {
-            const t = s2 * tOpen, wid = (o.lapelW || 0.42) * Math.sin(PI9 * Math.min(1, s2 * 1.15 + 0.12)), notch = o.notch !== false && s2 < 0.16 ? 0.45 + 0.55 * smooth3(clamp3((s2 - 0.1) / 0.06)) : 1, gi = Math.max(g2(t), 0.02), a = gi + u * wid * notch * (1 - s2 * 0.85), aa = side > 0 ? a : T13 - a;
+            const t = s2 * tOpen, wid = (o.lapelW || 0.42) * Math.sin(PI9 * Math.min(1, s2 * 1.15 + 0.12)), notch = o.notch !== false && s2 < 0.16 ? 0.45 + 0.55 * smooth3(clamp3((s2 - 0.1) / 0.06)) : 1, gi = Math.max(g2(t), 0.02), a = gi + u * wid * notch * (1 - s2 * 0.85), aa = side > 0 ? a : T12 - a;
             return P2(t, aa, 5e-3 + 4e-3 * (1 - u));
           },
           14,
@@ -17368,7 +16978,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         };
         M2.mat(o.mat).surface(
           (s2, t) => {
-            const a = ring2(s2, 0, T13), cap = t < 0.1 ? Math.sqrt(Math.max(4e-3, t / 0.1)) : 1, wr = 1 + 0.05 * Math.sin(t * 23 + ph[1]) * t + (bands ? 0.12 * (Math.abs(Math.sin(t * PI9 * bands * 1.4)) - 0.5) : 0), rx2 = R3 * (1 - 0.3 * t) * cap * wr, rz2 = R3 * 1.12 * (1 - 0.28 * t) * cap * wr, q = c(t);
+            const a = ring2(s2, 0, T12), cap = t < 0.1 ? Math.sqrt(Math.max(4e-3, t / 0.1)) : 1, wr = 1 + 0.05 * Math.sin(t * 23 + ph[1]) * t + (bands ? 0.12 * (Math.abs(Math.sin(t * PI9 * bands * 1.4)) - 0.5) : 0), rx2 = R3 * (1 - 0.3 * t) * cap * wr, rz2 = R3 * 1.12 * (1 - 0.28 * t) * cap * wr, q = c(t);
             return [q[0] + Math.sin(a) * rx2 * 0.85, q[1] + (t < 0.1 ? (1 - cap) * R3 * 0.5 : 0), q[2] + Math.cos(a) * rz2];
           },
           16,
@@ -17379,7 +16989,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         const e = c(1), rx = R3 * 0.7 * 0.85 * 1.06, rz = R3 * 1.12 * 0.72 * 1.06;
         M2.mat(o.cuff || o.trim || o.mat).surface(
           (s2, t) => {
-            const a = ring2(s2, 0, T13);
+            const a = ring2(s2, 0, T12);
             return [e[0] + Math.sin(a) * rx, e[1] + 0.035 - t * 0.04, e[2] + Math.cos(a) * rz];
           },
           16,
@@ -17387,7 +16997,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         );
         M2.mat(o.lining || "lining").surface(
           (s2, t) => {
-            const a = ring2(s2, 0, T13);
+            const a = ring2(s2, 0, T12);
             return [e[0] + Math.sin(a) * rx * (1 - t), e[1] - 5e-3 + t * 0.03, e[2] + Math.cos(a) * rz * (1 - t)];
           },
           16,
@@ -17404,18 +17014,18 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       const cols = o.double ? [0.2, -0.2] : [o.open ? 0.07 : 0.035], t0 = o.btnFrom != null ? o.btnFrom : o.open ? tOpen : 0.1, t1 = o.btnTo != null ? o.btnTo : 0.62;
       for (const a of cols)
         for (let i = 0; i < o.buttons; i++)
-          btnAt(lerp2(t0, t1, o.buttons > 1 ? i / (o.buttons - 1) : 0), a < 0 ? T13 + a : a);
+          btnAt(lerp2(t0, t1, o.buttons > 1 ? i / (o.buttons - 1) : 0), a < 0 ? T12 + a : a);
     }
     if (o.pockets) {
       const tp = o.pocketAt || 0.62;
-      for (const a of [0.62, T13 - 0.62]) {
+      for (const a of [0.62, T12 - 0.62]) {
         const n2 = nrm(tp, a);
         M2.mat(o.pockets);
         patch(M2, P2(tp, a, 4e-3), n2, o.pocketW || 0.15, 0.055, 7e-3);
       }
     }
     if (o.breast) {
-      const a = T13 - 0.48, n2 = nrm(0.3, a);
+      const a = T12 - 0.48, n2 = nrm(0.3, a);
       M2.mat(o.breast);
       patch(M2, P2(0.3, a, 3e-3), n2, 0.1, 0.022, 5e-3, 3e-3);
     }
@@ -17423,7 +17033,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       const tb = o.beltAt || 0.4;
       M2.mat(o.belt).surface(
         (s2, u) => {
-          const a = ring2(s2, 0, T13), t = tb + (u - 0.5) * 0.045;
+          const a = ring2(s2, 0, T12), t = tb + (u - 0.5) * 0.045;
           return P2(t, a, 7e-3 + 2e-3 * Math.sin(u * PI9));
         },
         40,
@@ -17441,7 +17051,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     if (o.waist) {
       M2.mat(o.waistMat || o.mat).surface(
         (s2, u) => {
-          const a = ring2(s2, 0, T13);
+          const a = ring2(s2, 0, T12);
           return P2(o.waist + (u - 0.5) * 0.012, a, 3e-3 * Math.sin(u * PI9) + 1e-3);
         },
         40,
@@ -17451,7 +17061,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     if (o.trim) {
       M2.mat(o.trim).surface(
         (s2, u) => {
-          const a = ring2(s2, g2(1), T13 - g2(1)), t = 0.93 + u * 0.07;
+          const a = ring2(s2, g2(1), T12 - g2(1)), t = 0.93 + u * 0.07;
           return P2(t, a, 8e-3 + 5e-3 * Math.sin(u * PI9));
         },
         44,
@@ -17563,7 +17173,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         const hz = z(0.1), y0 = lift(0.1) - sole;
         M2.mat(o.heelMat || o.solem || "leatherBlack").surface(
           (u, v) => {
-            const a = u * T13, sc = o.stiletto ? lerp2(1, 0.25, smooth3(v)) : lerp2(1, 0.8, v);
+            const a = u * T12, sc = o.stiletto ? lerp2(1, 0.25, smooth3(v)) : lerp2(1, 0.8, v);
             return [
               sway(0.1) + Math.sin(a) * b2(0.1) * 0.7 * sc,
               lerp2(y0, 4e-3, v),
@@ -17671,7 +17281,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       const cz = -len2 / 2 + len2 * 0.2;
       M2.mat(mat).surface(
         (u, v) => {
-          const a = u * T13, y = y0 + v * hgt, k = 1 + 0.1 * v + 0.025 * Math.sin(v * 11) * v;
+          const a = u * T12, y = y0 + v * hgt, k = 1 + 0.1 * v + 0.025 * Math.sin(v * 11) * v;
           return [Math.sin(a) * rx * k, y, cz + Math.cos(a) * rz * k - 0.012 * v];
         },
         20,
@@ -17681,7 +17291,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       );
       M2.mat(rim || "lining").surface(
         (u, v) => {
-          const a = u * T13, k = (1.1 + 0.01) * (1 - 0.05 * v);
+          const a = u * T12, k = (1.1 + 0.01) * (1 - 0.05 * v);
           return [Math.sin(a) * rx * k, y0 + hgt - v * 0.05, cz + Math.cos(a) * rz * k - 0.012];
         },
         20,
@@ -17767,7 +17377,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     );
     if (o.bits)
       for (let i = 0; i < 26; i++) {
-        const a = rd() * T13, rr = (r - 0.012) * Math.sqrt(0.55 + 0.45 * rd()), y = 0.012 + rd() * (fh - 0.02);
+        const a = rd() * T12, rr = (r - 0.012) * Math.sqrt(0.55 + 0.45 * rd()), y = 0.012 + rd() * (fh - 0.02);
         M2.mat(o.bits).ball(o.bitR || 9e-3, 7, Math.cos(a) * rr, y, Math.sin(a) * rr);
       }
     M2.mat("glass").lathe(prof, 22);
@@ -17776,7 +17386,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     if (o.cloth) {
       M2.mat(o.cloth).surface(
         (s2, t) => {
-          const a = T13 - s2 * T13, wav = 6e-3 * Math.sin(a * 7 + rd() * 0.01), rr = t < 0.5 ? r * 0.85 * (t * 2) : lerp2(r * 0.85, r * 0.98 + wav, (t - 0.5) * 2), y = t < 0.5 ? h + 8e-3 - t * 8e-3 : h + 4e-3 - (t - 0.5) * 2 * (0.035 + wav * 2);
+          const a = T12 - s2 * T12, wav = 6e-3 * Math.sin(a * 7 + rd() * 0.01), rr = t < 0.5 ? r * 0.85 * (t * 2) : lerp2(r * 0.85, r * 0.98 + wav, (t - 0.5) * 2), y = t < 0.5 ? h + 8e-3 - t * 8e-3 : h + 4e-3 - (t - 0.5) * 2 * (0.035 + wav * 2);
           return [Math.cos(a) * rr, y, Math.sin(a) * rr];
         },
         28,
@@ -17784,7 +17394,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       );
       M2.mat("rope").tube(
         Array.from({ length: 25 }, (_, i) => {
-          const a = i / 24 * T13;
+          const a = i / 24 * T12;
           return [Math.cos(a) * r * 0.8, h * 0.95, Math.sin(a) * r * 0.8];
         }),
         22e-4,
@@ -17796,7 +17406,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         22
       );
       for (let i = 0; i < 18; i++) {
-        const a = i / 18 * T13;
+        const a = i / 18 * T12;
         M2.box(2e-3, 0.016, 2e-3, Math.cos(a) * r * 0.83, h * 0.935, Math.sin(a) * r * 0.83);
       }
     }
@@ -17840,7 +17450,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       () => M2.tube([[-w / 2, -w * 0.6, 0], [w / 2, -w * 0.6, 0], [w / 2, w * 0.6, 0], [-w / 2, w * 0.6, 0]], 25e-4, 5, true)
     );
   }
-  var B3 = {
+  var B2 = {
     // ── одежда (у каждой своя «ткань», двусторонняя — изнанка видна в вырезах)
     frock: (M2) => garment(M2, {
       seed: 11,
@@ -18296,7 +17906,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     satchel: (M2) => {
       M2.mat("leather").surface(
         (s2, t) => {
-          const a = T13 - s2 * T13, x = Math.cos(a) * 0.21, k = Math.sin(a), y = t * 0.25, zz = (0.1 - 0.035 * t * t) * Math.sign(k) * Math.pow(Math.abs(k), 0.5);
+          const a = T12 - s2 * T12, x = Math.cos(a) * 0.21, k = Math.sin(a), y = t * 0.25, zz = (0.1 - 0.035 * t * t) * Math.sign(k) * Math.pow(Math.abs(k), 0.5);
           return [x * (1 - 0.06 * t), y, zz];
         },
         40,
@@ -18306,7 +17916,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       );
       M2.mat("leather").surface(
         (s2, u) => {
-          const a = s2 * T13, k = Math.sin(a);
+          const a = s2 * T12, k = Math.sin(a);
           return [Math.cos(a) * 0.209 * u, 1e-3, 0.099 * Math.sign(k) * Math.pow(Math.abs(k), 0.5) * u];
         },
         40,
@@ -18396,7 +18006,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     rucksack: (M2) => {
       M2.mat("canvasStripe").surface(
         (s2, t) => {
-          const a = T13 - s2 * T13, y = t * 0.42, k = 1 - 0.18 * Math.pow(t, 3) + 0.05 * Math.sin(t * PI9);
+          const a = T12 - s2 * T12, y = t * 0.42, k = 1 - 0.18 * Math.pow(t, 3) + 0.05 * Math.sin(t * PI9);
           return [Math.sin(a) * 0.15 * k, y, Math.cos(a) * 0.09 * k];
         },
         24,
@@ -18404,17 +18014,17 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         0.8,
         0.42
       );
-      M2.surface((s2, t) => [Math.sin(T13 - s2 * T13) * 0.15 * (1 - t), 0, Math.cos(T13 - s2 * T13) * 0.09 * (1 - t)], 24, 1);
+      M2.surface((s2, t) => [Math.sin(T12 - s2 * T12) * 0.15 * (1 - t), 0, Math.cos(T12 - s2 * T12) * 0.09 * (1 - t)], 24, 1);
       M2.surface(
         (s2, t) => {
-          const a = s2 * T13, k = (1 - 0.18 + 0.05 * Math.sin(PI9)) * (1 - t * 0.85);
+          const a = s2 * T12, k = (1 - 0.18 + 0.05 * Math.sin(PI9)) * (1 - t * 0.85);
           return [Math.sin(a) * 0.15 * k, 0.42 + 0.03 * Math.sin(PI9 * t), Math.cos(a) * 0.09 * k];
         },
         24,
         3
       );
       M2.mat("rope").tube(
-        Array.from({ length: 17 }, (_, i) => [Math.sin(i / 16 * T13) * 0.124, 0.425, Math.cos(i / 16 * T13) * 0.074]),
+        Array.from({ length: 17 }, (_, i) => [Math.sin(i / 16 * T12) * 0.124, 0.425, Math.cos(i / 16 * T12) * 0.074]),
         3e-3,
         4
       );
@@ -18506,7 +18116,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     brolly: (M2) => {
       M2.mat("umbrellaCloth").surface(
         (s2, t) => {
-          const a = T13 - s2 * T13, y = lerp2(0.12, 0.8, t), env = Math.sin(PI9 * Math.pow(clamp3(t), 0.75)) * 0.05 + 4e-3, k = 0.55 + 0.45 * Math.pow(Math.abs(Math.cos(a * 4)), 0.7);
+          const a = T12 - s2 * T12, y = lerp2(0.12, 0.8, t), env = Math.sin(PI9 * Math.pow(clamp3(t), 0.75)) * 0.05 + 4e-3, k = 0.55 + 0.45 * Math.pow(Math.abs(Math.cos(a * 4)), 0.7);
           return [Math.sin(a) * env * k, y, Math.cos(a) * env * k];
         },
         48,
@@ -18514,7 +18124,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       );
       M2.mat("umbrellaCloth").surface(
         (s2, t) => {
-          const a = s2 * T13;
+          const a = s2 * T12;
           return [Math.sin(a) * 0.022 * (1 - t), 0.12 + 4e-3 * t, Math.cos(a) * 0.022 * (1 - t)];
         },
         16,
@@ -18553,7 +18163,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     hardhat: (M2) => {
       M2.mat("hardhatOrange").surface(
         (s2, t) => {
-          const a = T13 - s2 * T13, ph = t * PI9 * 0.5, rib = 1 + 0.025 * Math.exp(-Math.pow(Math.sin(a) * 6, 2)) * (1 - t), rx = 0.11 * Math.cos(ph) * rib, rz = 0.13 * Math.cos(ph) * rib;
+          const a = T12 - s2 * T12, ph = t * PI9 * 0.5, rib = 1 + 0.025 * Math.exp(-Math.pow(Math.sin(a) * 6, 2)) * (1 - t), rx = 0.11 * Math.cos(ph) * rib, rz = 0.13 * Math.cos(ph) * rib;
           return [Math.sin(a) * rx, 0.03 + 0.12 * Math.sin(ph), Math.cos(a) * rz + 4e-3];
         },
         36,
@@ -18561,7 +18171,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       );
       M2.surface(
         (s2, t) => {
-          const a = T13 - s2 * T13, ext = 0.012 + 0.05 * Math.pow(Math.max(0, Math.cos(a)), 3), r = 1 + t * ext * 9;
+          const a = T12 - s2 * T12, ext = 0.012 + 0.05 * Math.pow(Math.max(0, Math.cos(a)), 3), r = 1 + t * ext * 9;
           return [
             Math.sin(a) * 0.11 * r,
             0.03 - t * 0.012 - t * Math.max(0, Math.cos(a)) * 6e-3,
@@ -18573,7 +18183,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       );
       M2.mat("hardhatOrange").surface(
         (s2, t) => {
-          const a = s2 * T13, ext = 0.012 + 0.05 * Math.pow(Math.max(0, Math.cos(a)), 3), r = 1 + ext * 9;
+          const a = s2 * T12, ext = 0.012 + 0.05 * Math.pow(Math.max(0, Math.cos(a)), 3), r = 1 + ext * 9;
           return [
             Math.sin(a) * 0.11 * r * (1 - t * 0.1),
             0.018 - 4e-3 * t,
@@ -18615,7 +18225,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         M2.mat("ivory").cyl(8e-3, 8e-3, 0.02, 10, x, -1e-3, 0);
         M2.mat("tin");
         for (let i = 0; i < 6; i++) {
-          const a = i / 6 * T13;
+          const a = i / 6 * T12;
           M2.box(3e-3, 26e-4, 0.012, x + Math.cos(a) * 0.017, 0.0175, Math.sin(a) * 0.017);
         }
       }
@@ -18685,12 +18295,12 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     key: (M2) => {
       M2.mat("bronze");
       for (let k = 0; k < 3; k++) {
-        const a = k / 3 * T13 + PI9 / 2, cx = -0.012 + Math.cos(a) * 8e-3, cz = Math.sin(a) * 8e-3;
+        const a = k / 3 * T12 + PI9 / 2, cx = -0.012 + Math.cos(a) * 8e-3, cz = Math.sin(a) * 8e-3;
         M2.tube(
           Array.from({ length: 13 }, (_, i) => [
-            cx + Math.cos(i / 12 * T13) * 7e-3,
+            cx + Math.cos(i / 12 * T12) * 7e-3,
             4e-3,
-            cz + Math.sin(i / 12 * T13) * 7e-3
+            cz + Math.sin(i / 12 * T12) * 7e-3
           ]),
           22e-4,
           5,
@@ -18730,7 +18340,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
           0,
           0,
           0,
-          i / 6 * T13,
+          i / 6 * T12,
           () => M2.tube(
             [
               [0.028, 1.62 - i % 2 * 0.12, 0],
@@ -18747,7 +18357,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
           0,
           0,
           0,
-          i / 3 * T13 + 0.5,
+          i / 3 * T12 + 0.5,
           () => M2.tube([[0.04, 0.08, 0], [0.22, 0.02, 0], [0.28, 0, 0]], 0.018, 8)
         );
     },
@@ -18774,7 +18384,8 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       M2.mat("gold").rbox(0.03, 0.02, 4e-3, 3e-3, 0, 0.075, d + 0.012);
     }
   };
-  var BELONGING_KINDS = Object.keys(B3);
+  var BELONGING_KINDS = Object.keys(B2);
+  var BELONGING_BUILDERS = B2;
   function orient(M2) {
     const base3 = M2.surface.bind(M2);
     M2.surface = (f, nu, nv, uw = 1, uh = 1) => {
@@ -18802,10 +18413,1175 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
   function belongingMesh(kind, o = {}) {
     const M2 = orient(new Mesher());
     M2.tess = 1;
-    M2.in("belongings", kind, () => (B3[kind] || FIXTURES[kind])(M2, o));
+    M2.in("belongings", kind, () => (B2[kind] || FIXTURES[kind])(M2, o));
     return M2.finish().batches;
   }
   var FIXTURE_KINDS = Object.keys(FIXTURES);
+
+  // src/build/tokens.js
+  var PI10 = Math.PI;
+  var T13 = 2 * PI10;
+  var lerp4 = (a, b2, t) => a + (b2 - a) * t;
+  var clamp4 = (x, a = 0, b2 = 1) => x < a ? a : x > b2 ? b2 : x;
+  var ring = (r, n2, y = 0, cx = 0, cz = 0) => Array.from({ length: n2 }, (_, i) => [cx + Math.cos(i / n2 * T13) * r, y, cz + Math.sin(i / n2 * T13) * r]);
+  var flatRing = (r, n2, y = 0, z = 0, cx = 0) => Array.from({ length: n2 }, (_, i) => [cx + Math.cos(i / n2 * T13) * r, y + Math.sin(i / n2 * T13) * r, z]);
+  function glove(M2, mat, side = 1, seed = 1) {
+    const r = seeded(seed);
+    M2.mat(mat).surface(
+      (s2, t) => {
+        const a = s2 * T13, w = lerp4(0.036, 0.04, t) * (1 + 0.04 * Math.sin(a * 3)), z = lerp4(-0.05, 0.035, t), h = 0.011 * (1 - 0.3 * t);
+        return [Math.cos(a) * w, h + Math.sin(a) * h * 0.95, z];
+      },
+      20,
+      6
+    );
+    for (const z of [-0.05, 0.035])
+      M2.surface(
+        (s2, t) => {
+          const a = s2 * T13, w = (z < 0 ? 0.036 : 0.04) * (1 - t), h = 0.011 * (z < 0 ? 1 : 0.7) * (1 - t);
+          return [Math.cos(a) * w, h + Math.sin(a) * h * 0.95, z];
+        },
+        20,
+        1
+      );
+    const fingers = [[-0.027, 0.05], [-9e-3, 0.06], [9e-3, 0.058], [0.026, 0.046]];
+    for (const [i, [x, L]] of fingers.entries()) {
+      const bend = (r() - 0.5) * 0.08;
+      const pts = [0, 0.35, 0.7, 1].map((k) => [
+        x + side * bend * k * L * 3 + (i - 1.5) * 4e-3 * k,
+        9e-3 - 3e-3 * k,
+        0.03 + L * k
+      ]);
+      M2.tube(pts, [82e-4, 78e-4, 7e-3, 6e-3], 6);
+      M2.ball(6e-3, 6, pts[3][0], pts[3][1], pts[3][2], 0.7);
+    }
+    M2.tube(
+      [[side * 0.03, 9e-3, -0.01], [side * 0.05, 8e-3, 0.012], [side * 0.058, 7e-3, 0.032]],
+      [9e-3, 8e-3, 65e-4],
+      6
+    );
+    M2.surface(
+      (s2, t) => {
+        const a = s2 * T13, w = lerp4(0.038, 0.046, t), z = lerp4(-0.05, -0.085, t);
+        return [Math.cos(a) * w, 0.011 + Math.sin(a) * 0.012 * (1 + 0.2 * t), z];
+      },
+      20,
+      3
+    );
+    M2.tube(
+      flatRing(1, 20).map(([x, y]) => [x * 0.046, 0.011 + y * 0.0145, -0.085]),
+      2e-3,
+      4,
+      true
+    );
+    for (const x of [-0.012, 0, 0.012])
+      M2.tube([[x, 0.021, -0.04], [x * 1.4, 0.019, 0.02]], 9e-4, 3);
+  }
+  function bundle(M2, n2 = 6, w = 0.19, d = 0.12, seed = 31) {
+    const r = seeded(seed);
+    for (let i = 0; i < n2; i++)
+      M2.mat(i % 3 ? "paper" : "pages").at((r() - 0.5) * 8e-3, i * 5e-3, (r() - 0.5) * 8e-3, (r() - 0.5) * 0.14, () => {
+        M2.box(w, 4e-3, d, 0, 0, 0);
+        if (i % 2) M2.mat("stamp").box(0.022, 45e-4, 0.026, w * 0.36, 0, d * 0.3);
+        if (i === n2 - 1) {
+          M2.mat("ink");
+          for (let k = 0; k < 3; k++) M2.box(0.08 - k * 0.015, 45e-4, 3e-3, -0.01, 0, -0.01 + k * 0.012);
+        }
+      });
+    const top2 = n2 * 5e-3 + 1e-3;
+    M2.mat("rope");
+    M2.tube(
+      [[0, -1e-3, -d / 2 - 2e-3], [0, top2, -d / 2 + 0.01], [0, top2 + 1e-3, d / 2 - 0.01], [0, -1e-3, d / 2 + 2e-3]],
+      16e-4,
+      4
+    );
+    M2.tube(
+      [[-w / 2 - 2e-3, -1e-3, 0], [-w / 2 + 0.01, top2, 0], [w / 2 - 0.01, top2 + 1e-3, 0], [w / 2 + 2e-3, -1e-3, 0]],
+      16e-4,
+      4
+    );
+    for (const s2 of [-1, 1])
+      M2.tube(
+        [[0, top2 + 2e-3, 0], [s2 * 0.018, top2 + 6e-3, 0.01], [s2 * 0.012, top2 + 3e-3, 2e-3], [0, top2 + 2e-3, 0]],
+        16e-4,
+        4
+      );
+    M2.tube([[0, top2 + 2e-3, 0], [0.012, top2 + 1e-3, 0.035], [0.02, top2 - 1e-3, 0.05]], 14e-4, 3);
+  }
+  function oldKey(M2, L = 0.11, mat = "bronze", seed = 1) {
+    const r = seeded(seed);
+    M2.mat(mat);
+    const lobes = 3 + Math.floor(r() * 2);
+    for (let k = 0; k < lobes; k++) {
+      const a = k / lobes * T13 + PI10 / 2, rr = 0.011, cx = -0.016 + Math.cos(a) * 9e-3, cz = Math.sin(a) * 9e-3;
+      M2.tube(ring(rr * 0.75, 12, 4e-3, cx, cz), 22e-4, 5, true);
+    }
+    M2.tube([[0, 4e-3, 0], [L, 4e-3, 0]], 35e-4, 8);
+    for (const x of [8e-3, 0.016])
+      M2.tube(
+        ring(48e-4, 10, 0, 0, 0).map(([a, , b2]) => [x, 4e-3 + b2, a]),
+        12e-4,
+        4,
+        true
+      );
+    M2.box(0.014, 4e-3, 0.018, L - 0.012, 25e-4, 0.01);
+    M2.box(5e-3, 4e-3, 8e-3, L - 0.018, 25e-4, 0.02);
+    M2.box(4e-3, 4e-3, 6e-3, L - 6e-3, 25e-4, 0.021);
+  }
+  var B3 = {
+    // раскрытая книга: страницы горбом от корешка, крышки, ленточка-закладка, строки
+    book: (M2) => {
+      const W4 = 0.17, D3 = 0.22;
+      M2.mat("cover1");
+      for (const s2 of [-1, 1]) M2.rbox(W4 + 6e-3, 4e-3, D3 + 8e-3, 1e-3, s2 * (W4 / 2 + 4e-3), 0, 0, 0, 2);
+      M2.surface(
+        (u, v) => [Math.sin((u - 0.5) * PI10) * 0.012, -2e-3 - Math.cos((u - 0.5) * PI10) * 6e-3, (v - 0.5) * (D3 + 8e-3)],
+        6,
+        2
+      );
+      const page = (s2, u) => {
+        const x = s2 * (2e-3 + u * W4), y = 4e-3 + 0.02 * Math.pow(Math.sin(PI10 * Math.min(1, u * 0.85 + 0.08)), 0.7) * (1 - 0.35 * u) + 2e-3 * (1 - u);
+        return [x, y];
+      };
+      for (const s2 of [-1, 1]) {
+        M2.mat("pages").surface(
+          (u, v) => {
+            const [x, y] = page(s2, u);
+            return [x, y, (v - 0.5) * D3];
+          },
+          16,
+          4
+        );
+        M2.surface(
+          (u, v) => {
+            const [x, y] = page(s2, u);
+            return [x, lerp4(4e-3, y, v), D3 / 2];
+          },
+          16,
+          1
+        );
+        M2.surface(
+          (u, v) => {
+            const [x, y] = page(s2, u);
+            return [x, lerp4(4e-3, y, v), -D3 / 2];
+          },
+          16,
+          1
+        );
+        M2.surface(
+          (u, v) => {
+            const [x, y] = page(s2, 1);
+            return [x, lerp4(4e-3, y, u), (v - 0.5) * D3];
+          },
+          1,
+          2
+        );
+        M2.mat("ink");
+        for (let k = 0; k < 9; k++)
+          M2.surface(
+            (u, v) => {
+              const uu = lerp4(0.12, 0.88 - (k === 8 ? 0.4 : 0), u), [x, y] = page(s2, uu);
+              return [x, y + 6e-4, -D3 * 0.38 + k * D3 * 0.085 + v * 4e-3];
+            },
+            8,
+            1
+          );
+      }
+      M2.mat("velvetRed").surface(
+        (u, v) => {
+          const z = lerp4(-D3 * 0.1, D3 / 2 + 0.04, u), y = z < D3 / 2 ? 65e-4 : 65e-4 - (z - D3 / 2) * 0.9;
+          return [6e-3 + (v - 0.5) * 7e-3 + 0.01 * u, Math.max(-2e-3, y), z];
+        },
+        8,
+        1
+      );
+    },
+    // конверт клапаном вверх: клапан чуть приподнят, сургучная печать с оттиском, марка
+    envelope: (M2) => {
+      M2.mat("paper").box(0.2, 4e-3, 0.12, 0, 0, 0);
+      M2.mat("pages").surface(
+        (u, v) => {
+          const x = lerp4(-0.1, 0.1, u), z = lerp4(-0.06, 0.012, v) * (1 - Math.abs(2 * u - 1) * v) + (1 - v) * 0, zz = lerp4(-0.06, lerp4(-0.06, 0.012, 1 - Math.abs(2 * u - 1)), v);
+          return [x, 42e-4 + 3e-3 * v * (1 - Math.abs(2 * u - 1)), zz];
+        },
+        8,
+        4
+      );
+      M2.mat("waxRed").lathe(
+        [[0, 4e-3], [0.017, 4e-3], [0.019, 6e-3], [0.016, 9e-3], [0.012, 85e-4], [6e-3, 95e-4], [0, 9e-3]],
+        18,
+        0,
+        0,
+        6e-3
+      );
+      M2.mat("waxRed");
+      for (let i = 0; i < 5; i++) {
+        const a = i / 5 * T13;
+        M2.ball(4e-3, 5, Math.cos(a) * 0.02, 55e-4, 6e-3 + Math.sin(a) * 0.02, 0.4);
+      }
+      M2.mat("gold").box(0.012, 5e-4, 15e-4, 0, 98e-4, 6e-3);
+      M2.box(15e-4, 5e-4, 0.012, 0, 98e-4, 6e-3);
+      M2.mat("stamp").box(0.022, 5e-4, 0.026, 0.07, 43e-4, -0.035);
+    },
+    cup: (M2) => {
+      M2.mat("porcelain").lathe(
+        [[0, 0], [0.06, 0], [0.074, 4e-3], [0.078, 0.01], [0.075, 0.012], [0.05, 8e-3], [0.03, 0.011], [0, 0.011]],
+        32
+      );
+      M2.mat("gold").tube(ring(0.077, 32, 0.0105), 12e-4, 4, true);
+      M2.mat("porcelain").lathe(
+        [
+          [0, 0.012],
+          [0.022, 0.012],
+          [0.026, 0.016],
+          [0.03, 0.017],
+          [0.04, 0.026],
+          [0.046, 0.045],
+          [0.048, 0.07],
+          [0.049, 0.076],
+          [0.046, 0.076],
+          [0.044, 0.07],
+          [0.041, 0.04],
+          [0.032, 0.026],
+          [0, 0.024]
+        ],
+        32
+      );
+      M2.mat("cobalt").surface(
+        (u, v) => {
+          const a = u * T13;
+          return [Math.cos(a) * 0.0483, 0.058 + v * 7e-3, Math.sin(a) * 0.0483];
+        },
+        32,
+        1
+      );
+      M2.mat("gold").tube(ring(0.0485, 32, 0.0758), 12e-4, 4, true);
+      M2.mat("porcelain").tube(
+        [[0.045, 0.066, 0], [0.062, 0.07, 0], [0.072, 0.06, 0], [0.071, 0.045, 0], [0.06, 0.034, 0], [0.043, 0.03, 0]],
+        [45e-4, 55e-4, 6e-3, 6e-3, 55e-4, 45e-4],
+        8
+      );
+      M2.mat("tea").cyl(0.043, 0.043, 1e-3, 24, 0, 0.066, 0);
+    },
+    // свеча: оплывший верх, потёки воска, фитиль; подсвечник с поддоном и ручкой-кольцом
+    candle: (M2) => {
+      M2.mat("gold").lathe(
+        [
+          [0, 0],
+          [0.062, 0],
+          [0.064, 4e-3],
+          [0.058, 0.012],
+          [0.03, 0.018],
+          [0.02, 0.03],
+          [0.016, 0.06],
+          [0.022, 0.075],
+          [0.015, 0.09],
+          [0.014, 0.1],
+          [0.032, 0.106],
+          [0.036, 0.112],
+          [0.03, 0.116],
+          [0.018, 0.118],
+          [0, 0.118]
+        ],
+        28
+      );
+      M2.tube([[0.055, 8e-3, 0], [0.085, 0.012, 0], [0.1, 0.022, 0], [0.085, 0.034, 0], [0.06, 0.026, 0]], 4e-3, 6);
+      M2.mat("ivory").lathe(
+        [[0, 0.116], [0.016, 0.116], [0.016, 0.255], [0.0155, 0.262], [0.012, 0.264], [6e-3, 0.259], [0, 0.258]],
+        18
+      );
+      const r = seeded(4);
+      for (let i = 0; i < 4; i++) {
+        const a = r() * T13, L = 0.02 + r() * 0.06, rr = 0.0162;
+        M2.tube(
+          [
+            [Math.cos(a) * rr, 0.262, Math.sin(a) * rr],
+            [Math.cos(a) * (rr + 2e-3), 0.262 - L * 0.5, Math.sin(a) * (rr + 2e-3)],
+            [Math.cos(a) * (rr + 15e-4), 0.262 - L, Math.sin(a) * (rr + 15e-4)]
+          ],
+          [25e-4, 2e-3, 28e-4],
+          5
+        );
+        M2.ball(35e-4, 5, Math.cos(a) * (rr + 15e-4), 0.262 - L, Math.sin(a) * (rr + 15e-4), 0.8);
+      }
+      M2.mat("ebony").tube([[0, 0.258, 0], [1e-3, 0.268, 0], [4e-3, 0.276, 1e-3]], 12e-4, 4);
+    },
+    // карманные часы: корпус, ободок со стеклом, циферблат с делениями и стрелками, головка, дужка, цепочка
+    watch: (M2) => {
+      M2.mat("gold").lathe([[0, 0], [0.024, 1e-3], [0.03, 5e-3], [0.031, 9e-3], [0.0295, 0.012], [0, 0.012]], 32);
+      M2.tube(ring(0.0295, 32, 0.0125), 18e-4, 5, true);
+      M2.mat("ivory").cyl(0.027, 0.027, 5e-4, 32, 0, 0.012, 0);
+      M2.mat("ink");
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * T13;
+        M2.at(
+          Math.cos(a) * 0.022,
+          0.0128,
+          Math.sin(a) * 0.022,
+          -a,
+          () => M2.box(i % 3 ? 12e-4 : 22e-4, 4e-4, 4e-3, 0, 0, 0)
+        );
+      }
+      M2.at(0, 0.0131, 0, -0.6, () => M2.box(16e-4, 4e-4, 0.014, 0, 0, -6e-3));
+      M2.at(0, 0.0133, 0, 1.9, () => M2.box(12e-4, 4e-4, 0.02, 0, 0, -9e-3));
+      M2.ball(16e-4, 6, 0, 0.0134, 0);
+      M2.mat("crystal").lathe([[0, 0.0155], [0.026, 0.0135], [0.0285, 0.0125]], 24);
+      M2.mat("gold").cyl(4e-3, 4e-3, 6e-3, 10, 0, 4e-3, 0.034);
+      M2.at(0, 6e-3, 0.036, 0, () => M2.tilt(0, PI10 / 2, () => M2.cyl(48e-4, 48e-4, 4e-3, 12, 0, 0, 0)));
+      M2.tube(ring(7e-3, 14, 6e-3, 0, 0.046), 16e-4, 5, true);
+      const pts = [];
+      for (let i = 0; i <= 26; i++) {
+        const k = i / 26, a = k * PI10 * 1.4;
+        pts.push([
+          Math.sin(a) * 0.05 + k * 0.05,
+          2e-3 + 2e-3 * Math.sin(k * 9),
+          0.052 + Math.cos(a) * 0.03 - 0.03 + k * 0.07
+        ]);
+      }
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b2 = pts[i + 1], c = [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2, (a[2] + b2[2]) / 2], ang = Math.atan2(b2[0] - a[0], b2[2] - a[2]);
+        M2.at(
+          c[0],
+          c[1],
+          c[2],
+          ang,
+          () => M2.tube(
+            flatRing(1, 8).map(([x, y]) => i % 2 ? [0, y * 18e-4, x * 3e-3] : [y * 18e-4, 0, x * 3e-3]),
+            6e-4,
+            3,
+            true
+          )
+        );
+      }
+      M2.ball(4e-3, 8, pts[26][0], 4e-3, pts[26][2]);
+    },
+    glasses: (M2) => {
+      for (const s2 of [-1, 1]) {
+        M2.mat("gold").tube(flatRing(0.025, 24, 0.03, 0, s2 * 0.034), 16e-4, 6, true);
+        M2.mat("glass").surface(
+          (u, v) => {
+            const a = u * T13, rr = 0.024 * v;
+            return [s2 * 0.034 + Math.cos(a) * rr, 0.03 + Math.sin(a) * rr, 15e-4 * (1 - v * v) * s2 * 0];
+          },
+          20,
+          3
+        );
+        M2.mat("gold").tube(
+          [
+            [s2 * 0.058, 0.036, 0],
+            [s2 * 0.063, 0.037, -5e-3],
+            [s2 * 0.066, 0.034, -0.06],
+            [s2 * 0.064, 0.012, -0.1],
+            [s2 * 0.06, 2e-3, -0.108]
+          ],
+          14e-4,
+          5
+        );
+        M2.ball(28e-4, 6, s2 * 0.059, 0.036, 0);
+        M2.mat("crystal").ball(4e-3, 6, s2 * 0.01, 0.022, -6e-3, 0.6);
+      }
+      M2.mat("gold").tube([[-9e-3, 0.037, 0], [-4e-3, 0.043, 0], [4e-3, 0.043, 0], [9e-3, 0.037, 0]], 15e-4, 5);
+    },
+    // чернильница: гранёное стекло, откинутая латунная крышка, чернила, гусиное перо с опахалом
+    inkwell: (M2) => {
+      M2.mat("crystal").lathe(
+        [[0, 0], [0.046, 0], [0.047, 4e-3], [0.047, 0.046], [0.04, 0.052], [0.02, 0.056], [0.018, 0.064], [0, 0.064]],
+        8
+      );
+      M2.mat("ink").cyl(0.016, 0.016, 1e-3, 16, 0, 0.058, 0);
+      M2.mat("gold").lathe([[0.017, 0.056], [0.022, 0.058], [0.022, 0.066], [0.018, 0.067]], 16);
+      M2.at(
+        0,
+        0.066,
+        -0.021,
+        0,
+        () => M2.tilt(
+          0,
+          -1.9,
+          () => M2.lathe([[0, 0], [0.022, 0], [0.022, 4e-3], [0.012, 8e-3], [4e-3, 0.012], [0, 0.013]], 16, 0, 0, 0.021)
+        )
+      );
+      const spine = (k) => [6e-3 + k * 0.05, 0.062 + k * 0.17, -4e-3 - k * 0.025 - 0.02 * k * k];
+      M2.mat("horn").tube([0, 0.15, 0.4, 0.7, 1].map(spine), [22e-4, 2e-3, 18e-4, 13e-4, 6e-4], 6);
+      M2.mat("featherWhite");
+      for (const s2 of [-1, 1])
+        M2.surface(
+          (u, v) => {
+            const k = lerp4(0.22, 1, u), p = spine(k), w = (s2 > 0 ? 0.016 : 0.011) * Math.sin(PI10 * Math.min(1, u * 0.95 + 0.05)) * (1 - 0.2 * u), curl = 4e-3 * v * v;
+            return [p[0] + s2 * v * w * 0.95, p[1] - v * w * 0.35 - curl, p[2] + s2 * v * w * 0.25];
+          },
+          14,
+          3
+        );
+    },
+    // стопка книг: лежат друг на друге, корешками в разные стороны
+    books: (M2) => {
+      const list = [
+        [0.04, 0.24, 0.18, "book1", 0],
+        [0.032, 0.22, 0.17, "book3", 0.15 + PI10],
+        [0.042, 0.21, 0.15, "book5", -0.1],
+        [0.028, 0.19, 0.14, "book2", 0.28 + PI10]
+      ];
+      let y = 0;
+      for (const [w, h, d, cover, ry] of list) {
+        M2.at(0, y + w / 2, 0, ry, () => M2.tilt(2, PI10 / 2, () => BELONGING_BUILDERS.book(M2, { w, h, d, cover })));
+        y += w;
+      }
+    },
+    jar: (M2) => BELONGING_BUILDERS.jar(M2, { r: 0.045, h: 0.1, fill: "apricotSyrup", bits: "apricot", bitR: 0.011, cloth: "gingham", seed: 12 }),
+    // шкатулка: короб с поясом, выпуклая крышка, латунные углы и скважина, ножки-шарики
+    casket: (M2) => {
+      M2.mat("mahogany").rbox(0.18, 0.065, 0.11, 4e-3, 0, 8e-3, 0, 0, 2);
+      M2.mat("woodDark").box(0.184, 8e-3, 0.114, 0, 0.066, 0);
+      M2.mat("mahogany").surface(
+        (u, v) => [lerp4(-0.09, 0.09, v), 0.074 + Math.sin(u * PI10) * 0.03, 0.055 - u * 0.11],
+        10,
+        2
+      );
+      for (const x of [-0.09, 0.09])
+        M2.surface((u, v) => [x, 0.074 + Math.sin(u * PI10) * 0.03 * v, (0.055 - u * 0.11) * (x > 0 ? 1 : -1)], 10, 1);
+      M2.mat("gold");
+      for (const x of [-0.088, 0.088])
+        for (const z of [-0.053, 0.053]) M2.rbox(0.014, 0.06, 0.014, 2e-3, x, 9e-3, z, 0, 1);
+      for (const x of [-0.08, 0.08]) for (const z of [-0.045, 0.045]) M2.ball(8e-3, 8, x, 4e-3, z, 0.8);
+      M2.at(0, 0.045, 0.057, 0, () => M2.tilt(0, PI10 / 2, () => M2.cyl(0.01, 0.01, 2e-3, 14, 0, 0, 0)));
+      M2.mat("ebony").box(3e-3, 8e-3, 2e-3, 0, 0.044, 0.0585);
+      M2.mat("gold").tube([[-0.03, 0.105, 0], [-0.02, 0.112, 0], [0.02, 0.112, 0], [0.03, 0.105, 0]], 2e-3, 4);
+    },
+    // фарфоровая фигурка: дама в кринолине на подставке с золотой полосой
+    figurine: (M2) => {
+      M2.mat("porcelain").lathe([[0, 0], [0.048, 0], [0.05, 4e-3], [0.048, 0.016], [0.045, 0.02], [0, 0.02]], 28);
+      M2.mat("gold").tube(ring(0.0495, 28, 0.012), 12e-4, 4, true);
+      M2.mat("porcelain").surface(
+        (u, v) => {
+          const a = u * T13, r = lerp4(0.042, 0.016, Math.pow(clamp4(v), 0.8)) * (1 + 0.06 * Math.sin(a * 9) * (1 - v)), y = 0.02 + v * 0.085;
+          return [Math.cos(a) * r, y, Math.sin(a) * r * 0.92];
+        },
+        36,
+        8
+      );
+      M2.lathe([[0, 0.104], [0.016, 0.104], [0.012, 0.12], [0.014, 0.138], [9e-3, 0.15], [5e-3, 0.155], [0, 0.156]], 18);
+      M2.ball(0.0125, 12, 0, 0.168, 2e-3);
+      M2.mat("figGold").ball(9e-3, 8, 0, 0.176, -8e-3);
+      M2.mat("cobalt").surface(
+        (u, v) => {
+          const a = u * T13, r = lerp4(0.043, 0.04, v) * (1 + 0.06 * Math.sin(a * 9));
+          return [Math.cos(a) * r * 1.01, 0.03 + v * 8e-3, Math.sin(a) * r * 0.93];
+        },
+        36,
+        1
+      );
+      M2.mat("porcelain");
+      for (const s2 of [-1, 1])
+        M2.tube(
+          [[s2 * 0.013, 0.145, 0], [s2 * 0.022, 0.125, 6e-3], [s2 * 0.012, 0.112, 0.016]],
+          [42e-4, 36e-4, 3e-3],
+          6
+        );
+      M2.mat("bloomRose").ball(6e-3, 6, 4e-3, 0.113, 0.019);
+    },
+    // песочные часы: точёные стойки, колба, песок наверху, струйка, горка внизу
+    hourglass: (M2) => {
+      for (const y of [0, 0.2])
+        M2.mat("wood").lathe(
+          [[0, y], [0.062, y], [0.064, y + 4e-3], [0.062, y + 0.012], [0.056, y + 0.016], [0, y + 0.016]],
+          6
+        );
+      for (let i = 0; i < 3; i++) {
+        const x = Math.cos(i / 3 * T13 + PI10 / 6) * 0.05, z = Math.sin(i / 3 * T13 + PI10 / 6) * 0.05;
+        M2.lathe(
+          [[4e-3, 0.016], [7e-3, 0.03], [4e-3, 0.06], [65e-4, 0.108], [4e-3, 0.155], [7e-3, 0.185], [4e-3, 0.2]],
+          8,
+          x,
+          0,
+          z
+        );
+      }
+      M2.mat("glass").lathe(
+        [
+          [0, 0.016],
+          [0.034, 0.018],
+          [0.036, 0.05],
+          [0.016, 0.098],
+          [5e-3, 0.108],
+          [0.016, 0.118],
+          [0.036, 0.166],
+          [0.034, 0.198],
+          [0, 0.2]
+        ],
+        22
+      );
+      M2.mat("grain").lathe([[0, 0.018], [0.033, 0.019], [0.028, 0.03], [0.012, 0.042], [0, 0.046]], 16);
+      M2.lathe([[0, 0.142], [0.03, 0.142], [0.025, 0.13], [0.012, 0.116], [0, 0.112]], 16);
+      M2.cyl(12e-4, 12e-4, 0.07, 6, 0, 0.042, 0);
+    },
+    letters: (M2) => bundle(M2, 6),
+    keys: (M2) => {
+      M2.mat("iron").tube(ring(0.03, 24, 4e-3), 28e-4, 6, true);
+      for (let i = 0; i < 3; i++)
+        M2.at(
+          0,
+          0,
+          0,
+          i * 0.75 - 0.6,
+          () => M2.at(0.03, 0, 0, 0, () => oldKey(M2, 0.09 + i * 0.012, i === 1 ? "iron" : "bronze", i + 3))
+        );
+    },
+    // каминные часы: арочный корпус, ободок со стеклом, циферблат с делениями, ножки, окошко маятника
+    clock: (M2) => {
+      M2.mat("woodDark").rbox(0.16, 0.016, 0.085, 3e-3, 0, 0, 0, 0, 2);
+      for (const x of [-0.065, 0.065]) M2.mat("gold").ball(8e-3, 8, x, 0, 0.03, 0.8);
+      M2.mat("woodDark").surface(
+        (u, v) => {
+          const a = u * T13, c = Math.cos(a), s2 = Math.sin(a), x = c * 0.064, y = 0.016 + (s2 > 0 ? 0.07 + s2 * 0.07 : 0.07 + s2 * 0.07 * 0 + s2 * 0.054);
+          return [x, Math.max(0.016, y), lerp4(-0.035, 0.035, v)];
+        },
+        36,
+        2
+      );
+      for (const z of [-0.035, 0.035])
+        M2.surface(
+          (u, v) => {
+            const a = u * T13, c = Math.cos(a), s2 = Math.sin(a), y = 0.016 + (s2 > 0 ? 0.07 + s2 * 0.07 : 0.07 + s2 * 0.054);
+            return [c * 0.064 * (1 - v), lerp4(Math.max(0.016, y), 0.09, v), z];
+          },
+          36,
+          1
+        );
+      M2.mat("gold").tube(flatRing(0.047, 32, 0.095, 0.037), 35e-4, 6, true);
+      M2.mat("ivory");
+      M2.at(0, 0.095, 0.0365, 0, () => M2.tilt(0, PI10 / 2, () => M2.cyl(0.044, 0.044, 2e-3, 28, 0, 0, 0)));
+      M2.mat("ink");
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * T13;
+        M2.at(
+          Math.cos(a) * 0.037,
+          0.095 + Math.sin(a) * 0.037,
+          0.0378,
+          0,
+          () => M2.tilt(2, a, () => M2.box(7e-3, i % 3 ? 15e-4 : 3e-3, 5e-4, 0, 0, 0))
+        );
+      }
+      M2.at(0, 0.095, 0.038, 0, () => {
+        M2.tilt(2, 0.4, () => M2.box(25e-4, 0.022, 6e-4, 0, 0.011, 0));
+        M2.tilt(2, -2.2, () => M2.box(18e-4, 0.032, 6e-4, 0, 0.016, 0));
+      });
+      M2.mat("crystal").surface(
+        (u, v) => {
+          const a = u * T13, r = 0.045 * v;
+          return [Math.cos(a) * r, 0.095 + Math.sin(a) * r, 0.0385 + 4e-3 * (1 - v * v)];
+        },
+        24,
+        3
+      );
+      M2.mat("gold").ball(9e-3, 10, 0, 0.17, 0, 1);
+    },
+    // раковина-гребешок: веер рёбер, ушки у замка
+    shell: (M2) => {
+      M2.mat("shellPink").surface(
+        (u, v) => {
+          const a = lerp4(-1.25, 1.25, u), r = 4e-3 + 0.095 * v, rib = 7e-3 * Math.pow(Math.max(0, Math.cos(a * 11)), 0.6) * v, dome = 0.028 * Math.sin(PI10 * Math.min(1, v * 1.05)) * Math.cos(a * 0.7);
+          return [Math.sin(a) * r, 4e-3 + dome + rib, -0.045 + Math.cos(a) * r];
+        },
+        48,
+        10
+      );
+      for (const s2 of [-1, 1])
+        M2.surface(
+          (u, v) => [s2 * lerp4(4e-3, 0.026, u), 6e-3 + 4e-3 * v * (1 - u), -0.05 + v * 0.016 - u * 4e-3],
+          3,
+          2
+        );
+    },
+    // шляпа: тулья с мягкой вмятиной, волнистые поля, лента с бантом и цветок
+    hat: (M2) => {
+      M2.mat("felt").surface(
+        (u, v) => {
+          const a = u * T13, rr = lerp4(0.098, 0.176, v), y = 0.01 * (1 - v) + 0.012 * v * v * (0.5 + 0.5 * Math.cos(a * 2 + 0.6)) + 2e-3;
+          return [Math.cos(a) * rr, y, Math.sin(a) * rr * 0.96];
+        },
+        48,
+        6
+      );
+      M2.surface(
+        (u, v) => {
+          const a = u * T13, rr = 0.098 - 0.01 * v - 8e-3 * v * v, y = 0.01 + v * 0.105;
+          return [Math.cos(a) * rr, y, Math.sin(a) * rr * 0.92];
+        },
+        36,
+        6
+      );
+      M2.surface(
+        (u, v) => {
+          const a = u * T13, rr = 0.08 * (1 - v), dent = 0.012 * Math.exp(-Math.pow(Math.sin(a) * 2, 2)) * (1 - v);
+          return [Math.cos(a) * rr, 0.115 - dent + 8e-3 * v, Math.sin(a) * rr * 0.92];
+        },
+        36,
+        4
+      );
+      M2.mat("velvetRed").surface(
+        (u, v) => {
+          const a = u * T13, rr = 0.0985 - 2e-3 * v;
+          return [Math.cos(a) * (rr + 15e-4), 0.014 + v * 0.024, Math.sin(a) * (rr + 15e-4) * 0.92];
+        },
+        36,
+        1
+      );
+      M2.at(0.08, 0.026, 0.045, 0.5, () => {
+        M2.ball(8e-3, 8, 0, 0, 0, 0.6);
+        for (const s2 of [-1, 1])
+          M2.tube([[0, 0, 0], [s2 * 0.02, 8e-3, 6e-3], [s2 * 0.026, -4e-3, 3e-3], [0, 0, 0]], 5e-3, 5);
+      });
+      M2.mat("bloomWhite");
+      for (let i = 0; i < 5; i++) {
+        const a = i / 5 * T13;
+        M2.ball(8e-3, 6, -0.07 + Math.cos(a) * 8e-3, 0.05, 0.065 + Math.sin(a) * 8e-3, 0.5);
+      }
+      M2.mat("figGold").ball(5e-3, 6, -0.07, 0.052, 0.065);
+    },
+    // шаль: сложенная треугольником, мягкие складки, бахрома по краю
+    shawl: (M2) => {
+      const r = seeded(9), ph = [r() * T13, r() * T13];
+      const P2 = (u, v) => {
+        const x = lerp4(-0.21, 0.21, u) * (1 - v * 0.98), z = lerp4(0.14, -0.14, v), y = 6e-3 + 0.016 * Math.pow(Math.sin(u * 7 + ph[0] + v * 3), 2) * (1 - v) + 8e-3 * Math.sin(v * 5 + ph[1]) ** 2;
+        return [x, y, z];
+      };
+      M2.mat("shawlWool").surface(P2, 24, 12, 0.42, 0.3);
+      for (let i = 0; i <= 26; i++) {
+        const u = i / 26, p = P2(u, 0);
+        M2.mat("shawlWool").tube([p, [p[0] + 2e-3, 2e-3, p[2] + 0.03]], 16e-4, 3);
+      }
+    },
+    bag: (M2) => M2.at(0, 0, 0, 0, () => BELONGING_BUILDERS.satchel(M2), 0.85),
+    // корзина: плетёная, с ободом и ручкой, яблоки с черенками и листиком
+    basket: (M2) => {
+      M2.mat("wicker").lathe(
+        [
+          [0, 0],
+          [0.11, 0],
+          [0.12, 0.01],
+          [0.15, 0.11],
+          [0.156, 0.116],
+          [0.15, 0.116],
+          [0.143, 0.11],
+          [0.112, 0.016],
+          [0, 0.016]
+        ],
+        32
+      );
+      M2.tube(ring(0.153, 32, 0.115), 8e-3, 6, true);
+      M2.tube(
+        [
+          [-0.148, 0.11, 0],
+          [-0.14, 0.2, 0],
+          [-0.08, 0.255, 0],
+          [0, 0.266, 0],
+          [0.08, 0.255, 0],
+          [0.14, 0.2, 0],
+          [0.148, 0.11, 0]
+        ],
+        85e-4,
+        6
+      );
+      const r = seeded(6);
+      for (const [x, y, z] of [
+        [0, 0.07, 0],
+        [0.065, 0.065, 0.035],
+        [-0.065, 0.065, 0.025],
+        [0.02, 0.06, -0.07],
+        [-0.045, 0.065, -0.055],
+        [0.08, 0.06, -0.045],
+        [0.025, 0.112, 0.03],
+        [-0.03, 0.112, -0.01]
+      ]) {
+        const red = r() < 0.65;
+        M2.mat(red ? "apple" : "appleGreen").lathe(
+          [
+            [0, 6e-3],
+            [0.018, 0],
+            [0.032, 0.012],
+            [0.037, 0.032],
+            [0.03, 0.054],
+            [0.016, 0.06],
+            [6e-3, 0.056],
+            [0, 0.058]
+          ],
+          14,
+          x,
+          y - 0.03,
+          z
+        );
+        M2.mat("appleStem").tube([[x, y + 0.026, z], [x + 3e-3, y + 0.036, z + 2e-3]], 15e-4, 3);
+      }
+      M2.mat("leafOlive").surface(
+        (u, v) => [0.028 + u * 0.035, 0.144 + 4e-3 * Math.sin(u * PI10), 0.03 + (v - 0.5) * 0.02 * Math.sin(PI10 * u)],
+        4,
+        2
+      );
+    },
+    umbrella: (M2) => M2.at(-0.42, 0.024, 0, 0, () => M2.tilt(2, -PI10 / 2 + 0.03, () => BELONGING_BUILDERS.brolly(M2))),
+    // глобус на точёной ножке: меридиан-полукольцо, ось
+    globe: (M2) => {
+      M2.mat("woodDark").lathe(
+        [
+          [0, 0],
+          [0.085, 0],
+          [0.087, 6e-3],
+          [0.08, 0.016],
+          [0.03, 0.024],
+          [0.02, 0.04],
+          [0.026, 0.05],
+          [0.014, 0.07],
+          [0.012, 0.09],
+          [0, 0.09]
+        ],
+        24
+      );
+      M2.mat("gold").tube(
+        Array.from({ length: 25 }, (_, i) => {
+          const a = -PI10 / 2 - 0.35 + i / 24 * (PI10 + 0.7);
+          return [Math.cos(a) * 0.123, 0.205 + Math.sin(a) * 0.123, 0];
+        }).map(([x, y, z]) => [x * Math.cos(0.41) - (y - 0.205) * Math.sin(0.41) * 0, y, z + x * 0]),
+        35e-4,
+        6
+      );
+      M2.at(
+        0,
+        0.205,
+        0,
+        0,
+        () => M2.tilt(2, 0.41, () => {
+          M2.mat("globe").ball(0.11, 28, 0, 0, 0);
+          M2.mat("gold").cyl(3e-3, 3e-3, 0.26, 6, 0, -0.13, 0);
+          M2.ball(6e-3, 6, 0, 0.13, 0);
+        })
+      );
+      M2.mat("gold").tube([[0, 0.088, 0], [0, 0.082, 0]], 6e-3, 6);
+    },
+    // ключ на кованом крючке
+    hookkey: (M2) => {
+      M2.mat("iron").rbox(0.04, 0.07, 8e-3, 8e-3, 0, -0.035, 4e-3, 0, 2);
+      for (const y of [-0.012, -0.058]) M2.mat("iron").ball(45e-4, 6, 0, y, 9e-3, 0.6);
+      M2.tube([[0, -0.03, 6e-3], [0, -0.034, 0.03], [0, -0.025, 0.045], [0, -0.014, 0.048]], 4e-3, 6);
+      M2.at(
+        0,
+        -0.042,
+        0.04,
+        0,
+        () => M2.tilt(2, -PI10 / 2, () => M2.tilt(0, PI10 / 2, () => M2.at(0.016, 0, 0, 0, () => oldKey(M2, 0.13, "bronze", 7))))
+      );
+    },
+    // открытка: видовая карточка с картинкой, маркой и строками, приколота булавкой, край чуть загнут
+    postcard: (M2) => {
+      const P2 = (u, v) => [lerp4(-0.075, 0.075, u), lerp4(-0.055, 0.045, v), 3e-3 + 6e-3 * Math.pow(u, 4) * (1 - v)];
+      M2.mat("paper").surface(P2, 8, 4);
+      M2.mat("postcardView").surface(
+        (u, v) => {
+          const p = P2(lerp4(0.06, 0.62, u), lerp4(0.12, 0.88, v));
+          return [p[0], p[1], p[2] + 6e-4];
+        },
+        6,
+        4
+      );
+      M2.mat("stamp").surface(
+        (u, v) => {
+          const p = P2(lerp4(0.78, 0.94, u), lerp4(0.68, 0.9, v));
+          return [p[0], p[1], p[2] + 6e-4];
+        },
+        1,
+        1
+      );
+      M2.mat("ink");
+      for (let k = 0; k < 4; k++)
+        M2.surface(
+          (u, v) => {
+            const p = P2(lerp4(0.68, 0.94, u), 0.2 + k * 0.1 + v * 0.02);
+            return [p[0], p[1], p[2] + 6e-4];
+          },
+          3,
+          1
+        );
+      M2.mat("gold").ball(6e-3, 8, 0, 0.038, 8e-3);
+      M2.mat("steel").cyl(8e-4, 8e-4, 0.012, 4, 0, 0.038, 0);
+    },
+    // шарф через перекладину: две ленты свисают по сторонам, бахрома
+    scarf: (M2) => {
+      for (const [z0, len2, ph] of [[0.026, 0.26, 0.3], [-0.026, 0.32, 1.7]]) {
+        const P2 = (u, v) => {
+          const y = 0.03 - v * len2, over = Math.max(0, 1 - v * 6), z = z0 * (1 - over) + Math.sign(z0) * 0.012 * over + Math.sign(z0) * 6e-3 * Math.sin(v * 7 + ph), x = (u - 0.5) * 0.09 * (1 - 0.15 * v) + 0.015 * Math.sin(v * 3 + ph) * v;
+          return [x, y + over * 0.012, z];
+        };
+        M2.mat("scarfMaroon").surface(P2, 6, 18, 0.09, len2);
+        for (let i = 0; i <= 8; i++) {
+          const p = P2(i / 8, 1);
+          M2.tube([p, [p[0] + 2e-3, p[1] - 0.04, p[2] + 2e-3]], 18e-4, 3);
+        }
+      }
+      M2.mat("scarfMaroon").tube([[-0.046, 0.034, 0], [0, 0.046, 0], [0.046, 0.034, 0]], 0.03, 8);
+    },
+    gloves: (M2) => {
+      M2.at(-0.04, 0, -0.01, -0.35, () => glove(M2, "gloveKid", -1, 1));
+      M2.at(0.035, 0.016, 0.015, 0.25, () => glove(M2, "gloveKid", 1, 2));
+    },
+    // бумажный кораблик: корпус-трапеция, две стенки, парус-треугольник со сгибом
+    boat: (M2) => {
+      M2.mat("paperD");
+      for (const s2 of [-1, 1]) {
+        M2.surface(
+          (u, v) => [lerp4(-0.09, 0.09, u) * (1 - v) + lerp4(-0.12, 0.12, u) * v, v * 0.05, s2 * (4e-3 + v * 0.034)],
+          4,
+          2
+        );
+        M2.surface((u, v) => [lerp4(-0.07, 0.07, u) * (1 - v * 0.7), 0.05 + v * 0.1, s2 * 4e-3 * (1 - v)], 3, 3);
+      }
+      M2.surface((u, v) => [lerp4(-0.09, 0.09, u), 0, (v - 0.5) * 8e-3], 2, 1);
+    },
+    coin: (M2) => {
+      const one = (x, z, ry) => M2.at(x, 0, z, ry, () => {
+        M2.mat("copper").lathe(
+          [
+            [0, 0],
+            [0.021, 0],
+            [0.022, 1e-3],
+            [0.022, 35e-4],
+            [0.0205, 4e-3],
+            [0.019, 34e-4],
+            [0.01, 38e-4],
+            [0, 42e-4]
+          ],
+          28
+        );
+        for (let i = 0; i < 28; i++) {
+          const a = i / 28 * T13;
+          M2.box(12e-4, 6e-4, 2e-3, Math.cos(a) * 0.0205, 36e-4, Math.sin(a) * 0.0205);
+        }
+        M2.box(8e-3, 6e-4, 2e-3, 0, 42e-4, 0);
+        M2.box(2e-3, 6e-4, 0.01, 0, 42e-4, 0);
+      });
+      one(0, 0, 0);
+      one(0.03, 0.012, 0.6);
+      M2.at(-0.02, 42e-4, -0.015, 0.2, () => one(0, 0, 0));
+    },
+    // венок: ветки с листьями по кругу и цветы
+    wreath: (M2) => {
+      const r = seeded(14);
+      M2.mat("woodDark").tube(ring(0.1, 32, 0.012), 8e-3, 5, true);
+      M2.mat("leafOlive");
+      for (let i = 0; i < 70; i++) {
+        const a = i / 70 * T13 + r() * 0.05, rr = 0.1 + (r() - 0.5) * 0.035, cx = Math.cos(a) * rr, cz = Math.sin(a) * rr, dir = a + PI10 / 2 + (r() - 0.5) * 0.9, L = 0.03 + r() * 0.015, W4 = 8e-3 + r() * 4e-3, up = 0.012 + r() * 0.012, tx = Math.cos(dir), tz = Math.sin(dir), nx = -tz, nz = tx;
+        M2.surface(
+          (u, v) => {
+            const w = W4 * Math.sin(PI10 * u) * (v * 2 - 1);
+            return [
+              cx + tx * L * u + nx * w,
+              up + 8e-3 * u - 6e-3 * u * u + Math.abs(v * 2 - 1) * -2e-3,
+              cz + tz * L * u + nz * w
+            ];
+          },
+          4,
+          2
+        );
+      }
+      for (let i = 0; i < 9; i++) {
+        const a = i / 9 * T13 + 0.2, cx = Math.cos(a) * 0.1, cz = Math.sin(a) * 0.1;
+        M2.mat(i % 3 ? "bloomWhite" : "bloomRose");
+        for (let k = 0; k < 5; k++) {
+          const b2 = k / 5 * T13;
+          M2.ball(75e-4, 6, cx + Math.cos(b2) * 7e-3, 0.026, cz + Math.sin(b2) * 7e-3, 0.45);
+        }
+        M2.mat("figGold").ball(4e-3, 6, cx, 0.029, cz);
+      }
+    },
+    // ящик комода, выдвинутый наполовину: задник у z = 0 (фасад мебели), ящик выходит к +z; внутри — пункт
+    drawerLetters: (M2) => {
+      drawer(M2);
+      M2.at(0, 0.022, 0.12, 0.15, () => bundle(M2, 5, 0.2, 0.13, 8));
+    },
+    drawerKeys: (M2) => {
+      drawer(M2);
+      M2.at(0, 0.022, 0.12, 0.3, () => B3.keys(M2));
+    },
+    drawerCase: (M2) => {
+      drawer(M2);
+      M2.at(0, 0.022, 0.12, 0.2, () => B3.case(M2));
+    },
+    // футляр для очков: кожа, полукруглые торцы, шов, латунная защёлка
+    case: (M2) => {
+      M2.mat("leatherDark").surface(
+        (u, v) => {
+          const a = u * T13, x = lerp4(-0.1, 0.1, v), end = Math.min(1, (0.1 - Math.abs(x)) / 0.03), k = Math.sqrt(Math.max(4e-4, 1 - Math.pow(1 - end, 2)));
+          return [x, 0.025 + Math.sin(a) * 0.025 * k, Math.cos(a) * 0.04 * k];
+        },
+        24,
+        16
+      );
+      M2.mat("quiltCord").tube(
+        Array.from({ length: 17 }, (_, i) => {
+          const x = lerp4(-0.098, 0.098, i / 16), end = Math.min(1, (0.1 - Math.abs(x)) / 0.03), k = Math.sqrt(Math.max(4e-4, 1 - Math.pow(1 - end, 2)));
+          return [x, 0.025, 0.0403 * k];
+        }),
+        12e-4,
+        3
+      );
+      M2.mat("gold").rbox(0.016, 0.012, 4e-3, 2e-3, 0, 0.022, 0.041);
+      M2.ball(3e-3, 6, 0, 0.034, 0.041);
+    },
+    // часы с кукушкой: домик-шале, резная крыша со свесами, листья, дверца с птицей, циферблат, гири-шишки на цепях, маятник
+    cuckoo: (M2) => {
+      const W4 = 0.13, H3 = 0.13, D3 = 0.07;
+      M2.mat("woodDark").box(W4, H3, D3, 0, 0, 0);
+      M2.surface((u, v) => [lerp4(-W4 / 2, W4 / 2, u) * (1 - v), H3 + v * 0.06, D3 / 2], 2, 2);
+      M2.surface((u, v) => [lerp4(W4 / 2, -W4 / 2, u) * (1 - v), H3 + v * 0.06, -D3 / 2], 2, 2);
+      const th = Math.atan2(0.062, 0.085), L = Math.hypot(0.062, 0.085) + 0.02;
+      M2.mat("wood");
+      for (const s2 of [-1, 1])
+        M2.at(
+          s2 * 0.042,
+          H3 + 0.035,
+          0,
+          0,
+          () => M2.tilt(2, -s2 * th, () => {
+            M2.box(L, 8e-3, D3 + 0.034, 0, -4e-3, 0);
+            for (let i = 0; i < 5; i++) M2.box(4e-3, 4e-3, D3 + 0.036, (i - 2) * 0.022, 4e-3, 0);
+          })
+        );
+      M2.mat("woodDark").ball(0.01, 6, 0, H3 + 0.075, 0.03, 0.8);
+      M2.mat("wood");
+      for (const s2 of [-1, 1])
+        for (let i = 0; i < 3; i++)
+          M2.surface(
+            (u, v) => {
+              const x = s2 * (0.012 + i * 0.016), y = H3 + 0.03 - i * 0.012;
+              return [x + s2 * u * 0.014, y + Math.sin(PI10 * u) * 6e-3 * (v * 2 - 1), D3 / 2 + 3e-3];
+            },
+            4,
+            2
+          );
+      M2.mat("wood").box(0.026, 0.026, 4e-3, 0, H3 + 0.01, D3 / 2 + 2e-3);
+      M2.mat("featherWhite").ball(7e-3, 6, 0, H3 + 0.012, D3 / 2 + 6e-3, 1.2);
+      M2.at(
+        0,
+        H3 * 0.52,
+        D3 / 2 + 2e-3,
+        0,
+        () => M2.tilt(0, PI10 / 2, () => M2.mat("ivory").cyl(0.034, 0.034, 3e-3, 24, 0, 0, 0))
+      );
+      M2.mat("ink");
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * T13;
+        M2.box(2e-3, 4e-3, 1e-3, Math.cos(a) * 0.028, H3 * 0.52 + Math.sin(a) * 0.028, D3 / 2 + 45e-4);
+      }
+      M2.mat("woodDark");
+      M2.at(0, H3 * 0.52, D3 / 2 + 5e-3, 0, () => {
+        M2.tilt(2, 0.5, () => M2.box(4e-3, 0.02, 1e-3, 0, 0.01, 0));
+        M2.tilt(2, -1.8, () => M2.box(3e-3, 0.027, 1e-3, 0, 0.013, 0));
+      });
+      for (const x of [-0.03, 0.03]) {
+        M2.mat("iron").cyl(12e-4, 12e-4, 0.08, 4, x, -0.08, 0);
+        M2.mat("bronze").lathe(
+          [[0, -0.13], [6e-3, -0.126], [9e-3, -0.112], [8e-3, -0.098], [4e-3, -0.088], [0, -0.084]],
+          10,
+          x,
+          0,
+          0
+        );
+      }
+      M2.mat("wood").cyl(15e-4, 15e-4, 0.07, 4, 0, -0.07, 0.01);
+      M2.at(0, -0.075, 0.01, 0, () => M2.tilt(0, PI10 / 2, () => M2.mat("wood").cyl(0.012, 0.012, 3e-3, 12, 0, 0, 0)));
+      M2.mat("leafOlive").box(0.03, 0.012, 3e-3, -0.04, 0.11, D3 / 2 + 2e-3);
+      M2.box(0.03, 0.012, 3e-3, 0.04, 0.11, D3 / 2 + 2e-3);
+    },
+    // камертон на резонаторном ящике
+    fork: (M2) => {
+      M2.mat("woodDark").rbox(0.09, 0.03, 0.05, 4e-3, 0, -0.03, 0, 0, 2);
+      M2.mat("ebony").surface(
+        (u, v) => {
+          const a = u * T13;
+          return [Math.cos(a) * 8e-3, -2e-4 + v * 2e-4, 0.026 * 0 + Math.sin(a) * 8e-3 * 0 + 0.0255];
+        },
+        1,
+        1
+      );
+      M2.at(0, -0.015, 0.0252, 0, () => M2.tilt(0, PI10 / 2, () => M2.mat("ebony").cyl(8e-3, 8e-3, 1e-3, 12, 0, 0, 0)));
+      M2.mat("steel").cyl(45e-4, 45e-4, 0.05, 10, 0, 0, 0);
+      M2.tube(
+        [
+          [-0.012, 0.16, 0],
+          [-0.012, 0.09, 0],
+          [-0.011, 0.066, 0],
+          [-6e-3, 0.054, 0],
+          [0, 0.051, 0],
+          [6e-3, 0.054, 0],
+          [0.011, 0.066, 0],
+          [0.012, 0.09, 0],
+          [0.012, 0.16, 0]
+        ],
+        4e-3,
+        8
+      );
+      M2.ball(55e-4, 8, 0, 0, 0);
+    },
+    // перчатки на крючке
+    wallGloves: (M2) => {
+      M2.mat("iron").rbox(0.035, 0.03, 8e-3, 6e-3, 0, -0.015, 4e-3, 0, 2);
+      M2.tube([[0, -0.01, 6e-3], [0, -0.012, 0.03], [0, -3e-3, 0.038]], 38e-4, 6);
+      for (const s2 of [-1, 1])
+        M2.at(
+          s2 * 0.016,
+          -0.02,
+          0.032 + (s2 > 0 ? 0.012 : 0),
+          0,
+          () => (
+            // перчатка лежит пальцами к +z: раструбом к крючку, пальцами вниз, лицом от стены
+            M2.tilt(2, s2 * 0.18, () => M2.tilt(0, PI10 / 2, () => M2.at(0, 0, 0.085, 0, () => glove(M2, "gloveKid", s2, 4 + s2))))
+          )
+        );
+    },
+    // ноты: два листа, раскрытые на пюпитре, нотоносцы и ноты
+    score: (M2) => {
+      M2.mat("ebony").box(0.24, 0.012, 0.016, 0, 0, 6e-3);
+      for (const s2 of [-1, 1])
+        M2.at(
+          0,
+          6e-3,
+          6e-3,
+          0,
+          () => M2.tilt(0, -1.25, () => {
+            const P2 = (u, v) => [
+              s2 * (2e-3 + u * 0.11),
+              lerp4(0, 0.3, v) * 0 + 0,
+              lerp4(0, 0.3, v) + 6e-3 * Math.sin(u * PI10) * 0
+            ];
+            const Q = (u, v) => [s2 * (2e-3 + u * 0.11), 4e-3 * Math.sin(u * PI10 * 0.9), lerp4(0, 0.3, v)];
+            M2.mat("paperD").surface(Q, 6, 2);
+            M2.mat("inkD");
+            for (let k = 0; k < 7; k++)
+              for (let l = 0; l < 5; l++)
+                M2.surface(
+                  (u, v) => {
+                    const q = Q(lerp4(0.08, 0.92, u), 0);
+                    return [q[0], q[1] + 6e-4, 0.03 + k * 0.038 + l * 45e-4 + v * 12e-4];
+                  },
+                  4,
+                  1
+                );
+            const r = seeded(s2 > 0 ? 3 : 5);
+            for (let k = 0; k < 7; k++)
+              for (let n2 = 0; n2 < 8; n2++) {
+                const u = 0.12 + n2 * 0.1 + r() * 0.02, q = Q(u, 0);
+                M2.ball(22e-4, 4, q[0], q[1] + 8e-4, 0.03 + k * 0.038 + r() * 0.018, 0.5);
+              }
+          })
+        );
+    }
+  };
+  function drawer(M2) {
+    const w = 0.34, d = 0.26, h = 0.09;
+    M2.mat("oak").box(w, 0.012, d, 0, 0.01, d / 2);
+    for (const x of [-w / 2 + 6e-3, w / 2 - 6e-3]) M2.box(0.012, h, d, x, 0.01, d / 2);
+    M2.mat("mahogany").rbox(w + 0.03, h + 0.04, 0.018, 3e-3, 0, -5e-3, d, 0, 2);
+    M2.mat("gold").tube(
+      [[-0.04, 0.05, d + 0.012], [-0.03, 0.05, d + 0.03], [0.03, 0.05, d + 0.03], [0.04, 0.05, d + 0.012]],
+      4e-3,
+      6
+    );
+    for (const x of [-0.045, 0.045]) M2.rbox(0.016, 0.022, 4e-3, 2e-3, x, 0.039, d + 0.01);
+  }
+  var HAND = (M2) => {
+    M2.mat("bronze").surface(
+      (u, v) => {
+        const a = u * T13, z = lerp4(-0.05, 0.045, v), w = lerp4(0.04, 0.046, v) * (1 + 0.03 * Math.cos(a * 2)), h = 0.014 * (1 - 0.25 * v), cup2 = -4e-3 * Math.max(0, Math.sin(a)) * Math.sin(PI10 * v);
+        return [Math.cos(a) * w, 0.014 + Math.sin(a) * h + cup2, z];
+      },
+      24,
+      8
+    );
+    for (const z of [-0.05, 0.045])
+      M2.surface(
+        (u, v) => {
+          const a = u * T13, w = (z < 0 ? 0.04 : 0.046) * (1 - v), h = 0.014 * (z < 0 ? 1 : 0.75) * (1 - v);
+          return [Math.cos(a) * w, 0.014 + Math.sin(a) * h, z];
+        },
+        24,
+        1
+      );
+    const F2 = [[-0.032, 0.045, 0.3], [-0.011, 0.055, 0.15], [0.011, 0.052, 0.12], [0.031, 0.04, 0.22]];
+    for (const [x, L, curl] of F2) {
+      const pts = [0, 0.4, 0.72, 1].map((k) => [
+        x * (1 + 0.15 * k),
+        0.016 + curl * 0.03 * k * k,
+        0.04 + L * k - curl * 0.012 * k * k
+      ]);
+      M2.tube(pts, [95e-4, 88e-4, 78e-4, 68e-4], 8);
+      M2.ball(68e-4, 8, pts[3][0], pts[3][1], pts[3][2]);
+      for (const k of [1, 2]) M2.ball(91e-4 - k * 6e-4, 8, pts[k][0], pts[k][1], pts[k][2], 0.9);
+    }
+    M2.tube(
+      [[0.038, 0.014, -0.02], [0.058, 0.016, 0], [0.072, 0.018, 0.022], [0.082, 0.02, 0.04]],
+      [0.0115, 0.01, 9e-3, 8e-3],
+      8
+    );
+    M2.ball(8e-3, 8, 0.082, 0.02, 0.04);
+    M2.at(
+      0,
+      0.014,
+      -0.066,
+      0,
+      () => M2.tilt(
+        0,
+        PI10 / 2,
+        () => M2.lathe([[0, -0.012], [0.032, -0.012], [0.035, -8e-3], [0.035, 0.012], [0.032, 0.016], [0, 0.016]], 20)
+      )
+    );
+  };
+  var TOKEN_IDS = Object.keys(B3);
+  var TOKEN_SCALE = 1.5;
+  function tokenMesh(id) {
+    const M2 = orient(new Mesher());
+    M2.tess = 1;
+    M2.in("palace", id, () => M2.at(0, 0, 0, 0, () => (id === "hand" ? HAND : B3[id] || B3.book)(M2), TOKEN_SCALE));
+    return M2.finish().batches;
+  }
+  var tokenHeight = (id) => TOKEN_SCALE * ({
+    book: 0.04,
+    envelope: 0.02,
+    cup: 0.08,
+    candle: 0.28,
+    watch: 0.02,
+    glasses: 0.06,
+    inkwell: 0.24,
+    books: 0.14,
+    jar: 0.12,
+    casket: 0.11,
+    figurine: 0.19,
+    hourglass: 0.22,
+    letters: 0.04,
+    keys: 0.02,
+    clock: 0.18,
+    shell: 0.04,
+    hat: 0.13,
+    shawl: 0.04,
+    bag: 0.32,
+    basket: 0.27,
+    umbrella: 0.1,
+    globe: 0.33,
+    hookkey: 0.06,
+    postcard: 0.1,
+    scarf: 0.05,
+    gloves: 0.04,
+    boat: 0.15,
+    coin: 0.01,
+    wreath: 0.04,
+    score: 0.28,
+    hand: 0.04,
+    drawerLetters: 0.12,
+    drawerKeys: 0.12,
+    drawerCase: 0.12,
+    case: 0.06,
+    cuckoo: 0.21,
+    fork: 0.17,
+    wallGloves: 0.1
+  }[id] ?? 0.1);
 
   // src/render/textures/story.js
   var KEEPERS = [
@@ -19784,8 +20560,8 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
 
   // src/render/textures/dining-kitchen.js
   var dining_kitchen_default2 = (H3) => {
-    const { noise: noise3, fbm: fbm2, courses: courses2, shade: shade3, blend: blend2, smooth: smooth5, clamp: clamp5, hash: hash4 } = H3;
-    const st = (a, b2, x) => smooth5(clamp5((x - a) / (b2 - a)));
+    const { noise: noise3, fbm: fbm2, courses: courses2, shade: shade3, blend: blend2, smooth: smooth5, clamp: clamp6, hash: hash4 } = H3;
+    const st = (a, b2, x) => smooth5(clamp6((x - a) / (b2 - a)));
     const W4 = 5.4, HH = 1.95, TREES2 = [];
     for (let k = 0; k < 3; k++)
       for (let i = 0; i < [11, 10, 5][k]; i++) {
@@ -19874,17 +20650,17 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
               if (q < 0.08) m = Math.abs(dx) < 1.1 ? 1 : 0;
               else if (q < 0.56) {
                 m = Math.abs(dx) < 0.92 ? 1 : 0;
-                const z = Math.sin(Math.asin(clamp5(dx, -1, 1)) * 6.2);
+                const z = Math.sin(Math.asin(clamp6(dx, -1, 1)) * 6.2);
                 s2 = z > -0.25 ? 1 : 0.55;
               } else if (q < 0.66) m = Math.abs(dx) < 1.02 ? 1 : 0;
               else m = dx * dx + ((q - 0.66) / 0.33) ** 2 < 0.8 ? 1 : 0;
-              if (m) c = shade3([0.95, 0.9, 0.78], s2 * (0.98 - 0.22 * clamp5(dx * 0.6 + 0.3)));
+              if (m) c = shade3([0.95, 0.9, 0.78], s2 * (0.98 - 0.22 * clamp6(dx * 0.6 + 0.3)));
             }
           }
           const r = ridge(x, k + 1) + wob;
           if (y < r && !(k === 0 && y < 0.6 && false)) {
             const g2 = [[0.6, 0.66, 0.58], [0.47, 0.54, 0.45], [0.27, 0.36, 0.33]][k], f = fbm2(u, v, 30, 4, k + 2, 60);
-            const d = clamp5((r - y) / 0.3);
+            const d = clamp6((r - y) / 0.3);
             if (k === 0 && y < r - 0.09 - 0.02 * Math.sin(x * 3)) {
               c = shade3([0.8, 0.81, 0.73], 0.94 + 0.12 * noise3(u, v, 16, 220, 2));
             } else c = blend2(shade3(g2, 0.78 + 0.45 * f), [0.8, 0.7, 0.46], 0.3 * (1 - d) * f + e);
@@ -19904,7 +20680,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         };
         const j = jug2(u, v);
         if (Math.abs(j) < 1) {
-          const l = clamp5(0.55 - 0.75 * j) ** 1.3;
+          const l = clamp6(0.55 - 0.75 * j) ** 1.3;
           c = shade3([0.62, 0.66, 0.68], 0.16 + 0.95 * l);
           if (Math.abs(j + 0.45) < 0.07) c = blend2(c, [1, 0.97, 0.9], 0.6);
           if (Math.abs(v - 0.5) < 0.012 || Math.abs(v - 0.47) < 5e-3) c = shade3([0.16, 0.25, 0.42], 0.4 + l);
@@ -19918,7 +20694,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         for (const [cx, cy, rx, ry, col] of FRUIT) {
           const dx = (u - cx) / rx, dy = (v - cy) / ry, r = dx * dx + dy * dy;
           if (r < 1) {
-            const nz = Math.sqrt(1 - r), l = clamp5(-0.55 * dx + 0.55 * dy + 0.62 * nz);
+            const nz = Math.sqrt(1 - r), l = clamp6(-0.55 * dx + 0.55 * dy + 0.62 * nz);
             c = shade3(col, 0.18 + 1.15 * l + 0.12 * (n2 - 0.5));
             if (l > 0.965) c = blend2(c, [1, 0.95, 0.82], (l - 0.965) * 22);
           }
@@ -19949,7 +20725,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         return [...shade3(c, 0.84 + 0.26 * n2), n2];
       },
       cabochon: (u, v, c) => {
-        const i = Math.floor(u * 2), j = Math.floor(v * 2), a = Math.abs(u * 2 - i - 0.5), b2 = Math.abs(v * 2 - j - 0.5), d = 1 - a - b2 - 0.13, m = clamp5(Math.min(d < 0 ? -d / 1.41 : Math.min(0.5 - a, 0.5 - b2, d / 1.41)) / 6e-3), n2 = fbm2(u, v, 8, 5, 3), p = noise3(u, v, 70, 70, 4) > 0.88 ? 0.94 : 1;
+        const i = Math.floor(u * 2), j = Math.floor(v * 2), a = Math.abs(u * 2 - i - 0.5), b2 = Math.abs(v * 2 - j - 0.5), d = 1 - a - b2 - 0.13, m = clamp6(Math.min(d < 0 ? -d / 1.41 : Math.min(0.5 - a, 0.5 - b2, d / 1.41)) / 6e-3), n2 = fbm2(u, v, 8, 5, 3), p = noise3(u, v, 70, 70, 4) > 0.88 ? 0.94 : 1;
         const q = d < 0 ? shade3([0.27, 0.33, 0.38], 0.8 + 0.4 * n2) : shade3(blend2(c, [0.76, 0.67, 0.53], 0.45 * hash4(i + 3, j + 8)), (0.88 + 0.22 * n2) * p);
         return [...blend2([0.55, 0.5, 0.42], q, m), m * (0.9 + 0.1 * n2)];
       },
@@ -19965,7 +20741,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         ];
       },
       butcher: (u, v, c) => {
-        const N2 = 14, y = v * N2, r = Math.floor(y), f = y - r, a = (u * 2 + hash4(r, 5)) % 1, k = Math.floor(u * 2 + hash4(r, 5)) % 2, id = hash4(r * 3 + k, 21), e = Math.min(Math.min(f, 1 - f) * 0.057, Math.min(a, 1 - a) * 0.5), m = clamp5(e / 16e-4), g2 = fbm2(u, v, 4, 4, r % 7, 96);
+        const N2 = 14, y = v * N2, r = Math.floor(y), f = y - r, a = (u * 2 + hash4(r, 5)) % 1, k = Math.floor(u * 2 + hash4(r, 5)) % 2, id = hash4(r * 3 + k, 21), e = Math.min(Math.min(f, 1 - f) * 0.057, Math.min(a, 1 - a) * 0.5), m = clamp6(e / 16e-4), g2 = fbm2(u, v, 4, 4, r % 7, 96);
         return [
           ...shade3(blend2(c, [0.72, 0.58, 0.41], 0.55 * id), (0.8 + 0.2 * id + 0.3 * (g2 - 0.5)) * (0.72 + 0.28 * m)),
           m * 0.7 + 0.3 * g2
@@ -19989,10 +20765,10 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
   };
 
   // src/render/textures/bedroom-bath.js
-  var bedroom_bath_default2 = ({ noise: noise3, fbm: fbm2, courses: courses2, marble: marble2, shade: shade3, blend: blend2, smooth: smooth5, clamp: clamp5, mix: mix4, hash: hash4 }) => ({
+  var bedroom_bath_default2 = ({ noise: noise3, fbm: fbm2, courses: courses2, marble: marble2, shade: shade3, blend: blend2, smooth: smooth5, clamp: clamp6, mix: mix4, hash: hash4 }) => ({
     // обои в тихую полосу двух тонов с тонкой светлой нитью
     stripe: (u, v, c) => {
-      const x = u * 2 % 1, wide = smooth5(clamp5((0.25 - Math.abs(x - 0.5)) * 60)), line = smooth5(clamp5((7e-3 - Math.abs(Math.abs(x - 0.5) - 0.3)) * 260)), n2 = fbm2(u, v, 24, 3, 3);
+      const x = u * 2 % 1, wide = smooth5(clamp6((0.25 - Math.abs(x - 0.5)) * 60)), line = smooth5(clamp6((7e-3 - Math.abs(Math.abs(x - 0.5) - 0.3)) * 260)), n2 = fbm2(u, v, 24, 3, 3);
       return [...blend2(shade3(c, 0.96 + 0.05 * n2 + 0.055 * wide), [0.8, 0.79, 0.74], 0.3 * line), 0.5 + 0.3 * wide];
     },
     quilt: (u, v, c) => {
@@ -20027,14 +20803,14 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       const n2 = fbm2(u, v, 4, 5, 3, 10), hz = 0.4, s2 = Math.exp(-(((u - 0.62) / 0.22) ** 2));
       let c;
       if (v > hz) {
-        const t = (v - hz) / (1 - hz), cl = smooth5(clamp5((fbm2(u, v, 3, 5, 8, 7) - 0.42) * 5));
-        c = blend2(blend2([0.9, 0.83, 0.7], [0.42, 0.52, 0.62], smooth5(clamp5(t * 1.5))), [0.78, 0.76, 0.75], cl * 0.75);
+        const t = (v - hz) / (1 - hz), cl = smooth5(clamp6((fbm2(u, v, 3, 5, 8, 7) - 0.42) * 5));
+        c = blend2(blend2([0.9, 0.83, 0.7], [0.42, 0.52, 0.62], smooth5(clamp6(t * 1.5))), [0.78, 0.76, 0.75], cl * 0.75);
         c = blend2(c, [0.98, 0.9, 0.74], 0.5 * s2 * Math.exp(-t * 5));
       } else {
         const t = (hz - v) / hz, w = noise3(u, v, 12, 150, 5);
-        c = blend2([0.45, 0.55, 0.6], [0.16, 0.26, 0.33], smooth5(clamp5(t * 1.3)));
+        c = blend2([0.45, 0.55, 0.6], [0.16, 0.26, 0.33], smooth5(clamp6(t * 1.3)));
         c = shade3(c, 0.8 + 0.42 * w);
-        c = blend2(c, [0.95, 0.88, 0.74], s2 * clamp5((w - 0.52) * 3) * (1 - 0.6 * t));
+        c = blend2(c, [0.95, 0.88, 0.74], s2 * clamp6((w - 0.52) * 3) * (1 - 0.6 * t));
         if (t > 0.86 + 0.08 * n2) c = shade3([0.56, 0.5, 0.42], 0.8 + 0.4 * n2);
       }
       const sail = Math.abs(u - 0.33) < 0.018 * (1 - (v - 0.4) / 0.13) && v > 0.4 && v < 0.53;
@@ -20054,7 +20830,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       return [...c, 0.5];
     },
     octagon: (u, v) => {
-      const N2 = 4, x = u * N2, y = v * N2, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, ax = Math.min(fx, 1 - fx), ay = Math.min(fy, 1 - fy), k = 0.2, dd = ax + ay - k, dot = dd < 0, d = dot ? -dd * 0.7 : Math.min(ax, ay, dd * 0.7), m = smooth5(clamp5(d / 9e-3)), id = hash4(i + 3, j * 5 + 1);
+      const N2 = 4, x = u * N2, y = v * N2, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, ax = Math.min(fx, 1 - fx), ay = Math.min(fy, 1 - fy), k = 0.2, dd = ax + ay - k, dot = dd < 0, d = dot ? -dd * 0.7 : Math.min(ax, ay, dd * 0.7), m = smooth5(clamp6(d / 9e-3)), id = hash4(i + 3, j * 5 + 1);
       const c = dot ? shade3([0.15, 0.29, 0.3], 0.9 + 0.3 * fbm2(u, v, 16, 3, 2)) : shade3(marble2(u + id * 0.37, v + id * 0.61, [0.92, 0.92, 0.9], [0.6, 0.63, 0.63], 2), 0.96 + 0.05 * id);
       return [...blend2([0.62, 0.6, 0.55], c, m), m];
     },
@@ -20134,7 +20910,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
   var hash2 = (i, j) => PERM[PERM[i & 255] + (j & 255)] / 255;
   var smooth4 = (t) => t * t * (3 - 2 * t);
   var mix3 = (a, b2, t) => a + (b2 - a) * t;
-  var clamp4 = (x, a = 0, b2 = 1) => x < a ? a : x > b2 ? b2 : x;
+  var clamp5 = (x, a = 0, b2 = 1) => x < a ? a : x > b2 ? b2 : x;
   function noise2(u, v, p, q = p, s2 = 0) {
     const x = u * p, y = v * q, i = Math.floor(x), j = Math.floor(y), a = smooth4(x - i), b2 = smooth4(y - j), m = (k, n2) => (k % n2 + n2) % n2, i0 = m(i, p) + s2 * 17, i1 = m(i + 1, p) + s2 * 17, j0 = m(j, q) + s2 * 31, j1 = m(j + 1, q) + s2 * 31;
     return mix3(mix3(hash2(i0, j0), hash2(i1, j0), a), mix3(hash2(i0, j1), hash2(i1, j1), a), b2);
@@ -20148,7 +20924,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     }
     return f / t;
   }
-  var shade2 = (c, k) => [clamp4(c[0] * k), clamp4(c[1] * k), clamp4(c[2] * k)];
+  var shade2 = (c, k) => [clamp5(c[0] * k), clamp5(c[1] * k), clamp5(c[2] * k)];
   var blend = (a, b2, t) => [mix3(a[0], b2[0], t), mix3(a[1], b2[1], t), mix3(a[2], b2[2], t)];
   var vein = (u, v, p, s2, w) => {
     const d = fbm(u, v, p, 5, s2) - 0.5;
@@ -20156,11 +20932,11 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
   };
   function marble(u, v, base3, veinC, s2) {
     const a = vein(u, v, 3, s2, 0.014) * 0.55 * smooth4(noise2(u, v, 4, 4, s2 + 9)) + vein(u, v, 5, s2 + 4, 8e-3) * 0.3;
-    return blend(shade2(base3, 0.94 + 0.12 * fbm(u, v, 4, 3, s2 + 2)), veinC, clamp4(a));
+    return blend(shade2(base3, 0.94 + 0.12 * fbm(u, v, 4, 3, s2 + 2)), veinC, clamp5(a));
   }
   function courses(u, v, cols, rows, j, shift2 = 0.5) {
     const y = v * rows, r = Math.floor(y), x = u * cols + (r & 1) * shift2, c = Math.floor(x), fx = x - c, fy = y - r, d = Math.min(Math.min(fx, 1 - fx) / cols, Math.min(fy, 1 - fy) / rows);
-    return [smooth4(clamp4(d / j)), hash2((c % cols + cols) % cols + r * 13, r * 7 + 3), fx, fy];
+    return [smooth4(clamp5(d / j)), hash2((c % cols + cols) % cols + r * 13, r * 7 + 3), fx, fy];
   }
   var T14 = {
     stucco: (u, v, c) => {
@@ -20191,7 +20967,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       ];
     },
     checker: (u, v) => {
-      const i = Math.floor(u * 2), j = Math.floor(v * 2), d = Math.min(Math.min(u * 2 - i, 1 - (u * 2 - i)), Math.min(v * 2 - j, 1 - (v * 2 - j))), dark = i + j & 1, m = clamp4(d / 6e-3), s2 = i * 3 + j * 5;
+      const i = Math.floor(u * 2), j = Math.floor(v * 2), d = Math.min(Math.min(u * 2 - i, 1 - (u * 2 - i)), Math.min(v * 2 - j, 1 - (v * 2 - j))), dark = i + j & 1, m = clamp5(d / 6e-3), s2 = i * 3 + j * 5;
       const c = dark ? marble(u, v, [0.2, 0.19, 0.19], [0.66, 0.6, 0.52], s2 + 1) : marble(u, v, [0.93, 0.9, 0.85], [0.58, 0.53, 0.47], s2 + 2);
       return [...blend([0.45, 0.42, 0.38], c, m), m];
     },
@@ -20210,14 +20986,14 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         b2 = x - i;
         id = hash2(((j - (q - 1)) % N2 + N2) % N2 + 40, i + 9);
       }
-      const e = Math.min(Math.min(a, 1 - a) * 4, Math.min(b2, 1 - b2)), m = smooth4(clamp4(e / 0.045)), g2 = horiz ? fbm(u, v, 4, 4, 2, 64) : fbm(u, v, 64, 4, 2, 4);
+      const e = Math.min(Math.min(a, 1 - a) * 4, Math.min(b2, 1 - b2)), m = smooth4(clamp5(e / 0.045)), g2 = horiz ? fbm(u, v, 4, 4, 2, 64) : fbm(u, v, 64, 4, 2, 4);
       return [
         ...shade2(blend(c, [0.72, 0.5, 0.3], 0.35 * id), (0.72 + 0.36 * id + 0.35 * (g2 - 0.5)) * mix3(0.55, 1, m)),
         m * 0.8 + 0.2 * g2
       ];
     },
     boards: (u, v, c) => {
-      const N2 = 10, y = u * N2, r = Math.floor(y), f = y - r, sh = hash2(r, 3), a = (v + sh) % 1, e = Math.min(Math.min(f, 1 - f), Math.min(a, 1 - a) * 12), m = smooth4(clamp4(e / 0.05)), g2 = fbm(u, v, 80, 3, r % 5, 4), id = hash2(r, 8);
+      const N2 = 10, y = u * N2, r = Math.floor(y), f = y - r, sh = hash2(r, 3), a = (v + sh) % 1, e = Math.min(Math.min(f, 1 - f), Math.min(a, 1 - a) * 12), m = smooth4(clamp5(e / 0.05)), g2 = fbm(u, v, 80, 3, r % 5, 4), id = hash2(r, 8);
       return [
         ...shade2(blend(c, [0.76, 0.58, 0.38], 0.4 * id), (0.78 + 0.25 * id + 0.35 * (g2 - 0.5)) * mix3(0.5, 1, m)),
         m * 0.8 + 0.2 * g2
@@ -20237,8 +21013,8 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         b2 = (b2 % 1 + 1) % 1 - 0.5;
         const r = Math.hypot(a * 1.55, b2), t = Math.atan2(b2 + 0.08, Math.abs(a) * 1.5), p = 0.19 + 0.13 * Math.abs(Math.sin(t * 3 + 0.6)) * (0.55 + 0.6 * Math.max(0, Math.sin(t))), q = Math.abs(r - 0.43 - 0.03 * Math.cos(t * 4));
         return Math.max(
-          smooth4(clamp4((p - r) * 40)) * (1 - 0.85 * smooth4(clamp4((p * 0.55 - r) * 40))),
-          smooth4(clamp4((0.011 - q) * 110)) * 0.8
+          smooth4(clamp5((p - r) * 40)) * (1 - 0.85 * smooth4(clamp5((p * 0.55 - r) * 40))),
+          smooth4(clamp5((0.011 - q) * 110)) * 0.8
         );
       };
       const m = Math.max(
@@ -20260,18 +21036,18 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       return [...q, h];
     },
     knit: (u, v, c) => {
-      const C2 = 16, R3 = 22, x = u * C2, y = v * R3, fx = x - Math.floor(x), fy = y - Math.floor(y), half = fx < 0.5 ? fx * 2 : (1 - fx) * 2, loop2 = Math.sin(Math.PI * clamp4((fy + half * 0.55) % 1)), gap = Math.pow(Math.sin(Math.PI * fx), 0.6), h = clamp4(loop2 * gap), n2 = fbm(u, v, 8, 3, 7);
+      const C2 = 16, R3 = 22, x = u * C2, y = v * R3, fx = x - Math.floor(x), fy = y - Math.floor(y), half = fx < 0.5 ? fx * 2 : (1 - fx) * 2, loop2 = Math.sin(Math.PI * clamp5((fy + half * 0.55) % 1)), gap = Math.pow(Math.sin(Math.PI * fx), 0.6), h = clamp5(loop2 * gap), n2 = fbm(u, v, 8, 3, 7);
       return [...shade2(c, 0.66 + 0.42 * h + 0.12 * (n2 - 0.5)), h];
     },
     quiltTex: (u, v, c) => {
-      const a = (u + v) * 6, b2 = (u - v + 1) * 6, da = Math.abs(a - Math.round(a)), db = Math.abs(b2 - Math.round(b2)), e = Math.min(da, db), h = clamp4(e * 6) * (0.8 + 0.2 * Math.sin(Math.PI * clamp4(e * 2))), n2 = fbm(u, v, 16, 3, 8), w = 0.5 + 0.5 * Math.sin(u * 160 * Math.PI) * Math.sin(v * 160 * Math.PI);
+      const a = (u + v) * 6, b2 = (u - v + 1) * 6, da = Math.abs(a - Math.round(a)), db = Math.abs(b2 - Math.round(b2)), e = Math.min(da, db), h = clamp5(e * 6) * (0.8 + 0.2 * Math.sin(Math.PI * clamp5(e * 2))), n2 = fbm(u, v, 16, 3, 8), w = 0.5 + 0.5 * Math.sin(u * 160 * Math.PI) * Math.sin(v * 160 * Math.PI);
       return [...shade2(c, 0.62 + 0.45 * h + 0.06 * w + 0.08 * (n2 - 0.5)), h];
     },
     floral: (u, v, c) => {
       const N2 = 6, y = v * N2, r = Math.floor(y), x = u * N2 + (r & 1) * 0.5, cx = x - Math.floor(x) - 0.5, cy = y - r - 0.5, d = Math.hypot(cx, cy), ang = Math.atan2(cy, cx), petal2 = 0.18 + 0.05 * Math.cos(ang * 5), n2 = fbm(u, v, 12, 3, 9), wv = 0.5 + 0.25 * Math.sin(u * 240 * Math.PI) * Math.sin(v * 240 * Math.PI);
       let q = shade2([0.93, 0.88, 0.78], 0.95 + 0.06 * wv + 0.05 * n2), h = 0.3;
       if (d < petal2) {
-        q = blend(c, shade2(c, 0.6), clamp4(1 - d / petal2) * 0.6 * (0.5 + 0.5 * Math.cos(ang * 5 + d * 30)));
+        q = blend(c, shade2(c, 0.6), clamp5(1 - d / petal2) * 0.6 * (0.5 + 0.5 * Math.cos(ang * 5 + d * 30)));
         h = 0.6;
       } else {
         const lx = cx - 0.24 * Math.cos(0.8 + (r & 1)), ly = cy - 0.24 * Math.sin(0.8 + (r & 1)), leaf2 = Math.hypot(lx * 1.8, ly * 0.9);
@@ -20324,7 +21100,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         const m = X / 1.15 + Y / 0.82 + 0.05 * Math.cos(Math.atan2(Y, X) * 16);
         if (m < 1) {
           const k = Math.floor(m * 7);
-          c = [och, navy, sand, red, navy, och, sand][clamp4(k, 0, 6)];
+          c = [och, navy, sand, red, navy, och, sand][clamp5(k, 0, 6)];
           if (k > 1 && ros(X + 0.07, Y + 0.07, 0.14)) c = shade2(c, 1.25);
         } else {
           const q = ros(x + 0.1, y + 0.1, 0.27);
@@ -20343,7 +21119,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
     },
     globe: (u, v) => {
       const n2 = fbm(u, v, 4, 5, 11, 3), pole = Math.abs(v - 0.5) * 2, land = n2 - 0.06 * pole > 0.52, g2 = Math.min(Math.abs(u * 24 % 1 - 0.5), Math.abs(v * 12 % 1 - 0.5)) > 0.485, coast = Math.abs(n2 - 0.06 * pole - 0.52) < 7e-3;
-      let c = land ? blend([0.74, 0.6, 0.36], [0.55, 0.52, 0.3], clamp4((n2 - 0.52) * 7)) : [0.42, 0.53, 0.5];
+      let c = land ? blend([0.74, 0.6, 0.36], [0.55, 0.52, 0.3], clamp5((n2 - 0.52) * 7)) : [0.42, 0.53, 0.5];
       if (pole > 0.86) c = [0.86, 0.82, 0.7];
       if (coast) c = [0.3, 0.22, 0.14];
       else if (g2) c = shade2(c, 0.82);
@@ -20384,7 +21160,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
       return [...shade2(blend(c, [0.5, 0.58, 0.25], 0.4 * b2), 0.35 + 0.9 * h), h];
     }
   };
-  var H2 = { noise: noise2, fbm, courses, marble, shade: shade2, blend, smooth: smooth4, clamp: clamp4, mix: mix3, hash: hash2 };
+  var H2 = { noise: noise2, fbm, courses, marble, shade: shade2, blend, smooth: smooth4, clamp: clamp5, mix: mix3, hash: hash2 };
   Object.assign(T14, dining_kitchen_default2(H2), bedroom_bath_default2(H2), garden_default3(H2));
   function landscape(ctx2, W4, H3, dusk) {
     const r = seeded(dusk ? 91 : 17), sky = ctx2.createLinearGradient(0, 0, 0, H3 * 0.62);
@@ -20518,7 +21294,7 @@ void main() { if (vA <= 0.0 || villaInside(vP)) discard;
         out2[k + 1] = p[1] * 255;
         out2[k + 2] = p[2] * 255;
         out2[k + 3] = 255;
-        h[k] = h[k + 1] = h[k + 2] = clamp4(p[3]) * 255;
+        h[k] = h[k + 1] = h[k + 2] = clamp5(p[3]) * 255;
         h[k + 3] = 255;
       }
     return { data: out2, height: h, S: S5 };

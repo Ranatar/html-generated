@@ -36,6 +36,8 @@ const OVERRIDE = {
   'library-4': { surface: 'floor' },
   'gallery-1': { surface: 'stone' },
   'dining-1': { surface: 'wall' },
+  // мягкая мебель объёмная: луч выбирал подлокотник кресла — ищем подушку в окне высот
+  'library-3': { cushion: true, from: [-10.85, 0.9, -6.95] },
 };
 const floorY = l => {
   const z = { court: -1, portico: -1, garden: -1, side: -1, terrace: -1 }[l.zone];
@@ -83,7 +85,7 @@ function anchorFrom(l, o, surface, fy) {
     for (let r = 0; r <= 0.6; r += 0.12)
       for (let a = 0; a < (r ? 12 : 1); a++) {
         const q = [o[0] + r * Math.cos((a * Math.PI) / 6), o[1] + 0.3, o[2] + r * Math.sin((a * Math.PI) / 6)],
-          h = cast(q, [0, -1, 0], q[1] - fy + 0.05, surface === 'rail' ? 0.0008 : 0.0064);
+          h = cast(q, [0, -1, 0], q[1] - fy + 0.05, surface === 'rail' || OVERRIDE[l.id]?.cushion ? 0.0008 : 0.0064); // грани мягкой подушки мелкие
         if (!h || h.n[1] < 0.9) continue;
         const y = q[1] - h.d,
           water = /water|Water/.test(h.mat),
@@ -92,7 +94,9 @@ function anchorFrom(l, o, surface, fy) {
               ? water
               : surface === 'floor'
                 ? fy < -0.5 || y - fy < 0.12
-                : y - fy > 0.25 || surface === 'stone';
+                : OVERRIDE[l.id]?.cushion
+                  ? y - fy > 0.3 && y - fy < 0.62 // подушка сиденья, а не спинка или подлокотник мягкой мебели
+                  : y - fy > 0.25 || surface === 'stone';
         if (!ok) continue;
         const score = (surface === 'water' ? 0 : y) - r * 0.8;
         if (!top || score > top.score) top = { score, y, q, mat: h.mat };

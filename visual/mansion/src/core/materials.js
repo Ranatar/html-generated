@@ -218,4 +218,17 @@ export const MATERIALS = {
   // абажуры: изнанка светится теплее, кант по краям
   shadeIn: M(0xf3e6c8, 0.9, { glow: 'shade', through: 0.6 }),
   shadeTrim: M(0xb89a62, 0.8, {}),
+  // вещи дворца памяти
+  featherWhite: M(0xf1ece0, 0.85, { double: true, through: 0.3, nobake: true }),
+  figGold: M(0xc49a42, 0.3, { metal: 1, env: 1, nobake: true }),
+  shellPink: M(0xd99a7a, 0.45, { tex: 'limestone', size: 0.08, bump: 0.4, env: 0.4, double: true, nobake: true }),
+  shawlWool: M(0x8a4b62, 0.95, { tex: 'knit', size: 0.08, bump: 0.8, double: true, nobake: true }),
+  gloveKid: M(0x6a4632, 0.6, { tex: 'limestone', size: 0.2, bump: 0.3, env: 0.2, nobake: true }),
+  paperD: M(0xf2ece0, 0.9, { tex: 'weave', size: 0.3, bump: 0.1, double: true, nobake: true }),
+  postcardView: M(0x6d8aa8, 0.7, { tex: 'marbledPaper', size: 0.12, nobake: true }),
+  apple: M(0xa8261c, 0.35, { env: 0.5, nobake: true }),
+  appleGreen: M(0x9aa83a, 0.4, { env: 0.4, nobake: true }),
+  appleStem: M(0x4a3420, 0.8, { nobake: true }),
+  tea: M(0x5a2a0e, 0.1, { env: 0.8, nobake: true }),
+  inkD: M(0x1c1a22, 0.8, { double: true, nobake: true }),
 };

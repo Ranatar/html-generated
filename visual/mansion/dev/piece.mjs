@@ -1,6 +1,7 @@
 // Просмотр отдельных предметов без запекания: node dev/piece.mjs комната:тип[:поле=значение…] … [папка]
 // Предмет собирается построителем своей комнаты (src/rooms/*.js) и показывается с простым светом в цветах материалов.
-// Пример: node dev/piece.mjs living:sofa study:sofa:tuft=1 library:wing:type=wing /tmp/p
+// Пример: node dev/piece.mjs living:sofa study:sofa:tuft=1 library:wing:type=wing token:boat /tmp/p
+// (token:… — вещь дворца памяти)
 import { build } from 'esbuild';
 import fs from 'node:fs';
 import { launch } from './browser.mjs';
@@ -12,19 +13,26 @@ import * as THREE from './src/vendor/three-entry.js';
 import { Mesher } from './src/build/mesher.js';
 import { MATERIALS } from './src/core/materials.js';
 import { ROOMS } from './src/rooms/index.js';
+import { tokenMesh } from './src/build/tokens.js';
 window.piece = (room, type, opts, yaw, pitch) => {
-  const r = ROOMS.find(q => q.zone === room || q.id === room) || ROOMS.find(q => q.build && q.build[type]);
-  const M = new Mesher(); M.tess = 0.06;
-  const it = Object.assign({ type, w: 1, d: 1, h: 1 }, (r.items || []).find(i => i.type === type) || {}, opts);
-  M.in('x', 'y', () => r.build[type](M, it));
+  let batches, tris = 0;
+  if (room === 'token') { batches = tokenMesh(type); }
+  else {
+    const r = ROOMS.find(q => q.zone === room || q.id === room) || ROOMS.find(q => q.build && q.build[type]);
+    const M = new Mesher(); M.tess = 0.06;
+    const it = Object.assign({ type, w: 1, d: 1, h: 1 }, (r.items || []).find(i => i.type === type) || {}, opts);
+    M.in('x', 'y', () => r.build[type](M, it));
+    batches = M.finish().batches;
+  }
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2a241f);
   const g = new THREE.Group(); scene.add(g);
-  for (const b of M.finish().batches) {
+  for (const b of batches) {
+    tris += b.idx.length / 3;
     const q = new THREE.BufferGeometry();
     q.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); q.setAttribute('normal', new THREE.BufferAttribute(b.nor, 3));
     q.setIndex(new THREE.BufferAttribute(b.idx, 1));
     const m = MATERIALS[b.mat] || {};
-    g.add(new THREE.Mesh(q, new THREE.MeshStandardMaterial({ color: m.color ?? 0xff00ff, roughness: m.rough ?? 0.8, metalness: m.metal || 0, side: m.double ? THREE.DoubleSide : THREE.FrontSide, transparent: !!m.opacity, opacity: m.opacity || 1 })));
+    g.add(new THREE.Mesh(q, new THREE.MeshStandardMaterial({ color: new THREE.Color(m.color ?? 0xff00ff).convertSRGBToLinear(), roughness: m.rough ?? 0.8, metalness: m.metal || 0, side: m.double && room !== 'token' ? THREE.DoubleSide : m.double ? THREE.DoubleSide : THREE.FrontSide, transparent: !!m.opacity, opacity: m.opacity || 1 })));
   }
   const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()), R = box.getSize(new THREE.Vector3()).length() / 2;
   { const f = new THREE.DirectionalLight(0xe8e4dc, 0.5); f.position.set(0, 3, 0.5); scene.add(f); const b = new THREE.DirectionalLight(0x6a5848, 0.3); b.position.set(0, -2, 0); scene.add(b); }
@@ -33,7 +41,7 @@ window.piece = (room, type, opts, yaw, pitch) => {
   cam.position.set(c.x + Math.sin(yaw) * Math.cos(pitch) * d, c.y + Math.sin(pitch) * d, c.z + Math.cos(yaw) * Math.cos(pitch) * d); cam.lookAt(c);
   const R3 = new THREE.WebGLRenderer({ antialias: true }); R3.setSize(innerWidth, innerHeight); R3.outputEncoding = THREE.sRGBEncoding; document.body.appendChild(R3.domElement);
   R3.render(scene, cam);
-  return M.finish().tris;
+  return tris;
 };`;
 fs.writeFileSync('/tmp/piece-entry.js', entry.replace(/\.\/src\//g, process.cwd() + '/src/'));
 const js = (
