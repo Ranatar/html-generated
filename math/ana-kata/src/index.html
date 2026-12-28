@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ἀνὰ καὶ κατά — дом в четырёх измерениях</title>
+<meta name="description" content="Дом, сложенный в четырёхмерном пространстве, и дом из четырёхмерных комнат: развёртка тессеракта, вид снаружи, прогулка по восьми комнатам с голономией и двойными изображениями, сечения, фокусы с узлом и перчаткой, глаз четырёхмерца.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Crect x='-10' y='-10' width='20' height='20' rx='4' fill='%230b0e1d'/%3E%3Cpath d='M-7 -2H-2V-7H2V-2H7V2H2V7H-2V2H-7Z' fill='none' stroke='%23d9b25a' stroke-width='1.3'/%3E%3C/svg%3E">
+<style>/*CSS*/</style>
+</head>
+<body class="theme-night">
+<header class="top">
+  <div class="brand">
+    <svg class="brand-sign" viewBox="-12 -12 24 24" aria-hidden="true">
+      <path d="M-3 -11H3V-7H7V-3H11V3H7V7H3V11H-3V7H-7V3H-11V-3H-7V-7H-3Z" fill="none" stroke="var(--accent)" stroke-width="1.1"/>
+      <path d="M-3 -7H3V7H-3ZM-7 -3H7V3H-7Z" fill="none" stroke="var(--accent)" stroke-width="0.7" opacity="0.7"/>
+    </svg>
+    <h1><span class="gr">Ἀνὰ καὶ κατά</span> <small>дом в четырёх измерениях</small></h1>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <div class="top-tools">
+    <label class="check" title="Тот же опыт для плоского существа и обычного куба"><input type="checkbox" id="lowerBtn"> ступенью ниже</label>
+    <button id="linkBtn" class="tool" title="Скопировать ссылку на этот опыт">⎘ ссылка</button>
+    <button id="pngBtn" class="tool" title="Сохранить картинку сцены">▣ PNG</button>
+    <button id="svgBtn" class="tool" title="Сохранить сцену в SVG (проекции, развёртка, плоские двойники)">◇ SVG</button>
+    <button id="stlBtn" class="tool" title="Сохранить STL (развёртка, срез)">⬡ STL</button>
+    <button id="themeBtn" class="tool" title="Тема: ночь / чертёж">☾</button>
+    <button id="helpBtn" class="tool" title="Как читать">?</button>
+  </div>
+</header>
+<div id="modes" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>
+
+<div class="modal" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal-card">
+    <button class="modal-x" data-close aria-label="Закрыть">×</button>
+    <h2 id="helpTitle">Как читать</h2>
+    <p>Оси четырёхмерного пространства — x, y, z, w; y — вертикаль, вдоль неё действует тяготение. Направления +w и −w Хинтон назвал <i>ана</i> и <i>ката</i>, «вверх» и «вниз» по-гречески. На всей странице ана — тёплый цвет, ката — холодный.</p>
+    <p>Дом — поверхность тессеракта с ребром 4 м: восемь кубических комнат. У каждой свой цвет, один и тот же во всех режимах: в развёртке, снаружи, на обоях и на карте.</p>
+    <p>Что вычислено, а что условность: склейки, лучи, сечения, развёртки, числа приборов — расчёт. Условность одна, и она названа: в «Сечении» посетитель видит срез, а не трёхмерной сетчаткой; настоящий глаз показан в режиме «Глаз».</p>
+    <p>Переключатель «ступенью ниже» показывает тот же опыт на размерность ниже: плоское существо и обычный куб.</p>
+    <p>Адрес страницы хранит опыт: кнопка «ссылка» копирует его. «PNG» сохраняет картинку сцены, «SVG» — векторную (где она есть), «STL» — развёртку или текущий срез для печати.</p>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script>/*APP*/</script>
+</body>
+</html>

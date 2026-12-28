@@ -1,0 +1,24 @@
+{
+  "name": "ana-kata",
+  "version": "1.0.0",
+  "description": "Ἀνὰ καὶ κατά — дом, сложенный в четырёхмерном пространстве, и дом из четырёхмерных комнат",
+  "private": true,
+  "type": "module",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "scripts": {
+    "nets": "node dev/nets.mjs",
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "compat": "eslint --no-eslintrc -c compat.eslintrc.json src --ext .js",
+    "shots": "node dev/shots.mjs",
+    "e2e": "node dev/e2e.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "eslint": "^8.57.0",
+    "eslint-plugin-compat": "^4.2.0",
+    "katex": "^0.16.47",
+    "playwright-core": "^1.66.1",
+    "three": "^0.128.0"
+  }
+}

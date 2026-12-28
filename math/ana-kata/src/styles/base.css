@@ -1,0 +1,168 @@
+/* Каркас Ἀνὰ καὶ κατά: сетка, типографика, общие элементы. Цвета задают темы (themes.css). */
+@import url('https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Spectral+SC:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: 'Spectral', Georgia, 'Times New Roman', serif;
+  font-size: 15px; line-height: 1.45;
+  background: var(--bg); color: var(--ink);
+  display: flex; flex-direction: column; min-height: 100vh;
+}
+h1, h2, h3 { font-family: 'Spectral SC', 'Spectral', Georgia, serif; font-weight: 600; letter-spacing: 0.03em; margin: 0; }
+h2 { font-size: 15px; color: var(--accent); margin: 2px 0 8px; }
+h3 { font-size: 13px; color: var(--dim); margin: 14px 0 6px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+code, .mono { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; font-size: 0.92em; }
+a { color: var(--accent); }
+[hidden] { display: none !important; }
+::selection { background: var(--accent-bg); }
+
+/* ── шапка ── */
+.top {
+  display: flex; align-items: center; gap: 16px; padding: 8px 16px; flex-wrap: wrap;
+  border-bottom: 1px solid var(--line); background: var(--bar); position: sticky; top: 0; z-index: 5;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand h1 { font-size: 19px; color: var(--ink); white-space: nowrap; }
+.brand h1 small { font-size: 13px; color: var(--accent); font-weight: 400; margin-left: 4px; }
+.brand-sign { width: 24px; height: 24px; display: inline-block; }
+.tabs { display: flex; gap: 2px; flex-wrap: wrap; }
+.tabs button { background: none; border: 0; color: var(--dim); padding: 6px 10px; border-bottom: 2px solid transparent; font-family: 'Spectral SC', serif; font-size: 14px; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.top-tools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.tool, .btn { background: var(--btn); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; }
+.tool:hover, .btn:hover { border-color: var(--accent); }
+.btn.primary { border-color: var(--accent); background: var(--accent-bg); }
+.btn.small { padding: 1px 7px; font-size: 13px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; flex-wrap: wrap; }
+.seg button { background: var(--btn); color: var(--dim); border: 0; padding: 4px 10px; font-size: 13.5px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent-bg); color: var(--ink); }
+
+/* ── прибор: три колонки ── */
+main.mode { flex: 1; min-height: 0; }
+main.instrument { display: grid; grid-template-columns: minmax(260px, 310px) minmax(0, 1fr) minmax(280px, 340px); }
+.left, .right { padding: 12px 14px 40px; overflow: auto; background: var(--panel); }
+.left { border-right: 1px solid var(--line); }
+.right { border-left: 1px solid var(--line); }
+.center { display: flex; flex-direction: column; min-width: 0; padding: 10px 14px; gap: 8px; }
+.stage { flex: 1; min-height: 440px; border: 1px solid var(--line); border-radius: 10px; background: var(--board); position: relative; overflow: hidden; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.stage .split { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; }
+.stage .split > div { position: relative; border-right: 1px solid var(--line); }
+.stage .split > div:last-child { border-right: 0; }
+.stage-note { margin: 0; font-size: 13px; color: var(--dim); }
+.stage-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13.5px; }
+@media (max-width: 1100px) {
+  main.instrument { display: block; }
+  .left, .right { border: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+  .stage { min-height: 420px; height: 70vh; }
+}
+
+/* ── пульт ── */
+.lede { font-size: 13.5px; color: var(--dim); margin: 0 0 10px; }
+.ctl { margin: 10px 0; }
+.ctl label { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; }
+.ctl label b { font-family: 'JetBrains Mono', monospace; font-weight: 500; color: var(--accent); font-size: 12.5px; white-space: nowrap; }
+.ctl input[type=range] { width: 100%; accent-color: var(--accent); }
+.ctl .hint { font-size: 12px; color: var(--dim); }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+.check { display: flex; gap: 6px; align-items: center; font-size: 13.5px; margin: 4px 0; }
+.check input { accent-color: var(--accent); }
+.presets { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.presets button { text-align: left; background: var(--btn); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font-size: 13.5px; }
+.presets button:hover, .presets button.on { border-color: var(--accent); }
+.presets button.on { background: var(--accent-bg); }
+.legs { width: 100%; border-collapse: collapse; font-size: 13px; }
+.legs td { padding: 2px 3px; border-bottom: 1px dashed var(--line); }
+.legs input, .legs select { width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; }
+.legs .x { background: none; border: 0; color: var(--dim); }
+.legs .x:hover { color: var(--warn); }
+
+/* ── паспорт ── */
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 13.5px; margin: 6px 0 10px; }
+.facts dt { color: var(--dim); }
+.facts dd { margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; text-align: right; }
+.facts dd.ortho { color: var(--ortho); }
+.facts dd.ours { color: var(--ours); }
+.explain { font-size: 13.5px; }
+.explain p { margin: 6px 0; }
+.formula { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; margin: 6px 0; white-space: pre-wrap; }
+/* формулы KaTeX */
+.formula.tex-block { font-family: inherit; font-size: 13px; white-space: normal; overflow-x: auto; padding: 4px 10px; }
+.formula.tex-block .katex-display { margin: 0.35em 0; text-align: left; }
+.formula.tex-block .katex-display > .katex { text-align: left; white-space: nowrap; }
+.formula.tex-block .katex { font-size: 1.08em; }
+.tex .katex { font-size: 1.04em; }
+.facts dd .tex .katex, .facts dt .tex .katex { font-size: 1em; }
+.compare .katex { font-size: 1em; }
+.formula.tex-block.center .katex-display { text-align: center; }
+.formula.tex-block.center .katex-display > .katex { text-align: center; }
+.tag { display: inline-block; border: 1px solid var(--line); border-radius: 10px; padding: 0 7px; font-size: 12px; color: var(--dim); }
+.tag.inf { color: var(--accent); border-color: var(--accent); }
+.tag.rev { color: var(--warn); border-color: var(--warn); }
+.model { font-size: 12px; color: var(--warn); }
+.dial { vertical-align: middle; }
+.compare { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+.compare th, .compare td { border: 1px solid var(--line); padding: 3px 5px; vertical-align: top; }
+.compare th { color: var(--dim); font-weight: 500; }
+.compare td.ortho { color: var(--ortho); }
+.compare td.ours { color: var(--ours); }
+
+/* ── текстовые режимы ── */
+main.doc { overflow: auto; }
+.doc-body { max-width: 880px; margin: 0 auto; padding: 20px 22px 80px; }
+.doc-body h2 { font-size: 20px; margin: 22px 0 8px; }
+.doc-body h3 { font-size: 15px; color: var(--accent); margin: 18px 0 6px; }
+.doc-body p, .doc-body li { font-size: 15.5px; }
+.doc-body .compare td, .doc-body .compare th { font-size: 14px; }
+.riddle { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 14px 0; background: var(--card); }
+.riddle .q { font-size: 15px; }
+.riddle input { background: var(--field); border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; width: 120px; font-family: 'JetBrains Mono', monospace; }
+.riddle .verdict { font-size: 14px; margin-top: 6px; }
+.riddle .verdict.ok { color: var(--ok); }
+.riddle .verdict.bad { color: var(--warn); }
+.riddle canvas { width: 100%; height: 220px; border: 1px solid var(--line); border-radius: 8px; background: var(--board); margin: 8px 0; display: block; }
+
+.modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; z-index: 20; }
+.modal-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; max-width: 640px; max-height: 85vh; overflow: auto; position: relative; }
+.modal-x { position: absolute; right: 10px; top: 6px; background: none; border: 0; font-size: 22px; color: var(--dim); }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--card); border: 1px solid var(--accent); border-radius: 8px; padding: 6px 14px; z-index: 30; }
+
+/* ── Ἀνὰ καὶ κατά: добавки ── */
+.brand h1 .gr { font-family: 'Spectral', Georgia, serif; font-style: italic; }
+.overlay { position: absolute; pointer-events: none; }
+.stage canvas.map, .map { inset: auto; right: 10px; bottom: 10px; width: 200px; height: 170px; border: 1px solid var(--line); border-radius: 8px; background: var(--veil); }
+.labels { inset: 0; overflow: hidden; }
+.labels span { position: absolute; transform: translate(-50%, -50%); font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #fff6d8; text-shadow: 0 0 4px #000, 0 0 2px #000; white-space: nowrap; }
+.hud { left: 10px; top: 10px; font-size: 13px; background: var(--veil); border: 1px solid var(--line); border-radius: 8px; padding: 4px 9px; color: var(--ink); }
+.hud .swatch, .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; border: 1px solid rgba(255,255,255,0.25); }
+.actions { left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 8px; pointer-events: auto; }
+.actions button { background: var(--accent-bg); border: 1px solid var(--accent); color: var(--ink); border-radius: 8px; padding: 4px 12px; font-size: 13.5px; }
+.crosshair { left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border: 1px solid rgba(255,255,255,0.55); border-radius: 50%; }
+.keys { font-size: 12.5px; color: var(--dim); line-height: 1.5; }
+.keys kbd { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; background: var(--card); color: var(--ink); }
+.rooms-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; font-size: 13px; margin: 6px 0; }
+.lower { position: absolute; inset: 0; background: var(--board); }
+.lower canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lower-tag { position: absolute; left: 10px; top: 10px; font-size: 12.5px; color: var(--accent); border: 1px solid var(--accent); border-radius: 10px; padding: 1px 8px; background: var(--board); }
+.wbar { right: 10px; top: 10px; width: 36px; bottom: 190px; }
+.riddles { margin-top: 14px; }
+.riddles .riddle { padding: 8px 10px; margin: 8px 0; }
+.riddles .riddle .q { font-size: 13.5px; }
+.riddles .riddle input { width: 90px; }
+.nets-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 4px; max-height: 260px; overflow: auto; margin: 6px 0; }
+.nets-list button { padding: 0; background: var(--btn); border: 1px solid var(--line); border-radius: 6px; height: 56px; position: relative; }
+.nets-list button.on { border-color: var(--accent); background: var(--accent-bg); }
+.nets-list canvas { width: 100%; height: 100%; display: block; }
+.nets-list span { position: absolute; right: 3px; bottom: 1px; font-size: 10px; color: var(--dim); font-family: 'JetBrains Mono', monospace; }
+.doors-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.doors-table td { padding: 1px 4px; border-bottom: 1px dashed var(--line); }
+.doors-table td.new { color: var(--accent); }
+.figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+.figs figure { margin: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--board); overflow: hidden; }
+.figs canvas { width: 100%; height: 170px; display: block; }
+.figs figcaption { font-size: 13px; color: var(--dim); padding: 4px 8px 6px; }
+@media (max-width: 900px) { .figs { grid-template-columns: 1fr; } }

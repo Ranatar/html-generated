@@ -1,0 +1,17 @@
+/* Ночь (по умолчанию): чернильное небо; ана — тёплое золото, ката — холодная синь. */
+body.theme-night {
+  --bg: #0b0e1d; --bar: #11152e; --panel: #10142a; --board: #070914; --card: #151a36;
+  --ink: #e9e5d8; --dim: #9aa0bd; --line: #262c58; --accent: #d9b25a; --accent-bg: #3a3220;
+  --btn: #161b38; --field: #0b0e1c; --warn: #e48a6a; --ok: #8fcf9c;
+  --ana: #f0b44a; --kata: #6b97ff; --ortho: #e2bd62; --ours: #9fb2cf; --grid: #1a1f40; --axis: #4a5288; --tick: #c9c3b0;
+  --fog: #05060d; --veil: rgba(7, 9, 20, 0.8);
+}
+/* Чертёж: бумага и тушь; цвет — только у комнат и у четвёртой оси. */
+body.theme-draft {
+  --bg: #f3eee1; --bar: #ece5d2; --panel: #f7f3e9; --board: #fbf9f2; --card: #fffdf6;
+  --ink: #1a1410; --dim: #6a5c48; --line: #cfc3a6; --accent: #8a1c12; --accent-bg: #ead9b8;
+  --btn: #f8f3e6; --field: #fffdf6; --warn: #8a1c12; --ok: #2f6b3a;
+  --ana: #b06a00; --kata: #2a55b0; --ortho: #9a5b0b; --ours: #3a5576; --grid: #e6dfcc; --axis: #8d8068; --tick: #3a3026;
+  --fog: #e9e2d0; --veil: rgba(251, 249, 242, 0.86);
+}
+body.theme-draft h1, body.theme-draft h2 { color: var(--accent); }

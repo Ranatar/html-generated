@@ -1,0 +1,359 @@
+// Режим «Изнутри»: прогулка по восьми комнатам поверхности тессеракта.
+import { h, facts, fmt, check, seg, clearEl } from '../dom.js';
+import { instrument } from '../layout.js';
+import { fx } from '../tex.js';
+import { riddleBox } from '../riddles.js';
+import { tesseractHouse, localGravity, HALF } from '../../core/rooms.js';
+import { buildInstruments, INSTRUMENT_TITLES, findPeak } from '../../core/instruments.js';
+import { sceneByCell, traceHouse, cameraRay } from '../../core/trace.js';
+import {
+  createWalker, stepWalker, cameraOf, avatarOf, ladderNear, climb, holonomy, resetFrame, toggleArrow, angleToStand,
+  globalPos, EYE,
+} from '../../core/walker.js';
+import { toGlobal } from '../../core/manifold.js';
+import { norm, normalize, dot, sub, add, scale, axpy } from '../../core/vecn.js';
+import { createInsideRenderer, INST_IDS } from '../../render/inside.js';
+import { persp4, view3, fitCanvas, cssVar } from '../../render/project.js';
+import { createAnt, stepAnt, drawAntWorld, cubeWorld } from '../../render/flat.js';
+
+const DEG = 180 / Math.PI;
+const PRESETS = {
+  corridor: { title: 'Длинный коридор', note: 'Смотри вдоль нити: через четыре проёма видна собственная спина.', cell: 'E', p: [-1.4, -HALF + EYE, 0.32], fwd: [1, -0.03, 0] },
+  edge: { title: 'У ребра', note: 'Столбы «Аны» видны дважды: свет огибает ребро с двух сторон.', cell: 'N', p: [-1.1, -HALF + EYE, 1.5], fwd: [-0.24, -0.04, -0.97] },
+  loop: { title: 'Обход ребра', note: 'Со стрелкой в руках — три комнаты вокруг ребра. Вернёшься в Юг, а стрелка повёрнута на 90°.', cell: 'S', p: [-2 + 0.3 * Math.SQRT1_2, -HALF + EYE, -0.3 * Math.SQRT1_2], fwd: [Math.SQRT1_2, 0, -Math.SQRT1_2], loop: true },
+  downup: { title: 'Вниз и вверх', note: 'По лестнице в невесомый Подпол, насквозь — и снизу в противоположную комнату.', cell: 'E', ladder: true },
+  quake: { title: 'Землетрясение', note: 'Развёртка сомкнулась: склейки появляются, и дом открывается проём за проёмом.', cell: 'E', p: [-1.6, -HALF + EYE, 0.2], fwd: [1, 0, -0.1], quake: true },
+};
+
+export function createInside(ctx) {
+  const H = tesseractHouse(), I = buildInstruments(H), scene = sceneByCell(H, I);
+  const L = instrument('inside');
+  const canvas = h('canvas', { tabindex: 0 });
+  const labels = h('div', { class: 'overlay labels' });
+  const map = h('canvas', { class: 'overlay map' });
+  const hud = h('div', { class: 'overlay hud' });
+  const cross = h('div', { class: 'overlay crosshair' });
+  const actions = h('div', { class: 'overlay actions' });
+  const lower = h('div', { class: 'lower', hidden: true }, h('canvas'), h('span', { class: 'lower-tag' }, 'ступенью ниже: муравей на поверхности куба'));
+  L.stage.append(canvas, labels, cross, map, hud, actions, lower);
+  L.note.textContent = 'W A S D — идти, мышь с нажатой кнопкой — смотреть, Shift — быстрее. Нажатие на пол — шаг туда.';
+
+  let W = createWalker(H, I, { cell: H.byKey.E, p: [-1.4, -HALF + EYE, 0], fwd: [1, 0, 0] });
+  resetFrame(W);
+  const st = { mask: 0x3fe, lines: true, body: true, q: 1, fov: 72, maxCross: 32, preset: '' };
+  let R = null, raf = 0, active = false, last = 0, quakeT = -1, lowerOn = false;
+  const ant = createAnt(cubeWorld().faces.findIndex((f) => f.key === 'x+'));
+  const keys = new Set();
+  let mouse = null, hover = null;
+
+  // ── пульт ──
+  const presetBtns = Object.entries(PRESETS).map(([k, p]) => h('button', { onclick: () => applyPreset(k), title: p.note }, p.title));
+  const instChecks = Object.entries(INST_IDS).filter(([k]) => k !== 'rail' && k !== 'ladder').map(([k, id]) =>
+    check(INSTRUMENT_TITLES[k], true, (on) => { st.mask = on ? st.mask | (1 << id) : st.mask & ~(1 << id); ctx.onState(); }));
+  L.left.append(
+    h('h2', null, 'Кривой дом'),
+    h('p', { class: 'lede' }, 'Восемь кубических комнат — поверхность тессеракта. Вокруг каждого ребра сходятся три комнаты, а не четыре; вся кривизна — на рёбрах, в комнатах пространство плоское.'),
+    h('h3', null, 'Пресеты'), h('div', { class: 'presets' }, presetBtns),
+    h('h3', null, 'Приборы комнат'), ...instChecks,
+    h('h3', null, 'Вид'),
+    check('координатные обои', true, (v) => { st.lines = v; }),
+    check('своё тело (видно сквозь петли)', true, (v) => { st.body = v; }),
+    h('div', { class: 'ctl' }, h('label', null, h('span', null, 'качество')), seg([['1', 'полное'], ['0.75', '¾'], ['0.5', '½']], '1', (v) => { st.q = +v; R && R.setScale(st.q); })),
+    h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { resetFrame(W); ctx.toast('Репер обнулён: отсчёт поворота — от этой комнаты'); } }, 'обнулить репер'),
+      h('button', { class: 'btn', onclick: () => applyPreset('corridor') }, 'вернуться в Восток')),
+    h('h3', null, 'Клавиши'),
+    h('div', { class: 'keys', html: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> идти или плыть · мышь — смотреть · <kbd>Shift</kbd> быстрее<br><kbd>R</kbd> подняться по лестнице в Купол · <kbd>F</kbd> спуститься в Подпол<br>в невесомости: <kbd>Space</kbd>/<kbd>C</kbd> вверх/вниз, <kbd>Q</kbd>/<kbd>E</kbd> крен<br><kbd>G</kbd> взять или поставить стрелку в Юге' }),
+    riddleBox([
+      { q: 'Идёшь прямо по нити Востока. Через сколько комнат вернёшься в Восток?', answer: () => I.info.line.roomsCount, explain: 'Прямая обходит «экватор» из четырёх боковых комнат.' },
+      { q: 'Куда ведёт люк в полу Востока?', answer: ['Подпол', 'в подпол'], explain: 'Все шесть полов выходят в одну невесомую комнату.' },
+      { q: 'Окружность радиуса 1,2 м вокруг ребра: длина в метрах?', answer: () => I.info.ring.length, tol: 0.01, explain: 'Три четверти от 2π·1,2: у ребра 270°.' },
+      { q: 'Сколько раз виден каждый столб из точки пресета «У ребра»?', answer: 2, explain: 'Два пути света, по обе стороны ребра.' },
+    ]),
+  );
+
+  // ── ввод ──
+  const isTyping = (e) => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
+  window.addEventListener('keydown', (e) => {
+    if (!active || isTyping(e)) return;
+    const k = e.code;
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'Space', 'KeyC', 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) { keys.add(k); e.preventDefault(); }
+    if (k === 'KeyR') doClimb(true);
+    if (k === 'KeyF') doClimb(false);
+    if (k === 'KeyG') doArrow();
+  });
+  window.addEventListener('keyup', (e) => keys.delete(e.code));
+  window.addEventListener('blur', () => keys.clear());
+  let drag = null;
+  canvas.addEventListener('pointerdown', (e) => { canvas.focus(); drag = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', (e) => {
+    const r = canvas.getBoundingClientRect();
+    mouse = { u: ((e.clientX - r.left) / r.width) * 2 - 1, v: 1 - ((e.clientY - r.top) / r.height) * 2 };
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.moved += Math.abs(dx) + Math.abs(dy);
+    drag.x = e.clientX; drag.y = e.clientY;
+    look.yaw += dx * 0.0045; look.pitch -= dy * 0.0045;
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (drag && drag.moved < 4) clickFloor();
+    drag = null;
+    try { canvas.releasePointerCapture(e.pointerId); } catch (err) { /* уже отпущен */ }
+  });
+  canvas.addEventListener('pointerleave', () => { mouse = null; });
+  const look = { yaw: 0, pitch: 0 };
+
+  function doClimb(up) {
+    if (climb(W, up)) ctx.toast(up ? 'Вверх по лестнице — в Купол' : 'Вниз по лестнице — в Подпол');
+    else if (W.mode === 'walk') ctx.toast('Лестница — у люка в полу, подойди ближе');
+  }
+  function doArrow() {
+    const r = toggleArrow(W);
+    if (r === 'take') { resetFrame(W); ctx.toast('Стрелка в руках; репер обнулён в Юге'); }
+    else if (r === 'put') ctx.toast('Стрелка на подставке: повёрнута на ' + fmt(Math.abs(W.arrowAngle || 0) * DEG, 1) + '°');
+    else ctx.toast('Стрелка — на подставке в Юге');
+  }
+  function clickFloor() {
+    if (W.mode !== 'walk' || !mouse) return;
+    const cam = camNow();
+    const v = cameraRay(cam, mouse.u, mouse.v);
+    const hit = traceHouse(H, scene, cam.cell, cam.pos, v, { mask: () => true });
+    if (!hit || hit.kind !== 'wall') return;
+    const c = H.M.cells[hit.cell], f = c.faces[hit.face];
+    if (Math.abs(f.m[1]) < 0.5 || f.m[1] > 0) return; // только пол
+    const hv = [v[0], 0, v[2]], hl = norm(hv);
+    if (hl < 1e-6) return;
+    const dist = hit.t * hl - 0.4;
+    if (dist <= 0.05) return;
+    const fwdH = normalize([W.fwd[0], 0, W.fwd[2]]), target = normalize(hv);
+    const turn = Math.atan2(fwdH[0] * target[2] - fwdH[2] * target[0], dot(fwdH, target));
+    W.auto = [{ turn: -turn }, { walk: dist }];
+  }
+
+  function camNow() {
+    const c = cameraOf(W);
+    return { ...c, fov: st.fov / DEG, aspect: canvas.clientWidth / Math.max(1, canvas.clientHeight) };
+  }
+
+  function applyPreset(k) {
+    const p = PRESETS[k];
+    st.preset = k;
+    W = createWalker(H, I, { cell: H.byKey[p.cell], p: p.p || [0, -HALF + EYE, 0], fwd: p.fwd || [1, 0, 0] });
+    resetFrame(W);
+    quakeT = -1;
+    if (p.ladder) {
+      const hd = H.rooms[W.cell].hatchDown;
+      W.p = [hd.ladder.mid[0] - 0.6, -HALF + EYE, hd.ladder.mid[1] - 0.6];
+      W.fwd = normalize([hd.ladder.mid[0] - W.p[0], 0, hd.ladder.mid[1] - W.p[2]]);
+      W.auto = [{ wait: 0.6 }, { climb: 'down' }, { fly: 6 }];
+    }
+    if (p.loop) {
+      W.arrow = { v: [1, 0, 0] };
+      const Lg = 2 * Math.SQRT2;
+      W.auto = [{ wait: 0.8 }, { walk: Lg - 0.3 }, { turn: Math.PI / 2 }, { walk: Lg }, { turn: Math.PI / 2 }, { walk: Lg }, { turn: Math.PI / 2 }, { walk: 0.3 }];
+    }
+    if (p.quake) quakeT = 0;
+    ctx.toast(p.note);
+    ctx.onState();
+  }
+
+  // ── карта: диаграмма Шлегеля тессеракта ──
+  const MAPD = 2.9;
+  function drawMap() {
+    const { w, h: hh } = fitCanvas(map);
+    const g = map.getContext('2d');
+    g.clearRect(0, 0, w, hh);
+    const cam = { yaw: 0.55, pitch: 0.42, dist: 14, scale: Math.min(w, hh) / 8.2, cx: w / 2, cy: hh / 2 + 4 };
+    const P = H.M.P;
+    const pr = (X) => { const p = persp4(X, MAPD + 2); return view3(p, cam); };
+    const V = H.M.V.map(pr);
+    g.lineCap = 'round';
+    g.strokeStyle = cssVar('--line'); g.lineWidth = 1;
+    for (const [a, b] of P.edges) { g.beginPath(); g.moveTo(V[a][0], V[a][1]); g.lineTo(V[b][0], V[b][1]); g.stroke(); }
+    const ci = W.cell, cv = new Set(P.cells[ci].verts);
+    g.strokeStyle = H.rooms[ci].color; g.lineWidth = 2.6;
+    for (const [a, b] of P.edges) if (cv.has(a) && cv.has(b)) { g.beginPath(); g.moveTo(V[a][0], V[a][1]); g.lineTo(V[b][0], V[b][1]); g.stroke(); }
+    const X = globalPos(W);
+    const q = pr(X);
+    g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 1;
+    g.beginPath(); g.arc(q[0], q[1], 3.5, 0, 2 * Math.PI); g.fill(); g.stroke();
+    // взгляд
+    const tip = pr(toGlobal(H.M, W.cell, axpy(W.p, 0.9, W.fwd)));
+    g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(tip[0], tip[1]); g.stroke();
+    g.fillStyle = cssVar('--dim'); g.font = 10 * (window.devicePixelRatio || 1) + 'px sans-serif';
+    g.fillText('карта: Ана снаружи, Ката внутри', 6, hh - 6);
+  }
+
+  // ── паспорт ──
+  const passport = h('div');
+  L.right.append(h('h2', null, 'Паспорт'), passport);
+  function instrumentCard(ci) {
+    const key = H.rooms[ci].key, inf = I.info;
+    const card = (title, text, ...f) => h('div', { class: 'explain' }, h('h3', null, title), h('p', null, text), f.length ? fx(...f) : null);
+    switch (key) {
+      case 'E': return card('Замкнутая прямая', `Нить натянута на высоте глаз и идёт прямо — сквозь ${fmt(inf.line.roomsCount, 0)} комнаты: Восток, Север, Запад, Юг — и возвращается в себя.`, `L = ${fmt(inf.line.length, 3).replace(',', '{,}')}\\ \\text{м} = 4 \\cdot 4\\ \\text{м}`);
+      case 'W': return card('Окружность у ребра', 'Кольцо вокруг вертикального ребра проходит через Запад, Юг и Ану: в каждой — четверть окружности.', `L = 3 \\cdot \\tfrac{\\pi}{2} r = ${fmt(inf.ring.length, 3).replace(',', '{,}')}\\ \\text{м}`, `2\\pi r = ${fmt(inf.ring.flat, 3).replace(',', '{,}')}\\ \\text{м};\\quad L / 2\\pi r = \\tfrac34`);
+      case 'N': return card('Треугольник у ребра', 'Три прямые нити охватывают ребро Севера, Запада и Каты. Углы при вершинах — по транспортирам.', `\\alpha + \\beta + \\gamma = ${inf.tri.angles.map((a) => fmt(a * DEG, 1).replace(',', '{,}') + '^\\circ').join(' + ')} = ${fmt(inf.tri.sum * DEG, 1).replace(',', '{,}')}^\\circ`, '= 180^\\circ + 90^\\circ\\ (\\text{недостаток у ребра})');
+      case 'S': return card('Стрелка-гироскоп', 'Возьми стрелку (G) и обойди ребро через три комнаты. Стрелку никто не поворачивает — её переносят параллельно, а вернётся она повёрнутой.', '\\Delta\\varphi = 2\\pi - 3 \\cdot \\tfrac{\\pi}{2} = \\tfrac{\\pi}{2}');
+      case 'A': return card('Ряд столбов', 'Столбы стоят у ребра Аны, Запада и Севера. Из соседней комнаты свет приходит к глазу двумя путями — по обе стороны ребра.', '270^\\circ < 360^\\circ \\Rightarrow \\text{два пути при разносе } 90^\\circ\\text{–}180^\\circ');
+      case 'K': return card('Сфера у вершины', 'Оболочка радиуса 1,5 м вокруг угла Каты продолжается в Восток, Юг и Подпол: у вершины сходятся четыре куба, а не восемь.', `S = 4 \\cdot \\tfrac{\\pi}{2} r^2 = 2\\pi r^2 = ${fmt(inf.sphere.area, 2).replace(',', '{,}')}\\ \\text{м}^2`, `4\\pi r^2 = ${fmt(inf.sphere.flat, 2).replace(',', '{,}')}\\ \\text{м}^2`);
+      case 'D': return card('Полюс и шесть меридианов', 'Из середины Купола вниз через середину каждой боковой комнаты идут шесть прямых. Все сходятся в середине Подпола.', `L = 2 + 4 + 2 = ${fmt(inf.meridian.lens[0].len, 0)}\\ \\text{м} = 2\\cdot\\text{ребро}`);
+      case 'P': return card('Противоположный полюс', 'Сюда сходятся меридианы Купола. Дом устроен как трёхмерная сфера: экватор из боковых комнат и два полюса.', '\\text{6 меридианов} \\to \\text{1 точка}');
+      default: return null;
+    }
+  }
+  let passKey = '';
+  function updatePassport() {
+    const room = H.rooms[W.cell];
+    const g = localGravity(H, W.cell);
+    const hol = holonomy(W), arr = angleToStand(W);
+    const X = globalPos(W);
+    const hv = hover;
+    const rows = [
+      ['комната', h('span', null, h('span', { class: 'swatch', style: { background: room.color } }), room.name)],
+      ['тяготение', room.weightless ? 'невесомость' : fmt(norm(g), 2) + ' м/с² вниз'],
+      ['движение', W.mode === 'walk' ? 'ходьба' : W.mode === 'float' ? 'полёт' : 'лестница'],
+      ['точка в ℝ⁴', '(' + X.map((x) => fmt(x, 2)).join('; ') + ')'],
+      ['пройдено', fmt(W.distance, 1) + ' м, проёмов ' + W.crossings],
+      ['поворот репера', hol === null ? 'вне комнаты отсчёта (' + H.rooms[W.refCell].name + ')' : fmt(hol * DEG, 1) + '°', 'ortho'],
+      W.arrow ? ['стрелка', arr === null ? 'в руках' : fmt(Math.abs(arr) * DEG, 1) + '° к подставке', 'ortho'] : null,
+      hv ? ['под курсором', hv] : null,
+    ];
+    clearEl(passport);
+    passport.append(facts(rows));
+    if (room.weightless) passport.append(h('p', { class: 'explain' }, 'Тяготение здесь перпендикулярно всему пространству комнаты: оно прижимает её «пол» в четвёртом измерении, а внутри ничего не весит.'));
+    const card = instrumentCard(W.cell);
+    if (card) passport.append(card);
+    if (st.preset && PRESETS[st.preset]) passport.append(h('p', { class: 'stage-note' }, PRESETS[st.preset].note));
+  }
+  function hoverInfo() {
+    if (!mouse) { hover = null; return; }
+    const cam = camNow();
+    const hit = traceHouse(H, scene, cam.cell, cam.pos, cameraRay(cam, mouse.u, mouse.v), { mask: (k) => (st.mask >> (INST_IDS[k] || 0)) & 1 || !INST_IDS[k], avatar: st.body ? avatarOf(W) : null });
+    if (!hit) { hover = null; return; }
+    const room = H.rooms[hit.cell].name;
+    const what = hit.kind === 'wall' ? (Math.abs(H.M.cells[hit.cell].faces[hit.face].m[1]) > 0.5 ? (H.M.cells[hit.cell].faces[hit.face].m[1] < 0 ? 'пол' : 'потолок') : 'стена')
+      : hit.kind === 'cap' ? (INSTRUMENT_TITLES[I.caps[hit.id].inst] || 'прибор').toLowerCase()
+        : hit.kind === 'sphere' ? (INSTRUMENT_TITLES[I.spheres[hit.id].inst] || 'прибор').toLowerCase() : hit.kind === 'avatar' ? 'ты сам' : 'туман';
+    hover = `${what}, ${room}; ${fmt(hit.t, 1)} м, проёмов ${hit.crossings}`;
+  }
+
+  // ── подписи приборов текущей комнаты ──
+  function drawLabels(cam) {
+    clearEl(labels);
+    const w = canvas.clientWidth, hh = canvas.clientHeight, tf = Math.tan(cam.fov / 2);
+    for (const lb of I.labels) {
+      if (lb.cell !== W.cell || !((st.mask >> INST_IDS[lb.inst]) & 1)) continue;
+      const d = sub(lb.p, cam.pos), z = dot(d, cam.fwd);
+      if (z < 0.3 || z > 9) continue;
+      const u = dot(d, cam.right) / (z * tf * cam.aspect), v = dot(d, cam.up) / (z * tf);
+      if (Math.abs(u) > 1 || Math.abs(v) > 1) continue;
+      labels.append(h('span', { style: { left: ((u + 1) / 2) * w + 'px', top: ((1 - v) / 2) * hh + 'px' } }, lb.text));
+    }
+  }
+  function updateActions() {
+    clearEl(actions);
+    if (ladderNear(W)) {
+      actions.append(h('button', { onclick: () => doClimb(false) }, '↓ в Подпол (F)'), h('button', { onclick: () => doClimb(true) }, '↑ в Купол (R)'));
+    }
+    const g = I.info.gyro;
+    if (W.cell === g.cell && Math.hypot(W.p[0] - g.pos[0], W.p[2] - g.pos[2]) < 1.6) actions.append(h('button', { onclick: doArrow }, W.arrow ? 'поставить стрелку (G)' : 'взять стрелку (G)'));
+  }
+
+  // ── кадр ──
+  let tPass = 0, tHover = 0;
+  function frame(t) {
+    if (!active) return;
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
+    if (lowerOn) { antFrame(dt); return; }
+    const k = (c) => keys.has(c);
+    const input = {
+      fx: (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0),
+      sx: (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0),
+      ux: (k('Space') ? 1 : 0) - (k('KeyC') ? 1 : 0),
+      yaw: look.yaw + ((k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0)) * 1.6 * dt,
+      pitch: look.pitch, roll: ((k('KeyE') ? 1 : 0) - (k('KeyQ') ? 1 : 0)) * 1.2 * dt,
+      run: k('ShiftLeft') || k('ShiftRight'),
+    };
+    look.yaw = 0; look.pitch = 0;
+    if (input.fx || input.sx) W.auto = null;
+    stepWalker(W, input, dt);
+    ctx.shared.visitor = { X: globalPos(W), cell: W.cell };
+    if (quakeT >= 0) { quakeT += dt; st.maxCross = Math.min(32, Math.floor(quakeT * 4)); if (quakeT > 8) quakeT = -1; } else st.maxCross = 32;
+    const cam = camNow();
+    R.uniforms.uMask.value = st.mask; R.uniforms.uLines.value = st.lines ? 1 : 0; R.uniforms.uMaxCross.value = st.maxCross;
+    R.uniforms.uDraft.value = document.body.classList.contains('theme-draft') ? 1 : 0;
+    R.uniforms.uFog.value.set(cssVar('--fog') || '#05060d');
+    const av = st.body ? avatarOf(W) : null;
+    let arrow = null;
+    if (W.arrow) { const a = avatarOf(W); arrow = { pos: add(add(a.feet, scale(a.up, 1.15)), scale(a.fwd, 0.45)), dir: normalize(W.arrow.v) }; }
+    else { const g = I.info.gyro; if (W.cell === g.cell || true) arrow = null; }
+    R.setView(cam, av, arrow);
+    R.render();
+    drawLabels(cam);
+    hud.replaceChildren(h('span', { class: 'swatch', style: { background: H.rooms[W.cell].color } }), H.rooms[W.cell].name + (H.rooms[W.cell].weightless ? ' · невесомость' : ''));
+    if (t - tPass > 200) { tPass = t; drawMap(); updateActions(); if (t - tHover > 250) { tHover = t; hoverInfo(); } updatePassport(); ctx.onState(); }
+  }
+  // стоящая на подставке стрелка — примитив сцены; когда стрелку взяли, её на подставке не рисуем
+  function syncStandArrow() { /* стрелка на подставке рисуется шаром-набалдашником подставки */ }
+
+  // ── ступенью ниже ──
+  function antFrame(dt) {
+    const k = (c) => keys.has(c);
+    stepAnt(ant, (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0), (k('KeyA') ? 1 : 0) - (k('KeyD') ? 1 : 0),
+      ((k('KeyQ') || k('ArrowLeft') ? 1 : 0) - (k('KeyE') || k('ArrowRight') ? 1 : 0)) * 1.8 * dt + -look.yaw, dt);
+    look.yaw = 0; look.pitch = 0;
+    const info = drawAntWorld(lower.querySelector('canvas'), ant, 9, 140);
+    hud.replaceChildren('муравей на грани «' + info.faceName + '»');
+    if (performance.now() - tPass > 300) {
+      tPass = performance.now();
+      clearEl(passport);
+      const a = Math.atan2(ant.T[0][1], ant.T[0][0]);
+      passport.append(facts([
+        ['грань', info.faceName], ['поворот репера', ant.face === ant.ref ? fmt(Math.abs(a) * DEG, 1) + '°' : 'вне грани отсчёта', 'ortho'],
+      ]), h('div', { class: 'explain' },
+        h('p', null, 'Плоский житель поверхности куба. Картинка — его мир: каждая точка — конец прямой, выпущенной из муравья. У вершины сходятся три квадрата (270°), поэтому за вершинами всё двоится, как столбы у ребра в доме.'),
+        h('p', null, 'Прямо вперёд — через четыре грани обратно. Обойди вершину: репер повернётся на 90°. Это та же голономия, что у ребра тессеракта, на ступень ниже.'),
+        h('p', { class: 'keys', html: '<kbd>W</kbd>/<kbd>S</kbd> вперёд-назад · <kbd>A</kbd>/<kbd>D</kbd> вбок · <kbd>Q</kbd>/<kbd>E</kbd> или мышь — поворот' })));
+    }
+  }
+
+  function setLower(on) {
+    lowerOn = !!on;
+    lower.hidden = !lowerOn;
+    map.hidden = lowerOn; cross.hidden = lowerOn; labels.hidden = lowerOn; actions.hidden = lowerOn;
+  }
+
+  return {
+    id: 'inside', title: 'Изнутри', hint: 'Прогулка по восьми комнатам поверхности тессеракта', el: L.el,
+    activate() {
+      if (!R) {
+        try { R = createInsideRenderer(canvas, H, I); R.setScale(st.q); } catch (e) {
+          L.stage.append(h('div', { class: 'overlay hud', style: { top: '50%', left: '20%' } }, 'Для вида изнутри нужен WebGL2: ' + e.message));
+          return;
+        }
+      }
+      active = true; last = 0; raf = requestAnimationFrame(frame); canvas.focus();
+    },
+    deactivate() { active = false; cancelAnimationFrame(raf); keys.clear(); },
+    setLower,
+    getState() {
+      const r = (x) => Math.round(x * 1000) / 1000;
+      return { c: H.rooms[W.cell].key, px: r(W.p[0]), py: r(W.p[1]), pz: r(W.p[2]), fx: r(W.fwd[0]), fy: r(W.fwd[1]), fz: r(W.fwd[2]), mk: st.mask, ...(st.preset ? { pr: st.preset } : {}) };
+    },
+    setState(s) {
+      if (s.pr && PRESETS[s.pr] && s.c === undefined) { applyPreset(s.pr); return; }
+      if (s.c && H.byKey[s.c] !== undefined) {
+        W = createWalker(H, I, { cell: H.byKey[s.c], p: [+s.px || 0, +s.py || -HALF + EYE, +s.pz || 0], fwd: [+s.fx || 1, +s.fy || 0, +s.fz || 0] });
+        resetFrame(W);
+      }
+      if (typeof s.mk === 'number') st.mask = s.mk;
+      if (s.pr && PRESETS[s.pr]) st.preset = s.pr;
+      if (s.run && PRESETS[s.run]) applyPreset(s.run);
+    },
+    redraw() { if (!active) return; drawMap(); },
+    exportCanvas() { if (lowerOn) return lower.querySelector('canvas'); if (R) R.render(); return canvas; },
+    // для оснастки
+    _debug: { H, I, scene, get W() { return W; }, get R() { return R; }, camNow, applyPreset, syncStandArrow },
+  };
+}

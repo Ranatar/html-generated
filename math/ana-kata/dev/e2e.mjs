@@ -1,0 +1,100 @@
+// Сквозной прогон страницы: все режимы, «ступенью ниже», темы, пресеты, клавиши, экспорт, адрес.
+// node dev/e2e.mjs  (нужна собранная страница ../ana-kata.html)
+import { chromium } from 'playwright-core';
+import path from 'node:path';
+const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+const errors = [];
+p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+p.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+const file = 'file://' + path.resolve('../ana-kata.html');
+const ok = [], bad = [];
+const check = (name, cond, info = '') => { (cond ? ok : bad).push(name + (info ? ' — ' + info : '')); };
+await p.goto(file);
+await p.waitForTimeout(800);
+const modes = ['about', 'nets', 'outside', 'inside', 'slice', 'tricks', 'eye'];
+for (const m of modes) {
+  await p.click(`.tabs button[data-mode="${m}"]`);
+  await p.waitForTimeout(900);
+  const vis = await p.evaluate((m) => !document.getElementById('mode-' + m)?.hidden || !!document.querySelector('main.doc:not([hidden])'), m);
+  check('режим ' + m + ' открывается', vis);
+  // ступенью ниже
+  const can = await p.evaluate(() => !document.getElementById('lowerBtn').disabled);
+  if (can) {
+    await p.click('#lowerBtn'); await p.waitForTimeout(700);
+    const shown = await p.evaluate((m) => { const el = document.querySelector('#mode-' + m + ' .lower'); return el ? !el.hidden : null; }, m);
+    check('ступенью ниже: ' + m, shown !== false, String(shown));
+    await p.click('#lowerBtn'); await p.waitForTimeout(400);
+  }
+  // экспорт
+  const ex = await p.evaluate(() => {
+    const cur = window.anaKata.current;
+    const out = {};
+    try { const c = cur.exportCanvas && cur.exportCanvas(); out.png = c ? c.toDataURL('image/png').length : 0; } catch (e) { out.png = 'ошибка ' + e.message; }
+    try { const s = cur.exportSvg && cur.exportSvg(); out.svg = s ? s.length : 0; } catch (e) { out.svg = 'ошибка ' + e.message; }
+    try { const s = cur.exportStl && cur.exportStl(); out.stl = s ? s.length : 0; } catch (e) { out.stl = 'ошибка ' + e.message; }
+    return out;
+  });
+  if (m !== 'about') check('PNG: ' + m, typeof ex.png === 'number' && ex.png > 1000, String(ex.png));
+  if (['nets', 'outside'].includes(m)) check('SVG: ' + m, typeof ex.svg === 'number' && ex.svg > 500, String(ex.svg));
+  if (['nets', 'slice'].includes(m)) check('STL: ' + m, typeof ex.stl === 'number' && ex.stl > 500, String(ex.stl));
+}
+// Изнутри: ходьба, пресеты, лестница
+await p.click('.tabs button[data-mode="inside"]'); await p.waitForTimeout(600);
+const before = await p.evaluate(() => window.anaKata.modes.inside._debug.W.cell);
+await p.focus('#mode-inside canvas');
+await p.keyboard.down('KeyW'); await p.waitForTimeout(3500); await p.keyboard.up('KeyW');
+const after = await p.evaluate(() => { const W = window.anaKata.modes.inside._debug.W; return { cell: W.cell, d: W.distance }; });
+check('Изнутри: W ведёт вперёд', after.d > 0.3, JSON.stringify(after) + ' из ' + before);
+for (const pr of ['corridor', 'edge', 'loop', 'downup', 'quake']) {
+  await p.evaluate((pr) => window.anaKata.modes.inside._debug.applyPreset(pr), pr);
+  await p.waitForTimeout(500);
+  check('пресет ' + pr, await p.evaluate(() => !!window.anaKata.modes.inside._debug.W));
+}
+// лестница: R/F рядом с лестницей Востока
+const climbed = await p.evaluate(async () => {
+  const d = window.anaKata.modes.inside._debug;
+  d.applyPreset('corridor');
+  const W = d.W, hd = d.H.rooms[W.cell].hatchDown;
+  W.p = [hd.ladder.mid[0] - 0.5, W.p[1], hd.ladder.mid[1] - 0.5];
+  return true;
+});
+await p.evaluate(() => window.anaKata.modes.inside._debug.R.setScale(0.25)); // программный WebGL медленный: кадры реже
+await p.keyboard.press('KeyF');
+let room = '';
+for (let i = 0; i < 40; i++) { await p.waitForTimeout(500); room = await p.evaluate(() => { const d = window.anaKata.modes.inside._debug; return d.H.rooms[d.W.cell].name + '/' + d.W.mode; }); if (room.startsWith('Подпол')) break; }
+check('Изнутри: F — вниз в Подпол', climbed && room.startsWith('Подпол'), room);
+// Сечение: пробел и R
+await p.click('.tabs button[data-mode="slice"]'); await p.waitForTimeout(600);
+await p.focus('#mode-slice canvas');
+const w0 = await p.evaluate(() => window.anaKata.modes.slice._debug.B.P[3]);
+await p.keyboard.down('KeyF'); await p.waitForTimeout(1500); await p.keyboard.up('KeyF');
+const w1 = await p.evaluate(() => window.anaKata.modes.slice._debug.B.P[3]);
+check('Сечение: F — шаг ката', w1 < w0 - 0.1, w0 + ' → ' + w1);
+await p.keyboard.press('Space'); await p.waitForTimeout(2500);
+const tilt = await p.evaluate(() => window.anaKata.modes.slice._debug.B.tilt);
+check('Сечение: пробел поворачивает гиперплоскость', Math.abs(tilt - Math.PI / 2) < 0.05, String(tilt));
+// Фокусы: все шесть
+await p.click('.tabs button[data-mode="tricks"]'); await p.waitForTimeout(500);
+for (const tr of ['chest', 'knot', 'glove', 'wall', 'inside', 'pass']) {
+  await p.evaluate((tr) => window.anaKata.go('tricks', { tr, t: 0.5 }), tr);
+  await p.waitForTimeout(tr === 'knot' ? 2500 : 1200);
+  const txt = await p.evaluate(() => document.querySelector('#mode-tricks .right').innerText);
+  check('фокус ' + tr + ': проверка пройдена', /проверка пройдена|✓/.test(txt), txt.slice(0, 80).replace(/\n/g, ' '));
+}
+// Развёртка: складывание до конца и новые двери
+await p.evaluate(() => window.anaKata.go('nets', { n: 1, t: 1 })); await p.waitForTimeout(1200);
+const doors = await p.evaluate(() => document.querySelectorAll('#mode-nets .doors-table td.new').length);
+check('Развёртка: при t = 1 новые двери сошлись', doors === 34, String(doors));
+// темы и адрес
+await p.click('#themeBtn'); await p.waitForTimeout(500);
+check('тема чертёж', await p.evaluate(() => document.body.classList.contains('theme-draft')));
+await p.click('#themeBtn');
+await p.goto('about:blank'); await p.goto(file + '#m=outside&poly=24-cell&pj=stereo'); await p.waitForTimeout(1200);
+check('адрес открывает опыт', await p.evaluate(() => window.anaKata.current.id === 'outside' && location.hash.includes('24-cell')));
+await b.close();
+console.log('пройдено:', ok.length); ok.forEach((s) => console.log('  ✓ ' + s));
+if (bad.length) { console.log('не пройдено:', bad.length); bad.forEach((s) => console.log('  ✗ ' + s)); }
+const errs = [...new Set(errors)].filter((e) => !/GPU stall|GL Driver/.test(e));
+if (errs.length) console.log('ошибки консоли:\n' + errs.join('\n'));
+process.exit(bad.length || errs.length ? 1 : 0);

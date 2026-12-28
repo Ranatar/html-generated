@@ -1,0 +1,283 @@
+// Вид изнутри: полноэкранный шейдер-трассировщик. Данные дома — ячейки, грани со склейками, приборы — лежат
+// в одной текстуре RGBA32F; луч идёт по ячейке до ближайшей грани или примитива, в проёме переносится склейкой.
+// Тот же алгоритм на процессоре — core/trace.js; режим ID выводит номер ячейки, вид попадания и число переходов,
+// чтобы сверять картинки.
+import * as THREE from 'three';
+import { HALF, DOOR_HALF_W, DOOR_H, HATCH } from '../core/rooms.js';
+
+export const INST_IDS = { line: 1, ring: 2, tri: 3, gyro: 4, cols: 5, sphere: 6, meridian: 7, rail: 8, ladder: 9 };
+const W = 512;
+const hex = (s) => { const c = new THREE.Color(s); return [c.r, c.g, c.b]; };
+
+export function packHouse(H, inst) {
+  const M = H.M, nC = M.cells.length;
+  const capsBy = Array.from({ length: nC }, () => []), sphBy = Array.from({ length: nC }, () => []);
+  inst.caps.forEach((c) => capsBy[c.cell].push(c));
+  inst.spheres.forEach((s) => sphBy[s.cell].push(s));
+  const nF = M.cells.reduce((s, c) => s + c.faces.length, 0);
+  const nK = inst.caps.length, nS = inst.spheres.length;
+  const FB = nC * 8, CB = FB + nF * 8, SB = CB + nK * 3, total = SB + nS * 3;
+  const rows = Math.ceil(total / W);
+  const data = new Float32Array(W * rows * 4);
+  const put = (i, a, b, c, d) => { data.set([a, b, c, d], i * 4); };
+  let f0 = 0, k0 = 0, s0 = 0;
+  M.cells.forEach((c, ci) => {
+    const base = ci * 8, col = hex(H.rooms[ci].color);
+    put(base, ...c.o);
+    c.B.forEach((r, i) => put(base + 1 + i, ...r));
+    put(base + 4, ...col, H.rooms[ci].weightless ? 1 : 0);
+    const lamp = H.rooms[ci].weightless ? [0, 0, 0] : [0, HALF - 0.5, 0];
+    put(base + 5, ...lamp, 0);
+    put(base + 6, f0, c.faces.length, k0, capsBy[ci].length);
+    put(base + 7, s0, sphBy[ci].length, 0, 0);
+    c.faces.forEach((f, fi) => {
+      const b = FB + (f0 + fi) * 8;
+      put(b, ...f.m, f.h);
+      f.A.forEach((r, i) => put(b + 1 + i, ...r, f.b[i]));
+      put(b + 4, f.nb, f.back, f.kind === 'door' ? 1 : 2, f.doorAxis ?? 0);
+      put(b + 5, ...(f.hatchAxes || [0, 0]), 0, 0);
+    });
+    f0 += c.faces.length;
+    capsBy[ci].forEach((cp, i) => {
+      const b = CB + (k0 + i) * 3;
+      put(b, ...cp.a, cp.r); put(b + 1, ...cp.b, INST_IDS[cp.inst] || 0); put(b + 2, ...hex(cp.color), 0);
+    });
+    k0 += capsBy[ci].length;
+    sphBy[ci].forEach((s, i) => {
+      const b = SB + (s0 + i) * 3;
+      put(b, ...s.c, s.r); put(b + 1, ...hex(s.color), s.shell ? 1 : 0); put(b + 2, INST_IDS[s.inst] || 0, 0, 0, 0);
+    });
+    s0 += sphBy[ci].length;
+  });
+  const tex = new THREE.DataTexture(data, W, rows, THREE.RGBAFormat, THREE.FloatType);
+  tex.minFilter = tex.magFilter = THREE.NearestFilter;
+  tex.needsUpdate = true;
+  return { tex, FB, CB, SB, capsBy, sphBy };
+}
+
+const VERT = `varying vec2 vUv; void main(){ vUv = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const FRAG = `
+precision highp float; precision highp int;
+uniform sampler2D uData;
+uniform int uFB, uCB, uSB;
+uniform int uCamCell; uniform vec3 uCamPos, uCamR, uCamU, uCamF; uniform float uTanF, uAspect;
+uniform int uMask, uMaxCross, uIdMode;
+uniform int uAvOn, uAvCell; uniform vec3 uAvFeet, uAvUp, uAvFwd;
+uniform int uArOn; uniform vec3 uArPos, uArDir;
+uniform vec3 uFog; uniform float uLines, uDraft, uPix;
+varying vec2 vUv;
+vec4 tx(int i){ return texelFetch(uData, ivec2(i - (i / ${W}) * ${W}, i / ${W}), 0); }
+float capsule(vec3 ro, vec3 rd, vec3 pa, vec3 pb, float r){
+  vec3 ba = pb - pa, oa = ro - pa;
+  float baba = dot(ba,ba), bard = dot(ba,rd), baoa = dot(ba,oa), rdoa = dot(rd,oa), oaoa = dot(oa,oa);
+  float a = baba - bard*bard, b = baba*rdoa - baoa*bard, c = baba*oaoa - baoa*baoa - r*r*baba, h = b*b - a*c;
+  if (h >= 0.0 && abs(a) > 1e-9) {
+    float t = (-b - sqrt(h)) / a; float y = baoa + t*bard;
+    if (y > 0.0 && y < baba) return t;
+    vec3 oc = (y <= 0.0) ? oa : ro - pb;
+    b = dot(rd, oc); c = dot(oc, oc) - r*r; h = b*b - c;
+    if (h > 0.0) return -b - sqrt(h);
+  }
+  return -1.0;
+}
+vec3 capNormal(vec3 p, vec3 a, vec3 b, float r){ vec3 ba = b - a; float t = clamp(dot(p - a, ba) / max(dot(ba,ba),1e-9), 0.0, 1.0); return normalize(p - (a + ba*t)); }
+bool masked(int id){ return id > 0 && ((uMask >> id) & 1) == 0; }
+vec3 lit(vec3 col, vec3 n, vec3 p, vec3 lamp, vec3 rd){
+  vec3 L = lamp - p; float d = length(L); L /= max(d, 1e-4);
+  float df = max(dot(n, L), 0.0) / (1.0 + 0.035*d*d);
+  float hd = 0.5 + 0.5*max(dot(n, -rd), 0.0);
+  return col * (0.34 + 0.75*df) * (0.75 + 0.25*hd);
+}
+void main(){
+  vec3 ro = uCamPos;
+  vec3 rd = normalize(uCamF + (vUv.x*uTanF*uAspect)*uCamR + (vUv.y*uTanF)*uCamU);
+  int cell = uCamCell, entry = -1; float total = 0.0;
+  vec3 acc = vec3(0.0); float trans = 1.0;
+  vec3 col = uFog; int kind = 5, hid = 0, crossN = 0;
+  for (int cr = 0; cr <= 64; cr++) {
+    if (cr > uMaxCross) break;
+    crossN = cr;
+    int cb = cell * 8;
+    vec4 c6 = tx(cb + 6), c7 = tx(cb + 7);
+    int fs = int(c6.x), fc = int(c6.y), ks = int(c6.z), kc = int(c6.w), ss = int(c7.x), sc = int(c7.y);
+    float tE = 1e9; int fE = -1;
+    for (int i = 0; i < 16; i++) {
+      if (i >= fc) break;
+      if (i == entry) continue;
+      vec4 f0 = tx(uFB + (fs + i) * 8);
+      float den = dot(f0.xyz, rd);
+      if (den > 1e-9) { float t = (f0.w - dot(f0.xyz, ro)) / den; if (t < tE) { tE = t; fE = i; } }
+    }
+    tE = max(tE, 0.0);
+    float tH = tE; int hk = 0, hi = 0; vec3 hn = vec3(0.0), hc = vec3(0.0);
+    for (int i = 0; i < 128; i++) {
+      if (i >= kc) break;
+      int b = uCB + (ks + i) * 3;
+      vec4 k0 = tx(b), k1 = tx(b + 1);
+      if (masked(int(k1.w))) continue;
+      float t = capsule(ro, rd, k0.xyz, k1.xyz, k0.w);
+      if (t > 1e-5 && t < tH) { tH = t; hk = 2; hi = ks + i; hn = capNormal(ro + rd*t, k0.xyz, k1.xyz, k0.w); hc = tx(b + 2).rgb; }
+    }
+    for (int i = 0; i < 64; i++) {
+      if (i >= sc) break;
+      int b = uSB + (ss + i) * 3;
+      vec4 s0 = tx(b), s1 = tx(b + 1), s2 = tx(b + 2);
+      if (masked(int(s2.x)) || s1.w > 0.5) continue;
+      vec3 oc = ro - s0.xyz; float bb = dot(oc, rd), cc = dot(oc, oc) - s0.w*s0.w, h = bb*bb - cc;
+      if (h < 0.0) continue;
+      float t = -bb - sqrt(h);
+      if (t > 1e-5 && t < tH) { tH = t; hk = 3; hi = ss + i; hn = normalize(ro + rd*t - s0.xyz); hc = s1.rgb; }
+    }
+    if (uAvOn == 1 && cell == uAvCell) {
+      vec3 sh = uAvFeet + uAvUp*1.38, hd = uAvFeet + uAvUp*1.68;
+      float t = capsule(ro, rd, uAvFeet + uAvUp*0.25, sh, 0.24);
+      if (t > 1e-5 && t < tH && total + t > 0.6) { tH = t; hk = 4; hn = capNormal(ro + rd*t, uAvFeet + uAvUp*0.25, sh, 0.24); hc = vec3(0.55, 0.62, 0.78); }
+      t = capsule(ro, rd, hd, hd + uAvFwd*0.12, 0.13);
+      if (t > 1e-5 && t < tH && total + t > 0.6) { tH = t; hk = 4; hn = capNormal(ro + rd*t, hd, hd + uAvFwd*0.12, 0.13); hc = vec3(0.86, 0.74, 0.62); }
+    }
+    if (uArOn == 1 && cell == uAvCell) {
+      float t = capsule(ro, rd, uArPos, uArPos + uArDir*0.45, 0.025);
+      if (t > 1e-5 && t < tH && total + t > 0.15) { tH = t; hk = 2; hi = -2; hn = capNormal(ro + rd*t, uArPos, uArPos + uArDir*0.45, 0.025); hc = vec3(1.0, 0.85, 0.45); }
+      t = capsule(ro, rd, uArPos + uArDir*0.45, uArPos + uArDir*0.58, 0.05);
+      if (t > 1e-5 && t < tH && total + t > 0.15) { tH = t; hk = 2; hi = -2; hn = capNormal(ro + rd*t, uArPos + uArDir*0.45, uArPos + uArDir*0.58, 0.05); hc = vec3(1.0, 0.55, 0.3); }
+    }
+    // прозрачные оболочки (сфера у вершины)
+    for (int i = 0; i < 64; i++) {
+      if (i >= sc) break;
+      int b = uSB + (ss + i) * 3;
+      vec4 s0 = tx(b), s1 = tx(b + 1), s2 = tx(b + 2);
+      if (masked(int(s2.x)) || s1.w < 0.5) continue;
+      vec3 oc = ro - s0.xyz; float bb = dot(oc, rd), cc = dot(oc, oc) - s0.w*s0.w, h = bb*bb - cc;
+      if (h < 0.0) continue;
+      float sq = sqrt(h);
+      for (int j = 0; j < 2; j++) {
+        float t = -bb + (j == 0 ? -sq : sq);
+        if (t > 1e-5 && t < tH) {
+          vec3 n = normalize(ro + rd*t - s0.xyz);
+          float rim = 1.0 - abs(dot(n, rd));
+          acc += trans * s1.rgb * (0.10 + 0.35*rim*rim);
+          trans *= 0.9;
+        }
+      }
+    }
+    vec4 o4 = tx(cb), B0 = tx(cb + 1), B1 = tx(cb + 2), B2 = tx(cb + 3);
+    vec3 lamp = tx(cb + 5).xyz, rc = tx(cb + 4).rgb;
+    if (hk > 0) {
+      vec3 p = ro + rd*tH;
+      col = lit(hc, hn, p, lamp, rd);
+      if (hk == 2 || hk == 3) col += hc * 0.25;
+      kind = hk; hid = hi; total += tH;
+      break;
+    }
+    vec3 q = ro + rd*tE; total += tE;
+    if (fE < 0) { kind = 5; break; }
+    int fb = uFB + (fs + fE) * 8;
+    vec4 f4 = tx(fb + 4), f5 = tx(fb + 5), f0 = tx(fb);
+    vec4 X = o4 + B0*q.x + B1*q.y + B2*q.z;
+    bool pass;
+    float frame = 9.0;
+    if (int(f4.z) == 1) {
+      float a = abs(X[int(f4.w)]);
+      pass = a < ${DOOR_HALF_W.toFixed(3)} && X.y < ${(-HALF + DOOR_H).toFixed(3)};
+      frame = min(abs(a - ${DOOR_HALF_W.toFixed(3)}) + max(X.y - ${(-HALF + DOOR_H).toFixed(3)}, 0.0), abs(X.y - ${(-HALF + DOOR_H).toFixed(3)}) + max(a - ${DOOR_HALF_W.toFixed(3)}, 0.0));
+    } else {
+      float u = X[int(f5.x)], v = X[int(f5.y)];
+      pass = u > ${HATCH[0].toFixed(3)} && u < ${HATCH[1].toFixed(3)} && v > ${HATCH[0].toFixed(3)} && v < ${HATCH[1].toFixed(3)};
+      float du = max(${HATCH[0].toFixed(3)} - u, u - ${HATCH[1].toFixed(3)}), dv = max(${HATCH[0].toFixed(3)} - v, v - ${HATCH[1].toFixed(3)});
+      frame = abs(max(du, dv));
+    }
+    if (!pass || cr == uMaxCross) {
+      kind = cr == uMaxCross ? 5 : 1; hid = fE;
+      if (kind == 5) break;
+      // координатные обои
+      float yb = clamp((X.y + ${HALF.toFixed(1)}) / ${(2 * HALF).toFixed(1)}, 0.0, 1.0);
+      vec3 base = rc * (0.55 + 0.45*yb);
+      if (uDraft > 0.5) base = mix(vec3(0.97, 0.95, 0.9), rc, 0.35) * (0.85 + 0.15*yb);
+      vec3 lc[4]; lc[0] = vec3(0.92, 0.38, 0.32); lc[1] = vec3(0.95, 0.92, 0.82); lc[2] = vec3(0.36, 0.82, 0.5);
+      lc[3] = X.w > 0.02 ? vec3(1.0, 0.72, 0.28) : (X.w < -0.02 ? vec3(0.42, 0.6, 1.0) : vec3(1.0));
+      if (uLines > 0.5) {
+        vec3 nf = f0.xyz;
+        float wWorld = total * uPix / max(abs(dot(nf, rd)), 0.12);
+        for (int k = 0; k < 4; k++) {
+          vec3 gk = vec3(B0[k], B1[k], B2[k]);
+          float rate = length(gk - dot(gk, nf) * nf);
+          if (rate < 1e-4) continue;
+          float lw = max(wWorld * rate, 1e-4);
+          float xk = X[k];
+          float d = abs(fract(xk + 0.5) - 0.5);
+          float wgt = abs(xk) < 0.02 ? 2.0 : 1.0;
+          float line = 1.0 - smoothstep(0.45 * lw * wgt, 1.4 * lw * wgt, d);
+          base = mix(base, lc[k], line * 0.85 * clamp(0.3 / lw, 0.0, 1.0));
+        }
+      }
+      if (frame < 0.06) base *= 0.55;
+      col = lit(base, -f0.xyz, q, lamp, rd);
+      break;
+    }
+    vec4 A0 = tx(fb + 1), A1 = tx(fb + 2), A2 = tx(fb + 3);
+    ro = vec3(dot(A0.xyz, q) + A0.w, dot(A1.xyz, q) + A1.w, dot(A2.xyz, q) + A2.w);
+    rd = normalize(vec3(dot(A0.xyz, rd), dot(A1.xyz, rd), dot(A2.xyz, rd)));
+    cell = int(f4.x); entry = int(f4.y);
+  }
+  if (uIdMode == 1) {
+    gl_FragColor = vec4(float(cell) / 255.0, float(kind) / 255.0, float(hid < 0 ? 255 : hid - (hid / 256) * 256) / 255.0, float(crossN) / 255.0);
+    return;
+  }
+  float fogK = 1.0 - exp(-total / 45.0);
+  col = mix(col, uFog, fogK);
+  col = col * trans + acc;
+  gl_FragColor = vec4(pow(col, vec3(1.0 / 1.1)), 1.0);
+}`;
+
+export function createInsideRenderer(canvas, H, inst) {
+  const gl2 = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true });
+  if (!gl2) throw new Error('Нужен WebGL2');
+  const renderer = new THREE.WebGLRenderer({ canvas, context: gl2, antialias: false, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  const pack = packHouse(H, inst);
+  const uniforms = {
+    uData: { value: pack.tex }, uFB: { value: pack.FB }, uCB: { value: pack.CB }, uSB: { value: pack.SB },
+    uCamCell: { value: 0 }, uCamPos: { value: new THREE.Vector3() }, uCamR: { value: new THREE.Vector3() }, uCamU: { value: new THREE.Vector3() }, uCamF: { value: new THREE.Vector3() },
+    uTanF: { value: Math.tan(0.6) }, uAspect: { value: 1 },
+    uMask: { value: 0x3fe }, uMaxCross: { value: 32 }, uIdMode: { value: 0 },
+    uAvOn: { value: 1 }, uAvCell: { value: 0 }, uAvFeet: { value: new THREE.Vector3() }, uAvUp: { value: new THREE.Vector3(0, 1, 0) }, uAvFwd: { value: new THREE.Vector3(1, 0, 0) },
+    uArOn: { value: 0 }, uArPos: { value: new THREE.Vector3() }, uArDir: { value: new THREE.Vector3(1, 0, 0) },
+    uFog: { value: new THREE.Color('#05060d') }, uLines: { value: 1 }, uDraft: { value: 0 }, uPix: { value: 0.002 },
+  };
+  const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, depthTest: false, depthWrite: false });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  const scene = new THREE.Scene(); scene.add(mesh);
+  const cam = new THREE.Camera();
+  let scaleK = 1;
+  const set3 = (u, v) => u.value.set(v[0], v[1], v[2]);
+  return {
+    renderer, uniforms,
+    setScale(k) { scaleK = k; },
+    setView(camera, avatar, arrow) {
+      uniforms.uCamCell.value = camera.cell; set3(uniforms.uCamPos, camera.pos); set3(uniforms.uCamR, camera.right); set3(uniforms.uCamU, camera.up); set3(uniforms.uCamF, camera.fwd);
+      uniforms.uTanF.value = Math.tan((camera.fov || 1.2) / 2);
+      if (avatar) { uniforms.uAvOn.value = 1; uniforms.uAvCell.value = avatar.cell; set3(uniforms.uAvFeet, avatar.feet); set3(uniforms.uAvUp, avatar.up); set3(uniforms.uAvFwd, avatar.fwd); } else uniforms.uAvOn.value = 0;
+      if (arrow) { uniforms.uArOn.value = 1; set3(uniforms.uArPos, arrow.pos); set3(uniforms.uArDir, arrow.dir); } else uniforms.uArOn.value = 0;
+    },
+    render() {
+      const w = Math.max(16, Math.round(canvas.clientWidth * scaleK)), h = Math.max(16, Math.round(canvas.clientHeight * scaleK));
+      if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
+      uniforms.uAspect.value = w / h;
+      uniforms.uPix.value = 2 * uniforms.uTanF.value / h;
+      renderer.render(scene, cam);
+    },
+    // Картинка ID (RGBA8) размера w×h — для сверки с процессорным эталоном.
+    renderIds(w, h) {
+      const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat });
+      uniforms.uIdMode.value = 1; uniforms.uAspect.value = w / h;
+      renderer.setRenderTarget(rt); renderer.render(scene, cam);
+      const buf = new Uint8Array(w * h * 4);
+      renderer.readRenderTargetPixels(rt, 0, 0, w, h, buf);
+      renderer.setRenderTarget(null); uniforms.uIdMode.value = 0; rt.dispose();
+      return buf;
+    },
+  };
+}
