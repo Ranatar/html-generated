@@ -77,10 +77,19 @@ document.getElementById('pngBtn').addEventListener('click', () => {
   if (!c) { toast('В этом режиме нечего снимать'); return; }
   c.toBlob((b) => download('ana-kata-' + current.id + '.png', b), 'image/png');
 });
+function svgText() {
+  // вектор там, где он честный; плоские двойники и растровые сцены — картинкой внутри SVG
+  let svg = current && (!shared.lower || current.svgInLower) && current.exportSvg && current.exportSvg();
+  if (!svg) {
+    const c = current && current.exportCanvas && current.exportCanvas();
+    if (!c) return null;
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${c.width}" height="${c.height}"><image width="${c.width}" height="${c.height}" xlink:href="${c.toDataURL('image/png')}"/></svg>`;
+  }
+  return svg;
+}
 document.getElementById('svgBtn').addEventListener('click', () => {
-  const svg = current && current.exportSvg && current.exportSvg();
-  if (!svg) { toast('В этом режиме векторного снимка нет'); return; }
-  download('ana-kata-' + current.id + '.svg', new Blob([svg], { type: 'image/svg+xml' }));
+  const svg = svgText();
+  if (!svg) { toast('В этом режиме нечего снимать'); return; }  download('ana-kata-' + current.id + '.svg', new Blob([svg], { type: 'image/svg+xml' }));
 });
 document.getElementById('stlBtn').addEventListener('click', () => {
   const stl = current && current.exportStl && current.exportStl();
@@ -99,4 +108,4 @@ setTheme(theme);
 const d0 = decodeState(location.hash);
 go(d0.mode || 'about', d0.st);
 // для проверок из оснастки
-window.anaKata = { go, modes: byId, shared, get current() { return current; } };
+window.anaKata = { go, modes: byId, shared, svgText, get current() { return current; } };

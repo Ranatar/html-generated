@@ -51,7 +51,7 @@ export function createNets(ctx) {
   let R = null, active = false, raf = 0, last = 0, play = null, dirty = true;
 
   const list = h('div', { class: 'nets-list' });
-  const filterSeg = seg([['all', 'все'], ['cross', 'крест'], ['tower', 'башни'], ['compact', 'компактные']], 'all', (v) => { st.filter = v; fillList(); });
+  const filterSeg = seg([['all', 'все'], ['cross', 'крест'], ['tower', 'башни'], ['spiral', 'спирали'], ['compact', 'компактные']], 'all', (v) => { st.filter = v; fillList(); });
   const tSlider = slider({ label: 'сложить', min: 0, max: 1, step: 0.001, value: 0, show: (v) => fmt(v * 100, 0) + ' %', onInput: (v) => { st.t = v; play = null; dirty = true; ctx.onState(); } });
   const countLine = h('p', { class: 'lede' });
   L.left.append(
@@ -78,6 +78,7 @@ export function createNets(ctx) {
     const nets = W.data.nets.map((n, i) => ({ ...n, i }));
     if (st.filter === 'cross') return nets.filter((n) => n.cross);
     if (st.filter === 'tower') return nets.filter((n) => n.line >= (W.Wd.M.d === 3 ? 4 : 4));
+    if (st.filter === 'spiral') return nets.filter((n) => n.line <= 2); // нигде трёх кубов в ряд: развёртка вьётся
     if (st.filter === 'compact') { const mv = Math.min(...nets.map((n) => n.volume)); return nets.filter((n) => n.volume === mv); }
     return nets;
   }
@@ -277,6 +278,7 @@ export function createNets(ctx) {
       }
       return out + 'endsolid ana_kata_net\n';
     },
+    svgInLower: true,
     exportSvg() {
       if (!R) return null;
       const W = getWorld(st.world), net = W.data.nets[st.net];

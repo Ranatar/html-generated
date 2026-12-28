@@ -4,8 +4,8 @@ import { h, facts, fmt, check, seg, slider, clearEl } from '../dom.js';
 import { instrument } from '../layout.js';
 import { fx } from '../tex.js';
 import { riddleBox } from '../riddles.js';
-import { polytope, POLY_ORDER, POLYTOPES } from '../../core/polytope.js';
-import { rot4FromAngles, PLANES4, PLANE_NAMES, qmul, qaxis, rot4FromQuats } from '../../core/rot4.js';
+import { polytope, POLY_ORDER, POLYTOPES, schlegelDistance } from '../../core/polytope.js';
+import { rot4FromAngles, PLANES4, PLANE_NAMES, qmul, qaxis, rot4FromQuats, alignToW } from '../../core/rot4.js';
 import { matVec, matMul, scale, sub, add, centroid, lerp, normalize } from '../../core/vecn.js';
 import { tesseractHouse } from '../../core/rooms.js';
 import { projectWith, edgePoly, anaKataColor, cssVar, fitCanvas } from '../../render/project.js';
@@ -132,19 +132,10 @@ export function createOutside(ctx) {
     R.scene.add(markMesh);
     updatePassport();
   }
-  // Поворот, переводящий единичный вектор n в e_w (в плоскости n, e_w).
-  function alignToW(n) {
-    const e = [0, 0, 0, 1], c = n[3];
-    if (c > 1 - 1e-12) return [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]];
-    const u = normalize(n), v = normalize(sub(e, scale(u, c)));
-    const s = Math.sqrt(Math.max(0, 1 - c * c));
-    // R = I + (c−1)(uuᵀ+vvᵀ) + s(vuᵀ − uvᵀ): u ↦ c·u + s·v = e_w
-    return [0, 1, 2, 3].map((i) => [0, 1, 2, 3].map((j) => (i === j ? 1 : 0) + (c - 1) * (u[i] * u[j] + v[i] * v[j]) + s * (v[i] * u[j] - u[i] * v[j])));
-  }
   function rotation() {
     if (st.pj === 'schlegel') {
       // диаграмма Шлегеля: ячейка с наибольшей w смотрит в точку зрения; разрешены только повороты, не трогающие w
-      const best = P.cells.reduce((m, c) => (c.normal[3] > m.normal[3] ? c : m), P.cells[0]);
+      const best = outerCell();
       const ang3 = st.ang.map((a, k) => (PLANES4[k].includes(3) ? 0 : a));
       return matMul(rot4FromAngles(ang3), alignToW(best.normal));
     }
@@ -153,8 +144,8 @@ export function createOutside(ctx) {
     return Rm;
   }
   const circR = () => Math.hypot(...P.verts[0]);
-  function D() { return st.pj === 'schlegel' ? 1.15 * cellDist() : 3 * circR(); }
-  function cellDist() { return Math.hypot(...P.cells[0].center); }
+  const outerCell = () => P.cells.reduce((m, c) => (c.normal[3] > m.normal[3] ? c : m), P.cells[0]);
+  function D() { return st.pj === 'schlegel' ? schlegelDistance(P, outerCell()) : 3 * circR(); }
   function project(X) { return projectWith(st.pj === 'schlegel' ? 'persp' : st.pj, X, D()); }
   function draw() {
     const Rm = rotation();

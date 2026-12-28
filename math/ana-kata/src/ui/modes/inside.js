@@ -10,7 +10,7 @@ import {
   createWalker, stepWalker, cameraOf, avatarOf, ladderNear, climb, holonomy, resetFrame, toggleArrow, angleToStand,
   globalPos, EYE,
 } from '../../core/walker.js';
-import { toGlobal } from '../../core/manifold.js';
+import { toGlobal, geodesic } from '../../core/manifold.js';
 import { norm, normalize, dot, sub, add, scale, axpy } from '../../core/vecn.js';
 import { createInsideRenderer, INST_IDS } from '../../render/inside.js';
 import { persp4, view3, fitCanvas, cssVar } from '../../render/project.js';
@@ -40,7 +40,36 @@ export function createInside(ctx) {
 
   let W = createWalker(H, I, { cell: H.byKey.E, p: [-1.4, -HALF + EYE, 0], fwd: [1, 0, 0] });
   resetFrame(W);
-  const st = { mask: 0x3fe, lines: true, body: true, q: 1, fov: 72, maxCross: 32, preset: '' };
+  const st = { mask: 0x3fe, lines: true, body: true, q: 1, fov: 72, maxCross: 32, preset: '', rays: false };
+  // лучи к столбам Аны: сцены из одного столба
+  const colScenes = I.caps.map((c, i) => ({ c, i })).filter((o) => o.c.inst === 'cols').map(({ c, i }) => {
+    const caps = H.M.cells.map(() => []), sph = H.M.cells.map(() => []);
+    caps[c.cell].push({ ...c, id: i });
+    return { color: c.color, scene: { caps, sph } };
+  });
+  let rays = [], raysAt = 0;
+  function computeRays() {
+    rays = [];
+    const N = 1080;
+    for (const cs of colScenes) {
+      const hit = [];
+      for (let k = 0; k < N; k++) {
+        const a = (k / N) * 2 * Math.PI, v = [Math.cos(a), 0, Math.sin(a)];
+        const r = traceHouse(H, cs.scene, W.cell, W.p, v, { maxCross: 3 });
+        hit.push(r && r.kind === 'cap' && r.t < 12 ? r.t : 0);
+      }
+      // кластеры направлений и их середины
+      for (let k = 0; k < N; k++) {
+        if (!hit[k] || hit[(k + N - 1) % N]) continue;
+        let e = k; while (hit[(e + 1) % N] && e - k < N) e++;
+        const mid = ((k + e) / 2) % N, a = (mid / N) * 2 * Math.PI, v = [Math.cos(a), 0, Math.sin(a)];
+        const len = hit[Math.round(mid) % N] || hit[k];
+        const segs = geodesic(H.M, W.cell, W.p, v, len);
+        const pts = [toGlobal(H.M, segs[0].cell, segs[0].a), ...segs.map((s) => toGlobal(H.M, s.cell, s.b))];
+        rays.push({ color: cs.color, pts, len, dir: (a * 180) / Math.PI });
+      }
+    }
+  }
   let R = null, raf = 0, active = false, last = 0, quakeT = -1, lowerOn = false;
   const ant = createAnt(cubeWorld().faces.findIndex((f) => f.key === 'x+'));
   const keys = new Set();
@@ -58,6 +87,7 @@ export function createInside(ctx) {
     h('h3', null, 'Вид'),
     check('координатные обои', true, (v) => { st.lines = v; }),
     check('своё тело (видно сквозь петли)', true, (v) => { st.body = v; }),
+    check('показать лучи к столбам Аны (на карте)', false, (v) => { st.rays = v; raysAt = 0; if (v) computeRays(); }),
     h('div', { class: 'ctl' }, h('label', null, h('span', null, 'качество')), seg([['1', 'полное'], ['0.75', '¾'], ['0.5', '½']], '1', (v) => { st.q = +v; R && R.setScale(st.q); })),
     h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { resetFrame(W); ctx.toast('Репер обнулён: отсчёт поворота — от этой комнаты'); } }, 'обнулить репер'),
       h('button', { class: 'btn', onclick: () => applyPreset('corridor') }, 'вернуться в Восток')),
@@ -172,6 +202,14 @@ export function createInside(ctx) {
     const ci = W.cell, cv = new Set(P.cells[ci].verts);
     g.strokeStyle = H.rooms[ci].color; g.lineWidth = 2.6;
     for (const [a, b] of P.edges) if (cv.has(a) && cv.has(b)) { g.beginPath(); g.moveTo(V[a][0], V[a][1]); g.lineTo(V[b][0], V[b][1]); g.stroke(); }
+    if (st.rays) {
+      g.lineWidth = 1.6;
+      for (const r of rays) {
+        g.strokeStyle = r.color; g.beginPath();
+        r.pts.forEach((P4, i) => { const s = pr(P4); i ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); });
+        g.stroke();
+      }
+    }
     const X = globalPos(W);
     const q = pr(X);
     g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 1;
@@ -217,6 +255,7 @@ export function createInside(ctx) {
       ['поворот репера', hol === null ? 'вне комнаты отсчёта (' + H.rooms[W.refCell].name + ')' : fmt(hol * DEG, 1) + '°', 'ortho'],
       W.arrow ? ['стрелка', arr === null ? 'в руках' : fmt(Math.abs(arr) * DEG, 1) + '° к подставке', 'ortho'] : null,
       hv ? ['под курсором', hv] : null,
+      st.rays ? ['лучей к столбам', rays.length + ' (столбов ' + colScenes.length + ')'] : null,
     ];
     clearEl(passport);
     passport.append(facts(rows));
@@ -292,6 +331,7 @@ export function createInside(ctx) {
     R.render();
     drawLabels(cam);
     hud.replaceChildren(h('span', { class: 'swatch', style: { background: H.rooms[W.cell].color } }), H.rooms[W.cell].name + (H.rooms[W.cell].weightless ? ' · невесомость' : ''));
+    if (st.rays && t - raysAt > 900) { raysAt = t; computeRays(); }
     if (t - tPass > 200) { tPass = t; drawMap(); updateActions(); if (t - tHover > 250) { tHover = t; hoverInfo(); } updatePassport(); ctx.onState(); }
   }
   // стоящая на подставке стрелка — примитив сцены; когда стрелку взяли, её на подставке не рисуем

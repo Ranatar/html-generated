@@ -8,6 +8,7 @@ import { sliceBodies } from '../../core/slice.js';
 import { villaVisibility, sceneVilla } from '../../core/retina.js';
 import { createRetinaRenderer } from '../../render/retina.js';
 import { cssVar, fitCanvas, anaKataColor } from '../../render/project.js';
+import { riddleBox } from '../riddles.js';
 
 const E0 = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]];
 
@@ -31,6 +32,10 @@ export function createTricks(ctx) {
     h('p', { class: 'lede' }, 'Что можно сделать, имея лишнее направление. Трёхмерный наблюдатель видит только срез — и для него это чудеса: так в 1877 году медиум Слейд «развязывал» узлы перед Цёлльнером.'),
     trSeg, desc, tSl,
     h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => { st.play = true; if (st.t >= 1) st.t = 0; } }, '▶ показать'), h('button', { class: 'btn', onclick: () => { st.play = false; } }, '❚❚')),
+    riddleBox([
+      { q: 'Глом радиуса 0,7 м: при каком |w| центра (в метрах) срез — шар радиуса 0,42 м?', answer: Math.sqrt(0.49 - 0.42 * 0.42), tol: 0.003, explain: 'w = √(R² − r²) = 0,56.' },
+      { q: 'На сколько градусов надо повернуть перчатку в плоскости xw, чтобы получить зеркальную?', answer: 180, explain: 'R_xw(π): x ↦ −x, w ↦ −w; в срезе w = 0 — отражение.' },
+    ]),
   );
   const passport = h('div');
   L.right.append(h('h2', null, 'Проверка'), passport);

@@ -129,3 +129,14 @@ export function cellAngleAtPeak(P, cellIdx, peakIdx) {
   const a = proj(sub(P.ridges[rs[0]].center, pc)), b = proj(sub(P.ridges[rs[1]].center, pc));
   return Math.acos(Math.max(-1, Math.min(1, dot(a, b))));
 }
+
+// Точка зрения диаграммы Шлегеля на нормали ячейки: за её гиперплоскостью, но перед гиперплоскостями
+// всех остальных ячеек (иначе внутренние вершины вылезают за внешнюю оболочку). Возвращает расстояние
+// от центра многогранника; frac ∈ (0,1) — где в допустимом промежутке (d, d/max n·m) встать.
+export function schlegelDistance(P, cell, frac = 0.85) {
+  const n = cell.normal, d = Math.hypot(...cell.center);
+  let mx = 0;
+  for (const c of P.cells) if (c !== cell) mx = Math.max(mx, c.normal.reduce((s, x, i) => s + x * n[i], 0));
+  const Dmax = mx > 1e-9 ? d / mx : 3 * d;
+  return d + frac * (Dmax - d);
+}

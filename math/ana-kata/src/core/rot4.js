@@ -52,3 +52,13 @@ export function reortho(R) {
   if (det(Q) * det(R) < 0) Q[Q.length - 1] = Q[Q.length - 1].map((x) => -x);
   return Q;
 }
+
+// Поворот, переводящий единичный вектор n в e_w (в плоскости n, e_w) — для диаграммы Шлегеля.
+export function alignToW(n) {
+  const c = n[3];
+  if (c > 1 - 1e-12) return identity(4);
+  const len = Math.hypot(...n), u = n.map((x) => x / len);
+  const v0 = [0, 0, 0, 1].map((x, i) => x - c * u[i]), vl = Math.hypot(...v0), v = v0.map((x) => x / vl);
+  const s = Math.sqrt(Math.max(0, 1 - c * c));
+  return [0, 1, 2, 3].map((i) => [0, 1, 2, 3].map((j) => (i === j ? 1 : 0) + (c - 1) * (u[i] * u[j] + v[i] * v[j]) + s * (v[i] * u[j] - u[i] * v[j])));
+}

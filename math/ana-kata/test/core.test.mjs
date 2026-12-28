@@ -7,7 +7,10 @@ import { det, matMul, transpose, identity, maxAbsDiff } from '../src/core/vecn.j
 import { tesseractHouse, localGravity, passable } from '../src/core/rooms.js';
 import { buildInstruments, findPeak } from '../src/core/instruments.js';
 import { createWalker, stepWalker, holonomy, resetFrame, angleToStand, climb, ladderNear } from '../src/core/walker.js';
-import { rot4FromAngles, rot4FromQuats, qnorm } from '../src/core/rot4.js';
+import { schlegelDistance } from '../src/core/polytope.js';
+import { rot4FromAngles, rot4FromQuats, qnorm, alignToW } from '../src/core/rot4.js';
+import { toGlobal } from '../src/core/manifold.js';
+import { matVec, dist } from '../src/core/vecn.js';
 
 const DEG = 180 / Math.PI;
 const EXPECT = {
@@ -154,4 +157,52 @@ test('повороты в 4D: ортогональны; пара кватерн�
   const Q = rot4FromQuats(qnorm([1, 2, 3, 4]), qnorm([-2, 1, 0.5, 3]));
   assert.ok(maxAbsDiff(matMul(Q, transpose(Q)), identity(4)) < 1e-12);
   assert.ok(Math.abs(det(Q) - 1) < 1e-12);
+});
+
+test('обои непрерывны на всех 24 швах: точка грани в ℝ⁴ одна и та же с обеих сторон', () => {
+  const H = tesseractHouse();
+  let seams = 0, worst = 0;
+  for (const c of H.M.cells) for (const f of c.faces) {
+    seams++;
+    for (let k = 0; k < 20; k++) {
+      // случайная точка на грани: смесь её вершин
+      const wts = f.verts.map(() => Math.random()), sw = wts.reduce((a, b) => a + b, 0);
+      const p = f.verts[0].map((_, i) => f.verts.reduce((s, v, j) => s + v[i] * wts[j], 0) / sw);
+      const X1 = toGlobal(H.M, c.id, p), X2 = toGlobal(H.M, f.nb, gluePoint(f, p));
+      worst = Math.max(worst, dist(X1, X2));
+    }
+  }
+  assert.equal(seams / 2, 24);
+  assert.ok(worst < 1e-12, 'разрыв ' + worst);
+});
+
+test('снаружи: вращение сохраняет длины рёбер; диаграмма Шлегеля — внутренние вершины внутри внешней ячейки', () => {
+  for (const name of POLY_ORDER) {
+    const P = polytope(name);
+    const R = rot4FromAngles([0.7, -0.3, 1.1, 0.2, -0.9, 0.5]);
+    const RV = P.verts.map((v) => matVec(R, v));
+    for (const [a, b] of P.edges) assert.ok(Math.abs(dist(RV[a], RV[b]) - P.edgeLength) < 1e-12, name);
+    // Шлегель: ячейка с наибольшей n_w — на +e_w, точка зрения D = 1,15·d
+    const best = P.cells.reduce((m, c) => (c.normal[3] > m.normal[3] ? c : m), P.cells[0]);
+    const A = alignToW(best.normal);
+    const V = P.verts.map((v) => matVec(A, v));
+    const D = schlegelDistance(P, best);
+    const pr = (X) => X.slice(0, 3).map((x) => (x * D) / (D - X[3]));
+    const outer = new Set(best.verts);
+    // точка внутри проекции внешней ячейки: по плоскостям её граней (гребней)
+    const ov = best.verts.map((i) => pr(V[i]));
+    const cen = ov.reduce((s, p) => s.map((x, k) => x + p[k] / ov.length), [0, 0, 0]);
+    const planes = best.ridges.map((ri) => {
+      const pts = P.ridges[ri].verts.map((i) => pr(V[i]));
+      const u = pts[1].map((x, k) => x - pts[0][k]), w = pts[2].map((x, k) => x - pts[0][k]);
+      let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+      const nl = Math.hypot(...n); n = n.map((x) => x / nl);
+      let h = n.reduce((s, x, k) => s + x * pts[0][k], 0);
+      if (n.reduce((s, x, k) => s + x * cen[k], 0) > h) { n = n.map((x) => -x); h = -h; }
+      return { n, h };
+    });
+    let worst = -Infinity;
+    V.forEach((X, i) => { if (outer.has(i)) return; const q = pr(X); for (const pl of planes) worst = Math.max(worst, pl.n.reduce((s, x, k) => s + x * q[k], 0) - pl.h); });
+    assert.ok(worst < -1e-9, name + ': вершина вне внешней ячейки на ' + worst);
+  }
 });

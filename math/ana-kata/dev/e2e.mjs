@@ -37,6 +37,10 @@ for (const m of modes) {
   });
   if (m !== 'about') check('PNG: ' + m, typeof ex.png === 'number' && ex.png > 1000, String(ex.png));
   if (['nets', 'outside'].includes(m)) check('SVG: ' + m, typeof ex.svg === 'number' && ex.svg > 500, String(ex.svg));
+  if (m !== 'about') {
+    const sv = await p.evaluate(() => { const s = window.anaKata.svgText(); return s ? (s.includes('<image') ? 'image:' : 'vector:') + s.length : 'нет'; });
+    check('SVG-кнопка: ' + m, /^(vector|image):\d{4,}/.test(sv), sv);
+  }
   if (['nets', 'slice'].includes(m)) check('STL: ' + m, typeof ex.stl === 'number' && ex.stl > 500, String(ex.stl));
 }
 // Изнутри: ходьба, пресеты, лестница
@@ -86,6 +90,18 @@ for (const tr of ['chest', 'knot', 'glove', 'wall', 'inside', 'pass']) {
 await p.evaluate(() => window.anaKata.go('nets', { n: 1, t: 1 })); await p.waitForTimeout(1200);
 const doors = await p.evaluate(() => document.querySelectorAll('#mode-nets .doors-table td.new').length);
 check('Развёртка: при t = 1 новые двери сошлись', doors === 34, String(doors));
+// фильтр спиралей: 27 развёрток, ни одной цепочки из трёх кубов
+await p.evaluate(() => window.anaKata.go('nets', { n: 0, t: 0 })); await p.waitForTimeout(600);
+await p.evaluate(() => { for (const b of document.querySelectorAll('#mode-nets .seg button')) if (b.textContent === 'спирали') b.click(); });
+await p.waitForTimeout(400);
+const spir = await p.evaluate(() => document.querySelectorAll('#mode-nets .nets-list > button').length);
+check('Развёртка: фильтр «спирали» — 27', spir === 27, String(spir));
+// лучи к столбам Аны в пресете «у ребра»
+await p.evaluate(() => window.anaKata.go('inside', { pr: 'edge' })); await p.waitForTimeout(1500);
+await p.evaluate(() => { for (const l of document.querySelectorAll('#mode-inside label.check')) if (l.textContent.includes('лучи')) l.querySelector('input').click(); });
+await p.waitForTimeout(2500);
+const rayTxt = await p.evaluate(() => document.querySelector('#mode-inside .right').innerText.match(/лучей к столбам\s*(\d+)/));
+check('Изнутри: лучи — столбы видны дважды', rayTxt && +rayTxt[1] >= 8, String(rayTxt && rayTxt[1]));
 // темы и адрес
 await p.click('#themeBtn'); await p.waitForTimeout(500);
 check('тема чертёж', await p.evaluate(() => document.body.classList.contains('theme-draft')));
