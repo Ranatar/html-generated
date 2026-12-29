@@ -195,3 +195,4 @@ body.touch .actions button { padding: 8px 14px; font-size: 15px; }
   .top-tools .check { white-space: nowrap; }
   .tabs button { padding: 6px 7px; }
 }
+input[type=number] { background: var(--field); border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; }

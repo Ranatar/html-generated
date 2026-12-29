@@ -8,6 +8,7 @@
   "scripts": {
     "serve": "node dev/serve.mjs",
     "nets": "node dev/nets.mjs",
+    "netclasses": "node dev/netclasses.mjs",
     "test": "node --test test/*.test.mjs",
     "compat": "eslint --no-eslintrc -c compat.eslintrc.json src --ext .js --ignore-pattern src/vendor/",
     "shots": "node dev/shots.mjs",
