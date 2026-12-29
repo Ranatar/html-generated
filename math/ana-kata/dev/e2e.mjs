@@ -128,6 +128,9 @@ await p.goto('about:blank'); await p.goto(file + '#m=inside&c=E&px=-0.5&py=-0.4&
   await p.waitForTimeout(800);
   check('тяготение: пресет «вдоль −y» возвращает невесомость Подпола и Купола', await p.evaluate(() => document.getElementById('gchip').textContent === '↓ y' && !location.hash.includes('gt=')));
 }
+// световая сетка: адрес → переключатель, шейдер включает лучи
+await p.goto('about:blank'); await p.goto(file + '#m=inside&pr=edge&gr=both'); await p.waitForTimeout(2000);
+check('световая сетка: «оба» из адреса', await p.evaluate(() => { const R = window.anaKata.modes.inside._debug.R; return R.uniforms.uRays.value === 1 && R.uniforms.uLines.value === 1 && document.querySelector('#mode-inside .seg button[data-v="both"]').getAttribute('aria-pressed') === 'true'; }));
 // Глаз в отдельном потоке (модульный поток): сетчатка приходит и показывается
 await p.evaluate(() => window.anaKata.go('eye', { sc: 'tess' })); await p.waitForTimeout(1000);
 await p.evaluate(() => { for (const l of document.querySelectorAll('#mode-eye label.check')) if (l.textContent.includes('видеокарте')) l.querySelector('input').click(); });

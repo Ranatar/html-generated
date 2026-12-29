@@ -41,7 +41,7 @@ export function createInside(ctx) {
 
   let W = createWalker(H, I, { cell: H.byKey.E, p: [-1.4, -HALF + EYE, 0], fwd: [1, 0, 0] });
   resetFrame(W);
-  const st = { mask: 0x3fe, lines: true, body: true, q: 1, fov: 72, maxCross: 32, preset: '', rays: false, trail: false, sel: null, shadows: true };
+  const st = { mask: 0x3fe, grid: 'wall', lines: true, body: true, q: 1, fov: 72, maxCross: 32, preset: '', rays: false, trail: false, sel: null, shadows: true };
   const trail = [];
   const INST_ROOM = { line: 'E', ring: 'W', tri: 'N', gyro: 'S', cols: 'A', sphere: 'K', meridian: 'D' };
   // лучи к столбам Аны: сцены из одного столба
@@ -80,6 +80,7 @@ export function createInside(ctx) {
 
   // ── пульт ──
   const presetBtns = Object.entries(PRESETS).map(([k, p]) => h('button', { onclick: () => applyPreset(k), title: p.note }, p.title));
+  const gridSeg = seg([['wall', 'обои'], ['rays', 'лучи'], ['both', 'оба'], ['off', 'выкл']], 'wall', (v) => { st.grid = v; ctx.onState(); });
   // ── тяготение ──
   const gst = { tilt: 0, az: 0, el: 0 }; // градусы
   const G_PRESETS = [
@@ -122,7 +123,8 @@ export function createInside(ctx) {
     ...gSl, gLine,
     h('h3', null, 'Приборы комнат'), ...instChecks,
     h('h3', null, 'Вид'),
-    check('координатные обои', true, (v) => { st.lines = v; }),
+    h('div', { class: 'lab' }, 'Координатная сетка: обои на стенах (линии x, y, z, w через ¼ м) или лучи в пространстве (прямые, где две координаты — целые)'),
+    gridSeg,
     check('своё тело (видно сквозь петли)', true, (v) => { st.body = v; }),
     check('показать лучи к столбам Аны (на карте)', false, (v) => { st.rays = v; raysAt = 0; if (v) computeRays(); }),
     check('след пути на карте', false, (v) => { st.trail = v; trail.length = 0; }),
@@ -400,7 +402,7 @@ export function createInside(ctx) {
     if (st.trail) { const X4 = ctx.shared.visitor.X, lt = trail[trail.length - 1]; if (!lt || Math.hypot(...X4.map((x, i) => x - lt[i])) > 0.15) { trail.push(X4); if (trail.length > 1500) trail.shift(); } }
     if (quakeT >= 0) { quakeT += dt; st.maxCross = Math.min(32, Math.floor(quakeT * 4)); if (quakeT > 8) quakeT = -1; } else st.maxCross = 32;
     const cam = camNow();
-    R.uniforms.uMask.value = st.mask; R.uniforms.uLines.value = st.lines ? 1 : 0; R.uniforms.uMaxCross.value = st.maxCross;
+    R.uniforms.uMask.value = st.mask; R.uniforms.uLines.value = st.grid === 'wall' || st.grid === 'both' ? 1 : 0; R.uniforms.uRays.value = st.grid === 'rays' || st.grid === 'both' ? 1 : 0; R.uniforms.uMaxCross.value = st.maxCross;
     R.uniforms.uDraft.value = document.body.classList.contains('theme-draft') ? 1 : 0;
     R.uniforms.uFog.value.set(cssVar('--fog') || '#05060d');
     const av = st.body ? avatarOf(W) : null;
@@ -458,10 +460,11 @@ export function createInside(ctx) {
     setLower,
     getState() {
       const r = (x) => Math.round(x * 1000) / 1000;
-      return { c: H.rooms[W.cell].key, px: r(W.p[0]), py: r(W.p[1]), pz: r(W.p[2]), fx: r(W.fwd[0]), fy: r(W.fwd[1]), fz: r(W.fwd[2]), mk: st.mask, ...(st.preset ? { pr: st.preset } : {}), ...(gst.tilt ? { gt: gst.tilt, ga: gst.az, ge: gst.el } : {}) };
+      return { c: H.rooms[W.cell].key, px: r(W.p[0]), py: r(W.p[1]), pz: r(W.p[2]), fx: r(W.fwd[0]), fy: r(W.fwd[1]), fz: r(W.fwd[2]), mk: st.mask, ...(st.preset ? { pr: st.preset } : {}), ...(gst.tilt ? { gt: gst.tilt, ga: gst.az, ge: gst.el } : {}), ...(st.grid !== 'wall' ? { gr: st.grid } : {}) };
     },
     setState(s) {
       setG({ tilt: +s.gt || 0, az: +s.ga || 0, el: +s.ge || 0 }, true);
+      st.grid = ['wall', 'rays', 'both', 'off'].includes(s.gr) ? s.gr : 'wall'; gridSeg.set(st.grid);
       if (s.pr && PRESETS[s.pr] && s.c === undefined) { applyPreset(s.pr); return; }
       if (s.c && H.byKey[s.c] !== undefined) {
         W = createWalker(H, I, { cell: H.byKey[s.c], p: [+s.px || 0, +s.py || -HALF + EYE, +s.pz || 0], fwd: [+s.fx || 1, +s.fy || 0, +s.fz || 0] });

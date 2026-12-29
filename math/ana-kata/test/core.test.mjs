@@ -420,3 +420,27 @@ test('проёмы в ℝ⁴: модель «круг/арка» даёт для
   });
   assert.equal(diff, 0, 'расхождений ' + diff + ' из ' + n);
 });
+
+test('световая сетка: семейства прямых (у тессеракта три, у наклонной комнаты шесть); приближение шейдера совпадает с перебором', async () => {
+  const { gridFamilies, nearestLine, nearestLineBrute } = await import('../src/core/grid.js');
+  const H = tesseractHouse();
+  for (const c of H.M.cells) assert.equal(gridFamilies(c).length, 3, H.rooms[c.id].name);
+  const P24 = polytope('24-cell'), M24 = (await import('../src/core/manifold.js')).buildManifold(P24, { size: 4.5 });
+  // у 24-ячейника нормали — (±1, ±1, 0, 0)/√2 и т. п.: две координаты меняются согласованно, семейств пять
+  // (пара этих двух координат вырождена: градиенты параллельны); у ячейки общего положения — шесть
+  const counts24 = M24.cells.map((c) => gridFamilies(c).length);
+  assert.ok(counts24.includes(6), 'семейства у ячеек 24-ячейника: ' + [...new Set(counts24)].join(', '));
+  const Pg = polytope('120-cell'), Mg = (await import('../src/core/manifold.js')).buildManifold(Pg, { size: 2.4 });
+  assert.ok(Mg.cells.some((c) => gridFamilies(c).length === 6), 'у 120-ячейника есть комнаты с шестью семействами');
+  let worst = 0, n = 0;
+  for (const c of [H.M.cells[0], M24.cells[counts24.indexOf(6)], Mg.cells[17]]) for (const fam of gridFamilies(c)) for (let k = 0; k < 60; k++) {
+    const ro = [Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1];
+    const rd = [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]; const l = Math.hypot(...rd); rd.forEach((x, i) => (rd[i] = x / l));
+    const L = 0.5 + Math.random() * 5;
+    const a = nearestLine(c, fam, ro, rd, L), b = nearestLineBrute(c, fam, ro, rd, L);
+    // там, где прямая светится (ближе 5 см), приближение обязано найти её с той же точностью
+    if (b.d < 0.05) { worst = Math.max(worst, a.d - b.d); n++; }
+  }
+  assert.ok(n > 20, 'случаев близкого прохода: ' + n);
+  assert.ok(worst < 2e-3, 'приближение хуже перебора на ' + worst);
+});

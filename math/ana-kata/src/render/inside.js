@@ -73,7 +73,7 @@ uniform int uMask, uMaxCross, uIdMode;
 uniform int uAvOn, uAvCell; uniform vec3 uAvFeet, uAvUp, uAvFwd;
 uniform int uArOn; uniform vec3 uArPos, uArDir;
 uniform int uStOn, uStCell; uniform vec3 uStPos, uStDir;
-uniform vec3 uFog; uniform float uLines, uDraft, uPix; uniform int uShadows;
+uniform vec3 uFog; uniform float uLines, uDraft, uPix; uniform int uShadows, uRays, uRayCross;
 varying vec2 vUv;
 vec4 tx(int i){ return texelFetch(uData, ivec2(i - (i / ${W}) * ${W}, i / ${W}), 0); }
 float capsule(vec3 ro, vec3 rd, vec3 pa, vec3 pb, float r){
@@ -123,11 +123,49 @@ vec3 lit(vec3 col, vec3 n, vec3 p, vec3 lamp, vec3 rd, float sh){
   float hd = 0.5 + 0.5*max(dot(n, -rd), 0.0);
   return col * (0.34 + 0.75*df) * (0.75 + 0.25*hd);
 }
+// Световая сетка: прямые, где две координаты ℝ⁴ целые (как core/grid.js). Свечение ширины ~1,5 пикселя
+// вокруг ближайшей прямой каждого семейства; кандидаты — целые значения «главной» координаты на отрезке.
+vec3 axisCol(int k){ return k == 0 ? vec3(0.95, 0.42, 0.36) : (k == 1 ? vec3(0.95, 0.93, 0.85) : (k == 2 ? vec3(0.4, 0.88, 0.55) : vec3(1.0, 0.7, 0.32))); }
+vec3 rayGlow(vec4 o4, vec4 B0, vec4 B1, vec4 B2, vec3 ro, vec3 rd, float L, float total){
+  vec3 g = vec3(0.0);
+  for (int f = 0; f < 6; f++) {
+    int i = f < 3 ? 0 : (f < 5 ? 1 : 2);
+    int j = f == 0 ? 1 : (f == 1 ? 2 : (f == 2 ? 3 : (f == 3 ? 2 : 3)));
+    vec3 a = vec3(B0[i], B1[i], B2[i]), b = vec3(B0[j], B1[j], B2[j]);
+    float aa = dot(a, a), bb = dot(b, b), ab = dot(a, b), det = aa*bb - ab*ab;
+    if (aa < 1e-6 || bb < 1e-6 || det < 1e-6) continue;
+    vec3 Q = vec3(bb, -ab, aa) / det;
+    float X0i = o4[i] + dot(a, ro), X0j = o4[j] + dot(b, ro), vi = dot(a, rd), vj = dot(b, rd);
+    bool sw = abs(vj) > abs(vi);
+    float p0 = sw ? X0j : X0i, q0 = sw ? X0i : X0j, vp = sw ? vj : vi, vq = sw ? vi : vj;
+    float lo = min(p0, p0 + vp*L), hi = max(p0, p0 + vp*L);
+    float vQv = Q.x*vi*vi + 2.0*Q.y*vi*vj + Q.z*vj*vj;
+    int a0 = int(ceil(lo - 0.05)), a1 = int(floor(hi + 0.05));
+    vec3 c = 0.5 * (axisCol(i) + axisCol(j));
+    for (int s = 0; s < 24; s++) {
+      int av = a0 + s; if (av > a1) break;
+      float t = abs(vp) > 1e-9 ? clamp((float(av) - p0) / vp, 0.0, L) : 0.0;
+      float bc = floor(q0 + vq*t + 0.5);
+      for (int m = -1; m <= 1; m++) {
+        float A = float(av), Bv = bc + float(m);
+        float dx = X0i - (sw ? Bv : A), dy = X0j - (sw ? A : Bv);
+        float tt = vQv > 1e-12 ? clamp(-(Q.x*dx*vi + Q.y*(dx*vj + dy*vi) + Q.z*dy*vj) / vQv, 0.0, L) : 0.0;
+        float ex = dx + vi*tt, ey = dy + vj*tt;
+        float d2 = max(Q.x*ex*ex + 2.0*Q.y*ex*ey + Q.z*ey*ey, 0.0);
+        float dist = total + tt;
+        float w = max(dist * uPix * 1.3, 0.003);
+        float k = (0.8*exp(-d2 / (w*w)) + 0.08*exp(-d2 / (16.0*w*w))) * exp(-dist / 9.0);
+        g += k * c;
+      }
+    }
+  }
+  return g;
+}
 void main(){
   vec3 ro = uCamPos;
   vec3 rd = normalize(uCamF + (vUv.x*uTanF*uAspect)*uCamR + (vUv.y*uTanF)*uCamU);
   int cell = uCamCell, entry = -1; float total = 0.0;
-  vec3 acc = vec3(0.0); float trans = 1.0;
+  vec3 acc = vec3(0.0), rays = vec3(0.0); float trans = 1.0;
   vec3 col = uFog; int kind = 5, hid = 0, crossN = 0;
   for (int cr = 0; cr <= 64; cr++) {
     if (cr > uMaxCross) break;
@@ -202,6 +240,7 @@ void main(){
     }
     vec4 o4 = tx(cb), B0 = tx(cb + 1), B1 = tx(cb + 2), B2 = tx(cb + 3);
     vec3 lamp = tx(cb + 5).xyz, rc = tx(cb + 4).rgb;
+    if (uRays == 1 && cr <= uRayCross) rays += trans * rayGlow(o4, B0, B1, B2, ro, rd, hk > 0 ? tH : tE, total);
     if (hk > 0) {
       vec3 p = ro + rd*tH;
       col = lit(hc, hn, p, lamp, rd, uShadows == 1 ? shadowF(p + hn*0.002, lamp, ks, kc, ss, sc) : 1.0);
@@ -272,6 +311,7 @@ void main(){
   float fogK = 1.0 - exp(-total / 45.0);
   col = mix(col, uFog, fogK);
   col = col * trans + acc;
+  if (uRays == 1) { rays = min(rays, vec3(0.9)); col = uDraft > 0.5 ? col * (1.0 - clamp(rays * 0.7, 0.0, 0.85)) : col + rays * (1.0 - 0.45*col); }
   gl_FragColor = vec4(pow(col, vec3(1.0 / 1.1)), 1.0);
 }`;
 
@@ -289,7 +329,7 @@ export function createInsideRenderer(canvas, H, inst) {
     uAvOn: { value: 1 }, uAvCell: { value: 0 }, uAvFeet: { value: new THREE.Vector3() }, uAvUp: { value: new THREE.Vector3(0, 1, 0) }, uAvFwd: { value: new THREE.Vector3(1, 0, 0) },
     uArOn: { value: 0 }, uArPos: { value: new THREE.Vector3() }, uArDir: { value: new THREE.Vector3(1, 0, 0) },
     uStOn: { value: 0 }, uStCell: { value: 0 }, uStPos: { value: new THREE.Vector3() }, uStDir: { value: new THREE.Vector3(1, 0, 0) },
-    uShadows: { value: 1 }, uFog: { value: new THREE.Color('#05060d') }, uLines: { value: 1 }, uDraft: { value: 0 }, uPix: { value: 0.002 },
+    uShadows: { value: 1 }, uRays: { value: 0 }, uRayCross: { value: 8 }, uFog: { value: new THREE.Color('#05060d') }, uLines: { value: 1 }, uDraft: { value: 0 }, uPix: { value: 0.002 },
   };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, depthTest: false, depthWrite: false });
   const geo = new THREE.BufferGeometry();
