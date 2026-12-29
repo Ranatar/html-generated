@@ -189,6 +189,35 @@ check('тема чертёж', await p.evaluate(() => document.body.classList.co
 await p.click('#themeBtn');
 await p.goto('about:blank'); await p.goto(file + '#m=outside&poly=24-cell&pj=stereo'); await p.waitForTimeout(1200);
 check('адрес открывает опыт', await p.evaluate(() => window.anaKata.current.id === 'outside' && location.hash.includes('24-cell')));
+// шаг сетки — из адреса
+await p.goto('about:blank'); await p.goto(file + '#m=inside&gr=both&ls=0.25&rs=2'); await p.waitForTimeout(2000);
+check('сетка: шаг обоев ¼ м и лучей 2 м из адреса', await p.evaluate(() => { const R = window.anaKata.modes.inside._debug.R; return R.uniforms.uLineStep.value === 0.25 && R.uniforms.uRayStep.value === 2; }));
+// телефон: сцена первой, джойстик ведёт, палец поворачивает взгляд, щипок меняет масштаб
+{
+  const { devices } = await import('playwright-core');
+  const tc = await b.newContext({ ...devices['Pixel 7'] }), tp = await tc.newPage(), cdp = await tc.newCDPSession(tp);
+  tp.on('pageerror', (e) => errors.push('телефон: ' + e.message));
+  const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) });
+  await tp.goto(file + '#m=inside'); await tp.waitForTimeout(3000);
+  const lay = await tp.evaluate(() => { const c = document.querySelector('#mode-inside .stage').getBoundingClientRect(), l = document.querySelector('#mode-inside .left').getBoundingClientRect(); return { stage: c.top, left: l.top, joy: getComputedStyle(document.querySelector('#mode-inside .joy')).display }; });
+  check('телефон: сцена над пультом, джойстик виден', lay.stage < lay.left && lay.joy === 'flex', JSON.stringify(lay));
+  const jb = await tp.evaluate(() => { const r = document.querySelector('#mode-inside .joy').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  const d0 = await tp.evaluate(() => window.anaKata.modes.inside._debug.W.distance);
+  await touch('touchStart', [jb]); for (let i = 1; i < 10; i++) { await touch('touchMove', [[jb[0], jb[1] - 4 * i]]); await tp.waitForTimeout(30); }
+  await tp.waitForTimeout(1200); await touch('touchEnd', []);
+  check('телефон: джойстик ведёт посетителя', (await tp.evaluate(() => window.anaKata.modes.inside._debug.W.distance)) - d0 > 0.3);
+  const r = await tp.evaluate(() => { const c = document.querySelector('#mode-inside .stage canvas').getBoundingClientRect(); return [c.left, c.top, c.width, c.height]; });
+  const f0 = await tp.evaluate(() => window.anaKata.modes.inside._debug.W.fwd.slice());
+  await touch('touchStart', [[r[0] + r[2] * 0.6, r[1] + r[3] * 0.3]]); for (let i = 1; i < 10; i++) { await touch('touchMove', [[r[0] + r[2] * 0.6 + 12 * i, r[1] + r[3] * 0.3]]); await tp.waitForTimeout(20); } await touch('touchEnd', []);
+  await tp.waitForTimeout(300);
+  check('телефон: палец поворачивает взгляд', await tp.evaluate((f0) => { const f = window.anaKata.modes.inside._debug.W.fwd; return f.reduce((s, x, i) => s + x * f0[i], 0) < 0.99; }, f0));
+  await tp.goto('about:blank'); await tp.goto(file + '#m=outside'); await tp.waitForTimeout(2000);
+  const o = await tp.evaluate(() => { const c = document.querySelector('#mode-outside .stage canvas').getBoundingClientRect(); return [c.left + c.width / 2, c.top + c.height / 2]; });
+  await touch('touchStart', [[o[0] - 30, o[1]], [o[0] + 30, o[1]]]); for (let i = 1; i <= 8; i++) { await touch('touchMove', [[o[0] - 30 - 10 * i, o[1]], [o[0] + 30 + 10 * i, o[1]]]); await tp.waitForTimeout(30); } await touch('touchEnd', []);
+  await tp.waitForTimeout(300);
+  check('телефон: щипок приближает политоп', (await tp.evaluate(() => window.anaKata.current._debug.st.zoom)) > 2);
+  await tc.close();
+}
 await b.close();
 await server.close();
 console.log('пройдено:', ok.length); ok.forEach((s) => console.log('  ✓ ' + s));

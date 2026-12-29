@@ -9,6 +9,7 @@ import { matMul, dot } from '../../core/vecn.js';
 import { createRetinaRenderer } from '../../render/retina.js';
 import { house4, ROOMS4 } from '../../core/house4.js';
 import { cssVar, fitCanvas } from '../../render/project.js';
+import { orbitControls } from '../touch.js';
 
 function sceneGlomeCube() {
   const R = rot4FromAngles([0.4, 0.3, 0.6, 0.2, 0.5, 0.1]);
@@ -159,11 +160,8 @@ export function createEye(ctx) {
     R.vu.uOpacity.value = st.op; R.vu.uCut.value = st.cut; R.vu.uCutOn.value = st.cutOn ? 1 : 0;
     R.draw(st, cssVar('--board') || '#070914');
   }
-  let drag = null;
-  canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', (e) => { if (!drag) return; st.yaw -= (e.clientX - drag.x) * 0.006; st.pitch = Math.max(-1.45, Math.min(1.45, st.pitch + (e.clientY - drag.y) * 0.006)); drag.x = e.clientX; drag.y = e.clientY; });
-  canvas.addEventListener('pointerup', () => { drag = null; });
-  canvas.addEventListener('wheel', (e) => { e.preventDefault(); st.zoom = Math.max(0.4, Math.min(3, st.zoom * Math.exp(-e.deltaY * 0.001))); }, { passive: false });
+  // мышь и палец: вращение одним, масштаб колесом или щипком двумя
+  orbitControls(canvas, { rotate: (dx, dy) => { st.yaw -= dx * 0.006; st.pitch = Math.max(-1.45, Math.min(1.45, st.pitch + dy * 0.006)); }, zoom: (k) => { st.zoom = Math.max(0.4, Math.min(3, st.zoom * k)); } });
 
   // ── ступенью ниже: плоское существо с одномерной сетчаткой ──
   let flatAng = 0;

@@ -9,6 +9,7 @@ import { villaVisibility, sceneVilla } from '../../core/retina.js';
 import { createRetinaRenderer } from '../../render/retina.js';
 import { cssVar, fitCanvas, anaKataColor } from '../../render/project.js';
 import { riddleBox } from '../riddles.js';
+import { orbitControls } from '../touch.js';
 
 const E0 = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]];
 
@@ -52,11 +53,8 @@ export function createTricks(ctx) {
     mesh.frustumCulled = false; scene.add(mesh);
     const grid = new THREE.GridHelper(4, 16, 0x39406a, 0x22284a); grid.position.y = -0.62; scene.add(grid);
     R = { renderer, scene, camera, mesh, grid };
-    let drag = null;
-    canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
-    canvas.addEventListener('pointermove', (e) => { if (!drag) return; st.yaw -= (e.clientX - drag.x) * 0.006; st.pitch = Math.max(-1.4, Math.min(1.4, st.pitch + (e.clientY - drag.y) * 0.006)); drag.x = e.clientX; drag.y = e.clientY; });
-    canvas.addEventListener('pointerup', () => { drag = null; });
-    canvas.addEventListener('wheel', (e) => { e.preventDefault(); st.zoom = Math.max(0.4, Math.min(3, st.zoom * Math.exp(-e.deltaY * 0.001))); }, { passive: false });
+    // мышь и палец: вращение одним, масштаб колесом или щипком двумя
+    orbitControls(canvas, { rotate: (dx, dy) => { st.yaw -= dx * 0.006; st.pitch = Math.max(-1.4, Math.min(1.4, st.pitch + dy * 0.006)); }, zoom: (k) => { st.zoom = Math.max(0.4, Math.min(3, st.zoom * k)); } });
   }
   let lastSl = null;
   function sliceNow(t) {

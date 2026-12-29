@@ -74,7 +74,7 @@ uniform int uMask, uMaxCross, uIdMode;
 uniform int uAvOn, uAvCell; uniform vec3 uAvFeet, uAvUp, uAvFwd;
 uniform int uArOn; uniform vec3 uArPos, uArDir;
 uniform int uStOn, uStCell; uniform vec3 uStPos, uStDir;
-uniform vec3 uFog; uniform vec2 uYR; uniform float uLines, uDraft, uPix; uniform int uShadows, uRays, uRayCross;
+uniform vec3 uFog; uniform vec2 uYR; uniform float uLines, uDraft, uPix, uLineStep, uRayStep; uniform int uShadows, uRays, uRayCross;
 varying vec2 vUv;
 vec4 tx(int i){ return texelFetch(uData, ivec2(i - (i / ${W}) * ${W}, i / ${W}), 0); }
 float capsule(vec3 ro, vec3 rd, vec3 pa, vec3 pb, float r){
@@ -129,6 +129,8 @@ vec3 lit(vec3 col, vec3 n, vec3 p, vec3 lamp, vec3 rd, float sh){
 vec3 axisCol(int k){ return k == 0 ? vec3(0.95, 0.42, 0.36) : (k == 1 ? vec3(0.95, 0.93, 0.85) : (k == 2 ? vec3(0.4, 0.88, 0.55) : vec3(1.0, 0.7, 0.32))); }
 vec3 rayGlow(vec4 o4, vec4 B0, vec4 B1, vec4 B2, vec3 ro, vec3 rd, float L, float total){
   vec3 g = vec3(0.0);
+  // шаг решётки: координаты делятся на шаг, расстояния до прямых возвращаются в метры
+  float rs = uRayStep; o4 /= rs; B0 /= rs; B1 /= rs; B2 /= rs;
   for (int f = 0; f < 6; f++) {
     int i = f < 3 ? 0 : (f < 5 ? 1 : 2);
     int j = f == 0 ? 1 : (f == 1 ? 2 : (f == 2 ? 3 : (f == 3 ? 2 : 3)));
@@ -152,10 +154,10 @@ vec3 rayGlow(vec4 o4, vec4 B0, vec4 B1, vec4 B2, vec3 ro, vec3 rd, float L, floa
         float dx = X0i - (sw ? Bv : A), dy = X0j - (sw ? A : Bv);
         float tt = vQv > 1e-12 ? clamp(-(Q.x*dx*vi + Q.y*(dx*vj + dy*vi) + Q.z*dy*vj) / vQv, 0.0, L) : 0.0;
         float ex = dx + vi*tt, ey = dy + vj*tt;
-        float d2 = max(Q.x*ex*ex + 2.0*Q.y*ex*ey + Q.z*ey*ey, 0.0);
+        float d2 = max(Q.x*ex*ex + 2.0*Q.y*ex*ey + Q.z*ey*ey, 0.0) * rs * rs;
         float dist = total + tt;
         float w = max(dist * uPix * 1.3, 0.003);
-        float k = (0.8*exp(-d2 / (w*w)) + 0.08*exp(-d2 / (16.0*w*w))) * exp(-dist / 9.0);
+        float k = (0.8*exp(-d2 / (w*w)) + 0.08*exp(-d2 / (16.0*w*w))) * exp(-dist / 9.0) * min(1.0, rs*rs); // гуще решётка — тусклее каждая прямая
         g += k * c;
       }
     }
@@ -290,8 +292,8 @@ void main(){
           vec3 gk = vec3(B0[k], B1[k], B2[k]);
           float rate = length(gk - dot(gk, nf) * nf);
           if (rate < 1e-4) continue;
-          float lw = max(wWorld * rate, 1e-4);
-          float xk = X[k];
+          float lw = max(wWorld * rate, 1e-4) / uLineStep;
+          float xk = X[k] / uLineStep;
           float d = abs(fract(xk + 0.5) - 0.5);
           float wgt = abs(xk) < 0.02 ? 2.0 : 1.0;
           float line = 1.0 - smoothstep(0.45 * lw * wgt, 1.4 * lw * wgt, d);
@@ -333,7 +335,7 @@ export function createInsideRenderer(canvas, H0, inst0) {
     uAvOn: { value: 1 }, uAvCell: { value: 0 }, uAvFeet: { value: new THREE.Vector3() }, uAvUp: { value: new THREE.Vector3(0, 1, 0) }, uAvFwd: { value: new THREE.Vector3(1, 0, 0) },
     uArOn: { value: 0 }, uArPos: { value: new THREE.Vector3() }, uArDir: { value: new THREE.Vector3(1, 0, 0) },
     uStOn: { value: 0 }, uStCell: { value: 0 }, uStPos: { value: new THREE.Vector3() }, uStDir: { value: new THREE.Vector3(1, 0, 0) },
-    uYR: { value: new THREE.Vector2(...(H.yRange || [-HALF, HALF])) }, uShadows: { value: 1 }, uRays: { value: 0 }, uRayCross: { value: 8 }, uFog: { value: new THREE.Color('#05060d') }, uLines: { value: 1 }, uDraft: { value: 0 }, uPix: { value: 0.002 },
+    uYR: { value: new THREE.Vector2(...(H.yRange || [-HALF, HALF])) }, uShadows: { value: 1 }, uRays: { value: 0 }, uRayCross: { value: 8 }, uFog: { value: new THREE.Color('#05060d') }, uLines: { value: 1 }, uDraft: { value: 0 }, uPix: { value: 0.002 }, uLineStep: { value: 1 }, uRayStep: { value: 1 },
   };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, depthTest: false, depthWrite: false });
   const geo = new THREE.BufferGeometry();

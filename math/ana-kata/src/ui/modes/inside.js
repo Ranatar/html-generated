@@ -7,6 +7,7 @@ import { tesseractHouse, setGravity, HALF } from '../../core/rooms.js';
 import { buildHouse, HOUSES, houseReport, transitions } from '../../core/house.js';
 import { buildHouseInstruments, wedge } from '../../core/house-instruments.js';
 import { disc, passOpenings } from '../../core/openings.js';
+import { touchPad } from '../touch.js';
 import { alignToW } from '../../core/rot4.js';
 import { schlegelDistance } from '../../core/polytope.js';
 import { matVec } from '../../core/vecn.js';
@@ -67,6 +68,7 @@ function posePoint(H, ci, X, look) {
   if (norm(fwd) < 1e-6) fwd = [1, 0, 0];
   return { cell: ci, p, fwd: normalize(fwd) };
 }
+const clamp1 = (x) => Math.max(-1, Math.min(1, x));
 const GEN_OF = { cube: 'куба', tetrahedron: 'тетраэдра', octahedron: 'октаэдра', dodecahedron: 'додекаэдра', icosahedron: 'икосаэдра', 'rhombic-dodecahedron': 'ромбододекаэдра' };
 function housePresets(H, I) {
   const f = I.info, out = { start: { title: 'Начало', note: 'Стоячая комната верхнего пояса, рядом с люком в полу.', pose: () => startPose(H) } };
@@ -94,13 +96,13 @@ export function createInside(ctx) {
   const actions = h('div', { class: 'overlay actions' });
   const lower = h('div', { class: 'lower', hidden: true }, h('canvas'), h('span', { class: 'lower-tag' }, 'ступенью ниже: муравей на поверхности куба'));
   L.stage.append(canvas, labels, cross, map, hud, actions, lower);
-  L.note.textContent = 'W A S D — идти, мышь с нажатой кнопкой — смотреть, Shift — быстрее. Нажатие на пол — шаг туда.';
+  L.note.textContent = 'W A S D — идти, мышь с нажатой кнопкой — смотреть, Shift — быстрее. Нажатие на пол — шаг туда. На телефоне: джойстик слева — идти, палец по сцене — смотреть, касание пола — шаг туда.';
 
   let W = createWalker(H, I, { cell: H.byKey.E, p: [-1.4, -HALF + EYE, 0], fwd: [1, 0, 0] });
   const isTess = () => H.id === undefined;
   const gridDefault = () => (isTess() ? 'wall' : 'both');
   resetFrame(W);
-  const st = { house: 'tesseract', variant: '', friction: FRICTION_DEG, gmag: G0, mask: 0x3fe, grid: 'wall', lines: true, body: true, q: 1, fov: 72, maxCross: 32, preset: '', rays: false, trail: false, sel: null, shadows: true };
+  const st = { house: 'tesseract', variant: '', friction: FRICTION_DEG, gmag: G0, mask: 0x3fe, grid: 'wall', ls: 1, rs: 1, lines: true, body: true, q: 1, fov: 72, maxCross: 32, preset: '', rays: false, trail: false, sel: null, shadows: true };
   const trail = [];
   const INST_ROOM = { line: 'E', ring: 'W', tri: 'N', gyro: 'S', cols: 'A', sphere: 'K', meridian: 'D' };
   // лучи к столбам Аны: сцены из одного столба
@@ -172,6 +174,8 @@ export function createInside(ctx) {
   let R = null, raf = 0, active = false, last = 0, quakeT = -1, lowerOn = false;
   let ant = createAnt(cubeWorld().faces.findIndex((f) => f.key === 'x+'));
   const keys = new Set();
+  // на телефоне: джойстик — идти, кнопки — вверх/вниз в невесомости и бегом (держат «клавиши» Space, C, Shift)
+  const pad = touchPad(L.stage, keys, [{ label: '▲', keys: ['Space'], title: 'вверх (в невесомости)' }, { label: '▼', keys: ['KeyC'], title: 'вниз (в невесомости)' }, { label: 'бегом', keys: ['ShiftLeft'] }]);
   let mouse = null, hover = null;
 
   // ── пульт ──
@@ -183,6 +187,9 @@ export function createInside(ctx) {
   const ledeEl = h('p', { class: 'lede' });
   const titleEl = h('h2', null, 'Кривой дом');
   const tessOnly = [], houseOnly = [];
+  const STEPS = [['0.25', '¼ м'], ['0.5', '½ м'], ['1', '1 м'], ['2', '2 м']];
+  const lineStepSeg = seg(STEPS, '1', (v) => { st.ls = +v; ctx.onState(); });
+  const rayStepSeg = seg(STEPS.slice(1), '1', (v) => { st.rs = +v; ctx.onState(); });
   const gridSeg = seg([['wall', 'обои'], ['rays', 'лучи'], ['both', 'оба'], ['off', 'выкл']], 'wall', (v) => { st.grid = v; ctx.onState(); });
   // ── тяготение ──
   const gst = { tilt: 0, az: 0, el: 0 }; // градусы
@@ -243,8 +250,10 @@ export function createInside(ctx) {
     ...gSl, gMagSl, frSl, gLine,
     h('h3', null, 'Приборы комнат'), ...instChecks,
     h('h3', null, 'Вид'),
-    h('div', { class: 'lab' }, 'Координатная сетка: обои на стенах (линии x, y, z, w через ¼ м) или лучи в пространстве (прямые, где две координаты — целые)'),
+    h('div', { class: 'lab' }, 'Координатная сетка: обои на стенах (линии постоянных x, y, z, w) или лучи в пространстве (прямые, где две координаты кратны шагу)'),
     gridSeg,
+    h('div', { class: 'ctl' }, h('label', null, h('span', null, 'шаг обоев')), lineStepSeg),
+    h('div', { class: 'ctl' }, h('label', null, h('span', null, 'шаг лучей')), rayStepSeg),
     check('своё тело (видно сквозь петли)', true, (v) => { st.body = v; }),
     check('показать лучи к столбам (на карте)', false, (v) => { st.rays = v; raysAt = 0; if (v) computeRays(); }),
     check('след пути на карте', false, (v) => { st.trail = v; trail.length = 0; }),
@@ -322,10 +331,17 @@ export function createInside(ctx) {
   window.addEventListener('keyup', (e) => keys.delete(e.code));
   window.addEventListener('blur', () => keys.clear());
   let drag = null;
-  canvas.addEventListener('pointerdown', (e) => { canvas.focus(); drag = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); });
+  const setMouse = (e) => { const r = canvas.getBoundingClientRect(); mouse = { u: ((e.clientX - r.left) / r.width) * 2 - 1, v: 1 - ((e.clientY - r.top) / r.height) * 2 }; };
+  canvas.addEventListener('pointerdown', (e) => {
+    if (drag) return;                       // второй палец — не новое касание
+    if (e.pointerType !== 'touch') canvas.focus({ preventScroll: true });
+    setMouse(e);                            // у касания не бывает «наведения»: точка — из самого нажатия
+    drag = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId }; canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointercancel', () => { drag = null; });
   canvas.addEventListener('pointermove', (e) => {
-    const r = canvas.getBoundingClientRect();
-    mouse = { u: ((e.clientX - r.left) / r.width) * 2 - 1, v: 1 - ((e.clientY - r.top) / r.height) * 2 };
+    if (drag && e.pointerId !== drag.id) return;
+    setMouse(e);
     if (!drag) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     drag.moved += Math.abs(dx) + Math.abs(dy);
@@ -333,7 +349,8 @@ export function createInside(ctx) {
     look.yaw += dx * 0.0045; look.pitch -= dy * 0.0045;
   });
   canvas.addEventListener('pointerup', (e) => {
-    if (drag && drag.moved < 4) clickFloor();
+    if (drag && e.pointerId !== drag.id) return;
+    if (drag && drag.moved < (e.pointerType === 'touch' ? 10 : 4)) clickFloor();
     drag = null;
     try { canvas.releasePointerCapture(e.pointerId); } catch (err) { /* уже отпущен */ }
   });
@@ -718,8 +735,8 @@ export function createInside(ctx) {
     if (lowerOn) { antFrame(dt); return; }
     const k = (c) => keys.has(c);
     const input = {
-      fx: (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0),
-      sx: (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0),
+      fx: clamp1((k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0) + pad.y),
+      sx: clamp1((k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0) + pad.x),
       ux: (k('Space') ? 1 : 0) - (k('KeyC') ? 1 : 0),
       yaw: look.yaw + ((k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0)) * 1.6 * dt,
       pitch: look.pitch, roll: ((k('KeyE') ? 1 : 0) - (k('KeyQ') ? 1 : 0)) * 1.2 * dt,
@@ -732,7 +749,7 @@ export function createInside(ctx) {
     if (st.trail) { const X4 = ctx.shared.visitor.X, lt = trail[trail.length - 1]; if (!lt || Math.hypot(...X4.map((x, i) => x - lt[i])) > 0.15) { trail.push(X4); if (trail.length > 1500) trail.shift(); } }
     if (quakeT >= 0) { quakeT += dt; st.maxCross = Math.min(32, Math.floor(quakeT * 4)); if (quakeT > 8) quakeT = -1; } else st.maxCross = 32;
     const cam = camNow();
-    R.uniforms.uMask.value = st.mask; R.uniforms.uLines.value = st.grid === 'wall' || st.grid === 'both' ? 1 : 0; R.uniforms.uRays.value = st.grid === 'rays' || st.grid === 'both' ? 1 : 0; R.uniforms.uMaxCross.value = st.maxCross;
+    R.uniforms.uMask.value = st.mask; R.uniforms.uLines.value = st.grid === 'wall' || st.grid === 'both' ? 1 : 0; R.uniforms.uRays.value = st.grid === 'rays' || st.grid === 'both' ? 1 : 0; R.uniforms.uMaxCross.value = st.maxCross; R.uniforms.uLineStep.value = st.ls; R.uniforms.uRayStep.value = st.rs;
     R.uniforms.uDraft.value = document.body.classList.contains('theme-draft') ? 1 : 0;
     R.uniforms.uFog.value.set(cssVar('--fog') || '#05060d');
     const av = st.body ? avatarOf(W) : null;
@@ -751,7 +768,7 @@ export function createInside(ctx) {
   // ── ступенью ниже ──
   function antFrame(dt) {
     const k = (c) => keys.has(c);
-    stepAnt(ant, (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0), (k('KeyA') ? 1 : 0) - (k('KeyD') ? 1 : 0),
+    stepAnt(ant, clamp1((k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0) + pad.y), clamp1((k('KeyA') ? 1 : 0) - (k('KeyD') ? 1 : 0) - pad.x),
       ((k('KeyQ') || k('ArrowLeft') ? 1 : 0) - (k('KeyE') || k('ArrowRight') ? 1 : 0)) * 1.8 * dt + -look.yaw, dt);
     look.yaw = 0; look.pitch = 0;
     const info = drawAntWorld(lower.querySelector('canvas'), ant, 9, 140);
@@ -793,7 +810,7 @@ export function createInside(ctx) {
     setLower,
     getState() {
       const r = (x) => Math.round(x * 1000) / 1000;
-      return { ...(isTess() ? {} : { h: H.id, ...(H.variant && Object.keys(HOUSES[H.id].variants).length > 1 ? { hv: H.variant } : {}) }), ...(st.friction !== FRICTION_DEG ? { mu: st.friction } : {}), ...(Math.abs(st.gmag - G0 * (H.gScaleDefault ?? 1)) > 1e-6 ? { gm: Math.round(st.gmag * 100) / 100 } : {}), c: H.rooms[W.cell].key, px: r(W.p[0]), py: r(W.p[1]), pz: r(W.p[2]), fx: r(W.fwd[0]), fy: r(W.fwd[1]), fz: r(W.fwd[2]), mk: st.mask, ...(st.preset ? { pr: st.preset } : {}), ...(gst.tilt ? { gt: gst.tilt, ga: gst.az, ge: gst.el } : {}), ...(st.grid !== gridDefault() ? { gr: st.grid } : {}) };
+      return { ...(isTess() ? {} : { h: H.id, ...(H.variant && Object.keys(HOUSES[H.id].variants).length > 1 ? { hv: H.variant } : {}) }), ...(st.friction !== FRICTION_DEG ? { mu: st.friction } : {}), ...(Math.abs(st.gmag - G0 * (H.gScaleDefault ?? 1)) > 1e-6 ? { gm: Math.round(st.gmag * 100) / 100 } : {}), c: H.rooms[W.cell].key, px: r(W.p[0]), py: r(W.p[1]), pz: r(W.p[2]), fx: r(W.fwd[0]), fy: r(W.fwd[1]), fz: r(W.fwd[2]), mk: st.mask, ...(st.preset ? { pr: st.preset } : {}), ...(gst.tilt ? { gt: gst.tilt, ga: gst.az, ge: gst.el } : {}), ...(st.grid !== gridDefault() ? { gr: st.grid } : {}), ...(st.ls !== 1 ? { ls: st.ls } : {}), ...(st.rs !== 1 ? { rs: st.rs } : {}) };
     },
     setState(s) {
       const want = s.h && HOUSES[s.h] ? s.h : 'tesseract', wv = s.hv || '';
@@ -802,6 +819,8 @@ export function createInside(ctx) {
       if (s.gm !== undefined && Number.isFinite(+s.gm)) { st.gmag = +s.gm; gMagSl.set(st.gmag); }
       setG({ tilt: +s.gt || 0, az: +s.ga || 0, el: +s.ge || 0 }, true);
       st.grid = ['wall', 'rays', 'both', 'off'].includes(s.gr) ? s.gr : gridDefault(); gridSeg.set(st.grid);
+      st.ls = [0.25, 0.5, 1, 2].includes(+s.ls) ? +s.ls : 1; lineStepSeg.set(String(st.ls));
+      st.rs = [0.5, 1, 2].includes(+s.rs) ? +s.rs : 1; rayStepSeg.set(String(st.rs));
       if (s.pr && presetsOf()[s.pr] && s.c === undefined) { applyPreset(s.pr); return; }
       if (s.c && H.byKey[s.c] !== undefined) {
         W = createWalker(H, I, { cell: H.byKey[s.c], p: [+s.px || 0, s.py !== undefined ? +s.py : -HALF + EYE, +s.pz || 0], fwd: [+s.fx || 1, +s.fy || 0, +s.fz || 0] });

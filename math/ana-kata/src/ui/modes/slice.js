@@ -8,6 +8,7 @@ import { house4, nearBodies, room4Of, ROOMS4, H4 } from '../../core/house4.js';
 import { createBody4, step4, frame4, bakeTilt, collide4 } from '../../core/body4.js';
 import { sliceBodies } from '../../core/slice.js';
 import { cssVar, fitCanvas, anaKataColor } from '../../render/project.js';
+import { touchPad } from '../touch.js';
 
 const DEG = 180 / Math.PI;
 
@@ -24,6 +25,8 @@ export function createSlice(ctx) {
   const st = { ghosts: true, tiltDeg: 0 };
   let R = null, active = false, raf = 0, last = 0, dirty = true, lowerOn = false;
   const keys = new Set();
+  // на телефоне: джойстик — идти в срезе, кнопки — шаг ана и ката, поворот гиперплоскости
+  const pad = touchPad(L.stage, keys, [{ label: 'ана ↑', keys: ['KeyR'] }, { label: 'ката ↓', keys: ['KeyF'] }, { label: '⟳ 90°', onTap: () => (lowerOn ? lowerTurn() : turn90()) }]);
   let lastSlice = null;
 
   const tiltSl = slider({ label: 'наклон гиперплоскости (вперёд ↔ ана)', min: -90, max: 90, step: 1, value: 0, show: (v) => fmt(v, 0) + '°', onInput: (v) => { B.tiltTarget = v / DEG; B.tilt = v / DEG; dirty = true; ctx.onState(); }, hint: 'Предметы режутся косо и плавно меняют форму.' });
@@ -58,9 +61,10 @@ export function createSlice(ctx) {
   window.addEventListener('keyup', (e) => keys.delete(e.code));
   const look = { yaw: 0, pitch: 0 };
   let drag = null;
-  canvas.addEventListener('pointerdown', (e) => { canvas.focus(); drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', (e) => { if (!drag) return; look.yaw += (e.clientX - drag.x) * 0.0045; look.pitch -= (e.clientY - drag.y) * 0.0045; drag.x = e.clientX; drag.y = e.clientY; });
-  canvas.addEventListener('pointerup', () => { drag = null; });
+  canvas.addEventListener('pointerdown', (e) => { if (drag) return; if (e.pointerType !== 'touch') canvas.focus({ preventScroll: true }); drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', (e) => { if (!drag || e.pointerId !== drag.id) return; look.yaw += (e.clientX - drag.x) * 0.0045; look.pitch -= (e.clientY - drag.y) * 0.0045; drag.x = e.clientX; drag.y = e.clientY; });
+  canvas.addEventListener('pointerup', (e) => { if (drag && e.pointerId === drag.id) drag = null; });
+  canvas.addEventListener('pointercancel', () => { drag = null; });
 
   // ── three ──
   const meshes = {};
@@ -125,8 +129,8 @@ export function createSlice(ctx) {
     if (lowerOn) { lowerFrame(dt); return; }
     const k = (c) => keys.has(c);
     const input = {
-      fx: (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0),
-      sx: (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0),
+      fx: Math.max(-1, Math.min(1, (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0) + pad.y)),
+      sx: Math.max(-1, Math.min(1, (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0) + pad.x)),
       ana: (k('KeyR') ? 1 : 0) - (k('KeyF') ? 1 : 0),
       yaw: -look.yaw + ((k('KeyE') || k('ArrowRight') ? 1 : 0) - (k('KeyQ') || k('ArrowLeft') ? 1 : 0)) * -1.5 * dt,
       pitch: look.pitch, run: k('ShiftLeft') || k('ShiftRight'),
@@ -213,7 +217,7 @@ export function createSlice(ctx) {
   function lowerTurn() { F.heading += Math.PI / 2; }
   function lowerFrame(dt) {
     const k = (c) => keys.has(c);
-    const along = (k('KeyD') || k('KeyW') ? 1 : 0) - (k('KeyA') || k('KeyS') ? 1 : 0), ana = (k('KeyR') ? 1 : 0) - (k('KeyF') ? 1 : 0);
+    const along = Math.max(-1, Math.min(1, (k('KeyD') || k('KeyW') ? 1 : 0) - (k('KeyA') || k('KeyS') ? 1 : 0) + pad.y + pad.x)), ana = (k('KeyR') ? 1 : 0) - (k('KeyF') ? 1 : 0);
     F.heading += ((k('KeyE') ? 1 : 0) - (k('KeyQ') ? 1 : 0)) * -1.2 * dt - look.yaw; look.yaw = 0; look.pitch = 0;
     const dir = [Math.cos(F.heading), Math.sin(F.heading)], nrm = [-dir[1], dir[0]];
     F.P[0] += (dir[0] * along + nrm[0] * ana) * 2 * dt; F.P[2] += (dir[1] * along + nrm[1] * ana) * 2 * dt;

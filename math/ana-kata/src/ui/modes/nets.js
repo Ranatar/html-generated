@@ -10,6 +10,7 @@ import { tesseractHouse } from '../../core/rooms.js';
 import { CUBE_COLORS, CUBE_NAMES } from '../../render/flat.js';
 import { dist, centroid, sub, normalize, dot } from '../../core/vecn.js';
 import { anaKataColor, cssVar } from '../../render/project.js';
+import { orbitControls } from '../touch.js';
 
 function worldOf(name) {
   const Wd = netWorld(name);
@@ -126,11 +127,8 @@ export function createNets(ctx) {
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 0.05, 200);
     R = { renderer, scene, camera };
-    let drag = null;
-    canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
-    canvas.addEventListener('pointermove', (e) => { if (!drag) return; st.yaw -= (e.clientX - drag.x) * 0.006; st.pitch = Math.max(-1.45, Math.min(1.45, st.pitch + (e.clientY - drag.y) * 0.006)); drag.x = e.clientX; drag.y = e.clientY; dirty = true; });
-    canvas.addEventListener('pointerup', () => { drag = null; });
-    canvas.addEventListener('wheel', (e) => { e.preventDefault(); st.zoom = Math.max(0.3, Math.min(4, st.zoom * Math.exp(-e.deltaY * 0.001))); dirty = true; }, { passive: false });
+    // мышь и палец: вращение одним, масштаб колесом или щипком двумя
+    orbitControls(canvas, { rotate: (dx, dy) => { st.yaw -= dx * 0.006; st.pitch = Math.max(-1.45, Math.min(1.45, st.pitch + dy * 0.006)); dirty = true; }, zoom: (k) => { st.zoom = Math.max(0.3, Math.min(4, st.zoom * k)); dirty = true; } });
   }
   function buildMeshes() {
     for (const m of meshes) { R.scene.remove(m); m.geometry.dispose(); }

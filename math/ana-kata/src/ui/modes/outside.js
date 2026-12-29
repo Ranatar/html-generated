@@ -9,6 +9,7 @@ import { rot4FromAngles, PLANES4, PLANE_NAMES, qmul, qaxis, rot4FromQuats, align
 import { matVec, matMul, scale, sub, add, centroid, lerp, normalize } from '../../core/vecn.js';
 import { tesseractHouse } from '../../core/rooms.js';
 import { projectWith, edgePoly, anaKataColor, cssVar, fitCanvas } from '../../render/project.js';
+import { orbitControls } from '../touch.js';
 
 const ROOM_COLORS = () => tesseractHouse().rooms.map((r) => r.color);
 
@@ -88,11 +89,8 @@ export function createOutside(ctx) {
     const dl = new THREE.DirectionalLight(0xffffff, 0.6); dl.position.set(2, 3, 4); scene.add(dl);
     R = { renderer, scene, camera };
     // мышь: орбита
-    let drag = null;
-    canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
-    canvas.addEventListener('pointermove', (e) => { if (!drag) return; st.yaw -= (e.clientX - drag.x) * 0.006; st.pitch = Math.max(-1.45, Math.min(1.45, st.pitch + (e.clientY - drag.y) * 0.006)); drag.x = e.clientX; drag.y = e.clientY; });
-    canvas.addEventListener('pointerup', () => { drag = null; ctx.onState(); });
-    canvas.addEventListener('wheel', (e) => { e.preventDefault(); st.zoom = Math.max(0.3, Math.min(4, st.zoom * Math.exp(-e.deltaY * 0.001))); }, { passive: false });
+    // мышь и палец: вращение одним, масштаб колесом или щипком двумя
+    orbitControls(canvas, { rotate: (dx, dy) => { st.yaw -= dx * 0.006; st.pitch = Math.max(-1.45, Math.min(1.45, st.pitch + dy * 0.006)); }, zoom: (k) => { st.zoom = Math.max(0.3, Math.min(4, st.zoom * k)); }, end: () => { ctx.onState(); } });
   }
   function rebuild() {
     if (!R) return;
@@ -280,6 +278,7 @@ export function createOutside(ctx) {
   function setLower(on) { lowerOn = !!on; lower.hidden = !lowerOn; }
 
   return {
+    _debug: { get st() { return st; } },
     id: 'outside', title: 'Снаружи', hint: 'Политопы 4D во вращении и четыре проекции', el: L.el,
     activate() { if (!R) { initThree(); rebuild(); } active = true; last = 0; raf = requestAnimationFrame(frame); },
     deactivate() { active = false; cancelAnimationFrame(raf); },
