@@ -69,6 +69,7 @@ export function mountPalace({
     dusty();
     if (!p) {
       engine.setPalace([]);
+      engine.setNote(null);
       rig.dirty = true;
       return;
     }
@@ -83,6 +84,8 @@ export function mountPalace({
           id: l.id,
           anchor: l.anchor,
           normal: l.normal,
+          surface: l.surface,
+          card: l.card,
           yaw: l.yaw,
           zone: l.zone,
           at: l.at,
@@ -97,6 +100,14 @@ export function mountPalace({
       }),
       { dust: st === 'dusty', fade: st === 'dusty' }
     );
+    // записка на леднике: разложенное зачёркнуто, не поместившееся — нет; при вспоминании лист перевёрнут
+    engine.setNote({
+      title: p.name,
+      lines: [...p.items.map(it => ({ text: it.text, struck: true })), ...extra.map(text => ({ text, struck: false }))],
+      back: p.phase === 'recall',
+      fade: st === 'dusty',
+      hue: h,
+    });
     rig.dirty = true;
   };
   /** Подойти к нынешнему месту; при вспоминании вразбивку дом только называет номер, искать — посетителю. */

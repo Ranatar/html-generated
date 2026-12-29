@@ -83,6 +83,10 @@ export const TOKENS = {
   coin: 'медная монета',
   wreath: 'венок',
   score: 'ноты',
+  lantern: 'фонарь со свечой',
+  wateringCan: 'медная лейка',
+  flowerpot: 'горшок с гиацинтом',
+  bottle: 'бутылка с запиской',
 };
 export const SURFACES = {
   table: ['book', 'envelope', 'cup', 'candle', 'watch', 'glasses', 'inkwell', 'letters', 'keys', 'hourglass', 'case'],
@@ -94,8 +98,8 @@ export const SURFACES = {
   floor: ['bag', 'basket', 'umbrella', 'globe'],
   wall: ['hookkey', 'postcard', 'wallGloves'],
   rail: ['scarf'],
-  water: ['boat', 'wreath'],
-  stone: ['wreath', 'basket', 'shell', 'umbrella'],
+  water: ['boat', 'bottle'],
+  stone: ['lantern', 'flowerpot', 'wateringCan'],
   instrument: ['score', 'fork', 'candle', 'watch'],
 };
 const hash = t => {

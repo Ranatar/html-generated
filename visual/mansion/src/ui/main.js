@@ -412,9 +412,8 @@ function sight(a, b) {
 }
 function placeMarks() {
   engine.palaceOn = !!S.palaceOn;
-  const visit = S.mode === 'visit';
-  for (const g of engine.palace.children)
-    g.visible = S.palaceOn && engine.sees(g.userData.zone) && (!visit || sight(rig.pos, g.userData.at)); // бирка видна поверх всего, поэтому прячется за стенами engine.palaceTokens.visible = !!S.palaceOn;
+  // карточки — бумага в мире (их заслоняют стены), видны в комнатах, которые сейчас рисуются
+  for (const g of engine.palace.children) g.visible = S.palaceOn && engine.sees(g.userData.zone);
   const used = [];
   for (const m of marks) {
     const p = engine.project(m.at);
@@ -721,7 +720,7 @@ function tapAt(x, y) {
     return t > 0.2 && t < far && Math.hypot(q[0] - d[0] * t, q[1] - d[1] * t, q[2] - d[2] * t) < r ? t : 1e9;
   };
   for (const g of engine.palace.children)
-    if (g.visible && along(g.userData.at, 0.3 * (g.userData.k || 1), 12) < 1e9) {
+    if (g.visible && (S.mode !== 'visit' || sight(rig.pos, g.userData.at)) && along(g.userData.at, 0.22, 12) < 1e9) {
       palace.pick(engine.palace.children.indexOf(g));
       return;
     }

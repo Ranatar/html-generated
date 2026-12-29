@@ -57,6 +57,7 @@ export const LOCI = ROOMS.flatMap(r =>
       normal: a.n || null,
       yaw: a.yaw || 0,
       hand: a.h || null,
+      card: a.c || null,
     };
   })
 );

@@ -240,7 +240,7 @@ export const court = {
     { id: 'court-axis', title: 'Перед ступенями', at: [0, 18.6], look: [0, 3.0, 9.4], sees: 'door-main' },
   ],
   loci: [
-    { id: 'court-1', title: 'Чаша фонтана', at: [0.9, 1.5, 28.6], view: 'court' },
+    { id: 'court-1', title: 'Край чаши фонтана', at: [1.98, 0.7, 28.63], view: 'court' },
     { id: 'court-2', title: 'Левая ваза у ступеней', at: [-4.12, 1.75, 13.6], view: 'court-axis' },
     { id: 'court-3', title: 'Нижняя ступень', at: [0, 0.2, 13.9], view: 'court-axis' },
   ],

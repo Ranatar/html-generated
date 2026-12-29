@@ -6,6 +6,9 @@ import { buildHouse } from '../src/build/index.js';
 import { caster } from '../src/build/raycast.js';
 import { LOCI, VIEWS } from '../src/rooms/index.js';
 import { FLOORS } from '../src/core/house.js';
+import { SURFACES } from '../src/core/palace.js';
+import { tokenMesh } from '../src/build/tokens.js';
+import { CARD, cardMode, bounds } from '../src/render/cards.js';
 
 const cast = caster(buildHouse().batches);
 
@@ -22,10 +25,16 @@ const BY_TITLE = [
   [/под люстрой|пальм|статуя|манекен|конь|сундук|душев|сфера|телескоп|макет|голова/i, 'floor'],
 ];
 const OVERRIDE = {
+  // вещь не кладётся на сам предмет места (лампу, машинку, крышу макета, вазу с апельсинами, кольцо) — рядом, на его опору
+  'living-4': { p: [-7.75, 0.01, 6.25], surface: 'floor' },
+  'study-5': { p: [8.3, 4.3, 8.38], surface: 'table' },
+  'attic-1': { p: [1.9, 7.92, -1.72], surface: 'table' },
+  'terrace-1': { p: [-5.75, 0.74, -11.3], surface: 'table' },
+  'garden-4': { p: [-19.85, -0.75, -28.5], surface: 'stone' },
   // места, где вещь лучше лежит не там, куда смотрит луч
-  'court-1': { p: [0.9, 0.445, 28.35], surface: 'water' },
+  'court-1': { p: [1.976, -0.17, 28.628], surface: 'stone' }, // на краю чаши, лицом ко двору
   'kitchen-3': { from: [7.92, 1.22, -5.75] },
-  'court-2': { from: [-4.12, 1.75, 14.45] },
+  'court-2': { p: [-4.12, 0.05, 14.06], surface: 'stone' }, // на плите перед вазой (на самой вазе — подстриженный куст)
   'garden-2': { surface: 'stone' },
   'foyer-3': { surface: 'floor' },
   'bedroom-1': { surface: 'drawer' },
@@ -167,6 +176,128 @@ function handFrom(o, fy) {
     n: n.map(r3),
   };
 }
+// карточка: с какой стороны вещи ей стоять — проверка лучами по самой большой вещи, какая может лечь на эту поверхность
+const ENVELOPE = Object.fromEntries(
+  Object.entries(SURFACES).map(([k, set]) => {
+    const bs = set.map(t => bounds(tokenMesh(t)));
+    return [
+      k,
+      {
+        r: Math.max(...bs.map(b => b.hi[0])),
+        l: Math.max(...bs.map(b => -b.lo[0])),
+        f: Math.max(...bs.map(b => b.hi[2])),
+        top: Math.max(...bs.map(b => b.hi[1])),
+        lo: Math.min(...bs.map(b => b.lo[1])),
+      },
+    ];
+  })
+);
+/**
+ * Где карточке стоять у места: для каждой стороны (r — справа от вещи для смотрящего, l — слева) — сдвиг вглубь z (у стены — высота y)
+ * и промежуток [a, b] отступа внутреннего края карточки от опоры, где под ней есть поверхность, над ней пусто, между нею и вещью
+ * нет стены и её видно от точки обзора. Вещи разные, поэтому сторону и отступ выбирает страница по ширине своей вещи.
+ */
+function cardSpot(r, yaw, v) {
+  const mode = cardMode(r.surface),
+    { w: W, h: H } = CARD,
+    p = r.p;
+  if (mode === 'hang') return null;
+  const a = r.n ? Math.atan2(r.n[0], r.n[1]) : yaw,
+    ex = [Math.cos(a), 0, -Math.sin(a)],
+    ez = [Math.sin(a), 0, Math.cos(a)],
+    at = (x, y, z) => [p[0] + ex[0] * x + ez[0] * z, p[1] + y, p[2] + ex[2] * x + ez[2] * z],
+    eye = [v.at[0], p[1] + 0.5, v.at[1]],
+    ray = (from, to) => {
+      const d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]],
+        L = Math.hypot(...d);
+      return {
+        h: cast(
+          from,
+          d.map(x => x / L),
+          L,
+          0.0004
+        ),
+        L,
+      };
+    },
+    seen = q => {
+      const { h, L } = ray(q, eye);
+      return !h || h.d > L - 0.35;
+    },
+    clear = (from, to) => !ray(from, to).h,
+    soft = r.surface === 'seat' || r.surface === 'bed';
+  // одна проба: сторона sg (+1/−1), отступ внутреннего края i, сдвиг вглубь (или высота у стены) t
+  const fits =
+    mode === 'pin'
+      ? (sg, i, y) => {
+          const x = sg * (i + W / 2),
+            wall = [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].every(([u, w]) => {
+              const h = cast(at(x + (u * W) / 2.2, y + (w * H) / 2.2, 0.05), [-ez[0], 0, -ez[2]], 0.1, 0.0004);
+              return h && Math.abs(h.d - 0.05) < 0.015;
+            });
+          return wall && seen(at(x, y, 0.02)) && clear(at(0, y, 0.03), at(x, y, 0.03));
+        }
+      : (sg, i, z) => {
+          const x = sg * (i + W / 2),
+            support = [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].every(([u, w]) => {
+              const q = at(x + (u * W) / 2, 0.06, z + w * 0.045),
+                h = cast(q, [0, -1, 0], 0.16, 0.0004);
+              return (
+                h &&
+                Math.abs(h.n[1]) > 0.7 &&
+                Math.abs(q[1] - h.d - p[1]) < (soft ? 0.06 : 0.03) &&
+                (r.surface === 'water') === /water|Water/.test(h.mat)
+              );
+            }),
+            roomy =
+              support &&
+              [-0.45, 0, 0.45].every(u => {
+                const q = at(x + u * W, soft ? 0.04 : 0.01, z);
+                return (
+                  !cast(q, [0, 1, 0], H + 0.02, 0.0004) &&
+                  clear(at(0, soft ? 0.09 : 0.05, 0), at(x + u * W, soft ? 0.09 : 0.05, z))
+                );
+              });
+          return roomy && (r.surface === 'water' || seen(at(x, H / 2, z + 0.03)));
+        };
+  const E = mode === 'pin' ? null : ENVELOPE[r.surface],
+    depths = mode === 'pin' ? [0] : [0.02, -0.04, 0.08, -0.1],
+    out = {};
+  for (const [side, sg] of [
+    ['r', 1],
+    ['l', -1],
+  ]) {
+    let best = null;
+    for (const t of depths) {
+      let lo = null,
+        hi = null;
+      for (let i = 0.04; i <= 0.36; i += 0.02) {
+        const ok = fits(sg, i, t);
+        if (ok && lo === null) lo = i;
+        if (ok) hi = i;
+        if (!ok && lo !== null) break;
+      }
+      if (lo !== null && (!best || lo < best[1] - 1e-6 || (Math.abs(lo - best[1]) < 1e-6 && hi > best[2])))
+        best = [r3(t), r3(lo), r3(hi)];
+    }
+    if (best) out[side] = best;
+  }
+  if (mode !== 'pin' && fits(1, -W / 2, E.f + 0.07)) out.f = r3(E.f + 0.07);
+  if (Object.keys(out).length) return out;
+  // места нет: на полке, камине, тесном столе карточка свисает на нитке с переднего края поверхности под вещью
+  if (mode !== 'pin') {
+    for (let e = 0.02; e <= 0.8; e += 0.01) {
+      const q = at(0, 0.06, e),
+        h = cast(q, [0, -1, 0], 0.16, 0.0004);
+      if (h && Math.abs(q[1] - h.d - p[1]) < 0.04) continue;
+      const c = at(0, -0.035 - H / 2, e + 0.008);
+      if (!cast(at(0, -0.035 - H / 2, e + 0.004), ez, 0.03, 0.0004) && (seen(c) || seen(at(0, 0.02, e))))
+        return { lip: r3(e) };
+      break;
+    }
+  }
+  return { unchecked: true };
+}
 for (const l of LOCI) {
   const ov = OVERRIDE[l.id] || {},
     o = ov.from || l.at.slice(),
@@ -177,14 +308,20 @@ for (const l of LOCI) {
   // вещь повёрнута лицом к точке обзора места
   const yaw = r.n ? null : r3(Math.atan2(v.at[0] - r.p[0], v.at[1] - r.p[2])),
     hand = ov.hand !== undefined ? ov.hand : handFrom(l.at, fy);
-  out[l.id] = Object.assign({ p: r.p, surface: r.surface }, r.n ? { n: r.n } : { yaw }, hand ? { h: hand } : {});
+  const card = cardSpot(r, yaw, v);
+  out[l.id] = Object.assign(
+    { p: r.p, surface: r.surface },
+    r.n ? { n: r.n } : { yaw },
+    hand ? { h: hand } : {},
+    card && !card.unchecked ? { c: card } : {}
+  );
   report.push(
-    `${l.id.padEnd(18)} ${r.surface.padEnd(10)} ${r.how.padEnd(22)} ${hand ? 'ладонь на стене' : 'ладонь на полу'}  ${l.title}`
+    `${l.id.padEnd(18)} ${r.surface.padEnd(10)} ${r.how.padEnd(22)} ${hand ? 'ладонь на стене' : 'ладонь на полу'}  карточка ${card ? (card.unchecked ? '—' : JSON.stringify(card)) : 'на нитке'}  ${l.title}`
   );
 }
 fs.writeFileSync(
   new URL('../src/rooms/anchors.js', import.meta.url),
-  '// Создано dev/anchors.mjs — опоры мест дворца: точка, где лежит вещь, тип поверхности, нормаль стены.\nexport default ' +
+  '// Создано dev/anchors.mjs — опоры мест дворца: точка, где лежит вещь, тип поверхности, нормаль стены, сторона карточки (c).\nexport default ' +
     JSON.stringify(out).replace(/\},"/g, '},\n"') +
     ';\n'
 );

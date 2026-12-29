@@ -37,7 +37,8 @@ import { LIGHT_ATTRS, IDS, blankLight, lightRecord, shadeLight } from './lightat
 import { Precip } from './precip.js';
 import { weatherAir } from '../core/weather.js';
 import { layout, keyAt, keyMesh } from './keys.js';
-import { tokenMesh, tokenHeight } from '../build/tokens.js';
+import { tokenMesh } from '../build/tokens.js';
+import { cardMode, cardShape, cardTexture, bounds, noteTexture, noteShape } from './cards.js';
 import { cellarRows, rowMark } from '../rooms/cellar.js';
 import { belongingMesh } from '../build/belongings.js';
 import { VISITOR_MARKS, visitorChalk } from './textures/story.js';
@@ -1639,12 +1640,16 @@ export class Engine {
     return L;
   }
   /** Вещи дворца — экземпляры: одна сетка на тип вещи и материал, у каждого экземпляра свой запечённый свет места.
-   * Ярлык — бумажная бирка на нитке, текст почерком; при вспоминании бирка пуста, у забытого дворца выцветает. */
+   * Карточка — бумага в мире рядом с вещью (src/render/cards.js), текст почерком; при вспоминании пуста, у забытого дворца выцветает. */
   setPalace(list, { dust = false, fade = false } = {}) {
     for (const o of [...this.palace.children]) {
       this.palace.remove(o);
       o.traverse(q => {
-        if (q.isLine) q.geometry.dispose();
+        if (q.geometry) q.geometry.dispose();
+        if (q.isMesh) {
+          q.material.map.dispose();
+          q.material.dispose();
+        }
       });
     }
     for (const m of [...this.palaceTokens.children]) {
@@ -1653,9 +1658,8 @@ export class Engine {
       m.dispose && m.dispose();
     }
     this.tokenGeo = this.tokenGeo || new Map();
-    this.tags = this.tags || new Map();
-    const keep = new Set(),
-      Y = new THREE.Vector3(0, 1, 0),
+    this.tokenBox = this.tokenBox || new Map();
+    const Y = new THREE.Vector3(0, 1, 0),
       X = new THREE.Vector3(1, 0, 0);
     const kinds = new Map(),
       add = (token, rec, matrix, out) => {
@@ -1671,20 +1675,19 @@ export class Engine {
       if (tilt) q.multiply(new THREE.Quaternion().setFromAxisAngle(X, tilt));
       return m.compose(new THREE.Vector3(...pos), q, new THREE.Vector3(1, 1, 1));
     };
+    const box = token => {
+      if (!this.tokenGeo.has(token)) this.tokenGeo.set(token, tokenMesh(token));
+      if (!this.tokenBox.has(token)) this.tokenBox.set(token, bounds(this.tokenGeo.get(token)));
+      return this.tokenBox.get(token);
+    };
     for (const p of list) {
       const a = p.anchor || p.at,
         onWall = !!p.normal,
         out = !zoneById[p.zone] || zoneById[p.zone].floor === null,
-        h = onWall ? 0.16 : tokenHeight(p.token),
+        yaw = onWall ? Math.atan2(p.normal[0], p.normal[1]) : p.yaw || 0,
+        rec = this.lightNear(p.id, a, p.zone, p.normal),
         g = new THREE.Group();
-      const tag = onWall
-        ? [a[0] + p.normal[0] * 0.2, a[1] + 0.34, a[2] + p.normal[1] * 0.2]
-        : [a[0], a[1] + h + 0.26, a[2]];
-      g.userData = { at: tag, zone: p.zone, phase: a[0] + a[2] };
-      if (p.token) {
-        const yaw = onWall ? Math.atan2(p.normal[0], p.normal[1]) : p.yaw || 0;
-        add(p.token, this.lightNear(p.id, a, p.zone, p.normal), place(a, yaw), out);
-      }
+      if (p.token) add(p.token, rec, place(a, yaw), out);
       if (p.hand) {
         const hp = p.hand.p,
           hn = p.hand.n;
@@ -1695,48 +1698,39 @@ export class Engine {
           out
         );
       }
-      // бирка и нитка к вещи
-      const key = `tag|${p.shown ? p.label : ''}|${!!p.current}|${p.hue}|${fade}`;
-      keep.add(key);
-      if (!this.tags.has(key))
-        this.tags.set(
-          key,
-          new THREE.SpriteMaterial({
-            map: paperTag(p.shown ? p.label : '', p.current, p.hue, fade),
-            transparent: true,
-            depthWrite: false,
-            depthTest: false,
-          })
+      // карточка: бумага рядом с вещью — домиком, на кнопке, на воде или на нитке; свет — свет места
+      const mode = cardMode(p.surface || (onWall ? 'wall' : 'table')),
+        shape = cardShape(mode, box(p.token || 'book'), p.card),
+        M = place(a, yaw),
+        mesh = new THREE.Mesh(
+          this.litGeometry(shape.G, rec, p.bright ?? 1),
+          this.cardMaterial(
+            cardTexture(p.shown ? p.label : '', {
+              current: p.current,
+              hue: p.hue,
+              fade,
+              pin: mode === 'pin',
+              seed: (a[0] * 131 + a[2] * 71) | 0,
+            }),
+            out ? 'palaceOut' : p.zone,
+            out
+          )
         );
-      const s = new THREE.Sprite(this.tags.get(key)),
-        k = p.current ? 1.12 : 1;
-      s.userData = { w: 0.44 * k, h: 0.172 * k };
-      s.scale.set(s.userData.w, s.userData.h, 1);
-      s.center.set(0.5, 0.15);
-      s.position.set(...tag);
-      s.renderOrder = 6;
-      s.name = 'tag';
-      g.add(s);
-      const top = onWall
-          ? [a[0] + p.normal[0] * 0.04, a[1] + 0.06, a[2] + p.normal[1] * 0.04]
-          : [a[0], a[1] + h * 0.9, a[2]],
-        lg = new THREE.BufferGeometry().setFromPoints([
-          new THREE.Vector3(...top),
-          new THREE.Vector3(tag[0], tag[1] + 0.01, tag[2]),
-        ]);
-      const line = new THREE.Line(
-        lg,
-        this.thread ||
-          (this.thread = new THREE.LineBasicMaterial({
-            color: 0x5a4a38,
-            transparent: true,
-            opacity: 0.8,
-            depthTest: false,
-          }))
-      );
-      line.name = 'thread';
-      line.renderOrder = 5;
-      g.add(line);
+      mesh.matrixAutoUpdate = false;
+      mesh.matrix.copy(M);
+      mesh.matrixWorldNeedsUpdate = true;
+      mesh.name = 'card';
+      mesh.receiveShadow = true;
+      g.add(mesh);
+      if (shape.thread) {
+        const line = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(shape.thread.map(q => new THREE.Vector3(...q).applyMatrix4(M))),
+          this.thread || (this.thread = new THREE.LineBasicMaterial({ color: 0x5a4a38 }))
+        );
+        line.name = 'thread';
+        g.add(line);
+      }
+      g.userData = { at: new THREE.Vector3(...shape.center).applyMatrix4(M).toArray(), zone: p.zone, mode };
       this.palace.add(g);
     }
     const bright = list.length ? (list[0].bright ?? 1) : 1,
@@ -1746,7 +1740,7 @@ export class Engine {
       nm = new THREE.Matrix3(),
       v = new THREE.Vector3();
     for (const { token, out, rec, mx } of kinds.values()) {
-      if (!this.tokenGeo.has(token)) this.tokenGeo.set(token, tokenMesh(token));
+      box(token);
       for (const b of this.tokenGeo.get(token)) {
         const k = b.mat + '|' + (out ? 1 : 0);
         if (!merged.has(k)) merged.set(k, { mat: b.mat, out, parts: [] });
@@ -1759,12 +1753,84 @@ export class Engine {
       m.name = parts.every(p => p.b.key.includes('|hand|')) ? 'hand' : 'token';
       this.palaceTokens.add(m);
     }
-    for (const [k, t] of this.tags)
-      if (!keep.has(k)) {
-        t.map.dispose();
-        t.dispose();
-        this.tags.delete(k);
-      }
+  }
+  /** Пачка { pos, nor, uv, idx } в местных осях → геометрия со светом места rec на вершинах (как у вещей дворца). */
+  litGeometry(G, rec, bright = 1) {
+    const n = G.pos.length / 3,
+      q = new THREE.BufferGeometry(),
+      A = Object.fromEntries(LIGHT_ATTRS.map(k => [k, new Uint8Array(n * 4)]));
+    for (let i = 0; i < n; i++) {
+      const f = bright * Math.sqrt(0.62 + 0.38 * (G.nor[i * 3 + 1] * 0.5 + 0.5));
+      LIGHT_ATTRS.forEach((name, j) => {
+        for (let ch = 0; ch < 4; ch++) {
+          const x = rec[j * 4 + ch];
+          A[name][i * 4 + ch] = IDS.has(name) || (name === 'aLight' && ch === 1) ? x : Math.min(255, x * f);
+        }
+      });
+    }
+    q.setAttribute('position', new THREE.Float32BufferAttribute(G.pos, 3));
+    q.setAttribute('normal', new THREE.Float32BufferAttribute(G.nor, 3));
+    q.setAttribute('uv', new THREE.Float32BufferAttribute(G.uv, 2));
+    q.setIndex(G.idx);
+    for (const k of LIGHT_ATTRS) q.setAttribute(k, new THREE.BufferAttribute(A[k], 4, !IDS.has(k)));
+    q.computeBoundingSphere();
+    return q;
+  }
+  /** Бумага со своей картинкой (карточка, записка): матовый материал дома с запечённым светом, свой на каждый лист. */
+  cardMaterial(map, env, outdoor) {
+    const m = new THREE.MeshStandardMaterial({ map, roughness: 0.93, metalness: 0 }),
+      z = zoneById[env];
+    patch(
+      m,
+      {
+        ...this.G,
+        uFireK: { value: env === 'living' ? 1 : 0 },
+        uGlow: this.G.uLamp,
+        uFlatG: { value: groupOf(env) >= 0 ? groupOf(env) : 0 },
+        uBoxOn: { value: 0 },
+        uBoxMin: { value: new THREE.Vector3() },
+        uBoxMax: { value: new THREE.Vector3() },
+        uEnvPos: { value: new THREE.Vector3() },
+        uFlat: { value: new THREE.Vector4(0, 0, 0, 0) },
+        uCube: { value: null },
+      },
+      { outdoor: outdoor || (z && z.floor === null) || undefined }
+    );
+    return m;
+  }
+  /**
+   * Записка со списком на леднике: note — { title, lines: [{ text, struck }], back, fade, hue } или null (нет дворца).
+   * Лист прижат латунным магнитом к узкой правой дверце-раме, она не открывается — записка не уезжает с дверью.
+   */
+  setNote(note) {
+    if (this.note) {
+      this.scene.remove(this.note);
+      this.note.geometry.dispose();
+      this.note.material.map.dispose();
+      this.note.material.dispose();
+      this.note = null;
+    }
+    if (!note) return;
+    const it = itemById('kitchen-fridge'),
+      at = world('kitchen-fridge', [0.48, 1.46, 0.3235]),
+      M = new THREE.Matrix4().compose(
+        new THREE.Vector3(...at),
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (it.ry || 0) + 0.025),
+        new THREE.Vector3(1, 1, 1)
+      ),
+      rec = this.lightNear('fridge-note', at, 'kitchen', [Math.sin(it.ry || 0), Math.cos(it.ry || 0)]),
+      m = new THREE.Mesh(
+        this.litGeometry(noteShape(), rec),
+        this.cardMaterial(noteTexture(note.title, note.lines, note), 'kitchen', false)
+      );
+    m.matrixAutoUpdate = false;
+    m.matrix.copy(M);
+    m.matrixWorldNeedsUpdate = true;
+    m.name = 'fridge-note';
+    m.receiveShadow = true;
+    m.userData = { zone: 'kitchen', at, back: !!note.back, lines: note.lines.length };
+    this.note = m;
+    this.scene.add(m);
   }
   /** Слить части { b (пачка Mesher), rec (запечённый свет места), M (Matrix4) } одного материала в одну сетку со светом на вершинах. */
   mergeLit(parts, mat, env, out, suffix = '', bright = 1) {
@@ -2289,14 +2355,7 @@ export class Engine {
     const k = this.fire.userData.k;
     this.fire.intensity =
       k * (1.5 + 0.18 * Math.sin(time * 9.1) + 0.14 * Math.sin(time * 14.7 + 1) + 0.1 * Math.sin(time * 5.3));
-    this.palace.children.forEach(g => {
-      const t = g.children[0];
-      if (t && t.isSprite) {
-        const k = Math.min(2.6, Math.max(1, t.position.distanceTo(this.camera.position) / 3.5));
-        t.scale.set(t.userData.w * k, t.userData.h * k, 1);
-        g.userData.k = k;
-      }
-    }); // издали бирка крупнее, чтобы читалась
+    if (this.note) this.note.visible = this.sees('kitchen');
     if (this.belong) for (const m of this.belong.group.children) m.visible = this.sees(m.userData.zone);
     if (this.inspect) {
       // окно осмотра освещено одинаково в любой час: на один кадр — дневное небо и обычная выдержка, потом всё как было
@@ -2359,67 +2418,4 @@ export class Engine {
       dpr: this.dpr,
     };
   }
-}
-/** Бумажная бирка: дырочка с ниткой слева, текст почерком; пустая — при вспоминании; выцветшая — у забытого дворца. */
-function paperTag(text, current, hue, fade) {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 200;
-  const x = c.getContext('2d'),
-    r = 22,
-    W = 500,
-    H = 140,
-    y0 = 50;
-  x.save();
-  x.translate(6, y0);
-  x.beginPath();
-  x.moveTo(40, 0);
-  x.lineTo(W - r, 0);
-  x.arcTo(W, 0, W, r, r);
-  x.lineTo(W, H - r);
-  x.arcTo(W, H, W - r, H, r);
-  x.lineTo(40, H);
-  x.lineTo(0, H - 40);
-  x.lineTo(0, 40);
-  x.closePath();
-  x.shadowColor = 'rgba(0,0,0,.35)';
-  x.shadowBlur = 8;
-  x.fillStyle = fade ? '#cfc8b8' : '#efe5cf';
-  x.fill();
-  x.shadowBlur = 0;
-  x.lineWidth = current ? 7 : 2;
-  x.strokeStyle = current ? `hsl(${hue} 60% 42%)` : 'rgba(120,96,70,.6)';
-  x.stroke();
-  x.beginPath();
-  x.arc(30, H / 2, 9, 0, 7);
-  x.fillStyle = '#6a5a48';
-  x.fill();
-  x.restore();
-  if (text) {
-    x.fillStyle = fade ? 'rgba(60,48,36,.38)' : '#2b2118';
-    x.textBaseline = 'middle';
-    let size = 74;
-    const fit = () => {
-      x.font = `${size}px "Caveat", "Neucha", cursive`;
-      return x.measureText(text).width;
-    };
-    while (fit() > 430 && size > 36) size -= 4;
-    if (fit() > 430) {
-      const words = text.split(' '),
-        lines = [''];
-      for (const w of words) {
-        const t = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w;
-        if (x.measureText(t).width <= 430 || !lines[lines.length - 1]) lines[lines.length - 1] = t;
-        else lines.push(w);
-      }
-      lines
-        .slice(0, 2)
-        .forEach((t, i) =>
-          x.fillText(t + (i === 1 && lines.length > 2 ? '…' : ''), 66, y0 + H / 2 + (i - 0.5) * size * 0.95, 430)
-        );
-    } else x.fillText(text, 66, y0 + H / 2 + 4, 430);
-  }
-  const q = new THREE.CanvasTexture(c);
-  q.anisotropy = 4;
-  return q;
 }

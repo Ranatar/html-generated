@@ -85,7 +85,7 @@ for (let i = from; i < Math.min(n, to + 1); i++) {
       villa.palace.P.items[i].locus.surface +
       ' ' +
       villa.palace.P.items[i].token +
-      (villa.engine.palace.children[i].visible ? '' : ' (бирка скрыта)'),
+      (villa.engine.palace.children[i].visible ? '' : ' (карточка скрыта)'),
     i
   );
   await page.screenshot({ path: `${dir}/${String(i + 1).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 78 });

@@ -940,12 +940,14 @@ ok(
 ok('бумаги у края читаются', await ev(() => !!villa.ACTIONS.find(q => q.item === 'cellar-note')));
 // дворцы: вещи, ладони, четыре способа, растущий подвал, тускнение
 ok(
-  'у мест лежат вещи, у пятого — бронзовая ладонь, у каждого — бирка на нитке',
+  'у мест лежат вещи, у пятого — бронзовая ладонь, у каждого — карточка; список — запиской на леднике',
   await ev(() => {
     const E = villa.engine;
     return (
       E.palace.children.length === 6 &&
-      E.palace.children.every(g => g.getObjectByName('tag') && g.getObjectByName('thread')) &&
+      E.palace.children.every(g => g.getObjectByName('card') && g.getObjectByName('card').material.map) &&
+      !!E.note &&
+      E.note.userData.zone === 'kitchen' &&
       E.palaceStats.tokens === 6 &&
       E.palaceStats.hands === 1 &&
       E.palaceTokens.children.length > 0
@@ -1009,6 +1011,17 @@ const recall = (mode, wrong = 0) =>
     },
     [mode, wrong]
   );
+ok(
+  'при вспоминании записка на леднике перевёрнута, после — снова список',
+  await ev(() => {
+    villa.palace.start('back');
+    run(2);
+    const back = villa.engine.note.userData.back;
+    villa.palace.P.phase = 'placed';
+    villa.palace.draw();
+    return back && !villa.engine.note.userData.back && villa.engine.note.userData.lines === villa.palace.P.items.length;
+  })
+);
 let r = await recall('random', 1);
 ok(`вразбивку: все 12 мест, верно 11 (${r})`, r[0] && r[1] === 12 && r[2] === 11 && r[3]);
 ok(
