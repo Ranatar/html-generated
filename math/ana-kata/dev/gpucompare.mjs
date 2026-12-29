@@ -1,6 +1,7 @@
 // Сверка шейдера «Изнутри» с процессорным эталоном: 20 точек взгляда, в каждом пикселе — ячейка, вид попадания,
-// грань или примитив, число переходов. node dev/gpucompare.mjs  (нужна собранная страница ../ana-kata.html)
+// грань или примитив, число переходов. node dev/gpucompare.mjs  (страницу отдаёт dev/serve.mjs)
 import { chromium } from 'playwright-core';
+import { serve } from './serve.mjs';
 import path from 'node:path';
 import { tesseractHouse } from '../src/core/rooms.js';
 import { buildInstruments } from '../src/core/instruments.js';
@@ -31,7 +32,8 @@ for (let i = 0; i < 20; i++) {
 
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await b.newPage({ viewport: { width: 900, height: 600 } });
-await page.goto('file://' + path.resolve('../ana-kata.html') + '#m=inside');
+const server = await serve();
+await page.goto(server.url + '#m=inside');
 await page.waitForTimeout(1500);
 const gpu = await page.evaluate(({ views, W, Hh }) => {
   const m = window.anaKata.modes.inside._debug;
@@ -43,6 +45,7 @@ const gpu = await page.evaluate(({ views, W, Hh }) => {
   });
 }, { views, W, Hh });
 await b.close();
+await server.close();
 
 let total = 0, bad = 0, worst = 0;
 const kinds = { wall: 1, cap: 2, sphere: 3, avatar: 4, far: 5 };

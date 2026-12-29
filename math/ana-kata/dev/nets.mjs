@@ -22,4 +22,4 @@ for (const name of ['cube', 'tesseract']) {
   out[name] = { trees: r.trees, overlaps: r.overlaps, nets };
   console.log(name, r.trees, 'деревьев,', nets.length, 'развёрток,', r.overlaps, 'перекрытий,', nets.filter((n) => n.cross).length, 'крест;', Date.now() - t0, 'мс');
 }
-fs.writeFileSync('src/data/nets.json', JSON.stringify(out));
+fs.writeFileSync('src/data/nets.js', '// Развёртки тессеракта и куба — считает dev/nets.mjs (npm run nets). Не править руками.\nexport default ' + JSON.stringify(out) + ';\n');

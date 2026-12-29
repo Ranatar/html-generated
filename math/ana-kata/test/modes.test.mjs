@@ -1,5 +1,6 @@
 // Развёртки, сечения, фокусы, сетчатка, адрес.
 import test from 'node:test';
+import SAVED_NETS from '../src/data/nets.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { enumerateNets, foldError, foldSign, newDoors, netWorld } from '../src/core/nets.js';
@@ -24,7 +25,7 @@ test('развёртки: 11 у куба, 261 у тессеракта, без п
   // новые двери — все смежные пары вне дерева
   assert.equal(newDoors(tess.Wd, tess.nets[0].tree).length, 24 - 7);
   // сохранённая таблица совпадает с перечислением
-  const saved = JSON.parse(fs.readFileSync(new URL('../src/data/nets.json', import.meta.url), 'utf8'));
+  const saved = SAVED_NETS;
   assert.equal(saved.tesseract.nets.length, 261); assert.equal(saved.cube.nets.length, 11);
   assert.equal(saved.tesseract.nets.filter((n) => n.cross).length, 1);
   for (const n of saved.tesseract.nets) assert.ok(foldError(netWorld('tesseract'), n.tree, s) < 1e-9);

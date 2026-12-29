@@ -4,7 +4,7 @@ import { h, facts, fmt, seg, slider, clearEl } from '../dom.js';
 import { instrument } from '../layout.js';
 import { fx } from '../tex.js';
 import { riddleBox } from '../riddles.js';
-import NETS from '../../data/nets.json';
+import NETS from '../../data/nets.js';
 import { netWorld, unfold, foldPlacement, foldSign, newDoors, placedVerts } from '../../core/nets.js';
 import { tesseractHouse } from '../../core/rooms.js';
 import { CUBE_COLORS, CUBE_NAMES } from '../../render/flat.js';

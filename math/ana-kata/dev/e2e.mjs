@@ -1,13 +1,15 @@
 // Сквозной прогон страницы: все режимы, «ступенью ниже», темы, пресеты, клавиши, экспорт, адрес.
-// node dev/e2e.mjs  (нужна собранная страница ../ana-kata.html)
+// node dev/e2e.mjs  (страницу отдаёт dev/serve.mjs)
 import { chromium } from 'playwright-core';
+import { serve } from './serve.mjs';
 import path from 'node:path';
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
 const errors = [];
 p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 p.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-const file = 'file://' + path.resolve('../ana-kata.html');
+const server = await serve();
+const file = server.url;
 const ok = [], bad = [];
 const check = (name, cond, info = '') => { (cond ? ok : bad).push(name + (info ? ' — ' + info : '')); };
 await p.goto(file);
@@ -126,6 +128,11 @@ await p.goto('about:blank'); await p.goto(file + '#m=inside&c=E&px=-0.5&py=-0.4&
   await p.waitForTimeout(800);
   check('тяготение: пресет «вдоль −y» возвращает невесомость Подпола и Купола', await p.evaluate(() => document.getElementById('gchip').textContent === '↓ y' && !location.hash.includes('gt=')));
 }
+// Глаз в отдельном потоке (модульный поток): сетчатка приходит и показывается
+await p.evaluate(() => window.anaKata.go('eye', { sc: 'tess' })); await p.waitForTimeout(1000);
+await p.evaluate(() => { for (const l of document.querySelectorAll('#mode-eye label.check')) if (l.textContent.includes('видеокарте')) l.querySelector('input').click(); });
+await p.waitForTimeout(3000);
+check('Глаз: сетчатка в отдельном потоке', await p.evaluate(() => /отдельный поток/.test(document.querySelector('#mode-eye .right').innerText) && !!window.anaKata.modes.eye._debug?.lastCpu?.()), '');
 // темы и адрес
 await p.click('#themeBtn'); await p.waitForTimeout(500);
 check('тема чертёж', await p.evaluate(() => document.body.classList.contains('theme-draft')));
@@ -133,8 +140,9 @@ await p.click('#themeBtn');
 await p.goto('about:blank'); await p.goto(file + '#m=outside&poly=24-cell&pj=stereo'); await p.waitForTimeout(1200);
 check('адрес открывает опыт', await p.evaluate(() => window.anaKata.current.id === 'outside' && location.hash.includes('24-cell')));
 await b.close();
+await server.close();
 console.log('пройдено:', ok.length); ok.forEach((s) => console.log('  ✓ ' + s));
 if (bad.length) { console.log('не пройдено:', bad.length); bad.forEach((s) => console.log('  ✗ ' + s)); }
-const errs = [...new Set(errors)].filter((e) => !/GPU stall|GL Driver/.test(e));
+const errs = [...new Set(errors)].filter((e) => !/GPU stall|GL Driver|Failed to load resource: net::ERR_/.test(e)); // внешние шрифты в песочнице недоступны
 if (errs.length) console.log('ошибки консоли:\n' + errs.join('\n'));
 process.exit(bad.length || errs.length ? 1 : 0);

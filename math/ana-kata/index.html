@@ -6,7 +6,10 @@
 <title>Ἀνὰ καὶ κατά — дом в четырёх измерениях</title>
 <meta name="description" content="Дом, сложенный в четырёхмерном пространстве, и дом из четырёхмерных комнат: развёртка тессеракта, вид снаружи, прогулка по восьми комнатам с голономией и двойными изображениями, сечения, фокусы с узлом и перчаткой, глаз четырёхмерца.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Crect x='-10' y='-10' width='20' height='20' rx='4' fill='%230b0e1d'/%3E%3Cpath d='M-7 -2H-2V-7H2V-2H7V2H2V7H-2V2H-7Z' fill='none' stroke='%23d9b25a' stroke-width='1.3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="src/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="src/styles/base.css">
+<link rel="stylesheet" href="src/styles/themes.css">
+<script type="importmap">{ "imports": { "three": "./src/vendor/three.module.js", "katex": "./src/vendor/katex/katex.mjs" } }</script>
 </head>
 <body class="theme-night">
 <header class="top">
@@ -43,6 +46,11 @@
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js"></script>
+<noscript><p class="fail">Странице нужен JavaScript.</p></noscript>
+<script type="module" src="src/ui/main.js"></script>
+<script>
+  // модули не грузятся с диска (file://): подсказать, как открыть
+  if (location.protocol === 'file:') document.body.insertAdjacentHTML('afterbegin', '<p style="margin:0;padding:10px 16px;background:#b8613f;color:#fff;font:14px sans-serif">Эта страница собрана из модулей и не открывается с диска. Откройте её через любой статический сервер из папки <code>math/ana-kata</code> (например, <code>python3 -m http.server</code>, затем <code>http://localhost:8000/</code>) или на GitHub Pages.</p>');
+</script>
 </body>
 </html>

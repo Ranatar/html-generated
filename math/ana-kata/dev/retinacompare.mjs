@@ -1,11 +1,13 @@
 // Сверка сетчатки «Глаза»: шейдер против процессорного эталона по маске видимости и номеру примитива.
-// node dev/retinacompare.mjs  (нужна собранная страница ../ana-kata.html)
+// node dev/retinacompare.mjs  (страницу отдаёт dev/serve.mjs)
 import { chromium } from 'playwright-core';
+import { serve } from './serve.mjs';
 import path from 'node:path';
 import { computeRetina } from '../src/core/retina.js';
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await b.newPage({ viewport: { width: 900, height: 600 } });
-await page.goto('file://' + path.resolve('../ana-kata.html') + '#m=eye&au=0');
+const server = await serve();
+await page.goto(server.url + '#m=eye&au=0');
 await page.waitForTimeout(1500);
 const N = 40;
 let worst = 1;
@@ -33,5 +35,6 @@ for (const sc of ['tess', 'pair', 'room', 'villa']) for (const ang of ['0_0_0_0_
   console.log(sc, ang, 'совпадает', (frac * 100).toFixed(3) + ' %', 'занятых вокселей', hits);
 }
 await b.close();
+await server.close();
 console.log('худший случай', (worst * 100).toFixed(3) + ' %');
 process.exit(worst >= 0.99 ? 0 : 1);

@@ -10,7 +10,6 @@ import { createRetinaRenderer } from '../../render/retina.js';
 import { house4, ROOMS4 } from '../../core/house4.js';
 import { cssVar, fitCanvas } from '../../render/project.js';
 
-/* global __RETINA_WORKER_SRC__ */
 function sceneGlomeCube() {
   const R = rot4FromAngles([0.4, 0.3, 0.6, 0.2, 0.5, 0.1]);
   return {
@@ -93,8 +92,7 @@ export function createEye(ctx) {
   function ensureWorker() {
     if (worker) return worker;
     try {
-      const blob = new Blob([typeof __RETINA_WORKER_SRC__ !== 'undefined' ? __RETINA_WORKER_SRC__ : ''], { type: 'text/javascript' });
-      worker = new Worker(URL.createObjectURL(blob));
+      worker = new Worker(new URL('../retina-worker-entry.js', import.meta.url), { type: 'module' });
       worker.onmessage = (e) => { workerBusy = false; lastCpu = e.data; R.showCpu(e.data.rgba, e.data.N); drawSliceView(); updatePassport(); };
     } catch (err) { worker = null; }
     return worker;
@@ -222,6 +220,6 @@ export function createEye(ctx) {
     },
     redraw() { dirty = true; },
     exportCanvas() { if (lowerOn) return lower.querySelector('canvas'); if (R) R.draw(st, cssVar('--board')); return canvas; },
-    _debug: { get R() { return R; }, camera, st, SCENES, computeRetina },
+    _debug: { get R() { return R; }, camera, st, SCENES, computeRetina, lastCpu: () => lastCpu },
   };
 }

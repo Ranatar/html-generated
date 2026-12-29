@@ -6,7 +6,7 @@ import { polytope, POLY_ORDER, cellAngleAtPeak } from '../../core/polytope.js';
 import { cssVar, fitCanvas, anaKataColor, persp4, view3 } from '../../render/project.js';
 import { qmul, qaxis, rot4FromQuats } from '../../core/rot4.js';
 import { matVec } from '../../core/vecn.js';
-import NETS from '../../data/nets.json';
+import NETS from '../../data/nets.js';
 import { netWorld, foldPlacement, foldSign, placedVerts } from '../../core/nets.js';
 import { tesseractHouse } from '../../core/rooms.js';
 

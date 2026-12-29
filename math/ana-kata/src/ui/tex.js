@@ -1,6 +1,6 @@
 // Формулы через KaTeX. Строка с $…$ разбирается на текст и формулы; блок формул — div.formula со строками в выключном виде.
 // KaTeX встроен в сборку вместе со шрифтами (woff2 в data:URI), поэтому формулы рисуются и без сети.
-import katex from 'katex/dist/katex.min.js';
+import katex from 'katex';
 
 const cache = new Map();
 function render(src, display) {
