@@ -44,7 +44,7 @@ export function tesseractHouse() {
   const rooms = M.cells.map((c) => {
     const { axis, sign } = cellAxis(c);
     const meta = NAMES[AXES[axis] + (sign > 0 ? '+' : '-')];
-    return { ...meta, axis, sign, node: axis === 1 };
+    return { ...meta, axis, sign, node: axis === 1, floor: -1, ladders: [], floorHatch: null, stand: axis !== 1 };
   });
   // грани: тип и параметры проёма (в координатах ℝ⁴)
   for (const c of M.cells) {

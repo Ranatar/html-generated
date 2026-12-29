@@ -4,11 +4,15 @@ import { instrument } from '../layout.js';
 import { fx } from '../tex.js';
 import { riddleBox } from '../riddles.js';
 import { tesseractHouse, setGravity, HALF } from '../../core/rooms.js';
+import { buildHouse, HOUSES, houseReport } from '../../core/house.js';
+import { alignToW } from '../../core/rot4.js';
+import { schlegelDistance } from '../../core/polytope.js';
+import { matVec } from '../../core/vecn.js';
 import { gravityFromAngles, gravityTable, gravityLabel, support, slideAccel, faceName, FRICTION_DEG, G0 } from '../../core/gravity.js';
 import { buildInstruments, INSTRUMENT_TITLES, findPeak } from '../../core/instruments.js';
 import { sceneByCell, traceHouse, cameraRay } from '../../core/trace.js';
 import {
-  createWalker, stepWalker, cameraOf, avatarOf, ladderNear, climb, holonomy, resetFrame, toggleArrow, angleToStand,
+  createWalker, stepWalker, cameraOf, avatarOf, ladderNear, hatchNear, climb, holonomy, resetFrame, toggleArrow, angleToStand,
   globalPos, EYE,
 } from '../../core/walker.js';
 import { toGlobal, geodesic } from '../../core/manifold.js';
@@ -26,8 +30,32 @@ const PRESETS = {
   quake: { title: 'Землетрясение', note: 'Развёртка сомкнулась: склейки появляются, и дом открывается проём за проёмом.', cell: 'E', p: [-1.6, -HALF + EYE, 0.2], fwd: [1, 0, -0.1], quake: true },
 };
 
+// Дом по ключу: тессеракт — со своими приборами; остальные — от Архитектора (приборы — следующий этап).
+const houseCache = new Map();
+function getHouse(id, vk) {
+  if (id === 'tesseract' || !HOUSES[id]) { const H = tesseractHouse(); if (!houseCache.has('tesseract')) houseCache.set('tesseract', { H, I: buildInstruments(H) }); return houseCache.get('tesseract'); }
+  const spec = HOUSES[id], v = spec.variants[vk] ? vk : Object.keys(spec.variants)[0];
+  const orientKey = id + ':' + v; // у вариантов одной ориентации разные лестницы и жёлоба (Архитектор чинит связность под их тяготение)
+  if (!houseCache.has(orientKey)) { const H = buildHouse(id, v); houseCache.set(orientKey, { H, I: { caps: H.fixtures, spheres: [], labels: [], info: {} } }); }
+  const rec = houseCache.get(orientKey);
+  rec.H.variant = v; rec.H.variantTitle = spec.variants[v].title || ''; rec.H.gScaleDefault = spec.variants[v].gScale ?? 1;
+  return rec;
+}
+// Начальная точка в доме: стоячая комната верхнего слоя, рядом с её люком; если стоячих нет — середина комнаты.
+function startPose(H) {
+  let best = -1;
+  H.rooms.forEach((r, i) => { if (r.stand && (best < 0 || r.layer < H.rooms[best].layer || (r.layer === H.rooms[best].layer && r.ladders.length > H.rooms[best].ladders.length))) best = i; });
+  if (best < 0) return { cell: 0, p: [0, 0, 0], fwd: [1, 0, 0] };
+  const r = H.rooms[best], c = H.M.cells[best], f = c.faces[r.floor];
+  const fh = r.floorHatch;
+  let dir = fh ? sub(f.verts[0], fh.c) : [1, 0, 0];
+  dir = normalize(axpy(dir, -dot(dir, f.m), f.m));
+  const foot = fh ? axpy(fh.c, Math.min(fh.r + 1.0, 0.45 * norm(sub(f.verts[0], fh.c))), dir) : f.center;
+  return { cell: best, p: axpy(foot, EYE, [0, 1, 0]), fwd: normalize(axpy(scale(dir, -1), -dot(scale(dir, -1), [0, 1, 0]), [0, 1, 0])) };
+}
+
 export function createInside(ctx) {
-  const H = tesseractHouse(), I = buildInstruments(H), scene = sceneByCell(H, I);
+  let { H, I } = getHouse('tesseract'), scene = sceneByCell(H, I);
   const L = instrument('inside');
   const canvas = h('canvas', { tabindex: 0 });
   const labels = h('div', { class: 'overlay labels' });
@@ -40,16 +68,18 @@ export function createInside(ctx) {
   L.note.textContent = 'W A S D — идти, мышь с нажатой кнопкой — смотреть, Shift — быстрее. Нажатие на пол — шаг туда.';
 
   let W = createWalker(H, I, { cell: H.byKey.E, p: [-1.4, -HALF + EYE, 0], fwd: [1, 0, 0] });
+  const isTess = () => H.id === undefined;
   resetFrame(W);
-  const st = { mask: 0x3fe, grid: 'wall', lines: true, body: true, q: 1, fov: 72, maxCross: 32, preset: '', rays: false, trail: false, sel: null, shadows: true };
+  const st = { house: 'tesseract', variant: '', friction: FRICTION_DEG, gmag: G0, mask: 0x3fe, grid: 'wall', lines: true, body: true, q: 1, fov: 72, maxCross: 32, preset: '', rays: false, trail: false, sel: null, shadows: true };
   const trail = [];
   const INST_ROOM = { line: 'E', ring: 'W', tri: 'N', gyro: 'S', cols: 'A', sphere: 'K', meridian: 'D' };
   // лучи к столбам Аны: сцены из одного столба
-  const colScenes = I.caps.map((c, i) => ({ c, i })).filter((o) => o.c.inst === 'cols').map(({ c, i }) => {
+  const makeColScenes = () => I.caps.map((c, i) => ({ c, i })).filter((o) => o.c.inst === 'cols').map(({ c, i }) => {
     const caps = H.M.cells.map(() => []), sph = H.M.cells.map(() => []);
     caps[c.cell].push({ ...c, id: i });
     return { color: c.color, scene: { caps, sph } };
   });
+  let colScenes = makeColScenes();
   let rays = [], raysAt = 0;
   function computeRays() {
     rays = [];
@@ -79,7 +109,14 @@ export function createInside(ctx) {
   let mouse = null, hover = null;
 
   // ── пульт ──
-  const presetBtns = Object.entries(PRESETS).map(([k, p]) => h('button', { onclick: () => applyPreset(k), title: p.note }, p.title));
+  const presetBox = h('div', { class: 'presets' });
+  const GEN_PRESETS = { start: { title: 'Начало', note: 'Стоячая комната верхнего пояса, рядом с люком в полу.' } };
+  const presetsOf = () => (isTess() ? PRESETS : GEN_PRESETS);
+  function renderPresets() { clearEl(presetBox); presetBox.append(...Object.entries(presetsOf()).map(([k, p]) => h('button', { onclick: () => applyPreset(k), title: p.note }, p.title))); }
+  renderPresets();
+  const ledeEl = h('p', { class: 'lede' });
+  const titleEl = h('h2', null, 'Кривой дом');
+  const tessOnly = [];
   const gridSeg = seg([['wall', 'обои'], ['rays', 'лучи'], ['both', 'оба'], ['off', 'выкл']], 'wall', (v) => { st.grid = v; ctx.onState(); });
   // ── тяготение ──
   const gst = { tilt: 0, az: 0, el: 0 }; // градусы
@@ -96,11 +133,14 @@ export function createInside(ctx) {
     slider({ label: 'куда: азимут в плоскости xz', min: -180, max: 180, step: 1, value: 0, show: (v) => fmt(v, 0) + '°', onInput: (v) => setG({ az: v }) }),
     slider({ label: 'куда: подъём к ана (+w)', min: -90, max: 90, step: 1, value: 0, show: (v) => fmt(v, 0) + '°', onInput: (v) => setG({ el: v }) }),
   ];
+  const gMagSl = slider({ label: '|g| — сила тяготения', min: 0, max: G0, step: 0.01, value: G0, show: (v) => (v < 1e-9 ? '0 — невесомость везде' : fmt(v, 2) + ' м/с²'), onInput: (v) => { st.gmag = v; applyG(); ctx.onState(); } });
+  const frSl = slider({ label: 'угол трения', min: 15, max: 60, step: 1, value: FRICTION_DEG, show: (v) => fmt(v, 0) + '°', onInput: (v) => { st.friction = v; applyG(); ctx.onState(); } });
   const gLine = h('p', { class: 'hint' });
   function applyG() {
     const D = Math.PI / 180;
-    const g = gravityFromAngles({ tilt: gst.tilt * D, az: gst.az * D, el: gst.el * D });
+    const g = gravityFromAngles({ tilt: gst.tilt * D, az: gst.az * D, el: gst.el * D }, st.gmag);
     setGravity(H, g);
+    H.frictionDeg = st.friction;
     const chip = document.getElementById('gchip'); if (chip) chip.textContent = gravityLabel(g);
     gLine.textContent = 'g = (' + g.map((x) => fmt(x, 2)).join('; ') + ') м/с²';
     passKey = ''; tableKey = '';
@@ -114,14 +154,13 @@ export function createInside(ctx) {
   const instChecks = Object.entries(INST_IDS).filter(([k]) => k !== 'rail' && k !== 'ladder').map(([k, id]) =>
     check(INSTRUMENT_TITLES[k], true, (on) => { st.mask = on ? st.mask | (1 << id) : st.mask & ~(1 << id); ctx.onState(); }));
   L.left.append(
-    h('h2', null, 'Кривой дом'),
-    h('p', { class: 'lede' }, 'Восемь кубических комнат — поверхность тессеракта. Вокруг каждого ребра сходятся три комнаты, а не четыре; вся кривизна — на рёбрах, в комнатах пространство плоское.'),
-    h('h3', null, 'Пресеты'), h('div', { class: 'presets' }, presetBtns),
+    titleEl, ledeEl,
+    h('h3', null, 'Пресеты'), presetBox,
     h('h3', null, 'Тяготение'),
-    h('p', { class: 'lede' }, 'Вектор тяготения в ℝ⁴ можно повернуть. В каждой комнате действует его часть, лежащая в пространстве комнаты; пол — та грань, в которую она давит, и он становится скатом. Круче ' + FRICTION_DEG + '° — скользишь; если «пол» оказался стеной с проёмом — падаешь в соседнюю комнату.'),
+    h('p', { class: 'lede' }, 'Вектор тяготения в ℝ⁴ можно повернуть. В каждой комнате действует его часть, лежащая в пространстве комнаты; пол — та грань, в которую она давит, и он становится скатом. Круче угла трения (по умолчанию ' + FRICTION_DEG + '°) — скользишь; если «пол» оказался стеной с проёмом — падаешь в соседнюю комнату.'),
     h('div', { class: 'presets' }, G_PRESETS.map(([label, a]) => h('button', { onclick: () => setG(a) }, label))),
-    ...gSl, gLine,
-    h('h3', null, 'Приборы комнат'), ...instChecks,
+    ...gSl, gMagSl, frSl, gLine,
+    ...[h('h3', null, 'Приборы комнат'), ...instChecks].map(keepTess),
     h('h3', null, 'Вид'),
     h('div', { class: 'lab' }, 'Координатная сетка: обои на стенах (линии x, y, z, w через ¼ м) или лучи в пространстве (прямые, где две координаты — целые)'),
     gridSeg,
@@ -132,17 +171,55 @@ export function createInside(ctx) {
     check('в невесомости держать горизонт (без крена; поворот — только числом)', false, (v) => { st.hold = v; W.holdHorizon = v; }),
     h('div', { class: 'ctl' }, h('label', null, h('span', null, 'качество')), seg([['1', 'полное'], ['0.75', '¾'], ['0.5', '½']], '1', (v) => { st.q = +v; R && R.setScale(st.q); })),
     h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { resetFrame(W); ctx.toast('Репер обнулён: отсчёт поворота — от этой комнаты'); } }, 'обнулить репер'),
-      h('button', { class: 'btn', onclick: () => applyPreset('corridor') }, 'вернуться в Восток')),
+      h('button', { class: 'btn', onclick: () => applyPreset(isTess() ? 'corridor' : 'start') }, 'в начало')),
     h('h3', null, 'Клавиши'),
     h('div', { class: 'keys', html: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> идти или плыть · мышь — смотреть · <kbd>Shift</kbd> быстрее<br><kbd>R</kbd> подняться по лестнице в Купол · <kbd>F</kbd> спуститься в Подпол<br>в невесомости: <kbd>Space</kbd>/<kbd>C</kbd> вверх/вниз, <kbd>Q</kbd>/<kbd>E</kbd> крен<br><kbd>E</kbd> или <kbd>G</kbd> — взять или поставить стрелку в Юге<br>в невесомости толкаться можно только от поручня или стены — дальше по инерции' }),
-    riddleBox([
+    keepTess(riddleBox([
       { q: 'Идёшь прямо по нити Востока. Через сколько комнат вернёшься в Восток?', answer: () => I.info.line.roomsCount, explain: 'Прямая обходит «экватор» из четырёх боковых комнат.' },
       { q: 'Куда ведёт люк в полу Востока?', answer: ['Подпол', 'в подпол'], explain: 'Все шесть полов выходят в одну невесомую комнату.' },
       { q: 'Окружность радиуса 1,2 м вокруг ребра: длина в метрах?', answer: () => I.info.ring.length, tol: 0.01, explain: 'Три четверти от 2π·1,2: у ребра 270°.' },
       { q: 'Сколькими путями вокруг ребра — через одну или две комнаты — свет от среднего столба приходит к глазу в точке пресета «У ребра»?', answer: 2, explain: 'По обе стороны ребра. Есть и третье, узкое изображение — свет, прошедший три проёма в обход другого ребра: дом замкнут, и длинных путей в нём много.' },
-    ]),
+    ])),
   );
 
+  function keepTess(el) { tessOnly.push(el); return el; }
+  const LEDE_T = 'Восемь кубических комнат — поверхность тессеракта. Вокруг каждого ребра сходятся три комнаты, а не четыре; вся кривизна — на рёбрах, в комнатах пространство плоское.';
+  function renderLede() {
+    if (isTess()) { titleEl.textContent = 'Кривой дом'; ledeEl.textContent = LEDE_T; }
+    else {
+      const P = H.M.P, k = P.peaks[0].cells.length;
+      titleEl.textContent = H.title + (H.variantTitle ? ' — ' + H.variantTitle : '');
+      ledeEl.textContent = `${H.rooms.length} комнат — поверхность ${H.title.replace('ячейник', 'ячейника')}. У каждого ребра сходятся ${k} комнаты; дом сложен из геометрии сам: Архитектор нашёл пол каждой комнаты, пороги, люки и лестницы так, чтобы из любой комнаты можно было попасть в любую.`;
+    }
+    for (const el of tessOnly) el.hidden = !isTess();
+  }
+  // выбор дома в шапке
+  const houseSel = document.getElementById('houseSel');
+  function syncHouseSel() { if (houseSel) houseSel.value = st.house + (st.variant && HOUSES[st.house] && Object.keys(HOUSES[st.house].variants).length > 1 ? ':' + st.variant : ''); }
+  if (houseSel) houseSel.addEventListener('change', () => {
+    const [id, vk] = houseSel.value.split(':');
+    if (!active) { ctx.go('inside', { h: id, hv: vk || '' }); return; }
+    loadHouse(id, vk || '');
+  });
+  function loadHouse(id, vk, silent) {
+    const rec = getHouse(id, vk);
+    H = rec.H; I = rec.I; scene = sceneByCell(H, I);
+    st.house = H.id || 'tesseract'; st.variant = H.variant || '';
+    st.gmag = G0 * (H.gScaleDefault ?? 1); gMagSl.set(st.gmag);
+    if (R) R.setHouse(H, I);
+    colScenes = makeColScenes(); rays = []; trail.length = 0;
+    mapProj = null;
+    applyG();
+    if (isTess()) W = createWalker(H, I, { cell: H.byKey.E, p: [-1.4, -HALF + EYE, 0], fwd: [1, 0, 0] });
+    else W = createWalker(H, I, startPose(H));
+    W.holdHorizon = !!st.hold; resetFrame(W); st.preset = ''; st.sel = null;
+    renderPresets(); renderLede(); syncHouseSel(); passKey = ''; tableKey = '';
+    if (!silent) { ctx.toast(isTess() ? 'Дом: тессеракт' : 'Дом: ' + H.title + (H.variantTitle ? ' — ' + H.variantTitle : '') + '. ' + reportLine(houseReport(H, { g: H.g, frictionDeg: H.frictionDeg }))); ctx.onState(); }
+  }
+  function reportLine(r) {
+    return `${r.rooms} комнат: стоят ${r.stand}, скользких ${r.slippery}, невесомых ${r.weightless}; порогов ${r.doors}, люков ${r.hatches}, лестниц ${r.ladders}` + (r.connected ? ', дом связен' : `, частей ${r.components} (вне главной — ${r.outside})`);
+  }
+  renderLede();
   // ── ввод ──
   const isTyping = (e) => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
   window.addEventListener('keydown', (e) => {
@@ -175,9 +252,12 @@ export function createInside(ctx) {
   canvas.addEventListener('pointerleave', () => { mouse = null; });
   const look = { yaw: 0, pitch: 0 };
 
+  const nbName = (fi) => H.rooms[H.M.cells[W.cell].faces[fi].nb].name;
   function doClimb(up) {
-    if (climb(W, up)) ctx.toast(up ? 'Вверх по лестнице — в Купол' : 'Вниз по лестнице — в Подпол');
-    else if (W.mode === 'walk') ctx.toast('Лестница — у люка в полу, подойди ближе');
+    const L = up ? ladderNear(W) : hatchNear(W);
+    const target = L ? nbName(L.face) : '';
+    if (climb(W, up)) ctx.toast(up ? 'Вверх по лестнице — в ' + target : 'Вниз сквозь люк — в ' + target);
+    else if (W.mode === 'walk') ctx.toast(up ? 'Лестницы рядом нет' : 'Люк в полу — подойди ближе');
   }
   function doArrow() {
     const r = toggleArrow(W);
@@ -187,8 +267,9 @@ export function createInside(ctx) {
   }
   function doAction() {
     const g = I.info.gyro;
-    if (W.cell === g.cell && Math.hypot(W.p[0] - g.pos[0], W.p[2] - g.pos[2]) < 1.6) doArrow();
-    else if (ladderNear(W)) ctx.toast('У лестницы: R — вверх в Купол, F — вниз в Подпол');
+    if (g && W.cell === g.cell && Math.hypot(W.p[0] - g.pos[0], W.p[2] - g.pos[2]) < 1.6) doArrow();
+    else if (ladderNear(W)) ctx.toast('У лестницы: R — вверх в ' + nbName(ladderNear(W).face));
+    else if (hatchNear(W)) ctx.toast('У люка: F — вниз в ' + nbName(hatchNear(W).face));
     else ctx.toast('Здесь нечего взять: E действует у стрелки в Юге');
   }
   function clickFloor() {
@@ -203,8 +284,7 @@ export function createInside(ctx) {
     if (W.mode !== 'walk') return;
     const hit = traceHouse(H, scene, cam.cell, cam.pos, v, { mask: () => true });
     if (!hit || hit.kind !== 'wall') return;
-    const c = H.M.cells[hit.cell], f = c.faces[hit.face];
-    if (Math.abs(f.m[1]) < 0.5 || f.m[1] > 0) return; // только пол
+    if (hit.cell !== W.cell || hit.face !== W.sup) return; // только свой пол
     const hv = [v[0], 0, v[2]], hl = norm(hv);
     if (hl < 1e-6) return;
     const dist = hit.t * hl - 0.4;
@@ -220,6 +300,12 @@ export function createInside(ctx) {
   }
 
   function applyPreset(k) {
+    if (!isTess()) {
+      st.preset = k;
+      W = createWalker(H, I, startPose(H)); W.holdHorizon = !!st.hold; trail.length = 0; st.sel = null; resetFrame(W); quakeT = -1;
+      ctx.toast(GEN_PRESETS[k] ? GEN_PRESETS[k].note : ''); ctx.onState();
+      return;
+    }
     const p = PRESETS[k];
     st.preset = k;
     W = createWalker(H, I, { cell: H.byKey[p.cell], p: p.p || [0, -HALF + EYE, 0], fwd: p.fwd || [1, 0, 0] });
@@ -244,7 +330,20 @@ export function createInside(ctx) {
 
   // ── карта: диаграмма Шлегеля тессеракта ──
   const MAPD = 2.9;
+  // карта другого дома: диаграмма Шлегеля, внешняя ячейка — нижняя (или с наименьшим центром по y)
+  let mapProj = null;
+  function genericMap() {
+    if (mapProj) return mapProj;
+    const P = H.M.P, k = H.M.k;
+    let out = 0; P.cells.forEach((c, i) => { if (c.center[1] < P.cells[out].center[1] - 1e-9) out = i; });
+    const Rm = alignToW(P.cells[out].normal), D = schlegelDistance(P, P.cells[out]);
+    const raw = H.M.V.map((X) => persp4(matVec(Rm, X.map((x) => x / k)), D));
+    let mx = 0; for (const q of raw) if (q) mx = Math.max(mx, Math.hypot(q[0], q[1], q[2]));
+    mapProj = { Rm, D, k, mx, out };
+    return mapProj;
+  }
   function drawMap() {
+    if (!isTess()) { drawMapGeneric(); return; }
     const { w, h: hh } = fitCanvas(map);
     const g = map.getContext('2d');
     g.clearRect(0, 0, w, hh);
@@ -282,6 +381,35 @@ export function createInside(ctx) {
     g.fillText('карта: Ана снаружи, Ката внутри', 6, hh - 6);
   }
 
+  function drawMapGeneric() {
+    const { w, h: hh } = fitCanvas(map);
+    const g = map.getContext('2d');
+    g.clearRect(0, 0, w, hh);
+    const mp = genericMap();
+    const cam = { yaw: 0.55, pitch: 0.42, dist: 14, scale: Math.min(w, hh) / (2.3 * mp.mx), cx: w / 2, cy: hh / 2 + 4 };
+    const pr = (X) => { const p = persp4(matVec(mp.Rm, X.map((x) => x / mp.k)), mp.D); return p ? view3(p, cam) : [0, 0, 0]; };
+    const P = H.M.P, V = H.M.V.map(pr);
+    g.lineCap = 'round'; g.strokeStyle = cssVar('--line'); g.lineWidth = P.edges.length > 700 ? 0.6 : 1;
+    g.beginPath();
+    for (const [a, b] of P.edges) { g.moveTo(V[a][0], V[a][1]); g.lineTo(V[b][0], V[b][1]); }
+    g.stroke();
+    const cv = new Set(P.cells[W.cell].verts);
+    g.strokeStyle = H.rooms[W.cell].color; g.lineWidth = 2.4;
+    for (const [a, b] of P.edges) if (cv.has(a) && cv.has(b)) { g.beginPath(); g.moveTo(V[a][0], V[a][1]); g.lineTo(V[b][0], V[b][1]); g.stroke(); }
+    if (st.trail && trail.length > 1) {
+      g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1.2; g.beginPath();
+      trail.forEach((P4, i) => { const s = pr(P4); i ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); });
+      g.stroke();
+    }
+    const q = pr(globalPos(W));
+    g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 1;
+    g.beginPath(); g.arc(q[0], q[1], 3.5, 0, 2 * Math.PI); g.fill(); g.stroke();
+    const tip = pr(toGlobal(H.M, W.cell, axpy(W.p, 0.9, W.fwd)));
+    g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(tip[0], tip[1]); g.stroke();
+    g.fillStyle = cssVar('--dim'); g.font = 10 * (window.devicePixelRatio || 1) + 'px sans-serif';
+    g.fillText('карта: снаружи — ' + H.rooms[mp.out].name, 6, hh - 6);
+  }
+
   // ── паспорт ──
   const passport = h('div');
   L.right.append(h('h2', null, 'Паспорт'), passport);
@@ -304,6 +432,7 @@ export function createInside(ctx) {
   let tableKey = '';
   const gTableBox = h('div');
   function gravityTableEl() {
+    if (!isTess() && H.rooms.length > 8) return gravityBeltsEl();
     const rows = gravityTable(H);
     const tbl = h('table', { class: 'doors-table' });
     tbl.append(h('tr', null, h('td', null, h('b', null, 'комната')), h('td', null, h('b', null, '|g| в ней')), h('td', null, h('b', null, 'пол')), h('td', null, h('b', null, 'уклон'))));
@@ -311,9 +440,41 @@ export function createInside(ctx) {
       h('td', null, h('span', { class: 'swatch', style: { background: r.color } }), r.name),
       h('td', null, r.weightless ? 'невесомость' : fmt(r.mag, 2)),
       h('td', null, r.weightless ? '—' : r.floor),
-      h('td', { class: r.sliding ? 'new' : '' }, r.weightless ? '—' : fmt((r.slope * 180) / Math.PI, 1) + '°' + (r.sliding ? ', скользко' : ''))));
+      h('td', { class: r.sliding ? 'new' : '' }, r.weightless ? '—' : fmt(r.slope * DEG < 0.05 ? 0 : r.slope * DEG, 1) + '°' + (r.sliding ? ', скользко' : ''))));
     const nW = rows.filter((r) => r.weightless).length;
     return h('div', null, h('h3', null, 'Тяготение по комнатам'), tbl, h('p', { class: 'explain' }, nW ? `Невесомых комнат: ${nW}. Тяготение в них перпендикулярно всему их пространству.` : 'Невесомых комнат нет: тяготение не перпендикулярно ни одной комнате целиком.'));
+  }
+  // для больших домов — по поясам (слоям)
+  function gravityBeltsEl() {
+    const rows = gravityTable(H), belts = new Map();
+    rows.forEach((r, i) => {
+      const L = H.rooms[i].layer, b = belts.get(L) || { name: H.rooms[i].name.replace(/ · \d+$/, ''), n: 0, mag: [Infinity, -Infinity], slope: [Infinity, -Infinity], w: 0, sl: 0, color: H.rooms[i].color };
+      b.n++; if (r.weightless) b.w++; else { b.mag = [Math.min(b.mag[0], r.mag), Math.max(b.mag[1], r.mag)]; b.slope = [Math.min(b.slope[0], r.slope), Math.max(b.slope[1], r.slope)]; if (r.sliding) b.sl++; }
+      belts.set(L, b);
+    });
+    const r0 = (x) => (Math.abs(x) < 0.05 ? 0 : x);
+    const rng = (a, f = 1) => (a[0] === Infinity ? '—' : Math.abs(a[1] - a[0]) * f < 0.05 ? fmt(r0(a[0] * f), 1) : fmt(r0(a[0] * f), 1) + '…' + fmt(r0(a[1] * f), 1));
+    const tbl = h('table', { class: 'doors-table' });
+    tbl.append(h('tr', null, ...['пояс', 'комнат', '|g|', 'уклон', 'скользких'].map((x) => h('td', null, h('b', null, x)))));
+    for (const [, b] of [...belts].sort((a, c) => a[0] - c[0])) tbl.append(h('tr', null, h('td', null, h('span', { class: 'swatch', style: { background: b.color } }), b.name), h('td', null, String(b.n)), h('td', null, b.w === b.n ? 'невесомость' : rng(b.mag)), h('td', null, b.w === b.n ? '—' : rng(b.slope, DEG) + '°'), h('td', { class: b.sl ? 'new' : '' }, String(b.sl))));
+    return h('div', null, h('h3', null, 'Тяготение по поясам'), tbl);
+  }
+  let repKey = '', repEl = h('div');
+  function houseCard() {
+    const k = H.g.join() + '|' + H.frictionDeg;
+    if (k !== repKey) {
+      repKey = k;
+      const r = houseReport(H, { g: H.g, frictionDeg: H.frictionDeg }), base = H.report;
+      clearEl(repEl);
+      repEl.append(h('div', { class: 'explain' }, h('h3', null, 'Дом и Архитектор'),
+        facts([
+          ['комнат', String(r.rooms)], ['стоят / скользких / невесомых', r.stand + ' / ' + r.slippery + ' / ' + r.weightless],
+          ['порогов, люков, окон', base.doors + ', ' + base.hatches + ', ' + base.windows], ['лестниц (из них в ямах)', base.ladders + ' (' + base.pits + ')'],
+          ['связность сейчас', r.connected ? 'из любой комнаты — в любую' : `частей ${r.components}; вне главной ${r.outside} комнат`],
+        ]),
+        h('p', null, r.connected ? 'Пол, пороги, люки и лестницы найдены из геометрии и тяготения «как строили» (угол трения ' + FRICTION_DEG + '°). Граф переходов пересчитывается при каждом повороте тяготения и угле трения.' : 'При этом тяготении или угле трения часть лестниц стоит на скользком полу или полы стали стенами: дом распался. Верни тяготение «как строили» или увеличь угол трения.')));
+    }
+    return repEl;
   }
   function updatePassport() {
     const room = H.rooms[W.cell];
@@ -325,23 +486,24 @@ export function createInside(ctx) {
     const rows = [
       ['комната', h('span', null, h('span', { class: 'swatch', style: { background: room.color } }), room.name)],
       ['тяготение', S.weightless ? 'невесомость' : fmt(S.mag, 2) + ' м/с²' + (S.mag < G0 - 1e-6 ? ' (из ' + fmt(G0, 2) + ')' : '')],
-      S.weightless ? null : ['опора', supName() + ', уклон ' + fmt((S.slope * 180) / Math.PI, 1) + '°'],
+      S.weightless ? null : ['опора', supName() + ', уклон ' + fmt(S.slope * DEG < 0.05 ? 0 : S.slope * DEG, 1) + '°'],
       ['движение', W.mode === 'walk' ? (W.state === 'скользит' ? 'скользишь, ' + fmt(norm(W.slide), 1) + ' м/с' : W.state === 'упёрся' ? 'скатился и упёрся в стену' : 'ходьба') : W.mode === 'float' ? (S.weightless ? (W.grip ? 'полёт, рядом ' + W.grip : 'полёт по инерции, ' + fmt(norm(W.vel), 1) + ' м/с') : 'падение, ' + fmt(norm(W.vel), 1) + ' м/с') : 'лестница'],
       ['точка в ℝ⁴', '(' + X.map((x) => fmt(x, 2)).join('; ') + ')'],
       ['пройдено', fmt(W.distance, 1) + ' м, проёмов ' + W.crossings],
       ['поворот репера', hol === null ? 'вне комнаты отсчёта (' + H.rooms[W.refCell].name + ')' : fmt(hol * DEG, 1) + '°', 'ortho'],
-      W.arrow ? ['стрелка', arr === null ? 'в руках' : fmt(Math.abs(arr) * DEG, 1) + '° к подставке', 'ortho'] : (W.cell === I.info.gyro.cell ? ['стрелка на подставке', fmt(Math.abs(Math.atan2(W.standDir[2], W.standDir[0])) * DEG, 1) + '° от исходного', 'ortho'] : null),
+      W.arrow ? ['стрелка', arr === null ? 'в руках' : fmt(Math.abs(arr) * DEG, 1) + '° к подставке', 'ortho'] : (I.info.gyro && W.cell === I.info.gyro.cell ? ['стрелка на подставке', fmt(Math.abs(Math.atan2(W.standDir[2], W.standDir[0])) * DEG, 1) + '° от исходного', 'ortho'] : null),
       hv ? ['под курсором', hv] : null,
       st.rays ? ['лучей к столбам', rays.length + ' (столбов ' + colScenes.length + ')'] : null,
     ];
     clearEl(passport);
     passport.append(facts(rows));
     if (S.weightless) passport.append(h('p', { class: 'explain' }, 'Тяготение здесь перпендикулярно всему пространству комнаты: оно прижимает её «пол» в четвёртом измерении, а внутри ничего не весит.'));
-    else if (slideAccel(S) > 0) passport.append(h('p', { class: 'explain' }, 'Пол круче угла трения (' + FRICTION_DEG + '°): скатываешься, пока не упрёшься в стену.'));
-    const card = instrumentCard(st.sel || room.key);
+    else if (slideAccel(S, H.frictionDeg) > 0) passport.append(h('p', { class: 'explain' }, 'Пол круче угла трения (' + fmt(H.frictionDeg, 0) + '°): скатываешься, пока не упрёшься в стену' + (room.pit ? ' — там лестница: R — вверх.' : '.')));
+    if (!isTess()) passport.append(houseCard());
+    const card = isTess() ? instrumentCard(st.sel || room.key) : null;
     if (card) passport.append(st.sel && st.sel !== room.key ? h('p', { class: 'stage-note' }, 'Прибор, на который ты нажал (нажми на стену — вернуться к прибору этой комнаты):') : null, card);
     if (st.preset && PRESETS[st.preset]) passport.append(h('p', { class: 'stage-note' }, PRESETS[st.preset].note));
-    const tk = H.g.join();
+    const tk = H.g.join() + '|' + H.frictionDeg + '|' + (H.id || 't');
     if (tk !== tableKey) { tableKey = tk; clearEl(gTableBox); gTableBox.append(gravityTableEl()); }
     passport.append(gTableBox);
   }
@@ -351,7 +513,8 @@ export function createInside(ctx) {
     const hit = traceHouse(H, scene, cam.cell, cam.pos, cameraRay(cam, mouse.u, mouse.v), { mask: (k) => (st.mask >> (INST_IDS[k] || 0)) & 1 || !INST_IDS[k], avatar: st.body ? avatarOf(W) : null });
     if (!hit) { hover = null; return; }
     const room = H.rooms[hit.cell].name;
-    const what = hit.kind === 'wall' ? (Math.abs(H.M.cells[hit.cell].faces[hit.face].m[1]) > 0.5 ? (H.M.cells[hit.cell].faces[hit.face].m[1] < 0 ? 'пол' : 'потолок') : 'стена')
+    const fw = hit.kind === 'wall' ? H.M.cells[hit.cell].faces[hit.face] : null;
+    const what = hit.kind === 'wall' ? (isTess() ? (Math.abs(fw.m[1]) > 0.5 ? (fw.m[1] < 0 ? 'пол' : 'потолок') : 'стена') : (hit.face === H.rooms[hit.cell].floor ? 'пол' : 'стена'))
       : hit.kind === 'cap' ? (INSTRUMENT_TITLES[I.caps[hit.id].inst] || 'прибор').toLowerCase()
         : hit.kind === 'sphere' ? (INSTRUMENT_TITLES[I.spheres[hit.id].inst] || 'прибор').toLowerCase() : hit.kind === 'avatar' ? 'ты сам' : 'туман';
     hover = `${what}, ${room}; ${fmt(hit.t, 1)} м, проёмов ${hit.crossings}`;
@@ -372,11 +535,11 @@ export function createInside(ctx) {
   }
   function updateActions() {
     clearEl(actions);
-    if (ladderNear(W)) {
-      actions.append(h('button', { onclick: () => doClimb(false) }, '↓ в Подпол (F)'), h('button', { onclick: () => doClimb(true) }, '↑ в Купол (R)'));
-    }
+    const Ln = ladderNear(W), Hn = hatchNear(W);
+    if (Hn) actions.append(h('button', { onclick: () => doClimb(false) }, '↓ в ' + nbName(Hn.face) + ' (F)'));
+    if (Ln) actions.append(h('button', { onclick: () => doClimb(true) }, '↑ в ' + nbName(Ln.face) + ' (R)'));
     const g = I.info.gyro;
-    if (W.cell === g.cell && Math.hypot(W.p[0] - g.pos[0], W.p[2] - g.pos[2]) < 1.6) actions.append(h('button', { onclick: doArrow }, W.arrow ? 'поставить стрелку (G)' : 'взять стрелку (G)'));
+    if (g && W.cell === g.cell && Math.hypot(W.p[0] - g.pos[0], W.p[2] - g.pos[2]) < 1.6) actions.append(h('button', { onclick: doArrow }, W.arrow ? 'поставить стрелку (G)' : 'взять стрелку (G)'));
   }
 
   // ── кадр ──
@@ -408,7 +571,7 @@ export function createInside(ctx) {
     const av = st.body ? avatarOf(W) : null;
     let arrow = null;
     if (W.arrow) { const a = avatarOf(W); arrow = { pos: add(add(a.feet, scale(a.up, 1.15)), scale(a.fwd, 0.45)), dir: normalize(W.arrow.v) }; }
-    const gy = I.info.gyro, stand = W.arrow ? null : { cell: gy.cell, pos: gy.pos, dir: W.standDir };
+    const gy = I.info.gyro, stand = W.arrow || !gy ? null : { cell: gy.cell, pos: gy.pos, dir: W.standDir };
     R.uniforms.uShadows.value = st.shadows ? 1 : 0;
     R.setView(cam, av, arrow, stand);
     R.render();
@@ -460,23 +623,28 @@ export function createInside(ctx) {
     setLower,
     getState() {
       const r = (x) => Math.round(x * 1000) / 1000;
-      return { c: H.rooms[W.cell].key, px: r(W.p[0]), py: r(W.p[1]), pz: r(W.p[2]), fx: r(W.fwd[0]), fy: r(W.fwd[1]), fz: r(W.fwd[2]), mk: st.mask, ...(st.preset ? { pr: st.preset } : {}), ...(gst.tilt ? { gt: gst.tilt, ga: gst.az, ge: gst.el } : {}), ...(st.grid !== 'wall' ? { gr: st.grid } : {}) };
+      return { ...(isTess() ? {} : { h: H.id, ...(H.variant && Object.keys(HOUSES[H.id].variants).length > 1 ? { hv: H.variant } : {}) }), ...(st.friction !== FRICTION_DEG ? { mu: st.friction } : {}), ...(Math.abs(st.gmag - G0 * (H.gScaleDefault ?? 1)) > 1e-6 ? { gm: Math.round(st.gmag * 100) / 100 } : {}), c: H.rooms[W.cell].key, px: r(W.p[0]), py: r(W.p[1]), pz: r(W.p[2]), fx: r(W.fwd[0]), fy: r(W.fwd[1]), fz: r(W.fwd[2]), mk: st.mask, ...(st.preset ? { pr: st.preset } : {}), ...(gst.tilt ? { gt: gst.tilt, ga: gst.az, ge: gst.el } : {}), ...(st.grid !== 'wall' ? { gr: st.grid } : {}) };
     },
     setState(s) {
+      const want = s.h && HOUSES[s.h] ? s.h : 'tesseract', wv = s.hv || '';
+      if (want !== st.house || (want !== 'tesseract' && wv && wv !== st.variant)) loadHouse(want, wv, true);
+      st.friction = s.mu !== undefined && Number.isFinite(+s.mu) ? +s.mu : FRICTION_DEG; frSl.set(st.friction);
+      if (s.gm !== undefined && Number.isFinite(+s.gm)) { st.gmag = +s.gm; gMagSl.set(st.gmag); }
       setG({ tilt: +s.gt || 0, az: +s.ga || 0, el: +s.ge || 0 }, true);
       st.grid = ['wall', 'rays', 'both', 'off'].includes(s.gr) ? s.gr : 'wall'; gridSeg.set(st.grid);
-      if (s.pr && PRESETS[s.pr] && s.c === undefined) { applyPreset(s.pr); return; }
+      if (s.pr && presetsOf()[s.pr] && s.c === undefined) { applyPreset(s.pr); return; }
       if (s.c && H.byKey[s.c] !== undefined) {
-        W = createWalker(H, I, { cell: H.byKey[s.c], p: [+s.px || 0, +s.py || -HALF + EYE, +s.pz || 0], fwd: [+s.fx || 1, +s.fy || 0, +s.fz || 0] });
+        W = createWalker(H, I, { cell: H.byKey[s.c], p: [+s.px || 0, s.py !== undefined ? +s.py : -HALF + EYE, +s.pz || 0], fwd: [+s.fx || 1, +s.fy || 0, +s.fz || 0] });
+        W.holdHorizon = !!st.hold;
         resetFrame(W);
       }
       if (typeof s.mk === 'number') st.mask = s.mk;
-      if (s.pr && PRESETS[s.pr]) st.preset = s.pr;
-      if (s.run && PRESETS[s.run]) applyPreset(s.run);
+      if (s.pr && presetsOf()[s.pr]) st.preset = s.pr;
+      if (s.run && presetsOf()[s.run]) applyPreset(s.run);
     },
     redraw() { if (!active) return; drawMap(); },
     exportCanvas() { if (lowerOn) return lower.querySelector('canvas'); if (R) R.render(); return canvas; },
     // для оснастки
-    _debug: { H, I, scene, get W() { return W; }, get R() { return R; }, camNow, applyPreset },
+    _debug: { get H() { return H; }, get I() { return I; }, get scene() { return scene; }, loadHouse, get W() { return W; }, get R() { return R; }, camNow, applyPreset },
   };
 }

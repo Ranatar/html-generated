@@ -230,7 +230,13 @@ export function buildInstruments(H, opts = {}) {
     for (let y = -HALF + 0.3; y < HALF - 0.1; y += 0.3) fixtures.push({ cell: ci, a: [r1[0], y, r1[1]], b: [r2[0], y, r2[1]], r: 0.015, color: '#a08a6a', inst: 'ladder' });
     h.ladder = { mid, dir };
     H.rooms[ci].hatchDown = h;
-    H.rooms[ci].hatchUp = hatchOf(H, ci, true);
+    const hu = hatchOf(H, ci, true);
+    H.rooms[ci].hatchUp = hu;
+    // общий вид для ходьбы (как у других домов): пол, люк в полу, лестница к люку в потолке
+    Object.assign(H.rooms[ci], {
+      floor: h.face, stand: true, floorHatch: { face: h.face, c: [h.cx, -HALF, h.cz], r: h.r },
+      ladders: [{ face: hu.face, foot: [mid[0], -HALF, mid[1]], top: [mid[0], HALF, mid[1]], disc: [hu.cx, HALF, hu.cz], len: 2 * HALF }],
+    });
   }
   // Невесомые комнаты: все шесть граней — круглые люки, вокруг каждого поручень (кольцо в 0,12 м от грани).
   for (const key of ['P', 'D']) {

@@ -29,7 +29,7 @@ export function packHouse(H, inst) {
     put(base, ...c.o);
     c.B.forEach((r, i) => put(base + 1 + i, ...r));
     put(base + 4, ...col, H.rooms[ci].node ? 1 : 0);
-    const lamp = H.rooms[ci].node ? [0, 0, 0] : [0, HALF - 0.5, 0];
+    const lamp = H.rooms[ci].lamp || (H.rooms[ci].node ? [0, 0, 0] : [0, HALF - 0.5, 0]);
     put(base + 5, ...lamp, 0);
     put(base + 6, f0, c.faces.length, k0, capsBy[ci].length);
     put(base + 7, s0, sphBy[ci].length, 0, 0);
@@ -42,7 +42,7 @@ export function packHouse(H, inst) {
       ops.forEach((o, k) => {
         const q = b + 8 + 4 * k;
         if (o.type === 1) { put(q, 1, o.r, 0, 0); put(q + 1, ...o.C); }
-        else { put(q, 2, o.w, o.h, 0); put(q + 1, ...o.M); put(q + 2, ...o.e); put(q + 3, ...o.u); }
+        else { put(q, 2, o.w, o.h, o.k || 0); put(q + 1, ...o.M); put(q + 2, ...o.e); put(q + 3, ...o.u); }
       });
     });
     f0 += c.faces.length;
@@ -73,7 +73,7 @@ uniform int uMask, uMaxCross, uIdMode;
 uniform int uAvOn, uAvCell; uniform vec3 uAvFeet, uAvUp, uAvFwd;
 uniform int uArOn; uniform vec3 uArPos, uArDir;
 uniform int uStOn, uStCell; uniform vec3 uStPos, uStDir;
-uniform vec3 uFog; uniform float uLines, uDraft, uPix; uniform int uShadows, uRays, uRayCross;
+uniform vec3 uFog; uniform vec2 uYR; uniform float uLines, uDraft, uPix; uniform int uShadows, uRays, uRayCross;
 varying vec2 vUv;
 vec4 tx(int i){ return texelFetch(uData, ivec2(i - (i / ${W}) * ${W}, i / ${W}), 0); }
 float capsule(vec3 ro, vec3 rd, vec3 pa, vec3 pb, float r){
@@ -253,7 +253,7 @@ void main(){
     int fb = uFB + (fs + fE) * ${FS};
     vec4 f4 = tx(fb + 4), f0 = tx(fb);
     vec4 X = o4 + B0*q.x + B1*q.y + B2*q.z;
-    // проёмы грани: круг |X − C| < r или арка |s| < w, t < h (в координатах ℝ⁴)
+    // проёмы грани: круг |X − C| < r или арка |s − k·t| < w, t < h (в координатах ℝ⁴)
     bool pass = false;
     float frame = 9.0;
     for (int k = 0; k < ${MAX_OPENINGS}; k++) {
@@ -266,7 +266,7 @@ void main(){
         frame = min(frame, abs(dh - oh.y));
       } else {
         vec4 d = X - oC;
-        float a = abs(dot(d, tx(ob + 2))), tt = dot(d, tx(ob + 3));
+        float tt = dot(d, tx(ob + 3)), a = abs(dot(d, tx(ob + 2)) - oh.w*tt);
         pass = pass || (a < oh.y && tt < oh.z);
         frame = min(frame, min(abs(a - oh.y) + max(tt - oh.z, 0.0), abs(tt - oh.z) + max(a - oh.y, 0.0)));
       }
@@ -275,7 +275,7 @@ void main(){
       kind = cr == uMaxCross ? 5 : 1; hid = fE;
       if (kind == 5) break;
       // координатные обои
-      float yb = clamp((X.y + ${HALF.toFixed(1)}) / ${(2 * HALF).toFixed(1)}, 0.0, 1.0);
+      float yb = clamp((X.y - uYR.x) / (uYR.y - uYR.x), 0.0, 1.0);
       vec3 base = rc * (0.55 + 0.45*yb);
       if (uDraft > 0.5) base = mix(vec3(0.97, 0.95, 0.9), rc, 0.35) * (0.85 + 0.15*yb);
       vec3 lc[4]; lc[0] = vec3(0.92, 0.38, 0.32); lc[1] = vec3(0.95, 0.92, 0.82); lc[2] = vec3(0.36, 0.82, 0.5);
@@ -305,7 +305,7 @@ void main(){
     cell = int(f4.x); entry = int(f4.y);
   }
   if (uIdMode == 1) {
-    gl_FragColor = vec4(float(cell) / 255.0, float(kind) / 255.0, float(hid < 0 ? 255 : hid - (hid / 256) * 256) / 255.0, float(crossN) / 255.0);
+    gl_FragColor = vec4(float(cell - (cell / 256) * 256) / 255.0, float(kind) / 255.0, float(hid < 0 ? 255 : hid - (hid / 256) * 256) / 255.0, float(crossN) / 255.0);
     return;
   }
   float fogK = 1.0 - exp(-total / 45.0);
@@ -315,7 +315,8 @@ void main(){
   gl_FragColor = vec4(pow(col, vec3(1.0 / 1.1)), 1.0);
 }`;
 
-export function createInsideRenderer(canvas, H, inst) {
+export function createInsideRenderer(canvas, H0, inst0) {
+  let H = H0, inst = inst0;
   const gl2 = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true });
   if (!gl2) throw new Error('Нужен WebGL2');
   const renderer = new THREE.WebGLRenderer({ canvas, context: gl2, antialias: false, preserveDrawingBuffer: true });
@@ -329,7 +330,7 @@ export function createInsideRenderer(canvas, H, inst) {
     uAvOn: { value: 1 }, uAvCell: { value: 0 }, uAvFeet: { value: new THREE.Vector3() }, uAvUp: { value: new THREE.Vector3(0, 1, 0) }, uAvFwd: { value: new THREE.Vector3(1, 0, 0) },
     uArOn: { value: 0 }, uArPos: { value: new THREE.Vector3() }, uArDir: { value: new THREE.Vector3(1, 0, 0) },
     uStOn: { value: 0 }, uStCell: { value: 0 }, uStPos: { value: new THREE.Vector3() }, uStDir: { value: new THREE.Vector3(1, 0, 0) },
-    uShadows: { value: 1 }, uRays: { value: 0 }, uRayCross: { value: 8 }, uFog: { value: new THREE.Color('#05060d') }, uLines: { value: 1 }, uDraft: { value: 0 }, uPix: { value: 0.002 },
+    uYR: { value: new THREE.Vector2(...(H.yRange || [-HALF, HALF])) }, uShadows: { value: 1 }, uRays: { value: 0 }, uRayCross: { value: 8 }, uFog: { value: new THREE.Color('#05060d') }, uLines: { value: 1 }, uDraft: { value: 0 }, uPix: { value: 0.002 },
   };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, depthTest: false, depthWrite: false });
   const geo = new THREE.BufferGeometry();
@@ -343,6 +344,14 @@ export function createInsideRenderer(canvas, H, inst) {
   return {
     renderer, uniforms,
     setScale(k) { scaleK = k; },
+    // другой дом: новая текстура данных
+    setHouse(H1, inst1) {
+      H = H1; inst = inst1;
+      const p = packHouse(H, inst);
+      uniforms.uData.value.dispose();
+      uniforms.uData.value = p.tex; uniforms.uFB.value = p.FB; uniforms.uCB.value = p.CB; uniforms.uSB.value = p.SB;
+      uniforms.uYR.value.set(...(H.yRange || [-HALF, HALF]));
+    },
     setView(camera, avatar, arrow, stand) {
       uniforms.uCamCell.value = camera.cell; set3(uniforms.uCamPos, camera.pos); set3(uniforms.uCamR, camera.right); set3(uniforms.uCamU, camera.up); set3(uniforms.uCamF, camera.fwd);
       uniforms.uTanF.value = Math.tan((camera.fov || 1.2) / 2);

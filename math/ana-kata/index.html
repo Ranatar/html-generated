@@ -23,7 +23,17 @@
   <nav class="tabs" id="tabs" role="tablist"></nav>
   <div class="top-tools">
     <label class="check" title="Тот же опыт для плоского существа и обычного куба"><input type="checkbox" id="lowerBtn"> ступенью ниже</label>
-    <span class="house-chip" title="Тяготение поворачивается в режиме «Изнутри». Дома из 5-, 16-, 24-, 120- и 600-ячейника — следующий этап.">тяготение <b id="gchip">↓ y</b> · дом: <b>тессеракт</b></span>
+    <span class="house-chip" title="Тяготение поворачивается в режиме «Изнутри»">тяготение <b id="gchip">↓ y</b> · дом:</span>
+    <select id="houseSel" class="house-sel" title="Дом в режиме «Изнутри»">
+      <option value="tesseract">тессеракт</option>
+      <option value="5-cell">5-ячейник</option>
+      <option value="24-cell">24-ячейник</option>
+      <option value="16-cell">16-ячейник</option>
+      <option value="120-cell:globe">120-ячейник — глобус</option>
+      <option value="120-cell:flat">120-ячейник — все стоят</option>
+      <option value="600-cell:flight">600-ячейник — полётный</option>
+      <option value="600-cell:slippery">600-ячейник — скользкий</option>
+    </select>
     <button id="linkBtn" class="tool" title="Скопировать ссылку на этот опыт">⎘ ссылка</button>
     <button id="pngBtn" class="tool" title="Сохранить картинку сцены">▣ PNG</button>
     <button id="svgBtn" class="tool" title="Сохранить сцену в SVG (проекции, развёртка, плоские двойники)">◇ SVG</button>

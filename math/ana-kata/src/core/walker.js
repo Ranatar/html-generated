@@ -51,7 +51,7 @@ export function createWalker(H, inst, start = {}) {
     mode: 'walk', sup: -1, state: '', S: null,
     T: identity(3), refCell: start.cell ?? H.byKey.E,
     arrow: null,          // {v} — несомая стрелка; null — стоит на подставке в Юге
-    standDir: inst.info.gyro.dir.slice(), // куда смотрит стрелка на подставке (локально в Юге)
+    standDir: inst.info.gyro ? inst.info.gyro.dir.slice() : [1, 0, 0], // куда смотрит стрелка на подставке (локально в Юге)
     holdHorizon: false,   // в невесомости держать «верх» вдоль оси комнаты, без крена
     anim: null,           // {kind:'climb'|'align', …}
     auto: null,           // автопилот: список команд
@@ -184,22 +184,32 @@ function floatMove(W, d) {
   return null;
 }
 
-// Вход в комнату из воздуха. Если вошёл снизу сквозь люк пола (или сверху сквозь люк потолка), пол — опора и
-// трение держит, посетитель хватается за лестницу и встаёт у её подножия; иначе — продолжает лететь.
+// Вход в комнату из воздуха. Вошёл снизу сквозь люк своего пола — хватаешься за край и встаёшь рядом с люком
+// (у тессеракта — у подножия лестницы). Влетел сверху и падал бы прямо в люк пола — тоже встаёшь рядом.
+// Иначе — летишь дальше под тяготением.
 function arrive(W) {
   const room = W.H.rooms[W.cell];
   const S = support(W.H.M, W.cell, W.H.g);
   W.S = S;
   if (S.weightless) { W.mode = 'float'; W.state = 'парит'; return; }
-  const hd = room.hatchDown;
-  const entry = W.H.M.cells[W.cell].faces[W.lastEntry];
-  const viaHatch = hd && entry && entry.kind === 'hatch' && Math.abs(entry.m[1]) > 0.5;
-  if (!(viaHatch && S.face === hd.face && slideAccel(S) === 0)) { W.mode = 'float'; W.state = 'падает'; return; }
-  const L = hd.ladder;
-  const out = normalize([L.mid[0] - hd.cx, 0, L.mid[1] - hd.cz]);
-  const f = W.H.M.cells[W.cell].faces[S.face];
-  const footP = [L.mid[0] + out[0] * 0.55, 0, L.mid[1] + out[2] * 0.55];
-  const foot = axpy(footP, f.h - dot(f.m, footP), f.m);
+  const fh = room.floorHatch;
+  const ok = fh && room.floor === S.face && slideAccel(S, W.H.frictionDeg) === 0;
+  let beside = false;
+  if (ok) {
+    if (W.lastEntry === fh.face) beside = true;
+    else {
+      // куда упадёшь: проекция вдоль верха комнаты на пол
+      const f = W.H.M.cells[W.cell].faces[fh.face], Y = [0, 1, 0], ky = dot(f.m, Y);
+      if (ky < -1e-6) { const q = axpy(W.p, -(dot(f.m, W.p) - f.h) / ky, Y); if (norm(sub(q, fh.c)) < fh.r + 0.35) beside = true; }
+    }
+  }
+  if (!beside) { W.mode = 'float'; W.state = 'падает'; return; }
+  const f = W.H.M.cells[W.cell].faces[fh.face];
+  // рядом с люком — в сторону середины пола (у тессеракта там лестница)
+  let dir = projOut(sub(f.center, fh.c), f.m);
+  if (norm(dir) < 1e-6) dir = room.ladders[0] ? projOut(sub(room.ladders[0].foot, fh.c), f.m) : anyPerp(f.m);
+  dir = normalize(dir);
+  const foot = axpy(fh.c, fh.r + 0.6, dir);
   const fromUp = W.up.slice(), fromFwd = W.fwd.slice();
   W.p = axpy(foot, EYE, fromUp); // выравнивание ниже держит стопу на месте и выпрямляет тело
   W.vel = [0, 0, 0]; W.slide = [0, 0, 0];
@@ -208,19 +218,33 @@ function arrive(W) {
   W.anim = { kind: 'align', t: 0, dur: 0.6, fromUp, fromFwd, toUp: S.up.slice(), toFwd: norm(heading) > 0 ? heading : anyPerp(S.up) };
 }
 
-// Может ли посетитель подняться/спуститься по лестнице здесь: стоит на полу, трение держит, лестница рядом.
+const horiz = (a, b) => { const d = sub(a, b); return Math.hypot(d[0], d[2]); };
+// Лестница рядом: стоишь на полу комнаты (на скользком — только у лестницы ямы), до её подножия меньше 1,3 м.
 export function ladderNear(W) {
   if (W.mode !== 'walk') return null;
-  const hd = W.H.rooms[W.cell].hatchDown;
-  if (!hd || W.sup !== hd.face || slideAccel(W.S || support(W.H.M, W.cell, W.H.g)) > 0) return null;
-  const L = hd.ladder;
-  return Math.hypot(W.p[0] - L.mid[0], W.p[2] - L.mid[1]) < 1.3 ? hd : null;
+  const room = W.H.rooms[W.cell];
+  if (room.floor < 0 || W.sup !== room.floor) return null;
+  const sliding = slideAccel(W.S || support(W.H.M, W.cell, W.H.g), W.H.frictionDeg) > 0;
+  for (const L of room.ladders) if ((!sliding || L.pit) && horiz(W.p, L.foot) < (L.pit ? 1.6 : 1.3)) return L;
+  return null;
+}
+// Люк в полу рядом: можно спуститься (F).
+export function hatchNear(W) {
+  if (W.mode !== 'walk') return null;
+  const room = W.H.rooms[W.cell], fh = room.floorHatch;
+  if (!fh || W.sup !== fh.face) return null;
+  return horiz(W.p, fh.c) < fh.r + 1.3 ? fh : null;
 }
 export function climb(W, upward) {
-  const room = W.H.rooms[W.cell];
-  const h = upward ? room.hatchUp : room.hatchDown;
-  if (!h || !ladderNear(W)) return false;
-  W.anim = { kind: 'climb', t: 0, dur: 1.4, from: W.p.slice(), to: [h.cx, h.y, h.cz], face: h.face, upward, fromFwd: W.fwd.slice() };
+  if (upward) {
+    const L = ladderNear(W);
+    if (!L) return false;
+    W.anim = { kind: 'climb', t: 0, dur: 1.4 * Math.max(0.6, L.len / 4), from: W.p.slice(), to: (L.disc || L.top).slice(), face: L.face, upward: true, fromFwd: W.fwd.slice() };
+  } else {
+    const fh = hatchNear(W);
+    if (!fh) return false;
+    W.anim = { kind: 'climb', t: 0, dur: 1.4, from: W.p.slice(), to: fh.c.slice(), face: fh.face, upward: false, fromFwd: W.fwd.slice() };
+  }
   W.mode = 'climb';
   return true;
 }
@@ -244,7 +268,8 @@ export function stepWalker(W, input, dt) {
     } else if (a.kind === 'climb') {
       W.p = add(scale(a.from, 1 - e), scale(a.to, e));
       if (k >= 1) {
-        W.p = axpy(a.to, 1e-6, a.upward ? [0, 1, 0] : [0, -1, 0]);
+        // чуть за грань — по её нормали — и через неё
+        W.p = axpy(a.to, 1e-6, W.H.M.cells[W.cell].faces[a.face].m);
         const entry = cross(W, a.face);
         W.anim = null;
         // внутрь новой комнаты — перпендикулярно грани входа, взгляд туда же
@@ -256,6 +281,7 @@ export function stepWalker(W, input, dt) {
         W.S = S; W.state = S.weightless ? 'парит' : 'падает';
         const side = normalize(cross3(into, Math.abs(into[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
         W.fwd = into; W.up = normalize(cross3(side, into));
+        if (!S.weightless) { W.p = axpy(W.p, -0.45, into); arrive(W); }
       }
       return;
     }
@@ -297,7 +323,7 @@ function walkFrame(W, input, dt, run) {
   look(W, input);
   const { hp, r, m } = planeAxes(W);
   const v = add(scale(hp, (input.fx || 0) * 2.2 * run), scale(r, (input.sx || 0) * 2.2 * run));
-  const a = slideAccel(S);
+  const a = slideAccel(S, W.H.frictionDeg);
   if (a > 0 && S.downhill) {
     W.slide = projOut(axpy(W.slide, a * dt, S.downhill), m);
     const sp = norm(W.slide); if (sp > 8) W.slide = scale(W.slide, 8 / sp);

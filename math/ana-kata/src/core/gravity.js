@@ -6,7 +6,7 @@ import { dot, axpy, norm, scale, normalize, matVec } from './vecn.js';
 
 export const G0 = 9.81;
 export const DOWN = [0, -G0, 0, 0];
-export const FRICTION_DEG = 35;                  // угол трения: круче — скольжение
+export const FRICTION_DEG = 38;                  // угол трения по умолчанию: круче — скольжение (настраивается)
 export const MU = Math.tan((FRICTION_DEG * Math.PI) / 180);
 const EPS = 1e-6;
 
@@ -46,17 +46,20 @@ export function support(M, ci, g) {
   return { weightless: false, gl, mag, ghat: gh, up: scale(gh, -1), face, cos, slope, downhill: tl > 1e-9 ? scale(t, 1 / tl) : null };
 }
 // Ускорение скольжения вдоль опорной грани (0, если трение держит).
-export function slideAccel(S) {
+export function slideAccel(S, frictionDeg = FRICTION_DEG) {
   if (S.weightless) return 0;
-  const a = S.mag * (Math.sin(S.slope) - MU * Math.cos(S.slope));
+  const mu = Math.tan((frictionDeg * Math.PI) / 180);
+  const a = S.mag * (Math.sin(S.slope) - mu * Math.cos(S.slope));
   return a > 0 ? a : 0;
 }
 
 // Как называется грань комнаты по архитектуре: пол, потолок, стена к соседу (в узловой комнате — люк к соседу).
 export function faceName(H, f, ci) {
   const me = H.rooms[ci], nb = H.rooms[f.nb];
-  if (!me.node && nb.node) return f.m[1] < 0 ? 'пол' : 'потолок';
-  return (me.node ? 'люк к ' : 'стена к ') + nb.to;
+  if (me.floor >= 0 && H.M.cells[ci].faces[me.floor] === f) return 'пол';
+  if (!me.node && nb.node && H.id === undefined) return f.m[1] < 0 ? 'пол' : 'потолок';
+  const kind = me.node ? 'люк' : 'стена';
+  return nb.to !== nb.name ? kind + ' к ' + nb.to : kind + ' → ' + nb.name;
 }
 // Сводка по комнатам дома для паспорта и тестов.
 export function gravityTable(H, g = H.g) {
@@ -64,12 +67,13 @@ export function gravityTable(H, g = H.g) {
     const S = support(H.M, ci, g);
     const f = S.face >= 0 ? H.M.cells[ci].faces[S.face] : null;
     const floor = f ? faceName(H, f, ci) : '—';
-    return { key: r.key, name: r.name, color: r.color, mag: S.mag, slope: S.slope, weightless: S.weightless, floor, face: S.face, sliding: slideAccel(S) > 0 };
+    return { key: r.key, name: r.name, color: r.color, mag: S.mag, slope: S.slope, weightless: S.weightless, floor, face: S.face, sliding: slideAccel(S, H.frictionDeg) > 0 };
   });
 }
 
 // Подпись для шапки.
 export function gravityLabel(g) {
+  if (norm(g) < 1e-9) return '0 — невесомость';
   const { tilt } = anglesFromGravity(g);
   const deg = (tilt * 180) / Math.PI;
   if (deg < 0.05) return '↓ y';
