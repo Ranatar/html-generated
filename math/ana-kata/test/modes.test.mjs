@@ -119,3 +119,24 @@ test('адрес: состояние → адрес → состояние на 
     assert.equal(d.st.a, st.a); assert.equal(d.st.b, st.b ? 1 : 0); assert.equal(d.st.c, st.c); assert.equal(d.st.m, st.m); assert.equal(d.st.h, st.h);
   }
 });
+
+test('срез замкнут и нормали наружу: каждое ребро сетки среза глома — у двух треугольников', () => {
+  const g = glome([0, 0, 0, 0], 1, null, [10, 18, 18]);
+  for (const w of [0, 0.5]) {
+    const sl = sliceBodies([g], [0, 0, 0, w], E0);
+    const key = (i) => [0, 1, 2].map((k) => Math.round(sl.pos[i * 3 + k] * 1e6)).join(',');
+    const edges = new Map();
+    let outward = 0, counted = 0;
+    for (let t = 0; t < sl.count; t += 3) {
+      const ks = [key(t), key(t + 1), key(t + 2)];
+      if (ks[0] === ks[1] || ks[1] === ks[2] || ks[0] === ks[2]) continue; // вырожденные (срез по вершине)
+      counted++;
+      for (let e = 0; e < 3; e++) { const a = ks[e], b = ks[(e + 1) % 3], k = a < b ? a + '|' + b : b + '|' + a; edges.set(k, (edges.get(k) || 0) + 1); }
+      const c = [0, 1, 2].map((k) => (sl.pos[t * 3 + k] + sl.pos[t * 3 + 3 + k] + sl.pos[t * 3 + 6 + k]) / 3);
+      if (c[0] * sl.nrm[t * 3] + c[1] * sl.nrm[t * 3 + 1] + c[2] * sl.nrm[t * 3 + 2] > 0) outward++;
+    }
+    const bad = [...edges.values()].filter((n) => n !== 2).length;
+    assert.equal(bad, 0, 'рёбер не у двух треугольников: ' + bad);
+    assert.ok(outward / counted > 0.999, 'нормали наружу: ' + outward + ' из ' + counted);
+  }
+});

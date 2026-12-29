@@ -3,7 +3,7 @@
 // Тот же алгоритм на процессоре — core/trace.js; режим ID выводит номер ячейки, вид попадания и число переходов,
 // чтобы сверять картинки.
 import * as THREE from 'three';
-import { HALF, DOOR_HALF_W, DOOR_H, HATCH } from '../core/rooms.js';
+import { HALF, DOOR_HALF_W, DOOR_H, HATCH_C, HATCH_R } from '../core/rooms.js';
 
 export const INST_IDS = { line: 1, ring: 2, tri: 3, gyro: 4, cols: 5, sphere: 6, meridian: 7, rail: 8, ladder: 9 };
 const W = 512;
@@ -64,7 +64,8 @@ uniform int uCamCell; uniform vec3 uCamPos, uCamR, uCamU, uCamF; uniform float u
 uniform int uMask, uMaxCross, uIdMode;
 uniform int uAvOn, uAvCell; uniform vec3 uAvFeet, uAvUp, uAvFwd;
 uniform int uArOn; uniform vec3 uArPos, uArDir;
-uniform vec3 uFog; uniform float uLines, uDraft, uPix;
+uniform int uStOn, uStCell; uniform vec3 uStPos, uStDir;
+uniform vec3 uFog; uniform float uLines, uDraft, uPix; uniform int uShadows;
 varying vec2 vUv;
 vec4 tx(int i){ return texelFetch(uData, ivec2(i - (i / ${W}) * ${W}, i / ${W}), 0); }
 float capsule(vec3 ro, vec3 rd, vec3 pa, vec3 pb, float r){
@@ -82,9 +83,35 @@ float capsule(vec3 ro, vec3 rd, vec3 pa, vec3 pb, float r){
 }
 vec3 capNormal(vec3 p, vec3 a, vec3 b, float r){ vec3 ba = b - a; float t = clamp(dot(p - a, ba) / max(dot(ba,ba),1e-9), 0.0, 1.0); return normalize(p - (a + ba*t)); }
 bool masked(int id){ return id > 0 && ((uMask >> id) & 1) == 0; }
-vec3 lit(vec3 col, vec3 n, vec3 p, vec3 lamp, vec3 rd){
+// Тень: отрезок от точки до лампы своей комнаты (лампа и точка в одной выпуклой ячейке — переходов не нужно).
+float shadowF(vec3 p, vec3 lamp, int ks, int kc, int ss, int sc){
+  vec3 L = lamp - p; float d = length(L); vec3 rd = L / max(d, 1e-4);
+  vec3 ro = p + rd*0.01;
+  for (int i = 0; i < 256; i++) {
+    if (i >= kc) break;
+    int b = uCB + (ks + i) * 3;
+    vec4 k0 = tx(b), k1 = tx(b + 1);
+    if (masked(int(k1.w))) continue;
+    vec3 ba = k1.xyz - k0.xyz; float u = clamp(dot(lamp - k0.xyz, ba) / max(dot(ba, ba), 1e-9), 0.0, 1.0);
+    if (length(lamp - k0.xyz - ba*u) < k0.w + 0.05) continue;
+    float t = capsule(ro, rd, k0.xyz, k1.xyz, k0.w);
+    if (t > 1e-4 && t < d - 0.02) return 0.35;
+  }
+  for (int i = 0; i < 64; i++) {
+    if (i >= sc) break;
+    int b = uSB + (ss + i) * 3;
+    vec4 s0 = tx(b), s1 = tx(b + 1), s2 = tx(b + 2);
+    if (masked(int(s2.x)) || s1.w > 0.5 || length(lamp - s0.xyz) < s0.w) continue;
+    vec3 oc = ro - s0.xyz; float bb = dot(oc, rd), cc = dot(oc, oc) - s0.w*s0.w, h = bb*bb - cc;
+    if (h < 0.0) continue;
+    float t = -bb - sqrt(h);
+    if (t > 1e-4 && t < d - 0.02) return 0.35;
+  }
+  return 1.0;
+}
+vec3 lit(vec3 col, vec3 n, vec3 p, vec3 lamp, vec3 rd, float sh){
   vec3 L = lamp - p; float d = length(L); L /= max(d, 1e-4);
-  float df = max(dot(n, L), 0.0) / (1.0 + 0.035*d*d);
+  float df = sh * max(dot(n, L), 0.0) / (1.0 + 0.035*d*d);
   float hd = 0.5 + 0.5*max(dot(n, -rd), 0.0);
   return col * (0.34 + 0.75*df) * (0.75 + 0.25*hd);
 }
@@ -110,7 +137,7 @@ void main(){
     }
     tE = max(tE, 0.0);
     float tH = tE; int hk = 0, hi = 0; vec3 hn = vec3(0.0), hc = vec3(0.0);
-    for (int i = 0; i < 128; i++) {
+    for (int i = 0; i < 256; i++) {
       if (i >= kc) break;
       int b = uCB + (ks + i) * 3;
       vec4 k0 = tx(b), k1 = tx(b + 1);
@@ -135,11 +162,16 @@ void main(){
       t = capsule(ro, rd, hd, hd + uAvFwd*0.12, 0.13);
       if (t > 1e-5 && t < tH && total + t > 0.6) { tH = t; hk = 4; hn = capNormal(ro + rd*t, hd, hd + uAvFwd*0.12, 0.13); hc = vec3(0.86, 0.74, 0.62); }
     }
-    if (uArOn == 1 && cell == uAvCell) {
-      float t = capsule(ro, rd, uArPos, uArPos + uArDir*0.45, 0.025);
-      if (t > 1e-5 && t < tH && total + t > 0.15) { tH = t; hk = 2; hi = -2; hn = capNormal(ro + rd*t, uArPos, uArPos + uArDir*0.45, 0.025); hc = vec3(1.0, 0.85, 0.45); }
-      t = capsule(ro, rd, uArPos + uArDir*0.45, uArPos + uArDir*0.58, 0.05);
-      if (t > 1e-5 && t < tH && total + t > 0.15) { tH = t; hk = 2; hi = -2; hn = capNormal(ro + rd*t, uArPos + uArDir*0.45, uArPos + uArDir*0.58, 0.05); hc = vec3(1.0, 0.55, 0.3); }
+    // стрелка-гироскоп: в руках (в ячейке посетителя) или на подставке (в Юге)
+    for (int a = 0; a < 2; a++) {
+      bool on = a == 0 ? (uArOn == 1 && cell == uAvCell) : (uStOn == 1 && cell == uStCell);
+      if (!on || masked(4)) continue;
+      vec3 p0 = a == 0 ? uArPos : uStPos - uStDir*0.29, dr = a == 0 ? uArDir : uStDir;
+      float lim = a == 0 ? 0.15 : 0.0;
+      float t = capsule(ro, rd, p0, p0 + dr*0.45, 0.025);
+      if (t > 1e-5 && t < tH && total + t > lim) { tH = t; hk = 2; hi = -2; hn = capNormal(ro + rd*t, p0, p0 + dr*0.45, 0.025); hc = vec3(1.0, 0.85, 0.45); }
+      t = capsule(ro, rd, p0 + dr*0.45, p0 + dr*0.58, 0.05);
+      if (t > 1e-5 && t < tH && total + t > lim) { tH = t; hk = 2; hi = -2; hn = capNormal(ro + rd*t, p0 + dr*0.45, p0 + dr*0.58, 0.05); hc = vec3(1.0, 0.55, 0.3); }
     }
     // прозрачные оболочки (сфера у вершины)
     for (int i = 0; i < 64; i++) {
@@ -164,7 +196,7 @@ void main(){
     vec3 lamp = tx(cb + 5).xyz, rc = tx(cb + 4).rgb;
     if (hk > 0) {
       vec3 p = ro + rd*tH;
-      col = lit(hc, hn, p, lamp, rd);
+      col = lit(hc, hn, p, lamp, rd, uShadows == 1 ? shadowF(p + hn*0.002, lamp, ks, kc, ss, sc) : 1.0);
       if (hk == 2 || hk == 3) col += hc * 0.25;
       kind = hk; hid = hi; total += tH;
       break;
@@ -181,10 +213,9 @@ void main(){
       pass = a < ${DOOR_HALF_W.toFixed(3)} && X.y < ${(-HALF + DOOR_H).toFixed(3)};
       frame = min(abs(a - ${DOOR_HALF_W.toFixed(3)}) + max(X.y - ${(-HALF + DOOR_H).toFixed(3)}, 0.0), abs(X.y - ${(-HALF + DOOR_H).toFixed(3)}) + max(a - ${DOOR_HALF_W.toFixed(3)}, 0.0));
     } else {
-      float u = X[int(f5.x)], v = X[int(f5.y)];
-      pass = u > ${HATCH[0].toFixed(3)} && u < ${HATCH[1].toFixed(3)} && v > ${HATCH[0].toFixed(3)} && v < ${HATCH[1].toFixed(3)};
-      float du = max(${HATCH[0].toFixed(3)} - u, u - ${HATCH[1].toFixed(3)}), dv = max(${HATCH[0].toFixed(3)} - v, v - ${HATCH[1].toFixed(3)});
-      frame = abs(max(du, dv));
+      float dh = length(vec2(X[int(f5.x)], X[int(f5.y)]) - vec2(${HATCH_C.toFixed(3)}));
+      pass = dh < ${HATCH_R.toFixed(3)};
+      frame = abs(dh - ${HATCH_R.toFixed(3)});
     }
     if (!pass || cr == uMaxCross) {
       kind = cr == uMaxCross ? 5 : 1; hid = fE;
@@ -211,7 +242,7 @@ void main(){
         }
       }
       if (frame < 0.06) base *= 0.55;
-      col = lit(base, -f0.xyz, q, lamp, rd);
+      col = lit(base, -f0.xyz, q, lamp, rd, uShadows == 1 ? shadowF(q - f0.xyz*0.002, lamp, ks, kc, ss, sc) : 1.0);
       break;
     }
     vec4 A0 = tx(fb + 1), A1 = tx(fb + 2), A2 = tx(fb + 3);
@@ -242,7 +273,8 @@ export function createInsideRenderer(canvas, H, inst) {
     uMask: { value: 0x3fe }, uMaxCross: { value: 32 }, uIdMode: { value: 0 },
     uAvOn: { value: 1 }, uAvCell: { value: 0 }, uAvFeet: { value: new THREE.Vector3() }, uAvUp: { value: new THREE.Vector3(0, 1, 0) }, uAvFwd: { value: new THREE.Vector3(1, 0, 0) },
     uArOn: { value: 0 }, uArPos: { value: new THREE.Vector3() }, uArDir: { value: new THREE.Vector3(1, 0, 0) },
-    uFog: { value: new THREE.Color('#05060d') }, uLines: { value: 1 }, uDraft: { value: 0 }, uPix: { value: 0.002 },
+    uStOn: { value: 0 }, uStCell: { value: 0 }, uStPos: { value: new THREE.Vector3() }, uStDir: { value: new THREE.Vector3(1, 0, 0) },
+    uShadows: { value: 1 }, uFog: { value: new THREE.Color('#05060d') }, uLines: { value: 1 }, uDraft: { value: 0 }, uPix: { value: 0.002 },
   };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, depthTest: false, depthWrite: false });
   const geo = new THREE.BufferGeometry();
@@ -256,11 +288,12 @@ export function createInsideRenderer(canvas, H, inst) {
   return {
     renderer, uniforms,
     setScale(k) { scaleK = k; },
-    setView(camera, avatar, arrow) {
+    setView(camera, avatar, arrow, stand) {
       uniforms.uCamCell.value = camera.cell; set3(uniforms.uCamPos, camera.pos); set3(uniforms.uCamR, camera.right); set3(uniforms.uCamU, camera.up); set3(uniforms.uCamF, camera.fwd);
       uniforms.uTanF.value = Math.tan((camera.fov || 1.2) / 2);
       if (avatar) { uniforms.uAvOn.value = 1; uniforms.uAvCell.value = avatar.cell; set3(uniforms.uAvFeet, avatar.feet); set3(uniforms.uAvUp, avatar.up); set3(uniforms.uAvFwd, avatar.fwd); } else uniforms.uAvOn.value = 0;
       if (arrow) { uniforms.uArOn.value = 1; set3(uniforms.uArPos, arrow.pos); set3(uniforms.uArDir, arrow.dir); } else uniforms.uArOn.value = 0;
+      if (stand) { uniforms.uStOn.value = 1; uniforms.uStCell.value = stand.cell; set3(uniforms.uStPos, stand.pos); set3(uniforms.uStDir, stand.dir); } else uniforms.uStOn.value = 0;
     },
     render() {
       const w = Math.max(16, Math.round(canvas.clientWidth * scaleK)), h = Math.max(16, Math.round(canvas.clientHeight * scaleK));

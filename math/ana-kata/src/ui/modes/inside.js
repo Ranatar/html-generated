@@ -19,7 +19,7 @@ import { createAnt, stepAnt, drawAntWorld, cubeWorld } from '../../render/flat.j
 const DEG = 180 / Math.PI;
 const PRESETS = {
   corridor: { title: 'Длинный коридор', note: 'Смотри вдоль нити: через четыре проёма видна собственная спина.', cell: 'E', p: [-1.4, -HALF + EYE, 0.32], fwd: [1, -0.03, 0] },
-  edge: { title: 'У ребра', note: 'Столбы «Аны» видны дважды: свет огибает ребро с двух сторон.', cell: 'N', p: [-1.1, -HALF + EYE, 1.5], fwd: [-0.24, -0.04, -0.97] },
+  edge: { title: 'У ребра', note: 'Столбы «Аны» видны дважды: свет огибает ребро с двух сторон. Включи «показать лучи» — оба пути (и третий, дальний) появятся на карте.', cell: 'N', p: [-1.1, -HALF + EYE, 1.5], fwd: [-0.24, -0.04, -0.97] },
   loop: { title: 'Обход ребра', note: 'Со стрелкой в руках — три комнаты вокруг ребра. Вернёшься в Юг, а стрелка повёрнута на 90°.', cell: 'S', p: [-2 + 0.3 * Math.SQRT1_2, -HALF + EYE, -0.3 * Math.SQRT1_2], fwd: [Math.SQRT1_2, 0, -Math.SQRT1_2], loop: true },
   downup: { title: 'Вниз и вверх', note: 'По лестнице в невесомый Подпол, насквозь — и снизу в противоположную комнату.', cell: 'E', ladder: true },
   quake: { title: 'Землетрясение', note: 'Развёртка сомкнулась: склейки появляются, и дом открывается проём за проёмом.', cell: 'E', p: [-1.6, -HALF + EYE, 0.2], fwd: [1, 0, -0.1], quake: true },
@@ -40,7 +40,9 @@ export function createInside(ctx) {
 
   let W = createWalker(H, I, { cell: H.byKey.E, p: [-1.4, -HALF + EYE, 0], fwd: [1, 0, 0] });
   resetFrame(W);
-  const st = { mask: 0x3fe, lines: true, body: true, q: 1, fov: 72, maxCross: 32, preset: '', rays: false };
+  const st = { mask: 0x3fe, lines: true, body: true, q: 1, fov: 72, maxCross: 32, preset: '', rays: false, trail: false, sel: null, shadows: true };
+  const trail = [];
+  const INST_ROOM = { line: 'E', ring: 'W', tri: 'N', gyro: 'S', cols: 'A', sphere: 'K', meridian: 'D' };
   // лучи к столбам Аны: сцены из одного столба
   const colScenes = I.caps.map((c, i) => ({ c, i })).filter((o) => o.c.inst === 'cols').map(({ c, i }) => {
     const caps = H.M.cells.map(() => []), sph = H.M.cells.map(() => []);
@@ -88,16 +90,19 @@ export function createInside(ctx) {
     check('координатные обои', true, (v) => { st.lines = v; }),
     check('своё тело (видно сквозь петли)', true, (v) => { st.body = v; }),
     check('показать лучи к столбам Аны (на карте)', false, (v) => { st.rays = v; raysAt = 0; if (v) computeRays(); }),
+    check('след пути на карте', false, (v) => { st.trail = v; trail.length = 0; }),
+    check('тени от ламп', true, (v) => { st.shadows = v; }),
+    check('в невесомости держать горизонт (без крена; поворот — только числом)', false, (v) => { st.hold = v; W.holdHorizon = v; }),
     h('div', { class: 'ctl' }, h('label', null, h('span', null, 'качество')), seg([['1', 'полное'], ['0.75', '¾'], ['0.5', '½']], '1', (v) => { st.q = +v; R && R.setScale(st.q); })),
     h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { resetFrame(W); ctx.toast('Репер обнулён: отсчёт поворота — от этой комнаты'); } }, 'обнулить репер'),
       h('button', { class: 'btn', onclick: () => applyPreset('corridor') }, 'вернуться в Восток')),
     h('h3', null, 'Клавиши'),
-    h('div', { class: 'keys', html: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> идти или плыть · мышь — смотреть · <kbd>Shift</kbd> быстрее<br><kbd>R</kbd> подняться по лестнице в Купол · <kbd>F</kbd> спуститься в Подпол<br>в невесомости: <kbd>Space</kbd>/<kbd>C</kbd> вверх/вниз, <kbd>Q</kbd>/<kbd>E</kbd> крен<br><kbd>G</kbd> взять или поставить стрелку в Юге' }),
+    h('div', { class: 'keys', html: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> идти или плыть · мышь — смотреть · <kbd>Shift</kbd> быстрее<br><kbd>R</kbd> подняться по лестнице в Купол · <kbd>F</kbd> спуститься в Подпол<br>в невесомости: <kbd>Space</kbd>/<kbd>C</kbd> вверх/вниз, <kbd>Q</kbd>/<kbd>E</kbd> крен<br><kbd>E</kbd> или <kbd>G</kbd> — взять или поставить стрелку в Юге<br>в невесомости толкаться можно только от поручня или стены — дальше по инерции' }),
     riddleBox([
       { q: 'Идёшь прямо по нити Востока. Через сколько комнат вернёшься в Восток?', answer: () => I.info.line.roomsCount, explain: 'Прямая обходит «экватор» из четырёх боковых комнат.' },
       { q: 'Куда ведёт люк в полу Востока?', answer: ['Подпол', 'в подпол'], explain: 'Все шесть полов выходят в одну невесомую комнату.' },
       { q: 'Окружность радиуса 1,2 м вокруг ребра: длина в метрах?', answer: () => I.info.ring.length, tol: 0.01, explain: 'Три четверти от 2π·1,2: у ребра 270°.' },
-      { q: 'Сколько раз виден каждый столб из точки пресета «У ребра»?', answer: 2, explain: 'Два пути света, по обе стороны ребра.' },
+      { q: 'Сколькими путями вокруг ребра — через одну или две комнаты — свет от среднего столба приходит к глазу в точке пресета «У ребра»?', answer: 2, explain: 'По обе стороны ребра. Есть и третье, узкое изображение — свет, прошедший три проёма в обход другого ребра: дом замкнут, и длинных путей в нём много.' },
     ]),
   );
 
@@ -110,6 +115,7 @@ export function createInside(ctx) {
     if (k === 'KeyR') doClimb(true);
     if (k === 'KeyF') doClimb(false);
     if (k === 'KeyG') doArrow();
+    if (k === 'KeyE' && W.mode === 'walk') doAction();
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
   window.addEventListener('blur', () => keys.clear());
@@ -142,10 +148,22 @@ export function createInside(ctx) {
     else if (r === 'put') ctx.toast('Стрелка на подставке: повёрнута на ' + fmt(Math.abs(W.arrowAngle || 0) * DEG, 1) + '°');
     else ctx.toast('Стрелка — на подставке в Юге');
   }
+  function doAction() {
+    const g = I.info.gyro;
+    if (W.cell === g.cell && Math.hypot(W.p[0] - g.pos[0], W.p[2] - g.pos[2]) < 1.6) doArrow();
+    else if (ladderNear(W)) ctx.toast('У лестницы: R — вверх в Купол, F — вниз в Подпол');
+    else ctx.toast('Здесь нечего взять: E действует у стрелки в Юге');
+  }
   function clickFloor() {
-    if (W.mode !== 'walk' || !mouse) return;
+    if (!mouse) return;
     const cam = camNow();
     const v = cameraRay(cam, mouse.u, mouse.v);
+    const hitAny = traceHouse(H, scene, cam.cell, cam.pos, v, { mask: (k) => (st.mask >> (INST_IDS[k] || 0)) & 1 || !INST_IDS[k] });
+    // нажатие на прибор — его расчёт в паспорте
+    const instOf = hitAny && (hitAny.kind === 'cap' ? I.caps[hitAny.id].inst : hitAny.kind === 'sphere' ? I.spheres[hitAny.id].inst : null);
+    if (instOf && INST_ROOM[instOf]) { st.sel = INST_ROOM[instOf]; passKey = ''; updatePassport(); return; }
+    st.sel = null;
+    if (W.mode !== 'walk') return;
     const hit = traceHouse(H, scene, cam.cell, cam.pos, v, { mask: () => true });
     if (!hit || hit.kind !== 'wall') return;
     const c = H.M.cells[hit.cell], f = c.faces[hit.face];
@@ -168,6 +186,7 @@ export function createInside(ctx) {
     const p = PRESETS[k];
     st.preset = k;
     W = createWalker(H, I, { cell: H.byKey[p.cell], p: p.p || [0, -HALF + EYE, 0], fwd: p.fwd || [1, 0, 0] });
+    W.holdHorizon = !!st.hold; trail.length = 0; st.sel = null;
     resetFrame(W);
     quakeT = -1;
     if (p.ladder) {
@@ -210,6 +229,11 @@ export function createInside(ctx) {
         g.stroke();
       }
     }
+    if (st.trail && trail.length > 1) {
+      g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1.2; g.beginPath();
+      trail.forEach((P4, i) => { const s = pr(P4); i ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); });
+      g.stroke();
+    }
     const X = globalPos(W);
     const q = pr(X);
     g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 1;
@@ -224,8 +248,8 @@ export function createInside(ctx) {
   // ── паспорт ──
   const passport = h('div');
   L.right.append(h('h2', null, 'Паспорт'), passport);
-  function instrumentCard(ci) {
-    const key = H.rooms[ci].key, inf = I.info;
+  function instrumentCard(key) {
+    const inf = I.info;
     const card = (title, text, ...f) => h('div', { class: 'explain' }, h('h3', null, title), h('p', null, text), f.length ? fx(...f) : null);
     switch (key) {
       case 'E': return card('Замкнутая прямая', `Нить натянута на высоте глаз и идёт прямо — сквозь ${fmt(inf.line.roomsCount, 0)} комнаты: Восток, Север, Запад, Юг — и возвращается в себя.`, `L = ${fmt(inf.line.length, 3).replace(',', '{,}')}\\ \\text{м} = 4 \\cdot 4\\ \\text{м}`);
@@ -249,19 +273,19 @@ export function createInside(ctx) {
     const rows = [
       ['комната', h('span', null, h('span', { class: 'swatch', style: { background: room.color } }), room.name)],
       ['тяготение', room.weightless ? 'невесомость' : fmt(norm(g), 2) + ' м/с² вниз'],
-      ['движение', W.mode === 'walk' ? 'ходьба' : W.mode === 'float' ? 'полёт' : 'лестница'],
+      ['движение', W.mode === 'walk' ? 'ходьба' : W.mode === 'float' ? (W.grip ? 'полёт, рядом ' + W.grip : 'полёт по инерции, ' + fmt(norm(W.vel), 1) + ' м/с') : 'лестница'],
       ['точка в ℝ⁴', '(' + X.map((x) => fmt(x, 2)).join('; ') + ')'],
       ['пройдено', fmt(W.distance, 1) + ' м, проёмов ' + W.crossings],
       ['поворот репера', hol === null ? 'вне комнаты отсчёта (' + H.rooms[W.refCell].name + ')' : fmt(hol * DEG, 1) + '°', 'ortho'],
-      W.arrow ? ['стрелка', arr === null ? 'в руках' : fmt(Math.abs(arr) * DEG, 1) + '° к подставке', 'ortho'] : null,
+      W.arrow ? ['стрелка', arr === null ? 'в руках' : fmt(Math.abs(arr) * DEG, 1) + '° к подставке', 'ortho'] : (W.cell === I.info.gyro.cell ? ['стрелка на подставке', fmt(Math.abs(Math.atan2(W.standDir[2], W.standDir[0])) * DEG, 1) + '° от исходного', 'ortho'] : null),
       hv ? ['под курсором', hv] : null,
       st.rays ? ['лучей к столбам', rays.length + ' (столбов ' + colScenes.length + ')'] : null,
     ];
     clearEl(passport);
     passport.append(facts(rows));
     if (room.weightless) passport.append(h('p', { class: 'explain' }, 'Тяготение здесь перпендикулярно всему пространству комнаты: оно прижимает её «пол» в четвёртом измерении, а внутри ничего не весит.'));
-    const card = instrumentCard(W.cell);
-    if (card) passport.append(card);
+    const card = instrumentCard(st.sel || room.key);
+    if (card) passport.append(st.sel && st.sel !== room.key ? h('p', { class: 'stage-note' }, 'Прибор, на который ты нажал (нажми на стену — вернуться к прибору этой комнаты):') : null, card);
     if (st.preset && PRESETS[st.preset]) passport.append(h('p', { class: 'stage-note' }, PRESETS[st.preset].note));
   }
   function hoverInfo() {
@@ -318,6 +342,7 @@ export function createInside(ctx) {
     if (input.fx || input.sx) W.auto = null;
     stepWalker(W, input, dt);
     ctx.shared.visitor = { X: globalPos(W), cell: W.cell };
+    if (st.trail) { const X4 = ctx.shared.visitor.X, lt = trail[trail.length - 1]; if (!lt || Math.hypot(...X4.map((x, i) => x - lt[i])) > 0.15) { trail.push(X4); if (trail.length > 1500) trail.shift(); } }
     if (quakeT >= 0) { quakeT += dt; st.maxCross = Math.min(32, Math.floor(quakeT * 4)); if (quakeT > 8) quakeT = -1; } else st.maxCross = 32;
     const cam = camNow();
     R.uniforms.uMask.value = st.mask; R.uniforms.uLines.value = st.lines ? 1 : 0; R.uniforms.uMaxCross.value = st.maxCross;
@@ -326,16 +351,15 @@ export function createInside(ctx) {
     const av = st.body ? avatarOf(W) : null;
     let arrow = null;
     if (W.arrow) { const a = avatarOf(W); arrow = { pos: add(add(a.feet, scale(a.up, 1.15)), scale(a.fwd, 0.45)), dir: normalize(W.arrow.v) }; }
-    else { const g = I.info.gyro; if (W.cell === g.cell || true) arrow = null; }
-    R.setView(cam, av, arrow);
+    const gy = I.info.gyro, stand = W.arrow ? null : { cell: gy.cell, pos: gy.pos, dir: W.standDir };
+    R.uniforms.uShadows.value = st.shadows ? 1 : 0;
+    R.setView(cam, av, arrow, stand);
     R.render();
     drawLabels(cam);
     hud.replaceChildren(h('span', { class: 'swatch', style: { background: H.rooms[W.cell].color } }), H.rooms[W.cell].name + (H.rooms[W.cell].weightless ? ' · невесомость' : ''));
     if (st.rays && t - raysAt > 900) { raysAt = t; computeRays(); }
     if (t - tPass > 200) { tPass = t; drawMap(); updateActions(); if (t - tHover > 250) { tHover = t; hoverInfo(); } updatePassport(); ctx.onState(); }
   }
-  // стоящая на подставке стрелка — примитив сцены; когда стрелку взяли, её на подставке не рисуем
-  function syncStandArrow() { /* стрелка на подставке рисуется шаром-набалдашником подставки */ }
 
   // ── ступенью ниже ──
   function antFrame(dt) {
@@ -394,6 +418,6 @@ export function createInside(ctx) {
     redraw() { if (!active) return; drawMap(); },
     exportCanvas() { if (lowerOn) return lower.querySelector('canvas'); if (R) R.render(); return canvas; },
     // для оснастки
-    _debug: { H, I, scene, get W() { return W; }, get R() { return R; }, camNow, applyPreset, syncStandArrow },
+    _debug: { H, I, scene, get W() { return W; }, get R() { return R; }, camNow, applyPreset },
   };
 }

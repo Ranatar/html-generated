@@ -163,11 +163,21 @@ export function createSlice(ctx) {
       g.beginPath(); g.arc(ox + B.P[0] * s, oy - B.P[2] * s, 3.5, 0, 7); g.fill();
       if (mine) { g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(ox + B.P[0] * s, oy - B.P[2] * s); g.lineTo(ox + (B.P[0] + E[2][0] * 0.9) * s, oy - (B.P[2] + E[2][2] * 0.9) * s); g.stroke(); }
     });
-    // шкала w
-    const x0 = pad, y0 = hh - pad, x1 = w - pad;
+    // шкала w: стены гиперкомнат (w = −4, 0, 4), тела комнаты по ана-протяжённости (в столбце x, z посетителя), посетитель
+    const x0 = pad, y0 = hh - pad, x1 = w - pad, WX = (wv) => x0 + (wv + 4.1) / 8.2 * (x1 - x0);
     g.strokeStyle = cssVar('--dim'); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y0); g.stroke();
-    const wx = x0 + (B.P[3] + 4.1) / 8.2 * (x1 - x0);
+    for (const wv of [-4, 0, 4]) { g.beginPath(); g.moveTo(WX(wv), y0 - 6); g.lineTo(WX(wv), y0 + 3); g.stroke(); }
+    const sx = B.P[0] >= 0 ? 1 : -1, sz = B.P[2] >= 0 ? 1 : -1;
+    HS.bodies.forEach((b) => {
+      const r = ROOMS4[b.room];
+      if (r.s[0] !== sx || r.s[1] !== sz) return;
+      let lo = Infinity, hi = -Infinity; for (let i = 3; i < b.tets.length; i += 4) { lo = Math.min(lo, b.tets[i]); hi = Math.max(hi, b.tets[i]); }
+      g.fillStyle = 'rgb(' + b.rgb.map((x) => Math.round(x * 255)).join(',') + ')'; g.globalAlpha = 0.75;
+      g.fillRect(WX(lo), y0 - 5, WX(hi) - WX(lo), 4); g.globalAlpha = 1;
+    });
+    const wx = WX(B.P[3]);
     g.fillStyle = anaKataColor(B.P[3] / 4, night); g.beginPath(); g.arc(wx, y0, 4, 0, 7); g.fill();
+    g.fillStyle = cssVar('--dim'); g.font = 9 * (window.devicePixelRatio || 1) + 'px sans-serif'; g.fillText('w: ката ← → ана; полоски — тела комнат вдоль w', x0, y0 - 9);
   }
 
   function updatePassport() {

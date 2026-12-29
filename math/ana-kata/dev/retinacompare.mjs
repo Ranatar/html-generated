@@ -9,7 +9,7 @@ await page.goto('file://' + path.resolve('../ana-kata.html') + '#m=eye&au=0');
 await page.waitForTimeout(1500);
 const N = 40;
 let worst = 1;
-for (const sc of ['tess', 'pair', 'villa']) for (const ang of ['0_0_0_0_0_0', '30_-20_40_10_25_-15']) {
+for (const sc of ['tess', 'pair', 'room', 'villa']) for (const ang of ['0_0_0_0_0_0', '30_-20_40_10_25_-15']) {
   const res = await page.evaluate(({ sc, ang, N }) => {
     const m = window.anaKata.modes.eye;
     m.setState({ sc, a: ang, au: 0 });

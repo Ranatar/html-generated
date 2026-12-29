@@ -186,24 +186,36 @@ export function createNets(ctx) {
     drawLabels(W, pl, proj);
     updatePassport(W, net);
   }
+  // Зазор между гранями будущей двери: расстояние в 4D между центрами двух свободных граней при текущем t.
+  const faceX = (W, pl, a, b) => { const f = W.Wd.M.cells[a].faces.find((q) => q.nb === b); return pl[a].M.map((row) => row.reduce((s, x, k) => s + x * f.center[k], 0)).map((x, i) => x + pl[a].o[i]); };
+  let gaps0 = { key: '', v: [] }, gapsNow = [];
+  function doorGaps(W, net, pl) {
+    const doors = newDoors(W.Wd, net.tree);
+    const key = st.world + ':' + st.net;
+    if (gaps0.key !== key) { const p0 = foldPlacement(W.Wd, net.tree, 0, 0, W.sign); gaps0 = { key, v: doors.map(([a, b]) => dist(faceX(W, p0, a, b), faceX(W, p0, b, a))) }; }
+    gapsNow = doors.map(([a, b], i) => ({ a, b, gap: dist(faceX(W, pl, a, b), faceX(W, pl, b, a)), gap0: gaps0.v[i] }));
+    return gapsNow;
+  }
   function drawLabels(W, pl, proj) {
     clearEl(labels);
-    if (st.t < 0.97) return;
     const net = W.data.nets[st.net];
-    const doors = newDoors(W.Wd, net.tree);
     const w = canvas.clientWidth, hh = canvas.clientHeight;
-    for (const [a, b] of doors.slice(0, 40)) {
-      const f = W.Wd.M.cells[a].faces.find((q) => q.nb === b);
-      const X = pl[a].M.map((row) => row.reduce((s, x, k) => s + x * f.center[k], 0)).map((x, i) => x + pl[a].o[i]);
+    // метки появляются по ходу складывания, когда грани подходят друг к другу
+    for (const d of doorGaps(W, net, pl)) {
+      const k = 1 - d.gap / Math.max(1e-9, 0.45 * d.gap0);
+      if (k <= 0) continue;
+      const X = faceX(W, pl, d.a, d.b).map((x, i) => (x + faceX(W, pl, d.b, d.a)[i]) / 2);
       const p = proj(X);
       const v = new THREE.Vector3(p[0], p[1], p[2]).project(R.camera);
       if (v.z > 1) continue;
-      labels.append(h('span', { style: { left: ((v.x + 1) / 2) * w + 'px', top: ((1 - v.y) / 2) * hh + 'px', fontSize: '10.5px' } }, '•'));
+      const closed = d.gap < 1e-6;
+      labels.append(h('span', { class: closed ? 'door closed' : 'door', style: { left: ((v.x + 1) / 2) * w + 'px', top: ((1 - v.y) / 2) * hh + 'px', fontSize: '10.5px', opacity: String(Math.min(1, 0.25 + k)) } }, (closed ? 'новая дверь: ' : '') + W.meta[d.a].name + ' ↔ ' + W.meta[d.b].name));
     }
   }
   let passKey = '';
   function updatePassport(W, net) {
-    const key = st.world + st.net + Math.round(st.t * 20);
+    const closedN = gapsNow.filter((d) => d.gap < 1e-6).length;
+    const key = st.world + st.net + Math.round(st.t * 20) + ':' + closedN;
     if (key === passKey) return; passKey = key;
     const doors = newDoors(W.Wd, net.tree);
     const inTree = net.tree.map((ei) => W.Wd.edges[ei]);
@@ -219,7 +231,10 @@ export function createNets(ctx) {
     tbl.append(h('tr', null, h('td', null, h('b', null, 'шарниры дерева')), h('td')));
     for (const [a, b] of inTree) tbl.append(h('tr', null, h('td', null, W.meta[a].name + ' — ' + W.meta[b].name), h('td', null, 'с начала')));
     tbl.append(h('tr', null, h('td', null, h('b', null, 'новые двери')), h('td')));
-    for (const [a, b] of doors) tbl.append(h('tr', null, h('td', { class: st.t > 0.97 ? 'new' : '' }, W.meta[a].name + ' ↔ ' + W.meta[b].name), h('td', { class: st.t > 0.97 ? 'new' : '' }, st.t > 0.97 ? 'сошлась' : '—')));
+    for (const [a, b] of doors) {
+      const d = gapsNow.find((q) => q.a === a && q.b === b), closed = d && d.gap < 1e-6;
+      tbl.append(h('tr', null, h('td', { class: closed ? 'new' : '' }, W.meta[a].name + ' ↔ ' + W.meta[b].name), h('td', { class: closed ? 'new' : '' }, closed ? 'сошлась' : d ? 'зазор ' + fmt(d.gap, 2) : '—')));
+    }
     passport.append(tbl, fx(W.name === 'tesseract' ? '24 - 7 = 17\\ \\text{новых дверей};\\quad 261\\ \\text{развёртка}' : '12 - 5 = 7;\\quad 11\\ \\text{развёрток}'));
     passport.append(h('p', { class: 'explain' }, W.name === 'tesseract'
       ? 'Цвет рёбер при складывании — глубина в четвёртом измерении: кубы уходят «вглубь» гиперплоскости корня (Востока). В конце Восток — внешняя оболочка, остальные кубы внутри: это и есть диаграмма Шлегеля.'

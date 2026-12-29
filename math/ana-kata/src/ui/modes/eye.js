@@ -7,6 +7,7 @@ import { computeRetina, sceneTesseract, sceneVilla, VILLA, villaVisibility } fro
 import { rot4FromAngles, PLANE_NAMES, qmul, qaxis, rot4FromQuats } from '../../core/rot4.js';
 import { matMul, dot } from '../../core/vecn.js';
 import { createRetinaRenderer } from '../../render/retina.js';
+import { house4, ROOMS4 } from '../../core/house4.js';
 import { cssVar, fitCanvas } from '../../render/project.js';
 
 /* global __RETINA_WORKER_SRC__ */
@@ -19,9 +20,22 @@ function sceneGlomeCube() {
     ],
   };
 }
+// Гиперкомната «Восток» дома из «Сечения» изнутри: стены-плиты с проёмами, пол и глом посередине.
+// Грани плит окрашены по оси нормали: x — светлее, z — темнее, w — тёплым (ана) и холодным (ката) тоном.
+function sceneHyperroom() {
+  const H = house4(), lo0 = [0, 0, 0, 0], hi0 = [4, 3.2, 4, 4];
+  const touch = (b) => [0, 2, 3].every((k) => b.lo[k] <= hi0[k] + 0.11 && b.hi[k] >= lo0[k] - 0.11);
+  const shade = [[196, 190, 182], [196, 190, 182], [90, 84, 78], [150, 146, 140], [150, 140, 132], [150, 140, 132], [120, 150, 210], [230, 180, 110]];
+  const prims = H.walls.filter(touch).map((b) => ({ kind: 'box', lo: b.lo.slice(), hi: b.hi.slice(), rgb: [170, 165, 158], faceColors: shade, name: 'стена' }));
+  const fl = H.floors[ROOMS4.findIndex((r) => r.name === 'Восток')];
+  prims.push({ kind: 'box', lo: fl.lo.slice(), hi: fl.hi.slice(), rgb: [160, 120, 50], name: 'пол' });
+  prims.push({ kind: 'sphere', c: [2, 1.25, 2, 2], r: 0.9, rgb: [255, 210, 122], name: 'глом' });
+  return { prims };
+}
 const SCENES = {
   tess: { title: 'тессеракт снаружи', make: sceneTesseract, D: 4.2, fov: 0.95, rot: true },
   pair: { title: 'глом и гиперкуб', make: sceneGlomeCube, D: 4.6, fov: 1.0, rot: true },
+  room: { title: 'гиперкомната изнутри', make: sceneHyperroom, D: 1.7, fov: 1.35, rot: false, center: [2, 1.6, 2, 2] },
   villa: { title: 'трёхмерный дом', make: sceneVilla, D: 9, fov: 1.2, rot: false, center: [0, 1.2, -1, 0] },
 };
 
@@ -33,11 +47,15 @@ export function createEye(ctx) {
   L.stage.append(canvas, sliceCv, lower);
   L.note.textContent = 'Объём в середине — трёхмерная сетчатка глаза, смотрящего вдоль четвёртой оси. Вращай её мышью: это не предмет, а картинка, которую видит четырёхмерец.';
   const st = { scene: 'tess', N: 32, op: 0.18, ang: [0, 0, 0, 0, 0, 0], auto: true, cut: 1, cutOn: false, layer: 16, gpu: true, yaw: 0.6, pitch: 0.4, zoom: 1 };
-  let R = null, active = false, raf = 0, last = 0, lowerOn = false, dirty = true;
+  let R = null, active = false, raf = 0, last = 0, lowerOn = false, dirty = true, passT = -1e9, passDue = true;
   const autoQ = { l: [1, 0, 0, 0], r: [1, 0, 0, 0] };
   let worker = null, workerBusy = false, lastCpu = null, gpuOk = true;
 
-  const sceneSeg = seg(Object.entries(SCENES).map(([k, s]) => [k, s.title]), st.scene, (v) => { st.scene = v; R && R.setScene(SCENES[v].make()); dirty = true; ctx.onState(); });
+  const cutCheck = check('разрезать сетчатку плоскостью', false, (v) => { st.cutOn = v; });
+  const cutSl = slider({ label: 'где разрез', min: -1, max: 1, step: 0.01, value: 1, show: (v) => fmt(v, 2), onInput: (v) => { st.cut = v; } });
+  // в гиперкомнате глаз окружён стенами, и сетчатка сплошь занята ими: открываем её разрезом посередине
+  function sceneDefaults(k) { if (k === 'room') { st.cutOn = true; st.cut = 0; } else { st.cutOn = false; st.cut = 1; } cutCheck.set(st.cutOn); cutSl.set(st.cut); passT = -1e9; }
+  const sceneSeg = seg(Object.entries(SCENES).map(([k, s]) => [k, s.title]), st.scene, (v) => { st.scene = v; sceneDefaults(v); R && R.setScene(SCENES[v].make()); dirty = true; ctx.onState(); });
   const resSeg = seg([['24', '24³'], ['32', '32³'], ['48', '48³'], ['64', '64³']], '32', (v) => { st.N = +v; st.layer = Math.min(st.layer, st.N - 1); layerSl.set(st.layer); dirty = true; ctx.onState(); });
   const sliders = PLANE_NAMES.map((name, k) => slider({ label: 'поворот ' + name, min: -180, max: 180, step: 1, value: 0, show: (v) => fmt(v, 0) + '°', onInput: (v) => { st.ang[k] = v * Math.PI / 180; dirty = true; } }));
   const layerSl = slider({ label: 'слой сетчатки (плоский срез)', min: 0, max: 63, step: 1, value: 16, show: (v) => String(v), onInput: (v) => { st.layer = Math.min(v, st.N - 1); drawSliceView(); } });
@@ -47,8 +65,7 @@ export function createEye(ctx) {
     h('h3', null, 'Что видит'), sceneSeg,
     h('h3', null, 'Сетчатка'), resSeg,
     slider({ label: 'прозрачность слоёв', min: 0.04, max: 0.6, step: 0.01, value: st.op, show: (v) => fmt(v, 2), onInput: (v) => { st.op = v; } }),
-    check('разрезать сетчатку плоскостью', false, (v) => { st.cutOn = v; }),
-    slider({ label: 'где разрез', min: -1, max: 1, step: 0.01, value: 1, show: (v) => fmt(v, 2), onInput: (v) => { st.cut = v; } }),
+    cutCheck, cutSl,
     layerSl,
     h('h3', null, 'Поворот предмета в 4D'),
     check('само вращение', true, (v) => { st.auto = v; dirty = true; }),
@@ -117,7 +134,6 @@ export function createEye(ctx) {
     g.fillStyle = cssVar('--dim'); g.font = 10 * (window.devicePixelRatio || 1) + 'px sans-serif';
     g.fillText('слой ' + k + ' из ' + N, 8, hh - 8);
   }
-  let passT = 0;
   function updatePassport() {
     const S = SCENES[st.scene];
     clearEl(passport);
@@ -128,6 +144,8 @@ export function createEye(ctx) {
       passport.append(h('div', { class: 'explain' }, h('h3', null, 'Всё нутро сразу'), h('p', null, `Глаз стоит в стороне по четвёртой оси и смотрит на трёхмерный дом, как мы — на план этажа. Видны все комнаты и все вещи разом: ${v.visible} из ${v.total} (полы шести комнат и шесть вещей). Ни одна стена ничего не заслоняет: заслонять пришлось бы по ана, а в ана у дома толщины нет.`), h('p', null, 'Комнаты: ' + VILLA.rooms.map((r) => r.name).join(', ') + '. Вещи: ' + VILLA.things.map((t) => t.name).join(', ') + '.')));
     } else if (st.scene === 'tess') {
       passport.append(h('div', { class: 'explain' }, h('p', null, 'Тессеракт снаружи: глаз видит ячейки, обращённые к нему, — трёхмерные «грани». Цвета — те же, что у комнат дома. Строго вдоль оси w видна одна ячейка — куб, как у куба, видимого спереди, видна одна грань.')));
+    } else if (st.scene === 'room') {
+      passport.append(h('div', { class: 'explain' }, h('p', null, 'Четырёхмерец стоит в гиперкомнате «Восток» дома из «Сечения» и смотрит по ана на глом. Его стены — трёхмерные плиты, и на сетчатке они — объёмы, а не плоскости: светлые — стены по x, тёмные — по z, тёплые и холодные — по ана и ката. Проёмы видны как пустоты в плитах. Посередине — глом: сплошной шар, ничем не заслонённый.')));
     } else passport.append(h('div', { class: 'explain' }, h('p', null, 'Глом на сетчатке — сплошной шар: его видимая «поверхность» трёхмерна. Гиперкуб показывает три-четыре ячейки сразу, в зависимости от поворота.')));
     passport.append(fx('q \\in [-1,1]^3 \\mapsto \\hat v = \\dfrac{d + \\tan\\frac{\\varphi}{2}\\,(q_1 a + q_2 b + q_3 c)}{\\lVert\\cdot\\rVert}'));
     passport.append(h('p', { class: 'model' }, 'Полупрозрачность слоёв — способ показать трёхмерную картинку на плоском экране; сама сетчатка непрозрачна.'));
@@ -138,7 +156,8 @@ export function createEye(ctx) {
     const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
     if (lowerOn) { drawLower(dt); return; }
     if (st.auto && SCENES[st.scene].rot) { autoQ.l = qmul(qaxis([0, 0.6, 0.8], dt * 0.3), autoQ.l); autoQ.r = qmul(autoQ.r, qaxis([0.8, 0, 0.6], dt * 0.2)); dirty = true; }
-    if (dirty) { dirty = false; compute(); if (t - passT > 600) { passT = t; drawSliceView(); updatePassport(); } }
+    if (dirty) { dirty = false; compute(); passDue = true; }
+    if (passDue && t - passT > 600) { passDue = false; passT = t; drawSliceView(); updatePassport(); }
     R.vu.uOpacity.value = st.op; R.vu.uCut.value = st.cut; R.vu.uCutOn.value = st.cutOn ? 1 : 0;
     R.draw(st, cssVar('--board') || '#070914');
   }
@@ -189,13 +208,13 @@ export function createEye(ctx) {
       if (!R) {
         try { R = createRetinaRenderer(canvas); R.setScene(SCENES[st.scene].make()); } catch (e) { L.stage.append(h('div', { class: 'overlay hud' }, 'Нужен WebGL2: ' + e.message)); return; }
       }
-      active = true; dirty = true; last = 0; raf = requestAnimationFrame(frame);
+      active = true; dirty = true; last = 0; passT = -1e9; raf = requestAnimationFrame(frame);
     },
     deactivate() { active = false; cancelAnimationFrame(raf); },
     setLower,
     getState() { return { sc: st.scene, N: st.N, au: st.auto, a: st.ang.map((x) => Math.round(x * 180 / Math.PI)).join('_') }; },
     setState(s) {
-      if (s.sc && SCENES[s.sc]) { st.scene = s.sc; sceneSeg.set(s.sc); if (R) R.setScene(SCENES[s.sc].make()); }
+      if (s.sc && SCENES[s.sc]) { st.scene = s.sc; sceneSeg.set(s.sc); sceneDefaults(s.sc); if (R) R.setScene(SCENES[s.sc].make()); }
       if (typeof s.N === 'number' && [24, 32, 48, 64].includes(s.N)) { st.N = s.N; resSeg.set(String(s.N)); }
       if ('au' in s) st.auto = s.au === 1 || s.au === '1';
       if (typeof s.a === 'string') s.a.split('_').forEach((v, k) => { if (k < 6 && isFinite(+v)) { st.ang[k] = +v * Math.PI / 180; sliders[k].set(+v); } });

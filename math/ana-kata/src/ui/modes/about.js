@@ -1,19 +1,30 @@
 // Режим «О доме»: введение — Флатландия в три шага, тот же путь на ступень выше, словарь, таблица, что не вошло.
 import { h, fmt } from '../dom.js';
 import { fx } from '../tex.js';
+import { riddleBox } from '../riddles.js';
 import { polytope, POLY_ORDER, cellAngleAtPeak } from '../../core/polytope.js';
-import { cssVar, fitCanvas, anaKataColor } from '../../render/project.js';
+import { cssVar, fitCanvas, anaKataColor, persp4, view3 } from '../../render/project.js';
+import { qmul, qaxis, rot4FromQuats } from '../../core/rot4.js';
+import { matVec } from '../../core/vecn.js';
+import NETS from '../../data/nets.json';
+import { netWorld, foldPlacement, foldSign, placedVerts } from '../../core/nets.js';
+import { tesseractHouse } from '../../core/rooms.js';
 
 const ESSAY = 'https://github.com/Ranatar/synthesises-of-concepts/blob/main/essays/ana-kata.md';
 
 export function createAbout(ctx) {
   const figA = h('canvas'), figB = h('canvas'), figC = h('canvas');
+  const figD = h('canvas'), figE = h('canvas'), figF = h('canvas');
+  const live = (cv, id, st, cap) => h('figure', { style: { cursor: 'pointer' }, onclick: () => ctx.go(id, st), title: 'открыть опыт' }, cv, h('figcaption', null, cap));
   const go = (id, st) => h('button', { class: 'btn', onclick: () => ctx.go(id, st) }, '→');
   const polyRows = POLY_ORDER.map((n) => {
     const P = polytope(n), k = P.peaks[0].cells.length, a = cellAngleAtPeak(P, P.peaks[0].cells[0], 0) * 180 / Math.PI;
     const cellName = { 4: 'тетраэдров', 8: 'кубов', 6: 'октаэдров', 20: 'додекаэдров' }[P.cells[0].verts.length];
     return h('tr', null, h('td', null, P.title), h('td', null, P.counts.C + ' ' + cellName), h('td', null, k), h('td', null, fmt(a, 2) + '°'), h('td', null, fmt(k * a, 1) + '°'), h('td', { class: 'ortho' }, fmt(360 - k * a, 1) + '°'));
   });
+  const crossN = NETS.tesseract.nets.findIndex((n) => n.cross);
+  const TW = netWorld('tesseract'), TSIGN = foldSign(TW), TCOL = tesseractHouse().rooms.map((r) => r.color);
+  const TP = TW.M.P, autoQ = { l: [1, 0, 0, 0], r: [1, 0, 0, 0] };
   const body = h('div', { class: 'doc-body' },
     h('h2', null, 'Ἀνὰ καὶ κατά — «вверх и вниз»'),
     h('p', null, 'Чарльз Хинтон, учивший викторианцев воображать четвёртое измерение, взял для двух его направлений греческие предлоги: ana — «вверх», kata — «вниз». Ана и ката — это то, куда нельзя показать пальцем: ни вперёд, ни вбок, ни вверх, а в сторону, которой у нашего пространства нет.'),
@@ -32,7 +43,12 @@ export function createAbout(ctx) {
       h('figure', null, figA, h('figcaption', null, '1. Плоское существо видит мир отрезками: квадрат для него — полоска, а нутро квадрата скрыто его же стенками.')),
       h('figure', null, figB, h('figcaption', null, '2. Шар проходит сквозь плоскость: житель видит круг, который рождается из точки, растёт и тает.')),
       h('figure', null, figC, h('figcaption', null, '3. Шесть квадратов развёртки складываются в куб — но только через третье измерение.'))),
-    h('p', null, 'Ступенью выше: мы видим трёхмерный мир двумерной сетчаткой ', go('eye', {}), ', четырёхмерный шар проходил бы сквозь наше пространство шаром, который растёт и тает ', go('tricks', { tr: 'pass' }), ', а восемь кубов складываются в тессеракт через четвёртое измерение ', go('nets', {}), '. Переключатель «ступенью ниже» в шапке показывает любой опыт страницы для плоского существа.'),
+    h('p', null, 'Ступенью выше роль плоского существа достаётся нам. Те же три шага — живые миниатюры следующих режимов; нажатие открывает опыт.'),
+    h('div', { class: 'figs upper' },
+      live(figD, 'outside', {}, '1. Тессеракт для нас — тень: куб в кубе, который при повороте в четвёртом измерении выворачивается наизнанку.'),
+      live(figE, 'tricks', { tr: 'pass' }, '2. Глом проходит сквозь наше пространство: шар рождается из точки, растёт и тает, r = √(R² − w²).'),
+      live(figF, 'nets', { n: crossN + 1 }, '3. Восемь кубов развёртки-креста складываются в тессеракт — но только через четвёртое измерение.')),
+    h('p', null, 'А что видит сам четырёхмерец — трёхмерной сетчаткой — показывает режим «Глаз» ', go('eye', {}), '. Переключатель «ступенью ниже» в шапке показывает любой опыт страницы для плоского существа.'),
 
     h('h2', null, 'Восемь комнат и одно ребро'),
     h('p', null, 'Поверхность тессеракта — восемь кубов. Каждый граничит с шестью, со всеми, кроме противоположного. Вокруг каждого ребра сходятся три куба, а не четыре: вокруг ребра 270° вместо 360°. Это угловой недостаток в 90°, и вся кривизна дома сосредоточена на рёбрах; внутри комнат пространство плоское.'),
@@ -57,6 +73,7 @@ export function createAbout(ctx) {
       h('dt', null, 'диаграмма Шлегеля'), h('dd', { style: { textAlign: 'left', fontFamily: 'inherit' } }, 'перспектива из точки у самой ячейки: она становится внешней оболочкой, остальные — внутри'),
       h('dt', null, 'сетчатка'), h('dd', { style: { textAlign: 'left', fontFamily: 'inherit' } }, 'у четырёхмерного глаза — трёхмерная')),
 
+    riddleBox([{ q: 'Сколько кубов-комнат сходится у ребра тессеракта?', answer: 3, explain: 'Поэтому вокруг ребра 270°, а не 360°.' }]),
     h('h2', null, 'Шесть правильных домов'),
     h('p', null, 'Тессеракт — дом первой версии. У других правильных политопов вокруг ребра другой угол, и чем больше ячеек, тем меньше недостаток и тем «прямее» дом.'),
     h('table', { class: 'compare' }, h('tr', null, h('th', null, 'политоп'), h('th', null, 'ячейки'), h('th', null, 'у ребра'), h('th', null, 'угол ячейки'), h('th', null, 'сумма'), h('th', null, 'недостаток')), ...polyRows),
@@ -138,7 +155,56 @@ export function createAbout(ctx) {
       for (const f of faces) { g.beginPath(); f.pts.forEach((p, i) => { const q = P(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); g.fillStyle = f.c; g.globalAlpha = 0.75; g.fill(); g.globalAlpha = 1; g.strokeStyle = '#111'; g.stroke(); }
     }
   }
-  function frame(t) { if (!active) return; raf = requestAnimationFrame(frame); draw(t); }
+  let lastT = 0;
+  function drawUpper(t) {
+    const night = document.body.classList.contains('theme-night');
+    const sec = (t - t0) / 1000, dt = Math.min(0.05, (t - (lastT || t)) / 1000); lastT = t;
+    // 1: вращающийся тессеракт (перспектива из точки на оси w)
+    {
+      const { w, h: hh } = fitCanvas(figD); const g = figD.getContext('2d');
+      g.fillStyle = cssVar('--board'); g.fillRect(0, 0, w, hh);
+      autoQ.l = qmul(qaxis([0, 0.6, 0.8], dt * 0.35), autoQ.l); autoQ.r = qmul(autoQ.r, qaxis([0.8, 0, 0.6], dt * 0.22));
+      const Rm = rot4FromQuats(autoQ.l, autoQ.r), RV = TP.verts.map((v) => matVec(Rm, v));
+      const cam = { yaw: 0.5, pitch: 0.35, dist: 9, scale: Math.min(w, hh) / 6.2, cx: w / 2, cy: hh / 2 };
+      const S = RV.map((v) => view3(persp4(v, 3), cam));
+      g.lineWidth = 1.6;
+      for (const [a, b] of TP.edges) { g.strokeStyle = anaKataColor((RV[a][3] + RV[b][3]) / 2 * 0.7, night); g.beginPath(); g.moveTo(S[a][0], S[a][1]); g.lineTo(S[b][0], S[b][1]); g.stroke(); }
+    }
+    // 2: глом сквозь наше пространство — шар, рождающийся из точки
+    {
+      const { w, h: hh } = fitCanvas(figE); const g = figE.getContext('2d');
+      g.fillStyle = cssVar('--board'); g.fillRect(0, 0, w, hh);
+      const k = (sec * 0.22) % 1, wv = -1.15 + 2.3 * k, R = 1, s = hh / 3;
+      if (Math.abs(wv) < R) {
+        const r = Math.sqrt(R * R - wv * wv) * s, cx = w / 2, cy = hh / 2;
+        const gr = g.createRadialGradient(cx - r * 0.35, cy - r * 0.35, r * 0.1, cx, cy, r);
+        gr.addColorStop(0, '#e6fbff'); gr.addColorStop(1, anaKataColor(wv * 0.9, night));
+        g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+      }
+      g.fillStyle = cssVar('--dim'); g.font = 11 * (window.devicePixelRatio || 1) + 'px sans-serif';
+      g.fillText('w = ' + wv.toFixed(2).replace('.', ','), 8, hh - 8);
+    }
+    // 3: развёртка-крест складывается в тессеракт
+    {
+      const { w, h: hh } = fitCanvas(figF); const g = figF.getContext('2d');
+      g.fillStyle = cssVar('--board'); g.fillRect(0, 0, w, hh);
+      const tt = 0.5 - 0.5 * Math.cos(sec * 0.6);
+      const pl = foldPlacement(TW, NETS.tesseract.nets[crossN].tree, tt, 0, TSIGN);
+      const cam = { yaw: 0.6 + sec * 0.15, pitch: 0.4, dist: 14, scale: Math.min(w, hh) / 2.6, cx: w / 2, cy: hh / 2 };
+      g.lineWidth = 1.3;
+      TW.M.cells.forEach((c, ci) => {
+        const V = placedVerts(TW, pl, ci).map((X) => { const p = persp4(X, 3.2); return p ? view3(p, cam) : null; });
+        g.strokeStyle = TCOL[ci];
+        for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) {
+          // рёбра куба — пары вершин на расстоянии ребра в его локальных координатах
+          const a = c.verts[i], b = c.verts[j], d = Math.hypot(...a.map((x, k) => x - b[k]));
+          if (Math.abs(d - 1) > 1e-6 || !V[i] || !V[j]) continue;
+          g.beginPath(); g.moveTo(V[i][0], V[i][1]); g.lineTo(V[j][0], V[j][1]); g.stroke();
+        }
+      });
+    }
+  }
+  function frame(t) { if (!active) return; raf = requestAnimationFrame(frame); draw(t); drawUpper(t); }
   return {
     id: 'about', title: 'О доме', hint: 'Введение: Флатландия в три шага, словарь, таблица', el,
     activate() { active = true; t0 = performance.now(); raf = requestAnimationFrame(frame); },

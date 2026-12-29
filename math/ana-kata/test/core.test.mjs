@@ -206,3 +206,111 @@ test('снаружи: вращение сохраняет длины рёбер;
     assert.ok(worst < -1e-9, name + ': вершина вне внешней ячейки на ' + worst);
   }
 });
+
+test('перенос: шаг вперёд и назад возвращает в исходную точку; длина пройденного сохраняется', async () => {
+  const { geodesic } = await import('../src/core/manifold.js');
+  const H = tesseractHouse(), I = buildInstruments(H);
+  const W = createWalker(H, I, { cell: H.byKey.E, p: [0.2, -0.4, -0.9], fwd: [1, 0, 0.05] });
+  const p0 = W.p.slice(), c0 = W.cell;
+  for (let i = 0; i < 80; i++) stepWalker(W, { fx: 1 }, 1 / 60);
+  assert.notEqual(W.cell, c0, 'прошёл через проём');
+  const d1 = W.distance;
+  for (let i = 0; i < 80; i++) stepWalker(W, { fx: -1 }, 1 / 60);
+  assert.equal(W.cell, c0);
+  assert.ok(Math.hypot(...W.p.map((x, k) => x - p0[k])) < 1e-9, 'точка совпала');
+  assert.ok(Math.abs(W.distance - 2 * d1) < 1e-9);
+  // геодезическая: сумма длин кусков равна заданной, по всем ячейкам
+  const segs = geodesic(H.M, H.byKey.D, [0.3, 0.1, -0.2], [0.4, -1, 0.7], 23.7);
+  const L = segs.reduce((s, q) => s + Math.hypot(...q.b.map((x, k) => x - q.a[k])), 0);
+  assert.ok(Math.abs(L - 23.7) < 1e-9, 'длина ' + L);
+});
+
+test('тяготение: «верх» при выходе из невесомости выравнивается плавно', () => {
+  const H = tesseractHouse(), I = buildInstruments(H);
+  const W = createWalker(H, I, { cell: H.byKey.E, p: [0, -0.4, 0], fwd: [1, 0, 0] });
+  const hd = H.rooms[W.cell].hatchDown; W.p = [hd.ladder.mid[0] - 0.5, -0.4, hd.ladder.mid[1] - 0.5];
+  climb(W, false);
+  for (let i = 0; i < 120; i++) stepWalker(W, {}, 1 / 60);
+  assert.equal(W.cell, H.byKey.P);
+  let maxStep = 0, aligned = false, prev = null;
+  for (let i = 0; i < 1200 && !aligned; i++) {
+    stepWalker(W, { fx: 1 }, 1 / 60);
+    if (W.anim && W.anim.kind === 'align') { if (prev) maxStep = Math.max(maxStep, Math.acos(Math.min(1, prev.reduce((s, x, k) => s + x * W.up[k], 0)))); prev = W.up.slice(); }
+    else if (prev) aligned = true;
+  }
+  assert.ok(aligned, 'выравнивание было');
+  assert.ok(maxStep * DEG < 8, 'шаг верха за кадр ' + (maxStep * DEG).toFixed(2) + '°');
+  assert.ok(Math.abs(W.up[1] - 1) < 1e-9);
+});
+
+test('невесомость: в середине комнаты нет опоры и скорость сохраняется; у поручня можно оттолкнуться', async () => {
+  const { gripNear } = await import('../src/core/walker.js');
+  const H = tesseractHouse(), I = buildInstruments(H);
+  // точка без опоры: ищем на сетке внутри Подпола
+  let free = null;
+  for (let x = -1.2; x <= 1.2 && !free; x += 0.2) for (let y = -1.2; y <= 1.2 && !free; y += 0.2) for (let z = -1.2; z <= 1.2 && !free; z += 0.2) {
+    const T = createWalker(H, I, { cell: H.byKey.P, p: [x, y, z], fwd: [1, 0, 0] }); if (!gripNear(T)) free = [x, y, z];
+  }
+  assert.ok(free, 'в Подполе есть место, где не за что ухватиться');
+  const W = createWalker(H, I, { cell: H.byKey.P, p: free, fwd: [1, 0, 0] });
+  assert.equal(W.mode, 'float');
+  W.vel = [0.3, 0, 0];
+  stepWalker(W, { fx: 1 }, 1 / 60);
+  assert.ok(Math.abs(W.vel[0] - 0.3) < 1e-12, 'тяга без опоры ничего не меняет');
+  const W2 = createWalker(H, I, { cell: H.byKey.P, p: [1.6, 0, 0], fwd: [-1, 0, 0] });
+  assert.ok(gripNear(W2));
+  stepWalker(W2, { fx: 1 }, 1 / 60);
+  assert.ok(W2.vel[0] < -0.03, 'оттолкнулся');
+});
+
+test('люки круглые: середина проходима, угол прежнего квадрата — нет', () => {
+  const H = tesseractHouse();
+  const ci = H.byKey.E, fi = H.M.cells[ci].faces.findIndex((f) => f.kind === 'hatch');
+  const f = H.M.cells[ci].faces[fi], c = H.M.cells[ci];
+  const at = (u, v) => { const X = c.normal.map((x) => x * 2); X[1] = Math.sign(f.m[1]) * 2; X[f.hatchAxes[0]] = u; X[f.hatchAxes[1]] = v; return matVec(c.B, X.map((x, k) => x - c.o[k])); };
+  assert.equal(passable(H, ci, fi, at(1, 1)), true);
+  assert.equal(passable(H, ci, fi, at(1.55, 1)), true);
+  assert.equal(passable(H, ci, fi, at(0.45, 0.45)), false);
+});
+
+test('столбы Аны в точке пресета «У ребра»: два изображения вокруг ребра — по аналитическим направлениям', async () => {
+  const { traceHouse } = await import('../src/core/trace.js');
+  const H = tesseractHouse(), I = buildInstruments(H);
+  const N = H.byKey.N, A = H.byKey.A, Wc = H.byKey.W;
+  const eye = [-1.1, -2 + 1.6, 1.5];
+  const glue = (from, to, p) => gluePoint(H.M.cells[from].faces.find((f) => f.nb === to), p);
+  const ang = (q) => (Math.atan2(q[2] - eye[2], q[0] - eye[0]) * DEG + 360) % 360;
+  let doubled = 0;
+  I.caps.forEach((cp, id) => {
+    if (cp.inst !== 'cols') return;
+    const base = [cp.a[0], eye[1], cp.a[2]];
+    // два пути вокруг ребра: Ана → Север напрямую и Ана → Запад → Север
+    const want = [ang(glue(A, N, base)), ang(glue(Wc, N, glue(A, Wc, base)))];
+    const only = { caps: H.M.cells.map(() => []), sph: H.M.cells.map(() => []) };
+    only.caps[cp.cell].push({ ...cp, id });
+    const n = 3600, hit = [];
+    for (let k = 0; k < n; k++) { const a = (k / n) * 2 * Math.PI; const r = traceHouse(H, only, N, eye, [Math.cos(a), 0, Math.sin(a)], { maxCross: 3 }); hit.push(r && r.kind === 'cap' ? r : null); }
+    let near = 0;
+    for (let k = 0; k < n; k++) {
+      if (!hit[k] || hit[(k + n - 1) % n] || hit[k].crossings > 2) continue;
+      let e = k; while (hit[(e + 1) % n]) e++;
+      const mid = ((k + e) / 2 / n) * 360, width = e - k + 1;
+      const dmin = Math.min(...want.map((w) => Math.abs(((mid - w + 540) % 360) - 180)));
+      // незаслонённое изображение — точно по расчёту; частично заслонённое простенком — смещено не больше полуширины столба
+      const halfW = Math.asin(cp.r / 3.8) * DEG;
+      assert.ok(width >= 20 ? dmin < 0.06 : dmin < halfW, 'столб ' + id + ': пучок ' + mid.toFixed(2) + '° не совпал с ' + want.map((w) => w.toFixed(2)).join(', '));
+      near++;
+    }
+    if (near === 2) doubled++;
+  });
+  assert.equal(doubled, 4, 'двоятся ' + doubled + ' из 5');
+});
+
+test('посетитель не проходит сквозь столб и подставку стрелки', () => {
+  const H = tesseractHouse(), I = buildInstruments(H);
+  const col = I.caps.find((c) => c.inst === 'cols');
+  const W = createWalker(H, I, { cell: col.cell, p: [col.a[0] - 1, -0.4, col.a[2]], fwd: [1, 0, 0] });
+  let minD = Infinity;
+  for (let i = 0; i < 120; i++) { stepWalker(W, { fx: 1 }, 1 / 60); if (W.cell === col.cell) minD = Math.min(minD, Math.hypot(W.p[0] - col.a[0], W.p[2] - col.a[2])); }
+  assert.ok(minD >= col.r + 0.25 - 1e-6, 'расстояние до оси столба ' + minD);
+});

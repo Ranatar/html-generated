@@ -3,9 +3,10 @@
 // Результат — примитивы по ячейкам (капсулы и сферы-оболочки) и числа, посчитанные тут же.
 import { geodesic, peakLocal, crossFace, gluePoint, exitFace } from './manifold.js';
 import { dot, sub, add, scale, norm, normalize, axpy, cross3, centroid } from './vecn.js';
-import { HALF, hatchOf } from './rooms.js';
+import { HALF, HATCH_R, hatchOf, hatchCenters } from './rooms.js';
 
 const projOut = (v, n) => axpy(v, -dot(v, n), n);
+const len0 = (r) => 0.75 * 2 * Math.PI * r;
 
 // Найти пик (ребро тессеракта) по набору комнат вокруг него.
 export function findPeak(H, keys) {
@@ -81,6 +82,20 @@ export function buildInstruments(H, opts = {}) {
       for (let i = 0; i < pts.length - 1; i++) cap(ci, pts[i], pts[i + 1], 0.02, '#9fb6ff', 'ring');
       len += r * ang; total += ang;
       // радиус-спица до ребра
+    }
+    // подпись на дуге в Западе и мерная лента длиной 2πr по полу: метка «¾» там, где кончилось бы кольцо
+    { const mid = arcInCell(H, K.W, pi, y, r, 2).pts[1]; labels.push({ cell: K.W, p: add(mid, [0, 0.18, 0]), text: 'L = ' + (len0(r)).toFixed(2).replace('.', ',') + ' м = ¾·2πr', inst: 'ring' }); }
+    {
+      const L2 = 2 * Math.PI * r, start = [-HALF + 0.15, -HALF + 0.03, -1.0];
+      const tape = geodesic(H.M, K.W, start, [1, 0, 0], L2);
+      polyCaps(tape, 0.03, '#e9e2c8', 'ring');
+      const at = (m) => { const s = tape.find((q) => q.s0 <= m + 1e-9 && q.s1 >= m - 1e-9) || tape[tape.length - 1]; return { cell: s.cell, p: axpy(s.a, m - s.s0, normalize(sub(s.b, s.a))) }; };
+      for (let m = 0; m <= L2 + 1e-9; m += 0.5) { const q = at(Math.min(m, L2)); spheres.push({ cell: q.cell, c: q.p, r: 0.035, color: '#6f86d8', inst: 'ring', solid: true }); }
+      const q34 = at(0.75 * L2), qEnd = at(L2), q0 = at(0);
+      spheres.push({ cell: q34.cell, c: q34.p, r: 0.07, color: '#9fb6ff', inst: 'ring', solid: true });
+      labels.push({ cell: q0.cell, p: add(q0.p, [0, 0.2, 0]), text: 'лента 2πr', inst: 'ring' });
+      labels.push({ cell: q34.cell, p: add(q34.p, [0, 0.2, 0]), text: '¾ — длина кольца', inst: 'ring' });
+      labels.push({ cell: qEnd.cell, p: add(qEnd.p, [0, 0.2, 0]), text: '2πr = ' + L2.toFixed(2).replace('.', ','), inst: 'ring' });
     }
     const ci0 = K.W, [e0, e1] = peakLocal(H.M, ci0, pi);
     const eb = e0[1] < e1[1] ? e0 : e1, et = e0[1] < e1[1] ? e1 : e0;
@@ -169,6 +184,7 @@ export function buildInstruments(H, opts = {}) {
     }
     // доля полного телесного угла: сумма телесных углов ячеек при вершине (у куба — π/2 каждая)
     const solid = ids.length * (Math.PI / 2);
+    { const c = H.M.cells[K.K], p = sub(H.M.V[vi], c.o), loc = c.B.map((row) => dot(row, p)); const toC = normalize(scale(loc, -1)); labels.push({ cell: K.K, p: axpy(loc, r + 0.15, toC), text: 'S = 2πr² = ' + (solid * r * r).toFixed(2).replace('.', ',') + ' м²', inst: 'sphere' }); }
     info.sphere = { r, cells: ids, area: solid * r * r, flat: 4 * Math.PI * r * r, vertex: vi };
   }
 
@@ -183,39 +199,62 @@ export function buildInstruments(H, opts = {}) {
       lens.push({ len: end.s1, endCell: end.cell, end: end.b });
     }
     spheres.push({ cell: K.D, c: [0, 0, 0], r: 0.1, color: '#ffffff', inst: 'meridian', solid: true });
+    labels.push({ cell: K.D, p: [0, 0.3, 0], text: '6 прямых по ' + lens[0].len.toFixed(0) + ' м', inst: 'meridian' });
+    labels.push({ cell: K.P, p: [0, 0.3, 0], text: 'все шесть — здесь', inst: 'meridian' });
     spheres.push({ cell: K.P, c: [0, 0, 0], r: 0.1, color: '#ffffff', inst: 'meridian', solid: true });
     info.meridian = { lens, meet: lens.every((l) => l.endCell === K.P && norm(l.end) < 1e-9) };
   }
 
-  // Обстановка боковых комнат: ограждение люка в полу и лестница к люку в потолке.
+  // Обстановка боковых комнат: круглое ограждение люка в полу и лестница к люку в потолке.
   const fixtures = [];
+  const RAIL_N = 20, GAP = 0.75; // сегменты окружности; полуширина просвета у лестницы, рад
   for (let ci = 0; ci < H.M.cells.length; ci++) {
     if (H.rooms[ci].weightless) continue;
     const h = hatchOf(H, ci, false);
     if (!h) continue;
-    const yr = -HALF + 0.95, col = '#8a7f70';
-    const { x0, x1, z0, z1 } = h;
-    // лестница — на стороне люка, обращённой к центру комнаты
-    const sides = [
-      { a: [x0, z0], b: [x1, z0], d: Math.abs(z0) },
-      { a: [x1, z0], b: [x1, z1], d: Math.abs(x1) },
-      { a: [x1, z1], b: [x0, z1], d: Math.abs(z1) },
-      { a: [x0, z1], b: [x0, z0], d: Math.abs(x0) },
-    ];
-    const ladderSide = sides.reduce((m, s) => (s.d < m.d ? s : m), sides[0]);
-    for (const s of sides) {
-      if (s === ladderSide) continue;
-      fixtures.push({ cell: ci, a: [s.a[0], yr, s.a[1]], b: [s.b[0], yr, s.b[1]], r: 0.025, color: col, inst: 'rail' });
-      fixtures.push({ cell: ci, a: [s.a[0], -HALF, s.a[1]], b: [s.a[0], yr, s.a[1]], r: 0.02, color: col, inst: 'rail' });
+    const yr = -HALF + 0.95, col = '#8a7f70', rr = h.r + 0.05;
+    // лестница — на стороне люка, обращённой к середине комнаты
+    const inA = Math.atan2(-h.cz, -h.cx);
+    const at = (a) => [h.cx + rr * Math.cos(a), h.cz + rr * Math.sin(a)];
+    for (let k = 0; k < RAIL_N; k++) {
+      const a0 = inA + GAP + ((2 * Math.PI - 2 * GAP) * k) / RAIL_N, a1 = inA + GAP + ((2 * Math.PI - 2 * GAP) * (k + 1)) / RAIL_N;
+      const p0 = at(a0), p1 = at(a1);
+      fixtures.push({ cell: ci, a: [p0[0], yr, p0[1]], b: [p1[0], yr, p1[1]], r: 0.025, color: col, inst: 'rail' });
+      if (k % 4 === 0) fixtures.push({ cell: ci, a: [p0[0], -HALF, p0[1]], b: [p0[0], yr, p0[1]], r: 0.02, color: col, inst: 'rail' });
     }
-    const L = ladderSide, mid = [(L.a[0] + L.b[0]) / 2, (L.a[1] + L.b[1]) / 2];
-    const dir = normalize([L.b[0] - L.a[0], L.b[1] - L.a[1]]);
+    const pEnd = at(inA - GAP);
+    fixtures.push({ cell: ci, a: [pEnd[0], -HALF, pEnd[1]], b: [pEnd[0], yr, pEnd[1]], r: 0.02, color: col, inst: 'rail' });
+    const mid = at(inA), dir = [-Math.sin(inA), Math.cos(inA)];
     const r1 = [mid[0] - dir[0] * 0.25, mid[1] - dir[1] * 0.25], r2 = [mid[0] + dir[0] * 0.25, mid[1] + dir[1] * 0.25];
-    for (const rr of [r1, r2]) fixtures.push({ cell: ci, a: [rr[0], -HALF, rr[1]], b: [rr[0], HALF, rr[1]], r: 0.022, color: '#a08a6a', inst: 'ladder' });
+    for (const q of [r1, r2]) fixtures.push({ cell: ci, a: [q[0], -HALF, q[1]], b: [q[0], HALF, q[1]], r: 0.022, color: '#a08a6a', inst: 'ladder' });
     for (let y = -HALF + 0.3; y < HALF - 0.1; y += 0.3) fixtures.push({ cell: ci, a: [r1[0], y, r1[1]], b: [r2[0], y, r2[1]], r: 0.015, color: '#a08a6a', inst: 'ladder' });
-    h.ladder = { mid: [mid[0], mid[1]], dir, side: L };
+    h.ladder = { mid, dir };
     H.rooms[ci].hatchDown = h;
     H.rooms[ci].hatchUp = hatchOf(H, ci, true);
+  }
+  // Невесомые комнаты: все шесть граней — круглые люки, вокруг каждого поручень (кольцо в 0,12 м от грани).
+  for (const key of ['P', 'D']) {
+    const ci = K[key];
+    for (const hc of hatchCenters(H, ci)) {
+      const n = hc.m, base = axpy(hc.c, -0.12, n);
+      const u = normalize(projOut(Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1], n)), v = cross3(n, u);
+      const rr = HATCH_R + 0.08;
+      const pt = (a) => add(base, add(scale(u, rr * Math.cos(a)), scale(v, rr * Math.sin(a))));
+      for (let k = 0; k < 14; k++) fixtures.push({ cell: ci, a: pt((2 * Math.PI * k) / 14), b: pt((2 * Math.PI * (k + 1)) / 14), r: 0.022, color: '#a7a093', inst: 'rail' });
+      // две стойки к грани
+      for (const a of [0, Math.PI]) fixtures.push({ cell: ci, a: pt(a), b: axpy(pt(a), 0.12, n), r: 0.018, color: '#a7a093', inst: 'rail' });
+    }
+  }
+  // Подпол: поручни вдоль меридианов — параллельно каждой нити, в 0,15 м от неё, от 0,4 до 1,8 м от полюса.
+  {
+    const ci = K.P;
+    for (const hc of hatchCenters(H, ci)) {
+      const dir = normalize(H.M.cells[ci].faces[hc.face].center);
+      const side = normalize(projOut(Math.abs(dir[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], dir));
+      const a = add(scale(dir, 0.4), scale(side, 0.15)), b = add(scale(dir, 1.8), scale(side, 0.15));
+      fixtures.push({ cell: ci, a, b, r: 0.025, color: '#a7a093', inst: 'rail' });
+      fixtures.push({ cell: ci, a: scale(dir, 1.8), b, r: 0.015, color: '#a7a093', inst: 'rail' });
+    }
   }
   return { caps: [...caps, ...fixtures], spheres, labels, info };
 }

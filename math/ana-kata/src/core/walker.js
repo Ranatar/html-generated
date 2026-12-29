@@ -26,6 +26,8 @@ export function createWalker(H, inst, start = {}) {
     mode: 'walk',
     T: identity(3), refCell: start.cell ?? H.byKey.E,
     arrow: null,          // {v} — несомая стрелка; null — стоит на подставке в Юге
+    standDir: inst.info.gyro.dir.slice(), // куда смотрит стрелка на подставке (локально в Юге)
+    holdHorizon: false,   // в невесомости держать «верх» вдоль оси комнаты, без крена
     anim: null,           // {kind:'climb'|'align', …}
     auto: null,           // автопилот: список команд
     distance: 0, crossings: 0, lastCross: null,
@@ -68,15 +70,11 @@ function walkStep(W, d) {
     const q = [cp.a[0], p[1], cp.a[2]], dv = [p[0] - q[0], 0, p[2] - q[2]], dd = norm(dv), rr = cp.r + BODY_R;
     if (dd < rr && dd > 1e-9) p = add(p, scale(dv, (rr - dd) / dd));
   }
-  // ограждение люка в полу
+  // ограждение люка в полу: круг
   const hd = H.rooms[W.cell].hatchDown;
   if (hd) {
-    const x0 = hd.x0 - BODY_R, x1 = hd.x1 + BODY_R, z0 = hd.z0 - BODY_R, z1 = hd.z1 + BODY_R;
-    if (p[0] > x0 && p[0] < x1 && p[2] > z0 && p[2] < z1) {
-      const opts = [[p[0] - x0, [x0, p[2]]], [x1 - p[0], [x1, p[2]]], [p[2] - z0, [p[0], z0]], [z1 - p[2], [p[0], z1]]];
-      const m = opts.reduce((a, b) => (b[0] < a[0] ? b : a));
-      p = [m[1][0], p[1], m[1][1]];
-    }
+    const dx = p[0] - hd.cx, dz = p[2] - hd.cz, dd = Math.hypot(dx, dz), rr = hd.r + 0.05 + BODY_R;
+    if (dd < rr) p = dd > 1e-9 ? [hd.cx + dx * rr / dd, p[1], hd.cz + dz * rr / dd] : [hd.cx + rr, p[1], hd.cz];
   }
   // стены: проём или упор
   for (let i = 0; i < c.faces.length; i++) {
@@ -91,6 +89,18 @@ function walkStep(W, d) {
     } else p = axpy(p, -(s + BODY_R), f.m);
   }
   W.p = p;
+}
+
+// Есть ли за что ухватиться: поручень в пределах вытянутой руки или стена рядом.
+export function gripNear(W, reach = 0.85) {
+  const c = W.H.M.cells[W.cell];
+  for (const f of c.faces) if (f.h - dot(f.m, W.p) < 0.6) return 'стена';
+  for (const cp of W.inst.caps) {
+    if (cp.cell !== W.cell || cp.inst !== 'rail') continue;
+    const ab = sub(cp.b, cp.a), t = Math.max(0, Math.min(1, dot(sub(W.p, cp.a), ab) / Math.max(dot(ab, ab), 1e-12)));
+    if (norm(sub(W.p, axpy(cp.a, t, ab))) < reach) return 'поручень';
+  }
+  return null;
 }
 
 // Шаг полёта в невесомой комнате.
@@ -120,7 +130,7 @@ function arrive(W) {
   const hd = room.hatchDown;
   const L = hd.ladder;
   // точка у подножия лестницы снаружи люка
-  const cx = (hd.x0 + hd.x1) / 2, cz = (hd.z0 + hd.z1) / 2;
+  const cx = hd.cx, cz = hd.cz;
   const out = normalize([L.mid[0] - cx, 0, L.mid[1] - cz]);
   const foot = [L.mid[0] + out[0] * 0.55, -HALF + EYE, L.mid[1] + out[2] * 0.55];
   const fromUp = W.up.slice(), fromFwd = W.fwd.slice();
@@ -145,7 +155,7 @@ export function climb(W, upward) {
   const h = upward ? room.hatchUp : room.hatchDown;
   if (!h || !ladderNear(W)) return false;
   const c = W.H.M.cells[W.cell];
-  const center = [(h.x0 + h.x1) / 2, h.y, (h.z0 + h.z1) / 2];
+  const center = [h.cx, h.y, h.cz];
   W.anim = { kind: 'climb', t: 0, dur: 1.4, from: W.p.slice(), to: center, face: h.face, upward, fromFwd: W.fwd.slice() };
   W.mode = 'climb';
   void c;
@@ -205,12 +215,21 @@ export function stepWalker(W, input, dt) {
   } else if (W.mode === 'float') {
     if (input.yaw) W.fwd = normalize(rotAbout(W.fwd, W.up, -input.yaw));
     if (input.pitch) { const r = rightOf(W); W.fwd = normalize(rotAbout(W.fwd, r, input.pitch)); W.up = normalize(rotAbout(W.up, r, input.pitch)); }
-    if (input.roll) W.up = normalize(rotAbout(W.up, W.fwd, input.roll));
+    if (input.roll && !W.holdHorizon) W.up = normalize(rotAbout(W.up, W.fwd, input.roll));
+    if (W.holdHorizon && Math.abs(W.fwd[1]) < 0.97) {
+      // «держать горизонт»: верх плавно тянется к оси комнаты; голономия остаётся числом в паспорте
+      const target = normalize(projOut(UP, W.fwd));
+      W.up = normalize(add(W.up, scale(sub(target, W.up), Math.min(1, 4 * dt))));
+    }
     W.up = normalize(projOut(W.up, W.fwd));
     const r = rightOf(W);
     const thrust = add(add(scale(W.fwd, input.fx || 0), scale(r, input.sx || 0)), scale(W.up, input.ux || 0));
-    W.vel = add(W.vel, scale(thrust, 3.5 * run * dt));
-    W.vel = scale(W.vel, Math.exp(-1.1 * dt));
+    // оттолкнуться и затормозить можно только у поручня или стены; в середине комнаты тело летит по инерции
+    W.grip = gripNear(W);
+    if (W.grip) {
+      W.vel = add(W.vel, scale(thrust, 3.5 * run * dt));
+      if (!(input.fx || input.sx || input.ux)) W.vel = scale(W.vel, Math.exp(-2.5 * dt));
+    }
     const sp = norm(W.vel);
     if (sp > 3.5 * run) W.vel = scale(W.vel, (3.5 * run) / sp);
     const d = scale(W.vel, dt);
@@ -265,10 +284,10 @@ export function resetFrame(W) { W.T = identity(3); W.refCell = W.cell; W.distanc
 export function toggleArrow(W) {
   const g = W.inst.info.gyro;
   if (W.arrow) {
-    if (W.cell === g.cell && Math.hypot(W.p[0] - g.pos[0], W.p[2] - g.pos[2]) < 1.6) { W.arrowAngle = angleToStand(W); W.arrow = null; return 'put'; }
+    if (W.cell === g.cell && Math.hypot(W.p[0] - g.pos[0], W.p[2] - g.pos[2]) < 1.6) { W.arrowAngle = angleToStand(W); W.standDir = normalize(projOut(W.arrow.v, UP)); W.arrow = null; return 'put'; }
     return 'far';
   }
-  if (W.cell === g.cell && Math.hypot(W.p[0] - g.pos[0], W.p[2] - g.pos[2]) < 1.6) { W.arrow = { v: g.dir.slice() }; return 'take'; }
+  if (W.cell === g.cell && Math.hypot(W.p[0] - g.pos[0], W.p[2] - g.pos[2]) < 1.6) { W.arrow = { v: W.standDir.slice() }; return 'take'; }
   return 'far';
 }
 // Угол стрелки относительно исходного направления на подставке (если в Юге).

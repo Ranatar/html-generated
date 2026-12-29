@@ -102,6 +102,20 @@ await p.evaluate(() => { for (const l of document.querySelectorAll('#mode-inside
 await p.waitForTimeout(2500);
 const rayTxt = await p.evaluate(() => document.querySelector('#mode-inside .right').innerText.match(/лучей к столбам\s*(\d+)/));
 check('Изнутри: лучи — столбы видны дважды', rayTxt && +rayTxt[1] >= 8, String(rayTxt && rayTxt[1]));
+// нажатие на прибор — его расчёт в паспорте; E у подставки — стрелка в руках
+await p.evaluate(() => window.anaKata.go('inside', { pr: 'edge' })); await p.waitForTimeout(1200);
+{
+  const bb = await (await p.$('#mode-inside .stage canvas')).boundingBox();
+  await p.mouse.move(bb.x + bb.width * 0.665, bb.y + bb.height * 0.4); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(500);
+  const txt = await p.evaluate(() => document.querySelector('#mode-inside .right').innerText);
+  check('Изнутри: нажатие на столб — его расчёт', /Прибор, на который ты нажал[\s\S]*Ряд столбов/.test(txt), txt.slice(0, 60).replace(/\n/g, ' '));
+}
+await p.evaluate(() => window.anaKata.go('inside', { c: 'S', px: -0.4, py: -0.4, pz: 0.6, fx: -1, fy: 0, fz: 0 })); await p.waitForTimeout(800);
+await p.keyboard.press('KeyE'); await p.waitForTimeout(300);
+check('Изнутри: E у подставки — стрелка в руках', await p.evaluate(() => !!window.anaKata.modes.inside._debug.W.arrow));
+// глаз в гиперкомнате: сетчатка разрезана, паспорт заполнен
+await p.evaluate(() => window.anaKata.go('eye', { sc: 'room' })); await p.waitForTimeout(1500);
+check('Глаз: гиперкомната изнутри', await p.evaluate(() => /гиперкомнате «Восток»/.test(document.querySelector('#mode-eye .right').innerText)));
 // темы и адрес
 await p.click('#themeBtn'); await p.waitForTimeout(500);
 check('тема чертёж', await p.evaluate(() => document.body.classList.contains('theme-draft')));
