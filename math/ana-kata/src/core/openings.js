@@ -1,0 +1,27 @@
+// Проёмы в гранях — в координатах ℝ⁴ точки на грани, поэтому с обеих сторон общей грани это одно отверстие.
+// Два вида:
+//   круг  {type: DISC, C, r}            — проходимо, если |X − C| < r (X и C лежат в плоскости грани);
+//   арка  {type: ARCH, M, e, u, w, h}   — от порога: M — середина ребра-порога, e — направление ребра,
+//         u — внутрь грани перпендикулярно ребру; s = (X − M)·e, t = (X − M)·u; проходимо, если |s| < w и t < h.
+// У грани их может быть несколько: точка проходима, если её пропускает хоть один.
+import { dot, sub, norm } from './vecn.js';
+
+export const DISC = 1, ARCH = 2;
+export const MAX_OPENINGS = 2;            // столько проёмов на грань умеет шейдер
+
+export const disc = (C, r) => ({ type: DISC, C: C.slice(), r });
+export const arch = (M, e, u, w, h) => ({ type: ARCH, M: M.slice(), e: e.slice(), u: u.slice(), w, h });
+
+export function inOpening(o, X, shrink = 0) {
+  if (o.type === DISC) return norm(sub(X, o.C)) < o.r - shrink;
+  const d = sub(X, o.M);
+  return Math.abs(dot(d, o.e)) < o.w - shrink && dot(d, o.u) < o.h - shrink;
+}
+export const passOpenings = (list, X, shrink = 0) => !!list && list.some((o) => inOpening(o, X, shrink));
+
+// Расстояние до края проёма (для рамки-затемнения в шейдере; здесь — для проверок).
+export function openingFrame(o, X) {
+  if (o.type === DISC) return Math.abs(norm(sub(X, o.C)) - o.r);
+  const d = sub(X, o.M), a = Math.abs(dot(d, o.e)), t = dot(d, o.u);
+  return Math.min(Math.abs(a - o.w) + Math.max(t - o.h, 0), Math.abs(t - o.h) + Math.max(a - o.w, 0));
+}

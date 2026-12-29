@@ -5,6 +5,7 @@ import { polytope } from './polytope.js';
 import { buildManifold, toGlobal } from './manifold.js';
 import { dot, sub, scale, norm, matVec } from './vecn.js';
 import { DOWN, G0, localGravity as gLocal, isWeightless as gWeightless } from './gravity.js';
+import { disc, arch, passOpenings } from './openings.js';
 
 export const ROOM = 4;           // ребро комнаты, м
 export const HALF = ROOM / 2;
@@ -52,13 +53,22 @@ export function tesseractHouse() {
       const rb = rooms[f.nb];
       const fixed = [ra.axis, rb.axis];
       const free = [0, 1, 2, 3].filter((i) => !fixed.includes(i));
+      // точка грани в ℝ⁴: координаты по осям двух комнат зафиксированы
+      const P0 = [0, 0, 0, 0];
+      P0[ra.axis] = ra.sign * HALF; P0[rb.axis] = rb.sign * HALF;
+      const E = (i) => [0, 1, 2, 3].map((k) => (k === i ? 1 : 0));
       if (ra.axis !== 1 && rb.axis !== 1) {
-        // стена между боковыми комнатами: свободны y и третья горизонтальная ось
+        // стена между боковыми комнатами: арка от порога — ребра у пола, по третьей горизонтальной оси
         f.kind = 'door';
         f.doorAxis = free.find((i) => i !== 1);
+        const M0 = P0.slice(); M0[1] = -HALF;
+        f.openings = [arch(M0, E(f.doorAxis), E(1), DOOR_HALF_W, DOOR_H)];
       } else {
+        // пол или потолок боковой комнаты (грань узловой): круглый люк вокруг (1; 1) по двум горизонтальным осям
         f.kind = 'hatch';
-        f.hatchAxes = free; // две горизонтальные оси, обе не y
+        f.hatchAxes = free;
+        const C = P0.slice(); C[free[0]] = HATCH_C; C[free[1]] = HATCH_C;
+        f.openings = [disc(C, HATCH_R)];
       }
     }
   }
@@ -68,10 +78,7 @@ export function tesseractHouse() {
 
 // Проходима ли грань fi ячейки ci в точке p (локальные координаты на грани).
 export function passable(H, ci, fi, p, shrink = 0) {
-  const f = H.M.cells[ci].faces[fi];
-  const X = toGlobal(H.M, ci, p);
-  if (f.kind === 'door') return Math.abs(X[f.doorAxis]) < DOOR_HALF_W - shrink && X[1] < -HALF + DOOR_H - shrink;
-  return Math.hypot(X[f.hatchAxes[0]] - HATCH_C, X[f.hatchAxes[1]] - HATCH_C) < HATCH_R - shrink;
+  return passOpenings(H.M.cells[ci].faces[fi].openings, toGlobal(H.M, ci, p), shrink);
 }
 
 // Тяготение дома: задать, прочитать касательную часть в комнате, проверить невесомость.

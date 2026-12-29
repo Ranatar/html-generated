@@ -402,3 +402,21 @@ test('тяготение и посетитель: поворот g на ходу
   assert.equal(W.mode, 'float');
   setGravity(H, DOWN);
 });
+
+test('проёмы в ℝ⁴: модель «круг/арка» даёт для тессеракта те же решения, что прежние формулы', async () => {
+  const { DOOR_HALF_W, DOOR_H, HATCH_C, HATCH_R } = await import('../src/core/rooms.js');
+  const H = tesseractHouse();
+  let n = 0, diff = 0;
+  for (const c of H.M.cells) c.faces.forEach((f, fi) => {
+    for (let k = 0; k < 400; k++) {
+      const w = f.verts.map(() => Math.random()), s = w.reduce((a, b) => a + b, 0);
+      const p = f.verts[0].map((_, i) => f.verts.reduce((acc, v, j) => acc + v[i] * w[j], 0) / s);
+      const X = toGlobal(H.M, c.id, p);
+      for (const sh of [0, 0.15, 0.25]) {
+        const old = f.kind === 'door' ? Math.abs(X[f.doorAxis]) < DOOR_HALF_W - sh && X[1] < -2 + DOOR_H - sh : Math.hypot(X[f.hatchAxes[0]] - HATCH_C, X[f.hatchAxes[1]] - HATCH_C) < HATCH_R - sh;
+        n++; if (old !== passable(H, c.id, fi, p, sh)) diff++;
+      }
+    }
+  });
+  assert.equal(diff, 0, 'расхождений ' + diff + ' из ' + n);
+});

@@ -3,7 +3,10 @@
 // Тот же алгоритм на процессоре — core/trace.js; режим ID выводит номер ячейки, вид попадания и число переходов,
 // чтобы сверять картинки.
 import * as THREE from 'three';
-import { HALF, DOOR_HALF_W, DOOR_H, HATCH_C, HATCH_R } from '../core/rooms.js';
+import { HALF } from '../core/rooms.js';
+import { MAX_OPENINGS } from '../core/openings.js';
+
+const FS = 8 + 4 * MAX_OPENINGS; // текселей на грань: плоскость, склейка, сосед, затем по 4 на проём
 
 export const INST_IDS = { line: 1, ring: 2, tri: 3, gyro: 4, cols: 5, sphere: 6, meridian: 7, rail: 8, ladder: 9 };
 const W = 512;
@@ -16,7 +19,7 @@ export function packHouse(H, inst) {
   inst.spheres.forEach((s) => sphBy[s.cell].push(s));
   const nF = M.cells.reduce((s, c) => s + c.faces.length, 0);
   const nK = inst.caps.length, nS = inst.spheres.length;
-  const FB = nC * 8, CB = FB + nF * 8, SB = CB + nK * 3, total = SB + nS * 3;
+  const FB = nC * 8, CB = FB + nF * FS, SB = CB + nK * 3, total = SB + nS * 3;
   const rows = Math.ceil(total / W);
   const data = new Float32Array(W * rows * 4);
   const put = (i, a, b, c, d) => { data.set([a, b, c, d], i * 4); };
@@ -31,11 +34,16 @@ export function packHouse(H, inst) {
     put(base + 6, f0, c.faces.length, k0, capsBy[ci].length);
     put(base + 7, s0, sphBy[ci].length, 0, 0);
     c.faces.forEach((f, fi) => {
-      const b = FB + (f0 + fi) * 8;
+      const b = FB + (f0 + fi) * FS;
       put(b, ...f.m, f.h);
       f.A.forEach((r, i) => put(b + 1 + i, ...r, f.b[i]));
-      put(b + 4, f.nb, f.back, f.kind === 'door' ? 1 : 2, f.doorAxis ?? 0);
-      put(b + 5, ...(f.hatchAxes || [0, 0]), 0, 0);
+      const ops = (f.openings || []).slice(0, MAX_OPENINGS);
+      put(b + 4, f.nb, f.back, ops.length, 0);
+      ops.forEach((o, k) => {
+        const q = b + 8 + 4 * k;
+        if (o.type === 1) { put(q, 1, o.r, 0, 0); put(q + 1, ...o.C); }
+        else { put(q, 2, o.w, o.h, 0); put(q + 1, ...o.M); put(q + 2, ...o.e); put(q + 3, ...o.u); }
+      });
     });
     f0 += c.faces.length;
     capsBy[ci].forEach((cp, i) => {
@@ -131,7 +139,7 @@ void main(){
     for (int i = 0; i < 16; i++) {
       if (i >= fc) break;
       if (i == entry) continue;
-      vec4 f0 = tx(uFB + (fs + i) * 8);
+      vec4 f0 = tx(uFB + (fs + i) * ${FS});
       float den = dot(f0.xyz, rd);
       if (den > 1e-9) { float t = (f0.w - dot(f0.xyz, ro)) / den; if (t < tE) { tE = t; fE = i; } }
     }
@@ -203,19 +211,26 @@ void main(){
     }
     vec3 q = ro + rd*tE; total += tE;
     if (fE < 0) { kind = 5; break; }
-    int fb = uFB + (fs + fE) * 8;
-    vec4 f4 = tx(fb + 4), f5 = tx(fb + 5), f0 = tx(fb);
+    int fb = uFB + (fs + fE) * ${FS};
+    vec4 f4 = tx(fb + 4), f0 = tx(fb);
     vec4 X = o4 + B0*q.x + B1*q.y + B2*q.z;
-    bool pass;
+    // проёмы грани: круг |X − C| < r или арка |s| < w, t < h (в координатах ℝ⁴)
+    bool pass = false;
     float frame = 9.0;
-    if (int(f4.z) == 1) {
-      float a = abs(X[int(f4.w)]);
-      pass = a < ${DOOR_HALF_W.toFixed(3)} && X.y < ${(-HALF + DOOR_H).toFixed(3)};
-      frame = min(abs(a - ${DOOR_HALF_W.toFixed(3)}) + max(X.y - ${(-HALF + DOOR_H).toFixed(3)}, 0.0), abs(X.y - ${(-HALF + DOOR_H).toFixed(3)}) + max(a - ${DOOR_HALF_W.toFixed(3)}, 0.0));
-    } else {
-      float dh = length(vec2(X[int(f5.x)], X[int(f5.y)]) - vec2(${HATCH_C.toFixed(3)}));
-      pass = dh < ${HATCH_R.toFixed(3)};
-      frame = abs(dh - ${HATCH_R.toFixed(3)});
+    for (int k = 0; k < ${MAX_OPENINGS}; k++) {
+      if (k >= int(f4.z)) break;
+      int ob = fb + 8 + 4*k;
+      vec4 oh = tx(ob), oC = tx(ob + 1);
+      if (int(oh.x) == 1) {
+        float dh = length(X - oC);
+        pass = pass || dh < oh.y;
+        frame = min(frame, abs(dh - oh.y));
+      } else {
+        vec4 d = X - oC;
+        float a = abs(dot(d, tx(ob + 2))), tt = dot(d, tx(ob + 3));
+        pass = pass || (a < oh.y && tt < oh.z);
+        frame = min(frame, min(abs(a - oh.y) + max(tt - oh.z, 0.0), abs(tt - oh.z) + max(a - oh.y, 0.0)));
+      }
     }
     if (!pass || cr == uMaxCross) {
       kind = cr == uMaxCross ? 5 : 1; hid = fE;
