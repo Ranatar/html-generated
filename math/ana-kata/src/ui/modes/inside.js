@@ -379,8 +379,8 @@ export function createInside(ctx) {
   function doAction() {
     const g = I.info.gyro;
     if (g && W.cell === g.cell && Math.hypot(W.p[0] - g.pos[0], W.p[2] - g.pos[2]) < 1.6) doArrow();
-    else if (ladderNear(W)) ctx.toast('У лестницы: R — вверх в ' + nbName(ladderNear(W).face));
-    else if (hatchNear(W)) ctx.toast('У люка: F — вниз в ' + nbName(hatchNear(W).face));
+    else if (ladderNear(W)) ctx.toast('У лестницы: Пробел — вверх в ' + nbName(ladderNear(W).face));
+    else if (hatchNear(W)) ctx.toast('У люка: C — вниз в ' + nbName(hatchNear(W).face));
     else ctx.toast(isTess() ? 'Здесь нечего взять: E действует у стрелки в Юге' : I.info.gyro ? 'Здесь нечего взять: стрелка — в комнате «' + H.rooms[I.info.gyro.cell].name + '» (пресет «Обход ребра»)' : 'Здесь нечего взять');
   }
   function clickFloor() {
@@ -684,7 +684,7 @@ export function createInside(ctx) {
     clearEl(passport);
     passport.append(facts(rows));
     if (S.weightless) passport.append(h('p', { class: 'explain' }, 'Тяготение здесь перпендикулярно всему пространству комнаты: оно прижимает её «пол» в четвёртом измерении, а внутри ничего не весит.'));
-    else if (slideAccel(S, H.frictionDeg) > 0) passport.append(h('p', { class: 'explain' }, 'Пол круче угла трения (' + fmt(H.frictionDeg, 0) + '°): скатываешься, пока не упрёшься в стену' + (room.pit ? ' — там лестница: R — вверх.' : '.')));
+    else if (slideAccel(S, H.frictionDeg) > 0) passport.append(h('p', { class: 'explain' }, 'Пол круче угла трения (' + fmt(H.frictionDeg, 0) + '°): скатываешься, пока не упрёшься в стену' + (room.pit ? ' — там лестница: Пробел — вверх.' : '.')));
     if (!isTess()) passport.append(houseCard());
     const PRESET_INST = { line: 'line', edge: 'cols', gyro: 'gyro', sphere: 'sphere', poles: 'meridian' };
     const atHere = (k) => I.info.at && I.info.at[k] === W.cell;

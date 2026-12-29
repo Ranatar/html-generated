@@ -1,11 +1,12 @@
 // Режим «Сечение»: дом из восьми гиперкомнат, посетитель видит трёхмерный срез своей гиперплоскостью.
 import * as THREE from 'three';
-import { h, facts, fmt, check, slider, clearEl } from '../dom.js';
+import { h, facts, fmt, check, slider, clearEl, seg } from '../dom.js';
 import { instrument } from '../layout.js';
 import { fx } from '../tex.js';
 import { riddleBox } from '../riddles.js';
 import { house4, nearBodies, room4Of, ROOMS4, H4 } from '../../core/house4.js';
-import { createBody4, step4, frame4, bakeTilt, collide4 } from '../../core/body4.js';
+import { createBody4, step4, turn4, frame4, bakeTilt, collide4 } from '../../core/body4.js';
+import { honeyHouse, stepHoney, walkProject, chuteNear, doChute, HONEY } from '../../core/honeycomb.js';
 import { sliceBodies } from '../../core/slice.js';
 import { cssVar, fitCanvas, anaKataColor } from '../../render/project.js';
 import { touchPad } from '../touch.js';
@@ -19,40 +20,84 @@ export function createSlice(ctx) {
   const hud = h('div', { class: 'overlay hud' });
   const lower = h('div', { class: 'lower', hidden: true }, h('canvas'), h('span', { class: 'lower-tag' }, 'ступенью ниже: плоский житель в срезе трёхмерного дома'));
   L.stage.append(canvas, map, hud, lower);
-  L.note.textContent = 'W A S D — идти в срезе, R / F — шаг ана / ката, Пробел и V — повернуть гиперплоскость на 90° (вперёд ↔ ана, вправо ↔ ана), Z / X — плавно вправо ↔ ана, мышь — смотреть.';
-  const HS = house4();
+  L.note.textContent = 'W A S D — идти в срезе, R / F — шаг ана / ката, Пробел и V — повернуть гиперплоскость на 90° (вперёд ↔ ана, вправо ↔ ана), Z / X — плавно вправо ↔ ана, PgUp / PgDn — по скату вверх и вниз (в сотовых домах), мышь — смотреть.';
+  // дома: из гиперкубов (восемь комнат), из 16-ячейников и из 24-ячейников (соты, строятся при выборе)
+  const HOUSE_KIND = { t: null, 16: '16-cell', 24: '24-cell' };
+  let hs = 't', HS = house4();
+  const honey = () => hs !== 't';
+  const startBody = () => {
+    if (!honey()) return createBody4();
+    // в середине средней комнаты, лицом к первому проёму
+    const R = HS.rooms[HS.start], p = walkProject(R, [0, 0, 0]);
+    const d = R.doors[0], f = [d.n[0], d.n[2], d.n[3]], fl = Math.hypot(...f), fw = f.map((x) => x / fl);
+    const tmp = Math.abs(fw[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], k = tmp[0] * fw[0] + tmp[1] * fw[1] + tmp[2] * fw[2];
+    let r = tmp.map((x, i) => x - k * fw[i]); const rl = Math.hypot(...r); r = r.map((x) => x / rl);
+    const a = [r[1] * fw[2] - r[2] * fw[1], r[2] * fw[0] - r[0] * fw[2], r[0] * fw[1] - r[1] * fw[0]];
+    const B0 = createBody4({ P: [p[0], R.floorY + HONEY.eye, p[1], p[2]], Hf: [r, fw, a] });
+    B0.room = HS.start; B0.anim = null;
+    return B0;
+  };
   let B = createBody4();
   const st = { ghosts: true, tiltDeg: 0 };
   let R = null, active = false, raf = 0, last = 0, dirty = true, lowerOn = false;
   const keys = new Set();
   // на телефоне: джойстик — идти в срезе, кнопки — шаг ана и ката, поворот гиперплоскости
-  const pad = touchPad(L.stage, keys, [{ label: 'ана ↑', keys: ['KeyR'] }, { label: 'ката ↓', keys: ['KeyF'] }, { label: '⟳ вперёд', onTap: () => (lowerOn ? lowerTurn() : turn90()) }, { label: '⟳ вправо', onTap: () => !lowerOn && roll90() }]);
+  const pad = touchPad(L.stage, keys, [{ label: 'ана ↑', keys: ['KeyR'] }, { label: 'ката ↓', keys: ['KeyF'] }, { label: '⟳ вперёд', onTap: () => (lowerOn ? lowerTurn() : turn90()) }, { label: '⟳ вправо', onTap: () => !lowerOn && roll90() }, { label: 'скат ⇡', onTap: () => chute(1) }, { label: 'скат ⇣', onTap: () => chute(-1) }]);
   let lastSlice = null;
 
   const tiltSl = slider({ label: 'наклон гиперплоскости (вперёд ↔ ана)', min: -90, max: 90, step: 1, value: 0, show: (v) => fmt(v, 0) + '°', onInput: (v) => { B.tiltTarget = v / DEG; B.tilt = v / DEG; dirty = true; ctx.onState(); }, hint: 'Предметы режутся косо и плавно меняют форму.' });
   const rollSl = slider({ label: 'поворот вправо ↔ ана', min: -90, max: 90, step: 1, value: 0, show: (v) => fmt(v, 0) + '°', onInput: (v) => { B.rollTarget = v / DEG; B.roll = v / DEG; dirty = true; ctx.onState(); }, hint: 'Третья горизонтальная плоскость: «вправо» уходит в ану.' });
+  const LEDE = {
+    t: 'Восемь гиперкомнат 2×2×2 по осям x, z и w. Стены — трёхмерные плиты, двери — проёмы в них. Мебели нет: у четырёхмерных существ ещё не придумана культура. В каждой комнате — одно четырёхмерное тело.',
+    16: 'Соты из 16-ячейников. Тетразалы стоят на тетраэдре, потолок — тетраэдр навыворот, стены наклонены на 60°. Между ними — ячейки, стоящие на вершине: воронки; Архитектор положил в них площадку на высоте пола, под ней — яма. Все проёмы — в наклонных стенах, внизу, где можно пройти.',
+    24: 'Соты из 24-ячейников. Октазал стоит на октаэдре, стены над полом расходятся под 60°, на полвысоты — кубооктаэдр. Соседи за наклонными стенами — на полэтажа ниже: дом разноуровневый. Войди в проём — съедешь по скату вниз на 4 м; встань под проёмом в потолке полуэтажа — PgUp поднимет обратно.',
+  };
+  const lede = h('p', { class: 'lede' }, LEDE.t);
+  const houseSeg = seg([['t', 'гиперкубы'], ['16', '16-ячейники'], ['24', '24-ячейники']], 't', (v) => setHouse(v, true));
+  const chuteRow = h('div', { class: 'row', hidden: true },
+    h('button', { class: 'btn', onclick: () => chute(1) }, '⇡ по скату вверх (PgUp)'),
+    h('button', { class: 'btn', onclick: () => chute(-1) }, '⇣ по скату вниз (PgDn)'));
   L.left.append(
     h('h2', null, 'Дом из четырёхмерных комнат'),
-    h('p', { class: 'lede' }, 'Восемь гиперкомнат 2×2×2 по осям x, z и w. Стены — трёхмерные плиты, двери — проёмы в них. Мебели нет: у четырёхмерных существ ещё не придумана культура. В каждой комнате — одно четырёхмерное тело.'),
+    houseSeg, lede, chuteRow,
     h('p', { class: 'model' }, 'Условность: посетитель — четырёхмерное тело, но видит не трёхмерной сетчаткой, а срезом своей гиперплоскостью. Настоящий глаз — в режиме «Глаз».'),
     tiltSl, rollSl,
     h('div', { class: 'row' },
       h('button', { class: 'btn', onclick: () => turn90() }, '⟲ 90° вперёд↔ана (Пробел)'),
       h('button', { class: 'btn', onclick: () => roll90() }, '⟲ 90° вправо↔ана (V)'),
-      h('button', { class: 'btn', onclick: () => { B = createBody4(); tiltSl.set(0); rollSl.set(0); dirty = true; } }, 'в начало')),
+      h('button', { class: 'btn', onclick: () => { B = startBody(); tiltSl.set(0); rollSl.set(0); dirty = true; } }, 'в начало')),
     check('призраки тел рядом по ана и ката', true, (v) => { st.ghosts = v; dirty = true; }),
     h('p', { class: 'model' }, 'Призраки — срезы на 0,45 м ана (тёплые) и ката (холодные): подсказка, а не то, что видит посетитель.'),
     h('h3', null, 'Клавиши'),
-    h('div', { class: 'keys', html: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> идти · <kbd>R</kbd> ана · <kbd>F</kbd> ката · <kbd>Пробел</kbd> поворот 90° · <kbd>Q</kbd>/<kbd>E</kbd> поворот в срезе (вправо↔вперёд) · <kbd>Z</kbd>/<kbd>X</kbd> поворот вправо↔ана · <kbd>V</kbd> вправо↔ана на 90° · мышь — смотреть' }),
+    h('div', { class: 'keys', html: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> идти · <kbd>R</kbd> ана · <kbd>F</kbd> ката · <kbd>Пробел</kbd> поворот 90° · <kbd>Q</kbd>/<kbd>E</kbd> поворот в срезе (вправо↔вперёд) · <kbd>Z</kbd>/<kbd>X</kbd> поворот вправо↔ана · <kbd>V</kbd> вправо↔ана на 90° · <kbd>PgUp</kbd>/<kbd>PgDn</kbd> по скату (соты 24-ячейников) · мышь — смотреть' }),
     riddleBox([
       { q: 'Глом радиуса 0,9 м: радиус его среза в 0,5 м ана от центра?', answer: Math.sqrt(0.81 - 0.25), tol: 0.002, explain: '√(R² − w²).' },
       { q: 'Сколько гиперкомнат граничит с одной (через стены с проёмами)?', answer: 3, explain: 'По одной соседке вдоль x, z и w.' },
+      { q: 'Сколько скатов вниз ведёт из октазала (24-ячейника) — по числу его нижних наклонных стен?', answer: 8, explain: 'У 24-ячейника, стоящего на октаэдре: пол, потолок, 6 вертикальных стен, 8 нижних и 8 верхних наклонных — всего 24.' },
+      { q: 'На какой высоте над дном воронки (16-ячейник на вершине, высота 16 м) лежит площадка?', answer: 8, explain: 'Посередине: там сечение — октаэдр, и там же пол соседних тетразалов.' },
     ]),
   );
   const passport = h('div');
   L.right.append(h('h2', null, 'Паспорт'), passport);
 
   function turn90() { bakeTilt(B); tiltSl.set(0); rollSl.set(0); B.tiltTarget = Math.PI / 2; dirty = true; ctx.toast('Гиперплоскость поворачивается: «вперёд» становится «ана»'); }
+  function chute(dir) {
+    if (!honey() || lowerOn) return;
+    const d = doChute(B, HS, dir);
+    if (d) { dirty = true; ctx.toast((dir > 0 ? 'Вверх по скату: ' : 'Вниз по скату: ') + HS.rooms[d.to].name); }
+    else ctx.toast(dir > 0 ? (hs === '16' ? 'В доме из 16-ячейников все полы на одной высоте' : 'Подъём — из полуэтажа, под проёмом в наклонном потолке') : (hs === '16' ? 'В доме из 16-ячейников все полы на одной высоте' : 'Спуск — у проёма в нижней наклонной стене октазала'));
+  }
+  function setHouse(v, reset) {
+    if (!(v in HOUSE_KIND)) v = 't';
+    if (v !== hs || !HS) {
+      hs = v;
+      if (honey()) { const t0 = performance.now(); HS = honeyHouse(HOUSE_KIND[v]); if (performance.now() - t0 > 300) ctx.toast('Соты построены за ' + fmt((performance.now() - t0) / 1000, 1) + ' с'); } else HS = house4();
+      reset = true;
+    }
+    houseSeg.set(hs); lede.textContent = LEDE[hs]; chuteRow.hidden = hs !== '24';
+    if (reset) { B = startBody(); tiltSl.set(0); rollSl.set(0); }
+    dirty = true; ctx.onState();
+  }
   function roll90() { bakeTilt(B); tiltSl.set(0); rollSl.set(0); B.rollTarget = Math.PI / 2; dirty = true; ctx.toast('Гиперплоскость поворачивается: «вправо» становится «ана»'); }
 
   const isTyping = (e) => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
@@ -61,6 +106,8 @@ export function createSlice(ctx) {
     if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyF', 'KeyQ', 'KeyE', 'KeyZ', 'KeyX', 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { keys.add(e.code); e.preventDefault(); }
     if (e.code === 'Space') { e.preventDefault(); if (lowerOn) lowerTurn(); else turn90(); }
     if (e.code === 'KeyV' && !lowerOn) roll90();
+    if (e.code === 'PageUp') { e.preventDefault(); chute(1); }
+    if (e.code === 'PageDown') { e.preventDefault(); chute(-1); }
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
   const look = { yaw: 0, pitch: 0 };
@@ -141,8 +188,8 @@ export function createSlice(ctx) {
       pitch: look.pitch, run: k('ShiftLeft') || k('ShiftRight'),
     };
     look.yaw = 0; look.pitch = 0;
-    const moving = input.fx || input.sx || input.ana || input.yaw || input.roll || Math.abs(B.tiltTarget - B.tilt) > 1e-4 || Math.abs(B.rollTarget - B.roll) > 1e-4;
-    if (moving) { step4(B, input, dt, HS.colliders); dirty = true; if (Math.abs(B.tiltTarget - B.tilt) < 1e-4) tiltSl.set(Math.round(B.tilt * DEG)); if (Math.abs(B.rollTarget - B.roll) < 1e-4) rollSl.set(Math.round(B.roll * DEG)); }
+    const moving = input.fx || input.sx || input.ana || input.yaw || input.roll || B.anim || Math.abs(B.tiltTarget - B.tilt) > 1e-4 || Math.abs(B.rollTarget - B.roll) > 1e-4;
+    if (moving) { if (honey()) { const E = turn4(B, input, dt); stepHoney(B, input, dt, HS, E); } else step4(B, input, dt, HS.colliders); dirty = true; if (Math.abs(B.tiltTarget - B.tilt) < 1e-4) tiltSl.set(Math.round(B.tilt * DEG)); if (Math.abs(B.rollTarget - B.roll) < 1e-4) rollSl.set(Math.round(B.roll * DEG)); }
     else if (input.pitch) { B.pitch = Math.max(-1.3, Math.min(1.3, B.pitch + input.pitch)); }
     if (dirty) { dirty = false; resliced(); drawMap(); updatePassport(); ctx.onState(); }
     render();
@@ -150,6 +197,7 @@ export function createSlice(ctx) {
 
   // ── карта: два плана (w > 0 и w < 0), шкала w ──
   function drawMap() {
+    if (honey()) { drawMapHoney(); return; }
     const { w, h: hh } = fitCanvas(map);
     const g = map.getContext('2d');
     g.clearRect(0, 0, w, hh);
@@ -189,7 +237,90 @@ export function createSlice(ctx) {
     g.fillStyle = cssVar('--dim'); g.font = 9 * (window.devicePixelRatio || 1) + 'px sans-serif'; g.fillText('w: ката ← → ана; полоски — тела комнат вдоль w', x0, y0 - 9);
   }
 
+  // карта сотового дома: два плана — x–z и x–w; пол каждой комнаты — многоугольник, полуэтаж — пунктиром
+  const footCache = new Map();
+  function footprint(R) {
+    if (footCache.has(R)) return footCache.get(R);
+    // сечение комнаты на высоте пола (у воронки — площадка): вершины сечения — по рёбрам ячейки
+    const y0 = R.floorY + 1e-6, V = R.verts, pts = [];
+    for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) {
+      const a = V[i], b = V[j];
+      if (Math.abs(a[1] - y0) < 1e-3) pts.push(a);
+      if ((a[1] - y0) * (b[1] - y0) < 0) { const k = (y0 - a[1]) / (b[1] - a[1]); pts.push(a.map((x, c) => x + (b[c] - x) * k)); }
+    }
+    footCache.set(R, pts);
+    return pts;
+  }
+  const hull2 = (P) => {
+    const pts = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], up = [];
+    for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for (const p of pts.slice().reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+    return lo.slice(0, -1).concat(up.slice(0, -1));
+  };
+  function drawMapHoney() {
+    const { w, h: hh } = fitCanvas(map);
+    const g = map.getContext('2d');
+    g.clearRect(0, 0, w, hh);
+    const dpr = window.devicePixelRatio || 1, pad = 8 * dpr, half = (w - 3 * pad) / 2;
+    let ext = 1; for (const R of HS.rooms) for (const v of footprint(R)) ext = Math.max(ext, Math.abs(v[0]), Math.abs(v[2]), Math.abs(v[3]));
+    const s = Math.min(half, hh - 3 * pad) / (2 * ext + 1);
+    const E = frame4(B);
+    const cur = HS.rooms[B.room];
+    [[2, 'x–z (север вверх)'], [3, 'x–w (ана вверх)']].forEach(([ax, label], k) => {
+      const ox = pad + k * (half + pad) + half / 2, oy = pad + (hh - 2 * pad) / 2 + 4 * dpr;
+      g.fillStyle = cssVar('--dim'); g.font = 10 * dpr + 'px sans-serif'; g.fillText(label, ox - half / 2, pad * 1.2);
+      const order = HS.rooms.slice().sort((a, b) => a.floorY - b.floorY);
+      for (const R of order) {
+        const poly = hull2(footprint(R).map((v) => [ox + v[0] * s, oy - v[ax] * s]));
+        if (poly.length < 3) continue;
+        g.beginPath(); poly.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
+        g.fillStyle = R.color; g.globalAlpha = R === cur ? 0.6 : 0.22; g.fill(); g.globalAlpha = 1;
+        g.setLineDash(R.floorY < 0 ? [3 * dpr, 3 * dpr] : []); g.strokeStyle = R === cur ? '#fff' : cssVar('--line'); g.lineWidth = R === cur ? 1.5 * dpr : 1; g.stroke(); g.setLineDash([]);
+      }
+      // скаты вверх рядом
+      for (const d of cur.doors) if (d.kind === 'up') { g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(ox + d.here[0] * s, oy - d.here[ax === 2 ? 1 : 2] * s, 2.5 * dpr, 0, 7); g.fill(); }
+      const px = ox + B.P[0] * s, py = oy - B.P[ax] * s;
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(px, py, 3.5 * dpr, 0, 7); g.fill();
+      g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(px, py); g.lineTo(px + E[2][0] * 1.6 * s, py - E[2][ax] * 1.6 * s); g.stroke();
+    });
+    g.fillStyle = cssVar('--dim'); g.font = 9 * dpr + 'px sans-serif';
+    g.fillText(hs === '24' ? 'пунктир — полуэтаж (пол на −4 м); жёлтые точки — подъём по скату' : 'тетразалы и воронки — полы на одной высоте', pad, hh - pad / 2);
+  }
+
+  function updatePassportHoney() {
+    const E = frame4(B);
+    const R = HS.rooms[B.room];
+    const kindTxt = R.funnel ? 'воронка: 16-ячейник на вершине, площадка посередине' : R.lower ? 'полуэтаж: 24-ячейник на октаэдре, пол на 4 м ниже' : hs === '16' ? 'тетразал: 16-ячейник на тетраэдре' : 'октазал: 24-ячейник на октаэдре';
+    const downs = R.doors.filter((d) => d.kind === 'down').length, ups = R.doors.filter((d) => d.kind === 'up').length, same = R.doors.filter((d) => d.kind === 'same').length;
+    const rows = [
+      ['дом', hs === '16' ? 'соты {3,3,4,3} — из 16-ячейников' : 'соты {3,4,3,3} — из 24-ячейников'],
+      ['комната', h('span', null, h('span', { class: 'swatch', style: { background: R.color } }), R.name)],
+      ['что это', kindTxt],
+      ['пол на высоте', fmt(R.floorY, 1) + ' м'],
+      ['проёмы', [same ? same + ' на том же полу' : '', downs ? downs + ' — скатом вниз' : '', ups ? ups + ' — скатом вверх' : ''].filter(Boolean).join(', ') || 'нет'],
+      ['точка (x; y; z; w)', '(' + B.P.map((x) => fmt(x, 2)).join('; ') + ')'],
+      ['ана — это', '(' + [E[3][0], E[3][2], E[3][3]].map((x) => fmt(x, 2)).join('; ') + ') по (x; z; w)'],
+      ['наклон', fmt(B.tilt * DEG, 0) + '°'],
+      ['вправо ↔ ана', fmt((B.roll || 0) * DEG, 0) + '°'],
+    ];
+    if (R.body) { const c = R.body.center; rows.push(['тело комнаты', R.body.info.title], ['до его центра по ана', fmt([0, 1, 2, 3].reduce((s, k) => s + (c[k] - B.P[k]) * E[3][k], 0), 2) + ' м']); }
+    rows.push(['треугольников среза', lastSlice ? lastSlice.count / 3 : 0]);
+    clearEl(passport);
+    passport.append(facts(rows));
+    const up = chuteNear(B, HS, 1), dn = chuteNear(B, HS, -1);
+    if (B.anim) passport.append(h('p', { class: 'explain' }, 'Скат: тело съезжает (или карабкается) между полуэтажами.'));
+    else if (up) passport.append(h('p', { class: 'explain' }, 'Над тобой проём в наклонном потолке — PgUp: наверх, в «' + HS.rooms[up.to].name + '».'));
+    else if (dn) passport.append(h('p', { class: 'explain' }, 'Рядом проём в нижней наклонной стене — шагни в него или PgDn: вниз, в «' + HS.rooms[dn.to].name + '».'));
+    if (R.body) passport.append(h('div', { class: 'explain' }, h('h3', null, R.body.info.title), h('p', null, R.body.info.note)), fx(R.body.info.formula));
+    passport.append(h('p', { class: 'stage-note' }, hs === '16'
+      ? 'Соты из 16-ячейников не решётка: соседние ячейки повёрнуты друг к другу, и половина из них стоит на вершине. Пол есть только у тех, что стоят на грани.'
+      : 'Соты из 24-ячейников — решётка: все комнаты одинаково повёрнуты. Горизонтальная плоскость пола режет их уровнями через полвысоты.'));
+    hud.replaceChildren(h('span', { class: 'swatch', style: { background: R.color } }), R.name + ' · пол ' + fmt(R.floorY, 1) + ' м · w = ' + fmt(B.P[3], 2));
+  }
   function updatePassport() {
+    if (honey()) { updatePassportHoney(); return; }
     const E = frame4(B);
     const ri = room4Of(B.P);
     const room = ROOMS4[ri];
@@ -282,13 +413,20 @@ export function createSlice(ctx) {
   function setLower(on) { lowerOn = !!on; lower.hidden = !lowerOn; map.hidden = lowerOn; if (!lowerOn) dirty = true; }
 
   return {
-    id: 'slice', title: 'Сечение', hint: 'Дом из гиперкомнат: трёхмерный срез, шаг ана и ката', el: L.el,
+    id: 'slice', title: 'Сечение', hint: 'Дома из гиперкубов, 16- и 24-ячейников: трёхмерный срез, шаг ана и ката', el: L.el,
     activate() { if (!R) initThree(); active = true; dirty = true; last = 0; raf = requestAnimationFrame(frame); canvas.focus(); },
     deactivate() { active = false; cancelAnimationFrame(raf); keys.clear(); },
     setLower,
-    getState() { const r = (x) => Math.round(x * 100) / 100; return { x: r(B.P[0]), z: r(B.P[2]), w: r(B.P[3]), h: B.Hf.flat().map((x) => r(x)).join('_'), tl: Math.round(B.tilt * DEG), ...(B.roll ? { rl: Math.round(B.roll * DEG) } : {}) }; },
+    getState() { const r = (x) => Math.round(x * 100) / 100; return { ...(honey() ? { hs, rm: B.anim ? B.anim.room : B.room } : {}), x: r(B.P[0]), z: r(B.P[2]), w: r(B.P[3]), h: B.Hf.flat().map((x) => r(x)).join('_'), tl: Math.round(B.tilt * DEG), ...(B.roll ? { rl: Math.round(B.roll * DEG) } : {}) }; },
     setState(s) {
-      if (typeof s.x === 'number') B.P = collide4([s.x, H4.eye, +s.z || 0, +s.w || 0], HS.colliders);
+      setHouse(s.hs === undefined ? 't' : String(s.hs), false);
+      if (honey()) {
+        B.anim = null;
+        const rm = Number.isInteger(+s.rm) && HS.rooms[+s.rm] ? +s.rm : HS.start;
+        const R = HS.rooms[rm];
+        B.room = rm;
+        if (typeof s.x === 'number') { const p = walkProject(R, [s.x, +s.z || 0, +s.w || 0]); B.P = [p[0], R.floorY + HONEY.eye, p[1], p[2]]; }
+      } else if (typeof s.x === 'number') B.P = collide4([s.x, H4.eye, +s.z || 0, +s.w || 0], HS.colliders);
       if (typeof s.h === 'string') { const v = s.h.split('_').map(Number); if (v.length === 9 && v.every(isFinite)) B.Hf = [v.slice(0, 3), v.slice(3, 6), v.slice(6, 9)]; }
       if (typeof s.tl === 'number') { B.tilt = B.tiltTarget = s.tl / DEG; tiltSl.set(s.tl); }
       B.roll = B.rollTarget = typeof s.rl === 'number' ? s.rl / DEG : 0; rollSl.set(typeof s.rl === 'number' ? s.rl : 0);
@@ -308,6 +446,6 @@ export function createSlice(ctx) {
       }
       return out + 'endsolid ana_kata_slice\n';
     },
-    _debug: { get B() { return B; }, HS },
+    _debug: { get B() { return B; }, get HS() { return HS; }, setHouse, chute },
   };
 }

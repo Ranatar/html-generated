@@ -66,6 +66,17 @@ export function collide4(P, colliders, r = R4) {
   }
   return p;
 }
+// Повороты за шаг: курс, взгляд, плавный наклон и поворот гиперплоскости. Возвращает репер.
+export function turn4(B, input, dt) {
+  if (input.yaw) yaw4(B, input.yaw);
+  if (input.pitch) B.pitch = Math.max(-1.3, Math.min(1.3, B.pitch + input.pitch));
+  const d = B.tiltTarget - B.tilt;
+  if (Math.abs(d) > 1e-4) B.tilt += Math.sign(d) * Math.min(Math.abs(d), 2.2 * dt);
+  const dr = (B.rollTarget || 0) - (B.roll || 0);
+  if (Math.abs(dr) > 1e-4) B.roll = (B.roll || 0) + Math.sign(dr) * Math.min(Math.abs(dr), 2.2 * dt);
+  if (input.roll) roll4(B, input.roll);
+  return frame4(B);
+}
 export function step4(B, input, dt, colliders) {
   if (input.yaw) yaw4(B, input.yaw);
   if (input.pitch) B.pitch = Math.max(-1.3, Math.min(1.3, B.pitch + input.pitch));

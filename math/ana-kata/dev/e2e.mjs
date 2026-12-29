@@ -91,6 +91,38 @@ check('Снаружи: 24-ячейник — пояса дома в легенд
 await p.evaluate(() => window.anaKata.go('eye', { sc: 'poly', ep: '600-cell' })); await p.waitForTimeout(1500);
 const ep = await p.evaluate(() => document.querySelector('#mode-eye .right').innerText);
 check('Глаз: 600-ячейник снаружи — паспорт', /600/.test(ep) && /обращены к глазу/.test(ep), ep.slice(0, 80).replace(/\n/g, ' '));
+// Развёртка: 16-ячейник из файла, 600-ячейник выращенный, STL без дыр
+await p.evaluate(() => window.anaKata.go('nets', { nw: '16-cell', n: 777, t: 0, lo: 0 })); await p.waitForTimeout(3000);
+const n16 = await p.evaluate(() => document.querySelector('#mode-nets .right').innerText);
+check('Развёртка: 16-ячейник — № 777 из 110 912, без перекрытий', /777 из 110 912/.test(n16) && /перекрытия\s+нет/.test(n16), n16.slice(0, 90).replace(/\n/g, ' '));
+const stl16 = await p.evaluate(() => { const stl = window.anaKata.modes.nets.exportStl(); const E = new Map(); for (const m of stl.matchAll(/outer loop\n([\s\S]*?) endloop/g)) { const v = m[1].trim().split('\n').map((l) => l.trim().split(/\s+/).slice(1).map((x) => Math.round(+x * 100)).join(',')); for (let k = 0; k < 3; k++) { const a = v[k], c = v[(k + 1) % 3]; const e = a < c ? a + '|' + c : c + '|' + a; E.set(e, (E.get(e) || 0) + 1); } } return [...E.values()].every((x) => x === 2) ? E.size : -1; });
+check('Развёртка: STL 16-ячейника — замкнутая поверхность', stl16 === 51, String(stl16));
+await p.evaluate(() => window.anaKata.go('nets', { nw: '600-cell', rk: 'grow', rs: 7, t: 1, lo: 0 })); await p.waitForTimeout(3000);
+const n600 = await p.evaluate(() => document.querySelector('#mode-nets .right').innerText);
+check('Развёртка: 600-ячейник выращен без перекрытий и сложен — 601 дверь', /перекрытия\s+нет/.test(n600) && /сошлось 601 из 601/.test(n600), n600.match(/сошлось \d+ из \d+/)?.[0]);
+// Сечение: сотовые дома — проход в воронку, спуск по скату и подъём
+{
+  await p.evaluate(() => window.anaKata.go('slice', { hs: '16' })); await p.waitForTimeout(2500);
+  const ok16 = await p.evaluate(async () => {
+    const m = window.anaKata.modes.slice, { stepHoney } = await import('/src/core/honeycomb.js'), { frame4 } = await import('/src/core/body4.js');
+    const B = m._debug.B, HS = m._debug.HS; for (let i = 0; i < 600 && B.room === HS.start; i++) stepHoney(B, { fx: 1 }, 1 / 60, HS, frame4(B));
+    return HS.rooms[B.room].funnel ? HS.rooms[B.room].name : 'комната ' + B.room;
+  });
+  check('Сечение: соты 16-ячейников — проход в воронку на том же полу', /^воронка/.test(ok16), ok16);
+  await p.evaluate(() => window.anaKata.go('slice', { hs: '24' })); await p.waitForTimeout(2500);
+  const r24 = await p.evaluate(async () => {
+    const m = window.anaKata.modes.slice, { stepHoney, doChute } = await import('/src/core/honeycomb.js'), { frame4 } = await import('/src/core/body4.js');
+    const B = m._debug.B, HS = m._debug.HS; let i = 0;
+    for (; i < 900 && (B.room === HS.start || B.anim); i++) stepHoney(B, { fx: 1 }, 1 / 60, HS, frame4(B));
+    const down = { room: HS.rooms[B.room].name, y: B.P[1] };
+    const up = HS.rooms[B.room].doors.find((d) => d.kind === 'up'); B.P = [up.here[0], B.P[1], up.here[1], up.here[2]];
+    doChute(B, HS, 1); for (i = 0; i < 600 && B.anim; i++) stepHoney(B, {}, 1 / 60, HS, frame4(B));
+    return { down, upRoom: HS.rooms[B.room].name, y: B.P[1], hash: location.hash };
+  });
+  check('Сечение: соты 24-ячейников — скат вниз на полуэтаж и подъём', /^полуэтаж/.test(r24.down.room) && Math.abs(r24.down.y + 2.4) < 1e-6 && /^октазал/.test(r24.upRoom) && Math.abs(r24.y - 1.6) < 1e-6, JSON.stringify(r24));
+  await p.waitForTimeout(800);
+  check('Сечение: дом в адресе', (await p.evaluate(() => location.hash)).includes('hs=24'));
+}
 // Фокусы: все шесть
 await p.click('.tabs button[data-mode="tricks"]'); await p.waitForTimeout(500);
 for (const tr of ['chest', 'knot', 'glove', 'wall', 'inside', 'pass']) {
@@ -152,8 +184,8 @@ check('световая сетка: «оба» из адреса', await p.evalu
   check('дом: посетитель стоит в комнате', /walk стоит/.test(walk), walk);
   // трение 15°: комнаты с уклоном больше начинают скользить, связность пересчитывается
   await p.evaluate(() => { const r = [...document.querySelectorAll('#mode-inside input[type=range]')].find((x) => x.closest('label, div').textContent.includes('угол трения')); r.value = 15; r.dispatchEvent(new Event('input', { bubbles: true })); });
-  await p.waitForTimeout(1500);
-  check('дом: угол трения в адресе', await p.evaluate(() => location.hash.includes('mu=15')));
+  const muOk = await p.waitForFunction(() => location.hash.includes('mu=15'), null, { timeout: 10000 }).then(() => true, () => false);
+  check('дом: угол трения в адресе', muOk, await p.evaluate(() => location.hash.slice(0, 80)));
   await p.selectOption('#houseSel', '600-cell:flight'); await p.waitForTimeout(3000);
   const fl = await p.evaluate(() => ({ hash: location.hash, g: window.anaKata.modes.inside._debug.H.g, st: window.anaKata.modes.inside._debug.W.state }));
   check('дом: 600-ячейник полётный — невесомость по умолчанию', fl.g.every((x) => Math.abs(x) < 1e-9) && fl.st === 'парит' && fl.hash.includes('hv=flight'), fl.st);
