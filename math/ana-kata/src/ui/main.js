@@ -45,9 +45,11 @@ lowerBtn.addEventListener('change', () => setLower(lowerBtn.checked));
 
 let hashTimer = 0, writing = false;
 function stateOf(m) { const st = m.getState ? m.getState() : {}; if (shared.lower && m.setLower) st.lo = 1; return st; }
+// не чаще раза в 300 мс; таймер не сбрасывается, иначе частые сообщения (каждый кадр «Изнутри») его не пускают
 function scheduleHash() {
-  clearTimeout(hashTimer);
+  if (hashTimer) return;
   hashTimer = setTimeout(() => {
+    hashTimer = 0;
     if (!current) return;
     const hs = encodeState(current.id, stateOf(current));
     if (location.hash !== hs) { writing = true; history.replaceState(null, '', hs); writing = false; }

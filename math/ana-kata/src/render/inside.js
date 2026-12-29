@@ -25,8 +25,8 @@ export function packHouse(H, inst) {
     const base = ci * 8, col = hex(H.rooms[ci].color);
     put(base, ...c.o);
     c.B.forEach((r, i) => put(base + 1 + i, ...r));
-    put(base + 4, ...col, H.rooms[ci].weightless ? 1 : 0);
-    const lamp = H.rooms[ci].weightless ? [0, 0, 0] : [0, HALF - 0.5, 0];
+    put(base + 4, ...col, H.rooms[ci].node ? 1 : 0);
+    const lamp = H.rooms[ci].node ? [0, 0, 0] : [0, HALF - 0.5, 0];
     put(base + 5, ...lamp, 0);
     put(base + 6, f0, c.faces.length, k0, capsBy[ci].length);
     put(base + 7, s0, sphBy[ci].length, 0, 0);

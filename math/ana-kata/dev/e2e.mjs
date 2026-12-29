@@ -116,6 +116,16 @@ check('Изнутри: E у подставки — стрелка в руках'
 // глаз в гиперкомнате: сетчатка разрезана, паспорт заполнен
 await p.evaluate(() => window.anaKata.go('eye', { sc: 'room' })); await p.waitForTimeout(1500);
 check('Глаз: гиперкомната изнутри', await p.evaluate(() => /гиперкомнате «Восток»/.test(document.querySelector('#mode-eye .right').innerText)));
+// тяготение: дом на боку — две невесомые комнаты, значок в шапке, адрес хранит угол
+await p.goto('about:blank'); await p.goto(file + '#m=inside&c=E&px=-0.5&py=-0.4&pz=0&fx=1&fy=0&fz=0&gt=90&ga=0&ge=-90'); await p.waitForTimeout(2500);
+{
+  const chip = await p.evaluate(() => document.getElementById('gchip').textContent);
+  const txt = await p.evaluate(() => document.querySelector('#mode-inside .right').innerText);
+  check('тяготение вдоль −w: значок и таблица', chip === '−w' && /Невесомых комнат: 2/.test(txt), chip);
+  await p.evaluate(() => { for (const b of document.querySelectorAll('#mode-inside .presets button')) if (b.textContent.startsWith('вдоль −y')) b.click(); });
+  await p.waitForTimeout(800);
+  check('тяготение: пресет «вдоль −y» возвращает невесомость Подпола и Купола', await p.evaluate(() => document.getElementById('gchip').textContent === '↓ y' && !location.hash.includes('gt=')));
+}
 // темы и адрес
 await p.click('#themeBtn'); await p.waitForTimeout(500);
 check('тема чертёж', await p.evaluate(() => document.body.classList.contains('theme-draft')));

@@ -209,7 +209,7 @@ export function buildInstruments(H, opts = {}) {
   const fixtures = [];
   const RAIL_N = 20, GAP = 0.75; // сегменты окружности; полуширина просвета у лестницы, рад
   for (let ci = 0; ci < H.M.cells.length; ci++) {
-    if (H.rooms[ci].weightless) continue;
+    if (H.rooms[ci].node) continue;
     const h = hatchOf(H, ci, false);
     if (!h) continue;
     const yr = -HALF + 0.95, col = '#8a7f70', rr = h.r + 0.05;

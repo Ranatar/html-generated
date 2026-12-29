@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { polytope, POLY_ORDER, cellAngleAtPeak } from '../src/core/polytope.js';
 import { buildManifold, geodesicEnd, gluePoint } from '../src/core/manifold.js';
 import { det, matMul, transpose, identity, maxAbsDiff } from '../src/core/vecn.js';
-import { tesseractHouse, localGravity, passable } from '../src/core/rooms.js';
+import { tesseractHouse, localGravity, passable, setGravity, isWeightless } from '../src/core/rooms.js';
+import { DOWN } from '../src/core/gravity.js';
 import { buildInstruments, findPeak } from '../src/core/instruments.js';
 import { createWalker, stepWalker, holonomy, resetFrame, angleToStand, climb, ladderNear } from '../src/core/walker.js';
 import { schlegelDistance } from '../src/core/polytope.js';
@@ -87,14 +88,14 @@ test('тяготение: в Подполе и Куполе ноль, в бок�
   H.rooms.forEach((r, i) => {
     const g = localGravity(H, i);
     const n = Math.hypot(...g);
-    if (r.weightless) assert.ok(n < 1e-12, r.name);
+    if (r.node) { assert.ok(n < 1e-12, r.name); assert.ok(isWeightless(H, i)); }
     else { assert.ok(Math.abs(n - 9.81) < 1e-12, r.name); assert.ok(Math.abs(g[1] + 9.81) < 1e-12, r.name + ': вниз по локальной y'); }
   });
-  // наклонное тяготение (ядро готово к Э9): невесомых комнат нет
+  // наклонное тяготение: невесомых комнат нет
   const s = 1 / Math.sqrt(3);
-  const H2 = tesseractHouse([-9.81 * s, -9.81 * s, 0, -9.81 * s]);
-  H2.rooms.forEach((r, i) => assert.ok(Math.hypot(...localGravity(H2, i)) > 1, r.name));
-  tesseractHouse(); // вернуть дом по умолчанию
+  setGravity(H, [-9.81 * s, -9.81 * s, 0, -9.81 * s]);
+  H.rooms.forEach((r, i) => assert.ok(Math.hypot(...localGravity(H, i)) > 1, r.name));
+  setGravity(H, DOWN);
 });
 
 test('приборы: числа', () => {
@@ -145,7 +146,7 @@ test('стены держат, проёмы пропускают, лестниц
   assert.equal(W.cell, H.byKey.P); assert.equal(W.mode, 'float');
   for (let i = 0; i < 900 && W.mode === 'float'; i++) stepWalker(W, { fx: 1 }, 1 / 60);
   assert.equal(W.mode, 'walk');
-  assert.ok(!H.rooms[W.cell].weightless);
+  assert.ok(!H.rooms[W.cell].node);
   // проём на стыке: верх проёма
   assert.equal(passable(H, H.byKey.E, H.M.cells[H.byKey.E].faces.findIndex((f) => f.nb === H.byKey.N), [2, 1.2, 0]), false);
 });
@@ -313,4 +314,91 @@ test('посетитель не проходит сквозь столб и по
   let minD = Infinity;
   for (let i = 0; i < 120; i++) { stepWalker(W, { fx: 1 }, 1 / 60); if (W.cell === col.cell) minD = Math.min(minD, Math.hypot(W.p[0] - col.a[0], W.p[2] - col.a[2])); }
   assert.ok(minD >= col.r + 0.25 - 1e-6, 'расстояние до оси столба ' + minD);
+});
+
+test('тяготение: углы ↔ вектор; опорные грани и уклоны при наклоне', async () => {
+  const Gm = await import('../src/core/gravity.js');
+  const H = tesseractHouse();
+  const D = Math.PI / 180;
+  for (const a of [{ tilt: 0.3, az: -2, el: 0.4 }, { tilt: 2.5, az: 1, el: -1.2 }]) {
+    const g = Gm.gravityFromAngles(a), b = Gm.anglesFromGravity(g);
+    assert.ok(Math.abs(Math.hypot(...g) - Gm.G0) < 1e-12);
+    assert.ok(Math.max(...Gm.gravityFromAngles(b).map((x, i) => Math.abs(x - g[i]))) < 1e-12);
+  }
+  // по умолчанию: шесть комнат стоят на полу без уклона, узловые невесомы
+  let T = Gm.gravityTable(H, Gm.DOWN);
+  for (const r of T) {
+    if (H.rooms[H.byKey[r.key]].node) assert.ok(r.weightless, r.name);
+    else { assert.equal(r.floor, 'пол'); assert.ok(r.slope < 1e-12); }
+  }
+  // 20° к +x: Восток и Запад без уклона, |g| = g·cos20°; остальные боковые — уклон 20°; узловые — |g| = g·sin20°
+  const g20 = Gm.gravityFromAngles({ tilt: 20 * D, az: 0, el: 0 });
+  T = Object.fromEntries(Gm.gravityTable(H, g20).map((r) => [r.key, r]));
+  for (const k of ['E', 'W']) { assert.ok(T[k].slope < 1e-9); assert.ok(Math.abs(T[k].mag - Gm.G0 * Math.cos(20 * D)) < 1e-9); }
+  for (const k of ['N', 'S', 'A', 'K']) assert.ok(Math.abs(T[k].slope - 20 * D) < 1e-9, k);
+  for (const k of ['P', 'D']) { assert.ok(!T[k].weightless); assert.ok(Math.abs(T[k].mag - Gm.G0 * Math.sin(20 * D)) < 1e-9); assert.equal(T[k].floor, 'люк к Востоку'); }
+  assert.equal(Gm.gravityTable(H, g20).filter((r) => r.weightless).length, 0);
+  // вдоль −w: невесомы Ана и Ката, остальные стоят на стене к Кате
+  T = Gm.gravityTable(H, [0, 0, 0, -Gm.G0]);
+  for (const r of T) {
+    if (r.key === 'A' || r.key === 'K') assert.ok(r.weightless, r.name);
+    else { assert.equal(r.floor.endsWith('Кате'), true, r.name + ': ' + r.floor); assert.ok(r.slope < 1e-9); }
+  }
+});
+
+test('тяготение и посетитель: скат держит до угла трения, круче — скользит и упирается; лестница — только на сухом полу', async () => {
+  const Gm = await import('../src/core/gravity.js');
+  const H = tesseractHouse(), I = buildInstruments(H), D = Math.PI / 180;
+  // Восток (нормаль x): наклон к +z даёт пол с уклоном, равным наклону
+  setGravity(H, Gm.gravityFromAngles({ tilt: 30 * D, az: 90 * D, el: 0 }));
+  let W = createWalker(H, I, { cell: H.byKey.E, p: [-1, -0.4, -1], fwd: [1, 0, 0] });
+  const p0 = W.p.slice();
+  for (let i = 0; i < 60; i++) stepWalker(W, {}, 1 / 60);
+  assert.equal(W.mode, 'walk'); assert.equal(W.state, 'стоит');
+  assert.ok(Math.hypot(...W.p.map((x, k) => x - p0[k])) < 0.2, 'стоит на скате 30°');
+  setGravity(H, Gm.gravityFromAngles({ tilt: 42 * D, az: 90 * D, el: 0 }));
+  W = createWalker(H, I, { cell: H.byKey.E, p: [-1, -0.4, -1], fwd: [1, 0, 0] });
+  const hd = H.rooms[H.byKey.E].hatchDown;
+  assert.equal(climb(W, false), false, 'на скользком полу лестницы нет');
+  const g0 = toGlobal(H.M, W.cell, W.p);
+  let slid = false;
+  for (let i = 0; i < 360; i++) { stepWalker(W, {}, 1 / 60); if (W.state === 'скользит') slid = true; }
+  assert.ok(slid, 'скользил');
+  assert.ok(Math.hypot(...toGlobal(H.M, W.cell, W.p).map((x, k) => x - g0[k])) > 0.5, 'съехал');
+  assert.equal(W.mode, 'walk');
+  assert.ok(Math.hypot(...W.slide) < 0.05, 'остановился: ' + W.state);
+  void hd;
+  setGravity(H, DOWN);
+});
+
+test('тяготение и посетитель: поворот g на ходу — верх выпрямляется плавно; вверх по y — падаешь на потолок; вдоль −w — проваливаешься в арку', async () => {
+  const Gm = await import('../src/core/gravity.js');
+  const H = tesseractHouse(), I = buildInstruments(H), D = Math.PI / 180;
+  let W = createWalker(H, I, { cell: H.byKey.E, p: [-1, -0.4, -1], fwd: [1, 0, 0] });
+  setGravity(H, Gm.gravityFromAngles({ tilt: 25 * D, az: 90 * D, el: 0 }));
+  let maxStep = 0, prev = W.up.slice();
+  for (let i = 0; i < 90; i++) { stepWalker(W, {}, 1 / 60); maxStep = Math.max(maxStep, Math.acos(Math.min(1, prev.reduce((s, x, k) => s + x * W.up[k], 0)))); prev = W.up.slice(); }
+  const S = Gm.support(H.M, W.cell, H.g);
+  assert.equal(W.mode, 'walk');
+  assert.ok(Math.max(...W.up.map((x, k) => Math.abs(x - S.up[k]))) < 1e-9, 'верх — против тяготения');
+  assert.ok(maxStep * 180 / Math.PI < 3, 'плавно');
+  // вверх по y: падение на потолок
+  setGravity(H, Gm.gravityFromAngles({ tilt: Math.PI }));
+  W = createWalker(H, I, { cell: H.byKey.N, p: [-1, -0.4, -1], fwd: [1, 0, 0] });
+  for (let i = 0; i < 180 && W.mode !== 'walk'; i++) stepWalker(W, {}, 1 / 60);
+  assert.equal(W.mode, 'walk');
+  assert.equal(Gm.faceName(H, H.M.cells[W.cell].faces[W.sup], W.cell), 'потолок');
+  // вдоль −w: «пол» Севера — стена к Кате с аркой; стоящий над аркой проваливается в невесомую Кату
+  setGravity(H, [0, 0, 0, -Gm.G0]);
+  const N = H.byKey.N, c = H.M.cells[N], fi = c.faces.findIndex((f) => f.nb === H.byKey.K), f = c.faces[fi];
+  const S2 = Gm.support(H.M, N, H.g);
+  assert.equal(S2.face, fi);
+  // точка на этой грани посреди арки, глаз — на 1,6 м против тяготения
+  const X = c.normal.map((x) => x * 2); X[3] = -2; X[1] = -1.2;
+  const q = matVec(c.B, X.map((x, k) => x - c.o[k]));
+  W = createWalker(H, I, { cell: N, p: q.map((x, k) => x + 1.6 * S2.up[k]), fwd: S2.up.map((_, k) => (k === 1 ? 1 : 0)) });
+  for (let i = 0; i < 240 && W.cell === N; i++) stepWalker(W, {}, 1 / 60);
+  assert.equal(W.cell, H.byKey.K, 'провалился в Кату');
+  assert.equal(W.mode, 'float');
+  setGravity(H, DOWN);
 });

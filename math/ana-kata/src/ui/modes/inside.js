@@ -1,9 +1,10 @@
 // Режим «Изнутри»: прогулка по восьми комнатам поверхности тессеракта.
-import { h, facts, fmt, check, seg, clearEl } from '../dom.js';
+import { h, facts, fmt, check, seg, slider, clearEl } from '../dom.js';
 import { instrument } from '../layout.js';
 import { fx } from '../tex.js';
 import { riddleBox } from '../riddles.js';
-import { tesseractHouse, localGravity, HALF } from '../../core/rooms.js';
+import { tesseractHouse, setGravity, HALF } from '../../core/rooms.js';
+import { gravityFromAngles, gravityTable, gravityLabel, support, slideAccel, faceName, FRICTION_DEG, G0 } from '../../core/gravity.js';
 import { buildInstruments, INSTRUMENT_TITLES, findPeak } from '../../core/instruments.js';
 import { sceneByCell, traceHouse, cameraRay } from '../../core/trace.js';
 import {
@@ -79,12 +80,46 @@ export function createInside(ctx) {
 
   // ── пульт ──
   const presetBtns = Object.entries(PRESETS).map(([k, p]) => h('button', { onclick: () => applyPreset(k), title: p.note }, p.title));
+  // ── тяготение ──
+  const gst = { tilt: 0, az: 0, el: 0 }; // градусы
+  const G_PRESETS = [
+    ['вдоль −y (как строили)', { tilt: 0, az: 0, el: 0 }],
+    ['20° к Востоку', { tilt: 20, az: 0, el: 0 }],
+    ['40° к Ане', { tilt: 40, az: 0, el: 90 }],
+    ['вдоль −w: дом на боку', { tilt: 90, az: 0, el: -90 }],
+    ['по диагонали (−1, −1, −1, −1)', { tilt: 60, az: -135, el: -35.26 }],
+    ['вверх по y', { tilt: 180, az: 0, el: 0 }],
+  ];
+  const gSl = [
+    slider({ label: 'наклон от −y', min: 0, max: 180, step: 1, value: 0, show: (v) => fmt(v, 0) + '°', onInput: (v) => setG({ tilt: v }) }),
+    slider({ label: 'куда: азимут в плоскости xz', min: -180, max: 180, step: 1, value: 0, show: (v) => fmt(v, 0) + '°', onInput: (v) => setG({ az: v }) }),
+    slider({ label: 'куда: подъём к ана (+w)', min: -90, max: 90, step: 1, value: 0, show: (v) => fmt(v, 0) + '°', onInput: (v) => setG({ el: v }) }),
+  ];
+  const gLine = h('p', { class: 'hint' });
+  function applyG() {
+    const D = Math.PI / 180;
+    const g = gravityFromAngles({ tilt: gst.tilt * D, az: gst.az * D, el: gst.el * D });
+    setGravity(H, g);
+    const chip = document.getElementById('gchip'); if (chip) chip.textContent = gravityLabel(g);
+    gLine.textContent = 'g = (' + g.map((x) => fmt(x, 2)).join('; ') + ') м/с²';
+    passKey = ''; tableKey = '';
+  }
+  function setG(part, silent) {
+    Object.assign(gst, part);
+    gSl[0].set(gst.tilt); gSl[1].set(gst.az); gSl[2].set(gst.el);
+    applyG();
+    if (!silent) ctx.onState();
+  }
   const instChecks = Object.entries(INST_IDS).filter(([k]) => k !== 'rail' && k !== 'ladder').map(([k, id]) =>
     check(INSTRUMENT_TITLES[k], true, (on) => { st.mask = on ? st.mask | (1 << id) : st.mask & ~(1 << id); ctx.onState(); }));
   L.left.append(
     h('h2', null, 'Кривой дом'),
     h('p', { class: 'lede' }, 'Восемь кубических комнат — поверхность тессеракта. Вокруг каждого ребра сходятся три комнаты, а не четыре; вся кривизна — на рёбрах, в комнатах пространство плоское.'),
     h('h3', null, 'Пресеты'), h('div', { class: 'presets' }, presetBtns),
+    h('h3', null, 'Тяготение'),
+    h('p', { class: 'lede' }, 'Вектор тяготения в ℝ⁴ можно повернуть. В каждой комнате действует его часть, лежащая в пространстве комнаты; пол — та грань, в которую она давит, и он становится скатом. Круче ' + FRICTION_DEG + '° — скользишь; если «пол» оказался стеной с проёмом — падаешь в соседнюю комнату.'),
+    h('div', { class: 'presets' }, G_PRESETS.map(([label, a]) => h('button', { onclick: () => setG(a) }, label))),
+    ...gSl, gLine,
     h('h3', null, 'Приборы комнат'), ...instChecks,
     h('h3', null, 'Вид'),
     check('координатные обои', true, (v) => { st.lines = v; }),
@@ -264,16 +299,32 @@ export function createInside(ctx) {
     }
   }
   let passKey = '';
+  let tableKey = '';
+  const gTableBox = h('div');
+  function gravityTableEl() {
+    const rows = gravityTable(H);
+    const tbl = h('table', { class: 'doors-table' });
+    tbl.append(h('tr', null, h('td', null, h('b', null, 'комната')), h('td', null, h('b', null, '|g| в ней')), h('td', null, h('b', null, 'пол')), h('td', null, h('b', null, 'уклон'))));
+    for (const r of rows) tbl.append(h('tr', null,
+      h('td', null, h('span', { class: 'swatch', style: { background: r.color } }), r.name),
+      h('td', null, r.weightless ? 'невесомость' : fmt(r.mag, 2)),
+      h('td', null, r.weightless ? '—' : r.floor),
+      h('td', { class: r.sliding ? 'new' : '' }, r.weightless ? '—' : fmt((r.slope * 180) / Math.PI, 1) + '°' + (r.sliding ? ', скользко' : ''))));
+    const nW = rows.filter((r) => r.weightless).length;
+    return h('div', null, h('h3', null, 'Тяготение по комнатам'), tbl, h('p', { class: 'explain' }, nW ? `Невесомых комнат: ${nW}. Тяготение в них перпендикулярно всему их пространству.` : 'Невесомых комнат нет: тяготение не перпендикулярно ни одной комнате целиком.'));
+  }
   function updatePassport() {
     const room = H.rooms[W.cell];
-    const g = localGravity(H, W.cell);
+    const S = W.S || support(H.M, W.cell, H.g);
     const hol = holonomy(W), arr = angleToStand(W);
     const X = globalPos(W);
     const hv = hover;
+    const supName = () => (S.weightless ? '—' : faceName(H, H.M.cells[W.cell].faces[S.face], W.cell));
     const rows = [
       ['комната', h('span', null, h('span', { class: 'swatch', style: { background: room.color } }), room.name)],
-      ['тяготение', room.weightless ? 'невесомость' : fmt(norm(g), 2) + ' м/с² вниз'],
-      ['движение', W.mode === 'walk' ? 'ходьба' : W.mode === 'float' ? (W.grip ? 'полёт, рядом ' + W.grip : 'полёт по инерции, ' + fmt(norm(W.vel), 1) + ' м/с') : 'лестница'],
+      ['тяготение', S.weightless ? 'невесомость' : fmt(S.mag, 2) + ' м/с²' + (S.mag < G0 - 1e-6 ? ' (из ' + fmt(G0, 2) + ')' : '')],
+      S.weightless ? null : ['опора', supName() + ', уклон ' + fmt((S.slope * 180) / Math.PI, 1) + '°'],
+      ['движение', W.mode === 'walk' ? (W.state === 'скользит' ? 'скользишь, ' + fmt(norm(W.slide), 1) + ' м/с' : W.state === 'упёрся' ? 'скатился и упёрся в стену' : 'ходьба') : W.mode === 'float' ? (S.weightless ? (W.grip ? 'полёт, рядом ' + W.grip : 'полёт по инерции, ' + fmt(norm(W.vel), 1) + ' м/с') : 'падение, ' + fmt(norm(W.vel), 1) + ' м/с') : 'лестница'],
       ['точка в ℝ⁴', '(' + X.map((x) => fmt(x, 2)).join('; ') + ')'],
       ['пройдено', fmt(W.distance, 1) + ' м, проёмов ' + W.crossings],
       ['поворот репера', hol === null ? 'вне комнаты отсчёта (' + H.rooms[W.refCell].name + ')' : fmt(hol * DEG, 1) + '°', 'ortho'],
@@ -283,10 +334,14 @@ export function createInside(ctx) {
     ];
     clearEl(passport);
     passport.append(facts(rows));
-    if (room.weightless) passport.append(h('p', { class: 'explain' }, 'Тяготение здесь перпендикулярно всему пространству комнаты: оно прижимает её «пол» в четвёртом измерении, а внутри ничего не весит.'));
+    if (S.weightless) passport.append(h('p', { class: 'explain' }, 'Тяготение здесь перпендикулярно всему пространству комнаты: оно прижимает её «пол» в четвёртом измерении, а внутри ничего не весит.'));
+    else if (slideAccel(S) > 0) passport.append(h('p', { class: 'explain' }, 'Пол круче угла трения (' + FRICTION_DEG + '°): скатываешься, пока не упрёшься в стену.'));
     const card = instrumentCard(st.sel || room.key);
     if (card) passport.append(st.sel && st.sel !== room.key ? h('p', { class: 'stage-note' }, 'Прибор, на который ты нажал (нажми на стену — вернуться к прибору этой комнаты):') : null, card);
     if (st.preset && PRESETS[st.preset]) passport.append(h('p', { class: 'stage-note' }, PRESETS[st.preset].note));
+    const tk = H.g.join();
+    if (tk !== tableKey) { tableKey = tk; clearEl(gTableBox); gTableBox.append(gravityTableEl()); }
+    passport.append(gTableBox);
   }
   function hoverInfo() {
     if (!mouse) { hover = null; return; }
@@ -356,7 +411,7 @@ export function createInside(ctx) {
     R.setView(cam, av, arrow, stand);
     R.render();
     drawLabels(cam);
-    hud.replaceChildren(h('span', { class: 'swatch', style: { background: H.rooms[W.cell].color } }), H.rooms[W.cell].name + (H.rooms[W.cell].weightless ? ' · невесомость' : ''));
+    hud.replaceChildren(h('span', { class: 'swatch', style: { background: H.rooms[W.cell].color } }), H.rooms[W.cell].name + (W.S && W.S.weightless ? ' · невесомость' : W.state && W.state !== 'стоит' ? ' · ' + W.state : ''));
     if (st.rays && t - raysAt > 900) { raysAt = t; computeRays(); }
     if (t - tPass > 200) { tPass = t; drawMap(); updateActions(); if (t - tHover > 250) { tHover = t; hoverInfo(); } updatePassport(); ctx.onState(); }
   }
@@ -403,9 +458,10 @@ export function createInside(ctx) {
     setLower,
     getState() {
       const r = (x) => Math.round(x * 1000) / 1000;
-      return { c: H.rooms[W.cell].key, px: r(W.p[0]), py: r(W.p[1]), pz: r(W.p[2]), fx: r(W.fwd[0]), fy: r(W.fwd[1]), fz: r(W.fwd[2]), mk: st.mask, ...(st.preset ? { pr: st.preset } : {}) };
+      return { c: H.rooms[W.cell].key, px: r(W.p[0]), py: r(W.p[1]), pz: r(W.p[2]), fx: r(W.fwd[0]), fy: r(W.fwd[1]), fz: r(W.fwd[2]), mk: st.mask, ...(st.preset ? { pr: st.preset } : {}), ...(gst.tilt ? { gt: gst.tilt, ga: gst.az, ge: gst.el } : {}) };
     },
     setState(s) {
+      setG({ tilt: +s.gt || 0, az: +s.ga || 0, el: +s.ge || 0 }, true);
       if (s.pr && PRESETS[s.pr] && s.c === undefined) { applyPreset(s.pr); return; }
       if (s.c && H.byKey[s.c] !== undefined) {
         W = createWalker(H, I, { cell: H.byKey[s.c], p: [+s.px || 0, +s.py || -HALF + EYE, +s.pz || 0], fwd: [+s.fx || 1, +s.fy || 0, +s.fz || 0] });
