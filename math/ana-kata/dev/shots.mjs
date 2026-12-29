@@ -6,7 +6,8 @@ import path from 'node:path';
 const [theme = 'night', ...specs] = process.argv.slice(2);
 const server = await serve();
 const file = server.url;
-const all = ['about', 'nets', 'nets#t=0.5', 'outside', 'outside#pj=stereo&poly=24-cell', 'inside', 'inside#pr=corridor', 'inside#pr=edge', 'inside#run=downup', 'slice', 'tricks', 'tricks#tr=knot&t=0.5', 'eye', 'inside#lo=1', 'nets#lo=1', 'slice#lo=1'];
+const all = ['about', 'nets', 'nets#t=0.5', 'outside', 'outside#pj=stereo&poly=24-cell', 'inside', 'inside#pr=corridor', 'inside#pr=edge', 'inside#run=downup', 'slice', 'tricks', 'tricks#tr=knot&t=0.5', 'eye', 'inside#lo=1', 'nets#lo=1', 'slice#lo=1',
+  'inside#h=5-cell&pr=edge', 'inside#h=24-cell&pr=poles', 'inside#h=16-cell&pr=gyro', 'inside#h=120-cell&hv=globe&pr=line', 'inside#h=120-cell&hv=flat', 'inside#h=600-cell&hv=flight&pr=line', 'inside#h=600-cell&hv=slippery', 'inside#h=120-cell&lo=1', 'about'];
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await b.newPage({ viewport: { width: +(process.env.W || 1500), height: +(process.env.H || 900) } });
 const errors = [];
