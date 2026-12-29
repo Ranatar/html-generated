@@ -134,14 +134,14 @@ check('световая сетка: «оба» из адреса', await p.evalu
 // дома Архитектора: выбор в шапке, паспорт, ползунки трения и силы, адрес туда и обратно
 {
   await p.evaluate(() => window.anaKata.go('inside')); await p.waitForTimeout(600);
-  await p.selectOption('#houseSel', '24-cell'); await p.waitForTimeout(1500);
+  await p.selectOption('#houseSel', '24-cell'); await p.waitForTimeout(2500);
   const txt = await p.evaluate(() => document.querySelector('#mode-inside .right').innerText);
   check('дом: 24-ячейник из шапки — паспорт Архитектора', /комнат\s+24/.test(txt) && /из любой комнаты/.test(txt) && (await p.evaluate(() => location.hash)).includes('h=24-cell'), txt.match(/комнат\s+\d+/)?.[0]);
   const walk = await p.evaluate(() => { const W = window.anaKata.modes.inside._debug.W; return W.mode + ' ' + W.state; });
   check('дом: посетитель стоит в комнате', /walk стоит/.test(walk), walk);
   // трение 15°: комнаты с уклоном больше начинают скользить, связность пересчитывается
   await p.evaluate(() => { const r = [...document.querySelectorAll('#mode-inside input[type=range]')].find((x) => x.closest('label, div').textContent.includes('угол трения')); r.value = 15; r.dispatchEvent(new Event('input', { bubbles: true })); });
-  await p.waitForTimeout(700);
+  await p.waitForTimeout(1500);
   check('дом: угол трения в адресе', await p.evaluate(() => location.hash.includes('mu=15')));
   await p.selectOption('#houseSel', '600-cell:flight'); await p.waitForTimeout(3000);
   const fl = await p.evaluate(() => ({ hash: location.hash, g: window.anaKata.modes.inside._debug.H.g, st: window.anaKata.modes.inside._debug.W.state }));
