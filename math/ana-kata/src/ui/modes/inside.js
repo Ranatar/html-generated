@@ -20,7 +20,7 @@ import { toGlobal, geodesic } from '../../core/manifold.js';
 import { norm, normalize, dot, sub, add, scale, axpy } from '../../core/vecn.js';
 import { createInsideRenderer, INST_IDS } from '../../render/inside.js';
 import { persp4, view3, fitCanvas, cssVar } from '../../render/project.js';
-import { createAnt, stepAnt, drawAntWorld, cubeWorld } from '../../render/flat.js';
+import { createAnt, stepAnt, drawAntWorld, cubeWorld, antWorld, LOWER_OF } from '../../render/flat.js';
 
 const DEG = 180 / Math.PI;
 const PRESETS = {
@@ -126,7 +126,7 @@ export function createInside(ctx) {
     }
   }
   let R = null, raf = 0, active = false, last = 0, quakeT = -1, lowerOn = false;
-  const ant = createAnt(cubeWorld().faces.findIndex((f) => f.key === 'x+'));
+  let ant = createAnt(cubeWorld().faces.findIndex((f) => f.key === 'x+'));
   const keys = new Set();
   let mouse = null, hover = null;
 
@@ -236,6 +236,8 @@ export function createInside(ctx) {
     else W = createWalker(H, I, startPose(H));
     W.holdHorizon = !!st.hold; resetFrame(W); st.preset = ''; st.sel = null;
     if (!isTess()) GEN_PRESETS = housePresets(H, I);
+    // двойник ступенью ниже — свой многогранник у каждого дома
+    { const wn = LOWER_OF[st.house] || 'cube', AW = antWorld(wn); ant = createAnt(wn === 'cube' ? AW.faces.findIndex((f) => f.key === 'x+') : 0, wn); lower.querySelector('.lower-tag').textContent = 'ступенью ниже: муравей на поверхности ' + { cube: 'куба', tetrahedron: 'тетраэдра', octahedron: 'октаэдра', dodecahedron: 'додекаэдра', icosahedron: 'икосаэдра' }[wn]; }
     renderPresets(); renderLede(); syncHouseSel(); passKey = ''; tableKey = '';
     if (!silent) { ctx.toast(isTess() ? 'Дом: тессеракт' : 'Дом: ' + H.title + (H.variantTitle ? ' — ' + H.variantTitle : '') + '. ' + reportLine(houseReport(H, { g: H.g, frictionDeg: H.frictionDeg }))); ctx.onState(); }
   }
@@ -614,7 +616,7 @@ export function createInside(ctx) {
     look.yaw = 0; look.pitch = 0;
     if (input.fx || input.sx) W.auto = null;
     stepWalker(W, input, dt);
-    ctx.shared.visitor = { X: globalPos(W), cell: W.cell };
+    ctx.shared.visitor = { X: globalPos(W), cell: W.cell, house: H.id || 'tesseract', P: H.toPoly ? H.toPoly(globalPos(W)) : null };
     if (st.trail) { const X4 = ctx.shared.visitor.X, lt = trail[trail.length - 1]; if (!lt || Math.hypot(...X4.map((x, i) => x - lt[i])) > 0.15) { trail.push(X4); if (trail.length > 1500) trail.shift(); } }
     if (quakeT >= 0) { quakeT += dt; st.maxCross = Math.min(32, Math.floor(quakeT * 4)); if (quakeT > 8) quakeT = -1; } else st.maxCross = 32;
     const cam = camNow();
@@ -646,11 +648,14 @@ export function createInside(ctx) {
       tPass = performance.now();
       clearEl(passport);
       const a = Math.atan2(ant.T[0][1], ant.T[0][0]);
+      const AW = antWorld(ant.world), D0 = (x) => fmt(x * DEG, 0);
+      const gen = { cube: 'куба', tetrahedron: 'тетраэдра', octahedron: 'октаэдра', dodecahedron: 'додекаэдра', icosahedron: 'икосаэдра' }[ant.world];
+      const poly = { 3: 'треугольника', 4: 'квадрата', 5: 'пятиугольника' }[antWorld(ant.world).M.cells[0].faces.length];
       passport.append(facts([
         ['грань', info.faceName], ['поворот репера', ant.face === ant.ref ? fmt(Math.abs(a) * DEG, 1) + '°' : 'вне грани отсчёта', 'ortho'],
       ]), h('div', { class: 'explain' },
-        h('p', null, 'Плоский житель поверхности куба. Картинка — его мир: каждая точка — конец прямой, выпущенной из муравья. У вершины сходятся три квадрата (270°), поэтому за вершинами всё двоится, как столбы у ребра в доме.'),
-        h('p', null, 'Прямо вперёд — через четыре грани обратно. Обойди вершину: репер повернётся на 90°. Это та же голономия, что у ребра тессеракта, на ступень ниже.'),
+        h('p', null, `Плоский житель поверхности ${gen}. Картинка — его мир: каждая точка — конец прямой, выпущенной из муравья. У вершины сходятся ${AW.atVertex} ${poly} (${D0(AW.atVertex * AW.faceAngle)}°), поэтому за вершинами всё двоится, как столбы у ребра в доме.`),
+        h('p', null, `Обойди вершину: репер повернётся на ${D0(AW.deficit)}° — недостаток у вершины. Это та же голономия, что у ребра ` + (isTess() ? 'тессеракта' : H.title.replace('ячейник', 'ячейника')) + ', на ступень ниже.' + (st.house === '24-cell' ? ' У 24-ячейника трёхмерного двойника нет: правильного многогранника с тремя октаэдрами у ребра не бывает, поэтому здесь куб (тоже три у вершины).' : '')),
         h('p', { class: 'keys', html: '<kbd>W</kbd>/<kbd>S</kbd> вперёд-назад · <kbd>A</kbd>/<kbd>D</kbd> вбок · <kbd>Q</kbd>/<kbd>E</kbd> или мышь — поворот' })));
     }
   }

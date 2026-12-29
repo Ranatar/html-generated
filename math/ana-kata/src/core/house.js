@@ -54,7 +54,7 @@ export function orientedPolytope(name, orient) {
     verts: P0.verts.map(rot),
     cells: P0.cells.map((c) => ({ ...c, normal: rot(c.normal), center: rot(c.center) })),
     ridges: P0.ridges.map((r) => ({ ...r, center: rot(r.center) })),
-    orient,
+    orient, R,
   };
 }
 
@@ -230,6 +230,8 @@ export function buildHouse(id, variantKey) {
   placeLadders(H);
   H.fixtures = buildFixtures(H);
   H.report = houseReport(H);
+  // точка дома → координаты многогранника «Снаружи» (без поворота ориентации и масштаба ребра)
+  { const k = norm(P.verts[0]) / norm(M.V[0]), Rt = P.R; H.toPoly = (X) => scale([0, 1, 2, 3].map((j) => Rt[0][j] * X[0] + Rt[1][j] * X[1] + Rt[2][j] * X[2] + Rt[3][j] * X[3]), k); }
   return H;
 }
 

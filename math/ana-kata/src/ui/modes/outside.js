@@ -199,8 +199,8 @@ export function createOutside(ctx) {
     }
     // посетитель дома
     const vis = ctx.shared.visitor;
-    if (vis && st.poly === 'tesseract') {
-      const X = matVec(Rm, scale(vis.X, 1 / 2));
+    if (vis && st.poly === vis.house && (vis.house === 'tesseract' || vis.P)) {
+      const X = matVec(Rm, vis.house === 'tesseract' ? scale(vis.X, 1 / 2) : vis.P);
       const p = project(X);
       markMesh.visible = !!p;
       if (p) { markMesh.position.set(p[0], p[1], p[2]); markMesh.scale.setScalar(0.04); }

@@ -20,7 +20,8 @@ export function createAbout(ctx) {
   const polyRows = POLY_ORDER.map((n) => {
     const P = polytope(n), k = P.peaks[0].cells.length, a = cellAngleAtPeak(P, P.peaks[0].cells[0], 0) * 180 / Math.PI;
     const cellName = { 4: 'тетраэдров', 8: 'кубов', 6: 'октаэдров', 20: 'додекаэдров' }[P.cells[0].verts.length];
-    return h('tr', null, h('td', null, P.title), h('td', null, P.counts.C + ' ' + cellName), h('td', null, k), h('td', null, fmt(a, 2) + '°'), h('td', null, fmt(k * a, 1) + '°'), h('td', { class: 'ortho' }, fmt(360 - k * a, 1) + '°'));
+    return h('tr', null, h('td', null, P.title), h('td', null, P.counts.C + ' ' + cellName), h('td', null, k), h('td', null, fmt(a, 2) + '°'), h('td', null, fmt(k * a, 1) + '°'), h('td', { class: 'ortho' }, fmt(360 - k * a, 1) + '°'),
+      h('td', null, h('button', { class: 'btn', onclick: () => ctx.go('inside', n === 'tesseract' ? { pr: 'corridor' } : { h: n }) }, 'войти')));
   });
   const crossN = NETS.tesseract.nets.findIndex((n) => n.cross);
   const TW = netWorld('tesseract'), TSIGN = foldSign(TW), TCOL = tesseractHouse().rooms.map((r) => r.color);
@@ -75,8 +76,8 @@ export function createAbout(ctx) {
 
     riddleBox([{ q: 'Сколько кубов-комнат сходится у ребра тессеракта?', answer: 3, explain: 'Поэтому вокруг ребра 270°, а не 360°.' }]),
     h('h2', null, 'Шесть правильных домов'),
-    h('p', null, 'Тессеракт — дом первой версии. У других правильных политопов вокруг ребра другой угол, и чем больше ячеек, тем меньше недостаток и тем «прямее» дом.'),
-    h('table', { class: 'compare' }, h('tr', null, h('th', null, 'политоп'), h('th', null, 'ячейки'), h('th', null, 'у ребра'), h('th', null, 'угол ячейки'), h('th', null, 'сумма'), h('th', null, 'недостаток')), ...polyRows),
+    h('p', null, 'У каждого правильного политопа вокруг ребра свой угол: чем больше ячеек, тем меньше недостаток и тем «прямее» дом. Тессеракт обставлен руками; остальные пять дом Архитектор складывает из геометрии сам — пол, пороги, люки, лестницы и приборы. В каждый можно войти; выбор дома — и в шапке.'),
+    h('table', { class: 'compare' }, h('tr', null, h('th', null, 'политоп'), h('th', null, 'ячейки'), h('th', null, 'у ребра'), h('th', null, 'угол ячейки'), h('th', null, 'сумма'), h('th', null, 'недостаток'), h('th', null, '')), ...polyRows),
 
     h('h2', null, 'Чего здесь нет'),
     h('p', null, 'Комнаты пусты, а бумаг нет: чтобы обставить четырёхмерный дом и написать его хозяевам письма, нужно сначала придумать культуру четырёхмерных существ. Вместо мебели — математика: координатные обои и измерительные приборы.'),

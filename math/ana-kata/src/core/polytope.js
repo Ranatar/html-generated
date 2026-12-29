@@ -1,4 +1,4 @@
-// Правильные многогранники: куб (n = 3, для двойников «ступенью ниже») и шесть правильных политопов 4D.
+// Правильные многогранники: пять тел (n = 3, для двойников «ступенью ниже») и шесть правильных политопов 4D.
 // Ячейки (грани коразмерности 1) находятся по нормалям — вершинам двойственного политопа.
 // Дальше всё общее: рёбра, двумерные грани (для n = 4 — гребни, где сходятся две ячейки), ячейки у ребра.
 import { dot, dist, centroid, normalize, sub, scale, gramSchmidt } from './vecn.js';
@@ -55,8 +55,16 @@ function cliques4(verts) {
   return out;
 }
 
+const cyc3 = (v) => [[v[0], v[1], v[2]], [v[1], v[2], v[0]], [v[2], v[0], v[1]]];
+const icoV = () => uniq(cyc3([0, 1, PHI]).flatMap(signs));
+const dodV = () => uniq([...signs([1, 1, 1]), ...cyc3([0, 1 / PHI, PHI]).flatMap(signs)]);
+
 export const POLYTOPES = {
   cube: { dim: 3, title: 'куб', verts: () => signs([1, 1, 1]), duals: () => uniq(perms([1, 0, 0]).flatMap(signs)) },
+  tetrahedron: { dim: 3, title: 'тетраэдр', verts: () => [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], duals: () => [[-1, -1, -1], [-1, 1, 1], [1, -1, 1], [1, 1, -1]] },
+  octahedron: { dim: 3, title: 'октаэдр', verts: () => uniq(perms([1, 0, 0]).flatMap(signs)), duals: () => signs([1, 1, 1]) },
+  dodecahedron: { dim: 3, title: 'додекаэдр', verts: dodV, duals: () => uniq(cyc3([0, PHI, 1]).flatMap(signs)) },
+  icosahedron: { dim: 3, title: 'икосаэдр', verts: icoV, duals: () => uniq([...signs([1, 1, 1]), ...cyc3([0, PHI, 1 / PHI]).flatMap(signs)]) },
   '5-cell': { dim: 4, title: '5-ячейник', verts: simplexVerts, duals: () => simplexVerts().map((v) => scale(v, -1)) },
   tesseract: { dim: 4, title: 'тессеракт', verts: () => signs([1, 1, 1, 1]), duals: () => uniq(perms([1, 0, 0, 0]).flatMap(signs)) },
   '16-cell': { dim: 4, title: '16-ячейник', verts: () => uniq(perms([1, 0, 0, 0]).flatMap(signs)), duals: () => signs([1, 1, 1, 1]) },

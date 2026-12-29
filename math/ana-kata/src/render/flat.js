@@ -1,5 +1,7 @@
-// Плоские двойники «ступенью ниже»: муравей на поверхности куба (вид его плоского мира — экспоненциальное
-// отображение: каждая точка картинки — конец прямой из муравья), общие помощники рисования.
+// Плоские двойники «ступенью ниже»: муравей на поверхности правильного многогранника (вид его плоского мира —
+// экспоненциальное отображение: каждая точка картинки — конец прямой из муравья), общие помощники рисования.
+// Двойник дома: 5-ячейник — тетраэдр, тессеракт — куб, 16-ячейник — октаэдр, 120-ячейник — додекаэдр,
+// 600-ячейник — икосаэдр; у 24-ячейника трёхмерного двойника нет — берётся куб (три грани у вершины).
 import { polytope } from '../core/polytope.js';
 import { buildManifold, geodesicEnd, toGlobal, crossFace, exitFace } from '../core/manifold.js';
 import { fitCanvas, cssVar } from './project.js';
@@ -8,23 +10,33 @@ export const CUBE_COLORS = { 'x+': '#c8963e', 'x-': '#4a5aa8', 'z+': '#7f9a84', 
 export const CUBE_NAMES = { 'x+': 'Восток', 'x-': 'Запад', 'z+': 'Север', 'z-': 'Юг', 'y+': 'Верх', 'y-': 'Низ' };
 const rgb = (hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 
-let CUBE = null;
-export function cubeWorld() {
-  if (CUBE) return CUBE;
-  const M = buildManifold(polytope('cube'), { size: 4 });
-  const faces = M.cells.map((c) => {
-    const i = c.normal.findIndex((x) => Math.abs(x) > 0.5);
-    const key = 'xyz'[i] + (c.normal[i] > 0 ? '+' : '-');
-    return { key, name: CUBE_NAMES[key], color: CUBE_COLORS[key], rgb: rgb(CUBE_COLORS[key]) };
+export const LOWER_OF = { tesseract: 'cube', '5-cell': 'tetrahedron', '16-cell': 'octahedron', '24-cell': 'cube', '120-cell': 'dodecahedron', '600-cell': 'icosahedron' };
+const WORLDS = new Map();
+const hsl = (h, s, l) => { const f = (n) => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return '#' + [f(0), f(8), f(4)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join(''); };
+// Мир муравья: многогранник с ребром 4 м (как у куба-двойника тессеракта), грани с цветами и именами.
+export function antWorld(name = 'cube') {
+  if (WORLDS.has(name)) return WORLDS.get(name);
+  const P = polytope(name);
+  const M = buildManifold(P, { size: 4 });
+  const faces = M.cells.map((c, i) => {
+    if (name === 'cube') {
+      const k = c.normal.findIndex((x) => Math.abs(x) > 0.5), key = 'xyz'[k] + (c.normal[k] > 0 ? '+' : '-');
+      return { key, name: CUBE_NAMES[key], color: CUBE_COLORS[key], rgb: rgb(CUBE_COLORS[key]) };
+    }
+    const color = hsl((i * 137.5) % 360, 0.45, 0.52);
+    return { key: 'f' + i, name: 'грань ' + (i + 1), color, rgb: rgb(color) };
   });
-  CUBE = { M, faces };
-  return CUBE;
+  const nv = P.peaks[0].cells.length, ang = (Math.PI * (M.cells[0].faces.length - 2)) / M.cells[0].faces.length;
+  const W = { name, title: P.title, M, faces, atVertex: nv, faceAngle: ang, deficit: 2 * Math.PI - nv * ang };
+  WORLDS.set(name, W);
+  return W;
 }
+export const cubeWorld = () => antWorld('cube');
 
-export function createAnt(face = 0) { return { face, p: [0, 0], heading: [1, 0], T: [[1, 0], [0, 1]], ref: face }; }
-// Шаг муравья вперёд/вбок по прямым поверхности куба.
+export function createAnt(face = 0, world = 'cube') { return { face, p: [0, 0], heading: [1, 0], T: [[1, 0], [0, 1]], ref: face, world }; }
+// Шаг муравья вперёд/вбок по прямым поверхности многогранника.
 export function stepAnt(A, fwd, side, turn, dt) {
-  const { M } = cubeWorld();
+  const { M } = antWorld(A.world);
   if (turn) { const c = Math.cos(turn), s = Math.sin(turn); A.heading = [c * A.heading[0] - s * A.heading[1], s * A.heading[0] + c * A.heading[1]]; }
   const left = [-A.heading[1], A.heading[0]];
   let d = [(A.heading[0] * fwd + left[0] * side) * dt * 2, (A.heading[1] * fwd + left[1] * side) * dt * 2];
@@ -43,7 +55,7 @@ export function stepAnt(A, fwd, side, turn, dt) {
 
 // Картинка плоского мира муравья: экспоненциальное отображение радиусом R (м).
 export function drawAntWorld(canvas, A, R = 9, res = 150) {
-  const { M, faces } = cubeWorld();
+  const { M, faces } = antWorld(A.world);
   const { w, h } = fitCanvas(canvas);
   const g = canvas.getContext('2d');
   const W = res, Hh = Math.max(2, Math.round(res * h / w));
@@ -66,7 +78,7 @@ export function drawAntWorld(canvas, A, R = 9, res = 150) {
       const base = faces[e.cell].rgb;
       let line = 0;
       for (const c of X) { const d = Math.abs(c - Math.round(c)); if (d < 0.05) line = Math.max(line, 1 - d / 0.05); }
-      const edge = Math.max(...e.p.map((x) => Math.abs(x))) > 1.95 ? 0.5 : 0;
+      const edge = M.cells[e.cell].faces.some((f) => f.h - (f.m[0] * e.p[0] + f.m[1] * e.p[1]) < 0.05) ? 0.5 : 0;
       const fade = 1 - 0.35 * (r / R);
       col = base.map((c, n) => Math.round((c * (1 - 0.6 * line) + 255 * 0.6 * line * (n === 2 ? 0.9 : 1)) * fade * (1 - edge * 0.5)));
     }
