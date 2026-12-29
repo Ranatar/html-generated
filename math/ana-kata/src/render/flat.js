@@ -1,7 +1,8 @@
 // Плоские двойники «ступенью ниже»: муравей на поверхности правильного многогранника (вид его плоского мира —
 // экспоненциальное отображение: каждая точка картинки — конец прямой из муравья), общие помощники рисования.
 // Двойник дома: 5-ячейник — тетраэдр, тессеракт — куб, 16-ячейник — октаэдр, 120-ячейник — додекаэдр,
-// 600-ячейник — икосаэдр; у 24-ячейника трёхмерного двойника нет — берётся куб (три грани у вершины).
+// 600-ячейник — икосаэдр. У 24-ячейника правильного двойника нет; ближе всех ромбододекаэдр: у его трёхгранных
+// вершин сходятся три ромба по 109,47° — ровно как три октаэдра у ребра 24-ячейника, недостаток тот же 31,59°.
 import { polytope } from '../core/polytope.js';
 import { buildManifold, geodesicEnd, toGlobal, crossFace, exitFace } from '../core/manifold.js';
 import { fitCanvas, cssVar } from './project.js';
@@ -10,7 +11,7 @@ export const CUBE_COLORS = { 'x+': '#c8963e', 'x-': '#4a5aa8', 'z+': '#7f9a84', 
 export const CUBE_NAMES = { 'x+': 'Восток', 'x-': 'Запад', 'z+': 'Север', 'z-': 'Юг', 'y+': 'Верх', 'y-': 'Низ' };
 const rgb = (hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 
-export const LOWER_OF = { tesseract: 'cube', '5-cell': 'tetrahedron', '16-cell': 'octahedron', '24-cell': 'cube', '120-cell': 'dodecahedron', '600-cell': 'icosahedron' };
+export const LOWER_OF = { tesseract: 'cube', '5-cell': 'tetrahedron', '16-cell': 'octahedron', '24-cell': 'rhombic-dodecahedron', '120-cell': 'dodecahedron', '600-cell': 'icosahedron' };
 const WORLDS = new Map();
 const hsl = (h, s, l) => { const f = (n) => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return '#' + [f(0), f(8), f(4)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join(''); };
 // Мир муравья: многогранник с ребром 4 м (как у куба-двойника тессеракта), грани с цветами и именами.
@@ -26,8 +27,12 @@ export function antWorld(name = 'cube') {
     const color = hsl((i * 137.5) % 360, 0.45, 0.52);
     return { key: 'f' + i, name: 'грань ' + (i + 1), color, rgb: rgb(color) };
   });
-  const nv = P.peaks[0].cells.length, ang = (Math.PI * (M.cells[0].faces.length - 2)) / M.cells[0].faces.length;
-  const W = { name, title: P.title, M, faces, atVertex: nv, faceAngle: ang, deficit: 2 * Math.PI - nv * ang };
+  // виды вершин: сколько граней сходится и недостаток (голономия обхода) — у правильных тел вид один
+  const kinds = new Map();
+  P.peaks.forEach((pk, i) => { const k = pk.cells.length; if (!kinds.has(k)) kinds.set(k, { atVertex: k, deficit: Math.abs(M.peakCycles[i].angle), count: 0 }); kinds.get(k).count++; });
+  const vk = [...kinds.values()].sort((a, b) => a.atVertex - b.atVertex);
+  const nv = vk[0].atVertex, ang = (2 * Math.PI - vk[0].deficit) / nv;
+  const W = { name, title: P.title, M, faces, atVertex: nv, faceAngle: ang, deficit: vk[0].deficit, kinds: vk };
   WORLDS.set(name, W);
   return W;
 }

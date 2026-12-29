@@ -160,6 +160,21 @@ check('световая сетка: «оба» из адреса', await p.evalu
   await p.evaluate(() => { for (const b of document.querySelectorAll('#mode-inside .presets button')) if (b.textContent === 'Длинный коридор') b.click(); });
   await p.waitForTimeout(1200);
   check('дом: замкнутая прямая 5-ячейника — тетраспираль из 5 комнат', await p.evaluate(() => /тетраспирали/.test(document.querySelector('#mode-inside .right').innerText) && window.anaKata.modes.inside._debug.I.info.line.roomsCount === 5));
+  // все дома: вход, каждый пресет, второй пресет тяготения, карта, ступень ниже — без ошибок
+  for (const hv of ['5-cell', '24-cell', '16-cell', '120-cell:globe', '120-cell:flat', '600-cell:flight', '600-cell:slippery']) {
+    await p.selectOption('#houseSel', hv); await p.waitForTimeout(2500);
+    const res = await p.evaluate(async () => {
+      const d = window.anaKata.modes.inside._debug, out = [];
+      const btns = [...document.querySelectorAll('#mode-inside .presets')];
+      for (const b of [...btns[0].querySelectorAll('button')]) { b.click(); await new Promise((r) => setTimeout(r, 250)); out.push(b.textContent + ':' + (d.W && d.H.rooms[d.W.cell] ? 'ок' : 'нет')); }
+      const g = btns[1].querySelectorAll('button'); g[1].click(); await new Promise((r) => setTimeout(r, 400));
+      const gOk = document.getElementById('gchip').textContent !== '↓ y'; g[0].click();
+      const mc = document.querySelector('#mode-inside canvas.map'), ctx = mc.getContext('2d'), px = ctx.getImageData(0, 0, mc.width, mc.height).data;
+      let ink = 0; for (let i = 3; i < px.length; i += 4) if (px[i]) ink++;
+      return { presets: out, gOk, ink };
+    });
+    check(`дом ${hv}: пресеты (${res.presets.length}), тяготение, карта`, res.presets.every((s) => s.endsWith(':ок')) && res.gOk && res.ink > 100, JSON.stringify(res.presets.filter((s) => !s.endsWith(':ок'))) + ' карта ' + res.ink);
+  }
   await p.selectOption('#houseSel', 'tesseract'); await p.waitForTimeout(1500);
   check('дом: обратно в тессеракт — приборы на месте', await p.evaluate(() => window.anaKata.modes.inside._debug.H.id === undefined && !location.hash.includes('h=')));
 }

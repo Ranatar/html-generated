@@ -42,7 +42,8 @@ export function packHouse(H, inst) {
       ops.forEach((o, k) => {
         const q = b + 8 + 4 * k;
         if (o.type === 1) { put(q, 1, o.r, 0, 0); put(q + 1, ...o.C); }
-        else { put(q, 2, o.w, o.h, o.k || 0); put(q + 1, ...o.M); put(q + 2, ...o.e); put(q + 3, ...o.u); }
+        // у арки радиус скругления верхних углов — в дробной части вида (2 + rr)
+        else { put(q, 2 + Math.min(0.99, o.rr || 0), o.w, o.h, o.k || 0); put(q + 1, ...o.M); put(q + 2, ...o.e); put(q + 3, ...o.u); }
       });
     });
     f0 += c.faces.length;
@@ -266,8 +267,10 @@ void main(){
         frame = min(frame, abs(dh - oh.y));
       } else {
         vec4 d = X - oC;
-        float tt = dot(d, tx(ob + 3)), a = abs(dot(d, tx(ob + 2)) - oh.w*tt);
-        pass = pass || (a < oh.y && tt < oh.z);
+        float tt = dot(d, tx(ob + 3)), a = abs(dot(d, tx(ob + 2)) - oh.w*tt), rr = oh.x - 2.0;
+        bool inA = a < oh.y && tt < oh.z;
+        if (inA && rr > 0.0 && a > oh.y - rr && tt > oh.z - rr) inA = length(vec2(a - oh.y + rr, tt - oh.z + rr)) < rr;
+        pass = pass || inA;
         frame = min(frame, min(abs(a - oh.y) + max(tt - oh.z, 0.0), abs(tt - oh.z) + max(a - oh.y, 0.0)));
       }
     }

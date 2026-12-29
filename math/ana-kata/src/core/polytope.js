@@ -64,6 +64,10 @@ export const POLYTOPES = {
   tetrahedron: { dim: 3, title: 'тетраэдр', verts: () => [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], duals: () => [[-1, -1, -1], [-1, 1, 1], [1, -1, 1], [1, 1, -1]] },
   octahedron: { dim: 3, title: 'октаэдр', verts: () => uniq(perms([1, 0, 0]).flatMap(signs)), duals: () => signs([1, 1, 1]) },
   dodecahedron: { dim: 3, title: 'додекаэдр', verts: dodV, duals: () => uniq(cyc3([0, PHI, 1]).flatMap(signs)) },
+  // не правильные, но родственные 24-ячейнику: ромбододекаэдр — ячейка Вороного решётки D₃ (24-ячейник — D₄),
+  // кубооктаэдр — корни D₃ (24-ячейник — корни D₄)
+  'rhombic-dodecahedron': { dim: 3, title: 'ромбододекаэдр', verts: () => uniq([...signs([1, 1, 1]), ...perms([2, 0, 0]).flatMap(signs)]), duals: () => uniq(perms([1, 1, 0]).flatMap(signs)) },
+  cuboctahedron: { dim: 3, title: 'кубооктаэдр', verts: () => uniq(perms([1, 1, 0]).flatMap(signs)), duals: () => uniq([...perms([1, 0, 0]).flatMap(signs), ...signs([1, 1, 1])]) },
   icosahedron: { dim: 3, title: 'икосаэдр', verts: icoV, duals: () => uniq([...signs([1, 1, 1]), ...cyc3([0, PHI, 1 / PHI]).flatMap(signs)]) },
   '5-cell': { dim: 4, title: '5-ячейник', verts: simplexVerts, duals: () => simplexVerts().map((v) => scale(v, -1)) },
   tesseract: { dim: 4, title: 'тессеракт', verts: () => signs([1, 1, 1, 1]), duals: () => uniq(perms([1, 0, 0, 0]).flatMap(signs)) },

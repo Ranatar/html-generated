@@ -79,9 +79,19 @@ function settle(W, init = false) {
     if (Math.abs(f.h - dot(f.m, foot)) >= 0.03) foot = footOf(W);
   }
   const gap = f.h - dot(f.m, foot);
-  if (Math.abs(gap) < 0.03 && !overHole(W, S.face, foot)) {
+  // только что перешагнул порог, а пол соседа сходится с гранью входа на одном ребре (излом у порога):
+  // стопа у самого ребра, и до нового пола — доли метра; ставим её на него, а не роняем
+  const ent = !init && W.lastEntry >= 0 ? W.H.M.cells[W.cell].faces[W.lastEntry] : null;
+  const kink = ent && ent !== f && ent.vertIds.filter((v) => f.vertIds.includes(v)).length >= 2;
+  if ((Math.abs(gap) < 0.03 || (kink && Math.abs(gap) < 0.15)) && !overHole(W, S.face, foot)) {
     W.mode = 'walk'; W.sup = S.face;
-    W.p = axpy(axpy(foot, gap, f.m), EYE, W.up);
+    let ft = axpy(foot, gap, f.m);
+    if (kink && Math.abs(gap) > 1e-6) {
+      // на новом полу стопа должна остаться по эту сторону грани входа, иначе следующий шаг вернёт назад
+      const over = dot(ent.m, ft) - ent.h + 0.03;
+      if (over > 0) { const inward = normalize(projOut(scale(ent.m, -1), f.m)), k = -dot(ent.m, inward); if (k > 1e-6) ft = axpy(ft, over / k, inward); }
+    }
+    W.p = axpy(ft, EYE, W.up);
   } else { W.mode = 'float'; W.sup = -1; W.state = 'падает'; }
 }
 // Стоит ли стопа над проёмом опорной грани (центр тела дальше 0,15 м от края отверстия).
@@ -120,10 +130,12 @@ function cross(W, fi) {
 function walkMove(W, d) {
   const H = W.H, c = H.M.cells[W.cell], sf = c.faces[W.sup];
   let foot = add(footOf(W), d);
+  // тело стоит по местному тяготению сразу, даже пока взгляд ещё выравнивается после излома у порога
+  const bu = W.S && !W.S.weightless ? W.S.up : W.up;
   // твёрдые тела: столбы, подставка стрелки, ограждения и лестницы — капсула тела против капсулы предмета
   for (const cp of W.inst.caps) {
     if (cp.cell !== W.cell || !SOLID.has(cp.inst)) continue;
-    const q = segSeg(axpy(foot, 0.05, W.up), axpy(foot, EYE, W.up), cp.a, cp.b), rr = cp.r + BODY_R;
+    const q = segSeg(axpy(foot, 0.05, bu), axpy(foot, EYE, bu), cp.a, cp.b), rr = cp.r + BODY_R;
     if (q.d >= rr) continue;
     let n = projOut(sub(q.c1, q.c2), sf.m);
     if (norm(n) < 1e-9) n = projOut(sub(foot, cp.a), sf.m);
@@ -135,14 +147,17 @@ function walkMove(W, d) {
   for (let i = 0; i < c.faces.length; i++) {
     if (i === W.sup) continue;
     const f = c.faces[i];
-    const eye = axpy(foot, EYE, W.up), mid = axpy(foot, EYE / 2, W.up);
+    const eye = axpy(foot, EYE, bu), mid = axpy(foot, EYE / 2, bu);
     const sF = dot(f.m, foot) - f.h, sE = dot(f.m, eye) - f.h, s = Math.max(sF, sE);
     if (s <= -BODY_R) continue;
     const onE = axpy(eye, -sE, f.m);
-    const lift = projOut(W.up, f.m);
+    const lift = projOut(bu, f.m);
     const onF = axpy(axpy(foot, -sF, f.m), 0.05, norm(lift) > 1e-9 ? normalize(lift) : lift);
     if (passable(H, W.cell, i, onE, BODY_R) && passable(H, W.cell, i, onF, 0)) {
-      if (dot(f.m, mid) - f.h > 0) { W.p = eye; cross(W, i); return 'crossed'; }
+      // порог у самого пола (грань делит ребро с опорой): переходим, когда грань пересекла стопа —
+      // тогда до пола соседа за изломом считанные сантиметры; иначе — когда середина тела
+      const atFloor = f.vertIds.filter((v) => sf.vertIds.includes(v)).length >= 2;
+      if ((atFloor ? sF : dot(f.m, mid) - f.h) > 0) { W.p = axpy(foot, EYE, W.up); cross(W, i); return 'crossed'; }
     } else { foot = axpy(foot, -(s + BODY_R), f.m); (W.contacts || (W.contacts = [])).push(f.m); }
   }
   // стопа — на опорной плоскости
@@ -225,7 +240,20 @@ export function ladderNear(W) {
   const room = W.H.rooms[W.cell];
   if (room.floor < 0 || W.sup !== room.floor) return null;
   const sliding = slideAccel(W.S || support(W.H.M, W.cell, W.H.g), W.H.frictionDeg) > 0;
-  for (const L of room.ladders) if ((!sliding || L.pit) && horiz(W.p, L.foot) < (L.pit ? 1.6 : 1.3)) return L;
+  for (const L of room.ladders) {
+    if (sliding && !L.pit) continue;
+    if (horiz(W.p, L.foot) < (L.pit ? 1.6 : 1.3)) return L;
+    // яма с горизонтальным нижним краем: где бы вдоль него ни остановился — лестница рядом
+    if (L.pitEdge) { const foot = footOf(W), [a, b] = L.pitEdge, ab = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(foot, a), ab) / dot(ab, ab))); if (norm(sub(foot, axpy(a, t, ab))) < 1.0) return L; }
+  }
+  return null;
+}
+// Лестница вниз: у окна, к которому снизу подходит лестница (стоишь под ним, ближе 1,3 м).
+export function ladderDownNear(W) {
+  if (W.mode !== 'walk') return null;
+  const room = W.H.rooms[W.cell];
+  if (!room.laddersDown || room.floor < 0 || W.sup !== room.floor) return null;
+  for (const D of room.laddersDown) if (horiz(W.p, D.stand) < 1.3) return D;
   return null;
 }
 // Люк в полу рядом: можно спуститься (F).
@@ -241,9 +269,12 @@ export function climb(W, upward) {
     if (!L) return false;
     W.anim = { kind: 'climb', t: 0, dur: 1.4 * Math.max(0.6, L.len / 4), from: W.p.slice(), to: (L.disc || L.top).slice(), face: L.face, upward: true, fromFwd: W.fwd.slice() };
   } else {
-    const fh = hatchNear(W);
-    if (!fh) return false;
-    W.anim = { kind: 'climb', t: 0, dur: 1.4, from: W.p.slice(), to: fh.c.slice(), face: fh.face, upward: false, fromFwd: W.fwd.slice() };
+    // и люк, и лестница вниз рядом — что ближе
+    let fh = hatchNear(W), D = ladderDownNear(W);
+    if (fh && D) { if (horiz(W.p, D.stand) < horiz(W.p, fh.c) - fh.r) fh = null; else D = null; }
+    if (!fh && !D) return false;
+    if (fh) W.anim = { kind: 'climb', t: 0, dur: 1.4, from: W.p.slice(), to: fh.c.slice(), face: fh.face, upward: false, fromFwd: W.fwd.slice() };
+    else W.anim = { kind: 'climb', t: 0, dur: 1.4 * Math.max(0.6, D.len / 4), from: W.p.slice(), to: D.at.slice(), face: D.face, upward: false, fromFwd: W.fwd.slice(), toFoot: D.foot };
   }
   W.mode = 'climb';
   return true;
@@ -272,6 +303,17 @@ export function stepWalker(W, input, dt) {
         W.p = axpy(a.to, 1e-6, W.H.M.cells[W.cell].faces[a.face].m);
         const entry = cross(W, a.face);
         W.anim = null;
+        if (a.toFoot) {
+          // слез по лестнице: стоишь у её подножия, лицом к ней
+          const S = support(W.H.M, W.cell, W.H.g);
+          W.S = S; W.vel = [0, 0, 0]; W.slide = [0, 0, 0];
+          const toC = normalize(projOut(scale(a.toFoot, -1), S.up));
+          const foot = axpy(a.toFoot, 0.55, norm(toC) > 1e-6 ? toC : anyPerp(S.up));
+          W.up = S.up.slice(); W.p = axpy(foot, EYE, W.up);
+          const fw = projOut(sub(a.toFoot, foot), W.up); W.fwd = norm(fw) > 1e-6 ? normalize(fw) : anyPerp(W.up);
+          W.mode = 'walk'; W.sup = S.face; W.state = 'стоит';
+          return;
+        }
         // внутрь новой комнаты — перпендикулярно грани входа, взгляд туда же
         const into = scale(W.H.M.cells[W.cell].faces[entry].m, -1);
         W.p = axpy(W.p, 0.45, into);

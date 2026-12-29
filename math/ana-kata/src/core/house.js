@@ -99,7 +99,7 @@ function fitArch(M, ci, fi, ids, w0, h0, wMin, hMin, lean = null) {
   const edgeHalf = norm(sub(E1, E0)) / 2;
   for (let h = h0; h >= hMin - 1e-9; h -= 0.1) for (let w = Math.min(w0, edgeHalf - 0.15); w >= wMin - 1e-9; w -= 0.05) {
     const corners = [[-w, 0.12], [w, 0.12], [-w + k * h, h], [w + k * h, h]].map(([s, t]) => F.to2(axpy(axpy(Mid, s, e), t, u)));
-    if (corners.every((p) => inPoly(F.poly, p, 0.08))) return arch(Mid, e, u, w, h, k);
+    if (corners.every((p) => inPoly(F.poly, p, 0.08))) return arch(Mid, e, u, w, h, k, h > 1.5 ? Math.min(0.4, w * 0.6) : 0);
   }
   return null;
 }
@@ -125,8 +125,10 @@ export function buildHouse(id, variantKey) {
   const slippery = S.map((s) => !s.weightless && Math.tan(s.slope) > mu + 1e-12);
   const stand = S.map((s, i) => !s.weightless && !slippery[i]);
 
-  // слои по высоте центра (широта) и долгота — для имён и цветов
-  const hts = M.cells.map((c) => dot(normalize(c.o), [0, 1, 0, 0]));
+  // слои по высоте центра (широта) и долгота — для имён и цветов; у 600-ячейника — по уклону пола
+  // (десять классов по 60 комнат: высотных слоёв там пятнадцать, а уклон говорит о комнате больше)
+  const bySlope = id === '600-cell';
+  const hts = M.cells.map((c, ci) => (bySlope ? -S[ci].slope : dot(normalize(c.o), [0, 1, 0, 0])));
   const levels = [];
   for (const x of [...hts].sort((a, b) => b - a)) if (!levels.length || Math.abs(levels[levels.length - 1] - x) > 1e-4) levels.push(x);
   const layerOf = hts.map((x) => levels.findIndex((l) => Math.abs(l - x) < 1e-3));
@@ -139,7 +141,8 @@ export function buildHouse(id, variantKey) {
   const rooms = M.cells.map((c, ci) => {
     const L = layerOf[ci], k = numInLayer[ci], top = levels[L];
     let name;
-    if (layerSize[L] === 1) name = top > 0 ? (id === '120-cell' ? 'Северный полюс' : 'Купол') : (id === '120-cell' ? 'Южный полюс' : 'Подпол');
+    if (bySlope) name = 'уклон ' + Math.round(-levels[L] * 180 / Math.PI) + '° · ' + k;
+    else if (layerSize[L] === 1) name = top > 0 ? (id === '120-cell' ? 'Северный полюс' : 'Купол') : (id === '120-cell' ? 'Южный полюс' : 'Подпол');
     else if (id === '5-cell') name = ORD[k - 1] + ' комната';
     else name = beltName(id, vk, L, levels, layerSize) + ' · ' + k;
     const t = levels.length > 1 ? L / (levels.length - 1) : 0;
@@ -221,13 +224,14 @@ export function buildHouse(id, variantKey) {
     // высота комнаты над центром пола вдоль верха
     let hmax = Infinity;
     for (const q of c.faces) { const k = dot(q.m, up); if (k > 1e-6) hmax = Math.min(hmax, (q.h - dot(q.m, f.center)) / k); }
-    r.lamp = axpy(f.center, Math.min(2.6, 0.62 * hmax), up);
+    r.lamp = axpy(f.center, Math.max(0.5 * hmax, Math.min(2.6, hmax - 0.6)), up); // 2,6 м над полом, но не ближе 0,6 м к потолку
     r.height = hmax;
   });
 
   const H = { id, variant: vk, title: spec.title, variantTitle: variant.title || '', M, rooms, g: scale(DOWN, variant.gScale ?? 1), gScaleDefault: variant.gScale ?? 1, frictionDeg, byKey: Object.fromEntries(rooms.map((r, i) => [r.key, i])), edge: spec.edge, P };
   H.yRange = [Math.min(...M.V.map((v) => v[1])), Math.max(...M.V.map((v) => v[1]))];
   placeLadders(H);
+  placeLaddersDown(H);
   H.fixtures = buildFixtures(H);
   H.report = houseReport(H);
   // точка дома → координаты многогранника «Снаружи» (без поворота ориентации и масштаба ребра)
@@ -240,7 +244,8 @@ function beltName(id, vk, L, levels, layerSize) {
   if (id === '24-cell' || (id === '120-cell' && vk === 'globe')) {
     if (Math.abs(L - mid) < 1e-9) return 'экватор';
     const k = L < mid ? L : n - 1 - L; // от полюса
-    return (L < mid ? 'северный' : 'южный') + ' пояс ' + ['', 'I', 'II', 'III', 'IV'][k];
+    if (id === '24-cell') return L < mid ? 'верхний пояс' : 'нижний пояс';
+    return 'пояс ' + (L < mid ? '' : '−') + ['', 'I', 'II', 'III', 'IV'][k];
   }
   if (id === '16-cell') return levels[L] > 0 ? 'верхняя' : 'горка';
   return 'слой ' + (L + 1);
@@ -258,17 +263,21 @@ export function transitions(H, opts = {}) {
   const S = M.cells.map((c, ci) => support(M, ci, g));
   const standNow = S.map((s) => !s.weightless && Math.tan(s.slope) <= mu + 1e-12);
   const adj = Array.from({ length: nC }, () => new Set());
+  const kind = opts.kinds ? new Map() : null;               // «a>b» → 'fly' | 'fall' | 'walk' | 'ladder'
+  const put = (a, b, k) => { adj[a].add(b); if (kind && (!kind.has(a + '>' + b) || k !== 'fall')) kind.set(a + '>' + b, k); };
   for (let a = 0; a < nC; a++) {
     const s = S[a];
     M.cells[a].faces.forEach((f, fi) => {
       if (!f.openings || !f.openings.length) return;
       const b = f.nb;
-      if (s.weightless) { adj[a].add(b); return; }                     // полёт
-      if (fi === s.face) { adj[a].add(b); return; }                     // вниз: люк, жёлоб, проём под ногами
-      if (f.kind === 'door' && standNow[a] && H.rooms[a].floor === s.face) adj[a].add(b); // пешком (если порог у пола)
+      if (s.weightless) { put(a, b, 'fly'); return; }                  // полёт
+      if (fi === s.face) { put(a, b, 'fall'); return; }                 // вниз: люк, жёлоб, проём под ногами
+      if (f.kind === 'door' && standNow[a] && H.rooms[a].floor === s.face) put(a, b, 'walk'); // пешком (если порог у пола)
     });
-    if (!s.weightless && H.rooms[a].floor === s.face) for (const L of H.rooms[a].ladders) if (standNow[a] || L.pit) adj[a].add(M.cells[a].faces[L.face].nb);
+    if (!s.weightless && H.rooms[a].floor === s.face) for (const L of H.rooms[a].ladders) if (standNow[a] || L.pit) put(a, M.cells[a].faces[L.face].nb, 'ladder');
+    if (!s.weightless && standNow[a] && H.rooms[a].floor === s.face) for (const D of H.rooms[a].laddersDown || []) put(a, D.to, 'ladder'); // вниз по лестнице
   }
+  if (kind) adj.kinds = kind;
   return adj;
 }
 // Компоненты сильной связности (Тарьян, без рекурсии).
@@ -336,10 +345,14 @@ function ladderCandidate(H, a, fi, anchor = null) {
 function restSpot(H, a) {
   const M = H.M, c = M.cells[a], r = H.rooms[a], f = c.faces[r.floor];
   const S = support(M, a, DOWN), dh = S.downhill;
-  if (!dh) return f.center;
-  let vb = f.verts[0];
-  for (const v of f.verts) if (dot(v, dh) > dot(vb, dh) + 1e-9) vb = v;
-  return axpy(vb, 0.6, normalize(sub(f.center, vb)));
+  if (!dh) return { p: f.center, edge: null };
+  const vs = f.verts.slice().sort((u, v) => dot(v, dh) - dot(u, dh));
+  // нижний край горизонтален (две нижние вершины на одной высоте) — скатываешься к ребру, а куда вдоль него — как въехал
+  if (dot(vs[0], dh) - dot(vs[1], dh) < 1e-6) {
+    const mid = scale(add(vs[0], vs[1]), 0.5);
+    return { p: axpy(mid, 0.6, normalize(sub(f.center, mid))), edge: [vs[0], vs[1]] };
+  }
+  return { p: axpy(vs[0], 0.6, normalize(sub(f.center, vs[0]))), edge: null };
 }
 
 function placeLadders(H) {
@@ -347,11 +360,12 @@ function placeLadders(H) {
   // ямы: скользкая комната с лестницей там, где скатишься, — пол глухой, выход только вверх по лестнице
   H.rooms.forEach((r, a) => {
     if (!r.slippery) return;
-    const R = restSpot(H, a);
+    const RS = restSpot(H, a), R = RS.p;
     let best = null;
     M.cells[a].faces.forEach((_, fi) => { const L = ladderCandidate(H, a, fi, R); if (L && (!best || L.len < best.len)) best = L; });
     if (!best) return;
-    best.pit = true; r.ladders.push(best); r.pit = true; r.rest = R;
+    best.pit = true; if (RS.edge) best.pitEdge = RS.edge;
+    r.ladders.push(best); r.pit = true; r.rest = R;
     const f = M.cells[a].faces[r.floor];
     if (f.kind === 'chute') {
       const b = f.nb, bi = M.cells[b].faces.findIndex((q) => q.nb === a);
@@ -399,6 +413,34 @@ function placeLadders(H) {
   }
 }
 
+// Спуск по лестнице сверху: у верхней комнаты окно, к которому снизу подходит лестница, если оно не выше 2,5 м
+// над её полом и под ним можно встать. (Если окно — пол верхней комнаты, спуск — это сам люк.)
+function placeLaddersDown(H) {
+  const M = H.M;
+  for (const r of H.rooms) r.laddersDown = [];
+  H.rooms.forEach((r, a) => r.ladders.forEach((L) => {
+    const f = M.cells[a].faces[L.face], b = f.nb, rb = H.rooms[b];
+    if (!rb.stand || rb.floor < 0 || rb.floor === f.back) return;
+    const P = add(matVec(f.A, L.disc || L.top), f.b), fl = M.cells[b].faces[rb.floor], ky = dot(fl.m, [0, 1, 0]);
+    if (ky > -1e-6) return;
+    const hgt = (dot(fl.m, P) - fl.h) / ky;
+    if (hgt > 2.5 || hgt < 0.3) return;
+    // встать под окном: ближайшая к нему точка пола, не ближе 0,4 м к стенам (стены могут расходиться наружу)
+    let stand = axpy(P, -hgt, [0, 1, 0]);
+    for (let it = 0; it < 6; it++) for (const [k, q] of M.cells[b].faces.entries()) {
+      if (k === rb.floor) continue;
+      const ex = dot(q.m, stand) - (q.h - 0.4);
+      if (ex <= 0) continue;
+      const dir = normalize(projOut(scale(q.m, -1), fl.m)), kk = -dot(q.m, dir);
+      if (kk > 1e-6) stand = axpy(stand, ex / kk, dir);
+    }
+    if (!M.cells[b].faces.every((q, k) => k === rb.floor || dot(q.m, stand) <= q.h - 0.35)) return;
+    if (Math.hypot(stand[0] - P[0], stand[2] - P[2]) > 1.5) return;                       // дотянуться до подоконника
+    if (rb.floorHatch && norm(sub(stand, rb.floorHatch.c)) < rb.floorHatch.r + 0.5) return; // не над люком
+    rb.laddersDown.push({ face: f.back, at: P, stand, to: a, foot: L.foot, len: L.len });
+  }));
+}
+
 // Обстановка: ограждение люка в полу, поручни у проёмов невесомых комнат, лестницы.
 function buildFixtures(H) {
   const M = H.M, caps = [];
@@ -438,8 +480,24 @@ function buildFixtures(H) {
 }
 
 // Сводка Архитектора и живой пересчёт связности.
+// Сколько комнат достижимо только падением (все входы — вниз сквозь пол) и пути между комнатами в переходах
+// (поиск в ширину по главной части дома).
+function pathStats(adj, comp, big) {
+  const n = adj.length, onlyFall = new Array(n).fill(true), hasIn = new Array(n).fill(false);
+  adj.forEach((s, a) => s.forEach((b) => { hasIn[b] = true; if (adj.kinds.get(a + '>' + b) !== 'fall') onlyFall[b] = false; }));
+  const main = [...Array(n).keys()].filter((i) => comp[i] === big);
+  let sum = 0, cnt = 0, max = 0;
+  const src = main.length > 120 ? main.filter((_, i) => i % Math.ceil(main.length / 120) === 0) : main;   // у 600-ячейника — выборка истоков
+  for (const s of src) {
+    const d = new Map([[s, 0]]), q = [s];
+    for (let i = 0; i < q.length; i++) for (const b of adj[q[i]]) if (!d.has(b) && comp[b] === big) { d.set(b, d.get(q[i]) + 1); q.push(b); }
+    for (const [, v] of d) { if (v) { sum += v; cnt++; max = Math.max(max, v); } }
+  }
+  return { onlyFromAbove: main.filter((i) => hasIn[i] && onlyFall[i]).length, meanPath: cnt ? sum / cnt : 0, maxPath: max };
+}
+
 export function houseReport(H, opts = {}) {
-  const adj = transitions(H, opts), { comp, count } = scc(adj);
+  const adj = transitions(H, { ...opts, kinds: true }), { comp, count } = scc(adj);
   const size = new Array(count).fill(0); comp.forEach((k) => size[k]++);
   const big = size.indexOf(Math.max(...size));
   const g = opts.g || H.g, mu = Math.tan(((opts.frictionDeg ?? H.frictionDeg) * Math.PI) / 180);
@@ -454,6 +512,7 @@ export function houseReport(H, opts = {}) {
     doors: kinds.door || 0, hatches: kinds.hatch || 0, chutes: kinds.chute || 0, windows: kinds.window || 0,
     ladders: H.rooms.reduce((s, r) => s + r.ladders.length, 0), pits,
     components: count, connected: count === 1, outside: H.rooms.length - size[big],
+    ...pathStats(adj, comp, big),
   };
 }
 

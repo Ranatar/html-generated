@@ -159,6 +159,43 @@ function solidAngle(M, ci, vi) {
   return sum - (fs.length - 2) * Math.PI;
 }
 
+// Точки обзора у ребра и поиск двух изображений столба (в house — с проёмами или без стен).
+function scanViews(H, house, pi, ci, sc) {
+  const M = H.M, rooms = H.rooms, N = 720;
+  let double = null, view = null;
+    const SS = [0.5, 0.35, 0.65], FR = [0.5, 0.25, 0.75], RH = [1.2, 0.7, 1.8, 2.4];
+    outer: for (const s of SS) {
+      const Ws = wedge(H, pi, s, ci);
+      for (let j = 0; j < Ws.k; j++) for (const fr of FR) for (const rho of RH) {
+        const part = Ws.parts[j], th = fr * part.alpha;
+        let eye = add(part.center, add(scale(part.d1, rho * Math.cos(th)), scale(part.perp, rho * Math.sin(th))));
+        // в стоячей комнате смотреть можно только с высоты глаз над полом
+        const rm = rooms[part.cell];
+        if (rm.stand) {
+          const fl = M.cells[part.cell].faces[rm.floor], ky = dot(fl.m, UP), foot = axpy(eye, -(dot(fl.m, eye) - fl.h) / ky, UP);
+          if (rm.floorHatch && norm(sub(foot, rm.floorHatch.c)) < rm.floorHatch.r + 0.4) continue;   // не над люком
+          eye = axpy(foot, 1.6, UP);
+        }
+        else if (rm.slippery) continue;
+        if (!insideBy(M.cells[part.cell], eye, 0.2)) continue;
+        // точка обзора на случай, если двойного изображения нет: в соседней комнате у ребра, лицом к ребру
+        if (!view && j > 0 && rm.stand) view = { cell: part.cell, p: eye, look: normalize(projOut(sub(part.center, eye), UP)) };
+        const seen = new Map();
+        for (let k = 0; k < N; k++) {
+          const a = (2 * Math.PI * k) / N, v = add(scale(part.d1, Math.cos(a)), scale(part.perp, Math.sin(a)));
+          const rr = traceHouse(house, sc, part.cell, eye, v, { maxCross: Ws.k + 1 }); // пути вокруг ребра: не длиннее полного обхода
+          if (rr && rr.kind === 'cap' && !seen.has(rr.crossings)) seen.set(rr.crossings, a);
+        }
+        if (seen.size >= 2) {
+          const a0 = [...seen.values()][0];
+          double = { cell: part.cell, p: eye, count: seen.size, crossings: [...seen.keys()], height: rm.stand ? 1.6 : null, look: add(scale(part.d1, Math.cos(a0)), scale(part.perp, Math.sin(a0))) };
+          break outer;
+        }
+      }
+    }
+  return { double, view };
+}
+
 export function buildHouseInstruments(H) {
   const M = H.M, rooms = H.rooms;
   const caps = [], spheres = [], labels = [], info = { at: {} };
@@ -374,37 +411,8 @@ export function buildHouseInstruments(H) {
       // лучи — в плоскости, перпендикулярной ребру (там и идёт обход)
       const sc = { caps: M.cells.map(() => []), sph: M.cells.map(() => []) };
       sc.caps[ci].push({ ...cs[Math.floor(cs.length / 2)], id: 0 });
-      const N = 720;
-      let double = null;
-      const SS = [0.5, 0.35, 0.65], FR = [0.5, 0.25, 0.75], RH = [1.2, 0.7, 1.8, 2.4];
-      outer: for (const s of SS) {
-        const Ws = wedge(H, pi, s, ci);
-        for (let j = 0; j < Ws.k; j++) for (const fr of FR) for (const rho of RH) {
-          const part = Ws.parts[j], th = fr * part.alpha;
-          let eye = add(part.center, add(scale(part.d1, rho * Math.cos(th)), scale(part.perp, rho * Math.sin(th))));
-          // в стоячей комнате смотреть можно только с высоты глаз над полом
-          const rm = rooms[part.cell];
-          if (rm.stand) {
-            const fl = M.cells[part.cell].faces[rm.floor], ky = dot(fl.m, UP), foot = axpy(eye, -(dot(fl.m, eye) - fl.h) / ky, UP);
-            if (rm.floorHatch && norm(sub(foot, rm.floorHatch.c)) < rm.floorHatch.r + 0.4) continue;   // не над люком
-            eye = axpy(foot, 1.6, UP);
-          }
-          else if (rm.slippery) continue;
-          if (!insideBy(M.cells[part.cell], eye, 0.2)) continue;
-          const seen = new Map();
-          for (let k = 0; k < N; k++) {
-            const a = (2 * Math.PI * k) / N, v = add(scale(part.d1, Math.cos(a)), scale(part.perp, Math.sin(a)));
-            const rr = traceHouse(H, sc, part.cell, eye, v, { maxCross: Ws.k + 1 }); // пути вокруг ребра: не длиннее полного обхода
-            if (rr && rr.kind === 'cap' && !seen.has(rr.crossings)) seen.set(rr.crossings, a);
-          }
-          if (seen.size >= 2) {
-            const a0 = [...seen.values()][0];
-            double = { cell: part.cell, p: eye, count: seen.size, crossings: [...seen.keys()], height: rm.stand ? 1.6 : null, look: add(scale(part.d1, Math.cos(a0)), scale(part.perp, Math.sin(a0))) };
-            break outer;
-          }
-        }
-      }
-      return { cs, pos, double, b, ci };
+      const { double, view } = scanViews(H, H, pi, ci, sc);
+      return { cs, pos, double, view, b, ci };
     };
     let res = null, tried = 0;
     for (const b of cands.slice(0, rooms.length > 24 ? 4 : 10)) {
@@ -412,11 +420,21 @@ export function buildHouseInstruments(H) {
       if (!res) res = r;
       if (r.double) { res = r; break; }
     }
+    if (res && !res.double) {
+      // §6.3: двух изображений сквозь проёмы нет — найдём точку, где их два геометрически (в доме без стен),
+      // чтобы «лучи к столбам» показали оба пути и стену, в которую упирается один из них
+      const cells = M.cells.map((c, i) => ({ ...c, faces: c.faces.map((f) => ({ ...f, openings: [disc(toGlobal(M, i, f.center), 1e4)] })) }));
+      const ghost = { ...H, M: { ...M, cells } };
+      const sc = { caps: M.cells.map(() => []), sph: M.cells.map(() => []) };
+      sc.caps[res.ci].push({ ...res.cs[Math.floor(res.cs.length / 2)], id: 0 });
+      const g = scanViews(H, ghost, res.b.pi, res.ci, sc);
+      if (g.double) res.view = { cell: g.double.cell, p: g.double.p, look: g.double.look, ghost: g.double.crossings };
+    }
     if (res) {
       caps.push(...res.cs);
       used.add(res.b.pi);
       const { W, pi } = res.b;
-      info.cols = { peak: pi, pos: res.pos, palette: PALETTE, cell: res.ci, k: W.k, deficit: W.deficit, double: res.double, tried, spread: Math.PI - W.deficit };
+      info.cols = { peak: pi, pos: res.pos, palette: PALETTE, cell: res.ci, k: W.k, deficit: W.deficit, double: res.double, view: res.view, tried, spread: Math.PI - W.deficit };
       info.at.cols = res.ci;
     }
   }

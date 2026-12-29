@@ -4,8 +4,9 @@ import { instrument } from '../layout.js';
 import { fx } from '../tex.js';
 import { riddleBox } from '../riddles.js';
 import { tesseractHouse, setGravity, HALF } from '../../core/rooms.js';
-import { buildHouse, HOUSES, houseReport } from '../../core/house.js';
-import { buildHouseInstruments } from '../../core/house-instruments.js';
+import { buildHouse, HOUSES, houseReport, transitions } from '../../core/house.js';
+import { buildHouseInstruments, wedge } from '../../core/house-instruments.js';
+import { disc, passOpenings } from '../../core/openings.js';
 import { alignToW } from '../../core/rot4.js';
 import { schlegelDistance } from '../../core/polytope.js';
 import { matVec } from '../../core/vecn.js';
@@ -13,7 +14,7 @@ import { gravityFromAngles, gravityTable, gravityLabel, support, slideAccel, fac
 import { buildInstruments, INSTRUMENT_TITLES, findPeak } from '../../core/instruments.js';
 import { sceneByCell, traceHouse, cameraRay } from '../../core/trace.js';
 import {
-  createWalker, stepWalker, cameraOf, avatarOf, ladderNear, hatchNear, climb, holonomy, resetFrame, toggleArrow, angleToStand,
+  createWalker, stepWalker, cameraOf, avatarOf, ladderNear, ladderDownNear, hatchNear, climb, holonomy, resetFrame, toggleArrow, angleToStand,
   globalPos, EYE,
 } from '../../core/walker.js';
 import { toGlobal, geodesic } from '../../core/manifold.js';
@@ -66,12 +67,18 @@ function posePoint(H, ci, X, look) {
   if (norm(fwd) < 1e-6) fwd = [1, 0, 0];
   return { cell: ci, p, fwd: normalize(fwd) };
 }
+const GEN_OF = { cube: 'куба', tetrahedron: 'тетраэдра', octahedron: 'октаэдра', dodecahedron: 'додекаэдра', icosahedron: 'икосаэдра', 'rhombic-dodecahedron': 'ромбододекаэдра' };
 function housePresets(H, I) {
   const f = I.info, out = { start: { title: 'Начало', note: 'Стоячая комната верхнего пояса, рядом с люком в полу.', pose: () => startPose(H) } };
   if (f.line) out.line = { title: 'Длинный коридор', note: `Нить замкнутой прямой: ${f.line.roomsCount} комнат и снова сюда. Иди вдоль неё.`, pose: () => { const s = I.caps.find((c) => c.inst === 'line'); const d = normalize(sub(s.b, s.a)); return posePoint(H, s.cell, axpy(s.a, -0.6, d), axpy(s.a, 3, d)); } };
-  if (f.cols) out.edge = { title: 'У ребра', note: f.cols.double ? `Отсюда средний столб виден дважды: свет обходит ребро с двух сторон (${f.cols.double.crossings.join(' и ')} проёма).` : 'Столбы у ребра. Двойного изображения в этом доме через проёмы не найти: недостаток мал, и пути у ребра упираются в стены.', pose: () => { const c = I.caps.filter((q) => q.inst === 'cols'), mid = c[Math.floor(c.length / 2)]; if (f.cols.double) { const d = f.cols.double; return { cell: d.cell, p: d.p, fwd: d.look }; } return posePoint(H, mid.cell, axpy(mid.a, 2.2, normalize(scale(mid.a, -1))), mid.a); } };
+  if (f.cols) out.edge = { title: 'У ребра', note: f.cols.double ? `Отсюда средний столб виден дважды: свет обходит ребро с двух сторон (${f.cols.double.crossings.join(' и ')} проёма).` : (f.cols.view && f.cols.view.ghost ? 'Отсюда столб был бы виден дважды, будь дом без стен: свет огибает ребро с двух сторон. Сквозь проёмы так не выходит. Включи «лучи к столбам»: пунктир на карте — геометрические пути, ✕ — стена, в которую каждый упирается.' : 'Комната у ребра со столбами. Двойного изображения в этом доме не найти даже геометрически из точек у ребра: недостаток мал.'), pose: () => { const c = I.caps.filter((q) => q.inst === 'cols'), mid = c[Math.floor(c.length / 2)]; if (f.cols.double) { const d = f.cols.double; return { cell: d.cell, p: d.p, fwd: d.look }; } if (f.cols.view) { const v = f.cols.view; return { cell: v.cell, p: v.p, fwd: v.look }; } return posePoint(H, mid.cell, axpy(mid.a, 2.2, normalize(scale(mid.a, -1))), mid.a); } };
   if (f.gyro) out.gyro = { title: 'Обход ребра', note: `Стрелка на подставке. E — взять, обойти ребро через ${f.gyro.k} комнаты и вернуть: повернётся на ${(f.gyro.expected * 180 / Math.PI).toFixed(1).replace('.', ',')}°.`, pose: () => { const g = f.gyro; return posePoint(H, g.cell, axpy(g.stand, 1.1, normalize(scale(g.stand, -1))), g.stand); } };
   if (f.sphere) out.sphere = { title: 'Сфера у вершины', note: `Оболочка радиуса ${f.sphere.r.toFixed(1).replace('.', ',')} м вокруг вершины: её площадь — ${(f.sphere.fraction * 100).toFixed(1).replace('.', ',')} % от 4πr².`, pose: () => { const s = I.spheres.find((q) => q.inst === 'sphere' && q.cell === f.sphere.cell); return posePoint(H, s.cell, scale(s.c, 0.35), s.c); } };
+  if (f.meridian) {
+    // «Вниз и вверх»: сквозь люк — в невесомый нижний полюс, через него насквозь — и снизу в комнату напротив
+    const to = f.meridian.to, a = H.rooms.findIndex((r) => r.stand && r.floorHatch && H.M.cells[H.rooms.indexOf(r)].faces[r.floor].nb === to);
+    if (a >= 0) out.downup = { title: 'Вниз и вверх', note: `Сквозь люк — в невесомый «${H.rooms[to].name}», насквозь — и из люка в полу комнаты напротив: там «вниз» стало «вверх».`, auto: [{ wait: 0.6 }, { climb: 'down' }, { fly: 9 }], pose: () => { const r = H.rooms[a], fh = r.floorHatch, fl = H.M.cells[a].faces[r.floor]; let d = sub(fl.center, fh.c); if (norm(d) < 1e-6) d = sub(fl.verts[0], fh.c); d = normalize(axpy(d, -dot(d, fl.m), fl.m)); const foot = axpy(fh.c, fh.r + 0.6, d); return posePoint(H, a, axpy(foot, EYE, [0, 1, 0]), fh.c); } };
+  }
   if (f.meridian && f.meridian.lens.length) out.poles = { title: 'Полюс', note: `${f.meridian.lens.length} прямых из середины верхней комнаты — все сходятся в нижней.`, pose: () => ({ cell: f.meridian.from, p: [0, 0, 0], fwd: normalize(H.M.cells[f.meridian.from].faces[0].center) }) };
   return out;
 }
@@ -91,6 +98,7 @@ export function createInside(ctx) {
 
   let W = createWalker(H, I, { cell: H.byKey.E, p: [-1.4, -HALF + EYE, 0], fwd: [1, 0, 0] });
   const isTess = () => H.id === undefined;
+  const gridDefault = () => (isTess() ? 'wall' : 'both');
   resetFrame(W);
   const st = { house: 'tesseract', variant: '', friction: FRICTION_DEG, gmag: G0, mask: 0x3fe, grid: 'wall', lines: true, body: true, q: 1, fov: 72, maxCross: 32, preset: '', rays: false, trail: false, sel: null, shadows: true };
   const trail = [];
@@ -103,25 +111,61 @@ export function createInside(ctx) {
   });
   let colScenes = makeColScenes();
   let rays = [], raysAt = 0;
+  // Дом без стен (все грани проходимы) — для «геометрических» путей света, когда сквозь проёмы столб виден один раз
+  let ghostOf = null;
+  const ghostHouse = () => {
+    if (ghostOf && ghostOf.src === H) return ghostOf.G;
+    const cells = H.M.cells.map((c, ci) => ({ ...c, faces: c.faces.map((f) => ({ ...f, openings: [disc(toGlobal(H.M, ci, f.center), 1e4)] })) }));
+    const G = { ...H, M: { ...H.M, cells } };
+    ghostOf = { src: H, G };
+    return G;
+  };
+  // плоскость пучка: у тессеракта — горизонталь; в домах, если стоишь у ребра со столбами, — плоскость,
+  // перпендикулярная этому ребру (ребро там не вертикально, и свет огибает его в этой плоскости)
+  function rayPlane() {
+    if (isTess() || !I.info.cols) return { u: [1, 0, 0], w: [0, 0, 1], cross: 3 };
+    const Wd = wedge(H, I.info.cols.peak, 0.5, I.info.cols.cell), part = Wd.parts.find((q) => q.cell === W.cell);
+    return part ? { u: part.d1, w: part.perp, cross: Wd.k + 1 } : { u: [1, 0, 0], w: [0, 0, 1], cross: 3 };
+  }
+  function clustersOf(house, cs, N) {
+    const hit = [], pl = rayPlane(), dirOf = (a) => add(scale(pl.u, Math.cos(a)), scale(pl.w, Math.sin(a)));
+    for (let k = 0; k < N; k++) {
+      const a = (k / N) * 2 * Math.PI, v = dirOf(a);
+      const r = traceHouse(house, cs.scene, W.cell, W.p, v, { maxCross: pl.cross });
+      hit.push(r && r.kind === 'cap' && r.t < 12 ? r.t : 0);
+    }
+    const out = [];
+    for (let k = 0; k < N; k++) {
+      if (!hit[k] || hit[(k + N - 1) % N]) continue;
+      let e = k; while (hit[(e + 1) % N] && e - k < N) e++;
+      const mid = ((k + e) / 2) % N, a = (mid / N) * 2 * Math.PI;
+      out.push({ a, v: dirOf(a), len: hit[Math.round(mid) % N] || hit[k] });
+    }
+    return out;
+  }
   function computeRays() {
     rays = [];
     const N = 1080;
     for (const cs of colScenes) {
-      const hit = [];
-      for (let k = 0; k < N; k++) {
-        const a = (k / N) * 2 * Math.PI, v = [Math.cos(a), 0, Math.sin(a)];
-        const r = traceHouse(H, cs.scene, W.cell, W.p, v, { maxCross: 3 });
-        hit.push(r && r.kind === 'cap' && r.t < 12 ? r.t : 0);
-      }
-      // кластеры направлений и их середины
-      for (let k = 0; k < N; k++) {
-        if (!hit[k] || hit[(k + N - 1) % N]) continue;
-        let e = k; while (hit[(e + 1) % N] && e - k < N) e++;
-        const mid = ((k + e) / 2) % N, a = (mid / N) * 2 * Math.PI, v = [Math.cos(a), 0, Math.sin(a)];
-        const len = hit[Math.round(mid) % N] || hit[k];
-        const segs = geodesic(H.M, W.cell, W.p, v, len);
+      const real = clustersOf(H, cs, N);
+      for (const c of real) {
+        const segs = geodesic(H.M, W.cell, W.p, c.v, c.len);
         const pts = [toGlobal(H.M, segs[0].cell, segs[0].a), ...segs.map((s) => toGlobal(H.M, s.cell, s.b))];
-        rays.push({ color: cs.color, pts, len, dir: (a * 180) / Math.PI });
+        rays.push({ color: cs.color, pts, len: c.len, dir: (c.a * 180) / Math.PI });
+      }
+      // §6.3: если сквозь проёмы изображение одно, показываем и геометрические пути — один из них упирается в стену
+      if (!isTess() && real.length < 2) {
+        for (const c of clustersOf(ghostHouse(), cs, N)) {
+          if (real.some((q) => Math.abs(q.a - c.a) < 0.02)) continue;
+          const segs = geodesic(H.M, W.cell, W.p, c.v, c.len);
+          let wall = null;
+          for (let i = 0; i < segs.length - 1 && !wall; i++) {
+            const s = segs[i], f = H.M.cells[s.cell].faces.find((q) => q.nb === segs[i + 1].cell && Math.abs(dot(q.m, s.b) - q.h) < 1e-6);
+            if (f && !passOpenings(f.openings, toGlobal(H.M, s.cell, s.b))) wall = toGlobal(H.M, s.cell, s.b);
+          }
+          const pts = [toGlobal(H.M, segs[0].cell, segs[0].a), ...segs.map((s) => toGlobal(H.M, s.cell, s.b))];
+          rays.push({ color: cs.color, pts, len: c.len, dir: (c.a * 180) / Math.PI, ghost: true, wall });
+        }
       }
     }
   }
@@ -138,7 +182,7 @@ export function createInside(ctx) {
   renderPresets();
   const ledeEl = h('p', { class: 'lede' });
   const titleEl = h('h2', null, 'Кривой дом');
-  const tessOnly = [];
+  const tessOnly = [], houseOnly = [];
   const gridSeg = seg([['wall', 'обои'], ['rays', 'лучи'], ['both', 'оба'], ['off', 'выкл']], 'wall', (v) => { st.grid = v; ctx.onState(); });
   // ── тяготение ──
   const gst = { tilt: 0, az: 0, el: 0 }; // градусы
@@ -150,6 +194,21 @@ export function createInside(ctx) {
     ['по диагонали (−1, −1, −1, −1)', { tilt: 60, az: -135, el: -35.26 }],
     ['вверх по y', { tilt: 180, az: 0, el: 0 }],
   ];
+  // пресеты тяготения дома: «как строили», соседний пояс или верхняя комната — вверх, на боку, по диагонали, вверх ногами
+  const gPresetBox = h('div', { class: 'presets' });
+  const anglesUp = (n) => { const l = norm(n); n = scale(n, 1 / l); return { tilt: Math.round(Math.acos(Math.max(-1, Math.min(1, n[1]))) * DEG * 100) / 100, az: Math.round(Math.atan2(-n[2], -n[0]) * DEG * 100) / 100, el: Math.round(Math.atan2(-n[3], Math.hypot(n[0], n[2])) * DEG * 100) / 100 }; };
+  function gPresetsOf() {
+    if (isTess()) return G_PRESETS;
+    const cen = (ci) => normalize(H.M.cells[ci].o);
+    const by = (L) => H.rooms.map((r, i) => (r.layer === L ? i : -1)).filter((i) => i >= 0);
+    const out = [['вдоль −y (как строили)', { tilt: 0, az: 0, el: 0 }]];
+    const top = by(0);
+    if (top.length === 1 && by(1).length) { const b = by(1)[0]; out.push([`соседний пояс вверх («${H.rooms[b].name}» — полюс)`, anglesUp(cen(b))]); }
+    else { const a = top[0]; out.push([`«${H.rooms[a].name}» — полюсом`, anglesUp(cen(a))]); }
+    out.push(['вдоль −w: дом на боку', { tilt: 90, az: 0, el: -90 }], ['по диагонали (−1, −1, −1, −1)', { tilt: 60, az: -135, el: -35.26 }], ['вверх по y', { tilt: 180, az: 0, el: 0 }]);
+    return out;
+  }
+  function renderGPresets() { clearEl(gPresetBox); gPresetBox.append(...gPresetsOf().map(([label, a]) => h('button', { onclick: () => setG(a) }, label))); }
   const gSl = [
     slider({ label: 'наклон от −y', min: 0, max: 180, step: 1, value: 0, show: (v) => fmt(v, 0) + '°', onInput: (v) => setG({ tilt: v }) }),
     slider({ label: 'куда: азимут в плоскости xz', min: -180, max: 180, step: 1, value: 0, show: (v) => fmt(v, 0) + '°', onInput: (v) => setG({ az: v }) }),
@@ -180,7 +239,7 @@ export function createInside(ctx) {
     h('h3', null, 'Пресеты'), presetBox,
     h('h3', null, 'Тяготение'),
     h('p', { class: 'lede' }, 'Вектор тяготения в ℝ⁴ можно повернуть. В каждой комнате действует его часть, лежащая в пространстве комнаты; пол — та грань, в которую она давит, и он становится скатом. Круче угла трения (по умолчанию ' + FRICTION_DEG + '°) — скользишь; если «пол» оказался стеной с проёмом — падаешь в соседнюю комнату.'),
-    h('div', { class: 'presets' }, G_PRESETS.map(([label, a]) => h('button', { onclick: () => setG(a) }, label))),
+    gPresetBox,
     ...gSl, gMagSl, frSl, gLine,
     h('h3', null, 'Приборы комнат'), ...instChecks,
     h('h3', null, 'Вид'),
@@ -189,6 +248,7 @@ export function createInside(ctx) {
     check('своё тело (видно сквозь петли)', true, (v) => { st.body = v; }),
     check('показать лучи к столбам (на карте)', false, (v) => { st.rays = v; raysAt = 0; if (v) computeRays(); }),
     check('след пути на карте', false, (v) => { st.trail = v; trail.length = 0; }),
+    keepHouse(check('карта: только окрестность (комнаты в двух гранях от тебя)', false, (v) => { st.near = v; })),
     check('тени от ламп', true, (v) => { st.shadows = v; }),
     check('в невесомости держать горизонт (без крена; поворот — только числом)', false, (v) => { st.hold = v; W.holdHorizon = v; }),
     h('div', { class: 'ctl' }, h('label', null, h('span', null, 'качество')), seg([['1', 'полное'], ['0.75', '¾'], ['0.5', '½']], '1', (v) => { st.q = +v; R && R.setScale(st.q); })),
@@ -205,6 +265,7 @@ export function createInside(ctx) {
   );
 
   function keepTess(el) { tessOnly.push(el); return el; }
+  function keepHouse(el) { houseOnly.push(el); return el; }
   const LEDE_T = 'Восемь кубических комнат — поверхность тессеракта. Вокруг каждого ребра сходятся три комнаты, а не четыре; вся кривизна — на рёбрах, в комнатах пространство плоское.';
   function renderLede() {
     if (isTess()) { titleEl.textContent = 'Кривой дом'; ledeEl.textContent = LEDE_T; }
@@ -214,6 +275,7 @@ export function createInside(ctx) {
       ledeEl.textContent = `${H.rooms.length} комнат — поверхность ${H.title.replace('ячейник', 'ячейника')}. У каждого ребра сходятся ${k} комнаты; дом сложен из геометрии сам: Архитектор нашёл пол каждой комнаты, пороги, люки и лестницы` + (H.report.connected ? ' так, чтобы из любой комнаты можно было попасть в любую.' : `, но связать все комнаты не смог: дом распадается на ${H.report.components} частей (главная — ${H.rooms.length - H.report.outside} комнат). В полётном варианте связно всё.`);
     }
     for (const el of tessOnly) el.hidden = !isTess();
+    for (const el of houseOnly) el.hidden = isTess();
   }
   // выбор дома в шапке
   const houseSel = document.getElementById('houseSel');
@@ -237,14 +299,15 @@ export function createInside(ctx) {
     W.holdHorizon = !!st.hold; resetFrame(W); st.preset = ''; st.sel = null;
     if (!isTess()) GEN_PRESETS = housePresets(H, I);
     // двойник ступенью ниже — свой многогранник у каждого дома
-    { const wn = LOWER_OF[st.house] || 'cube', AW = antWorld(wn); ant = createAnt(wn === 'cube' ? AW.faces.findIndex((f) => f.key === 'x+') : 0, wn); lower.querySelector('.lower-tag').textContent = 'ступенью ниже: муравей на поверхности ' + { cube: 'куба', tetrahedron: 'тетраэдра', octahedron: 'октаэдра', dodecahedron: 'додекаэдра', icosahedron: 'икосаэдра' }[wn]; }
-    renderPresets(); renderLede(); syncHouseSel(); passKey = ''; tableKey = '';
+    { const wn = LOWER_OF[st.house] || 'cube', AW = antWorld(wn); ant = createAnt(wn === 'cube' ? AW.faces.findIndex((f) => f.key === 'x+') : 0, wn); lower.querySelector('.lower-tag').textContent = 'ступенью ниже: муравей на поверхности ' + GEN_OF[wn]; }
+    st.grid = gridDefault(); gridSeg.set(st.grid); // Р5: в тессеракте обои, в других домах — обои и лучи
+    renderPresets(); renderGPresets(); renderLede(); syncHouseSel(); passKey = ''; tableKey = '';
     if (!silent) { ctx.toast(isTess() ? 'Дом: тессеракт' : 'Дом: ' + H.title + (H.variantTitle ? ' — ' + H.variantTitle : '') + '. ' + reportLine(houseReport(H, { g: H.g, frictionDeg: H.frictionDeg }))); ctx.onState(); }
   }
   function reportLine(r) {
     return `${r.rooms} комнат: стоят ${r.stand}, скользких ${r.slippery}, невесомых ${r.weightless}; порогов ${r.doors}, люков ${r.hatches}, лестниц ${r.ladders}` + (r.connected ? ', дом связен' : `, частей ${r.components} (вне главной — ${r.outside})`);
   }
-  renderLede();
+  renderLede(); renderGPresets();
   // ── ввод ──
   const isTyping = (e) => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
   window.addEventListener('keydown', (e) => {
@@ -279,9 +342,9 @@ export function createInside(ctx) {
 
   const nbName = (fi) => H.rooms[H.M.cells[W.cell].faces[fi].nb].name;
   function doClimb(up) {
-    const L = up ? ladderNear(W) : hatchNear(W);
+    const L = up ? ladderNear(W) : (() => { const a = hatchNear(W), d = ladderDownNear(W); if (a && d) return Math.hypot(W.p[0] - d.stand[0], W.p[2] - d.stand[2]) < Math.hypot(W.p[0] - a.c[0], W.p[2] - a.c[2]) - a.r ? d : a; return a || d; })();
     const target = L ? nbName(L.face) : '';
-    if (climb(W, up)) ctx.toast(up ? 'Вверх по лестнице — в ' + target : 'Вниз сквозь люк — в ' + target);
+    if (climb(W, up)) ctx.toast(up ? 'Вверх по лестнице — в ' + target : (L && L.to !== undefined ? 'Вниз по лестнице — в ' : 'Вниз сквозь люк — в ') + target);
     else if (W.mode === 'walk') ctx.toast(up ? 'Лестницы рядом нет' : 'Люк в полу — подойди ближе');
   }
   function doArrow() {
@@ -330,6 +393,7 @@ export function createInside(ctx) {
       st.preset = k;
       const pr = GEN_PRESETS[k] || GEN_PRESETS.start;
       W = createWalker(H, I, pr.pose()); W.holdHorizon = !!st.hold; trail.length = 0; st.sel = null; resetFrame(W); quakeT = -1;
+      if (pr.auto) W.auto = pr.auto.map((c) => ({ ...c }));
       ctx.toast(GEN_PRESETS[k] ? GEN_PRESETS[k].note : ''); ctx.onState();
       return;
     }
@@ -387,10 +451,12 @@ export function createInside(ctx) {
     if (st.rays) {
       g.lineWidth = 1.6;
       for (const r of rays) {
-        g.strokeStyle = r.color; g.beginPath();
+        g.strokeStyle = r.color; g.setLineDash(r.ghost ? [4, 4] : []); g.beginPath();
         r.pts.forEach((P4, i) => { const s = pr(P4); i ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); });
         g.stroke();
+        if (r.wall) { const s = pr(r.wall), d = 4; g.setLineDash([]); g.beginPath(); g.moveTo(s[0] - d, s[1] - d); g.lineTo(s[0] + d, s[1] + d); g.moveTo(s[0] + d, s[1] - d); g.lineTo(s[0] - d, s[1] + d); g.stroke(); }
       }
+      g.setLineDash([]);
     }
     if (st.trail && trail.length > 1) {
       g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1.2; g.beginPath();
@@ -412,17 +478,42 @@ export function createInside(ctx) {
     const { w, h: hh } = fitCanvas(map);
     const g = map.getContext('2d');
     g.clearRect(0, 0, w, hh);
-    const mp = genericMap();
-    const cam = { yaw: 0.55, pitch: 0.42, dist: 14, scale: Math.min(w, hh) / (2.3 * mp.mx), cx: w / 2, cy: hh / 2 + 4 };
-    const pr = (X) => { const p = persp4(matVec(mp.Rm, X.map((x) => x / mp.k)), mp.D); return p ? view3(p, cam) : [0, 0, 0]; };
-    const P = H.M.P, V = H.M.V.map(pr);
-    g.lineCap = 'round'; g.strokeStyle = cssVar('--line'); g.lineWidth = P.edges.length > 700 ? 0.6 : 1;
+    const mp = genericMap(), P = H.M.P;
+    // окрестность: комнаты не дальше двух граней от текущей (полезно у 600-ячейника, где полная карта — клубок)
+    let near = null;
+    if (st.near) {
+      near = new Set([W.cell]); let front = [W.cell];
+      for (let s = 0; s < 2; s++) { const nx = []; for (const c of front) for (const f of H.M.cells[c].faces) if (!near.has(f.nb)) { near.add(f.nb); nx.push(f.nb); } front = nx; }
+    }
+    const raw = (X) => persp4(matVec(mp.Rm, X.map((x) => x / mp.k)), mp.D);
+    let cx3 = [0, 0, 0], ext = mp.mx;
+    if (near) {
+      const vs = new Set(); for (const c of near) for (const v of P.cells[c].verts) vs.add(v);
+      const pts = [...vs].map((v) => raw(H.M.V[v])).filter(Boolean);
+      cx3 = [0, 1, 2].map((i) => pts.reduce((s, q) => s + q[i], 0) / pts.length);
+      ext = Math.max(...pts.map((q) => Math.hypot(q[0] - cx3[0], q[1] - cx3[1], q[2] - cx3[2]))) || 1;
+    }
+    const cam = { yaw: 0.55, pitch: 0.42, dist: 14, scale: Math.min(w, hh) / (2.3 * ext), cx: w / 2, cy: hh / 2 + 4 };
+    const pr = (X) => { const p = raw(X); return p ? view3([p[0] - cx3[0], p[1] - cx3[1], p[2] - cx3[2]], cam) : [0, 0, 0]; };
+    const V = H.M.V.map(pr);
+    const inNear = near ? (() => { const vs = new Set(); for (const c of near) for (const v of P.cells[c].verts) vs.add(v); return vs; })() : null;
+    g.lineCap = 'round'; g.strokeStyle = cssVar('--line'); g.lineWidth = P.edges.length > 700 && !near ? 0.6 : 1;
     g.beginPath();
-    for (const [a, b] of P.edges) { g.moveTo(V[a][0], V[a][1]); g.lineTo(V[b][0], V[b][1]); }
+    for (const [a, b] of P.edges) { if (inNear && !(inNear.has(a) && inNear.has(b))) continue; g.moveTo(V[a][0], V[a][1]); g.lineTo(V[b][0], V[b][1]); }
     g.stroke();
     const cv = new Set(P.cells[W.cell].verts);
     g.strokeStyle = H.rooms[W.cell].color; g.lineWidth = 2.4;
     for (const [a, b] of P.edges) if (cv.has(a) && cv.has(b)) { g.beginPath(); g.moveTo(V[a][0], V[a][1]); g.lineTo(V[b][0], V[b][1]); g.stroke(); }
+    if (st.rays) {
+      g.lineWidth = 1.6;
+      for (const r of rays) {
+        g.strokeStyle = r.color; g.setLineDash(r.ghost ? [4, 4] : []); g.beginPath();
+        r.pts.forEach((P4, i) => { const s = pr(P4); i ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); });
+        g.stroke();
+        if (r.wall) { const s = pr(r.wall), d = 4; g.setLineDash([]); g.beginPath(); g.moveTo(s[0] - d, s[1] - d); g.lineTo(s[0] + d, s[1] + d); g.moveTo(s[0] + d, s[1] - d); g.lineTo(s[0] - d, s[1] + d); g.stroke(); }
+      }
+      g.setLineDash([]);
+    }
     if (st.trail && trail.length > 1) {
       g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1.2; g.beginPath();
       trail.forEach((P4, i) => { const s = pr(P4); i ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); });
@@ -434,7 +525,9 @@ export function createInside(ctx) {
     const tip = pr(toGlobal(H.M, W.cell, axpy(W.p, 0.9, W.fwd)));
     g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(tip[0], tip[1]); g.stroke();
     g.fillStyle = cssVar('--dim'); g.font = 10 * (window.devicePixelRatio || 1) + 'px sans-serif';
-    g.fillText('карта: снаружи — ' + H.rooms[mp.out].name, 6, hh - 6);
+    // строка пояса и долготы
+    const rm = H.rooms[W.cell], belt = rm.name.replace(/ · \d+$/, '');
+    g.fillText((near ? 'окрестность' : 'снаружи — ' + H.rooms[mp.out].name) + ' · здесь: ' + belt + (belt !== rm.name ? ', № ' + rm.lon : ''), 6, hh - 6);
   }
 
   // ── паспорт ──
@@ -512,7 +605,21 @@ export function createInside(ctx) {
     return h('div', null, h('h3', null, 'Тяготение по поясам'), tbl);
   }
   let repKey = '', repEl = h('div');
+  // при распаде — сколько комнат недостижимо отсюда и из скольких сюда не вернуться (пересчёт при смене комнаты)
+  const reachEl = h('p', { class: 'explain' });
+  let reachKey = '';
+  function updateReach() {
+    const k = H.g.join() + '|' + H.frictionDeg + '|' + W.cell;
+    if (k === reachKey || isTess()) return;
+    reachKey = k;
+    const adj = transitions(H, { g: H.g, frictionDeg: H.frictionDeg }), n = adj.length;
+    const radj = Array.from({ length: n }, () => []); adj.forEach((s, a) => s.forEach((b) => radj[b].push(a)));
+    const bfs = (nb) => { const seen = new Set([W.cell]), q = [W.cell]; for (let i = 0; i < q.length; i++) for (const b of nb(q[i])) if (!seen.has(b)) { seen.add(b); q.push(b); } return seen.size; };
+    const fwd = bfs((a) => adj[a]), back = bfs((a) => radj[a]);
+    reachEl.textContent = `Отсюда («${H.rooms[W.cell].name}») недостижимо ${n - fwd} комнат; из ${n - back} комнат сюда не вернуться.`;
+  }
   function houseCard() {
+    updateReach();
     const k = H.g.join() + '|' + H.frictionDeg;
     if (k !== repKey) {
       repKey = k;
@@ -523,7 +630,10 @@ export function createInside(ctx) {
           ['комнат', String(r.rooms)], ['стоят / скользких / невесомых', r.stand + ' / ' + r.slippery + ' / ' + r.weightless],
           ['порогов, люков, окон', base.doors + ', ' + base.hatches + ', ' + base.windows], ['лестниц (из них в ямах)', base.ladders + ' (' + base.pits + ')'],
           ['связность сейчас', r.connected ? 'из любой комнаты — в любую' : `частей ${r.components}; вне главной ${r.outside} комнат`],
+          ['комнат «только сверху»', String(r.onlyFromAbove), 'ortho'],
+          ['путь между комнатами', `в среднем ${fmt(r.meanPath, 1)}, наибольший ${r.maxPath} переходов`],
         ]),
+        r.connected ? null : reachEl,
         h('p', null, r.connected ? 'Пол, пороги, люки и лестницы найдены из геометрии и тяготения «как строили» (угол трения ' + FRICTION_DEG + '°). Граф переходов пересчитывается при каждом повороте тяготения и угле трения.' : !base.connected && r.components <= base.components ? `Архитектор не смог связать этот дом: половина комнат — скользкие горки, и из ${base.components - 1} частей нет пути обратно в главную (лестниц и ям не хватает). Это честный итог перебора, а не недоделка; в полётном варианте дом связен целиком.` : 'При этом тяготении или угле трения часть лестниц стоит на скользком полу или полы стали стенами: дом распался. Верни тяготение «как строили» или увеличь угол трения.')));
     }
     return repEl;
@@ -545,7 +655,7 @@ export function createInside(ctx) {
       ['поворот репера', hol === null ? 'вне комнаты отсчёта (' + H.rooms[W.refCell].name + ')' : fmt(hol * DEG, 1) + '°', 'ortho'],
       W.arrow ? ['стрелка', arr === null ? 'в руках' : fmt(Math.abs(arr) * DEG, 1) + '° к подставке', 'ortho'] : (I.info.gyro && W.cell === I.info.gyro.cell ? ['стрелка на подставке', fmt(((x) => (x < 1e-3 ? 0 : x))(Math.acos(Math.max(-1, Math.min(1, dot(W.standDir, I.info.gyro.dir)))) * DEG), 1) + '° от исходного', 'ortho'] : null),
       hv ? ['под курсором', hv] : null,
-      st.rays ? ['лучей к столбам', rays.length + ' (столбов ' + colScenes.length + ')'] : null,
+      st.rays ? ['лучей к столбам', rays.filter((r) => !r.ghost).length + ' (столбов ' + colScenes.length + ')' + (rays.some((r) => r.ghost) ? '; пунктир — геометрический путь, упёршийся в стену ✕' : '')] : null,
     ];
     clearEl(passport);
     passport.append(facts(rows));
@@ -590,8 +700,10 @@ export function createInside(ctx) {
   }
   function updateActions() {
     clearEl(actions);
-    const Ln = ladderNear(W), Hn = hatchNear(W);
+    let Ln = ladderNear(W), Hn = hatchNear(W), Dn = ladderDownNear(W);
+    if (Hn && Dn) { if (Math.hypot(W.p[0] - Dn.stand[0], W.p[2] - Dn.stand[2]) < Math.hypot(W.p[0] - Hn.c[0], W.p[2] - Hn.c[2]) - Hn.r) Hn = null; else Dn = null; }
     if (Hn) actions.append(h('button', { onclick: () => doClimb(false) }, '↓ в ' + nbName(Hn.face) + ' (F)'));
+    if (Dn) actions.append(h('button', { onclick: () => doClimb(false) }, '↓ по лестнице в ' + nbName(Dn.face) + ' (F)'));
     if (Ln) actions.append(h('button', { onclick: () => doClimb(true) }, '↑ в ' + nbName(Ln.face) + ' (R)'));
     const g = I.info.gyro;
     if (g && W.cell === g.cell && Math.hypot(W.p[0] - g.pos[0], W.p[2] - g.pos[2]) < 1.6) actions.append(h('button', { onclick: doArrow }, W.arrow ? 'поставить стрелку (G)' : 'взять стрелку (G)'));
@@ -649,13 +761,13 @@ export function createInside(ctx) {
       clearEl(passport);
       const a = Math.atan2(ant.T[0][1], ant.T[0][0]);
       const AW = antWorld(ant.world), D0 = (x) => fmt(x * DEG, 0);
-      const gen = { cube: 'куба', tetrahedron: 'тетраэдра', octahedron: 'октаэдра', dodecahedron: 'додекаэдра', icosahedron: 'икосаэдра' }[ant.world];
-      const poly = { 3: 'треугольника', 4: 'квадрата', 5: 'пятиугольника' }[antWorld(ant.world).M.cells[0].faces.length];
+      const gen = GEN_OF[ant.world];
+      const poly = ant.world === 'rhombic-dodecahedron' ? 'ромба' : { 3: 'треугольника', 4: 'квадрата', 5: 'пятиугольника' }[antWorld(ant.world).M.cells[0].faces.length];
       passport.append(facts([
         ['грань', info.faceName], ['поворот репера', ant.face === ant.ref ? fmt(Math.abs(a) * DEG, 1) + '°' : 'вне грани отсчёта', 'ortho'],
       ]), h('div', { class: 'explain' },
         h('p', null, `Плоский житель поверхности ${gen}. Картинка — его мир: каждая точка — конец прямой, выпущенной из муравья. У вершины сходятся ${AW.atVertex} ${poly} (${D0(AW.atVertex * AW.faceAngle)}°), поэтому за вершинами всё двоится, как столбы у ребра в доме.`),
-        h('p', null, `Обойди вершину: репер повернётся на ${D0(AW.deficit)}° — недостаток у вершины. Это та же голономия, что у ребра ` + (isTess() ? 'тессеракта' : H.title.replace('ячейник', 'ячейника')) + ', на ступень ниже.' + (st.house === '24-cell' ? ' У 24-ячейника трёхмерного двойника нет: правильного многогранника с тремя октаэдрами у ребра не бывает, поэтому здесь куб (тоже три у вершины).' : '')),
+        h('p', null, `Обойди вершину: репер повернётся на ${D0(AW.deficit)}° — недостаток у вершины. Это та же голономия, что у ребра ` + (isTess() ? 'тессеракта' : H.title.replace('ячейник', 'ячейника')) + ', на ступень ниже.' + (ant.world === 'rhombic-dodecahedron' ? ` Правильного трёхмерного двойника у 24-ячейника нет. Ромбододекаэдр — ближайший: тупой угол ромба 109,47° равен углу октаэдра у ребра, поэтому у трёхгранных вершин (их 8) недостаток ровно тот же, что у ребра 24-ячейника. У четырёхгранных вершин (их 6) сходятся острые углы по 70,53°, недостаток ${D0(AW.kinds[1].deficit)}° — как у ребра 16-ячейника. И ещё родство: ромбододекаэдры заполняют пространство, как 24-ячейники — четырёхмерное.` : '')),
         h('p', { class: 'keys', html: '<kbd>W</kbd>/<kbd>S</kbd> вперёд-назад · <kbd>A</kbd>/<kbd>D</kbd> вбок · <kbd>Q</kbd>/<kbd>E</kbd> или мышь — поворот' })));
     }
   }
@@ -681,7 +793,7 @@ export function createInside(ctx) {
     setLower,
     getState() {
       const r = (x) => Math.round(x * 1000) / 1000;
-      return { ...(isTess() ? {} : { h: H.id, ...(H.variant && Object.keys(HOUSES[H.id].variants).length > 1 ? { hv: H.variant } : {}) }), ...(st.friction !== FRICTION_DEG ? { mu: st.friction } : {}), ...(Math.abs(st.gmag - G0 * (H.gScaleDefault ?? 1)) > 1e-6 ? { gm: Math.round(st.gmag * 100) / 100 } : {}), c: H.rooms[W.cell].key, px: r(W.p[0]), py: r(W.p[1]), pz: r(W.p[2]), fx: r(W.fwd[0]), fy: r(W.fwd[1]), fz: r(W.fwd[2]), mk: st.mask, ...(st.preset ? { pr: st.preset } : {}), ...(gst.tilt ? { gt: gst.tilt, ga: gst.az, ge: gst.el } : {}), ...(st.grid !== 'wall' ? { gr: st.grid } : {}) };
+      return { ...(isTess() ? {} : { h: H.id, ...(H.variant && Object.keys(HOUSES[H.id].variants).length > 1 ? { hv: H.variant } : {}) }), ...(st.friction !== FRICTION_DEG ? { mu: st.friction } : {}), ...(Math.abs(st.gmag - G0 * (H.gScaleDefault ?? 1)) > 1e-6 ? { gm: Math.round(st.gmag * 100) / 100 } : {}), c: H.rooms[W.cell].key, px: r(W.p[0]), py: r(W.p[1]), pz: r(W.p[2]), fx: r(W.fwd[0]), fy: r(W.fwd[1]), fz: r(W.fwd[2]), mk: st.mask, ...(st.preset ? { pr: st.preset } : {}), ...(gst.tilt ? { gt: gst.tilt, ga: gst.az, ge: gst.el } : {}), ...(st.grid !== gridDefault() ? { gr: st.grid } : {}) };
     },
     setState(s) {
       const want = s.h && HOUSES[s.h] ? s.h : 'tesseract', wv = s.hv || '';
@@ -689,7 +801,7 @@ export function createInside(ctx) {
       st.friction = s.mu !== undefined && Number.isFinite(+s.mu) ? +s.mu : FRICTION_DEG; frSl.set(st.friction);
       if (s.gm !== undefined && Number.isFinite(+s.gm)) { st.gmag = +s.gm; gMagSl.set(st.gmag); }
       setG({ tilt: +s.gt || 0, az: +s.ga || 0, el: +s.ge || 0 }, true);
-      st.grid = ['wall', 'rays', 'both', 'off'].includes(s.gr) ? s.gr : 'wall'; gridSeg.set(st.grid);
+      st.grid = ['wall', 'rays', 'both', 'off'].includes(s.gr) ? s.gr : gridDefault(); gridSeg.set(st.grid);
       if (s.pr && presetsOf()[s.pr] && s.c === undefined) { applyPreset(s.pr); return; }
       if (s.c && H.byKey[s.c] !== undefined) {
         W = createWalker(H, I, { cell: H.byKey[s.c], p: [+s.px || 0, s.py !== undefined ? +s.py : -HALF + EYE, +s.pz || 0], fwd: [+s.fx || 1, +s.fy || 0, +s.fz || 0] });

@@ -44,9 +44,14 @@ export function buildManifold(P, opts = {}) {
   // грани ячеек и плоскости граней в локальных координатах
   P.ridges.forEach((r, ri) => {
     const fG = scale(r.center, k);
+    // направления самой грани: нормаль грани в ячейке перпендикулярна им (у правильных ячеек это и так верно,
+    // у неправильных — ромбы, треугольники с квадратами — линия «центр ячейки → центр грани» к грани наклонена)
+    const span = gramSchmidt(r.verts.slice(1).map((i) => sub(V[i], V[r.verts[0]])), 1e-9);
     r.cells.forEach((ci, side) => {
       const c = cells[ci], nb = r.cells[1 - side];
-      const mG = normalize(projOut(sub(fG, c.o), c.normal));
+      let w = projOut(sub(fG, c.o), c.normal);
+      for (const s of span) w = projOut(w, s);
+      const mG = normalize(w);
       const m = matVec(c.B, mG);
       const fc = matVec(c.B, sub(fG, c.o));
       c.faces.push({ nb, ridge: ri, m, h: dot(m, fc), center: fc, centerG: fG, mG, verts: r.verts.map((i) => matVec(c.B, sub(V[i], c.o))), vertIds: r.verts.slice() });

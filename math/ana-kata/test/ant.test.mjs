@@ -31,5 +31,22 @@ for (const [name, deg] of Object.entries(DEF)) {
 }
 
 test('двойники домов', () => {
-  assert.deepEqual(LOWER_OF, { tesseract: 'cube', '5-cell': 'tetrahedron', '16-cell': 'octahedron', '24-cell': 'cube', '120-cell': 'dodecahedron', '600-cell': 'icosahedron' });
+  assert.deepEqual(LOWER_OF, { tesseract: 'cube', '5-cell': 'tetrahedron', '16-cell': 'octahedron', '24-cell': 'rhombic-dodecahedron', '120-cell': 'dodecahedron', '600-cell': 'icosahedron' });
+});
+
+test('ромбододекаэдр: у трёхгранных вершин недостаток как у ребра 24-ячейника, у четырёхгранных — как у 16-ячейника', () => {
+  const W = antWorld('rhombic-dodecahedron'), M = W.M;
+  const OCT = Math.acos(-1 / 3), TET = Math.acos(1 / 3);
+  assert.deepEqual(W.kinds.map((k) => [k.atVertex, k.count]), [[3, 8], [4, 6]]);
+  assert.ok(Math.abs(W.kinds[0].deficit - (2 * Math.PI - 3 * OCT)) < 1e-9);
+  assert.ok(Math.abs(W.kinds[1].deficit - (2 * Math.PI - 4 * TET)) < 1e-9);
+  // и муравей это чувствует: обход трёхгранной вершины поворачивает его репер на 31,59°
+  const pi = M.P.peaks.findIndex((pk) => pk.cells.length === 3 && pk.cells.includes(0));
+  const v = peakLocal(M, 0, pi)[0], n = Math.hypot(...v), u = [-v[0] / n, -v[1] / n], r = 0.6;
+  const A = createAnt(0, 'rhombic-dodecahedron');
+  A.p = [v[0] + r * u[0], v[1] + r * u[1]]; A.heading = [-u[1], u[0]];
+  const seen = new Set([0]); let back = false;
+  for (let i = 0; i < 20000 && !back; i++) { stepAnt(A, 1, 0, 0.02 / r, 0.01); seen.add(A.face); if (A.face === 0 && seen.size === 3 && i > 50) back = true; }
+  assert.ok(back);
+  assert.ok(Math.abs(Math.abs(Math.atan2(A.T[0][1], A.T[0][0])) - W.kinds[0].deficit) < 1e-6);
 });
