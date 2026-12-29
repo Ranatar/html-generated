@@ -6,6 +6,7 @@ import { serve } from './serve.mjs';
 import path from 'node:path';
 import { tesseractHouse } from '../src/core/rooms.js';
 import { buildHouse, HOUSES, HOUSE_ORDER } from '../src/core/house.js';
+import { buildHouseInstruments } from '../src/core/house-instruments.js';
 import { dot } from '../src/core/vecn.js';
 import { buildInstruments } from '../src/core/instruments.js';
 import { sceneByCell, traceHouse, cameraRay } from '../src/core/trace.js';
@@ -29,7 +30,7 @@ process.exit(fail ? 1 : 0);
 async function compare(item) {
 const [hid, hv] = item.split(':');
 const tess = hid === 'tesseract';
-const H = tess ? tesseractHouse() : buildHouse(hid, hv), I = tess ? buildInstruments(H) : { caps: H.fixtures, spheres: [], labels: [], info: {} }, S = sceneByCell(H, I);
+const H = tess ? tesseractHouse() : buildHouse(hid, hv), I = tess ? buildInstruments(H) : buildHouseInstruments(H), S = sceneByCell(H, I);
 if (!tess) await page.evaluate(([id, v]) => window.anaKata.modes.inside._debug.loadHouse(id, v, true), [hid, hv]);
 await page.waitForTimeout(300);
 // упакованный индекс капсулы в шейдере (по ячейкам, в порядке добавления)

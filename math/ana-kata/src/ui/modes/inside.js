@@ -5,6 +5,7 @@ import { fx } from '../tex.js';
 import { riddleBox } from '../riddles.js';
 import { tesseractHouse, setGravity, HALF } from '../../core/rooms.js';
 import { buildHouse, HOUSES, houseReport } from '../../core/house.js';
+import { buildHouseInstruments } from '../../core/house-instruments.js';
 import { alignToW } from '../../core/rot4.js';
 import { schlegelDistance } from '../../core/polytope.js';
 import { matVec } from '../../core/vecn.js';
@@ -36,7 +37,7 @@ function getHouse(id, vk) {
   if (id === 'tesseract' || !HOUSES[id]) { const H = tesseractHouse(); if (!houseCache.has('tesseract')) houseCache.set('tesseract', { H, I: buildInstruments(H) }); return houseCache.get('tesseract'); }
   const spec = HOUSES[id], v = spec.variants[vk] ? vk : Object.keys(spec.variants)[0];
   const orientKey = id + ':' + v; // у вариантов одной ориентации разные лестницы и жёлоба (Архитектор чинит связность под их тяготение)
-  if (!houseCache.has(orientKey)) { const H = buildHouse(id, v); houseCache.set(orientKey, { H, I: { caps: H.fixtures, spheres: [], labels: [], info: {} } }); }
+  if (!houseCache.has(orientKey)) { const H = buildHouse(id, v), I = buildHouseInstruments(H); H.report = houseReport(H); houseCache.set(orientKey, { H, I }); } // окна для нити меняют проёмы — сводка заново
   const rec = houseCache.get(orientKey);
   rec.H.variant = v; rec.H.variantTitle = spec.variants[v].title || ''; rec.H.gScaleDefault = spec.variants[v].gScale ?? 1;
   return rec;
@@ -52,6 +53,27 @@ function startPose(H) {
   dir = normalize(axpy(dir, -dot(dir, f.m), f.m));
   const foot = fh ? axpy(fh.c, Math.min(fh.r + 1.0, 0.45 * norm(sub(f.verts[0], fh.c))), dir) : f.center;
   return { cell: best, p: axpy(foot, EYE, [0, 1, 0]), fwd: normalize(axpy(scale(dir, -1), -dot(scale(dir, -1), [0, 1, 0]), [0, 1, 0])) };
+}
+
+// Позы пресетов дома: у начала нити, у столбов (откуда видно дважды), у стрелки, у сферы, на полюсе.
+function posePoint(H, ci, X, look) {
+  const r = H.rooms[ci], fl = r.floor >= 0 ? H.M.cells[ci].faces[r.floor] : null;
+  const S = support(H.M, ci, H.g);
+  let p = X;
+  if (fl && !S.weightless && dot(fl.m, [0, 1, 0]) < -1e-6) p = axpy(axpy(X, -(dot(fl.m, X) - fl.h) / dot(fl.m, [0, 1, 0]), [0, 1, 0]), EYE, [0, 1, 0]);
+  let fwd = look ? sub(look, p) : [1, 0, 0];
+  if (!S.weightless) fwd = axpy(fwd, -fwd[1], [0, 1, 0]);
+  if (norm(fwd) < 1e-6) fwd = [1, 0, 0];
+  return { cell: ci, p, fwd: normalize(fwd) };
+}
+function housePresets(H, I) {
+  const f = I.info, out = { start: { title: 'Начало', note: 'Стоячая комната верхнего пояса, рядом с люком в полу.', pose: () => startPose(H) } };
+  if (f.line) out.line = { title: 'Длинный коридор', note: `Нить замкнутой прямой: ${f.line.roomsCount} комнат и снова сюда. Иди вдоль неё.`, pose: () => { const s = I.caps.find((c) => c.inst === 'line'); const d = normalize(sub(s.b, s.a)); return posePoint(H, s.cell, axpy(s.a, -0.6, d), axpy(s.a, 3, d)); } };
+  if (f.cols) out.edge = { title: 'У ребра', note: f.cols.double ? `Отсюда средний столб виден дважды: свет обходит ребро с двух сторон (${f.cols.double.crossings.join(' и ')} проёма).` : 'Столбы у ребра. Двойного изображения в этом доме через проёмы не найти: недостаток мал, и пути у ребра упираются в стены.', pose: () => { const c = I.caps.filter((q) => q.inst === 'cols'), mid = c[Math.floor(c.length / 2)]; if (f.cols.double) { const d = f.cols.double; return { cell: d.cell, p: d.p, fwd: d.look }; } return posePoint(H, mid.cell, axpy(mid.a, 2.2, normalize(scale(mid.a, -1))), mid.a); } };
+  if (f.gyro) out.gyro = { title: 'Обход ребра', note: `Стрелка на подставке. E — взять, обойти ребро через ${f.gyro.k} комнаты и вернуть: повернётся на ${(f.gyro.expected * 180 / Math.PI).toFixed(1).replace('.', ',')}°.`, pose: () => { const g = f.gyro; return posePoint(H, g.cell, axpy(g.stand, 1.1, normalize(scale(g.stand, -1))), g.stand); } };
+  if (f.sphere) out.sphere = { title: 'Сфера у вершины', note: `Оболочка радиуса ${f.sphere.r.toFixed(1).replace('.', ',')} м вокруг вершины: её площадь — ${(f.sphere.fraction * 100).toFixed(1).replace('.', ',')} % от 4πr².`, pose: () => { const s = I.spheres.find((q) => q.inst === 'sphere' && q.cell === f.sphere.cell); return posePoint(H, s.cell, scale(s.c, 0.35), s.c); } };
+  if (f.meridian && f.meridian.lens.length) out.poles = { title: 'Полюс', note: `${f.meridian.lens.length} прямых из середины верхней комнаты — все сходятся в нижней.`, pose: () => ({ cell: f.meridian.from, p: [0, 0, 0], fwd: normalize(H.M.cells[f.meridian.from].faces[0].center) }) };
+  return out;
 }
 
 export function createInside(ctx) {
@@ -110,7 +132,7 @@ export function createInside(ctx) {
 
   // ── пульт ──
   const presetBox = h('div', { class: 'presets' });
-  const GEN_PRESETS = { start: { title: 'Начало', note: 'Стоячая комната верхнего пояса, рядом с люком в полу.' } };
+  let GEN_PRESETS = { start: { title: 'Начало', note: 'Стоячая комната верхнего пояса, рядом с люком в полу.', pose: () => startPose(H) } };
   const presetsOf = () => (isTess() ? PRESETS : GEN_PRESETS);
   function renderPresets() { clearEl(presetBox); presetBox.append(...Object.entries(presetsOf()).map(([k, p]) => h('button', { onclick: () => applyPreset(k), title: p.note }, p.title))); }
   renderPresets();
@@ -160,12 +182,12 @@ export function createInside(ctx) {
     h('p', { class: 'lede' }, 'Вектор тяготения в ℝ⁴ можно повернуть. В каждой комнате действует его часть, лежащая в пространстве комнаты; пол — та грань, в которую она давит, и он становится скатом. Круче угла трения (по умолчанию ' + FRICTION_DEG + '°) — скользишь; если «пол» оказался стеной с проёмом — падаешь в соседнюю комнату.'),
     h('div', { class: 'presets' }, G_PRESETS.map(([label, a]) => h('button', { onclick: () => setG(a) }, label))),
     ...gSl, gMagSl, frSl, gLine,
-    ...[h('h3', null, 'Приборы комнат'), ...instChecks].map(keepTess),
+    h('h3', null, 'Приборы комнат'), ...instChecks,
     h('h3', null, 'Вид'),
     h('div', { class: 'lab' }, 'Координатная сетка: обои на стенах (линии x, y, z, w через ¼ м) или лучи в пространстве (прямые, где две координаты — целые)'),
     gridSeg,
     check('своё тело (видно сквозь петли)', true, (v) => { st.body = v; }),
-    check('показать лучи к столбам Аны (на карте)', false, (v) => { st.rays = v; raysAt = 0; if (v) computeRays(); }),
+    check('показать лучи к столбам (на карте)', false, (v) => { st.rays = v; raysAt = 0; if (v) computeRays(); }),
     check('след пути на карте', false, (v) => { st.trail = v; trail.length = 0; }),
     check('тени от ламп', true, (v) => { st.shadows = v; }),
     check('в невесомости держать горизонт (без крена; поворот — только числом)', false, (v) => { st.hold = v; W.holdHorizon = v; }),
@@ -189,7 +211,7 @@ export function createInside(ctx) {
     else {
       const P = H.M.P, k = P.peaks[0].cells.length;
       titleEl.textContent = H.title + (H.variantTitle ? ' — ' + H.variantTitle : '');
-      ledeEl.textContent = `${H.rooms.length} комнат — поверхность ${H.title.replace('ячейник', 'ячейника')}. У каждого ребра сходятся ${k} комнаты; дом сложен из геометрии сам: Архитектор нашёл пол каждой комнаты, пороги, люки и лестницы так, чтобы из любой комнаты можно было попасть в любую.`;
+      ledeEl.textContent = `${H.rooms.length} комнат — поверхность ${H.title.replace('ячейник', 'ячейника')}. У каждого ребра сходятся ${k} комнаты; дом сложен из геометрии сам: Архитектор нашёл пол каждой комнаты, пороги, люки и лестницы` + (H.report.connected ? ' так, чтобы из любой комнаты можно было попасть в любую.' : `, но связать все комнаты не смог: дом распадается на ${H.report.components} частей (главная — ${H.rooms.length - H.report.outside} комнат). В полётном варианте связно всё.`);
     }
     for (const el of tessOnly) el.hidden = !isTess();
   }
@@ -213,6 +235,7 @@ export function createInside(ctx) {
     if (isTess()) W = createWalker(H, I, { cell: H.byKey.E, p: [-1.4, -HALF + EYE, 0], fwd: [1, 0, 0] });
     else W = createWalker(H, I, startPose(H));
     W.holdHorizon = !!st.hold; resetFrame(W); st.preset = ''; st.sel = null;
+    if (!isTess()) GEN_PRESETS = housePresets(H, I);
     renderPresets(); renderLede(); syncHouseSel(); passKey = ''; tableKey = '';
     if (!silent) { ctx.toast(isTess() ? 'Дом: тессеракт' : 'Дом: ' + H.title + (H.variantTitle ? ' — ' + H.variantTitle : '') + '. ' + reportLine(houseReport(H, { g: H.g, frictionDeg: H.frictionDeg }))); ctx.onState(); }
   }
@@ -261,16 +284,16 @@ export function createInside(ctx) {
   }
   function doArrow() {
     const r = toggleArrow(W);
-    if (r === 'take') { resetFrame(W); ctx.toast('Стрелка в руках; репер обнулён в Юге'); }
+    if (r === 'take') { resetFrame(W); ctx.toast('Стрелка в руках; репер обнулён в комнате «' + H.rooms[W.cell].name + '»'); }
     else if (r === 'put') ctx.toast('Стрелка на подставке: повёрнута на ' + fmt(Math.abs(W.arrowAngle || 0) * DEG, 1) + '°');
-    else ctx.toast('Стрелка — на подставке в Юге');
+    else ctx.toast(isTess() ? 'Стрелка — на подставке в Юге' : I.info.gyro ? 'Стрелка — на подставке в комнате «' + H.rooms[I.info.gyro.cell].name + '»' : 'Стрелки в этом доме нет');
   }
   function doAction() {
     const g = I.info.gyro;
     if (g && W.cell === g.cell && Math.hypot(W.p[0] - g.pos[0], W.p[2] - g.pos[2]) < 1.6) doArrow();
     else if (ladderNear(W)) ctx.toast('У лестницы: R — вверх в ' + nbName(ladderNear(W).face));
     else if (hatchNear(W)) ctx.toast('У люка: F — вниз в ' + nbName(hatchNear(W).face));
-    else ctx.toast('Здесь нечего взять: E действует у стрелки в Юге');
+    else ctx.toast(isTess() ? 'Здесь нечего взять: E действует у стрелки в Юге' : I.info.gyro ? 'Здесь нечего взять: стрелка — в комнате «' + H.rooms[I.info.gyro.cell].name + '» (пресет «Обход ребра»)' : 'Здесь нечего взять');
   }
   function clickFloor() {
     if (!mouse) return;
@@ -279,7 +302,8 @@ export function createInside(ctx) {
     const hitAny = traceHouse(H, scene, cam.cell, cam.pos, v, { mask: (k) => (st.mask >> (INST_IDS[k] || 0)) & 1 || !INST_IDS[k] });
     // нажатие на прибор — его расчёт в паспорте
     const instOf = hitAny && (hitAny.kind === 'cap' ? I.caps[hitAny.id].inst : hitAny.kind === 'sphere' ? I.spheres[hitAny.id].inst : null);
-    if (instOf && INST_ROOM[instOf]) { st.sel = INST_ROOM[instOf]; passKey = ''; updatePassport(); return; }
+    if (instOf && isTess() && INST_ROOM[instOf]) { st.sel = INST_ROOM[instOf]; passKey = ''; updatePassport(); return; }
+    if (instOf && !isTess() && I.info.at[instOf] !== undefined) { st.sel = instOf; passKey = ''; updatePassport(); return; }
     st.sel = null;
     if (W.mode !== 'walk') return;
     const hit = traceHouse(H, scene, cam.cell, cam.pos, v, { mask: () => true });
@@ -302,7 +326,8 @@ export function createInside(ctx) {
   function applyPreset(k) {
     if (!isTess()) {
       st.preset = k;
-      W = createWalker(H, I, startPose(H)); W.holdHorizon = !!st.hold; trail.length = 0; st.sel = null; resetFrame(W); quakeT = -1;
+      const pr = GEN_PRESETS[k] || GEN_PRESETS.start;
+      W = createWalker(H, I, pr.pose()); W.holdHorizon = !!st.hold; trail.length = 0; st.sel = null; resetFrame(W); quakeT = -1;
       ctx.toast(GEN_PRESETS[k] ? GEN_PRESETS[k].note : ''); ctx.onState();
       return;
     }
@@ -428,6 +453,31 @@ export function createInside(ctx) {
       default: return null;
     }
   }
+  // Карточки приборов в домах Архитектора — числа из самого дома, формулы из таблицы шести домов.
+  function houseCard2(inst) {
+    const f = I.info, D = (x, n = 2) => fmt(x * DEG, n).replace(',', '{,}'), N = (x, n = 3) => fmt(x, n).replace(',', '{,}');
+    const card = (title, text, ...fs) => h('div', { class: 'explain' }, h('h3', null, title), h('p', null, text), fs.length ? fx(...fs) : null);
+    const a = HOUSES[H.id].edge;
+    switch (inst) {
+      case 'line': { const L = f.line; if (!L) return null;
+        return L.kind === 'helix'
+          ? card('Замкнутая прямая', `Нить идёт прямо сквозь ${L.roomsCount} комнат и возвращается в себя с тем же направлением. Это ось тетраспирали Бурдейка–Коксетера: тетраэдры, сложенные грань к грани, в плоском пространстве не замыкаются никогда, а здесь — через ${L.roomsCount}.` + (L.cut ? ` Архитектор прорезал для нити ${L.cut} окон.` : ''), `L = ${L.roomsCount}\\cdot\\tfrac{a}{\\sqrt{10}} = ${N(L.length)}\\ \\text{м}\\quad(a = ${N(a, 1)}\\ \\text{м})`)
+          : card('Замкнутая прямая', `Нить идёт из середины комнаты через середину грани — прямо, сквозь ${L.roomsCount} комнат — и возвращается в себя.` + (L.cut ? ` Архитектор прорезал для нити ${L.cut} окон.` : ''), `L = ${L.roomsCount}\\cdot 2\\rho = ${N(L.length)}\\ \\text{м} = ${N(L.length / a)}\\,a`); }
+      case 'ring': { const R = f.ring; if (!R) return null;
+        return card('Окружность у ребра', `Кольцо радиуса ${fmt(R.r, 1)} м вокруг ребра проходит через ${R.k} комнаты; в каждой — дуга ${fmt(R.alpha * DEG, 2)}°. Лента рядом — длиной 2πr.`, `L = ${R.k}\\cdot ${D(R.alpha)}^\\circ\\cdot\\tfrac{\\pi}{180^\\circ}\\, r = ${N(R.length)}\\ \\text{м}`, `L / 2\\pi r = ${N(R.length / R.flat, 4)}`); }
+      case 'tri': { const T = f.tri; if (!T) return null;
+        return card('Треугольник у ребра', `Три прямые нити охватывают ребро, у которого сходятся ${T.k} комнаты. Углы при вершинах — в подписях.`, `\\alpha+\\beta+\\gamma = ${T.angles.map((x) => D(x, 1) + '^\\circ').join(' + ')} = ${D(T.sum)}^\\circ`, `= 180^\\circ + \\delta,\\quad \\delta = 360^\\circ - ${T.k}\\cdot\\alpha`); }
+      case 'gyro': { const G = f.gyro; if (!G) return null;
+        return card('Стрелка-гироскоп', `Возьми стрелку (E) и обойди ребро через ${G.k} комнаты` + (G.doors ? ' — по порогам' : ' (порогов по кругу нет: обход через люки и лестницы)') + '. Её никто не поворачивает, а вернётся она повёрнутой на недостаток у ребра.', `\\Delta\\varphi = 2\\pi - ${G.k}\\alpha = ${D(G.expected)}^\\circ`); }
+      case 'cols': { const C = f.cols; if (!C) return null;
+        return card('Ряд столбов', C.double ? `Из точки в комнате «${H.rooms[C.double.cell].name}»` + (C.double.height !== null ? ` (на высоте ${fmt(C.double.height, 1)} м над полом)` : '') + ` средний столб виден дважды: свет приходит через ${C.double.crossings.join(' и ')} проёма — по обе стороны ребра. Пресет «У ребра» ставит туда.` : `Двойного изображения через проёмы здесь не найдено (проверено рёбер: ${C.tried}). Свет огибает ребро с двух сторон, только если угол между глазом и столбом вокруг ребра больше ${fmt(C.spread * DEG, 1)}°, а такие пути проходят у самого ребра — проёмы туда не доходят.`, `${C.k}\\alpha = ${D(2 * Math.PI - C.deficit, 1)}^\\circ < 360^\\circ`); }
+      case 'sphere': { const S = f.sphere; if (!S) return null;
+        return card('Сфера у вершины', `Оболочка радиуса ${fmt(S.r, 2)} м вокруг вершины проходит через ${S.cells.length} комнат — столько сходится у вершины.`, `S = r^2 \\sum \\Omega_i = ${N(S.area, 2)}\\ \\text{м}^2`, `S / 4\\pi r^2 = ${N(S.fraction, 4)}`); }
+      case 'meridian': { const Mm = f.meridian; if (!Mm || !Mm.lens.length) return null;
+        return card('Полюс и меридианы', `Из середины «${H.rooms[Mm.from].name}» через середину каждой грани идёт прямая. Все ${Mm.lens.length} сходятся в середине «${H.rooms[Mm.to].name}»: дом устроен как трёхмерная сфера с двумя полюсами.`, `L = ${N(Mm.lens[0].len)}\\ \\text{м}`); }
+      default: return null;
+    }
+  }
   let passKey = '';
   let tableKey = '';
   const gTableBox = h('div');
@@ -491,7 +541,7 @@ export function createInside(ctx) {
       ['точка в ℝ⁴', '(' + X.map((x) => fmt(x, 2)).join('; ') + ')'],
       ['пройдено', fmt(W.distance, 1) + ' м, проёмов ' + W.crossings],
       ['поворот репера', hol === null ? 'вне комнаты отсчёта (' + H.rooms[W.refCell].name + ')' : fmt(hol * DEG, 1) + '°', 'ortho'],
-      W.arrow ? ['стрелка', arr === null ? 'в руках' : fmt(Math.abs(arr) * DEG, 1) + '° к подставке', 'ortho'] : (I.info.gyro && W.cell === I.info.gyro.cell ? ['стрелка на подставке', fmt(Math.abs(Math.atan2(W.standDir[2], W.standDir[0])) * DEG, 1) + '° от исходного', 'ortho'] : null),
+      W.arrow ? ['стрелка', arr === null ? 'в руках' : fmt(Math.abs(arr) * DEG, 1) + '° к подставке', 'ortho'] : (I.info.gyro && W.cell === I.info.gyro.cell ? ['стрелка на подставке', fmt(Math.acos(Math.max(-1, Math.min(1, dot(W.standDir, I.info.gyro.dir)))) * DEG, 1) + '° от исходного', 'ortho'] : null),
       hv ? ['под курсором', hv] : null,
       st.rays ? ['лучей к столбам', rays.length + ' (столбов ' + colScenes.length + ')'] : null,
     ];
@@ -500,9 +550,12 @@ export function createInside(ctx) {
     if (S.weightless) passport.append(h('p', { class: 'explain' }, 'Тяготение здесь перпендикулярно всему пространству комнаты: оно прижимает её «пол» в четвёртом измерении, а внутри ничего не весит.'));
     else if (slideAccel(S, H.frictionDeg) > 0) passport.append(h('p', { class: 'explain' }, 'Пол круче угла трения (' + fmt(H.frictionDeg, 0) + '°): скатываешься, пока не упрёшься в стену' + (room.pit ? ' — там лестница: R — вверх.' : '.')));
     if (!isTess()) passport.append(houseCard());
-    const card = isTess() ? instrumentCard(st.sel || room.key) : null;
-    if (card) passport.append(st.sel && st.sel !== room.key ? h('p', { class: 'stage-note' }, 'Прибор, на который ты нажал (нажми на стену — вернуться к прибору этой комнаты):') : null, card);
-    if (st.preset && PRESETS[st.preset]) passport.append(h('p', { class: 'stage-note' }, PRESETS[st.preset].note));
+    const PRESET_INST = { line: 'line', edge: 'cols', gyro: 'gyro', sphere: 'sphere', poles: 'meridian' };
+    const atHere = (k) => I.info.at && I.info.at[k] === W.cell;
+    const here = isTess() ? room.key : (PRESET_INST[st.preset] && atHere(PRESET_INST[st.preset]) ? PRESET_INST[st.preset] : Object.keys(I.info.at || {}).find(atHere));
+    const card = isTess() ? instrumentCard(st.sel || room.key) : houseCard2(st.sel || here);
+    if (card) passport.append(st.sel && st.sel !== here ? h('p', { class: 'stage-note' }, 'Прибор, на который ты нажал (нажми на стену — вернуться к прибору этой комнаты):') : null, card);
+    if (st.preset && presetsOf()[st.preset]) passport.append(h('p', { class: 'stage-note' }, presetsOf()[st.preset].note));
     const tk = H.g.join() + '|' + H.frictionDeg + '|' + (H.id || 't');
     if (tk !== tableKey) { tableKey = tk; clearEl(gTableBox); gTableBox.append(gravityTableEl()); }
     passport.append(gTableBox);

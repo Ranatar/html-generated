@@ -151,6 +151,15 @@ check('световая сетка: «оба» из адреса', await p.evalu
   check('дом: адрес открывает 120-ячейник «гребень вверх»', await p.evaluate(() => document.getElementById('houseSel').value === '120-cell:flat' && window.anaKata.modes.inside._debug.H.rooms.length === 120));
   await p.goto('about:blank'); await p.goto(file + h1); await p.waitForTimeout(3000);
   check('дом: адрес сохраняет полётный 600-ячейник', await p.evaluate(() => document.getElementById('houseSel').value === '600-cell:flight' && window.anaKata.modes.inside._debug.H.rooms.length === 600));
+  // приборы дома: пресет «Обход ребра» и карточка стрелки с недостатком 148,4° у 5-ячейника
+  await p.selectOption('#houseSel', '5-cell'); await p.waitForTimeout(2000);
+  await p.evaluate(() => { for (const b of document.querySelectorAll('#mode-inside .presets button')) if (b.textContent === 'Обход ребра') b.click(); });
+  await p.waitForTimeout(1200);
+  const gy = await p.evaluate(() => document.querySelector('#mode-inside .right').innerText);
+  check('дом: стрелка-гироскоп у 5-ячейника — 148,4°', /Стрелка-гироскоп/.test(gy) && /148,4/.test(gy), gy.match(/148[,.]\d/)?.[0]);
+  await p.evaluate(() => { for (const b of document.querySelectorAll('#mode-inside .presets button')) if (b.textContent === 'Длинный коридор') b.click(); });
+  await p.waitForTimeout(1200);
+  check('дом: замкнутая прямая 5-ячейника — тетраспираль из 5 комнат', await p.evaluate(() => /тетраспирали/.test(document.querySelector('#mode-inside .right').innerText) && window.anaKata.modes.inside._debug.I.info.line.roomsCount === 5));
   await p.selectOption('#houseSel', 'tesseract'); await p.waitForTimeout(1500);
   check('дом: обратно в тессеракт — приборы на месте', await p.evaluate(() => window.anaKata.modes.inside._debug.H.id === undefined && !location.hash.includes('h=')));
 }

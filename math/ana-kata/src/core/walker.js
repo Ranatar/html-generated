@@ -442,6 +442,7 @@ export function resetFrame(W) { W.T = identity(3); W.refCell = W.cell; W.distanc
 // Взять/поставить стрелку-гироскоп.
 export function toggleArrow(W) {
   const g = W.inst.info.gyro;
+  if (!g) return 'far';
   const near = W.cell === g.cell && Math.hypot(W.p[0] - g.pos[0], W.p[2] - g.pos[2]) < 1.6;
   if (W.arrow) {
     if (near) { W.arrowAngle = angleToStand(W); W.standDir = normalize(projOut(W.arrow.v, UP)); W.arrow = null; return 'put'; }
@@ -453,7 +454,7 @@ export function toggleArrow(W) {
 // Угол стрелки относительно исходного направления на подставке (если в Юге).
 export function angleToStand(W) {
   const g = W.inst.info.gyro;
-  if (!W.arrow || W.cell !== g.cell) return null;
+  if (!W.arrow || !g || W.cell !== g.cell) return null;
   const a = normalize(projOut(W.arrow.v, UP)), b = g.dir;
   return Math.atan2(dot(cross3(b, a), UP), dot(a, b));
 }
