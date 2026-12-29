@@ -9,17 +9,20 @@ export function createBody4(opts = {}) {
     P: opts.P ? opts.P.slice() : [2.3, H4.eye, 0.3, 2],
     // строки в координатах (x, z, w)
     Hf: opts.Hf ? opts.Hf.map((r) => r.slice()) : [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
-    pitch: 0, tilt: 0, tiltTarget: 0,
+    pitch: 0, tilt: 0, tiltTarget: 0, roll: 0, rollTarget: 0,
   };
 }
 const toXZW = (v) => [v[0], v[2], v[3]];
 const from3 = (v3, y = 0) => [v3[0], y, v3[1], v3[2]];
-// Полный репер 4D: right, up, fwd, ana (наклон гиперплоскости — поворот в плоскости fwd–ana на угол tilt).
+// Полный репер 4D: right, up, fwd, ana. Наклон гиперплоскости — поворот в плоскости fwd–ana на угол tilt,
+// затем поворот в плоскости right–ana на угол roll (все три горизонтальные плоскости — равноправны).
 export function frame4(B) {
   const [r, f, a] = B.Hf;
   const c = Math.cos(B.tilt), s = Math.sin(B.tilt);
   const f2 = f.map((x, i) => c * x + s * a[i]), a2 = a.map((x, i) => -s * f[i] + c * x);
-  return [from3(r), [0, 1, 0, 0], from3(f2), from3(a2)];
+  const cr = Math.cos(B.roll || 0), sr = Math.sin(B.roll || 0);
+  const r3 = r.map((x, i) => cr * x + sr * a2[i]), a3 = a2.map((x, i) => -sr * r[i] + cr * x);
+  return [from3(r3), [0, 1, 0, 0], from3(f2), from3(a3)];
 }
 function rot3(Hf, i, j, ang) {
   const c = Math.cos(ang), s = Math.sin(ang);
@@ -34,7 +37,12 @@ function rot3(Hf, i, j, ang) {
 }
 export const yaw4 = (B, ang) => { B.Hf = rot3(B.Hf, 0, 1, ang); };
 // Сохранить наклон в базовый репер (после «пробела» поворот становится частью репера).
-export function bakeTilt(B) { B.Hf = rot3(B.Hf, 1, 2, B.tilt); B.tiltTarget -= B.tilt; B.tilt = 0; }
+export function bakeTilt(B) {
+  B.Hf = rot3(B.Hf, 1, 2, B.tilt); B.tiltTarget -= B.tilt; B.tilt = 0;
+  if (B.roll) { B.Hf = rot3(B.Hf, 0, 2, B.roll); B.rollTarget -= B.roll; B.roll = 0; }
+}
+// Поворот в плоскости right–ana сразу в репер (клавиши Z/X): «вправо» уходит в ану.
+export const roll4 = (B, ang) => { B.Hf = rot3(B.Hf, 0, 2, ang); };
 
 // Столкновения гипершара с ящиками (только горизонтальные оси; ящик должен перекрывать рост тела по y).
 export function collide4(P, colliders, r = R4) {
@@ -64,6 +72,9 @@ export function step4(B, input, dt, colliders) {
   // плавный наклон гиперплоскости к цели
   const d = B.tiltTarget - B.tilt;
   if (Math.abs(d) > 1e-4) B.tilt += Math.sign(d) * Math.min(Math.abs(d), 2.2 * dt);
+  const dr = (B.rollTarget || 0) - (B.roll || 0);
+  if (Math.abs(dr) > 1e-4) B.roll = (B.roll || 0) + Math.sign(dr) * Math.min(Math.abs(dr), 2.2 * dt);
+  if (input.roll) roll4(B, input.roll);
   const E = frame4(B);
   const sp = (input.run ? 4.2 : 2.2) * dt;
   let move = [0, 0, 0, 0];

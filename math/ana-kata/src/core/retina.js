@@ -1,5 +1,6 @@
 // Глаз четырёхмерца: перспективная камера с трёхмерной сетчаткой N³. Из каждого вокселя в 4D-сцену идёт луч;
-// видимость честная (ближайшее пересечение). Примитивы: гиперпрямоугольники (с поворотом) и трёхмерные сферы.
+// видимость честная (ближайшее пересечение). Примитивы: гиперпрямоугольники (с поворотом), трёхмерные сферы
+// и выпуклые многогранники ℝ⁴, заданные полупространствами (у каждой ячейки-грани свой цвет).
 import { dot, sub, add, scale, normalize } from './vecn.js';
 
 const hex = (s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
@@ -31,6 +32,19 @@ export function rayBox4(o, v, box) {
   if (tn < 0) return null; // камера внутри — не рисуем
   return { t: tn, axis: ax, sign: sg };
 }
+// Выпуклый политоп {x : n_i·x ≤ h_i}: вход — наибольший из «входных» параметров, выход — наименьший из «выходных».
+export function rayPoly4(o, v, p) {
+  let tn = -Infinity, tf = Infinity, f = -1;
+  for (let i = 0; i < p.facets.length; i++) {
+    const F = p.facets[i], dn = dot(F.n, v), s = F.h - dot(F.n, o);
+    if (Math.abs(dn) < 1e-12) { if (s < 0) return null; continue; }
+    const t = s / dn;
+    if (dn < 0) { if (t > tn) { tn = t; f = i; } } else if (t < tf) tf = t;
+    if (tn > tf) return null;
+  }
+  if (tn < 0 || f < 0) return null;
+  return { t: tn, facet: f };
+}
 export function raySphere4(o, v, sph) {
   const oc = sub(o, sph.c);
   const b = dot(oc, v), cc = dot(oc, oc) - sph.r * sph.r, h = b * b - cc;
@@ -42,6 +56,7 @@ export function raySphere4(o, v, sph) {
 // Цвет попадания: у ящика — по грани (если заданы faceColors) или его цвет; лёгкое затенение по нормали.
 function shade(prim, hit, v) {
   let col = prim.rgb;
+  if (prim.kind === 'poly') return prim.facets[hit.facet].rgb.slice();
   if (prim.faceColors && hit.axis >= 0) col = prim.faceColors[hit.axis * 2 + (hit.sign > 0 ? 1 : 0)];
   let nl = 1;
   if (prim.kind === 'sphere') nl = 1;
@@ -59,7 +74,7 @@ export function computeRetina(scene, cam, N) {
     const v = retinaRay(cam, N, i, j, k);
     let best = Infinity, bp = null, bh = null, bi = -1;
     scene.prims.forEach((p, pi) => {
-      const hit = p.kind === 'box' ? rayBox4(cam.C, v, p) : raySphere4(cam.C, v, p);
+      const hit = p.kind === 'box' ? rayBox4(cam.C, v, p) : p.kind === 'poly' ? rayPoly4(cam.C, v, p) : raySphere4(cam.C, v, p);
       if (hit && hit.t < best) { best = hit.t; bp = p; bh = hit; bi = pi; }
     });
     const o = i + N * (j + N * k);
@@ -78,6 +93,16 @@ const ROOMC = ['#c8963e', '#4a5aa8', '#bcd8e2', '#5a524c', '#7f9a84', '#b8613f',
 export function sceneTesseract(R = null) {
   const fc = [ROOMC[1], ROOMC[0], ROOMC[3], ROOMC[2], ROOMC[5], ROOMC[4], ROOMC[7], ROOMC[6]].map(hex);
   return { prims: [{ kind: 'box', lo: [-1, -1, -1, -1], hi: [1, 1, 1, 1], R, center: [0, 0, 0, 0], rgb: [200, 200, 200], faceColors: fc, name: 'тессеракт' }] };
+}
+// Любой из шести правильных политопов снаружи: ячейки — грани-полупространства, цвета — комнат его дома
+// (colors[i] — цвет ячейки i, «#rrggbb»). Описанный радиус — 1,9 (как у тессеракта-ящика ±1 — около 2).
+export function scenePolytope(P, colors, title) {
+  const k = 1.9 / Math.hypot(...P.verts[0]);
+  const facets = P.cells.map((c, i) => {
+    const n = normalize(c.normal), h = dot(n, P.verts[c.verts[0]]) * k;
+    return { n, h, rgb: colors && colors[i] ? hex(colors[i]) : [200, 200, 200] };
+  });
+  return { prims: [{ kind: 'poly', facets, rgb: [200, 200, 200], name: title }] };
 }
 // Трёхмерный дом (упрощённый план виллы) в гиперплоскости w = 0: стены и вещи — тонкие по w.
 export const VILLA = {

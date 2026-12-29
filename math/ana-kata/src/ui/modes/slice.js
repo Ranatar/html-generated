@@ -19,29 +19,31 @@ export function createSlice(ctx) {
   const hud = h('div', { class: 'overlay hud' });
   const lower = h('div', { class: 'lower', hidden: true }, h('canvas'), h('span', { class: 'lower-tag' }, 'ступенью ниже: плоский житель в срезе трёхмерного дома'));
   L.stage.append(canvas, map, hud, lower);
-  L.note.textContent = 'W A S D — идти в срезе, R / F — шаг ана / ката, Пробел — повернуть гиперплоскость на 90° (вперёд ↔ ана), мышь — смотреть.';
+  L.note.textContent = 'W A S D — идти в срезе, R / F — шаг ана / ката, Пробел и V — повернуть гиперплоскость на 90° (вперёд ↔ ана, вправо ↔ ана), Z / X — плавно вправо ↔ ана, мышь — смотреть.';
   const HS = house4();
   let B = createBody4();
   const st = { ghosts: true, tiltDeg: 0 };
   let R = null, active = false, raf = 0, last = 0, dirty = true, lowerOn = false;
   const keys = new Set();
   // на телефоне: джойстик — идти в срезе, кнопки — шаг ана и ката, поворот гиперплоскости
-  const pad = touchPad(L.stage, keys, [{ label: 'ана ↑', keys: ['KeyR'] }, { label: 'ката ↓', keys: ['KeyF'] }, { label: '⟳ 90°', onTap: () => (lowerOn ? lowerTurn() : turn90()) }]);
+  const pad = touchPad(L.stage, keys, [{ label: 'ана ↑', keys: ['KeyR'] }, { label: 'ката ↓', keys: ['KeyF'] }, { label: '⟳ вперёд', onTap: () => (lowerOn ? lowerTurn() : turn90()) }, { label: '⟳ вправо', onTap: () => !lowerOn && roll90() }]);
   let lastSlice = null;
 
   const tiltSl = slider({ label: 'наклон гиперплоскости (вперёд ↔ ана)', min: -90, max: 90, step: 1, value: 0, show: (v) => fmt(v, 0) + '°', onInput: (v) => { B.tiltTarget = v / DEG; B.tilt = v / DEG; dirty = true; ctx.onState(); }, hint: 'Предметы режутся косо и плавно меняют форму.' });
+  const rollSl = slider({ label: 'поворот вправо ↔ ана', min: -90, max: 90, step: 1, value: 0, show: (v) => fmt(v, 0) + '°', onInput: (v) => { B.rollTarget = v / DEG; B.roll = v / DEG; dirty = true; ctx.onState(); }, hint: 'Третья горизонтальная плоскость: «вправо» уходит в ану.' });
   L.left.append(
     h('h2', null, 'Дом из четырёхмерных комнат'),
     h('p', { class: 'lede' }, 'Восемь гиперкомнат 2×2×2 по осям x, z и w. Стены — трёхмерные плиты, двери — проёмы в них. Мебели нет: у четырёхмерных существ ещё не придумана культура. В каждой комнате — одно четырёхмерное тело.'),
     h('p', { class: 'model' }, 'Условность: посетитель — четырёхмерное тело, но видит не трёхмерной сетчаткой, а срезом своей гиперплоскостью. Настоящий глаз — в режиме «Глаз».'),
-    tiltSl,
+    tiltSl, rollSl,
     h('div', { class: 'row' },
-      h('button', { class: 'btn', onclick: () => turn90() }, '⟲ 90° (Пробел)'),
-      h('button', { class: 'btn', onclick: () => { B = createBody4(); tiltSl.set(0); dirty = true; } }, 'в начало')),
+      h('button', { class: 'btn', onclick: () => turn90() }, '⟲ 90° вперёд↔ана (Пробел)'),
+      h('button', { class: 'btn', onclick: () => roll90() }, '⟲ 90° вправо↔ана (V)'),
+      h('button', { class: 'btn', onclick: () => { B = createBody4(); tiltSl.set(0); rollSl.set(0); dirty = true; } }, 'в начало')),
     check('призраки тел рядом по ана и ката', true, (v) => { st.ghosts = v; dirty = true; }),
     h('p', { class: 'model' }, 'Призраки — срезы на 0,45 м ана (тёплые) и ката (холодные): подсказка, а не то, что видит посетитель.'),
     h('h3', null, 'Клавиши'),
-    h('div', { class: 'keys', html: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> идти · <kbd>R</kbd> ана · <kbd>F</kbd> ката · <kbd>Пробел</kbd> поворот 90° · <kbd>Q</kbd>/<kbd>E</kbd> поворот в срезе · мышь — смотреть' }),
+    h('div', { class: 'keys', html: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> идти · <kbd>R</kbd> ана · <kbd>F</kbd> ката · <kbd>Пробел</kbd> поворот 90° · <kbd>Q</kbd>/<kbd>E</kbd> поворот в срезе (вправо↔вперёд) · <kbd>Z</kbd>/<kbd>X</kbd> поворот вправо↔ана · <kbd>V</kbd> вправо↔ана на 90° · мышь — смотреть' }),
     riddleBox([
       { q: 'Глом радиуса 0,9 м: радиус его среза в 0,5 м ана от центра?', answer: Math.sqrt(0.81 - 0.25), tol: 0.002, explain: '√(R² − w²).' },
       { q: 'Сколько гиперкомнат граничит с одной (через стены с проёмами)?', answer: 3, explain: 'По одной соседке вдоль x, z и w.' },
@@ -50,13 +52,15 @@ export function createSlice(ctx) {
   const passport = h('div');
   L.right.append(h('h2', null, 'Паспорт'), passport);
 
-  function turn90() { bakeTilt(B); B.tiltTarget = Math.PI / 2; dirty = true; ctx.toast('Гиперплоскость поворачивается: «вперёд» становится «ана»'); }
+  function turn90() { bakeTilt(B); tiltSl.set(0); rollSl.set(0); B.tiltTarget = Math.PI / 2; dirty = true; ctx.toast('Гиперплоскость поворачивается: «вперёд» становится «ана»'); }
+  function roll90() { bakeTilt(B); tiltSl.set(0); rollSl.set(0); B.rollTarget = Math.PI / 2; dirty = true; ctx.toast('Гиперплоскость поворачивается: «вправо» становится «ана»'); }
 
   const isTyping = (e) => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
   window.addEventListener('keydown', (e) => {
     if (!active || isTyping(e)) return;
-    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyF', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { keys.add(e.code); e.preventDefault(); }
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyF', 'KeyQ', 'KeyE', 'KeyZ', 'KeyX', 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { keys.add(e.code); e.preventDefault(); }
     if (e.code === 'Space') { e.preventDefault(); if (lowerOn) lowerTurn(); else turn90(); }
+    if (e.code === 'KeyV' && !lowerOn) roll90();
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
   const look = { yaw: 0, pitch: 0 };
@@ -132,12 +136,13 @@ export function createSlice(ctx) {
       fx: Math.max(-1, Math.min(1, (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0) + pad.y)),
       sx: Math.max(-1, Math.min(1, (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0) + pad.x)),
       ana: (k('KeyR') ? 1 : 0) - (k('KeyF') ? 1 : 0),
+      roll: ((k('KeyX') ? 1 : 0) - (k('KeyZ') ? 1 : 0)) * 1.2 * dt,
       yaw: -look.yaw + ((k('KeyE') || k('ArrowRight') ? 1 : 0) - (k('KeyQ') || k('ArrowLeft') ? 1 : 0)) * -1.5 * dt,
       pitch: look.pitch, run: k('ShiftLeft') || k('ShiftRight'),
     };
     look.yaw = 0; look.pitch = 0;
-    const moving = input.fx || input.sx || input.ana || input.yaw || Math.abs(B.tiltTarget - B.tilt) > 1e-4;
-    if (moving) { step4(B, input, dt, HS.colliders); dirty = true; if (Math.abs(B.tiltTarget - B.tilt) < 1e-4) tiltSl.set(Math.round(B.tilt * DEG)); }
+    const moving = input.fx || input.sx || input.ana || input.yaw || input.roll || Math.abs(B.tiltTarget - B.tilt) > 1e-4 || Math.abs(B.rollTarget - B.roll) > 1e-4;
+    if (moving) { step4(B, input, dt, HS.colliders); dirty = true; if (Math.abs(B.tiltTarget - B.tilt) < 1e-4) tiltSl.set(Math.round(B.tilt * DEG)); if (Math.abs(B.rollTarget - B.roll) < 1e-4) rollSl.set(Math.round(B.roll * DEG)); }
     else if (input.pitch) { B.pitch = Math.max(-1.3, Math.min(1.3, B.pitch + input.pitch)); }
     if (dirty) { dirty = false; resliced(); drawMap(); updatePassport(); ctx.onState(); }
     render();
@@ -197,6 +202,7 @@ export function createSlice(ctx) {
       ['точка (x; y; z; w)', '(' + B.P.map((x) => fmt(x, 2)).join('; ') + ')'],
       ['ана — это', '(' + [E[3][0], E[3][2], E[3][3]].map((x) => fmt(x, 2)).join('; ') + ') по (x; z; w)'],
       ['наклон', fmt(B.tilt * DEG, 0) + '°'],
+      ['вправо ↔ ана', fmt((B.roll || 0) * DEG, 0) + '°'],
       ['тело комнаты', body.info.title],
       ['до его центра по ана', fmt(d, 2) + ' м'],
       ['треугольников среза', lastSlice ? lastSlice.count / 3 : 0],
@@ -280,11 +286,12 @@ export function createSlice(ctx) {
     activate() { if (!R) initThree(); active = true; dirty = true; last = 0; raf = requestAnimationFrame(frame); canvas.focus(); },
     deactivate() { active = false; cancelAnimationFrame(raf); keys.clear(); },
     setLower,
-    getState() { const r = (x) => Math.round(x * 100) / 100; return { x: r(B.P[0]), z: r(B.P[2]), w: r(B.P[3]), h: B.Hf.flat().map((x) => r(x)).join('_'), tl: Math.round(B.tilt * DEG) }; },
+    getState() { const r = (x) => Math.round(x * 100) / 100; return { x: r(B.P[0]), z: r(B.P[2]), w: r(B.P[3]), h: B.Hf.flat().map((x) => r(x)).join('_'), tl: Math.round(B.tilt * DEG), ...(B.roll ? { rl: Math.round(B.roll * DEG) } : {}) }; },
     setState(s) {
       if (typeof s.x === 'number') B.P = collide4([s.x, H4.eye, +s.z || 0, +s.w || 0], HS.colliders);
       if (typeof s.h === 'string') { const v = s.h.split('_').map(Number); if (v.length === 9 && v.every(isFinite)) B.Hf = [v.slice(0, 3), v.slice(3, 6), v.slice(6, 9)]; }
       if (typeof s.tl === 'number') { B.tilt = B.tiltTarget = s.tl / DEG; tiltSl.set(s.tl); }
+      B.roll = B.rollTarget = typeof s.rl === 'number' ? s.rl / DEG : 0; rollSl.set(typeof s.rl === 'number' ? s.rl : 0);
       dirty = true;
     },
     redraw() { dirty = true; },

@@ -11,17 +11,20 @@ await page.goto(server.url + '#m=eye&au=0');
 await page.waitForTimeout(1500);
 const N = 40;
 let worst = 1;
-for (const sc of ['tess', 'pair', 'room', 'villa']) for (const ang of ['0_0_0_0_0_0', '30_-20_40_10_25_-15']) {
-  const res = await page.evaluate(({ sc, ang, N }) => {
+const cases = [];
+for (const sc of ['tess', 'pair', 'room', 'villa']) cases.push({ sc });
+for (const ep of ['5-cell', 'tesseract', '16-cell', '24-cell', '120-cell', '600-cell']) cases.push({ sc: 'poly', ep });
+for (const { sc, ep } of cases) for (const ang of ['0_0_0_0_0_0', '30_-20_40_10_25_-15']) {
+  const res = await page.evaluate(({ sc, ep, ang, N }) => {
     const m = window.anaKata.modes.eye;
-    m.setState({ sc, a: ang, au: 0 });
+    m.setState(ep ? { sc, ep, a: ang, au: 0 } : { sc, a: ang, au: 0 });
     const d = m._debug;
     const cam = d.camera();
     const scene = d.SCENES[sc].make();
     d.R.setScene(scene);
     d.R.compute(cam, N);
     return { cam, scene, gpu: Array.from(d.R.readback(N)), map: d.R.map };
-  }, { sc, ang, N });
+  }, { sc, ep, ang, N });
   const cpu = computeRetina(res.scene, res.cam, N);
   let same = 0, hits = 0;
   for (let i = 0; i < N * N * N; i++) {
@@ -32,7 +35,7 @@ for (const sc of ['tess', 'pair', 'room', 'villa']) for (const ang of ['0_0_0_0_
   }
   const frac = same / (N * N * N);
   worst = Math.min(worst, frac);
-  console.log(sc, ang, 'совпадает', (frac * 100).toFixed(3) + ' %', 'занятых вокселей', hits);
+  console.log(sc + (ep ? ':' + ep : ''), ang, 'совпадает', (frac * 100).toFixed(3) + ' %', 'занятых вокселей', hits);
 }
 await b.close();
 await server.close();

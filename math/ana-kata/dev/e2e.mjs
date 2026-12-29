@@ -66,10 +66,10 @@ const climbed = await p.evaluate(async () => {
   return true;
 });
 await p.evaluate(() => window.anaKata.modes.inside._debug.R.setScale(0.25)); // программный WebGL медленный: кадры реже
-await p.keyboard.press('KeyF');
+await p.keyboard.press('KeyC');
 let room = '';
 for (let i = 0; i < 40; i++) { await p.waitForTimeout(500); room = await p.evaluate(() => { const d = window.anaKata.modes.inside._debug; return d.H.rooms[d.W.cell].name + '/' + d.W.mode; }); if (room.startsWith('Подпол')) break; }
-check('Изнутри: F — вниз в Подпол', climbed && room.startsWith('Подпол'), room);
+check('Изнутри: C — вниз в Подпол', climbed && room.startsWith('Подпол'), room);
 // Сечение: пробел и R
 await p.click('.tabs button[data-mode="slice"]'); await p.waitForTimeout(600);
 await p.focus('#mode-slice canvas');
@@ -80,6 +80,17 @@ check('Сечение: F — шаг ката', w1 < w0 - 0.1, w0 + ' → ' + w1)
 await p.keyboard.press('Space'); await p.waitForTimeout(2500);
 const tilt = await p.evaluate(() => window.anaKata.modes.slice._debug.B.tilt);
 check('Сечение: пробел поворачивает гиперплоскость', Math.abs(tilt - Math.PI / 2) < 0.05, String(tilt));
+await p.keyboard.press('KeyV'); await p.waitForTimeout(2500);
+const roll = await p.evaluate(() => ({ r: window.anaKata.modes.slice._debug.B.roll, hash: location.hash }));
+check('Сечение: V поворачивает вправо ↔ ана', Math.abs(roll.r - Math.PI / 2) < 0.05 && roll.hash.includes('rl=90'), JSON.stringify(roll));
+// Снаружи: дом 24-ячейника — пояса в легенде, скрытие пояса
+await p.evaluate(() => window.anaKata.go('outside', { poly: '24-cell' })); await p.waitForTimeout(1200);
+const leg = {}; leg.n0 = await p.evaluate(() => { const boxes = [...document.querySelectorAll('#mode-outside .rooms-legend input[type=checkbox]')]; const n0 = boxes.length; boxes[0]?.click(); return n0; }); await p.waitForTimeout(800); const legH = await p.evaluate(() => location.hash); Object.assign(leg, { hash: legH });
+check('Снаружи: 24-ячейник — пояса дома в легенде, скрытие в адресе', leg.n0 >= 3 && /hd=[1-9]/.test(leg.hash), JSON.stringify(leg));
+// Глаз: политоп снаружи
+await p.evaluate(() => window.anaKata.go('eye', { sc: 'poly', ep: '600-cell' })); await p.waitForTimeout(1500);
+const ep = await p.evaluate(() => document.querySelector('#mode-eye .right').innerText);
+check('Глаз: 600-ячейник снаружи — паспорт', /600/.test(ep) && /обращены к глазу/.test(ep), ep.slice(0, 80).replace(/\n/g, ' '));
 // Фокусы: все шесть
 await p.click('.tabs button[data-mode="tricks"]'); await p.waitForTimeout(500);
 for (const tr of ['chest', 'knot', 'glove', 'wall', 'inside', 'pass']) {

@@ -256,7 +256,7 @@ export function ladderDownNear(W) {
   for (const D of room.laddersDown) if (horiz(W.p, D.stand) < 1.3) return D;
   return null;
 }
-// Люк в полу рядом: можно спуститься (F).
+// Люк в полу рядом: можно спуститься (C).
 export function hatchNear(W) {
   if (W.mode !== 'walk') return null;
   const room = W.H.rooms[W.cell], fh = room.floorHatch;

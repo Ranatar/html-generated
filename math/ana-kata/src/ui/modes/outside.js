@@ -8,10 +8,10 @@ import { polytope, POLY_ORDER, POLYTOPES, schlegelDistance } from '../../core/po
 import { rot4FromAngles, PLANES4, PLANE_NAMES, qmul, qaxis, rot4FromQuats, alignToW } from '../../core/rot4.js';
 import { matVec, matMul, scale, sub, add, centroid, lerp, normalize } from '../../core/vecn.js';
 import { tesseractHouse } from '../../core/rooms.js';
+import { buildHouse, HOUSES } from '../../core/house.js';
 import { projectWith, edgePoly, anaKataColor, cssVar, fitCanvas } from '../../render/project.js';
 import { orbitControls } from '../touch.js';
 
-const ROOM_COLORS = () => tesseractHouse().rooms.map((r) => r.color);
 
 export function createOutside(ctx) {
   const L = instrument('outside');
@@ -25,14 +25,39 @@ export function createOutside(ctx) {
   let autoR = rot4FromQuats(autoQ.l, autoQ.r);
 
   // ── пульт ──
-  const polySeg = seg(POLY_ORDER.map((p) => [p, POLYTOPES[p].title]), st.poly, (v) => { st.poly = v; rebuild(); ctx.onState(); });
+  const polySeg = seg(POLY_ORDER.map((p) => [p, POLYTOPES[p].title]), st.poly, (v) => { st.poly = v; st.hide = 0; renderLegend(); rebuild(); ctx.onState(); });
   const pjSeg = seg([['persp', 'перспектива'], ['ortho', 'ортогональная'], ['schlegel', 'Шлегель'], ['stereo', 'стереографическая']], st.pj, (v) => { st.pj = v; ctx.onState(); });
   const sliders = PLANE_NAMES.map((name, k) => slider({ label: 'плоскость ' + name, min: -180, max: 180, step: 1, value: 0, show: (v) => fmt(v, 0) + '°', onInput: (v) => { st.ang[k] = v * Math.PI / 180; ctx.onState(); } }));
+  // Ячейки — комнаты дома: у тессеракта по одной, у домов Архитектора — поясами (у 600-ячейника — классами уклона).
+  // Цвета и пояса — того варианта, в котором сейчас посетитель, иначе первого.
   const roomChecks = h('div', { class: 'rooms-legend' });
-  const roomBoxes = tesseractHouse().rooms.map((r, i) => {
-    const c = check(h('span', null, h('span', { class: 'swatch', style: { background: r.color } }), r.name), true, (on) => { st.hide = on ? st.hide & ~(1 << i) : st.hide | (1 << i); ctx.onState(); });
-    roomChecks.append(c); return c;
-  });
+  const legendNote = h('div', { class: 'hint keys' });
+  const metaCache = new Map();
+  function houseMeta(poly) {
+    if (poly === 'tesseract') { const rs = tesseractHouse().rooms; return { colors: rs.map((r) => r.color), groups: rs.map((r, i) => ({ name: r.name, color: r.color, cells: [i] })) }; }
+    if (!HOUSES[poly]) return null;
+    const vis = ctx.shared.visitor, v = vis && vis.house === poly && vis.variant ? vis.variant : Object.keys(HOUSES[poly].variants)[0];
+    const key = poly + ':' + v;
+    if (!metaCache.has(key)) {
+      const H = buildHouse(poly, v), groups = new Map();
+      H.rooms.forEach((r, i) => { const g = r.name.replace(/ · \d+$/, ''); if (!groups.has(r.layer)) groups.set(r.layer, { name: g, color: r.color, cells: [] }); groups.get(r.layer).cells.push(i); });
+      metaCache.set(key, { colors: H.rooms.map((r) => r.color), groups: [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([, g]) => g), variant: HOUSES[poly].variants[v].title || v });
+    }
+    return metaCache.get(key);
+  }
+  let roomBoxes = [], hiddenCells = new Set();
+  function renderLegend() {
+    clearEl(roomChecks);
+    const M = houseMeta(st.poly);
+    if (!M) { roomBoxes = []; legendNote.textContent = ''; return; }
+    legendNote.textContent = st.poly === 'tesseract' ? 'У тессеракта ячейки — комнаты дома, цвета те же:' : `Ячейки — комнаты дома Архитектора (${M.variant}), по поясам:`;
+    roomBoxes = M.groups.map((g, i) => {
+      const c = check(h('span', null, h('span', { class: 'swatch', style: { background: g.color } }), g.name + (g.cells.length > 1 ? ' (' + g.cells.length + ')' : '')), !(st.hide >> i & 1), (on) => { st.hide = on ? st.hide & ~(1 << i) : st.hide | (1 << i); syncHidden(); ctx.onState(); });
+      roomChecks.append(c); return c;
+    });
+    syncHidden();
+  }
+  function syncHidden() { const M = houseMeta(st.poly); hiddenCells = new Set(); if (M) M.groups.forEach((g, i) => { if (st.hide >> i & 1) g.cells.forEach((c) => hiddenCells.add(c)); }); }
   L.left.append(
     h('h2', null, 'Вид снаружи'),
     h('p', { class: 'lede' }, 'Четырёхмерное тело нельзя увидеть целиком — только его трёхмерную тень. Повороты в плоскостях с осью w выворачивают тень наизнанку: внутренний куб тессеракта становится внешним.'),
@@ -44,7 +69,7 @@ export function createOutside(ctx) {
     h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { st.ang = [0, 0, 0, 0, 0, 0]; sliders.forEach((s) => s.set(0)); autoQ.l = [1, 0, 0, 0]; autoQ.r = [1, 0, 0, 0]; autoR = rot4FromQuats(autoQ.l, autoQ.r); ctx.onState(); } }, 'сбросить')),
     h('h3', null, 'Ячейки'),
     check('окрасить ячейки', true, (v) => { st.cells = v; rebuild(); ctx.onState(); }),
-    h('div', { class: 'hint keys' }, 'У тессеракта ячейки — комнаты дома, цвета те же:'), roomChecks,
+    legendNote, roomChecks,
     riddleBox([
       { q: 'Сколько кубов-ячеек у тессеракта?', answer: 8 },
       { q: 'Сколько ячеек сходится у ребра 600-ячейника?', answer: () => polytope('600-cell').peaks[0].cells.length },
@@ -105,7 +130,7 @@ export function createOutside(ctx) {
     // грани ячеек: каждая ячейка — свои грани, слегка стянутые к центру ячейки (в 4D)
     faceData = [];
     if (st.cells) {
-      const colors = st.poly === 'tesseract' ? ROOM_COLORS() : null;
+      const HM = houseMeta(st.poly), colors = HM ? HM.colors : null;
       P.cells.forEach((c, ci) => {
         for (const ri of c.ridges) {
           const r = P.ridges[ri];
@@ -153,9 +178,8 @@ export function createOutside(ctx) {
     const kind = st.pj === 'stereo' ? 'stereo' : st.pj === 'ortho' ? 'ortho' : 'persp';
     const rad = (fitR || 2) * (st.poly === '600-cell' || st.poly === '120-cell' ? 0.0035 : 0.007) * (st.poly === 'tesseract' ? 1.4 : 1);
     let k = 0;
-    const hideCells = st.poly === 'tesseract' ? st.hide : 0;
     const hiddenVerts = new Set();
-    if (hideCells) { const shown = new Set(); P.cells.forEach((c, ci) => { if (!(hideCells >> ci & 1)) c.verts.forEach((v) => shown.add(v)); }); P.verts.forEach((_, i) => { if (!shown.has(i)) hiddenVerts.add(i); }); }
+    if (hiddenCells.size) { const shown = new Set(); P.cells.forEach((c, ci) => { if (!hiddenCells.has(ci)) c.verts.forEach((v) => shown.add(v)); }); P.verts.forEach((_, i) => { if (!shown.has(i)) hiddenVerts.add(i); }); }
     for (const [a, b] of P.edges) {
       const poly = hiddenVerts.has(a) || hiddenVerts.has(b) ? null : edgePoly(RV[a], RV[b], kind, D(), kind === 'stereo' ? segs : 1);
       for (let s = 0; s < segs; s++) {
@@ -182,7 +206,7 @@ export function createOutside(ctx) {
       let o = 0;
       const shrink = 0.86;
       for (const f of faceData) {
-        const hidden = hideCells >> f.cell & 1;
+        const hidden = hiddenCells.has(f.cell);
         const cc = matVec(Rm, P.cells[f.cell].center);
         const pts = f.verts.map((vi) => { const X = lerp(cc, RV[vi], shrink); const p = project(X); return p; });
         if (f.color) tmpC.set(f.color); else tmpC.setHSL((f.cell * 0.618) % 1, 0.5, night ? 0.55 : 0.45);
@@ -193,7 +217,7 @@ export function createOutside(ctx) {
       }
       faceMesh.geometry.attributes.position.needsUpdate = true;
       faceMesh.geometry.attributes.color.needsUpdate = true;
-      faceMesh.material.opacity = st.poly === 'tesseract' ? 0.28 : 0.16;
+      faceMesh.material.opacity = st.poly === 'tesseract' ? 0.28 : st.poly === '600-cell' || st.poly === '120-cell' ? 0.12 : 0.2;
     }
     // посетитель дома
     const vis = ctx.shared.visitor;
@@ -280,17 +304,18 @@ export function createOutside(ctx) {
   return {
     _debug: { get st() { return st; } },
     id: 'outside', title: 'Снаружи', hint: 'Политопы 4D во вращении и четыре проекции', el: L.el,
-    activate() { if (!R) { initThree(); rebuild(); } active = true; last = 0; raf = requestAnimationFrame(frame); },
+    activate() { renderLegend(); if (!R) initThree(); rebuild(); active = true; last = 0; raf = requestAnimationFrame(frame); },
     deactivate() { active = false; cancelAnimationFrame(raf); },
     setLower,
     getState() { return { poly: st.poly, pj: st.pj, a: st.ang.map((x) => Math.round(x * 180 / Math.PI)).join('_'), au: st.auto, hd: st.hide, ce: st.cells }; },
     setState(s) {
-      if (s.poly && POLYTOPES[s.poly] && s.poly !== 'cube') { st.poly = s.poly; polySeg.set(s.poly); }
+      if (s.poly && POLYTOPES[s.poly] && POLYTOPES[s.poly].dim === 4) { st.poly = s.poly; polySeg.set(s.poly); }
       if (s.pj) { st.pj = s.pj; pjSeg.set(s.pj); }
       if (typeof s.a === 'string') { s.a.split('_').forEach((v, k) => { if (k < 6 && isFinite(+v)) { st.ang[k] = (+v) * Math.PI / 180; sliders[k].set(+v); } }); }
       if ('au' in s) st.auto = s.au === 1 || s.au === '1';
-      if (typeof s.hd === 'number') { st.hide = s.hd; roomBoxes.forEach((b, i) => b.set(!(st.hide >> i & 1))); }
+      if (typeof s.hd === 'number') st.hide = s.hd;
       if ('ce' in s) st.cells = s.ce === 1 || s.ce === '1';
+      renderLegend();
       if (R) rebuild();
     },
     redraw() { if (active && !lowerOn && R && P) draw(); },

@@ -81,6 +81,9 @@ function housePresets(H, I) {
     const to = f.meridian.to, a = H.rooms.findIndex((r) => r.stand && r.floorHatch && H.M.cells[H.rooms.indexOf(r)].faces[r.floor].nb === to);
     if (a >= 0) out.downup = { title: 'Вниз и вверх', note: `Сквозь люк — в невесомый «${H.rooms[to].name}», насквозь — и из люка в полу комнаты напротив: там «вниз» стало «вверх».`, auto: [{ wait: 0.6 }, { climb: 'down' }, { fly: 9 }], pose: () => { const r = H.rooms[a], fh = r.floorHatch, fl = H.M.cells[a].faces[r.floor]; let d = sub(fl.center, fh.c); if (norm(d) < 1e-6) d = sub(fl.verts[0], fh.c); d = normalize(axpy(d, -dot(d, fl.m), fl.m)); const foot = axpy(fh.c, fh.r + 0.6, d); return posePoint(H, a, axpy(foot, EYE, [0, 1, 0]), fh.c); } };
   }
+  // «Землетрясение»: развёртка дома сомкнулась только что — склейки появляются одна за другой (луч взгляда проходит
+  // сначала ни одного проёма, потом один, два… — дом открывается вглубь)
+  out.quake = { title: 'Землетрясение', note: 'Развёртка сомкнулась: склейки появляются, и дом открывается проём за проёмом.', quake: true, pose: () => (f.line ? out.line.pose() : startPose(H)) };
   if (f.meridian && f.meridian.lens.length) out.poles = { title: 'Полюс', note: `${f.meridian.lens.length} прямых из середины верхней комнаты — все сходятся в нижней.`, pose: () => ({ cell: f.meridian.from, p: [0, 0, 0], fwd: normalize(H.M.cells[f.meridian.from].faces[0].center) }) };
   return out;
 }
@@ -175,7 +178,7 @@ export function createInside(ctx) {
   let ant = createAnt(cubeWorld().faces.findIndex((f) => f.key === 'x+'));
   const keys = new Set();
   // на телефоне: джойстик — идти, кнопки — вверх/вниз в невесомости и бегом (держат «клавиши» Space, C, Shift)
-  const pad = touchPad(L.stage, keys, [{ label: '▲', keys: ['Space'], title: 'вверх (в невесомости)' }, { label: '▼', keys: ['KeyC'], title: 'вниз (в невесомости)' }, { label: 'бегом', keys: ['ShiftLeft'] }]);
+  const pad = touchPad(L.stage, keys, [{ label: '▲', keys: ['Space'], onDown: () => W && W.mode === 'walk' && doClimb(true), title: 'вверх: лестница или тяга в невесомости' }, { label: '▼', keys: ['KeyC'], onDown: () => W && W.mode === 'walk' && doClimb(false), title: 'вниз: люк, лестница или тяга' }, { label: 'бегом', keys: ['ShiftLeft'] }]);
   let mouse = null, hover = null;
 
   // ── пульт ──
@@ -264,7 +267,7 @@ export function createInside(ctx) {
     h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { resetFrame(W); ctx.toast('Репер обнулён: отсчёт поворота — от этой комнаты'); } }, 'обнулить репер'),
       h('button', { class: 'btn', onclick: () => applyPreset(isTess() ? 'corridor' : 'start') }, 'в начало')),
     h('h3', null, 'Клавиши'),
-    h('div', { class: 'keys', html: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> идти или плыть · мышь — смотреть · <kbd>Shift</kbd> быстрее<br><kbd>R</kbd> подняться по лестнице в Купол · <kbd>F</kbd> спуститься в Подпол<br>в невесомости: <kbd>Space</kbd>/<kbd>C</kbd> вверх/вниз, <kbd>Q</kbd>/<kbd>E</kbd> крен<br><kbd>E</kbd> или <kbd>G</kbd> — взять или поставить стрелку в Юге<br>в невесомости толкаться можно только от поручня или стены — дальше по инерции' }),
+    h('div', { class: 'keys', html: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> идти или плыть · мышь — смотреть · <kbd>Shift</kbd> быстрее<br><kbd>Space</kbd> вверх · <kbd>C</kbd> вниз: на ногах — по лестнице или сквозь люк, в невесомости — тяга (или <kbd>PgUp</kbd>/<kbd>PgDn</kbd>)<br>в невесомости: <kbd>Q</kbd>/<kbd>E</kbd> крен<br><kbd>E</kbd> или <kbd>G</kbd> — взять или поставить стрелку в Юге<br>в невесомости толкаться можно только от поручня или стены — дальше по инерции' }),
     keepTess(riddleBox([
       { q: 'Идёшь прямо по нити Востока. Через сколько комнат вернёшься в Восток?', answer: () => I.info.line.roomsCount, explain: 'Прямая обходит «экватор» из четырёх боковых комнат.' },
       { q: 'Куда ведёт люк в полу Востока?', answer: ['Подпол', 'в подпол'], explain: 'Все шесть полов выходят в одну невесомую комнату.' },
@@ -323,8 +326,11 @@ export function createInside(ctx) {
     if (!active || isTyping(e)) return;
     const k = e.code;
     if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'Space', 'KeyC', 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) { keys.add(k); e.preventDefault(); }
-    if (k === 'KeyR') doClimb(true);
-    if (k === 'KeyF') doClimb(false);
+    if (k === 'PageUp' || k === 'PageDown') e.preventDefault();
+    // вверх и вниз — одни клавиши на всё: в невесомости тяга, на ногах — лестница вверх, люк или лестница вниз
+    // (R и F оставлены «Сечению», где они — ана и ката)
+    if (!e.repeat && W && W.mode === 'walk' && (k === 'Space' || k === 'PageUp')) doClimb(true);
+    if (!e.repeat && W && W.mode === 'walk' && (k === 'KeyC' || k === 'PageDown')) doClimb(false);
     if (k === 'KeyG') doArrow();
     if (k === 'KeyE' && W.mode === 'walk') doAction();
   });
@@ -411,6 +417,7 @@ export function createInside(ctx) {
       const pr = GEN_PRESETS[k] || GEN_PRESETS.start;
       W = createWalker(H, I, pr.pose()); W.holdHorizon = !!st.hold; trail.length = 0; st.sel = null; resetFrame(W); quakeT = -1;
       if (pr.auto) W.auto = pr.auto.map((c) => ({ ...c }));
+      if (pr.quake) quakeT = 0;
       ctx.toast(GEN_PRESETS[k] ? GEN_PRESETS[k].note : ''); ctx.onState();
       return;
     }
@@ -719,9 +726,9 @@ export function createInside(ctx) {
     clearEl(actions);
     let Ln = ladderNear(W), Hn = hatchNear(W), Dn = ladderDownNear(W);
     if (Hn && Dn) { if (Math.hypot(W.p[0] - Dn.stand[0], W.p[2] - Dn.stand[2]) < Math.hypot(W.p[0] - Hn.c[0], W.p[2] - Hn.c[2]) - Hn.r) Hn = null; else Dn = null; }
-    if (Hn) actions.append(h('button', { onclick: () => doClimb(false) }, '↓ в ' + nbName(Hn.face) + ' (F)'));
-    if (Dn) actions.append(h('button', { onclick: () => doClimb(false) }, '↓ по лестнице в ' + nbName(Dn.face) + ' (F)'));
-    if (Ln) actions.append(h('button', { onclick: () => doClimb(true) }, '↑ в ' + nbName(Ln.face) + ' (R)'));
+    if (Hn) actions.append(h('button', { onclick: () => doClimb(false) }, '↓ в ' + nbName(Hn.face) + ' (C)'));
+    if (Dn) actions.append(h('button', { onclick: () => doClimb(false) }, '↓ по лестнице в ' + nbName(Dn.face) + ' (C)'));
+    if (Ln) actions.append(h('button', { onclick: () => doClimb(true) }, '↑ в ' + nbName(Ln.face) + ' (Space)'));
     const g = I.info.gyro;
     if (g && W.cell === g.cell && Math.hypot(W.p[0] - g.pos[0], W.p[2] - g.pos[2]) < 1.6) actions.append(h('button', { onclick: doArrow }, W.arrow ? 'поставить стрелку (G)' : 'взять стрелку (G)'));
   }
@@ -745,7 +752,7 @@ export function createInside(ctx) {
     look.yaw = 0; look.pitch = 0;
     if (input.fx || input.sx) W.auto = null;
     stepWalker(W, input, dt);
-    ctx.shared.visitor = { X: globalPos(W), cell: W.cell, house: H.id || 'tesseract', P: H.toPoly ? H.toPoly(globalPos(W)) : null };
+    ctx.shared.visitor = { X: globalPos(W), cell: W.cell, house: H.id || 'tesseract', variant: H.variant, P: H.toPoly ? H.toPoly(globalPos(W)) : null };
     if (st.trail) { const X4 = ctx.shared.visitor.X, lt = trail[trail.length - 1]; if (!lt || Math.hypot(...X4.map((x, i) => x - lt[i])) > 0.15) { trail.push(X4); if (trail.length > 1500) trail.shift(); } }
     if (quakeT >= 0) { quakeT += dt; st.maxCross = Math.min(32, Math.floor(quakeT * 4)); if (quakeT > 8) quakeT = -1; } else st.maxCross = 32;
     const cam = camNow();

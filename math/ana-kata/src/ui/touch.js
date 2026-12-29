@@ -71,7 +71,7 @@ export function touchPad(stage, keys, buttons = []) {
   const col = h('div', { class: 'touch-ctl tbtns' });
   for (const b of buttons) {
     const el = h('button', { title: b.title || '' }, b.label);
-    const on = (e) => { e.stopPropagation(); e.preventDefault(); if (b.keys) for (const k of b.keys) keys.add(k); else if (b.onTap) b.onTap(); el.classList.add('on'); };
+    const on = (e) => { e.stopPropagation(); e.preventDefault(); if (b.keys) for (const k of b.keys) keys.add(k); else if (b.onTap) b.onTap(); if (b.onDown) b.onDown(); el.classList.add('on'); };
     const off = (e) => { if (b.keys) for (const k of b.keys) keys.delete(k); el.classList.remove('on'); if (e) e.stopPropagation(); };
     el.addEventListener('pointerdown', on);
     el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off);

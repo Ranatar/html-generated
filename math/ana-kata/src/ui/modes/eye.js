@@ -3,7 +3,10 @@ import { h, facts, fmt, check, seg, slider, clearEl } from '../dom.js';
 import { instrument } from '../layout.js';
 import { fx } from '../tex.js';
 import { riddleBox } from '../riddles.js';
-import { computeRetina, sceneTesseract, sceneVilla, VILLA, villaVisibility } from '../../core/retina.js';
+import { computeRetina, sceneTesseract, sceneVilla, VILLA, villaVisibility, scenePolytope } from '../../core/retina.js';
+import { polytope, POLYTOPES, POLY_ORDER } from '../../core/polytope.js';
+import { buildHouse, HOUSES } from '../../core/house.js';
+import { tesseractHouse } from '../../core/rooms.js';
 import { rot4FromAngles, PLANE_NAMES, qmul, qaxis, rot4FromQuats } from '../../core/rot4.js';
 import { matMul, dot } from '../../core/vecn.js';
 import { createRetinaRenderer } from '../../render/retina.js';
@@ -32,7 +35,16 @@ function sceneHyperroom() {
   prims.push({ kind: 'sphere', c: [2, 1.25, 2, 2], r: 0.9, rgb: [255, 210, 122], name: 'глом' });
   return { prims };
 }
+// Любой из шести политопов снаружи; ячейки — цветами комнат его дома (у домов Архитектора — первого варианта).
+let eyePoly = '24-cell';
+const colorCache = new Map();
+function colorsFor(name) {
+  if (!colorCache.has(name)) colorCache.set(name, name === 'tesseract' ? tesseractHouse().rooms.map((r) => r.color) : buildHouse(name, Object.keys(HOUSES[name].variants)[0]).rooms.map((r) => r.color));
+  return colorCache.get(name);
+}
+const scenePoly = () => scenePolytope(polytope(eyePoly), colorsFor(eyePoly), POLYTOPES[eyePoly].title);
 const SCENES = {
+  poly: { title: 'политоп снаружи', make: scenePoly, D: 4.2, fov: 0.95, rot: true },
   tess: { title: 'тессеракт снаружи', make: sceneTesseract, D: 4.2, fov: 0.95, rot: true },
   pair: { title: 'глом и гиперкуб', make: sceneGlomeCube, D: 4.6, fov: 1.0, rot: true },
   room: { title: 'гиперкомната изнутри', make: sceneHyperroom, D: 1.7, fov: 1.35, rot: false, center: [2, 1.6, 2, 2] },
@@ -55,14 +67,16 @@ export function createEye(ctx) {
   const cutSl = slider({ label: 'где разрез', min: -1, max: 1, step: 0.01, value: 1, show: (v) => fmt(v, 2), onInput: (v) => { st.cut = v; } });
   // в гиперкомнате глаз окружён стенами, и сетчатка сплошь занята ими: открываем её разрезом посередине
   function sceneDefaults(k) { if (k === 'room') { st.cutOn = true; st.cut = 0; } else { st.cutOn = false; st.cut = 1; } cutCheck.set(st.cutOn); cutSl.set(st.cut); passT = -1e9; }
-  const sceneSeg = seg(Object.entries(SCENES).map(([k, s]) => [k, s.title]), st.scene, (v) => { st.scene = v; sceneDefaults(v); R && R.setScene(SCENES[v].make()); dirty = true; ctx.onState(); });
+  const sceneSeg = seg(Object.entries(SCENES).map(([k, s]) => [k, s.title]), st.scene, (v) => { st.scene = v; sceneDefaults(v); polyRow.hidden = v !== 'poly'; R && R.setScene(SCENES[v].make()); dirty = true; ctx.onState(); });
+  const polySeg = seg(POLY_ORDER.map((p) => [p, POLYTOPES[p].title]), eyePoly, (v) => { eyePoly = v; if (st.scene === 'poly' && R) R.setScene(SCENES.poly.make()); dirty = true; passT = -1e9; ctx.onState(); });
+  const polyRow = h('div', { hidden: true }, polySeg);
   const resSeg = seg([['24', '24³'], ['32', '32³'], ['48', '48³'], ['64', '64³']], '32', (v) => { st.N = +v; st.layer = Math.min(st.layer, st.N - 1); layerSl.set(st.layer); dirty = true; ctx.onState(); });
   const sliders = PLANE_NAMES.map((name, k) => slider({ label: 'поворот ' + name, min: -180, max: 180, step: 1, value: 0, show: (v) => fmt(v, 0) + '°', onInput: (v) => { st.ang[k] = v * Math.PI / 180; dirty = true; } }));
   const layerSl = slider({ label: 'слой сетчатки (плоский срез)', min: 0, max: 63, step: 1, value: 16, show: (v) => String(v), onInput: (v) => { st.layer = Math.min(v, st.N - 1); drawSliceView(); } });
   L.left.append(
     h('h2', null, 'Глаз четырёхмерца'),
     h('p', { class: 'lede' }, 'Наш глаз проецирует трёхмерный мир на двумерную сетчатку. Глаз четырёхмерца проецирует четырёхмерный мир на трёхмерную. Видимость честная: из каждого вокселя идёт луч, и виден ближайший предмет.'),
-    h('h3', null, 'Что видит'), sceneSeg,
+    h('h3', null, 'Что видит'), sceneSeg, polyRow,
     h('h3', null, 'Сетчатка'), resSeg,
     slider({ label: 'прозрачность слоёв', min: 0.04, max: 0.6, step: 0.01, value: st.op, show: (v) => fmt(v, 2), onInput: (v) => { st.op = v; } }),
     cutCheck, cutSl,
@@ -141,6 +155,12 @@ export function createEye(ctx) {
     if (st.scene === 'villa') {
       const v = villaVisibility(32);
       passport.append(h('div', { class: 'explain' }, h('h3', null, 'Всё нутро сразу'), h('p', null, `Глаз стоит в стороне по четвёртой оси и смотрит на трёхмерный дом, как мы — на план этажа. Видны все комнаты и все вещи разом: ${v.visible} из ${v.total} (полы шести комнат и шесть вещей). Ни одна стена ничего не заслоняет: заслонять пришлось бы по ана, а в ана у дома толщины нет.`), h('p', null, 'Комнаты: ' + VILLA.rooms.map((r) => r.name).join(', ') + '. Вещи: ' + VILLA.things.map((t) => t.name).join(', ') + '.')));
+    } else if (st.scene === 'poly') {
+      // видны ячейки, к которым глаз — с наружной стороны их гиперплоскости
+      const P = polytope(eyePoly), sc = SCENES.poly.make(), C = camera().C;
+      const vis = sc.prims[0].facets.filter((F) => dot(F.n, C) > F.h).length;
+      passport.append(facts([['ячеек', P.cells.length], ['обращены к глазу', vis]]));
+      passport.append(h('div', { class: 'explain' }, h('p', null, `${POLYTOPES[eyePoly].title} снаружи: каждая ячейка — трёхмерная «грань» цветом своей комнаты в доме${eyePoly === 'tesseract' ? '' : ' Архитектора'}. Глаз видит обращённые к нему ячейки — ${vis} из ${P.cells.length}; повороты в плоскостях с осью w меняют, какие именно.`)));
     } else if (st.scene === 'tess') {
       passport.append(h('div', { class: 'explain' }, h('p', null, 'Тессеракт снаружи: глаз видит ячейки, обращённые к нему, — трёхмерные «грани». Цвета — те же, что у комнат дома. Строго вдоль оси w видна одна ячейка — куб, как у куба, видимого спереди, видна одна грань.')));
     } else if (st.scene === 'room') {
@@ -208,9 +228,10 @@ export function createEye(ctx) {
     },
     deactivate() { active = false; cancelAnimationFrame(raf); },
     setLower,
-    getState() { return { sc: st.scene, N: st.N, au: st.auto, a: st.ang.map((x) => Math.round(x * 180 / Math.PI)).join('_') }; },
+    getState() { return { sc: st.scene, ...(st.scene === 'poly' ? { ep: eyePoly } : {}), N: st.N, au: st.auto, a: st.ang.map((x) => Math.round(x * 180 / Math.PI)).join('_') }; },
     setState(s) {
-      if (s.sc && SCENES[s.sc]) { st.scene = s.sc; sceneSeg.set(s.sc); sceneDefaults(s.sc); if (R) R.setScene(SCENES[s.sc].make()); }
+      if (s.ep && POLYTOPES[s.ep] && POLYTOPES[s.ep].dim === 4) { eyePoly = s.ep; polySeg.set(s.ep); }
+      if (s.sc && SCENES[s.sc]) { st.scene = s.sc; polyRow.hidden = s.sc !== 'poly'; sceneSeg.set(s.sc); sceneDefaults(s.sc); if (R) R.setScene(SCENES[s.sc].make()); }
       if (typeof s.N === 'number' && [24, 32, 48, 64].includes(s.N)) { st.N = s.N; resSeg.set(String(s.N)); }
       if ('au' in s) st.auto = s.au === 1 || s.au === '1';
       if (typeof s.a === 'string') s.a.split('_').forEach((v, k) => { if (k < 6 && isFinite(+v)) { st.ang[k] = +v * Math.PI / 180; sliders[k].set(+v); } });

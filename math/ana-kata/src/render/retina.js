@@ -4,9 +4,9 @@ import * as THREE from 'three';
 
 const W = 256;
 export function packPrims(scene) {
-  const boxes = scene.prims.filter((p) => p.kind === 'box'), sph = scene.prims.filter((p) => p.kind === 'sphere');
-  const order = [...boxes, ...sph];
-  const n = boxes.length * 16 + sph.length * 3;
+  const boxes = scene.prims.filter((p) => p.kind === 'box'), sph = scene.prims.filter((p) => p.kind === 'sphere'), polys = scene.prims.filter((p) => p.kind === 'poly');
+  const order = [...boxes, ...sph, ...polys];
+  const n = boxes.length * 16 + sph.length * 3 + polys.reduce((s, p) => s + 1 + 2 * p.facets.length, 0);
   const rows = Math.max(1, Math.ceil(n / W));
   const data = new Float32Array(W * rows * 4);
   let o = 0;
@@ -19,16 +19,18 @@ export function packPrims(scene) {
     for (let k = 0; k < 8; k++) put(...((b.faceColors ? b.faceColors[k] : b.rgb).map((x) => x / 255)), 0);
   }
   for (const s of sph) { put(...s.c); put(s.r, 0, 0, 0); put(...s.rgb.map((x) => x / 255), 0); }
+  // политопы: заголовок (число граней) и по две ячейки текстуры на грань — нормаль и (h, цвет)
+  for (const p of polys) { put(p.facets.length, 0, 0, 0); for (const F of p.facets) { put(...F.n); put(F.h, ...F.rgb.map((x) => x / 255)); } }
   const tex = new THREE.DataTexture(data, W, rows, THREE.RGBAFormat, THREE.FloatType);
   tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.needsUpdate = true;
   // индекс в шейдере → индекс примитива в сцене
   const map = order.map((p) => scene.prims.indexOf(p));
-  return { tex, nb: boxes.length, ns: sph.length, map };
+  return { tex, nb: boxes.length, ns: sph.length, np: polys.length, map };
 }
 
 const COMPUTE_FRAG = `
 precision highp float; precision highp int;
-uniform sampler2D uP; uniform int uNB, uNS, uN;
+uniform sampler2D uP; uniform int uNB, uNS, uNP, uN;
 uniform vec4 uC, uA, uB, uCc, uD; uniform float uTan;
 vec4 tx(int i){ return texelFetch(uP, ivec2(i - (i / ${W}) * ${W}, i / ${W}), 0); }
 void main(){
@@ -68,6 +70,23 @@ void main(){
     if (h < 0.0) continue;
     float t = -b2 - sqrt(h);
     if (t > 0.0 && t < best) { best = t; hit = uNB + s; col = tx(sb + s * 3 + 2).rgb; }
+  }
+  int pb = sb + uNS * 3;
+  for (int q = 0; q < 4; q++) {
+    if (q >= uNP) break;
+    int nf = int(tx(pb).x);
+    float tn = -1e9, tf = 1e9; int fi = -1; bool miss = false;
+    for (int f = 0; f < 1024; f++) {
+      if (f >= nf) break;
+      vec4 n = tx(pb + 1 + f * 2); float hh = tx(pb + 2 + f * 2).x;
+      float dn = dot(n, v), s = hh - dot(n, uC);
+      if (abs(dn) < 1e-12) { if (s < 0.0) { miss = true; break; } continue; }
+      float t = s / dn;
+      if (dn < 0.0) { if (t > tn) { tn = t; fi = f; } } else if (t < tf) tf = t;
+      if (tn > tf) { miss = true; break; }
+    }
+    if (!miss && fi >= 0 && tn > 0.0 && tn < best) { best = tn; hit = uNB + uNS + q; col = tx(pb + 2 + fi * 2).yzw; }
+    pb += 1 + nf * 2;
   }
   if (hit < 0) { gl_FragColor = vec4(0.0); return; }
   gl_FragColor = vec4(col * 0.75 + 0.25 * col, float(hit + 1) / 255.0);
@@ -115,7 +134,7 @@ export function createRetinaRenderer(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, context: gl2, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   // вычисление
-  const cu = { uP: { value: null }, uNB: { value: 0 }, uNS: { value: 0 }, uN: { value: 32 }, uC: { value: new THREE.Vector4() }, uA: { value: new THREE.Vector4() }, uB: { value: new THREE.Vector4() }, uCc: { value: new THREE.Vector4() }, uD: { value: new THREE.Vector4() }, uTan: { value: 0.5 } };
+  const cu = { uP: { value: null }, uNB: { value: 0 }, uNS: { value: 0 }, uNP: { value: 0 }, uN: { value: 32 }, uC: { value: new THREE.Vector4() }, uA: { value: new THREE.Vector4() }, uB: { value: new THREE.Vector4() }, uCc: { value: new THREE.Vector4() }, uD: { value: new THREE.Vector4() }, uTan: { value: 0.5 } };
   const cmat = new THREE.ShaderMaterial({ vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: COMPUTE_FRAG, uniforms: cu, depthTest: false, depthWrite: false });
   const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   const cmesh = new THREE.Mesh(tri, cmat); cmesh.frustumCulled = false;
@@ -133,7 +152,7 @@ export function createRetinaRenderer(canvas) {
   const v4 = (u, a) => u.value.set(a[0], a[1], a[2], a[3]);
   return {
     renderer, vu,
-    setScene(sc) { packed = packPrims(sc); cu.uP.value = packed.tex; cu.uNB.value = packed.nb; cu.uNS.value = packed.ns; },
+    setScene(sc) { packed = packPrims(sc); cu.uP.value = packed.tex; cu.uNB.value = packed.nb; cu.uNS.value = packed.ns; cu.uNP.value = packed.np; },
     // вычислить сетчатку на видеокарте
     compute(cam, N) {
       if (!rt || rtN !== N) { if (rt) rt.dispose(); rt = new THREE.WebGLRenderTarget(N, N * N, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false }); rtN = N; }
