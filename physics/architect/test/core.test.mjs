@@ -53,7 +53,7 @@ test('длинный опыт открывается со снимка с пом
   f.branches[0].head.tick = f.branches[0].head.world.tick = 1e12; f.branches[0].head.hash = physicalHash(f.branches[0].head.world);
   const { contentHash, createdAt, ...body } = f; const text = JSON.stringify({ ...body, contentHash: hashOf(body), createdAt }); assert.ok(contentHash);
   assert.equal(readFile(text).kind, 'experiment');
-  let last; const host = createHost({ post: (m) => { if (m.type === 'reply') last = m; }, now: () => 0 });
+  let clock = 0, last; const host = createHost({ post: (m) => { if (m.type === 'reply') last = m; }, now: () => (clock += 1) });
   host.handle({ type: 'inspect', text }); assert.equal(last.pending, true); host.pump(); host.handle({ type: 'inspection' }); assert.ok(last.pending && last.progress.total >= 1e12); host.handle({ type: 'commit' }); assert.equal(last.report[0].match, null); host.handle({ type: 'step', n: 1 }); assert.equal(last.ok, true);
   assert.equal(host.frame().tick, 1e12 + 1); host.handle({ type: 'seek', tick: 5 }); assert.equal(last.ok, false);
 });

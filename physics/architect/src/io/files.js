@@ -5,6 +5,7 @@ import { INSTRUMENTS } from '../observation/signals.js';
 import { KIND_INFO, buildParts } from '../laws/components.js';
 import { PROFILES, ENGINE_VERSION, checkParam, defaultsOf, diag } from '../laws/params.js';
 import { isVec3 } from '../core/vec.js';
+import { cmpId } from '../core/ids.js';
 import { TASKS } from '../scenarios/tasks.js';
 import { createTimeline, replay, replaySteps, CHECKPOINT_EVERY } from '../history/timeline.js';
 import { createRecorder } from '../history/recorder.js';
@@ -69,7 +70,7 @@ export function checkWorld(w, path = 'world') {
   });
   if (!ds.length && w.params.epsilon === 0) {
     const at = new Map();
-    for (const b of w.entities) { const k = b.x.join(), o = at.get(k); if (o && (o.m > 0 || b.m > 0)) ds.push(...bad('body.coincident', 'entities', `Центры тел «${o.name}» и «${b.name}» совпадают.`)); if (!o || b.m > 0) at.set(k, b); }
+    for (const b of w.entities) { if (KIND_INFO[b.kind].extended) continue; const k = b.x.join(), o = at.get(k); if (o && (o.m > 0 || b.m > 0)) ds.push(...bad('body.coincident', 'entities', `Центры тел «${o.name}» и «${b.name}» совпадают.`)); if (!o || b.m > 0) at.set(k, b); }
   }
   const ext = w.ledger?.external;
   if (!ext || !isVec3(ext.momentum) || !isVec3(ext.angular) || !Number.isFinite(ext.energy) || !Number.isFinite(ext.mass) || !Number.isFinite(w.ledger.exchange)) ds.push(...bad('world.ledger', 'ledger', 'Повреждён счёт внешних воздействий.'));
@@ -92,6 +93,8 @@ export function checkWorld(w, path = 'world') {
 // ---------- файлы R1 ----------
 const R1_RULES = { 'gravity.pairs': 1, 'integrator.verlet-substeps': 1, 'contact.merge': 1, 'kicks.philox': 1 };
 const isR1 = (w) => w && typeof w === 'object' && w.rules && Object.keys(R1_RULES).length === Object.keys(w.rules).length && Object.keys(R1_RULES).every((k) => w.rules[k] === 1);
+/** Что хранил R1: движение и законы сохранения. Топлива, климата и счёта обмена там не было — их не с чем сверять. */
+const motionHash = (w) => hashOf([w.tick, w.halted, w.ledger.external, [...w.entities].sort((a, b) => cmpId(a.id, b.id)).map((b) => [b.id, b.line, b.kind, b.m, b.r, b.x, b.v, b.spin, b.heat, b.parents, b.tracer])]);
 /** Мир R1 → R2: новые механики выключены, поэтому движение тел должно остаться тем же. */
 function fromR1(w) {
   const params = { ...defaultsOf(w.profile), ...w.params };
@@ -104,7 +107,7 @@ function migrate(data) {
   if (!worlds.length || !worlds.every((w) => isR1(w) && Object.hasOwn(PROFILES, String(w.profile)) && Array.isArray(w.entities) && w.entities.every((b) => b && Object.hasOwn(KIND_INFO, String(b.kind))) && w.ledger && w.counters && w.params && isVec3(w.ledger.external?.momentum))) return { data, moved: null };
   const note = 'Файл выпуска R1: новые механики в нём выключены, движение пересчитано по правилам R2.';
   if (data.format === 'architect.universe') { const world = fromR1(data.world); return { data: { ...data, world, worldHash: physicalHash(world) }, moved: note }; }
-  return { moved: note, data: { ...data, branches: data.branches.map((b) => { const world = fromR1(b.head.world); return { ...b, forkHash: null, ...(b.root ? { root: fromR1(b.root) } : {}), head: { ...b.head, world, hash: physicalHash(world) } }; }) } };
+  return { moved: note, data: { ...data, moved: true, branches: data.branches.map((b) => { const world = fromR1(b.head.world); return { ...b, forkHash: null, ...(b.root ? { root: fromR1(b.root) } : {}), head: { ...b.head, world, hash: physicalHash(world) } }; }) } };
 }
 
 /** Разобрать текст файла. Ничего не меняет снаружи: вызывающий сам решает, заменять ли мир. */
@@ -191,10 +194,10 @@ export function createRestore(data, { limit = Infinity } = {}) {
       let r;
       for (;;) { const s = job.next(); if (s.done) { r = s.value; break; } yield { done: done + s.value - b.forkTick, total }; }
       done += b.head.tick - b.forkTick;
-      const actual = physicalHash(r.world), match = forkOk && actual === b.head.hash;
+      const actual = physicalHash(r.world), match = forkOk && (data.moved ? motionHash(r.world) === motionHash(b.head.world) : actual === b.head.hash);
       const head = match ? r.world : { ...b.head.world, branchId: b.id };
       tl.branches.set(b.id, { ...meta(b), forkHash: b.forkHash ?? physicalHash(from), root: from, head, marks: match ? [...marks, head] : [from, head], events, droppedEvents: 0, recorder });
-      line(b, actual, match);
+      line(b, match ? b.head.hash : actual, match);
     }
   }
   const finish = () => { for (const b of data.branches) if (!tl.branches.has(b.id)) blind(b); tl.counter = data.counter; tl.active = data.active; return { timeline: tl, report }; };

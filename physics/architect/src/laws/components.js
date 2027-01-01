@@ -38,7 +38,7 @@ export const COMPONENTS = {
       node: f('Направление наклона', '°', 0, 0, 360, 'Куда в плоскости xy смотрит северный полюс.'),
       cold: f('Нижняя граница', 'K', 273, 0, 1e6, 'Диапазон, в котором отсчёт стресса остановлен.'),
       hot: f('Верхняя граница', 'K', 323, 0, 1e6, 'Диапазон, в котором отсчёт стресса остановлен.'),
-    }, state: { north: [0, 1e9], south: [0, 1e9], flux: [0, 1e30], stress: [0, 1e15], inside: 'boolean' },
+    }, state: { north: [0, 1e9], south: [0, 1e9], flux: [0, 1e30], stress: [0, 1e15], inside: 'boolean', source: 'id' },
   },
   galaxy: {
     label: 'Состав галактики', fields: {
@@ -75,18 +75,23 @@ export const PLANETARY = new Set(['planet', 'moon']);
 
 const START = {
   star: (b) => ({ phase: 'main', progress: 0, progenitor: 0, fuel: b.m }),
-  climate: () => ({ north: 255, south: 255, flux: 0, stress: 0, inside: false }),
+  climate: () => ({ north: 255, south: 255, flux: 0, stress: 0, inside: false, source: null }),
   cloud: () => ({ glow: 0, dense: 0, settled: false }),
   quasar: (b) => ({ gas: b.m / 2 }),
 };
+
+/** Копия полей без −0. */
+export const plain = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === 0 ? 0 : v]));
 
 /** Полный набор компонентов тела данного вида: умолчания + переданное + служебное состояние. */
 export function buildParts(kind, src, b) {
   const out = {};
   for (const id of KIND_INFO[kind]?.parts ?? []) {
-    const given = src[id] && typeof src[id] === 'object' ? src[id] : {};
+    if (src[id] !== undefined && (!src[id] || typeof src[id] !== 'object' || Array.isArray(src[id]))) { out[id] = src[id]; continue; } // негодное отметит проверка
+    const given = plain(src[id] ?? {});
     const fields = Object.fromEntries(Object.entries(COMPONENTS[id].fields).filter(([, d]) => d.def !== null).map(([k, d]) => [k, d.def]));
     out[id] = { ...fields, ...START[id]?.(b), ...given };
+    if (id === 'climate' && given.inside === undefined) { const c = out[id], T = (c.north + c.south) / 2; c.inside = T >= c.cold && T <= c.hot; }
   }
   return out;
 }
@@ -109,15 +114,16 @@ export function checkParts(b, params, path) {
   for (const id of Object.keys(COMPONENTS)) {
     const part = b[id], def = COMPONENTS[id];
     if (!info.parts.includes(id)) { if (part !== undefined) out.push(diag('part.foreign', `${path}.${id}`, `У вида «${info.label}» нет свойства «${def.label}».`)); continue; }
-    if (!part || typeof part !== 'object') { out.push(diag('part.missing', `${path}.${id}`, `Не заданы свойства «${def.label}».`)); continue; }
+    if (!part || typeof part !== 'object' || Array.isArray(part)) { out.push(diag('part.missing', `${path}.${id}`, `Не заданы свойства «${def.label}».`)); continue; }
     for (const k of Object.keys(part)) if (!Object.hasOwn(def.fields, k) && !Object.hasOwn(def.state, k)) out.push(diag('part.field', `${path}.${id}.${k}`, `Неизвестное поле «${k}».`));
     for (const [k, d] of Object.entries(def.fields)) if (!(Number.isFinite(part[k]) && part[k] >= d.min && part[k] <= d.max)) out.push(diag('part.range', `${path}.${id}.${k}`, `«${d.label}»: нужно число от ${d.min} до ${d.max}.`));
     for (const [k, d] of Object.entries(def.state)) {
-      const v = part[k], ok = d === 'boolean' ? typeof v === 'boolean' : typeof d[0] === 'string' ? d.includes(v) : Number.isFinite(v) && v >= d[0] && v <= d[1];
+      const v = part[k], ok = d === 'boolean' ? typeof v === 'boolean' : d === 'id' ? v === null || typeof v === 'string' && v.length <= 120 : typeof d[0] === 'string' ? d.includes(v) : Number.isFinite(v) && v >= d[0] && v <= d[1];
       if (!ok) out.push(diag('part.state', `${path}.${id}.${k}`, `Повреждено состояние «${def.label}».`));
     }
   }
   if (out.length) return out;
+  if (b.galaxy) { const g = b.galaxy, sum = g.stars + g.gas + g.halo + g.core; if (Math.abs(b.m - sum) > 1e-9 * sum) out.push(diag('galaxy.mass', `${path}.m`, 'Масса галактики — сумма её частей.', `Должно быть ${sum}.`)); }
   if (b.star && b.star.fuel > b.m * (1 + 1e-12)) out.push(diag('star.fuel', `${path}.star.fuel`, 'Топлива не может быть больше массы звезды.', `Не больше ${b.m}.`));
   if (b.quasar && b.quasar.gas > b.m * (1 + 1e-12)) out.push(diag('quasar.gas', `${path}.quasar.gas`, 'Газ — часть массы ядра и не может её превышать.', `Не больше ${b.m}.`));
   if (b.climate && b.climate.cold >= b.climate.hot) out.push(diag('climate.range', `${path}.climate.cold`, 'Нижняя граница температуры должна быть меньше верхней.'));

@@ -1,3 +1,4 @@
+import { countEdits } from './compare.js';
 // Причины: предыстория события по ссылкам и парный опыт — случилось ли то же самое в другой ветви.
 
 /** Цепочка предшествующих обстоятельств, от ближайших к дальним. */
@@ -23,7 +24,8 @@ export function counterparts(tl, branchId, event) {
   return [...tl.branches.values()].filter((b) => b.id !== branchId && related(own, b)).map((b) => {
     const all = full(tl, b), found = all.find((e) => e.kind === event.kind && e.participants[0] === who && e.origin === event.origin) ?? null;
     const reached = b.head.tick >= event.tick, child = own.parent === b.id ? own : b.parent === own.id ? b : null;
-    const edits = child ? child.log.filter((l) => !l.command.kind.startsWith('task.')).length : NaN;
+    // в счёт идут правки обеих ветвей после развилки, но не позже события: более поздние на него не влияли
+    const other = child === own ? b : own, edits = child ? countEdits(child.log, 0, event.tick) + countEdits(other.log.filter((l) => l.tick > child.forkTick || (l.tick === child.forkTick && l.revision >= child.forkRevision)), 0, event.tick) : NaN;
     const verdict = found ? 'same' : reached && edits === 1 && event.tick >= child.forkTick ? 'cause' : 'unclear';
     return { branch: b.id, name: b.name, found: found && { tick: found.tick, time: found.time, id: found.id }, reached, edits: Number.isFinite(edits) ? edits : null, change: child?.change ?? null, verdict };
   });

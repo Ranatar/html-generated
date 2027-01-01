@@ -1,22 +1,33 @@
-// Сборка страницы: верхняя строка, сцена, цикл рисования.
-import { h, $, text, show } from './dom.js';
-import { app, start, refresh, colorOf, body, ask } from './app.js';
-import { act, bindKeys } from './actions.js';
-import { home, draftBody } from './dialogs.js';
-import { saveExperiment, saveWorld, openStorage, bindAutosave } from './files.js';
-import { buildLeft, buildRight } from './panels.js';
+// Сборка страницы: верхняя строка, сцена, цикл рисования, указатель.
+import { h, $, num, text, show } from './dom.js';
+import { app, start, refresh, colorOf, body, ask, units, nameOf } from './app.js';
+import { act, bindKeys, toggle } from './actions.js';
+import { home, candidates } from './dialogs.js';
+import { draftBody, anchorOf } from './draft.js';
+import { openStorage, bindAutosave } from './files.js';
+import { buildLeft } from './panel-left.js';
+import { buildRight } from './panel-right.js';
 import { buildDock } from './dock.js';
 import { createStage, conic } from '../view/stage.js';
 import { placesAt } from '../view/chart.js';
+import { LEVELS } from '../view/quality.js';
 import { describe } from './journal.js';
+import { zones } from './traits.js';
+import { choice } from './forms.js';
+import { luminosity } from '../laws/stellar.js';
 import { elements } from '../systems/orbit.js';
-import { add, scale } from '../core/vec.js';
+import { add, sub, scale } from '../core/vec.js';
 
 const canvas = $('#view'), cam = app.camera, stage = createStage(canvas, cam);
 
+/** Прогноз по формуле верен только для двух одиноких тел без смягчения и шума. */
+function foreseen(f) {
+  const heavy = f.bodies.filter((b) => b.m > 0);
+  return !!f.orbit?.eVec && heavy.length === 2 && !heavy.some((b) => b.galaxy || b.halo || b.cloud) && f.params.epsilon === 0 && f.params.noiseSigma === 0;
+}
 function buildTop() {
   const title = h('span', { class: 'title' }), state = h('span', { class: 'state', role: 'status' });
-  const menu = h('div', { class: 'tools' }, h('button', { onclick: saveExperiment, id: 'save' }, 'Сохранить опыт'), h('button', { onclick: saveWorld, class: 'wide-only' }, 'Снимок мира'), h('button', { onclick: () => act('open'), id: 'open' }, 'Открыть'), h('button', { onclick: () => act('help'), 'aria-label': 'Справка' }, '?'));
+  const menu = h('div', { class: 'tools' }, h('button', { onclick: () => act('save'), id: 'save' }, 'Сохранить'), h('button', { onclick: () => act('exports'), id: 'exports' }, 'Выгрузить'), h('button', { onclick: () => act('open'), id: 'open' }, 'Открыть'), h('button', { onclick: () => act('view'), id: 'look' }, 'Вид'), h('button', { onclick: () => act('help'), 'aria-label': 'Справка' }, '?'));
   $('#top').append(h('button', { class: 'brand', onclick: home }, 'Архитектор Вселенной'), title, state, menu);
   app.listeners.add(() => {
     const f = app.frame, on = f && !f.empty && $('#home').hidden;
@@ -29,21 +40,29 @@ function buildTop() {
 }
 
 function buildStageTools() {
-  const LAYERS = [['trails', 'Следы'], ['forecast', 'Прогноз'], ['vectors', 'Скорости'], ['grid', 'Сетка'], ['ghosts', 'Другие ветви']];
-  const buttons = LAYERS.map(([k, l]) => h('button', { 'data-layer': k, onclick: () => { app.layers[k] = !app.layers[k]; refresh(true); } }, l));
+  const LAYERS = [['trails', 'Следы'], ['forecast', 'Прогноз', foreseen], ['vectors', 'Скорости'], ['grid', 'Сетка'], ['zones', 'Зона тепла', (f) => f.params.climate === 'on'], ['halo', 'Тёмная материя', (f) => f.bodies.some((b) => b.galaxy || b.halo)], ['signals', 'Сигналы', (f) => f.instruments.length > 0 || app.waves.length > 0], ['ghosts', 'Другие ветви', (f) => f.branches.length > 1]];
+  const buttons = LAYERS.map(([k, l]) => h('button', { 'data-layer': k, onclick: () => toggle(k) }, l));
   const size = h('button', { onclick: () => { app.trueScale = !app.trueScale; refresh(true); } }, 'Размеры 1 : 1');
-  $('#viewtools').append(...buttons, size, h('button', { onclick: () => act('reset') }, 'Показать всё'), h('button', { onclick: () => act('top') }, 'Сверху'));
-  const legend = $('#legend'), notice = $('#notice');
-  let noticeKey = '';
+  const origin = choice([['inertial', 'Отсчёт: неподвижный'], ['center', 'Отсчёт: центр масс']], (v) => { app.origin = v; refresh(true); }, { 'aria-label': 'Система отсчёта', id: 'origin' });
+  $('#viewtools').append(...buttons, size, origin, h('button', { onclick: () => act('reset') }, 'Показать всё'), h('button', { onclick: () => act('top') }, 'Сверху'));
+  const legend = $('#legend'), notice = $('#notice'), monitor = h('div', { id: 'monitor', hidden: true });
+  $('#stage').append(monitor);
+  let noticeKey = '', originKey = '';
   app.listeners.add(() => {
     const f = app.frame;
     if (!f || f.empty) return;
-    buttons.forEach((b) => b.setAttribute('aria-pressed', String(app.layers[b.dataset.layer])));
+    buttons.forEach((b, i) => { b.setAttribute('aria-pressed', String(app.layers[b.dataset.layer])); show(b, !LAYERS[i][2] || !!LAYERS[i][2](f)); });
     size.setAttribute('aria-pressed', String(app.trueScale));
+    if (app.origin !== 'inertial' && app.origin !== 'center' && !body(app.origin)) app.origin = 'inertial';
+    const ok = app.origin + (body(app.origin)?.name ?? '');
+    if (ok !== originKey) { originKey = ok; while (origin.options.length > 2) origin.remove(2); if (body(app.origin)) origin.append(h('option', { value: app.origin }, `Отсчёт: ${body(app.origin).name}`)); }
+    if (origin.value !== app.origin) origin.value = app.origin;
     text(legend, app.enlarged && !app.trueScale ? 'Тела увеличены' : '');
+    show(monitor, app.diagnostics);
+    if (app.diagnostics) text(monitor, [`Картинка: ${app.quality.fps} кадров/с, ${num(app.quality.cost, 2)} мс на кадр, качество «${LEVELS[app.quality.level].label.toLowerCase()}»${app.quality.auto ? ' (автоматически)' : ''}`, `Расчёт: ${app.mode === 'worker' ? 'отдельный поток' : app.mode === 'main' ? 'основной поток — ' + (app.modeWhy ?? '') : 'сбой'}, ${num(f.rate, 3)} ${units().T} в секунду`, `Тел: ${f.total}, такт ${f.step.num}/${f.step.den} ${units().T}, зерно ${f.seed}`, `Дрейф энергии ${num(f.balance.energy, 2)}`].join('\n'));
     const n = app.toast ? { key: app.toast.message, text: app.toast.message, level: app.toast.level } : f.halted ? { key: f.halted.code, text: `Мир остановлен. ${f.halted.message}`, level: 'error' }
-      : f.notice?.level === 'event' && !f.running ? { key: f.notice.event.id + f.branch, text: describe(f.notice.event, (id) => body(id)?.name ?? id), level: f.notice.event.kind === 'task.done' ? 'good' : 'event' } : f.notice?.level === 'error' ? { key: f.notice.code, text: f.notice.message, level: 'error' } : null;
-    if ((n?.key ?? '') !== noticeKey) { noticeKey = n?.key ?? ''; notice.className = n ? n.level : ''; notice.textContent = n?.text ?? ''; }
+      : f.notice?.level === 'event' && !f.running ? { key: f.notice.event.id + f.branch, text: describe(f.notice.event, nameOf), level: f.notice.event.kind === 'task.done' ? 'good' : 'event', event: f.notice.event.id } : f.notice?.level === 'limit' ? { key: 'limit', text: f.notice.message, level: 'event' } : f.notice?.level === 'error' ? { key: f.notice.code, text: f.notice.message, level: 'error' } : null;
+    if ((n?.key ?? '') !== noticeKey) { noticeKey = n?.key ?? ''; notice.className = n ? n.level : ''; notice.replaceChildren(...(n ? [n.text, n.event ? h('button', { class: 'small', onclick: () => { app.dockTab = 'log'; app.panel = 'dock'; app.openCard(n.event); } }, 'Почему?') : null].filter(Boolean) : [])); }
   });
 }
 
@@ -55,44 +74,73 @@ function buildTabs() {
 }
 
 // ---------- рисование ----------
-const TRAIL_T = 12;
-function paths(list, t, color, alpha, width, bodies) {
-  const from = t - TRAIL_T, part = list.filter((s) => s.t >= from && s.t <= t + 1e-9), out = [];
-  for (const b of bodies) { const pts = part.map((s) => s.at[b.id]).filter(Boolean); if (pts.length > 1) out.push({ points: pts, color, width, alpha }); }
+/** Сколько прошлого держать в следе: около двух оборотов пары или 12 единиц времени. */
+const trailSpan = (f) => (f.orbit?.period && f.bodies.length < 30 ? Math.min(400, Math.max(1, 1.9 * (f.profile === 'planetary.v1' ? 1 : f.orbit.period))) : 12);
+/** Положение начала отсчёта в момент t по ряду; null — отсчёт неподвижный. */
+function originAt(f, list) {
+  if (app.origin === 'inertial') return null;
+  if (app.origin === 'center') return (t) => f.balance.center.map((c, i) => c - f.balance.drift[i] * (f.t - t));
+  const now = body(app.origin)?.x;
+  return now ? (t, at) => at?.[app.origin] ?? placesAt(list, t)?.[app.origin] ?? now : null;
+}
+function paths(list, f, span, color, alpha, width, ids, limit, shift, now) {
+  const from = f.t - span, part = list.filter((s) => s.t >= from && s.t <= f.t + 1e-9), skip = Math.max(1, Math.ceil(part.length / limit)), out = [];
+  for (const id of ids) {
+    const pts = [];
+    for (let i = 0; i < part.length; i++) { if (i % skip && i !== part.length - 1) continue; const x = part[i].at[id]; if (x) pts.push(shift ? add(sub(x, shift(part[i].t, part[i].at)), now) : x); }
+    if (pts.length > 1) out.push({ points: pts, color, width, alpha });
+  }
   return out;
 }
+const pickSeries = (s, f, span) => (s.tail[0]?.t <= f.t - span || s.tail[0]?.tick === s.list[0]?.tick ? s.tail : s.list);
+
 function paint() {
-  requestAnimationFrame(paint);
   const f = app.frame;
   if (!f || f.empty || $('#work').hidden) return;
-  const c = cam.state;
+  const c = cam.state, q = app.quality.now;
   if (c.follow) { const b = body(c.follow); if (b) cam.lookAt(b.x); else { const heir = f.bodies.find((x) => x.parents.includes(c.follow)); c.follow = heir?.id ?? null; if (heir) app.selected = heir.id; } }
-  const own = app.series.get(f.branch), trails = [], ghosts = [], color = colorOf(f.branch);
+  const own = app.series.get(f.branch), trails = [], ghosts = [], color = colorOf(f.branch), span = trailSpan(f), ids = f.bodies.filter((b) => b.m > 0 || f.bodies.length <= 24).map((b) => b.id);
+  const shift = own && originAt(f, own.list), now = shift && (app.origin === 'center' ? f.balance.center : body(app.origin).x);
+  if (shift && !c.follow) { if (app.lastOrigin) cam.lookAt(add(c.target, sub(now, app.lastOrigin))); app.lastOrigin = now; } else app.lastOrigin = null;
   if (app.layers.ghosts) for (const b of f.branches) {
     if (b.id === f.branch) continue;
     const s = app.series.get(b.id);
     if (!s) continue;
-    const fine = s.tail[0]?.t <= f.t - TRAIL_T || s.tail[0]?.tick === s.list[0]?.tick ? s.tail : s.list;
-    trails.push(...paths(fine, f.t, colorOf(b.id), 0.5, 1.2, f.bodies));
+    const fine = pickSeries(s, f, span);
+    trails.push(...paths(fine, f, span, colorOf(b.id), 0.5, 1.2, ids, q.trail, shift, now));
     const at = placesAt(fine, f.t);
-    if (at) ghosts.push({ color: colorOf(b.id), bodies: f.bodies.filter((x) => at[x.id]).map((x) => ({ ...x, x: at[x.id] })) });
+    if (at && f.bodies.length <= 60) ghosts.push({ color: colorOf(b.id), bodies: f.bodies.filter((x) => at[x.id]).map((x) => ({ ...x, x: at[x.id] })) });
   }
-  if (own) { const fine = own.tail[0]?.t <= f.t - TRAIL_T || own.tail[0]?.tick === own.list[0]?.tick ? own.tail : own.list; trails.push(...paths(fine, f.t, color, 0.95, 2, f.bodies)); }
+  if (own) trails.push(...paths(pickSeries(own, f, span), f, span, color, f.bodies.length > 24 ? 0.5 : 0.95, f.bodies.length > 24 ? 1 : 2, ids, q.trail, shift, now));
   // прогноз: только для изолированной пары — в остальных случаях формула неверна
   const forecast = [], o = f.orbit, pair = f.pair?.map(body);
-  if (app.layers.forecast && o?.eVec && pair?.every(Boolean) && f.bodies.filter((b) => !b.tracer).length === 2 && f.params.epsilon === 0 && f.params.noiseSigma === 0) {
+  if (app.layers.forecast && foreseen(f)) {
     const M = pair[0].m + pair[1].m, rel = conic(o);
     for (const k of [-pair[1].m / M, pair[0].m / M]) if (Math.abs(k) > 0.01) forecast.push(rel.map((p) => add(f.balance.center, scale(p, k))));
   }
-  const vmax = Math.max(1e-12, ...f.bodies.map((b) => Math.hypot(...b.v))), unit = c.distance * 0.16 / vmax;
-  const arrows = f.bodies.map((b) => ({ from: b.x, vec: scale(b.v, unit), color: b.id === app.selected ? '#e8ebf2' : color, label: '' }));
+  const base = app.origin === 'inertial' ? [0, 0, 0] : app.origin === 'center' ? f.balance.drift : body(app.origin).v, arrows = [];
+  const vmax = Math.max(1e-12, ...f.bodies.map((b) => Math.hypot(...sub(b.v, base)))), unit = c.distance * 0.16 / vmax;
+  if (f.bodies.length <= 60) for (const b of f.bodies) arrows.push({ from: b.x, vec: scale(sub(b.v, base), unit), color: b.id === app.selected ? '#e8ebf2' : color }); else if (body(app.selected)) arrows.push({ from: body(app.selected).x, vec: scale(sub(body(app.selected).v, base), unit), color: '#e8ebf2' });
   let draft = null;
   if (app.draft) {
-    const b = draftBody(), a = body(app.draft.anchor), v = Math.hypot(...b.v);
-    draft = { ...b, arrow: scale(b.v, v > 0 ? c.distance * 0.16 / Math.max(v, vmax) : 0) };
-    if (a && f.params.G > 0 && f.params.epsilon === 0 && a.m + b.m > 0) { const el = elements(a, b, f.params.G); if (Number.isFinite(el.e)) draft.path = conic(el).map((p) => add(a.x, p)); }
+    const b = draftBody(), a = anchorOf(), rel = sub(b.v, a.v), v = Math.hypot(...rel);
+    draft = { ...b, arrow: scale(rel, v > 0 ? c.distance * 0.16 / Math.max(v, vmax) : 0) };
+    if (!a.galaxy && !a.halo && !a.cloud && f.params.G > 0 && f.params.epsilon === 0 && a.m + b.m > 0 && a.x.some((x, i) => x !== b.x[i])) { const el = elements(a, b, f.params.G); if (Number.isFinite(el.e)) draft.path = conic(el).map((p) => add(a.x, p)); }
   }
-  app.enlarged = stage.draw({ bodies: f.bodies, trails, ghosts, forecast, arrows, selected: app.selected, center: f.balance.center, draft, layers: app.layers, trueScale: app.trueScale }).enlarged;
+  const lights = f.bodies.filter((b) => b.star || b.quasar).sort((a, b) => luminosity(b, f.params) - luminosity(a, f.params)), planet = body(app.selected)?.climate ? body(app.selected) : f.bodies.find((b) => b.climate);
+  const waves = !app.layers.signals ? [] : app.waves.filter((w) => w.branch === f.branch && f.t > w.t).map((w) => { const R = (f.t - w.t) * f.params.c; return { ...w, R, alpha: Math.max(0, Math.min(app.calm ? 0.35 : 0.8, 1.6 - R / (c.distance * 4))) }; }).filter((w) => w.alpha > 0.02);
+  const sites = f.instruments.map((i) => ({ name: i.name, x: i.body ? body(i.body)?.x : i.x, body: i.body })).filter((i) => i.x && !i.body);
+  app.enlarged = stage.draw({
+    bodies: f.bodies, dust: f.dust, dustGroup: app.dustGroup, trails, ghosts, forecast, arrows, selected: app.selected, center: f.balance.center, draft, layers: app.layers, trueScale: app.trueScale, calm: app.calm, quality: q, unit: units().L, params: f.params, t: f.t,
+    light: lights[0]?.x, zones: app.layers.zones && f.bodies.length <= 60 ? zones(f, planet) : [], waves, instruments: sites,
+  }).enlarged;
+}
+app.paint = paint;
+function loop(time) {
+  requestAnimationFrame(loop);
+  const t = performance.now();
+  paint();
+  if (!$('#work').hidden) app.quality.frame(performance.now() - t, time);
 }
 
 // ---------- указатель ----------
@@ -117,10 +165,10 @@ function bindPointer() {
     pinch = 0;
     if (!was || e.type === 'pointercancel' || points.size || moved > 6 || e.button > 0) return;
     const [x, y] = local(e);
-    if (app.draft) { const p = cam.unproject(x, y, app.draft.x[2]); if (p) { const round = (c) => Number(c.toPrecision(4)) + 0; app.draft.x = [Math.abs(p[0]) < 1e-9 ? 0 : round(p[0]), Math.abs(p[1]) < 1e-9 ? 0 : round(p[1]), app.draft.x[2]]; refresh(true); } return; }
+    if (app.draft) { const p = cam.unproject(x, y, app.draft.x[2]); const round = (c) => (Math.abs(c) < 1e-9 ? 0 : Number(c.toPrecision(4))); if (p) { app.draft.x = [round(p[0]), round(p[1]), app.draft.x[2]]; refresh(true); } return; }
     const found = stage.pick(x, y, e.pointerType === 'touch' ? 18 : 8);
-    // повторный щелчок перебирает тела, стоящие друг за другом
-    app.selected = found.length ? found[(found.indexOf(app.selected) + 1) % found.length] : null;
+    if (found.length > 1) { candidates(found, x, y); return; }
+    app.selected = found[0]?.id ?? null;
     if (app.selected && app.panel) app.panel = 'right';
     refresh(true);
   };
@@ -131,6 +179,8 @@ function bindPointer() {
 
 openStorage();
 buildTop(); buildStageTools(); buildLeft(); buildRight(); buildDock(); buildTabs(); bindPointer(); bindKeys(); bindAutosave();
+app.onQuality = () => stage.setRatio(app.quality.now.ratio);
+stage.setRatio(app.quality.now.ratio);
 new ResizeObserver(() => { if (!$('#work').hidden) stage.resize(); }).observe($('#stage'));
-start(); home(); refresh(true); paint();
+start(); home(); refresh(true); requestAnimationFrame(loop);
 window.architect = { app, ask }; // для проверок из консоли

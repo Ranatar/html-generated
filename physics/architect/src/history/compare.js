@@ -17,7 +17,23 @@ export function firstDivergence(a, b, metric, tolerance = 1e-9, body = null) {
 }
 export const isMetric = (m) => Object.hasOwn(METRICS, m);
 
-/** Чем ветвь отличается от родителя: список правок, сделанных в ней самой. */
-export function describeChange(branch) {
-  return branch.log.filter((l) => !l.command.kind.startsWith('task.')).length;
+/**
+ * Сколько условий изменено командами журнала между двумя тактами. Одно условие — одно поле: пакет, который
+ * меняет скорости обоих тел пары, — одна правка, а масса и скорость вместе — две. Задания, приборы и имена не в счёт.
+ */
+export function countEdits(log, from = 0, to = Infinity) {
+  let n = 0;
+  for (const { command: c } of log) {
+    if (c.tick < from || c.tick > to) continue;
+    const fields = new Set();
+    for (const k of c.kind === 'batch' ? c.payload.commands : [c]) {
+      if (k.kind.startsWith('task.') || k.kind.startsWith('instrument.')) continue;
+      if (k.kind !== 'body.edit') { n++; continue; }
+      for (const [f, v] of Object.entries(k.payload.set)) if (f !== 'name') (v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).map((s) => `${f}.${s}`) : [f]).forEach((s) => fields.add(s));
+    }
+    n += fields.size;
+  }
+  return n;
 }
+/** Чем ветвь отличается от родителя: число условий, изменённых в ней самой. */
+export const describeChange = (branch) => countEdits(branch.log);

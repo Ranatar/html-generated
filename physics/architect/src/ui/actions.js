@@ -1,22 +1,24 @@
 // Единый список действий: кнопки, клавиши и справка берут их отсюда.
-import { app, ask, say, refresh, body } from './app.js';
+import { app, ask, say, refresh, body, remember } from './app.js';
 import { saveExperiment } from './files.js';
-import { openDialog, helpDialog, openFileDialog, addBodyDialog, confirmDialog } from './dialogs.js';
+import { openDialog, helpDialog, openFileDialog, addBodyDialog, confirmDialog, exportDialog, viewDialog } from './dialogs.js';
 
 const cam = app.camera;
 const live = () => app.frame && !app.frame.empty && !document.getElementById('work').hidden;
-export const SPEEDS = [0.1, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128];
+export const SPEEDS = [0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128];
 function speed(dir) {
   const i = SPEEDS.reduce((b, s, k) => (Math.abs(Math.log(s / app.speed)) < Math.abs(Math.log(SPEEDS[b] / app.speed)) ? k : b), 0);
   app.speed = SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, i + dir))];
   ask('speed', { value: app.speed }); refresh(true);
 }
-export function frameAll() {
+/** Показать всё: без аргумента охват — по телам, отброшенные далеко одиночки не растягивают вид. */
+export function frameAll(radius) {
   const f = app.frame, c = f.balance.center;
-  const R = Math.max(0.3, ...f.bodies.map((b) => Math.hypot(...b.x.map((x, i) => x - c[i]))));
+  const far = f.bodies.filter((b) => b.m > 0).map((b) => Math.hypot(...b.x.map((x, i) => x - c[i])) + (b.cloud?.scale ?? b.halo?.scale ?? b.galaxy?.haloScale ?? 0)).sort((a, b) => a - b);
+  const R = typeof radius === 'number' ? radius : Math.max(f.profile === 'planetary.v1' ? 0.1 : 0.3, far[f.bodies.length > 60 ? Math.floor(far.length * 0.9) : far.length - 1] ?? 1);
   cam.reset(R * 1.15); cam.lookAt(c);
 }
-function toggle(key) { app.layers[key] = !app.layers[key]; refresh(true); }
+export function toggle(key) { app.layers[key] = !app.layers[key]; remember(); refresh(true); }
 
 export const ACTIONS = {
   play: { label: 'Пуск и пауза', keys: ['Space'], show: 'Пробел', run: () => ask('play', { on: !app.frame.running }) },
@@ -29,10 +31,13 @@ export const ACTIONS = {
   zoomOut: { label: 'Отдалить', keys: ['Minus', 'NumpadSubtract'], show: '−', run: () => cam.zoom(1 / 0.85) },
   follow: { label: 'Следить за выбранным телом', keys: ['KeyF'], show: 'F', run: () => { const c = cam.state; if (!app.selected) { say('Сначала выберите тело.'); return; } c.follow = c.follow === app.selected ? null : app.selected; say(c.follow ? `Камера следит: ${body(c.follow)?.name}` : 'Слежение выключено'); } },
   top: { label: 'Вид сверху', keys: ['KeyO'], show: 'O', run: () => cam.top() },
-  reset: { label: 'Показать всё', keys: ['KeyR'], show: 'R', run: frameAll },
+  reset: { label: 'Показать всё', keys: ['KeyR'], show: 'R', run: () => frameAll() },
+  free: { label: 'Свободная камера', keys: ['KeyP'], show: 'P', run: () => { cam.state.follow = null; app.origin = 'inertial'; say('Камера свободна: слежение и подвижный отсчёт выключены.'); } },
+  monitor: { label: 'Диагностика расчёта', keys: ['KeyM'], show: 'M', run: () => { app.diagnostics = !app.diagnostics; refresh(true); } },
   grid: { label: 'Сетка', keys: ['KeyG'], show: 'G', run: () => toggle('grid') },
   chrome: { label: 'Скрыть панели', keys: ['KeyH'], show: 'H', run: () => { document.body.classList.toggle('bare'); window.dispatchEvent(new Event('resize')); } },
   add: { label: 'Добавить тело', keys: ['KeyN'], show: 'N', run: () => addBodyDialog() },
+  tabs: { label: 'Вкладки: график, диаграммы, сравнение, хроника', keys: ['Digit1', 'Digit2', 'Digit3', 'Digit4'], show: '1–4', run: (e) => { app.dockTab = ['chart', 'diagram', 'table', 'log'][Number(e.code.slice(5)) - 1]; refresh(true); } },
   remove: { label: 'Удалить выбранное тело', keys: ['Delete'], show: 'Delete', run: async () => {
     const b = body(app.selected);
     if (!b) { say('Сначала выберите тело.'); return; }
@@ -40,9 +45,11 @@ export const ACTIONS = {
   } },
   undo: { label: 'Вернуть последнюю правку (в новой ветви)', keys: ['KeyZ'], ctrl: true, show: 'Ctrl + Z', run: undo },
   save: { label: 'Сохранить опыт в файл', keys: ['KeyS'], ctrl: true, show: 'Ctrl + S', run: saveExperiment },
+  exports: { label: 'Выгрузить таблицы, отчёт, картинки', keys: ['KeyE'], show: 'E', run: exportDialog },
+  view: { label: 'Качество и спокойный режим', keys: ['KeyV'], show: 'V', run: viewDialog },
   open: { label: 'Открыть файл', keys: [], show: '', run: openFileDialog },
   help: { label: 'Справка', keys: ['F1'], show: 'F1', always: true, run: () => openDialog(helpDialog()) },
-  escape: { label: 'Отменить или закрыть', keys: ['Escape'], show: 'Esc', run: () => { if (app.draft) { app.draft = null; refresh(true); } else app.selected = null; refresh(true); } },
+  escape: { label: 'Отменить или закрыть', keys: ['Escape'], show: 'Esc', run: () => { if (app.draft) app.draft = null; else if (app.card) app.card = null; else app.selected = null; refresh(true); } },
 };
 
 /** Отмена не переписывает историю: она открывает ветвь из состояния до последней правки. */

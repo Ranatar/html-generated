@@ -1,6 +1,6 @@
 // Команды — единственный путь правки мира. Пакет применяется целиком или не применяется вовсе.
-import { bodyOf, checkBody, makeBody, makeInstrument, sortedBodies, withReference, timeOf } from './world.js';
-import { KIND_INFO, COMPONENTS, derive, buildParts } from '../laws/components.js';
+import { bodyOf, checkBody, makeBody, makeInstrument, sortedBodies, withReference, timeOf, unknownFields } from './world.js';
+import { KIND_INFO, COMPONENTS, derive, buildParts, plain } from '../laws/components.js';
 import { INSTRUMENTS } from '../observation/signals.js';
 import { isVec3 } from './vec.js';
 import { bodyId, cmpId } from './ids.js';
@@ -21,7 +21,7 @@ const HANDLERS = {
   'body.add'(w, p) {
     const id = bodyId(w.counters.body + 1);
     const b = makeBody(p ?? {}, id, w.params);
-    const ds = checkBody(b, w.entities, w.params, 'payload');
+    const ds = [...unknownFields(p, 'payload'), ...checkBody(b, w.entities, w.params, 'payload')];
     if (ds.length) return { ds };
     return { w: { ...w, entities: sortedBodies([...w.entities, b]), counters: { ...w.counters, body: w.counters.body + 1 } }, kind: 'body.added', who: [id], facts: { after: b }, touched: [id] };
   },
@@ -39,17 +39,17 @@ const HANDLERS = {
     const kind = set.kind ?? b.kind, info = Object.hasOwn(KIND_INFO, String(kind)) ? KIND_INFO[kind] : null, parts = info?.parts ?? [];
     const extra = Object.keys(set).filter((k) => !EDITABLE.includes(k) && !parts.includes(k));
     if (extra.length) return { ds: [diag('body.field', `payload.set.${extra[0]}`, `Поле «${extra[0]}» нельзя менять.`, `Можно: ${[...EDITABLE, ...parts].join(', ')}.`)] };
-    if (b.galaxy && set.m !== undefined) return { ds: [diag('galaxy.mass', 'payload.set.m', 'Масса галактики — сумма её частей.', 'Меняйте звёзды, газ, гало или ядро.')] };
+    if (parts.includes('galaxy') && set.m !== undefined) return { ds: [diag('galaxy.mass', 'payload.set.m', 'Масса галактики — сумма её частей.', 'Меняйте звёзды, газ, гало или ядро.')] };
     if (p.fuel !== undefined && !['fraction', 'absolute'].includes(p.fuel)) return { ds: [diag('star.policy', 'payload.fuel', 'Политика топлива: fraction или absolute.')] };
     const norm = makeBody({ ...pick(b, EDITABLE), ...pick(set, Object.keys(set).filter((k) => EDITABLE.includes(k))), tracer: b.tracer }, b.id);
     let next = { ...b, ...pick(norm, Object.keys(set).filter((k) => EDITABLE.includes(k))) };
     if (kind !== b.kind && info) { for (const id of Object.keys(COMPONENTS)) delete next[id]; next = { ...next, ...buildParts(kind, {}, next) }; }
     for (const id of parts) {
       if (set[id] === undefined) continue;
-      if (!set[id] || typeof set[id] !== 'object') return { ds: [diag('part.shape', `payload.set.${id}`, 'Нужен набор полей.')] };
+      if (!set[id] || typeof set[id] !== 'object' || Array.isArray(set[id])) return { ds: [diag('part.shape', `payload.set.${id}`, 'Нужен набор полей.')] };
       const service = Object.keys(set[id]).find((k) => !Object.hasOwn(COMPONENTS[id].fields, k) && !(id === 'climate' && (k === 'north' || k === 'south')));
       if (service) return { ds: [diag('part.field', `payload.set.${id}.${service}`, `Поле «${service}» нельзя менять.`)] };
-      next = { ...next, [id]: { ...next[id], ...set[id] } };
+      next = { ...next, [id]: { ...next[id], ...plain(set[id]) } };
     }
     let fuelAdded = 0;
     if (next.star && b.star && set.m !== undefined && set.star?.fuel === undefined) {
@@ -83,7 +83,7 @@ const HANDLERS = {
   'param.set'(w, p) {
     const bad = checkParam(w.profile, p?.name, p?.value, 'payload.value');
     if (bad) return { ds: [bad] };
-    const params = { ...w.params, [p.name]: p.value };
+    const params = { ...w.params, [p.name]: typeof p.value === 'number' ? p.value + 0 : p.value };
     const entities = w.entities.map((b) => derive(b, params));
     if (p.name === 'evolution' && p.value === 'on') {
       const ds = entities.flatMap((b) => checkBody(b, entities, params, `entities.${b.id}`));
@@ -117,7 +117,7 @@ export const byOrder = (a, b) => a.tick - b.tick || a.seq - b.seq || cmpId(a.id,
  */
 export function pushEvent(w, { because, fraction, ...e }) {
   const n = w.counters.event + 1, id = 'e' + String(n).padStart(6, '0'), who = e.participants ?? [];
-  const causes = [...new Set([...(e.causes ?? []), ...who.map((b) => w.trace[b]), because && w.trace[because]].filter(Boolean))];
+  const causes = [...new Set([...(e.causes ?? []), ...who.map((b) => w.trace[b]), ...[because].flat().map((b) => b && w.trace[b])].filter(Boolean))];
   const event = { id, tick: w.tick, time: timeOf(w) - (fraction === undefined ? 0 : (1 - fraction) * w.step.num / w.step.den), participants: [], visibility: 'all', ...e, causes };
   const quiet = e.kind.startsWith('task.') || e.kind.startsWith('signal.') || !who.length;
   return [{ ...w, counters: { ...w.counters, event: n }, trace: quiet ? w.trace : { ...w.trace, ...Object.fromEntries(who.map((b) => [b, id])) } }, event];

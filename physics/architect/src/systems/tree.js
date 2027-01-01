@@ -1,4 +1,5 @@
-// Дерево Барнса — Хата: далёкая ячейка заменяется точкой в её центре масс, если (размер / расстояние) < θ.
+// Дерево Барнса — Хата: далёкая ячейка заменяется точкой в её центре масс с поправкой на форму (вторые моменты),
+// если (размер / расстояние) < θ. Без поправки плоские диски не укладываются в 1 %: силы в них почти гасят друг друга.
 // Ячейка, содержащая саму цель, раскрывается всегда. Протяжённые тела считаются напрямую — их немного.
 // Тела разложены по порядку ячеек, дерево лежит в плоских массивах: обход идёт по индексу «следующий, если не раскрывать».
 import { massParts, pairKernel, SimError } from './gravity.js';
@@ -10,15 +11,18 @@ function build(px, py, pz, pm, list) {
   for (const i of list) { if (px[i] < lo[0]) lo[0] = px[i]; if (px[i] > hi[0]) hi[0] = px[i]; if (py[i] < lo[1]) lo[1] = py[i]; if (py[i] > hi[1]) hi[1] = py[i]; if (pz[i] < lo[2]) lo[2] = pz[i]; if (pz[i] > hi[2]) hi[2] = pz[i]; }
   const size = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) * 1.0000001 || 1;
   let cap = Math.max(64, n * 2);
-  let cm = new Float64Array(cap * 4), box = new Float64Array(cap * 4), from = new Int32Array(cap), to = new Int32Array(cap), skip = new Int32Array(cap), leaf = new Uint8Array(cap), count = 0;
+  let cm = new Float64Array(cap * 4), form = new Float64Array(cap * 6), box = new Float64Array(cap * 4), from = new Int32Array(cap), to = new Int32Array(cap), skip = new Int32Array(cap), leaf = new Uint8Array(cap), count = 0;
   const order = Int32Array.from(list), spare = new Int32Array(n);
-  const grow = () => { cap *= 2; const f = (T, a, k) => { const b = new T(cap * k); b.set(a); return b; }; cm = f(Float64Array, cm, 4); box = f(Float64Array, box, 4); from = f(Int32Array, from, 1); to = f(Int32Array, to, 1); skip = f(Int32Array, skip, 1); leaf = f(Uint8Array, leaf, 1); };
+  const grow = () => { cap *= 2; const f = (T, a, k) => { const b = new T(cap * k); b.set(a); return b; }; cm = f(Float64Array, cm, 4); form = f(Float64Array, form, 6); box = f(Float64Array, box, 4); from = f(Int32Array, from, 1); to = f(Int32Array, to, 1); skip = f(Int32Array, skip, 1); leaf = f(Uint8Array, leaf, 1); };
   const make = (a, b, x, y, z, s, depth) => {
     if (count === cap) grow();
     const id = count++;
     let m = 0, cx = 0, cy = 0, cz = 0;
     for (let k = a; k < b; k++) { const i = order[k], w = pm[i]; m += w; cx += px[i] * w; cy += py[i] * w; cz += pz[i] * w; }
-    cm.set([cx / m, cy / m, cz / m, m], id * 4); box.set([x, y, z, s], id * 4); from[id] = a; to[id] = b;
+    cx /= m; cy /= m; cz /= m;
+    let xx = 0, yy = 0, zz = 0, xy = 0, xz = 0, yz = 0;
+    for (let k = a; k < b; k++) { const i = order[k], w = pm[i], dx = px[i] - cx, dy = py[i] - cy, dz = pz[i] - cz; xx += w * dx * dx; yy += w * dy * dy; zz += w * dz * dz; xy += w * dx * dy; xz += w * dx * dz; yz += w * dy * dz; }
+    form.set([xx, yy, zz, xy, xz, yz], id * 6); cm.set([cx, cy, cz, m], id * 4); box.set([x, y, z, s], id * 4); from[id] = a; to[id] = b;
     if (b - a <= LEAF || depth >= MAX_DEPTH) leaf[id] = 1;
     else {
       const h = s / 2, xm = x + h, ym = y + h, zm = z + h, size8 = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -34,7 +38,7 @@ function build(px, py, pz, pm, list) {
     skip[id] = count;
   };
   if (n) make(0, n, lo[0], lo[1], lo[2], size, 0);
-  return { order, cm, box, from, to, skip, leaf, count };
+  return { order, cm, form, box, from, to, skip, leaf, count };
 }
 
 export function treeField(bodies, G, epsilon, theta, sum) {
@@ -42,13 +46,21 @@ export function treeField(bodies, G, epsilon, theta, sum) {
   if (G === 0) return a;
   const px = new Float64Array(n), py = new Float64Array(n), pz = new Float64Array(n), pm = new Float64Array(n), points = [], wide = [];
   for (let i = 0; i < n; i++) { const b = bodies[i]; px[i] = b.x[0]; py[i] = b.x[1]; pz[i] = b.x[2]; pm[i] = b.m; if (b.m > 0) { const p = massParts(b); if (p) wide.push([i, p]); else points.push(i); } }
-  const { order, cm, box, from, to, skip, leaf, count } = build(px, py, pz, pm, points);
+  const { order, cm, form, box, from, to, skip, leaf, count } = build(px, py, pz, pm, points);
   const e2 = epsilon * epsilon, t2 = theta * theta, wideOf = new Map(wide);
+  const dust = new Float64Array(n);
   let potential = 0, stiffness = 0;
   for (let i = 0; i < n; i++) {
     const X = px[i], Y = py[i], Z = pz[i], mi = pm[i], own = wide.length ? wideOf.get(i) : undefined;
-    let ax = 0, ay = 0, az = 0, u = 0, q = 0;
+    let ax = 0, ay = 0, az = 0, u = 0, q = 0, stiff = 0;
     const soft = (x, y, z, m) => { const dx = x - X, dy = y - Y, dz = z - Z, k = pairKernel(own, mi, null, m, dx * dx + dy * dy + dz * dz, e2), f = k.f / mi; ax += dx * f; ay += dy * f; az += dz * f; u += k.u / mi; };
+    /** Ячейка как точка с формой; вес и размер — части протяжённой цели. */
+    const far = (q, dx, dy, dz, d2, w) => {
+      const o = q * 6, d = Math.sqrt(d2), i2 = 1 / d2, i3 = i2 / d, i5 = i3 * i2, M = cm[q * 4 + 3];
+      const sx = form[o] * dx + form[o + 3] * dy + form[o + 4] * dz, sy = form[o + 3] * dx + form[o + 1] * dy + form[o + 5] * dz, sz = form[o + 4] * dx + form[o + 5] * dy + form[o + 2] * dz;
+      const tr = form[o] + form[o + 1] + form[o + 2], qq = sx * dx + sy * dy + sz * dz, k = w * (M * i3 + (7.5 * qq * i2 - 1.5 * tr) * i5), s = 3 * i5 * w;
+      ax += dx * k - sx * s; ay += dy * k - sy * s; az += dz * k - sz * s; u += w * (M / d + 1.5 * qq * i5 - 0.5 * tr * i3);
+    };
     while (q < count) {
       const o = q * 4;
       if (leaf[q]) {
@@ -57,17 +69,17 @@ export function treeField(bodies, G, epsilon, theta, sum) {
           if (j === i) continue;
           if (own) { soft(px[j], py[j], pz[j], pm[j]); continue; }
           const dx = px[j] - X, dy = py[j] - Y, dz = pz[j] - Z, d2 = dx * dx + dy * dy + dz * dz + e2;
+          if (d2 === 0 && mi === 0) continue;
           if (d2 === 0) throw new SimError('gravity.coincident', `Центры тел ${bodies[i].id} и ${bodies[j].id} совпали.`, { a: bodies[i].id, b: bodies[j].id });
           const d = Math.sqrt(d2), inv = 1 / (d2 * d), f = pm[j] * inv, s = (pm[j] + mi) * inv;
           ax += dx * f; ay += dy * f; az += dz * f; u += pm[j] / d;
-          if (s > stiffness) stiffness = s;
+          if (s > stiff) stiff = s;
         }
         q = skip[q]; continue;
       }
       const dx = cm[o] - X, dy = cm[o + 1] - Y, dz = cm[o + 2] - Z, r2 = dx * dx + dy * dy + dz * dz, s = box[o + 3];
       if (s * s < t2 * r2 && !(X >= box[o] && X <= box[o] + s && Y >= box[o + 1] && Y <= box[o + 1] + s && Z >= box[o + 2] && Z <= box[o + 2] + s)) {
-        if (own) soft(cm[o], cm[o + 1], cm[o + 2], cm[o + 3]);
-        else { const d2 = r2 + e2, d = Math.sqrt(d2), f = cm[o + 3] / (d2 * d); ax += dx * f; ay += dy * f; az += dz * f; u += cm[o + 3] / d; }
+        if (own) for (const [m, c] of own) far(q, dx, dy, dz, r2 + e2 + c * c, m / mi); else far(q, dx, dy, dz, r2 + e2, 1);
         q = skip[q];
       } else q++;
     }
@@ -75,11 +87,12 @@ export function treeField(bodies, G, epsilon, theta, sum) {
       if (j === i) continue;
       const dx = px[j] - X, dy = py[j] - Y, dz = pz[j] - Z, w = mi || 1, k = pairKernel(own ?? null, w, parts, pm[j], dx * dx + dy * dy + dz * dz, e2), f = k.f / w;
       ax += dx * f; ay += dy * f; az += dz * f; u += k.u / w;
-      if (f > stiffness) stiffness = f;
+      if (f > stiff) stiff = f;
     }
+    if (mi === 0) dust[i] = stiff * G; else if (stiff > stiffness) stiffness = stiff;
     a[i * 3] = ax * G; a[i * 3 + 1] = ay * G; a[i * 3 + 2] = az * G;
     potential -= 0.5 * G * mi * u;
   }
-  if (sum) { sum.potential = potential + 0; sum.stiffness = stiffness * G; }
+  if (sum) { sum.potential = potential + 0; sum.stiffness = stiffness * G; sum.dust = dust; }
   return a;
 }

@@ -3,6 +3,7 @@
 import { add, addScaled, sub, scale, dot, cross, norm } from '../core/vec.js';
 import { cmpId } from '../core/ids.js';
 import { massParts, pairKernel } from './gravity.js';
+import { hitTime } from './contacts.js';
 
 export const extent = (b) => 3 * b.galaxy.gasScale;
 export const overlapOf = (a, b) => Math.max(0, 1 - norm(sub(b.x, a.x)) / (extent(a) + extent(b)));
@@ -35,24 +36,28 @@ function unite(a, b, id) {
  * @param encounters [{a, b, since, held, cloud, gas, closest}] — идущие встречи, часть состояния мира
  * @returns {{bodies, born, events, encounters}}
  */
-export function runGalaxies(bodies, encounters, p, h, tick, newId) {
+export function runGalaxies(bodies, encounters, p, h, tick, newId, before = bodies) {
   const list = bodies.filter((b) => b.galaxy);
   if (list.length < 2 && !encounters.length) return { bodies, born: [], events: [], encounters };
   const live = new Map(bodies.map((b) => [b.id, b])), born = new Map(), events = [], next = [];
+  const old = new Map(before.map((b) => [b.id, b.x]));
   const known = new Map(encounters.map((e) => [e.a + e.b, e]));
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
     const key = list[i].id + list[j].id;
     let a = live.get(list[i].id), b = live.get(list[j].id), e = known.get(key);
     known.delete(key);
     if (!a || !b) continue;
-    const o = overlapOf(a, b), d = norm(sub(b.x, a.x));
+    const o = overlapOf(a, b), rel1 = sub(b.x, a.x), d = norm(rel1), rel0 = old.has(a.id) && old.has(b.id) ? sub(old.get(b.id), old.get(a.id)) : rel1, reach = extent(a) + extent(b);
     if (o === 0) {
-      if (e) events.push({ kind: 'galaxy.flyby', participants: [a.id, b.id, ...(e.cloud ? [e.cloud] : [])], ruleId: 'galaxy.encounter', facts: { closest: e.closest, gasLost: e.gas - a.galaxy.gas - b.galaxy.gas, gasBefore: e.gas, lasted: (tick - e.since) * h, bound: pairEnergy(a, b, p.G, p.epsilon) < 0 } });
+      if (e) events.push({ kind: 'galaxy.flyby', participants: [a.id, b.id, ...(e.cloud ? [e.cloud] : [])], ruleId: 'galaxy.encounter', fraction: 1 - (hitTime(rel1, rel0, reach) ?? 0), facts: { closest: e.closest, gasLost: e.gas - a.galaxy.gas - b.galaxy.gas, gasBefore: e.gas, lasted: (tick - e.since) * h, bound: pairEnergy(a, b, p.G, p.epsilon) < 0 } });
       continue;
     }
+    let inside = h; // сколько времени этого такта пара перекрывалась
     if (!e) {
+      const u = hitTime(rel0, rel1, reach) ?? 0;
+      inside = h * (1 - u);
       e = { a: a.id, b: b.id, since: tick, held: 0, cloud: null, gas: a.galaxy.gas + b.galaxy.gas, closest: d };
-      events.push({ kind: 'galaxy.encounter', participants: [a.id, b.id], ruleId: 'galaxy.encounter', facts: { distance: d, speed: norm(sub(b.v, a.v)), energy: pairEnergy(a, b, p.G, p.epsilon) } });
+      events.push({ kind: 'galaxy.encounter', participants: [a.id, b.id], ruleId: 'galaxy.encounter', fraction: u, facts: { distance: d, speed: norm(sub(b.v, a.v)), energy: pairEnergy(a, b, p.G, p.epsilon) } });
     }
     e = { ...e, closest: Math.min(e.closest, d) };
     // торможение: относительная скорость гаснет по точному решению, импульс пары не меняется
@@ -79,11 +84,11 @@ export function runGalaxies(bodies, encounters, p, h, tick, newId) {
       if (born.has(c.id)) born.set(c.id, c); else live.set(c.id, c);
     }
     const bound = pairEnergy(a, b, p.G, p.epsilon) < 0;
-    e = { ...e, held: bound ? e.held + h : 0 };
+    e = { ...e, held: bound ? e.held + inside : 0 };
     if (bound && e.held >= p.mergeTime) {
       const id = newId(), one = unite(a, b, id);
       live.delete(a.id); live.delete(b.id); live.set(id, one);
-      events.push({ kind: 'galaxy.merged', participants: [a.id, b.id, id, ...(e.cloud ? [e.cloud] : [])], ruleId: 'galaxy.merge', facts: { closest: e.closest, gasBefore: e.gas, gasLost: e.gas - one.galaxy.gas, lasted: (tick - e.since) * h, held: e.held, mass: one.m, parents: [a, b].map((x) => ({ id: x.id, name: x.name, m: x.m })) } });
+      events.push({ kind: 'galaxy.merged', participants: [a.id, b.id, id, ...(e.cloud ? [e.cloud] : [])], ruleId: 'galaxy.merge', fraction: Math.max(0, Math.min(1, 1 - (e.held - p.mergeTime) / h)), facts: { closest: e.closest, gasBefore: e.gas, gasLost: e.gas - one.galaxy.gas, lasted: (tick - e.since) * h, held: e.held, mass: one.m, parents: [a, b].map((x) => ({ id: x.id, name: x.name, m: x.m })) } });
       continue;
     }
     live.set(a.id, a); live.set(b.id, b); next.push(e);

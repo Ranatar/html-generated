@@ -4,6 +4,7 @@ import { sortedBodies, stepLength, LIMITS } from './world.js';
 import { fieldOf, SimError } from '../systems/gravity.js';
 import { applyKicks } from '../systems/kicks.js';
 import { resolveContacts } from '../systems/contacts.js';
+import { refine, sourcesOf } from '../systems/dust.js';
 import { runStars } from '../systems/stars.js';
 import { runQuasars } from '../systems/quasars.js';
 import { runClouds, shed } from '../systems/clouds.js';
@@ -68,17 +69,35 @@ function advance(w0) {
   // такт делится на подшаги только при сближении; границы подшагов кратны h/MAX_SUB и зависят лишь от состояния
   for (let at = 0; at < MAX_SUB;) {
     const size = substep(field.stiffness, h, at), dt = h * size / MAX_SUB, half = dt / 2, acc = field.acc, from = bodies;
+    // трассер, которому этот подшаг велик, идёт своими мелкими шагами; на массивные тела это не влияет
+    const fine = new Set();
+    for (let i = 0; i < from.length; i++) if (from[i].m === 0 && dt * Math.sqrt(field.dust[i]) * STEP_RATIO > 1) fine.add(from[i].id);
     bodies = bodies.map((b, i) => {
+      if (fine.has(b.id)) return b;
       const v = [b.v[0] + acc[i * 3] * half + 0, b.v[1] + acc[i * 3 + 1] * half + 0, b.v[2] + acc[i * 3 + 2] * half + 0];
       return { ...b, v, x: [b.x[0] + v[0] * dt + 0, b.x[1] + v[1] * dt + 0, b.x[2] + v[2] * dt + 0] };
     });
     // 3. Столкновения — до пересчёта сил, чтобы сила наложенных тел никогда не вычислялась
-    const hit = resolveContacts(from, bodies, params, newId);
-    for (const m of hit.merges) merges.push({ ...m, t: (at + m.t * size) / MAX_SUB });
+    const pass = fine.size ? sourcesOf(from, bodies) : null, coarse = (list) => (fine.size ? list.filter((b) => !fine.has(b.id)) : list);
+    const hit = resolveContacts(coarse(from), coarse(bodies), params, newId), caught = [];
     bodies = hit.bodies;
+    if (fine.size) {
+      const own = [];
+      for (const b of from) {
+        if (!fine.has(b.id)) continue;
+        const r = refine(b, pass, { dt, parts: size, G: params.G, epsilon: params.epsilon, ratio: STEP_RATIO });
+        if (r.body) { own.push(r.body); continue; }
+        let id = r.hit.by; // поглотитель мог за этот же подшаг сам слиться с другим телом
+        for (const m of hit.merges) if (!m.dust && (m.a === id || m.b === id)) id = m.id;
+        const body = bodies.find((o) => o.id === id);
+        caught.push({ t: r.hit.t, a: b.id, b: id, id, parents: [b, body], body, capture: false, dust: true });
+      }
+      bodies = sortedBodies([...bodies, ...own]);
+    }
+    for (const m of [...hit.merges, ...caught].sort((p, q) => p.t - q.t)) merges.push({ ...m, t: (at + m.t * size) / MAX_SUB });
     field = fieldOf(bodies, params);
     const next = field.acc;
-    bodies = bodies.map((b, i) => ({ ...b, v: [b.v[0] + next[i * 3] * half + 0, b.v[1] + next[i * 3 + 1] * half + 0, b.v[2] + next[i * 3 + 2] * half + 0] }));
+    bodies = bodies.map((b, i) => (fine.has(b.id) ? b : { ...b, v: [b.v[0] + next[i * 3] * half + 0, b.v[1] + next[i * 3 + 1] * half + 0, b.v[2] + next[i * 3 + 2] * half + 0] }));
     at += size;
   }
   for (const b of bodies) {
@@ -107,7 +126,7 @@ function advance(w0) {
   if (bodies.some((b) => b.quasar)) { const r = runQuasars(bodies, h); bodies = r.bodies; found.push(...r.events); }
   const gas = bodies.some((b) => b.cloud);
   if (gas) { const r = runClouds(bodies, params, h, newId); bodies = r.bodies; born.push(...r.born); found.push(...r.events); }
-  const met = params.galaxyDrag === undefined ? { bodies, born: [], events: [], encounters: w.encounters } : runGalaxies(bodies, w.encounters, params, h, w.tick + 1, newId);
+  const met = params.galaxyDrag === undefined ? { bodies, born: [], events: [], encounters: w.encounters } : runGalaxies(bodies, w.encounters, params, h, w.tick + 1, newId, start);
   bodies = met.bodies; born.push(...met.born); found.push(...met.events);
   const climate = runClimate(bodies, params, h);
   bodies = climate.bodies;
@@ -130,6 +149,12 @@ function advance(w0) {
   }
   for (const f of found) emit({ phase: 'matter', ...f });
   for (const f of climate.events) emit({ phase: 'climate', ...f });
+  // прибор на теле, которое вошло в более крупное, погибает вместе с ним; на большем из двух — остаётся на преемнике
+  const heirs = new Map();
+  for (const m of real) heirs.set(m.parents[1].m > m.parents[0].m ? m.b : m.a, m.id);
+  for (const e of met.events) if (e.kind === 'galaxy.merged') heirs.set(e.facts.parents[1].m > e.facts.parents[0].m ? e.participants[1] : e.participants[0], e.participants[2]);
+  const was = new Map();
+  if (heirs.size && w.instruments.some((q) => heirs.has(q.body))) w = { ...w, instruments: w.instruments.map((q) => { let id = q.body; while (heirs.has(id)) id = heirs.get(id); if (id !== q.body) was.set(q.id, q.body); return id === q.body ? q : { ...q, body: id }; }) };
   // 6. Сигналы: сначала уходят новые, затем доставляются прежние
   const at = new Map(bodies.map((b) => [b.id, b.x]));
   for (const e of events) {
@@ -138,7 +163,7 @@ function advance(w0) {
     const n = w.counters.signal + 1, x = e.facts.at ?? at.get(e.participants[0]);
     w = { ...w, counters: { ...w.counters, signal: n }, signals: [...w.signals, { id: 'g' + String(n).padStart(4, '0'), event: e.id, kind: s.kind, strength: s.strength, x, t: e.time }] };
   }
-  const got = deliver(w, start, w0.tick);
+  const got = deliver(w, start, w0.tick, was);
   w = { ...w, signals: got.signals, instruments: got.instruments };
   for (const f of got.events) emit({ phase: 'signals', ...f });
   // 7. Задания
@@ -147,7 +172,8 @@ function advance(w0) {
     w = { ...w, tasks: r.tasks };
     for (const f of r.events) emit({ phase: 'tasks', ...f });
   }
-  if (events.length) { const alive = new Set(bodies.map((b) => b.id)); if (Object.keys(w.trace).some((id) => !alive.has(id))) w = { ...w, trace: Object.fromEntries(Object.entries(w.trace).filter(([id]) => alive.has(id))) }; }
+  // ссылка на причину нужна живым телам и тем источникам света, по которым планеты ещё остывают
+  if (events.length) { const alive = new Set(bodies.flatMap((b) => (b.climate?.source ? [b.id, b.climate.source] : [b.id]))); if (Object.keys(w.trace).some((id) => !alive.has(id))) w = { ...w, trace: Object.fromEntries(Object.entries(w.trace).filter(([id]) => alive.has(id))) }; }
   fieldCache.set(w.entities, new WeakMap([[w.params, field]]));
   return { world: w, events, diagnostics: pend.diagnostics, ok: true };
 }

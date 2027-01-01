@@ -1,0 +1,71 @@
+// Хроника: фильтры, группировка повторов и карточка события с предысторией и парным опытом.
+import { h, num, fixed, show } from './dom.js';
+import { app, ask, refresh, nameOf, units, colorOf, body } from './app.js';
+import { describe, ORIGIN, CATEGORIES, RULE_TEXT, FACTS, changes } from './journal.js';
+
+const SHOWN = 300;
+/** Подряд идущие события одного вида с тем же телом собираются в одну строку. */
+function grouped(list) {
+  const out = [];
+  for (const e of list) {
+    const g = out[out.length - 1], key = e.kind.replace('entered', 'left') + e.participants[0];
+    if (g && g.key === key && !e.kind.startsWith('task')) g.items.push(e); else out.push({ key, items: [e] });
+  }
+  return out;
+}
+
+export function buildJournal(seek) {
+  const kind = h('select', { 'aria-label': 'Какие события', onchange: () => { app.journal.kind = kind.value; refresh(true); } }, Object.entries(CATEGORIES).map(([k, [l]]) => h('option', { value: k }, l)));
+  const who = h('select', { 'aria-label': 'С каким телом', onchange: () => { app.journal.body = who.value; refresh(true); } });
+  const find = h('input', { type: 'text', placeholder: 'Поиск', 'aria-label': 'Поиск по хронике', oninput: () => { app.journal.text = find.value; refresh(); } });
+  const list = h('div', { class: 'scroll pane' }), card = h('div', { class: 'scroll pane card-pane' });
+  const root = h('div', { class: 'journal' }, h('div', { class: 'journal-main' }, h('div', { class: 'filters' }, kind, who, find), list), card);
+  let key = '', bodiesKey = '', cardKey = '';
+  const open = new Set();
+
+  async function openCard(id) { const r = await ask('explain', { event: id }); app.card = r.ok ? { ...r, branch: app.frame.branch } : null; refresh(true); }
+  const before = async (e, branch) => { const tick = Math.max(0, e.tick - 1); const r = await ask('fork', { from: branch, tick, name: `До события t = ${num(e.time, 4)}` }); if (r.ok) { app.card = null; refresh(true); } };
+  const line = (e) => h('li', {}, h('button', { class: 'small', title: 'Показать этот момент', onclick: () => seek(app.frame.branch, e.tick) }, `${fixed(e.time, 2)} ${units().T}`), h('button', { class: 'plain' + (app.card?.event.id === e.id ? ' on' : ''), onclick: () => openCard(e.id) }, h('span', { class: 'tag ' + e.origin }, ORIGIN[e.origin] ?? e.origin), describe(e, nameOf)));
+
+  function drawCard() {
+    const c = app.card;
+    if (!c) { card.replaceChildren(); return; }
+    const e = c.event, u = units();
+    const facts = Object.entries(e.facts).filter(([k, v]) => FACTS[k] && typeof v === 'number').map(([k, v]) => [h('dt', {}, FACTS[k]), h('dd', {}, num(v, 4))]);
+    const diff = e.kind === 'body.edited' ? changes(e.facts.before, e.facts.after).map(([n, a, b]) => [h('dt', {}, n), h('dd', {}, `${a} → ${b}`)]) : [];
+    card.replaceChildren(
+      h('div', { class: 'card-head' }, h('strong', {}, describe(e, nameOf)), h('button', { class: 'icon', 'aria-label': 'Закрыть карточку', onclick: () => { app.card = null; refresh(true); } }, '×')),
+      h('p', { class: 'dim' }, `t = ${num(e.time, 6)} ${u.T}, такт ${e.tick}. ${e.origin === 'author' ? 'Ваша правка.' : RULE_TEXT[e.ruleId] ?? ''}`),
+      diff.length || facts.length ? h('dl', { class: 'facts' }, diff, facts) : null,
+      h('p', { class: 'sub' }, 'Что было раньше'),
+      c.before.length ? h('ul', { class: 'log' }, c.before.map(line)) : h('p', { class: 'dim' }, 'Предшествующих событий с этими телами нет: причина — в начальных условиях.'),
+      h('p', { class: 'sub' }, 'То же в соседних ветвях'),
+      c.pairs.length ? h('ul', { class: 'pairs' }, c.pairs.map((p) => h('li', {}, h('i', { class: 'swatch', style: `background:${colorOf(p.branch)}` }), p.name, ': ', p.found ? `случилось при t = ${num(p.found.time, 4)} ${u.T}` : p.reached ? 'к этому времени не случилось' : 'ветвь не досчитана до этого времени',
+        p.verdict === 'cause' ? h('strong', { class: 'good' }, ` Ветви отличаются одной правкой${p.change ? ` (${p.change.label} × ${num(p.change.value)})` : ''}: она и есть причина различия.`) : p.verdict === 'unclear' && !p.found && p.reached ? h('span', { class: 'dim' }, ' Правок несколько, поэтому причину отсюда вывести нельзя.') : null)))
+        : h('p', { class: 'dim' }, 'Сравнивать не с чем. Создайте ветвь, измените одно условие и досчитайте её до этого времени.'),
+      h('div', { class: 'row' }, h('button', { class: 'small primary', onclick: () => before(e, c.branch) }, 'Ветвь до события'), body(e.participants[0]) ? h('button', { class: 'small', onclick: () => { app.selected = e.participants[0]; refresh(true); } }, 'Выбрать тело') : null));
+  }
+
+  return {
+    el: root,
+    update(f) {
+      const bk = f.gen + f.bodies.map((b) => b.id + b.name).join();
+      if (bk !== bodiesKey && document.activeElement !== who) { bodiesKey = bk; const ids = [...new Set([...f.bodies.filter((b) => !b.tracer).map((b) => b.id), ...f.events.flatMap((e) => e.participants)])].slice(0, 200); who.replaceChildren(h('option', { value: '' }, 'Любое тело'), ...ids.map((id) => h('option', { value: id }, nameOf(id) + (body(id) ? '' : ' (нет в мире)')))); who.value = ids.includes(app.journal.body) ? app.journal.body : ''; }
+      const j = app.journal, k = [f.gen, f.branch, f.eventCount, j.kind, who.value, j.text, app.card?.event.id, [...open].join()].join('|');
+      if (k !== key) {
+        key = k;
+        const q = j.text.trim().toLowerCase(), found = [...f.events].reverse().filter((e) => CATEGORIES[j.kind][1](e.kind, e) && (!who.value || e.participants.includes(who.value)) && (!q || describe(e, nameOf).toLowerCase().includes(q)));
+        const rows = grouped(found).slice(0, SHOWN);
+        list.replaceChildren(rows.length ? h('ul', { class: 'log' }, rows.map((g) => {
+          const id = g.items[0].id, n = g.items.length;
+          if (n < 3) return g.items.map(line);
+          return [line(g.items[0]), h('li', { class: 'more' }, h('button', { class: 'small', 'aria-expanded': String(open.has(id)), onclick: () => { if (!open.delete(id)) open.add(id); refresh(true); } }, open.has(id) ? 'Свернуть' : `Ещё ${n - 1} таких же, примерно раз в ${num((g.items[0].time - g.items[n - 1].time) / (n - 1), 3)} ${units().T}`)), open.has(id) ? g.items.slice(1).map(line) : null];
+        })) : h('p', { class: 'dim' }, f.events.length ? 'По этому отбору событий нет.' : 'В этой ветви пока ничего не случилось.'));
+      }
+      const ck = app.card ? app.card.event.id + f.eventCount : '';
+      show(card, !!app.card); root.classList.toggle('with-card', !!app.card);
+      if (ck !== cardKey) { cardKey = ck; drawCard(); }
+    },
+    openCard,
+  };
+}

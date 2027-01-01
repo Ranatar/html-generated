@@ -118,10 +118,9 @@ export function resolveContacts(before, after, params, newId) {
   while (queue.length) {
     queue.sort((p, q) => p.t - q.t || p.rank - q.rank || cmpId(p.a, q.a) || cmpId(p.b, q.b));
     const hit = queue.shift();
-    const p = live.get(hit.a), q = live.get(hit.b), capture = hit.rank === 0;
-    if (params.contact === 'halt') throw new SimError('contact.halt', `Тела «${p.body.name}» и «${q.body.name}» столкнулись; правило мира — остановиться.`, { a: hit.a, b: hit.b, fraction: hit.t, at: p.body.x });
+    const p = live.get(hit.a), q = live.get(hit.b), capture = hit.rank === 0, dust = p.body.m === 0 || q.body.m === 0;
+    if (params.contact === 'halt' && !dust) throw new SimError('contact.halt', `Тела «${p.body.name}» и «${q.body.name}» столкнулись; правило мира — остановиться.`, { a: hit.a, b: hit.b, fraction: hit.t, at: p.body.x });
     if (merges.length >= MAX_EVENTS) throw new SimError('contact.limit', 'Слишком много столкновений за один шаг.', { at: p.body.x });
-    const dust = p.body.m === 0 || q.body.m === 0;
     const body = mergeBodies(p.body, q.body, dust ? null : newId(), params);
     const M = p.body.m + q.body.m;
     const from = dust ? (body === p.body ? p.from : q.from) : scale(addScaled(scale(p.from, p.body.m), q.from, q.body.m), 1 / M);

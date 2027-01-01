@@ -1,0 +1,70 @@
+// Таблицы и отчёт. CSV в длинном виде: одна строка — одно значение; UTF-8, запятая, десятичная точка.
+import { METRICS, valueOf } from '../history/recorder.js';
+import { firstDivergence } from '../history/compare.js';
+import { unitOf, PROFILES, PARAMS } from '../laws/params.js';
+import { KINDS } from '../core/world.js';
+
+/** Экранирование и защита от формул: строка, начинающаяся с =, +, −, @ или табуляции, получает апостроф. */
+export function cell(v) {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
+  let s = String(v);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+const csv = (head, rows) => '\uFEFF' + [head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
+
+export const METRIC_COLUMNS = ['branch_id', 'branch_name', 'tick', 'time', 'body_id', 'body_name', 'metric', 'unit', 'value'];
+/** @param frame проекция, @param series Map(ветвь → {list}) */
+export function metricsCsv(frame, series) {
+  const rows = [], names = new Map(frame.bodies.map((b) => [b.id, b.name]));
+  for (const b of frame.branches) for (const s of series.get(b.id)?.list ?? []) {
+    for (const [id, m] of Object.entries(METRICS)) {
+      const unit = unitOf(frame.profile, m.unit);
+      if (!m.own) { if (s[id] !== null && s[id] !== undefined) rows.push([b.id, b.name, s.tick, s.t, '', '', id, unit, s[id]]); continue; }
+      for (const body of Object.keys(s.own ?? {})) { const v = valueOf(s, id, body); if (v !== null) rows.push([b.id, b.name, s.tick, s.t, body, names.get(body) ?? '', id, unit, v]); }
+    }
+  }
+  return csv(METRIC_COLUMNS, rows);
+}
+export const OBSERVATION_COLUMNS = ['branch_id', 'instrument_id', 'instrument_name', 'kind', 'signal_id', 'emitted', 'received', 'delay', 'distance', 'value', 'threshold'];
+export const observationsCsv = (frame) => csv(OBSERVATION_COLUMNS, frame.instruments.flatMap((i) => i.log.map((r) => [frame.branch, i.id, i.name, i.kind, r.signal, r.emitted, r.received, r.received - r.emitted, r.distance, r.value, r.threshold])));
+
+const md = (s) => String(s).replace(/([|\\`*_<>[\]])/g, '\\$1').replace(/\s+/g, ' ');
+const table = (head, rows) => `| ${head.join(' | ')} |\n|${head.map(() => '---').join('|')}|\n${rows.map((r) => `| ${r.map(md).join(' | ')} |`).join('\n')}\n`;
+
+/** Отчёт об опыте: что задано, что предсказано, что вышло и чего отсюда нельзя заключить. */
+export function report({ title, prediction, frame: f, series, hash, engine, units: u, num, describe }) {
+  const P = PROFILES[f.profile], last = (id) => { const l = series.get(id)?.list; return l?.[l.length - 1]; };
+  const branches = f.branches.map((b) => {
+    const s = last(b.id), d = b.parent && series.get(b.id) && series.get(b.parent) ? firstDivergence(series.get(b.parent).list, series.get(b.id).list, 'distance', 1e-6) : null;
+    return [b.name, b.change ? `${b.change.label} × ${num(b.change.value)}` : b.parent ? `правок: ${b.changes}` : 'исходная', num(b.t, 5), num(s?.e, 4), num(s?.distance, 4), num(s?.drift, 2), !d ? '—' : d.tick === null ? 'не разошлась' : num(d.t, 4)];
+  });
+  const single = f.branches.filter((b) => b.parent && b.changes === 1).length, many = f.branches.filter((b) => b.parent && b.changes > 1).length;
+  return `# ${md(title || 'Опыт')}
+
+Статус модели: ${P.status}. Профиль «${P.label}». ${P.note}
+
+Сборка ${engine}, зерно \`${f.seed}\`, такт ${f.step.num}/${f.step.den} ${u.T}. Хеш показанного мира: \`${hash}\`.
+
+## Предсказание
+
+${prediction ? md(prediction) : 'Не записано.'}
+
+## Условия
+
+${table(['Закон', 'Значение', 'Единица'], P.params.filter((id) => !PARAMS[id].needs || f.params[PARAMS[id].needs[0]] === PARAMS[id].needs[1]).map((id) => [PARAMS[id].label, PARAMS[id].values?.[f.params[id]] ?? num(f.params[id], 6), unitOf(f.profile, PARAMS[id].unit)]))}
+${table(['Тело', 'Вид', `Масса, ${u.M}`, `Радиус, ${u.L}`], f.bodies.filter((b) => !b.tracer).slice(0, 100).map((b) => [b.name, KINDS[b.kind], num(b.m, 5), num(b.r, 4)]))}${f.dustCount ? `\nТрассеров: ${f.dustCount}.\n` : ''}
+## Ветви
+
+${table(['Ветвь', 'Изменено', `Досчитана до, ${u.T}`, 'e пары', `Расстояние пары, ${u.L}`, 'Дрейф энергии', `Расстояние разошлось при, ${u.T}`], branches)}
+## События показанной ветви
+
+${f.events.length ? f.events.slice(-100).map((e) => `- t = ${num(e.time, 5)}: ${md(describe(e))}`).join('\n') : 'Событий не было.'}
+
+## Что отсюда следует и чего не следует
+
+- Повтор этого опыта на той же сборке обязан дать тот же хеш. На другой сборке или другом устройстве допустимы расхождения в последних знаках.
+${single ? `- Ветвей с одной правкой: ${single}. Для них различие с родителем можно приписать этой правке.\n` : ''}${many ? `- Ветвей с несколькими правками: ${many}. Какая из правок вызвала различие, по ним сказать нельзя.\n` : ''}- Вывод относится к модели с перечисленными законами, а не к природе. Значения вне проверенного диапазона условий опыт не описывает.
+`;
+}

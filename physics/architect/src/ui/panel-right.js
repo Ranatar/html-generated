@@ -1,0 +1,133 @@
+// Правая панель: новое тело, выбранное тело, пара, законы, баланс.
+import { h, $, num, parseNum, text, show } from './dom.js';
+import { app, ask, command, refresh, body, say, units, unitFor, nameOf } from './app.js';
+import { act } from './actions.js';
+import { draftBody } from './draft.js';
+import { field, numberInput, vector, choice } from './forms.js';
+import { traits, originOf } from './traits.js';
+import { PARAMS, PROFILES, GROUPS } from '../laws/params.js';
+import { KIND_INFO, COMPONENTS } from '../laws/components.js';
+import { starState, outlook, inRange } from '../laws/stellar.js';
+import { KINDS } from '../core/world.js';
+
+const facts = () => { const dl = h('dl', { class: 'facts' }), rows = new Map(); return { dl, set(list) { const keys = list.map((x) => x[0]).join('|'); if (dl.dataset.keys !== keys) { dl.dataset.keys = keys; rows.clear(); dl.replaceChildren(...list.flatMap(([k]) => { const dd = h('dd'); rows.set(k, dd); return [h('dt', {}, k), dd]; })); } for (const [k, v] of list) text(rows.get(k), v); } }; };
+
+export function buildRight() {
+  const root = $('#right'), inputs = [], sel = () => body(app.selected);
+  // ---------- пара ----------
+  const pairFacts = facts(), pairTitle = h('p', { class: 'dim' }), factor = h('input', { type: 'text', inputmode: 'decimal', value: '0,8', 'aria-label': 'Доля круговой скорости', id: 'factor' });
+  const withFactor = (inCopy) => async () => { const v = parseNum(factor.value); if (Number.isNaN(v)) { say('Нужно число, например 0,8.', 'error'); return; } const r = await ask('pairSpeed', { factor: v, inCopy }); if (r.ok) say(inCopy ? `Копия от начала, скорость × ${num(v)}.` : `Скорость пары теперь ${num(v)} круговой.`); };
+  const pair = h('div', { id: 'pair' }, h('h2', {}, 'Пара'), pairTitle, pairFacts.dl, h('div', { class: 'inline' }, h('span', {}, 'Скорость ×'), factor, h('button', { class: 'small primary', id: 'copyFactor', onclick: withFactor(true) }, 'В копии от начала'), h('button', { class: 'small', onclick: withFactor(false) }, 'Здесь')));
+
+  // ---------- выбранное тело ----------
+  const edit = (set, extra) => command('body.edit', { id: app.selected, set, ...extra });
+  const name = h('input', { type: 'text', maxlength: 60, onchange: () => edit({ name: name.value.trim() || sel().name }) });
+  const preview = h('p', { class: 'preview' }), fuelPolicy = choice([['fraction', 'сохранить долю топлива'], ['absolute', 'сохранить запас топлива']], () => {}, { 'aria-label': 'Что сохранить при смене массы' });
+  /** Предпросмотр: чем станет звезда при новой массе, ещё до подтверждения. */
+  const foresee = (m) => {
+    const b = sel(), p = app.frame.params;
+    if (m === null || !b || !(m > 0)) { text(preview, ''); show(preview, false); return; }
+    const lines = [`Масса мира изменится на ${num(m - b.m, 3)} ${units().M}.`];
+    if (b.star) {
+      const fuel = fuelPolicy.value === 'absolute' ? Math.min(m, b.star.fuel) : b.star.fuel / b.m * m, next = { ...b, m, star: { ...b.star, fuel } }, s = starState(m, next.star, p);
+      lines.push(`Светимость ${num(s.L, 3)}, температура ${num(s.T, 4)} K.`);
+      if (p.evolution === 'on') { if (!inRange(m)) lines.push('Такой массы модель звёзд не описывает: правка будет отклонена.'); else { const o = outlook(next, p); lines.push(`Радиус ${num(s.R, 3)} ${units().L}, жить ещё ${num(o.total, 3)} ${units().T}, в конце — ${KINDS[o.kind]}. Топлива внесётся ${num(fuel - b.star.fuel, 3)}.`); } }
+    }
+    if (app.frame.tasks.some((t) => t.status === 'active' && Object.values(t.args).includes(b.id))) lines.push('Отсчёт задания начнётся заново.');
+    text(preview, lines.join(' ')); show(preview, true);
+  };
+  const mass = numberInput(() => sel()?.m, (v) => edit({ m: v }, sel()?.star ? { fuel: fuelPolicy.value } : {}), { live: foresee, id: 'mass' }), radius = numberInput(() => sel()?.r, (v) => edit({ r: v }));
+  inputs.push(mass, radius);
+  const fuelField = field('При смене массы', '', fuelPolicy), past = h('p', { class: 'warn' }, 'Открыто прошлое: правка создаст новую ветвь отсюда.');
+  const own = facts(), origin = h('p', { class: 'dim' }), parts = h('div'), title = h('h2', {}, 'Выбранное тело');
+  const unitsRow = { m: h('i'), r: h('i') }, label = (t, i, el) => h('label', { class: 'field' }, h('span', {}, t, i), el);
+  const inspector = h('div', { id: 'inspector' }, title, past, own.dl, origin, field('Имя', '', name), h('div', { class: 'two' }, label('Масса', unitsRow.m, mass), label('Радиус', unitsRow.r, radius)), fuelField, preview,
+    h('details', {}, h('summary', {}, 'Положение и скорость'), vector('Положение', '', () => sel()?.x, (x) => edit({ x }), inputs), vector('Скорость', '', () => sel()?.v, (v) => edit({ v }), inputs)), parts,
+    h('div', { class: 'row' }, h('button', { class: 'small', onclick: () => act('follow') }, 'Следить'), h('button', { class: 'small', onclick: () => { app.origin = app.origin === app.selected ? 'inertial' : app.selected; refresh(true); } }, 'Отсчёт от него'), h('button', { class: 'small danger', onclick: () => act('remove') }, 'Удалить')));
+  let partKey = '';
+  const partInputs = [];
+  /** Поля компонентов: из реестра, поэтому новый закон сразу получает форму. */
+  function partForm(kind, get, set, into) {
+    return KIND_INFO[kind].parts.map((id) => {
+      const d = COMPONENTS[id];
+      return h('details', {}, h('summary', {}, d.label), Object.entries(d.fields).map(([k, x]) => { const i = numberInput(() => get()?.[id]?.[k], (v) => set(id, k, v)); into.push(i); return field(x.label, unitFor(x.unit), i, x.note); }));
+    });
+  }
+
+  // ---------- новое тело ----------
+  const D = () => app.draft, upd = (k) => (v) => { D()[k] = v; refresh(true); };
+  const kind = choice(Object.entries(KIND_INFO).map(([k, v]) => [k, v.title]), (v) => { Object.assign(D(), { kind: v, ...DRAFT[v], parts: {} }); refresh(true); }, { 'aria-label': 'Вид тела' });
+  const motion = choice([['circular', 'По кругу вокруг опорного тела'], ['rest', 'Как опорное тело'], ['custom', 'Задать числами']], upd('motion')), anchor = h('select', { onchange: () => upd('anchor')(anchor.value) });
+  const back = h('input', { type: 'checkbox', onchange: () => upd('back')(back.checked) }), dName = h('input', { type: 'text', maxlength: 60, placeholder: 'Можно не указывать', oninput: () => { D().name = dName.value.trim(); } });
+  const dM = numberInput(() => D()?.m, upd('m')), dR = numberInput(() => D()?.r, upd('r')), tilt = numberInput(() => D()?.tilt, upd('tilt')); inputs.push(dM, dR, tilt);
+  const dParts = h('div'), dPartInputs = [], turn = h('div', { class: 'two' }, field('Наклон орбиты', '°', tilt), h('label', { class: 'check' }, back, 'В обратную сторону'));
+  const place = async () => { const b = draftBody(); const r = await command('body.add', b); if (r.ok) { app.draft = null; say(`Добавлено: ${b.name}.`); refresh(true); } };
+  const sizes = h('div', { class: 'two' }, label('Масса', h('i'), dM), label('Радиус', h('i'), dR));
+  const draft = h('div', { id: 'draft' }, h('h2', {}, 'Новое тело'), h('p', { class: 'dim' }, 'Щёлкните по сцене, чтобы поставить его в плоскость z, или введите числа. Масса 0 — трассер: он чувствует тяготение, но никого не притягивает.'), field('Вид', '', kind), field('Имя', '', dName), sizes, dParts,
+    vector('Положение', '', () => D()?.x, (x) => { D().x = x; refresh(true); }, inputs), field('Движение', '', motion), field('Опорное тело', '', anchor), turn, vector('Скорость', '', () => D() && draftBody().v, (v) => { Object.assign(D(), { v, motion: 'custom' }); refresh(true); }, inputs),
+    h('div', { class: 'row' }, h('button', { onclick: () => { app.draft = null; refresh(true); } }, 'Отмена'), h('button', { class: 'primary', onclick: place }, 'Поставить')));
+  let draftKey = '', anchors = '';
+
+  // ---------- законы ----------
+  const laws = h('div', { id: 'laws' }), lawRows = []; let lawKey = '';
+  function buildLaws(f) {
+    lawRows.length = 0;
+    laws.replaceChildren(h('h2', {}, 'Законы мира'), h('p', { class: 'dim' }, `${PROFILES[f.profile].label} профиль, ${PROFILES[f.profile].status}. ${PROFILES[f.profile].note}`), ...Object.entries(GROUPS).map(([g, title]) => {
+      const ids = PROFILES[f.profile].params.filter((id) => PARAMS[id].group === g);
+      if (!ids.length) return null;
+      return h('details', { open: g === 'gravity' }, h('summary', {}, title), ids.map((id) => {
+        const p = PARAMS[id], set = (value) => command('param.set', { name: id, value });
+        const input = p.values ? choice(Object.entries(p.values), set) : numberInput(() => app.frame.params[id], set);
+        if (p.values) input.sync = () => { if (input.value !== app.frame.params[id] && document.activeElement !== input) input.value = app.frame.params[id]; };
+        const el = h('div', { class: 'law' }, field(p.label, unitFor(p.unit), input), h('p', { class: 'dim' }, p.effect));
+        lawRows.push({ el, input, p });
+        return el;
+      }));
+    }).filter(Boolean));
+  }
+  const balance = facts(), epoch = h('p', { class: 'dim' });
+  root.append(draft, inspector, pair, laws, h('div', {}, h('h2', {}, 'Сохранение величин'), balance.dl, h('p', { class: 'dim' }, 'Дрейф — ошибка счёта. Тепло ударов, сдвиг масс и ваши правки в него не входят: они записаны отдельно.')));
+
+  app.listeners.add(() => {
+    const f = app.frame;
+    if (!f || f.empty) return;
+    const b = sel(), o = f.orbit, u = units();
+    if (lawKey !== f.gen + f.profile) { lawKey = f.gen + f.profile; buildLaws(f); laws.append(epoch); }
+    show(inspector, !!b && !app.draft); show(draft, !!app.draft); show(pair, !!o && f.total <= 60); show(past, f.past);
+    if (b) {
+      text(title, KIND_INFO[b.kind].title);
+      if (document.activeElement !== name) name.value = b.name;
+      text(unitsRow.m, u.M); text(unitsRow.r, u.L);
+      own.set([['Расстояние до центра масс', `${num(Math.hypot(...b.x.map((x, i) => x - f.balance.center[i])), 4)} ${u.L}`], ['Скорость', `${num(Math.hypot(...b.v), 4)} ${u.L}/${u.T}`], ...traits(b, f, u)]);
+      text(origin, originOf(b, f, nameOf));
+      mass.disabled = !!b.galaxy; radius.disabled = !!(KIND_INFO[b.kind].extended || f.params.evolution === 'on' && (b.star || b.dwarf));
+      show(fuelField, !!b.star && f.params.evolution === 'on'); if (document.activeElement !== mass) show(preview, false);
+      const k = f.gen + b.id + b.kind;
+      if (k !== partKey) { partKey = k; partInputs.length = 0; parts.replaceChildren(...partForm(b.kind, sel, (id, field_, v) => edit({ [id]: { [field_]: v } }), partInputs)); }
+      partInputs.forEach((i) => i.sync());
+    }
+    if (app.draft) {
+      const k = f.bodies.filter((x) => !x.tracer).map((x) => x.id + x.name).join();
+      if (k !== anchors) { anchors = k; anchor.replaceChildren(h('option', { value: 'center' }, 'Центр масс мира'), ...f.bodies.filter((x) => !x.tracer).slice(0, 100).map((x) => h('option', { value: x.id }, x.name))); }
+      if (anchor.value !== app.draft.anchor) anchor.value = app.draft.anchor; kind.value = app.draft.kind; motion.value = app.draft.motion; back.checked = !!app.draft.back; show(turn, app.draft.motion === 'circular');
+      const dk = f.gen + app.draft.kind;
+      if (dk !== draftKey) { draftKey = dk; dPartInputs.length = 0; dParts.replaceChildren(...partForm(app.draft.kind, () => D() && draftBody(), (id, k2, v) => { D().parts = { ...D().parts, [id]: { ...D().parts?.[id], [k2]: v } }; refresh(true); }, dPartInputs)); }
+      dPartInputs.forEach((i) => i.sync());
+      dM.disabled = app.draft.kind === 'galaxy'; dR.disabled = !!KIND_INFO[app.draft.kind].extended;
+    }
+    inputs.forEach((i) => i.sync());
+    for (const { el, input, p } of lawRows) { show(el, !p.needs || f.params[p.needs[0]] === p.needs[1]); input.sync(); }
+    if (o) {
+      text(pairTitle, f.pair.map((id) => body(id)?.name).join(' и '));
+      pairFacts.set([['Скорость / круговая', o.circular > 0 ? num(o.speed / o.circular, 4) : '—'], ['Эксцентриситет e', o.e !== null && o.e < 1e-6 ? 'меньше 10⁻⁶' : num(o.e, 4)], ['Перицентр', `${num(o.periapsis)} ${u.L}`], ['Апоцентр', o.bound ? `${num(o.apoapsis)} ${u.L}` : 'нет'], ['Период', o.bound ? `${num(o.period, 5)} ${u.T}` : 'нет'], ['Энергия орбиты', num(o.energy)], ['Движение', !o.bound ? 'улетает' : o.e <= 0.02 ? 'почти круг' : o.e > 0.999 ? 'падение по прямой' : 'эллипс']]);
+    }
+    show(epoch, f.params.evolution === 'on' && !!o?.period);
+    if (o?.period) text(epoch, `Один оборот пары — это ${num(o.period / f.params.tau0, 3)} эпохи τ₀.`);
+    balance.set([['Дрейф энергии', num(f.balance.energy, 2)], ['Дрейф момента', num(f.balance.angular, 2)], ['Дрейф импульса', num(f.balance.momentum, 2)], ['Внесено правками', num(f.balance.external, 4)], ['Ушло из движения', num(-f.balance.exchange, 4)], ['Тепло ударов', num(f.balance.heat, 4)], ['Масса мира', `${num(f.balance.mass, 6)} ${u.M}`]]);
+  });
+}
+/** Исходные размеры нового тела по видам. */
+export const DRAFT = {
+  star: { m: 1, r: 0.02 }, planet: { m: 1e-5, r: 0.005 }, moon: { m: 1e-7, r: 0.002 }, whitedwarf: { m: 0.6, r: 0.003 }, neutronstar: { m: 1.4, r: 0.01 }, blackhole: { m: 10, r: 0.1 }, quasar: { m: 20, r: 0.2 },
+  galaxy: { m: 6.35, r: 0 }, halo: { m: 5, r: 0 }, cloud: { m: 5, r: 0 }, body: { m: 0.001, r: 0.004 },
+};

@@ -1,7 +1,7 @@
 // Климат: поток от всех источников, затмения, два полушария, неявный шаг, учёт стресса.
 import { luminosity } from '../laws/stellar.js';
-import { heatStep, covered } from '../laws/climate.js';
-import { dot, sub } from '../core/vec.js';
+import { heatStep, shaded } from '../laws/climate.js';
+import { addScaled, dot, norm, scale, sub } from '../core/vec.js';
 
 const RAD = Math.PI / 180;
 /** Направление северного полюса планеты. */
@@ -12,16 +12,15 @@ export const lightSources = (bodies, p) => bodies.map((b) => ({ b, L: luminosity
 /** Доля света источника, дошедшая до планеты: тела между ними закрывают часть диска. */
 export function visibleShare(planet, source, bodies) {
   const to = sub(source.x, planet.x), d2 = dot(to, to), d = Math.sqrt(d2);
-  let free = 1;
+  const disks = [];
   for (const o of bodies) {
     if (o === planet || o === source || !(o.r > 0)) continue;
     const q = sub(o.x, planet.x), along = dot(q, to) / d;
     if (along <= 0 || along >= d) continue;
-    const off = Math.sqrt(Math.max(0, dot(q, q) - along * along));
-    // угловые радиусы звезды и заслона, видимые с планеты
-    free = Math.min(free, 1 - covered(source.r / d, o.r / along, off / along));
+    const off = addScaled(q, to, -along / d); // смещение поперёк луча; всё в угловых размерах, видимых с планеты
+    if (norm(off) / along < source.r / d + o.r / along) disks.push({ r: o.r / along, at: scale(off, 1 / along) });
   }
-  return free;
+  return disks.length ? 1 - shaded(source.r / d, disks, scale(to, 1 / d)) : 1;
 }
 
 /** Поток на планете и его распределение по полушариям. */
@@ -41,15 +40,23 @@ export function fluxAt(planet, sources, bodies, p) {
   return { total, north, south, strongest };
 }
 
+/** Доля такта, на которой температура пересекла границу диапазона. */
+function crossing(c, mean) {
+  const was = (c.north + c.south) / 2, edge = Math.max(was, mean) >= c.hot && Math.min(was, mean) <= c.hot ? c.hot : c.cold;
+  return mean === was ? 1 : Math.max(0, Math.min(1, (edge - was) / (mean - was)));
+}
+
+/** source — чей свет греет планету сейчас; погасший источник помнится, пока не скажется его потеря. */
 export function runClimate(bodies, p, h) {
   if (p.climate !== 'on') return { bodies, events: [] };
   const events = [], sources = lightSources(bodies, p);
+  const alive = new Set(sources.map((s) => s.b.id));
   const next = bodies.map((b) => {
     if (!b.climate) return b;
     const c = b.climate, F = fluxAt(b, sources, bodies, p), t = heatStep(c, F.north, F.south, h);
     const mean = (t.north + t.south) / 2, inside = mean >= c.cold && mean <= c.hot;
-    if (inside !== c.inside) events.push({ kind: inside ? 'climate.entered' : 'climate.left', participants: [b.id], ruleId: 'climate.heat', because: F.strongest, facts: { temperature: mean, cold: c.cold, hot: c.hot, flux: F.total, before: c.flux, stress: c.stress, source: F.strongest } });
-    return { ...b, climate: { ...c, north: t.north, south: t.south, flux: F.total, inside, stress: inside ? 0 : c.stress + h } };
+    if (inside !== c.inside) events.push({ kind: inside ? 'climate.entered' : 'climate.left', participants: [b.id], ruleId: 'climate.heat', fraction: crossing(c, mean), because: [F.strongest, c.source], facts: { temperature: mean, cold: c.cold, hot: c.hot, flux: F.total, before: c.flux, stress: c.stress, source: F.strongest } });
+    return { ...b, climate: { ...c, north: t.north, south: t.south, flux: F.total, inside, stress: inside ? 0 : c.stress + h, source: alive.has(c.source) || inside !== c.inside || !c.source ? F.strongest : c.source } };
   });
   return { bodies: next, events };
 }

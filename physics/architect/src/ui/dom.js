@@ -28,6 +28,13 @@ export function num(x, digits = 4) {
   }
   return String(Number(x.toPrecision(digits))).replace('.', ',').replace('-', '−');
 }
+/** Круглые деления шкалы между a и b: шаг 1, 2 или 5 на степень десяти; подписи с нужным числом знаков. */
+export function ticks(a, b, want = 4) {
+  const p = 10 ** Math.floor(Math.log10((b - a) / want)), m = (b - a) / want / p, st = (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p, out = [];
+  for (let i = Math.ceil(a / st - 1e-9); i * st <= b + st * 1e-9; i++) out.push(i * st || 0);
+  const digits = Math.min(12, Math.max(3, 1 + Math.ceil(Math.log10(Math.max(Math.abs(a), Math.abs(b)) / st))));
+  return out.map((v) => [v, num(v, digits)]);
+}
 const SUP = '⁻⁰¹²³⁴⁵⁶⁷⁸⁹';
 export const fixed = (x, d) => x.toFixed(d).replace('.', ',').replace('-', '−');
 /** Число из поля: запятая или точка, обычный или типографский минус. */

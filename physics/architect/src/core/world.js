@@ -43,11 +43,13 @@ export function checkBody(b, bodies, params, path, created = true) {
   return out;
 }
 
+const zero = (v) => (v === 0 ? 0 : v); // −0 в мир не попадает
+
 /** Тело из описания: общие поля, компоненты вида и производные величины. */
 export function makeBody(src, id, params = {}) {
   const kind = src.kind ?? 'body';
   const b = {
-    id, line: src.line ?? id, kind, name: src.name ?? id, m: src.m ?? 0, r: src.r ?? (kind === 'blackhole' || kind === 'quasar' ? (params.horizon ?? 0) * (src.m ?? 0) : 0),
+    id, line: src.line ?? id, kind, name: src.name ?? id, m: zero(src.m ?? 0), r: zero(src.r ?? (kind === 'blackhole' || kind === 'quasar' ? (params.horizon ?? 0) * (src.m ?? 0) : 0)),
     x: isVec3(src.x) ? vec(...src.x) : src.x, v: isVec3(src.v ?? [0, 0, 0]) ? vec(...(src.v ?? [0, 0, 0])) : src.v,
     spin: vec(0, 0, 0), heat: 0, parents: [], tracer: src.tracer ?? false,
   };
@@ -57,6 +59,10 @@ export function makeBody(src, id, params = {}) {
   const full = { ...b, ...buildParts(kind, src, b), ...foreign };
   try { return derive(full, params); } catch { return full; }
 }
+
+const FIELDS = new Set(['kind', 'name', 'm', 'r', 'x', 'v', 'tracer', 'line', ...Object.keys(COMPONENTS)]);
+/** Поля описания, которых у тела не бывает: опечатку лучше показать, чем молча потерять. */
+export const unknownFields = (src, path) => Object.keys(src ?? {}).filter((k) => !FIELDS.has(k) && src[k] !== undefined).map((k) => diag('body.field', `${path}.${k}`, `У тела нет поля «${k}».`));
 
 /** Опорные значения законов сохранения: дрейф считается от них; обновляются при правке и слиянии. */
 export function withReference(w) {
@@ -79,7 +85,7 @@ export function createWorld(config) {
   const params = defaultsOf(config.profile);
   for (const [k, v] of Object.entries(config.params ?? {})) {
     const bad = checkParam(config.profile, k, v);
-    if (bad) ds.push(bad); else params[k] = v;
+    if (bad) ds.push(bad); else params[k] = typeof v === 'number' ? v + 0 : v;
   }
   const src = Array.isArray(config.bodies) ? config.bodies : [];
   if (!Array.isArray(config.bodies)) ds.push(diag('config.bodies', 'bodies', 'Нужен список тел.'));
@@ -87,7 +93,7 @@ export function createWorld(config) {
   const entities = [];
   src.forEach((s, i) => {
     const b = makeBody(s ?? {}, bodyId(i + 1), params);
-    ds.push(...checkBody(b, entities.filter((o) => isVec3(o.x) && Object.hasOwn(KINDS, o.kind)), params, `bodies[${i}]`));
+    ds.push(...unknownFields(s, `bodies[${i}]`), ...checkBody(b, entities.filter((o) => isVec3(o.x) && Object.hasOwn(KINDS, o.kind)), params, `bodies[${i}]`));
     entities.push(b);
   });
   if (ds.some((d) => d.severity === 'error')) return { world: null, diagnostics: ds };
@@ -105,7 +111,7 @@ export function createWorld(config) {
 }
 
 /** Прибор стоит на теле (body) либо в точке (x). log — показания, passed — уже прошедшие фронты. */
-export const makeInstrument = (q, id) => ({ id, kind: q.kind, name: q.name ?? id, body: q.body ?? null, x: q.body ? null : vec(...(q.x ?? [0, 0, 0])), threshold: q.threshold ?? 0, log: [], passed: [] });
+export const makeInstrument = (q, id) => ({ id, kind: q.kind, name: q.name ?? id, body: q.body ?? null, x: q.body ? null : vec(...(q.x ?? [0, 0, 0])), threshold: zero(q.threshold ?? 0), log: [], passed: [] });
 
 export const timeOf = (w, tick = w.tick) => tick * w.step.num / w.step.den;
 export const stepLength = (w) => w.step.num / w.step.den;

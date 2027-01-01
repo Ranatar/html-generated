@@ -73,19 +73,19 @@ export function createHost({ post, now }) {
     if (!tl) return { type: 'frame', gen, empty: true };
     const b = activeBranch(tl), w = shown(), pair = watchedPair(w), d = drift(w);
     const listed = w.entities.filter((x) => !x.tracer), dust = w.entities.length - listed.length;
-    const points = new Float32Array(dust * 3);
+    const points = new Float32Array(dust * 3), speeds = new Float32Array(dust * 3);
     let k = 0;
-    for (const x of w.entities) if (x.tracer) { points[k++] = x.x[0]; points[k++] = x.x[1]; points[k++] = x.x[2]; }
+    for (const x of w.entities) if (x.tracer) for (let i = 0; i < 3; i++) { points[k] = x.x[i]; speeds[k++] = x.v[i]; }
     const el = pair && elements(bodyOf(w, pair[0]), bodyOf(w, pair[1]), w.params.G);
     return {
       type: 'frame', gen, running, speed, seeking: !!goal, rate: meter.rate, dirty, notice, stopOnEvents,
       branch: b.id, tick: w.tick, t: timeOf(w), revision: w.revision, headTick: b.head.tick, headTime: timeOf(b.head), past: viewTick !== null,
       halted: w.halted, profile: w.profile, units: PROFILES[w.profile].units, scenario: w.party.scenario, role: w.party.role, seed: w.seed, step: w.step, params: w.params,
-bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.entities.slice(0, 64)), dust: dust > 64 || !listed.length ? points : null, dustCount: dust,
+bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.entities.slice(0, 64)), dust: dust > 64 || !listed.length ? points : null, dustSpeed: dust > 64 || !listed.length ? speeds : null, dustCount: dust,
       total: w.entities.length, encounters: w.encounters, instruments: w.instruments, signals: w.signals.map((q) => ({ id: q.id, kind: q.kind, x: q.x, t: q.t })),
       pulses: w.entities.filter((x) => x.pulsar).map((x) => ({ id: x.id, seenBy: w.entities.filter((o) => o !== x && !o.tracer).filter((o) => { const z = sees(x, o.x); return z.near || z.far; }).map((o) => o.id) })),
       pair, orbit: el && { distance: el.distance, speed: el.speed, e: Number.isFinite(el.e) ? el.e : null, bound: el.bound, energy: el.energy, circular: circularSpeed(w.params.G, bodyOf(w, pair[0]).m + bodyOf(w, pair[1]).m, el.distance, w.params.epsilon), eVec: el.eVec, normal: el.normal, periapsis: el.periapsis, apoapsis: el.apoapsis, period: el.period },
-      balance: { energy: d.energyError, momentum: d.momentumError, angular: d.angularError, center: d.center, heat: d.heat, external: w.ledger.external.energy, exchange: w.ledger.exchange },
+      balance: { energy: d.energyError, momentum: d.momentumError, angular: d.angularError, center: d.center, drift: d.mass > 0 ? scale(d.momentum, 1 / d.mass) : [0, 0, 0], heat: d.heat, mass: d.mass, external: w.ledger.external.energy, exchange: w.ledger.exchange },
       tasks: w.tasks.map((t) => ({ attempt: t.attempt, kind: t.kind, label: TASKS[t.kind].label, goal: TASKS[t.kind].goal, status: t.status, reason: t.reason, args: t.args, fraction: TASKS[t.kind].fraction(t), text: TASKS[t.kind].status(t), hints: TASKS[t.kind].hints, prepared: t.status === 'active' && w.tick === t.startTick })),
       branches: [...tl.branches.values()].map((x) => ({ id: x.id, name: x.name, parent: x.parent, forkTick: x.forkTick, tick: x.head.tick, t: timeOf(x.head), changes: describeChange(x), change: x.change, done: x.head.tasks.some((k) => k.status === 'done') })),
       eventCount: b.events.length + b.droppedEvents, events: full(tl, b).slice(-FRAME_EVENTS),

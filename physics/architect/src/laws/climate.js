@@ -49,3 +49,26 @@ export function covered(a, b, d) {
   const part = (r, h) => r * r * Math.acos(Math.max(-1, Math.min(1, h / r))) - h * Math.sqrt(Math.max(0, r * r - h * h));
   return Math.min(1, (part(a, x) + part(b, y)) / (Math.PI * a * a));
 }
+
+/**
+ * Доля диска радиуса a, закрытая несколькими дисками [{r, at: [x, y, z]}] — at лежит в плоскости, поперечной оси.
+ * Если заслоны не перекрывают друг друга, доли складываются точно; иначе объединение считается по полосам.
+ */
+export function shaded(a, disks, axis) {
+  const apart = disks.every((p, i) => disks.every((q, j) => j <= i || Math.hypot(p.at[0] - q.at[0], p.at[1] - q.at[1], p.at[2] - q.at[2]) >= p.r + q.r));
+  if (apart) return Math.min(1, disks.reduce((s, p) => s + covered(a, p.r, Math.hypot(...p.at)), 0));
+  const k = Math.abs(axis[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  let e1 = [k[1] * axis[2] - k[2] * axis[1], k[2] * axis[0] - k[0] * axis[2], k[0] * axis[1] - k[1] * axis[0]];
+  const n = Math.hypot(...e1); e1 = e1.map((c) => c / n);
+  const e2 = [axis[1] * e1[2] - axis[2] * e1[1], axis[2] * e1[0] - axis[0] * e1[2], axis[0] * e1[1] - axis[1] * e1[0]];
+  const flat = disks.map((p) => [dot(p.at, e1), dot(p.at, e2), p.r]), N = 256;
+  let area = 0;
+  for (let i = 0; i < N; i++) {
+    const s = -1 + (2 * i + 1) / N, y = a * s * (1.5 - 0.5 * s * s), w = a * 1.5 * (1 - s * s) * 2 / N, half = Math.sqrt(Math.max(0, a * a - y * y)); // полосы гуще у краёв
+    const cuts = flat.flatMap(([x, c, r]) => { const q = r * r - (y - c) ** 2; if (q <= 0) return []; const g = Math.sqrt(q), lo = Math.max(-half, x - g), hi = Math.min(half, x + g); return hi > lo ? [[lo, hi]] : []; }).sort((p, q) => p[0] - q[0]);
+    let end = -half, sum = 0;
+    for (const [lo, hi] of cuts) { if (hi > end) { sum += hi - Math.max(lo, end); end = hi; } }
+    area += sum * w;
+  }
+  return Math.min(1, area / (Math.PI * a * a));
+}
