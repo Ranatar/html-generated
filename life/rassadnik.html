@@ -18,6 +18,7 @@
         --plague: #e0289b;
         --venom: #4a2f63;
         --kin: #ff5a2a;
+        --pest: #2238ff;
         --focus: 0 0 0 3px rgba(157, 203, 255, 0.55);
         --sans: "PT Sans", "Segoe UI", "Noto Sans", Tahoma, sans-serif;
         --serif: "PT Serif", Georgia, "Times New Roman", serif;
@@ -304,6 +305,8 @@
           <dd id="oPlague">—</dd>
           <dt>Больных хворью</dt>
           <dd id="oKin">—</dd>
+          <dt>Больных поветрием</dt>
+          <dd id="oPest">—</dd>
           <dt title="Средняя устойчивость живых клеток к родовой хвори">Устойчивость</dt>
           <dd id="oResist">—</dd>
           <dt>Расчёт одного тика</dt>
@@ -334,6 +337,7 @@
         <option value="plain">Обычная колония</option>
         <option value="spirals">Чумные спирали</option>
         <option value="union">Союз болезней</option>
+        <option value="fire">Поветрие</option>
         <option value="spots">Пятна Тьюринга</option>
         <option value="maze">Лабиринт Тьюринга</option>
         <option value="holes">Дыры Тьюринга</option>
@@ -368,11 +372,12 @@
       <div class="row">
         <button data-infect="1" title="Заразить пятно клеток в случайном месте колонии">Чуму</button>
         <button data-infect="2" title="Заразить пятно клеток в случайном месте колонии">Хворь</button>
+        <button data-infect="4" title="Заразить пятно клеток в случайном месте колонии">Поветрие</button>
         <button id="bCure" title="Снять болезни и отраву почвы">Излечить</button>
       </div>
       <p class="hint">
         Чума бьёт по почве: больные сильнее её истощают, а трупы отравляют место. Родовая хворь переходит к детям и мешает
-        размножаться, зато колония может выработать к ней устойчивость.
+        размножаться, зато колония может выработать к ней устойчивость. Поветрие убивает за считаные тики и само выгорает.
       </p>
 
       <h2>Мышь и палец</h2>
@@ -382,6 +387,7 @@
         <button data-tool="burn" aria-pressed="false" title="Убивает клетки и обнуляет пригодность">Выжигать</button>
         <button data-tool="plague" aria-pressed="false" title="Заражает живые клетки чумой">Чума</button>
         <button data-tool="kin" aria-pressed="false" title="Заражает живые клетки родовой хворью">Хворь</button>
+        <button data-tool="pest" aria-pressed="false" title="Заражает живые клетки поветрием">Поветрие</button>
       </div>
       <label class="check"><input id="follow" type="checkbox" checked /> Отъезжать вслед за ростом</label>
       <p class="hint">Колесо или щипок меняют масштаб. Вблизи на клетках видны числа: возраст живых, пригодность пустых.</p>
@@ -402,7 +408,7 @@
         <div class="keys">
           <span style="--c: var(--sky)">свежая почва</span><span style="--c: var(--venom)">отравленная почва</span>
           <span style="--c: var(--plague)">чума</span><span style="--c: var(--kin)">хворь</span>
-          <span style="--c: #8c1030">обе болезни сразу</span>
+          <span style="--c: var(--pest)">поветрие</span><span style="--c: #8c1030">несколько болезней</span>
         </div>
       </div>
       <div id="legResist" hidden>
@@ -418,6 +424,8 @@
       <div id="ctlPlague"></div>
       <h2>Родовая хворь</h2>
       <div id="ctlKin"></div>
+      <h2>Поветрие</h2>
+      <div id="ctlPest"></div>
       <button id="bDefaults" class="wide">Вернуть значения опыта</button>
 
       <details>
@@ -460,6 +468,11 @@
           через 150–200 тиков за ней поднимается устойчивость, болезнь спадает, защита слабеет. Участки чашки проходят этот
           круг вразнобой, и собственного размера у пятен нет.
         </p>
+        <p>
+          <b>Поветрие — лесной пожар</b>, модель Дросселя — Швабля: зараза перекидывается на живых, как огонь на деревья, а
+          больной новорождённый — это молния. Отличие в том, что лес вырастает и на пустом месте, а здесь новым клеткам
+          нужны живые родители. Поэтому колония может сгореть вся и больше не вернуться.
+        </p>
       </details>
       <details>
         <summary>Как устроены болезни</summary>
@@ -478,6 +491,11 @@
           хворью удерживается: та прореживает рождения, почва отдыхает, на ней вырастают густые скопления, и заразе есть где
           пройти.
         </p>
+        <p>
+          Поветрие заражает соседей, но больная клетка никого не рождает и скоро умирает. Без случайных больных оно
+          выгорает само. При 30 таких на 100 000 рождений колония переживает вспышки, а при 100 и заразности от 60 %
+          вымирает.
+        </p>
       </details>
     </aside>
 
@@ -492,9 +510,11 @@
         plagueCatch: 30, plagueDrain: 3, plagueSoil: 60, // чума
         kinCatch: 50, kinBirth: 90, kinHarm: 50, // родовая хворь
         kinCost: 20, kinMutation: 10, // наследуемая устойчивость
+        pestCatch: 90, pestLife: 3, pestSpark: 0, // поветрие; pestSpark — больных на 100 000 рождений
       };
       const PLAGUE = 1;
       const KIN = 2;
+      const PEST = 4;
 
       function createColony(size, params) {
         const W = size + 2;
@@ -507,7 +527,7 @@
         const spare = new Float32Array(N);
         const sum = new Float64Array(W + 1);
         const dish = new Uint8Array(N);
-        const sick = new Uint8Array(N); // биты PLAGUE и KIN
+        const sick = new Uint8Array(N); // биты PLAGUE, KIN и PEST
         const venom = new Uint8Array(N); // сколько ещё тиков место отравлено трупом
         const resist = new Uint8Array(N); // устойчивость к хвори, 0…100
         const births = new Int32Array(N);
@@ -520,6 +540,7 @@
         const mid = (W - 1) / 2;
         const gain = new Float64Array(256);
         const escape = new Float64Array(10); // шанс не заразиться чумой при n источниках
+        const escapePest = new Float64Array(10); // то же для поветрия
         let rng = 1;
         let area = 0;
         for (let y = 1; y <= size; y++)
@@ -532,7 +553,7 @@
         const c = { size, W, mid, area, alive, near, soil, span, dish, sick, venom, resist, p: params };
         function zero() {
           c.box = { x0: W, y0: W, x1: 0, y1: 0 };
-          c.tick = c.pop = c.births = c.deaths = c.plague = c.kin = c.resistSum = 0;
+          c.tick = c.pop = c.births = c.deaths = c.plague = c.kin = c.pest = c.resistSum = 0;
           c.reach = 0; // насколько растекание вышло за пределы занятой области
           c.poisoned = false; // бывала ли чума: пока нет, отраву не проверяем
         }
@@ -556,6 +577,7 @@
         }
         /* Вклад живой клетки как родителя: возраст, плата за устойчивость, вред от хвори. */
         function worth(i) {
+          if (sick[i] & PEST) return 0;
           let g = gain[(c.tick - born[i]) & 255] * (1 - (c.p.kinCost * resist[i]) / 10000);
           if (sick[i] & KIN) g *= 1 - c.p.kinHarm / 100;
           return g;
@@ -600,6 +622,7 @@
           c.resistSum -= resist[i];
           if (sick[i] & PLAGUE) c.plague--;
           if (sick[i] & KIN) c.kin--;
+          if (sick[i] & PEST) c.pest--;
           sick[i] = 0;
         }
         function infect(i, what) {
@@ -611,6 +634,10 @@
             c.poisoned = true;
           }
           if (add & KIN) c.kin++;
+          if (add & PEST) {
+            c.pest++;
+            span[i] = Math.min(span[i], c.age(i) + c.p.pestLife);
+          }
         }
         const inside = (x, y) => x >= 1 && y >= 1 && x <= size && y <= size && dish[y * W + x];
 
@@ -639,7 +666,7 @@
         c.cure = () => {
           sick.fill(0);
           venom.fill(0);
-          c.plague = c.kin = 0;
+          c.plague = c.kin = c.pest = 0;
           c.poisoned = false;
         };
         c.setCap = (cap) => {
@@ -710,8 +737,11 @@
           const xb = Math.min(size, b.x1 + m);
           const ya = Math.max(1, b.y0 - m);
           const yb = Math.min(size, b.y1 + m);
-          for (let n = 0; n < 10; n++) escape[n] = Math.pow(1 - pc, n);
-          const contagion = c.plague > 0 || c.kin > 0 || c.poisoned;
+          for (let n = 0; n < 10; n++) {
+            escape[n] = Math.pow(1 - pc, n);
+            escapePest[n] = Math.pow(1 - c.p.pestCatch / 100, n);
+          }
+          const contagion = c.plague > 0 || c.kin > 0 || c.pest > 0 || c.poisoned;
           let nb = 0;
           let nd = 0;
           let nc = 0;
@@ -723,17 +753,20 @@
                 const loss = sick[i] & PLAGUE ? drain + plagueDrain : drain;
                 soil[i] = f > loss ? f - loss : 0;
                 if (((t + 1 - born[i]) & 255) >= span[i]) deaths[nd++] = i;
-                else if (contagion && sick[i] !== (PLAGUE | KIN)) {
+                else if (contagion && sick[i] !== (PLAGUE | KIN | PEST)) {
                   let np = venom[i] ? 1 : 0;
                   let nk = 0;
+                  let nw = 0;
                   for (let k = 0; k < 8; k++) {
                     const s = sick[i + around[k]];
                     np += s & PLAGUE;
-                    nk += s >> 1;
+                    nk += (s >> 1) & 1;
+                    nw += s >> 2;
                   }
                   let got = 0;
                   if (np && !(sick[i] & PLAGUE) && rand() >= escape[np]) got |= PLAGUE;
                   if (nk && !(sick[i] & KIN) && rand() < 1 - Math.pow(1 - kc * (1 - resist[i] / 100), nk)) got |= KIN;
+                  if (nw && !(sick[i] & PEST) && rand() >= escapePest[nw]) got |= PEST;
                   if (got) {
                     caught[nc] = i;
                     caughtBy[nc++] = got;
@@ -773,6 +806,7 @@
             const i = births[k];
             enter(i, 0, father[k]);
             if (mother[k]) infect(i, KIN);
+            if (c.p.pestSpark && rand() * 100000 < c.p.pestSpark) infect(i, PEST);
             touch(i % W, Math.floor(i / W));
           }
           if (c.p.flow) spread(c.p.flow, xa, xb, ya, yb);
@@ -814,6 +848,11 @@
           ["kinCost", "Плата за устойчивость", 0, 100, 5, " %"],
           ["kinMutation", "Поправка при наследовании, ±", 0, 50, 1, " %"],
         ],
+        ctlPest: [
+          ["pestCatch", "Заразность, за тик от соседа", 0, 100, 5, " %"],
+          ["pestLife", "Сколько живёт больная, тиков", 1, 10, 1, ""],
+          ["pestSpark", "Случайных больных на 100 000 рождений", 0, 300, 5, ""],
+        ],
       };
       /* Готовые опыты: чем отличаются от исходных значений и когда что занести. */
       const LABS = {
@@ -827,6 +866,10 @@
           set: { plagueCatch: 15 },
           plan: [[450, 2], [1100, 1]],
           note: "Чума здесь слишком слаба и одна гаснет. Но к 1100-му тику колония уже больна хворью, и вместе они удерживаются.",
+        },
+        fire: {
+          set: { pestSpark: 30 },
+          note: "Изредка клетка рождается больной, и от неё бежит фронт. Вымершее место отдыхает и зарастает заново.",
         },
         spots: {
           set: { need: 3, flow: 20, drain: 6 },
@@ -861,7 +904,8 @@
       const RESIST = [[236, 242, 255], [120, 150, 255], [64, 40, 190]];
       const FRESH = [157, 203, 255];
       const VENOM = [74, 47, 99];
-      const SICK = [null, [224, 40, 155], [255, 90, 42], [140, 16, 48]];
+      const MANY = [140, 16, 48];
+      const SICK = [null, [224, 40, 155], [255, 90, 42], MANY, [34, 56, 255], MANY, MANY, MANY];
       const DIM = [38, 40, 63];
       const css = (c) => "rgb(" + c.join(",") + ")";
       const u32 = (c) => ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;
@@ -1007,7 +1051,7 @@
       const cctx = chart.getContext("2d");
       function record() {
         if (colony.tick % historyStep) return;
-        history.push([colony.pop, colony.plague, colony.kin]);
+        history.push([colony.pop, colony.plague, colony.kin, colony.pest]);
         if (history.length > 2400) {
           history = history.filter((_, k) => k % 2 === 0);
           historyStep *= 2;
@@ -1053,9 +1097,9 @@
         cctx.textAlign = "left";
         cctx.fillText("тик", L, h - 4);
         /* численность и больные — в одной шкале */
-        const ink = ["#00ff88", "#ff4fb8", "#ff7a4d"];
+        const ink = ["#00ff88", "#ff4fb8", "#ff7a4d", "#8296ff"];
         cctx.lineWidth = 2;
-        for (const s of [0, 1, 2]) {
+        for (const s of [0, 1, 2, 3]) {
           if (s && !history.some((v) => v[s])) continue;
           cctx.strokeStyle = ink[s];
           cctx.beginPath();
@@ -1080,6 +1124,7 @@
         const share = (n) => (n ? ((n / colony.pop) * 100).toFixed(1).replace(".", ",") + " %" : "—");
         $("oPlague").textContent = share(colony.plague);
         $("oKin").textContent = share(colony.kin);
+        $("oPest").textContent = share(colony.pest);
         $("oResist").textContent = colony.pop ? Math.round(colony.resistSum / colony.pop) + " %" : "—";
         const b = colony.box;
         const m = colony.mid;
@@ -1155,7 +1200,7 @@
           pixels = new Uint32Array(image.data.buffer);
         }
         colony.reset(seed, $("start").value);
-        history = [[colony.pop, 0, 0]];
+        history = [[colony.pop, 0, 0, 0]];
         historyStep = 1;
         density = null;
         plan = (LABS[$("lab").value].plan || []).slice();
@@ -1341,6 +1386,7 @@
             if (tool === "burn") colony.burn(c.x + u, c.y + v);
             else if (tool === "plague") colony.infect(c.x + u, c.y + v, PLAGUE);
             else if (tool === "kin") colony.infect(c.x + u, c.y + v, KIN);
+            else if (tool === "pest") colony.infect(c.x + u, c.y + v, PEST);
             else if (Math.random() < 0.3) colony.put(c.x + u, c.y + v, 0);
           }
         needPaint = true;
@@ -1409,10 +1455,11 @@
           const i = y * colony.W + x;
           if (x > 0 && y > 0 && x <= colony.size && y <= colony.size && colony.dish[i]) {
             const soil = "пригодность " + Math.round(colony.soil[i]) + " из " + params.cap;
+            const ills = ["чума", "хворь", "поветрие"].filter((_, k) => colony.sick[i] & (1 << k));
             if (colony.alive[i])
               text =
                 "Живая: возраст " + colony.age(i) + " из " + colony.span[i] + ", " + soil + ", устойчивость " +
-                colony.resist[i] + " %" + ["", ", чума", ", хворь", ", чума и хворь"][colony.sick[i]];
+                colony.resist[i] + " %" + (ills.length ? ", больна: " + ills.join(", ") : "");
             else
               text =
                 "Пустая: " + soil + (colony.venom[i] ? ", отравлена ещё " + colony.venom[i] + " тиков" : "") + ", живых соседей " + colony.near[i] + ", шанс рождения " +
