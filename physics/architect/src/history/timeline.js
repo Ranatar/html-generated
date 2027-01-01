@@ -82,15 +82,21 @@ export function worldAt(tl, branchId, tick, revision = Infinity) {
 
 /** Повторить журнал команд от мира w до (tick, revision). Событий в историю не добавляет. */
 export function replay(w, log, tick, revision = Infinity, onTick) {
+  const job = replaySteps(w, log, tick, revision, onTick);
+  for (;;) { const s = job.next(); if (s.done) return s.value; }
+}
+/** Тот же повтор порциями: каждые 64 такта отдаёт номер такта. onTick(мир, правка?, события). */
+export function* replaySteps(w, log, tick, revision = Infinity, onTick) {
   let i = 0;
   while (i < log.length && (log[i].tick < w.tick || (log[i].tick === w.tick && log[i].revision < w.revision))) i++;
   for (;;) {
-    while (i < log.length && log[i].tick === w.tick && (w.tick < tick || w.revision < revision)) { w = apply(w, [{ ...log[i].command, branchId: w.branchId }]).world; i++; onTick?.(w, true); }
+    while (i < log.length && log[i].tick === w.tick && (w.tick < tick || w.revision < revision)) { const r = apply(w, [{ ...log[i].command, branchId: w.branchId }]); w = r.world; i++; onTick?.(w, true, r.events); }
     if (w.tick >= tick) return { world: w, ok: true };
     const r = step(w);
     w = r.world;
     if (!r.ok) return { world: w, ok: false, diagnostics: r.diagnostics };
-    onTick?.(w, false);
+    onTick?.(w, false, r.events);
+    if (w.tick % 64 === 0) yield w.tick;
   }
 }
 

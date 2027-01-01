@@ -1,10 +1,12 @@
 // Файлы: снимок мира (*.universe.json) и опыт с ветвями (*.experiment.json). Чтение — сначала полная проверка, потом мир.
 import { hashOf } from '../core/canon.js';
-import { physicalHash, checkBody, RULES, LIMITS } from '../core/world.js';
-import { PROFILES, ENGINE_VERSION, checkParam, diag } from '../laws/params.js';
+import { physicalHash, checkBody, RULES, LIMITS, withReference } from '../core/world.js';
+import { INSTRUMENTS } from '../observation/signals.js';
+import { KIND_INFO, buildParts } from '../laws/components.js';
+import { PROFILES, ENGINE_VERSION, checkParam, defaultsOf, diag } from '../laws/params.js';
 import { isVec3 } from '../core/vec.js';
 import { TASKS } from '../scenarios/tasks.js';
-import { createTimeline, replay } from '../history/timeline.js';
+import { createTimeline, replay, replaySteps, CHECKPOINT_EVERY } from '../history/timeline.js';
 import { createRecorder } from '../history/recorder.js';
 
 export const SCHEMA = '2.0';
@@ -12,6 +14,9 @@ export const MAX_BYTES = 32 * 1024 * 1024;
 const MAX_DEPTH = 64, MAX_TICK = 1e12;
 /** Сколько работы можно потратить на сверку повтором; единица — такт пары тел (около 5 мкс). */
 export const MAX_REPLAY = 1e6;
+
+/** Хроника хранится в файле для ветвей, которые не удастся пересчитать. */
+const KEEP_EVENTS = 2000;
 
 const seal = (body) => ({ ...body, contentHash: hashOf(body) });
 const open = (file) => { const { contentHash, createdAt, ...body } = file; return { ok: contentHash === hashOf(body), body, createdAt }; };
@@ -25,7 +30,7 @@ export function experimentFile(tl, { title = 'Опыт', note = '', now = new Da
   const branches = [...tl.branches.values()].map((b) => ({
     id: b.id, name: b.name, parent: b.parent, forkTick: b.forkTick, forkRevision: b.forkRevision, forkHash: b.forkHash, change: b.change,
     log: b.log, head: { tick: b.head.tick, revision: b.head.revision, hash: physicalHash(b.head), world: b.head },
-    ...(b.parent ? {} : { root: b.root }),
+    ...(b.parent ? {} : { root: b.root }), events: b.events.slice(-KEEP_EVENTS),
   }));
   return stamp(seal({ format: 'architect.experiment', schemaVersion: SCHEMA, engineVersion: ENGINE_VERSION, title, note, active: tl.active, counter: tl.counter, branches }), now);
 }
@@ -60,23 +65,46 @@ export function checkWorld(w, path = 'world') {
     ids.add(b.id);
     if (Number(b.id.slice(1)) > w.counters?.body) ds.push(...bad('body.counter', p, `ID «${b.id}» больше счётчика тел.`));
     if (!isVec3(b.spin) || !Number.isFinite(b.heat) || !Array.isArray(b.parents) || typeof b.tracer !== 'boolean') ds.push(...bad('body.fields', p, 'Неполные данные тела.'));
-    ds.push(...checkBody(b, [], w.params ?? {}, `${path}.${p}`));
+    ds.push(...checkBody(b, [], w.params ?? {}, `${path}.${p}`, false));
   });
   if (!ds.length && w.params.epsilon === 0) {
     const at = new Map();
     for (const b of w.entities) { const k = b.x.join(), o = at.get(k); if (o && (o.m > 0 || b.m > 0)) ds.push(...bad('body.coincident', 'entities', `Центры тел «${o.name}» и «${b.name}» совпадают.`)); if (!o || b.m > 0) at.set(k, b); }
   }
   const ext = w.ledger?.external;
-  if (!ext || !isVec3(ext.momentum) || !isVec3(ext.angular) || !Number.isFinite(ext.energy) || !Number.isFinite(ext.mass)) ds.push(...bad('world.ledger', 'ledger', 'Повреждён счёт внешних воздействий.'));
+  if (!ext || !isVec3(ext.momentum) || !isVec3(ext.angular) || !Number.isFinite(ext.energy) || !Number.isFinite(ext.mass) || !Number.isFinite(w.ledger.exchange)) ds.push(...bad('world.ledger', 'ledger', 'Повреждён счёт внешних воздействий.'));
   const ref = w.reference;
-  if (!ref || !Number.isFinite(ref.energy) || !isVec3(ref.momentum) || !isVec3(ref.angular) || !isVec3(ref.center) || !ref.external || !isVec3(ref.external.momentum) || !isVec3(ref.external.angular) || !Number.isFinite(ref.external.energy)) ds.push(...bad('world.reference', 'reference', 'Повреждены опорные значения.'));
-  if (!w.counters || !nat(w.counters.body) || !nat(w.counters.event) || !nat(w.counters.attempt)) ds.push(...bad('world.counters', 'counters', 'Повреждены счётчики.'));
+  if (!ref || !Number.isFinite(ref.energy) || !isVec3(ref.momentum) || !isVec3(ref.angular) || !isVec3(ref.center) || !ref.external || !Number.isFinite(ref.exchange) || !Number.isFinite(ref.scale) || !isVec3(ref.external.momentum) || !isVec3(ref.external.angular) || !Number.isFinite(ref.external.energy)) ds.push(...bad('world.reference', 'reference', 'Повреждены опорные значения.'));
+  if (!w.counters || !nat(w.counters.body) || !nat(w.counters.event) || !nat(w.counters.attempt) || !nat(w.counters.signal) || !nat(w.counters.instrument)) ds.push(...bad('world.counters', 'counters', 'Повреждены счётчики.'));
   if (!Array.isArray(w.pending) || !w.pending.every((c) => isCommand(c) && c.tick >= w.tick)) ds.push(...bad('world.pending', 'pending', 'Повреждена очередь команд.'));
   if (!Array.isArray(w.applied) || !w.applied.every((x) => typeof x === 'string')) ds.push(...bad('world.applied', 'applied', 'Повреждён список команд.'));
   if (w.halted !== null && (typeof w.halted?.code !== 'string' || typeof w.halted.message !== 'string')) ds.push(...bad('world.halted', 'halted', 'Повреждён признак остановки.'));
   if (!w.party || typeof w.party.role !== 'string') ds.push(...bad('world.party', 'party', 'Нет роли.'));
-  if (!Array.isArray(w.tasks) || !w.tasks.every((t) => t && Object.hasOwn(TASKS, String(t.kind)) && typeof t.attempt === 'string' && ['active', 'done', 'failed', 'cancelled'].includes(t.status) && t.args && t.progress && isVec3(t.progress.r) && isVec3(t.progress.normal) && ['angle', 'rMin', 'rMax', 'rSum', 'samples'].every((k) => Number.isFinite(t.progress[k])))) ds.push(...bad('world.tasks', 'tasks', 'Повреждены задания.'));
+  if (!Array.isArray(w.tasks) || !w.tasks.every((t) => t && Object.hasOwn(TASKS, String(t.kind)) && typeof t.attempt === 'string' && ['active', 'done', 'failed', 'cancelled'].includes(t.status) && t.args && typeof t.args === 'object' && t.progress && typeof t.progress === 'object' && TASKS[t.kind].valid(t.progress))) ds.push(...bad('world.tasks', 'tasks', 'Повреждены задания.'));
+  const text = (x) => typeof x === 'string' && x.length <= 120, list = (x, ok) => Array.isArray(x) && x.length <= 100000 && x.every((e) => e && typeof e === 'object' && ok(e)), fin = (o, ks) => ks.every((k) => Number.isFinite(o[k]));
+  if (!list(w.encounters, (e) => text(e.a) && text(e.b) && nat(e.since) && fin(e, ['held', 'gas', 'closest']) && (e.cloud === null || text(e.cloud)) && [e.a, e.b].every((id) => w.entities.find((b) => b?.id === id)?.galaxy))) ds.push(...bad('world.encounters', 'encounters', 'Повреждён список встреч галактик.'));
+  if (!list(w.signals, (s) => text(s.id) && text(s.event) && ['gravity', 'light'].includes(s.kind) && isVec3(s.x) && fin(s, ['strength', 't']))) ds.push(...bad('world.signals', 'signals', 'Повреждены сигналы.'));
+  if (!list(w.instruments, (q) => text(q.id) && text(q.name) && Object.hasOwn(INSTRUMENTS, String(q.kind)) && (q.body === null ? isVec3(q.x) : text(q.body)) && fin(q, ['threshold']) && list(q.log, (r) => text(r.signal) && text(r.event) && fin(r, ['emitted', 'received', 'distance', 'value'])) && Array.isArray(q.passed) && q.passed.every(text))) ds.push(...bad('world.instruments', 'instruments', 'Повреждены приборы.'));
+  if (!w.trace || typeof w.trace !== 'object' || Array.isArray(w.trace) || !Object.values(w.trace).every(text)) ds.push(...bad('world.trace', 'trace', 'Повреждены причинные ссылки.'));
   return ds;
+}
+
+// ---------- файлы R1 ----------
+const R1_RULES = { 'gravity.pairs': 1, 'integrator.verlet-substeps': 1, 'contact.merge': 1, 'kicks.philox': 1 };
+const isR1 = (w) => w && typeof w === 'object' && w.rules && Object.keys(R1_RULES).length === Object.keys(w.rules).length && Object.keys(R1_RULES).every((k) => w.rules[k] === 1);
+/** Мир R1 → R2: новые механики выключены, поэтому движение тел должно остаться тем же. */
+function fromR1(w) {
+  const params = { ...defaultsOf(w.profile), ...w.params };
+  const entities = w.entities.map((b) => ({ ...b, ...buildParts(b.kind, {}, b) }));
+  return withReference({ ...w, engine: ENGINE_VERSION, rules: RULES, params, entities, counters: { ...w.counters, signal: 0, instrument: 0 }, ledger: { ...w.ledger, exchange: 0 }, encounters: [], signals: [], instruments: [], trace: {} });
+}
+/** @returns файл в нынешнем виде и список переносов; чужие и нынешние файлы возвращаются как есть */
+function migrate(data) {
+  const worlds = data.format === 'architect.universe' ? [data.world] : Array.isArray(data.branches) ? data.branches.flatMap((b) => [b?.root, b?.head?.world]).filter(Boolean) : [];
+  if (!worlds.length || !worlds.every((w) => isR1(w) && Object.hasOwn(PROFILES, String(w.profile)) && Array.isArray(w.entities) && w.entities.every((b) => b && Object.hasOwn(KIND_INFO, String(b.kind))) && w.ledger && w.counters && w.params && isVec3(w.ledger.external?.momentum))) return { data, moved: null };
+  const note = 'Файл выпуска R1: новые механики в нём выключены, движение пересчитано по правилам R2.';
+  if (data.format === 'architect.universe') { const world = fromR1(data.world); return { data: { ...data, world, worldHash: physicalHash(world) }, moved: note }; }
+  return { moved: note, data: { ...data, branches: data.branches.map((b) => { const world = fromR1(b.head.world); return { ...b, forkHash: null, ...(b.root ? { root: fromR1(b.root) } : {}), head: { ...b.head, world, hash: physicalHash(world) } }; }) } };
 }
 
 /** Разобрать текст файла. Ничего не меняет снаружи: вызывающий сам решает, заменять ли мир. */
@@ -92,13 +120,15 @@ export function readFile(text) {
   let o;
   try { o = open(data); } catch { return fail('file.numbers', 'В файле недопустимые числа.'); }
   if (!o.ok) return fail('file.hash', 'Контрольная сумма не сходится: файл изменён или повреждён.');
+  let moved = null;
+  try { ({ data, moved } = migrate(data)); } catch { return fail('file.migrate', 'Файл прежнего выпуска повреждён.'); }
   if (data.format === 'architect.universe') {
     const ds = checkWorld(data.world);
     if (!ds.length && physicalHash(data.world) !== data.worldHash) ds.push(diag('world.hash', 'worldHash', 'Хеш мира не сходится.'));
-    return ds.length ? { kind: null, diagnostics: ds } : { kind: 'universe', world: data.world, diagnostics: [] };
+    return ds.length ? { kind: null, diagnostics: ds } : { kind: 'universe', world: data.world, moved, diagnostics: [] };
   }
   const ds = checkExperiment(data);
-  return ds.length ? { kind: null, diagnostics: ds } : { kind: 'experiment', data, diagnostics: [] };
+  return ds.length ? { kind: null, diagnostics: ds } : { kind: 'experiment', data, moved, diagnostics: [] };
 }
 
 function checkExperiment(d) {
@@ -114,6 +144,7 @@ function checkExperiment(d) {
     if (i > 0 && Number(b.id.slice(1)) > d.counter) ds.push(diag('file.counter', 'counter', `Счётчик ветвей меньше номера «${b.id}»: новая ветвь затёрла бы её.`));
     if (!nat(b.forkTick) || !nat(b.forkRevision) || !b.head || !nat(b.head.tick) || !nat(b.head.revision) || b.head.tick < b.forkTick) ds.push(diag('branch.clock', p, 'Неверные часы ветви.'));
     if (!Array.isArray(b.log) || !b.log.every((l, k) => l && nat(l.tick) && nat(l.revision) && isCommand(l.command) && (k === 0 || l.tick >= b.log[k - 1].tick))) ds.push(diag('branch.log', `${p}.log`, 'Повреждён журнал команд.'));
+    if (b.events !== undefined && !(Array.isArray(b.events) && b.events.length <= 100000 && b.events.every((e) => e && typeof e.id === 'string' && typeof e.kind === 'string' && nat(e.tick) && Number.isFinite(e.time) && Array.isArray(e.participants) && Array.isArray(e.causes) && e.facts && typeof e.facts === 'object'))) ds.push(diag('branch.events', `${p}.events`, 'Повреждена хроника.'));
     if (i === 0) ds.push(...checkWorld(b.root, `${p}.root`));
     const hw = checkWorld(b.head?.world, `${p}.head.world`);
     ds.push(...hw);
@@ -124,51 +155,62 @@ function checkExperiment(d) {
 }
 
 /**
- * Восстановить опыт повтором всех команд с самого начала и сверить хеши.
+ * Восстановить опыт повтором всех команд с самого начала и сверить хеши. Генератор: между порциями отдаёт
+ * {done, total} в тактах, поэтому долгую сверку можно прервать — вызвать return() и взять собранное через partial().
  * При расхождении голова ветви берётся из снимка, а в отчёте появляется пометка (match: false).
- * Слишком долгий повтор не начинается (match: null): ветвь открывается со снимка, её прошлое недоступно.
- * @returns {{timeline, report: {id,name,ticks,expected,actual,match,firstMismatch}[]}}
+ * match: null — ветвь не пересчитана: она открывается со снимка, её прошлое недоступно.
  */
-export function restoreExperiment(data) {
+export function createRestore(data, { limit = Infinity } = {}) {
   const root = data.branches[0];
   const tl = createTimeline(root.root, root.name);
   tl.branches.clear();
-  const report = [];
-  let left = MAX_REPLAY;
-  const blind = new Set();
-  for (const b of data.branches) {
-    const n = Math.max(root.root.entities.length, b.head.world.entities.length) + b.log.length;
-    const cost = (b.head.tick - b.forkTick) * (1 + n * n / 20);
-    if (cost > left || blind.has(b.parent) || (b.parent && b.forkTick - tl.branches.get(b.parent).root.tick > left)) {
-      const head = { ...b.head.world, branchId: b.id };
-      blind.add(b.id);
-      tl.branches.set(b.id, { id: b.id, name: b.name, parent: b.parent, forkTick: b.forkTick, forkRevision: b.forkRevision, forkHash: b.forkHash, change: b.change ?? null, root: head, head, log: b.log, marks: [head], events: [], droppedEvents: 0, recorder: createRecorder(head), sealed: false });
-      report.push({ id: b.id, name: b.name, ticks: b.head.tick - b.forkTick, expected: b.head.hash, actual: null, match: null });
-      continue;
-    }
-    left -= cost;
-    const from = b.parent ? worldFrom(tl, b) : { ...b.root, branchId: b.id };
-    const forkOk = physicalHash(from) === b.forkHash;
-    const recorder = createRecorder(from), marks = [from];
-    const r = replay(from, b.log, b.head.tick, b.head.revision, (w, forced) => {
-      recorder.sample(w, forced);
-      if (w.tick % 2400 === 0 || forced) marks.push(w);
-    });
-    const actual = physicalHash(r.world), match = forkOk && actual === b.head.hash;
-    const head = match ? r.world : { ...b.head.world, branchId: b.id };
-    tl.branches.set(b.id, {
-      id: b.id, name: b.name, parent: b.parent, forkTick: b.forkTick, forkRevision: b.forkRevision, forkHash: b.forkHash, change: b.change ?? null,
-      root: from, head, log: b.log, marks: match ? [...marks, head] : [from, head], events: [], droppedEvents: 0, recorder, sealed: false,
-    });
-    report.push({ id: b.id, name: b.name, ticks: b.head.tick - b.forkTick, expected: b.head.hash, actual, match });
+  const report = [], total = data.branches.reduce((s, b) => s + b.head.tick - b.forkTick, 0);
+  let left = limit, done = 0;
+  const meta = (b) => ({ id: b.id, name: b.name, parent: b.parent, forkTick: b.forkTick, forkRevision: b.forkRevision, change: b.change ?? null, log: b.log, sealed: false });
+  const line = (b, actual, match) => report.push({ id: b.id, name: b.name, ticks: b.head.tick - b.forkTick, expected: b.head.hash, actual, match });
+  function blind(b) {
+    const head = { ...b.head.world, branchId: b.id };
+    tl.branches.set(b.id, { ...meta(b), forkHash: b.forkHash ?? physicalHash(head), root: head, head, marks: [head], events: (b.events ?? []).slice(), droppedEvents: 0, recorder: createRecorder(head) });
+    line(b, null, null);
   }
-  tl.counter = data.counter; tl.active = data.active;
-  return { timeline: tl, report };
+  function* work() {
+    for (const b of data.branches) {
+      const parent = b.parent && tl.branches.get(b.parent), unknown = b.parent && report.find((r) => r.id === b.parent)?.match === null;
+      const n = Math.max(root.root.entities.length, b.head.world.entities.length) + b.log.length, cost = (b.head.tick - b.forkTick) * (1 + n * n / 20);
+      if (unknown || cost > left) { blind(b); continue; }
+      left -= cost;
+      const from = parent ? { ...worldFrom(tl, b), branchId: b.id } : { ...b.root, branchId: b.id };
+      const forkOk = b.forkHash === null || physicalHash(from) === b.forkHash;
+      const recorder = createRecorder(from), marks = [from], events = [];
+      const job = replaySteps(from, b.log, b.head.tick, b.head.revision, (w, forced, happened) => {
+        recorder.sample(w, forced);
+        if (happened.length && events.length < 20000) events.push(...happened);
+        if (w.tick % CHECKPOINT_EVERY === 0 || forced || happened.length) marks.push(w);
+        if (marks.length > 800) { const keep = marks.filter((m, i) => i === 0 || i === marks.length - 1 || i % 2 === 0); marks.length = 0; marks.push(...keep); }
+      });
+      let r;
+      for (;;) { const s = job.next(); if (s.done) { r = s.value; break; } yield { done: done + s.value - b.forkTick, total }; }
+      done += b.head.tick - b.forkTick;
+      const actual = physicalHash(r.world), match = forkOk && actual === b.head.hash;
+      const head = match ? r.world : { ...b.head.world, branchId: b.id };
+      tl.branches.set(b.id, { ...meta(b), forkHash: b.forkHash ?? physicalHash(from), root: from, head, marks: match ? [...marks, head] : [from, head], events, droppedEvents: 0, recorder });
+      line(b, actual, match);
+    }
+  }
+  const finish = () => { for (const b of data.branches) if (!tl.branches.has(b.id)) blind(b); tl.counter = data.counter; tl.active = data.active; return { timeline: tl, report }; };
+  return { steps: work(), partial: finish };
+}
+
+/** То же одним вызовом; limit ограничивает работу (единица — такт пары тел, около 5 мкс). */
+export function restoreExperiment(data, { limit = MAX_REPLAY } = {}) {
+  const r = createRestore(data, { limit });
+  for (const s of r.steps) void s;
+  return r.partial();
 }
 
 function worldFrom(tl, b) {
   const p = tl.branches.get(b.parent);
   let w = p.root;
   for (const m of p.marks) if (m.tick < b.forkTick || (m.tick === b.forkTick && m.revision <= b.forkRevision)) w = m; else break;
-  return { ...replay(w, p.log, b.forkTick, b.forkRevision).world, branchId: b.id };
+  return replay(w, p.log, b.forkTick, b.forkRevision).world;
 }

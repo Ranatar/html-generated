@@ -9,22 +9,41 @@
 ```
 { format, schema, engine, rules, worldId, branchId, profile, seed,
   step: {num, den},            // длительность такта — дробь; время = tick·num/den
-  params: {G, epsilon, noiseSigma, contact: 'merge'|'halt'},
+  params: {…},                 // набор и значения по умолчанию — laws/params.js, defaultsOf(profile)
   tick, revision, halted: null | {code, message, tick, facts},
-  entities: [{id, line, kind: 'star'|'planet'|'body', name, m, r, x:[3], v:[3], spin:[3], heat, parents:[id], tracer}],
-  pending: [команды будущих тактов], applied: [id команд], counters: {body, event, attempt},
-  ledger: {external: {energy, mass, momentum, angular}}, reference: {tick, energy, momentum, angular, center, external},
+  entities: [тело], pending: [команды будущих тактов], applied: [id команд],
+  counters: {body, event, attempt, signal, instrument},
+  ledger: {external: {energy, mass, momentum, angular}, exchange},   // внесено извне; отдано веществу (тепло удара, сдвиг масс)
+  reference: {tick, energy, scale, momentum, angular, center, external, exchange},
+  encounters: [{a, b, since, held, cloud, gas, closest}],            // идущие встречи галактик
+  signals: [{id, event, kind: 'gravity'|'light', strength, x, t}], instruments: [{id, kind: 'gravity'|'optical', name, body|null, x|null, threshold, log: [{signal, event, emitted, received, distance, value, threshold}], passed}],
+  trace: {id тела: id последнего события с ним},
   tasks: [{attempt, kind, args, status: 'active'|'done'|'failed'|'cancelled', reason, startTick, endTick, progress}],
   party: {role, scenario} }
 ```
 
-`entities` упорядочены по ID (`core/ids.js`, `cmpId`). ID тел: `b0001`, не переиспользуются. У слияния новый ID и `parents`.
+**Тело**: `{id, line, kind, name, m, r, x:[3], v:[3], spin:[3], heat, parents:[id], tracer}` и компоненты вида. `entities` упорядочены по ID (`core/ids.js`, `cmpId`). ID не переиспользуются. У слияния новый ID и `parents`; звезда, ставшая остатком, сохраняет свой ID. Трассер (`m: 0, tracer: true`) чувствует поле и массы не имеет; пойманный телом трассер исчезает, тело ID не меняет.
+
+| Вид | Компонент и поля | Замечание |
+|---|---|---|
+| `star` | `star: {fuel, metal, phase: 'main'\|'giant', progress, progenitor}` | полный запас топлива равен массе; при `evolution: 'on'` радиус вычисляется, масса при создании — 0,5…30 |
+| `planet`, `moon` | `climate: {albedo, greenhouse, transmission, capacity, internal, exchange, tilt, node, cold, hot, north, south, flux, stress, inside}` | `north`/`south` — температуры полушарий, K |
+| `whitedwarf` | `dwarf: {age}` | |
+| `neutronstar` | `pulsar: {period, tilt, beam, width}` | углы в градусах |
+| `blackhole` | — | `r` — радиус захвата; по умолчанию `horizon·m` |
+| `quasar` | `quasar: {gas, rate}` | газ — часть массы тела |
+| `galaxy` | `galaxy: {stars, gas, halo, core, starScale, gasScale, haloScale}` | `m` — сумма частей; протяжённая, не сталкивается |
+| `halo` | `halo: {scale}` | протяжённое |
+| `cloud` | `cloud: {scale, temperature, speed, metal, glow, dense, settled}` | протяжённое |
+| `body` | — | |
+
+При создании можно передать часть полей компонента, остальные возьмутся по умолчанию.
 
 ## Функции
 
 | Модуль | Функция | Возвращает |
 |---|---|---|
-| `core/world.js` | `createWorld({profile, seed, step?, params?, bodies:[{kind,name,m,r,x,v,tracer?}], role?, scenario?})` | `{world \| null, diagnostics}` |
+| `core/world.js` | `createWorld({profile, seed, step?, params?, bodies:[{kind,name,m,r,x,v,tracer?,…компоненты}], instruments?, role?, scenario?})` | `{world \| null, diagnostics}` |
 | | `physicalHash(w)`, `progressHash(w)` | sha-256; имена, ветвь и ревизия в физический хеш не входят |
 | | `timeOf(w)`, `stepLength(w)`, `bodyOf(w, id)` | |
 | `core/commands.js` | `apply(w, commands)` | `{world, events, diagnostics, accepted}` |
@@ -33,14 +52,27 @@
 | `core/philox.js` | `philox(c0..c3, k0, k1)`, `uniform2(addr)`, `normal2(addr)`, `hazard(rate, dt)`, `occurs(addr, rate, dt)` | addr = `{seed, system, lineage, kind, tick, sample?}` |
 | `systems/gravity.js` | `accelerations(bodies, G, epsilon)` | Float64Array 3n, порядок как у `bodies` |
 | | `invariants(bodies, G, epsilon)` | `{kinetic, potential, heat, energy, mass, momentum, angular, center}` |
+| | `fieldOf(bodies, params)` → `{acc, potential, stiffness}` | прямая сумма или дерево по `params.method` |
+| | `rotationSpeed(b, r, G, without?)` | круговая скорость пробного тела; `without: ['halo']` — без части |
+| `systems/tree.js` | `treeField(bodies, G, epsilon, theta)` | как `accelerations` |
+| `systems/climate.js` | `fluxAt(planet, lightSources(bodies, p), bodies, p)` → `{total, north, south}`; `visibleShare(planet, star, bodies)` | |
+| `systems/galaxies.js` | `pairEnergy(a, b, G, epsilon)`, `overlapOf(a, b)` | |
+| `laws/stellar.js` | `luminosity(b, params)`, `starState(m, star, params)` → `{L, R, T}`, `lifetime(m, tau0)`, `fate(m, collapse)`, `remnantMass(kind, m, bright)`, `outlook(b, params)` → `{main, giant, total, kind, remnant}` | L₀ — звезда массы 1 |
+| `laws/climate.js` | `equilibrium(flux, climate)`, `zone(L, climate, [cold, hot])`, `heatStep(climate, fluxNorth, fluxSouth, dt)`, `covered(a, b, d)`, `RADIATION` | `k = RADIATION·(1 − greenhouse)` |
+| `observation/signals.js` | `arrival(signal, from, to, t0, h, c)` | доля такта или null |
+| `observation/pulsar.js` | `sees(star, at)` → `{near, far, angle}`, `brightness(star, at, t)`, `beamAt(pulsar, t)` | |
+| `runtime/extensions.js` | `createExtensions()` → `{register(ext) → снять, subscribe, attach(ключ мира), publish(ключ, events, projection), enable(id, on), list(), count()}` | каждое событие доставляется один раз |
 | `systems/orbit.js` | `circularSpeed(G, M, r, epsilon?)`, `barycentric(m1, m2, relX, relV)` → `[{x,v},{x,v}]` | |
 | | `elements(a, b, G)` | `{distance, speed, energy, e, eVec, j, bound, semiMajor, periapsis, apoapsis, period}` |
-| `scenarios/catalog.js` | `pairConfig({masses, distance, speedFactor, G, epsilon, noiseSigma, seed})` | конфигурация двух тел вокруг центра масс |
+| `scenarios/catalog.js` | `SCENARIOS`: `{ключ: {title, config(), task, view?}}`; `pairConfig({masses, distance, speedFactor, G, epsilon, noiseSigma, seed})`, `binaryConfig({planetDistance})`, `dyingConfig({m, collapse, fuelTime})`, `galaxiesConfig({speed, impact, gas, count})`, `rotationConfig({halo})`, `mergerConfig()`, `cloudConfig({temperature, m})`, `clusterConfig({n, method})`, `solarConfig({epoch?})` | конфигурации миров |
+| `scenarios/solar.js` | `PLANETS`, `fromElements(planet, mu)` | |
 | `history/timeline.js` | `createTimeline(w)`; `advance(tl, n, shouldStop?)`; `issue(tl, command)`; `fork(tl, {from?, tick?, name?, change?})`; `worldAt(tl, branchId, tick, revision?)`; `activeBranch(tl)` | `tl` изменяема, миры внутри — нет; у ветви `root, head, log, marks, events, forkTick, forkHash` |
 | `history/recorder.js` | `drift(w)` | `invariants` + `energyError` (доля), `momentumError`, `angularError` |
-| `history/compare.js` | `firstDivergence(rowsA, rowsB, metric, tolerance)` | `{tick \| null, a, b, common}`; ряды — `branch.recorder.list()` |
+| `history/causes.js` | `ancestry(events, id)`; `counterparts(tl, branchId, event)` → `[{branch, found, reached, edits, verdict: 'cause'\|'same'\|'unclear'}]` | предыстория и парный опыт |
+| `history/compare.js` | `firstDivergence(rowsA, rowsB, metric, tolerance, body?)` | `{tick \| null, a, b, common}`; ряды — `branch.recorder.list()` |
 | `io/files.js` | `worldFile(w)`, `experimentFile(tl, {title})` | объект; в файл — `JSON.stringify` |
-| | `readFile(text)` | `{kind: 'universe'\|'experiment'\|'legacy'\|null, world?, data?, diagnostics}`; `null` — отказ |
+| | `readFile(text)` | `{kind: 'universe'\|'experiment'\|'legacy'\|null, world?, data?, moved?, diagnostics}`; `null` — отказ; `moved` — текст, если файл перенесён из R1 |
+| | `createRestore(data)` → `{steps: генератор, partial()}` | та же сверка порциями |
 | | `restoreExperiment(data)` | `{timeline, report:[{id, name, expected, actual, match}]}` — пересчёт с начала; `match: null` — слишком долго, взят снимок |
 | `io/legacy1.js` | `readLegacy(data)` → `{config, report, diagnostics}`; `reconstruct(config)` → как `createWorld` | |
 | `io/storage.js` | `createStorage({get, set, del})` → `{list(), save(text, meta), load(slot)}` | `save` → `{ok: true, revision}` или `{ok: false, reason}` |
@@ -59,25 +91,28 @@
 |---|---|
 | `body.add` | поля тела без ID |
 | `body.remove` | `{id}` |
-| `body.edit` | `{id, set: {name?, kind?, m?, r?, x?, v?}}` |
+| `body.edit` | `{id, set: {name?, kind?, m?, r?, x?, v?, …поля компонентов: {climate: {albedo}}}, fuel?: 'fraction'\|'absolute'}`; `fuel` — что сохранить при смене массы звезды, по умолчанию долю |
+| `instrument.add` / `instrument.remove` | `{kind, name?, body?, x?, threshold?}` / `{id}` |
 | `param.set` | `{name, value}` |
-| `task.start` | `{kind: 'orbit.circular', args: {primary, secondary}}` |
+| `task.start` | `{kind, args}`: `orbit.circular {primary, secondary}`, `pair.bound {primary, secondary, planet?, turns?}`, `star.supernova {star}`, `galaxy.encounter {a, b}`; у всех — `deadline?` |
 | `task.cancel` | — |
 | `batch` | `{commands: [{kind, payload}]}` — целиком или никак |
 
 ## Событие и диагностика
 
-Событие: `{id, tick, time, phase, kind, participants, causes, ruleId, origin: 'law'|'author', facts, visibility}`. Виды: `body.added|removed|edited|merged`, `param.changed`, `task.started|done|failed|cancelled`.
+Событие: `{id, tick, time, phase, kind, participants, causes, ruleId, origin: 'law'|'author', facts, visibility}`. `time` точнее такта: учитывает долю такта. `participants[0]` — главное тело.
+
+Виды: `body.added|removed|edited|merged`, `tracer.captured`, `compact.merged {energy, mass, at}`, `param.changed`, `task.started|done|failed|cancelled`, `star.giant`, `star.whitedwarf|supernova|collapsed {progenitor, remnant, remnantMass, ejected, cloud, flash}`, `star.born {mass, cloud, left}`, `cloud.failed`, `quasar.quenched`, `climate.entered|left {temperature, flux, stress, source}`, `galaxy.encounter`, `galaxy.merged|flyby {closest, gasBefore, gasLost, lasted}`, `instrument.added|removed`, `signal.received {instrument, emitted, received, delay, distance, value}`.
 
 Диагностика: `{code, path, severity: 'error'|'warning', message, fix?}`.
 
 ## Порядок такта
 
-Команды → толчки → подшаги (полушаг скорости → перемещение → столкновения → силы → полушаг скорости) → границы чисел и баланс энергии → задания. Обычно подшаг один; при сближении — до 256. Сбой возвращает прежний мир с `halted`: `number.range`, `balance.energy`, `contact.halt`, `contact.limit`, `gravity.coincident`.
+Команды → толчки → подшаги (полушаг скорости → перемещение → столкновения → силы → полушаг скорости) → границы чисел и баланс энергии → выброс удара → звёзды → ядра → облака → галактики → климат → рождения → сигналы → задания. Новое тело участвует в динамике со следующего такта. Подшагов обычно один, при сближении — до 256. Сбой возвращает прежний мир с `halted`: `number.range`, `balance.energy`, `contact.halt`, `contact.limit`, `bodies.limit`, `gravity.coincident`.
 
 ## Исполнитель
 
-Запросы (`host.handle`): `new, validate, play, speed, stops, step, command, fork, pairSpeed, undo, select, rename, remove, seek, series, compare, bodiesOf, hash, export, saved, inspect, commit`. 
+Запросы (`host.handle`): `new, validate, play, speed, stops, step, command, fork, pairSpeed, undo, select, rename, remove, seek, series, compare, bodiesOf, hash, export, saved, explain, until, inspect, inspection, stopInspection, discard, commit`. 
 | Запрос | Поля | Замечание |
 |---|---|---|
 | `new` | `config, task?` | `task` = `{kind, args}` |
@@ -87,7 +122,9 @@
 | `pairSpeed` | `factor, inCopy, from?, tick?, name?` | доля круговой скорости |
 | `seek` | `tick` или `null` | просмотр; `hash` и `export universe` относятся к показанному такту |
 | `series` | `have: {ветвь: {stride, tick}}` | только недостающее |
-| `inspect` → `commit` | `text` | разбор без замены мира, затем замена |
+| `inspect` → `commit` | `text` | разбор без замены мира, затем замена. `pending: true` — сверка идёт порциями в `pump()`; `inspection` сообщает ход, `stopInspection` прерывает, `discard` забывает |
+| `explain` | `event` | предыстория и то же событие в соседних ветвях |
+| `until` | `kinds, limit?` | считать до ближайшего события этих видов |
 
 `validate` отвечает `ok: true` всегда, смотреть `diagnostics`. Пакет проверяется после каждой команды, поэтому поменять два тела местами одним пакетом нельзя: нужна промежуточная точка.
 

@@ -1,10 +1,12 @@
 // Ряды для графиков. Записываются такты, кратные шагу прореживания, поэтому ряд не зависит от частоты кадров.
 import { elements } from '../systems/orbit.js';
 import { invariants } from '../systems/gravity.js';
+import { knownPotential } from '../core/step.js';
+import { luminosity } from '../laws/stellar.js';
 import { bodyOf, timeOf } from '../core/world.js';
 import { norm, sub } from '../core/vec.js';
 
-const CAPACITY = 2048, TAIL = 1500, TAIL_STRIDE = 4, MAX_TRACKED = 16;
+const CAPACITY = 2048, TAIL = 1500, TAIL_STRIDE = 4, MAX_TRACKED = 24;
 /** span — наименьший размах шкалы графика: иначе ошибка счёта рисуется как событие. */
 export const METRICS = {
   distance: { label: 'Расстояние', unit: 'L', span: 0.02 },
@@ -12,6 +14,14 @@ export const METRICS = {
   speed: { label: 'Относительная скорость', unit: 'L/T', span: 0.02 },
   orbitEnergy: { label: 'Удельная энергия орбиты', unit: 'L²/T²', span: 0.02 },
   drift: { label: 'Дрейф энергии', unit: 'доля', span: 0 },
+  // величины выбранного тела: own — ключ в s.own[id]
+  temperature: { label: 'Температура планеты', unit: 'K', span: 2, own: 'T' },
+  spread: { label: 'Разница полушарий', unit: 'K', span: 2, own: 'S' },
+  flux: { label: 'Поток света', unit: 'L☉/(4π·L²)', span: 0, own: 'F' },
+  luminosity: { label: 'Светимость', unit: 'L☉', span: 0, own: 'L' },
+  fuel: { label: 'Запас топлива', unit: 'M', span: 0, own: 'Q' },
+  mass: { label: 'Масса тела', unit: 'M', span: 0, own: 'M' },
+  gas: { label: 'Масса газа', unit: 'M', span: 0, own: 'G' },
 };
 
 /** Пара, за которой следят графики: из задания, иначе два самых тяжёлых тела. */
@@ -22,22 +32,39 @@ export function watchedPair(w) {
   return top.length === 2 && top[0].m > 0 ? top.map((b) => b.id) : null;
 }
 
+/** Значение величины в отсчёте: общей или относящейся к телу. */
+export const valueOf = (s, metric, body) => { const m = METRICS[metric]; return m.own ? s.own?.[body]?.[m.own] ?? null : s[metric] ?? null; };
+
 /** Отклонение от опорных значений законов сохранения за вычетом внесённого извне. */
 export function drift(w) {
-  const q = invariants(w.entities, w.params.G, w.params.epsilon), ref = w.reference, ext = w.ledger.external, e0 = ref.external;
+  const q = invariants(w.entities, w.params.G, w.params.epsilon, knownPotential(w)), ref = w.reference, ext = w.ledger.external, e0 = ref.external;
   const back = (a, b, c, d) => norm(sub(sub(a, b), sub(c, d)));
-  const scaleE = Math.max(Math.abs(ref.energy), 1e-12);
+  const scaleE = Math.max(Math.abs(ref.energy), ref.scale * 1e-3, 1e-12);
   return {
-    ...q, energyError: (q.energy - ref.energy - (ext.energy - e0.energy)) / scaleE,
+    ...q, energyError: (q.energy - ref.energy - (ext.energy - e0.energy) - (w.ledger.exchange - ref.exchange)) / scaleE,
     momentumError: back(q.momentum, ref.momentum, ext.momentum, e0.momentum), angularError: back(q.angular, ref.angular, ext.angular, e0.angular),
   };
 }
 
-/** Положения тел для следов на сцене: {id: [x, y, z]}. */
-const places = (w) => (w.entities.length <= MAX_TRACKED ? Object.fromEntries(w.entities.map((b) => [b.id, b.x])) : {});
+/** Тела, за которыми ведутся следы и ряды: все, у кого есть масса, но не больше предела. */
+const tracked = (w) => { const list = w.entities.filter((b) => b.m > 0); return list.length <= MAX_TRACKED ? list : [...list].sort((a, b) => b.m - a.m || (a.id < b.id ? -1 : 1)).slice(0, MAX_TRACKED); };
+/** Положения тел для следов на сцене: {id: [x, y, z]}. Без массивных тел — первые трассеры. */
+const places = (w) => Object.fromEntries((w.entities.length <= MAX_TRACKED ? w.entities : tracked(w)).map((b) => [b.id, b.x]));
+function own(w) {
+  const out = {};
+  for (const b of tracked(w)) {
+    const s = { M: b.m }, L = luminosity(b, w.params);
+    if (L > 0) s.L = L;
+    if (b.climate && w.params.climate === 'on') { s.T = (b.climate.north + b.climate.south) / 2; s.S = b.climate.north - b.climate.south; s.F = b.climate.flux; }
+    if (b.star) s.Q = b.star.fuel;
+    if (b.galaxy || b.quasar) s.G = (b.galaxy ?? b.quasar).gas;
+    out[b.id] = s;
+  }
+  return out;
+}
 
 function measure(w) {
-  const s = { tick: w.tick, t: timeOf(w), distance: null, e: null, speed: null, orbitEnergy: null, drift: drift(w).energyError, at: places(w) };
+  const s = { tick: w.tick, t: timeOf(w), distance: null, e: null, speed: null, orbitEnergy: null, drift: drift(w).energyError, at: places(w), own: own(w) };
   const pair = watchedPair(w);
   if (pair) {
     const a = bodyOf(w, pair[0]), b = bodyOf(w, pair[1]), el = elements(a, b, w.params.G);

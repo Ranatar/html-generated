@@ -1,5 +1,8 @@
 // Команды — единственный путь правки мира. Пакет применяется целиком или не применяется вовсе.
-import { bodyOf, checkBody, makeBody, sortedBodies, withReference, timeOf } from './world.js';
+import { bodyOf, checkBody, makeBody, makeInstrument, sortedBodies, withReference, timeOf } from './world.js';
+import { KIND_INFO, COMPONENTS, derive, buildParts } from '../laws/components.js';
+import { INSTRUMENTS } from '../observation/signals.js';
+import { isVec3 } from './vec.js';
 import { bodyId, cmpId } from './ids.js';
 import { checkParam, diag } from '../laws/params.js';
 import { invariants } from '../systems/gravity.js';
@@ -12,11 +15,12 @@ const ROLES = {
   architect: (w, kind) => w.tick === 0 || kind.startsWith('task.'),
 };
 const EDITABLE = ['name', 'kind', 'm', 'r', 'x', 'v'];
+const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, o[k]]));
 
 const HANDLERS = {
   'body.add'(w, p) {
     const id = bodyId(w.counters.body + 1);
-    const b = makeBody(p ?? {}, id);
+    const b = makeBody(p ?? {}, id, w.params);
     const ds = checkBody(b, w.entities, w.params, 'payload');
     if (ds.length) return { ds };
     return { w: { ...w, entities: sortedBodies([...w.entities, b]), counters: { ...w.counters, body: w.counters.body + 1 } }, kind: 'body.added', who: [id], facts: { after: b }, touched: [id] };
@@ -26,27 +30,66 @@ const HANDLERS = {
     if (!b) return { ds: [diag('body.missing', 'payload.id', `Тела «${p?.id}» нет в мире.`)] };
     return { w: { ...w, entities: w.entities.filter((o) => o !== b) }, kind: 'body.removed', who: [b.id], facts: { before: b }, touched: [b.id] };
   },
+  /** fuel: 'fraction' — при смене массы звезды сохранить долю топлива (по умолчанию), 'absolute' — сам запас. */
   'body.edit'(w, p) {
     const b = bodyOf(w, p?.id);
     if (!b) return { ds: [diag('body.missing', 'payload.id', `Тела «${p?.id}» нет в мире.`)] };
     const set = p.set;
     if (!set || typeof set !== 'object' || !Object.keys(set).length) return { ds: [diag('body.empty', 'payload.set', 'Не указано, что менять.')] };
-    const extra = Object.keys(set).filter((k) => !EDITABLE.includes(k));
-    if (extra.length) return { ds: [diag('body.field', `payload.set.${extra[0]}`, `Поле «${extra[0]}» нельзя менять.`, `Можно: ${EDITABLE.join(', ')}.`)] };
-    const norm = makeBody({ ...b, ...set }, b.id);
-    const next = { ...b, ...Object.fromEntries(Object.keys(set).map((k) => [k, norm[k]])) };
+    const kind = set.kind ?? b.kind, info = Object.hasOwn(KIND_INFO, String(kind)) ? KIND_INFO[kind] : null, parts = info?.parts ?? [];
+    const extra = Object.keys(set).filter((k) => !EDITABLE.includes(k) && !parts.includes(k));
+    if (extra.length) return { ds: [diag('body.field', `payload.set.${extra[0]}`, `Поле «${extra[0]}» нельзя менять.`, `Можно: ${[...EDITABLE, ...parts].join(', ')}.`)] };
+    if (b.galaxy && set.m !== undefined) return { ds: [diag('galaxy.mass', 'payload.set.m', 'Масса галактики — сумма её частей.', 'Меняйте звёзды, газ, гало или ядро.')] };
+    if (p.fuel !== undefined && !['fraction', 'absolute'].includes(p.fuel)) return { ds: [diag('star.policy', 'payload.fuel', 'Политика топлива: fraction или absolute.')] };
+    const norm = makeBody({ ...pick(b, EDITABLE), ...pick(set, Object.keys(set).filter((k) => EDITABLE.includes(k))), tracer: b.tracer }, b.id);
+    let next = { ...b, ...pick(norm, Object.keys(set).filter((k) => EDITABLE.includes(k))) };
+    if (kind !== b.kind && info) { for (const id of Object.keys(COMPONENTS)) delete next[id]; next = { ...next, ...buildParts(kind, {}, next) }; }
+    for (const id of parts) {
+      if (set[id] === undefined) continue;
+      if (!set[id] || typeof set[id] !== 'object') return { ds: [diag('part.shape', `payload.set.${id}`, 'Нужен набор полей.')] };
+      const service = Object.keys(set[id]).find((k) => !Object.hasOwn(COMPONENTS[id].fields, k) && !(id === 'climate' && (k === 'north' || k === 'south')));
+      if (service) return { ds: [diag('part.field', `payload.set.${id}.${service}`, `Поле «${service}» нельзя менять.`)] };
+      next = { ...next, [id]: { ...next[id], ...set[id] } };
+    }
+    let fuelAdded = 0;
+    if (next.star && b.star && set.m !== undefined && set.star?.fuel === undefined) {
+      const keep = p.fuel === 'absolute' ? Math.min(next.m, b.star.fuel) : b.star.fuel / b.m * next.m;
+      next = { ...next, star: { ...next.star, fuel: Number.isFinite(keep) ? keep : b.star.fuel } };
+    }
+    if (next.star && b.star) fuelAdded = next.star.fuel - b.star.fuel;
+    if (next.star && next.star !== b.star && next.star.phase === 'main' && next.star.fuel === 0 && b.star?.fuel > 0) next = { ...next, star: { ...next.star, fuel: 0 } };
+    try { next = derive(next, w.params); } catch { /* негодные поля отметит проверка */ }
     const ds = checkBody(next, w.entities, w.params, 'payload.set');
     if (ds.length) return { ds };
-    const physical = Object.keys(set).some((k) => k !== 'name' && k !== 'kind');
+    const shown = Object.keys(set).concat(next.r !== b.r && !('r' in set) ? ['r'] : []);
     return {
-      w: { ...w, entities: w.entities.map((o) => (o === b ? next : o)) }, kind: 'body.edited', who: [b.id], touched: physical ? [b.id] : [],
-      facts: { before: Object.fromEntries(Object.keys(set).map((k) => [k, b[k]])), after: Object.fromEntries(Object.keys(set).map((k) => [k, next[k]])) },
+      w: { ...w, entities: w.entities.map((o) => (o === b ? next : o)) }, kind: 'body.edited', who: [b.id], touched: Object.keys(set).some((k) => k !== 'name') ? [b.id] : [],
+      facts: { before: pick(b, shown.filter((k) => b[k] !== undefined)), after: pick(next, shown), ...(fuelAdded ? { fuelAdded, fuelPolicy: p.fuel ?? 'fraction' } : {}) },
     };
+  },
+  'instrument.add'(w, p) {
+    if (!p || !Object.hasOwn(INSTRUMENTS, String(p.kind))) return { ds: [diag('instrument.kind', 'payload.kind', 'Неизвестный прибор.', `Есть: ${Object.keys(INSTRUMENTS).join(', ')}.`)] };
+    if (p.body ? !bodyOf(w, p.body) : !isVec3(p.x)) return { ds: [diag('instrument.place', 'payload', 'Прибору нужно тело или точка.')] };
+    if (p.threshold !== undefined && !(Number.isFinite(p.threshold) && p.threshold >= 0)) return { ds: [diag('instrument.threshold', 'payload.threshold', 'Порог — неотрицательное число.')] };
+    const n = w.counters.instrument + 1, q = makeInstrument({ name: INSTRUMENTS[p.kind].label, ...p }, 'i' + String(n).padStart(3, '0'));
+    if (typeof q.name !== 'string' || q.name.length > 120) return { ds: [diag('instrument.name', 'payload.name', 'Имя — строка до 120 знаков.')] };
+    return { w: { ...w, instruments: [...w.instruments, q], counters: { ...w.counters, instrument: n } }, kind: 'instrument.added', who: q.body ? [q.body] : [], facts: { instrument: q.id, name: q.name, type: q.kind }, touched: [] };
+  },
+  'instrument.remove'(w, p) {
+    const q = w.instruments.find((x) => x.id === p?.id);
+    if (!q) return { ds: [diag('instrument.missing', 'payload.id', `Прибора «${p?.id}» нет.`)] };
+    return { w: { ...w, instruments: w.instruments.filter((x) => x !== q) }, kind: 'instrument.removed', who: [], facts: { instrument: q.id, name: q.name, records: q.log.length }, touched: [] };
   },
   'param.set'(w, p) {
     const bad = checkParam(w.profile, p?.name, p?.value, 'payload.value');
     if (bad) return { ds: [bad] };
-    return { w: { ...w, params: { ...w.params, [p.name]: p.value } }, kind: 'param.changed', who: [], facts: { name: p.name, before: w.params[p.name], after: p.value }, touched: 'all' };
+    const params = { ...w.params, [p.name]: p.value };
+    const entities = w.entities.map((b) => derive(b, params));
+    if (p.name === 'evolution' && p.value === 'on') {
+      const ds = entities.flatMap((b) => checkBody(b, entities, params, `entities.${b.id}`));
+      if (ds.length) return { ds: [{ ...ds[0], message: `Эволюцию нельзя включить: «${bodyOf(w, ds[0].path.split('.')[1])?.name}». ${ds[0].message}` }] };
+    }
+    return { w: { ...w, params, entities }, kind: 'param.changed', who: [], facts: { name: p.name, before: w.params[p.name], after: p.value }, touched: 'all' };
   },
   'task.start'(w, p) {
     const def = Object.hasOwn(TASKS, p?.kind) ? TASKS[p.kind] : null;
@@ -68,10 +111,16 @@ const HANDLERS = {
 
 export const byOrder = (a, b) => a.tick - b.tick || a.seq - b.seq || cmpId(a.id, b.id);
 
-export function pushEvent(w, e) {
-  const n = w.counters.event + 1;
-  const event = { id: 'e' + String(n).padStart(6, '0'), tick: w.tick, time: timeOf(w), causes: [], participants: [], visibility: 'all', ...e };
-  return [{ ...w, counters: { ...w.counters, event: n } }, event];
+/**
+ * Записать событие. Причины — то, что последним меняло участников (w.trace), плюс переданные явно.
+ * fraction — доля такта, на которой оно случилось; because — тело, от которого зависит исход.
+ */
+export function pushEvent(w, { because, fraction, ...e }) {
+  const n = w.counters.event + 1, id = 'e' + String(n).padStart(6, '0'), who = e.participants ?? [];
+  const causes = [...new Set([...(e.causes ?? []), ...who.map((b) => w.trace[b]), because && w.trace[because]].filter(Boolean))];
+  const event = { id, tick: w.tick, time: timeOf(w) - (fraction === undefined ? 0 : (1 - fraction) * w.step.num / w.step.den), participants: [], visibility: 'all', ...e, causes };
+  const quiet = e.kind.startsWith('task.') || e.kind.startsWith('signal.') || !who.length;
+  return [{ ...w, counters: { ...w.counters, event: n }, trace: quiet ? w.trace : { ...w.trace, ...Object.fromEntries(who.map((b) => [b, id])) } }, event];
 }
 
 function one(w, cmd) {

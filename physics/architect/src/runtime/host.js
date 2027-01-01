@@ -1,24 +1,26 @@
 // Исполнитель: держит историю, продвигает её порциями и отвечает интерфейсу. Один и тот же код работает
 // в рабочем потоке и в основном. Реальное время влияет только на то, сколько тактов сделать, но не на сами такты.
-import { createWorld, timeOf, bodyOf } from '../core/world.js';
-import { physicalHash } from '../core/world.js';
+import { createWorld, timeOf, bodyOf, physicalHash } from '../core/world.js';
 import { createTimeline, activeBranch, advance, issue, fork, worldAt, removeBranch } from '../history/timeline.js';
 import { drift, watchedPair } from '../history/recorder.js';
 import { firstDivergence, describeChange } from '../history/compare.js';
+import { ancestry, counterparts, full } from '../history/causes.js';
+import { sees } from '../observation/pulsar.js';
 import { elements, circularSpeed, circularVelocity } from '../systems/orbit.js';
 import { addScaled, add, sub, scale, norm } from '../core/vec.js';
 import { TASKS } from '../scenarios/tasks.js';
-import { worldFile, experimentFile, readFile, restoreExperiment } from '../io/files.js';
+import { worldFile, experimentFile, readFile, createRestore } from '../io/files.js';
 import { readLegacy, reconstruct } from '../io/legacy1.js';
-import { diag } from '../laws/params.js';
+import { diag, PROFILES } from '../laws/params.js';
 
+const FIRST_CHECK_MS = 300, FIRST_CHECK_STEPS = 3000; // порция сверки — 64 такта
 const BUDGET_MS = 10, BACKLOG_S = 0.25, FRAME_EVENTS = 200;
-const STOP_KINDS = new Set(['task.done', 'task.failed', 'body.merged']);
+const STOP_KINDS = new Set(['task.done', 'task.failed', 'body.merged', 'star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born', 'quasar.quenched', 'galaxy.encounter', 'galaxy.merged', 'galaxy.flyby', 'signal.received']);
 
 export function createHost({ post, now }) {
   let tl = null, gen = 0, dirty = false, staged = null;
   let running = false, speed = 1, credit = 0, last = null, stopOnEvents = true;
-  let viewTick = null, viewWorld = null, notice = null;
+  let viewTick = null, viewWorld = null, notice = null, goal = null;
   let meter = { at: 0, ticks: 0, rate: 0 };
 
   const head = () => activeBranch(tl).head;
@@ -26,7 +28,7 @@ export function createHost({ post, now }) {
   const perSecond = () => { const s = head().step; return speed * s.den / s.num; };
 
   function adopt(next) { tl = next; gen++; running = false; credit = 0; viewTick = viewWorld = notice = null; dirty = false; meter = { at: now(), ticks: 0, rate: 0 }; }
-  function halt(reason) { running = false; credit = 0; if (reason) notice = reason; }
+  function halt(reason) { running = false; credit = 0; goal = null; if (reason) notice = reason; }
 
   function after(r) {
     if (r.done || r.events.length) dirty = true;
@@ -37,10 +39,12 @@ export function createHost({ post, now }) {
 
   function pump() {
     const t = now();
+    if (staged?.job) { const end = t + BUDGET_MS * 3; while (staged.job && now() < end) check(); }
     if (!tl || !running) { last = t; return false; }
     const dt = Math.max(0, t - (last ?? t)) / 1000;
     last = t;
-    credit = Math.min(credit + dt * perSecond(), Math.max(1, BACKLOG_S * perSecond()));
+    if (goal) credit = Math.min(goal.left, 1e5); // к событию — с полной скоростью устройства
+    else credit = Math.min(credit + dt * perSecond(), Math.max(1, BACKLOG_S * perSecond()));
     let n = Math.floor(credit);
     if (n > 0) {
       // порциями, чтобы остановиться ровно на событии и не превысить время кадра
@@ -50,7 +54,7 @@ export function createHost({ post, now }) {
         const mark = activeBranch(tl).head.counters.event;
         const r = advance(tl, n, (done) => stop(done) || head().counters.event !== mark);
         n -= r.done; credit -= r.done; meter.ticks += r.done;
-        after(r);
+        if (goal) { goal.left -= r.done; const e = r.events.find((x) => goal.want.has(x.kind)); dirty = true; if (!r.ok) after(r); else if (e) halt({ level: 'event', event: e }); else if (goal.left <= 0) halt({ level: 'limit', message: 'Событие не наступило до конца отведённого времени.' }); } else after(r);
         if (r.done === 0 || now() - begin > BUDGET_MS) break;
       }
     }
@@ -58,20 +62,33 @@ export function createHost({ post, now }) {
     return true;
   }
 
+  /** Порция сверки файла. */
+  function check() {
+    const s = staged.job.steps.next();
+    if (!s.done) { staged.progress = s.value; return; }
+    Object.assign(staged, staged.job.partial(), { job: null });
+  }
+
   function frame() {
     if (!tl) return { type: 'frame', gen, empty: true };
     const b = activeBranch(tl), w = shown(), pair = watchedPair(w), d = drift(w);
+    const listed = w.entities.filter((x) => !x.tracer), dust = w.entities.length - listed.length;
+    const points = new Float32Array(dust * 3);
+    let k = 0;
+    for (const x of w.entities) if (x.tracer) { points[k++] = x.x[0]; points[k++] = x.x[1]; points[k++] = x.x[2]; }
     const el = pair && elements(bodyOf(w, pair[0]), bodyOf(w, pair[1]), w.params.G);
     return {
-      type: 'frame', gen, running, speed, rate: meter.rate, dirty, notice, stopOnEvents,
+      type: 'frame', gen, running, speed, seeking: !!goal, rate: meter.rate, dirty, notice, stopOnEvents,
       branch: b.id, tick: w.tick, t: timeOf(w), revision: w.revision, headTick: b.head.tick, headTime: timeOf(b.head), past: viewTick !== null,
-      halted: w.halted, scenario: w.party.scenario, role: w.party.role, seed: w.seed, step: w.step, params: w.params,
-      bodies: w.entities.map(({ id, name, kind, m, r, x, v, tracer, parents }) => ({ id, name, kind, m, r, x, v, tracer, parents })),
+      halted: w.halted, profile: w.profile, units: PROFILES[w.profile].units, scenario: w.party.scenario, role: w.party.role, seed: w.seed, step: w.step, params: w.params,
+bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.entities.slice(0, 64)), dust: dust > 64 || !listed.length ? points : null, dustCount: dust,
+      total: w.entities.length, encounters: w.encounters, instruments: w.instruments, signals: w.signals.map((q) => ({ id: q.id, kind: q.kind, x: q.x, t: q.t })),
+      pulses: w.entities.filter((x) => x.pulsar).map((x) => ({ id: x.id, seenBy: w.entities.filter((o) => o !== x && !o.tracer).filter((o) => { const z = sees(x, o.x); return z.near || z.far; }).map((o) => o.id) })),
       pair, orbit: el && { distance: el.distance, speed: el.speed, e: Number.isFinite(el.e) ? el.e : null, bound: el.bound, energy: el.energy, circular: circularSpeed(w.params.G, bodyOf(w, pair[0]).m + bodyOf(w, pair[1]).m, el.distance, w.params.epsilon), eVec: el.eVec, normal: el.normal, periapsis: el.periapsis, apoapsis: el.apoapsis, period: el.period },
-      balance: { energy: d.energyError, momentum: d.momentumError, angular: d.angularError, center: d.center, heat: d.heat, external: w.ledger.external.energy },
-      tasks: w.tasks.map((t) => ({ attempt: t.attempt, kind: t.kind, label: TASKS[t.kind].label, goal: TASKS[t.kind].goal, status: t.status, reason: t.reason, args: t.args, fraction: TASKS[t.kind].fraction(t), turns: Math.abs(t.progress.angle) / (2 * Math.PI), note: t.progress.note, e: t.progress.e })),
+      balance: { energy: d.energyError, momentum: d.momentumError, angular: d.angularError, center: d.center, heat: d.heat, external: w.ledger.external.energy, exchange: w.ledger.exchange },
+      tasks: w.tasks.map((t) => ({ attempt: t.attempt, kind: t.kind, label: TASKS[t.kind].label, goal: TASKS[t.kind].goal, status: t.status, reason: t.reason, args: t.args, fraction: TASKS[t.kind].fraction(t), text: TASKS[t.kind].status(t), hints: TASKS[t.kind].hints, prepared: t.status === 'active' && w.tick === t.startTick })),
       branches: [...tl.branches.values()].map((x) => ({ id: x.id, name: x.name, parent: x.parent, forkTick: x.forkTick, tick: x.head.tick, t: timeOf(x.head), changes: describeChange(x), change: x.change, done: x.head.tasks.some((k) => k.status === 'done') })),
-      eventCount: b.head.counters.event, events: b.events.slice(-FRAME_EVENTS),
+      eventCount: b.events.length + b.droppedEvents, events: full(tl, b).slice(-FRAME_EVENTS),
     };
   }
 
@@ -91,7 +108,7 @@ export function createHost({ post, now }) {
       return { ok: true, diagnostics: r.diagnostics };
     },
     validate: ({ config }) => ({ ok: true, diagnostics: createWorld(config).diagnostics }),
-    play({ on }) { need(); if (on) { closeView(); notice = null; last = now(); } running = !!on; credit = 0; meter = { at: now(), ticks: 0, rate: 0 }; return { ok: true }; },
+    play({ on }) { need(); if (on) { closeView(); notice = null; last = now(); } running = !!on; goal = null; credit = 0; meter = { at: now(), ticks: 0, rate: 0 }; return { ok: true }; },
     speed({ value }) { if (Number.isFinite(value) && value > 0) speed = Math.min(value, 1000); return { ok: true }; },
     stops({ on }) { stopOnEvents = !!on; return { ok: true }; },
     step({ n = 1 }) { need(); halt(); closeView(); notice = null; after(advance(tl, Math.min(Math.max(1, n | 0), 1000000))); return { ok: true }; },
@@ -157,7 +174,20 @@ export function createHost({ post, now }) {
 series({ have = {} }) { need(); return { ok: true, series: Object.fromEntries([...tl.branches.values()].map((b) => [b.id, b.recorder.since(have[b.id])])) }; },
     compare({ a, b, metric, tolerance }) { need(); return { ok: true, result: firstDivergence(tl.branches.get(a).recorder.list(), tl.branches.get(b).recorder.list(), metric, tolerance) }; },
     bodiesOf({ branch, tick }) { need(); const b = tl.branches.get(branch), w = b && worldAt(tl, branch, Math.min(tick, b.head.tick)); return { ok: !!w, tick: w?.tick, bodies: w?.entities.map(({ id, name, kind, m, r, x }) => ({ id, name, kind, m, r, x })) }; },
-    hash() { need(); return { ok: true, hash: physicalHash(shown()), tick: shown().tick }; },
+/** Карточка события: предыстория и то же событие в соседних ветвях. */
+    explain({ event }) {
+      need();
+      const b = activeBranch(tl), all = full(tl, b), e = all.find((x) => x.id === event);
+      return e ? { ok: true, event: e, before: ancestry(all, event), pairs: counterparts(tl, b.id, e) } : { ok: false };
+    },
+    /** Ближайшее событие заданных видов: считать до него, но не дальше limit тактов. */
+    until({ kinds, limit = 2400000 }) {
+      need(); closeView(); notice = null;
+      const want = new Set(kinds), n0 = activeBranch(tl).head.counters.event;
+      goal = { want, left: limit, n0 }; running = true; last = now(); credit = 0; meter = { at: now(), ticks: 0, rate: 0 };
+      return { ok: true };
+    },
+        hash() { need(); return { ok: true, hash: physicalHash(shown()), tick: shown().tick }; },
     export({ what, title, note }) { need(); const f = what === 'universe' ? worldFile(shown()) : experimentFile(tl, { title, note }); return { ok: true, text: JSON.stringify(f) }; },
     saved() { dirty = false; return { ok: true }; },
     /** Разбор файла без замены мира; замена — отдельной командой commit. */
@@ -165,17 +195,29 @@ series({ have = {} }) { need(); return { ok: true, series: Object.fromEntries([.
       staged = null;
       const f = readFile(text);
       if (!f.kind) return { ok: false, diagnostics: f.diagnostics, summary: f.summary };
-      if (f.kind === 'universe') { staged = { tl: () => createTimeline(f.world) }; return { ok: true, kind: f.kind, info: { bodies: f.world.entities.length, tick: f.world.tick, t: timeOf(f.world) }, diagnostics: [] }; }
+      if (f.kind === 'universe') { staged = { timeline: createTimeline(f.world) }; return { ok: true, kind: f.kind, moved: f.moved, info: { bodies: f.world.entities.length, tick: f.world.tick, t: timeOf(f.world) }, diagnostics: [] }; }
       if (f.kind === 'experiment') {
-        const r = restoreExperiment(f.data);
-        staged = { tl: () => r.timeline };
-        return { ok: true, kind: f.kind, info: { title: String(f.data.title ?? ''), note: String(f.data.note ?? '') }, report: r.report, diagnostics: [] };
+        staged = { job: createRestore(f.data), progress: { done: 0, total: 1 } };
+        // короткий опыт сверяется сразу; длинный — порциями, его видно через inspection и можно прервать
+        const end = now() + FIRST_CHECK_MS;
+        for (let n = 0; staged.job && n < FIRST_CHECK_STEPS && now() <= end; n++) check();
+        return { ok: true, kind: f.kind, moved: f.moved, pending: !!staged.job, info: { title: String(f.data.title ?? ''), note: String(f.data.note ?? '') }, report: staged.report ?? null, diagnostics: [] };
       }
       const l = readLegacy(f.data), made = reconstruct(l.config);
-      if (made.world) staged = { tl: () => createTimeline(made.world, 'Реконструкция') };
+      if (made.world) staged = { timeline: createTimeline(made.world, 'Реконструкция') };
       return { ok: !!made.world, kind: 'legacy', legacy: l.report, diagnostics: [...l.diagnostics, ...made.diagnostics] };
     },
-    commit() { if (!staged) return { ok: false }; adopt(staged.tl()); staged = null; return { ok: true }; },
+    inspection() { return staged ? { ok: true, pending: !!staged.job, progress: staged.progress ?? null, report: staged.report ?? null } : { ok: false }; },
+    /** Прервать сверку: непросчитанные ветви откроются со снимков. */
+    stopInspection() { if (staged?.job) Object.assign(staged, staged.job.partial(), { job: null }); return { ok: !!staged, report: staged?.report ?? null }; },
+    discard() { staged = null; return { ok: true }; },
+    commit() {
+      if (!staged) return { ok: false };
+      if (staged.job) Object.assign(staged, staged.job.partial(), { job: null });
+      const { timeline, report } = staged;
+      staged = null; adopt(timeline);
+      return { ok: true, report: report ?? null };
+    },
   };
 
   return {

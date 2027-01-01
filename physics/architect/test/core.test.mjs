@@ -54,7 +54,7 @@ test('длинный опыт открывается со снимка с пом
   const { contentHash, createdAt, ...body } = f; const text = JSON.stringify({ ...body, contentHash: hashOf(body), createdAt }); assert.ok(contentHash);
   assert.equal(readFile(text).kind, 'experiment');
   let last; const host = createHost({ post: (m) => { if (m.type === 'reply') last = m; }, now: () => 0 });
-  host.handle({ type: 'inspect', text }); assert.equal(last.report[0].match, null); host.handle({ type: 'commit' }); host.handle({ type: 'step', n: 1 }); assert.equal(last.ok, true);
+  host.handle({ type: 'inspect', text }); assert.equal(last.pending, true); host.pump(); host.handle({ type: 'inspection' }); assert.ok(last.pending && last.progress.total >= 1e12); host.handle({ type: 'commit' }); assert.equal(last.report[0].match, null); host.handle({ type: 'step', n: 1 }); assert.equal(last.ok, true);
   assert.equal(host.frame().tick, 1e12 + 1); host.handle({ type: 'seek', tick: 5 }); assert.equal(last.ok, false);
 });
 test('числа интерфейса: запись и чтение взаимны', () => {
