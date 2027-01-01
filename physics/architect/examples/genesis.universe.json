@@ -1,0 +1,589 @@
+{
+ "format": "architect.universe",
+ "schemaVersion": "2.0",
+ "engineVersion": "0.4.0",
+ "worldHash": "5f64384edc2fee5b016b4bee3051aaf5a0564391283422cd2fbe7f48cb42744f",
+ "world": {
+  "format": "architect.world",
+  "schema": "2.0",
+  "engine": "0.4.0",
+  "rules": {
+   "gravity.parts": 1,
+   "gravity.tree": 1,
+   "integrator.verlet-substeps": 1,
+   "contact.merge": 2,
+   "contact.eject": 1,
+   "kicks.philox": 1,
+   "star.table": 1,
+   "cloud.form": 1,
+   "quasar.accretion": 1,
+   "galaxy.encounter": 1,
+   "climate.hemispheres": 1,
+   "signal.front": 1
+  },
+  "worldId": "wa08e6f8fd0ce",
+  "branchId": "main",
+  "profile": "orbital.dimensionless.v1",
+  "seed": "genesis-0001",
+  "step": {
+   "num": 1,
+   "den": 240
+  },
+  "params": {
+   "G": 1,
+   "epsilon": 0,
+   "method": "direct",
+   "theta": 0.5,
+   "contact": "merge",
+   "ejectFraction": 0.1,
+   "horizon": 0.01,
+   "c": 50,
+   "noiseSigma": 0,
+   "evolution": "off",
+   "tau0": 1000,
+   "starRadius": 0.01,
+   "collapse": "quiet",
+   "climate": "on",
+   "eclipses": "off",
+   "gasCooling": 5,
+   "gasCold": 100,
+   "gasDense": 50,
+   "formTime": 0.5,
+   "formShare": 0.3,
+   "life": "on",
+   "ecoStep": 0.05,
+   "originMode": "random",
+   "lambda0": 0.5,
+   "originTime": 1,
+   "lifeCapacity": 1000,
+   "mutation": 1,
+   "wasteRate": 0.15,
+   "wasteLimit": 0.6,
+   "recycle": 0.05,
+   "airFeedback": 0.02,
+   "flashLimit": 5,
+   "divisionTime": 3,
+   "mindLevel": 3,
+   "mindRate": 0.1,
+   "society": "off",
+   "planStep": 0.1,
+   "instrumentNoise": 0.05,
+   "probeSpeed": 2,
+   "shelterTime": 0.5,
+   "frontLimit": 0.001,
+   "groupCapacity": 1000,
+   "joinAt": 0.6,
+   "joinTime": 0.5,
+   "partAt": 0.3,
+   "partTime": 0.5,
+   "memoryPolicy": "carrier"
+  },
+  "tick": 2400,
+  "revision": 0,
+  "halted": null,
+  "entities": [
+   {
+    "id": "b0001",
+    "line": "b0001",
+    "kind": "star",
+    "name": "Солнце",
+    "m": 1,
+    "r": 0.03,
+    "x": [
+     0.00001838963727000735,
+     0.00010544034424754396,
+     0
+    ],
+    "v": [
+     -0.000005441431662837471,
+     0.00001838982866628244,
+     0
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "heat": 0,
+    "parents": [],
+    "tracer": false,
+    "star": {
+     "metal": 0.02,
+     "phase": "main",
+     "progress": 0,
+     "progenitor": 0,
+     "fuel": 1
+    }
+   },
+   {
+    "id": "b0002",
+    "line": "b0002",
+    "kind": "planet",
+    "name": "Колыбель",
+    "m": 0.00001,
+    "r": 0.005,
+    "x": [
+     -0.8389637270007072,
+     -0.544034424754369,
+     0
+    ],
+    "v": [
+     0.544143166283747,
+     -0.8389828666282373,
+     0
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "heat": 0,
+    "parents": [],
+    "tracer": false,
+    "climate": {
+     "albedo": 0.3,
+     "greenhouse": 0.395,
+     "transmission": 1,
+     "capacity": 0.00019,
+     "internal": 0,
+     "exchange": 0.0002,
+     "tilt": 0,
+     "node": 0,
+     "cold": 273,
+     "hot": 323,
+     "north": 289.42963321046943,
+     "south": 289.42963321046943,
+     "flux": 0.07957912799919406,
+     "stress": 0,
+     "inside": true,
+     "source": "b0001"
+    }
+   }
+  ],
+  "pending": [],
+  "applied": [],
+  "counters": {
+   "body": 2,
+   "event": 11,
+   "attempt": 0,
+   "signal": 0,
+   "instrument": 0
+  },
+  "ledger": {
+   "external": {
+    "energy": 0,
+    "momentum": [
+     0,
+     0,
+     0
+    ],
+    "angular": [
+     0,
+     0,
+     0
+    ],
+    "mass": 0
+   },
+   "exchange": 0
+  },
+  "reference": {
+   "tick": 0,
+   "energy": -0.000005,
+   "scale": 0.000015000000000000002,
+   "momentum": [
+    0,
+    0.00001,
+    0
+   ],
+   "angular": [
+    0,
+    0,
+    0.00001
+   ],
+   "center": [
+    0.00000999990000099999,
+    0,
+    0
+   ],
+   "external": {
+    "energy": 0,
+    "momentum": [
+     0,
+     0,
+     0
+    ],
+    "angular": [
+     0,
+     0,
+     0
+    ],
+    "mass": 0
+   },
+   "exchange": 0
+  },
+  "encounters": [],
+  "signals": [],
+  "instruments": [],
+  "trace": {
+   "b0002": "e000011"
+  },
+  "tasks": [],
+  "party": {
+   "role": "sandbox",
+   "scenario": "genesis"
+  },
+  "life": {
+   "rules": {
+    "life.cells": 1,
+    "life.origin": 1,
+    "life.line": 1
+   },
+   "counters": {
+    "line": 9,
+    "step": 200
+   },
+   "acc": 0,
+   "list": [
+    {
+     "body": "b0002",
+     "water": 0.7,
+     "air": 0.007425734700452061,
+     "made": 0,
+     "births": 569,
+     "deaths": 316,
+     "gone": 2,
+     "age": 10.000000000000007,
+     "split": 0,
+     "cells": [
+      {
+       "area": 0.35,
+       "energy": 0.08741109874508747,
+       "material": 0.6654953237012562,
+       "waste": 152.0396411333385,
+       "ready": 0,
+       "charge": 0,
+       "acc": {
+        "light": 0,
+        "peak": 0,
+        "time": 0,
+        "min": 1000000000,
+        "max": 0,
+        "heat": 0
+       }
+      },
+      {
+       "area": 0.15000000000000002,
+       "energy": 70.08266251977359,
+       "material": 80.77332419628902,
+       "waste": 24.277975918358027,
+       "ready": 0,
+       "charge": 0,
+       "acc": {
+        "light": 0,
+        "peak": 0,
+        "time": 0,
+        "min": 1000000000,
+        "max": 0,
+        "heat": 0
+       }
+      },
+      {
+       "area": 0.35,
+       "energy": 14.551430012273144,
+       "material": 1.264927856151472,
+       "waste": 173.5494701804008,
+       "ready": 0,
+       "charge": 0,
+       "acc": {
+        "light": 0,
+        "peak": 0,
+        "time": 0,
+        "min": 1000000000,
+        "max": 0,
+        "heat": 0
+       }
+      },
+      {
+       "area": 0.15000000000000002,
+       "energy": 70.98842335350278,
+       "material": 83.00951760125534,
+       "waste": 21.419647790505746,
+       "ready": 0,
+       "charge": 0,
+       "acc": {
+        "light": 0,
+        "peak": 0,
+        "time": 0,
+        "min": 1000000000,
+        "max": 0,
+        "heat": 0
+       }
+      }
+     ],
+     "lines": [
+      {
+       "id": "l0001",
+       "parent": null,
+       "root": "l0001",
+       "origin": "genesis",
+       "born": 2.55,
+       "gen": 11.947198266130968,
+       "births": 533,
+       "balance": 24.793752616664307,
+       "guild": "producer",
+       "medium": "sea",
+       "tOpt": 288.6103091496345,
+       "tWidth": 25,
+       "upkeep": 0.5,
+       "copyE": 1,
+       "copyM": 1,
+       "rate": 2,
+       "eff": 1,
+       "mut": 0.01,
+       "spores": 0.3,
+       "complexity": 0,
+       "n": [
+        127,
+        1,
+        108,
+        1
+       ],
+       "rest": [
+        0,
+        4,
+        0,
+        6
+       ]
+      },
+      {
+       "id": "l0002",
+       "parent": "l0001",
+       "root": "l0001",
+       "origin": "mutation",
+       "born": 3.05,
+       "gen": 6.934032427840478,
+       "births": 21,
+       "balance": 0.8852563776457034,
+       "tOpt": 283.06790552955835,
+       "tWidth": 25.99404615420632,
+       "upkeep": 0.47394578694552125,
+       "copyE": 1,
+       "copyM": 1,
+       "rate": 2,
+       "eff": 0.9146700059405125,
+       "mut": 0.01,
+       "spores": 0.3,
+       "complexity": 0,
+       "guild": "producer",
+       "medium": "sea",
+       "n": [
+        4,
+        0,
+        5,
+        0
+       ],
+       "rest": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "id": "l0003",
+       "parent": "l0001",
+       "root": "l0001",
+       "origin": "mutation",
+       "born": 3.4499999999999997,
+       "gen": 5.712188254660492,
+       "births": 11,
+       "balance": 0.09012945429973604,
+       "tOpt": 278.3724310932453,
+       "tWidth": 28.794635248134636,
+       "upkeep": 0.45531565912795924,
+       "copyE": 1,
+       "copyM": 1,
+       "rate": 2,
+       "eff": 0.8555347164754756,
+       "mut": 0.01,
+       "spores": 0.3,
+       "complexity": 0,
+       "guild": "producer",
+       "medium": "sea",
+       "n": [
+        0,
+        0,
+        1,
+        0
+       ],
+       "rest": [
+        0,
+        0,
+        0,
+        1
+       ]
+      },
+      {
+       "id": "l0005",
+       "parent": "l0001",
+       "root": "l0001",
+       "origin": "mutation",
+       "born": 4.05,
+       "gen": 4.05274808771239,
+       "births": 1,
+       "balance": 0.10380125139916227,
+       "tOpt": 292.20812956770106,
+       "tWidth": 24.898558265823866,
+       "upkeep": 0.5413898104551034,
+       "copyE": 1,
+       "copyM": 1,
+       "rate": 2,
+       "eff": 1.1417388755995952,
+       "mut": 0.01,
+       "spores": 0.3,
+       "complexity": 0,
+       "guild": "producer",
+       "medium": "sea",
+       "n": [
+        0,
+        0,
+        1,
+        0
+       ],
+       "rest": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "id": "l0007",
+       "parent": "l0001",
+       "root": "l0001",
+       "origin": "mutation",
+       "born": 5.45,
+       "gen": 8.50261970186411,
+       "births": 2,
+       "balance": 0.2075900814846235,
+       "tOpt": 291.00491471364626,
+       "tWidth": 26.139157279511977,
+       "upkeep": 0.4595413269515629,
+       "copyE": 1,
+       "copyM": 1,
+       "rate": 2,
+       "eff": 0.8688089431395392,
+       "mut": 0.01,
+       "spores": 0.3,
+       "complexity": 0,
+       "guild": "producer",
+       "medium": "sea",
+       "n": [
+        2,
+        0,
+        0,
+        0
+       ],
+       "rest": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "id": "l0008",
+       "parent": "l0001",
+       "root": "l0001",
+       "origin": "mutation",
+       "born": 5.75,
+       "gen": 7.676099397949535,
+       "births": 0,
+       "balance": 0.10500211288229709,
+       "tOpt": 290.3888663771077,
+       "tWidth": 24.606599788821406,
+       "upkeep": 0.5098035718454902,
+       "copyE": 1,
+       "copyM": 1,
+       "rate": 2,
+       "eff": 1.0328916883615298,
+       "mut": 0.01,
+       "spores": 0.3,
+       "complexity": 0,
+       "guild": "parasite",
+       "medium": "sea",
+       "n": [
+        1,
+        0,
+        0,
+        0
+       ],
+       "rest": [
+        0,
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "id": "l0009",
+       "parent": "l0001",
+       "root": "l0001",
+       "origin": "mutation",
+       "born": 6.1,
+       "gen": 9.921803885284236,
+       "births": 1,
+       "balance": 0.09565787885455385,
+       "tOpt": 297.13930289790426,
+       "tWidth": 27.01671098676066,
+       "upkeep": 0.5766854289845147,
+       "copyE": 1,
+       "copyM": 1,
+       "rate": 2,
+       "eff": 1.268474155948338,
+       "mut": 0.01,
+       "spores": 0.3,
+       "complexity": 0,
+       "guild": "producer",
+       "medium": "sea",
+       "n": [
+        1,
+        0,
+        0,
+        0
+       ],
+       "rest": [
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     "past": [
+      {
+       "id": "l0004",
+       "parent": "l0001",
+       "origin": "mutation",
+       "born": 3.5,
+       "gone": 4.6,
+       "why": "age",
+       "guild": "parasite"
+      },
+      {
+       "id": "l0006",
+       "parent": "l0001",
+       "origin": "mutation",
+       "born": 4.1,
+       "gone": 5.15,
+       "why": "age",
+       "guild": "consumer"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "contentHash": "a2779f0dbea3d2c10ca94a6cacd24c52bfe38a17f249a662d042de092eabb6c2",
+ "createdAt": "2027-01-01T00:00:00.000Z"
+}

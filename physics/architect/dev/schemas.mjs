@@ -7,9 +7,14 @@ import { COMPONENTS, KIND_INFO } from '../src/laws/components.js';
 import { INSTRUMENTS } from '../src/observation/signals.js';
 import { TASKS } from '../src/scenarios/tasks.js';
 import { LIMITS, RULES, createWorld } from '../src/core/world.js';
+import { run } from '../src/core/step.js';
 import { SCHEMA, experimentFile, worldFile } from '../src/io/files.js';
 import { METRIC_COLUMNS, OBSERVATION_COLUMNS, metricsCsv, observationsCsv } from '../src/io/tables.js';
 import { createTimeline, advance, fork, issue, activeBranch } from '../src/history/timeline.js';
+import { LIFE_LIMITS, LIFE_RULES, GUILDS, TRAITS } from '../src/systems/life.js';
+import { MIND_LIMITS, MIND_RULES } from '../src/systems/minds.js';
+import { CLAIMS as GUESSES, DEEDS, GOALS, SOCIETY_LIMITS, SOCIETY_RULES } from '../src/systems/society.js';
+import { TECHS } from '../src/laws/techs.js';
 import { hashOf } from '../src/core/canon.js';
 import { COSMIC, COSMIC_LIMITS, COSMIC_RULES, CARRIES } from '../src/core/cosmos.js';
 import { createLab, ACTIONS, labFile, LAB_LIMITS, CLAIMS } from '../src/observation/lab.js';
@@ -36,6 +41,30 @@ const cosmos = obj({
   channels: list(obj({ id: { type: 'string', pattern: '^k\\d+$' }, name: text, from: S, to: S, kind: { enum: Object.keys(CARRIES) }, mode: { enum: ['fixed', 'light'] }, delay: N(), factor: plus, amount: N(), every: N(), source: nil(text), target: nil(text), last: nil(N()), dry: B })),
   parcels: arr(obj({ id: text, channel: text, name: text, from: text, to: text, target: nil(text), factor: plus, way: plus, kind: { enum: Object.keys(CARRIES) }, amount: plus, sent: N(), tick: nat, due: nil(N()), left: nil(N()), event: nil(text) }), { maxItems: COSMIC_LIMITS.parcels }), counters: obj({ domain: nat, channel: nat, parcel: nat }),
 });
+const rules = (r) => obj(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, { const: v }]))), id = (k) => ({ type: 'string', pattern: `^${k}\\d{4,}$` }), four = (x) => arr(x, { minItems: 4, maxItems: 4 }), tidy = { enum: Object.keys(GUILDS) };
+const traits = { guild: tidy, medium: { enum: ['sea', 'land'] }, ...Object.fromEntries(Object.entries(TRAITS).map(([k, [label, unit, lo, hi]]) => [k, { ...N(lo, hi), description: `${label}${unit ? ', ' + unit : ''}` }])) };
+const life = obj({
+  rules: rules(LIFE_RULES), counters: obj({ line: nat, step: nat }), acc: plus,
+  list: arr(obj({
+    body: text, water: N(0, 1), air: N(), made: N(-0.5, 0.5), births: nat, deaths: nat, gone: nat, age: plus, split: plus,
+    cells: { ...four(obj({ area: plus, energy: plus, material: plus, waste: plus, ready: plus, charge: plus, acc: obj({ light: plus, peak: plus, time: plus, min: plus, max: plus, heat: plus }) })), description: 'север-вода, север-суша, юг-вода, юг-суша' },
+    lines: arr(obj({ id: id('l'), parent: nil(id('l')), root: id('l'), origin: { enum: ['genesis', 'mutation', 'migration', 'implant', 'script'] }, born: plus, gen: plus, births: plus, balance: N(), ...traits, n: four(nat), rest: four(nat) }), { maxItems: LIFE_LIMITS.lines }),
+    past: arr(obj({ id: id('l'), parent: nil(id('l')), origin: S, born: plus, gone: plus, why: S, guild: tidy }), { maxItems: 200 }),
+  }), { maxItems: LIFE_LIMITS.habitats }),
+});
+const memo = obj({ id: id('r'), by: id('c'), t: N(), text: { type: 'string', maxLength: 200 } });
+const minds = obj({
+  rules: rules(MIND_RULES), counters: obj({ carrier: nat, subject: nat, record: nat }), carriers: arr(obj({ id: id('c'), name: { type: 'string', maxLength: 200 }, body: nil(text), born: N(), running: B }), { maxItems: MIND_LIMITS.carriers }), links: arr(obj({ a: id('c'), b: id('c'), hold: plus, slack: plus, bound: B, strength: N(0, 1) }), { maxItems: MIND_LIMITS.links }),
+  subjects: list(obj({ id: id('s'), members: arr(id('c'), { minItems: 1 }), core: list(id('c')), memory: arr(memo, { maxItems: MIND_LIMITS.records }), parents: list(id('s')), born: N(), running: B, gap: nil(obj({ from: N(), to: nil(N()) })), copyOf: nil(id('s')) })),
+  past: arr(obj({ id: id('s'), members: list(id('c')), core: list(id('c')), memory: list(id('r')), parents: list(id('s')), born: N(), gone: N(), why: S, copyOf: nil(id('s')) }), { maxItems: MIND_LIMITS.past }),
+});
+const skill = arr({ enum: Object.keys(TECHS) }, { uniqueItems: true }), note = { type: 'object', description: 'Запись архива: что, кем, когда случилось, когда стало известно, с какой точностью', properties: { id: S, by: S, topic: { enum: ['flux', 'flash', 'end', 'claim', 'place'] }, about: S, value: N(), error: N(), unit: S, event: N(), span: N(), received: N(), limit: N(), missed: B, repeats: nat, via: { enum: ['own', 'message', 'probe'] }, from: nil(S), device: S, noise: N(), x: vec(), speed: nil(N()), text: S, n: nat }, required: ['id', 'by', 'topic', 'about', 'value', 'error', 'event', 'received', 'via'], additionalProperties: false };
+const society = obj({
+  rules: rules(SOCIETY_RULES), counters: obj({ group: nat, record: nat, message: nat, probe: nat, step: nat }), acc: plus, ended: B, fronts: list(S), tracks: { type: 'object', additionalProperties: arr({ type: 'array', minItems: 6, maxItems: 6 }, { maxItems: 210 }) },
+  groups: arr(obj({ id: id('g'), name: text, body: text, line: nil(id('l')), people: { type: 'integer', minimum: 1 }, energy: plus, goal: { enum: Object.keys(GOALS) }, tech: skill, shelter: N(0, 1), archive: arr(note, { maxItems: SOCIETY_LIMITS.archive }), hypotheses: list(obj({ about: S, claim: { enum: Object.keys(GUESSES) }, slope: N(), error: N(), at: N(), level: N(), made: N(), used: list(S), hits: nat, misses: nat, last: nil(N()), status: { enum: ['open', 'confirmed', 'refuted'] } })), order: nil(obj({ deed: { enum: Object.keys(DEEDS) }, args: { type: 'object' } })), last: nil({ enum: Object.keys(DEEDS) }), born: N(), parents: list(id('g')), model: plus, work: nil(S), seen: list(S), sent: { type: 'object', additionalProperties: list(S) }, disputes: list(S) }), { maxItems: SOCIETY_LIMITS.groups }),
+  links: list(obj({ a: id('g'), b: id('g') })), messages: arr(obj({ id: id('m'), from: id('g'), fromName: text, to: id('g'), x: vec(), t: N(), speed: plus, near: B, records: list(note), event: nil(S) }), { maxItems: SOCIETY_LIMITS.messages }),
+  probes: arr(obj({ id: id('q'), from: id('g'), target: text, x: vec(), t: N(), cargo: { type: 'object', properties: { kind: { enum: ['people', 'records', 'energy', 'life'] } }, required: ['kind'] }, event: nil(S) }), { maxItems: SOCIETY_LIMITS.probes }),
+});
 const world = {
   ...obj({
     format: { const: 'architect.world' }, schema: { const: SCHEMA }, engine: S, rules: obj(Object.fromEntries(Object.entries(RULES).map(([k, v]) => [k, { const: v }]))), worldId: S, branchId: S, profile: { enum: Object.keys(PROFILES) }, seed: { type: 'string', minLength: 1 },
@@ -44,11 +73,11 @@ const world = {
     reference: obj({ tick: nat, energy: N(), scale: N(), momentum: vec(), angular: vec(), center: vec(), external: ref('external'), exchange: N() }),
     encounters: arr(obj({ a: text, b: text, since: nat, held: N(), cloud: nil(text), gas: N(), closest: N() })), signals: arr(obj({ id: text, event: text, kind: { enum: ['gravity', 'light'] }, strength: N(), x: vec(), t: N() })),
     instruments: arr(obj({ id: text, kind: { enum: Object.keys(INSTRUMENTS) }, name: text, body: nil(text), x: nil(vec()), threshold: N(), log: arr(obj({ signal: text, event: text, emitted: N(), received: N(), distance: N(), value: N(), threshold: N() })), passed: arr(text) })), trace: { type: 'object', additionalProperties: text },
-    tasks: arr({ type: 'object', properties: { attempt: S, kind: { enum: Object.keys(TASKS) }, args: { type: 'object' }, status: { enum: ['active', 'done', 'failed', 'cancelled'] }, reason: nil(S), startTick: nat, endTick: nil(nat), progress: { type: 'object' } }, required: ['attempt', 'kind', 'args', 'status', 'progress'] }), party: obj({ role: S, scenario: nil(S) }), cosmos: ref('cosmos'),
+    tasks: arr({ type: 'object', properties: { attempt: S, kind: { enum: Object.keys(TASKS) }, args: { type: 'object' }, status: { enum: ['active', 'done', 'failed', 'cancelled', 'open'] }, reason: nil(S), startTick: nat, endTick: nil(nat), progress: { type: 'object' } }, required: ['attempt', 'kind', 'args', 'status', 'progress'] }), party: obj({ role: S, scenario: nil(S) }), cosmos: ref('cosmos'), life: ref('life'), minds: ref('minds'), society: ref('society'),
   }, ['format', 'schema', 'rules', 'worldId', 'branchId', 'profile', 'seed', 'step', 'params', 'tick', 'revision', 'halted', 'entities', 'pending', 'applied', 'counters', 'ledger', 'reference', 'encounters', 'signals', 'instruments', 'trace', 'tasks', 'party']),
-  allOf: Object.entries(PROFILES).map(([id, prof]) => ({ if: { properties: { profile: { const: id } } }, then: { ...(id === COSMIC ? { required: ['cosmos'] } : {}), properties: { ...(id === COSMIC ? { entities: { maxItems: 0 } } : { cosmos: false }), params: obj(Object.fromEntries(prof.params.map((k) => [k, param(k, prof)]))) } } })),
+  allOf: Object.entries(PROFILES).map(([id, prof]) => ({ if: { properties: { profile: { const: id } } }, then: { ...(id === COSMIC ? { required: ['cosmos'] } : {}), properties: { ...(id === COSMIC ? { entities: { maxItems: 0 }, life: false, minds: false, society: false } : { cosmos: false }), params: obj(Object.fromEntries(prof.params.map((k) => [k, param(k, prof)]))) } } })),
 };
-const defs = { ...components, cosmos, body, command, external, world }, head = (name, title) => ({ $schema: 'http://json-schema.org/draft-07/schema#', $id: `architect/${name}`, title });
+const defs = { ...components, life, minds, society, cosmos, body, command, external, world }, head = (name, title) => ({ $schema: 'http://json-schema.org/draft-07/schema#', $id: `architect/${name}`, title });
 const event = { type: 'object', properties: { id: S, tick: nat, time: N(), kind: S, origin: { enum: ['law', 'author'] }, participants: arr(S), causes: arr(S), facts: { type: 'object' }, ruleId: S }, required: ['id', 'tick', 'time', 'kind', 'participants', 'causes', 'facts'] };
 const shell = (format) => ({ format: { const: format }, schemaVersion: { const: SCHEMA }, engineVersion: S, contentHash: { ...hash, description: 'SHA-256 канонической записи всего, кроме contentHash и createdAt' }, createdAt: S });
 const columns = (title, names, notes) => ({ title, encoding: 'UTF-8 с BOM', separator: ',', decimal: '.', newline: 'CRLF', quoting: 'RFC 4180; строка, начинающаяся с =, +, −, @ или табуляции, получает апостроф', columns: names.map((name) => ({ name, ...notes[name] })) });
@@ -84,6 +113,7 @@ function examples() {
   return {
     'examples/orbit.experiment.json': experiment, 'examples/solar.universe.json': universe,
     'examples/bad-branch.experiment.json': spoil(experiment, (f) => { f.branches[1].id = 'вторая'; }), 'examples/bad-mass.universe.json': spoil(universe, (f) => { f.world.entities[3].m = -1; }),
+    'examples/lastlight.universe.json': worldFile(run(createWorld(SCENARIOS.lastlight.config()).world, 1200).world, DATE), 'examples/genesis.universe.json': worldFile(run(createWorld(SCENARIOS.genesis.config()).world, 2400).world, DATE), 'examples/splitmind.universe.json': worldFile(createWorld(SCENARIOS.splitmind.config()).world, DATE),
     'examples/multiverse.universe.json': worldFile(createWorld(SCENARIOS.multiverse.config()).world, DATE), 'examples/twins.lab.json': lab, 'examples/bad-rule.lab.json': spoil(lab, (f) => { f.lab.defs[0].rules = [7]; }),
     'examples/orbit.metrics.csv': metricsCsv(frame, series), 'examples/merger.observations.csv': observationsCsv({ branch: 'main', instruments: merger.branches.get('main').head.instruments }),
   };

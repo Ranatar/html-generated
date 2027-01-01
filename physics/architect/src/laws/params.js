@@ -1,10 +1,15 @@
 // Реестр параметров. У каждого — единицы, границы, потребитель и контрольный опыт; без потребителя параметра нет.
-export const ENGINE_VERSION = '0.3.0';
+export const ENGINE_VERSION = '0.4.0';
 
 const COMMON = ['G', 'epsilon', 'method', 'theta', 'contact', 'ejectFraction', 'horizon', 'c', 'noiseSigma'];
 const STELLAR = ['evolution', 'tau0', 'starRadius', 'collapse', 'climate', 'eclipses'];
 const COSMIC = ['expansion', 'expP', 't0', 'hubble', 'cycB', 'cycP', 'cycPhase', 'inflH', 'inflN', 'omegaM', 'omegaR', 'source', 'rho0', 'temp0', 'G', 'c'];
 const STRUCTURE = ['structure', 'coolRate', 'haloDense', 'haloCold', 'haloTime', 'haloShare', 'cloudTime', 'cloudMass', 'starPart', 'planetTime', 'planetShare', 'starLife', 'starEject'];
+const LIFE = ['life', 'ecoStep', 'originMode', 'lambda0', 'originTime', 'lifeCapacity', 'mutation', 'wasteRate', 'wasteLimit', 'recycle', 'airFeedback', 'flashLimit', 'divisionTime', 'mindLevel', 'mindRate'];
+const SOCIETY = ['society', 'planStep', 'instrumentNoise', 'probeSpeed', 'shelterTime', 'frontLimit', 'groupCapacity'];
+const MINDS = ['joinAt', 'joinTime', 'partAt', 'partTime', 'memoryPolicy'];
+/** Параметры, которых не было в файлах до 0.4: при переносе получают значения по умолчанию, механики остаются выключены. */
+export const ADDED_IN_4 = [...LIFE, ...SOCIETY, ...MINDS];
 const GAS = ['gasCooling', 'gasCold', 'gasDense', 'formTime', 'formShare'];
 
 /**
@@ -14,13 +19,13 @@ const GAS = ['gasCooling', 'gasCold', 'gasDense', 'formTime', 'formShare'];
 export const PROFILES = {
   'orbital.dimensionless.v1': {
     label: 'Орбитальный', units: { length: 'L', mass: 'M', time: 'T' },
-    step: { num: 1, den: 240 }, params: [...COMMON, ...STELLAR, ...GAS], defaults: {},
+    step: { num: 1, den: 240 }, params: [...COMMON, ...STELLAR, ...GAS, ...LIFE, ...SOCIETY, ...MINDS], defaults: {},
     status: 'расчётная модель',
     note: 'Условные единицы, ньютоново тяготение. Эволюция звёзд и климат включаются отдельно.',
   },
   'planetary.v1': {
     label: 'Планетный', units: { length: 'а. е.', mass: 'M☉', time: 'год' },
-    step: { num: 1, den: 2000 }, params: [...COMMON, ...STELLAR, ...GAS],
+    step: { num: 1, den: 2000 }, params: [...COMMON, ...STELLAR, ...GAS, ...LIFE, ...SOCIETY, ...MINDS],
     // G = 4π² в этих единицах; c — световой путь за год; horizon — 2G/c²
     defaults: { G: 39.47841760435743, c: 63241.077, horizon: 1.974e-8, starRadius: 0.00465047, tau0: 10000, climate: 'on' },
     status: 'игровое приближение',
@@ -42,7 +47,7 @@ export const PROFILES = {
 };
 
 /** Группы — только для интерфейса. */
-export const GROUPS = { gravity: 'Тяготение', contact: 'Столкновения', stars: 'Звёзды', light: 'Свет и климат', gas: 'Газ и галактики', space: 'Пространство', matter: 'Вещество', structure: 'Возникновение структуры', noise: 'Случайность' };
+export const GROUPS = { gravity: 'Тяготение', contact: 'Столкновения', stars: 'Звёзды', light: 'Свет и климат', gas: 'Газ и галактики', space: 'Пространство', matter: 'Вещество', structure: 'Возникновение структуры', life: 'Жизнь', society: 'Общества', minds: 'Субъекты', noise: 'Случайность' };
 
 export const PARAMS = {
   G: { group: 'gravity', label: 'Гравитационная постоянная', unit: 'L³/(M·T²)', def: 1, min: 0, max: 100, consumer: 'systems/gravity.js', effect: 'Сила притяжения каждой пары тел. При G = 0 тела летят прямо.', control: 'T13, «G = 0 — прямые»' },
@@ -90,6 +95,33 @@ export const PARAMS = {
   planetShare: { group: 'structure', label: 'Доля диска в планеты', unit: 'доля', def: 0.3, min: 0, max: 1, needs: ['structure', 'on'], consumer: 'systems/structure.js', effect: 'Полная доля — от 2 % тяжёлых элементов, меньше — пропорционально. У первых звёзд их нет, поэтому нет и планет.', control: '«планеты требуют тяжёлых элементов»' },
   starLife: { group: 'structure', label: 'Срок жизни звёзд', unit: 'T', def: 1, min: 1e-3, max: 1e9, needs: ['structure', 'on'], consumer: 'systems/structure.js', effect: 'После этого звёзды гаснут и возвращают часть газа.', control: '«выброс обогащает газ»' },
   starEject: { group: 'structure', label: 'Доля выброса звёзд', unit: 'доля', def: 0.3, min: 0, max: 0.95, needs: ['structure', 'on'], consumer: 'systems/structure.js', effect: 'Выброс несёт тяжёлые элементы следующим поколениям.', control: '«выброс обогащает газ»' },
+  life: { group: 'life', label: 'Жизнь', unit: '', def: 'off', values: { off: 'выключена', on: 'возникает и вымирает сама', script: 'учебная лестница: стадии заданы' }, consumer: 'systems/life.js', effect: 'Популяции в четырёх ячейках каждой планеты с климатом. В учебной лестнице стадии наступают по расписанию, а не возникают.', control: 'T25' },
+  ecoStep: { group: 'life', label: 'Экологический шаг', unit: 'T', def: 0.05, min: 1e-3, max: 100, needs: ['life', ['on', 'script']], consumer: 'core/step.js', effect: 'Как часто пересчитываются популяции. Свет и крайние температуры копятся между шагами.', control: '«вспышка между шагами не теряется»' },
+  originMode: { group: 'life', label: 'Зарождение', unit: '', def: 'random', values: { random: 'случайное, с интенсивностью λ', threshold: 'по накоплению порога' }, needs: ['life', 'on'], consumer: 'systems/life.js', effect: 'Случайное событие либо детерминированный порог ∫λ dt = 1.', control: 'T25' },
+  lambda0: { group: 'life', label: 'Интенсивность зарождения λ₀', unit: '1/T', def: 0.5, min: 0, max: 1e6, needs: ['life', 'on'], consumer: 'systems/life.js', effect: 'Умножается на четыре фактора: энергию, сырьё, устойчивость и жидкую среду. Ноль любого из них исключает зарождение.', control: 'T25' },
+  originTime: { group: 'life', label: 'Выдержка условий', unit: 'T', def: 1, min: 0, max: 1e9, needs: ['life', ['on', 'script']], consumer: 'systems/life.js', effect: 'Сколько времени подряд условия должны подходить.', control: 'T25' },
+  lifeCapacity: { group: 'life', label: 'Ёмкость среды', unit: 'особей на планету', def: 1000, min: 10, max: 1e7, needs: ['life', ['on', 'script']], consumer: 'systems/life.js', effect: 'Сколько особей помещается на всей поверхности; от неё же зависит приход света.', control: '«рождения ограничены местом»' },
+  mutation: { group: 'life', label: 'Множитель изменчивости', unit: '', def: 1, min: 0, max: 100, needs: ['life', ['on', 'script']], consumer: 'systems/life.js', effect: 'При нуле новые линии не появляются.', control: '«без изменчивости линия одна»' },
+  wasteRate: { group: 'life', label: 'Отходы жизни', unit: 'сырья на энергию', def: 0.15, min: 0, max: 10, needs: ['life', ['on', 'script']], consumer: 'systems/life.js', effect: 'Сколько сырья превращается в отходы при обмене веществ.', control: '«вымирание от собственных отходов»' },
+  wasteLimit: { group: 'life', label: 'Порог ядовитости', unit: 'отходов на место', def: 0.6, min: 1e-3, max: 1e3, needs: ['life', ['on', 'script']], consumer: 'systems/life.js', effect: 'Выше него отходы увеличивают смертность.', control: '«вымирание от собственных отходов»' },
+  recycle: { group: 'life', label: 'Разложение без жизни', unit: '1/T', def: 0.05, min: 0, max: 100, needs: ['life', ['on', 'script']], consumer: 'systems/life.js', effect: 'Отходы сами медленно становятся сырьём; разлагатели делают это быстрее.', control: '«разлагатели продлевают жизнь светоядных»' },
+  airFeedback: { group: 'life', label: 'Отходы греют воздух', unit: '', def: 0.02, min: -1, max: 1, needs: ['life', ['on', 'script']], consumer: 'systems/climate.js', effect: 'Добавка к парниковому эффекту на единицу отходов на место. Отрицательная — охлаждает.', control: '«жизнь меняет климат»' },
+  flashLimit: { group: 'life', label: 'Переносимая вспышка', unit: 'средних потоков', def: 5, min: 1, max: 1e9, needs: ['life', ['on', 'script']], consumer: 'systems/life.js', effect: 'Во сколько раз наибольший поток за шаг может превысить средний без вреда.', control: '«вспышка между шагами не теряется»' },
+  divisionTime: { group: 'life', label: 'Срок разделения функций', unit: 'T', def: 3, min: 0, max: 1e9, needs: ['life', 'on'], consumer: 'systems/life.js', effect: 'Сколько времени разные роли должны сосуществовать, прежде чем линии смогут усложняться.', control: '«сложность требует разделения функций»' },
+  mindLevel: { group: 'life', label: 'Порог сложности для общества', unit: '', def: 3, min: 1, max: 20, needs: ['life', 'on'], consumer: 'systems/life.js', effect: 'Порог лишь открывает возможность: общество возникает случайно с темпом ниже.', control: '«порог сложности сам по себе разума не даёт»' },
+  mindRate: { group: 'life', label: 'Темп возникновения общества', unit: '1/T', def: 0.1, min: 0, max: 1e3, needs: ['life', 'on'], consumer: 'systems/life.js', effect: 'Интенсивность для линии, перешедшей порог. При нуле обществ не будет.', control: '«порог сложности сам по себе разума не даёт»' },
+  society: { group: 'society', label: 'Общества', unit: '', def: 'off', values: { off: 'выключены', on: 'действуют' }, consumer: 'systems/society.js', effect: 'Группы живут на планетах, измеряют, хранят записи, строят и общаются.', control: 'T27' },
+  planStep: { group: 'society', label: 'Стратегический шаг', unit: 'T', def: 0.1, min: 1e-3, max: 1e3, needs: ['society', 'on'], consumer: 'systems/society.js', effect: 'Как часто группы выбирают действие.', control: 'T27' },
+  instrumentNoise: { group: 'society', label: 'Погрешность приборов', unit: 'доля', def: 0.05, min: 0, max: 1, needs: ['society', 'on'], consumer: 'systems/society.js', effect: 'Без оптики; с оптикой вдесятеро меньше. Большая погрешность ведёт к ложным гипотезам.', control: '«погрешность порождает ложные гипотезы»' },
+  probeSpeed: { group: 'society', label: 'Скорость зондов', unit: 'L/T', def: 2, min: 1e-6, max: 1e9, needs: ['society', 'on'], consumer: 'systems/society.js', effect: 'С ней летят зонды и корабли с переселенцами.', control: 'T27' },
+  shelterTime: { group: 'society', label: 'Срок постройки укрытия', unit: 'T', def: 0.5, min: 0.01, max: 1e6, needs: ['society', 'on'], consumer: 'systems/society.js', effect: 'Успеет ли группа укрыться, зависит от того, когда она узнала об угрозе.', control: '«предупреждение спасает дальнюю колонию»' },
+  frontLimit: { group: 'society', label: 'Стойкость к фронту вещества', unit: 'M/L²', def: 0.001, min: 1e-12, max: 1e9, consumer: 'systems/society.js', effect: 'Вещества на единицу площади, от которого погибает две трети незащищённых — и людей, и прочей жизни.', control: '«предупреждение спасает дальнюю колонию»' },
+  groupCapacity: { group: 'society', label: 'Предел группы', unit: 'человек', def: 1000, min: 10, max: 1e9, needs: ['society', 'on'], consumer: 'systems/society.js', effect: 'К этой численности рост замедляется.', control: '«группа растёт до предела»' },
+  joinAt: { group: 'minds', label: 'Порог объединения', unit: 'доля', def: 0.6, min: 0, max: 1, consumer: 'systems/minds.js', effect: 'Связь не слабее порога должна продержаться выдержку — тогда носители становятся одним субъектом.', control: 'T26' },
+  joinTime: { group: 'minds', label: 'Выдержка объединения', unit: 'T', def: 0.5, min: 0, max: 1e9, consumer: 'systems/minds.js', effect: 'Сколько должна держаться сильная связь.', control: 'T26' },
+  partAt: { group: 'minds', label: 'Порог распада', unit: 'доля', def: 0.3, min: 0, max: 1, consumer: 'systems/minds.js', effect: 'Ниже порога объединения: между ними субъект сохраняет прежнее состояние.', control: 'T26' },
+  partTime: { group: 'minds', label: 'Выдержка распада', unit: 'T', def: 0.5, min: 0, max: 1e9, consumer: 'systems/minds.js', effect: 'Короткое ослабление связи субъекта не дробит.', control: 'T26' },
+  memoryPolicy: { group: 'minds', label: 'Кому достаётся память', unit: '', def: 'carrier', values: { copy: 'копия каждому', carrier: 'остаётся у своих носителей', elder: 'преемнику со старшим носителем' }, consumer: 'systems/minds.js', effect: 'Как делятся общие записи при распаде.', control: 'T26' },
   gasCooling: { group: 'gas', label: 'Время остывания газа', unit: 'T', def: 5, min: 1e-6, max: 1e12, consumer: 'systems/clouds.js', effect: 'За это время температура облака падает в e раз.', control: '«без остывания звезда не рождается»' },
   gasCold: { group: 'gas', label: 'Порог холода', unit: 'K', def: 100, min: 0, max: 1e9, consumer: 'systems/clouds.js', effect: 'Облако теплее этого порога держится давлением, холоднее — сжимается.', control: '«без остывания звезда не рождается»' },
   gasDense: { group: 'gas', label: 'Порог плотности', unit: 'M/L³', def: 50, min: 1e-12, max: 1e30, consumer: 'systems/clouds.js', effect: 'При такой средней плотности начинается отсчёт до рождения звезды.', control: '«облако рождает звезду»' },

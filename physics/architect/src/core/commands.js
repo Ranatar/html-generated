@@ -1,5 +1,7 @@
 // Команды — единственный путь правки мира. Пакет применяется целиком или не применяется вовсе.
-import { createWorld, settle, inDomains, bodyOf, checkBody, makeBody, makeInstrument, sortedBodies, timeOf, unknownFields } from './world.js';
+import { MIND_COMMANDS } from '../systems/minds.js';
+import { SOCIETY_COMMANDS } from '../systems/society-commands.js';
+import { createWorld, implant, withHabitats, settle, inDomains, bodyOf, checkBody, makeBody, makeInstrument, sortedBodies, timeOf, unknownFields } from './world.js';
 import { KIND_INFO, COMPONENTS, derive, buildParts, plain } from '../laws/components.js';
 import { INSTRUMENTS } from '../observation/signals.js';
 import { isVec3 } from './vec.js';
@@ -117,6 +119,19 @@ const HANDLERS = {
     if (!w.cosmos) return { ds: [noCosmos()] };
     const r = send(w.cosmos, p?.channel, p?.amount, { tick: w.tick, t: timeOf(w), settle, source: p?.source });
     return r.cosmos ? { w: { ...w, cosmos: r.cosmos }, kind: 'channel.sent', who: [r.facts.from], facts: r.facts, touched: [], after: (x, e) => ({ ...x, cosmos: stampSent(x.cosmos, r, e) }) } : { ds: r.ds };
+  },
+  ...Object.fromEntries(Object.entries({ ...MIND_COMMANDS, ...SOCIETY_COMMANDS }).map(([k, run]) => [k, (w, p) => (w.cosmos ? { ds: [inDomains('payload')] } : run(w, p, timeOf(w)))])),
+  /** Занос жизни рукой игрока: заселение, а не зарождение. */
+  'life.implant'(w, p) {
+    const r = implant(withHabitats(w), p, timeOf(w), 'implant', 'payload'); if (r.ds) return r;
+    return { w: r.w, kind: 'life.implanted', who: [p.body], facts: { line: r.id, count: p.n ?? 20 }, touched: [p.body] };
+  },
+  /** Поправить среду: запасы планеты или её воду. Разница — вмешательство автора. */
+  'habitat.set'(w0, p) {
+    const w = withHabitats(w0), h = w.life?.list.find((x) => x.body === p?.body), set = p?.set ?? {}; if (!h) return { ds: [diag('life.body', 'payload.body', 'Здесь нет среды для жизни.')] };
+    const odd = Object.keys(set).find((k) => !['material', 'waste', 'made'].includes(k)), wrong = Object.keys(set).find((k) => !(Number.isFinite(set[k]) && (k === 'made' ? Math.abs(set[k]) <= 0.5 : set[k] >= 0 && set[k] <= 1e9))); if (odd || wrong || !Object.keys(set).length) return { ds: [diag('life.stock', `payload.set.${odd ?? wrong ?? ''}`, odd ? `Поле «${odd}» нельзя менять.` : 'Запас — число от 0 до миллиарда, поправка воздуха — от −0,5 до 0,5.')] };
+    const sum = (k) => h.cells.reduce((s, c) => s + c[k], 0), before = Object.fromEntries(Object.keys(set).map((k) => [k, k === 'made' ? h.made : sum(k)])), next = { ...h, ...(set.made !== undefined ? { made: set.made + 0 } : {}), cells: h.cells.map((c) => ({ ...c, ...(set.material !== undefined ? { material: set.material * c.area } : {}), ...(set.waste !== undefined ? { waste: set.waste * c.area } : {}) })) };
+    return { w: { ...w, life: { ...w.life, list: w.life.list.map((x) => (x === h ? next : x)) } }, kind: 'habitat.edited', who: [p.body], facts: { before, after: set }, touched: [p.body] };
   },
   'task.start'(w, p) {
     const def = Object.hasOwn(TASKS, p?.kind) ? TASKS[p.kind] : null;

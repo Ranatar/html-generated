@@ -18,7 +18,7 @@
   encounters: [{a, b, since, held, cloud, gas, closest}],            // идущие встречи галактик
   signals: [{id, event, kind: 'gravity'|'light', strength, x, t}], instruments: [{id, kind: 'gravity'|'optical', name, body|null, x|null, threshold, log: [{signal, event, emitted, received, distance, value, threshold}], passed}],
   trace: {id тела: id последнего события с ним},
-  tasks: [{attempt, kind, args, status: 'active'|'done'|'failed'|'cancelled', reason, startTick, endTick, progress}],
+  tasks: [{attempt, kind, args, status: 'active'|'done'|'failed'|'cancelled'|'open', reason, startTick, endTick, progress}],
   party: {role, scenario} }
 ```
 
@@ -71,7 +71,7 @@
 | `history/causes.js` | `ancestry(events, id)`; `counterparts(tl, branchId, event)` → `[{branch, found, reached, edits, verdict: 'cause'\|'same'\|'unclear'}]` | предыстория и парный опыт |
 | `history/compare.js` | `firstDivergence(rowsA, rowsB, metric, tolerance, body?)` | `{tick \| null, a, b, common}`; ряды — `branch.recorder.list()` |
 | `io/files.js` | `worldFile(w)`, `experimentFile(tl, {title})` | объект; в файл — `JSON.stringify` |
-| | `readFile(text)` | `{kind: 'universe'\|'experiment'\|'legacy'\|null, world?, data?, moved?, diagnostics}`; `null` — отказ; `moved` — текст, если файл перенесён из R1 |
+| | `readFile(text)` | `{kind: 'universe'\|'experiment'\|'legacy'\|null, world?, data?, moved?, diagnostics}`; `null` — отказ; `moved` — текст, если файл перенесён из прежнего выпуска |
 | | `createRestore(data)` → `{steps: генератор, partial()}` | та же сверка порциями |
 | | `restoreExperiment(data)` | `{timeline, report:[{id, name, expected, actual, match}]}` — пересчёт с начала; `match: null` — слишком долго, взят снимок |
 | `io/legacy1.js` | `readLegacy(data)` → `{config, report, diagnostics}`; `reconstruct(config)` → как `createWorld` | |
@@ -127,6 +127,50 @@
 
 Исполнитель: `enter {id}` открывает область на экране (кадр показывает её тела и параметры, правки идут внутрь), `lab.new {config}` (то же, что у `createLab`), `lab.do {what, …}`, `lab.export`.
 
+## Жизнь, субъекты, общества (R4)
+
+Три необязательных поля мира: `life`, `minds`, `society` — у профилей с телами. У космоса их нет: они внутри областей. По умолчанию `params.life: 'off'` и `params.society: 'off'`.
+
+`createWorld({…, life?, minds?, society?})`:
+- `life: [{body, water?: 0…1, material?, lines?: [{n, cell?, traits?}]}]` — только уточнения: среда есть у каждой планеты и спутника с климатом, пока `params.life !== 'off'`. Линия отсюда имеет `origin: 'implant'`.
+- `minds: {carriers: [{name, body?}], links: [{a, b, strength}], records: [{carrier, text}]}`; ID носителей — `c0001…` по порядку. На старте связи не слабее `joinAt` считаются установившимися.
+- `society: {groups: [{body, name?, people?, energy?, goal?: 'survive'|'know'|'spread', tech?: []}], links: [{a, b}]}`; ID групп — `g0001…`.
+
+**Среда** — `world.life.list[i]`: `{body, water, air, made, births, deaths, gone, age, split, cells: [4], lines, past}`. Ячейки по порядку: север-вода, север-суша, юг-вода, юг-суша; у каждой `{area, energy, material, waste, ready, charge, acc}`. `acc` копит свет, наибольший поток и крайние температуры между экологическими шагами (`params.ecoStep`). `air` — добавка к парниковому эффекту от отходов, `made` — от действий групп. Сумма «сырьё + отходы + тела» постоянна: `matterOf(habitat)`.
+
+**Линия**: `{id: 'l0001', parent, root, origin: 'genesis'|'mutation'|'migration'|'implant'|'script', born, gen, births, balance, guild: 'producer'|'decomposer'|'consumer'|'parasite', medium: 'sea'|'land', tOpt, tWidth, upkeep, copyE, copyM, rate, eff, mut, spores, complexity, n: [4], rest: [4]}`; `n` — активные, `rest` — в покое, целые. Исчезнувшие — в `past: [{id, parent, origin, born, gone, why, guild}]`, `why`: `age, cold, heat, hunger, toxin, extremes, eaten, flash`.
+
+Зарождение: интенсивность `λ = lambda0 · energy · material · stability · medium`, факторы от 0 до 1, не раньше `originTime` непрерывно подходящих условий и только в пустой ячейке. `originMode: 'threshold'` — без случайности, по накоплению ∫λ dt = 1. Событие `life.origin` содержит все факторы.
+
+| Модуль | Функции |
+|---|---|
+| `systems/life.js` | `makeHabitat(body, {water, material})`, `liveStep(habitat, {seed, step, p, planet, t, newLine})`, `sense(habitat, planet, dt, light)`, `population(h)`, `aliveIn(line)`, `matterOf(h)`, `share(запас, заявки, веса)`, `fitness(line, T, medium)`, `liquid(T)`, `cull(h, доля)`, `TRAITS`, `GUILDS` |
+| `systems/minds.js` | `judge(прежний, преемники)` → `[{heir, body, cause, memory}]`, `sameAsBefore(субъект, past)` → `{body, cause, memory}`, `POLICIES`, `CRITERIA` |
+| `systems/society.js` | `trend(записи)`, `front({x, t, c}, from, to, t0, h)` — доля такта, на которой фронт догнал точку (−1 — уже прошёл, null — впереди), `GOALS`, `DEEDS`, `CLAIMS` |
+| `laws/techs.js` | `TECHS: {ключ: {label, needs, cost, upkeep, effect}}`, `techClosed(список)` |
+| `history/series.js` | `createSeries({world, name, values, seeds, horizon, event, noise: 'common'\|'separate', metric?, body?})` → `{series, diagnostics}`; `series.work(stop?)`, `.rows`, `.done`, `.finished`, `.summary()`; `wilson(k, n)`; `OUTCOMES`, `SERIES_LIMITS` |
+| `io/tables.js` | `seriesCsv(plan, rows)` |
+
+**Субъект** — `world.minds.subjects[i]`: `{id: 's0001', members: [носители], core: [носители при возникновении], memory: [{id, by, t, text}], parents, born, running, gap, copyOf}`. Носители, связанные удержавшимися связями, — один субъект. Связь не слабее `joinAt` в течение `joinTime` соединяет; слабее `partAt` в течение `partTime` — разъединяет; между порогами сохраняется прежнее. Память при распаде — по `memoryPolicy`: `copy`, `carrier`, `elder`. Прекратившиеся — в `past` (`why: 'распад' | 'объединение' | …`).
+
+**Группа** — `world.society.groups[i]`: `{id, name, body, line, people, energy, goal, tech, shelter: 0…1, archive, hypotheses, order, last, born, parents, model, seen, sent, disputes}`. Запись архива: `{id, by, topic: 'flux'|'flash'|'end'|'place'|'claim', about, value, error, unit, event — когда случилось, span — неопределённость этого времени, received, via: 'own'|'message'|'probe', from, limit, missed, repeats, device, noise}`. `missed: true` — ниже предела обнаружения. Поток приведён к расстоянию. Все наблюдения относятся к прошлому источника: свет идёт со скоростью `c`. Без письменности хранятся последние 5 записей.
+
+Гипотеза: `{about, claim: 'steady'|'fading'|'growing', slope, error, hits, misses, last, status: 'open'|'confirmed'|'refuted'}`: строится по трём записям, проверяется только записями, сделанными позже.
+
+Сообщения (`world.society.messages`) идут от места отправки со скоростью `c`, догоняют получателя и не зависят от судьбы отправителя; нужен канал между группами и радиосвязь у обеих сторон (`message.missed` — у получателя её нет), соседям по планете — ничего. Зонды (`probes`) летят к телу со скоростью `probeSpeed` с грузом `people`, `records`, `energy` или `life`. Вещество сверхновой — облако, его граница бьёт группы и жизнь один раз (`front.hit`, `life.struck` с `by: 'front'`).
+
+Команды: `life.implant {body, n?, cell?, traits?}`, `habitat.set {body, set: {material?, waste?, made?}}`; `mind.add {name?, body?}`, `mind.link {a, b, strength}`, `mind.record {carrier, text}`, `mind.replace {carrier, name?, body?}`, `mind.copy {subject}`, `mind.pause {subject, on: true|false}`, `mind.remove {carrier}`; `group.add {…}`, `group.edit {id, set}`, `group.remove {id}`, `group.link {a, b, on?}`, `group.order {id, deed: ключ DEEDS | null, args?: {to, share, tech, cargo: 'records'|'life', take}}`, `archive.lose {id}`. Просьба `rest` действует, пока её не снимут; остальные исполняются один раз, как только возможно.
+
+События: `life.origin`, `life.line`, `life.vanished {why}`, `life.extinct`, `life.struck`, `life.implanted`, `life.arrived` (миграция), `habitat.edited`, `group.arose`; `mind.added|linked|recorded|replaced|copied|paused|resumed|reduced`, `mind.merged|parted|ended`; `group.added|edited|removed|linked|unlinked|ordered|observed|saw|foresaw|modelled|sheltered|changed|vanished`, `tech.gained|lost`, `claim.made|confirmed|refuted|disputed` (`independent: true` — к тому же выводу пришли без обмена), `message.sent|received|missed|lost`, `probe.sent|arrived|lost`, `front.hit`, `archive.lost`, `society.ended {life}`.
+
+Задания: `life.genesis {body, window, generations?}`, `society.lastlight {star, after, people?, records?}`, `society.warning {near, far}`, `society.question {group}` (срок вышел — `open`, вопрос остался открытым), `mind.split {a, b}`, `mind.ship {subject}`.
+
+Начальные миры: `genesisConfig({lambda0, …параметры})`, `wasteConfig({recycler})`, `ladderConfig()`, `lastLightConfig({fuelTime, goal, tech})`, `observatoriesConfig({link, c})`, `questionConfig({fuelTime, noise})`, `theseusConfig()`, `splitMindConfig({bridge})`.
+
+Слияние тел: среда, носители и группы большего тела переходят к преемнику (часть гибнет), меньшего — гибнут.
+
+Файлы 0.3 получают новые параметры со значениями по умолчанию; хеш прежнего вида проверяется до переноса.
+
 ## Файл прототипа 1.0
 
 `{version: '1.0', cosmology, philosophy, parameters: {gravityConstant, …}, objects: [{type, position:[3], velocity:[3], mass, …}], statistics: {totalTime}, camera}`
@@ -156,7 +200,7 @@
 
 ## Порядок такта
 
-Команды → толчки → подшаги (полушаг скорости → перемещение → столкновения → силы → полушаг скорости) → границы чисел и баланс энергии → выброс удара → звёзды → ядра → облака → галактики → климат → рождения → сигналы → задания. Новое тело участвует в динамике со следующего такта. Подшагов обычно один, при сближении — до 256. Сбой возвращает прежний мир с `halted`: `number.range`, `balance.energy`, `contact.halt`, `contact.limit`, `bodies.limit`, `gravity.coincident`.
+Команды → толчки → подшаги (полушаг скорости → перемещение → столкновения → силы → полушаг скорости) → границы чисел и баланс энергии → выброс удара → звёзды → ядра → облака → галактики → климат → рождения → жизнь → субъекты → общества → сигналы → задания. Новое тело участвует в динамике со следующего такта. Подшагов обычно один, при сближении — до 256. Сбой возвращает прежний мир с `halted`: `number.range`, `balance.energy`, `contact.halt`, `contact.limit`, `bodies.limit`, `gravity.coincident`.
 
 ## Исполнитель
 

@@ -1,6 +1,6 @@
 // Один такт: либо целиком новый мир, либо прежний с описанием сбоя.
 import { runPending, pushEvent } from './commands.js';
-import { sortedBodies, stepLength, settle, LIMITS } from './world.js';
+import { sortedBodies, stepLength, settle, withHabitats, LIMITS } from './world.js';
 import { stepCosmos } from './cosmos.js';
 import { fieldOf, SimError } from '../systems/gravity.js';
 import { applyKicks } from '../systems/kicks.js';
@@ -10,6 +10,10 @@ import { runStars } from '../systems/stars.js';
 import { runQuasars } from '../systems/quasars.js';
 import { runClouds, shed } from '../systems/clouds.js';
 import { runGalaxies } from '../systems/galaxies.js';
+import { cull, liveStep, sense } from '../systems/life.js';
+import { runMinds } from '../systems/minds.js';
+import { makeGroup, makeSociety, runSociety } from '../systems/society.js';
+import { lightSources } from '../systems/climate.js';
 import { runClimate } from '../systems/climate.js';
 import { deliver, EMITTERS } from '../observation/signals.js';
 import { COMPACT } from '../laws/components.js';
@@ -129,7 +133,8 @@ function advance(w0) {
   if (gas) { const r = runClouds(bodies, params, h, newId); bodies = r.bodies; born.push(...r.born); found.push(...r.events); }
   const met = params.galaxyDrag === undefined ? { bodies, born: [], events: [], encounters: w.encounters } : runGalaxies(bodies, w.encounters, params, h, w.tick + 1, newId, start);
   bodies = met.bodies; born.push(...met.born); found.push(...met.events);
-  const climate = runClimate(bodies, params, h);
+  const airs = w.life && new Map(w.life.list.filter((q) => q.air + q.made !== 0).map((q) => [q.body, q.air + q.made]));
+  const climate = runClimate(bodies, params, h, airs?.size ? airs : null);
   bodies = climate.bodies;
   // 5. Рождения: новое тело участвует в динамике со следующего такта
   if (born.length) bodies = sortedBodies([...bodies, ...born]);
@@ -161,6 +166,18 @@ function advance(w0) {
   for (const e of met.events) if (e.kind === 'galaxy.merged') heirs.set(e.facts.parents[1].m > e.facts.parents[0].m ? e.participants[1] : e.participants[0], e.participants[2]);
   const was = new Map();
   if (heirs.size && w.instruments.some((q) => heirs.has(q.body))) w = { ...w, instruments: w.instruments.map((q) => { let id = q.body; while (heirs.has(id)) id = heirs.get(id); if (id !== q.body) was.set(q.id, q.body); return id === q.body ? q : { ...q, body: id }; }) };
+  // популяции, субъекты и общества: каждый этап видит итог предыдущего
+  const mark = (e, f) => { if (f.mark) { const [k, id] = f.mark; w = { ...w, society: { ...w.society, [k]: w.society[k].map((q) => (q.id === id ? { ...q, event: e.id } : q)) } }; } };
+  const tell = (phase, f) => { const { mark: m, ...rest } = f; mark(emit({ phase, ...rest, causes: (f.causes ?? []).filter(Boolean) }), { mark: m }); };
+  const kin = new Map(); for (const m of real) { kin.set(m.a, m.id); kin.set(m.b, m.id); }
+  if (params.life && params.life !== 'off') { const r = biosphere(w, { h, start, bodies, light: climate.light, kin, real, tell }); w = { ...w, life: r.life, ...(r.society ? { society: r.society } : {}) }; } // счётчики событий ведёт внешний w
+  if (w.minds && heirs.size) w = { ...w, minds: { ...w.minds, carriers: w.minds.carriers.map((c) => { let id = c.body; while (heirs.has(id)) id = heirs.get(id); return id === c.body ? c : { ...c, body: id }; }) } };
+  if (w.minds) { const r = runMinds(w.minds, params, h, w.tick * h, new Set(bodies.map((b) => b.id))); w = { ...w, minds: r.minds }; for (const f of r.events) tell('minds', f); }
+  if (w.society && params.society === 'on') {
+    const lights = lightSources(bodies, params).sort((p, q) => q.L - p.L || (p.b.id < q.b.id ? -1 : 1)), before = new Map(start.map((b) => [b.id, b.x]));
+    const r = runSociety(w.society, { p: params, h, t: w.tick * h, seed: w.seed, before, bodies, lights, signals: [...w.signals, ...fresh(events, bodies, w)], heirs, habitats: w.life ?? null, trace: w.trace });
+    w = { ...w, society: r.society, ...(r.habitats ? { life: r.habitats } : {}) }; for (const f of r.events) tell('society', f);
+  }
   // 6. Сигналы: сначала уходят новые, затем доставляются прежние
   const at = new Map(bodies.map((b) => [b.id, b.x]));
   for (const e of events) {
@@ -179,9 +196,38 @@ function advance(w0) {
     for (const f of r.events) emit({ phase: 'tasks', ...f });
   }
   // ссылка на причину нужна живым телам и тем источникам света, по которым планеты ещё остывают
-  if (events.length) { const alive = new Set(bodies.flatMap((b) => (b.climate?.source ? [b.id, b.climate.source] : [b.id])).concat(w.cosmos ? [...w.cosmos.domains, ...(w.cosmos.grid?.halos ?? [])].map((d) => d.id) : [])); if (Object.keys(w.trace).some((id) => !alive.has(id))) w = { ...w, trace: Object.fromEntries(Object.entries(w.trace).filter(([id]) => alive.has(id))) }; }
+  if (events.length) { const alive = new Set(bodies.flatMap((b) => (b.climate?.source ? [b.id, b.climate.source] : [b.id])).concat(w.minds ? w.minds.subjects.map((q) => q.id) : [], w.society ? w.society.groups.map((g) => g.id) : [], w.cosmos ? [...w.cosmos.domains, ...(w.cosmos.grid?.halos ?? [])].map((d) => d.id) : [])); if (Object.keys(w.trace).some((id) => !alive.has(id))) w = { ...w, trace: Object.fromEntries(Object.entries(w.trace).filter(([id]) => alive.has(id))) }; }
   fieldCache.set(w.entities, new WeakMap([[w.params, field]]));
   return { world: w, events, diagnostics: pend.diagnostics, ok: true };
+}
+
+/** Вспышки этого такта ещё не записаны в сигналы, но группы рядом могут увидеть их сразу. */
+const fresh = (events, bodies, w) => events.flatMap((e) => { const s = EMITTERS[e.kind]?.(e); return s?.kind === 'light' && s.strength > 0 ? [{ id: 'g' + String(w.counters.signal + 1).padStart(4, '0'), event: e.id, kind: s.kind, strength: s.strength, x: e.facts.at ?? bodies.find((b) => b.id === e.participants[0])?.x, t: e.time }] : []; }).filter((q) => q.x);
+
+/** Экология: условия копятся каждый такт, популяции пересчитываются раз в экологический шаг. */
+function biosphere(w0, { h, start, bodies, light, kin, real, tell }) {
+  let w = w0.life ? w0 : withHabitats(w0), life = w.life; const at = new Map(bodies.map((b) => [b.id, b])), p = w.params;
+  // удар: среда переходит к преемнику, если он остался планетой; доля погибших растёт с массой ударника
+  const gone = life.list.filter((q) => !at.has(q.body));
+  for (const q of gone) {
+    const hit = real.find((m) => m.a === q.body || m.b === q.body); let id = q.body; while (kin.has(id)) id = kin.get(id); const b = at.get(id), me = hit?.parents.find((x) => x.id === q.body), other = hit?.parents.find((x) => x.id !== q.body), keeps = b?.climate && me && me.m >= other.m && !life.list.some((x) => x.body === id);
+    if (keeps) { const share = Math.min(1, 20 * other.m / me.m), r = cull(q, share); life = { ...life, list: life.list.map((x) => (x === q ? { ...r.habitat, body: id } : x)) }; if (r.dead) tell('life', { kind: 'life.struck', participants: [id], ruleId: 'life.line', facts: { dead: r.dead, share, by: 'impact' } }); } else { life = { ...life, list: life.list.filter((x) => x !== q) }; if (q.lines.length) tell('life', { kind: 'life.extinct', participants: [q.body, ...(b ? [b.id] : [])], ruleId: 'life.line', facts: { why: 'body', lines: q.lines.length } }); }
+  }
+  w = withHabitats({ ...w, life }); life = w.life; // среда новых планет заводится после перехода старых
+  // граница разлетающегося облака дошла до планеты
+  for (const c of bodies) if (c.cloud?.speed > 0) { const c0 = start.find((x) => x.id === c.id); for (const q of life.list) { const b = at.get(q.body), b0 = start.find((x) => x.id === q.body); if (!b || !b0 || !q.lines.length) continue; const d = norm(sub(b.x, c.x)), was = c0 ? norm(sub(b0.x, c0.x)) - c0.cloud.scale : d; if (!(was > 0) || d > c.cloud.scale) continue; const load = c.m / (4 * Math.PI * d * d), r = cull(q, 1 - Math.exp(-load / p.frontLimit)); life = { ...life, list: life.list.map((x) => (x === q ? r.habitat : x)) }; if (r.dead) tell('life', { kind: 'life.struck', participants: [q.body, c.id], ruleId: 'front.matter', facts: { dead: r.dead, share: 1 - Math.exp(-load / p.frontLimit), load, by: 'front' } }); } }
+  life = { ...life, acc: life.acc + h, list: life.list.map((q) => sense(q, at.get(q.body), h, light.get(q.body))) };
+  if (life.acc < p.ecoStep - 1e-9 * h) return { ...w, life };
+  const counters = { ...life.counters, step: life.counters.step + 1 }, minds = []; const t = w.tick * h;
+  const list = life.list.map((q) => { const planet = at.get(q.body), r = liveStep(q, { seed: w.seed, step: counters.step, p, planet, t, newLine: () => 'l' + String(++counters.line).padStart(4, '0') }); for (const f of r.events) tell('life', f); for (const m of r.minds) minds.push({ ...m, body: q.body, habitat: r.habitat }); return r.habitat; });
+  w = { ...w, life: { ...life, counters, acc: 0, list } };
+  // общество возникает из линии, перешедшей порог; одна группа на линию
+  if (p.society === 'on') for (const m of minds) {
+    const s = w.society ?? makeSociety(); if (s.groups.length >= 32 || s.groups.some((g) => g.line === m.line || g.body === m.body)) continue;
+    const g = makeGroup(s, { name: `Народ планеты «${at.get(m.body).name}»`.slice(0, 120), body: m.body, line: m.line, people: 50 }, t); w = { ...w, society: { ...s, ended: false, counters: { ...s.counters, group: s.counters.group + 1 }, groups: [...s.groups, g] } };
+    tell('life', { kind: 'group.arose', participants: [g.id, m.body], ruleId: 'group.arise', facts: { line: m.line, name: g.name, complexity: m.habitat.lines.find((l) => l.id === m.line)?.complexity ?? 0, scripted: m.scripted } });
+  }
+  return w;
 }
 
 /** Много тактов подряд; останавливается на сбое или по условию until(result). */

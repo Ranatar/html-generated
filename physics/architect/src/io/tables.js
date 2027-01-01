@@ -1,5 +1,6 @@
 // Таблицы и отчёт. CSV в длинном виде: одна строка — одно значение; UTF-8, запятая, десятичная точка.
 import { METRICS, seriesIn, valueOf } from '../history/recorder.js';
+import { SERIES_COLUMNS, seriesRows, summarize, paramLabel, OUTCOMES } from '../history/series.js';
 import { firstDivergence } from '../history/compare.js';
 import { unitOf, isActive, PROFILES, PARAMS } from '../laws/params.js';
 import { KINDS } from '../core/world.js';
@@ -37,6 +38,11 @@ export function metricsCsv(frame, series) {
 }
 export const OBSERVATION_COLUMNS = ['branch_id', 'instrument_id', 'instrument_name', 'kind', 'signal_id', 'emitted', 'received', 'delay', 'distance', 'value', 'threshold'];
 export const observationsCsv = (frame) => csv(OBSERVATION_COLUMNS, frame.instruments.flatMap((i) => i.log.map((r) => [frame.branch, i.id, i.name, i.kind, r.signal, r.emitted, r.received, r.received - r.emitted, r.distance, r.value, r.threshold])));
+
+/** Серия: строка — один опыт, порядок задан планом. */
+export const seriesCsv = (plan, rows) => csv(SERIES_COLUMNS, seriesRows(plan, rows));
+/** Итог серии для отчёта: доля исходов с интервалом Уилсона. */
+export const seriesReport = (plan, rows, num) => `### Серия: ${OUTCOMES[plan.event]} к сроку ${num(plan.horizon)}\n\n${plan.noise === 'common' ? 'Зёрна у всех значений одни и те же.' : 'У каждого значения свои зёрна.'}\n\n${table([paramLabel(plan.name), 'Опытов', 'Случилось', 'Доля', '95 % (Уилсон)', 'Сбоев'], summarize(plan, rows).map((s) => [String(s.value ?? '—'), String(s.n), s.text ?? String(s.hits), num(s.share, 3), `${num(s.interval[0], 3)}–${num(s.interval[1], 3)}`, String(s.errors)]))}`;
 
 const md = (s) => String(s).replace(/([|\\`*_<>[\]])/g, '\\$1').replace(/\s+/g, ' ');
 const table = (head, rows) => `| ${head.join(' | ')} |\n|${head.map(() => '---').join('|')}|\n${rows.map((r) => `| ${r.map(md).join(' | ')} |`).join('\n')}\n`;

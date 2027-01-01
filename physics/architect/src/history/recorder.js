@@ -5,6 +5,8 @@ import { knownPotential } from '../core/step.js';
 import { luminosity } from '../laws/stellar.js';
 import { bodyOf, timeOf } from '../core/world.js';
 import { norm, sub } from '../core/vec.js';
+import { aliveIn, population } from '../systems/life.js';
+import { sameAsBefore } from '../systems/minds.js';
 import { measures } from '../core/cosmos.js';
 
 const CAPACITY = 2048, TAIL = 1500, TAIL_STRIDE = 4, MAX_TRACKED = 24;
@@ -23,6 +25,24 @@ export const METRICS = {
   fuel: { label: 'Запас топлива', unit: 'M', span: 0, own: 'Q' },
   mass: { label: 'Масса тела', unit: 'M', span: 0, own: 'M' },
   gas: { label: 'Масса газа', unit: 'M', span: 0, own: 'G' },
+  population: { label: 'Численность жизни', unit: 'особей', span: 1, own: 'P' },
+  lines: { label: 'Активные линии', unit: '', span: 1, own: 'N' },
+  diversity: { label: 'Разнообразие линий', unit: 'равных линий', span: 0.1, own: 'V' },
+  births: { label: 'Рождений с начала', unit: 'особей', span: 1, own: 'B' },
+  vanished: { label: 'Исчезло линий', unit: '', span: 1, own: 'X' },
+  lifeEnergy: { label: 'Доступная энергия среды', unit: 'энергии', span: 0, own: 'E' },
+  waste: { label: 'Отходы', unit: 'сырья', span: 0, own: 'W' },
+  people: { label: 'Людей на планете', unit: 'человек', span: 1, own: 'H' },
+  // величины обществ и субъектов: относятся ко всему миру
+  records: { label: 'Сделано измерений', unit: '', span: 1, whole: true },
+  claimsTested: { label: 'Подтверждённых гипотез', unit: '', span: 1, whole: true },
+  missPrediction: { label: 'Ошибка предсказаний', unit: 'доля', span: 0.01, whole: true },
+  knowledgeDelay: { label: 'Задержка сведений', unit: 'T', span: 0, whole: true },
+  subjects: { label: 'Субъектов', unit: '', span: 1, whole: true },
+  sameBody: { label: 'Тех же по носителям', unit: '', span: 1, whole: true },
+  sameCause: { label: 'Тех же по процессу', unit: '', span: 1, whole: true },
+  sameMemory: { label: 'Тех же по памяти', unit: '', span: 1, whole: true },
+  mindChanges: { label: 'Слияний и распадов', unit: '', span: 1, whole: true },
   // величины космоса: есть только у космологического профиля
   lnScale: { label: 'Логарифм масштаба ln a', unit: '', span: 0.1, cosmic: true },
   hubble: { label: 'Темп расширения H', unit: '1/T', span: 0, cosmic: true },
@@ -72,12 +92,15 @@ function own(w) {
     if (b.climate && w.params.climate === 'on') { s.T = (b.climate.north + b.climate.south) / 2; s.S = b.climate.north - b.climate.south; s.F = b.climate.flux; }
     if (b.star) s.Q = b.star.fuel;
     if (b.galaxy || b.quasar) s.G = (b.galaxy ?? b.quasar).gas;
+    const h = w.life?.list.find((q) => q.body === b.id);
+    if (h) { const n = h.lines.map(aliveIn), all = population(h); Object.assign(s, { P: all, N: n.filter((x) => x > 0).length, V: all ? Math.exp(-n.reduce((q, x) => (x ? q + x / all * Math.log(x / all) : q), 0)) : 0, B: h.births, X: h.gone, E: h.cells.reduce((q, c) => q + c.energy, 0), W: h.cells.reduce((q, c) => q + c.waste, 0) }); }
+    if (w.society && b.climate) s.H = w.society.groups.reduce((q, g) => (g.body === b.id ? q + g.people : q), 0);
     out[b.id] = s;
   }
   return out;
 }
 
-function measure(w) {
+export function measure(w) {
   if (w.cosmos) return { tick: w.tick, t: timeOf(w), distance: null, e: null, speed: null, orbitEnergy: null, drift: null, at: {}, own: {}, ...measures(w), dom: Object.fromEntries(w.cosmos.domains.map((d) => [d.id, measure(d.world)])) };
   const s = { tick: w.tick, t: timeOf(w), distance: null, e: null, speed: null, orbitEnergy: null, drift: drift(w).energyError, at: places(w), own: own(w) };
   const pair = watchedPair(w);
@@ -85,6 +108,12 @@ function measure(w) {
     const a = bodyOf(w, pair[0]), b = bodyOf(w, pair[1]), el = elements(a, b, w.params.G);
     Object.assign(s, { distance: el.distance, e: Number.isFinite(el.e) ? el.e : null, speed: el.speed, orbitEnergy: el.energy });
   }
+  if (w.society) {
+    const claims = w.society.groups.flatMap((g) => g.hypotheses), miss = claims.map((c) => c.last).filter((x) => x !== null), late = w.society.groups.flatMap((g) => g.archive.slice(-40)).filter((r) => r.topic !== 'end' && r.topic !== 'claim').map((r) => r.received - r.event);
+    const mean = (a) => (a.length ? a.reduce((q, x) => q + x, 0) / a.length : null);
+    Object.assign(s, { records: w.society.counters.record, claimsTested: claims.filter((c) => c.status === 'confirmed').length, missPrediction: mean(miss), knowledgeDelay: mean(late) });
+  }
+  if (w.minds) { const r = w.minds.subjects.map((q) => sameAsBefore(q, w.minds.past)); Object.assign(s, { subjects: r.length, sameBody: r.filter((q) => q.body).length, sameCause: r.filter((q) => q.cause).length, sameMemory: r.filter((q) => q.memory).length, mindChanges: w.minds.past.filter((q) => q.why === 'распад' || q.why === 'объединение').length }); }
   return s;
 }
 

@@ -47,17 +47,18 @@ function crossing(c, mean) {
 }
 
 /** source — чей свет греет планету сейчас; погасший источник помнится, пока не скажется его потеря. */
-export function runClimate(bodies, p, h) {
-  if (p.climate !== 'on') return { bodies, events: [] };
+export function runClimate(bodies, p, h, airs = null) {
+  if (p.climate !== 'on') return { bodies, events: [], light: new Map() };
   const events = [], sources = lightSources(bodies, p);
-  const alive = new Set(sources.map((s) => s.b.id));
+  const alive = new Set(sources.map((s) => s.b.id)), light = new Map();
   const next = bodies.map((b) => {
     if (!b.climate) return b;
-    const c = b.climate, F = fluxAt(b, sources, bodies, p), t = heatStep(c, F.north, F.south, h);
+    const c = b.climate, F = fluxAt(b, sources, bodies, p), air = airs?.get(b.id) ?? 0, t = heatStep(air ? { ...c, greenhouse: Math.min(0.9999, c.greenhouse + air) } : c, F.north, F.south, h);
+    light.set(b.id, { north: F.north, south: F.south });
     const mean = (t.north + t.south) / 2, inside = mean >= c.cold && mean <= c.hot;
     if (inside !== c.inside) events.push({ kind: inside ? 'climate.entered' : 'climate.left', participants: [b.id], ruleId: 'climate.heat', fraction: crossing(c, mean), because: [F.strongest, c.source], facts: { temperature: mean, cold: c.cold, hot: c.hot, flux: F.total, before: c.flux, stress: c.stress, source: F.strongest } });
     return { ...b, climate: { ...c, north: t.north, south: t.south, flux: F.total, inside, stress: inside ? 0 : c.stress + h, source: alive.has(c.source) || inside !== c.inside || !c.source ? F.strongest : c.source } };
   });
-  return { bodies: next, events };
+  return { bodies: next, events, light };
 }
 export const meanTemperature = (c) => (c.north + c.south) / 2;

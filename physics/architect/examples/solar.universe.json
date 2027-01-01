@@ -1,12 +1,12 @@
 {
  "format": "architect.universe",
  "schemaVersion": "2.0",
- "engineVersion": "0.3.0",
- "worldHash": "3a1886179c5ee4f9c8cb4f067f1134f6341c982fb7849864c840a74a409488b2",
+ "engineVersion": "0.4.0",
+ "worldHash": "1016f8890f92936c035a8b63516f60f772d1e83d3aad31bb68f106237e562052",
  "world": {
   "format": "architect.world",
   "schema": "2.0",
-  "engine": "0.3.0",
+  "engine": "0.4.0",
   "rules": {
    "gravity.parts": 1,
    "gravity.tree": 1,
@@ -21,7 +21,7 @@
    "climate.hemispheres": 1,
    "signal.front": 1
   },
-  "worldId": "w28125685b230",
+  "worldId": "w587295028586",
   "branchId": "main",
   "profile": "planetary.v1",
   "seed": "solar-0001",
@@ -49,7 +49,34 @@
    "gasCold": 100,
    "gasDense": 50,
    "formTime": 0.5,
-   "formShare": 0.3
+   "formShare": 0.3,
+   "life": "off",
+   "ecoStep": 0.05,
+   "originMode": "random",
+   "lambda0": 0.5,
+   "originTime": 1,
+   "lifeCapacity": 1000,
+   "mutation": 1,
+   "wasteRate": 0.15,
+   "wasteLimit": 0.6,
+   "recycle": 0.05,
+   "airFeedback": 0.02,
+   "flashLimit": 5,
+   "divisionTime": 3,
+   "mindLevel": 3,
+   "mindRate": 0.1,
+   "society": "off",
+   "planStep": 0.1,
+   "instrumentNoise": 0.05,
+   "probeSpeed": 2,
+   "shelterTime": 0.5,
+   "frontLimit": 0.001,
+   "groupCapacity": 1000,
+   "joinAt": 0.6,
+   "joinTime": 0.5,
+   "partAt": 0.3,
+   "partTime": 0.5,
+   "memoryPolicy": "carrier"
   },
   "tick": 0,
   "revision": 0,
@@ -512,6 +539,6 @@
    "scenario": "solar"
   }
  },
- "contentHash": "faef1663b5ca215d8fa878e9e36a6e35446b40e9d6ee7b96a61584415c824864",
+ "contentHash": "ec11def04dc219577a8dd89b01b81af69739772350cdbdee11fa99aa65210dc7",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

@@ -6,6 +6,9 @@ import { add, isVec3, vec, sub, norm } from './vec.js';
 import { bodyId, cmpId } from './ids.js';
 import { hashOf } from './canon.js';
 import { invariants } from '../systems/gravity.js';
+import { LIFE_RULES, CELLS, makeHabitat, settleLine, checkTraits } from '../systems/life.js';
+import { MIND_COMMANDS, settledMinds } from '../systems/minds.js';
+import { SOCIETY_COMMANDS } from '../systems/society-commands.js';
 import { makeCosmos, canonCosmos, COSMIC } from './cosmos.js';
 
 export const LIMITS = { bodies: 4096, coord: 1e12, mass: 1e12, speed: 1e9, name: 120 };
@@ -71,6 +74,19 @@ export function withReference(w) {
   return { ...w, reference: { tick: w.tick, energy: q.energy, scale: q.kinetic - q.potential, momentum: q.momentum, angular: q.angular, center: q.center, external: w.ledger.external, exchange: w.ledger.exchange } };
 }
 
+/** Средой жизни становится каждая планета с климатом, пока жизнь включена. */
+export function withHabitats(w, given = []) {
+  if (!w.params.life || w.params.life === 'off') return w;
+  const life = w.life ?? { rules: LIFE_RULES, counters: { line: 0, step: 0 }, acc: 0, list: [] }, have = new Set(life.list.map((h) => h.body)), fresh = w.entities.filter((b) => b.climate && !have.has(b.id)).slice(0, 64 - life.list.length);
+  return fresh.length || !w.life ? { ...w, life: { ...life, list: [...life.list, ...fresh.map((b) => makeHabitat(b.id, given.find((q) => q.body === b.id)))] } } : w;
+}
+/** Заселить ячейку особями: перенос, а не зарождение. */
+export function implant(w, q, t, origin, path) {
+  const no = (code, k, m, fix) => ({ ds: [diag(code, `${path}.${k}`, m, fix)] }), h = w.life?.list.find((x) => x.body === q?.body); if (!h) return no('life.body', 'body', 'Здесь нет среды для жизни.', 'Нужна планета с климатом и включённая жизнь.');
+  const bad = checkTraits(q.traits ?? {}); if (bad) return no('life.traits', 'traits', bad); const n = q.n ?? 20; if (!Number.isSafeInteger(n) || n < 1 || n > 1e6) return no('life.count', 'n', 'Число особей — целое от 1 до миллиона.');
+  const cell = q.cell ?? CELLS.findIndex(([, m]) => m === (q.traits?.medium ?? 'sea')); if (!Number.isInteger(cell) || cell < 0 || cell > 3) return no('life.cell', 'cell', 'Ячейка — от 0 до 3.'); if (!(h.cells[cell].area > 0)) return no('life.cell', 'cell', 'Такой поверхности на планете нет.'); if (h.lines.length >= 24) return no('life.limit', '', 'На планете слишком много линий.');
+  const k = w.life.counters.line + 1, id = 'l' + String(k).padStart(4, '0'); return { id, w: { ...w, life: { ...w.life, counters: { ...w.life.counters, line: k }, list: w.life.list.map((x) => (x === h ? settleLine(x, { traits: q.traits ?? {}, n, cell, origin, id, t }) : x)) } } };
+}
 /** Вмешательство меняет законы сохранения: разность уходит во внешний счёт, опорные значения берутся заново. */
 export function settle(w0, w) {
   const q0 = invariants(w0.entities, w0.params.G, w0.params.epsilon), q1 = invariants(w.entities, w.params.G, w.params.epsilon), ext = w.ledger.external;
@@ -123,10 +139,26 @@ export function createWorld(config) {
     tasks: [], party: { role: config.role ?? 'sandbox', scenario: config.scenario ?? null },
     ...(space ? { cosmos: space.cosmos } : {}),
   };
+  let made = world; const late = [];
+  if (config.life !== undefined && !Array.isArray(config.life)) ds.push(diag('config.life', 'life', 'Описание сред — список.'));
   for (const q of config.instruments ?? []) world.instruments.push(makeInstrument(q, 'i' + String(++world.counters.instrument).padStart(3, '0')));
-  return { world: withReference(world), diagnostics: ds };
+  made = withHabitats(made, Array.isArray(config.life) ? config.life : []);
+  for (const [i, q] of (Array.isArray(config.life) ? config.life : []).entries()) { const at = `life[${i}]`, odd = Object.keys(q ?? {}).find((k) => !['body', 'water', 'material', 'lines'].includes(k)); if (!made.life?.list.some((h) => h.body === q?.body)) { late.push(diag('life.body', `${at}.body`, 'Здесь нет среды для жизни.', 'Нужна планета с климатом и параметр life.')); continue; } if (odd) late.push(diag('life.field', `${at}.${odd}`, `Поля «${odd}» здесь не бывает.`)); if (q.water !== undefined && !num(q.water, 0, 1) || q.material !== undefined && !num(q.material, 0, 1e9)) late.push(diag('life.stock', at, 'Вода — доля от 0 до 1, сырьё — неотрицательное число.')); for (const l of q.lines ?? []) { const r = implant(made, { body: q.body, ...l }, 0, 'implant', `${at}.lines`); if (r.ds) late.push(...r.ds); else made = r.w; } }
+  for (const [key, run] of [['minds', seedMinds], ['society', seedSociety]]) if (config[key] !== undefined && !late.length) { const r = run(made, config[key]); if (r.ds) late.push(...r.ds); else made = r.w; }
+  if (late.length) return { world: null, diagnostics: [...ds, ...late] };
+  return { world: withReference(made), diagnostics: ds };
 }
 
+/** Список стартовых описаний → те же команды, что и у игрока, только без событий. */
+function seed(w0, path, table, list) {
+  let w = w0; for (const [k, payload, at] of list) { const r = table[k](w, payload, 0); if (r.ds) return { ds: r.ds.map((d) => ({ ...d, path: d.path.replace('payload', `${path}.${at}`) })) }; w = r.w; }
+  return { w };
+}
+const shape = (path, o, keys) => (!o || typeof o !== 'object' || Array.isArray(o) ? [diag('config.' + path, path, 'Нужен набор полей.')] : Object.keys(o).filter((k) => !keys.includes(k) || !Array.isArray(o[k])).map((k) => diag('config.' + path, `${path}.${k}`, keys.includes(k) ? 'Нужен список.' : `Поля «${k}» здесь не бывает.`, `Есть: ${keys.join(', ')}.`)));
+/** minds: {carriers: [{name, body}], links: [{a, b, strength}], records: [{carrier, text}]} — ID носителей c0001, c0002… по порядку. */
+const seedMinds = (w, q) => { const bad = shape('minds', q, ['carriers', 'links', 'records']); if (bad.length) return { ds: bad }; const r = seed(w, 'minds', MIND_COMMANDS, [...(q.carriers ?? []).map((x, i) => ['mind.add', x, `carriers[${i}]`]), ...(q.links ?? []).map((x, i) => ['mind.link', x, `links[${i}]`]), ...(q.records ?? []).map((x, i) => ['mind.record', x, `records[${i}]`])]); return r.ds || !r.w.minds ? r : { w: { ...r.w, minds: settledMinds(r.w.minds, r.w.params) } }; };
+/** society: {groups: [{name, body, people, energy, goal, tech}], links: [{a, b}]} — ID групп g0001, g0002… по порядку. */
+const seedSociety = (w, q) => { const bad = shape('society', q, ['groups', 'links']); return bad.length ? { ds: bad } : w.params.society !== 'on' ? { ds: [diag('society.off', 'params.society', 'Общества выключены.', 'Включите параметр society.')] } : seed(w, 'society', SOCIETY_COMMANDS, [...(q.groups ?? []).map((x, i) => ['group.add', x, `groups[${i}]`]), ...(q.links ?? []).map((x, i) => ['group.link', x, `links[${i}]`])]); };
 /** Прибор стоит на теле (body) либо в точке (x). log — показания, passed — уже прошедшие фронты. */
 export const makeInstrument = (q, id) => ({ id, kind: q.kind, name: q.name ?? id, body: q.body ?? null, x: q.body ? null : vec(...(q.x ?? [0, 0, 0])), threshold: zero(q.threshold ?? 0), log: [], passed: [] });
 
@@ -138,6 +170,9 @@ export const sortedBodies = (list) => {
   return list;
 };
 
+/** Имена и ссылки на события причинной силы не имеют. */
+const canonMinds = (m) => ({ ...m, carriers: m.carriers.map(({ name, ...c }) => c) }); // eslint-disable-line no-unused-vars
+const canonSociety = (s) => ({ ...s, groups: s.groups.map(({ name, ...g }) => g), messages: s.messages.map(({ event, fromName, ...m }) => m), probes: s.probes.map(({ event, ...q }) => q) }); // eslint-disable-line no-unused-vars
 /** Хеш физического состояния: всё причинно значимое, без имён, ID ветви, задач и ревизии. */
 export function physicalHash(w) {
   return hashOf({
@@ -145,7 +180,7 @@ export function physicalHash(w) {
     counters: { body: w.counters.body, signal: w.counters.signal, instrument: w.counters.instrument }, ledger: w.ledger, encounters: w.encounters,
     signals: w.signals.map(({ event, ...s }) => s), instruments: w.instruments.map(({ name, log, ...q }) => ({ ...q, log: log.map(({ event, ...r }) => r) })), // eslint-disable-line no-unused-vars
     entities: sortedBodies(w.entities).map(({ name, ...b }) => b), // eslint-disable-line no-unused-vars
-    pending: w.pending, ...(w.cosmos ? { cosmos: canonCosmos(w.cosmos, physicalHash) } : {}),
+    pending: w.pending, ...(w.life ? { life: w.life } : {}), ...(w.minds ? { minds: canonMinds(w.minds) } : {}), ...(w.society ? { society: canonSociety(w.society) } : {}), ...(w.cosmos ? { cosmos: canonCosmos(w.cosmos, physicalHash) } : {}),
   });
 }
 /** Хеш прогресса заданий — отдельно. */
