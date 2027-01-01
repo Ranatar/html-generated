@@ -1,7 +1,9 @@
 // Команды — единственный путь правки мира. Пакет применяется целиком или не применяется вовсе.
+import { shapeOf } from '../systems/shapes.js';
+import { evict } from '../systems/evict.js';
 import { MIND_COMMANDS } from '../systems/minds.js';
 import { SOCIETY_COMMANDS } from '../systems/society-commands.js';
-import { createWorld, implant, withHabitats, settle, inDomains, bodyOf, checkBody, makeBody, makeInstrument, sortedBodies, timeOf, unknownFields } from './world.js';
+import { createWorld, crossed, implant, withHabitats, settle, inDomains, bodyOf, checkBody, makeBody, makeInstrument, sortedBodies, timeOf, unknownFields } from './world.js';
 import { KIND_INFO, COMPONENTS, derive, buildParts, plain } from '../laws/components.js';
 import { INSTRUMENTS } from '../observation/signals.js';
 import { isVec3 } from './vec.js';
@@ -87,6 +89,7 @@ const HANDLERS = {
     if (bad) return { ds: [bad] };
     const params = { ...w.params, [p.name]: typeof p.value === 'number' ? p.value + 0 : p.value };
     if (w.cosmos && params.omegaM + params.omegaR > 1 + 1e-12) return { ds: [shares()] };
+    if (params.partAt > params.joinAt) return { ds: [crossed('payload.value')] };
     const entities = w.entities.map((b) => derive(b, params));
     if (p.name === 'evolution' && p.value === 'on') {
       const ds = entities.flatMap((b) => checkBody(b, entities, params, `entities.${b.id}`));
@@ -171,7 +174,8 @@ function one(w, cmd) {
   const h = Object.hasOwn(HANDLERS, cmd.kind) ? HANDLERS[cmd.kind] : null;
   if (!h) return { ds: [diag('command.kind', 'kind', `Неизвестная команда «${cmd.kind}».`)] };
   if (!(ROLES[w.party.role] ?? (() => false))(w, cmd.kind)) return { ds: [diag('command.role', 'kind', 'Эта роль не может вмешиваться после старта.', 'Создайте ветвь или смените роль.')] };
-  return h(w, cmd.payload, { create: createWorld });
+  const odd = shapeOf(cmd.kind, cmd.payload);
+  return odd.length ? { ds: odd } : h(w, cmd.payload, { create: createWorld });
 }
 
 /** Команда внутрь области: там она исполняется как обычная, а события попадают в общую хронику. */
@@ -206,6 +210,9 @@ function execute(w0, cmd) {
     [w, e] = pushEvent(w, { phase: 'commands', kind: r.kind, participants: r.who, ruleId: 'command.' + list[i].kind, origin: 'author', facts: { ...r.facts, command: cmd.id } });
     events.push(e);
     if (r.after) w = r.after(w, e);
+    // тела не стало — его жители уходят вместе с ним в той же правке, а не тактом позже
+    const gone = evict(w, timeOf(w)); w = gone.w;
+    for (const f of gone.events) { const near = e.id; [w, e] = pushEvent(w, { phase: 'commands', origin: 'law', ...f, causes: [near] }); events.push(e); }
   }
   if (all || touched.size) {
     w = settle(w0, w);

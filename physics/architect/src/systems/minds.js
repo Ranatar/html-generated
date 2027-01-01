@@ -28,7 +28,7 @@ const retire = (m, s, t, why) => ({ ...m, subjects: m.subjects.filter((x) => x.i
 /** Такт субъектов. hosts — ID живых тел: носитель на погибшем теле гибнет вместе с ним. */
 export function runMinds(m0, p, h, t, hosts) {
   let m = m0; const events = [], emit = (kind, who, facts, causes) => events.push({ kind, participants: who, ruleId: 'mind.bond', facts, causes });
-  for (const c of m.carriers) if (c.body && !hosts.has(c.body)) { const r = dropCarrier(m, c.id, t, 'тело погибло'); m = r.m; events.push(...r.events); }
+  for (const c of m.carriers) if (c.body && !hosts.has(c.body)) { const r = dropCarrier(m, c.id, t, 'тело погибло', c.body); m = r.m; events.push(...r.events); }
   // выдержка: связь копит время выше порога объединения или ниже порога распада
   const links = m.links.map((q) => ({ ...q, hold: q.strength >= p.joinAt ? q.hold + h : 0, slack: q.strength < p.partAt ? q.slack + h : 0 }));
   const live = new Set(m.carriers.filter((c) => c.running).map((c) => c.id)), on = (q) => live.has(q.a) && live.has(q.b);
@@ -68,11 +68,11 @@ export function judge(before, heirs) {
 /** Ответы критериев о субъекте, который жил без распада: сравнение с тем, кем он был в начале. */
 export const sameAsBefore = (s, past = []) => { const from = s.copyOf && past.concat([]).find((x) => x.id === s.copyOf); return { body: s.core.filter((c) => s.members.includes(c)).length * 2 > s.core.length, cause: !s.copyOf && !s.gap, memory: from ? true : s.memory.length > 0 || !s.gap }; };
 
-function dropCarrier(m, id, t, why) {
+export function dropCarrier(m, id, t, why, because) {
   const s = subjectOf(m, id), events = []; let n = { ...m, carriers: m.carriers.filter((c) => c.id !== id), links: m.links.filter((q) => q.a !== id && q.b !== id) };
   if (!s) return { m: n, events };
   const members = s.members.filter((c) => c !== id);
-  if (!members.length) { n = retire(n, s, t, why); events.push({ kind: 'mind.ended', participants: [s.id], ruleId: 'mind.identity', facts: { why, records: s.memory.length } }); } else n = { ...n, subjects: n.subjects.map((x) => (x === s ? { ...s, members } : x)) };
+  if (!members.length) { n = retire(n, s, t, why); events.push({ kind: 'mind.ended', participants: [s.id], ruleId: 'mind.identity', because, facts: { why, records: s.memory.length } }); } else n = { ...n, subjects: n.subjects.map((x) => (x === s ? { ...s, members } : x)) };
   return { m: n, events };
 }
 
@@ -109,6 +109,7 @@ export const MIND_COMMANDS = {
   'mind.replace'(w, p, t) {
     const m = w.minds ?? makeMinds(), c = known(w, p?.carrier); if (!c) return bad('mind.carrier', 'carrier', 'Нет такого носителя.');
     if (p.body && !w.entities.some((b) => b.id === p.body)) return bad('mind.body', 'body', `Тела «${p.body}» нет.`);
+    if (p.name !== undefined && (typeof p.name !== 'string' || !p.name.trim() || p.name.length > 120)) return bad('mind.name', 'name', 'Имя — строка до 120 знаков.');
     const s = subjectOf(m, c.id), n = m.counters.carrier + 1, d = { id: nid('c', n), name: p.name ?? `${c.name.replace(/ \(замена.*\)$/, '')} (замена ${n})`, body: p.body ?? c.body, born: t, running: c.running }, x = { ...s, members: s.members.map((k) => (k === c.id ? d.id : k)).sort(), memory: s.memory.map((r) => (r.by === c.id ? { ...r, by: d.id } : r)) };
     return put(w, { ...m, counters: { ...m.counters, carrier: n }, carriers: m.carriers.map((k) => (k === c ? d : k)), links: m.links.map((q) => { if (q.a !== c.id && q.b !== c.id) return q; const [a, b] = pairKey(q.a === c.id ? d.id : q.a, q.b === c.id ? d.id : q.b); return { ...q, a, b }; }), subjects: m.subjects.map((k) => (k === s ? x : k)) }, 'mind.replaced', [s.id], { was: c.id, now: d.id, kept: x.core.filter((k) => x.members.includes(k)).length, of: x.core.length, identity: sameAsBefore(x, m.past) });
   },
@@ -123,7 +124,7 @@ export const MIND_COMMANDS = {
   },
   /** Остановить или возобновить процесс: носители и память на месте, но непрерывность прервана. */
   'mind.pause'(w, p, t) {
-    const m = w.minds ?? makeMinds(), s = m.subjects.find((x) => x.id === p?.subject); if (!s) return bad('mind.subject', 'subject', 'Нет такого субъекта.'); const on = p.on === false;
+    const m = w.minds ?? makeMinds(), s = m.subjects.find((x) => x.id === p?.subject); if (!s) return bad('mind.subject', 'subject', 'Нет такого субъекта.'); if (p.on !== undefined && typeof p.on !== 'boolean') return bad('mind.on', 'on', 'Нужно true или false.'); const on = p.on === false;
     if (s.running === on) return bad('mind.same', 'on', on ? 'Процесс и так идёт.' : 'Процесс уже остановлен.');
     const x = { ...s, running: on, gap: on ? { from: s.gap?.from ?? t, to: t } : { from: t, to: null } };
     return put(w, { ...m, carriers: m.carriers.map((c) => (s.members.includes(c.id) ? { ...c, running: on } : c)), subjects: m.subjects.map((k) => (k === s ? x : k)) }, on ? 'mind.resumed' : 'mind.paused', [s.id], { identity: sameAsBefore(x, m.past), ...(on ? { lasted: t - x.gap.from } : {}) });
@@ -144,5 +145,5 @@ export function validMinds(m, w) {
   if (!m.links.every((q) => q && ids.has(q.a) && ids.has(q.b) && q.a < q.b && fin(q.strength) && q.strength >= 0 && q.strength <= 1 && fin(q.hold) && q.hold >= 0 && fin(q.slack) && q.slack >= 0 && typeof q.bound === 'boolean') || !uniq(m.links.map((q) => q.a + q.b))) return false;
   if (!m.subjects.every((s) => s && S(s.id) && Array.isArray(s.members) && s.members.length && s.members.every((c) => ids.has(c)) && Array.isArray(s.core) && s.core.every(C) && Array.isArray(s.memory) && s.memory.length <= MIND_LIMITS.records && s.memory.every(rec) && Array.isArray(s.parents) && s.parents.every(S) && fin(s.born) && typeof s.running === 'boolean' && (s.copyOf === null || S(s.copyOf)) && (s.gap === null || fin(s.gap?.from) && (s.gap.to === null || fin(s.gap.to)))) || !uniq(m.subjects.map((s) => s.id))) return false;
   const held = m.subjects.flatMap((s) => s.members);
-  return uniq(held) && held.length === ids.size && m.past.every((s) => s && S(s.id) && [s.members, s.core, s.memory, s.parents].every(Array.isArray) && fin(s.born) && fin(s.gone) && text(s.why));
+  return uniq(held) && held.length === ids.size && m.past.every((s) => s && S(s.id) && [s.members, s.core, s.memory, s.parents].every(Array.isArray) && fin(s.born) && fin(s.gone) && text(s.why) && s.members.every(C) && s.core.every(C) && s.memory.every(R) && s.parents.every(S) && (s.copyOf === null || S(s.copyOf)));
 }

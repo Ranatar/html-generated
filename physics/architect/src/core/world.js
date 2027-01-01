@@ -8,6 +8,7 @@ import { hashOf } from './canon.js';
 import { invariants } from '../systems/gravity.js';
 import { LIFE_RULES, CELLS, makeHabitat, settleLine, checkTraits } from '../systems/life.js';
 import { MIND_COMMANDS, settledMinds } from '../systems/minds.js';
+import { shapeOf } from '../systems/shapes.js';
 import { SOCIETY_COMMANDS } from '../systems/society-commands.js';
 import { makeCosmos, canonCosmos, COSMIC } from './cosmos.js';
 
@@ -74,6 +75,7 @@ export function withReference(w) {
   return { ...w, reference: { tick: w.tick, energy: q.energy, scale: q.kinetic - q.potential, momentum: q.momentum, angular: q.angular, center: q.center, external: w.ledger.external, exchange: w.ledger.exchange } };
 }
 
+export const crossed = (path) => diag('minds.gap', path, 'Порог распада выше порога объединения: одна и та же связь соединяла бы и разделяла.', 'Сделайте порог распада не выше порога объединения.');
 /** Средой жизни становится каждая планета с климатом, пока жизнь включена. */
 export function withHabitats(w, given = []) {
   if (!w.params.life || w.params.life === 'off') return w;
@@ -114,6 +116,7 @@ export function createWorld(config) {
     const bad = checkParam(config.profile, k, v);
     if (bad) ds.push(bad); else params[k] = typeof v === 'number' ? v + 0 : v;
   }
+  if (params.partAt > params.joinAt) ds.push(crossed('params.partAt'));
   const src = Array.isArray(config.bodies) ? config.bodies : [];
   const cosmic = config.profile === COSMIC;
   if (!Array.isArray(config.bodies) && !(cosmic && config.bodies === undefined)) ds.push(diag('config.bodies', 'bodies', 'Нужен список тел.'));
@@ -151,7 +154,7 @@ export function createWorld(config) {
 
 /** Список стартовых описаний → те же команды, что и у игрока, только без событий. */
 function seed(w0, path, table, list) {
-  let w = w0; for (const [k, payload, at] of list) { const r = table[k](w, payload, 0); if (r.ds) return { ds: r.ds.map((d) => ({ ...d, path: d.path.replace('payload', `${path}.${at}`) })) }; w = r.w; }
+  let w = w0; for (const [k, payload, at] of list) { const odd = shapeOf(k, payload), r = odd.length ? { ds: odd } : table[k](w, payload, 0); if (r.ds) return { ds: r.ds.map((d) => ({ ...d, path: d.path.replace('payload', `${path}.${at}`) })) }; w = r.w; }
   return { w };
 }
 const shape = (path, o, keys) => (!o || typeof o !== 'object' || Array.isArray(o) ? [diag('config.' + path, path, 'Нужен набор полей.')] : Object.keys(o).filter((k) => !keys.includes(k) || !Array.isArray(o[k])).map((k) => diag('config.' + path, `${path}.${k}`, keys.includes(k) ? 'Нужен список.' : `Поля «${k}» здесь не бывает.`, `Есть: ${keys.join(', ')}.`)));

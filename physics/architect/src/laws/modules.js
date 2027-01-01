@@ -35,7 +35,7 @@ export function lawsOf(w, extra = []) {
   if (w.params.climate === 'on' && w.params.evolution !== 'on') ds.push(diag('pair.light', 'params.evolution', 'Звёзды светят, но не стареют: светимость постоянна.', undefined, 'info'));
   if (w.params.life !== undefined && w.params.life !== 'off' && w.params.climate !== 'on') ds.push(diag('pair.life', 'params.climate', 'Климат выключен: температура и свет на планетах не меняются, жизнь не получит энергии.', 'Включите климат.', 'warning'));
   if (w.params.life === 'script') ds.push(diag('pair.script', 'params.life', 'Учебная лестница: стадии наступают по расписанию. Это не опыт о возникновении.', undefined, 'info'));
-  if (w.params.partAt > w.params.joinAt) ds.push(diag('pair.minds', 'params.partAt', 'Порог распада выше порога объединения: связь между ними будет и соединять, и разделять.', 'Сделайте порог распада не выше порога объединения.', 'warning'));
+  if (w.params.partAt > w.params.joinAt) ds.push(diag('pair.minds', 'params.partAt', 'Порог распада выше порога объединения: связь между ними будет и соединять, и разделять.', 'Сделайте порог распада не выше порога объединения.'));
   if (w.params.structure === 'on' && w.params.G === 0) ds.push(diag('pair.gravity', 'params.G', 'При G = 0 сгущения не растут.', 'Задайте G больше нуля.', 'warning'));
   if (w.params.structure === 'on' && w.params.coolRate === 0) ds.push(diag('pair.cooling', 'params.coolRate', 'Без охлаждения газ не свяжется в гало.', undefined, 'warning'));
   return { list, order: r.order, edges: r.edges, diagnostics: ds, ok: r.ok };

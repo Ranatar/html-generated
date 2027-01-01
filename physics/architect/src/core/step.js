@@ -12,13 +12,14 @@ import { runClouds, shed } from '../systems/clouds.js';
 import { runGalaxies } from '../systems/galaxies.js';
 import { cull, liveStep, sense } from '../systems/life.js';
 import { runMinds } from '../systems/minds.js';
+import { evict } from '../systems/evict.js';
 import { makeGroup, makeSociety, runSociety } from '../systems/society.js';
-import { lightSources } from '../systems/climate.js';
-import { runClimate } from '../systems/climate.js';
+import { lightSources, runClimate } from '../systems/climate.js';
 import { deliver, EMITTERS } from '../observation/signals.js';
 import { COMPACT } from '../laws/components.js';
 import { runTasks } from '../scenarios/tasks.js';
 import { bodyId } from './ids.js';
+import { norm, sub } from './vec.js';
 import { diag } from '../laws/params.js';
 
 /** Предел ошибки энергии в долях K + |U| (не меньше опорного значения: после слияния энергии почти не остаётся): дальше счёт не описывает заданный мир, и мир останавливается. */
@@ -178,6 +179,8 @@ function advance(w0) {
     const r = runSociety(w.society, { p: params, h, t: w.tick * h, seed: w.seed, before, bodies, lights, signals: [...w.signals, ...fresh(events, bodies, w)], heirs, habitats: w.life ?? null, trace: w.trace });
     w = { ...w, society: r.society, ...(r.habitats ? { life: r.habitats } : {}) }; for (const f of r.events) tell('society', f);
   }
+  // законы жизни и обществ могли быть выключены: пустых ссылок после слияния остаться не должно
+  if (w.life || w.society || w.minds) { const r = evict(w, w.tick * h, heirs); if (r.w !== w) { w = r.w; for (const f of r.events) tell('life', f); } }
   // 6. Сигналы: сначала уходят новые, затем доставляются прежние
   const at = new Map(bodies.map((b) => [b.id, b.x]));
   for (const e of events) {

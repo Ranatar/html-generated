@@ -2,7 +2,7 @@
  "format": "architect.universe",
  "schemaVersion": "2.0",
  "engineVersion": "0.4.0",
- "worldHash": "5f64384edc2fee5b016b4bee3051aaf5a0564391283422cd2fbe7f48cb42744f",
+ "worldHash": "fed4c60dca7f43a8137dd63977957e282eef382d959766134900b433476d4327",
  "world": {
   "format": "architect.world",
   "schema": "2.0",
@@ -247,7 +247,7 @@
     {
      "body": "b0002",
      "water": 0.7,
-     "air": 0.007425734700452061,
+     "air": 0.007425734700452056,
      "made": 0,
      "births": 569,
      "deaths": 316,
@@ -258,8 +258,8 @@
       {
        "area": 0.35,
        "energy": 0.08741109874508747,
-       "material": 0.6654953237012562,
-       "waste": 152.0396411333385,
+       "material": 0.665495323701256,
+       "waste": 152.0396411333384,
        "ready": 0,
        "charge": 0,
        "acc": {
@@ -274,8 +274,8 @@
       {
        "area": 0.15000000000000002,
        "energy": 70.08266251977359,
-       "material": 80.77332419628902,
-       "waste": 24.277975918358027,
+       "material": 80.773324196289,
+       "waste": 24.277975918358013,
        "ready": 0,
        "charge": 0,
        "acc": {
@@ -291,7 +291,7 @@
        "area": 0.35,
        "energy": 14.551430012273144,
        "material": 1.264927856151472,
-       "waste": 173.5494701804008,
+       "waste": 173.54947018040073,
        "ready": 0,
        "charge": 0,
        "acc": {
@@ -306,8 +306,8 @@
       {
        "area": 0.15000000000000002,
        "energy": 70.98842335350278,
-       "material": 83.00951760125534,
-       "waste": 21.419647790505746,
+       "material": 83.00951760125542,
+       "waste": 21.41964779050574,
        "ready": 0,
        "charge": 0,
        "acc": {
@@ -584,6 +584,6 @@
    ]
   }
  },
- "contentHash": "a2779f0dbea3d2c10ca94a6cacd24c52bfe38a17f249a662d042de092eabb6c2",
+ "contentHash": "6598bff2d0353449e80c1e81c347a9fffca6e8d7d31f73ae083266a892dbd069",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

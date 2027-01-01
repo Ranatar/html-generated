@@ -54,7 +54,7 @@ const jump = async (p, kinds, ms = 30000) => { await p.evaluate((k) => architect
 await check('T25 самозарождение на экране: условия, событие, линии, родословная, график; причина — в карточке', async () => {
   const p = await open(); await begin(p, 'genesis'); await p.waitForSelector('#living'); assert.match(await p.innerText('#living'), /Жизни нет/); await shot(p, 'genesis-start');
   const e = await jump(p, ['life.origin']); assert.equal(e.kind, 'life.origin'); assert.match(await p.innerText('#notice'), /Возникла жизнь/); await p.click('#notice button'); await p.waitForSelector('.card-pane .facts'); assert.match(await p.innerText('.card-pane'), /Темп/);
-  await p.click('[data-tab=chart]'); await p.evaluate(() => architect.ask('step', { n: 4800 })); await until(p, '(f) => f.t > 20'); await p.waitForFunction(() => /светоядные/.test(document.querySelector('#living').innerText)); await shot(p, 'genesis-later');
+  await p.click('[data-tab=chart]'); await p.evaluate(() => architect.ask('step', { n: 4800 })); await until(p, '(f) => f.t > 20'); await p.waitForFunction(() => /светоядные/.test(document.querySelector('#living').innerText)); assert.ok(await p.evaluate(() => { const r = document.querySelector('#right'); return r.scrollWidth <= r.clientWidth; }), 'правая панель шире своего места'); await shot(p, 'genesis-later');
   await p.click('[data-act=tree]'); assert.ok(await p.locator('dialog svg.tree line').count() > 0); await shot(p, 'genesis-tree'); await p.keyboard.press('Escape');
   await p.click('[data-act=implant]'); await p.click('dialog .primary'); await until(p, "(f) => f.events.some((x) => x.kind === 'life.implanted')"); assert.equal(await F(p, (f) => f.tasks[0].status), 'done'); assert.deepEqual(p.errors, []); await p.close();
 });

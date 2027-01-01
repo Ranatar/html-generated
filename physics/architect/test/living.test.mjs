@@ -47,7 +47,7 @@ test('учебная лестница помечена, а задание на �
   const r = go(make(SCENARIOS.ladder.config()), 6), o = kinds(r, 'life.origin'); assert.equal(o.length, 1); assert.equal(o[0].facts.scripted, true); assert.equal(r.world.life.list[0].lines.some((l) => l.origin === 'genesis'), false); assert.equal(refuse(make(SCENARIOS.ladder.config()), 'task.start', SCENARIOS.genesis.task), 'task.life');
 });
 test('измерение говорит о прошлом звезды: перемену видно не раньше, чем дошёл свет', () => {
-  const c = observatoriesConfig({ c: 20 }); const r = go(make(c), 4), g = r.world.society.groups.find((x) => x.id === 'g0001'), giant = kinds(r, 'star.giant')[0].time;
+  const c = observatoriesConfig({ c: 20 }); const r = go(make(c), 2.7), g = r.world.society.groups.find((x) => x.id === 'g0001'), giant = kinds(r, 'star.giant')[0].time;
   const seen = g.archive.filter((q) => q.topic === 'flux' && q.by === 'g0001' && q.about === 'b0001'), grown = seen.find((q) => q.value > 1.5 * seen[0].value);
   assert.ok(grown, 'перемена замечена'); assert.ok(grown.received >= giant + 30 / 20 - 0.01); assert.ok(seen.every((q) => Math.abs(q.received - q.event - 1.5) < 0.01));
 });
@@ -57,8 +57,8 @@ test('предупреждение спасает дальнюю колонию,
 });
 test('сообщение переживает гибель отправителя и догоняет уходящего получателя', () => {
   let w = make({ ...observatoriesConfig({ c: 20 }) }); while (!w.society.messages.some((m) => m.from === 'g0001')) w = step(w).world;
-  const m = w.society.messages.find((q) => q.from === 'g0001'); w = give(w, 'body.remove', { id: 'b0002' }); const r = go(w, 3), got = kinds(r, 'message.received').find((e) => e.facts.message === m.id);
-  assert.ok(got); const x = r.world.entities.find((b) => b.id === 'b0003').x; assert.ok(Math.abs(got.facts.delay - Math.hypot(...x.map((v, i) => v - m.x[i])) / 20) < 0.05); assert.ok(kinds(r, 'group.vanished').some((e) => e.participants[0] === 'g0001'));
+  const m = w.society.messages.find((q) => q.from === 'g0001'); const cut = apply(w, [{ id: 'cut', tick: w.tick, seq: ++n, kind: 'body.remove', payload: { id: 'b0002' } }]); w = cut.world; const r = go(w, 3), got = kinds(r, 'message.received').find((e) => e.facts.message === m.id);
+  assert.ok(got); const x = r.world.entities.find((b) => b.id === 'b0003').x; assert.ok(Math.abs(got.facts.delay - Math.hypot(...x.map((v, i) => v - m.x[i])) / 20) < 0.05); assert.ok(kinds(cut, 'group.vanished').some((e) => e.participants[0] === 'g0001'));
   assert.equal(front({ x: [0, 0, 0], t: 0, c: 1 }, [5, 0, 0], [5, 0, 0], 0, 1), null); assert.ok(Math.abs(front({ x: [0, 0, 0], t: 0, c: 2 }, [1, 0, 0], [2, 0, 0], 0, 1) - 1) < 1e-9);
 });
 test('утраченный архив не восстанавливается сам, а посланное другим остаётся у них', () => {

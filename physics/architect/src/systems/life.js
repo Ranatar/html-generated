@@ -1,6 +1,7 @@
 // Жизнь (§9.1–9.2): популяции в ячейках среды. Численности целые, вещество планеты не появляется и не исчезает,
 // свет приходит и тратится по счёту. Все заявки экологического шага считаются по общему снимку, поэтому порядок линий не важен.
 import { uniform2, hazard } from '../core/philox.js';
+import { cmpId } from '../core/ids.js';
 
 export const LIFE_RULES = { 'life.cells': 1, 'life.origin': 1, 'life.line': 1 };
 export const LIFE_LIMITS = { lines: 24, people: 1e9, habitats: 64 };
@@ -66,8 +67,9 @@ export function liveStep(h0, ctx) {
   const { p, planet } = ctx, events = [], minds = [], sure = p.originMode === 'threshold';
   const dice = (who, kind, k = 0) => uniform2({ seed: ctx.seed, system: 'life', lineage: `${planet.line}:${who}`, kind, tick: ctx.step, sample: k });
   const round = (x, who, kind) => Math.floor(x + (sure ? 0.5 : dice(who, kind)[0]));
-  let births = 0, deaths = 0;
-  const lines = h0.lines.map((l) => ({ ...l, n: [...l.n], rest: [...l.rest], balance: 0 })), cells = [], losses = new Map(lines.map((l) => [l.id, {}])), born = [];
+  let births = 0, deaths = 0, burnt0 = 0; const alive0 = Math.max(1, population(h0));
+  // порядок строк в списке — случайность записи; считаем всегда по ID
+  const lines = [...h0.lines].sort((a, b) => cmpId(a.id, b.id)).map((l) => ({ ...l, n: [...l.n], rest: [...l.rest], balance: 0 })), cells = [], losses = new Map(lines.map((l) => [l.id, {}])), born = [];
   const blame = (l, why, x) => { const q = losses.get(l.id); if (q && x > 0) q[why] = (q[why] ?? 0) + x; };
   let dt = 0;
 
@@ -105,7 +107,7 @@ export function liveStep(h0, ctx) {
       const why = { age: 0.15, cold: T < l.tOpt ? 3 * (1 - fit[k]) ** 2 : 0, heat: T >= l.tOpt ? 3 * (1 - fit[k]) ** 2 : 0, hunger: 4 * hunger, toxin: toxic > 1 ? 2 * (toxic - 1) : 0, extremes: hard[k] ? 2 : 0 }, m = sum(Object.values(why));
       const prey = Math.min(n0[k], round(eaten[k], `${l.id}:${i}`, 'eaten')), struck = round((n0[k] - prey) * damage, `${l.id}:${i}`, 'flash'), left = n0[k] - prey - struck, gone = Math.min(left, round(left * -Math.expm1(-m * dt), `${l.id}:${i}`, 'death'));
       const stress = fit[k] < 0.3 || hunger > 0.5, sleep = stress ? Math.min(gone, round(gone * l.spores, `${l.id}:${i}`, 'sleep')) : 0, dead = gone - sleep;
-      for (const [w, x] of Object.entries(why)) blame(l, w, dead * x / m); blame(l, 'eaten', prey); blame(l, 'flash', struck);
+      for (const [w, x] of Object.entries(why)) blame(l, w, dead * x / m); blame(l, 'eaten', prey); blame(l, 'flash', struck); burnt0 += struck;
       const wakes = !stress ? Math.min(l.rest[i], round(l.rest[i] * -Math.expm1(-2 * dt), `${l.id}:${i}`, 'wake')) : 0, lost = Math.min(l.rest[i] - wakes, round((l.rest[i] - wakes) * -Math.expm1(-0.02 * dt * (1 + 20 * damage)), `${l.id}:${i}`, 'decay'));
       l.n[i] += wakes - prey - struck - gone; l.rest[i] += sleep - wakes - lost;
       spoiled += (prey + struck + dead + lost) * l.copyM; deaths += prey + struck + dead + lost;
@@ -126,7 +128,8 @@ export function liveStep(h0, ctx) {
     // обмен веществ: оплаченная энергия превращает сырьё в отходы, разлагатели — обратно
     const burnt = Math.min(Math.max(0, stock - built), p.wasteRate * sum(paid.map((x, k) => (D[k] ? 0 : x))));
     const weather = (c.waste - freed) * -Math.expm1(-p.recycle * dt); // медленное разложение без участия жизни
-    c.material += freed + weather - built - burnt; c.waste += spoiled + burnt - freed - weather; c.energy -= used;
+    c.material = Math.max(0, c.material + freed + weather - built - burnt); c.waste = Math.max(0, c.waste + spoiled + burnt - freed - weather); // ноль, а не −10⁻¹⁷ от округления
+    c.energy = Math.max(0, c.energy - used);
     c.energy *= Math.exp(-2 * dt); // неиспользованный свет рассеивается
 
     // зарождение: только в пустой ячейке, при всех ненулевых факторах и не раньше заданной выдержки
@@ -145,7 +148,7 @@ export function liveStep(h0, ctx) {
   });
 
   // реки и ветер выравнивают запасы между ячейками: без этого сырьё копилось бы там, где никто не живёт
-  for (const k of ['material', 'waste']) { const all = sum(cells.map((c) => c[k])), mix = -Math.expm1(-MIXING * dt); for (const c of cells) c[k] += (all * c.area - c[k]) * mix; }
+  for (const k of ['material', 'waste']) { const all = sum(cells.map((c) => c[k])), mix = -Math.expm1(-MIXING * dt); for (const c of cells) c[k] = Math.max(0, c[k] + (all * c.area - c[k]) * mix); }
   // расселение внутри планеты
   for (const l of lines) for (let i = 0; i < 4; i++) for (const j of [i ^ 1, i ^ 2]) {
     if (!(l.n[i] > 1) || !(cells[j].area > 0)) continue;
@@ -180,7 +183,9 @@ export function liveStep(h0, ctx) {
     if (l.complexity < p.mindLevel || sum(l.n) < 50) continue;
     if (sure ? false : dice(l.id, 'mind')[0] < hazard(p.mindRate, dt)) minds.push({ line: l.id, scripted: false });
   }
-  const air = p.airFeedback * sum(cells.map((c) => c.waste)) / p.lifeCapacity;
+  const air = p.airFeedback * sum(cells.map((c) => c.waste)) / p.lifeCapacity + 0;
+  // вспышка, унёсшая заметную часть жизни, — отдельное событие, даже если никто не вымер до конца
+  if (burnt0 > 0 && burnt0 >= 0.1 * alive0) events.unshift({ kind: 'life.struck', participants: [planet.id], ruleId: 'life.line', facts: { dead: burnt0, share: burnt0 / alive0, by: 'flash' } });
   return { habitat: { ...h0, births: h0.births + births, deaths: h0.deaths + deaths, gone: h0.gone + lines.length - alive.length, cells, lines: alive, past: past.slice(-200), age: h0.age + dt, split, air }, events, minds };
 }
 
@@ -200,8 +205,8 @@ export function checkTraits(t) {
   return null;
 }
 export const validHabitat = (h) => {
-  const nn = (x) => Number.isFinite(x) && x >= 0, four = (a, ok) => Array.isArray(a) && a.length === 4 && a.every(ok), int = (x) => Number.isSafeInteger(x) && x >= 0, id = (x) => typeof x === 'string' && /^l\d{4,}$/.test(x);
-  return h && typeof h === 'object' && typeof h.body === 'string' && nn(h.water) && h.water <= 1 && ['age', 'split'].every((k) => nn(h[k])) && ['births', 'deaths', 'gone'].every((k) => int(h[k])) && Number.isFinite(h.air) && Number.isFinite(h.made) && Math.abs(h.made) <= 0.5 && four(h.cells, (c) => c && ['area', 'energy', 'material', 'waste', 'ready', 'charge'].every((k) => nn(c[k])) && c.acc && ['light', 'peak', 'time', 'min', 'max', 'heat'].every((k) => nn(c.acc[k])))
+  const nn = (x) => Number.isFinite(x) && x >= 0 && x <= 1e15, four = (a, ok) => Array.isArray(a) && a.length === 4 && a.every(ok), int = (x) => Number.isSafeInteger(x) && x >= 0, id = (x) => typeof x === 'string' && /^l\d{4,}$/.test(x);
+  return h && typeof h === 'object' && typeof h.body === 'string' && nn(h.water) && h.water <= 1 && ['age', 'split'].every((k) => nn(h[k])) && ['births', 'deaths', 'gone'].every((k) => int(h[k])) && Number.isFinite(h.air) && Math.abs(h.air) <= 1e6 && h.cells?.every?.((c) => c?.area <= 1) && Number.isFinite(h.made) && Math.abs(h.made) <= 0.5 && four(h.cells, (c) => c && ['area', 'energy', 'material', 'waste', 'ready', 'charge'].every((k) => nn(c[k])) && c.acc && ['light', 'peak', 'time', 'min', 'max', 'heat'].every((k) => nn(c.acc[k])))
     && Array.isArray(h.lines) && h.lines.length <= LIFE_LIMITS.lines && h.lines.every((l) => l && id(l.id) && (l.parent === null || id(l.parent)) && id(l.root) && ['genesis', 'mutation', 'migration', 'implant', 'script'].includes(l.origin) && ['born', 'gen', 'births'].every((k) => nn(l[k])) && Number.isFinite(l.balance) && four(l.n, int) && four(l.rest, int) && checkTraits(Object.fromEntries([...Object.keys(TRAITS), 'guild', 'medium'].map((k) => [k, l[k]]))) === null)
-    && new Set(h.lines.map((l) => l.id)).size === h.lines.length && Array.isArray(h.past) && h.past.length <= 200 && h.past.every((x) => x && id(x.id) && nn(x.born) && nn(x.gone) && typeof x.why === 'string');
+    && new Set(h.lines.map((l) => l.id)).size === h.lines.length && Array.isArray(h.past) && h.past.length <= 200 && h.past.every((x) => x && id(x.id) && nn(x.born) && nn(x.gone) && typeof x.why === 'string' && (x.parent === null || id(x.parent)) && typeof x.origin === 'string' && Object.hasOwn(GUILDS, String(x.guild)));
 };

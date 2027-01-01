@@ -140,7 +140,7 @@
 
 **Линия**: `{id: 'l0001', parent, root, origin: 'genesis'|'mutation'|'migration'|'implant'|'script', born, gen, births, balance, guild: 'producer'|'decomposer'|'consumer'|'parasite', medium: 'sea'|'land', tOpt, tWidth, upkeep, copyE, copyM, rate, eff, mut, spores, complexity, n: [4], rest: [4]}`; `n` — активные, `rest` — в покое, целые. Исчезнувшие — в `past: [{id, parent, origin, born, gone, why, guild}]`, `why`: `age, cold, heat, hunger, toxin, extremes, eaten, flash`.
 
-Зарождение: интенсивность `λ = lambda0 · energy · material · stability · medium`, факторы от 0 до 1, не раньше `originTime` непрерывно подходящих условий и только в пустой ячейке. `originMode: 'threshold'` — без случайности, по накоплению ∫λ dt = 1. Событие `life.origin` содержит все факторы.
+Зарождение: интенсивность `λ = lambda0 · energy · material · stability · medium`, факторы от 0 до 1, не раньше `originTime` непрерывно подходящих условий и только в пустой ячейке. `originMode: 'threshold'` — без случайности, по накоплению ∫λ dt = 1. Событие `life.origin` содержит все факторы. Темп λ относится к каждой водной ячейке отдельно; ∫λ dt копится с момента, когда условия сошлись, выдержка идёт тогда же. Вспышка, унёсшая не меньше десятой части особей, даёт `life.struck` с `by: 'flash'`.
 
 | Модуль | Функции |
 |---|---|
@@ -155,19 +155,21 @@
 
 **Группа** — `world.society.groups[i]`: `{id, name, body, line, people, energy, goal, tech, shelter: 0…1, archive, hypotheses, order, last, born, parents, model, seen, sent, disputes}`. Запись архива: `{id, by, topic: 'flux'|'flash'|'end'|'place'|'claim', about, value, error, unit, event — когда случилось, span — неопределённость этого времени, received, via: 'own'|'message'|'probe', from, limit, missed, repeats, device, noise}`. `missed: true` — ниже предела обнаружения. Поток приведён к расстоянию. Все наблюдения относятся к прошлому источника: свет идёт со скоростью `c`. Без письменности хранятся последние 5 записей.
 
-Гипотеза: `{about, claim: 'steady'|'fading'|'growing', slope, error, hits, misses, last, status: 'open'|'confirmed'|'refuted'}`: строится по трём записям, проверяется только записями, сделанными позже.
+Гипотеза: `{about, claim: 'steady'|'fading'|'growing', slope, error, hits, misses, last, status: 'open'|'confirmed'|'refuted'}`: строится по трём записям, проверяется только записями, сделанными позже, и каждой — один раз. `level` и `slope` — значение и наклон ln(потока) в момент `at`; `made` — когда выдвинута; `used` — ID уже учтённых записей из архива. `work` у группы — что строится сейчас.
 
 Сообщения (`world.society.messages`) идут от места отправки со скоростью `c`, догоняют получателя и не зависят от судьбы отправителя; нужен канал между группами и радиосвязь у обеих сторон (`message.missed` — у получателя её нет), соседям по планете — ничего. Зонды (`probes`) летят к телу со скоростью `probeSpeed` с грузом `people`, `records`, `energy` или `life`. Вещество сверхновой — облако, его граница бьёт группы и жизнь один раз (`front.hit`, `life.struck` с `by: 'front'`).
 
-Команды: `life.implant {body, n?, cell?, traits?}`, `habitat.set {body, set: {material?, waste?, made?}}`; `mind.add {name?, body?}`, `mind.link {a, b, strength}`, `mind.record {carrier, text}`, `mind.replace {carrier, name?, body?}`, `mind.copy {subject}`, `mind.pause {subject, on: true|false}`, `mind.remove {carrier}`; `group.add {…}`, `group.edit {id, set}`, `group.remove {id}`, `group.link {a, b, on?}`, `group.order {id, deed: ключ DEEDS | null, args?: {to, share, tech, cargo: 'records'|'life', take}}`, `archive.lose {id}`. Просьба `rest` действует, пока её не снимут; остальные исполняются один раз, как только возможно.
+Команды: `life.implant {body, n?, cell?, traits?}`, `habitat.set {body, set: {material?, waste?, made?}}`; `mind.add {name?, body?}`, `mind.link {a, b, strength}`, `mind.record {carrier, text}`, `mind.replace {carrier, name?, body?}`, `mind.copy {subject}`, `mind.pause {subject, on: true|false}`, `mind.remove {carrier}`; `group.add {…}`, `group.edit {id, set}`, `group.remove {id}`, `group.link {a, b, on?}`, `group.order {id, deed: ключ DEEDS | null, args?: {to, share, tech, cargo: 'records'|'life', take}}`, `archive.lose {id}`. Просьба `rest` действует, пока её не снимут; остальные исполняются один раз, как только возможно. `trade {to: ID группы, share?}`: соседям по планете запас переходит сразу (`group.shared`), остальным — кораблём, нужны полёты. Лишнее поле в описании любой из этих команд — отказ.
 
 События: `life.origin`, `life.line`, `life.vanished {why}`, `life.extinct`, `life.struck`, `life.implanted`, `life.arrived` (миграция), `habitat.edited`, `group.arose`; `mind.added|linked|recorded|replaced|copied|paused|resumed|reduced`, `mind.merged|parted|ended`; `group.added|edited|removed|linked|unlinked|ordered|observed|saw|foresaw|modelled|sheltered|changed|vanished`, `tech.gained|lost`, `claim.made|confirmed|refuted|disputed` (`independent: true` — к тому же выводу пришли без обмена), `message.sent|received|missed|lost`, `probe.sent|arrived|lost`, `front.hit`, `archive.lost`, `society.ended {life}`.
 
-Задания: `life.genesis {body, window, generations?}`, `society.lastlight {star, after, people?, records?}`, `society.warning {near, far}`, `society.question {group}` (срок вышел — `open`, вопрос остался открытым), `mind.split {a, b}`, `mind.ship {subject}`.
+Задания: `life.genesis {body, window, generations?}`, `society.lastlight {star, after, people?, records?}`, `society.warning {near, far}`, `society.question {group}` (срок вышел — `open`, вопрос остался открытым), `mind.split {a, b}` (носители из двух половин; нужна запись, сделанная, пока они едины), `mind.ship {subject}`.
+
+Серия: величина записывается в конце опыта — при исходе или на горизонте. `median` — по всем опытам; если половина не дождалась исхода, `median: null, late: true`.
 
 Начальные миры: `genesisConfig({lambda0, …параметры})`, `wasteConfig({recycler})`, `ladderConfig()`, `lastLightConfig({fuelTime, goal, tech})`, `observatoriesConfig({link, c})`, `questionConfig({fuelTime, noise})`, `theseusConfig()`, `splitMindConfig({bridge})`.
 
-Слияние тел: среда, носители и группы большего тела переходят к преемнику (часть гибнет), меньшего — гибнут.
+Слияние тел: среда, носители и группы большего тела переходят к преемнику (часть гибнет), меньшего — гибнут. Удаление тела правкой уносит его жителей в той же команде (`systems/evict.js`). `partAt` не может быть выше `joinAt`.
 
 Файлы 0.3 получают новые параметры со значениями по умолчанию; хеш прежнего вида проверяется до переноса.
 

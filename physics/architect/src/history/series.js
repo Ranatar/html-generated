@@ -31,6 +31,7 @@ export function checkPlan(q) {
   else if (Array.isArray(values) && values.length * seeds > SERIES_LIMITS.runs) bad('runs', `Опытов больше ${SERIES_LIMITS.runs}.`, 'Уменьшите число зёрен или значений.');
   const ticks = w.step && q.horizon * w.step.den / w.step.num; if (!(Number.isFinite(q.horizon) && q.horizon > 0 && ticks >= 1 && ticks <= SERIES_LIMITS.ticks)) bad('horizon', `Горизонт — от одного такта до ${SERIES_LIMITS.ticks} тактов.`);
   if (!Object.hasOwn(OUTCOMES, String(q.event))) bad('event', 'Неизвестный исход.'); if (q.noise !== undefined && !['common', 'separate'].includes(q.noise)) bad('noise', 'Политика шума: common или separate.'); if (q.metric && !Object.hasOwn(METRICS, q.metric)) bad('metric', 'Неизвестная величина.');
+  if (q.metric && METRICS[q.metric]?.own && !w.entities.some((b) => b.id === q.body)) bad('body', 'Величине нужно тело из этого мира.');
   return ds;
 }
 
@@ -72,7 +73,9 @@ export function createSeries(plan) {
 export function summarize(plan, rows) {
   return plan.values.map((value) => {
     const own = rows.filter((r) => r && r.value === value), good = own.filter((r) => r.outcome !== 'error'), hits = good.filter((r) => r.outcome === 'event'), times = hits.map((r) => r.t).sort((a, b) => a - b), ends = good.map((r) => r.metric).filter((x) => x !== null), n = good.length;
-    return { value, runs: own.length, n, hits: hits.length, errors: own.length - n, share: n ? hits.length / n : null, interval: wilson(hits.length, n), median: times.length ? (times[(times.length - 1) >> 1] + times[times.length >> 1]) / 2 : null, mean: ends.length ? ends.reduce((a, b) => a + b, 0) / ends.length : null, text: !n ? 'нет данных' : hits.length ? null : `не наблюдалось до ${plan.horizon}` };
+    // половина опытов может не дождаться исхода: тогда медиана — «позже срока», а не среднее из удачных
+    const middle = times.length * 2 > n ? (n % 2 ? times[(n - 1) / 2] : times[n / 2] === undefined ? null : (times[n / 2 - 1] + times[n / 2]) / 2) : null;
+    return { value, runs: own.length, n, hits: hits.length, errors: own.length - n, share: n ? hits.length / n : null, interval: wilson(hits.length, n), median: middle, late: n > 0 && middle === null, mean: ends.length ? ends.reduce((a, b) => a + b, 0) / ends.length : null, text: !n ? 'нет данных' : hits.length ? null : `не наблюдалось до ${plan.horizon}` };
   });
 }
 export const SERIES_COLUMNS = ['run', 'parameter', 'value', 'seed', 'outcome', 'event_kind', 'event_time', 'end_time', 'metric', 'metric_value', 'hash', 'error'];

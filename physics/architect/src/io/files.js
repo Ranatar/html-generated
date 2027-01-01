@@ -61,6 +61,7 @@ export function checkWorld(w, path = 'world') {
   const ds = [];
   for (const id of PROFILES[w.profile].params) { const d = checkParam(w.profile, id, w.params?.[id], `${path}.params.${id}`); if (d) ds.push(d); }
   if (Object.keys(w.params ?? {}).length !== PROFILES[w.profile].params.length) ds.push(...bad('world.params', 'params', 'Набор параметров не соответствует профилю.'));
+  if (w.params?.partAt > w.params?.joinAt) ds.push(...bad('world.params', 'params.partAt', 'Порог распада выше порога объединения.'));
   if (!Array.isArray(w.entities) || w.entities.length > LIMITS.bodies) return [...ds, ...bad('world.entities', 'entities', 'Нет списка тел или он слишком велик.')];
   const ids = new Set();
   w.entities.forEach((b, i) => {
