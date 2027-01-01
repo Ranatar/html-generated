@@ -1,0 +1,41 @@
+% создано make_tex_figs.py
+\providecolor{mplblue}{HTML}{1F77B4}
+\providecolor{mplorange}{HTML}{FF7F0E}
+\providecolor{mplgreen}{HTML}{2CA02C}
+\providecolor{mplred}{HTML}{D62728}
+\providecolor{mplgray}{HTML}{7F7F7F}
+\pgfplotsset{mpl/.style={
+  scale only axis, width=\linewidth-2cm,
+  tick label style={font=\sffamily\scriptsize},
+  label style={font=\sffamily\footnotesize},
+  title style={font=\sffamily\small},
+  grid=major, major grid style={black!12},
+  axis line style={black!70}, tick style={black!70, line width=0.5pt},
+  tick align=outside, major tick length=2.5pt, xtick pos=bottom, ytick pos=left,
+  /pgf/number format/use comma, /pgf/number format/1000 sep=,
+  /pgf/number format/assume math mode=true,
+  legend style={font=\sffamily\scriptsize, draw=black!25, fill=white, fill opacity=0.9,
+                text opacity=1, rounded corners=1.5pt, inner sep=2pt, row sep=-1pt},
+  legend cell align=left,
+}}
+\begin{tikzpicture}
+\begin{axis}[mpl, width=\linewidth-5.6cm, height=4.6cm,
+  xmin=2009.5, xmax=2027.5, ymin=-1.0, ymax=5.6, y dir=reverse,
+  xtick={2010,2012,...,2026}, ytick={0,...,5}, ymajorgrids=false,
+  yticklabels={{Обход перечня по 2-й букве},{Длина не больше 10 букв},{Первая буква А–Л},{Склейки «корень + О + корень»},{Дата ДДММ во втором числе},{Свежие пары — в дни учений}}, yticklabel style={font=\sffamily\footnotesize},
+  title={Отбор слов менялся резко: в марте 2016 и в январе 2021},
+  legend pos=south west, legend style={at={(0.02,0.03)}}]
+\addlegendimage{area legend, fill=mplblue, fill opacity=0.75, draw=mplblue}\addlegendentry{признак действует}
+\addlegendimage{mplred, dashed, line width=0.8pt}\addlegendentry{смена режима}
+\draw[fill=mplblue, fill opacity=0.75, draw=mplblue] (axis cs:2010.682,-0.30) rectangle (axis cs:2015.997,0.30);
+\draw[fill=mplblue, fill opacity=0.75, draw=mplblue] (axis cs:2019.085,-0.30) rectangle (axis cs:2019.578,0.30);
+\draw[fill=mplblue, fill opacity=0.75, draw=mplblue] (axis cs:2010.682,0.70) rectangle (axis cs:2015.997,1.30);
+\draw[fill=mplblue, fill opacity=0.75, draw=mplblue] (axis cs:2016.203,1.70) rectangle (axis cs:2020.999,2.30);
+\draw[fill=mplblue, fill opacity=0.75, draw=mplblue] (axis cs:2016.164,2.70) rectangle (axis cs:2026.914,3.30);
+\draw[fill=mplblue, fill opacity=0.75, draw=mplblue] (axis cs:2021.052,3.70) rectangle (axis cs:2026.914,4.30);
+\draw[fill=mplblue, fill opacity=0.75, draw=mplblue] (axis cs:2022.0,4.70) rectangle (axis cs:2026.914,5.30);
+\draw[mplred, dashed, line width=0.8pt] (axis cs:2016.164,-1.0) -- (axis cs:2016.164,5.6);
+\draw[mplred, dashed, line width=0.8pt] (axis cs:2021.0,-1.0) -- (axis cs:2021.0,5.6);
+\node[font=\sffamily\scriptsize, anchor=center] at (axis cs:2019.329,-0.62) {возврат 2019};
+\end{axis}
+\end{tikzpicture}

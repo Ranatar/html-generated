@@ -1,0 +1,12 @@
+# промежуточные данные скриптов и словари собираются заново (см. README.md)
+data/*.json
+data/*.js
+dicts/
+__pycache__/
+# сборка PDF
+uvb76.tex
+uvb76.pdf
+*.aux
+*.log
+*.out
+*.toc

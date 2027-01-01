@@ -1,0 +1,36 @@
+% создано make_tex_figs.py
+\providecolor{mplblue}{HTML}{1F77B4}
+\providecolor{mplorange}{HTML}{FF7F0E}
+\providecolor{mplgreen}{HTML}{2CA02C}
+\providecolor{mplred}{HTML}{D62728}
+\providecolor{mplgray}{HTML}{7F7F7F}
+\pgfplotsset{mpl/.style={
+  scale only axis, width=\linewidth-2cm,
+  tick label style={font=\sffamily\scriptsize},
+  label style={font=\sffamily\footnotesize},
+  title style={font=\sffamily\small},
+  grid=major, major grid style={black!12},
+  axis line style={black!70}, tick style={black!70, line width=0.5pt},
+  tick align=outside, major tick length=2.5pt, xtick pos=bottom, ytick pos=left,
+  /pgf/number format/use comma, /pgf/number format/1000 sep=,
+  /pgf/number format/assume math mode=true,
+  legend style={font=\sffamily\scriptsize, draw=black!25, fill=white, fill opacity=0.9,
+                text opacity=1, rounded corners=1.5pt, inner sep=2pt, row sep=-1pt},
+  legend cell align=left,
+}}
+\begin{tikzpicture}
+\begin{axis}[mpl, height=5.4cm, xmin=2009.5, xmax=2027.5, ymin=0, ymax=105,
+  xtick={2010,...,2027}, ytick={0,20,...,100},
+  yticklabel={\pgfmathprintnumber{\tick}\,\%}, ylabel={доля слов на А–Л},
+  title={Доля слов на А–Л по полугодиям: 93\,\% в 2016–2020, 51\,\% в остальные годы},
+  legend pos=south east]
+\addplot[draw=none, fill=mplorange, fill opacity=0.15, area legend] coordinates {(2016,0) (2016,105) (2021,105) (2021,0)} \closedcycle;
+\addlegendentry{режим А–Л (03.2016 – 12.2020)}
+\addplot[mplgray, dashed, line width=0.8pt, domain=2009.5:2027.5, samples=2] {51};
+\addlegendentry{среднее вне режима, 51\,\%}
+\addplot[mplblue, line width=1.1pt, mark=*, mark size=1.6pt] coordinates {(2010.75,43) (2011.25,63) (2011.75,55) (2012.25,51) (2012.75,36) (2013.25,53) (2014.25,53) (2014.75,49) (2015.25,54) (2015.75,60) (2016.25,88) (2016.75,100) (2017.25,99) (2017.75,84) (2018.25,96) (2018.75,100) (2019.25,72) (2019.75,90) (2020.25,100) (2020.75,96) (2021.25,55) (2021.75,52) (2022.25,45) (2023.25,44) (2023.75,52) (2024.25,54) (2024.75,52) (2025.25,51) (2025.75,55) (2026.25,49) (2026.75,55)};
+\addlegendentry{доля по полугодию}
+\node[font=\sffamily\scriptsize, anchor=north, align=center, fill=white, fill opacity=0.85, text opacity=1, inner sep=1.5pt] at (axis cs:2019.25,45) {72\,\% в I полугодии 2019:\\[-1pt]возврат старого перечня};
+\draw[black!60, line width=0.4pt, -stealth] (axis cs:2019.25,45) -- (axis cs:2019.25,69);
+\end{axis}
+\end{tikzpicture}
