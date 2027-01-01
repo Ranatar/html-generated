@@ -6,6 +6,7 @@ import { KIND_INFO, buildParts } from '../laws/components.js';
 import { PROFILES, ENGINE_VERSION, checkParam, defaultsOf, diag } from '../laws/params.js';
 import { isVec3 } from '../core/vec.js';
 import { cmpId } from '../core/ids.js';
+import { checkCosmos, COSMIC } from '../core/cosmos.js';
 import { TASKS } from '../scenarios/tasks.js';
 import { createTimeline, replay, replaySteps, CHECKPOINT_EVERY } from '../history/timeline.js';
 import { createRecorder } from '../history/recorder.js';
@@ -72,6 +73,8 @@ export function checkWorld(w, path = 'world') {
     const at = new Map();
     for (const b of w.entities) { if (KIND_INFO[b.kind].extended) continue; const k = b.x.join(), o = at.get(k); if (o && (o.m > 0 || b.m > 0)) ds.push(...bad('body.coincident', 'entities', `Центры тел «${o.name}» и «${b.name}» совпадают.`)); if (!o || b.m > 0) at.set(k, b); }
   }
+  if (w.profile === COSMIC ? w.entities.length : w.cosmos !== undefined) ds.push(...bad('world.cosmos', 'cosmos', 'Области и тела перепутаны.'));
+  if (w.profile === COSMIC && !ds.length) ds.push(...checkCosmos(w.cosmos, w, `${path}.cosmos`, checkWorld));
   const ext = w.ledger?.external;
   if (!ext || !isVec3(ext.momentum) || !isVec3(ext.angular) || !Number.isFinite(ext.energy) || !Number.isFinite(ext.mass) || !Number.isFinite(w.ledger.exchange)) ds.push(...bad('world.ledger', 'ledger', 'Повреждён счёт внешних воздействий.'));
   const ref = w.reference;

@@ -93,6 +93,38 @@
 - **Расширение**: `{id, class: 'view'|'instrument'|'law', label, on: {вид события: (event, projection) => void}}`. Сбой обработчика записывается в `errors()` и не мешает остальным.
 - **Удаление тела задания игроком** — `cancelled`; гибель тела по законам мира — `failed`.
 
+## Космос (R3)
+
+Профиль `cosmic.v1`, такт 1/60. `createWorld({profile: 'cosmic.v1', seed, params, cosmos})`; `bodies` пуст — тела живут в областях. Состояние — `world.cosmos`; у остальных профилей поля нет.
+
+`cosmos` в описании: `{volume?, markers?: [[x,y,z]], grid?: {n, size, amplitude, slope, lump, width, temperature, metal}, domains?: [{name, x, per: {num, den}, config}], channels?: [{from, to, kind: 'mass'|'signal', mode: 'light'|'fixed', delay, factor, amount, every, source, target, name}]}`. `per` — сколько своих тактов область делает за такт космоса; `factor` — перевод единиц массы, обязателен при разных единицах; `amount` и `every` — постоянный поток.
+
+Состояние: `{rules, s: ln a, shift, volume, mass, made, lost, temp, phase, markers, grid, domains: [{id: 'd1', name, x, per, base, world}], channels: [{id: 'k1', …}], parcels, counters}`. Координаты `x` сопутствующие, собственное расстояние — `a·|Δx|`. `world` области — обычный мир со своими ID, зерном, балансом; `physicalHash(область)` не зависит от остальных областей, пока к ней ничего не пришло.
+
+| Модуль | Функции |
+|---|---|
+| `laws/cosmology.js` | `logScale(t, p)` (null у `lcdm`), `hubble(t, s, p)`, `advanceScale(s, t, h, p, shift)`, `phaseOf(t, s, p)`, `forecast(p, until, n)`, `lambdaShare(p)` |
+| `core/cosmos.js` | `measures(world)` → `{lnScale, scale, hubble, density, background, comoving, separation, haloes, starsBorn, planetMass, bound, entropy, contrast}` |
+| `systems/structure.js` | `gridMass(grid)`, `entropy(grid)`, `contrast(grid)`; сетка периодическая, `grid.gas/temp/metal/px/py/wait` по ячейкам `i·n + j`, `grid.halos` |
+
+Параметры — в `laws/params.js`, группы `space`, `matter`, `structure`. `expansion`: `static`, `power` (a = (1 + t/t₀)^p), `exponential`, `cyclic` (a = 1 + B·sin), `inflation`, `lcdm`.
+
+Команды космоса: `domain.add {name, x, per, config}`, `domain.remove {id}`, `channel.add {…}`, `channel.remove {id}`, `channel.send {channel, amount, source?}` и `domain.command {domain, command: {kind, payload}}` — обычная команда внутрь области.
+
+События: `space.phase`, `space.exit` (конец инфляции), `structure.halo` (`facts.cells` — ячейки-источники), `structure.star`, `structure.planets`, `structure.barren` (диск без тяжёлых элементов), `structure.died`, `channel.sent`, `channel.delivered` (`facts.delay`), `channel.dry`, `channel.lost`. Событие области имеет `domain: 'd1'` и ID с приставкой `d1:`.
+
+Вещество списывается у отправителя в момент отправки, один раз; пока оно в пути, оно в `parcels`. Посылке, чей получатель исчез, — `channel.lost`, масса в `cosmos.lost`. Источник вещества (`source: 'on'`) записывает созданное в `cosmos.made` и `ledger.external.mass`.
+
+## Состав законов и конечные миры (R3)
+
+`laws/compose.js`: `compose(modules, {merges, path})` → `{ok, order, edges, diagnostics}`. Модуль — `{id, label, phase, requires, provides, reads: {поле: единица | {unit, from: 'now'|'last'}}, writes: {поле: единица}, conflicts}`. Коды: `module.writers`, `module.cycle`, `module.units`, `module.requires`, `module.conflict`, `module.late`, `module.source`, `module.duplicate`, `module.phase`; у каждой ошибки есть `path` и `fix`. `laws/modules.js`: `MODULES`, `lawsOf(world)`.
+
+`observation/rules.js`: `compile(def)` → `{world, diagnostics}`. `def`: `{label, vars: [{id, label, size, init, open}], inputs: ['u'], actions: [{label, set}], rules: ["x' = x ⊕ u"]}`. Операции: `⊕ ^`, `∧ &`, `∨ |`, `¬ !`, `=`, `≠`, `+` (по модулю размера), `a ? b : c`. Со штрихом справа — новое значение этого такта. `world`: `{init, next(s, номерДействия), actions, open, sees(s)}`.
+
+`observation/ontologies.js`: `ONTOLOGIES`, `worldDef('dualism.epiphenomenal')`, `WORLD_KEYS`. `observation/lab.js`: `createLab({a, b, role: 'explorer'|'author', blind, seed})` → `{lab, diagnostics}`; `ACTIONS.act(lab, {action})`, `.restart`, `.claim(lab, {claim: 'distinguished'|'same'|'equivalent'|'unknown'})`, `.disclose`, `.probe`, `.sensor` → `{lab, diagnostics}`; `projectLab(lab)` — всё, что разрешено видеть; `labFile(lab, дата)`, `readLab(файл)`. До вывода или раскрытия проекция исследователя не содержит ни имён, ни числа, ни значений скрытых переменных.
+
+Исполнитель: `enter {id}` открывает область на экране (кадр показывает её тела и параметры, правки идут внутрь), `lab.new`, `lab.do {what, …}`, `lab.export`.
+
 ## Файл прототипа 1.0
 
 `{version: '1.0', cosmology, philosophy, parameters: {gravityConstant, …}, objects: [{type, position:[3], velocity:[3], mass, …}], statistics: {totalTime}, camera}`

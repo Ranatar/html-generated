@@ -1,0 +1,36 @@
+// Каталог законов физических профилей: то, что действительно считает такт (§4.2, §8.4). Включённость следует из параметров.
+import { PROFILES, diag } from './params.js';
+import { compose } from './compose.js';
+
+const now = (unit) => ({ unit, from: 'now' });
+const has = (...names) => (w) => names.every((n) => PROFILES[w.profile].params.includes(n));
+const on = (name) => (w) => w.params[name] === 'on';
+
+/** active(w) — действует ли закон в таком мире; tests — контрольные опыты. */
+export const MODULES = [
+  { id: 'gravity', label: 'Тяготение', phase: 'dynamics', active: has('epsilon'), provides: ['поле сил'], reads: { 'положение': 'L', 'масса': 'M' }, writes: { 'ускорение': 'L/T²' }, parameters: ['G', 'epsilon', 'method', 'theta'], observables: ['distance', 'e', 'drift'], tests: ['T09', 'T10', 'T13'] },
+  { id: 'kicks', label: 'Случайные импульсы', phase: 'dynamics', active: (w) => w.params.noiseSigma > 0, writes: { 'скорость': 'L/T', 'внешний счёт': 'M·L²/T²' }, reads: { 'масса': 'M' }, parameters: ['noiseSigma'], observables: ['drift'], tests: ['толчки: дисперсия и учёт энергии'] },
+  { id: 'motion', label: 'Движение', phase: 'dynamics', active: has('epsilon'), requires: ['поле сил'], reads: { 'ускорение': now('L/T²') }, writes: { 'положение': 'L', 'скорость': 'L/T' }, parameters: [], observables: ['speed'], tests: ['T13'] },
+  { id: 'contacts', label: 'Столкновения и захват', phase: 'contacts', active: has('contact'), reads: { 'положение': now('L'), 'скорость': now('L/T') }, writes: { 'масса': 'M', 'скорость': 'L/T', 'тепло': 'M·L²/T²' }, parameters: ['contact', 'ejectFraction', 'horizon'], observables: ['mass'], tests: ['T18'] },
+  { id: 'stars', label: 'Эволюция звёзд', phase: 'matter', active: on('evolution'), reads: { 'масса': now('M') }, writes: { 'масса': 'M', 'светимость': 'L☉', 'газ': 'M' }, provides: ['свет'], parameters: ['tau0', 'starRadius', 'collapse'], observables: ['luminosity', 'fuel'], tests: ['T15', 'T16'] },
+  { id: 'gas', label: 'Газ и рождение звёзд', phase: 'matter', active: has('gasCooling'), reads: { 'масса': now('M') }, writes: { 'масса': 'M', 'газ': 'M' }, parameters: ['gasCooling', 'gasCold', 'gasDense', 'formTime', 'formShare'], observables: ['gas'], tests: ['облако рождает звезду'] },
+  { id: 'galaxies', label: 'Встречи галактик', phase: 'matter', active: has('galaxyDrag'), reads: { 'положение': now('L'), 'газ': 'M' }, writes: { 'скорость': 'L/T', 'газ': 'M', 'тепло': 'M·L²/T²' }, parameters: ['galaxyDrag', 'galaxyStrip', 'mergeTime'], observables: ['gas'], tests: ['T19'] },
+  { id: 'climate', label: 'Климат планет', phase: 'climate', active: on('climate'), reads: { 'положение': now('L'), 'светимость': 'L☉' }, writes: { 'температура': 'K' }, parameters: ['eclipses'], observables: ['temperature', 'spread', 'flux'], tests: ['T17'] },
+  { id: 'signals', label: 'Сигналы и приборы', phase: 'signals', active: has('c', 'epsilon'), reads: { 'положение': now('L') }, writes: { 'показания': 'отклик' }, parameters: ['c'], observables: [], tests: ['сигнал приходит через d/c'] },
+  { id: 'scale', label: 'Расширение', phase: 'space', active: has('expansion'), provides: ['масштаб'], writes: { 'масштаб': 'доля' }, parameters: ['expansion', 'expP', 't0', 'hubble', 'cycB', 'cycP', 'cycPhase', 'inflH', 'inflN', 'omegaM', 'omegaR'], observables: ['lnScale', 'hubble', 'separation'], tests: ['T20'] },
+  { id: 'background', label: 'Фон вещества', phase: 'space', active: has('rho0'), requires: ['масштаб'], reads: { 'масштаб': now('доля') }, writes: { 'вещество': 'M', 'фон': 'K' }, parameters: ['source', 'rho0', 'temp0'], observables: ['density', 'background', 'comoving'], tests: ['стационарный мир: плотность и источник'] },
+  { id: 'structure', label: 'Возникновение структуры', phase: 'matter', active: on('structure'), requires: ['масштаб', 'background'], reads: { 'масштаб': now('доля'), 'фон': now('K') }, writes: { 'вещество': 'M', 'гало': 'M' }, parameters: ['coolRate', 'haloDense', 'haloCold', 'haloTime', 'haloShare', 'cloudTime', 'cloudMass', 'starPart', 'planetTime', 'planetShare', 'starLife', 'starEject'], observables: ['haloes', 'starsBorn', 'contrast', 'entropy'], tests: ['одно сгущение порождает гало'] },
+  { id: 'channels', label: 'Каналы между областями', phase: 'channels', active: has('expansion'), requires: ['масштаб'], reads: { 'масштаб': now('доля') }, writes: { 'посылки': 'M' }, parameters: ['c'], observables: [], tests: ['T21'] },
+];
+/** Как складываются вклады нескольких законов в одно поле. */
+export const MERGES = { 'масса': 'переносы складываются, сумма по миру постоянна', 'скорость': 'приращения складываются по порядку фаз', 'газ': 'переносы складываются', 'тепло': 'складывается', 'вещество': 'переносы складываются' };
+
+/** Действующие законы мира и их проверка. extra — добавленные автором модули. */
+export function lawsOf(w, extra = []) {
+  const list = [...MODULES.filter((m) => m.active(w)), ...extra], r = compose(list, { merges: MERGES }), ds = r.diagnostics.slice();
+  // предупреждения о сочетаниях, которые счёт выдержит, но опыт обессмыслят
+  if (w.params.climate === 'on' && w.params.evolution !== 'on') ds.push(diag('pair.light', 'params.evolution', 'Звёзды светят, но не стареют: светимость постоянна.', undefined, 'info'));
+  if (w.params.structure === 'on' && w.params.G === 0) ds.push(diag('pair.gravity', 'params.G', 'При G = 0 сгущения не растут.', 'Задайте G больше нуля.', 'warning'));
+  if (w.params.structure === 'on' && w.params.coolRate === 0) ds.push(diag('pair.cooling', 'params.coolRate', 'Без охлаждения газ не свяжется в гало.', undefined, 'warning'));
+  return { list, order: r.order, edges: r.edges, diagnostics: ds, ok: r.ok };
+}

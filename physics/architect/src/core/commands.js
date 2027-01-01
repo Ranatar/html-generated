@@ -1,12 +1,11 @@
 // Команды — единственный путь правки мира. Пакет применяется целиком или не применяется вовсе.
-import { bodyOf, checkBody, makeBody, makeInstrument, sortedBodies, withReference, timeOf, unknownFields } from './world.js';
+import { createWorld, settle, inDomains, bodyOf, checkBody, makeBody, makeInstrument, sortedBodies, timeOf, unknownFields } from './world.js';
 import { KIND_INFO, COMPONENTS, derive, buildParts, plain } from '../laws/components.js';
 import { INSTRUMENTS } from '../observation/signals.js';
 import { isVec3 } from './vec.js';
 import { bodyId, cmpId } from './ids.js';
 import { checkParam, diag } from '../laws/params.js';
-import { invariants } from '../systems/gravity.js';
-import { add, sub } from './vec.js';
+import { addChannel, addDomain, relaw, send, shares, stampSent, tagEvent } from './cosmos.js';
 import { TASKS, touchTasks } from '../scenarios/tasks.js';
 
 /** Что разрешено роли. Полный набор ролей — R5; правка законов и тел после старта архитектору запрещена. */
@@ -19,6 +18,7 @@ const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, o[k]]));
 
 const HANDLERS = {
   'body.add'(w, p) {
+    if (w.cosmos) return { ds: [inDomains('payload')] };
     const id = bodyId(w.counters.body + 1);
     const b = makeBody(p ?? {}, id, w.params);
     const ds = [...unknownFields(p, 'payload'), ...checkBody(b, w.entities, w.params, 'payload')];
@@ -84,12 +84,39 @@ const HANDLERS = {
     const bad = checkParam(w.profile, p?.name, p?.value, 'payload.value');
     if (bad) return { ds: [bad] };
     const params = { ...w.params, [p.name]: typeof p.value === 'number' ? p.value + 0 : p.value };
+    if (w.cosmos && params.omegaM + params.omegaR > 1 + 1e-12) return { ds: [shares()] };
     const entities = w.entities.map((b) => derive(b, params));
     if (p.name === 'evolution' && p.value === 'on') {
       const ds = entities.flatMap((b) => checkBody(b, entities, params, `entities.${b.id}`));
       if (ds.length) return { ds: [{ ...ds[0], message: `Эволюцию нельзя включить: «${bodyOf(w, ds[0].path.split('.')[1])?.name}». ${ds[0].message}` }] };
     }
-    return { w: { ...w, params, entities }, kind: 'param.changed', who: [], facts: { name: p.name, before: w.params[p.name], after: p.value }, touched: 'all' };
+    return { w: { ...w, params, entities, ...(w.cosmos ? { cosmos: relaw(w.cosmos, timeOf(w), params) } : {}) }, kind: 'param.changed', who: [], facts: { name: p.name, before: w.params[p.name], after: p.value }, touched: 'all' };
+  },
+  'domain.add'(w, p, { create }) {
+    if (!w.cosmos) return { ds: [noCosmos()] };
+    const r = addDomain(w.cosmos, p, w.tick, create, 'payload');
+    return r.cosmos ? { w: { ...w, cosmos: r.cosmos }, kind: 'domain.added', who: [r.id], facts: { name: r.cosmos.domains[r.cosmos.domains.length - 1].name }, touched: [r.id] } : { ds: r.ds };
+  },
+  'domain.remove'(w, p) {
+    const c = w.cosmos, d = c?.domains.find((x) => x.id === p?.id);
+    if (!d) return { ds: [c ? diag('domain.missing', 'payload.id', `Области «${p?.id}» нет.`) : noCosmos()] };
+    const cut = c.channels.filter((q) => q.from === d.id || q.to === d.id).map((q) => q.id);
+    return { w: { ...w, cosmos: { ...c, domains: c.domains.filter((x) => x !== d), channels: c.channels.filter((q) => !cut.includes(q.id)) } }, kind: 'domain.removed', who: [d.id], facts: { name: d.name, channels: cut }, touched: [d.id] };
+  },
+  'channel.add'(w, p) {
+    if (!w.cosmos) return { ds: [noCosmos()] };
+    const r = addChannel(w.cosmos, p, 'payload');
+    return r.cosmos ? { w: { ...w, cosmos: r.cosmos }, kind: 'channel.added', who: [p.from, p.to], facts: { channel: r.id, name: r.cosmos.channels[r.cosmos.channels.length - 1].name }, touched: [] } : { ds: r.ds };
+  },
+  'channel.remove'(w, p) {
+    const q = w.cosmos?.channels.find((x) => x.id === p?.id);
+    if (!q) return { ds: [w.cosmos ? diag('channel.missing', 'payload.id', `Канала «${p?.id}» нет.`) : noCosmos()] };
+    return { w: { ...w, cosmos: { ...w.cosmos, channels: w.cosmos.channels.filter((x) => x !== q) } }, kind: 'channel.removed', who: [q.from, q.to], facts: { channel: q.id, name: q.name }, touched: [] };
+  },
+  'channel.send'(w, p) {
+    if (!w.cosmos) return { ds: [noCosmos()] };
+    const r = send(w.cosmos, p?.channel, p?.amount, { tick: w.tick, t: timeOf(w), settle, source: p?.source });
+    return r.cosmos ? { w: { ...w, cosmos: r.cosmos }, kind: 'channel.sent', who: [r.facts.from], facts: r.facts, touched: [], after: (x, e) => ({ ...x, cosmos: stampSent(x.cosmos, r, e) }) } : { ds: r.ds };
   },
   'task.start'(w, p) {
     const def = Object.hasOwn(TASKS, p?.kind) ? TASKS[p.kind] : null;
@@ -109,6 +136,8 @@ const HANDLERS = {
   },
 };
 
+const noCosmos = () => diag('cosmos.none', 'kind', 'В этом мире нет областей.', 'Они есть у космологического профиля.');
+
 export const byOrder = (a, b) => a.tick - b.tick || a.seq - b.seq || cmpId(a.id, b.id);
 
 /**
@@ -127,11 +156,23 @@ function one(w, cmd) {
   const h = Object.hasOwn(HANDLERS, cmd.kind) ? HANDLERS[cmd.kind] : null;
   if (!h) return { ds: [diag('command.kind', 'kind', `Неизвестная команда «${cmd.kind}».`)] };
   if (!(ROLES[w.party.role] ?? (() => false))(w, cmd.kind)) return { ds: [diag('command.role', 'kind', 'Эта роль не может вмешиваться после старта.', 'Создайте ветвь или смените роль.')] };
-  return h(w, cmd.payload);
+  return h(w, cmd.payload, { create: createWorld });
+}
+
+/** Команда внутрь области: там она исполняется как обычная, а события попадают в общую хронику. */
+function inside(w0, cmd) {
+  const c = w0.cosmos, d = c?.domains.find((x) => x.id === cmd.payload?.domain), k = cmd.payload?.command;
+  if (!d) return { w: w0, events: [], ds: [c ? diag('domain.missing', 'payload.domain', `Области «${cmd.payload?.domain}» нет.`) : noCosmos()] };
+  if (!(ROLES[w0.party.role] ?? (() => false))(w0, String(k?.kind))) return { w: w0, events: [], ds: [diag('command.role', 'kind', 'Эта роль не может вмешиваться после старта.', 'Создайте ветвь или смените роль.')] };
+  const r = execute(d.world, { id: cmd.id, kind: k?.kind, payload: k?.payload });
+  if (r.ds.length) return { w: w0, events: [], ds: r.ds.map((x) => ({ ...x, path: `payload.command.${x.path}` })) };
+  const list = r.events.map((e) => tagEvent(d, e, { entities: [...d.world.entities, ...r.w.entities] }));
+  return { w: { ...w0, revision: w0.revision + 1, halted: null, applied: [...w0.applied, cmd.id], counters: { ...w0.counters, event: w0.counters.event + list.length }, cosmos: { ...c, domains: c.domains.map((x) => (x === d ? { ...d, world: r.w } : x)) } }, events: list, ds: [] };
 }
 
 /** Применить одну команду к текущему такту. При отказе мир возвращается тем же объектом. */
 function execute(w0, cmd) {
+  if (cmd.kind === 'domain.command') return inside(w0, cmd);
   const list = cmd.kind === 'batch' ? cmd.payload?.commands : [cmd];
   if (!Array.isArray(list) || !list.length) return { w: w0, events: [], ds: [diag('command.batch', 'payload.commands', 'Пакет пуст.')] };
   let w = w0;
@@ -147,14 +188,10 @@ function execute(w0, cmd) {
     for (const f of r.before ?? []) { [w, e] = pushEvent(w, { phase: 'commands', ruleId: 'command.' + list[i].kind, origin: 'author', ...f }); events.push(e); }
     [w, e] = pushEvent(w, { phase: 'commands', kind: r.kind, participants: r.who, ruleId: 'command.' + list[i].kind, origin: 'author', facts: { ...r.facts, command: cmd.id } });
     events.push(e);
+    if (r.after) w = r.after(w, e);
   }
   if (all || touched.size) {
-    // вмешательство меняет законы сохранения: разность уходит во внешний счёт
-    const q0 = invariants(w0.entities, w0.params.G, w0.params.epsilon), q1 = invariants(w.entities, w.params.G, w.params.epsilon), ext = w.ledger.external;
-    w = withReference({ ...w, ledger: { ...w.ledger, external: {
-      energy: ext.energy + q1.energy + q1.heat - q0.energy - q0.heat, mass: ext.mass + q1.mass - q0.mass,
-      momentum: add(ext.momentum, sub(q1.momentum, q0.momentum)), angular: add(ext.angular, sub(q1.angular, q0.angular)),
-    } } });
+    w = settle(w0, w);
     const r = touchTasks(w, all ? null : touched);
     w = { ...w, tasks: r.tasks };
     for (const f of r.events) { let e; [w, e] = pushEvent(w, { phase: 'commands', ...f, origin: 'law', causes: events.map((x) => x.id) }); events.push(e); }

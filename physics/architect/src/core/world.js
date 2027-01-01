@@ -2,10 +2,11 @@
 // а откат шага — просто отказ от результата. Класть в мир можно только то, что переживёт JSON.
 import { PROFILES, checkParam, defaultsOf, diag, ENGINE_VERSION } from '../laws/params.js';
 import { KIND_INFO, COMPONENTS, buildParts, derive, checkParts, starOutside, RANGE_TEXT } from '../laws/components.js';
-import { isVec3, vec, sub, norm } from './vec.js';
+import { add, isVec3, vec, sub, norm } from './vec.js';
 import { bodyId, cmpId } from './ids.js';
 import { hashOf } from './canon.js';
 import { invariants } from '../systems/gravity.js';
+import { makeCosmos, canonCosmos, COSMIC } from './cosmos.js';
 
 export const LIMITS = { bodies: 4096, coord: 1e12, mass: 1e12, speed: 1e9, name: 120 };
 export const KINDS = Object.fromEntries(Object.entries(KIND_INFO).map(([k, v]) => [k, v.label]));
@@ -70,6 +71,16 @@ export function withReference(w) {
   return { ...w, reference: { tick: w.tick, energy: q.energy, scale: q.kinetic - q.potential, momentum: q.momentum, angular: q.angular, center: q.center, external: w.ledger.external, exchange: w.ledger.exchange } };
 }
 
+/** Вмешательство меняет законы сохранения: разность уходит во внешний счёт, опорные значения берутся заново. */
+export function settle(w0, w) {
+  const q0 = invariants(w0.entities, w0.params.G, w0.params.epsilon), q1 = invariants(w.entities, w.params.G, w.params.epsilon), ext = w.ledger.external;
+  return withReference({ ...w, ledger: { ...w.ledger, external: {
+    energy: ext.energy + q1.energy + q1.heat - q0.energy - q0.heat, mass: ext.mass + q1.mass - q0.mass,
+    momentum: add(ext.momentum, sub(q1.momentum, q0.momentum)), angular: add(ext.angular, sub(q1.angular, q0.angular)),
+  } } });
+}
+export const inDomains = (path) => diag('cosmos.bodies', path, 'В космологическом профиле тела живут внутри областей.', 'Добавьте область и поместите тело в неё.');
+
 /**
  * Чистая фабрика мира.
  * @param config {{profile, seed, step?, params?, bodies, role?, scenario?, worldId?}}
@@ -88,7 +99,10 @@ export function createWorld(config) {
     if (bad) ds.push(bad); else params[k] = typeof v === 'number' ? v + 0 : v;
   }
   const src = Array.isArray(config.bodies) ? config.bodies : [];
-  if (!Array.isArray(config.bodies)) ds.push(diag('config.bodies', 'bodies', 'Нужен список тел.'));
+  const cosmic = config.profile === COSMIC;
+  if (!Array.isArray(config.bodies) && !(cosmic && config.bodies === undefined)) ds.push(diag('config.bodies', 'bodies', 'Нужен список тел.'));
+  if (cosmic && src.length) ds.push(inDomains('bodies'));
+  if (!cosmic && config.cosmos !== undefined) ds.push(diag('config.cosmos', 'cosmos', 'Области и расширение есть только у космологического профиля.'));
   if (src.length > LIMITS.bodies) return { world: null, diagnostics: [...ds, diag('config.bodies', 'bodies', `Тел больше ${LIMITS.bodies}.`)] };
   const entities = [];
   src.forEach((s, i) => {
@@ -97,14 +111,17 @@ export function createWorld(config) {
     entities.push(b);
   });
   if (ds.some((d) => d.severity === 'error')) return { world: null, diagnostics: ds };
+  const space = cosmic ? makeCosmos(config.cosmos, params, config.seed, createWorld) : null;
+  if (space) { ds.push(...space.ds); if (!space.cosmos) return { world: null, diagnostics: ds }; }
   const world = {
     format: 'architect.world', schema: '2.0', engine: ENGINE_VERSION, rules: RULES,
-    worldId: config.worldId ?? 'w' + hashOf([config.seed, config.profile, step, params, entities]).slice(0, 12), branchId: 'main',
+    worldId: config.worldId ?? 'w' + hashOf([config.seed, config.profile, step, params, entities, ...(space ? [canonCosmos(space.cosmos, physicalHash)] : [])]).slice(0, 12), branchId: 'main',
     profile: config.profile, seed: config.seed, step, params, tick: 0, revision: 0, halted: null,
     entities, pending: [], applied: [], counters: { body: entities.length, event: 0, attempt: 0, signal: 0, instrument: 0 },
     ledger: { external: { energy: 0, momentum: vec(0, 0, 0), angular: vec(0, 0, 0), mass: 0 }, exchange: 0 }, reference: null,
     encounters: [], signals: [], instruments: [], trace: {},
     tasks: [], party: { role: config.role ?? 'sandbox', scenario: config.scenario ?? null },
+    ...(space ? { cosmos: space.cosmos } : {}),
   };
   for (const q of config.instruments ?? []) world.instruments.push(makeInstrument(q, 'i' + String(++world.counters.instrument).padStart(3, '0')));
   return { world: withReference(world), diagnostics: ds };
@@ -128,7 +145,7 @@ export function physicalHash(w) {
     counters: { body: w.counters.body, signal: w.counters.signal, instrument: w.counters.instrument }, ledger: w.ledger, encounters: w.encounters,
     signals: w.signals.map(({ event, ...s }) => s), instruments: w.instruments.map(({ name, log, ...q }) => ({ ...q, log: log.map(({ event, ...r }) => r) })), // eslint-disable-line no-unused-vars
     entities: sortedBodies(w.entities).map(({ name, ...b }) => b), // eslint-disable-line no-unused-vars
-    pending: w.pending,
+    pending: w.pending, ...(w.cosmos ? { cosmos: canonCosmos(w.cosmos, physicalHash) } : {}),
   });
 }
 /** Хеш прогресса заданий — отдельно. */

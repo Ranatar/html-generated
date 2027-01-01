@@ -17,13 +17,16 @@ export function firstDivergence(a, b, metric, tolerance = 1e-9, body = null) {
 }
 export const isMetric = (m) => Object.hasOwn(METRICS, m);
 
+/** Команда внутрь области — это та команда, которую она несёт. */
+export const innerCommand = (c) => (c.kind === 'domain.command' ? { ...c, kind: String(c.payload?.command?.kind), payload: c.payload?.command?.payload } : c);
 /**
  * Сколько условий изменено командами журнала между двумя тактами. Одно условие — одно поле: пакет, который
  * меняет скорости обоих тел пары, — одна правка, а масса и скорость вместе — две. Задания, приборы и имена не в счёт.
  */
 export function countEdits(log, from = 0, to = Infinity) {
   let n = 0;
-  for (const { command: c } of log) {
+  for (const { command } of log) {
+    const c = innerCommand(command);
     if (c.tick < from || c.tick > to) continue;
     const fields = new Set();
     for (const k of c.kind === 'batch' ? c.payload.commands : [c]) {

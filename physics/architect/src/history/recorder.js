@@ -5,6 +5,7 @@ import { knownPotential } from '../core/step.js';
 import { luminosity } from '../laws/stellar.js';
 import { bodyOf, timeOf } from '../core/world.js';
 import { norm, sub } from '../core/vec.js';
+import { measures } from '../core/cosmos.js';
 
 const CAPACITY = 2048, TAIL = 1500, TAIL_STRIDE = 4, MAX_TRACKED = 24;
 /** span — наименьший размах шкалы графика: иначе ошибка счёта рисуется как событие. */
@@ -22,6 +23,19 @@ export const METRICS = {
   fuel: { label: 'Запас топлива', unit: 'M', span: 0, own: 'Q' },
   mass: { label: 'Масса тела', unit: 'M', span: 0, own: 'M' },
   gas: { label: 'Масса газа', unit: 'M', span: 0, own: 'G' },
+  // величины космоса: есть только у космологического профиля
+  lnScale: { label: 'Логарифм масштаба ln a', unit: '', span: 0.1, cosmic: true },
+  hubble: { label: 'Темп расширения H', unit: '1/T', span: 0, cosmic: true },
+  separation: { label: 'Расстояние между областями', unit: 'L', span: 0, cosmic: true },
+  density: { label: 'Средняя плотность', unit: 'M/L³', span: 0, cosmic: true },
+  background: { label: 'Температура фона', unit: 'K', span: 0, cosmic: true },
+  comoving: { label: 'Вещество в сопутствующем объёме', unit: 'M', span: 0, cosmic: true },
+  contrast: { label: 'Наибольшая плотность к средней', unit: '', span: 0.1, cosmic: true },
+  entropy: { label: 'Энтропия распределения', unit: '', span: 0.01, cosmic: true },
+  haloes: { label: 'Число гало', unit: '', span: 1, cosmic: true },
+  starsBorn: { label: 'Родилось звёзд', unit: '', span: 1, cosmic: true },
+  planetMass: { label: 'Масса планет', unit: 'M', span: 0, cosmic: true },
+  bound: { label: 'Доля связанного вещества', unit: 'доля', span: 0.01, cosmic: true },
 };
 
 /** Пара, за которой следят графики: из задания, иначе два самых тяжёлых тела. */
@@ -64,6 +78,7 @@ function own(w) {
 }
 
 function measure(w) {
+  if (w.cosmos) return { tick: w.tick, t: timeOf(w), distance: null, e: null, speed: null, orbitEnergy: null, drift: null, at: {}, own: {}, ...measures(w), dom: Object.fromEntries(w.cosmos.domains.map((d) => [d.id, measure(d.world)])) };
   const s = { tick: w.tick, t: timeOf(w), distance: null, e: null, speed: null, orbitEnergy: null, drift: drift(w).energyError, at: places(w), own: own(w) };
   const pair = watchedPair(w);
   if (pair) {
@@ -73,11 +88,16 @@ function measure(w) {
   return s;
 }
 
+/** Следы внутри областей. */
+const inner = (w) => (w.cosmos ? { dom: Object.fromEntries(w.cosmos.domains.map((d) => [d.id, { at: places(d.world) }])) } : {});
+/** Ряд одной области: те же отсчёты, её величины; время остаётся общим. */
+export const seriesIn = (list, domain) => list.filter((s) => s.dom?.[domain]).map((s) => ({ ...s.dom[domain], tick: s.tick, t: s.t }));
+
 /**
  * Два ряда: list — вся история с растущим прореживанием (графики), tail — последние такты подробно (следы).
  */
 export function createRecorder(root) {
-  let stride = TAIL_STRIDE, list = [measure(root)], tail = [{ tick: root.tick, t: timeOf(root), at: list[0].at }];
+  let stride = TAIL_STRIDE, list = [measure(root)], tail = [{ tick: root.tick, t: timeOf(root), at: list[0].at, ...inner(root) }];
   const put = (arr, s) => { if (arr.length && arr[arr.length - 1].tick === s.tick) arr.pop(); arr.push(s); };
   return {
     sample(w, force = false) {
@@ -86,7 +106,7 @@ export function createRecorder(root) {
         put(list, measure(w));
         if (list.length > CAPACITY) { stride *= 2; list = list.filter((s, i) => i === 0 || s.tick % stride === 0); }
       }
-      put(tail, { tick: w.tick, t: timeOf(w), at: places(w) });
+      put(tail, { tick: w.tick, t: timeOf(w), at: places(w), ...inner(w) });
       if (tail.length > TAIL * 1.25) tail = tail.slice(-TAIL);
     },
     list: () => list,

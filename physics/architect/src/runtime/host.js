@@ -3,7 +3,9 @@
 import { createWorld, timeOf, bodyOf, physicalHash } from '../core/world.js';
 import { createTimeline, activeBranch, advance, issue, fork, worldAt, removeBranch } from '../history/timeline.js';
 import { drift, watchedPair } from '../history/recorder.js';
-import { firstDivergence, describeChange } from '../history/compare.js';
+import { firstDivergence, describeChange, innerCommand } from '../history/compare.js';
+import { measures } from '../core/cosmos.js';
+import { createLab, ACTIONS as LAB, projectLab, labFile, isLabFile, readLab } from '../observation/lab.js';
 import { ancestry, counterparts, full } from '../history/causes.js';
 import { sees } from '../observation/pulsar.js';
 import { elements, circularSpeed, circularVelocity } from '../systems/orbit.js';
@@ -15,25 +17,33 @@ import { diag, PROFILES } from '../laws/params.js';
 
 const FIRST_CHECK_MS = 300, FIRST_CHECK_STEPS = 3000; // порция сверки — 64 такта
 const BUDGET_MS = 10, BACKLOG_S = 0.25, FRAME_EVENTS = 200;
-const STOP_KINDS = new Set(['task.done', 'task.failed', 'body.merged', 'star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born', 'quasar.quenched', 'galaxy.encounter', 'galaxy.merged', 'galaxy.flyby', 'signal.received']);
+const STOP_KINDS = new Set(['task.done', 'task.failed', 'body.merged', 'star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born', 'quasar.quenched', 'galaxy.encounter', 'galaxy.merged', 'galaxy.flyby', 'signal.received', 'space.exit', 'channel.delivered', 'channel.lost']);
+/** Команды самого космоса; остальные, пока открыта область, идут внутрь неё. */
+const OUTER = /^(domain|channel)\./;
+
+/** Файл опыта над конечными мирами — другой формат; null — это не он. */
+function labIn(text) { if (text.length > 4e6) return null; let d; try { d = JSON.parse(text); } catch { return null; } return isLabFile(d) ? readLab(d) : null; }
 
 export function createHost({ post, now }) {
   let tl = null, gen = 0, dirty = false, staged = null;
+  let domain = null, lab = null; // какая область открыта на экране; опыт над конечными мирами
   let running = false, speed = 1, credit = 0, last = null, stopOnEvents = true;
   let viewTick = null, viewWorld = null, notice = null, goal = null;
   let meter = { at: 0, ticks: 0, rate: 0 };
 
   const head = () => activeBranch(tl).head;
   const shown = () => viewWorld ?? head();
+  /** Мир, который сейчас на экране: космос или открытая область. */
+  const scene = (w = shown()) => w.cosmos?.domains.find((d) => d.id === domain)?.world ?? w;
   const perSecond = () => { const s = head().step; return speed * s.den / s.num; };
 
-  function adopt(next) { tl = next; gen++; running = false; credit = 0; viewTick = viewWorld = notice = null; dirty = false; meter = { at: now(), ticks: 0, rate: 0 }; }
+  function adopt(next) { tl = next; gen++; running = false; credit = 0; viewTick = viewWorld = notice = domain = null; dirty = false; meter = { at: now(), ticks: 0, rate: 0 }; }
   function halt(reason) { running = false; credit = 0; goal = null; if (reason) notice = reason; }
 
   function after(r) {
     if (r.done || r.events.length) dirty = true;
     if (!r.ok) halt({ level: 'error', ...r.diagnostics[0] });
-    const e = stopOnEvents && r.events.find((x) => STOP_KINDS.has(x.kind));
+    const e = stopOnEvents && r.events.find((x) => STOP_KINDS.has(x.kind) || (x.kind === 'structure.halo' && x.facts.first));
     if (e) halt({ level: 'event', event: e });
   }
 
@@ -71,7 +81,7 @@ export function createHost({ post, now }) {
 
   function frame() {
     if (!tl) return { type: 'frame', gen, empty: true };
-    const b = activeBranch(tl), w = shown(), pair = watchedPair(w), d = drift(w);
+    const root = shown(), w = scene(root), b = activeBranch(tl), pair = watchedPair(w), d = drift(w);
     const listed = w.entities.filter((x) => !x.tracer), dust = w.entities.length - listed.length;
     const points = new Float32Array(dust * 3), speeds = new Float32Array(dust * 3);
     let k = 0;
@@ -79,20 +89,33 @@ export function createHost({ post, now }) {
     const el = pair && elements(bodyOf(w, pair[0]), bodyOf(w, pair[1]), w.params.G);
     return {
       type: 'frame', gen, running, speed, seeking: !!goal, rate: meter.rate, dirty, notice, stopOnEvents,
-      branch: b.id, tick: w.tick, t: timeOf(w), revision: w.revision, headTick: b.head.tick, headTime: timeOf(b.head), past: viewTick !== null,
-      halted: w.halted, profile: w.profile, units: PROFILES[w.profile].units, scenario: w.party.scenario, role: w.party.role, seed: w.seed, step: w.step, params: w.params,
+      branch: b.id, tick: root.tick, t: timeOf(root), revision: root.revision, domain: w === root ? null : domain, local: { tick: w.tick, t: timeOf(w), step: w.step }, cosmos: root.cosmos ? space(root) : null, headTick: b.head.tick, headTime: timeOf(b.head), past: viewTick !== null,
+      halted: root.halted, profile: w.profile, units: PROFILES[w.profile].units, scenario: root.party.scenario, role: root.party.role, seed: w.seed, step: root.step, params: w.params,
 bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.entities.slice(0, 64)), dust: dust > 64 || !listed.length ? points : null, dustSpeed: dust > 64 || !listed.length ? speeds : null, dustCount: dust,
       total: w.entities.length, encounters: w.encounters, instruments: w.instruments, signals: w.signals.map((q) => ({ id: q.id, kind: q.kind, x: q.x, t: q.t })),
       pulses: w.entities.filter((x) => x.pulsar).map((x) => ({ id: x.id, seenBy: w.entities.filter((o) => o !== x && !o.tracer).filter((o) => { const z = sees(x, o.x); return z.near || z.far; }).map((o) => o.id) })),
       pair, orbit: el && { distance: el.distance, speed: el.speed, e: Number.isFinite(el.e) ? el.e : null, bound: el.bound, energy: el.energy, circular: circularSpeed(w.params.G, bodyOf(w, pair[0]).m + bodyOf(w, pair[1]).m, el.distance, w.params.epsilon), eVec: el.eVec, normal: el.normal, periapsis: el.periapsis, apoapsis: el.apoapsis, period: el.period },
       balance: { energy: d.energyError, momentum: d.momentumError, angular: d.angularError, center: d.center, drift: d.mass > 0 ? scale(d.momentum, 1 / d.mass) : [0, 0, 0], heat: d.heat, mass: d.mass, external: w.ledger.external.energy, exchange: w.ledger.exchange },
       tasks: w.tasks.map((t) => ({ attempt: t.attempt, kind: t.kind, label: TASKS[t.kind].label, goal: TASKS[t.kind].goal, status: t.status, reason: t.reason, args: t.args, fraction: TASKS[t.kind].fraction(t), text: TASKS[t.kind].status(t), hints: TASKS[t.kind].hints, prepared: t.status === 'active' && w.tick === t.startTick })),
-      branches: [...tl.branches.values()].map((x) => ({ id: x.id, name: x.name, parent: x.parent, forkTick: x.forkTick, tick: x.head.tick, t: timeOf(x.head), changes: describeChange(x), change: x.change, done: x.head.tasks.some((k) => k.status === 'done') })),
-      eventCount: b.events.length + b.droppedEvents, events: full(tl, b).slice(-FRAME_EVENTS),
+      branches: [...tl.branches.values()].map((x) => ({ id: x.id, name: x.name, parent: x.parent, forkTick: x.forkTick, tick: x.head.tick, t: timeOf(x.head), changes: describeChange(x), change: x.change, done: [x.head, ...(x.head.cosmos?.domains.map((d) => d.world) ?? [])].some((q) => q.tasks.some((k) => k.status === 'done')) })),
+      eventCount: b.events.length + b.droppedEvents, events: (w === root ? full(tl, b) : full(tl, b).filter((e) => e.domain === domain)).slice(-FRAME_EVENTS),
     };
   }
 
-  const command = (kind, payload) => {
+  /** Космос для сцены и панелей: сетка — в одинарной точности, миры областей — только сводкой. */
+  function space(w) {
+    const c = w.cosmos, g = c.grid;
+    return {
+      ...measures(w), phase: c.phase, made: c.made, lost: c.lost, volume: c.volume, markers: c.markers, channels: c.channels,
+      parcels: c.parcels.slice(0, 200).map((x) => { const q = c.channels.find((k) => k.id === x.channel), A = q && c.domains.find((d) => d.id === q.from), B = q && c.domains.find((d) => d.id === q.to), t = timeOf(w); return { ...x, from: q?.from, to: q?.to, done: x.due !== null ? (x.due > x.sent ? Math.min(1, (t - x.sent) / (x.due - x.sent)) : 1) : A && B ? 1 - x.left / Math.max(1e-12, norm(sub(B.x, A.x))) : 0 }; }),
+      domains: c.domains.map((d) => ({ id: d.id, name: d.name, x: d.x, per: d.per, profile: d.world.profile, units: PROFILES[d.world.profile].units, t: timeOf(d.world), tick: d.world.tick, bodies: d.world.entities.length, mass: d.world.entities.reduce((s, x) => s + x.m, 0), list: d.world.entities.filter((x) => x.m > 0).slice(0, 60).map((x) => ({ id: x.id, name: x.name, m: x.m })) })),
+      grid: g && { n: g.n, size: g.size, gas: Float32Array.from(g.gas), temp: Float32Array.from(g.temp), metal: Float32Array.from(g.metal), halos: g.halos.slice(0, 400).map((q) => ({ id: q.id, cell: q.cell, gas: q.gas, metal: q.metal, born: q.born, stars: q.stars, past: q.past })) },
+    };
+  }
+
+  const command = (kind0, payload0) => {
+    const into = domain && !OUTER.test(kind0) && head().cosmos?.domains.some((d) => d.id === domain);
+    const [kind, payload] = into ? ['domain.command', { domain, command: { kind: kind0, payload: payload0 } }] : [kind0, payload0];
     const w = head(), n = w.applied.length + w.pending.length + 1;
     return issue(tl, { id: 'c' + String(n).padStart(5, '0'), tick: w.tick, seq: n, actorId: 'player', kind, payload });
   };
@@ -138,7 +161,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     pairSpeed({ factor, inCopy, from, tick, name }) {
       need(); halt();
       if (!Number.isFinite(factor) || factor < 0 || factor > 100) return { ok: false, diagnostics: [diag('pair.factor', 'factor', 'Нужно число от 0 до 100.')] };
-      const src = inCopy ? worldAt(tl, from ?? tl.active, tick ?? 0) : shown(), pair = src && watchedPair(src);
+      const src0 = inCopy ? worldAt(tl, from ?? tl.active, tick ?? 0) : shown(), src = src0 && scene(src0), pair = src && watchedPair(src);
       if (!pair) return { ok: false, diagnostics: [diag('pair.none', '', 'В мире нет пары тел.')] };
       const a = bodyOf(src, pair[0]), b = bodyOf(src, pair[1]), { G, epsilon } = src.params, M = a.m + b.m;
       let dir = sub(b.v, a.v);
@@ -150,10 +173,12 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
       if (inCopy) return HANDLERS.fork({ from, tick: tick ?? 0, name: name ?? `Скорость × ${String(factor).replace('.', ',')}`, change, commands });
       return HANDLERS.command({ kind: 'batch', payload: { commands } });
     },
+    /** Открыть область на экране; null — весь космос. */
+    enter({ id = null }) { need(); if (id !== null && !shown().cosmos?.domains.some((d) => d.id === id)) return { ok: false }; domain = id; return { ok: true }; },
     /** Отмена: ветвь из состояния перед последней правкой (не заданием) активной ветви. */
     undo() {
       need(); halt(); closeView();
-      const b = activeBranch(tl), entry = [...b.log].reverse().find((l) => !l.command.kind.startsWith('task.'));
+      const b = activeBranch(tl), entry = [...b.log].reverse().find((l) => !innerCommand(l.command).kind.startsWith('task.'));
       if (!entry) return { ok: false, diagnostics: [diag('undo.none', '', 'В этой ветви нечего возвращать.')] };
       const made = fork(tl, { tick: entry.tick, revision: entry.revision, name: `${b.name} — до правки` });
       dirty = true; notice = null;
@@ -173,7 +198,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     },
 series({ have = {} }) { need(); return { ok: true, series: Object.fromEntries([...tl.branches.values()].map((b) => [b.id, b.recorder.since(have[b.id])])) }; },
     compare({ a, b, metric, tolerance }) { need(); return { ok: true, result: firstDivergence(tl.branches.get(a).recorder.list(), tl.branches.get(b).recorder.list(), metric, tolerance) }; },
-    bodiesOf({ branch, tick }) { need(); const b = tl.branches.get(branch), w = b && worldAt(tl, branch, Math.min(tick, b.head.tick)); return { ok: !!w, tick: w?.tick, bodies: w?.entities.map(({ id, name, kind, m, r, x }) => ({ id, name, kind, m, r, x })) }; },
+    bodiesOf({ branch, tick }) { need(); const b = tl.branches.get(branch), w = b && worldAt(tl, branch, Math.min(tick, b.head.tick)); return { ok: !!w, tick: w?.tick, bodies: w && scene(w).entities.map(({ id, name, kind, m, r, x }) => ({ id, name, kind, m, r, x })) }; },
 /** Карточка события: предыстория и то же событие в соседних ветвях. */
     explain({ event }) {
       need();
@@ -193,6 +218,8 @@ series({ have = {} }) { need(); return { ok: true, series: Object.fromEntries([.
     /** Разбор файла без замены мира; замена — отдельной командой commit. */
     inspect({ text }) {
       staged = null;
+      const other = labIn(text);
+      if (other) { if (other.lab) staged = { lab: other.lab }; return { ok: !!other.lab, kind: 'lab', diagnostics: other.diagnostics }; }
       const f = readFile(text);
       if (!f.kind) return { ok: false, diagnostics: f.diagnostics, summary: f.summary };
       if (f.kind === 'universe') { staged = { timeline: createTimeline(f.world) }; return { ok: true, kind: f.kind, moved: f.moved, info: { bodies: f.world.entities.length, tick: f.world.tick, t: timeOf(f.world) }, diagnostics: [] }; }
@@ -210,10 +237,19 @@ series({ have = {} }) { need(); return { ok: true, series: Object.fromEntries([.
     inspection() { return staged ? { ok: true, pending: !!staged.job, progress: staged.progress ?? null, report: staged.report ?? null } : { ok: false }; },
     /** Прервать сверку: непросчитанные ветви откроются со снимков. */
     stopInspection() { if (staged?.job) Object.assign(staged, staged.job.partial(), { job: null }); return { ok: !!staged, report: staged?.report ?? null }; },
+    // ---------- конечные миры: наружу уходит только проекция ----------
+    'lab.new'({ config }) { const r = createLab(config); if (r.lab) lab = r.lab; return { ok: !!r.lab, diagnostics: r.diagnostics, lab: r.lab ? projectLab(r.lab) : null }; },
+    'lab.do'({ what, ...q }) {
+      if (!lab || !Object.hasOwn(LAB, String(what))) return { ok: false, diagnostics: [diag('lab.none', '', 'Опыт ещё не начат.')] };
+      const r = LAB[what](lab, q); lab = r.lab;
+      return { ok: !r.diagnostics.length, diagnostics: r.diagnostics, lab: projectLab(lab) };
+    },
+    'lab.export'() { return lab ? { ok: true, full: lab.disclosed || lab.role === 'author', text: JSON.stringify(labFile(lab, new Date().toISOString())) } : { ok: false, diagnostics: [] }; },
     discard() { staged = null; return { ok: true }; },
     commit() {
       if (!staged) return { ok: false };
       if (staged.job) Object.assign(staged, staged.job.partial(), { job: null });
+      if (staged.lab) { lab = staged.lab; staged = null; return { ok: true, lab: projectLab(lab) }; }
       const { timeline, report } = staged;
       staged = null; adopt(timeline);
       return { ok: true, report: report ?? null };

@@ -1,6 +1,7 @@
 // Один такт: либо целиком новый мир, либо прежний с описанием сбоя.
 import { runPending, pushEvent } from './commands.js';
-import { sortedBodies, stepLength, LIMITS } from './world.js';
+import { sortedBodies, stepLength, settle, LIMITS } from './world.js';
+import { stepCosmos } from './cosmos.js';
 import { fieldOf, SimError } from '../systems/gravity.js';
 import { applyKicks } from '../systems/kicks.js';
 import { resolveContacts } from '../systems/contacts.js';
@@ -149,6 +150,11 @@ function advance(w0) {
   }
   for (const f of found) emit({ phase: 'matter', ...f });
   for (const f of climate.events) emit({ phase: 'climate', ...f });
+  if (w.cosmos) {
+    const record = (e) => { events.push(e); w = { ...w, counters: { ...w.counters, event: w.counters.event + 1 } }; };
+    const r = stepCosmos(w.cosmos, { params, tick: w0.tick, h, emit, record, advance: step, settle }), ext = w.ledger.external;
+    w = { ...w, cosmos: r.cosmos, ...(r.external > 0 ? { ledger: { ...w.ledger, external: { ...ext, mass: ext.mass + r.external } } } : {}) };
+  }
   // прибор на теле, которое вошло в более крупное, погибает вместе с ним; на большем из двух — остаётся на преемнике
   const heirs = new Map();
   for (const m of real) heirs.set(m.parents[1].m > m.parents[0].m ? m.b : m.a, m.id);
@@ -173,7 +179,7 @@ function advance(w0) {
     for (const f of r.events) emit({ phase: 'tasks', ...f });
   }
   // ссылка на причину нужна живым телам и тем источникам света, по которым планеты ещё остывают
-  if (events.length) { const alive = new Set(bodies.flatMap((b) => (b.climate?.source ? [b.id, b.climate.source] : [b.id]))); if (Object.keys(w.trace).some((id) => !alive.has(id))) w = { ...w, trace: Object.fromEntries(Object.entries(w.trace).filter(([id]) => alive.has(id))) }; }
+  if (events.length) { const alive = new Set(bodies.flatMap((b) => (b.climate?.source ? [b.id, b.climate.source] : [b.id])).concat(w.cosmos ? [...w.cosmos.domains, ...(w.cosmos.grid?.halos ?? [])].map((d) => d.id) : [])); if (Object.keys(w.trace).some((id) => !alive.has(id))) w = { ...w, trace: Object.fromEntries(Object.entries(w.trace).filter(([id]) => alive.has(id))) }; }
   fieldCache.set(w.entities, new WeakMap([[w.params, field]]));
   return { world: w, events, diagnostics: pend.diagnostics, ok: true };
 }

@@ -1,8 +1,10 @@
 // Реестр параметров. У каждого — единицы, границы, потребитель и контрольный опыт; без потребителя параметра нет.
-export const ENGINE_VERSION = '0.2.0';
+export const ENGINE_VERSION = '0.3.0';
 
 const COMMON = ['G', 'epsilon', 'method', 'theta', 'contact', 'ejectFraction', 'horizon', 'c', 'noiseSigma'];
 const STELLAR = ['evolution', 'tau0', 'starRadius', 'collapse', 'climate', 'eclipses'];
+const COSMIC = ['expansion', 'expP', 't0', 'hubble', 'cycB', 'cycP', 'cycPhase', 'inflH', 'inflN', 'omegaM', 'omegaR', 'source', 'rho0', 'temp0', 'G', 'c'];
+const STRUCTURE = ['structure', 'coolRate', 'haloDense', 'haloCold', 'haloTime', 'haloShare', 'cloudTime', 'cloudMass', 'starPart', 'planetTime', 'planetShare', 'starLife', 'starEject'];
 const GAS = ['gasCooling', 'gasCold', 'gasDense', 'formTime', 'formShare'];
 
 /**
@@ -31,10 +33,16 @@ export const PROFILES = {
     status: 'игровое приближение',
     note: 'Галактика — агрегат с профилем плотности. Трассеры показывают поле и массы не добавляют.',
   },
+  'cosmic.v1': {
+    label: 'Космологический', units: { length: 'L', mass: 'M', time: 'T' },
+    step: { num: 1, den: 60 }, params: [...COSMIC, ...STRUCTURE], defaults: { c: 5, G: 0.1 },
+    status: 'игровое приближение',
+    note: 'Расширение действует на расстояния между областями и на газ в сетке. Внутри области — свой мир со своими законами; связанные системы расширение не растягивает.',
+  },
 };
 
 /** Группы — только для интерфейса. */
-export const GROUPS = { gravity: 'Тяготение', contact: 'Столкновения', stars: 'Звёзды', light: 'Свет и климат', gas: 'Газ и галактики', noise: 'Случайность' };
+export const GROUPS = { gravity: 'Тяготение', contact: 'Столкновения', stars: 'Звёзды', light: 'Свет и климат', gas: 'Газ и галактики', space: 'Пространство', matter: 'Вещество', structure: 'Возникновение структуры', noise: 'Случайность' };
 
 export const PARAMS = {
   G: { group: 'gravity', label: 'Гравитационная постоянная', unit: 'L³/(M·T²)', def: 1, min: 0, max: 100, consumer: 'systems/gravity.js', effect: 'Сила притяжения каждой пары тел. При G = 0 тела летят прямо.', control: 'T13, «G = 0 — прямые»' },
@@ -55,6 +63,33 @@ export const PARAMS = {
   galaxyDrag: { group: 'gas', label: 'Торможение о газ', unit: '1/T', def: 4, min: 0, max: 1000, consumer: 'systems/galaxies.js', effect: 'Насколько быстро газ двух перекрывшихся галактик гасит их относительную скорость.', control: 'T19' },
   galaxyStrip: { group: 'gas', label: 'Сдувание газа', unit: '1/T', def: 0.3, min: 0, max: 1000, consumer: 'systems/galaxies.js', effect: 'Какая доля газа теряется за единицу времени при полном перекрытии.', control: 'T19' },
   mergeTime: { group: 'gas', label: 'Время слияния', unit: 'T', def: 1, min: 0, max: 1e6, consumer: 'systems/galaxies.js', effect: 'Сколько связанная пара галактик должна перекрываться, чтобы стать одной.', control: 'T19' },
+  expansion: { group: 'space', label: 'Закон расширения', unit: '', def: 'static', values: { static: 'масштаб постоянен', power: 'степенной', exponential: 'экспоненциальный', cyclic: 'циклический', inflation: 'инфляция и горячая фаза', lcdm: 'по долям вещества и Λ' }, consumer: 'laws/cosmology.js', effect: 'Как меняется масштаб a: расстояния между областями равны a·|Δx|.', control: 'T20, «законы масштаба»' },
+  expP: { group: 'space', label: 'Показатель p', unit: '', def: 0.5, min: 0.01, max: 10, needs: ['expansion', 'power'], consumer: 'laws/cosmology.js', effect: 'a = (t/t₀)^p: 1/2 у горячего мира, 2/3 у холодного вещества, больше 1 — ускорение.', control: '«законы масштаба»' },
+  t0: { group: 'space', label: 'Возраст в начале t₀', unit: 'T', def: 1, min: 1e-6, max: 1e6, needs: ['expansion', 'power'], consumer: 'laws/cosmology.js', effect: 'Мир начинается с конечного горячего состояния, а не с нулевого масштаба.', control: '«законы масштаба»' },
+  hubble: { group: 'space', label: 'Темп расширения H', unit: '1/T', def: 0.1, min: 0, max: 100, needs: ['expansion', ['exponential', 'lcdm']], consumer: 'laws/cosmology.js', effect: 'Доля, на которую растёт масштаб за единицу времени. Для модели с Λ — темп при a = 1.', control: '«законы масштаба»' },
+  cycB: { group: 'space', label: 'Размах цикла B', unit: 'доля', def: 0.5, min: 0.01, max: 0.95, needs: ['expansion', 'cyclic'], consumer: 'laws/cosmology.js', effect: 'Масштаб колеблется от 1 − B до 1 + B.', control: 'T20' },
+  cycP: { group: 'space', label: 'Период цикла P', unit: 'T', def: 10, min: 1e-3, max: 1e6, needs: ['expansion', 'cyclic'], consumer: 'laws/cosmology.js', effect: 'Через P расстояния возвращаются. Возраст и память мира не сбрасываются.', control: 'T20' },
+  cycPhase: { group: 'space', label: 'Начальная фаза φ', unit: '°', def: 0, min: 0, max: 360, needs: ['expansion', 'cyclic'], consumer: 'laws/cosmology.js', effect: 'С какого места цикла начинается мир.', control: '«законы масштаба»' },
+  inflH: { group: 'space', label: 'Темп инфляции Hᵢ', unit: '1/T', def: 5, min: 1e-3, max: 1000, needs: ['expansion', 'inflation'], consumer: 'laws/cosmology.js', effect: 'Темп в быстрой фазе; после выхода темп убывает без скачка.', control: '«инфляция: отношение exp(N), один выход»' },
+  inflN: { group: 'space', label: 'Число e-кратных расширений N', unit: '', def: 10, min: 0.1, max: 200, needs: ['expansion', 'inflation'], consumer: 'laws/cosmology.js', effect: 'За инфляцию масштаб вырастает ровно в exp(N) раз.', control: '«инфляция: отношение exp(N), один выход»' },
+  omegaM: { group: 'space', label: 'Доля вещества Ωₘ', unit: 'доля', def: 0.3, min: 0, max: 1, needs: ['expansion', 'lcdm'], consumer: 'laws/cosmology.js', effect: 'Доля вещества при a = 1. ΩΛ — остаток до единицы.', control: '«Λ и вещество: экспонента и степень»' },
+  omegaR: { group: 'space', label: 'Доля излучения Ωᵣ', unit: 'доля', def: 0, min: 0, max: 1, needs: ['expansion', 'lcdm'], consumer: 'laws/cosmology.js', effect: 'Доля излучения при a = 1; важна при малом масштабе.', control: '«Λ и вещество: экспонента и степень»' },
+  source: { group: 'matter', label: 'Рождение вещества', unit: '', def: 'off', values: { off: 'нет, плотность падает', on: 'поддерживает плотность' }, consumer: 'core/cosmos.js', effect: 'Источник добавляет ρ₀ на каждую единицу нового объёма и записывает это во внешний счёт.', control: '«стационарный мир: плотность и источник»' },
+  rho0: { group: 'matter', label: 'Начальная плотность ρ₀', unit: 'M/L³', def: 1, min: 0, max: 1e6, consumer: 'core/cosmos.js', effect: 'Плотность вещества в начале; её же поддерживает источник.', control: '«стационарный мир: плотность и источник»' },
+  temp0: { group: 'matter', label: 'Температура фона в начале', unit: 'K', def: 10, min: 0, max: 1e12, consumer: 'core/cosmos.js', effect: 'Падает как 1/a; холоднее фона газ не становится.', control: '«горячее начало: ρ ~ a⁻³, T ~ a⁻¹»' },
+  structure: { group: 'structure', label: 'Сетка газа', unit: '', def: 'off', values: { off: 'не считать', on: 'считать' }, consumer: 'systems/structure.js', effect: 'Газ на сетке течёт, остывает и сгущается в гало, звёзды и планеты.', control: '«одно сгущение порождает гало»' },
+  coolRate: { group: 'structure', label: 'Темп охлаждения', unit: 'L³/(M·T)', def: 1, min: 0, max: 1e6, needs: ['structure', 'on'], consumer: 'systems/structure.js', effect: 'Плотный газ остывает быстрее. При нуле сгущения держит давление.', control: '«без охлаждения звёзд нет»' },
+  haloDense: { group: 'structure', label: 'Порог сгущения', unit: 'средних плотностей', def: 5, min: 1.01, max: 1e6, needs: ['structure', 'on'], consumer: 'systems/structure.js', effect: 'Во сколько раз ячейка должна быть плотнее средней.', control: '«одно сгущение порождает гало»' },
+  haloCold: { group: 'structure', label: 'Порог холода для гало', unit: 'K', def: 200, min: 0, max: 1e9, needs: ['structure', 'on'], consumer: 'systems/structure.js', effect: 'Газ теплее порога не связывается.', control: '«без охлаждения звёзд нет»' },
+  haloTime: { group: 'structure', label: 'Задержка гало', unit: 'T', def: 0.3, min: 0, max: 1e6, needs: ['structure', 'on'], consumer: 'systems/structure.js', effect: 'Сколько ячейка должна оставаться плотной и холодной.', control: '«одно сгущение порождает гало»' },
+  haloShare: { group: 'structure', label: 'Доля газа в гало', unit: 'доля', def: 0.5, min: 0.01, max: 0.9, needs: ['structure', 'on'], consumer: 'systems/structure.js', effect: 'Какая часть газа ячейки и её соседей связывается.', control: '«одно сгущение порождает гало»' },
+  cloudTime: { group: 'structure', label: 'Задержка облака', unit: 'T', def: 0.5, min: 1e-3, max: 1e6, needs: ['structure', 'on'], consumer: 'systems/structure.js', effect: 'Сколько газ гало собирается в облако перед рождением звёзд.', control: '«лестница: у звезды есть гало, у планет — диск»' },
+  cloudMass: { group: 'structure', label: 'Порог массы облака', unit: 'M', def: 0.5, min: 0, max: 1e9, needs: ['structure', 'on'], consumer: 'systems/structure.js', effect: 'Меньшее облако звёзд не даёт.', control: '«лестница: у звезды есть гало, у планет — диск»' },
+  starPart: { group: 'structure', label: 'Доля облака в звёзды', unit: 'доля', def: 0.3, min: 0.01, max: 0.9, needs: ['structure', 'on'], consumer: 'systems/structure.js', effect: 'Десятая часть этого вещества остаётся диском.', control: '«лестница: у звезды есть гало, у планет — диск»' },
+  planetTime: { group: 'structure', label: 'Задержка планет', unit: 'T', def: 0.5, min: 0, max: 1e6, needs: ['structure', 'on'], consumer: 'systems/structure.js', effect: 'Сколько диск собирается в планеты.', control: '«лестница: у звезды есть гало, у планет — диск»' },
+  planetShare: { group: 'structure', label: 'Доля диска в планеты', unit: 'доля', def: 0.3, min: 0, max: 1, needs: ['structure', 'on'], consumer: 'systems/structure.js', effect: 'При содержании тяжёлых элементов 2 % и больше. У первых звёзд их нет, поэтому нет и планет.', control: '«планеты требуют тяжёлых элементов»' },
+  starLife: { group: 'structure', label: 'Срок жизни звёзд', unit: 'T', def: 1, min: 1e-3, max: 1e9, needs: ['structure', 'on'], consumer: 'systems/structure.js', effect: 'После этого звёзды гаснут и возвращают часть газа.', control: '«выброс обогащает газ»' },
+  starEject: { group: 'structure', label: 'Доля выброса звёзд', unit: 'доля', def: 0.3, min: 0, max: 0.95, needs: ['structure', 'on'], consumer: 'systems/structure.js', effect: 'Выброс несёт тяжёлые элементы следующим поколениям.', control: '«выброс обогащает газ»' },
   gasCooling: { group: 'gas', label: 'Время остывания газа', unit: 'T', def: 5, min: 1e-6, max: 1e12, consumer: 'systems/clouds.js', effect: 'За это время температура облака падает в e раз.', control: '«без остывания звезда не рождается»' },
   gasCold: { group: 'gas', label: 'Порог холода', unit: 'K', def: 100, min: 0, max: 1e9, consumer: 'systems/clouds.js', effect: 'Облако теплее этого порога держится давлением, холоднее — сжимается.', control: '«без остывания звезда не рождается»' },
   gasDense: { group: 'gas', label: 'Порог плотности', unit: 'M/L³', def: 50, min: 1e-12, max: 1e30, consumer: 'systems/clouds.js', effect: 'При такой средней плотности начинается отсчёт до рождения звезды.', control: '«облако рождает звезду»' },
@@ -63,6 +98,8 @@ export const PARAMS = {
 };
 
 export const defaultsOf = (profile) => Object.fromEntries(PROFILES[profile].params.map((id) => [id, PROFILES[profile].defaults[id] ?? PARAMS[id].def]));
+/** Действует ли параметр при нынешних значениях остальных. */
+export const isActive = (def, params) => !def.needs || [def.needs[1]].flat().includes(params[def.needs[0]]);
 /** Единица параметра в обозначениях профиля: L, M, T заменяются его единицами. */
 export function unitOf(profile, unit) {
   const u = PROFILES[profile].units;
