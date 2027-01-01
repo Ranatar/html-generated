@@ -11,7 +11,7 @@ export const SOCIETY_RULES = { 'group.step': 1, 'group.archive': 1, 'message.fro
 export const SOCIETY_LIMITS = { groups: 32, archive: 400, messages: 400, probes: 64, memory: 5 };
 export const GOALS = { survive: 'выжить', know: 'узнать', spread: 'расселиться' };
 /** Порядок действий фиксирован: при равной пользе выбирается первое. */
-export const DEEDS = { shelter: 'строить укрытие', migrate: 'переселяться', warn: 'предупредить', publish: 'передать записи', learn: 'осваивать умение', repeat: 'повторить измерение', observe: 'наблюдать', model: 'строить модель', probe: 'послать зонд', trade: 'поделиться запасом', change: 'менять среду', rest: 'копить силы' };
+export const DEEDS = { shelter: 'строить укрытие', migrate: 'переселяться', warn: 'предупредить', publish: 'передать записи', learn: 'осваивать умение или строить прибор', repeat: 'повторить измерение', observe: 'наблюдать', model: 'строить модель', probe: 'послать зонд', trade: 'поделиться запасом', change: 'менять среду', rest: 'копить силы' };
 const ORDER = Object.keys(DEEDS), SUN = 0.0796, nid = (k, n) => k + String(n).padStart(4, '0');
 const has = (g, k) => g.tech.includes(k);
 

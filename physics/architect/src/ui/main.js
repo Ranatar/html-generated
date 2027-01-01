@@ -41,7 +41,7 @@ function buildTop() {
 }
 
 function buildStageTools() {
-  const LAYERS = [['trails', 'Следы', (f) => f.bodies.length > 0], ['forecast', 'Прогноз', foreseen], ['vectors', 'Скорости', (f) => f.bodies.length > 0], ['grid', 'Сетка'], ['zones', 'Зона тепла', (f) => f.params.climate === 'on'], ['halo', 'Тёмная материя', (f) => f.bodies.some((b) => b.galaxy || b.halo)], ['signals', 'Сигналы', (f) => f.instruments.length > 0 || app.waves.length > 0], ['ghosts', 'Другие ветви', (f) => f.branches.length > 1]];
+  const LAYERS = [['trails', 'Следы', (f) => f.bodies.length > 0], ['forecast', 'Прогноз', foreseen], ['vectors', 'Скорости', (f) => f.bodies.length > 0], ['grid', 'Сетка'], ['zones', 'Зона тепла', (f) => f.params.climate === 'on'], ['halo', 'Тёмная материя', (f) => f.bodies.some((b) => b.galaxy || b.halo)], ['signals', 'Сигналы', (f) => f.instruments.length > 0 || app.waves.length > 0 || !!f.society], ['ghosts', 'Другие ветви', (f) => f.branches.length > 1]];
   const buttons = LAYERS.map(([k, l]) => h('button', { 'data-layer': k, onclick: () => toggle(k) }, l));
   const coords = h('button', { id: 'comoving', title: 'Сопутствующие координаты не растут вместе с масштабом', onclick: () => { app.comoving = !app.comoving; refresh(true); } }, 'Без расширения');
   const size = h('button', { onclick: () => { app.trueScale = !app.trueScale; refresh(true); } }, 'Размеры 1 : 1');
@@ -65,7 +65,7 @@ function buildStageTools() {
     show(monitor, app.diagnostics);
     if (app.diagnostics) text(monitor, [`Картинка: ${app.quality.fps} кадров/с, ${num(app.quality.cost, 2)} мс на кадр, качество «${LEVELS[app.quality.level].label.toLowerCase()}»${app.quality.auto ? ' (автоматически)' : ''}`, `Расчёт: ${app.mode === 'worker' ? 'отдельный поток' : app.mode === 'main' ? 'основной поток — ' + (app.modeWhy ?? '') : 'сбой'}, ${num(f.rate, 3)} ${units().T} в секунду`, `Тел: ${f.total}, такт ${f.step.num}/${f.step.den} ${units().T}, зерно ${f.seed}`, `Дрейф энергии ${num(f.balance.energy, 2)}`].join('\n'));
     const n = app.toast ? { key: app.toast.message, text: app.toast.message, level: app.toast.level } : f.halted ? { key: f.halted.code, text: `Мир остановлен. ${f.halted.message}`, level: 'error' }
-      : f.notice?.level === 'event' && !f.running ? { key: f.notice.event.id + f.branch, text: describe(f.notice.event, namesIn(f.notice.event)), level: f.notice.event.kind === 'task.done' ? 'good' : 'event', event: f.notice.event.id } : f.notice?.level === 'limit' ? { key: 'limit', text: f.notice.message, level: 'event' } : f.notice?.level === 'error' ? { key: f.notice.code, text: f.notice.message, level: 'error' } : null;
+      : f.notice?.level === 'event' && !f.running ? { key: f.notice.event.id + f.branch, text: describe(f.notice.event, namesIn(f.notice.event)), level: ['task.done', 'life.origin'].includes(f.notice.event.kind) ? 'good' : 'event', event: f.notice.event.id } : f.notice?.level === 'limit' ? { key: 'limit', text: f.notice.message, level: 'event' } : f.notice?.level === 'error' ? { key: f.notice.code, text: f.notice.message, level: 'error' } : null;
     if ((n?.key ?? '') !== noticeKey) { noticeKey = n?.key ?? ''; notice.className = n ? n.level : ''; notice.replaceChildren(...(n ? [n.text, n.event ? h('button', { class: 'small', onclick: () => { app.dockTab = 'log'; app.panel = 'dock'; app.openCard(n.event); } }, 'Почему?') : null].filter(Boolean) : [])); }
   });
 }
@@ -136,7 +136,7 @@ function paint() {
   const sites = f.instruments.map((i) => ({ name: i.name, x: i.body ? body(i.body)?.x : i.x, body: i.body })).filter((i) => i.x && !i.body);
   app.enlarged = stage.draw({
     bodies: f.bodies, dust: f.dust, dustGroup: app.dustGroup, trails, ghosts, forecast, arrows, selected: app.selected, center: f.balance.center, draft, layers: app.layers, trueScale: app.trueScale, calm: app.calm, quality: q, unit: units().L, params: f.params, t: f.local.t, cosmos: f.cosmos && !f.domain ? { cosmos: f.cosmos, k: shownScale(f.cosmos, app.comoving), cold: f.params.haloCold } : null,
-    light: lights[0]?.x, zones: app.layers.zones && f.bodies.length <= 60 ? zones(f, planet) : [], waves, instruments: sites,
+    light: lights[0]?.x, zones: app.layers.zones && f.bodies.length <= 60 ? zones(f, planet) : [], waves, instruments: sites, society: f.society && app.layers.signals ? { ...f.society, c: f.params.c, now: f.local.t } : null,
   }).enlarged;
 }
 app.paint = paint;

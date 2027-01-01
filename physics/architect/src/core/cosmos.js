@@ -108,7 +108,7 @@ export function send(c, id, amount, { tick, t, settle, source }, path = 'payload
 }
 
 /** Событие области в общей хронике: номера получают приставку, at — общий такт и время (tick и time остаются местными). */
-export const tagEvent = (d, e, w, at) => ({ ...e, at, id: `${d.id}:${e.id}`, causes: e.causes.map((c) => (c.startsWith('^') ? c.slice(1) : `${d.id}:${c}`)), domain: d.id, names: Object.fromEntries(e.participants.map((id) => [id, w.entities.find((b) => b.id === id)?.name]).filter(([, n]) => n)) });
+export const tagEvent = (d, e, w, at) => ({ ...e, at, id: `${d.id}:${e.id}`, causes: e.causes.map((c) => (c.startsWith('^') ? c.slice(1) : `${d.id}:${c}`)), domain: d.id, names: Object.fromEntries(e.participants.map((id) => [id, w.entities.find((b) => b.id === id)?.name ?? (e.participants[0] === id ? e.facts.name : undefined)]).filter(([, n]) => n)) });
 
 /**
  * Такт космоса. emit — записать событие и вернуть его; advance — такт мира области.

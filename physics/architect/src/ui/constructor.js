@@ -15,7 +15,7 @@ import { COSMIC } from '../core/cosmos.js';
 import { KINDS } from '../core/world.js';
 
 const STEPS = ['Основания', 'Пространство и время', 'Законы', 'Начальное состояние', 'Доступ и цели'];
-const PHASE_NAMES = { space: 'пространство', dynamics: 'движение', contacts: 'столкновения', matter: 'вещество', climate: 'климат', signals: 'сигналы', channels: 'каналы', rules: 'правила' };
+const PHASE_NAMES = { space: 'пространство', dynamics: 'движение', contacts: 'столкновения', matter: 'вещество', climate: 'климат', life: 'жизнь', minds: 'субъекты', society: 'общества', signals: 'сигналы', channels: 'каналы', rules: 'правила' };
 const ROLES = { sandbox: ['Песочница', 'Можно вмешиваться в любой момент и отменять правки ветвью.'], architect: ['Архитектор', 'Законы и тела задаются до старта. После первого такта — только наблюдение; правка начнёт новую ветвь из начала.'] };
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const newSeed = () => 'мир-' + Array.from({ length: 6 }, () => 'абвгдежзиклмнопрстуфхцчшэюя0123456789'[Math.floor(Math.random() * 36)]).join('');
@@ -59,14 +59,23 @@ export function constructorDialog() {
     ]; },
     () => [
       h('div', { class: 'inline' }, (() => { const i = h('input', { type: 'text', maxlength: 120, value: config.seed, id: 'seed', 'aria-label': 'Зерно', onchange: () => { if (i.value.trim()) config.seed = i.value.trim(); changed(); } }); return field('Зерно случайности', '', i); })(), h('button', { class: 'small', onclick: async () => { try { await navigator.clipboard.writeText(config.seed); say('Зерно скопировано.'); } catch { say('Буфер обмена недоступен: выделите зерно и скопируйте вручную.', 'error'); } } }, 'Скопировать'), h('button', { class: 'small', onclick: () => { config.seed = newSeed(); changed(true); } }, 'Новое'), h('button', { class: 'small', onclick: () => { const b = base(); Object.assign(config, { seed: b.seed, ...(b.bodies ? { bodies: b.bodies } : {}), ...(b.cosmos ? { cosmos: b.cosmos } : {}) }); changed(true); } }, 'Сбросить раздел')),
-      ...(config.profile === COSMIC ? space() : bodies()),
+      ...(config.profile === COSMIC ? space() : [...bodies(), citizens()]),
     ],
     () => [
       h('h3', {}, 'Кто вы в этом мире'), h('div', { class: 'choices' }, Object.entries(ROLES).map(([k, [t, x]]) => h('button', { class: k === role ? 'on' : '', 'aria-pressed': String(k === role), 'data-role': k, onclick: () => { role = k; changed(true); } }, h('strong', {}, t), h('span', {}, x)))),
       h('h3', {}, 'Цель'), SCENARIOS[key].task ? h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!task, onchange: (e) => { task = e.target.checked ? SCENARIOS[key].task : null; changed(); } }), 'Дать задание образца') : h('p', { class: 'dim' }, 'У этого образца нет задания. Его можно выбрать после создания мира.'),
-      h('p', { class: 'dim' }, 'Роли Демиурга, Исследователя и Внутреннего наблюдателя появятся вместе с жизнью и обществами. Опыт с ограниченным наблюдением уже есть: «Двойники».'),
+      h('p', { class: 'dim' }, 'Роли Демиурга, Исследователя и Внутреннего наблюдателя появятся в следующем выпуске. Опыт с ограниченным наблюдением уже есть: «Двойники».'),
     ],
   ];
+  /** Кто живёт в образце. Новых жителей проще селить уже в мире — на нулевом такте это разрешено всем ролям. */
+  function citizens() {
+    const nameAt = (id) => config.bodies[Number(String(id).slice(1)) - 1]?.name ?? id, rows = [
+      ...(config.life ?? []).flatMap((q) => (q.lines ?? []).map((l, i) => [`Жизнь: ${nameAt(q.body)}, особей ${l.n ?? 20}`, () => { q.lines.splice(i, 1); }])),
+      ...(config.society?.groups ?? []).map((g, i) => [`Группа «${g.name ?? i + 1}»: ${nameAt(g.body)}, людей ${g.people ?? 100}`, config.society.links?.length ? () => { const id = `g${String(i + 1).padStart(4, '0')}`, old = (x) => Number(x.slice(1)), shift = (x) => (old(x) > i + 1 ? `g${String(old(x) - 1).padStart(4, '0')}` : x); config.society.links = config.society.links.filter((x) => x.a !== id && x.b !== id).map((x) => ({ ...x, a: shift(x.a), b: shift(x.b) })); config.society.groups.splice(i, 1); } : () => config.society.groups.splice(i, 1)]),
+    ];
+    return h('section', {}, h('h3', {}, 'Жители'), rows.length ? h('ul', { class: 'plain-list' }, rows.map(([t, drop]) => h('li', {}, t, ' ', h('button', { class: 'small', onclick: () => { drop(); changed(true); } }, 'Убрать')))) : null, config.minds ? h('p', {}, `Носителей: ${config.minds.carriers.length}. `, h('button', { class: 'small', onclick: () => { delete config.minds; changed(true); } }, 'Убрать')) : null,
+      h('p', { class: 'dim' }, `${rows.length || config.minds ? '' : 'Никого. '}Заселить планету и поселить группы можно до первого такта прямо в мире: выберите планету, и справа появятся нужные кнопки.`));
+  }
   function bodies() {
     const list = config.bodies.map((b, i) => [b, i]).filter(([b]) => !b.tracer), dust = config.bodies.length - list.length, u = PROFILES[config.profile].units;
     return [h('div', { class: 'scroll' }, h('table', { class: 'data' }, h('thead', {}, h('tr', {}, ['Тело', 'Вид', `Масса, ${u.mass}`, ''].map((x) => h('th', {}, x)))), h('tbody', {}, list.slice(0, 40).map(([b, i]) => { const m = b.galaxy ? h('span', {}, 'сумма частей') : numberInput(() => b.m, (v) => { b.m = v; changed(); }, { 'aria-label': `Масса: ${b.name}` }); if (!b.galaxy) inputs.push(m); return h('tr', {}, h('td', {}, b.name ?? `Тело ${i + 1}`), h('td', {}, KINDS[b.kind ?? 'body']), h('td', {}, m), h('td', {}, h('button', { class: 'small', 'aria-label': `Убрать: ${b.name}`, onclick: () => { config.bodies.splice(i, 1); changed(true); } }, 'Убрать'))); })))), h('p', { class: 'dim' }, [list.length > 40 ? `Показано 40 тел из ${list.length}.` : '', dust ? `Трассеров: ${dust}.` : '', 'Новые тела удобнее ставить на сцене: там виден прогноз.'].filter(Boolean).join(' '))];

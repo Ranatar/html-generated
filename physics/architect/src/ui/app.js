@@ -119,10 +119,16 @@ export function say(message, level = 'info') {
   refresh(true);
 }
 export const body = (id) => app.frame?.bodies?.find((b) => b.id === id) ?? null;
+/** Имена не тел: групп, носителей, субъектов и линий жизни. */
+const ALIAS = {
+  g: (id) => app.frame?.society?.groups.find((g) => g.id === id)?.name ?? [...(app.frame?.events ?? [])].reverse().find((e) => e.participants[0] === id && e.facts.name)?.facts.name, c: (id) => app.frame?.minds?.carriers.find((c) => c.id === id)?.name,
+  s: (id) => (/^s\d+$/.test(id) ? `субъект ${Number(id.slice(1))}` : null), l: (id) => (/^l\d+$/.test(id) ? `линия ${Number(id.slice(1))}` : null),
+};
 /** Имя тела, даже если его уже нет: из последних событий. */
 export function nameOf(id) {
   const b = body(id) ?? app.frame?.cosmos?.domains.find((d) => d.id === id);
   if (b) return b.name;
+  const local = ALIAS[id?.[0]]?.(id); if (local) return local;
   if (/^h\d+$/.test(id)) return `гало ${Number(id.slice(1))}`;
   for (const e of [...(app.frame?.events ?? [])].reverse()) { const p = e.facts.parents?.find?.((x) => x.id === id); if (p) return p.name; if (e.participants[0] === id && e.facts.before?.name) return e.facts.before.name; }
   return id;

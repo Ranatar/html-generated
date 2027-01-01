@@ -85,6 +85,19 @@ export function createStage(canvas, camera) {
     line(circle(z.center, z.inner), 'rgba(150,210,150,.4)', 1, [2, 4]); if (z.outer < cap) line(circle(z.center, z.outer), 'rgba(150,210,150,.4)', 1, [2, 4]);
   }
 
+  /** Общества на сцене: сколько людей на планете, каналы, передачи и корабли в пути. */
+  function peopleOn(d) {
+    const at = new Map(d.bodies.map((b) => [b.id, b])), home = new Map(d.society.groups.map((q) => [q.id, at.get(q.body)?.x]));
+    for (const q of d.society.links) { const a = home.get(q.a), b = home.get(q.b); if (a && b && a !== b) line([a, b], 'rgba(140,200,170,.35)', 1, [2, 5]); }
+    for (const m of d.society.messages) {
+      const to = home.get(m.to), R = m.speed * (d.society.now - m.t), way = to && sub(to, m.x), l = way ? norm(way) : 0; if (!(l > 0)) continue; // точка — место фронта на пути к получателю
+      const s = camera.project(add(m.x, scale(way, Math.min(1, R / l)))); if (s) { g.fillStyle = 'rgba(160,226,190,.95)'; g.beginPath(); g.arc(s.x, s.y, 2.6, 0, 7); g.fill(); }
+    }
+    for (const q of d.society.probes) { const s = camera.project(q.x), to = at.get(q.target)?.x; if (!s) continue; if (to) line([q.x, to], 'rgba(232,214,160,.28)', 1, [3, 5]); g.fillStyle = '#f0dca0'; g.beginPath(); g.moveTo(s.x, s.y - 5); g.lineTo(s.x + 4, s.y + 4); g.lineTo(s.x - 4, s.y + 4); g.closePath(); g.fill(); if (d.layers.labels && q.people) label(`${q.people} чел.`, s.x + 7, s.y + 4, 'rgba(240,226,180,.9)', 11); }
+    const seats = new Map(); for (const q of d.society.groups) seats.set(q.body, (seats.get(q.body) ?? 0) + 1);
+    for (const [id, n] of seats) { const s = at.get(id) && camera.project(at.get(id).x); if (!s) continue; for (let i = 0; i < Math.min(n, 6); i++) { g.fillStyle = '#a0e2be'; g.fillRect(s.x + 9 + i * 6, s.y - 12, 4, 4); } }
+  }
+
   /** @param d всё, что показать; см. ui/main.js, paint() */
   function draw(d) {
     g.clearRect(0, 0, W, H);
@@ -131,6 +144,7 @@ export function createStage(canvas, camera) {
     if (d.cosmos) hits.push(...drawCosmos(g, camera, { ...d.cosmos, selected: d.selected, labels: d.layers.labels }));
     for (const q of d.instruments) { const s = camera.project(q.x); if (s) { g.strokeStyle = 'rgba(176,160,240,.95)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(s.x - 6, s.y + 5); g.lineTo(s.x, s.y - 6); g.lineTo(s.x + 6, s.y + 5); g.closePath(); g.stroke(); if (d.layers.labels) label(q.name, s.x, s.y + 19, 'rgba(196,186,244,.9)', 12, 'center'); } }
     if (d.layers.vectors) for (const a of d.arrows) arrow(a.from, a.vec, a.color);
+    if (d.society) peopleOn(d);
     if (d.draft) { const s = camera.project(d.draft.x); if (s) { drawBody(g, d.draft, s, { ghost: true, color: INK, project: camera.project }); if (d.draft.path) line(d.draft.path, 'rgba(232,235,242,.7)', 1.2, [2, 5]); arrow(d.draft.x, d.draft.arrow, INK); } }
     ruler(d.unit);
     return { enlarged };

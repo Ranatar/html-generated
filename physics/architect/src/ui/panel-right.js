@@ -5,6 +5,7 @@ import { act } from './actions.js';
 import { draftBody } from './draft.js';
 import { field, numberInput, vector, choice } from './forms.js';
 import { traits, originOf } from './traits.js';
+import { buildLiving } from './panel-living.js';
 import { buildCosmosRight } from './panel-cosmos.js';
 import { lawsOf } from '../laws/modules.js';
 import { PARAMS, PROFILES, GROUPS, isActive } from '../laws/params.js';
@@ -89,7 +90,8 @@ export function buildRight() {
   }
   const balance = facts(), epoch = h('p', { class: 'dim' });
   const warn = h('ul', { class: 'diags' }), keep = h('div', {}, h('h2', {}, 'Сохранение величин'), balance.dl, h('p', { class: 'dim' }, 'Дрейф — ошибка счёта. Тепло ударов, сдвиг масс и ваши правки в него не входят: они записаны отдельно.'));
-  root.append(draft, inspector, pair, laws, warn, keep);
+  const living = h('div', { id: 'inhabited' }); root.append(draft, living, inspector, pair, laws, warn, keep);
+  buildLiving(living);
   buildCosmosRight(root);
   let warned = '';
 

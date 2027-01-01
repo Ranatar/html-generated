@@ -8,6 +8,7 @@ import { run, step } from '../src/core/step.js';
 import { matterOf, population, share } from '../src/systems/life.js';
 import { front } from '../src/systems/society.js';
 import { readFile, restoreExperiment, worldFile } from '../src/io/files.js';
+import { readLegacy, reconstruct } from '../src/io/legacy1.js';
 import { createSeries, wilson } from '../src/history/series.js';
 import { SCENARIOS, genesisConfig, lastLightConfig, observatoriesConfig, splitMindConfig, theseusConfig, wasteConfig } from '../src/scenarios/catalog.js';
 
@@ -110,4 +111,10 @@ test('серия: порядок и числа не зависят от порц
   const seeds = new Set(a.rows.map((r) => r.seed)); assert.equal(seeds.size, 4); assert.equal(new Set(createSeries({ ...plan, noise: 'separate' }).series.work().rows.map((r) => r.seed)).size, 12);
   const [lo, hi] = wilson(5, 10); assert.ok(Math.abs(lo - 0.2366) < 1e-3 && Math.abs(hi - 0.7634) < 1e-3); assert.ok(createSeries({ ...plan, seeds: 1000 }).diagnostics.length && createSeries({ ...plan, event: 'x' }).diagnostics.length);
   const solo = make({ ...genesisConfig(), seed: a.rows[5].seed, params: { ...genesisConfig().params } }); assert.equal(physicalHash(go(solo, a.rows[5].end).world).length, 64);
+});
+test('§14.3 сохранение прототипа: топливо, стадия, температура и признак жизни переносятся, непонятное — в отчёте', () => {
+  const o = (type, i, more) => ({ type, position: [30 * i, 0, 0], velocity: [0, 0, 0], mass: 1, ...more }), file = { version: '1.0', objects: [o('star', 0, { fuelRemaining: 0.5, evolutionStage: 'main-sequence' }), o('star', 1, { fuelRemaining: 0.1, evolutionStage: 'red-giant' }), o('planet', 2, { mass: 0.01, temperature: 288, hasLife: true, lifeStage: 2 }), o('planet', 3, { mass: 0.01, temperature: 0, hasLife: false }), o('star', 4, { fuelRemaining: 0, evolutionStage: 'плазма', hasLife: true }), o('whitedwarf', 5, { age: 7, цвет: 1 }), o('blackhole', 6, {})] };
+  const q = readFile(JSON.stringify(file)), l = readLegacy(q.data), { world, diagnostics } = reconstruct(l.config); assert.ok(world, JSON.stringify(diagnostics)); const e = world.entities;
+  assert.equal(e[0].star.fuel, 0.5); assert.equal(e[1].star.phase, 'giant'); assert.ok(Math.abs(e[1].star.progress - 0.5) < 1e-12); assert.equal(e[2].climate.north, 288); assert.equal(e[3].climate.north, 0); assert.equal(e[4].star.fuel, 0); assert.equal(e[5].dwarf.age, 7); assert.equal(e[6].kind, 'blackhole');
+  assert.equal(population(world.life.list.find((h) => h.body === 'b0003')), 100); assert.equal(population(world.life.list.find((h) => h.body === 'b0004')), 0); assert.ok(l.diagnostics.some((d) => /плазма/.test(d.message)) && l.diagnostics.some((d) => /только на планете/.test(d.message))); assert.ok(l.report.lost.some((x) => /цвет/.test(x))); assert.ok(go(world, 0.5).ok);
 });

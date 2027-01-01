@@ -36,10 +36,13 @@ export function traits(b, f, u) {
   return out;
 }
 
+const sizeOf = (l) => l.n.reduce((a, x) => a + x, 0) + l.rest.reduce((a, x) => a + x, 0);
 /** Зоны пригодности всех звёзд для выбранной планеты (или планеты с параметрами по умолчанию). */
 export function zones(f, planet) {
   if (f.params.climate !== 'on' || !planet?.climate) return [];
-  return f.bodies.filter((b) => b.star || b.dwarf).map((b) => { const z = zone(luminosity(b, f.params), planet.climate, [planet.climate.cold, planet.climate.hot]); return z && { ...z, center: b.x, id: b.id }; }).filter(Boolean);
+  // на планете есть жизнь — зона считается для её самой многочисленной линии, а не для общего диапазона
+  const line = f.life?.find((h) => h.body === planet.id)?.lines.reduce((a, l) => (!a || sizeOf(l) > sizeOf(a) ? l : a), null), range = line ? [Math.max(1, line.tOpt - line.tWidth), line.tOpt + line.tWidth] : [planet.climate.cold, planet.climate.hot];
+  return f.bodies.filter((b) => b.star || b.dwarf).map((b) => { const z = zone(luminosity(b, f.params), planet.climate, range); return z && { ...z, center: b.x, id: b.id }; }).filter(Boolean);
 }
 /** Откуда взялось тело: родители и происхождение. */
 export function originOf(b, f, name) {

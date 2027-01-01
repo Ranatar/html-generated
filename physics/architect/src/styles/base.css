@@ -47,6 +47,13 @@ textarea { resize: vertical; }
 #notice { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); max-width: min(560px, 88%); padding: 9px 16px; border-radius: var(--radius); background: #1a2741; border: 1px solid #405681; }
 #notice:empty { display: none; } #notice.good { background: #1c2f20; border-color: #5f8a4d; } #notice.error { background: #3a1d1c; border-color: #9a5145; }
 
+#inhabited { display: contents; } .cells td:not(:first-child), .cells th:not(:first-child) { text-align: right; } .cells { margin: 6px 0; font-size: 12.5px; }
+.lines, .carriers, .criteria { list-style: none; } .lines li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; padding: 3px 0; border-top: 1px solid var(--line); } .lines .swatch { margin-right: 0; } .lines .dim { flex-basis: 100%; padding-left: 16px; }
+.group { border-top: 1px solid var(--line); padding: 6px 0 10px; } .group h3 { margin-top: 2px; } .chip { display: inline-block; border: 1px solid var(--line); border-radius: 9px; padding: 0 7px; margin: 0 4px 4px 0; }
+.carriers li { display: flex; align-items: center; gap: 6px; padding: 2px 0; } .carriers li > :nth-last-child(2) { margin-left: auto; } .checks { display: grid; gap: 4px; margin: 6px 0; } .checks .check { margin-left: 0; }
+.two.wrap { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } .scroll.tall { max-height: 46vh; } .tree-name, .tree-note { font: 11px var(--sans); fill: var(--ink); } .tree-note { fill: var(--dim); } .keyline { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0; font-size: 13px; }
+.share { position: relative; display: block; width: 110px; height: 18px; background: #0a111d; border-radius: 3px; } .share i { position: absolute; top: 3px; bottom: 3px; background: rgba(224, 173, 79, .38); } .share b { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--brass); } .share-text { position: absolute; inset: 0; text-align: center; font-size: 12px; line-height: 18px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.dot.group { background: #a0e2be; border-radius: 1px; }
 #dock { grid-column: 1 / -1; border-top: 1px solid var(--line); background: var(--panel); padding: 8px 12px 10px; position: relative; }
 .transport { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .play { min-width: 86px; }
 .clock { font-variant-numeric: tabular-nums; font-size: 16px; min-width: 118px; }

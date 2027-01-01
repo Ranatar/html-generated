@@ -1,6 +1,7 @@
 // Единый список действий: кнопки, клавиши и справка берут их отсюда.
 import { app, ask, say, refresh, body, remember } from './app.js';
 import { saveExperiment } from './files.js';
+import { openSeries } from './dialogs-living.js';
 import { domainDialog } from './dialogs-cosmos.js';
 import { openDialog, helpDialog, openFileDialog, addBodyDialog, confirmDialog, exportDialog, viewDialog } from './dialogs.js';
 
@@ -50,6 +51,7 @@ export const ACTIONS = {
   undo: { label: 'Вернуть последнюю правку (в новой ветви)', keys: ['KeyZ'], ctrl: true, show: 'Ctrl + Z', run: undo },
   save: { label: 'Сохранить опыт в файл', keys: ['KeyS'], ctrl: true, show: 'Ctrl + S', run: saveExperiment },
   exports: { label: 'Выгрузить таблицы, отчёт, картинки', keys: ['KeyE'], show: 'E', run: exportDialog },
+  series: { label: 'Серия опытов', keys: ['KeyB'], show: 'B', run: openSeries },
   view: { label: 'Качество и спокойный режим', keys: ['KeyV'], show: 'V', run: viewDialog },
   open: { label: 'Открыть файл', keys: [], show: '', run: openFileDialog },
   help: { label: 'Справка', keys: ['F1'], show: 'F1', always: true, run: () => openDialog(helpDialog()) },

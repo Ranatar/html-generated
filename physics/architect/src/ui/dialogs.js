@@ -1,6 +1,6 @@
 // Окна: справка, файл, выгрузка, задание, прибор, подтверждение; главный экран.
 import { h, $, num, fixed, plural } from './dom.js';
-import { app, ask, command, refresh, say, body, remember, units } from './app.js';
+import { app, ask, command, nameOf, refresh, say, body, remember, units } from './app.js';
 import { ACTIONS, frameAll } from './actions.js';
 import { slots, loadSlot, autosave, EXPORTS } from './files.js';
 import { SCENARIOS } from '../scenarios/catalog.js';
@@ -43,12 +43,16 @@ export function helpDialog() {
     h('h3', {}, 'Мышь и касание'),
     h('p', {}, 'Тяните сцену — вид поворачивается; с Shift или правой кнопкой — сдвигается. Колесо или щипок меняет масштаб. Касание тела выбирает его; если под курсором несколько тел, появится список. Дорожки ветвей внизу — это время: потяните по ним, чтобы посмотреть прошлое.'),
     h('h3', {}, 'Что считается, а что нарисовано'),
-    h('ul', {}, h('li', {}, 'Расчётная модель: положения, скорости, тяготение, слияния, энергия и момент.'), h('li', {}, 'Игровое приближение: сроки и остатки звёзд, климат планет, газ и слияние галактик. Числа в них условные, связи между ними — настоящие.'), h('li', {}, 'Оформление: свечение, лучи, звёзды фона и размер тел. Тела показаны крупнее настоящих, если не включён масштаб 1 : 1.')),
+    h('ul', {}, h('li', {}, 'Расчётная модель: положения, скорости, тяготение, слияния, энергия и момент.'), h('li', {}, 'Игровая модель с настоящим учётом: вещество и энергия живого, численности, архивы групп, связи субъектов. Числа условные, но ничего не берётся из воздуха, и каждое исчезновение имеет причину.'), h('li', {}, 'Игровое приближение: сроки и остатки звёзд, климат планет, газ и слияние галактик. Числа в них условные, связи между ними — настоящие.'), h('li', {}, 'Оформление: свечение, лучи, звёзды фона и размер тел. Тела показаны крупнее настоящих, если не включён масштаб 1 : 1.')),
+    h('h3', {}, 'Жизнь, группы, субъекты'),
+    h('p', {}, 'Выберите планету — справа появятся её среда, линии жизни и группы. Жизнь возникает случайно и может вымереть; в «Учебной лестнице» стадии, напротив, заданы заранее. Группа знает только то, что записано в её архиве: чужая вспышка видна ей не раньше, чем дойдёт свет. Вы можете попросить группу о чём-нибудь, но выполнит она это, если сумеет.'),
+    h('p', {}, 'Субъект — носители, связанные достаточно крепко и достаточно долго. Степени разумности модель не измеряет: она показывает, кто с кем одно целое, чья это память и что ответит каждый критерий тождества.'),
+    h('p', {}, '«Серия опытов» слева повторяет показанный мир с разными зёрнами и значениями одного параметра. Она отвечает на вопрос «как часто», на который один опыт ответить не может.'),
     h('h3', {}, 'Солнечная система: принятые величины'),
     h('p', { class: 'dim' }, 'Средние элементы орбит на 2000 год, округлённые. Это не эфемерида: сегодняшние положения планет по ней не узнать.'),
     h('div', { class: 'scroll' }, h('table', { class: 'data' }, h('thead', {}, h('tr', {}, ['Планета', 'a, а. е.', 'e', 'Наклон, °', 'Масса, M☉', 'T, K', 'Альбедо', 'Ось, °'].map((x) => h('th', {}, x)))), h('tbody', {}, PLANETS.map((p) => h('tr', {}, [p.name, num(p.a), num(p.e), num(p.i), num(p.m, 4), num(p.T), num(p.A), num(p.tilt)].map((x) => h('td', {}, x))))))),
     h('h3', {}, 'Возможности прототипа'),
-    h('p', {}, 'Расширение, горячее начало, циклический и стационарный миры, инфляция, тёмная энергия и несколько областей уже есть — в группе «Космос». Материализм, дуализм и информационная онтология — в опыте «Двойники». Браны, квантовая космология, остальные парадигмы, червоточины, струны, корабли и зарождение жизни появятся в следующих выпусках вместе с настоящими законами. Прежняя версия открывается отдельно: ', h('a', { href: 'cosmological-game-ext__.html' }, 'прототип 2025 года'), '. Большинство её настроек меняли только вид.'));
+    h('p', {}, 'Расширение, горячее начало, циклический и стационарный миры, инфляция, тёмная энергия и несколько областей уже есть — в группе «Космос». Материализм, дуализм и информационная онтология — в опыте «Двойники». Браны, квантовая космология, остальные парадигмы, червоточины и струны появятся в следующих выпусках вместе с настоящими законами. Корабли и зарождение жизни — в группах «Жизнь» и «Общества». Прежняя версия открывается отдельно: ', h('a', { href: 'cosmological-game-ext__.html' }, 'прототип 2025 года'), '. Большинство её настроек меняли только вид.'));
 }
 
 export function exportDialog() {
@@ -75,6 +79,14 @@ export function taskDialog() {
     'star.supernova': () => [['star', 'Звезда', opts((b) => b.star), one((b) => b.star)?.id]],
     'galaxy.encounter': () => [['a', 'Первая галактика', opts((b) => b.galaxy), heavy.filter((b) => b.galaxy)[0]?.id], ['b', 'Вторая галактика', opts((b) => b.galaxy), heavy.filter((b) => b.galaxy)[1]?.id]],
   };
+  const planets = () => opts((b) => b.climate), own = (b) => b.climate && !f.life?.find((h) => h.body === b.id)?.lines.length, groups = (f.society?.groups ?? []).map((g) => [g.id, g.name]), carriers = (f.minds?.carriers ?? []).map((c) => [c.id, c.name]);
+  forms['life.genesis'] = () => [['body', 'Планета', planets(), one(own)?.id], ['window', 'Сколько продержаться', null, '10'], ['generations', 'Поколений', null, '3']];
+  forms['society.lastlight'] = () => [['star', 'Звезда', opts((b) => b.star), one((b) => b.star)?.id], ['after', 'Считать через столько после угасания', null, '5'], ['people', 'Доля выживших', null, '0,5'], ['records', 'Доля архивов', null, '0,5']];
+  forms['society.warning'] = () => [['near', 'Ближняя группа', groups, groups[0]?.[0]], ['far', 'Дальняя группа', groups, groups[1]?.[0]]];
+  forms['society.question'] = () => [['group', 'Группа', groups, groups[0]?.[0]]];
+  forms['mind.split'] = () => [['a', 'Носитель из одной половины', carriers, carriers[0]?.[0]], ['b', 'Носитель из другой', carriers, carriers[carriers.length - 1]?.[0]]];
+  forms['mind.ship'] = () => [['subject', 'Субъект', (f.minds?.subjects ?? []).map((s) => [s.id, nameOf(s.id)]), f.minds?.subjects[0]?.id]];
+  const fits = { 'life.genesis': () => f.params.life === 'on', 'society.lastlight': () => groups.length > 0, 'society.warning': () => groups.length > 1, 'society.question': () => groups.length > 0, 'mind.split': () => carriers.length > 1, 'mind.ship': () => carriers.length > 0 }, NUMBERS = new Set(['turns', 'epoch', 'window', 'generations', 'after', 'people', 'records']);
   forms['cosmos.starless'] = () => [['epoch', 'Сколько держаться', null, '8']];
   let get = () => ({});
   const rows = h('div'), goal = h('p', { class: 'dim' }), deadline = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'без срока' });
@@ -82,9 +94,9 @@ export function taskDialog() {
     goal.textContent = TASKS[k].goal;
     const els = forms[k]().map(([id, label, options, value]) => { const el = options ? choice(options, () => {}) : h('input', { type: 'text', inputmode: 'decimal' }); if (value !== undefined) el.value = value; return [id, label, el]; });
     rows.replaceChildren(...els.map(([, l, el]) => field(l, '', el)));
-    get = () => Object.fromEntries(els.map(([id, , el]) => [id, id === 'turns' || id === 'epoch' ? Number(el.value.replace(',', '.')) : el.value]).filter(([, v]) => v !== ''));
+    get = () => Object.fromEntries(els.map(([id, , el]) => [id, NUMBERS.has(id) ? Number(el.value.replace(',', '.')) : el.value]).filter(([, v]) => v !== ''));
   };
-  const kind = choice(Object.entries(TASKS).filter(([k]) => k.startsWith('cosmos.') === space).map(([k, t]) => [k, t.label]), show), first = space ? 'cosmos.starless' : f.bodies.some((b) => b.galaxy) ? 'galaxy.encounter' : f.params.evolution === 'on' ? 'star.supernova' : heavy.length > 2 ? 'pair.bound' : 'orbit.circular';
+  const kind = choice(Object.entries(TASKS).filter(([k]) => k.startsWith('cosmos.') === space && (fits[k]?.() ?? true)).map(([k, t]) => [k, t.label]), show), first = space ? 'cosmos.starless' : f.bodies.some((b) => b.galaxy) ? 'galaxy.encounter' : f.params.evolution === 'on' ? 'star.supernova' : heavy.length > 2 ? 'pair.bound' : 'orbit.circular';
   kind.value = first; show(first);
   const d = frameOf('Задание', field('Цель', '', kind), goal, rows, field('Срок', units().T, deadline), h('div', { class: 'row end' }, h('button', { onclick: () => d.close() }, 'Отмена'), h('button', { class: 'primary', onclick: async () => { const t = Number(deadline.value.replace(',', '.')); const r = await command('task.start', { kind: kind.value, args: { ...get(), ...(t > 0 ? { deadline: t } : {}) } }); if (r.ok) d.close(); } }, 'Начать')));
   openDialog(d);

@@ -5,6 +5,8 @@ import { act } from './actions.js';
 import { addBodyDialog, instrumentDialog, taskDialog } from './dialogs.js';
 import { KINDS } from '../core/world.js';
 import { choice } from './forms.js';
+import { buildLivingLeft } from './panel-living.js';
+import { openSeries } from './dialogs-living.js';
 import { buildCosmosLeft } from './panel-cosmos.js';
 
 const hasFactor = (x) => app.frame.branches.some((b) => b.change?.what === 'relativeSpeed' && b.change.value === x && b.t - b.forkTick * app.frame.step.num / app.frame.step.den >= 3);
@@ -34,9 +36,11 @@ export function buildLeft() {
   const find = h('input', { type: 'text', placeholder: 'Имя, вид или номер', 'aria-label': 'Поиск тел', oninput: () => refresh(true) }), order = choice(GROUPS, () => refresh(true), { 'aria-label': 'Порядок тел' });
   const list = h('ul', { class: 'bodies' }), dust = h('p', { class: 'dim' }), gone = h('details', {}, h('summary', {}, 'Бывшие тела'), h('ul', { class: 'bodies' }));
   const bodies = h('div', {}, h('h2', {}, 'Тела'), h('div', { class: 'filters' }, find, order), list, dust, gone, h('button', { class: 'small', onclick: addBodyDialog }, 'Добавить тело'));
+  const seriesNote = h('p', { class: 'dim' });
   const tools = h('ul', { class: 'tools-list' }), instruments = h('div', {}, h('h2', {}, 'Приборы'), tools, h('button', { class: 'small', onclick: instrumentDialog }, 'Поставить прибор'));
-  root.append(guide, task, bodies, instruments, h('div', {}, h('h2', {}, 'Предсказание'), note));
+  root.append(guide, task, bodies, buildLivingLeft(), instruments, h('div', {}, h('h2', {}, 'Серия'), seriesNote, h('button', { class: 'small', id: 'series', onclick: openSeries }, 'Серия опытов')), h('div', {}, h('h2', {}, 'Предсказание'), note));
   buildCosmosLeft(root, bodies);
+  app.listeners.add(() => { const b = app.frame?.batch; text(seriesNote, !b ? 'Один мир, много зёрен: как часто случается исход и зависит ли это от закона.' : b.finished ? `Готова: опытов ${b.done}.` : b.stopped ? `Прервана: ${b.done} из ${b.plan.total}.` : `${b.paused ? 'На паузе' : 'Идёт'}: ${b.done} из ${b.plan.total}.`); });
 
   let listKey = '', toolKey = '';
   app.listeners.add(() => {
@@ -54,7 +58,7 @@ export function buildLeft() {
     if (t) { bar.firstChild.style.width = (t.status === 'done' ? 1 : t.fraction) * 100 + '%'; if (hintFor !== t.attempt + f.gen) { hintFor = t.attempt + f.gen; hintStep = 0; } text(hint, t.hints.slice(0, hintStep).join(' ')); }
     bar.className = 'bar ' + (t?.status ?? '');
     text(goal, t ? t.goal : 'Можно просто наблюдать или выбрать цель.');
-    text(taskText, !t ? '' : t.prepared ? 'Подготовка: отсчёт начнётся с первым тактом.' : on ? t.text : { done: 'Выполнено. ', failed: 'Не выполнено. ', cancelled: 'Отменено. ' }[t.status] + (t.reason ?? ''));
+    text(taskText, !t ? '' : t.prepared ? 'Подготовка: отсчёт начнётся с первым тактом.' : on ? t.text : { done: 'Выполнено. ', failed: 'Не выполнено. ', cancelled: 'Отменено. ', open: '' }[t.status] + (t.reason ?? ''));
     const q = find.value.trim().toLowerCase(), key = [f.gen, app.selected, q, order.value, f.dustCount, app.gone.size, f.eventCount, ...f.bodies.map((b) => b.id + b.name + b.kind)].join();
     if (key !== listKey) {
       listKey = key;

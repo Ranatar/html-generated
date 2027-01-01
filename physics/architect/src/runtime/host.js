@@ -5,6 +5,8 @@ import { createTimeline, activeBranch, advance, issue, fork, worldAt, removeBran
 import { drift, watchedPair } from '../history/recorder.js';
 import { firstDivergence, describeChange, innerCommand } from '../history/compare.js';
 import { measures } from '../core/cosmos.js';
+import { createSeries, summarize } from '../history/series.js';
+import { seriesCsv } from '../io/tables.js';
 import { createLab, ACTIONS as LAB, projectLab, labFile, isLabFile, readLab } from '../observation/lab.js';
 import { ancestry, counterparts, full } from '../history/causes.js';
 import { sees } from '../observation/pulsar.js';
@@ -17,7 +19,7 @@ import { diag, PROFILES } from '../laws/params.js';
 
 const FIRST_CHECK_MS = 300, FIRST_CHECK_STEPS = 3000; // порция сверки — 64 такта
 const BUDGET_MS = 10, BACKLOG_S = 0.25, FRAME_EVENTS = 400;
-const STOP_KINDS = new Set(['task.done', 'task.failed', 'body.merged', 'star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born', 'quasar.quenched', 'galaxy.encounter', 'galaxy.merged', 'galaxy.flyby', 'signal.received', 'space.exit', 'channel.delivered', 'channel.lost', 'domain.halted']);
+const STOP_KINDS = new Set(['task.done', 'task.failed', 'body.merged', 'star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born', 'quasar.quenched', 'galaxy.encounter', 'galaxy.merged', 'galaxy.flyby', 'signal.received', 'space.exit', 'channel.delivered', 'channel.lost', 'domain.halted', 'task.open', 'life.origin', 'life.extinct', 'life.arrived', 'group.arose', 'group.vanished', 'society.ended', 'front.hit', 'mind.merged', 'mind.parted']);
 /** Команды самого космоса; остальные, пока открыта область, идут внутрь неё. */
 const OUTER = /^(domain|channel)\./;
 
@@ -29,6 +31,7 @@ export function createHost({ post, now }) {
   let domain = null, lab = null; // какая область открыта на экране; опыт над конечными мирами
   let running = false, speed = 1, credit = 0, last = null, stopOnEvents = true;
   let viewTick = null, viewWorld = null, notice = null, goal = null;
+  let batch = null, batches = 0; // серия опытов: считается в свободное время и мира на экране не касается
   let meter = { at: 0, ticks: 0, rate: 0 };
 
   const head = () => activeBranch(tl).head;
@@ -50,7 +53,9 @@ export function createHost({ post, now }) {
   function pump() {
     const t = now();
     if (staged?.job) { const end = t + BUDGET_MS * 3; while (staged.job && now() < end) check(); }
-    if (!tl || !running) { last = t; return false; }
+    const busy = batch && !batch.paused && !batch.stopped && !batch.series.finished;
+    if (busy) { const start = now(), end = start + (running ? BUDGET_MS / 2 : BUDGET_MS * 1.5); let k = 0; batch.series.work(() => ++k % 16 === 0 && now() > end); batch.ms += now() - start; }
+    if (!tl || !running) { last = t; return !!busy; }
     const dt = Math.max(0, t - (last ?? t)) / 1000;
     last = t;
     if (goal) credit = Math.min(goal.left, 1e5); // к событию — с полной скоростью устройства
@@ -95,6 +100,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
       total: w.entities.length, encounters: w.encounters, instruments: w.instruments, signals: w.signals.map((q) => ({ id: q.id, kind: q.kind, x: q.x, t: q.t })),
       pulses: w.entities.filter((x) => x.pulsar).map((x) => ({ id: x.id, seenBy: w.entities.filter((o) => o !== x && !o.tracer).filter((o) => { const z = sees(x, o.x); return z.near || z.far; }).map((o) => o.id) })),
       pair, orbit: el && { distance: el.distance, speed: el.speed, e: Number.isFinite(el.e) ? el.e : null, bound: el.bound, energy: el.energy, circular: circularSpeed(w.params.G, bodyOf(w, pair[0]).m + bodyOf(w, pair[1]).m, el.distance, w.params.epsilon), eVec: el.eVec, normal: el.normal, periapsis: el.periapsis, apoapsis: el.apoapsis, period: el.period },
+      life: w.life ? w.life.list.map((q) => ({ ...q, past: q.past.slice(-200) })) : null, minds: w.minds ?? null, society: w.society ? people(w.society) : null, batch: batch && batchFrame(),
       balance: { energy: d.energyError, momentum: d.momentumError, angular: d.angularError, center: d.center, drift: d.mass > 0 ? scale(d.momentum, 1 / d.mass) : [0, 0, 0], heat: d.heat, mass: d.mass, external: w.ledger.external.energy, exchange: w.ledger.exchange },
       tasks: w.tasks.map((t) => ({ attempt: t.attempt, kind: t.kind, label: TASKS[t.kind].label, goal: TASKS[t.kind].goal, status: t.status, reason: t.reason, args: t.args, fraction: TASKS[t.kind].fraction(t), text: TASKS[t.kind].status(t), hints: TASKS[t.kind].hints, prepared: t.status === 'active' && w.tick === t.startTick })),
       branches: [...tl.branches.values()].map((x) => ({ id: x.id, name: x.name, parent: x.parent, forkTick: x.forkTick, tick: x.head.tick, t: timeOf(x.head), changes: describeChange(x), change: x.change, done: [x.head, ...(x.head.cosmos?.domains.map((d) => d.world) ?? [])].some((q) => q.tasks.some((k) => k.status === 'done')) })),
@@ -102,6 +108,12 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     };
   }
 
+  /** Общества для экрана: архивы — числом, целиком они приходят по запросу. */
+  const people = (s) => ({ groups: s.groups.map(({ archive, seen, sent, ...g }) => ({ ...g, records: archive.length })), links: s.links, ended: s.ended, counters: s.counters, messages: s.messages.slice(0, 200).map(({ records, ...m }) => ({ ...m, size: records.length })), probes: s.probes.map(({ cargo, ...q }) => ({ ...q, cargo: cargo.kind, people: cargo.people ?? 0 })) }); // eslint-disable-line no-unused-vars
+  function batchFrame() {
+    const s = batch.series; if (batch.known !== s.done) { batch.known = s.done; batch.summary = summarize(s.plan, s.rows); }
+    return { id: batch.id, plan: s.plan, done: s.done, finished: s.finished, paused: batch.paused, stopped: batch.stopped, summary: batch.summary, eta: s.spent > 200 && !s.finished ? s.left * batch.ms / s.spent / 1000 : null };
+  }
   /** Космос для сцены и панелей: сетка — в одинарной точности, миры областей — только сводкой. */
   function space(w) {
     const c = w.cosmos, g = c.grid;
@@ -212,7 +224,15 @@ series({ have = {} }) { need(); return { ok: true, series: Object.fromEntries([.
       goal = { want, left: limit, n0 }; running = true; last = now(); credit = 0; meter = { at: now(), ticks: 0, rate: 0 };
       return { ok: true };
     },
-        hash() { need(); return { ok: true, hash: physicalHash(shown()), tick: shown().tick }; },
+    /** Архив группы целиком — то, что она знает, и ничего сверх. */
+    archive({ group }) { need(); const g = scene().society?.groups.find((x) => x.id === group); return g ? { ok: true, group: { id: g.id, name: g.name, archive: g.archive, hypotheses: g.hypotheses } } : { ok: false, diagnostics: [diag('group.missing', 'group', 'Этой группы в показанном мире нет.')] }; },
+    // ---------- серия опытов ----------
+    'batch.start'({ name, values, seeds, horizon, event, noise, metric, body }) { need(); const r = createSeries({ world: scene(), name, values, seeds, horizon, event, noise, metric, body }); if (r.series) batch = { id: ++batches, series: r.series, paused: false, stopped: false, ms: 0, known: -1, summary: [] }; return { ok: !!r.series, diagnostics: r.diagnostics }; },
+    'batch.pause'({ on }) { if (!batch) return { ok: false }; batch.paused = !!on; return { ok: true }; },
+    'batch.stop'() { if (!batch) return { ok: false }; batch.stopped = true; return { ok: true }; },
+    'batch.rows'() { return batch ? { ok: true, rows: batch.series.rows.filter(Boolean) } : { ok: false }; },
+    'batch.csv'() { return batch ? { ok: true, text: seriesCsv(batch.series.plan, batch.series.rows) } : { ok: false }; },
+    hash() { need(); return { ok: true, hash: physicalHash(shown()), tick: shown().tick }; },
     export({ what, title, note }) { need(); const f = what === 'universe' ? worldFile(shown()) : experimentFile(tl, { title, note }); return { ok: true, text: JSON.stringify(f) }; },
     saved() { dirty = false; return { ok: true }; },
     /** Разбор файла без замены мира; замена — отдельной командой commit. */

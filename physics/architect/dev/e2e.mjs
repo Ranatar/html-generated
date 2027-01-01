@@ -50,6 +50,38 @@ await check('T01 без WebGL и без рабочего потока: счит�
   assert.ok(await p.evaluate(() => { const c = document.querySelector('#view'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200) n++; return n > 200; }), 'на сцене нет звезды');
   await p.close();
 });
+const jump = async (p, kinds, ms = 30000) => { await p.evaluate((k) => architect.ask('until', { kinds: k }), kinds); await until(p, '(f) => !f.running', ms); return F(p, (f) => f.notice?.event ?? null); };
+await check('T25 самозарождение на экране: условия, событие, линии, родословная, график; причина — в карточке', async () => {
+  const p = await open(); await begin(p, 'genesis'); await p.waitForSelector('#living'); assert.match(await p.innerText('#living'), /Жизни нет/); await shot(p, 'genesis-start');
+  const e = await jump(p, ['life.origin']); assert.equal(e.kind, 'life.origin'); assert.match(await p.innerText('#notice'), /Возникла жизнь/); await p.click('#notice button'); await p.waitForSelector('.card-pane .facts'); assert.match(await p.innerText('.card-pane'), /Темп/);
+  await p.click('[data-tab=chart]'); await p.evaluate(() => architect.ask('step', { n: 4800 })); await until(p, '(f) => f.t > 20'); await p.waitForFunction(() => /светоядные/.test(document.querySelector('#living').innerText)); await shot(p, 'genesis-later');
+  await p.click('[data-act=tree]'); assert.ok(await p.locator('dialog svg.tree line').count() > 0); await shot(p, 'genesis-tree'); await p.keyboard.press('Escape');
+  await p.click('[data-act=implant]'); await p.click('dialog .primary'); await until(p, "(f) => f.events.some((x) => x.kind === 'life.implanted')"); assert.equal(await F(p, (f) => f.tasks[0].status), 'done'); assert.deepEqual(p.errors, []); await p.close();
+});
+await check('T26 разделённый разум на экране: соединить, записать, разделить; критерии по названиям', async () => {
+  const p = await open(); await begin(p, 'splitmind'); await p.waitForSelector('#minds .group'); assert.equal(await p.locator('#minds .group').count(), 2); await p.evaluate(() => architect.ask('stops', { on: false }));
+  const bond = async (v) => { await p.click('#minds [data-act=bond]'); await p.selectOption('dialog select >> nth=0', 'c0003'); await p.selectOption('dialog select >> nth=1', 'c0004'); await p.fill('dialog input', v); await p.click('dialog .primary'); await p.waitForFunction(() => !document.querySelector('dialog')); };
+  await bond('1'); await p.evaluate(() => architect.ask('step', { n: 200 })); await p.waitForFunction(() => document.querySelectorAll('#minds .group').length === 1);
+  await p.click('#minds button:has-text("Запись")'); await p.fill('dialog input[type=text]', 'Общий закат'); await p.click('dialog .primary'); await p.waitForFunction(() => !document.querySelector('dialog')); await shot(p, 'mind-one');
+  await bond('0'); await p.evaluate(() => architect.ask('step', { n: 200 })); await until(p, "(f) => f.tasks[0].status === 'done'"); const t = await p.innerText('#minds'); for (const w of ['непрерывность носителей', 'непрерывность процесса', 'непрерывность памяти']) assert.ok(t.includes(w), w); await shot(p, 'mind-two'); assert.deepEqual(p.errors, []); await p.close();
+});
+await check('T27 две обсерватории: архив глазами группы, просьба, обрыв канала в копии меняет судьбу колонии', async () => {
+  const p = await open(); await begin(p, 'observatories'); await p.waitForSelector('#groups .group'); await p.evaluate(() => architect.ask('stops', { on: false })); const main = await F(p, (f) => f.branch);
+  await p.evaluate(() => architect.ask('fork', { from: 'main', tick: 0, name: 'Без канала', commands: [{ kind: 'group.link', payload: { a: 'g0001', b: 'g0002', on: false } }] }));
+  for (const b of ['v01', main]) { await p.evaluate((k) => architect.ask('select', { branch: k }), b); await p.evaluate(() => architect.ask('step', { n: 720 })); }
+  const fate = async (b) => { await p.evaluate((k) => architect.ask('select', { branch: k }), b); return F(p, (f) => f.events.find((e) => e.kind === 'front.hit' && e.participants[0] === 'g0002').facts); }; assert.equal((await fate('v01')).sheltered, false); assert.equal((await fate(main)).sheltered, true); assert.equal(await F(p, (f) => f.tasks[0].status), 'done');
+  await shot(p, 'observatories'); await p.click('[data-act^=archive]'); await p.waitForSelector('dialog table'); assert.match(await p.innerText('dialog'), /вспышка/); assert.match(await p.innerText('dialog'), /из передачи, измерила Ближняя обсерватория/); await shot(p, 'archive'); await p.keyboard.press('Escape');
+  await p.click('[data-act^=order]'); await p.click('dialog .primary'); await until(p, "(f) => f.events.some((e) => e.kind === 'group.ordered')"); await p.click('[data-tab=log]'); await p.selectOption('.journal select >> nth=0', 'society'); assert.match(await p.innerText('.journal'), /просят: наблюдать/); assert.deepEqual(p.errors, []); await p.close();
+});
+await check('§12.3 серия опытов: план, ход, пауза, интервалы, CSV; мир на экране не тронут', async () => {
+  const p = await open(); await begin(p, 'genesis'); const a = await hash(p); await p.click('#series'); await p.waitForSelector('dialog select'); await shot(p, 'series-plan'); await p.fill('dialog input[type=text] >> nth=0', '0; 1'); await p.fill('dialog input[type=text] >> nth=1', '8'); await p.fill('dialog input[type=text] >> nth=2', '6'); await p.click('dialog .primary');
+  await until(p, '(f) => f.batch?.finished', 60000); await p.waitForFunction(() => /не наблюдалось до 6/.test(document.querySelector('dialog')?.innerText)); const s = await F(p, (f) => f.batch.summary); assert.equal(s[0].hits, 0); assert.ok(s[1].hits >= 7); await shot(p, 'series-done'); const [d] = await Promise.all([p.waitForEvent('download'), p.click('dialog .primary')]); const text = fs.readFileSync(await d.path(), 'utf8'); assert.equal(text.trim().split('\r\n').length, 17);
+  assert.equal(await hash(p), a); assert.deepEqual(p.errors, []); await p.close();
+});
+await check('§11.4 последний свет: корабли и передачи на сцене, вывоз соседей, задание выполнено', async () => {
+  const p = await open(); await begin(p, 'lastlight'); await p.evaluate(() => architect.ask('stops', { on: false })); await p.evaluate(() => architect.ask('step', { n: 120 })); await p.waitForSelector('#groups [data-act=orderg0001]'); await p.click('[data-act=orderg0001]'); await p.selectOption('dialog select >> nth=0', 'migrate'); await p.selectOption('dialog label:has-text("Кого") select', 'g0002'); await shot(p, 'order'); await p.click('dialog .primary'); await p.evaluate(() => architect.ask('step', { n: 300 })); await p.waitForTimeout(300); assert.ok(await F(p, (f) => f.society.probes.length > 0)); await shot(p, 'lastlight');
+  await p.evaluate(() => architect.ask('step', { n: 4500 })); await until(p, "(f) => f.tasks[0].status !== 'active'", 30000); assert.equal(await F(p, (f) => f.tasks[0].status), 'done'); await shot(p, 'lastlight-end'); assert.deepEqual(p.errors, []); await p.close();
+});
 await check('T02 под приветствием и на паузе мир стоит: 600 кадров с вращением камеры', async () => {
   const p = await open();
   assert.equal(await F(p, (f) => f === null || !!f.empty), true);
@@ -140,7 +172,7 @@ await check('просмотр прошлого и правка в нём соз�
   await p.click('#stage', { position: { x: 30, y: 60 } }); await p.keyboard.press('Control+z'); await until(p, '(f) => f.branches.length === 3');
   assert.ok(await F(p, (f) => Math.abs(f.orbit.e) < 1e-3)); assert.deepEqual(p.errors, []); await p.close();
 });
-const SCENES = ['orbit', 'sandbox', 'solar', 'binary', 'nova', 'collapse', 'cloud', 'merger', 'galaxies', 'flyby', 'rotation', 'cluster', 'bigbang', 'starless', 'steady', 'cyclic', 'inflation', 'lambda', 'multiverse'];
+const SCENES = ['orbit', 'sandbox', 'solar', 'binary', 'nova', 'collapse', 'cloud', 'merger', 'galaxies', 'flyby', 'rotation', 'cluster', 'bigbang', 'starless', 'steady', 'cyclic', 'inflation', 'lambda', 'multiverse', 'genesis', 'waste', 'ladder', 'lastlight', 'observatories', 'question', 'theseus', 'splitmind'];
 await check('§6, §7 все начала открываются, считаются и рисуются; качество и слои мир не меняют', async () => {
   const p = await open();
   assert.deepEqual(await p.$$eval('[data-scenario]', (x) => x.map((e) => e.dataset.scenario)), SCENES);
