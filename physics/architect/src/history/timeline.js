@@ -1,0 +1,119 @@
+// История: ветви, контрольные точки, повтор. Точка — ссылка на неизменяемый мир, поэтому почти ничего не стоит.
+import { apply } from '../core/commands.js';
+import { step } from '../core/step.js';
+import { physicalHash } from '../core/world.js';
+import { createRecorder } from './recorder.js';
+
+export const CHECKPOINT_EVERY = 2400;
+const MAX_MARKS = 400, MAX_EVENTS = 20000;
+
+const branchOf = (world, meta) => ({
+  ...meta, root: world, head: world, log: [], marks: [world], events: [], droppedEvents: 0, recorder: createRecorder(world), sealed: false,
+});
+
+export function createTimeline(world, name = 'Исходная') {
+  const id = 'main', w = { ...world, branchId: id };
+  return {
+    counter: 0, active: id,
+    branches: new Map([[id, branchOf(w, { id, name, parent: null, forkTick: w.tick, forkRevision: w.revision, forkHash: physicalHash(w), change: null })]]),
+  };
+}
+
+export const activeBranch = (tl) => tl.branches.get(tl.active);
+
+function mark(b) {
+  if (b.marks[b.marks.length - 1] === b.head) return;
+  b.marks.push(b.head);
+  // квота: убираем каждую вторую промежуточную точку, корень и последняя остаются; всё убранное восстановимо повтором
+  if (b.marks.length > MAX_MARKS) b.marks = b.marks.filter((m, i, all) => i === 0 || i === all.length - 1 || i % 2 === 0);
+}
+
+function keep(b, events) {
+  if (!events.length) return;
+  b.events.push(...events);
+  if (b.events.length > MAX_EVENTS) { const n = b.events.length - MAX_EVENTS; b.events.splice(0, n); b.droppedEvents += n; }
+}
+
+/** Продвинуть голову ветви. shouldStop проверяется между тактами. */
+export function advance(tl, ticks, shouldStop) {
+  const b = activeBranch(tl);
+  let done = 0, diagnostics = [], events = [], ok = true;
+  while (done < ticks && !shouldStop?.(done)) {
+    const r = step(b.head);
+    b.head = r.world;
+    if (r.events.length) { keep(b, r.events); events.push(...r.events); }
+    if (r.diagnostics.length) diagnostics = r.diagnostics;
+    if (!r.ok) { ok = false; break; }
+    done++;
+    b.recorder.sample(b.head);
+    if (b.head.tick % CHECKPOINT_EVERY === 0 || r.events.length) mark(b);
+  }
+  return { done, ok, events, diagnostics };
+}
+
+/** Команда к голове активной ветви. Перед вмешательством ставится точка. */
+export function issue(tl, command) {
+  const b = activeBranch(tl);
+  const before = b.head, r = apply(before, [{ ...command, branchId: b.id }]);
+  if (r.accepted.length) {
+    mark(b);
+    b.log.push({ tick: before.tick, revision: before.revision, command: { ...command, branchId: b.id } });
+    b.head = r.world;
+    mark(b);
+    b.recorder.sample(b.head, true);
+  }
+  keep(b, r.events);
+  return r;
+}
+
+const atOrBefore = (w, tick, revision) => w.tick < tick || (w.tick === tick && w.revision <= revision);
+
+/** Мир ветви на такте (по умолчанию — после всех правок этого такта). Считается повтором от ближайшей точки. */
+export function worldAt(tl, branchId, tick, revision = Infinity) {
+  const b = tl.branches.get(branchId);
+  if (!b || !(tick <= b.head.tick)) return null;
+  if (b.parent && (tick < b.forkTick || (tick === b.forkTick && revision < b.root.revision))) return worldAt(tl, b.parent, tick, revision);
+  if (tick < b.root.tick) return null;
+  let w = b.root;
+  for (const m of b.marks) if (atOrBefore(m, tick, revision)) w = m; else break;
+  return replay(w, b.log, tick, revision).world;
+}
+
+/** Повторить журнал команд от мира w до (tick, revision). Событий в историю не добавляет. */
+export function replay(w, log, tick, revision = Infinity, onTick) {
+  let i = 0;
+  while (i < log.length && (log[i].tick < w.tick || (log[i].tick === w.tick && log[i].revision < w.revision))) i++;
+  for (;;) {
+    while (i < log.length && log[i].tick === w.tick && (w.tick < tick || w.revision < revision)) { w = apply(w, [{ ...log[i].command, branchId: w.branchId }]).world; i++; onTick?.(w, true); }
+    if (w.tick >= tick) return { world: w, ok: true };
+    const r = step(w);
+    w = r.world;
+    if (!r.ok) return { world: w, ok: false, diagnostics: r.diagnostics };
+    onTick?.(w, false);
+  }
+}
+
+/** Новая ветвь из любой доступной точки; родитель не меняется. */
+export function fork(tl, { from = tl.active, tick, revision, name, change = null }) {
+  const src = tl.branches.get(from);
+  const at = worldAt(tl, from, tick ?? src?.head.tick, revision);
+  if (!at) return null;
+  const id = 'v' + String(++tl.counter).padStart(2, '0');
+  const world = { ...at, branchId: id };
+  // точка до развилки принадлежит предку
+  let parent = from;
+  while (tl.branches.get(parent).parent && at.tick < tl.branches.get(parent).forkTick) parent = tl.branches.get(parent).parent;
+  const b = branchOf(world, { id, name: name ?? `Ветвь ${tl.counter}`, parent, forkTick: at.tick, forkRevision: at.revision, forkHash: physicalHash(at), change });
+  tl.branches.set(id, b);
+  tl.active = id;
+  return b;
+}
+
+/** Удалить ветвь можно, только если от неё ничего не отходит. */
+export function removeBranch(tl, id) {
+  const b = tl.branches.get(id);
+  if (!b || !b.parent || [...tl.branches.values()].some((o) => o.parent === id)) return false;
+  tl.branches.delete(id);
+  if (tl.active === id) tl.active = b.parent;
+  return true;
+}
