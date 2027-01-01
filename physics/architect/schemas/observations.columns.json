@@ -1,0 +1,65 @@
+{
+ "title": "Показания приборов, *.observations.csv",
+ "encoding": "UTF-8 с BOM",
+ "separator": ",",
+ "decimal": ".",
+ "newline": "CRLF",
+ "quoting": "RFC 4180; строка, начинающаяся с =, +, −, @ или табуляции, получает апостроф",
+ "columns": [
+  {
+   "name": "branch_id",
+   "type": "string",
+   "note": "ID ветви"
+  },
+  {
+   "name": "instrument_id",
+   "type": "string",
+   "note": "ID прибора"
+  },
+  {
+   "name": "instrument_name",
+   "type": "string",
+   "note": "имя прибора"
+  },
+  {
+   "name": "kind",
+   "type": "string",
+   "note": "gravity или optical"
+  },
+  {
+   "name": "signal_id",
+   "type": "string",
+   "note": "ID сигнала"
+  },
+  {
+   "name": "emitted",
+   "type": "number",
+   "note": "когда излучён"
+  },
+  {
+   "name": "received",
+   "type": "number",
+   "note": "когда принят"
+  },
+  {
+   "name": "delay",
+   "type": "number",
+   "note": "received − emitted"
+  },
+  {
+   "name": "distance",
+   "type": "number",
+   "note": "расстояние от места события"
+  },
+  {
+   "name": "value",
+   "type": "number",
+   "note": "отклик"
+  },
+  {
+   "name": "threshold",
+   "type": "number",
+   "note": "порог"
+  }
+ ]
+}

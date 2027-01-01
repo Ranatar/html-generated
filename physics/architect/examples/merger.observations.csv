@@ -1,0 +1,3 @@
+﻿branch_id,instrument_id,instrument_name,kind,signal_id,emitted,received,delay,distance,value,threshold
+main,i001,Ближний детектор,gravity,g0001,1.938705344645161,2.938705344645161,1,10,2.9553196669792796,0
+main,i002,Дальний детектор,gravity,g0001,1.938705344645161,4.938705344645161,3,30,0.9851065556597599,0

@@ -1,0 +1,55 @@
+{
+ "title": "Ряды величин, *.metrics.csv: строка — одно значение",
+ "encoding": "UTF-8 с BOM",
+ "separator": ",",
+ "decimal": ".",
+ "newline": "CRLF",
+ "quoting": "RFC 4180; строка, начинающаяся с =, +, −, @ или табуляции, получает апостроф",
+ "columns": [
+  {
+   "name": "branch_id",
+   "type": "string",
+   "note": "ID ветви"
+  },
+  {
+   "name": "branch_name",
+   "type": "string",
+   "note": "имя ветви"
+  },
+  {
+   "name": "tick",
+   "type": "integer",
+   "note": "номер такта"
+  },
+  {
+   "name": "time",
+   "type": "number",
+   "note": "время мира"
+  },
+  {
+   "name": "body_id",
+   "type": "string",
+   "note": "пусто у величин пары и мира"
+  },
+  {
+   "name": "body_name",
+   "type": "string",
+   "note": "имя тела в момент выгрузки"
+  },
+  {
+   "name": "metric",
+   "type": "string",
+   "note": "имя величины"
+  },
+  {
+   "name": "unit",
+   "type": "string",
+   "note": "единица профиля"
+  },
+  {
+   "name": "value",
+   "type": "number",
+   "note": "значение"
+  }
+ ]
+}

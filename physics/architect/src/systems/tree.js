@@ -51,24 +51,16 @@ export function treeField(bodies, G, epsilon, theta, sum) {
   const dust = new Float64Array(n);
   let potential = 0, stiffness = 0;
   for (let i = 0; i < n; i++) {
-    const X = px[i], Y = py[i], Z = pz[i], mi = pm[i], own = wide.length ? wideOf.get(i) : undefined;
+    const X = px[i], Y = py[i], Z = pz[i], mi = pm[i], own = wide.length ? wideOf.get(i) : undefined, pieces = own ? own.length : 1;
     let ax = 0, ay = 0, az = 0, u = 0, q = 0, stiff = 0;
-    const soft = (x, y, z, m) => { const dx = x - X, dy = y - Y, dz = z - Z, k = pairKernel(own, mi, null, m, dx * dx + dy * dy + dz * dz, e2), f = k.f / mi; ax += dx * f; ay += dy * f; az += dz * f; u += k.u / mi; };
-    /** Ячейка как точка с формой; вес и размер — части протяжённой цели. */
-    const far = (q, dx, dy, dz, d2, w) => {
-      const o = q * 6, d = Math.sqrt(d2), i2 = 1 / d2, i3 = i2 / d, i5 = i3 * i2, M = cm[q * 4 + 3];
-      const sx = form[o] * dx + form[o + 3] * dy + form[o + 4] * dz, sy = form[o + 3] * dx + form[o + 1] * dy + form[o + 5] * dz, sz = form[o + 4] * dx + form[o + 5] * dy + form[o + 2] * dz;
-      const tr = form[o] + form[o + 1] + form[o + 2], qq = sx * dx + sy * dy + sz * dz, k = w * (M * i3 + (7.5 * qq * i2 - 1.5 * tr) * i5), s = 3 * i5 * w;
-      ax += dx * k - sx * s; ay += dy * k - sy * s; az += dz * k - sz * s; u += w * (M / d + 1.5 * qq * i5 - 0.5 * tr * i3);
-    };
     while (q < count) {
       const o = q * 4;
       if (leaf[q]) {
         for (let k = from[q], end = to[q]; k < end; k++) {
           const j = order[k];
           if (j === i) continue;
-          if (own) { soft(px[j], py[j], pz[j], pm[j]); continue; }
           const dx = px[j] - X, dy = py[j] - Y, dz = pz[j] - Z, d2 = dx * dx + dy * dy + dz * dz + e2;
+          if (own) { const k = pairKernel(own, mi, null, pm[j], d2 - e2, e2), f = k.f / mi; ax += dx * f; ay += dy * f; az += dz * f; u += k.u / mi; continue; }
           if (d2 === 0 && mi === 0) continue;
           if (d2 === 0) throw new SimError('gravity.coincident', `Центры тел ${bodies[i].id} и ${bodies[j].id} совпали.`, { a: bodies[i].id, b: bodies[j].id });
           const d = Math.sqrt(d2), inv = 1 / (d2 * d), f = pm[j] * inv, s = (pm[j] + mi) * inv;
@@ -79,7 +71,14 @@ export function treeField(bodies, G, epsilon, theta, sum) {
       }
       const dx = cm[o] - X, dy = cm[o + 1] - Y, dz = cm[o + 2] - Z, r2 = dx * dx + dy * dy + dz * dz, s = box[o + 3];
       if (s * s < t2 * r2 && !(X >= box[o] && X <= box[o] + s && Y >= box[o + 1] && Y <= box[o + 1] + s && Z >= box[o + 2] && Z <= box[o + 2] + s)) {
-        if (own) for (const [m, c] of own) far(q, dx, dy, dz, r2 + e2 + c * c, m / mi); else far(q, dx, dy, dz, r2 + e2, 1);
+        // ячейка как точка с формой; протяжённая цель складывается из своих частей
+        const g = q * 6, xx = form[g], yy = form[g + 1], zz = form[g + 2], xy = form[g + 3], xz = form[g + 4], yz = form[g + 5], M = cm[o + 3];
+        const sx = xx * dx + xy * dy + xz * dz, sy = xy * dx + yy * dy + yz * dz, sz = xz * dx + yz * dy + zz * dz, tr = xx + yy + zz, qq = sx * dx + sy * dy + sz * dz;
+        for (let p = 0; p < pieces; p++) {
+          const w = own ? own[p][0] / mi : 1, d2 = r2 + e2 + (own ? own[p][1] * own[p][1] : 0), i1 = 1 / Math.sqrt(d2), i2 = i1 * i1, i3 = i2 * i1, i5 = i3 * i2;
+          const k = w * (M * i3 + (7.5 * qq * i2 - 1.5 * tr) * i5), s3 = 3 * i5 * w;
+          ax += dx * k - sx * s3; ay += dy * k - sy * s3; az += dz * k - sz * s3; u += w * (M * i1 + 1.5 * qq * i5 - 0.5 * tr * i3);
+        }
         q = skip[q];
       } else q++;
     }

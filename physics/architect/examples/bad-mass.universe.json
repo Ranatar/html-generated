@@ -1,0 +1,517 @@
+{
+ "format": "architect.universe",
+ "schemaVersion": "2.0",
+ "engineVersion": "0.2.0",
+ "worldHash": "3a1886179c5ee4f9c8cb4f067f1134f6341c982fb7849864c840a74a409488b2",
+ "world": {
+  "format": "architect.world",
+  "schema": "2.0",
+  "engine": "0.2.0",
+  "rules": {
+   "gravity.parts": 1,
+   "gravity.tree": 1,
+   "integrator.verlet-substeps": 1,
+   "contact.merge": 2,
+   "contact.eject": 1,
+   "kicks.philox": 1,
+   "star.table": 1,
+   "cloud.form": 1,
+   "quasar.accretion": 1,
+   "galaxy.encounter": 1,
+   "climate.hemispheres": 1,
+   "signal.front": 1
+  },
+  "worldId": "w28125685b230",
+  "branchId": "main",
+  "profile": "planetary.v1",
+  "seed": "solar-0001",
+  "step": {
+   "num": 1,
+   "den": 2000
+  },
+  "params": {
+   "G": 39.47841760435743,
+   "epsilon": 0,
+   "method": "direct",
+   "theta": 0.5,
+   "contact": "merge",
+   "ejectFraction": 0.1,
+   "horizon": 1.974e-8,
+   "c": 63241.077,
+   "noiseSigma": 0,
+   "evolution": "off",
+   "tau0": 10000,
+   "starRadius": 0.00465047,
+   "collapse": "quiet",
+   "climate": "on",
+   "eclipses": "off",
+   "gasCooling": 5,
+   "gasCold": 100,
+   "gasDense": 50,
+   "formTime": 0.5,
+   "formShare": 0.3
+  },
+  "tick": 0,
+  "revision": 0,
+  "halted": null,
+  "entities": [
+   {
+    "id": "b0001",
+    "line": "b0001",
+    "kind": "star",
+    "name": "Солнце",
+    "m": 1,
+    "r": 0.00465047,
+    "x": [
+     -0.007133894696384146,
+     -0.0027976945686026644,
+     0.00020594548393164104
+    ],
+    "v": [
+     0.00196490829822947,
+     -0.0027024385271644294,
+     -0.00003436693238656237
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "heat": 0,
+    "parents": [],
+    "tracer": false,
+    "star": {
+     "metal": 0.02,
+     "phase": "main",
+     "progress": 0,
+     "progenitor": 0,
+     "fuel": 0.54
+    }
+   },
+   {
+    "id": "b0002",
+    "line": "b0002",
+    "kind": "planet",
+    "name": "Меркурий",
+    "m": 1.66e-7,
+    "r": 0.000016310392578335008,
+    "x": [
+     -0.13685231022961952,
+     -0.4501818179553988,
+     -0.02444437837693336
+    ],
+    "v": [
+     7.808540408280603,
+     -2.351341656811535,
+     -0.9075440740253642
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "heat": 0,
+    "parents": [],
+    "tracer": false,
+    "climate": {
+     "albedo": 0.09,
+     "greenhouse": 0.006494175901101462,
+     "transmission": 1,
+     "capacity": 0.0000561152983275941,
+     "internal": 0,
+     "exchange": 0.000561152983275941,
+     "tilt": 0,
+     "node": 90,
+     "cold": 273,
+     "hot": 323,
+     "north": 440,
+     "south": 440,
+     "flux": 0.5426534343767341,
+     "stress": 0,
+     "inside": false,
+     "source": null
+    }
+   },
+   {
+    "id": "b0003",
+    "line": "b0003",
+    "kind": "planet",
+    "name": "Венера",
+    "m": 0.000002448,
+    "r": 0.00004045512126396864,
+    "x": [
+     -0.7253958168307997,
+     -0.03579220466174702,
+     0.04116198919514314
+    ],
+    "v": [
+     0.2966146183939412,
+     -7.415700623236246,
+     -0.11803830941269636
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "heat": 0,
+    "parents": [],
+    "tracer": false,
+    "climate": {
+     "albedo": 0.76,
+     "greenhouse": 0.9906691391644843,
+     "transmission": 1,
+     "capacity": 0.0002476720535590365,
+     "internal": 0,
+     "exchange": 0.00002476720535590365,
+     "tilt": 177,
+     "node": 90,
+     "cold": 273,
+     "hot": 323,
+     "north": 737,
+     "south": 737,
+     "flux": 0.15211191956084194,
+     "stress": 0,
+     "inside": false,
+     "source": null
+    }
+   },
+   {
+    "id": "b0004",
+    "line": "b0004",
+    "kind": "planet",
+    "name": "Земля",
+    "m": -1,
+    "r": 0.00004258750455597227,
+    "x": [
+     -0.1849476054300336,
+     0.9643067305590431,
+     0.00020594548393164104
+    ],
+    "v": [
+     -6.28080363851412,
+     -1.1624850878068684,
+     -0.00003436693238656237
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "heat": 0,
+    "parents": [],
+    "tracer": false,
+    "climate": {
+     "albedo": 0.306,
+     "greenhouse": 0.39457911431892434,
+     "transmission": 1,
+     "capacity": 0.00009589317354229495,
+     "internal": 0,
+     "exchange": 0.00009589317354229495,
+     "tilt": 23.4,
+     "node": 90,
+     "cold": 273,
+     "hot": 323,
+     "north": 288,
+     "south": 288,
+     "flux": 0.07958857054807189,
+     "stress": 0,
+     "inside": true,
+     "source": null
+    }
+   },
+   {
+    "id": "b0005",
+    "line": "b0005",
+    "kind": "planet",
+    "name": "Марс",
+    "m": 3.227e-7,
+    "r": 0.000022660750344490033,
+    "x": [
+     1.383641746626584,
+     -0.014367699784312609,
+     -0.034245933025343685
+    ],
+    "v": [
+     0.2413816043137352,
+     5.544674293325114,
+     0.11020620828057118
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "heat": 0,
+    "parents": [],
+    "tracer": false,
+    "climate": {
+     "albedo": 0.25,
+     "greenhouse": 0,
+     "transmission": 1,
+     "capacity": 0.00001228119732,
+     "internal": 0,
+     "exchange": 0.00006140598659999999,
+     "tilt": 25.2,
+     "node": 90,
+     "cold": 273,
+     "hot": 323,
+     "north": 210,
+     "south": 210,
+     "flux": 0.034426574253724265,
+     "stress": 0,
+     "inside": false,
+     "source": null
+    }
+   },
+   {
+    "id": "b0006",
+    "line": "b0006",
+    "kind": "planet",
+    "name": "Юпитер",
+    "m": 0.0009548,
+    "r": 0.00046732617030490934,
+    "x": [
+     3.9908982173488328,
+     2.943473856408022,
+     -0.10118715944631668
+    ],
+    "v": [
+     -1.6682205827749783,
+     2.3478361768110023,
+     0.027512116132689505
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "heat": 0,
+    "parents": [],
+    "tracer": false,
+    "climate": {
+     "albedo": 0.34,
+     "greenhouse": 0.6640566748907795,
+     "transmission": 1,
+     "capacity": 0.0006003740726007641,
+     "internal": 0.0003399176734577855,
+     "exchange": 0.00001000623454334607,
+     "tilt": 3.1,
+     "node": 90,
+     "cold": 273,
+     "hot": 323,
+     "north": 165,
+     "south": 165,
+     "flux": 0.0029430101598076673,
+     "stress": 0,
+     "inside": false,
+     "source": null
+    }
+   },
+   {
+    "id": "b0007",
+    "line": "b0007",
+    "kind": "planet",
+    "name": "Сатурн",
+    "m": 0.0002859,
+    "r": 0.0003892568773039362,
+    "x": [
+     6.402205043300846,
+     6.547848122323805,
+     -0.3695044079117807
+    ],
+    "v": [
+     -1.563136595246649,
+     1.418285727228876,
+     0.03744810487983724
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "heat": 0,
+    "parents": [],
+    "tracer": false,
+    "climate": {
+     "albedo": 0.34,
+     "greenhouse": 0.7565483235945255,
+     "transmission": 1,
+     "capacity": 0.0004660808291379214,
+     "internal": 0.00011565709463792866,
+     "exchange": 0.000003884006909482678,
+     "tilt": 26.7,
+     "node": 90,
+     "cold": 273,
+     "hot": 323,
+     "north": 134,
+     "south": 134,
+     "flux": 0.0008761901108933991,
+     "stress": 0,
+     "inside": false,
+     "source": null
+    }
+   },
+   {
+    "id": "b0008",
+    "line": "b0008",
+    "kind": "planet",
+    "name": "Уран",
+    "m": 0.00004366,
+    "r": 0.00016953449859497235,
+    "x": [
+     14.411896860465294,
+     -13.748349957263382,
+     -0.2369972227682764
+    ],
+    "v": [
+     0.982047238620151,
+     0.9696170949434487,
+     -0.009094273775381701
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "heat": 0,
+    "parents": [],
+    "tracer": false,
+    "climate": {
+     "albedo": 0.3,
+     "greenhouse": 0.6371782921062598,
+     "transmission": 1,
+     "capacity": 0.00021121116163346998,
+     "internal": 0.0000022715162666241114,
+     "exchange": 0.00000105605580816735,
+     "tilt": 97.8,
+     "node": 90,
+     "cold": 273,
+     "hot": 323,
+     "north": 76,
+     "south": 76,
+     "flux": 0.0002163348825356297,
+     "stress": 0,
+     "inside": false,
+     "source": null
+    }
+   },
+   {
+    "id": "b0009",
+    "line": "b0009",
+    "kind": "planet",
+    "name": "Нептун",
+    "m": 0.00005151,
+    "r": 0.0001645879041244937,
+    "x": [
+     16.806030335127605,
+     -24.9900973731378,
+     0.12755485927592883
+    ],
+    "v": [
+     0.9453370905859796,
+     0.6435412139440618,
+     -0.035077529233655036
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "heat": 0,
+    "parents": [],
+    "tracer": false,
+    "climate": {
+     "albedo": 0.29,
+     "greenhouse": 0.5441119308815774,
+     "transmission": 1,
+     "capacity": 0.00022565166420678972,
+     "internal": 0.000024995261265982854,
+     "exchange": 0.0000011282583210339486,
+     "tilt": 28.3,
+     "node": 90,
+     "cold": 273,
+     "hot": 323,
+     "north": 72,
+     "south": 72,
+     "flux": 0.00008801148333092556,
+     "stress": 0,
+     "inside": false,
+     "source": null
+    }
+   }
+  ],
+  "pending": [],
+  "applied": [],
+  "counters": {
+   "body": 9,
+   "event": 0,
+   "attempt": 0,
+   "signal": 0,
+   "instrument": 0
+  },
+  "ledger": {
+   "external": {
+    "energy": 0,
+    "momentum": [
+     0,
+     0,
+     0
+    ],
+    "angular": [
+     0,
+     0,
+     0
+    ],
+    "mass": 0
+   },
+   "exchange": 0
+  },
+  "reference": {
+   "tick": 0,
+   "energy": -0.00443587202748181,
+   "scale": 0.014071271761079144,
+   "momentum": [
+    -2.0328790734103208e-20,
+    -4.472333961502706e-19,
+    -1.9058241313221758e-21
+   ],
+   "angular": [
+    0.0005820336800217439,
+    0.00018493414152483527,
+    0.022190598615839104
+   ],
+   "center": [
+    -7.579245302532912e-19,
+    -6.49649597359964e-19,
+    1.1842570785207676e-20
+   ],
+   "external": {
+    "energy": 0,
+    "momentum": [
+     0,
+     0,
+     0
+    ],
+    "angular": [
+     0,
+     0,
+     0
+    ],
+    "mass": 0
+   },
+   "exchange": 0
+  },
+  "encounters": [],
+  "signals": [],
+  "instruments": [],
+  "trace": {},
+  "tasks": [],
+  "party": {
+   "role": "sandbox",
+   "scenario": "solar"
+  }
+ },
+ "contentHash": "1cdd22c90c6a83326fae74b5952cd65cff71eb0eae5cfc3fb0c87c39c283679c",
+ "createdAt": "2027-01-01T00:00:00.000Z"
+}

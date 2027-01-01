@@ -1,6 +1,6 @@
 {
   "name": "architect-of-universe",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Архитектор Вселенной — лаборатория миров",
   "private": true,
   "type": "module",
@@ -10,11 +10,17 @@
     "test": "node --test test/*.test.mjs",
     "e2e": "node dev/e2e.mjs",
     "compat": "eslint --no-eslintrc -c compat.eslintrc.json src --ext .js",
+    "dev": "node build.mjs --watch",
+    "test:e2e": "node dev/e2e.mjs",
+    "schemas": "node dev/schemas.mjs",
+    "bench": "node dev/bench.mjs",
+    "verify:offline": "node dev/offline.mjs",
     "status": "node dev/status.mjs",
     "spec": "node dev/spec.mjs",
-    "check": "npm test && npm run compat && npm run build && npm run e2e && npm run status"
+    "check": "npm test && npm run compat && npm run build && npm run verify:offline && npm run e2e && npm run status"
   },
   "devDependencies": {
+    "ajv": "^8.21.0",
     "esbuild": "^0.24.0",
     "eslint": "^8.57.0",
     "eslint-plugin-compat": "^4.2.0",
