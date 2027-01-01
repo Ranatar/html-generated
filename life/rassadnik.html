@@ -1,0 +1,1111 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Рассадник — колония по правилу двух</title>
+    <style>
+      :root {
+        --bench: #dbe2df; /* лабораторный стол */
+        --sheet: #f1f5f2;
+        --ink: #1b2421;
+        --soft: #55635d;
+        --line: #b9c5bf;
+        --blood: #8a1529; /* кровяной агар */
+        --focus: 0 0 0 3px rgba(138, 21, 41, 0.35);
+        --sans: "PT Sans", "Segoe UI", "Noto Sans", Tahoma, sans-serif;
+        --serif: "PT Serif", Georgia, "Times New Roman", serif;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 348px;
+        background: var(--bench);
+        color: var(--ink);
+        font: 15px/1.45 var(--sans);
+        overflow: hidden;
+      }
+      main {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        min-width: 0;
+        height: 100vh;
+      }
+      #stage {
+        position: relative;
+        min-height: 0;
+        overflow: hidden;
+      }
+      #view {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        cursor: grab;
+      }
+      #view.brush {
+        cursor: crosshair;
+      }
+      #view:focus-visible {
+        outline: 3px solid var(--blood);
+        outline-offset: -3px;
+      }
+      #probe {
+        position: absolute;
+        left: 14px;
+        bottom: 12px;
+        max-width: calc(100% - 28px);
+        padding: 5px 10px;
+        background: var(--sheet);
+        border-radius: 4px;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+        pointer-events: none;
+      }
+      #probe:empty {
+        display: none;
+      }
+      #log {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 22px;
+        padding: 12px 18px;
+        background: var(--sheet);
+        border-top: 1px solid var(--line);
+      }
+      #log dl {
+        display: grid;
+        grid-template-columns: auto auto;
+        gap: 1px 14px;
+        align-content: center;
+        font-variant-numeric: tabular-nums;
+      }
+      #log dt {
+        color: var(--soft);
+      }
+      #log dd {
+        text-align: right;
+        font-weight: 700;
+        min-width: 6.5em;
+      }
+      #chart {
+        width: 100%;
+        height: 128px;
+        display: block;
+      }
+      aside {
+        height: 100vh;
+        overflow-y: auto;
+        padding: 20px 20px 28px;
+        background: var(--sheet);
+        border-left: 1px solid var(--line);
+      }
+      h1 {
+        font: 700 30px/1.1 var(--serif);
+        color: var(--blood);
+      }
+      .lead {
+        margin: 8px 0 16px;
+      }
+      h2 {
+        margin: 22px 0 6px;
+        font: 700 17px/1.3 var(--serif);
+      }
+      .hint {
+        color: var(--soft);
+        font-size: 14px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 8px 0;
+      }
+      button,
+      select {
+        min-height: 36px;
+        padding: 5px 12px;
+        font: inherit;
+        color: var(--ink);
+        background: #fff;
+        border: 1px solid #8d9b95;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--blood);
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible,
+      summary:focus-visible {
+        outline: none;
+        box-shadow: var(--focus);
+      }
+      button.main {
+        flex: 1;
+        color: #fff;
+        background: var(--blood);
+        border-color: var(--blood);
+        font-weight: 700;
+      }
+      button.main:hover {
+        background: #6f0f20;
+      }
+      button[aria-pressed="true"] {
+        color: #fff;
+        background: var(--ink);
+        border-color: var(--ink);
+      }
+      .wide {
+        width: 100%;
+      }
+      .ctl {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0 10px;
+        margin: 9px 0;
+      }
+      .ctl output {
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .ctl input {
+        grid-column: 1 / -1;
+        width: 100%;
+        height: 22px;
+        accent-color: var(--blood);
+        cursor: pointer;
+      }
+      .pick {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 8px 0;
+      }
+      .pick select {
+        flex: 1;
+        min-width: 0;
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 30px;
+        cursor: pointer;
+      }
+      .check input {
+        width: 17px;
+        height: 17px;
+        accent-color: var(--blood);
+      }
+      .scale {
+        height: 14px;
+        margin-top: 8px;
+        border-radius: 2px;
+      }
+      .ends {
+        display: flex;
+        justify-content: space-between;
+        color: var(--soft);
+        font-size: 14px;
+      }
+      details {
+        margin-top: 20px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+      }
+      summary {
+        font: 700 17px/1.3 var(--serif);
+        cursor: pointer;
+      }
+      details p {
+        margin: 9px 0;
+      }
+      @media (max-width: 860px) {
+        html,
+        body {
+          height: auto;
+        }
+        body {
+          display: block;
+          overflow: auto;
+        }
+        main {
+          display: block;
+          height: auto;
+        }
+        #stage {
+          height: 68vh;
+        }
+        #log {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 10px;
+        }
+        aside {
+          height: auto;
+          border-left: 0;
+          border-top: 1px solid var(--line);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div id="stage">
+        <canvas id="view" tabindex="0" role="img" aria-label="Чашка Петри с растущей колонией"></canvas>
+        <div id="probe"></div>
+      </div>
+      <div id="log">
+        <dl>
+          <dt>Тик</dt>
+          <dd id="oTick">0</dd>
+          <dt>Живых клеток</dt>
+          <dd id="oPop">0</dd>
+          <dt>Родилось / умерло</dt>
+          <dd id="oFlow">0 / 0</dd>
+          <dt title="Доля живых в квадрате 81 × 81 посреди чашки, сглажено по времени">Плотность в середине</dt>
+          <dd id="oDens">—</dd>
+          <dt title="Восстановление / (восстановление + расход)">Ожидаемая по балансу почвы</dt>
+          <dd id="oTheory">25 %</dd>
+          <dt title="У автора видео на этом месте было около 4 секунд">Расчёт одного тика</dt>
+          <dd id="oCost">—</dd>
+        </dl>
+        <canvas id="chart" role="img" aria-label="Численность колонии по тикам"></canvas>
+      </div>
+    </main>
+
+    <aside>
+      <h1>Рассадник</h1>
+      <p class="lead">
+        Колония, где новой клетке нужны ровно двое живых соседей, у каждой клетки есть возраст, а почва под ней истощается.
+      </p>
+
+      <div class="row">
+        <button id="bRun" class="main">Пауза</button>
+        <button id="bStep">Один тик</button>
+        <button id="bReset">Заново</button>
+      </div>
+      <button id="bMark" class="wide" title="Посеять заново и досчитать до момента, который показан в конце ролика">
+        До 400-го тика, как в видео
+      </button>
+      <label class="ctl">
+        <span>Скорость</span><output id="vSpeed"></output>
+        <input id="speed" type="range" min="0" max="8" step="1" value="3" />
+      </label>
+
+      <h2>Посев</h2>
+      <div class="pick">
+        <label for="start">Начать с</label>
+        <select id="start">
+          <option value="clump">горсти клеток</option>
+          <option value="pair">двух клеток</option>
+          <option value="many">двенадцати колоний</option>
+          <option value="empty">пустой чашки</option>
+        </select>
+      </div>
+      <div class="pick">
+        <label for="size">Чашка</label>
+        <select id="size">
+          <option value="510">510 клеток в поперечнике</option>
+          <option value="1022" selected>1022 клетки</option>
+          <option value="2046">2046 клеток</option>
+        </select>
+      </div>
+      <div class="row">
+        <button id="bSeed" title="Другая последовательность случайных чисел">Другой случай</button>
+        <button id="bLink" title="Скопировать адрес с посевом и настройками">Ссылка</button>
+        <button id="bPng" title="Сохранить вид в PNG">Снимок</button>
+      </div>
+
+      <h2>Мышь и палец</h2>
+      <div class="row" role="group" aria-label="Что делает указатель">
+        <button data-tool="move" aria-pressed="true">Двигать</button>
+        <button data-tool="sow" aria-pressed="false">Сеять</button>
+        <button data-tool="burn" aria-pressed="false" title="Убивает клетки и обнуляет пригодность">Выжигать</button>
+      </div>
+      <label class="check"><input id="follow" type="checkbox" checked /> Отъезжать вслед за ростом</label>
+      <p class="hint">Колесо или щипок меняют масштаб. Вблизи на клетках видны числа: возраст живых, пригодность пустых.</p>
+
+      <h2>Цвета</h2>
+      <div class="scale" id="sLive"></div>
+      <div class="ends"><span>новорождённая</span><span>живая</span><span>старая</span></div>
+      <div class="scale" id="sSoil"></div>
+      <div class="ends"><span>истощённая</span><span>пустая</span><span>пригодная</span></div>
+
+      <h2>Названо в видео</h2>
+      <div id="ctlVideo"></div>
+      <h2>Подобрано под видео</h2>
+      <div id="ctlGuess"></div>
+      <button id="bDefaults" class="wide">Вернуть исходные значения</button>
+
+      <details>
+        <summary>Что взято из ролика, а что додумано</summary>
+        <p>
+          Страница восстановлена по расшифровке ролика, без самого видео и кода. В нём сказано: клетка рождается при двух
+          живых соседях; возраст растёт на единицу за тик и по достижении предела клетка умирает; пригодность убывает на 3
+          под живой клеткой и растёт на 1 под мёртвой; лучший возраст обоих родителей — четыре; шанс умножается на
+          пригодность.
+        </p>
+        <p>
+          Не сказано, сколько живёт клетка, какова наибольшая пригодность и насколько отклонение от четырёх снижает шанс.
+          Эти числа подобраны по концу ролика: к 400-му тику там около 40 000 клеток. Почти всё решает штраф за возраст:
+          при 6 % за каждый тик отклонения получается 42–44 тысячи, при 8 % — уже 33. Срок жизни и запас почвы на итог почти не
+          влияют.
+        </p>
+        <p>
+          «Две живые клетки» понято как ровно две из восьми соседних. Живая клетка умирает только от старости: о гибели от
+          тесноты или одиночества в ролике не говорится. В ролике шанс назван «обратно пропорциональным» пригодности, но
+          дальше он на неё умножается, поэтому здесь зависимость прямая. Чашка с краем — добавление этой страницы.
+        </p>
+      </details>
+      <details>
+        <summary>Почему внутри живёт около четверти</summary>
+        <p>
+          В старой части колонии почва в среднем не меняется. Значит, расход живых равен восстановлению под мёртвыми: три
+          доли на живую клетку против одной на пустую. Это сходится, когда живых один к трём, то есть 25 %. Срок жизни и
+          возраст родителей в этот баланс не входят.
+        </p>
+        <p>
+          На деле выходит 27–28 %: пригодность не опускается ниже нуля, и клетки на совсем истощённых местах доживают век
+          даром. Чем больше расход, тем заметнее эта прибавка.
+        </p>
+      </details>
+    </aside>
+
+    <script id="engine">
+      /* Движок колонии: без обращений к странице, состояние в типизированных массивах.
+         Возраст не хранится: есть тик рождения (по модулю 256), возраст — разность. Число живых
+         соседей поддерживается при рождениях и смертях, поэтому тик — один проход по занятой области. */
+      const DEFAULTS = { need: 2, best: 4, drain: 3, heal: 1, life: 10, cap: 100, penalty: 6, base: 100 };
+
+      function createColony(size, params) {
+        const W = size + 2;
+        const N = W * W;
+        const alive = new Uint8Array(N);
+        const born = new Uint8Array(N);
+        const near = new Uint8Array(N);
+        const soil = new Int16Array(N);
+        const dish = new Uint8Array(N);
+        const births = new Int32Array(N);
+        const deaths = new Int32Array(N);
+        const around = [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1];
+        const mid = (W - 1) / 2;
+        const gain = new Float64Array(256);
+        let rng = 1;
+        let area = 0;
+        for (let y = 1; y <= size; y++)
+          for (let x = 1; x <= size; x++)
+            if ((x - mid) ** 2 + (y - mid) ** 2 <= (size / 2 - 1) ** 2) {
+              dish[y * W + x] = 1;
+              area++;
+            }
+
+        const c = { size, W, mid, area, alive, near, soil, dish, p: params, tick: 0, pop: 0, births: 0, deaths: 0 };
+        c.box = { x0: W, y0: W, x1: 0, y1: 0 };
+
+        function rand() {
+          rng ^= rng << 13;
+          rng ^= rng >>> 17;
+          rng ^= rng << 5;
+          return (rng >>> 0) / 4294967296;
+        }
+        function touch(x, y) {
+          const b = c.box;
+          if (x < b.x0) b.x0 = x;
+          if (x > b.x1) b.x1 = x;
+          if (y < b.y0) b.y0 = y;
+          if (y > b.y1) b.y1 = y;
+        }
+        function ageGain(age) {
+          return Math.max(0, 1 - (c.p.penalty / 100) * Math.abs(age - c.p.best));
+        }
+
+        c.age = (i) => (c.tick - born[i]) & 255;
+        /* Шанс рождения в пустой клетке i на ближайшем тике. */
+        c.chance = (i) => {
+          if (!dish[i] || alive[i] || near[i] !== c.p.need) return 0;
+          let q = ((c.p.base / 100) * soil[i]) / c.p.cap;
+          for (const d of around) if (alive[i + d]) q *= ageGain(c.age(i + d));
+          return q;
+        };
+        c.put = (x, y, age) => {
+          if (x < 1 || y < 1 || x > size || y > size) return;
+          const i = y * W + x;
+          if (!dish[i] || alive[i]) return;
+          alive[i] = 1;
+          born[i] = (c.tick - age) & 255;
+          for (const d of around) near[i + d]++;
+          c.pop++;
+          touch(x, y);
+        };
+        c.burn = (x, y) => {
+          if (x < 1 || y < 1 || x > size || y > size) return;
+          const i = y * W + x;
+          if (!dish[i]) return;
+          if (alive[i]) {
+            alive[i] = 0;
+            for (const d of around) near[i + d]--;
+            c.pop--;
+          }
+          soil[i] = 0;
+          touch(x, y);
+        };
+        c.setCap = (cap) => {
+          const k = cap / c.p.cap;
+          for (let i = 0; i < N; i++) soil[i] = Math.round(soil[i] * k);
+          c.p.cap = cap;
+        };
+        c.reset = (seed, start) => {
+          alive.fill(0);
+          near.fill(0);
+          for (let i = 0; i < N; i++) soil[i] = dish[i] ? c.p.cap : 0;
+          c.box = { x0: W, y0: W, x1: 0, y1: 0 };
+          c.tick = c.pop = c.births = c.deaths = 0;
+          rng = seed | 0 || 1;
+          const m = Math.floor(mid);
+          if (start === "pair") {
+            c.put(m, m, 0);
+            c.put(m + 1, m, 0);
+          } else if (start === "clump") clump(m, m);
+          else if (start === "many")
+            for (let k = 0; k < 12; k++) {
+              const a = rand() * 2 * Math.PI;
+              const r = Math.sqrt(rand()) * size * 0.43;
+              clump(Math.round(m + r * Math.cos(a)), Math.round(m + r * Math.sin(a)));
+            }
+        };
+        function clump(x, y) {
+          for (let v = -2; v <= 2; v++)
+            for (let u = -2; u <= 2; u++) if (rand() < 0.4) c.put(x + u, y + v, Math.floor(rand() * 4));
+        }
+
+        c.step = () => {
+          const { need, drain, heal, life, cap } = c.p;
+          const k0 = c.p.base / 100 / cap;
+          const t = c.tick;
+          const b = c.box;
+          const xa = Math.max(1, b.x0 - 1);
+          const xb = Math.min(size, b.x1 + 1);
+          const ya = Math.max(1, b.y0 - 1);
+          const yb = Math.min(size, b.y1 + 1);
+          let nb = 0;
+          let nd = 0;
+          for (let a = 0; a < 256; a++) gain[a] = ageGain(a);
+          for (let y = ya; y <= yb; y++) {
+            for (let i = y * W + xa, e = y * W + xb; i <= e; i++) {
+              const f = soil[i];
+              if (alive[i]) {
+                soil[i] = f > drain ? f - drain : 0;
+                if (((t + 1 - born[i]) & 255) >= life) deaths[nd++] = i;
+              } else if (dish[i]) {
+                if (near[i] === need && f > 0) {
+                  let q = k0 * f;
+                  for (let k = 0; k < 8; k++) {
+                    const j = i + around[k];
+                    if (alive[j]) q *= gain[(t - born[j]) & 255];
+                  }
+                  if (rand() < q) births[nb++] = i;
+                }
+                if (f < cap) soil[i] = f + heal < cap ? f + heal : cap;
+              }
+            }
+          }
+          /* Поле меняется только после прохода: все решения приняты по прежнему состоянию. */
+          for (let k = 0; k < nd; k++) {
+            const i = deaths[k];
+            alive[i] = 0;
+            for (let m = 0; m < 8; m++) near[i + around[m]]--;
+          }
+          for (let k = 0; k < nb; k++) {
+            const i = births[k];
+            alive[i] = 1;
+            born[i] = (t + 1) & 255;
+            for (let m = 0; m < 8; m++) near[i + around[m]]++;
+            touch(i % W, Math.floor(i / W));
+          }
+          c.tick++;
+          c.births = nb;
+          c.deaths = nd;
+          c.pop += nb - nd;
+        };
+        return c;
+      }
+    </script>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const SPEEDS = [1, 2, 5, 10, 20, 30, 60, 120, Infinity];
+      const VIDEO = { tick: 400, pop: 40000 };
+      const BENCH = "#dbe2df";
+      const CONTROLS = {
+        ctlVideo: [
+          ["need", "Живых соседей для рождения", 1, 4, 1, ""],
+          ["best", "Лучший возраст родителей", 0, 12, 1, ""],
+          ["drain", "Расход почвы под живой, за тик", 0, 12, 1, ""],
+          ["heal", "Восстановление под мёртвой, за тик", 0, 6, 1, ""],
+        ],
+        ctlGuess: [
+          ["penalty", "Штраф за тик отклонения", 0, 25, 1, " %"],
+          ["life", "Срок жизни, тиков", 2, 60, 1, ""],
+          ["cap", "Наибольшая пригодность", 10, 300, 10, ""],
+          ["base", "Шанс в лучшем случае", 5, 100, 5, " %"],
+        ],
+      };
+      const num = (n) => Math.round(n).toLocaleString("ru-RU");
+
+      const params = Object.assign({}, DEFAULTS);
+      let seed = 1;
+      let colony;
+      let running = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let runTo = 0; // тик, на котором надо остановиться; 0 — нет
+      let tool = "move";
+      let density = null;
+      let history = [];
+      let historyStep = 1;
+      let needPaint = true;
+
+      /* ---------- цвета ---------- */
+      const mix = (stops, t) => {
+        const s = Math.min(stops.length - 1.0001, Math.max(0, t) * (stops.length - 1));
+        const a = stops[Math.floor(s)];
+        const b = stops[Math.floor(s) + 1];
+        return a.map((v, k) => Math.round(v + (b[k] - v) * (s % 1)));
+      };
+      const LIVE = [[255, 255, 246], [247, 226, 170], [214, 150, 62]];
+      const SOIL = [[30, 38, 22], [74, 46, 26], [122, 26, 38], [156, 24, 46]];
+      const css = (c) => "rgb(" + c.join(",") + ")";
+      const u32 = (c) => ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;
+      let liveLut, soilLut;
+      function buildLuts() {
+        liveLut = Uint32Array.from({ length: 256 }, (_, a) => u32(mix(LIVE, a / Math.max(1, params.life - 1))));
+        soilLut = Uint32Array.from({ length: params.cap + 1 }, (_, f) => u32(mix(SOIL, f / params.cap)));
+      }
+      $("sLive").style.background = "linear-gradient(90deg," + LIVE.map(css) + ")";
+      $("sSoil").style.background = "linear-gradient(90deg," + SOIL.map(css) + ")";
+
+      /* ---------- вид ---------- */
+      const view = $("view");
+      const ctx = view.getContext("2d");
+      const sheet = document.createElement("canvas");
+      const sheetCtx = sheet.getContext("2d");
+      let image, pixels;
+      const cam = { x: 0, y: 0, z: 30 }; // центр в клетках, точек экрана на клетку
+      let vw = 1, vh = 1, dpr = 1;
+
+      function paintSheet(all) {
+        const { W, alive, soil, dish, box } = colony;
+        const x0 = all ? 0 : Math.max(0, box.x0 - 1);
+        const y0 = all ? 0 : Math.max(0, box.y0 - 1);
+        const x1 = all ? W - 1 : Math.min(W - 1, box.x1 + 1);
+        const y1 = all ? W - 1 : Math.min(W - 1, box.y1 + 1);
+        if (x1 < x0 || y1 < y0) return;
+        for (let y = y0; y <= y1; y++)
+          for (let i = y * W + x0, e = y * W + x1; i <= e; i++)
+            pixels[i] = alive[i] ? liveLut[colony.age(i)] : dish[i] ? soilLut[soil[i]] : 0;
+        sheetCtx.putImageData(image, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+      }
+
+      function draw() {
+        const z = cam.z;
+        const left = vw / 2 - cam.x * z;
+        const top = vh / 2 - cam.y * z;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = BENCH;
+        ctx.fillRect(0, 0, vw, vh);
+        /* стекло чашки */
+        const cx = left + (colony.mid + 0.5) * z;
+        const cy = top + (colony.mid + 0.5) * z;
+        const r = (colony.size / 2) * z;
+        ctx.fillStyle = "rgba(27,36,33,0.14)";
+        ctx.beginPath();
+        ctx.arc(cx, cy + r * 0.018, r * 1.045, 0, 7);
+        ctx.fill();
+        ctx.fillStyle = "#f4f8f6";
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 1.035, 0, 7);
+        ctx.fill();
+        ctx.strokeStyle = "#93a39c";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.imageSmoothingEnabled = z * dpr < 1;
+        ctx.drawImage(sheet, left, top, colony.W * z, colony.W * z);
+
+        if (z >= 7) drawGrid(left, top, z);
+        if (z >= 24) drawNumbers(left, top, z);
+      }
+      function visible(left, top, z) {
+        return {
+          x0: Math.max(1, Math.floor(-left / z)),
+          y0: Math.max(1, Math.floor(-top / z)),
+          x1: Math.min(colony.size, Math.floor((vw - left) / z)),
+          y1: Math.min(colony.size, Math.floor((vh - top) / z)),
+        };
+      }
+      function drawGrid(left, top, z) {
+        const v = visible(left, top, z);
+        ctx.strokeStyle = "rgba(20,8,10," + Math.min(0.45, (z - 6) / 30) + ")";
+        ctx.beginPath();
+        for (let x = v.x0; x <= v.x1 + 1; x++) {
+          ctx.moveTo(left + x * z, top + v.y0 * z);
+          ctx.lineTo(left + x * z, top + (v.y1 + 1) * z);
+        }
+        for (let y = v.y0; y <= v.y1 + 1; y++) {
+          ctx.moveTo(left + v.x0 * z, top + y * z);
+          ctx.lineTo(left + (v.x1 + 1) * z, top + y * z);
+        }
+        ctx.stroke();
+      }
+      function drawNumbers(left, top, z) {
+        const v = visible(left, top, z);
+        const { W, alive, soil, dish } = colony;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (let y = v.y0; y <= v.y1; y++)
+          for (let x = v.x0; x <= v.x1; x++) {
+            const i = y * W + x;
+            if (!dish[i]) continue;
+            if (alive[i]) {
+              ctx.font = "700 " + Math.round(z * 0.5) + "px sans-serif";
+              ctx.fillStyle = "#2a1710";
+              ctx.fillText(colony.age(i), left + (x + 0.5) * z, top + (y + 0.53) * z);
+            } else if (soil[i] < params.cap) {
+              ctx.font = Math.round(z * 0.36) + "px sans-serif";
+              ctx.fillStyle = "rgba(255,240,225,0.8)";
+              ctx.fillText(soil[i], left + (x + 0.5) * z, top + (y + 0.53) * z);
+            }
+          }
+      }
+      const fitZoom = () => Math.min(vw, vh) / (colony.size * 1.09);
+      function follow(instant) {
+        if (!$("follow").checked) return;
+        const b = colony.box;
+        const has = b.x1 >= b.x0;
+        const span = has ? Math.max(b.x1 - b.x0, b.y1 - b.y0, 8) + 4 : colony.size;
+        const z = Math.max(fitZoom(), Math.min(44, (Math.min(vw, vh) * 0.84) / span));
+        const k = instant ? 1 : 0.08;
+        const t = Math.min(1, Math.max(0, (z / fitZoom() - 1) / 0.5)); // у полного вида — к центру чашки
+        const gx = has ? (b.x0 + b.x1 + 1) / 2 : colony.mid + 0.5;
+        const gy = has ? (b.y0 + b.y1 + 1) / 2 : colony.mid + 0.5;
+        cam.z *= Math.pow(z / cam.z, k);
+        cam.x += (gx * t + (colony.mid + 0.5) * (1 - t) - cam.x) * k;
+        cam.y += (gy * t + (colony.mid + 0.5) * (1 - t) - cam.y) * k;
+      }
+      function resize() {
+        dpr = Math.min(2, window.devicePixelRatio || 1);
+        vw = $("stage").clientWidth;
+        vh = $("stage").clientHeight;
+        view.width = Math.round(vw * dpr);
+        view.height = Math.round(vh * dpr);
+        needPaint = true;
+      }
+
+      /* ---------- график ---------- */
+      const chart = $("chart");
+      const cctx = chart.getContext("2d");
+      function record() {
+        if (colony.tick % historyStep) return;
+        history.push(colony.pop);
+        if (history.length > 2400) {
+          history = history.filter((_, k) => k % 2 === 0);
+          historyStep *= 2;
+        }
+      }
+      function niceStep(max) {
+        const p = Math.pow(10, Math.floor(Math.log10(max)));
+        return [0.2, 0.5, 1, 2, 5].map((k) => k * p).find((s) => max / s <= 3.5);
+      }
+      function drawChart() {
+        const w = chart.clientWidth;
+        const h = chart.clientHeight;
+        if (chart.width !== Math.round(w * dpr) || chart.height !== Math.round(h * dpr)) {
+          chart.width = Math.round(w * dpr);
+          chart.height = Math.round(h * dpr);
+        }
+        cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cctx.clearRect(0, 0, w, h);
+        const L = 58, R = 10, T = 8, B = 20;
+        const tMax = Math.max(480, colony.tick * 1.04);
+        let pMax = 50000;
+        for (const v of history) if (v * 1.1 > pMax) pMax = v * 1.1;
+        const X = (t) => L + ((w - L - R) * t) / tMax;
+        const Y = (v) => h - B - ((h - T - B) * v) / pMax;
+        cctx.font = "13px " + getComputedStyle(document.body).fontFamily;
+        cctx.lineWidth = 1;
+        cctx.fillStyle = "#55635d";
+        cctx.strokeStyle = "#cdd7d2";
+        cctx.textAlign = "right";
+        cctx.textBaseline = "middle";
+        const sp = niceStep(pMax);
+        for (let v = 0; v <= pMax; v += sp) {
+          cctx.beginPath();
+          cctx.moveTo(L, Y(v));
+          cctx.lineTo(w - R, Y(v));
+          cctx.stroke();
+          cctx.fillText(num(v), L - 7, Y(v));
+        }
+        cctx.textBaseline = "alphabetic";
+        cctx.textAlign = "center";
+        const st = niceStep(tMax);
+        for (let t = st; t <= tMax * 0.97; t += st) cctx.fillText(num(t), X(t), h - 4);
+        cctx.textAlign = "left";
+        cctx.fillText("тик", L, h - 4);
+        /* отметка из ролика */
+        const mx = X(VIDEO.tick);
+        const my = Y(VIDEO.pop);
+        cctx.strokeStyle = "#1b2421";
+        cctx.fillStyle = "#1b2421";
+        cctx.beginPath();
+        cctx.arc(mx, my, 4.5, 0, 7);
+        cctx.stroke();
+        cctx.textAlign = "left";
+        cctx.fillText("в видео", mx + 9, my + 15);
+        /* численность */
+        cctx.strokeStyle = "#8a1529";
+        cctx.lineWidth = 2;
+        cctx.beginPath();
+        history.forEach((v, k) => cctx.lineTo(X(k * historyStep), Y(v)));
+        cctx.stroke();
+      }
+
+      /* ---------- показания ---------- */
+      const cost = { ms: 0, ticks: 0 };
+      function measureDensity() {
+        const m = Math.floor(colony.mid);
+        let n = 0;
+        for (let y = m - 40; y <= m + 40; y++)
+          for (let i = y * colony.W + m - 40, e = i + 80; i <= e; i++) n += colony.alive[i];
+        const d = n / 6561;
+        density = density === null ? d : density + (d - density) * 0.05;
+      }
+      function readouts() {
+        $("oTick").textContent = num(colony.tick);
+        $("oPop").textContent = num(colony.pop);
+        $("oFlow").textContent = num(colony.births) + " / " + num(colony.deaths);
+        const b = colony.box;
+        const m = colony.mid;
+        const covered = b.x0 < m - 45 && b.x1 > m + 45 && b.y0 < m - 45 && b.y1 > m + 45;
+        $("oDens").textContent = covered && density !== null ? (density * 100).toFixed(1).replace(".", ",") + " %" : "—";
+        const sum = params.heal + params.drain;
+        $("oTheory").textContent = sum ? Math.round((params.heal / sum) * 100) + " %" : "—";
+        if (cost.ticks >= 20 || cost.ms > 200) {
+          $("oCost").textContent = (cost.ms / cost.ticks).toFixed(1).replace(".", ",") + " мс";
+          cost.ms = cost.ticks = 0;
+        }
+      }
+
+      /* ---------- ход времени ---------- */
+      function setRunning(on) {
+        running = on;
+        if (!on) runTo = 0;
+        $("bRun").textContent = on ? "Пауза" : "Пуск";
+      }
+      function advance(n, budget) {
+        const t0 = performance.now();
+        let done = 0;
+        while (done < n && performance.now() - t0 < budget) {
+          colony.step();
+          record();
+          if (colony.tick % 4 === 0) measureDensity();
+          done++;
+          if (colony.pop === 0) {
+            setRunning(false);
+            break;
+          }
+          if (runTo && colony.tick >= runTo) {
+            setRunning(false);
+            break;
+          }
+        }
+        cost.ms += performance.now() - t0;
+        cost.ticks += done;
+        if (done) needPaint = true;
+        return done;
+      }
+      let last = 0;
+      let debt = 0;
+      function frame(now) {
+        const dt = Math.min(0.1, (now - last) / 1000);
+        last = now;
+        if (running) {
+          const rate = runTo ? Infinity : SPEEDS[$("speed").value];
+          if (rate === Infinity) advance(Infinity, 14);
+          else {
+            debt = Math.min(debt + dt * rate, 12);
+            const n = Math.floor(debt);
+            if (n) debt -= advance(n, 24);
+          }
+        }
+        const z = cam.z, x = cam.x, y = cam.y;
+        follow(false);
+        const moved = Math.abs(cam.z / z - 1) > 1e-4 || Math.abs(cam.x - x) * z > 0.02 || Math.abs(cam.y - y) * z > 0.02;
+        if (needPaint) {
+          paintSheet(false);
+          readouts();
+          drawChart();
+          showProbe();
+        }
+        if (needPaint || moved) draw();
+        needPaint = false;
+        requestAnimationFrame(frame);
+      }
+
+      function restart() {
+        const size = Number($("size").value);
+        if (!colony || colony.size !== size) {
+          colony = createColony(size, params);
+          sheet.width = sheet.height = colony.W;
+          image = sheetCtx.createImageData(colony.W, colony.W);
+          pixels = new Uint32Array(image.data.buffer);
+        }
+        colony.reset(seed, $("start").value);
+        history = [colony.pop];
+        historyStep = 1;
+        density = null;
+        debt = 0;
+        cost.ms = cost.ticks = 0;
+        $("oCost").textContent = "—";
+        buildLuts();
+        paintSheet(true);
+        if (!$("follow").checked && cam.x === 0) $("follow").checked = true;
+        follow(true);
+        needPaint = true;
+        saveHash();
+      }
+
+      /* ---------- адрес ---------- */
+      function saveHash() {
+        const q = new URLSearchParams({ seed, start: $("start").value, size: $("size").value });
+        for (const k in DEFAULTS) if (params[k] !== DEFAULTS[k]) q.set(k, params[k]);
+        try {
+          window.history.replaceState(null, "", "#" + q);
+        } catch (e) {
+          /* в песочнице адрес менять нельзя — страница работает и без этого */
+        }
+      }
+      function loadHash() {
+        const q = new URLSearchParams(location.hash.slice(1));
+        seed = parseInt(q.get("seed"), 10) || seed;
+        for (const id of ["start", "size"])
+          if ([...$(id).options].some((o) => o.value === q.get(id))) $(id).value = q.get(id);
+        for (const list of Object.values(CONTROLS))
+          for (const [key, , min, max] of list) {
+            const v = parseInt(q.get(key), 10);
+            if (!isNaN(v)) params[key] = Math.min(max, Math.max(min, v));
+          }
+      }
+
+      /* ---------- управление ---------- */
+      const sliders = {};
+      function buildControls() {
+        for (const [host, list] of Object.entries(CONTROLS))
+          for (const [key, label, min, max, step, unit] of list) {
+            const el = document.createElement("label");
+            el.className = "ctl";
+            el.innerHTML = "<span></span><output></output><input type=range>";
+            const [name, out, input] = el.children;
+            name.textContent = label;
+            Object.assign(input, { min, max, step });
+            const show = () => {
+              input.value = params[key];
+              out.textContent = params[key] + unit;
+            };
+            input.addEventListener("input", () => setParam(key, Number(input.value)));
+            sliders[key] = show;
+            show();
+            $(host).append(el);
+          }
+      }
+      function setParam(key, value) {
+        if (key === "cap") colony.setCap(value);
+        else params[key] = value;
+        sliders[key]();
+        buildLuts();
+        paintSheet(true);
+        needPaint = true;
+        saveHash();
+      }
+      function showSpeed() {
+        const s = SPEEDS[$("speed").value];
+        $("vSpeed").textContent = s === Infinity ? "предел машины" : s + " тик/с";
+      }
+      $("speed").addEventListener("input", showSpeed);
+      $("bRun").addEventListener("click", () => setRunning(!running));
+      $("bStep").addEventListener("click", () => {
+        setRunning(false);
+        advance(1, 1e9);
+      });
+      $("bReset").addEventListener("click", restart);
+      $("bMark").addEventListener("click", () => {
+        if ($("start").value === "empty") $("start").value = "clump";
+        restart();
+        runTo = VIDEO.tick;
+        setRunning(true);
+      });
+      $("bSeed").addEventListener("click", () => {
+        seed = 1 + Math.floor(Math.random() * 1e9);
+        restart();
+      });
+      $("start").addEventListener("change", restart);
+      $("size").addEventListener("change", restart);
+      $("bDefaults").addEventListener("click", () => {
+        for (const k in DEFAULTS) setParam(k, DEFAULTS[k]);
+      });
+      function flash(btn, text) {
+        const was = btn.dataset.label || (btn.dataset.label = btn.textContent);
+        btn.textContent = text;
+        setTimeout(() => (btn.textContent = was), 1600);
+      }
+      $("bLink").addEventListener("click", () => {
+        saveHash();
+        const box = document.createElement("textarea"); // работает и по file://, где clipboard API недоступен
+        box.value = location.href;
+        document.body.append(box);
+        box.select();
+        const ok = document.execCommand("copy");
+        box.remove();
+        flash($("bLink"), ok ? "Скопировано" : "Возьмите из адреса");
+      });
+      $("bPng").addEventListener("click", () => {
+        draw();
+        view.toBlob((blob) => {
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "rassadnik-" + seed + "-" + colony.tick + ".png";
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        });
+      });
+      document.querySelectorAll("[data-tool]").forEach((b) =>
+        b.addEventListener("click", () => {
+          tool = b.dataset.tool;
+          document.querySelectorAll("[data-tool]").forEach((o) => o.setAttribute("aria-pressed", o === b));
+          view.classList.toggle("brush", tool !== "move");
+        })
+      );
+
+      /* ---------- указатель ---------- */
+      const fingers = new Map();
+      let hover = null;
+      const toCell = (px, py) => ({
+        x: Math.floor((px - vw / 2) / cam.z + cam.x),
+        y: Math.floor((py - vh / 2) / cam.z + cam.y),
+      });
+      function zoomAt(px, py, k) {
+        const z = Math.min(80, Math.max(fitZoom() * 0.6, cam.z * k));
+        cam.x += (px - vw / 2) * (1 / cam.z - 1 / z);
+        cam.y += (py - vh / 2) * (1 / cam.z - 1 / z);
+        cam.z = z;
+        $("follow").checked = false;
+        needPaint = true;
+      }
+      function applyBrush(px, py) {
+        const c = toCell(px, py);
+        const r = Math.max(2, Math.round(14 / cam.z));
+        for (let v = -r; v <= r; v++)
+          for (let u = -r; u <= r; u++) {
+            if (u * u + v * v > r * r) continue;
+            if (tool === "burn") colony.burn(c.x + u, c.y + v);
+            else if (Math.random() < 0.3) colony.put(c.x + u, c.y + v, 0);
+          }
+        needPaint = true;
+      }
+      function pos(e) {
+        const r = view.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      }
+      view.addEventListener("pointerdown", (e) => {
+        view.setPointerCapture(e.pointerId);
+        fingers.set(e.pointerId, pos(e));
+        if (tool !== "move" && fingers.size === 1) applyBrush(pos(e).x, pos(e).y);
+      });
+      view.addEventListener("pointermove", (e) => {
+        const p = pos(e);
+        hover = p;
+        const was = fingers.get(e.pointerId);
+        if (was) {
+          if (fingers.size === 2) {
+            const other = [...fingers].find(([id]) => id !== e.pointerId)[1];
+            const d = (a) => Math.hypot(a.x - other.x, a.y - other.y) || 1;
+            zoomAt((p.x + other.x) / 2, (p.y + other.y) / 2, d(p) / d(was));
+          } else if (tool === "move") {
+            cam.x -= (p.x - was.x) / cam.z;
+            cam.y -= (p.y - was.y) / cam.z;
+            if (p.x !== was.x || p.y !== was.y) $("follow").checked = false;
+          } else applyBrush(p.x, p.y);
+          fingers.set(e.pointerId, p);
+        }
+        needPaint = true;
+      });
+      const lift = (e) => fingers.delete(e.pointerId);
+      view.addEventListener("pointerup", lift);
+      view.addEventListener("pointercancel", lift);
+      view.addEventListener("pointerleave", () => {
+        hover = null;
+        needPaint = true;
+      });
+      view.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          const p = pos(e);
+          zoomAt(p.x, p.y, Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)));
+        },
+        { passive: false }
+      );
+      view.addEventListener("keydown", (e) => {
+        const step = 60 / cam.z;
+        const keys = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+        if (e.key === " ") setRunning(!running);
+        else if (e.key === "+" || e.key === "=") zoomAt(vw / 2, vh / 2, 1.25);
+        else if (e.key === "-") zoomAt(vw / 2, vh / 2, 0.8);
+        else if (keys[e.key]) {
+          cam.x += keys[e.key][0];
+          cam.y += keys[e.key][1];
+          $("follow").checked = false;
+        } else return;
+        e.preventDefault();
+        needPaint = true;
+      });
+      function showProbe() {
+        let text = "";
+        if (hover) {
+          const { x, y } = toCell(hover.x, hover.y);
+          const i = y * colony.W + x;
+          if (x > 0 && y > 0 && x <= colony.size && y <= colony.size && colony.dish[i]) {
+            const soil = "пригодность " + colony.soil[i] + " из " + params.cap;
+            if (colony.alive[i]) text = "Живая: возраст " + colony.age(i) + " из " + params.life + ", " + soil;
+            else
+              text =
+                "Пустая: " + soil + ", живых соседей " + colony.near[i] + ", шанс рождения " +
+                Math.round(colony.chance(i) * 100) + " %";
+          }
+        }
+        $("probe").textContent = text;
+      }
+
+      window.addEventListener("resize", resize);
+      loadHash();
+      buildControls();
+      showSpeed();
+      resize();
+      restart();
+      setRunning(running);
+      requestAnimationFrame((t) => {
+        last = t;
+        frame(t);
+      });
+    </script>
+  </body>
+</html>

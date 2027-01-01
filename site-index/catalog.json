@@ -405,6 +405,16 @@
           "kind": "simulation"
         },
         {
+          "path": "life/rassadnik.html",
+          "title": "Рассадник — колония по правилу двух",
+          "desc": "Двое родителей, возраст и истощение почвы: колония растёт кругом, как плесень, а внутри держится около четверти живых. Восстановлено по расшифровке ролика.",
+          "tags": [
+            "по видео"
+          ],
+          "era": "timeless",
+          "kind": "simulation"
+        },
+        {
           "path": "life/falling_life.html",
           "title": "Falling Life",
           "desc": "Тетрис, скрещённый с «Жизнью» Конвея.",
@@ -2396,6 +2406,14 @@
     [
       "ana-kata/index.html",
       "rgb-cube-rot.html"
+    ],
+    [
+      "game-life-color-imp.html",
+      "rassadnik.html"
+    ],
+    [
+      "rassadnik.html",
+      "turing-patterns.html"
     ]
   ]
 }
