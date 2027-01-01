@@ -8,12 +8,15 @@ export class SimError extends Error {
 /**
  * Ускорения тел. Массив должен быть упорядочен по ID: от порядка сложения зависят последние биты.
  * Трассеры (масса 0) чувствуют поле, но сами ничего не притягивают.
+ * Заодно получаются sum.potential — потенциальная энергия — и sum.stiffness — наибольшее G(mᵢ+mⱼ)/d³,
+ * квадрат самой быстрой частоты сближения: по нему выбираются подшаги.
  */
-export function accelerations(bodies, G, epsilon) {
+export function accelerations(bodies, G, epsilon, sum) {
   const n = bodies.length;
   const a = new Float64Array(n * 3);
-  if (G === 0) return a;
+  if (G === 0) { if (sum) { sum.potential = 0; sum.stiffness = 0; } return a; }
   const e2 = epsilon * epsilon;
+  let potential = 0, stiffness = 0;
   for (let i = 0; i < n; i++) {
     const p = bodies[i].x, mi = bodies[i].m;
     for (let j = i + 1; j < n; j++) {
@@ -22,12 +25,15 @@ export function accelerations(bodies, G, epsilon) {
       const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2];
       const d2 = dx * dx + dy * dy + dz * dz + e2;
       if (d2 === 0) throw new SimError('gravity.coincident', `Центры тел ${bodies[i].id} и ${bodies[j].id} совпали.`, { a: bodies[i].id, b: bodies[j].id });
-      const k = G / (d2 * Math.sqrt(d2));
+      const d = Math.sqrt(d2), k = G / (d2 * d);
+      potential -= G * mi * mj / d;
+      if (k * (mi + mj) > stiffness) stiffness = k * (mi + mj);
       const ki = k * mj, kj = k * mi;
       a[i * 3] += dx * ki; a[i * 3 + 1] += dy * ki; a[i * 3 + 2] += dz * ki;
       a[j * 3] -= dx * kj; a[j * 3 + 1] -= dy * kj; a[j * 3 + 2] -= dz * kj;
     }
   }
+  if (sum) { sum.potential = potential; sum.stiffness = stiffness; }
   return a;
 }
 

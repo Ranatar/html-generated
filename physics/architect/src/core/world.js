@@ -8,7 +8,7 @@ import { invariants } from '../systems/gravity.js';
 
 export const LIMITS = { bodies: 4096, coord: 1e12, mass: 1e12, speed: 1e9, name: 120 };
 export const KINDS = { star: 'звезда', planet: 'планета', body: 'тело' };
-export const RULES = { 'gravity.pairs': 1, 'integrator.verlet': 1, 'contact.merge': 1, 'kicks.philox': 1 };
+export const RULES = { 'gravity.pairs': 1, 'integrator.verlet-substeps': 1, 'contact.merge': 1, 'kicks.philox': 1 };
 
 const num = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
 

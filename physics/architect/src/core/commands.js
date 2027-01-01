@@ -29,7 +29,8 @@ const HANDLERS = {
   'body.edit'(w, p) {
     const b = bodyOf(w, p?.id);
     if (!b) return { ds: [diag('body.missing', 'payload.id', `Тела «${p?.id}» нет в мире.`)] };
-    const set = p.set ?? {};
+    const set = p.set;
+    if (!set || typeof set !== 'object' || !Object.keys(set).length) return { ds: [diag('body.empty', 'payload.set', 'Не указано, что менять.')] };
     const extra = Object.keys(set).filter((k) => !EDITABLE.includes(k));
     if (extra.length) return { ds: [diag('body.field', `payload.set.${extra[0]}`, `Поле «${extra[0]}» нельзя менять.`, `Можно: ${EDITABLE.join(', ')}.`)] };
     const norm = makeBody({ ...b, ...set }, b.id);
@@ -54,8 +55,9 @@ const HANDLERS = {
     if (ds.length) return { ds };
     const n = w.counters.attempt + 1;
     const task = { attempt: 'a' + String(n).padStart(3, '0'), kind: p.kind, args: p.args ?? {}, status: 'active', reason: null, startTick: w.tick, endTick: null, progress: def.begin(w, p.args ?? {}) };
+    const old = w.tasks.find((t) => t.status === 'active');
     const tasks = w.tasks.map((t) => (t.status === 'active' ? { ...t, status: 'cancelled', reason: 'Начата другая попытка', endTick: w.tick } : t));
-    return { w: { ...w, tasks: [...tasks, task], counters: { ...w.counters, attempt: n } }, kind: 'task.started', who: [], facts: { attempt: task.attempt, task: p.kind }, touched: [] };
+    return { w: { ...w, tasks: [...tasks, task], counters: { ...w.counters, attempt: n } }, kind: 'task.started', who: [], facts: { attempt: task.attempt, task: p.kind }, touched: [], before: old ? [{ kind: 'task.cancelled', facts: { attempt: old.attempt, reason: 'Начата другая попытка' } }] : [] };
   },
   'task.cancel'(w) {
     const t = w.tasks.find((x) => x.status === 'active');
@@ -93,6 +95,7 @@ function execute(w0, cmd) {
     w = r.w;
     if (r.touched === 'all') all = true; else r.touched.forEach((id) => touched.add(id));
     let e;
+    for (const f of r.before ?? []) { [w, e] = pushEvent(w, { phase: 'commands', ruleId: 'command.' + list[i].kind, origin: 'author', ...f }); events.push(e); }
     [w, e] = pushEvent(w, { phase: 'commands', kind: r.kind, participants: r.who, ruleId: 'command.' + list[i].kind, origin: 'author', facts: { ...r.facts, command: cmd.id } });
     events.push(e);
   }
@@ -110,6 +113,16 @@ function execute(w0, cmd) {
   return { w: { ...w, revision: w0.revision + 1, halted: null, applied: [...w.applied, cmd.id] }, events, ds: [] };
 }
 
+/** Своя копия: чужой объект мог бы измениться после приёма. Заодно отсекает всё, что не переживёт файл. */
+export function ownCopy(v, depth = 0) {
+  if (depth > 32) return null;
+  if (v === null || typeof v === 'string' || typeof v === 'boolean' || typeof v === 'number') return v;
+  if (Array.isArray(v)) return v.map((x) => ownCopy(x, depth + 1));
+  if (typeof v !== 'object') return null;
+  return Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [k, ownCopy(x, depth + 1)]));
+}
+const finite = (v) => (typeof v === 'number' ? Number.isFinite(v) : v === null || typeof v !== 'object' || Object.values(v).every(finite));
+
 const validShape = (c) => c && typeof c.id === 'string' && Number.isSafeInteger(c.tick) && Number.isFinite(c.seq) && typeof c.kind === 'string';
 
 /**
@@ -120,8 +133,9 @@ export function apply(world, commands) {
   let w = world;
   const events = [], diagnostics = [], accepted = [];
   const refuse = (c, d) => diagnostics.push({ ...d, command: c?.id ?? null });
-  const good = commands.filter((c) => validShape(c) || (refuse(c, diag('command.shape', '', 'У команды должны быть id, такт, номер и вид.')), false));
+  const good = commands.map(ownCopy).filter((c) => validShape(c) || (refuse(c, diag('command.shape', '', 'У команды должны быть id, такт, номер и вид.')), false));
   for (const c of [...good].sort(byOrder)) {
+    if (!finite(c)) { refuse(c, diag('command.number', 'payload', 'В команде есть не конечное число.')); continue; }
     if (w.applied.includes(c.id) || w.pending.some((p) => p.id === c.id)) { refuse(c, diag('command.duplicate', 'id', `Команда «${c.id}» уже принята.`, undefined, 'warning')); continue; }
     if (c.branchId && c.branchId !== w.branchId) { refuse(c, diag('command.branch', 'branchId', `Команда адресована ветви «${c.branchId}», а не «${w.branchId}».`)); continue; }
     if (c.tick < w.tick) { refuse(c, diag('command.late', 'tick', `Такт ${c.tick} уже прошёл (сейчас ${w.tick}).`, 'Создайте ветвь из этого такта.')); continue; }

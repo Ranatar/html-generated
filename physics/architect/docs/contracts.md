@@ -41,11 +41,15 @@
 | `history/compare.js` | `firstDivergence(rowsA, rowsB, metric, tolerance)` | `{tick \| null, a, b, common}`; ряды — `branch.recorder.list()` |
 | `io/files.js` | `worldFile(w)`, `experimentFile(tl, {title})` | объект; в файл — `JSON.stringify` |
 | | `readFile(text)` | `{kind: 'universe'\|'experiment'\|'legacy'\|null, world?, data?, diagnostics}`; `null` — отказ |
-| | `restoreExperiment(data)` | `{timeline, report:[{id, name, expected, actual, match}]}` — пересчёт с начала |
+| | `restoreExperiment(data)` | `{timeline, report:[{id, name, expected, actual, match}]}` — пересчёт с начала; `match: null` — слишком долго, взят снимок |
 | `io/legacy1.js` | `readLegacy(data)` → `{config, report, diagnostics}`; `reconstruct(config)` → как `createWorld` | |
 | `io/storage.js` | `createStorage({get, set, del})` → `{list(), save(text, meta), load(slot)}` | `save` → `{ok: true, revision}` или `{ok: false, reason}` |
 | `observation/automata.js` | `TWINS`, `trace(world, actions, instrument?)`, `compareWorlds(a, b, {actions, instrument, maxPairs})` | `verdict: 'distinguished'\|'equivalent'\|'undecided'`, `actions` — кратчайший опыт |
 | `runtime/host.js` | `createHost({post, now})` → `{handle(msg), pump(), frame()}` | часы передаются снаружи |
+
+## Файл прототипа 1.0
+
+`{version: '1.0', cosmology, philosophy, parameters: {gravityConstant, …}, objects: [{type, position:[3], velocity:[3], mass, …}], statistics: {totalTime}, camera}`
 
 ## Команды
 
@@ -69,8 +73,22 @@
 
 ## Порядок такта
 
-Команды → толчки → полушаг скорости → перемещение → столкновения → силы → полушаг скорости → проверка чисел → задания.
+Команды → толчки → подшаги (полушаг скорости → перемещение → столкновения → силы → полушаг скорости) → границы чисел и баланс энергии → задания. Обычно подшаг один; при сближении — до 256. Сбой возвращает прежний мир с `halted`: `number.range`, `balance.energy`, `contact.halt`, `contact.limit`, `gravity.coincident`.
 
 ## Исполнитель
 
-Запросы (`host.handle`): `new, validate, play, speed, stops, step, command, fork, select, rename, remove, seek, series, compare, bodiesOf, hash, export, saved, inspect, commit`. На каждый приходит `{type:'reply', req, gen, ok, diagnostics, …}` и кадр `{type:'frame', gen, …}`. `gen` растёт при смене мира: сообщения старого мира интерфейс отбрасывает.
+Запросы (`host.handle`): `new, validate, play, speed, stops, step, command, fork, pairSpeed, undo, select, rename, remove, seek, series, compare, bodiesOf, hash, export, saved, inspect, commit`. 
+| Запрос | Поля | Замечание |
+|---|---|---|
+| `new` | `config, task?` | `task` = `{kind, args}` |
+| `play` / `speed` / `stops` / `step` | `on` / `value` (T в секунду) / `on` / `n` | `step` ставит на паузу |
+| `command` | `kind, payload` | всегда на текущий такт; при просмотре прошлого создаёт ветвь |
+| `fork` | `from?, tick?, name?, change?, commands?` | `change` — только описание, правку несут `commands` |
+| `pairSpeed` | `factor, inCopy, from?, tick?, name?` | доля круговой скорости |
+| `seek` | `tick` или `null` | просмотр; `hash` и `export universe` относятся к показанному такту |
+| `series` | `have: {ветвь: {stride, tick}}` | только недостающее |
+| `inspect` → `commit` | `text` | разбор без замены мира, затем замена |
+
+`validate` отвечает `ok: true` всегда, смотреть `diagnostics`. Пакет проверяется после каждой команды, поэтому поменять два тела местами одним пакетом нельзя: нужна промежуточная точка.
+
+На каждый приходит `{type:'reply', req, gen, ok, diagnostics, …}` и кадр `{type:'frame', gen, …}`. `gen` растёт при смене мира: сообщения старого мира интерфейс отбрасывает.

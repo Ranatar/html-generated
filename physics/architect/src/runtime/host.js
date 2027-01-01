@@ -5,7 +5,8 @@ import { physicalHash } from '../core/world.js';
 import { createTimeline, activeBranch, advance, issue, fork, worldAt, removeBranch } from '../history/timeline.js';
 import { drift, watchedPair } from '../history/recorder.js';
 import { firstDivergence, describeChange } from '../history/compare.js';
-import { elements } from '../systems/orbit.js';
+import { elements, circularSpeed, circularVelocity } from '../systems/orbit.js';
+import { addScaled, add, sub, scale, norm } from '../core/vec.js';
 import { TASKS } from '../scenarios/tasks.js';
 import { worldFile, experimentFile, readFile, restoreExperiment } from '../io/files.js';
 import { readLegacy, reconstruct } from '../io/legacy1.js';
@@ -66,10 +67,10 @@ export function createHost({ post, now }) {
       branch: b.id, tick: w.tick, t: timeOf(w), revision: w.revision, headTick: b.head.tick, headTime: timeOf(b.head), past: viewTick !== null,
       halted: w.halted, scenario: w.party.scenario, role: w.party.role, seed: w.seed, step: w.step, params: w.params,
       bodies: w.entities.map(({ id, name, kind, m, r, x, v, tracer, parents }) => ({ id, name, kind, m, r, x, v, tracer, parents })),
-      pair, orbit: el && { distance: el.distance, speed: el.speed, e: Number.isFinite(el.e) ? el.e : null, bound: el.bound, energy: el.energy, periapsis: el.periapsis, apoapsis: el.apoapsis, period: el.period },
+      pair, orbit: el && { distance: el.distance, speed: el.speed, e: Number.isFinite(el.e) ? el.e : null, bound: el.bound, energy: el.energy, circular: circularSpeed(w.params.G, bodyOf(w, pair[0]).m + bodyOf(w, pair[1]).m, el.distance, w.params.epsilon), eVec: el.eVec, normal: el.normal, periapsis: el.periapsis, apoapsis: el.apoapsis, period: el.period },
       balance: { energy: d.energyError, momentum: d.momentumError, angular: d.angularError, center: d.center, heat: d.heat, external: w.ledger.external.energy },
       tasks: w.tasks.map((t) => ({ attempt: t.attempt, kind: t.kind, label: TASKS[t.kind].label, goal: TASKS[t.kind].goal, status: t.status, reason: t.reason, args: t.args, fraction: TASKS[t.kind].fraction(t), turns: Math.abs(t.progress.angle) / (2 * Math.PI), note: t.progress.note, e: t.progress.e })),
-      branches: [...tl.branches.values()].map((x) => ({ id: x.id, name: x.name, parent: x.parent, forkTick: x.forkTick, tick: x.head.tick, t: timeOf(x.head), changes: describeChange(x), change: x.change })),
+      branches: [...tl.branches.values()].map((x) => ({ id: x.id, name: x.name, parent: x.parent, forkTick: x.forkTick, tick: x.head.tick, t: timeOf(x.head), changes: describeChange(x), change: x.change, done: x.head.tasks.some((k) => k.status === 'done') })),
       eventCount: b.head.counters.event, events: b.events.slice(-FRAME_EVENTS),
     };
   }
@@ -98,10 +99,10 @@ export function createHost({ post, now }) {
     command({ kind, payload }) {
       need();
       let branched = null;
-      const back = tl.active;
+      const back = tl.active, past = [viewTick, viewWorld];
       if (viewTick !== null) { branched = fork(tl, { tick: viewTick }); closeView(); }
       const r = command(kind, payload);
-      if (r.diagnostics.length && branched) { removeBranch(tl, branched.id); tl.active = back; branched = null; }
+      if (r.diagnostics.length && branched) { removeBranch(tl, branched.id); tl.active = back; branched = null; [viewTick, viewWorld] = past; }
       if (r.accepted.length) { dirty = true; notice = null; }
       return { ok: r.accepted.length > 0, diagnostics: r.diagnostics, branch: branched?.id ?? null };
     },
@@ -116,6 +117,31 @@ export function createHost({ post, now }) {
       dirty = true; notice = null;
       return { ok: true, branch: b.id, diagnostics: [] };
     },
+    /** Относительная скорость пары в долях круговой: направление и движение центра масс сохраняются. */
+    pairSpeed({ factor, inCopy, from, tick, name }) {
+      need(); halt();
+      if (!Number.isFinite(factor) || factor < 0 || factor > 100) return { ok: false, diagnostics: [diag('pair.factor', 'factor', 'Нужно число от 0 до 100.')] };
+      const src = inCopy ? worldAt(tl, from ?? tl.active, tick ?? 0) : shown(), pair = src && watchedPair(src);
+      if (!pair) return { ok: false, diagnostics: [diag('pair.none', '', 'В мире нет пары тел.')] };
+      const a = bodyOf(src, pair[0]), b = bodyOf(src, pair[1]), { G, epsilon } = src.params, M = a.m + b.m;
+      let dir = sub(b.v, a.v);
+      if (norm(dir) < 1e-12) dir = sub(circularVelocity(a, b, G, epsilon), a.v);
+      const rel = scale(dir, circularSpeed(G, M, norm(sub(b.x, a.x)), epsilon) * factor / norm(dir));
+      const center = scale(add(scale(a.v, a.m), scale(b.v, b.m)), 1 / M);
+      const commands = [{ kind: 'body.edit', payload: { id: a.id, set: { v: addScaled(center, rel, -b.m / M) } } }, { kind: 'body.edit', payload: { id: b.id, set: { v: addScaled(center, rel, a.m / M) } } }];
+      const change = { what: 'relativeSpeed', label: 'скорость', value: factor };
+      if (inCopy) return HANDLERS.fork({ from, tick: tick ?? 0, name: name ?? `Скорость × ${String(factor).replace('.', ',')}`, change, commands });
+      return HANDLERS.command({ kind: 'batch', payload: { commands } });
+    },
+    /** Отмена: ветвь из состояния перед последней правкой (не заданием) активной ветви. */
+    undo() {
+      need(); halt(); closeView();
+      const b = activeBranch(tl), entry = [...b.log].reverse().find((l) => !l.command.kind.startsWith('task.'));
+      if (!entry) return { ok: false, diagnostics: [diag('undo.none', '', 'В этой ветви нечего возвращать.')] };
+      const made = fork(tl, { tick: entry.tick, revision: entry.revision, name: `${b.name} — до правки` });
+      dirty = true; notice = null;
+      return { ok: !!made, branch: made?.id };
+    },
     select({ branch }) { need(); if (!tl.branches.has(branch)) return { ok: false }; halt(); closeView(); notice = null; tl.active = branch; return { ok: true }; },
     rename({ branch, name }) { need(); const b = tl.branches.get(branch); if (!b || typeof name !== 'string' || !name.trim()) return { ok: false }; b.name = name.trim().slice(0, 80); dirty = true; return { ok: true }; },
     remove({ branch }) { need(); halt(); closeView(); const ok = removeBranch(tl, branch); if (ok) dirty = true; return { ok }; },
@@ -128,10 +154,10 @@ export function createHost({ post, now }) {
       viewTick = w.tick; viewWorld = w;
       return { ok: true };
     },
-    series({ branches }) { need(); return { ok: true, series: Object.fromEntries((branches ?? [...tl.branches.keys()]).filter((id) => tl.branches.has(id)).map((id) => [id, tl.branches.get(id).recorder.list()])) }; },
+series({ have = {} }) { need(); return { ok: true, series: Object.fromEntries([...tl.branches.values()].map((b) => [b.id, b.recorder.since(have[b.id])])) }; },
     compare({ a, b, metric, tolerance }) { need(); return { ok: true, result: firstDivergence(tl.branches.get(a).recorder.list(), tl.branches.get(b).recorder.list(), metric, tolerance) }; },
     bodiesOf({ branch, tick }) { need(); const b = tl.branches.get(branch), w = b && worldAt(tl, branch, Math.min(tick, b.head.tick)); return { ok: !!w, tick: w?.tick, bodies: w?.entities.map(({ id, name, kind, m, r, x }) => ({ id, name, kind, m, r, x })) }; },
-    hash() { need(); return { ok: true, hash: physicalHash(head()), tick: head().tick }; },
+    hash() { need(); return { ok: true, hash: physicalHash(shown()), tick: shown().tick }; },
     export({ what, title, note }) { need(); const f = what === 'universe' ? worldFile(shown()) : experimentFile(tl, { title, note }); return { ok: true, text: JSON.stringify(f) }; },
     saved() { dirty = false; return { ok: true }; },
     /** Разбор файла без замены мира; замена — отдельной командой commit. */

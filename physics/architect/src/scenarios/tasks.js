@@ -1,6 +1,6 @@
 // Задания — автоматы, которые продвигает только такт мира. Пауза, кадры и таймеры на них не влияют.
 import { diag } from '../laws/params.js';
-import { bodyOf } from '../core/world.js';
+import { bodyOf, stepLength } from '../core/world.js';
 import { elements } from '../systems/orbit.js';
 import { cross, dot, norm } from '../core/vec.js';
 
@@ -34,7 +34,8 @@ export const TASKS = {
       if (!(norm(el.j) > 0)) return restart('Движение по прямой: момента импульса нет.');
       if (el.e > ORBIT.maxE) return restart('Орбита вытянута: эксцентриситет больше 0,02.');
       const turn = Math.atan2(dot(p.normal, cross(p.r, el.r)), dot(p.r, el.r));
-      if (Math.abs(turn) > ORBIT.maxAngle) return { status: 'failed', reason: 'За один такт тело проходит слишком большой угол; уменьшите шаг.' };
+      // сам угол мог «завернуться» через полный оборот, поэтому проверяется и угловая скорость
+      if (Math.abs(turn) > ORBIT.maxAngle || norm(el.j) / (el.distance * el.distance) * stepLength(w) > ORBIT.maxAngle) return { status: 'failed', reason: 'За один такт тело проходит слишком большой угол; уменьшите шаг.' };
       if (turn * p.angle < 0) return restart('Направление обращения сменилось.');
       const d = el.distance;
       const q = { ...p, r: el.r, angle: p.angle + turn, rMin: Math.min(p.rMin, d), rMax: Math.max(p.rMax, d), rSum: p.rSum + d, samples: p.samples + 1, e: el.e, note: null };
@@ -54,8 +55,9 @@ export function touchTasks(w, ids) {
     if (t.status !== 'active') return t;
     const def = TASKS[t.kind], bad = def.check(w, t.args);
     if (bad.length) {
-      events.push({ kind: 'task.cancelled', ruleId: 'task.' + t.kind, facts: { attempt: t.attempt, reason: bad[0].message } });
-      return { ...t, status: 'cancelled', reason: bad[0].message, endTick: w.tick };
+      const reason = bad[0].code === 'task.pair' ? 'Тело пары удалено.' : bad[0].message;
+      events.push({ kind: 'task.cancelled', ruleId: 'task.' + t.kind, facts: { attempt: t.attempt, reason } });
+      return { ...t, status: 'cancelled', reason, endTick: w.tick };
     }
     if (ids && !def.involves(t, ids)) return t;
     return { ...t, startTick: w.tick, progress: { ...def.begin(w, t.args), note: 'Отсчёт начат заново после правки.' } };

@@ -1,5 +1,5 @@
 // История: ветви, контрольные точки, повтор. Точка — ссылка на неизменяемый мир, поэтому почти ничего не стоит.
-import { apply } from '../core/commands.js';
+import { apply, ownCopy } from '../core/commands.js';
 import { step } from '../core/step.js';
 import { physicalHash } from '../core/world.js';
 import { createRecorder } from './recorder.js';
@@ -52,7 +52,8 @@ export function advance(tl, ticks, shouldStop) {
 }
 
 /** Команда к голове активной ветви. Перед вмешательством ставится точка. */
-export function issue(tl, command) {
+export function issue(tl, source) {
+  const command = ownCopy(source);
   const b = activeBranch(tl);
   const before = b.head, r = apply(before, [{ ...command, branchId: b.id }]);
   if (r.accepted.length) {

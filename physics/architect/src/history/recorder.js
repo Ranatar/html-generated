@@ -4,13 +4,14 @@ import { invariants } from '../systems/gravity.js';
 import { bodyOf, timeOf } from '../core/world.js';
 import { norm, sub } from '../core/vec.js';
 
-const CAPACITY = 2048;
+const CAPACITY = 2048, TAIL = 1500, TAIL_STRIDE = 4, MAX_TRACKED = 16;
+/** span — наименьший размах шкалы графика: иначе ошибка счёта рисуется как событие. */
 export const METRICS = {
-  distance: { label: 'Расстояние', unit: 'L' },
-  e: { label: 'Эксцентриситет', unit: '' },
-  speed: { label: 'Относительная скорость', unit: 'L/T' },
-  orbitEnergy: { label: 'Удельная энергия орбиты', unit: 'L²/T²' },
-  drift: { label: 'Дрейф энергии', unit: 'доля' },
+  distance: { label: 'Расстояние', unit: 'L', span: 0.02 },
+  e: { label: 'Эксцентриситет', unit: '', span: 0.02 },
+  speed: { label: 'Относительная скорость', unit: 'L/T', span: 0.02 },
+  orbitEnergy: { label: 'Удельная энергия орбиты', unit: 'L²/T²', span: 0.02 },
+  drift: { label: 'Дрейф энергии', unit: 'доля', span: 0 },
 };
 
 /** Пара, за которой следят графики: из задания, иначе два самых тяжёлых тела. */
@@ -32,26 +33,41 @@ export function drift(w) {
   };
 }
 
+/** Положения тел для следов на сцене: {id: [x, y, z]}. */
+const places = (w) => (w.entities.length <= MAX_TRACKED ? Object.fromEntries(w.entities.map((b) => [b.id, b.x])) : {});
+
 function measure(w) {
-  const s = { tick: w.tick, t: timeOf(w), distance: null, e: null, speed: null, orbitEnergy: null, drift: drift(w).energyError, p: null };
+  const s = { tick: w.tick, t: timeOf(w), distance: null, e: null, speed: null, orbitEnergy: null, drift: drift(w).energyError, at: places(w) };
   const pair = watchedPair(w);
   if (pair) {
     const a = bodyOf(w, pair[0]), b = bodyOf(w, pair[1]), el = elements(a, b, w.params.G);
-    Object.assign(s, { distance: el.distance, e: Number.isFinite(el.e) ? el.e : null, speed: el.speed, orbitEnergy: el.energy, p: el.r });
+    Object.assign(s, { distance: el.distance, e: Number.isFinite(el.e) ? el.e : null, speed: el.speed, orbitEnergy: el.energy });
   }
   return s;
 }
 
+/**
+ * Два ряда: list — вся история с растущим прореживанием (графики), tail — последние такты подробно (следы).
+ */
 export function createRecorder(root) {
-  let stride = 4, list = [measure(root)];
+  let stride = TAIL_STRIDE, list = [measure(root)], tail = [{ tick: root.tick, t: timeOf(root), at: list[0].at }];
+  const put = (arr, s) => { if (arr.length && arr[arr.length - 1].tick === s.tick) arr.pop(); arr.push(s); };
   return {
     sample(w, force = false) {
-      if (force && list.length && list[list.length - 1].tick === w.tick) list.pop();
-      if (!force && w.tick % stride) return;
-      list.push(measure(w));
-      if (list.length > CAPACITY) { stride *= 2; list = list.filter((s, i) => i === 0 || s.tick % stride === 0); }
+      if (!force && w.tick % TAIL_STRIDE) return;
+      if (force || w.tick % stride === 0) {
+        put(list, measure(w));
+        if (list.length > CAPACITY) { stride *= 2; list = list.filter((s, i) => i === 0 || s.tick % stride === 0); }
+      }
+      put(tail, { tick: w.tick, t: timeOf(w), at: places(w) });
+      if (tail.length > TAIL * 1.25) tail = tail.slice(-TAIL);
     },
-    get stride() { return stride; },
     list: () => list,
+    /** Добавка к тому, что у интерфейса уже есть: have = {stride, tick} или ничего. */
+    since(have) {
+      const full = !have || have.stride !== stride;
+      const from = have?.tick ?? -1;
+      return { stride, full, list: full ? list : list.filter((s) => s.tick >= from), tail: full ? tail : tail.filter((s) => s.tick >= from) };
+    },
   };
 }

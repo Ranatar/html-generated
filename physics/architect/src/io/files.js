@@ -10,6 +10,8 @@ import { createRecorder } from '../history/recorder.js';
 export const SCHEMA = '2.0';
 export const MAX_BYTES = 32 * 1024 * 1024;
 const MAX_DEPTH = 64, MAX_TICK = 1e12;
+/** Сколько работы можно потратить на сверку повтором; единица — такт пары тел (около 5 мкс). */
+export const MAX_REPLAY = 1e6;
 
 const seal = (body) => ({ ...body, contentHash: hashOf(body) });
 const open = (file) => { const { contentHash, createdAt, ...body } = file; return { ok: contentHash === hashOf(body), body, createdAt }; };
@@ -60,6 +62,10 @@ export function checkWorld(w, path = 'world') {
     if (!isVec3(b.spin) || !Number.isFinite(b.heat) || !Array.isArray(b.parents) || typeof b.tracer !== 'boolean') ds.push(...bad('body.fields', p, 'Неполные данные тела.'));
     ds.push(...checkBody(b, [], w.params ?? {}, `${path}.${p}`));
   });
+  if (!ds.length && w.params.epsilon === 0) {
+    const at = new Map();
+    for (const b of w.entities) { const k = b.x.join(), o = at.get(k); if (o && (o.m > 0 || b.m > 0)) ds.push(...bad('body.coincident', 'entities', `Центры тел «${o.name}» и «${b.name}» совпадают.`)); if (!o || b.m > 0) at.set(k, b); }
+  }
   const ext = w.ledger?.external;
   if (!ext || !isVec3(ext.momentum) || !isVec3(ext.angular) || !Number.isFinite(ext.energy) || !Number.isFinite(ext.mass)) ds.push(...bad('world.ledger', 'ledger', 'Повреждён счёт внешних воздействий.'));
   const ref = w.reference;
@@ -101,14 +107,17 @@ function checkExperiment(d) {
   const ds = [], known = new Set();
   d.branches.forEach((b, i) => {
     const p = `branches[${i}]`;
-    if (!b || typeof b.id !== 'string' || typeof b.name !== 'string' || known.has(b.id)) { ds.push(diag('branch.id', p, 'Неверный или повторный ID ветви.')); return; }
+    if (!b || !(i === 0 ? b.id === 'main' : /^v\d{2,}$/.test(String(b.id))) || typeof b.name !== 'string' || known.has(b.id)) { ds.push(diag('branch.id', p, 'Неверный или повторный ID ветви.')); return; }
     // родитель обязан идти раньше: это же исключает циклы
     if (i === 0 ? b.parent !== null : !known.has(b.parent)) ds.push(diag('branch.parent', `${p}.parent`, 'Ветвь ссылается на несуществующего родителя.'));
     known.add(b.id);
+    if (i > 0 && Number(b.id.slice(1)) > d.counter) ds.push(diag('file.counter', 'counter', `Счётчик ветвей меньше номера «${b.id}»: новая ветвь затёрла бы её.`));
     if (!nat(b.forkTick) || !nat(b.forkRevision) || !b.head || !nat(b.head.tick) || !nat(b.head.revision) || b.head.tick < b.forkTick) ds.push(diag('branch.clock', p, 'Неверные часы ветви.'));
     if (!Array.isArray(b.log) || !b.log.every((l, k) => l && nat(l.tick) && nat(l.revision) && isCommand(l.command) && (k === 0 || l.tick >= b.log[k - 1].tick))) ds.push(diag('branch.log', `${p}.log`, 'Повреждён журнал команд.'));
     if (i === 0) ds.push(...checkWorld(b.root, `${p}.root`));
-    ds.push(...checkWorld(b.head?.world, `${p}.head.world`));
+    const hw = checkWorld(b.head?.world, `${p}.head.world`);
+    ds.push(...hw);
+    if (!hw.length && (b.head.world.tick !== b.head.tick || b.head.world.revision !== b.head.revision || physicalHash(b.head.world) !== b.head.hash)) ds.push(diag('branch.head', `${p}.head`, 'Снимок ветви не соответствует её часам или хешу.'));
   });
   if (!known.has(d.active)) ds.push(diag('file.active', 'active', 'Активная ветвь не найдена.'));
   return ds;
@@ -116,7 +125,8 @@ function checkExperiment(d) {
 
 /**
  * Восстановить опыт повтором всех команд с самого начала и сверить хеши.
- * При расхождении голова ветви берётся из снимка, а в отчёте появляется пометка.
+ * При расхождении голова ветви берётся из снимка, а в отчёте появляется пометка (match: false).
+ * Слишком долгий повтор не начинается (match: null): ветвь открывается со снимка, её прошлое недоступно.
  * @returns {{timeline, report: {id,name,ticks,expected,actual,match,firstMismatch}[]}}
  */
 export function restoreExperiment(data) {
@@ -124,7 +134,19 @@ export function restoreExperiment(data) {
   const tl = createTimeline(root.root, root.name);
   tl.branches.clear();
   const report = [];
+  let left = MAX_REPLAY;
+  const blind = new Set();
   for (const b of data.branches) {
+    const n = Math.max(root.root.entities.length, b.head.world.entities.length) + b.log.length;
+    const cost = (b.head.tick - b.forkTick) * (1 + n * n / 20);
+    if (cost > left || blind.has(b.parent) || (b.parent && b.forkTick - tl.branches.get(b.parent).root.tick > left)) {
+      const head = { ...b.head.world, branchId: b.id };
+      blind.add(b.id);
+      tl.branches.set(b.id, { id: b.id, name: b.name, parent: b.parent, forkTick: b.forkTick, forkRevision: b.forkRevision, forkHash: b.forkHash, change: b.change ?? null, root: head, head, log: b.log, marks: [head], events: [], droppedEvents: 0, recorder: createRecorder(head), sealed: false });
+      report.push({ id: b.id, name: b.name, ticks: b.head.tick - b.forkTick, expected: b.head.hash, actual: null, match: null });
+      continue;
+    }
+    left -= cost;
     const from = b.parent ? worldFrom(tl, b) : { ...b.root, branchId: b.id };
     const forkOk = physicalHash(from) === b.forkHash;
     const recorder = createRecorder(from), marks = [from];
