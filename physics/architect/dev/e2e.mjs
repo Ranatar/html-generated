@@ -28,7 +28,7 @@ async function open(opts = {}) {
 const F = (p, f = (x) => x) => p.evaluate(`(${f})(architect.app.frame)`);
 const until = (p, f, ms = 15000) => p.waitForFunction(`(${f})(architect.app.frame)`, null, { timeout: ms });
 const hash = (p) => p.evaluate(async () => (await architect.ask('hash')).hash);
-const begin = async (p, k = 'orbit') => { await p.click(`[data-scenario=${k}]`); await until(p, '(f) => f && !f.empty'); };
+const begin = async (p, k = 'orbit') => { await p.click(`[data-scenario=${k}]`); await p.waitForFunction(() => architect.app.frame && !architect.app.frame.empty && !document.querySelector('#work').hidden); };
 async function check(name, f) {
   if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return;
   try { await f(); checks.push({ name, ok: true }); console.log('✓ ' + name); }
@@ -69,7 +69,7 @@ await check('T27 две обсерватории: архив глазами гр
   const p = await open(); await begin(p, 'observatories'); await p.waitForSelector('#groups .group'); await p.evaluate(() => architect.ask('stops', { on: false })); const main = await F(p, (f) => f.branch);
   await p.evaluate(() => architect.ask('fork', { from: 'main', tick: 0, name: 'Без канала', commands: [{ kind: 'group.link', payload: { a: 'g0001', b: 'g0002', on: false } }] }));
   for (const b of ['v01', main]) { await p.evaluate((k) => architect.ask('select', { branch: k }), b); await p.evaluate(() => architect.ask('step', { n: 720 })); }
-  const fate = async (b) => { await p.evaluate((k) => architect.ask('select', { branch: k }), b); return F(p, (f) => f.events.find((e) => e.kind === 'front.hit' && e.participants[0] === 'g0002').facts); }; assert.equal((await fate('v01')).sheltered, false); assert.equal((await fate(main)).sheltered, true); assert.equal(await F(p, (f) => f.tasks[0].status), 'done');
+  const fate = async (b) => { await p.evaluate((k) => architect.ask('select', { branch: k }), b); await p.waitForFunction((k) => architect.app.frame.branch === k, b); return F(p, (f) => f.events.find((e) => e.kind === 'front.hit' && e.participants[0] === 'g0002').facts); }; assert.equal((await fate('v01')).sheltered, false); assert.equal((await fate(main)).sheltered, true); assert.equal(await F(p, (f) => f.tasks[0].status), 'done');
   await shot(p, 'observatories'); await p.click('[data-act^=archive]'); await p.waitForSelector('dialog table'); assert.match(await p.innerText('dialog'), /вспышка/); assert.match(await p.innerText('dialog'), /из передачи, измерила Ближняя обсерватория/); await shot(p, 'archive'); await p.keyboard.press('Escape');
   await p.click('[data-act^=order]'); await p.click('dialog .primary'); await until(p, "(f) => f.events.some((e) => e.kind === 'group.ordered')"); await p.click('[data-tab=log]'); await p.selectOption('.journal select >> nth=0', 'society'); assert.match(await p.innerText('.journal'), /просят: наблюдать/); assert.deepEqual(p.errors, []); await p.close();
 });
