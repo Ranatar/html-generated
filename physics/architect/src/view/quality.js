@@ -10,15 +10,15 @@ const ORDER = ['low', 'medium', 'high'], WINDOW = 90, SLOW = 26, FAST = 9;
 export function createQuality({ level = 'high', auto = true, onChange }) {
   let heavy = 0, easy = 0, sum = 0, n = 0;
   const q = { level, auto, log: [], cost: 0, fps: 0 };
-  let last = 0, frames = 0, since = 0;
+  let frames = 0, since = 0;
   const set = (next, why) => { if (next === q.level) return; q.log.push({ at: new Date().toISOString(), from: q.level, to: next, why }); if (q.log.length > 50) q.log.shift(); q.level = next; heavy = easy = 0; onChange(q); };
+  Object.defineProperty(q, 'now', { get: () => LEVELS[q.level] });
   return Object.assign(q, {
-    get now() { return LEVELS[q.level]; },
     choose(v) { q.auto = v === 'auto'; if (!q.auto) set(v, 'выбрано вручную'); onChange(q); },
     /** Стоимость одного кадра в миллисекундах. */
     frame(ms, time) {
       frames++; if (time - since > 1000) { q.fps = Math.round(frames * 1000 / (time - since)); frames = 0; since = time; }
-      last = time; sum += ms; n++;
+      sum += ms; n++;
       if (n < WINDOW) return;
       q.cost = sum / n; sum = n = 0;
       if (!q.auto) return;
@@ -27,6 +27,5 @@ export function createQuality({ level = 'high', auto = true, onChange }) {
       if (heavy >= 2 && i > 0) set(ORDER[i - 1], `кадр ${q.cost.toFixed(0)} мс`);
       else if (easy >= 6 && i < ORDER.length - 1) set(ORDER[i + 1], `кадр ${q.cost.toFixed(0)} мс`);
     },
-    get lastFrame() { return last; },
   });
 }

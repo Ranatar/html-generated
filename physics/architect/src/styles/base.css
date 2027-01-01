@@ -123,3 +123,8 @@ dialog .field { margin-top: 8px; } dialog .check { margin: 10px 0 0; color: var(
 #draft summary { font-size: 14px; }
 @media (max-width: 860px) { .choices { grid-template-columns: 1fr; } .journal.with-card { grid-template-columns: 1fr; } .journal.with-card .journal-main { display: none; } .card-pane { border: 0; padding: 0; } .tray { height: 300px; } #top .tools { flex-wrap: wrap; } #monitor { left: 10px; right: auto; top: 60px; } }
 @media (pointer: coarse) { .plain { min-height: 32px; } #viewtools select { min-height: 44px; flex: none; } .bodies button { min-height: 44px; } details > summary { padding: 11px 0; } }
+#viewtools { gap: 4px; } #viewtools button { padding-left: 7px; padding-right: 7px; } #viewtools select { max-width: 172px; }
+.journal .filters { flex-wrap: wrap; } .journal .filters select { flex: 1 1 110px; } .journal .filters input { flex: 1 1 90px; }
+@media (min-width: 861px) { .dock-body { height: 206px; } .journal.with-card { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } }
+@media (max-width: 860px) { #top .tools { flex-wrap: nowrap; overflow-x: auto; gap: 6px; scrollbar-width: none; } #top .tools button { flex: none; padding-left: 10px; padding-right: 10px; } }
+.journal .log li:not(.more) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; }

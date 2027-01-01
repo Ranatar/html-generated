@@ -30,6 +30,7 @@ const until = (p, f, ms = 15000) => p.waitForFunction(`(${f})(architect.app.fram
 const hash = (p) => p.evaluate(async () => (await architect.ask('hash')).hash);
 const begin = async (p, k = 'orbit') => { await p.click(`[data-scenario=${k}]`); await until(p, '(f) => f && !f.empty'); };
 async function check(name, f) {
+  if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return;
   try { await f(); checks.push({ name, ok: true }); console.log('✓ ' + name); }
   catch (e) { checks.push({ name, ok: false, error: String(e.message).slice(0, 400) }); console.log('✗ ' + name + '\n  ' + e.message); }
 }
@@ -106,12 +107,12 @@ await check('T05 испорченный файл отвергнут, откры�
 });
 await check('T12 тело добавляется и удаляется на ходу; слежение за исчезнувшим телом', async () => {
   const p = await open(); await begin(p, 'binary'); await p.keyboard.press('Space');
-  await p.keyboard.press('n'); await p.waitForSelector('#draft:not([hidden])'); assert.equal(await F(p, (f) => f.bodies.length), 2);
+  await p.keyboard.press('n'); await p.waitForSelector('#draft:not([hidden])'); assert.equal(await F(p, (f) => f.bodies.length), 3);
   const box = await p.locator('#view').boundingBox(); await p.mouse.click(box.x + box.width * 0.82, box.y + box.height * 0.5);
   await shot(p, 'draft');
-  await p.click('#draft .primary'); await until(p, '(f) => f.bodies.length === 3');
-  await p.click('.bodies button >> nth=2'); await p.click('#inspector >> text=Следить');
-  await p.click('#inspector .danger'); await p.click('dialog .primary'); await until(p, '(f) => f.bodies.length === 2');
+  await p.click('#draft .primary'); await until(p, '(f) => f.bodies.length === 4');
+  await p.evaluate(() => { architect.app.selected = 'b0004'; }); await p.click('.bodies button.on'); await p.click('#inspector >> text=Следить');
+  await p.click('#inspector .danger'); await p.click('dialog .primary'); await until(p, '(f) => f.bodies.length === 3');
   await p.waitForFunction(() => architect.app.camera.state.follow === null);
   assert.ok(await F(p, (f) => f.running)); assert.deepEqual(p.errors, []); await p.close();
 });
@@ -139,6 +140,68 @@ await check('просмотр прошлого и правка в нём соз�
   await p.click('#stage', { position: { x: 30, y: 60 } }); await p.keyboard.press('Control+z'); await until(p, '(f) => f.branches.length === 3');
   assert.ok(await F(p, (f) => Math.abs(f.orbit.e) < 1e-3)); assert.deepEqual(p.errors, []); await p.close();
 });
+const SCENES = ['orbit', 'sandbox', 'solar', 'binary', 'nova', 'collapse', 'cloud', 'merger', 'galaxies', 'flyby', 'rotation', 'cluster'];
+await check('§6 все двенадцать начал открываются, считаются и рисуются; качество и слои мир не меняют', async () => {
+  const p = await open();
+  assert.deepEqual(await p.$$eval('[data-scenario]', (x) => x.map((e) => e.dataset.scenario)), SCENES);
+  for (const k of SCENES) {
+    await begin(p, k); await until(p, `(f) => f.scenario === '${k}' && f.tick === 0`);
+    await p.evaluate(() => architect.ask('stops', { on: false })); await p.keyboard.press('Space'); await until(p, '(f) => f.tick > 30'); await p.keyboard.press('Space'); await until(p, '(f) => !f.running');
+    const a = await hash(p);
+    for (const q of ['low', 'medium', 'high']) await p.evaluate((level) => { architect.app.quality.choose(level); architect.app.paint(); }, q), assert.equal(await p.evaluate(() => Math.round(document.querySelector('#view').width / document.querySelector('#view').clientWidth * 100) / 100), 1, 'плотность пикселей не выше плотности экрана');
+    for (const l of await p.$$('#viewtools [data-layer]')) if (await l.isVisible()) { await l.click(); await l.click(); }
+    await p.selectOption('#origin', 'center'); await p.waitForTimeout(60); await p.selectOption('#origin', 'inertial');
+    for (const d of ['hr', 'rotation', 'pulses', 'masses']) { await p.click('[data-tab=diagram]'); await p.selectOption('select[aria-label=Диаграмма]', d); }
+    await p.click('[data-tab=chart]'); for (const m of await p.$$eval('select[aria-label=Величина] option', (o) => o.map((x) => x.value))) await p.selectOption('select[aria-label=Величина]', m);
+    assert.equal(await hash(p), a, k); assert.equal(await F(p, (f) => f.halted), null, k); assert.deepEqual(p.errors, [], k);
+    await p.click('.brand');
+  }
+  await p.close();
+});
+await check('T16 «считать до» останавливает на вспышке; карточка объясняет причину; ветвь до события; файл этого такта открывается', async () => {
+  const p = await open({ fresh: true }); await begin(p, 'nova');
+  await p.selectOption('#until', 'star'); await until(p, "(f) => !f.running && f.events.some((e) => e.kind === 'star.giant')");
+  await p.selectOption('#until', 'star'); await until(p, "(f) => !f.running && f.events.some((e) => e.kind === 'star.supernova')");
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('#save')]), f = path.join(tmp, 'nova.json'); await d.saveAs(f);
+  await p.click('[data-tab=log]'); await p.click('.journal .log button >> text=Сверхновая'); await p.waitForSelector('.card-pane >> text=исчерпала водород');
+  await shot(p, 'card');
+  await p.click('.card-pane >> text=Ветвь до события'); await until(p, "(f) => f.branches.length === 2 && !f.events.some((e) => e.kind === 'star.supernova')");
+  const [c] = await Promise.all([p.waitForEvent('filechooser'), p.click('#open')]); await c.setFiles(f); await p.waitForSelector('dialog[open] td.good'); await p.click('dialog .primary'); await until(p, "(f) => f.branches.length === 1 && f.bodies.some((b) => b.kind === 'neutronstar')");
+  assert.deepEqual(p.errors, []); await p.close();
+});
+await check('§14 выгрузка: таблицы, отчёт, картинки; всё скачивается и читается', async () => {
+  const p = await open(); await begin(p, 'merger'); await p.evaluate(() => architect.ask('stops', { on: false })); await p.evaluate(() => architect.ask('step', { n: 3600 }));
+  const get = async (k) => { await p.click('#exports'); const [d] = await Promise.all([p.waitForEvent('download'), p.click(`[data-export=${k}]`)]); const f = path.join(tmp, d.suggestedFilename()); await d.saveAs(f); return fs.readFileSync(f); };
+  const csv = (await get('metrics')).toString(); assert.ok(csv.startsWith('\uFEFFbranch_id,')); assert.ok(csv.split('\r\n').length > 50);
+  const obs = (await get('observations')).toString().trim().split('\r\n'); assert.equal(obs.length, 3);
+  assert.match((await get('report')).toString(), /Слияние|стали одним телом/); assert.match((await get('chartSvg')).toString(), /^<svg[\s\S]*<path/);
+  for (const k of ['scene', 'chartPng']) assert.equal((await get(k)).subarray(1, 4).toString(), 'PNG');
+  assert.equal(JSON.parse(await get('universe')).format, 'architect.universe');
+  assert.deepEqual(p.errors, []); await p.close();
+});
+await check('§14 долгая сверка показывает ход и прерывается', async () => {
+  const p = await open({ fresh: true }); await begin(p, 'solar'); await p.evaluate(() => architect.ask('stops', { on: false }));
+  await p.evaluate(async () => { for (let i = 0; i < 8; i++) await architect.ask('step', { n: 25000 }); });
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('#save')]), f = path.join(tmp, 'long.json'); await d.saveAs(f);
+  const [c] = await Promise.all([p.waitForEvent('filechooser'), p.click('#open')]); await c.setFiles(f);
+  await p.click('dialog >> text=Прервать'); await p.waitForSelector('dialog >> text=не проверен'); await shot(p, 'long'); await p.click('dialog .primary'); await until(p, '(f) => f.tick === 200000');
+  assert.deepEqual(p.errors, []); await p.close();
+});
+await check('T19 прибор, задание и свойства тела задаются в окнах', async () => {
+  const p = await open(); await begin(p, 'solar'); await p.click('#left >> text=Поставить прибор'); await p.selectOption('dialog select >> nth=0', 'optical'); await shot(p, 'instrument'); await p.click('dialog .primary'); await until(p, '(f) => f.instruments.length === 1');
+  await p.click('#left >> text=Выбрать задание'); await p.selectOption('dialog select >> nth=0', 'pair.bound'); await shot(p, 'task'); await p.click('dialog .primary'); await until(p, "(f) => f.tasks.some((t) => t.status === 'active')");
+  await p.click('.bodies button >> text=Марс'); await p.click('#inspector summary >> text=Климат'); const a = p.locator('#inspector label:has-text("Альбедо") input, #inspector .field:has-text("Альбедо") input').first(); await a.fill('0,9'); await p.keyboard.press('Enter');
+  await until(p, "(f) => f.bodies.find((b) => b.name === 'Марс').climate.albedo === 0.9"); await shot(p, 'climate');
+  assert.deepEqual(p.errors, []); await p.close();
+});
+await check('§7 несколько тел под курсором: список с расстояниями; спокойный режим и выбор качества сохраняются', async () => {
+  const p = await open({ fresh: true }); await begin(p, 'solar'); await p.evaluate(() => { architect.app.camera.zoom(40); }); await p.waitForTimeout(100);
+  const box = await p.locator('#view').boundingBox(), at = await p.evaluate(() => architect.app.camera.project(architect.app.frame.bodies[0].x)); await p.mouse.click(box.x + at.x, box.y + at.y);
+  await p.waitForSelector('#picker button >> nth=1'); await shot(p, 'picker'); await p.click('#picker button >> nth=1'); assert.ok(await p.evaluate(() => architect.app.selected));
+  await p.click('#look'); await p.selectOption('dialog select', 'low'); await p.click('dialog >> text=Спокойный режим'); await p.keyboard.press('Escape'); await p.reload(); await p.waitForSelector('[data-scenario]');
+  assert.deepEqual(await p.evaluate(() => [architect.app.calm, architect.app.quality.level, architect.app.quality.auto]), [true, 'low', false]);
+  assert.deepEqual(p.errors, []); await p.close();
+});
 for (const [w, hh] of [[360, 740], [740, 360], [768, 1024], [1366, 768]]) {
   await check(`ширина ${w}: нет прокрутки вбок, сцена видна, панели открываются`, async () => {
     const p = await open({ fresh: true, viewport: { width: w, height: hh }, context: w < 800 ? { hasTouch: true } : {} });
@@ -149,5 +212,6 @@ for (const [w, hh] of [[360, 740], [740, 360], [768, 1024], [1366, 768]]) {
   });
 }
 await b.close(); fs.rmSync(tmp, { recursive: true });
+if (process.env.ONLY) process.exit(checks.some((c) => !c.ok) ? 1 : 0); // частичный прогон статус не обновляет
 fs.writeFileSync('docs/e2e.json', JSON.stringify({ browser: (useFox ? 'Firefox ' : 'Chromium ') + b.version(), page: hashOf(fs.readFileSync('../architect.html', 'utf8')), checks }, null, 1) + '\n');
 if (checks.some((c) => !c.ok)) process.exitCode = 1;

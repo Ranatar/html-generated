@@ -20,5 +20,5 @@ const rows = [...spec.matchAll(/^\| (T\d\d) \| (R\d) \| (.*?) \|/gm)].map(([, id
 });
 const failed = runs.filter((r) => !r.ok);
 fs.writeFileSync('docs/status.md', `# Статус проверок\n\nФайл собирает \`npm run status\`, руками не правится. Тестов ядра: ${runs.filter((r) => r.where === 'ядро').length}, проверок в браузере: ${e2e?.checks.length ?? 0}${e2e ? ` (${e2e.browser})` : ''}, ошибок: ${failed.length}.\n\n| ID | Выпуск | Проверка | Итог |\n|---|---|---|---|\n${rows.join('\n')}\n`);
-console.log(rows.filter((r) => /\| R[01] \|/.test(r)).map((r) => r.split('|').filter(Boolean).map((x) => x.trim().slice(0, 60)).join(' · ')).join('\n'));
+console.log(rows.filter((r) => /\| R[0-2] \|/.test(r)).map((r) => r.split('|').filter(Boolean).map((x) => x.trim().slice(0, 60)).join(' · ')).join('\n'));
 if (failed.length) { console.log('Ошибки:', failed.map((f) => f.name)); process.exitCode = 1; }

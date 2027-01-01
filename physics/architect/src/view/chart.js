@@ -3,8 +3,8 @@ import { num, ticks } from '../ui/dom.js';
 
 const FONT = '11px "Segoe UI",system-ui,sans-serif';
 /** Рисует график на контексте; один и тот же код служит холсту и записи в SVG. */
-export function paintChart(g, W, H, { series, value, unit, label, span = 0, now, hover, time = 'T', log = false }) {
-  let t1 = 1e-9, lo = Infinity, hi = -Infinity;
+export function paintChart(g, W, H, { series, value, unit, label, span = 0, now, hover, time = 'T', log = false, least = 1e-9 }) {
+  let t1 = least, lo = Infinity, hi = -Infinity;
   for (const s of series) for (const p of s.list) { if (p.t > t1) t1 = p.t; const v = value(p); if (v !== null && v !== undefined && (!log || v > 0)) { if (v < lo) lo = v; if (v > hi) hi = v; } }
   const empty = !(hi >= lo);
   if (empty) { lo = 0; hi = 1; }

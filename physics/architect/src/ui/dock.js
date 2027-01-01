@@ -28,7 +28,7 @@ const LOG_SCALE = new Set(['luminosity', 'flux']);
 export function chartSpec() {
   const f = app.frame, m = METRICS[app.metric], who = subject();
   const series = f.branches.map((b) => ({ id: b.id, color: colorOf(b.id), active: b.id === f.branch, dash: b.id === f.branch ? null : [6, 3], list: app.series.get(b.id)?.list ?? [] })).sort((a, b) => a.active - b.active);
-  return { series, value: (s) => valueOf(s, app.metric, who), rawUnit: m.unit, unit: unitFor(m.unit), label: m.label + (who ? `: ${nameOf(who)}` : ''), span: m.span, log: LOG_SCALE.has(app.metric), now: f.t, hover: app.hoverTime, time: units().T };
+  return { series, value: (s) => valueOf(s, app.metric, who), rawUnit: m.unit, unit: unitFor(m.unit), label: m.label + (who ? `: ${nameOf(who)}` : ''), span: m.span, log: LOG_SCALE.has(app.metric), now: f.t, hover: app.hoverTime, time: units().T, least: 20 * f.step.num / f.step.den };
 }
 
 export function buildDock() {
