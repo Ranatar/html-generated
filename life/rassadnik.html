@@ -3,16 +3,22 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Рассадник — колония по правилу двух</title>
+    <title>Рассадник — колония двух родителей</title>
     <style>
       :root {
-        --bench: #dbe2df; /* лабораторный стол */
-        --sheet: #f1f5f2;
-        --ink: #1b2421;
-        --soft: #55635d;
-        --line: #b9c5bf;
-        --blood: #8a1529; /* кровяной агар */
-        --focus: 0 0 0 3px rgba(138, 21, 41, 0.35);
+        color-scheme: dark;
+        --bench: #12132a; /* стол вокруг чашки */
+        --sheet: #1a1b2e;
+        --raised: #26283f;
+        --ink: #e9eef8;
+        --soft: #a3abc4;
+        --line: #3a3d5c;
+        --green: #00ff88; /* живая клетка */
+        --sky: #9dcbff; /* нетронутая почва */
+        --plague: #e0289b;
+        --venom: #4a2f63;
+        --kin: #ff5a2a;
+        --focus: 0 0 0 3px rgba(157, 203, 255, 0.55);
         --sans: "PT Sans", "Segoe UI", "Noto Sans", Tahoma, sans-serif;
         --serif: "PT Serif", Georgia, "Times New Roman", serif;
       }
@@ -56,7 +62,7 @@
         cursor: crosshair;
       }
       #view:focus-visible {
-        outline: 3px solid var(--blood);
+        outline: 3px solid var(--sky);
         outline-offset: -3px;
       }
       #probe {
@@ -111,7 +117,7 @@
       }
       h1 {
         font: 700 30px/1.1 var(--serif);
-        color: var(--blood);
+        color: var(--green);
       }
       .lead {
         margin: 8px 0 16px;
@@ -136,14 +142,14 @@
         padding: 5px 12px;
         font: inherit;
         color: var(--ink);
-        background: #fff;
-        border: 1px solid #8d9b95;
+        background: var(--raised);
+        border: 1px solid #5a5f86;
         border-radius: 4px;
         cursor: pointer;
       }
       button:hover,
       select:hover {
-        border-color: var(--blood);
+        border-color: var(--sky);
       }
       button:focus-visible,
       select:focus-visible,
@@ -154,18 +160,18 @@
       }
       button.main {
         flex: 1;
-        color: #fff;
-        background: var(--blood);
-        border-color: var(--blood);
+        color: #06301c;
+        background: var(--green);
+        border-color: var(--green);
         font-weight: 700;
       }
       button.main:hover {
-        background: #6f0f20;
+        background: #6dffb9;
       }
       button[aria-pressed="true"] {
-        color: #fff;
-        background: var(--ink);
-        border-color: var(--ink);
+        color: #10233c;
+        background: var(--sky);
+        border-color: var(--sky);
       }
       .wide {
         width: 100%;
@@ -184,7 +190,7 @@
         grid-column: 1 / -1;
         width: 100%;
         height: 22px;
-        accent-color: var(--blood);
+        accent-color: var(--green);
         cursor: pointer;
       }
       .pick {
@@ -207,7 +213,10 @@
       .check input {
         width: 17px;
         height: 17px;
-        accent-color: var(--blood);
+        accent-color: var(--green);
+      }
+      [hidden] {
+        display: none !important;
       }
       .scale {
         height: 14px;
@@ -219,6 +228,23 @@
         justify-content: space-between;
         color: var(--soft);
         font-size: 14px;
+      }
+      .keys {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px 12px;
+        margin-top: 10px;
+        font-size: 14px;
+      }
+      .keys span::before {
+        content: "";
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        margin-right: 7px;
+        border-radius: 3px;
+        vertical-align: -1px;
+        background: var(--c);
       }
       details {
         margin-top: 20px;
@@ -272,23 +298,25 @@
           <dd id="oTick">0</dd>
           <dt>Живых клеток</dt>
           <dd id="oPop">0</dd>
-          <dt>Родилось / умерло</dt>
-          <dd id="oFlow">0 / 0</dd>
           <dt title="Доля живых в квадрате 81 × 81 посреди чашки, сглажено по времени">Плотность в середине</dt>
           <dd id="oDens">—</dd>
-          <dt title="Восстановление / (восстановление + расход)">Ожидаемая по балансу почвы</dt>
-          <dd id="oTheory">25 %</dd>
-          <dt title="У автора видео на этом месте было около 4 секунд">Расчёт одного тика</dt>
+          <dt>Больных чумой</dt>
+          <dd id="oPlague">—</dd>
+          <dt>Больных хворью</dt>
+          <dd id="oKin">—</dd>
+          <dt title="Средняя устойчивость живых клеток к родовой хвори">Устойчивость</dt>
+          <dd id="oResist">—</dd>
+          <dt>Расчёт одного тика</dt>
           <dd id="oCost">—</dd>
         </dl>
-        <canvas id="chart" role="img" aria-label="Численность колонии по тикам"></canvas>
+        <canvas id="chart" role="img" aria-label="Численность колонии и число больных по тикам"></canvas>
       </div>
     </main>
 
     <aside>
       <h1>Рассадник</h1>
       <p class="lead">
-        Колония, где новой клетке нужны ровно двое живых соседей, у каждой клетки есть возраст, а почва под ней истощается.
+        Колония, где новой клетке нужны двое родителей, у каждой клетки свой срок, а почва под ней истощается. И всё это можно заразить.
       </p>
 
       <div class="row">
@@ -296,9 +324,6 @@
         <button id="bStep">Один тик</button>
         <button id="bReset">Заново</button>
       </div>
-      <button id="bMark" class="wide" title="Посеять заново и досчитать до момента, который показан в конце ролика">
-        До 400-го тика, как в видео
-      </button>
       <label class="ctl">
         <span>Скорость</span><output id="vSpeed"></output>
         <input id="speed" type="range" min="0" max="8" step="1" value="3" />
@@ -328,57 +353,98 @@
         <button id="bPng" title="Сохранить вид в PNG">Снимок</button>
       </div>
 
+      <h2>Занести болезнь</h2>
+      <div class="row">
+        <button data-infect="1" title="Заразить пятно клеток в случайном месте колонии">Чуму</button>
+        <button data-infect="2" title="Заразить пятно клеток в случайном месте колонии">Хворь</button>
+        <button id="bCure" title="Снять болезни и отраву почвы">Излечить</button>
+      </div>
+      <p class="hint">
+        Чума бьёт по почве: больные сильнее её истощают, а трупы отравляют место. Родовая хворь переходит к детям и мешает
+        размножаться, зато колония может выработать к ней устойчивость.
+      </p>
+
       <h2>Мышь и палец</h2>
       <div class="row" role="group" aria-label="Что делает указатель">
         <button data-tool="move" aria-pressed="true">Двигать</button>
         <button data-tool="sow" aria-pressed="false">Сеять</button>
         <button data-tool="burn" aria-pressed="false" title="Убивает клетки и обнуляет пригодность">Выжигать</button>
+        <button data-tool="plague" aria-pressed="false" title="Заражает живые клетки чумой">Чума</button>
+        <button data-tool="kin" aria-pressed="false" title="Заражает живые клетки родовой хворью">Хворь</button>
       </div>
       <label class="check"><input id="follow" type="checkbox" checked /> Отъезжать вслед за ростом</label>
       <p class="hint">Колесо или щипок меняют масштаб. Вблизи на клетках видны числа: возраст живых, пригодность пустых.</p>
 
       <h2>Цвета</h2>
-      <div class="scale" id="sLive"></div>
-      <div class="ends"><span>новорождённая</span><span>живая</span><span>старая</span></div>
-      <div class="scale" id="sSoil"></div>
-      <div class="ends"><span>истощённая</span><span>пустая</span><span>пригодная</span></div>
+      <div class="pick">
+        <label for="mode">Показывать</label>
+        <select id="mode">
+          <option value="state">клетки и почву</option>
+          <option value="resist">устойчивость к хвори</option>
+        </select>
+      </div>
+      <div id="legState">
+        <div class="scale" id="sLive"></div>
+        <div class="ends"><span>новорождённая</span><span>живая</span><span>старая</span></div>
+        <div class="scale" id="sSoil"></div>
+        <div class="ends"><span>истощённая</span><span>пустая</span><span>почти свежая</span></div>
+        <div class="keys">
+          <span style="--c: var(--sky)">свежая почва</span><span style="--c: var(--venom)">отравленная почва</span>
+          <span style="--c: var(--plague)">чума</span><span style="--c: var(--kin)">хворь</span>
+          <span style="--c: #8c1030">обе болезни сразу</span>
+        </div>
+      </div>
+      <div id="legResist" hidden>
+        <div class="scale" id="sResist"></div>
+        <div class="ends"><span>беззащитная</span><span>устойчивая</span></div>
+      </div>
 
-      <h2>Названо в видео</h2>
-      <div id="ctlVideo"></div>
-      <h2>Подобрано под видео</h2>
-      <div id="ctlGuess"></div>
+      <h2>Рождение</h2>
+      <div id="ctlBirth"></div>
+      <h2>Срок и почва</h2>
+      <div id="ctlSoil"></div>
+      <h2>Чума</h2>
+      <div id="ctlPlague"></div>
+      <h2>Родовая хворь</h2>
+      <div id="ctlKin"></div>
       <button id="bDefaults" class="wide">Вернуть исходные значения</button>
 
       <details>
-        <summary>Что взято из ролика, а что додумано</summary>
+        <summary>Правила</summary>
         <p>
-          Страница восстановлена по расшифровке ролика, без самого видео и кода. В нём сказано: клетка рождается при двух
-          живых соседях; возраст растёт на единицу за тик и по достижении предела клетка умирает; пригодность убывает на 3
-          под живой клеткой и растёт на 1 под мёртвой; лучший возраст обоих родителей — четыре; шанс умножается на
-          пригодность.
+          Пустая клетка может ожить, если рядом не меньше двух живых. Родителями становятся двое лучших соседей. Каждый
+          вносит долю 1 / (1 + 0,2 · d), где d — на сколько тиков его возраст отличается от четырёх. Шанс рождения —
+          произведение двух долей и пригодности почвы.
         </p>
         <p>
-          Не сказано, сколько живёт клетка, какова наибольшая пригодность и насколько отклонение от четырёх снижает шанс.
-          Эти числа подобраны по концу ролика: к 400-му тику там около 40 000 клеток. Почти всё решает штраф за возраст:
-          при 6 % за каждый тик отклонения получается 42–44 тысячи, при 8 % — уже 33. Срок жизни и запас почвы на итог почти не
-          влияют.
-        </p>
-        <p>
-          «Две живые клетки» понято как ровно две из восьми соседних. Живая клетка умирает только от старости: о гибели от
-          тесноты или одиночества в ролике не говорится. В ролике шанс назван «обратно пропорциональным» пригодности, но
-          дальше он на неё умножается, поэтому здесь зависимость прямая. Чашка с краем — добавление этой страницы.
+          Возраст растёт на единицу за тик. Клетка умирает, когда выйдет её срок: 9 тиков, у каждой на один-два больше или
+          меньше. От тесноты и одиночества не умирают. Пригодность убывает на 3 под живой клеткой и растёт на 1 под мёртвой.
         </p>
       </details>
       <details>
         <summary>Почему внутри живёт около четверти</summary>
         <p>
-          В старой части колонии почва в среднем не меняется. Значит, расход живых равен восстановлению под мёртвыми: три
-          доли на живую клетку против одной на пустую. Это сходится, когда живых один к трём, то есть 25 %. Срок жизни и
-          возраст родителей в этот баланс не входят.
+          В старой части колонии почва в среднем не меняется: расход под живыми равен восстановлению под мёртвыми. При
+          расходе 3 и восстановлении 1 это сходится, когда живых 25 %. Ни срок жизни, ни возраст родителей в баланс не
+          входят.
         </p>
         <p>
-          На деле выходит 27–28 %: пригодность не опускается ниже нуля, и клетки на совсем истощённых местах доживают век
-          даром. Чем больше расход, тем заметнее эта прибавка.
+          На деле выходит около 29 %: пригодность не опускается ниже нуля, и клетки на совсем истощённых местах доживают
+          век даром.
+        </p>
+      </details>
+      <details>
+        <summary>Как устроены болезни</summary>
+        <p>
+          Чума передаётся соседям и ждёт в отравленной почве. Пока место отравлено, оно не восстанавливается. Живых
+          становится втрое меньше. Клетка живёт недолго и должна успеть заразить других, поэтому у заразности есть порог:
+          при 10–15 % чума гаснет, при 20 % и выше захватывает чашку.
+        </p>
+        <p>
+          Родовая хворь передаётся и соседям, и детям. Численность она почти не меняет, ведь её держит почва. Зато больные
+          родители хуже размножаются, и отбор идёт в пользу устойчивых. Устойчивость ребёнка — среднее родительских со
+          случайной поправкой. Она не даром: устойчивый родитель и здоровым вносит меньшую долю. Поэтому, когда хворь
+          отступает, защита слабеет и болезнь может вернуться. Если занести обе болезни, чума обычно вытесняет хворь.
         </p>
       </details>
     </aside>
@@ -387,21 +453,39 @@
       /* Движок колонии: без обращений к странице, состояние в типизированных массивах.
          Возраст не хранится: есть тик рождения (по модулю 256), возраст — разность. Число живых
          соседей поддерживается при рождениях и смертях, поэтому тик — один проход по занятой области. */
-      const DEFAULTS = { need: 2, best: 4, drain: 3, heal: 1, life: 10, cap: 100, penalty: 6, base: 100 };
+      const DEFAULTS = {
+        need: 2, best: 4, falloff: 20, base: 100, // рождение
+        life: 9, spread: 2, // срок жизни и его разброс
+        cap: 100, drain: 3, heal: 1, // почва
+        plagueCatch: 30, plagueDrain: 3, plagueSoil: 60, // чума
+        kinCatch: 50, kinBirth: 90, kinHarm: 50, // родовая хворь
+        kinCost: 20, kinMutation: 10, // наследуемая устойчивость
+      };
+      const PLAGUE = 1;
+      const KIN = 2;
 
       function createColony(size, params) {
         const W = size + 2;
         const N = W * W;
         const alive = new Uint8Array(N);
         const born = new Uint8Array(N);
+        const span = new Uint8Array(N); // отпущенный клетке срок
         const near = new Uint8Array(N);
         const soil = new Int16Array(N);
         const dish = new Uint8Array(N);
+        const sick = new Uint8Array(N); // биты PLAGUE и KIN
+        const venom = new Uint8Array(N); // сколько ещё тиков место отравлено трупом
+        const resist = new Uint8Array(N); // устойчивость к хвори, 0…100
         const births = new Int32Array(N);
+        const father = new Int32Array(N);
+        const mother = new Int32Array(N);
         const deaths = new Int32Array(N);
+        const caught = new Int32Array(N);
+        const caughtBy = new Uint8Array(N);
         const around = [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1];
         const mid = (W - 1) / 2;
         const gain = new Float64Array(256);
+        const escape = new Float64Array(10); // шанс не заразиться чумой при n источниках
         let rng = 1;
         let area = 0;
         for (let y = 1; y <= size; y++)
@@ -411,8 +495,13 @@
               area++;
             }
 
-        const c = { size, W, mid, area, alive, near, soil, dish, p: params, tick: 0, pop: 0, births: 0, deaths: 0 };
-        c.box = { x0: W, y0: W, x1: 0, y1: 0 };
+        const c = { size, W, mid, area, alive, near, soil, span, dish, sick, venom, resist, p: params };
+        function zero() {
+          c.box = { x0: W, y0: W, x1: 0, y1: 0 };
+          c.tick = c.pop = c.births = c.deaths = c.plague = c.kin = c.resistSum = 0;
+          c.poisoned = false; // бывала ли чума: пока нет, отраву не проверяем
+        }
+        zero();
 
         function rand() {
           rng ^= rng << 13;
@@ -427,39 +516,96 @@
           if (y < b.y0) b.y0 = y;
           if (y > b.y1) b.y1 = y;
         }
-        function ageGain(age) {
-          return Math.max(0, 1 - (c.p.penalty / 100) * Math.abs(age - c.p.best));
+        function fillGain() {
+          for (let a = 0; a < 256; a++) gain[a] = 1 / (1 + (c.p.falloff / 100) * Math.abs(a - c.p.best));
         }
+        /* Вклад живой клетки как родителя: возраст, плата за устойчивость, вред от хвори. */
+        function worth(i) {
+          let g = gain[(c.tick - born[i]) & 255] * (1 - (c.p.kinCost * resist[i]) / 10000);
+          if (sick[i] & KIN) g *= 1 - c.p.kinHarm / 100;
+          return g;
+        }
+        let pa = 0;
+        let ma = 0;
+        /* Два лучших соседа пустой клетки i; возвращает произведение их вкладов. */
+        function pair(i) {
+          let g1 = -1;
+          let g2 = -1;
+          for (let k = 0; k < 8; k++) {
+            const j = i + around[k];
+            if (!alive[j]) continue;
+            const g = worth(j);
+            if (g > g1) {
+              g2 = g1;
+              ma = pa;
+              g1 = g;
+              pa = j;
+            } else if (g > g2) {
+              g2 = g;
+              ma = j;
+            }
+          }
+          return g2 < 0 ? 0 : g1 * g2;
+        }
+        function enter(i, age, r) {
+          alive[i] = 1;
+          born[i] = (c.tick - age) & 255;
+          const s = c.p.spread;
+          span[i] = Math.max(1, c.p.life - s + Math.floor(rand() * (2 * s + 1)));
+          resist[i] = r;
+          sick[i] = 0;
+          for (let k = 0; k < 8; k++) near[i + around[k]]++;
+          c.pop++;
+          c.resistSum += r;
+        }
+        function leave(i) {
+          alive[i] = 0;
+          for (let k = 0; k < 8; k++) near[i + around[k]]--;
+          c.pop--;
+          c.resistSum -= resist[i];
+          if (sick[i] & PLAGUE) c.plague--;
+          if (sick[i] & KIN) c.kin--;
+          sick[i] = 0;
+        }
+        function infect(i, what) {
+          const add = what & ~sick[i];
+          if (!alive[i] || !add) return;
+          sick[i] |= add;
+          if (add & PLAGUE) {
+            c.plague++;
+            c.poisoned = true;
+          }
+          if (add & KIN) c.kin++;
+        }
+        const inside = (x, y) => x >= 1 && y >= 1 && x <= size && y <= size && dish[y * W + x];
 
         c.age = (i) => (c.tick - born[i]) & 255;
         /* Шанс рождения в пустой клетке i на ближайшем тике. */
         c.chance = (i) => {
-          if (!dish[i] || alive[i] || near[i] !== c.p.need) return 0;
-          let q = ((c.p.base / 100) * soil[i]) / c.p.cap;
-          for (const d of around) if (alive[i + d]) q *= ageGain(c.age(i + d));
-          return q;
+          if (!dish[i] || alive[i] || near[i] < c.p.need) return 0;
+          fillGain();
+          return ((c.p.base / 100) * soil[i] * pair(i)) / c.p.cap;
         };
         c.put = (x, y, age) => {
-          if (x < 1 || y < 1 || x > size || y > size) return;
-          const i = y * W + x;
-          if (!dish[i] || alive[i]) return;
-          alive[i] = 1;
-          born[i] = (c.tick - age) & 255;
-          for (const d of around) near[i + d]++;
-          c.pop++;
+          if (!inside(x, y) || alive[y * W + x]) return;
+          enter(y * W + x, age, Math.floor(rand() * 30));
           touch(x, y);
         };
         c.burn = (x, y) => {
-          if (x < 1 || y < 1 || x > size || y > size) return;
+          if (!inside(x, y)) return;
           const i = y * W + x;
-          if (!dish[i]) return;
-          if (alive[i]) {
-            alive[i] = 0;
-            for (const d of around) near[i + d]--;
-            c.pop--;
-          }
-          soil[i] = 0;
+          if (alive[i]) leave(i);
+          soil[i] = venom[i] = 0;
           touch(x, y);
+        };
+        c.infect = (x, y, what) => {
+          if (inside(x, y)) infect(y * W + x, what);
+        };
+        c.cure = () => {
+          sick.fill(0);
+          venom.fill(0);
+          c.plague = c.kin = 0;
+          c.poisoned = false;
         };
         c.setCap = (cap) => {
           const k = cap / c.p.cap;
@@ -467,11 +613,9 @@
           c.p.cap = cap;
         };
         c.reset = (seed, start) => {
-          alive.fill(0);
-          near.fill(0);
+          for (const a of [alive, near, sick, venom, resist]) a.fill(0);
           for (let i = 0; i < N; i++) soil[i] = dish[i] ? c.p.cap : 0;
-          c.box = { x0: W, y0: W, x1: 0, y1: 0 };
-          c.tick = c.pop = c.births = c.deaths = 0;
+          zero();
           rng = seed | 0 || 1;
           const m = Math.floor(mid);
           if (start === "pair") {
@@ -486,58 +630,88 @@
             }
         };
         function clump(x, y) {
-          for (let v = -2; v <= 2; v++)
-            for (let u = -2; u <= 2; u++) if (rand() < 0.4) c.put(x + u, y + v, Math.floor(rand() * 4));
+          for (let v = -1; v <= 1; v++)
+            for (let u = -1; u <= 1; u++) if (!u || !v || rand() < 0.3) c.put(x + u, y + v, Math.floor(rand() * 3));
         }
 
         c.step = () => {
-          const { need, drain, heal, life, cap } = c.p;
+          const { need, drain, heal, cap, plagueDrain, plagueSoil, kinBirth, kinMutation } = c.p;
           const k0 = c.p.base / 100 / cap;
+          const pc = c.p.plagueCatch / 100;
+          const kc = c.p.kinCatch / 100;
           const t = c.tick;
           const b = c.box;
           const xa = Math.max(1, b.x0 - 1);
           const xb = Math.min(size, b.x1 + 1);
           const ya = Math.max(1, b.y0 - 1);
           const yb = Math.min(size, b.y1 + 1);
+          for (let n = 0; n < 10; n++) escape[n] = Math.pow(1 - pc, n);
+          const contagion = c.plague > 0 || c.kin > 0 || c.poisoned;
           let nb = 0;
           let nd = 0;
-          for (let a = 0; a < 256; a++) gain[a] = ageGain(a);
+          let nc = 0;
+          fillGain();
           for (let y = ya; y <= yb; y++) {
             for (let i = y * W + xa, e = y * W + xb; i <= e; i++) {
               const f = soil[i];
               if (alive[i]) {
-                soil[i] = f > drain ? f - drain : 0;
-                if (((t + 1 - born[i]) & 255) >= life) deaths[nd++] = i;
-              } else if (dish[i]) {
-                if (near[i] === need && f > 0) {
-                  let q = k0 * f;
+                const loss = sick[i] & PLAGUE ? drain + plagueDrain : drain;
+                soil[i] = f > loss ? f - loss : 0;
+                if (((t + 1 - born[i]) & 255) >= span[i]) deaths[nd++] = i;
+                else if (contagion && sick[i] !== (PLAGUE | KIN)) {
+                  let np = venom[i] ? 1 : 0;
+                  let nk = 0;
                   for (let k = 0; k < 8; k++) {
-                    const j = i + around[k];
-                    if (alive[j]) q *= gain[(t - born[j]) & 255];
+                    const s = sick[i + around[k]];
+                    np += s & PLAGUE;
+                    nk += s >> 1;
                   }
-                  if (rand() < q) births[nb++] = i;
+                  let got = 0;
+                  if (np && !(sick[i] & PLAGUE) && rand() >= escape[np]) got |= PLAGUE;
+                  if (nk && !(sick[i] & KIN) && rand() < 1 - Math.pow(1 - kc * (1 - resist[i] / 100), nk)) got |= KIN;
+                  if (got) {
+                    caught[nc] = i;
+                    caughtBy[nc++] = got;
+                  }
                 }
-                if (f < cap) soil[i] = f + heal < cap ? f + heal : cap;
+              } else if (dish[i]) {
+                if (near[i] >= need && f > 0) {
+                  /* Пара не бывает лучше единицы: большинство мест отсеивается до поиска родителей. */
+                  const lot = rand();
+                  if (lot < k0 * f && lot < k0 * f * pair(i)) {
+                    father[nb] = pa;
+                    mother[nb] = ma;
+                    births[nb++] = i;
+                  }
+                }
+                if (venom[i]) venom[i]--;
+                else if (f < cap) soil[i] = f + heal < cap ? f + heal : cap;
               }
             }
           }
-          /* Поле меняется только после прохода: все решения приняты по прежнему состоянию. */
+          /* Поле меняется только после прохода: все решения приняты по прежнему состоянию.
+             Наследство считается до смертей, пока признаки родителей на месте. */
+          c.tick++;
+          for (let k = 0; k < nb; k++) {
+            const f = father[k];
+            const m = mother[k];
+            const r = (resist[f] + resist[m]) / 2 + (rand() * 2 - 1) * kinMutation;
+            father[k] = Math.round(Math.max(0, Math.min(100, r)));
+            mother[k] = (sick[f] | sick[m]) & KIN && rand() < (kinBirth / 100) * (1 - father[k] / 100) ? 1 : 0;
+          }
+          for (let k = 0; k < nc; k++) infect(caught[k], caughtBy[k]);
           for (let k = 0; k < nd; k++) {
-            const i = deaths[k];
-            alive[i] = 0;
-            for (let m = 0; m < 8; m++) near[i + around[m]]--;
+            if (sick[deaths[k]] & PLAGUE) venom[deaths[k]] = plagueSoil;
+            leave(deaths[k]);
           }
           for (let k = 0; k < nb; k++) {
             const i = births[k];
-            alive[i] = 1;
-            born[i] = (t + 1) & 255;
-            for (let m = 0; m < 8; m++) near[i + around[m]]++;
+            enter(i, 0, father[k]);
+            if (mother[k]) infect(i, KIN);
             touch(i % W, Math.floor(i / W));
           }
-          c.tick++;
           c.births = nb;
           c.deaths = nd;
-          c.pop += nb - nd;
         };
         return c;
       }
@@ -546,20 +720,32 @@
     <script>
       const $ = (id) => document.getElementById(id);
       const SPEEDS = [1, 2, 5, 10, 20, 30, 60, 120, Infinity];
-      const VIDEO = { tick: 400, pop: 40000 };
-      const BENCH = "#dbe2df";
+      const BENCH = "#12132a";
       const CONTROLS = {
-        ctlVideo: [
-          ["need", "Живых соседей для рождения", 1, 4, 1, ""],
+        ctlBirth: [
+          ["need", "Живых соседей, не меньше", 2, 5, 1, ""],
           ["best", "Лучший возраст родителей", 0, 12, 1, ""],
-          ["drain", "Расход почвы под живой, за тик", 0, 12, 1, ""],
+          ["falloff", "Строгость к возрасту", 0, 100, 5, " %"],
+          ["base", "Шанс в лучшем случае", 5, 100, 5, " %"],
+        ],
+        ctlSoil: [
+          ["life", "Срок жизни, тиков", 2, 60, 1, ""],
+          ["spread", "Разброс срока, ±", 0, 10, 1, ""],
+          ["cap", "Наибольшая пригодность", 10, 300, 10, ""],
+          ["drain", "Расход под живой, за тик", 0, 12, 1, ""],
           ["heal", "Восстановление под мёртвой, за тик", 0, 6, 1, ""],
         ],
-        ctlGuess: [
-          ["penalty", "Штраф за тик отклонения", 0, 25, 1, " %"],
-          ["life", "Срок жизни, тиков", 2, 60, 1, ""],
-          ["cap", "Наибольшая пригодность", 10, 300, 10, ""],
-          ["base", "Шанс в лучшем случае", 5, 100, 5, " %"],
+        ctlPlague: [
+          ["plagueCatch", "Заразность, за тик от соседа", 0, 100, 5, " %"],
+          ["plagueDrain", "Лишний расход почвы", 0, 12, 1, ""],
+          ["plagueSoil", "Отрава от трупа, тиков", 0, 250, 10, ""],
+        ],
+        ctlKin: [
+          ["kinCatch", "Заразность, за тик от соседа", 0, 100, 5, " %"],
+          ["kinBirth", "Передача ребёнку", 0, 100, 5, " %"],
+          ["kinHarm", "Вред размножению", 0, 100, 5, " %"],
+          ["kinCost", "Плата за устойчивость", 0, 100, 5, " %"],
+          ["kinMutation", "Поправка при наследовании, ±", 0, 50, 1, " %"],
         ],
       };
       const num = (n) => Math.round(n).toLocaleString("ru-RU");
@@ -568,7 +754,6 @@
       let seed = 1;
       let colony;
       let running = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-      let runTo = 0; // тик, на котором надо остановиться; 0 — нет
       let tool = "move";
       let density = null;
       let history = [];
@@ -582,15 +767,26 @@
         const b = stops[Math.floor(s) + 1];
         return a.map((v, k) => Math.round(v + (b[k] - v) * (s % 1)));
       };
-      const LIVE = [[255, 255, 246], [247, 226, 170], [214, 150, 62]];
-      const SOIL = [[30, 38, 22], [74, 46, 26], [122, 26, 38], [156, 24, 46]];
+      const LIVE = [[120, 255, 192], [0, 255, 136], [0, 190, 108]];
+      const SOIL = [[112, 116, 0], [152, 152, 0], [204, 200, 30], [255, 250, 0], [238, 252, 165]];
+      const RESIST = [[236, 242, 255], [120, 150, 255], [64, 40, 190]];
+      const FRESH = [157, 203, 255];
+      const VENOM = [74, 47, 99];
+      const SICK = [null, [224, 40, 155], [255, 90, 42], [140, 16, 48]];
+      const DIM = [38, 40, 63];
       const css = (c) => "rgb(" + c.join(",") + ")";
       const u32 = (c) => ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;
+      const sickLut = SICK.map((c) => (c ? u32(c) : 0));
+      const resistLut = Uint32Array.from({ length: 101 }, (_, r) => u32(mix(RESIST, r / 100)));
+      const venomInk = u32(VENOM);
+      const dimInk = u32(DIM);
       let liveLut, soilLut;
       function buildLuts() {
-        liveLut = Uint32Array.from({ length: 256 }, (_, a) => u32(mix(LIVE, a / Math.max(1, params.life - 1))));
-        soilLut = Uint32Array.from({ length: params.cap + 1 }, (_, f) => u32(mix(SOIL, f / params.cap)));
+        const old = Math.max(1, params.life + params.spread - 1);
+        liveLut = Uint32Array.from({ length: 256 }, (_, a) => u32(mix(LIVE, Math.min(1, a / old))));
+        soilLut = Uint32Array.from({ length: params.cap + 1 }, (_, f) => u32(f === params.cap ? FRESH : mix(SOIL, f / params.cap)));
       }
+      $("sResist").style.background = "linear-gradient(90deg," + RESIST.map(css) + ")";
       $("sLive").style.background = "linear-gradient(90deg," + LIVE.map(css) + ")";
       $("sSoil").style.background = "linear-gradient(90deg," + SOIL.map(css) + ")";
 
@@ -604,7 +800,8 @@
       let vw = 1, vh = 1, dpr = 1;
 
       function paintSheet(all) {
-        const { W, alive, soil, dish, box } = colony;
+        const { W, alive, soil, dish, sick, venom, resist, box } = colony;
+        const byResist = $("mode").value === "resist";
         const x0 = all ? 0 : Math.max(0, box.x0 - 1);
         const y0 = all ? 0 : Math.max(0, box.y0 - 1);
         const x1 = all ? W - 1 : Math.min(W - 1, box.x1 + 1);
@@ -612,7 +809,10 @@
         if (x1 < x0 || y1 < y0) return;
         for (let y = y0; y <= y1; y++)
           for (let i = y * W + x0, e = y * W + x1; i <= e; i++)
-            pixels[i] = alive[i] ? liveLut[colony.age(i)] : dish[i] ? soilLut[soil[i]] : 0;
+            if (!dish[i]) pixels[i] = 0;
+            else if (byResist) pixels[i] = alive[i] ? resistLut[resist[i]] : dimInk;
+            else if (alive[i]) pixels[i] = sick[i] ? sickLut[sick[i]] : liveLut[colony.age(i)];
+            else pixels[i] = venom[i] ? venomInk : soilLut[soil[i]];
         sheetCtx.putImageData(image, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
       }
 
@@ -627,15 +827,15 @@
         const cx = left + (colony.mid + 0.5) * z;
         const cy = top + (colony.mid + 0.5) * z;
         const r = (colony.size / 2) * z;
-        ctx.fillStyle = "rgba(27,36,33,0.14)";
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
         ctx.beginPath();
         ctx.arc(cx, cy + r * 0.018, r * 1.045, 0, 7);
         ctx.fill();
-        ctx.fillStyle = "#f4f8f6";
+        ctx.fillStyle = "#2b2e4b";
         ctx.beginPath();
         ctx.arc(cx, cy, r * 1.035, 0, 7);
         ctx.fill();
-        ctx.strokeStyle = "#93a39c";
+        ctx.strokeStyle = "#6d74a3";
         ctx.lineWidth = 1;
         ctx.stroke();
 
@@ -655,7 +855,7 @@
       }
       function drawGrid(left, top, z) {
         const v = visible(left, top, z);
-        ctx.strokeStyle = "rgba(20,8,10," + Math.min(0.45, (z - 6) / 30) + ")";
+        ctx.strokeStyle = "rgba(20,24,60," + Math.min(0.45, (z - 6) / 30) + ")";
         ctx.beginPath();
         for (let x = v.x0; x <= v.x1 + 1; x++) {
           ctx.moveTo(left + x * z, top + v.y0 * z);
@@ -669,7 +869,8 @@
       }
       function drawNumbers(left, top, z) {
         const v = visible(left, top, z);
-        const { W, alive, soil, dish } = colony;
+        const { W, alive, soil, dish, sick, venom, resist } = colony;
+        const byResist = $("mode").value === "resist";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         for (let y = v.y0; y <= v.y1; y++)
@@ -678,11 +879,11 @@
             if (!dish[i]) continue;
             if (alive[i]) {
               ctx.font = "700 " + Math.round(z * 0.5) + "px sans-serif";
-              ctx.fillStyle = "#2a1710";
-              ctx.fillText(colony.age(i), left + (x + 0.5) * z, top + (y + 0.53) * z);
-            } else if (soil[i] < params.cap) {
+              ctx.fillStyle = (byResist ? resist[i] > 40 : sick[i]) ? "#fff" : "#0a2b1c";
+              ctx.fillText(byResist ? resist[i] : colony.age(i), left + (x + 0.5) * z, top + (y + 0.53) * z);
+            } else if (!byResist && soil[i] < params.cap) {
               ctx.font = Math.round(z * 0.36) + "px sans-serif";
-              ctx.fillStyle = "rgba(255,240,225,0.8)";
+              ctx.fillStyle = venom[i] ? "#e6d9f5" : "#23240a";
               ctx.fillText(soil[i], left + (x + 0.5) * z, top + (y + 0.53) * z);
             }
           }
@@ -716,7 +917,7 @@
       const cctx = chart.getContext("2d");
       function record() {
         if (colony.tick % historyStep) return;
-        history.push(colony.pop);
+        history.push([colony.pop, colony.plague, colony.kin]);
         if (history.length > 2400) {
           history = history.filter((_, k) => k % 2 === 0);
           historyStep *= 2;
@@ -736,15 +937,15 @@
         cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         cctx.clearRect(0, 0, w, h);
         const L = 58, R = 10, T = 8, B = 20;
-        const tMax = Math.max(480, colony.tick * 1.04);
-        let pMax = 50000;
-        for (const v of history) if (v * 1.1 > pMax) pMax = v * 1.1;
+        const tMax = Math.max(100, colony.tick);
+        let pMax = 100;
+        for (const v of history) if (v[0] * 1.1 > pMax) pMax = v[0] * 1.1;
         const X = (t) => L + ((w - L - R) * t) / tMax;
         const Y = (v) => h - B - ((h - T - B) * v) / pMax;
         cctx.font = "13px " + getComputedStyle(document.body).fontFamily;
         cctx.lineWidth = 1;
-        cctx.fillStyle = "#55635d";
-        cctx.strokeStyle = "#cdd7d2";
+        cctx.fillStyle = "#a3abc4";
+        cctx.strokeStyle = "#35385a";
         cctx.textAlign = "right";
         cctx.textBaseline = "middle";
         const sp = niceStep(pMax);
@@ -761,22 +962,16 @@
         for (let t = st; t <= tMax * 0.97; t += st) cctx.fillText(num(t), X(t), h - 4);
         cctx.textAlign = "left";
         cctx.fillText("тик", L, h - 4);
-        /* отметка из ролика */
-        const mx = X(VIDEO.tick);
-        const my = Y(VIDEO.pop);
-        cctx.strokeStyle = "#1b2421";
-        cctx.fillStyle = "#1b2421";
-        cctx.beginPath();
-        cctx.arc(mx, my, 4.5, 0, 7);
-        cctx.stroke();
-        cctx.textAlign = "left";
-        cctx.fillText("в видео", mx + 9, my + 15);
-        /* численность */
-        cctx.strokeStyle = "#8a1529";
+        /* численность и больные — в одной шкале */
+        const ink = ["#00ff88", "#ff4fb8", "#ff7a4d"];
         cctx.lineWidth = 2;
-        cctx.beginPath();
-        history.forEach((v, k) => cctx.lineTo(X(k * historyStep), Y(v)));
-        cctx.stroke();
+        for (const s of [0, 1, 2]) {
+          if (s && !history.some((v) => v[s])) continue;
+          cctx.strokeStyle = ink[s];
+          cctx.beginPath();
+          history.forEach((v, k) => cctx.lineTo(X(k * historyStep), Y(v[s])));
+          cctx.stroke();
+        }
       }
 
       /* ---------- показания ---------- */
@@ -792,13 +987,14 @@
       function readouts() {
         $("oTick").textContent = num(colony.tick);
         $("oPop").textContent = num(colony.pop);
-        $("oFlow").textContent = num(colony.births) + " / " + num(colony.deaths);
+        const share = (n) => (n ? ((n / colony.pop) * 100).toFixed(1).replace(".", ",") + " %" : "—");
+        $("oPlague").textContent = share(colony.plague);
+        $("oKin").textContent = share(colony.kin);
+        $("oResist").textContent = colony.pop ? Math.round(colony.resistSum / colony.pop) + " %" : "—";
         const b = colony.box;
         const m = colony.mid;
         const covered = b.x0 < m - 45 && b.x1 > m + 45 && b.y0 < m - 45 && b.y1 > m + 45;
         $("oDens").textContent = covered && density !== null ? (density * 100).toFixed(1).replace(".", ",") + " %" : "—";
-        const sum = params.heal + params.drain;
-        $("oTheory").textContent = sum ? Math.round((params.heal / sum) * 100) + " %" : "—";
         if (cost.ticks >= 20 || cost.ms > 200) {
           $("oCost").textContent = (cost.ms / cost.ticks).toFixed(1).replace(".", ",") + " мс";
           cost.ms = cost.ticks = 0;
@@ -808,7 +1004,6 @@
       /* ---------- ход времени ---------- */
       function setRunning(on) {
         running = on;
-        if (!on) runTo = 0;
         $("bRun").textContent = on ? "Пауза" : "Пуск";
       }
       function advance(n, budget) {
@@ -820,10 +1015,6 @@
           if (colony.tick % 4 === 0) measureDensity();
           done++;
           if (colony.pop === 0) {
-            setRunning(false);
-            break;
-          }
-          if (runTo && colony.tick >= runTo) {
             setRunning(false);
             break;
           }
@@ -839,7 +1030,7 @@
         const dt = Math.min(0.1, (now - last) / 1000);
         last = now;
         if (running) {
-          const rate = runTo ? Infinity : SPEEDS[$("speed").value];
+          const rate = SPEEDS[$("speed").value];
           if (rate === Infinity) advance(Infinity, 14);
           else {
             debt = Math.min(debt + dt * rate, 12);
@@ -870,7 +1061,7 @@
           pixels = new Uint32Array(image.data.buffer);
         }
         colony.reset(seed, $("start").value);
-        history = [colony.pop];
+        history = [[colony.pop, 0, 0]];
         historyStep = 1;
         density = null;
         debt = 0;
@@ -947,12 +1138,6 @@
         advance(1, 1e9);
       });
       $("bReset").addEventListener("click", restart);
-      $("bMark").addEventListener("click", () => {
-        if ($("start").value === "empty") $("start").value = "clump";
-        restart();
-        runTo = VIDEO.tick;
-        setRunning(true);
-      });
       $("bSeed").addEventListener("click", () => {
         seed = 1 + Math.floor(Math.random() * 1e9);
         restart();
@@ -961,6 +1146,33 @@
       $("size").addEventListener("change", restart);
       $("bDefaults").addEventListener("click", () => {
         for (const k in DEFAULTS) setParam(k, DEFAULTS[k]);
+      });
+      /* Пятно заразы вокруг случайной живой клетки. */
+      function outbreak(what) {
+        const { alive, W, box, pop } = colony;
+        if (!pop) return;
+        const live = [];
+        for (let y = box.y0; y <= box.y1; y++)
+          for (let i = y * W + box.x0, e = y * W + box.x1; i <= e; i++) if (alive[i]) live.push(i);
+        const i = live[Math.floor(Math.random() * live.length)];
+        for (let v = -10; v <= 10; v++)
+          for (let u = -10; u <= 10; u++)
+            if (u * u + v * v <= 100) colony.infect((i % W) + u, Math.floor(i / W) + v, what);
+        needPaint = true;
+      }
+      document
+        .querySelectorAll("[data-infect]")
+        .forEach((b) => b.addEventListener("click", () => outbreak(Number(b.dataset.infect))));
+      $("bCure").addEventListener("click", () => {
+        colony.cure();
+        needPaint = true;
+      });
+      $("mode").addEventListener("change", () => {
+        const byResist = $("mode").value === "resist";
+        $("legState").hidden = byResist;
+        $("legResist").hidden = !byResist;
+        paintSheet(true);
+        needPaint = true;
       });
       function flash(btn, text) {
         const was = btn.dataset.label || (btn.dataset.label = btn.textContent);
@@ -1017,6 +1229,8 @@
           for (let u = -r; u <= r; u++) {
             if (u * u + v * v > r * r) continue;
             if (tool === "burn") colony.burn(c.x + u, c.y + v);
+            else if (tool === "plague") colony.infect(c.x + u, c.y + v, PLAGUE);
+            else if (tool === "kin") colony.infect(c.x + u, c.y + v, KIN);
             else if (Math.random() < 0.3) colony.put(c.x + u, c.y + v, 0);
           }
         needPaint = true;
@@ -1085,10 +1299,13 @@
           const i = y * colony.W + x;
           if (x > 0 && y > 0 && x <= colony.size && y <= colony.size && colony.dish[i]) {
             const soil = "пригодность " + colony.soil[i] + " из " + params.cap;
-            if (colony.alive[i]) text = "Живая: возраст " + colony.age(i) + " из " + params.life + ", " + soil;
+            if (colony.alive[i])
+              text =
+                "Живая: возраст " + colony.age(i) + " из " + colony.span[i] + ", " + soil + ", устойчивость " +
+                colony.resist[i] + " %" + ["", ", чума", ", хворь", ", чума и хворь"][colony.sick[i]];
             else
               text =
-                "Пустая: " + soil + ", живых соседей " + colony.near[i] + ", шанс рождения " +
+                "Пустая: " + soil + (colony.venom[i] ? ", отравлена ещё " + colony.venom[i] + " тиков" : "") + ", живых соседей " + colony.near[i] + ", шанс рождения " +
                 Math.round(colony.chance(i) * 100) + " %";
           }
         }
