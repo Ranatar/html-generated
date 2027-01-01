@@ -1,11 +1,12 @@
 // Единый список действий: кнопки, клавиши и справка берут их отсюда.
 import { app, ask, say, refresh, body, remember } from './app.js';
 import { saveExperiment } from './files.js';
+import { domainDialog } from './dialogs-cosmos.js';
 import { openDialog, helpDialog, openFileDialog, addBodyDialog, confirmDialog, exportDialog, viewDialog } from './dialogs.js';
 
 const cam = app.camera;
 const live = () => app.frame && !app.frame.empty && !document.getElementById('work').hidden;
-export const SPEEDS = [0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128];
+export const SPEEDS = [0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64];
 function speed(dir) {
   const i = SPEEDS.reduce((b, s, k) => (Math.abs(Math.log(s / app.speed)) < Math.abs(Math.log(SPEEDS[b] / app.speed)) ? k : b), 0);
   app.speed = SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, i + dir))];
@@ -13,9 +14,11 @@ function speed(dir) {
 }
 /** Показать всё: без аргумента охват — по телам, отброшенные далеко одиночки не растягивают вид. */
 export function frameAll(radius) {
+  app.fitSpace = true;
   const f = app.frame, c = f.balance.center;
   const far = f.bodies.filter((b) => b.m > 0).map((b) => Math.hypot(...b.x.map((x, i) => x - c[i])) + (b.cloud?.scale ?? b.halo?.scale ?? b.galaxy?.haloScale ?? 0)).sort((a, b) => a - b);
-  const R = typeof radius === 'number' ? radius : Math.max(f.profile === 'planetary.v1' ? 0.1 : 0.3, far[f.bodies.length > 60 ? Math.floor(far.length * 0.9) : far.length - 1] ?? 1);
+  const space = f.cosmos && !f.domain ? f.cosmos : null, grow = space ? (app.comoving || Math.abs(space.lnScale) > 14 ? 1 : Math.exp(space.lnScale)) : 1;
+  const R = typeof radius === 'number' ? radius : space ? grow * Math.max(0.2, ...[...space.markers, ...space.domains.map((d) => d.x)].map((x) => Math.hypot(...x)), space.grid ? space.grid.size * 0.75 : 0) * 1.15 : Math.max(f.profile === 'planetary.v1' ? 0.1 : 0.3, far[f.bodies.length > 60 ? Math.floor(far.length * 0.9) : far.length - 1] ?? 1);
   cam.reset(R * 1.15); cam.lookAt(c);
 }
 export function toggle(key) { app.layers[key] = !app.layers[key]; remember(); refresh(true); }
@@ -27,8 +30,8 @@ export const ACTIONS = {
   faster: { label: 'Быстрее', keys: ['BracketRight'], show: ']', run: () => speed(1) },
   left: { label: 'Повернуть вид', keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], show: 'Стрелки', stageOnly: true, run: (e) => { const d = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[e.code]; if (e.shiftKey) cam.pan(-d[0], -d[1]); else cam.rotate(...d); } },
   pan: { label: 'Сдвинуть вид', keys: [], show: 'Shift + стрелки' },
-  zoomIn: { label: 'Приблизить', keys: ['Equal', 'NumpadAdd'], show: '+', run: () => cam.zoom(0.85) },
-  zoomOut: { label: 'Отдалить', keys: ['Minus', 'NumpadSubtract'], show: '−', run: () => cam.zoom(1 / 0.85) },
+  zoomIn: { label: 'Приблизить', keys: ['Equal', 'NumpadAdd'], show: '+', run: () => { app.fitSpace = false; cam.zoom(0.85); } },
+  zoomOut: { label: 'Отдалить', keys: ['Minus', 'NumpadSubtract'], show: '−', run: () => { app.fitSpace = false; cam.zoom(1 / 0.85); } },
   follow: { label: 'Следить за выбранным телом', keys: ['KeyF'], show: 'F', run: () => { const c = cam.state; if (!app.selected) { say('Сначала выберите тело.'); return; } c.follow = c.follow === app.selected ? null : app.selected; say(c.follow ? `Камера следит: ${body(c.follow)?.name}` : 'Слежение выключено'); } },
   top: { label: 'Вид сверху', keys: ['KeyO'], show: 'O', run: () => cam.top() },
   reset: { label: 'Показать всё', keys: ['KeyR'], show: 'R', run: () => frameAll() },
@@ -36,10 +39,11 @@ export const ACTIONS = {
   monitor: { label: 'Диагностика расчёта', keys: ['KeyM'], show: 'M', run: () => { app.diagnostics = !app.diagnostics; refresh(true); } },
   grid: { label: 'Сетка', keys: ['KeyG'], show: 'G', run: () => toggle('grid') },
   chrome: { label: 'Скрыть панели', keys: ['KeyH'], show: 'H', run: () => { document.body.classList.toggle('bare'); window.dispatchEvent(new Event('resize')); } },
-  add: { label: 'Добавить тело', keys: ['KeyN'], show: 'N', run: () => addBodyDialog() },
+  add: { label: 'Добавить тело', keys: ['KeyN'], show: 'N', run: () => (app.frame.cosmos && !app.frame.domain ? domainDialog() : addBodyDialog()) },
   tabs: { label: 'Вкладки: график, диаграммы, сравнение, хроника', keys: ['Digit1', 'Digit2', 'Digit3', 'Digit4'], show: '1–4', run: (e) => { app.dockTab = ['chart', 'diagram', 'table', 'log'][Number(e.code.slice(5)) - 1]; refresh(true); } },
   remove: { label: 'Удалить выбранное тело', keys: ['Delete'], show: 'Delete', run: async () => {
-    const b = body(app.selected);
+    const b = body(app.selected), d = !app.frame.domain && app.frame.cosmos?.domains.find((x) => x.id === app.selected);
+    if (d) { if (await confirmDialog(`Удалить область «${d.name}»?`, `В ней тел: ${d.bodies}. Каналы этой области исчезнут вместе с ней, посылки в пути пропадут.`, 'Удалить')) { const r = await ask('command', { kind: 'domain.remove', payload: { id: d.id } }); if (r.ok) { app.selected = null; refresh(true); } } return; }
     if (!b) { say('Сначала выберите тело.'); return; }
     if (await confirmDialog(`Удалить «${b.name}»?`, app.frame.past ? 'Вы смотрите прошлое: удаление создаст новую ветвь из этого места.' : 'Вернуть тело можно кнопкой «Вернуть» или ветвью из прошлого.', 'Удалить')) { const r = await ask('command', { kind: 'body.remove', payload: { id: b.id } }); if (r.ok) { app.selected = null; refresh(true); } }
   } },

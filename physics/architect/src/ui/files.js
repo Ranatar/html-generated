@@ -1,6 +1,6 @@
 // Сохранение и выгрузка: файл по команде, автосохранение в хранилище браузера, таблицы, отчёт, картинки.
 // Об успехе сообщаем только после проверки записи.
-import { app, ask, say, refresh, pull, units, unitFor, nameOf } from './app.js';
+import { app, ask, say, refresh, pull, units, unitFor, namesIn } from './app.js';
 import { num, $ } from './dom.js';
 import { createStorage, indexedBackend } from '../io/storage.js';
 import { metricsCsv, observationsCsv, report } from '../io/tables.js';
@@ -39,9 +39,9 @@ export async function saveExperiment() {
 export const EXPORTS = {
   experiment: ['Опыт целиком', 'Все ветви, правки и хеши. Этот файл можно открыть и повторить.', saveExperiment],
   universe: ['Снимок мира', 'Один мир в показанный момент, без истории.', async () => { const r = await ask('export', { what: 'universe' }); if (r.ok) { download(`${slug()}.universe.json`, r.text); say('Снимок мира сохранён в файл.'); } }],
-  metrics: ['Таблица величин, CSV', 'Ряды всех ветвей: орбита, дрейф, температура, масса и прочее.', async () => { await pull(true); download(`${slug()}.metrics.csv`, metricsCsv(app.frame, app.series), 'text/csv'); say('Таблица величин сохранена.'); }],
+  metrics: ['Таблица величин, CSV', 'Ряды всех ветвей: орбита, дрейф, температура, масса и прочее.', async () => { await pull(true); download(`${slug()}.metrics.csv`, metricsCsv(app.frame, app.raw), 'text/csv'); say('Таблица величин сохранена.'); }],
   observations: ['Показания приборов, CSV', 'Что и когда приняли приборы показанной ветви.', async () => { if (!app.frame.instruments.some((i) => i.log.length)) { say('Приборы пока ничего не приняли.'); return; } download(`${slug()}.observations.csv`, observationsCsv(app.frame), 'text/csv'); say('Показания сохранены.'); }],
-  report: ['Отчёт, Markdown', 'Условия, предсказание, ветви, события и границы вывода.', async () => { await pull(true); const hashes = (await ask('hash')).hash; download(`${slug()}.report.md`, report({ title: app.title, prediction: app.prediction, frame: app.frame, series: app.series, hash: hashes, engine: ENGINE_VERSION, units: units(), num, describe: (e) => describe(e, nameOf) }), 'text/markdown'); say('Отчёт сохранён.'); }],
+  report: ['Отчёт, Markdown', 'Условия, предсказание, ветви, события и границы вывода.', async () => { await pull(true); const hashes = (await ask('hash')).hash; download(`${slug()}.report.md`, report({ title: app.title, prediction: app.prediction, frame: app.frame, series: app.raw, hash: hashes, engine: ENGINE_VERSION, units: units(), num, describe: (e) => describe(e, namesIn(e)) }), 'text/markdown'); say('Отчёт сохранён.'); }],
   scene: ['Картинка сцены, PNG', 'То, что сейчас видно на сцене.', async () => { app.paint?.(); const b = await new Promise((ok) => $('#view').toBlob(ok, 'image/png')); download(`${slug()}.scene.png`, b, 'image/png'); say('Картинка сохранена.'); }],
   chartPng: ['График, PNG', 'Открытый график или диаграмма.', async () => { const c = document.createElement('canvas'); c.width = 1800; c.height = 900; const g = c.getContext('2d'); g.scale(2, 2); g.fillStyle = '#111a2b'; g.fillRect(0, 0, 900, 450); paintOpen(g); const b = await new Promise((ok) => c.toBlob(ok, 'image/png')); download(`${slug()}.chart.png`, b, 'image/png'); say('График сохранён.'); }],
   chartSvg: ['График, SVG', 'То же векторно.', async () => { const s = svgContext(900, 450); paintOpen(s.g); download(`${slug()}.chart.svg`, s.text(), 'image/svg+xml'); say('График сохранён.'); }],

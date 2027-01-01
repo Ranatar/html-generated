@@ -1,0 +1,80 @@
+{
+ "format": "architect.lab",
+ "schemaVersion": "1.0",
+ "engineVersion": "0.3.0",
+ "lab": {
+  "seed": "1",
+  "role": "explorer",
+  "blind": false,
+  "defs": [
+   {
+    "label": "Только носитель",
+    "text": "Видимое состояние меняется по входу. Независимой переменной переживания нет.",
+    "vars": [
+     {
+      "id": "x",
+      "label": "видимое состояние",
+      "size": 2,
+      "init": 0,
+      "open": true
+     }
+    ],
+    "rules": [
+     7
+    ],
+    "ontology": "materialism",
+    "key": "materialism.plain"
+   },
+   {
+    "label": "Переживание ни на что не влияет",
+    "text": "Тело действует на переживание, обратной стрелки нет.",
+    "vars": [
+     {
+      "id": "x",
+      "label": "видимое состояние",
+      "size": 2,
+      "init": 0,
+      "open": true
+     },
+     {
+      "id": "m",
+      "label": "переживание",
+      "size": 2,
+      "init": 1,
+      "open": false
+     }
+    ],
+    "rules": [
+     "x' = x ⊕ u",
+     "m' = m ⊕ x"
+    ],
+    "ontology": "dualism",
+    "key": "dualism.epiphenomenal"
+   }
+  ],
+  "runs": [
+   [
+    1,
+    0,
+    1,
+    1
+   ]
+  ],
+  "claim": {
+   "claim": "equivalent",
+   "right": true,
+   "truth": "equivalent",
+   "pairs": 4,
+   "shortest": null,
+   "found": null,
+   "horizon": 4,
+   "runs": 1
+  },
+  "disclosed": true,
+  "probe": false,
+  "sensor": false,
+  "log": []
+ },
+ "contentHash": "38ed3eaf717da141dd91dd20c22cf050bc4ec32cb9f9bfbf92cc6f29b692d7f4",
+ "createdAt": "2027-01-01T00:00:00.000Z"
+}

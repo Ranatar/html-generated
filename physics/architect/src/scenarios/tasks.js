@@ -2,10 +2,11 @@
 // У любого задания может быть срок args.deadline — в единицах времени мира от начала попытки.
 import { timeOf } from '../core/world.js';
 import { circular, bound, ORBIT } from './tasks/orbit.js';
+import { starless } from './tasks/space.js';
 import { supernova, encounter } from './tasks/cosmic.js';
 
 export { ORBIT };
-export const TASKS = { 'orbit.circular': circular, 'pair.bound': bound, 'star.supernova': supernova, 'galaxy.encounter': encounter };
+export const TASKS = { 'orbit.circular': circular, 'pair.bound': bound, 'star.supernova': supernova, 'galaxy.encounter': encounter, 'cosmos.starless': starless };
 
 /** Ручная правка: попытка начинается заново, а если условия задания больше не выполнены — отменяется. */
 export function touchTasks(w, ids) {
@@ -30,7 +31,7 @@ export function runTasks(w, merges, happened = []) {
   const tasks = w.tasks.map((t) => {
     if (t.status !== 'active') return t;
     const def = TASKS[t.kind];
-    let r = !def.follows && def.involves(t, gone) ? { status: 'failed', reason: 'Тело, выбранное для задания, столкнулось с другим.' } : def.advance(w, t, happened);
+    let r = gone.size && !def.follows && def.involves(t, gone) ? { status: 'failed', reason: 'Тело, выбранное для задания, столкнулось с другим.' } : def.advance(w, t, happened);
     if (!r.status && t.args.deadline > 0 && timeOf(w) - timeOf(w, t.startTick) >= t.args.deadline) r = { ...r, status: 'failed', reason: 'Время вышло.' };
     if (!r.status) return { ...t, progress: r.progress };
     events.push({ kind: r.status === 'done' ? 'task.done' : 'task.failed', ruleId: 'task.' + t.kind, facts: { attempt: t.attempt, task: t.kind, reason: r.reason } });

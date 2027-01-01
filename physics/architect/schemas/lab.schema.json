@@ -1,0 +1,177 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "architect/lab",
+ "title": "Опыт «Двойники», *.lab.json",
+ "type": "object",
+ "properties": {
+  "format": {
+   "const": "architect.lab"
+  },
+  "schemaVersion": {
+   "const": "1.0"
+  },
+  "engineVersion": {
+   "type": "string"
+  },
+  "contentHash": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "createdAt": {
+   "type": "string"
+  },
+  "lab": {
+   "type": "object",
+   "properties": {
+    "seed": {
+     "type": "string"
+    },
+    "role": {
+     "enum": [
+      "explorer",
+      "author"
+     ]
+    },
+    "blind": {
+     "type": "boolean"
+    },
+    "disclosed": {
+     "type": "boolean"
+    },
+    "probe": {
+     "type": "boolean"
+    },
+    "sensor": {
+     "type": "boolean"
+    },
+    "log": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "runs": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "maxItems": 200
+     },
+     "minItems": 1,
+     "maxItems": 64
+    },
+    "claim": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "claim": {
+         "enum": [
+          "distinguished",
+          "same",
+          "equivalent",
+          "unknown"
+         ]
+        },
+        "right": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "claim",
+        "right"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "defs": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "label": {
+        "type": "string"
+       },
+       "vars": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "label": {
+           "type": "string"
+          },
+          "size": {
+           "type": "integer",
+           "minimum": 2,
+           "maximum": 64
+          },
+          "init": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 1000000000000
+          },
+          "open": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "id",
+          "size",
+          "init"
+         ]
+        },
+        "minItems": 1,
+        "maxItems": 16
+       },
+       "rules": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 200
+        }
+       }
+      },
+      "required": [
+       "vars",
+       "rules"
+      ]
+     },
+     "minItems": 2,
+     "maxItems": 2
+    }
+   },
+   "required": [
+    "seed",
+    "role",
+    "blind",
+    "disclosed",
+    "probe",
+    "sensor",
+    "log",
+    "runs",
+    "claim",
+    "defs"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "required": [
+  "format",
+  "schemaVersion",
+  "engineVersion",
+  "contentHash",
+  "createdAt",
+  "lab"
+ ],
+ "additionalProperties": false
+}

@@ -4,6 +4,7 @@ import { createExtensions } from '../runtime/extensions.js';
 import { createCamera } from '../view/camera.js';
 import { createQuality } from '../view/quality.js';
 import { unitOf } from '../laws/params.js';
+import { seriesIn } from '../history/recorder.js';
 import { BRANCH_COLORS } from './dom.js';
 
 const PREFS = 'architect-view';
@@ -12,7 +13,7 @@ const saved = (() => { try { return JSON.parse(localStorage.getItem(PREFS)) ?? {
 
 /* global __WORKER_SRC__ */
 export const app = {
-  frame: null, series: new Map(), selected: null, mode: 'worker', speed: 1, metric: 'e', dockTab: 'chart', diagram: 'hr', panel: null,
+  frame: null, raw: new Map(), series: new Map(), comoving: false, lab: null, // raw — ряды как пришли; series — ряды того мира, что на экране selected: null, mode: 'worker', speed: 1, metric: 'e', dockTab: 'chart', diagram: 'hr', panel: null,
   layers: { trails: true, forecast: true, vectors: true, grid: true, labels: true, ghosts: true, zones: true, halo: true, signals: true, ...saved.layers },
   trueScale: false, calm: saved.calm ?? matchMedia('(prefers-reduced-motion: reduce)').matches, origin: 'inertial',
   draft: null, hoverTime: null, guide: {}, prediction: '', title: '', saved: null, storageError: null, card: null, journal: { kind: 'all', body: '', text: '' },
@@ -44,15 +45,17 @@ export const colorOf = (branchId) => BRANCH_COLORS[(branchId === 'main' ? 0 : Nu
 let lastKey = '';
 function onFrame(f) {
   const first = !app.frame || app.frame.gen !== f.gen;
-  if (first) { app.series.clear(); app.hoverTime = null; app.waves = []; app.gone = new Map(); app.dustGroup = null; app.card = null; app.extensions.attach(f.gen); if (app.origin !== 'inertial' && app.origin !== 'center') app.origin = 'inertial'; }
+  if (first) { app.raw.clear(); app.series.clear(); app.comoving = false; app.hoverTime = null; app.waves = []; app.gone = new Map(); app.dustGroup = null; app.card = null; app.extensions.attach(f.gen); if (app.origin !== 'inertial' && app.origin !== 'center') app.origin = 'inertial'; }
+  const moved = !first && app.frame.domain !== f.domain;
   app.frame = f;
+  if (moved) { app.selected = null; app.card = null; app.draft = null; app.dustGroup = null; app.waves = []; app.origin = 'inertial'; inView(); app.onEnter?.(); }
   if (!f.empty) {
     if (f.dust && (app.dustGroup?.length !== f.dustCount)) groupDust(f);
     const place = (ids) => f.bodies.find((b) => ids.includes(b.id))?.x ?? f.signals[f.signals.length - 1]?.x ?? null;
     app.extensions.publish(f.gen, f.events, { branch: f.branch, t: f.t, place });
     for (const e of f.events) if (e.kind === 'body.removed') app.gone.set(e.participants[0], e);
   }
-  const key = [f.gen, f.branch, f.running, f.past, f.revision, f.eventCount, f.branches?.length, f.notice?.level, f.seeking].join();
+  const key = [f.gen, f.domain, f.branch, f.running, f.past, f.revision, f.eventCount, f.branches?.length, f.notice?.level, f.seeking].join();
   refresh(key !== lastKey); lastKey = key;
 }
 /** Цвет пыли — по галактике, к которой трассер был ближе всего в начале; дальше он не меняется. */
@@ -75,21 +78,24 @@ export async function pull(force = false) {
   const key = `${f.gen}|${f.revision}|${f.branches.map((b) => b.id + b.tick).join()}`;
   if (!force && key === pulledKey) return;
   pulling = true;
-  const have = Object.fromEntries([...app.series].map(([id, s]) => [id, { stride: s.stride, tick: s.list[s.list.length - 1]?.tick ?? -1 }]));
+  const have = Object.fromEntries([...app.raw].map(([id, s]) => [id, { stride: s.stride, tick: s.list[s.list.length - 1]?.tick ?? -1 }]));
   const r = await app.client.ask('series', { have });
   pulling = false;
   if (!r.ok || app.frame.gen !== r.gen) return;
   pulledKey = key;
-  for (const id of [...app.series.keys()]) if (!r.series[id]) app.series.delete(id);
+  for (const id of [...app.raw.keys()]) if (!r.series[id]) app.raw.delete(id);
   for (const [id, s] of Object.entries(r.series)) {
-    const old = app.series.get(id);
-    if (s.full || !old) { app.series.set(id, { stride: s.stride, list: s.list, tail: s.tail }); continue; }
+    const old = app.raw.get(id);
+    if (s.full || !old) { app.raw.set(id, { stride: s.stride, list: s.list, tail: s.tail }); continue; }
     const from = have[id].tick;
     old.list = old.list.filter((x) => x.tick < from).concat(s.list);
     old.tail = old.tail.filter((x) => x.tick < from).concat(s.tail).slice(-1500);
   }
+  inView();
   refresh();
 }
+/** Ряды мира, который на экране: космоса целиком или открытой области. */
+function inView() { const d = app.frame.domain; app.series = d ? new Map([...app.raw].map(([id, s]) => [id, { ...s, list: seriesIn(s.list, d), tail: seriesIn(s.tail, d) }])) : new Map(app.raw); }
 
 /** Запрос с показом отказа. */
 export async function ask(type, data) {
@@ -99,7 +105,13 @@ export async function ask(type, data) {
   return r;
 }
 export const command = (kind, payload) => ask('command', { kind, payload });
-let sayTimer = 0;
+let sayTimer = 0, toast = null; // ссылка своя: окно могло закрыться вместе со строкой внутри
+/** Когда рабочий экран закрыт или поверх него открыто окно, сообщение показывается отдельной строкой внизу. */
+app.listeners.add(() => {
+  const el = toast ??= document.getElementById('toast'), top = [...document.querySelectorAll('dialog[open]')].pop(), on = !!app.toast && (!!top || document.getElementById('work').hidden), home = top ?? document.body;
+  if (el.hidden === on) el.hidden = !on;
+  if (on) { if (el.parentNode !== home) home.append(el); el.textContent = app.toast.message; el.className = app.toast.level; } else if (el.parentNode !== document.body) document.body.append(el);
+});
 export function say(message, level = 'info') {
   app.toast = { message, level };
   clearTimeout(sayTimer);
@@ -109,11 +121,16 @@ export function say(message, level = 'info') {
 export const body = (id) => app.frame?.bodies?.find((b) => b.id === id) ?? null;
 /** Имя тела, даже если его уже нет: из последних событий. */
 export function nameOf(id) {
-  const b = body(id);
+  const b = body(id) ?? app.frame?.cosmos?.domains.find((d) => d.id === id);
   if (b) return b.name;
+  if (/^h\d+$/.test(id)) return `гало ${Number(id.slice(1))}`;
   for (const e of [...(app.frame?.events ?? [])].reverse()) { const p = e.facts.parents?.find?.((x) => x.id === id); if (p) return p.name; if (e.participants[0] === id && e.facts.before?.name) return e.facts.before.name; }
   return id;
 }
+/** Имена участников события: у событий области они записаны в нём самом. */
+export const namesIn = (e) => (id) => (e.domain && app.frame.domain !== e.domain ? e.names?.[id] : null) ?? (e.names?.[id] && !body(id) ? e.names[id] : nameOf(id));
+/** Открыть область на экране или вернуться к космосу (null). */
+export const enter = (id) => ask('enter', { id });
 /** Кем стало тело: идём по слияниям до ныне живущего потомка. */
 export function heirOf(id) {
   let now = id;

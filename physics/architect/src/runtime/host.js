@@ -16,8 +16,8 @@ import { readLegacy, reconstruct } from '../io/legacy1.js';
 import { diag, PROFILES } from '../laws/params.js';
 
 const FIRST_CHECK_MS = 300, FIRST_CHECK_STEPS = 3000; // порция сверки — 64 такта
-const BUDGET_MS = 10, BACKLOG_S = 0.25, FRAME_EVENTS = 200;
-const STOP_KINDS = new Set(['task.done', 'task.failed', 'body.merged', 'star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born', 'quasar.quenched', 'galaxy.encounter', 'galaxy.merged', 'galaxy.flyby', 'signal.received', 'space.exit', 'channel.delivered', 'channel.lost']);
+const BUDGET_MS = 10, BACKLOG_S = 0.25, FRAME_EVENTS = 400;
+const STOP_KINDS = new Set(['task.done', 'task.failed', 'body.merged', 'star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born', 'quasar.quenched', 'galaxy.encounter', 'galaxy.merged', 'galaxy.flyby', 'signal.received', 'space.exit', 'channel.delivered', 'channel.lost', 'domain.halted']);
 /** Команды самого космоса; остальные, пока открыта область, идут внутрь неё. */
 const OUTER = /^(domain|channel)\./;
 
@@ -90,7 +90,7 @@ export function createHost({ post, now }) {
     return {
       type: 'frame', gen, running, speed, seeking: !!goal, rate: meter.rate, dirty, notice, stopOnEvents,
       branch: b.id, tick: root.tick, t: timeOf(root), revision: root.revision, domain: w === root ? null : domain, local: { tick: w.tick, t: timeOf(w), step: w.step }, cosmos: root.cosmos ? space(root) : null, headTick: b.head.tick, headTime: timeOf(b.head), past: viewTick !== null,
-      halted: root.halted, profile: w.profile, units: PROFILES[w.profile].units, scenario: root.party.scenario, role: root.party.role, seed: w.seed, step: root.step, params: w.params,
+      halted: root.halted ?? w.halted, profile: w.profile, units: PROFILES[w.profile].units, scenario: root.party.scenario, role: root.party.role, seed: w.seed, step: root.step, params: w.params,
 bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.entities.slice(0, 64)), dust: dust > 64 || !listed.length ? points : null, dustSpeed: dust > 64 || !listed.length ? speeds : null, dustCount: dust,
       total: w.entities.length, encounters: w.encounters, instruments: w.instruments, signals: w.signals.map((q) => ({ id: q.id, kind: q.kind, x: q.x, t: q.t })),
       pulses: w.entities.filter((x) => x.pulsar).map((x) => ({ id: x.id, seenBy: w.entities.filter((o) => o !== x && !o.tracer).filter((o) => { const z = sees(x, o.x); return z.near || z.far; }).map((o) => o.id) })),
@@ -107,8 +107,8 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     const c = w.cosmos, g = c.grid;
     return {
       ...measures(w), phase: c.phase, made: c.made, lost: c.lost, volume: c.volume, markers: c.markers, channels: c.channels,
-      parcels: c.parcels.slice(0, 200).map((x) => { const q = c.channels.find((k) => k.id === x.channel), A = q && c.domains.find((d) => d.id === q.from), B = q && c.domains.find((d) => d.id === q.to), t = timeOf(w); return { ...x, from: q?.from, to: q?.to, done: x.due !== null ? (x.due > x.sent ? Math.min(1, (t - x.sent) / (x.due - x.sent)) : 1) : A && B ? 1 - x.left / Math.max(1e-12, norm(sub(B.x, A.x))) : 0 }; }),
-      domains: c.domains.map((d) => ({ id: d.id, name: d.name, x: d.x, per: d.per, profile: d.world.profile, units: PROFILES[d.world.profile].units, t: timeOf(d.world), tick: d.world.tick, bodies: d.world.entities.length, mass: d.world.entities.reduce((s, x) => s + x.m, 0), list: d.world.entities.filter((x) => x.m > 0).slice(0, 60).map((x) => ({ id: x.id, name: x.name, m: x.m })) })),
+      parcels: c.parcels.slice(0, 200).map((x) => { const t = timeOf(w); return { ...x, done: x.due !== null ? (x.due > x.sent ? Math.min(1, (t - x.sent) / (x.due - x.sent)) : 1) : x.way > 0 ? 1 - x.left / x.way : 1 }; }),
+      domains: c.domains.map((d) => ({ id: d.id, name: d.name, x: d.x, per: d.per, profile: d.world.profile, halted: d.world.halted?.message ?? null, units: PROFILES[d.world.profile].units, t: timeOf(d.world), tick: d.world.tick, bodies: d.world.entities.length, mass: d.world.entities.reduce((s, x) => s + x.m, 0), list: d.world.entities.filter((x) => x.m > 0).slice(0, 60).map((x) => ({ id: x.id, name: x.name, m: x.m })) })),
       grid: g && { n: g.n, size: g.size, gas: Float32Array.from(g.gas), temp: Float32Array.from(g.temp), metal: Float32Array.from(g.metal), halos: g.halos.slice(0, 400).map((q) => ({ id: q.id, cell: q.cell, gas: q.gas, metal: q.metal, born: q.born, stars: q.stars, past: q.past })) },
     };
   }

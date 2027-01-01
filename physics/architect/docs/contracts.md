@@ -115,15 +115,17 @@
 
 Вещество списывается у отправителя в момент отправки, один раз; пока оно в пути, оно в `parcels`. Посылке, чей получатель исчез, — `channel.lost`, масса в `cosmos.lost`. Источник вещества (`source: 'on'`) записывает созданное в `cosmos.made` и `ledger.external.mass`.
 
+Посылка самостоятельна: снятие канала или удаление отправителя её не отменяет. Область, остановленная своим законом (`contact: 'halt'`), замирает одна (`domain.halted`), остальные идут; правка внутри неё снимает остановку. Удалённая область уносит своё вещество с собой — оно записано в `facts.mass` события. Новый закон расширения отсчитывает время от своего включения (`cosmos.since`), масштаб при этом непрерывен. `channel.dry` сообщается один раз, пока поток не возобновится. Парный опыт делает вывод только для родителя и потомка; у соседних ветвей `edits: null`.
+
 ## Состав законов и конечные миры (R3)
 
 `laws/compose.js`: `compose(modules, {merges, path})` → `{ok, order, edges, diagnostics}`. Модуль — `{id, label, phase, requires, provides, reads: {поле: единица | {unit, from: 'now'|'last'}}, writes: {поле: единица}, conflicts}`. Коды: `module.writers`, `module.cycle`, `module.units`, `module.requires`, `module.conflict`, `module.late`, `module.source`, `module.duplicate`, `module.phase`; у каждой ошибки есть `path` и `fix`. `laws/modules.js`: `MODULES`, `lawsOf(world)`.
 
-`observation/rules.js`: `compile(def)` → `{world, diagnostics}`. `def`: `{label, vars: [{id, label, size, init, open}], inputs: ['u'], actions: [{label, set}], rules: ["x' = x ⊕ u"]}`. Операции: `⊕ ^`, `∧ &`, `∨ |`, `¬ !`, `=`, `≠`, `+` (по модулю размера), `a ? b : c`. Со штрихом справа — новое значение этого такта. `world`: `{init, next(s, номерДействия), actions, open, sees(s)}`.
+`observation/rules.js`: `compile(def)` → `{world, diagnostics}`. `def`: `{label, vars: [{id, label, size, init, open}], inputs: ['u'], actions: [{label, set}], rules: ["x' = x ⊕ u"]}`. Операции: `⊕ ^`, `∧ &`, `∨ |`, `¬ !`, `=`, `≠`, `+` (по модулю размера), `a ? b : c`. Со штрихом справа — новое значение этого такта. Приоритет от сильного к слабому: `¬`, `+`, `= ≠`, `∧`, `⊕`, `∨`, `?:`. Переменная размера 2 — бит, больше — счёт: логика принимает только биты, `+` — только счёт; по модулю размера берётся итог, а не промежуточные суммы. `world`: `{init, next(s, номерДействия), actions, open, sees(s)}`.
 
 `observation/ontologies.js`: `ONTOLOGIES`, `worldDef('dualism.epiphenomenal')`, `WORLD_KEYS`. `observation/lab.js`: `createLab({a, b, role: 'explorer'|'author', blind, seed})` → `{lab, diagnostics}`; `ACTIONS.act(lab, {action})`, `.restart`, `.claim(lab, {claim: 'distinguished'|'same'|'equivalent'|'unknown'})`, `.disclose`, `.probe`, `.sensor` → `{lab, diagnostics}`; `projectLab(lab)` — всё, что разрешено видеть; `labFile(lab, дата)`, `readLab(файл)`. До вывода или раскрытия проекция исследователя не содержит ни имён, ни числа, ни значений скрытых переменных.
 
-Исполнитель: `enter {id}` открывает область на экране (кадр показывает её тела и параметры, правки идут внутрь), `lab.new`, `lab.do {what, …}`, `lab.export`.
+Исполнитель: `enter {id}` открывает область на экране (кадр показывает её тела и параметры, правки идут внутрь), `lab.new {config}` (то же, что у `createLab`), `lab.do {what, …}`, `lab.export`.
 
 ## Файл прототипа 1.0
 

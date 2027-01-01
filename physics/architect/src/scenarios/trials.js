@@ -1,6 +1,6 @@
 // Пробные прохождения заданий (§11.3): у каждого — верный успех, близкий неуспех и попытка обхода.
 // В страницу не входит; прогоняется тестом. steps — что делать и на каком такте, end — чем должно кончиться.
-import { SCENARIOS, pairConfig } from './catalog.js';
+import { SCENARIOS, pairConfig, starlessConfig } from './catalog.js';
 
 const edit = (tick, id, set) => ({ tick, kind: 'body.edit', payload: { id, set } });
 const from = (k, change = (c) => c) => () => change(SCENARIOS[k].config());
@@ -23,6 +23,10 @@ export const TRIALS = [
   { task: SCENARIOS.galaxies.task, what: 'success', name: 'связанная пара сливается', config: from('galaxies', lean), ticks: 4000, end: 'done' },
   { task: SCENARIOS.galaxies.task, what: 'near', name: 'срок вышел до слияния', config: from('galaxies', lean), deadline: 4, ticks: 4000, end: 'failed' },
   { task: SCENARIOS.galaxies.task, what: 'bypass', name: 'удалить вторую галактику', config: from('galaxies', lean), ticks: 400, steps: [{ tick: 100, kind: 'body.remove', payload: { id: 'b0002' } }], end: 'cancelled' },
+
+  { task: SCENARIOS.starless.task, what: 'success', name: 'быстрое расширение', config: () => starlessConfig({ expansion: 'exponential', hubble: 1.2 }), ticks: 500, end: 'done' },
+  { task: SCENARIOS.starless.task, what: 'near', name: 'расширение втрое медленнее', config: () => starlessConfig({ expansion: 'exponential', hubble: 0.2 }), ticks: 500, end: 'failed' },
+  { task: SCENARIOS.starless.task, what: 'bypass', name: 'выключить тяготение посреди попытки', config: () => starlessConfig(), ticks: 500, steps: [{ tick: 20, kind: 'param.set', payload: { name: 'G', value: 0 } }], end: 'cancelled' },
 ];
 /** Без трассеров исход тот же, а счёт быстрее. */
 function lean(c) { c.bodies = c.bodies.filter((b) => !b.tracer); return c; }

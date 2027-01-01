@@ -50,7 +50,7 @@ test('датчик — новая ветвь с другим законом, и 
 });
 test('уничтожение носителя прекращает процесс, восстановление даёт потомка', () => {
   const w = compile(worldDef('materialism.record')).world, go = (...a) => a.reduce((s, k) => w.next(s, k), w.init);
-  assert.deepEqual(go(1, 2, 3, 1, 4), { x: 1, жив: 1, k: 1, есть: 1, n: 2 }); assert.equal(go(1, 3, 4).жив, 0); assert.equal(go(1, 2, 3, 4, 3, 4).n, 3);
+  assert.deepEqual(go(1, 2, 3, 1, 4), { x: 1, alive: 1, k: 1, saved: 1, n: 2 }); assert.equal(go(1, 3, 4).alive, 0); assert.equal(go(1, 2, 3, 4, 3, 4).n, 3);
 });
 test('слепой выбор воспроизводим и перебирает все пары; файл опыта читается, подделка вывода — нет', () => {
   const seen = new Set(); for (let i = 0; i < 300; i++) { const l = createLab({ blind: true, seed: 's' + i }).lab; seen.add(l.defs.map((d) => d.key).sort().join()); } assert.equal(seen.size, BLIND.length);

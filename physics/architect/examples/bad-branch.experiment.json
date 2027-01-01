@@ -1,7 +1,7 @@
 {
  "format": "architect.experiment",
  "schemaVersion": "2.0",
- "engineVersion": "0.2.0",
+ "engineVersion": "0.3.0",
  "title": "Круг и эллипс",
  "note": "Вытянется ли орбита?",
  "active": "v01",
@@ -23,7 +23,7 @@
     "world": {
      "format": "architect.world",
      "schema": "2.0",
-     "engine": "0.2.0",
+     "engine": "0.3.0",
      "rules": {
       "gravity.parts": 1,
       "gravity.tree": 1,
@@ -225,7 +225,7 @@
    "root": {
     "format": "architect.world",
     "schema": "2.0",
-    "engine": "0.2.0",
+    "engine": "0.3.0",
     "rules": {
      "gravity.parts": 1,
      "gravity.tree": 1,
@@ -463,7 +463,7 @@
     "world": {
      "format": "architect.world",
      "schema": "2.0",
-     "engine": "0.2.0",
+     "engine": "0.3.0",
      "rules": {
       "gravity.parts": 1,
       "gravity.tree": 1,
@@ -701,6 +701,6 @@
    ]
   }
  ],
- "contentHash": "03e170df253ec7c658fcc90ceda8a56da95f6143722c58f6e0d67dbfacf634ef",
+ "contentHash": "c653ebff3c8448d0ef98da49113c38c2e3e99377ceb83a7f5cbba9dfbe4f2f3a",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

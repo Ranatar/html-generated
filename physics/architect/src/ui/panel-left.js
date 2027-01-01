@@ -5,6 +5,7 @@ import { act } from './actions.js';
 import { addBodyDialog, instrumentDialog, taskDialog } from './dialogs.js';
 import { KINDS } from '../core/world.js';
 import { choice } from './forms.js';
+import { buildCosmosLeft } from './panel-cosmos.js';
 
 const hasFactor = (x) => app.frame.branches.some((b) => b.change?.what === 'relativeSpeed' && b.change.value === x && b.t - b.forkTick * app.frame.step.num / app.frame.step.den >= 3);
 async function copy(factor) { const r = await ask('pairSpeed', { factor, inCopy: true, from: 'main', tick: 0 }); if (r.ok) ask('play', { on: true }); }
@@ -35,11 +36,14 @@ export function buildLeft() {
   const bodies = h('div', {}, h('h2', {}, 'Тела'), h('div', { class: 'filters' }, find, order), list, dust, gone, h('button', { class: 'small', onclick: addBodyDialog }, 'Добавить тело'));
   const tools = h('ul', { class: 'tools-list' }), instruments = h('div', {}, h('h2', {}, 'Приборы'), tools, h('button', { class: 'small', onclick: instrumentDialog }, 'Поставить прибор'));
   root.append(guide, task, bodies, instruments, h('div', {}, h('h2', {}, 'Предсказание'), note));
+  buildCosmosLeft(root, bodies);
 
   let listKey = '', toolKey = '';
   app.listeners.add(() => {
     const f = app.frame;
     if (!f || f.empty) return;
+    const top = !!f.cosmos && !f.domain;
+    show(bodies, !top);
     show(guide, f.scenario === 'orbit');
     let current = true;
     for (const { s, el, b } of steps) { const d = !!s.done(); el.className = d ? 'done' : current ? 'current' : ''; show(b, !d && current); text($('.mark', el), d ? '✓' : String(STEPS.indexOf(s) + 1)); if (!d) current = false; }
@@ -66,7 +70,7 @@ export function buildLeft() {
       gone.lastChild.replaceChildren(...dead.slice(-40).reverse().map(([id, e]) => { const heir = heirOf(id); return h('li', {}, h('button', { onclick: () => { app.dockTab = 'log'; app.panel = 'dock'; app.openCard?.(e.id); if (heir) app.selected = heir; refresh(true); } }, h('b', {}, nameOf(id)), h('span', {}, e.kind === 'body.removed' ? 'удалено' : heir ? `теперь ${nameOf(heir)}` : 'поглощено'))); }));
     }
     const tk = [f.gen, f.branch, ...f.instruments.map((i) => i.id + i.log.length)].join();
-    show(instruments, f.instruments.length > 0 || f.bodies.some((b) => b.pulsar || b.star || b.kind === 'blackhole'));
+    show(instruments, f.instruments.length > 0 || !top && f.bodies.some((b) => b.pulsar || b.star || b.kind === 'blackhole'));
     if (tk !== toolKey) {
       toolKey = tk;
       tools.replaceChildren(...f.instruments.map((i) => h('li', {}, h('strong', {}, i.name), h('button', { class: 'plain', 'aria-label': `Снять прибор «${i.name}»`, onclick: async () => { const r = await command('instrument.remove', { id: i.id }); if (r.ok) say(`Прибор «${i.name}» снят.`); } }, '×'), h('p', { class: 'dim' }, i.log.length ? i.log.slice(-3).map((r) => `t = ${num(r.received, 4)}: показание ${num(r.value, 3)}, расстояние ${num(r.distance, 3)}, задержка ${num(r.received - r.emitted, 3)}`).join('; ') : 'Пока ничего не принято.'))));

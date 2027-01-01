@@ -1,12 +1,12 @@
 {
  "format": "architect.universe",
  "schemaVersion": "2.0",
- "engineVersion": "0.2.0",
+ "engineVersion": "0.3.0",
  "worldHash": "3a1886179c5ee4f9c8cb4f067f1134f6341c982fb7849864c840a74a409488b2",
  "world": {
   "format": "architect.world",
   "schema": "2.0",
-  "engine": "0.2.0",
+  "engine": "0.3.0",
   "rules": {
    "gravity.parts": 1,
    "gravity.tree": 1,
@@ -512,6 +512,6 @@
    "scenario": "solar"
   }
  },
- "contentHash": "1cdd22c90c6a83326fae74b5952cd65cff71eb0eae5cfc3fb0c87c39c283679c",
+ "contentHash": "8d94465fe86ee075bd7d20a57667e5e54263fbd6d950a2171f83407ae5ad47f2",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

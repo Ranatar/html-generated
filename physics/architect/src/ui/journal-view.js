@@ -1,6 +1,7 @@
 // Хроника: фильтры, группировка повторов и карточка события с предысторией и парным опытом.
 import { h, num, fixed, show } from './dom.js';
-import { app, ask, refresh, nameOf, units, colorOf, body } from './app.js';
+import { app, ask, refresh, nameOf, namesIn, units, colorOf, body } from './app.js';
+import { tickOf } from '../history/causes.js';
 import { describe, ORIGIN, CATEGORIES, RULE_TEXT, FACTS, changes } from './journal.js';
 
 const SHOWN = 300;
@@ -24,8 +25,8 @@ export function buildJournal(seek) {
   const open = new Set();
 
   async function openCard(id) { const r = await ask('explain', { event: id }); app.card = r.ok ? { ...r, branch: app.frame.branch } : null; refresh(true); }
-  const before = async (e, branch) => { const tick = Math.max(0, e.tick - 1); const r = await ask('fork', { from: branch, tick, name: `До события t = ${num(e.time, 4)}` }); if (r.ok) { app.card = null; refresh(true); } };
-  const line = (e) => h('li', {}, h('button', { class: 'small', title: 'Показать этот момент', onclick: () => seek(app.frame.branch, e.tick) }, `${fixed(e.time, 2)} ${units().T}`), h('button', { class: 'plain' + (app.card?.event.id === e.id ? ' on' : ''), onclick: () => openCard(e.id) }, h('span', { class: 'tag ' + e.origin }, ORIGIN[e.origin] ?? e.origin), describe(e, nameOf)));
+  const before = async (e, branch) => { const tick = Math.max(0, tickOf(e) - 1); const r = await ask('fork', { from: branch, tick, name: `До события t = ${num(e.time, 4)}` }); if (r.ok) { app.card = null; refresh(true); } };
+  const line = (e) => h('li', {}, h('button', { class: 'small', title: 'Показать этот момент', onclick: () => seek(app.frame.branch, tickOf(e)) }, `${fixed(e.at?.t ?? e.time, 2)} ${units().T}`), h('button', { class: 'plain' + (app.card?.event.id === e.id ? ' on' : ''), onclick: () => openCard(e.id) }, h('span', { class: 'tag ' + e.origin }, ORIGIN[e.origin] ?? e.origin), e.domain && !app.frame.domain ? h('span', { class: 'tag' }, nameOf(e.domain)) : null, describe(e, namesIn(e))));
 
   function drawCard() {
     const c = app.card;
@@ -34,7 +35,7 @@ export function buildJournal(seek) {
     const facts = Object.entries(e.facts).filter(([k, v]) => FACTS[k] && typeof v === 'number').map(([k, v]) => [h('dt', {}, FACTS[k]), h('dd', {}, num(v, 4))]);
     const diff = e.kind === 'body.edited' ? changes(e.facts.before, e.facts.after).map(([n, a, b]) => [h('dt', {}, n), h('dd', {}, `${a} → ${b}`)]) : [];
     card.replaceChildren(
-      h('div', { class: 'card-head' }, h('strong', {}, describe(e, nameOf)), h('button', { class: 'icon', 'aria-label': 'Закрыть карточку', onclick: () => { app.card = null; refresh(true); } }, '×')),
+      h('div', { class: 'card-head' }, h('strong', {}, describe(e, namesIn(e))), h('button', { class: 'icon', 'aria-label': 'Закрыть карточку', onclick: () => { app.card = null; refresh(true); } }, '×')),
       h('p', { class: 'dim' }, `t = ${num(e.time, 6)} ${u.T}, такт ${e.tick}. ${e.origin === 'author' ? 'Ваша правка.' : RULE_TEXT[e.ruleId] ?? ''}`),
       diff.length || facts.length ? h('dl', { class: 'facts' }, diff, facts) : null,
       h('p', { class: 'sub' }, 'Что было раньше'),
@@ -54,7 +55,7 @@ export function buildJournal(seek) {
       const j = app.journal, k = [f.gen, f.branch, f.eventCount, j.kind, who.value, j.text, app.card?.event.id, [...open].join()].join('|');
       if (k !== key) {
         key = k;
-        const q = j.text.trim().toLowerCase(), found = [...f.events].reverse().filter((e) => CATEGORIES[j.kind][1](e.kind, e) && (!who.value || e.participants.includes(who.value)) && (!q || describe(e, nameOf).toLowerCase().includes(q)));
+        const q = j.text.trim().toLowerCase(), found = [...f.events].reverse().filter((e) => CATEGORIES[j.kind][1](e.kind, e) && (!who.value || e.participants.includes(who.value)) && (!q || describe(e, namesIn(e)).toLowerCase().includes(q)));
         const rows = grouped(found).slice(0, SHOWN);
         list.replaceChildren(rows.length ? h('ul', { class: 'log' }, rows.map((g) => {
           const id = g.items[0].id, n = g.items.length;

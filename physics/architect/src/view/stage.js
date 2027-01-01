@@ -2,6 +2,7 @@
 // Тела крупнее настоящих помечаются; настоящий радиус виден при масштабе «1 : 1».
 import { add, scale, sub, norm, cross } from '../core/vec.js';
 import { drawBody } from './sprites.js';
+import { drawCosmos } from './cosmic.js';
 import { num } from '../ui/dom.js';
 
 const INK = '#e8ebf2', GRID = '120,146,190', FONT = '"Segoe UI",system-ui,sans-serif';
@@ -127,6 +128,7 @@ export function createStage(canvas, camera) {
       if (taken.some((t) => Math.abs(t.x - n.x) < (t.w + n.w) / 2 && Math.abs(t.y - y) < 15)) continue;
       taken.push({ x: n.x, y, w: n.w }); label(n.b.name.slice(0, 28), n.x, y, n.b.id === d.selected ? INK : 'rgba(215,221,234,.82)', 13, 'center'); break;
     }
+    if (d.cosmos) hits.push(...drawCosmos(g, camera, { ...d.cosmos, selected: d.selected, labels: d.layers.labels }));
     for (const q of d.instruments) { const s = camera.project(q.x); if (s) { g.strokeStyle = 'rgba(176,160,240,.95)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(s.x - 6, s.y + 5); g.lineTo(s.x, s.y - 6); g.lineTo(s.x + 6, s.y + 5); g.closePath(); g.stroke(); if (d.layers.labels) label(q.name, s.x, s.y + 19, 'rgba(196,186,244,.9)', 12, 'center'); } }
     if (d.layers.vectors) for (const a of d.arrows) arrow(a.from, a.vec, a.color);
     if (d.draft) { const s = camera.project(d.draft.x); if (s) { drawBody(g, d.draft, s, { ghost: true, color: INK, project: camera.project }); if (d.draft.path) line(d.draft.path, 'rgba(232,235,242,.7)', 1.2, [2, 5]); arrow(d.draft.x, d.draft.arrow, INK); } }

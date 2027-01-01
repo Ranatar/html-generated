@@ -1,7 +1,7 @@
 // Таблицы и отчёт. CSV в длинном виде: одна строка — одно значение; UTF-8, запятая, десятичная точка.
-import { METRICS, valueOf } from '../history/recorder.js';
+import { METRICS, seriesIn, valueOf } from '../history/recorder.js';
 import { firstDivergence } from '../history/compare.js';
-import { unitOf, PROFILES, PARAMS } from '../laws/params.js';
+import { unitOf, isActive, PROFILES, PARAMS } from '../laws/params.js';
 import { KINDS } from '../core/world.js';
 
 /** Экранирование и защита от формул: строка, начинающаяся с =, +, −, @ или табуляции, получает апостроф. */
@@ -23,6 +23,14 @@ export function metricsCsv(frame, series) {
       const unit = unitOf(frame.profile, m.unit);
       if (!m.own) { if (s[id] !== null && s[id] !== undefined) rows.push([b.id, b.name, s.tick, s.t, '', '', id, unit, s[id]]); continue; }
       for (const body of Object.keys(s.own ?? {})) { const v = valueOf(s, id, body); if (v !== null) rows.push([b.id, b.name, s.tick, s.t, body, names.get(body) ?? '', id, unit, v]); }
+    }
+  }
+  // величины тел внутри областей: ID тела — с приставкой области
+  for (const b of frame.branches) for (const d of frame.cosmos?.domains ?? []) for (const s of seriesIn(series.get(b.id)?.list ?? [], d.id)) {
+    for (const [id, m] of Object.entries(METRICS)) {
+      const unit = unitOf(d.profile, m.unit);
+      if (!m.own) { if (!m.cosmic && s[id] !== null && s[id] !== undefined) rows.push([b.id, b.name, s.tick, s.t, d.id, d.name, id, unit, s[id]]); continue; }
+      for (const body of Object.keys(s.own ?? {})) { const v = valueOf(s, id, body); if (v !== null) rows.push([b.id, b.name, s.tick, s.t, `${d.id}/${body}`, d.list?.find((x) => x.id === body)?.name ?? '', id, unit, v]); }
     }
   }
   return csv(METRIC_COLUMNS, rows);
@@ -53,8 +61,8 @@ ${prediction ? md(prediction) : 'Не записано.'}
 
 ## Условия
 
-${table(['Закон', 'Значение', 'Единица'], P.params.filter((id) => !PARAMS[id].needs || f.params[PARAMS[id].needs[0]] === PARAMS[id].needs[1]).map((id) => [PARAMS[id].label, PARAMS[id].values?.[f.params[id]] ?? num(f.params[id], 6), unitOf(f.profile, PARAMS[id].unit)]))}
-${table(['Тело', 'Вид', `Масса, ${u.M}`, `Радиус, ${u.L}`], f.bodies.filter((b) => !b.tracer).slice(0, 100).map((b) => [b.name, KINDS[b.kind], num(b.m, 5), num(b.r, 4)]))}${f.dustCount ? `\nТрассеров: ${f.dustCount}.\n` : ''}
+${table(['Закон', 'Значение', 'Единица'], P.params.filter((id) => isActive(PARAMS[id], f.params)).map((id) => [PARAMS[id].label, PARAMS[id].values?.[f.params[id]] ?? num(f.params[id], 6), unitOf(f.profile, PARAMS[id].unit)]))}
+${f.cosmos ? table(['Область', 'Место x', 'Профиль', 'Тел', 'Тактов на общий такт'], f.cosmos.domains.map((d) => [d.name, d.x.map((v) => num(v, 4)).join('; '), PROFILES[d.profile].label, String(d.bodies), `${d.per.num}/${d.per.den}`])) + (f.cosmos.grid ? `\nСетка газа ${f.cosmos.grid.n} × ${f.cosmos.grid.n}, сторона ${num(f.cosmos.grid.size, 4)} ${u.L}.\n` : '') : ''}${table(['Тело', 'Вид', `Масса, ${u.M}`, `Радиус, ${u.L}`], f.bodies.filter((b) => !b.tracer).slice(0, 100).map((b) => [b.name, KINDS[b.kind], num(b.m, 5), num(b.r, 4)]))}${f.dustCount ? `\nТрассеров: ${f.dustCount}.\n` : ''}
 ## Ветви
 
 ${table(['Ветвь', 'Изменено', `Досчитана до, ${u.T}`, 'e пары', `Расстояние пары, ${u.L}`, 'Дрейф энергии', `Расстояние разошлось при, ${u.T}`], branches)}

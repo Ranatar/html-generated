@@ -26,11 +26,11 @@ export const METRICS = {
   // величины космоса: есть только у космологического профиля
   lnScale: { label: 'Логарифм масштаба ln a', unit: '', span: 0.1, cosmic: true },
   hubble: { label: 'Темп расширения H', unit: '1/T', span: 0, cosmic: true },
-  separation: { label: 'Расстояние между областями', unit: 'L', span: 0, cosmic: true },
+  separation: { label: 'Расстояние между областями или метками', unit: 'L', span: 0, cosmic: true },
   density: { label: 'Средняя плотность', unit: 'M/L³', span: 0, cosmic: true },
   background: { label: 'Температура фона', unit: 'K', span: 0, cosmic: true },
   comoving: { label: 'Вещество в сопутствующем объёме', unit: 'M', span: 0, cosmic: true },
-  contrast: { label: 'Наибольшая плотность к средней', unit: '', span: 0.1, cosmic: true },
+  contrast: { label: 'Плотность: наибольшая к средней', unit: '', span: 0.1, cosmic: true },
   entropy: { label: 'Энтропия распределения', unit: '', span: 0.01, cosmic: true },
   haloes: { label: 'Число гало', unit: '', span: 1, cosmic: true },
   starsBorn: { label: 'Родилось звёзд', unit: '', span: 1, cosmic: true },

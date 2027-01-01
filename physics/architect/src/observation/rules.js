@@ -79,7 +79,7 @@ export function compile(def, path = 'world') {
       modules.push({ id: `${i}`, label: String(text).trim(), phase: 'rules', reads, writes: { [target]: u ?? unit.get(target) } });
       if (u && u !== unit.get(target)) bad('module.units', at, `«${target}» — ${unit.get(target)}, а закон даёт ${u}.`, 'Приведите к одной размерности.');
       parsed.push({ i, target, e });
-    } catch (err) { bad(/ждёт|сравнива|ветви|условие/.test(err.message) ? 'module.units' : 'rules.parse', at, `Закон «${String(text).trim()}»: ${err.message}.`); }
+    } catch (err) { bad(/ждёт|сравнива|ветви|условие/.test(err.message) ? 'module.units' : 'rules.parse', at, `Закон «${String(text).trim()}»: ${err.message}.`, /ждёт|сравнива|ветви|условие/.test(err.message) ? 'Логика работает с битами, сложение — со счётом. Бит из счёта даёт сравнение: n = 2.' : "Пример записи: x' = x ⊕ (u ∧ ¬m)"); }
   });
   const done = new Set(parsed.map((r) => r.target));
   const r = compose(modules, { path: `${path}.rules` });

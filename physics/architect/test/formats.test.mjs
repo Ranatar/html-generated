@@ -5,16 +5,18 @@ import fs from 'node:fs';
 import Ajv from 'ajv';
 import { all, textOf } from '../dev/schemas.mjs';
 import { readFile, restoreExperiment, worldFile } from '../src/io/files.js';
+import { readLab } from '../src/observation/lab.js';
 import { cell } from '../src/io/tables.js';
 import { createWorld } from '../src/core/world.js';
 import { run } from '../src/core/step.js';
 import { SCENARIOS } from '../src/scenarios/catalog.js';
 
 const json = (p) => JSON.parse(fs.readFileSync(p, 'utf8')), ajv = new Ajv({ strict: false, allErrors: true });
-const check = { universe: ajv.compile(json('schemas/universe.schema.json')), experiment: ajv.compile(json('schemas/experiment.schema.json')) };
+const check = { universe: ajv.compile(json('schemas/universe.schema.json')), experiment: ajv.compile(json('schemas/experiment.schema.json')), lab: ajv.compile(json('schemas/lab.schema.json')) };
+const read = (kind, t) => { if (kind !== 'lab') return readFile(t); const r = readLab(JSON.parse(t)); return { kind: r.lab ? 'lab' : null, diagnostics: r.diagnostics }; };
 test('схемы и примеры в папке совпадают с кодом', () => { for (const [name, v] of Object.entries(all())) assert.equal(fs.readFileSync(name, 'utf8'), textOf(v), `${name} устарел: npm run schemas`); });
 for (const name of fs.readdirSync('examples').filter((f) => f.endsWith('.json'))) test(`пример ${name}: схема и чтение согласны`, () => {
-  const kind = name.split('.')[1], ok = check[kind](json('examples/' + name)), r = readFile(fs.readFileSync('examples/' + name, 'utf8')), good = !name.startsWith('bad-');
+  const kind = name.split('.')[1], ok = check[kind](json('examples/' + name)), r = read(kind, fs.readFileSync('examples/' + name, 'utf8')), good = !name.startsWith('bad-');
   assert.equal(ok, good, ajv.errorsText(check[kind].errors)); assert.equal(r.kind === kind, good, JSON.stringify(r.diagnostics));
   if (!good) assert.notEqual(r.diagnostics[0].code, 'file.hash', 'отказ должен быть по существу, а не по контрольной сумме');
   if (good && kind === 'experiment') assert.ok(restoreExperiment(r.data).report.every((b) => b.match));

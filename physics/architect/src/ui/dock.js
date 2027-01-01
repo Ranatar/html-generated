@@ -11,10 +11,10 @@ import { choice } from './forms.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs) => { const e = document.createElementNS(SVG, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
-const ROW = 26;
+const ROW = 26, QUIET = /^(task\.started|tracer\.captured|structure\.(star|barren|died|planets))$/;
 /** Допуск «первого расхождения»: больше ошибки счёта, меньше любого заметного отличия. */
 const TOLERANCE = 1e-6;
-const NEXT = { '': ['Считать до…', []], any: ['любого события', ['star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born', 'body.merged', 'galaxy.encounter', 'galaxy.merged', 'galaxy.flyby', 'climate.left', 'climate.entered', 'signal.received', 'quasar.quenched', 'task.done', 'task.failed']], star: ['перемены звезды', ['star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born']], hit: ['столкновения', ['body.merged']], climate: ['перемены климата', ['climate.left', 'climate.entered']], galaxy: ['исхода встречи галактик', ['galaxy.merged', 'galaxy.flyby']], signal: ['показания прибора', ['signal.received']], task: ['конца задания', ['task.done', 'task.failed']] };
+const NEXT = { '': ['Считать до…', []], any: ['любого события', ['star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born', 'body.merged', 'galaxy.encounter', 'galaxy.merged', 'galaxy.flyby', 'climate.left', 'climate.entered', 'signal.received', 'space.phase', 'space.exit', 'structure.halo', 'channel.delivered', 'channel.lost', 'quasar.quenched', 'task.done', 'task.failed']], star: ['перемены звезды', ['star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born']], hit: ['столкновения', ['body.merged']], climate: ['перемены климата', ['climate.left', 'climate.entered']], galaxy: ['исхода встречи галактик', ['galaxy.merged', 'galaxy.flyby']], signal: ['показания прибора', ['signal.received']], space: ['смены фазы', ['space.phase', 'space.exit']], halo: ['нового гало', ['structure.halo']], parcel: ['доставки посылки', ['channel.delivered', 'channel.lost']], task: ['конца задания', ['task.done', 'task.failed']] };
 
 /** Тело, чья величина показана: выбранное, а если у него её нет — первое подходящее. */
 function subject() {
@@ -86,19 +86,19 @@ export function buildDock() {
       kids.push(svg('circle', { cx: Math.max(X(b.t), b.parent ? x0 + 9 : x0), cy: y(b.id), r: on ? 4.5 : 3, fill: c }));
     }
     let lastX = -9;
-    for (const e of f.events) { if (e.kind === 'task.started' || e.kind === 'tracer.captured') continue; const x = X(e.time); if (x - lastX < 3) continue; lastX = x; kids.push(svg('path', { d: `M${x} ${y(f.branch) - 9}l3 5h-6z`, fill: e.origin === 'law' ? '#e8ebf2' : colorOf(f.branch) })); }
+    for (const e of f.events) { if (QUIET.test(e.kind)) continue; const x = X(e.at?.t ?? e.time); if (x - lastX < 3) continue; lastX = x; kids.push(svg('path', { d: `M${x} ${y(f.branch) - 9}l3 5h-6z`, fill: e.origin === 'law' ? '#e8ebf2' : colorOf(f.branch) })); }
     kids.push(svg('line', { x1: X(f.t), x2: X(f.t), y1: 0, y2: f.branches.length * ROW, stroke: '#e8ebf2', 'stroke-width': 1, 'stroke-dasharray': f.past ? '3 3' : 'none' }));
     lanes.replaceChildren(...kids);
   }
 
   function drawTable(f) {
     const q = f.t, who = subject(), m = METRICS[app.metric], lists = Object.fromEntries(f.branches.map((b) => [b.id, app.series.get(b.id)?.list ?? []])), last = (id) => at(lists[id], q) ?? lists[id][lists[id].length - 1];
-    table.replaceChildren(h('table', { class: 'data' }, h('thead', {}, h('tr', {}, ['Ветвь', 'Изменено', 'Разошлись', m.label, 'e пары', 'Расстояние пары', 'Задание'].map((x) => h('th', {}, x)))),
+    table.replaceChildren(h('table', { class: 'data' }, h('thead', {}, h('tr', {}, ['Ветвь', 'Изменено', 'Разошлись', m.label, ...(f.cosmos && !f.domain ? ['ln a', 'Гало'] : ['e пары', 'Расстояние пары']), 'Задание'].map((x) => h('th', {}, x)))),
       h('tbody', {}, f.branches.map((b) => {
         const s = last(b.id), d = b.parent && lists[b.id].length && lists[b.parent]?.length ? firstDivergence(lists[b.parent], lists[b.id], app.metric, TOLERANCE, who) : null;
         return h('tr', { class: b.id === f.branch ? 'on' : '' }, h('td', {}, h('i', { class: 'swatch', style: `background:${colorOf(b.id)}` }), b.name), h('td', {}, b.change ? `${b.change.label} × ${num(b.change.value)}` : b.parent ? `правок: ${b.changes}` : 'исходная'),
           h('td', {}, !d ? '—' : d.tick === null ? `нет (${d.common} общих отсчётов)` : h('button', { class: 'small', onclick: () => seek(b.id, d.tick) }, `t = ${num(d.t, 4)} ${units().T}`)),
-          h('td', {}, num(s ? valueOf(s, app.metric, who) : null, 4)), h('td', {}, num(s?.e, 4)), h('td', {}, num(s?.distance, 4)), h('td', { class: b.done ? 'good' : '' }, b.done ? 'выполнено' : 'нет'));
+          h('td', {}, num(s ? valueOf(s, app.metric, who) : null, 4)), (f.cosmos && !f.domain ? [s?.lnScale, s?.haloes ?? null] : [s?.e, s?.distance]).map((x) => h('td', {}, num(x, 4))), h('td', { class: b.done ? 'good' : '' }, b.done ? 'выполнено' : 'нет'));
       }))), h('p', { class: 'dim' }, `«Разошлись» — первое отличие от родительской ветви по величине «${m.label.toLowerCase()}»${who ? ` тела «${nameOf(who)}»` : ''} с допуском 10⁻⁶. Остальное — на момент t = ${num(q, 4)} ${units().T}.`));
   }
 
@@ -118,10 +118,13 @@ export function buildDock() {
     if (nk !== nameKey) { nameKey = nk; names.replaceChildren(...f.branches.map((b) => h('button', { class: b.id === f.branch ? 'on' : '', 'aria-pressed': String(b.id === f.branch), title: 'Двойной щелчок — переименовать', onclick: () => b.id !== app.frame.branch && ask('select', { branch: b.id }), ondblclick: () => { const s = prompt('Название ветви', b.name); if (s) ask('rename', { branch: b.id, name: s }); } }, h('i', { class: 'swatch', style: `background:${colorOf(b.id)}` }), b.name))); }
     drawLanes(f);
     // величины, которых в этом мире нет, не предлагаются
-    const own = new Set((app.series.get(f.branch)?.list ?? []).slice(-1).concat((app.series.get(f.branch)?.list ?? []).slice(0, 1)).flatMap((s) => Object.values(s.own ?? {}).flatMap((o) => Object.keys(o)))), ids = Object.entries(METRICS).filter(([k, m]) => (m.own ? own.has(m.own) || k === app.metric : f.pair || k === 'drift')).map(([k]) => k), mk = ids.join();
+    const cosmic = !!f.cosmos && !f.domain;
+    const own = new Set((app.series.get(f.branch)?.list ?? []).slice(-1).concat((app.series.get(f.branch)?.list ?? []).slice(0, 1)).flatMap((s) => Object.values(s.own ?? {}).flatMap((o) => Object.keys(o)))), ids = Object.entries(METRICS).filter(([k, m]) => (cosmic || m.cosmic ? cosmic && m.cosmic && (app.series.get(f.branch)?.list ?? []).some((s) => s[k] !== null && s[k] !== undefined) : m.own ? own.has(m.own) || k === app.metric : f.pair || k === 'drift')).map(([k]) => k), mk = ids.join();
     if (mk !== metricKey && document.activeElement !== metric) { metricKey = mk; metric.replaceChildren(...ids.map((k) => h('option', { value: k }, METRICS[k].label))); }
-    if (!ids.includes(app.metric)) app.metric = ids[0] ?? 'drift';
+    if (!ids.includes(app.metric) && (app.series.get(f.branch)?.list.length ?? 0) > 0) app.metric = ids[0] ?? 'drift';
     if (metric.value !== app.metric) metric.value = app.metric;
+    for (const o of diagram.options) o.hidden = o.disabled = cosmic ? !['shares', 'masses'].includes(o.value) : !!DIAGRAMS[o.value].cosmic;
+    if (diagram.selectedOptions[0]?.disabled || cosmic !== !!(DIAGRAMS[app.diagram].cosmic || app.diagram === 'masses') && cosmic) app.diagram = cosmic ? (f.params.expansion === 'lcdm' ? 'shares' : 'masses') : 'hr';
     if (diagram.value !== app.diagram) diagram.value = app.diagram;
     const pulsing = app.dockTab === 'diagram' && app.diagram === 'pulses', ek = f.bodies.filter((b) => !b.tracer).map((b) => b.id + b.name).join();
     if (pulsing && ek !== eyeKey) { eyeKey = ek; eye.replaceChildren(h('option', { value: '' }, 'Далёкий наблюдатель'), ...f.bodies.filter((b) => !b.tracer).slice(0, 60).map((b) => h('option', { value: b.id }, b.name))); eye.value = app.observer ?? ''; }

@@ -20,7 +20,7 @@ export function makeGrid({ n = 24, size = 10, mass = 1, amplitude = 0, slope = -
     let s2 = 0; for (const x of field) s2 += x * x;
     const k = amplitude / Math.sqrt(s2 / N); for (let i = 0; i < N; i++) field[i] *= k;
   }
-  if (lump > 0) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const c = (n - 1) / 2, dx = (i - c) * size / n, dy = (j - c) * size / n; field[i * n + j] += lump * Math.exp(-(dx * dx + dy * dy) / (2 * width * width)); }
+  if (lump > 0) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const c = Math.floor(n / 2), dx = (i - c) * size / n, dy = (j - c) * size / n; field[i * n + j] += lump * Math.exp(-(dx * dx + dy * dy) / (2 * width * width)); }
   const gas = Array.from(field, (x) => Math.max(0.01, 1 + x)), sum = gas.reduce((s, x) => s + x, 0);
   const flat = gas.every((x) => x === gas[0]);
   return {
@@ -45,6 +45,8 @@ function kernel(n) {
   return k;
 }
 
+/** Запомнить, каким событием возникли гало и звёзды: на него сошлются их дальнейшие события. */
+export const named = (g, e) => ({ ...g, halos: g.halos.map((q) => (q.id !== e.participants[0] ? q : e.kind === 'structure.halo' ? { ...q, event: e.id } : { ...q, stars: q.stars.map((s, i) => (i === q.stars.length - 1 ? { ...s, event: e.id } : s)) })) });
 export const gridMass = (g) => { let m = 0; for (const x of g.gas) m += x; for (const q of g.halos) m += haloMass(q); return m; };
 export const haloMass = (q) => q.gas + q.past.m + q.past.disk + q.past.planets + q.stars.reduce((s, x) => s + x.m + x.disk + x.planets, 0);
 /** Энтропия распределения вещества по ячейкам: S = −Σ pᵢ ln pᵢ. */
@@ -83,7 +85,7 @@ export function runGrid(g0, p, { a0, a1, H, h, t, made = 0, floor }) {
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
     const c = i * n + j, e = idx(n, i + 1, j), w = idx(n, i - 1, j), u = idx(n, i, j + 1), d = idx(n, i, j - 1);
     px[c] = px[c] * drag + (gas[c] * ax[c] - (P[e] - P[w]) / (2 * dx * a)) * h + 0; py[c] = py[c] * drag + (gas[c] * ay[c] - (P[u] - P[d]) / (2 * dx * a)) * h + 0;
-    if (gas[c] > 0) { vx[c] = Math.max(-cap, Math.min(cap, px[c] / gas[c])); vy[c] = Math.max(-cap, Math.min(cap, py[c] / gas[c])); }
+    if (gas[c] > 0) { vx[c] = Math.max(-cap, Math.min(cap, px[c] / gas[c])); vy[c] = Math.max(-cap, Math.min(cap, py[c] / gas[c])); px[c] = vx[c] * gas[c]; py[c] = vy[c] * gas[c]; }
   }
   // потоки: сначала все грани, затем ограничение расхода запасом ячейки
   const fx = new Float64Array(N), fy = new Float64Array(N), out = new Float64Array(N), k = h / (dx * a);
@@ -95,20 +97,21 @@ export function runGrid(g0, p, { a0, a1, H, h, t, made = 0, floor }) {
   }
   const keep = new Float64Array(N); for (let i = 0; i < N; i++) keep[i] = out[i] > 0.9 * gas[i] ? 0.9 * gas[i] / out[i] : 1;
   const old = Float64Array.from(gas), E = new Float64Array(N), Z = new Float64Array(N), qx = Float64Array.from(px), qy = Float64Array.from(py);
-  for (let i = 0; i < N; i++) { E[i] = old[i] * temp[i]; Z[i] = old[i] * metal[i]; }
+  // переносится не температура, а T/ρ^γ: сжатие и обратное расширение тогда возвращают прежнее тепло, а не копят его
+  for (let i = 0; i < N; i++) { E[i] = old[i] > 0 ? old[i] * temp[i] / Math.pow(old[i], GAMMA) : 0; Z[i] = old[i] * metal[i]; }
+  const e0 = Float64Array.from(E);
   const move = (from, to, m) => {
     if (!(m > 0)) return;
     m *= keep[from];
-    const s = m / old[from], q = [s * old[from] * temp[from], m * metal[from], s * qx[from], s * qy[from]];
+    const s = m / old[from], q = [s * e0[from], m * metal[from], s * qx[from], s * qy[from]];
     gas[from] -= m; gas[to] += m; E[from] -= q[0]; E[to] += q[0]; Z[from] -= q[1]; Z[to] += q[1]; px[from] -= q[2]; px[to] += q[2]; py[from] -= q[3]; py[to] += q[3];
   };
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const c = i * n + j, e = idx(n, i + 1, j), u = idx(n, i, j + 1); if (fx[c] > 0) move(c, e, fx[c]); else move(e, c, -fx[c]); if (fy[c] > 0) move(c, u, fy[c]); else move(u, c, -fy[c]); }
   for (let i = 0; i < N; i++) {
     if (!(gas[i] > 0)) { gas[i] = 0; temp[i] = floor; metal[i] = 0; continue; }
-    temp[i] = E[i] / gas[i]; metal[i] = Z[i] / gas[i];
-    if (gas[i] !== old[i] && old[i] > 0) temp[i] *= Math.pow(gas[i] / old[i], GAMMA); // сжатие греет, разрежение холодит
+    temp[i] = gas[i] === old[i] && E[i] === e0[i] ? temp[i] : E[i] / gas[i] * Math.pow(gas[i], GAMMA); metal[i] = Z[i] / gas[i]; // сжатие греет, разрежение холодит
     const rho = gas[i] / (dx * dx * a * a * a);
-    if (temp[i] > floor) temp[i] = floor + (temp[i] - floor) * Math.exp(-p.coolRate * rho * h); // плотный газ остывает быстрее
+    temp[i] = temp[i] > floor ? floor + (temp[i] - floor) * Math.exp(-p.coolRate * rho * h) : floor; // плотный газ остывает быстрее, холоднее фона не бывает
   }
   // гало: плотно и холодно дольше положенного
   let total = 0; for (const x of gas) total += x;
@@ -119,9 +122,9 @@ export function runGrid(g0, p, { a0, a1, H, h, t, made = 0, floor }) {
     if (wait[c] < p.haloTime) continue;
     const i = Math.floor(c / n), j = c % n, q = taken.get(c), from = q ? [c] : [c, idx(n, i + 1, j), idx(n, i - 1, j), idx(n, i, j + 1), idx(n, i, j - 1)];
     let m = 0, z = 0;
-    for (const s of from) { const d = gas[s] * (q ? -Math.expm1(-p.haloShare * h / Math.max(p.haloTime, h)) : p.haloShare); m += d; z += d * metal[s]; px[s] *= 1 - d / gas[s]; py[s] *= 1 - d / gas[s]; gas[s] -= d; }
+    for (const s of from) { const d = gas[s] * (q ? -Math.expm1(-p.haloShare * h / Math.max(p.haloTime, h)) : p.haloShare); m += d; z += d * metal[s]; px[s] *= 1 - d / gas[s]; py[s] *= 1 - d / gas[s]; temp[s] = Math.max(floor, temp[s] * Math.pow(1 - d / gas[s], GAMMA)); gas[s] -= d; }
     if (q) { const k1 = { ...q, gas: q.gas + m, metal: (q.metal * q.gas + z) / (q.gas + m) }; halos = halos.map((o) => (o === q ? k1 : o)); taken.set(c, k1); } else {
-      const made1 = { id: 'h' + String(++count).padStart(4, '0'), cell: c, sources: from, born: t, gas: m, metal: z / m, next: t + p.cloudTime, stars: [], past: { count: 0, m: 0, disk: 0, planets: 0 } };
+      const made1 = { id: 'h' + String(++count).padStart(4, '0'), cell: c, sources: from, event: null, born: t, gas: m, metal: z / m, next: t + p.cloudTime, stars: [], past: { count: 0, m: 0, disk: 0, planets: 0, heavy: 0 } };
       halos = [...halos, made1]; taken.set(c, made1);
       events.push({ kind: 'structure.halo', participants: [made1.id], ruleId: 'structure.halo', facts: { mass: m, density: gas[c] / mean, temperature: temp[c], cells: from, waited: wait[c], first: count === 1 } });
       wait[c] = 0;
@@ -137,13 +140,13 @@ function ladder(q0, p, t, events, back) {
   const alive = (q.stars.length ? q.stars : []).map((s) => {
     if (s.alive && !s.planets && s.disk > 0 && t >= s.born + p.planetTime && !s.tried) {
       const m = s.disk * p.planetShare * Math.min(1, s.metal / 0.02); // планетам нужны тяжёлые элементы: у первых звёзд их нет
-      events.push(m > 0 ? { kind: 'structure.planets', participants: [q.id], ruleId: 'structure.planets', facts: { mass: m, metal: s.metal, disk: s.disk } } : { kind: 'structure.barren', participants: [q.id], ruleId: 'structure.planets', facts: { metal: s.metal, disk: s.disk } });
+      events.push(m > 0 ? { kind: 'structure.planets', participants: [q.id], causes: [s.event], ruleId: 'structure.planets', facts: { mass: m, metal: s.metal, disk: s.disk } } : { kind: 'structure.barren', participants: [q.id], causes: [s.event], ruleId: 'structure.planets', facts: { metal: s.metal, disk: s.disk } });
       s = { ...s, planets: m, disk: s.disk - m, tried: true };
     }
     if (s.alive && t >= s.born + p.starLife) {
       const m = s.m * p.starEject, z = m * Math.min(1, s.metal + 0.1);
       back(m, z);
-      events.push({ kind: 'structure.died', participants: [q.id], ruleId: 'structure.star', facts: { mass: s.m, ejected: m, metal: z / m } });
+      events.push({ kind: 'structure.died', participants: [q.id], causes: [s.event], ruleId: 'structure.star', facts: { mass: s.m, ejected: m, metal: z / m } });
       s = { ...s, m: s.m - m, alive: false };
     }
     return s;
@@ -151,12 +154,12 @@ function ladder(q0, p, t, events, back) {
   if (alive.some((s, i) => s !== q.stars[i])) q = { ...q, stars: alive };
   if (q.stars.length > KEEP) { // погасшие поколения складываются в одну запись: масса и счёт остаются
     const old = q.stars.find((s) => !s.alive && (s.tried || !(s.disk > 0)));
-    if (old) q = { ...q, stars: q.stars.filter((s) => s !== old), past: { count: q.past.count + 1, m: q.past.m + old.m, disk: q.past.disk + old.disk, planets: q.past.planets + old.planets } };
+    if (old) q = { ...q, stars: q.stars.filter((s) => s !== old), past: { count: q.past.count + 1, m: q.past.m + old.m, disk: q.past.disk + old.disk, planets: q.past.planets + old.planets, heavy: q.past.heavy + old.metal * (old.m + old.disk + old.planets) } };
   }
   if (t >= q.next && q.gas > p.cloudMass) {
     const m = q.gas * p.starPart, disk = m * 0.1;
-    events.push({ kind: 'structure.star', participants: [q.id], ruleId: 'structure.star', facts: { mass: m - disk, disk, metal: q.metal, halo: haloMass(q), first: !q.stars.length } });
-    q = { ...q, gas: q.gas - m, next: t + p.cloudTime, stars: [...q.stars, { m: m - disk, disk, planets: 0, metal: q.metal, born: t, alive: true, tried: false }] };
+    events.push({ kind: 'structure.star', participants: [q.id], causes: [q.event], ruleId: 'structure.star', facts: { mass: m - disk, disk, metal: q.metal, halo: haloMass(q), first: !q.stars.length } });
+    q = { ...q, gas: q.gas - m, next: t + p.cloudTime, stars: [...q.stars, { m: m - disk, disk, planets: 0, metal: q.metal, born: t, event: null, alive: true, tried: false }] };
   }
   return q;
 }

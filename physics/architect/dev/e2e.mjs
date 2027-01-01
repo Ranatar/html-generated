@@ -140,8 +140,8 @@ await check('просмотр прошлого и правка в нём соз�
   await p.click('#stage', { position: { x: 30, y: 60 } }); await p.keyboard.press('Control+z'); await until(p, '(f) => f.branches.length === 3');
   assert.ok(await F(p, (f) => Math.abs(f.orbit.e) < 1e-3)); assert.deepEqual(p.errors, []); await p.close();
 });
-const SCENES = ['orbit', 'sandbox', 'solar', 'binary', 'nova', 'collapse', 'cloud', 'merger', 'galaxies', 'flyby', 'rotation', 'cluster'];
-await check('§6 все двенадцать начал открываются, считаются и рисуются; качество и слои мир не меняют', async () => {
+const SCENES = ['orbit', 'sandbox', 'solar', 'binary', 'nova', 'collapse', 'cloud', 'merger', 'galaxies', 'flyby', 'rotation', 'cluster', 'bigbang', 'starless', 'steady', 'cyclic', 'inflation', 'lambda', 'multiverse'];
+await check('§6, §7 все начала открываются, считаются и рисуются; качество и слои мир не меняют', async () => {
   const p = await open();
   assert.deepEqual(await p.$$eval('[data-scenario]', (x) => x.map((e) => e.dataset.scenario)), SCENES);
   for (const k of SCENES) {
@@ -150,8 +150,9 @@ await check('§6 все двенадцать начал открываются, 
     const a = await hash(p);
     for (const q of ['low', 'medium', 'high']) await p.evaluate((level) => { architect.app.quality.choose(level); architect.app.paint(); }, q), assert.equal(await p.evaluate(() => Math.round(document.querySelector('#view').width / document.querySelector('#view').clientWidth * 100) / 100), 1, 'плотность пикселей не выше плотности экрана');
     for (const l of await p.$$('#viewtools [data-layer]')) if (await l.isVisible()) { await l.click(); await l.click(); }
-    await p.selectOption('#origin', 'center'); await p.waitForTimeout(60); await p.selectOption('#origin', 'inertial');
-    for (const d of ['hr', 'rotation', 'pulses', 'masses']) { await p.click('[data-tab=diagram]'); await p.selectOption('select[aria-label=Диаграмма]', d); }
+    const space = await F(p, (f) => !!f.cosmos);
+    if (space) { if (await p.locator('#comoving').isVisible()) { await p.click('#comoving'); await p.click('#comoving'); } } else { await p.selectOption('#origin', 'center'); await p.waitForTimeout(60); await p.selectOption('#origin', 'inertial'); }
+    for (const d of space ? ['shares', 'masses'] : ['hr', 'rotation', 'pulses', 'masses']) { await p.click('[data-tab=diagram]'); await p.selectOption('select[aria-label=Диаграмма]', d); }
     await p.click('[data-tab=chart]'); for (const m of await p.$$eval('select[aria-label=Величина] option', (o) => o.map((x) => x.value))) await p.selectOption('select[aria-label=Величина]', m);
     assert.equal(await hash(p), a, k); assert.equal(await F(p, (f) => f.halted), null, k); assert.deepEqual(p.errors, [], k);
     await p.click('.brand');
@@ -202,11 +203,39 @@ await check('§7 несколько тел под курсором: список
   assert.deepEqual(await p.evaluate(() => [architect.app.calm, architect.app.quality.level, architect.app.quality.auto]), [true, 'low', false]);
   assert.deepEqual(p.errors, []); await p.close();
 });
+await check('T21 область открывается на сцене, правка внутри неё не видна соседней, посылка приходит по каналу', async () => {
+  const p = await open(); await begin(p, 'multiverse'); await p.click('#domains button >> nth=0'); if (!(await p.locator('#enterDomain').isVisible())) await p.click('#domains button >> nth=0');
+  await p.click('#enterDomain'); await until(p, "(f) => f.domain === 'd1' && f.bodies.length === 2"); await p.click('.bodies button >> text=Планета'); await p.locator('#mass').fill('0,01'); await p.keyboard.press('Enter'); await until(p, '(f) => f.bodies[1].m === 0.01');
+  await p.click('#leave'); await until(p, '(f) => f.domain === null && f.bodies.length === 0');
+  await p.click('[data-send=k1]'); await p.click('dialog .primary'); await until(p, '(f) => f.cosmos.parcels.length === 1'); await p.selectOption('#until', 'parcel'); await until(p, "(f) => !f.running && f.events.some((e) => e.kind === 'channel.delivered')");
+  await p.click('[data-tab=log]'); await p.click('.journal .log button >> text=дошло до'); await p.waitForSelector('.card-pane >> text=отправлено'); await shot(p, 'parcel');
+  await p.keyboard.press('n'); await shot(p, 'domain-new'); await p.click('dialog .primary'); await until(p, '(f) => f.cosmos.domains.length === 4'); assert.deepEqual(p.errors, []); await p.close();
+});
+await check('§7.4 правка ΩΛ сначала показывает остальные доли, потом меняет их пакетом', async () => {
+  const p = await open(); await begin(p, 'lambda'); await p.fill('#lambda', '0,9'); await p.keyboard.press('Enter'); await p.waitForSelector('#shares >> text=Ωₘ = 0,1'); assert.equal(await F(p, (f) => f.params.omegaM), 0.3);
+  await p.click('#applyLambda'); await until(p, '(f) => f.params.omegaM === 0.1'); assert.deepEqual(p.errors, []); await p.close();
+});
+await check('T24 конструктор: шаги, отличия от образца, несовместимость блокирует создание', async () => {
+  const p = await open(); await p.click('#construct'); await p.click('[data-base=lambda]'); await p.click('[data-step-tab="1"]');
+  const f = (t) => p.locator(`dialog .field:has-text("${t}") input`).first(); await f('Доля излучения').fill('0,9'); await p.keyboard.press('Enter'); await p.waitForSelector('dialog .diags .error >> text=больше единицы'); assert.ok(await p.locator('#buildWorld').isDisabled()); await shot(p, 'build-bad');
+  await f('Доля излучения').fill('0,1'); await p.keyboard.press('Enter'); await p.waitForSelector('dialog .build-side >> text=Доля излучения Ωᵣ: 0 → 0,1'); await p.click('[data-step-tab="4"]'); await p.click('[data-role=architect]'); await p.waitForTimeout(400); await p.click('#buildWorld');
+  await until(p, "(f) => f && f.params?.omegaR === 0.1 && f.role === 'architect'"); await p.keyboard.press('Period'); await until(p, '(f) => f.tick === 1'); const r = await p.evaluate(() => architect.ask('command', { kind: 'param.set', payload: { name: 'hubble', value: 1 } })); assert.equal(r.ok, false); assert.deepEqual(p.errors, []); await p.close();
+});
+await check('T22, T23 «Двойники»: страница не выдаёт скрытого, вывод проверяется, опыт сохраняется и открывается', async () => {
+  const p = await open({ fresh: true }), page = async (pair) => { await p.click('#twins'); await p.click(`[data-pair="${pair}"]`); for (const a of [1, 0, 1, 1]) await p.click(`[data-act="${a}"]`); const t = await p.evaluate(() => document.querySelector('#lab').innerHTML + JSON.stringify(architect.app.lab)); await p.click('.lab-top .brand'); return t; };
+  const t = await page('materialism.plain|dualism.epiphenomenal'); for (const w of ['переживание', 'Дуализм', 'm\' =', 'epiphenomenal']) assert.ok(!t.includes(w), w);
+  await p.click('#twins'); await p.click('[data-pair="materialism.plain|dualism.epiphenomenal"]'); await p.click('[data-act="1"]'); await p.click('[data-claim=distinguished]'); await p.waitForSelector('#toast >> text=Расхождения в протоколе нет'); assert.equal(await p.locator('#verdict').count(), 0);
+  await p.click('[data-claim=equivalent]'); await p.waitForSelector('#verdict.good'); await p.click('#labProbe'); await p.waitForSelector('.hiddenrow'); await shot(p, 'twins');
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('#labSave')]), f = path.join(tmp, 'twins.json'); await d.saveAs(f); await p.click('#labSensor'); await p.click('[data-act="0"]'); await p.waitForSelector('.strip .differ');
+  await p.click('.lab-top .brand'); const [c] = await Promise.all([p.waitForEvent('filechooser'), p.click('#home >> text=Открыть файл')]); await c.setFiles(f); await p.waitForSelector('#verdict.good');
+  await p.click('.lab-top .brand'); await p.click('#twins'); await p.click('#blind'); await p.click('[data-act="0"]'); await p.waitForSelector('.strip td.k >> nth=1'); assert.deepEqual(p.errors, []); await p.close();
+});
 for (const [w, hh] of [[360, 740], [740, 360], [768, 1024], [1366, 768]]) {
   await check(`ширина ${w}: нет прокрутки вбок, сцена видна, панели открываются`, async () => {
     const p = await open({ fresh: true, viewport: { width: w, height: hh }, context: w < 800 ? { hasTouch: true } : {} });
     await shot(p, `home-${w}`); await begin(p);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (w !== 740) { await p.click('.brand'); const fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth); await p.click('#construct'); await p.click('[data-base=starless]'); await p.click('[data-step-tab="3"]'); await shot(p, `build-${w}`); assert.ok(await fits(), 'конструктор шире экрана'); await p.click('dialog .icon'); await p.click('#twins'); await p.click('[data-pair="materialism.plain|dualism.interactive"]'); await p.click('[data-act="1"]'); await p.click('[data-claim=distinguished]'); await p.waitForSelector('#verdict'); await shot(p, `twins-${w}`); assert.ok(await fits(), '«Двойники» шире экрана'); await p.click('.lab-top .brand'); await begin(p, 'starless'); await p.waitForTimeout(200); await shot(p, `space-${w}`); await p.click('.brand'); await begin(p); }
     if (w <= 860) for (const t of ['Опыт', 'Свойства', 'История']) { await p.click(`#tabs >> text=${t}`); await p.waitForTimeout(150); await shot(p, `${w}-${t}`); const r = await p.locator('#view').boundingBox(); assert.ok(r.height >= 120, `сцена ${r.height}`); await p.click(`#tabs >> text=${t}`); }
     assert.deepEqual(p.errors, []); await p.close();
   });

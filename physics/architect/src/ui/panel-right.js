@@ -5,12 +5,14 @@ import { act } from './actions.js';
 import { draftBody } from './draft.js';
 import { field, numberInput, vector, choice } from './forms.js';
 import { traits, originOf } from './traits.js';
-import { PARAMS, PROFILES, GROUPS } from '../laws/params.js';
+import { buildCosmosRight } from './panel-cosmos.js';
+import { lawsOf } from '../laws/modules.js';
+import { PARAMS, PROFILES, GROUPS, isActive } from '../laws/params.js';
 import { KIND_INFO, COMPONENTS } from '../laws/components.js';
 import { starState, outlook, inRange } from '../laws/stellar.js';
 import { KINDS } from '../core/world.js';
 
-const facts = () => { const dl = h('dl', { class: 'facts' }), rows = new Map(); return { dl, set(list) { const keys = list.map((x) => x[0]).join('|'); if (dl.dataset.keys !== keys) { dl.dataset.keys = keys; rows.clear(); dl.replaceChildren(...list.flatMap(([k]) => { const dd = h('dd'); rows.set(k, dd); return [h('dt', {}, k), dd]; })); } for (const [k, v] of list) text(rows.get(k), v); } }; };
+export const facts = () => { const dl = h('dl', { class: 'facts' }), rows = new Map(); return { dl, set(list) { const keys = list.map((x) => x[0]).join('|'); if (dl.dataset.keys !== keys) { dl.dataset.keys = keys; rows.clear(); dl.replaceChildren(...list.flatMap(([k]) => { const dd = h('dd'); rows.set(k, dd); return [h('dt', {}, k), dd]; })); } for (const [k, v] of list) text(rows.get(k), v); } }; };
 
 export function buildRight() {
   const root = $('#right'), inputs = [], sel = () => body(app.selected);
@@ -75,7 +77,7 @@ export function buildRight() {
     laws.replaceChildren(h('h2', {}, 'Законы мира'), h('p', { class: 'dim' }, `${PROFILES[f.profile].label} профиль, ${PROFILES[f.profile].status}. ${PROFILES[f.profile].note}`), ...Object.entries(GROUPS).map(([g, title]) => {
       const ids = PROFILES[f.profile].params.filter((id) => PARAMS[id].group === g);
       if (!ids.length) return null;
-      return h('details', { open: g === 'gravity' }, h('summary', {}, title), ids.map((id) => {
+      return h('details', { open: g === 'gravity' || g === 'space' }, h('summary', {}, title), ids.map((id) => {
         const p = PARAMS[id], set = (value) => command('param.set', { name: id, value });
         const input = p.values ? choice(Object.entries(p.values), set) : numberInput(() => app.frame.params[id], set);
         if (p.values) input.sync = () => { if (input.value !== app.frame.params[id] && document.activeElement !== input) input.value = app.frame.params[id]; };
@@ -86,12 +88,18 @@ export function buildRight() {
     }).filter(Boolean));
   }
   const balance = facts(), epoch = h('p', { class: 'dim' });
-  root.append(draft, inspector, pair, laws, h('div', {}, h('h2', {}, 'Сохранение величин'), balance.dl, h('p', { class: 'dim' }, 'Дрейф — ошибка счёта. Тепло ударов, сдвиг масс и ваши правки в него не входят: они записаны отдельно.')));
+  const warn = h('ul', { class: 'diags' }), keep = h('div', {}, h('h2', {}, 'Сохранение величин'), balance.dl, h('p', { class: 'dim' }, 'Дрейф — ошибка счёта. Тепло ударов, сдвиг масс и ваши правки в него не входят: они записаны отдельно.'));
+  root.append(draft, inspector, pair, laws, warn, keep);
+  buildCosmosRight(root);
+  let warned = '';
 
   app.listeners.add(() => {
     const f = app.frame;
     if (!f || f.empty) return;
     const b = sel(), o = f.orbit, u = units();
+    show(keep, !f.cosmos || !!f.domain);
+    const notes = lawsOf(f).diagnostics.filter((d) => d.severity !== 'info').map((d) => d.message + (d.fix ? ' ' + d.fix : ''));
+    if (notes.join() !== warned) { warned = notes.join(); warn.replaceChildren(...notes.map((t) => h('li', { class: 'warning' }, t))); }
     if (lawKey !== f.gen + f.profile) { lawKey = f.gen + f.profile; buildLaws(f); laws.append(epoch); }
     show(inspector, !!b && !app.draft); show(draft, !!app.draft); show(pair, !!o && f.total <= 60); show(past, f.past);
     if (b) {
@@ -116,7 +124,7 @@ export function buildRight() {
       dM.disabled = app.draft.kind === 'galaxy'; dR.disabled = !!KIND_INFO[app.draft.kind].extended;
     }
     inputs.forEach((i) => i.sync());
-    for (const { el, input, p } of lawRows) { show(el, !p.needs || f.params[p.needs[0]] === p.needs[1]); input.sync(); }
+    for (const { el, input, p } of lawRows) { show(el, isActive(p, f.params)); input.sync(); }
     if (o) {
       text(pairTitle, f.pair.map((id) => body(id)?.name).join(' и '));
       pairFacts.set([['Скорость / круговая', o.circular > 0 ? num(o.speed / o.circular, 4) : '—'], ['Эксцентриситет e', o.e !== null && o.e < 1e-6 ? 'меньше 10⁻⁶' : num(o.e, 4)], ['Перицентр', `${num(o.periapsis)} ${u.L}`], ['Апоцентр', o.bound ? `${num(o.apoapsis)} ${u.L}` : 'нет'], ['Период', o.bound ? `${num(o.period, 5)} ${u.T}` : 'нет'], ['Энергия орбиты', num(o.energy)], ['Движение', !o.bound ? 'улетает' : o.e <= 0.02 ? 'почти круг' : o.e > 0.999 ? 'падение по прямой' : 'эллипс']]);

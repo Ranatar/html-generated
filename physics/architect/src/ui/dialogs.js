@@ -11,6 +11,8 @@ import { LEVELS } from '../view/quality.js';
 import { field, choice } from './forms.js';
 import { anchorOf } from './draft.js';
 import { add } from '../core/vec.js';
+import { constructorDialog } from './constructor.js';
+import { openLab, showLab } from './lab-view.js';
 
 /** Показать окно; при закрытии фокус возвращается туда, где был. */
 export function openDialog(dialog) {
@@ -20,7 +22,7 @@ export function openDialog(dialog) {
   dialog.showModal();
   return dialog;
 }
-const frameOf = (title, ...kids) => {
+export const frameOf = (title, ...kids) => {
   const id = 'd' + Math.round(performance.now());
   const d = h('dialog', { 'aria-labelledby': id }, h('div', { class: 'dialog-head' }, h('h2', { id }, title), h('button', { class: 'icon', 'aria-label': 'Закрыть', onclick: () => d.close() }, '×')), ...kids);
   return d;
@@ -46,7 +48,7 @@ export function helpDialog() {
     h('p', { class: 'dim' }, 'Средние элементы орбит на 2000 год, округлённые. Это не эфемерида: сегодняшние положения планет по ней не узнать.'),
     h('div', { class: 'scroll' }, h('table', { class: 'data' }, h('thead', {}, h('tr', {}, ['Планета', 'a, а. е.', 'e', 'Наклон, °', 'Масса, M☉', 'T, K', 'Альбедо', 'Ось, °'].map((x) => h('th', {}, x)))), h('tbody', {}, PLANETS.map((p) => h('tr', {}, [p.name, num(p.a), num(p.e), num(p.i), num(p.m, 4), num(p.T), num(p.A), num(p.tilt)].map((x) => h('td', {}, x))))))),
     h('h3', {}, 'Возможности прототипа'),
-    h('p', {}, 'Космологии, философские парадигмы, червоточины, космические струны, корабли и зарождение жизни появятся в следующих выпусках вместе с настоящими законами. Прежняя версия открывается отдельно: ', h('a', { href: 'cosmological-game-ext__.html' }, 'прототип 2025 года'), '. Большинство её настроек меняли только вид.'));
+    h('p', {}, 'Расширение, горячее начало, циклический и стационарный миры, инфляция, тёмная энергия и несколько областей уже есть — в группе «Космос». Материализм, дуализм и информационная онтология — в опыте «Двойники». Браны, квантовая космология, остальные парадигмы, червоточины, струны, корабли и зарождение жизни появятся в следующих выпусках вместе с настоящими законами. Прежняя версия открывается отдельно: ', h('a', { href: 'cosmological-game-ext__.html' }, 'прототип 2025 года'), '. Большинство её настроек меняли только вид.'));
 }
 
 export function exportDialog() {
@@ -66,22 +68,23 @@ export function viewDialog() {
 
 /** Выбор задания. Тела подставляются по смыслу: сначала выбранное, затем самые тяжёлые. */
 export function taskDialog() {
-  const f = app.frame, heavy = f.bodies.filter((b) => b.m > 0).sort((a, b) => b.m - a.m), sel = body(app.selected), one = (ok) => (sel && ok(sel) ? sel : heavy.find(ok)), opts = (ok, none) => [...(none ? [['', none]] : []), ...f.bodies.filter(ok).slice(0, 100).map((b) => [b.id, b.name])];
+  const f = app.frame, heavy = f.bodies.filter((b) => b.m > 0).sort((a, b) => b.m - a.m), sel = body(app.selected), space = !!f.cosmos && !f.domain, one = (ok) => (sel && ok(sel) ? sel : heavy.find(ok)), opts = (ok, none) => [...(none ? [['', none]] : []), ...f.bodies.filter(ok).slice(0, 100).map((b) => [b.id, b.name])];
   const forms = {
     'orbit.circular': () => [['primary', 'Центральное тело', opts((b) => b.m > 0), heavy[0]?.id], ['secondary', 'Второе тело', opts(() => true), f.pair?.[1] ?? heavy[1]?.id]],
     'pair.bound': () => [['primary', 'Первое тело', opts((b) => b.m > 0), heavy[0]?.id], ['secondary', 'Второе тело', opts((b) => b.m > 0), heavy[1]?.id], ['planet', 'Планета', opts((b) => b.climate, 'без планеты'), one((b) => b.climate && b.id !== heavy[1]?.id)?.id ?? ''], ['turns', 'Число оборотов', null, '10']],
     'star.supernova': () => [['star', 'Звезда', opts((b) => b.star), one((b) => b.star)?.id]],
     'galaxy.encounter': () => [['a', 'Первая галактика', opts((b) => b.galaxy), heavy.filter((b) => b.galaxy)[0]?.id], ['b', 'Вторая галактика', opts((b) => b.galaxy), heavy.filter((b) => b.galaxy)[1]?.id]],
   };
+  forms['cosmos.starless'] = () => [['epoch', 'Сколько держаться', null, '8']];
   let get = () => ({});
   const rows = h('div'), goal = h('p', { class: 'dim' }), deadline = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'без срока' });
   const show = (k) => {
     goal.textContent = TASKS[k].goal;
     const els = forms[k]().map(([id, label, options, value]) => { const el = options ? choice(options, () => {}) : h('input', { type: 'text', inputmode: 'decimal' }); if (value !== undefined) el.value = value; return [id, label, el]; });
     rows.replaceChildren(...els.map(([, l, el]) => field(l, '', el)));
-    get = () => Object.fromEntries(els.map(([id, , el]) => [id, id === 'turns' ? Number(el.value.replace(',', '.')) : el.value]).filter(([, v]) => v !== ''));
+    get = () => Object.fromEntries(els.map(([id, , el]) => [id, id === 'turns' || id === 'epoch' ? Number(el.value.replace(',', '.')) : el.value]).filter(([, v]) => v !== ''));
   };
-  const kind = choice(Object.entries(TASKS).map(([k, t]) => [k, t.label]), show), first = f.bodies.some((b) => b.galaxy) ? 'galaxy.encounter' : f.params.evolution === 'on' ? 'star.supernova' : heavy.length > 2 ? 'pair.bound' : 'orbit.circular';
+  const kind = choice(Object.entries(TASKS).filter(([k]) => k.startsWith('cosmos.') === space).map(([k, t]) => [k, t.label]), show), first = space ? 'cosmos.starless' : f.bodies.some((b) => b.galaxy) ? 'galaxy.encounter' : f.params.evolution === 'on' ? 'star.supernova' : heavy.length > 2 ? 'pair.bound' : 'orbit.circular';
   kind.value = first; show(first);
   const d = frameOf('Задание', field('Цель', '', kind), goal, rows, field('Срок', units().T, deadline), h('div', { class: 'row end' }, h('button', { onclick: () => d.close() }, 'Отмена'), h('button', { class: 'primary', onclick: async () => { const t = Number(deadline.value.replace(',', '.')); const r = await command('task.start', { kind: kind.value, args: { ...get(), ...(t > 0 ? { deadline: t } : {}) } }); if (r.ok) d.close(); } }, 'Начать')));
   openDialog(d);
@@ -131,6 +134,7 @@ function waitCheck() {
 /** Разбор → сверка → отчёт → и только по подтверждению замена мира. */
 export async function inspectText(text, name, quiet = false) {
   const r = await app.client.ask('inspect', { text });
+  if (r.ok && r.kind === 'lab') { const c = await ask('commit'); showLab(c.lab); return; }
   if (r.ok && r.pending) r.report = await waitCheck();
   const good = r.ok && (!r.report || r.report.every((b) => b.match));
   const enter = async () => {
@@ -164,11 +168,12 @@ export function addBodyDialog() {
   refresh(true);
 }
 
-export async function startScenario(key) {
+export const startScenario = (key) => { const s = SCENARIOS[key]; return launch({ config: s.config(), task: s.task, title: s.title, view: s.view }); };
+/** Создать мир и перейти к нему: из каталога или из конструктора. */
+export async function launch({ config, task, title, view: v = {} }) {
   await autosave('replace');
-  const s = SCENARIOS[key], v = s.view ?? {};
-  Object.assign(app, { title: s.title, prediction: '', guide: {}, selected: null, draft: null, speed: v.speed ?? 1, metric: v.metric ?? 'e', dockTab: v.tab ?? 'chart', diagram: v.diagram ?? 'hr', origin: 'inertial' });
-  const r = await ask('new', { config: s.config(), task: s.task });
+  Object.assign(app, { title, prediction: '', guide: {}, selected: null, draft: null, speed: v.speed ?? 1, metric: v.metric ?? 'e', dockTab: v.tab ?? 'chart', diagram: v.diagram ?? 'hr', origin: 'inertial' });
+  const r = await ask('new', { config, task });
   if (r.ok) { await ask('speed', { value: app.speed }); enterWork(v); }
 }
 export function enterWork(view = {}) {
@@ -185,7 +190,9 @@ export async function home() {
     h('div', { class: 'home-head' }, emblem(), h('div', {}, h('h1', {}, 'Архитектор Вселенной'), h('p', { class: 'lead' }, 'Постройте мир, измените в копии одно условие и найдите, где они разошлись.'))),
     open ? h('p', {}, h('button', { class: 'primary', onclick: () => { root.hidden = true; $('#work').hidden = false; window.dispatchEvent(new Event('resize')); refresh(true); } }, `Вернуться: ${app.title}`)) : null,
     saved.length ? [h('h2', {}, 'Продолжить'), h('div', { class: 'slots' }, saved.map((s) => h('button', { onclick: async () => { const t = await loadSlot(s); if (t) inspectText(t, 'Автосохранение', true); else say('Эта запись повреждена.', 'error'); } }, h('strong', {}, s.title || 'Опыт'), h('span', {}, `${new Date(s.at).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })}, время мира ${fixed(s.t, 1)} ${s.unit ?? 'T'}${s.tick !== undefined ? `, такт ${s.tick}` : ''}, ветвей: ${s.branches}, сборка ${s.version ?? 'R1, будет перенесён'}`))))] : null,
+    h('div', { class: 'row lead-row' }, h('button', { id: 'construct', onclick: constructorDialog }, 'Собрать свой мир')),
     groups.map((g) => [h('h2', {}, g), h('div', { class: 'cards' }, Object.entries(SCENARIOS).filter(([, s]) => s.group === g).map(([k, s]) => h('button', { class: 'card' + (k === 'orbit' ? ' first' : ''), 'data-scenario': k, onclick: () => startScenario(k) }, h('strong', {}, s.title), h('span', {}, s.text))))]),
+    h('h2', {}, 'Конечные миры'), h('div', { class: 'cards' }, h('button', { class: 'card', id: 'twins', onclick: () => openLab() }, h('strong', {}, 'Двойники'), h('span', {}, 'Два мира ведут себя одинаково. Одинаковы ли они? Подберите воздействия и решите, можно ли это установить.'))),
     h('div', { class: 'row' }, h('button', { onclick: openFileDialog }, 'Открыть файл'), h('button', { onclick: () => openDialog(helpDialog()) }, 'Справка')),
     app.storageError ? h('p', { class: 'warn' }, app.storageError + '. Сохраняйте опыты в файл.') : null,
     h('p', { class: 'dim' }, 'Всё считается на вашем устройстве, сеть не нужна. ', h('a', { href: 'cosmological-game-ext__.html' }, 'Прототип 2025 года'))));

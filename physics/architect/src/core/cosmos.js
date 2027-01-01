@@ -1,7 +1,7 @@
 // Мир областей (§7): общий масштаб a, фон вещества, сетка газа, области со своими законами и часами, каналы между ними.
 // Область — полноценный мир. Без канала области не влияют друг на друга: у каждой свои счётчики, зерно и баланс.
-import { EXPANSIONS, advanceScale, hubble, lightPath, logScale, phaseOf, shiftFor, inflationEnd } from '../laws/cosmology.js';
-import { makeGrid, runGrid, gridMass, entropy, contrast, haloMass } from '../systems/structure.js';
+import { PHASES, EXPANSIONS, advanceScale, hubble, lightPath, logScale, phaseOf, shiftFor, inflationEnd } from '../laws/cosmology.js';
+import { makeGrid, named, runGrid, gridMass, entropy, contrast, haloMass } from '../systems/structure.js';
 import { SimError } from '../systems/gravity.js';
 import { derive } from '../laws/components.js';
 import { diag, PROFILES } from '../laws/params.js';
@@ -14,8 +14,15 @@ export const COSMIC_LIMITS = { domains: 16, channels: 32, parcels: 2000, markers
 const num = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
 const ratio = (q) => q && [q.num, q.den].every((x) => Number.isSafeInteger(x) && x > 0 && x <= 1e6);
 
+/** Незнакомые поля описания: опечатку лучше показать, чем молча потерять. */
+const strange = (o, known, path) => Object.keys(o ?? {}).filter((k) => !known.includes(k) && o[k] !== undefined).map((k) => diag('cosmos.field', `${path}.${k}`, `Поля «${k}» здесь не бывает.`, `Есть: ${known.join(', ')}.`));
+
 /** @param make создать мир области по описанию (createWorld) */
 export function makeCosmos(src = {}, params, seed, make) {
+  if (!src || typeof src !== 'object' || Array.isArray(src)) return { cosmos: null, ds: [diag('cosmos.shape', 'cosmos', 'Описание космоса — набор полей.')] };
+  const odd = [...strange(src, ['volume', 'markers', 'grid', 'domains', 'channels'], 'cosmos'), ...strange(src.grid, ['n', 'size', 'amplitude', 'slope', 'lump', 'width', 'temperature', 'metal'], 'cosmos.grid')];
+  for (const k of Object.keys(src.grid ?? {})) if (!Number.isFinite(src.grid[k])) odd.push(diag('cosmos.grid', `cosmos.grid.${k}`, 'Нужно конечное число.'));
+  if (odd.length) return { cosmos: null, ds: odd };
   const ds = [], s = logScale(0, params) ?? 0, volume = src.volume ?? 1, g = src.grid;
   if (!num(volume, 1e-9, 1e9)) ds.push(diag('cosmos.volume', 'cosmos.volume', 'Объём области — положительное число.'));
   if (params.omegaM + params.omegaR > 1 + 1e-12) ds.push(shares());
@@ -25,7 +32,7 @@ export function makeCosmos(src = {}, params, seed, make) {
   if (ds.length) return { cosmos: null, ds };
   const size = g?.size ?? 10, room = g ? size * size : volume; // сетка — слой единичной толщины
   let c = {
-    rules: COSMIC_RULES, s, shift: 0, volume: room, mass: params.rho0 * room * Math.exp(3 * s), made: 0, lost: 0, temp: params.temp0, phase: phaseOf(0, s, params),
+    rules: COSMIC_RULES, s, shift: 0, since: 0, volume: room, mass: params.rho0 * room * Math.exp(3 * s), made: 0, lost: 0, temp: params.temp0, phase: phaseOf(0, s, params),
     markers: markers.map((x) => vec(...x)), grid: g ? makeGrid({ ...g, size, mass: params.rho0 * room * Math.exp(3 * s), temperature: g.temperature ?? 1000 }, seed) : null,
     domains: [], channels: [], parcels: [], counters: { domain: 0, channel: 0, parcel: 0 },
   };
@@ -39,6 +46,7 @@ export const shares = () => diag('cosmos.shares', 'params.omegaM', 'Доли в�
 export function addDomain(c, d, tick, make, path) {
   if (c.domains.length >= COSMIC_LIMITS.domains) return { ds: [diag('domain.limit', path, `Областей не больше ${COSMIC_LIMITS.domains}.`)] };
   if (!d || !isVec3(d.x ?? [0, 0, 0]) || (d.x ?? [0]).some((v) => Math.abs(v) > 1e9)) return { ds: [diag('domain.place', `${path}.x`, 'Место области — три конечных числа.')] };
+  const odd = strange(d, ['name', 'x', 'per', 'config'], path); if (odd.length) return { ds: odd };
   if (d.per !== undefined && !ratio(d.per)) return { ds: [diag('domain.clock', `${path}.per`, 'Ход часов — дробь из двух положительных целых.', 'Например, 4/1: четыре своих такта на такт космоса.')] };
   if (d.config?.profile === COSMIC) return { ds: [diag('domain.nested', `${path}.config.profile`, 'Область не может сама делиться на области.', 'Вложенные миры появятся в R6.')] };
   const r = make(d.config);
@@ -54,6 +62,7 @@ export const CARRIES = { mass: 'вещество', signal: 'сигнал' };
 export function addChannel(c, q, path) {
   const bad = (code, k, m, fix) => ({ ds: [diag(code, `${path}.${k}`, m, fix)] });
   if (c.channels.length >= COSMIC_LIMITS.channels) return bad('channel.limit', '', `Каналов не больше ${COSMIC_LIMITS.channels}.`);
+  const odd = strange(q, ['name', 'from', 'to', 'kind', 'mode', 'delay', 'factor', 'amount', 'every', 'source', 'target'], path); if (odd.length) return { ds: odd };
   const A = c.domains.find((d) => d.id === q?.from), B = c.domains.find((d) => d.id === q?.to);
   if (!A || !B || A === B) return bad('channel.ends', 'from', 'Канал соединяет две разные области.');
   if (!Object.hasOwn(CARRIES, String(q.kind))) return bad('channel.kind', 'kind', `Канал переносит: ${Object.keys(CARRIES).join(', ')}.`);
@@ -67,7 +76,7 @@ export function addChannel(c, q, path) {
   if (!num(q.amount ?? 0, 0, 1e12) || !num(q.every ?? 0, 0, 1e9) || ((q.amount ?? 0) > 0) !== ((q.every ?? 0) > 0)) return bad('channel.flow', 'amount', 'Постоянный поток задаётся порцией и промежутком вместе.');
   for (const [k, d] of [['source', A], ['target', B]]) if (q[k] !== undefined && q[k] !== null && !d.world.entities.some((b) => b.id === q[k])) return bad('channel.body', k, `В области «${d.name}» нет тела «${q[k]}».`);
   const n = c.counters.channel + 1;
-  return { ds: [], id: 'k' + n, cosmos: { ...c, counters: { ...c.counters, channel: n }, channels: [...c.channels, { id: 'k' + n, name: String(q.name ?? `${A.name} → ${B.name}`).slice(0, 120), from: A.id, to: B.id, kind: q.kind, mode, delay: delay + 0, factor, amount: q.amount ?? 0, every: q.every ?? 0, source: q.source ?? null, target: q.target ?? null, last: null }] } };
+  return { ds: [], id: 'k' + n, cosmos: { ...c, counters: { ...c.counters, channel: n }, channels: [...c.channels, { id: 'k' + n, name: String(q.name ?? `${A.name} → ${B.name}`).slice(0, 120), from: A.id, to: B.id, kind: q.kind, mode, delay: delay + 0, factor, amount: q.amount ?? 0, every: q.every ?? 0, source: q.source ?? null, target: q.target ?? null, last: null, dry: false }] } };
 }
 
 const heaviest = (w) => w.entities.filter((b) => b.m > 0).reduce((a, b) => (a && (a.m > b.m || (a.m === b.m && a.id < b.id)) ? a : b), null);
@@ -94,19 +103,19 @@ export function send(c, id, amount, { tick, t, settle, source }, path = 'payload
     domains = domains.map((d) => (d === A ? { ...d, world: settle(A.world, { ...A.world, entities: A.world.entities.map((b) => (b === body ? next : b)) }) } : d));
   }
   const n = c.counters.parcel + 1;
-  const parcel = { id: 'p' + String(n).padStart(4, '0'), channel: q.id, kind: q.kind, amount: q.kind === 'mass' ? amount : 0, sent: t, tick, due: q.mode === 'fixed' ? t + q.delay : null, left: q.mode === 'light' ? norm(sub(B.x, A.x)) : null, event: null };
+  const way = norm(sub(B.x, A.x)), parcel = { id: 'p' + String(n).padStart(4, '0'), channel: q.id, name: q.name, from: A.id, to: B.id, target: q.target, factor: q.factor, way, kind: q.kind, amount: q.kind === 'mass' ? amount : 0, sent: t, tick, due: q.mode === 'fixed' ? t + q.delay : null, left: q.mode === 'light' ? way : null, event: null };
   return { ds: [], parcel, body, cosmos: { ...c, domains, counters: { ...c.counters, parcel: n }, parcels: [...c.parcels, parcel] }, facts: { channel: q.id, name: q.name, parcel: parcel.id, carries: q.kind, amount: parcel.amount, from: A.id, to: B.id, source: body?.id ?? null, sourceName: body?.name ?? null } };
 }
 
-/** Событие области в общей хронике: свои номера получают приставку, чтобы не спутать с чужими. */
-export const tagEvent = (d, e, w) => ({ ...e, id: `${d.id}:${e.id}`, causes: e.causes.map((c) => (c.startsWith('^') ? c.slice(1) : `${d.id}:${c}`)), domain: d.id, names: Object.fromEntries(e.participants.map((id) => [id, w.entities.find((b) => b.id === id)?.name]).filter(([, n]) => n)) });
+/** Событие области в общей хронике: номера получают приставку, at — общий такт и время (tick и time остаются местными). */
+export const tagEvent = (d, e, w, at) => ({ ...e, at, id: `${d.id}:${e.id}`, causes: e.causes.map((c) => (c.startsWith('^') ? c.slice(1) : `${d.id}:${c}`)), domain: d.id, names: Object.fromEntries(e.participants.map((id) => [id, w.entities.find((b) => b.id === id)?.name]).filter(([, n]) => n)) });
 
 /**
  * Такт космоса. emit — записать событие и вернуть его; advance — такт мира области.
  * @returns {{cosmos, external: number}} external — вещество, внесённое источником
  */
 export function stepCosmos(c0, { params: p, tick, h, emit, record, advance, settle }) {
-  const t0 = tick * h, t1 = (tick + 1) * h, s0 = c0.s, s1 = advanceScale(s0, t0, h, p, c0.shift);
+  const t0 = tick * h - c0.since, t1 = (tick + 1) * h - c0.since, now = (tick + 1) * h, s0 = c0.s, s1 = advanceScale(s0, t0, h, p, c0.shift);
   if (!(Math.abs(s1) <= COSMIC_LIMITS.scale)) throw new SimError('space.range', 'Масштаб вышел за пределы счёта.', { lnA: s1 });
   let c = { ...c0, s: s1 };
   // фаза: момент перемены ищется внутри такта
@@ -116,44 +125,47 @@ export function stepCosmos(c0, { params: p, tick, h, emit, record, advance, sett
     if (p.expansion === 'inflation') u = Math.min(1, Math.max(0, (inflationEnd(p) - t0) / h));
     else if (p.expansion === 'cyclic') { let a = 0, b = 1; const up = hubble(t0, s0, p) > 0; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (hubble(t0 + m * h, s0, p) > 0 === up) a = m; else b = m; } u = b; }
     c.phase = phase;
-    emit({ phase: 'space', kind: c0.phase === 'inflation' ? 'space.exit' : 'space.phase', participants: [], ruleId: 'space.scale', fraction: u, facts: { before: c0.phase, after: phase, lnA: s1 } });
+    emit({ phase: 'space', kind: c0.phase === 'inflation' ? 'space.exit' : 'space.phase', participants: [], ruleId: 'space.scale', fraction: u, facts: { before: c0.phase, after: phase, lnA: advanceScale(s0, t0, u * h, p, c0.shift) } });
   }
   // фон: вещества в сопутствующем объёме столько же, если нет источника
   const made = p.source === 'on' ? Math.max(0, p.rho0 * c.volume * (Math.exp(3 * s1) - Math.exp(3 * s0))) : 0;
   c.made = c.made + made; c.mass = c.mass + made; c.temp = c.temp * Math.exp(s0 - s1);
   if (!(c.mass <= COSMIC_LIMITS.mass)) throw new SimError('matter.range', 'Источник создал больше вещества, чем модель может описать.', { mass: c.mass });
   if (c.grid && p.structure === 'on') {
-    const r = runGrid(c.grid, p, { a0: Math.exp(s0), a1: Math.exp(s1), H: hubble(t1, s1, p), h, t: t1, made, floor: c.temp });
+    const r = runGrid(c.grid, p, { a0: Math.exp(s0), a1: Math.exp(s1), H: hubble(t1, s1, p), h, t: now, made, floor: c.temp });
     c.grid = r.grid;
-    for (const f of r.events) emit({ phase: 'structure', ...f });
+    for (const k of ['temp', 'px', 'py', 'gas']) for (const x of r.grid[k]) if (!(Math.abs(x) <= 1e15)) throw new SimError('structure.range', 'Газ в сетке вышел за пределы счёта.', { field: k });
+    for (const f of r.events) { const e = emit({ phase: 'structure', ...f, causes: (f.causes ?? []).filter(Boolean) }); if (f.kind === 'structure.halo' || f.kind === 'structure.star') c.grid = named(c.grid, e); }
   }
   // области идут по своим часам
   c.domains = c.domains.map((d) => {
     const target = d.base.own + Math.floor((tick + 1 - d.base.tick) * d.per.num / d.per.den);
     let w = d.world;
+    if (w.halted) return d;
     while (w.tick < target) {
       const r = advance(w);
-      if (!r.ok) throw new SimError('domain.' + r.world.halted.code, `Область «${d.name}»: ${r.world.halted.message}`, { domain: d.id });
-      for (const e of r.events) record(tagEvent(d, e, r.world.entities.length ? { entities: [...w.entities, ...r.world.entities] } : w));
+      // остановка — дело самой области: остальные идут дальше
+      if (!r.ok) { emit({ phase: 'domains', kind: 'domain.halted', participants: [d.id], ruleId: 'domain.clock', facts: { name: d.name, code: r.world.halted.code, message: r.world.halted.message } }); return { ...d, world: r.world }; }
+      for (const e of r.events) record(tagEvent(d, e, r.world.entities.length ? { entities: [...w.entities, ...r.world.entities] } : w, { tick: tick + 1, t: now }));
       w = r.world;
     }
     return w === d.world ? d : { ...d, world: w };
   });
   // постоянные потоки, затем движение посылок
   for (const q of c.channels) {
-    if (!(q.every > 0) || (q.last !== null && t1 < q.last + q.every - 1e-9 * h)) continue;
-    const r = send(c, q.id, q.amount, { tick: tick + 1, t: t1, settle });
-    c = { ...(r.cosmos ?? c), channels: (r.cosmos ?? c).channels.map((x) => (x.id === q.id ? { ...x, last: t1 } : x)) };
-    if (r.ds.length) { emit({ phase: 'channels', kind: 'channel.dry', participants: [q.from], ruleId: 'channel.parcel', facts: { channel: q.id, name: q.name, amount: q.amount } }); continue; }
+    if (!(q.every > 0) || (q.last !== null && now < q.last + q.every - 1e-9 * h)) continue;
+    const r = send(c, q.id, q.amount, { tick: tick + 1, t: now, settle });
+    c = { ...(r.cosmos ?? c), channels: (r.cosmos ?? c).channels.map((x) => (x.id === q.id ? { ...x, last: now, dry: !!r.ds.length } : x)) };
+    if (r.ds.length) { if (!q.dry) emit({ phase: 'channels', kind: 'channel.dry', participants: [q.from], ruleId: 'channel.parcel', facts: { channel: q.id, name: q.name, amount: q.amount } }); continue; }
     c = stampSent(c, r, emit({ phase: 'channels', kind: 'channel.sent', participants: [q.from], ruleId: 'channel.parcel', facts: r.facts }));
   }
   const path = lightPath(t0, s0, s1, h, p, c0.shift), ready = [], wait = [];
   for (const x of c.parcels) {
     if (x.tick > tick) { wait.push(x); continue; }
-    if (x.due !== null) { if (x.due <= t1) ready.push([Math.max(0, (x.due - t0) / h), x]); else wait.push(x); } else if (x.left <= path) ready.push([catchUp(x.left, (u) => lightPath(t0, s0, advanceScale(s0, t0, u * h, p, c0.shift), u * h, p, c0.shift)), x]); else wait.push({ ...x, left: x.left - path });
+    if (x.due !== null) { if (x.due <= now + 1e-9 * h) ready.push([Math.min(1, Math.max(0, (x.due - tick * h) / h)), x]); else wait.push(x); } else if (x.left <= path) ready.push([catchUp(x.left, (u) => lightPath(t0, s0, advanceScale(s0, t0, u * h, p, c0.shift), u * h, p, c0.shift)), x]); else wait.push({ ...x, left: x.left - path });
   }
   c.parcels = wait;
-  for (const [u, x] of ready.sort((a, b) => a[0] - b[0] || (a[1].id < b[1].id ? -1 : 1))) c = deliver(c, x, u, { emit, settle, t: t0 + u * h });
+  for (const [u, x] of ready.sort((a, b) => a[0] - b[0] || (a[1].id < b[1].id ? -1 : 1))) c = deliver(c, x, u, { emit, settle, t: (tick + u) * h });
   return { cosmos: c, external: made };
 }
 /** Доля такта, на которой свет прошёл остаток пути: путь растёт монотонно, поэтому хватает деления пополам. */
@@ -164,12 +176,12 @@ export function stampSent(c, r, e) {
 }
 
 function deliver(c, x, u, { emit, settle, t }) {
-  const q = c.channels.find((k) => k.id === x.channel), B = q && c.domains.find((d) => d.id === q.to), base = { phase: 'channels', ruleId: 'channel.parcel', fraction: u, causes: x.event ? [x.event] : [] };
-  const facts = { channel: x.channel, name: q?.name ?? x.channel, parcel: x.id, carries: x.kind, amount: x.amount * (q?.factor ?? 1), sent: x.sent, delay: t - x.sent };
+  const B = c.domains.find((d) => d.id === x.to), base = { phase: 'channels', ruleId: 'channel.parcel', fraction: u, causes: x.event ? [x.event] : [] };
+  const facts = { channel: x.channel, name: x.name, parcel: x.id, carries: x.kind, amount: x.amount * x.factor, sent: x.sent, delay: t - x.sent };
   const lose = () => { emit({ ...base, kind: 'channel.lost', participants: B ? [B.id] : [], facts }); return { ...c, lost: c.lost + x.amount }; };
   if (!B) return lose();
   if (x.kind === 'signal') { emit({ ...base, kind: 'channel.delivered', participants: [B.id], facts: { ...facts, to: B.id } }); return c; }
-  const w = B.world, body = q.target ? w.entities.find((b) => b.id === q.target) : heaviest(w), next = body && changeMass(body, facts.amount, w.params);
+  const w = B.world, body = x.target ? w.entities.find((b) => b.id === x.target) : heaviest(w), next = body && changeMass(body, facts.amount, w.params);
   if (!next) return lose();
   const e = emit({ ...base, kind: 'channel.delivered', participants: [B.id], facts: { ...facts, to: B.id, target: body.id, targetName: body.name } });
   const moved = settle(w, { ...w, entities: w.entities.map((b) => (b === body ? next : b)) });
@@ -177,44 +189,49 @@ function deliver(c, x, u, { emit, settle, t }) {
 }
 
 /** Сменился закон расширения: масштаб продолжается без скачка. */
-export const relaw = (c, t, params) => ({ ...c, shift: shiftFor(c.s, t, params), phase: phaseOf(t, c.s, params) });
+export function relaw(c, t, params, fresh) {
+  // новый закон отсчитывает время от своего начала: инфляция, включённая посреди истории, проходит целиком
+  const since = fresh ? t : c.since;
+  return { ...c, since, shift: shiftFor(c.s, t - since, params), phase: phaseOf(t - since, c.s, params) };
+}
 
 /** Величины космоса для графиков и панелей. */
 export function measures(w) {
-  const c = w.cosmos, t = w.tick * w.step.num / w.step.den, a = Math.exp(c.s), g = c.grid, mass = g ? gridMass(g) : c.mass, [A, B] = c.domains;
+  const c = w.cosmos, t = w.tick * w.step.num / w.step.den - c.since, a = Math.exp(c.s), g = c.grid, mass = g ? gridMass(g) : c.mass, [A, B] = c.domains;
   const out = { lnScale: c.s, scale: a, hubble: hubble(t, c.s, w.params), density: mass / (c.volume * a ** 3), background: c.temp, comoving: mass, separation: A && B ? a * norm(sub(B.x, A.x)) : c.markers.length > 1 ? a * norm(sub(c.markers[1], c.markers[0])) : null };
   if (g) Object.assign(out, { haloes: g.halos.length, starsBorn: g.halos.reduce((s, q) => s + q.past.count + q.stars.length, 0), planetMass: g.halos.reduce((s, q) => s + q.past.planets + q.stars.reduce((m, x) => m + x.planets, 0), 0), bound: g.halos.reduce((s, q) => s + haloMass(q), 0) / mass, entropy: entropy(g), contrast: contrast(g) });
   return out;
 }
 
 /** Для хеша: имена не в счёт, миры областей входят своими хешами. */
-export const canonCosmos = (c, hash) => ({ ...c, domains: c.domains.map(({ name, world, ...d }) => ({ ...d, hash: hash(world) })), channels: c.channels.map(({ name, ...q }) => q), parcels: c.parcels.map(({ event, ...x }) => x) }); // eslint-disable-line no-unused-vars
+export const canonCosmos = (c, hash) => ({ ...c, domains: c.domains.map(({ name, world, ...d }) => ({ ...d, hash: hash(world) })), channels: c.channels.map(({ name, ...q }) => q), parcels: c.parcels.map(({ event, name, ...x }) => x), grid: c.grid && { ...c.grid, halos: c.grid.halos.map(({ event, ...q }) => ({ ...q, stars: q.stars.map(({ event: e, ...s }) => s) })) } }); // eslint-disable-line no-unused-vars
 
 /** Проверка космоса из файла. checkWorld — проверка мира области. */
 export function checkCosmos(c, w, path, checkWorld) {
   const bad = (k, m) => [diag('cosmos.' + k, `${path}.${k}`, m)], fin = (o, ks) => ks.every((k) => Number.isFinite(o[k])), text = (x) => typeof x === 'string' && x.length <= 120, nat = (x) => Number.isSafeInteger(x) && x >= 0;
   if (!c || typeof c !== 'object') return bad('shape', 'Нет состояния космоса.');
   if (JSON.stringify(c.rules) !== JSON.stringify(COSMIC_RULES)) return bad('rules', 'Версии правил космоса не совпадают с этой сборкой.');
-  if (!fin(c, ['s', 'shift', 'volume', 'mass', 'made', 'lost', 'temp']) || !(c.volume > 0) || Math.abs(c.s) > COSMIC_LIMITS.scale || !text(c.phase)) return bad('state', 'Повреждено состояние расширения.');
+  if (!fin(c, ['s', 'shift', 'since', 'volume', 'mass', 'made', 'lost', 'temp']) || !(c.volume > 0) || Math.abs(c.s) > COSMIC_LIMITS.scale || Math.min(c.mass, c.made, c.lost, c.temp, c.since) < 0 || c.since > w.tick * w.step.num / w.step.den || !Object.hasOwn(PHASES, String(c.phase))) return bad('state', 'Повреждено состояние расширения.');
   if (!Array.isArray(c.markers) || c.markers.length > COSMIC_LIMITS.markers || !c.markers.every(isVec3)) return bad('markers', 'Повреждены метки.');
   if (!c.counters || !['domain', 'channel', 'parcel'].every((k) => nat(c.counters[k]))) return bad('counters', 'Повреждены счётчики космоса.');
   const g = c.grid;
   if (g !== null) {
     const N = g?.n * g?.n, arr = (a, lo) => Array.isArray(a) && a.length === N && a.every((x) => Number.isFinite(x) && x >= lo);
-    if (!Number.isInteger(g?.n) || g.n < 4 || g.n > COSMIC_LIMITS.grid || !(g.size > 0) || !arr(g.gas, 0) || !arr(g.temp, 0) || !arr(g.metal, 0) || !arr(g.wait, 0) || !arr(g.px, -Infinity) || !arr(g.py, -Infinity) || !nat(g.count)) return bad('grid', 'Повреждена сетка газа.');
-    if (!Array.isArray(g.halos) || !g.halos.every((q) => q && text(q.id) && nat(q.cell) && q.cell < N && Array.isArray(q.sources) && q.sources.every((i) => nat(i) && i < N) && fin(q, ['born', 'gas', 'metal', 'next']) && q.gas >= 0 && q.past && nat(q.past.count) && fin(q.past, ['m', 'disk', 'planets']) && Math.min(q.past.m, q.past.disk, q.past.planets) >= 0 && Array.isArray(q.stars) && q.stars.every((x) => x && fin(x, ['m', 'disk', 'planets', 'metal', 'born']) && Math.min(x.m, x.disk, x.planets, x.metal) >= 0 && typeof x.alive === 'boolean' && typeof x.tried === 'boolean'))) return bad('halos', 'Повреждён список гало.');
+    if (!Number.isInteger(g?.n) || g.n < 4 || g.n > COSMIC_LIMITS.grid || !(g.size > 0) || !arr(g.gas, 0) || !arr(g.temp, 0) || !arr(g.metal, 0) || g.metal.some((x) => x > 1 + 1e-9) || !arr(g.wait, 0) || !arr(g.px, -Infinity) || !arr(g.py, -Infinity) || !nat(g.count)) return bad('grid', 'Повреждена сетка газа.');
+    if (!Array.isArray(g.halos) || !g.halos.every((q) => q && text(q.id) && (q.event === null || text(q.event)) && nat(q.cell) && q.cell < N && Array.isArray(q.sources) && q.sources.every((i) => nat(i) && i < N) && fin(q, ['born', 'gas', 'metal', 'next']) && q.gas >= 0 && q.past && nat(q.past.count) && fin(q.past, ['m', 'disk', 'planets', 'heavy']) && Math.min(q.past.m, q.past.disk, q.past.planets, q.past.heavy) >= 0 && Array.isArray(q.stars) && q.stars.every((x) => x && fin(x, ['m', 'disk', 'planets', 'metal', 'born']) && Math.min(x.m, x.disk, x.planets, x.metal) >= 0 && (x.event === null || text(x.event)) && typeof x.alive === 'boolean' && typeof x.tried === 'boolean'))) return bad('halos', 'Повреждён список гало.');
   }
   const ds = [], ids = new Set();
   if (!Array.isArray(c.domains) || c.domains.length > COSMIC_LIMITS.domains) return bad('domains', 'Повреждён список областей.');
   for (const [i, d] of c.domains.entries()) {
     if (!d || !/^d\d+$/.test(String(d.id)) || ids.has(d.id) || Number(d.id.slice(1)) > c.counters.domain || !text(d.name) || !isVec3(d.x) || !ratio(d.per) || !d.base || !nat(d.base.tick) || !nat(d.base.own) || d.world?.profile === COSMIC) { ds.push(...bad(`domains[${i}]`, 'Повреждена область.')); continue; }
+    if (i && Number(d.id.slice(1)) < Number(c.domains[i - 1]?.id.slice(1))) ds.push(...bad(`domains[${i}]`, 'Области идут не по порядку.'));
     ids.add(d.id);
     const own = checkWorld(d.world, `${path}.domains[${i}].world`);
     ds.push(...own);
-    if (!own.length && d.world.tick !== d.base.own + Math.floor((w.tick - d.base.tick) * d.per.num / d.per.den)) ds.push(...bad(`domains[${i}]`, 'Часы области не соответствуют общим.'));
+    if (!own.length && !d.world.halted && d.world.tick !== d.base.own + Math.floor((w.tick - d.base.tick) * d.per.num / d.per.den)) ds.push(...bad(`domains[${i}]`, 'Часы области не соответствуют общим.'));
   }
-  if (!Array.isArray(c.channels) || !c.channels.every((q) => q && /^k\d+$/.test(String(q.id)) && text(q.name) && ids.has(q.from) && ids.has(q.to) && Object.hasOwn(CARRIES, String(q.kind)) && ['fixed', 'light'].includes(q.mode) && fin(q, ['delay', 'factor', 'amount', 'every']) && q.factor > 0 && [q.source, q.target].every((x) => x === null || text(x)) && (q.last === null || Number.isFinite(q.last)))) ds.push(...bad('channels', 'Повреждены каналы.'));
-  if (!Array.isArray(c.parcels) || c.parcels.length > COSMIC_LIMITS.parcels || !c.parcels.every((x) => x && text(x.id) && text(x.channel) && Object.hasOwn(CARRIES, String(x.kind)) && fin(x, ['amount', 'sent']) && x.amount >= 0 && nat(x.tick) && [x.due, x.left].every((v) => v === null || Number.isFinite(v)) && (x.due === null) !== (x.left === null) && (x.event === null || text(x.event)))) ds.push(...bad('parcels', 'Повреждены посылки.'));
+  if (!Array.isArray(c.channels) || !c.channels.every((q) => q && /^k\d+$/.test(String(q.id)) && text(q.name) && ids.has(q.from) && ids.has(q.to) && q.from !== q.to && Number(q.id.slice(1)) <= c.counters.channel && Math.min(q.delay, q.amount, q.every) >= 0 && typeof q.dry === 'boolean' && Object.hasOwn(CARRIES, String(q.kind)) && ['fixed', 'light'].includes(q.mode) && fin(q, ['delay', 'factor', 'amount', 'every']) && q.factor > 0 && [q.source, q.target].every((x) => x === null || text(x)) && (q.last === null || Number.isFinite(q.last))) || new Set(c.channels.map((q) => q.id)).size < c.channels.length) ds.push(...bad('channels', 'Повреждены каналы.'));
+  if (!Array.isArray(c.parcels) || c.parcels.length > COSMIC_LIMITS.parcels || !c.parcels.every((x) => x && text(x.id) && text(x.channel) && text(x.name) && /^d\d+$/.test(String(x.from)) && /^d\d+$/.test(String(x.to)) && (x.target === null || text(x.target)) && Number.isFinite(x.factor) && x.factor > 0 && Number.isFinite(x.way) && x.way >= 0 && Object.hasOwn(CARRIES, String(x.kind)) && fin(x, ['amount', 'sent']) && x.amount >= 0 && nat(x.tick) && [x.due, x.left].every((v) => v === null || Number.isFinite(v) && v >= 0) && /^p\d+$/.test(x.id) && Number(x.id.slice(1)) <= c.counters.parcel && (x.due === null) !== (x.left === null) && (x.event === null || text(x.event))) || new Set(c.parcels.map((x) => x.id)).size < c.parcels.length) ds.push(...bad('parcels', 'Повреждены посылки.'));
   return ds;
 }
 export { EXPANSIONS };

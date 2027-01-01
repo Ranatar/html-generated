@@ -90,7 +90,7 @@ const HANDLERS = {
       const ds = entities.flatMap((b) => checkBody(b, entities, params, `entities.${b.id}`));
       if (ds.length) return { ds: [{ ...ds[0], message: `Эволюцию нельзя включить: «${bodyOf(w, ds[0].path.split('.')[1])?.name}». ${ds[0].message}` }] };
     }
-    return { w: { ...w, params, entities, ...(w.cosmos ? { cosmos: relaw(w.cosmos, timeOf(w), params) } : {}) }, kind: 'param.changed', who: [], facts: { name: p.name, before: w.params[p.name], after: p.value }, touched: 'all' };
+    return { w: { ...w, params, entities, ...(w.cosmos ? { cosmos: relaw(w.cosmos, timeOf(w), params, params.expansion !== w.params.expansion) } : {}) }, kind: 'param.changed', who: [], facts: { name: p.name, before: w.params[p.name], after: p.value }, touched: 'all' };
   },
   'domain.add'(w, p, { create }) {
     if (!w.cosmos) return { ds: [noCosmos()] };
@@ -101,7 +101,7 @@ const HANDLERS = {
     const c = w.cosmos, d = c?.domains.find((x) => x.id === p?.id);
     if (!d) return { ds: [c ? diag('domain.missing', 'payload.id', `Области «${p?.id}» нет.`) : noCosmos()] };
     const cut = c.channels.filter((q) => q.from === d.id || q.to === d.id).map((q) => q.id);
-    return { w: { ...w, cosmos: { ...c, domains: c.domains.filter((x) => x !== d), channels: c.channels.filter((q) => !cut.includes(q.id)) } }, kind: 'domain.removed', who: [d.id], facts: { name: d.name, channels: cut }, touched: [d.id] };
+    return { w: { ...w, cosmos: { ...c, domains: c.domains.filter((x) => x !== d), channels: c.channels.filter((q) => !cut.includes(q.id)) } }, kind: 'domain.removed', who: [d.id], facts: { name: d.name, channels: cut, mass: d.world.entities.reduce((s, b) => s + b.m, 0) }, touched: [d.id] };
   },
   'channel.add'(w, p) {
     if (!w.cosmos) return { ds: [noCosmos()] };
@@ -166,8 +166,10 @@ function inside(w0, cmd) {
   if (!(ROLES[w0.party.role] ?? (() => false))(w0, String(k?.kind))) return { w: w0, events: [], ds: [diag('command.role', 'kind', 'Эта роль не может вмешиваться после старта.', 'Создайте ветвь или смените роль.')] };
   const r = execute(d.world, { id: cmd.id, kind: k?.kind, payload: k?.payload });
   if (r.ds.length) return { w: w0, events: [], ds: r.ds.map((x) => ({ ...x, path: `payload.command.${x.path}` })) };
-  const list = r.events.map((e) => tagEvent(d, e, { entities: [...d.world.entities, ...r.w.entities] }));
-  return { w: { ...w0, revision: w0.revision + 1, halted: null, applied: [...w0.applied, cmd.id], counters: { ...w0.counters, event: w0.counters.event + list.length }, cosmos: { ...c, domains: c.domains.map((x) => (x === d ? { ...d, world: r.w } : x)) } }, events: list, ds: [] };
+  const list = r.events.map((e) => tagEvent(d, e, { entities: [...d.world.entities, ...r.w.entities] }, { tick: w0.tick, t: timeOf(w0) }));
+  // остановленная область после правки идёт дальше: её часы отсчитываются заново
+  const base = d.world.halted ? { tick: w0.tick, own: r.w.tick } : d.base;
+  return { w: { ...w0, revision: w0.revision + 1, halted: null, applied: [...w0.applied, cmd.id], counters: { ...w0.counters, event: w0.counters.event + list.length }, cosmos: { ...c, domains: c.domains.map((x) => (x === d ? { ...d, base, world: r.w } : x)) } }, events: list, ds: [] };
 }
 
 /** Применить одну команду к текущему такту. При отказе мир возвращается тем же объектом. */

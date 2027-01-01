@@ -1,5 +1,6 @@
 // Диаграммы мира: Герцшпрунга — Рассела, кривая вращения, импульсы пульсара, распределение масс.
 import { num, ticks as round } from '../ui/dom.js';
+import { lambdaShare } from '../laws/cosmology.js';
 import { starState, luminosity, dwarfTemperature, STAR_RANGE } from '../laws/stellar.js';
 import { rotationSpeed, massParts } from '../systems/gravity.js';
 import { brightness } from '../observation/pulsar.js';
@@ -10,7 +11,8 @@ export const DIAGRAMS = {
   hr: { label: 'Светимость и температура', need: 'В мире нет звёзд.', fits: (b) => b.some((x) => x.star || x.dwarf) },
   rotation: { label: 'Кривая вращения', need: 'Выберите галактику, гало или массивное тело.', fits: (b) => b.some((x) => massParts(x) || x.m > 0) },
   pulses: { label: 'Импульсы пульсара', need: 'В мире нет нейтронных звёзд.', fits: (b) => b.some((x) => x.pulsar) },
-  masses: { label: 'Распределение масс', need: 'В мире нет массивных тел.', fits: (b) => b.some((x) => x.m > 0) },
+  shares: { label: 'Доли вещества и Λ', cosmic: true, need: 'Закон расширения не задан долями: выберите «по долям вещества и Λ».', fits: (b, f) => f.params.expansion === 'lcdm' },
+  masses: { label: 'Распределение масс', need: 'В мире нет массивных тел.', fits: (b, f) => b.some((x) => x.m > 0) || f?.cosmos?.grid?.halos.length > 0 },
 };
 const DIM = '#9ba8be', INK = '#e8ebf2', GRID = 'rgba(120,146,190,.16)', FONT = '11px "Segoe UI",system-ui,sans-serif';
 
@@ -30,7 +32,7 @@ const poly = (g, pts, c, w, dash = []) => { g.strokeStyle = c; g.lineWidth = w; 
 /** @param d {{frame, selected, hidden: части галактики, которых нет на второй кривой, speeds: [{r, v}]}} */
 export function paintDiagram(kind, g, W, H, { frame: f, selected, observer }) {
   const info = DIAGRAMS[kind], bodies = f.bodies;
-  if (!info.fits(bodies)) { g.font = FONT; g.fillStyle = DIM; g.textAlign = 'left'; g.fillText(info.need, 8, 20); return; }
+  if (!info.fits(bodies, f)) { g.font = FONT; g.fillStyle = DIM; g.textAlign = 'left'; g.fillText(info.need, 8, 20); return; }
   if (kind === 'hr') {
     const { X, Y } = axes(g, W, H, { x: [2000, 50000], y: [1e-5, 1e6], logX: true, logY: true, flipX: true, xl: 'температура поверхности, K', yl: 'светимость, звёзд массы 1' });
     const main = []; for (let m = STAR_RANGE[0]; m <= STAR_RANGE[1]; m *= 1.15) { const s = starState(m, { phase: 'main', progress: 0 }, f.params); main.push([X(s.T), Y(s.L)]); }
@@ -72,8 +74,16 @@ export function paintDiagram(kind, g, W, H, { frame: f, selected, observer }) {
     g.textAlign = 'right'; g.fillStyle = INK; g.fillText(seen ? `период ${num(P, 4)} ${f.units.time}` : 'луч проходит мимо наблюдателя: импульсов нет', W - 16, 32);
     return;
   }
-  const ms = bodies.filter((b) => b.m > 0).map((b) => b.m), lo = Math.floor(Math.log10(Math.min(...ms))), hi = Math.max(lo + 2, Math.ceil(Math.log10(Math.max(...ms)) + 1e-9)), n = (hi - lo) * 3, bins = new Array(n).fill(0);
+  if (kind === 'shares') {
+    const s = f.cosmos.lnScale, lo = Math.min(-2, Math.floor(s) - 1), hi = Math.max(2, Math.ceil(s) + 1), { X, Y } = axes(g, W, H, { x: [lo, hi], y: [0, 1.02], xl: 'ln a', yl: 'доля в общей плотности' });
+    const p = f.params, part = (x) => { const r = p.omegaR * Math.exp(-4 * x), m = p.omegaM * Math.exp(-3 * x), l = Math.max(0, lambdaShare(p)), q = r + m + l; return [m / q, l / q, r / q]; };
+    [['вещество', '#e0ad4f'], ['Λ', '#66b7dd'], ['излучение', '#e57a62']].forEach(([name, color], k) => { poly(g, Array.from({ length: 121 }, (_, i) => { const x = lo + (hi - lo) * i / 120; return [X(x), Y(part(x)[k])]; }), color, 2); g.fillStyle = color; g.textAlign = 'right'; g.fillText(name, W - 12 - k * 70, 12); dot(g, X(s), Y(part(s)[k]), 3.4, color); });
+    g.strokeStyle = 'rgba(232,235,242,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(s), 20); g.lineTo(X(s), H - 32); g.stroke();
+    return;
+  }
+  const halo = (q) => q.gas + q.past.m + q.past.disk + q.past.planets + q.stars.reduce((a, x) => a + x.m + x.disk + x.planets, 0);
+  const ms = bodies.some((b) => b.m > 0) ? bodies.filter((b) => b.m > 0).map((b) => b.m) : f.cosmos.grid.halos.map(halo), lo = Math.floor(Math.log10(Math.min(...ms))), hi = Math.max(lo + 2, Math.ceil(Math.log10(Math.max(...ms)) + 1e-9)), n = (hi - lo) * 3, bins = new Array(n).fill(0);
   for (const m of ms) bins[Math.min(n - 1, Math.floor((Math.log10(m) - lo) * 3))]++; // границы — по третям порядка, одинаковые для всех ветвей
-  const { X, Y } = axes(g, W, H, { x: [10 ** lo, 10 ** hi], y: [0, Math.max(...bins)], logX: true, xl: `масса, ${f.units.mass}`, yl: 'число тел' });
+  const { X, Y } = axes(g, W, H, { x: [10 ** lo, 10 ** hi], y: [0, Math.max(...bins)], logX: true, xl: `масса, ${f.units.mass}`, yl: bodies.length ? 'число тел' : 'число гало' });
   bins.forEach((c, i) => { if (c) { const a = X(10 ** (lo + i / 3)), b = X(10 ** (lo + (i + 1) / 3)); g.fillStyle = '#e0ad4f'; g.fillRect(a + 1, Y(c), b - a - 2, Y(0) - Y(c)); } });
 }

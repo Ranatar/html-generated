@@ -91,6 +91,21 @@ export function clusterConfig({ n = 400, seed = 'cluster-0001', method = 'tree' 
   return { profile: 'orbital.dimensionless.v1', seed, scenario: 'cluster', params: { method, epsilon: 0.05 }, bodies: bodies.map((b) => ({ ...b, x: b.x.map((v, k) => v - c[k]), v: b.v.map((v, k) => v - u[k]) })) };
 }
 
+// ---------- космос ----------
+const MARKERS = [[0, 0, 0], ...[1, 2, 3].flatMap((r) => Array.from({ length: 6 * r }, (_, i) => { const a = 2 * Math.PI * i / (6 * r); return [1.6 * r * Math.cos(a), 1.6 * r * Math.sin(a), 0]; }))];
+const cosmic = (scenario, params, cosmos) => ({ profile: 'cosmic.v1', seed: scenario + '-0001', scenario, params, cosmos });
+export const bigbangConfig = (params = {}) => cosmic('bigbang', { expansion: 'power', expP: 0.5, t0: 2, temp0: 300, G: 0.3, structure: 'on', coolRate: 5, ...params }, { grid: { n: 36, size: 20, amplitude: 0.6, slope: 2, temperature: 300 } });
+export const starlessConfig = (params = {}) => cosmic('starless', { structure: 'on', temp0: 10, ...params }, { grid: { n: 24, size: 10, amplitude: 0.5, slope: -2, temperature: 1000 } });
+/** Три области с разными законами: обычная, с двойным тяготением и с быстрыми часами. Между первыми двумя — канал. */
+export const multiverseConfig = () => cosmic('multiverse', { expansion: 'exponential', hubble: 0.05, c: 4 }, {
+  domains: [
+    { name: 'Область A', x: [0, 0, 0], config: pairConfig({ scenario: 'pair', seed: 'multi-a' }) },
+    { name: 'Область B', x: [6, 0, 0], config: (() => { const c = pairConfig({ scenario: 'pair', seed: 'multi-b' }); c.params = { ...c.params, G: 2 }; return c; })() },
+    { name: 'Область C', x: [-2, 5, 0], per: { num: 8, den: 1 }, config: pairConfig({ scenario: 'pair', seed: 'multi-c', speedFactor: 0.8 }) },
+  ],
+  channels: [{ from: 'd1', to: 'd2', kind: 'mass' }, { from: 'd2', to: 'd3', kind: 'signal' }],
+});
+
 const pair = { primary: 'b0001', secondary: 'b0002' };
 /** view: {speed — единиц времени в секунду, radius — охват камеры, tab, metric, select} — только вид. */
 export const SCENARIOS = {
@@ -106,5 +121,12 @@ export const SCENARIOS = {
   flyby: { group: 'Галактики', title: 'Пролёт галактик', text: 'Те же галактики, но скорость больше: они проходят насквозь и расходятся, вытянув приливные хвосты.', config: () => galaxiesConfig({ speed: 6, seed: 'flyby-0001', scenario: 'flyby' }), task: { kind: 'galaxy.encounter', args: { a: 'b0001', b: 'b0002' } }, view: { speed: 0.5, radius: 7, metric: 'gas', select: 'b0001' } },
   rotation: { group: 'Галактики', title: 'Тёмное гало', text: 'Звёзды на краю галактики обращаются быстрее, чем позволяет видимая масса. Уберите гало в копии и посмотрите, кто улетит.', config: () => rotationConfig(), task: null, view: { speed: 1, radius: 3, tab: 'diagram', diagram: 'rotation', select: 'b0001' } },
   cluster: { group: 'Галактики', title: 'Звёздное скопление', text: 'Четыреста звёзд, силы считает дерево. Сравните с точным расчётом в копии.', config: () => clusterConfig(), task: null, view: { speed: 0.5, radius: 4, metric: 'drift' } },
+  bigbang: { group: 'Космос', title: 'Горячее начало', text: 'Плотный горячий газ расширяется, остывает и собирается в гало. Почему у первых звёзд нет планет?', config: () => bigbangConfig(), task: null, view: { speed: 0.5, radius: 16, metric: 'contrast' } },
+  starless: { group: 'Космос', title: 'Вселенная без звёзд', text: 'Мир, в котором звёзды появляются сами. Измените расширение или охлаждение в копии так, чтобы их не стало.', config: () => starlessConfig(), task: { kind: 'cosmos.starless', args: { epoch: 8 } }, view: { speed: 1, radius: 8, metric: 'contrast' } },
+  steady: { group: 'Космос', title: 'Стационарный мир', text: 'Расширение вечно, а плотность не падает: вещество рождается. Отключите источник в копии.', config: () => cosmic('steady', { expansion: 'exponential', hubble: 0.15, source: 'on' }, { markers: MARKERS }), task: null, view: { speed: 1, radius: 9, metric: 'density' } },
+  cyclic: { group: 'Космос', title: 'Циклический мир', text: 'Расстояния растут, убывают и возвращаются через период. Возвращается ли сам мир?', config: () => cosmic('cyclic', { expansion: 'cyclic', cycB: 0.5, cycP: 10 }, { markers: MARKERS }), task: null, view: { speed: 1, radius: 8, metric: 'separation' } },
+  inflation: { group: 'Космос', title: 'Инфляция', text: 'Шесть e-кратных расширений за единицу времени, выход и горячая фаза. Найдите на графике момент выхода.', config: () => cosmic('inflation', { expansion: 'inflation', inflH: 6, inflN: 6, temp0: 1e6 }, { markers: MARKERS.map((x) => x.map((v) => v * 0.02)) }), task: null, view: { speed: 0.2, radius: 8, metric: 'lnScale' } },
+  lambda: { group: 'Космос', title: 'Тёмная энергия', text: 'Вещество тормозит расширение, Λ ускоряет. Когда одно сменяет другое?', config: () => cosmic('lambda', { expansion: 'lcdm', hubble: 0.3, omegaM: 0.3 }, { markers: MARKERS }), task: null, view: { speed: 0.5, radius: 9, metric: 'hubble', tab: 'diagram', diagram: 'shares' } },
+  multiverse: { group: 'Космос', title: 'Несколько областей', text: 'Три мира со своими законами и часами. Измените что-нибудь в A: узнает ли об этом B?', config: () => multiverseConfig(), task: null, view: { speed: 1, radius: 9, metric: 'separation', select: 'd1' } },
 };
 export { solarConfig };

@@ -18,6 +18,7 @@ export const BLIND = [['materialism.plain', 'dualism.epiphenomenal'], ['material
 
 /** @param q {{a, b — ключ пресета или описание мира, role: 'explorer'|'author', blind?, seed}} */
 export function createLab(q) {
+  if (!q || typeof q !== 'object') return { lab: null, diagnostics: [diag('lab.config', '', 'Не указано, какие миры сравнивать.', 'Передайте a и b или blind: true.')] };
   const seed = String(q.seed ?? '0');
   let pair = [q.a, q.b];
   if (q.blind) pair = BLIND[Math.floor(uniform2({ seed, system: 'lab', lineage: 'pair', kind: 'choice', tick: 0 })[0] * BLIND.length)];
@@ -66,7 +67,7 @@ export const ACTIONS = {
     if (claim === 'distinguished' && !found) return fail(lab, 'lab.noproof', 'Расхождения в протоколе нет: показать нечего.', 'Найдите действие, после которого показания разойдутся, или выберите более слабый вывод.');
     const full = compareWorlds(...lab.worlds, { actions: lab.worlds[0].actions.map((_, i) => i), instrument: (s) => JSON.stringify(shown(lab, s)), maxPairs: LAB_LIMITS.pairs });
     const truth = full.verdict === 'equivalent' ? 'equivalent' : full.verdict === 'distinguished' ? 'distinguished' : 'undecided';
-    const right = claim === 'distinguished' || (claim === 'equivalent' ? truth === 'equivalent' : claim === 'same' ? !found && lab.runs.some((r) => r.length) : truth === 'undecided');
+    const right = claim === 'distinguished' || (claim === 'equivalent' ? truth === 'equivalent' : claim === 'same' ? !found && lab.runs.some((r) => r.length) : truth === 'undecided' || lab.runs.every((r) => !r.length));
     return ok({ ...lab, disclosed: true, claim: { claim, right, truth, pairs: full.pairs, shortest: full.actions ?? null, found: found ? { run: found[0], step: found[1] } : null, horizon: Math.max(0, ...lab.runs.map((r) => r.length)), runs: lab.runs.filter((r) => r.length).length } });
   },
   /** Раскрыть миры без вывода: опыт помечается как раскрытый. */
@@ -83,14 +84,14 @@ export const ACTIONS = {
     const hidden = [...new Set(lab.defs.flatMap((d) => d.vars.filter((v) => !v.open).map((v) => v.id)))][0];
     if (!hidden) return fail(lab, 'lab.nothing', 'В этих мирах нет скрытых переменных.');
     const size = lab.defs.flatMap((d) => d.vars).find((v) => v.id === hidden).size;
-    const defs = lab.defs.map((d) => { const has = d.vars.some((v) => v.id === hidden); return { ...d, key: undefined, label: `${d.label} с датчиком`, vars: [...d.vars, { id: 'датчик', label: 'показание датчика', size, init: 0, open: true }], rules: [...d.rules, `датчик' = ${has ? hidden : 0}`] }; });
+    const defs = lab.defs.map((d) => { const has = d.vars.some((v) => v.id === hidden); return { ...d, key: undefined, label: `${d.label} с датчиком`, vars: [...d.vars, { id: 'sensor', label: 'показание датчика', size, init: 0, open: true }], rules: [...d.rules, `sensor' = ${has ? hidden : 0}`] }; });
     return build({ ...lab, defs, runs: [[]], claim: null, disclosed: true, sensor: true, log: [...lab.log, `Новая ветвь: закон изменён, материальный датчик читает «${hidden}».`] });
   },
 };
 
 /** Что видит игрок. До раскрытия — только прибор, действия и протокол; одинаковые показания дают одинаковую проекцию. */
 export function projectLab(lab) {
-  const open = common(...lab.worlds), meta = (id) => { const v = lab.defs[0].vars.find((x) => x.id === id); return { id, label: v.label ?? id, size: v.size }; };
+  const open = common(...lab.worlds), meta = (id) => { const v = lab.defs[0].vars.find((x) => x.id === id); return { id, label: lab.blind && !lab.disclosed ? 'показание прибора' : v.label ?? id, size: v.size }; };
   const see = lab.disclosed || lab.role === 'author';
   const runs = lab.runs.map((run) => { const [a, b] = lab.worlds.map((w) => states(w, run)); return { split: splitAt(lab, run), rows: a.map((s, i) => ({ k: i, action: i ? run[i - 1] : null, seen: [shown(lab, s), shown(lab, b[i])], ...(see && lab.probe ? { hidden: [s, b[i]].map((x) => Object.fromEntries(Object.entries(x).filter(([id]) => !open.includes(id)))) } : {}) })) }; });
   return {
@@ -110,6 +111,7 @@ export function labFile(lab, now) {
 export const isLabFile = (d) => d?.format === LAB || d?.format === LAB + '.protocol';
 export function readLab(d) {
   const no = (code, m) => ({ lab: null, diagnostics: [diag(code, '', m)] });
+  if (!d || typeof d !== 'object') return no('file.shape', 'Это не файл опыта.');
   if (d.format !== LAB) return no('lab.protocol', 'Это протокол показаний без миров: продолжить опыт по нему нельзя.');
   if (d.schemaVersion !== SCHEMA) return no('file.version', `Версия файла ${d.schemaVersion}; эта сборка читает ${SCHEMA}.`);
   const { contentHash, createdAt, ...body } = d; // eslint-disable-line no-unused-vars
