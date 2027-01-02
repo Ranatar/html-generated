@@ -11,7 +11,19 @@ import { lineName } from './journal-living.js';
 
 const small = (label, onclick, props) => h('button', { class: 'small', onclick, ...props }, label), list = (rows) => rows.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]), dl = (rows) => h('dl', { class: 'facts' }, list(rows));
 /** Перерисовать блок, только если изменилось то, что он показывает, и в нём не работают. */
-function block(el, draw) { let key = null; return (k, ...args) => { if (k === key || (key !== null && el.contains(document.activeElement) && document.activeElement !== el && k.split('|')[0] === key.split('|')[0] && performance.now() - (el.at ?? 0) < 400)) return; const at = document.activeElement, hold = el.contains(at) ? at.dataset.act : null, open = new Set([...el.querySelectorAll('details[open]')].map((d) => d.dataset.key)); key = k; el.at = performance.now(); el.replaceChildren(...draw(...args).flat(9).filter(Boolean)); for (const d of el.querySelectorAll('details')) if (open.has(d.dataset.key)) d.open = true; if (hold) el.querySelector(`[data-act="${CSS.escape(hold)}"]`)?.focus(); }; }
+export function block(el, draw) {
+  let key = null, timer = 0;
+  const redraw = (k, ...args) => {
+    clearTimeout(timer); if (k === key) return;
+    const at = document.activeElement, inside = el.contains(at) && at !== el, left = 400 - (performance.now() - (el.at ?? 0));
+    // под рукой не дёргать, но и не забыть: на паузе другого повода перерисоваться не будет
+    if (key !== null && inside && k.split('|')[0] === key.split('|')[0] && left > 0) { timer = setTimeout(() => { if (!el.hidden) redraw(k, ...args); }, left + 1); return; }
+    const hold = inside ? at.dataset.act : null, open = new Set([...el.querySelectorAll('details[open]')].map((d) => d.dataset.key)); key = k; el.at = performance.now();
+    el.replaceChildren(...draw(...args).flat(9).filter(Boolean)); for (const d of el.querySelectorAll('details')) if (open.has(d.dataset.key)) d.open = true;
+    if (hold) el.querySelector(`[data-act="${CSS.escape(hold)}"]`)?.focus();
+  };
+  return redraw;
+}
 
 export function buildLiving(root) {
   const env = h('div', { id: 'living' }), groups = h('div', { id: 'groups' }), minds = h('div', { id: 'minds' });

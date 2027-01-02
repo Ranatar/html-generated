@@ -8,6 +8,7 @@ import { choice } from './forms.js';
 import { buildLivingLeft } from './panel-living.js';
 import { openSeries } from './dialogs-series.js';
 import { buildCosmosLeft } from './panel-cosmos.js';
+import { buildThesisLeft } from './panel-r6.js';
 import { buildNetLeft } from './panel-net.js';
 import { buildStructures } from './dialogs-structures.js';
 import { startEditor } from './dialogs-scenario.js';
@@ -43,7 +44,7 @@ export function buildLeft() {
   const seriesNote = h('p', { class: 'dim' });
   const tools = h('ul', { class: 'tools-list' }), instruments = h('div', {}, h('h2', {}, 'Приборы'), tools, h('button', { class: 'small', onclick: instrumentDialog }, 'Поставить прибор'));
   const nodes = h('div'), built = h('div'), serial = h('div', {}, h('h2', {}, 'Серия'), seriesNote, h('button', { class: 'small', id: 'series', onclick: openSeries }, 'Серия опытов'), ' ', h('button', { class: 'small', id: 'scenario', onclick: startEditor }, 'Сделать сценарий'));
-  root.append(guide, task, nodes, bodies, buildLivingLeft(), instruments, built, serial, h('div', {}, h('h2', {}, 'Предсказание'), note)); buildNetLeft(nodes); buildStructures(built);
+  root.append(guide, task, nodes, bodies, buildLivingLeft(), instruments, built, serial, buildThesisLeft(), h('div', {}, h('h2', {}, 'Предсказание'), note)); buildNetLeft(nodes); buildStructures(built);
   buildCosmosLeft(root, bodies);
   app.listeners.add(() => { const b = app.frame?.batch; text(seriesNote, !b ? 'Один мир, много зёрен: как часто случается исход и зависит ли это от закона.' : b.finished ? `Готова: опытов ${b.done}.` : b.stopped ? `Прервана: ${b.done} из ${b.plan.total}.` : `${b.paused ? 'На паузе' : 'Идёт'}: ${b.done} из ${b.plan.total}.`); });
 
@@ -52,13 +53,13 @@ export function buildLeft() {
     const f = app.frame;
     if (!f || f.empty) return;
     const top = !!f.cosmos && !f.domain;
-    show(bodies, !top && !f.net && f.role !== 'inner'); show(serial, !f.sealed); show($('#scenario'), !f.sealed && !!app.config); show(addBody, !f.sealed); show(nodes, !!f.net); show(built, !f.net && !f.sealed && !top);
+    show(bodies, !top && !f.net && f.role !== 'inner'); show(serial, !f.sealed); show($('#scenario'), !f.sealed && !!app.config); show(addBody, !f.sealed && !f.outer); show(nodes, !!f.net); show(built, !f.net && !f.sealed && !top);
     show(guide, f.scenario === 'orbit');
     let current = true;
     for (const { s, el, b } of steps) { const d = !!s.done(); el.className = d ? 'done' : current ? 'current' : ''; show(b, !d && current); text($('.mark', el), d ? '✓' : String(STEPS.indexOf(s) + 1)); if (!d) current = false; }
     if (document.activeElement !== note && note.value !== app.prediction) note.value = app.prediction;
     const t = f.tasks[f.tasks.length - 1], on = t?.status === 'active';
-    show(task, !!t || f.scenario !== 'sandbox' && !f.net);
+    show(task, !f.outer && (!!t || f.scenario !== 'sandbox' && !f.net));
     text(taskName, t ? t.label : 'Задание не выбрано'); show(bar, !!t); show(goal, !t || on); show(cancel, on); show(more, on && hintStep < t.hints.length); show(hint, on && hintStep > 0);
     if (t) { bar.firstChild.style.width = (t.status === 'done' ? 1 : t.fraction) * 100 + '%'; if (hintFor !== t.attempt + f.gen) { hintFor = t.attempt + f.gen; hintStep = 0; } text(hint, t.hints.slice(0, hintStep).join(' ')); }
     bar.className = 'bar ' + (t?.status ?? '');

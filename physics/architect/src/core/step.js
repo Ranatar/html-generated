@@ -216,13 +216,15 @@ function advance(w0) {
   if (w.outer) { const r = listen(w, w.tick * h); w = r.w; for (const f of r.events) tell('nested', f); }
   if (w.nested && params.nesting === 'on' && params.society === 'on') {
     const record = (q, e, inner) => { events.push(tagEvent(q, e, inner, { tick: w.tick, t: w.tick * h })); w = { ...w, counters: { ...w.counters, event: w.counters.event + 1 } }; };
-    const r = runNested(w.nested, w.society, { p: params, h, t: w.tick * h, at: new Map(here.map((b) => [b.id, b])), advance: step, record }); w = { ...w, nested: r.nested, ...(r.society ? { society: r.society } : {}) }; for (const f of r.events) tell('nested', f);
+    const r = runNested(w.nested, w.society, { p: params, h, t: w.tick * h, at: new Map(here.map((b) => [b.id, b])), gone: new Map(events.filter((e) => e.kind === 'group.vanished').map((e) => [e.participants[0], e.facts.why])), advance: step, record }); w = { ...w, nested: r.nested, ...(r.society ? { society: r.society } : {}) }; for (const f of r.events) tell('nested', f);
   }
   // законы жизни и обществ могли быть выключены: пустых ссылок после слияния остаться не должно
   if (w.life || w.society || w.minds) { const r = evict(w, w.tick * h, heirs); if (r.w !== w) { w = r.w; for (const f of r.events) tell('life', f); } }
   // 6. Сигналы: сначала уходят новые, затем доставляются прежние
   const at = new Map(bodies.map((b) => [b.id, b.x]));
-  for (const e of events) {
+  // происшедшее внутри вложенного мира в мире хоста волн и вспышек не рождает и его заданий не касается
+  const own = events.filter((e) => !e.domain?.startsWith('n'));
+  for (const e of own) {
     const s = EMITTERS[e.kind]?.(e);
     if (!s || !(s.strength > 0)) continue;
     const n = w.counters.signal + 1, x = e.facts.at ?? at.get(e.participants[0]);
@@ -234,7 +236,7 @@ function advance(w0) {
   if (w.gauges?.length) { const r = runGauges(w.gauges, here, { t: w.tick * h, h, p: params, seed: w.seed, heirs }); if (r.gauges !== w.gauges) w = { ...w, gauges: r.gauges }; for (const f of r.events) emit({ phase: 'signals', ...f }); }
   // 7. Задания
   if (w.tasks.some((t) => t.status === 'active')) {
-    const r = runTasks(w, merges, events);
+    const r = runTasks(w, merges, events.filter((e) => !e.domain?.startsWith('n')));
     w = { ...w, tasks: r.tasks };
     for (const f of r.events) emit({ phase: 'tasks', ...f });
   }

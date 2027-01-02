@@ -4,6 +4,7 @@ import { add, scale, sub, norm, cross } from '../core/vec.js';
 import { drawBody } from './sprites.js';
 import { drawCosmos, drawSpeculative } from './cosmic.js';
 import { drawNet } from './net.js';
+import { drawExotic } from './exotic.js';
 import { drawStructures } from './structures.js';
 import { num } from '../ui/dom.js';
 
@@ -115,6 +116,7 @@ export function createStage(canvas, camera) {
       const s = camera.project(w.x);
       if (s && w.R > 0) { g.strokeStyle = w.kind === 'light' ? `rgba(255,236,190,${w.alpha})` : `rgba(170,150,240,${w.alpha})`; g.lineWidth = 1.6; g.beginPath(); g.arc(s.x, s.y, Math.min(w.R * s.k, 20000), 0, 7); g.stroke(); }
     }
+    if (d.exotic) drawExotic(g, camera, { ...d.exotic, bodies: d.bodies, labels: d.layers.labels, calm: d.calm, t: d.t });
     if (d.center && d.layers.vectors) { const s = camera.project(d.center); if (s) { g.strokeStyle = 'rgba(232,235,242,.8)'; g.lineWidth = 1; g.beginPath(); g.moveTo(s.x - 5, s.y); g.lineTo(s.x + 5, s.y); g.moveTo(s.x, s.y - 5); g.lineTo(s.x, s.y + 5); g.stroke(); } }
     if (d.dust) {
       const colors = ['rgba(236,206,150,.8)', 'rgba(140,190,236,.8)', 'rgba(206,214,230,.8)'];

@@ -6,10 +6,11 @@ import { SCENARIOS } from '../src/scenarios/catalog.js';
 import { createSeries } from '../src/history/series.js';
 import { step } from '../src/core/step.js';
 import { accelerations } from '../src/systems/gravity.js';
+import { exampleLaw } from './examples6.mjs';
 import { treeField } from '../src/systems/tree.js';
 import { clusterConfig, galaxiesConfig, pairConfig, solarConfig } from '../src/scenarios/catalog.js';
 const rows = [], time = (f, min = 1500) => { let n = 0; const t = performance.now(); do { f(); n++; } while (performance.now() - t < min); return (performance.now() - t) / n; };
-for (const [name, c] of [['2 тела, орбита', pairConfig()], ['9 тел, Солнечная система', solarConfig()], ['12 носителей, эмерджентизм', SCENARIOS.emergentism.config()], ['8 потоков, идеализм', SCENARIOS.idealism.config()], ['2 галактики и 440 трассеров', galaxiesConfig()], ['128 тел, прямая сумма', clusterConfig({ n: 128, method: 'direct' })], ['400 тел, дерево', clusterConfig()], ['2000 тел, дерево', clusterConfig({ n: 2000 })], ['2000 тел, прямая сумма', clusterConfig({ n: 2000, method: 'direct' })]]) {
+for (const [name, c] of [['2 тела, орбита', pairConfig()], ['9 тел, Солнечная система', solarConfig()], ['хост и вложенный мир', SCENARIOS.nested.config()], ['31 тело, три формы', SCENARIOS.carriers.config()], ['2 тела и закон из файла', { ...pairConfig(), laws: [exampleLaw] }], ['12 носителей, эмерджентизм', SCENARIOS.emergentism.config()], ['8 потоков, идеализм', SCENARIOS.idealism.config()], ['2 галактики и 440 трассеров', galaxiesConfig()], ['128 тел, прямая сумма', clusterConfig({ n: 128, method: 'direct' })], ['400 тел, дерево', clusterConfig()], ['2000 тел, дерево', clusterConfig({ n: 2000 })], ['2000 тел, прямая сумма', clusterConfig({ n: 2000, method: 'direct' })]]) {
   let w = createWorld(c).world; w = step(w).world;
   const ms = time(() => { const r = step(w); if (!r.ok) throw new Error(r.diagnostics[0].message); w = r.world; });
   rows.push([name, ms.toFixed(3), Math.round(1000 / ms), (1000 / ms * w.step.num / w.step.den).toFixed(2)]);

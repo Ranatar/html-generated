@@ -40,7 +40,7 @@ function buildTop() {
     const f = app.frame, on = f && !f.empty && !$('#work').hidden;
     show($('#top'), !!on);
     if (!on) return;
-    text(title, f.domain ? `${app.title} / ${f.cosmos.domains.find((d) => d.id === f.domain)?.name}` : app.title);
+    text(title, f.domain ? [app.title, ...f.where.map((q) => q.name)].join(' / ') : app.title);
     text(role, ROLES[f.role].label); role.title = ROLES[f.role].text;
     text(state, app.storageError ? 'Автосохранение не работает — сохраняйте в файл' : f.dirty ? 'Есть несохранённое' : app.saved ? `Сохранено в ${app.saved.toLocaleTimeString('ru-RU', { timeStyle: 'short' })}` : '');
     state.className = 'state' + (app.storageError ? ' warn' : '');
@@ -138,7 +138,7 @@ function paint() {
   if (f.sealed && f.study && app.layers.forecast) forecast.push(...modelPaths(f));
   const base = app.origin === 'inertial' ? [0, 0, 0] : app.origin === 'center' ? f.balance.drift : body(app.origin).v, arrows = [];
   const vmax = Math.max(1e-12, ...f.bodies.map((b) => Math.hypot(...sub(b.v, base)))), unit = c.distance * 0.16 / vmax;
-  if (f.bodies.length <= 60) for (const b of f.bodies) arrows.push({ from: b.x, vec: scale(sub(b.v, base), unit), color: b.id === app.selected ? '#e8ebf2' : color }); else if (body(app.selected)) arrows.push({ from: body(app.selected).x, vec: scale(sub(body(app.selected).v, base), unit), color: '#e8ebf2' });
+  if (f.bodies.length <= 60) for (const b of f.bodies) if (!b.tracer || b.id === app.selected || f.dustCount <= 8) arrows.push({ from: b.x, vec: scale(sub(b.v, base), unit), color: b.id === app.selected ? '#e8ebf2' : color }); else if (body(app.selected)) arrows.push({ from: body(app.selected).x, vec: scale(sub(body(app.selected).v, base), unit), color: '#e8ebf2' });
   let draft = null;
   if (app.draft) {
     const b = draftBody(), a = anchorOf(), rel = sub(b.v, a.v), v = Math.hypot(...rel);
@@ -155,6 +155,7 @@ function paint() {
   const sites = f.instruments.map((i) => ({ name: i.name, x: i.body ? body(i.body)?.x : i.x, body: i.body })).filter((i) => i.x && !i.body);
   app.enlarged = stage.draw({
     bodies: f.bodies, dust: f.dust, dustGroup: app.dustGroup, trails, ghosts, forecast, arrows, selected: app.selected, center: f.balance.center, draft, layers: app.layers, trueScale: app.trueScale, calm: app.calm, quality: q, unit: units().L, params: f.params, t: f.local.t, cosmos: f.cosmos && !f.domain ? { cosmos: f.cosmos, k: shownScale(f.cosmos, app.comoving), cold: f.params.haloCold } : null,
+    exotic: f.exotic?.length || f.nested ? { forms: f.exotic ?? [], reach: f.params.networkReach, sims: (f.nested?.sims ?? []).filter((q) => q.bodies).map((q) => ({ ...q, home: f.society?.groups.find((x) => x.id === q.host)?.body })) } : null,
     causes, relations, hidden, structures: f.structures, gateDraft: app.gateDraft, map: app.map, speculative: { branes: f.params.branes === 'on', quantum: f.params.quantum === 'on' },
     light: lights[0]?.x, zones: app.layers.zones && f.bodies.length <= 60 ? zones(f, planet) : [], waves, instruments: sites, society: f.society && app.layers.signals ? { ...f.society, c: f.params.c, now: f.local.t } : null,
   }).enlarged;

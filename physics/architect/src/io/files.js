@@ -56,6 +56,9 @@ function depth(v, left = MAX_DEPTH) {
 const nat = (x, max = MAX_TICK) => Number.isSafeInteger(x) && x >= 0 && x <= max;
 const isCommand = (c) => c && typeof c === 'object' && typeof c.id === 'string' && nat(c.tick) && Number.isFinite(c.seq) && typeof c.kind === 'string';
 
+/** Все поля мира и тела. Лишнее поле в хеш не попало бы, и файл молча значил бы не то, что в нём написано. */
+const WORLD_FIELDS = new Set('format,schema,engine,rules,worldId,branchId,profile,seed,step,params,tick,revision,halted,entities,pending,applied,counters,ledger,reference,encounters,signals,instruments,trace,tasks,party,net,structures,study,nested,outer,exotic,laws,gauges,cosmos,life,minds,society'.split(','));
+const BODY_FIELDS = new Set('id,line,kind,name,m,r,x,v,spin,heat,parents,tracer,star,dwarf,pulsar,quasar,climate,galaxy,halo,cloud'.split(','));
 /** Полная проверка мира из файла: типы, длины, конечность, уникальность ID, ссылки. */
 export function checkWorld(w, path = 'world') {
   const bad = (code, p, m) => [diag(code, `${path}.${p}`, m)];
@@ -76,8 +79,10 @@ export function checkWorld(w, path = 'world') {
   if (w.params?.partAt > w.params?.joinAt) ds.push(...bad('world.params', 'params.partAt', 'Порог распада выше порога объединения.'));
   if (!Array.isArray(w.entities) || w.entities.length > LIMITS.bodies) return [...ds, ...bad('world.entities', 'entities', 'Нет списка тел или он слишком велик.')];
   const ids = new Set();
+  const odd = Object.keys(w).find((k) => !WORLD_FIELDS.has(k)); if (odd) ds.push(...bad('world.field', odd, `Поля «${odd}» у мира не бывает.`));
   w.entities.forEach((b, i) => {
     const p = `entities[${i}]`;
+    const extra = b && typeof b === 'object' ? Object.keys(b).find((k) => !BODY_FIELDS.has(k)) : null; if (extra) ds.push(...bad('body.field', `${p}.${extra}`, `Поля «${extra}» у тела не бывает.`));
     if (!b || typeof b.id !== 'string' || !/^b\d{4,}$/.test(b.id) || typeof b.line !== 'string') { ds.push(...bad('body.id', p, 'У тела нет правильного ID.')); return; }
     if (ids.has(b.id)) ds.push(...bad('body.duplicate', p, `ID «${b.id}» повторяется.`));
     ids.add(b.id);

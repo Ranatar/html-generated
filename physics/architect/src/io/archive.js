@@ -5,11 +5,11 @@ import { unzip, zip, ZipError } from './zip.js';
 
 export const ARCHIVE_SCHEMA = '1.0', ARCHIVE_FORMAT = 'architect.experiment.archive';
 /** Что лежит в архиве и зачем. */
-export const PARTS = { 'experiment.json': 'опыт: начальные состояния, ветви, команды, хеши', 'log.json': 'журнал событий показанной ветви', 'metrics.csv': 'величины по ветвям', 'observations.csv': 'показания приборов', 'report.md': 'отчёт', 'series.json': 'серия: план и исходные строки', 'series.csv': 'серия таблицей' };
+export const PARTS = { 'experiment.json': 'опыт: начальные состояния, ветви, команды, хеши', 'log.json': 'журнал событий показанной ветви', 'metrics.csv': 'величины по ветвям', 'observations.csv': 'показания приборов', 'report.md': 'отчёт', 'series.json': 'серия: план и исходные строки', 'series.csv': 'серия таблицей', 'thesis.json': 'досье тезисов', 'theses.md': 'опыты над тезисами словами' };
 const bytesOf = (data) => (typeof data === 'string' ? new TextEncoder().encode(data) : data);
 /** @param files [{name, data}] @returns Promise<Uint8Array> */
 export async function packArchive(files, { title = 'Опыт', note = '', now = new Date() } = {}) {
-  const list = files.map((f) => { const b = bytesOf(f.data); return { name: f.name, bytes: b.length, sha256: sha256(b), about: PARTS[f.name] ?? 'график' }; }), manifest = { format: ARCHIVE_FORMAT, schemaVersion: ARCHIVE_SCHEMA, engineVersion: ENGINE_VERSION, title, note, createdAt: now.toISOString(), files: list };
+  const list = files.map((f) => { const b = bytesOf(f.data); return { name: f.name, bytes: b.length, sha256: sha256(b), about: PARTS[f.name] ?? (f.name.endsWith('.gauge.csv') ? 'журнал прибора из файла' : 'график') }; }), manifest = { format: ARCHIVE_FORMAT, schemaVersion: ARCHIVE_SCHEMA, engineVersion: ENGINE_VERSION, title, note, createdAt: now.toISOString(), files: list };
   return zip([{ name: 'manifest.json', data: JSON.stringify(manifest, null, 1) }, ...files], now);
 }
 /** Прогноз размера до сжатия, байт. */

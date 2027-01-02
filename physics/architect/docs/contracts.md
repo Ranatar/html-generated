@@ -220,6 +220,39 @@
 
 `io/zip.js` (`zip, unzip, ZIP_LIMITS`), `io/archive.js` (`packArchive, readArchive`), `io/series-file.js`. `observation/axes.js`: `AXES, MODELS, checkAxes(a), nearest(a), levelOf(параметр)`.
 
+## Вложенные миры (R6, §9.4)
+
+`w.nested = {rules, counters: {sim, copy}, sims, copies}` — только если мир запускали; в дочернем мире `w.outer = {level, depth, inbox, jolts, outbox, suspects}`. Законы: `params.nesting = 'on'` вместе с `society`; пределы `nestDepth` (1), `nestActive` (1), `nestQuota`, `nestPower`, цены `nestCost`, `nestMemory`, `nestChannel`. Смена предела — `param.set`, то есть запись в журнале и паспорте.
+
+- Мир `sim`: `{id: n0001, root, parent: копия|null, host, hostName, level, rate, keep, due, acc, given, spent, paid, memory, flow, ticks, sent, heard, mail, phase, why, log, world}`. Инвариант: `given = spent + acc`. Квота общая на `root`: мир и всё восстановленное из его копий.
+- Такт: плата за память (стоит и на паузе; нечем — конец), затем `orderOf(q, h)` — сколько тактов положено по темпу (`due`) и сколько операций докупить, покупка `min(недостающее, мощность, запас сверх keep, квота)`, затем целые такты потомка. `opsOf(w)` и `cellsOf(w)` зависят только от состояния.
+- `phase`: `running, slow, paused, exhausted, halted, ended`; каждая смена — событие и строка в `log`. У `ended` нет `world`.
+- Команды: `nest.create {group, template: pair|climate|people|thinkers | config, rate?, keep?, name?}`, `nest.copy {id, to?}` (к другой группе — со скоростью c), `nest.restore {copy}`, `nest.send {id, text}`, `nest.push {id, body, j}`, `nest.pace {id, rate?, keep?}`, `nest.pause {id, on}`, `nest.stop {id}`, `nest.drop {copy}`. В описании мира: `nested: {sims: [...]}`.
+- Дела групп: `nest, backup, speak, revive` (`group.order`, `args: {template, text, to}`); первые три группа делает и сама.
+- На экране путь `enter {id: 'd1/n0001'}`; события потомка — с приставкой `n0001:`; правка внутри — только `body.impulse`, она превращается в `nest.push`.
+
+## Другие носители (R6, §9.4)
+
+`w.exotic = {rules, counters, list: [{id: x0001, kind: plasma|network|swarm, name, nodes, links, charge, order, stable, sync, parent, born}]}`; `params.exotic = 'on'`. Шесть правил каждой формы — `laws/forms.js`. Команды `form.add {kind, nodes, links?, name?, charge?, order?}`, `form.remove {id}`, `form.link {id, a, b, on}`; в описании мира `exotic: {forms: [...]}`.
+
+## Расширения (R6, §15.3)
+
+`{format: 'architect.extension', schemaVersion: '1.0', class: law|instrument, id, version, title, note?, params: {k: {value, unit}}, …}`. Закон: `when?`, `writes: [{to: acceleration|heating, value}]`. Прибор: `value, over: body|total|mean|max, every, error, delay`. Выражение — число, имя величины, `$параметр`, `{value, unit}` или `[операция, …]`; `laws/expr.js: compile(tree, {params})` проверяет типы и размерности, `OPS`, `VARS`, `WORLD_VARS`, `EXPR_LIMITS` (256 узлов, глубина 16, 2·10⁶ операций на такт).
+
+`w.laws = [{id, hash, since, def}]`, `w.gauges = [{id: j001, hash, body, def, next, count, queue, log, lost}]`. Команды `law.install {def}`, `law.remove {id}` — до старта или в начале новой ветви; `gauge.add {def, body?}`, `gauge.remove {id}` — в любой момент. В хеш входит смысл правила (`hash`), а не название.
+
+`readFile` → `kind: 'snapshot'`, `missing`, если правила мира или операции в нём неизвестны сборке: исполнитель показывает мир (`frame.frozen`) и отвергает всё, что его двигает.
+
+Реестр представлений страницы — `runtime/extensions.js`: прибор обязан объявить `reads, error, delay`, закон — `version, phase`.
+
+## Досье тезисов и Philosynth (R6, §15.4)
+
+`io/thesis.js`: `{source: {system, concept, title, revision, …}, theses: [{id, text, kind, interpretation, limits, comments, forms: [{id, rule, title, interpretation, assumptions, limits, expected}]}], rules: [{id, version, title, config}], experiments, equivalences}`. `editDossier(d, kind, q)`, `runExperiment`, `recordExperiment`, `equivalence`, `renewDossier`, `dossierText`; файл `architect.thesis` 1.0. Досье лежит и в файле опыта (`thesis`), на мир и хеши не влияет.
+
+`io/philosynth.js`: `readPhilosynth(html)` читает HTML-выгрузку с `philosynth-state` версии 2; `attachDossier(html, file, report)` вставляет досье между метками, `detachDossier` возвращает исходный файл байт в байт.
+
+Запросы: `thesis.get|new|edit|drop|run|open|record|compare|file|report|attach`.
+
 ## Файл прототипа 1.0
 
 `{version: '1.0', cosmology, philosophy, parameters: {gravityConstant, …}, objects: [{type, position:[3], velocity:[3], mass, …}], statistics: {totalTime}, camera}`

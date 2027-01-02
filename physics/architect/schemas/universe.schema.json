@@ -1832,6 +1832,10 @@
         "type": "string",
         "pattern": "^g\\d{4,}$"
        },
+       "hostName": {
+        "type": "string",
+        "maxLength": 120
+       },
        "name": {
         "type": "string",
         "maxLength": 120
@@ -1850,6 +1854,11 @@
         "type": "number",
         "minimum": 0,
         "maximum": 1.7976931348623157e+308
+       },
+       "due": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 64
        },
        "acc": {
         "type": "number",
@@ -2004,10 +2013,12 @@
        "root",
        "parent",
        "host",
+       "hostName",
        "name",
        "level",
        "rate",
        "keep",
+       "due",
        "acc",
        "given",
        "spent",

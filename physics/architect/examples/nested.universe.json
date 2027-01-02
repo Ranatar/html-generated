@@ -2,7 +2,7 @@
  "format": "architect.universe",
  "schemaVersion": "2.0",
  "engineVersion": "0.6.0",
- "worldHash": "540d71eabed98a0fefaf98630069ba8bfcbf0d6663acaa2056e780b0d49cd5df",
+ "worldHash": "f545b6601498ce1e7bcb78dfe22f7e09b5667d95352f44ab0e44127877b2b542",
  "world": {
   "format": "architect.world",
   "schema": "2.0",
@@ -1647,10 +1647,12 @@
      "root": "n0001",
      "parent": null,
      "host": "g0001",
+     "hostName": "Вычислители",
      "name": "Малый мир",
      "level": 1,
      "rate": 1,
      "keep": 5,
+     "due": 0,
      "acc": 0,
      "given": 2700,
      "spent": 2700,
@@ -2324,6 +2326,6 @@
    "copies": []
   }
  },
- "contentHash": "680aae7ce2ffa332195881dd345b5af78d1cb764c044e845239cfe88a31b76a9",
+ "contentHash": "8e433e1ad68c160fb590a87d4026f1357c3426e72176f9dafebcd2c5e3984793",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

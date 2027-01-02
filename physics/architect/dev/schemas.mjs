@@ -6,7 +6,7 @@ import { PROFILES, PARAMS, ENGINE_VERSION } from '../src/laws/params.js';
 import { COMPONENTS, KIND_INFO } from '../src/laws/components.js';
 import { INSTRUMENTS } from '../src/observation/signals.js';
 import { TASKS } from '../src/scenarios/tasks.js';
-import { LIMITS, RULES, createWorld, physicalHash } from '../src/core/world.js';
+import { LIMITS, RULES, createWorld } from '../src/core/world.js';
 import { run } from '../src/core/step.js';
 import { SCHEMA, experimentFile, worldFile } from '../src/io/files.js';
 import { METRIC_COLUMNS, OBSERVATION_COLUMNS, metricsCsv, observationsCsv } from '../src/io/tables.js';
@@ -106,7 +106,7 @@ const mail = obj({ t: plus, up: B, text: letters, tick: nat });
 const exotic = obj({ rules: rules(FORM_RULES), counters: obj({ form: nat }), list: arr(obj({ id: id('x'), kind: { enum: Object.keys(FORMS) }, name: text, nodes: arr(id('b'), { minItems: 1, uniqueItems: true }), links: arr(arr(id('b'), { minItems: 2, maxItems: 2 }), { maxItems: 256 }), charge: plus, order: N(0, 1), stable: B, sync: plus, parent: nil(id('x')), born: plus }), { maxItems: FORM_LIMITS.forms }) });
 const nested = obj({
   rules: rules(NEST_RULES), counters: obj({ sim: nat, copy: nat }),
-  sims: arr(obj({ id: id('n'), root: id('n'), parent: nil(id('y')), host: id('g'), name: text, level: { type: 'integer', minimum: 1, maximum: 3 }, rate: N(0, 1000), keep: plus, acc: plus, given: plus, spent: plus, paid: plus, memory: plus, flow: N(0, 1), ticks: nat, sent: nat, heard: nat, mail: arr(mail, { maxItems: NEST_LIMITS.mail }), born: plus, phase: { enum: Object.keys(PHASES_NEST) }, why: word, log: arr(obj({ t: plus, tick: nat, phase: { enum: Object.keys(PHASES_NEST) }, why: word }), { maxItems: NEST_LIMITS.log }), world: nil(ref('world')) }), { maxItems: NEST_LIMITS.sims }),
+  sims: arr(obj({ id: id('n'), root: id('n'), parent: nil(id('y')), host: id('g'), hostName: text, name: text, level: { type: 'integer', minimum: 1, maximum: 3 }, rate: N(0, 1000), keep: plus, due: N(0, NEST_LIMITS.ticks), acc: plus, given: plus, spent: plus, paid: plus, memory: plus, flow: N(0, 1), ticks: nat, sent: nat, heard: nat, mail: arr(mail, { maxItems: NEST_LIMITS.mail }), born: plus, phase: { enum: Object.keys(PHASES_NEST) }, why: word, log: arr(obj({ t: plus, tick: nat, phase: { enum: Object.keys(PHASES_NEST) }, why: word }), { maxItems: NEST_LIMITS.log }), world: nil(ref('world')) }), { maxItems: NEST_LIMITS.sims }),
   copies: arr(obj({ id: id('y'), sim: id('n'), root: id('n'), name: text, holder: id('g'), from: id('g'), made: plus, tick: nat, cells: plus, world: ref('world'), rate: plus, keep: plus, way: nil(obj({ x: vec(), t: plus })) }), { maxItems: NEST_LIMITS.copies }),
 });
 const outer = obj({ level: { type: 'integer', minimum: 1, maximum: 3 }, depth: { type: 'integer', minimum: 1, maximum: 3 }, inbox: arr(obj({ id: word, text: letters }), { maxItems: NEST_LIMITS.mail }), jolts: arr(obj({ body: word, size: plus }), { maxItems: NEST_LIMITS.mail }), outbox: arr(obj({ id: word, t: plus, tick: nat, name: word, text: letters }), { maxItems: NEST_LIMITS.mail }), suspects: list(word) });
@@ -199,7 +199,7 @@ function examples() {
     ...Object.fromEntries(['idealism', 'process', 'wormhole', 'trace', 'hidden'].map((k) => [`examples/${k}.universe.json`, worldFile(run(createWorld(SCENARIOS[k].config()).world, 300).world, DATE)])), 'examples/bad-net.universe.json': spoil(worldFile(createWorld(SCENARIOS.idealism.config()).world, DATE), (f) => { f.world.net.streams[0].id = 'поток'; }),
     'examples/drag.extension.json': exampleLaw, 'examples/kinetic.extension.json': exampleGauge, 'examples/bad-op.extension.json': { ...exampleLaw, writes: [{ to: 'acceleration', value: ['fetch', 'v'] }] },
     'examples/fracture.thesis.json': dossierFile(exampleDossier(), DATE), 'examples/bad-rating.thesis.json': spoil(dossierFile(exampleDossier(), DATE), (f) => { f.dossier.theses[0].truth = 0.9; }),
-    'examples/nested.universe.json': worldFile(run(createWorld(SCENARIOS.nested.config()).world, 300).world, DATE), 'examples/carriers.universe.json': worldFile(run(createWorld(SCENARIOS.carriers.config()).world, 300).world, DATE), 'examples/bad-alien.universe.json': spoil(worldFile(createWorld(pairConfig()).world, DATE), (f) => { f.world.rules['gravity.pairs'] = 99; f.worldHash = physicalHash(f.world); }),
+    'examples/nested.universe.json': worldFile(run(createWorld(SCENARIOS.nested.config()).world, 300).world, DATE), 'examples/carriers.universe.json': worldFile(run(createWorld(SCENARIOS.carriers.config()).world, 300).world, DATE),
     'examples/orbit.metrics.csv': metricsCsv(frame, series), 'examples/merger.observations.csv': observationsCsv({ branch: 'main', instruments: merger.branches.get('main').head.instruments }),
   };
 }

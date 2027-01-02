@@ -1,4 +1,5 @@
 // Панель роли (§11.1): запас демиурга и след, приборы и модель исследователя, хозяйство внутреннего наблюдателя.
+import { PHASES_NEST } from '../systems/nested.js';
 import { h, num, plural, show, text } from './dom.js';
 import { app, ask, body, command, nameOf, refresh, say, units } from './app.js';
 import { confirmDialog, frameOf, openDialog } from './dialogs.js';
@@ -57,11 +58,12 @@ function buildStudy() {
 
 // ---------- внутренний наблюдатель ----------
 function buildInner() {
-  const state = facts(), sky = h('div'), claims = h('div'), acts = h('div', { class: 'row' }, button('Попросить сделать', () => orderDialog({ ...app.frame.inner, id: 'self' }), 'primary'), button('Снять просьбу', () => command('group.order', { id: 'self', deed: null })), button('Архив', () => archiveDialog('self'))), box = h('div', { id: 'inner' }, state.dl, acts, h('p', { class: 'sub' }, 'Что известно о небе'), sky, h('p', { class: 'sub' }, 'Догадки'), claims); const WHAT = { flux: 'поток', place: 'температура', orbit: 'размер орбиты', end: 'конец' };
+  const state = facts(), sky = h('div'), claims = h('div'), inside = h('div'), acts = h('div', { class: 'row' }, button('Попросить сделать', () => orderDialog({ ...app.frame.inner, id: 'self' }), 'primary'), button('Снять просьбу', () => command('group.order', { id: 'self', deed: null })), button('Архив', () => archiveDialog('self'))), box = h('div', { id: 'inner' }, state.dl, acts, h('p', { class: 'sub' }, 'Что известно о небе'), sky, h('p', { class: 'sub' }, 'Догадки'), claims, inside); const WHAT = { flux: 'поток', place: 'температура', orbit: 'размер орбиты', end: 'конец' };
   return { el: box, update(f) {
     const q = f.inner; show(acts, q.alive); if (!q.alive) { state.set([['Сообщество', 'погибло']]); sky.replaceChildren(); claims.replaceChildren(h('p', { class: 'dim' }, 'Раскройте мир, чтобы узнать, что произошло.')); return; }
     state.set([['Сообщество', q.name], ['Людей', num(q.people, 4)], ['Запас энергии', num(q.energy, 3)], ['Умеет', q.tech.map((k) => TECHS[k].label.toLowerCase()).join(', ') || 'ничего'], ['Цель', GOALS[q.goal] ?? q.goal], ['Просьба', q.order ? DEEDS[q.order.deed] : 'нет'], ['Записей', String(q.records)], ['Укрытие', num(q.shelter, 2)]]);
     sky.replaceChildren(q.sky.length ? table(['Что', 'Измерений', 'Последнее', 'Давность'], q.sky.map((s) => [s.name, String(s.records), s.last ? `${WHAT[s.last.topic]} ${num(s.last.value, 4)}${s.last.error ? ` ± ${num(s.last.error, 2)}` : ''}` : '—', s.last ? `${num(s.last.age, 3)} ${units().T}` : '—'])) : h('p', { class: 'dim' }, 'Наблюдений ещё не было.'), q.groups.length ? h('p', { class: 'dim' }, `На связи: ${q.groups.map((g) => g.name).join(', ')}.`) : '');
+    inside.replaceChildren(...(q.nested ? [h('p', { class: 'sub' }, 'Ваш вложенный мир'), table(['Мир', 'Состояние', 'Его время', 'Потрачено', 'Ответов'], q.nested.sims.map((s) => [s.name, `${PHASES_NEST[s.phase]}${s.why ? `: ${s.why}` : ''}`, s.t === null ? '—' : num(s.t, 4), num(s.paid, 3), String(s.heard)])), ...q.nested.sims.flatMap((s) => s.mail.slice(-4).map((m) => h('p', { class: 'dim' }, `${m.up ? 'От них' : 'К ним'}: «${m.text}»`))), q.nested.copies.length ? h('p', { class: 'dim' }, `Копий на хранении: ${q.nested.copies.length}.`) : ''] : []));
     claims.replaceChildren(q.claims.length ? table(['О чём', 'Предположение', 'Сошлось', 'Вывод'], q.claims.map((c) => [c.about, CLAIMS[c.claim], `${c.hits} из ${c.hits + c.misses}`, { open: 'не проверена', confirmed: 'подтверждена', refuted: 'опровергнута' }[c.status]])) : h('p', { class: 'dim' }, 'Пока нет: нужно не меньше трёх измерений светила.'));
   } };
 }

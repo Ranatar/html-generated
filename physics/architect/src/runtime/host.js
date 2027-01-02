@@ -233,7 +233,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     },
     /** Сколько будет стоить вмешательство и кого оно затронет — до того, как его сделать. */
     quote({ kind, payload }) {
-      need(); const root = shown(), w = scene(root), cmd = scenes.route(root, domain, kind, translate(root, kind, payload)); if (cmd.ds) return { ok: true, quote: { cost: 0, left: null, ok: false, reason: cmd.ds[0].message, touched: [] } };
+      need(); const root = shown(), w = scene(root), own = { kind, payload: translate(root, kind, payload) }, cmd = scenes.route(root, domain, own.kind, own.payload); if (cmd.ds) return { ok: true, quote: { cost: 0, left: null, ok: false, reason: cmd.ds[0].message, touched: [] } };
       // примерка: команда исполняется на неизменяемом мире и выбрасывается, поэтому ответ всегда совпадает с настоящим
       const limit = limited(kind, payload), try_ = apply({ ...root, pending: [] }, [{ id: 'примерка', tick: root.tick, seq: root.applied.length + root.pending.length + 1, ...cmd }]), bad = limit ?? (try_.accepted.length ? null : try_.diagnostics[0]), list = own.kind === 'batch' ? own.payload?.commands ?? [] : [own];
       const all = (Array.isArray(list) ? list : []).map((c) => { const d = c?.kind === 'domain.command' ? root.cosmos?.domains.find((x) => x.id === c.payload?.domain)?.world : null, at = d ?? w; return d && !c.payload.command ? null : quote(at, d ? c.payload.command : c ?? {}, at === root ? null : root); }).filter(Boolean);
@@ -255,7 +255,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     'scenario.verify'({ scenario }) { const r = verify(scenario); return { ok: r.ok, diagnostics: r.diagnostics, trials: r.trials.map((t) => ({ ...t, label: TRIAL_KINDS[t.kind] })) }; },
     'scenario.trial'({ scenario, kind }) { return { ok: true, trial: runTrial(scenario, kind) }; },
     /** Открыть область на экране; null — весь космос. */
-    enter({ id = null }) { need(); if (id !== null && !scenes.at(shown(), id)) return { ok: false }; domain = id; return { ok: true }; },
+    enter({ id = null }) { need(); if (id !== null && (typeof id !== 'string' || !scenes.at(shown(), id))) return { ok: false, diagnostics: [diag('scene.missing', 'id', 'Такого мира внутри нет.')] }; domain = id; return { ok: true }; },
     /** Отмена: ветвь из состояния перед последней правкой (не заданием) активной ветви. */
     undo() {
       need(); halt(); closeView();

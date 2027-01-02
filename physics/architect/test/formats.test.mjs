@@ -51,3 +51,9 @@ test('§14.1 архив опыта: туда и обратно, подмена �
   // заявлено меньше, чем внутри: распаковка останавливается на заявленном размере
   const bomb = await zip([{ name: 'a', data: 'я'.repeat(1e5) }]), at = listZip(bomb)[0], v = new DataView(bomb.buffer); let c = bomb.length - 22; c = v.getUint32(c + 16, true); v.setUint32(c + 24, 10, true); await assert.rejects(unzip(bomb), (e) => e.code === 'zip.bomb'); assert.ok(at.size > 1e5);
 });
+test('§14.1 поля мира и тела в файле — те же, что в схеме: лишнее отвергается', async () => {
+  const { readFile, worldFile } = await import('../src/io/files.js'), { createWorld } = await import('../src/core/world.js'), { pairConfig } = await import('../src/scenarios/catalog.js'), { default: fs } = await import('node:fs');
+  const w = createWorld(pairConfig()).world, codes = (x) => readFile(JSON.stringify(worldFile(x))).diagnostics.map((d) => d.code), D = JSON.parse(fs.readFileSync(new URL('../schemas/universe.schema.json', import.meta.url))).$defs, src = fs.readFileSync(new URL('../src/io/files.js', import.meta.url), 'utf8');
+  assert.deepEqual(codes(w), []); assert.ok(codes({ ...w, лишнее: 1 }).includes('world.field')); assert.ok(codes({ ...w, entities: w.entities.map((b) => ({ ...b, mana: 1 })) }).includes('body.field'));
+  for (const [name, def] of [['WORLD_FIELDS', 'world'], ['BODY_FIELDS', 'body']]) assert.deepEqual(src.match(new RegExp(`${name} = new Set\\('([^']+)'`))[1].split(',').sort(), Object.keys(D[def].properties).sort());
+});

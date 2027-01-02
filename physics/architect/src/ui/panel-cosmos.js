@@ -14,8 +14,8 @@ const pick = (id) => { app.selected = app.selected === id ? null : id; refresh(t
 const item = (id, kind, name, note) => h('li', {}, h('button', { class: id === app.selected ? 'on' : '', 'aria-pressed': String(id === app.selected), onclick: () => pick(id) }, h('i', { class: 'dot ' + kind }), h('b', {}, name), h('span', {}, note)));
 
 export function buildCosmosLeft(root, place) {
-  const back = h('button', { class: 'small', id: 'leave', onclick: () => enter(null) }, '← Ко всему космосу'), where = h('p', { class: 'dim' });
-  const inside = h('div', { id: 'inside' }, h('h2', {}, 'Область'), where, back);
+  const back = h('button', { class: 'small', id: 'leave', onclick: () => enter(app.frame.where.length > 1 ? app.frame.where.at(-2).path : null) }, '← Наружу'), where = h('p', { class: 'dim' });
+  const label = h('h2', {}, 'Область'), inside = h('div', { id: 'inside' }, label, where, back);
   const domains = h('ul', { class: 'bodies', id: 'domains' }), channels = h('ul', { class: 'tools-list', id: 'channels' }), halos = h('ul', { class: 'bodies' }), haloNote = h('p', { class: 'dim' });
   const areas = h('div', {}, h('h2', {}, 'Области'), h('p', { class: 'dim' }, 'У каждой свои законы, тела и часы. Без канала они не влияют друг на друга.'), domains, h('div', { class: 'row' }, h('button', { class: 'small', onclick: domainDialog }, 'Добавить область'), h('button', { class: 'small', id: 'newChannel', onclick: channelDialog }, 'Проложить канал')), channels);
   const halo = h('div', {}, h('h2', {}, 'Гало'), halos, haloNote);
@@ -26,7 +26,7 @@ export function buildCosmosLeft(root, place) {
     if (!f || f.empty) return;
     const c = f.cosmos, top = !!c && !f.domain;
     show(inside, !!f.domain); show(areas, top); show(halo, top && !!c.grid);
-    if (f.domain) { const d = c.domains.find((x) => x.id === f.domain); text(where, `«${d.name}», ${PROFILES[d.profile].label.toLowerCase()} профиль. Своё время ${num(f.local.t, 5)} ${units().T}, тактов на общий такт: ${d.per.num}/${d.per.den}.`); }
+    if (f.domain) text(label, f.outer ? 'Вложенный мир' : 'Область'); if (f.outer) text(where, `«${f.where.at(-1).name}», уровень ${f.outer.level}. Своё время ${num(f.local.t, 5)}: идёт только на оплаченные шаги. Отсюда можно лишь толкнуть тело импульсом, остальное — сообщением из мира хоста.`); else if (f.domain) { const d = c.domains.find((x) => x.id === f.domain); text(where, `«${d.name}», ${PROFILES[d.profile].label.toLowerCase()} профиль. Своё время ${num(f.local.t, 5)} ${units().T}, тактов на общий такт: ${d.per.num}/${d.per.den}.`); }
     if (!top) { key = ''; return; }
     const k = [f.gen, app.selected, c.domains.map((d) => d.id + d.name + d.bodies).join(), c.channels.map((q) => q.id + q.name).join(), c.parcels.length, c.grid?.halos.map((q) => q.id + q.stars.length + q.past.count).join(), f.past].join('|');
     if (k === key) return;

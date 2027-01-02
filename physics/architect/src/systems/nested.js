@@ -2,6 +2,7 @@
 // который шагает только на оплаченные операции. Уровни связаны лишь описанным здесь интерфейсом: сообщение или толчок
 // вниз, ответ и сводка наверх. Чужого кода нет: потомок задаётся тем же описанием, что и любой другой мир.
 import { norm, sub } from '../core/vec.js';
+import { ruleOf } from './declared.js';
 import { noteDown } from './society.js';
 
 export const NEST_RULES = { 'nest.step': 1, 'nest.copy': 1, 'nest.ports': 1 };
@@ -12,10 +13,12 @@ export const isLive = (q) => q.phase !== 'ended';
 export const makeNested = () => ({ rules: NEST_RULES, counters: { sim: 0, copy: 0 }, sims: [], copies: [] });
 export const nestId = (k, n) => k + String(n).padStart(4, '0');
 
-/** Операций на один такт мира: пары тел, жители, среды. Число зависит только от состояния. */
+const sum = (list, f) => (list ?? []).reduce((s, x) => s + f(x), 0);
+/** Операций на один такт мира: пары тел, жители, среды, формы, законы и приборы из файла. Число зависит только от состояния. */
 export function opsOf(w) {
   const n = w.entities.length, s = w.society?.groups.length ?? 0, l = w.life?.list.reduce((a, h) => a + 4 + h.lines.length, 0) ?? 0;
-  return 10 + n * (n + 1) + 20 * s + 5 * l + 20 * (w.exotic?.list.length ?? 0);
+  return 10 + n * (n + 1) + 20 * s + 5 * l + sum(w.exotic?.list, (f) => 10 + f.nodes.length + f.links.length)
+    + sum([...(w.laws ?? []), ...(w.gauges ?? [])], (x) => ruleOf(x.def).cost(n)) + 5 * (w.instruments.length + (w.minds?.subjects.length ?? 0) + sum(w.structures && [w.structures.gates, w.structures.strings, w.structures.zones], (x) => x.length));
 }
 /** Сколько чисел занимает мир: вместе с архивами его групп и его собственными потомками. */
 export function cellsOf(w) {
@@ -23,8 +26,20 @@ export function cellsOf(w) {
   return 40 + 24 * w.entities.length + arch + life + inner;
 }
 const hOf = (w) => w.step.num / w.step.den;
-/** Больше этого собственные потомки мира за один его такт не потратят. */
-const innerBound = (w) => (w.nested && w.params.nesting === 'on' ? new Set(w.nested.sims.filter(isLive).map((q) => q.host)).size * w.params.nestPower * hOf(w) : 0);
+/**
+ * Сколько тактов положено потомку за такт хоста, сколько операций стоит один его такт вместе с тем, что успеют потратить
+ * его собственные потомки, и сколько надо докупить. due — положенные, но ещё не сделанные такты: быстрее темпа часы не идут.
+ */
+export function orderOf(q, h) {
+  const order = q.rate * h / hOf(q.world), allow = Math.min(NEST_LIMITS.ticks, order), need = needOf(q.world), due = Math.min(NEST_LIMITS.ticks, q.due + allow);
+  return { order, need, due, want: Math.max(0, due * need - q.acc) };
+}
+const needOf = (w) => opsOf(w) + innerBound(w);
+function innerBound(w) {
+  if (!w.nested || w.params.nesting !== 'on') return 0; const h = hOf(w), by = new Map();
+  for (const q of w.nested.sims) if (isLive(q) && q.phase !== 'paused' && q.phase !== 'halted') by.set(q.host, (by.get(q.host) ?? 0) + orderOf(q, h).want);
+  let s = 0; for (const x of by.values()) s += Math.min(x, w.params.nestPower * h); return s;
+}
 /** Оплачено операций миром и всеми его копиями вместе: квота у них общая. */
 export const usedOf = (n, root) => n.sims.reduce((s, q) => (q.root === root ? s + q.given : s), 0);
 const spentInside = (w) => w.nested?.sims.reduce((s, q) => s + q.given, 0) ?? 0;
@@ -34,31 +49,34 @@ export const pay = (s, id, x) => ({ ...s, groups: s.groups.map((g) => (g.id === 
 
 /**
  * Такт вложенных миров после такта обществ.
- * ctx: {p, h, t, at: Map(id → тело), advance, record(sim, event, world)}
+ * ctx: {p, h, t, at: Map(id → тело), gone: Map(id группы → от чего её не стало), advance, record(sim, event, world)}
  * @returns {{nested, society, events}}
  */
 export function runNested(n0, society0, ctx) {
   const { p, h, t, at } = ctx, price = p.nestCost / 1000, events = []; let n = { ...n0 }, society = society0;
   const emit = (kind, who, facts, more = {}) => events.push({ kind, participants: who, ruleId: 'nest.step', facts, ...more });
   const group = (id) => society?.groups.find((g) => g.id === id), take = (id, x) => { society = pay(society, id, x); }, power = new Map();
-  const turn = (q, phase, why, kind, facts = {}) => { emit(kind, [q.id, q.host], { name: q.name, hostName: group(q.host)?.name ?? q.host, why, ticks: q.ticks, ...facts }); return logged(q, t, phase, why); };
+  const turn = (q, phase, why, kind, facts = {}) => { emit(kind, [q.id, q.host], { name: q.name, hostName: group(q.host)?.name ?? q.hostName, why, ticks: q.ticks, ...facts }); return logged(q, t, phase, why); };
   /** Конец: живое состояние пропадает, остаются история и копии. */
   const end = (q, why) => ({ ...turn(q, 'ended', why, 'nest.ended', { copies: n.copies.filter((c) => c.root === q.root).length }), world: null });
 
   n.sims = n.sims.map((q0) => {
-    let q = q0; if (!isLive(q)) return q; const g = group(q.host); if (!g) return end(q, 'хост погиб');
+    let q = q0; if (!isLive(q)) return q; const g = group(q.host); if (!g) { const how = ctx.gone?.get(q.host); return end(q, how === 'переселились все' ? 'хост переселился и бросил вычисления' : how ? `хост погиб: ${how}` : 'хост погиб'); }
     // память занята и тогда, когда мир стоит
     const fee = p.nestMemory * cellsOf(q.world) / 1000 * h; if (fee > g.energy) { take(q.host, g.energy); return end({ ...q, paid: q.paid + g.energy }, 'нечем оплатить память'); }
     take(q.host, fee); q = { ...q, paid: q.paid + fee, memory: q.memory + fee };
     if (q.phase === 'paused' || q.phase === 'halted') return q;
-    const cost = opsOf(q.world), inner = innerBound(q.world), need = cost + inner, left = p.nestQuota - usedOf({ sims: n0.sims.map((x) => (x.id === q.id ? q : n.sims.find((y) => y.id === x.id) ?? x)) }, q.root);
+    // заведённый группой в этот самый такт начинает со следующего: его расход ещё никто не закладывал в цену
+    if (q.born === t && !q.given) return q;
+    const { order, need, due, want } = orderOf(q, h), left = p.nestQuota - usedOf({ sims: n0.sims.map((x) => (x.id === q.id ? q : n.sims.find((y) => y.id === x.id) ?? x)) }, q.root);
     if (left + q.acc < need) return q.phase === 'exhausted' ? q : turn(q, 'exhausted', 'квота операций исчерпана', 'nest.exhausted', { quota: p.nestQuota });
     if (q.phase === 'exhausted') q = turn(q, 'running', 'квота увеличена', 'nest.resumed');
-    const want = Math.min(NEST_LIMITS.ticks, q.rate * h / hOf(q.world)) * need, room = Math.max(0, p.nestPower * h - (power.get(q.host) ?? 0)), rich = price > 0 ? Math.max(0, group(q.host).energy - q.keep) / price : Infinity, give = Math.max(0, Math.min(want, room, rich, left));
+    const room = Math.max(0, p.nestPower * h - (power.get(q.host) ?? 0)), rich = price > 0 ? Math.max(0, group(q.host).energy - q.keep) / price : Infinity, give = Math.max(0, Math.min(want, room, rich, left));
     power.set(q.host, (power.get(q.host) ?? 0) + give); take(q.host, give * price);
-    const blend = Math.min(1, h / (5 * p.planStep)), flow = q.flow + ((want > 0 ? give / want : 1) - q.flow) * blend;
-    q = { ...q, acc: q.acc + give, given: q.given + give, paid: q.paid + give * price, flow };
-    if (flow < 0.9 && q.phase === 'running') q = turn(q, 'slow', rich <= room ? 'хосту не хватает энергии' : 'хосту не хватает мощности', 'nest.slowed', { flow });
+    // неоплаченное время пропадает: потомок отстаёт и потом не догоняет
+    const got = give >= want ? due : Math.min(due, (q.acc + give) / need), part = order > 0 ? Math.min(1, Math.max(0, (got - q.due) / order)) : 1, blend = Math.min(1, h / (5 * p.planStep)), flow = q.flow + (part - q.flow) * blend;
+    q = { ...q, due: got, acc: q.acc + give, given: q.given + give, paid: q.paid + give * price, flow };
+    if (flow < 0.9 && q.phase === 'running') q = turn(q, 'slow', give >= want ? `за такт хоста потомок делает не больше ${NEST_LIMITS.ticks} своих` : rich <= room ? 'хосту не хватает энергии' : 'хосту не хватает мощности', 'nest.slowed', { flow });
     else if (flow > 0.99 && q.phase === 'slow') q = turn(q, 'running', 'средств снова хватает', 'nest.resumed', { flow });
     return q;
   });
@@ -66,9 +84,9 @@ export function runNested(n0, society0, ctx) {
   n.sims = n.sims.map((q0) => {
     let q = q0; if (!['running', 'slow'].includes(q.phase)) return q;
     for (let i = 0; i < NEST_LIMITS.ticks; i++) {
-      const cost = opsOf(q.world); if (q.acc < cost + innerBound(q.world)) break;
+      const cost = opsOf(q.world); if (q.due < 1 - 1e-9 || q.acc < needOf(q.world) * (1 - 1e-12)) break;
       const r = ctx.advance(q.world); if (!r.ok) { q = turn({ ...q, world: r.world }, 'halted', r.world.halted.message, 'nest.halted', { code: r.world.halted.code }); break; }
-      const used = cost + spentInside(r.world) - spentInside(q.world); q = { ...q, world: r.world, acc: q.acc - used, spent: q.spent + used, ticks: q.ticks + 1 };
+      const used = cost + spentInside(r.world) - spentInside(q.world); q = { ...q, world: r.world, due: Math.max(0, q.due - 1), acc: Math.max(0, q.acc - used), spent: q.spent + used, ticks: q.ticks + 1 };
       for (const e of r.events) ctx.record(q, e, r.world);
     }
     return q.world.outer?.outbox.length ? answers(q) : q;

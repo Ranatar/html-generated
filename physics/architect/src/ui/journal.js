@@ -5,6 +5,7 @@ import { COMPONENTS } from '../laws/components.js';
 import { PARAMS } from '../laws/params.js';
 import { LIVING, LIVING_CATEGORIES, LIVING_FACTS, LIVING_RULES } from './journal-living.js';
 import { MORE, MORE_CATEGORIES, MORE_FACTS, MORE_RULES } from './journal-more.js';
+import { R6, R6_CATEGORIES, R6_FACTS, R6_RULES } from './journal-r6.js';
 import { PHASES } from '../laws/cosmology.js';
 
 /** Масштаб: обычным числом, а очень большой или малый — степенью e. */
@@ -25,7 +26,7 @@ const REMNANT = { whitedwarf: 'белый карлик', neutronstar: 'нейт�
 const SIGNAL = { gravity: 'гравитационная волна', light: 'вспышка' };
 
 const T = {
-  ...LIVING, ...MORE,
+  ...LIVING, ...MORE, ...R6,
   'body.added': (e) => `Добавлено: ${KINDS[e.facts.after.kind]} «${e.facts.after.name}», масса ${num(e.facts.after.m)}`,
   'body.removed': (e) => `Удалено тело «${e.facts.before.name}»`,
   'body.edited': (e, name) => `«${name(e.participants[0])}»: ${changes(e.facts.before, e.facts.after).map((c) => `${c[0]} ${c[1]} → ${c[2]}`).join(', ') || 'без изменений'}${e.facts.fuelAdded ? `; внесено топлива ${num(e.facts.fuelAdded, 3)}` : ''}`,
@@ -67,11 +68,11 @@ export const ORIGIN = { law: 'закон', author: 'правка', scenario: 'с
 
 export const CATEGORIES = {
   all: ['Все события', () => true], motion: ['Столкновения', (k) => /^(body\.merged|tracer|compact)/.test(k)], stars: ['Звёзды и газ', (k) => /^(star|cloud|quasar)/.test(k)], climate: ['Климат', (k) => /^climate/.test(k)],
-  galaxies: ['Галактики', (k) => /^galaxy/.test(k)], signals: ['Сигналы и приборы', (k) => /^(signal|instrument)/.test(k)], space: ['Пространство и структура', (k) => /^(space|structure)/.test(k)], domains: ['Области и каналы', (k) => /^(domain|channel)/.test(k)], ...LIVING_CATEGORIES, ...MORE_CATEGORIES, author: ['Мои правки', (k, e) => e.origin === 'author' && !k.startsWith('task')], tasks: ['Задания', (k) => /^task/.test(k)],
+  galaxies: ['Галактики', (k) => /^galaxy/.test(k)], signals: ['Сигналы и приборы', (k) => /^(signal|instrument)/.test(k)], space: ['Пространство и структура', (k) => /^(space|structure)/.test(k)], domains: ['Области и каналы', (k) => /^(domain|channel)/.test(k)], ...LIVING_CATEGORIES, ...MORE_CATEGORIES, ...R6_CATEGORIES, author: ['Мои правки', (k, e) => e.origin === 'author' && !k.startsWith('task')], tasks: ['Задания', (k) => /^task/.test(k)],
 };
 /** Правило, по которому случилось событие, — словами. */
 export const RULE_TEXT = {
-  ...LIVING_RULES, ...MORE_RULES,
+  ...LIVING_RULES, ...MORE_RULES, ...R6_RULES,
   'contact.merge': 'Тела сошлись ближе суммы радиусов. Масса и импульс сохраняются, потерянная энергия движения уходит в тепло.',
   'star.main': 'Топливо расходуется пропорционально кубу массы. Когда запас кончается, звезда раздувается.', 'star.finish': 'Остаток определяет масса перед расширением: до 8 — белый карлик, до 20 — нейтронная звезда, дальше — чёрная дыра. Это условная таблица.',
   'cloud.form': 'Облако должно быть холоднее порога и плотнее порога дольше заданной задержки.', 'quasar.accretion': 'Газ падает в дыру с темпом, пропорциональным её массе.', 'climate.heat': 'Температура следует за потоком света с запаздыванием, которое задаёт теплоёмкость.',
@@ -80,7 +81,7 @@ export const RULE_TEXT = {
 };
 /** Названия величин в карточке события. */
 export const FACTS = {
-  ...MORE_FACTS, ...LIVING_FACTS,
+  ...R6_FACTS, ...MORE_FACTS, ...LIVING_FACTS,
   mass: 'Масса', heat: 'Тепло удара', ejected: 'Выброшено', progenitor: 'Масса до расширения', remnantMass: 'Масса остатка', luminosity: 'Светимость', lasts: 'Продлится', left: 'Осталось газа', density: 'Плотность', waited: 'Ждало', temperature: 'Температура, K', flux: 'Поток', before: 'Поток тактом раньше', stress: 'Время вне диапазона',
   closest: 'Наименьшее расстояние', gasBefore: 'Газа до встречи', gasLost: 'Потеряно газа', lasted: 'Длилась встреча', held: 'Связаны и перекрыты', distance: 'Расстояние', speed: 'Скорость', energy: 'Энергия', delay: 'Задержка', emitted: 'Испущено', received: 'Принято', value: 'Показание', cloudMass: 'Масса облака', fuelAdded: 'Внесено топлива', fraction: 'Доля такта', amount: 'Количество', sent: 'Отправлено при t', metal: 'Доля тяжёлых элементов', disk: 'Диск', halo: 'Масса гало', lnA: 'ln a',
 };

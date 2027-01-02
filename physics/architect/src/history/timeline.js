@@ -51,15 +51,18 @@ export function advance(tl, ticks, shouldStop) {
   return { done, ok, events, diagnostics };
 }
 
+/** Все виды команд внутри одной: в пакетах и в посылках внутрь области. */
+const kindsIn = (c, depth = 0) => (!c || typeof c !== 'object' || depth > 8 ? [] : [c.kind, ...(c.kind === 'batch' && Array.isArray(c.payload?.commands) ? c.payload.commands.flatMap((x) => kindsIn(x, depth + 1)) : []), ...(c.kind === 'domain.command' ? kindsIn(c.payload?.command, depth + 1) : [])]);
+
 /** Команда к голове активной ветви. Перед вмешательством ставится точка. */
 export function issue(tl, source) {
   const command = ownCopy(source);
   const b = activeBranch(tl);
   // смена парадигмы — всегда новая ветвь: прежняя история остаётся такой, какой была
-  const kinds = (command?.kind === 'batch' && Array.isArray(command.payload?.commands) ? command.payload.commands : [command]).map((c) => (c?.kind === 'domain.command' ? c.payload?.command : c)?.kind), reform = kinds.includes('net.reform');
+  const kinds = kindsIn(command), reform = kinds.includes('net.reform'), later = Number.isFinite(command?.tick) && command.tick > b.head.tick;
   // закон из файла — до старта либо в начале новой ветви: прежняя история остаётся при своих законах
-  if (kinds.some((k) => k === 'law.install' || k === 'law.remove') && !(b.parent ? b.head.tick === b.forkTick : b.head.tick === 0)) return { world: b.head, events: [], accepted: [], diagnostics: [{ code: 'law.branch', path: 'kind', severity: 'error', message: 'Закон ставится до старта или в начале новой ветви.', fix: 'Создайте копию и поставьте закон в ней.', command: command.id ?? null }] };
-  if (reform && (!b.parent || b.log.length || b.head.tick !== b.forkTick)) return { world: b.head, events: [], accepted: [], diagnostics: [{ code: 'net.branch', path: 'kind', severity: 'error', message: 'Парадигма меняется только в начале новой ветви.', fix: 'Создайте копию и смените парадигму в ней.', command: command.id ?? null }] };
+  if (kinds.some((k) => k === 'law.install' || k === 'law.remove') && (later || !(b.parent ? b.head.tick === b.forkTick : b.head.tick === 0))) return { world: b.head, events: [], accepted: [], diagnostics: [{ code: 'law.branch', path: 'kind', severity: 'error', message: 'Закон ставится до старта или в начале новой ветви.', fix: 'Создайте копию и поставьте закон в ней.', command: command.id ?? null }] };
+  if (reform && (later || !b.parent || b.log.length || b.head.tick !== b.forkTick)) return { world: b.head, events: [], accepted: [], diagnostics: [{ code: 'net.branch', path: 'kind', severity: 'error', message: 'Парадигма меняется только в начале новой ветви.', fix: 'Создайте копию и смените парадигму в ней.', command: command.id ?? null }] };
   const before = b.head, r = apply(before, [{ ...command, branchId: b.id }]);
   if (r.accepted.length) {
     mark(b);

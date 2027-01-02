@@ -204,7 +204,7 @@ export function runSociety(s0, ctx) {
   }
   /** Вложенные миры: завести один, сберечь его у соседей при угрозе, однажды обратиться к жителям. */
   function inner(g, near, danger, know) {
-    const all = ctx.nested?.sims ?? [], own = all.find((q) => q.host === g.id && q.phase !== 'ended'), out = {}; if (!own) { if (g.energy >= 30 && !all.some((q) => q.host === g.id) && (ctx.level ?? 0) < (ctx.depth ?? 1)) out.nest = { use: 13 * know, cost: 0, template: g.energy >= 60 ? 'people' : 'pair' }; return out; }
+    const all = ctx.nested?.sims ?? [], own = all.find((q) => q.host === g.id && q.phase !== 'ended'), out = {}; if (!own) { if (g.energy >= 30 && !all.some((q) => q.host === g.id) && (ctx.level ?? 0) < (ctx.depth ?? 1)) out.nest = { use: 13 * know, cost: 0, template: g.energy < 60 ? 'pair' : (ctx.level ?? 0) + 1 < (ctx.depth ?? 1) ? 'thinkers' : 'people' }; return out; }
     const safe = near.find((o) => has(o, 'computing') && (o.body === g.body || has(g, 'radio') && has(o, 'radio'))); if (danger.length && safe && g.energy >= 3 && !ctx.nested.copies.some((c) => c.root === own.root && c.holder === safe.id && c.made > t - 10 * p.planStep)) out.backup = { use: 70, cost: 0, to: safe.id };
     if (!own.sent && g.energy >= 3 && own.world.society?.groups.some((o) => o.tech.includes('radio'))) out.speak = { use: 9 * know, cost: 0 };
     return out;

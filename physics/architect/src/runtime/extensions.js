@@ -1,5 +1,5 @@
 // Расширения трёх классов (§15.3). Представление получает готовую проекцию и ничего не меняет; прибор объявляет,
-// что слышит, погрешность и задержку; закон ставится только до старта мира. Внешнего кода нет: всё в сборке.
+// что слышит, погрешность и задержку; закон ставится только до старта мира. Программы — только в сборке; описания из файла разбирает systems/declared.js.
 import { INSTRUMENTS } from '../observation/signals.js';
 import { RULES } from '../core/world.js';
 
@@ -13,6 +13,9 @@ export function createExtensions() {
     register(ext) {
       if (!ext || typeof ext.id !== 'string' || !CLASSES.includes(ext.class)) throw new Error('расширение: нужны id и класс view, instrument или law');
       if (list.has(ext.id)) throw new Error(`расширение «${ext.id}» уже есть`);
+      // прибор обязан объявить входы, погрешность и задержку, закон — версию и фазу: без этого их нельзя ни сравнить, ни повторить
+      if (ext.class === 'instrument' && !(Array.isArray(ext.reads) && ext.reads.length && ext.error !== undefined && ext.delay !== undefined)) throw new Error(`прибор «${ext.id}»: нужны reads, error и delay`);
+      if (ext.class === 'law' && !(Number.isSafeInteger(ext.version) && ext.version > 0 && typeof ext.phase === 'string')) throw new Error(`закон «${ext.id}»: нужны version и phase`);
       if (ext.class === 'law' && world) throw new Error('закон ставится до создания мира');
       list.set(ext.id, { ...ext, enabled: true });
       const off = Object.entries(ext.on ?? {}).map(([kind, f]) => api.subscribe(kind, f, ext.id));
@@ -40,7 +43,7 @@ export function createExtensions() {
     },
     enable(id, on) { const x = list.get(id); if (x) x.enabled = !!on; },
     enabled: (id) => !!list.get(id)?.enabled,
-    list: () => [...list.values()].map(({ id, class: c, label, enabled }) => ({ id, class: c, label, enabled })),
+    list: () => [...list.values()].map(({ id, class: c, label, enabled, reads, error, delay, version, phase }) => ({ id, class: c, label, enabled, ...(c === 'instrument' ? { reads, error, delay } : c === 'law' ? { version, phase } : {}) })),
     /** Сбои обработчиков: один не мешает остальным. */
     errors: () => [...errors],
     count: () => [...handlers.values()].reduce((s, h) => s + h.size, 0),

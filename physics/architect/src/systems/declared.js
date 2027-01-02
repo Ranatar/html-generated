@@ -43,12 +43,14 @@ export function ruleOf(def) {
 /** Проверить описание: список замечаний вместо исключения. unknown — правило из другой сборки. */
 export function checkRule(def, path = 'payload.def') { try { ruleOf(def); return []; } catch (e) { if (!(e instanceof RuleError)) return [diag('rule.broken', path, 'Описание расширения составлено неверно.')]; return [{ ...diag(e.code, `${path}.${e.path}`, e.message, e.fix), ...(e.unknown ? { unknown: true } : {}) }]; } }
 
-const overBudget = (r, n) => r.cost(n) > EXPR_LIMITS.cost;
+/** Предел — на все законы вместе и отдельно на все приборы вместе: иначе он рос бы с их числом. */
+const costOf = (list, n) => list.reduce((s, x) => s + ruleOf(x.def).cost(n), 0), overBudget = (list, n) => costOf(list, n) > EXPR_LIMITS.cost;
 /** Законы такта: толчок по снимку начала такта, точность — первый порядок по длине такта. */
 export function applyLaws(laws, bodies, { t, h, p }) {
   let energy = 0, heat = 0, momentum = [0, 0, 0], angular = [0, 0, 0], list = bodies; const env = { t, h, G: p.G, c: p.c, bodies };
+  if (overBudget(laws, bodies.length)) throw new SimError('law.budget', `Законы из файла для ${bodies.length} тел вместе дороже разрешённого.`, { law: laws[0].def.id, cost: costOf(laws, bodies.length) });
   for (const l of laws) {
-    const r = ruleOf(l.def); if (overBudget(r, bodies.length)) throw new SimError('law.budget', `Закон «${l.def.title}» для ${bodies.length} тел дороже разрешённого.`, { law: l.def.id, cost: r.cost(bodies.length) });
+    const r = ruleOf(l.def);
     list = list.map((b, i) => {
       const src = bodies[i]; if (r.when && !r.when.run(src, env)) return b; let n = b;
       for (const w of r.writes) {
@@ -69,11 +71,11 @@ export function readGauge(g, bodies, env) {
 }
 /** Такт измерителей: снять показание, выдержать задержку, записать. */
 export function runGauges(list, bodies, { t, h, p, seed, heirs }) {
-  const env = { t, h, G: p.G, c: p.c, bodies }, events = [];
+  const env = { t, h, G: p.G, c: p.c, bodies }, events = [], dear = overBudget(list, bodies.length);
   const out = list.map((g0) => {
     let g = g0; if (g.body && !bodies.some((b) => b.id === g.body)) { let id = g.body; while (heirs.has(id)) id = heirs.get(id); if (bodies.some((b) => b.id === id)) g = { ...g, body: id }; else if (!g.lost) { events.push({ kind: 'gauge.lost', participants: [], ruleId: 'gauge.read', facts: { gauge: g.id, name: g.def.title } }); g = { ...g, lost: true }; } }
     if (!g.lost && t >= g.next - 1e-9 * h) {
-      const x = overBudget(ruleOf(g.def), bodies.length) ? null : readGauge(g, bodies, env), n = g.count + 1, [z] = normal2({ seed, system: 'gauge', lineage: g.id, kind: 'noise', tick: n });
+      const x = dear ? null : readGauge(g, bodies, env), n = g.count + 1, [z] = normal2({ seed, system: 'gauge', lineage: g.id, kind: 'noise', tick: n });
       g = { ...g, count: n, next: g.next + g.def.every * Math.max(1, Math.floor((t - g.next) / g.def.every + 1e-9) + 1), queue: [...g.queue, { event: t, due: t + g.def.delay, value: Number.isFinite(x) ? x * (1 + z * g.def.error) + 0 : null }].slice(-DECLARED_LIMITS.queue) };
     }
     const due = g.queue.filter((q) => q.due <= t + 1e-9 * h); return due.length ? { ...g, queue: g.queue.slice(due.length), log: [...g.log, ...due.map((q) => ({ event: q.event, received: t, value: q.value, error: q.value === null ? 0 : Math.abs(q.value) * g.def.error }))].slice(-DECLARED_LIMITS.log) } : g;
@@ -86,13 +88,13 @@ export const DECLARED_COMMANDS = {
   /** Закон ставится до старта или в начале новой ветви. Прежняя версия того же закона заменяется — явно. */
   'law.install'(w, q) {
     const ds = checkRule(q?.def); if (ds.length) return { ds }; const { def } = q, laws = w.laws ?? [], old = laws.find((l) => l.def.id === def.id), r = ruleOf(def); if (!r.law) return no('rule.class', 'def.class', 'Это прибор, а не закон.', 'Поставьте его как прибор.');
-    if (old?.def.version === def.version) return no('law.same', 'def.version', `Закон «${def.id}» версии ${def.version} уже действует.`, 'У изменённого закона должна быть новая версия.'); if (!old && laws.length >= DECLARED_LIMITS.laws) return no('law.limit', '', `Законов из файла не больше ${DECLARED_LIMITS.laws}.`); if (overBudget(r, w.entities.length)) return no('law.budget', 'def', `Для ${w.entities.length} тел такой закон дороже разрешённого: ${Math.round(r.cost(w.entities.length))} операций на такт.`, `Предел — ${EXPR_LIMITS.cost}.`);
+    if (old?.def.version === def.version) return no('law.same', 'def.version', `Закон «${def.id}» версии ${def.version} уже действует.`, 'У изменённого закона должна быть новая версия.'); if (!old && laws.length >= DECLARED_LIMITS.laws) return no('law.limit', '', `Законов из файла не больше ${DECLARED_LIMITS.laws}.`); if (overBudget([...laws.filter((l) => l !== old), { def }], w.entities.length)) return no('law.budget', 'def', `Для ${w.entities.length} тел законы вместе дороже разрешённого; этот — ${Math.round(r.cost(w.entities.length))} операций на такт.`, `Предел — ${EXPR_LIMITS.cost}.`);
     const next = { id: def.id, hash: r.hash, since: w.tick, def }; return { w: { ...w, laws: old ? laws.map((l) => (l === old ? next : l)) : [...laws, next] }, kind: 'law.installed', who: [], facts: { law: def.id, title: def.title, version: def.version, was: old?.def.version ?? null, nodes: r.nodes, hash: r.hash.slice(0, 12) }, touched: 'all' };
   },
   'law.remove'(w, q) { const l = w.laws?.find((x) => x.id === q?.id); return l ? { w: { ...w, laws: w.laws.filter((x) => x !== l) }, kind: 'law.removed', who: [], facts: { law: l.id, title: l.def.title, version: l.def.version }, touched: 'all' } : no('law.missing', 'id', `Закона «${q?.id}» нет.`); },
   'gauge.add'(w, q) {
     const ds = checkRule(q?.def); if (ds.length) return { ds }; const { def } = q, gauges = w.gauges ?? [], r = ruleOf(def); if (r.law) return no('rule.class', 'def.class', 'Это закон, а не прибор.', 'Закон ставится до старта или в новой ветви.'); if (gauges.length >= DECLARED_LIMITS.gauges) return no('gauge.limit', '', `Приборов из файла не больше ${DECLARED_LIMITS.gauges}.`);
-    if (def.over === 'body' ? !w.entities.some((b) => b.id === q.body) : q.body !== undefined) return no('gauge.body', 'body', def.over === 'body' ? 'Прибору нужно тело.' : 'Этот прибор измеряет все тела сразу.'); if (overBudget(r, w.entities.length)) return no('law.budget', 'def', 'Измерение дороже разрешённого.'); const n = gauges.reduce((m, g) => Math.max(m, Number(g.id.slice(1))), w.counters.gauge ?? 0) + 1, id = 'j' + String(n).padStart(3, '0');
+    if (def.over === 'body' ? !w.entities.some((b) => b.id === q.body) : q.body !== undefined) return no('gauge.body', 'body', def.over === 'body' ? 'Прибору нужно тело.' : 'Этот прибор измеряет все тела сразу.'); if (overBudget([...gauges, { def }], w.entities.length)) return no('law.budget', 'def', 'Приборы вместе дороже разрешённого.'); const n = gauges.reduce((m, g) => Math.max(m, Number(g.id.slice(1))), w.counters.gauge ?? 0) + 1, id = 'j' + String(n).padStart(3, '0');
     return { w: { ...w, counters: { ...w.counters, gauge: n }, gauges: [...gauges, { id, hash: r.hash, body: q.body ?? null, def, next: w.tick * w.step.num / w.step.den, count: 0, queue: [], log: [], lost: false }] }, kind: 'gauge.added', who: q.body ? [q.body] : [], facts: { gauge: id, name: def.title, unit: r.unit, error: def.error, delay: def.delay, reads: r.reads }, touched: [] };
   },
   'gauge.remove'(w, q) { const g = w.gauges?.find((x) => x.id === q?.id); return g ? { w: { ...w, gauges: w.gauges.filter((x) => x !== g) }, kind: 'gauge.removed', who: [], facts: { gauge: g.id, name: g.def.title, records: g.log.length }, touched: [] } : no('gauge.missing', 'id', `Прибора «${q?.id}» нет.`); },

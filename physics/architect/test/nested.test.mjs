@@ -75,3 +75,27 @@ test('§9.4 группа сама заводит мир, обращается к
 test('§9.4 внутренний наблюдатель действует силами группы: запуск, обращение; отказ объяснён', () => {
   const c = { ...rich({ nested: undefined }), role: 'inner', group: 'g0001' }; let w = make(c); assert.equal(deny(w, 'nest.create', { group: 'g0001', template: 'pair' }), 'command.role'); w = act(w, 'group.order', { id: 'g0001', deed: 'nest', args: { template: 'people' } }); w = run(w, 48).world; assert.equal(w.nested.sims.length, 1); w = act(w, 'group.order', { id: 'g0001', deed: 'speak', args: { text: 'Кто вы?' } }); const r = run(w, 96); assert.ok(r.events.some((e) => e.kind === 'nest.answered')); const no = run(act(r.world, 'group.order', { id: 'g0001', deed: 'revive' }), 48); assert.ok(no.events.some((e) => e.kind === 'group.failed'));
 });
+test('§12.3 серия считает исходы вложенного мира: от цены операции зависит, замедлится ли он', async () => {
+  const { createSeries } = await import('../src/history/series.js'), { SCENARIOS } = await import('../src/scenarios/catalog.js');
+  const made = createSeries({ world: createWorld(SCENARIOS.nested.config()).world, axes: [{ name: 'nestCost', values: [0.0001, 20] }], seeds: 2, horizon: 1, event: 'nest.slowed', noise: 'common' });
+  assert.ok(made.series, JSON.stringify(made.diagnostics)); while (!made.series.finished) made.series.work();
+  assert.deepEqual(made.series.summary().map((s) => s.hits), [0, 2]);
+});
+test('§12.3 у повторов серии разный шум и внутри вложенного мира, и внутри его копии', async () => {
+  const { reseed } = await import('../src/history/series.js'), { SCENARIOS } = await import('../src/scenarios/catalog.js');
+  const w = run(createWorld(SCENARIOS.nested.config()).world, 24).world, copied = apply(w, [{ id: 'к', tick: w.tick, seq: 1, kind: 'nest.copy', payload: { id: 'n0001' } }]).world, [a, b] = ['a', 'b'].map((seed) => reseed(copied, seed));
+  assert.notEqual(a.nested.sims[0].world.seed, b.nested.sims[0].world.seed); assert.notEqual(a.nested.copies[0].world.seed, b.nested.copies[0].world.seed); assert.equal(a.nested.sims[0].world.seed, a.nested.copies[0].world.seed);
+});
+test('§9.4 хост переселился целиком: причина названа верно, имя хоста не теряется', () => {
+  const c = nestedConfig({ energy: 300 }); delete c.rules; let w = createWorld(c).world; w = apply(w, [{ id: 'п', tick: 0, seq: 1, kind: 'group.order', payload: { id: 'g0001', deed: 'migrate', args: { to: 'b0003', share: 1 } } }]).world;
+  let end = null; for (let i = 0; i < 480 && !end; i++) { const r = step(w); w = r.world; end = r.events.find((e) => e.kind === 'nest.ended'); }
+  assert.ok(end, 'хост не улетел'); assert.match(end.facts.why, /переселился/); assert.equal(end.facts.hostName, 'Вычислители');
+});
+test('§9.4 четыре мира у одного хоста и по два уровня в каждом: темп у каждого свой, файл открывается', () => {
+  const c = nestedConfig({ energy: 1000 }); delete c.rules; c.params = { ...c.params, nestDepth: 3, nestActive: 4, nestQuota: 1e9, nestPower: 1e6, nestCost: 0.01 }; c.nested = { sims: [1, 2, 3, 4].map((i) => ({ group: 'g0001', template: 'thinkers', rate: i, keep: 0 })) };
+  const w = run(createWorld(c).world, 480).world; assert.equal(w.halted, null); assert.deepEqual(w.nested.sims.map((q) => q.ticks), [120, 240, 360, 480]); assert.ok(w.nested.sims.every((q) => q.world.nested.sims[0].ticks > 0 && q.phase === 'running'));
+  const f = readFile(JSON.stringify(worldFile(w))); assert.deepEqual(f.diagnostics, []); assert.equal(physicalHash(f.world), physicalHash(w));
+});
+test('§9.4 вложенный мир внутри области космоса идёт и читается из файла', () => {
+  const k = SCENARIOS.multiverse.config(), n = nestedConfig(); delete n.rules; k.cosmos.domains[0].config = n; const w = run(createWorld(k).world, 240).world, q = w.cosmos.domains[0].world.nested.sims[0]; assert.equal(w.halted, null); assert.ok(q.ticks >= 59 && q.phase === 'running', `${q.ticks}`); const f = readFile(JSON.stringify(worldFile(w))); assert.deepEqual(f.diagnostics, []); assert.equal(physicalHash(f.world), physicalHash(w));
+});

@@ -15,6 +15,7 @@ import { KINDS } from '../core/world.js';
 import { buildNetRight } from './panel-net.js';
 import { buildParty, impulseDialog } from './panel-party.js';
 import { buildGateDraft } from './dialogs-structures.js';
+import { buildR6 } from './panel-r6.js';
 import { buildSpeculative } from './panel-speculative.js';
 import { levelTag } from './constructor-parts.js';
 import { levelOf } from '../observation/axes.js';
@@ -99,19 +100,19 @@ export function buildRight() {
   const warn = h('ul', { class: 'diags' }), keep = h('div', {}, h('h2', {}, 'Сохранение величин'), balance.dl, h('p', { class: 'dim' }, 'Дрейф — ошибка счёта. Тепло ударов, сдвиг масс и ваши правки в него не входят: они записаны отдельно.'));
   const living = h('div', { id: 'inhabited' }); const special = h('div', { class: 'contents' }), role = h('div', { class: 'contents' }), netBox = h('div', { class: 'contents' }), gates = h('div', { class: 'contents' }); root.append(draft, living, inspector, pair, special, laws, warn, keep);
   buildLiving(living);
-  buildSpeculative(special); buildCosmosRight(root); buildNetRight(netBox); buildParty(role); buildGateDraft(gates); root.prepend(gates, role, netBox);
+  buildSpeculative(special); buildR6(special); buildCosmosRight(root); buildNetRight(netBox); buildParty(role); buildGateDraft(gates); root.prepend(gates, role, netBox);
   let warned = '';
 
   app.listeners.add(() => {
     const f = app.frame;
     if (!f || f.empty) return;
     const b = sel(), o = f.orbit, u = units();
-    show(keep, !f.net && !f.sealed && (!f.cosmos || !!f.domain)); show(laws, !f.sealed); show(living, !f.sealed);
+    show(keep, !f.net && !f.sealed && (!f.cosmos || !!f.domain)); show(laws, !f.sealed && !f.outer); show(living, !f.sealed);
     if (f.sealed) { [inspector, draft, pair, warn].forEach((el) => show(el, false)); app.draft = null; return; }
-    show(warn, true); const notes = [...lawsOf({ ...f, net: undefined }).diagnostics, ...(f.net?.warnings ?? [])].filter((d) => d.severity !== 'info').map((d) => d.message + (d.fix ? ' ' + d.fix : ''));
+    show(warn, true); const notes = [...lawsOf({ ...f, net: undefined, laws: [] }).diagnostics, ...(f.net?.warnings ?? [])].filter((d) => d.severity !== 'info').map((d) => d.message + (d.fix ? ' ' + d.fix : ''));
     if (notes.join() !== warned) { warned = notes.join(); warn.replaceChildren(...notes.map((t) => h('li', { class: 'warning' }, t))); }
     if (lawKey !== f.gen + f.profile) { lawKey = f.gen + f.profile; buildLaws(f); laws.append(epoch); }
-    show(inspector, !!b && !app.draft && !app.gateDraft); show(push, !!b && b.m > 0 && ['sandbox', 'demiurge'].includes(f.role)); show(draft, !!app.draft); show(pair, !!o && f.total <= 60); show(past, f.past);
+    show(inspector, !!b && !app.draft && !app.gateDraft); show(push, !!b && b.m > 0 && ['sandbox', 'demiurge'].includes(f.role)); show(draft, !!app.draft); show(pair, !!o && f.total <= 60 && !f.outer); show(past, f.past);
     if (b) {
       text(title, KIND_INFO[b.kind].title);
       if (document.activeElement !== name) name.value = b.name;

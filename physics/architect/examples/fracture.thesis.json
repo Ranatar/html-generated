@@ -271,13 +271,13 @@
     "metric": "distance",
     "body": null,
     "tolerance": 0.01,
-    "until": 0.22,
+    "until": 0.21666666666666667,
     "same": false,
-    "at": 0.22,
-    "condition": "Расхождение больше допуска 0,01 L с момента t = 0,22."
+    "at": 0.21666666666666667,
+    "condition": "Расхождение больше допуска 0,01 L с момента t = 0,216667."
    }
   ]
  },
- "contentHash": "6e90146db2141b32229945b708ad1c6e82e52d091e85fcdabc33413ef1de9d2c",
+ "contentHash": "4fd771756234d405159b0d0653111d43c5626b884c952adad8927e88311158e0",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

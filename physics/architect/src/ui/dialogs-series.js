@@ -68,6 +68,9 @@ export function seriesView() {
     show(spread, !!b.plan.metric); if (spread.open && b.plan.metric) { const r = await ask('batch.rows'), own = (v) => r.rows.filter((x) => x.metric !== null && !['error', 'stopped'].includes(x.outcome) && (x.values ?? [x.value]).every((y, i) => y === (v[i] ?? null))).map((x) => x.metric), all = r.rows.map((x) => x.metric).filter((x) => x !== null); if (all.length) { const range = [Math.min(...all), Math.max(...all)]; spreadBox.replaceChildren(h('p', { class: 'dim' }, `${METRICS[b.plan.metric].label} в конце опыта. Границы столбцов у всех сочетаний одни.`), ...b.plan.cells.slice(0, 12).map((c) => { const list = own(c); return h('div', {}, h('p', { class: 'sub' }, `${values(b, c)}: ${list.length}`), list.length ? bars(histogram(list, { range })) : ''); })); } }
     if (rows.open) { const r = await ask('batch.rows'); if (r.ok) box.replaceChildren(table(['№', 'Сочетание', 'Зерно', 'Исход', 'Когда', 'Хеш'], r.rows.map((x) => [String(x.run), values(b, x.values ?? [x.value]), x.seed, { event: 'случилось', none: `не наблюдалось до ${num(b.plan.horizon)}`, error: `сбой: ${x.error}`, stopped: 'не считался' }[x.outcome], num(x.t, 4), h('code', {}, (x.hash ?? '').slice(0, 8))]))); }
   };
-  rows.addEventListener('toggle', () => { key = ''; draw(); }); app.listeners.add(draw); openDialog(wide(d)).addEventListener('close', () => app.listeners.delete(draw)); draw();
+  rows.addEventListener('toggle', () => { key = ''; draw(); });
+  // закрытый раздел не обновляется, поэтому пересчитывается при раскрытии
+  pairs.addEventListener('toggle', () => { if (pairs.open) asked?.(); });
+  app.listeners.add(draw); openDialog(wide(d)).addEventListener('close', () => app.listeners.delete(draw)); draw();
 }
 export const openSeries = () => (app.frame.batch && !app.frame.batch.stopped ? seriesView() : seriesDialog());

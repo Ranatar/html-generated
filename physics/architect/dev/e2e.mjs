@@ -7,6 +7,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { hashOf } from '../src/core/canon.js';
 import { suite5 } from './e2e5.mjs';
+import { suite6 } from './e2e6.mjs';
 const file = 'file://' + path.resolve('../architect.html');
 const useFox = !!process.env.FIREFOX;
 const b = useFox ? await firefox.launch({ executablePath: process.env.FIREFOX }) : await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
@@ -26,7 +27,8 @@ async function open(opts = {}) {
   await p.waitForSelector('[data-scenario]');
   return p;
 }
-const F = (p, f = (x) => x) => p.evaluate(`(${f})(architect.app.frame)`);
+// кадр приходит следом за ответом: лишний запрос гарантирует, что кадры всех прежних запросов уже здесь
+const F = (p, f = (x) => x) => p.evaluate(`(async () => { await architect.app.client.ask('batch.plan'); return (${f})(architect.app.frame); })()`);
 const until = (p, f, ms = 15000) => p.waitForFunction(`(${f})(architect.app.frame)`, null, { timeout: ms });
 const hash = (p) => p.evaluate(async () => (await architect.ask('hash')).hash);
 const begin = async (p, k = 'orbit') => { await p.click(`[data-scenario=${k}]`); await p.waitForFunction(() => architect.app.frame && !architect.app.frame.empty && !document.querySelector('#work').hidden); };
@@ -173,7 +175,7 @@ await check('просмотр прошлого и правка в нём соз�
   await p.click('#stage', { position: { x: 30, y: 60 } }); await p.keyboard.press('Control+z'); await until(p, '(f) => f.branches.length === 3');
   assert.ok(await F(p, (f) => Math.abs(f.orbit.e) < 1e-3)); assert.deepEqual(p.errors, []); await p.close();
 });
-const SCENES = ['orbit', 'sandbox', 'solar', 'binary', 'wormhole', 'string', 'nova', 'collapse', 'cloud', 'merger', 'galaxies', 'flyby', 'rotation', 'cluster', 'bigbang', 'starless', 'steady', 'cyclic', 'inflation', 'lambda', 'multiverse', 'branes', 'quantum', 'genesis', 'waste', 'ladder', 'lastlight', 'observatories', 'question', 'theseus', 'splitmind', 'trace', 'hidden', 'inner', 'idealism', 'panpsychism', 'process', 'information', 'emergentism', 'holography', 'twolevel', 'agent'];
+const SCENES = ['orbit', 'sandbox', 'solar', 'binary', 'wormhole', 'string', 'nova', 'collapse', 'cloud', 'merger', 'galaxies', 'flyby', 'rotation', 'cluster', 'bigbang', 'starless', 'steady', 'cyclic', 'inflation', 'lambda', 'multiverse', 'branes', 'quantum', 'genesis', 'waste', 'ladder', 'lastlight', 'observatories', 'question', 'theseus', 'splitmind', 'nested', 'carriers', 'trace', 'hidden', 'inner', 'idealism', 'panpsychism', 'process', 'information', 'emergentism', 'holography', 'twolevel', 'agent'];
 await check('§6, §7 все начала открываются, считаются и рисуются; качество и слои мир не меняют', async () => {
   const p = await open();
   assert.deepEqual(await p.$$eval('[data-scenario]', (x) => x.map((e) => e.dataset.scenario)), SCENES);
@@ -274,6 +276,7 @@ for (const [w, hh] of [[360, 740], [740, 360], [768, 1024], [1366, 768]]) {
   });
 }
 await suite5({ open, begin, until, F, hash, check, shot, tmp });
+await suite6({ open, begin, until, F, hash, check, shot, tmp });
 await b.close(); fs.rmSync(tmp, { recursive: true });
 if (process.env.ONLY) process.exit(checks.some((c) => !c.ok) ? 1 : 0); // частичный прогон статус не обновляет
 fs.writeFileSync('docs/e2e.json', JSON.stringify({ browser: (useFox ? 'Firefox ' : 'Chromium ') + b.version(), page: hashOf(fs.readFileSync('../architect.html', 'utf8')), checks }, null, 1) + '\n');

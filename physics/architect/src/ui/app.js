@@ -132,6 +132,7 @@ export const body = (id) => app.frame?.bodies?.find((b) => b.id === id) ?? null;
 /** Имена не тел: групп, носителей, субъектов и линий жизни. */
 const ALIAS = {
   g: (id) => app.frame?.society?.groups.find((g) => g.id === id)?.name ?? [...(app.frame?.events ?? [])].reverse().find((e) => e.participants[0] === id && e.facts.name)?.facts.name, c: (id) => app.frame?.minds?.carriers.find((c) => c.id === id)?.name,
+  n: (id) => app.frame?.nested?.sims.find((q) => q.id === id)?.name, y: (id) => app.frame?.nested?.copies.find((q) => q.id === id)?.name, x: (id) => app.frame?.exotic?.find((q) => q.id === id)?.name ?? [...(app.frame?.events ?? [])].reverse().find((e) => e.participants[0] === id && e.facts.name)?.facts.name,
   s: (id) => (/^s\d+$/.test(id) ? `субъект ${Number(id.slice(1))}` : null), l: (id) => (/^l\d+$/.test(id) ? `линия ${Number(id.slice(1))}` : null),
 };
 /** Имя тела, даже если его уже нет: из последних событий. */

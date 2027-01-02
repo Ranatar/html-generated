@@ -15,12 +15,13 @@ export const OUTCOMES = {
   'life.origin': 'возникла жизнь', 'life.extinct': 'жизнь вымерла', 'life.line': 'появилась новая линия', 'group.arose': 'возникло общество', 'group.vanished': 'погибла группа', 'society.ended': 'цивилизация исчезла', 'claim.confirmed': 'подтверждена гипотеза', 'claim.refuted': 'опровергнута гипотеза',
   'mind.parted': 'субъект распался', 'mind.merged': 'субъекты слились', 'body.merged': 'столкновение', 'star.born': 'родилась звезда', 'star.supernova': 'сверхновая', 'galaxy.merged': 'галактики слились', 'structure.halo': 'возникло гало', 'structure.star': 'родились звёзды в гало', 'climate.left': 'климат вышел из диапазона', 'task.done': 'задание выполнено',
   'brane.touched': 'слои коснулись', 'quantum.jump': 'сменилась геометрия', 'gate.left': 'груз вышел из червоточины', 'common.settled': 'появилась общая вещь', 'common.conflict': 'записи противоречат', 'packet.delivered': 'сообщение доставлено', 'packet.dropped': 'сообщение потеряно', 'group.noticed': 'распознан коллектив', 'holo.blurred': 'состояния стали неразличимы', 'agent.arrived': 'агент у цели', 'agent.stuck': 'агент застрял', 'chain.renewed': 'все части заменены',
+  'nest.slowed': 'вложенный мир замедлился', 'nest.exhausted': 'вложенный мир исчерпал квоту', 'nest.ended': 'вложенный мир прекращён', 'nest.answered': 'жители вложенного мира ответили', 'nest.restored': 'вложенный мир продолжен из копии', 'form.lost': 'погибла форма на другом носителе', 'form.copied': 'форма на другом носителе скопировалась',
 };
 /** Когда заканчивать опыт и всю серию. Правила читают строки по порядку плана, поэтому итог один при любом числе потоков. */
 export const STOP_RULES = { event: 'опыт кончается на событии', horizon: 'опыт идёт до срока' };
 
 /** Тот же мир с другим зерном. До первого такта заново бросается и начальная неоднородность газа: иначе все повторы были бы одним миром. */
-const reseed = (w, seed) => ({ ...w, seed, ...(w.cosmos ? { cosmos: { ...w.cosmos, ...(w.tick === 0 && w.cosmos.grid ? { grid: regrow(w.cosmos.grid, seed) ?? w.cosmos.grid } : {}), domains: w.cosmos.domains.map((d) => ({ ...d, world: reseed(d.world, `${seed}:${d.id}`) })) } } : {}) });
+export const reseed = (w, seed) => ({ ...w, seed, ...(w.cosmos ? { cosmos: { ...w.cosmos, ...(w.tick === 0 && w.cosmos.grid ? { grid: regrow(w.cosmos.grid, seed) ?? w.cosmos.grid } : {}), domains: w.cosmos.domains.map((d) => ({ ...d, world: reseed(d.world, `${seed}:${d.id}`) })) } } : {}), ...(w.nested ? { nested: { ...w.nested, sims: w.nested.sims.map((q) => (q.world ? { ...q, world: reseed(q.world, `${seed}/${q.root}`) } : q)), copies: w.nested.copies.map((c) => ({ ...c, world: reseed(c.world, `${seed}/${c.root}`) })) } } : {}) });
 /** Оси плана: прежняя запись name + values — это одна ось. */
 const axesOf = (q) => (q.axes !== undefined ? q.axes : q.name === undefined || q.name === null ? [] : [{ name: q.name, values: q.values }]);
 

@@ -163,5 +163,10 @@ fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding:
 .card-wrap { position: relative; display: grid; } .card-wrap .icon { position: absolute; top: 4px; right: 4px; } .card-wrap .card { padding-right: 40px; }
 details > summary > h2 { display: inline; margin: 0; }
 #party .bar { margin: 6px 0; } button.good { color: var(--good); } button.warn { color: #f2c27a; } button.bad { color: var(--bad); }
+.tall-facts { grid-template-columns: 120px minmax(0, 1fr); } .tall-facts dd { text-align: left; } .copies li, .ext li { display: grid; gap: 2px; list-style: none; } .copies, .ext { padding-left: 0; } textarea.code { font: 13px/1.5 Consolas, "Courier New", monospace; white-space: pre; overflow: auto; } .preview.good { color: var(--good); } .preview.bad { color: var(--bad); } .thesis { font-size: 1.05em; line-height: 1.5; } .build.thesis-view { grid-template-columns: 210px minmax(0, 1fr); } .build-side.first { border-left: 0; padding-left: 0; border-right: 1px solid var(--line); padding-right: 10px; } .build-side.first ul { margin: 0; }
 @media (max-width: 430px) { .tools { gap: 4px; } .tools button { padding: 6px 7px; font-size: 13.5px; } }
 .role { font-size: 13px; color: var(--dim); border: 1px solid var(--line); border-radius: 9px; padding: 1px 9px; white-space: nowrap; }
+.build-side.first ul { padding-left: 0; list-style: none; }
+@media (max-width: 860px) { .build.thesis-view { grid-template-columns: minmax(0, 1fr); } .build-side.first { border: 0; border-bottom: 1px solid var(--line); padding: 0 0 8px; max-height: 24vh; } .thesis-view .build-pane { max-height: none; overflow: visible; } }
+@media (max-width: 520px) { .two.halves { grid-template-columns: minmax(0, 1fr); } }
+.thesis-view .row { margin-bottom: 10px; }

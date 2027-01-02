@@ -19,6 +19,8 @@ import { applyTheme, THEMES } from './themes.js';
 import { playScenario, scenarioCard, startEditor } from './dialogs-scenario.js';
 import { dropFromShelf, putOnShelf, shelf } from './shelf.js';
 import { seriesView } from './dialogs-series.js';
+import { extensionCard } from './dialogs-extensions.js';
+import { dossierCard } from './dialogs-thesis.js';
 import { readArchive } from '../io/archive.js';
 import { readScenario, SCENARIO_FORMAT } from '../scenarios/editor.js';
 
@@ -63,12 +65,18 @@ export function helpDialog() {
     h('ul', {}, Object.values(ROLES).map((r) => h('li', {}, h('strong', {}, r.label), '. ' + r.text))),
     h('h3', {}, 'Миры без тел'),
     h('p', {}, 'В группе «Парадигмы» мир состоит из узлов, связей и записей: расстояний и сил в нём нет. У каждой модели есть паспорт — что в ней первично, что производно, что считается той же вещью. Сменить парадигму можно только новой ветвью: после неё вы увидите, чего новая модель не знает.'),
+    h('h3', {}, 'Вложенные миры'),
+    h('p', {}, 'Группа с умением «Вычисления» может считать свой маленький мир. За каждый его шаг, за память и за каждое сообщение платит она. Кончилась энергия, мощность или квота — часы потомка отстают или стоят, причина остаётся в журнале. Погиб хост — потомок прекращён, и продолжить его можно лишь из копии, которую успели кому-то передать.'),
+    h('h3', {}, 'Другие носители'),
+    h('p', {}, 'Плазменный узел, сеть и рой — формы не на планетах. Их правила объявлены в паспорте и видны до запуска. Это авторская формализация, а не утверждение о том, что такая жизнь возможна.'),
+    h('h3', {}, 'Расширения и тезисы'),
+    h('p', {}, 'Закон или прибор можно описать в файле разрешёнными операциями: размерности проверяются, программ внутри нет. Досье тезисов связывает философский тезис с опытами: у одного тезиса бывает несколько формализаций, и опыт судит о них, а не об истинности тезиса. Документ, сохранённый из Philosynth, открывается той же кнопкой «Открыть».'),
     h('div', { class: 'row' }, h('button', { onclick: () => axesDialog() }, 'Оси мира'), h('button', { onclick: () => passportsDialog() }, 'Паспорта моделей'), h('button', { id: 'fates', onclick: () => prototypeDialog() }, 'Возможности прототипа')),
     h('p', { class: 'dim' }, 'Прежняя версия открывается отдельно: ', h('a', { href: 'cosmological-game-ext__.html' }, 'прототип 2025 года'), '.'));
 }
 
 export function exportDialog() {
-  const d = frameOf('Сохранить и выгрузить', h('div', { class: 'choices' }, Object.entries(EXPORTS).filter(([k]) => (app.frame.sealed ? ['protocol', 'scene'].includes(k) : k !== 'protocol' || ['researcher', 'inner'].includes(app.frame.role))).map(([k, [title, text, run]]) => h('button', { 'data-export': k, onclick: async () => { d.close(); await run(); } }, h('strong', {}, title), h('span', {}, text))), app.frame.sealed ? h('p', { class: 'dim' }, 'Пока мир закрыт, полный файл выдал бы скрытое. Он станет доступен после раскрытия.') : h('button', { 'data-export': 'scenario', onclick: () => { d.close(); startEditor(); } }, h('strong', {}, 'Сделать сценарий'), h('span', {}, 'Цель, ограничения, подсказки и три пробы из ваших ветвей.'))));
+  const d = frameOf('Сохранить и выгрузить', h('div', { class: 'choices' }, Object.entries(EXPORTS).filter(([k]) => (app.frame.sealed ? ['protocol', 'scene'].includes(k) : k === 'thesis' ? !!app.frame.thesis : k !== 'protocol' || ['researcher', 'inner'].includes(app.frame.role))).map(([k, [title, text, run]]) => h('button', { 'data-export': k, onclick: async () => { d.close(); await run(); } }, h('strong', {}, title), h('span', {}, text))), app.frame.sealed ? h('p', { class: 'dim' }, 'Пока мир закрыт, полный файл выдал бы скрытое. Он станет доступен после раскрытия.') : h('button', { 'data-export': 'scenario', onclick: () => { d.close(); startEditor(); } }, h('strong', {}, 'Сделать сценарий'), h('span', {}, 'Цель, ограничения, подсказки и три пробы из ваших ветвей.'))));
   openDialog(d);
 }
 
@@ -99,10 +107,11 @@ export function taskDialog() {
   forms['society.question'] = () => [['group', 'Группа', groups, groups[0]?.[0]]];
   forms['mind.split'] = () => [['a', 'Носитель из одной половины', carriers, carriers[0]?.[0]], ['b', 'Носитель из другой', carriers, carriers[carriers.length - 1]?.[0]]];
   forms['mind.ship'] = () => [['subject', 'Субъект', (f.minds?.subjects ?? []).map((s) => [s.id, nameOf(s.id)]), f.minds?.subjects[0]?.id]];
-  const fits = { 'life.genesis': () => f.params.life === 'on', 'society.lastlight': () => groups.length > 0, 'society.warning': () => groups.length > 1, 'society.question': () => groups.length > 0, 'mind.split': () => carriers.length > 1, 'mind.ship': () => carriers.length > 0 }, NUMBERS = new Set(['turns', 'epoch', 'window', 'generations', 'after', 'people', 'records']);
+  const fits = { 'life.genesis': () => f.params.life === 'on', 'society.lastlight': () => groups.length > 0, 'society.warning': () => groups.length > 1, 'society.question': () => groups.length > 0, 'mind.split': () => carriers.length > 1, 'mind.ship': () => carriers.length > 0 }, NUMBERS = new Set(['turns', 'epoch', 'window', 'generations', 'after', 'people', 'records', 'history']);
   forms['cosmos.starless'] = () => [['epoch', 'Сколько держаться', null, '8']];
+  const hosts = (f.society?.groups ?? []).filter((g) => g.tech.includes('computing')).map((g) => [g.id, g.name]); forms['nest.history'] = () => [['group', 'Хост', hosts, hosts[0]?.[0]], ['history', 'Сколько прожить потомку', null, '15'], ['people', 'Доля людей хоста', null, '0,5']];
   forms['trace.rescue'] = () => [['group', 'Колония', groups, groups[0]?.[0]], ['people', 'Сколько должно выжить', null, '100'], ['epoch', 'Сколько ждать', null, '8']]; forms['study.solve'] = forms['inner.explain'] = () => [];
-  Object.assign(fits, { 'trace.rescue': () => groups.length > 0 && f.params.orbitSurvey === 'on', 'study.solve': () => f.role === 'researcher', 'inner.explain': () => f.role === 'inner' });
+  Object.assign(fits, { 'nest.history': () => f.params.nesting === 'on' && f.params.society === 'on' && (f.society?.groups ?? []).some((g) => g.tech.includes('computing')), 'trace.rescue': () => groups.length > 0 && f.params.orbitSurvey === 'on', 'study.solve': () => f.role === 'researcher', 'inner.explain': () => f.role === 'inner' });
   for (const k of Object.keys(forms)) if (!fits[k] && !k.startsWith('cosmos.')) fits[k] = () => !f.sealed && f.bodies.length > 0;
   let get = () => ({});
   const rows = h('div'), goal = h('p', { class: 'dim' }), deadline = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'без срока' });
@@ -141,7 +150,7 @@ export function candidates(list, x, y) {
 const diagList = (ds) => ds.length ? h('ul', { class: 'diags' }, ds.slice(0, 12).map((d) => h('li', { class: d.severity }, d.message, d.fix ? ' ' + d.fix : '')), ds.length > 12 ? h('li', {}, `…и ещё ${ds.length - 12}`) : null) : null;
 
 export function openFileDialog() {
-  const input = h('input', { type: 'file', accept: '.json,.zip,application/json,application/zip', hidden: true, onchange: () => { const f = input.files[0]; input.remove(); if (f) review(f); } });
+  const input = h('input', { type: 'file', accept: '.json,.zip,.html,application/json,application/zip,text/html', hidden: true, onchange: () => { const f = input.files[0]; input.remove(); if (f) review(f); } });
   document.body.append(input);
   input.click();
 }
@@ -175,6 +184,8 @@ export async function inspectText(text, name, quiet = false) {
   const r = await app.client.ask('inspect', { text });
   if (r.ok && r.kind === 'lab') { const c = await ask('commit'); showLab(c.lab); return; }
   if (r.ok && r.kind === 'series') { if (!app.frame || app.frame.empty) { say('Серию открывают рядом с любым миром: сначала откройте мир.', 'error'); await ask('discard'); return; } await ask('commit'); if (document.getElementById('work').hidden) enterWork(); seriesView(); return; }
+  if (r.ok && r.kind === 'extension') { extensionCard(r.info, name); return; }
+  if (r.ok && r.kind === 'thesis') { if (!app.frame || app.frame.empty) { say('Досье открывают рядом с любым миром: сначала откройте мир.', 'error'); await ask('discard'); return; } dossierCard(r.info, name, r.diagnostics); return; }
   if (r.ok && r.pending) r.report = await waitCheck();
   const good = r.ok && (!r.report || r.report.every((b) => b.match));
   const enter = async () => {
@@ -187,13 +198,14 @@ export async function inspectText(text, name, quiet = false) {
   };
   if (quiet && good) { await enter(); return; }
   const d = frameOf(r.ok ? 'Файл прочитан' : 'Файл не открыт', h('p', { class: 'dim' }, name), r.moved ? h('p', { class: 'warn' }, r.moved) : null,
+    r.kind === 'snapshot' ? [h('p', { class: 'warn' }, `Для этого мира в сборке нет нужного: ${r.missing.join(', ')}.`), h('p', {}, 'Его можно открыть только для просмотра. Похожий закон подставлен не будет, а файл останется таким, какой он есть.')] : null,
     r.kind === 'universe' ? h('p', {}, `Снимок мира: ${r.info.bodies} ${plural(r.info.bodies, 'тело', 'тела', 'тел')}, время ${num(r.info.t)}.`) : null,
     r.report ? [h('p', {}, good ? 'Опыт повторён с самого начала, все контрольные хеши совпали.' : r.report.every((b) => b.match !== false) ? 'Сверка не закончена. Непроверенные ветви откроются из снимков, без своего прошлого.' : 'Повтор дал другой результат. Возможно, файл сделан другой сборкой. Ветви откроются из сохранённых снимков.'),
       h('div', { class: 'scroll' }, h('table', { class: 'data' }, h('thead', {}, h('tr', {}, ['Ветвь', 'Тактов', 'Хеш', 'Повтор'].map((x) => h('th', {}, x)))), h('tbody', {}, r.report.map((b) => h('tr', {}, h('td', {}, b.name), h('td', {}, String(b.ticks)), h('td', {}, h('code', {}, b.expected.slice(0, 12))), h('td', { class: b.match ? 'good' : 'bad' }, b.match ? 'совпал' : b.match === null ? 'не проверен' : 'разошёлся'))))))] : null,
     r.legacy ? [h('p', {}, `Сохранение прототипа: записей ${r.legacy.source}, перенесено ${r.legacy.moved}. Это реконструкция тел, а не продолжение старого мира.`), h('ul', {}, Object.values(r.legacy.byType).map((t) => h('li', {}, `${t.label}: ${t.count}, общая масса ${num(t.mass)}`)), r.legacy.lost.map((x) => h('li', { class: 'dim' }, 'Не переносится: ' + x)))] : null,
     r.summary ? h('p', { class: 'dim' }, `Формат ${r.summary.format}, версия ${r.summary.schemaVersion}${r.summary.title ? `, «${r.summary.title}»` : ''}.`) : null,
     diagList(r.diagnostics ?? []), r.ok ? null : h('p', {}, 'Открытый мир не изменён.'),
-    h('div', { class: 'row end' }, h('button', { onclick: () => { ask('discard'); d.close(); } }, r.ok ? 'Отмена' : 'Понятно'), r.ok ? h('button', { class: 'primary', onclick: () => { d.close(); enter(); } }, r.kind === 'legacy' ? 'Создать реконструкцию' : 'Открыть') : null));
+    h('div', { class: 'row end' }, h('button', { onclick: () => { ask('discard'); d.close(); } }, r.ok ? 'Отмена' : 'Понятно'), r.ok ? h('button', { class: 'primary', onclick: () => { d.close(); enter(); } }, r.kind === 'legacy' ? 'Создать реконструкцию' : r.kind === 'snapshot' ? 'Посмотреть' : 'Открыть') : null));
   openDialog(d);
 }
 

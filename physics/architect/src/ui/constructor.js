@@ -13,12 +13,13 @@ import { elements } from '../systems/orbit.js';
 import { paintChart, fit } from '../view/chart.js';
 import { COSMIC } from '../core/cosmos.js';
 import { KINDS } from '../core/world.js';
+import { carrierPane, filePane, nestPane } from './constructor-r6.js';
 import { dressed, levelTag, netPane, rolePane, roleSettings, speculativePane, structurePane } from './constructor-parts.js';
 import { ROLES } from '../roles/roles.js';
 import { EVENT } from '../paradigms/index.js';
 
 const STEPS = ['Основания', 'Пространство и время', 'Законы', 'Начальное состояние', 'Доступ и цели'];
-const PHASE_NAMES = { space: 'пространство', dynamics: 'движение', contacts: 'столкновения', matter: 'вещество', climate: 'климат', life: 'жизнь', minds: 'субъекты', society: 'общества', net: 'событийный мир', portals: 'порталы', signals: 'сигналы', channels: 'каналы', rules: 'правила' };
+const PHASE_NAMES = { space: 'пространство', dynamics: 'движение', contacts: 'столкновения', matter: 'вещество', climate: 'климат', life: 'жизнь', minds: 'субъекты', society: 'общества', exotic: 'другие носители', nested: 'вложенные миры', net: 'событийный мир', portals: 'порталы', signals: 'сигналы', channels: 'каналы', rules: 'правила' };
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const newSeed = () => 'мир-' + Array.from({ length: 6 }, () => 'абвгдежзиклмнопрстуфхцчшэюя0123456789'[Math.floor(Math.random() * 36)]).join('');
 
@@ -55,13 +56,13 @@ export function constructorDialog() {
       h('p', { class: 'dim' }, `Один такт — ${config.step.num}/${config.step.den} ${PROFILES[config.profile].units.time}. Мельче такт — точнее счёт и медленнее мир.`),
       ...(config.profile === COSMIC ? params(['space']) : config.profile === EVENT ? [h('p', {}, 'Пространства здесь нет: близость задают связи, а время — общий шаг.')] : [h('p', {}, 'Пространство этого профиля плоское и не расширяется. Расширение, области и каналы есть у образцов группы «Космос».')]),
     ],
-    () => { const r = lawsOf({ profile: config.profile, params: config.params }); return [
+    () => { const r = lawsOf({ profile: config.profile, params: config.params, laws: [] }); return [
       h('details', {}, h('summary', {}, `Действует законов: ${r.list.length}. Порядок счёта`), h('ol', { class: 'plain-list' }, r.order.map((id) => { const m = r.list.find((x) => x.id === id); return h('li', {}, h('strong', {}, m.label), `, фаза «${PHASE_NAMES[m.phase]}». `, h('span', { class: 'dim' }, `Читает: ${Object.keys(m.reads ?? {}).join(', ') || 'ничего'}. Пишет: ${Object.keys(m.writes ?? {}).map((f) => (MERGES[f] && r.list.filter((x) => x.writes?.[f]).length > 1 ? `${f} (${MERGES[f]})` : f)).join(', ')}.`)); })), h('p', { class: 'dim' }, `Фазы такта: ${PHASES.slice(0, -1).map((p) => PHASE_NAMES[p]).join(' → ')}. Чтение из более поздней фазы — это всегда прошлый такт.`)),
       ...params(Object.keys(GROUPS).filter((g) => config.profile !== COSMIC || g !== 'space')),
     ]; },
     () => [
       h('div', { class: 'inline' }, (() => { const i = h('input', { type: 'text', maxlength: 120, value: config.seed, id: 'seed', 'aria-label': 'Зерно', onchange: () => { if (i.value.trim()) config.seed = i.value.trim(); changed(); } }); return field('Зерно случайности', '', i); })(), h('button', { class: 'small', onclick: async () => { try { await navigator.clipboard.writeText(config.seed); say('Зерно скопировано.'); } catch { say('Буфер обмена недоступен: выделите зерно и скопируйте вручную.', 'error'); } } }, 'Скопировать'), h('button', { class: 'small', onclick: () => { config.seed = newSeed(); changed(true); } }, 'Новое'), h('button', { class: 'small', onclick: () => { const b = base(); Object.assign(config, { seed: b.seed, ...(b.bodies ? { bodies: b.bodies } : {}), ...(b.cosmos ? { cosmos: b.cosmos } : {}) }); changed(true); } }, 'Сбросить раздел')),
-      ...(config.profile === COSMIC ? [...space(), ...speculativePane(config, number)] : config.profile === EVENT ? netPane(config, () => changed(true)) : [...bodies(), ...structurePane(config, () => changed(true)), citizens()]),
+      ...(config.profile === COSMIC ? [...space(), ...speculativePane(config, number)] : config.profile === EVENT ? netPane(config, () => changed(true)) : [...bodies(), ...structurePane(config, () => changed(true)), citizens(), ...nestPane(config, () => changed(true)), ...carrierPane(config, () => changed(true)), ...filePane(config, () => changed(true))]),
     ],
     () => [
       ...rolePane({ config, role, set, number, pick: (k) => { role = k; changed(true); } }),
