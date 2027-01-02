@@ -15,7 +15,7 @@ import { fit, paintChart } from '../view/chart.js';
 const DEFAULT_RANGE = { lambda0: '0; 0,1; 0,5; 2' }, n3 = (x) => num(x, 3);
 /** Величины, у которых в этом мире есть смысл. */
 const metricsOf = (f) => Object.entries(METRICS).filter(([, m]) => !m.hidden && (f.net ? m.net === f.net.kind : !m.net && (!m.cosmic || !!f.cosmos))).map(([k, m]) => [k, m.label]);
-const guess = (f) => (f.net ? { idealism: 'common.settled', panpsychism: 'mind.parted', process: 'chain.renewed', information: 'packet.delivered', emergentism: 'group.noticed', holography: 'holo.blurred', agent: 'agent.arrived' }[f.net.kind] : f.cosmos ? (f.params.branes === 'on' ? 'brane.touched' : f.params.quantum === 'on' ? 'quantum.jump' : 'structure.halo') : f.params.life === 'on' ? 'life.origin' : f.society ? 'group.vanished' : f.minds ? 'mind.parted' : f.params.evolution === 'on' ? 'star.supernova' : 'body.merged') ?? 'body.merged';
+const guess = (f) => (f.net ? { idealism: 'common.settled', panpsychism: 'mind.parted', process: 'chain.renewed', information: 'packet.delivered', emergentism: 'group.noticed', holography: 'holo.blurred', agent: 'agent.arrived' }[f.net.kind] : f.cosmos ? (f.params.branes === 'on' ? 'brane.touched' : f.params.quantum === 'on' ? 'quantum.jump' : 'structure.halo') : f.bodies.some((b) => b.galaxy) ? 'galaxy.merged' : f.params.life === 'on' ? 'life.origin' : f.society ? 'group.vanished' : f.minds ? 'mind.parted' : f.params.evolution === 'on' ? 'star.supernova' : 'body.merged') ?? 'body.merged';
 
 /** Серия начинается с показанного такта: он — исходный мир для каждого опыта. */
 export function seriesDialog() {

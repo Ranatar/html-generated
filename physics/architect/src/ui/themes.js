@@ -10,4 +10,4 @@ export const THEMES = {
   process: { label: 'Процессуальная философия', accent: '#ffa060', bg: '#170d07', panel: '#23150d', raised: '#322015', line: '#553825', sky: '#2c180b' },
   information: { label: 'Информационная онтология', accent: '#60ff60', bg: '#05140a', panel: '#0c1f12', raised: '#142d1b', line: '#244b2f', sky: '#0a2612' },
 };
-export function applyTheme(key) { const t = THEMES[key] ?? THEMES.lab, root = document.documentElement.style; for (const [k, v] of [['--brass', t.accent], ['--bg', t.bg], ['--panel', t.panel], ['--raised', t.raised], ['--line', t.line], ['--sky', t.sky]]) root.setProperty(k, v); }
+export function applyTheme(key) { const t = THEMES[key] ?? THEMES.lab, root = document.documentElement.style; for (const [k, v] of [['--brass', t.accent], ['--bg', t.bg], ['--panel', t.panel], ['--raised', t.raised], ['--line', t.line], ['--sky', t.sky], ['--field', key === 'lab' || !THEMES[key] ? '#0a111d' : 'rgba(0,0,0,.35)'], ['--press', key === 'lab' || !THEMES[key] ? '#24365a' : 'rgba(255,255,255,.16)']]) root.setProperty(k, v); }
