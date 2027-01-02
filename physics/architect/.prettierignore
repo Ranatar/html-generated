@@ -1,0 +1,8 @@
+# сгенерированное и чужое
+node_modules/
+dist/
+schemas/
+examples/
+test/fixtures/
+docs/
+*.html

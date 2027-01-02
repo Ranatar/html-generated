@@ -9,10 +9,12 @@ export function canon(v, path = '$') {
   }
   if (Array.isArray(v)) return '[' + v.map((x, i) => canon(x, `${path}[${i}]`)).join(',') + ']';
   if (typeof v === 'object') {
-    const keys = Object.keys(v).filter((k) => v[k] !== undefined).sort();
-    return '{' + keys.map((k) => JSON.stringify(k) + ':' + canon(v[k], `${path}.${k}`)).join(',') + '}';
+    const keys = Object.keys(v)
+      .filter(k => v[k] !== undefined)
+      .sort();
+    return '{' + keys.map(k => JSON.stringify(k) + ':' + canon(v[k], `${path}.${k}`)).join(',') + '}';
   }
   throw new Error(`canon: недопустимый тип ${typeof v} в ${path}`);
 }
 
-export const hashOf = (v) => sha256(canon(v));
+export const hashOf = v => sha256(canon(v));

@@ -9,6 +9,8 @@
     "build": "node build.mjs",
     "test": "node --test test/*.test.mjs",
     "e2e": "node dev/e2e.mjs",
+    "format": "node tools/format.mjs",
+    "format:check": "node tools/format.mjs --check",
     "compat": "eslint --no-eslintrc -c compat.eslintrc.json src --ext .js",
     "dev": "node build.mjs --watch",
     "test:e2e": "node dev/e2e.mjs",
@@ -25,6 +27,7 @@
     "esbuild": "^0.24.0",
     "eslint": "^8.57.0",
     "eslint-plugin-compat": "^4.2.0",
-    "playwright-core": "^1.66.1"
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3"
   }
 }

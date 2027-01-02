@@ -1,11 +1,19 @@
 // Счётчиковый генератор Philox4x32-10 (Salmon et al., 2011). Состояния нет: величина задаётся адресом.
 import { sha256Words } from './sha256.js';
 
-const M0 = 0xD2511F53, M1 = 0xCD9E8D57, W0 = 0x9E3779B9, W1 = 0xBB67AE85;
+const M0 = 0xd2511f53,
+  M1 = 0xcd9e8d57,
+  W0 = 0x9e3779b9,
+  W1 = 0xbb67ae85;
 
 function mulhi(a, b) {
-  const ah = a >>> 16, al = a & 0xffff, bh = b >>> 16, bl = b & 0xffff;
-  const ll = al * bl, lh = al * bh, hl = ah * bl;
+  const ah = a >>> 16,
+    al = a & 0xffff,
+    bh = b >>> 16,
+    bl = b & 0xffff;
+  const ll = al * bl,
+    lh = al * bh,
+    hl = ah * bl;
   const mid = (ll >>> 16) + (lh & 0xffff) + (hl & 0xffff);
   return (ah * bh + (lh >>> 16) + (hl >>> 16) + (mid >>> 16)) >>> 0;
 }
@@ -13,11 +21,16 @@ function mulhi(a, b) {
 /** @returns {[number,number,number,number]} четыре 32-битных слова */
 export function philox(c0, c1, c2, c3, k0, k1) {
   for (let i = 0; i < 10; i++) {
-    const h0 = mulhi(M0, c0), l0 = Math.imul(M0, c0) >>> 0;
-    const h1 = mulhi(M1, c2), l1 = Math.imul(M1, c2) >>> 0;
-    c0 = (h1 ^ c1 ^ k0) >>> 0; c1 = l1;
-    c2 = (h0 ^ c3 ^ k1) >>> 0; c3 = l0;
-    k0 = (k0 + W0) >>> 0; k1 = (k1 + W1) >>> 0;
+    const h0 = mulhi(M0, c0),
+      l0 = Math.imul(M0, c0) >>> 0;
+    const h1 = mulhi(M1, c2),
+      l1 = Math.imul(M1, c2) >>> 0;
+    c0 = (h1 ^ c1 ^ k0) >>> 0;
+    c1 = l1;
+    c2 = (h0 ^ c3 ^ k1) >>> 0;
+    c3 = l0;
+    k0 = (k0 + W0) >>> 0;
+    k1 = (k1 + W1) >>> 0;
   }
   return [c0, c1, c2, c3];
 }
