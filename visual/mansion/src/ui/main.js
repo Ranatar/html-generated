@@ -768,6 +768,9 @@ const byId = Object.fromEntries(ACTIONS.map(a => [a.id, a])),
   LEAVES = {},
   opened = new Set();
 for (const b of leafSolids()) (LEAVES[b.id.slice(5)] = LEAVES[b.id.slice(5)] || []).push(b);
+// дверь подвала открывают и снаружи, со дна приямка (он в зоне боковой дорожки), — но не с верха лестницы
+byId['cellar-door'].sides = ['cellar', 'side'];
+byId['cellar-door'].hide = () => rig.pos[1] - DIM.eye > CELLAR.yBot + 0.6;
 const here = a => !(a.hide && a.hide()) && (a.sides ? a.sides.includes(S.zone) : a.zone === S.zone),
   isOn = a =>
     a.kind === 'front'

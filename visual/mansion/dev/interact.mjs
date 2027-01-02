@@ -917,7 +917,15 @@ ok(
     villa.held.clear();
     const p = villa.rig.pos,
       atDoor = p[1] < -2.0 && p[2] < -6.8;
-    villa.act(villa.ACTIONS.find(q => q.id === 'cellar-door'));
+    // дверь открывают кнопкой, как посетитель, а не вызовом действия в обход экрана
+    const da = villa.ACTIONS.find(q => q.id === 'cellar-door').at;
+    villa.rig.yaw = Math.atan2(p[0] - da[0], p[2] - da[2]); // лицом к двери
+    villa.rig.pitch = 0;
+    villa.rig.dirty = true;
+    run(0.5);
+    const b = [...document.querySelectorAll('#acts button')].find(q => q.textContent.startsWith('Открыть дверь'));
+    if (!b) return false;
+    b.click();
     run(2);
     const r = villa.rig;
     r.yaw = Math.PI / 2;
@@ -1306,6 +1314,28 @@ ok(
   })
 );
 await page.keyboard.press('Escape');
+// подсказка: третий день посещений без находок — строка в записной книжке и одно сообщение на экране
+{
+  const q = await browser.newContext({ viewport: { width: 960, height: 600 } }),
+    p2 = await q.newPage();
+  await q.addInitScript(() => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    const d = n => new Date(Date.now() - n * 864e5).toDateString();
+    localStorage.setItem('villa.visits', JSON.stringify([d(3), d(2), d(1)]));
+    localStorage.setItem('villa.lastNew', '1');
+    localStorage.setItem('villa.came', String(Date.now() - 3 * 864e5));
+  });
+  await house(p2);
+  await p2.goto(URL0 + '?manual&q=eco&light=day');
+  await p2.waitForFunction(() => document.body.dataset.state !== 'loading', null, { timeout: 100000 });
+  const h = await p2.evaluate(() => {
+    const t = [...document.querySelectorAll('#found .hint')].map(e => e.textContent);
+    return [t[0] || '', localStorage.getItem('villa.hintSeen') || ''];
+  });
+  ok(`подсказка после двух дней без находок: «${h[0]}»`, h[0].startsWith('Подсказка: ') && h[1] === h[0]);
+  await q.close();
+}
 await browser.close();
 console.log(bad.length ? 'Не прошло: ' + bad.join('\n') : 'Всё прошло');
 process.exit(bad.length ? 1 : 0);

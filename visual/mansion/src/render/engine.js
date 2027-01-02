@@ -1904,12 +1904,17 @@ export class Engine {
           new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), it.yaw || 0),
           new THREE.Vector3(1, 1, 1)
         );
-      const rec = this.lightNear(
-        'belong|' + it.id,
-        [M.elements[12], M.elements[13] + (it.hangs ? -0.5 : 0.05), M.elements[14]],
-        it.zone,
-        null
-      );
+      // висящую вещь освещает то, что перед ней, а не полки над штангой: свет берём с вертикальных граней в 30 см
+      // перед лицевой стороной (иначе пальто на штанге гардеробной выходили почти чёрными, а в окне осмотра — цветными)
+      const f = new THREE.Vector3(-M.elements[0], 0, -M.elements[2]).normalize(), // лицо висящей вещи — её −x
+        rec = it.hangs
+          ? this.lightNear(
+              'belong|' + it.id,
+              [M.elements[12] + f.x * 0.3, M.elements[13] - 0.5, M.elements[14] + f.z * 0.3],
+              it.zone,
+              [f.x, f.z]
+            )
+          : this.lightNear('belong|' + it.id, [M.elements[12], M.elements[13] + 0.05, M.elements[14]], it.zone, null);
       B.items.set(it.id, {
         ...it,
         M,

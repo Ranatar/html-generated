@@ -112,6 +112,15 @@ const where = item => {
     z = s ? s.zone : (itemById(item) || { zone: 'living' }).zone;
   return `${zoneById[z].title.toLowerCase()}, ${s ? s.title.toLowerCase() : TITLES[item] || item}`;
 };
+// как вызвать знак (docs/story-events.md, «Ночные знаки»): ночью подождать у вещи, зеркало — утром после ночи со знаком
+const EVENT_HOW = {
+  piano: 'ночью постойте у рояля в гостиной',
+  typewriter: 'напечатайте что-нибудь на машинке в кабинете и ночью постойте у неё',
+  chess: 'ночью постойте у шахматного столика в кабинете',
+  scope: 'ночью постойте у телескопа на чердаке',
+  tap: 'ночью постойте у мойки на кухне',
+  mirror: 'утром после ночи, когда что-то случилось, подойдите к зеркалу в ванной',
+};
 export function mountStory({
   S,
   rig,
@@ -147,7 +156,9 @@ export function mountStory({
     const today = new Date().toDateString();
     if (visits[visits.length - 1] !== today) {
       visits.push(today);
-      store.set('visits', JSON.stringify(visits.slice(-60)));
+      // все дни, без обрезки: по их числу считаются подсказка и бумаги «на N-й день» (раньше хранились последние 60 —
+      // после шестидесятого дня число переставало расти, и подсказка больше не появлялась)
+      store.set('visits', JSON.stringify(visits));
     }
   }
   const save = () => store.set('found', JSON.stringify([...found]));
@@ -323,8 +334,7 @@ export function mountStory({
     $('b-found').textContent = `Найдено ${list.length}`;
     $('b-found').dataset.n = `✉ ${list.length}`;
     if ($('help-found')) $('help-found').textContent = `Записная книжка: найдено ${list.length}`;
-    const stale = visits.length - +(store.get('lastNew') || 1) >= 2,
-      hint = stale && DOCS.find(d => !found.has(d.id) && open(d) && d.item !== 'cellar-note'); // подвал не подсказывается: о нём говорит карта
+    const hint = hintNow();
     box.replaceChildren(
       el('p', {
         className: 'fine',
@@ -359,8 +369,34 @@ export function mountStory({
           ]
         : []),
       ...(things() ? things().foundList() : []),
-      ...(hint ? [el('p', { className: 'fine', textContent: `Подсказка: ${where(hint.item)}.` })] : [])
+      ...(hint ? [el('p', { className: 'fine hint', textContent: hint })] : [])
     );
+    // о новой подсказке — одна строка на экране, чтобы она не лежала в книжке незамеченной
+    if (hint && store.get('hintSeen') !== hint) {
+      store.set('hintSeen', hint);
+      toast('В записной книжке — подсказка.');
+    }
+  }
+  /**
+   * Подсказка после двух дней посещений без находок. Сначала — бумага, которую можно прочесть прямо сейчас; если таких нет,
+   * то ближайшая запертая одним условием, которое от посетителя зависит или придёт само: ночь, ночной знак, день посещения.
+   * Подвал не подсказывается: о нём говорит карта.
+   */
+  function hintNow() {
+    if (visits.length - +(store.get('lastNew') || 1) < 2) return null;
+    const left = DOCS.filter(d => !found.has(d.id) && d.item !== 'cellar-note' && !d.finale),
+      now = left.find(open);
+    if (now) return `Подсказка: ${where(now.item)}.`;
+    const chain = d => (d.after || []).every(a => found.has(a)) && (!d.need || found.size >= d.need);
+    for (const d of left.filter(chain)) {
+      const ev = d.event && !events.has(d.event),
+        vis = d.visit && visits.length < d.visit;
+      if (ev) return `Подсказка: ${EVENT_HOW[d.event]} — потом загляните: ${where(d.item)}.`;
+      if (vis) return `Подсказка: ${where(d.item)} — там появится бумага на ${d.visit}-й день посещений.`;
+      if (d.night) return `Подсказка: ночью — ${where(d.item)}.`;
+    }
+    const more = left.find(d => (d.after || []).every(a => found.has(a)) && d.need && found.size < d.need);
+    return more ? `Подсказка: дальше откроется, когда найдёте ${more.need} бумаг — ищите по дому.` : null;
   }
   /** Ночные знаки: не больше одного за ночь (от вечера до утра, с датой и годом), рядом с вещью, после двадцати секунд ожидания у неё.
    *  Утро у зеркала — только после ночи, в которую что-то случилось. */

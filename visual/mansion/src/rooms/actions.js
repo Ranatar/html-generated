@@ -182,7 +182,7 @@ export const ACTIONS = [
     id: 'cellar-door',
     kind: 'lid',
     zone: 'cellar',
-    at: [DIM.halfX - 0.4, CELLAR.yBot + 1.1, CELLAR.door.z],
+    at: [DIM.halfX - 0.4, CELLAR.yBot + 1.45, CELLAR.door.z], // выше ручки: у ручки метка уходила под низ кадра и кнопка не показывалась
     r: 0.8,
     on: 'Открыть дверь',
     off: 'Закрыть дверь',
