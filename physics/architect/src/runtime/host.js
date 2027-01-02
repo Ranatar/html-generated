@@ -74,7 +74,9 @@ export function createHost({ post, now }) {
     if (batch && !batch.series.finished && batch.series.plan.seconds && batch.ms > batch.series.plan.seconds * 1000) batch.series.close('Вышло время, отведённое серии.');
     const busy = batch && !batch.threads && !batch.paused && !batch.stopped && !batch.series.finished;
     if (busy) { const start = now(), end = start + (running ? BUDGET_MS / 2 : BUDGET_MS * 1.5); let k = 0; batch.series.work(() => ++k % 16 === 0 && now() > end); batch.ms += now() - start; }
-    if (!tl || !running) { last = t; return !!busy; }
+    // строки потоков сами кадра не вызывают: показываем ход несколько раз в секунду
+    const news = !!batch?.fresh && t - (batch.told ?? 0) > 150; if (news) { batch.fresh = false; batch.told = t; }
+    if (!tl || !running) { last = t; return !!busy || news; }
     const dt = Math.max(0, t - (last ?? t)) / 1000;
     last = t;
     if (goal) credit = Math.min(goal.left, 1e5); // к событию — с полной скоростью устройства
@@ -281,7 +283,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     'batch.threads'({ threads }) { if (!batch) return { ok: false }; batch.series.release(); batch.threads = threads; batch.from = now(); batch.base = batch.series.spent; batch.stopped = false; return { ok: true }; },
     /** Поток просит работу. Исходный мир отдаётся один раз — по просьбе plan. */
     'batch.take'({ plan, id }) { if (!batch || id !== undefined && id !== batch.id || batch.paused || batch.stopped) return { ok: false, wait: !!batch?.paused, id: batch?.id }; const j = batch.series.take(); return { ok: !!j, job: j, id: batch.id, done: batch.series.finished, ...(plan ? { plan: batch.series.source } : {}) }; },
-    'batch.put'({ id, index, row, spent }) { return { ok: !!batch && id === batch.id && batch.series.put(index, row, spent) }; },
+    'batch.put'({ id, index, row, spent }) { if (batch) batch.fresh = true; return { ok: !!batch && id === batch.id && batch.series.put(index, row, spent) }; },
     'batch.plan'() { return batch ? { ok: true, id: batch.id, plan: batch.series.source } : { ok: false }; },
     'batch.paired'({ a, b, what }) { return batch ? { ok: true, paired: paired(batch.series.plan, batch.series.rows, a, b, what) } : { ok: false }; },
     'batch.file'() { return batch ? { ok: true, text: JSON.stringify(seriesFile(batch.series)) } : { ok: false }; },

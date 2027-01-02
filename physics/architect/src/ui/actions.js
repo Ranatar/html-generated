@@ -1,8 +1,9 @@
 // Единый список действий: кнопки, клавиши и справка берут их отсюда.
 import { app, ask, say, refresh, body, remember } from './app.js';
 import { saveExperiment } from './files.js';
-import { openSeries } from './dialogs-living.js';
+import { openSeries } from './dialogs-series.js';
 import { domainDialog } from './dialogs-cosmos.js';
+import { addNodeDialog } from './net-forms.js';
 import { openDialog, helpDialog, openFileDialog, addBodyDialog, confirmDialog, exportDialog, viewDialog } from './dialogs.js';
 
 const cam = app.camera;
@@ -40,9 +41,10 @@ export const ACTIONS = {
   monitor: { label: 'Диагностика расчёта', keys: ['KeyM'], show: 'M', run: () => { app.diagnostics = !app.diagnostics; refresh(true); } },
   grid: { label: 'Сетка', keys: ['KeyG'], show: 'G', run: () => toggle('grid') },
   chrome: { label: 'Скрыть панели', keys: ['KeyH'], show: 'H', run: () => { document.body.classList.toggle('bare'); window.dispatchEvent(new Event('resize')); } },
-  add: { label: 'Добавить тело', keys: ['KeyN'], show: 'N', run: () => (app.frame.cosmos && !app.frame.domain ? domainDialog() : addBodyDialog()) },
+  add: { label: 'Добавить тело', keys: ['KeyN'], show: 'N', run: () => (app.frame.sealed ? say('Эта роль не создаёт тел.') : app.frame.net ? addNodeDialog() : app.frame.cosmos && !app.frame.domain ? domainDialog() : addBodyDialog()) },
   tabs: { label: 'Вкладки: график, диаграммы, сравнение, хроника', keys: ['Digit1', 'Digit2', 'Digit3', 'Digit4'], show: '1–4', run: (e) => { app.dockTab = ['chart', 'diagram', 'table', 'log'][Number(e.code.slice(5)) - 1]; refresh(true); } },
   remove: { label: 'Удалить выбранное тело', keys: ['Delete'], show: 'Delete', run: async () => {
+    if (app.frame.net) { const n = app.frame.net.nodes.find((x) => x.id === app.selected); if (!n) { say('Сначала выберите узел.'); return; } if (await confirmDialog(`Удалить «${n.name}»?`, 'Его связи исчезнут вместе с ним. Вернуть можно ветвью до правки.', 'Удалить')) { const r = await ask('command', { kind: 'net.remove', payload: { id: n.id } }); if (r.ok) app.selected = null; refresh(true); } return; }
     const b = body(app.selected), d = !app.frame.domain && app.frame.cosmos?.domains.find((x) => x.id === app.selected);
     if (d) { if (await confirmDialog(`Удалить область «${d.name}»?`, `В ней тел: ${d.bodies}. Каналы этой области исчезнут вместе с ней, посылки в пути пропадут.`, 'Удалить')) { const r = await ask('command', { kind: 'domain.remove', payload: { id: d.id } }); if (r.ok) { app.selected = null; refresh(true); } } return; }
     if (!b) { say('Сначала выберите тело.'); return; }
@@ -55,7 +57,7 @@ export const ACTIONS = {
   view: { label: 'Качество и спокойный режим', keys: ['KeyV'], show: 'V', run: viewDialog },
   open: { label: 'Открыть файл', keys: [], show: '', run: openFileDialog },
   help: { label: 'Справка', keys: ['F1'], show: 'F1', always: true, run: () => openDialog(helpDialog()) },
-  escape: { label: 'Отменить или закрыть', keys: ['Escape'], show: 'Esc', run: () => { if (app.draft) app.draft = null; else if (app.card) app.card = null; else app.selected = null; refresh(true); } },
+  escape: { label: 'Отменить или закрыть', keys: ['Escape'], show: 'Esc', run: () => { if (app.gateDraft) app.gateDraft = null; else if (app.draft) app.draft = null; else if (app.card) app.card = null; else app.selected = null; refresh(true); } },
 };
 
 /** Отмена не переписывает историю: она открывает ветвь из состояния до последней правки. */

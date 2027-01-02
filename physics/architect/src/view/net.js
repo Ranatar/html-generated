@@ -4,7 +4,7 @@ const mix = (k) => `rgba(224,173,79,${(0.12 + 0.88 * Math.max(0, Math.min(1, k))
 
 /** @returns список мест для выбора: [{id, x, y, R, z}] */
 export function drawNet(g, W, H, net, { selected, labels = true, pick = [] }) {
-  const s = Math.min(W, H) * 0.42, cx = W / 2, cy = H / 2 - 8, P = (x) => [cx + x[0] * s, cy + x[1] * s], at = new Map(net.nodes.map((n) => [n.id, P(n.x)])), hits = [], big = net.nodes.length > 40 ? 0.6 : 1;
+  const s = Math.min(W, H) * 0.4, wide = Math.min(W * 0.4, s * 1.55), cx = W / 2, cy = H / 2 - 8, P = (x) => [cx + x[0] * wide, cy + x[1] * s], at = new Map(net.nodes.map((n) => [n.id, P(n.x)])), hits = [], big = net.nodes.length > 40 ? 0.6 : 1;
   const text = (t, x, y, color = 'rgba(215,221,234,.85)', size = 13) => { g.fillStyle = color; g.font = `${size}px ${FONT}`; g.textAlign = 'center'; g.fillText(t, x, y); };
   if (net.grid) return drawGrid(g, W, H, net.grid, pick, text);
   if (net.curve?.length) drawCurve(g, W, H, net, text);
@@ -19,7 +19,7 @@ export function drawNet(g, W, H, net, { selected, labels = true, pick = [] }) {
     g.strokeStyle = c; g.lineWidth = 2.4; g.beginPath(); g.arc(x, y, R, 0, 7); g.stroke();
     if (n.id === selected || pick.includes(n.id)) { g.strokeStyle = INK; g.lineWidth = 1.4; g.setLineDash(pick.includes(n.id) ? [3, 3] : []); g.beginPath(); g.arc(x, y, R + 6, 0, 7); g.stroke(); g.setLineDash([]); }
     if (labels && (net.nodes.length <= 30 || n.id === selected)) text(n.name.length > 22 ? n.name.slice(0, 21) + '…' : n.name, x, y + R + 16, n.id === selected ? INK : undefined); if (n.mark) text(n.mark, x, y - R - 7, '#f0dca0', 12);
-    hits.push({ id: n.id, x, y, R, z: 0 });
+    hits.push({ id: n.id, x, y, R, z: 0, flat: true });
   }
   return hits;
 }
@@ -29,7 +29,7 @@ function drawGrid(g, W, H, q, pick, text) {
     for (let i = 0; i < q.width * q.height; i++) {
       const x = ox + (i % q.width) * side, y = oy + Math.floor(i / q.width) * side, on = marks.includes(i), wrong = on !== other.includes(i);
       g.fillStyle = on ? (wrong && !real ? '#e57a62' : '#e0ad4f') : edge.has(i) ? 'rgba(102,183,221,.2)' : 'rgba(120,146,190,.07)'; g.fillRect(x + 1, y + 1, side - 2, side - 2); if (!on && wrong && !real) { g.strokeStyle = '#e57a62'; g.lineWidth = 2; g.setLineDash([3, 3]); g.strokeRect(x + 3, y + 3, side - 6, side - 6); g.setLineDash([]); }
-      if (real) { hits.push({ id: 'cell' + i, x: x + side / 2, y: y + side / 2, R: side / 2 - 8, z: 0 }); if (pick.includes('cell' + i)) { g.strokeStyle = '#e8ebf2'; g.lineWidth = 2; g.strokeRect(x + 2, y + 2, side - 4, side - 4); } }
+      if (real) { hits.push({ id: 'cell' + i, x: x + side / 2, y: y + side / 2, R: side / 2, z: 0, flat: true }); if (pick.includes('cell' + i)) { g.strokeStyle = '#e8ebf2'; g.lineWidth = 2; g.strokeRect(x + 2, y + 2, side - 4, side - 4); } }
     }
   };
   const top = H / 2 - q.height * side / 2, w = q.width * side; cell((two ? W / 4 : W / 2) - w / 2, top, q.marks, q.restored, true); text('Объём. Голубым — граница', two ? W / 4 : W / 2, top - 12);

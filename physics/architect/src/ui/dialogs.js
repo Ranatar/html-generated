@@ -13,6 +13,14 @@ import { anchorOf } from './draft.js';
 import { add } from '../core/vec.js';
 import { constructorDialog } from './constructor.js';
 import { openLab, showLab } from './lab-view.js';
+import { axesDialog, passportsDialog, prototypeDialog } from './axes-view.js';
+import { ROLES } from '../roles/roles.js';
+import { applyTheme, THEMES } from './themes.js';
+import { playScenario, scenarioCard, startEditor } from './dialogs-scenario.js';
+import { dropFromShelf, putOnShelf, shelf } from './shelf.js';
+import { seriesView } from './dialogs-series.js';
+import { readArchive } from '../io/archive.js';
+import { readScenario, SCENARIO_FORMAT } from '../scenarios/editor.js';
 
 /** Показать окно; при закрытии фокус возвращается туда, где был. */
 export function openDialog(dialog) {
@@ -51,12 +59,16 @@ export function helpDialog() {
     h('h3', {}, 'Солнечная система: принятые величины'),
     h('p', { class: 'dim' }, 'Средние элементы орбит на 2000 год, округлённые. Это не эфемерида: сегодняшние положения планет по ней не узнать.'),
     h('div', { class: 'scroll' }, h('table', { class: 'data' }, h('thead', {}, h('tr', {}, ['Планета', 'a, а. е.', 'e', 'Наклон, °', 'Масса, M☉', 'T, K', 'Альбедо', 'Ось, °'].map((x) => h('th', {}, x)))), h('tbody', {}, PLANETS.map((p) => h('tr', {}, [p.name, num(p.a), num(p.e), num(p.i), num(p.m, 4), num(p.T), num(p.A), num(p.tilt)].map((x) => h('td', {}, x))))))),
-    h('h3', {}, 'Возможности прототипа'),
-    h('p', {}, 'Расширение, горячее начало, циклический и стационарный миры, инфляция, тёмная энергия и несколько областей уже есть — в группе «Космос». Материализм, дуализм и информационная онтология — в опыте «Двойники». Браны, квантовая космология, остальные парадигмы, червоточины и струны появятся в следующих выпусках вместе с настоящими законами. Корабли и зарождение жизни — в группах «Жизнь» и «Общества». Прежняя версия открывается отдельно: ', h('a', { href: 'cosmological-game-ext__.html' }, 'прототип 2025 года'), '. Большинство её настроек меняли только вид.'));
+    h('h3', {}, 'Кем вы играете'),
+    h('ul', {}, Object.values(ROLES).map((r) => h('li', {}, h('strong', {}, r.label), '. ' + r.text))),
+    h('h3', {}, 'Миры без тел'),
+    h('p', {}, 'В группе «Парадигмы» мир состоит из узлов, связей и записей: расстояний и сил в нём нет. У каждой модели есть паспорт — что в ней первично, что производно, что считается той же вещью. Сменить парадигму можно только новой ветвью: после неё вы увидите, чего новая модель не знает.'),
+    h('div', { class: 'row' }, h('button', { onclick: () => axesDialog() }, 'Оси мира'), h('button', { onclick: () => passportsDialog() }, 'Паспорта моделей'), h('button', { id: 'fates', onclick: () => prototypeDialog() }, 'Возможности прототипа')),
+    h('p', { class: 'dim' }, 'Прежняя версия открывается отдельно: ', h('a', { href: 'cosmological-game-ext__.html' }, 'прототип 2025 года'), '.'));
 }
 
 export function exportDialog() {
-  const d = frameOf('Сохранить и выгрузить', h('div', { class: 'choices' }, Object.entries(EXPORTS).map(([k, [title, text, run]]) => h('button', { 'data-export': k, onclick: async () => { d.close(); await run(); } }, h('strong', {}, title), h('span', {}, text)))));
+  const d = frameOf('Сохранить и выгрузить', h('div', { class: 'choices' }, Object.entries(EXPORTS).filter(([k]) => (app.frame.sealed ? ['protocol', 'scene'].includes(k) : k !== 'protocol' || ['researcher', 'inner'].includes(app.frame.role))).map(([k, [title, text, run]]) => h('button', { 'data-export': k, onclick: async () => { d.close(); await run(); } }, h('strong', {}, title), h('span', {}, text))), app.frame.sealed ? h('p', { class: 'dim' }, 'Пока мир закрыт, полный файл выдал бы скрытое. Он станет доступен после раскрытия.') : h('button', { 'data-export': 'scenario', onclick: () => { d.close(); startEditor(); } }, h('strong', {}, 'Сделать сценарий'), h('span', {}, 'Цель, ограничения, подсказки и три пробы из ваших ветвей.'))));
   openDialog(d);
 }
 
@@ -65,7 +77,8 @@ export function viewDialog() {
   level.value = q.auto ? 'auto' : q.level;
   const calm = h('input', { type: 'checkbox', checked: app.calm, onchange: () => { app.calm = calm.checked; remember(); refresh(true); } });
   const wave = h('input', { type: 'checkbox', checked: app.extensions.enabled('wavefronts'), onchange: () => { app.extensions.enable('wavefronts', wave.checked); if (!wave.checked) app.waves = []; } });
-  openDialog(frameOf('Вид', field('Качество картинки', '', level), h('p', { class: 'dim' }, `Сейчас «${LEVELS[q.level].label.toLowerCase()}», кадр рисуется ${num(q.cost, 2)} мс. На расчёт мира качество не влияет.`),
+  const theme = choice(Object.entries(THEMES).map(([k, t]) => [k, t.label]), (v) => { app.theme = v; applyTheme(v); remember(); refresh(true); }, { id: 'theme' }); theme.value = app.theme;
+  openDialog(frameOf('Вид', field('Тема', '', theme), h('p', { class: 'dim' }, 'Палитры первой версии. Тема красит только страницу: ни законов, ни парадигмы она не меняет.'), field('Качество картинки', '', level), h('p', { class: 'dim' }, `Сейчас «${LEVELS[q.level].label.toLowerCase()}», кадр рисуется ${num(q.cost, 2)} мс. На расчёт мира качество не влияет.`),
     q.log.length ? h('details', {}, h('summary', {}, 'Журнал смены качества'), h('ul', { class: 'log' }, [...q.log].reverse().map((x) => h('li', {}, `${new Date(x.at).toLocaleTimeString('ru-RU')}: ${LEVELS[x.from].label.toLowerCase()} → ${LEVELS[x.to].label.toLowerCase()}, ${x.why}`)))) : null,
     h('label', { class: 'check' }, calm, 'Спокойный режим: без ярких вспышек'), h('label', { class: 'check' }, wave, 'Рисовать фронты волн (приборы работают и без них)')));
 }
@@ -88,6 +101,9 @@ export function taskDialog() {
   forms['mind.ship'] = () => [['subject', 'Субъект', (f.minds?.subjects ?? []).map((s) => [s.id, nameOf(s.id)]), f.minds?.subjects[0]?.id]];
   const fits = { 'life.genesis': () => f.params.life === 'on', 'society.lastlight': () => groups.length > 0, 'society.warning': () => groups.length > 1, 'society.question': () => groups.length > 0, 'mind.split': () => carriers.length > 1, 'mind.ship': () => carriers.length > 0 }, NUMBERS = new Set(['turns', 'epoch', 'window', 'generations', 'after', 'people', 'records']);
   forms['cosmos.starless'] = () => [['epoch', 'Сколько держаться', null, '8']];
+  forms['trace.rescue'] = () => [['group', 'Колония', groups, groups[0]?.[0]], ['people', 'Сколько должно выжить', null, '100'], ['epoch', 'Сколько ждать', null, '8']]; forms['study.solve'] = forms['inner.explain'] = () => [];
+  Object.assign(fits, { 'trace.rescue': () => groups.length > 0 && f.params.orbitSurvey === 'on', 'study.solve': () => f.role === 'researcher', 'inner.explain': () => f.role === 'inner' });
+  for (const k of Object.keys(forms)) if (!fits[k] && !k.startsWith('cosmos.')) fits[k] = () => !f.sealed && f.bodies.length > 0;
   let get = () => ({});
   const rows = h('div'), goal = h('p', { class: 'dim' }), deadline = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'без срока' });
   const show = (k) => {
@@ -96,8 +112,10 @@ export function taskDialog() {
     rows.replaceChildren(...els.map(([, l, el]) => field(l, '', el)));
     get = () => Object.fromEntries(els.map(([id, , el]) => [id, NUMBERS.has(id) ? Number(el.value.replace(',', '.')) : el.value]).filter(([, v]) => v !== ''));
   };
-  const kind = choice(Object.entries(TASKS).filter(([k]) => k.startsWith('cosmos.') === space && (fits[k]?.() ?? true)).map(([k, t]) => [k, t.label]), show), first = space ? 'cosmos.starless' : f.bodies.some((b) => b.galaxy) ? 'galaxy.encounter' : f.params.evolution === 'on' ? 'star.supernova' : heavy.length > 2 ? 'pair.bound' : 'orbit.circular';
-  kind.value = first; show(first);
+  const kind = choice(Object.entries(TASKS).filter(([k]) => k.startsWith('cosmos.') === space && (fits[k]?.() ?? true) && forms[k]).map(([k, t]) => [k, t.label]), show);
+  if (!kind.options.length) { say('Для этого мира готовых заданий нет. Свою цель можно задать в редакторе сценария.'); return; }
+  const first = f.sealed ? kind.options[0].value : f.params.orbitSurvey === 'on' && groups.length ? 'trace.rescue' : space ? 'cosmos.starless' : f.bodies.some((b) => b.galaxy) ? 'galaxy.encounter' : f.params.evolution === 'on' ? 'star.supernova' : heavy.length > 2 ? 'pair.bound' : 'orbit.circular';
+  kind.value = [...kind.options].some((o) => o.value === first) ? first : kind.options[0].value; show(kind.value);
   const d = frameOf('Задание', field('Цель', '', kind), goal, rows, field('Срок', units().T, deadline), h('div', { class: 'row end' }, h('button', { onclick: () => d.close() }, 'Отмена'), h('button', { class: 'primary', onclick: async () => { const t = Number(deadline.value.replace(',', '.')); const r = await command('task.start', { kind: kind.value, args: { ...get(), ...(t > 0 ? { deadline: t } : {}) } }); if (r.ok) d.close(); } }, 'Начать')));
   openDialog(d);
 }
@@ -114,7 +132,7 @@ export function instrumentDialog() {
 /** Несколько тел под курсором: выбор с расстоянием от камеры. */
 export function candidates(list, x, y) {
   $('#picker')?.remove();
-  const box = h('div', { id: 'picker', role: 'menu', style: `left:${x}px;top:${y}px` }, list.slice(0, 8).map((c) => h('button', { role: 'menuitem', onclick: () => { app.selected = c.id; box.remove(); refresh(true); } }, h('b', {}, body(c.id)?.name ?? c.id), h('span', {}, `${num(c.distance, 3)} ${units().L} от камеры`))));
+  const box = h('div', { id: 'picker', role: 'menu', style: `left:${x}px;top:${y}px` }, list.slice(0, 8).map((c) => h('button', { role: 'menuitem', onclick: () => { app.selected = c.id; box.remove(); refresh(true); } }, h('b', {}, nameOf(c.id)), c.distance === undefined ? null : h('span', {}, `${num(c.distance, 3)} ${units().L} от камеры`))));
   $('#stage').append(box); box.firstChild.focus();
   box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { box.remove(); $('#view').focus(); e.stopPropagation(); } });
   setTimeout(() => document.addEventListener('pointerdown', (e) => { if (!box.contains(e.target)) box.remove(); }, { once: true }), 0);
@@ -123,13 +141,22 @@ export function candidates(list, x, y) {
 const diagList = (ds) => ds.length ? h('ul', { class: 'diags' }, ds.slice(0, 12).map((d) => h('li', { class: d.severity }, d.message, d.fix ? ' ' + d.fix : '')), ds.length > 12 ? h('li', {}, `…и ещё ${ds.length - 12}`) : null) : null;
 
 export function openFileDialog() {
-  const input = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: () => { const f = input.files[0]; input.remove(); if (f) review(f); } });
+  const input = h('input', { type: 'file', accept: '.json,.zip,application/json,application/zip', hidden: true, onchange: () => { const f = input.files[0]; input.remove(); if (f) review(f); } });
   document.body.append(input);
   input.click();
 }
 export async function review(file) {
   if (file.size > 32 * 1024 * 1024) { say('Файл больше 32 МиБ.', 'error'); return; }
-  await inspectText(await file.text(), file.name);
+  const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+  if (head[0] === 0x50 && head[1] === 0x4B) { const a = await readArchive(new Uint8Array(await file.arrayBuffer())); if (!a.ok) { openDialog(frameOf('Архив не открыт', h('p', { class: 'dim' }, file.name), diagList(a.diagnostics), h('p', {}, 'Открытый мир не изменён.'))); return; } await inspectText(a.experiment, file.name); if (a.series) say('В архиве есть серия: откройте её отдельно файлом series.json.'); return; }
+  const body_ = await file.text(); if (body_.startsWith(`{"format":"${SCENARIO_FORMAT}"`)) { openScenarioFile(body_, file.name); return; } await inspectText(body_, file.name);
+}
+/** Чужой сценарий: проверяется схема и сумма, а если в нём есть пробы — и они. */
+async function openScenarioFile(body_, name) {
+  let d = null; try { d = JSON.parse(body_); } catch { /* разберём ниже */ } const r = d ? readScenario(d) : { diagnostics: [{ message: 'Файл повреждён: это не JSON.', severity: 'error' }] }; let ds = r.diagnostics;
+  if (r.scenario && !r.puzzle) { say('Проверяю пробы сценария…'); const v = await app.client.ask('scenario.verify', { scenario: r.scenario }); if (!v.ok) ds = v.diagnostics; app.toast = null; refresh(true); }
+  if (!r.scenario || ds.length) { openDialog(frameOf('Сценарий не открыт', h('p', { class: 'dim' }, name), diagList(ds))); return; }
+  scenarioCard(r.scenario, r.puzzle, async () => { try { await putOnShelf(r.scenario); say('Сценарий в каталоге.'); home(); } catch (err) { say(err.message, 'error'); } });
 }
 /** Ждать сверку длинного опыта: видно ход, можно прервать. */
 function waitCheck() {
@@ -147,11 +174,12 @@ function waitCheck() {
 export async function inspectText(text, name, quiet = false) {
   const r = await app.client.ask('inspect', { text });
   if (r.ok && r.kind === 'lab') { const c = await ask('commit'); showLab(c.lab); return; }
+  if (r.ok && r.kind === 'series') { if (!app.frame || app.frame.empty) { say('Серию открывают рядом с любым миром: сначала откройте мир.', 'error'); await ask('discard'); return; } await ask('commit'); if (document.getElementById('work').hidden) enterWork(); seriesView(); return; }
   if (r.ok && r.pending) r.report = await waitCheck();
   const good = r.ok && (!r.report || r.report.every((b) => b.match));
   const enter = async () => {
     await autosave('replace');
-    await ask('commit');
+    await ask('commit'); app.config = null; app.editor = null; stopProbe();
     app.title = r.info?.title || (r.kind === 'legacy' ? 'Реконструкция прототипа' : 'Мир из файла'); app.prediction = r.info?.note ?? '';
     app.guide = r.kind === 'experiment' ? { saved: true, verified: good, compared: r.report.length > 1 } : {};
     enterWork();
@@ -180,29 +208,32 @@ export function addBodyDialog() {
   refresh(true);
 }
 
+/** Расстановка и карты относятся к прежнему миру. */
+const stopProbe = () => { app.gateDraft = null; app.mapOn = false; app.map = null; app.modelShown = null; };
 export const startScenario = (key) => { const s = SCENARIOS[key]; return launch({ config: s.config(), task: s.task, title: s.title, view: s.view }); };
 /** Создать мир и перейти к нему: из каталога или из конструктора. */
 export async function launch({ config, task, title, view: v = {} }) {
   await autosave('replace');
-  Object.assign(app, { title, prediction: '', guide: {}, selected: null, draft: null, speed: v.speed ?? 1, metric: v.metric ?? 'e', dockTab: v.tab ?? 'chart', diagram: v.diagram ?? 'hr', origin: 'inertial' });
+  Object.assign(app, { toast: null, title, prediction: '', guide: {}, selected: null, draft: null, speed: v.speed ?? 1, metric: v.metric ?? 'e', dockTab: v.tab ?? 'chart', diagram: v.diagram ?? 'hr', origin: 'inertial' });
   const r = await ask('new', { config, task });
-  if (r.ok) { await ask('speed', { value: app.speed }); enterWork(v); }
+  if (r.ok) { app.config = config; app.configView = v; app.editor = null; stopProbe(); await ask('speed', { value: app.speed }); enterWork(v); }
 }
 export function enterWork(view = {}) {
   $('#home').hidden = true; $('#work').hidden = false; app.selected = view.select ?? null; app.draft = null; app.card = null;
   window.dispatchEvent(new Event('resize'));
-  frameAll(view.radius); refresh(true); $('#view').focus({ preventScroll: true });
+  frameAll(view.radius); app.camera.state.follow = view.follow ? view.select : null; refresh(true); $('#view').focus({ preventScroll: true });
 }
 
 export async function home() {
-  const root = $('#home'), saved = await slots();
+  const root = $('#home'), saved = await slots(), own = await shelf();
   if (app.frame?.running) ask('play', { on: false });
   const open = app.frame && !app.frame.empty, groups = [...new Set(Object.values(SCENARIOS).map((s) => s.group))];
   root.replaceChildren(h('div', { class: 'home' },
     h('div', { class: 'home-head' }, emblem(), h('div', {}, h('h1', {}, 'Архитектор Вселенной'), h('p', { class: 'lead' }, 'Постройте мир, измените в копии одно условие и найдите, где они разошлись.'))),
     open ? h('p', {}, h('button', { class: 'primary', onclick: () => { root.hidden = true; $('#work').hidden = false; window.dispatchEvent(new Event('resize')); refresh(true); } }, `Вернуться: ${app.title}`)) : null,
     saved.length ? [h('h2', {}, 'Продолжить'), h('div', { class: 'slots' }, saved.map((s) => h('button', { onclick: async () => { const t = await loadSlot(s); if (t) inspectText(t, 'Автосохранение', true); else say('Эта запись повреждена.', 'error'); } }, h('strong', {}, s.title || 'Опыт'), h('span', {}, `${new Date(s.at).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })}, время мира ${fixed(s.t, 1)} ${s.unit ?? 'T'}${s.tick !== undefined ? `, такт ${s.tick}` : ''}, ветвей: ${s.branches}, сборка ${s.version ?? 'R1, будет перенесён'}`))))] : null,
-    h('div', { class: 'row lead-row' }, h('button', { id: 'construct', onclick: constructorDialog }, 'Собрать свой мир')),
+    h('div', { class: 'row lead-row' }, h('button', { id: 'construct', onclick: constructorDialog }, 'Собрать свой мир'), h('button', { id: 'axes', onclick: axesDialog }, 'Оси мира')),
+    own.list.length ? [h('h2', {}, 'Свои сценарии'), h('div', { class: 'cards', id: 'shelf' }, own.list.map((x) => h('div', { class: 'card-wrap' }, h('button', { class: 'card', onclick: () => playScenario(x.scenario) }, h('strong', {}, x.scenario.title), h('span', {}, x.scenario.text || x.scenario.goal.label)), h('button', { class: 'icon', 'aria-label': `Убрать из каталога: ${x.scenario.title}`, onclick: async () => { if (await confirmDialog(`Убрать «${x.scenario.title}»?`, 'Сценарий исчезнет из этого браузера. Файл, если вы его сохраняли, останется.', 'Убрать')) { await dropFromShelf(x.id); home(); } } }, '×'))))] : null, own.bad ? h('p', { class: 'warn' }, `Записей каталога, которые не читаются: ${own.bad}.`) : null,
     groups.map((g) => [h('h2', {}, g), h('div', { class: 'cards' }, Object.entries(SCENARIOS).filter(([, s]) => s.group === g).map(([k, s]) => h('button', { class: 'card' + (k === 'orbit' ? ' first' : ''), 'data-scenario': k, onclick: () => startScenario(k) }, h('strong', {}, s.title), h('span', {}, s.text))))]),
     h('h2', {}, 'Конечные миры'), h('div', { class: 'cards' }, h('button', { class: 'card', id: 'twins', onclick: () => openLab() }, h('strong', {}, 'Двойники'), h('span', {}, 'Два мира ведут себя одинаково. Одинаковы ли они? Подберите воздействия и решите, можно ли это установить.'))),
     h('div', { class: 'row' }, h('button', { onclick: openFileDialog }, 'Открыть файл'), h('button', { onclick: () => openDialog(helpDialog()) }, 'Справка')),

@@ -12,6 +12,11 @@ import { PARAMS, PROFILES, GROUPS, isActive } from '../laws/params.js';
 import { KIND_INFO, COMPONENTS } from '../laws/components.js';
 import { starState, outlook, inRange } from '../laws/stellar.js';
 import { KINDS } from '../core/world.js';
+import { buildNetRight } from './panel-net.js';
+import { buildParty, impulseDialog } from './panel-party.js';
+import { buildGateDraft } from './dialogs-structures.js';
+import { buildSpeculative } from './panel-speculative.js';
+import { levelTag } from './constructor-parts.js';
 
 export const facts = () => { const dl = h('dl', { class: 'facts' }), rows = new Map(); return { dl, set(list) { const keys = list.map((x) => x[0]).join('|'); if (dl.dataset.keys !== keys) { dl.dataset.keys = keys; rows.clear(); dl.replaceChildren(...list.flatMap(([k]) => { const dd = h('dd'); rows.set(k, dd); return [h('dt', {}, k), dd]; })); } for (const [k, v] of list) text(rows.get(k), v); } }; };
 
@@ -44,9 +49,10 @@ export function buildRight() {
   const fuelField = field('При смене массы', '', fuelPolicy), past = h('p', { class: 'warn' }, 'Открыто прошлое: правка создаст новую ветвь отсюда.');
   const own = facts(), origin = h('p', { class: 'dim' }), parts = h('div'), title = h('h2', {}, 'Выбранное тело');
   const unitsRow = { m: h('i'), r: h('i') }, label = (t, i, el) => h('label', { class: 'field' }, h('span', {}, t, i), el);
+  const push = h('button', { class: 'small', id: 'push', onclick: () => impulseDialog() }, 'Импульс');
   const inspector = h('div', { id: 'inspector' }, title, past, own.dl, origin, field('Имя', '', name), h('div', { class: 'two' }, label('Масса', unitsRow.m, mass), label('Радиус', unitsRow.r, radius)), fuelField, preview,
     h('details', {}, h('summary', {}, 'Положение и скорость'), vector('Положение', '', () => sel()?.x, (x) => edit({ x }), inputs), vector('Скорость', '', () => sel()?.v, (v) => edit({ v }), inputs)), parts,
-    h('div', { class: 'row' }, h('button', { class: 'small', onclick: () => act('follow') }, 'Следить'), h('button', { class: 'small', onclick: () => { app.origin = app.origin === app.selected ? 'inertial' : app.selected; refresh(true); } }, 'Отсчёт от него'), h('button', { class: 'small danger', onclick: () => act('remove') }, 'Удалить')));
+    h('div', { class: 'row' }, h('button', { class: 'small', onclick: () => act('follow') }, 'Следить'), push, h('button', { class: 'small', onclick: () => { app.origin = app.origin === app.selected ? 'inertial' : app.selected; refresh(true); } }, 'Отсчёт от него'), h('button', { class: 'small danger', onclick: () => act('remove') }, 'Удалить')));
   let partKey = '';
   const partInputs = [];
   /** Поля компонентов: из реестра, поэтому новый закон сразу получает форму. */
@@ -80,9 +86,9 @@ export function buildRight() {
       if (!ids.length) return null;
       return h('details', { open: g === 'gravity' || g === 'space' }, h('summary', {}, title), ids.map((id) => {
         const p = PARAMS[id], set = (value) => command('param.set', { name: id, value });
-        const input = p.values ? choice(Object.entries(p.values), set) : numberInput(() => app.frame.params[id], set);
+        if (p.fixed) return null; const input = p.values ? choice(Object.entries(p.values), set) : numberInput(() => app.frame.params[id], set);
         if (p.values) input.sync = () => { if (input.value !== app.frame.params[id] && document.activeElement !== input) input.value = app.frame.params[id]; };
-        const el = h('div', { class: 'law' }, field(p.label, unitFor(p.unit), input), h('p', { class: 'dim' }, p.effect));
+        const el = h('div', { class: 'law' }, field(p.label, unitFor(p.unit), input), h('p', { class: 'dim' }, levelTag(id), ' ', p.effect));
         lawRows.push({ el, input, p });
         return el;
       }));
@@ -90,20 +96,21 @@ export function buildRight() {
   }
   const balance = facts(), epoch = h('p', { class: 'dim' });
   const warn = h('ul', { class: 'diags' }), keep = h('div', {}, h('h2', {}, 'Сохранение величин'), balance.dl, h('p', { class: 'dim' }, 'Дрейф — ошибка счёта. Тепло ударов, сдвиг масс и ваши правки в него не входят: они записаны отдельно.'));
-  const living = h('div', { id: 'inhabited' }); root.append(draft, living, inspector, pair, laws, warn, keep);
+  const living = h('div', { id: 'inhabited' }); const special = h('div', { class: 'contents' }), role = h('div', { class: 'contents' }), netBox = h('div', { class: 'contents' }), gates = h('div', { class: 'contents' }); root.append(draft, living, inspector, pair, special, laws, warn, keep);
   buildLiving(living);
-  buildCosmosRight(root);
+  buildSpeculative(special); buildCosmosRight(root); buildNetRight(netBox); buildParty(role); buildGateDraft(gates); root.prepend(gates, role, netBox);
   let warned = '';
 
   app.listeners.add(() => {
     const f = app.frame;
     if (!f || f.empty) return;
     const b = sel(), o = f.orbit, u = units();
-    show(keep, !f.cosmos || !!f.domain);
-    const notes = lawsOf(f).diagnostics.filter((d) => d.severity !== 'info').map((d) => d.message + (d.fix ? ' ' + d.fix : ''));
+    show(keep, !f.net && !f.sealed && (!f.cosmos || !!f.domain)); show(laws, !f.sealed); show(living, !f.sealed);
+    if (f.sealed) { [inspector, draft, pair, warn].forEach((el) => show(el, false)); app.draft = null; return; }
+    show(warn, true); const notes = [...lawsOf({ ...f, net: undefined }).diagnostics, ...(f.net?.warnings ?? [])].filter((d) => d.severity !== 'info').map((d) => d.message + (d.fix ? ' ' + d.fix : ''));
     if (notes.join() !== warned) { warned = notes.join(); warn.replaceChildren(...notes.map((t) => h('li', { class: 'warning' }, t))); }
     if (lawKey !== f.gen + f.profile) { lawKey = f.gen + f.profile; buildLaws(f); laws.append(epoch); }
-    show(inspector, !!b && !app.draft); show(draft, !!app.draft); show(pair, !!o && f.total <= 60); show(past, f.past);
+    show(inspector, !!b && !app.draft && !app.gateDraft); show(push, !!b && b.m > 0 && ['sandbox', 'demiurge'].includes(f.role)); show(draft, !!app.draft); show(pair, !!o && f.total <= 60); show(past, f.past);
     if (b) {
       text(title, KIND_INFO[b.kind].title);
       if (document.activeElement !== name) name.value = b.name;

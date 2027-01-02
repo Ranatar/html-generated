@@ -73,7 +73,7 @@ export function drawBody(g, b, s, o) {
     return Math.min(40, Math.max(12, a));
   }
   if (b.kind === 'star') {
-    const st = starState(b.m, b.star, o.params), tone = heatColor(st.T), bright = clamp(0.35 + Math.log10(1 + luminosity(b, o.params)) / 8, 0.35, 0.75), halo = R * (o.crowd ? 2 : 4) + (o.crowd ? 0 : 6);
+    const known = !!b.star && o.params.tau0 !== undefined, tone = heatColor(known ? starState(b.m, b.star, o.params).T : 5800), bright = known ? clamp(0.35 + Math.log10(1 + luminosity(b, o.params)) / 8, 0.35, 0.75) : 0.45, halo = R * (o.crowd ? 2 : 4) + (o.crowd ? 0 : 6);
     radial(g, s, halo, [[0, rgba(tone, bright)], [R / halo, rgba(tone, bright * 0.6)], [0.55, rgba(tone, bright * 0.12)], [1, rgba(tone, 0)]]);
     const q = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, R);
     q.addColorStop(0, rgba(mixc(tone, WHITE, 0.75), 1)); q.addColorStop(0.65, rgba(mixc(tone, WHITE, 0.25), 1)); q.addColorStop(1, rgba(mixc(tone, [120, 50, 10], 0.3), 1));

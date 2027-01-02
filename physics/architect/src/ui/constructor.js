@@ -13,17 +13,19 @@ import { elements } from '../systems/orbit.js';
 import { paintChart, fit } from '../view/chart.js';
 import { COSMIC } from '../core/cosmos.js';
 import { KINDS } from '../core/world.js';
+import { dressed, levelTag, netPane, rolePane, roleSettings, speculativePane, structurePane } from './constructor-parts.js';
+import { ROLES } from '../roles/roles.js';
+import { EVENT } from '../paradigms/index.js';
 
 const STEPS = ['Основания', 'Пространство и время', 'Законы', 'Начальное состояние', 'Доступ и цели'];
-const PHASE_NAMES = { space: 'пространство', dynamics: 'движение', contacts: 'столкновения', matter: 'вещество', climate: 'климат', life: 'жизнь', minds: 'субъекты', society: 'общества', signals: 'сигналы', channels: 'каналы', rules: 'правила' };
-const ROLES = { sandbox: ['Песочница', 'Можно вмешиваться в любой момент и отменять правки ветвью.'], architect: ['Архитектор', 'Законы и тела задаются до старта. После первого такта — только наблюдение; правка начнёт новую ветвь из начала.'] };
+const PHASE_NAMES = { space: 'пространство', dynamics: 'движение', contacts: 'столкновения', matter: 'вещество', climate: 'климат', life: 'жизнь', minds: 'субъекты', society: 'общества', net: 'событийный мир', portals: 'порталы', signals: 'сигналы', channels: 'каналы', rules: 'правила' };
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const newSeed = () => 'мир-' + Array.from({ length: 6 }, () => 'абвгдежзиклмнопрстуфхцчшэюя0123456789'[Math.floor(Math.random() * 36)]).join('');
 
 export function constructorDialog() {
-  let key = 'sandbox', config, role = 'sandbox', task = null, step = 0, inputs = [], timer = 0, verdict = [];
+  let key = 'sandbox', config, role = 'sandbox', task = null, step = 0, set = null, inputs = [], timer = 0, verdict = [];
   const base = () => { const c = clone(SCENARIOS[key].config()); return { ...c, step: c.step ?? { ...PROFILES[c.profile].step }, params: { ...defaultsOf(c.profile), ...c.params } }; };
-  const load = (k) => { key = k; config = base(); task = SCENARIOS[k].task ?? null; role = 'sandbox'; };
+  const load = (k) => { key = k; config = base(); task = SCENARIOS[k].task ?? null; role = config.role ?? 'sandbox'; set = roleSettings(config); };
   load(key);
   const tabs = h('div', { class: 'seg steps-nav', role: 'tablist' }, STEPS.map((t, i) => h('button', { role: 'tab', 'data-step-tab': i, onclick: () => { step = i; draw(); } }, `${i + 1}. ${t}`)));
   const pane = h('div', { class: 'scroll build-pane' }), diff = h('ul', { class: 'log' }), problems = h('ul', { class: 'diags' }), facts = h('p', { class: 'dim' }), canvas = h('canvas', { class: 'chart small-chart' }), ahead = h('p', { class: 'dim' });
@@ -32,15 +34,15 @@ export function constructorDialog() {
   const side = h('aside', { class: 'build-side' }, h('h3', {}, 'Отличия от образца'), diff, h('h3', {}, 'Проверка'), problems, h('h3', {}, 'Чего ждать'), canvas, ahead, facts);
   const d = frameOf('Новый мир', tabs, h('div', { class: 'build' }, pane, side), h('div', { class: 'row end' }, back, on, make)); d.classList.add('wide');
 
-  const packed = () => ({ ...clone(config), role });
+  const packed = () => dressed(clone(config), role, clone(set));
   const number = (label, unit, get, set, hint) => { const i = numberInput(get, (v) => { set(v); changed(); }); inputs.push(i); return field(label, unit, i, hint); };
   const paramField = (id) => {
     const p = PARAMS[id], unit = unitOf(config.profile, p.unit);
     const input = p.values ? choice(Object.entries(p.values), (v) => { config.params[id] = v; changed(true); }) : numberInput(() => config.params[id], (v) => { const bad = checkParam(config.profile, id, v); if (bad) say(`${bad.message} ${bad.fix ?? ''}`, 'error'); else config.params[id] = v; changed(); });
     if (p.values) input.value = config.params[id]; else inputs.push(input);
-    return h('div', { class: 'law' }, field(p.label, unit, input), h('p', { class: 'dim' }, p.effect));
+    return h('div', { class: 'law' }, field(p.label, unit, input), h('p', { class: 'dim' }, levelTag(id), ' ', p.effect));
   };
-  const params = (groups) => groups.map((g) => { const ids = PROFILES[config.profile].params.filter((id) => PARAMS[id].group === g && isActive(PARAMS[id], config.params)); return ids.length ? h('section', {}, h('h3', {}, GROUPS[g], h('button', { class: 'small plain', onclick: () => { const b = base(); for (const id of PROFILES[config.profile].params) if (PARAMS[id].group === g) config.params[id] = b.params[id]; changed(true); } }, 'Сбросить раздел')), ids.map(paramField)) : null; }).filter(Boolean);
+  const params = (groups) => groups.map((g) => { const ids = PROFILES[config.profile].params.filter((id) => PARAMS[id].group === g && isActive(PARAMS[id], config.params) && !PARAMS[id].fixed); return ids.length ? h('section', {}, h('h3', {}, GROUPS[g], h('button', { class: 'small plain', onclick: () => { const b = base(); for (const id of PROFILES[config.profile].params) if (PARAMS[id].group === g) config.params[id] = b.params[id]; changed(true); } }, 'Сбросить раздел')), ids.map(paramField)) : null; }).filter(Boolean);
 
   const PANES = [
     () => [
@@ -51,7 +53,7 @@ export function constructorDialog() {
     () => [
       h('div', { class: 'two' }, number('Такт: числитель', '', () => config.step.num, (v) => { config.step.num = Math.round(v); }), number('Такт: знаменатель', '', () => config.step.den, (v) => { config.step.den = Math.round(v); })),
       h('p', { class: 'dim' }, `Один такт — ${config.step.num}/${config.step.den} ${PROFILES[config.profile].units.time}. Мельче такт — точнее счёт и медленнее мир.`),
-      ...(config.profile === COSMIC ? params(['space']) : [h('p', {}, 'Пространство этого профиля плоское и не расширяется. Расширение, области и каналы есть у образцов группы «Космос».')]),
+      ...(config.profile === COSMIC ? params(['space']) : config.profile === EVENT ? [h('p', {}, 'Пространства здесь нет: близость задают связи, а время — общий шаг.')] : [h('p', {}, 'Пространство этого профиля плоское и не расширяется. Расширение, области и каналы есть у образцов группы «Космос».')]),
     ],
     () => { const r = lawsOf({ profile: config.profile, params: config.params }); return [
       h('details', {}, h('summary', {}, `Действует законов: ${r.list.length}. Порядок счёта`), h('ol', { class: 'plain-list' }, r.order.map((id) => { const m = r.list.find((x) => x.id === id); return h('li', {}, h('strong', {}, m.label), `, фаза «${PHASE_NAMES[m.phase]}». `, h('span', { class: 'dim' }, `Читает: ${Object.keys(m.reads ?? {}).join(', ') || 'ничего'}. Пишет: ${Object.keys(m.writes ?? {}).map((f) => (MERGES[f] && r.list.filter((x) => x.writes?.[f]).length > 1 ? `${f} (${MERGES[f]})` : f)).join(', ')}.`)); })), h('p', { class: 'dim' }, `Фазы такта: ${PHASES.slice(0, -1).map((p) => PHASE_NAMES[p]).join(' → ')}. Чтение из более поздней фазы — это всегда прошлый такт.`)),
@@ -59,12 +61,12 @@ export function constructorDialog() {
     ]; },
     () => [
       h('div', { class: 'inline' }, (() => { const i = h('input', { type: 'text', maxlength: 120, value: config.seed, id: 'seed', 'aria-label': 'Зерно', onchange: () => { if (i.value.trim()) config.seed = i.value.trim(); changed(); } }); return field('Зерно случайности', '', i); })(), h('button', { class: 'small', onclick: async () => { try { await navigator.clipboard.writeText(config.seed); say('Зерно скопировано.'); } catch { say('Буфер обмена недоступен: выделите зерно и скопируйте вручную.', 'error'); } } }, 'Скопировать'), h('button', { class: 'small', onclick: () => { config.seed = newSeed(); changed(true); } }, 'Новое'), h('button', { class: 'small', onclick: () => { const b = base(); Object.assign(config, { seed: b.seed, ...(b.bodies ? { bodies: b.bodies } : {}), ...(b.cosmos ? { cosmos: b.cosmos } : {}) }); changed(true); } }, 'Сбросить раздел')),
-      ...(config.profile === COSMIC ? space() : [...bodies(), citizens()]),
+      ...(config.profile === COSMIC ? [...space(), ...speculativePane(config, number)] : config.profile === EVENT ? netPane(config, () => changed(true)) : [...bodies(), ...structurePane(config, () => changed(true)), citizens()]),
     ],
     () => [
-      h('h3', {}, 'Кто вы в этом мире'), h('div', { class: 'choices' }, Object.entries(ROLES).map(([k, [t, x]]) => h('button', { class: k === role ? 'on' : '', 'aria-pressed': String(k === role), 'data-role': k, onclick: () => { role = k; changed(true); } }, h('strong', {}, t), h('span', {}, x)))),
+      ...rolePane({ config, role, set, number, pick: (k) => { role = k; changed(true); } }),
       h('h3', {}, 'Цель'), SCENARIOS[key].task ? h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!task, onchange: (e) => { task = e.target.checked ? SCENARIOS[key].task : null; changed(); } }), 'Дать задание образца') : h('p', { class: 'dim' }, 'У этого образца нет задания. Его можно выбрать после создания мира.'),
-      h('p', { class: 'dim' }, 'Роли Демиурга, Исследователя и Внутреннего наблюдателя появятся в следующем выпуске. Опыт с ограниченным наблюдением уже есть: «Двойники».'),
+      h('p', { class: 'dim' }, 'Свою цель, ограничения и подсказки можно задать потом: «Выгрузить» → «Сделать сценарий».'),
     ],
   ];
   /** Кто живёт в образце. Новых жителей проще селить уже в мире — на нулевом такте это разрешено всем ролям. */
@@ -82,7 +84,7 @@ export function constructorDialog() {
   }
   function space() {
     const c = config.cosmos ??= {}, g = c.grid, out = [];
-    if (g) out.push(h('section', {}, h('h3', {}, 'Сетка газа'), h('div', { class: 'two' }, number('Ячеек по стороне', '', () => g.n ?? 24, (v) => { g.n = Math.round(v); }), number('Сторона', 'L', () => g.size ?? 10, (v) => { g.size = v; })), h('div', { class: 'two' }, number('Размах неоднородностей', 'доля', () => g.amplitude ?? 0, (v) => { g.amplitude = v; }), number('Наклон спектра', '', () => g.slope ?? -2, (v) => { g.slope = v; }, 'Чем меньше, тем крупнее пятна.')), h('div', { class: 'two' }, number('Одно сгущение', 'доля', () => g.lump ?? 0, (v) => { g.lump = v; }), number('Температура газа', 'K', () => g.temperature ?? 1000, (v) => { g.temperature = v; }))), h('button', { class: 'small', onclick: () => { delete c.grid; config.params.structure = 'off'; changed(true); } }, 'Убрать сетку'));
+    if (g) out.push(h('section', {}, h('h3', {}, 'Сетка газа'), h('div', { class: 'two' }, number('Ячеек по стороне', '', () => g.n ?? 24, (v) => { g.n = Math.round(v); }), number('Сторона', 'L', () => g.size ?? 10, (v) => { g.size = v; })), h('div', { class: 'two' }, number('Размах неоднородностей', 'доля', () => g.amplitude ?? 0, (v) => { g.amplitude = v; }), number('Наклон спектра', '', () => g.slope ?? -2, (v) => { g.slope = v; }, 'Чем меньше, тем крупнее пятна.')), h('div', { class: 'two' }, number('Корреляционная длина', 'L, 0 — любая', () => g.length ?? 0, (v) => { if (v) g.length = v; else delete g.length; }, 'Размер наименьшего пятна.')), h('div', { class: 'two' }, number('Одно сгущение', 'доля', () => g.lump ?? 0, (v) => { g.lump = v; }), number('Температура газа', 'K', () => g.temperature ?? 1000, (v) => { g.temperature = v; }))), h('button', { class: 'small', onclick: () => { delete c.grid; config.params.structure = 'off'; changed(true); } }, 'Убрать сетку'));
     else out.push(h('p', {}, 'Сетки газа нет: вещество распределено равномерно.'), h('button', { class: 'small', onclick: () => { c.grid = { n: 24, size: 10, amplitude: 0.5, slope: -2, temperature: 1000 }; config.params.structure = 'on'; changed(true); } }, 'Добавить сетку'));
     out.push(h('section', {}, h('h3', {}, 'Области'), (c.domains ?? []).length ? h('ul', { class: 'plain-list' }, c.domains.map((q, i) => h('li', {}, `${q.name}, ${PROFILES[q.config.profile].label.toLowerCase()} профиль, тел: ${q.config.bodies.length} `, h('button', { class: 'small', onclick: () => { c.domains.splice(i, 1); c.channels = (c.channels ?? []).filter((k) => k.from !== `d${i + 1}` && k.to !== `d${i + 1}`).map((k) => ({ ...k, from: shift(k.from, i), to: shift(k.to, i) })); changed(true); } }, 'Убрать')))) : h('p', { class: 'dim' }, 'Областей нет. Их можно добавить на сцене.')));
     return out;
@@ -96,14 +98,15 @@ export function constructorDialog() {
     if (config.step.num * b.step.den !== b.step.num * config.step.den) out.push(`Такт: ${b.step.num}/${b.step.den} → ${config.step.num}/${config.step.den}`);
     if (config.seed !== b.seed) out.push(`Зерно: ${config.seed}`);
     if (b.bodies) { if (b.bodies.length !== config.bodies.length) out.push(`Тел: ${b.bodies.length} → ${config.bodies.length}`); else b.bodies.forEach((x, i) => { if (x.m !== config.bodies[i].m) out.push(`Масса «${x.name}»: ${num(x.m, 4)} → ${num(config.bodies[i].m, 4)}`); }); }
-    if (b.cosmos) { const p = b.cosmos.grid ?? {}, q = config.cosmos.grid ?? {}; if (!!b.cosmos.grid !== !!config.cosmos.grid) out.push(config.cosmos.grid ? 'Добавлена сетка газа' : 'Сетка газа убрана'); else for (const [k, t] of [['n', 'Ячеек по стороне'], ['size', 'Сторона сетки'], ['amplitude', 'Размах неоднородностей'], ['slope', 'Наклон спектра'], ['lump', 'Одно сгущение'], ['temperature', 'Температура газа']]) if (p[k] !== q[k]) out.push(`${t}: ${num(p[k] ?? 0)} → ${num(q[k] ?? 0)}`); if ((b.cosmos.domains?.length ?? 0) !== (config.cosmos.domains?.length ?? 0)) out.push(`Областей: ${b.cosmos.domains?.length ?? 0} → ${config.cosmos.domains?.length ?? 0}`); }
-    if (role !== 'sandbox') out.push('Роль: архитектор'); if (!task && SCENARIOS[key].task) out.push('Без задания');
+    if (b.cosmos) { const p = b.cosmos.grid ?? {}, q = config.cosmos.grid ?? {}; if (!!b.cosmos.grid !== !!config.cosmos.grid) out.push(config.cosmos.grid ? 'Добавлена сетка газа' : 'Сетка газа убрана'); else for (const [k, t] of [['n', 'Ячеек по стороне'], ['size', 'Сторона сетки'], ['amplitude', 'Размах неоднородностей'], ['slope', 'Наклон спектра'], ['length', 'Корреляционная длина'], ['lump', 'Одно сгущение'], ['temperature', 'Температура газа']]) if (p[k] !== q[k]) out.push(`${t}: ${num(p[k] ?? 0)} → ${num(q[k] ?? 0)}`); if ((b.cosmos.domains?.length ?? 0) !== (config.cosmos.domains?.length ?? 0)) out.push(`Областей: ${b.cosmos.domains?.length ?? 0} → ${config.cosmos.domains?.length ?? 0}`); }
+    if (role !== (b.role ?? 'sandbox')) out.push(`Роль: ${ROLES[role].label.toLowerCase()}`); if (!task && SCENARIOS[key].task) out.push('Без задания');
     return out;
   }
   function foresee() {
     const c = canvas.isConnected && fit(canvas), u = PROFILES[config.profile].units;
     if (config.profile === COSMIC) { const until = config.params.expansion === 'cyclic' ? 2 * config.params.cycP : 12; if (c) paintChart(c.g, c.W, c.H, { series: [{ id: 'f', color: '#e0ad4f', active: true, list: forecast(config.params, until).map(([t, s]) => ({ t, s })) }], value: (p) => p.s, label: 'ln a', unit: '', time: u.time, now: null, hover: null, span: 0.05 }); text(ahead, 'Масштаб по формуле закона. Это прогноз, а не запись.'); show(canvas, true); return; }
     show(canvas, false);
+    if (!config.bodies) { text(ahead, 'Прогноза нет: что выйдет, покажет счёт.'); return; }
     const two = config.bodies.filter((b) => b.m > 0);
     if (two.length !== 2 || config.params.epsilon > 0 || two.some((b) => !b.v || b.galaxy)) { text(ahead, two.length > 2 ? 'Тел больше двух: точного прогноза нет, только счёт.' : 'Прогнозировать нечего.'); return; }
     const e = elements({ ...two[0], v: two[0].v ?? [0, 0, 0] }, { ...two[1], v: two[1].v ?? [0, 0, 0] }, config.params.G); text(ahead, e.bound ? `Пара связана: эксцентриситет ${num(e.e, 3)}, период ${num(e.period, 4)} ${u.time}.` : 'Пара не связана: тела разойдутся.');

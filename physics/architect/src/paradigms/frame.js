@@ -1,5 +1,5 @@
 // Событийный мир для экрана: узлы с подписью и величиной, связи с силой, записи. Сцена не знает парадигм — только это.
-import { paradigmOf, netMeasures } from './index.js';
+import { paradigmOf, netMeasures, warningsOf } from './index.js';
 import { COMMON_STATUS, registry, worldsOf } from './idealism.js';
 import { identityOf } from './process.js';
 import { border, cells, stored } from './holography.js';
@@ -13,7 +13,7 @@ const short = (id) => id.replace(/^([a-z])0*/, '$1');
 /** node: {id, name, x: [−1…1, −1…1], size 0…1, fill 0…1, group, mark?, note}; link: {a, b, w 0…1, dash?, arrow?, t?: доля пути груза} */
 const VIEWS = {
   idealism(net, p) {
-    const names = [...new Set(net.streams.filter((s) => !s.primal).map((s) => s.community))], at = new Map(); names.forEach((c, k) => { const own = net.streams.filter((s) => s.community === c && !s.primal), o = names.length > 1 ? ring(names.length, k + 0.25 * (names.length === 2 ? 1 : 0), 0.55) : [0, 0]; own.forEach((s, i) => { const q = ring(own.length, i, names.length > 1 ? 0.28 : 0.6); at.set(s.id, [o[0] + q[0], o[1] + q[1]]); }); });
+    const names = [...new Set(net.streams.filter((s) => !s.primal).map((s) => s.community))], at = new Map(); names.forEach((c, k) => { const own = net.streams.filter((s) => s.community === c && !s.primal), o = names.length > 1 ? ring(names.length, k + 0.5 * (names.length === 2 ? 1 : 0), 0.62) : [0, 0]; own.forEach((s, i) => { const q = ring(own.length, i, names.length > 1 ? 0.34 : 0.6); at.set(s.id, [o[0] + q[0], o[1] + q[1]]); }); });
     const worlds = worldsOf(net, p), first = net.features[0].id, recent = new Map(); for (const r of net.records) recent.set(r.stream, (recent.get(r.stream) ?? 0) + 1);
     return { nodes: net.streams.map((s) => ({ id: s.id, name: s.name, x: s.primal ? [0, 0] : at.get(s.id), size: 0.6, fill: (s.view[first]?.value ?? 0) / (net.values - 1), group: names.indexOf(s.community), mark: s.primal ? 'первичный' : null, note: net.features.map((f) => `${f.name}: ${s.view[f.id]?.value ?? 'нет опыта'}`).join('; ') + `. Записей за окно: ${recent.get(s.id) ?? 0}` })), links: net.links.map((q) => { const pick = (c) => net.streams.find((s) => s.community === c && !s.primal)?.id; return { a: pick(q.a), b: pick(q.b), w: 0.6, dash: p.meeting === 'plural' }; }).filter((q) => q.a && q.b), tables: [{ title: 'Общие вещи', head: ['Мир', 'Признак', 'Статус', 'Значение', 'Источников'], rows: registry(net, p).map((c) => [c.world, net.features.find((f) => f.id === c.feature).name, COMMON_STATUS[c.status], c.value === null ? '—' : String(c.value), String(c.sources.length)]) }], facts: [['Общих миров', String(worlds.length)], ['Кворум', `${p.quorum} из ${Math.max(0, ...worlds.map((w) => w.members.length))} за ${p.window} T`]] };
   },
@@ -38,7 +38,15 @@ const VIEWS = {
     return { nodes: net.nodes.map((n) => ({ id: n.id, name: n.name, x: [0, 1].map((k) => 1.7 * (n.x[k] - (lo[k] + hi[k]) / 2) / s), size: 0.5, fill: here.has(n.id) ? 1 : 0, group: goals.has(n.id) ? 1 : 0, mark: here.get(n.id)?.name ?? (goals.has(n.id) ? 'цель' : null), note: '' })), links: net.edges.map((e) => ({ a: e.a, b: e.b, w: on.has(e.a + e.b) ? 1 : 0.35, dash: !e.open, note: e.open ? 'открыт' : 'закрыт' })), tables: [{ title: 'Агенты', head: ['Агент', 'Прогноз', 'Останется до цели', 'Ходов', 'Несбывшихся'], rows: net.agents.map((a, i) => [a.name, ways[i].path.map((k) => net.nodes.find((n) => n.id === k).name).join(' → '), String(Number(ways[i].left?.toFixed(2) ?? 0)).replace('.', ','), String(a.steps), String(a.wrong)]) }], agents: net.agents.map(({ id, name, at, goal }) => ({ id, name, at, goal })), facts: [] };
   },
 };
+/** Поля узла, которые можно править: ими заполняются формы. */
+const RAW = {
+  idealism: (net) => net.streams.map((s) => [s.id, { name: s.name, primal: s.primal, ...(s.primal ? {} : { community: s.community }), view: Object.fromEntries(Object.entries(s.view).map(([k, v]) => [k, v.value])) }]),
+  panpsychism: (net) => Object.entries(net.elements).map(([id, e]) => [id, { x: e.x, inner: e.inner }]), process: (net) => net.chains.map((c) => [c.id, { name: c.name, running: c.running }]), information: (net) => net.nodes.map(({ id, name, bits, rule }) => [id, { name, bits, rule }]),
+  emergentism: (net) => net.nodes.map(({ id, name, facts }) => [id, { name, facts }]), holography: () => [], twolevel: (net) => net.nodes.map(({ id, name, gap }) => [id, { name, gap }]), agent: (net) => net.nodes.map(({ id, name, x }) => [id, { name, x }]),
+};
+/** Связи парой узлов с их собственными числами — для списка связей узла. */
+const EDGES = { idealism: () => [], panpsychism: (net) => net.flows, process: (net) => net.links, information: (net) => net.edges.map(({ a, b, delay, capacity }) => ({ a, b, delay, capacity })), emergentism: (net) => net.edges.map(({ a, b }) => ({ a, b })), holography: () => [], twolevel: () => [], agent: (net) => net.edges };
 export function netFrame(w) {
   const P = paradigmOf(w), v = VIEWS[w.params.paradigm](w.net, w.params, w.tick * w.step.num / w.step.den);
-  return { kind: w.params.paradigm, label: P.label, nodeWord: P.nodeWord, passport: P.passport, can: Object.keys(P.fields).filter((k) => P.fields[k]), measures: netMeasures(w), communities: w.params.paradigm === 'idealism' ? [...new Set(w.net.streams.filter((s) => !s.primal).map((s) => s.community))] : null, features: w.net.features ?? null, pairs: w.net.links ?? null, ...v };
+  return { kind: w.params.paradigm, label: P.label, nodeWord: P.nodeWord, passport: P.passport, can: Object.keys(P.fields).filter((k) => P.fields[k]), measures: netMeasures(w), communities: w.params.paradigm === 'idealism' ? [...new Set(w.net.streams.filter((s) => !s.primal).map((s) => s.community))] : null, features: w.net.features ?? null, pairs: w.params.paradigm === 'idealism' ? w.net.links : null, raw: Object.fromEntries(RAW[w.params.paradigm](w.net)), edges: EDGES[w.params.paradigm](w.net), subjects: w.net.minds ? w.net.minds.subjects.map((q) => ({ id: q.id, members: q.members, running: q.members.every((c) => w.net.minds.carriers.find((x) => x.id === c).running) })) : null, values: w.net.values ?? null, warnings: warningsOf(w), ...v };
 }

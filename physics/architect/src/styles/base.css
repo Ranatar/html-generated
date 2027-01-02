@@ -151,3 +151,15 @@ dialog.wide { width: min(1080px, 96vw); max-width: none; } .steps-nav { flex-wra
 .tray-head select { max-width: 300px; } .build .inline .field { flex: 1 1 200px; } .build .inline { align-items: flex-end; margin-bottom: 8px; } .verdict, .verdict p { color: var(--ink); } .verdict h2 { color: var(--bad); } .verdict.good h2 { color: var(--good); } .lab .lead + .cards, .lab .lead { margin-bottom: 10px; }
 #seed { width: 100%; }
 #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); max-width: min(620px, 92vw); z-index: 9; background: #1a2741; border: 1px solid #50658c; border-radius: var(--radius); padding: 10px 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); } #toast.error { border-color: var(--bad); }
+
+dialog .small-chart { height: 190px; } .contents { display: contents; } #left > div:empty { display: none; } #left > div:has(> #netList[hidden]) { display: none; }
+.link { background: none; border: 0; padding: 0; min-height: 0; color: #8fcbea; text-decoration: underline; cursor: pointer; } .link:hover { color: var(--ink); }
+.passport dt { color: var(--dim); font-size: 13px; margin-top: 8px; } .passport dd { margin: 0; }
+.short-table { max-height: 260px; overflow: auto; }
+fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px 10px; margin: 10px 0; min-width: 0; } legend { padding: 0 6px; font-weight: 600; font-size: 13px; }
+.level { display: inline-block; font-size: 11.5px; padding: 0 6px; border: 1px solid var(--line); border-radius: 9px; color: var(--dim); } .level.meaning { color: #cbb4ef; } .level.access { color: #8fcbea; }
+.fates { list-style: none; } .fates li { padding: 7px 0; border-bottom: 1px solid var(--line); } .fate { margin-left: 8px; font-size: 12px; padding: 0 7px; border-radius: 9px; border: 1px solid var(--line); } .fate.law { color: var(--good); } .fate.other { color: #f2c27a; } .fate.gone { color: var(--dim); }
+.bars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; height: 96px; align-items: end; max-width: 460px; margin: 8px 0 4px; position: relative; padding-bottom: 18px; } .bars span { height: 100%; display: flex; align-items: flex-end; } .bars span i { display: block; width: 100%; background: var(--brass); min-height: 1px; } .bars small { position: absolute; bottom: 0; color: var(--dim); } .bars small:nth-last-child(2) { left: 0; } .bars small:last-child { right: 0; }
+.card-wrap { position: relative; display: grid; } .card-wrap .icon { position: absolute; top: 4px; right: 4px; } .card-wrap .card { padding-right: 40px; }
+details > summary > h2 { display: inline; margin: 0; }
+#party .bar { margin: 6px 0; } button.good { color: var(--good); } button.warn { color: #f2c27a; } button.bad { color: var(--bad); }

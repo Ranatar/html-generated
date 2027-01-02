@@ -18,6 +18,11 @@ import { choice } from './forms.js';
 import { luminosity } from '../laws/stellar.js';
 import { elements } from '../systems/orbit.js';
 import { add, sub, scale } from '../core/vec.js';
+import { applyTheme } from './themes.js';
+import { placeMouth } from './dialogs-structures.js';
+import { toggleCell } from './net-forms.js';
+import { innerSky } from '../view/net.js';
+import { predict } from '../roles/study.js';
 
 const canvas = $('#view'), cam = app.camera, stage = createStage(canvas, cam);
 
@@ -40,13 +45,16 @@ function buildTop() {
   });
 }
 
+/** Плоская сцена: событийный мир или небо группы. Камера и слои к ней не относятся. */
+const flat = (f) => !!f.net || !!f.inner;
 function buildStageTools() {
-  const LAYERS = [['trails', 'Следы', (f) => f.bodies.length > 0], ['forecast', 'Прогноз', foreseen], ['vectors', 'Скорости', (f) => f.bodies.length > 0], ['grid', 'Сетка'], ['zones', 'Зона тепла', (f) => f.params.climate === 'on'], ['halo', 'Тёмная материя', (f) => f.bodies.some((b) => b.galaxy || b.halo)], ['signals', 'Сигналы', (f) => f.instruments.length > 0 || app.waves.length > 0 || !!f.society], ['ghosts', 'Другие ветви', (f) => f.branches.length > 1]];
+  const LAYERS = [['trails', 'Следы', (f) => f.bodies.length > 0], ['forecast', 'Прогноз', (f) => foreseen(f) || !!f.sealed && !!f.study && !!app.modelShown], ['vectors', 'Скорости', (f) => f.bodies.length > 0 && !f.sealed], ['grid', 'Сетка', (f) => !flat(f)], ['zones', 'Зона тепла', (f) => f.params.climate === 'on'], ['halo', 'Тёмная материя', (f) => f.bodies.some((b) => b.galaxy || b.halo)], ['signals', 'Сигналы', (f) => f.instruments.length > 0 || app.waves.length > 0 || !!f.society], ['ghosts', 'Другие ветви', (f) => f.branches.length > 1]];
   const buttons = LAYERS.map(([k, l]) => h('button', { 'data-layer': k, onclick: () => toggle(k) }, l));
   const coords = h('button', { id: 'comoving', title: 'Сопутствующие координаты не растут вместе с масштабом', onclick: () => { app.comoving = !app.comoving; refresh(true); } }, 'Без расширения');
   const size = h('button', { onclick: () => { app.trueScale = !app.trueScale; refresh(true); } }, 'Размеры 1 : 1');
+  const reset = h('button', { onclick: () => act('reset') }, 'Показать всё'), above = h('button', { onclick: () => act('top') }, 'Сверху');
   const origin = choice([['inertial', 'Отсчёт: неподвижный'], ['center', 'Отсчёт: центр масс']], (v) => { app.origin = v; refresh(true); }, { 'aria-label': 'Система отсчёта', id: 'origin' });
-  $('#viewtools').append(...buttons, coords, size, origin, h('button', { onclick: () => act('reset') }, 'Показать всё'), h('button', { onclick: () => act('top') }, 'Сверху'));
+  $('#viewtools').append(...buttons, coords, size, origin, reset, above);
   const legend = $('#legend'), notice = $('#notice'), monitor = h('div', { id: 'monitor', hidden: true });
   $('#stage').append(monitor);
   let noticeKey = '', originKey = '';
@@ -55,13 +63,13 @@ function buildStageTools() {
     if (!f || f.empty) return;
     buttons.forEach((b, i) => { b.setAttribute('aria-pressed', String(app.layers[b.dataset.layer])); show(b, !LAYERS[i][2] || !!LAYERS[i][2](f)); });
     const top = !!f.cosmos && !f.domain;
-    show(size, !top); show(origin, !top); show(coords, top && f.params.expansion !== 'static'); coords.setAttribute('aria-pressed', String(app.comoving));
+    show(size, !top && !flat(f) && !f.sealed); show(origin, !top && !flat(f)); show(reset, !flat(f)); show(above, !flat(f)); show(coords, top && f.params.expansion !== 'static'); coords.setAttribute('aria-pressed', String(app.comoving));
     size.setAttribute('aria-pressed', String(app.trueScale));
     if (app.origin !== 'inertial' && app.origin !== 'center' && !body(app.origin)) app.origin = 'inertial';
     const ok = app.origin + (body(app.origin)?.name ?? '');
     if (ok !== originKey) { originKey = ok; while (origin.options.length > 2) origin.remove(2); if (body(app.origin)) origin.append(h('option', { value: app.origin }, `Отсчёт: ${body(app.origin).name}`)); }
     if (origin.value !== app.origin) origin.value = app.origin;
-    text(legend, top ? legendOf(f.cosmos, app.comoving) : app.enlarged && !app.trueScale ? 'Тела увеличены' : '');
+    text(legend, f.net ? '' : f.inner ? 'Что известно группе. Места условные: расстояний она не знает' : f.sealed ? 'Показаны последние измерения, а не настоящие положения' : top ? legendOf(f.cosmos, app.comoving) : app.enlarged && !app.trueScale ? 'Тела увеличены' : '');
     show(monitor, app.diagnostics);
     if (app.diagnostics) text(monitor, [`Картинка: ${app.quality.fps} кадров/с, ${num(app.quality.cost, 2)} мс на кадр, качество «${LEVELS[app.quality.level].label.toLowerCase()}»${app.quality.auto ? ' (автоматически)' : ''}`, `Расчёт: ${app.mode === 'worker' ? 'отдельный поток' : app.mode === 'main' ? 'основной поток — ' + (app.modeWhy ?? '') : 'сбой'}, ${num(f.rate, 3)} ${units().T} в секунду`, `Тел: ${f.total}, такт ${f.step.num}/${f.step.den} ${units().T}, зерно ${f.seed}`, `Дрейф энергии ${num(f.balance.energy, 2)}`].join('\n'));
     const n = app.toast ? { key: app.toast.message, text: app.toast.message, level: app.toast.level } : f.halted ? { key: f.halted.code, text: `Мир остановлен. ${f.halted.message}`, level: 'error' }
@@ -102,7 +110,8 @@ function paint() {
   const f = app.frame;
   if (!f || f.empty || $('#work').hidden) return;
   const c = cam.state, q = app.quality.now;
-  if (c.follow) { const b = body(c.follow); if (b) cam.lookAt(b.x); else { const heir = f.bodies.find((x) => x.parents.includes(c.follow)); c.follow = heir?.id ?? null; if (heir) app.selected = heir.id; } }
+  if (c.follow) { const b = body(c.follow), way = f.structures?.transit.some((q) => q.body.id === c.follow); if (b) cam.lookAt(b.x); else if (!way) { const heir = f.bodies.find((x) => x.parents.includes(c.follow)); c.follow = heir?.id ?? null; if (heir) app.selected = heir.id; } }
+  if (flat(f)) { stage.draw({ net: f.net ?? innerSky(f.inner), selected: app.selected, layers: app.layers, calm: app.calm, quality: q }); app.enlarged = false; return; }
   const own = app.series.get(f.branch), trails = [], ghosts = [], color = colorOf(f.branch), span = trailSpan(f), ids = f.bodies.filter((b) => b.m > 0 || f.bodies.length <= 24).map((b) => b.id);
   const shift = own && originAt(f, own.list), now = shift && (app.origin === 'center' ? f.balance.center : body(app.origin).x);
   if (shift && !c.follow) { if (app.lastOrigin) cam.lookAt(add(c.target, sub(now, app.lastOrigin))); app.lastOrigin = now; } else app.lastOrigin = null;
@@ -116,12 +125,15 @@ function paint() {
     if (at && f.bodies.length <= 60) ghosts.push({ color: colorOf(b.id), bodies: f.bodies.filter((x) => at[x.id]).map((x) => ({ ...x, x: at[x.id] })) });
   }
   if (own) trails.push(...paths(pickSeries(own, f, span), f, span, color, f.bodies.length > 24 ? 0.5 : 0.95, f.bodies.length > 24 ? 1 : 2, ids, q.trail, shift, now));
+  // исследователь видит следы своих измерений и рядом — путь проб по своей модели
+  if (f.sealed && f.study) Object.values(f.study.tracks).forEach((t, i) => { if (t.length > 1) trails.push({ points: t.slice(-400).map((r) => r.slice(1)), color: ['#e0ad4f', '#66b7dd', '#9fca72', '#b995e6'][i % 4], width: 1.4, alpha: 0.9 }); });
   // прогноз: только для изолированной пары — в остальных случаях формула неверна
   const forecast = [], o = f.orbit, pair = f.pair?.map(body);
   if (app.layers.forecast && foreseen(f)) {
     const M = pair[0].m + pair[1].m, rel = conic(o);
     for (const k of [-pair[1].m / M, pair[0].m / M]) if (Math.abs(k) > 0.01) forecast.push(rel.map((p) => add(f.balance.center, scale(p, k))));
   }
+  if (f.sealed && f.study && app.layers.forecast) forecast.push(...modelPaths(f));
   const base = app.origin === 'inertial' ? [0, 0, 0] : app.origin === 'center' ? f.balance.drift : body(app.origin).v, arrows = [];
   const vmax = Math.max(1e-12, ...f.bodies.map((b) => Math.hypot(...sub(b.v, base)))), unit = c.distance * 0.16 / vmax;
   if (f.bodies.length <= 60) for (const b of f.bodies) arrows.push({ from: b.x, vec: scale(sub(b.v, base), unit), color: b.id === app.selected ? '#e8ebf2' : color }); else if (body(app.selected)) arrows.push({ from: body(app.selected).x, vec: scale(sub(body(app.selected).v, base), unit), color: '#e8ebf2' });
@@ -136,10 +148,17 @@ function paint() {
   const sites = f.instruments.map((i) => ({ name: i.name, x: i.body ? body(i.body)?.x : i.x, body: i.body })).filter((i) => i.x && !i.body);
   app.enlarged = stage.draw({
     bodies: f.bodies, dust: f.dust, dustGroup: app.dustGroup, trails, ghosts, forecast, arrows, selected: app.selected, center: f.balance.center, draft, layers: app.layers, trueScale: app.trueScale, calm: app.calm, quality: q, unit: units().L, params: f.params, t: f.local.t, cosmos: f.cosmos && !f.domain ? { cosmos: f.cosmos, k: shownScale(f.cosmos, app.comoving), cold: f.params.haloCold } : null,
+    structures: f.structures, gateDraft: app.gateDraft, map: app.map, speculative: { branes: f.params.branes === 'on', quantum: f.params.quantum === 'on' },
     light: lights[0]?.x, zones: app.layers.zones && f.bodies.length <= 60 ? zones(f, planet) : [], waves, instruments: sites, society: f.society && app.layers.signals ? { ...f.society, c: f.params.c, now: f.local.t } : null,
   }).enlarged;
 }
 app.paint = paint;
+/** Пути проб по модели игрока; пересчитываются, когда меняется модель или прибавилось измерений. */
+let paths_ = { key: '', list: [] };
+function modelPaths(f) {
+  const m = app.modelShown, key = `${f.gen}|${f.branch}|${JSON.stringify(m)}|${f.study.probes.length}|${Math.floor(f.t * 2)}`; if (!m) return []; if (key === paths_.key) return paths_.list;
+  const list = f.study.probes.filter((p) => f.t > p.t).map((p) => { const n = 90, times = Array.from({ length: n }, (_, i) => p.t + (f.t - p.t) * (i + 1) / n); return [p.x, ...predict(m, p, times, 1, 1 / 90)]; }); paths_ = { key, list }; return list;
+}
 /** Космос расширяется быстрее, чем помещается в кадр: камера отступает, пока масштаб не меняли вручную. */
 function keepInView() {
   const f = app.frame, c = f?.cosmos;
@@ -177,6 +196,9 @@ function bindPointer() {
     pinch = 0;
     if (!was || e.type === 'pointercancel' || points.size || moved > 6 || e.button > 0) return;
     const [x, y] = local(e);
+    if (app.gateDraft) { const d = app.gateDraft, p = cam.unproject(x, y, d[d.stage]?.x[2] ?? 0); if (p) placeMouth(p); return; }
+    if (app.frame.net?.grid) { const c = stage.pick(x, y, 0)[0]; if (c) toggleCell(Number(c.id.slice(4))); return; }
+    if (app.frame.sealed && app.frame.study && !app.frame.past && !stage.pick(x, y, 6).length) { const p = cam.unproject(x, y, 0); if (p) { app.probe.x = p.map((v) => (Math.abs(v) < 1e-9 ? 0 : Number(v.toPrecision(3)))); refresh(true); } return; }
     if (app.draft) { const p = cam.unproject(x, y, app.draft.x[2]); const round = (c) => (Math.abs(c) < 1e-9 ? 0 : Number(c.toPrecision(4))); if (p) { app.draft.x = [round(p[0]), round(p[1]), app.draft.x[2]]; refresh(true); } return; }
     const found = stage.pick(x, y, e.pointerType === 'touch' ? 18 : 8);
     if (found.length > 1) { candidates(found, x, y); return; }
@@ -190,7 +212,7 @@ function bindPointer() {
 }
 
 app.onEnter = () => frameAll();
-openStorage();
+applyTheme(app.theme); openStorage();
 buildTop(); buildStageTools(); buildLeft(); buildRight(); buildDock(); buildTabs(); bindPointer(); bindKeys(); bindAutosave();
 app.onQuality = () => stage.setRatio(app.quality.now.ratio);
 stage.setRatio(app.quality.now.ratio);

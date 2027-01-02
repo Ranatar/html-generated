@@ -6,8 +6,11 @@ import { addBodyDialog, instrumentDialog, taskDialog } from './dialogs.js';
 import { KINDS } from '../core/world.js';
 import { choice } from './forms.js';
 import { buildLivingLeft } from './panel-living.js';
-import { openSeries } from './dialogs-living.js';
+import { openSeries } from './dialogs-series.js';
 import { buildCosmosLeft } from './panel-cosmos.js';
+import { buildNetLeft } from './panel-net.js';
+import { buildStructures } from './dialogs-structures.js';
+import { startEditor } from './dialogs-scenario.js';
 
 const hasFactor = (x) => app.frame.branches.some((b) => b.change?.what === 'relativeSpeed' && b.change.value === x && b.t - b.forkTick * app.frame.step.num / app.frame.step.den >= 3);
 async function copy(factor) { const r = await ask('pairSpeed', { factor, inCopy: true, from: 'main', tick: 0 }); if (r.ok) ask('play', { on: true }); }
@@ -35,10 +38,12 @@ export function buildLeft() {
   // тела
   const find = h('input', { type: 'text', placeholder: 'Имя, вид или номер', 'aria-label': 'Поиск тел', oninput: () => refresh(true) }), order = choice(GROUPS, () => refresh(true), { 'aria-label': 'Порядок тел' });
   const list = h('ul', { class: 'bodies' }), dust = h('p', { class: 'dim' }), gone = h('details', {}, h('summary', {}, 'Бывшие тела'), h('ul', { class: 'bodies' }));
-  const bodies = h('div', {}, h('h2', {}, 'Тела'), h('div', { class: 'filters' }, find, order), list, dust, gone, h('button', { class: 'small', onclick: addBodyDialog }, 'Добавить тело'));
+  const addBody = h('button', { class: 'small', onclick: () => addBodyDialog() }, 'Добавить тело');
+  const bodies = h('div', {}, h('h2', {}, 'Тела'), h('div', { class: 'filters' }, find, order), list, dust, gone, addBody);
   const seriesNote = h('p', { class: 'dim' });
   const tools = h('ul', { class: 'tools-list' }), instruments = h('div', {}, h('h2', {}, 'Приборы'), tools, h('button', { class: 'small', onclick: instrumentDialog }, 'Поставить прибор'));
-  root.append(guide, task, bodies, buildLivingLeft(), instruments, h('div', {}, h('h2', {}, 'Серия'), seriesNote, h('button', { class: 'small', id: 'series', onclick: openSeries }, 'Серия опытов')), h('div', {}, h('h2', {}, 'Предсказание'), note));
+  const nodes = h('div'), built = h('div'), serial = h('div', {}, h('h2', {}, 'Серия'), seriesNote, h('button', { class: 'small', id: 'series', onclick: openSeries }, 'Серия опытов'), ' ', h('button', { class: 'small', id: 'scenario', onclick: startEditor }, 'Сделать сценарий'));
+  root.append(guide, task, nodes, bodies, buildLivingLeft(), instruments, built, serial, h('div', {}, h('h2', {}, 'Предсказание'), note)); buildNetLeft(nodes); buildStructures(built);
   buildCosmosLeft(root, bodies);
   app.listeners.add(() => { const b = app.frame?.batch; text(seriesNote, !b ? 'Один мир, много зёрен: как часто случается исход и зависит ли это от закона.' : b.finished ? `Готова: опытов ${b.done}.` : b.stopped ? `Прервана: ${b.done} из ${b.plan.total}.` : `${b.paused ? 'На паузе' : 'Идёт'}: ${b.done} из ${b.plan.total}.`); });
 
@@ -47,13 +52,13 @@ export function buildLeft() {
     const f = app.frame;
     if (!f || f.empty) return;
     const top = !!f.cosmos && !f.domain;
-    show(bodies, !top);
+    show(bodies, !top && !f.net && f.role !== 'inner'); show(serial, !f.sealed); show($('#scenario'), !f.sealed && !!app.config); show(addBody, !f.sealed); show(nodes, !!f.net); show(built, !f.net && !f.sealed && !top);
     show(guide, f.scenario === 'orbit');
     let current = true;
     for (const { s, el, b } of steps) { const d = !!s.done(); el.className = d ? 'done' : current ? 'current' : ''; show(b, !d && current); text($('.mark', el), d ? '✓' : String(STEPS.indexOf(s) + 1)); if (!d) current = false; }
     if (document.activeElement !== note && note.value !== app.prediction) note.value = app.prediction;
     const t = f.tasks[f.tasks.length - 1], on = t?.status === 'active';
-    show(task, !!t || f.scenario !== 'sandbox');
+    show(task, !!t || f.scenario !== 'sandbox' && !f.net);
     text(taskName, t ? t.label : 'Задание не выбрано'); show(bar, !!t); show(goal, !t || on); show(cancel, on); show(more, on && hintStep < t.hints.length); show(hint, on && hintStep > 0);
     if (t) { bar.firstChild.style.width = (t.status === 'done' ? 1 : t.fraction) * 100 + '%'; if (hintFor !== t.attempt + f.gen) { hintFor = t.attempt + f.gen; hintStep = 0; } text(hint, t.hints.slice(0, hintStep).join(' ')); }
     bar.className = 'bar ' + (t?.status ?? '');
@@ -63,7 +68,7 @@ export function buildLeft() {
     if (key !== listKey) {
       listKey = key;
       const found = f.bodies.filter((b) => !q || `${b.name} ${KINDS[b.kind]} ${b.id}`.toLowerCase().includes(q)).sort((a, b) => (order.value === 'mass' ? b.m - a.m : order.value === 'kind' ? a.kind.localeCompare(b.kind) : 0));
-      list.replaceChildren(...found.slice(0, 80).map((b) => h('li', {}, h('button', { class: b.id === app.selected ? 'on' : '', 'aria-pressed': String(b.id === app.selected), onclick: () => { app.selected = b.id === app.selected ? null : b.id; refresh(true); } }, h('i', { class: 'dot ' + b.kind }), h('b', {}, b.name), h('span', {}, b.tracer ? 'трассер' : KINDS[b.kind])))));
+      list.replaceChildren(...found.slice(0, 80).map((b) => h('li', {}, h('button', { class: b.id === app.selected ? 'on' : '', 'aria-pressed': String(b.id === app.selected), onclick: () => { app.selected = b.id === app.selected ? null : b.id; refresh(true); } }, h('i', { class: 'dot ' + b.kind }), h('b', {}, b.name), h('span', {}, f.sealed ? (b.tracer ? 'проба' : 'светило') : b.tracer ? 'трассер' : KINDS[b.kind])))));
       const rest = [found.length > 80 ? `Показано 80 из ${found.length}.` : '', f.dust ? `Трассеров: ${f.dustCount}. Они показывают поле и массы не добавляют.` : '', !found.length && q ? 'Ничего не найдено.' : ''].filter(Boolean).join(' ');
       text(dust, rest); show(dust, !!rest);
       // тела, которых больше нет: последняя карточка и преемник
@@ -74,7 +79,7 @@ export function buildLeft() {
       gone.lastChild.replaceChildren(...dead.slice(-40).reverse().map(([id, e]) => { const heir = heirOf(id); return h('li', {}, h('button', { onclick: () => { app.dockTab = 'log'; app.panel = 'dock'; app.openCard?.(e.id); if (heir) app.selected = heir; refresh(true); } }, h('b', {}, nameOf(id)), h('span', {}, e.kind === 'body.removed' ? 'удалено' : heir ? `теперь ${nameOf(heir)}` : 'поглощено'))); }));
     }
     const tk = [f.gen, f.branch, ...f.instruments.map((i) => i.id + i.log.length)].join();
-    show(instruments, f.instruments.length > 0 || !top && f.bodies.some((b) => b.pulsar || b.star || b.kind === 'blackhole'));
+    show(instruments, !f.sealed && (f.instruments.length > 0 || !top && f.bodies.some((b) => b.pulsar || b.star || b.kind === 'blackhole')));
     if (tk !== toolKey) {
       toolKey = tk;
       tools.replaceChildren(...f.instruments.map((i) => h('li', {}, h('strong', {}, i.name), h('button', { class: 'plain', 'aria-label': `Снять прибор «${i.name}»`, onclick: async () => { const r = await command('instrument.remove', { id: i.id }); if (r.ok) say(`Прибор «${i.name}» снят.`); } }, '×'), h('p', { class: 'dim' }, i.log.length ? i.log.slice(-3).map((r) => `t = ${num(r.received, 4)}: показание ${num(r.value, 3)}, расстояние ${num(r.distance, 3)}, задержка ${num(r.received - r.emitted, 3)}`).join('; ') : 'Пока ничего не принято.'))));

@@ -1,5 +1,5 @@
 // Нижняя часть: управление временем, дорожки ветвей, график, диаграммы, сравнение, хроника.
-import { h, $, num, fixed, text, show } from './dom.js';
+import { h, $, num, fixed, text, show, BRANCH_COLORS } from './dom.js';
 import { app, ask, refresh, colorOf, units, unitFor, nameOf } from './app.js';
 import { act, SPEEDS } from './actions.js';
 import { createChart, fit, at } from '../view/chart.js';
@@ -11,10 +11,10 @@ import { choice } from './forms.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs) => { const e = document.createElementNS(SVG, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
-const ROW = 26, QUIET = /^(life\.(line|vanished)|group\.observed|message\.(sent|received|missed)|claim\.made|task\.started|tracer\.captured|structure\.(star|barren|died|planets))$/;
+const ROW = 26, QUIET = /^(stream\.persuaded|chain\.replaced|packet\.sent|level\.measured|group\.observed|net\.|life\.(line|vanished)|message\.(sent|received|missed)|claim\.made|task\.started|tracer\.captured|structure\.(star|barren|died|planets))$/;
 /** Допуск «первого расхождения»: больше ошибки счёта, меньше любого заметного отличия. */
 const TOLERANCE = 1e-6;
-const NEXT = { '': ['Считать до…', []], any: ['любого события', ['star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born', 'body.merged', 'galaxy.encounter', 'galaxy.merged', 'galaxy.flyby', 'climate.left', 'climate.entered', 'signal.received', 'space.phase', 'space.exit', 'structure.halo', 'channel.delivered', 'channel.lost', 'quasar.quenched', 'life.origin', 'life.extinct', 'group.arose', 'group.vanished', 'society.ended', 'front.hit', 'mind.merged', 'mind.parted', 'task.done', 'task.failed', 'task.open']], star: ['перемены звезды', ['star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born']], hit: ['столкновения', ['body.merged']], climate: ['перемены климата', ['climate.left', 'climate.entered']], galaxy: ['исхода встречи галактик', ['galaxy.merged', 'galaxy.flyby']], signal: ['показания прибора', ['signal.received']], space: ['смены фазы', ['space.phase', 'space.exit']], halo: ['нового гало', ['structure.halo']], parcel: ['доставки посылки', ['channel.delivered', 'channel.lost']], life: ['зарождения или вымирания', ['life.origin', 'life.extinct']], claim: ['вывода о гипотезе', ['claim.confirmed', 'claim.refuted']], society: ['судьбы группы', ['group.arose', 'group.vanished', 'society.ended', 'front.hit']], mind: ['слияния или распада субъекта', ['mind.merged', 'mind.parted']], task: ['конца задания', ['task.done', 'task.failed', 'task.open']] };
+const NEXT = { '': ['Считать до…', []], common: ['перемены общей вещи', ['common.settled', 'common.conflict', 'common.lost']], packet: ['судьбы сообщения', ['packet.delivered', 'packet.dropped']], whole: ['распознания коллектива', ['group.noticed', 'group.faded']], chain: ['полной замены частей', ['chain.renewed']], agent: ['прихода или тупика агента', ['agent.arrived', 'agent.stuck']], gate: ['выхода из червоточины', ['gate.left', 'gate.returned', 'gate.lost']], brane: ['касания слоёв', ['brane.touched']], jump: ['скачка геометрии', ['quantum.jump']], any: ['любого события', ['brane.touched', 'quantum.jump', 'gate.entered', 'gate.left', 'gate.returned', 'gate.lost', 'common.settled', 'common.conflict', 'common.lost', 'chain.renewed', 'packet.delivered', 'packet.dropped', 'group.noticed', 'group.faded', 'holo.blurred', 'holo.clear', 'agent.arrived', 'agent.stuck', 'star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born', 'body.merged', 'galaxy.encounter', 'galaxy.merged', 'galaxy.flyby', 'climate.left', 'climate.entered', 'signal.received', 'space.phase', 'space.exit', 'structure.halo', 'channel.delivered', 'channel.lost', 'quasar.quenched', 'life.origin', 'life.extinct', 'group.arose', 'group.vanished', 'society.ended', 'front.hit', 'mind.merged', 'mind.parted', 'task.done', 'task.failed', 'task.open']], star: ['перемены звезды', ['star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born']], hit: ['столкновения', ['body.merged']], climate: ['перемены климата', ['climate.left', 'climate.entered']], galaxy: ['исхода встречи галактик', ['galaxy.merged', 'galaxy.flyby']], signal: ['показания прибора', ['signal.received']], space: ['смены фазы', ['space.phase', 'space.exit']], halo: ['нового гало', ['structure.halo']], parcel: ['доставки посылки', ['channel.delivered', 'channel.lost']], life: ['зарождения или вымирания', ['life.origin', 'life.extinct']], claim: ['вывода о гипотезе', ['claim.confirmed', 'claim.refuted']], society: ['судьбы группы', ['group.arose', 'group.vanished', 'society.ended', 'front.hit']], mind: ['слияния или распада субъекта', ['mind.merged', 'mind.parted']], task: ['конца задания', ['task.done', 'task.failed', 'task.open']] };
 
 /** Тело, чья величина показана: выбранное, а если у него её нет — первое подходящее. */
 function subject() {
@@ -25,8 +25,18 @@ function subject() {
 }
 const LOG_SCALE = new Set(['luminosity', 'flux']);
 /** Всё, что нужно для графика выбранной величины: им же пользуется выгрузка картинок. */
+const TOPICS = [['flux', 'Поток по записям группы', ''], ['place', 'Температура по записям группы', 'K']];
+/** Записи своей группы для графика: запрашиваются, когда их стало больше. */
+const innerLog = { key: '', list: [] };
+async function pullInner(f) { const k = `${f.gen}|${f.branch}|${f.tick < (innerLog.tick ?? 0) ? f.tick : ''}|${f.inner.records}`; if (k === innerLog.key || !f.inner.alive) return; innerLog.key = k; innerLog.tick = f.tick; const r = await app.client.ask('archive', { group: 'self' }); if (r.ok) { innerLog.list = r.group.archive; refresh(); } }
+/** Закрытая роль видит графиком только свои измерения. */
+function ownSpec(f) {
+  if (f.inner) { const [topic, what, unit] = TOPICS.find(([k]) => k === app.innerTopic) ?? TOPICS[0], rs = innerLog.list.filter((r) => r.topic === topic && !r.missed && r.value !== null), who = [...new Set(rs.map((r) => r.aboutName))]; return { series: who.map((w, i) => ({ id: w, color: BRANCH_COLORS[i % BRANCH_COLORS.length], active: true, list: rs.filter((r) => r.aboutName === w).map((r) => ({ t: r.event, v: r.value })).sort((a, b) => a.t - b.t) })), value: (p) => p.v, rawUnit: '', unit, label: `${what}${who.length ? `: ${who.join(', ')}` : ' — записей ещё нет'}`, span: 0.01, log: false, now: f.t, hover: app.hoverTime, time: units().T, least: 20 * f.step.num / f.step.den }; }
+  const tracks = Object.entries(f.study?.tracks ?? {}), axis = 'xyz'.indexOf(app.studyAxis ?? 'x');
+  return { series: tracks.map(([id, list], i) => ({ id, color: BRANCH_COLORS[i % BRANCH_COLORS.length], active: true, list: list.map((r) => ({ t: r[0], v: r[1 + axis] })) })), value: (p) => p.v, rawUnit: 'L', unit: units().L, label: tracks.length ? `Координата ${'xyz'[axis]}: ${tracks.map(([id]) => id).join(', ')}` : 'Измерений пока нет', span: 0.01, log: false, now: f.t, hover: app.hoverTime, time: units().T, least: 20 * f.step.num / f.step.den };
+}
 export function chartSpec() {
-  const f = app.frame, m = METRICS[app.metric], who = subject();
+  const f = app.frame; if (f.sealed) return ownSpec(f); const m = METRICS[app.metric], who = subject();
   const series = f.branches.map((b) => ({ id: b.id, color: colorOf(b.id), active: b.id === f.branch, dash: b.id === f.branch ? null : [6, 3], list: app.series.get(b.id)?.list ?? [] })).sort((a, b) => a.active - b.active);
   return { series, value: (s) => valueOf(s, app.metric, who), rawUnit: m.unit, unit: unitFor(m.unit), label: m.label + (who ? `: ${nameOf(who)}` : ''), span: m.span, log: LOG_SCALE.has(app.metric), now: f.t, hover: app.hoverTime, time: units().T, least: 20 * f.step.num / f.step.den };
 }
@@ -43,6 +53,8 @@ export function buildDock() {
   const slider = h('input', { type: 'range', min: 0, step: 1, class: 'sr', 'aria-label': 'Время в активной ветви' });
   const tabs = h('div', { class: 'seg', role: 'tablist' }, [['chart', 'График'], ['diagram', 'Диаграммы'], ['table', 'Сравнение'], ['log', 'Хроника']].map(([k, l]) => h('button', { role: 'tab', 'data-tab': k, onclick: () => { app.dockTab = k; if (k === 'table' && app.frame.branches.length > 1) app.guide.compared = true; refresh(true); } }, l)));
   const metric = choice([], (v) => { app.metric = v; refresh(true); }, { 'aria-label': 'Величина' }), diagram = choice(Object.entries(DIAGRAMS).map(([k, d]) => [k, d.label]), (v) => { app.diagram = v; refresh(true); }, { 'aria-label': 'Диаграмма' }), eye = choice([], (v) => { app.observer = v; refresh(true); }, { 'aria-label': 'Наблюдатель' });
+  const topic = choice([['flux', 'поток светила'], ['place', 'температура планет']], (v) => { app.innerTopic = v; refresh(true); }, { 'aria-label': 'Что из архива' });
+  const axis = choice([['x', 'координата x'], ['y', 'координата y'], ['z', 'координата z']], (v) => { app.studyAxis = v; refresh(true); }, { 'aria-label': 'Координата' });
   const canvas = h('canvas', { class: 'chart' }), chart = createChart(canvas), pic = h('canvas', { class: 'chart' }), table = h('div', { class: 'scroll pane' });
 
   // перемотка: следующий запрос уходит только после ответа на предыдущий
@@ -58,7 +70,7 @@ export function buildDock() {
   app.openCard = journal.openCard;
   const clear = h('button', { class: 'small', onclick: () => ask('remove', { branch: app.frame.branch }), title: 'Удаляется только ветвь, от которой ничего не отходит' }, 'Удалить ветвь');
   root.append(h('div', { class: 'transport' }, play, one, speed, next, clock, rate, liveBtn, branchBtn, clear, h('label', { class: 'check' }, stops, 'Останавливаться на событиях')), slider,
-    h('div', { class: 'dock-body' }, rails, h('div', { class: 'tray' }, h('div', { class: 'tray-head' }, tabs, metric, diagram, eye), canvas, pic, table, journal.el)));
+    h('div', { class: 'dock-body' }, rails, h('div', { class: 'tray' }, h('div', { class: 'tray-head' }, tabs, axis, topic, metric, diagram, eye), canvas, pic, table, journal.el)));
 
   let scale = null, drag = null;
   const fromEvent = (e) => { const r = lanes.getBoundingClientRect(); return { t: Math.max(0, (e.clientX - r.left - scale.L) / scale.k), row: Math.floor((e.clientY - r.top) / ROW) }; };
@@ -93,12 +105,12 @@ export function buildDock() {
 
   function drawTable(f) {
     const q = f.t, who = subject(), m = METRICS[app.metric], lists = Object.fromEntries(f.branches.map((b) => [b.id, app.series.get(b.id)?.list ?? []])), last = (id) => at(lists[id], q) ?? lists[id][lists[id].length - 1];
-    table.replaceChildren(h('table', { class: 'data' }, h('thead', {}, h('tr', {}, ['Ветвь', 'Изменено', 'Разошлись', m.label, ...(f.cosmos && !f.domain ? ['ln a', 'Гало'] : ['e пары', 'Расстояние пары']), 'Задание'].map((x) => h('th', {}, x)))),
+    table.replaceChildren(h('table', { class: 'data' }, h('thead', {}, h('tr', {}, ['Ветвь', 'Изменено', 'Разошлись', m.label, ...(f.net ? [] : f.cosmos && !f.domain ? ['ln a', 'Гало'] : ['e пары', 'Расстояние пары']), 'Задание'].map((x) => h('th', {}, x)))),
       h('tbody', {}, f.branches.map((b) => {
         const s = last(b.id), d = b.parent && lists[b.id].length && lists[b.parent]?.length ? firstDivergence(lists[b.parent], lists[b.id], app.metric, TOLERANCE, who) : null;
         return h('tr', { class: b.id === f.branch ? 'on' : '' }, h('td', {}, h('i', { class: 'swatch', style: `background:${colorOf(b.id)}` }), b.name), h('td', {}, b.change ? `${b.change.label} × ${num(b.change.value)}` : b.parent ? `правок: ${b.changes}` : 'исходная'),
           h('td', {}, !d ? '—' : d.tick === null ? `нет (${d.common} общих отсчётов)` : h('button', { class: 'small', onclick: () => seek(b.id, d.tick) }, `t = ${num(d.t, 4)} ${units().T}`)),
-          h('td', {}, num(s ? valueOf(s, app.metric, who) : null, 4)), (f.cosmos && !f.domain ? [s?.lnScale, s?.haloes ?? null] : [s?.e, s?.distance]).map((x) => h('td', {}, num(x, 4))), h('td', { class: b.done ? 'good' : '' }, b.done ? 'выполнено' : 'нет'));
+          h('td', {}, num(s ? valueOf(s, app.metric, who) : null, 4)), (f.net ? [] : f.cosmos && !f.domain ? [s?.lnScale, s?.haloes ?? null] : [s?.e, s?.distance]).map((x) => h('td', {}, num(x, 4))), h('td', { class: b.done ? 'good' : '' }, b.done ? 'выполнено' : 'нет'));
       }))), h('p', { class: 'dim' }, `«Разошлись» — первое отличие от родительской ветви по величине «${m.label.toLowerCase()}»${who ? ` тела «${nameOf(who)}»` : ''} с допуском 10⁻⁶. Остальное — на момент t = ${num(q, 4)} ${units().T}.`));
   }
 
@@ -116,12 +128,13 @@ export function buildDock() {
     slider.max = f.headTick; if (document.activeElement !== slider) slider.value = f.tick;
     const nk = f.branches.map((b) => b.id + b.name).join() + f.branch;
     if (nk !== nameKey) { nameKey = nk; names.replaceChildren(...f.branches.map((b) => h('button', { class: b.id === f.branch ? 'on' : '', 'aria-pressed': String(b.id === f.branch), title: 'Двойной щелчок — переименовать', onclick: () => b.id !== app.frame.branch && ask('select', { branch: b.id }), ondblclick: () => { const s = prompt('Название ветви', b.name); if (s) ask('rename', { branch: b.id, name: s }); } }, h('i', { class: 'swatch', style: `background:${colorOf(b.id)}` }), b.name))); }
-    drawLanes(f);
+    drawLanes(f); for (const o of next.options) { const only = { common: 'idealism', packet: 'information', whole: 'emergentism', chain: 'process', agent: 'agent' }[o.value], own_ = only ? f.net?.kind === only : o.value === 'gate' ? !!f.structures?.gates.length : o.value === 'brane' ? !!f.cosmos?.branes : o.value === 'jump' ? !!f.cosmos?.quantum : ['', 'any', 'task'].includes(o.value) || !f.net; o.hidden = o.disabled = !own_; } show(next, !f.sealed); show(branchBtn, true); show(axis, !!f.sealed && !!f.study && app.dockTab === 'chart'); show(topic, !!f.inner && app.dockTab === 'chart'); if (f.inner) pullInner(f);
+    for (const t of tabs.children) show(t, !(f.sealed && ['diagram', 'table'].includes(t.dataset.tab)) && !(f.net && t.dataset.tab === 'diagram')); if (tabs.querySelector(`[data-tab="${app.dockTab}"]`)?.hidden) app.dockTab = 'chart';
     // величины, которых в этом мире нет, не предлагаются
     const cosmic = !!f.cosmos && !f.domain;
-    const own = new Set((app.series.get(f.branch)?.list ?? []).slice(-1).concat((app.series.get(f.branch)?.list ?? []).slice(0, 1)).flatMap((s) => Object.values(s.own ?? {}).flatMap((o) => Object.keys(o)))), ids = Object.entries(METRICS).filter(([k, m]) => (cosmic || m.cosmic ? cosmic && m.cosmic && (app.series.get(f.branch)?.list ?? []).some((s) => s[k] !== null && s[k] !== undefined) : m.own ? own.has(m.own) || k === app.metric : m.whole ? (app.series.get(f.branch)?.list ?? []).some((s) => s[k] !== null && s[k] !== undefined) : f.pair || k === 'drift')).map(([k]) => k), mk = ids.join();
+    const own = new Set((app.series.get(f.branch)?.list ?? []).slice(-1).concat((app.series.get(f.branch)?.list ?? []).slice(0, 1)).flatMap((s) => Object.values(s.own ?? {}).flatMap((o) => Object.keys(o)))), ids = Object.entries(METRICS).filter(([k, m]) => (m.hidden || (f.net ? m.net !== f.net.kind : !!m.net) ? false : f.net ? true : cosmic || m.cosmic ? cosmic && m.cosmic && (app.series.get(f.branch)?.list ?? []).some((s) => s[k] !== null && s[k] !== undefined) : m.own ? own.has(m.own) || k === app.metric : m.whole ? (app.series.get(f.branch)?.list ?? []).some((s) => s[k] !== null && s[k] !== undefined) : f.pair || k === 'drift')).map(([k]) => k), mk = ids.join();
     if (mk !== metricKey && document.activeElement !== metric) { metricKey = mk; metric.replaceChildren(...ids.map((k) => h('option', { value: k }, METRICS[k].label))); }
-    if (!ids.includes(app.metric) && (app.series.get(f.branch)?.list.length ?? 0) > 0) app.metric = ids[0] ?? 'drift';
+    if (!f.sealed && !ids.includes(app.metric) && (app.series.get(f.branch)?.list.length ?? 0) > 0) app.metric = ids[0] ?? 'drift';
     if (metric.value !== app.metric) metric.value = app.metric;
     for (const o of diagram.options) o.hidden = o.disabled = cosmic ? !['shares', 'masses'].includes(o.value) : !!DIAGRAMS[o.value].cosmic;
     if (diagram.selectedOptions[0]?.disabled || cosmic !== !!(DIAGRAMS[app.diagram].cosmic || app.diagram === 'masses') && cosmic) app.diagram = cosmic ? (f.params.expansion === 'lcdm' ? 'shares' : 'masses') : 'hr';
@@ -129,7 +142,7 @@ export function buildDock() {
     const pulsing = app.dockTab === 'diagram' && app.diagram === 'pulses', ek = f.bodies.filter((b) => !b.tracer).map((b) => b.id + b.name).join();
     if (pulsing && ek !== eyeKey) { eyeKey = ek; eye.replaceChildren(h('option', { value: '' }, 'Далёкий наблюдатель'), ...f.bodies.filter((b) => !b.tracer).slice(0, 60).map((b) => h('option', { value: b.id }, b.name))); eye.value = app.observer ?? ''; }
     for (const t of tabs.children) t.setAttribute('aria-selected', String(t.dataset.tab === app.dockTab));
-    show(canvas, app.dockTab === 'chart'); show(pic, app.dockTab === 'diagram'); show(table, app.dockTab === 'table'); show(journal.el, app.dockTab === 'log'); show(metric, app.dockTab === 'chart' || app.dockTab === 'table'); show(diagram, app.dockTab === 'diagram'); show(eye, pulsing);
+    show(canvas, app.dockTab === 'chart'); show(pic, app.dockTab === 'diagram'); show(table, app.dockTab === 'table'); show(journal.el, app.dockTab === 'log'); show(metric, !f.sealed && (app.dockTab === 'chart' || app.dockTab === 'table')); show(diagram, app.dockTab === 'diagram'); show(eye, pulsing);
     if (app.dockTab === 'chart') chart.draw(chartSpec());
     if (app.dockTab === 'diagram') { const c = fit(pic); if (c) paintDiagram(app.diagram, c.g, c.W, c.H, { frame: f, selected: app.selected, observer: app.observer }); }
     if (app.dockTab === 'table' && (performance.now() - tableAt > 400 || !f.running) && !table.contains(document.activeElement)) { tableAt = performance.now(); drawTable(f); }

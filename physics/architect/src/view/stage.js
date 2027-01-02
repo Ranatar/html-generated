@@ -2,7 +2,7 @@
 // Тела крупнее настоящих помечаются; настоящий радиус виден при масштабе «1 : 1».
 import { add, scale, sub, norm, cross } from '../core/vec.js';
 import { drawBody } from './sprites.js';
-import { drawCosmos } from './cosmic.js';
+import { drawCosmos, drawSpeculative } from './cosmic.js';
 import { drawNet } from './net.js';
 import { drawStructures } from './structures.js';
 import { num } from '../ui/dom.js';
@@ -105,7 +105,8 @@ export function createStage(canvas, camera) {
     g.clearRect(0, 0, W, H);
     if (d.quality.sky) for (const [x, y, z, a] of sky) { const s = camera.project(add(camera.state.target, scale([x, y, z], camera.state.distance * 40))); if (s) { g.fillStyle = `rgba(200,214,240,${a})`; g.fillRect(s.x, s.y, 1.2, 1.2); } }
     if (d.net) { hits = drawNet(g, W, H, d.net, { selected: d.selected, labels: d.layers.labels, pick: d.picked ?? [] }); return { enlarged: false }; }
-    if (d.layers.grid) plate(d.unit);
+    const bare = d.cosmos && d.speculative && (d.speculative.branes || d.speculative.quantum) && !d.cosmos.cosmos.grid && !d.cosmos.cosmos.domains.length && !d.cosmos.cosmos.markers.length;
+    if (d.layers.grid && !bare) plate(d.unit);
     if (d.structures || d.gateDraft || d.map) drawStructures(g, camera, line, { ...d, labels: d.layers.labels });
     for (const z of d.zones) band(z);
     if (d.layers.forecast) for (const p of d.forecast) line(p, 'rgba(232,235,242,.55)', 1, [5, 6]);
@@ -146,6 +147,7 @@ export function createStage(canvas, camera) {
       taken.push({ x: n.x, y, w: n.w }); label(n.b.name.slice(0, 28), n.x, y, n.b.id === d.selected ? INK : 'rgba(215,221,234,.82)', 13, 'center'); break;
     }
     if (d.cosmos) hits.push(...drawCosmos(g, camera, { ...d.cosmos, selected: d.selected, labels: d.layers.labels }));
+    if (d.cosmos && d.speculative) drawSpeculative(g, W, H, d.cosmos.cosmos, d.speculative);
     for (const q of d.instruments) { const s = camera.project(q.x); if (s) { g.strokeStyle = 'rgba(176,160,240,.95)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(s.x - 6, s.y + 5); g.lineTo(s.x, s.y - 6); g.lineTo(s.x + 6, s.y + 5); g.closePath(); g.stroke(); if (d.layers.labels) label(q.name, s.x, s.y + 19, 'rgba(196,186,244,.9)', 12, 'center'); } }
     if (d.layers.vectors) for (const a of d.arrows) arrow(a.from, a.vec, a.color);
     if (d.society) peopleOn(d);
@@ -158,7 +160,7 @@ export function createStage(canvas, camera) {
     resize, draw,
     setRatio(r) { if (r !== ratio) { ratio = r; resize(); } },
     /** Все тела под курсором, ближайшие к камере первыми: [{id, distance}]. */
-    pick(x, y, slack = 8) { return hits.filter((p) => Math.hypot(p.x - x, p.y - y) <= Math.max(p.R + slack, 14)).sort((a, b) => a.z - b.z).map((p) => ({ id: p.id, distance: p.z })); },
+    pick(x, y, slack = 8) { return hits.filter((p) => Math.hypot(p.x - x, p.y - y) <= Math.max(p.R + slack, 14)).sort((a, b) => a.z - b.z).map((p) => ({ id: p.id, distance: p.flat ? undefined : p.z })); },
   };
 }
 

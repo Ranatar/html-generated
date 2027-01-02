@@ -6,12 +6,15 @@ import { createQuality } from '../view/quality.js';
 import { unitOf } from '../laws/params.js';
 import { seriesIn } from '../history/recorder.js';
 import { BRANCH_COLORS } from './dom.js';
+import { THEMES } from './themes.js';
 
 const PREFS = 'architect-view';
 /** Вид запоминается в браузере; если хранилище недоступно, просто берутся значения по умолчанию. */
 const saved = (() => { try { return JSON.parse(localStorage.getItem(PREFS)) ?? {}; } catch { return {}; } })();
 
 /* global __WORKER_SRC__ */
+/** Текст рабочего потока: он же — для потоков серии. */
+export const WORKER = __WORKER_SRC__;
 export const app = {
   frame: null, raw: new Map(), series: new Map(), comoving: false, lab: null, // raw — ряды как пришли; series — ряды того мира, что на экране
   selected: null, mode: 'worker', speed: 1, metric: 'e', dockTab: 'chart', diagram: 'hr', panel: null,
@@ -19,8 +22,9 @@ export const app = {
   trueScale: false, calm: saved.calm ?? matchMedia('(prefers-reduced-motion: reduce)').matches, origin: 'inertial',
   draft: null, hoverTime: null, guide: {}, prediction: '', title: '', saved: null, storageError: null, card: null, journal: { kind: 'all', body: '', text: '' },
   listeners: new Set(), camera: createCamera(), client: null, extensions: createExtensions(), waves: [], gone: new Map(), diagnostics: false, paint: null,
+  theme: THEMES[saved.theme] ? saved.theme : 'lab', gateDraft: null, map: null, mapOn: false, modelShown: null, probe: null, config: null, editor: null, // расстановка, карта и модель — только показ; config — описание мира, созданного здесь
 };
-export function remember() { try { localStorage.setItem(PREFS, JSON.stringify({ layers: app.layers, calm: app.calm, quality: app.quality.auto ? 'auto' : app.quality.level })); } catch { /* вид просто не запомнится */ } }
+export function remember() { try { localStorage.setItem(PREFS, JSON.stringify({ layers: app.layers, calm: app.calm, theme: app.theme, quality: app.quality.auto ? 'auto' : app.quality.level })); } catch { /* вид просто не запомнится */ } }
 app.quality = createQuality({ level: ['low', 'medium', 'high'].includes(saved.quality) ? saved.quality : 'high', auto: !['low', 'medium', 'high'].includes(saved.quality), onChange: () => { app.onQuality?.(); remember(); refresh(true); } });
 
 /** Волны на сцене — расширение-представление: слушает события и рисует кольца. Приборы от него не зависят. */
@@ -67,7 +71,7 @@ function groupDust(f) {
 }
 
 export function start() {
-  app.client = createClient(__WORKER_SRC__, { onMode(mode, why) { app.mode = mode; app.modeWhy = why; refresh(); }, onFrame });
+  app.client = createClient(WORKER, { onMode(mode, why) { app.mode = mode; app.modeWhy = why; refresh(); }, onFrame });
   setInterval(pull, 200);
 }
 
@@ -76,7 +80,7 @@ let pulling = false, pulledKey = '';
 export async function pull(force = false) {
   const f = app.frame;
   if (!f || f.empty || pulling) return;
-  const key = `${f.gen}|${f.revision}|${f.branches.map((b) => b.id + b.tick).join()}`;
+  const key = `${f.gen}|${!!f.sealed}|${f.revision}|${f.branches.map((b) => b.id + b.tick).join()}`;
   if (!force && key === pulledKey) return;
   pulling = true;
   const have = Object.fromEntries([...app.raw].map(([id, s]) => [id, { stride: s.stride, tick: s.list[s.list.length - 1]?.tick ?? -1 }]));
@@ -105,7 +109,11 @@ export async function ask(type, data) {
   if (!r.ok && bad) say(`${bad.message}${bad.fix ? ' ' + bad.fix : ''}`, 'error');
   return r;
 }
-export const command = (kind, payload) => ask('command', { kind, payload });
+export async function command(kind, payload) {
+  const r = await ask('command', { kind, payload });
+  if (r.restarted) say('Архитектор правит только начало: создана новая ветвь с нулевого такта.');
+  return r;
+}
 let sayTimer = 0, toast = null; // ссылка своя: окно могло закрыться вместе со строкой внутри
 /** Когда рабочий экран закрыт или поверх него открыто окно, сообщение показывается отдельной строкой внизу. */
 app.listeners.add(() => {
@@ -127,7 +135,7 @@ const ALIAS = {
 };
 /** Имя тела, даже если его уже нет: из последних событий. */
 export function nameOf(id) {
-  const b = body(id) ?? app.frame?.cosmos?.domains.find((d) => d.id === id);
+  const b = body(id) ?? app.frame?.cosmos?.domains.find((d) => d.id === id) ?? app.frame?.net?.nodes.find((n) => n.id === id) ?? app.frame?.net?.agents?.find((a) => a.id === id) ?? app.frame?.structures?.transit.find((q) => q.body.id === id)?.body;
   if (b) return b.name;
   const local = ALIAS[id?.[0]]?.(id); if (local) return local;
   if (/^h\d+$/.test(id)) return `гало ${Number(id.slice(1))}`;

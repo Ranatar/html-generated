@@ -68,3 +68,16 @@ export function drawCosmos(g, camera, d) {
 /** Во сколько раз растянуть картинку: собственные расстояния или сопутствующие. Очень большой масштаб показать нечем. */
 export const shownScale = (cosmos, comoving) => (comoving || Math.abs(cosmos.lnScale) > 14 ? 1 : Math.exp(cosmos.lnScale));
 export const legendOf = (cosmos, comoving) => (shownScale(cosmos, comoving) === 1 && Math.abs(cosmos.lnScale) > 1e-9 ? `Сопутствующие координаты, a = ${Math.abs(cosmos.lnScale) > 14 ? `exp(${num(cosmos.lnScale, 4)})` : num(cosmos.scale, 4)}` : '');
+/** Браны и состояния геометрии: поверх пустого космоса — крупно, рядом с сеткой или областями — врезкой. */
+export function drawSpeculative(g, W, H, c, on) {
+  const busy = !!c.grid || c.domains.length > 0, k = busy ? 0.32 : 1, S = Math.min(W, H) * 0.3 * k, cx = busy ? W - S - 40 : W / 2, cy = busy ? S + 46 : H / 2 + 14, size = busy ? 11 : 13, write = (t, x, y, color = INK) => { g.font = `${size}px ${FONT}`; g.textAlign = 'center'; g.fillStyle = color; g.fillText(t, x, y); };
+  if (c.branes && on.branes) {
+    const b = c.branes, gap = S * 0.9 * (1 - Math.exp(-b.gap)), total = b.layers[0].stock + b.layers[1].stock || 1;
+    b.layers.forEach((q, i) => { const y = cy + (i ? gap : -gap) / 2, w = S * 1.3, d = S * 0.28, tone_ = i ? '102,183,221' : '224,173,79'; g.beginPath(); g.moveTo(cx - w, y + d); g.lineTo(cx - w * 0.6, y - d); g.lineTo(cx + w, y - d); g.lineTo(cx + w * 0.6, y + d); g.closePath(); g.fillStyle = `rgba(${tone_},${(0.12 + 0.5 * q.stock / total).toFixed(3)})`; g.fill(); g.strokeStyle = `rgba(${tone_},.9)`; g.lineWidth = 1.5; g.stroke(); write(`${q.name}: ${num(q.stock, 4)}`, cx, i ? y + d + size + 6 : y - d - 8); });
+  }
+  if (c.quantum && on.quantum) {
+    const q = c.quantum, n = q.states.length, total = q.copies.reduce((a, x) => a + x, 0), dy = c.branes && on.branes ? S * 2.3 : 0, at = q.states.map((_, i) => [cx + S * Math.cos(2 * Math.PI * i / n - Math.PI / 2), cy + dy + S * Math.sin(2 * Math.PI * i / n - Math.PI / 2)]), R = busy ? 10 : 30;
+    q.matrix.forEach((r, i) => r.forEach((p, j) => { if (!p || i === j) return; const [a, b] = [at[i], at[j]], dx = b[0] - a[0], dy2 = b[1] - a[1], l = Math.hypot(dx, dy2), ux = dx / l, uy = dy2 / l, o = 5, x0 = a[0] + ux * (R + 4) - uy * o, y0 = a[1] + uy * (R + 4) + ux * o, x1 = b[0] - ux * (R + 6) - uy * o, y1 = b[1] - uy * (R + 6) + ux * o; g.strokeStyle = g.fillStyle = `rgba(150,175,220,${(0.25 + 0.75 * p).toFixed(3)})`; g.lineWidth = 0.8 + 3 * p; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - 8 * ux - 4 * uy, y1 - 8 * uy + 4 * ux); g.lineTo(x1 - 8 * ux + 4 * uy, y1 - 8 * uy - 4 * ux); g.fill(); }));
+    q.states.forEach((s, i) => { const [x, y] = at[i]; g.fillStyle = '#0d1727'; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); g.fillStyle = 'rgba(224,173,79,.75)'; g.beginPath(); g.arc(x, y, R * Math.sqrt(q.copies[i] / total), 0, 7); g.fill(); g.strokeStyle = i === q.now ? INK : '#6f83a6'; g.lineWidth = i === q.now ? 3 : 1.4; g.beginPath(); g.arc(x, y, R, 0, 7); g.stroke(); write(s, x, y + R + size + 4, i === q.now ? INK : 'rgba(215,221,234,.8)'); });
+  }
+}
