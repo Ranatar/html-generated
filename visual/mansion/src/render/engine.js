@@ -1609,12 +1609,17 @@ export class Engine {
   lightNear(key, p, zone, n) {
     this.nearLight = this.nearLight || new Map();
     if (this.nearLight.has(key)) return this.nearLight.get(key);
-    let best = 0.9,
-      L = null;
-    const up = !n ? [0, 1, 0] : n.length === 3 ? n : [n[0], 0, n[1]];
-    // снаружи вершины редки: если рядом ничего нет, круг поиска шире
+    let L = null;
+    const up = !n ? [0, 1, 0] : n.length === 3 ? n : [n[0], 0, n[1]],
+      // яркость записи: небо, солнце, лампы — только чтобы упорядочить соседей
+      lum = r =>
+        r[0] * r[0] +
+        (r[4] * r[4] + r[5] * r[5] + r[6] * r[6] + r[7] * r[7]) / 4 +
+        r.slice(8, 16).reduce((a, x) => a + x * x, 0);
+    // дюжина ближайших вершин, смотрящих в ту же сторону: ближайшая бывает случайной — донце полки в глубине, щель под
+    // книгами — и вещь выходила чёрной
     for (const reach of [0.9, 3.5]) {
-      best = reach;
+      const near = [];
       for (const m of this.scene.children) {
         if (!m.isMesh || m.userData.zone !== zone || !m.geometry.attributes.aLight) continue;
         const a = m.geometry.attributes.position,
@@ -1623,21 +1628,56 @@ export class Engine {
           const dx = a.getX(i) - p[0],
             dy = a.getY(i) - p[1],
             dz = a.getZ(i) - p[2];
-          if (Math.abs(dx) > best || Math.abs(dz) > best || Math.abs(dy) > best) continue;
+          if (Math.abs(dx) > reach || Math.abs(dz) > reach || Math.abs(dy) > reach) continue;
           if (N.getX(i) * up[0] + N.getY(i) * up[1] + N.getZ(i) * up[2] < 0.7) continue;
           const d = Math.hypot(dx, dy, dz);
-          if (d >= best) continue;
-          const r = lightRecord(m.geometry, i);
-          if (r[0] + r[2] + r[4] + r[5] + r[6] + r[7] + r[8] + r[9] + r[10] + r[11] < 24) continue; // изнанка или грань в тени со всех сторон — свет не тот
-          best = d;
-          L = r;
+          if (d >= reach) continue;
+          near.push([d, m.geometry, i]);
         }
       }
-      if (L) break;
+      near.sort((x, y) => x[0] - y[0]);
+      const cand = [];
+      for (const [, g, i] of near) {
+        const r = lightRecord(g, i);
+        if (r[0] + r[2] + r[4] + r[5] + r[6] + r[7] + r[8] + r[9] + r[10] + r[11] < 24) continue; // изнанка или грань в тени со всех сторон
+        cand.push(r);
+        if (cand.length === 12) break;
+      }
+      if (cand.length) {
+        // основа — ближайшая; но если она вчетверо темнее середины соседей, она случайна (донце, щель), берём середину
+        const nearest = cand[0],
+          mid = [...cand].sort((x, y) => lum(x) - lum(y))[cand.length >> 1];
+        L = lum(nearest) * 4 < lum(mid) ? mid : nearest;
+        break;
+      }
     }
     L = L || [120, 128, 60, 0, 60, 60, 60, 60, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     this.nearLight.set(key, L);
     return L;
+  }
+  /**
+   * Свет для вещи на поверхности: ярче из двух — с граней, смотрящих вверх, и с граней, смотрящих к зрителю (dir — вдоль
+   * пола, в 15 см перед вещью). Вещь в глубине полки или шкафа видна лицом, а верхние грани там — донца и тени под
+   * соседними полками; на открытом столе обычно ярче верх. Так книга на полке не выходит чёрной среди светлых корешков.
+   */
+  lightFor(key, p, zone, dir) {
+    const up = this.lightNear(key, p, zone, null);
+    if (!dir) return up;
+    const L = Math.hypot(dir[0], dir[1]) || 1,
+      d = [dir[0] / L, dir[1] / L],
+      front = this.lightNear(key + '|front', [p[0] + d[0] * 0.15, p[1] + 0.08, p[2] + d[1] * 0.15], zone, d),
+      lum = r =>
+        r[0] * r[0] +
+        (r[4] * r[4] + r[5] * r[5] + r[6] * r[6] + r[7] * r[7]) / 4 +
+        r.slice(8, 16).reduce((a, x) => a + x * x, 0);
+    return lum(front) > lum(up) ? front : up;
+  }
+  /** Направление от точки к середине комнаты — куда вещь обращена к посетителю. */
+  toRoom(p, zone) {
+    const z = zoneById[zone];
+    if (!z || !z.rect) return null;
+    const r = z.rect;
+    return [(r[0] + r[2]) / 2 - p[0], (r[1] + r[3]) / 2 - p[2]];
   }
   /** Вещи дворца — экземпляры: одна сетка на тип вещи и материал, у каждого экземпляра свой запечённый свет места.
    * Карточка — бумага в мире рядом с вещью (src/render/cards.js), текст почерком; при вспоминании пуста, у забытого дворца выцветает. */
@@ -1685,7 +1725,9 @@ export class Engine {
         onWall = !!p.normal,
         out = !zoneById[p.zone] || zoneById[p.zone].floor === null,
         yaw = onWall ? Math.atan2(p.normal[0], p.normal[1]) : p.yaw || 0,
-        rec = this.lightNear(p.id, a, p.zone, p.normal),
+        rec = onWall
+          ? this.lightNear(p.id, a, p.zone, p.normal)
+          : this.lightFor(p.id, a, p.zone, [Math.sin(yaw), Math.cos(yaw)]),
         g = new THREE.Group();
       if (p.token) add(p.token, rec, place(a, yaw), out);
       if (p.hand) {
@@ -1702,8 +1744,16 @@ export class Engine {
       const mode = cardMode(p.surface || (onWall ? 'wall' : 'table')),
         shape = cardShape(mode, box(p.token || 'book'), p.card),
         M = place(a, yaw),
+        // свой свет у карточки — там, где она сама: у свисающей с края полки или привязанной он не тот, что у вещи
+        cc = new THREE.Vector3(...shape.center).applyMatrix4(M).toArray(),
+        crec =
+          mode === 'pin'
+            ? this.lightNear(p.id + '|card', cc, p.zone, p.normal)
+            : mode === 'float'
+              ? rec
+              : this.lightFor(p.id + '|card', cc, p.zone, [Math.sin(yaw), Math.cos(yaw)]),
         mesh = new THREE.Mesh(
-          this.litGeometry(shape.G, rec, p.bright ?? 1),
+          this.litGeometry(shape.G, crec, p.bright ?? 1),
           this.cardMaterial(
             cardTexture(p.shown ? p.label : '', {
               current: p.current,
@@ -1730,7 +1780,7 @@ export class Engine {
         line.name = 'thread';
         g.add(line);
       }
-      g.userData = { at: new THREE.Vector3(...shape.center).applyMatrix4(M).toArray(), zone: p.zone, mode };
+      g.userData = { at: cc, zone: p.zone, mode };
       this.palace.add(g);
     }
     const bright = list.length ? (list[0].bright ?? 1) : 1,
@@ -1914,7 +1964,12 @@ export class Engine {
               it.zone,
               [f.x, f.z]
             )
-          : this.lightNear('belong|' + it.id, [M.elements[12], M.elements[13] + 0.05, M.elements[14]], it.zone, null);
+          : this.lightFor(
+              'belong|' + it.id,
+              [M.elements[12], M.elements[13] + 0.05, M.elements[14]],
+              it.zone,
+              this.toRoom([M.elements[12], 0, M.elements[14]], it.zone)
+            );
       B.items.set(it.id, {
         ...it,
         M,

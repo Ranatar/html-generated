@@ -42,7 +42,7 @@ const OVERRIDE = {
   'dining-2': { surface: 'drawer' },
   'bedroom-3': { surface: 'bed' },
   'attic-1': { surface: 'table' },
-  'library-4': { surface: 'floor' },
+  'library-4': { p: [-6.1, 0, -7.0], surface: 'floor' }, // у подножия сферы, а не на её кольце
   'gallery-1': { surface: 'stone' },
   'dining-1': { surface: 'wall' },
   // мягкая мебель объёмная: луч выбирал подлокотник кресла — ищем подушку в окне высот
