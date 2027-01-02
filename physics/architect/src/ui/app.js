@@ -75,11 +75,12 @@ export function start() {
   setInterval(pull, 200);
 }
 
-let pulling = false, pulledKey = '';
-/** Догрузить ряды: только то, чего ещё нет. */
-export async function pull(force = false) {
+let pulling = false, pulledKey = '', wave = null;
+/** Догрузить ряды: только то, чего ещё нет. force — дождаться идущей загрузки и взять самое свежее: так делает выгрузка. */
+export async function pull(force = false) { if (pulling && !force) return; while (pulling) await wave; wave = fetchRows(force); await wave; }
+async function fetchRows(force) {
   const f = app.frame;
-  if (!f || f.empty || pulling) return;
+  if (!f || f.empty) return;
   const key = `${f.gen}|${!!f.sealed}|${f.revision}|${f.branches.map((b) => b.id + b.tick).join()}`;
   if (!force && key === pulledKey) return;
   pulling = true;
