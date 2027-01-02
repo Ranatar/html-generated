@@ -1,6 +1,6 @@
 // Нижняя часть: управление временем, дорожки ветвей, график, диаграммы, сравнение, хроника.
 import { h, $, num, fixed, text, show, BRANCH_COLORS } from './dom.js';
-import { app, ask, refresh, colorOf, units, unitFor, nameOf } from './app.js';
+import { app, ask, refresh, colorOf, dashOf, units, unitFor, nameOf } from './app.js';
 import { act, SPEEDS } from './actions.js';
 import { createChart, fit, at } from '../view/chart.js';
 import { DIAGRAMS, paintDiagram } from '../view/diagrams.js';
@@ -8,13 +8,24 @@ import { METRICS, valueOf } from '../history/recorder.js';
 import { firstDivergence } from '../history/compare.js';
 import { buildJournal } from './journal-view.js';
 import { choice } from './forms.js';
+import { PARAMS } from '../laws/params.js';
+import { COMPONENTS } from '../laws/components.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs) => { const e = document.createElementNS(SVG, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
-const ROW = 26, QUIET = /^(stream\.persuaded|chain\.replaced|packet\.sent|level\.measured|group\.observed|net\.|life\.(line|vanished)|message\.(sent|received|missed)|claim\.made|task\.started|tracer\.captured|structure\.(star|barren|died|planets))$/;
+const ROW = matchMedia('(pointer: coarse)').matches ? 44 : 26, QUIET = /^(stream\.persuaded|chain\.replaced|packet\.sent|level\.measured|group\.observed|net\.|life\.(line|vanished)|message\.(sent|received|missed)|claim\.made|task\.started|tracer\.captured|structure\.(star|barren|died|planets))$/;
 /** Допуск «первого расхождения»: больше ошибки счёта, меньше любого заметного отличия. */
 const TOLERANCE = 1e-6;
 const NEXT = { '': ['Считать до…', []], nest: ['остановки вложенного мира', ['nest.slowed', 'nest.exhausted', 'nest.halted', 'nest.ended']], answer: ['ответа из вложенного мира', ['nest.answered']], form: ['перемены формы', ['form.lost', 'form.copied', 'form.shrunk', 'form.strained']], common: ['перемены общей вещи', ['common.settled', 'common.conflict', 'common.lost']], packet: ['судьбы сообщения', ['packet.delivered', 'packet.dropped']], whole: ['распознания коллектива', ['group.noticed', 'group.faded']], chain: ['полной замены частей', ['chain.renewed']], agent: ['прихода или тупика агента', ['agent.arrived', 'agent.stuck']], gate: ['выхода из червоточины', ['gate.left', 'gate.returned', 'gate.lost']], brane: ['касания слоёв', ['brane.touched']], jump: ['скачка геометрии', ['quantum.jump']], any: ['любого события', ['brane.touched', 'quantum.jump', 'gate.entered', 'gate.left', 'gate.returned', 'gate.lost', 'common.settled', 'common.conflict', 'common.lost', 'chain.renewed', 'packet.delivered', 'packet.dropped', 'group.noticed', 'group.faded', 'holo.blurred', 'holo.clear', 'agent.arrived', 'agent.stuck', 'star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born', 'body.merged', 'galaxy.encounter', 'galaxy.merged', 'galaxy.flyby', 'climate.left', 'climate.entered', 'signal.received', 'space.phase', 'space.exit', 'structure.halo', 'channel.delivered', 'channel.lost', 'quasar.quenched', 'life.origin', 'life.extinct', 'group.arose', 'group.vanished', 'society.ended', 'front.hit', 'mind.merged', 'mind.parted', 'task.done', 'task.failed', 'task.open']], star: ['перемены звезды', ['star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born']], hit: ['столкновения', ['body.merged']], climate: ['перемены климата', ['climate.left', 'climate.entered']], galaxy: ['исхода встречи галактик', ['galaxy.merged', 'galaxy.flyby']], signal: ['показания прибора', ['signal.received']], space: ['смены фазы', ['space.phase', 'space.exit']], halo: ['нового гало', ['structure.halo']], parcel: ['доставки посылки', ['channel.delivered', 'channel.lost']], life: ['зарождения или вымирания', ['life.origin', 'life.extinct']], claim: ['вывода о гипотезе', ['claim.confirmed', 'claim.refuted']], society: ['судьбы группы', ['group.arose', 'group.vanished', 'society.ended', 'front.hit']], mind: ['слияния или распада субъекта', ['mind.merged', 'mind.parted']], task: ['конца задания', ['task.done', 'task.failed', 'task.open']] };
+
+const FIELDS = { m: 'масса', r: 'радиус', x: 'положение', v: 'скорость' };
+/** Что именно изменено в ветви словами: параметр со значением, тело с полем, прочее — именем команды. */
+function changesText(b) {
+  if (!b.edits?.length) return 'ничего';
+  const words = b.edits.slice(0, 3).map((q) => (q.what === 'param' ? `${PARAMS[q.id]?.label ?? q.id}: ${PARAMS[q.id]?.values?.[q.value] ?? num(q.value)}` : q.what === 'body' ? `${nameOf(q.id)}: ${q.fields.map((f) => FIELDS[f] ?? COMPONENTS[f]?.label.toLowerCase() ?? f).join(', ')}` : COMMANDS[q.id] ?? 'другая правка'));
+  return words.join('; ') + (b.changes > 3 ? `; всего правок: ${b.changes}` : '');
+}
+const COMMANDS = { 'body.add': 'добавлено тело', 'body.remove': 'удалено тело', 'body.impulse': 'импульс', 'net.add': 'добавлен узел', 'net.remove': 'удалён узел', 'domain.add': 'добавлена область', 'domain.remove': 'удалена область' };
 
 /** Тело, чья величина показана: выбранное, а если у него её нет — первое подходящее. */
 function subject() {
@@ -38,17 +49,17 @@ function ownSpec(f) {
 const gaugeUnit = (f) => (app.metric === 'gauge' ? f.gauges[0]?.unit : undefined);
 export function chartSpec() {
   const f = app.frame; if (f.sealed) return ownSpec(f); const m = METRICS[app.metric], who = subject();
-  const series = f.branches.map((b) => ({ id: b.id, color: colorOf(b.id), active: b.id === f.branch, dash: b.id === f.branch ? null : [6, 3], list: app.series.get(b.id)?.list ?? [] })).sort((a, b) => a.active - b.active);
+  const series = f.branches.map((b) => ({ id: b.id, color: colorOf(b.id), active: b.id === f.branch, dash: dashOf(b.id), list: app.series.get(b.id)?.list ?? [] })).sort((a, b) => a.active - b.active);
   return { series, value: (s) => valueOf(s, app.metric, who), rawUnit: gaugeUnit(f) ?? m.unit, unit: unitFor(gaugeUnit(f) ?? m.unit), label: (app.metric === 'gauge' && f.gauges[0] ? f.gauges[0].title : m.label) + (who ? `: ${nameOf(who)}` : ''), span: m.span, log: LOG_SCALE.has(app.metric), now: f.t, hover: app.hoverTime, time: units().T, least: 20 * f.step.num / f.step.den };
 }
 
 export function buildDock() {
   const root = $('#dock');
-  const play = h('button', { class: 'primary play', id: 'play', onclick: () => act('play') }), one = h('button', { onclick: () => act('step'), title: 'Один такт (.)' }, 'Такт');
-  const speed = h('select', { 'aria-label': 'Скорость просмотра', onchange: () => { app.speed = Number(speed.value); ask('speed', { value: app.speed }); } });
+  const play = h('button', { class: 'primary play', id: 'play', onclick: () => act('play') }), one = h('button', { id: 'one', onclick: () => act('step'), title: 'Один такт (.)' }, 'Такт');
+  const speed = h('select', { id: 'speed', 'aria-label': 'Скорость просмотра', onchange: () => { app.speed = Number(speed.value); ask('speed', { value: app.speed }); } });
   const next = choice(Object.entries(NEXT).map(([k, v]) => [k, v[0]]), (k) => { if (k) ask('until', { kinds: NEXT[k][1] }); next.value = ''; }, { 'aria-label': 'Считать до события', id: 'until' });
-  const clock = h('output', { class: 'clock' }), rate = h('span', { class: 'dim' });
-  const liveBtn = h('button', { class: 'small', onclick: () => ask('seek', { tick: null }) }, 'К настоящему'), branchBtn = h('button', { class: 'small', onclick: () => ask('fork', { tick: app.frame.tick }) }, 'Ветвь отсюда');
+  const clock = h('span', { class: 'clock', role: 'timer', 'aria-live': 'off' }), rate = h('span', { class: 'dim' });
+  const liveBtn = h('button', { class: 'small', onclick: () => ask('seek', { tick: null }) }, 'К настоящему'), branchBtn = h('button', { class: 'small', onclick: () => ask('fork', { tick: app.frame.tick }) }, 'Ветвь отсюда'), back = h('button', { class: 'small', id: 'undo', title: 'Открыть ветвь до последней правки (Ctrl + Z)', onclick: () => act('undo') }, 'Вернуть');
   const stops = h('input', { type: 'checkbox', checked: true, onchange: () => ask('stops', { on: stops.checked }) });
   const names = h('div', { class: 'names' }), lanes = svg('svg', { class: 'lanes', role: 'img', 'aria-label': 'Дорожки ветвей по модельному времени' }), rails = h('div', { class: 'rails' }, names, lanes);
   const slider = h('input', { type: 'range', min: 0, step: 1, class: 'sr', 'aria-label': 'Время в активной ветви' });
@@ -70,10 +81,11 @@ export function buildDock() {
   const journal = buildJournal(seek);
   app.openCard = journal.openCard;
   const clear = h('button', { class: 'small', onclick: () => ask('remove', { branch: app.frame.branch }), title: 'Удаляется только ветвь, от которой ничего не отходит' }, 'Удалить ветвь');
-  root.append(h('div', { class: 'transport' }, play, one, speed, next, clock, rate, liveBtn, branchBtn, clear, h('label', { class: 'check' }, stops, 'Останавливаться на событиях')), slider,
+  const fold = h('button', { class: 'small', id: 'fold', 'aria-label': 'Свернуть или развернуть историю', title: 'Свернуть или развернуть историю', 'aria-expanded': 'true', onclick: () => { const on = root.classList.toggle('folded'); fold.setAttribute('aria-expanded', String(!on)); text(fold, on ? '▴' : '▾'); window.dispatchEvent(new Event('resize')); } }, '▾');
+  root.append(h('div', { class: 'transport' }, play, one, speed, next, clock, rate, liveBtn, branchBtn, back, clear, h('label', { class: 'check' }, stops, 'Останавливаться на событиях'), fold), slider,
     h('div', { class: 'dock-body' }, rails, h('div', { class: 'tray' }, h('div', { class: 'tray-head' }, tabs, axis, topic, metric, diagram, eye), canvas, pic, table, journal.el)));
 
-  let scale = null, drag = null;
+  let scale = null, drag = null, backKey = '', canBack = false;
   const fromEvent = (e) => { const r = lanes.getBoundingClientRect(); return { t: Math.max(0, (e.clientX - r.left - scale.L) / scale.k), row: Math.floor((e.clientY - r.top) / ROW) }; };
   const perT = () => app.frame.step.den / app.frame.step.num;
   const toTick = (b, t) => { const q = app.frame.branches.find((x) => x.id === b); const k = Math.round(t * perT()); return k >= q.tick ? null : Math.max(0, k); };
@@ -95,7 +107,7 @@ export function buildDock() {
     for (const b of f.branches) {
       const t0 = b.forkTick / perT(), on = b.id === f.branch, c = colorOf(b.id), x0 = X(t0);
       if (b.parent) kids.push(svg('path', { d: `M${x0} ${y(b.parent)}C${x0} ${y(b.id) - 8} ${x0 + 1} ${y(b.id)} ${x0 + 9} ${y(b.id)}`, fill: 'none', stroke: c, 'stroke-width': 1.5 }));
-      kids.push(svg('line', { x1: b.parent ? x0 + 9 : x0, y1: y(b.id), x2: Math.max(X(b.t), b.parent ? x0 + 9 : x0), y2: y(b.id), stroke: c, 'stroke-width': on ? 4 : 2, 'stroke-linecap': 'round', opacity: on ? 1 : 0.65 }));
+      kids.push(svg('line', { x1: b.parent ? x0 + 9 : x0, y1: y(b.id), x2: Math.max(X(b.t), b.parent ? x0 + 9 : x0), y2: y(b.id), stroke: c, 'stroke-width': on ? 4 : 2, 'stroke-linecap': 'butt', 'stroke-dasharray': dashOf(b.id)?.join(' ') ?? 'none', opacity: on ? 1 : 0.65 }));
       kids.push(svg('circle', { cx: Math.max(X(b.t), b.parent ? x0 + 9 : x0), cy: y(b.id), r: on ? 4.5 : 3, fill: c }));
     }
     let lastX = -9;
@@ -109,7 +121,7 @@ export function buildDock() {
     table.replaceChildren(h('table', { class: 'data' }, h('thead', {}, h('tr', {}, ['Ветвь', 'Изменено', 'Разошлись', m.label, ...(f.net ? [] : f.cosmos && !f.domain ? ['ln a', 'Гало'] : ['e пары', 'Расстояние пары']), 'Задание'].map((x) => h('th', {}, x)))),
       h('tbody', {}, f.branches.map((b) => {
         const s = last(b.id), d = b.parent && lists[b.id].length && lists[b.parent]?.length ? firstDivergence(lists[b.parent], lists[b.id], app.metric, TOLERANCE, who) : null;
-        return h('tr', { class: b.id === f.branch ? 'on' : '' }, h('td', {}, h('i', { class: 'swatch', style: `background:${colorOf(b.id)}` }), b.name), h('td', {}, b.change ? `${b.change.label} × ${num(b.change.value)}` : b.parent ? `правок: ${b.changes}` : 'исходная'),
+        return h('tr', { class: b.id === f.branch ? 'on' : '' }, h('td', {}, h('i', { class: 'swatch', style: `background:${colorOf(b.id)}` }), b.name), h('td', {}, b.change ? `${b.change.label} × ${num(b.change.value)}` : b.parent ? changesText(b) : 'исходная'),
           h('td', {}, !d ? '—' : d.tick === null ? `нет (${d.common} общих отсчётов)` : h('button', { class: 'small', onclick: () => seek(b.id, d.tick) }, `t = ${num(d.t, 4)} ${units().T}`)),
           h('td', {}, num(s ? valueOf(s, app.metric, who) : null, 4)), (f.net ? [] : f.cosmos && !f.domain ? [s?.lnScale, s?.haloes ?? null] : [s?.e, s?.distance]).map((x) => h('td', {}, num(x, 4))), h('td', { class: b.done ? 'good' : '' }, b.done ? 'выполнено' : 'нет'));
       }))), h('p', { class: 'dim' }, `«Разошлись» — первое отличие от родительской ветви по величине «${m.label.toLowerCase()}»${who ? ` тела «${nameOf(who)}»` : ''} с допуском 10⁻⁶. Остальное — на момент t = ${num(q, 4)} ${units().T}.`));
@@ -125,6 +137,7 @@ export function buildDock() {
     if (speed.value !== String(app.speed)) speed.value = String(app.speed);
     text(clock, `t = ${fixed(f.t, 3)} ${u.T}`);
     text(rate, f.seeking ? 'ищу событие…' : f.running && f.rate > 0 && f.rate < f.speed * 0.9 ? `успеваю ${num(f.rate, 2)} ${u.T}/с` : f.past ? 'просмотр прошлого' : `такт ${f.tick}`);
+    const bk = `${f.gen}|${f.branch}|${f.eventCount}`; if (bk !== backKey) { backKey = bk; canBack = f.events.some((e) => e.origin === 'author' && !e.kind.startsWith('task.')); } back.disabled = !canBack;
     show(liveBtn, f.past); show(clear, f.branches.length > 1 && !!f.branches.find((b) => b.id === f.branch)?.parent && !f.branches.some((b) => b.parent === f.branch)); if (stops.checked !== f.stopOnEvents) stops.checked = f.stopOnEvents;
     slider.max = f.headTick; if (document.activeElement !== slider) slider.value = f.tick;
     const nk = f.branches.map((b) => b.id + b.name).join() + f.branch;

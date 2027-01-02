@@ -105,7 +105,7 @@ body.bare .panel, body.bare #dock { display: none; } body.bare #work { grid-temp
   .cards { grid-template-columns: 1fr; } .home { padding-top: 24px; } .home-head { gap: 14px; } .emblem { width: 92px; }
 }
 @media (max-width: 860px) and (orientation: landscape) { #work { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; } .panel, #dock { grid-column: 2; grid-row: 1 / 3; height: auto; width: 46vw; } #tabs { grid-column: 1; } }
-@media (pointer: coarse) { button, select, input[type="text"] { min-height: 44px; } button.small, .seg button, .tray-head select, .log button { min-height: 44px; } #viewtools { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; pointer-events: auto; } #viewtools button { min-height: 44px; flex: none; } .names button { min-height: 0; } }
+@media (pointer: coarse) { button, select, input[type="text"] { min-height: 44px; } button.small, .seg button, .tray-head select, .log button { min-height: 44px; } #viewtools { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; pointer-events: auto; } #viewtools button { min-height: 44px; flex: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* R2 */
@@ -170,3 +170,13 @@ details > summary > h2 { display: inline; margin: 0; }
 @media (max-width: 860px) { .build.thesis-view { grid-template-columns: minmax(0, 1fr); } .build-side.first { border: 0; border-bottom: 1px solid var(--line); padding: 0 0 8px; max-height: 24vh; } .thesis-view .build-pane { max-height: none; overflow: visible; } }
 @media (max-width: 520px) { .two.halves { grid-template-columns: minmax(0, 1fr); } }
 .thesis-view .row { margin-bottom: 10px; }
+
+/* 0.7: вторая сцена, свёрнутая история, узкий экран */
+#stage.pair #view, #view2 { width: 50%; } #view2 { position: absolute; top: 0; right: 0; height: 100%; touch-action: none; border-left: 1px solid var(--line); } #view2:focus-visible { outline-offset: -3px; } #note2 { position: absolute; top: 46px; left: calc(50% + 12px); font-size: 12.5px; color: var(--dim); pointer-events: none; } #view2[hidden], #note2[hidden] { display: none; }
+#unhide { display: none; position: absolute; top: 10px; right: 10px; z-index: 2; } body.bare #unhide { display: block; }
+#dock.folded .dock-body, #dock.folded > .sr { display: none; } .mini { display: none; }
+@media (max-width: 860px) { #tabs { flex-wrap: wrap; } .mini { display: flex; flex: 1 0 100%; gap: 6px; align-items: center; min-width: 0; } #tabs .mini button, #tabs .mini select { flex: 0 1 auto; min-width: 0; padding: 4px 8px; } #tabs .mini .clock { flex: 1 0 auto; min-width: 0; font-size: 14px; } #tabs .mini .branch-now { flex: 0 1 34%; min-width: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #tabs .mini #speed { flex: 1 1 32%; max-width: 36%; font-size: 13px; }
+  #fold { display: none; } #stage.pair #view { width: 100%; height: 50%; } #stage.pair #view2 { width: 100%; top: 50%; height: 50%; border-left: 0; border-top: 1px solid var(--line); } #note2 { top: calc(50% + 46px); left: 12px; } body.bare #viewtools, body.bare #legend { display: none; } body.bare .mini { display: none; } }
+@media (pointer: coarse) { label.check { min-height: 44px; } .tools button { min-width: 44px; } .names button { height: 44px; min-height: 44px; } }
+@media (max-width: 860px) { .tray-head .seg { flex-wrap: wrap; } .tray-head select { max-width: 100%; min-width: 0; } .tray { min-width: 0; } }
+@media (max-width: 860px) { #viewtools { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; pointer-events: auto; } #viewtools > * { flex: none; } }

@@ -5,6 +5,7 @@ import { equilibrium, zone } from '../laws/climate.js';
 import { density } from '../systems/clouds.js';
 import { KINDS } from '../core/world.js';
 import { norm, sub } from '../core/vec.js';
+import { elements } from '../systems/orbit.js';
 
 /** @returns {[string, string][]} пары «название — значение» */
 export function traits(b, f, u) {
@@ -32,8 +33,24 @@ export function traits(b, f, u) {
   if (b.kind === 'blackhole') out.push(['Радиус захвата', num(b.r, 3) + ' ' + u.L], ['Момент вращения', num(norm(b.spin), 3)]);
   if (b.galaxy) { const g = b.galaxy; out.push(['Доля газа', num(100 * g.gas / b.m, 3) + ' %'], ['Доля тёмного гало', num(100 * g.halo / b.m, 3) + ' %']); }
   if (b.cloud) { const c = b.cloud; out.push(['Плотность', `${num(density(b.m, c.scale), 3)} при пороге ${num(p.gasDense, 3)}`], ['Состояние', c.speed > 0 ? 'разлетается' : c.temperature > p.gasCold ? `остывает до ${num(p.gasCold)} K` : c.settled ? 'спокойно' : 'сжимается']); }
+  const way = orbitOf(b, f);
+  if (way) out.push(['Обращается вокруг', way.around], ['Период', `${num(way.period, 4)} ${u.T}`], ['Большая полуось', `${num((way.periapsis + way.apoapsis) / 2, 4)} ${u.L}`]);
   if (b.heat > 0) out.push(['Тепло ударов', num(b.heat, 3)]);
   return out;
+}
+
+/** Вокруг чего тело обращается: самая тесная из связанных орбит вокруг тел тяжелее него. */
+export function orbitOf(b, f) {
+  if (!(f.params.G > 0) || f.bodies.length > 60 || b.galaxy || b.halo || b.cloud) return null;
+  let best = null;
+  for (const a of f.bodies) { if (a === b || !(a.m > b.m) || a.galaxy || a.halo || a.cloud) continue; const el = elements(a, b, f.params.G); if (el.bound && el.e < 1 && Number.isFinite(el.period) && (!best || el.period < best.period)) best = { ...el, around: a.name }; }
+  return best;
+}
+/** Кто и что исчезнет вместе с телом. */
+export function lossesOf(b, f) {
+  const groups = f.society?.groups.filter((g) => g.body === b.id) ?? [], people = groups.reduce((s, g) => s + g.size, 0), life = f.life?.find((h) => h.body === b.id)?.lines.length ?? 0, minds = f.minds?.carriers.filter((c) => c.body === b.id).length ?? 0, tools = f.instruments.filter((i) => i.body === b.id).length;
+  const parts = [groups.length ? `групп: ${groups.length}, людей: ${num(people, 6)}, вместе с их архивами` : '', life ? `линий жизни: ${life}` : '', minds ? `носителей: ${minds}` : '', tools ? `приборов: ${tools}` : ''].filter(Boolean);
+  return parts.length ? `Вместе с телом погибнет то, что на нём: ${parts.join('; ')}.` : '';
 }
 
 const sizeOf = (l) => l.n.reduce((a, x) => a + x, 0) + l.rest.reduce((a, x) => a + x, 0);

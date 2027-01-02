@@ -35,7 +35,8 @@ export function spectrum(g) {
 /** Возмутить газ уже идущего мира: масса прежняя, меняется её распределение. amplitude = 0 — сгладить до ровного. */
 export function disturb(g, q, seed) {
   const field = fluctuation({ ...g, ...q }, seed, `правка ${q.tick}:`), total = g.gas.reduce((s, x) => s + x, 0), raw = q.amplitude > 0 ? g.gas.map((x, i) => x * Math.max(0.01, 1 + field[i])) : g.gas.map(() => total / g.gas.length), sum = raw.reduce((s, x) => s + x, 0);
-  const { origin, ...rest } = g; return { ...rest, gas: q.amplitude > 0 ? raw.map((x) => x * total / sum) : raw };
+  const { origin: _, ...rest } = g; return { // eslint-disable-line no-unused-vars
+    ...rest, gas: q.amplitude > 0 ? raw.map((x) => x * total / sum) : raw };
 }
 /** Начальное поле: средняя плотность 1, возмущения по спектру либо одно сгущение. */
 export function makeGrid({ n = 24, size = 10, mass = 1, amplitude = 0, slope = -2, length = 0, lump = 0, width = 1, temperature = 1000, metal = 0 }, seed) {

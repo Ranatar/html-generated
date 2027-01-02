@@ -22,7 +22,7 @@ export const app = {
   trueScale: false, calm: saved.calm ?? matchMedia('(prefers-reduced-motion: reduce)').matches, origin: 'inertial',
   draft: null, hoverTime: null, guide: {}, prediction: '', title: '', saved: null, storageError: null, card: null, journal: { kind: 'all', body: '', text: '' },
   listeners: new Set(), camera: createCamera(), client: null, extensions: createExtensions(), waves: [], gone: new Map(), diagnostics: false, paint: null,
-  theme: THEMES[saved.theme] ? saved.theme : 'lab', gateDraft: null, map: null, mapOn: false, modelShown: null, probe: null, config: null, editor: null, // расстановка, карта и модель — только показ; config — описание мира, созданного здесь
+  theme: THEMES[saved.theme] ? saved.theme : 'lab', gateDraft: null, map: null, mapOn: false, modelShown: null, beside: null, sharedCamera: true, probe: null, config: null, editor: null, // расстановка, карта и модель — только показ; config — описание мира, созданного здесь
 };
 export function remember() { try { localStorage.setItem(PREFS, JSON.stringify({ layers: app.layers, calm: app.calm, theme: app.theme, quality: app.quality.auto ? 'auto' : app.quality.level })); } catch { /* вид просто не запомнится */ } }
 app.quality = createQuality({ level: ['low', 'medium', 'high'].includes(saved.quality) ? saved.quality : 'high', auto: !['low', 'medium', 'high'].includes(saved.quality), onChange: () => { app.onQuality?.(); remember(); refresh(true); } });
@@ -47,10 +47,14 @@ export function refresh(now = false) {
 }
 export const colorOf = (branchId) => BRANCH_COLORS[(branchId === 'main' ? 0 : Number(branchId.slice(1))) % BRANCH_COLORS.length];
 
+/** Штрих ветви: вместе с цветом, чтобы линии различались и без него. У исходной линия сплошная. */
+const DASHES = [null, [8, 4], [2, 4], [10, 3, 2, 3], [14, 5], [5, 3, 1, 3], [3, 7], [10, 3, 2, 3, 2, 3]];
+export const dashOf = (branchId) => DASHES[(branchId === 'main' ? 0 : Number(branchId.slice(1))) % DASHES.length];
+
 let lastKey = '';
 function onFrame(f) {
   const first = !app.frame || app.frame.gen !== f.gen;
-  if (first) { app.raw.clear(); app.series.clear(); app.comoving = false; app.hoverTime = null; app.waves = []; app.gone = new Map(); app.dustGroup = null; app.card = null; app.extensions.attach(f.gen); if (app.origin !== 'inertial' && app.origin !== 'center') app.origin = 'inertial'; }
+  if (first) { app.beside = null; app.raw.clear(); app.series.clear(); app.comoving = false; app.hoverTime = null; app.waves = []; app.gone = new Map(); app.dustGroup = null; app.card = null; app.extensions.attach(f.gen); if (app.origin !== 'inertial' && app.origin !== 'center') app.origin = 'inertial'; }
   const moved = !first && app.frame.domain !== f.domain;
   app.frame = f;
   if (moved) { app.selected = null; app.card = null; app.draft = null; app.dustGroup = null; app.waves = []; app.origin = 'inertial'; inView(); app.onEnter?.(); }

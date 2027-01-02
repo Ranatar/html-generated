@@ -1,6 +1,6 @@
 // Сборка страницы: верхняя строка, сцена, цикл рисования, указатель.
 import { h, $, num, text, show } from './dom.js';
-import { app, start, refresh, colorOf, body, ask, units, namesIn } from './app.js';
+import { app, start, refresh, colorOf, dashOf, body, ask, say, units, namesIn } from './app.js';
 import { act, bindKeys, frameAll, toggle } from './actions.js';
 import { home, candidates } from './dialogs.js';
 import { draftBody, anchorOf } from './draft.js';
@@ -24,6 +24,7 @@ import { placeMouth } from './dialogs-structures.js';
 import { toggleCell } from './net-forms.js';
 import { innerSky } from '../view/net.js';
 import { predict } from '../roles/study.js';
+import { buildBeside, paintBeside } from './beside.js';
 
 const canvas = $('#view'), cam = app.camera, stage = createStage(canvas, cam);
 
@@ -50,6 +51,7 @@ function buildTop() {
 /** Плоская сцена: событийный мир или небо группы. Камера и слои к ней не относятся. */
 const flat = (f) => !!f.net || !!f.inner;
 function buildStageTools() {
+  $('#stage').append(h('button', { id: 'unhide', onclick: () => act('chrome') }, 'Вернуть панели'));
   const LAYERS = [['trails', 'Следы', (f) => f.bodies.length > 0], ['forecast', 'Прогноз', (f) => foreseen(f) || !!f.sealed && !!f.study && !!app.modelShown], ['vectors', 'Скорости', (f) => f.bodies.length > 0 && !f.sealed], ['grid', 'Сетка', (f) => !flat(f)], ['zones', 'Зона тепла', (f) => f.params.climate === 'on'], ['halo', 'Тёмная материя', (f) => f.bodies.some((b) => b.galaxy || b.halo)], ['signals', 'Сигналы', (f) => f.instruments.length > 0 || app.waves.length > 0 || !!f.society], ['ghosts', 'Другие ветви', (f) => f.branches.length > 1], ['causes', 'Причины', (f) => !!app.card && f.bodies.length > 0], ['relations', 'Связи', (f) => !!f.society?.links.length || !!f.minds?.links.length], ['hidden', 'Скрытое', (f) => !!f.study?.hidden?.length]];
   const buttons = LAYERS.map(([k, l]) => h('button', { 'data-layer': k, onclick: () => toggle(k) }, l));
   const coords = h('button', { id: 'comoving', title: 'Сопутствующие координаты не растут вместе с масштабом', onclick: () => { app.comoving = !app.comoving; refresh(true); } }, 'Без расширения');
@@ -80,11 +82,17 @@ function buildStageTools() {
   });
 }
 
+/** На узком экране главное из нижней панели постоянно на виду: шаг, скорость, время и ветвь. */
+function buildMini() {
+  const mini = h('div', { class: 'mini' }), branch = h('button', { class: 'branch-now', title: 'Открыть историю ветвей', onclick: () => { app.panel = app.panel === 'dock' ? null : 'dock'; refresh(true); } }), bar = $('.transport'), moved = [$('#one'), $('#speed'), $('.clock')], home = $('#until'), narrow = matchMedia('(max-width: 860px)');
+  $('#tabs').prepend(mini); const place = () => { if (narrow.matches) mini.append(...moved, branch); else for (const el of moved) bar.insertBefore(el, el === moved[2] ? home.nextSibling : home); };
+  narrow.addEventListener('change', place); place(); app.listeners.add(() => { const f = app.frame; if (f && !f.empty) text(branch, f.branches.find((b) => b.id === f.branch)?.name ?? ''); });
+}
 function buildTabs() {
   const items = [['left', 'Опыт'], ['right', 'Свойства'], ['dock', 'История']];
   const bs = items.map(([k, l]) => h('button', { onclick: () => { app.panel = app.panel === k ? null : k; refresh(true); } }, l));
   $('#tabs').append(h('button', { class: 'primary', onclick: () => act('play') }, 'Пуск'), ...bs);
-  app.listeners.add(() => { document.body.dataset.panel = app.panel ?? ''; bs.forEach((b, i) => b.setAttribute('aria-pressed', String(app.panel === items[i][0]))); if (app.frame) text($('#tabs').firstChild, app.frame.running ? 'Пауза' : 'Пуск'); });
+  app.listeners.add(() => { document.body.dataset.panel = app.panel ?? ''; bs.forEach((b, i) => b.setAttribute('aria-pressed', String(app.panel === items[i][0]))); if (app.frame) text($('#tabs .primary'), app.frame.running ? 'Пауза' : 'Пуск'); });
 }
 
 // ---------- рисование ----------
@@ -97,12 +105,12 @@ function originAt(f, list) {
   const now = body(app.origin)?.x;
   return now ? (t, at) => at?.[app.origin] ?? placesAt(list, t)?.[app.origin] ?? now : null;
 }
-function paths(list, f, span, color, alpha, width, ids, limit, shift, now) {
+function paths(list, f, span, color, alpha, width, ids, limit, shift, now, dash = null) {
   const from = f.t - span, part = list.filter((s) => s.t >= from && s.t <= f.t + 1e-9), skip = Math.max(1, Math.ceil(part.length / limit)), out = [];
   for (const id of ids) {
     const pts = [];
     for (let i = 0; i < part.length; i++) { if (i % skip && i !== part.length - 1) continue; const x = part[i].at[id]; if (x) pts.push(shift ? add(sub(x, shift(part[i].t, part[i].at)), now) : x); }
-    if (pts.length > 1) out.push({ points: pts, color, width, alpha });
+    if (pts.length > 1) out.push({ points: pts, color, width, alpha, dash });
   }
   return out;
 }
@@ -122,11 +130,11 @@ function paint() {
     const s = app.series.get(b.id);
     if (!s) continue;
     const fine = pickSeries(s, f, span);
-    trails.push(...paths(fine, f, span, colorOf(b.id), 0.5, 1.2, ids, q.trail, shift, now));
+    trails.push(...paths(fine, f, span, colorOf(b.id), 0.5, 1.2, ids, q.trail, shift, now, dashOf(b.id)));
     const at = placesAt(fine, f.t);
     if (at && f.bodies.length <= 60) ghosts.push({ color: colorOf(b.id), bodies: f.bodies.filter((x) => at[x.id]).map((x) => ({ ...x, x: at[x.id] })) });
   }
-  if (own) trails.push(...paths(pickSeries(own, f, span), f, span, color, f.bodies.length > 24 ? 0.5 : 0.95, f.bodies.length > 24 ? 1 : 2, ids, q.trail, shift, now));
+  if (own) trails.push(...paths(pickSeries(own, f, span), f, span, color, f.bodies.length > 24 ? 0.5 : 0.95, f.bodies.length > 24 ? 1 : 2, ids, q.trail, shift, now, dashOf(f.branch)));
   // исследователь видит следы своих измерений и рядом — путь проб по своей модели
   if (f.sealed && f.study) Object.values(f.study.tracks).forEach((t, i) => { if (t.length > 1) trails.push({ points: t.slice(-400).map((r) => r.slice(1)), color: ['#e0ad4f', '#66b7dd', '#9fca72', '#b995e6'][i % 4], width: 1.4, alpha: 0.9 }); });
   // прогноз: только для изолированной пары — в остальных случаях формула неверна
@@ -138,7 +146,7 @@ function paint() {
   if (f.sealed && f.study && app.layers.forecast) forecast.push(...modelPaths(f));
   const base = app.origin === 'inertial' ? [0, 0, 0] : app.origin === 'center' ? f.balance.drift : body(app.origin).v, arrows = [];
   const vmax = Math.max(1e-12, ...f.bodies.map((b) => Math.hypot(...sub(b.v, base)))), unit = c.distance * 0.16 / vmax;
-  if (f.bodies.length <= 60) for (const b of f.bodies) if (!b.tracer || b.id === app.selected || f.dustCount <= 8) arrows.push({ from: b.x, vec: scale(sub(b.v, base), unit), color: b.id === app.selected ? '#e8ebf2' : color }); else if (body(app.selected)) arrows.push({ from: body(app.selected).x, vec: scale(sub(body(app.selected).v, base), unit), color: '#e8ebf2' });
+  if (f.bodies.length <= 60) for (const b of f.bodies) if (!b.tracer || b.id === app.selected || f.dustCount <= 8) arrows.push({ from: b.x, vec: scale(sub(b.v, base), unit), color: b.id === app.selected ? '#e8ebf2' : color, least: b.m > 0 && f.bodies.length <= 24 ? 14 : 0 }); else if (body(app.selected)) arrows.push({ from: body(app.selected).x, vec: scale(sub(body(app.selected).v, base), unit), color: '#e8ebf2' });
   let draft = null;
   if (app.draft) {
     const b = draftBody(), a = anchorOf(), rel = sub(b.v, a.v), v = Math.hypot(...rel);
@@ -178,7 +186,7 @@ function loop(time) {
   requestAnimationFrame(loop);
   const t = performance.now();
   keepInView();
-  paint();
+  paint(); paintBeside();
   if (!$('#work').hidden) app.quality.frame(performance.now() - t, time);
 }
 
@@ -206,8 +214,8 @@ function bindPointer() {
     const [x, y] = local(e);
     if (app.gateDraft) { const d = app.gateDraft, p = cam.unproject(x, y, d[d.stage]?.x[2] ?? 0); if (p) placeMouth(p); return; }
     if (app.frame.net?.grid) { const c = stage.pick(x, y, 0)[0]; if (c) toggleCell(Number(c.id.slice(4))); return; }
-    if (app.frame.sealed && app.frame.study && !app.frame.past && !stage.pick(x, y, 6).length) { const p = cam.unproject(x, y, 0); if (p) { app.probe.x = p.map((v) => (Math.abs(v) < 1e-9 ? 0 : Number(v.toPrecision(3)))); refresh(true); } return; }
-    if (app.draft) { const p = cam.unproject(x, y, app.draft.x[2]); const round = (c) => (Math.abs(c) < 1e-9 ? 0 : Number(c.toPrecision(4))); if (p) { app.draft.x = [round(p[0]), round(p[1]), app.draft.x[2]]; refresh(true); } return; }
+    if (app.frame.sealed && app.frame.study && !app.frame.past && !stage.pick(x, y, 6).length) { const p = cam.unproject(x, y, 0); if (!p) { say('Плоскость z = 0 видна с ребра: поверните вид, чтобы указать место пробы.', 'error'); return; } if (p) { app.probe.x = p.map((v) => (Math.abs(v) < 1e-9 ? 0 : Number(v.toPrecision(3)))); refresh(true); } return; }
+    if (app.draft) { const axis = app.draft.axis ?? 2, p = cam.unproject(x, y, app.draft.x[axis], axis); const round = (c) => (Math.abs(c) < 1e-9 ? 0 : Number(c.toPrecision(4))); if (p) { app.draft.x = p.map((v, i) => (i === axis ? app.draft.x[i] : round(v))); refresh(true); } else say('Плоскость щелчка видна почти с ребра, точку в ней не указать. Выберите другую плоскость в форме или поверните вид.', 'error'); return; }
     const found = stage.pick(x, y, e.pointerType === 'touch' ? 18 : 8);
     if (found.length > 1) { candidates(found, x, y); return; }
     app.selected = found[0]?.id ?? null;
@@ -221,7 +229,7 @@ function bindPointer() {
 
 app.onEnter = () => frameAll();
 applyTheme(app.theme); openStorage();
-buildTop(); buildStageTools(); buildLeft(); buildRight(); buildDock(); buildTabs(); bindPointer(); bindKeys(); bindAutosave();
+buildTop(); buildStageTools(); buildLeft(); buildRight(); buildDock(); buildTabs(); buildMini(); buildBeside(); bindPointer(); bindKeys(); bindAutosave();
 app.onQuality = () => stage.setRatio(app.quality.now.ratio);
 stage.setRatio(app.quality.now.ratio);
 new ResizeObserver(() => { if (!$('#work').hidden) stage.resize(); }).observe($('#stage'));

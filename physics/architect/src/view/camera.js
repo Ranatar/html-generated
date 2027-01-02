@@ -22,11 +22,11 @@ export function createCamera() {
       const k = f / z;
       return { x: w / 2 + dot(d, basis.right) * k, y: h / 2 - dot(d, basis.up) * k, z, k };
     },
-    /** Точка на плоскости z = level под курсором; null — луч идёт мимо. */
-    unproject(x, y, level) {
+    /** Точка на плоскости «ось axis = level» под курсором; null — луч идёт вдоль плоскости или мимо. */
+    unproject(x, y, level, axis = 2) {
       const ray = unit(add(add(scale(basis.right, (x - w / 2) / f), scale(basis.up, (h / 2 - y) / f)), scale(basis.back, -1)));
-      if (Math.abs(ray[2]) < 0.02) return null;
-      const t = (level - basis.eye[2]) / ray[2];
+      if (Math.abs(ray[axis]) < 0.02) return null;
+      const t = (level - basis.eye[axis]) / ray[axis];
       return t > 0 ? add(basis.eye, scale(ray, t)) : null;
     },
     rotate(dx, dy) { c.theta -= dx * 0.006; c.phi = clamp(c.phi - dy * 0.006, 0.02, Math.PI - 0.02); update(); },

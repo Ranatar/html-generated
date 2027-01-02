@@ -3,7 +3,7 @@ import { h, $, num, parseNum, text, show } from './dom.js';
 import { app, ask, command, refresh, body, say, units, unitFor, nameOf } from './app.js';
 import { act } from './actions.js';
 import { draftBody } from './draft.js';
-import { field, numberInput, vector, choice } from './forms.js';
+import { field, numberInput, notNegative, vector, choice } from './forms.js';
 import { traits, originOf } from './traits.js';
 import { buildLiving } from './panel-living.js';
 import { buildCosmosRight } from './panel-cosmos.js';
@@ -13,14 +13,22 @@ import { KIND_INFO, COMPONENTS } from '../laws/components.js';
 import { starState, outlook, inRange } from '../laws/stellar.js';
 import { KINDS } from '../core/world.js';
 import { buildNetRight } from './panel-net.js';
-import { buildParty, impulseDialog } from './panel-party.js';
+import { buildParty, impulseDialog, quoteText } from './panel-party.js';
 import { buildGateDraft } from './dialogs-structures.js';
 import { buildR6 } from './panel-r6.js';
 import { buildSpeculative } from './panel-speculative.js';
 import { levelTag } from './constructor-parts.js';
+import { cross, dot, norm, scale, sub, unit } from '../core/vec.js';
 import { levelOf } from '../observation/axes.js';
 
 export const facts = () => { const dl = h('dl', { class: 'facts' }), rows = new Map(); return { dl, set(list) { const keys = list.map((x) => x[0]).join('|'); if (dl.dataset.keys !== keys) { dl.dataset.keys = keys; rows.clear(); dl.replaceChildren(...list.flatMap(([k]) => { const dd = h('dd'); rows.set(k, dd); return [h('dt', {}, k), dd]; })); } for (const [k, v] of list) text(rows.get(k), v); } }; };
+
+/** Где на орбите второе тело: угол от перицентра, а у круга, где перицентра нет, — от оси x. */
+function phaseOf(f, o) {
+  const [a, b] = f.pair.map(body); if (!a || !b || !o.normal || !(norm(o.normal) > 0)) return ['Фаза', '—'];
+  const round = !(o.e >= 1e-3), n = unit(o.normal), from = round ? [1, 0, 0] : o.eVec, e1 = sub(from, scale(n, dot(from, n))); if (!(norm(e1) > 1e-12)) return ['Фаза', '—'];
+  const r = sub(b.x, a.x), q = (Math.atan2(dot(r, cross(n, unit(e1))), dot(r, unit(e1))) * 180 / Math.PI + 360) % 360; return [round ? 'Фаза от оси x' : 'Фаза от перицентра', `${num(q, 3)}°`];
+}
 
 export function buildRight() {
   const root = $('#right'), inputs = [], sel = () => body(app.selected);
@@ -46,7 +54,7 @@ export function buildRight() {
     if (app.frame.tasks.some((t) => t.status === 'active' && Object.values(t.args).includes(b.id))) lines.push('Отсчёт задания начнётся заново.');
     text(preview, lines.join(' ')); show(preview, true);
   };
-  const mass = numberInput(() => sel()?.m, (v) => edit({ m: v }, sel()?.star ? { fuel: fuelPolicy.value } : {}), { live: foresee, id: 'mass' }), radius = numberInput(() => sel()?.r, (v) => edit({ r: v }));
+  const mass = numberInput(() => sel()?.m, (v) => edit({ m: v }, sel()?.star ? { fuel: fuelPolicy.value } : {}), { live: foresee, id: 'mass', check: notNegative('Масса') }), radius = numberInput(() => sel()?.r, (v) => edit({ r: v }), { check: notNegative('Величина радиуса') });
   inputs.push(mass, radius);
   const fuelField = field('При смене массы', '', fuelPolicy), past = h('p', { class: 'warn' }, 'Открыто прошлое: правка создаст новую ветвь отсюда.');
   const own = facts(), origin = h('p', { class: 'dim' }), parts = h('div'), title = h('h2', {}, 'Выбранное тело');
@@ -70,13 +78,16 @@ export function buildRight() {
   const kind = choice(Object.entries(KIND_INFO).map(([k, v]) => [k, v.title]), (v) => { Object.assign(D(), { kind: v, ...DRAFT[v], parts: {} }); refresh(true); }, { 'aria-label': 'Вид тела' });
   const motion = choice([['circular', 'По кругу вокруг опорного тела'], ['rest', 'Как опорное тело'], ['custom', 'Задать числами']], upd('motion')), anchor = h('select', { onchange: () => upd('anchor')(anchor.value) });
   const back = h('input', { type: 'checkbox', onchange: () => upd('back')(back.checked) }), dName = h('input', { type: 'text', maxlength: 60, placeholder: 'Можно не указывать', oninput: () => { D().name = dName.value.trim(); } });
-  const dM = numberInput(() => D()?.m, upd('m')), dR = numberInput(() => D()?.r, upd('r')), tilt = numberInput(() => D()?.tilt, upd('tilt')); inputs.push(dM, dR, tilt);
+  const dM = numberInput(() => D()?.m, upd('m'), { check: notNegative('Масса') }), dR = numberInput(() => D()?.r, upd('r'), { check: notNegative('Величина радиуса') }), tilt = numberInput(() => D()?.tilt, upd('tilt')); inputs.push(dM, dR, tilt);
   const dParts = h('div'), dPartInputs = [], turn = h('div', { class: 'two' }, field('Наклон орбиты', '°', tilt), h('label', { class: 'check' }, back, 'В обратную сторону'));
-  const place = async () => { const b = draftBody(); const r = await command('body.add', b); if (r.ok) { app.draft = null; say(`Добавлено: ${b.name}.`); refresh(true); } };
+  const place = async () => { if ([dM, dR].some((i) => i.getAttribute('aria-invalid') === 'true')) { say('Масса и радиус не могут быть отрицательными: исправьте отмеченное поле.', 'error'); return; } const b = draftBody(); const r = await command('body.add', b); if (r.ok) { app.draft = null; say(`Добавлено: ${b.name}.`); refresh(true); } };
+  const plane = choice([['2', 'xy, вид сверху'], ['1', 'xz'], ['0', 'yz']], (v) => { D().axis = Number(v); refresh(true); }, { 'aria-label': 'Плоскость щелчка', id: 'plane' }), price = h('p', { class: 'preview', id: 'price' }); let priceKey = '', priceAt = 0;
+  /** Демиург видит цену и кого затронет новое тело ещё до подтверждения. */
+  async function tellPrice() { const b = draftBody(), k = JSON.stringify([b.kind, b.m, b.r, b.x, b.v, app.frame.tick]); if (k === priceKey) return; priceKey = k; const n = ++priceAt, s = await quoteText('body.add', b); if (n === priceAt) text(price, s); }
   const sizes = h('div', { class: 'two' }, label('Масса', h('i'), dM), label('Радиус', h('i'), dR));
-  const draft = h('div', { id: 'draft' }, h('h2', {}, 'Новое тело'), h('p', { class: 'dim' }, 'Щёлкните по сцене, чтобы поставить его в плоскость z, или введите числа. Масса 0 — трассер: он чувствует тяготение, но никого не притягивает.'), field('Вид', '', kind), field('Имя', '', dName), sizes, dParts,
-    vector('Положение', '', () => D()?.x, (x) => { D().x = x; refresh(true); }, inputs), field('Движение', '', motion), field('Опорное тело', '', anchor), turn, vector('Скорость', '', () => D() && draftBody().v, (v) => { Object.assign(D(), { v, motion: 'custom' }); refresh(true); }, inputs),
-    h('div', { class: 'row' }, h('button', { onclick: () => { app.draft = null; refresh(true); } }, 'Отмена'), h('button', { class: 'primary', onclick: place }, 'Поставить')));
+  const draft = h('div', { id: 'draft' }, h('h2', {}, 'Новое тело'), h('p', { class: 'dim' }, 'Щёлкните по сцене, чтобы поставить его в выбранную плоскость, или введите числа. Масса 0 — трассер: он чувствует тяготение, но никого не притягивает.'), field('Вид', '', kind), field('Имя', '', dName), sizes, dParts,
+    vector('Положение', '', () => D()?.x, (x) => { D().x = x; refresh(true); }, inputs), field('Плоскость щелчка', '', plane), field('Движение', '', motion), field('Опорное тело', '', anchor), turn, vector('Скорость', '', () => D() && draftBody().v, (v) => { Object.assign(D(), { v, motion: 'custom' }); refresh(true); }, inputs),
+    price, h('div', { class: 'row' }, h('button', { onclick: () => { app.draft = null; refresh(true); } }, 'Отмена'), h('button', { class: 'primary', onclick: place }, 'Поставить')));
   let draftKey = '', anchors = '';
 
   // ---------- законы ----------
@@ -129,6 +140,7 @@ export function buildRight() {
       const k = f.bodies.filter((x) => !x.tracer).map((x) => x.id + x.name).join();
       if (k !== anchors) { anchors = k; anchor.replaceChildren(h('option', { value: 'center' }, 'Центр масс мира'), ...f.bodies.filter((x) => !x.tracer).slice(0, 100).map((x) => h('option', { value: x.id }, x.name))); }
       if (anchor.value !== app.draft.anchor) anchor.value = app.draft.anchor; kind.value = app.draft.kind; motion.value = app.draft.motion; back.checked = !!app.draft.back; show(turn, app.draft.motion === 'circular');
+      plane.value = String(app.draft.axis ?? 2); show(price, f.role === 'demiurge'); if (f.role === 'demiurge') tellPrice();
       const dk = f.gen + app.draft.kind;
       if (dk !== draftKey) { draftKey = dk; dPartInputs.length = 0; dParts.replaceChildren(...partForm(app.draft.kind, () => D() && draftBody(), (id, k2, v) => { D().parts = { ...D().parts, [id]: { ...D().parts?.[id], [k2]: v } }; refresh(true); }, dPartInputs)); }
       dPartInputs.forEach((i) => i.sync());
@@ -138,7 +150,8 @@ export function buildRight() {
     for (const { el, input, p } of lawRows) { show(el, isActive(p, f.params)); input.sync(); }
     if (o) {
       text(pairTitle, f.pair.map((id) => body(id)?.name).join(' и '));
-      pairFacts.set([['Скорость / круговая', o.circular > 0 ? num(o.speed / o.circular, 4) : '—'], ['Эксцентриситет e', o.e !== null && o.e < 1e-6 ? 'меньше 10⁻⁶' : num(o.e, 4)], ['Перицентр', `${num(o.periapsis)} ${u.L}`], ['Апоцентр', o.bound ? `${num(o.apoapsis)} ${u.L}` : 'нет'], ['Период', o.bound ? `${num(o.period, 5)} ${u.T}` : 'нет'], ['Энергия орбиты', num(o.energy)], ['Движение', !o.bound ? 'улетает' : o.e <= 0.02 ? 'почти круг' : o.e > 0.999 ? 'падение по прямой' : 'эллипс']]);
+      if (!(o.distance > 0)) pairFacts.set([['Состояние', 'тела в одной точке: у орбиты нет размеров']]);
+      else pairFacts.set([['Скорость / круговая', o.circular > 0 ? num(o.speed / o.circular, 4) : '—'], ['Эксцентриситет e', o.e !== null && o.e < 1e-6 ? 'меньше 10⁻⁶' : num(o.e, 4)], ['Перицентр', `${num(o.periapsis)} ${u.L}`], ['Апоцентр', o.bound ? `${num(o.apoapsis)} ${u.L}` : 'нет'], ['Период', o.bound ? `${num(o.period, 5)} ${u.T}` : 'нет'], phaseOf(f, o), ['Энергия орбиты', num(o.energy)], ['Движение', !o.bound ? 'улетает' : o.e <= 0.02 ? 'почти круг' : o.e > 0.999 ? 'падение по прямой' : 'эллипс']]);
     }
     show(epoch, f.params.evolution === 'on' && !!o?.period);
     if (o?.period) text(epoch, `Один оборот пары — это ${num(o.period / f.params.tau0, 3)} эпохи τ₀.`);

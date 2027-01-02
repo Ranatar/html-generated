@@ -4,14 +4,16 @@ import { say } from './app.js';
 
 export const field = (label, unit, input, hint) => h('label', { class: 'field', title: hint ?? null }, h('span', {}, label, unit ? h('i', {}, unit) : null), input);
 
-export function numberInput(get, set, { live, ...props } = {}) {
+/** @param check проверка до отправки: (число) → текст отказа либо null */
+export function numberInput(get, set, { live, check, ...props } = {}) {
   const el = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', ...props });
   let edited = false;
   const commit = async () => {
     if (!edited) return;
     edited = false;
     const v = parseNum(el.value);
-    if (Number.isNaN(v)) { el.setAttribute('aria-invalid', 'true'); say('Нужно число, например 0,8.', 'error'); edited = true; return; }
+    const bad = Number.isNaN(v) ? 'Нужно число, например 0,8.' : check?.(v);
+    if (bad) { el.setAttribute('aria-invalid', 'true'); say(bad, 'error'); edited = true; return; }
     el.removeAttribute('aria-invalid');
     await set(v);
     live?.(null); el.sync();
@@ -22,6 +24,8 @@ export function numberInput(get, set, { live, ...props } = {}) {
   el.sync = () => { if (!edited) { const v = get(), s = v === undefined || v === null ? '' : num(v, 6); if (el.value !== s) el.value = s; } };
   return el;
 }
+/** Отказ по знаку: у массы и размера он понятен сразу, мир для этого не нужен. */
+export const notNegative = (what) => (v) => (v < 0 ? `${what} не может быть отрицательной.` : null);
 export const vector = (label, unit, get, set, inputs) => {
   const els = [0, 1, 2].map((i) => numberInput(() => get()?.[i], (v) => { const x = [...get()]; x[i] = v; return set(x); }, { 'aria-label': `${label}, ${'xyz'[i]}` }));
   inputs.push(...els);

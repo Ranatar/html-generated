@@ -1,7 +1,7 @@
 // Окна: справка, файл, выгрузка, задание, прибор, подтверждение; главный экран.
 import { h, $, num, fixed, plural } from './dom.js';
 import { app, ask, command, nameOf, refresh, say, body, remember, units } from './app.js';
-import { ACTIONS, frameAll } from './actions.js';
+import { ACTIONS, act, frameAll } from './actions.js';
 import { slots, loadSlot, autosave, EXPORTS } from './files.js';
 import { SCENARIOS } from '../scenarios/catalog.js';
 import { TASKS } from '../scenarios/tasks.js';
@@ -14,6 +14,7 @@ import { add } from '../core/vec.js';
 import { constructorDialog } from './constructor.js';
 import { openLab, showLab } from './lab-view.js';
 import { axesDialog, passportsDialog, prototypeDialog } from './axes-view.js';
+import { ENGINE_VERSION } from '../laws/params.js';
 import { ROLES } from '../roles/roles.js';
 import { applyTheme, THEMES } from './themes.js';
 import { playScenario, scenarioCard, startEditor } from './dialogs-scenario.js';
@@ -86,9 +87,11 @@ export function viewDialog() {
   const calm = h('input', { type: 'checkbox', checked: app.calm, onchange: () => { app.calm = calm.checked; remember(); refresh(true); } });
   const wave = h('input', { type: 'checkbox', checked: app.extensions.enabled('wavefronts'), onchange: () => { app.extensions.enable('wavefronts', wave.checked); if (!wave.checked) app.waves = []; } });
   const theme = choice(Object.entries(THEMES).map(([k, t]) => [k, t.label]), (v) => { app.theme = v; applyTheme(v); remember(); refresh(true); }, { id: 'theme' }); theme.value = app.theme;
-  openDialog(frameOf('Вид', field('Тема', '', theme), h('p', { class: 'dim' }, 'Палитры первой версии. Тема красит только страницу: ни законов, ни парадигмы она не меняет.'), field('Качество картинки', '', level), h('p', { class: 'dim' }, `Сейчас «${LEVELS[q.level].label.toLowerCase()}», кадр рисуется ${num(q.cost, 2)} мс. На расчёт мира качество не влияет.`),
+  const diag_ = h('input', { type: 'checkbox', checked: app.diagnostics, onchange: () => { app.diagnostics = diag_.checked; refresh(true); } });
+  const d = frameOf('Вид', field('Тема', '', theme), h('p', { class: 'dim' }, 'Палитры первой версии. Тема красит только страницу: ни законов, ни парадигмы она не меняет.'), field('Качество картинки', '', level), h('p', { class: 'dim' }, `Сейчас «${LEVELS[q.level].label.toLowerCase()}», кадр рисуется ${num(q.cost, 2)} мс. На расчёт мира качество не влияет.`),
     q.log.length ? h('details', {}, h('summary', {}, 'Журнал смены качества'), h('ul', { class: 'log' }, [...q.log].reverse().map((x) => h('li', {}, `${new Date(x.at).toLocaleTimeString('ru-RU')}: ${LEVELS[x.from].label.toLowerCase()} → ${LEVELS[x.to].label.toLowerCase()}, ${x.why}`)))) : null,
-    h('label', { class: 'check' }, calm, 'Спокойный режим: без ярких вспышек'), h('label', { class: 'check' }, wave, 'Рисовать фронты волн (приборы работают и без них)')));
+    h('label', { class: 'check' }, calm, 'Спокойный режим: без ярких вспышек'), h('label', { class: 'check' }, wave, 'Рисовать фронты волн (приборы работают и без них)'), h('label', { class: 'check' }, diag_, 'Диагностика расчёта (M)'),
+    h('h3', {}, 'Камера'), h('div', { class: 'row' }, ...[['follow', 'Следить за выбранным'], ['free', 'Свободная'], ['top', 'Сверху'], ['reset', 'Показать всё'], ['chrome', 'Скрыть панели']].map(([k, l]) => h('button', { onclick: () => { d.close(); act(k); } }, l)))); openDialog(d);
 }
 
 /** Выбор задания. Тела подставляются по смыслу: сначала выбранное, затем самые тяжёлые. */
@@ -190,7 +193,7 @@ export async function inspectText(text, name, quiet = false) {
   const good = r.ok && (!r.report || r.report.every((b) => b.match));
   const enter = async () => {
     await autosave('replace');
-    await ask('commit'); app.config = null; app.editor = null; stopProbe();
+    await ask('commit'); await arrived(); app.config = null; app.editor = null; stopProbe();
     app.title = r.info?.title || (r.kind === 'legacy' ? 'Реконструкция прототипа' : 'Мир из файла'); app.prediction = r.info?.note ?? '';
     app.guide = r.kind === 'experiment' ? { saved: true, verified: good, compared: r.report.length > 1 } : {};
     enterWork();
@@ -223,12 +226,14 @@ export function addBodyDialog() {
 /** Расстановка и карты относятся к прежнему миру. */
 const stopProbe = () => { app.gateDraft = null; app.mapOn = false; app.map = null; app.modelShown = null; };
 export const startScenario = (key) => { const s = SCENARIOS[key]; return launch({ config: s.config(), task: s.task, title: s.title, view: s.view }); };
+/** Ответ приходит раньше кадра: ждём, пока новый мир станет видимым. Запрос без дела возвращается уже после кадра. */
+const arrived = async () => { await app.client.ask('hash'); if (!app.frame || app.frame.empty) await new Promise((ok) => setTimeout(ok, 50)); };
 /** Создать мир и перейти к нему: из каталога или из конструктора. */
 export async function launch({ config, task, title, view: v = {} }) {
   await autosave('replace');
   Object.assign(app, { toast: null, title, prediction: '', guide: {}, selected: null, draft: null, speed: v.speed ?? 1, metric: v.metric ?? 'e', dockTab: v.tab ?? 'chart', diagram: v.diagram ?? 'hr', origin: 'inertial' });
   const r = await ask('new', { config, task });
-  if (r.ok) { app.config = config; app.configView = v; app.editor = null; stopProbe(); await ask('speed', { value: app.speed }); enterWork(v); }
+  if (r.ok) { await arrived(); app.config = config; app.configView = v; app.editor = null; stopProbe(); await ask('speed', { value: app.speed }); enterWork(v); }
 }
 export function enterWork(view = {}) {
   $('#home').hidden = true; $('#work').hidden = false; app.selected = view.select ?? null; app.draft = null; app.card = null;
@@ -243,7 +248,7 @@ export async function home() {
   root.replaceChildren(h('div', { class: 'home' },
     h('div', { class: 'home-head' }, emblem(), h('div', {}, h('h1', {}, 'Архитектор Вселенной'), h('p', { class: 'lead' }, 'Постройте мир, измените в копии одно условие и найдите, где они разошлись.'))),
     open ? h('p', {}, h('button', { class: 'primary', onclick: () => { root.hidden = true; $('#work').hidden = false; window.dispatchEvent(new Event('resize')); refresh(true); } }, `Вернуться: ${app.title}`)) : null,
-    saved.length ? [h('h2', {}, 'Продолжить'), h('div', { class: 'slots' }, saved.map((s) => h('button', { onclick: async () => { const t = await loadSlot(s); if (t) inspectText(t, 'Автосохранение', true); else say('Эта запись повреждена.', 'error'); } }, h('strong', {}, s.title || 'Опыт'), h('span', {}, `${new Date(s.at).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })}, время мира ${fixed(s.t, 1)} ${s.unit ?? 'T'}${s.tick !== undefined ? `, такт ${s.tick}` : ''}, ветвей: ${s.branches}, сборка ${s.version ?? 'R1, будет перенесён'}`))))] : null,
+    saved.length ? [h('h2', {}, 'Продолжить'), h('div', { class: 'slots' }, saved.map((s) => h('button', { onclick: async () => { const t = await loadSlot(s); if (t) inspectText(t, 'Автосохранение', true); else say('Эта запись повреждена.', 'error'); } }, h('strong', {}, s.title || 'Опыт'), h('span', {}, `${new Date(s.at).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })}, время мира ${fixed(s.t, 1)} ${s.unit ?? 'T'}${s.tick !== undefined ? `, такт ${s.tick}` : ''}, ветвей: ${s.branches}, сборка ${s.version ?? 'R1, будет перенесён'}${s.version ? (s.version === ENGINE_VERSION ? ', совместимо' : ', совместимость проверится повтором') : ''}`))))] : null,
     h('div', { class: 'row lead-row' }, h('button', { id: 'construct', onclick: constructorDialog }, 'Собрать свой мир'), h('button', { id: 'axes', onclick: axesDialog }, 'Оси мира')),
     own.list.length ? [h('h2', {}, 'Свои сценарии'), h('div', { class: 'cards', id: 'shelf' }, own.list.map((x) => h('div', { class: 'card-wrap' }, h('button', { class: 'card', onclick: () => playScenario(x.scenario) }, h('strong', {}, x.scenario.title), h('span', {}, x.scenario.text || x.scenario.goal.label)), h('button', { class: 'icon', 'aria-label': `Убрать из каталога: ${x.scenario.title}`, onclick: async () => { if (await confirmDialog(`Убрать «${x.scenario.title}»?`, 'Сценарий исчезнет из этого браузера. Файл, если вы его сохраняли, останется.', 'Убрать')) { await dropFromShelf(x.id); home(); } } }, '×'))))] : null, own.bad ? h('p', { class: 'warn' }, `Записей каталога, которые не читаются: ${own.bad}.`) : null,
     groups.map((g) => [h('h2', {}, g), h('div', { class: 'cards' }, Object.entries(SCENARIOS).filter(([, s]) => s.group === g).map(([k, s]) => h('button', { class: 'card' + (k === 'orbit' ? ' first' : ''), 'data-scenario': k, onclick: () => startScenario(k) }, h('strong', {}, s.title), h('span', {}, s.text))))]),

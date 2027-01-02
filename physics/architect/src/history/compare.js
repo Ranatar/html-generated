@@ -47,5 +47,20 @@ export function countEdits(log, from = 0, to = Infinity) {
   }
   return n;
 }
+/** Сами условия, изменённые в ветви: [{what, id?, value?}], не больше limit; слова к ним подбирает экран. */
+export function nameEdits(branch, limit = 6) {
+  const out = [];
+  for (const { command } of branch.log) {
+    const c = innerCommand(command);
+    for (const k of c.kind === 'batch' ? c.payload.commands : [c]) {
+      if (out.length >= limit) return out;
+      if (k.kind.startsWith('task.') || k.kind.startsWith('instrument.')) continue;
+      if (k.kind === 'param.set') out.push({ what: 'param', id: k.payload.name, value: k.payload.value });
+      else if (k.kind === 'body.edit') { const fields = Object.keys(k.payload.set).filter((f) => f !== 'name'); if (fields.length) out.push({ what: 'body', id: k.payload.id, fields }); }
+      else out.push({ what: 'command', id: k.kind });
+    }
+  }
+  return out;
+}
 /** Чем ветвь отличается от родителя: число условий, изменённых в ней самой. */
 export const describeChange = (branch) => countEdits(branch.log);

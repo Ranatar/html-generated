@@ -33,11 +33,11 @@ export function createStage(canvas, camera) {
     g.strokeStyle = style; g.lineWidth = width; g.setLineDash(dash ?? []); g.stroke(); g.setLineDash([]);
   }
   /** След с затуханием к прошлому. */
-  function trail(points, color, width, alpha) {
+  function trail(points, color, width, alpha, dash) {
     const n = points.length, parts = Math.min(24, n - 1), c = rgb(color);
     for (let i = 0; i < parts; i++) {
       const a = Math.floor(i * (n - 1) / parts), b = Math.floor((i + 1) * (n - 1) / parts);
-      if (b > a) line(points.slice(a, b + 1), `rgba(${c},${(alpha * (0.12 + 0.88 * (i + 1) / parts)).toFixed(3)})`, width);
+      if (b > a) line(points.slice(a, b + 1), `rgba(${c},${(alpha * (0.12 + 0.88 * (i + 1) / parts)).toFixed(3)})`, width, dash);
     }
   }
   const circle = (c, R, n = 96) => Array.from({ length: n + 1 }, (_, k) => [c[0] + R * Math.cos(k * 2 * Math.PI / n), c[1] + R * Math.sin(k * 2 * Math.PI / n), c[2]]);
@@ -68,14 +68,16 @@ export function createStage(canvas, camera) {
     label(`${num(L, 3)} ${unitName}`, x + w + 7, y + 3, 'rgba(232,235,242,.85)', 12);
   }
 
-  function arrow(from, vec, color) {
+  /** least — наименьшая длина: медленное тело пары иначе выглядело бы неподвижным. Такая стрелка пунктирная. */
+  function arrow(from, vec, color, least = 0) {
     const a = camera.project(from), b = camera.project(add(from, vec));
     if (!a || !b) return;
-    const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy);
+    let dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy); const short = l < 6 && l > 0 && least > 0;
+    if (short) { dx *= least / l; dy *= least / l; l = least; b.x = a.x + dx; b.y = a.y + dy; }
     if (l < 6) return;
-    const ux = dx / l, uy = dy / l;
+    const ux = dx / l, uy = dy / l; if (short) g.setLineDash([2, 2]);
     g.strokeStyle = g.fillStyle = color; g.lineWidth = 1.6;
-    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x - ux * 7, b.y - uy * 7); g.stroke();
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x - ux * 7, b.y - uy * 7); g.stroke(); g.setLineDash([]);
     g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x - ux * 9 - uy * 3.6, b.y - uy * 9 + ux * 3.6); g.lineTo(b.x - ux * 9 + uy * 3.6, b.y - uy * 9 - ux * 3.6); g.fill();
   }
 
@@ -111,7 +113,7 @@ export function createStage(canvas, camera) {
     if (d.structures || d.gateDraft || d.map) drawStructures(g, camera, line, { ...d, labels: d.layers.labels });
     for (const z of d.zones) band(z);
     if (d.layers.forecast) for (const p of d.forecast) line(p, 'rgba(232,235,242,.55)', 1, [5, 6]);
-    if (d.layers.trails) for (const t of d.trails) trail(t.points, t.color, t.width, t.alpha);
+    if (d.layers.trails) for (const t of d.trails) trail(t.points, t.color, t.width, t.alpha, t.dash);
     for (const w of d.waves) {
       const s = camera.project(w.x);
       if (s && w.R > 0) { g.strokeStyle = w.kind === 'light' ? `rgba(255,236,190,${w.alpha})` : `rgba(170,150,240,${w.alpha})`; g.lineWidth = 1.6; g.beginPath(); g.arc(s.x, s.y, Math.min(w.R * s.k, 20000), 0, 7); g.stroke(); }
@@ -151,7 +153,7 @@ export function createStage(canvas, camera) {
     if (d.cosmos) hits.push(...drawCosmos(g, camera, { ...d.cosmos, selected: d.selected, labels: d.layers.labels }));
     if (d.cosmos && d.speculative) drawSpeculative(g, W, H, d.cosmos.cosmos, d.speculative);
     for (const q of d.instruments) { const s = camera.project(q.x); if (s) { g.strokeStyle = 'rgba(176,160,240,.95)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(s.x - 6, s.y + 5); g.lineTo(s.x, s.y - 6); g.lineTo(s.x + 6, s.y + 5); g.closePath(); g.stroke(); if (d.layers.labels) label(q.name, s.x, s.y + 19, 'rgba(196,186,244,.9)', 12, 'center'); } }
-    if (d.layers.vectors) for (const a of d.arrows) arrow(a.from, a.vec, a.color);
+    if (d.layers.vectors) for (const a of d.arrows) arrow(a.from, a.vec, a.color, a.least);
     if (d.society) peopleOn(d);
     for (const [a, b] of d.causes ?? []) line([a, b], 'rgba(240,178,140,.85)', 1.4, [2, 4]); for (const [a, b, k] of d.relations ?? []) line([a, b], `rgba(190,160,235,${(0.25 + 0.6 * k).toFixed(3)})`, 1 + 2 * k);
     for (const b of d.hidden ?? []) { const s = camera.project(b.x); if (!s) continue; g.strokeStyle = 'rgba(240,142,120,.95)'; g.lineWidth = 1.6; g.setLineDash([4, 3]); g.beginPath(); g.arc(s.x, s.y, 15, 0, 7); g.stroke(); g.setLineDash([]); label('было скрыто', s.x, s.y - 20, 'rgba(240,142,120,.95)', 12, 'center'); }

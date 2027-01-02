@@ -2,7 +2,8 @@
 import { h, $, num, text, show } from './dom.js';
 import { app, ask, refresh, body, say, command, nameOf, heirOf } from './app.js';
 import { act } from './actions.js';
-import { addBodyDialog, instrumentDialog, taskDialog } from './dialogs.js';
+import { addBodyDialog, instrumentDialog, launch, startScenario, taskDialog } from './dialogs.js';
+import { SCENARIOS } from '../scenarios/catalog.js';
 import { KINDS } from '../core/world.js';
 import { choice } from './forms.js';
 import { buildLivingLeft } from './panel-living.js';
@@ -33,9 +34,12 @@ export function buildLeft() {
   // задание
   const bar = h('div', { class: 'bar' }, h('i')), taskName = h('strong'), goal = h('p', { class: 'dim' }), taskText = h('p', {}), hint = h('p', { class: 'hint' });
   let hintStep = 0, hintFor = '';
-  const more = h('button', { class: 'small', onclick: () => { hintStep++; refresh(true); } }, 'Подсказка');
+  const more = h('button', { class: 'small', onclick: () => { hintStep++; refresh(true); } }, 'Подсказка'), less = h('button', { class: 'small', onclick: () => { hintStep = 0; refresh(true); } }, 'Скрыть подсказки');
   const cancel = h('button', { class: 'small', onclick: () => command('task.cancel') }, 'Отменить'), retry = h('button', { class: 'small', id: 'taskNew', onclick: taskDialog }, 'Выбрать задание');
-  const task = h('div', { class: 'task' }, h('h2', {}, 'Задание'), taskName, bar, taskText, goal, hint, h('div', { class: 'row' }, more, cancel, retry));
+  // итог: мир не сбрасывается, но рядом — всё, что обычно хочется сделать дальше
+  const again = async () => { const s = app.frame.scenario; if (app.config) await launch({ config: app.config, task: SCENARIOS[s]?.task, title: app.title, view: app.configView ?? {} }); else if (SCENARIOS[s]) await startScenario(s); };
+  const againBtn = h('button', { class: 'small', onclick: again }, 'Повторить сначала'), further = h('p', {}), outcome = h('div', { id: 'outcome' }, further, h('div', { class: 'row' }, againBtn, h('button', { class: 'small', onclick: () => ask('fork', { tick: app.frame.tick }) }, 'Ветвь отсюда'), h('button', { class: 'small', onclick: () => act('exports') }, 'Выгрузить')));
+  const task = h('div', { class: 'task' }, h('h2', {}, 'Задание'), taskName, bar, taskText, goal, hint, h('div', { class: 'row' }, more, less, cancel, retry), outcome);
   // тела
   const find = h('input', { type: 'text', placeholder: 'Имя, вид или номер', 'aria-label': 'Поиск тел', oninput: () => refresh(true) }), order = choice(GROUPS, () => refresh(true), { 'aria-label': 'Порядок тел' });
   const list = h('ul', { class: 'bodies' }), dust = h('p', { class: 'dim' }), gone = h('details', {}, h('summary', {}, 'Бывшие тела'), h('ul', { class: 'bodies' }));
@@ -60,8 +64,8 @@ export function buildLeft() {
     if (document.activeElement !== note && note.value !== app.prediction) note.value = app.prediction;
     const t = f.tasks[f.tasks.length - 1], on = t?.status === 'active';
     show(task, !f.outer && (!!t || f.scenario !== 'sandbox' && !f.net));
-    text(taskName, t ? t.label : 'Задание не выбрано'); show(bar, !!t); show(goal, !t || on); show(cancel, on); show(more, on && hintStep < t.hints.length); show(hint, on && hintStep > 0);
-    if (t) { bar.firstChild.style.width = (t.status === 'done' ? 1 : t.fraction) * 100 + '%'; if (hintFor !== t.attempt + f.gen) { hintFor = t.attempt + f.gen; hintStep = 0; } text(hint, t.hints.slice(0, hintStep).join(' ')); }
+    text(taskName, t ? t.label : 'Задание не выбрано'); show(bar, !!t); show(goal, !t || on); show(cancel, on); show(more, on && hintStep < t.hints.length); show(less, on && hintStep > 0); const over = !!t && t.status !== 'active'; show(outcome, over && !f.sealed); show(againBtn, !!app.config || !!SCENARIOS[f.scenario]); if (over) text(further, t.status === 'done' ? 'Что проверить дальше: держится ли итог при другом зерне (серия) и при ином значении одного закона (ветвь).' : 'Мир не сброшен: его можно смотреть дальше, вернуться к моменту неудачи на дорожке и открыть оттуда ветвь.'); show(hint, on && hintStep > 0);
+    if (t) { bar.firstChild.style.width = (t.status === 'done' ? 1 : t.fraction) * 100 + '%'; if (hintFor !== t.attempt + f.gen) { hintFor = t.attempt + f.gen; hintStep = 0; } text(hint, [...t.hints.slice(0, hintStep), t.kind === 'orbit.circular' && hintStep >= t.hints.length && f.orbit?.circular > 0 ? `Сейчас круговая скорость равна ${num(f.orbit.circular, 5)}, а у пары — ${num(f.orbit.speed, 5)}.` : ''].join(' ')); }
     bar.className = 'bar ' + (t?.status ?? '');
     text(goal, t ? t.goal : 'Можно просто наблюдать или выбрать цель.');
     text(taskText, !t ? '' : t.prepared ? 'Подготовка: отсчёт начнётся с первым тактом.' : on ? t.text : { done: 'Выполнено. ', failed: 'Не выполнено. ', cancelled: 'Отменено. ', open: '' }[t.status] + (t.reason ?? ''));

@@ -4,7 +4,9 @@ import { saveExperiment } from './files.js';
 import { openSeries } from './dialogs-series.js';
 import { domainDialog } from './dialogs-cosmos.js';
 import { addNodeDialog } from './net-forms.js';
-import { openDialog, helpDialog, openFileDialog, addBodyDialog, confirmDialog, exportDialog, viewDialog } from './dialogs.js';
+import { openDialog, helpDialog, openFileDialog, addBodyDialog, confirmDialog, exportDialog, viewDialog, instrumentDialog, taskDialog } from './dialogs.js';
+import { impulseDialog } from './panel-party.js';
+import { lossesOf } from './traits.js';
 
 const cam = app.camera;
 const live = () => app.frame && !app.frame.empty && !document.getElementById('work').hidden;
@@ -17,7 +19,7 @@ function speed(dir) {
 /** Показать всё: без аргумента охват — по телам, отброшенные далеко одиночки не растягивают вид. */
 export function frameAll(radius) {
   app.fitSpace = true;
-  const f = app.frame, c = f.balance.center;
+  const f = app.frame; if (!f || f.empty) return; const c = f.balance.center;
   const far = f.bodies.filter((b) => b.m > 0).map((b) => Math.hypot(...b.x.map((x, i) => x - c[i])) + (b.cloud?.scale ?? b.halo?.scale ?? b.galaxy?.haloScale ?? 0)).sort((a, b) => a - b);
   const space = f.cosmos && !f.domain ? f.cosmos : null, grow = space ? (app.comoving || Math.abs(space.lnScale) > 14 ? 1 : Math.exp(space.lnScale)) : 1;
   const R = typeof radius === 'number' ? radius : space ? grow * Math.max(0.2, ...[...space.markers, ...space.domains.map((d) => d.x)].map((x) => Math.hypot(...x)), space.grid ? space.grid.size * 0.75 : 0) * 1.15 : Math.max(f.profile === 'planetary.v1' ? 0.1 : 0.3, far[f.bodies.length > 60 ? Math.floor(far.length * 0.9) : far.length - 1] ?? 1);
@@ -40,15 +42,21 @@ export const ACTIONS = {
   free: { label: 'Свободная камера', keys: ['KeyP'], show: 'P', run: () => { cam.state.follow = null; app.origin = 'inertial'; say('Камера свободна: слежение и подвижный отсчёт выключены.'); } },
   monitor: { label: 'Диагностика расчёта', keys: ['KeyM'], show: 'M', run: () => { app.diagnostics = !app.diagnostics; refresh(true); } },
   grid: { label: 'Сетка', keys: ['KeyG'], show: 'G', run: () => toggle('grid') },
-  chrome: { label: 'Скрыть панели', keys: ['KeyH'], show: 'H', run: () => { document.body.classList.toggle('bare'); window.dispatchEvent(new Event('resize')); } },
+  chrome: { label: 'Скрыть и вернуть панели', keys: ['KeyH'], show: 'H', run: () => { document.body.classList.toggle('bare'); window.dispatchEvent(new Event('resize')); } },
   add: { label: 'Добавить тело', keys: ['KeyN'], show: 'N', run: () => (app.frame.sealed ? say('Эта роль не создаёт тел.') : app.frame.net ? addNodeDialog() : app.frame.cosmos && !app.frame.domain ? domainDialog() : addBodyDialog()) },
   tabs: { label: 'Вкладки: график, диаграммы, сравнение, хроника', keys: ['Digit1', 'Digit2', 'Digit3', 'Digit4'], show: '1–4', run: (e) => { app.dockTab = ['chart', 'diagram', 'table', 'log'][Number(e.code.slice(5)) - 1]; refresh(true); } },
+  body5: { label: 'Инструмент: новое тело, узел или область', keys: ['Digit5'], show: '5', run: () => ACTIONS.add.run() },
+  gauge: { label: 'Инструмент: прибор', keys: ['Digit6'], show: '6', run: () => (app.frame.sealed || app.frame.net || app.frame.cosmos && !app.frame.domain ? say('В этом мире приборы так не ставят.') : instrumentDialog()) },
+  push: { label: 'Инструмент: импульс выбранному телу', keys: ['Digit7'], show: '7', run: () => (['sandbox', 'demiurge'].includes(app.frame.role) ? impulseDialog() : say('Эта роль тел не толкает.')) },
+  goal: { label: 'Инструмент: задание', keys: ['Digit8'], show: '8', run: () => taskDialog() },
+  trials: { label: 'Инструмент: серия опытов', keys: ['Digit9'], show: '9', run: () => ACTIONS.series.run() },
+  hand: { label: 'Отложить инструмент и снять выбор', keys: ['Digit0'], show: '0', run: () => { app.draft = null; app.gateDraft = null; app.card = null; app.selected = null; refresh(true); } },
   remove: { label: 'Удалить выбранное тело', keys: ['Delete'], show: 'Delete', run: async () => {
     if (app.frame.net) { const n = app.frame.net.nodes.find((x) => x.id === app.selected); if (!n) { say('Сначала выберите узел.'); return; } if (await confirmDialog(`Удалить «${n.name}»?`, 'Его связи исчезнут вместе с ним. Вернуть можно ветвью до правки.', 'Удалить')) { const r = await ask('command', { kind: 'net.remove', payload: { id: n.id } }); if (r.ok) app.selected = null; refresh(true); } return; }
     const b = body(app.selected), d = !app.frame.domain && app.frame.cosmos?.domains.find((x) => x.id === app.selected);
     if (d) { if (await confirmDialog(`Удалить область «${d.name}»?`, `В ней тел: ${d.bodies}. Каналы этой области исчезнут вместе с ней, посылки в пути пропадут.`, 'Удалить')) { const r = await ask('command', { kind: 'domain.remove', payload: { id: d.id } }); if (r.ok) { app.selected = null; refresh(true); } } return; }
     if (!b) { say('Сначала выберите тело.'); return; }
-    if (await confirmDialog(`Удалить «${b.name}»?`, app.frame.past ? 'Вы смотрите прошлое: удаление создаст новую ветвь из этого места.' : 'Вернуть тело можно кнопкой «Вернуть» или ветвью из прошлого.', 'Удалить')) { const r = await ask('command', { kind: 'body.remove', payload: { id: b.id } }); if (r.ok) { app.selected = null; refresh(true); } }
+    if (await confirmDialog(`Удалить «${b.name}»?`, [lossesOf(b, app.frame), app.frame.past ? 'Вы смотрите прошлое: удаление создаст новую ветвь из этого места.' : 'Вернуть тело можно кнопкой «Вернуть» или ветвью из прошлого.'].filter(Boolean).join(' '), 'Удалить')) { const r = await ask('command', { kind: 'body.remove', payload: { id: b.id } }); if (r.ok) { app.selected = null; refresh(true); } }
   } },
   undo: { label: 'Вернуть последнюю правку (в новой ветви)', keys: ['KeyZ'], ctrl: true, show: 'Ctrl + Z', run: undo },
   save: { label: 'Сохранить опыт в файл', keys: ['KeyS'], ctrl: true, show: 'Ctrl + S', run: saveExperiment },
@@ -57,7 +65,7 @@ export const ACTIONS = {
   view: { label: 'Качество и спокойный режим', keys: ['KeyV'], show: 'V', run: viewDialog },
   open: { label: 'Открыть файл', keys: [], show: '', run: openFileDialog },
   help: { label: 'Справка', keys: ['F1'], show: 'F1', always: true, run: () => openDialog(helpDialog()) },
-  escape: { label: 'Отменить или закрыть', keys: ['Escape'], show: 'Esc', run: () => { if (app.gateDraft) app.gateDraft = null; else if (app.draft) app.draft = null; else if (app.card) app.card = null; else app.selected = null; refresh(true); } },
+  escape: { label: 'Отменить или закрыть', keys: ['Escape'], show: 'Esc', run: () => { if (document.body.classList.contains('bare')) { act('chrome'); return; } if (app.gateDraft) app.gateDraft = null; else if (app.draft) app.draft = null; else if (app.card) app.card = null; else app.selected = null; refresh(true); } },
 };
 
 /** Отмена не переписывает историю: она открывает ветвь из состояния до последней правки. */
@@ -77,7 +85,7 @@ export function bindKeys() {
     for (const [id, a] of Object.entries(ACTIONS)) {
       if (!a.keys.includes(e.code) || !!a.ctrl !== (e.ctrlKey || e.metaKey) || e.altKey) continue;
       if (dialog || (typing && !a.ctrl && !a.always) || (typing && id === 'undo')) return;
-      if (e.code === 'Space' && t instanceof HTMLButtonElement) return; // пробел на кнопке — это нажатие кнопки
+      if (e.code === 'Space' && t instanceof HTMLElement && t.closest('button, summary, a, [role="button"]')) return; // пробел на кнопке или заголовке раздела — это их нажатие
       if (a.stageOnly && t !== document.body && t.id !== 'view') return;
       if (!a.always && !live()) return;
       e.preventDefault(); act(id, e); return;

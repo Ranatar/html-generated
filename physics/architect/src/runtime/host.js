@@ -4,7 +4,7 @@ import { createWorld, timeOf, bodyOf, physicalHash } from '../core/world.js';
 import { apply } from '../core/commands.js';
 import { createTimeline, activeBranch, advance, issue, fork, worldAt, removeBranch, MAX_BRANCHES } from '../history/timeline.js';
 import { drift, watchedPair } from '../history/recorder.js';
-import { firstDivergence, describeChange, innerCommand, shiftTo } from '../history/compare.js';
+import { firstDivergence, describeChange, nameEdits, innerCommand, shiftTo } from '../history/compare.js';
 import { NOISE } from '../history/reseed.js';
 import { measures } from '../core/cosmos.js';
 import { createSeries, estimate, startRun, summarize } from '../history/series.js';
@@ -117,9 +117,9 @@ export function createHost({ post, now }) {
 
   /** Кадр: целиком либо проекцией, если роль видит не всё. */
   function frame() { const f = whole(); if (f.empty || !sealed(shown())) return f; const p = projectFrame(f, shown(), full(tl, activeBranch(tl)).filter((e) => e.tick <= shown().tick)); return p.study ? { ...p, study: { ...p.study, left: Math.max(0, shown().study.probes - used('study.probe')), spent: used('study.test') } } : p; }
-  function whole() {
+  function whole(at = null) {
     if (!tl) return { type: 'frame', gen, empty: true };
-    const root = shown(), w = scene(root), b = activeBranch(tl), pair = watchedPair(w), d = drift(w);
+    const root = at ? at.world : shown(), w = scene(root), b = at ? at.branch : activeBranch(tl), pair = watchedPair(w), d = drift(w);
     const listed = w.entities.filter((x) => !x.tracer), dust = w.entities.length - listed.length;
     const points = new Float32Array(dust * 3), speeds = new Float32Array(dust * 3);
     let k = 0;
@@ -136,7 +136,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
       life: w.life ? w.life.list.map((q) => ({ ...q, past: q.past.slice(-200) })) : null, minds: w.minds ?? null, society: w.society ? people(w.society) : null, batch: batch && batchFrame(),
       balance: { energy: d.energyError, momentum: d.momentumError, angular: d.angularError, center: d.center, drift: d.mass > 0 ? scale(d.momentum, 1 / d.mass) : [0, 0, 0], heat: d.heat, mass: d.mass, external: w.ledger.external.energy, exchange: w.ledger.exchange },
       tasks: w.tasks.map((t) => ({ attempt: t.attempt, kind: t.kind, ...(TASKS[t.kind].describe?.(t) ?? { label: TASKS[t.kind].label, goal: TASKS[t.kind].goal, hints: TASKS[t.kind].hints }), status: t.status, reason: t.reason, args: t.args, fraction: TASKS[t.kind].fraction(t), text: TASKS[t.kind].status(t), prepared: t.status === 'active' && w.tick === t.startTick })),
-      branches: [...tl.branches.values()].map((x) => ({ id: x.id, name: x.name, parent: x.parent, forkTick: x.forkTick, tick: x.head.tick, t: timeOf(x.head), changes: describeChange(x), change: x.change, done: [x.head, ...(x.head.cosmos?.domains.map((d) => d.world) ?? [])].some((q) => q.tasks.some((k) => k.status === 'done')) })),
+      branches: [...tl.branches.values()].map((x) => ({ id: x.id, name: x.name, parent: x.parent, forkTick: x.forkTick, tick: x.head.tick, t: timeOf(x.head), changes: describeChange(x), edits: nameEdits(x), change: x.change, done: [x.head, ...(x.head.cosmos?.domains.map((d) => d.world) ?? [])].some((q) => q.tasks.some((k) => k.status === 'done')) })),
       eventCount: b.events.length + b.droppedEvents, events: (w === root ? full(tl, b) : full(tl, b).filter((e) => e.id.startsWith(domain.replaceAll('/', ':') + ':'))).slice(-FRAME_EVENTS),
       ...scenes.parts(w, root, domain), frozen, thesis: theses.brief(),
     };
@@ -294,6 +294,8 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     },
     /** Хроника целиком или с номера from: в кадре только последние события. */
     events({ from = 0, limit = 1e5 } = {}) { need(); if (sealed(shown())) return { ok: false }; const all = full(tl, activeBranch(tl)); return { ok: true, total: all.length, dropped: activeBranch(tl).droppedEvents, events: all.slice(from, from + limit) }; },
+    /** Другая ветвь в тот же момент — для второй сцены. Открытая ветвь и перемотка не меняются. */
+    peek({ branch, tick }) { need(); const b = tl.branches.get(branch), k = b && Math.min(Math.max(0, tick | 0), b.head.tick), w = b && (k === b.head.tick ? b.head : worldAt(tl, branch, k)); if (!w) return { ok: false }; const { events, branches, batch: _, thesis, ...f } = whole({ world: w, branch: b }); return { ok: true, frame: f }; }, // eslint-disable-line no-unused-vars
     bodiesOf({ branch, tick }) { need(); const b = tl.branches.get(branch), w = b && worldAt(tl, branch, Math.min(tick, b.head.tick)); return { ok: !!w, tick: w?.tick, bodies: w && scene(w).entities.map(({ id, name, kind, m, r, x }) => ({ id, name, kind, m, r, x })) }; },
 /** Карточка события: предыстория и то же событие в соседних ветвях. */
     explain({ event }) {

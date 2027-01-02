@@ -1,8 +1,31 @@
 {
   "root": true,
-  "parserOptions": { "ecmaVersion": 2022, "sourceType": "module" },
-  "env": { "browser": true, "es2022": true },
-  "plugins": ["compat"],
-  "rules": { "compat/compat": "error" },
-  "settings": { "browsers": ["chrome >= 109", "firefox >= 115"], "polyfills": [] }
+  "parserOptions": {
+    "ecmaVersion": 2022,
+    "sourceType": "module"
+  },
+  "env": {
+    "browser": true,
+    "es2022": true
+  },
+  "plugins": [
+    "compat"
+  ],
+  "rules": {
+    "compat/compat": "error",
+    "no-undef": "error",
+    "no-unused-vars": [
+      "error",
+      {
+        "args": "none"
+      }
+    ]
+  },
+  "settings": {
+    "browsers": [
+      "chrome >= 109",
+      "firefox >= 115"
+    ],
+    "polyfills": []
+  }
 }
