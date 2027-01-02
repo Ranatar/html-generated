@@ -12,7 +12,9 @@ export const SOCIETY_RULES = { 'group.step': 1, 'group.archive': 1, 'message.fro
 export const SOCIETY_LIMITS = { groups: 32, archive: 400, messages: 400, probes: 64, memory: 5 };
 export const GOALS = { survive: 'выжить', know: 'узнать', spread: 'расселиться' };
 /** Порядок действий фиксирован: при равной пользе выбирается первое. */
-export const DEEDS = { shelter: 'строить укрытие', migrate: 'переселяться', warn: 'предупредить', publish: 'передать записи', learn: 'осваивать умение или строить прибор', repeat: 'повторить измерение', observe: 'наблюдать', model: 'строить модель', probe: 'послать зонд', trade: 'поделиться запасом', change: 'менять среду', rest: 'копить силы' };
+export const DEEDS = { shelter: 'строить укрытие', migrate: 'переселяться', warn: 'предупредить', publish: 'передать записи', learn: 'осваивать умение или строить прибор', repeat: 'повторить измерение', observe: 'наблюдать', model: 'строить модель', probe: 'послать зонд', trade: 'поделиться запасом', change: 'менять среду', nest: 'запустить вложенный мир', backup: 'сохранить копию вложенного мира', speak: 'обратиться к вложенному миру', revive: 'продолжить вложенный мир из копии', rest: 'копить силы' };
+/** Действия над вложенными мирами исполняет их собственный модуль: группа только просит. */
+export const INNER = ['nest', 'backup', 'speak', 'revive'];
 const ORDER = Object.keys(DEEDS), SUN = 0.0796, nid = (k, n) => k + String(n).padStart(4, '0');
 const has = (g, k) => g.tech.includes(k);
 
@@ -30,6 +32,9 @@ export function retireGroup(s, g, why) {
 const append = (g, r) => { const all = [...g.archive, r]; return { ...g, archive: has(g, 'writing') ? all.slice(-SOCIETY_LIMITS.archive) : all.slice(-SOCIETY_LIMITS.memory) }; };
 /** Запись измерения: что, где, когда случилось (с интервалом, если момент неизвестен), когда узнали и насколько точно. */
 const record = (s, g, q) => { s.counters.record++; return { id: nid('r', s.counters.record), by: g.id, via: 'own', from: null, limit: 0, missed: false, repeats: 1, ...q }; };
+
+/** Записать в архив группы то, что пришло не от приборов: голос или толчок. */
+export function noteDown(s0, id, q) { if (!s0?.groups.some((g) => g.id === id)) return s0; const s = { ...s0, counters: { ...s0.counters } }; return { ...s, groups: s.groups.map((g) => (g.id === id ? append(g, record(s, g, q)) : g)) }; }
 
 /** Поток всех звёзд в точке: сколько энергии получает группа. */
 const fluxAt = (x, lights) => lights.reduce((f, q) => f + q.L / (4 * Math.PI * Math.max(1e-12, norm(sub(q.b.x, x)) ** 2)), 0);
@@ -49,7 +54,7 @@ export const CLAIMS = { steady: 'свет не меняется', fading: 'зв�
  * @returns {{society, events, habitats, minds: []}} habitats изменены, если группа перевезла жизнь или поменяла среду
  */
 export function runSociety(s0, ctx) {
-  const { p, h, t, bodies } = ctx, events = [], lostNow = [], s = { ...s0, counters: { ...s0.counters }, groups: s0.groups, acc: s0.acc + h }, at = new Map(bodies.map((b) => [b.id, b])); let habitats = ctx.habitats;
+  const { p, h, t, bodies } = ctx, events = [], lostNow = [], asks = [], s = { ...s0, counters: { ...s0.counters }, groups: s0.groups, acc: s0.acc + h }, at = new Map(bodies.map((b) => [b.id, b])); let habitats = ctx.habitats;
   const emit = (kind, who, facts, more = {}) => events.push({ kind, participants: who, ruleId: 'group.step', facts, ...more });
   const set = (id, f) => { s.groups = s.groups.map((g) => (g.id === id ? f(g) : g)); }, group = (id) => s.groups.find((g) => g.id === id);
   // тело исчезло: группа на меньшем из столкнувшихся гибнет, на большем переходит к преемнику
@@ -193,13 +198,22 @@ export function runSociety(s0, ctx) {
     if (has(g, 'flight') && g.energy >= 8) { const o = all.find((x) => x.id !== g.id && group(x.id) && !near.includes(x) && unsent(g, x).length > 30 && !s.probes.some((q) => q.from === g.id && q.target === x.body)); if (o) out.probe = { use: 11 * know, cost: 5, to: o.body, cargo: 'records' }; }
     { const poor = near.find((x) => x.energy < 2 && (x.body === g.body || has(g, 'flight'))); if (poor && g.energy > 40) out.trade = { use: 16, cost: poor.body === g.body ? 0 : 5, to: poor.id }; }
     const c = at.get(g.body).climate, T = c ? (c.north + c.south) / 2 : 290; if (has(g, 'power') && c && Math.abs(T - 290) > 15 && g.energy >= 20 && habitats?.list.some((x) => x.body === g.body)) out.change = { use: Math.min(40, Math.abs(T - 290) / 2), cost: 15, by: T < 290 ? 1 : -1 };
+    if (p.nesting === 'on' && has(g, 'computing')) Object.assign(out, inner(g, near, danger, know));
     out.rest = { use: 1, cost: 0 };
+    return out;
+  }
+  /** Вложенные миры: завести один, сберечь его у соседей при угрозе, однажды обратиться к жителям. */
+  function inner(g, near, danger, know) {
+    const all = ctx.nested?.sims ?? [], own = all.find((q) => q.host === g.id && q.phase !== 'ended'), out = {}; if (!own) { if (g.energy >= 30 && !all.some((q) => q.host === g.id) && (ctx.level ?? 0) < (ctx.depth ?? 1)) out.nest = { use: 13 * know, cost: 0, template: g.energy >= 60 ? 'people' : 'pair' }; return out; }
+    const safe = near.find((o) => has(o, 'computing') && (o.body === g.body || has(g, 'radio') && has(o, 'radio'))); if (danger.length && safe && g.energy >= 3 && !ctx.nested.copies.some((c) => c.root === own.root && c.holder === safe.id && c.made > t - 10 * p.planStep)) out.backup = { use: 70, cost: 0, to: safe.id };
+    if (!own.sent && g.energy >= 3 && own.world.society?.groups.some((o) => o.tech.includes('radio'))) out.speak = { use: 9 * know, cost: 0 };
     return out;
   }
   function decide(g, list) {
     const all = options(g, list), o = g.order;
     if (o && o.deed === 'rest') return { deed: 'rest', cost: 0, ordered: true };
     if (o) { if (o.deed === 'migrate' && has(g, 'flight') && g.people >= 2 && g.energy >= 12 && at.has(o.args.to ?? all.migrate?.to)) return { deed: 'migrate', cost: 12, to: o.args.to ?? all.migrate?.to, share: o.args.share, take: o.args.take, ordered: true }; if (o.deed === 'shelter' && has(g, 'power') && g.shelter < 1) return { deed: 'shelter', cost: 0, ordered: true }; if (o.deed === 'probe' && has(g, 'flight') && g.energy >= 5 && at.has(o.args.to)) return { deed: 'probe', cost: 5, to: o.args.to, cargo: o.args.cargo ?? 'records', ordered: true }; if (o.deed === 'learn' && Object.hasOwn(TECHS, String(o.args.tech)) && !has(g, o.args.tech) && TECHS[o.args.tech].needs.every((n) => has(g, n)) && g.energy >= TECHS[o.args.tech].cost) return { deed: 'learn', cost: TECHS[o.args.tech].cost, tech: o.args.tech, ordered: true }; if (o.deed === 'trade' && group(o.args.to) && (has(g, 'flight') || group(o.args.to).body === g.body) && g.energy >= 20) return { deed: 'trade', cost: group(o.args.to).body === g.body ? 0 : 5, to: o.args.to, share: o.args.share, ordered: true }; if (all[o.deed] && !['migrate', 'probe', 'learn', 'shelter', 'trade'].includes(o.deed)) return { deed: o.deed, ...all[o.deed], ordered: true }; }
+    if (o && INNER.includes(o.deed) && p.nesting === 'on' && has(g, 'computing')) return { cost: 0, ordered: true, ...o.args, deed: o.deed };
     if (g.id === ctx.hold) return { deed: 'rest', cost: 0, ordered: true }; // этой группой решает игрок: без просьбы она ждёт
     const k = ORDER.filter((d) => all[d]).reduce((a, d) => (all[d].use > all[a].use ? d : a), ORDER.find((d) => all[d]));
     return { deed: k, ...all[k], ordered: false };
@@ -219,6 +233,7 @@ export function runSociety(s0, ctx) {
       case 'model': set(g.id, (y) => ({ ...y, model: 1, hypotheses: y.hypotheses.map((q) => ({ ...q, error: q.error / 2 })) })); emit('group.modelled', [g.id], { name: g.name, claims: g.hypotheses.length }); break;
       case 'migrate': { const by = a.take && group(a.take); if (by && by.body === g.body && by.id !== g.id) { ferry(by, at.get(a.to), a.share ?? 1); break; } const n = Math.max(1, Math.min(g.people, Math.round(g.people * (a.share ?? 0.5)))), left = g.people - n, b = at.get(a.to); launch(group(g.id), b, { kind: 'people', people: n, energy: Math.min(g.energy - a.cost, 20) * (left ? 0.5 : 1), tech: g.tech, records: g.archive, name: `${g.name.replace(/ на .*$/, '')} на ${b.name}`.slice(0, 120), goal: g.goal === 'spread' ? 'spread' : 'survive', line: null, join: null }); set(g.id, (y) => ({ ...y, people: left, energy: y.energy * (left ? 0.5 : 0) })); if (!left) perish(group(g.id), 'переселились все'); break; }
       case 'probe': case 'trade': { const b = at.get(a.deed === 'trade' ? group(a.to)?.body : a.to); if (!b) break; if (a.deed === 'trade') { const gift = a.share ? group(g.id).energy * a.share : 15, o = group(a.to); if (o.body === g.body) { set(g.id, (y) => ({ ...y, energy: y.energy - gift })); set(o.id, (y) => ({ ...y, energy: y.energy + gift })); emit('group.shared', [g.id, o.id], { name: g.name, toName: o.name, energy: gift }); break; } launch(group(g.id), b, { kind: 'energy', energy: gift }); set(g.id, (y) => ({ ...y, energy: y.energy - gift })); break; } if (a.cargo === 'life') { const hab = habitats?.list.find((q) => q.body === g.body), l = hab?.lines.reduce((m, q) => (!m || q.n.reduce((u, v) => u + v) > m.n.reduce((u, v) => u + v) ? q : m), null), i = l ? l.n.indexOf(Math.max(...l.n)) : -1, n = l ? Math.min(20, l.n[i]) : 0; if (!n) break; const traits = Object.fromEntries(Object.entries(l).filter(([k]) => !['id', 'parent', 'root', 'origin', 'born', 'gen', 'births', 'balance', 'n', 'rest'].includes(k))); habitats = { ...habitats, list: habitats.list.map((q) => (q !== hab ? q : { ...q, lines: q.lines.map((y) => (y === l ? { ...y, n: y.n.map((v, j) => (j === i ? v - n : v)) } : y)) })) }; launch(group(g.id), b, { kind: 'life', n, traits, parent: l.id, root: l.root }); break; } launch(group(g.id), b, { kind: 'records', records: g.archive.slice(-100) }); const o = s.groups.find((q) => q.body === b.id); if (o) set(g.id, (y) => ({ ...y, sent: { ...y.sent, [o.id]: y.archive.map((r) => r.id).slice(-SOCIETY_LIMITS.archive) } })); break; }
+      case 'nest': case 'backup': case 'speak': case 'revive': asks.push({ group: g.id, name: g.name, ...a }); break;
       case 'change': { const step = a.by * 0.01; habitats = { ...habitats, list: habitats.list.map((q) => (q.body === g.body ? { ...q, made: Math.max(-0.5, Math.min(0.5, q.made + step)) } : q)) }; emit('group.changed', [g.id, g.body], { name: g.name, by: step }); break; }
       default:
     }
@@ -253,7 +268,7 @@ export function runSociety(s0, ctx) {
   {
     if (!s.ended && s.counters.group > 0 && !s.groups.length && !s.probes.some((q) => q.cargo.kind === 'people')) { s.ended = true; const live_ = (habitats?.list ?? []).reduce((a, x) => a + population(x), 0); emit('society.ended', [], { groups: s.counters.group, life: live_ }, { because: lostNow }); }
   }
-  return { society: s, events, habitats };
+  return { society: s, events, habitats, asks };
 }
 /** Доля такта, на которой фронт скорости c, вышедший из x в момент t, догнал точку; −1 — прошёл раньше, null — ещё впереди. */
 export function front(q, from, to, t0, h) {

@@ -1,6 +1,9 @@
 // Команды — единственный путь правки мира. Пакет применяется целиком или не применяется вовсе.
 import { shapeOf } from '../systems/shapes.js';
 import { evict } from '../systems/evict.js';
+import { nestCommands } from '../systems/nested-commands.js';
+import { DECLARED_COMMANDS } from '../systems/declared.js';
+import { EXOTIC_COMMANDS } from '../systems/exotic.js';
 import { MIND_COMMANDS } from '../systems/minds.js';
 import { SOCIETY_COMMANDS } from '../systems/society-commands.js';
 import { createWorld, crossed, implant, withHabitats, settle, inDomains, bodyOf, checkBody, makeBody, makeInstrument, sortedBodies, timeOf, unknownFields } from './world.js';
@@ -152,7 +155,8 @@ const HANDLERS = {
     // ожидание дальше считается по новой матрице от нынешнего распределения
     return ds.length ? { ds } : { w: { ...w, cosmos: { ...w.cosmos, quantum: { ...g, matrix: p.matrix.map((r) => r.map((x) => x + 0)) } } }, kind: 'quantum.edited', who: [], facts: { before: g.matrix, after: p.matrix }, touched: [] };
   },
-  ...Object.fromEntries(Object.entries({ ...MIND_COMMANDS, ...SOCIETY_COMMANDS, ...STRUCTURE_COMMANDS }).map(([k, run]) => [k, (w, p) => (w.cosmos ? { ds: [inDomains('payload')] } : w.net ? { ds: [noBodies()] } : run(w, p, timeOf(w)))])),
+  ...Object.fromEntries(Object.entries({ ...MIND_COMMANDS, ...SOCIETY_COMMANDS, ...STRUCTURE_COMMANDS, ...EXOTIC_COMMANDS, ...DECLARED_COMMANDS }).map(([k, run]) => [k, (w, p) => (w.cosmos ? { ds: [inDomains('payload')] } : w.net ? { ds: [noBodies()] } : run(w, p, timeOf(w)))])),
+  ...Object.fromEntries(Object.entries(nestCommands({ create: createWorld, settle, push: (w, p) => HANDLERS['body.impulse'](w, p) })).map(([k, run]) => [k, (w, p) => (w.cosmos ? { ds: [inDomains('payload')] } : w.net ? { ds: [noBodies()] } : run(w, p, timeOf(w)))])),
   ...NET_COMMANDS,
   /** Занос жизни рукой игрока: заселение, а не зарождение. */
   'life.implant'(w, p) {

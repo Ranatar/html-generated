@@ -1,0 +1,23 @@
+{
+ "format": "architect.extension",
+ "schemaVersion": "1.0",
+ "class": "instrument",
+ "id": "kinetic.total",
+ "version": 1,
+ "title": "Кинетическая энергия",
+ "note": "Сумма m·v²/2 по всем телам.",
+ "value": [
+  "mul",
+  0.5,
+  "m",
+  [
+   "dot",
+   "v",
+   "v"
+  ]
+ ],
+ "over": "total",
+ "every": 0.25,
+ "error": 0.01,
+ "delay": 0.1
+}

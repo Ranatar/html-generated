@@ -1,7 +1,7 @@
 {
  "format": "architect.experiment",
  "schemaVersion": "2.0",
- "engineVersion": "0.5.0",
+ "engineVersion": "0.6.0",
  "title": "Круг и эллипс",
  "note": "Вытянется ли орбита?",
  "active": "v01",
@@ -13,17 +13,17 @@
    "parent": null,
    "forkTick": 0,
    "forkRevision": 0,
-   "forkHash": "62d77976281f50a8ce4e968421557899d9f5a0f28245b326e292055067143da2",
+   "forkHash": "1630bf6c17b69c9e04e18472dcb4bbceb3b028057fdb022657988cc22c59883f",
    "change": null,
    "log": [],
    "head": {
     "tick": 240,
     "revision": 0,
-    "hash": "ba0e6bfffa341a6ef0c4db8e7c4191de308445c45710e51a89c40c8355703146",
+    "hash": "1de8ef796b8e96389db397bfc0f53c932fc497db77deef2b07457aabb88a19d1",
     "world": {
      "format": "architect.world",
      "schema": "2.0",
-     "engine": "0.5.0",
+     "engine": "0.6.0",
      "rules": {
       "gravity.parts": 1,
       "gravity.tree": 1,
@@ -38,7 +38,7 @@
       "climate.hemispheres": 1,
       "signal.front": 1
      },
-     "worldId": "wc76589c65fc2",
+     "worldId": "wfe2cd1759a56",
      "branchId": "main",
      "profile": "orbital.dimensionless.v1",
      "seed": "orbit-0001",
@@ -94,7 +94,21 @@
       "joinTime": 0.5,
       "partAt": 0.3,
       "partTime": 0.5,
-      "memoryPolicy": "carrier"
+      "memoryPolicy": "carrier",
+      "nesting": "off",
+      "nestDepth": 1,
+      "nestActive": 1,
+      "nestQuota": 1000000,
+      "nestPower": 20000,
+      "nestCost": 0.2,
+      "nestMemory": 0.5,
+      "nestChannel": 0.5,
+      "exotic": "off",
+      "exoticTime": 1,
+      "exoticUpkeep": 0.1,
+      "exoticCopy": 2,
+      "networkReach": 3,
+      "swarmMemory": 0.5
      },
      "tick": 240,
      "revision": 0,
@@ -253,7 +267,7 @@
    "root": {
     "format": "architect.world",
     "schema": "2.0",
-    "engine": "0.5.0",
+    "engine": "0.6.0",
     "rules": {
      "gravity.parts": 1,
      "gravity.tree": 1,
@@ -268,7 +282,7 @@
      "climate.hemispheres": 1,
      "signal.front": 1
     },
-    "worldId": "wc76589c65fc2",
+    "worldId": "wfe2cd1759a56",
     "branchId": "main",
     "profile": "orbital.dimensionless.v1",
     "seed": "orbit-0001",
@@ -324,7 +338,21 @@
      "joinTime": 0.5,
      "partAt": 0.3,
      "partTime": 0.5,
-     "memoryPolicy": "carrier"
+     "memoryPolicy": "carrier",
+     "nesting": "off",
+     "nestDepth": 1,
+     "nestActive": 1,
+     "nestQuota": 1000000,
+     "nestPower": 20000,
+     "nestCost": 0.2,
+     "nestMemory": 0.5,
+     "nestChannel": 0.5,
+     "exotic": "off",
+     "exoticTime": 1,
+     "exoticUpkeep": 0.1,
+     "exoticCopy": 2,
+     "networkReach": 3,
+     "swarmMemory": 0.5
     },
     "tick": 0,
     "revision": 0,
@@ -487,7 +515,7 @@
    "parent": "main",
    "forkTick": 0,
    "forkRevision": 0,
-   "forkHash": "62d77976281f50a8ce4e968421557899d9f5a0f28245b326e292055067143da2",
+   "forkHash": "1630bf6c17b69c9e04e18472dcb4bbceb3b028057fdb022657988cc22c59883f",
    "change": null,
    "log": [
     {
@@ -515,11 +543,11 @@
    "head": {
     "tick": 240,
     "revision": 1,
-    "hash": "303d783a533f6fe46fb3e7adfd2217d5817632191a1a0f348f3997d45393d5c5",
+    "hash": "386eb1d100f7fb7d312080a63eb470fff22c94340375800a6c79ba48d425a397",
     "world": {
      "format": "architect.world",
      "schema": "2.0",
-     "engine": "0.5.0",
+     "engine": "0.6.0",
      "rules": {
       "gravity.parts": 1,
       "gravity.tree": 1,
@@ -534,7 +562,7 @@
       "climate.hemispheres": 1,
       "signal.front": 1
      },
-     "worldId": "wc76589c65fc2",
+     "worldId": "wfe2cd1759a56",
      "branchId": "v01",
      "profile": "orbital.dimensionless.v1",
      "seed": "orbit-0001",
@@ -590,7 +618,21 @@
       "joinTime": 0.5,
       "partAt": 0.3,
       "partTime": 0.5,
-      "memoryPolicy": "carrier"
+      "memoryPolicy": "carrier",
+      "nesting": "off",
+      "nestDepth": 1,
+      "nestActive": 1,
+      "nestQuota": 1000000,
+      "nestPower": 20000,
+      "nestCost": 0.2,
+      "nestMemory": 0.5,
+      "nestChannel": 0.5,
+      "exotic": "off",
+      "exoticTime": 1,
+      "exoticUpkeep": 0.1,
+      "exoticCopy": 2,
+      "networkReach": 3,
+      "swarmMemory": 0.5
      },
      "tick": 240,
      "revision": 1,
@@ -688,7 +730,6 @@
      "ledger": {
       "external": {
        "energy": -0.0001798201798201797,
-       "mass": 0,
        "momentum": [
         0,
         -0.00019990007493755468,
@@ -698,7 +739,8 @@
         0,
         0,
         -0.00019970037456299144
-       ]
+       ],
+       "mass": 0
       },
       "exchange": 0
      },
@@ -723,7 +765,6 @@
       ],
       "external": {
        "energy": -0.0001798201798201797,
-       "mass": 0,
        "momentum": [
         0,
         -0.00019990007493755468,
@@ -733,7 +774,8 @@
         0,
         0,
         -0.00019970037456299144
-       ]
+       ],
+       "mass": 0
       },
       "exchange": 0
      },
@@ -785,6 +827,6 @@
    ]
   }
  ],
- "contentHash": "9b3dbfcd5a3eddfcbce456e9c1b9a166b346303ef55aa41b75d0b34ea3ce8c9e",
+ "contentHash": "1cf31781cfe6c3c137987cbb74c512741d96eccaa1f4c3b7306734b2664da33c",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

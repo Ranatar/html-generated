@@ -1,12 +1,12 @@
 {
  "format": "architect.series",
  "schemaVersion": "1.0",
- "engineVersion": "0.5.0",
+ "engineVersion": "0.6.0",
  "plan": {
   "world": {
    "format": "architect.world",
    "schema": "2.0",
-   "engine": "0.5.0",
+   "engine": "0.6.0",
    "rules": {
     "gravity.parts": 1,
     "gravity.tree": 1,
@@ -505,6 +505,6 @@
    "hash": "882abe635d50f6d4ce76129b827d9ba5c2a471c4a6e954b143e0b7bc984413a3"
   }
  ],
- "contentHash": "a3fe9559eee5e939d53d3992bdc7dd483c071c855bcc016b0a511a3a278318d8",
+ "contentHash": "fbebbf61fef19fc6de89621b2516d1569250ad0d409b8d294a049a9a0119cbc2",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

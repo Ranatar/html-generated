@@ -1,0 +1,308 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "architect/extension",
+ "title": "Расширение, *.extension.json: закон или прибор",
+ "oneOf": [
+  {
+   "$ref": "#/$defs/law"
+  },
+  {
+   "$ref": "#/$defs/gauge"
+  }
+ ],
+ "$defs": {
+  "expr": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "enum": [
+      "m",
+      "r",
+      "heat",
+      "x",
+      "v",
+      "temperature",
+      "t",
+      "h",
+      "G",
+      "c",
+      "other.m",
+      "other.r",
+      "other.heat",
+      "other.x",
+      "other.v",
+      "other.temperature"
+     ]
+    },
+    {
+     "type": "string",
+     "pattern": "^\\$[A-Za-z][A-Za-z0-9]{0,30}$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "type": "string",
+       "maxLength": 60
+      }
+     },
+     "required": [
+      "value"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 17,
+     "items": [
+      {
+       "enum": [
+        "sum",
+        "add",
+        "sub",
+        "neg",
+        "mul",
+        "div",
+        "dot",
+        "cross",
+        "len",
+        "vec",
+        "abs",
+        "min",
+        "max",
+        "sqrt",
+        "pow",
+        "exp",
+        "ln",
+        "sin",
+        "cos",
+        "tanh",
+        "lt",
+        "le",
+        "gt",
+        "ge",
+        "and",
+        "or",
+        "not",
+        "if"
+       ]
+      }
+     ],
+     "additionalItems": {
+      "$ref": "#/$defs/expr"
+     }
+    }
+   ]
+  },
+  "law": {
+   "type": "object",
+   "properties": {
+    "format": {
+     "const": "architect.extension"
+    },
+    "schemaVersion": {
+     "const": "1.0"
+    },
+    "id": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9._-]*$",
+     "maxLength": 80
+    },
+    "version": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "title": {
+     "type": "string",
+     "maxLength": 120,
+     "minLength": 1
+    },
+    "note": {
+     "type": "string",
+     "maxLength": 2000
+    },
+    "source": {
+     "type": "string",
+     "maxLength": 2000
+    },
+    "params": {
+     "type": "object",
+     "maxProperties": 32,
+     "propertyNames": {
+      "pattern": "^[A-Za-z][A-Za-z0-9]{0,30}$"
+     },
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "type": "string",
+        "maxLength": 60
+       },
+       "label": {
+        "type": "string",
+        "maxLength": 120
+       }
+      },
+      "required": [
+       "value"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "class": {
+     "const": "law"
+    },
+    "when": {
+     "$ref": "#/$defs/expr"
+    },
+    "writes": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "to": {
+        "enum": [
+         "acceleration",
+         "heating"
+        ]
+       },
+       "value": {
+        "$ref": "#/$defs/expr"
+       }
+      },
+      "required": [
+       "to",
+       "value"
+      ],
+      "additionalProperties": false
+     },
+     "minItems": 1,
+     "maxItems": 4
+    }
+   },
+   "required": [
+    "format",
+    "schemaVersion",
+    "class",
+    "id",
+    "version",
+    "title",
+    "writes"
+   ],
+   "additionalProperties": false
+  },
+  "gauge": {
+   "type": "object",
+   "properties": {
+    "format": {
+     "const": "architect.extension"
+    },
+    "schemaVersion": {
+     "const": "1.0"
+    },
+    "id": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9._-]*$",
+     "maxLength": 80
+    },
+    "version": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "title": {
+     "type": "string",
+     "maxLength": 120,
+     "minLength": 1
+    },
+    "note": {
+     "type": "string",
+     "maxLength": 2000
+    },
+    "source": {
+     "type": "string",
+     "maxLength": 2000
+    },
+    "params": {
+     "type": "object",
+     "maxProperties": 32,
+     "propertyNames": {
+      "pattern": "^[A-Za-z][A-Za-z0-9]{0,30}$"
+     },
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "type": "string",
+        "maxLength": 60
+       },
+       "label": {
+        "type": "string",
+        "maxLength": 120
+       }
+      },
+      "required": [
+       "value"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "class": {
+     "const": "instrument"
+    },
+    "value": {
+     "$ref": "#/$defs/expr"
+    },
+    "over": {
+     "enum": [
+      "body",
+      "total",
+      "mean",
+      "max"
+     ]
+    },
+    "every": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1.7976931348623157e+308
+    },
+    "error": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1.7976931348623157e+308
+    },
+    "delay": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1.7976931348623157e+308
+    }
+   },
+   "required": [
+    "format",
+    "schemaVersion",
+    "class",
+    "id",
+    "version",
+    "title",
+    "value",
+    "over",
+    "every",
+    "error",
+    "delay"
+   ],
+   "additionalProperties": false
+  }
+ }
+}

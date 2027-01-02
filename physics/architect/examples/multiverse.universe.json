@@ -1,12 +1,12 @@
 {
  "format": "architect.universe",
  "schemaVersion": "2.0",
- "engineVersion": "0.5.0",
- "worldHash": "10465e8862cf565dcf01529abe32df251de903bcaad47134353cd71d512c0b08",
+ "engineVersion": "0.6.0",
+ "worldHash": "0bb207e028fe10a398aa99adf37a6b29ebd9c437c35d11c1a2690f6be8c2a473",
  "world": {
   "format": "architect.world",
   "schema": "2.0",
-  "engine": "0.5.0",
+  "engine": "0.6.0",
   "rules": {
    "gravity.parts": 1,
    "gravity.tree": 1,
@@ -21,7 +21,7 @@
    "climate.hemispheres": 1,
    "signal.front": 1
   },
-  "worldId": "wd1cbf3804e9f",
+  "worldId": "w220b80cc38c4",
   "branchId": "main",
   "profile": "cosmic.v1",
   "seed": "multiverse-0001",
@@ -182,7 +182,7 @@
      "world": {
       "format": "architect.world",
       "schema": "2.0",
-      "engine": "0.5.0",
+      "engine": "0.6.0",
       "rules": {
        "gravity.parts": 1,
        "gravity.tree": 1,
@@ -197,7 +197,7 @@
        "climate.hemispheres": 1,
        "signal.front": 1
       },
-      "worldId": "w99b095574166",
+      "worldId": "wcd4343f7701e",
       "branchId": "main",
       "profile": "orbital.dimensionless.v1",
       "seed": "multi-a",
@@ -253,7 +253,21 @@
        "joinTime": 0.5,
        "partAt": 0.3,
        "partTime": 0.5,
-       "memoryPolicy": "carrier"
+       "memoryPolicy": "carrier",
+       "nesting": "off",
+       "nestDepth": 1,
+       "nestActive": 1,
+       "nestQuota": 1000000,
+       "nestPower": 20000,
+       "nestCost": 0.2,
+       "nestMemory": 0.5,
+       "nestChannel": 0.5,
+       "exotic": "off",
+       "exoticTime": 1,
+       "exoticUpkeep": 0.1,
+       "exoticCopy": 2,
+       "networkReach": 3,
+       "swarmMemory": 0.5
       },
       "tick": 0,
       "revision": 0,
@@ -428,7 +442,7 @@
      "world": {
       "format": "architect.world",
       "schema": "2.0",
-      "engine": "0.5.0",
+      "engine": "0.6.0",
       "rules": {
        "gravity.parts": 1,
        "gravity.tree": 1,
@@ -443,7 +457,7 @@
        "climate.hemispheres": 1,
        "signal.front": 1
       },
-      "worldId": "we091d4fa2349",
+      "worldId": "w459c4ccf75f4",
       "branchId": "main",
       "profile": "orbital.dimensionless.v1",
       "seed": "multi-b",
@@ -499,7 +513,21 @@
        "joinTime": 0.5,
        "partAt": 0.3,
        "partTime": 0.5,
-       "memoryPolicy": "carrier"
+       "memoryPolicy": "carrier",
+       "nesting": "off",
+       "nestDepth": 1,
+       "nestActive": 1,
+       "nestQuota": 1000000,
+       "nestPower": 20000,
+       "nestCost": 0.2,
+       "nestMemory": 0.5,
+       "nestChannel": 0.5,
+       "exotic": "off",
+       "exoticTime": 1,
+       "exoticUpkeep": 0.1,
+       "exoticCopy": 2,
+       "networkReach": 3,
+       "swarmMemory": 0.5
       },
       "tick": 0,
       "revision": 0,
@@ -674,7 +702,7 @@
      "world": {
       "format": "architect.world",
       "schema": "2.0",
-      "engine": "0.5.0",
+      "engine": "0.6.0",
       "rules": {
        "gravity.parts": 1,
        "gravity.tree": 1,
@@ -689,7 +717,7 @@
        "climate.hemispheres": 1,
        "signal.front": 1
       },
-      "worldId": "w040420e23f49",
+      "worldId": "w5e475f3fc214",
       "branchId": "main",
       "profile": "orbital.dimensionless.v1",
       "seed": "multi-c",
@@ -745,7 +773,21 @@
        "joinTime": 0.5,
        "partAt": 0.3,
        "partTime": 0.5,
-       "memoryPolicy": "carrier"
+       "memoryPolicy": "carrier",
+       "nesting": "off",
+       "nestDepth": 1,
+       "nestActive": 1,
+       "nestQuota": 1000000,
+       "nestPower": 20000,
+       "nestCost": 0.2,
+       "nestMemory": 0.5,
+       "nestChannel": 0.5,
+       "exotic": "off",
+       "exoticTime": 1,
+       "exoticUpkeep": 0.1,
+       "exoticCopy": 2,
+       "networkReach": 3,
+       "swarmMemory": 0.5
       },
       "tick": 0,
       "revision": 0,
@@ -944,6 +986,6 @@
    }
   }
  },
- "contentHash": "eba7deb058a8332391b61810bce1a45ad9a6f998104712d4ea8814a31f619085",
+ "contentHash": "d0499d7afca1359bd837a59237080af272c01065c11d6ff84c5697f910a9f25c",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

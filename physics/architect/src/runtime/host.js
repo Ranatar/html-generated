@@ -29,22 +29,29 @@ import { TASKS } from '../scenarios/tasks.js';
 import { worldFile, experimentFile, readFile, createRestore } from '../io/files.js';
 import { readLegacy, reconstruct } from '../io/legacy1.js';
 import { diag, PROFILES } from '../laws/params.js';
+import { createTheses } from './theses.js';
+import { createScenes } from './scenes.js';
+import { checkRule, EXTENSION_FORMAT, ruleOf } from '../systems/declared.js';
+import { unitText } from '../laws/expr.js';
 
 const FIRST_CHECK_MS = 300, FIRST_CHECK_STEPS = 3000; // порция сверки — 64 такта
 const BUDGET_MS = 10, BACKLOG_S = 0.25, FRAME_EVENTS = 400;
 const STOP_KINDS = new Set(['task.done', 'task.failed', 'body.merged', 'star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born', 'quasar.quenched', 'galaxy.encounter', 'galaxy.merged', 'galaxy.flyby', 'signal.received', 'space.exit', 'channel.delivered', 'channel.lost', 'domain.halted', 'task.open', 'life.origin', 'life.extinct', 'life.arrived', 'group.arose', 'group.vanished', 'society.ended', 'front.hit', 'mind.merged', 'mind.parted', 'brane.touched', 'quantum.jump', 'gate.entered', 'gate.left', 'gate.returned', 'gate.lost', 'common.settled', 'common.conflict', 'common.lost', 'chain.renewed', 'packet.delivered', 'packet.dropped', 'holo.blurred', 'agent.arrived', 'agent.stuck']);
-/** Команды самого космоса; остальные, пока открыта область, идут внутрь неё. */
-const OUTER = /^(domain|channel|grid|brane|quantum)\./;
 
 /** Файл опыта над конечными мирами — другой формат; null — это не он. */
 function labIn(text) { if (text.length > 4e6) return null; let d; try { d = JSON.parse(text); } catch { return null; } return isLabFile(d) ? readLab(d) : null; }
 
+/** Расширение из файла; null — это не оно. */
+function extensionIn(text) { if (text.length > 1e6) return null; let d; try { d = JSON.parse(text); } catch { return null; } if (d?.format !== EXTENSION_FORMAT) return null; const ds = checkRule(d, ''); if (ds.length) return { ds }; const q = ruleOf(d); return { def: d, reads: q.reads, nodes: q.nodes, hash: q.hash, unit: q.law ? null : q.unit, writes: q.law ? q.writes.map((w) => [w.to, unitText(w.e.d)]) : [] }; }
+/** Запросы, которым нужен действующий закон: без модуля мир можно только смотреть. */
+const MOVING = new Set(['play', 'step', 'command', 'fork', 'pairSpeed', 'until', 'undo', 'reform', 'batch.start', 'batch.estimate', 'scenario.capture', 'consequences', 'disclose', 'thesis.record', 'thesis.take', 'study.fit', 'keep']);
 /** Файл серии; null — это не он. */
 function seriesIn(text) { if (!text.startsWith(`{"format":"${SERIES_FORMAT}"`)) return null; try { return readSeries(JSON.parse(text)); } catch { return { series: null, diagnostics: [diag('file.json', '', 'Файл повреждён: это не JSON.')] }; } }
 const open = (w) => (['researcher', 'inner'].includes(w.party.role) ? { ...w, party: { ...w.party, disclosed: true } } : w);
 
 export function createHost({ post, now }) {
   let tl = null, gen = 0, dirty = false, staged = null;
+  let frozen = null; // чего не хватает этой сборке, чтобы продолжить мир
   let domain = null, lab = null; // какая область открыта на экране; опыт над конечными мирами
   let running = false, speed = 1, credit = 0, last = null, stopOnEvents = true;
   let viewTick = null, viewWorld = null, notice = null, goal = null;
@@ -55,10 +62,10 @@ export function createHost({ post, now }) {
   const head = () => activeBranch(tl).head;
   const shown = () => viewWorld ?? head();
   /** Мир, который сейчас на экране: космос или открытая область. */
-  const scene = (w = shown()) => w.cosmos?.domains.find((d) => d.id === domain)?.world ?? w;
+  const scene = (w = shown()) => scenes.at(w, domain) ?? w, scenes = createScenes();
   const perSecond = () => { const s = head().step; return speed * s.den / s.num; };
 
-  function adopt(next) { tl = next; gen++; running = false; credit = 0; viewTick = viewWorld = notice = domain = null; dirty = false; meter = { at: now(), ticks: 0, rate: 0 }; }
+  function adopt(next) { tl = next; gen++; running = false; credit = 0; viewTick = viewWorld = notice = domain = frozen = null; theses.leave(); dirty = false; meter = { at: now(), ticks: 0, rate: 0 }; }
   function halt(reason) { running = false; credit = 0; goal = null; if (reason) notice = reason; }
 
   function after(r) {
@@ -128,7 +135,8 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
       balance: { energy: d.energyError, momentum: d.momentumError, angular: d.angularError, center: d.center, drift: d.mass > 0 ? scale(d.momentum, 1 / d.mass) : [0, 0, 0], heat: d.heat, mass: d.mass, external: w.ledger.external.energy, exchange: w.ledger.exchange },
       tasks: w.tasks.map((t) => ({ attempt: t.attempt, kind: t.kind, ...(TASKS[t.kind].describe?.(t) ?? { label: TASKS[t.kind].label, goal: TASKS[t.kind].goal, hints: TASKS[t.kind].hints }), status: t.status, reason: t.reason, args: t.args, fraction: TASKS[t.kind].fraction(t), text: TASKS[t.kind].status(t), prepared: t.status === 'active' && w.tick === t.startTick })),
       branches: [...tl.branches.values()].map((x) => ({ id: x.id, name: x.name, parent: x.parent, forkTick: x.forkTick, tick: x.head.tick, t: timeOf(x.head), changes: describeChange(x), change: x.change, done: [x.head, ...(x.head.cosmos?.domains.map((d) => d.world) ?? [])].some((q) => q.tasks.some((k) => k.status === 'done')) })),
-      eventCount: b.events.length + b.droppedEvents, events: (w === root ? full(tl, b) : full(tl, b).filter((e) => e.domain === domain)).slice(-FRAME_EVENTS),
+      eventCount: b.events.length + b.droppedEvents, events: (w === root ? full(tl, b) : full(tl, b).filter((e) => e.id.startsWith(domain.replaceAll('/', ':') + ':'))).slice(-FRAME_EVENTS),
+      ...scenes.parts(w, root, domain), frozen, thesis: theses.brief(),
     };
   }
 
@@ -150,8 +158,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
   }
 
   const command = (kind0, payload1) => {
-    const into = domain && !OUTER.test(kind0) && head().cosmos?.domains.some((d) => d.id === domain);
-    const [kind, payload0] = [kind0, translate(head(), kind0, payload1)], [k1, p1] = into ? ['domain.command', { domain, command: { kind, payload: payload0 } }] : [kind, payload0];
+    const go = scenes.route(head(), domain, kind0, translate(head(), kind0, payload1)); if (go.ds) return { world: head(), events: [], accepted: [], diagnostics: go.ds }; const { kind: k1, payload: p1 } = go;
     const w = head(), n = w.applied.length + w.pending.length + 1;
     return issue(tl, { id: 'c' + String(n).padStart(5, '0'), tick: w.tick, seq: n, actorId: 'player', kind: k1, payload: p1 });
   };
@@ -165,6 +172,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     for (const [k, max, code, message] of [['study.probe', s.probes, 'study.probes', 'Пробы закончились: они считаются на всю партию, вместе с копиями.'], ['study.test', s.tries, 'study.tries', 'Отложенные опыты закончились: они считаются на всю партию, вместе с копиями.']]) { const want = list.filter((c) => c?.kind === k).length; if (want && used(k) + want > max) return diag(code, 'kind', message); } return null;
   }
   const setBatch = (series, threads) => { batch = { id: ++batches, series, threads, from: now(), base: series.spent, estimate: estimate({ ...series.source, threads }), paused: false, stopped: false, ms: 0, known: -1, summary: [] }; };
+  const missing = () => diag('module.missing', '', `Для этого мира в сборке нет нужного: ${frozen.join(', ')}.`, 'Его можно смотреть, но не продолжать: похожий закон подставлен не будет.'), theses = createTheses();
   const need = () => { if (!tl) throw new Error('Мир ещё не создан.'); };
   const closeView = () => { viewTick = viewWorld = null; };
 
@@ -225,7 +233,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     },
     /** Сколько будет стоить вмешательство и кого оно затронет — до того, как его сделать. */
     quote({ kind, payload }) {
-      need(); const root = shown(), w = scene(root), here = w === root ? null : domain, own = { kind, payload: translate(root, kind, payload) }, cmd = here && !OUTER.test(kind) ? { kind: 'domain.command', payload: { domain: here, command: own } } : own;
+      need(); const root = shown(), w = scene(root), cmd = scenes.route(root, domain, kind, translate(root, kind, payload)); if (cmd.ds) return { ok: true, quote: { cost: 0, left: null, ok: false, reason: cmd.ds[0].message, touched: [] } };
       // примерка: команда исполняется на неизменяемом мире и выбрасывается, поэтому ответ всегда совпадает с настоящим
       const limit = limited(kind, payload), try_ = apply({ ...root, pending: [] }, [{ id: 'примерка', tick: root.tick, seq: root.applied.length + root.pending.length + 1, ...cmd }]), bad = limit ?? (try_.accepted.length ? null : try_.diagnostics[0]), list = own.kind === 'batch' ? own.payload?.commands ?? [] : [own];
       const all = (Array.isArray(list) ? list : []).map((c) => { const d = c?.kind === 'domain.command' ? root.cosmos?.domains.find((x) => x.id === c.payload?.domain)?.world : null, at = d ?? w; return d && !c.payload.command ? null : quote(at, d ? c.payload.command : c ?? {}, at === root ? null : root); }).filter(Boolean);
@@ -247,7 +255,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     'scenario.verify'({ scenario }) { const r = verify(scenario); return { ok: r.ok, diagnostics: r.diagnostics, trials: r.trials.map((t) => ({ ...t, label: TRIAL_KINDS[t.kind] })) }; },
     'scenario.trial'({ scenario, kind }) { return { ok: true, trial: runTrial(scenario, kind) }; },
     /** Открыть область на экране; null — весь космос. */
-    enter({ id = null }) { need(); if (id !== null && !shown().cosmos?.domains.some((d) => d.id === id)) return { ok: false }; domain = id; return { ok: true }; },
+    enter({ id = null }) { need(); if (id !== null && !scenes.at(shown(), id)) return { ok: false }; domain = id; return { ok: true }; },
     /** Отмена: ветвь из состояния перед последней правкой (не заданием) активной ветви. */
     undo() {
       need(); halt(); closeView();
@@ -270,7 +278,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
       return { ok: true };
     },
     /** Сохранённая точка партии без раскрытия: для автосохранения этой же страницы, не для показа. */
-    keep() { need(); return { ok: true, text: JSON.stringify(experimentFile(tl, { title: 'Автосохранение' })) }; },
+    keep() { need(); return { ok: true, text: JSON.stringify(experimentFile(tl, { title: 'Автосохранение', thesis: theses.get() })) }; },
     series({ have = {} }) { need(); if (sealed(shown())) return { ok: true, series: {} }; return { ok: true, series: Object.fromEntries([...tl.branches.values()].map((b) => [b.id, b.recorder.since(have[b.id])])) }; },
     compare({ a, b, metric, tolerance }) { need(); return { ok: true, result: firstDivergence(tl.branches.get(a).recorder.list(), tl.branches.get(b).recorder.list(), metric, tolerance) }; },
     bodiesOf({ branch, tick }) { need(); const b = tl.branches.get(branch), w = b && worldAt(tl, branch, Math.min(tick, b.head.tick)); return { ok: !!w, tick: w?.tick, bodies: w && scene(w).entities.map(({ id, name, kind, m, r, x }) => ({ id, name, kind, m, r, x })) }; },
@@ -309,7 +317,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     'batch.rows'() { return batch ? { ok: true, rows: batch.series.rows.filter(Boolean) } : { ok: false }; },
     'batch.csv'() { return batch ? { ok: true, text: seriesCsv(batch.series.plan, batch.series.rows) } : { ok: false }; },
     hash() { need(); return { ok: true, hash: physicalHash(shown()), tick: shown().tick }; },
-    export({ what, title, note }) { need(); const f = what === 'universe' ? worldFile(shown()) : experimentFile(tl, { title, note }); return { ok: true, text: JSON.stringify(f) }; },
+    export({ what, title, note }) { need(); if (frozen && what !== 'universe') return { ok: false, diagnostics: [missing()] }; const f = what === 'universe' ? worldFile(shown()) : experimentFile(tl, { title, note, thesis: theses.get() }); return { ok: true, text: JSON.stringify(f) }; },
     saved() { dirty = false; return { ok: true }; },
     /** Разбор файла без замены мира; замена — отдельной командой commit. */
     inspect({ text }) {
@@ -317,11 +325,14 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
       const set = seriesIn(text); if (set) { if (set.series) staged = { series: set.series }; return { ok: !!set.series, kind: 'series', diagnostics: set.diagnostics, info: set.series ? { runs: set.series.rows.length, done: set.series.done } : null }; }
       const other = labIn(text);
       if (other) { if (other.lab) staged = { lab: other.lab }; return { ok: !!other.lab, kind: 'lab', diagnostics: other.diagnostics }; }
+      const ext = extensionIn(text); if (ext) return { ok: !ext.ds, kind: 'extension', diagnostics: ext.ds ?? [], info: ext.ds ? null : ext };
+      const doc = theses.inspect(text); if (doc) { if (doc.dossier) staged = { dossier: doc.dossier }; return { ok: !!doc.dossier, kind: 'thesis', diagnostics: doc.diagnostics, info: doc.info ?? null }; }
       const f = readFile(text);
+      if (f.kind === 'snapshot') { staged = { timeline: createTimeline(f.world), frozen: f.missing }; return { ok: true, kind: f.kind, missing: f.missing, info: { bodies: f.world.entities.length, tick: f.world.tick, t: timeOf(f.world) }, diagnostics: f.diagnostics }; }
       if (!f.kind) return { ok: false, diagnostics: f.diagnostics, summary: f.summary };
       if (f.kind === 'universe') { staged = { timeline: createTimeline(f.world) }; return { ok: true, kind: f.kind, moved: f.moved, info: { bodies: f.world.entities.length, tick: f.world.tick, t: timeOf(f.world) }, diagnostics: [] }; }
       if (f.kind === 'experiment') {
-        staged = { job: createRestore(f.data), progress: { done: 0, total: 1 } };
+        staged = { job: createRestore(f.data), progress: { done: 0, total: 1 }, thesis: f.data.thesis ?? null };
         // короткий опыт сверяется сразу; длинный — порциями, его видно через inspection и можно прервать
         const end = now() + FIRST_CHECK_MS;
         for (let n = 0; staged.job && n < FIRST_CHECK_STEPS && now() <= end; n++) check();
@@ -334,6 +345,14 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     inspection() { return staged ? { ok: true, pending: !!staged.job, progress: staged.progress ?? null, report: staged.report ?? null } : { ok: false }; },
     /** Прервать сверку: непросчитанные ветви откроются со снимков. */
     stopInspection() { if (staged?.job) Object.assign(staged, staged.job.partial(), { job: null }); return { ok: !!staged, report: staged?.report ?? null }; },
+    // ---------- досье тезисов (§15.4) ----------
+    'thesis.get': () => ({ ok: !!theses.get(), dossier: theses.get(), now: theses.link() }),
+    'thesis.new': ({ source }) => theses.start(source), 'thesis.edit': ({ kind, q }) => theses.edit(kind, q ?? {}), 'thesis.drop': () => theses.set(null), 'thesis.run': ({ thesis, form }) => theses.run(thesis, form), 'thesis.compare': ({ q }) => theses.compare(q ?? {}),
+    'thesis.file': () => theses.file(), 'thesis.report': () => theses.report(), 'thesis.attach': ({ text }) => theses.attach(text),
+    /** Открыть мир формализации: его история начнётся с правила из досье. */
+    'thesis.open'({ thesis, form }) { const r = theses.world(thesis, form); if (!r.world) return { ok: false, diagnostics: r.diagnostics }; adopt(createTimeline(r.world)); theses.follow(thesis, form); return { ok: true, title: r.form.title, at: r.form.expected?.at ?? null }; },
+    /** Записать сыгранное: мир в объявленный момент активной ветви. */
+    'thesis.record'({ note }) { need(); const q = theses.link(), b = activeBranch(tl); if (!q) return { ok: false, diagnostics: [diag('thesis.world', '', 'Сейчас открыт мир не из досье.', 'Откройте формализацию и запишите опыт оттуда.')] }; const root = [...tl.branches.values()][0].root, log = HANDLERS['scenario.capture']().trial?.steps ?? [], goal = theses.world(q.thesis, q.form).form?.expected, tick = goal ? Math.round(goal.at * root.step.den / root.step.num) : null, at = tick !== null && tick <= b.head.tick ? worldAt(tl, b.id, tick) : null; return theses.record({ ...q, root, head: b.head, at, edits: log.filter((l) => tick === null || l.tick <= tick).length, note }); },
     // ---------- конечные миры: наружу уходит только проекция ----------
     'lab.new'({ config }) { const r = createLab(config); if (r.lab) lab = r.lab; return { ok: !!r.lab, diagnostics: r.diagnostics, lab: r.lab ? projectLab(r.lab) : null }; },
     'lab.do'({ what, ...q }) {
@@ -348,8 +367,9 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
       if (staged.job) Object.assign(staged, staged.job.partial(), { job: null });
       if (staged.series) { setBatch(staged.series, 0); batch.paused = true; staged = null; return { ok: true, series: true }; }
       if (staged.lab) { lab = staged.lab; staged = null; return { ok: true, lab: projectLab(lab) }; }
-      const { timeline, report } = staged;
-      staged = null; adopt(timeline);
+      if (staged.dossier) { theses.set(staged.dossier); staged = null; return { ok: true, thesis: true }; }
+      const { timeline, report, frozen: lack, thesis } = staged;
+      staged = null; adopt(timeline); frozen = lack ?? null; if (thesis) theses.set(thesis);
       return { ok: true, report: report ?? null };
     },
   };
@@ -360,6 +380,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
       const h = Object.hasOwn(HANDLERS, msg.type) ? HANDLERS[msg.type] : null, closed = tl && sealed(shown()) && !OPEN_REQUESTS.has(msg.type) && !/^(batch\.(rows|csv|stop|pause|take|put|plan|file|paired|threads)|job\.)/.test(msg.type);
       let data;
       if (h && closed) { post({ type: 'reply', req: msg.req, gen, ok: false, diagnostics: [closedTo()] }); return; }
+      if (h && frozen && MOVING.has(msg.type) && !(msg.type === 'play' && !msg.on)) { post({ type: 'reply', req: msg.req, gen, ok: false, diagnostics: [missing()] }); return; }
       try { data = h ? h(msg) : { ok: false, diagnostics: [diag('host.message', 'type', `Неизвестный запрос «${msg.type}».`)] }; }
       catch (err) { halt(); data = { ok: false, diagnostics: [diag('host.failure', '', `Сбой расчёта: ${err.message}`, 'Сохраните опыт в файл и создайте ветвь из более раннего такта.')] }; }
       if (tl && sealed(shown()) && data.diagnostics?.length && ['command', 'fork', 'undo'].includes(msg.type)) data = { ...data, diagnostics: data.diagnostics.map(plainRefusal) };

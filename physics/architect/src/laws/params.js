@@ -1,7 +1,8 @@
 // Реестр параметров. У каждого — единицы, границы, потребитель и контрольный опыт; без потребителя параметра нет.
 import { NET_PARAMS } from './params-net.js';
+import { EXOTIC, NEST, PARAMS_R6 } from './params-r6.js';
 
-export const ENGINE_VERSION = '0.5.0';
+export const ENGINE_VERSION = '0.6.0';
 
 const COMMON = ['G', 'epsilon', 'method', 'theta', 'contact', 'ejectFraction', 'horizon', 'c', 'noiseSigma'];
 const STELLAR = ['evolution', 'tau0', 'starRadius', 'collapse', 'climate', 'eclipses'];
@@ -16,6 +17,8 @@ const MINDS = ['joinAt', 'joinTime', 'partAt', 'partTime', 'memoryPolicy'];
 export const ADDED_IN_4 = [...LIFE, ...SOCIETY, ...MINDS];
 /** Параметры, которых не было в файлах до 0.5: браны и квантовая космология выключены. */
 export const ADDED_IN_5 = [SPECULATIVE, SURVEY];
+/** То же для 0.6: вложенные миры и другие носители. */
+export const ADDED_IN_6 = [NEST, EXOTIC];
 const GAS = ['gasCooling', 'gasCold', 'gasDense', 'formTime', 'formShare'];
 
 /**
@@ -25,13 +28,13 @@ const GAS = ['gasCooling', 'gasCold', 'gasDense', 'formTime', 'formShare'];
 export const PROFILES = {
   'orbital.dimensionless.v1': {
     label: 'Орбитальный', units: { length: 'L', mass: 'M', time: 'T' },
-    step: { num: 1, den: 240 }, params: [...COMMON, ...STELLAR, ...GAS, ...LIFE, ...SOCIETY, ...SURVEY, ...MINDS], defaults: {},
+    step: { num: 1, den: 240 }, params: [...COMMON, ...STELLAR, ...GAS, ...LIFE, ...SOCIETY, ...SURVEY, ...MINDS, ...NEST, ...EXOTIC], defaults: {},
     status: 'расчётная модель',
     note: 'Условные единицы, ньютоново тяготение. Эволюция звёзд и климат включаются отдельно.',
   },
   'planetary.v1': {
     label: 'Планетный', units: { length: 'а. е.', mass: 'M☉', time: 'год' },
-    step: { num: 1, den: 2000 }, params: [...COMMON, ...STELLAR, ...GAS, ...LIFE, ...SOCIETY, ...SURVEY, ...MINDS],
+    step: { num: 1, den: 2000 }, params: [...COMMON, ...STELLAR, ...GAS, ...LIFE, ...SOCIETY, ...SURVEY, ...MINDS, ...NEST, ...EXOTIC],
     // G = 4π² в этих единицах; c — световой путь за год; horizon — 2G/c²
     defaults: { G: 39.47841760435743, c: 63241.077, horizon: 1.974e-8, starRadius: 0.00465047, tau0: 10000, climate: 'on' },
     status: 'игровое приближение',
@@ -59,7 +62,7 @@ export const PROFILES = {
 };
 
 /** Группы — только для интерфейса. */
-export const GROUPS = { net: 'Парадигма', gravity: 'Тяготение', contact: 'Столкновения', stars: 'Звёзды', light: 'Свет и климат', gas: 'Газ и галактики', space: 'Пространство', speculative: 'Умозрительные модели', matter: 'Вещество', structure: 'Возникновение структуры', life: 'Жизнь', society: 'Общества', minds: 'Субъекты', noise: 'Случайность' };
+export const GROUPS = { net: 'Парадигма', gravity: 'Тяготение', contact: 'Столкновения', stars: 'Звёзды', light: 'Свет и климат', gas: 'Газ и галактики', space: 'Пространство', speculative: 'Умозрительные модели', matter: 'Вещество', structure: 'Возникновение структуры', life: 'Жизнь', society: 'Общества', minds: 'Субъекты', nested: 'Вложенные миры', exotic: 'Другие носители', noise: 'Случайность' };
 
 export const PARAMS = {
   branes: { group: 'speculative', label: 'Браны', unit: '', def: 'off', values: { off: 'нет', on: 'пара слоёв' }, consumer: 'systems/branes.js', effect: 'Два слоя со своими запасами сближаются, касаются и расходятся. Игровая модель.', control: 'Без касания обмен нулевой, при касании сумма запасов прежняя' },
@@ -72,6 +75,7 @@ export const PARAMS = {
   quantumTime: { group: 'speculative', label: 'Промежуток переходов', unit: 'T', def: 0.5, min: 0.02, max: 1e6, needs: ['quantum', 'on'], consumer: 'systems/geometry.js', effect: 'Как часто разыгрывается переход.', control: 'Вдвое чаще — вдвое больше шагов цепи' },
   quantumCopies: { group: 'speculative', label: 'Копий в ансамбле', unit: '', def: 200, min: 1, max: 2000, int: true, needs: ['quantum', 'on'], consumer: 'systems/geometry.js', effect: 'Сколько таких же миров идёт рядом, чтобы было видно распределение.', control: 'Больше копий — ближе к ожиданию' },
   ...NET_PARAMS,
+  ...PARAMS_R6,
   G: { group: 'gravity', label: 'Гравитационная постоянная', unit: 'L³/(M·T²)', def: 1, min: 0, max: 100, consumer: 'systems/gravity.js', effect: 'Сила притяжения каждой пары тел. При G = 0 тела летят прямо.', control: 'T13, «G = 0 — прямые»' },
   epsilon: { group: 'gravity', label: 'Смягчение ε', unit: 'L', def: 0, min: 0, max: 10, consumer: 'systems/gravity.js', effect: 'Ослабляет притяжение на расстояниях меньше ε. В эталонах ноль.', control: '«смягчённая энергия соответствует силе»' },
   method: { group: 'gravity', label: 'Расчёт сил', unit: '', def: 'direct', values: { direct: 'все пары, точно', tree: 'дерево Барнса — Хата, приближённо' }, consumer: 'systems/tree.js', effect: 'Дерево быстрее при сотнях тел, но импульс сохраняется лишь приближённо.', control: '«дерево: ошибка на 2000 тел»' },

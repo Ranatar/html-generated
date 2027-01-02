@@ -49,6 +49,14 @@ export const METRICS = {
   sameCause: { label: 'Тех же по процессу', unit: '', span: 1, whole: true },
   sameMemory: { label: 'Тех же по памяти', unit: '', span: 1, whole: true },
   mindChanges: { label: 'Слияний и распадов', unit: '', span: 1, whole: true },
+  nestTime: { label: 'Время дочернего мира', unit: 'T', span: 0, whole: true },
+  nestEnergy: { label: 'Запас хоста', unit: 'энергии', span: 0, whole: true },
+  nestPaid: { label: 'Потрачено на вложенный мир', unit: 'энергии', span: 0, whole: true },
+  nestFlow: { label: 'Оплаченная доля темпа', unit: 'доля', span: 0.01, whole: true },
+  formsAlive: { label: 'Форм на других носителях', unit: '', span: 1, whole: true },
+  formsOrder: { label: 'Средний порядок форм', unit: 'доля', span: 0.01, whole: true },
+  formsCharge: { label: 'Запас форм', unit: 'заряда', span: 0, whole: true },
+  gauge: { label: 'Прибор из файла', unit: '', span: 0, whole: true },
   ...NET_METRICS,
   // величины космоса: есть только у космологического профиля
   braneGap: { label: 'Расстояние между слоями', unit: 'L', span: 0, cosmic: true },
@@ -130,14 +138,20 @@ export function measure(w) {
   }
   // действия автора (§12.4): только там, где их считают или где они что-то внесли
   if (w.party.acts !== undefined || w.party.role === 'demiurge') Object.assign(s, { handActs: w.party.acts ?? 0, ...(w.party.budget !== undefined ? { handSpent: w.party.spent ?? 0 } : {}) }); if (w.ledger.external.energy !== 0 || w.party.role === 'demiurge') s.handEnergy = w.ledger.external.energy; if (w.society && w.params.orbitSurvey === 'on') s.handTrace = detect(w.society).sigma;
+  // вложенный мир — самый длинный из живых; его часы — собственные
+  if (w.nested) { const q = w.nested.sims.filter((x) => x.world).sort((a, b) => b.ticks - a.ticks || (a.id < b.id ? -1 : 1))[0], host = q && w.society?.groups.find((g) => g.id === q.host); Object.assign(s, { nestTime: q ? timeOf(q.world) : null, nestEnergy: host?.energy ?? null, nestPaid: w.nested.sims.reduce((a, x) => a + x.paid, 0), nestFlow: q?.flow ?? null }); }
+  if (w.exotic) { const l = w.exotic.list; Object.assign(s, { formsAlive: l.length, formsOrder: l.length ? l.reduce((a, f) => a + f.order, 0) / l.length : 0, formsCharge: l.reduce((a, f) => a + f.charge, 0) }); }
+  if (w.gauges?.length) { const g = w.gauges[0]; s.gauge = g.log[g.log.length - 1]?.value ?? null; }
+  if (w.nested) { const live = w.nested.sims.filter((q) => q.world); if (live.length) s.dom = Object.fromEntries(live.map((q) => [q.id, measure(q.world)])); }
   if (w.minds) { const r = w.minds.subjects.map((q) => sameAsBefore(q, w.minds.past)); Object.assign(s, { subjects: r.length, sameBody: r.filter((q) => q.body).length, sameCause: r.filter((q) => q.cause).length, sameMemory: r.filter((q) => q.memory).length, mindChanges: w.minds.past.filter((q) => q.why === 'распад' || q.why === 'объединение').length }); }
   return s;
 }
 
 /** Следы внутри областей. */
-const inner = (w) => (w.cosmos ? { dom: Object.fromEntries(w.cosmos.domains.map((d) => [d.id, { at: places(d.world) }])) } : {});
-/** Ряд одной области: те же отсчёты, её величины; время остаётся общим. */
-export const seriesIn = (list, domain) => list.filter((s) => s.dom?.[domain]).map((s) => ({ ...s.dom[domain], tick: s.tick, t: s.t }));
+const inner = (w) => { const list = w.cosmos?.domains ?? w.nested?.sims.filter((q) => q.world) ?? []; return list.length ? { dom: Object.fromEntries(list.map((d) => [d.id, { at: places(d.world), ...inner(d.world) }])) } : {}; };
+/** Ряд одной области или вложенного мира (путь через /): те же отсчёты, её величины; время остаётся общим. */
+const within = (s, path) => path.split('/').reduce((x, k) => x?.dom?.[k], s);
+export const seriesIn = (list, path) => list.filter((s) => within(s, path)).map((s) => ({ ...within(s, path), tick: s.tick, t: s.t }));
 
 /**
  * Два ряда: list — вся история с растущим прореживанием (графики), tail — последние такты подробно (следы).

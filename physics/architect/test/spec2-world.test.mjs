@@ -18,7 +18,7 @@ const both = w => [physicalHash(w), progressHash(w)];
 const LENGTH = { orbit: 400, sandbox: 50, solar: 300, binary: 400, nova: 700, collapse: 500, cloud: 2200, merger: 1300, galaxies: 620, flyby: 300, rotation: 60, cluster: 60 };
 const EXPECT = { nova: 'star.supernova', collapse: 'star.collapsed', cloud: 'star.born', merger: 'compact.merged', galaxies: 'galaxy.merged', flyby: 'galaxy.flyby' };
 // Галактические сценарии без большей части трассеров: физика та же, счёт быстрее
-const light = key => { const c = SCENARIOS[key].config(); let left = 12; return { ...c, bodies: (c.bodies ?? []).filter(b => !b.tracer || left-- > 0) }; };
+const light = key => { const c = SCENARIOS[key].config(); let left = key === 'carriers' ? 24 : 12; return { ...c, bodies: (c.bodies ?? []).filter(b => !b.tracer || left-- > 0) }; };
 
 for (const key of Object.keys(SCENARIOS)) test(`§11.4 сценарий «${key}»: не падает, входной мир заморожен, ссылки событий целы, повтор из файла сходится`, () => {
   const s = SCENARIOS[key], n = LENGTH[key] ?? 200; assert.ok(run(build(s.config()), 20).ok, 'полный состав');
@@ -26,7 +26,7 @@ for (const key of Object.keys(SCENARIOS)) test(`§11.4 сценарий «${key}
   const first = activeBranch(tl).head.entities[0]; issue(tl, cmd(...(first ? ['body.edit', { id: first.id, set: { name: 'правка' } }] : ['param.set', { name: 'c', value: 7 }]), { tick: activeBranch(tl).head.tick })); advance(tl, n - Math.floor(n / 3));
   const b = activeBranch(tl); assert.equal(b.head.tick, n); assert.equal(b.head.halted, null); if (EXPECT[key]) assert.ok(b.events.some(e => e.kind === EXPECT[key]), `нет ${EXPECT[key]}`);
   const ids = new Set(); for (const e of b.events) { assert.ok(!ids.has(e.id), 'ID событий не повторяются'); for (const c of e.causes) assert.ok(ids.has(c), `${e.kind}: причина ${c} не раньше события`); ids.add(e.id); assert.ok(Number.isFinite(e.time)); }
-  for (const [id, e] of Object.entries(b.head.trace)) { assert.ok(ids.has(e)); assert.ok([...b.head.entities, ...(b.head.cosmos?.domains ?? []), ...(b.head.cosmos?.grid?.halos ?? []), ...(b.head.society?.groups ?? []), ...(b.head.minds?.subjects ?? [])].some(q => q.id === id), `trace помнит исчезнувшее тело ${id}`); }
+  for (const [id, e] of Object.entries(b.head.trace)) { assert.ok(ids.has(e)); assert.ok([...b.head.entities, ...(b.head.cosmos?.domains ?? []), ...(b.head.cosmos?.grid?.halos ?? []), ...(b.head.society?.groups ?? []), ...(b.head.minds?.subjects ?? []), ...(b.head.nested?.sims ?? []), ...(b.head.nested?.copies ?? []), ...(b.head.exotic?.list ?? [])].some(q => q.id === id), `trace помнит исчезнувшее тело ${id}`); }
   for (const e of b.head.entities) for (const p of e.parents) assert.match(p, /^b\d+$/);
   const r = readFile(JSON.stringify(experimentFile(tl, { title: key }))); assert.equal(r.kind, 'experiment', JSON.stringify(r.diagnostics)); const z = restoreExperiment(r.data);
   assert.ok(z.report.length && z.report.every(q => q.match === true), JSON.stringify(z.report)); assert.deepEqual(both(activeBranch(z.timeline).head), both(b.head)); assert.deepEqual(activeBranch(z.timeline).events.map(e => [e.id, e.kind, e.time]), b.events.map(e => [e.id, e.kind, e.time]));
@@ -35,7 +35,7 @@ for (const key of Object.keys(SCENARIOS)) test(`§11.4 сценарий «${key}
 test('§14 снимок мира читается на каждом такте, где что-то случилось, во всех сценариях', () => {
   const broken = [];
   for (const key of Object.keys(SCENARIOS)) {
-    let w = build({ ...light(key), bodies: light(key).bodies.filter(b => !b.tracer).slice(0, 20) });
+    let w = build({ ...light(key), bodies: light(key).bodies.filter(b => !b.tracer || key === 'carriers').slice(0, key === 'carriers' ? 40 : 20) });
     for (const e of run(w, LENGTH[key] ?? 100).events) { const at = run(w, e.tick).world, r = readFile(JSON.stringify(worldFile(at))); if (r.kind !== 'universe') broken.push(`${key}, такт ${e.tick}, ${e.kind}: ${r.diagnostics.map(d => d.message)}`); }
   }
   assert.deepEqual(broken, []);

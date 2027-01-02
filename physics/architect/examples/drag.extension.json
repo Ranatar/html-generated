@@ -1,0 +1,33 @@
+{
+ "format": "architect.extension",
+ "schemaVersion": "1.0",
+ "class": "law",
+ "id": "drag.quadratic",
+ "version": 1,
+ "title": "Сопротивление среды",
+ "note": "Торможение пропорционально квадрату скорости: a = −k·|v|·v.",
+ "params": {
+  "k": {
+   "value": 0.02,
+   "unit": "1/L",
+   "label": "Коэффициент сопротивления"
+  }
+ },
+ "writes": [
+  {
+   "to": "acceleration",
+   "value": [
+    "mul",
+    [
+     "neg",
+     "$k"
+    ],
+    [
+     "len",
+     "v"
+    ],
+    "v"
+   ]
+  }
+ ]
+}

@@ -5,11 +5,12 @@ import { circular, bound, ORBIT } from './tasks/orbit.js';
 import { genesis, lastLight, warning, question, split, ship } from './tasks/living.js';
 import { starless } from './tasks/space.js';
 import { supernova, encounter } from './tasks/cosmic.js';
+import { nestedHistory } from './tasks/nested.js';
 import { custom } from './tasks/custom.js';
 import { explainSky, modelHidden, rescue } from './tasks/party.js';
 
 export { ORBIT };
-export const TASKS = { 'orbit.circular': circular, 'pair.bound': bound, 'star.supernova': supernova, 'galaxy.encounter': encounter, 'cosmos.starless': starless, 'life.genesis': genesis, 'society.lastlight': lastLight, 'society.warning': warning, 'society.question': question, 'scenario.goal': custom, 'inner.explain': explainSky, 'study.solve': modelHidden, 'trace.rescue': rescue, 'mind.split': split, 'mind.ship': ship };
+export const TASKS = { 'orbit.circular': circular, 'pair.bound': bound, 'star.supernova': supernova, 'galaxy.encounter': encounter, 'cosmos.starless': starless, 'life.genesis': genesis, 'society.lastlight': lastLight, 'society.warning': warning, 'society.question': question, 'scenario.goal': custom, 'nest.history': nestedHistory, 'inner.explain': explainSky, 'study.solve': modelHidden, 'trace.rescue': rescue, 'mind.split': split, 'mind.ship': ship };
 
 /** Ручная правка: попытка начинается заново, а если условия задания больше не выполнены — отменяется. */
 export function touchTasks(w, ids) {

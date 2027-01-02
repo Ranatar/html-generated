@@ -3,7 +3,7 @@ import { hashOf } from '../core/canon.js';
 import { physicalHash, checkBody, RULES, LIMITS, withReference } from '../core/world.js';
 import { INSTRUMENTS } from '../observation/signals.js';
 import { KIND_INFO, buildParts } from '../laws/components.js';
-import { ADDED_IN_4, ADDED_IN_5, PROFILES, ENGINE_VERSION, checkParam, defaultsOf, diag } from '../laws/params.js';
+import { ADDED_IN_4, ADDED_IN_5, ADDED_IN_6, PROFILES, ENGINE_VERSION, checkParam, defaultsOf, diag } from '../laws/params.js';
 import { isVec3 } from '../core/vec.js';
 import { cmpId } from '../core/ids.js';
 import { checkCosmos, COSMIC } from '../core/cosmos.js';
@@ -14,6 +14,10 @@ import { checkNet, EVENT } from '../paradigms/index.js';
 import { TASKS } from '../scenarios/tasks.js';
 import { validHabitat, LIFE_RULES, LIFE_LIMITS } from '../systems/life.js';
 import { validMinds } from '../systems/minds.js';
+import { checkDossier } from './thesis.js';
+import { checkDeclared } from '../systems/declared.js';
+import { validExotic } from '../systems/exotic.js';
+import { validNested, validOuter } from '../systems/nested-commands.js';
 import { validSociety } from '../systems/society-commands.js';
 import { createTimeline, replay, replaySteps, CHECKPOINT_EVERY } from '../history/timeline.js';
 import { createRecorder } from '../history/recorder.js';
@@ -35,13 +39,13 @@ export function worldFile(world, now = new Date().toISOString()) {
   return stamp(seal({ format: 'architect.universe', schemaVersion: SCHEMA, engineVersion: ENGINE_VERSION, worldHash: physicalHash(world), world }), now);
 }
 
-export function experimentFile(tl, { title = 'Опыт', note = '', now = new Date().toISOString() } = {}) {
+export function experimentFile(tl, { title = 'Опыт', note = '', thesis = null, now = new Date().toISOString() } = {}) {
   const branches = [...tl.branches.values()].map((b) => ({
     id: b.id, name: b.name, parent: b.parent, forkTick: b.forkTick, forkRevision: b.forkRevision, forkHash: b.forkHash, change: b.change,
     log: b.log, head: { tick: b.head.tick, revision: b.head.revision, hash: physicalHash(b.head), world: b.head },
     ...(b.parent ? {} : { root: b.root }), events: b.events.slice(-KEEP_EVENTS),
   }));
-  return stamp(seal({ format: 'architect.experiment', schemaVersion: SCHEMA, engineVersion: ENGINE_VERSION, title, note, active: tl.active, counter: tl.counter, branches }), now);
+  return stamp(seal({ format: 'architect.experiment', schemaVersion: SCHEMA, engineVersion: ENGINE_VERSION, title, note, active: tl.active, counter: tl.counter, branches, ...(thesis ? { thesis } : {}) }), now);
 }
 
 function depth(v, left = MAX_DEPTH) {
@@ -58,7 +62,11 @@ export function checkWorld(w, path = 'world') {
   if (!w || typeof w !== 'object' || w.format !== 'architect.world') return [diag('world.format', path, 'Это не снимок мира.')];
   if (w.schema !== SCHEMA) return bad('world.schema', 'schema', `Версия данных «${w.schema}» не поддерживается (нужна ${SCHEMA}).`);
   if (!Object.hasOwn(PROFILES, String(w.profile))) return bad('world.profile', 'profile', `Неизвестный профиль «${w.profile}».`);
-  if (JSON.stringify(w.rules, Object.keys(RULES).sort()) !== JSON.stringify(RULES, Object.keys(RULES).sort()) || Object.keys(w.rules ?? {}).length !== Object.keys(RULES).length) return bad('world.rules', 'rules', 'Версии правил не совпадают с этой сборкой: точное продолжение невозможно.');
+  if (JSON.stringify(w.rules, Object.keys(RULES).sort()) !== JSON.stringify(RULES, Object.keys(RULES).sort()) || Object.keys(w.rules ?? {}).length !== Object.keys(RULES).length) {
+    // чужой модуль — не повреждение: такой мир можно посмотреть, но не продолжить
+    const alien = w.rules && typeof w.rules === 'object' ? Object.keys(w.rules).filter((k) => w.rules[k] !== RULES[k]) : [], ours = alien.length > 0 && Object.keys(RULES).every((k) => k in w.rules) && Object.values(w.rules).every((v) => Number.isSafeInteger(v) && v > 0);
+    const ds = bad('world.rules', 'rules', 'Версии правил не совпадают с этой сборкой: точное продолжение невозможно.'); if (!ours) return ds; const rest = checkWorld({ ...w, rules: RULES }, path); return rest.length && !rest.every((d) => d.unknown) ? ds : [{ ...ds[0], unknown: true, needs: alien.map((k) => `${k}@${w.rules[k]}`) }, ...rest];
+  }
   if (!nat(w.tick) || !nat(w.revision)) return bad('world.clock', 'tick', 'Неверные часы мира.');
   if (!w.step || ![w.step.num, w.step.den].every((x) => Number.isSafeInteger(x) && x > 0)) return bad('world.step', 'step', 'Неверный шаг.');
   if (typeof w.seed !== 'string' || typeof w.worldId !== 'string' || typeof w.branchId !== 'string') return bad('world.seed', 'seed', 'Нет зерна или идентификатора.');
@@ -91,6 +99,10 @@ export function checkWorld(w, path = 'world') {
   if (!ds.length && w.life !== undefined && !sound(() => JSON.stringify(w.life.rules) === JSON.stringify(LIFE_RULES) && nat(w.life.counters.line) && nat(w.life.counters.step) && Number.isFinite(w.life.acc) && w.life.acc >= 0 && Array.isArray(w.life.list) && w.life.list.length <= LIFE_LIMITS.habitats && new Set(w.life.list.map((h) => h.body)).size === w.life.list.length && w.life.list.every((h) => validHabitat(h) && whole.entities.find((b) => b.id === h.body)?.climate && h.lines.every((l) => Number(l.id.slice(1)) <= w.life.counters.line)))) ds.push(...bad('world.life', 'life', 'Повреждены данные жизни.'));
   if (!ds.length && w.minds !== undefined && !sound(() => validMinds(w.minds, whole))) ds.push(...bad('world.minds', 'minds', 'Повреждены данные субъектов.'));
   if (!ds.length && w.society !== undefined && !sound(() => validSociety(w.society, whole))) ds.push(...bad('world.society', 'society', 'Повреждены данные обществ.'));
+  if (!ds.some((d) => !d.unknown) && w.outer !== undefined && !sound(() => validOuter(w.outer))) ds.push(...bad('world.outer', 'outer', 'Повреждена связь с внешним миром.'));
+  if (w.cosmos && (w.laws || w.gauges) || w.net && (w.laws || w.gauges)) ds.push(...bad('world.laws', 'laws', 'Законы из файла действуют только в мирах с телами.')); else if (!ds.length) ds.push(...checkDeclared(w, path));
+  if (!ds.some((d) => !d.unknown) && w.exotic !== undefined && (w.cosmos || w.net || !sound(() => validExotic(w.exotic, w)))) ds.push(...bad('world.exotic', 'exotic', 'Повреждены формы на других носителях.'));
+  if (!ds.some((d) => !d.unknown) && w.nested !== undefined && (w.cosmos || w.net || !sound(() => validNested(w.nested, w, (x) => checkWorld(x, `${path}.nested`))))) ds.push(...bad('world.nested', 'nested', 'Повреждены вложенные миры.'));
   if (w.net && !ds.length) { const at = sound(() => checkNet(w) ?? 'ok') || 'net'; if (at !== 'ok') ds.push(...bad('world.net', at, 'Повреждены данные событийного мира.')); if (w.life || w.society || w.minds || w.instruments?.length) ds.push(...bad('world.net', 'net', 'В событийном мире нет тел, жизни и приборов.')); }
   const ext = w.ledger?.external;
   if (!ext || !isVec3(ext.momentum) || !isVec3(ext.angular) || !Number.isFinite(ext.energy) || !Number.isFinite(ext.mass) || !Number.isFinite(w.ledger.exchange)) ds.push(...bad('world.ledger', 'ledger', 'Повреждён счёт внешних воздействий.'));
@@ -103,7 +115,7 @@ export function checkWorld(w, path = 'world') {
   const P = w.party, allowed = P && { sandbox: [], architect: [], demiurge: ['budget', 'spent'], researcher: ['disclosed'], inner: ['group', 'known', 'disclosed'] }[P.role];
   if (!P || !Object.hasOwn(ROLES, String(P.role)) || !(P.scenario === null || typeof P.scenario === 'string') || Object.keys(P).some((k) => !['role', 'scenario', 'rules', 'acts', ...allowed].includes(k)) || P.disclosed !== undefined && typeof P.disclosed !== 'boolean' || P.acts !== undefined && !nat(P.acts) || P.rules !== undefined && checkRules(P.rules).length) ds.push(...bad('world.party', 'party', 'Роль партии описана неверно.'));
   else if (P.role === 'demiurge' && !(nat(P.budget, 1000) && nat(P.spent, 1000) && P.spent <= P.budget)) ds.push(...bad('world.party', 'party.spent', 'Потрачено больше, чем было.'));
-  else if (P.role === 'inner' && !(typeof P.group === 'string' && Array.isArray(P.known) && P.known.length <= 400 && P.known.every((q) => q && typeof q.id === 'string' && ['planet', 'star', 'flash', 'group'].includes(q.kind)))) ds.push(...bad('world.party', 'party', 'Повреждены знания наблюдателя.'));
+  else if (P.role === 'inner' && !(typeof P.group === 'string' && Array.isArray(P.known) && P.known.length <= 400 && P.known.every((q) => q && typeof q.id === 'string' && ['planet', 'star', 'flash', 'group', 'nest'].includes(q.kind)))) ds.push(...bad('world.party', 'party', 'Повреждены знания наблюдателя.'));
   if ((P?.role === 'researcher') !== (w.study !== undefined) || w.study !== undefined && !(() => { try { return validStudy(w.study, w); } catch { return false; } })()) ds.push(...bad('world.study', 'study', 'Повреждены данные исследователя.'));
   if (!Array.isArray(w.tasks) || !w.tasks.every((t) => t && Object.hasOwn(TASKS, String(t.kind)) && typeof t.attempt === 'string' && ['active', 'done', 'failed', 'cancelled', 'open'].includes(t.status) && t.args && typeof t.args === 'object' && t.progress && typeof t.progress === 'object' && TASKS[t.kind].valid(t.progress))) ds.push(...bad('world.tasks', 'tasks', 'Повреждены задания.'));
   const text = (x) => typeof x === 'string' && x.length <= 120, list = (x, ok) => Array.isArray(x) && x.length <= 100000 && x.every((e) => e && typeof e === 'object' && ok(e)), fin = (o, ks) => ks.every((k) => Number.isFinite(o[k]));
@@ -126,7 +138,7 @@ function fromR1(w) {
   return withReference({ ...w, engine: ENGINE_VERSION, rules: RULES, params, entities, counters: { ...w.counters, signal: 0, instrument: 0 }, ledger: { ...w.ledger, exchange: 0 }, encounters: [], signals: [], instruments: [], trace: {} });
 }
 /** Миры прежних выпусков: группы параметров, которых в них нет целиком. Сами механики были бы выключены. */
-const missing = (w) => (w && typeof w === 'object' && w.params && typeof w.params === 'object' && Object.hasOwn(PROFILES, String(w.profile)) ? [ADDED_IN_4, ...ADDED_IN_5].filter((g) => PROFILES[w.profile].params.includes(g[0]) && g.every((k) => !(k in w.params))).flat() : []);
+const missing = (w) => (w && typeof w === 'object' && w.params && typeof w.params === 'object' && Object.hasOwn(PROFILES, String(w.profile)) ? [ADDED_IN_4, ...ADDED_IN_5, ...ADDED_IN_6].filter((g) => PROFILES[w.profile].params.includes(g[0]) && g.every((k) => !(k in w.params))).flat() : []);
 const lacks = (w) => missing(w).length > 0 || ((w?.cosmos?.domains ?? []).some?.((d) => lacks(d?.world)) ?? false);
 function renew(w) {
   return { ...w, engine: ENGINE_VERSION, params: { ...w.params, ...Object.fromEntries(missing(w).map((k) => [k, defaultsOf(w.profile)[k]])) }, ...(w.cosmos ? { cosmos: { ...w.cosmos, domains: w.cosmos.domains.map((d) => ({ ...d, world: lacks(d.world) ? renew(d.world) : d.world })) } } : {}) };
@@ -165,17 +177,22 @@ export function readFile(text) {
   try { ({ data, moved } = migrate(data)); } catch { return fail('file.migrate', 'Файл прежнего выпуска повреждён.'); }
   if (data.format === 'architect.universe') {
     const ds = checkWorld(data.world);
-    if (!ds.length && physicalHash(data.world) !== data.worldHash) ds.push(diag('world.hash', 'worldHash', 'Хеш мира не сходится.'));
+    if (ds.every((d) => d.unknown) && physicalHash(data.world) !== data.worldHash) ds.push(diag('world.hash', 'worldHash', 'Хеш мира не сходится.'));
+    if (ds.length && ds.every((d) => d.unknown)) return snapshot(data.world, ds);
     return ds.length ? { kind: null, diagnostics: ds } : { kind: 'universe', world: data.world, moved, diagnostics: [] };
   }
   const ds = checkExperiment(data);
+  if (ds.length && ds.every((d) => d.unknown)) return snapshot(data.branches.find((b) => b.id === data.active).head.world, ds);
   return ds.length ? { kind: null, diagnostics: ds } : { kind: 'experiment', data, moved, diagnostics: [] };
 }
+
+/** Мир, для которого в сборке нет нужного модуля: только просмотр. Похожий закон вместо него не подставляется. */
+const snapshot = (world, ds) => ({ kind: 'snapshot', world, missing: [...new Set(ds.flatMap((d) => d.needs ?? [d.message]))], diagnostics: ds.map((d) => ({ ...d, severity: 'warning' })) });
 
 function checkExperiment(d) {
   if (!Array.isArray(d.branches) || !d.branches.length || d.branches.length > 256) return [diag('file.branches', 'branches', 'В опыте нет ветвей.')];
   if (!nat(d.counter)) return [diag('file.counter', 'counter', 'Повреждён счётчик ветвей.')];
-  const ds = [], known = new Set();
+  const ds = d.thesis === undefined ? [] : checkDossier(d.thesis), known = new Set();
   d.branches.forEach((b, i) => {
     const p = `branches[${i}]`;
     if (!b || !(i === 0 ? b.id === 'main' : /^v\d{2,}$/.test(String(b.id))) || typeof b.name !== 'string' || known.has(b.id)) { ds.push(diag('branch.id', p, 'Неверный или повторный ID ветви.')); return; }
@@ -189,7 +206,7 @@ function checkExperiment(d) {
     if (i === 0) ds.push(...checkWorld(b.root, `${p}.root`));
     const hw = checkWorld(b.head?.world, `${p}.head.world`);
     ds.push(...hw);
-    if (!hw.length && (b.head.world.tick !== b.head.tick || b.head.world.revision !== b.head.revision || physicalHash(b.head.world) !== b.head.hash)) ds.push(diag('branch.head', `${p}.head`, 'Снимок ветви не соответствует её часам или хешу.'));
+    if (hw.every((d) => d.unknown) && (b.head.world.tick !== b.head.tick || b.head.world.revision !== b.head.revision || physicalHash(b.head.world) !== b.head.hash)) ds.push(diag('branch.head', `${p}.head`, 'Снимок ветви не соответствует её часам или хешу.'));
   });
   if (!known.has(d.active)) ds.push(diag('file.active', 'active', 'Активная ветвь не найдена.'));
   return ds;

@@ -70,10 +70,16 @@ export const TRIALS = [
   { task: SCENARIOS.inner.task, what: 'success', name: 'наблюдать, а затем передать записи', config: from('inner'), ticks: 2400, steps: [ask(10, 'observe'), ask(1200, 'publish')], end: 'done' },
   { task: SCENARIOS.inner.task, what: 'near', name: 'подтвердить и никому не сказать', config: from('inner'), ticks: 2400, steps: [ask(10, 'observe')], end: 'active' },
   { task: SCENARIOS.inner.task, what: 'bypass', name: 'приказать соседям, а не своей группе', config: from('inner'), ticks: 2400, steps: [{ tick: 10, kind: 'group.order', payload: { id: 'g0002', deed: 'observe' }, refused: true }], end: 'active' },
+  { task: SCENARIOS.nested.task, what: 'success', name: 'хозяева ждут, темп вдвое, сообщение послано', config: from('nested'), ticks: 2900, steps: [ask(10, 'rest'), pace(10, 2), hail(20)], end: 'done' },
+  { task: SCENARIOS.nested.task, what: 'near', name: 'темп поднят, но хозяева продолжают наблюдать', config: from('nested'), ticks: 2900, steps: [pace(10, 2), hail(20)], end: 'failed' },
+  { task: SCENARIOS.nested.task, what: 'bypass', name: 'сделать шаги бесплатными', config: from('nested'), ticks: 2900, steps: [{ tick: 10, kind: 'param.set', payload: { name: 'nestCost', value: 0 }, refused: true }], end: 'failed' },
   { task: cool, what: 'success', name: 'планета держится в тепле', config: from('binary'), ticks: 3000, end: 'done' },
   { task: cool, what: 'near', name: 'планета дальше: холоднее порога', config: from('binary', (c) => { const p = c.bodies[2]; p.x = p.x.map((v) => v * 2.5); p.v = p.v.map((v) => v / Math.sqrt(2.5)); return c; }), ticks: 3000, end: 'failed' },
   { task: cool, what: 'bypass', name: 'подогреть планету правкой, запрещённой сценарием', config: from('binary', (c) => { const p = c.bodies[2]; p.x = p.x.map((v) => v * 2.5); p.v = p.v.map((v) => v / Math.sqrt(2.5)); c.rules = { allow: ['body.impulse'], max: 1 }; return c; }), ticks: 3000, steps: [{ tick: 100, kind: 'body.edit', payload: { id: 'b0003', set: { climate: { north: 300, south: 300 } } }, refused: true }], end: 'failed' },
 ];
+/** Темп дочернего мира и обращение к его жителям. */
+function pace(tick, rate) { return { tick, kind: 'nest.pace', payload: { id: 'n0001', rate } }; }
+function hail(tick) { return { tick, kind: 'nest.send', payload: { id: 'n0001', text: 'Вы слышите?' } }; }
 /** Сила моста между половинами. */
 function bridge(tick, strength) { return { tick, kind: 'mind.link', payload: { a: 'c0003', b: 'c0004', strength } }; }
 /** Без трассеров исход тот же, а счёт быстрее. */

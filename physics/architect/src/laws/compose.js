@@ -3,7 +3,7 @@
 import { diag } from './params.js';
 
 /** Порядок фаз такта: чтение значения из более поздней фазы — это всегда прошлый такт. */
-export const PHASES = ['space', 'dynamics', 'contacts', 'portals', 'matter', 'climate', 'life', 'minds', 'society', 'net', 'signals', 'channels', 'rules'];
+export const PHASES = ['space', 'dynamics', 'contacts', 'portals', 'matter', 'climate', 'life', 'minds', 'exotic', 'society', 'nested', 'net', 'signals', 'channels', 'rules'];
 
 /**
  * @param modules [{id, label, requires, provides, reads: {поле: единица | {unit, from: 'now'|'last'}}, writes: {поле: единица}, phase, conflicts, merge}]

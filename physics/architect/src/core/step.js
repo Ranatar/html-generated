@@ -1,8 +1,12 @@
 // Один такт: либо целиком новый мир, либо прежний с описанием сбоя.
 import { stepNet } from '../paradigms/index.js';
 import { runPending, pushEvent } from './commands.js';
-import { sortedBodies, stepLength, settle, withHabitats, LIMITS } from './world.js';
-import { stepCosmos } from './cosmos.js';
+import { createWorld, sortedBodies, stepLength, settle, withHabitats, LIMITS } from './world.js';
+import { stepCosmos, tagEvent } from './cosmos.js';
+import { listen, runNested } from '../systems/nested.js';
+import { applyLaws, runGauges } from '../systems/declared.js';
+import { runExotic } from '../systems/exotic.js';
+import { NEST_ACTIONS } from '../systems/nested-commands.js';
 import { fieldOf, SimError } from '../systems/gravity.js';
 import { applyKicks } from '../systems/kicks.js';
 import { resolveContacts } from '../systems/contacts.js';
@@ -84,6 +88,7 @@ function advance(w0) {
     bodies = applyKicks(bodies, { seed: w.seed, tick: w.tick, sigma: params.noiseSigma, h, ledger });
   }
   if (w.structures?.zones.length) { const r = applyZones(w.structures.zones, bodies, w.tick * h, h); bodies = r.bodies; const e = ledger.external; ledger = { ...ledger, external: { ...e, energy: e.energy + r.energy, momentum: add(e.momentum, r.momentum), angular: add(e.angular, r.angular) } }; }
+  if (w.laws?.length) { const r = applyLaws(w.laws, bodies, { t: w.tick * h, h, p: params }); bodies = r.bodies; const e = ledger.external; ledger = { ...ledger, external: { ...e, energy: e.energy + r.energy, momentum: add(e.momentum, r.momentum), angular: add(e.angular, r.angular), ...(r.heat !== 0 || e.heat !== undefined ? { heat: (e.heat ?? 0) + r.heat } : {}) } }; }
   const merges = [];
   // такт делится на подшаги только при сближении; границы подшагов кратны h/MAX_SUB и зависят лишь от состояния
   for (let at = 0; at < MAX_SUB;) {
@@ -201,10 +206,17 @@ function advance(w0) {
   if (params.life && params.life !== 'off') { const r = biosphere(w, { h, start, bodies: here, light: climate.light, kin, real, tell }); w = { ...w, life: r.life, ...(r.society ? { society: r.society } : {}) }; } // счётчики событий ведёт внешний w
   if (w.minds && heirs.size) w = { ...w, minds: { ...w.minds, carriers: w.minds.carriers.map((c) => { let id = c.body; while (heirs.has(id)) id = heirs.get(id); return id === c.body ? c : { ...c, body: id }; }) } };
   if (w.minds) { const r = runMinds(w.minds, params, h, w.tick * h, new Set(here.map((b) => b.id))); w = { ...w, minds: r.minds }; for (const f of r.events) tell('minds', f); }
+  if (w.exotic && params.exotic === 'on') { const r = runExotic(w.exotic, { p: params, h, t: w.tick * h, bodies: here, lights: lightSources(bodies, params), heirs }); w = { ...w, exotic: r.exotic }; for (const f of r.events) tell('exotic', f); }
   if (w.society && params.society === 'on') {
     const lights = lightSources(bodies, params).sort((p, q) => q.L - p.L || (p.b.id < q.b.id ? -1 : 1)), before = new Map(start.map((b) => [b.id, b.x]));
-    const r = runSociety(w.society, { p: params, h, t: w.tick * h, seed: w.seed, before, bodies: here, lights, signals: [...w.signals, ...fresh(events, bodies, w)], heirs, habitats: w.life ?? null, hold: w.party.role === 'inner' ? w.party.group : null, trace: w.trace });
+    const r = runSociety(w.society, { p: params, h, t: w.tick * h, seed: w.seed, before, bodies: here, lights, signals: [...w.signals, ...fresh(events, bodies, w)], heirs, habitats: w.life ?? null, hold: w.party.role === 'inner' ? w.party.group : null, trace: w.trace, nested: w.nested, level: w.outer?.level ?? 0, depth: w.outer?.depth ?? params.nestDepth });
     w = { ...w, society: r.society, ...(r.habitats ? { life: r.habitats } : {}) }; for (const f of r.events) tell('society', f);
+    for (const a of r.asks) { const x = askNested(w, a); if (x.w) w = x.w; tell('nested', x.event); }
+  }
+  if (w.outer) { const r = listen(w, w.tick * h); w = r.w; for (const f of r.events) tell('nested', f); }
+  if (w.nested && params.nesting === 'on' && params.society === 'on') {
+    const record = (q, e, inner) => { events.push(tagEvent(q, e, inner, { tick: w.tick, t: w.tick * h })); w = { ...w, counters: { ...w.counters, event: w.counters.event + 1 } }; };
+    const r = runNested(w.nested, w.society, { p: params, h, t: w.tick * h, at: new Map(here.map((b) => [b.id, b])), advance: step, record }); w = { ...w, nested: r.nested, ...(r.society ? { society: r.society } : {}) }; for (const f of r.events) tell('nested', f);
   }
   // законы жизни и обществ могли быть выключены: пустых ссылок после слияния остаться не должно
   if (w.life || w.society || w.minds) { const r = evict(w, w.tick * h, heirs); if (r.w !== w) { w = r.w; for (const f of r.events) tell('life', f); } }
@@ -219,6 +231,7 @@ function advance(w0) {
   const got = deliver(w, start, w0.tick, was);
   w = { ...w, signals: got.signals, instruments: got.instruments };
   for (const f of got.events) emit({ phase: 'signals', ...f });
+  if (w.gauges?.length) { const r = runGauges(w.gauges, here, { t: w.tick * h, h, p: params, seed: w.seed, heirs }); if (r.gauges !== w.gauges) w = { ...w, gauges: r.gauges }; for (const f of r.events) emit({ phase: 'signals', ...f }); }
   // 7. Задания
   if (w.tasks.some((t) => t.status === 'active')) {
     const r = runTasks(w, merges, events);
@@ -228,9 +241,17 @@ function advance(w0) {
   if (w.study) w = observe(w);
   if (w.party.role === 'inner') w = remember(w);
   // ссылка на причину нужна живым телам и тем источникам света, по которым планеты ещё остывают
-  if (events.length) { const alive = new Set(here.flatMap((b) => (b.climate?.source ? [b.id, b.climate.source] : [b.id])).concat(w.minds ? w.minds.subjects.map((q) => q.id) : [], w.society ? w.society.groups.map((g) => g.id) : [], w.cosmos ? [...w.cosmos.domains, ...(w.cosmos.grid?.halos ?? [])].map((d) => d.id) : [])); if (Object.keys(w.trace).some((id) => !alive.has(id))) w = { ...w, trace: Object.fromEntries(Object.entries(w.trace).filter(([id]) => alive.has(id))) }; }
+  if (events.length) { const alive = new Set(here.flatMap((b) => (b.climate?.source ? [b.id, b.climate.source] : [b.id])).concat(w.minds ? w.minds.subjects.map((q) => q.id) : [], w.society ? w.society.groups.map((g) => g.id) : [], w.nested ? w.nested.sims.concat(w.nested.copies).map((q) => q.id) : [], w.exotic ? w.exotic.list.map((q) => q.id) : [], w.cosmos ? [...w.cosmos.domains, ...(w.cosmos.grid?.halos ?? [])].map((d) => d.id) : [])); if (Object.keys(w.trace).some((id) => !alive.has(id))) w = { ...w, trace: Object.fromEntries(Object.entries(w.trace).filter(([id]) => alive.has(id))) }; }
   fieldCache.set(w.entities, new WeakMap([[w.params, { field, strings: w.structures?.strings }]]));
   return { world: w, events, diagnostics: pend.diagnostics, ok: true };
+}
+
+/** Решение группы о вложенном мире. Отказ — тоже событие, если её об этом просили. */
+function askNested(w, a) {
+  const t = w.tick * stepLength(w), own = w.nested?.sims.find((q) => q.host === a.group && q.phase !== 'ended'), kept = w.nested?.copies.find((c) => c.holder === a.group && !c.way && (a.to === undefined || c.id === a.to));
+  const r = a.deed === 'nest' ? NEST_ACTIONS.create(w, { group: a.group, template: a.template ?? 'pair' }, t, createWorld) : a.deed === 'backup' ? NEST_ACTIONS.copy(w, { id: own?.id, ...(a.to ? { to: a.to } : {}) }, t) : a.deed === 'speak' ? NEST_ACTIONS.send(w, { id: own?.id, text: a.text ?? 'Мы вас слышим. Ответьте.' }, t) : NEST_ACTIONS.restore(w, { copy: kept?.id }, t);
+  const why = a.deed === 'revive' && !kept ? 'Сохранённой копии у группы нет.' : ['backup', 'speak'].includes(a.deed) && !own ? 'Вложенного мира у группы нет.' : r.ds?.[0].message;
+  return r.ds ? { event: { kind: 'group.failed', participants: [a.group], ruleId: 'nest.step', facts: { name: a.name, deed: a.deed, why } } } : { w: r.w, event: { kind: r.kind, participants: r.who, ruleId: 'nest.step', facts: r.facts } };
 }
 
 /** Вспышки этого такта ещё не записаны в сигналы, но группы рядом могут увидеть их сразу. */

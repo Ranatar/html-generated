@@ -1,0 +1,283 @@
+{
+ "format": "architect.thesis",
+ "schemaVersion": "1.0",
+ "engineVersion": "0.6.0",
+ "dossier": {
+  "source": {
+   "system": "philosynth",
+   "concept": "PS-0000-DEMO",
+   "title": "Учебная концепция",
+   "revision": "1.0.0.0"
+  },
+  "theses": [
+   {
+    "id": "О-1",
+    "text": "Устойчивость системы — свойство отношения, а не вещей.",
+    "kind": "Онтологический",
+    "novelty": "",
+    "related": [],
+    "interpretation": "Одна и та же пара тел устойчива или неустойчива в зависимости от их взаимного движения.",
+    "limits": [
+     "Речь о двух телах и ньютоновом тяготении."
+    ],
+    "forms": [
+     {
+      "id": "f1",
+      "rule": "circle",
+      "title": "Отношение подобрано",
+      "interpretation": "Устойчивость = малая вытянутость орбиты.",
+      "assumptions": [
+       "Других тел нет"
+      ],
+      "limits": [],
+      "expected": {
+       "body": null,
+       "tolerance": 0,
+       "text": "Орбита останется почти круговой.",
+       "metric": "e",
+       "op": "<=",
+       "value": 0.02,
+       "at": 4
+      }
+     },
+     {
+      "id": "f2",
+      "rule": "fast",
+      "title": "Отношение нарушено",
+      "interpretation": "Те же вещи, другое отношение.",
+      "assumptions": [
+       "Других тел нет"
+      ],
+      "limits": [
+       "Вытянутая орбита тоже не распадается: «устойчивость» здесь понята узко."
+      ],
+      "expected": {
+       "body": null,
+       "tolerance": 0,
+       "text": "Орбита останется почти круговой.",
+       "metric": "e",
+       "op": "<=",
+       "value": 0.02,
+       "at": 4
+      }
+     }
+    ],
+    "comments": [
+     "Что значит «свойство отношения» вне движения тел, правилами не выражено."
+    ]
+   }
+  ],
+  "rules": [
+   {
+    "id": "circle",
+    "version": 1,
+    "title": "Пара с круговой скоростью",
+    "note": "",
+    "config": {
+     "profile": "orbital.dimensionless.v1",
+     "seed": "orbit-0001",
+     "scenario": null,
+     "params": {
+      "G": 1,
+      "epsilon": 0,
+      "noiseSigma": 0
+     },
+     "bodies": [
+      {
+       "kind": "star",
+       "name": "Звезда",
+       "m": 1,
+       "r": 0.008,
+       "x": [
+        -0.0009990009990009992,
+        0,
+        0
+       ],
+       "v": [
+        0,
+        -0.0009995003746877734,
+        0
+       ]
+      },
+      {
+       "kind": "planet",
+       "name": "Планета",
+       "m": 0.001,
+       "r": 0.004,
+       "x": [
+        0.9990009990009991,
+        0,
+        0
+       ],
+       "v": [
+        0,
+        0.9995003746877733,
+        0
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "fast",
+    "version": 1,
+    "title": "Та же пара, скорость больше на пятую часть",
+    "note": "",
+    "config": {
+     "profile": "orbital.dimensionless.v1",
+     "seed": "orbit-0001",
+     "scenario": null,
+     "params": {
+      "G": 1,
+      "epsilon": 0,
+      "noiseSigma": 0
+     },
+     "bodies": [
+      {
+       "kind": "star",
+       "name": "Звезда",
+       "m": 1,
+       "r": 0.008,
+       "x": [
+        -0.0009990009990009992,
+        0,
+        0
+       ],
+       "v": [
+        0,
+        -0.001199400449625328,
+        0
+       ]
+      },
+      {
+       "kind": "planet",
+       "name": "Планета",
+       "m": 0.001,
+       "r": 0.004,
+       "x": [
+        0.9990009990009991,
+        0,
+        0
+       ],
+       "v": [
+        0,
+        1.1994004496253279,
+        0
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "experiments": [
+   {
+    "id": "e1",
+    "thesis": "О-1",
+    "form": "f1",
+    "rule": "circle",
+    "ruleVersion": 1,
+    "engine": "0.6.0",
+    "rules": {
+     "gravity.parts": 1,
+     "gravity.tree": 1,
+     "integrator.verlet-substeps": 1,
+     "contact.merge": 2,
+     "contact.eject": 1,
+     "kicks.philox": 1,
+     "star.table": 1,
+     "cloud.form": 1,
+     "quasar.accretion": 1,
+     "galaxy.encounter": 1,
+     "climate.hemispheres": 1,
+     "signal.front": 1
+    },
+    "seed": "orbit-0001",
+    "startHash": "1630bf6c17b69c9e04e18472dcb4bbceb3b028057fdb022657988cc22c59883f",
+    "worldHash": "c85e9a5a86e8e0c230824149a7fa74902f00a697c1b173772898986f2f7a4146",
+    "tick": 960,
+    "t": 4,
+    "observed": {
+     "value": 0.000007897418404406759,
+     "unit": "",
+     "t": 4
+    },
+    "expected": {
+     "body": null,
+     "tolerance": 0,
+     "text": "Орбита останется почти круговой.",
+     "metric": "e",
+     "op": "<=",
+     "value": 0.02,
+     "at": 4
+    },
+    "verdict": "fits",
+    "counterexample": null,
+    "note": "",
+    "file": null,
+    "edited": false
+   },
+   {
+    "id": "e2",
+    "thesis": "О-1",
+    "form": "f2",
+    "rule": "fast",
+    "ruleVersion": 1,
+    "engine": "0.6.0",
+    "rules": {
+     "gravity.parts": 1,
+     "gravity.tree": 1,
+     "integrator.verlet-substeps": 1,
+     "contact.merge": 2,
+     "contact.eject": 1,
+     "kicks.philox": 1,
+     "star.table": 1,
+     "cloud.form": 1,
+     "quasar.accretion": 1,
+     "galaxy.encounter": 1,
+     "climate.hemispheres": 1,
+     "signal.front": 1
+    },
+    "seed": "orbit-0001",
+    "startHash": "dc868df82e69408d8dc223be9df1ebf654d578bd0b30b3e7bbd284c0f624f6dc",
+    "worldHash": "0e2dd666673790515bde96f8b1c64e1aa3c6f3b0281be3e4b382909f78163b6b",
+    "tick": 960,
+    "t": 4,
+    "observed": {
+     "value": 0.4400044729452562,
+     "unit": "",
+     "t": 4
+    },
+    "expected": {
+     "body": null,
+     "tolerance": 0,
+     "text": "Орбита останется почти круговой.",
+     "metric": "e",
+     "op": "<=",
+     "value": 0.02,
+     "at": 4
+    },
+    "verdict": "contradicts",
+    "counterexample": "Эксцентриситет: 0,440004 при t = 4, а ожидалось не больше 0,02",
+    "note": "",
+    "file": null,
+    "edited": false
+   }
+  ],
+  "equivalences": [
+   {
+    "thesis": "О-1",
+    "a": "f1",
+    "b": "f2",
+    "metric": "distance",
+    "body": null,
+    "tolerance": 0.01,
+    "until": 0.22,
+    "same": false,
+    "at": 0.22,
+    "condition": "Расхождение больше допуска 0,01 L с момента t = 0,22."
+   }
+  ]
+ },
+ "contentHash": "6e90146db2141b32229945b708ad1c6e82e52d091e85fcdabc33413ef1de9d2c",
+ "createdAt": "2027-01-01T00:00:00.000Z"
+}

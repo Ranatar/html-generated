@@ -3,6 +3,7 @@ import { agentConfig, branesConfig, emergentismConfig, hiddenConfig, holographyC
 import { barycentric, circularSpeed } from '../systems/orbit.js';
 import { rotationSpeed } from '../systems/gravity.js';
 import { uniform2 } from '../core/philox.js';
+import { carriersConfig, nestedConfig } from './nested.js';
 import { solarConfig } from './solar.js';
 import { genesisConfig, wasteConfig, ladderConfig, lastLightConfig, observatoriesConfig, questionConfig, theseusConfig, splitMindConfig } from './living.js';
 
@@ -137,6 +138,8 @@ export const SCENARIOS = {
   observatories: { group: 'Общества', title: 'Две обсерватории', text: 'Гигант вот-вот взорвётся. Ближняя обсерватория поймёт это первой. Оборвите канал в копии и сравните судьбу дальней колонии.', config: () => observatoriesConfig(), task: { kind: 'society.warning', args: { near: 'g0001', far: 'g0002' } }, view: { speed: 0.25, radius: 70, metric: 'people', select: 'b0003' } },
   question: { group: 'Общества', title: 'Ошибочная гипотеза', text: 'Астрономы уверены, что их солнце неизменно. Скоро оно перестанет быть таким. Когда они это заметят?', config: () => questionConfig(), task: { kind: 'society.question', args: { group: 'g0001', deadline: 20 } }, view: { speed: 1, metric: 'missPrediction', select: 'b0002' } },
   theseus: { group: 'Субъекты', title: 'Корабль Тесея', text: 'Один субъект на пяти носителях. Замените их по одному, снимите копию, прервите процесс — и спросите каждый критерий, тот ли он ещё.', config: () => theseusConfig(), task: { kind: 'mind.ship', args: { subject: 's0001' } }, view: { speed: 0.5, metric: 'subjects', select: 'b0002' } },
+  nested: { group: 'Вложенные миры', title: 'Мир в мире', text: 'Группа считает собственный маленький мир и платит за каждый его шаг. Хватит ли запаса, чтобы потомок прожил свою историю и ответил на сообщение?', config: () => nestedConfig(), task: { kind: 'nest.history', args: { group: 'g0001', history: 15, people: 0.5, deadline: 12 } }, view: { speed: 0.5, radius: 4, metric: 'nestTime', select: 'b0002' } },
+  carriers: { group: 'Вложенные миры', title: 'Другие носители', text: 'Плазменный узел в звезде, сеть планет и рой пылинок — формы с объявленными правилами устойчивости, обмена и гибели. Что погибнет первым, если погасить свет?', config: () => carriersConfig(), task: null, view: { speed: 1, radius: 3, metric: 'formsAlive', select: 'b0001' } },
   trace: { group: 'Роли', title: 'След вмешательства', text: 'К колонии летит камень. Спасите её в пределах бюджета — и так, чтобы обсерватория ничего не заподозрила.', config: () => traceConfig(), task: { kind: 'trace.rescue', args: { group: 'g0001', people: 100, epoch: 8 } }, view: { speed: 0.5, radius: 3, select: 'b0002' } },
   hidden: { group: 'Роли', title: 'Скрытый мир', text: 'Вы видите одно светило и свои пробы. Что ещё есть в этом мире? Постройте модель и проверьте её на отложенном опыте.', config: () => hiddenConfig(), task: { kind: 'study.solve', args: {} }, view: { speed: 0.5, radius: 4 } },
   inner: { group: 'Роли', title: 'Взгляд изнутри', text: 'Вы решаете за одно сообщество и знаете только то, что есть в его архиве. Объясните своё солнце и успейте рассказать соседям.', config: () => innerConfig(), task: { kind: 'inner.explain', args: {} }, view: { speed: 0.5, radius: 4 } },
@@ -155,5 +158,6 @@ export const SCENARIOS = {
   splitmind: { group: 'Субъекты', title: 'Разделённый разум', text: 'Две половины почти не связаны. Усильте мост — получится один субъект. Ослабьте — и память придётся делить.', config: () => splitMindConfig(), task: { kind: 'mind.split', args: { a: 'c0001', b: 'c0004' } }, view: { speed: 0.5, radius: 3, metric: 'subjects', select: 'b0002' } },
 };
 export { solarConfig };
+export { nestedConfig, carriersConfig };
 export * from './party.js';
 export { genesisConfig, wasteConfig, ladderConfig, lastLightConfig, observatoriesConfig, questionConfig, theseusConfig, splitMindConfig };

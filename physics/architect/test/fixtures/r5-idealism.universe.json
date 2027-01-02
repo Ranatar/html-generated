@@ -1,0 +1,825 @@
+{
+ "format": "architect.universe",
+ "schemaVersion": "2.0",
+ "engineVersion": "0.5.0",
+ "worldHash": "c9217e19dcc887d14b349cc39fc83172179db1337eeaa4d28dbc2fefe85af189",
+ "world": {
+  "format": "architect.world",
+  "schema": "2.0",
+  "engine": "0.5.0",
+  "rules": {
+   "gravity.parts": 1,
+   "gravity.tree": 1,
+   "integrator.verlet-substeps": 1,
+   "contact.merge": 2,
+   "contact.eject": 1,
+   "kicks.philox": 1,
+   "star.table": 1,
+   "cloud.form": 1,
+   "quasar.accretion": 1,
+   "galaxy.encounter": 1,
+   "climate.hemispheres": 1,
+   "signal.front": 1
+  },
+  "worldId": "wffb60e38da84",
+  "branchId": "main",
+  "profile": "event.network.v1",
+  "seed": "idealism-0001",
+  "step": {
+   "num": 1,
+   "den": 10
+  },
+  "params": {
+   "paradigm": "idealism",
+   "quorum": 3,
+   "window": 5,
+   "noticeRate": 1,
+   "driftRate": 0,
+   "hearRate": 0.5,
+   "meeting": "conflict",
+   "privateMemory": "stream",
+   "innerRate": 0.3,
+   "noteRate": 0.1,
+   "keepParts": "yes",
+   "beatTime": 0.5,
+   "turnover": 0.25,
+   "identityBy": "cause",
+   "foldAt": 200,
+   "memoryBudget": 64,
+   "opsBudget": 64,
+   "overflow": "queue",
+   "exchangeRate": 0.5,
+   "forgetRate": 0.1,
+   "flowTime": 5,
+   "detector": "on",
+   "detectAt": 0.3,
+   "detectTime": 2,
+   "actAt": 0.2,
+   "feedback": 0,
+   "cellBits": 1,
+   "storage": "boundary",
+   "holoOverflow": "block",
+   "moveRate": 0.3,
+   "hbar": 1,
+   "copies": 200,
+   "sampleTime": 0.2,
+   "planHorizon": 4,
+   "moveTime": 0.5,
+   "flipRate": 0,
+   "joinAt": 0.6,
+   "joinTime": 0.5,
+   "partAt": 0.3,
+   "partTime": 0.5,
+   "memoryPolicy": "carrier"
+  },
+  "tick": 300,
+  "revision": 0,
+  "halted": null,
+  "entities": [],
+  "pending": [],
+  "applied": [],
+  "counters": {
+   "body": 0,
+   "event": 3,
+   "attempt": 0,
+   "signal": 0,
+   "instrument": 0
+  },
+  "ledger": {
+   "external": {
+    "energy": 0,
+    "momentum": [
+     0,
+     0,
+     0
+    ],
+    "angular": [
+     0,
+     0,
+     0
+    ],
+    "mass": 0
+   },
+   "exchange": 0
+  },
+  "reference": {
+   "tick": 0,
+   "energy": 0,
+   "scale": 0,
+   "momentum": [
+    0,
+    0,
+    0
+   ],
+   "angular": [
+    0,
+    0,
+    0
+   ],
+   "center": [
+    0,
+    0,
+    0
+   ],
+   "external": {
+    "energy": 0,
+    "momentum": [
+     0,
+     0,
+     0
+    ],
+    "angular": [
+     0,
+     0,
+     0
+    ],
+    "mass": 0
+   },
+   "exchange": 0
+  },
+  "encounters": [],
+  "signals": [],
+  "instruments": [],
+  "trace": {},
+  "tasks": [],
+  "party": {
+   "role": "sandbox",
+   "scenario": "idealism"
+  },
+  "net": {
+   "rules": 1,
+   "counters": {
+    "node": 8,
+    "record": 452
+   },
+   "features": [
+    {
+     "id": "f1",
+     "name": "Гора есть"
+    },
+    {
+     "id": "f2",
+     "name": "Река есть"
+    }
+   ],
+   "values": 2,
+   "streams": [
+    {
+     "id": "n0001",
+     "name": "Житель долины 1",
+     "community": "Долина",
+     "primal": false,
+     "view": {
+      "f1": {
+       "value": 1,
+       "t": 0
+      },
+      "f2": {
+       "value": 1,
+       "t": 0
+      }
+     }
+    },
+    {
+     "id": "n0002",
+     "name": "Житель долины 2",
+     "community": "Долина",
+     "primal": false,
+     "view": {
+      "f1": {
+       "value": 1,
+       "t": 0
+      },
+      "f2": {
+       "value": 1,
+       "t": 0
+      }
+     }
+    },
+    {
+     "id": "n0003",
+     "name": "Житель долины 3",
+     "community": "Долина",
+     "primal": false,
+     "view": {
+      "f1": {
+       "value": 1,
+       "t": 0
+      },
+      "f2": {
+       "value": 1,
+       "t": 0
+      }
+     }
+    },
+    {
+     "id": "n0004",
+     "name": "Житель долины 4",
+     "community": "Долина",
+     "primal": false,
+     "view": {
+      "f1": {
+       "value": 1,
+       "t": 0
+      },
+      "f2": {
+       "value": 1,
+       "t": 0
+      }
+     }
+    },
+    {
+     "id": "n0005",
+     "name": "Житель побережья 1",
+     "community": "Побережье",
+     "primal": false,
+     "view": {
+      "f1": {
+       "value": 0,
+       "t": 0
+      },
+      "f2": {
+       "value": 1,
+       "t": 0
+      }
+     }
+    },
+    {
+     "id": "n0006",
+     "name": "Житель побережья 2",
+     "community": "Побережье",
+     "primal": false,
+     "view": {
+      "f1": {
+       "value": 0,
+       "t": 0
+      },
+      "f2": {
+       "value": 1,
+       "t": 0
+      }
+     }
+    },
+    {
+     "id": "n0007",
+     "name": "Житель побережья 3",
+     "community": "Побережье",
+     "primal": false,
+     "view": {
+      "f1": {
+       "value": 0,
+       "t": 0
+      },
+      "f2": {
+       "value": 1,
+       "t": 0
+      }
+     }
+    },
+    {
+     "id": "n0008",
+     "name": "Житель побережья 4",
+     "community": "Побережье",
+     "primal": false,
+     "view": {
+      "f1": {
+       "value": 0,
+       "t": 0
+      },
+      "f2": {
+       "value": 1,
+       "t": 0
+      }
+     }
+    }
+   ],
+   "links": [
+    {
+     "a": "Долина",
+     "b": "Побережье"
+    }
+   ],
+   "records": [
+    {
+     "id": "r0384",
+     "stream": "n0001",
+     "feature": "f2",
+     "value": 1,
+     "t": 25
+    },
+    {
+     "id": "r0385",
+     "stream": "n0004",
+     "feature": "f2",
+     "value": 1,
+     "t": 25.1
+    },
+    {
+     "id": "r0386",
+     "stream": "n0008",
+     "feature": "f1",
+     "value": 0,
+     "t": 25.1
+    },
+    {
+     "id": "r0387",
+     "stream": "n0007",
+     "feature": "f2",
+     "value": 1,
+     "t": 25.400000000000002
+    },
+    {
+     "id": "r0388",
+     "stream": "n0005",
+     "feature": "f1",
+     "value": 0,
+     "t": 25.5
+    },
+    {
+     "id": "r0389",
+     "stream": "n0008",
+     "feature": "f2",
+     "value": 1,
+     "t": 25.5
+    },
+    {
+     "id": "r0390",
+     "stream": "n0002",
+     "feature": "f1",
+     "value": 1,
+     "t": 25.6
+    },
+    {
+     "id": "r0391",
+     "stream": "n0001",
+     "feature": "f2",
+     "value": 1,
+     "t": 25.8
+    },
+    {
+     "id": "r0392",
+     "stream": "n0008",
+     "feature": "f1",
+     "value": 0,
+     "t": 25.8
+    },
+    {
+     "id": "r0393",
+     "stream": "n0007",
+     "feature": "f2",
+     "value": 1,
+     "t": 25.900000000000002
+    },
+    {
+     "id": "r0394",
+     "stream": "n0001",
+     "feature": "f2",
+     "value": 1,
+     "t": 26
+    },
+    {
+     "id": "r0395",
+     "stream": "n0004",
+     "feature": "f2",
+     "value": 1,
+     "t": 26
+    },
+    {
+     "id": "r0396",
+     "stream": "n0006",
+     "feature": "f1",
+     "value": 0,
+     "t": 26
+    },
+    {
+     "id": "r0397",
+     "stream": "n0007",
+     "feature": "f2",
+     "value": 1,
+     "t": 26
+    },
+    {
+     "id": "r0398",
+     "stream": "n0007",
+     "feature": "f2",
+     "value": 1,
+     "t": 26.200000000000003
+    },
+    {
+     "id": "r0399",
+     "stream": "n0005",
+     "feature": "f1",
+     "value": 0,
+     "t": 26.3
+    },
+    {
+     "id": "r0400",
+     "stream": "n0003",
+     "feature": "f1",
+     "value": 1,
+     "t": 26.400000000000002
+    },
+    {
+     "id": "r0401",
+     "stream": "n0003",
+     "feature": "f1",
+     "value": 1,
+     "t": 26.5
+    },
+    {
+     "id": "r0402",
+     "stream": "n0005",
+     "feature": "f2",
+     "value": 1,
+     "t": 26.5
+    },
+    {
+     "id": "r0403",
+     "stream": "n0008",
+     "feature": "f1",
+     "value": 0,
+     "t": 26.5
+    },
+    {
+     "id": "r0404",
+     "stream": "n0008",
+     "feature": "f2",
+     "value": 1,
+     "t": 26.700000000000003
+    },
+    {
+     "id": "r0405",
+     "stream": "n0001",
+     "feature": "f1",
+     "value": 1,
+     "t": 26.900000000000002
+    },
+    {
+     "id": "r0406",
+     "stream": "n0003",
+     "feature": "f1",
+     "value": 1,
+     "t": 26.900000000000002
+    },
+    {
+     "id": "r0407",
+     "stream": "n0002",
+     "feature": "f2",
+     "value": 1,
+     "t": 27
+    },
+    {
+     "id": "r0408",
+     "stream": "n0006",
+     "feature": "f1",
+     "value": 0,
+     "t": 27
+    },
+    {
+     "id": "r0409",
+     "stream": "n0001",
+     "feature": "f1",
+     "value": 1,
+     "t": 27.1
+    },
+    {
+     "id": "r0410",
+     "stream": "n0007",
+     "feature": "f2",
+     "value": 1,
+     "t": 27.200000000000003
+    },
+    {
+     "id": "r0411",
+     "stream": "n0007",
+     "feature": "f2",
+     "value": 1,
+     "t": 27.3
+    },
+    {
+     "id": "r0412",
+     "stream": "n0002",
+     "feature": "f1",
+     "value": 1,
+     "t": 27.400000000000002
+    },
+    {
+     "id": "r0413",
+     "stream": "n0004",
+     "feature": "f1",
+     "value": 1,
+     "t": 27.400000000000002
+    },
+    {
+     "id": "r0414",
+     "stream": "n0002",
+     "feature": "f1",
+     "value": 1,
+     "t": 27.6
+    },
+    {
+     "id": "r0415",
+     "stream": "n0006",
+     "feature": "f1",
+     "value": 0,
+     "t": 27.6
+    },
+    {
+     "id": "r0416",
+     "stream": "n0002",
+     "feature": "f1",
+     "value": 1,
+     "t": 27.700000000000003
+    },
+    {
+     "id": "r0417",
+     "stream": "n0004",
+     "feature": "f1",
+     "value": 1,
+     "t": 27.8
+    },
+    {
+     "id": "r0418",
+     "stream": "n0007",
+     "feature": "f1",
+     "value": 0,
+     "t": 28
+    },
+    {
+     "id": "r0419",
+     "stream": "n0003",
+     "feature": "f2",
+     "value": 1,
+     "t": 28.1
+    },
+    {
+     "id": "r0420",
+     "stream": "n0005",
+     "feature": "f1",
+     "value": 0,
+     "t": 28.1
+    },
+    {
+     "id": "r0421",
+     "stream": "n0005",
+     "feature": "f2",
+     "value": 1,
+     "t": 28.1
+    },
+    {
+     "id": "r0422",
+     "stream": "n0002",
+     "feature": "f1",
+     "value": 1,
+     "t": 28.200000000000003
+    },
+    {
+     "id": "r0423",
+     "stream": "n0003",
+     "feature": "f2",
+     "value": 1,
+     "t": 28.3
+    },
+    {
+     "id": "r0424",
+     "stream": "n0004",
+     "feature": "f1",
+     "value": 1,
+     "t": 28.3
+    },
+    {
+     "id": "r0425",
+     "stream": "n0008",
+     "feature": "f2",
+     "value": 1,
+     "t": 28.3
+    },
+    {
+     "id": "r0426",
+     "stream": "n0004",
+     "feature": "f2",
+     "value": 1,
+     "t": 28.400000000000002
+    },
+    {
+     "id": "r0427",
+     "stream": "n0007",
+     "feature": "f1",
+     "value": 0,
+     "t": 28.5
+    },
+    {
+     "id": "r0428",
+     "stream": "n0002",
+     "feature": "f2",
+     "value": 1,
+     "t": 28.6
+    },
+    {
+     "id": "r0429",
+     "stream": "n0002",
+     "feature": "f2",
+     "value": 1,
+     "t": 28.700000000000003
+    },
+    {
+     "id": "r0430",
+     "stream": "n0004",
+     "feature": "f2",
+     "value": 1,
+     "t": 28.700000000000003
+    },
+    {
+     "id": "r0431",
+     "stream": "n0005",
+     "feature": "f2",
+     "value": 1,
+     "t": 28.700000000000003
+    },
+    {
+     "id": "r0432",
+     "stream": "n0002",
+     "feature": "f1",
+     "value": 1,
+     "t": 28.900000000000002
+    },
+    {
+     "id": "r0433",
+     "stream": "n0002",
+     "feature": "f2",
+     "value": 1,
+     "t": 28.900000000000002
+    },
+    {
+     "id": "r0434",
+     "stream": "n0005",
+     "feature": "f2",
+     "value": 1,
+     "t": 28.900000000000002
+    },
+    {
+     "id": "r0435",
+     "stream": "n0007",
+     "feature": "f2",
+     "value": 1,
+     "t": 28.900000000000002
+    },
+    {
+     "id": "r0436",
+     "stream": "n0002",
+     "feature": "f1",
+     "value": 1,
+     "t": 29
+    },
+    {
+     "id": "r0437",
+     "stream": "n0007",
+     "feature": "f1",
+     "value": 0,
+     "t": 29
+    },
+    {
+     "id": "r0438",
+     "stream": "n0007",
+     "feature": "f2",
+     "value": 1,
+     "t": 29
+    },
+    {
+     "id": "r0439",
+     "stream": "n0006",
+     "feature": "f2",
+     "value": 1,
+     "t": 29.1
+    },
+    {
+     "id": "r0440",
+     "stream": "n0008",
+     "feature": "f1",
+     "value": 0,
+     "t": 29.3
+    },
+    {
+     "id": "r0441",
+     "stream": "n0008",
+     "feature": "f2",
+     "value": 1,
+     "t": 29.3
+    },
+    {
+     "id": "r0442",
+     "stream": "n0003",
+     "feature": "f2",
+     "value": 1,
+     "t": 29.400000000000002
+    },
+    {
+     "id": "r0443",
+     "stream": "n0008",
+     "feature": "f2",
+     "value": 1,
+     "t": 29.5
+    },
+    {
+     "id": "r0444",
+     "stream": "n0002",
+     "feature": "f1",
+     "value": 1,
+     "t": 29.6
+    },
+    {
+     "id": "r0445",
+     "stream": "n0004",
+     "feature": "f1",
+     "value": 1,
+     "t": 29.700000000000003
+    },
+    {
+     "id": "r0446",
+     "stream": "n0004",
+     "feature": "f2",
+     "value": 1,
+     "t": 29.700000000000003
+    },
+    {
+     "id": "r0447",
+     "stream": "n0005",
+     "feature": "f2",
+     "value": 1,
+     "t": 29.700000000000003
+    },
+    {
+     "id": "r0448",
+     "stream": "n0007",
+     "feature": "f1",
+     "value": 0,
+     "t": 29.700000000000003
+    },
+    {
+     "id": "r0449",
+     "stream": "n0005",
+     "feature": "f2",
+     "value": 1,
+     "t": 29.8
+    },
+    {
+     "id": "r0450",
+     "stream": "n0007",
+     "feature": "f2",
+     "value": 1,
+     "t": 29.8
+    },
+    {
+     "id": "r0451",
+     "stream": "n0008",
+     "feature": "f2",
+     "value": 1,
+     "t": 29.900000000000002
+    },
+    {
+     "id": "r0452",
+     "stream": "n0002",
+     "feature": "f2",
+     "value": 1,
+     "t": 30
+    }
+   ],
+   "common": [
+    {
+     "world": "Долина + Побережье",
+     "feature": "f1",
+     "status": "conflict",
+     "value": null,
+     "sources": [
+      "r0406",
+      "r0409",
+      "r0415",
+      "r0420",
+      "r0440",
+      "r0444",
+      "r0445",
+      "r0448"
+     ]
+    },
+    {
+     "world": "Долина + Побережье",
+     "feature": "f2",
+     "status": "settled",
+     "value": 1,
+     "sources": [
+      "r0394",
+      "r0439",
+      "r0442",
+      "r0446",
+      "r0449",
+      "r0450",
+      "r0451",
+      "r0452"
+     ]
+    }
+   ]
+  }
+ },
+ "contentHash": "05bb43ff59fe5f117ed0ac6686d74609a6adedb860ac302fd05ab72723483411",
+ "createdAt": "2027-01-01T00:00:00.000Z"
+}

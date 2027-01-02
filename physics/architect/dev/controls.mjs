@@ -1,6 +1,7 @@
 // Контрольные опыты параметров (T31, D14): для каждого поля реестра — мир, в котором оно действует, и два значения.
 // Потребитель получил значение, если состояние миров разошлось. Там, где поле по условиям не действует, миры обязаны совпасть.
 import { SCENARIOS as S, pairConfig, binaryConfig, galaxiesConfig, cloudConfig, bigbangConfig, genesisConfig, wasteConfig, questionConfig, observatoriesConfig, traceConfig, clusterConfig, dyingConfig, splitMindConfig } from '../src/scenarios/catalog.js';
+import { NEST_TEMPLATES } from '../src/systems/nested-commands.js';
 import * as P from '../src/scenarios/party.js';
 
 const lean = (c) => ({ ...c, bodies: c.bodies.filter((b) => !b.tracer) });
@@ -37,3 +38,11 @@ export const CONTROLS = {
 // объём хранит втрое больше бит: метка, которая на границе не помещается, в объёме помещается
 CONTROLS.storage = [{ ...P.holographyConfig(), net: { width: 6, height: 6, marks: [1, 8, 15, 22, 29] } }, 'boundary', 'volume', 10, [{ tick: 1, kind: 'net.add', payload: { cell: 0 } }]];
 CONTROLS.cellBits = [{ ...P.holographyConfig(), net: { width: 6, height: 6, marks: [1, 8, 15, 22, 29] } }, 1, 2, 10, [{ tick: 1, kind: 'net.add', payload: { cell: 0 } }]];
+// ---------- вложенные миры и другие носители ----------
+const nest = S.nested.config(), rich = { ...nest, rules: undefined, society: { ...nest.society, groups: nest.society.groups.map((g) => ({ ...g, energy: 200 })) } };
+const deepest = (() => { const c = NEST_TEMPLATES.people.config(); return { ...c, params: { ...c.params, nesting: 'on' }, society: { groups: [{ ...c.society.groups[0], energy: 90, tech: [...c.society.groups[0].tech, 'computing'] }] } }; })();
+Object.assign(CONTROLS, {
+  nesting: [{ ...nest, rules: undefined, nested: undefined, society: rich.society }, 'on', 'off', 60], nestDepth: [{ ...rich, nested: { sims: [{ group: 'g0001', config: deepest }] } }, 2, 1, 120], nestActive: [rich, 2, 1, 20, [{ tick: 2, kind: 'nest.create', payload: { group: 'g0001', template: 'pair' } }]],
+  nestQuota: [rich, 1e6, 500, 120], nestPower: [rich, 20000, 200, 120], nestCost: [rich, 0.5, 2, 60], nestMemory: [rich, 0.5, 5, 60], nestChannel: [rich, 0.5, 2, 30, [{ tick: 5, kind: 'nest.send', payload: { id: 'n0001', text: 'Раз' } }]],
+  exotic: [{ ...S.carriers.config(), exotic: undefined }, 'on', 'off', 20, [{ tick: 2, kind: 'form.add', payload: { kind: 'plasma', nodes: ['b0001'] } }]], exoticTime: [S.carriers.config(), 1, 3, 20], exoticUpkeep: [S.carriers.config(), 0.1, 0.5, 20], exoticCopy: [S.carriers.config(), 2, 0.5, 700], networkReach: [S.carriers.config(), 1.6, 0.2, 20], swarmMemory: [S.carriers.config(), 0.15, 1e-3, 20],
+});

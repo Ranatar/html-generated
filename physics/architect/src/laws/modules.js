@@ -4,6 +4,9 @@ import { compose } from './compose.js';
 import { NET_PARAMS } from './params-net.js';
 import { PARADIGMS, warningsOf } from '../paradigms/index.js';
 import { NET_METRICS } from '../history/metrics-net.js';
+import { EXOTIC, NEST } from './params-r6.js';
+import { ruleOf } from '../systems/declared.js';
+import { VARS, unitText } from './expr.js';
 
 const now = (unit) => ({ unit, from: 'now' });
 const has = (...names) => (w) => names.every((n) => PROFILES[w.profile].params.includes(n));
@@ -22,6 +25,8 @@ export const MODULES = [
   { id: 'life', label: 'Жизнь', phase: 'life', active: (w) => has('life')(w) && w.params.life !== 'off', reads: { 'температура': now('K'), 'светимость': 'L☉' }, writes: { 'особи': 'особей', 'сырьё': 'сырья', 'отходы': 'сырья' }, provides: ['среда'], parameters: ['life', 'ecoStep', 'originMode', 'lambda0', 'originTime', 'lifeCapacity', 'mutation', 'wasteRate', 'wasteLimit', 'recycle', 'airFeedback', 'flashLimit', 'divisionTime', 'mindLevel', 'mindRate'], observables: ['population', 'lines', 'diversity', 'births', 'vanished', 'lifeEnergy', 'waste'], tests: ['T25'] },
   { id: 'minds', label: 'Субъекты', phase: 'minds', active: (w) => has('joinAt')(w) && !!w.minds, writes: { 'субъекты': 'субъектов' }, parameters: ['joinAt', 'joinTime', 'partAt', 'partTime', 'memoryPolicy'], observables: ['subjects', 'sameBody', 'sameCause', 'sameMemory', 'mindChanges'], tests: ['T26'] },
   { id: 'society', label: 'Общества', phase: 'society', active: on('society'), reads: { 'температура': now('K'), 'положение': now('L') }, writes: { 'люди': 'человек', 'записи': 'записей' }, parameters: ['society', 'planStep', 'instrumentNoise', 'probeSpeed', 'shelterTime', 'frontLimit', 'groupCapacity', 'orbitSurvey'], observables: ['people', 'records', 'claimsTested', 'missPrediction', 'knowledgeDelay'], tests: ['T27'] },
+  { id: 'exotic', label: 'Другие носители', phase: 'exotic', active: on('exotic'), reads: { 'положение': now('L'), 'светимость': 'L☉' }, writes: { 'формы': 'порядка' }, parameters: EXOTIC, observables: ['formsAlive', 'formsOrder', 'formsCharge'], tests: ['§9.4: формы'] },
+  { id: 'nested', label: 'Вложенные миры', phase: 'nested', active: (w) => on('nesting')(w) && on('society')(w), requires: ['society'], reads: { 'люди': now('человек') }, writes: { 'шаги потомка': 'операций' }, parameters: NEST, observables: ['nestTime', 'nestEnergy', 'nestPaid', 'nestFlow'], tests: ['T33'] },
   { id: 'signals', label: 'Сигналы и приборы', phase: 'signals', active: has('c', 'epsilon'), reads: { 'положение': now('L') }, writes: { 'показания': 'отклик' }, parameters: ['c'], observables: [], tests: ['сигнал приходит через d/c'] },
   { id: 'scale', label: 'Расширение', phase: 'space', active: has('expansion'), provides: ['масштаб'], writes: { 'масштаб': 'доля' }, parameters: ['expansion', 'expP', 't0', 'hubble', 'cycB', 'cycP', 'cycPhase', 'inflH', 'inflN', 'omegaM', 'omegaR'], observables: ['lnScale', 'hubble', 'separation'], tests: ['T20'] },
   { id: 'background', label: 'Фон вещества', phase: 'space', active: has('rho0'), requires: ['масштаб'], reads: { 'масштаб': now('доля') }, writes: { 'вещество': 'M', 'фон': 'K' }, parameters: ['source', 'rho0', 'temp0'], observables: ['density', 'background', 'comoving'], tests: ['стационарный мир: плотность и источник'] },
@@ -37,9 +42,13 @@ export const MODULES = [
 /** Как складываются вклады нескольких законов в одно поле. */
 export const MERGES = { 'масса': 'переносы складываются, сумма по миру постоянна', 'скорость': 'приращения складываются по порядку фаз', 'газ': 'переносы складываются', 'тепло': 'складывается', 'вещество': 'переносы складываются' };
 
+const FIELD = { m: 'масса', r: 'радиус', heat: 'тепло', x: 'положение', v: 'скорость', temperature: 'температура' };
+/** Законы из файла входят в состав наравне со встроенными: что читают, что пишут, цена и версия. */
+export const declaredModules = (w) => (w.laws ?? []).map(({ def, hash }) => { const r = ruleOf(def), fields = r.reads.map((k) => k.replace('other.', '')).filter((k) => FIELD[k]); return { id: `file.${def.id}`, label: def.title, phase: 'dynamics', declared: true, version: def.version, hash, nodes: r.nodes, reads: Object.fromEntries(fields.map((k) => [FIELD[k], unitText(VARS[k].d) || 'доля'])), writes: Object.fromEntries(r.writes.map((x) => (x.to === 'heating' ? ['тепло', 'M·L²/T²'] : ['скорость', 'L/T']))), parameters: [], observables: ['drift'], tests: [] }; });
+
 /** Действующие законы мира и их проверка. extra — добавленные автором модули. */
 export function lawsOf(w, extra = []) {
-  const list = [...MODULES.filter((m) => m.active(w)), ...extra], r = compose(list, { merges: MERGES }), ds = r.diagnostics.slice();
+  const list = [...MODULES.filter((m) => m.active(w)), ...declaredModules(w), ...extra], r = compose(list, { merges: MERGES }), ds = r.diagnostics.slice();
   // предупреждения о сочетаниях, которые счёт выдержит, но опыт обессмыслят
   if (w.params.climate === 'on' && w.params.evolution !== 'on') ds.push(diag('pair.light', 'params.evolution', 'Звёзды светят, но не стареют: светимость постоянна.', undefined, 'info'));
   if (w.params.life !== undefined && w.params.life !== 'off' && w.params.climate !== 'on') ds.push(diag('pair.life', 'params.climate', 'Климат выключен: температура и свет на планетах не меняются, жизнь не получит энергии.', 'Включите климат.', 'warning'));

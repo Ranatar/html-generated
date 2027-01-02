@@ -1,0 +1,949 @@
+{
+ "format": "architect.universe",
+ "schemaVersion": "2.0",
+ "engineVersion": "0.5.0",
+ "worldHash": "10465e8862cf565dcf01529abe32df251de903bcaad47134353cd71d512c0b08",
+ "world": {
+  "format": "architect.world",
+  "schema": "2.0",
+  "engine": "0.5.0",
+  "rules": {
+   "gravity.parts": 1,
+   "gravity.tree": 1,
+   "integrator.verlet-substeps": 1,
+   "contact.merge": 2,
+   "contact.eject": 1,
+   "kicks.philox": 1,
+   "star.table": 1,
+   "cloud.form": 1,
+   "quasar.accretion": 1,
+   "galaxy.encounter": 1,
+   "climate.hemispheres": 1,
+   "signal.front": 1
+  },
+  "worldId": "wd1cbf3804e9f",
+  "branchId": "main",
+  "profile": "cosmic.v1",
+  "seed": "multiverse-0001",
+  "step": {
+   "num": 1,
+   "den": 60
+  },
+  "params": {
+   "expansion": "exponential",
+   "expP": 0.5,
+   "t0": 1,
+   "hubble": 0.05,
+   "cycB": 0.5,
+   "cycP": 10,
+   "cycPhase": 0,
+   "inflH": 5,
+   "inflN": 10,
+   "omegaM": 0.3,
+   "omegaR": 0,
+   "source": "off",
+   "rho0": 1,
+   "temp0": 10,
+   "G": 0.1,
+   "c": 4,
+   "structure": "off",
+   "coolRate": 1,
+   "haloDense": 5,
+   "haloCold": 200,
+   "haloTime": 0.3,
+   "haloShare": 0.5,
+   "cloudTime": 0.5,
+   "cloudMass": 0.5,
+   "starPart": 0.3,
+   "planetTime": 0.5,
+   "planetShare": 0.3,
+   "starLife": 1,
+   "starEject": 0.3,
+   "branes": "off",
+   "braneSpeed": 0.2,
+   "braneTouch": 0.05,
+   "braneShare": 0.25,
+   "braneBounce": 1,
+   "branePull": 0,
+   "quantum": "off",
+   "quantumTime": 0.5,
+   "quantumCopies": 200
+  },
+  "tick": 0,
+  "revision": 0,
+  "halted": null,
+  "entities": [],
+  "pending": [],
+  "applied": [],
+  "counters": {
+   "body": 0,
+   "event": 0,
+   "attempt": 0,
+   "signal": 0,
+   "instrument": 0
+  },
+  "ledger": {
+   "external": {
+    "energy": 0,
+    "momentum": [
+     0,
+     0,
+     0
+    ],
+    "angular": [
+     0,
+     0,
+     0
+    ],
+    "mass": 0
+   },
+   "exchange": 0
+  },
+  "reference": {
+   "tick": 0,
+   "energy": 0,
+   "scale": 0,
+   "momentum": [
+    0,
+    0,
+    0
+   ],
+   "angular": [
+    0,
+    0,
+    0
+   ],
+   "center": [
+    0,
+    0,
+    0
+   ],
+   "external": {
+    "energy": 0,
+    "momentum": [
+     0,
+     0,
+     0
+    ],
+    "angular": [
+     0,
+     0,
+     0
+    ],
+    "mass": 0
+   },
+   "exchange": 0
+  },
+  "encounters": [],
+  "signals": [],
+  "instruments": [],
+  "trace": {},
+  "tasks": [],
+  "party": {
+   "role": "sandbox",
+   "scenario": "multiverse"
+  },
+  "cosmos": {
+   "rules": {
+    "space.scale": 1,
+    "matter.source": 1,
+    "structure.grid": 1,
+    "domain.clock": 1,
+    "channel.parcel": 1
+   },
+   "s": 0,
+   "shift": 0,
+   "since": 0,
+   "volume": 1,
+   "mass": 1,
+   "made": 0,
+   "lost": 0,
+   "temp": 10,
+   "phase": "accelerated",
+   "markers": [],
+   "grid": null,
+   "domains": [
+    {
+     "id": "d1",
+     "name": "Область A",
+     "x": [
+      0,
+      0,
+      0
+     ],
+     "per": {
+      "num": 1,
+      "den": 1
+     },
+     "base": {
+      "tick": 0,
+      "own": 0
+     },
+     "world": {
+      "format": "architect.world",
+      "schema": "2.0",
+      "engine": "0.5.0",
+      "rules": {
+       "gravity.parts": 1,
+       "gravity.tree": 1,
+       "integrator.verlet-substeps": 1,
+       "contact.merge": 2,
+       "contact.eject": 1,
+       "kicks.philox": 1,
+       "star.table": 1,
+       "cloud.form": 1,
+       "quasar.accretion": 1,
+       "galaxy.encounter": 1,
+       "climate.hemispheres": 1,
+       "signal.front": 1
+      },
+      "worldId": "w99b095574166",
+      "branchId": "main",
+      "profile": "orbital.dimensionless.v1",
+      "seed": "multi-a",
+      "step": {
+       "num": 1,
+       "den": 240
+      },
+      "params": {
+       "G": 1,
+       "epsilon": 0,
+       "method": "direct",
+       "theta": 0.5,
+       "contact": "merge",
+       "ejectFraction": 0.1,
+       "horizon": 0.01,
+       "c": 50,
+       "noiseSigma": 0,
+       "evolution": "off",
+       "tau0": 1000,
+       "starRadius": 0.01,
+       "collapse": "quiet",
+       "climate": "off",
+       "eclipses": "off",
+       "gasCooling": 5,
+       "gasCold": 100,
+       "gasDense": 50,
+       "formTime": 0.5,
+       "formShare": 0.3,
+       "life": "off",
+       "ecoStep": 0.05,
+       "originMode": "random",
+       "lambda0": 0.5,
+       "originTime": 1,
+       "lifeCapacity": 1000,
+       "mutation": 1,
+       "wasteRate": 0.15,
+       "wasteLimit": 0.6,
+       "recycle": 0.05,
+       "airFeedback": 0.02,
+       "flashLimit": 5,
+       "divisionTime": 3,
+       "mindLevel": 3,
+       "mindRate": 0.1,
+       "society": "off",
+       "planStep": 0.1,
+       "instrumentNoise": 0.05,
+       "probeSpeed": 2,
+       "shelterTime": 0.5,
+       "frontLimit": 0.001,
+       "groupCapacity": 1000,
+       "orbitSurvey": "off",
+       "joinAt": 0.6,
+       "joinTime": 0.5,
+       "partAt": 0.3,
+       "partTime": 0.5,
+       "memoryPolicy": "carrier"
+      },
+      "tick": 0,
+      "revision": 0,
+      "halted": null,
+      "entities": [
+       {
+        "id": "b0001",
+        "line": "b0001",
+        "kind": "star",
+        "name": "Звезда",
+        "m": 1,
+        "r": 0.008,
+        "x": [
+         -0.0009990009990009992,
+         0,
+         0
+        ],
+        "v": [
+         0,
+         -0.0009995003746877734,
+         0
+        ],
+        "spin": [
+         0,
+         0,
+         0
+        ],
+        "heat": 0,
+        "parents": [],
+        "tracer": false,
+        "star": {
+         "metal": 0.02,
+         "phase": "main",
+         "progress": 0,
+         "progenitor": 0,
+         "fuel": 1
+        }
+       },
+       {
+        "id": "b0002",
+        "line": "b0002",
+        "kind": "planet",
+        "name": "Планета",
+        "m": 0.001,
+        "r": 0.004,
+        "x": [
+         0.9990009990009991,
+         0,
+         0
+        ],
+        "v": [
+         0,
+         0.9995003746877733,
+         0
+        ],
+        "spin": [
+         0,
+         0,
+         0
+        ],
+        "heat": 0,
+        "parents": [],
+        "tracer": false,
+        "climate": {
+         "albedo": 0.3,
+         "greenhouse": 0.395,
+         "transmission": 1,
+         "capacity": 0.00019,
+         "internal": 0,
+         "exchange": 0.0002,
+         "tilt": 0,
+         "node": 0,
+         "cold": 273,
+         "hot": 323,
+         "north": 255,
+         "south": 255,
+         "flux": 0,
+         "stress": 0,
+         "inside": false,
+         "source": null
+        }
+       }
+      ],
+      "pending": [],
+      "applied": [],
+      "counters": {
+       "body": 2,
+       "event": 0,
+       "attempt": 0,
+       "signal": 0,
+       "instrument": 0
+      },
+      "ledger": {
+       "external": {
+        "energy": 0,
+        "momentum": [
+         0,
+         0,
+         0
+        ],
+        "angular": [
+         0,
+         0,
+         0
+        ],
+        "mass": 0
+       },
+       "exchange": 0
+      },
+      "reference": {
+       "tick": 0,
+       "energy": -0.0004999999999999997,
+       "scale": 0.0015,
+       "momentum": [
+        0,
+        0,
+        0
+       ],
+       "angular": [
+        0,
+        0,
+        0.0009995003746877734
+       ],
+       "center": [
+        0,
+        0,
+        0
+       ],
+       "external": {
+        "energy": 0,
+        "momentum": [
+         0,
+         0,
+         0
+        ],
+        "angular": [
+         0,
+         0,
+         0
+        ],
+        "mass": 0
+       },
+       "exchange": 0
+      },
+      "encounters": [],
+      "signals": [],
+      "instruments": [],
+      "trace": {},
+      "tasks": [],
+      "party": {
+       "role": "sandbox",
+       "scenario": "pair"
+      }
+     }
+    },
+    {
+     "id": "d2",
+     "name": "Область B",
+     "x": [
+      6,
+      0,
+      0
+     ],
+     "per": {
+      "num": 1,
+      "den": 1
+     },
+     "base": {
+      "tick": 0,
+      "own": 0
+     },
+     "world": {
+      "format": "architect.world",
+      "schema": "2.0",
+      "engine": "0.5.0",
+      "rules": {
+       "gravity.parts": 1,
+       "gravity.tree": 1,
+       "integrator.verlet-substeps": 1,
+       "contact.merge": 2,
+       "contact.eject": 1,
+       "kicks.philox": 1,
+       "star.table": 1,
+       "cloud.form": 1,
+       "quasar.accretion": 1,
+       "galaxy.encounter": 1,
+       "climate.hemispheres": 1,
+       "signal.front": 1
+      },
+      "worldId": "we091d4fa2349",
+      "branchId": "main",
+      "profile": "orbital.dimensionless.v1",
+      "seed": "multi-b",
+      "step": {
+       "num": 1,
+       "den": 240
+      },
+      "params": {
+       "G": 2,
+       "epsilon": 0,
+       "method": "direct",
+       "theta": 0.5,
+       "contact": "merge",
+       "ejectFraction": 0.1,
+       "horizon": 0.01,
+       "c": 50,
+       "noiseSigma": 0,
+       "evolution": "off",
+       "tau0": 1000,
+       "starRadius": 0.01,
+       "collapse": "quiet",
+       "climate": "off",
+       "eclipses": "off",
+       "gasCooling": 5,
+       "gasCold": 100,
+       "gasDense": 50,
+       "formTime": 0.5,
+       "formShare": 0.3,
+       "life": "off",
+       "ecoStep": 0.05,
+       "originMode": "random",
+       "lambda0": 0.5,
+       "originTime": 1,
+       "lifeCapacity": 1000,
+       "mutation": 1,
+       "wasteRate": 0.15,
+       "wasteLimit": 0.6,
+       "recycle": 0.05,
+       "airFeedback": 0.02,
+       "flashLimit": 5,
+       "divisionTime": 3,
+       "mindLevel": 3,
+       "mindRate": 0.1,
+       "society": "off",
+       "planStep": 0.1,
+       "instrumentNoise": 0.05,
+       "probeSpeed": 2,
+       "shelterTime": 0.5,
+       "frontLimit": 0.001,
+       "groupCapacity": 1000,
+       "orbitSurvey": "off",
+       "joinAt": 0.6,
+       "joinTime": 0.5,
+       "partAt": 0.3,
+       "partTime": 0.5,
+       "memoryPolicy": "carrier"
+      },
+      "tick": 0,
+      "revision": 0,
+      "halted": null,
+      "entities": [
+       {
+        "id": "b0001",
+        "line": "b0001",
+        "kind": "star",
+        "name": "Звезда",
+        "m": 1,
+        "r": 0.008,
+        "x": [
+         -0.0009990009990009992,
+         0,
+         0
+        ],
+        "v": [
+         0,
+         -0.0009995003746877734,
+         0
+        ],
+        "spin": [
+         0,
+         0,
+         0
+        ],
+        "heat": 0,
+        "parents": [],
+        "tracer": false,
+        "star": {
+         "metal": 0.02,
+         "phase": "main",
+         "progress": 0,
+         "progenitor": 0,
+         "fuel": 1
+        }
+       },
+       {
+        "id": "b0002",
+        "line": "b0002",
+        "kind": "planet",
+        "name": "Планета",
+        "m": 0.001,
+        "r": 0.004,
+        "x": [
+         0.9990009990009991,
+         0,
+         0
+        ],
+        "v": [
+         0,
+         0.9995003746877733,
+         0
+        ],
+        "spin": [
+         0,
+         0,
+         0
+        ],
+        "heat": 0,
+        "parents": [],
+        "tracer": false,
+        "climate": {
+         "albedo": 0.3,
+         "greenhouse": 0.395,
+         "transmission": 1,
+         "capacity": 0.00019,
+         "internal": 0,
+         "exchange": 0.0002,
+         "tilt": 0,
+         "node": 0,
+         "cold": 273,
+         "hot": 323,
+         "north": 255,
+         "south": 255,
+         "flux": 0,
+         "stress": 0,
+         "inside": false,
+         "source": null
+        }
+       }
+      ],
+      "pending": [],
+      "applied": [],
+      "counters": {
+       "body": 2,
+       "event": 0,
+       "attempt": 0,
+       "signal": 0,
+       "instrument": 0
+      },
+      "ledger": {
+       "external": {
+        "energy": 0,
+        "momentum": [
+         0,
+         0,
+         0
+        ],
+        "angular": [
+         0,
+         0,
+         0
+        ],
+        "mass": 0
+       },
+       "exchange": 0
+      },
+      "reference": {
+       "tick": 0,
+       "energy": -0.0014999999999999996,
+       "scale": 0.0024999999999999996,
+       "momentum": [
+        0,
+        0,
+        0
+       ],
+       "angular": [
+        0,
+        0,
+        0.0009995003746877734
+       ],
+       "center": [
+        0,
+        0,
+        0
+       ],
+       "external": {
+        "energy": 0,
+        "momentum": [
+         0,
+         0,
+         0
+        ],
+        "angular": [
+         0,
+         0,
+         0
+        ],
+        "mass": 0
+       },
+       "exchange": 0
+      },
+      "encounters": [],
+      "signals": [],
+      "instruments": [],
+      "trace": {},
+      "tasks": [],
+      "party": {
+       "role": "sandbox",
+       "scenario": "pair"
+      }
+     }
+    },
+    {
+     "id": "d3",
+     "name": "Область C",
+     "x": [
+      -2,
+      5,
+      0
+     ],
+     "per": {
+      "num": 8,
+      "den": 1
+     },
+     "base": {
+      "tick": 0,
+      "own": 0
+     },
+     "world": {
+      "format": "architect.world",
+      "schema": "2.0",
+      "engine": "0.5.0",
+      "rules": {
+       "gravity.parts": 1,
+       "gravity.tree": 1,
+       "integrator.verlet-substeps": 1,
+       "contact.merge": 2,
+       "contact.eject": 1,
+       "kicks.philox": 1,
+       "star.table": 1,
+       "cloud.form": 1,
+       "quasar.accretion": 1,
+       "galaxy.encounter": 1,
+       "climate.hemispheres": 1,
+       "signal.front": 1
+      },
+      "worldId": "w040420e23f49",
+      "branchId": "main",
+      "profile": "orbital.dimensionless.v1",
+      "seed": "multi-c",
+      "step": {
+       "num": 1,
+       "den": 240
+      },
+      "params": {
+       "G": 1,
+       "epsilon": 0,
+       "method": "direct",
+       "theta": 0.5,
+       "contact": "merge",
+       "ejectFraction": 0.1,
+       "horizon": 0.01,
+       "c": 50,
+       "noiseSigma": 0,
+       "evolution": "off",
+       "tau0": 1000,
+       "starRadius": 0.01,
+       "collapse": "quiet",
+       "climate": "off",
+       "eclipses": "off",
+       "gasCooling": 5,
+       "gasCold": 100,
+       "gasDense": 50,
+       "formTime": 0.5,
+       "formShare": 0.3,
+       "life": "off",
+       "ecoStep": 0.05,
+       "originMode": "random",
+       "lambda0": 0.5,
+       "originTime": 1,
+       "lifeCapacity": 1000,
+       "mutation": 1,
+       "wasteRate": 0.15,
+       "wasteLimit": 0.6,
+       "recycle": 0.05,
+       "airFeedback": 0.02,
+       "flashLimit": 5,
+       "divisionTime": 3,
+       "mindLevel": 3,
+       "mindRate": 0.1,
+       "society": "off",
+       "planStep": 0.1,
+       "instrumentNoise": 0.05,
+       "probeSpeed": 2,
+       "shelterTime": 0.5,
+       "frontLimit": 0.001,
+       "groupCapacity": 1000,
+       "orbitSurvey": "off",
+       "joinAt": 0.6,
+       "joinTime": 0.5,
+       "partAt": 0.3,
+       "partTime": 0.5,
+       "memoryPolicy": "carrier"
+      },
+      "tick": 0,
+      "revision": 0,
+      "halted": null,
+      "entities": [
+       {
+        "id": "b0001",
+        "line": "b0001",
+        "kind": "star",
+        "name": "Звезда",
+        "m": 1,
+        "r": 0.008,
+        "x": [
+         -0.0009990009990009992,
+         0,
+         0
+        ],
+        "v": [
+         0,
+         -0.0007996002997502188,
+         0
+        ],
+        "spin": [
+         0,
+         0,
+         0
+        ],
+        "heat": 0,
+        "parents": [],
+        "tracer": false,
+        "star": {
+         "metal": 0.02,
+         "phase": "main",
+         "progress": 0,
+         "progenitor": 0,
+         "fuel": 1
+        }
+       },
+       {
+        "id": "b0002",
+        "line": "b0002",
+        "kind": "planet",
+        "name": "Планета",
+        "m": 0.001,
+        "r": 0.004,
+        "x": [
+         0.9990009990009991,
+         0,
+         0
+        ],
+        "v": [
+         0,
+         0.7996002997502187,
+         0
+        ],
+        "spin": [
+         0,
+         0,
+         0
+        ],
+        "heat": 0,
+        "parents": [],
+        "tracer": false,
+        "climate": {
+         "albedo": 0.3,
+         "greenhouse": 0.395,
+         "transmission": 1,
+         "capacity": 0.00019,
+         "internal": 0,
+         "exchange": 0.0002,
+         "tilt": 0,
+         "node": 0,
+         "cold": 273,
+         "hot": 323,
+         "north": 255,
+         "south": 255,
+         "flux": 0,
+         "stress": 0,
+         "inside": false,
+         "source": null
+        }
+       }
+      ],
+      "pending": [],
+      "applied": [],
+      "counters": {
+       "body": 2,
+       "event": 0,
+       "attempt": 0,
+       "signal": 0,
+       "instrument": 0
+      },
+      "ledger": {
+       "external": {
+        "energy": 0,
+        "momentum": [
+         0,
+         0,
+         0
+        ],
+        "angular": [
+         0,
+         0,
+         0
+        ],
+        "mass": 0
+       },
+       "exchange": 0
+      },
+      "reference": {
+       "tick": 0,
+       "energy": -0.0006799999999999996,
+       "scale": 0.00132,
+       "momentum": [
+        0,
+        -1.0842021724855044e-19,
+        0
+       ],
+       "angular": [
+        0,
+        0,
+        0.0007996002997502189
+       ],
+       "center": [
+        0,
+        0,
+        0
+       ],
+       "external": {
+        "energy": 0,
+        "momentum": [
+         0,
+         0,
+         0
+        ],
+        "angular": [
+         0,
+         0,
+         0
+        ],
+        "mass": 0
+       },
+       "exchange": 0
+      },
+      "encounters": [],
+      "signals": [],
+      "instruments": [],
+      "trace": {},
+      "tasks": [],
+      "party": {
+       "role": "sandbox",
+       "scenario": "pair"
+      }
+     }
+    }
+   ],
+   "channels": [
+    {
+     "id": "k1",
+     "name": "Область A → Область B",
+     "from": "d1",
+     "to": "d2",
+     "kind": "mass",
+     "mode": "light",
+     "delay": 0,
+     "factor": 1,
+     "amount": 0,
+     "every": 0,
+     "source": null,
+     "target": null,
+     "last": null,
+     "dry": false
+    },
+    {
+     "id": "k2",
+     "name": "Область B → Область C",
+     "from": "d2",
+     "to": "d3",
+     "kind": "signal",
+     "mode": "light",
+     "delay": 0,
+     "factor": 1,
+     "amount": 0,
+     "every": 0,
+     "source": null,
+     "target": null,
+     "last": null,
+     "dry": false
+    }
+   ],
+   "parcels": [],
+   "counters": {
+    "domain": 3,
+    "channel": 2,
+    "parcel": 0
+   }
+  }
+ },
+ "contentHash": "eba7deb058a8332391b61810bce1a45ad9a6f998104712d4ea8814a31f619085",
+ "createdAt": "2027-01-01T00:00:00.000Z"
+}

@@ -1,12 +1,12 @@
 {
  "format": "architect.universe",
  "schemaVersion": "2.0",
- "engineVersion": "0.5.0",
- "worldHash": "88c774b62bfcba58966dd375b5705130baa6d101f5126cdb7095d3d2afc2e31f",
+ "engineVersion": "0.6.0",
+ "worldHash": "c833859572aecd1a5aa3bc040593c49a9ef8e8c7672fd82fc9efe5bcff666974",
  "world": {
   "format": "architect.world",
   "schema": "2.0",
-  "engine": "0.5.0",
+  "engine": "0.6.0",
   "rules": {
    "gravity.parts": 1,
    "gravity.tree": 1,
@@ -21,7 +21,7 @@
    "climate.hemispheres": 1,
    "signal.front": 1
   },
-  "worldId": "w707bcf718960",
+  "worldId": "w27e20050c73e",
   "branchId": "main",
   "profile": "planetary.v1",
   "seed": "solar-0001",
@@ -77,7 +77,21 @@
    "joinTime": 0.5,
    "partAt": 0.3,
    "partTime": 0.5,
-   "memoryPolicy": "carrier"
+   "memoryPolicy": "carrier",
+   "nesting": "off",
+   "nestDepth": 1,
+   "nestActive": 1,
+   "nestQuota": 1000000,
+   "nestPower": 20000,
+   "nestCost": 0.2,
+   "nestMemory": 0.5,
+   "nestChannel": 0.5,
+   "exotic": "off",
+   "exoticTime": 1,
+   "exoticUpkeep": 0.1,
+   "exoticCopy": 2,
+   "networkReach": 3,
+   "swarmMemory": 0.5
   },
   "tick": 0,
   "revision": 0,
@@ -540,6 +554,6 @@
    "scenario": "solar"
   }
  },
- "contentHash": "e468425b747c1787f58f214f70fa03b1e719bacf9af1d71eb35a0473efc82a54",
+ "contentHash": "3c56ca64882924a0500a7fc1fec91edbdcccfcc2d03a31c0b5a5590ed1598aa1",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

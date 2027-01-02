@@ -78,6 +78,20 @@
          "planHorizon",
          "moveTime",
          "flipRate",
+         "nesting",
+         "nestDepth",
+         "nestActive",
+         "nestQuota",
+         "nestPower",
+         "nestCost",
+         "nestMemory",
+         "nestChannel",
+         "exotic",
+         "exoticTime",
+         "exoticUpkeep",
+         "exoticCopy",
+         "networkReach",
+         "swarmMemory",
          "G",
          "epsilon",
          "method",
@@ -2146,6 +2160,1081 @@
    ],
    "additionalProperties": false
   },
+  "nested": {
+   "type": "object",
+   "properties": {
+    "rules": {
+     "type": "object",
+     "properties": {
+      "nest.step": {
+       "const": 1
+      },
+      "nest.copy": {
+       "const": 1
+      },
+      "nest.ports": {
+       "const": 1
+      }
+     },
+     "required": [
+      "nest.step",
+      "nest.copy",
+      "nest.ports"
+     ],
+     "additionalProperties": false
+    },
+    "counters": {
+     "type": "object",
+     "properties": {
+      "sim": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "copy": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      }
+     },
+     "required": [
+      "sim",
+      "copy"
+     ],
+     "additionalProperties": false
+    },
+    "sims": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "root": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "parent": {
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^y\\d{4,}$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "host": {
+        "type": "string",
+        "pattern": "^g\\d{4,}$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "level": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+       },
+       "rate": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1000
+       },
+       "keep": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "acc": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "given": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "spent": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "paid": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "memory": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "flow": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "ticks": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "sent": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "heard": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "mail": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "t": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1.7976931348623157e+308
+          },
+          "up": {
+           "type": "boolean"
+          },
+          "text": {
+           "type": "string",
+           "maxLength": 300
+          },
+          "tick": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 1000000000000
+          }
+         },
+         "required": [
+          "t",
+          "up",
+          "text",
+          "tick"
+         ],
+         "additionalProperties": false
+        },
+        "maxItems": 50
+       },
+       "born": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "phase": {
+        "enum": [
+         "running",
+         "slow",
+         "paused",
+         "exhausted",
+         "halted",
+         "ended"
+        ]
+       },
+       "why": {
+        "type": "string",
+        "maxLength": 300
+       },
+       "log": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "t": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1.7976931348623157e+308
+          },
+          "tick": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 1000000000000
+          },
+          "phase": {
+           "enum": [
+            "running",
+            "slow",
+            "paused",
+            "exhausted",
+            "halted",
+            "ended"
+           ]
+          },
+          "why": {
+           "type": "string",
+           "maxLength": 300
+          }
+         },
+         "required": [
+          "t",
+          "tick",
+          "phase",
+          "why"
+         ],
+         "additionalProperties": false
+        },
+        "maxItems": 40
+       },
+       "world": {
+        "anyOf": [
+         {
+          "$ref": "#/$defs/world"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "root",
+       "parent",
+       "host",
+       "name",
+       "level",
+       "rate",
+       "keep",
+       "acc",
+       "given",
+       "spent",
+       "paid",
+       "memory",
+       "flow",
+       "ticks",
+       "sent",
+       "heard",
+       "mail",
+       "born",
+       "phase",
+       "why",
+       "log",
+       "world"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 16
+    },
+    "copies": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^y\\d{4,}$"
+       },
+       "sim": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "root": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "holder": {
+        "type": "string",
+        "pattern": "^g\\d{4,}$"
+       },
+       "from": {
+        "type": "string",
+        "pattern": "^g\\d{4,}$"
+       },
+       "made": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "tick": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "cells": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "world": {
+        "$ref": "#/$defs/world"
+       },
+       "rate": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "keep": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "way": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "x": {
+            "type": "array",
+            "items": {
+             "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+           },
+           "t": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1.7976931348623157e+308
+           }
+          },
+          "required": [
+           "x",
+           "t"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "sim",
+       "root",
+       "name",
+       "holder",
+       "from",
+       "made",
+       "tick",
+       "cells",
+       "world",
+       "rate",
+       "keep",
+       "way"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 16
+    }
+   },
+   "required": [
+    "rules",
+    "counters",
+    "sims",
+    "copies"
+   ],
+   "additionalProperties": false
+  },
+  "outer": {
+   "type": "object",
+   "properties": {
+    "level": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3
+    },
+    "depth": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3
+    },
+    "inbox": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "maxLength": 300
+       },
+       "text": {
+        "type": "string",
+        "maxLength": 300
+       }
+      },
+      "required": [
+       "id",
+       "text"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 50
+    },
+    "jolts": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "body": {
+        "type": "string",
+        "maxLength": 300
+       },
+       "size": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       }
+      },
+      "required": [
+       "body",
+       "size"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 50
+    },
+    "outbox": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "maxLength": 300
+       },
+       "t": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "tick": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 300
+       },
+       "text": {
+        "type": "string",
+        "maxLength": 300
+       }
+      },
+      "required": [
+       "id",
+       "t",
+       "tick",
+       "name",
+       "text"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 50
+    },
+    "suspects": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 300
+     }
+    }
+   },
+   "required": [
+    "level",
+    "depth",
+    "inbox",
+    "jolts",
+    "outbox",
+    "suspects"
+   ],
+   "additionalProperties": false
+  },
+  "exotic": {
+   "type": "object",
+   "properties": {
+    "rules": {
+     "type": "object",
+     "properties": {
+      "form.step": {
+       "const": 1
+      }
+     },
+     "required": [
+      "form.step"
+     ],
+     "additionalProperties": false
+    },
+    "counters": {
+     "type": "object",
+     "properties": {
+      "form": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      }
+     },
+     "required": [
+      "form"
+     ],
+     "additionalProperties": false
+    },
+    "list": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^x\\d{4,}$"
+       },
+       "kind": {
+        "enum": [
+         "plasma",
+         "network",
+         "swarm"
+        ]
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "nodes": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^b\\d{4,}$"
+        },
+        "minItems": 1,
+        "uniqueItems": true
+       },
+       "links": {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "pattern": "^b\\d{4,}$"
+         },
+         "minItems": 2,
+         "maxItems": 2
+        },
+        "maxItems": 256
+       },
+       "charge": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "order": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "stable": {
+        "type": "boolean"
+       },
+       "sync": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "parent": {
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^x\\d{4,}$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "born": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       }
+      },
+      "required": [
+       "id",
+       "kind",
+       "name",
+       "nodes",
+       "links",
+       "charge",
+       "order",
+       "stable",
+       "sync",
+       "parent",
+       "born"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 32
+    }
+   },
+   "required": [
+    "rules",
+    "counters",
+    "list"
+   ],
+   "additionalProperties": false
+  },
+  "expr": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "enum": [
+      "m",
+      "r",
+      "heat",
+      "x",
+      "v",
+      "temperature",
+      "t",
+      "h",
+      "G",
+      "c",
+      "other.m",
+      "other.r",
+      "other.heat",
+      "other.x",
+      "other.v",
+      "other.temperature"
+     ]
+    },
+    {
+     "type": "string",
+     "pattern": "^\\$[A-Za-z][A-Za-z0-9]{0,30}$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "type": "string",
+       "maxLength": 60
+      }
+     },
+     "required": [
+      "value"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 17,
+     "items": [
+      {
+       "enum": [
+        "sum",
+        "add",
+        "sub",
+        "neg",
+        "mul",
+        "div",
+        "dot",
+        "cross",
+        "len",
+        "vec",
+        "abs",
+        "min",
+        "max",
+        "sqrt",
+        "pow",
+        "exp",
+        "ln",
+        "sin",
+        "cos",
+        "tanh",
+        "lt",
+        "le",
+        "gt",
+        "ge",
+        "and",
+        "or",
+        "not",
+        "if"
+       ]
+      }
+     ],
+     "additionalItems": {
+      "$ref": "#/$defs/expr"
+     }
+    }
+   ]
+  },
+  "law": {
+   "type": "object",
+   "properties": {
+    "format": {
+     "const": "architect.extension"
+    },
+    "schemaVersion": {
+     "const": "1.0"
+    },
+    "id": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9._-]*$",
+     "maxLength": 80
+    },
+    "version": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "title": {
+     "type": "string",
+     "maxLength": 120,
+     "minLength": 1
+    },
+    "note": {
+     "type": "string",
+     "maxLength": 2000
+    },
+    "source": {
+     "type": "string",
+     "maxLength": 2000
+    },
+    "params": {
+     "type": "object",
+     "maxProperties": 32,
+     "propertyNames": {
+      "pattern": "^[A-Za-z][A-Za-z0-9]{0,30}$"
+     },
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "type": "string",
+        "maxLength": 60
+       },
+       "label": {
+        "type": "string",
+        "maxLength": 120
+       }
+      },
+      "required": [
+       "value"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "class": {
+     "const": "law"
+    },
+    "when": {
+     "$ref": "#/$defs/expr"
+    },
+    "writes": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "to": {
+        "enum": [
+         "acceleration",
+         "heating"
+        ]
+       },
+       "value": {
+        "$ref": "#/$defs/expr"
+       }
+      },
+      "required": [
+       "to",
+       "value"
+      ],
+      "additionalProperties": false
+     },
+     "minItems": 1,
+     "maxItems": 4
+    }
+   },
+   "required": [
+    "format",
+    "schemaVersion",
+    "class",
+    "id",
+    "version",
+    "title",
+    "writes"
+   ],
+   "additionalProperties": false
+  },
+  "gauge": {
+   "type": "object",
+   "properties": {
+    "format": {
+     "const": "architect.extension"
+    },
+    "schemaVersion": {
+     "const": "1.0"
+    },
+    "id": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9._-]*$",
+     "maxLength": 80
+    },
+    "version": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "title": {
+     "type": "string",
+     "maxLength": 120,
+     "minLength": 1
+    },
+    "note": {
+     "type": "string",
+     "maxLength": 2000
+    },
+    "source": {
+     "type": "string",
+     "maxLength": 2000
+    },
+    "params": {
+     "type": "object",
+     "maxProperties": 32,
+     "propertyNames": {
+      "pattern": "^[A-Za-z][A-Za-z0-9]{0,30}$"
+     },
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "type": "string",
+        "maxLength": 60
+       },
+       "label": {
+        "type": "string",
+        "maxLength": 120
+       }
+      },
+      "required": [
+       "value"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "class": {
+     "const": "instrument"
+    },
+    "value": {
+     "$ref": "#/$defs/expr"
+    },
+    "over": {
+     "enum": [
+      "body",
+      "total",
+      "mean",
+      "max"
+     ]
+    },
+    "every": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1.7976931348623157e+308
+    },
+    "error": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1.7976931348623157e+308
+    },
+    "delay": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1.7976931348623157e+308
+    }
+   },
+   "required": [
+    "format",
+    "schemaVersion",
+    "class",
+    "id",
+    "version",
+    "title",
+    "value",
+    "over",
+    "every",
+    "error",
+    "delay"
+   ],
+   "additionalProperties": false
+  },
+  "laws": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "maxLength": 80
+     },
+     "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "since": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000000000
+     },
+     "def": {
+      "$ref": "#/$defs/law"
+     }
+    },
+    "required": [
+     "id",
+     "hash",
+     "since",
+     "def"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 8
+  },
+  "gauges": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^j\\d{3,}$"
+     },
+     "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "body": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "def": {
+      "$ref": "#/$defs/gauge"
+     },
+     "next": {
+      "type": "number"
+     },
+     "count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000000000
+     },
+     "lost": {
+      "type": "boolean"
+     },
+     "queue": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "event": {
+         "type": "number"
+        },
+        "due": {
+         "type": "number"
+        },
+        "value": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "event",
+        "due",
+        "value"
+       ],
+       "additionalProperties": false
+      },
+      "maxItems": 2000
+     },
+     "log": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "event": {
+         "type": "number"
+        },
+        "received": {
+         "type": "number"
+        },
+        "value": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "error": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "event",
+        "received",
+        "value",
+        "error"
+       ],
+       "additionalProperties": false
+      },
+      "maxItems": 2000
+     }
+    },
+    "required": [
+     "id",
+     "hash",
+     "body",
+     "def",
+     "next",
+     "count",
+     "lost",
+     "queue",
+     "log"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 16
+  },
   "structures": {
    "type": "object",
    "properties": {
@@ -3865,7 +4954,9 @@
             "end",
             "claim",
             "place",
-            "orbit"
+            "orbit",
+            "voice",
+            "push"
            ]
           },
           "about": {
@@ -3948,6 +5039,10 @@
            "type": "integer",
            "minimum": 0,
            "maximum": 1000000000000
+          },
+          "said": {
+           "type": "string",
+           "maxLength": 300
           }
          },
          "required": [
@@ -4064,6 +5159,10 @@
              "probe",
              "trade",
              "change",
+             "nest",
+             "backup",
+             "speak",
+             "revive",
              "rest"
             ]
            },
@@ -4097,6 +5196,10 @@
            "probe",
            "trade",
            "change",
+           "nest",
+           "backup",
+           "speak",
+           "revive",
            "rest"
           ]
          },
@@ -4258,7 +5361,9 @@
             "end",
             "claim",
             "place",
-            "orbit"
+            "orbit",
+            "voice",
+            "push"
            ]
           },
           "about": {
@@ -4341,6 +5446,10 @@
            "type": "integer",
            "minimum": 0,
            "maximum": 1000000000000
+          },
+          "said": {
+           "type": "string",
+           "maxLength": 300
           }
          },
          "required": [
@@ -5740,6 +6849,9 @@
     },
     "mass": {
      "type": "number"
+    },
+    "heat": {
+     "type": "number"
     }
    },
    "required": [
@@ -5941,6 +7053,11 @@
        "maximum": 1000000000000
       },
       "instrument": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "gauge": {
        "type": "integer",
        "minimum": 0,
        "maximum": 1000000000000
@@ -6261,6 +7378,7 @@
          "society.warning",
          "society.question",
          "scenario.goal",
+         "nest.history",
          "inner.explain",
          "study.solve",
          "trace.rescue",
@@ -6417,7 +7535,8 @@
            "planet",
            "star",
            "flash",
-           "group"
+           "group",
+           "nest"
           ]
          }
         },
@@ -6442,6 +7561,21 @@
     },
     "study": {
      "$ref": "#/$defs/study"
+    },
+    "nested": {
+     "$ref": "#/$defs/nested"
+    },
+    "outer": {
+     "$ref": "#/$defs/outer"
+    },
+    "exotic": {
+     "$ref": "#/$defs/exotic"
+    },
+    "laws": {
+     "$ref": "#/$defs/laws"
+    },
+    "gauges": {
+     "$ref": "#/$defs/gauges"
     },
     "cosmos": {
      "$ref": "#/$defs/cosmos"
@@ -6800,6 +7934,92 @@
            "carrier",
            "elder"
           ]
+         },
+         "nesting": {
+          "description": "Вложенные миры",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "nestDepth": {
+          "description": "Уровней вложенности",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+         },
+         "nestActive": {
+          "description": "Активных миров на хост",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+         },
+         "nestQuota": {
+          "description": "Квота операций, операций",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000000
+         },
+         "nestPower": {
+          "description": "Мощность хоста, операций/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "nestCost": {
+          "description": "Цена шагов, энергии на 1000 операций",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "nestMemory": {
+          "description": "Цена памяти, энергии на 1000 чисел за T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "nestChannel": {
+          "description": "Цена канала, энергии на сообщение",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "exotic": {
+          "description": "Другие носители",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "exoticTime": {
+          "description": "Время упорядочения, T",
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000000
+         },
+         "exoticUpkeep": {
+          "description": "Расход формы, заряда на узел за T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "exoticCopy": {
+          "description": "Запас для копии, заряда на узел",
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1000000
+         },
+         "networkReach": {
+          "description": "Дальность связи сети, L",
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 1000000000
+         },
+         "swarmMemory": {
+          "description": "Память роя, T",
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 1000000000
          }
         },
         "required": [
@@ -6850,7 +8070,21 @@
          "joinTime",
          "partAt",
          "partTime",
-         "memoryPolicy"
+         "memoryPolicy",
+         "nesting",
+         "nestDepth",
+         "nestActive",
+         "nestQuota",
+         "nestPower",
+         "nestCost",
+         "nestMemory",
+         "nestChannel",
+         "exotic",
+         "exoticTime",
+         "exoticUpkeep",
+         "exoticCopy",
+         "networkReach",
+         "swarmMemory"
         ],
         "additionalProperties": false
        }
@@ -7173,6 +8407,92 @@
            "carrier",
            "elder"
           ]
+         },
+         "nesting": {
+          "description": "Вложенные миры",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "nestDepth": {
+          "description": "Уровней вложенности",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+         },
+         "nestActive": {
+          "description": "Активных миров на хост",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+         },
+         "nestQuota": {
+          "description": "Квота операций, операций",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000000
+         },
+         "nestPower": {
+          "description": "Мощность хоста, операций/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "nestCost": {
+          "description": "Цена шагов, энергии на 1000 операций",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "nestMemory": {
+          "description": "Цена памяти, энергии на 1000 чисел за T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "nestChannel": {
+          "description": "Цена канала, энергии на сообщение",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "exotic": {
+          "description": "Другие носители",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "exoticTime": {
+          "description": "Время упорядочения, T",
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000000
+         },
+         "exoticUpkeep": {
+          "description": "Расход формы, заряда на узел за T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "exoticCopy": {
+          "description": "Запас для копии, заряда на узел",
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1000000
+         },
+         "networkReach": {
+          "description": "Дальность связи сети, L",
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 1000000000
+         },
+         "swarmMemory": {
+          "description": "Память роя, T",
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 1000000000
          }
         },
         "required": [
@@ -7223,7 +8543,21 @@
          "joinTime",
          "partAt",
          "partTime",
-         "memoryPolicy"
+         "memoryPolicy",
+         "nesting",
+         "nestDepth",
+         "nestActive",
+         "nestQuota",
+         "nestPower",
+         "nestCost",
+         "nestMemory",
+         "nestChannel",
+         "exotic",
+         "exoticTime",
+         "exoticUpkeep",
+         "exoticCopy",
+         "networkReach",
+         "swarmMemory"
         ],
         "additionalProperties": false
        }

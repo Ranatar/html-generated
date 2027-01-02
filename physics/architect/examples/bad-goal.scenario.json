@@ -1,7 +1,7 @@
 {
  "format": "architect.scenario",
  "schemaVersion": "1.0",
- "engineVersion": "0.5.0",
+ "engineVersion": "0.6.0",
  "scenario": {
   "title": "Удержать тепло",
   "text": "Планета у двойной звезды должна сохранить среднюю температуру. Разрешён один импульс.",
@@ -144,6 +144,6 @@
   },
   "view": {}
  },
- "contentHash": "ee813386afa19083ed2a6d4849dba8c645feeaa32e92d62b5f7dc2f726cf0a39",
+ "contentHash": "402267de356cbf800e718398e110f1177e5c3f5ab9201b88140ad5e42d22d8da",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

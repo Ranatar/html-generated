@@ -10,6 +10,9 @@ import { LIFE_RULES, CELLS, makeHabitat, settleLine, checkTraits } from '../syst
 import { MIND_COMMANDS, settledMinds } from '../systems/minds.js';
 import { shapeOf } from '../systems/shapes.js';
 import { SOCIETY_COMMANDS } from '../systems/society-commands.js';
+import { canonGauges, canonLaws, DECLARED_COMMANDS } from '../systems/declared.js';
+import { canonExotic, EXOTIC_COMMANDS } from '../systems/exotic.js';
+import { canonNested, nestCommands } from '../systems/nested-commands.js';
 import { checkRules, DEMIURGE_BUDGET, ROLES } from '../roles/roles.js';
 import { makeStudy } from '../roles/study.js';
 import { active, stringEnergy } from '../systems/strings.js';
@@ -102,7 +105,7 @@ export function implant(w, q, t, origin, path) {
 /** Вмешательство меняет законы сохранения: разность уходит во внешний счёт, опорные значения берутся заново. */
 export function settle(w0, w) {
   const q0 = quantities(w0), q1 = quantities(w), ext = w.ledger.external;
-  return withReference({ ...w, ledger: { ...w.ledger, external: {
+  return withReference({ ...w, ledger: { ...w.ledger, external: { ...ext,
     energy: ext.energy + q1.energy + q1.heat - q0.energy - q0.heat, mass: ext.mass + q1.mass - q0.mass,
     momentum: add(ext.momentum, sub(q1.momentum, q0.momentum)), angular: add(ext.angular, sub(q1.angular, q0.angular)),
   } } });
@@ -133,7 +136,7 @@ export function createWorld(config) {
   if (!Array.isArray(config.bodies) && !(bodiless && config.bodies === undefined)) ds.push(diag('config.bodies', 'bodies', 'Нужен список тел.'));
   if (cosmic && src.length) ds.push(inDomains('bodies'));
   if (netted && src.length) ds.push(diag('net.bodies', 'bodies', 'В событийном мире нет тел: только узлы и связи.', 'Опишите узлы в поле net или выберите профиль с телами.'));
-  if (netted) for (const k of ['instruments', 'life', 'society', 'minds']) if (config[k] !== undefined) ds.push(diag('net.bodies', k, 'В событийном мире этого нет: для этого нужны тела.'));
+  if (netted) for (const k of ['instruments', 'life', 'society', 'minds', 'exotic', 'nested', 'laws', 'gauges']) if (config[k] !== undefined) ds.push(diag('net.bodies', k, 'В событийном мире этого нет: для этого нужны тела.'));
   if (bodiless && config.structures !== undefined) ds.push(diag('config.structures', 'structures', 'Червоточины и струны бывают только в мирах с телами.'));
   if (!netted && config.net !== undefined) ds.push(diag('config.net', 'net', 'Узлы и связи есть только у событийного профиля.'));
   if (!cosmic && config.cosmos !== undefined) ds.push(diag('config.cosmos', 'cosmos', 'Области и расширение есть только у космологического профиля.'));
@@ -166,7 +169,7 @@ export function createWorld(config) {
   for (const q of config.instruments ?? []) world.instruments.push(makeInstrument(q, 'i' + String(++world.counters.instrument).padStart(3, '0')));
   made = withHabitats(made, Array.isArray(config.life) ? config.life : []);
   for (const [i, q] of (Array.isArray(config.life) ? config.life : []).entries()) { const at = `life[${i}]`, odd = Object.keys(q ?? {}).find((k) => !['body', 'water', 'material', 'lines'].includes(k)); if (!made.life?.list.some((h) => h.body === q?.body)) { late.push(diag('life.body', `${at}.body`, 'Здесь нет среды для жизни.', 'Нужна планета с климатом и параметр life.')); continue; } if (odd) late.push(diag('life.field', `${at}.${odd}`, `Поля «${odd}» здесь не бывает.`)); if (q.water !== undefined && !num(q.water, 0, 1) || q.material !== undefined && !num(q.material, 0, 1e9)) late.push(diag('life.stock', at, 'Вода — доля от 0 до 1, сырьё — неотрицательное число.')); for (const l of q.lines ?? []) { const r = implant(made, { body: q.body, ...l }, 0, 'implant', `${at}.lines`); if (r.ds) late.push(...r.ds); else made = r.w; } }
-  for (const [key, run] of [['minds', seedMinds], ['society', seedSociety], ['structures', seedStructures]]) if (config[key] !== undefined && !late.length) { const r = run(made, config[key]); if (r.ds) late.push(...r.ds); else made = r.w; }
+  for (const [key, run] of [['minds', seedMinds], ['society', seedSociety], ['structures', seedStructures], ['laws', seedLaws], ['gauges', seedGauges], ['exotic', seedExotic], ['nested', seedNested]]) if (config[key] !== undefined && !late.length) { const r = run(made, config[key]); if (r.ds) late.push(...r.ds); else made = r.w; }
   if (!late.length && config.role === 'inner') { const id = config.group ?? made.society?.groups[0]?.id; if (!made.society?.groups.some((g) => g.id === id)) late.push(diag('config.group', 'group', 'Внутреннему наблюдателю нужна группа из этого мира.', 'Добавьте общество или выберите другую роль.')); else made = { ...made, party: { ...made.party, group: id, known: [] } }; } else if (config.group !== undefined) late.push(diag('config.group', 'group', 'Группа выбирается только для внутреннего наблюдателя.'));
   if (!late.length && (config.role === 'researcher') !== (config.study !== undefined)) late.push(diag('config.study', 'study', config.study ? 'Скрытый опыт есть только у исследователя.' : 'Исследователю нужен скрытый опыт: что измеряют и чего не видно.'));
   if (!late.length && config.study !== undefined) { const r = makeStudy(config.study, made, 'study'); if (r.ds) late.push(...r.ds); else made = { ...made, study: r.study }; }
@@ -184,6 +187,13 @@ const shape = (path, o, keys) => (!o || typeof o !== 'object' || Array.isArray(o
 const seedMinds = (w, q) => { const bad = shape('minds', q, ['carriers', 'links', 'records']); if (bad.length) return { ds: bad }; const r = seed(w, 'minds', MIND_COMMANDS, [...(q.carriers ?? []).map((x, i) => ['mind.add', x, `carriers[${i}]`]), ...(q.links ?? []).map((x, i) => ['mind.link', x, `links[${i}]`]), ...(q.records ?? []).map((x, i) => ['mind.record', x, `records[${i}]`])]); return r.ds || !r.w.minds ? r : { w: { ...r.w, minds: settledMinds(r.w.minds, r.w.params) } }; };
 /** society: {groups: [{name, body, people, energy, goal, tech}], links: [{a, b}]} — ID групп g0001, g0002… по порядку. */
 const seedSociety = (w, q) => { const bad = shape('society', q, ['groups', 'links']); return bad.length ? { ds: bad } : w.params.society !== 'on' ? { ds: [diag('society.off', 'params.society', 'Общества выключены.', 'Включите параметр society.')] } : seed(w, 'society', SOCIETY_COMMANDS, [...(q.groups ?? []).map((x, i) => ['group.add', x, `groups[${i}]`]), ...(q.links ?? []).map((x, i) => ['group.link', x, `links[${i}]`])]); };
+/** laws и gauges — списки описаний расширений; прибор над одним телом: {def, body}. */
+const seedList = (key, kind, make) => (w, q) => (Array.isArray(q) ? seed(w, key, DECLARED_COMMANDS, q.map((x, i) => [kind, make(x), `[${i}]`])) : { ds: [diag('config.' + key, key, 'Нужен список.')] });
+const seedLaws = seedList('laws', 'law.install', (def) => ({ def })), seedGauges = seedList('gauges', 'gauge.add', (x) => (x?.def ? x : { def: x }));
+/** exotic: {forms: [{kind, nodes, links, name, charge, order}]} — ID форм x0001, x0002… по порядку. */
+const seedExotic = (w, q) => { const bad = shape('exotic', q, ['forms']); return bad.length ? { ds: bad } : seed(w, 'exotic', EXOTIC_COMMANDS, (q.forms ?? []).map((x, i) => ['form.add', x, `forms[${i}]`])); };
+/** nested: {sims: [{group, template | config, rate, keep, name}]} — дочерние миры, запущенные до начала. */
+const seedNested = (w, q) => { const bad = shape('nested', q, ['sims']); return bad.length ? { ds: bad } : seed(w, 'nested', nestCommands({ create: createWorld }), (q.sims ?? []).map((x, i) => ['nest.create', x, `sims[${i}]`])); };
 /** structures: {gates: [{a, b, delay, …}], strings: [{a, b, tension, …}], zones: [{x, r, drag, push, …}]}. */
 const seedStructures = (w, q) => { const bad = shape('structures', q, ['gates', 'strings', 'zones']); return bad.length ? { ds: bad } : seed(w, 'structures', STRUCTURE_COMMANDS, [...(q.gates ?? []).map((x, i) => ['gate.add', x, `gates[${i}]`]), ...(q.strings ?? []).map((x, i) => ['string.add', x, `strings[${i}]`]), ...(q.zones ?? []).map((x, i) => ['zone.add', x, `zones[${i}]`])]); };
 /** Прибор стоит на теле (body) либо в точке (x). log — показания, passed — уже прошедшие фронты. */
@@ -208,7 +218,7 @@ export function physicalHash(w) {
     counters: { body: w.counters.body, signal: w.counters.signal, instrument: w.counters.instrument }, ledger: w.ledger, encounters: w.encounters,
     signals: w.signals.map(({ event, ...s }) => s), instruments: w.instruments.map(({ name, log, ...q }) => ({ ...q, log: log.map(({ event, ...r }) => r) })), // eslint-disable-line no-unused-vars
     entities: sortedBodies(w.entities).map(({ name, ...b }) => b), // eslint-disable-line no-unused-vars
-    pending: w.pending, ...(w.life ? { life: w.life } : {}), ...(w.minds ? { minds: canonMinds(w.minds) } : {}), ...(w.society ? { society: canonSociety(w.society) } : {}), ...(w.cosmos ? { cosmos: canonCosmos(w.cosmos, physicalHash) } : {}), ...(canonOf(w.structures)), ...(w.net ? { net: canonNet(w.net) } : {}),
+    pending: w.pending, ...(w.life ? { life: w.life } : {}), ...(w.minds ? { minds: canonMinds(w.minds) } : {}), ...(w.society ? { society: canonSociety(w.society) } : {}), ...(w.cosmos ? { cosmos: canonCosmos(w.cosmos, physicalHash) } : {}), ...(canonOf(w.structures)), ...(w.net ? { net: canonNet(w.net) } : {}), ...(w.laws?.length ? { laws: canonLaws(w.laws) } : {}), ...(w.gauges?.length ? { gauges: canonGauges(w.gauges) } : {}), ...(w.exotic ? { exotic: canonExotic(w.exotic) } : {}), ...(w.nested ? { nested: canonNested(w.nested, physicalHash) } : {}), ...(w.outer ? { outer: w.outer } : {}),
   });
 }
 /** Хеш прогресса заданий — отдельно. */

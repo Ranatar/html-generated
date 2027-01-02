@@ -41,4 +41,4 @@ test('браны и геометрия переживают файл; повре
   const w = run(cosmic({ branes: 'on', quantum: 'on' }).world, 90).world, r = readFile(JSON.stringify(worldFile(w))); assert.deepEqual(r.diagnostics, []); assert.equal(physicalHash(run(r.world, 90).world), physicalHash(run(w, 90).world));
   const bad = structuredClone(w); bad.cosmos.quantum.now = 7; assert.ok(readFile(JSON.stringify(worldFile(bad))).diagnostics.length);
 });
-for (const f of readdirSync(new URL('fixtures/', import.meta.url)).filter((x) => x.startsWith('r4-'))) test(`§14.3 файл 0.4 открывается: ${f}`, () => { const r = readFile(readFileSync(new URL('fixtures/' + f, import.meta.url), 'utf8')); assert.deepEqual(r.diagnostics, []); assert.ok(r.kind); });
+for (const f of readdirSync(new URL('fixtures/', import.meta.url)).filter((x) => /^r[45]-/.test(x))) test(`§14.3 файл 0.${f[1]} открывается: ${f}`, () => { const r = readFile(readFileSync(new URL('fixtures/' + f, import.meta.url), 'utf8')); assert.deepEqual(r.diagnostics, []); assert.ok(r.kind); });

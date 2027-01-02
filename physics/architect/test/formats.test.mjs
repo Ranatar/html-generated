@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import Ajv from 'ajv';
 import { all, textOf } from '../dev/schemas.mjs';
 import { readFile, restoreExperiment, worldFile } from '../src/io/files.js';
+import { checkRule } from '../src/systems/declared.js';
+import { readDossier } from '../src/io/thesis.js';
 import { readLab } from '../src/observation/lab.js';
 import { cell } from '../src/io/tables.js';
 import { createWorld } from '../src/core/world.js';
@@ -16,8 +18,8 @@ import { listZip, zip, unzip, safeName } from '../src/io/zip.js';
 import { SCENARIOS } from '../src/scenarios/catalog.js';
 
 const json = (p) => JSON.parse(fs.readFileSync(p, 'utf8')), ajv = new Ajv({ strict: false, allErrors: true });
-const check = { universe: ajv.compile(json('schemas/universe.schema.json')), experiment: ajv.compile(json('schemas/experiment.schema.json')), lab: ajv.compile(json('schemas/lab.schema.json')), series: ajv.compile(json('schemas/series.schema.json')), scenario: ajv.compile(json('schemas/scenario.schema.json')) };
-const read = (kind, t) => { if (kind === 'series') { const r = readSeries(JSON.parse(t)); return { kind: r.series ? kind : null, diagnostics: r.diagnostics }; } if (kind === 'scenario') { const r = readScenario(JSON.parse(t)); return { kind: r.scenario ? kind : null, diagnostics: r.diagnostics }; } if (kind !== 'lab') return readFile(t); const r = readLab(JSON.parse(t)); return { kind: r.lab ? 'lab' : null, diagnostics: r.diagnostics }; };
+const check = { universe: ajv.compile(json('schemas/universe.schema.json')), experiment: ajv.compile(json('schemas/experiment.schema.json')), lab: ajv.compile(json('schemas/lab.schema.json')), series: ajv.compile(json('schemas/series.schema.json')), scenario: ajv.compile(json('schemas/scenario.schema.json')), extension: ajv.compile(json('schemas/extension.schema.json')), thesis: ajv.compile(json('schemas/thesis.schema.json')) };
+const read = (kind, t) => { if (kind === 'extension') { const ds = checkRule(JSON.parse(t)); return { kind: ds.length ? null : kind, diagnostics: ds }; } if (kind === 'thesis') { const r = readDossier(JSON.parse(t)); return { kind: r.dossier ? kind : null, diagnostics: r.diagnostics }; } if (kind === 'series') { const r = readSeries(JSON.parse(t)); return { kind: r.series ? kind : null, diagnostics: r.diagnostics }; } if (kind === 'scenario') { const r = readScenario(JSON.parse(t)); return { kind: r.scenario ? kind : null, diagnostics: r.diagnostics }; } if (kind !== 'lab') return readFile(t); const r = readLab(JSON.parse(t)); return { kind: r.lab ? 'lab' : null, diagnostics: r.diagnostics }; };
 test('схемы и примеры в папке совпадают с кодом', () => { for (const [name, v] of Object.entries(all())) assert.equal(fs.readFileSync(name, 'utf8'), textOf(v), `${name} устарел: npm run schemas`); });
 for (const name of fs.readdirSync('examples').filter((f) => f.endsWith('.json'))) test(`пример ${name}: схема и чтение согласны`, () => {
   const kind = name.split('.')[1], ok = check[kind](json('examples/' + name)), r = read(kind, fs.readFileSync('examples/' + name, 'utf8')), good = !name.startsWith('bad-');

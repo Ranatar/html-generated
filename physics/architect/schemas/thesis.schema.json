@@ -1,0 +1,929 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "architect/thesis",
+ "title": "Досье тезисов, *.thesis.json: тезисы, формализации, правила и опыты",
+ "type": "object",
+ "properties": {
+  "format": {
+   "const": "architect.thesis"
+  },
+  "schemaVersion": {
+   "const": "1.0"
+  },
+  "engineVersion": {
+   "type": "string"
+  },
+  "contentHash": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "createdAt": {
+   "type": "string"
+  },
+  "dossier": {
+   "type": "object",
+   "properties": {
+    "source": {
+     "type": "object",
+     "properties": {
+      "system": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80
+      },
+      "concept": {
+       "type": "string",
+       "maxLength": 120,
+       "minLength": 1
+      },
+      "title": {
+       "type": "string",
+       "maxLength": 300
+      },
+      "revision": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80
+      },
+      "method": {
+       "type": "string",
+       "maxLength": 8000
+      },
+      "seed": {
+       "type": "string",
+       "maxLength": 8000
+      },
+      "participants": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+         },
+         "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+         },
+         "id": {
+          "type": "string",
+          "maxLength": 120
+         }
+        },
+        "required": [
+         "kind",
+         "name"
+        ],
+        "additionalProperties": false
+       },
+       "maxItems": 50
+      }
+     },
+     "required": [
+      "system",
+      "concept",
+      "title",
+      "revision"
+     ],
+     "additionalProperties": false
+    },
+    "theses": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "text": {
+        "type": "string",
+        "maxLength": 8000,
+        "minLength": 1
+       },
+       "kind": {
+        "type": "string",
+        "maxLength": 8000
+       },
+       "novelty": {
+        "type": "string",
+        "maxLength": 8000
+       },
+       "related": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 8000
+        },
+        "maxItems": 50
+       },
+       "interpretation": {
+        "type": "string",
+        "maxLength": 8000,
+        "description": "Толкование автора тезиса"
+       },
+       "limits": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 8000
+        },
+        "maxItems": 50
+       },
+       "comments": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 8000
+        },
+        "maxItems": 50,
+        "description": "Неформализуемое"
+       },
+       "forms": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 80
+          },
+          "rule": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 80
+          },
+          "title": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 300
+          },
+          "interpretation": {
+           "type": "string",
+           "maxLength": 8000
+          },
+          "assumptions": {
+           "type": "array",
+           "items": {
+            "type": "string",
+            "maxLength": 8000
+           },
+           "maxItems": 50
+          },
+          "expected": {
+           "anyOf": [
+            {
+             "type": "object",
+             "properties": {
+              "metric": {
+               "enum": [
+                "distance",
+                "e",
+                "speed",
+                "orbitEnergy",
+                "drift",
+                "temperature",
+                "spread",
+                "flux",
+                "luminosity",
+                "fuel",
+                "mass",
+                "gas",
+                "population",
+                "lines",
+                "diversity",
+                "births",
+                "vanished",
+                "lifeEnergy",
+                "waste",
+                "people",
+                "records",
+                "claimsTested",
+                "missPrediction",
+                "knowledgeDelay",
+                "handActs",
+                "handSpent",
+                "handEnergy",
+                "handTrace",
+                "subjects",
+                "sameBody",
+                "sameCause",
+                "sameMemory",
+                "mindChanges",
+                "nestTime",
+                "nestEnergy",
+                "nestPaid",
+                "nestFlow",
+                "formsAlive",
+                "formsOrder",
+                "formsCharge",
+                "gauge",
+                "commonThings",
+                "conflicts",
+                "undecided",
+                "netWorlds",
+                "netRecords",
+                "netSubjects",
+                "composite",
+                "largest",
+                "sharedMemory",
+                "innerSpread",
+                "near",
+                "chains",
+                "occasions",
+                "unfolded",
+                "sameForm",
+                "sameMatter",
+                "sameLine",
+                "memoryUsed",
+                "memoryFree",
+                "variety",
+                "describeLength",
+                "lastDelay",
+                "delivered",
+                "waiting",
+                "patternPeriod",
+                "netOps",
+                "netDropped",
+                "collectives",
+                "macroMemory",
+                "exchanges",
+                "meanFlow",
+                "knowledge",
+                "boundaryBits",
+                "neededBits",
+                "recovered",
+                "twins",
+                "marks",
+                "upChance",
+                "upShare",
+                "phase",
+                "goalDistance",
+                "agentSteps",
+                "wrongPlans",
+                "arrived",
+                "braneGap",
+                "braneA",
+                "braneB",
+                "braneTouches",
+                "quantumState",
+                "quantumSpread",
+                "quantumJumps",
+                "lnScale",
+                "hubble",
+                "separation",
+                "density",
+                "background",
+                "comoving",
+                "contrast",
+                "entropy",
+                "haloes",
+                "starsBorn",
+                "planetMass",
+                "bound"
+               ]
+              },
+              "body": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "op": {
+               "enum": [
+                ">=",
+                "<=",
+                "="
+               ]
+              },
+              "value": {
+               "type": "number"
+              },
+              "tolerance": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1.7976931348623157e+308
+              },
+              "at": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1.7976931348623157e+308
+              },
+              "text": {
+               "type": "string",
+               "maxLength": 8000
+              }
+             },
+             "required": [
+              "metric",
+              "body",
+              "op",
+              "value",
+              "tolerance",
+              "at",
+              "text"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "limits": {
+           "type": "array",
+           "items": {
+            "type": "string",
+            "maxLength": 8000
+           },
+           "maxItems": 50
+          }
+         },
+         "required": [
+          "id",
+          "rule",
+          "title",
+          "interpretation",
+          "assumptions",
+          "expected",
+          "limits"
+         ],
+         "additionalProperties": false
+        },
+        "maxItems": 32
+       }
+      },
+      "required": [
+       "id",
+       "text",
+       "kind",
+       "novelty",
+       "related",
+       "interpretation",
+       "limits",
+       "comments",
+       "forms"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 200
+    },
+    "rules": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "version": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+       },
+       "note": {
+        "type": "string",
+        "maxLength": 8000
+       },
+       "config": {
+        "type": "object",
+        "description": "Описание мира"
+       }
+      },
+      "required": [
+       "id",
+       "version",
+       "title",
+       "note",
+       "config"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 200
+    },
+    "experiments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "thesis": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "form": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "rule": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "ruleVersion": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "engine": {
+        "type": "string"
+       },
+       "rules": {
+        "type": "object"
+       },
+       "seed": {
+        "type": "string"
+       },
+       "worldHash": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+       },
+       "startHash": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+       },
+       "tick": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "t": {
+        "type": "number"
+       },
+       "observed": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "value": {
+            "type": "number"
+           },
+           "unit": {
+            "type": "string"
+           },
+           "t": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "value",
+           "unit",
+           "t"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "expected": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "metric": {
+            "enum": [
+             "distance",
+             "e",
+             "speed",
+             "orbitEnergy",
+             "drift",
+             "temperature",
+             "spread",
+             "flux",
+             "luminosity",
+             "fuel",
+             "mass",
+             "gas",
+             "population",
+             "lines",
+             "diversity",
+             "births",
+             "vanished",
+             "lifeEnergy",
+             "waste",
+             "people",
+             "records",
+             "claimsTested",
+             "missPrediction",
+             "knowledgeDelay",
+             "handActs",
+             "handSpent",
+             "handEnergy",
+             "handTrace",
+             "subjects",
+             "sameBody",
+             "sameCause",
+             "sameMemory",
+             "mindChanges",
+             "nestTime",
+             "nestEnergy",
+             "nestPaid",
+             "nestFlow",
+             "formsAlive",
+             "formsOrder",
+             "formsCharge",
+             "gauge",
+             "commonThings",
+             "conflicts",
+             "undecided",
+             "netWorlds",
+             "netRecords",
+             "netSubjects",
+             "composite",
+             "largest",
+             "sharedMemory",
+             "innerSpread",
+             "near",
+             "chains",
+             "occasions",
+             "unfolded",
+             "sameForm",
+             "sameMatter",
+             "sameLine",
+             "memoryUsed",
+             "memoryFree",
+             "variety",
+             "describeLength",
+             "lastDelay",
+             "delivered",
+             "waiting",
+             "patternPeriod",
+             "netOps",
+             "netDropped",
+             "collectives",
+             "macroMemory",
+             "exchanges",
+             "meanFlow",
+             "knowledge",
+             "boundaryBits",
+             "neededBits",
+             "recovered",
+             "twins",
+             "marks",
+             "upChance",
+             "upShare",
+             "phase",
+             "goalDistance",
+             "agentSteps",
+             "wrongPlans",
+             "arrived",
+             "braneGap",
+             "braneA",
+             "braneB",
+             "braneTouches",
+             "quantumState",
+             "quantumSpread",
+             "quantumJumps",
+             "lnScale",
+             "hubble",
+             "separation",
+             "density",
+             "background",
+             "comoving",
+             "contrast",
+             "entropy",
+             "haloes",
+             "starsBorn",
+             "planetMass",
+             "bound"
+            ]
+           },
+           "body": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "op": {
+            "enum": [
+             ">=",
+             "<=",
+             "="
+            ]
+           },
+           "value": {
+            "type": "number"
+           },
+           "tolerance": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1.7976931348623157e+308
+           },
+           "at": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1.7976931348623157e+308
+           },
+           "text": {
+            "type": "string",
+            "maxLength": 8000
+           }
+          },
+          "required": [
+           "metric",
+           "body",
+           "op",
+           "value",
+           "tolerance",
+           "at",
+           "text"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "verdict": {
+        "enum": [
+         "fits",
+         "contradicts",
+         "undecided"
+        ]
+       },
+       "counterexample": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 8000
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "note": {
+        "type": "string",
+        "maxLength": 8000
+       },
+       "file": {
+        "anyOf": [
+         {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "edited": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "id",
+       "thesis",
+       "form",
+       "rule",
+       "ruleVersion",
+       "engine",
+       "rules",
+       "seed",
+       "worldHash",
+       "startHash",
+       "tick",
+       "t",
+       "observed",
+       "expected",
+       "verdict",
+       "counterexample",
+       "note",
+       "file",
+       "edited"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 1000
+    },
+    "equivalences": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "thesis": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "a": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "b": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "metric": {
+        "enum": [
+         "distance",
+         "e",
+         "speed",
+         "orbitEnergy",
+         "drift",
+         "temperature",
+         "spread",
+         "flux",
+         "luminosity",
+         "fuel",
+         "mass",
+         "gas",
+         "population",
+         "lines",
+         "diversity",
+         "births",
+         "vanished",
+         "lifeEnergy",
+         "waste",
+         "people",
+         "records",
+         "claimsTested",
+         "missPrediction",
+         "knowledgeDelay",
+         "handActs",
+         "handSpent",
+         "handEnergy",
+         "handTrace",
+         "subjects",
+         "sameBody",
+         "sameCause",
+         "sameMemory",
+         "mindChanges",
+         "nestTime",
+         "nestEnergy",
+         "nestPaid",
+         "nestFlow",
+         "formsAlive",
+         "formsOrder",
+         "formsCharge",
+         "gauge",
+         "commonThings",
+         "conflicts",
+         "undecided",
+         "netWorlds",
+         "netRecords",
+         "netSubjects",
+         "composite",
+         "largest",
+         "sharedMemory",
+         "innerSpread",
+         "near",
+         "chains",
+         "occasions",
+         "unfolded",
+         "sameForm",
+         "sameMatter",
+         "sameLine",
+         "memoryUsed",
+         "memoryFree",
+         "variety",
+         "describeLength",
+         "lastDelay",
+         "delivered",
+         "waiting",
+         "patternPeriod",
+         "netOps",
+         "netDropped",
+         "collectives",
+         "macroMemory",
+         "exchanges",
+         "meanFlow",
+         "knowledge",
+         "boundaryBits",
+         "neededBits",
+         "recovered",
+         "twins",
+         "marks",
+         "upChance",
+         "upShare",
+         "phase",
+         "goalDistance",
+         "agentSteps",
+         "wrongPlans",
+         "arrived",
+         "braneGap",
+         "braneA",
+         "braneB",
+         "braneTouches",
+         "quantumState",
+         "quantumSpread",
+         "quantumJumps",
+         "lnScale",
+         "hubble",
+         "separation",
+         "density",
+         "background",
+         "comoving",
+         "contrast",
+         "entropy",
+         "haloes",
+         "starsBorn",
+         "planetMass",
+         "bound"
+        ]
+       },
+       "body": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "tolerance": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "until": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "same": {
+        "type": "boolean"
+       },
+       "at": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "condition": {
+        "type": "string",
+        "maxLength": 8000
+       }
+      },
+      "required": [
+       "thesis",
+       "a",
+       "b",
+       "metric",
+       "body",
+       "tolerance",
+       "until",
+       "same",
+       "at",
+       "condition"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 1000
+    }
+   },
+   "required": [
+    "source",
+    "theses",
+    "rules",
+    "experiments",
+    "equivalences"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "required": [
+  "format",
+  "schemaVersion",
+  "engineVersion",
+  "contentHash",
+  "createdAt",
+  "dossier"
+ ],
+ "additionalProperties": false
+}
