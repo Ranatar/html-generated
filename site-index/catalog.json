@@ -1463,6 +1463,16 @@
           "kind": "art"
         },
         {
+          "path": "wh40k/machina-imperii/index.html",
+          "title": "Machina Imperii",
+          "desc": "Пиксельная машина Голдберга в духе Blue Ball Machine: прошение с фронта без конца ходит по двенадцати конторам вокруг Трона. Вальс заводной шкатулки — кнопкой.",
+          "tags": [
+            "анимация"
+          ],
+          "era": "future",
+          "kind": "art"
+        },
+        {
           "path": "wh40k/manifestum_sacrum.html",
           "title": "Manifestum Sacrum",
           "desc": "Инвентаризация окружения Claude, изложенная как обряд Адептус Механикус.",

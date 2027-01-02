@@ -193,6 +193,7 @@
 - [Астрономикон — Свет Императора](wh40k/astronomican_game.html) — Экономическая стратегия: псайкеры, Чёрные корабли, флот.
 - [Cogitatio Perpetua](wh40k/cogitatio.html) — Анимация-орнамент Механикус в духе «кода Матрицы».
 - [Ritus Cogitationis](wh40k/ritus.html) — Тот же орнамент в форме обряда.
+- [Machina Imperii](wh40k/machina-imperii/index.html) — Пиксельная машина Голдберга в духе Blue Ball Machine: прошение с фронта без конца ходит по двенадцати конторам вокруг Трона. Вальс заводной шкатулки — кнопкой.
 - [Manifestum Sacrum](wh40k/manifestum_sacrum.html) — Инвентаризация окружения Claude, изложенная как обряд Адептус Механикус.
 - [SYS_REPORT // ENVIRONMENT.SCAN](wh40k/environment_report_cyber.html) — Та же инвентаризация в стиле киберпанк.
 
