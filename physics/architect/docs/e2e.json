@@ -8,7 +8,7 @@
  "calcMode": "worker",
  "screen": "1366 × 768 пикс, плотность 1",
  "browser": "Chromium 159.0.8154.112",
- "page": "f59a79c6afddef3453f005871e8d7fa18c734da5caa1fd327222fc079eb30fd8",
+ "page": "272987edeb6ff8bf40a9c6cad2d94879b948dbb816f1a3bc1a1afc2740311a54",
  "checks": [
   {
    "name": "T01 открывается с диска без сети; рабочий поток запущен",
@@ -60,8 +60,7 @@
   },
   {
    "name": "T12 тело добавляется и удаляется на ходу; слежение за исчезнувшим телом",
-   "ok": false,
-   "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#left .bodies').first().locator('button').nth(3)\u001b[22m\n"
+   "ok": true
   },
   {
    "name": "T14 тридцать сбросов: нет лишних узлов и слушателей, хеш начала тот же",
@@ -77,8 +76,7 @@
   },
   {
    "name": "§6, §7 все начала открываются, считаются и рисуются; качество и слои мир не меняют",
-   "ok": false,
-   "error": "page.evaluate: TypeError: Cannot read properties of undefined (reading 'length')\n    at Object.warnings (file:///home/claude/html-generated/physics/architect.html:216:562)\n    at sl (file:///home/claude/html-generated/physics/architect.html:216:71245)\n    at Ys (file:///home/claude/html-generated/physics/architect.html:216:110074)\n    at file:///home/claude/html-generated/physics/architect.html:28"
+   "ok": true
   },
   {
    "name": "T16 «считать до» останавливает на вспышке; карточка объясняет причину; ветвь до события; файл этого такта открывается",
@@ -106,8 +104,7 @@
   },
   {
    "name": "§7.4 правка ΩΛ сначала показывает остальные доли, потом меняет их пакетом",
-   "ok": false,
-   "error": "Expected values to be strictly equal:\n\n0.8 !== 0.3\n"
+   "ok": true
   },
   {
    "name": "T24 конструктор: шаги, отличия от образца, несовместимость блокирует создание",
@@ -147,8 +144,7 @@
   },
   {
    "name": "§8.4 смена парадигмы: новая ветвь, отчёт о потерях, прежняя ветвь цела; в ветвях разные модели",
-   "ok": false,
-   "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   \"Cannot read properties of undefined (reading 'length')\",\n+   \"Cannot read properties of undefined (reading 'length')\",\n+   \"Cannot read properties of undefined (reading 'length')\",\n+   \"Cannot read properties of undefined (reading 'length')\",\n+   \"Cannot read properties of undefined (reading 'length')\",\n+   \"Cannot read prope"
+   "ok": true
   },
   {
    "name": "§7.2 браны и квантовая геометрия: запасы сходятся, негодная матрица не принимается, газ возмущается",
@@ -188,13 +184,11 @@
   },
   {
    "name": "§8.2, 8.4 оси мира: противоречие названо, ближайшая модель открывается",
-   "ok": false,
-   "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   \"Cannot read properties of undefined (reading 'length')\",\n+   \"Cannot read properties of undefined (reading 'length')\",\n+   \"Cannot read properties of undefined (reading 'length')\"\n+ ]\n- []\n"
+   "ok": true
   },
   {
    "name": "§16.3 возможности прототипа: у каждого пункта есть судьба, все ссылки ведут в работающие миры",
-   "ok": false,
-   "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   \"Cannot read properties of undefined (reading 'length')\",\n+   \"Cannot read properties of undefined (reading 'length')\",\n+   \"Cannot read properties of undefined (reading 'length')\",\n+   \"Cannot read properties of undefined (reading 'length')\",\n+   \"Cannot read properties of undefined (reading 'length')\",\n+   \"Cannot read prope"
+   "ok": true
   },
   {
    "name": "§8.2 тема меняет только страницу и запоминается; паспорта всех шестнадцати пресетов",
@@ -214,8 +208,7 @@
   },
   {
    "name": "§11.4 «Мир в мире»: просьба ждать, темп, сообщение — и задание выполнено; вход внутрь и обратно",
-   "ok": false,
-   "error": "The input did not match the regular expression /слышим вас/. Input:\n\n'Переписка: Малый мир\\n' +\n  '×\\n' +\n  'Когда, T\\tТакт потомка\\tКуда\\tТекст\\n' +\n  '0,08333\\t5\\tк ним\\tВы слышите?'\n"
+   "ok": true
   },
   {
    "name": "T33 на экране: копия у соседей, гибель хоста, причина остановки, продолжение из копии",
@@ -227,8 +220,7 @@
   },
   {
    "name": "§15.3 расширения: закон из файла ставится новой ветвью, прибор пишет журнал; кольцо отключается без потери измерений",
-   "ok": false,
-   "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   'Это не описание расширения.',\n+   'Это не описание расширения.',\n+   'Это не описание расширения.',\n+   'Это не описание расширения.',\n+   'Это не описание расширения.',\n+   'Это не описание расширения.',\n+   'Это не описание расширения.',\n+   'Это не описание расширения.',\n+   'Это не описание расширения.',\n+   'Это не описа"
+   "ok": true
   },
   {
    "name": "§15.3 файл из чужой сборки: только просмотр, расчёт не идёт, подмены закона нет",
@@ -256,8 +248,7 @@
   },
   {
    "name": "§13.1 две ветви рядом: вторая сцена рисует другую ветвь; своя камера первую не трогает; мир прежний",
-   "ok": false,
-   "error": "page.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#sharedCamera')\u001b[22m\n\u001b[2m    - locator resolved to <button id=\"sharedCamera\" aria-pressed=\"true\" title=\"Общая камера поворачивает оба мира вместе\">Общая камера</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled a"
+   "ok": true
   },
   {
    "name": "§14.4 точка в браузере: сохраняется, открывается после перезагрузки с тем же взглядом, удаляется",
@@ -265,8 +256,7 @@
   },
   {
    "name": "§6.1 перевод профиля на экране: таблица, новый мир в годах, прежний мир не тронут до подтверждения",
-   "ok": false,
-   "error": "The input did not match the regular expression /0,1592/. Input:\n\n'Перевести в другой профиль\\n' +\n  '×\\n' +\n  '\\n' +\n  'Получится новый мир с теми же телами, записанный в других единицах. Открытый мир и его история не меняются.\\n' +\n  '\\n' +\n  'Профиль\\n' +\n  'Планетный\\n' +\n  'Галактический\\n' +\n  'Величина\\tБыло\\tСтанет\\tПо какому правилу\\n' +\n  'Длина\\t1\\t1\\tодна в одну\\n' +\n  'Масса\\t1\\t1\\tодн"
+   "ok": true
   },
   {
    "name": "§10.1 прибор: настройка из списка, неисправность видна",
@@ -274,18 +264,15 @@
   },
   {
    "name": "§13.2 регулятор рядом с числом меняет закон; §7.4 доли: итог показан до подтверждения",
-   "ok": false,
-   "error": "page.waitForSelector: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('dialog').locator('text=ΩΛ') to be visible\u001b[22m\n"
+   "ok": true
   },
   {
    "name": "§11.1 «Исследование» ведёт к ролям; §13.3 поле и линзы — только картинка; преемник предлагается",
-   "ok": false,
-   "error": "page.waitForFunction: TypeError: Cannot read properties of null (reading 'role')\n    at eval (eval at predicate (eval at evaluate (:377:30)), <anonymous>:1:11)\n    at eval (eval at predicate (eval at evaluate (:377:30)), <anonymous>:1:33)\n    at eval (<anonymous>)\n    at predicate (eval at evaluate (:377:30), <anonymous>:4:60)\n    at next (eval at evaluate (:377:30), <anonymous>:29:33)\n    at eval"
+   "ok": true
   },
   {
    "name": "§11.4 «Соберите двойную звезду»: без решения игрока пара падает, со скоростью 1 — держится",
-   "ok": false,
-   "error": "page.fill: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#factor')\u001b[22m\n\u001b[2m    - locator resolved to <input type=\"text\" value=\"0,8\" id=\"factor\" inputmode=\"decimal\" aria-label=\"Доля круговой скорости\"/>\u001b[22m\n\u001b[2m    - fill(\"1\")\u001b[22m\n\u001b[2m  - attempting fill action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and editable\u001b[22m\n\u001b[2m      - element is not visible\u001b[22m"
+   "ok": true
   },
   {
    "name": "§11.4 конструктор: прицельное расстояние и газ галактик перестраивают начало",
@@ -293,15 +280,14 @@
   },
   {
    "name": "§12.1 длинная хроника: в кадре последние события, остальное — по кнопке",
-   "ok": false,
-   "error": "событий мало: 71,71"
+   "ok": true
   },
   {
    "name": "§5.1 скрытая вкладка останавливает мир, возвращение его не запускает и время не догоняет",
    "ok": true
   },
   {
-   "name": "§5.1 кнопки паузы и одиночного шага видны; при перегрузке показана достигнутая скорость — успеваю 0,19 T/с",
+   "name": "§5.1 кнопки паузы и одиночного шага видны; при перегрузке показана достигнутая скорость — успеваю 0,46 T/с",
    "ok": true
   },
   {
@@ -313,15 +299,15 @@
    "ok": true
   },
   {
-   "name": "§15.2 два тела, следы и график: кадры — медиана 60 кадров/с, p95 кадра 21.9 мс, 230 тактов/с",
+   "name": "§15.2 два тела, следы и график: кадры — медиана 60 кадров/с, p95 кадра 17.9 мс, 230 тактов/с",
    "ok": true
   },
   {
-   "name": "§15.2 128 тел: отклик управления p95 до 150 мс, команды не теряются — p95 54 мс, медиана 24 мс, скорость 1.23 T/с",
+   "name": "§15.2 128 тел: отклик управления p95 до 150 мс, команды не теряются — p95 19 мс, медиана 7 мс, скорость 1.91 T/с",
    "ok": true
   },
   {
-   "name": "§15.2 2000 тел: управление сохраняется (ответ на команду быстрее 0,5 с) — p95 519 мс, медиана 357 мс, скорость 0.01 T/с",
+   "name": "§15.2 2000 тел: управление сохраняется (ответ на команду быстрее 0,5 с) — p95 147 мс, медиана 132 мс, скорость 0.02 T/с",
    "ok": true
   },
   {

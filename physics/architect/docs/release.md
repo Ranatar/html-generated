@@ -2,7 +2,7 @@
 
 Файл собирает `npm run release`. Проверки плана — в `status.md`, замеры — в `bench.md`.
 
-- Страница: хеш `f59a79c6afddef3453f005871e8d7fa18c734da5caa1fd327222fc079eb30fd8`.
+- Страница: хеш `272987edeb6ff8bf40a9c6cad2d94879b948dbb816f1a3bc1a1afc2740311a54`.
 - Ядро считалось: Intel(R) Xeon(R) Processor @ 2.80GHz, linux 6.18.44-fc-v5796, Node v22.24.0.
 - Браузер: Chromium 159.0.8154.112; file://, с диска; рисование — canvas 2d; хранилище доступно; расчёт — worker; экран 1366 × 768 пикс, плотность 1.
 - **Не запускалось**: Firefox, настоящая Windows 7, телефон и планшет. Узкие экраны проверялись окном 360 и 768 пикселей с касанием, которое изображает браузер.
@@ -25,7 +25,7 @@
 | sandbox | `sandbox-0001` | 240 | `140ff2f3acb1` | `140ff2f3acb1` | совпал |
 | solar | `solar-0001` | 240 | `f69139dd5b0c` | `f69139dd5b0c` | совпал |
 | binary | `binary-0001` | 240 | `16ff253bfc57` | `16ff253bfc57` | совпал |
-| binarystart | `binarystart-0001` | 240 | нет | `cdee1214a929` | новый |
+| binarystart | `binarystart-0001` | 240 | `cdee1214a929` | `cdee1214a929` | совпал |
 | nova | `nova-0001` | 240 | `10bc38460fcf` | `10bc38460fcf` | совпал |
 | collapse | `collapse-0001` | 240 | `48c074fd89b1` | `48c074fd89b1` | совпал |
 | cloud | `cloud-0001` | 240 | `f7c9ef0e7a53` | `f7c9ef0e7a53` | совпал |
