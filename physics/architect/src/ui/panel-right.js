@@ -17,6 +17,7 @@ import { buildParty, impulseDialog } from './panel-party.js';
 import { buildGateDraft } from './dialogs-structures.js';
 import { buildSpeculative } from './panel-speculative.js';
 import { levelTag } from './constructor-parts.js';
+import { levelOf } from '../observation/axes.js';
 
 export const facts = () => { const dl = h('dl', { class: 'facts' }), rows = new Map(); return { dl, set(list) { const keys = list.map((x) => x[0]).join('|'); if (dl.dataset.keys !== keys) { dl.dataset.keys = keys; rows.clear(); dl.replaceChildren(...list.flatMap(([k]) => { const dd = h('dd'); rows.set(k, dd); return [h('dt', {}, k), dd]; })); } for (const [k, v] of list) text(rows.get(k), v); } }; };
 
@@ -85,7 +86,7 @@ export function buildRight() {
       const ids = PROFILES[f.profile].params.filter((id) => PARAMS[id].group === g);
       if (!ids.length) return null;
       return h('details', { open: g === 'gravity' || g === 'space' }, h('summary', {}, title), ids.map((id) => {
-        const p = PARAMS[id], set = (value) => command('param.set', { name: id, value });
+        const p = PARAMS[id], set = async (value) => { const r = await command('param.set', { name: id, value }); if (r.ok && levelOf(id) === 'meaning') say('Сменился только словарь: этот параметр меняет истолкование, а ход мира тот же.'); return r; };
         if (p.fixed) return null; const input = p.values ? choice(Object.entries(p.values), set) : numberInput(() => app.frame.params[id], set);
         if (p.values) input.sync = () => { if (input.value !== app.frame.params[id] && document.activeElement !== input) input.value = app.frame.params[id]; };
         const el = h('div', { class: 'law' }, field(p.label, unitFor(p.unit), input), h('p', { class: 'dim' }, levelTag(id), ' ', p.effect));

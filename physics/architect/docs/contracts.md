@@ -173,6 +173,53 @@
 
 Файлы 0.3 получают новые параметры со значениями по умолчанию; хеш прежнего вида проверяется до переноса.
 
+## Событийные миры (R5)
+
+Профиль `event.network.v1`, такт 1/10 T, тел нет. Описание: `{profile, seed, params: {paradigm, …}, net: {nodes: [], links: [], …}}`; узлы и связи добавляются теми же правилами, что и командами. Мир: `w.net`, `w.entities` пуст. `paradigms/index.js`: `EVENT, PARADIGMS, makeNet, convert(w, to), NET_COMMANDS, stepNet, netMeasures(w), checkNet`.
+
+| `paradigm` | `net` кроме узлов и связей | узел (`net.add`) | связь (`net.link`) | действие (`net.act`) | параметры |
+|---|---|---|---|---|---|
+| `idealism` | `features: [имена], values` | `name, community, primal, view: {f1: 0…}` | `a, b` — сообщества | — | `quorum` q, `window` w, `noticeRate, driftRate, hearRate, meeting: conflict\|agree\|plural, privateMemory: stream\|shared` |
+| `panpsychism` | `records: [{carrier, text}]` | `name, x: [2], inner: 0…1` | `a, b, ab, ba` — сила туда и обратно | `record {carrier, text}, replace {carrier, name?}, copy {subject}, pause {subject, on}` (`on: true` — остановить) | `joinAt, joinTime, partAt, partTime, memoryPolicy, innerRate, noteRate, keepParts` |
+| `process` | — | `name, parts: [роли]` | `a, b` | `stop, resume, replace {part}, copy {name?}`, всем нужен `id` | `beatTime, turnover, identityBy: structure\|cause\|matter, foldAt` |
+| `information` | — | `name, bits: '0101', rule: hold\|copy\|majority\|xor` | `a, b, delay` (тактов), `capacity` (бит за такт) | `send {from, to, bits, name?}` | `memoryBudget, opsBudget, overflow: queue\|drop` |
+| `emergentism` | — | `name, facts: [0…63]` | `a, b` | — | `exchangeRate, forgetRate, flowTime, detector, detectAt, detectTime, actAt, feedback: −1…1` |
+| `holography` | `width, height, marks: [ячейки]` | `cell` (и `net.remove {cell}`) | — | — | `cellBits, storage: boundary\|volume\|equal, holoOverflow: block\|lose, moveRate` |
+| `twolevel` | — | `name, gap` (ΔE) | — | `measure {id}, prepare {id}` | `hbar > 0, copies, sampleTime` |
+| `agent` | `agents: [{name, at, goal}]` | `name, x: [2]` | `a, b, open` | `place {at, goal, name?}, aim {id, goal}, dismiss {id}` | `planHorizon` (0…100), `moveTime, flipRate` |
+
+`net.set {id, set}`, `net.remove {id}`, `net.unlink {a, b}`. `net.reform {paradigm}` принимается только первой командой новой ветви; событие `net.reformed {from, to, kept: {nodes, links}, lost: [], invented: []}`. У исполнителя — `reform {paradigm, name?}`. Величины — `history/metrics-net.js`, у каждой поле `net: парадигма`. Общая вещь (`paradigms/idealism.js: registry(net, params)`): `{world, feature, status: settled|conflict|undecided, value, sources}`.
+
+События: `net.added|removed|linked|unlinked|edited|reformed`, `stream.persuaded`, `common.settled|conflict|lost`, `chain.stopped|resumed|replaced|copied|renewed`, `packet.sent|delivered|dropped`, `group.noticed|faded`, `holo.blurred|clear`, `level.prepared|measured`, `agent.placed|aimed|dismissed|replanned|stuck|arrived`; у панпсихизма — `mind.*`.
+
+## Сооружения и умозрительная космология (R5)
+
+`w.structures = {rules, counters, gates, strings, transit, zones}` — только если что-то поставлено. В описании мира: `structures: {gates: [], strings: [], zones: []}` теми же полями.
+
+- `gate.add {name?, a: {x, n, r}, b: {x, n, r}, delay, capacity, classes: [], cooldown, loss: return|lose|hold}`; `n` — наружу. Тело входит, если его путь за подшаг пересёк диск с лицевой стороны. `gate.edit {id, set}`, `gate.cut|restore {id, end: 'a'|'b'}`, `gate.remove {id}`. Груз в пути — `transit: [{id, gate, from, body, place, v, entered, due, waiting}]`: его нет среди тел, но он в массе, хеше и файле. События `gate.entered|left|refused|waiting|returned|lost|held`.
+- `string.add {name?, a, b, tension, core, mode: active|decor}`, `string.edit`, `string.remove`. `strings.js: stringField(list, G, p)`, `perturbation(w, {center, half, n})` → `{cells: [{x, string, bodies, share}]}`.
+- `zone.add {name?, x, r, drag, push, from, until}`, `zone.edit`, `zone.remove` — местный закон: торможение и постоянное ускорение внутри шара.
+- `body.impulse {id, j: [3]}` — Δv = j/m, импульс во внешнем счёте.
+- Космос: `params.branes = 'on'`, `cosmos.branes: {gap, speed, layers: [{name, stock}, {name, stock}]}`, команда `brane.edit`; параметры `braneSpeed, braneTouch, braneShare, braneBounce, branePull`; событие `brane.touched {toB, toA, before, after, speed}`. `params.quantum = 'on'`, `cosmos.quantum: {states, matrix, start}`, команда `quantum.edit {matrix}`; `quantumTime, quantumCopies`; событие `quantum.jump`. `grid.disturb {amplitude, length, slope}`; `structure.js: spectrum(grid)`.
+
+## Роли (R5)
+
+`config.role`: `sandbox, architect, demiurge, researcher, inner`. `demiurge` — `budget` (10): импульс `max(1, ⌈|j|⌉)`, тело `2 + ⌈m⌉` (трассер — 2), местный закон 5; остальное запрещено. `researcher` требует `study: {hidden: [id], noise, every, probes, tries, span}`; команды `study.probe {x, v}`, `study.model {model: {bodies: [{m, x, v}]}}`, `study.test {}` — χ² на число ≤ 2 засчитывается. `inner` — `group: 'g0001'`, команда только `group.order` с `id: 'self'` и местными именами. `config.rules: {allow: [виды]|null, max|null, after?}` действуют при любой роли; пакет считается по числу правок.
+
+`roles/project.js: projectFrame(frame, w, events)` — кадр закрытой роли собирается из разрешённых полей заново; `sealed: true`. Запросы вне `OPEN_REQUESTS` отвечают `role.sealed`. `disclose` раскрывает мир и записывается в партию. `roles/detect.js: detect(society)` → `{sigma, level: hidden|doubtful|plain, clues}` только по архивам групп; записи о своей орбите ведутся при `params.orbitSurvey = 'on'`.
+
+Запросы: `quote {kind, payload}` → цена, остаток, кого затронет; `consequences`; `disclose`; `study.fit {model, search}`; `party.export`; `keep`; `perturbation`; `spectrum`; `reform`.
+
+## Серии, сценарии, архив (R5)
+
+`history/series.js: createSeries(plan)`. План: `{world, axes: [{name, values}] (до 3) | name + values, seeds: число|[строки], horizon, event, noise: common|separate, metric?, body?, until: event|horizon, maxErrors?, seconds?, memory?}`. Считать — `work()` или `take() → startRun(plan, job).work() → put(index, row, spent)`; `release()` возвращает взятое. `stats.js`: `wilson, quantile, survival, summarize, bootstrap, paired, histogram`. Опытов не больше 240; остановленные (`stopped`) и сорвавшиеся (`error`) в доли не входят.
+
+Исполнитель: `batch.start {…план, threads}`, `.estimate, .pause {on}, .threads {threads}, .take {id}, .put {id, index, row, spent}, .plan, .rows, .paired {a, b, what}, .csv, .file, .stop`; чужой серии служат `job.load {plan}` и `job.run {job}`. Потоки держит страница (`ui/pool.js`).
+
+`scenarios/editor.js`: сценарий `{title, text, config, rules, goal, trials: {success, near, bypass}, view}`; цель `{label, combine: all|any, done: [], fail: [], deadline?, hints: [до 3]}`; условие — `event {kind, count?, who?}`, `interval {metric, body?, op, value, hold}`, `aggregate {fn, metric, body?, over, op, value}`, `role {what: commands|spent|trace, op, value}`. `verify(s)` прогоняет три пробы; `scenarioFile, puzzleFile, readScenario`. Запросы `scenario.capture, scenario.verify, scenario.trial`.
+
+`io/zip.js` (`zip, unzip, ZIP_LIMITS`), `io/archive.js` (`packArchive, readArchive`), `io/series-file.js`. `observation/axes.js`: `AXES, MODELS, checkAxes(a), nearest(a), levelOf(параметр)`.
+
 ## Файл прототипа 1.0
 
 `{version: '1.0', cosmology, philosophy, parameters: {gravityConstant, …}, objects: [{type, position:[3], velocity:[3], mass, …}], statistics: {totalTime}, camera}`

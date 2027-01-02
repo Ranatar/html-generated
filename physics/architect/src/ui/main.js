@@ -19,6 +19,7 @@ import { luminosity } from '../laws/stellar.js';
 import { elements } from '../systems/orbit.js';
 import { add, sub, scale } from '../core/vec.js';
 import { applyTheme } from './themes.js';
+import { ROLES } from '../roles/roles.js';
 import { placeMouth } from './dialogs-structures.js';
 import { toggleCell } from './net-forms.js';
 import { innerSky } from '../view/net.js';
@@ -32,14 +33,15 @@ function foreseen(f) {
   return !!f.orbit?.eVec && heavy.length === 2 && !heavy.some((b) => b.galaxy || b.halo || b.cloud) && f.params.epsilon === 0 && f.params.noiseSigma === 0;
 }
 function buildTop() {
-  const title = h('span', { class: 'title' }), state = h('span', { class: 'state', role: 'status' });
+  const title = h('span', { class: 'title' }), role = h('span', { class: 'role', title: 'Роль в этой партии' }), state = h('span', { class: 'state', role: 'status' });
   const menu = h('div', { class: 'tools' }, h('button', { onclick: () => act('save'), id: 'save' }, 'Сохранить'), h('button', { onclick: () => act('exports'), id: 'exports' }, 'Выгрузить'), h('button', { onclick: () => act('open'), id: 'open' }, 'Открыть'), h('button', { onclick: () => act('view'), id: 'look' }, 'Вид'), h('button', { onclick: () => act('help'), 'aria-label': 'Справка' }, '?'));
-  $('#top').append(h('button', { class: 'brand', onclick: home }, 'Архитектор Вселенной'), title, state, menu);
+  $('#top').append(h('button', { class: 'brand', onclick: home }, 'Архитектор Вселенной'), title, role, state, menu);
   app.listeners.add(() => {
     const f = app.frame, on = f && !f.empty && !$('#work').hidden;
     show($('#top'), !!on);
     if (!on) return;
     text(title, f.domain ? `${app.title} / ${f.cosmos.domains.find((d) => d.id === f.domain)?.name}` : app.title);
+    text(role, ROLES[f.role].label); role.title = ROLES[f.role].text;
     text(state, app.storageError ? 'Автосохранение не работает — сохраняйте в файл' : f.dirty ? 'Есть несохранённое' : app.saved ? `Сохранено в ${app.saved.toLocaleTimeString('ru-RU', { timeStyle: 'short' })}` : '');
     state.className = 'state' + (app.storageError ? ' warn' : '');
   });
@@ -48,7 +50,7 @@ function buildTop() {
 /** Плоская сцена: событийный мир или небо группы. Камера и слои к ней не относятся. */
 const flat = (f) => !!f.net || !!f.inner;
 function buildStageTools() {
-  const LAYERS = [['trails', 'Следы', (f) => f.bodies.length > 0], ['forecast', 'Прогноз', (f) => foreseen(f) || !!f.sealed && !!f.study && !!app.modelShown], ['vectors', 'Скорости', (f) => f.bodies.length > 0 && !f.sealed], ['grid', 'Сетка', (f) => !flat(f)], ['zones', 'Зона тепла', (f) => f.params.climate === 'on'], ['halo', 'Тёмная материя', (f) => f.bodies.some((b) => b.galaxy || b.halo)], ['signals', 'Сигналы', (f) => f.instruments.length > 0 || app.waves.length > 0 || !!f.society], ['ghosts', 'Другие ветви', (f) => f.branches.length > 1]];
+  const LAYERS = [['trails', 'Следы', (f) => f.bodies.length > 0], ['forecast', 'Прогноз', (f) => foreseen(f) || !!f.sealed && !!f.study && !!app.modelShown], ['vectors', 'Скорости', (f) => f.bodies.length > 0 && !f.sealed], ['grid', 'Сетка', (f) => !flat(f)], ['zones', 'Зона тепла', (f) => f.params.climate === 'on'], ['halo', 'Тёмная материя', (f) => f.bodies.some((b) => b.galaxy || b.halo)], ['signals', 'Сигналы', (f) => f.instruments.length > 0 || app.waves.length > 0 || !!f.society], ['ghosts', 'Другие ветви', (f) => f.branches.length > 1], ['causes', 'Причины', (f) => !!app.card && f.bodies.length > 0], ['relations', 'Связи', (f) => !!f.society?.links.length || !!f.minds?.links.length], ['hidden', 'Скрытое', (f) => !!f.study?.hidden?.length]];
   const buttons = LAYERS.map(([k, l]) => h('button', { 'data-layer': k, onclick: () => toggle(k) }, l));
   const coords = h('button', { id: 'comoving', title: 'Сопутствующие координаты не растут вместе с масштабом', onclick: () => { app.comoving = !app.comoving; refresh(true); } }, 'Без расширения');
   const size = h('button', { onclick: () => { app.trueScale = !app.trueScale; refresh(true); } }, 'Размеры 1 : 1');
@@ -145,10 +147,15 @@ function paint() {
   }
   const lights = f.bodies.filter((b) => b.star || b.quasar).sort((a, b) => luminosity(b, f.params) - luminosity(a, f.params)), planet = body(app.selected)?.climate ? body(app.selected) : f.bodies.find((b) => b.climate);
   const waves = !app.layers.signals ? [] : app.waves.filter((w) => w.branch === f.branch && f.local.t > w.t).map((w) => { const R = (f.local.t - w.t) * f.params.c; return { ...w, R, alpha: Math.max(0, Math.min(app.calm ? 0.35 : 0.8, 1.6 - R / (c.distance * 4))) }; }).filter((w) => w.alpha > 0.02);
+  // причины: от тел, участвовавших раньше, к телам открытого события; связи: носители субъектов; скрытое: чего исследователь не видел
+  const where = (id) => body(id)?.x ?? null, causes = [], relations = [];
+  if (app.layers.causes && app.card) { const to = app.card.event.facts.at ?? app.card.event.participants.map(where).find(Boolean); if (to) for (const e of app.card.before) { const from = e.facts.at ?? e.participants.map(where).find(Boolean); if (from && from.some((c, i) => c !== to[i])) causes.push([from, to]); } }
+  if (app.layers.relations && f.minds) { const at = new Map(f.minds.carriers.map((c) => [c.id, where(c.body)])); for (const q of f.minds.links) { const a_ = at.get(q.a), b_ = at.get(q.b); if (a_ && b_ && a_ !== b_) relations.push([a_, b_, q.strength]); } }
+  const hidden = app.layers.hidden ? (f.study?.hidden ?? []).map((id) => body(id)).filter(Boolean) : [];
   const sites = f.instruments.map((i) => ({ name: i.name, x: i.body ? body(i.body)?.x : i.x, body: i.body })).filter((i) => i.x && !i.body);
   app.enlarged = stage.draw({
     bodies: f.bodies, dust: f.dust, dustGroup: app.dustGroup, trails, ghosts, forecast, arrows, selected: app.selected, center: f.balance.center, draft, layers: app.layers, trueScale: app.trueScale, calm: app.calm, quality: q, unit: units().L, params: f.params, t: f.local.t, cosmos: f.cosmos && !f.domain ? { cosmos: f.cosmos, k: shownScale(f.cosmos, app.comoving), cold: f.params.haloCold } : null,
-    structures: f.structures, gateDraft: app.gateDraft, map: app.map, speculative: { branes: f.params.branes === 'on', quantum: f.params.quantum === 'on' },
+    causes, relations, hidden, structures: f.structures, gateDraft: app.gateDraft, map: app.map, speculative: { branes: f.params.branes === 'on', quantum: f.params.quantum === 'on' },
     light: lights[0]?.x, zones: app.layers.zones && f.bodies.length <= 60 ? zones(f, planet) : [], waves, instruments: sites, society: f.society && app.layers.signals ? { ...f.society, c: f.params.c, now: f.local.t } : null,
   }).enlarged;
 }

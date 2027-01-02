@@ -1,5 +1,5 @@
 // Панели событийного мира: слева узлы, справа выбранный узел, таблицы парадигмы, её паспорт и смена модели.
-import { h, $, num, text, show } from './dom.js';
+import { h, num, text, show } from './dom.js';
 import { app, ask, command, nameOf, refresh, say } from './app.js';
 import { facts } from './panel-right.js';
 import { addNodeDialog, editNodeDialog, FORMS, linkDialog, meetDialog } from './net-forms.js';

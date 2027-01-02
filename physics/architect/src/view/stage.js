@@ -90,7 +90,7 @@ export function createStage(canvas, camera) {
   /** Общества на сцене: сколько людей на планете, каналы, передачи и корабли в пути. */
   function peopleOn(d) {
     const at = new Map(d.bodies.map((b) => [b.id, b])), home = new Map(d.society.groups.map((q) => [q.id, at.get(q.body)?.x]));
-    for (const q of d.society.links) { const a = home.get(q.a), b = home.get(q.b); if (a && b && a !== b) line([a, b], 'rgba(140,200,170,.35)', 1, [2, 5]); }
+    if (d.layers.relations) for (const q of d.society.links) { const a = home.get(q.a), b = home.get(q.b); if (a && b && a !== b) line([a, b], 'rgba(140,200,170,.35)', 1, [2, 5]); }
     for (const m of d.society.messages) {
       const to = home.get(m.to), R = m.speed * (d.society.now - m.t), way = to && sub(to, m.x), l = way ? norm(way) : 0; if (!(l > 0)) continue; // точка — место фронта на пути к получателю
       const s = camera.project(add(m.x, scale(way, Math.min(1, R / l)))); if (s) { g.fillStyle = 'rgba(160,226,190,.95)'; g.beginPath(); g.arc(s.x, s.y, 2.6, 0, 7); g.fill(); }
@@ -151,6 +151,8 @@ export function createStage(canvas, camera) {
     for (const q of d.instruments) { const s = camera.project(q.x); if (s) { g.strokeStyle = 'rgba(176,160,240,.95)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(s.x - 6, s.y + 5); g.lineTo(s.x, s.y - 6); g.lineTo(s.x + 6, s.y + 5); g.closePath(); g.stroke(); if (d.layers.labels) label(q.name, s.x, s.y + 19, 'rgba(196,186,244,.9)', 12, 'center'); } }
     if (d.layers.vectors) for (const a of d.arrows) arrow(a.from, a.vec, a.color);
     if (d.society) peopleOn(d);
+    for (const [a, b] of d.causes ?? []) line([a, b], 'rgba(240,178,140,.85)', 1.4, [2, 4]); for (const [a, b, k] of d.relations ?? []) line([a, b], `rgba(190,160,235,${(0.25 + 0.6 * k).toFixed(3)})`, 1 + 2 * k);
+    for (const b of d.hidden ?? []) { const s = camera.project(b.x); if (!s) continue; g.strokeStyle = 'rgba(240,142,120,.95)'; g.lineWidth = 1.6; g.setLineDash([4, 3]); g.beginPath(); g.arc(s.x, s.y, 15, 0, 7); g.stroke(); g.setLineDash([]); label('было скрыто', s.x, s.y - 20, 'rgba(240,142,120,.95)', 12, 'center'); }
     if (d.draft) { const s = camera.project(d.draft.x); if (s) { drawBody(g, d.draft, s, { ghost: true, color: INK, project: camera.project }); if (d.draft.path) line(d.draft.path, 'rgba(232,235,242,.7)', 1.2, [2, 5]); arrow(d.draft.x, d.draft.arrow, INK); } }
     ruler(d.unit);
     return { enlarged };

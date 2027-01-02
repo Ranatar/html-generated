@@ -1,4 +1,5 @@
 // Ряды для графиков. Записываются такты, кратные шагу прореживания, поэтому ряд не зависит от частоты кадров.
+import { detect } from '../roles/detect.js';
 import { elements } from '../systems/orbit.js';
 import { knownPotential } from '../core/step.js';
 import { luminosity } from '../laws/stellar.js';
@@ -39,6 +40,10 @@ export const METRICS = {
   claimsTested: { label: 'Подтверждённых гипотез', unit: '', span: 1, whole: true },
   missPrediction: { label: 'Ошибка предсказаний', unit: 'доля', span: 0.01, whole: true },
   knowledgeDelay: { label: 'Задержка сведений', unit: 'T', span: 0, whole: true },
+  handActs: { label: 'Вмешательств автора', unit: '', span: 1, whole: true },
+  handSpent: { label: 'Потрачено запаса', unit: '', span: 1, whole: true },
+  handEnergy: { label: 'Энергия, внесённая извне', unit: 'M·L²/T²', span: 0, whole: true },
+  handTrace: { label: 'Заметность следа', unit: 'σ', span: 1, whole: true },
   subjects: { label: 'Субъектов', unit: '', span: 1, whole: true },
   sameBody: { label: 'Тех же по носителям', unit: '', span: 1, whole: true },
   sameCause: { label: 'Тех же по процессу', unit: '', span: 1, whole: true },
@@ -123,6 +128,8 @@ export function measure(w) {
     const mean = (a) => (a.length ? a.reduce((q, x) => q + x, 0) / a.length : null);
     Object.assign(s, { records: w.society.counters.record, claimsTested: claims.filter((c) => c.status === 'confirmed').length, missPrediction: mean(miss), knowledgeDelay: mean(late) });
   }
+  // действия автора (§12.4): только там, где их считают или где они что-то внесли
+  if (w.party.acts !== undefined || w.party.role === 'demiurge') Object.assign(s, { handActs: w.party.acts ?? 0, ...(w.party.budget !== undefined ? { handSpent: w.party.spent ?? 0 } : {}) }); if (w.ledger.external.energy !== 0 || w.party.role === 'demiurge') s.handEnergy = w.ledger.external.energy; if (w.society && w.params.orbitSurvey === 'on') s.handTrace = detect(w.society).sigma;
   if (w.minds) { const r = w.minds.subjects.map((q) => sameAsBefore(q, w.minds.past)); Object.assign(s, { subjects: r.length, sameBody: r.filter((q) => q.body).length, sameCause: r.filter((q) => q.cause).length, sameMemory: r.filter((q) => q.memory).length, mindChanges: w.minds.past.filter((q) => q.why === 'распад' || q.why === 'объединение').length }); }
   return s;
 }

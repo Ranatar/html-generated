@@ -35,7 +35,7 @@ export const goalArgs = (g) => JSON.parse(JSON.stringify({ label: g.label, combi
 export function verify(s) {
   const ds = checkScenario(s); if (ds.length) return { ok: false, diagnostics: ds, trials: [] }; const trials = Object.keys(TRIAL_KINDS).map((k) => ({ ...runTrial(s, k), want: k === 'success' ? 'done' : 'не done' }));
   const bad = trials.filter((t) => (t.kind === 'success') !== (t.status === 'done') || t.status === 'error');
-  return { ok: !bad.length, trials, diagnostics: bad.map((t) => diag('scenario.trial', `trials.${t.kind}`, t.kind === 'success' ? `Проба «${TRIAL_KINDS.success}» не дала успеха: ${t.reason ?? t.status}.` : t.status === 'error' ? `Проба не запускается: ${t.reason}` : `Проба «${TRIAL_KINDS[t.kind]}» засчитана как успех: условия слишком слабы.`)) };
+  return { ok: !bad.length, trials, diagnostics: bad.map((t) => diag('scenario.trial', `trials.${t.kind}`, t.kind === 'success' ? `Проба «${TRIAL_KINDS.success}» не дала успеха: ${String(t.reason ?? t.status).replace(/\.$/, '')}.` : t.status === 'error' ? `Проба не запускается: ${t.reason}` : `Проба «${TRIAL_KINDS[t.kind]}» засчитана как успех: условия слишком слабы.`)) };
 }
 /** Проба из сыгранной ветви: её команды и длина. */
 export const trialOf = (log, ticks) => ({ ticks: Math.max(1, ticks), steps: log.filter((l) => !l.command.kind.startsWith('task.')).map((l) => ({ tick: l.tick, kind: l.command.kind, payload: l.command.payload })) });

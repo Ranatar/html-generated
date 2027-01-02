@@ -28,11 +28,11 @@ function drawGrid(g, W, H, q, pick, text) {
   const two = W > 620, side = Math.min((two ? W / 2 : W) * 0.8, H * 0.66) / Math.max(q.width, q.height), hits = [], edge = new Set(q.border), cell = (ox, oy, marks, other, real) => {
     for (let i = 0; i < q.width * q.height; i++) {
       const x = ox + (i % q.width) * side, y = oy + Math.floor(i / q.width) * side, on = marks.includes(i), wrong = on !== other.includes(i);
-      g.fillStyle = on ? (wrong && !real ? '#e57a62' : '#e0ad4f') : edge.has(i) ? 'rgba(102,183,221,.2)' : 'rgba(120,146,190,.07)'; g.fillRect(x + 1, y + 1, side - 2, side - 2); if (!on && wrong && !real) { g.strokeStyle = '#e57a62'; g.lineWidth = 2; g.setLineDash([3, 3]); g.strokeRect(x + 3, y + 3, side - 6, side - 6); g.setLineDash([]); }
+      g.fillStyle = on ? (wrong && !real ? '#e57a62' : '#e0ad4f') : edge.has(i) ? 'rgba(102,183,221,.2)' : 'rgba(120,146,190,.07)'; g.fillRect(x + 1, y + 1, side - 2, side - 2); if (wrong && (real ? !two : !on)) { g.strokeStyle = '#e57a62'; g.lineWidth = 2; g.setLineDash([3, 3]); g.strokeRect(x + 3, y + 3, side - 6, side - 6); g.setLineDash([]); }
       if (real) { hits.push({ id: 'cell' + i, x: x + side / 2, y: y + side / 2, R: side / 2, z: 0, flat: true }); if (pick.includes('cell' + i)) { g.strokeStyle = '#e8ebf2'; g.lineWidth = 2; g.strokeRect(x + 2, y + 2, side - 4, side - 4); } }
     }
   };
-  const top = H / 2 - q.height * side / 2, w = q.width * side; cell((two ? W / 4 : W / 2) - w / 2, top, q.marks, q.restored, true); text('Объём. Голубым — граница', two ? W / 4 : W / 2, top - 12);
+  const top = H / 2 - q.height * side / 2, w = q.width * side; cell((two ? W / 4 : W / 2) - w / 2, top, q.marks, q.restored, true); text(two ? 'Объём. Голубым — граница' : 'Объём. Пунктиром — где запись ошибается', two ? W / 4 : W / 2, top - 12);
   if (two) { cell(3 * W / 4 - w / 2, top, q.restored, q.marks, false); text('Что восстановлено по записи', 3 * W / 4, top - 12); } return hits;
 }
 /** Вероятность и доля ансамбля: линия — закон, точки — опрос. */
