@@ -1,8 +1,9 @@
 // Реестр параметров. У каждого — единицы, границы, потребитель и контрольный опыт; без потребителя параметра нет.
 import { NET_PARAMS } from './params-net.js';
 import { EXOTIC, NEST, PARAMS_R6 } from './params-r6.js';
+import { AFTER_INFLATION, PARAMS_R7, PROBES } from './params-r7.js';
 
-export const ENGINE_VERSION = '0.6.0';
+export const ENGINE_VERSION = '0.7.0';
 
 const COMMON = ['G', 'epsilon', 'method', 'theta', 'contact', 'ejectFraction', 'horizon', 'c', 'noiseSigma'];
 const STELLAR = ['evolution', 'tau0', 'starRadius', 'collapse', 'climate', 'eclipses'];
@@ -19,6 +20,8 @@ export const ADDED_IN_4 = [...LIFE, ...SOCIETY, ...MINDS];
 export const ADDED_IN_5 = [SPECULATIVE, SURVEY];
 /** То же для 0.6: вложенные миры и другие носители. */
 export const ADDED_IN_6 = [NEST, EXOTIC];
+/** То же для 0.7: прежние миры после инфляции расширяются как раньше, запас хода зондов велик. */
+export const ADDED_IN_7 = [AFTER_INFLATION, PROBES];
 const GAS = ['gasCooling', 'gasCold', 'gasDense', 'formTime', 'formShare'];
 
 /**
@@ -28,13 +31,13 @@ const GAS = ['gasCooling', 'gasCold', 'gasDense', 'formTime', 'formShare'];
 export const PROFILES = {
   'orbital.dimensionless.v1': {
     label: 'Орбитальный', units: { length: 'L', mass: 'M', time: 'T' },
-    step: { num: 1, den: 240 }, params: [...COMMON, ...STELLAR, ...GAS, ...LIFE, ...SOCIETY, ...SURVEY, ...MINDS, ...NEST, ...EXOTIC], defaults: {},
+    step: { num: 1, den: 240 }, params: [...COMMON, ...STELLAR, ...GAS, ...LIFE, ...SOCIETY, ...SURVEY, ...MINDS, ...NEST, ...EXOTIC, ...PROBES], defaults: {},
     status: 'расчётная модель',
     note: 'Условные единицы, ньютоново тяготение. Эволюция звёзд и климат включаются отдельно.',
   },
   'planetary.v1': {
     label: 'Планетный', units: { length: 'а. е.', mass: 'M☉', time: 'год' },
-    step: { num: 1, den: 2000 }, params: [...COMMON, ...STELLAR, ...GAS, ...LIFE, ...SOCIETY, ...SURVEY, ...MINDS, ...NEST, ...EXOTIC],
+    step: { num: 1, den: 2000 }, params: [...COMMON, ...STELLAR, ...GAS, ...LIFE, ...SOCIETY, ...SURVEY, ...MINDS, ...NEST, ...EXOTIC, ...PROBES],
     // G = 4π² в этих единицах; c — световой путь за год; horizon — 2G/c²
     defaults: { G: 39.47841760435743, c: 63241.077, horizon: 1.974e-8, starRadius: 0.00465047, tau0: 10000, climate: 'on' },
     status: 'игровое приближение',
@@ -55,7 +58,7 @@ export const PROFILES = {
   },
   'cosmic.v1': {
     label: 'Космологический', units: { length: 'L', mass: 'M', time: 'T' },
-    step: { num: 1, den: 60 }, params: [...COSMIC, ...STRUCTURE, ...SPECULATIVE], defaults: { c: 5, G: 0.1 },
+    step: { num: 1, den: 60 }, params: [...COSMIC, ...AFTER_INFLATION, ...STRUCTURE, ...SPECULATIVE], defaults: { c: 5, G: 0.1 },
     status: 'игровое приближение',
     note: 'Расширение действует на расстояния между областями и на газ в сетке. Внутри области — свой мир со своими законами; связанные системы расширение не растягивает.',
   },
@@ -75,7 +78,7 @@ export const PARAMS = {
   quantumTime: { group: 'speculative', label: 'Промежуток переходов', unit: 'T', def: 0.5, min: 0.02, max: 1e6, needs: ['quantum', 'on'], consumer: 'systems/geometry.js', effect: 'Как часто разыгрывается переход.', control: 'Вдвое чаще — вдвое больше шагов цепи' },
   quantumCopies: { group: 'speculative', label: 'Копий в ансамбле', unit: '', def: 200, min: 1, max: 2000, int: true, needs: ['quantum', 'on'], consumer: 'systems/geometry.js', effect: 'Сколько таких же миров идёт рядом, чтобы было видно распределение.', control: 'Больше копий — ближе к ожиданию' },
   ...NET_PARAMS,
-  ...PARAMS_R6,
+  ...PARAMS_R6, ...PARAMS_R7,
   G: { group: 'gravity', label: 'Гравитационная постоянная', unit: 'L³/(M·T²)', def: 1, min: 0, max: 100, consumer: 'systems/gravity.js', effect: 'Сила притяжения каждой пары тел. При G = 0 тела летят прямо.', control: 'T13, «G = 0 — прямые»' },
   epsilon: { group: 'gravity', label: 'Смягчение ε', unit: 'L', def: 0, min: 0, max: 10, consumer: 'systems/gravity.js', effect: 'Ослабляет притяжение на расстояниях меньше ε. В эталонах ноль.', control: '«смягчённая энергия соответствует силе»' },
   method: { group: 'gravity', label: 'Расчёт сил', unit: '', def: 'direct', values: { direct: 'все пары, точно', tree: 'дерево Барнса — Хата, приближённо' }, consumer: 'systems/tree.js', effect: 'Дерево быстрее при сотнях тел, но импульс сохраняется лишь приближённо.', control: '«дерево: ошибка на 2000 тел»' },
@@ -97,14 +100,14 @@ export const PARAMS = {
   expansion: { group: 'space', label: 'Закон расширения', unit: '', def: 'static', values: { static: 'масштаб постоянен', power: 'степенной', exponential: 'экспоненциальный', cyclic: 'циклический', inflation: 'инфляция и горячая фаза', lcdm: 'по долям вещества и Λ' }, consumer: 'laws/cosmology.js', effect: 'Как меняется масштаб a: расстояния между областями равны a·|Δx|.', control: 'T20, «законы масштаба»' },
   expP: { group: 'space', label: 'Показатель p', unit: '', def: 0.5, min: 0.01, max: 10, needs: ['expansion', 'power'], consumer: 'laws/cosmology.js', effect: 'a = (t/t₀)^p: 1/2 у горячего мира, 2/3 у холодного вещества, больше 1 — ускорение.', control: '«законы масштаба»' },
   t0: { group: 'space', label: 'Возраст в начале t₀', unit: 'T', def: 1, min: 1e-6, max: 1e6, needs: ['expansion', 'power'], consumer: 'laws/cosmology.js', effect: 'Мир начинается с конечного горячего состояния, а не с нулевого масштаба.', control: '«законы масштаба»' },
-  hubble: { group: 'space', label: 'Темп расширения H', unit: '1/T', def: 0.1, min: 0, max: 100, needs: ['expansion', ['exponential', 'lcdm']], consumer: 'laws/cosmology.js', effect: 'Доля, на которую растёт масштаб за единицу времени. Для модели с Λ — темп при a = 1.', control: '«законы масштаба»' },
+  hubble: { group: 'space', label: 'Темп расширения H', unit: '1/T', def: 0.1, min: 0, max: 100, needs: ['expansion', ['exponential', 'lcdm']], also: ['inflExit', 'shares'], consumer: 'laws/cosmology.js', effect: 'Доля, на которую растёт масштаб за единицу времени. Для модели с Λ — темп при a = 1.', control: '«законы масштаба»' },
   cycB: { group: 'space', label: 'Размах цикла B', unit: 'доля', def: 0.5, min: 0.01, max: 0.95, needs: ['expansion', 'cyclic'], consumer: 'laws/cosmology.js', effect: 'Масштаб колеблется от 1 − B до 1 + B.', control: 'T20' },
   cycP: { group: 'space', label: 'Период цикла P', unit: 'T', def: 10, min: 1e-3, max: 1e6, needs: ['expansion', 'cyclic'], consumer: 'laws/cosmology.js', effect: 'Через P расстояния возвращаются. Возраст и память мира не сбрасываются.', control: 'T20' },
   cycPhase: { group: 'space', label: 'Начальная фаза φ', unit: '°', def: 0, min: 0, max: 360, needs: ['expansion', 'cyclic'], consumer: 'laws/cosmology.js', effect: 'С какого места цикла начинается мир.', control: '«законы масштаба»' },
   inflH: { group: 'space', label: 'Темп инфляции Hᵢ', unit: '1/T', def: 5, min: 1e-3, max: 1000, needs: ['expansion', 'inflation'], consumer: 'laws/cosmology.js', effect: 'Темп в быстрой фазе; после выхода темп убывает без скачка.', control: '«инфляция: отношение exp(N), один выход»' },
   inflN: { group: 'space', label: 'Число e-кратных расширений N', unit: '', def: 10, min: 0.1, max: 200, needs: ['expansion', 'inflation'], consumer: 'laws/cosmology.js', effect: 'За инфляцию масштаб вырастает ровно в exp(N) раз.', control: '«инфляция: отношение exp(N), один выход»' },
-  omegaM: { group: 'space', label: 'Доля вещества Ωₘ', unit: 'доля', def: 0.3, min: 0, max: 1, needs: ['expansion', 'lcdm'], consumer: 'laws/cosmology.js', effect: 'Доля вещества при a = 1. ΩΛ — остаток до единицы.', control: '«Λ и вещество: экспонента и степень»' },
-  omegaR: { group: 'space', label: 'Доля излучения Ωᵣ', unit: 'доля', def: 0, min: 0, max: 1, needs: ['expansion', 'lcdm'], consumer: 'laws/cosmology.js', effect: 'Доля излучения при a = 1; важна при малом масштабе.', control: '«Λ и вещество: экспонента и степень»' },
+  omegaM: { group: 'space', label: 'Доля вещества Ωₘ', unit: 'доля', def: 0.3, min: 0, max: 1, needs: ['expansion', 'lcdm'], also: ['inflExit', 'shares'], consumer: 'laws/cosmology.js', effect: 'Доля вещества при a = 1. ΩΛ — остаток до единицы.', control: '«Λ и вещество: экспонента и степень»' },
+  omegaR: { group: 'space', label: 'Доля излучения Ωᵣ', unit: 'доля', def: 0, min: 0, max: 1, needs: ['expansion', 'lcdm'], also: ['inflExit', 'shares'], consumer: 'laws/cosmology.js', effect: 'Доля излучения при a = 1; важна при малом масштабе.', control: '«Λ и вещество: экспонента и степень»' },
   source: { group: 'matter', label: 'Рождение вещества', unit: '', def: 'off', values: { off: 'нет, плотность падает', on: 'поддерживает плотность' }, consumer: 'core/cosmos.js', effect: 'Источник добавляет ρ₀ на каждую единицу нового объёма и записывает это во внешний счёт.', control: '«стационарный мир: плотность и источник»' },
   rho0: { group: 'matter', label: 'Начальная плотность ρ₀', unit: 'M/L³', def: 1, min: 0, max: 1e6, consumer: 'core/cosmos.js', effect: 'Плотность вещества в начале; её же поддерживает источник.', control: '«стационарный мир: плотность и источник»' },
   temp0: { group: 'matter', label: 'Температура фона в начале', unit: 'K', def: 10, min: 0, max: 1e12, consumer: 'core/cosmos.js', effect: 'Падает как 1/a; холоднее фона газ не становится.', control: '«горячее начало: ρ ~ a⁻³, T ~ a⁻¹»' },
@@ -132,8 +135,8 @@ export const PARAMS = {
   wasteLimit: { group: 'life', label: 'Порог ядовитости', unit: 'отходов на место', def: 0.6, min: 1e-3, max: 1e3, needs: ['life', ['on', 'script']], consumer: 'systems/life.js', effect: 'Выше него отходы увеличивают смертность.', control: '«вымирание от собственных отходов»' },
   recycle: { group: 'life', label: 'Разложение без жизни', unit: '1/T', def: 0.05, min: 0, max: 100, needs: ['life', ['on', 'script']], consumer: 'systems/life.js', effect: 'Отходы сами медленно становятся сырьём; разлагатели делают это быстрее.', control: '«разлагатели продлевают жизнь светоядных»' },
   airFeedback: { group: 'life', label: 'Отходы греют воздух', unit: '', def: 0.02, min: -1, max: 1, needs: ['life', ['on', 'script']], consumer: 'systems/climate.js', effect: 'Добавка к парниковому эффекту на единицу отходов на место. Отрицательная — охлаждает.', control: '«жизнь меняет климат»' },
-  flashLimit: { group: 'life', label: 'Переносимая вспышка', unit: 'средних потоков', def: 5, min: 1, max: 1e9, needs: ['life', ['on', 'script']], consumer: 'systems/life.js', effect: 'Во сколько раз наибольший поток за шаг может превысить средний без вреда.', control: '«вспышка между шагами не теряется»' },
-  divisionTime: { group: 'life', label: 'Срок разделения функций', unit: 'T', def: 3, min: 0, max: 1e9, needs: ['life', 'on'], consumer: 'systems/life.js', effect: 'Сколько времени разные роли должны сосуществовать, прежде чем линии смогут усложняться.', control: '«сложность требует разделения функций»' },
+  flashLimit: { group: 'life', label: 'Переносимая вспышка', unit: 'привычных потоков', def: 5, min: 1, max: 1e9, needs: ['life', ['on', 'script']], consumer: 'systems/life.js', effect: 'Во сколько раз поток может превысить привычный без вреда. Привыкание идёт за 2 T.', control: '«вспышка между шагами не теряется»' },
+  divisionTime: { group: 'life', label: 'Срок разделения функций', unit: 'T', def: 3, min: 0, max: 1e9, needs: ['life', 'on'], consumer: 'systems/life.js', effect: 'Сколько времени разные роли должны жить в одной ячейке, прежде чем линии смогут усложняться. Нужна и точность копирования: при большой изменчивости сложное устройство не удержится.', control: '«сложность требует разделения функций»' },
   mindLevel: { group: 'life', label: 'Порог сложности для общества', unit: '', def: 3, min: 1, max: 20, needs: ['life', 'on'], consumer: 'systems/life.js', effect: 'Порог лишь открывает возможность: общество возникает случайно с темпом ниже.', control: '«порог сложности сам по себе разума не даёт»' },
   mindRate: { group: 'life', label: 'Темп возникновения общества', unit: '1/T', def: 0.1, min: 0, max: 1e3, needs: ['life', 'on'], consumer: 'systems/life.js', effect: 'Интенсивность для линии, перешедшей порог. При нуле обществ не будет.', control: '«порог сложности сам по себе разума не даёт»' },
   orbitSurvey: { group: 'society', label: 'Измерение своей орбиты', unit: '', def: 'off', values: { off: 'не ведётся', on: 'ведут обсерватории' }, needs: ['society', 'on'], consumer: 'systems/society.js', effect: 'Группа с телескопом измеряет размер своей орбиты. По скачку в этих записях можно заметить чужое вмешательство.', control: 'Без измерений в архивах нет записей об орбите' },
@@ -158,7 +161,7 @@ export const PARAMS = {
 
 export const defaultsOf = (profile) => Object.fromEntries(PROFILES[profile].params.map((id) => [id, PROFILES[profile].defaults[id] ?? PARAMS[id].def]));
 /** Действует ли параметр при нынешних значениях остальных. */
-export const isActive = (def, params) => (!def.needs || [def.needs[1]].flat().includes(params[def.needs[0]])) && (def.group !== 'minds' || params.paradigm === undefined || params.paradigm === 'panpsychism');
+export const isActive = (def, params) => (!def.needs || [def.needs[1]].flat().includes(params[def.needs[0]]) || !!def.also && params[def.also[0]] === def.also[1] && isActive(PARAMS[def.also[0]], params)) && (def.group !== 'minds' || params.paradigm === undefined || params.paradigm === 'panpsychism');
 /** Единица параметра в обозначениях профиля: L, M, T заменяются его единицами. */
 export function unitOf(profile, unit) {
   const u = PROFILES[profile].units;

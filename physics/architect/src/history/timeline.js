@@ -3,6 +3,10 @@ import { apply, ownCopy } from '../core/commands.js';
 import { step } from '../core/step.js';
 import { physicalHash } from '../core/world.js';
 import { createRecorder } from './recorder.js';
+import { branchWorld } from './reseed.js';
+
+/** Больше ветвей в опыте не бывает: столько же читает файл. */
+export const MAX_BRANCHES = 256;
 
 export const CHECKPOINT_EVERY = 2400;
 const MAX_MARKS = 400, MAX_EVENTS = 20000;
@@ -109,16 +113,17 @@ export function* replaySteps(w, log, tick, revision = Infinity, onTick) {
 }
 
 /** Новая ветвь из любой доступной точки; родитель не меняется. */
-export function fork(tl, { from = tl.active, tick, revision, name, change = null }) {
+export function fork(tl, { from = tl.active, tick, revision, name, change = null, noise = 'common' }) {
+  if (tl.branches.size >= MAX_BRANCHES) return null;
   const src = tl.branches.get(from);
   const at = worldAt(tl, from, tick ?? src?.head.tick, revision);
   if (!at) return null;
   const id = 'v' + String(++tl.counter).padStart(2, '0');
-  const world = { ...at, branchId: id };
+  const world = branchWorld(at, id, noise);
   // точка до развилки принадлежит предку
   let parent = from;
   while (tl.branches.get(parent).parent && at.tick < tl.branches.get(parent).forkTick) parent = tl.branches.get(parent).parent;
-  const b = branchOf(world, { id, name: name ?? `Ветвь ${tl.counter}`, parent, forkTick: at.tick, forkRevision: at.revision, forkHash: physicalHash(at), change });
+  const b = branchOf(world, { id, name: name ?? `Ветвь ${tl.counter}`, parent, forkTick: at.tick, forkRevision: at.revision, forkHash: physicalHash(world), change, noise });
   tl.branches.set(id, b);
   tl.active = id;
   return b;

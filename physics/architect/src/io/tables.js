@@ -44,11 +44,18 @@ export const seriesCsv = (plan, rows) => csv(SERIES_COLUMNS, seriesRows(plan, ro
 /** Итог серии для отчёта: доля исходов с интервалом Уилсона. */
 export const seriesReport = (plan, rows, num) => `### Серия: ${OUTCOMES[plan.event]} к сроку ${num(plan.horizon)}\n\n${plan.noise === 'common' ? 'Зёрна у всех значений одни и те же.' : 'У каждого значения свои зёрна.'}\n\n${table([paramLabel(plan.name), 'Опытов', 'Случилось', 'Доля', '95 % (Уилсон)', 'Сбоев'], summarize(plan, rows).map((s) => [String(s.value ?? '—'), String(s.n), s.text ?? String(s.hits), num(s.share, 3), `${num(s.interval[0], 3)}–${num(s.interval[1], 3)}`, String(s.errors)]))}`;
 
+/** Внутри кода разметка не действует, кроме самой кавычки: она закрыла бы его. */
+const code = (s) => String(s).replace(/`/g, '’').replace(/\s+/g, ' ');
 const md = (s) => String(s).replace(/([|\\`*_<>[\]])/g, '\\$1').replace(/\s+/g, ' ');
 const table = (head, rows) => `| ${head.join(' | ')} |\n|${head.map(() => '---').join('|')}|\n${rows.map((r) => `| ${r.map(md).join(' | ')} |`).join('\n')}\n`;
 
+/** Что из опыта выпало: остановленные ветви, сбои серии, опыты, которые не досчитаны. */
+function exceptions(f, batch) {
+  const out = [...(f.halted ? [`Показанный мир остановлен: ${f.halted.message}`] : []), ...f.branches.filter((b) => b.halted).map((b) => `Ветвь «${b.name}» остановлена.`), ...(batch?.rows ?? []).filter((r) => ['error', 'stopped'].includes(r.outcome)).slice(0, 50).map((r) => `Серия, опыт ${r.run}, зерно ${r.seed}: ${r.outcome === 'error' ? r.error : 'не считался'}.`)];
+  return out.length ? out.map((x) => `- ${md(x)}`).join('\n') : 'Не было: в выводы вошло всё, что посчитано.';
+}
 /** Отчёт об опыте: что задано, что предсказано, что вышло и чего отсюда нельзя заключить. */
-export function report({ title, prediction, frame: f, series, hash, engine, units: u, num, describe }) {
+export function report({ title, prediction, frame: f, series, hash, engine, units: u, num, describe, batch = null }) {
   const P = PROFILES[f.profile], last = (id) => { const l = series.get(id)?.list; return l?.[l.length - 1]; };
   const branches = f.branches.map((b) => {
     const s = last(b.id), d = b.parent && series.get(b.id) && series.get(b.parent) ? firstDivergence(series.get(b.parent).list, series.get(b.id).list, 'distance', 1e-6) : null;
@@ -59,7 +66,7 @@ export function report({ title, prediction, frame: f, series, hash, engine, unit
 
 Статус модели: ${P.status}. Профиль «${P.label}». ${P.note}
 
-Сборка ${engine}, зерно \`${f.seed}\`, такт ${f.step.num}/${f.step.den} ${u.T}. Хеш показанного мира: \`${hash}\`.
+Сборка ${engine}, зерно \`${code(f.seed)}\`, такт ${f.step.num}/${f.step.den} ${u.T}. Хеш показанного мира: \`${hash}\`.
 
 ## Предсказание
 
@@ -68,13 +75,17 @@ ${prediction ? md(prediction) : 'Не записано.'}
 ## Условия
 
 ${table(['Закон', 'Значение', 'Единица'], P.params.filter((id) => isActive(PARAMS[id], f.params)).map((id) => [PARAMS[id].label, PARAMS[id].values?.[f.params[id]] ?? num(f.params[id], 6), unitOf(f.profile, PARAMS[id].unit)]))}
-${f.cosmos ? table(['Область', 'Место x', 'Профиль', 'Тел', 'Тактов на общий такт'], f.cosmos.domains.map((d) => [d.name, d.x.map((v) => num(v, 4)).join('; '), PROFILES[d.profile].label, String(d.bodies), `${d.per.num}/${d.per.den}`])) + (f.cosmos.grid ? `\nСетка газа ${f.cosmos.grid.n} × ${f.cosmos.grid.n}, сторона ${num(f.cosmos.grid.size, 4)} ${u.L}.\n` : '') : ''}${table(['Тело', 'Вид', `Масса, ${u.M}`, `Радиус, ${u.L}`], f.bodies.filter((b) => !b.tracer).slice(0, 100).map((b) => [b.name, KINDS[b.kind], num(b.m, 5), num(b.r, 4)]))}${f.dustCount ? `\nТрассеров: ${f.dustCount}.\n` : ''}
+${f.laws?.length ? table(['Закон из файла', 'Версия', 'Меняет', 'Действует с такта'], f.laws.map((l) => [l.title, String(l.version), l.writes.map((x) => ({ acceleration: 'ускорение', heating: 'нагрев' })[x]).join(', '), String(l.since)])) + '\n' : ''}${f.gauges?.length ? table(['Прибор из файла', 'Единица', 'Погрешность', 'Задержка'], f.gauges.map((g) => [g.title, g.unit || '—', num(g.error, 4), num(g.delay, 4)])) + '\n' : ''}${f.nested?.sims.length ? table(['Вложенный мир', 'Хост', 'Темп', 'Состояние'], f.nested.sims.map((q) => [q.name, q.hostName, num(q.rate, 4), q.why ?? q.phase])) + '\n' : ''}${f.exotic?.length ? table(['Форма на другом носителе', 'Вид', 'Узлов'], f.exotic.map((q) => [q.name, q.kind, String(q.nodes.length)])) + '\n' : ''}${f.cosmos ? table(['Область', 'Место x', 'Профиль', 'Тел', 'Тактов на общий такт'], f.cosmos.domains.map((d) => [d.name, d.x.map((v) => num(v, 4)).join('; '), PROFILES[d.profile].label, String(d.bodies), `${d.per.num}/${d.per.den}`])) + (f.cosmos.grid ? `\nСетка газа ${f.cosmos.grid.n} × ${f.cosmos.grid.n}, сторона ${num(f.cosmos.grid.size, 4)} ${u.L}.\n` : '') : ''}${table(['Тело', 'Вид', `Масса, ${u.M}`, `Радиус, ${u.L}`], f.bodies.filter((b) => !b.tracer).slice(0, 100).map((b) => [b.name, KINDS[b.kind], num(b.m, 5), num(b.r, 4)]))}${f.dustCount ? `\nТрассеров: ${f.dustCount}.\n` : ''}
 ## Ветви
 
 ${table(['Ветвь', 'Изменено', `Досчитана до, ${u.T}`, 'e пары', `Расстояние пары, ${u.L}`, 'Дрейф энергии', `Расстояние разошлось при, ${u.T}`], branches)}
 ## События показанной ветви
 
-${f.events.length ? f.events.slice(-100).map((e) => `- t = ${num(e.time, 5)}: ${md(describe(e))}`).join('\n') : 'Событий не было.'}
+${f.events.length ? f.events.slice(-100).map((e) => `- t = ${num(e.at?.t ?? e.time, 5)}: ${md(describe(e))}`).join('\n') : 'Событий не было.'}
+
+${batch?.rows.length ? `## Серии\n\n${seriesReport(batch.plan, batch.rows, num)}\n` : ''}## Исключения
+
+${exceptions(f, batch)}
 
 ## Что отсюда следует и чего не следует
 

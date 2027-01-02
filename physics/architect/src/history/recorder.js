@@ -1,7 +1,7 @@
 // Ряды для графиков. Записываются такты, кратные шагу прореживания, поэтому ряд не зависит от частоты кадров.
 import { detect } from '../roles/detect.js';
 import { elements } from '../systems/orbit.js';
-import { knownPotential } from '../core/step.js';
+import { knownPotential, knownSubsteps } from '../core/step.js';
 import { luminosity } from '../laws/stellar.js';
 import { bodyOf, quantities, timeOf } from '../core/world.js';
 import { norm, sub } from '../core/vec.js';
@@ -18,7 +18,12 @@ export const METRICS = {
   e: { label: 'Эксцентриситет', unit: '', span: 0.02 },
   speed: { label: 'Относительная скорость', unit: 'L/T', span: 0.02 },
   orbitEnergy: { label: 'Удельная энергия орбиты', unit: 'L²/T²', span: 0.02 },
+  period: { label: 'Период орбиты', unit: 'T', span: 0 },
   drift: { label: 'Дрейф энергии', unit: 'доля', span: 0 },
+  driftP: { label: 'Дрейф импульса', unit: 'M·L/T', span: 0, whole: true },
+  substeps: { label: 'Подшагов в такте', unit: '', span: 1, whole: true },
+  rollbacks: { label: 'Откатов такта', unit: '', span: 1, whole: true },
+  remnants: { label: 'Остатков звёзд', unit: '', span: 1, whole: true },
   // величины выбранного тела: own — ключ в s.own[id]
   temperature: { label: 'Температура планеты', unit: 'K', span: 2, own: 'T' },
   spread: { label: 'Разница полушарий', unit: 'K', span: 2, own: 'S' },
@@ -36,8 +41,10 @@ export const METRICS = {
   waste: { label: 'Отходы', unit: 'сырья', span: 0, own: 'W' },
   people: { label: 'Людей на планете', unit: 'человек', span: 1, own: 'H' },
   // величины обществ и субъектов: относятся ко всему миру
-  records: { label: 'Сделано измерений', unit: '', span: 1, whole: true },
+  records: { label: 'Записей сделано: измерения и прогнозы', unit: '', span: 1, whole: true },
   claimsTested: { label: 'Подтверждённых гипотез', unit: '', span: 1, whole: true },
+  claimsRefuted: { label: 'Опровергнутых гипотез', unit: '', span: 1, whole: true },
+  claimsOpen: { label: 'Гипотез на проверке', unit: '', span: 1, whole: true },
   missPrediction: { label: 'Ошибка предсказаний', unit: 'доля', span: 0.01, whole: true },
   knowledgeDelay: { label: 'Задержка сведений', unit: 'T', span: 0, whole: true },
   handActs: { label: 'Вмешательств автора', unit: '', span: 1, whole: true },
@@ -49,6 +56,8 @@ export const METRICS = {
   sameCause: { label: 'Тех же по процессу', unit: '', span: 1, whole: true },
   sameMemory: { label: 'Тех же по памяти', unit: '', span: 1, whole: true },
   mindChanges: { label: 'Слияний и распадов', unit: '', span: 1, whole: true },
+  mindMerges: { label: 'Слияний субъектов', unit: '', span: 1, whole: true },
+  mindParts: { label: 'Распадов субъектов', unit: '', span: 1, whole: true },
   nestTime: { label: 'Время дочернего мира', unit: 'T', span: 0, whole: true },
   nestEnergy: { label: 'Запас хоста', unit: 'энергии', span: 0, whole: true },
   nestPaid: { label: 'Потрачено на вложенный мир', unit: 'энергии', span: 0, whole: true },
@@ -68,6 +77,9 @@ export const METRICS = {
   quantumJumps: { label: 'Переходов геометрии', unit: '', span: 1, cosmic: true },
   lnScale: { label: 'Логарифм масштаба ln a', unit: '', span: 0.1, cosmic: true },
   hubble: { label: 'Темп расширения H', unit: '1/T', span: 0, cosmic: true },
+  shareM: { label: 'Доля вещества', unit: 'доля', span: 0.01, cosmic: true },
+  shareR: { label: 'Доля излучения', unit: 'доля', span: 0.01, cosmic: true },
+  shareL: { label: 'Доля Λ', unit: 'доля', span: 0.01, cosmic: true },
   separation: { label: 'Расстояние между областями или метками', unit: 'L', span: 0, cosmic: true },
   density: { label: 'Средняя плотность', unit: 'M/L³', span: 0, cosmic: true },
   background: { label: 'Температура фона', unit: 'K', span: 0, cosmic: true },
@@ -80,6 +92,12 @@ export const METRICS = {
   bound: { label: 'Доля связанного вещества', unit: 'доля', span: 0.01, cosmic: true },
 };
 
+/**
+ * Паспорт каждой величины: agg — как отсчёты сводятся в одно число для таблицы и серии, every — когда снимается,
+ * access — кто её видит. Закрытой роли ряды мира не выдаются вовсе: у неё свои записи и измерения.
+ */
+export const EVERY = 'после каждого события и не реже раза в несколько тактов; чем длиннее ряд, тем он реже';
+for (const [k, m] of Object.entries(METRICS)) METRICS[k] = { agg: 'last', every: EVERY, access: 'open', ...m };
 /** Пара, за которой следят графики: из задания, иначе два самых тяжёлых тела. */
 export function watchedPair(w) {
   const t = [...w.tasks].reverse().find((x) => x.args?.primary);
@@ -122,19 +140,22 @@ function own(w) {
   return out;
 }
 
+/** Численная устойчивость счёта. */
+const REMNANTS = new Set(['whitedwarf', 'neutronstar', 'blackhole']);
+function steady(w) { const d = drift(w); return { drift: d.energyError, driftP: d.momentumError, substeps: knownSubsteps(w), rollbacks: w.halted ? 1 : 0, remnants: w.params.evolution === 'on' ? w.entities.filter((b) => REMNANTS.has(b.kind)).length : null }; }
 export function measure(w) {
   if (w.net) return { tick: w.tick, t: timeOf(w), distance: null, e: null, speed: null, orbitEnergy: null, drift: null, at: {}, own: {}, ...netMeasures(w) };
   if (w.cosmos) return { tick: w.tick, t: timeOf(w), distance: null, e: null, speed: null, orbitEnergy: null, drift: null, at: {}, own: {}, ...measures(w), dom: Object.fromEntries(w.cosmos.domains.map((d) => [d.id, measure(d.world)])) };
-  const s = { tick: w.tick, t: timeOf(w), distance: null, e: null, speed: null, orbitEnergy: null, drift: drift(w).energyError, at: places(w), own: own(w) };
+  const s = { tick: w.tick, t: timeOf(w), distance: null, e: null, speed: null, orbitEnergy: null, ...steady(w), at: places(w), own: own(w) };
   const pair = watchedPair(w);
   if (pair) {
     const a = bodyOf(w, pair[0]), b = bodyOf(w, pair[1]), el = elements(a, b, w.params.G);
-    Object.assign(s, { distance: el.distance, e: Number.isFinite(el.e) ? el.e : null, speed: el.speed, orbitEnergy: el.energy });
+    Object.assign(s, { distance: el.distance, e: Number.isFinite(el.e) ? el.e : null, speed: el.speed, orbitEnergy: el.energy, period: el.bound && Number.isFinite(el.period) ? el.period : null });
   }
   if (w.society) {
     const claims = w.society.groups.flatMap((g) => g.hypotheses), miss = claims.map((c) => c.last).filter((x) => x !== null), late = w.society.groups.flatMap((g) => g.archive.slice(-40)).filter((r) => r.topic !== 'end' && r.topic !== 'claim').map((r) => r.received - r.event);
     const mean = (a) => (a.length ? a.reduce((q, x) => q + x, 0) / a.length : null);
-    Object.assign(s, { records: w.society.counters.record, claimsTested: claims.filter((c) => c.status === 'confirmed').length, missPrediction: mean(miss), knowledgeDelay: mean(late) });
+    Object.assign(s, { records: w.society.counters.record, claimsTested: claims.filter((c) => c.status === 'confirmed').length, claimsRefuted: claims.filter((c) => c.status === 'refuted').length, claimsOpen: claims.filter((c) => c.status === 'open').length, missPrediction: mean(miss), knowledgeDelay: mean(late) });
   }
   // действия автора (§12.4): только там, где их считают или где они что-то внесли
   if (w.party.acts !== undefined || w.party.role === 'demiurge') Object.assign(s, { handActs: w.party.acts ?? 0, ...(w.party.budget !== undefined ? { handSpent: w.party.spent ?? 0 } : {}) }); if (w.ledger.external.energy !== 0 || w.party.role === 'demiurge') s.handEnergy = w.ledger.external.energy; if (w.society && w.params.orbitSurvey === 'on') s.handTrace = detect(w.society).sigma;
@@ -143,7 +164,7 @@ export function measure(w) {
   if (w.exotic) { const l = w.exotic.list; Object.assign(s, { formsAlive: l.length, formsOrder: l.length ? l.reduce((a, f) => a + f.order, 0) / l.length : 0, formsCharge: l.reduce((a, f) => a + f.charge, 0) }); }
   if (w.gauges?.length) { const g = w.gauges[0]; s.gauge = g.log[g.log.length - 1]?.value ?? null; }
   if (w.nested) { const live = w.nested.sims.filter((q) => q.world); if (live.length) s.dom = Object.fromEntries(live.map((q) => [q.id, measure(q.world)])); }
-  if (w.minds) { const r = w.minds.subjects.map((q) => sameAsBefore(q, w.minds.past)); Object.assign(s, { subjects: r.length, sameBody: r.filter((q) => q.body).length, sameCause: r.filter((q) => q.cause).length, sameMemory: r.filter((q) => q.memory).length, mindChanges: w.minds.past.filter((q) => q.why === 'распад' || q.why === 'объединение').length }); }
+  if (w.minds) { const r = w.minds.subjects.map((q) => sameAsBefore(q, w.minds.past)); Object.assign(s, { subjects: r.length, sameBody: r.filter((q) => q.body).length, sameCause: r.filter((q) => q.cause).length, sameMemory: r.filter((q) => q.memory).length, mindChanges: w.minds.past.filter((q) => q.why === 'распад' || q.why === 'объединение').length, mindMerges: w.minds.past.filter((q) => q.why === 'объединение').length, mindParts: w.minds.past.filter((q) => q.why === 'распад').length }); }
   return s;
 }
 

@@ -13,7 +13,7 @@ const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
 
 export const panpsychism = {
   label: 'Панпсихизм', nodeWord: 'элемент',
-  passport: { primary: 'Элементы со своим внутренним состоянием', derived: 'Составной субъект — группа, внутри которой держится двусторонняя связь', identity: 'Общность носителей, процесса и памяти — каждый критерий отдельно', causes: 'Внутреннее состояние тянется к среднему по своему субъекту', memory: 'У элементов; в составном субъекте — общая', merge: 'Два порога и две выдержки; составляющие сохраняются или растворяются — по выбору', opens: 'Как из многих малых опытов складывается один', level: 'Ход: принадлежность к субъекту меняет внутренние состояния' },
+  passport: { primary: 'Элементы со своим внутренним состоянием', derived: 'Составной субъект — группа, внутри которой держится двусторонняя связь', identity: 'Общность носителей, процесса и памяти — каждый критерий отдельно', causes: 'Внутреннее состояние тянется к среднему по своему субъекту', memory: 'У элементов; в составном субъекте — общая', merge: 'Два порога и две выдержки; составляющие сохраняются или растворяются — по выбору', opens: 'Как из многих малых опытов складывается один', trials: 'Соединить две группы и разорвать мост; сблизить без связи', level: 'Ход: принадлежность к субъекту меняет внутренние состояния' },
   configKeys: ['records'],
   empty(config) { return config.records !== undefined && !Array.isArray(config.records) ? no('net.records', 'records', 'Нужен список записей.') : { net: { counters: {}, minds: makeMinds(), elements: {}, flows: [], inside: {} } }; },
   /** Связи, заданные в начале мира, считаются давно установившимися. */
@@ -45,7 +45,9 @@ export const panpsychism = {
     const kinds = { record: ['carrier', 'text'], replace: ['carrier', 'name'], copy: ['subject'], pause: ['subject', 'on'] }; if (!Object.hasOwn(kinds, String(q.do))) return no('net.act', 'do', 'Такого действия нет.', `Есть: ${Object.keys(kinds).join(', ')}.`);
     const before = net.minds.counters.carrier, r = MIND_COMMANDS['mind.' + q.do](world(net), Object.fromEntries(kinds[q.do].filter((k) => q[k] !== undefined).map((k) => [k, q[k]])), t); if (r.ds) return r;
     let { elements, flows } = net;
-    if (q.do === 'replace') { const id = r.facts.now, { [q.carrier]: was, ...rest } = elements; elements = { ...rest, [id]: was }; flows = flows.map((f) => { if (f.a !== q.carrier && f.b !== q.carrier) return f; const [a, b] = pairKey(f.a === q.carrier ? id : f.a, f.b === q.carrier ? id : f.b); return a === (f.a === q.carrier ? id : f.a) ? { ...f, a, b } : { a, b, ab: f.ba, ba: f.ab }; }); }
+    if (q.do === 'replace') { const id = r.facts.now, { [q.carrier]: was, ...rest } = elements; elements = { ...rest, [id]: was }; flows = flows.map((f) => { if (f.a !== q.carrier && f.b !== q.carrier) return f; const [a, b] = pairKey(f.a === q.carrier ? id : f.a, f.b === q.carrier ? id : f.b); return a === (f.a === q.carrier ? id : f.a) ? { ...f, a, b } : { a, b, ab: f.ba, ba: f.ab }; });
+      // составляющие, живущие внутри целого, продолжаются на новом носителе
+      net = { ...net, inside: Object.fromEntries(Object.entries(net.inside).map(([k, list]) => [k, list.map((x) => (x.members.includes(q.carrier) ? { ...x, members: x.members.map((c) => (c === q.carrier ? id : c)).sort() } : x))])) }; }
     if (q.do === 'copy') { const src = net.minds.subjects.find((s) => s.id === q.subject).members, map = new Map(src.map((c, i) => [c, nid('c', before + 1 + i)])); elements = { ...elements, ...Object.fromEntries(src.map((c) => [map.get(c), { ...elements[c] }])) }; flows = [...flows, ...flows.filter((f) => map.has(f.a) && map.has(f.b)).map((f) => ({ ...f, a: map.get(f.a), b: map.get(f.b) }))]; }
     return wrap(net, r, { elements, flows });
   },
@@ -61,7 +63,7 @@ export const panpsychism = {
       }
       if (e.kind === 'mind.parted') {
         const [whole, ...heirs] = e.participants, kept = inside[whole] ?? [], back = {};
-        for (const id of heirs) { const members = r.minds.subjects.find((s) => s.id === id)?.members ?? [], old = kept.find((q) => q.members.join() === members.join()); if (old) back[id] = old.id; const mine = kept.filter((q) => q !== old && q.members.every((c) => members.includes(c))); if (mine.length) inside = { ...inside, [id]: mine }; }
+        for (const id of heirs) { const members = r.minds.subjects.find((s) => s.id === id)?.members ?? [], old = kept.find((q) => q.members.join() === [...members].sort().join()); if (old) back[id] = old.id; const mine = kept.filter((q) => q !== old && q.members.every((c) => members.includes(c))); if (mine.length) inside = { ...inside, [id]: mine }; }
         facts = { ...facts, returned: back };
       }
       emit(e.kind, e.participants, facts, e.causes);

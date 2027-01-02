@@ -108,8 +108,10 @@ export function runGrid(g0, p, { a0, a1, H, h, t, made = 0, floor }) {
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
     const c = i * n + j, e = idx(n, i + 1, j), w = idx(n, i - 1, j), u = idx(n, i, j + 1), d = idx(n, i, j - 1);
     px[c] = px[c] * drag + (gas[c] * ax[c] - (P[e] - P[w]) / (2 * dx * a)) * h + 0; py[c] = py[c] * drag + (gas[c] * ay[c] - (P[u] - P[d]) / (2 * dx * a)) * h + 0;
-    if (gas[c] > 0) { vx[c] = Math.max(-cap, Math.min(cap, px[c] / gas[c])); vy[c] = Math.max(-cap, Math.min(cap, py[c] / gas[c])); px[c] = vx[c] * gas[c]; py[c] = vy[c] * gas[c]; }
+    if (gas[c] > 0) { vx[c] = Math.max(-cap, Math.min(cap, px[c] / gas[c])); vy[c] = Math.max(-cap, Math.min(cap, py[c] / gas[c])); } // ограничен лишь перенос за такт, импульс остаётся за газом
   }
+  // гало закреплено за ячейкой: само оно не движется, но импульс, полученный с газом и от тяготения, за ним числится
+  halos = halos.map((q) => { const M = haloMass(q); return { ...q, px: (q.px ?? 0) * drag + M * ax[q.cell] * h + 0, py: (q.py ?? 0) * drag + M * ay[q.cell] * h + 0 }; });
   // потоки: сначала все грани, затем ограничение расхода запасом ячейки
   const fx = new Float64Array(N), fy = new Float64Array(N), out = new Float64Array(N), k = h / (dx * a);
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
@@ -144,16 +146,16 @@ export function runGrid(g0, p, { a0, a1, H, h, t, made = 0, floor }) {
     wait[c] += h;
     if (wait[c] < p.haloTime) continue;
     const i = Math.floor(c / n), j = c % n, q = taken.get(c), from = q ? [c] : [c, idx(n, i + 1, j), idx(n, i - 1, j), idx(n, i, j + 1), idx(n, i, j - 1)];
-    let m = 0, z = 0;
-    for (const s of from) { const d = gas[s] * (q ? -Math.expm1(-p.haloShare * h / Math.max(p.haloTime, h)) : p.haloShare); m += d; z += d * metal[s]; px[s] *= 1 - d / gas[s]; py[s] *= 1 - d / gas[s]; temp[s] = Math.max(floor, temp[s] * Math.pow(1 - d / gas[s], GAMMA)); gas[s] -= d; }
-    if (q) { const k1 = { ...q, gas: q.gas + m, metal: (q.metal * q.gas + z) / (q.gas + m) }; halos = halos.map((o) => (o === q ? k1 : o)); taken.set(c, k1); } else {
-      const made1 = { id: 'h' + String(++count).padStart(4, '0'), cell: c, sources: from, event: null, born: t, gas: m, metal: z / m, next: t + p.cloudTime, stars: [], past: { count: 0, m: 0, disk: 0, planets: 0, heavy: 0 } };
+    let m = 0, z = 0, jx = 0, jy = 0;
+    for (const s of from) { const d = gas[s] * (q ? -Math.expm1(-p.haloShare * h / Math.max(p.haloTime, h)) : p.haloShare); m += d; z += d * metal[s]; jx += px[s] * d / gas[s]; jy += py[s] * d / gas[s]; px[s] *= 1 - d / gas[s]; py[s] *= 1 - d / gas[s]; temp[s] = Math.max(floor, temp[s] * Math.pow(1 - d / gas[s], GAMMA)); gas[s] -= d; }
+    if (q) { const k1 = { ...q, px: q.px + jx, py: q.py + jy, gas: q.gas + m, metal: (q.metal * q.gas + z) / (q.gas + m) }; halos = halos.map((o) => (o === q ? k1 : o)); taken.set(c, k1); } else {
+      const made1 = { id: 'h' + String(++count).padStart(4, '0'), cell: c, sources: from, event: null, born: t, px: jx + 0, py: jy + 0, gas: m, metal: z / m, next: t + p.cloudTime, stars: [], past: { count: 0, m: 0, disk: 0, planets: 0, heavy: 0 } };
       halos = [...halos, made1]; taken.set(c, made1);
       events.push({ kind: 'structure.halo', participants: [made1.id], ruleId: 'structure.halo', facts: { mass: m, density: gas[c] / mean, temperature: temp[c], cells: from, waited: wait[c], first: count === 1 } });
       wait[c] = 0;
     }
   }
-  halos = halos.map((q) => ladder(q, p, t, events, (m, z) => { const c = q.cell; temp[c] = (temp[c] * gas[c] + 10 * p.haloCold * m) / (gas[c] + m); metal[c] = (metal[c] * gas[c] + z) / (gas[c] + m); gas[c] += m; }));
+  halos = halos.map((q) => { const M = haloMass(q); let back = 0; const k1 = ladder(q, p, t, events, (m, z) => { const c = q.cell; back += m; temp[c] = (temp[c] * gas[c] + 10 * p.haloCold * m) / (gas[c] + m); metal[c] = (metal[c] * gas[c] + z) / (gas[c] + m); gas[c] += m; }); if (!back) return k1; const jx = q.px * back / M, jy = q.py * back / M; px[q.cell] += jx; py[q.cell] += jy; return { ...k1, px: q.px - jx + 0, py: q.py - jy + 0 }; });
   return { grid: { ...g0, gas: Array.from(gas), temp: Array.from(temp), metal: Array.from(metal), px: Array.from(px, (x) => x + 0), py: Array.from(py, (x) => x + 0), wait, halos, count }, events };
 }
 

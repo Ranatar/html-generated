@@ -14,7 +14,7 @@ const lab = (a, b, more = {}) => { const r = createLab({ a, b, ...more }); asser
 const doing = (l, ...list) => list.reduce((x, k) => { const r = k === 'R' ? ACTIONS.restart(x) : ACTIONS.act(x, { action: k }); assert.deepEqual(r.diagnostics, []); return r.lab; }, l);
 test('все пресеты собираются; A, B и C из §10.2 совпадают с таблицей', () => {
   for (const k of WORLD_KEYS) assert.deepEqual(compile(worldDef(k)).diagnostics, [], k);
-  for (const [k, t] of [['materialism.plain', 'A'], ['dualism.epiphenomenal', 'B'], ['dualism.interactive', 'C']]) { const w = compile(worldDef(k)).world; let a = w.init, b = TWINS[t].init; for (const u of [1, 0, 1, 1, 0, 0, 1]) { a = w.next(a, u); b = TWINS[t].next(b, u); assert.deepEqual(a, b, k); } }
+  for (const [k, t] of [['materialism.plain', 'A'], ['dualism.epiphenomenal', 'B'], ['dualism.interactive', 'C']]) { const w = compile(worldDef(k)).world; let a = w.init, b = TWINS[t].init; for (const u of [1, 0, 1, 1, 0, 0, 1]) { a = w.next(a, u); b = TWINS[t].next(b, u); const { e, ...seen } = a; assert.deepEqual(seen, b, k); } } // e — внешний счёт, в таблице плана его нет
 });
 test('T24 два писателя, цикл без задержки, размерности: ошибка до старта с путём и способом исправления', () => {
   const vars = [{ id: 'x', size: 2, init: 0, open: true }, { id: 'm', size: 2, init: 0 }, { id: 'n', size: 5, init: 0 }];

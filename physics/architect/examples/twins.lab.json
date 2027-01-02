@@ -1,7 +1,7 @@
 {
  "format": "architect.lab",
  "schemaVersion": "1.0",
- "engineVersion": "0.6.0",
+ "engineVersion": "0.7.0",
  "lab": {
   "seed": "1",
   "role": "explorer",
@@ -75,6 +75,6 @@
   "sensor": false,
   "log": []
  },
- "contentHash": "7c80689b9927812591787880ce4fda077ac7ecf0623b26636b50435beadbe4b4",
+ "contentHash": "a7e02eb2e7647db3a54cb70fbcf21611f49a989ffbb841499159e0de962ea658",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

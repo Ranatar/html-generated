@@ -1,5 +1,6 @@
 // Проекция для ролей, которым мир виден не весь (§10.1). Кадр собирается заново из разрешённых полей, а не чистится:
 // чего здесь нет в явном виде, того на странице не будет — ни в подписи, ни в порядке строк, ни в ошибке, ни в файле.
+import { hashOf } from '../core/canon.js';
 import { diag } from '../laws/params.js';
 import { timeOf } from '../core/world.js';
 import { DEEDS } from '../systems/society.js';
@@ -23,6 +24,7 @@ const WORD = { planet: 'Планета', star: 'Светило', flash: 'Всп�
 export function innerNames(w) { const n = {}, out = new Map(); for (const q of w.party.known ?? []) { n[q.kind] = (n[q.kind] ?? 0) + 1; out.set(q.id, { id: q.kind + n[q.kind], name: `${WORD[q.kind]} ${n[q.kind]}`, kind: q.kind }); } const g = own(w); if (g) { out.set(g.id, { id: 'self', name: g.name, kind: 'self' }); out.set(g.body, { id: 'home', name: 'Родная планета', kind: 'home' }); } return out; }
 /** Перевод местных имён в просьбе группы обратно в ID мира; неизвестное имя остаётся как есть и будет отвергнуто. */
 export function translate(w, kind, payload) {
+  if (w.party.role === 'inner' && kind === 'batch' && Array.isArray(payload?.commands)) return { ...payload, commands: payload.commands.map((c) => (c && typeof c === 'object' ? { ...c, payload: translate(w, c.kind, c.payload) } : c)) };
   if (w.party.role !== 'inner' || kind !== 'group.order' || !payload) return payload; const back = new Map([...innerNames(w)].map(([id, q]) => [q.id, id])), a = payload.args;
   return { ...payload, id: payload.id === 'self' ? w.party.group : '—', ...(a && typeof a === 'object' ? { args: { ...a, ...Object.fromEntries(['to', 'take'].filter((k) => a[k] !== undefined).map((k) => [k, back.get(a[k]) ?? '—'])) } } : {}) };
 }
@@ -39,7 +41,7 @@ function innerView(w) {
   const nested = held.length || kept.length ? { sims: held.map((q) => ({ name: q.name, phase: q.phase, why: q.why, t: q.world ? timeOf(q.world) : null, ticks: q.ticks, paid: q.paid, sent: q.sent, heard: q.heard, mail: q.mail })), copies: kept.map((c) => ({ name: c.name, tick: c.tick })) } : null;
   return { alive: true, nested, name: g.name, people: g.people, energy: g.energy, tech: g.tech, shelter: g.shelter, goal: g.goal, order: g.order && { deed: g.order.deed }, last: g.last, born: g.born, records: g.archive.length, sky, groups: links, claims: innerArchive(w).hypotheses, deeds: Object.keys(DEEDS).filter((k) => (k in can ? can[k] : true) && (!['migrate', 'probe', 'trade'].includes(k) || (k === 'trade' ? links.length : g.tech.includes('flight') && sky.some((q) => q.kind === 'planet')))) };
 }
-const INNER_FACTS = { 'group.saw': ['value', 'record'], 'group.observed': ['value', 'error', 'repeats', 'missed'], 'group.foresaw': ['end', 'error'], 'claim.made': ['claim', 'records', 'slope', 'error'], 'claim.confirmed': ['claim', 'tests', 'miss'], 'claim.refuted': ['claim', 'tests', 'miss'], 'claim.disputed': ['mine', 'theirs'], 'message.sent': ['records', 'warning'], 'message.received': ['fresh', 'records', 'warning'], 'message.missed': [], 'front.hit': ['lost', 'left', 'sheltered'], 'tech.gained': ['tech'], 'tech.lost': ['tech', 'why'], 'group.modelled': ['claims'], 'group.changed': ['by'], 'group.shared': ['energy'], 'group.vanished': ['why', 'records'], 'group.ordered': ['deed'], 'archive.lost': ['records'], 'probe.sent': ['cargo', 'people', 'records'], 'group.failed': ['deed', 'why'],
+const INNER_FACTS = { 'group.saw': ['value', 'record'], 'group.observed': ['value', 'error', 'repeats', 'missed'], 'group.foresaw': ['end', 'error'], 'claim.made': ['claim', 'records', 'slope', 'error'], 'claim.confirmed': ['claim', 'tests', 'miss'], 'claim.refuted': ['claim', 'tests', 'miss'], 'claim.disputed': ['mine', 'theirs'], 'message.sent': ['records', 'warning'], 'message.received': ['fresh', 'records', 'warning'], 'front.hit': ['lost', 'left', 'sheltered'], 'tech.gained': ['tech'], 'tech.lost': ['tech', 'why'], 'group.modelled': ['claims'], 'group.changed': ['by'], 'group.shared': ['energy'], 'group.vanished': ['why', 'records'], 'group.ordered': ['deed'], 'archive.lost': ['records'], 'probe.sent': ['cargo', 'people', 'records'], 'group.failed': ['deed', 'why'],
   ...Object.fromEntries(['nest.created', 'nest.sent', 'nest.answered', 'nest.slowed', 'nest.resumed', 'nest.exhausted', 'nest.halted', 'nest.ended', 'nest.copied', 'nest.copysent', 'nest.copylost', 'nest.restored'].map((k) => [k, ['name', 'why', 'text', 'from', 'inside', 'tick', 'ticks', 'missed']])) };
 const innerSees = (w, e) => e.kind.startsWith('task.') || Object.hasOwn(INNER_FACTS, e.kind) && (e.kind.startsWith('nest.') ? e.participants.slice(1).includes(w.party.group) : e.participants[0] === w.party.group);
 
@@ -80,7 +82,9 @@ function lastSeen(w, names) { const last = new Map(), old = timeOf(w) - 3 * w.st
 /** Отказ для ограниченной роли: код и место — да, чужие имена — нет. */
 export const plainRefusal = (d) => (/^(role|command|study|task|nest|group\.(deed|cannot|share|cargo|tech|args|missing|target))/.test(d.code) ? { ...d, message: d.code === 'group.target' ? 'Цель — другая известная планета.' : d.message } : { code: 'role.refused', path: d.path, severity: d.severity, message: 'Так сделать нельзя.', command: d.command ?? null });
 /** Протокол партии без скрытого: его можно выгрузить, не раскрывая мир. */
+/** Сумма того, что видел участник: по ней сверяют две партии, не раскрывая скрытого. */
+const sealedBy = (seen) => ({ ...seen, projectionHash: hashOf(JSON.parse(JSON.stringify(seen))) });
 export function partyProtocol(w, events) {
   const inner = w.party.role === 'inner', names = inner ? innerNames(w) : aliases(w), list = events.filter((e) => visible(w, e)).map((e, i) => projectEvent(w, e, i, names));
-  return { format: 'architect.party.protocol', schemaVersion: '1.0', role: w.party.role, time: timeOf(w), events: list, ...(inner ? { group: innerArchive(w) } : { study: studyView(w) }) };
+  return { format: 'architect.party.protocol', schemaVersion: '1.0', role: w.party.role, time: timeOf(w), ...sealedBy({ events: list, ...(inner ? { group: innerArchive(w) } : { study: studyView(w) }) }) };
 }

@@ -2,9 +2,10 @@
 // в рабочем потоке и в основном. Реальное время влияет только на то, сколько тактов сделать, но не на сами такты.
 import { createWorld, timeOf, bodyOf, physicalHash } from '../core/world.js';
 import { apply } from '../core/commands.js';
-import { createTimeline, activeBranch, advance, issue, fork, worldAt, removeBranch } from '../history/timeline.js';
+import { createTimeline, activeBranch, advance, issue, fork, worldAt, removeBranch, MAX_BRANCHES } from '../history/timeline.js';
 import { drift, watchedPair } from '../history/recorder.js';
-import { firstDivergence, describeChange, innerCommand } from '../history/compare.js';
+import { firstDivergence, describeChange, innerCommand, shiftTo } from '../history/compare.js';
+import { NOISE } from '../history/reseed.js';
 import { measures } from '../core/cosmos.js';
 import { createSeries, estimate, startRun, summarize } from '../history/series.js';
 import { paired } from '../history/stats.js';
@@ -26,7 +27,7 @@ import { sees } from '../observation/pulsar.js';
 import { elements, circularSpeed, circularVelocity } from '../systems/orbit.js';
 import { addScaled, add, sub, scale, norm } from '../core/vec.js';
 import { TASKS } from '../scenarios/tasks.js';
-import { worldFile, experimentFile, readFile, createRestore } from '../io/files.js';
+import { worldFile, experimentFile, readFile, createRestore, MAX_BYTES } from '../io/files.js';
 import { readLegacy, reconstruct } from '../io/legacy1.js';
 import { diag, PROFILES } from '../laws/params.js';
 import { createTheses } from './theses.js';
@@ -46,7 +47,8 @@ function extensionIn(text) { if (text.length > 1e6) return null; let d; try { d 
 /** Запросы, которым нужен действующий закон: без модуля мир можно только смотреть. */
 const MOVING = new Set(['play', 'step', 'command', 'fork', 'pairSpeed', 'until', 'undo', 'reform', 'batch.start', 'batch.estimate', 'scenario.capture', 'consequences', 'disclose', 'thesis.record', 'thesis.take', 'study.fit', 'keep']);
 /** Файл серии; null — это не он. */
-function seriesIn(text) { if (!text.startsWith(`{"format":"${SERIES_FORMAT}"`)) return null; try { return readSeries(JSON.parse(text)); } catch { return { series: null, diagnostics: [diag('file.json', '', 'Файл повреждён: это не JSON.')] }; } }
+const mentions = (text, format) => new RegExp(`"format"\\s*:\\s*"${format.replace(/\./g, '\\.')}"`).test(text.slice(0, 4096) + text.slice(-4096));
+function seriesIn(text) { if (!mentions(text, SERIES_FORMAT)) return null; try { return readSeries(JSON.parse(text)); } catch { return { series: null, diagnostics: [diag('file.json', '', 'Файл повреждён: это не JSON.')] }; } }
 const open = (w) => (['researcher', 'inner'].includes(w.party.role) ? { ...w, party: { ...w.party, disclosed: true } } : w);
 
 export function createHost({ post, now }) {
@@ -79,7 +81,7 @@ export function createHost({ post, now }) {
   function pump() {
     const t = now();
     if (staged?.job) { const end = t + BUDGET_MS * 3; while (staged.job && now() < end) check(); }
-    if (batch && !batch.series.finished && batch.series.plan.seconds && batch.ms > batch.series.plan.seconds * 1000) batch.series.close('Вышло время, отведённое серии.');
+    if (batch && !batch.series.finished && batch.series.plan.seconds && spentMs() > batch.series.plan.seconds * 1000) batch.series.close('Вышло время, отведённое серии.');
     const busy = batch && !batch.threads && !batch.paused && !batch.stopped && !batch.series.finished;
     if (busy) { const start = now(), end = start + (running ? BUDGET_MS / 2 : BUDGET_MS * 1.5); let k = 0; batch.series.work(() => ++k % 16 === 0 && now() > end); batch.ms += now() - start; }
     // строки потоков сами кадра не вызывают: показываем ход несколько раз в секунду
@@ -93,7 +95,7 @@ export function createHost({ post, now }) {
     if (n > 0) {
       // порциями, чтобы остановиться ровно на событии и не превысить время кадра
       const begin = now();
-      const stop = (done) => done % 32 === 0 && done > 0 && now() - begin > BUDGET_MS;
+      const stop = (done) => done > 0 && now() - begin > BUDGET_MS;
       while (n > 0 && running) {
         const mark = activeBranch(tl).head.counters.event;
         const r = advance(tl, n, (done) => stop(done) || head().counters.event !== mark);
@@ -171,6 +173,8 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     const s = head().study; if (!s) return null; const list = inside_({ kind, payload });
     for (const [k, max, code, message] of [['study.probe', s.probes, 'study.probes', 'Пробы закончились: они считаются на всю партию, вместе с копиями.'], ['study.test', s.tries, 'study.tries', 'Отложенные опыты закончились: они считаются на всю партию, вместе с копиями.']]) { const want = list.filter((c) => c?.kind === k).length; if (want && used(k) + want > max) return diag(code, 'kind', message); } return null;
   }
+  /** Сколько времени устройства ушло на серию: у потоков — по часам между запуском и паузой. */
+  const spentMs = () => batch.ms + (batch.threads && !batch.paused && !batch.stopped ? now() - batch.from : 0);
   const setBatch = (series, threads) => { batch = { id: ++batches, series, threads, from: now(), base: series.spent, estimate: estimate({ ...series.source, threads }), paused: false, stopped: false, ms: 0, known: -1, summary: [] }; };
   const missing = () => diag('module.missing', '', `Для этого мира в сборке нет нужного: ${frozen.join(', ')}.`, 'Его можно смотреть, но не продолжать: похожий закон подставлен не будет.'), theses = createTheses();
   const need = () => { if (!tl) throw new Error('Мир ещё не создан.'); };
@@ -198,15 +202,16 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
       const late = viewTick === null && head().party.role === 'architect' && head().tick > 0 && !kind.startsWith('task.');
       if (late) { const root = [...tl.branches.values()][0], r = HANDLERS.fork({ from: root.id, tick: root.root.tick, name: `Другое начало ${tl.counter + 1}`, commands: [{ kind, payload }] }); return { ...r, restarted: r.ok }; }
       const back = tl.active, past = [viewTick, viewWorld];
-      if (viewTick !== null) { branched = fork(tl, { tick: viewTick }); closeView(); }
+      if (viewTick !== null) { branched = fork(tl, { tick: viewTick }); if (!branched) return { ok: false, diagnostics: [diag('branch.limit', '', `Ветвей в опыте не больше ${MAX_BRANCHES}.`, 'Удалите ненужные.')] }; closeView(); }
       const r = command(kind, payload);
       if (r.diagnostics.length && branched) { removeBranch(tl, branched.id); tl.active = back; branched = null; [viewTick, viewWorld] = past; }
       if (r.accepted.length) { dirty = true; notice = null; if (head().study && !head().party.disclosed && used('study.test') >= head().study.tries) HANDLERS.disclose(); }
       return { ok: r.accepted.length > 0, diagnostics: r.diagnostics, branch: branched?.id ?? null };
     },
-    fork({ from, tick, name, change, commands }) {
-      need(); halt(); closeView();
-      const back = tl.active, b = fork(tl, { from, tick, name, change });
+    fork({ from, tick, name, change, commands, noise }) {
+      need(); halt(); closeView(); if (noise !== undefined && !Object.hasOwn(NOISE, String(noise))) return { ok: false, diagnostics: [diag('branch.noise', 'noise', 'Шум ветви: common или own.')] };
+      if (tl.branches.size >= MAX_BRANCHES) return { ok: false, diagnostics: [diag('branch.limit', '', `Ветвей в опыте не больше ${MAX_BRANCHES}.`, 'Удалите ненужные или сохраните опыт и начните новый.')] };
+      const back = tl.active, b = fork(tl, { from, tick, name, change, noise });
       if (!b) return { ok: false, diagnostics: [diag('branch.point', 'tick', 'Этого такта нет в истории.')] };
       if (commands?.length) {
         const r = command('batch', { commands });
@@ -222,6 +227,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
       const src0 = inCopy ? worldAt(tl, from ?? tl.active, tick ?? 0) : shown(), src = src0 && scene(src0), pair = src && watchedPair(src);
       if (!pair) return { ok: false, diagnostics: [diag('pair.none', '', 'В мире нет пары тел.')] };
       const a = bodyOf(src, pair[0]), b = bodyOf(src, pair[1]), { G, epsilon } = src.params, M = a.m + b.m;
+      if (!(G > 0)) return { ok: false, diagnostics: [diag('pair.free', 'G', 'Без тяготения круговой скорости нет: тела летят по прямой.', 'Задайте G больше нуля.')] };
       let dir = sub(b.v, a.v);
       if (norm(dir) < 1e-12) dir = sub(circularVelocity(a, b, G, epsilon), a.v);
       const rel = scale(dir, circularSpeed(G, M, norm(sub(b.x, a.x)), epsilon) * factor / norm(dir));
@@ -280,7 +286,14 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     /** Сохранённая точка партии без раскрытия: для автосохранения этой же страницы, не для показа. */
     keep() { need(); return { ok: true, text: JSON.stringify(experimentFile(tl, { title: 'Автосохранение', thesis: theses.get() })) }; },
     series({ have = {} }) { need(); if (sealed(shown())) return { ok: true, series: {} }; return { ok: true, series: Object.fromEntries([...tl.branches.values()].map((b) => [b.id, b.recorder.since(have[b.id])])) }; },
-    compare({ a, b, metric, tolerance }) { need(); return { ok: true, result: firstDivergence(tl.branches.get(a).recorder.list(), tl.branches.get(b).recorder.list(), metric, tolerance) }; },
+    /** align — вид события: ветви совмещаются по его первому наступлению, а не по времени мира. */
+    compare({ a, b, metric, tolerance, body = null, align = null }) {
+      need(); const A = tl.branches.get(a), B = tl.branches.get(b); if (!A || !B) return { ok: false, diagnostics: [diag('branch.missing', 'branch', 'Такой ветви нет.')] };
+      const shift = align ? shiftTo(full(tl, A), full(tl, B), align) : 0; if (shift === null) return { ok: false, diagnostics: [diag('compare.align', 'align', 'Это событие было не в обеих ветвях: совместить их по нему нельзя.')] };
+      return { ok: true, shift, result: firstDivergence(A.recorder.list(), B.recorder.list(), metric, tolerance, body, shift) };
+    },
+    /** Хроника целиком или с номера from: в кадре только последние события. */
+    events({ from = 0, limit = 1e5 } = {}) { need(); if (sealed(shown())) return { ok: false }; const all = full(tl, activeBranch(tl)); return { ok: true, total: all.length, dropped: activeBranch(tl).droppedEvents, events: all.slice(from, from + limit) }; },
     bodiesOf({ branch, tick }) { need(); const b = tl.branches.get(branch), w = b && worldAt(tl, branch, Math.min(tick, b.head.tick)); return { ok: !!w, tick: w?.tick, bodies: w && scene(w).entities.map(({ id, name, kind, m, r, x }) => ({ id, name, kind, m, r, x })) }; },
 /** Карточка события: предыстория и то же событие в соседних ветвях. */
     explain({ event }) {
@@ -300,10 +313,10 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     // ---------- серия опытов ----------
     /** threads: 0 — считать здесь; больше — опыты раздаются потокам страницы через batch.take и batch.put. */
     'batch.start'({ threads = 0, type, req, ...q }) { need(); const r = createSeries(Object.fromEntries(Object.entries({ world: scene(), ...q, threads }).filter(([, v]) => v !== undefined))); if (r.series) setBatch(r.series, threads); return { ok: !!r.series, diagnostics: r.diagnostics }; },
-    'batch.pause'({ on }) { if (!batch) return { ok: false }; batch.paused = !!on; return { ok: true }; },
+    'batch.pause'({ on }) { if (!batch) return { ok: false }; if (batch.threads && !!on !== batch.paused) { if (on) batch.ms = spentMs(); else { batch.from = now(); batch.base = batch.series.spent; } } batch.paused = !!on; return { ok: true }; },
     'batch.estimate'({ type, req, ...q }) { need(); try { return { ok: true, estimate: estimate({ world: scene(), ...q }) }; } catch { return { ok: false }; } },
     /** Сменить число потоков посреди серии: взятые опыты возвращаются в очередь. */
-    'batch.threads'({ threads }) { if (!batch) return { ok: false }; batch.series.release(); batch.threads = threads; batch.from = now(); batch.base = batch.series.spent; batch.stopped = false; return { ok: true }; },
+    'batch.threads'({ threads }) { if (!batch) return { ok: false }; batch.ms = spentMs(); batch.series.release(); batch.threads = threads; batch.from = now(); batch.base = batch.series.spent; batch.stopped = false; return { ok: true }; },
     /** Поток просит работу. Исходный мир отдаётся один раз — по просьбе plan. */
     'batch.take'({ plan, id }) { if (!batch || id !== undefined && id !== batch.id || batch.paused || batch.stopped) return { ok: false, wait: !!batch?.paused, id: batch?.id }; const j = batch.series.take(); return { ok: !!j, job: j, id: batch.id, done: batch.series.finished, ...(plan ? { plan: batch.series.source } : {}) }; },
     'batch.put'({ id, index, row, spent }) { if (batch) batch.fresh = true; return { ok: !!batch && id === batch.id && batch.series.put(index, row, spent) }; },
@@ -317,7 +330,11 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     'batch.rows'() { return batch ? { ok: true, rows: batch.series.rows.filter(Boolean) } : { ok: false }; },
     'batch.csv'() { return batch ? { ok: true, text: seriesCsv(batch.series.plan, batch.series.rows) } : { ok: false }; },
     hash() { need(); return { ok: true, hash: physicalHash(shown()), tick: shown().tick }; },
-    export({ what, title, note }) { need(); if (frozen && what !== 'universe') return { ok: false, diagnostics: [missing()] }; const f = what === 'universe' ? worldFile(shown()) : experimentFile(tl, { title, note, thesis: theses.get() }); return { ok: true, text: JSON.stringify(f) }; },
+/** only: 'branch' — показанная ветвь с предками: так большой опыт сохраняют частями. */
+    export({ what, title, note, view = null, only }) {
+      need(); if (frozen && what !== 'universe') return { ok: false, diagnostics: [missing()] }; const f = what === 'universe' ? worldFile(shown()) : experimentFile(tl, { title, note, view, only: only === 'branch' ? tl.active : null, thesis: theses.get() }), text = JSON.stringify(f), size = text.length;
+      return { ok: true, text, size, diagnostics: size > MAX_BYTES ? [diag('file.large', '', `Файл ${Math.round(size / 1048576)} МиБ, а открыть можно не больше ${MAX_BYTES / 1048576}.`, 'Сохраните нужную ветвь отдельно или снимок мира.', 'warning')] : [] };
+    },
     saved() { dirty = false; return { ok: true }; },
     /** Разбор файла без замены мира; замена — отдельной командой commit. */
     inspect({ text }) {

@@ -14,6 +14,8 @@ export const GOALS = { survive: 'выжить', know: 'узнать', spread: '�
 /** Порядок действий фиксирован: при равной пользе выбирается первое. */
 export const DEEDS = { shelter: 'строить укрытие', migrate: 'переселяться', warn: 'предупредить', publish: 'передать записи', learn: 'осваивать умение или строить прибор', repeat: 'повторить измерение', observe: 'наблюдать', model: 'строить модель', probe: 'послать зонд', trade: 'поделиться запасом', change: 'менять среду', nest: 'запустить вложенный мир', backup: 'сохранить копию вложенного мира', speak: 'обратиться к вложенному миру', revive: 'продолжить вложенный мир из копии', rest: 'копить силы' };
 /** Действия над вложенными мирами исполняет их собственный модуль: группа только просит. */
+/** Готовые дочерние миры, которые группа может завести; описания — в nested-commands.js. */
+export const NEST_KINDS = ['pair', 'climate', 'people', 'thinkers'];
 export const INNER = ['nest', 'backup', 'speak', 'revive'];
 const ORDER = Object.keys(DEEDS), SUN = 0.0796, nid = (k, n) => k + String(n).padStart(4, '0');
 const has = (g, k) => g.tech.includes(k);
@@ -54,7 +56,8 @@ export const CLAIMS = { steady: 'свет не меняется', fading: 'зв�
  * @returns {{society, events, habitats, minds: []}} habitats изменены, если группа перевезла жизнь или поменяла среду
  */
 export function runSociety(s0, ctx) {
-  const { p, h, t, bodies } = ctx, events = [], lostNow = [], asks = [], s = { ...s0, counters: { ...s0.counters }, groups: s0.groups, acc: s0.acc + h }, at = new Map(bodies.map((b) => [b.id, b])); let habitats = ctx.habitats;
+  const { p, h, t, bodies } = ctx, away = ctx.away ?? new Set(), // тела внутри червоточины: их жители ждут выхода
+     events = [], lostNow = [], asks = [], s = { ...s0, counters: { ...s0.counters }, groups: s0.groups, acc: s0.acc + h }, at = new Map(bodies.map((b) => [b.id, b])); let habitats = ctx.habitats;
   const emit = (kind, who, facts, more = {}) => events.push({ kind, participants: who, ruleId: 'group.step', facts, ...more });
   const set = (id, f) => { s.groups = s.groups.map((g) => (g.id === id ? f(g) : g)); }, group = (id) => s.groups.find((g) => g.id === id);
   // тело исчезло: группа на меньшем из столкнувшихся гибнет, на большем переходит к преемнику
@@ -72,7 +75,7 @@ export function runSociety(s0, ctx) {
 
   // вспышки: световой фронт доходит до группы, у которой есть чем его увидеть
   for (const q of ctx.signals) if (q.kind === 'light') for (const g of s.groups) {
-    if (g.seen.includes(q.id)) continue;
+    if (g.seen.includes(q.id) || away.has(g.body)) continue;
     const from = ctx.before.get(g.body) ?? at.get(g.body).x, u = front({ x: q.x, t: q.t, c: p.c }, from, at.get(g.body).x, t - h, h); if (u === null) continue;
     set(g.id, (x) => ({ ...x, seen: [...x.seen, q.id].slice(-50) })); if (u < 0) continue;
     const d = norm(sub(place(g, u), q.x)), value = q.strength / (4 * Math.PI * Math.max(1e-12, d * d)), when = t - h + u * h;
@@ -82,7 +85,7 @@ export function runSociety(s0, ctx) {
   }
   // медленный фронт вещества: граница разлетающегося облака. Ударяет один раз, когда доходит
   for (const c of bodies) if (c.cloud && c.cloud.speed > 0) for (const g of s.groups) {
-    const key = c.id + g.id; if (s.fronts.includes(key)) continue; const d = norm(sub(place(g), c.x)); if (d > c.cloud.scale) continue;
+    const key = c.id + g.id; if (s.fronts.includes(key) || away.has(g.body)) continue; const d = norm(sub(place(g), c.x)); if (d > c.cloud.scale) continue;
     s.fronts = [...s.fronts, key].slice(-500); if (d < 1e-9) continue;
     const load = c.m / (4 * Math.PI * d * d), harm = 1 - Math.exp(-load / p.frontLimit), safe = g.shelter >= 1, lost = Math.min(g.people, Math.round(g.people * harm * (safe ? 0.05 : 1)));
     set(g.id, (x) => ({ ...x, people: x.people - lost, shelter: safe ? 0.5 : 0 })); emit('front.hit', [g.id, g.body, c.id], { name: g.name, load, lost, left: g.people - lost, sheltered: safe });
@@ -93,6 +96,7 @@ export function runSociety(s0, ctx) {
   const flying = [];
   for (const m of s.messages) {
     const g = group(m.to); if (!g) { emit('message.lost', [m.from], { message: m.id, to: m.to, why: 'получателя нет' }, { causes: [m.event] }); continue; }
+    if (away.has(g.body)) { flying.push(m); continue; }
     const from = ctx.before.get(g.body) ?? at.get(g.body).x, u = front({ x: m.x, t: m.t, c: m.speed }, from, at.get(g.body).x, t - h, h);
     if (u === null) { flying.push(m); continue; }
     const when = t - h + Math.max(0, u) * h;
@@ -103,8 +107,9 @@ export function runSociety(s0, ctx) {
   s.messages = flying;
   // зонды: летят к цели с постоянной скоростью; груз у них один и настоящий
   s.probes = s.probes.map((q) => {
-    const b = at.get(q.target); if (!b) { emit('probe.lost', [q.from], { probe: q.id, cargo: q.cargo.kind, why: 'цель исчезла', ...(q.cargo.kind === 'people' ? { people: q.cargo.people } : {}) }, { causes: [q.event] }); return null; }
-    const d = sub(b.x, q.x), l = norm(d), way = p.probeSpeed * h; if (l > way + b.r) return { ...q, x: add(q.x, scale(d, way / l)) };
+    const b = at.get(q.target); if (b && away.has(b.id)) return q; if (!b) { emit('probe.lost', [q.from], { probe: q.id, cargo: q.cargo.kind, why: 'цель исчезла', ...(q.cargo.kind === 'people' ? { people: q.cargo.people } : {}) }, { causes: [q.event] }); return null; }
+    const d = sub(b.x, q.x), l = norm(d), way = p.probeSpeed * h, range = q.range === undefined ? undefined : q.range - Math.min(way, l); if (range < 0) { emit('probe.lost', [q.from], { probe: q.id, cargo: q.cargo.kind, why: 'кончился запас хода', ...(q.cargo.kind === 'people' ? { people: q.cargo.people } : {}) }, { causes: [q.event] }); return null; }
+    if (l > way + b.r) return { ...q, ...(range === undefined ? {} : { range }), x: add(q.x, scale(d, way / l)) };
     land(q, b); return null;
   }).filter(Boolean);
   function land(q, b) {
@@ -186,17 +191,20 @@ export function runSociety(s0, ctx) {
     return [...seen.values()].map((r) => ({ id: r.about, score: Math.exp(-(((r.value - 290) / 60) ** 2)) })).sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1))[0] ?? null;
   }
 
+  /** Погасшее светило: светить нечему, но где оно было, группа помнит, и «света нет» — тоже показание. */
+  function dark(g) { const last = g.archive.filter((r) => r.topic === 'flux' && r.by === g.id).at(-1); return last && !sunOf(g) ? { id: last.about, L: 0, d: 1, event: t } : null; }
   function options(g, all) {
     const danger = threats(g), near = linked(g, all), fading = danger.some((d) => ['end', 'cold'].includes(d.kind)), best = target(g, fading ? sunOf(g)?.id : null), out = {}, know = g.goal === 'know' ? 1.5 : 1, far = g.goal === 'spread' ? 1.8 : 1, next = Object.keys(TECHS).filter((k) => !has(g, k) && TECHS[k].needs.every((n) => has(g, n)) && (!TECHS[k].proof || g.hypotheses.some((q) => q.status === 'confirmed')));
-    const hit = danger.find((d) => d.kind === 'front'), dim = danger.find((d) => d.kind !== 'front'), harsh = danger.some((d) => d.kind === 'climate'), star = sunOf(g)?.id, mine = g.archive.filter((r) => r.topic === 'flux' && r.by === g.id && r.about === star), lastOwn = mine[mine.length - 1];
+    const hit = danger.find((d) => d.kind === 'front'), dim = danger.find((d) => d.kind !== 'front'), harsh = danger.some((d) => d.kind === 'climate'), gone = dark(g), star = gone?.id ?? sunOf(g)?.id, mine = g.archive.filter((r) => r.topic === 'flux' && r.by === g.id && r.about === star), lastOwn = mine[mine.length - 1];
     if (g.shelter < 1 && has(g, 'power') && (hit && hit.eta < 20 * p.shelterTime || harsh)) out.shelter = { use: 90 - (hit ? 0 : 20), cost: 0 };
     if (has(g, 'flight') && best && best.score > 0.3 && g.people >= 40 && g.energy >= 15 && (dim || g.goal === 'spread')) out.migrate = { use: (dim ? 80 : 30) * far * best.score, cost: 12, to: best.id, share: dim ? 0.9 : 0.5 };
     { const calls = near.filter((o) => has(g, 'radio') || o.body === g.body), need = calls.filter((o) => unsent(g, o).some((r) => r.topic === 'flash')); if (need.length && g.energy >= 1) out.warn = { use: 85, cost: 1, to: need.map((o) => o.id) }; const any = calls.filter((o) => unsent(g, o).length >= 5); if (any.length && g.energy >= 1) out.publish = { use: 12 * know, cost: 1, to: any.map((o) => o.id) }; }
     if (next.length) { const k = next[0], pick = next.find((z) => (hit || dim) && ['power', 'physics', 'flight'].includes(z)) ?? k; if (g.energy >= TECHS[pick].cost) out.learn = { use: 25, cost: TECHS[pick].cost, tech: pick }; }
-    if (star && g.energy >= 0.5) { if (lastOwn && lastOwn.error / Math.max(1e-300, lastOwn.value) > 0.02 && lastOwn.repeats < 4) out.repeat = { use: 9 * know, cost: 0.5 }; out.observe = { use: 10 * know / (1 + 0.05 * mine.length), cost: 0.5 }; }
+    if (star && g.energy >= 0.5 && !(gone && lastOwn?.missed && lastOwn.received > t - 10 * p.planStep)) { if (lastOwn && !gone && lastOwn.error / Math.max(1e-300, lastOwn.value) > 0.02 && lastOwn.repeats < 4) out.repeat = { use: 9 * know, cost: 0.5 }; out.observe = { use: 10 * know / (1 + 0.05 * mine.length), cost: 0.5 }; }
     if (has(g, 'computing') && !g.model && g.energy >= 10) out.model = { use: 14 * know, cost: 10 };
     if (has(g, 'flight') && g.energy >= 8) { const o = all.find((x) => x.id !== g.id && group(x.id) && !near.includes(x) && unsent(g, x).length > 30 && !s.probes.some((q) => q.from === g.id && q.target === x.body)); if (o) out.probe = { use: 11 * know, cost: 5, to: o.body, cargo: 'records' }; }
-    { const poor = near.find((x) => x.energy < 2 && (x.body === g.body || has(g, 'flight'))); if (poor && g.energy > 40) out.trade = { use: 16, cost: poor.body === g.body ? 0 : 5, to: poor.id }; }
+    { // о нужде на другой планете известно только из её собственных вестей, и устаревшие не в счёт
+      const poor = near.find((x) => (x.body === g.body ? x.energy < 2 : has(g, 'flight') && g.archive.some((r) => r.topic === 'need' && r.by === x.id && r.received > t - 2 * p.planStep))); if (poor && g.energy > 40) out.trade = { use: 16, cost: poor.body === g.body ? 0 : 5, to: poor.id }; }
     const c = at.get(g.body).climate, T = c ? (c.north + c.south) / 2 : 290; if (has(g, 'power') && c && Math.abs(T - 290) > 15 && g.energy >= 20 && habitats?.list.some((x) => x.body === g.body)) out.change = { use: Math.min(40, Math.abs(T - 290) / 2), cost: 15, by: T < 290 ? 1 : -1 };
     if (p.nesting === 'on' && has(g, 'computing')) Object.assign(out, inner(g, near, danger, know));
     out.rest = { use: 1, cost: 0 };
@@ -221,7 +229,7 @@ export function runSociety(s0, ctx) {
   function act(g, a, dt) {
     const spend = (x) => ({ ...x, energy: x.energy - (a.cost ?? 0), last: a.deed, order: g.id === ctx.hold && ['observe', 'repeat'].includes(a.deed) ? x.order : a.ordered && !['rest', 'shelter'].includes(a.deed) ? null : x.order, work: null });
     set(g.id, spend); const x = at.get(g.body).x, cause = [ctx.trace?.[g.id]].filter(Boolean);
-    const measure = (k) => { const q = sunOf(g); if (!q) return null; const d = q.d, f = q.L / (4 * Math.PI * Math.max(1e-12, d * d)), rel = (has(g, 'optics') ? 0.1 : 1) * p.instrumentNoise / Math.sqrt(k), [z] = normal2({ seed: ctx.seed, system: 'society', lineage: g.id, kind: 'measure', tick: s.counters.step, sample: k }), limit = 1e-6 * (has(g, 'optics') ? 0.01 : 1); return record(s, g, { topic: 'flux', about: q.id, value: f < limit ? 0 : Math.max(0, f * d * d * (1 + z * rel)), error: f * d * d * Math.max(rel, 1e-4), limit, missed: f < limit, unit: 'L☉/4π', event: q.event, span: p.planStep, received: t, repeats: k, ...device(g) }); };
+    const measure = (k) => { const q = sunOf(g) ?? dark(g); if (!q) return null; const d = q.d, f = q.L / (4 * Math.PI * Math.max(1e-12, d * d)), rel = (has(g, 'optics') ? 0.1 : 1) * p.instrumentNoise / Math.sqrt(k), [z] = normal2({ seed: ctx.seed, system: 'society', lineage: g.id, kind: 'measure', tick: s.counters.step, sample: k }), limit = 1e-6 * (has(g, 'optics') ? 0.01 : 1); return record(s, g, { topic: 'flux', about: q.id, value: f < limit ? 0 : Math.max(0, f * d * d * (1 + z * rel)), error: f * d * d * Math.max(rel, 1e-4), limit, missed: f < limit, unit: 'L☉/4π', event: q.event, span: p.planStep, received: t, repeats: k, ...device(g) }); };
     switch (a.deed) {
       case 'observe': case 'repeat': { const own = g.archive.filter((r) => r.topic === 'flux' && r.by === g.id), k = a.deed === 'repeat' ? Math.min(4, (own[own.length - 1]?.repeats ?? 1) + 3) : 1, r = measure(k); if (r) { set(g.id, (y) => append(y, r)); emit('group.observed', [g.id], { name: g.name, record: r.id, value: r.value, error: r.error, repeats: k, missed: r.missed }); digest(g.id, t); foresee(g.id); }
         if (p.orbitSurvey === 'on' && has(g, 'optics')) { const q = sunOf(g), sun = q && at.get(q.id), el = sun && elements(sun, at.get(g.body), p.G); if (el?.bound) { const rel = device(g).noise, [z] = normal2({ seed: ctx.seed, system: 'society', lineage: g.id, kind: 'orbit', tick: s.counters.step }), w = record(s, g, { topic: 'orbit', about: q.id, value: el.semiMajor * (1 + z * rel), error: el.semiMajor * rel, unit: 'L', event: t, span: p.planStep, received: t, ...device(g) }); set(g.id, (y) => append(y, w)); } }
@@ -251,19 +259,20 @@ export function runSociety(s0, ctx) {
   }
   function post(g, o, warning) {
     if (s.messages.length >= SOCIETY_LIMITS.messages) return; const list = unsent(g, o).slice(-60), claims = g.hypotheses.filter((q) => q.status === 'confirmed').map((q) => ({ id: `${g.id}-${q.about}-${q.claim}`, by: g.id, topic: 'claim', about: q.about, text: q.claim, value: q.slope, error: q.error, unit: '1/время', event: q.made, span: 0, received: t, via: 'own', from: null, limit: 0, missed: false, repeats: 1 })); if (!list.length) return;
+    if (g.energy < 2) claims.push({ id: `${g.id}-need-${s.counters.step}`, by: g.id, topic: 'need', about: g.id, value: g.energy, error: 0, unit: 'энергия', event: t, span: 0, received: t, via: 'own', from: null, limit: 0, missed: false, repeats: 1 });
     s.counters.message++; const m = { id: nid('m', s.counters.message), from: g.id, fromName: g.name, to: o.id, x: at.get(g.body).x, t, speed: p.c, near: g.body === o.body, records: [...list, ...claims], event: null }; s.messages = [...s.messages, m];
     set(g.id, (y) => ({ ...y, sent: { ...y.sent, [o.id]: [...(y.sent[o.id] ?? []), ...list.map((r) => r.id)].slice(-SOCIETY_LIMITS.archive) } })); emit('message.sent', [g.id], { message: m.id, name: g.name, to: o.id, toName: o.name, records: list.length, warning, distance: norm(sub(at.get(o.body).x, m.x)) }, { mark: ['messages', m.id], causes: list.filter((r) => r.topic === 'flash').map((r) => r.about).slice(0, 1) });
   }
   function launch(g, b, cargo) {
-    if (s.probes.length >= SOCIETY_LIMITS.probes) return; s.counters.probe++; const q = { id: nid('q', s.counters.probe), from: g.id, target: b.id, x: at.get(g.body).x, t, cargo, event: null }; s.probes = [...s.probes, q]; emit('probe.sent', [g.id, b.id], { probe: q.id, name: g.name, bodyName: b.name, cargo: cargo.kind, distance: norm(sub(b.x, q.x)), ...(cargo.people ? { people: cargo.people } : {}), ...(cargo.records ? { records: cargo.records.length } : {}) }, { mark: ['probes', q.id] });
+    if (s.probes.length >= SOCIETY_LIMITS.probes) return; s.counters.probe++; const q = { id: nid('q', s.counters.probe), from: g.id, target: b.id, x: at.get(g.body).x, t, cargo, event: null, range: p.probeRange }; s.probes = [...s.probes, q]; emit('probe.sent', [g.id, b.id], { probe: q.id, name: g.name, bodyName: b.name, cargo: cargo.kind, distance: norm(sub(b.x, q.x)), ...(cargo.people ? { people: cargo.people } : {}), ...(cargo.records ? { records: cargo.records.length } : {}) }, { mark: ['probes', q.id] });
   }
   // что и когда излучали звёзды и планеты: прошлое хранится, пока его свет ещё может куда-то дойти
   if (s.groups.length) track(s.acc >= p.planStep - 1e-9);
   // стратегический шаг: все группы решают по общему снимку
   if (s.acc >= p.planStep - 1e-9) {
     const dt = s.acc; s.acc = 0; s.counters.step++; const before = s.groups;
-    for (const g0 of before) live(g0, dt);
-    for (const g0 of before) { const g = group(g0.id); if (g) act(g, decide(g, before), dt); }
+    for (const g0 of before) if (!away.has(g0.body)) live(g0, dt);
+    for (const g0 of before) { const g = group(g0.id); if (g && !away.has(g.body)) act(g, decide(g, before), dt); }
   }
   {
     if (!s.ended && s.counters.group > 0 && !s.groups.length && !s.probes.some((q) => q.cargo.kind === 'people')) { s.ended = true; const live_ = (habitats?.list ?? []).reduce((a, x) => a + population(x), 0); emit('society.ended', [], { groups: s.counters.group, life: live_ }, { because: lostNow }); }

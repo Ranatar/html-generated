@@ -1,0 +1,30 @@
+{
+ "title": "Журнал прибора из файла, *.gauge.csv",
+ "encoding": "UTF-8 с BOM",
+ "separator": ",",
+ "decimal": ".",
+ "newline": "CRLF",
+ "quoting": "RFC 4180; строка, начинающаяся с =, +, −, @ или табуляции, получает апостроф",
+ "columns": [
+  {
+   "name": "event",
+   "type": "number",
+   "note": "когда снято, время мира"
+  },
+  {
+   "name": "received",
+   "type": "number",
+   "note": "когда пришло: позже на задержку прибора"
+  },
+  {
+   "name": "value",
+   "type": "number",
+   "note": "показание; пусто — значения не было"
+  },
+  {
+   "name": "error",
+   "type": "number",
+   "note": "погрешность, в тех же единицах"
+  }
+ ]
+}

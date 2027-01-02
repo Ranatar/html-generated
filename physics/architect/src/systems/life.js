@@ -23,6 +23,12 @@ const clip = (x, k) => Math.min(TRAITS[k][3], Math.max(TRAITS[k][2], x));
 export const baseTraits = (more = {}) => ({ guild: 'producer', medium: 'sea', ...Object.fromEntries(Object.entries(TRAITS).map(([k, t]) => [k, t[4]])), ...more });
 
 const MIXING = 0.1; // 1/T
+/** Сколько ошибок копирования на одну ступень сложности ещё терпимо. */
+export const COPY_ERROR = 0.25;
+/** Фактор не ниже этого считается подходящим: выдержка до зарождения идёт, только пока подходят все четыре. */
+export const SUITABLE = 0.2;
+/** Время привыкания к свету и время, за которое забывается пережитая вспышка, в T. */
+const CALM_TIME = 2, BURN_TIME = 1;
 const SUN = 0.0796; // поток, при котором ячейка получает единицу энергии на единицу ёмкости за единицу времени
 const sum = (a) => { let s = 0; for (const x of a) s += x; return s; };
 /** Доля жидкой воды: от 263 до 283 K тает, от 363 до 393 K выкипает. */
@@ -43,7 +49,7 @@ export const matterOf = (h) => sum(h.cells.map((c) => c.material + c.waste)) + h
 /** Копить условия между экологическими шагами: короткая вспышка остаётся в peak, даже если в среднем незаметна. */
 export function sense(h, planet, dt, light) {
   const c = planet.climate, f = light ?? { north: c.flux, south: c.flux };
-  return { ...h, cells: h.cells.map((q, i) => { const side = CELLS[i][0], T = c[side], F = f[side] * c.transmission, a = q.acc; return { ...q, acc: { light: a.light + F * dt, peak: Math.max(a.peak, F), time: a.time + dt, min: Math.min(a.min, T), max: Math.max(a.max, T), heat: a.heat + T * dt } }; }) };
+  return { ...h, cells: h.cells.map((q, i) => { const side = CELLS[i][0], T = c[side], F = f[side] * c.transmission, a = q.acc; return { ...q, calm: q.calm ?? (c.flux > 0 ? c.flux * c.transmission : SUN), acc: { light: a.light + F * dt, peak: Math.max(a.peak, F), time: a.time + dt, min: Math.min(a.min, T), max: Math.max(a.max, T), heat: a.heat + T * dt } }; }) };
 }
 
 /** Раздать запас по взвешенным заявкам: никто не получает больше, чем просил, остаток делится снова. */
@@ -76,8 +82,10 @@ export function liveStep(h0, ctx) {
   h0.cells.forEach((c0, i) => {
     const a = c0.acc, [, medium] = CELLS[i]; dt = a.time;
     const T = a.time > 0 ? a.heat / a.time : 0, room0 = c0.area * p.lifeCapacity, mean = a.time > 0 ? a.light / a.time : 0;
-    const income = a.light / SUN * room0, flash = mean > 0 ? Math.max(0, a.peak / mean / p.flashLimit - 1) : 0, damage = 1 - Math.exp(-flash);
-    const c = { ...c0, acc: freshAcc(), energy: c0.energy + income }, here = lines.filter((l) => l.n[i] + l.rest[i] > 0), n0 = here.map((l) => l.n[i]);
+    const income = a.light / SUN * room0, flash = a.peak > 0 ? Math.max(0, a.peak / Math.max(c0.calm ?? SUN, SUN / 5) / p.flashLimit - 1) : 0, burn = c0.burn ?? 0;
+    // вред — от вспышки целиком, как бы её ни разрезали экологические шаги: второй раз за ту же яркость не платят
+    const damage = flash > burn ? -Math.expm1(burn - flash) : 0;
+    const c = { ...c0, acc: freshAcc(), energy: c0.energy + income, calm: (c0.calm ?? SUN) * Math.pow(Math.max(mean, 1e-6 * SUN) / (c0.calm ?? SUN), -Math.expm1(-dt / CALM_TIME)), burn: Math.max(flash, burn * Math.exp(-dt / BURN_TIME)) }, here = lines.filter((l) => l.n[i] + l.rest[i] > 0), n0 = here.map((l) => l.n[i]);
     const fit = here.map((l) => fitness(l, T, medium)), hard = here.map((l) => a.min < l.tOpt - 3 * l.tWidth || a.max > l.tOpt + 3 * l.tWidth);
 
     // поддержание оплачивается первым: светоядные — светом, разлагатели — отходами, хищники — добычей, паразиты — хозяевами
@@ -115,12 +123,12 @@ export function liveStep(h0, ctx) {
 
     // рождения: не больше, чем позволяют место, энергия и сырьё в цене копии
     const want = here.map((l, k) => Math.min(wish[k], spare[k] / l.copyE)), place = Math.max(0, room0 - sum(here.map((l) => l.n[i]))), seats = share(place, want, eff), stock = c.material + freed, mine = seats.map((x, k) => Math.min(own[k], x * here[k].copyM)), pool = share(c.material, seats.map((x, k) => x * here[k].copyM - mine[k]), eff), bricks = pool.map((x, k) => x + mine[k]);
-    let built = 0;
+    let built = 0, free = Math.floor(place);
     here.forEach((l, k) => {
-      let b = Math.min(Math.floor(place), round(bricks[k] / l.copyM, `${l.id}:${i}`, 'birth'));
+      let b = Math.min(free, round(bricks[k] / l.copyM, `${l.id}:${i}`, 'birth'));
       while (b > 0 && built + b * l.copyM > stock) b--;
       if (!(b > 0)) return;
-      built += b * l.copyM;
+      built += b * l.copyM; free -= b;
       const odd = Math.min(b, round(b * l.mut * p.mutation, `${l.id}:${i}`, 'mutate'));
       l.n[i] += b; l.births += b; births += b; l.gen += b / Math.max(1, n0[k]);
       if (odd > 0) born.push({ from: l, cell: i, n: odd });
@@ -135,7 +143,7 @@ export function liveStep(h0, ctx) {
     // зарождение: только в пустой ячейке, при всех ненулевых факторах и не раньше заданной выдержки
     const empty = !lines.some((l) => l.n[i] + l.rest[i] > 0), first = baseTraits({ tOpt: clip(T, 'tOpt') }), START = 10;
     const f = { energy: room0 > 0 ? Math.min(1, income / dt / (0.5 * room0)) : 0, material: Math.min(1, c.material / (4 * START * first.copyM)), stability: Math.exp(-(((a.max - a.min) / 40) ** 2)) * (1 - damage), medium: medium === 'sea' && c.area > 0 ? liquid(T) : 0 };
-    const scripted = p.life === 'script', rate = scripted ? 0 : p.lambda0 * f.energy * f.material * f.stability * f.medium, fits = Object.values(f).every((x) => x > 0.2);
+    const scripted = p.life === 'script', rate = scripted ? 0 : p.lambda0 * f.energy * f.material * f.stability * f.medium, fits = Object.values(f).every((x) => x > SUITABLE);
     c.ready = fits && empty ? c.ready + dt : 0; c.charge = fits && empty ? c.charge + rate * dt : 0;
     const time = c.ready >= p.originTime - 1e-9, now = scripted ? h0.age + dt >= p.originTime && i === 0 && !h0.lines.length && !h0.past.length : time && (sure ? c.charge >= 1 : rate > 0 && dice(`cell${i}`, 'origin')[0] < hazard(rate, dt));
     if (empty && now && c.material >= START * first.copyM && (c.energy >= START * first.copyE || scripted) && lines.length < LIFE_LIMITS.lines) {
@@ -156,7 +164,8 @@ export function liveStep(h0, ctx) {
     const room = Math.floor(cells[j].area * p.lifeCapacity - sum(lines.map((x) => x.n[j]))), k = Math.max(0, Math.min(go, room)); l.n[i] -= k; l.n[j] += k;
   }
   // мутации: потомок наследует признаки и платит за новые
-  const guilds = new Set(lines.filter((l) => aliveIn(l) > 20).map((l) => l.guild)), split = guilds.size >= 2 ? h0.split + dt : 0;
+  // разделение функций: роли делят одну ячейку и кормят друг друга; порознь они друг о друге не знают
+  const tied = [0, 1, 2, 3].some((i) => new Set(lines.filter((l) => l.n[i] > 20).map((l) => l.guild)).size >= 2), split = tied ? h0.split + dt : 0;
   for (const { from, cell, n } of born) {
     const at = (k) => dice(`${from.id}:${cell}`, 'trait', k);
     if (lines.length >= LIFE_LIMITS.lines || from.n[cell] < n) continue;
@@ -164,7 +173,8 @@ export function liveStep(h0, ctx) {
     t.tOpt = clip(t.tOpt + (u - 0.5) * t.tWidth, 'tOpt'); t.eff = clip(t.eff * Math.exp((v - 0.5) * 0.5), 'eff'); t.upkeep = clip(t.upkeep * Math.exp((v - 0.5) * 0.3), 'upkeep'); t.tWidth = clip(t.tWidth * Math.exp((w - 0.5) * 0.3), 'tWidth');
     const turn = at(2)[0], guild = turn < 0.5 ? Object.keys(GUILDS)[Math.floor(at(2)[1] * 4)] : from.guild, medium = at(3)[0] < 0.3 ? CELLS[cell][1] : from.medium;
     // усложнение открывается, только когда функции уже разделены между ролями и держатся
-    if (split > p.divisionTime && at(3)[1] < 0.3) t.complexity = clip(t.complexity + 1, 'complexity');
+    // и передача сведений: чем сложнее устройство, тем точнее его надо копировать, иначе оно не удержится
+    if (split > p.divisionTime && from.mut * p.mutation * (from.complexity + 1) <= COPY_ERROR && at(3)[1] < 0.3) t.complexity = clip(t.complexity + 1, 'complexity');
     const l = { id: ctx.newLine(), parent: from.id, root: from.root, origin: 'mutation', born: ctx.t, gen: from.gen, births: 0, balance: 0, ...t, guild, medium, n: [0, 0, 0, 0], rest: [0, 0, 0, 0] };
     from.n[cell] -= n; l.n[cell] = n; lines.push(l); losses.set(l.id, {});
     events.push({ kind: 'life.line', participants: [planet.id], ruleId: 'life.line', facts: { line: l.id, parent: from.id, cell, count: n, guild, was: from.guild, optimum: t.tOpt, complexity: t.complexity } });
@@ -206,7 +216,7 @@ export function checkTraits(t) {
 }
 export const validHabitat = (h) => {
   const nn = (x) => Number.isFinite(x) && x >= 0 && x <= 1e15, four = (a, ok) => Array.isArray(a) && a.length === 4 && a.every(ok), int = (x) => Number.isSafeInteger(x) && x >= 0, id = (x) => typeof x === 'string' && /^l\d{4,}$/.test(x);
-  return h && typeof h === 'object' && typeof h.body === 'string' && nn(h.water) && h.water <= 1 && ['age', 'split'].every((k) => nn(h[k])) && ['births', 'deaths', 'gone'].every((k) => int(h[k])) && Number.isFinite(h.air) && Math.abs(h.air) <= 1e6 && h.cells?.every?.((c) => c?.area <= 1) && Number.isFinite(h.made) && Math.abs(h.made) <= 0.5 && four(h.cells, (c) => c && ['area', 'energy', 'material', 'waste', 'ready', 'charge'].every((k) => nn(c[k])) && c.acc && ['light', 'peak', 'time', 'min', 'max', 'heat'].every((k) => nn(c.acc[k])))
+  return h && typeof h === 'object' && typeof h.body === 'string' && nn(h.water) && h.water <= 1 && ['age', 'split'].every((k) => nn(h[k])) && ['births', 'deaths', 'gone'].every((k) => int(h[k])) && Number.isFinite(h.air) && Math.abs(h.air) <= 1e6 && h.cells?.every?.((c) => c?.area <= 1) && Number.isFinite(h.made) && Math.abs(h.made) <= 0.5 && four(h.cells, (c) => c && ['area', 'energy', 'material', 'waste', 'ready', 'charge'].every((k) => nn(c[k])) && ['calm', 'burn'].every((k) => c[k] === undefined || nn(c[k])) && c.acc && ['light', 'peak', 'time', 'min', 'max', 'heat'].every((k) => nn(c.acc[k])))
     && Array.isArray(h.lines) && h.lines.length <= LIFE_LIMITS.lines && h.lines.every((l) => l && id(l.id) && (l.parent === null || id(l.parent)) && id(l.root) && ['genesis', 'mutation', 'migration', 'implant', 'script'].includes(l.origin) && ['born', 'gen', 'births'].every((k) => nn(l[k])) && Number.isFinite(l.balance) && four(l.n, int) && four(l.rest, int) && checkTraits(Object.fromEntries([...Object.keys(TRAITS), 'guild', 'medium'].map((k) => [k, l[k]]))) === null)
     && new Set(h.lines.map((l) => l.id)).size === h.lines.length && Array.isArray(h.past) && h.past.length <= 200 && h.past.every((x) => x && id(x.id) && nn(x.born) && nn(x.gone) && typeof x.why === 'string' && (x.parent === null || id(x.parent)) && typeof x.origin === 'string' && Object.hasOwn(GUILDS, String(x.guild)));
 };

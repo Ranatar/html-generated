@@ -15,9 +15,11 @@ import { checkParam, diag, PARAMS } from '../laws/params.js';
 import { checkMatrix } from '../systems/geometry.js';
 import { checkBranes } from '../systems/branes.js';
 import { disturb } from '../systems/structure.js';
-import { addChannel, addDomain, relaw, send, shares, stampSent, tagEvent } from './cosmos.js';
+import { addChannel, addDomain, relaw, send, shares, wrongExit, stampSent, tagEvent } from './cosmos.js';
+import { exitFits } from '../laws/cosmology.js';
 import { charge, costOf, permit, tally } from '../roles/roles.js';
 import { studyCommands } from '../roles/study.js';
+import { endHosted } from '../systems/nested.js';
 import { step } from './step.js';
 import { STRUCTURE_COMMANDS } from '../systems/structures.js';
 import { NET_COMMANDS, PARADIGMS } from '../paradigms/index.js';
@@ -85,7 +87,7 @@ const HANDLERS = {
     return { w: { ...w, entities: w.entities.map((o) => (o === b ? next : o)) }, kind: 'body.pushed', who: [b.id], facts: { name: b.name, impulse: p.j, before: b.v, after: next.v }, touched: [b.id] };
   },
   'instrument.add'(w, p) {
-    if (w.net) return { ds: [noBodies()] };
+    if (w.net) return { ds: [noBodies()] }; if (w.cosmos) return { ds: [diag('instrument.cosmos', 'kind', 'Между областями приборов нет: сигнал идёт только по каналам.', 'Поставьте прибор внутри области.')] };
     if (!p || !Object.hasOwn(INSTRUMENTS, String(p.kind))) return { ds: [diag('instrument.kind', 'payload.kind', 'Неизвестный прибор.', `Есть: ${Object.keys(INSTRUMENTS).join(', ')}.`)] };
     if (p.body ? !bodyOf(w, p.body) : !isVec3(p.x)) return { ds: [diag('instrument.place', 'payload', 'Прибору нужно тело или точка.')] };
     if (p.threshold !== undefined && !(Number.isFinite(p.threshold) && p.threshold >= 0)) return { ds: [diag('instrument.threshold', 'payload.threshold', 'Порог — неотрицательное число.')] };
@@ -103,7 +105,7 @@ const HANDLERS = {
     if (bad) return { ds: [bad] };
     const params = { ...w.params, [p.name]: typeof p.value === 'number' ? p.value + 0 : p.value };
     if (w.cosmos?.branes && p.name === 'braneTouch' && params.branes === 'on' && !(w.cosmos.branes.gap >= p.value)) return { ds: [diag('brane.gap', 'payload.value', `Слои сейчас на расстоянии ${Number(w.cosmos.branes.gap.toPrecision(4))}: порог должен быть меньше.`)] };
-    if (w.cosmos && params.omegaM + params.omegaR > 1 + 1e-12) return { ds: [shares()] };
+    if (w.cosmos && params.omegaM + params.omegaR > 1 + 1e-12) return { ds: [shares()] }; if (w.cosmos && !exitFits(params)) return { ds: [wrongExit()] };
     if (params.partAt > params.joinAt) return { ds: [crossed('payload.value')] };
     if (PARAMS[p.name].fixed) return { ds: [diag('param.fixed', 'payload.name', `«${PARAMS[p.name].label}» нельзя сменить посреди истории.`, 'Создайте ветвь со сменой парадигмы: она покажет, что при этом теряется.')] };
     const fit = w.net ? PARADIGMS[params.paradigm].refit?.(w.net, params) : null; if (fit?.ds) return fit;
@@ -253,7 +255,8 @@ function execute(w0, cmd, nested = false) {
     if (r.after) w = r.after(w, e);
     // тела не стало — его жители уходят вместе с ним в той же правке, а не тактом позже
     const gone = evict(w, timeOf(w)); w = gone.w;
-    for (const f of gone.events) { const near = e.id; [w, e] = pushEvent(w, { phase: 'commands', origin: 'law', ...f, causes: [near] }); events.push(e); }
+    const orphans = endHosted(w, gone.events, timeOf(w)); w = orphans.w;
+    for (const f of [...gone.events, ...orphans.events]) { const near = e.id; [w, e] = pushEvent(w, { phase: 'commands', origin: 'law', ...f, causes: [near] }); events.push(e); }
   }
   if (all || touched.size) {
     w = settle(w0, w);
@@ -267,7 +270,7 @@ function execute(w0, cmd, nested = false) {
 /** Своя копия: чужой объект мог бы измениться после приёма. Заодно отсекает всё, что не переживёт файл. */
 export function ownCopy(v, depth = 0) {
   if (depth > 32) return null;
-  if (v === null || typeof v === 'string' || typeof v === 'boolean' || typeof v === 'number') return v;
+  if (v === null || typeof v === 'string' || typeof v === 'boolean' || typeof v === 'number') return v === 0 ? 0 : v; // минус ноль в мир не попадает
   if (Array.isArray(v)) return v.map((x) => ownCopy(x, depth + 1));
   if (typeof v !== 'object') return null;
   return Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [k, ownCopy(x, depth + 1)]));

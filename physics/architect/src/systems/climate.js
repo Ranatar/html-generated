@@ -1,4 +1,5 @@
 // Климат: поток от всех источников, затмения, два полушария, неявный шаг, учёт стресса.
+import { SimError } from './gravity.js';
 import { luminosity } from '../laws/stellar.js';
 import { heatStep, shaded } from '../laws/climate.js';
 import { addScaled, dot, norm, scale, sub } from '../core/vec.js';
@@ -54,6 +55,7 @@ export function runClimate(bodies, p, h, airs = null) {
   const next = bodies.map((b) => {
     if (!b.climate) return b;
     const c = b.climate, F = fluxAt(b, sources, bodies, p), air = airs?.get(b.id) ?? 0, t = heatStep(air ? { ...c, greenhouse: Math.min(0.9999, c.greenhouse + air) } : c, F.north, F.south, h);
+    if (!(t.residual < 1e-3)) throw new SimError('climate.step', `Тепловой баланс планеты «${b.name}» не сошёлся.`, { id: b.id, residual: t.residual });
     light.set(b.id, { north: F.north, south: F.south });
     const mean = (t.north + t.south) / 2, inside = mean >= c.cold && mean <= c.hot;
     if (inside !== c.inside) events.push({ kind: inside ? 'climate.entered' : 'climate.left', participants: [b.id], ruleId: 'climate.heat', fraction: crossing(c, mean), because: [F.strongest, c.source], facts: { temperature: mean, cold: c.cold, hot: c.hot, flux: F.total, before: c.flux, stress: c.stress, source: F.strongest } });

@@ -58,5 +58,6 @@ export function nearest(a) { const same = (x, y) => (Array.isArray(x) ? [...x].s
 /** Три уровня изменения (§8.1): что затронет смена параметра или модели. */
 export const LEVELS = { meaning: 'смысл', course: 'ход', access: 'доступ' };
 const MEANING = new Set(['identityBy', 'detectAt', 'detectTime', 'detector']), ACCESS = new Set(['copies', 'sampleTime', 'instrumentNoise', 'orbitSurvey', 'foldAt', 'method', 'theta']);
-export const levelOf = (name) => (MEANING.has(name) ? 'meaning' : ACCESS.has(name) ? 'access' : 'course');
+/** params нужны там, где уровень зависит от другого выбора: ёмкость ячейки либо не даёт добавить метку, либо лишь прячет её. */
+export const levelOf = (name, params) => (name === 'cellBits' ? (params?.holoOverflow === 'block' ? 'course' : 'access') : MEANING.has(name) ? 'meaning' : ACCESS.has(name) ? 'access' : 'course');
 export const LEVEL_TEXT = { meaning: 'Меняется только истолкование: вычисления те же, состояния мира совпадут.', course: 'Меняется то, что происходит за такт.', access: 'Меняется то, что можно узнать или с какой точностью считать; законы прежние.' };

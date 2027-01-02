@@ -2,28 +2,20 @@
 // philosynth-state версии 2. Берётся только текст; сценарии страницы не исполняются. Обратно результаты вставляются
 // отдельным блоком, который Philosynth при импорте не трогает, а «Архитектор» узнаёт и умеет убрать без следа.
 import { diag } from '../laws/params.js';
+import { parse } from './markup.js';
 
-const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']), RAW = new Set(['script', 'style', 'textarea', 'title']);
-const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', laquo: '«', raquo: '»', mdash: '—', ndash: '–', hellip: '…', times: '×' };
-const decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, k) => { if (k[0] !== '#') return NAMED[k.toLowerCase()] ?? m; const n = /^#x/i.test(k) ? parseInt(k.slice(2), 16) : Number(k.slice(1)); return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : ''; });
-/** Маленький разборщик разметки: дерево из тегов и текста. Незакрытые теги закрываются вместе с родителем. */
-function parse(html) {
-  const root = { tag: '#root', attrs: {}, kids: [] }, stack = [root], re = /<!--[\s\S]*?-->|<!doctype[^>]*>|<\/([a-z][a-z0-9-]*)\s*>|<([a-z][a-z0-9-]*)((?:\s+[^\s=>/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*(\/?)>/gi; let last = 0, m;
-  const text = (s) => { if (s) stack[stack.length - 1].kids.push(decode(s)); };
-  while ((m = re.exec(html))) {
-    text(html.slice(last, m.index)); last = re.lastIndex; if (m[1]) { const k = m[1].toLowerCase(); for (let i = stack.length - 1; i > 0; i--) if (stack[i].tag === k) { stack.length = i; break; } continue; } if (!m[2]) continue;
-    const tag = m[2].toLowerCase(), attrs = {}; for (const a of (m[3] ?? '').matchAll(/([^\s=>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) attrs[a[1].toLowerCase()] = decode(a[2] ?? a[3] ?? a[4] ?? ''); const node = { tag, attrs, kids: [] }; stack[stack.length - 1].kids.push(node);
-    if (RAW.has(tag)) { const end = new RegExp(`</${tag}\\s*>`, 'gi'); end.lastIndex = last; const e = end.exec(html); node.kids.push(html.slice(last, e ? e.index : html.length)); last = e ? end.lastIndex : html.length; re.lastIndex = last; } else if (!VOID.has(tag) && !m[4]) { if (stack.length > 400) throw new Error('глубина'); stack.push(node); }
-  }
-  text(html.slice(last)); return root;
-}
 const walk = function* (n) { for (const k of n.kids) if (typeof k !== 'string') { yield k; yield* walk(k); } };
 const find = (n, ok) => { for (const k of walk(n)) if (ok(k)) return k; return null; }, all = (n, ok) => [...walk(n)].filter(ok);
 const raw = (n) => (typeof n === 'string' ? n : ['script', 'style', 'button'].includes(n.tag) || /\btoc-back-btn\b/.test(n.attrs.class ?? '') ? '' : n.kids.map(raw).join('') + (/^(p|li|div|h\d|tr|td|br)$/.test(n.tag) ? ' ' : ''));
 const textOf = (n) => (n ? raw(n).replace(/\s+/g, ' ').trim() : ''), has = (c) => (n) => (n.attrs.class ?? '').split(/\s+/).includes(c), id = (x) => (n) => n.attrs.id === x;
 const SECTION = /Сводная таблица/i, LABEL = (h, label) => { const i = h.indexOf(label); return i >= 0 && !/[\p{L}\p{N}]/u.test(h[i + label.length] ?? ' ') && !/[\p{L}\p{N}]/u.test(h[i - 1] ?? ' '); };
 
-export const isPhilosynth = (text) => /<script[^>]*id="philosynth-state"/.test(text);
+/** Есть ли в тексте состояние Philosynth. Проверяются только первые вхождения метки: этого довольно, а перебор не растёт с размером файла. */
+export function isPhilosynth(text) {
+  const key = 'id="philosynth-state"';
+  for (let i = text.indexOf(key), n = 0; i >= 0 && n < 20; i = text.indexOf(key, i + key.length), n++) { const head = text.slice(Math.max(0, i - 2000), i), a = head.lastIndexOf('<'); if (a >= 0 && /^<script\b/i.test(head.slice(a)) && !head.includes('>', a)) return true; }
+  return false;
+}
 const MARK = ['<!-- architect:begin -->', '<!-- architect:end -->'];
 
 /** @returns {{document, diagnostics}} document: {source, theses, comments} — для досье тезисов */

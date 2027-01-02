@@ -65,7 +65,9 @@ export function holdout(w, k) { const [u, v] = uniform2({ seed: w.seed, system: 
 export const studyCommands = ({ step, add, timeOf }) => ({
   'study.probe'(w, q) {
     const s = w.study; if (!s) return none(); if (s.launched.length >= s.probes) return no('study.probes', '', 'Пробы закончились.'); if (!isVec3(q?.x) || !isVec3(q?.v) || [...q.x, ...q.v].some((c) => Math.abs(c) > 1e6)) return no('study.launch', 'x', 'Пробе нужны место и скорость.');
-    const r = add(w, { kind: 'body', tracer: true, m: 0, r: 0, name: `Проба ${s.launched.length + 1}`, x: q.x, v: q.v }); if (r.ds) return no('study.launch', 'x', 'Здесь пробу не запустить.', 'Выберите другое место.');
+    const b = { kind: 'body', tracer: true, m: 0, r: 0, name: `Проба ${s.launched.length + 1}`, x: q.x, v: q.v }, seen = add({ ...w, entities: w.entities.filter((x) => !s.hidden.includes(x.id)) }, b);
+    // отказать можно только из-за того, что видно: место скрытого тела отказ бы выдал. Проба уходит в него и гибнет
+    const r = seen.ds ? seen : { ...seen, w: { ...seen.w, entities: [...w.entities, seen.w.entities.find((x) => x.id === seen.id)] } }; if (r.ds) return no('study.launch', 'x', 'Здесь пробу не запустить.', 'Выберите другое место.');
     return { w: { ...r.w, study: { ...s, launched: [...s.launched, { id: r.id, t: timeOf(w), x: vec(...q.x), v: vec(...q.v) }] } }, kind: 'study.launched', who: [r.id], facts: { probe: s.launched.length + 1, left: s.probes - s.launched.length - 1 }, touched: [] };
   },
   'study.model'(w, q) { const s = w.study; if (!s) return none(); const bad = checkModel(q?.model); if (bad) return bad; const model = { bodies: q.model.bodies.map((b) => ({ m: b.m + 0, x: vec(...b.x), v: vec(...b.v) })) }; return { w: { ...w, study: { ...s, model } }, kind: 'study.modelled', who: [], facts: { bodies: model.bodies.length }, touched: [] }; },

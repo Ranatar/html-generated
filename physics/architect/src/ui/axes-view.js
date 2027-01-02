@@ -10,7 +10,7 @@ import { PRESETS } from '../laws/cosmology-passports.js';
 import { FATES, PROTOTYPE } from './prototype.js';
 import { openLab } from './lab-view.js';
 
-const WORDS = { dynamics: 'Как меняется мир', state: 'Что хранится', watch: 'Контрольный опыт', limits: 'Чего в модели нет', primary: 'Первичные сущности', derived: 'Что производно', identity: 'Что считается той же вещью', causes: 'Допустимые причины', memory: 'Где хранится память', merge: 'Слияние и распад', opens: 'Открытый вопрос', level: 'Что меняет модель' };
+const WORDS = { trials: 'Доступные опыты', dynamics: 'Как меняется мир', state: 'Что хранится', watch: 'Контрольный опыт', limits: 'Чего в модели нет', primary: 'Первичные сущности', derived: 'Что производно', identity: 'Что считается той же вещью', causes: 'Допустимые причины', memory: 'Где хранится память', merge: 'Слияние и распад', opens: 'Открытый вопрос', level: 'Что меняет модель' };
 export const passportOf = (p) => h('dl', { class: 'passport' }, Object.entries(WORDS).filter(([k]) => p[k]).flatMap(([k, t]) => [h('dt', {}, t), h('dd', {}, p[k])]));
 const note = h('p', { class: 'dim' }, 'Пресет — одна авторская формализация. Он не исчерпывает школу и не решает спор в её пользу.');
 

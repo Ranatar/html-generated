@@ -1,6 +1,6 @@
 // Мир областей (§7): общий масштаб a, фон вещества, сетка газа, области со своими законами и часами, каналы между ними.
 // Область — полноценный мир. Без канала области не влияют друг на друга: у каждой свои счётчики, зерно и баланс.
-import { PHASES, EXPANSIONS, advanceScale, hubble, lightPath, logScale, phaseOf, shiftFor, inflationEnd } from '../laws/cosmology.js';
+import { PHASES, EXPANSIONS, advanceScale, hubble, lightPath, logScale, phaseOf, shiftFor, inflationEnd, exitFits, sharesAt } from '../laws/cosmology.js';
 import { makeGrid, named, runGrid, gridMass, entropy, contrast, haloMass } from '../systems/structure.js';
 import { checkBranes, makeBranes, runBranes, validBranes } from '../systems/branes.js';
 import { checkGeometry, makeGeometry, runGeometry, spreadOf, validGeometry } from '../systems/geometry.js';
@@ -27,7 +27,7 @@ export function makeCosmos(src = {}, params, seed, make) {
   if (odd.length) return { cosmos: null, ds: odd };
   const ds = [], s = logScale(0, params) ?? 0, volume = src.volume ?? 1, g = src.grid;
   if (!num(volume, 1e-9, 1e9)) ds.push(diag('cosmos.volume', 'cosmos.volume', 'Объём области — положительное число.'));
-  if (params.omegaM + params.omegaR > 1 + 1e-12) ds.push(shares());
+  if (params.omegaM + params.omegaR > 1 + 1e-12) ds.push(shares()); else if (!exitFits(params)) ds.push(wrongExit());
   const markers = src.markers ?? [];
   if (!Array.isArray(markers) || markers.length > COSMIC_LIMITS.markers || !markers.every(isVec3)) ds.push(diag('cosmos.markers', 'cosmos.markers', `Метки — не больше ${COSMIC_LIMITS.markers} точек.`));
   if (g && !(Number.isInteger(g.n ?? 24) && num(g.n ?? 24, 4, COSMIC_LIMITS.grid) && num(g.size ?? 10, 1e-3, 1e6) && num(g.amplitude ?? 0, 0, 10) && num(g.slope ?? -2, -6, 6) && num(g.length ?? 0, 0, 1e6) && num(g.lump ?? 0, 0, 1000) && num(g.width ?? 1, 1e-3, 1e6) && num(g.metal ?? 0, 0, 1) && num(g.temperature ?? 1000, 0, 1e12))) ds.push(diag('cosmos.grid', 'cosmos.grid', `Сетка: сторона от 4 до ${COSMIC_LIMITS.grid} ячеек, размеры и размахи — неотрицательные числа.`));
@@ -44,6 +44,7 @@ export function makeCosmos(src = {}, params, seed, make) {
   (src.channels ?? []).forEach((q, i) => { const r = addChannel(c, q, `cosmos.channels[${i}]`); ds.push(...r.ds); if (r.cosmos) c = r.cosmos; });
   return { cosmos: ds.some((d) => d.severity === 'error') ? null : c, ds };
 }
+export const wrongExit = () => diag('cosmos.exit', 'params.inflH', 'Из такой инфляции закон с долями не продолжить: её темп не выше того, к которому ведёт одна Λ, либо вещества и излучения нет.', 'Увеличьте темп инфляции или долю вещества и излучения.');
 export const shares = () => diag('cosmos.shares', 'params.omegaM', 'Доли вещества и излучения вместе больше единицы.', 'Уменьшите одну из них: ΩΛ — остаток до единицы.');
 
 /** d: {name, x, per: {num, den} — сколько своих тактов на такт космоса, config} */
@@ -113,7 +114,7 @@ export function send(c, id, amount, { tick, t, settle, source }, path = 'payload
 }
 
 /** Событие области в общей хронике: номера получают приставку, at — общий такт и время (tick и time остаются местными). */
-export const tagEvent = (d, e, w, at) => ({ ...e, at, id: `${d.id}:${e.id}`, causes: e.causes.map((c) => (c.startsWith('^') ? c.slice(1) : `${d.id}:${c}`)), domain: d.id, names: Object.fromEntries(e.participants.map((id) => [id, w.entities.find((b) => b.id === id)?.name ?? (e.participants[0] === id ? e.facts.name : undefined)]).filter(([, n]) => n)) });
+export const tagEvent = (d, e, w, at) => ({ ...e, at, id: `${d.id}:${e.id}`, causes: e.causes.map((c) => (c.startsWith('^') ? c.slice(1) : `${d.id}:${c}`)), domain: d.id, names: e.names ?? Object.fromEntries(e.participants.map((id) => [id, w.entities.find((b) => b.id === id)?.name ?? (e.participants[0] === id ? e.facts.name : undefined)]).filter(([, n]) => n)) });
 
 /**
  * Такт космоса. emit — записать событие и вернуть его; advance — такт мира области.
@@ -124,10 +125,11 @@ export function stepCosmos(c0, { params: p, tick, h, emit, record, advance, sett
   if (!(Math.abs(s1) <= COSMIC_LIMITS.scale)) throw new SimError('space.range', 'Масштаб вышел за пределы счёта.', { lnA: s1 });
   let c = { ...c0, s: s1 };
   // фаза: момент перемены ищется внутри такта
-  const phase = phaseOf(t1, s1, p);
+  const phase = phaseOf(t1, s1, p, c0.shift);
   if (phase !== c0.phase) {
     let u = 1;
-    if (p.expansion === 'inflation') u = Math.min(1, Math.max(0, (inflationEnd(p) - t0) / h));
+    if (c0.phase === 'inflation') u = Math.min(1, Math.max(0, (inflationEnd(p) - t0) / h));
+    else if (p.expansion === 'lcdm' || p.expansion === 'inflation') { let a = 0, b = 1; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (phaseOf(t0 + m * h, s0 + (s1 - s0) * m, p, c0.shift) === c0.phase) a = m; else b = m; } u = b; }
     else if (p.expansion === 'cyclic') { let a = 0, b = 1; const up = hubble(t0, s0, p) > 0; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (hubble(t0 + m * h, s0, p) > 0 === up) a = m; else b = m; } u = b; }
     c.phase = phase;
     emit({ phase: 'space', kind: c0.phase === 'inflation' ? 'space.exit' : 'space.phase', participants: [], ruleId: 'space.scale', fraction: u, facts: { before: c0.phase, after: phase, lnA: advanceScale(s0, t0, u * h, p, c0.shift) } });
@@ -135,9 +137,11 @@ export function stepCosmos(c0, { params: p, tick, h, emit, record, advance, sett
   // фон: вещества в сопутствующем объёме столько же, если нет источника
   const made = p.source === 'on' ? Math.max(0, p.rho0 * c.volume * (Math.exp(3 * s1) - Math.exp(3 * s0))) : 0;
   c.made = c.made + made; c.mass = c.mass + made; c.temp = c.temp * Math.exp(s0 - s1);
+  // выход из инфляции: энергия поля уходит в излучение, фон снова горячий и дальше остывает вместе с расширением
+  if (c0.phase === 'inflation' && phase !== 'inflation' && p.inflHeat > 0) c.temp = Math.max(c.temp, p.inflHeat * Math.exp(p.inflN + c0.shift - s1));
   if (!(c.mass <= COSMIC_LIMITS.mass)) throw new SimError('matter.range', 'Источник создал больше вещества, чем модель может описать.', { mass: c.mass });
   if (c.grid && p.structure === 'on') {
-    const r = runGrid(c.grid, p, { a0: Math.exp(s0), a1: Math.exp(s1), H: hubble(t1, s1, p), h, t: now, made, floor: c.temp });
+    const r = runGrid(c.grid, p, { a0: Math.exp(s0), a1: Math.exp(s1), H: hubble(t1, s1, p, c0.shift), h, t: now, made, floor: c.temp });
     c.grid = r.grid;
     for (const k of ['temp', 'px', 'py', 'gas']) for (const x of r.grid[k]) if (!(Math.abs(x) <= 1e15)) throw new SimError('structure.range', 'Газ в сетке вышел за пределы счёта.', { field: k });
     for (const f of r.events) { const e = emit({ phase: 'structure', ...f, causes: (f.causes ?? []).filter(Boolean) }); if (f.kind === 'structure.halo' || f.kind === 'structure.star') c.grid = named(c.grid, e); }
@@ -199,13 +203,14 @@ function deliver(c, x, u, { emit, settle, t }) {
 export function relaw(c, t, params, fresh) {
   // новый закон отсчитывает время от своего начала: инфляция, включённая посреди истории, проходит целиком
   const since = fresh ? t : c.since;
-  return { ...c, since, shift: shiftFor(c.s, t - since, params), phase: phaseOf(t - since, c.s, params), ...(params.branes === 'on' && !c.branes ? { branes: makeBranes({}, params) } : {}), ...(params.quantum === 'on' && !c.quantum ? { quantum: makeGeometry({}, params) } : {}) };
+  return { ...c, since, shift: shiftFor(c.s, t - since, params), phase: phaseOf(t - since, c.s, params, shiftFor(c.s, t - since, params)), ...(params.branes === 'on' && !c.branes ? { branes: makeBranes({}, params) } : {}), ...(params.quantum === 'on' && !c.quantum ? { quantum: makeGeometry({}, params) } : {}) };
 }
 
 /** Величины космоса для графиков и панелей. */
 export function measures(w) {
   const c = w.cosmos, t = w.tick * w.step.num / w.step.den - c.since, a = Math.exp(c.s), g = c.grid, mass = g ? gridMass(g) : c.mass, [A, B] = c.domains;
-  const out = { lnScale: c.s, scale: a, hubble: hubble(t, c.s, w.params), density: mass / (c.volume * a ** 3), background: c.temp, comoving: mass, separation: A && B ? a * norm(sub(B.x, A.x)) : c.markers.length > 1 ? a * norm(sub(c.markers[1], c.markers[0])) : null };
+  const out = { lnScale: c.s, scale: a, hubble: hubble(t, c.s, w.params, c.shift), density: mass / (c.volume * a ** 3), background: c.temp, comoving: mass, separation: A && B ? a * norm(sub(B.x, A.x)) : c.markers.length > 1 ? a * norm(sub(c.markers[1], c.markers[0])) : null };
+  Object.assign(out, sharesAt(t, c.s, w.params, c.shift));
   if (g) Object.assign(out, { haloes: g.halos.length, starsBorn: g.halos.reduce((s, q) => s + q.past.count + q.stars.length, 0), planetMass: g.halos.reduce((s, q) => s + q.past.planets + q.stars.reduce((m, x) => m + x.planets, 0), 0), bound: g.halos.reduce((s, q) => s + haloMass(q), 0) / mass, entropy: entropy(g), contrast: contrast(g) });
   if (c.branes) Object.assign(out, { braneGap: c.branes.gap, braneA: c.branes.layers[0].stock, braneB: c.branes.layers[1].stock, braneTouches: c.branes.touches });
   if (c.quantum) Object.assign(out, { quantumState: c.quantum.now + 1, quantumSpread: spreadOf(c.quantum), quantumJumps: c.quantum.jumps });
@@ -230,7 +235,7 @@ export function checkCosmos(c, w, path, checkWorld) {
     const N = g?.n * g?.n, arr = (a, lo) => Array.isArray(a) && a.length === N && a.every((x) => Number.isFinite(x) && x >= lo);
     if (!Number.isInteger(g?.n) || g.n < 4 || g.n > COSMIC_LIMITS.grid || !(g.size > 0) || !arr(g.gas, 0) || !arr(g.temp, 0) || !arr(g.metal, 0) || g.metal.some((x) => x > 1 + 1e-9) || !arr(g.wait, 0) || !arr(g.px, -Infinity) || !arr(g.py, -Infinity) || !nat(g.count)) return bad('grid', 'Повреждена сетка газа.');
     if (g.origin !== undefined && !(g.origin && Object.keys(g.origin).sort().join() === 'amplitude,length,lump,mass,metal,slope,temperature,width' && Object.values(g.origin).every(Number.isFinite))) return bad('grid', 'Повреждено описание сетки.');
-    if (!Array.isArray(g.halos) || !g.halos.every((q) => q && text(q.id) && (q.event === null || text(q.event)) && nat(q.cell) && q.cell < N && Array.isArray(q.sources) && q.sources.every((i) => nat(i) && i < N) && fin(q, ['born', 'gas', 'metal', 'next']) && q.gas >= 0 && q.past && nat(q.past.count) && fin(q.past, ['m', 'disk', 'planets', 'heavy']) && Math.min(q.past.m, q.past.disk, q.past.planets, q.past.heavy) >= 0 && Array.isArray(q.stars) && q.stars.every((x) => x && fin(x, ['m', 'disk', 'planets', 'metal', 'born']) && Math.min(x.m, x.disk, x.planets, x.metal) >= 0 && (x.event === null || text(x.event)) && typeof x.alive === 'boolean' && typeof x.tried === 'boolean'))) return bad('halos', 'Повреждён список гало.');
+    if (!Array.isArray(g.halos) || !g.halos.every((q) => q && text(q.id) && (q.event === null || text(q.event)) && nat(q.cell) && q.cell < N && Array.isArray(q.sources) && q.sources.every((i) => nat(i) && i < N) && fin(q, ['born', 'gas', 'metal', 'next']) && ['px', 'py'].every((k) => q[k] === undefined || Number.isFinite(q[k])) && q.gas >= 0 && q.past && nat(q.past.count) && fin(q.past, ['m', 'disk', 'planets', 'heavy']) && Math.min(q.past.m, q.past.disk, q.past.planets, q.past.heavy) >= 0 && Array.isArray(q.stars) && q.stars.every((x) => x && fin(x, ['m', 'disk', 'planets', 'metal', 'born']) && Math.min(x.m, x.disk, x.planets, x.metal) >= 0 && (x.event === null || text(x.event)) && typeof x.alive === 'boolean' && typeof x.tried === 'boolean'))) return bad('halos', 'Повреждён список гало.');
   }
   const ds = [], ids = new Set();
   if (!Array.isArray(c.domains) || c.domains.length > COSMIC_LIMITS.domains) return bad('domains', 'Повреждён список областей.');

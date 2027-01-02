@@ -1,12 +1,12 @@
 {
  "format": "architect.universe",
  "schemaVersion": "2.0",
- "engineVersion": "0.6.0",
- "worldHash": "6bf55c0bb476f36119f05a6052cbbb0c4157ee0f83f0b01f892f47e795a96aa3",
+ "engineVersion": "0.7.0",
+ "worldHash": "ea2c8f326fe1a4f2e447a92814485365581f625773b7e4c4aa70a10e90bab998",
  "world": {
   "format": "architect.world",
   "schema": "2.0",
-  "engine": "0.6.0",
+  "engine": "0.7.0",
   "rules": {
    "gravity.parts": 1,
    "gravity.tree": 1,
@@ -21,7 +21,7 @@
    "climate.hemispheres": 1,
    "signal.front": 1
   },
-  "worldId": "w77187bc7f225",
+  "worldId": "wfe7423a63690",
   "branchId": "main",
   "profile": "orbital.dimensionless.v1",
   "seed": "genesis-0001",
@@ -91,7 +91,8 @@
    "exoticUpkeep": 0.1,
    "exoticCopy": 2,
    "networkReach": 3,
-   "swarmMemory": 0.5
+   "swarmMemory": 0.5,
+   "probeRange": 1000000
   },
   "tick": 2400,
   "revision": 0,
@@ -284,7 +285,9 @@
         "min": 1000000000,
         "max": 0,
         "heat": 0
-       }
+       },
+       "calm": 0.07957871504595282,
+       "burn": 0
       },
       {
        "area": 0.15000000000000002,
@@ -300,7 +303,9 @@
         "min": 1000000000,
         "max": 0,
         "heat": 0
-       }
+       },
+       "calm": 0.07957871504595282,
+       "burn": 0
       },
       {
        "area": 0.35,
@@ -316,7 +321,9 @@
         "min": 1000000000,
         "max": 0,
         "heat": 0
-       }
+       },
+       "calm": 0.07957871504595282,
+       "burn": 0
       },
       {
        "area": 0.15000000000000002,
@@ -332,7 +339,9 @@
         "min": 1000000000,
         "max": 0,
         "heat": 0
-       }
+       },
+       "calm": 0.07957871504595282,
+       "burn": 0
       }
      ],
      "lines": [
@@ -599,6 +608,6 @@
    ]
   }
  },
- "contentHash": "9443165edd07eaf3c1dbfbe02aee64dbaf894685b0a4f90fb32b93e3a78e2f84",
+ "contentHash": "ce46edb872d980c30590c1235782d6baa2bf0dc509b7eb08b96cad2a89f5e894",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

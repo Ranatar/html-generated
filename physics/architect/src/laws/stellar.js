@@ -42,7 +42,7 @@ const WD_LIGHT = 0.03, WD_COOL = 0.02; // начальная светимост�
 export const dwarfLight = (age, tau0) => WD_LIGHT * Math.pow(1 + age / (WD_COOL * tau0), -1.4);
 export const dwarfTemperature = (age, tau0) => 25000 * Math.pow(1 + age / (WD_COOL * tau0), -0.35);
 /** Доля массы, светящаяся за единицу времени при аккреции: L = 1000 · расход / эпоха. */
-export const quasarLight = (q, m) => (q.gas > 0 ? 1000 * q.rate * Math.max(1, m) : 0);
+export const quasarLight = (q, m) => (q.gas > 0 ? 1000 * q.rate * (m > q.gas ? m - q.gas : q.gas) : 0);
 
 /** Светимость любого тела. Тёмные тела и выключенные источники дают ноль. */
 export function luminosity(b, p) {

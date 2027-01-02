@@ -13,7 +13,7 @@ import { resolveContacts } from '../systems/contacts.js';
 import { observe } from '../roles/study.js';
 import { remember } from '../roles/project.js';
 import { applyZones } from '../systems/zones.js';
-import { enterGates, leaveGates } from '../systems/gates.js';
+import { gateHit, leaveGates, passGate } from '../systems/gates.js';
 import { active, stringField, withStrings } from '../systems/strings.js';
 import { present } from '../systems/structures.js';
 import { refine, sourcesOf } from '../systems/dust.js';
@@ -29,7 +29,7 @@ import { lightSources, runClimate } from '../systems/climate.js';
 import { deliver, EMITTERS } from '../observation/signals.js';
 import { COMPACT } from '../laws/components.js';
 import { runTasks } from '../scenarios/tasks.js';
-import { bodyId } from './ids.js';
+import { bodyId, fromNested } from './ids.js';
 import { add, cross, norm, scale, sub } from './vec.js';
 import { diag } from '../laws/params.js';
 
@@ -42,6 +42,9 @@ const fieldCache = new WeakMap();
 const cachedField = (bodies, params, strings, make) => { const q = fieldCache.get(bodies)?.get(params); return q && q.strings === strings ? q.field : make(bodies); };
 /** Потенциальная энергия мира, если она уже посчитана тактом: прямая сумма для тысяч тел дорога. */
 export const knownPotential = (w) => { const q = fieldCache.get(w.entities)?.get(w.params); return q && q.strings === w.structures?.strings ? q.field.potential : undefined; };
+
+/** На сколько подшагов был разбит последний такт; после открытия файла — неизвестно. */
+export const knownSubsteps = (w) => fieldCache.get(w.entities)?.get(w.params)?.parts ?? null;
 
 /** Такт делится не более чем на 256 частей; подшаг не длиннее 1/60 обратной частоты сближения. */
 const MAX_SUB = 256, STEP_RATIO = 60;
@@ -90,41 +93,51 @@ function advance(w0) {
   if (w.structures?.zones.length) { const r = applyZones(w.structures.zones, bodies, w.tick * h, h); bodies = r.bodies; const e = ledger.external; ledger = { ...ledger, external: { ...e, energy: e.energy + r.energy, momentum: add(e.momentum, r.momentum), angular: add(e.angular, r.angular) } }; }
   if (w.laws?.length) { const r = applyLaws(w.laws, bodies, { t: w.tick * h, h, p: params }); bodies = r.bodies; const e = ledger.external; ledger = { ...ledger, external: { ...e, energy: e.energy + r.energy, momentum: add(e.momentum, r.momentum), angular: add(e.angular, r.angular), ...(r.heat !== 0 || e.heat !== undefined ? { heat: (e.heat ?? 0) + r.heat } : {}) } }; }
   const merges = [];
-  // такт делится на подшаги только при сближении; границы подшагов кратны h/MAX_SUB и зависят лишь от состояния
-  for (let at = 0; at < MAX_SUB;) {
-    const size = substep(field.stiffness, h, at), dt = h * size / MAX_SUB, half = dt / 2, acc = field.acc, from = bodies;
+  /** Один подшаг движения от bodies: полушаг скорости, перемещение, столкновения и порталы в порядке времени. Снаружи ничего не меняет. */
+  function move(at, size) {
+    const dt = h * size / MAX_SUB, half = dt / 2, acc = field.acc, from = bodies, seen = [], t0 = w.tick * h; let gatesNow = structures;
     // трассер, которому этот подшаг велик, идёт своими мелкими шагами; на массивные тела это не влияет
     const fine = new Set();
     for (let i = 0; i < from.length; i++) if (from[i].m === 0 && dt * Math.sqrt(field.dust[i]) * STEP_RATIO > 1) fine.add(from[i].id);
-    if (field.ext) pushed(from, field.ext, half, fine);
-    bodies = bodies.map((b, i) => {
+    let list = from.map((b, i) => {
       if (fine.has(b.id)) return b;
       const v = [b.v[0] + acc[i * 3] * half + 0, b.v[1] + acc[i * 3 + 1] * half + 0, b.v[2] + acc[i * 3 + 2] * half + 0];
       return { ...b, v, x: [b.x[0] + v[0] * dt + 0, b.x[1] + v[1] * dt + 0, b.x[2] + v[2] * dt + 0] };
     });
-    // 3. Столкновения — до пересчёта сил, чтобы сила наложенных тел никогда не вычислялась
-    const pass = fine.size ? sourcesOf(from, bodies) : null, coarse = (list) => (fine.size ? list.filter((b) => !fine.has(b.id)) : list);
-    const hit = resolveContacts(coarse(from), coarse(bodies), params, newId), caught = [];
-    bodies = hit.bodies;
+    // Столкновения — до пересчёта сил, чтобы сила наложенных тел никогда не вычислялась
+    const span = { t0: t0 + h * at / MAX_SUB, t1: t0 + h * (at + size) / MAX_SUB, fraction: (u) => (at + u * size) / MAX_SUB };
+    const gate = open ? { hit: (p0, p1, since) => gateHit(gatesNow, p0, p1, since), pass: (b, x0, q) => { const r = passGate(gatesNow, b, x0, q, span); gatesNow = r.structures; seen.push(r.event); return r.gone; } } : null;
+    const pass = fine.size ? sourcesOf(from, list) : null, coarse = (q) => (fine.size ? q.filter((b) => !fine.has(b.id)) : q);
+    const hit = resolveContacts(coarse(from), coarse(list), params, newId, gate), caught = [], slipped = [];
+    list = hit.bodies;
     if (fine.size) {
-      const own = [];
+      const own = [], before = new Map(from.map((b) => [b.id, b.x]));
       for (const b of from) {
         if (!fine.has(b.id)) continue;
         const r = refine(b, pass, { dt, parts: size, G: params.G, epsilon: params.epsilon, ratio: STEP_RATIO, ...(lines.length ? { outer: (x) => stringField(lines, G, x) } : {}) });
-        if (r.body) { own.push(r.body); continue; }
+        if (r.body) { const q = gate?.hit(before.get(b.id), r.body.x, 0); if (q && gate.pass(r.body, before.get(b.id), q)) slipped.push(r.body); else own.push(r.body); continue; }
         let id = r.hit.by; // поглотитель мог за этот же подшаг сам слиться с другим телом
         for (const m of hit.merges) if (!m.dust && (m.a === id || m.b === id)) id = m.id;
-        const body = bodies.find((o) => o.id === id);
+        const body = list.find((o) => o.id === id) ?? hit.left.find((o) => o.id === id);
         caught.push({ t: r.hit.t, a: b.id, b: id, id, parents: [b, body], body, capture: false, dust: true });
       }
-      bodies = sortedBodies([...bodies, ...own]);
+      list = sortedBodies([...list, ...own]);
     }
+    return { half, fine, hit, caught, slipped, bodies: list, structures: gatesNow, passes: seen };
+  }
+  // такт делится на подшаги только при сближении; границы подшагов кратны h/MAX_SUB и зависят лишь от состояния
+  let parts = 0;
+  for (let at = 0; at < MAX_SUB;) {
+    parts++; let size = substep(field.stiffness, h, at), part;
+    // столкновений больше, чем можно упорядочить, — подшаг делится пополам
+    for (const ids = counter; ;) { try { part = move(at, size); break; } catch (e) { if (!(e instanceof SimError) || e.code !== 'contact.limit' || size === 1) throw e; size /= 2; counter = ids; } }
+    const { half, fine, hit, caught } = part, from = bodies; bodies = part.bodies;
+    if (field.ext) pushed(from, field.ext, half, fine);
     for (const m of [...hit.merges, ...caught].sort((p, q) => p.t - q.t)) merges.push({ ...m, t: (at + m.t * size) / MAX_SUB });
-    // портал — после захватов и столкновений этого же подшага
-    if (open) {
-      const t0 = w.tick * h, r = enterGates(from, bodies, structures, { t0: t0 + h * at / MAX_SUB, t1: t0 + h * (at + size) / MAX_SUB, fraction: (u) => (at + u * size) / MAX_SUB });
-      if (r.gone.size) { crossed = true; for (const b of bodies) if (r.gone.has(b.id) && b.m > 0) { const P = scale(b.v, -b.m); give(P, sub(cross(b.x, P), b.spin)); } }
-      bodies = r.bodies; structures = r.structures; passes.push(...r.events);
+    if (part.structures !== structures || part.passes.length) {
+      if (hit.left.length || part.slipped.length) crossed = true;
+      for (const b of hit.left) if (b.m > 0) { const P = scale(b.v, -b.m); give(P, sub(cross(b.x, P), b.spin)); }
+      structures = part.structures; passes.push(...part.passes);
     }
     field = fieldIn(bodies);
     const next = field.acc;
@@ -209,7 +222,7 @@ function advance(w0) {
   if (w.exotic && params.exotic === 'on') { const r = runExotic(w.exotic, { p: params, h, t: w.tick * h, bodies: here, lights: lightSources(bodies, params), heirs }); w = { ...w, exotic: r.exotic }; for (const f of r.events) tell('exotic', f); }
   if (w.society && params.society === 'on') {
     const lights = lightSources(bodies, params).sort((p, q) => q.L - p.L || (p.b.id < q.b.id ? -1 : 1)), before = new Map(start.map((b) => [b.id, b.x]));
-    const r = runSociety(w.society, { p: params, h, t: w.tick * h, seed: w.seed, before, bodies: here, lights, signals: [...w.signals, ...fresh(events, bodies, w)], heirs, habitats: w.life ?? null, hold: w.party.role === 'inner' ? w.party.group : null, trace: w.trace, nested: w.nested, level: w.outer?.level ?? 0, depth: w.outer?.depth ?? params.nestDepth });
+    const r = runSociety(w.society, { p: params, h, t: w.tick * h, seed: w.seed, before, bodies: here, lights, signals: [...w.signals, ...fresh(events, bodies, w)], heirs, habitats: w.life ?? null, hold: w.party.role === 'inner' ? w.party.group : null, trace: w.trace, away: new Set((w.structures?.transit ?? []).map((q) => q.body.id)), nested: w.nested, level: w.outer?.level ?? 0, depth: w.outer?.depth ?? params.nestDepth });
     w = { ...w, society: r.society, ...(r.habitats ? { life: r.habitats } : {}) }; for (const f of r.events) tell('society', f);
     for (const a of r.asks) { const x = askNested(w, a); if (x.w) w = x.w; tell('nested', x.event); }
   }
@@ -222,8 +235,8 @@ function advance(w0) {
   if (w.life || w.society || w.minds) { const r = evict(w, w.tick * h, heirs); if (r.w !== w) { w = r.w; for (const f of r.events) tell('life', f); } }
   // 6. Сигналы: сначала уходят новые, затем доставляются прежние
   const at = new Map(bodies.map((b) => [b.id, b.x]));
-  // происшедшее внутри вложенного мира в мире хоста волн и вспышек не рождает и его заданий не касается
-  const own = events.filter((e) => !e.domain?.startsWith('n'));
+  // происшедшее в области или во вложенном мире здесь волн и вспышек не рождает: связь между мирами — только каналы
+  const own = events.filter((e) => !e.domain);
   for (const e of own) {
     const s = EMITTERS[e.kind]?.(e);
     if (!s || !(s.strength > 0)) continue;
@@ -236,7 +249,7 @@ function advance(w0) {
   if (w.gauges?.length) { const r = runGauges(w.gauges, here, { t: w.tick * h, h, p: params, seed: w.seed, heirs }); if (r.gauges !== w.gauges) w = { ...w, gauges: r.gauges }; for (const f of r.events) emit({ phase: 'signals', ...f }); }
   // 7. Задания
   if (w.tasks.some((t) => t.status === 'active')) {
-    const r = runTasks(w, merges, events.filter((e) => !e.domain?.startsWith('n')));
+    const r = runTasks(w, merges, events.filter((e) => !fromNested(e)));
     w = { ...w, tasks: r.tasks };
     for (const f of r.events) emit({ phase: 'tasks', ...f });
   }
@@ -244,7 +257,7 @@ function advance(w0) {
   if (w.party.role === 'inner') w = remember(w);
   // ссылка на причину нужна живым телам и тем источникам света, по которым планеты ещё остывают
   if (events.length) { const alive = new Set(here.flatMap((b) => (b.climate?.source ? [b.id, b.climate.source] : [b.id])).concat(w.minds ? w.minds.subjects.map((q) => q.id) : [], w.society ? w.society.groups.map((g) => g.id) : [], w.nested ? w.nested.sims.concat(w.nested.copies).map((q) => q.id) : [], w.exotic ? w.exotic.list.map((q) => q.id) : [], w.cosmos ? [...w.cosmos.domains, ...(w.cosmos.grid?.halos ?? [])].map((d) => d.id) : [])); if (Object.keys(w.trace).some((id) => !alive.has(id))) w = { ...w, trace: Object.fromEntries(Object.entries(w.trace).filter(([id]) => alive.has(id))) }; }
-  fieldCache.set(w.entities, new WeakMap([[w.params, { field, strings: w.structures?.strings }]]));
+  fieldCache.set(w.entities, new WeakMap([[w.params, { field, strings: w.structures?.strings, parts }]]));
   return { world: w, events, diagnostics: pend.diagnostics, ok: true };
 }
 

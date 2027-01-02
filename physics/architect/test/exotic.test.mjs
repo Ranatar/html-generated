@@ -45,3 +45,8 @@ test('§9.4: файл с формами продолжает тот же мир;
   const w = run(createWorld(carriersConfig()).world, 700).world, r = readFile(JSON.stringify(worldFile(w))); assert.deepEqual(r.diagnostics, []); assert.equal(physicalHash(run(r.world, 700).world), physicalHash(run(w, 700).world));
   for (const spoil of [(x) => { x.exotic.list[0].kind = 'ghost'; }, (x) => { x.exotic.list[0].order = 2; }, (x) => { x.exotic.list[1].links[0] = ['b0002', 'b9999']; }, (x) => { x.exotic.counters.form = 0; }]) { const c = structuredClone(w); spoil(c); assert.equal(readFile(JSON.stringify(worldFile(c))).kind, null); }
 });
+test('§9.4: слились две звезды с восемью узлами каждая — переходят узлы только большей, предел на тело не превышен', () => {
+  const plasma = (node, n, order) => Array.from({ length: n }, (_, i) => ({ kind: 'plasma', nodes: [node], order: order + i / 100, charge: 0.1 }));
+  const w0 = still([star(), star({ x: [0.3, 0, 0], v: [-3, 0, 0] })], [...plasma('b0001', 8, 0.5), ...plasma('b0002', 8, 0.7)]); let w = w0, lost = []; for (let i = 0; i < 60; i++) { const r = run(w, 1); w = r.world; lost.push(...r.events.filter((e) => e.kind === 'form.lost')); }
+  assert.equal(w.entities.length, 1); assert.equal(lost.length, 8); assert.equal(w.exotic.list.length, 8); assert.deepEqual(w.exotic.list.map((f) => f.id), w0.exotic.list.slice(0, 8).map((f) => f.id)); assert.deepEqual(readFile(JSON.stringify(worldFile(w))).diagnostics, []);
+});

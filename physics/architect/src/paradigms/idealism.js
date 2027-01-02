@@ -36,7 +36,7 @@ const see = (view, t) => Object.fromEntries(Object.entries(view ?? {}).map(([k, 
 const tidy = (net) => { const have = new Set(net.streams.filter((s) => !s.primal).map((s) => s.community)); return net.links.every((q) => have.has(q.a) && have.has(q.b)) ? net : { ...net, links: net.links.filter((q) => have.has(q.a) && have.has(q.b)) }; };
 export const idealism = {
   label: 'Идеализм', nodeWord: 'поток опыта',
-  passport: { primary: 'Потоки опыта', derived: 'Общая вещь — признак, который согласно записали q из n потоков за окно w', identity: 'Вещь та же, пока держится согласие', causes: 'Продолжение собственного опыта и рассказ других потоков', memory: 'В потоках; мир помнит ровно то, что ещё кто-то записывает', merge: 'Связь сообществ: противоречие, согласование или несколько миров', opens: 'Почему опыт разных потоков вообще согласуется', level: 'Меняются смысл и ход: без записей общей вещи нет' },
+  passport: { primary: 'Потоки опыта', derived: 'Общая вещь — признак, который согласно записали q из n потоков за окно w', identity: 'Вещь та же, пока держится согласие', causes: 'Продолжение собственного опыта и рассказ других потоков', memory: 'В потоках; мир помнит ровно то, что ещё кто-то записывает', merge: 'Связь сообществ: противоречие, согласование или несколько миров', opens: 'Почему опыт разных потоков вообще согласуется', trials: 'Связать два сообщества с несовместимыми записями; изменить кворум', level: 'Меняются смысл и ход: без записей общей вещи нет' },
   quorumNote: 'Кворум — условное правило этого мира, а не положение философской школы.',
   configKeys: ['features', 'values'],
   empty(config) {
@@ -99,7 +99,7 @@ export const idealism = {
     return { ...net, common };
   },
   measures: (net, p) => { const c = registry(net, p), n = (s) => c.filter((x) => x.status === s).length; return { commonThings: n('settled'), conflicts: n('conflict'), undecided: n('open'), netWorlds: worldsOf(net, p).length, netRecords: net.records.length }; },
-  warnings: (net) => (net.streams.length ? net.streams.some((s) => Object.keys(s.view).length) ? [] : ['net.silent', 'Ни у одного потока нет опыта: записывать нечего, общих вещей не будет.'] : ['net.void', 'Нет ни одного потока опыта, и нет правила, по которому он возник бы: мир пуст. Это допустимый контрольный опыт.']),
+  warnings: (net, p) => (net.streams.length ? net.streams.some((s) => Object.keys(s.view).length) || p?.driftRate > 0 ? [] : ['net.silent', 'Ни у одного потока нет опыта: записывать нечего, общих вещей не будет.'] : ['net.void', 'Нет ни одного потока опыта, и нет правила, по которому он возник бы: мир пуст. Это допустимый контрольный опыт.']),
   spec: () => ({
     counters: { node: 'nat', record: 'nat' }, features: [{ id: 'text', name: 'text' }, 12], values: 'nat', links: [{ a: 'text', b: 'text' }],
     streams: [{ id: 'id:n', name: 'text', community: 'text', primal: 'bool', view: mapOf({ value: 'nat', t: 'num' }, /^f\d{1,2}$/) }, NET_LIMITS.nodes],

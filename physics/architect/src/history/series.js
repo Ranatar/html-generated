@@ -1,12 +1,13 @@
 // Серия опытов (§12.3): один исходный мир, сетка значений до трёх параметров, набор зёрен и общий горизонт. Порядок строк
 // задан планом: он не зависит ни от скорости счёта, ни от числа потоков. Сбой одного опыта остальных не отменяет.
+import { fromNested } from '../core/ids.js';
+import { reseed } from './reseed.js';
 import { apply } from '../core/commands.js';
 import { step } from '../core/step.js';
 import { physicalHash, timeOf } from '../core/world.js';
 import { checkParam, diag, isActive, PARAMS } from '../laws/params.js';
 import { METRICS, measure, valueOf } from './recorder.js';
 import { summarize } from './stats.js';
-import { regrow } from '../systems/structure.js';
 
 export { summarize, wilson } from './stats.js';
 export const SERIES_LIMITS = { runs: 240, values: 12, axes: 3, seeds: 100, ticks: 1e6, threads: 16 };
@@ -20,8 +21,6 @@ export const OUTCOMES = {
 /** Когда заканчивать опыт и всю серию. Правила читают строки по порядку плана, поэтому итог один при любом числе потоков. */
 export const STOP_RULES = { event: 'опыт кончается на событии', horizon: 'опыт идёт до срока' };
 
-/** Тот же мир с другим зерном. До первого такта заново бросается и начальная неоднородность газа: иначе все повторы были бы одним миром. */
-export const reseed = (w, seed) => ({ ...w, seed, ...(w.cosmos ? { cosmos: { ...w.cosmos, ...(w.tick === 0 && w.cosmos.grid ? { grid: regrow(w.cosmos.grid, seed) ?? w.cosmos.grid } : {}), domains: w.cosmos.domains.map((d) => ({ ...d, world: reseed(d.world, `${seed}:${d.id}`) })) } } : {}), ...(w.nested ? { nested: { ...w.nested, sims: w.nested.sims.map((q) => (q.world ? { ...q, world: reseed(q.world, `${seed}/${q.root}`) } : q)), copies: w.nested.copies.map((c) => ({ ...c, world: reseed(c.world, `${seed}/${c.root}`) })) } } : {}) });
 /** Оси плана: прежняя запись name + values — это одна ось. */
 const axesOf = (q) => (q.axes !== undefined ? q.axes : q.name === undefined || q.name === null ? [] : [{ name: q.name, values: q.values }]);
 
@@ -83,7 +82,7 @@ export function startRun(q, job) {
           if (left <= 0) { finish(hit ? 'event' : 'none', w, hit ?? {}); break; }
           const r = step(w); spent++; w = r.world; left--;
           if (!r.ok) { finish('error', w, { error: r.diagnostics[0].message }); break; }
-          const e = hit ? null : r.events.find((x) => x.kind === event); if (e) { hit = { t: e.time - timeOf(q.world) }; if (until === 'event') { finish('event', w, hit); break; } }
+          const e = hit ? null : r.events.find((x) => x.kind === event && !fromNested(x)); if (e) { hit = { t: Math.max(0, (e.at?.t ?? e.time) - timeOf(q.world)) }; if (until === 'event') { finish('event', w, hit); break; } }
           if (stop()) return row;
         }
       } catch (err) { finish('error', null, { error: err.message }); }

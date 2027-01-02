@@ -29,6 +29,8 @@ export function groupsOf(ids, links) {
 // ---------- устройство данных ----------
 /** Описание: 'num' | 'num?' | 'nat' | 'bool' | 'text' | 'text?' | 'share' | 'bits' | 'id:n' | 'id?:n', [элемент, предел?], {поле: описание}, mapOf, oneOf. */
 export const mapOf = (spec, key = /^.{1,120}$/s) => ({ map: spec, key });
+/** Поле, которого в прежних файлах не было. */
+export const optional = (spec) => ({ optional: spec });
 export const oneOf = (...values) => ({ oneOf: values });
 const ONE = {
   num: Number.isFinite, nat: (x) => Number.isSafeInteger(x) && x >= 0, bool: (x) => typeof x === 'boolean', share: isShare,
@@ -47,7 +49,7 @@ export function mismatch(v, spec, path = 'net') {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return path;
   if (spec.map) { for (const [k, x] of Object.entries(v)) { const r = spec.key.test(k) ? mismatch(x, spec.map, `${path}.${k}`) : `${path}.${k}`; if (r) return r; } return null; }
   const extra = Object.keys(v).find((k) => !Object.hasOwn(spec, k)); if (extra !== undefined) return `${path}.${extra}`;
-  for (const k of Object.keys(spec)) { if (!Object.hasOwn(v, k)) return `${path}.${k}`; const r = mismatch(v[k], spec[k], `${path}.${k}`); if (r) return r; }
+  for (const k of Object.keys(spec)) { const may = spec[k]?.optional; if (!Object.hasOwn(v, k)) { if (may) continue; return `${path}.${k}`; } const r = mismatch(v[k], may ?? spec[k], `${path}.${k}`); if (r) return r; }
   return null;
 }
 export const unique = (a) => new Set(a).size === a.length;

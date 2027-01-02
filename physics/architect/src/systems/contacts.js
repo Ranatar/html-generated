@@ -1,11 +1,12 @@
 // Столкновения: проверяется весь путь за шаг, поэтому быстрый пролёт сквозь тело невозможен.
-// События идут по времени попадания, при равенстве — захват раньше столкновения, затем пара ID.
+// События идут по времени попадания, при равенстве — захват, столкновение, портал, затем пара ID.
 import { add, addScaled, sub, scale, dot, cross } from '../core/vec.js';
 import { cmpId } from '../core/ids.js';
 import { buildParts, derive, KIND_INFO } from '../laws/components.js';
 import { SimError } from './gravity.js';
 
-const MAX_EVENTS = 4096;
+/** Больше слияний за подшаг — подшаг делится пополам; на самом мелком счёт останавливается. */
+const MAX_EVENTS = 256;
 /** Пределы масс остатков: выше — следующий вид. */
 const DWARF_LIMIT = 1.4, NEUTRON_LIMIT = 2.5;
 
@@ -85,23 +86,28 @@ export function mergeBodies(a, b, id, params = {}) {
 
 /**
  * @param before тела до шага, @param after те же тела после шага (тот же порядок)
- * @returns {{bodies, merges}} merges — в порядке наступления
+ * @param gates порталы: {hit(x0, x1, since) → {u, …}|null, pass(body, x0, hit) → вошло ли}
+ * @returns {{bodies, merges, left}} merges — в порядке наступления, left — ушедшие в портал, как они есть в конце шага
  */
-export function resolveContacts(before, after, params, newId) {
+export function resolveContacts(before, after, params, newId, gates = null) {
   // вид столкновения интересен, только если есть хотя бы один радиус; трассеры между собой не сталкиваются
   const solid = after.map((b, i) => i).filter((i) => after[i].r > 0);
-  if (!solid.length) return { bodies: after, merges: [] };
+  if (!solid.length && !gates) return { bodies: after, merges: [], left: [] };
   const live = new Map();
-  after.forEach((b, i) => { live.set(b.id, { from: before[i].x, body: b }); });
-  const merges = [];
+  after.forEach((b, i) => { live.set(b.id, { from: before[i].x, body: b, since: 0 }); });
+  const merges = [], left = []; let real = 0;
+  const place = (p, u) => (u === 0 ? p.from : addScaled(p.from, sub(p.body.x, p.from), u));
   let queue = [];
   const probe = (p, q, since) => {
     const R = p.body.r + q.body.r;
     if (!(R > 0) || (p.body.m === 0 && q.body.m === 0)) return;
     if (KIND_INFO[p.body.kind].extended || KIND_INFO[q.body.kind].extended) return; // сквозь газ и гало тела проходят
-    const t = hitTime(sub(q.from, p.from), sub(q.body.x, p.body.x), R);
-    if (t !== null) queue.push({ t: Math.max(t, since), rank: isCapture(p.body, q.body) ? 0 : 1, a: p.body.id, b: q.body.id });
+    // слившееся тело появилось посреди шага: до этого мига оно ни с кем не встречается
+    const t = hitTime(sub(place(q, since), place(p, since)), sub(q.body.x, p.body.x), R);
+    if (t !== null) queue.push({ t: since + t * (1 - since), rank: isCapture(p.body, q.body) ? 0 : 1, a: p.body.id, b: q.body.id });
   };
+  const portal = (p, since) => { const hit = gates?.hit(p.from, p.body.x, since); if (hit) queue.push({ t: hit.u, rank: 2, a: p.body.id, b: '', hit }); };
+  if (gates) for (const p of live.values()) portal(p, 0);
   const reach = after.map((b, i) => Math.hypot(b.x[0] - before[i].x[0], b.x[1] - before[i].x[1], b.x[2] - before[i].x[2]) + b.r);
   const done = new Set();
   for (const i of solid) {
@@ -118,19 +124,21 @@ export function resolveContacts(before, after, params, newId) {
   while (queue.length) {
     queue.sort((p, q) => p.t - q.t || p.rank - q.rank || cmpId(p.a, q.a) || cmpId(p.b, q.b));
     const hit = queue.shift();
+    if (hit.rank === 2) { const p = live.get(hit.a); if (!gates.pass(p.body, p.from, hit.hit)) continue; live.delete(hit.a); left.push(p.body); queue = queue.filter((c) => c.a !== hit.a && c.b !== hit.a); continue; }
     const p = live.get(hit.a), q = live.get(hit.b), capture = hit.rank === 0, dust = p.body.m === 0 || q.body.m === 0;
-    if (params.contact === 'halt' && !dust) throw new SimError('contact.halt', `Тела «${p.body.name}» и «${q.body.name}» столкнулись; правило мира — остановиться.`, { a: hit.a, b: hit.b, fraction: hit.t, at: p.body.x });
-    if (merges.length >= MAX_EVENTS) throw new SimError('contact.limit', 'Слишком много столкновений за один шаг.', { at: p.body.x });
+    const at = () => { const x = place(p, hit.t), y = place(q, hit.t), R = p.body.r + q.body.r; return addScaled(x, sub(y, x), R > 0 ? p.body.r / R : 0.5); };
+    if (params.contact === 'halt' && !dust) throw new SimError('contact.halt', `Тела «${p.body.name}» и «${q.body.name}» столкнулись; правило мира — остановиться.`, { a: hit.a, b: hit.b, fraction: hit.t, at: at() });
+    if (!dust && ++real > MAX_EVENTS) throw new SimError('contact.limit', `За самый мелкий подшаг столкнулось больше ${2 * MAX_EVENTS} тел: порядок слияний уже не установить.`, { a: hit.a, b: hit.b, at: at() });
     const body = mergeBodies(p.body, q.body, dust ? null : newId(), params);
     const M = p.body.m + q.body.m;
     const from = dust ? (body === p.body ? p.from : q.from) : scale(addScaled(scale(p.from, p.body.m), q.from, q.body.m), 1 / M);
     live.delete(hit.a); live.delete(hit.b);
     const gone = dust ? [body === p.body ? hit.b : hit.a] : [hit.a, hit.b];
     queue = queue.filter((c) => !gone.includes(c.a) && !gone.includes(c.b));
-    const merged = { from, body };
-    if (!dust) for (const other of live.values()) probe(other, merged, hit.t);
+    const merged = { from, body, since: dust ? 0 : hit.t };
+    if (!dust) { for (const other of live.values()) probe(other, merged, hit.t); portal(merged, hit.t); }
     live.set(body.id, merged);
     merges.push({ t: hit.t, a: hit.a, b: hit.b, id: body.id, parents: [p.body, q.body], body, capture, dust });
   }
-  return { bodies: merges.length ? [...live.values()].map((e) => e.body).sort((a, b) => cmpId(a.id, b.id)) : after, merges };
+  return { left, bodies: merges.length || left.length ? [...live.values()].map((e) => e.body).sort((a, b) => cmpId(a.id, b.id)) : after, merges };
 }

@@ -57,3 +57,13 @@ test('§14.1 поля мира и тела в файле — те же, что �
   assert.deepEqual(codes(w), []); assert.ok(codes({ ...w, лишнее: 1 }).includes('world.field')); assert.ok(codes({ ...w, entities: w.entities.map((b) => ({ ...b, mana: 1 })) }).includes('body.field'));
   for (const [name, def] of [['WORLD_FIELDS', 'world'], ['BODY_FIELDS', 'body']]) assert.deepEqual(src.match(new RegExp(`${name} = new Set\\('([^']+)'`))[1].split(',').sort(), Object.keys(D[def].properties).sort());
 });
+test('§14.1 пустое зерно и лишние поля опорных значений отвергаются', async () => {
+  const { readFile, worldFile } = await import('../src/io/files.js'), { createWorld } = await import('../src/core/world.js'), { pairConfig } = await import('../src/scenarios/catalog.js'), w = createWorld(pairConfig()).world, bad = (x) => assert.ok(readFile(JSON.stringify(worldFile(x))).diagnostics.length);
+  bad({ ...w, seed: '' }); bad({ ...w, reference: { ...w.reference, extra: 1 } }); bad({ ...w, reference: { ...w.reference, external: { ...w.reference.external, extra: 1 } } });
+});
+
+test('§14.1 примеры архивов и таблиц: годный архив читается, подменённый отвергнут; формула в ячейке — отрицательный пример', async () => {
+  const { readArchive } = await import('../src/io/archive.js'), { default: fs } = await import('node:fs'), at = (n) => new Uint8Array(fs.readFileSync(new URL('../examples/' + n, import.meta.url)));
+  const a = await readArchive(at('orbit.experiment.zip')); assert.ok(a.ok); assert.equal(readFile(a.experiment).kind, 'experiment'); const b = await readArchive(at('bad-sum.experiment.zip')); assert.equal(b.ok, false); assert.match(b.diagnostics[0].code, /sum|broken|crc/);
+  const text = (n) => fs.readFileSync(new URL('../examples/' + n, import.meta.url), 'utf8'), cells = (t) => t.replace('\uFEFF', '').split('\r\n').slice(1).flatMap((l) => l.split(',')), risky = (c) => /^"?[=+@\t]/.test(c); assert.ok(cells(text('bad-cell.metrics.csv')).some(risky)); assert.ok(!cells(text('orbit.metrics.csv')).some(risky));
+});

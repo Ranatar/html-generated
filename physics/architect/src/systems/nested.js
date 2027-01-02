@@ -47,6 +47,13 @@ const spentInside = (w) => w.nested?.sims.reduce((s, q) => s + q.given, 0) ?? 0;
 export const logged = (q, t, phase, why) => ({ ...q, phase, why, log: [...q.log, { t, tick: q.ticks, phase, why }].slice(-NEST_LIMITS.log) });
 export const pay = (s, id, x) => ({ ...s, groups: s.groups.map((g) => (g.id === id ? { ...g, energy: Math.max(0, g.energy - x) } : g)) });
 
+export const hostGone = (why) => (why === 'переселились все' ? 'хост переселился и бросил вычисления' : why ? `хост погиб: ${why}` : 'хост погиб');
+/** Группы исчезли вместе с телом, которое убрала правка: их миры прекращаются сразу и с той же причиной, что и в такте. */
+export function endHosted(w, events, t) {
+  const gone = new Map(events.filter((e) => e.kind === 'group.vanished').map((e) => [e.participants[0], e.facts])), out = []; if (!w.nested || !gone.size) return { w, events: out };
+  const sims = w.nested.sims.map((q) => { const f = gone.get(q.host); if (!f || !isLive(q)) return q; const why = hostGone(f.why); out.push({ kind: 'nest.ended', participants: [q.id, q.host], ruleId: 'nest.step', facts: { name: q.name, hostName: f.name, why, ticks: q.ticks, copies: w.nested.copies.filter((c) => c.root === q.root).length } }); return { ...logged(q, t, 'ended', why), world: null }; });
+  return { w: out.length ? { ...w, nested: { ...w.nested, sims } } : w, events: out };
+}
 /**
  * Такт вложенных миров после такта обществ.
  * ctx: {p, h, t, at: Map(id → тело), gone: Map(id группы → от чего её не стало), advance, record(sim, event, world)}
@@ -61,7 +68,7 @@ export function runNested(n0, society0, ctx) {
   const end = (q, why) => ({ ...turn(q, 'ended', why, 'nest.ended', { copies: n.copies.filter((c) => c.root === q.root).length }), world: null });
 
   n.sims = n.sims.map((q0) => {
-    let q = q0; if (!isLive(q)) return q; const g = group(q.host); if (!g) { const how = ctx.gone?.get(q.host); return end(q, how === 'переселились все' ? 'хост переселился и бросил вычисления' : how ? `хост погиб: ${how}` : 'хост погиб'); }
+    let q = q0; if (!isLive(q)) return q; const g = group(q.host); if (!g) return end(q, hostGone(ctx.gone?.get(q.host)));
     // память занята и тогда, когда мир стоит
     const fee = p.nestMemory * cellsOf(q.world) / 1000 * h; if (fee > g.energy) { take(q.host, g.energy); return end({ ...q, paid: q.paid + g.energy }, 'нечем оплатить память'); }
     take(q.host, fee); q = { ...q, paid: q.paid + fee, memory: q.memory + fee };
@@ -85,9 +92,9 @@ export function runNested(n0, society0, ctx) {
     let q = q0; if (!['running', 'slow'].includes(q.phase)) return q;
     for (let i = 0; i < NEST_LIMITS.ticks; i++) {
       const cost = opsOf(q.world); if (q.due < 1 - 1e-9 || q.acc < needOf(q.world) * (1 - 1e-12)) break;
-      const r = ctx.advance(q.world); if (!r.ok) { q = turn({ ...q, world: r.world }, 'halted', r.world.halted.message, 'nest.halted', { code: r.world.halted.code }); break; }
+      const old = q.world.entities, r = ctx.advance(q.world); if (!r.ok) { q = turn({ ...q, world: r.world }, 'halted', r.world.halted.message, 'nest.halted', { code: r.world.halted.code }); break; }
       const used = cost + spentInside(r.world) - spentInside(q.world); q = { ...q, world: r.world, due: Math.max(0, q.due - 1), acc: Math.max(0, q.acc - used), spent: q.spent + used, ticks: q.ticks + 1 };
-      for (const e of r.events) ctx.record(q, e, r.world);
+      for (const e of r.events) ctx.record(q, e, { entities: [...old, ...r.world.entities] });
     }
     return q.world.outer?.outbox.length ? answers(q) : q;
   });

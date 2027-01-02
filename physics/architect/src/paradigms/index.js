@@ -37,7 +37,7 @@ export function makeNet(config, w0) {
   for (const [op, q, k] of [...(config.nodes ?? []).map((q, i) => ['add', q, `nodes[${i}]`]), ...(config.links ?? []).map((q, i) => ['link', q, `links[${i}]`]), ...(P.extra?.(config) ?? [])]) { const r = run(w, op, q); if (r.ds) return { ds: r.ds.map(at(`net.${k}`)) }; w = r.w; }
   return { net: P.settle ? P.settle(w.net, w.params) : w.net, ds: warningsOf(w) };
 }
-export const warningsOf = (w) => { const q = paradigmOf(w).warnings?.(w.net) ?? []; return q.length ? [diag(q[0], 'net', q[1], undefined, 'warning')] : []; };
+export const warningsOf = (w) => { const q = paradigmOf(w).warnings?.(w.net, w.params) ?? []; return q.length ? [diag(q[0], 'net', q[1], undefined, 'warning')] : []; };
 
 /** Что из прежнего мира переживает смену онтологии: узлы, связи и записи. Остальное перечисляется как потери. */
 export function convert(w, to) {

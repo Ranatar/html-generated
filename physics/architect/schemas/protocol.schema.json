@@ -1,0 +1,84 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "architect/protocol",
+ "title": "Протокол закрытой партии, *.protocol.json: только то, что видел участник",
+ "type": "object",
+ "properties": {
+  "format": {
+   "const": "architect.party.protocol"
+  },
+  "schemaVersion": {
+   "const": "1.0"
+  },
+  "role": {
+   "enum": [
+    "researcher",
+    "inner"
+   ]
+  },
+  "time": {
+   "type": "number"
+  },
+  "events": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "tick": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000000000
+     },
+     "time": {
+      "type": "number"
+     },
+     "kind": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "tick",
+     "time",
+     "kind"
+    ]
+   }
+  },
+  "group": {
+   "anyOf": [
+    {
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "study": {
+   "anyOf": [
+    {
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "projectionHash": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  }
+ },
+ "required": [
+  "format",
+  "schemaVersion",
+  "role",
+  "time",
+  "events",
+  "projectionHash"
+ ],
+ "additionalProperties": false
+}

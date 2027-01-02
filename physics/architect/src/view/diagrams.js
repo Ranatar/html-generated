@@ -3,7 +3,7 @@ import { num, ticks as round } from '../ui/dom.js';
 import { lambdaShare } from '../laws/cosmology.js';
 import { starState, luminosity, dwarfTemperature, STAR_RANGE } from '../laws/stellar.js';
 import { rotationSpeed, massParts } from '../systems/gravity.js';
-import { brightness } from '../observation/pulsar.js';
+import { brightness, sees } from '../observation/pulsar.js';
 import { heatColor } from './sprites.js';
 import { norm, sub } from '../core/vec.js';
 
@@ -70,8 +70,8 @@ export function paintDiagram(kind, g, W, H, { frame: f, selected, observer }) {
     const { X, Y } = axes(g, W, H, { x: [t0, t1], y: [0, 1], xl: `время, ${f.units.time}`, yl: `яркость «${star.name}» — наблюдатель: ${eye ? eye.name : 'далёкий, на оси x'}` });
     const pts = Array.from({ length: 600 }, (_, i) => { const t = t0 + (t1 - t0) * i / 599; return [X(t), Y(brightness(star, from, t))]; });
     poly(g, pts, '#66b7dd', 1.6);
-    const seen = pts.some((p) => p[1] < Y(0.001));
-    g.textAlign = 'right'; g.fillStyle = INK; g.fillText(seen ? `период ${num(P, 4)} ${f.units.time}` : 'луч проходит мимо наблюдателя: импульсов нет', W - 16, 32);
+    const seen = pts.some((p) => p[1] < Y(0.001)), lit = sees(star, from), two = lit.near && lit.far; // видны оба луча — импульсы идут вдвое чаще оборотов
+    g.textAlign = 'right'; g.fillStyle = INK; g.fillText(seen ? `период импульсов ${num(two ? P / 2 : P, 4)} ${f.units.time}${two ? `, видны оба луча; оборот ${num(P, 4)}` : ''}` : 'луч проходит мимо наблюдателя: импульсов нет', W - 16, 32);
     return;
   }
   if (kind === 'shares') {

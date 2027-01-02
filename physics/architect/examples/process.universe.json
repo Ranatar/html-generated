@@ -1,12 +1,12 @@
 {
  "format": "architect.universe",
  "schemaVersion": "2.0",
- "engineVersion": "0.6.0",
+ "engineVersion": "0.7.0",
  "worldHash": "f50f9b38b9aee6e9006a1a1a77a558f663ba70b1a1eedc4dea0f94d460659944",
  "world": {
   "format": "architect.world",
   "schema": "2.0",
-  "engine": "0.6.0",
+  "engine": "0.7.0",
   "rules": {
    "gravity.parts": 1,
    "gravity.tree": 1,
@@ -1720,6 +1720,6 @@
    "folds": []
   }
  },
- "contentHash": "d4f3f59f1a713232b3eee4453587716f8c714455f123cc2696a9ef6925a61efe",
+ "contentHash": "3c0f2cb37d01e9e49f5d9832366297e9166ddc8d2b202a20dad726ccf6f3e883",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

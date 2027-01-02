@@ -45,10 +45,10 @@ export function state(f, at, lights, p) {
 export function runExotic(x0, { p, h, t, bodies, lights, heirs }) {
   const at = new Map(bodies.map((b) => [b.id, b])), events = [], counters = { ...x0.counters }, next = [], born = [], last = (id) => { let q = id; while (heirs.has(q)) q = heirs.get(q); return q; };
   const emit = (kind, f, facts, who = []) => events.push({ kind, participants: [f.id, ...who], ruleId: 'form.step', facts: { name: f.name, form: f.kind, ...facts } });
-  const used = new Map(); for (const f of x0.list) for (const id of f.nodes) used.set(id, (used.get(id) ?? 0) + 1);
+  const now = (id) => (at.has(id) ? id : last(id)), used = new Map(); for (const f of x0.list) for (const id of f.nodes) used.set(now(id), (used.get(now(id)) ?? 0) + 1);
   for (const f0 of x0.list) {
     const info = FORMS[f0.kind], die = (why) => emit('form.lost', f0, { why, age: t - f0.born, nodes: f0.nodes.length }, f0.nodes.slice(0, 1));
-    let nodes = [...new Set(f0.nodes.map((id) => (at.has(id) ? id : last(id))))].filter((id) => at.has(id) && fit(f0.kind, at.get(id), p)).sort(), links = f0.links.map(([a, b]) => [last(a), last(b)].sort()).filter(([a, b], i, all) => a !== b && nodes.includes(a) && nodes.includes(b) && all.findIndex((q) => q.join() === `${a},${b}`) === i);
+    let nodes = [...new Set(f0.nodes.map(now))].filter((id) => at.has(id) && fit(f0.kind, at.get(id), p)).sort(), links = f0.links.map(([a, b]) => [last(a), last(b)].sort()).filter(([a, b], i, all) => a !== b && nodes.includes(a) && nodes.includes(b) && all.findIndex((q) => q.join() === `${a},${b}`) === i);
     if (f0.kind === 'network') nodes = core(nodes, links.filter(([a, b]) => norm(sub(at.get(a).x, at.get(b).x)) <= p.networkReach));
     if (nodes.length < info.min) { die(nodes.length ? 'носителей осталось слишком мало' : 'носитель исчез'); continue; }
     if (nodes.length < f0.nodes.length) { links = links.filter(([a, b]) => nodes.includes(a) && nodes.includes(b)); emit('form.shrunk', f0, { before: f0.nodes.length, after: nodes.length }); }

@@ -23,16 +23,21 @@ export function zone(L, c, [cold, hot]) {
 export function heatStep(c, fluxNorth, fluxSouth, dt) {
   const k = coolingOf(c), C = c.capacity, D = c.exchange, gain = (1 - c.albedo) * c.transmission / 4;
   const qn = gain * fluxNorth + c.internal, qs = gain * fluxSouth + c.internal;
-  let x = Math.max(c.north, 1), y = Math.max(c.south, 1), residual = Infinity;
+  const solve = (x0, y0) => {
+  let x = x0, y = y0, residual = Infinity;
   for (let i = 0; i < 60; i++) {
     const f = C * (x - c.north) - dt * (qn - k * x ** 4 - D * (x - y)), g = C * (y - c.south) - dt * (qs - k * y ** 4 - D * (y - x));
     residual = (Math.abs(f) + Math.abs(g)) / C;
     if (residual < 1e-9) break;
     const a = C + dt * (4 * k * x ** 3 + D), d = C + dt * (4 * k * y ** 3 + D), b = -dt * D, det = a * d - b * b;
-    const dx = (f * d - g * b) / det, dy = (g * a - f * b) / det;
+    const dx = (f * d - g * b) / det, dy = (g * a - f * b) / det; residual = Math.abs(dx) + Math.abs(dy); if (residual < 1e-12 * (x + y)) break;
     x = Math.max(x - dx, x / 8); y = Math.max(y - dy, y / 8);
   }
   return { north: x, south: y, residual };
+  };
+  const near = solve(Math.max(c.north, 1), Math.max(c.south, 1)); if (near.residual < 1e-6) return near;
+  // холодный старт при малой теплоёмкости: первый шаг уводит далеко вверх. От верхней границы решения метод сходится всегда
+  const top = Math.max(c.north, c.south, Math.pow(Math.max(0, qn, qs) / k, 0.25), 1); return solve(top, top);
 }
 
 /** Подобрать парниковую добавку, чтобы при потоке flux средняя температура была T. */

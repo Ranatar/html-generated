@@ -1,6 +1,6 @@
 // Чтение сохранений прототипа (версия 1.0). Настоящих файлов у автора нет, поэтому это просмотр и реконструкция
 // тел как точечных масс, а не продолжение старого мира: генератора случайности и части состояния в файле нет.
-import { createWorld, checkBody, makeBody } from '../core/world.js';
+import { createWorld, checkBody, makeBody, LIMITS } from '../core/world.js';
 import { diag, checkParam } from '../laws/params.js';
 
 export const LEGACY_TYPES = {
@@ -27,6 +27,8 @@ function stateOf(o, kind, warn) {
 /** @returns {{config, report, diagnostics}} report: число и масса по типам, изолированные записи, потери */
 export function readLegacy(data) {
   const diagnostics = [], bodies = [], placed = [], isolated = [], byType = {};
+  if (data.objects.length > LIMITS.bodies) return { config: null, report: { source: data.objects.length, moved: 0, byType, isolated, restored: [], lost: [], totalTime: null }, diagnostics: [diag('legacy.limit', 'objects', `Записей ${data.objects.length}, а тел бывает не больше ${LIMITS.bodies}.`)] };
+  const restored = {}, back = (k) => { restored[k] = (restored[k] ?? 0) + 1; };
   const life = [], unknown = new Set(), tell = (i) => (m) => diagnostics.push(diag('legacy.state', `objects[${i}]`, `Запись ${i + 1}: ${m}.`, undefined, 'warning'));
   data.objects.forEach((o, i) => {
     const path = `objects[${i}]`;
@@ -39,6 +41,7 @@ export function readLegacy(data) {
     placed.push(makeBody(body, `b${i}`));
     const s = (byType[o.type] ??= { label, count: 0, mass: 0 });
     s.count++; s.mass += o.mass;
+    if (!has(o, 'velocity')) back('скорость: не указана, принята нулевой'); if (kind === 'star' && !has(o, 'fuelRemaining')) back('топливо: не указано, принят полный запас'); if (kind === 'star' && !has(o, 'evolutionStage')) back('стадия звезды: не указана, принята главная последовательность'); if (kind === 'planet' && !has(o, 'temperature')) back('температура планеты: не указана, принята обычная'); back('радиус: в файле его нет, принят обычный для этого вида');
     bodies.push({ ...body, name: `${label} ${s.count}`, r });
     for (const k of Object.keys(o)) if (!FIELDS.has(k)) unknown.add(k);
     if (o.hasLife === true) { if (kind === 'planet' && life.length < 64) life.push({ body: `b${String(bodies.length).padStart(4, '0')}`, T: body.climate?.north ?? 288 }); else tell(i)('жизнь бывает только на планете, признак не перенесён'); }
@@ -51,8 +54,8 @@ export function readLegacy(data) {
     // прототип хранил лишь «жизнь есть»: численность и признаки восстановлены, своей истории у неё нет
     ...(life.length ? { life: life.map((q) => ({ body: q.body, lines: [{ n: 100, traits: { tOpt: Math.min(5000, Math.max(1, q.T)) } }] })) } : {}),
   };
-  const lost = [...(data.objects.some((o) => o && has(o, 'age') && o.type !== 'whitedwarf') ? ['возраст: в нынешней модели его заменяют топливо и стадия'] : []), ...(life.length ? [`стадии жизни: на планетах с жизнью (${life.length}) восстановлена простая популяция`] : []), ...(data.objects.some((o) => o?.type === 'galaxy') ? ['строение галактик: в файле только масса, они стали точечными телами'] : []), ...(unknown.size ? [`неизвестные поля: ${[...unknown].slice(0, 12).join(', ')}`] : []), ...(data.camera ? ['камера: вид подобран заново'] : []), 'космология и парадигма (в прототипе меняли только вид)', 'случайные величины и порталы (в файле их нет)'];
-  return { config, report: { source: data.objects.length, moved: bodies.length, byType, isolated, lost, totalTime: data.statistics?.totalTime ?? null }, diagnostics };
+  const lost = [...(Number.isFinite(data.statistics?.totalTime) ? [`время мира: в прототипе прошло ${String(data.statistics.totalTime).replace('.', ',')}, здесь отсчёт начнётся с нуля`] : []), ...(data.objects.some((o) => o && has(o, 'age') && o.type !== 'whitedwarf') ? ['возраст: в нынешней модели его заменяют топливо и стадия'] : []), ...(life.length ? [`стадии жизни: на планетах с жизнью (${life.length}) восстановлена простая популяция`] : []), ...(data.objects.some((o) => o?.type === 'galaxy') ? ['строение галактик: в файле только масса, они стали точечными телами'] : []), ...(unknown.size ? [`неизвестные поля: ${[...unknown].slice(0, 12).join(', ')}`] : []), ...(data.camera ? ['камера: вид подобран заново'] : []), 'космология и парадигма (в прототипе меняли только вид)', 'случайные величины и порталы (в файле их нет)'];
+  return { config, report: { source: data.objects.length, moved: bodies.length, byType, isolated, restored: Object.entries(restored).map(([what, count]) => ({ what, count })), lost, totalTime: data.statistics?.totalTime ?? null }, diagnostics };
 }
 
 /** Наложившиеся тела прототипа теряют радиус: иначе мир не создать, а двигать их нельзя. */

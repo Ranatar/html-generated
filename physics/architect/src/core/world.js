@@ -136,6 +136,7 @@ export function createWorld(config) {
   if (!Array.isArray(config.bodies) && !(bodiless && config.bodies === undefined)) ds.push(diag('config.bodies', 'bodies', 'Нужен список тел.'));
   if (cosmic && src.length) ds.push(inDomains('bodies'));
   if (netted && src.length) ds.push(diag('net.bodies', 'bodies', 'В событийном мире нет тел: только узлы и связи.', 'Опишите узлы в поле net или выберите профиль с телами.'));
+  if (cosmic && config.instruments?.length) ds.push(diag('instrument.cosmos', 'instruments', 'Между областями приборов нет: сигнал идёт только по каналам.', 'Поставьте прибор внутри области.'));
   if (netted) for (const k of ['instruments', 'life', 'society', 'minds', 'exotic', 'nested', 'laws', 'gauges']) if (config[k] !== undefined) ds.push(diag('net.bodies', k, 'В событийном мире этого нет: для этого нужны тела.'));
   if (bodiless && config.structures !== undefined) ds.push(diag('config.structures', 'structures', 'Червоточины и струны бывают только в мирах с телами.'));
   if (!netted && config.net !== undefined) ds.push(diag('config.net', 'net', 'Узлы и связи есть только у событийного профиля.'));

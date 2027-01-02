@@ -87,7 +87,7 @@ export function buildRight() {
       const ids = PROFILES[f.profile].params.filter((id) => PARAMS[id].group === g);
       if (!ids.length) return null;
       return h('details', { open: g === 'gravity' || g === 'space' }, h('summary', {}, title), ids.map((id) => {
-        const p = PARAMS[id], set = async (value) => { const r = await command('param.set', { name: id, value }); if (r.ok && levelOf(id) === 'meaning') say('Сменился только словарь: этот параметр меняет истолкование, а ход мира тот же.'); return r; };
+        const p = PARAMS[id], set = async (value) => { const r = await command('param.set', { name: id, value }); if (r.ok && levelOf(id, app.frame.params) === 'meaning') say('Сменился только словарь: этот параметр меняет истолкование, а ход мира тот же.'); return r; };
         if (p.fixed) return null; const input = p.values ? choice(Object.entries(p.values), set) : numberInput(() => app.frame.params[id], set);
         if (p.values) input.sync = () => { if (input.value !== app.frame.params[id] && document.activeElement !== input) input.value = app.frame.params[id]; };
         const el = h('div', { class: 'law' }, field(p.label, unitFor(p.unit), input), h('p', { class: 'dim' }, levelTag(id), ' ', p.effect));

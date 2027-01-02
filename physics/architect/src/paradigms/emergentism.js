@@ -1,6 +1,7 @@
 // Эмерджентизм (§7.4, 8.3): правило поверх обмена между носителями. Коллектив — группа, где обмен держится выше порога.
 // Порог распознавания (detectAt) меняет только название происходящего. Действует на носители другой закон со своим порогом
 // (actAt) и силой (feedback): при нулевой силе коллектив — чистое описание и траекторий не меняет.
+import { hazard } from '../core/philox.js';
 import { NET_LIMITS, chance, clamp, groupsOf, isName, next, no, pairKey, unique } from './base.js';
 
 const MAX_NODES = 100, FACTS = 64;
@@ -10,7 +11,7 @@ const union = (net, ids) => new Set(ids.flatMap((id) => node(net, id).facts)).si
 const isFacts = (a) => Array.isArray(a) && a.length <= FACTS && a.every((x) => Number.isInteger(x) && x >= 0 && x < FACTS) && unique(a);
 
 /** Вероятность обмена по ребру за такт: своя плюс действие коллектива, всегда в пределах [0, 1]. */
-export const exchangeChance = (p, h, macro) => clamp(clamp(p.exchangeRate * h) + p.feedback * macro);
+export const exchangeChance = (p, h, macro) => clamp(hazard(p.exchangeRate, h) + p.feedback * macro);
 /** Коллективы по закону обратного действия: группы рёбер, где обмен не слабее actAt. macro — доля знаний, доступная всем. */
 export function acting(net, p) { return groupsOf(net.nodes.map((n) => n.id), net.edges.filter((e) => e.flow >= p.actAt)).filter((g) => g.length > 1).map((members) => ({ members, macro: union(net, members) / FACTS })); }
 /** Описание носителей без классификации: по нему сравнивают миры с разными детекторами. */
@@ -18,7 +19,7 @@ export const micro = (net) => ({ nodes: net.nodes.map(({ id, facts }) => ({ id, 
 
 export const emergentism = {
   label: 'Эмерджентизм', nodeWord: 'носитель',
-  passport: { primary: 'Материальные носители и обмен между ними', derived: 'Коллектив — группа с устойчивым обменом; его величина — общая доступная память', identity: 'Коллектив тот же, пока обмен держится и состав преемствен', causes: 'При нулевой силе — только носители; иначе коллектив меняет вероятность обмена следующего такта', memory: 'У носителей; у коллектива — объединение их записей', merge: 'Группы сливаются, когда обмен между ними устойчив', opens: 'Действует ли целое само или это сокращённая запись о частях', level: 'Слабый вариант меняет смысл, сильный — ход' },
+  passport: { primary: 'Материальные носители и обмен между ними', derived: 'Коллектив — группа с устойчивым обменом; его величина — общая доступная память', identity: 'Коллектив тот же, пока обмен держится и состав преемствен', causes: 'При нулевой силе — только носители; иначе коллектив меняет вероятность обмена следующего такта', memory: 'У носителей; у коллектива — объединение их записей', merge: 'Группы сливаются, когда обмен между ними устойчив', opens: 'Действует ли целое само или это сокращённая запись о частях', trials: 'Выключить детектор, затем обратное действие, и сравнить ветви', level: 'Слабый вариант меняет смысл, сильный — ход' },
   configKeys: [],
   empty: () => ({ net: { counters: { node: 0, group: 0 }, nodes: [], edges: [], groups: [] } }),
   fields: { add: ['name', 'facts'], link: ['a', 'b'], unlink: ['a', 'b'], remove: ['id'], set: ['id', 'set'], act: [] },
@@ -42,7 +43,7 @@ export const emergentism = {
       }
       const flow = e.flow * fade + hit * (1 - fade) / h; return { ...e, flow, count, hold: p.detector === 'on' && flow >= p.detectAt ? e.hold + h : 0 };
     });
-    for (const n of net0.nodes) { const own = facts.get(n.id); if (own.length > 1 && chance(ctx, n.id, 'forget')[0] < clamp(p.forgetRate * h)) { const k = Math.floor(chance(ctx, n.id, 'forget', 1)[0] * own.length); facts.set(n.id, own.filter((_, i) => i !== k)); } }
+    for (const n of net0.nodes) { const own = facts.get(n.id); if (own.length > 1 && chance(ctx, n.id, 'forget')[0] < hazard(p.forgetRate, h)) { const k = Math.floor(chance(ctx, n.id, 'forget', 1)[0] * own.length); facts.set(n.id, own.filter((_, i) => i !== k)); } }
     let net = { ...net0, edges, nodes: net0.nodes.map((n) => (facts.get(n.id) === n.facts ? n : { ...n, facts: facts.get(n.id) })) };
     // распознавание: только имена и события, на обмен оно не влияет
     const found = p.detector === 'on' ? groupsOf(net.nodes.map((n) => n.id), edges.filter((e) => e.hold >= p.detectTime - 1e-9)).filter((g) => g.length > 1) : [], rest = [...net.groups], out = []; let { counters } = net;

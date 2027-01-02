@@ -32,7 +32,7 @@ const fits = (net, p, count) => bitsFor(dictionary(cells(net), count)) <= capaci
 
 export const holography = {
   label: 'Голографический принцип', nodeWord: 'метка',
-  passport: { primary: 'Состояния объёма и их запись на границе', derived: 'Объём восстанавливается по записи', identity: 'Состояния с одинаковой записью для границы — одно и то же', causes: 'Ход объёма; запись следует за ним', memory: 'b бит на ячейку границы', merge: 'Не рассматривается: область одна', opens: 'Мир полностью записан на границе или граница лишь хранит его копию', level: 'Доступ: меняется то, что можно установить. При запрете — и ход' },
+  passport: { primary: 'Состояния объёма и их запись на границе', derived: 'Объём восстанавливается по записи', identity: 'Состояния с одинаковой записью для границы — одно и то же', causes: 'Ход объёма; запись следует за ним', memory: 'b бит на ячейку границы', merge: 'Не рассматривается: область одна', opens: 'Мир полностью записан на границе или граница лишь хранит его копию', trials: 'Добавлять метки, пока состояния не станут неразличимы; сравнить с объёмным хранением', level: 'Доступ: меняется то, что можно установить. При запрете — и ход' },
   configKeys: ['width', 'height', 'marks'],
   empty(config) { const width = config.width ?? 6, height = config.height ?? 6; return [width, height].every((x) => Number.isInteger(x) && x >= 2 && x <= MAX_SIDE) ? { net: { counters: {}, width, height, marks: [], last: [], blocked: 0, moved: 0, same: true } } : no('net.size', 'width', `Сторона области — целое от 2 до ${MAX_SIDE}.`); },
   extra: (config) => (config.marks ?? []).map((cell, i) => ['add', { cell }, `marks[${i}]`]),

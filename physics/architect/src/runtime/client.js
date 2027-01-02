@@ -14,9 +14,10 @@ export function createClient(workerSource, { onFrame, onMode }) {
   const connect = () => { if (send) return; send = post; backlog.splice(0).forEach(send); };
   function local(why) {
     if (send) return;
-    const host = createHost({ post: (m) => queueMicrotask(() => receive(m)), now: () => performance.now() });
+    // кадр копируется и здесь: иначе представление держало бы ссылку на сам мир
+    const own = (m) => { try { return structuredClone(m); } catch { return m; } }, host = createHost({ post: (m) => { const c = own(m); queueMicrotask(() => receive(c)); }, now: () => performance.now() });
     post = (m) => host.handle(m);
-    setInterval(() => { if (host.pump()) onFrame(host.frame()); }, 16);
+    setInterval(() => { if (host.pump()) onFrame(own(host.frame())); }, 16);
     onMode('main', why);
     connect();
   }
@@ -25,7 +26,7 @@ export function createClient(workerSource, { onFrame, onMode }) {
     const w = new Worker(url);
     post = (m) => w.postMessage(m);
     w.onmessage = (e) => { if (e.data.type === 'ready') onMode('worker'); receive(e.data); };
-    w.onerror = (e) => { if (!send) { w.terminate(); local(e.message || 'поток не запустился'); } else onMode('failed', e.message); };
+    w.onerror = (e) => { if (!send) { w.terminate(); local(e.message || 'поток не запустился'); } else { onMode('failed', e.message); for (const ok of waiting.values()) ok({ ok: false, diagnostics: [{ code: 'host.dead', path: '', severity: 'error', message: 'Расчёт остановился из-за сбоя.', fix: 'Перезагрузите страницу и продолжите с автосохранения.' }] }); waiting.clear(); } };
     setTimeout(() => { if (!send) { w.terminate(); local('поток не ответил'); } }, 3000);
   } catch (err) { local(err.message); }
   return {

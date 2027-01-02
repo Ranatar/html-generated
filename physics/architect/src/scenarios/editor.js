@@ -6,6 +6,7 @@ import { apply } from '../core/commands.js';
 import { step } from '../core/step.js';
 import { checkRules } from '../roles/roles.js';
 import { diag, ENGINE_VERSION } from '../laws/params.js';
+import { METRICS } from '../history/recorder.js';
 import { checkGoal } from './tasks/custom.js';
 
 export const SCENARIO_SCHEMA = '1.0', SCENARIO_FORMAT = 'architect.scenario';
@@ -20,7 +21,15 @@ export function checkScenario(s) {
   if (!text(s.title, 120) || !s.title.trim()) bad('title', 'Название — строка до 120 знаков.'); if (!text(s.text, 2000)) bad('text', 'Описание — строка до 2000 знаков.'); if (s.rules) ds.push(...checkRules(s.rules));
   const made = s.config && typeof s.config === 'object' ? createWorld({ ...s.config, ...(s.rules ? { rules: s.rules } : {}) }) : { world: null, diagnostics: [diag('scenario.config', '', 'Нет начальных условий.')] }; if (!made.world) ds.push(...made.diagnostics.map((d) => ({ ...d, path: `config.${d.path}` }))); else ds.push(...checkGoal(s.goal, made.world));
   if (!s.trials || typeof s.trials !== 'object') bad('trials', 'Нужны три пробы: успех, близкий неуспех и обход.'); else for (const [k, label] of Object.entries(TRIAL_KINDS)) { const q = s.trials[k]; if (!q) { bad(`trials.${k}`, `Нет пробы «${label}».`, 'Сыграйте её в ветви и запишите оттуда.'); continue; } if (!Number.isInteger(q.ticks) || q.ticks < 1 || q.ticks > MAX_TICKS) bad(`trials.${k}.ticks`, `Длина пробы — от одного до ${MAX_TICKS} тактов.`); if (!Array.isArray(q.steps) || q.steps.length > 500 || !q.steps.every((x) => x && Number.isInteger(x.tick) && x.tick >= 0 && typeof x.kind === 'string' && !x.kind.startsWith('task.'))) bad(`trials.${k}.steps`, 'Шаги пробы — список команд с тактами, без команд заданий.'); }
-  return ds;
+  ds.push(...checkView(s.view)); return ds;
+}
+export const DIAGRAM_KEYS = ['hr', 'rotation', 'pulses', 'shares', 'masses'];
+const TABS = ['chart', 'diagram', 'table', 'log'];
+/** С чего начать показ: чужой файл может назвать график, которого нет. */
+function checkView(v) {
+  if (v === undefined || v === null) return []; const bad = (k, m) => [diag('scenario.view', `view.${k}`, m)]; if (typeof v !== 'object' || Array.isArray(v)) return bad('', 'Вид — набор полей.');
+  const good = { speed: (x) => Number.isFinite(x) && x > 0 && x <= 1e6, radius: (x) => Number.isFinite(x) && x > 0 && x <= 1e12, metric: (x) => typeof x === 'string' && Object.hasOwn(METRICS, x), tab: (x) => TABS.includes(x), diagram: (x) => DIAGRAM_KEYS.includes(x), select: (x) => typeof x === 'string' && x.length <= 40, follow: (x) => typeof x === 'boolean' };
+  const k = Object.keys(v).find((x) => !Object.hasOwn(good, x) || v[x] !== undefined && v[x] !== null && !good[x](v[x])); return k === undefined ? [] : bad(k, `Поле «${k}» вида неизвестно или задано неверно.`);
 }
 /** Прогнать одну пробу. refused — сколько её команд отклонено: обход может упереться в запрет, и это нормально. */
 export function runTrial(s, kind, stop = () => false) {

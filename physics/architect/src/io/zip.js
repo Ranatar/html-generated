@@ -15,11 +15,11 @@ async function pipe(bytes, stream, limit = Infinity) {
 export const safeName = (name) => typeof name === 'string' && name.length > 0 && name.length <= ZIP_LIMITS.name && !/^[/\\]|^[A-Za-z]:|\\/.test(name) && ![...name].some((c) => c.charCodeAt(0) < 32) && !name.split('/').some((p) => p === '..' || p === '.' || p === '');
 
 /** @param files [{name, data: строка или байты}] @returns Promise<Uint8Array> */
-export async function zip(files, when = new Date()) {
+export async function zip(files, when = new Date(), squeeze = true) {
   if (files.length > ZIP_LIMITS.entries) throw new ZipError('zip.entries', `В архиве не больше ${ZIP_LIMITS.entries} файлов.`);
-  const enc = new TextEncoder(), pack = canPack(), heads = [], body = []; let at = 0, total = 0; const time = (when.getHours() << 11) | (when.getMinutes() << 5) | (when.getSeconds() >> 1), date = (Math.max(0, when.getFullYear() - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate();
+  const enc = new TextEncoder(), pack = squeeze && canPack(), heads = [], body = []; let at = 0, total = 0; const time = (when.getHours() << 11) | (when.getMinutes() << 5) | (when.getSeconds() >> 1), date = (Math.max(0, when.getFullYear() - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate();
   for (const f of files) {
-    if (!safeName(f.name)) throw new ZipError('zip.name', `Недопустимое имя «${f.name}».`); const raw = typeof f.data === 'string' ? enc.encode(f.data) : f.data; total += raw.length; if (raw.length > ZIP_LIMITS.file * 4 || total > ZIP_LIMITS.total) throw new ZipError('zip.size', 'Опыт слишком велик для одного архива. Сохраните ветви отдельными файлами.');
+    if (!safeName(f.name)) throw new ZipError('zip.name', `Недопустимое имя «${f.name}».`); const raw = typeof f.data === 'string' ? enc.encode(f.data) : f.data; total += raw.length; if (raw.length > ZIP_LIMITS.file || total > ZIP_LIMITS.total) throw new ZipError('zip.size', 'Опыт слишком велик для одного архива. Сохраните ветви отдельными файлами.');
     const small = pack && raw.length > 64 ? await pipe(raw, new CompressionStream('deflate-raw')) : raw, use = small.length < raw.length ? small : raw, method = use === raw ? 0 : 8, name = enc.encode(f.name), crc = crc32(raw);
     const local = new DataView(new ArrayBuffer(30)), central = new DataView(new ArrayBuffer(46)); local.setUint32(0, 0x04034b50, true); [[4, 20], [6, 0x800], [8, method], [10, time], [12, date]].forEach(([o, v]) => local.setUint16(o, v, true)); [[14, crc], [18, use.length], [22, raw.length]].forEach(([o, v]) => local.setUint32(o, v, true)); local.setUint16(26, name.length, true);
     central.setUint32(0, 0x02014b50, true); [[4, 20], [6, 20], [8, 0x800], [10, method], [12, time], [14, date], [28, name.length]].forEach(([o, v]) => central.setUint16(o, v, true)); [[16, crc], [20, use.length], [24, raw.length], [42, at]].forEach(([o, v]) => central.setUint32(o, v, true));

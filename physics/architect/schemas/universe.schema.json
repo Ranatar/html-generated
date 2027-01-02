@@ -887,6 +887,32 @@
           "type": "null"
          }
         ]
+       },
+       "model": {
+        "type": "object",
+        "properties": {
+         "form": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "maxLength": 200
+          },
+          "maxItems": 24
+         },
+         "first": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "pattern": "^p\\d{4,}$"
+          },
+          "maxItems": 24
+         }
+        },
+        "required": [
+         "form",
+         "first"
+        ],
+        "additionalProperties": false
        }
       },
       "required": [
@@ -3768,6 +3794,16 @@
             "heat"
            ],
            "additionalProperties": false
+          },
+          "calm": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1.7976931348623157e+308
+          },
+          "burn": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1.7976931348623157e+308
           }
          },
          "required": [
@@ -4568,7 +4604,8 @@
             "place",
             "orbit",
             "voice",
-            "push"
+            "push",
+            "need"
            ]
           },
           "about": {
@@ -4975,7 +5012,8 @@
             "place",
             "orbit",
             "voice",
-            "push"
+            "push",
+            "need"
            ]
           },
           "about": {
@@ -5158,6 +5196,9 @@
           "type": "null"
          }
         ]
+       },
+       "range": {
+        "type": "number"
        }
       },
       "required": [
@@ -5515,6 +5556,12 @@
              "heavy"
             ],
             "additionalProperties": false
+           },
+           "px": {
+            "type": "number"
+           },
+           "py": {
+            "type": "number"
            }
           },
           "required": [
@@ -5543,7 +5590,6 @@
         "py",
         "wait",
         "count",
-        "origin",
         "halos"
        ],
        "additionalProperties": false
@@ -7442,7 +7488,7 @@
           "maximum": 1
          },
          "flashLimit": {
-          "description": "Переносимая вспышка, средних потоков",
+          "description": "Переносимая вспышка, привычных потоков",
           "type": "number",
           "minimum": 1,
           "maximum": 1000000000
@@ -7632,6 +7678,12 @@
           "type": "number",
           "minimum": 0.000001,
           "maximum": 1000000000
+         },
+         "probeRange": {
+          "description": "Запас хода, L",
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 1000000000000
          }
         },
         "required": [
@@ -7696,7 +7748,8 @@
          "exoticUpkeep",
          "exoticCopy",
          "networkReach",
-         "swarmMemory"
+         "swarmMemory",
+         "probeRange"
         ],
         "additionalProperties": false
        }
@@ -7915,7 +7968,7 @@
           "maximum": 1
          },
          "flashLimit": {
-          "description": "Переносимая вспышка, средних потоков",
+          "description": "Переносимая вспышка, привычных потоков",
           "type": "number",
           "minimum": 1,
           "maximum": 1000000000
@@ -8105,6 +8158,12 @@
           "type": "number",
           "minimum": 0.000001,
           "maximum": 1000000000
+         },
+         "probeRange": {
+          "description": "Запас хода, L",
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 1000000000000
          }
         },
         "required": [
@@ -8169,7 +8228,8 @@
          "exoticUpkeep",
          "exoticCopy",
          "networkReach",
-         "swarmMemory"
+         "swarmMemory",
+         "probeRange"
         ],
         "additionalProperties": false
        }
@@ -8786,6 +8846,19 @@
           "minimum": 0.000001,
           "maximum": 1000000000
          },
+         "inflExit": {
+          "description": "После инфляции",
+          "enum": [
+           "radiation",
+           "shares"
+          ]
+         },
+         "inflHeat": {
+          "description": "Нагрев на выходе, K",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000000
+         },
          "structure": {
           "description": "Сетка газа",
           "enum": [
@@ -8939,6 +9012,8 @@
          "temp0",
          "G",
          "c",
+         "inflExit",
+         "inflHeat",
          "structure",
          "coolRate",
          "haloDense",

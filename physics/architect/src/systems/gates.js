@@ -1,6 +1,6 @@
 // Червоточина (§6.3, 13.2): пара входов с направлениями, задержкой, пропускной способностью, списком допустимых видов и
-// временем, в течение которого вышедший груз не пройдёт снова. Порядок внутри такта: захват → столкновение → портал,
-// поэтому слившееся тело в портал не попадает. Груз в пути — отдельная запись: он ни там, ни здесь и учтён один раз.
+// временем, в течение которого вышедший груз не пройдёт снова. События идут по времени попадания; при равенстве —
+// захват, столкновение, портал. Груз в пути — отдельная запись: он ни там, ни здесь и учтён один раз.
 import { add, addScaled, cross, dot, norm, scale, sub, unit } from '../core/vec.js';
 
 export const LOSS = { return: 'груз возвращается ко входу', lose: 'груз теряется', hold: 'груз ждёт восстановления выхода' };
@@ -14,6 +14,12 @@ export function turn(v, from, to) {
   if (c > 0) return [...v]; const axis = unit(cross(Math.abs(a[2]) < 0.9 ? cross(a, [0, 0, 1]) : [1, 0, 0], a)); return add(scale(v, -1), scale(axis, 2 * dot(axis, v)));
 }
 
+/** Первый открытый вход на пути p0→p1 не раньше доли since. */
+export function gateHit(s, p0, p1, since = 0) {
+  let hit = null;
+  for (const g of s.gates) for (const end of ['a', 'b']) { if (!g[end].open) continue; const u = crossing(p0, p1, g[end]); if (u !== null && u >= since && (!hit || u < hit.u)) hit = { u, gate: g.id, end }; }
+  return hit;
+}
 /** Пересёк ли путь p0→p1 диск входа с лицевой стороны: доля пути либо null. */
 export function crossing(p0, p1, end) {
   const a = dot(sub(p0, end.x), end.n), b = dot(sub(p1, end.x), end.n); if (!(a > 0 && b <= 0)) return null;
@@ -22,25 +28,15 @@ export function crossing(p0, p1, end) {
 const other = (end) => (end === 'a' ? 'b' : 'a');
 const cargoOf = (s, id) => s.transit.filter((q) => q.gate === id).reduce((m, q) => m + q.body.m, 0);
 
-/**
- * Проверить переходы за подшаг. from, to — положения до и после, t0, t1 — время мира.
- * @returns {{bodies, structures, moved: [{body, out: boolean}], events}}
- */
-export function enterGates(from, bodies, s0, { t0, t1, fraction }) {
-  let s = s0; const was = new Map(from.map((b) => [b.id, b.x])), gone = new Set(), events = [];
-  for (const b of bodies) {
-    const x0 = was.get(b.id); if (!x0) continue; let hit = null;
-    for (const g of s.gates) for (const end of ['a', 'b']) { if (!g[end].open) continue; const u = crossing(x0, b.x, g[end]); if (u !== null && (!hit || u < hit.u)) hit = { u, g, end }; }
-    if (!hit) continue;
-    const { g, end } = hit, t = t0 + hit.u * (t1 - t0), at = fraction(hit.u), base = { participants: [b.id], ruleId: 'gate.pass', fraction: at }, tell = { gate: g.id, name: g.name, end, mass: b.m };
-    const why = g.cool.some((c) => c.body === b.id && t < c.until - 1e-9) ? 'cooldown' : g.classes.length && !g.classes.includes(b.tracer ? 'tracer' : b.kind) ? 'class' : cargoOf(s, g.id) + b.m > g.capacity * (1 + 1e-12) ? 'capacity' : !g[other(end)].open && g.loss !== 'hold' ? 'closed' : null;
-    if (why) { events.push({ ...base, kind: 'gate.refused', facts: { ...tell, why } }); continue; }
-    const where = addScaled(x0, sub(b.x, x0), hit.u), n = s.counters.transit + 1, exit = g[other(end)];
-    // тело покидает мир в точке входа; на той стороне оно появится с повёрнутой скоростью и тем же отступом от оси
-    const body = { ...b, x: where, ...(b.climate ? { climate: { ...b.climate, flux: 0 } } : {}) }, q = { id: 'x' + String(n).padStart(4, '0'), gate: g.id, from: end, body, place: add(exit.x, turn(sub(where, g[end].x), g[end], exit)), v: turn(b.v, g[end], exit), entered: t, due: t + g.delay, waiting: false };
-    s = { ...s, counters: { ...s.counters, transit: n }, transit: [...s.transit, q] }; gone.add(b.id); events.push({ ...base, kind: 'gate.entered', facts: { ...tell, due: q.due, speed: norm(b.v) } });
-  }
-  return { bodies: gone.size ? bodies.filter((b) => !gone.has(b.id)) : bodies, structures: s, gone, events };
+/** Тело b дошло до входа hit: впустить его либо назвать отказ. @returns {{structures, gone: boolean, event}} */
+export function passGate(s, b, x0, hit, { t0, t1, fraction }) {
+  const g = s.gates.find((x) => x.id === hit.gate), { end } = hit, t = t0 + hit.u * (t1 - t0), base = { participants: [b.id], ruleId: 'gate.pass', fraction: fraction(hit.u) }, tell = { gate: g.id, name: g.name, end, mass: b.m };
+  const why = g.cool.some((c) => c.body === b.id && t < c.until - 1e-9) ? 'cooldown' : g.classes.length && !g.classes.includes(b.tracer ? 'tracer' : b.kind) ? 'class' : cargoOf(s, g.id) + b.m > g.capacity * (1 + 1e-12) ? 'capacity' : !g[other(end)].open && g.loss !== 'hold' ? 'closed' : null;
+  if (why) return { structures: s, gone: false, event: { ...base, kind: 'gate.refused', facts: { ...tell, why } } };
+  const where = addScaled(x0, sub(b.x, x0), hit.u), n = s.counters.transit + 1, exit = g[other(end)];
+  // тело покидает мир в точке входа; на той стороне оно появится с повёрнутой скоростью и тем же отступом от оси
+  const body = { ...b, x: where, ...(b.climate ? { climate: { ...b.climate, flux: 0 } } : {}) }, q = { id: 'x' + String(n).padStart(4, '0'), gate: g.id, from: end, body, place: add(exit.x, turn(sub(where, g[end].x), g[end], exit)), v: turn(b.v, g[end], exit), entered: t, due: t + g.delay, waiting: false };
+  return { structures: { ...s, counters: { ...s.counters, transit: n }, transit: [...s.transit, q] }, gone: true, event: { ...base, kind: 'gate.entered', facts: { ...tell, due: q.due, speed: norm(b.v) } } };
 }
 
 const clear = (place, body, bodies) => bodies.every((b) => b.m === 0 || body.m === 0 || norm(sub(b.x, place)) > b.r + body.r || b.cloud || b.galaxy || b.halo);

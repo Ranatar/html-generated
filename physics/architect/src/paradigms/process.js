@@ -1,7 +1,7 @@
 // Процессуальная философия (§8.3): первичны события. Вещь — устойчивая цепь событий, каждое из которых продолжает прошлое.
 // Части меняются, цепь остаётся; копия по описанию повторяет строй, но не продолжает причин. Старые события свёртываются,
 // их причины и следствия сохраняются ссылками.
-import { NET_LIMITS, chance, isName, next, no, oneOf, pairKey, unique } from './base.js';
+import { NET_LIMITS, chance, isName, next, no, oneOf, optional, pairKey, unique } from './base.js';
 
 export const CRITERIA = { structure: 'сходство строя', cause: 'непрерывность причин', matter: 'те же части' };
 const MAX_PARTS = 24, MAX_CHAINS = 40;
@@ -11,7 +11,7 @@ const occ = (chain, n) => `${chain}.${n}`;
 /** Три ответа о тождестве раздельно: сходство строя, непрерывность причин, доля прежних частей — и вывод выбранного критерия. */
 export function identityOf(net, id, p) {
   const c = find(net, id); if (!c) return null;
-  const origin = c.copyOf ? find(net, c.copyOf) ?? c : c, form = c.parts.filter((x, i) => x.role === origin.form[i]).length / Math.max(1, origin.form.length), matter = c.parts.filter((x) => origin.first.includes(x.id)).length / origin.first.length;
+  const origin = c.copyOf ? c.model ?? find(net, c.copyOf) ?? c : c, form = c.parts.filter((x, i) => x.role === origin.form[i]).length / Math.max(1, origin.form.length), matter = c.parts.filter((x) => origin.first.includes(x.id)).length / origin.first.length;
   const cause = !c.copyOf && !c.broken, same = { structure: form > 0.5 && c.parts.length === origin.form.length, cause, matter: matter > 0.5 };
   return { structure: form, cause, matter, criterion: p.identityBy, same: same[p.identityBy], answers: same };
 }
@@ -48,10 +48,10 @@ const gone = (was, now) => was.parts.some((x) => was.first.includes(x.id)) && !n
 const renewed = (net, c, p) => { const q = identityOf(net, c.id, p); return { name: c.name, structure: q.structure, cause: q.cause, matter: q.matter, criterion: q.criterion, same: q.same }; };
 export const process = {
   label: 'Процессуальная философия', nodeWord: 'процесс',
-  passport: { primary: 'События: у каждого время, причины, выход и правило продолжения', derived: 'Вещь — цепь событий, которая повторяет свой строй', identity: 'Строй, причины и части отвечают раздельно; вывод — по выбранному критерию', causes: 'Прошлые события своей цепи и тех, с кем она связана', memory: 'Причинные ссылки; старые события свёрнуты, ссылки целы', merge: 'Цепи связываются; копия начинает новую цепь', opens: 'Какой из критериев верный', level: 'Смысл: тот же ход можно описать как вещи. Вывод о тождестве — доступ' },
+  passport: { primary: 'События: у каждого время, причины, выход и правило продолжения', derived: 'Вещь — цепь событий, которая повторяет свой строй', identity: 'Строй, причины и части отвечают раздельно; вывод — по выбранному критерию', causes: 'Прошлые события своей цепи и тех, с кем она связана', memory: 'Причинные ссылки; старые события свёрнуты, ссылки целы', merge: 'Цепи связываются; копия начинает новую цепь', opens: 'Какой из критериев верный', trials: 'Заменить все части по одной; остановить и сделать копию', level: 'Смысл: тот же ход можно описать как вещи. Вывод о тождестве — доступ' },
   configKeys: [],
   empty: () => ({ net: { counters: { node: 0, part: 0 }, chains: [], links: [], events: [], folds: [] } }),
-  fields: { add: ['name', 'parts'], link: ['a', 'b'], unlink: ['a', 'b'], remove: ['id'], set: ['id', 'set'], act: ['do', 'id', 'part', 'name'] },
+  fields: { add: ['name', 'parts'], link: ['a', 'b'], unlink: ['a', 'b'], remove: ['id'], set: ['id', 'set'], act: ['do', 'id', 'part', 'role', 'name'] },
   add(net, q, t) {
     if (net.chains.length >= MAX_CHAINS) return no('net.limit', '', `Процессов не больше ${MAX_CHAINS}.`); if (q.name !== undefined && !isName(q.name)) return no('net.name', 'name', 'Имя — строка до 120 знаков.');
     const parts = q.parts ?? ['киль', 'мачта', 'парус', 'руль', 'борт']; if (!isParts(parts)) return no('net.parts', 'parts', `Частей — от одной до ${MAX_PARTS}, у каждой роль.`);
@@ -67,14 +67,16 @@ export const process = {
       case 'stop': return c.running ? { net: put(net, c, { ...c, running: false, broken: c.broken ?? { from: t, to: null } }), kind: 'chain.stopped', who: [c.id], facts: { name: c.name } } : no('net.same', 'do', 'Процесс и так остановлен.');
       case 'resume': if (c.running) return no('net.same', 'do', 'Процесс и так идёт.'); return { net: put(net, c, { ...c, running: true, beat: t, broken: { ...c.broken, to: t } }), kind: 'chain.resumed', who: [c.id], facts: { name: c.name, gap: t - c.broken.from } };
       case 'replace': {
-        const i = c.parts.findIndex((x) => x.id === q.part); if (i < 0) return no('net.part', 'part', 'Такой части у процесса нет.'); if (!c.running) return no('net.stopped', 'id', 'Процесс остановлен: заменять некому.');
-        const [counters, id] = next(net, 'part', 'p'), n = { ...c, n: c.n + 1, parts: c.parts.map((x, k) => (k === i ? { ...x, id, since: t } : x)) };
-        return { net: { ...put(net, c, n), counters, events: [...net.events, { id: occ(c.id, n.n), chain: c.id, n: n.n, t, causes: [occ(c.id, c.n)], rule: 'replace', changed: c.parts[i].role }] }, kind: 'chain.replaced', who: [c.id], facts: { name: c.name, role: c.parts[i].role, was: c.parts[i].id, now: id }, follow: gone(c, n) ? [{ kind: 'chain.renewed', participants: [c.id], ruleId: 'net.process', facts: renewed(put(net, c, n), c, p) }] : [] };
+        const i = c.parts.findIndex((x) => x.id === q.part); if (i < 0) return no('net.part', 'part', 'Такой части у процесса нет.'); if (!c.running) return no('net.stopped', 'id', 'Процесс остановлен: заменять некому.'); if (q.role !== undefined && !isName(q.role)) return no('net.part', 'role', 'Роль — строка до 120 знаков.');
+        // часть другой роли меняет сам строй: сходство с первоначальным убывает
+       
+        const [counters, id] = next(net, 'part', 'p'), n = { ...c, n: c.n + 1, parts: c.parts.map((x, k) => (k === i ? { ...x, id, role: q.role ?? x.role, since: t } : x)) };
+        return { net: { ...put(net, c, n), counters, events: [...net.events, { id: occ(c.id, n.n), chain: c.id, n: n.n, t, causes: [occ(c.id, c.n)], rule: 'replace', changed: c.parts[i].role }] }, kind: 'chain.replaced', who: [c.id], facts: { name: c.name, role: c.parts[i].role, was: c.parts[i].id, now: id, ...(q.role !== undefined && q.role !== c.parts[i].role ? { became: q.role } : {}) }, follow: gone(c, n) ? [{ kind: 'chain.renewed', participants: [c.id], ruleId: 'net.process', facts: renewed(put(net, c, n), c, p) }] : [] };
       }
       case 'copy': {
         if (net.chains.length >= MAX_CHAINS) return no('net.limit', '', `Процессов не больше ${MAX_CHAINS}.`); if (q.name !== undefined && !isName(q.name)) return no('net.name', 'name', 'Имя — строка до 120 знаков.');
         // копия строится по описанию: причина — само событие копирования, а не прошлое оригинала
-        const [n, k] = birth(net, { name: q.name ?? `${c.name}, копия`.slice(0, 120), parts: c.parts.map((x) => x.role) }, t, { copyOf: c.copyOf ?? c.id }, []); return { net: n, kind: 'chain.copied', who: [c.id, k.id], facts: { name: c.name, copy: k.name, stopped: !c.running } };
+        const [n, k] = birth(net, { name: q.name ?? `${c.name}, копия`.slice(0, 120), parts: c.parts.map((x) => x.role) }, t, { copyOf: c.copyOf ?? c.id, model: c.model ?? { form: c.form, first: c.first } }, []); return { net: n, kind: 'chain.copied', who: [c.id, k.id], facts: { name: c.name, copy: k.name, stopped: !c.running } };
       }
       default: return no('net.act', 'do', 'Такого действия нет.', 'Есть: stop, resume, replace, copy.');
     }
@@ -97,7 +99,7 @@ export const process = {
   warnings: (net) => (net.chains.length ? [] : ['net.void', 'Нет ни одной цепи событий: продолжаться нечему.']),
   spec: () => ({
     counters: { node: 'nat', part: 'nat' }, links: [{ a: 'id:n', b: 'id:n' }],
-    chains: [{ id: 'id:n', name: 'text', parts: [{ id: 'id:p', role: 'text', since: 'num' }, MAX_PARTS], form: ['text', MAX_PARTS], first: ['id:p', MAX_PARTS], born: 'num', beat: 'num', n: 'nat', turn: 'num', running: 'bool', broken: null, copyOf: 'id?:n' }, MAX_CHAINS],
+    chains: [{ id: 'id:n', name: 'text', parts: [{ id: 'id:p', role: 'text', since: 'num' }, MAX_PARTS], form: ['text', MAX_PARTS], first: ['id:p', MAX_PARTS], born: 'num', beat: 'num', n: 'nat', turn: 'num', running: 'bool', broken: null, copyOf: 'id?:n', model: optional({ form: ['text', MAX_PARTS], first: ['id:p', MAX_PARTS] }) }, MAX_CHAINS],
     events: [{ id: 'text', chain: 'id:n', n: 'nat', t: 'num', causes: ['text', 64], rule: oneOf('start', 'copy', 'continue', 'replace'), changed: 'text?' }, 20000],
     folds: [{ chain: 'id:n', from: 'nat', to: 'nat', changes: 'nat', causes: ['text', 64], refs: [{ n: 'nat', cause: 'text' }, 200000], start: 'num', end: 'num' }, 4000],
   }),

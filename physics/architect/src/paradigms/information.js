@@ -5,7 +5,8 @@ import { NET_LIMITS, isName, next, no, oneOf, pairKey, unique } from './base.js'
 
 export const NODE_RULES = { hold: 'хранить', copy: 'повторять соседа', majority: 'решать большинством', xor: 'складывать по модулю 2' };
 export const OVERFLOW = { queue: 'ждать в очереди', drop: 'терять' };
-const MAX_NODES = 64, PAST = 32;
+/** Прошлое помнится не короче PAST тактов и не короче самой долгой задержки: иначе автомат узнал бы о соседе раньше, чем дошёл сигнал. */
+const MAX_NODES = 64, PAST = 32, MAX_DELAY = 1000;
 const node = (net, id) => net.nodes.find((n) => n.id === id);
 
 /** Дерево кратчайших задержек от узла: {узел: {d, via}}. Равные пути разрешает меньший ID. */
@@ -28,7 +29,7 @@ const packetsOk = (q) => typeof q === 'string' && /^[01]{1,4096}$/.test(q);
 
 export const information = {
   label: 'Информационная онтология', nodeWord: 'узел',
-  passport: { primary: 'Конечные автоматы и связи между ними', derived: 'Вещь — узор состояний, который повторяется', identity: 'Тот же узор, даже на других узлах', causes: 'Сообщения по рёбрам; мгновенного действия нет', memory: 'Биты узлов, их число ограничено бюджетом', merge: 'Сети соединяются рёбрами', opens: 'Есть ли что-то, кроме узора', level: 'Ход: расстояние — это задержка, нехватка памяти или операций меняет историю' },
+  passport: { primary: 'Конечные автоматы и связи между ними', derived: 'Вещь — узор состояний, который повторяется', identity: 'Тот же узор, даже на других узлах', causes: 'Сообщения по рёбрам; мгновенного действия нет', memory: 'Биты узлов, их число ограничено бюджетом', merge: 'Сети соединяются рёбрами', opens: 'Есть ли что-то, кроме узора', trials: 'Передать одно сообщение по разным сетям; урезать память и операции', level: 'Ход: расстояние — это задержка, нехватка памяти или операций меняет историю' },
   configKeys: [],
   empty: () => ({ net: { counters: { node: 0, packet: 0 }, nodes: [], edges: [], packets: [], done: [], past: [], ops: 0, dropped: 0 } }),
   refit(net, p) { const full = net.nodes.find((n) => used(net, n.id) > p.memoryBudget); return full ? no('net.memory', 'value', `Узел «${full.name}» уже занимает ${used(net, full.id)} бит.`, 'Сначала освободите память или задайте больший бюджет.') : { net }; },
@@ -44,7 +45,7 @@ export const information = {
   /** delay — тактов в пути, capacity — бит за такт в каждую сторону. */
   link(net, q) {
     if (!node(net, q.a) || !node(net, q.b) || q.a === q.b) return no('net.pair', 'a', 'Ребро соединяет два разных узла.'); const delay = q.delay ?? 1, capacity = q.capacity ?? 1;
-    if (!Number.isInteger(delay) || delay < 1 || delay > 1000) return no('net.delay', 'delay', 'Задержка — целое число тактов от 1 до 1000: мгновенных связей нет.'); if (!Number.isInteger(capacity) || capacity < 1 || capacity > 1000) return no('net.capacity', 'capacity', 'Пропускная способность — от 1 до 1000 бит за такт.');
+    if (!Number.isInteger(delay) || delay < 1 || delay > MAX_DELAY) return no('net.delay', 'delay', 'Задержка — целое число тактов от 1 до 1000: мгновенных связей нет.'); if (!Number.isInteger(capacity) || capacity < 1 || capacity > 1000) return no('net.capacity', 'capacity', 'Пропускная способность — от 1 до 1000 бит за такт.');
     const [a, b] = pairKey(q.a, q.b), old = net.edges.find((e) => e.a === a && e.b === b), e = { a, b, wire: [], ...old, delay, capacity }; return { net: { ...net, edges: old ? net.edges.map((x) => (x === old ? e : x)) : [...net.edges, e] }, who: [a, b], facts: { a: node(net, a).name, b: node(net, b).name, delay, capacity } };
   },
   unlink(net, q) { const [a, b] = pairKey(String(q.a), String(q.b)), e = net.edges.find((x) => x.a === a && x.b === b); if (!e) return no('net.pair', 'a', 'Такого ребра нет.'); const cut = net.packets.filter((x) => x.path.some((k, i) => i && pairKey(x.path[i - 1], k).join() === `${a},${b}` && i >= x.path.indexOf(x.at) )); return { net: { ...net, edges: net.edges.filter((x) => x !== e).map((x) => ({ ...x, wire: x.wire.filter((w) => !cut.some((c) => c.id === w.packet)) })), packets: net.packets.filter((x) => !cut.includes(x)), dropped: net.dropped + cut.length }, who: [a, b], facts: { a: node(net, a).name, b: node(net, b).name, packets: cut.length } }; },
@@ -89,13 +90,13 @@ export const information = {
       ops[q.at] -= n; spent += n; load.set(key, (load.get(key) ?? 0) + n); edges = edges.map((x) => (x === e ? { ...x, wire: [...x.wire, { packet: q.id, to, bits: n, due: tick + 1 + e.delay, landed: false }] } : x)); return { ...q, held: q.held - n, moving: q.moving + n };
     });
     // 4. автоматы: новое состояние — функция прошлых состояний соседей, дошедших за задержку ребра
-    const back = (id, d) => (d <= 1 ? node(net0, id).bits : net0.past[net0.past.length - (d - 1)]?.[id] ?? node(net0, id).bits);
+    const back = (id, d) => (d <= 1 ? node(net0, id).bits : (net0.past[Math.max(0, net0.past.length - (d - 1))]?.[id] ?? node(net0, id).bits));
     const nodes = net0.nodes.map((n) => {
-      if (n.rule === 'hold') return n; const near = edges.filter((e) => e.a === n.id || e.b === n.id).map((e) => back(e.a === n.id ? e.b : e.a, Math.min(PAST, e.delay))); if (!near.length) return n;
+      if (n.rule === 'hold') return n; const near = edges.filter((e) => e.a === n.id || e.b === n.id).map((e) => back(e.a === n.id ? e.b : e.a, e.delay)); if (!near.length) return n;
       if (ops[n.id] < near.length) return n; ops[n.id] -= near.length; spent += near.length; // операций не хватило — переход отложен
       const bits = [...n.bits].map((own, i) => { const v = near.map((x) => Number(x[i % x.length])), s = v.reduce((a, x) => a + x, 0); return String(n.rule === 'copy' ? v[0] : n.rule === 'xor' ? s % 2 : 2 * s === v.length ? Number(own) : Number(2 * s > v.length)); }).join(''); return bits === n.bits ? n : { ...n, bits };
     });
-    const past = [...net0.past, Object.fromEntries(net0.nodes.map((n) => [n.id, n.bits]))].slice(-PAST);
+    const past = [...net0.past, Object.fromEntries(net0.nodes.map((n) => [n.id, n.bits]))].slice(-Math.max(PAST, ...edges.map((e) => e.delay)));
     return { ...net0, nodes, edges, packets, done: done.slice(-NET_LIMITS.records), past, ops: net0.ops + spent, dropped };
   },
   /** Период узора: 1 — неподвижен, n — повторяется через n тактов, null — повтора пока нет. */
@@ -106,7 +107,7 @@ export const information = {
     counters: { node: 'nat', packet: 'nat' }, nodes: [{ id: 'id:n', name: 'text', bits: 'bits', rule: oneOf(...Object.keys(NODE_RULES)) }, MAX_NODES], edges: [{ a: 'id:n', b: 'id:n', delay: 'nat', capacity: 'nat', wire: [{ packet: 'id:m', to: 'id:n', bits: 'nat', due: 'nat', landed: 'bool' }, 100000] }, NET_LIMITS.links],
     packets: [{ id: 'id:m', name: 'text', bits: 'bits', from: 'id:n', to: 'id:n', path: ['id:n', MAX_NODES], at: 'id:n', held: 'nat', moving: 'nat', sent: 'num', waits: 'nat' }, 200], done: [{ id: 'id:m', name: 'text', from: 'id:n', to: 'id:n', bits: 'nat', sent: 'num', got: 'num', waits: 'nat' }], past: null, ops: 'nat', dropped: 'nat',
   }),
-  check: (n, p) => unique(n.nodes.map((x) => x.id)) && n.nodes.every((x) => x.bits.length && Number(x.id.slice(1)) <= n.counters.node && used(n, x.id) <= p.memoryBudget) && n.edges.every((e) => e.a < e.b && node(n, e.a) && node(n, e.b) && e.delay >= 1 && e.capacity >= 1) && n.packets.every((q) => q.bits.length && q.path.includes(q.at) && q.path.every((k) => node(n, k)) && q.held + q.moving === q.bits.length) && Array.isArray(n.past) && n.past.length <= PAST && n.past.every((x) => x && typeof x === 'object' && Object.values(x).every((b) => /^[01]*$/.test(b))),
+  check: (n, p) => unique(n.nodes.map((x) => x.id)) && n.nodes.every((x) => x.bits.length && Number(x.id.slice(1)) <= n.counters.node && used(n, x.id) <= p.memoryBudget) && n.edges.every((e) => e.a < e.b && node(n, e.a) && node(n, e.b) && e.delay >= 1 && e.capacity >= 1) && n.packets.every((q) => q.bits.length && q.path.includes(q.at) && q.path.every((k) => node(n, k)) && q.held + q.moving === q.bits.length) && Array.isArray(n.past) && n.past.length <= MAX_DELAY && n.past.every((x) => x && typeof x === 'object' && Object.values(x).every((b) => /^[01]*$/.test(b))),
   toCommon: (net) => ({
     nodes: net.nodes.map((n) => ({ key: n.id, name: n.name, level: [...n.bits].filter((b) => b === '1').length / n.bits.length })), links: net.edges.map((e) => ({ a: e.a, b: e.b, strength: 1 / e.delay })), records: net.done.filter((q) => node(net, q.to)).map((q) => ({ node: q.to, t: q.got, text: `Получено: ${q.name}, ${q.bits} бит` })),
     lost: ['Точные биты узлов: остаётся доля единиц.', 'Законы узлов, пропускная способность рёбер.', ...(net.packets.length ? [`Сообщения в пути (${net.packets.length}).`] : [])],
