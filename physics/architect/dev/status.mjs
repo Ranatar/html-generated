@@ -1,7 +1,7 @@
 // Собирает docs/status.md прогоном: тесты ядра (node --test) и последняя сквозная проверка (docs/e2e.json).
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import { hashOf } from '../src/core/canon.js';
+import { pageHash } from './site.mjs';
 const spec = fs.readFileSync('docs/spec.md', 'utf8');
 const files = fs
   .readdirSync('test')
@@ -14,7 +14,7 @@ const out = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...fil
 const runs = [...out.matchAll(/^\s*(not ok|ok) \d+ - (.*)$/gm)]
   .filter(m => !m[2].endsWith('.mjs'))
   .map(m => ({ ok: m[1] === 'ok', name: m[2], where: 'ядро' }));
-const page = fs.existsSync('../architect.html') ? hashOf(fs.readFileSync('../architect.html', 'utf8')) : null;
+const page = pageHash();
 const e2e = fs.existsSync('docs/e2e.json') ? JSON.parse(fs.readFileSync('docs/e2e.json', 'utf8')) : null;
 const fresh = e2e && e2e.page === page;
 if (e2e) runs.push(...e2e.checks.map(c => ({ ...c, where: 'браузер' })));

@@ -1,12 +1,13 @@
 // Сценарии браузера проверки E: чего не хватало T06 и T14. Запуск из корня: node dev/sweep-E.mjs
 import { chromium } from 'playwright-core';
+import { testSite } from './site.mjs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 const b = await chromium.launch({
     executablePath: process.env.CHROME || '/usr/bin/google-chrome',
     args: ['--no-sandbox'],
   }),
-  file = 'file://' + path.resolve('../architect.html');
+  file = await testSite();
 let bad = 0;
 const open = async () => {
   const p = await (await b.newContext({ viewport: { width: 1366, height: 768 } })).newPage();

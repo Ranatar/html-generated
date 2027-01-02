@@ -352,7 +352,7 @@
           "kind": "study"
         },
         {
-          "path": "physics/architect.html",
+          "path": "physics/architect/index.html",
           "title": "Архитектор Вселенной",
           "desc": "Лаборатория миров: от Солнечной системы до сверхновой, самозарождения жизни, червоточин и миров без тел, где законы задаёт философская парадигма. Пять ролей, серии опытов, редактор сценариев, миры внутри миров и проверка философских тезисов опытом. Измените в копии одно условие и найдите, где и почему миры разошлись.",
           "tags": [
@@ -2431,11 +2431,11 @@
       "turing-patterns.html"
     ],
     [
-      "architect.html",
+      "architect/index.html",
       "cosmological-game-ext__.html"
     ],
     [
-      "architect.html",
+      "architect/index.html",
       "orthogonal.html"
     ]
   ]

@@ -18,9 +18,6 @@ const saved = (() => {
   }
 })();
 
-/* global __WORKER_SRC__ */
-/** Текст рабочего потока: он же — для потоков серии. */
-export const WORKER = __WORKER_SRC__;
 export const app = {
   frame: null,
   raw: new Map(),
@@ -220,7 +217,7 @@ function groupDust(f) {
 }
 
 export function start() {
-  app.client = createClient(WORKER, {
+  app.client = createClient({
     onMode(mode, why) {
       app.mode = mode;
       app.modeWhy = why;

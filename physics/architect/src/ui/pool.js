@@ -1,11 +1,11 @@
 // Потоки серии (§12.3): каждый — такой же исполнитель, что и главный, но без своего мира. Опыты раздаёт главный исполнитель,
 // он же складывает строки по номерам плана, поэтому таблица не зависит от того, кто что посчитал.
-import { app, WORKER } from './app.js';
+import { app } from './app.js';
+import { PATIENCE, startWorker } from '../runtime/spawn.js';
 
 let team = null;
 function spawn() {
-  const url = URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' })),
-    w = new Worker(url),
+  const { worker: w, free } = startWorker(),
     waiting = new Map();
   let n = 0;
   const fail = e => {
@@ -16,7 +16,7 @@ function spawn() {
   let ready;
   const up = new Promise(ok => {
     ready = ok;
-    setTimeout(() => ok(false), 4000);
+    setTimeout(() => ok(false), PATIENCE);
   });
   w.onmessage = ({ data: m }) => {
     if (m.type === 'ready') ready(true);
@@ -36,7 +36,7 @@ function spawn() {
       }),
     stop() {
       w.terminate();
-      URL.revokeObjectURL(url);
+      free();
       fail();
     },
   };

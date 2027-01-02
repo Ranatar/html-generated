@@ -1,5 +1,6 @@
 // Проверка §8–10 на экране. Запуск из каталога architect после сборки: node dev/sweep-B.mjs
 import { chromium } from 'playwright-core';
+import { testSite } from './site.mjs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 const b = await chromium.launch({
@@ -9,7 +10,7 @@ const b = await chromium.launch({
 let bad = 0;
 const open = async () => {
   const p = await (await b.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
-  await p.goto('file://' + path.resolve('../architect.html'));
+  await p.goto(await testSite());
   await p.waitForSelector('[data-scenario]');
   return p;
 };

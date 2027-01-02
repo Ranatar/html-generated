@@ -1,6 +1,6 @@
 # Архитектор Вселенной
 
-Лаборатория миров: постройте систему из звезды и планеты, измените в копии одно условие и найдите, где и почему миры разошлись. Вся игра — один файл `../architect.html`, он открывается двойным щелчком и работает без сети.
+Лаборатория миров: постройте систему из звезды и планеты, измените в копии одно условие и найдите, где и почему миры разошлись. Страница — [`index.html`](index.html) в этой папке: модули `src/` подключаются как есть, без сборки. Нужен HTTP: на [сайте](https://ranatar.github.io/html-generated/physics/architect/) открывается сразу, у себя — `npm run dev` или `python3 -m http.server` в этой папке. К чужим адресам страница не обращается.
 
 Все выпуски плана, R0–R6, готовы; 0.7 — исправления по сквозной сверке плана с кодом, 0.8 — закрыты сужения плана, у которых не было причины. Что менялось — в [журнале](CHANGELOG.md). Прежняя версия лежит рядом: `../cosmological-game-ext__.html`.
 
@@ -36,12 +36,13 @@
 ```
 npm ci
 npm test            # ядро, без браузера
-npm run build       # ../architect.html
-npm run dev         # то же при каждом сохранении
-npm run verify:offline  # страница не обращается к сети
+npm run dev         # страница на http://localhost:8000/; правка src/ видна после обновления
+npm run single      # dist/architect.html — автономный файл, открывается с диска; в репозитории не хранится
+npm run format      # prettier; format:check — только проверить
+npm run verify:offline  # ни страница, ни автономный файл не обращаются к чужим адресам
 npm run bench       # замеры, docs/bench.md
 npm run schemas     # схемы и примеры форматов
-npm run e2e         # готовая страница в браузере (CHROME=путь или FIREFOX=путь)
+npm run e2e         # страница в браузере (CHROME=путь или FIREFOX=путь)
 npm run compat      # API против Chrome 109 и Firefox 115
 npm run status      # таблица проверок docs/status.md
 npm run spec -- 6.4 # нужная часть плана
@@ -54,11 +55,10 @@ Windows, PowerShell:
 
 ```
 npm ci
-npm run build
 $env:CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"; npm run e2e
 ```
 
-Страница открывается с диска двойным щелчком. Если браузер запрещает файлам с диска рабочий поток или хранилище, откройте её через локальный сервер: `python -m http.server 8000` в папке `physics` и адрес `http://localhost:8000/architect.html`.
+С диска двойным щелчком `index.html` не заработает: браузер не отдаёт модули странице с диска, и она об этом скажет. Для такого случая есть `npm run single`.
 
 ### Диагностический отчёт
 

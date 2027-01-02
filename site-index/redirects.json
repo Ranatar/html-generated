@@ -13,6 +13,8 @@
     "anthropological-garden__.html": "experimental/anthropological-garden__.html",
     "anthropological-garden__ext.html": "experimental/anthropological-garden__ext.html",
     "astronomican_game.html": "wh40k/astronomican_game.html",
+    "architect.html": "physics/architect/index.html",
+    "physics/architect.html": "physics/architect/index.html",
     "atomic-models-history.html": "physics/atomic-models-history.html",
     "bezdushnyi-razum-scenario.html": "series/bezdushnyi-razum-scenario.html",
     "canada_geese_drones.html": "parody/canada_geese_drones.html",

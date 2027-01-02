@@ -1,7 +1,8 @@
 // Сторона интерфейса: запросы с ответами. Если рабочий поток не запускается, тот же исполнитель работает здесь же.
 import { createHost } from './host.js';
+import { PATIENCE, startWorker } from './spawn.js';
 
-export function createClient(workerSource, { onFrame, onMode }) {
+export function createClient({ onFrame, onMode }) {
   let n = 0,
     gen = 0,
     send = null;
@@ -56,8 +57,7 @@ export function createClient(workerSource, { onFrame, onMode }) {
     connect();
   }
   try {
-    const url = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));
-    const w = new Worker(url);
+    const { worker: w } = startWorker();
     post = m => w.postMessage(m);
     w.onmessage = e => {
       if (e.data.type === 'ready') onMode('worker');
@@ -90,7 +90,7 @@ export function createClient(workerSource, { onFrame, onMode }) {
         w.terminate();
         local('поток не ответил');
       }
-    }, 3000);
+    }, PATIENCE);
   } catch (err) {
     local(err.message);
   }

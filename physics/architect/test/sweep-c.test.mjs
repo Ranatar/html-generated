@@ -288,7 +288,7 @@ test('§4.2, 15.3 без рабочего потока кадр — не ссы�
     }
   };
   try {
-    const c = createClient('', {
+    const c = createClient({
       onFrame: f => {
         frame = f;
       },

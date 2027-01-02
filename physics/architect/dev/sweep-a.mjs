@@ -1,9 +1,10 @@
 // Проверка A: §5.1, 7.1, 7.4, 15.2 в браузере. SEC=длительность замера кадров в секундах. Падающие пункты — найденные расхождения.
 import { chromium } from 'playwright-core';
+import { testSite } from './site.mjs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 const SEC = Number(process.env.SEC ?? 10),
-  file = 'file://' + path.resolve('../architect.html'),
+  file = await testSite(),
   b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const p = await (await b.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
 let bad = 0;

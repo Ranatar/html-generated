@@ -6,20 +6,20 @@
   "type": "module",
   "license": "SEE LICENSE IN ../../LICENSE",
   "scripts": {
-    "build": "node build.mjs",
+    "single": "node build.mjs",
     "test": "node --test test/*.test.mjs",
     "e2e": "node dev/e2e.mjs",
     "format": "node tools/format.mjs",
     "format:check": "node tools/format.mjs --check",
     "compat": "eslint --no-eslintrc -c compat.eslintrc.json src --ext .js",
-    "dev": "node build.mjs --watch",
+    "dev": "node dev/site.mjs",
     "test:e2e": "node dev/e2e.mjs",
     "schemas": "node dev/schemas.mjs",
     "bench": "node dev/bench.mjs",
     "verify:offline": "node dev/offline.mjs",
     "status": "node dev/status.mjs",
     "spec": "node dev/spec.mjs",
-    "check": "npm test && npm run compat && npm run build && npm run verify:offline && npm run e2e && npm run status",
+    "check": "npm test && npm run format:check && npm run compat && npm run verify:offline && npm run e2e && npm run status",
     "release": "node dev/release.mjs"
   },
   "devDependencies": {

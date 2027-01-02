@@ -4,8 +4,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
+import { testSite } from './site.mjs';
 import { clusterConfig, pairConfig } from '../src/scenarios/catalog.js';
 
+const home = await testSite();
 const RUN = Number(process.env.SECONDS ?? 60),
   WARM = Math.min(10, RUN),
   SCREEN = { width: 1366, height: 768 };
@@ -23,7 +25,7 @@ const med = a => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)],
   p95 = a => [...a].sort((x, y) => x - y)[Math.floor(a.length * 0.95)];
 for (const [name, config, speed] of SCENES) {
   const p = await (await b.newContext({ viewport: SCREEN })).newPage();
-  await p.goto('file://' + path.resolve('../architect.html'));
+  await p.goto(home);
   await p.click('[data-scenario=orbit]');
   await p.waitForFunction(() => architect.app.frame && !architect.app.frame.empty);
   const r = await p.evaluate(

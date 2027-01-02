@@ -5,13 +5,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { hashOf } from '../src/core/canon.js';
+import { isAlien, pageHash, ROOT, testSite } from './site.mjs';
 import { suite5 } from './e2e5.mjs';
 import { suite6 } from './e2e6.mjs';
 import { suite7 } from './e2e7.mjs';
 import { suite8 } from './e2e8.mjs';
 import { spawnSync } from 'node:child_process';
-const file = 'file://' + path.resolve('../architect.html');
+const file = await testSite();
 const useFox = !!process.env.FIREFOX;
 const b = useFox
   ? await firefox.launch({ executablePath: process.env.FIREFOX })
@@ -19,7 +19,7 @@ const b = useFox
 const environment = {
   node: process.version,
   platform: `${os.platform()} ${os.release()}`,
-  openMode: 'file://, с диска',
+  openMode: 'по HTTP, модули из src/ без сборки',
 };
 const checks = [],
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'architect-'));
@@ -38,10 +38,10 @@ async function open(opts = {}) {
     if (m.type() === 'error') p.errors.push(m.text());
   });
   p.on('request', r => {
-    if (/^https?:/.test(r.url())) p.requests.push(r.url());
+    if (isAlien(r.url(), file)) p.requests.push(r.url());
   });
   if (opts.init) await p.addInitScript(opts.init);
-  await p.goto(file);
+  await p.goto(opts.at ?? file);
   await p.waitForSelector('[data-scenario]');
   return p;
 }
@@ -68,13 +68,27 @@ async function check(name, f) {
   }
 }
 
-await check('T01 открывается с диска без сети; рабочий поток запущен', async () => {
+await check('T01 открывается на своих файлах, без чужих адресов; рабочий поток запущен', async () => {
   const p = await open();
   await begin(p);
   assert.equal(await p.evaluate(() => architect.app.mode), 'worker');
   assert.deepEqual(p.requests, []);
   assert.deepEqual(p.errors, []);
   await p.close();
+});
+await check('T01 автономный файл (npm run single) открывается с диска двойным щелчком', async () => {
+  const made = spawnSync(process.execPath, ['build.mjs'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(made.status, 0, made.stderr);
+  const p = await open({ at: 'file://' + path.join(ROOT, 'dist/architect.html') });
+  await begin(p);
+  assert.equal(await p.evaluate(() => architect.app.mode), 'worker');
+  assert.deepEqual(p.requests, []);
+  assert.deepEqual(p.errors, []);
+  await p.close();
+  const q = await ctx.newPage(); // сама страница с диска модулей не получит и обязана сказать об этом
+  await q.goto('file://' + path.join(ROOT, 'index.html'));
+  assert.match(await q.innerText('#home'), /http\.server/);
+  await q.close();
 });
 await check('T01 без WebGL и без рабочего потока: считает в основном, сцена рисуется', async () => {
   const p = await open({
@@ -910,7 +924,7 @@ fs.writeFileSync(
     {
       ...environment,
       browser: (useFox ? 'Firefox ' : 'Chromium ') + b.version(),
-      page: hashOf(fs.readFileSync('../architect.html', 'utf8')),
+      page: pageHash(),
       checks,
     },
     null,

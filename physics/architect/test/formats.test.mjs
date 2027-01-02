@@ -178,7 +178,7 @@ test('§14.1 поля мира и тела в файле — те же, что �
   ])
     assert.deepEqual(
       src
-        .match(new RegExp(`${name} = new Set\\('([^']+)'`))[1]
+        .match(new RegExp(`${name} = new Set\\(\\s*'([^']+)'`))[1]
         .split(',')
         .sort(),
       Object.keys(D[def].properties).sort()

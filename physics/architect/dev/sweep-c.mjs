@@ -1,11 +1,12 @@
 // Независимая проверка C: §4.2, §12, §14, D-реестр на готовой странице. CHROME=путь node dev/sweep-C.mjs; ONLY='…' — часть.
 import { chromium } from 'playwright-core';
+import { testSite } from './site.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { hashOf } from '../src/core/canon.js';
-const file = 'file://' + path.resolve('../architect.html'),
+const file = await testSite(),
   b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] }),
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-c-'));
 let failed = 0;

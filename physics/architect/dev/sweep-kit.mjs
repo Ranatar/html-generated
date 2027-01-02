@@ -1,7 +1,7 @@
 // Общие помощники сценариев проверки D.
 import { chromium } from 'playwright-core';
-import path from 'node:path';
-export const file = 'file://' + path.resolve(new URL('../../architect.html', import.meta.url).pathname);
+import { isAlien, testSite } from './site.mjs';
+export const file = await testSite();
 export const launch = () =>
   chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 export async function open(b, { viewport = { width: 1366, height: 768 }, init, ...context } = {}) {
@@ -14,7 +14,7 @@ export async function open(b, { viewport = { width: 1366, height: 768 }, init, .
     if (m.type() === 'error') p.errors.push(m.text());
   });
   p.on('request', r => {
-    if (/^https?:/.test(r.url())) p.requests.push(r.url());
+    if (isAlien(r.url(), file)) p.requests.push(r.url());
   });
   if (init) await p.addInitScript(init);
   await p.goto(file);

@@ -536,7 +536,7 @@ test('§6.3 диаграмма импульсов подписывает наб�
 });
 test('§6.3 зонд: у него есть запас хода, и недостижимая цель кончается потерей', () => {
   const src = fs.readFileSync(new URL('../src/systems/society.js', import.meta.url), 'utf8'),
-    made = /const q = \{ id: nid\('q'[^}]*\}/.exec(src)[0];
+    made = /const q = \{\s*id: nid\('q'[^}]*\}/.exec(src)[0];
   assert.match(made, /range|fuel|reach|until|left/, `поля зонда: ${made}`);
 });
 
