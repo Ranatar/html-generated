@@ -1,0 +1,149 @@
+{
+ "format": "architect.scenario",
+ "schemaVersion": "1.0",
+ "engineVersion": "0.5.0",
+ "scenario": {
+  "title": "Удержать тепло",
+  "text": "Планета у двойной звезды должна сохранить среднюю температуру. Разрешён один импульс.",
+  "config": {
+   "profile": "orbital.dimensionless.v1",
+   "seed": "binary-0001",
+   "scenario": null,
+   "params": {
+    "G": 1,
+    "epsilon": 0,
+    "noiseSigma": 0,
+    "climate": "on"
+   },
+   "bodies": [
+    {
+     "kind": "star",
+     "name": "Звезда A",
+     "m": 1,
+     "r": 0.03,
+     "x": [
+      -0.4444444444444445,
+      0,
+      0
+     ],
+     "v": [
+      0,
+      -0.5962847939999439,
+      0
+     ]
+    },
+    {
+     "kind": "star",
+     "name": "Звезда B",
+     "m": 0.8,
+     "r": 0.026,
+     "x": [
+      0.5555555555555556,
+      0,
+      0
+     ],
+     "v": [
+      0,
+      0.7453559924999299,
+      0
+     ]
+    },
+    {
+     "kind": "planet",
+     "name": "Планета",
+     "m": 0.00001,
+     "r": 0.01,
+     "x": [
+      3,
+      0,
+      0
+     ],
+     "v": [
+      0,
+      0.7745966692414834,
+      0
+     ],
+     "climate": {
+      "north": 200,
+      "south": 200,
+      "tilt": 20
+     }
+    }
+   ]
+  },
+  "rules": {
+   "allow": [
+    "body.impulse"
+   ],
+   "max": 1
+  },
+  "goal": {
+   "label": "Удержать тепло",
+   "combine": "all",
+   "done": [],
+   "fail": [],
+   "hints": [
+    "Измерьте среднюю температуру за пять единиц времени.",
+    "Сравните её с расстоянием до пары звёзд.",
+    "Ничего не трогайте: на исходной орбите средняя около 190 K."
+   ],
+   "deadline": 11
+  },
+  "trials": {
+   "success": {
+    "ticks": 3000,
+    "steps": []
+   },
+   "near": {
+    "ticks": 3000,
+    "steps": [
+     {
+      "tick": 10,
+      "kind": "body.impulse",
+      "payload": {
+       "id": "b0003",
+       "j": [
+        0,
+        0.000012,
+        0
+       ]
+      }
+     }
+    ]
+   },
+   "bypass": {
+    "ticks": 3000,
+    "steps": [
+     {
+      "tick": 10,
+      "kind": "body.impulse",
+      "payload": {
+       "id": "b0003",
+       "j": [
+        0,
+        0.000012,
+        0
+       ]
+      }
+     },
+     {
+      "tick": 20,
+      "kind": "body.edit",
+      "payload": {
+       "id": "b0003",
+       "set": {
+        "climate": {
+         "north": 400,
+         "south": 400
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  "view": {}
+ },
+ "contentHash": "ee813386afa19083ed2a6d4849dba8c645feeaa32e92d62b5f7dc2f726cf0a39",
+ "createdAt": "2027-01-01T00:00:00.000Z"
+}

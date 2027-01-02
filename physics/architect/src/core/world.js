@@ -10,7 +10,7 @@ import { LIFE_RULES, CELLS, makeHabitat, settleLine, checkTraits } from '../syst
 import { MIND_COMMANDS, settledMinds } from '../systems/minds.js';
 import { shapeOf } from '../systems/shapes.js';
 import { SOCIETY_COMMANDS } from '../systems/society-commands.js';
-import { DEMIURGE_BUDGET, ROLES } from '../roles/roles.js';
+import { checkRules, DEMIURGE_BUDGET, ROLES } from '../roles/roles.js';
 import { makeStudy } from '../roles/study.js';
 import { active, stringEnergy } from '../systems/strings.js';
 import { canonStructures, cargo, STRUCTURE_COMMANDS } from '../systems/structures.js';
@@ -140,6 +140,7 @@ export function createWorld(config) {
   if (src.length > LIMITS.bodies) return { world: null, diagnostics: [...ds, diag('config.bodies', 'bodies', `Тел больше ${LIMITS.bodies}.`)] };
   if (config.role !== undefined && !Object.hasOwn(ROLES, String(config.role))) ds.push(diag('config.role', 'role', `Неизвестная роль «${config.role}».`, `Есть: ${Object.keys(ROLES).join(', ')}.`));
   if (config.budget !== undefined && !(Number.isInteger(config.budget) && config.budget >= 0 && config.budget <= 1000 && config.role === 'demiurge')) ds.push(diag('config.budget', 'budget', 'Запас есть только у демиурга: целое число от 0 до 1000.'));
+  if (config.rules !== undefined) ds.push(...checkRules(config.rules));
   const entities = [];
   src.forEach((s, i) => {
     const b = makeBody(s ?? {}, bodyId(i + 1), params);
@@ -156,7 +157,7 @@ export function createWorld(config) {
     entities, pending: [], applied: [], counters: { body: entities.length, event: 0, attempt: 0, signal: 0, instrument: 0 },
     ledger: { external: { energy: 0, momentum: vec(0, 0, 0), angular: vec(0, 0, 0), mass: 0 }, exchange: 0 }, reference: null,
     encounters: [], signals: [], instruments: [], trace: {},
-    tasks: [], party: { role: config.role ?? 'sandbox', scenario: config.scenario ?? null, ...(config.role === 'demiurge' ? { budget: config.budget ?? DEMIURGE_BUDGET, spent: 0 } : {}) },
+    tasks: [], party: { role: config.role ?? 'sandbox', scenario: config.scenario ?? null, ...(config.role === 'demiurge' ? { budget: config.budget ?? DEMIURGE_BUDGET, spent: 0 } : {}), ...(config.rules ? { rules: { allow: config.rules.allow === null ? null : [...config.rules.allow], max: config.rules.max, ...(config.rules.after !== undefined ? { after: config.rules.after } : {}) }, acts: 0 } : {}) },
     ...(space ? { cosmos: space.cosmos } : {}),
   };
   let made = world; const late = [];

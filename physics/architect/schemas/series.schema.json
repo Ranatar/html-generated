@@ -1,0 +1,8170 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "architect/series",
+ "title": "Серия опытов, *.series.json",
+ "type": "object",
+ "properties": {
+  "format": {
+   "const": "architect.series"
+  },
+  "schemaVersion": {
+   "const": "1.0"
+  },
+  "engineVersion": {
+   "type": "string"
+  },
+  "contentHash": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "createdAt": {
+   "type": "string"
+  },
+  "plan": {
+   "type": "object",
+   "properties": {
+    "world": {
+     "$ref": "#/$defs/world"
+    },
+    "axes": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "enum": [
+         "branes",
+         "braneSpeed",
+         "braneTouch",
+         "braneShare",
+         "braneBounce",
+         "branePull",
+         "quantum",
+         "quantumTime",
+         "quantumCopies",
+         "paradigm",
+         "quorum",
+         "window",
+         "noticeRate",
+         "driftRate",
+         "hearRate",
+         "meeting",
+         "privateMemory",
+         "innerRate",
+         "noteRate",
+         "keepParts",
+         "beatTime",
+         "turnover",
+         "identityBy",
+         "foldAt",
+         "memoryBudget",
+         "opsBudget",
+         "overflow",
+         "exchangeRate",
+         "forgetRate",
+         "flowTime",
+         "detector",
+         "detectAt",
+         "detectTime",
+         "actAt",
+         "feedback",
+         "cellBits",
+         "storage",
+         "holoOverflow",
+         "moveRate",
+         "hbar",
+         "copies",
+         "sampleTime",
+         "planHorizon",
+         "moveTime",
+         "flipRate",
+         "G",
+         "epsilon",
+         "method",
+         "theta",
+         "contact",
+         "ejectFraction",
+         "horizon",
+         "c",
+         "noiseSigma",
+         "evolution",
+         "tau0",
+         "starRadius",
+         "collapse",
+         "climate",
+         "eclipses",
+         "galaxyDrag",
+         "galaxyStrip",
+         "mergeTime",
+         "expansion",
+         "expP",
+         "t0",
+         "hubble",
+         "cycB",
+         "cycP",
+         "cycPhase",
+         "inflH",
+         "inflN",
+         "omegaM",
+         "omegaR",
+         "source",
+         "rho0",
+         "temp0",
+         "structure",
+         "coolRate",
+         "haloDense",
+         "haloCold",
+         "haloTime",
+         "haloShare",
+         "cloudTime",
+         "cloudMass",
+         "starPart",
+         "planetTime",
+         "planetShare",
+         "starLife",
+         "starEject",
+         "life",
+         "ecoStep",
+         "originMode",
+         "lambda0",
+         "originTime",
+         "lifeCapacity",
+         "mutation",
+         "wasteRate",
+         "wasteLimit",
+         "recycle",
+         "airFeedback",
+         "flashLimit",
+         "divisionTime",
+         "mindLevel",
+         "mindRate",
+         "orbitSurvey",
+         "society",
+         "planStep",
+         "instrumentNoise",
+         "probeSpeed",
+         "shelterTime",
+         "frontLimit",
+         "groupCapacity",
+         "joinAt",
+         "joinTime",
+         "partAt",
+         "partTime",
+         "memoryPolicy",
+         "gasCooling",
+         "gasCold",
+         "gasDense",
+         "formTime",
+         "formShare"
+        ]
+       },
+       "values": {
+        "type": "array",
+        "items": {},
+        "minItems": 1,
+        "maxItems": 12
+       }
+      },
+      "required": [
+       "name",
+       "values"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 3
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "values": {},
+    "seeds": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 100
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "minItems": 1,
+       "maxItems": 100
+      }
+     ]
+    },
+    "horizon": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1.7976931348623157e+308
+    },
+    "event": {
+     "enum": [
+      "life.origin",
+      "life.extinct",
+      "life.line",
+      "group.arose",
+      "group.vanished",
+      "society.ended",
+      "claim.confirmed",
+      "claim.refuted",
+      "mind.parted",
+      "mind.merged",
+      "body.merged",
+      "star.born",
+      "star.supernova",
+      "galaxy.merged",
+      "structure.halo",
+      "structure.star",
+      "climate.left",
+      "task.done",
+      "brane.touched",
+      "quantum.jump",
+      "gate.left",
+      "common.settled",
+      "common.conflict",
+      "packet.delivered",
+      "packet.dropped",
+      "group.noticed",
+      "holo.blurred",
+      "agent.arrived",
+      "agent.stuck",
+      "chain.renewed"
+     ]
+    },
+    "noise": {
+     "enum": [
+      "common",
+      "separate"
+     ]
+    },
+    "metric": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "body": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "until": {
+     "enum": [
+      "event",
+      "horizon"
+     ]
+    },
+    "maxErrors": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "seconds": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "memory": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "threads": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000000
+    }
+   },
+   "required": [
+    "world",
+    "seeds",
+    "horizon",
+    "event"
+   ],
+   "additionalProperties": false
+  },
+  "rows": {
+   "type": "array",
+   "items": {
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "run": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "value": {},
+       "values": {
+        "type": "array",
+        "items": {}
+       },
+       "seed": {
+        "type": "string"
+       },
+       "outcome": {
+        "enum": [
+         "event",
+         "none",
+         "error",
+         "stopped"
+        ]
+       },
+       "t": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "end": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "metric": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "hash": {
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "error": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "run",
+       "value",
+       "seed",
+       "outcome",
+       "t",
+       "end",
+       "metric",
+       "hash"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "maxItems": 240
+  }
+ },
+ "required": [
+  "format",
+  "schemaVersion",
+  "engineVersion",
+  "contentHash",
+  "createdAt",
+  "plan",
+  "rows"
+ ],
+ "additionalProperties": false,
+ "$defs": {
+  "star": {
+   "type": "object",
+   "properties": {
+    "fuel": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000000000,
+     "description": "Запас топлива, M. Полный запас равен массе звезды."
+    },
+    "metal": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1,
+     "description": "Доля тяжёлых элементов, доля. Наследуется газом выброса и звёздами из него."
+    },
+    "phase": {
+     "enum": [
+      "main",
+      "giant"
+     ]
+    },
+    "progress": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "progenitor": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000000000
+    }
+   },
+   "required": [
+    "fuel",
+    "metal",
+    "phase",
+    "progress",
+    "progenitor"
+   ],
+   "additionalProperties": false
+  },
+  "dwarf": {
+   "type": "object",
+   "properties": {
+    "age": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000000000000,
+     "description": "Возраст остывания, T. Чем старше, тем тусклее."
+    }
+   },
+   "required": [
+    "age"
+   ],
+   "additionalProperties": false
+  },
+  "pulsar": {
+   "type": "object",
+   "properties": {
+    "period": {
+     "type": "number",
+     "minimum": 1e-9,
+     "maximum": 1000000000,
+     "description": "Период вращения, T. Импульс приходит раз в период."
+    },
+    "tilt": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 180,
+     "description": "Наклон оси, °. Угол между осью вращения и осью z."
+    },
+    "beam": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 90,
+     "description": "Угол луча к оси, °. Луч описывает конус вокруг оси вращения."
+    },
+    "width": {
+     "type": "number",
+     "minimum": 0.1,
+     "maximum": 90,
+     "description": "Полуширина луча, °. Импульс видит тот, кто попадает в конус."
+    }
+   },
+   "required": [
+    "period",
+    "tilt",
+    "beam",
+    "width"
+   ],
+   "additionalProperties": false
+  },
+  "quasar": {
+   "type": "object",
+   "properties": {
+    "gas": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000000000,
+     "description": "Запас газа, M. Часть массы ядра, ещё не упавшая в дыру."
+    },
+    "rate": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000,
+     "description": "Темп падения, 1/T. Расход газа на единицу массы дыры."
+    }
+   },
+   "required": [
+    "gas",
+    "rate"
+   ],
+   "additionalProperties": false
+  },
+  "climate": {
+   "type": "object",
+   "properties": {
+    "albedo": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1,
+     "description": "Альбедо, доля. Сколько света планета отражает."
+    },
+    "greenhouse": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 0.9999,
+     "description": "Парниковый эффект, доля. Насколько атмосфера удерживает тепло."
+    },
+    "transmission": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1,
+     "description": "Прозрачность атмосферы, доля. Какая доля света доходит до поверхности."
+    },
+    "capacity": {
+     "type": "number",
+     "minimum": 1e-12,
+     "maximum": 1000000,
+     "description": "Теплоёмкость, условн.. Чем больше, тем медленнее меняется температура."
+    },
+    "internal": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000,
+     "description": "Внутренний поток, условн.. Тепло недр."
+    },
+    "exchange": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000,
+     "description": "Перенос тепла, условн.. Обмен теплом между полушариями."
+    },
+    "tilt": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 180,
+     "description": "Наклон оси, °. Чем больше, тем резче времена года."
+    },
+    "node": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 360,
+     "description": "Направление наклона, °. Куда в плоскости xy смотрит северный полюс."
+    },
+    "cold": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000,
+     "description": "Нижняя граница, K. Диапазон, в котором отсчёт стресса остановлен."
+    },
+    "hot": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000,
+     "description": "Верхняя граница, K. Диапазон, в котором отсчёт стресса остановлен."
+    },
+    "north": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000000
+    },
+    "south": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000000
+    },
+    "flux": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1e+30
+    },
+    "stress": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000000000000
+    },
+    "inside": {
+     "type": "boolean"
+    },
+    "source": {
+     "anyOf": [
+      {
+       "type": "string",
+       "maxLength": 120
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "albedo",
+    "greenhouse",
+    "transmission",
+    "capacity",
+    "internal",
+    "exchange",
+    "tilt",
+    "node",
+    "cold",
+    "hot",
+    "north",
+    "south",
+    "flux",
+    "stress",
+    "inside",
+    "source"
+   ],
+   "additionalProperties": false
+  },
+  "galaxy": {
+   "type": "object",
+   "properties": {
+    "stars": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000000000,
+     "description": "Звёзды, M. Масса звёздного диска."
+    },
+    "gas": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000000000,
+     "description": "Газ, M. Тормозится и сдувается при встрече."
+    },
+    "halo": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000000000,
+     "description": "Тёмное гало, M. Не светит, но держит далёкие орбиты."
+    },
+    "core": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000000000,
+     "description": "Ядро, M. Чёрная дыра в центре."
+    },
+    "starScale": {
+     "type": "number",
+     "minimum": 0.000001,
+     "maximum": 1000000000,
+     "description": "Размер диска, L. Масштаб распределения звёзд."
+    },
+    "gasScale": {
+     "type": "number",
+     "minimum": 0.000001,
+     "maximum": 1000000000,
+     "description": "Размер газа, L. Масштаб распределения газа."
+    },
+    "haloScale": {
+     "type": "number",
+     "minimum": 0.000001,
+     "maximum": 1000000000,
+     "description": "Размер гало, L. Масштаб распределения тёмной материи."
+    }
+   },
+   "required": [
+    "stars",
+    "gas",
+    "halo",
+    "core",
+    "starScale",
+    "gasScale",
+    "haloScale"
+   ],
+   "additionalProperties": false
+  },
+  "halo": {
+   "type": "object",
+   "properties": {
+    "scale": {
+     "type": "number",
+     "minimum": 0.000001,
+     "maximum": 1000000000,
+     "description": "Размер гало, L. Внутри этого размера сосредоточена примерно треть массы."
+    }
+   },
+   "required": [
+    "scale"
+   ],
+   "additionalProperties": false
+  },
+  "cloud": {
+   "type": "object",
+   "properties": {
+    "scale": {
+     "type": "number",
+     "minimum": 1e-9,
+     "maximum": 1000000000000,
+     "description": "Размер облака, L. Радиус, по которому считается средняя плотность."
+    },
+    "temperature": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000000000,
+     "description": "Температура, K. Холодное облако сжимается."
+    },
+    "speed": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000000,
+     "description": "Скорость разлёта, L/T. Больше нуля у выбросов."
+    },
+    "metal": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1,
+     "description": "Доля тяжёлых элементов, доля. Переходит рождённой звезде."
+    },
+    "glow": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1e+30
+    },
+    "dense": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000000000000
+    },
+    "settled": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "scale",
+    "temperature",
+    "speed",
+    "metal",
+    "glow",
+    "dense",
+    "settled"
+   ],
+   "additionalProperties": false
+  },
+  "net_idealism": {
+   "type": "object",
+   "properties": {
+    "rules": {
+     "const": 1
+    },
+    "counters": {
+     "type": "object",
+     "properties": {
+      "node": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "record": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      }
+     },
+     "required": [
+      "node",
+      "record"
+     ],
+     "additionalProperties": false
+    },
+    "features": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 200
+       }
+      },
+      "required": [
+       "id",
+       "name"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 12
+    },
+    "values": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000000
+    },
+    "links": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "b": {
+        "type": "string",
+        "maxLength": 200
+       }
+      },
+      "required": [
+       "a",
+       "b"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 1000
+    },
+    "streams": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "community": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "primal": {
+        "type": "boolean"
+       },
+       "view": {
+        "type": "object",
+        "propertyNames": {
+         "pattern": "^f\\d{1,2}$"
+        },
+        "additionalProperties": {
+         "type": "object",
+         "properties": {
+          "value": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 1000000000000
+          },
+          "t": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "value",
+          "t"
+         ],
+         "additionalProperties": false
+        }
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "community",
+       "primal",
+       "view"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 200
+    },
+    "records": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^r\\d{4,}$"
+       },
+       "stream": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "feature": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "value": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "t": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "id",
+       "stream",
+       "feature",
+       "value",
+       "t"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 1000
+    },
+    "common": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "world": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "feature": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "status": {
+        "enum": [
+         "open",
+         "settled",
+         "conflict"
+        ]
+       },
+       "value": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "sources": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^r\\d{4,}$"
+        },
+        "maxItems": 1000
+       }
+      },
+      "required": [
+       "world",
+       "feature",
+       "status",
+       "value",
+       "sources"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 1000
+    }
+   },
+   "required": [
+    "rules",
+    "counters",
+    "features",
+    "values",
+    "links",
+    "streams",
+    "records",
+    "common"
+   ],
+   "additionalProperties": false
+  },
+  "net_panpsychism": {
+   "type": "object",
+   "properties": {
+    "rules": {
+     "const": 1
+    },
+    "counters": {
+     "type": "object",
+     "properties": {},
+     "required": [],
+     "additionalProperties": false
+    },
+    "elements": {
+     "type": "object",
+     "propertyNames": {
+      "pattern": "^c\\d{4,}$"
+     },
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "maxItems": 2
+       },
+       "inner": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      },
+      "required": [
+       "x",
+       "inner"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "flows": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string",
+        "pattern": "^c\\d{4,}$"
+       },
+       "b": {
+        "type": "string",
+        "pattern": "^c\\d{4,}$"
+       },
+       "ab": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "ba": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      },
+      "required": [
+       "a",
+       "b",
+       "ab",
+       "ba"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 512
+    },
+    "inside": {
+     "type": "object",
+     "propertyNames": {
+      "pattern": "^s\\d{4,}$"
+     },
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "pattern": "^s\\d{4,}$"
+        },
+        "members": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "pattern": "^c\\d{4,}$"
+         },
+         "maxItems": 1000
+        },
+        "memory": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "pattern": "^r\\d{4,}$"
+         },
+         "maxItems": 1000
+        }
+       },
+       "required": [
+        "id",
+        "members",
+        "memory"
+       ],
+       "additionalProperties": false
+      },
+      "maxItems": 1000
+     }
+    },
+    "minds": {
+     "$ref": "#/$defs/minds"
+    }
+   },
+   "required": [
+    "rules",
+    "counters",
+    "elements",
+    "flows",
+    "inside",
+    "minds"
+   ],
+   "additionalProperties": false
+  },
+  "net_process": {
+   "type": "object",
+   "properties": {
+    "rules": {
+     "const": 1
+    },
+    "counters": {
+     "type": "object",
+     "properties": {
+      "node": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "part": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      }
+     },
+     "required": [
+      "node",
+      "part"
+     ],
+     "additionalProperties": false
+    },
+    "links": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "b": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       }
+      },
+      "required": [
+       "a",
+       "b"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 1000
+    },
+    "chains": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "parts": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^p\\d{4,}$"
+          },
+          "role": {
+           "type": "string",
+           "maxLength": 200
+          },
+          "since": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "id",
+          "role",
+          "since"
+         ],
+         "additionalProperties": false
+        },
+        "maxItems": 24
+       },
+       "form": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 200
+        },
+        "maxItems": 24
+       },
+       "first": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^p\\d{4,}$"
+        },
+        "maxItems": 24
+       },
+       "born": {
+        "type": "number"
+       },
+       "beat": {
+        "type": "number"
+       },
+       "n": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "turn": {
+        "type": "number"
+       },
+       "running": {
+        "type": "boolean"
+       },
+       "broken": {},
+       "copyOf": {
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^n\\d{4,}$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "parts",
+       "form",
+       "first",
+       "born",
+       "beat",
+       "n",
+       "turn",
+       "running",
+       "broken",
+       "copyOf"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 40
+    },
+    "events": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "chain": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "n": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "t": {
+        "type": "number"
+       },
+       "causes": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 200
+        },
+        "maxItems": 64
+       },
+       "rule": {
+        "enum": [
+         "start",
+         "copy",
+         "continue",
+         "replace"
+        ]
+       },
+       "changed": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 200
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "chain",
+       "n",
+       "t",
+       "causes",
+       "rule",
+       "changed"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 20000
+    },
+    "folds": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "chain": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "from": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "to": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "changes": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "causes": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 200
+        },
+        "maxItems": 64
+       },
+       "refs": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "n": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 1000000000000
+          },
+          "cause": {
+           "type": "string",
+           "maxLength": 200
+          }
+         },
+         "required": [
+          "n",
+          "cause"
+         ],
+         "additionalProperties": false
+        },
+        "maxItems": 200000
+       },
+       "start": {
+        "type": "number"
+       },
+       "end": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "chain",
+       "from",
+       "to",
+       "changes",
+       "causes",
+       "refs",
+       "start",
+       "end"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 4000
+    }
+   },
+   "required": [
+    "rules",
+    "counters",
+    "links",
+    "chains",
+    "events",
+    "folds"
+   ],
+   "additionalProperties": false
+  },
+  "net_information": {
+   "type": "object",
+   "properties": {
+    "rules": {
+     "const": 1
+    },
+    "counters": {
+     "type": "object",
+     "properties": {
+      "node": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "packet": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      }
+     },
+     "required": [
+      "node",
+      "packet"
+     ],
+     "additionalProperties": false
+    },
+    "nodes": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "bits": {
+        "type": "string",
+        "pattern": "^[01]{0,4096}$"
+       },
+       "rule": {
+        "enum": [
+         "hold",
+         "copy",
+         "majority",
+         "xor"
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "bits",
+       "rule"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 64
+    },
+    "edges": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "b": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "delay": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "capacity": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "wire": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "packet": {
+           "type": "string",
+           "pattern": "^m\\d{4,}$"
+          },
+          "to": {
+           "type": "string",
+           "pattern": "^n\\d{4,}$"
+          },
+          "bits": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 1000000000000
+          },
+          "due": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 1000000000000
+          },
+          "landed": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "packet",
+          "to",
+          "bits",
+          "due",
+          "landed"
+         ],
+         "additionalProperties": false
+        },
+        "maxItems": 100000
+       }
+      },
+      "required": [
+       "a",
+       "b",
+       "delay",
+       "capacity",
+       "wire"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 1000
+    },
+    "packets": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^m\\d{4,}$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "bits": {
+        "type": "string",
+        "pattern": "^[01]{0,4096}$"
+       },
+       "from": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "to": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "path": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^n\\d{4,}$"
+        },
+        "maxItems": 64
+       },
+       "at": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "held": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "moving": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "sent": {
+        "type": "number"
+       },
+       "waits": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "bits",
+       "from",
+       "to",
+       "path",
+       "at",
+       "held",
+       "moving",
+       "sent",
+       "waits"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 200
+    },
+    "done": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^m\\d{4,}$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "from": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "to": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "bits": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "sent": {
+        "type": "number"
+       },
+       "got": {
+        "type": "number"
+       },
+       "waits": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "from",
+       "to",
+       "bits",
+       "sent",
+       "got",
+       "waits"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 1000
+    },
+    "past": {},
+    "ops": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000000
+    },
+    "dropped": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000000
+    }
+   },
+   "required": [
+    "rules",
+    "counters",
+    "nodes",
+    "edges",
+    "packets",
+    "done",
+    "past",
+    "ops",
+    "dropped"
+   ],
+   "additionalProperties": false
+  },
+  "net_emergentism": {
+   "type": "object",
+   "properties": {
+    "rules": {
+     "const": 1
+    },
+    "counters": {
+     "type": "object",
+     "properties": {
+      "node": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "group": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      }
+     },
+     "required": [
+      "node",
+      "group"
+     ],
+     "additionalProperties": false
+    },
+    "nodes": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "facts": {
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 1000000000000
+        },
+        "maxItems": 64
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "facts"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 100
+    },
+    "edges": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "b": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "flow": {
+        "type": "number"
+       },
+       "count": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "hold": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "a",
+       "b",
+       "flow",
+       "count",
+       "hold"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 1000
+    },
+    "groups": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^g\\d{4,}$"
+       },
+       "members": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^n\\d{4,}$"
+        },
+        "maxItems": 1000
+       },
+       "born": {
+        "type": "number"
+       },
+       "memory": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       }
+      },
+      "required": [
+       "id",
+       "members",
+       "born",
+       "memory"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 1000
+    }
+   },
+   "required": [
+    "rules",
+    "counters",
+    "nodes",
+    "edges",
+    "groups"
+   ],
+   "additionalProperties": false
+  },
+  "net_holography": {
+   "type": "object",
+   "properties": {
+    "rules": {
+     "const": 1
+    },
+    "counters": {
+     "type": "object",
+     "properties": {},
+     "required": [],
+     "additionalProperties": false
+    },
+    "width": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000000
+    },
+    "height": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000000
+    },
+    "marks": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000000000
+     },
+     "maxItems": 100
+    },
+    "last": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000000000
+     },
+     "maxItems": 100
+    },
+    "blocked": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000000
+    },
+    "moved": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000000
+    },
+    "same": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "rules",
+    "counters",
+    "width",
+    "height",
+    "marks",
+    "last",
+    "blocked",
+    "moved",
+    "same"
+   ],
+   "additionalProperties": false
+  },
+  "net_twolevel": {
+   "type": "object",
+   "properties": {
+    "rules": {
+     "const": 1
+    },
+    "counters": {
+     "type": "object",
+     "properties": {
+      "node": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      }
+     },
+     "required": [
+      "node"
+     ],
+     "additionalProperties": false
+    },
+    "nodes": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "gap": {
+        "type": "number"
+       },
+       "since": {
+        "type": "number"
+       },
+       "level": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "seen": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "ups": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "gap",
+       "since",
+       "level",
+       "seen",
+       "ups"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 24
+    },
+    "curve": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "node": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "t": {
+        "type": "number"
+       },
+       "chance": {
+        "type": "number"
+       },
+       "share": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      },
+      "required": [
+       "node",
+       "t",
+       "chance",
+       "share"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 240
+    },
+    "beat": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "rules",
+    "counters",
+    "nodes",
+    "curve",
+    "beat"
+   ],
+   "additionalProperties": false
+  },
+  "net_agent": {
+   "type": "object",
+   "properties": {
+    "rules": {
+     "const": 1
+    },
+    "counters": {
+     "type": "object",
+     "properties": {
+      "node": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "agent": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      }
+     },
+     "required": [
+      "node",
+      "agent"
+     ],
+     "additionalProperties": false
+    },
+    "nodes": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "x": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "maxItems": 2
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "x"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 100
+    },
+    "edges": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "b": {
+        "type": "string",
+        "pattern": "^n\\d{4,}$"
+       },
+       "open": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "a",
+       "b",
+       "open"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 1000
+    },
+    "agents": {
+     "type": "array",
+     "items": {},
+     "maxItems": 12
+    },
+    "beat": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "rules",
+    "counters",
+    "nodes",
+    "edges",
+    "agents",
+    "beat"
+   ],
+   "additionalProperties": false
+  },
+  "structures": {
+   "type": "object",
+   "properties": {
+    "rules": {
+     "type": "object",
+     "properties": {
+      "gate.pass": {
+       "const": 1
+      },
+      "gate.loss": {
+       "const": 1
+      },
+      "string.line": {
+       "const": 1
+      },
+      "zone.law": {
+       "const": 1
+      }
+     },
+     "required": [
+      "gate.pass",
+      "gate.loss",
+      "string.line",
+      "zone.law"
+     ],
+     "additionalProperties": false
+    },
+    "counters": {
+     "type": "object",
+     "properties": {
+      "gate": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "string": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "transit": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "zone": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      }
+     },
+     "required": [
+      "gate",
+      "string",
+      "transit",
+      "zone"
+     ],
+     "additionalProperties": false
+    },
+    "gates": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^h\\d{3,}$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "a": {
+        "type": "object",
+        "properties": {
+         "x": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "n": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "r": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.7976931348623157e+308
+         },
+         "open": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "x",
+         "n",
+         "r",
+         "open"
+        ],
+        "additionalProperties": false
+       },
+       "b": {
+        "type": "object",
+        "properties": {
+         "x": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "n": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "r": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.7976931348623157e+308
+         },
+         "open": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "x",
+         "n",
+         "r",
+         "open"
+        ],
+        "additionalProperties": false
+       },
+       "delay": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "capacity": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "classes": {
+        "type": "array",
+        "items": {
+         "enum": [
+          "star",
+          "planet",
+          "moon",
+          "whitedwarf",
+          "neutronstar",
+          "blackhole",
+          "quasar",
+          "galaxy",
+          "halo",
+          "cloud",
+          "body",
+          "tracer"
+         ]
+        },
+        "uniqueItems": true
+       },
+       "cooldown": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "loss": {
+        "enum": [
+         "return",
+         "lose",
+         "hold"
+        ]
+       },
+       "cool": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "body": {
+           "type": "string",
+           "maxLength": 120
+          },
+          "until": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "body",
+          "until"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "passed": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "a",
+       "b",
+       "delay",
+       "capacity",
+       "classes",
+       "cooldown",
+       "loss",
+       "cool",
+       "passed"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 32
+    },
+    "strings": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^l\\d{3,}$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "a": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "b": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "tension": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "core": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "mode": {
+        "enum": [
+         "active",
+         "decor"
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "a",
+       "b",
+       "tension",
+       "core",
+       "mode"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 32
+    },
+    "zones": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^z\\d{3,}$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "x": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "r": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "drag": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "push": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "from": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "until": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "x",
+       "r",
+       "drag",
+       "push",
+       "from",
+       "until"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 32
+    },
+    "transit": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^x\\d{3,}$"
+       },
+       "gate": {
+        "type": "string"
+       },
+       "from": {
+        "enum": [
+         "a",
+         "b"
+        ]
+       },
+       "body": {
+        "$ref": "#/$defs/body"
+       },
+       "place": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "v": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "entered": {
+        "type": "number"
+       },
+       "due": {
+        "type": "number"
+       },
+       "waiting": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "id",
+       "gate",
+       "from",
+       "body",
+       "place",
+       "v",
+       "entered",
+       "due",
+       "waiting"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [
+    "rules",
+    "counters",
+    "gates",
+    "strings",
+    "zones",
+    "transit"
+   ],
+   "additionalProperties": false
+  },
+  "study": {
+   "type": "object",
+   "properties": {
+    "rules": {
+     "type": "object",
+     "properties": {
+      "study.measure": {
+       "const": 1
+      },
+      "study.test": {
+       "const": 1
+      }
+     },
+     "required": [
+      "study.measure",
+      "study.test"
+     ],
+     "additionalProperties": false
+    },
+    "hidden": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "noise": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1.7976931348623157e+308
+    },
+    "every": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000000
+    },
+    "probes": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000000
+    },
+    "tries": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000000
+    },
+    "span": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1.7976931348623157e+308
+    },
+    "launched": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "t": {
+        "type": "number"
+       },
+       "x": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "v": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       }
+      },
+      "required": [
+       "id",
+       "t",
+       "x",
+       "v"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 12
+    },
+    "log": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "body": {
+        "type": "string"
+       },
+       "t": {
+        "type": "number"
+       },
+       "x": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       }
+      },
+      "required": [
+       "body",
+       "t",
+       "x"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 6000
+    },
+    "model": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "bodies": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "m": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1.7976931348623157e+308
+           },
+           "x": {
+            "type": "array",
+            "items": {
+             "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+           },
+           "v": {
+            "type": "array",
+            "items": {
+             "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+           }
+          },
+          "required": [
+           "m",
+           "x",
+           "v"
+          ],
+          "additionalProperties": false
+         },
+         "minItems": 1,
+         "maxItems": 3
+        }
+       },
+       "required": [
+        "bodies"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "tests": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "t": {
+        "type": "number"
+       },
+       "launch": {
+        "type": "object",
+        "properties": {
+         "t": {
+          "type": "number"
+         },
+         "x": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         "v": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+         }
+        },
+        "required": [
+         "t",
+         "x",
+         "v"
+        ],
+        "additionalProperties": false
+       },
+       "rows": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "t": {
+           "type": "number"
+          },
+          "x": {
+           "type": "array",
+           "items": {
+            "type": "number"
+           },
+           "minItems": 3,
+           "maxItems": 3
+          }
+         },
+         "required": [
+          "t",
+          "x"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "chi2": {
+        "type": "number"
+       },
+       "n": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "right": {
+        "type": "boolean"
+       },
+       "model": {
+        "type": "object",
+        "properties": {
+         "bodies": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "m": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 1.7976931348623157e+308
+            },
+            "x": {
+             "type": "array",
+             "items": {
+              "type": "number"
+             },
+             "minItems": 3,
+             "maxItems": 3
+            },
+            "v": {
+             "type": "array",
+             "items": {
+              "type": "number"
+             },
+             "minItems": 3,
+             "maxItems": 3
+            }
+           },
+           "required": [
+            "m",
+            "x",
+            "v"
+           ],
+           "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 3
+         }
+        },
+        "required": [
+         "bodies"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "t",
+       "launch",
+       "rows",
+       "chi2",
+       "n",
+       "right",
+       "model"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 3
+    }
+   },
+   "required": [
+    "rules",
+    "hidden",
+    "noise",
+    "every",
+    "probes",
+    "tries",
+    "span",
+    "launched",
+    "log",
+    "model",
+    "tests"
+   ],
+   "additionalProperties": false
+  },
+  "life": {
+   "type": "object",
+   "properties": {
+    "rules": {
+     "type": "object",
+     "properties": {
+      "life.cells": {
+       "const": 1
+      },
+      "life.origin": {
+       "const": 1
+      },
+      "life.line": {
+       "const": 1
+      }
+     },
+     "required": [
+      "life.cells",
+      "life.origin",
+      "life.line"
+     ],
+     "additionalProperties": false
+    },
+    "counters": {
+     "type": "object",
+     "properties": {
+      "line": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "step": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      }
+     },
+     "required": [
+      "line",
+      "step"
+     ],
+     "additionalProperties": false
+    },
+    "acc": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1.7976931348623157e+308
+    },
+    "list": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "body": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "water": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "air": {
+        "type": "number"
+       },
+       "made": {
+        "type": "number",
+        "minimum": -0.5,
+        "maximum": 0.5
+       },
+       "births": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "deaths": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "gone": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "age": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "split": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "cells": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "area": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1.7976931348623157e+308
+          },
+          "energy": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1.7976931348623157e+308
+          },
+          "material": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1.7976931348623157e+308
+          },
+          "waste": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1.7976931348623157e+308
+          },
+          "ready": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1.7976931348623157e+308
+          },
+          "charge": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1.7976931348623157e+308
+          },
+          "acc": {
+           "type": "object",
+           "properties": {
+            "light": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 1.7976931348623157e+308
+            },
+            "peak": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 1.7976931348623157e+308
+            },
+            "time": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 1.7976931348623157e+308
+            },
+            "min": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 1.7976931348623157e+308
+            },
+            "max": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 1.7976931348623157e+308
+            },
+            "heat": {
+             "type": "number",
+             "minimum": 0,
+             "maximum": 1.7976931348623157e+308
+            }
+           },
+           "required": [
+            "light",
+            "peak",
+            "time",
+            "min",
+            "max",
+            "heat"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "required": [
+          "area",
+          "energy",
+          "material",
+          "waste",
+          "ready",
+          "charge",
+          "acc"
+         ],
+         "additionalProperties": false
+        },
+        "minItems": 4,
+        "maxItems": 4,
+        "description": "север-вода, север-суша, юг-вода, юг-суша"
+       },
+       "lines": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^l\\d{4,}$"
+          },
+          "parent": {
+           "anyOf": [
+            {
+             "type": "string",
+             "pattern": "^l\\d{4,}$"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "root": {
+           "type": "string",
+           "pattern": "^l\\d{4,}$"
+          },
+          "origin": {
+           "enum": [
+            "genesis",
+            "mutation",
+            "migration",
+            "implant",
+            "script"
+           ]
+          },
+          "born": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1.7976931348623157e+308
+          },
+          "gen": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1.7976931348623157e+308
+          },
+          "births": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1.7976931348623157e+308
+          },
+          "balance": {
+           "type": "number"
+          },
+          "guild": {
+           "enum": [
+            "producer",
+            "decomposer",
+            "consumer",
+            "parasite"
+           ]
+          },
+          "medium": {
+           "enum": [
+            "sea",
+            "land"
+           ]
+          },
+          "tOpt": {
+           "type": "number",
+           "minimum": 1,
+           "maximum": 5000,
+           "description": "Лучшая температура, K"
+          },
+          "tWidth": {
+           "type": "number",
+           "minimum": 1,
+           "maximum": 500,
+           "description": "Переносимый разброс, K"
+          },
+          "upkeep": {
+           "type": "number",
+           "minimum": 0.01,
+           "maximum": 100,
+           "description": "Цена жизни, энергии на особь за T"
+          },
+          "copyE": {
+           "type": "number",
+           "minimum": 0.01,
+           "maximum": 1000,
+           "description": "Цена копии, энергия"
+          },
+          "copyM": {
+           "type": "number",
+           "minimum": 0.01,
+           "maximum": 1000,
+           "description": "Цена копии, сырьё"
+          },
+          "rate": {
+           "type": "number",
+           "minimum": 0.01,
+           "maximum": 100,
+           "description": "Темп размножения, 1/T"
+          },
+          "eff": {
+           "type": "number",
+           "minimum": 0.01,
+           "maximum": 100,
+           "description": "Умение добывать"
+          },
+          "mut": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1,
+           "description": "Изменчивость, доля копий"
+          },
+          "spores": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1,
+           "description": "Покой, доля"
+          },
+          "complexity": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 20,
+           "description": "Сложность"
+          },
+          "n": {
+           "type": "array",
+           "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+           },
+           "minItems": 4,
+           "maxItems": 4
+          },
+          "rest": {
+           "type": "array",
+           "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+           },
+           "minItems": 4,
+           "maxItems": 4
+          }
+         },
+         "required": [
+          "id",
+          "parent",
+          "root",
+          "origin",
+          "born",
+          "gen",
+          "births",
+          "balance",
+          "guild",
+          "medium",
+          "tOpt",
+          "tWidth",
+          "upkeep",
+          "copyE",
+          "copyM",
+          "rate",
+          "eff",
+          "mut",
+          "spores",
+          "complexity",
+          "n",
+          "rest"
+         ],
+         "additionalProperties": false
+        },
+        "maxItems": 24
+       },
+       "past": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^l\\d{4,}$"
+          },
+          "parent": {
+           "anyOf": [
+            {
+             "type": "string",
+             "pattern": "^l\\d{4,}$"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "origin": {
+           "type": "string"
+          },
+          "born": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1.7976931348623157e+308
+          },
+          "gone": {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1.7976931348623157e+308
+          },
+          "why": {
+           "type": "string"
+          },
+          "guild": {
+           "enum": [
+            "producer",
+            "decomposer",
+            "consumer",
+            "parasite"
+           ]
+          }
+         },
+         "required": [
+          "id",
+          "parent",
+          "origin",
+          "born",
+          "gone",
+          "why",
+          "guild"
+         ],
+         "additionalProperties": false
+        },
+        "maxItems": 200
+       }
+      },
+      "required": [
+       "body",
+       "water",
+       "air",
+       "made",
+       "births",
+       "deaths",
+       "gone",
+       "age",
+       "split",
+       "cells",
+       "lines",
+       "past"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 64
+    }
+   },
+   "required": [
+    "rules",
+    "counters",
+    "acc",
+    "list"
+   ],
+   "additionalProperties": false
+  },
+  "minds": {
+   "type": "object",
+   "properties": {
+    "rules": {
+     "type": "object",
+     "properties": {
+      "mind.bond": {
+       "const": 1
+      },
+      "mind.memory": {
+       "const": 1
+      },
+      "mind.identity": {
+       "const": 1
+      }
+     },
+     "required": [
+      "mind.bond",
+      "mind.memory",
+      "mind.identity"
+     ],
+     "additionalProperties": false
+    },
+    "counters": {
+     "type": "object",
+     "properties": {
+      "carrier": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "subject": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "record": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      }
+     },
+     "required": [
+      "carrier",
+      "subject",
+      "record"
+     ],
+     "additionalProperties": false
+    },
+    "carriers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^c\\d{4,}$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 200
+       },
+       "body": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 120
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "born": {
+        "type": "number"
+       },
+       "running": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "body",
+       "born",
+       "running"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 64
+    },
+    "links": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string",
+        "pattern": "^c\\d{4,}$"
+       },
+       "b": {
+        "type": "string",
+        "pattern": "^c\\d{4,}$"
+       },
+       "hold": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "slack": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "bound": {
+        "type": "boolean"
+       },
+       "strength": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      },
+      "required": [
+       "a",
+       "b",
+       "hold",
+       "slack",
+       "bound",
+       "strength"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 512
+    },
+    "subjects": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^s\\d{4,}$"
+       },
+       "members": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^c\\d{4,}$"
+        },
+        "minItems": 1
+       },
+       "core": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^c\\d{4,}$"
+        }
+       },
+       "memory": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^r\\d{4,}$"
+          },
+          "by": {
+           "type": "string",
+           "pattern": "^c\\d{4,}$"
+          },
+          "t": {
+           "type": "number"
+          },
+          "text": {
+           "type": "string",
+           "maxLength": 200
+          }
+         },
+         "required": [
+          "id",
+          "by",
+          "t",
+          "text"
+         ],
+         "additionalProperties": false
+        },
+        "maxItems": 400
+       },
+       "parents": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^s\\d{4,}$"
+        }
+       },
+       "born": {
+        "type": "number"
+       },
+       "running": {
+        "type": "boolean"
+       },
+       "gap": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "from": {
+            "type": "number"
+           },
+           "to": {
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          },
+          "required": [
+           "from",
+           "to"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "copyOf": {
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^s\\d{4,}$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "members",
+       "core",
+       "memory",
+       "parents",
+       "born",
+       "running",
+       "gap",
+       "copyOf"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "past": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^s\\d{4,}$"
+       },
+       "members": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^c\\d{4,}$"
+        }
+       },
+       "core": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^c\\d{4,}$"
+        }
+       },
+       "memory": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^r\\d{4,}$"
+        }
+       },
+       "parents": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^s\\d{4,}$"
+        }
+       },
+       "born": {
+        "type": "number"
+       },
+       "gone": {
+        "type": "number"
+       },
+       "why": {
+        "type": "string"
+       },
+       "copyOf": {
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^s\\d{4,}$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "members",
+       "core",
+       "memory",
+       "parents",
+       "born",
+       "gone",
+       "why",
+       "copyOf"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 200
+    }
+   },
+   "required": [
+    "rules",
+    "counters",
+    "carriers",
+    "links",
+    "subjects",
+    "past"
+   ],
+   "additionalProperties": false
+  },
+  "society": {
+   "type": "object",
+   "properties": {
+    "rules": {
+     "type": "object",
+     "properties": {
+      "group.step": {
+       "const": 1
+      },
+      "group.archive": {
+       "const": 1
+      },
+      "message.front": {
+       "const": 1
+      },
+      "probe.flight": {
+       "const": 1
+      },
+      "front.matter": {
+       "const": 1
+      }
+     },
+     "required": [
+      "group.step",
+      "group.archive",
+      "message.front",
+      "probe.flight",
+      "front.matter"
+     ],
+     "additionalProperties": false
+    },
+    "counters": {
+     "type": "object",
+     "properties": {
+      "group": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "record": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "message": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "probe": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "step": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      }
+     },
+     "required": [
+      "group",
+      "record",
+      "message",
+      "probe",
+      "step"
+     ],
+     "additionalProperties": false
+    },
+    "acc": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1.7976931348623157e+308
+    },
+    "ended": {
+     "type": "boolean"
+    },
+    "fronts": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "tracks": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "minItems": 6,
+       "maxItems": 6
+      },
+      "maxItems": 210
+     }
+    },
+    "groups": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^g\\d{4,}$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "body": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "line": {
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^l\\d{4,}$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "people": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "energy": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "goal": {
+        "enum": [
+         "survive",
+         "know",
+         "spread"
+        ]
+       },
+       "tech": {
+        "type": "array",
+        "items": {
+         "enum": [
+          "writing",
+          "optics",
+          "power",
+          "radio",
+          "physics",
+          "flight",
+          "computing"
+         ]
+        },
+        "uniqueItems": true
+       },
+       "shelter": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "archive": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "description": "Запись архива: что, кем, когда случилось, когда стало известно, с какой точностью",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "by": {
+           "type": "string"
+          },
+          "topic": {
+           "enum": [
+            "flux",
+            "flash",
+            "end",
+            "claim",
+            "place",
+            "orbit"
+           ]
+          },
+          "about": {
+           "type": "string"
+          },
+          "value": {
+           "type": "number"
+          },
+          "error": {
+           "type": "number"
+          },
+          "unit": {
+           "type": "string"
+          },
+          "event": {
+           "type": "number"
+          },
+          "span": {
+           "type": "number"
+          },
+          "received": {
+           "type": "number"
+          },
+          "limit": {
+           "type": "number"
+          },
+          "missed": {
+           "type": "boolean"
+          },
+          "repeats": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 1000000000000
+          },
+          "via": {
+           "enum": [
+            "own",
+            "message",
+            "probe"
+           ]
+          },
+          "from": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "device": {
+           "type": "string"
+          },
+          "noise": {
+           "type": "number"
+          },
+          "x": {
+           "type": "array",
+           "items": {
+            "type": "number"
+           },
+           "minItems": 3,
+           "maxItems": 3
+          },
+          "speed": {
+           "anyOf": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "text": {
+           "type": "string"
+          },
+          "n": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 1000000000000
+          }
+         },
+         "required": [
+          "id",
+          "by",
+          "topic",
+          "about",
+          "value",
+          "error",
+          "event",
+          "received",
+          "via"
+         ],
+         "additionalProperties": false
+        },
+        "maxItems": 400
+       },
+       "hypotheses": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "about": {
+           "type": "string"
+          },
+          "claim": {
+           "enum": [
+            "steady",
+            "fading",
+            "growing"
+           ]
+          },
+          "slope": {
+           "type": "number"
+          },
+          "error": {
+           "type": "number"
+          },
+          "at": {
+           "type": "number"
+          },
+          "level": {
+           "type": "number"
+          },
+          "made": {
+           "type": "number"
+          },
+          "used": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "hits": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 1000000000000
+          },
+          "misses": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 1000000000000
+          },
+          "last": {
+           "anyOf": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "status": {
+           "enum": [
+            "open",
+            "confirmed",
+            "refuted"
+           ]
+          }
+         },
+         "required": [
+          "about",
+          "claim",
+          "slope",
+          "error",
+          "at",
+          "level",
+          "made",
+          "used",
+          "hits",
+          "misses",
+          "last",
+          "status"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "order": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "deed": {
+            "enum": [
+             "shelter",
+             "migrate",
+             "warn",
+             "publish",
+             "learn",
+             "repeat",
+             "observe",
+             "model",
+             "probe",
+             "trade",
+             "change",
+             "rest"
+            ]
+           },
+           "args": {
+            "type": "object"
+           }
+          },
+          "required": [
+           "deed",
+           "args"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "last": {
+        "anyOf": [
+         {
+          "enum": [
+           "shelter",
+           "migrate",
+           "warn",
+           "publish",
+           "learn",
+           "repeat",
+           "observe",
+           "model",
+           "probe",
+           "trade",
+           "change",
+           "rest"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "born": {
+        "type": "number"
+       },
+       "parents": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^g\\d{4,}$"
+        }
+       },
+       "model": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "work": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "seen": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "sent": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "disputes": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "body",
+       "line",
+       "people",
+       "energy",
+       "goal",
+       "tech",
+       "shelter",
+       "archive",
+       "hypotheses",
+       "order",
+       "last",
+       "born",
+       "parents",
+       "model",
+       "work",
+       "seen",
+       "sent",
+       "disputes"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 32
+    },
+    "links": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string",
+        "pattern": "^g\\d{4,}$"
+       },
+       "b": {
+        "type": "string",
+        "pattern": "^g\\d{4,}$"
+       }
+      },
+      "required": [
+       "a",
+       "b"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "messages": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^m\\d{4,}$"
+       },
+       "from": {
+        "type": "string",
+        "pattern": "^g\\d{4,}$"
+       },
+       "fromName": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "to": {
+        "type": "string",
+        "pattern": "^g\\d{4,}$"
+       },
+       "x": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "t": {
+        "type": "number"
+       },
+       "speed": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "near": {
+        "type": "boolean"
+       },
+       "records": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "description": "Запись архива: что, кем, когда случилось, когда стало известно, с какой точностью",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "by": {
+           "type": "string"
+          },
+          "topic": {
+           "enum": [
+            "flux",
+            "flash",
+            "end",
+            "claim",
+            "place",
+            "orbit"
+           ]
+          },
+          "about": {
+           "type": "string"
+          },
+          "value": {
+           "type": "number"
+          },
+          "error": {
+           "type": "number"
+          },
+          "unit": {
+           "type": "string"
+          },
+          "event": {
+           "type": "number"
+          },
+          "span": {
+           "type": "number"
+          },
+          "received": {
+           "type": "number"
+          },
+          "limit": {
+           "type": "number"
+          },
+          "missed": {
+           "type": "boolean"
+          },
+          "repeats": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 1000000000000
+          },
+          "via": {
+           "enum": [
+            "own",
+            "message",
+            "probe"
+           ]
+          },
+          "from": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "device": {
+           "type": "string"
+          },
+          "noise": {
+           "type": "number"
+          },
+          "x": {
+           "type": "array",
+           "items": {
+            "type": "number"
+           },
+           "minItems": 3,
+           "maxItems": 3
+          },
+          "speed": {
+           "anyOf": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "text": {
+           "type": "string"
+          },
+          "n": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 1000000000000
+          }
+         },
+         "required": [
+          "id",
+          "by",
+          "topic",
+          "about",
+          "value",
+          "error",
+          "event",
+          "received",
+          "via"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "event": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "from",
+       "fromName",
+       "to",
+       "x",
+       "t",
+       "speed",
+       "near",
+       "records",
+       "event"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 400
+    },
+    "probes": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^q\\d{4,}$"
+       },
+       "from": {
+        "type": "string",
+        "pattern": "^g\\d{4,}$"
+       },
+       "target": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "x": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "t": {
+        "type": "number"
+       },
+       "cargo": {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "enum": [
+           "people",
+           "records",
+           "energy",
+           "life"
+          ]
+         }
+        },
+        "required": [
+         "kind"
+        ]
+       },
+       "event": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "from",
+       "target",
+       "x",
+       "t",
+       "cargo",
+       "event"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 64
+    }
+   },
+   "required": [
+    "rules",
+    "counters",
+    "acc",
+    "ended",
+    "fronts",
+    "tracks",
+    "groups",
+    "links",
+    "messages",
+    "probes"
+   ],
+   "additionalProperties": false
+  },
+  "cosmos": {
+   "type": "object",
+   "properties": {
+    "rules": {
+     "type": "object",
+     "properties": {
+      "space.scale": {
+       "const": 1
+      },
+      "matter.source": {
+       "const": 1
+      },
+      "structure.grid": {
+       "const": 1
+      },
+      "domain.clock": {
+       "const": 1
+      },
+      "channel.parcel": {
+       "const": 1
+      }
+     },
+     "required": [
+      "space.scale",
+      "matter.source",
+      "structure.grid",
+      "domain.clock",
+      "channel.parcel"
+     ],
+     "additionalProperties": false
+    },
+    "s": {
+     "type": "number",
+     "minimum": -600,
+     "maximum": 600,
+     "description": "ln a"
+    },
+    "shift": {
+     "type": "number"
+    },
+    "since": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1.7976931348623157e+308
+    },
+    "volume": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1.7976931348623157e+308
+    },
+    "mass": {
+     "type": "number"
+    },
+    "made": {
+     "type": "number"
+    },
+    "lost": {
+     "type": "number"
+    },
+    "temp": {
+     "type": "number"
+    },
+    "phase": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "markers": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+     },
+     "maxItems": 512
+    },
+    "grid": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "n": {
+         "type": "integer",
+         "minimum": 4,
+         "maximum": 40
+        },
+        "size": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1.7976931348623157e+308
+        },
+        "gas": {
+         "type": "array",
+         "items": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.7976931348623157e+308
+         }
+        },
+        "temp": {
+         "type": "array",
+         "items": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.7976931348623157e+308
+         }
+        },
+        "metal": {
+         "type": "array",
+         "items": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.7976931348623157e+308
+         }
+        },
+        "px": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        },
+        "py": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        },
+        "wait": {
+         "type": "array",
+         "items": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.7976931348623157e+308
+         }
+        },
+        "count": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 1000000000000
+        },
+        "halos": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string",
+            "maxLength": 120
+           },
+           "cell": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+           },
+           "sources": {
+            "type": "array",
+            "items": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 1000000000000
+            }
+           },
+           "event": {
+            "anyOf": [
+             {
+              "type": "string",
+              "maxLength": 120
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "born": {
+            "type": "number"
+           },
+           "gas": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1.7976931348623157e+308
+           },
+           "metal": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1.7976931348623157e+308
+           },
+           "next": {
+            "type": "number"
+           },
+           "stars": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "m": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1.7976931348623157e+308
+              },
+              "disk": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1.7976931348623157e+308
+              },
+              "planets": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1.7976931348623157e+308
+              },
+              "metal": {
+               "type": "number",
+               "minimum": 0,
+               "maximum": 1.7976931348623157e+308
+              },
+              "born": {
+               "type": "number"
+              },
+              "event": {
+               "anyOf": [
+                {
+                 "type": "string",
+                 "maxLength": 120
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "alive": {
+               "type": "boolean"
+              },
+              "tried": {
+               "type": "boolean"
+              }
+             },
+             "required": [
+              "m",
+              "disk",
+              "planets",
+              "metal",
+              "born",
+              "event",
+              "alive",
+              "tried"
+             ],
+             "additionalProperties": false
+            }
+           },
+           "past": {
+            "type": "object",
+            "properties": {
+             "count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+             },
+             "m": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1.7976931348623157e+308
+             },
+             "disk": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1.7976931348623157e+308
+             },
+             "planets": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1.7976931348623157e+308
+             },
+             "heavy": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1.7976931348623157e+308
+             }
+            },
+            "required": [
+             "count",
+             "m",
+             "disk",
+             "planets",
+             "heavy"
+            ],
+            "additionalProperties": false
+           }
+          },
+          "required": [
+           "id",
+           "cell",
+           "sources",
+           "event",
+           "born",
+           "gas",
+           "metal",
+           "next",
+           "stars",
+           "past"
+          ],
+          "additionalProperties": false
+         }
+        }
+       },
+       "required": [
+        "n",
+        "size",
+        "gas",
+        "temp",
+        "metal",
+        "px",
+        "py",
+        "wait",
+        "count",
+        "halos"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "domains": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^d\\d+$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "x": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "per": {
+        "type": "object",
+        "properties": {
+         "num": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+         },
+         "den": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+         }
+        },
+        "required": [
+         "num",
+         "den"
+        ],
+        "additionalProperties": false
+       },
+       "base": {
+        "type": "object",
+        "properties": {
+         "tick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+         },
+         "own": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+         }
+        },
+        "required": [
+         "tick",
+         "own"
+        ],
+        "additionalProperties": false
+       },
+       "world": {
+        "$ref": "#/$defs/world"
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "x",
+       "per",
+       "base",
+       "world"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 16
+    },
+    "channels": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^k\\d+$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "from": {
+        "type": "string"
+       },
+       "to": {
+        "type": "string"
+       },
+       "kind": {
+        "enum": [
+         "mass",
+         "signal"
+        ]
+       },
+       "mode": {
+        "enum": [
+         "fixed",
+         "light"
+        ]
+       },
+       "delay": {
+        "type": "number"
+       },
+       "factor": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "amount": {
+        "type": "number"
+       },
+       "every": {
+        "type": "number"
+       },
+       "source": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 120
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "target": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 120
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "last": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "dry": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "from",
+       "to",
+       "kind",
+       "mode",
+       "delay",
+       "factor",
+       "amount",
+       "every",
+       "source",
+       "target",
+       "last",
+       "dry"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "branes": {
+     "type": "object",
+     "properties": {
+      "gap": {
+       "type": "number"
+      },
+      "speed": {
+       "type": "number"
+      },
+      "layers": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "maxLength": 120
+         },
+         "stock": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.7976931348623157e+308
+         }
+        },
+        "required": [
+         "name",
+         "stock"
+        ],
+        "additionalProperties": false
+       },
+       "minItems": 2,
+       "maxItems": 2
+      },
+      "touches": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "given": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "minItems": 2,
+       "maxItems": 2
+      }
+     },
+     "required": [
+      "gap",
+      "speed",
+      "layers",
+      "touches",
+      "given"
+     ],
+     "additionalProperties": false
+    },
+    "quantum": {
+     "type": "object",
+     "properties": {
+      "states": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "minItems": 2,
+       "maxItems": 8
+      },
+      "matrix": {
+       "type": "array",
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        }
+       }
+      },
+      "now": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "start": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "acc": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1.7976931348623157e+308
+      },
+      "steps": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "jumps": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "copies": {
+       "type": "array",
+       "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "minItems": 1,
+       "maxItems": 2000
+      },
+      "expect": {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.000000001
+       }
+      }
+     },
+     "required": [
+      "states",
+      "matrix",
+      "now",
+      "start",
+      "acc",
+      "steps",
+      "jumps",
+      "copies",
+      "expect"
+     ],
+     "additionalProperties": false
+    },
+    "parcels": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "channel": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "from": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "to": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "target": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 120
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "factor": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "way": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "kind": {
+        "enum": [
+         "mass",
+         "signal"
+        ]
+       },
+       "amount": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e+308
+       },
+       "sent": {
+        "type": "number"
+       },
+       "tick": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "due": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "left": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "event": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 120
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "channel",
+       "name",
+       "from",
+       "to",
+       "target",
+       "factor",
+       "way",
+       "kind",
+       "amount",
+       "sent",
+       "tick",
+       "due",
+       "left",
+       "event"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 2000
+    },
+    "counters": {
+     "type": "object",
+     "properties": {
+      "domain": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "channel": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "parcel": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      }
+     },
+     "required": [
+      "domain",
+      "channel",
+      "parcel"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "rules",
+    "s",
+    "shift",
+    "since",
+    "volume",
+    "mass",
+    "made",
+    "lost",
+    "temp",
+    "phase",
+    "markers",
+    "grid",
+    "domains",
+    "channels",
+    "parcels",
+    "counters"
+   ],
+   "additionalProperties": false
+  },
+  "body": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^b\\d{4,}$"
+    },
+    "line": {
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "star",
+      "planet",
+      "moon",
+      "whitedwarf",
+      "neutronstar",
+      "blackhole",
+      "quasar",
+      "galaxy",
+      "halo",
+      "cloud",
+      "body"
+     ]
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "m": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000000000
+    },
+    "r": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000000000
+    },
+    "x": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": -1000000000000,
+      "maximum": 1000000000000
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "v": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": -1000000000,
+      "maximum": 1000000000
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "spin": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "heat": {
+     "type": "number"
+    },
+    "parents": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "tracer": {
+     "type": "boolean"
+    },
+    "star": {
+     "$ref": "#/$defs/star"
+    },
+    "dwarf": {
+     "$ref": "#/$defs/dwarf"
+    },
+    "pulsar": {
+     "$ref": "#/$defs/pulsar"
+    },
+    "quasar": {
+     "$ref": "#/$defs/quasar"
+    },
+    "climate": {
+     "$ref": "#/$defs/climate"
+    },
+    "galaxy": {
+     "$ref": "#/$defs/galaxy"
+    },
+    "halo": {
+     "$ref": "#/$defs/halo"
+    },
+    "cloud": {
+     "$ref": "#/$defs/cloud"
+    }
+   },
+   "required": [
+    "id",
+    "line",
+    "kind",
+    "name",
+    "m",
+    "r",
+    "x",
+    "v",
+    "spin",
+    "heat",
+    "parents",
+    "tracer"
+   ],
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "star"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "star"
+      ],
+      "properties": {
+       "dwarf": false,
+       "pulsar": false,
+       "quasar": false,
+       "climate": false,
+       "galaxy": false,
+       "halo": false,
+       "cloud": false
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "planet"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "climate"
+      ],
+      "properties": {
+       "star": false,
+       "dwarf": false,
+       "pulsar": false,
+       "quasar": false,
+       "galaxy": false,
+       "halo": false,
+       "cloud": false
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "moon"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "climate"
+      ],
+      "properties": {
+       "star": false,
+       "dwarf": false,
+       "pulsar": false,
+       "quasar": false,
+       "galaxy": false,
+       "halo": false,
+       "cloud": false
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "whitedwarf"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "dwarf"
+      ],
+      "properties": {
+       "star": false,
+       "pulsar": false,
+       "quasar": false,
+       "climate": false,
+       "galaxy": false,
+       "halo": false,
+       "cloud": false
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "neutronstar"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "pulsar"
+      ],
+      "properties": {
+       "star": false,
+       "dwarf": false,
+       "quasar": false,
+       "climate": false,
+       "galaxy": false,
+       "halo": false,
+       "cloud": false
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "blackhole"
+       }
+      }
+     },
+     "then": {
+      "required": [],
+      "properties": {
+       "star": false,
+       "dwarf": false,
+       "pulsar": false,
+       "quasar": false,
+       "climate": false,
+       "galaxy": false,
+       "halo": false,
+       "cloud": false
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "quasar"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "quasar"
+      ],
+      "properties": {
+       "star": false,
+       "dwarf": false,
+       "pulsar": false,
+       "climate": false,
+       "galaxy": false,
+       "halo": false,
+       "cloud": false
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "galaxy"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "galaxy"
+      ],
+      "properties": {
+       "star": false,
+       "dwarf": false,
+       "pulsar": false,
+       "quasar": false,
+       "climate": false,
+       "halo": false,
+       "cloud": false
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "halo"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "halo"
+      ],
+      "properties": {
+       "star": false,
+       "dwarf": false,
+       "pulsar": false,
+       "quasar": false,
+       "climate": false,
+       "galaxy": false,
+       "cloud": false
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "cloud"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "cloud"
+      ],
+      "properties": {
+       "star": false,
+       "dwarf": false,
+       "pulsar": false,
+       "quasar": false,
+       "climate": false,
+       "galaxy": false,
+       "halo": false
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "body"
+       }
+      }
+     },
+     "then": {
+      "required": [],
+      "properties": {
+       "star": false,
+       "dwarf": false,
+       "pulsar": false,
+       "quasar": false,
+       "climate": false,
+       "galaxy": false,
+       "halo": false,
+       "cloud": false
+      }
+     }
+    }
+   ]
+  },
+  "command": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "tick": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000000
+    },
+    "seq": {
+     "type": "number"
+    },
+    "kind": {
+     "type": "string"
+    },
+    "actorId": {
+     "type": "string"
+    },
+    "branchId": {
+     "type": "string"
+    },
+    "payload": {}
+   },
+   "required": [
+    "id",
+    "tick",
+    "seq",
+    "kind"
+   ]
+  },
+  "external": {
+   "type": "object",
+   "properties": {
+    "energy": {
+     "type": "number"
+    },
+    "momentum": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "angular": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "mass": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "energy",
+    "momentum",
+    "angular",
+    "mass"
+   ],
+   "additionalProperties": false
+  },
+  "world": {
+   "type": "object",
+   "properties": {
+    "format": {
+     "const": "architect.world"
+    },
+    "schema": {
+     "const": "2.0"
+    },
+    "engine": {
+     "type": "string"
+    },
+    "rules": {
+     "type": "object",
+     "properties": {
+      "gravity.parts": {
+       "const": 1
+      },
+      "gravity.tree": {
+       "const": 1
+      },
+      "integrator.verlet-substeps": {
+       "const": 1
+      },
+      "contact.merge": {
+       "const": 2
+      },
+      "contact.eject": {
+       "const": 1
+      },
+      "kicks.philox": {
+       "const": 1
+      },
+      "star.table": {
+       "const": 1
+      },
+      "cloud.form": {
+       "const": 1
+      },
+      "quasar.accretion": {
+       "const": 1
+      },
+      "galaxy.encounter": {
+       "const": 1
+      },
+      "climate.hemispheres": {
+       "const": 1
+      },
+      "signal.front": {
+       "const": 1
+      }
+     },
+     "required": [
+      "gravity.parts",
+      "gravity.tree",
+      "integrator.verlet-substeps",
+      "contact.merge",
+      "contact.eject",
+      "kicks.philox",
+      "star.table",
+      "cloud.form",
+      "quasar.accretion",
+      "galaxy.encounter",
+      "climate.hemispheres",
+      "signal.front"
+     ],
+     "additionalProperties": false
+    },
+    "worldId": {
+     "type": "string"
+    },
+    "branchId": {
+     "type": "string"
+    },
+    "profile": {
+     "enum": [
+      "orbital.dimensionless.v1",
+      "planetary.v1",
+      "galactic.v1",
+      "event.network.v1",
+      "cosmic.v1"
+     ]
+    },
+    "seed": {
+     "type": "string",
+     "minLength": 1
+    },
+    "step": {
+     "type": "object",
+     "properties": {
+      "num": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "den": {
+       "type": "integer",
+       "minimum": 1
+      }
+     },
+     "required": [
+      "num",
+      "den"
+     ],
+     "additionalProperties": false
+    },
+    "params": {
+     "type": "object"
+    },
+    "tick": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000000
+    },
+    "revision": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000000
+    },
+    "halted": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "tick": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 1000000000000
+        },
+        "facts": {
+         "type": "object"
+        }
+       },
+       "required": [
+        "code",
+        "message"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "entities": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/body"
+     },
+     "maxItems": 4096
+    },
+    "pending": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/command"
+     }
+    },
+    "applied": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "counters": {
+     "type": "object",
+     "properties": {
+      "body": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "event": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "attempt": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "signal": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "instrument": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      }
+     },
+     "required": [
+      "body",
+      "event",
+      "attempt",
+      "signal",
+      "instrument"
+     ],
+     "additionalProperties": false
+    },
+    "ledger": {
+     "type": "object",
+     "properties": {
+      "external": {
+       "$ref": "#/$defs/external"
+      },
+      "exchange": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "external",
+      "exchange"
+     ],
+     "additionalProperties": false
+    },
+    "reference": {
+     "type": "object",
+     "properties": {
+      "tick": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "energy": {
+       "type": "number"
+      },
+      "scale": {
+       "type": "number"
+      },
+      "momentum": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      "angular": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      "center": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      "external": {
+       "$ref": "#/$defs/external"
+      },
+      "exchange": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "tick",
+      "energy",
+      "scale",
+      "momentum",
+      "angular",
+      "center",
+      "external",
+      "exchange"
+     ],
+     "additionalProperties": false
+    },
+    "encounters": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "b": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "since": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "held": {
+        "type": "number"
+       },
+       "cloud": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 120
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "gas": {
+        "type": "number"
+       },
+       "closest": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "a",
+       "b",
+       "since",
+       "held",
+       "cloud",
+       "gas",
+       "closest"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "signals": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "event": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "kind": {
+        "enum": [
+         "gravity",
+         "light"
+        ]
+       },
+       "strength": {
+        "type": "number"
+       },
+       "x": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       "t": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "id",
+       "event",
+       "kind",
+       "strength",
+       "x",
+       "t"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "kind": {
+        "enum": [
+         "gravity",
+         "optical"
+        ]
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "body": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 120
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "x": {
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "threshold": {
+        "type": "number"
+       },
+       "log": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "signal": {
+           "type": "string",
+           "maxLength": 120
+          },
+          "event": {
+           "type": "string",
+           "maxLength": 120
+          },
+          "emitted": {
+           "type": "number"
+          },
+          "received": {
+           "type": "number"
+          },
+          "distance": {
+           "type": "number"
+          },
+          "value": {
+           "type": "number"
+          },
+          "threshold": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "signal",
+          "event",
+          "emitted",
+          "received",
+          "distance",
+          "value",
+          "threshold"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "passed": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 120
+        }
+       }
+      },
+      "required": [
+       "id",
+       "kind",
+       "name",
+       "body",
+       "x",
+       "threshold",
+       "log",
+       "passed"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "trace": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string",
+      "maxLength": 120
+     }
+    },
+    "tasks": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "attempt": {
+        "type": "string"
+       },
+       "kind": {
+        "enum": [
+         "orbit.circular",
+         "pair.bound",
+         "star.supernova",
+         "galaxy.encounter",
+         "cosmos.starless",
+         "life.genesis",
+         "society.lastlight",
+         "society.warning",
+         "society.question",
+         "scenario.goal",
+         "inner.explain",
+         "study.solve",
+         "trace.rescue",
+         "mind.split",
+         "mind.ship"
+        ]
+       },
+       "args": {
+        "type": "object"
+       },
+       "status": {
+        "enum": [
+         "active",
+         "done",
+         "failed",
+         "cancelled",
+         "open"
+        ]
+       },
+       "reason": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "startTick": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000000
+       },
+       "endTick": {
+        "anyOf": [
+         {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "progress": {
+        "type": "object"
+       }
+      },
+      "required": [
+       "attempt",
+       "kind",
+       "args",
+       "status",
+       "progress"
+      ]
+     }
+    },
+    "party": {
+     "type": "object",
+     "properties": {
+      "role": {
+       "enum": [
+        "sandbox",
+        "architect",
+        "demiurge",
+        "researcher",
+        "inner"
+       ]
+      },
+      "scenario": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "rules": {
+       "type": "object",
+       "properties": {
+        "allow": {
+         "anyOf": [
+          {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "uniqueItems": true
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "max": {
+         "anyOf": [
+          {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 1000000000000
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "after": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1.7976931348623157e+308
+        }
+       },
+       "required": [
+        "allow",
+        "max"
+       ],
+       "additionalProperties": false
+      },
+      "acts": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "budget": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "spent": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000
+      },
+      "disclosed": {
+       "type": "boolean"
+      },
+      "group": {
+       "type": "string"
+      },
+      "known": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "kind": {
+          "enum": [
+           "planet",
+           "star",
+           "flash",
+           "group"
+          ]
+         }
+        },
+        "required": [
+         "id",
+         "kind"
+        ],
+        "additionalProperties": false
+       },
+       "maxItems": 400
+      }
+     },
+     "required": [
+      "role",
+      "scenario"
+     ],
+     "additionalProperties": false
+    },
+    "net": {},
+    "structures": {
+     "$ref": "#/$defs/structures"
+    },
+    "study": {
+     "$ref": "#/$defs/study"
+    },
+    "cosmos": {
+     "$ref": "#/$defs/cosmos"
+    },
+    "life": {
+     "$ref": "#/$defs/life"
+    },
+    "minds": {
+     "$ref": "#/$defs/minds"
+    },
+    "society": {
+     "$ref": "#/$defs/society"
+    }
+   },
+   "required": [
+    "format",
+    "schema",
+    "rules",
+    "worldId",
+    "branchId",
+    "profile",
+    "seed",
+    "step",
+    "params",
+    "tick",
+    "revision",
+    "halted",
+    "entities",
+    "pending",
+    "applied",
+    "counters",
+    "ledger",
+    "reference",
+    "encounters",
+    "signals",
+    "instruments",
+    "trace",
+    "tasks",
+    "party"
+   ],
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "profile": {
+        "const": "orbital.dimensionless.v1"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "cosmos": false,
+       "net": false,
+       "params": {
+        "type": "object",
+        "properties": {
+         "G": {
+          "description": "Гравитационная постоянная, L³/(M·T²)",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "epsilon": {
+          "description": "Смягчение ε, L",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+         },
+         "method": {
+          "description": "Расчёт сил",
+          "enum": [
+           "direct",
+           "tree"
+          ]
+         },
+         "theta": {
+          "description": "Угол раскрытия θ",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.6
+         },
+         "contact": {
+          "description": "При столкновении",
+          "enum": [
+           "merge",
+           "eject",
+           "halt"
+          ]
+         },
+         "ejectFraction": {
+          "description": "Доля выброса, доля",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.9
+         },
+         "horizon": {
+          "description": "Радиус захвата на единицу массы, L/M",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+         },
+         "c": {
+          "description": "Скорость света c, L/T",
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 1000000000
+         },
+         "noiseSigma": {
+          "description": "Случайные импульсы σ, L/T^(3/2)",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+         },
+         "evolution": {
+          "description": "Эволюция звёзд",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "tau0": {
+          "description": "Эпоха τ₀, T",
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000000000000
+         },
+         "starRadius": {
+          "description": "Радиус звезды массы 1, L",
+          "type": "number",
+          "minimum": 1e-9,
+          "maximum": 10
+         },
+         "collapse": {
+          "description": "Коллапс массивной звезды",
+          "enum": [
+           "quiet",
+           "bright"
+          ]
+         },
+         "climate": {
+          "description": "Климат планет",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "eclipses": {
+          "description": "Затмения",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "gasCooling": {
+          "description": "Время остывания газа, T",
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 1000000000000
+         },
+         "gasCold": {
+          "description": "Порог холода, K",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "gasDense": {
+          "description": "Порог плотности, M/L³",
+          "type": "number",
+          "minimum": 1e-12,
+          "maximum": 1e+30
+         },
+         "formTime": {
+          "description": "Задержка рождения, T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "formShare": {
+          "description": "Доля газа в звезду, доля",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "life": {
+          "description": "Жизнь",
+          "enum": [
+           "off",
+           "on",
+           "script"
+          ]
+         },
+         "ecoStep": {
+          "description": "Экологический шаг, T",
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 100
+         },
+         "originMode": {
+          "description": "Зарождение",
+          "enum": [
+           "random",
+           "threshold"
+          ]
+         },
+         "lambda0": {
+          "description": "Интенсивность зарождения λ₀, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "originTime": {
+          "description": "Выдержка условий, T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "lifeCapacity": {
+          "description": "Ёмкость среды, особей на планету",
+          "type": "number",
+          "minimum": 10,
+          "maximum": 10000000
+         },
+         "mutation": {
+          "description": "Множитель изменчивости",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "wasteRate": {
+          "description": "Отходы жизни, сырья на энергию",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+         },
+         "wasteLimit": {
+          "description": "Порог ядовитости, отходов на место",
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000
+         },
+         "recycle": {
+          "description": "Разложение без жизни, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "airFeedback": {
+          "description": "Отходы греют воздух",
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+         },
+         "flashLimit": {
+          "description": "Переносимая вспышка, средних потоков",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000000
+         },
+         "divisionTime": {
+          "description": "Срок разделения функций, T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "mindLevel": {
+          "description": "Порог сложности для общества",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 20
+         },
+         "mindRate": {
+          "description": "Темп возникновения общества, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+         },
+         "society": {
+          "description": "Общества",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "planStep": {
+          "description": "Стратегический шаг, T",
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000
+         },
+         "instrumentNoise": {
+          "description": "Погрешность приборов, доля",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "probeSpeed": {
+          "description": "Скорость зондов, L/T",
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 1000000000
+         },
+         "shelterTime": {
+          "description": "Срок постройки укрытия, T",
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1000000
+         },
+         "frontLimit": {
+          "description": "Стойкость к фронту вещества, M/L²",
+          "type": "number",
+          "minimum": 1e-12,
+          "maximum": 1000000000
+         },
+         "groupCapacity": {
+          "description": "Предел группы, человек",
+          "type": "number",
+          "minimum": 10,
+          "maximum": 1000000000
+         },
+         "orbitSurvey": {
+          "description": "Измерение своей орбиты",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "joinAt": {
+          "description": "Порог объединения, доля",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "joinTime": {
+          "description": "Выдержка объединения, T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "partAt": {
+          "description": "Порог распада, доля",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "partTime": {
+          "description": "Выдержка распада, T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "memoryPolicy": {
+          "description": "Кому достаётся память",
+          "enum": [
+           "copy",
+           "carrier",
+           "elder"
+          ]
+         }
+        },
+        "required": [
+         "G",
+         "epsilon",
+         "method",
+         "theta",
+         "contact",
+         "ejectFraction",
+         "horizon",
+         "c",
+         "noiseSigma",
+         "evolution",
+         "tau0",
+         "starRadius",
+         "collapse",
+         "climate",
+         "eclipses",
+         "gasCooling",
+         "gasCold",
+         "gasDense",
+         "formTime",
+         "formShare",
+         "life",
+         "ecoStep",
+         "originMode",
+         "lambda0",
+         "originTime",
+         "lifeCapacity",
+         "mutation",
+         "wasteRate",
+         "wasteLimit",
+         "recycle",
+         "airFeedback",
+         "flashLimit",
+         "divisionTime",
+         "mindLevel",
+         "mindRate",
+         "society",
+         "planStep",
+         "instrumentNoise",
+         "probeSpeed",
+         "shelterTime",
+         "frontLimit",
+         "groupCapacity",
+         "orbitSurvey",
+         "joinAt",
+         "joinTime",
+         "partAt",
+         "partTime",
+         "memoryPolicy"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "profile": {
+        "const": "planetary.v1"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "cosmos": false,
+       "net": false,
+       "params": {
+        "type": "object",
+        "properties": {
+         "G": {
+          "description": "Гравитационная постоянная, L³/(M·T²)",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "epsilon": {
+          "description": "Смягчение ε, L",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+         },
+         "method": {
+          "description": "Расчёт сил",
+          "enum": [
+           "direct",
+           "tree"
+          ]
+         },
+         "theta": {
+          "description": "Угол раскрытия θ",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.6
+         },
+         "contact": {
+          "description": "При столкновении",
+          "enum": [
+           "merge",
+           "eject",
+           "halt"
+          ]
+         },
+         "ejectFraction": {
+          "description": "Доля выброса, доля",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.9
+         },
+         "horizon": {
+          "description": "Радиус захвата на единицу массы, L/M",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+         },
+         "c": {
+          "description": "Скорость света c, L/T",
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 1000000000
+         },
+         "noiseSigma": {
+          "description": "Случайные импульсы σ, L/T^(3/2)",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+         },
+         "evolution": {
+          "description": "Эволюция звёзд",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "tau0": {
+          "description": "Эпоха τ₀, T",
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000000000000
+         },
+         "starRadius": {
+          "description": "Радиус звезды массы 1, L",
+          "type": "number",
+          "minimum": 1e-9,
+          "maximum": 10
+         },
+         "collapse": {
+          "description": "Коллапс массивной звезды",
+          "enum": [
+           "quiet",
+           "bright"
+          ]
+         },
+         "climate": {
+          "description": "Климат планет",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "eclipses": {
+          "description": "Затмения",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "gasCooling": {
+          "description": "Время остывания газа, T",
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 1000000000000
+         },
+         "gasCold": {
+          "description": "Порог холода, K",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "gasDense": {
+          "description": "Порог плотности, M/L³",
+          "type": "number",
+          "minimum": 1e-12,
+          "maximum": 1e+30
+         },
+         "formTime": {
+          "description": "Задержка рождения, T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "formShare": {
+          "description": "Доля газа в звезду, доля",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "life": {
+          "description": "Жизнь",
+          "enum": [
+           "off",
+           "on",
+           "script"
+          ]
+         },
+         "ecoStep": {
+          "description": "Экологический шаг, T",
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 100
+         },
+         "originMode": {
+          "description": "Зарождение",
+          "enum": [
+           "random",
+           "threshold"
+          ]
+         },
+         "lambda0": {
+          "description": "Интенсивность зарождения λ₀, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "originTime": {
+          "description": "Выдержка условий, T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "lifeCapacity": {
+          "description": "Ёмкость среды, особей на планету",
+          "type": "number",
+          "minimum": 10,
+          "maximum": 10000000
+         },
+         "mutation": {
+          "description": "Множитель изменчивости",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "wasteRate": {
+          "description": "Отходы жизни, сырья на энергию",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+         },
+         "wasteLimit": {
+          "description": "Порог ядовитости, отходов на место",
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000
+         },
+         "recycle": {
+          "description": "Разложение без жизни, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "airFeedback": {
+          "description": "Отходы греют воздух",
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+         },
+         "flashLimit": {
+          "description": "Переносимая вспышка, средних потоков",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000000
+         },
+         "divisionTime": {
+          "description": "Срок разделения функций, T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "mindLevel": {
+          "description": "Порог сложности для общества",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 20
+         },
+         "mindRate": {
+          "description": "Темп возникновения общества, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+         },
+         "society": {
+          "description": "Общества",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "planStep": {
+          "description": "Стратегический шаг, T",
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000
+         },
+         "instrumentNoise": {
+          "description": "Погрешность приборов, доля",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "probeSpeed": {
+          "description": "Скорость зондов, L/T",
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 1000000000
+         },
+         "shelterTime": {
+          "description": "Срок постройки укрытия, T",
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1000000
+         },
+         "frontLimit": {
+          "description": "Стойкость к фронту вещества, M/L²",
+          "type": "number",
+          "minimum": 1e-12,
+          "maximum": 1000000000
+         },
+         "groupCapacity": {
+          "description": "Предел группы, человек",
+          "type": "number",
+          "minimum": 10,
+          "maximum": 1000000000
+         },
+         "orbitSurvey": {
+          "description": "Измерение своей орбиты",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "joinAt": {
+          "description": "Порог объединения, доля",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "joinTime": {
+          "description": "Выдержка объединения, T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "partAt": {
+          "description": "Порог распада, доля",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "partTime": {
+          "description": "Выдержка распада, T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "memoryPolicy": {
+          "description": "Кому достаётся память",
+          "enum": [
+           "copy",
+           "carrier",
+           "elder"
+          ]
+         }
+        },
+        "required": [
+         "G",
+         "epsilon",
+         "method",
+         "theta",
+         "contact",
+         "ejectFraction",
+         "horizon",
+         "c",
+         "noiseSigma",
+         "evolution",
+         "tau0",
+         "starRadius",
+         "collapse",
+         "climate",
+         "eclipses",
+         "gasCooling",
+         "gasCold",
+         "gasDense",
+         "formTime",
+         "formShare",
+         "life",
+         "ecoStep",
+         "originMode",
+         "lambda0",
+         "originTime",
+         "lifeCapacity",
+         "mutation",
+         "wasteRate",
+         "wasteLimit",
+         "recycle",
+         "airFeedback",
+         "flashLimit",
+         "divisionTime",
+         "mindLevel",
+         "mindRate",
+         "society",
+         "planStep",
+         "instrumentNoise",
+         "probeSpeed",
+         "shelterTime",
+         "frontLimit",
+         "groupCapacity",
+         "orbitSurvey",
+         "joinAt",
+         "joinTime",
+         "partAt",
+         "partTime",
+         "memoryPolicy"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "profile": {
+        "const": "galactic.v1"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "cosmos": false,
+       "net": false,
+       "params": {
+        "type": "object",
+        "properties": {
+         "G": {
+          "description": "Гравитационная постоянная, L³/(M·T²)",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "epsilon": {
+          "description": "Смягчение ε, L",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+         },
+         "method": {
+          "description": "Расчёт сил",
+          "enum": [
+           "direct",
+           "tree"
+          ]
+         },
+         "theta": {
+          "description": "Угол раскрытия θ",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.6
+         },
+         "contact": {
+          "description": "При столкновении",
+          "enum": [
+           "merge",
+           "eject",
+           "halt"
+          ]
+         },
+         "ejectFraction": {
+          "description": "Доля выброса, доля",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.9
+         },
+         "horizon": {
+          "description": "Радиус захвата на единицу массы, L/M",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+         },
+         "c": {
+          "description": "Скорость света c, L/T",
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 1000000000
+         },
+         "noiseSigma": {
+          "description": "Случайные импульсы σ, L/T^(3/2)",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+         },
+         "galaxyDrag": {
+          "description": "Торможение о газ, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+         },
+         "galaxyStrip": {
+          "description": "Сдувание газа, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+         },
+         "mergeTime": {
+          "description": "Время слияния, T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "gasCooling": {
+          "description": "Время остывания газа, T",
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 1000000000000
+         },
+         "gasCold": {
+          "description": "Порог холода, K",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "gasDense": {
+          "description": "Порог плотности, M/L³",
+          "type": "number",
+          "minimum": 1e-12,
+          "maximum": 1e+30
+         },
+         "formTime": {
+          "description": "Задержка рождения, T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "formShare": {
+          "description": "Доля газа в звезду, доля",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         }
+        },
+        "required": [
+         "G",
+         "epsilon",
+         "method",
+         "theta",
+         "contact",
+         "ejectFraction",
+         "horizon",
+         "c",
+         "noiseSigma",
+         "galaxyDrag",
+         "galaxyStrip",
+         "mergeTime",
+         "gasCooling",
+         "gasCold",
+         "gasDense",
+         "formTime",
+         "formShare"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "profile": {
+        "const": "event.network.v1"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "net"
+      ],
+      "properties": {
+       "entities": {
+        "maxItems": 0
+       },
+       "life": false,
+       "society": false,
+       "minds": false,
+       "cosmos": false,
+       "structures": false,
+       "params": {
+        "type": "object",
+        "properties": {
+         "paradigm": {
+          "description": "Парадигма",
+          "enum": [
+           "idealism",
+           "panpsychism",
+           "process",
+           "information",
+           "emergentism",
+           "holography",
+           "twolevel",
+           "agent"
+          ]
+         },
+         "quorum": {
+          "description": "Кворум q, потоков",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+         },
+         "window": {
+          "description": "Окно согласования w, T",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10000
+         },
+         "noticeRate": {
+          "description": "Частота записей, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "driftRate": {
+          "description": "Изменчивость опыта, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "hearRate": {
+          "description": "Восприимчивость к рассказам, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "meeting": {
+          "description": "Встреча сообществ",
+          "enum": [
+           "conflict",
+           "agree",
+           "plural"
+          ]
+         },
+         "privateMemory": {
+          "description": "Опыт без других наблюдателей",
+          "enum": [
+           "stream",
+           "shared"
+          ]
+         },
+         "innerRate": {
+          "description": "Сближение внутренних состояний, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "noteRate": {
+          "description": "Частота переживаний, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "keepParts": {
+          "description": "Составляющие внутри целого",
+          "enum": [
+           "yes",
+           "no"
+          ]
+         },
+         "beatTime": {
+          "description": "Ритм событий, T",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10000
+         },
+         "turnover": {
+          "description": "Смена частей, частей за событие",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+         },
+         "identityBy": {
+          "description": "Критерий тождества",
+          "enum": [
+           "structure",
+           "cause",
+           "matter"
+          ]
+         },
+         "foldAt": {
+          "description": "Предел развёрнутых событий, на цепь",
+          "type": "integer",
+          "minimum": 4,
+          "maximum": 5000
+         },
+         "memoryBudget": {
+          "description": "Бюджет памяти узла, бит",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+         },
+         "opsBudget": {
+          "description": "Бюджет операций узла, за такт",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "overflow": {
+          "description": "Нехватка памяти",
+          "enum": [
+           "queue",
+           "drop"
+          ]
+         },
+         "exchangeRate": {
+          "description": "Темп обмена, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+         },
+         "forgetRate": {
+          "description": "Забывание, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+         },
+         "flowTime": {
+          "description": "Память об обмене, T",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10000
+         },
+         "detector": {
+          "description": "Распознавание коллективов",
+          "enum": [
+           "on",
+           "off"
+          ]
+         },
+         "detectAt": {
+          "description": "Порог распознавания, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+         },
+         "detectTime": {
+          "description": "Выдержка распознавания, T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+         },
+         "actAt": {
+          "description": "Порог действия целого, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+         },
+         "feedback": {
+          "description": "Сила обратного действия",
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+         },
+         "cellBits": {
+          "description": "Ёмкость ячейки b, бит",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16
+         },
+         "storage": {
+          "description": "Где хранится состояние",
+          "enum": [
+           "boundary",
+           "volume",
+           "equal"
+          ]
+         },
+         "holoOverflow": {
+          "description": "Когда ёмкости не хватает",
+          "enum": [
+           "block",
+           "lose"
+          ]
+         },
+         "moveRate": {
+          "description": "Блуждание меток, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "hbar": {
+          "description": "Постоянная ℏ, энергии·T",
+          "type": "number",
+          "minimum": 1e-9,
+          "maximum": 1000000000
+         },
+         "copies": {
+          "description": "Копий в ансамбле",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000
+         },
+         "sampleTime": {
+          "description": "Промежуток опроса, T",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10000
+         },
+         "planHorizon": {
+          "description": "Горизонт прогноза N, ходов",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "moveTime": {
+          "description": "Время хода, T",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10000
+         },
+         "flipRate": {
+          "description": "Перемены ходов, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "joinAt": {
+          "description": "Порог объединения, доля",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "joinTime": {
+          "description": "Выдержка объединения, T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "partAt": {
+          "description": "Порог распада, доля",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "partTime": {
+          "description": "Выдержка распада, T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "memoryPolicy": {
+          "description": "Кому достаётся память",
+          "enum": [
+           "copy",
+           "carrier",
+           "elder"
+          ]
+         }
+        },
+        "required": [
+         "paradigm",
+         "quorum",
+         "window",
+         "noticeRate",
+         "driftRate",
+         "hearRate",
+         "meeting",
+         "privateMemory",
+         "innerRate",
+         "noteRate",
+         "keepParts",
+         "beatTime",
+         "turnover",
+         "identityBy",
+         "foldAt",
+         "memoryBudget",
+         "opsBudget",
+         "overflow",
+         "exchangeRate",
+         "forgetRate",
+         "flowTime",
+         "detector",
+         "detectAt",
+         "detectTime",
+         "actAt",
+         "feedback",
+         "cellBits",
+         "storage",
+         "holoOverflow",
+         "moveRate",
+         "hbar",
+         "copies",
+         "sampleTime",
+         "planHorizon",
+         "moveTime",
+         "flipRate",
+         "joinAt",
+         "joinTime",
+         "partAt",
+         "partTime",
+         "memoryPolicy"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "profile": {
+        "const": "cosmic.v1"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "cosmos"
+      ],
+      "properties": {
+       "entities": {
+        "maxItems": 0
+       },
+       "life": false,
+       "minds": false,
+       "society": false,
+       "net": false,
+       "structures": false,
+       "params": {
+        "type": "object",
+        "properties": {
+         "expansion": {
+          "description": "Закон расширения",
+          "enum": [
+           "static",
+           "power",
+           "exponential",
+           "cyclic",
+           "inflation",
+           "lcdm"
+          ]
+         },
+         "expP": {
+          "description": "Показатель p",
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 10
+         },
+         "t0": {
+          "description": "Возраст в начале t₀, T",
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 1000000
+         },
+         "hubble": {
+          "description": "Темп расширения H, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "cycB": {
+          "description": "Размах цикла B, доля",
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 0.95
+         },
+         "cycP": {
+          "description": "Период цикла P, T",
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000000
+         },
+         "cycPhase": {
+          "description": "Начальная фаза φ, °",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 360
+         },
+         "inflH": {
+          "description": "Темп инфляции Hᵢ, 1/T",
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000
+         },
+         "inflN": {
+          "description": "Число e-кратных расширений N",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 200
+         },
+         "omegaM": {
+          "description": "Доля вещества Ωₘ, доля",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "omegaR": {
+          "description": "Доля излучения Ωᵣ, доля",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "source": {
+          "description": "Рождение вещества",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "rho0": {
+          "description": "Начальная плотность ρ₀, M/L³",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "temp0": {
+          "description": "Температура фона в начале, K",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000000
+         },
+         "G": {
+          "description": "Гравитационная постоянная, L³/(M·T²)",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "c": {
+          "description": "Скорость света c, L/T",
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 1000000000
+         },
+         "structure": {
+          "description": "Сетка газа",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "coolRate": {
+          "description": "Темп охлаждения, L³/(M·T)",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "haloDense": {
+          "description": "Порог сгущения, средних плотностей",
+          "type": "number",
+          "minimum": 1.01,
+          "maximum": 1000000
+         },
+         "haloCold": {
+          "description": "Порог холода для гало, K",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "haloTime": {
+          "description": "Задержка гало, T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "haloShare": {
+          "description": "Доля газа в гало, доля",
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 0.9
+         },
+         "cloudTime": {
+          "description": "Задержка облака, T",
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000000
+         },
+         "cloudMass": {
+          "description": "Порог массы облака, M",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+         },
+         "starPart": {
+          "description": "Доля облака в звёзды, доля",
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 0.9
+         },
+         "planetTime": {
+          "description": "Задержка планет, T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "planetShare": {
+          "description": "Доля диска в планеты, доля",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "starLife": {
+          "description": "Срок жизни звёзд, T",
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1000000000
+         },
+         "starEject": {
+          "description": "Доля выброса звёзд, доля",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.95
+         },
+         "branes": {
+          "description": "Браны",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "braneSpeed": {
+          "description": "Скорость сближения, L/T",
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+         },
+         "braneTouch": {
+          "description": "Порог касания, L",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "braneShare": {
+          "description": "Доля обмена, доля",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "braneBounce": {
+          "description": "Отскок, доля скорости",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "branePull": {
+          "description": "Притяжение слоёв, L/T²",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "quantum": {
+          "description": "Квантовая геометрия",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "quantumTime": {
+          "description": "Промежуток переходов, T",
+          "type": "number",
+          "minimum": 0.02,
+          "maximum": 1000000
+         },
+         "quantumCopies": {
+          "description": "Копий в ансамбле",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000
+         }
+        },
+        "required": [
+         "expansion",
+         "expP",
+         "t0",
+         "hubble",
+         "cycB",
+         "cycP",
+         "cycPhase",
+         "inflH",
+         "inflN",
+         "omegaM",
+         "omegaR",
+         "source",
+         "rho0",
+         "temp0",
+         "G",
+         "c",
+         "structure",
+         "coolRate",
+         "haloDense",
+         "haloCold",
+         "haloTime",
+         "haloShare",
+         "cloudTime",
+         "cloudMass",
+         "starPart",
+         "planetTime",
+         "planetShare",
+         "starLife",
+         "starEject",
+         "branes",
+         "braneSpeed",
+         "braneTouch",
+         "braneShare",
+         "braneBounce",
+         "branePull",
+         "quantum",
+         "quantumTime",
+         "quantumCopies"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "profile": {
+        "const": "event.network.v1"
+       },
+       "params": {
+        "properties": {
+         "paradigm": {
+          "const": "idealism"
+         }
+        }
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "net": {
+        "$ref": "#/$defs/net_idealism"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "profile": {
+        "const": "event.network.v1"
+       },
+       "params": {
+        "properties": {
+         "paradigm": {
+          "const": "panpsychism"
+         }
+        }
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "net": {
+        "$ref": "#/$defs/net_panpsychism"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "profile": {
+        "const": "event.network.v1"
+       },
+       "params": {
+        "properties": {
+         "paradigm": {
+          "const": "process"
+         }
+        }
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "net": {
+        "$ref": "#/$defs/net_process"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "profile": {
+        "const": "event.network.v1"
+       },
+       "params": {
+        "properties": {
+         "paradigm": {
+          "const": "information"
+         }
+        }
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "net": {
+        "$ref": "#/$defs/net_information"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "profile": {
+        "const": "event.network.v1"
+       },
+       "params": {
+        "properties": {
+         "paradigm": {
+          "const": "emergentism"
+         }
+        }
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "net": {
+        "$ref": "#/$defs/net_emergentism"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "profile": {
+        "const": "event.network.v1"
+       },
+       "params": {
+        "properties": {
+         "paradigm": {
+          "const": "holography"
+         }
+        }
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "net": {
+        "$ref": "#/$defs/net_holography"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "profile": {
+        "const": "event.network.v1"
+       },
+       "params": {
+        "properties": {
+         "paradigm": {
+          "const": "twolevel"
+         }
+        }
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "net": {
+        "$ref": "#/$defs/net_twolevel"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "profile": {
+        "const": "event.network.v1"
+       },
+       "params": {
+        "properties": {
+         "paradigm": {
+          "const": "agent"
+         }
+        }
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "net": {
+        "$ref": "#/$defs/net_agent"
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

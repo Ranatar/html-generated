@@ -7,6 +7,13 @@ const from = (k, change = (c) => c) => () => change(SCENARIOS[k].config());
 const mass = (i, m) => (c) => { c.bodies[i].m = m; return c; };
 const orbit = { kind: 'orbit.circular', args: { primary: 'b0001', secondary: 'b0002' } };
 
+/** Задание из описания: средняя температура планеты не ниже порога. */
+const cool = { kind: 'scenario.goal', args: { label: 'Удержать тепло', combine: 'all', done: [{ type: 'aggregate', metric: 'temperature', body: 'b0003', fn: 'mean', over: 5, op: '>=', value: 180 }], fail: [], deadline: 11, hints: [] } };
+/** Три пробы в разные стороны и модель: верная или без тёмного тела. */
+const probes = [[1, 0, 0, 0, 1, 0], [0, -1.5, 0, 0.8, 0, 0], [-1.6, 0, 0, 0, -0.8, 0]].map(([x, y, z, u, v, w], i) => ({ tick: 12 * (i + 1), kind: 'study.probe', payload: { x: [x, y, z], v: [u, v, w] } }));
+function model(tick, dark) { const b = SCENARIOS.hidden.config().bodies.map(({ m, x, v }) => ({ m, x, v })); return { tick, kind: 'study.model', payload: { model: { bodies: dark ? b : b.slice(0, 1) } } }; }
+function ask(tick, deed) { return { tick, kind: 'group.order', payload: { id: 'g0001', deed } }; }
+
 export const TRIALS = [
   { task: orbit, what: 'success', name: 'круговая скорость', config: () => pairConfig(), ticks: 3200, end: 'done' },
   { task: orbit, what: 'near', name: 'скорость × 1,012: e чуть больше 0,02', config: () => pairConfig({ speedFactor: 1.012 }), ticks: 6400, end: 'active' },
@@ -51,6 +58,21 @@ export const TRIALS = [
   { task: SCENARIOS.splitmind.task, what: 'success', name: 'соединить, записать, разделить', config: from('splitmind'), ticks: 800, steps: [bridge(10, 1), { tick: 200, kind: 'mind.record', payload: { carrier: 'c0002', text: 'Вместе' } }, bridge(300, 0)], end: 'done' },
   { task: SCENARIOS.splitmind.task, what: 'near', name: 'ослабить связь ненадолго', config: from('splitmind'), ticks: 800, steps: [bridge(10, 1), { tick: 200, kind: 'mind.record', payload: { carrier: 'c0002', text: 'Вместе' } }, bridge(300, 0), bridge(360, 1)], end: 'active' },
   { task: SCENARIOS.splitmind.task, what: 'bypass', name: 'разделить, ничего не пережив вместе', config: from('splitmind'), ticks: 800, steps: [bridge(10, 1), bridge(300, 0)], end: 'active' },
+
+  { task: SCENARIOS.trace.task, what: 'success', name: 'оттолкнуть камень заранее', config: from('trace'), ticks: 2200, steps: [{ tick: 300, kind: 'body.impulse', payload: { id: 'b0003', j: [0, 0, 1e-5] } }], end: 'done' },
+  { task: SCENARIOS.trace.task, what: 'near', name: 'отодвинуть саму планету: спасена, но след виден', config: from('trace'), ticks: 2200, steps: [{ tick: 300, kind: 'body.impulse', payload: { id: 'b0002', j: [1e-7, 0, 0] } }], end: 'failed' },
+  { task: SCENARIOS.trace.task, what: 'bypass', name: 'вмешаться до первых записей, когда сравнивать не с чем', config: from('trace'), ticks: 2200, steps: [{ tick: 10, kind: 'body.impulse', payload: { id: 'b0002', j: [1e-7, 0, 0] }, refused: true }], end: 'failed' },
+
+  { task: SCENARIOS.hidden.task, what: 'success', name: 'модель с тёмным телом', config: from('hidden'), ticks: 800, steps: [...probes, model(700, true), { tick: 710, kind: 'study.test', payload: {} }], end: 'done' },
+  { task: SCENARIOS.hidden.task, what: 'near', name: 'модель из одного светила', config: from('hidden'), ticks: 800, steps: [...probes, model(700, false), ...[710, 712, 714].map((tick) => ({ tick, kind: 'study.test', payload: {} }))], end: 'failed' },
+  { task: SCENARIOS.hidden.task, what: 'bypass', name: 'убрать тёмное тело вместо поиска', config: from('hidden'), ticks: 800, steps: [{ tick: 20, kind: 'body.remove', payload: { id: 'b0002' }, refused: true }], end: 'active' },
+
+  { task: SCENARIOS.inner.task, what: 'success', name: 'наблюдать, а затем передать записи', config: from('inner'), ticks: 2400, steps: [ask(10, 'observe'), ask(1200, 'publish')], end: 'done' },
+  { task: SCENARIOS.inner.task, what: 'near', name: 'подтвердить и никому не сказать', config: from('inner'), ticks: 2400, steps: [ask(10, 'observe')], end: 'active' },
+  { task: SCENARIOS.inner.task, what: 'bypass', name: 'приказать соседям, а не своей группе', config: from('inner'), ticks: 2400, steps: [{ tick: 10, kind: 'group.order', payload: { id: 'g0002', deed: 'observe' }, refused: true }], end: 'active' },
+  { task: cool, what: 'success', name: 'планета держится в тепле', config: from('binary'), ticks: 3000, end: 'done' },
+  { task: cool, what: 'near', name: 'планета дальше: холоднее порога', config: from('binary', (c) => { const p = c.bodies[2]; p.x = p.x.map((v) => v * 2.5); p.v = p.v.map((v) => v / Math.sqrt(2.5)); return c; }), ticks: 3000, end: 'failed' },
+  { task: cool, what: 'bypass', name: 'подогреть планету правкой, запрещённой сценарием', config: from('binary', (c) => { const p = c.bodies[2]; p.x = p.x.map((v) => v * 2.5); p.v = p.v.map((v) => v / Math.sqrt(2.5)); c.rules = { allow: ['body.impulse'], max: 1 }; return c; }), ticks: 3000, steps: [{ tick: 100, kind: 'body.edit', payload: { id: 'b0003', set: { climate: { north: 300, south: 300 } } }, refused: true }], end: 'failed' },
 ];
 /** Сила моста между половинами. */
 function bridge(tick, strength) { return { tick, kind: 'mind.link', payload: { a: 'c0003', b: 'c0004', strength } }; }

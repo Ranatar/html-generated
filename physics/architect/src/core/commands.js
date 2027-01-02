@@ -13,7 +13,7 @@ import { checkMatrix } from '../systems/geometry.js';
 import { checkBranes } from '../systems/branes.js';
 import { disturb } from '../systems/structure.js';
 import { addChannel, addDomain, relaw, send, shares, stampSent, tagEvent } from './cosmos.js';
-import { charge, costOf, permit } from '../roles/roles.js';
+import { charge, costOf, permit, tally } from '../roles/roles.js';
 import { studyCommands } from '../roles/study.js';
 import { step } from './step.js';
 import { STRUCTURE_COMMANDS } from '../systems/structures.js';
@@ -210,7 +210,7 @@ function one(w, cmd, inner = false) {
   const refused = inner ? null : permit(w, cmd); if (refused) return { ds: [refused] };
   const odd = shapeOf(cmd.kind, cmd.payload); if (odd.length) return { ds: odd };
   const r = h(w, cmd.payload, { create: createWorld }), cost = r.ds || inner || w.party.role !== 'demiurge' ? 0 : costOf(w, cmd);
-  return cost ? { ...r, w: charge(r.w, cost), facts: { ...r.facts, cost } } : r;
+  return r.ds || inner ? r : cost ? { ...r, w: tally(charge(r.w, cost), cmd.kind), facts: { ...r.facts, cost } } : { ...r, w: tally(r.w, cmd.kind) };
 }
 
 /** Команда внутрь области: там она исполняется как обычная, а события попадают в общую хронику. */
@@ -218,7 +218,7 @@ function inside(w0, cmd) {
   const c = w0.cosmos, d = c?.domains.find((x) => x.id === cmd.payload?.domain), k = cmd.payload?.command;
   if (!d) return { w: w0, events: [], ds: [c ? diag('domain.missing', 'payload.domain', `Области «${cmd.payload?.domain}» нет.`) : noCosmos()] };
   const parts = k?.kind === 'batch' && Array.isArray(k.payload?.commands) ? k.payload.commands : [k]; let host = w0;
-  for (const q of parts) { const q1 = { kind: String(q?.kind), payload: q?.payload }, bad = permit(d.world, q1, host); if (bad) return { w: w0, events: [], ds: [bad] }; if (host.party.role === 'demiurge') host = charge(host, costOf(d.world, q1, true)); }
+  for (const q of parts) { const q1 = { kind: String(q?.kind), payload: q?.payload }, bad = permit(d.world, q1, host); if (bad) return { w: w0, events: [], ds: [bad] }; if (host.party.role === 'demiurge') host = charge(host, costOf(d.world, q1, true)); host = tally(host, q1.kind); }
   const r = execute(d.world, { id: cmd.id, kind: k?.kind, payload: k?.payload }, true);
   if (r.ds.length) return { w: w0, events: [], ds: r.ds.map((x) => ({ ...x, path: `payload.command.${x.path}` })) };
   const list = r.events.map((e) => tagEvent(d, e, { entities: [...d.world.entities, ...r.w.entities] }, { tick: w0.tick, t: timeOf(w0) }));

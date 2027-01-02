@@ -1,0 +1,75 @@
+{
+ "title": "Серия опытов, *.series.csv: строка — один опыт",
+ "encoding": "UTF-8 с BOM",
+ "separator": ",",
+ "decimal": ".",
+ "newline": "CRLF",
+ "quoting": "RFC 4180; строка, начинающаяся с =, +, −, @ или табуляции, получает апостроф",
+ "columns": [
+  {
+   "name": "run",
+   "type": "integer",
+   "note": "номер опыта по плану"
+  },
+  {
+   "name": "parameter",
+   "type": "string",
+   "note": "первый изменяемый параметр"
+  },
+  {
+   "name": "value",
+   "type": "string",
+   "note": "его значение"
+  },
+  {
+   "name": "settings",
+   "type": "string",
+   "note": "все изменяемые параметры: имя=значение через точку с запятой"
+  },
+  {
+   "name": "seed",
+   "type": "string",
+   "note": "зерно"
+  },
+  {
+   "name": "outcome",
+   "type": "string",
+   "note": "event — событие было, none — не наблюдалось до срока, error — сбой, stopped — опыт не досчитан"
+  },
+  {
+   "name": "event_kind",
+   "type": "string",
+   "note": "какого события ждали"
+  },
+  {
+   "name": "event_time",
+   "type": "string",
+   "note": "когда случилось; пусто, если не случилось"
+  },
+  {
+   "name": "end_time",
+   "type": "string",
+   "note": "где закончился счёт"
+  },
+  {
+   "name": "metric",
+   "type": "string",
+   "note": "величина в конце"
+  },
+  {
+   "name": "metric_value",
+   "type": "string",
+   "note": "её значение; пусто, если неприменимо"
+  },
+  {
+   "name": "hash",
+   "type": "string",
+   "note": "хеш мира в конце"
+  },
+  {
+   "name": "error",
+   "type": "string",
+   "note": "причина сбоя или остановки"
+  }
+ ]
+}

@@ -7,7 +7,7 @@ import { ADDED_IN_4, ADDED_IN_5, PROFILES, ENGINE_VERSION, checkParam, defaultsO
 import { isVec3 } from '../core/vec.js';
 import { cmpId } from '../core/ids.js';
 import { checkCosmos, COSMIC } from '../core/cosmos.js';
-import { ROLES } from '../roles/roles.js';
+import { checkRules, ROLES } from '../roles/roles.js';
 import { validStudy } from '../roles/study.js';
 import { validStructures, present } from '../systems/structures.js';
 import { checkNet, EVENT } from '../paradigms/index.js';
@@ -101,7 +101,7 @@ export function checkWorld(w, path = 'world') {
   if (!Array.isArray(w.applied) || !w.applied.every((x) => typeof x === 'string')) ds.push(...bad('world.applied', 'applied', 'Повреждён список команд.'));
   if (w.halted !== null && (typeof w.halted?.code !== 'string' || typeof w.halted.message !== 'string')) ds.push(...bad('world.halted', 'halted', 'Повреждён признак остановки.'));
   const P = w.party, allowed = P && { sandbox: [], architect: [], demiurge: ['budget', 'spent'], researcher: ['disclosed'], inner: ['group', 'known', 'disclosed'] }[P.role];
-  if (!P || !Object.hasOwn(ROLES, String(P.role)) || !(P.scenario === null || typeof P.scenario === 'string') || Object.keys(P).some((k) => !['role', 'scenario', ...allowed].includes(k)) || P.disclosed !== undefined && typeof P.disclosed !== 'boolean') ds.push(...bad('world.party', 'party', 'Роль партии описана неверно.'));
+  if (!P || !Object.hasOwn(ROLES, String(P.role)) || !(P.scenario === null || typeof P.scenario === 'string') || Object.keys(P).some((k) => !['role', 'scenario', 'rules', 'acts', ...allowed].includes(k)) || P.disclosed !== undefined && typeof P.disclosed !== 'boolean' || P.acts !== undefined && !nat(P.acts) || P.rules !== undefined && checkRules(P.rules).length) ds.push(...bad('world.party', 'party', 'Роль партии описана неверно.'));
   else if (P.role === 'demiurge' && !(nat(P.budget, 1000) && nat(P.spent, 1000) && P.spent <= P.budget)) ds.push(...bad('world.party', 'party.spent', 'Потрачено больше, чем было.'));
   else if (P.role === 'inner' && !(typeof P.group === 'string' && Array.isArray(P.known) && P.known.length <= 400 && P.known.every((q) => q && typeof q.id === 'string' && ['planet', 'star', 'flash', 'group'].includes(q.kind)))) ds.push(...bad('world.party', 'party', 'Повреждены знания наблюдателя.'));
   if ((P?.role === 'researcher') !== (w.study !== undefined) || w.study !== undefined && !(() => { try { return validStudy(w.study, w); } catch { return false; } })()) ds.push(...bad('world.study', 'study', 'Повреждены данные исследователя.'));

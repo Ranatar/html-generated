@@ -25,8 +25,17 @@ export function costOf(w, { kind, payload }, inDomain = false) {
 }
 const no = (code, m, fix) => diag(code, 'kind', m, fix);
 
+/** Ограничения сценария: какие правки разрешены и сколько их может быть. Действуют при любой роли. */
+function ruled(w, kind) {
+  const { party } = w, r = party.rules, t = w.tick * w.step.num / w.step.den; if (!r || kind.startsWith('task.')) return null;
+  if (r.allow && !r.allow.includes(kind)) return no('scenario.allow', 'В этом сценарии такая правка запрещена.', `Можно: ${r.allow.join(', ') || 'только наблюдать'}.`);
+  if (r.after > t + 1e-9) return no('scenario.after', `Вмешиваться можно с t = ${String(r.after).replace('.', ',')}: обитатели ещё собирают первые записи.`);
+  return r.max !== null && (party.acts ?? 0) >= r.max ? no('scenario.max', `Вмешательств в этом сценарии не больше ${r.max}.`) : null;
+}
+export function checkRules(r, path = 'rules') { const kinds = (a) => Array.isArray(a) && a.length <= 60 && a.every((k) => typeof k === 'string' && /^[a-z]+\.[a-z]+$/.test(k)) && new Set(a).size === a.length; return r && typeof r === 'object' && ['after,allow,max', 'allow,max'].includes(Object.keys(r).sort().join()) && (r.after === undefined || Number.isFinite(r.after) && r.after >= 0 && r.after <= 1e9) && (r.allow === null || kinds(r.allow)) && (r.max === null || Number.isInteger(r.max) && r.max >= 0 && r.max <= 10000) ? [] : [diag('scenario.rules', path, 'Ограничения: allow — список видов команд или null, max — число правок или null, after — с какого времени можно вмешиваться.')]; }
 /** Может ли роль отдать команду в таком мире: null — да. outer — космос, если команда идёт внутрь области. */
-export function permit(w, cmd, outer = null) {
+export const permit = (w, cmd, outer = null) => byRole(w, cmd, outer) ?? ruled(outer ?? w, cmd.kind);
+function byRole(w, cmd, outer) {
   const host = outer ?? w, { role } = host.party, { kind } = cmd;
   if (!Object.hasOwn(ROLES, String(role))) return no('command.role', `Неизвестная роль «${role}».`);
   if (role === 'sandbox') return kind.startsWith('study.') ? no('command.role', 'Это действие исследователя.', 'Смените роль партии.') : null;
@@ -41,6 +50,8 @@ export function permit(w, cmd, outer = null) {
   return cmd.payload?.id === host.party.group ? null : no('command.role', 'Это не ваша группа.');
 }
 export const leftOf = (w) => Math.max(0, (w.party.budget ?? 0) - (w.party.spent ?? 0));
+/** Посчитать правку, если сценарий или роль их считает. */
+export const tally = (w, kind) => (!kind.startsWith('task.') && (w.party.rules || w.party.role === 'demiurge') ? { ...w, party: { ...w.party, acts: (w.party.acts ?? 0) + 1 } } : w);
 /** Списать цену. Вызывается один раз на команду, внутри того же пакета, поэтому отказ пакета ничего не списывает. */
 export const charge = (w, cost) => (cost > 0 ? { ...w, party: { ...w.party, spent: (w.party.spent ?? 0) + cost } } : w);
 

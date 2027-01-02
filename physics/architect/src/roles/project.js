@@ -66,7 +66,7 @@ export function projectFrame(frame, w, events) {
   return {
     ...Object.fromEntries(KEEP.map((k) => [k, frame[k]])), sealed: true, empty: false, domain: null, cosmos: null, net: null, structures: null, party: { role: w.party.role, disclosed: false }, seed: null, params: {}, halted: frame.halted ? { code: 'role.halted', message: 'Мир остановился: дальше этот закон ничего не говорит.', tick: frame.tick } : null,
     notice: !frame.notice ? null : frame.notice.level === 'event' ? (visible(w, frame.notice.event) ? { level: 'event', event: projectEvent(w, frame.notice.event, 0, names) } : null) : { level: frame.notice.level, message: frame.halted ? 'Мир остановился.' : 'Расчёт остановлен.' },
-    bodies, dust: null, dustSpeed: null, dustCount: 0, total: bodies.length, encounters: [], instruments: [], signals: [], pulses: [], pair: null, orbit: null, life: null, minds: null, society: null, batch: null, balance: null,
+    bodies, dust: null, dustSpeed: null, dustCount: 0, total: bodies.length, encounters: [], instruments: [], signals: [], pulses: [], pair: null, orbit: null, life: null, minds: null, society: null, batch: null, balance: { energy: null, momentum: null, angular: null, center: [0, 0, 0], drift: [0, 0, 0], heat: null, mass: null, external: null, exchange: null },
     tasks: frame.tasks.filter((t) => t.kind.startsWith(inner ? 'inner.' : 'study.')),
     branches: frame.branches.map((b) => ({ ...b, changes: [], change: null })), eventCount: list.length, events: list.map((e, i) => projectEvent(w, e, i, names)).slice(-400), ...(inner ? { inner: innerView(w) } : { study: studyView(w) }),
   };

@@ -1,7 +1,7 @@
 {
  "format": "architect.experiment",
  "schemaVersion": "2.0",
- "engineVersion": "0.4.0",
+ "engineVersion": "0.5.0",
  "title": "Круг и эллипс",
  "note": "Вытянется ли орбита?",
  "active": "v01",
@@ -13,17 +13,17 @@
    "parent": null,
    "forkTick": 0,
    "forkRevision": 0,
-   "forkHash": "5a0adc4a3e7fa632892d8e161a7a34049800527d8ab9e680ad4384893da04653",
+   "forkHash": "62d77976281f50a8ce4e968421557899d9f5a0f28245b326e292055067143da2",
    "change": null,
    "log": [],
    "head": {
     "tick": 240,
     "revision": 0,
-    "hash": "2dec93b534481acf5b42230e27238ddf9023701913f16795ea3efb0a1473f544",
+    "hash": "ba0e6bfffa341a6ef0c4db8e7c4191de308445c45710e51a89c40c8355703146",
     "world": {
      "format": "architect.world",
      "schema": "2.0",
-     "engine": "0.4.0",
+     "engine": "0.5.0",
      "rules": {
       "gravity.parts": 1,
       "gravity.tree": 1,
@@ -38,7 +38,7 @@
       "climate.hemispheres": 1,
       "signal.front": 1
      },
-     "worldId": "wb538820c083b",
+     "worldId": "wc76589c65fc2",
      "branchId": "main",
      "profile": "orbital.dimensionless.v1",
      "seed": "orbit-0001",
@@ -89,6 +89,7 @@
       "shelterTime": 0.5,
       "frontLimit": 0.001,
       "groupCapacity": 1000,
+      "orbitSurvey": "off",
       "joinAt": 0.6,
       "joinTime": 0.5,
       "partAt": 0.3,
@@ -252,7 +253,7 @@
    "root": {
     "format": "architect.world",
     "schema": "2.0",
-    "engine": "0.4.0",
+    "engine": "0.5.0",
     "rules": {
      "gravity.parts": 1,
      "gravity.tree": 1,
@@ -267,7 +268,7 @@
      "climate.hemispheres": 1,
      "signal.front": 1
     },
-    "worldId": "wb538820c083b",
+    "worldId": "wc76589c65fc2",
     "branchId": "main",
     "profile": "orbital.dimensionless.v1",
     "seed": "orbit-0001",
@@ -318,6 +319,7 @@
      "shelterTime": 0.5,
      "frontLimit": 0.001,
      "groupCapacity": 1000,
+     "orbitSurvey": "off",
      "joinAt": 0.6,
      "joinTime": 0.5,
      "partAt": 0.3,
@@ -485,7 +487,7 @@
    "parent": "main",
    "forkTick": 0,
    "forkRevision": 0,
-   "forkHash": "5a0adc4a3e7fa632892d8e161a7a34049800527d8ab9e680ad4384893da04653",
+   "forkHash": "62d77976281f50a8ce4e968421557899d9f5a0f28245b326e292055067143da2",
    "change": null,
    "log": [
     {
@@ -513,11 +515,11 @@
    "head": {
     "tick": 240,
     "revision": 1,
-    "hash": "a16ca0bb7c5369da5e77452c34fa31e34f9d1e1fdc68f92143a1021c30b7eec6",
+    "hash": "303d783a533f6fe46fb3e7adfd2217d5817632191a1a0f348f3997d45393d5c5",
     "world": {
      "format": "architect.world",
      "schema": "2.0",
-     "engine": "0.4.0",
+     "engine": "0.5.0",
      "rules": {
       "gravity.parts": 1,
       "gravity.tree": 1,
@@ -532,7 +534,7 @@
       "climate.hemispheres": 1,
       "signal.front": 1
      },
-     "worldId": "wb538820c083b",
+     "worldId": "wc76589c65fc2",
      "branchId": "v01",
      "profile": "orbital.dimensionless.v1",
      "seed": "orbit-0001",
@@ -583,6 +585,7 @@
       "shelterTime": 0.5,
       "frontLimit": 0.001,
       "groupCapacity": 1000,
+      "orbitSurvey": "off",
       "joinAt": 0.6,
       "joinTime": 0.5,
       "partAt": 0.3,
@@ -782,6 +785,6 @@
    ]
   }
  ],
- "contentHash": "6015996a75fa5a58cf15e2322f04c03b9d7418dd3e22c62c11b096aabc712390",
+ "contentHash": "4a984b82793bb8d08389ccbf69ed2ae78abfdc999639b1e1f35226c0d587a7b6",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

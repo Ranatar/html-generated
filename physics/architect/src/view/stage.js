@@ -3,6 +3,8 @@
 import { add, scale, sub, norm, cross } from '../core/vec.js';
 import { drawBody } from './sprites.js';
 import { drawCosmos } from './cosmic.js';
+import { drawNet } from './net.js';
+import { drawStructures } from './structures.js';
 import { num } from '../ui/dom.js';
 
 const INK = '#e8ebf2', GRID = '120,146,190', FONT = '"Segoe UI",system-ui,sans-serif';
@@ -102,7 +104,9 @@ export function createStage(canvas, camera) {
   function draw(d) {
     g.clearRect(0, 0, W, H);
     if (d.quality.sky) for (const [x, y, z, a] of sky) { const s = camera.project(add(camera.state.target, scale([x, y, z], camera.state.distance * 40))); if (s) { g.fillStyle = `rgba(200,214,240,${a})`; g.fillRect(s.x, s.y, 1.2, 1.2); } }
+    if (d.net) { hits = drawNet(g, W, H, d.net, { selected: d.selected, labels: d.layers.labels, pick: d.picked ?? [] }); return { enlarged: false }; }
     if (d.layers.grid) plate(d.unit);
+    if (d.structures || d.gateDraft || d.map) drawStructures(g, camera, line, { ...d, labels: d.layers.labels });
     for (const z of d.zones) band(z);
     if (d.layers.forecast) for (const p of d.forecast) line(p, 'rgba(232,235,242,.55)', 1, [5, 6]);
     if (d.layers.trails) for (const t of d.trails) trail(t.points, t.color, t.width, t.alpha);

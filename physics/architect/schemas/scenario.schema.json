@@ -1,0 +1,292 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "architect/scenario",
+ "title": "Сценарий, *.scenario.json. Без trials — обезличенная задача",
+ "type": "object",
+ "properties": {
+  "format": {
+   "const": "architect.scenario"
+  },
+  "schemaVersion": {
+   "const": "1.0"
+  },
+  "engineVersion": {
+   "type": "string"
+  },
+  "contentHash": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "createdAt": {
+   "type": "string"
+  },
+  "scenario": {
+   "type": "object",
+   "properties": {
+    "title": {
+     "type": "string",
+     "maxLength": 120,
+     "minLength": 1
+    },
+    "text": {
+     "type": "string",
+     "maxLength": 2000
+    },
+    "config": {
+     "type": "object",
+     "description": "Описание мира: профиль, зерно, параметры, тела, роль",
+     "required": [
+      "profile",
+      "seed"
+     ]
+    },
+    "rules": {
+     "type": "object",
+     "properties": {
+      "allow": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "uniqueItems": true
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "max": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 1000000000000
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "after": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1.7976931348623157e+308
+      }
+     },
+     "required": [
+      "allow",
+      "max"
+     ],
+     "additionalProperties": false
+    },
+    "view": {
+     "type": "object"
+    },
+    "goal": {
+     "type": "object",
+     "properties": {
+      "label": {
+       "type": "string",
+       "maxLength": 200
+      },
+      "combine": {
+       "enum": [
+        "all",
+        "any"
+       ]
+      },
+      "done": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "required": [
+         "type"
+        ]
+       },
+       "minItems": 1,
+       "maxItems": 8
+      },
+      "fail": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "required": [
+         "type"
+        ]
+       },
+       "maxItems": 8
+      },
+      "deadline": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1.7976931348623157e+308
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "hints": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "maxLength": 400
+       },
+       "maxItems": 3
+      }
+     },
+     "required": [
+      "label",
+      "done"
+     ],
+     "additionalProperties": false
+    },
+    "trials": {
+     "type": "object",
+     "properties": {
+      "success": {
+       "type": "object",
+       "properties": {
+        "ticks": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "steps": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "tick": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+           },
+           "kind": {
+            "type": "string"
+           },
+           "payload": {}
+          },
+          "required": [
+           "tick",
+           "kind",
+           "payload"
+          ],
+          "additionalProperties": false
+         },
+         "maxItems": 500
+        }
+       },
+       "required": [
+        "ticks",
+        "steps"
+       ],
+       "additionalProperties": false
+      },
+      "near": {
+       "type": "object",
+       "properties": {
+        "ticks": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "steps": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "tick": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+           },
+           "kind": {
+            "type": "string"
+           },
+           "payload": {}
+          },
+          "required": [
+           "tick",
+           "kind",
+           "payload"
+          ],
+          "additionalProperties": false
+         },
+         "maxItems": 500
+        }
+       },
+       "required": [
+        "ticks",
+        "steps"
+       ],
+       "additionalProperties": false
+      },
+      "bypass": {
+       "type": "object",
+       "properties": {
+        "ticks": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "steps": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "tick": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000
+           },
+           "kind": {
+            "type": "string"
+           },
+           "payload": {}
+          },
+          "required": [
+           "tick",
+           "kind",
+           "payload"
+          ],
+          "additionalProperties": false
+         },
+         "maxItems": 500
+        }
+       },
+       "required": [
+        "ticks",
+        "steps"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "success",
+      "near",
+      "bypass"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "title",
+    "text",
+    "config",
+    "goal"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "required": [
+  "format",
+  "schemaVersion",
+  "engineVersion",
+  "contentHash",
+  "createdAt",
+  "scenario"
+ ],
+ "additionalProperties": false
+}

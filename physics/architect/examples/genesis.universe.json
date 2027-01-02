@@ -1,12 +1,12 @@
 {
  "format": "architect.universe",
  "schemaVersion": "2.0",
- "engineVersion": "0.4.0",
- "worldHash": "fed4c60dca7f43a8137dd63977957e282eef382d959766134900b433476d4327",
+ "engineVersion": "0.5.0",
+ "worldHash": "18ed067e46d598452e0d332298e9222fbd098b980b652e74ce8b3f9f75590c9d",
  "world": {
   "format": "architect.world",
   "schema": "2.0",
-  "engine": "0.4.0",
+  "engine": "0.5.0",
   "rules": {
    "gravity.parts": 1,
    "gravity.tree": 1,
@@ -21,7 +21,7 @@
    "climate.hemispheres": 1,
    "signal.front": 1
   },
-  "worldId": "wa08e6f8fd0ce",
+  "worldId": "w788f36d8e08b",
   "branchId": "main",
   "profile": "orbital.dimensionless.v1",
   "seed": "genesis-0001",
@@ -72,6 +72,7 @@
    "shelterTime": 0.5,
    "frontLimit": 0.001,
    "groupCapacity": 1000,
+   "orbitSurvey": "off",
    "joinAt": 0.6,
    "joinTime": 0.5,
    "partAt": 0.3,
@@ -584,6 +585,6 @@
    ]
   }
  },
- "contentHash": "6598bff2d0353449e80c1e81c347a9fffca6e8d7d31f73ae083266a892dbd069",
+ "contentHash": "31e6a7b0416c18814bf0f0146784b562719c43c2161f8ca170108fc6132aa5e7",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

@@ -13,7 +13,8 @@ const saved = (() => { try { return JSON.parse(localStorage.getItem(PREFS)) ?? {
 
 /* global __WORKER_SRC__ */
 export const app = {
-  frame: null, raw: new Map(), series: new Map(), comoving: false, lab: null, // raw — ряды как пришли; series — ряды того мира, что на экране selected: null, mode: 'worker', speed: 1, metric: 'e', dockTab: 'chart', diagram: 'hr', panel: null,
+  frame: null, raw: new Map(), series: new Map(), comoving: false, lab: null, // raw — ряды как пришли; series — ряды того мира, что на экране
+  selected: null, mode: 'worker', speed: 1, metric: 'e', dockTab: 'chart', diagram: 'hr', panel: null,
   layers: { trails: true, forecast: true, vectors: true, grid: true, labels: true, ghosts: true, zones: true, halo: true, signals: true, ...saved.layers },
   trueScale: false, calm: saved.calm ?? matchMedia('(prefers-reduced-motion: reduce)').matches, origin: 'inertial',
   draft: null, hoverTime: null, guide: {}, prediction: '', title: '', saved: null, storageError: null, card: null, journal: { kind: 'all', body: '', text: '' },

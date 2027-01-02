@@ -203,7 +203,7 @@ function advance(w0) {
   if (w.minds) { const r = runMinds(w.minds, params, h, w.tick * h, new Set(here.map((b) => b.id))); w = { ...w, minds: r.minds }; for (const f of r.events) tell('minds', f); }
   if (w.society && params.society === 'on') {
     const lights = lightSources(bodies, params).sort((p, q) => q.L - p.L || (p.b.id < q.b.id ? -1 : 1)), before = new Map(start.map((b) => [b.id, b.x]));
-    const r = runSociety(w.society, { p: params, h, t: w.tick * h, seed: w.seed, before, bodies: here, lights, signals: [...w.signals, ...fresh(events, bodies, w)], heirs, habitats: w.life ?? null, trace: w.trace });
+    const r = runSociety(w.society, { p: params, h, t: w.tick * h, seed: w.seed, before, bodies: here, lights, signals: [...w.signals, ...fresh(events, bodies, w)], heirs, habitats: w.life ?? null, hold: w.party.role === 'inner' ? w.party.group : null, trace: w.trace });
     w = { ...w, society: r.society, ...(r.habitats ? { life: r.habitats } : {}) }; for (const f of r.events) tell('society', f);
   }
   // законы жизни и обществ могли быть выключены: пустых ссылок после слияния остаться не должно

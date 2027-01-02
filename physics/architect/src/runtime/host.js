@@ -5,7 +5,19 @@ import { createTimeline, activeBranch, advance, issue, fork, worldAt, removeBran
 import { drift, watchedPair } from '../history/recorder.js';
 import { firstDivergence, describeChange, innerCommand } from '../history/compare.js';
 import { measures } from '../core/cosmos.js';
-import { createSeries, summarize } from '../history/series.js';
+import { createSeries, estimate, startRun, summarize } from '../history/series.js';
+import { paired } from '../history/stats.js';
+import { readSeries, seriesFile, SERIES_FORMAT } from '../io/series-file.js';
+import { consequences } from '../history/consequences.js';
+import { detect } from '../roles/detect.js';
+import { leftOf, quote, sealed } from '../roles/roles.js';
+import { closedTo, innerArchive, OPEN_REQUESTS, partyProtocol, plainRefusal, projectFrame, studyFit, translate, visible } from '../roles/project.js';
+import { checkModel, fit } from '../roles/study.js';
+import { perturbation } from '../systems/strings.js';
+import { spectrum } from '../systems/structure.js';
+import { netFrame } from '../paradigms/frame.js';
+import { PARADIGMS } from '../paradigms/index.js';
+import { runTrial, TRIAL_KINDS, trialOf, verify } from '../scenarios/editor.js';
 import { seriesCsv } from '../io/tables.js';
 import { createLab, ACTIONS as LAB, projectLab, labFile, isLabFile, readLab } from '../observation/lab.js';
 import { ancestry, counterparts, full } from '../history/causes.js';
@@ -19,18 +31,23 @@ import { diag, PROFILES } from '../laws/params.js';
 
 const FIRST_CHECK_MS = 300, FIRST_CHECK_STEPS = 3000; // порция сверки — 64 такта
 const BUDGET_MS = 10, BACKLOG_S = 0.25, FRAME_EVENTS = 400;
-const STOP_KINDS = new Set(['task.done', 'task.failed', 'body.merged', 'star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born', 'quasar.quenched', 'galaxy.encounter', 'galaxy.merged', 'galaxy.flyby', 'signal.received', 'space.exit', 'channel.delivered', 'channel.lost', 'domain.halted', 'task.open', 'life.origin', 'life.extinct', 'life.arrived', 'group.arose', 'group.vanished', 'society.ended', 'front.hit', 'mind.merged', 'mind.parted']);
+const STOP_KINDS = new Set(['task.done', 'task.failed', 'body.merged', 'star.giant', 'star.supernova', 'star.collapsed', 'star.whitedwarf', 'star.born', 'quasar.quenched', 'galaxy.encounter', 'galaxy.merged', 'galaxy.flyby', 'signal.received', 'space.exit', 'channel.delivered', 'channel.lost', 'domain.halted', 'task.open', 'life.origin', 'life.extinct', 'life.arrived', 'group.arose', 'group.vanished', 'society.ended', 'front.hit', 'mind.merged', 'mind.parted', 'brane.touched', 'quantum.jump', 'gate.entered', 'gate.left', 'gate.returned', 'gate.lost', 'common.settled', 'common.conflict', 'common.lost', 'chain.renewed', 'packet.delivered', 'packet.dropped', 'holo.blurred', 'agent.arrived', 'agent.stuck']);
 /** Команды самого космоса; остальные, пока открыта область, идут внутрь неё. */
-const OUTER = /^(domain|channel)\./;
+const OUTER = /^(domain|channel|grid|brane|quantum)\./;
 
 /** Файл опыта над конечными мирами — другой формат; null — это не он. */
 function labIn(text) { if (text.length > 4e6) return null; let d; try { d = JSON.parse(text); } catch { return null; } return isLabFile(d) ? readLab(d) : null; }
+
+/** Файл серии; null — это не он. */
+function seriesIn(text) { if (!text.startsWith(`{"format":"${SERIES_FORMAT}"`)) return null; try { return readSeries(JSON.parse(text)); } catch { return { series: null, diagnostics: [diag('file.json', '', 'Файл повреждён: это не JSON.')] }; } }
+const open = (w) => (['researcher', 'inner'].includes(w.party.role) ? { ...w, party: { ...w.party, disclosed: true } } : w);
 
 export function createHost({ post, now }) {
   let tl = null, gen = 0, dirty = false, staged = null;
   let domain = null, lab = null; // какая область открыта на экране; опыт над конечными мирами
   let running = false, speed = 1, credit = 0, last = null, stopOnEvents = true;
   let viewTick = null, viewWorld = null, notice = null, goal = null;
+  let job = null; // опыт чужой серии: этот исполнитель — один из её потоков
   let batch = null, batches = 0; // серия опытов: считается в свободное время и мира на экране не касается
   let meter = { at: 0, ticks: 0, rate: 0 };
 
@@ -46,14 +63,16 @@ export function createHost({ post, now }) {
   function after(r) {
     if (r.done || r.events.length) dirty = true;
     if (!r.ok) halt({ level: 'error', ...r.diagnostics[0] });
-    const e = stopOnEvents && r.events.find((x) => STOP_KINDS.has(x.kind) || (x.kind === 'structure.halo' && x.facts.first));
+    const closed = sealed(head()); // остановка сама по себе — сведения: скрытое событие её не вызывает
+    const e = stopOnEvents && r.events.find((x) => (!closed || visible(head(), x)) && (STOP_KINDS.has(x.kind) || (x.kind === 'structure.halo' && x.facts.first)));
     if (e) halt({ level: 'event', event: e });
   }
 
   function pump() {
     const t = now();
     if (staged?.job) { const end = t + BUDGET_MS * 3; while (staged.job && now() < end) check(); }
-    const busy = batch && !batch.paused && !batch.stopped && !batch.series.finished;
+    if (batch && !batch.series.finished && batch.series.plan.seconds && batch.ms > batch.series.plan.seconds * 1000) batch.series.close('Вышло время, отведённое серии.');
+    const busy = batch && !batch.threads && !batch.paused && !batch.stopped && !batch.series.finished;
     if (busy) { const start = now(), end = start + (running ? BUDGET_MS / 2 : BUDGET_MS * 1.5); let k = 0; batch.series.work(() => ++k % 16 === 0 && now() > end); batch.ms += now() - start; }
     if (!tl || !running) { last = t; return !!busy; }
     const dt = Math.max(0, t - (last ?? t)) / 1000;
@@ -84,7 +103,9 @@ export function createHost({ post, now }) {
     Object.assign(staged, staged.job.partial(), { job: null });
   }
 
-  function frame() {
+  /** Кадр: целиком либо проекцией, если роль видит не всё. */
+  function frame() { const f = whole(); return f.empty || !sealed(shown()) ? f : projectFrame(f, shown(), full(tl, activeBranch(tl)).filter((e) => e.tick <= shown().tick)); }
+  function whole() {
     if (!tl) return { type: 'frame', gen, empty: true };
     const root = shown(), w = scene(root), b = activeBranch(tl), pair = watchedPair(w), d = drift(w);
     const listed = w.entities.filter((x) => !x.tracer), dust = w.entities.length - listed.length;
@@ -95,14 +116,14 @@ export function createHost({ post, now }) {
     return {
       type: 'frame', gen, running, speed, seeking: !!goal, rate: meter.rate, dirty, notice, stopOnEvents,
       branch: b.id, tick: root.tick, t: timeOf(root), revision: root.revision, domain: w === root ? null : domain, local: { tick: w.tick, t: timeOf(w), step: w.step }, cosmos: root.cosmos ? space(root) : null, headTick: b.head.tick, headTime: timeOf(b.head), past: viewTick !== null,
-      halted: root.halted ?? w.halted, profile: w.profile, units: PROFILES[w.profile].units, scenario: root.party.scenario, role: root.party.role, seed: w.seed, step: root.step, params: w.params,
+      halted: root.halted ?? w.halted, profile: w.profile, units: PROFILES[w.profile].units, scenario: root.party.scenario, role: root.party.role, party: { ...root.party, left: root.party.role === 'demiurge' ? leftOf(root) : null }, study: root.study ? studyOpen(root) : null, trace: w.society && w.params.orbitSurvey === 'on' ? detect(w.society) : null, net: w.net ? netFrame(w) : null, structures: w.structures ? { ...w.structures, transit: w.structures.transit.map((q) => ({ ...q, body: { id: q.body.id, name: q.body.name, m: q.body.m } })) } : null, seed: w.seed, step: root.step, params: w.params,
 bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.entities.slice(0, 64)), dust: dust > 64 || !listed.length ? points : null, dustSpeed: dust > 64 || !listed.length ? speeds : null, dustCount: dust,
       total: w.entities.length, encounters: w.encounters, instruments: w.instruments, signals: w.signals.map((q) => ({ id: q.id, kind: q.kind, x: q.x, t: q.t })),
       pulses: w.entities.filter((x) => x.pulsar).map((x) => ({ id: x.id, seenBy: w.entities.filter((o) => o !== x && !o.tracer).filter((o) => { const z = sees(x, o.x); return z.near || z.far; }).map((o) => o.id) })),
       pair, orbit: el && { distance: el.distance, speed: el.speed, e: Number.isFinite(el.e) ? el.e : null, bound: el.bound, energy: el.energy, circular: circularSpeed(w.params.G, bodyOf(w, pair[0]).m + bodyOf(w, pair[1]).m, el.distance, w.params.epsilon), eVec: el.eVec, normal: el.normal, periapsis: el.periapsis, apoapsis: el.apoapsis, period: el.period },
       life: w.life ? w.life.list.map((q) => ({ ...q, past: q.past.slice(-200) })) : null, minds: w.minds ?? null, society: w.society ? people(w.society) : null, batch: batch && batchFrame(),
       balance: { energy: d.energyError, momentum: d.momentumError, angular: d.angularError, center: d.center, drift: d.mass > 0 ? scale(d.momentum, 1 / d.mass) : [0, 0, 0], heat: d.heat, mass: d.mass, external: w.ledger.external.energy, exchange: w.ledger.exchange },
-      tasks: w.tasks.map((t) => ({ attempt: t.attempt, kind: t.kind, label: TASKS[t.kind].label, goal: TASKS[t.kind].goal, status: t.status, reason: t.reason, args: t.args, fraction: TASKS[t.kind].fraction(t), text: TASKS[t.kind].status(t), hints: TASKS[t.kind].hints, prepared: t.status === 'active' && w.tick === t.startTick })),
+      tasks: w.tasks.map((t) => ({ attempt: t.attempt, kind: t.kind, ...(TASKS[t.kind].describe?.(t) ?? { label: TASKS[t.kind].label, goal: TASKS[t.kind].goal, hints: TASKS[t.kind].hints }), status: t.status, reason: t.reason, args: t.args, fraction: TASKS[t.kind].fraction(t), text: TASKS[t.kind].status(t), prepared: t.status === 'active' && w.tick === t.startTick })),
       branches: [...tl.branches.values()].map((x) => ({ id: x.id, name: x.name, parent: x.parent, forkTick: x.forkTick, tick: x.head.tick, t: timeOf(x.head), changes: describeChange(x), change: x.change, done: [x.head, ...(x.head.cosmos?.domains.map((d) => d.world) ?? [])].some((q) => q.tasks.some((k) => k.status === 'done')) })),
       eventCount: b.events.length + b.droppedEvents, events: (w === root ? full(tl, b) : full(tl, b).filter((e) => e.domain === domain)).slice(-FRAME_EVENTS),
     };
@@ -112,25 +133,28 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
   const people = (s) => ({ groups: s.groups.map(({ archive, seen, sent, ...g }) => ({ ...g, records: archive.length })), links: s.links, ended: s.ended, counters: s.counters, messages: s.messages.slice(0, 200).map(({ records, ...m }) => ({ ...m, size: records.length })), probes: s.probes.map(({ cargo, ...q }) => ({ ...q, cargo: cargo.kind, people: cargo.people ?? 0 })) }); // eslint-disable-line no-unused-vars
   function batchFrame() {
     const s = batch.series; if (batch.known !== s.done) { batch.known = s.done; batch.summary = summarize(s.plan, s.rows); }
-    return { id: batch.id, plan: s.plan, done: s.done, finished: s.finished, paused: batch.paused, stopped: batch.stopped, summary: batch.summary, eta: s.spent > 200 && !s.finished ? s.left * batch.ms / s.spent / 1000 : null };
+    return { id: batch.id, threads: batch.threads, closed: s.closed, estimate: batch.estimate, plan: s.plan, done: s.done, finished: s.finished, paused: batch.paused, stopped: batch.stopped, summary: batch.summary, eta: s.spent > 200 && !s.finished ? s.left * (batch.threads ? now() - batch.from : batch.ms) / Math.max(1, s.spent - batch.base) / 1000 : null };
   }
   /** Космос для сцены и панелей: сетка — в одинарной точности, миры областей — только сводкой. */
   function space(w) {
     const c = w.cosmos, g = c.grid;
     return {
-      ...measures(w), phase: c.phase, made: c.made, lost: c.lost, volume: c.volume, markers: c.markers, channels: c.channels,
+      ...measures(w), branes: c.branes ?? null, quantum: c.quantum ? { ...c.quantum, copies: c.quantum.states.map((_, i) => c.quantum.copies.filter((x) => x === i).length) } : null, phase: c.phase, made: c.made, lost: c.lost, volume: c.volume, markers: c.markers, channels: c.channels,
       parcels: c.parcels.slice(0, 200).map((x) => { const t = timeOf(w); return { ...x, done: x.due !== null ? (x.due > x.sent ? Math.min(1, (t - x.sent) / (x.due - x.sent)) : 1) : x.way > 0 ? 1 - x.left / x.way : 1 }; }),
       domains: c.domains.map((d) => ({ id: d.id, name: d.name, x: d.x, per: d.per, profile: d.world.profile, halted: d.world.halted?.message ?? null, units: PROFILES[d.world.profile].units, t: timeOf(d.world), tick: d.world.tick, bodies: d.world.entities.length, mass: d.world.entities.reduce((s, x) => s + x.m, 0), list: d.world.entities.filter((x) => x.m > 0).slice(0, 60).map((x) => ({ id: x.id, name: x.name, m: x.m })) })),
       grid: g && { n: g.n, size: g.size, gas: Float32Array.from(g.gas), temp: Float32Array.from(g.temp), metal: Float32Array.from(g.metal), halos: g.halos.slice(0, 400).map((q) => ({ id: q.id, cell: q.cell, gas: q.gas, metal: q.metal, born: q.born, stars: q.stars, past: q.past })) },
     };
   }
 
-  const command = (kind0, payload0) => {
+  const command = (kind0, payload1) => {
     const into = domain && !OUTER.test(kind0) && head().cosmos?.domains.some((d) => d.id === domain);
-    const [kind, payload] = into ? ['domain.command', { domain, command: { kind: kind0, payload: payload0 } }] : [kind0, payload0];
+    const [kind, payload0] = [kind0, translate(head(), kind0, payload1)], [k1, p1] = into ? ['domain.command', { domain, command: { kind, payload: payload0 } }] : [kind, payload0];
     const w = head(), n = w.applied.length + w.pending.length + 1;
-    return issue(tl, { id: 'c' + String(n).padStart(5, '0'), tick: w.tick, seq: n, actorId: 'player', kind, payload });
+    return issue(tl, { id: 'c' + String(n).padStart(5, '0'), tick: w.tick, seq: n, actorId: 'player', kind: k1, payload: p1 });
   };
+  /** Раскрытый мир исследователя: модель, проверки и то, что было скрыто. */
+  const studyOpen = (w) => ({ hidden: w.study.hidden, noise: w.study.noise, model: w.study.model, tries: w.study.tries, tests: w.study.tests, probes: w.study.launched, left: w.study.probes - w.study.launched.length });
+  const setBatch = (series, threads) => { batch = { id: ++batches, series, threads, from: now(), base: series.spent, estimate: estimate({ ...series.source, threads }), paused: false, stopped: false, ms: 0, known: -1, summary: [] }; };
   const need = () => { if (!tl) throw new Error('Мир ещё не создан.'); };
   const closeView = () => { viewTick = viewWorld = null; };
 
@@ -151,6 +175,9 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     command({ kind, payload }) {
       need();
       let branched = null;
+      // архитектор правит только начало: правка после старта — это другая ветвь, с нуля
+      const late = viewTick === null && head().party.role === 'architect' && head().tick > 0 && !kind.startsWith('task.');
+      if (late) { const root = [...tl.branches.values()][0], r = HANDLERS.fork({ from: root.id, tick: root.root.tick, name: `Другое начало ${tl.counter + 1}`, commands: [{ kind, payload }] }); return { ...r, restarted: r.ok }; }
       const back = tl.active, past = [viewTick, viewWorld];
       if (viewTick !== null) { branched = fork(tl, { tick: viewTick }); closeView(); }
       const r = command(kind, payload);
@@ -185,6 +212,23 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
       if (inCopy) return HANDLERS.fork({ from, tick: tick ?? 0, name: name ?? `Скорость × ${String(factor).replace('.', ',')}`, change, commands });
       return HANDLERS.command({ kind: 'batch', payload: { commands } });
     },
+    /** Сколько будет стоить вмешательство и кого оно затронет — до того, как его сделать. */
+    quote({ kind, payload }) { need(); const root = shown(), w = scene(root), list = kind === 'batch' ? payload?.commands ?? [] : [{ kind, payload }], all = list.map((c) => quote(w, { kind: c.kind, payload: translate(root, c.kind, c.payload) }, w === root ? null : root)); return { ok: true, quote: { cost: all.reduce((s, q) => s + (q.cost ?? 0), 0), left: all[0]?.left ?? null, ok: all.every((q) => q.ok), reason: all.find((q) => !q.ok)?.reason ?? null, touched: sealed(root) ? [] : all.flatMap((q) => q.touched) } }; },
+    /** Чем кончилось бы без вмешательств: та же история без команд игрока. */
+    consequences() { need(); halt(); return consequences(tl); },
+    /** Раскрыть мир. Это записывается в партию, и обратно не закрыть. */
+    disclose() { need(); for (const b of tl.branches.values()) { b.head = open(b.head); b.root = open(b.root); b.marks = b.marks.map(open); } closeView(); dirty = true; return { ok: true }; },
+    'study.fit'({ model, search }) { need(); const w = shown(); if (!w.study) return { ok: false }; const bad = checkModel(model); if (bad) return { ok: false, diagnostics: bad.ds }; const best = search ? fit(w.study, model) : model; return { ok: true, model: best, fit: studyFit(w, best) }; },
+    'party.export'() { need(); return { ok: true, text: JSON.stringify(partyProtocol(shown(), full(tl, activeBranch(tl)))) }; },
+    /** Поле струн рядом с полем тел. */
+    perturbation({ center, half, n }) { need(); return { ok: true, map: perturbation(scene(), { center, half, n: Math.min(64, n ?? 32) }) }; },
+    spectrum({ tick }) { need(); const w = tick === undefined ? shown() : worldAt(tl, tl.active, tick); return w?.cosmos?.grid ? { ok: true, spectrum: spectrum(w.cosmos.grid), tick: w.tick } : { ok: false }; },
+    /** Смена парадигмы: новая ветвь из показанного места и отчёт о том, что перенеслось. */
+    reform({ paradigm, name }) { need(); if (!shown().net) return { ok: false, diagnostics: [diag('net.none', '', 'Это не событийный мир.')] }; const r = HANDLERS.fork({ tick: viewTick ?? undefined, name: name ?? PARADIGMS[paradigm]?.label ?? 'Другая парадигма', change: null, commands: null }); if (!r.ok) return r; const c = issue(tl, { id: 'reform-' + r.branch, tick: head().tick, seq: head().applied.length + head().pending.length + 1, kind: 'net.reform', payload: { paradigm } }); if (!c.accepted.length) { const b = tl.branches.get(r.branch); tl.active = b.parent; removeBranch(tl, r.branch); return { ok: false, diagnostics: c.diagnostics }; } return { ok: true, branch: r.branch, report: c.events.find((e) => e.kind === 'net.reformed').facts }; },
+    // ---------- редактор сценариев ----------
+    'scenario.capture'() { need(); const b = activeBranch(tl); if (head().study || b.parent && worldAt(tl, b.id, 0) === null) return { ok: false, diagnostics: [diag('scenario.capture', '', 'Из этой ветви пробу не записать.')] }; let log = [], id = b.id, until = Infinity, rev = Infinity; while (id) { const q = tl.branches.get(id); log = [...q.log.filter((l) => l.tick < until || l.tick === until && l.revision < rev), ...log]; until = q.forkTick; rev = q.forkRevision; id = q.parent; } return { ok: true, trial: trialOf(log, b.head.tick) }; },
+    'scenario.verify'({ scenario }) { const r = verify(scenario); return { ok: r.ok, diagnostics: r.diagnostics, trials: r.trials.map((t) => ({ ...t, label: TRIAL_KINDS[t.kind] })) }; },
+    'scenario.trial'({ scenario, kind }) { return { ok: true, trial: runTrial(scenario, kind) }; },
     /** Открыть область на экране; null — весь космос. */
     enter({ id = null }) { need(); if (id !== null && !shown().cosmos?.domains.some((d) => d.id === id)) return { ok: false }; domain = id; return { ok: true }; },
     /** Отмена: ветвь из состояния перед последней правкой (не заданием) активной ветви. */
@@ -208,7 +252,9 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
       viewTick = w.tick; viewWorld = w;
       return { ok: true };
     },
-series({ have = {} }) { need(); return { ok: true, series: Object.fromEntries([...tl.branches.values()].map((b) => [b.id, b.recorder.since(have[b.id])])) }; },
+    /** Сохранённая точка партии без раскрытия: для автосохранения этой же страницы, не для показа. */
+    keep() { need(); return { ok: true, text: JSON.stringify(experimentFile(tl, { title: 'Автосохранение' })) }; },
+    series({ have = {} }) { need(); if (sealed(shown())) return { ok: true, series: {} }; return { ok: true, series: Object.fromEntries([...tl.branches.values()].map((b) => [b.id, b.recorder.since(have[b.id])])) }; },
     compare({ a, b, metric, tolerance }) { need(); return { ok: true, result: firstDivergence(tl.branches.get(a).recorder.list(), tl.branches.get(b).recorder.list(), metric, tolerance) }; },
     bodiesOf({ branch, tick }) { need(); const b = tl.branches.get(branch), w = b && worldAt(tl, branch, Math.min(tick, b.head.tick)); return { ok: !!w, tick: w?.tick, bodies: w && scene(w).entities.map(({ id, name, kind, m, r, x }) => ({ id, name, kind, m, r, x })) }; },
 /** Карточка события: предыстория и то же событие в соседних ветвях. */
@@ -225,10 +271,23 @@ series({ have = {} }) { need(); return { ok: true, series: Object.fromEntries([.
       return { ok: true };
     },
     /** Архив группы целиком — то, что она знает, и ничего сверх. */
-    archive({ group }) { need(); const g = scene().society?.groups.find((x) => x.id === group); return g ? { ok: true, group: { id: g.id, name: g.name, archive: g.archive, hypotheses: g.hypotheses } } : { ok: false, diagnostics: [diag('group.missing', 'group', 'Этой группы в показанном мире нет.')] }; },
+    archive({ group }) { need(); if (sealed(shown())) { const g = group === 'self' ? innerArchive(shown()) : null; return g ? { ok: true, group: g } : { ok: false, diagnostics: [closedTo()] }; } const g = scene().society?.groups.find((x) => x.id === group); return g ? { ok: true, group: { id: g.id, name: g.name, archive: g.archive, hypotheses: g.hypotheses } } : { ok: false, diagnostics: [diag('group.missing', 'group', 'Этой группы в показанном мире нет.')] }; },
     // ---------- серия опытов ----------
-    'batch.start'({ name, values, seeds, horizon, event, noise, metric, body }) { need(); const r = createSeries({ world: scene(), name, values, seeds, horizon, event, noise, metric, body }); if (r.series) batch = { id: ++batches, series: r.series, paused: false, stopped: false, ms: 0, known: -1, summary: [] }; return { ok: !!r.series, diagnostics: r.diagnostics }; },
+    /** threads: 0 — считать здесь; больше — опыты раздаются потокам страницы через batch.take и batch.put. */
+    'batch.start'({ threads = 0, type, req, ...q }) { need(); const r = createSeries(Object.fromEntries(Object.entries({ world: scene(), ...q, threads }).filter(([, v]) => v !== undefined))); if (r.series) setBatch(r.series, threads); return { ok: !!r.series, diagnostics: r.diagnostics }; },
     'batch.pause'({ on }) { if (!batch) return { ok: false }; batch.paused = !!on; return { ok: true }; },
+    'batch.estimate'({ type, req, ...q }) { need(); try { return { ok: true, estimate: estimate({ world: scene(), ...q }) }; } catch { return { ok: false }; } },
+    /** Сменить число потоков посреди серии: взятые опыты возвращаются в очередь. */
+    'batch.threads'({ threads }) { if (!batch) return { ok: false }; batch.series.release(); batch.threads = threads; batch.from = now(); batch.base = batch.series.spent; batch.stopped = false; return { ok: true }; },
+    /** Поток просит работу. Исходный мир отдаётся один раз — по просьбе plan. */
+    'batch.take'({ plan, id }) { if (!batch || id !== undefined && id !== batch.id || batch.paused || batch.stopped) return { ok: false, wait: !!batch?.paused, id: batch?.id }; const j = batch.series.take(); return { ok: !!j, job: j, id: batch.id, done: batch.series.finished, ...(plan ? { plan: batch.series.source } : {}) }; },
+    'batch.put'({ id, index, row, spent }) { return { ok: !!batch && id === batch.id && batch.series.put(index, row, spent) }; },
+    'batch.plan'() { return batch ? { ok: true, id: batch.id, plan: batch.series.source } : { ok: false }; },
+    'batch.paired'({ a, b, what }) { return batch ? { ok: true, paired: paired(batch.series.plan, batch.series.rows, a, b, what) } : { ok: false }; },
+    'batch.file'() { return batch ? { ok: true, text: JSON.stringify(seriesFile(batch.series)) } : { ok: false }; },
+    // ---------- этот исполнитель как поток чужой серии ----------
+    'job.load'({ plan }) { job = plan; return { ok: true }; },
+    'job.run'({ job: j }) { const r = startRun(job, j); r.work(); return { ok: true, row: r.row, spent: r.spent }; },
     'batch.stop'() { if (!batch) return { ok: false }; batch.stopped = true; return { ok: true }; },
     'batch.rows'() { return batch ? { ok: true, rows: batch.series.rows.filter(Boolean) } : { ok: false }; },
     'batch.csv'() { return batch ? { ok: true, text: seriesCsv(batch.series.plan, batch.series.rows) } : { ok: false }; },
@@ -238,6 +297,7 @@ series({ have = {} }) { need(); return { ok: true, series: Object.fromEntries([.
     /** Разбор файла без замены мира; замена — отдельной командой commit. */
     inspect({ text }) {
       staged = null;
+      const set = seriesIn(text); if (set) { if (set.series) staged = { series: set.series }; return { ok: !!set.series, kind: 'series', diagnostics: set.diagnostics, info: set.series ? { runs: set.series.rows.length, done: set.series.done } : null }; }
       const other = labIn(text);
       if (other) { if (other.lab) staged = { lab: other.lab }; return { ok: !!other.lab, kind: 'lab', diagnostics: other.diagnostics }; }
       const f = readFile(text);
@@ -269,6 +329,7 @@ series({ have = {} }) { need(); return { ok: true, series: Object.fromEntries([.
     commit() {
       if (!staged) return { ok: false };
       if (staged.job) Object.assign(staged, staged.job.partial(), { job: null });
+      if (staged.series) { setBatch(staged.series, 0); batch.paused = true; staged = null; return { ok: true, series: true }; }
       if (staged.lab) { lab = staged.lab; staged = null; return { ok: true, lab: projectLab(lab) }; }
       const { timeline, report } = staged;
       staged = null; adopt(timeline);
@@ -279,12 +340,14 @@ series({ have = {} }) { need(); return { ok: true, series: Object.fromEntries([.
   return {
     pump, frame,
     handle(msg) {
-      const h = Object.hasOwn(HANDLERS, msg.type) ? HANDLERS[msg.type] : null;
+      const h = Object.hasOwn(HANDLERS, msg.type) ? HANDLERS[msg.type] : null, closed = tl && sealed(shown()) && !OPEN_REQUESTS.has(msg.type) && !/^(batch\.(rows|csv|stop|pause|take|put|plan|file|paired|threads)|job\.)/.test(msg.type);
       let data;
+      if (h && closed) { post({ type: 'reply', req: msg.req, gen, ok: false, diagnostics: [closedTo()] }); return; }
       try { data = h ? h(msg) : { ok: false, diagnostics: [diag('host.message', 'type', `Неизвестный запрос «${msg.type}».`)] }; }
       catch (err) { halt(); data = { ok: false, diagnostics: [diag('host.failure', '', `Сбой расчёта: ${err.message}`, 'Сохраните опыт в файл и создайте ветвь из более раннего такта.')] }; }
+      if (tl && sealed(shown()) && data.diagnostics?.length && ['command', 'fork', 'undo'].includes(msg.type)) data = { ...data, diagnostics: data.diagnostics.map(plainRefusal) };
       post({ type: 'reply', req: msg.req, gen, ...data });
-      post(frame());
+      if (!/^(job|batch\.(take|put))/.test(msg.type)) post(frame());
     },
   };
 }

@@ -1,0 +1,62 @@
+// Независимые оси миров (§8.2) и таблица сочетаний (§8.4). Оси описывают мир; считает его парадигма. Проверка говорит,
+// что с выбранным сочетанием не так, и называет рабочую модель, которая к нему ближе всего.
+import { diag } from '../laws/params.js';
+
+export const AXES = {
+  primary: { label: 'Первичные сущности', many: true, options: { matter: 'материальные носители', experience: 'переживания', neutral: 'нейтральные элементы', events: 'события', states: 'информационные состояния' } },
+  count: { label: 'Число начал', options: { one: 'монизм', two: 'дуализм', many: 'плюрализм' } },
+  space: { label: 'Пространство', options: { metric: 'непрерывная метрика', lattice: 'решётка', graph: 'граф отношений', cost: 'расстояние как стоимость пути' } },
+  time: { label: 'Время', options: { global: 'общий шаг', local: 'местные часы', partial: 'частичный порядок событий', periodic: 'периодическая фаза' } },
+  causation: { label: 'Причинность', options: { strict: 'детерминированные переходы', chance: 'вероятностные правила', goal: 'цель и прогноз' } },
+  mind: { label: 'Сознание', options: { none: 'в модели нет', derived: 'производно', basic: 'фундаментально', own: 'отдельный сорт' } },
+  emergence: { label: 'Эмерджентность', options: { none: 'нет', described: 'описание наблюдателем', macro: 'производное макросостояние', acting: 'отдельный закон с обратным действием' } },
+  identity: { label: 'Тождество', options: { body: 'непрерывность тела', cause: 'причинная цепь', memory: 'воспоминания', form: 'структура' } },
+  laws: { label: 'Изменчивость законов', options: { fixed: 'неизменны', epochs: 'по эпохам', local: 'местные', state: 'зависят от состояния' } },
+  cosmology: { label: 'Космология', options: { none: 'нет', own: 'отдельный профиль пространства' } },
+  solver: { label: 'Взаимодействие', options: { newton: 'ньютоново тяготение', links: 'по связям' } },
+  balance: { label: 'Физический счёт', options: { closed: 'закрыт', external: 'есть внешний счёт' } },
+  arrows: { label: 'Связь тела и переживания', options: { none: 'нет стрелок', down: 'тело → переживание', both: 'в обе стороны' } },
+  source: { label: 'Источник опыта', options: { given: 'есть начальный поток', rule: 'есть правило возникновения', none: 'нет ни того, ни другого' } },
+};
+const base = { primary: ['matter'], count: 'one', space: 'graph', time: 'global', causation: 'strict', mind: 'none', emergence: 'none', identity: 'body', laws: 'fixed', cosmology: 'none', solver: 'links', balance: 'closed', arrows: 'none', source: 'given' };
+/** Где на осях стоят рабочие модели. open — куда ведёт: лаборатория конечных миров или событийный мир. */
+export const MODELS = {
+  materialism: { label: 'Материализм', open: 'lab', axes: { ...base, mind: 'derived' } },
+  idealism: { label: 'Идеализм', open: 'net', axes: { ...base, primary: ['experience'], causation: 'chance', mind: 'basic', identity: 'memory' } },
+  panpsychism: { label: 'Панпсихизм', open: 'net', axes: { ...base, primary: ['neutral', 'experience'], mind: 'basic', emergence: 'macro', causation: 'chance' } },
+  dualism: { label: 'Дуализм', open: 'lab', axes: { ...base, primary: ['matter', 'experience'], count: 'two', mind: 'own', arrows: 'both', balance: 'external' } },
+  process: { label: 'Процессуальная философия', open: 'net', axes: { ...base, primary: ['events'], time: 'partial', identity: 'cause' } },
+  information: { label: 'Информационная онтология', open: 'net', axes: { ...base, primary: ['states'], space: 'cost', identity: 'form' } },
+  emergentism: { label: 'Эмерджентизм', open: 'net', axes: { ...base, emergence: 'acting', causation: 'chance' } },
+  holography: { label: 'Голографический принцип', open: 'net', axes: { ...base, primary: ['states'], space: 'lattice', identity: 'form', causation: 'chance' } },
+  neutral: { label: 'Нейтральный монизм', open: 'lab', axes: { ...base, primary: ['neutral'], mind: 'derived' } },
+  pluralism: { label: 'Плюрализм', open: 'lab', axes: { ...base, primary: ['matter', 'neutral', 'events'], count: 'many' } },
+  agent: { label: 'Агент с целью', open: 'net', axes: { ...base, causation: 'goal', space: 'cost', mind: 'derived' } },
+};
+
+/** Проверить выбор по всем осям. Решения таблицы §8.4: ошибка — нельзя, предупреждение — можно как контрольный опыт, info — почему можно. */
+export function checkAxes(a) {
+  const ds = [], say = (code, axis, m, fix, severity = 'error') => ds.push(diag('axes.' + code, `axes.${axis}`, m, fix, severity));
+  for (const [k, x] of Object.entries(AXES)) { const v = a?.[k], list = x.many ? v : [v]; if (!Array.isArray(list) || !list.length || !list.every((o) => Object.hasOwn(x.options, String(o))) || new Set(list).size !== list.length) say('choice', k, `«${x.label}»: выберите вариант из списка.`); }
+  if (ds.length) return ds; const n = a.primary.length, want = { one: 1, two: 2, many: 3 }[a.count];
+  // панпсихизм называет элемент и его внутреннее состояние одним началом: это одно основание с двумя сторонами
+  const roots = n === 2 && a.primary.includes('neutral') && a.primary.includes('experience') ? 1 : n; if (want === 3 ? roots < 3 : roots !== want) say('count', 'count', `Начал названо ${roots}, а выбран ${AXES.count.options[a.count]}.`, 'Производные сорта отдельным началом не считаются: поправьте число начал или список первичных сущностей.');
+  if (a.space === 'graph' && a.solver === 'newton') say('metric', 'solver', 'У графа нет расстояний и направлений: ньютонову закону нечего считать.', 'Задайте метрику и направления сил либо выберите взаимодействие по связям.');
+  if (a.arrows === 'both' && a.balance === 'closed') say('balance', 'balance', 'Переживание меняет тело, а физический счёт закрыт: откуда берётся энергия?', 'Добавьте внешний счёт или плату за обмен либо уберите обратную стрелку.');
+  if (a.arrows !== 'none' && a.count === 'one') say('arrows', 'arrows', 'Стрелки между телом и переживанием есть только там, где это два сорта.', 'Выберите дуализм или уберите стрелки.');
+  if (a.primary.includes('experience') && a.primary.length === 1 && a.source === 'none') say('void', 'source', 'Нет ни начального потока, ни правила, по которому опыт возник бы: мир пуст.', 'Это допустимый контрольный опыт.', 'warning');
+  if (a.mind === 'own' && a.count === 'one') say('mind', 'mind', 'Отдельный сорт сознания — это уже второе начало.', 'Выберите дуализм или сделайте сознание производным либо фундаментальным.');
+  if (a.causation === 'chance') say('chance', 'causation', 'Правила вероятностные. Зерно делает опыт повторимым, но не отвечает, есть ли случайность в самом мире.', 'Уточните это в выводе: случайность мира или незнание наблюдателя.', 'info');
+  if (a.time === 'periodic') say('loop', 'time', 'Период геометрии не замыкает причины: события новых циклов не становятся прежними.', undefined, 'info');
+  if (a.primary.includes('matter') && ['described', 'macro'].includes(a.emergence)) say('weak', 'emergence', 'Материализм со слабой эмерджентностью совместим: свойства целого вычисляются по носителям.', undefined, 'info');
+  if (a.primary.includes('events') && a.mind === 'basic') say('inherit', 'mind', 'Опыт у событий возможен, если задано, что наследует следующее событие.', 'В модели панпсихизма это правило памяти при объединении и распаде.', 'info');
+  return ds;
+}
+/** Ближайшие рабочие модели: [{key, label, open, miss: [оси, где отличие]}]. */
+export function nearest(a) { const same = (x, y) => (Array.isArray(x) ? [...x].sort().join() === [...y].sort().join() : x === y); return Object.entries(MODELS).map(([key, m]) => ({ key, label: m.label, open: m.open, miss: Object.keys(AXES).filter((k) => !same(a[k], m.axes[k])) })).sort((x, y) => x.miss.length - y.miss.length || (x.key < y.key ? -1 : 1)); }
+
+/** Три уровня изменения (§8.1): что затронет смена параметра или модели. */
+export const LEVELS = { meaning: 'смысл', course: 'ход', access: 'доступ' };
+const MEANING = new Set(['identityBy', 'detectAt', 'detectTime', 'detector']), ACCESS = new Set(['copies', 'sampleTime', 'instrumentNoise', 'orbitSurvey', 'foldAt', 'method', 'theta']);
+export const levelOf = (name) => (MEANING.has(name) ? 'meaning' : ACCESS.has(name) ? 'access' : 'course');
+export const LEVEL_TEXT = { meaning: 'Меняется только истолкование: вычисления те же, состояния мира совпадут.', course: 'Меняется то, что происходит за такт.', access: 'Меняется то, что можно узнать или с какой точностью считать; законы прежние.' };

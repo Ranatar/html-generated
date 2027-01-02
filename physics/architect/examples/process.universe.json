@@ -1,0 +1,1725 @@
+{
+ "format": "architect.universe",
+ "schemaVersion": "2.0",
+ "engineVersion": "0.5.0",
+ "worldHash": "f50f9b38b9aee6e9006a1a1a77a558f663ba70b1a1eedc4dea0f94d460659944",
+ "world": {
+  "format": "architect.world",
+  "schema": "2.0",
+  "engine": "0.5.0",
+  "rules": {
+   "gravity.parts": 1,
+   "gravity.tree": 1,
+   "integrator.verlet-substeps": 1,
+   "contact.merge": 2,
+   "contact.eject": 1,
+   "kicks.philox": 1,
+   "star.table": 1,
+   "cloud.form": 1,
+   "quasar.accretion": 1,
+   "galaxy.encounter": 1,
+   "climate.hemispheres": 1,
+   "signal.front": 1
+  },
+  "worldId": "w4d33e17579f4",
+  "branchId": "main",
+  "profile": "event.network.v1",
+  "seed": "process-0001",
+  "step": {
+   "num": 1,
+   "den": 10
+  },
+  "params": {
+   "paradigm": "process",
+   "quorum": 3,
+   "window": 5,
+   "noticeRate": 1,
+   "driftRate": 0,
+   "hearRate": 0.5,
+   "meeting": "conflict",
+   "privateMemory": "stream",
+   "innerRate": 0.3,
+   "noteRate": 0.1,
+   "keepParts": "yes",
+   "beatTime": 0.5,
+   "turnover": 0.25,
+   "identityBy": "cause",
+   "foldAt": 200,
+   "memoryBudget": 64,
+   "opsBudget": 64,
+   "overflow": "queue",
+   "exchangeRate": 0.5,
+   "forgetRate": 0.1,
+   "flowTime": 5,
+   "detector": "on",
+   "detectAt": 0.3,
+   "detectTime": 2,
+   "actAt": 0.2,
+   "feedback": 0,
+   "cellBits": 1,
+   "storage": "boundary",
+   "holoOverflow": "block",
+   "moveRate": 0.3,
+   "hbar": 1,
+   "copies": 200,
+   "sampleTime": 0.2,
+   "planHorizon": 4,
+   "moveTime": 0.5,
+   "flipRate": 0,
+   "joinAt": 0.6,
+   "joinTime": 0.5,
+   "partAt": 0.3,
+   "partTime": 0.5,
+   "memoryPolicy": "carrier"
+  },
+  "tick": 300,
+  "revision": 0,
+  "halted": null,
+  "entities": [],
+  "pending": [],
+  "applied": [],
+  "counters": {
+   "body": 0,
+   "event": 2,
+   "attempt": 0,
+   "signal": 0,
+   "instrument": 0
+  },
+  "ledger": {
+   "external": {
+    "energy": 0,
+    "momentum": [
+     0,
+     0,
+     0
+    ],
+    "angular": [
+     0,
+     0,
+     0
+    ],
+    "mass": 0
+   },
+   "exchange": 0
+  },
+  "reference": {
+   "tick": 0,
+   "energy": 0,
+   "scale": 0,
+   "momentum": [
+    0,
+    0,
+    0
+   ],
+   "angular": [
+    0,
+    0,
+    0
+   ],
+   "center": [
+    0,
+    0,
+    0
+   ],
+   "external": {
+    "energy": 0,
+    "momentum": [
+     0,
+     0,
+     0
+    ],
+    "angular": [
+     0,
+     0,
+     0
+    ],
+    "mass": 0
+   },
+   "exchange": 0
+  },
+  "encounters": [],
+  "signals": [],
+  "instruments": [],
+  "trace": {},
+  "tasks": [],
+  "party": {
+   "role": "sandbox",
+   "scenario": "process"
+  },
+  "net": {
+   "rules": 1,
+   "counters": {
+    "node": 2,
+    "part": 39
+   },
+   "chains": [
+    {
+     "id": "n0001",
+     "name": "Корабль",
+     "parts": [
+      {
+       "id": "p0032",
+       "role": "киль",
+       "since": 24
+      },
+      {
+       "id": "p0028",
+       "role": "мачта",
+       "since": 20
+      },
+      {
+       "id": "p0038",
+       "role": "парус",
+       "since": 30
+      },
+      {
+       "id": "p0034",
+       "role": "руль",
+       "since": 26
+      },
+      {
+       "id": "p0030",
+       "role": "борт",
+       "since": 22
+      },
+      {
+       "id": "p0036",
+       "role": "палуба",
+       "since": 28
+      }
+     ],
+     "form": [
+      "киль",
+      "мачта",
+      "парус",
+      "руль",
+      "борт",
+      "палуба"
+     ],
+     "first": [
+      "p0001",
+      "p0002",
+      "p0003",
+      "p0004",
+      "p0005",
+      "p0006"
+     ],
+     "born": 0,
+     "beat": 30,
+     "n": 61,
+     "turn": 0,
+     "running": true,
+     "broken": null,
+     "copyOf": null
+    },
+    {
+     "id": "n0002",
+     "name": "Верфь",
+     "parts": [
+      {
+       "id": "p0037",
+       "role": "док",
+       "since": 28
+      },
+      {
+       "id": "p0035",
+       "role": "мастер",
+       "since": 26
+      },
+      {
+       "id": "p0039",
+       "role": "чертёж",
+       "since": 30
+      }
+     ],
+     "form": [
+      "док",
+      "мастер",
+      "чертёж"
+     ],
+     "first": [
+      "p0007",
+      "p0008",
+      "p0009"
+     ],
+     "born": 0,
+     "beat": 30,
+     "n": 61,
+     "turn": 0,
+     "running": true,
+     "broken": null,
+     "copyOf": null
+    }
+   ],
+   "links": [
+    {
+     "a": "n0001",
+     "b": "n0002"
+    }
+   ],
+   "events": [
+    {
+     "id": "n0001.1",
+     "chain": "n0001",
+     "n": 1,
+     "t": 0,
+     "causes": [],
+     "rule": "start",
+     "changed": null
+    },
+    {
+     "id": "n0002.1",
+     "chain": "n0002",
+     "n": 1,
+     "t": 0,
+     "causes": [],
+     "rule": "start",
+     "changed": null
+    },
+    {
+     "id": "n0001.2",
+     "chain": "n0001",
+     "n": 2,
+     "t": 0.5,
+     "causes": [
+      "n0001.1",
+      "n0002.1"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.2",
+     "chain": "n0002",
+     "n": 2,
+     "t": 0.5,
+     "causes": [
+      "n0002.1",
+      "n0001.2"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.3",
+     "chain": "n0001",
+     "n": 3,
+     "t": 1,
+     "causes": [
+      "n0001.2",
+      "n0002.2"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.3",
+     "chain": "n0002",
+     "n": 3,
+     "t": 1,
+     "causes": [
+      "n0002.2",
+      "n0001.3"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.4",
+     "chain": "n0001",
+     "n": 4,
+     "t": 1.5,
+     "causes": [
+      "n0001.3",
+      "n0002.3"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.4",
+     "chain": "n0002",
+     "n": 4,
+     "t": 1.5,
+     "causes": [
+      "n0002.3",
+      "n0001.4"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.5",
+     "chain": "n0001",
+     "n": 5,
+     "t": 2,
+     "causes": [
+      "n0001.4",
+      "n0002.4"
+     ],
+     "rule": "continue",
+     "changed": "руль"
+    },
+    {
+     "id": "n0002.5",
+     "chain": "n0002",
+     "n": 5,
+     "t": 2,
+     "causes": [
+      "n0002.4",
+      "n0001.5"
+     ],
+     "rule": "continue",
+     "changed": "мастер"
+    },
+    {
+     "id": "n0001.6",
+     "chain": "n0001",
+     "n": 6,
+     "t": 2.5,
+     "causes": [
+      "n0001.5",
+      "n0002.5"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.6",
+     "chain": "n0002",
+     "n": 6,
+     "t": 2.5,
+     "causes": [
+      "n0002.5",
+      "n0001.6"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.7",
+     "chain": "n0001",
+     "n": 7,
+     "t": 3,
+     "causes": [
+      "n0001.6",
+      "n0002.6"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.7",
+     "chain": "n0002",
+     "n": 7,
+     "t": 3,
+     "causes": [
+      "n0002.6",
+      "n0001.7"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.8",
+     "chain": "n0001",
+     "n": 8,
+     "t": 3.5,
+     "causes": [
+      "n0001.7",
+      "n0002.7"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.8",
+     "chain": "n0002",
+     "n": 8,
+     "t": 3.5,
+     "causes": [
+      "n0002.7",
+      "n0001.8"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.9",
+     "chain": "n0001",
+     "n": 9,
+     "t": 4,
+     "causes": [
+      "n0001.8",
+      "n0002.8"
+     ],
+     "rule": "continue",
+     "changed": "палуба"
+    },
+    {
+     "id": "n0002.9",
+     "chain": "n0002",
+     "n": 9,
+     "t": 4,
+     "causes": [
+      "n0002.8",
+      "n0001.9"
+     ],
+     "rule": "continue",
+     "changed": "док"
+    },
+    {
+     "id": "n0001.10",
+     "chain": "n0001",
+     "n": 10,
+     "t": 4.5,
+     "causes": [
+      "n0001.9",
+      "n0002.9"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.10",
+     "chain": "n0002",
+     "n": 10,
+     "t": 4.5,
+     "causes": [
+      "n0002.9",
+      "n0001.10"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.11",
+     "chain": "n0001",
+     "n": 11,
+     "t": 5,
+     "causes": [
+      "n0001.10",
+      "n0002.10"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.11",
+     "chain": "n0002",
+     "n": 11,
+     "t": 5,
+     "causes": [
+      "n0002.10",
+      "n0001.11"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.12",
+     "chain": "n0001",
+     "n": 12,
+     "t": 5.5,
+     "causes": [
+      "n0001.11",
+      "n0002.11"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.12",
+     "chain": "n0002",
+     "n": 12,
+     "t": 5.5,
+     "causes": [
+      "n0002.11",
+      "n0001.12"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.13",
+     "chain": "n0001",
+     "n": 13,
+     "t": 6,
+     "causes": [
+      "n0001.12",
+      "n0002.12"
+     ],
+     "rule": "continue",
+     "changed": "парус"
+    },
+    {
+     "id": "n0002.13",
+     "chain": "n0002",
+     "n": 13,
+     "t": 6,
+     "causes": [
+      "n0002.12",
+      "n0001.13"
+     ],
+     "rule": "continue",
+     "changed": "чертёж"
+    },
+    {
+     "id": "n0001.14",
+     "chain": "n0001",
+     "n": 14,
+     "t": 6.5,
+     "causes": [
+      "n0001.13",
+      "n0002.13"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.14",
+     "chain": "n0002",
+     "n": 14,
+     "t": 6.5,
+     "causes": [
+      "n0002.13",
+      "n0001.14"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.15",
+     "chain": "n0001",
+     "n": 15,
+     "t": 7,
+     "causes": [
+      "n0001.14",
+      "n0002.14"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.15",
+     "chain": "n0002",
+     "n": 15,
+     "t": 7,
+     "causes": [
+      "n0002.14",
+      "n0001.15"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.16",
+     "chain": "n0001",
+     "n": 16,
+     "t": 7.5,
+     "causes": [
+      "n0001.15",
+      "n0002.15"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.16",
+     "chain": "n0002",
+     "n": 16,
+     "t": 7.5,
+     "causes": [
+      "n0002.15",
+      "n0001.16"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.17",
+     "chain": "n0001",
+     "n": 17,
+     "t": 8,
+     "causes": [
+      "n0001.16",
+      "n0002.16"
+     ],
+     "rule": "continue",
+     "changed": "мачта"
+    },
+    {
+     "id": "n0002.17",
+     "chain": "n0002",
+     "n": 17,
+     "t": 8,
+     "causes": [
+      "n0002.16",
+      "n0001.17"
+     ],
+     "rule": "continue",
+     "changed": "мастер"
+    },
+    {
+     "id": "n0001.18",
+     "chain": "n0001",
+     "n": 18,
+     "t": 8.5,
+     "causes": [
+      "n0001.17",
+      "n0002.17"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.18",
+     "chain": "n0002",
+     "n": 18,
+     "t": 8.5,
+     "causes": [
+      "n0002.17",
+      "n0001.18"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.19",
+     "chain": "n0001",
+     "n": 19,
+     "t": 9,
+     "causes": [
+      "n0001.18",
+      "n0002.18"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.19",
+     "chain": "n0002",
+     "n": 19,
+     "t": 9,
+     "causes": [
+      "n0002.18",
+      "n0001.19"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.20",
+     "chain": "n0001",
+     "n": 20,
+     "t": 9.5,
+     "causes": [
+      "n0001.19",
+      "n0002.19"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.20",
+     "chain": "n0002",
+     "n": 20,
+     "t": 9.5,
+     "causes": [
+      "n0002.19",
+      "n0001.20"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.21",
+     "chain": "n0001",
+     "n": 21,
+     "t": 10,
+     "causes": [
+      "n0001.20",
+      "n0002.20"
+     ],
+     "rule": "continue",
+     "changed": "борт"
+    },
+    {
+     "id": "n0002.21",
+     "chain": "n0002",
+     "n": 21,
+     "t": 10,
+     "causes": [
+      "n0002.20",
+      "n0001.21"
+     ],
+     "rule": "continue",
+     "changed": "док"
+    },
+    {
+     "id": "n0001.22",
+     "chain": "n0001",
+     "n": 22,
+     "t": 10.5,
+     "causes": [
+      "n0001.21",
+      "n0002.21"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.22",
+     "chain": "n0002",
+     "n": 22,
+     "t": 10.5,
+     "causes": [
+      "n0002.21",
+      "n0001.22"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.23",
+     "chain": "n0001",
+     "n": 23,
+     "t": 11,
+     "causes": [
+      "n0001.22",
+      "n0002.22"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.23",
+     "chain": "n0002",
+     "n": 23,
+     "t": 11,
+     "causes": [
+      "n0002.22",
+      "n0001.23"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.24",
+     "chain": "n0001",
+     "n": 24,
+     "t": 11.5,
+     "causes": [
+      "n0001.23",
+      "n0002.23"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.24",
+     "chain": "n0002",
+     "n": 24,
+     "t": 11.5,
+     "causes": [
+      "n0002.23",
+      "n0001.24"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.25",
+     "chain": "n0001",
+     "n": 25,
+     "t": 12,
+     "causes": [
+      "n0001.24",
+      "n0002.24"
+     ],
+     "rule": "continue",
+     "changed": "киль"
+    },
+    {
+     "id": "n0002.25",
+     "chain": "n0002",
+     "n": 25,
+     "t": 12,
+     "causes": [
+      "n0002.24",
+      "n0001.25"
+     ],
+     "rule": "continue",
+     "changed": "чертёж"
+    },
+    {
+     "id": "n0001.26",
+     "chain": "n0001",
+     "n": 26,
+     "t": 12.5,
+     "causes": [
+      "n0001.25",
+      "n0002.25"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.26",
+     "chain": "n0002",
+     "n": 26,
+     "t": 12.5,
+     "causes": [
+      "n0002.25",
+      "n0001.26"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.27",
+     "chain": "n0001",
+     "n": 27,
+     "t": 13,
+     "causes": [
+      "n0001.26",
+      "n0002.26"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.27",
+     "chain": "n0002",
+     "n": 27,
+     "t": 13,
+     "causes": [
+      "n0002.26",
+      "n0001.27"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.28",
+     "chain": "n0001",
+     "n": 28,
+     "t": 13.5,
+     "causes": [
+      "n0001.27",
+      "n0002.27"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.28",
+     "chain": "n0002",
+     "n": 28,
+     "t": 13.5,
+     "causes": [
+      "n0002.27",
+      "n0001.28"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.29",
+     "chain": "n0001",
+     "n": 29,
+     "t": 14,
+     "causes": [
+      "n0001.28",
+      "n0002.28"
+     ],
+     "rule": "continue",
+     "changed": "руль"
+    },
+    {
+     "id": "n0002.29",
+     "chain": "n0002",
+     "n": 29,
+     "t": 14,
+     "causes": [
+      "n0002.28",
+      "n0001.29"
+     ],
+     "rule": "continue",
+     "changed": "мастер"
+    },
+    {
+     "id": "n0001.30",
+     "chain": "n0001",
+     "n": 30,
+     "t": 14.5,
+     "causes": [
+      "n0001.29",
+      "n0002.29"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.30",
+     "chain": "n0002",
+     "n": 30,
+     "t": 14.5,
+     "causes": [
+      "n0002.29",
+      "n0001.30"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.31",
+     "chain": "n0001",
+     "n": 31,
+     "t": 15,
+     "causes": [
+      "n0001.30",
+      "n0002.30"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.31",
+     "chain": "n0002",
+     "n": 31,
+     "t": 15,
+     "causes": [
+      "n0002.30",
+      "n0001.31"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.32",
+     "chain": "n0001",
+     "n": 32,
+     "t": 15.5,
+     "causes": [
+      "n0001.31",
+      "n0002.31"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.32",
+     "chain": "n0002",
+     "n": 32,
+     "t": 15.5,
+     "causes": [
+      "n0002.31",
+      "n0001.32"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.33",
+     "chain": "n0001",
+     "n": 33,
+     "t": 16,
+     "causes": [
+      "n0001.32",
+      "n0002.32"
+     ],
+     "rule": "continue",
+     "changed": "палуба"
+    },
+    {
+     "id": "n0002.33",
+     "chain": "n0002",
+     "n": 33,
+     "t": 16,
+     "causes": [
+      "n0002.32",
+      "n0001.33"
+     ],
+     "rule": "continue",
+     "changed": "док"
+    },
+    {
+     "id": "n0001.34",
+     "chain": "n0001",
+     "n": 34,
+     "t": 16.5,
+     "causes": [
+      "n0001.33",
+      "n0002.33"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.34",
+     "chain": "n0002",
+     "n": 34,
+     "t": 16.5,
+     "causes": [
+      "n0002.33",
+      "n0001.34"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.35",
+     "chain": "n0001",
+     "n": 35,
+     "t": 17,
+     "causes": [
+      "n0001.34",
+      "n0002.34"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.35",
+     "chain": "n0002",
+     "n": 35,
+     "t": 17,
+     "causes": [
+      "n0002.34",
+      "n0001.35"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.36",
+     "chain": "n0001",
+     "n": 36,
+     "t": 17.5,
+     "causes": [
+      "n0001.35",
+      "n0002.35"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.36",
+     "chain": "n0002",
+     "n": 36,
+     "t": 17.5,
+     "causes": [
+      "n0002.35",
+      "n0001.36"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.37",
+     "chain": "n0001",
+     "n": 37,
+     "t": 18,
+     "causes": [
+      "n0001.36",
+      "n0002.36"
+     ],
+     "rule": "continue",
+     "changed": "парус"
+    },
+    {
+     "id": "n0002.37",
+     "chain": "n0002",
+     "n": 37,
+     "t": 18,
+     "causes": [
+      "n0002.36",
+      "n0001.37"
+     ],
+     "rule": "continue",
+     "changed": "чертёж"
+    },
+    {
+     "id": "n0001.38",
+     "chain": "n0001",
+     "n": 38,
+     "t": 18.5,
+     "causes": [
+      "n0001.37",
+      "n0002.37"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.38",
+     "chain": "n0002",
+     "n": 38,
+     "t": 18.5,
+     "causes": [
+      "n0002.37",
+      "n0001.38"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.39",
+     "chain": "n0001",
+     "n": 39,
+     "t": 19,
+     "causes": [
+      "n0001.38",
+      "n0002.38"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.39",
+     "chain": "n0002",
+     "n": 39,
+     "t": 19,
+     "causes": [
+      "n0002.38",
+      "n0001.39"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.40",
+     "chain": "n0001",
+     "n": 40,
+     "t": 19.5,
+     "causes": [
+      "n0001.39",
+      "n0002.39"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.40",
+     "chain": "n0002",
+     "n": 40,
+     "t": 19.5,
+     "causes": [
+      "n0002.39",
+      "n0001.40"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.41",
+     "chain": "n0001",
+     "n": 41,
+     "t": 20,
+     "causes": [
+      "n0001.40",
+      "n0002.40"
+     ],
+     "rule": "continue",
+     "changed": "мачта"
+    },
+    {
+     "id": "n0002.41",
+     "chain": "n0002",
+     "n": 41,
+     "t": 20,
+     "causes": [
+      "n0002.40",
+      "n0001.41"
+     ],
+     "rule": "continue",
+     "changed": "мастер"
+    },
+    {
+     "id": "n0001.42",
+     "chain": "n0001",
+     "n": 42,
+     "t": 20.5,
+     "causes": [
+      "n0001.41",
+      "n0002.41"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.42",
+     "chain": "n0002",
+     "n": 42,
+     "t": 20.5,
+     "causes": [
+      "n0002.41",
+      "n0001.42"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.43",
+     "chain": "n0001",
+     "n": 43,
+     "t": 21,
+     "causes": [
+      "n0001.42",
+      "n0002.42"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.43",
+     "chain": "n0002",
+     "n": 43,
+     "t": 21,
+     "causes": [
+      "n0002.42",
+      "n0001.43"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.44",
+     "chain": "n0001",
+     "n": 44,
+     "t": 21.5,
+     "causes": [
+      "n0001.43",
+      "n0002.43"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.44",
+     "chain": "n0002",
+     "n": 44,
+     "t": 21.5,
+     "causes": [
+      "n0002.43",
+      "n0001.44"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.45",
+     "chain": "n0001",
+     "n": 45,
+     "t": 22,
+     "causes": [
+      "n0001.44",
+      "n0002.44"
+     ],
+     "rule": "continue",
+     "changed": "борт"
+    },
+    {
+     "id": "n0002.45",
+     "chain": "n0002",
+     "n": 45,
+     "t": 22,
+     "causes": [
+      "n0002.44",
+      "n0001.45"
+     ],
+     "rule": "continue",
+     "changed": "док"
+    },
+    {
+     "id": "n0001.46",
+     "chain": "n0001",
+     "n": 46,
+     "t": 22.5,
+     "causes": [
+      "n0001.45",
+      "n0002.45"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.46",
+     "chain": "n0002",
+     "n": 46,
+     "t": 22.5,
+     "causes": [
+      "n0002.45",
+      "n0001.46"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.47",
+     "chain": "n0001",
+     "n": 47,
+     "t": 23,
+     "causes": [
+      "n0001.46",
+      "n0002.46"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.47",
+     "chain": "n0002",
+     "n": 47,
+     "t": 23,
+     "causes": [
+      "n0002.46",
+      "n0001.47"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.48",
+     "chain": "n0001",
+     "n": 48,
+     "t": 23.5,
+     "causes": [
+      "n0001.47",
+      "n0002.47"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.48",
+     "chain": "n0002",
+     "n": 48,
+     "t": 23.5,
+     "causes": [
+      "n0002.47",
+      "n0001.48"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.49",
+     "chain": "n0001",
+     "n": 49,
+     "t": 24,
+     "causes": [
+      "n0001.48",
+      "n0002.48"
+     ],
+     "rule": "continue",
+     "changed": "киль"
+    },
+    {
+     "id": "n0002.49",
+     "chain": "n0002",
+     "n": 49,
+     "t": 24,
+     "causes": [
+      "n0002.48",
+      "n0001.49"
+     ],
+     "rule": "continue",
+     "changed": "чертёж"
+    },
+    {
+     "id": "n0001.50",
+     "chain": "n0001",
+     "n": 50,
+     "t": 24.5,
+     "causes": [
+      "n0001.49",
+      "n0002.49"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.50",
+     "chain": "n0002",
+     "n": 50,
+     "t": 24.5,
+     "causes": [
+      "n0002.49",
+      "n0001.50"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.51",
+     "chain": "n0001",
+     "n": 51,
+     "t": 25,
+     "causes": [
+      "n0001.50",
+      "n0002.50"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.51",
+     "chain": "n0002",
+     "n": 51,
+     "t": 25,
+     "causes": [
+      "n0002.50",
+      "n0001.51"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.52",
+     "chain": "n0001",
+     "n": 52,
+     "t": 25.5,
+     "causes": [
+      "n0001.51",
+      "n0002.51"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.52",
+     "chain": "n0002",
+     "n": 52,
+     "t": 25.5,
+     "causes": [
+      "n0002.51",
+      "n0001.52"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.53",
+     "chain": "n0001",
+     "n": 53,
+     "t": 26,
+     "causes": [
+      "n0001.52",
+      "n0002.52"
+     ],
+     "rule": "continue",
+     "changed": "руль"
+    },
+    {
+     "id": "n0002.53",
+     "chain": "n0002",
+     "n": 53,
+     "t": 26,
+     "causes": [
+      "n0002.52",
+      "n0001.53"
+     ],
+     "rule": "continue",
+     "changed": "мастер"
+    },
+    {
+     "id": "n0001.54",
+     "chain": "n0001",
+     "n": 54,
+     "t": 26.5,
+     "causes": [
+      "n0001.53",
+      "n0002.53"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.54",
+     "chain": "n0002",
+     "n": 54,
+     "t": 26.5,
+     "causes": [
+      "n0002.53",
+      "n0001.54"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.55",
+     "chain": "n0001",
+     "n": 55,
+     "t": 27,
+     "causes": [
+      "n0001.54",
+      "n0002.54"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.55",
+     "chain": "n0002",
+     "n": 55,
+     "t": 27,
+     "causes": [
+      "n0002.54",
+      "n0001.55"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.56",
+     "chain": "n0001",
+     "n": 56,
+     "t": 27.5,
+     "causes": [
+      "n0001.55",
+      "n0002.55"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.56",
+     "chain": "n0002",
+     "n": 56,
+     "t": 27.5,
+     "causes": [
+      "n0002.55",
+      "n0001.56"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.57",
+     "chain": "n0001",
+     "n": 57,
+     "t": 28,
+     "causes": [
+      "n0001.56",
+      "n0002.56"
+     ],
+     "rule": "continue",
+     "changed": "палуба"
+    },
+    {
+     "id": "n0002.57",
+     "chain": "n0002",
+     "n": 57,
+     "t": 28,
+     "causes": [
+      "n0002.56",
+      "n0001.57"
+     ],
+     "rule": "continue",
+     "changed": "док"
+    },
+    {
+     "id": "n0001.58",
+     "chain": "n0001",
+     "n": 58,
+     "t": 28.5,
+     "causes": [
+      "n0001.57",
+      "n0002.57"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.58",
+     "chain": "n0002",
+     "n": 58,
+     "t": 28.5,
+     "causes": [
+      "n0002.57",
+      "n0001.58"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.59",
+     "chain": "n0001",
+     "n": 59,
+     "t": 29,
+     "causes": [
+      "n0001.58",
+      "n0002.58"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.59",
+     "chain": "n0002",
+     "n": 59,
+     "t": 29,
+     "causes": [
+      "n0002.58",
+      "n0001.59"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.60",
+     "chain": "n0001",
+     "n": 60,
+     "t": 29.5,
+     "causes": [
+      "n0001.59",
+      "n0002.59"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0002.60",
+     "chain": "n0002",
+     "n": 60,
+     "t": 29.5,
+     "causes": [
+      "n0002.59",
+      "n0001.60"
+     ],
+     "rule": "continue",
+     "changed": null
+    },
+    {
+     "id": "n0001.61",
+     "chain": "n0001",
+     "n": 61,
+     "t": 30,
+     "causes": [
+      "n0001.60",
+      "n0002.60"
+     ],
+     "rule": "continue",
+     "changed": "парус"
+    },
+    {
+     "id": "n0002.61",
+     "chain": "n0002",
+     "n": 61,
+     "t": 30,
+     "causes": [
+      "n0002.60",
+      "n0001.61"
+     ],
+     "rule": "continue",
+     "changed": "чертёж"
+    }
+   ],
+   "folds": []
+  }
+ },
+ "contentHash": "d8870e3c7f95c920793c45c6487aa9a3e8221091351328bb9226d33bd6947eff",
+ "createdAt": "2027-01-01T00:00:00.000Z"
+}
