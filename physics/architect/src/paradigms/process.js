@@ -43,6 +43,9 @@ function birth(net, q, t, more, causes) {
 }
 const put = (net, c, n) => ({ ...net, chains: net.chains.map((x) => (x === c ? n : x)) });
 
+/** Последняя из первоначальных частей только что ушла. */
+const gone = (was, now) => was.parts.some((x) => was.first.includes(x.id)) && !now.parts.some((x) => was.first.includes(x.id));
+const renewed = (net, c, p) => { const q = identityOf(net, c.id, p); return { name: c.name, structure: q.structure, cause: q.cause, matter: q.matter, criterion: q.criterion, same: q.same }; };
 export const process = {
   label: 'Процессуальная философия', nodeWord: 'процесс',
   passport: { primary: 'События: у каждого время, причины, выход и правило продолжения', derived: 'Вещь — цепь событий, которая повторяет свой строй', identity: 'Строй, причины и части отвечают раздельно; вывод — по выбранному критерию', causes: 'Прошлые события своей цепи и тех, с кем она связана', memory: 'Причинные ссылки; старые события свёрнуты, ссылки целы', merge: 'Цепи связываются; копия начинает новую цепь', opens: 'Какой из критериев верный', level: 'Смысл: тот же ход можно описать как вещи. Вывод о тождестве — доступ' },
@@ -58,7 +61,7 @@ export const process = {
   link(net, q) { if (!find(net, q.a) || !find(net, q.b) || q.a === q.b) return no('net.pair', 'a', 'Связь соединяет два разных процесса.'); const [a, b] = pairKey(q.a, q.b); return net.links.some((x) => x.a === a && x.b === b) ? no('net.linked', 'a', 'Они уже связаны.') : { net: { ...net, links: [...net.links, { a, b }] }, who: [a, b], facts: { a: find(net, a).name, b: find(net, b).name } }; },
   unlink(net, q) { const [a, b] = pairKey(String(q.a), String(q.b)), x = net.links.find((k) => k.a === a && k.b === b); return x ? { net: { ...net, links: net.links.filter((k) => k !== x) }, who: [a, b], facts: { a: find(net, a).name, b: find(net, b).name } } : no('net.pair', 'a', 'Такой связи нет.'); },
   set(net, q) { const c = find(net, q.id); if (!c) return no('net.missing', 'id', `Процесса «${q.id}» нет.`); if (!q.set || Object.keys(q.set).join() !== 'name' || !isName(q.set.name)) return no('net.field', 'set', 'Менять можно только имя: состав меняют события.'); return { net: put(net, c, { ...c, name: q.set.name }), who: [c.id], facts: { before: c.name, name: q.set.name } }; },
-  act(net, q, t) {
+  act(net, q, t, p) {
     const c = find(net, q.id); if (!c) return no('net.missing', 'id', `Процесса «${q.id}» нет.`);
     switch (q.do) {
       case 'stop': return c.running ? { net: put(net, c, { ...c, running: false, broken: c.broken ?? { from: t, to: null } }), kind: 'chain.stopped', who: [c.id], facts: { name: c.name } } : no('net.same', 'do', 'Процесс и так остановлен.');
@@ -66,7 +69,7 @@ export const process = {
       case 'replace': {
         const i = c.parts.findIndex((x) => x.id === q.part); if (i < 0) return no('net.part', 'part', 'Такой части у процесса нет.'); if (!c.running) return no('net.stopped', 'id', 'Процесс остановлен: заменять некому.');
         const [counters, id] = next(net, 'part', 'p'), n = { ...c, n: c.n + 1, parts: c.parts.map((x, k) => (k === i ? { ...x, id, since: t } : x)) };
-        return { net: { ...put(net, c, n), counters, events: [...net.events, { id: occ(c.id, n.n), chain: c.id, n: n.n, t, causes: [occ(c.id, c.n)], rule: 'replace', changed: c.parts[i].role }] }, kind: 'chain.replaced', who: [c.id], facts: { name: c.name, role: c.parts[i].role, was: c.parts[i].id, now: id } };
+        return { net: { ...put(net, c, n), counters, events: [...net.events, { id: occ(c.id, n.n), chain: c.id, n: n.n, t, causes: [occ(c.id, c.n)], rule: 'replace', changed: c.parts[i].role }] }, kind: 'chain.replaced', who: [c.id], facts: { name: c.name, role: c.parts[i].role, was: c.parts[i].id, now: id }, follow: gone(c, n) ? [{ kind: 'chain.renewed', participants: [c.id], ruleId: 'net.process', facts: renewed(put(net, c, n), c, p) }] : [] };
       }
       case 'copy': {
         if (net.chains.length >= MAX_CHAINS) return no('net.limit', '', `Процессов не больше ${MAX_CHAINS}.`); if (q.name !== undefined && !isName(q.name)) return no('net.name', 'name', 'Имя — строка до 120 знаков.');
@@ -84,9 +87,9 @@ export const process = {
       const kin = net.links.flatMap((q) => (q.a === id ? [q.b] : q.b === id ? [q.a] : [])).map((o) => find(net, o)).filter((o) => o?.running).map((o) => occ(o.id, o.n));
       let { counters } = net, parts = c.parts, changed = null, turn = c.turn + p.turnover;
       while (turn >= 1 - 1e-12) { turn = Math.max(0, turn - 1); const old = parts.reduce((a, b) => (b.since < a.since || (b.since === a.since && chance({ seed, tick: 0 }, b.id, 'order')[0] < chance({ seed, tick: 0 }, a.id, 'order')[0]) ? b : a)); let k; [counters, k] = next({ counters }, 'part', 'p'); parts = parts.map((x) => (x === old ? { ...x, id: k, since: t } : x)); changed = old.role; }
-      const n = { ...c, n: c.n + 1, beat: c.beat + p.beatTime, turn, parts }, whole = c.parts.some((x) => c.first.includes(x.id)) && !parts.some((x) => c.first.includes(x.id));
+      const n = { ...c, n: c.n + 1, beat: c.beat + p.beatTime, turn, parts }, whole = gone(c, { parts });
       net = { ...put(net, c, n), counters, events: [...net.events, { id: occ(id, n.n), chain: id, n: n.n, t, causes: [occ(id, c.n), ...kin], rule: 'continue', changed }] };
-      if (whole) { const q = identityOf(net, id, p); emit('chain.renewed', [id], { name: c.name, structure: q.structure, cause: q.cause, matter: q.matter, criterion: q.criterion, same: q.same }); }
+      if (whole) emit('chain.renewed', [id], renewed(net, c, p));
     }
     return fold(net, p.foldAt);
   },

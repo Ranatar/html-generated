@@ -145,7 +145,7 @@ const HANDLERS = {
   },
   'brane.edit'(w, p) {
     const b = w.cosmos?.branes; if (!b || w.params.branes !== 'on') return { ds: [diag('brane.none', 'kind', 'Браны в этом мире выключены.', 'Включите их в законах.')] }; const next = { gap: p?.gap ?? b.gap, speed: p?.speed ?? b.speed, layers: p?.layers ?? b.layers }, ds = Object.keys(p ?? {}).some((k) => !(k in next)) ? [diag('brane.shape', 'payload', 'Менять можно расстояние, скорость и слои.')] : checkBranes(next, w.params, 'payload');
-    return ds.length ? { ds } : { w: { ...w, cosmos: { ...w.cosmos, branes: { ...b, ...next, layers: next.layers.map((x) => ({ name: x.name, stock: x.stock + 0 })) } } }, kind: 'brane.edited', who: [], facts: { before: { gap: b.gap, speed: b.speed, stocks: b.layers.map((x) => x.stock) }, after: { gap: next.gap, speed: next.speed, stocks: next.layers.map((x) => x.stock) } }, touched: [] };
+    return ds.length ? { ds } : { w: { ...w, cosmos: { ...w.cosmos, branes: { ...b, ...next, gap: next.gap + 0, speed: next.speed + 0, layers: next.layers.map((x) => ({ name: x.name, stock: x.stock + 0 })) } } }, kind: 'brane.edited', who: [], facts: { before: { gap: b.gap, speed: b.speed, stocks: b.layers.map((x) => x.stock) }, after: { gap: next.gap, speed: next.speed, stocks: next.layers.map((x) => x.stock) } }, touched: [] };
   },
   'quantum.edit'(w, p) {
     const g = w.cosmos?.quantum; if (!g || w.params.quantum !== 'on') return { ds: [diag('quantum.none', 'kind', 'Квантовая геометрия в этом мире выключена.', 'Включите её в законах.')] }; if (Object.keys(p ?? {}).join() !== 'matrix') return { ds: [diag('quantum.shape', 'payload', 'Менять можно только матрицу переходов: состояния заданы при создании мира.')] }; const ds = checkMatrix(g.states, p.matrix, 'payload');
@@ -290,13 +290,16 @@ export function apply(world, commands) {
       const { branchId, ...rest } = c; // eslint-disable-line no-unused-vars -- очередь переходит в ветви, адрес ветви ей не нужен
       w = { ...w, revision: w.revision + 1, pending: [...w.pending, rest].sort(byOrder) }; accepted.push(c.id); continue;
     }
-    const r = execute(w, c);
+    const r = attempt(w, c);
     w = r.w;
     if (r.ds.length) r.ds.forEach((d) => refuse(c, d)); else accepted.push(c.id);
     events.push(...r.events);
   }
   return { world: w, events, diagnostics, accepted };
 }
+
+/** Команда из чужих рук может нести что угодно: объект вместо имени или ID. Мир неизменяем, поэтому сбой — это просто отказ. */
+function attempt(w, c) { try { return execute(w, c); } catch (err) { if (!(err instanceof TypeError || err instanceof RangeError)) throw err; return { w, events: [], ds: [diag('command.broken', 'payload', 'Команда составлена неверно: вместо строки или числа передано что-то другое.')] }; } }
 
 /** Фаза 1 шага: исполнить созревшие команды очереди. */
 export function runPending(w) {

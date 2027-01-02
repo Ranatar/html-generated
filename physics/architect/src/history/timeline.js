@@ -56,7 +56,8 @@ export function issue(tl, source) {
   const command = ownCopy(source);
   const b = activeBranch(tl);
   // смена парадигмы — всегда новая ветвь: прежняя история остаётся такой, какой была
-  if (command?.kind === 'net.reform' && (!b.parent || b.log.length || b.head.tick !== b.forkTick)) return { world: b.head, events: [], accepted: [], diagnostics: [{ code: 'net.branch', path: 'kind', severity: 'error', message: 'Парадигма меняется только в начале новой ветви.', fix: 'Создайте копию и смените парадигму в ней.', command: command.id ?? null }] };
+  const reform = command?.kind === 'net.reform' || command?.kind === 'batch' && Array.isArray(command.payload?.commands) && command.payload.commands.some((c) => c?.kind === 'net.reform');
+  if (reform && (!b.parent || b.log.length || b.head.tick !== b.forkTick)) return { world: b.head, events: [], accepted: [], diagnostics: [{ code: 'net.branch', path: 'kind', severity: 'error', message: 'Парадигма меняется только в начале новой ветви.', fix: 'Создайте копию и смените парадигму в ней.', command: command.id ?? null }] };
   const before = b.head, r = apply(before, [{ ...command, branchId: b.id }]);
   if (r.accepted.length) {
     mark(b);

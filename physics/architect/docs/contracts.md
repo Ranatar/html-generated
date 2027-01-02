@@ -188,7 +188,7 @@
 | `twolevel` | — | `name, gap` (ΔE) | — | `measure {id}, prepare {id}` | `hbar > 0, copies, sampleTime` |
 | `agent` | `agents: [{name, at, goal}]` | `name, x: [2]` | `a, b, open` | `place {at, goal, name?}, aim {id, goal}, dismiss {id}` | `planHorizon` (0…100), `moveTime, flipRate` |
 
-`net.set {id, set}`, `net.remove {id}`, `net.unlink {a, b}`. `net.reform {paradigm}` принимается только первой командой новой ветви; событие `net.reformed {from, to, kept: {nodes, links}, lost: [], invented: []}`. У исполнителя — `reform {paradigm, name?}`. Величины — `history/metrics-net.js`, у каждой поле `net: парадигма`. Общая вещь (`paradigms/idealism.js: registry(net, params)`): `{world, feature, status: settled|conflict|undecided, value, sources}`.
+Действие называет поле `do`: `net.act {do: 'send', from, to, bits}`. `net.set {id, set}`, `net.remove {id}`, `net.unlink {a, b}`. `net.reform {paradigm}` принимается только первой командой новой ветви; событие `net.reformed {from, to, kept: {nodes, links}, lost: [], invented: []}`. У исполнителя — `reform {paradigm, name?}`. Величины — `history/metrics-net.js`, у каждой поле `net: парадигма`. Общая вещь (`paradigms/idealism.js: registry(net, params)`): `{world, feature, status: settled|conflict|open, value, sources}`.
 
 События: `net.added|removed|linked|unlinked|edited|reformed`, `stream.persuaded`, `common.settled|conflict|lost`, `chain.stopped|resumed|replaced|copied|renewed`, `packet.sent|delivered|dropped`, `group.noticed|faded`, `holo.blurred|clear`, `level.prepared|measured`, `agent.placed|aimed|dismissed|replanned|stuck|arrived`; у панпсихизма — `mind.*`.
 
@@ -214,7 +214,7 @@
 
 `history/series.js: createSeries(plan)`. План: `{world, axes: [{name, values}] (до 3) | name + values, seeds: число|[строки], horizon, event, noise: common|separate, metric?, body?, until: event|horizon, maxErrors?, seconds?, memory?}`. Считать — `work()` или `take() → startRun(plan, job).work() → put(index, row, spent)`; `release()` возвращает взятое. `stats.js`: `wilson, quantile, survival, summarize, bootstrap, paired, histogram`. Опытов не больше 240; остановленные (`stopped`) и сорвавшиеся (`error`) в доли не входят.
 
-Исполнитель: `batch.start {…план, threads}`, `.estimate, .pause {on}, .threads {threads}, .take {id}, .put {id, index, row, spent}, .plan, .rows, .paired {a, b, what}, .csv, .file, .stop`; чужой серии служат `job.load {plan}` и `job.run {job}`. Потоки держит страница (`ui/pool.js`).
+Исполнитель: `batch.start {…план, threads}`, `.estimate, .pause {on}, .threads {threads}, .take {id}, .put {id, index, row, spent}, .plan, .rows, .paired {a, b, what}` (`a`, `b` — массивы значений по осям, `what` — `event, time, metric`), `.csv, .file, .stop`; чужой серии служат `job.load {plan}` и `job.run {job}`. Потоки держит страница (`ui/pool.js`).
 
 `scenarios/editor.js`: сценарий `{title, text, config, rules, goal, trials: {success, near, bypass}, view}`; цель `{label, combine: all|any, done: [], fail: [], deadline?, hints: [до 3]}`; условие — `event {kind, count?, who?}`, `interval {metric, body?, op, value, hold}`, `aggregate {fn, metric, body?, over, op, value}`, `role {what: commands|spent|trace, op, value}`. `verify(s)` прогоняет три пробы; `scenarioFile, puzzleFile, readScenario`. Запросы `scenario.capture, scenario.verify, scenario.trial`.
 

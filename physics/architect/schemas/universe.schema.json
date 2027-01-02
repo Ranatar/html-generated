@@ -4224,6 +4224,46 @@
          "minimum": 0,
          "maximum": 1000000000000
         },
+        "origin": {
+         "type": "object",
+         "properties": {
+          "mass": {
+           "type": "number"
+          },
+          "amplitude": {
+           "type": "number"
+          },
+          "slope": {
+           "type": "number"
+          },
+          "length": {
+           "type": "number"
+          },
+          "lump": {
+           "type": "number"
+          },
+          "width": {
+           "type": "number"
+          },
+          "temperature": {
+           "type": "number"
+          },
+          "metal": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "mass",
+          "amplitude",
+          "slope",
+          "length",
+          "lump",
+          "width",
+          "temperature",
+          "metal"
+         ],
+         "additionalProperties": false
+        },
         "halos": {
          "type": "array",
          "items": {
@@ -4397,6 +4437,7 @@
         "py",
         "wait",
         "count",
+        "origin",
         "halos"
        ],
        "additionalProperties": false

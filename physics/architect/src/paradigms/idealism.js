@@ -32,6 +32,8 @@ const fields = (net, view, path) => {
 };
 const see = (view, t) => Object.fromEntries(Object.entries(view ?? {}).map(([k, v]) => [k, { value: v, t }]));
 
+/** Сообщества без потоков нет, и связывать его не с чем. */
+const tidy = (net) => { const have = new Set(net.streams.filter((s) => !s.primal).map((s) => s.community)); return net.links.every((q) => have.has(q.a) && have.has(q.b)) ? net : { ...net, links: net.links.filter((q) => have.has(q.a) && have.has(q.b)) }; };
 export const idealism = {
   label: 'Идеализм', nodeWord: 'поток опыта',
   passport: { primary: 'Потоки опыта', derived: 'Общая вещь — признак, который согласно записали q из n потоков за окно w', identity: 'Вещь та же, пока держится согласие', causes: 'Продолжение собственного опыта и рассказ других потоков', memory: 'В потоках; мир помнит ровно то, что ещё кто-то записывает', merge: 'Связь сообществ: противоречие, согласование или несколько миров', opens: 'Почему опыт разных потоков вообще согласуется', level: 'Меняются смысл и ход: без записей общей вещи нет' },
@@ -54,7 +56,7 @@ export const idealism = {
     const [counters, id] = next(net, 'node', 'n'), s = { id, name: q.name ?? (q.primal ? 'Первичный поток' : `Поток ${counters.node}`), community: q.primal ? 'исток' : q.community ?? 'Общая', primal: !!q.primal, view: see(q.view, t) };
     return { net: { ...net, counters, streams: [...net.streams, s] }, who: [id], facts: { name: s.name, community: s.community, primal: s.primal } };
   },
-  remove(net, q) { const s = net.streams.find((x) => x.id === q.id); return s ? { net: { ...net, streams: net.streams.filter((x) => x !== s) }, who: [s.id], facts: { name: s.name } } : no('net.missing', 'id', `Потока «${q.id}» нет.`); },
+  remove(net, q) { const s = net.streams.find((x) => x.id === q.id); return s ? { net: tidy({ ...net, streams: net.streams.filter((x) => x !== s) }), who: [s.id], facts: { name: s.name } } : no('net.missing', 'id', `Потока «${q.id}» нет.`); },
   link(net, q) {
     const have = new Set(net.streams.filter((s) => !s.primal).map((s) => s.community)); if (!have.has(q.a) || !have.has(q.b) || q.a === q.b) return no('net.pair', 'a', 'Связь соединяет два разных сообщества.', `Есть: ${[...have].join(', ')}.`);
     const [a, b] = pairKey(q.a, q.b); if (net.links.some((x) => x.a === a && x.b === b)) return no('net.linked', 'a', 'Эти сообщества уже связаны.');
@@ -67,7 +69,7 @@ export const idealism = {
     if (q.set.name !== undefined && !isName(q.set.name) || q.set.community !== undefined && (s.primal || !isName(q.set.community))) return no('net.name', 'set', 'Имя и сообщество — строки до 120 знаков; у первичного потока сообщества нет.');
     const bad = fields(net, q.set.view, 'set.view'); if (bad) return bad;
     const n = { ...s, ...(q.set.name !== undefined ? { name: q.set.name } : {}), ...(q.set.community !== undefined ? { community: q.set.community } : {}), view: { ...s.view, ...see(q.set.view, t) } };
-    return { net: { ...net, streams: net.streams.map((x) => (x === s ? n : x)) }, who: [s.id], facts: { name: n.name, set: q.set } };
+    return { net: tidy({ ...net, streams: net.streams.map((x) => (x === s ? n : x)) }), who: [s.id], facts: { name: n.name, set: q.set } };
   },
   step(net0, { p, t, h, tick, seed, emit }) {
     const ctx = { seed, tick, h }; let net = net0; const worlds = worldsOf(net, p), fresh = [];
@@ -103,7 +105,7 @@ export const idealism = {
     streams: [{ id: 'id:n', name: 'text', community: 'text', primal: 'bool', view: mapOf({ value: 'nat', t: 'num' }, /^f\d{1,2}$/) }, NET_LIMITS.nodes],
     records: [{ id: 'id:r', stream: 'id:n', feature: 'text', value: 'nat', t: 'num' }], common: [{ world: 'text', feature: 'text', status: oneOf('open', 'settled', 'conflict'), value: 'num?', sources: ['id:r'] }],
   }),
-  check: (n) => unique(n.streams.map((s) => s.id)) && n.values >= 2 && n.values <= 8 && n.features.length > 0 && n.features.every((f, i) => f.id === 'f' + (i + 1)) && n.streams.every((s) => Number(s.id.slice(1)) <= n.counters.node && Object.entries(s.view).every(([k, v]) => n.features.some((f) => f.id === k) && v.value < n.values)) && n.records.every((r) => n.features.some((f) => f.id === r.feature) && r.value < n.values && Number(r.id.slice(1)) <= n.counters.record),
+  check: (n) => n.links.every((q) => [q.a, q.b].every((c) => n.streams.some((s) => !s.primal && s.community === c))) && unique(n.streams.map((s) => s.id)) && n.values >= 2 && n.values <= 8 && n.features.length > 0 && n.features.every((f, i) => f.id === 'f' + (i + 1)) && n.streams.every((s) => Number(s.id.slice(1)) <= n.counters.node && Object.entries(s.view).every(([k, v]) => n.features.some((f) => f.id === k) && v.value < n.values)) && n.records.every((r) => n.features.some((f) => f.id === r.feature) && r.value < n.values && Number(r.id.slice(1)) <= n.counters.record),
   toCommon: (net) => ({
     nodes: net.streams.map((s) => ({ key: s.id, name: s.name, level: (Object.values(s.view)[0]?.value ?? 0) / (net.values - 1) })),
     links: net.streams.flatMap((s, i) => net.streams.slice(i + 1).filter((o) => o.community === s.community || net.links.some((q) => q.a === pairKey(s.community, o.community)[0] && q.b === pairKey(s.community, o.community)[1])).map((o) => ({ a: s.id, b: o.id, strength: o.community === s.community ? 1 : 0.5 }))),

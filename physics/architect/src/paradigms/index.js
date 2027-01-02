@@ -23,7 +23,7 @@ function run(w, op, q) {
   const P = paradigmOf(w), fields = P.fields[op]; if (!P[op] || !fields) return { ds: [diag('net.command', 'kind', `В модели «${P.label}» такой правки нет.`)] };
   if (!q || typeof q !== 'object' || Array.isArray(q)) return { ds: [diag('command.payload', 'payload', 'Нужен набор полей.', `Есть: ${fields.join(', ')}.`)] };
   const odd = Object.keys(q).filter((k) => !fields.includes(k)); if (odd.length) return { ds: odd.map((k) => diag('command.field', `payload.${k}`, `Поля «${k}» у этой команды нет.`, `Есть: ${fields.join(', ')}.`)) };
-  const r = P[op](w.net, q, timeIn(w), w.params, { seed: w.seed, tick: w.tick }); return r.ds ? r : { w: { ...w, net: r.net }, kind: r.kind ?? DONE[op], who: r.who, facts: r.facts, touched: [] };
+  const r = P[op](w.net, q, timeIn(w), w.params, { seed: w.seed, tick: w.tick }); return r.ds ? r : { w: { ...w, net: r.net }, kind: r.kind ?? DONE[op], who: r.who, facts: r.facts, touched: [], ...(r.follow ? { follow: r.follow } : {}) };
 }
 
 /** Событийный мир по описанию: {nodes, links, …}. Узлы и связи добавляются теми же правилами, что и командами. */

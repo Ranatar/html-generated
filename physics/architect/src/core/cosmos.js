@@ -213,7 +213,7 @@ export function measures(w) {
 }
 
 /** Для хеша: имена не в счёт, миры областей входят своими хешами. */
-export const canonCosmos = (c, hash) => ({ ...c, ...(c.branes ? { branes: { ...c.branes, layers: c.branes.layers.map((x) => x.stock) } } : {}), domains: c.domains.map(({ name, world, ...d }) => ({ ...d, hash: hash(world) })), channels: c.channels.map(({ name, ...q }) => q), parcels: c.parcels.map(({ event, name, ...x }) => x), grid: c.grid && { ...c.grid, halos: c.grid.halos.map(({ event, ...q }) => ({ ...q, stars: q.stars.map(({ event: e, ...s }) => s) })) } }); // eslint-disable-line no-unused-vars
+export const canonCosmos = (c, hash) => ({ ...c, ...(c.branes ? { branes: { ...c.branes, layers: c.branes.layers.map((x) => x.stock) } } : {}), domains: c.domains.map(({ name, world, ...d }) => ({ ...d, hash: hash(world) })), channels: c.channels.map(({ name, ...q }) => q), parcels: c.parcels.map(({ event, name, ...x }) => x), grid: c.grid && { ...c.grid, origin: undefined, halos: c.grid.halos.map(({ event, ...q }) => ({ ...q, stars: q.stars.map(({ event: e, ...s }) => s) })) } }); // eslint-disable-line no-unused-vars
 
 /** Проверка космоса из файла. checkWorld — проверка мира области. */
 export function checkCosmos(c, w, path, checkWorld) {
@@ -229,6 +229,7 @@ export function checkCosmos(c, w, path, checkWorld) {
   if (g !== null) {
     const N = g?.n * g?.n, arr = (a, lo) => Array.isArray(a) && a.length === N && a.every((x) => Number.isFinite(x) && x >= lo);
     if (!Number.isInteger(g?.n) || g.n < 4 || g.n > COSMIC_LIMITS.grid || !(g.size > 0) || !arr(g.gas, 0) || !arr(g.temp, 0) || !arr(g.metal, 0) || g.metal.some((x) => x > 1 + 1e-9) || !arr(g.wait, 0) || !arr(g.px, -Infinity) || !arr(g.py, -Infinity) || !nat(g.count)) return bad('grid', 'Повреждена сетка газа.');
+    if (g.origin !== undefined && !(g.origin && Object.keys(g.origin).sort().join() === 'amplitude,length,lump,mass,metal,slope,temperature,width' && Object.values(g.origin).every(Number.isFinite))) return bad('grid', 'Повреждено описание сетки.');
     if (!Array.isArray(g.halos) || !g.halos.every((q) => q && text(q.id) && (q.event === null || text(q.event)) && nat(q.cell) && q.cell < N && Array.isArray(q.sources) && q.sources.every((i) => nat(i) && i < N) && fin(q, ['born', 'gas', 'metal', 'next']) && q.gas >= 0 && q.past && nat(q.past.count) && fin(q.past, ['m', 'disk', 'planets', 'heavy']) && Math.min(q.past.m, q.past.disk, q.past.planets, q.past.heavy) >= 0 && Array.isArray(q.stars) && q.stars.every((x) => x && fin(x, ['m', 'disk', 'planets', 'metal', 'born']) && Math.min(x.m, x.disk, x.planets, x.metal) >= 0 && (x.event === null || text(x.event)) && typeof x.alive === 'boolean' && typeof x.tried === 'boolean'))) return bad('halos', 'Повреждён список гало.');
   }
   const ds = [], ids = new Set();

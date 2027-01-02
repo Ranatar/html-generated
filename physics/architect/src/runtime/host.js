@@ -1,6 +1,7 @@
 // Исполнитель: держит историю, продвигает её порциями и отвечает интерфейсу. Один и тот же код работает
 // в рабочем потоке и в основном. Реальное время влияет только на то, сколько тактов сделать, но не на сами такты.
 import { createWorld, timeOf, bodyOf, physicalHash } from '../core/world.js';
+import { apply } from '../core/commands.js';
 import { createTimeline, activeBranch, advance, issue, fork, worldAt, removeBranch } from '../history/timeline.js';
 import { drift, watchedPair } from '../history/recorder.js';
 import { firstDivergence, describeChange, innerCommand } from '../history/compare.js';
@@ -106,7 +107,7 @@ export function createHost({ post, now }) {
   }
 
   /** Кадр: целиком либо проекцией, если роль видит не всё. */
-  function frame() { const f = whole(); return f.empty || !sealed(shown()) ? f : projectFrame(f, shown(), full(tl, activeBranch(tl)).filter((e) => e.tick <= shown().tick)); }
+  function frame() { const f = whole(); if (f.empty || !sealed(shown())) return f; const p = projectFrame(f, shown(), full(tl, activeBranch(tl)).filter((e) => e.tick <= shown().tick)); return p.study ? { ...p, study: { ...p.study, left: Math.max(0, shown().study.probes - used('study.probe')), spent: used('study.test') } } : p; }
   function whole() {
     if (!tl) return { type: 'frame', gen, empty: true };
     const root = shown(), w = scene(root), b = activeBranch(tl), pair = watchedPair(w), d = drift(w);
@@ -155,7 +156,14 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     return issue(tl, { id: 'c' + String(n).padStart(5, '0'), tick: w.tick, seq: n, actorId: 'player', kind: k1, payload: p1 });
   };
   /** Раскрытый мир исследователя: модель, проверки и то, что было скрыто. */
-  const studyOpen = (w) => ({ hidden: w.study.hidden, noise: w.study.noise, model: w.study.model, tries: w.study.tries, tests: w.study.tests, probes: w.study.launched, left: w.study.probes - w.study.launched.length });
+  const studyOpen = (w) => ({ hidden: w.study.hidden, noise: w.study.noise, model: w.study.model, tries: w.study.tries, tests: w.study.tests, probes: w.study.launched, left: Math.max(0, w.study.probes - used('study.probe')) });
+  /** Пробы и проверки исследователя считаются на всю партию, а не на ветвь: копия новых попыток не даёт. */
+  const inside_ = (c) => (c?.kind === 'batch' && Array.isArray(c.payload?.commands) ? c.payload.commands : [c]), count = (log, what) => log.reduce((n, l) => n + inside_(l.command).filter((c) => what.test(c?.kind)).length, 0);
+  const used = (kind) => [...tl.branches.values()].reduce((n, b) => n + count(b.log, new RegExp(`^${kind.replace('.', '\\.')}$`)), 0);
+  function limited(kind, payload) {
+    const s = head().study; if (!s) return null; const list = inside_({ kind, payload });
+    for (const [k, max, code, message] of [['study.probe', s.probes, 'study.probes', 'Пробы закончились: они считаются на всю партию, вместе с копиями.'], ['study.test', s.tries, 'study.tries', 'Отложенные опыты закончились: они считаются на всю партию, вместе с копиями.']]) { const want = list.filter((c) => c?.kind === k).length; if (want && used(k) + want > max) return diag(code, 'kind', message); } return null;
+  }
   const setBatch = (series, threads) => { batch = { id: ++batches, series, threads, from: now(), base: series.spent, estimate: estimate({ ...series.source, threads }), paused: false, stopped: false, ms: 0, known: -1, summary: [] }; };
   const need = () => { if (!tl) throw new Error('Мир ещё не создан.'); };
   const closeView = () => { viewTick = viewWorld = null; };
@@ -176,6 +184,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     /** Правка. Если открыт просмотр прошлого, она создаёт ветвь из этого места. */
     command({ kind, payload }) {
       need();
+      const limit = limited(kind, payload); if (limit) return { ok: false, diagnostics: [limit] };
       let branched = null;
       // архитектор правит только начало: правка после старта — это другая ветвь, с нуля
       const late = viewTick === null && head().party.role === 'architect' && head().tick > 0 && !kind.startsWith('task.');
@@ -184,7 +193,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
       if (viewTick !== null) { branched = fork(tl, { tick: viewTick }); closeView(); }
       const r = command(kind, payload);
       if (r.diagnostics.length && branched) { removeBranch(tl, branched.id); tl.active = back; branched = null; [viewTick, viewWorld] = past; }
-      if (r.accepted.length) { dirty = true; notice = null; }
+      if (r.accepted.length) { dirty = true; notice = null; if (head().study && !head().party.disclosed && used('study.test') >= head().study.tries) HANDLERS.disclose(); }
       return { ok: r.accepted.length > 0, diagnostics: r.diagnostics, branch: branched?.id ?? null };
     },
     fork({ from, tick, name, change, commands }) {
@@ -215,7 +224,13 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
       return HANDLERS.command({ kind: 'batch', payload: { commands } });
     },
     /** Сколько будет стоить вмешательство и кого оно затронет — до того, как его сделать. */
-    quote({ kind, payload }) { need(); const root = shown(), w = scene(root), list = kind === 'batch' ? payload?.commands ?? [] : [{ kind, payload }], all = list.map((c) => quote(w, { kind: c.kind, payload: translate(root, c.kind, c.payload) }, w === root ? null : root)); return { ok: true, quote: { cost: all.reduce((s, q) => s + (q.cost ?? 0), 0), left: all[0]?.left ?? null, ok: all.every((q) => q.ok), reason: all.find((q) => !q.ok)?.reason ?? null, touched: sealed(root) ? [] : all.flatMap((q) => q.touched) } }; },
+    quote({ kind, payload }) {
+      need(); const root = shown(), w = scene(root), here = w === root ? null : domain, own = { kind, payload: translate(root, kind, payload) }, cmd = here && !OUTER.test(kind) ? { kind: 'domain.command', payload: { domain: here, command: own } } : own;
+      // примерка: команда исполняется на неизменяемом мире и выбрасывается, поэтому ответ всегда совпадает с настоящим
+      const limit = limited(kind, payload), try_ = apply({ ...root, pending: [] }, [{ id: 'примерка', tick: root.tick, seq: root.applied.length + root.pending.length + 1, ...cmd }]), bad = limit ?? (try_.accepted.length ? null : try_.diagnostics[0]), list = own.kind === 'batch' ? own.payload?.commands ?? [] : [own];
+      const all = (Array.isArray(list) ? list : []).map((c) => { const d = c?.kind === 'domain.command' ? root.cosmos?.domains.find((x) => x.id === c.payload?.domain)?.world : null, at = d ?? w; return d && !c.payload.command ? null : quote(at, d ? c.payload.command : c ?? {}, at === root ? null : root); }).filter(Boolean);
+      return { ok: true, quote: { cost: bad ? all.reduce((s, q) => s + (q.cost ?? 0), 0) : (try_.world.party.spent ?? 0) - (root.party.spent ?? 0), left: root.party.role === 'demiurge' ? leftOf(root) : null, ok: !bad, reason: bad ? (sealed(root) ? plainRefusal(bad).message : bad.message) : null, touched: sealed(root) ? [] : all.flatMap((q) => q.touched) } };
+    },
     /** Чем кончилось бы без вмешательств: та же история без команд игрока. */
     consequences() { need(); halt(); return consequences(tl); },
     /** Раскрыть мир. Это записывается в партию, и обратно не закрыть. */
@@ -244,7 +259,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     },
     select({ branch }) { need(); if (!tl.branches.has(branch)) return { ok: false }; halt(); closeView(); notice = null; tl.active = branch; return { ok: true }; },
     rename({ branch, name }) { need(); const b = tl.branches.get(branch); if (!b || typeof name !== 'string' || !name.trim()) return { ok: false }; b.name = name.trim().slice(0, 80); dirty = true; return { ok: true }; },
-    remove({ branch }) { need(); halt(); closeView(); const ok = removeBranch(tl, branch); if (ok) dirty = true; return { ok }; },
+    remove({ branch }) { need(); const b = tl.branches.get(branch); if (b && head().study && !head().party.disclosed && count(b.log, /^study\.(test|probe)$/)) return { ok: false, diagnostics: [diag('study.branch', 'branch', 'В этой ветви израсходованы пробы или проверки: до раскрытия её не удалить.')] }; halt(); closeView(); const ok = removeBranch(tl, branch); if (ok) dirty = true; return { ok }; },
     seek({ tick }) {
       need(); halt();
       const b = activeBranch(tl);

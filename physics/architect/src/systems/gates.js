@@ -4,9 +4,15 @@
 import { add, addScaled, cross, dot, norm, scale, sub, unit } from '../core/vec.js';
 
 export const LOSS = { return: 'груз возвращается ко входу', lose: 'груз теряется', hold: 'груз ждёт восстановления выхода' };
-const axes = (n) => { const u = unit(cross(Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], n)); return [n, u, cross(n, u)]; };
-/** Повернуть вектор из системы входа в систему выхода: влетающий против нормали вылетает вдоль неё. */
-export function turn(v, from, to) { const [n, u, w] = axes(from.n), [m, p, q] = axes(to.n); return add(add(scale(m, -dot(v, n)), scale(p, dot(v, u))), scale(q, -dot(v, w))); }
+/**
+ * Повернуть вектор из системы входа в систему выхода: влетающий против нормали вылетает вдоль неё. Поворот наименьший,
+ * поэтому тоннель с входами «лицом друг от друга» ничего не крутит; если входы смотрят одинаково, это разворот вокруг вертикали.
+ */
+export function turn(v, from, to) {
+  const a = scale(from.n, -1), b = to.n, c = dot(a, b), k = cross(a, b), s2 = dot(k, k);
+  if (s2 > 1e-24) return add(add(scale(v, c), cross(k, v)), scale(k, dot(k, v) * (1 - c) / s2));
+  if (c > 0) return [...v]; const axis = unit(cross(Math.abs(a[2]) < 0.9 ? cross(a, [0, 0, 1]) : [1, 0, 0], a)); return add(scale(v, -1), scale(axis, 2 * dot(axis, v)));
+}
 
 /** Пересёк ли путь p0→p1 диск входа с лицевой стороны: доля пути либо null. */
 export function crossing(p0, p1, end) {
@@ -45,7 +51,7 @@ export function leaveGates(bodies, s0, { t, h }) {
     if (q.due > t + 1e-9 * h) continue;
     const g = s.gates.find((x) => x.id === q.gate), exit = g[other(q.from)], place = addScaled(q.place, exit.n, Math.max(q.body.r, exit.r * 1e-6, 1e-9)), free = exit.open && clear(place, q.body, [...bodies, ...out]);
     if (!free) { if (!q.waiting) { s = { ...s, transit: s.transit.map((x) => (x.id === q.id ? { ...x, waiting: true } : x)) }; events.push({ kind: 'gate.waiting', participants: [q.body.id], ruleId: 'gate.pass', facts: { gate: g.id, name: g.name, why: exit.open ? 'blocked' : 'closed' } }); } continue; }
-    const body = { ...q.body, x: place, v: q.v }; out.push(body);
+    const body = { ...q.body, x: place, v: q.v, spin: turn(q.body.spin, g[q.from], exit).map((c) => c + 0) }; out.push(body);
     s = { ...s, transit: s.transit.filter((x) => x.id !== q.id), gates: s.gates.map((x) => (x.id === g.id ? { ...x, passed: x.passed + 1, cool: [...x.cool.filter((c) => c.until > t && c.body !== body.id), { body: body.id, until: t + g.cooldown }] } : x)) };
     events.push({ kind: 'gate.left', participants: [body.id], ruleId: 'gate.pass', facts: { gate: g.id, name: g.name, end: other(q.from), took: t - q.entered, mass: body.m } });
   }

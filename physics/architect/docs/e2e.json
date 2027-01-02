@@ -1,6 +1,6 @@
 {
  "browser": "Chromium 159.0.8154.112",
- "page": "bb3088ad0844fce2cff7e8768affd05120d335fdb621950728ab7349d5769aa0",
+ "page": "0e5b9fcc411c8b61f3420bfbb572ef6a66742d6409c12cdabda55b1509273187",
  "checks": [
   {
    "name": "T01 открывается с диска без сети; рабочий поток запущен",
@@ -76,8 +76,7 @@
   },
   {
    "name": "§14 выгрузка: таблицы, отчёт, картинки; всё скачивается и читается",
-   "ok": false,
-   "error": "The expression evaluated to a falsy value:\n\n  assert.ok(csv.split('\\r\\n').length > 50)\n"
+   "ok": true
   },
   {
    "name": "§14 долгая сверка показывает ход и прерывается",

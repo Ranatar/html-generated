@@ -9,6 +9,7 @@ export const CONDITIONS = { event: 'произошло событие', interval
 export const OPS = { '>=': 'не меньше', '<=': 'не больше' };
 export const FNS = { mean: 'среднее', max: 'наибольшее', min: 'наименьшее', range: 'размах' };
 export const DEEDS_OF = { commands: 'число вмешательств', spent: 'потрачено запаса', trace: 'заметность следа, σ' };
+const PARTS = 64;
 const ok = (op, a, b) => a !== null && Number.isFinite(a) && (op === '>=' ? a >= b : a <= b);
 const KEYS = { event: ['type', 'kind', 'count', 'who'], interval: ['type', 'metric', 'body', 'op', 'value', 'hold'], aggregate: ['type', 'metric', 'body', 'fn', 'over', 'op', 'value'], role: ['type', 'what', 'op', 'value'] };
 
@@ -30,15 +31,17 @@ export function checkGoal(g, w, path = 'goal') {
   return ds;
 }
 
-const fresh = (list) => list.map((c) => (c.type === 'event' ? { n: 0 } : c.type === 'interval' ? { since: null } : c.type === 'aggregate' ? { from: null, n: 0, sum: 0, max: null, min: null, value: null } : { value: 0 }));
+const fresh = (list) => list.map((c) => (c.type === 'event' ? { n: 0 } : c.type === 'interval' ? { since: null } : c.type === 'aggregate' ? { from: null, parts: [], value: null } : { value: 0 }));
 /** Обновить состояние условия. Возвращает [состояние, выполнено ли]. */
 function look(c, s, w, events, m, t) {
   if (c.type === 'event') { const n = s.n + events.filter((e) => e.kind === c.kind && e.origin !== 'author' && (!c.who || e.participants.includes(c.who))).length; return [n === s.n ? s : { n }, n >= (c.count ?? 1)]; }
   if (c.type === 'role') { const value = c.what === 'commands' ? w.party.acts ?? 0 : c.what === 'spent' ? w.party.spent ?? 0 : detect(w.society).sigma; return [{ value }, ok(c.op, value, c.value)]; }
   if (!m) return [s, s.met ?? false]; const v = valueOf(m, c.metric, c.body);
   if (c.type === 'interval') { const good = ok(c.op, v, c.value), since = good ? s.since ?? t : null, met = good && t - since >= c.hold - 1e-9; return [{ since, met }, met]; }
-  if (v === null) return [s, false]; const from = s.from ?? t, q = { from, n: s.n + 1, sum: s.sum + v, max: s.max === null ? v : Math.max(s.max, v), min: s.min === null ? v : Math.min(s.min, v) }, ripe = t - from >= c.over - 1e-9; if (!ripe) return [{ ...q, value: s.value, met: s.met ?? false }, s.met ?? false];
-  const value = c.fn === 'mean' ? q.sum / q.n : c.fn === 'max' ? q.max : c.fn === 'min' ? q.min : q.max - q.min, met = ok(c.op, value, c.value); return [{ from: null, n: 0, sum: 0, max: null, min: null, value, met }, met]; // окна идут встык
+  // окно скользит: оно хранится частями по 1/64 длины, старые части выбывают
+  if (v === null) return [s, false]; const cut = c.over / PARTS, from = s.from ?? t, k = Math.floor((t - from) / cut + 1e-9), last = s.parts[s.parts.length - 1], one = last?.k === k ? { k, n: last.n + 1, sum: last.sum + v, max: Math.max(last.max, v), min: Math.min(last.min, v) } : { k, n: 1, sum: v, max: v, min: v };
+  const parts = [...(last?.k === k ? s.parts.slice(0, -1) : s.parts), one].filter((q) => q.k >= k - PARTS), base = { from, parts }; if (t - from < c.over - 1e-9) return [{ ...base, value: null }, false];
+  const max = Math.max(...parts.map((q) => q.max)), min = Math.min(...parts.map((q) => q.min)), value = c.fn === 'mean' ? parts.reduce((a, q) => a + q.sum, 0) / parts.reduce((a, q) => a + q.n, 0) : c.fn === 'max' ? max : c.fn === 'min' ? min : max - min, met = ok(c.op, value, c.value); return [{ ...base, value, met }, met];
 }
 const num = (x) => String(Number(Number(x).toPrecision(4))).replace('.', ',').replace('-', '−');
 export function conditionText(c) {

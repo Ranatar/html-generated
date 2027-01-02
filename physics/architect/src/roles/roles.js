@@ -44,6 +44,8 @@ function byRole(w, cmd, outer) {
     const cost = costOf(w, cmd, !!outer); if (cost === null) return no('command.role', 'Демиург создаёт тела, даёт импульс и меняет местные законы. Эта правка ему недоступна.', 'Откройте мир в песочнице.');
     const left = leftOf(host); return cost > left ? no('role.budget', `Не хватает запаса: нужно ${cost}, осталось ${left}.`, 'Выберите вмешательство дешевле или вернитесь к более ранней точке.') : null;
   }
+  // чужое задание приняло бы настоящие ID и выдало бы, что есть в мире: у закрытой роли только своё
+  if (sealed(host) && (kind === 'task.start' || kind === 'batch')) { const list = kind === 'batch' ? cmd.payload?.commands ?? [] : [cmd]; if (Array.isArray(list) && list.some((c) => c?.kind === 'task.start' && !String(c.payload?.kind).startsWith(role === 'inner' ? 'inner.' : 'study.'))) return no('command.role', 'Такого задания у этой роли нет.'); }
   if (role === 'researcher') return kind.startsWith('study.') || kind.startsWith('task.') ? null : no('command.role', 'Исследователь не меняет мир: у него есть пробы, измерения и модель.');
   if (kind.startsWith('task.')) return null;
   if (kind !== 'group.order') return no('command.role', 'Отсюда можно действовать только силами своей группы.');

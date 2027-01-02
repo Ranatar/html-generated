@@ -99,3 +99,6 @@ test('§14.1 таблица и файл серии: 240 строк по поря
   const hurt = (change, tag) => { const q = clone(f); change(q); let r; for (const file of [q, seal(q)]) { r = readSeries(clone(file)); if (file === q) assert.ok(r.diagnostics.some((d) => d.severity === 'error'), `${tag}: сумма не сверена`); } return r.diagnostics.some((d) => d.severity === 'error'); }; assert.ok(hurt((q) => { q.rows[3].outcome = 'победа'; }, 'исход')); assert.ok(hurt((q) => { q.rows[3].seed = 'чужое'; }, 'зерно')); assert.ok(hurt((q) => { q.rows[4] = q.rows[3]; }, 'повтор строки')); assert.ok(hurt((q) => { q.rows.push({ ...q.rows[3], run: 241 }); }, 'лишняя строка')); assert.ok(hurt((q) => { q.plan.axes[0].name = '__proto__'; }, 'ось')); assert.ok(hurt((q) => { q.rows[3].t = -5; q.rows[3].outcome = 'event'; }, 'время'));
 });
 void paired;
+test('§14.4 файл серии с испорченным устройством: отказ с объяснением, а не исключение', () => {
+  const f = clone(seriesFile(serial)), broken = []; for (const [k, v] of [['rows', null], ['rows', {}], ['rows', [5]], ['plan', null], ['plan', { world: null }]]) { const q = { ...clone(f), [k]: v }; try { const r = readSeries(seal(q)); if (r.series) broken.push(`${k} = ${JSON.stringify(v)}: принято`); } catch (e) { broken.push(`${k} = ${JSON.stringify(v)}: исключение ${e.message}`); } } assert.deepEqual(broken, []);
+});

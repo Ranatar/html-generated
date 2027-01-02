@@ -2,7 +2,7 @@
  "format": "architect.universe",
  "schemaVersion": "2.0",
  "engineVersion": "0.5.0",
- "worldHash": "fe33da304bca0ea4f5c0d2e333be0ab28f579259b6a9eddaf5ddddf5c60909f9",
+ "worldHash": "cc5eb4e82ca6b67bc81d6dd86c32c4fa07041ce22b996bc2dde9e6ce7eff4c44",
  "world": {
   "format": "architect.world",
   "schema": "2.0",
@@ -323,6 +323,6 @@
    "zones": []
   }
  },
- "contentHash": "7140b8ce0dddffd918de290c0bcb822bc4b0615659a03074e1b6993318312157",
+ "contentHash": "f40a1c32c67a2567fc0071728da50a4d66c8d6d3af62bf03f58802830eada723",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

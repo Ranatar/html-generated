@@ -23,6 +23,7 @@ export const playScenario = (s) => launch({ config: { ...clone(s.config), ...(s.
 
 /** Начать сценарий из мира, который создан в этой сессии: его описание известно целиком. */
 export function startEditor() {
+  if (['researcher', 'inner'].includes(app.config?.role)) { say('У закрытых ролей задание задаёт сама роль: своя цель выдала бы скрытое. Соберите мир с другой ролью.', 'error'); return; }
   if (!app.editor || app.editor.gen !== app.frame.gen) { if (!app.config) { say('Сценарий делают из мира, созданного здесь: из образца или в конструкторе. У мира из файла нет описания начала.', 'error'); return; } const { rules, ...config } = clone(app.config); app.editor = { gen: app.frame.gen, s: { ...draft(config), title: `${app.title}: сценарий`.slice(0, 120), rules: rules ?? { allow: null, max: null }, view: clone(app.configView ?? {}) }, report: null }; }
   editor();
 }

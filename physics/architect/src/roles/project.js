@@ -24,7 +24,7 @@ export function innerNames(w) { const n = {}, out = new Map(); for (const q of w
 /** Перевод местных имён в просьбе группы обратно в ID мира; неизвестное имя остаётся как есть и будет отвергнуто. */
 export function translate(w, kind, payload) {
   if (w.party.role !== 'inner' || kind !== 'group.order' || !payload) return payload; const back = new Map([...innerNames(w)].map(([id, q]) => [q.id, id])), a = payload.args;
-  return { ...payload, id: payload.id === 'self' ? w.party.group : payload.id, ...(a && typeof a === 'object' ? { args: { ...a, ...Object.fromEntries(['to', 'take'].filter((k) => a[k] !== undefined).map((k) => [k, back.get(a[k]) ?? '—'])) } } : {}) };
+  return { ...payload, id: payload.id === 'self' ? w.party.group : '—', ...(a && typeof a === 'object' ? { args: { ...a, ...Object.fromEntries(['to', 'take'].filter((k) => a[k] !== undefined).map((k) => [k, back.get(a[k]) ?? '—'])) } } : {}) };
 }
 const record = (names, r) => ({ id: r.id, topic: r.topic, about: names.get(r.about)?.id ?? 'unknown', aboutName: names.get(r.about)?.name ?? 'неизвестно', value: r.value, error: r.error, unit: r.unit, event: r.event, span: r.span, received: r.received, limit: r.limit, missed: r.missed, repeats: r.repeats, via: r.via, by: names.get(r.by)?.name ?? 'неизвестно', device: r.device ?? null, text: r.text ?? null, speed: r.speed ?? null });
 /** Номера записей общие для всего мира и выдают чужую работу: наружу идут местные. */
@@ -72,7 +72,7 @@ export function projectFrame(frame, w, events) {
   };
 }
 /** На сцене — последние измерения, а не настоящие положения. */
-function lastSeen(w, names) { const last = new Map(); for (const r of w.study.log) last.set(r.body, r); return [...last].map(([id, r]) => { const probe = w.study.launched.some((q) => q.id === id); return { id: names.get(id).replace(' ', '-'), name: names.get(id), kind: probe ? 'body' : 'star', m: probe ? 0 : 1, r: probe ? 0 : 0.03, x: r.x, v: [0, 0, 0], tracer: probe, parents: [], heat: 0, spin: [0, 0, 0] }; }); }
+function lastSeen(w, names) { const last = new Map(), old = timeOf(w) - 3 * w.study.every * w.step.num / w.step.den; for (const r of w.study.log) last.set(r.body, r); return [...last].filter(([, r]) => r.t >= old - 1e-9).map(([id, r]) => { const probe = w.study.launched.some((q) => q.id === id); return { id: names.get(id).replace(' ', '-'), name: names.get(id), kind: probe ? 'body' : 'star', m: probe ? 0 : 1, r: probe ? 0 : 0.03, x: r.x, v: [0, 0, 0], tracer: probe, parents: [], heat: 0, spin: [0, 0, 0] }; }); }
 /** Отказ для ограниченной роли: код и место — да, чужие имена — нет. */
 export const plainRefusal = (d) => (/^(role|command|study|task|group\.(deed|cannot|share|cargo|tech|args|missing|target))/.test(d.code) ? { ...d, message: d.code === 'group.target' ? 'Цель — другая известная планета.' : d.message } : { code: 'role.refused', path: d.path, severity: d.severity, message: 'Так сделать нельзя.', command: d.command ?? null });
 /** Протокол партии без скрытого: его можно выгрузить, не раскрывая мир. */

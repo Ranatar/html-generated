@@ -36,10 +36,13 @@ export const STRUCTURE_COMMANDS = {
     const a = mouth(q?.a, 'a'), b = mouth(q?.b, 'b'); if (a.ds) return a; if (b.ds) return b; const n = s.counters.gate + 1, g = { id: 'h' + String(n).padStart(3, '0'), name: q.name ?? `Червоточина ${n}`, a: a.end, b: b.end, delay: (q.delay ?? 0.5) + 0, capacity: (q.capacity ?? 1e12) + 0, classes: q.classes ?? [], cooldown: (q.cooldown ?? 0.5) + 0, loss: q.loss ?? 'return', cool: [], passed: 0 }, err = checkGate(g);
     return err ?? put(w, { ...s, counters: { ...s.counters, gate: n }, gates: [...s.gates, g] }, 'gate.added', [], { gate: g.id, name: g.name });
   },
-  'gate.edit'(w, q) {
+  'gate.edit'(w, q, t) {
     const s = base(w), g = s.gates.find((x) => x.id === q?.id), set = q?.set; if (!g) return noGate(q?.id); const known = ['name', 'a', 'b', 'delay', 'capacity', 'classes', 'cooldown', 'loss']; if (!set || typeof set !== 'object' || !Object.keys(set).length) return no('gate.empty', 'set', 'Не указано, что менять.'); const bad = odd(set, known, 'set.'); if (bad) return bad;
     const ends = {}; for (const k of ['a', 'b']) if (set[k]) { const m = mouth({ ...g[k], ...set[k] }, `set.${k}`); if (m.ds) return m; if (m.end.open !== g[k].open) return no('gate.open', `set.${k}.open`, 'Закрывайте и открывайте вход отдельной командой.', 'gate.cut и gate.restore.'); ends[k] = m.end; } if ((set.a || set.b) && s.transit.some((x) => x.gate === g.id)) return no('gate.busy', 'set', 'В пути груз: входы сейчас не передвинуть.', 'Дождитесь выхода груза.');
-    const next = { ...g, ...set, ...ends }, err = checkGate(next); return err ?? put(w, { ...s, gates: s.gates.map((x) => (x === g ? next : x)) }, 'gate.edited', [], { gate: g.id, name: next.name, before: Object.fromEntries(Object.keys(set).map((k) => [k, g[k]])), after: Object.fromEntries(Object.keys(set).map((k) => [k, next[k]])) });
+    const next = { ...g, ...set, ...ends }, err = checkGate(next); if (err) return err; const s1 = { ...s, gates: s.gates.map((x) => (x === g ? next : x)) }, lost = ['a', 'b'].filter((k) => !next[k].open && s.transit.some((x) => x.gate === g.id && x.from !== k));
+    // политику сменили, пока груз удерживался у исчезнувшего выхода: новая решает его судьбу сразу
+    if (next.loss !== 'hold' && lost.length) { let now = { structures: s1, back: [], events: [] }; for (const k of lost) { const r = cutGate(now.structures, next, k, { t }); now = { structures: r.structures, back: [...now.back, ...r.back], events: [...now.events, ...r.events] }; } return release(w, now, 'gate.edited', { gate: g.id, name: next.name, before: { loss: g.loss }, after: { loss: next.loss } }); }
+    return put(w, s1, 'gate.edited', [], { gate: g.id, name: next.name, before: Object.fromEntries(Object.keys(set).map((k) => [k, g[k]])), after: Object.fromEntries(Object.keys(set).map((k) => [k, next[k]])) });
   },
   /** Разрушить один вход. Груз, который шёл к нему, получает свою судьбу сразу. */
   'gate.cut'(w, q, t) {
@@ -81,5 +84,8 @@ export function validStructures(s, w, soundBody) {
   const here = new Set(w.entities.map((b) => b.id));
   return s.transit.every((q) => exact(q, ['id', 'gate', 'from', 'body', 'place', 'v', 'entered', 'due', 'waiting']) && id(q.id, 'x', 'transit') && s.gates.some((g) => g.id === q.gate) && ['a', 'b'].includes(q.from) && isVec3(q.place) && isVec3(q.v) && Number.isFinite(q.entered) && Number.isFinite(q.due) && typeof q.waiting === 'boolean' && soundBody(q.body) && !here.has(q.body.id)) && uniq(s.transit.map((q) => q.body.id));
 }
-/** Для хеша: имена и украшения причинной силы не имеют. Пустые сооружения равны их отсутствию. */
-export const canonStructures = (s) => ({ ...s, zones: s.zones.map(({ name, ...z }) => z), gates: s.gates.map(({ name, ...g }) => g), strings: s.strings.filter((x) => x.mode === 'active').map(({ name, ...x }) => x), transit: s.transit.map(({ body: { name, ...b }, ...q }) => ({ ...q, body: b })) }); // eslint-disable-line no-unused-vars
+/** Для хеша: имена и украшения причинной силы не имеют. Если кроме них ничего нет, сооружений для хеша нет вовсе. */
+export function canonStructures(s) {
+  const strings = s.strings.filter((x) => x.mode === 'active'), { gate, transit, zone } = s.counters; if (!strings.length && !gate && !transit && !zone) return null;
+  const bare = ({ name, ...x }) => x; return { rules: s.rules, counters: { gate, transit, zone }, zones: s.zones.map(bare), gates: s.gates.map(bare), strings: strings.map(({ id, ...x }) => bare(x)), transit: s.transit.map(({ body, ...q }) => ({ ...q, body: bare(body) })) }; // eslint-disable-line no-unused-vars
+}

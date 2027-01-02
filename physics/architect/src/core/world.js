@@ -200,6 +200,7 @@ export const sortedBodies = (list) => {
 /** Имена и ссылки на события причинной силы не имеют. */
 const canonMinds = (m) => ({ ...m, carriers: m.carriers.map(({ name, ...c }) => c) }); // eslint-disable-line no-unused-vars
 const canonSociety = (s) => ({ ...s, groups: s.groups.map(({ name, ...g }) => g), messages: s.messages.map(({ event, fromName, ...m }) => m), probes: s.probes.map(({ event, ...q }) => q) }); // eslint-disable-line no-unused-vars
+const canonOf = (s) => { const c = s ? canonStructures(s) : null; return c ? { structures: c } : {}; };
 /** Хеш физического состояния: всё причинно значимое, без имён, ID ветви, задач и ревизии. */
 export function physicalHash(w) {
   return hashOf({
@@ -207,7 +208,7 @@ export function physicalHash(w) {
     counters: { body: w.counters.body, signal: w.counters.signal, instrument: w.counters.instrument }, ledger: w.ledger, encounters: w.encounters,
     signals: w.signals.map(({ event, ...s }) => s), instruments: w.instruments.map(({ name, log, ...q }) => ({ ...q, log: log.map(({ event, ...r }) => r) })), // eslint-disable-line no-unused-vars
     entities: sortedBodies(w.entities).map(({ name, ...b }) => b), // eslint-disable-line no-unused-vars
-    pending: w.pending, ...(w.life ? { life: w.life } : {}), ...(w.minds ? { minds: canonMinds(w.minds) } : {}), ...(w.society ? { society: canonSociety(w.society) } : {}), ...(w.cosmos ? { cosmos: canonCosmos(w.cosmos, physicalHash) } : {}), ...(w.structures && Object.values(w.structures.counters).some(Boolean) ? { structures: canonStructures(w.structures) } : {}), ...(w.net ? { net: canonNet(w.net) } : {}),
+    pending: w.pending, ...(w.life ? { life: w.life } : {}), ...(w.minds ? { minds: canonMinds(w.minds) } : {}), ...(w.society ? { society: canonSociety(w.society) } : {}), ...(w.cosmos ? { cosmos: canonCosmos(w.cosmos, physicalHash) } : {}), ...(canonOf(w.structures)), ...(w.net ? { net: canonNet(w.net) } : {}),
   });
 }
 /** Хеш прогресса заданий — отдельно. */

@@ -3,9 +3,10 @@
 import { apply } from '../core/commands.js';
 import { step } from '../core/step.js';
 import { physicalHash, timeOf } from '../core/world.js';
-import { checkParam, diag, PARAMS } from '../laws/params.js';
+import { checkParam, diag, isActive, PARAMS } from '../laws/params.js';
 import { METRICS, measure, valueOf } from './recorder.js';
 import { summarize } from './stats.js';
+import { regrow } from '../systems/structure.js';
 
 export { summarize, wilson } from './stats.js';
 export const SERIES_LIMITS = { runs: 240, values: 12, axes: 3, seeds: 100, ticks: 1e6, threads: 16 };
@@ -18,7 +19,8 @@ export const OUTCOMES = {
 /** Когда заканчивать опыт и всю серию. Правила читают строки по порядку плана, поэтому итог один при любом числе потоков. */
 export const STOP_RULES = { event: 'опыт кончается на событии', horizon: 'опыт идёт до срока' };
 
-const reseed = (w, seed) => ({ ...w, seed, ...(w.cosmos ? { cosmos: { ...w.cosmos, domains: w.cosmos.domains.map((d) => ({ ...d, world: reseed(d.world, `${seed}:${d.id}`) })) } } : {}) });
+/** Тот же мир с другим зерном. До первого такта заново бросается и начальная неоднородность газа: иначе все повторы были бы одним миром. */
+const reseed = (w, seed) => ({ ...w, seed, ...(w.cosmos ? { cosmos: { ...w.cosmos, ...(w.tick === 0 && w.cosmos.grid ? { grid: regrow(w.cosmos.grid, seed) ?? w.cosmos.grid } : {}), domains: w.cosmos.domains.map((d) => ({ ...d, world: reseed(d.world, `${seed}:${d.id}`) })) } } : {}) });
 /** Оси плана: прежняя запись name + values — это одна ось. */
 const axesOf = (q) => (q.axes !== undefined ? q.axes : q.name === undefined || q.name === null ? [] : [{ name: q.name, values: q.values }]);
 
@@ -37,6 +39,8 @@ export function checkPlan(q) {
     if (PARAMS[a.name]?.fixed) { ds.push(diag('series.name', at(i, 'name'), `«${PARAMS[a.name].label}» не меняется в идущем мире.`)); return; }
     a.values.forEach((v, k) => { const d = checkParam(w.profile, a.name, v); if (d) ds.push({ ...d, path: at(i, `values[${k}]`) }); }); if (ds.length === before && new Set(a.values).size !== a.values.length) ds.push(diag('series.values', at(i, 'values'), 'Значения повторяются.'));
   });
+  // параметр должен действовать хотя бы при одном сочетании плана
+  if (!ds.length) axes.forEach((a, i) => { const combos = axes.filter((x) => x !== a).reduce((list, x) => list.flatMap((c) => x.values.map((v) => ({ ...c, [x.name]: v }))), [{ ...w.params }]); if (!combos.some((c) => isActive(PARAMS[a.name], { ...c, [a.name]: a.values[0] }))) ds.push(diag('series.idle', at(i, 'name'), `«${PARAMS[a.name].label}» в этом мире не действует: все строки вышли бы одинаковыми.`, 'Включите закон, который его читает.')); });
   if (new Set(axes.map((a) => a?.name)).size !== axes.length) bad('axes', 'Один параметр указан дважды.');
   const cells = axes.reduce((n, a) => n * (a?.values?.length ?? 1), 1);
   if (!Number.isInteger(seeds) || seeds < 1 || seeds > SERIES_LIMITS.seeds || (Array.isArray(q.seeds) && (!q.seeds.every((s) => typeof s === 'string' && s) || new Set(q.seeds).size !== seeds))) bad('seeds', `Зёрен — от 1 до ${SERIES_LIMITS.seeds}, без повторов.`);

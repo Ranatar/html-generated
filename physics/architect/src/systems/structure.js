@@ -35,7 +35,7 @@ export function spectrum(g) {
 /** Возмутить газ уже идущего мира: масса прежняя, меняется её распределение. amplitude = 0 — сгладить до ровного. */
 export function disturb(g, q, seed) {
   const field = fluctuation({ ...g, ...q }, seed, `правка ${q.tick}:`), total = g.gas.reduce((s, x) => s + x, 0), raw = q.amplitude > 0 ? g.gas.map((x, i) => x * Math.max(0.01, 1 + field[i])) : g.gas.map(() => total / g.gas.length), sum = raw.reduce((s, x) => s + x, 0);
-  return { ...g, gas: q.amplitude > 0 ? raw.map((x) => x * total / sum) : raw };
+  const { origin, ...rest } = g; return { ...rest, gas: q.amplitude > 0 ? raw.map((x) => x * total / sum) : raw };
 }
 /** Начальное поле: средняя плотность 1, возмущения по спектру либо одно сгущение. */
 export function makeGrid({ n = 24, size = 10, mass = 1, amplitude = 0, slope = -2, length = 0, lump = 0, width = 1, temperature = 1000, metal = 0 }, seed) {
@@ -45,6 +45,7 @@ export function makeGrid({ n = 24, size = 10, mass = 1, amplitude = 0, slope = -
   const flat = gas.every((x) => x === gas[0]);
   return {
     n, size, gas: gas.map((x) => (flat ? mass / N : x * mass / sum)), temp: new Array(N).fill(temperature), metal: new Array(N).fill(metal), px: new Array(N).fill(0), py: new Array(N).fill(0), wait: new Array(N).fill(0), halos: [], count: 0,
+    origin: { mass, amplitude, slope, length, lump, width, temperature, metal }, // по чему собрана: серия до первого такта собирает её заново из своего зерна
   };
 }
 
@@ -65,6 +66,8 @@ function kernel(n) {
   return k;
 }
 
+/** Сетка того же устройства из другого зерна; null — начало уже позади или его меняли руками. */
+export const regrow = (g, seed) => (g.origin ? makeGrid({ n: g.n, size: g.size, ...g.origin }, seed) : null);
 /** Запомнить, каким событием возникли гало и звёзды: на него сошлются их дальнейшие события. */
 export const named = (g, e) => ({ ...g, halos: g.halos.map((q) => (q.id !== e.participants[0] ? q : e.kind === 'structure.halo' ? { ...q, event: e.id } : { ...q, stars: q.stars.map((s, i) => (i === q.stars.length - 1 ? { ...s, event: e.id } : s)) })) });
 export const gridMass = (g) => { let m = 0; for (const x of g.gas) m += x; for (const q of g.halos) m += haloMass(q); return m; };
