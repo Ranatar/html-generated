@@ -3,12 +3,13 @@
 import { add, addScaled, sub, scale, dot, cross } from '../core/vec.js';
 import { cmpId } from '../core/ids.js';
 import { buildParts, derive, KIND_INFO } from '../laws/components.js';
+import { COEFFICIENTS } from '../laws/coefficients.js';
 import { SimError } from './gravity.js';
 
 /** Больше слияний за подшаг — подшаг делится пополам; на самом мелком счёт останавливается. */
 const MAX_EVENTS = 256;
 /** Пределы масс остатков: выше — следующий вид. */
-const DWARF_LIMIT = 1.4, NEUTRON_LIMIT = 2.5;
+const DWARF_LIMIT = COEFFICIENTS.contacts.dwarfLimit, NEUTRON_LIMIT = COEFFICIENTS.contacts.neutronLimit;
 
 /** Доля шага, на которой расстояние впервые стало не больше R; null — контакта нет. Путь — отрезок. */
 export function hitTime(d0, d1, R) {

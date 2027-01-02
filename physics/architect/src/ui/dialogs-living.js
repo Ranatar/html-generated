@@ -4,8 +4,9 @@ import { app, ask, body, command, nameOf, units } from './app.js';
 import { frameOf, openDialog } from './dialogs.js';
 import { choice, field } from './forms.js';
 import { end, input, number, table, wide } from './kit.js';
-import { lineName, WHY } from './journal-living.js';
+import { CARGO, lineName, WHY } from './journal-living.js';
 import { CELL_NAMES, GUILDS, TRAITS, baseTraits } from '../systems/life.js';
+import { MIND_GOALS, goalHolds } from '../systems/minds.js';
 import { CLAIMS, DEEDS, GOALS, INNER } from '../systems/society.js';
 import { NEST_TEMPLATES } from '../systems/nested-commands.js';
 import { TECHS, techClosed } from '../laws/techs.js';
@@ -69,6 +70,18 @@ export function bondDialog(a0) {
 }
 export function noteDialog(s) {
   const who = choice(s.members.map((c) => [c, nameOf(c)]), () => {}), what = input('', { maxlength: 200 }), d = frameOf(`Запись: ${nameOf(s.id)}`, field('Кто переживает', '', who), field('Что запомнить', '', what), end(() => d, 'Записать', () => command('mind.record', { carrier: who.value, text: what.value }))); openDialog(d); what.focus();
+}
+
+export function goalDialog(s) {
+  const pick = choice([['', 'без цели'], ...Object.entries(MIND_GOALS)], () => {}, { 'aria-label': 'Цель' }); pick.value = s.goal?.kind ?? '';
+  const d = frameOf(`Цель: ${nameOf(s.id)}`, h('p', { class: 'dim' }, 'Цель проверяется по модели: по составу носителей и записям, считая с этого момента. Силы она не придаёт и поступков не совершает.'), s.goal ? h('p', {}, goalHolds(s) ? 'Сейчас цель выполняется.' : 'Сейчас цель не выполняется.') : null, field('Чего добивается', '', pick), end(() => d, 'Задать', () => command('mind.goal', { subject: s.id, goal: pick.value || null }))); openDialog(d);
+}
+/** Корабль в пути: что везёт, сколько ещё пролетит; перехват и удаление. */
+export function probeDialog(id) {
+  const f = app.frame, q = f.society?.probes.find((x) => x.id === id); if (!q) return; const u = units(), to = body(q.target), able = f.society.groups.filter((g) => g.tech.includes('flight') && g.id !== q.take), free = ['sandbox', 'architect'].includes(f.role), by = choice(able.map((g) => [g.id, g.name]), () => {}, { 'aria-label': 'Кто перехватывает' });
+  const d = frameOf(`Корабль ${Number(q.id.slice(1))}`, h('dl', { class: 'facts' }, [['Везёт', `${CARGO[q.cargo]}${q.people ? `, людей ${q.people}` : ''}`], ['Отправила', nameOf(q.from)], ['Летит к', nameOf(q.target)], ['До цели', to ? `${num(Math.hypot(...to.x.map((c, i) => c - q.x[i])), 4)} ${u.L}` : 'цель исчезла'], ['Запас хода', q.range === undefined ? 'не ограничен' : `${num(q.range, 4)} ${u.L}`], ['В пути с', `t = ${num(q.t, 4)} ${u.T}`]].map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
+    free ? able.length ? [field('Кто перехватывает', '', by), h('p', { class: 'dim' }, 'Перехватить может группа, умеющая летать: корабль повернёт к ней, и груз достанется ей. Буксир стоит ей 5 единиц энергии.')] : h('p', { class: 'dim' }, 'Перехватить некому: ни одна другая группа не умеет летать.') : null,
+    free ? h('div', { class: 'row end' }, h('button', { class: 'danger', onclick: async () => { const r = await command('probe.remove', { id }); if (r.ok) d.close(); } }, 'Убрать корабль'), able.length ? h('button', { class: 'primary', onclick: async () => { const r = await command('probe.intercept', { id, by: by.value }); if (r.ok) d.close(); } }, 'Перехватить') : null) : null); openDialog(d);
 }
 
 export const countText = (n, one, few, many) => `${n} ${plural(n, one, few, many)}`;

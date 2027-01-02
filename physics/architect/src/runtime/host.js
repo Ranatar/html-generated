@@ -1,5 +1,6 @@
 // Исполнитель: держит историю, продвигает её порциями и отвечает интерфейсу. Один и тот же код работает
 // в рабочем потоке и в основном. Реальное время влияет только на то, сколько тактов сделать, но не на сами такты.
+import { translateWorld } from '../laws/translate.js';
 import { createWorld, timeOf, bodyOf, physicalHash } from '../core/world.js';
 import { apply } from '../core/commands.js';
 import { createTimeline, activeBranch, advance, issue, fork, worldAt, removeBranch, MAX_BRANCHES } from '../history/timeline.js';
@@ -176,7 +177,8 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
   /** Сколько времени устройства ушло на серию: у потоков — по часам между запуском и паузой. */
   const spentMs = () => batch.ms + (batch.threads && !batch.paused && !batch.stopped ? now() - batch.from : 0);
   const setBatch = (series, threads) => { batch = { id: ++batches, series, threads, from: now(), base: series.spent, estimate: estimate({ ...series.source, threads }), paused: false, stopped: false, ms: 0, known: -1, summary: [] }; };
-  const missing = () => diag('module.missing', '', `Для этого мира в сборке нет нужного: ${frozen.join(', ')}.`, 'Его можно смотреть, но не продолжать: похожий закон подставлен не будет.'), theses = createTheses();
+  const READONLY = 'только просмотр';
+  const missing = () => frozen[0] === READONLY ? diag('world.readonly', '', 'Мир открыт только для просмотра.', 'Чтобы менять его, откройте файл снова и создайте реконструкцию.') : diag('module.missing', '', `Для этого мира в сборке нет нужного: ${frozen.join(', ')}.`, 'Его можно смотреть, но не продолжать: похожий закон подставлен не будет.'), theses = createTheses();
   const need = () => { if (!tl) throw new Error('Мир ещё не создан.'); };
   const closeView = () => { viewTick = viewWorld = null; };
 
@@ -188,6 +190,8 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
       if (task) { const c = command('task.start', task); if (c.diagnostics.length) return { ok: true, diagnostics: c.diagnostics }; dirty = false; }
       return { ok: true, diagnostics: r.diagnostics };
     },
+    /** Таблица перевода мира в другой профиль и описание нового мира; сам мир не меняется. */
+    translate({ to }) { need(); const w = scene(), r = translateWorld(w, to), made = r.config && createWorld(r.config); return { ok: !!made?.world, config: made?.world ? r.config : null, table: r.table, lost: r.lost, diagnostics: [...r.ds, ...(made?.diagnostics ?? [])] }; },
     validate: ({ config }) => ({ ok: true, diagnostics: createWorld(config).diagnostics }),
     play({ on }) { need(); if (on) { closeView(); notice = null; last = now(); } running = !!on; goal = null; credit = 0; meter = { at: now(), ticks: 0, rate: 0 }; return { ok: true }; },
     speed({ value }) { if (Number.isFinite(value) && value > 0) speed = Math.min(value, 1000); return { ok: true }; },
@@ -339,7 +343,8 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     },
     saved() { dirty = false; return { ok: true }; },
     /** Разбор файла без замены мира; замена — отдельной командой commit. */
-    inspect({ text }) {
+    /** stages — чем считать стадии звёзд прототипа, которых здесь нет: {название: 'main' | 'giant'}. */
+    inspect({ text, stages = {} }) {
       staged = null;
       const set = seriesIn(text); if (set) { if (set.series) staged = { series: set.series }; return { ok: !!set.series, kind: 'series', diagnostics: set.diagnostics, info: set.series ? { runs: set.series.rows.length, done: set.series.done } : null }; }
       const other = labIn(text);
@@ -349,15 +354,15 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
       const f = readFile(text);
       if (f.kind === 'snapshot') { staged = { timeline: createTimeline(f.world), frozen: f.missing }; return { ok: true, kind: f.kind, missing: f.missing, info: { bodies: f.world.entities.length, tick: f.world.tick, t: timeOf(f.world) }, diagnostics: f.diagnostics }; }
       if (!f.kind) return { ok: false, diagnostics: f.diagnostics, summary: f.summary };
-      if (f.kind === 'universe') { staged = { timeline: createTimeline(f.world) }; return { ok: true, kind: f.kind, moved: f.moved, info: { bodies: f.world.entities.length, tick: f.world.tick, t: timeOf(f.world) }, diagnostics: [] }; }
+      if (f.kind === 'universe') { staged = { timeline: createTimeline(f.world) }; return { ok: true, kind: f.kind, moved: f.moved, info: { bodies: f.world.entities.length, tick: f.world.tick, t: timeOf(f.world) }, diagnostics: f.diagnostics }; }
       if (f.kind === 'experiment') {
         staged = { job: createRestore(f.data), progress: { done: 0, total: 1 }, thesis: f.data.thesis ?? null };
         // короткий опыт сверяется сразу; длинный — порциями, его видно через inspection и можно прервать
         const end = now() + FIRST_CHECK_MS;
         for (let n = 0; staged.job && n < FIRST_CHECK_STEPS && now() <= end; n++) check();
-        return { ok: true, kind: f.kind, moved: f.moved, pending: !!staged.job, info: { title: String(f.data.title ?? ''), note: String(f.data.note ?? '') }, report: staged.report ?? null, diagnostics: [] };
+        return { ok: true, kind: f.kind, moved: f.moved, pending: !!staged.job, info: { title: String(f.data.title ?? ''), note: String(f.data.note ?? '') }, view: f.data.view ?? null, report: staged.report ?? null, diagnostics: f.diagnostics };
       }
-      const l = readLegacy(f.data), made = reconstruct(l.config);
+      const l = readLegacy(f.data, { stages }), made = reconstruct(l.config);
       if (made.world) staged = { timeline: createTimeline(made.world, 'Реконструкция') };
       return { ok: !!made.world, kind: 'legacy', legacy: l.report, diagnostics: [...l.diagnostics, ...made.diagnostics] };
     },
@@ -381,14 +386,15 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     },
     'lab.export'() { return lab ? { ok: true, full: lab.disclosed || lab.role === 'author', text: JSON.stringify(labFile(lab, new Date().toISOString())) } : { ok: false, diagnostics: [] }; },
     discard() { staged = null; return { ok: true }; },
-    commit() {
+    /** readonly — открыть только для просмотра: мир можно смотреть и выгрузить, но не менять и не продолжать. */
+    commit({ readonly = false } = {}) {
       if (!staged) return { ok: false };
       if (staged.job) Object.assign(staged, staged.job.partial(), { job: null });
       if (staged.series) { setBatch(staged.series, 0); batch.paused = true; staged = null; return { ok: true, series: true }; }
       if (staged.lab) { lab = staged.lab; staged = null; return { ok: true, lab: projectLab(lab) }; }
       if (staged.dossier) { theses.set(staged.dossier); staged = null; return { ok: true, thesis: true }; }
       const { timeline, report, frozen: lack, thesis } = staged;
-      staged = null; adopt(timeline); frozen = lack ?? null; if (thesis) theses.set(thesis);
+      staged = null; adopt(timeline); frozen = lack ?? (readonly ? [READONLY] : null); if (thesis) theses.set(thesis);
       return { ok: true, report: report ?? null };
     },
   };

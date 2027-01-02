@@ -32,7 +32,7 @@ import { createQuality } from '../src/view/quality.js';
 import { pairConfig, SCENARIOS } from '../src/scenarios/catalog.js';
 
 const ORB = 'orbital.dimensionless.v1', H = 1 / 240;
-const make = (c) => { const r = createWorld({ profile: ORB, seed: 'audit-A', ...c }); assert.ok(r.world, JSON.stringify(r.diagnostics)); return r.world; };
+const make = (c) => { const r = createWorld({ profile: ORB, seed: 'sweep-A', ...c }); assert.ok(r.world, JSON.stringify(r.diagnostics)); return r.world; };
 const cosmic = (params = {}, cosmos = {}) => make({ profile: 'cosmic.v1', params, cosmos });
 const near = (a, b, e, m = '') => assert.ok(Math.abs(a - b) <= e * Math.max(1e-300, Math.abs(b)), `${m} получено ${a}, ждали ${b}`);
 const body = (name, m, r, x, v, more = {}) => ({ kind: 'body', name, m, r, x, v, ...more });

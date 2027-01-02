@@ -1,10 +1,11 @@
 // Звёздная эволюция (§6.4). Такт может вместить несколько переходов: каждый выполняется один раз и в свой момент.
 import { derive, buildParts } from '../laws/components.js';
 import { burnRate, giantTime, fate, remnantMass, remnantRadius, inRange, luminosity, starState } from '../laws/stellar.js';
+import { COEFFICIENTS } from '../laws/coefficients.js';
 import { shed } from './clouds.js';
 
-const WIND = { whitedwarf: 0.02, supernova: 1 }; // скорость разлёта в долях местной второй космической у поверхности
-const FLASH = 1e6;                              // светимость вспышки сверхновой в единицах звезды массы 1
+const WIND = { whitedwarf: COEFFICIENTS.stars.windDwarf, supernova: COEFFICIENTS.stars.windNova }; // скорость разлёта в долях местной второй космической у поверхности
+const FLASH = COEFFICIENTS.stars.flash; // светимость вспышки сверхновой в единицах звезды массы 1
 
 /** @returns {{bodies, born, events}} события упорядочены по ID тела и времени внутри такта */
 export function runStars(bodies, p, h, newId) {
@@ -47,7 +48,7 @@ function finish(b, p, newId, born, events, fraction) {
     cloudId = newId();
     const escape = Math.sqrt(2 * Math.max(p.G, 1e-12) * b.m / size);
     const speed = escape * (f.bright ? WIND.supernova * Math.sqrt(size / (p.starRadius * Math.pow(s.progenitor, 0.8))) : WIND.whitedwarf * 10);
-    const [left, cloud] = shed(core, lost, cloudId, { size, speed, temperature: f.bright ? 1e7 : 1e4, metal: f.bright ? Math.min(1, star.metal + 0.1) : star.metal, glow: f.bright ? FLASH : 0, name: f.bright ? `Выброс: ${b.name}` : `Оболочка: ${b.name}` });
+    const [left, cloud] = shed(core, lost, cloudId, { size, speed, temperature: f.bright ? 1e7 : 1e4, metal: f.bright ? Math.min(1, star.metal + COEFFICIENTS.stars.yield) : star.metal, glow: f.bright ? FLASH : 0, name: f.bright ? `Выброс: ${b.name}` : `Оболочка: ${b.name}` });
     core = left; born.push(cloud);
   }
   core = { ...core, m, ...buildParts(f.kind, {}, { m }) };

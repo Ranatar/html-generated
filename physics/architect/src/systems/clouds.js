@@ -2,11 +2,12 @@
 // отдаёт часть массы звезде. Масса при этом только переходит из одного тела в другое.
 import { scale } from '../core/vec.js';
 import { buildParts, derive } from '../laws/components.js';
+import { COEFFICIENTS } from '../laws/coefficients.js';
 import { STAR_RANGE } from '../laws/stellar.js';
 
-const FLOOR = 10; // холоднее фона облако не становится
+const FLOOR = COEFFICIENTS.gas.cloudFloor; // холоднее фона облако не становится
 export const density = (m, size) => 3 * m / (4 * Math.PI * size ** 3);
-const GLOW_SHARE = 2e-4; // послесвечение гаснет в e раз за эту долю эпохи τ₀
+const GLOW_SHARE = COEFFICIENTS.gas.glowShare; // послесвечение гаснет в e раз за эту долю эпохи τ₀
 
 /**
  * Отделить от тела облако массы m: то же место и та же скорость, поэтому импульс и центр масс не меняются.

@@ -71,3 +71,12 @@ export function buildStructures(root) {
       ...s.zones.map((z) => item(z, `Радиус ${num(z.r)}, торможение ${num(z.drag)}. С t = ${num(z.from, 4)}${z.until === null ? '' : ` до ${num(z.until, 4)}`}.`, [small('Изменить', () => zoneDialog(z)), small('Убрать', () => drop('zone.remove', z, z.name), 'danger')])));
   });
 }
+
+/** Карточка червоточины, струны или местного закона, выбранных на сцене: откуда взялись, что делают, правка и удаление. */
+export function structureCard(id) {
+  const f = app.frame, s = f.structures, u = units(), found = [['gate', s?.gates, gateEdit], ['string', s?.strings, stringDialog], ['zone', s?.zones, zoneDialog]].map(([k, list, edit]) => [k, list?.find((x) => x.id === id), edit]).find(([, x]) => x); if (!found) return;
+  const [kind, x, edit] = found, born = f.events.find((e) => e.kind === `${kind}.added` && e.facts[kind] === id), free = f.role !== 'demiurge' || kind === 'zone';
+  const facts = kind === 'gate' ? [['Вид', 'червоточина'], ['Время в пути', `${num(x.delay)} ${u.T}`], ['Прошло тел', String(x.passed)], ['Входы', `${x.a.open ? 'А открыт' : 'А разрушен'}, ${x.b.open ? 'Б открыт' : 'Б разрушен'}`]] : kind === 'string' ? [['Вид', 'космическая струна'], ['Что делает', STRING_MODES[x.mode]?.label ?? String(STRING_MODES[x.mode])], ['Натяжение', num(x.tension)]] : [['Вид', 'местный закон'], ['Радиус', `${num(x.r)} ${u.L}`], ['Торможение', num(x.drag)]];
+  const d = frameOf(x.name, h('dl', { class: 'facts' }, [...facts, ['Происхождение', born ? `поставлено правкой при t = ${num(born.time, 4)} ${u.T}` : 'есть с начала мира']].map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
+    free ? h('div', { class: 'row end' }, h('button', { class: 'danger', onclick: async () => { d.close(); if (await confirmDialog(`Убрать «${x.name}»?`, 'Вернуть можно ветвью до правки.', 'Убрать')) command(`${kind}.remove`, { id }); } }, 'Убрать'), h('button', { class: 'primary', onclick: () => { d.close(); edit(x); } }, 'Изменить')) : null); openDialog(d);
+}

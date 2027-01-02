@@ -7,6 +7,7 @@ import { DIAGRAMS, paintDiagram } from '../view/diagrams.js';
 import { METRICS, valueOf } from '../history/recorder.js';
 import { firstDivergence } from '../history/compare.js';
 import { buildJournal } from './journal-view.js';
+import { describe } from './journal.js';
 import { choice } from './forms.js';
 import { PARAMS } from '../laws/params.js';
 import { COMPONENTS } from '../laws/components.js';
@@ -67,6 +68,8 @@ export function buildDock() {
   const metric = choice([], (v) => { app.metric = v; refresh(true); }, { 'aria-label': 'Величина' }), diagram = choice(Object.entries(DIAGRAMS).map(([k, d]) => [k, d.label]), (v) => { app.diagram = v; refresh(true); }, { 'aria-label': 'Диаграмма' }), eye = choice([], (v) => { app.observer = v; refresh(true); }, { 'aria-label': 'Наблюдатель' });
   const topic = choice([['flux', 'поток светила'], ['place', 'температура планет']], (v) => { app.innerTopic = v; refresh(true); }, { 'aria-label': 'Что из архива' });
   const axis = choice([['x', 'координата x'], ['y', 'координата y'], ['z', 'координата z']], (v) => { app.studyAxis = v; refresh(true); }, { 'aria-label': 'Координата' });
+  /** Отсчёт сравнения: от общего начала или от первого события выбранного вида — оно могло случиться в ветвях в разное время. */
+  const align = choice([['', 'Совместить: от начала']], (v) => { app.align = v; aligned.clear(); refresh(true); }, { 'aria-label': 'Совместить ветви по событию', id: 'align' }), aligned = new Map(); let alignKey = '';
   const canvas = h('canvas', { class: 'chart' }), chart = createChart(canvas), pic = h('canvas', { class: 'chart' }), table = h('div', { class: 'scroll pane' });
 
   // перемотка: следующий запрос уходит только после ответа на предыдущий
@@ -83,7 +86,7 @@ export function buildDock() {
   const clear = h('button', { class: 'small', onclick: () => ask('remove', { branch: app.frame.branch }), title: 'Удаляется только ветвь, от которой ничего не отходит' }, 'Удалить ветвь');
   const fold = h('button', { class: 'small', id: 'fold', 'aria-label': 'Свернуть или развернуть историю', title: 'Свернуть или развернуть историю', 'aria-expanded': 'true', onclick: () => { const on = root.classList.toggle('folded'); fold.setAttribute('aria-expanded', String(!on)); text(fold, on ? '▴' : '▾'); window.dispatchEvent(new Event('resize')); } }, '▾');
   root.append(h('div', { class: 'transport' }, play, one, speed, next, clock, rate, liveBtn, branchBtn, back, clear, h('label', { class: 'check' }, stops, 'Останавливаться на событиях'), fold), slider,
-    h('div', { class: 'dock-body' }, rails, h('div', { class: 'tray' }, h('div', { class: 'tray-head' }, tabs, axis, topic, metric, diagram, eye), canvas, pic, table, journal.el)));
+    h('div', { class: 'dock-body' }, rails, h('div', { class: 'tray' }, h('div', { class: 'tray-head' }, tabs, axis, topic, metric, align, diagram, eye), canvas, pic, table, journal.el)));
 
   let scale = null, drag = null, backKey = '', canBack = false;
   const fromEvent = (e) => { const r = lanes.getBoundingClientRect(); return { t: Math.max(0, (e.clientX - r.left - scale.L) / scale.k), row: Math.floor((e.clientY - r.top) / ROW) }; };
@@ -116,15 +119,23 @@ export function buildDock() {
     lanes.replaceChildren(...kids);
   }
 
+  const METHOD = { mean: 'среднее за период', sum: 'сумма за период', last: 'значение в момент отсчёта', max: 'наибольшее за период' };
+  function drawAlign(f) { const ids = [...new Set(f.events.filter((e) => !QUIET.test(e.kind) && !e.kind.startsWith('task.')).map((e) => e.kind))].slice(-30), k = f.gen + ids.join(); if (k === alignKey || document.activeElement === align) return; alignKey = k; align.replaceChildren(h('option', { value: '' }, 'Совместить: от начала'), ...ids.map((x) => h('option', { value: x }, `Совместить по событию: ${describe(f.events.find((e) => e.kind === x), nameOf).slice(0, 50)}`))); if (!ids.includes(app.align)) app.align = ''; align.value = app.align; }
+  /** Первое расхождение с совмещением считает исполнитель: там ряды целиком. */
+  function splitOf(f, b, who) {
+    if (!app.align) return firstDivergence(app.series.get(b.parent).list, app.series.get(b.id).list, app.metric, TOLERANCE, who); const k = `${b.id}|${app.align}|${app.metric}|${who}`, was = aligned.get(k), now = f.branches.map((x) => x.tick).join();
+    if (!was || was.now !== now && performance.now() - was.at > 1000) { aligned.set(k, { now, at: performance.now(), r: was?.r ?? null }); app.client.ask('compare', { a: b.parent, b: b.id, metric: app.metric, tolerance: TOLERANCE, body: who, align: app.align }).then((r) => { aligned.set(k, { now, at: performance.now(), r: r.ok ? { ...r.result, shift: r.shift } : { refused: r.diagnostics?.[0]?.message } }); tableAt = 0; refresh(); }); } return was?.r ?? null;
+  }
+  const splitText = (d, b) => (!d ? '—' : d.refused ? h('span', { class: 'dim', title: d.refused }, 'события нет в одной из ветвей') : d.missing ? 'несравнимо: в одном из миров такой величины нет' : d.tick === null ? `нет (${d.common} общих отсчётов)` : h('button', { class: 'small', onclick: () => seek(b.id, d.tick + (d.shift ?? 0)) }, `t = ${num(d.t, 4)} ${units().T}${d.shift ? `, сдвиг ${num(d.shift / perT(), 3)}` : ''}`));
   function drawTable(f) {
     const q = f.t, who = subject(), m = METRICS[app.metric], lists = Object.fromEntries(f.branches.map((b) => [b.id, app.series.get(b.id)?.list ?? []])), last = (id) => at(lists[id], q) ?? lists[id][lists[id].length - 1];
     table.replaceChildren(h('table', { class: 'data' }, h('thead', {}, h('tr', {}, ['Ветвь', 'Изменено', 'Разошлись', m.label, ...(f.net ? [] : f.cosmos && !f.domain ? ['ln a', 'Гало'] : ['e пары', 'Расстояние пары']), 'Задание'].map((x) => h('th', {}, x)))),
       h('tbody', {}, f.branches.map((b) => {
-        const s = last(b.id), d = b.parent && lists[b.id].length && lists[b.parent]?.length ? firstDivergence(lists[b.parent], lists[b.id], app.metric, TOLERANCE, who) : null;
+        const s = last(b.id), d = b.parent && lists[b.id].length && lists[b.parent]?.length ? splitOf(f, b, who) : null;
         return h('tr', { class: b.id === f.branch ? 'on' : '' }, h('td', {}, h('i', { class: 'swatch', style: `background:${colorOf(b.id)}` }), b.name), h('td', {}, b.change ? `${b.change.label} × ${num(b.change.value)}` : b.parent ? changesText(b) : 'исходная'),
-          h('td', {}, !d ? '—' : d.tick === null ? `нет (${d.common} общих отсчётов)` : h('button', { class: 'small', onclick: () => seek(b.id, d.tick) }, `t = ${num(d.t, 4)} ${units().T}`)),
+          h('td', {}, splitText(d, b)),
           h('td', {}, num(s ? valueOf(s, app.metric, who) : null, 4)), (f.net ? [] : f.cosmos && !f.domain ? [s?.lnScale, s?.haloes ?? null] : [s?.e, s?.distance]).map((x) => h('td', {}, num(x, 4))), h('td', { class: b.done ? 'good' : '' }, b.done ? 'выполнено' : 'нет'));
-      }))), h('p', { class: 'dim' }, `«Разошлись» — первое отличие от родительской ветви по величине «${m.label.toLowerCase()}»${who ? ` тела «${nameOf(who)}»` : ''} с допуском 10⁻⁶. Остальное — на момент t = ${num(q, 4)} ${units().T}.`));
+      }))), h('p', { class: 'dim' }, `«Разошлись» — первое отличие от родительской ветви по величине «${m.label.toLowerCase()}»${who ? ` тела «${nameOf(who)}»` : ''} с допуском 10⁻⁶${app.align ? ', ветви совмещены по выбранному событию' : ''}. ${m.agg ? `Величина: ${METHOD[m.agg] ?? m.agg}. ` : ''}Остальное — на момент t = ${num(q, 4)} ${units().T}.`));
   }
 
   let nameKey = '', tableAt = 0, genKey = '', metricKey = '', eyeKey = '';
@@ -156,7 +167,7 @@ export function buildDock() {
     const pulsing = app.dockTab === 'diagram' && app.diagram === 'pulses', ek = f.bodies.filter((b) => !b.tracer).map((b) => b.id + b.name).join();
     if (pulsing && ek !== eyeKey) { eyeKey = ek; eye.replaceChildren(h('option', { value: '' }, 'Далёкий наблюдатель'), ...f.bodies.filter((b) => !b.tracer).slice(0, 60).map((b) => h('option', { value: b.id }, b.name))); eye.value = app.observer ?? ''; }
     for (const t of tabs.children) t.setAttribute('aria-selected', String(t.dataset.tab === app.dockTab));
-    show(canvas, app.dockTab === 'chart'); show(pic, app.dockTab === 'diagram'); show(table, app.dockTab === 'table'); show(journal.el, app.dockTab === 'log'); show(metric, !f.sealed && (app.dockTab === 'chart' || app.dockTab === 'table')); show(diagram, app.dockTab === 'diagram'); show(eye, pulsing);
+    show(canvas, app.dockTab === 'chart'); show(pic, app.dockTab === 'diagram'); show(table, app.dockTab === 'table'); show(journal.el, app.dockTab === 'log'); show(align, app.dockTab === 'table' && f.branches.length > 1); if (!align.hidden) drawAlign(f); show(metric, !f.sealed && (app.dockTab === 'chart' || app.dockTab === 'table')); show(diagram, app.dockTab === 'diagram'); show(eye, pulsing);
     if (app.dockTab === 'chart') chart.draw(chartSpec());
     if (app.dockTab === 'diagram') { const c = fit(pic); if (c) paintDiagram(app.diagram, c.g, c.W, c.H, { frame: f, selected: app.selected, observer: app.observer }); }
     if (app.dockTab === 'table' && (performance.now() - tableAt > 400 || !f.running) && !table.contains(document.activeElement)) { tableAt = performance.now(); drawTable(f); }

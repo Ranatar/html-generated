@@ -1,8 +1,8 @@
 // Случайный прогон через исполнитель: правки, ветви, отмена, просмотр прошлого, переход к такту, файл опыта — со всеми механиками сразу.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clone, dirty, host, mixedCosmos, rich, rng, SCHEMA } from './audit-E-kit.mjs';
-import { command, tools } from './audit-E-commands.mjs';
+import { clone, dirty, host, mixedCosmos, rich, rng, SCHEMA } from './sweep-e-kit.mjs';
+import { command, tools } from './sweep-e-commands.mjs';
 
 const RUNS = Number(process.env.FUZZ ?? 3), FROM = Number(process.env.SEED ?? 1);
 function play(config, seed, rounds, more = {}) {

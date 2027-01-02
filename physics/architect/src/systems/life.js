@@ -1,5 +1,6 @@
 // Жизнь (§9.1–9.2): популяции в ячейках среды. Численности целые, вещество планеты не появляется и не исчезает,
 // свет приходит и тратится по счёту. Все заявки экологического шага считаются по общему снимку, поэтому порядок линий не важен.
+import { COEFFICIENTS } from '../laws/coefficients.js';
 import { uniform2, hazard } from '../core/philox.js';
 import { cmpId } from '../core/ids.js';
 
@@ -22,14 +23,15 @@ export const TRAITS = {
 const clip = (x, k) => Math.min(TRAITS[k][3], Math.max(TRAITS[k][2], x));
 export const baseTraits = (more = {}) => ({ guild: 'producer', medium: 'sea', ...Object.fromEntries(Object.entries(TRAITS).map(([k, t]) => [k, t[4]])), ...more });
 
-const MIXING = 0.1; // 1/T
+const K = COEFFICIENTS.life;
+const MIXING = K.mixing; // 1/T
 /** Сколько ошибок копирования на одну ступень сложности ещё терпимо. */
-export const COPY_ERROR = 0.25;
+export const COPY_ERROR = K.copyError;
 /** Фактор не ниже этого считается подходящим: выдержка до зарождения идёт, только пока подходят все четыре. */
-export const SUITABLE = 0.2;
+export const SUITABLE = K.suitable;
 /** Время привыкания к свету и время, за которое забывается пережитая вспышка, в T. */
-const CALM_TIME = 2, BURN_TIME = 1;
-const SUN = 0.0796; // поток, при котором ячейка получает единицу энергии на единицу ёмкости за единицу времени
+const CALM_TIME = K.calmTime, BURN_TIME = K.burnTime;
+const SUN = K.sun; // поток, при котором ячейка получает единицу энергии на единицу ёмкости за единицу времени
 const sum = (a) => { let s = 0; for (const x of a) s += x; return s; };
 /** Доля жидкой воды: от 263 до 283 K тает, от 363 до 393 K выкипает. */
 export const liquid = (T) => Math.max(0, Math.min(1, (T - 263) / 20, (393 - T) / 30));

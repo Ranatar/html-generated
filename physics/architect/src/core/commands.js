@@ -95,6 +95,14 @@ const HANDLERS = {
     if (typeof q.name !== 'string' || q.name.length > 120) return { ds: [diag('instrument.name', 'payload.name', 'Имя — строка до 120 знаков.')] };
     return { w: { ...w, instruments: [...w.instruments, q], counters: { ...w.counters, instrument: n } }, kind: 'instrument.added', who: q.body ? [q.body] : [], facts: { instrument: q.id, name: q.name, type: q.kind }, touched: [] };
   },
+  /** Настройка прибора: порог, дальность, калибровка (во сколько раз показание отличается от отклика) и неисправность. */
+  'instrument.edit'(w, p) {
+    const q = w.instruments.find((x) => x.id === p?.id), z = p?.set; if (!q) return { ds: [diag('instrument.missing', 'payload.id', `Прибора «${p?.id}» нет.`)] };
+    const plus = (x) => Number.isFinite(x) && x > 0 && x <= 1e12, fit = { name: (x) => typeof x === 'string' && x.trim() && x.length <= 120, threshold: (x) => Number.isFinite(x) && x >= 0, range: plus, gain: plus, broken: (x) => typeof x === 'boolean' };
+    if (!z || typeof z !== 'object' || !Object.keys(z).length) return { ds: [diag('instrument.set', 'payload.set', 'Не указано, что изменить.')] }; const odd = Object.keys(z).find((k) => !Object.hasOwn(fit, k) || !fit[k](z[k])); if (odd) return { ds: [diag('instrument.field', `payload.set.${odd}`, Object.hasOwn(fit, odd) ? `Негодное значение: ${odd}.` : `Поля «${odd}» у прибора нет.`, `Есть: ${Object.keys(fit).join(', ')}.`)] };
+    const t = timeOf(w), next = { ...q, ...z }, downs = q.downs ?? []; if (z.broken === true && !q.broken) next.downs = [...downs, [t, null]].slice(-50); if (z.broken === false && q.broken) next.downs = downs.map((d, i) => (i === downs.length - 1 ? [d[0], t] : d));
+    return { w: { ...w, instruments: w.instruments.map((x) => (x === q ? next : x)) }, kind: 'instrument.edited', who: q.body ? [q.body] : [], facts: { instrument: q.id, name: next.name, before: Object.fromEntries(Object.keys(z).map((k) => [k, q[k] ?? { gain: 1, broken: false }[k] ?? null])), after: z }, touched: [] };
+  },
   'instrument.remove'(w, p) {
     const q = w.instruments.find((x) => x.id === p?.id);
     if (!q) return { ds: [diag('instrument.missing', 'payload.id', `Прибора «${p?.id}» нет.`)] };

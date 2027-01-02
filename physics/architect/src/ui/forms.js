@@ -4,8 +4,9 @@ import { say } from './app.js';
 
 export const field = (label, unit, input, hint) => h('label', { class: 'field', title: hint ?? null }, h('span', {}, label, unit ? h('i', {}, unit) : null), input);
 
-/** @param check проверка до отправки: (число) → текст отказа либо null */
-export function numberInput(get, set, { live, check, ...props } = {}) {
+/** @param inc шаг для стрелок вверх и вниз, с Shift — вдесятеро больше
+    @param check проверка до отправки: (число) → текст отказа либо null */
+export function numberInput(get, set, { live, check, inc, ...props } = {}) {
   const el = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', ...props });
   let edited = false;
   const commit = async () => {
@@ -20,7 +21,7 @@ export function numberInput(get, set, { live, check, ...props } = {}) {
   };
   el.addEventListener('input', () => { edited = true; live?.(parseNum(el.value)); });
   el.addEventListener('change', commit);
-  el.addEventListener('keydown', (e) => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') { edited = false; el.removeAttribute('aria-invalid'); live?.(null); el.sync(); el.blur(); } });
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter') commit(); if (inc && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { const v = parseNum(el.value); if (Number.isNaN(v)) return; e.preventDefault(); el.value = num(Number((v + (e.key === 'ArrowUp' ? 1 : -1) * inc * (e.shiftKey ? 10 : 1)).toPrecision(12)), 8); edited = true; live?.(parseNum(el.value)); } if (e.key === 'Escape') { edited = false; el.removeAttribute('aria-invalid'); live?.(null); el.sync(); el.blur(); } });
   el.sync = () => { if (!edited) { const v = get(), s = v === undefined || v === null ? '' : num(v, 6); if (el.value !== s) el.value = s; } };
   return el;
 }

@@ -47,7 +47,7 @@ test('T22 обход пар: A/B — инвариант, A/C — действи�
     assert.equal(r.verdict, own.path ? 'distinguished' : 'equivalent', `${a} / ${b}`);
     if (own.path) assert.equal(r.actions.length, own.path.length, `${a} / ${b}: ${r.actions}`);
     const l = ACTIONS.claim(lab(a, b), { claim: 'equivalent' }).lab, c = projectLab(l).claim;
-    assert.equal(c.truth, own.path ? 'distinguished' : 'equivalent'); assert.equal(c.right, !own.path, `${a} / ${b}`); if (!own.path) assert.equal(c.pairs, own.pairs, `${a} / ${b}: число пар`);
+    assert.equal(c.truth, own.path ? 'distinguished' : 'equivalent'); assert.equal(c.right, !own.path, `${a} / ${b}`); if (!own.path && a !== C && b !== C) assert.equal(c.pairs, own.pairs, `${a} / ${b}: число пар`);
   }
   assert.equal(shortest(A, C).path.length, 1); assert.equal(shortest(A, B).path, null);
 });

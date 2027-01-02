@@ -1,7 +1,7 @@
 // Тексты хроники для жизни, субъектов и обществ.
 import { num, plural } from './dom.js';
 import { CELL_NAMES, GUILDS } from '../systems/life.js';
-import { CRITERIA } from '../systems/minds.js';
+import { CRITERIA, MIND_GOALS } from '../systems/minds.js';
 import { CLAIMS, DEEDS } from '../systems/society.js';
 import { TECHS } from '../laws/techs.js';
 
@@ -31,9 +31,11 @@ export const LIVING = {
   'claim.disputed': (e, name) => `«${e.facts.name}» не согласна с «${name(e.participants[1])}»: «${CLAIMS[e.facts.mine]}» против «${CLAIMS[e.facts.theirs]}»`,
   'message.sent': (e) => `«${e.facts.name}» передаёт «${e.facts.toName}» ${notes(e.facts.records)}${e.facts.warning ? ' — с предупреждением о вспышке' : ''}`, 'message.received': (e) => `«${e.facts.name}» приняла передачу от «${e.facts.fromName}»: нового ${e.facts.fresh} из ${e.facts.records}, в пути ${num(e.facts.delay, 3)}`, 'message.missed': (e) => `Передача дошла до «${e.facts.name}», но принять её нечем`, 'message.lost': () => 'Передача не застала получателя',
   'probe.sent': (e) => `«${e.facts.name}» отправила к «${e.facts.bodyName}»: ${e.facts.people ? people(e.facts.people) : CARGO[e.facts.cargo]}`, 'probe.arrived': (e) => `К «${e.facts.bodyName}» прибыли: ${e.facts.people ? people(e.facts.people) : CARGO[e.facts.cargo]}, в пути ${num(e.facts.took, 3)}${e.facts.why ? `; ${e.facts.why}` : ''}`, 'probe.lost': (e) => `Корабль потерян: ${e.facts.why}${e.facts.people ? `, погибло ${e.facts.people}` : ''}`,
+  'probe.intercepted': (e, name) => `«${e.facts.name}» перехватила корабль: ${CARGO[e.facts.cargo]} летели к «${name(e.facts.was)}», теперь к ней. Буксир стоил ${num(e.facts.energy)}`, 'probe.removed': (e) => `Убран корабль в пути: ${CARGO[e.facts.cargo]}${e.facts.people ? `, людей ${e.facts.people}` : ''}`,
+  'mind.aimed': (e, name) => `${cap(name(e.participants[0]))}: ${e.facts.goal ? `цель — ${MIND_GOALS[e.facts.goal]}` : 'цель снята'}`,
   'front.hit': (e) => `Вещество дошло до «${e.facts.name}»: погибло ${e.facts.lost} из ${e.facts.lost + e.facts.left}${e.facts.sheltered ? ', укрытие выдержало' : ', укрытия не было'}`, 'archive.lost': (e) => `«${e.facts.name}» лишилась архива: ${notes(e.facts.records)}, из них только у неё было ${e.facts.only}`,
   'mind.added': (e, name) => `Новый носитель «${e.facts.name}» — ${name(e.facts.subject)}`, 'mind.linked': (e, name) => `Связь «${name(e.facts.a)}» и «${name(e.facts.b)}»: ${num(e.facts.before)} → ${num(e.facts.after)}`, 'mind.recorded': (e, name) => `${cap(name(e.participants[0]))} помнит: «${e.facts.text}»`,
-  'mind.merged': (e, name) => `Стали одним: ${e.participants.slice(1).map(name).join(', ')} → ${name(e.participants[0])}; общих записей ${Object.values(e.facts.memory)[0]}`, 'mind.parted': (e, name) => `${cap(name(e.participants[0]))} распался: ${e.participants.slice(1).map((s) => `${name(s)} (записей ${e.facts.memory[s]})`).join(', ')}`,
+  'mind.merged': (e, name) => `Стали одним: ${e.participants.slice(1).map(name).join(', ')} → ${name(e.participants[0])}; общих записей ${Object.values(e.facts.memory)[0]}. ${(e.facts.identity ?? []).map((q) => `${cap(name(q.id))}: ${verdicts(q)}`).join('. ')}`, 'mind.parted': (e, name) => `${cap(name(e.participants[0]))} распался: ${e.participants.slice(1).map((s) => `${name(s)} (записей ${e.facts.memory[s]})`).join(', ')}. ${(e.facts.identity ?? []).map((q, i) => `${cap(name(e.participants[i + 1]))}: ${verdicts(q)}`).join('. ')}`,
   'mind.ended': (e, name) => `${cap(name(e.participants[0]))} прекратился: ${e.facts.why}`, 'mind.reduced': (e, name) => `${cap(name(e.participants[0]))} лишился носителя, осталось ${e.facts.left}`, 'mind.replaced': (e, name) => `${cap(name(e.participants[0]))}: носитель заменён, прежних ${e.facts.kept} из ${e.facts.of}. ${cap(verdicts(e.facts.identity))}`,
   'mind.copied': (e, name) => `Копия: ${name(e.participants[1])} снят с ${name(e.participants[0])}. ${cap(verdicts(e.facts.identity[0]))}`, 'mind.paused': (e, name) => `${cap(name(e.participants[0]))} остановлен`, 'mind.resumed': (e, name) => `${cap(name(e.participants[0]))} снова идёт после паузы ${num(e.facts.lasted, 3)}. ${cap(verdicts(e.facts.identity))}`,
   'task.open': (e) => e.facts.reason,

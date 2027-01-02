@@ -4,7 +4,7 @@ import { app, start, refresh, colorOf, dashOf, body, ask, say, units, namesIn } 
 import { act, bindKeys, frameAll, toggle } from './actions.js';
 import { home, candidates } from './dialogs.js';
 import { draftBody, anchorOf } from './draft.js';
-import { openStorage, bindAutosave } from './files.js';
+import { openStorage, bindAutosave, crashDialog, saveDiagnostics } from './files.js';
 import { buildLeft } from './panel-left.js';
 import { buildRight } from './panel-right.js';
 import { buildDock } from './dock.js';
@@ -20,7 +20,8 @@ import { elements } from '../systems/orbit.js';
 import { add, sub, scale } from '../core/vec.js';
 import { applyTheme } from './themes.js';
 import { ROLES } from '../roles/roles.js';
-import { placeMouth } from './dialogs-structures.js';
+import { placeMouth, structureCard } from './dialogs-structures.js';
+import { probeDialog } from './dialogs-living.js';
 import { toggleCell } from './net-forms.js';
 import { innerSky } from '../view/net.js';
 import { predict } from '../roles/study.js';
@@ -59,7 +60,7 @@ function buildStageTools() {
   const reset = h('button', { onclick: () => act('reset') }, 'Показать всё'), above = h('button', { onclick: () => act('top') }, 'Сверху');
   const origin = choice([['inertial', 'Отсчёт: неподвижный'], ['center', 'Отсчёт: центр масс']], (v) => { app.origin = v; refresh(true); }, { 'aria-label': 'Система отсчёта', id: 'origin' });
   $('#viewtools').append(...buttons, coords, size, origin, reset, above);
-  const legend = $('#legend'), notice = $('#notice'), monitor = h('div', { id: 'monitor', hidden: true });
+  const legend = $('#legend'), notice = $('#notice'), words = h('div'), monitor = h('div', { id: 'monitor', hidden: true }, words, h('button', { class: 'small', onclick: saveDiagnostics }, 'Сохранить отчёт'));
   $('#stage').append(monitor);
   let noticeKey = '', originKey = '';
   app.listeners.add(() => {
@@ -75,7 +76,7 @@ function buildStageTools() {
     if (origin.value !== app.origin) origin.value = app.origin;
     text(legend, f.net ? '' : f.inner ? 'Что известно группе. Места условные: расстояний она не знает' : f.sealed ? 'Показаны последние измерения, а не настоящие положения' : top ? legendOf(f.cosmos, app.comoving) : app.enlarged && !app.trueScale ? 'Тела увеличены' : '');
     show(monitor, app.diagnostics);
-    if (app.diagnostics) text(monitor, [`Картинка: ${app.quality.fps} кадров/с, ${num(app.quality.cost, 2)} мс на кадр, качество «${LEVELS[app.quality.level].label.toLowerCase()}»${app.quality.auto ? ' (автоматически)' : ''}`, `Расчёт: ${app.mode === 'worker' ? 'отдельный поток' : app.mode === 'main' ? 'основной поток — ' + (app.modeWhy ?? '') : 'сбой'}, ${num(f.rate, 3)} ${units().T} в секунду`, `Тел: ${f.total}, такт ${f.step.num}/${f.step.den} ${units().T}, зерно ${f.seed}`, `Дрейф энергии ${num(f.balance.energy, 2)}`].join('\n'));
+    if (app.diagnostics) text(words, [`Картинка: ${app.quality.fps} кадров/с, ${num(app.quality.cost, 2)} мс на кадр, качество «${LEVELS[app.quality.level].label.toLowerCase()}»${app.quality.auto ? ' (автоматически)' : ''}`, `Расчёт: ${app.mode === 'worker' ? 'отдельный поток' : app.mode === 'main' ? 'основной поток — ' + (app.modeWhy ?? '') : 'сбой'}, ${num(f.rate, 3)} ${units().T} в секунду`, `Тел: ${f.total}, такт ${f.step.num}/${f.step.den} ${units().T}, зерно ${f.seed}`, `Дрейф энергии ${num(f.balance.energy, 2)}`].join('\n'));
     const n = app.toast ? { key: app.toast.message, text: app.toast.message, level: app.toast.level } : f.halted ? { key: f.halted.code, text: `Мир остановлен. ${f.halted.message}`, level: 'error' }
       : f.notice?.level === 'event' && !f.running ? { key: f.notice.event.id + f.branch, text: describe(f.notice.event, namesIn(f.notice.event)), level: ['task.done', 'life.origin'].includes(f.notice.event.kind) ? 'good' : 'event', event: f.notice.event.id } : f.notice?.level === 'limit' ? { key: 'limit', text: f.notice.message, level: 'event' } : f.notice?.level === 'error' ? { key: f.notice.code, text: f.notice.message, level: 'error' } : null;
     if ((n?.key ?? '') !== noticeKey) { noticeKey = n?.key ?? ''; notice.className = n ? n.level : ''; notice.replaceChildren(...(n ? [n.text, n.event ? h('button', { class: 'small', onclick: () => { app.dockTab = 'log'; app.panel = 'dock'; app.openCard(n.event); } }, 'Почему?') : null].filter(Boolean) : [])); }
@@ -191,6 +192,9 @@ function loop(time) {
 }
 
 // ---------- указатель ----------
+/** Корабль, червоточина, струна и местный закон — не тела: вместо выбора открывается их карточка. */
+export function openHit(id) { const f = app.frame; if (!id || f.sealed) return false; if (f.society?.probes.some((q) => q.id === id)) { probeDialog(id); return true; } const s = f.structures; if (s && [...s.gates, ...s.strings, ...s.zones].some((q) => q.id === id)) { structureCard(id); return true; } return false; }
+app.openHit = openHit;
 function bindPointer() {
   const points = new Map();
   let moved = 0, pinch = 0;
@@ -218,6 +222,7 @@ function bindPointer() {
     if (app.draft) { const axis = app.draft.axis ?? 2, p = cam.unproject(x, y, app.draft.x[axis], axis); const round = (c) => (Math.abs(c) < 1e-9 ? 0 : Number(c.toPrecision(4))); if (p) { app.draft.x = p.map((v, i) => (i === axis ? app.draft.x[i] : round(v))); refresh(true); } else say('Плоскость щелчка видна почти с ребра, точку в ней не указать. Выберите другую плоскость в форме или поверните вид.', 'error'); return; }
     const found = stage.pick(x, y, e.pointerType === 'touch' ? 18 : 8);
     if (found.length > 1) { candidates(found, x, y); return; }
+    if (openHit(found[0]?.id)) return;
     app.selected = found[0]?.id ?? null;
     if (app.selected && app.panel) app.panel = 'right';
     refresh(true);
@@ -230,6 +235,7 @@ function bindPointer() {
 app.onEnter = () => frameAll();
 applyTheme(app.theme); openStorage();
 buildTop(); buildStageTools(); buildLeft(); buildRight(); buildDock(); buildTabs(); buildMini(); buildBeside(); bindPointer(); bindKeys(); bindAutosave();
+app.onCrash = crashDialog; window.addEventListener('error', (e) => { app.errors.push(`${e.message} (${e.lineno}:${e.colno})`); app.errors.splice(0, Math.max(0, app.errors.length - 20)); });
 app.onQuality = () => stage.setRatio(app.quality.now.ratio);
 stage.setRatio(app.quality.now.ratio);
 new ResizeObserver(() => { if (!$('#work').hidden) stage.resize(); }).observe($('#stage'));

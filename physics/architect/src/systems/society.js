@@ -113,9 +113,9 @@ export function runSociety(s0, ctx) {
     land(q, b); return null;
   }).filter(Boolean);
   function land(q, b) {
-    const k = q.cargo, there = s.groups.filter((g) => g.body === b.id), facts = { probe: q.id, cargo: k.kind, body: b.id, bodyName: b.name, took: t - q.t }, done = (more, who = [q.from]) => emit('probe.arrived', [...who, b.id], { ...facts, ...more }, { causes: [q.event] });
+    const k = q.cargo, there = s.groups.filter((g) => g.body === b.id).sort((x, y) => (y.id === q.take) - (x.id === q.take)), facts = { probe: q.id, cargo: k.kind, body: b.id, bodyName: b.name, took: t - q.t }, done = (more, who = [q.from]) => emit('probe.arrived', [...who, b.id], { ...facts, ...more }, { causes: [q.event] });
     if (k.kind === 'people') {
-      const host = there.find((g) => g.id === k.join) ?? (there.length ? there[0] : null);
+      const host = there.find((g) => g.id === (q.take ?? k.join)) ?? (there.length ? there[0] : null);
       if (host) { set(host.id, (x) => ({ ...x, people: x.people + k.people, energy: x.energy + k.energy, tech: [...x.tech, ...k.tech.filter((z) => !x.tech.includes(z))] })); for (const r of k.records) learn(group(host.id), r, { t, via: 'probe', id: q.from }); done({ people: k.people, joined: host.id }, [host.id]); return; }
       if (s.groups.length >= SOCIETY_LIMITS.groups) { done({ people: k.people, why: 'мест нет' }); return; }
       const g = { ...makeGroup(s, { name: k.name, body: b.id, line: k.line, people: k.people, energy: k.energy, goal: k.goal, tech: k.tech, parents: [q.from] }, t), archive: k.records.map((r) => ({ ...r, received: t, via: 'probe', from: q.from })) }; s.counters.group++; s.groups = [...s.groups, g]; done({ people: k.people, group: g.id, name: g.name }, [g.id]);

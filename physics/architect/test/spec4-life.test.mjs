@@ -167,7 +167,7 @@ test('§9.2 вспышка внутри шага не усредняется: п
   const w = withLines([{ n: 400, traits: { spores: 0 } }], { mutation: 0 }), p = params({ lambda0: 0, mutation: 0 }), pl = planetOf();
   const grow = drive({ h: w.life.list[0], p, steps: 60 }).h;
   const go = (peaky) => { let h = grow; for (let i = 0; i < 50; i++) { const q = peaky ? (i === 7 ? 50 : 0) : 1; h = sense(h, pl, p.ecoStep / 50, { total: q, north: q, south: q }); } return liveStep(h, { seed: 'f', step: 999, p, planet: pl, t: 9, newLine: () => 'l9999' }); };
-  const calm = go(false), flash = go(true); assert.ok(population(flash.habitat) < 0.9 * population(calm.habitat), `${population(flash.habitat)} против ${population(calm.habitat)}`); assert.ok(flash.events.some((e) => e.kind === 'life.vanished' && e.facts.why === 'flash'), 'причина — вспышка');
+  const calm = go(false), flash = go(true); assert.ok(population(flash.habitat) < 0.9 * population(calm.habitat), `${population(flash.habitat)} против ${population(calm.habitat)}`); let h = grow; for (let i = 0; i < 50; i++) { const q = i === 7 ? 5000 : 1; h = sense(h, pl, p.ecoStep / 50, { total: q, north: q, south: q }); } const end = liveStep(h, { seed: 'f', step: 999, p, planet: pl, t: 9, newLine: () => 'l9999' }); assert.ok(end.events.some((e) => e.kind === 'life.struck' && e.facts.by === 'flash' && e.facts.share === 1), 'сильная вспышка губит всех, кто её пережить не мог; остаются родившиеся на этом шаге');
 });
 
 test('§9.2 отходы: вымирание от собственных отходов, разлагатели его отменяют; воздух меняется', () => {
@@ -185,7 +185,7 @@ test('§9.2 порог сложности сам разума не даёт: п�
 });
 
 test('§9.2 усложнение требует разделения функций', () => {
-  const top = (divisionTime) => Math.max(...['a', 'b', 'c'].map((seed) => { const g = genesisConfig({ lambda0: 0, mutation: 100, divisionTime, seed }); let m = 0, w = make({ ...g, life: [{ body: 'b0002', water: 0.7, lines: [{ n: 200, traits: { mut: 0.1 } }, { n: 60, traits: { guild: 'decomposer', mut: 0.1 } }] }] }); for (let i = 0; i < 40; i++) { w = run(w, 60).world; for (const l of w.life.list[0].lines) m = Math.max(m, l.complexity); } return m; }));
+  const top = (divisionTime) => Math.max(...['a', 'b', 'c'].map((seed) => { const g = genesisConfig({ lambda0: 0, mutation: 10, divisionTime, seed }); let m = 0, w = make({ ...g, life: [{ body: 'b0002', water: 0.7, lines: [{ n: 200, traits: { mut: 0.02 } }, { n: 60, traits: { guild: 'decomposer', mut: 0.02 } }] }] }); for (let i = 0; i < 40; i++) { w = run(w, 60).world; for (const l of w.life.list[0].lines) m = Math.max(m, l.complexity); } return m; }));
   assert.equal(top(1e9), 0); assert.ok(top(0) > 0);
 });
 

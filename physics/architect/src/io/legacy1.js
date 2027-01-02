@@ -11,12 +11,12 @@ export const LEGACY_TYPES = {
 const FIELDS = new Set(['type', 'position', 'velocity', 'mass', 'age', 'temperature', 'evolutionStage', 'fuelRemaining', 'hasLife', 'lifeStage']);
 const has = (o, k) => o[k] !== undefined && o[k] !== null, inside = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi;
 /** Состояние тела прототипа → поля нынешних компонентов. Непонятное не угадывается, а попадает в предупреждения. */
-function stateOf(o, kind, warn) {
+function stateOf(o, kind, warn, stages, odd) {
   if (kind === 'star') {
-    const stage = o.evolutionStage, fuel = has(o, 'fuelRemaining') ? o.fuelRemaining : 1;
+    const raw = o.evolutionStage, said = typeof raw === 'string' && Object.hasOwn(stages, raw) ? stages[raw] : null, stage = said === 'giant' ? 'red-giant' : said === 'main' ? 'main-sequence' : raw, fuel = has(o, 'fuelRemaining') ? o.fuelRemaining : 1;
     if (has(o, 'fuelRemaining') && !inside(fuel, 0, 1)) { warn(`доля топлива ${fuel} вне 0…1, взят полный запас`); return { star: {} }; }
     if (stage === 'red-giant') return { star: { phase: 'giant', fuel: 0, progenitor: o.mass, progress: Math.min(0.999, Math.max(0, 1 - fuel / 0.2)) } }; // в прототипе звезда раздувалась при остатке меньше 0,2
-    if (has(o, 'evolutionStage') && stage !== 'main-sequence') warn(`стадия «${String(stage).slice(0, 40)}» неизвестна, принята главная последовательность`);
+    if (has(o, 'evolutionStage') && stage !== 'main-sequence') odd.add(String(raw).slice(0, 40)); if (has(o, 'evolutionStage') && stage !== 'main-sequence') warn(`стадия «${String(stage).slice(0, 40)}» неизвестна, принята главная последовательность`);
     return { star: { fuel: fuel * o.mass } };
   }
   if (kind === 'planet') { if (!has(o, 'temperature')) return {}; if (inside(o.temperature, 0, 1e9)) return { climate: { north: o.temperature, south: o.temperature } }; warn('температура не число, взята обычная'); }
@@ -25,16 +25,17 @@ function stateOf(o, kind, warn) {
 }
 
 /** @returns {{config, report, diagnostics}} report: число и масса по типам, изолированные записи, потери */
-export function readLegacy(data) {
+export function readLegacy(data, { stages = {} } = {}) {
+  const odd = new Set();
   const diagnostics = [], bodies = [], placed = [], isolated = [], byType = {};
-  if (data.objects.length > LIMITS.bodies) return { config: null, report: { source: data.objects.length, moved: 0, byType, isolated, restored: [], lost: [], totalTime: null }, diagnostics: [diag('legacy.limit', 'objects', `Записей ${data.objects.length}, а тел бывает не больше ${LIMITS.bodies}.`)] };
+  if (data.objects.length > LIMITS.bodies) return { config: null, report: { source: data.objects.length, moved: 0, byType, isolated, stages: [], restored: [], lost: [], totalTime: null }, diagnostics: [diag('legacy.limit', 'objects', `Записей ${data.objects.length}, а тел бывает не больше ${LIMITS.bodies}.`)] };
   const restored = {}, back = (k) => { restored[k] = (restored[k] ?? 0) + 1; };
   const life = [], unknown = new Set(), tell = (i) => (m) => diagnostics.push(diag('legacy.state', `objects[${i}]`, `Запись ${i + 1}: ${m}.`, undefined, 'warning'));
   data.objects.forEach((o, i) => {
     const path = `objects[${i}]`;
     const known = o && Object.hasOwn(LEGACY_TYPES, String(o.type));
     const [label, kind, r] = known ? LEGACY_TYPES[o.type] : [];
-    const body = known && { kind, name: label, m: o.mass, tracer: o.mass === 0, r: 0, x: o.position, v: o.velocity ?? null, ...(o.mass > 0 ? stateOf(o, kind, tell(i)) : {}) };
+    const body = known && { kind, name: label, m: o.mass, tracer: o.mass === 0, r: 0, x: o.position, v: o.velocity ?? null, ...(o.mass > 0 ? stateOf(o, kind, tell(i), stages, odd) : {}) };
     // радиус здесь нулевой: наложение прототипа — не повод терять тело, а совпавшие центры — повод
     const why = known ? checkBody(makeBody(body, `b${i}`), placed, { epsilon: 0 }, path)[0]?.message : `неизвестный тип «${o?.type}»`;
     if (why) { isolated.push({ index: i, why, source: o }); diagnostics.push(diag('legacy.isolated', path, `Запись ${i + 1} не перенесена: ${why}.`, 'Исходная запись сохранена в отчёте.', 'warning')); return; }
@@ -55,7 +56,7 @@ export function readLegacy(data) {
     ...(life.length ? { life: life.map((q) => ({ body: q.body, lines: [{ n: 100, traits: { tOpt: Math.min(5000, Math.max(1, q.T)) } }] })) } : {}),
   };
   const lost = [...(Number.isFinite(data.statistics?.totalTime) ? [`время мира: в прототипе прошло ${String(data.statistics.totalTime).replace('.', ',')}, здесь отсчёт начнётся с нуля`] : []), ...(data.objects.some((o) => o && has(o, 'age') && o.type !== 'whitedwarf') ? ['возраст: в нынешней модели его заменяют топливо и стадия'] : []), ...(life.length ? [`стадии жизни: на планетах с жизнью (${life.length}) восстановлена простая популяция`] : []), ...(data.objects.some((o) => o?.type === 'galaxy') ? ['строение галактик: в файле только масса, они стали точечными телами'] : []), ...(unknown.size ? [`неизвестные поля: ${[...unknown].slice(0, 12).join(', ')}`] : []), ...(data.camera ? ['камера: вид подобран заново'] : []), 'космология и парадигма (в прототипе меняли только вид)', 'случайные величины и порталы (в файле их нет)'];
-  return { config, report: { source: data.objects.length, moved: bodies.length, byType, isolated, restored: Object.entries(restored).map(([what, count]) => ({ what, count })), lost, totalTime: data.statistics?.totalTime ?? null }, diagnostics };
+  return { config, report: { source: data.objects.length, moved: bodies.length, byType, isolated, stages: [...odd], restored: Object.entries(restored).map(([what, count]) => ({ what, count })), lost, totalTime: data.statistics?.totalTime ?? null }, diagnostics };
 }
 
 /** Наложившиеся тела прототипа теряют радиус: иначе мир не создать, а двигать их нельзя. */

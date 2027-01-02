@@ -2,7 +2,7 @@
 // Запуск: node dev/audit-D.mjs; часть — ONLY='регулярное выражение'.
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { launch, open, begin, F, until, step } from './audit-D-kit.mjs';
+import { launch, open, begin, F, until, step } from './sweep-kit.mjs';
 const b = await launch(); let bad = 0, n = 0;
 async function check(name, opts, f) {
   if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return; n++;

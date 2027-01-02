@@ -43,6 +43,8 @@ function innerView(w) {
 }
 const INNER_FACTS = { 'group.saw': ['value', 'record'], 'group.observed': ['value', 'error', 'repeats', 'missed'], 'group.foresaw': ['end', 'error'], 'claim.made': ['claim', 'records', 'slope', 'error'], 'claim.confirmed': ['claim', 'tests', 'miss'], 'claim.refuted': ['claim', 'tests', 'miss'], 'claim.disputed': ['mine', 'theirs'], 'message.sent': ['records', 'warning'], 'message.received': ['fresh', 'records', 'warning'], 'front.hit': ['lost', 'left', 'sheltered'], 'tech.gained': ['tech'], 'tech.lost': ['tech', 'why'], 'group.modelled': ['claims'], 'group.changed': ['by'], 'group.shared': ['energy'], 'group.vanished': ['why', 'records'], 'group.ordered': ['deed'], 'archive.lost': ['records'], 'probe.sent': ['cargo', 'people', 'records'], 'group.failed': ['deed', 'why'],
   ...Object.fromEntries(['nest.created', 'nest.sent', 'nest.answered', 'nest.slowed', 'nest.resumed', 'nest.exhausted', 'nest.halted', 'nest.ended', 'nest.copied', 'nest.copysent', 'nest.copylost', 'nest.restored'].map((k) => [k, ['name', 'why', 'text', 'from', 'inside', 'tick', 'ticks', 'missed']])) };
+/** Виды событий, о которых группа знает сама: этим же списком пользуется отбор хроники «чьими глазами». */
+export const INNER_KINDS = new Set(Object.keys(INNER_FACTS));
 const innerSees = (w, e) => e.kind.startsWith('task.') || Object.hasOwn(INNER_FACTS, e.kind) && (e.kind.startsWith('nest.') ? e.participants.slice(1).includes(w.party.group) : e.participants[0] === w.party.group);
 
 // ---------- исследователь ----------

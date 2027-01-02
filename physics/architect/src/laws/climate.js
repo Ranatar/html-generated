@@ -1,8 +1,10 @@
 // Тепловой баланс планеты (§6.4): C dT/dt = (1 − A)·F/4 + Q − k·T⁴, отдельно для двух полушарий.
 // Полушарие, наклонённое к звезде, получает F(1 + sin δ)/4, другое — F(1 − sin δ)/4; без наклона формула та же, что в плане.
 
+import { COEFFICIENTS } from './coefficients.js';
+
 /** Постоянная излучения для потока в единицах L☉/(4π·а. е.²): так Земля без атмосферы получает 254 K. */
-export const RADIATION = 3.3153e-12;
+export const RADIATION = COEFFICIENTS.climate.radiation;
 export const coolingOf = (c) => RADIATION * (1 - c.greenhouse);
 
 /** Равновесная температура при среднем потоке. */

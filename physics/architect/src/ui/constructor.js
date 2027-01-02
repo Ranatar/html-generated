@@ -8,7 +8,7 @@ import { SCENARIOS } from '../scenarios/catalog.js';
 import { PROFILES, PARAMS, GROUPS, defaultsOf, isActive, unitOf, checkParam } from '../laws/params.js';
 import { lawsOf, MERGES } from '../laws/modules.js';
 import { PHASES } from '../laws/compose.js';
-import { forecast } from '../laws/cosmology.js';
+import { forecast, inflationEnd, PHASES as EPOCHS, timeline } from '../laws/cosmology.js';
 import { elements } from '../systems/orbit.js';
 import { paintChart, fit } from '../view/chart.js';
 import { COSMIC } from '../core/cosmos.js';
@@ -103,9 +103,16 @@ export function constructorDialog() {
     if (role !== (b.role ?? 'sandbox')) out.push(`Роль: ${ROLES[role].label.toLowerCase()}`); if (!task && SCENARIOS[key].task) out.push('Без задания');
     return out;
   }
+  /** Что за чем наступит и от чего это зависит. */
+  function phasesText(until) {
+    const p = config.params, list = timeline(p, until), T = PROFILES[config.profile].units.time, head = list.slice(0, 6).map((q, i) => `${EPOCHS[q.phase]} ${i ? `с t = ${num(q.from, 3)}` : 'с начала'}`).join(', затем '), why = [];
+    if (p.expansion === 'inflation') why.push(`конец инфляции: N/Hᵢ = ${num(inflationEnd(p), 3)} ${T}`); if (list.some((q, i) => i && q.phase === 'accelerated')) why.push('ускорение — когда Λ перевесит вещество и излучение');
+    if (p.structure === 'on') why.push(`сгущения ждут холода ниже ${num(p.haloCold)} K и выдержки ${num(p.haloTime)} ${T}, звёзды — ещё ${num(p.cloudTime)}, планеты — ещё ${num(p.planetTime)} и тяжёлых элементов от прежних звёзд`);
+    return `Фазы: ${head}${list.length > 6 ? ' и дальше по кругу' : ''}.${why.length ? ` Зависимости: ${why.join('; ')}.` : ''}`;
+  }
   function foresee() {
     const c = canvas.isConnected && fit(canvas), u = PROFILES[config.profile].units;
-    if (config.profile === COSMIC) { const until = config.params.expansion === 'cyclic' ? 2 * config.params.cycP : 12; if (c) paintChart(c.g, c.W, c.H, { series: [{ id: 'f', color: '#e0ad4f', active: true, list: forecast(config.params, until).map(([t, s]) => ({ t, s })) }], value: (p) => p.s, label: 'ln a', unit: '', time: u.time, now: null, hover: null, span: 0.05 }); text(ahead, 'Масштаб по формуле закона. Это прогноз, а не запись.'); show(canvas, true); return; }
+    if (config.profile === COSMIC) { const until = config.params.expansion === 'cyclic' ? 2 * config.params.cycP : 12; if (c) paintChart(c.g, c.W, c.H, { series: [{ id: 'f', color: '#e0ad4f', active: true, list: forecast(config.params, until).map(([t, s]) => ({ t, s })) }], value: (p) => p.s, label: 'ln a', unit: '', time: u.time, now: null, hover: null, span: 0.05 }); text(ahead, `${phasesText(until)} Масштаб — по формуле закона: это прогноз, а не запись.`); show(canvas, true); return; }
     show(canvas, false);
     if (!config.bodies) { text(ahead, 'Прогноза нет: что выйдет, покажет счёт.'); return; }
     const two = config.bodies.filter((b) => b.m > 0);

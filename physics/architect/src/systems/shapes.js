@@ -6,7 +6,8 @@ const FIELDS = {
   'law.install': ['def'], 'law.remove': ['id'], 'gauge.add': ['def', 'body'], 'gauge.remove': ['id'],
   'form.add': ['kind', 'nodes', 'links', 'name', 'charge', 'order'], 'form.remove': ['id'], 'form.link': ['id', 'a', 'b', 'on'],
   'nest.create': ['group', 'name', 'template', 'config', 'rate', 'keep'], 'nest.copy': ['id', 'to'], 'nest.restore': ['copy'], 'nest.send': ['id', 'text'], 'nest.push': ['id', 'body', 'j'], 'nest.pace': ['id', 'rate', 'keep'], 'nest.pause': ['id', 'on'], 'nest.stop': ['id'], 'nest.drop': ['copy'],
-  'group.add': ['body', 'name', 'people', 'energy', 'goal', 'tech', 'line'], 'group.edit': ['id', 'set'], 'group.remove': ['id'], 'group.link': ['a', 'b', 'on'], 'group.order': ['id', 'deed', 'args'], 'archive.lose': ['id'],
+  'group.add': ['body', 'name', 'people', 'energy', 'goal', 'tech', 'line'], 'group.edit': ['id', 'set'], 'group.remove': ['id'], 'group.link': ['a', 'b', 'on'], 'group.order': ['id', 'deed', 'args'], 'archive.lose': ['id'], 'probe.intercept': ['id', 'by'], 'probe.remove': ['id'],
+  'instrument.edit': ['id', 'set'], 'mind.goal': ['subject', 'goal'],
 };
 export function shapeOf(kind, p) {
   const known = FIELDS[kind]; if (!known) return []; if (!p || typeof p !== 'object' || Array.isArray(p)) return [diag('command.payload', 'payload', 'Нужен набор полей.', `Есть: ${known.join(', ')}.`)];

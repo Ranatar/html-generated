@@ -1,6 +1,6 @@
 // Случайные команды всех выпусков R1–R6 для мира с телами и для космоса. Строятся по текущему миру, чтобы большинство принималось.
 import { PARAMS, PROFILES } from '../src/laws/params.js';
-import { clone, GAUGE, HEAT, LAW, ONE } from './audit-E-kit.mjs';
+import { clone, GAUGE, HEAT, LAW, ONE } from './sweep-e-kit.mjs';
 
 export const tools = (r) => { const t = { r, one: (a) => a[Math.floor(r() * a.length)], num: (lo, hi) => lo + r() * (hi - lo), int: (lo, hi) => Math.floor(lo + r() * (hi - lo + 1)), yes: (p = 0.5) => r() < p }; t.vec = (s) => [t.num(-s, s), t.num(-s, s), t.num(-s, s)]; return t; };
 const ids = (list, spare) => (list?.length ? list.map((q) => q.id) : [spare]);

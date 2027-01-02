@@ -1,10 +1,11 @@
 // Расчёт форм на других носителях: порядок, запас, связность, деление и гибель. На движение тел форма не действует.
 import { add, norm, scale, sub } from '../core/vec.js';
 import { FORMS, FORM_LIMITS, FORM_RULES } from '../laws/forms.js';
+import { COEFFICIENTS } from '../laws/coefficients.js';
 import { luminosity } from '../laws/stellar.js';
 import { diag } from '../laws/params.js';
 
-const SUN = 0.0796, GAIN = 0.3, DEAD = 0.05;
+const { sun: SUN, gain: GAIN, dead: DEAD } = COEFFICIENTS.forms;
 export const makeExotic = () => ({ rules: FORM_RULES, counters: { form: 0 }, list: [] });
 const fid = (n) => 'x' + String(n).padStart(4, '0');
 

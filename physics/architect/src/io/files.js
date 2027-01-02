@@ -1,4 +1,5 @@
 // Файлы: снимок мира (*.universe.json) и опыт с ветвями (*.experiment.json). Чтение — сначала полная проверка, потом мир.
+import { COEFFICIENTS, alienCoefficients } from '../laws/coefficients.js';
 import { hashOf } from '../core/canon.js';
 import { physicalHash, checkBody, RULES, LIMITS, withReference } from '../core/world.js';
 import { INSTRUMENTS } from '../observation/signals.js';
@@ -37,7 +38,7 @@ const open = (file) => { const { contentHash, createdAt, ...body } = file; retur
 const stamp = (sealed, now) => ({ ...sealed, createdAt: now }); // дата не входит ни в один хеш
 
 export function worldFile(world, now = new Date().toISOString()) {
-  return stamp(seal({ format: 'architect.universe', schemaVersion: SCHEMA, engineVersion: ENGINE_VERSION, worldHash: physicalHash(world), world }), now);
+  return stamp(seal({ format: 'architect.universe', schemaVersion: SCHEMA, engineVersion: ENGINE_VERSION, coefficients: COEFFICIENTS, worldHash: physicalHash(world), world }), now);
 }
 
 /** До восьми контрольных снимков по ходу ветви: при расхождении они скажут, где оно началось. */
@@ -54,7 +55,7 @@ export function experimentFile(tl, { title = 'Опыт', note = '', thesis = nul
     log: b.log, head: { tick: b.head.tick, revision: b.head.revision, hash: physicalHash(b.head), world: b.head },
     ...(b.parent ? {} : { root: b.root }), events: b.events.slice(-KEEP_EVENTS), checks: checksOf(b),
   }));
-  return stamp(seal({ format: 'architect.experiment', schemaVersion: SCHEMA, engineVersion: ENGINE_VERSION, title, note, math: MATH, runtime: host, view, active: only ?? tl.active, counter: tl.counter, branches, ...(thesis ? { thesis } : {}) }), now);
+  return stamp(seal({ format: 'architect.experiment', schemaVersion: SCHEMA, engineVersion: ENGINE_VERSION, title, note, math: MATH, coefficients: COEFFICIENTS, runtime: host, view, active: only ?? tl.active, counter: tl.counter, branches, ...(thesis ? { thesis } : {}) }), now);
 }
 
 function depth(v, left = MAX_DEPTH) {
@@ -136,7 +137,7 @@ export function checkWorld(w, path = 'world') {
   const text = (x) => typeof x === 'string' && x.length <= 120, list = (x, ok) => Array.isArray(x) && x.length <= 100000 && x.every((e) => e && typeof e === 'object' && ok(e)), fin = (o, ks) => ks.every((k) => Number.isFinite(o[k]));
   if (!list(w.encounters, (e) => text(e.a) && text(e.b) && nat(e.since) && fin(e, ['held', 'gas', 'closest']) && (e.cloud === null || text(e.cloud)) && [e.a, e.b].every((id) => w.entities.find((b) => b?.id === id)?.galaxy))) ds.push(...bad('world.encounters', 'encounters', 'Повреждён список встреч галактик.'));
   if (!list(w.signals, (s) => text(s.id) && text(s.event) && ['gravity', 'light'].includes(s.kind) && isVec3(s.x) && fin(s, ['strength', 't']))) ds.push(...bad('world.signals', 'signals', 'Повреждены сигналы.'));
-  if (!list(w.instruments, (q) => text(q.id) && text(q.name) && Object.hasOwn(INSTRUMENTS, String(q.kind)) && (q.body === null ? isVec3(q.x) : text(q.body)) && fin(q, ['threshold']) && list(q.log, (r) => text(r.signal) && text(r.event) && fin(r, ['emitted', 'received', 'distance', 'value'])) && Array.isArray(q.passed) && q.passed.every(text))) ds.push(...bad('world.instruments', 'instruments', 'Повреждены приборы.'));
+  if (!list(w.instruments, (q) => text(q.id) && text(q.name) && Object.hasOwn(INSTRUMENTS, String(q.kind)) && (q.body === null ? isVec3(q.x) : text(q.body)) && fin(q, ['threshold']) && [q.range, q.gain].every((x) => x === undefined || Number.isFinite(x) && x > 0) && (q.broken === undefined || typeof q.broken === 'boolean') && (q.downs === undefined || list(q.downs, (d) => Array.isArray(d) && d.length === 2 && Number.isFinite(d[0]) && (d[1] === null || Number.isFinite(d[1])))) && list(q.log, (r) => text(r.signal) && text(r.event) && fin(r, ['emitted', 'received', 'distance', 'value'])) && Array.isArray(q.passed) && q.passed.every(text))) ds.push(...bad('world.instruments', 'instruments', 'Повреждены приборы.'));
   if (!w.trace || typeof w.trace !== 'object' || Array.isArray(w.trace) || !Object.values(w.trace).every(text)) ds.push(...bad('world.trace', 'trace', 'Повреждены причинные ссылки.'));
   return ds;
 }
@@ -188,17 +189,18 @@ export function readFile(text) {
   let o;
   try { o = open(data); } catch { return fail('file.numbers', 'В файле недопустимые числа.'); }
   if (!o.ok) return fail('file.hash', 'Контрольная сумма не сходится: файл изменён или повреждён.');
-  let moved = null;
+  const odd = data.coefficients === undefined ? [] : alienCoefficients(data.coefficients), notes = odd.length ? [diag('file.coefficients', 'coefficients', `Постоянные законов в файле не те, что в этой сборке: ${odd.slice(0, 6).join(', ')}${odd.length > 6 ? ` и ещё ${odd.length - 6}` : ''}.`, 'Мир продолжится по числам этой сборки; сходится ли прошлое, покажет сверка.', 'warning')] : [];
+  let moved = null; const given = data; // чужой мир показывается и отдаётся таким, каким пришёл, без переноса
   try { ({ data, moved } = migrate(data)); } catch { return fail('file.migrate', 'Файл прежнего выпуска повреждён.'); }
   if (data.format === 'architect.universe') {
     const ds = checkWorld(data.world);
     if (ds.every((d) => d.unknown) && physicalHash(data.world) !== data.worldHash) ds.push(diag('world.hash', 'worldHash', 'Хеш мира не сходится.'));
-    if (ds.length && ds.every((d) => d.unknown)) return snapshot(data.world, ds);
-    return ds.length ? { kind: null, diagnostics: ds } : { kind: 'universe', world: data.world, moved, diagnostics: [] };
+    if (ds.length && ds.every((d) => d.unknown)) return snapshot(given.world, ds);
+    return ds.length ? { kind: null, diagnostics: ds } : { kind: 'universe', world: data.world, moved, diagnostics: notes };
   }
   const ds = checkExperiment(data);
-  if (ds.length && ds.every((d) => d.unknown)) return snapshot(data.branches.find((b) => b.id === data.active).head.world, ds);
-  return ds.length ? { kind: null, diagnostics: ds } : { kind: 'experiment', data, moved, diagnostics: [] };
+  if (ds.length && ds.every((d) => d.unknown)) return snapshot(given.branches.find((b) => b.id === given.active).head.world, ds);
+  return ds.length ? { kind: null, diagnostics: ds } : { kind: 'experiment', data, moved, diagnostics: notes };
 }
 
 /** Мир, для которого в сборке нет нужного модуля: только просмотр. Похожий закон вместо него не подставляется. */

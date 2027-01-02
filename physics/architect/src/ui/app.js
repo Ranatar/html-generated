@@ -20,9 +20,9 @@ export const app = {
   selected: null, mode: 'worker', speed: 1, metric: 'e', dockTab: 'chart', diagram: 'hr', panel: null,
   layers: { trails: true, forecast: true, vectors: true, grid: true, labels: true, ghosts: true, zones: true, halo: true, signals: true, causes: true, relations: true, hidden: true, ...saved.layers },
   trueScale: false, calm: saved.calm ?? matchMedia('(prefers-reduced-motion: reduce)').matches, origin: 'inertial',
-  draft: null, hoverTime: null, guide: {}, prediction: '', title: '', saved: null, storageError: null, card: null, journal: { kind: 'all', body: '', text: '' },
+  draft: null, hoverTime: null, guide: {}, prediction: '', title: '', saved: null, storageError: null, card: null, journal: { kind: 'all', body: '', text: '', rule: '', source: '', watcher: '' },
   listeners: new Set(), camera: createCamera(), client: null, extensions: createExtensions(), waves: [], gone: new Map(), diagnostics: false, paint: null,
-  theme: THEMES[saved.theme] ? saved.theme : 'lab', gateDraft: null, map: null, mapOn: false, modelShown: null, beside: null, sharedCamera: true, probe: null, config: null, editor: null, // расстановка, карта и модель — только показ; config — описание мира, созданного здесь
+  theme: THEMES[saved.theme] ? saved.theme : 'lab', gateDraft: null, map: null, mapOn: false, modelShown: null, beside: null, sharedCamera: true, probe: null, errors: [], config: null, editor: null, // расстановка, карта и модель — только показ; config — описание мира, созданного здесь
 };
 export function remember() { try { localStorage.setItem(PREFS, JSON.stringify({ layers: app.layers, calm: app.calm, theme: app.theme, quality: app.quality.auto ? 'auto' : app.quality.level })); } catch { /* вид просто не запомнится */ } }
 app.quality = createQuality({ level: ['low', 'medium', 'high'].includes(saved.quality) ? saved.quality : 'high', auto: !['low', 'medium', 'high'].includes(saved.quality), onChange: () => { app.onQuality?.(); remember(); refresh(true); } });
@@ -75,7 +75,7 @@ function groupDust(f) {
 }
 
 export function start() {
-  app.client = createClient(WORKER, { onMode(mode, why) { app.mode = mode; app.modeWhy = why; refresh(); }, onFrame });
+  app.client = createClient(WORKER, { onMode(mode, why) { app.mode = mode; app.modeWhy = why; refresh(); if (mode === 'failed') { app.errors.push(String(why ?? 'сбой расчёта')); app.onCrash?.(why); } }, onFrame });
   setInterval(pull, 200);
 }
 

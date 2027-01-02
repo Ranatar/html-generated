@@ -1,5 +1,6 @@
 // Мир — неизменяемый объект без методов. Любая операция возвращает новый мир, поэтому снимок — это сама ссылка,
 // а откат шага — просто отказ от результата. Класть в мир можно только то, что переживёт JSON.
+import { lawsOf } from '../laws/modules.js';
 import { PROFILES, checkParam, defaultsOf, diag, ENGINE_VERSION } from '../laws/params.js';
 import { KIND_INFO, COMPONENTS, buildParts, derive, checkParts, starOutside, RANGE_TEXT } from '../laws/components.js';
 import { add, isVec3, vec, sub, norm } from './vec.js';
@@ -174,6 +175,7 @@ export function createWorld(config) {
   if (!late.length && config.role === 'inner') { const id = config.group ?? made.society?.groups[0]?.id; if (!made.society?.groups.some((g) => g.id === id)) late.push(diag('config.group', 'group', 'Внутреннему наблюдателю нужна группа из этого мира.', 'Добавьте общество или выберите другую роль.')); else made = { ...made, party: { ...made.party, group: id, known: [] } }; } else if (config.group !== undefined) late.push(diag('config.group', 'group', 'Группа выбирается только для внутреннего наблюдателя.'));
   if (!late.length && (config.role === 'researcher') !== (config.study !== undefined)) late.push(diag('config.study', 'study', config.study ? 'Скрытый опыт есть только у исследователя.' : 'Исследователю нужен скрытый опыт: что измеряют и чего не видно.'));
   if (!late.length && config.study !== undefined) { const r = makeStudy(config.study, made, 'study'); if (r.ds) late.push(...r.ds); else made = { ...made, study: r.study }; }
+  if (!late.length) late.push(...lawsOf(made).diagnostics.filter((d) => d.severity === 'error')); // состав законов проверяется до старта (§8.4)
   if (late.length) return { world: null, diagnostics: [...ds, ...late] };
   return { world: withReference(made), diagnostics: ds };
 }

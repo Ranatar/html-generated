@@ -9,6 +9,11 @@ export const POLICIES = { copy: 'каждый преемник уносит вс
 /** Критерии тождества: каждый отвечает сам за себя, общего приговора нет. */
 export const CRITERIA = { body: 'непрерывность носителей', cause: 'непрерывность процесса', memory: 'непрерывность памяти' };
 
+/** Цели субъекта. Проверяются по модели: выполнена ли цель, видно по носителям и памяти, а не по словам. */
+export const MIND_GOALS = { whole: 'остаться тем же составом', keep: 'не потерять ни одной записи', grow: 'объединиться с другими' };
+/** Как идёт цель: true — держится или достигнута, false — нет. */
+export const goalHolds = (s) => (!s.goal ? null : s.goal.kind === 'whole' ? s.goal.members.every((c) => s.members.includes(c)) && s.members.length === s.goal.members.length : s.goal.kind === 'keep' ? s.goal.records.every((r) => s.memory.some((x) => x.id === r)) : s.members.length > s.goal.members.length);
+
 export const makeMinds = () => ({ rules: MIND_RULES, counters: { carrier: 0, subject: 0, record: 0 }, carriers: [], links: [], subjects: [], past: [] });
 const nid = (k, n) => k + String(n).padStart(4, '0');
 const pairKey = (a, b) => (a < b ? [a, b] : [b, a]);
@@ -39,7 +44,7 @@ export function runMinds(m0, p, h, t, hosts) {
     const parts = groups(s.members, bound); if (parts.length < 2) continue;
     m = retire(m, s, t, 'распад');
     const eldest = parts.reduce((a, b) => (Math.min(...a.map((c) => m.carriers.find((x) => x.id === c).born)) <= Math.min(...b.map((c) => m.carriers.find((x) => x.id === c).born)) ? a : b)), heirs = [], got = {};
-    for (const q of parts) { const memory = p.memoryPolicy === 'copy' ? s.memory : p.memoryPolicy === 'carrier' ? s.memory.filter((r) => q.includes(r.by)) : q === eldest ? s.memory : []; let x; [m, x] = addSubject(m, q, memory, [s.id], t); heirs.push(x); got[x.id] = memory.length; }
+    for (const q of parts) { const memory = p.memoryPolicy === 'copy' ? s.memory : p.memoryPolicy === 'carrier' ? s.memory.filter((r) => q.includes(r.by)) : q === eldest ? s.memory : []; let x; [m, x] = addSubject(m, q, memory, [s.id], t); if (s.goal) { x = { ...x, goal: s.goal }; m = { ...m, subjects: m.subjects.map((k) => (k.id === x.id ? x : k)) }; } heirs.push(x); got[x.id] = memory.length; }
     emit('mind.parted', [s.id, ...heirs.map((x) => x.id)], { parts: parts.length, members: parts, memory: got, policy: p.memoryPolicy, identity: judge(s, heirs) });
   }
   // объединение: удержавшаяся связь между разными субъектами
@@ -47,7 +52,7 @@ export function runMinds(m0, p, h, t, hosts) {
     const own = [...new Set(q.map((c) => subjectOf(m, c)).filter(Boolean))]; if (own.length < 2) continue;
     const memory = [...new Map(own.flatMap((s) => s.memory).map((r) => [r.id, r])).values()].sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)).slice(-MIND_LIMITS.records); let x;
     for (const s of own) m = retire(m, s, t, 'объединение');
-    [m, x] = addSubject(m, own.flatMap((s) => s.members), memory, own.map((s) => s.id), t);
+    [m, x] = addSubject(m, own.flatMap((s) => s.members), memory, own.map((s) => s.id), t); const aim = own.find((s) => s.goal)?.goal; if (aim) { x = { ...x, goal: aim }; m = { ...m, subjects: m.subjects.map((k) => (k.id === x.id ? x : k)) }; } // цель старшего из слившихся
     emit('mind.merged', [x.id, ...own.map((s) => s.id)], { members: x.members, memory: { [x.id]: memory.length }, from: own.map((s) => s.members.length), identity: own.map((s) => ({ id: s.id, ...judge(s, [x])[0] })) });
   }
   return { minds: m, events };
@@ -129,6 +134,12 @@ export const MIND_COMMANDS = {
     const x = { ...s, running: on, gap: on ? { from: s.gap?.from ?? t, to: t } : { from: t, to: null } };
     return put(w, { ...m, carriers: m.carriers.map((c) => (s.members.includes(c.id) ? { ...c, running: on } : c)), subjects: m.subjects.map((k) => (k === s ? x : k)) }, on ? 'mind.resumed' : 'mind.paused', [s.id], { identity: sameAsBefore(x, m.past), ...(on ? { lasted: t - x.gap.from } : {}) });
   },
+  /** Поставить субъекту цель или снять её (null). Запоминается, от чего он отсчитывает. */
+  'mind.goal'(w, p, t) {
+    const m = w.minds ?? makeMinds(), s = m.subjects.find((x) => x.id === p?.subject); if (!s) return bad('mind.subject', 'subject', 'Нет такого субъекта.'); if (p.goal !== null && !Object.hasOwn(MIND_GOALS, String(p.goal))) return bad('mind.goal', 'goal', 'Такой цели нет.', `Есть: ${Object.keys(MIND_GOALS).join(', ')} или null.`);
+    const { goal: _, ...rest } = s, x = p.goal === null ? rest : { ...s, goal: { kind: p.goal, since: t, members: s.members, records: s.memory.map((r) => r.id) } }; // eslint-disable-line no-unused-vars
+    return put(w, { ...m, subjects: m.subjects.map((k) => (k === s ? x : k)) }, 'mind.aimed', [s.id], { goal: p.goal });
+  },
   'mind.remove'(w, p, t) {
     const m = w.minds ?? makeMinds(), c = known(w, p?.carrier); if (!c) return bad('mind.carrier', 'carrier', 'Нет такого носителя.'); const s = subjectOf(m, c.id), r = dropCarrier(m, c.id, t, 'носитель уничтожен');
     return { ...put(w, r.m, r.events.length ? 'mind.ended' : 'mind.reduced', [s.id], r.events[0]?.facts ?? { carrier: c.id, left: s.members.length - 1 }), touched: [c.id, s.id] };
@@ -143,7 +154,7 @@ export function validMinds(m, w) {
   if (!m.carriers.every((c) => c && C(c.id) && text(c.name) && (c.body === null || w.entities.some((b) => b.id === c.body)) && fin(c.born) && typeof c.running === 'boolean') || !uniq(m.carriers.map((c) => c.id))) return false;
   const ids = new Set(m.carriers.map((c) => c.id));
   if (!m.links.every((q) => q && ids.has(q.a) && ids.has(q.b) && q.a < q.b && fin(q.strength) && q.strength >= 0 && q.strength <= 1 && fin(q.hold) && q.hold >= 0 && fin(q.slack) && q.slack >= 0 && typeof q.bound === 'boolean') || !uniq(m.links.map((q) => q.a + q.b))) return false;
-  if (!m.subjects.every((s) => s && S(s.id) && Array.isArray(s.members) && s.members.length && s.members.every((c) => ids.has(c)) && Array.isArray(s.core) && s.core.every(C) && Array.isArray(s.memory) && s.memory.length <= MIND_LIMITS.records && s.memory.every(rec) && Array.isArray(s.parents) && s.parents.every(S) && fin(s.born) && typeof s.running === 'boolean' && (s.copyOf === null || S(s.copyOf)) && (s.gap === null || fin(s.gap?.from) && (s.gap.to === null || fin(s.gap.to)))) || !uniq(m.subjects.map((s) => s.id))) return false;
+  if (!m.subjects.every((s) => s && S(s.id) && Array.isArray(s.members) && s.members.length && s.members.every((c) => ids.has(c)) && Array.isArray(s.core) && s.core.every(C) && Array.isArray(s.memory) && s.memory.length <= MIND_LIMITS.records && s.memory.every(rec) && Array.isArray(s.parents) && s.parents.every(S) && fin(s.born) && typeof s.running === 'boolean' && (s.copyOf === null || S(s.copyOf)) && (s.gap === null || fin(s.gap?.from) && (s.gap.to === null || fin(s.gap.to))) && (s.goal === undefined || s.goal && Object.hasOwn(MIND_GOALS, String(s.goal.kind)) && fin(s.goal.since) && Array.isArray(s.goal.members) && s.goal.members.every(C) && Array.isArray(s.goal.records) && s.goal.records.every(R))) || !uniq(m.subjects.map((s) => s.id))) return false;
   const held = m.subjects.flatMap((s) => s.members);
   return uniq(held) && held.length === ids.size && m.past.every((s) => s && S(s.id) && [s.members, s.core, s.memory, s.parents].every(Array.isArray) && fin(s.born) && fin(s.gone) && text(s.why) && s.members.every(C) && s.core.every(C) && s.memory.every(R) && s.parents.every(S) && (s.copyOf === null || S(s.copyOf)));
 }

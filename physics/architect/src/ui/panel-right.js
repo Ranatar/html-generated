@@ -13,6 +13,7 @@ import { KIND_INFO, COMPONENTS } from '../laws/components.js';
 import { starState, outlook, inRange } from '../laws/stellar.js';
 import { KINDS } from '../core/world.js';
 import { buildNetRight } from './panel-net.js';
+import { translateDialog } from './dialogs-translate.js';
 import { buildParty, impulseDialog, quoteText } from './panel-party.js';
 import { buildGateDraft } from './dialogs-structures.js';
 import { buildR6 } from './panel-r6.js';
@@ -94,14 +95,14 @@ export function buildRight() {
   const laws = h('div', { id: 'laws' }), lawRows = []; let lawKey = '';
   function buildLaws(f) {
     lawRows.length = 0;
-    laws.replaceChildren(h('h2', {}, 'Законы мира'), h('p', { class: 'dim' }, `${PROFILES[f.profile].label} профиль, ${PROFILES[f.profile].status}. ${PROFILES[f.profile].note}`), ...Object.entries(GROUPS).map(([g, title]) => {
+    laws.replaceChildren(h('h2', {}, 'Законы мира'), h('p', { class: 'dim' }, `${PROFILES[f.profile].label} профиль, ${PROFILES[f.profile].status}. ${PROFILES[f.profile].note}`), h('button', { class: 'small', id: 'translate', onclick: translateDialog }, 'Перевести в другой профиль'), ...Object.entries(GROUPS).map(([g, title]) => {
       const ids = PROFILES[f.profile].params.filter((id) => PARAMS[id].group === g);
       if (!ids.length) return null;
       return h('details', { open: g === 'gravity' || g === 'space' }, h('summary', {}, title), ids.map((id) => {
         const p = PARAMS[id], set = async (value) => { const r = await command('param.set', { name: id, value }); if (r.ok && levelOf(id, app.frame.params) === 'meaning') say('Сменился только словарь: этот параметр меняет истолкование, а ход мира тот же.'); return r; };
-        if (p.fixed) return null; const input = p.values ? choice(Object.entries(p.values), set) : numberInput(() => app.frame.params[id], set);
+        if (p.fixed) return null; const input = p.values ? choice(Object.entries(p.values), set) : numberInput(() => app.frame.params[id], set, { inc: p.step });
         if (p.values) input.sync = () => { if (input.value !== app.frame.params[id] && document.activeElement !== input) input.value = app.frame.params[id]; };
-        const el = h('div', { class: 'law' }, field(p.label, unitFor(p.unit), input), h('p', { class: 'dim' }, levelTag(id), ' ', p.effect));
+        const el = h('div', { class: 'law' }, field(p.label, unitFor(p.unit), input), h('p', { class: 'dim', title: `Появился в 0.${p.since}: ${p.legacy}.${p.values ? '' : ` Шаг ввода ${num(p.step)}: стрелки вверх и вниз, с Shift — вдесятеро.`}` }, levelTag(id), ' ', p.effect));
         lawRows.push({ el, input, p });
         return el;
       }));

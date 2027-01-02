@@ -37,6 +37,7 @@ export function deliver(w, before, tick0, was = new Map()) {
   const instruments = w.instruments.map((q) => {
     const to = q.body ? now.get(q.body) : q.x;
     if (!to) return q; // носитель погиб — прибор молчит, его архив остаётся
+    if (q.broken) { const heard = w.signals.filter((s) => s.kind === INSTRUMENTS[q.kind].hears && !q.passed.includes(s.id) && norm(sub(to, s.x)) <= (t1 - s.t) * c); return heard.length ? { ...q, passed: [...q.passed, ...heard.map((s) => s.id)] } : q; } // неисправный прибор фронт пропускает, но молчание его не показание
     const from = (q.body && (place.get(q.body) ?? place.get(was.get(q.id)))) || to;
     let { log, passed } = q;
     for (const s of w.signals) {
@@ -48,9 +49,9 @@ export function deliver(w, before, tick0, was = new Map()) {
       if (part === null) continue;
       passed = [...passed, s.id];
       const u = u0 + part * (1 - u0);
-      const at = addScaled(from, sub(to, from), u), d = norm(sub(at, s.x)), value = response(s.kind, s.strength, d), t = t0 + u * h;
-      if (value < q.threshold) continue; // ниже порога: прибор ничего не узнал
-      log = [...log, { signal: s.id, event: s.event, emitted: s.t, received: t, distance: d, value, threshold: q.threshold }];
+      const at = addScaled(from, sub(to, from), u), d = norm(sub(at, s.x)), value = response(s.kind, s.strength, d) * (q.gain ?? 1), t = t0 + u * h;
+      if (value < q.threshold || d > (q.range ?? Infinity)) continue; // ниже порога: прибор ничего не узнал
+      log = [...log, { signal: s.id, event: s.event, emitted: s.t, received: t, distance: d, value, threshold: q.threshold, ...(q.gain === undefined ? {} : { gain: q.gain }) }];
       events.push({ kind: 'signal.received', participants: q.body ? [q.body] : [], ruleId: 'signal.front', fraction: u, causes: [s.event], facts: { instrument: q.id, name: q.name, signal: s.kind, emitted: s.t, received: t, delay: t - s.t, distance: d, value } });
     }
     return passed === q.passed ? q : { ...q, log, passed };

@@ -87,6 +87,12 @@ export function forecast(p, until, n = 200) {
   return out;
 }
 
+/** Последовательность фаз закона: [{phase, from, to, a}] — время начала и конца, ln a в начале. Для конструктора: до запуска видно, что за чем наступит. */
+export function timeline(p, until, n = 2400) {
+  const out = []; let s = logScale(0, p) ?? 0;
+  for (let i = 0; i <= n; i++) { const t = until * i / n; if (i) s = advanceScale(s, until * (i - 1) / n, until / n, p, 0); const phase = phaseOf(t, s, p, 0), last = out[out.length - 1]; if (!last || last.phase !== phase) { if (last) last.to = t; out.push({ phase, from: t, to: until, lnScale: s }); } }
+  return out;
+}
 /** Путь света за такт в сопутствующих координатах: ∫ c dt / a, правило Симпсона. */
 export function lightPath(t, s0, s1, h, p, shift) {
   const f = logScale(t + h / 2, p), mid = f === null ? (s0 + s1) / 2 : f + shift;

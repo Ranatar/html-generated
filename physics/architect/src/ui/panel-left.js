@@ -2,7 +2,7 @@
 import { h, $, num, text, show } from './dom.js';
 import { app, ask, refresh, body, say, command, nameOf, heirOf } from './app.js';
 import { act } from './actions.js';
-import { addBodyDialog, instrumentDialog, launch, startScenario, taskDialog } from './dialogs.js';
+import { addBodyDialog, instrumentDialog, gaugeDialog, launch, startScenario, taskDialog } from './dialogs.js';
 import { SCENARIOS } from '../scenarios/catalog.js';
 import { KINDS } from '../core/world.js';
 import { choice } from './forms.js';
@@ -83,11 +83,11 @@ export function buildLeft() {
       show(gone, dead.length > 0);
       gone.lastChild.replaceChildren(...dead.slice(-40).reverse().map(([id, e]) => { const heir = heirOf(id); return h('li', {}, h('button', { onclick: () => { app.dockTab = 'log'; app.panel = 'dock'; app.openCard?.(e.id); if (heir) app.selected = heir; refresh(true); } }, h('b', {}, nameOf(id)), h('span', {}, e.kind === 'body.removed' ? 'удалено' : heir ? `теперь ${nameOf(heir)}` : 'поглощено'))); }));
     }
-    const tk = [f.gen, f.branch, ...f.instruments.map((i) => i.id + i.log.length)].join();
+    const tk = [f.gen, f.branch, ...f.instruments.map((i) => i.id + i.log.length + !!i.broken)].join();
     show(instruments, !f.sealed && (f.instruments.length > 0 || !top && f.bodies.some((b) => b.pulsar || b.star || b.kind === 'blackhole')));
     if (tk !== toolKey) {
       toolKey = tk;
-      tools.replaceChildren(...f.instruments.map((i) => h('li', {}, h('strong', {}, i.name), h('button', { class: 'plain', 'aria-label': `Снять прибор «${i.name}»`, onclick: async () => { const r = await command('instrument.remove', { id: i.id }); if (r.ok) say(`Прибор «${i.name}» снят.`); } }, '×'), h('p', { class: 'dim' }, i.log.length ? i.log.slice(-3).map((r) => `t = ${num(r.received, 4)}: показание ${num(r.value, 3)}, расстояние ${num(r.distance, 3)}, задержка ${num(r.received - r.emitted, 3)}`).join('; ') : 'Пока ничего не принято.'))));
+      tools.replaceChildren(...f.instruments.map((i) => h('li', {}, h('button', { class: 'plain', title: 'Порог, дальность, калибровка, неисправность', onclick: () => gaugeDialog(i.id) }, h('strong', {}, i.name), i.broken ? h('span', { class: 'warn' }, ' неисправен') : null), h('button', { class: 'plain', 'aria-label': `Снять прибор «${i.name}»`, onclick: async () => { const r = await command('instrument.remove', { id: i.id }); if (r.ok) say(`Прибор «${i.name}» снят.`); } }, '×'), h('p', { class: 'dim' }, i.log.length ? i.log.slice(-3).map((r) => `t = ${num(r.received, 4)}: показание ${num(r.value, 3)}, расстояние ${num(r.distance, 3)}, задержка ${num(r.received - r.emitted, 3)}`).join('; ') : 'Пока ничего не принято.'))));
     }
   });
 }

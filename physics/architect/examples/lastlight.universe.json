@@ -2,6 +2,59 @@
  "format": "architect.universe",
  "schemaVersion": "2.0",
  "engineVersion": "0.7.0",
+ "coefficients": {
+  "stars": {
+   "massLeast": 0.5,
+   "massMost": 30,
+   "neutronFrom": 8,
+   "holeFrom": 20,
+   "giantShare": 0.1,
+   "giantLight": 100,
+   "giantSize": 100,
+   "surface": 5772,
+   "dwarfBase": 0.45,
+   "dwarfSlope": 0.11,
+   "dwarfMost": 1.35,
+   "neutronMass": 1.4,
+   "brightHole": 0.4,
+   "dwarfLight": 0.03,
+   "dwarfCool": 0.02,
+   "quasarLight": 1000,
+   "windDwarf": 0.02,
+   "windNova": 1,
+   "flash": 1000000,
+   "yield": 0.1
+  },
+  "contacts": {
+   "dwarfLimit": 1.4,
+   "neutronLimit": 2.5
+  },
+  "climate": {
+   "radiation": 3.3153e-12
+  },
+  "gas": {
+   "cloudFloor": 10,
+   "glowShare": 0.0002,
+   "sound": 0.004,
+   "gamma": 0.6666666666666666,
+   "diskShare": 0.1,
+   "planetMetal": 0.02,
+   "yield": 0.1
+  },
+  "life": {
+   "mixing": 0.1,
+   "copyError": 0.25,
+   "suitable": 0.2,
+   "calmTime": 2,
+   "burnTime": 1,
+   "sun": 0.0796
+  },
+  "forms": {
+   "sun": 0.0796,
+   "gain": 0.3,
+   "dead": 0.05
+  }
+ },
  "worldHash": "336e73514bd1ffdb4ba50afc1c555758a92e81d363fa43c534540dd2ba597333",
  "world": {
   "format": "architect.world",
@@ -4103,6 +4156,6 @@
    "ended": false
   }
  },
- "contentHash": "c47f82567e4d5a5242c996afb36ba0deab27b993be2a41036c9a578eb35603af",
+ "contentHash": "ebdbaaa6821e480f6c0209a602d51ae3ca8721ceee93f20580faf27a8c76df70",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

@@ -82,7 +82,7 @@ test('§12.3 серия считает исходы вложенного мир�
   assert.deepEqual(made.series.summary().map((s) => s.hits), [0, 2]);
 });
 test('§12.3 у повторов серии разный шум и внутри вложенного мира, и внутри его копии', async () => {
-  const { reseed } = await import('../src/history/series.js'), { SCENARIOS } = await import('../src/scenarios/catalog.js');
+  const { reseed } = await import('../src/history/reseed.js'), { SCENARIOS } = await import('../src/scenarios/catalog.js');
   const w = run(createWorld(SCENARIOS.nested.config()).world, 24).world, copied = apply(w, [{ id: 'к', tick: w.tick, seq: 1, kind: 'nest.copy', payload: { id: 'n0001' } }]).world, [a, b] = ['a', 'b'].map((seed) => reseed(copied, seed));
   assert.notEqual(a.nested.sims[0].world.seed, b.nested.sims[0].world.seed); assert.notEqual(a.nested.copies[0].world.seed, b.nested.copies[0].world.seed); assert.equal(a.nested.sims[0].world.seed, a.nested.copies[0].world.seed);
 });

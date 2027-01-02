@@ -21,6 +21,16 @@
   "createdAt": {
    "type": "string"
   },
+  "coefficients": {
+   "type": "object",
+   "description": "Постоянные законов, которых нет среди параметров мира",
+   "additionalProperties": {
+    "type": "object",
+    "additionalProperties": {
+     "type": "number"
+    }
+   }
+  },
   "worldHash": {
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
@@ -4324,6 +4334,41 @@
           "type": "null"
          }
         ]
+       },
+       "goal": {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "enum": [
+           "whole",
+           "keep",
+           "grow"
+          ]
+         },
+         "since": {
+          "type": "number"
+         },
+         "members": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "pattern": "^c\\d{4,}$"
+          }
+         },
+         "records": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "kind",
+         "since",
+         "members",
+         "records"
+        ],
+        "additionalProperties": false
        }
       },
       "required": [
@@ -5199,6 +5244,10 @@
        },
        "range": {
         "type": "number"
+       },
+       "take": {
+        "type": "string",
+        "pattern": "^g\\d{4,}$"
        }
       },
       "required": [
@@ -6947,6 +6996,34 @@
        "threshold": {
         "type": "number"
        },
+       "range": {
+        "type": "number"
+       },
+       "gain": {
+        "type": "number"
+       },
+       "broken": {
+        "type": "boolean"
+       },
+       "downs": {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "items": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "minItems": 2,
+         "maxItems": 2,
+         "description": "Когда прибор был неисправен: [с, по]"
+        }
+       },
        "log": {
         "type": "array",
         "items": {
@@ -6973,6 +7050,9 @@
            "type": "number"
           },
           "threshold": {
+           "type": "number"
+          },
+          "gain": {
            "type": "number"
           }
          },

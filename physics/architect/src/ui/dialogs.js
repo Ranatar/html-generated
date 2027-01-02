@@ -1,8 +1,8 @@
 // Окна: справка, файл, выгрузка, задание, прибор, подтверждение; главный экран.
-import { h, $, num, fixed, plural } from './dom.js';
+import { h, $, num, parseNum, fixed, plural } from './dom.js';
 import { app, ask, command, nameOf, refresh, say, body, remember, units } from './app.js';
 import { ACTIONS, act, frameAll } from './actions.js';
-import { slots, loadSlot, autosave, EXPORTS } from './files.js';
+import { slots, loadSlot, autosave, download, dropPoint, EXPORTS, points, restoreView } from './files.js';
 import { SCENARIOS } from '../scenarios/catalog.js';
 import { TASKS } from '../scenarios/tasks.js';
 import { INSTRUMENTS } from '../observation/signals.js';
@@ -141,10 +141,19 @@ export function instrumentDialog() {
   openDialog(d);
 }
 
+/** Настройка поставленного прибора: порог, дальность, калибровка, неисправность и его записи. */
+export function gaugeDialog(id) {
+  const q = app.frame.instruments.find((x) => x.id === id); if (!q) return; const u = units(), box = (v, o = {}) => h('input', { type: 'text', inputmode: 'decimal', value: v === undefined ? '' : num(v, 6), ...o }), limit = box(q.threshold), range = box(q.range, { placeholder: 'без предела' }), gain = box(q.gain ?? 1), broken = h('input', { type: 'checkbox', checked: !!q.broken });
+  const run = async () => { const set = {}, put = (k, el, old) => { const t = el.value.trim(); if (t === '') return; const v = parseNum(t); if (v !== old) set[k] = v; }; put('threshold', limit, q.threshold); put('range', range, q.range); put('gain', gain, q.gain ?? 1); if (broken.checked !== !!q.broken) set.broken = broken.checked; if (!Object.keys(set).length) { d.close(); return; } const r = await command('instrument.edit', { id, set }); if (r.ok) d.close(); };
+  const d = frameOf(q.name, h('p', { class: 'dim' }, INSTRUMENTS[q.kind].note), field('Порог', '', limit), field('Дальность', u.L, range), field('Калибровка: показание / отклик', '', gain), h('label', { class: 'check' }, broken, 'Неисправен: фронты проходят мимо, записей нет'),
+    h('p', { class: 'dim' }, q.downs?.length ? `Не работал: ${q.downs.map(([a, b]) => `с ${num(a, 4)} ${b === null ? 'по сей день' : `по ${num(b, 4)}`}`).join('; ')}. Молчание за это время ничего не говорит о событиях.` : q.log.length ? `Записей: ${q.log.length}.` : 'Записей нет, хотя прибор всё время работал: сигналов выше порога не было.'), h('div', { class: 'row end' }, h('button', { onclick: () => d.close() }, 'Отмена'), h('button', { class: 'primary', onclick: run }, 'Настроить')));
+  openDialog(d);
+}
+
 /** Несколько тел под курсором: выбор с расстоянием от камеры. */
 export function candidates(list, x, y) {
   $('#picker')?.remove();
-  const box = h('div', { id: 'picker', role: 'menu', style: `left:${x}px;top:${y}px` }, list.slice(0, 8).map((c) => h('button', { role: 'menuitem', onclick: () => { app.selected = c.id; box.remove(); refresh(true); } }, h('b', {}, nameOf(c.id)), c.distance === undefined ? null : h('span', {}, `${num(c.distance, 3)} ${units().L} от камеры`))));
+  const box = h('div', { id: 'picker', role: 'menu', style: `left:${x}px;top:${y}px` }, list.slice(0, 8).map((c) => h('button', { role: 'menuitem', onclick: () => { box.remove(); if (!app.openHit(c.id)) app.selected = c.id; refresh(true); } }, h('b', {}, nameOf(c.id)), c.distance === undefined ? null : h('span', {}, `${num(c.distance, 3)} ${units().L} от камеры`))));
   $('#stage').append(box); box.firstChild.focus();
   box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { box.remove(); $('#view').focus(); e.stopPropagation(); } });
   setTimeout(() => document.addEventListener('pointerdown', (e) => { if (!box.contains(e.target)) box.remove(); }, { once: true }), 0);
@@ -182,21 +191,30 @@ function waitCheck() {
     tick();
   });
 }
+/** Что стало с сохранением прототипа: перенесённое, восстановленное, потерянное и записи, которые перенести нельзя, — целиком. */
+function legacyView(l, remap) {
+  const nameOfType = Object.values(l.byType).map((t) => h('li', {}, `${t.label}: ${t.count}, общая масса ${num(t.mass)}`)), stuck = l.isolated;
+  return [h('p', {}, `Сохранение прототипа: записей ${l.source}, перенесено ${l.moved}. Это реконструкция тел, а не продолжение старого мира.`), h('ul', {}, nameOfType), l.totalTime === null ? null : h('p', {}, `Исходное время мира: ${num(l.totalTime, 6)}. Здесь отсчёт начнётся с нуля.`),
+    l.restored.length ? h('details', {}, h('summary', {}, `Восстановлено полей: ${l.restored.reduce((s, x) => s + x.count, 0)}`), h('ul', {}, l.restored.map((x) => h('li', {}, `${x.what} — ${x.count}`)))) : null,
+    l.lost.length ? h('details', { open: true }, h('summary', {}, 'Не переносится'), h('ul', {}, l.lost.map((x) => h('li', {}, x)))) : null,
+    ...l.stages.map((st) => { const as = choice([['', 'выберите'], ['main', 'обычная звезда'], ['giant', 'красный гигант']], (v) => { if (v) remap(st, v); }); return field(`Стадия «${st}» здесь неизвестна. Считать её`, '', as); }),
+    stuck.length ? h('details', { open: stuck.length <= 3 }, h('summary', {}, `Записи, которые не перенесены: ${stuck.length}`), stuck.slice(0, 50).map((x) => h('div', {}, h('p', { class: 'dim' }, `Запись ${x.index + 1}: ${x.why}.`), h('pre', { class: 'mono' }, String(JSON.stringify(x.source, null, 1)).slice(0, 2000)))), h('button', { class: 'small', onclick: () => download('neperenesennoe.json', JSON.stringify(stuck, null, 1)) }, 'Сохранить эти записи в файл')) : null];
+}
 /** Разбор → сверка → отчёт → и только по подтверждению замена мира. */
-export async function inspectText(text, name, quiet = false) {
-  const r = await app.client.ask('inspect', { text });
+export async function inspectText(text, name, quiet = false, stages = {}) {
+  const r = await app.client.ask('inspect', { text, stages });
   if (r.ok && r.kind === 'lab') { const c = await ask('commit'); showLab(c.lab); return; }
   if (r.ok && r.kind === 'series') { if (!app.frame || app.frame.empty) { say('Серию открывают рядом с любым миром: сначала откройте мир.', 'error'); await ask('discard'); return; } await ask('commit'); if (document.getElementById('work').hidden) enterWork(); seriesView(); return; }
   if (r.ok && r.kind === 'extension') { extensionCard(r.info, name); return; }
   if (r.ok && r.kind === 'thesis') { if (!app.frame || app.frame.empty) { say('Досье открывают рядом с любым миром: сначала откройте мир.', 'error'); await ask('discard'); return; } dossierCard(r.info, name, r.diagnostics); return; }
   if (r.ok && r.pending) r.report = await waitCheck();
   const good = r.ok && (!r.report || r.report.every((b) => b.match));
-  const enter = async () => {
+  const enter = async (readonly = false) => {
     await autosave('replace');
-    await ask('commit'); await arrived(); app.config = null; app.editor = null; stopProbe();
+    await ask('commit', { readonly }); await arrived(); app.config = null; app.editor = null; stopProbe();
     app.title = r.info?.title || (r.kind === 'legacy' ? 'Реконструкция прототипа' : 'Мир из файла'); app.prediction = r.info?.note ?? '';
     app.guide = r.kind === 'experiment' ? { saved: true, verified: good, compared: r.report.length > 1 } : {};
-    enterWork();
+    enterWork(); restoreView(r.view); if (readonly) say('Мир открыт только для просмотра: его можно смотреть и выгрузить, но не менять.');
     if (r.report) say(good ? `Повтор сошёлся: ${r.report.length} ${plural(r.report.length, 'ветвь', 'ветви', 'ветвей')}, хеши равны.` : 'Повтор не подтверждён: показаны сохранённые снимки.', good ? 'info' : 'error');
   };
   if (quiet && good) { await enter(); return; }
@@ -204,11 +222,11 @@ export async function inspectText(text, name, quiet = false) {
     r.kind === 'snapshot' ? [h('p', { class: 'warn' }, `Для этого мира в сборке нет нужного: ${r.missing.join(', ')}.`), h('p', {}, 'Его можно открыть только для просмотра. Похожий закон подставлен не будет, а файл останется таким, какой он есть.')] : null,
     r.kind === 'universe' ? h('p', {}, `Снимок мира: ${r.info.bodies} ${plural(r.info.bodies, 'тело', 'тела', 'тел')}, время ${num(r.info.t)}.`) : null,
     r.report ? [h('p', {}, good ? 'Опыт повторён с самого начала, все контрольные хеши совпали.' : r.report.every((b) => b.match !== false) ? 'Сверка не закончена. Непроверенные ветви откроются из снимков, без своего прошлого.' : 'Повтор дал другой результат. Возможно, файл сделан другой сборкой. Ветви откроются из сохранённых снимков.'),
-      h('div', { class: 'scroll' }, h('table', { class: 'data' }, h('thead', {}, h('tr', {}, ['Ветвь', 'Тактов', 'Хеш', 'Повтор'].map((x) => h('th', {}, x)))), h('tbody', {}, r.report.map((b) => h('tr', {}, h('td', {}, b.name), h('td', {}, String(b.ticks)), h('td', {}, h('code', {}, b.expected.slice(0, 12))), h('td', { class: b.match ? 'good' : 'bad' }, b.match ? 'совпал' : b.match === null ? 'не проверен' : 'разошёлся'))))))] : null,
-    r.legacy ? [h('p', {}, `Сохранение прототипа: записей ${r.legacy.source}, перенесено ${r.legacy.moved}. Это реконструкция тел, а не продолжение старого мира.`), h('ul', {}, Object.values(r.legacy.byType).map((t) => h('li', {}, `${t.label}: ${t.count}, общая масса ${num(t.mass)}`)), r.legacy.lost.map((x) => h('li', { class: 'dim' }, 'Не переносится: ' + x)))] : null,
+      h('div', { class: 'scroll' }, h('table', { class: 'data' }, h('thead', {}, h('tr', {}, ['Ветвь', 'Тактов', 'Хеш', 'Повтор'].map((x) => h('th', {}, x)))), h('tbody', {}, r.report.map((b) => h('tr', {}, h('td', {}, b.name), h('td', {}, String(b.ticks)), h('td', {}, h('code', {}, b.expected.slice(0, 12))), h('td', { class: b.match ? 'good' : 'bad' }, b.match ? 'совпал' : b.match === null ? 'не проверен' : `разошёлся${b.first ? `: первый несовпавший снимок — такт ${b.first.tick}` : ''}`))))))] : null,
+    r.legacy ? legacyView(r.legacy, (stage, as) => { d.close(); inspectText(text, name, quiet, { ...stages, [stage]: as }); }) : null,
     r.summary ? h('p', { class: 'dim' }, `Формат ${r.summary.format}, версия ${r.summary.schemaVersion}${r.summary.title ? `, «${r.summary.title}»` : ''}.`) : null,
     diagList(r.diagnostics ?? []), r.ok ? null : h('p', {}, 'Открытый мир не изменён.'),
-    h('div', { class: 'row end' }, h('button', { onclick: () => { ask('discard'); d.close(); } }, r.ok ? 'Отмена' : 'Понятно'), r.ok ? h('button', { class: 'primary', onclick: () => { d.close(); enter(); } }, r.kind === 'legacy' ? 'Создать реконструкцию' : r.kind === 'snapshot' ? 'Посмотреть' : 'Открыть') : null));
+    h('div', { class: 'row end' }, h('button', { onclick: () => { ask('discard'); d.close(); } }, r.ok ? 'Отмена' : 'Понятно'), r.ok && r.kind === 'legacy' ? h('button', { onclick: () => { d.close(); enter(true); } }, 'Только просмотр') : null, r.ok ? h('button', { class: 'primary', onclick: () => { d.close(); enter(); } }, r.kind === 'legacy' ? 'Создать реконструкцию' : r.kind === 'snapshot' ? 'Посмотреть' : 'Открыть') : null));
   openDialog(d);
 }
 
@@ -241,14 +259,18 @@ export function enterWork(view = {}) {
   frameAll(view.radius); app.camera.state.follow = view.follow ? view.select : null; refresh(true); $('#view').focus({ preventScroll: true });
 }
 
+/** Автосохранение прототипа читается один раз — когда игрок сам попросит; запись прототипа не меняется. */
+function prototypeSave() { try { const k = 'universe_autosave', done = 'architect-legacy-read'; if (localStorage.getItem(k) === null || localStorage.getItem(done)) return null; return () => { const t = localStorage.getItem(k); localStorage.setItem(done, '1'); return t; }; } catch { return null; } }
 export async function home() {
-  const root = $('#home'), saved = await slots(), own = await shelf();
+  const root = $('#home'), saved = await slots(), own = await shelf(), marks = await points(), old = prototypeSave();
   if (app.frame?.running) ask('play', { on: false });
   const open = app.frame && !app.frame.empty, groups = [...new Set(Object.values(SCENARIOS).map((s) => s.group))];
   root.replaceChildren(h('div', { class: 'home' },
     h('div', { class: 'home-head' }, emblem(), h('div', {}, h('h1', {}, 'Архитектор Вселенной'), h('p', { class: 'lead' }, 'Постройте мир, измените в копии одно условие и найдите, где они разошлись.'))),
     open ? h('p', {}, h('button', { class: 'primary', onclick: () => { root.hidden = true; $('#work').hidden = false; window.dispatchEvent(new Event('resize')); refresh(true); } }, `Вернуться: ${app.title}`)) : null,
     saved.length ? [h('h2', {}, 'Продолжить'), h('div', { class: 'slots' }, saved.map((s) => h('button', { onclick: async () => { const t = await loadSlot(s); if (t) inspectText(t, 'Автосохранение', true); else say('Эта запись повреждена.', 'error'); } }, h('strong', {}, s.title || 'Опыт'), h('span', {}, `${new Date(s.at).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })}, время мира ${fixed(s.t, 1)} ${s.unit ?? 'T'}${s.tick !== undefined ? `, такт ${s.tick}` : ''}, ветвей: ${s.branches}, сборка ${s.version ?? 'R1, будет перенесён'}${s.version ? (s.version === ENGINE_VERSION ? ', совместимо' : ', совместимость проверится повтором') : ''}`))))] : null,
+    marks.length ? [h('h2', {}, 'Точки'), h('div', { class: 'slots', id: 'points' }, marks.map((s) => h('div', { class: 'inline' }, h('button', { onclick: async () => { const t = await loadSlot(s); if (t) inspectText(t, 'Точка', true); else say('Эта запись повреждена.', 'error'); } }, h('strong', {}, s.title || 'Опыт'), h('span', {}, `${new Date(s.at).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })}, такт ${s.tick}, ветвей: ${s.branches}`)), h('button', { class: 'icon', 'aria-label': `Удалить точку: ${s.title}`, onclick: async () => { if (await confirmDialog('Удалить точку?', 'Из браузера она исчезнет насовсем.', 'Удалить')) { await dropPoint(s.key); home(); } } }, '×'))))] : null,
+    old ? h('p', {}, 'В этом браузере лежит автосохранение прежней версии игры. ', h('button', { id: 'oldSave', onclick: () => { const t = old(); if (t) inspectText(t, 'Автосохранение прототипа'); else say('Запись пуста.', 'error'); } }, 'Посмотреть и перенести')) : null,
     h('div', { class: 'row lead-row' }, h('button', { id: 'construct', onclick: constructorDialog }, 'Собрать свой мир'), h('button', { id: 'axes', onclick: axesDialog }, 'Оси мира')),
     own.list.length ? [h('h2', {}, 'Свои сценарии'), h('div', { class: 'cards', id: 'shelf' }, own.list.map((x) => h('div', { class: 'card-wrap' }, h('button', { class: 'card', onclick: () => playScenario(x.scenario) }, h('strong', {}, x.scenario.title), h('span', {}, x.scenario.text || x.scenario.goal.label)), h('button', { class: 'icon', 'aria-label': `Убрать из каталога: ${x.scenario.title}`, onclick: async () => { if (await confirmDialog(`Убрать «${x.scenario.title}»?`, 'Сценарий исчезнет из этого браузера. Файл, если вы его сохраняли, останется.', 'Убрать')) { await dropFromShelf(x.id); home(); } } }, '×'))))] : null, own.bad ? h('p', { class: 'warn' }, `Записей каталога, которые не читаются: ${own.bad}.`) : null,
     groups.map((g) => [h('h2', {}, g), h('div', { class: 'cards' }, Object.entries(SCENARIOS).filter(([, s]) => s.group === g).map(([k, s]) => h('button', { class: 'card' + (k === 'orbit' ? ' first' : ''), 'data-scenario': k, onclick: () => startScenario(k) }, h('strong', {}, s.title), h('span', {}, s.text))))]),

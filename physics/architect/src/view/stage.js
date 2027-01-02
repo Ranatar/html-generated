@@ -98,7 +98,7 @@ export function createStage(canvas, camera) {
       const to = home.get(m.to), R = m.speed * (d.society.now - m.t), way = to && sub(to, m.x), l = way ? norm(way) : 0; if (!(l > 0)) continue; // точка — место фронта на пути к получателю
       const s = camera.project(add(m.x, scale(way, Math.min(1, R / l)))); if (s) { g.fillStyle = 'rgba(160,226,190,.95)'; g.beginPath(); g.arc(s.x, s.y, 2.6, 0, 7); g.fill(); }
     }
-    for (const q of d.society.probes) { const s = camera.project(q.x), to = at.get(q.target)?.x; if (!s) continue; if (to) line([q.x, to], 'rgba(232,214,160,.28)', 1, [3, 5]); g.fillStyle = '#f0dca0'; g.beginPath(); g.moveTo(s.x, s.y - 5); g.lineTo(s.x + 4, s.y + 4); g.lineTo(s.x - 4, s.y + 4); g.closePath(); g.fill(); if (d.layers.labels && q.people) label(`${q.people} чел.`, s.x + 7, s.y + 4, 'rgba(240,226,180,.9)', 11); }
+    for (const q of d.society.probes) { const s = camera.project(q.x), to = at.get(q.target)?.x; if (!s) continue; hits.push({ id: q.id, x: s.x, y: s.y, R: 5, z: s.z }); if (to) line([q.x, to], 'rgba(232,214,160,.28)', 1, [3, 5]); g.fillStyle = '#f0dca0'; g.beginPath(); g.moveTo(s.x, s.y - 5); g.lineTo(s.x + 4, s.y + 4); g.lineTo(s.x - 4, s.y + 4); g.closePath(); g.fill(); if (d.layers.labels && q.people) label(`${q.people} чел.`, s.x + 7, s.y + 4, 'rgba(240,226,180,.9)', 11); }
     const seats = new Map(); for (const q of d.society.groups) seats.set(q.body, (seats.get(q.body) ?? 0) + 1);
     for (const [id, n] of seats) { const s = at.get(id) && camera.project(at.get(id).x); if (!s) continue; for (let i = 0; i < Math.min(n, 6); i++) { g.fillStyle = '#a0e2be'; g.fillRect(s.x + 9 + i * 6, s.y - 12, 4, 4); } }
   }
@@ -150,6 +150,8 @@ export function createStage(canvas, camera) {
       if (taken.some((t) => Math.abs(t.x - n.x) < (t.w + n.w) / 2 && Math.abs(t.y - y) < 15)) continue;
       taken.push({ x: n.x, y, w: n.w }); label(n.b.name.slice(0, 28), n.x, y, n.b.id === d.selected ? INK : 'rgba(215,221,234,.82)', 13, 'center'); break;
     }
+    const mark = (id, x, R) => { const s = camera.project(x); if (s) hits.push({ id, x: s.x, y: s.y, R: Math.min(40, Math.max(6, R * s.k)), z: s.z }); };
+    for (const q of d.structures?.gates ?? []) { mark(q.id, q.a.x, q.a.r); mark(q.id, q.b.x, q.b.r); } for (const q of d.structures?.strings ?? []) mark(q.id, scale(add(q.a, q.b), 0.5), 0); for (const q of d.structures?.zones ?? []) mark(q.id, q.x, 0);
     if (d.cosmos) hits.push(...drawCosmos(g, camera, { ...d.cosmos, selected: d.selected, labels: d.layers.labels }));
     if (d.cosmos && d.speculative) drawSpeculative(g, W, H, d.cosmos.cosmos, d.speculative);
     for (const q of d.instruments) { const s = camera.project(q.x); if (s) { g.strokeStyle = 'rgba(176,160,240,.95)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(s.x - 6, s.y + 5); g.lineTo(s.x, s.y - 6); g.lineTo(s.x + 6, s.y + 5); g.closePath(); g.stroke(); if (d.layers.labels) label(q.name, s.x, s.y + 19, 'rgba(196,186,244,.9)', 12, 'center'); } }

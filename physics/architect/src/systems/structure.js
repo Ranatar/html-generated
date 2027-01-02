@@ -1,9 +1,10 @@
 // Возникновение структуры (§7.3): периодическая сетка газа в сопутствующих координатах и параметрическая лестница
 // гало → облако → звезда и диск → планеты. Поток через грань считается один раз и с разным знаком входит в соседей.
+import { COEFFICIENTS } from '../laws/coefficients.js';
 import { normal2 } from '../core/philox.js';
 
-const SOUND = 4e-3;  // квадрат скорости звука на градус
-const GAMMA = 2 / 3; // нагрев сжатием: T ~ ρ^(2/3)
+const SOUND = COEFFICIENTS.gas.sound;  // квадрат скорости звука на градус
+const GAMMA = COEFFICIENTS.gas.gamma; // нагрев сжатием: T ~ ρ^(2/3)
 const KEEP = 8;      // сколько поколений звёзд гало помнит по отдельности
 const idx = (n, i, j) => ((i + n) % n) * n + (j + n) % n;
 
@@ -165,12 +166,12 @@ function ladder(q0, p, t, events, back) {
   let q = q0;
   const alive = (q.stars.length ? q.stars : []).map((s) => {
     if (s.alive && !s.planets && s.disk > 0 && t >= s.born + p.planetTime && !s.tried) {
-      const m = s.disk * p.planetShare * Math.min(1, s.metal / 0.02); // планетам нужны тяжёлые элементы: у первых звёзд их нет
+      const m = s.disk * p.planetShare * Math.min(1, s.metal / COEFFICIENTS.gas.planetMetal); // планетам нужны тяжёлые элементы: у первых звёзд их нет
       events.push(m > 0 ? { kind: 'structure.planets', participants: [q.id], causes: [s.event], ruleId: 'structure.planets', facts: { mass: m, metal: s.metal, disk: s.disk } } : { kind: 'structure.barren', participants: [q.id], causes: [s.event], ruleId: 'structure.planets', facts: { metal: s.metal, disk: s.disk } });
       s = { ...s, planets: m, disk: s.disk - m, tried: true };
     }
     if (s.alive && t >= s.born + p.starLife) {
-      const m = s.m * p.starEject, z = m * Math.min(1, s.metal + 0.1);
+      const m = s.m * p.starEject, z = m * Math.min(1, s.metal + COEFFICIENTS.gas.yield);
       back(m, z);
       events.push({ kind: 'structure.died', participants: [q.id], causes: [s.event], ruleId: 'structure.star', facts: { mass: s.m, ejected: m, metal: z / m } });
       s = { ...s, m: s.m - m, alive: false };
@@ -183,7 +184,7 @@ function ladder(q0, p, t, events, back) {
     if (old) q = { ...q, stars: q.stars.filter((s) => s !== old), past: { count: q.past.count + 1, m: q.past.m + old.m, disk: q.past.disk + old.disk, planets: q.past.planets + old.planets, heavy: q.past.heavy + old.metal * (old.m + old.disk + old.planets) } };
   }
   if (t >= q.next && q.gas > p.cloudMass) {
-    const m = q.gas * p.starPart, disk = m * 0.1;
+    const m = q.gas * p.starPart, disk = m * COEFFICIENTS.gas.diskShare;
     events.push({ kind: 'structure.star', participants: [q.id], causes: [q.event], ruleId: 'structure.star', facts: { mass: m - disk, disk, metal: q.metal, halo: haloMass(q), first: !q.stars.length } });
     q = { ...q, gas: q.gas - m, next: t + p.cloudTime, stars: [...q.stars, { m: m - disk, disk, planets: 0, metal: q.metal, born: t, event: null, alive: true, tried: false }] };
   }

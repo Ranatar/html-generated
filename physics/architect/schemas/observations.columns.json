@@ -60,6 +60,11 @@
    "name": "threshold",
    "type": "number",
    "note": "порог"
+  },
+  {
+   "name": "gain",
+   "type": "number",
+   "note": "калибровка: во сколько раз показание больше отклика"
   }
  ]
 }

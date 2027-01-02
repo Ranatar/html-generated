@@ -15,8 +15,8 @@ import { metricsCsv, report } from '../src/io/tables.js';
 import { dossierFile, editDossier, equivalence, makeDossier, readDossier, runExperiment } from '../src/io/thesis.js';
 import { readScenario, scenarioFile, verify } from '../src/scenarios/editor.js';
 import { SCENARIOS } from '../src/scenarios/catalog.js';
-import { act, clone, cosmic, dirty, GAUGE, go, host, LAW, make, mixedCosmos, must, order, reload, rich, rng, sameFuture, SCHEMA } from './audit-E-kit.mjs';
-import { BUILD, command, tools } from './audit-E-commands.mjs';
+import { act, clone, cosmic, dirty, GAUGE, go, host, LAW, make, mixedCosmos, must, order, reload, rich, rng, sameFuture, SCHEMA } from './sweep-e-kit.mjs';
+import { BUILD, command, tools } from './sweep-e-commands.mjs';
 
 const of = (es, k) => es.filter((e) => e.kind === k), count = Object.keys;
 /** Ворота на пути тела: оно войдёт через несколько тактов. */

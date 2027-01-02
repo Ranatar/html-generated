@@ -30,7 +30,7 @@ export function buildNetRight(root) {
   root.prepend(node, world); let nodeKey = '', tableKey = '', kind = '';
   app.listeners.add(() => {
     const f = app.frame, n = f && !f.empty ? f.net : null; show(world, !!n); const x = n?.nodes.find((q) => q.id === app.selected); show(node, !!x); if (!n) { kind = ''; return; }
-    text(label, n.label); if (kind !== f.gen + n.kind) { kind = f.gen + n.kind; passport.replaceChildren(passport.firstChild, passportOf(n.passport)); }
+    text(label, n.label); if (kind !== f.gen + n.kind) { kind = f.gen + n.kind; passport.replaceChildren(passport.firstChild, passportOf(n.passport), PARADIGMS[n.kind]?.quorumNote ? h('p', { class: 'dim' }, PARADIGMS[n.kind].quorumNote) : ''); }
     now.set([...Object.entries(n.measures).filter(([k]) => NET_METRICS[k] && !NET_METRICS[k].hidden).map(([k, v]) => [NET_METRICS[k].label, v === null ? 'нет' : num(v, 4)]), ...n.facts].filter(([k], i, all) => all.findIndex((q) => q[0] === k) === i));
     const tk = JSON.stringify(n.tables); if (tk !== tableKey) { tableKey = tk; const top = [...tables.children].map((c) => c.open); tables.replaceChildren(...n.tables.map((t, i) => h('details', { open: top[i] ?? i === 0 }, h('summary', {}, t.title), t.rows.length ? h('div', { class: 'short-table' }, table(t.head, t.rows)) : h('p', { class: 'dim' }, 'Пока пусто.')))); }
     if (!x) { nodeKey = ''; return; }

@@ -8,6 +8,8 @@ export const AXES = {
   space: { label: 'Пространство', options: { metric: 'непрерывная метрика', lattice: 'решётка', graph: 'граф отношений', cost: 'расстояние как стоимость пути' } },
   time: { label: 'Время', options: { global: 'общий шаг', local: 'местные часы', partial: 'частичный порядок событий', periodic: 'периодическая фаза' } },
   causation: { label: 'Причинность', options: { strict: 'детерминированные переходы', chance: 'вероятностные правила', goal: 'цель и прогноз' } },
+  status: { label: 'Чем является случайность', options: { none: 'её нет', world: 'свойство самого мира', ignorance: 'незнание наблюдателя' } },
+  recall: { label: 'Где память', options: { none: 'в модели нет', body: 'в телах', stream: 'в самом переживании', record: 'в записях и событиях' } },
   mind: { label: 'Сознание', options: { none: 'в модели нет', derived: 'производно', basic: 'фундаментально', own: 'отдельный сорт' } },
   emergence: { label: 'Эмерджентность', options: { none: 'нет', described: 'описание наблюдателем', macro: 'производное макросостояние', acting: 'отдельный закон с обратным действием' } },
   identity: { label: 'Тождество', options: { body: 'непрерывность тела', cause: 'причинная цепь', memory: 'воспоминания', form: 'структура' } },
@@ -18,20 +20,20 @@ export const AXES = {
   arrows: { label: 'Связь тела и переживания', options: { none: 'нет стрелок', down: 'тело → переживание', both: 'в обе стороны' } },
   source: { label: 'Источник опыта', options: { given: 'есть начальный поток', rule: 'есть правило возникновения', none: 'нет ни того, ни другого' } },
 };
-const base = { primary: ['matter'], count: 'one', space: 'graph', time: 'global', causation: 'strict', mind: 'none', emergence: 'none', identity: 'body', laws: 'fixed', cosmology: 'none', solver: 'links', balance: 'closed', arrows: 'none', source: 'given' };
+const base = { primary: ['matter'], count: 'one', space: 'graph', time: 'global', causation: 'strict', status: 'none', recall: 'none', mind: 'none', emergence: 'none', identity: 'body', laws: 'fixed', cosmology: 'none', solver: 'links', balance: 'closed', arrows: 'none', source: 'given' };
 /** Где на осях стоят рабочие модели. open — куда ведёт: лаборатория конечных миров или событийный мир. */
 export const MODELS = {
-  materialism: { label: 'Материализм', open: 'lab', axes: { ...base, mind: 'derived' } },
-  idealism: { label: 'Идеализм', open: 'net', axes: { ...base, primary: ['experience'], causation: 'chance', mind: 'basic', identity: 'memory' } },
-  panpsychism: { label: 'Панпсихизм', open: 'net', axes: { ...base, primary: ['neutral', 'experience'], mind: 'basic', emergence: 'macro', causation: 'chance' } },
-  dualism: { label: 'Дуализм', open: 'lab', axes: { ...base, primary: ['matter', 'experience'], count: 'two', mind: 'own', arrows: 'both', balance: 'external' } },
-  process: { label: 'Процессуальная философия', open: 'net', axes: { ...base, primary: ['events'], time: 'partial', identity: 'cause' } },
-  information: { label: 'Информационная онтология', open: 'net', axes: { ...base, primary: ['states'], space: 'cost', identity: 'form' } },
-  emergentism: { label: 'Эмерджентизм', open: 'net', axes: { ...base, emergence: 'acting', causation: 'chance' } },
-  holography: { label: 'Голографический принцип', open: 'net', axes: { ...base, primary: ['states'], space: 'lattice', identity: 'form', causation: 'chance' } },
+  materialism: { label: 'Материализм', open: 'lab', axes: { ...base, mind: 'derived', recall: 'body' } },
+  idealism: { label: 'Идеализм', open: 'net', axes: { ...base, primary: ['experience'], causation: 'chance', status: 'world', recall: 'stream', mind: 'basic', identity: 'memory' } },
+  panpsychism: { label: 'Панпсихизм', open: 'net', axes: { ...base, primary: ['neutral', 'experience'], mind: 'basic', emergence: 'macro', causation: 'chance', status: 'world', recall: 'stream' } },
+  dualism: { label: 'Дуализм', open: 'lab', axes: { ...base, primary: ['matter', 'experience'], count: 'two', mind: 'own', recall: 'stream', arrows: 'both', balance: 'external' } },
+  process: { label: 'Процессуальная философия', open: 'net', axes: { ...base, primary: ['events'], time: 'partial', recall: 'record', identity: 'cause' } },
+  information: { label: 'Информационная онтология', open: 'net', axes: { ...base, primary: ['states'], space: 'cost', recall: 'record', identity: 'form' } },
+  emergentism: { label: 'Эмерджентизм', open: 'net', axes: { ...base, emergence: 'acting', causation: 'chance', status: 'world', recall: 'record' } },
+  holography: { label: 'Голографический принцип', open: 'net', axes: { ...base, primary: ['states'], space: 'lattice', identity: 'form', causation: 'chance', status: 'world', recall: 'record' } },
   neutral: { label: 'Нейтральный монизм', open: 'lab', axes: { ...base, primary: ['neutral'], mind: 'derived' } },
   pluralism: { label: 'Плюрализм', open: 'lab', axes: { ...base, primary: ['matter', 'neutral', 'events'], count: 'many' } },
-  agent: { label: 'Агент с целью', open: 'net', axes: { ...base, causation: 'goal', space: 'cost', mind: 'derived' } },
+  agent: { label: 'Агент с целью', open: 'net', axes: { ...base, causation: 'goal', space: 'cost', recall: 'body', mind: 'derived' } },
 };
 
 /** Проверить выбор по всем осям. Решения таблицы §8.4: ошибка — нельзя, предупреждение — можно как контрольный опыт, info — почему можно. */
@@ -46,6 +48,9 @@ export function checkAxes(a) {
   if (a.arrows !== 'none' && a.count === 'one') say('arrows', 'arrows', 'Стрелки между телом и переживанием есть только там, где это два сорта.', 'Выберите дуализм или уберите стрелки.');
   if (a.primary.includes('experience') && a.primary.length === 1 && a.source === 'none') say('void', 'source', 'Нет ни начального потока, ни правила, по которому опыт возник бы: мир пуст.', 'Это допустимый контрольный опыт.', 'warning');
   if (a.mind === 'own' && a.count === 'one') say('mind', 'mind', 'Отдельный сорт сознания — это уже второе начало.', 'Выберите дуализм или сделайте сознание производным либо фундаментальным.');
+  if (a.causation === 'chance' && a.status === 'none') say('status', 'status', 'Переходы случайны, а случайность объявлена несуществующей.', 'Уточните, что она такое: свойство мира или незнание наблюдателя.');
+  if (a.causation === 'strict' && a.status === 'world') say('status', 'status', 'Описание детерминировано: случайности в самом мире взяться неоткуда.', 'Назовите её незнанием наблюдателя или сделайте переходы вероятностными.');
+  if (a.mind !== 'none' && a.identity === 'memory' && a.recall === 'none') say('recall', 'recall', 'Тождество держится на воспоминаниях, а памяти в модели нет.', 'Укажите, где хранится память.');
   if (a.causation === 'chance') say('chance', 'causation', 'Правила вероятностные. Зерно делает опыт повторимым, но не отвечает, есть ли случайность в самом мире.', 'Уточните это в выводе: случайность мира или незнание наблюдателя.', 'info');
   if (a.time === 'periodic') say('loop', 'time', 'Период геометрии не замыкает причины: события новых циклов не становятся прежними.', undefined, 'info');
   if (a.primary.includes('matter') && ['described', 'macro'].includes(a.emergence)) say('weak', 'emergence', 'Материализм со слабой эмерджентностью совместим: свойства целого вычисляются по носителям.', undefined, 'info');

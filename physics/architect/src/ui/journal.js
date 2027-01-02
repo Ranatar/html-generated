@@ -59,7 +59,8 @@ const T = {
   'channel.sent': (e) => `Канал «${e.facts.name}»: ${e.facts.carries === 'mass' ? `отправлено ${num(e.facts.amount, 3)} вещества с «${e.facts.sourceName}»` : 'отправлен сигнал'}`,
   'channel.delivered': (e) => `Канал «${e.facts.name}»: ${e.facts.carries === 'mass' ? `${num(e.facts.amount, 3)} вещества дошло до «${e.facts.targetName}»` : 'сигнал принят'}, в пути ${num(e.facts.delay, 4)}`,
   'channel.dry': (e) => `Канал «${e.facts.name}»: отправлять нечего`, 'channel.lost': (e) => `Канал «${e.facts.name}»: получателя нет, посылка потеряна`,
-  'instrument.added': (e) => `Поставлен прибор «${e.facts.name}»`, 'instrument.removed': (e) => `Снят прибор «${e.facts.name}»`,
+  'instrument.added': (e) => `Поставлен прибор «${e.facts.name}»`, 'instrument.edited': (e) => `Настроен прибор «${e.facts.name}»${e.facts.after.broken === true ? ': неисправен' : e.facts.after.broken === false ? ': снова работает' : ''}`, 'instrument.removed': (e) => `Снят прибор «${e.facts.name}»`,
+  'world.halted': (e) => `Мир остановлен. ${e.facts.message}`,
   'task.started': () => 'Начата попытка',
   'task.done': (e) => `Задание выполнено. ${e.facts.reason}`, 'task.failed': (e) => `Задание не выполнено. ${e.facts.reason}`, 'task.cancelled': (e) => `Задание отменено. ${e.facts.reason ?? ''}`,
 };
@@ -68,7 +69,7 @@ export const ORIGIN = { law: 'закон', author: 'правка', scenario: 'с
 
 export const CATEGORIES = {
   all: ['Все события', () => true], motion: ['Столкновения', (k) => /^(body\.merged|tracer|compact)/.test(k)], stars: ['Звёзды и газ', (k) => /^(star|cloud|quasar)/.test(k)], climate: ['Климат', (k) => /^climate/.test(k)],
-  galaxies: ['Галактики', (k) => /^galaxy/.test(k)], signals: ['Сигналы и приборы', (k) => /^(signal|instrument)/.test(k)], space: ['Пространство и структура', (k) => /^(space|structure)/.test(k)], domains: ['Области и каналы', (k) => /^(domain|channel)/.test(k)], ...LIVING_CATEGORIES, ...MORE_CATEGORIES, ...R6_CATEGORIES, author: ['Мои правки', (k, e) => e.origin === 'author' && !k.startsWith('task')], tasks: ['Задания', (k) => /^task/.test(k)],
+  galaxies: ['Галактики', (k) => /^galaxy/.test(k)], signals: ['Сигналы и приборы', (k) => /^(signal|instrument)/.test(k)], space: ['Пространство и структура', (k) => /^(space|structure)/.test(k)], domains: ['Области и каналы', (k) => /^(domain|channel)/.test(k)], ...LIVING_CATEGORIES, ...MORE_CATEGORIES, ...R6_CATEGORIES, errors: ['Ошибки и остановки', (k) => /halted$|^nest\.(slowed|exhausted)|^(probe|channel|gate)\.lost|^task\.failed/.test(k)], author: ['Мои правки', (k, e) => e.origin === 'author' && !k.startsWith('task')], tasks: ['Задания', (k) => /^task/.test(k)],
 };
 /** Правило, по которому случилось событие, — словами. */
 export const RULE_TEXT = {

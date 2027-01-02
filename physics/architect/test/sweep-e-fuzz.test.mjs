@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { physicalHash } from '../src/core/world.js';
 import { apply } from '../src/core/commands.js';
 import { step } from '../src/core/step.js';
-import { clone, dirty, make, mixedCosmos, order, reload, rich, rng } from './audit-E-kit.mjs';
-import { command, tools } from './audit-E-commands.mjs';
+import { clone, dirty, make, mixedCosmos, order, reload, rich, rng } from './sweep-e-kit.mjs';
+import { command, tools } from './sweep-e-commands.mjs';
 
 const RUNS = Number(process.env.FUZZ ?? 3), FROM = Number(process.env.SEED ?? 1);
 const names = (c) => (c.kind === 'batch' ? c.payload.commands.flatMap(names) : c.kind === 'domain.command' ? ['domain.command', ...names(c.payload.command)] : [c.kind]);

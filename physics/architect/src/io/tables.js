@@ -36,8 +36,8 @@ export function metricsCsv(frame, series) {
   }
   return csv(METRIC_COLUMNS, rows);
 }
-export const OBSERVATION_COLUMNS = ['branch_id', 'instrument_id', 'instrument_name', 'kind', 'signal_id', 'emitted', 'received', 'delay', 'distance', 'value', 'threshold'];
-export const observationsCsv = (frame) => csv(OBSERVATION_COLUMNS, frame.instruments.flatMap((i) => i.log.map((r) => [frame.branch, i.id, i.name, i.kind, r.signal, r.emitted, r.received, r.received - r.emitted, r.distance, r.value, r.threshold])));
+export const OBSERVATION_COLUMNS = ['branch_id', 'instrument_id', 'instrument_name', 'kind', 'signal_id', 'emitted', 'received', 'delay', 'distance', 'value', 'threshold', 'gain'];
+export const observationsCsv = (frame) => csv(OBSERVATION_COLUMNS, frame.instruments.flatMap((i) => i.log.map((r) => [frame.branch, i.id, i.name, i.kind, r.signal, r.emitted, r.received, r.received - r.emitted, r.distance, r.value, r.threshold, r.gain ?? 1])));
 
 /** Серия: строка — один опыт, порядок задан планом. */
 export const seriesCsv = (plan, rows) => csv(SERIES_COLUMNS, seriesRows(plan, rows));
