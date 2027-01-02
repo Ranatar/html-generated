@@ -2,7 +2,8 @@
 // одно правило — несколько толкований. Опыт судит о формализации и её ожидании, а не об истинности тезиса:
 // поля для «рейтинга истинности» в формате нет, и файл с таким полем не читается.
 import { hashOf, canon } from '../core/canon.js';
-import { createWorld, physicalHash, timeOf } from '../core/world.js';
+import { physicalHash, timeOf } from '../core/world.js';
+import { beginWorld } from '../scenarios/begin.js';
 import { step } from '../core/step.js';
 import { diag, ENGINE_VERSION } from '../laws/params.js';
 import { measure, METRICS, valueOf } from '../history/recorder.js';
@@ -37,7 +38,7 @@ export function checkDossier(d) {
   if (!only(d, 'top', '')) return ds; const s = d.source;
   if (only(s, 'source', 'source') && !(word(s.system, 60) && word(s.concept) && text(s.title, 300) && word(s.revision, 60) && (s.participants === undefined || list(s.participants, (p) => p && word(p.kind, 40) && text(p.name, 300) && (p.id === undefined || text(p.id, 120)) && Object.keys(p).every((k) => ['kind', 'name', 'id'].includes(k)), 50)) && ['method', 'seed'].every((k) => s[k] === undefined || text(s[k])))) bad('source', 'У источника есть система, номер концепции, название и редакция.');
   const rules = new Map(), forms = new Map(), theses = new Map(); if (!Array.isArray(d.rules) || d.rules.length > LIMITS.rules || !Array.isArray(d.theses) || d.theses.length > LIMITS.theses || !Array.isArray(d.experiments) || d.experiments.length > LIMITS.experiments || !Array.isArray(d.equivalences) || d.equivalences.length > LIMITS.experiments) return [...ds, diag('thesis.shape', '', 'В досье нужны списки тезисов, правил, опытов и сравнений.')];
-  d.rules.forEach((r, i) => { const p = `rules[${i}]`; if (!only(r, 'rule', p)) return; if (!ID(r.id) || rules.has(r.id)) return void bad(`${p}.id`, 'ID правила пуст или повторяется.'); rules.set(r.id, r); if (!Number.isSafeInteger(r.version) || r.version < 1 || !word(r.title, 300) || !text(r.note)) return void bad(p, 'У правила есть версия, название и пояснение.'); let made; try { made = createWorld(r.config); } catch { made = { world: null, diagnostics: [diag('config', '', 'Описание мира составлено неверно.')] }; } if (!made.world) ds.push(...made.diagnostics.map((x) => ({ ...x, path: `${p}.config.${x.path}` }))); });
+  d.rules.forEach((r, i) => { const p = `rules[${i}]`; if (!only(r, 'rule', p)) return; if (!ID(r.id) || rules.has(r.id)) return void bad(`${p}.id`, 'ID правила пуст или повторяется.'); rules.set(r.id, r); if (!Number.isSafeInteger(r.version) || r.version < 1 || !word(r.title, 300) || !text(r.note)) return void bad(p, 'У правила есть версия, название и пояснение.'); let made; try { made = beginWorld(r.config); } catch { made = { world: null, diagnostics: [diag('config', '', 'Описание мира составлено неверно.')] }; } if (!made.world) ds.push(...made.diagnostics.map((x) => ({ ...x, path: `${p}.config.${x.path}` }))); });
   d.theses.forEach((t, i) => {
     const p = `theses[${i}]`; if (!only(t, 'thesis', p)) return; if (!ID(t.id) || theses.has(t.id)) return void bad(`${p}.id`, 'Номер тезиса пуст или повторяется.'); theses.set(t.id, t); if (!word(t.text, LIMITS.text) || !['kind', 'novelty', 'interpretation'].every((k) => text(t[k])) || !texts(t.related) || !texts(t.limits) || !texts(t.comments) || !Array.isArray(t.forms) || t.forms.length > LIMITS.forms) return void bad(p, 'Тезис — текст, толкование, ограничения, комментарии и формализации.'); const own = new Set();
     t.forms.forEach((f, j) => {
@@ -87,7 +88,7 @@ export const judge = (e, x) => (e === null || x === null || !Number.isFinite(x) 
 const say = (x, unit) => `${String(Number(x.toPrecision(6))).replace('.', ',')}${unit ? ' ' + unit : ''}`;
 const formOf = (d, t, f) => thesis(d, t)?.forms.find((x) => x.id === f) ?? null;
 /** Мир, с которого начинается опыт над формализацией. */
-export function worldOf(d, t, f) { const form = formOf(d, t, f), rule = form && d.rules.find((r) => r.id === form.rule); return rule ? { form, rule, ...createWorld(rule.config) } : { world: null, diagnostics: [diag('thesis.form', 'form', 'Такой формализации нет.')] }; }
+export function worldOf(d, t, f) { const form = formOf(d, t, f), rule = form && d.rules.find((r) => r.id === form.rule); return rule ? { form, rule, ...beginWorld(rule.config) } : { world: null, diagnostics: [diag('thesis.form', 'form', 'Такой формализации нет.')] }; }
 
 /**
  * Записать опыт. root и head — начало и нынешний такт сыгранной ветви; at — мир в объявленный момент ожидания.

@@ -323,3 +323,13 @@
 Запросы: `peek {branch, tick}` — другая ветвь в тот же момент, сокращённым кадром; `translate {to}` — таблица перевода профиля и описание нового мира; `events {from, limit}` — хроника целиком; `compare {…, align, body}` — с совмещением по виду события; `export {only: 'branch', view}`; `inspect {text, stages}`; `commit {readonly}`. Закрытым ролям `peek`, `translate` и `events` недоступны.
 
 Закон в `laws/modules.js` объявляет `requires, provides, conflicts, reads, writes, phase, parameters, observables, tests, status`; `reads[поле].still` — поле существует и без пишущего закона. Карточку нового закона (`dev/cards.mjs`) требует `npm run release`.
+
+## 0.8
+
+- `scenarios/begin.js`: `beginWorld(config)` — `createWorld` либо `{start: мир, rules?}`; `startOf(w)` — описание начала по миру; `firstTick(w)`.
+- `laws/translate.js`: `translateWorld(w, to)` → `{config: {start}, table, lost, notes, ds}`.
+- `paradigms/collective.js`: `watch(прежнее, {ids, hits, memory, at, time, tau, h, t, emit})` → `{counters, flows, groups}`; лежит в `world.watch` или `world.net.watch`, в хеш не входит.
+- Встреча галактик: `encounters[].tide = [отдала a, отдала b]`, если обмен включён.
+- Корабль-перехватчик: `probes[]` с `cargo: {kind: 'catch'}`, `target` — ID корабля. События `probe.chasing`, `probe.caught`, `probe.missed`.
+- Кадр: `rootTick`, `watch`. Запрос `scenario.base` → `{config: {start}}`.
+- Камера: `cam.fly(on)`, `cam.look`, `cam.move(вперёд, вправо, вверх)`.

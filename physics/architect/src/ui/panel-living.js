@@ -73,10 +73,11 @@ export function buildLiving(root) {
 
 /** Слева: сводка групп и кораблей в пути — чтобы найти их, не перебирая планеты. */
 export function buildLivingLeft() {
-  const box = h('div', { id: 'people' }), title = h('h2', {}, 'Группы'), ul = h('ul', { class: 'bodies' }), way = h('p', { class: 'dim' }), ships = h('ul', { class: 'bodies', id: 'ships' }); box.append(title, ul, way, ships); let key = '', shipKey = '';
+  const box = h('div', { id: 'people' }), title = h('h2', {}, 'Группы'), ul = h('ul', { class: 'bodies' }), way = h('p', { class: 'dim' }), ships = h('ul', { class: 'bodies', id: 'ships' }); const clubs = h('ul', { class: 'log', id: 'clubs' }); box.append(title, ul, clubs, way, ships); let key = '', shipKey = '';
   app.listeners.add(() => {
     const f = app.frame, s = f && !f.empty && !(f.cosmos && !f.domain) ? f.society : null; show(box, !!s); if (!s) return;
     const k = [f.gen, app.selected, s.groups.map((g) => g.id + g.name + g.people + g.body).join()].join('|'); if (k !== key && !ul.contains(document.activeElement)) { key = k; ul.replaceChildren(...s.groups.map((g) => h('li', {}, h('button', { 'aria-pressed': String(app.selected === g.body), onclick: () => { app.selected = g.body; app.panel = 'right'; refresh(true); } }, h('i', { class: 'dot group' }), h('b', {}, g.name), h('span', {}, String(g.people)))))); }
+    clubs.replaceChildren(...(f.watch?.groups ?? []).map((c) => h('li', {}, `Коллектив: ${c.members.map(nameOf).join(', ')}. Записей на всех ${c.memory}, держится ${num(f.t - c.born, 3)} ${units().T}`))); show(clubs, !!f.watch?.groups.length);
     text(way, `${s.groups.length ? '' : s.ended ? 'Цивилизации больше нет. ' : 'Групп пока нет. '}В пути: передач ${s.messages.length}, кораблей ${s.probes.length}.`);
     const pk = s.probes.map((q) => q.id + q.target + (q.take ?? '')).join() + s.groups.map((g) => g.id + g.tech.length).join(); if (pk !== shipKey && !ships.contains(document.activeElement)) { shipKey = pk; ships.replaceChildren(...s.probes.slice(0, 20).map((q) => h('li', {}, h('button', { 'data-probe': q.id, onclick: () => probeDialog(q.id) }, h('i', { class: 'dot probe' }), h('b', {}, `${CARGO[q.cargo]}${q.people ? `, ${q.people}` : ''}`), h('span', {}, `→ ${nameOf(q.target)}`))))); }
   });

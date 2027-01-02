@@ -4,13 +4,15 @@ import { hashOf } from '../core/canon.js';
 import { physicalHash, checkBody, RULES, LIMITS, withReference } from '../core/world.js';
 import { INSTRUMENTS } from '../observation/signals.js';
 import { KIND_INFO, buildParts } from '../laws/components.js';
-import { ADDED_IN_4, ADDED_IN_5, ADDED_IN_6, ADDED_IN_7, PROFILES, ENGINE_VERSION, checkParam, defaultsOf, diag } from '../laws/params.js';
+import { ADDED_IN_4, ADDED_IN_5, ADDED_IN_6, ADDED_IN_7, ADDED_IN_8, PROFILES, ENGINE_VERSION, checkParam, defaultsOf, diag, legacyOf } from '../laws/params.js';
 import { isVec3 } from '../core/vec.js';
 import { cmpId } from '../core/ids.js';
 import { checkCosmos, COSMIC } from '../core/cosmos.js';
 import { checkRules, ROLES } from '../roles/roles.js';
 import { validStudy } from '../roles/study.js';
 import { validStructures, present } from '../systems/structures.js';
+import { mismatch } from '../paradigms/base.js';
+import { soundWatch, watchSpec } from '../paradigms/collective.js';
 import { checkNet, EVENT } from '../paradigms/index.js';
 import { TASKS } from '../scenarios/tasks.js';
 import { validHabitat, LIFE_RULES, LIFE_LIMITS } from '../systems/life.js';
@@ -67,7 +69,7 @@ const nat = (x, max = MAX_TICK) => Number.isSafeInteger(x) && x >= 0 && x <= max
 const isCommand = (c) => c && typeof c === 'object' && typeof c.id === 'string' && nat(c.tick) && Number.isFinite(c.seq) && typeof c.kind === 'string';
 
 /** Все поля мира и тела. Лишнее поле в хеш не попало бы, и файл молча значил бы не то, что в нём написано. */
-const WORLD_FIELDS = new Set('format,schema,engine,rules,worldId,branchId,profile,seed,step,params,tick,revision,halted,entities,pending,applied,counters,ledger,reference,encounters,signals,instruments,trace,tasks,party,net,structures,study,nested,outer,exotic,laws,gauges,cosmos,life,minds,society'.split(','));
+const WORLD_FIELDS = new Set('format,schema,engine,rules,worldId,branchId,profile,seed,step,params,tick,revision,halted,entities,pending,applied,counters,ledger,reference,encounters,signals,instruments,trace,tasks,party,net,structures,study,nested,outer,exotic,laws,gauges,cosmos,life,minds,society,watch'.split(','));
 const BODY_FIELDS = new Set('id,line,kind,name,m,r,x,v,spin,heat,parents,tracer,star,dwarf,pulsar,quasar,climate,galaxy,halo,cloud'.split(','));
 /** Полная проверка мира из файла: типы, длины, конечность, уникальность ID, ссылки. */
 export function checkWorld(w, path = 'world') {
@@ -114,6 +116,7 @@ export function checkWorld(w, path = 'world') {
   if (!ds.length && w.life !== undefined && !sound(() => JSON.stringify(w.life.rules) === JSON.stringify(LIFE_RULES) && nat(w.life.counters.line) && nat(w.life.counters.step) && Number.isFinite(w.life.acc) && w.life.acc >= 0 && Array.isArray(w.life.list) && w.life.list.length <= LIFE_LIMITS.habitats && new Set(w.life.list.map((h) => h.body)).size === w.life.list.length && w.life.list.every((h) => validHabitat(h) && whole.entities.find((b) => b.id === h.body)?.climate && h.lines.every((l) => Number(l.id.slice(1)) <= w.life.counters.line)))) ds.push(...bad('world.life', 'life', 'Повреждены данные жизни.'));
   if (!ds.length && w.minds !== undefined && !sound(() => validMinds(w.minds, whole))) ds.push(...bad('world.minds', 'minds', 'Повреждены данные субъектов.'));
   if (!ds.length && w.society !== undefined && !sound(() => validSociety(w.society, whole))) ds.push(...bad('world.society', 'society', 'Повреждены данные обществ.'));
+  if (w.watch !== undefined && !(w.society && sound(() => mismatch({ watch: w.watch }, { watch: watchSpec('g') }) === null && soundWatch(w.watch)))) ds.push(...bad('world.watch', 'watch', 'Повреждены записи о коллективах.'));
   if (!ds.some((d) => !d.unknown) && w.outer !== undefined && !sound(() => validOuter(w.outer))) ds.push(...bad('world.outer', 'outer', 'Повреждена связь с внешним миром.'));
   if (w.cosmos && (w.laws || w.gauges) || w.net && (w.laws || w.gauges)) ds.push(...bad('world.laws', 'laws', 'Законы из файла действуют только в мирах с телами.')); else if (!ds.length) ds.push(...checkDeclared(w, path));
   if (!ds.some((d) => !d.unknown) && w.exotic !== undefined && (w.cosmos || w.net || !sound(() => validExotic(w.exotic, w)))) ds.push(...bad('world.exotic', 'exotic', 'Повреждены формы на других носителях.'));
@@ -129,13 +132,13 @@ export function checkWorld(w, path = 'world') {
   if (!Array.isArray(w.applied) || !w.applied.every((x) => typeof x === 'string')) ds.push(...bad('world.applied', 'applied', 'Повреждён список команд.'));
   if (w.halted !== null && (typeof w.halted?.code !== 'string' || typeof w.halted.message !== 'string')) ds.push(...bad('world.halted', 'halted', 'Повреждён признак остановки.'));
   const P = w.party, allowed = P && { sandbox: [], architect: [], demiurge: ['budget', 'spent'], researcher: ['disclosed'], inner: ['group', 'known', 'disclosed'] }[P.role];
-  if (!P || !Object.hasOwn(ROLES, String(P.role)) || !(P.scenario === null || typeof P.scenario === 'string') || Object.keys(P).some((k) => !['role', 'scenario', 'rules', 'acts', ...allowed].includes(k)) || P.disclosed !== undefined && typeof P.disclosed !== 'boolean' || P.acts !== undefined && !nat(P.acts) || P.rules !== undefined && checkRules(P.rules).length) ds.push(...bad('world.party', 'party', 'Роль партии описана неверно.'));
+  if (!P || !Object.hasOwn(ROLES, String(P.role)) || !(P.scenario === null || typeof P.scenario === 'string') || Object.keys(P).some((k) => !['role', 'scenario', 'rules', 'acts', 'start', ...allowed].includes(k)) || P.disclosed !== undefined && typeof P.disclosed !== 'boolean' || P.acts !== undefined && !nat(P.acts) || P.start !== undefined && !(nat(P.start) && P.start <= w.tick) || P.rules !== undefined && checkRules(P.rules).length) ds.push(...bad('world.party', 'party', 'Роль партии описана неверно.'));
   else if (P.role === 'demiurge' && !(nat(P.budget, 1000) && nat(P.spent, 1000) && P.spent <= P.budget)) ds.push(...bad('world.party', 'party.spent', 'Потрачено больше, чем было.'));
   else if (P.role === 'inner' && !(typeof P.group === 'string' && Array.isArray(P.known) && P.known.length <= 400 && P.known.every((q) => q && typeof q.id === 'string' && ['planet', 'star', 'flash', 'group', 'nest'].includes(q.kind)))) ds.push(...bad('world.party', 'party', 'Повреждены знания наблюдателя.'));
   if ((P?.role === 'researcher') !== (w.study !== undefined) || w.study !== undefined && !(() => { try { return validStudy(w.study, w); } catch { return false; } })()) ds.push(...bad('world.study', 'study', 'Повреждены данные исследователя.'));
   if (!Array.isArray(w.tasks) || !w.tasks.every((t) => t && Object.hasOwn(TASKS, String(t.kind)) && typeof t.attempt === 'string' && ['active', 'done', 'failed', 'cancelled', 'open'].includes(t.status) && t.args && typeof t.args === 'object' && t.progress && typeof t.progress === 'object' && TASKS[t.kind].valid(t.progress))) ds.push(...bad('world.tasks', 'tasks', 'Повреждены задания.'));
   const text = (x) => typeof x === 'string' && x.length <= 120, list = (x, ok) => Array.isArray(x) && x.length <= 100000 && x.every((e) => e && typeof e === 'object' && ok(e)), fin = (o, ks) => ks.every((k) => Number.isFinite(o[k]));
-  if (!list(w.encounters, (e) => text(e.a) && text(e.b) && nat(e.since) && fin(e, ['held', 'gas', 'closest']) && (e.cloud === null || text(e.cloud)) && [e.a, e.b].every((id) => w.entities.find((b) => b?.id === id)?.galaxy))) ds.push(...bad('world.encounters', 'encounters', 'Повреждён список встреч галактик.'));
+  if (!list(w.encounters, (e) => text(e.a) && text(e.b) && nat(e.since) && fin(e, ['held', 'gas', 'closest']) && (e.cloud === null || text(e.cloud)) && (e.tide === undefined || Array.isArray(e.tide) && e.tide.length === 2 && e.tide.every((x) => Number.isFinite(x) && x >= 0)) && [e.a, e.b].every((id) => w.entities.find((b) => b?.id === id)?.galaxy))) ds.push(...bad('world.encounters', 'encounters', 'Повреждён список встреч галактик.'));
   if (!list(w.signals, (s) => text(s.id) && text(s.event) && ['gravity', 'light'].includes(s.kind) && isVec3(s.x) && fin(s, ['strength', 't']))) ds.push(...bad('world.signals', 'signals', 'Повреждены сигналы.'));
   if (!list(w.instruments, (q) => text(q.id) && text(q.name) && Object.hasOwn(INSTRUMENTS, String(q.kind)) && (q.body === null ? isVec3(q.x) : text(q.body)) && fin(q, ['threshold']) && [q.range, q.gain].every((x) => x === undefined || Number.isFinite(x) && x > 0) && (q.broken === undefined || typeof q.broken === 'boolean') && (q.downs === undefined || list(q.downs, (d) => Array.isArray(d) && d.length === 2 && Number.isFinite(d[0]) && (d[1] === null || Number.isFinite(d[1])))) && list(q.log, (r) => text(r.signal) && text(r.event) && fin(r, ['emitted', 'received', 'distance', 'value'])) && Array.isArray(q.passed) && q.passed.every(text))) ds.push(...bad('world.instruments', 'instruments', 'Повреждены приборы.'));
   if (!w.trace || typeof w.trace !== 'object' || Array.isArray(w.trace) || !Object.values(w.trace).every(text)) ds.push(...bad('world.trace', 'trace', 'Повреждены причинные ссылки.'));
@@ -149,15 +152,18 @@ const isR1 = (w) => w && typeof w === 'object' && w.rules && Object.keys(R1_RULE
 const motionHash = (w) => hashOf([w.tick, w.halted, w.ledger.external, [...w.entities].sort((a, b) => cmpId(a.id, b.id)).map((b) => [b.id, b.line, b.kind, b.m, b.r, b.x, b.v, b.spin, b.heat, b.parents, b.tracer])]);
 /** Мир R1 → R2: новые механики выключены, поэтому движение тел должно остаться тем же. */
 function fromR1(w) {
-  const params = { ...defaultsOf(w.profile), ...w.params };
+  const params = { ...defaultsOf(w.profile), ...Object.fromEntries(ADDED_IN_8.flat().filter((k) => PROFILES[w.profile].params.includes(k)).map((k) => [k, legacyOf(w.profile, k)])), ...w.params };
   const entities = w.entities.map((b) => ({ ...b, ...buildParts(b.kind, {}, b) }));
   return withReference({ ...w, engine: ENGINE_VERSION, rules: RULES, params, entities, counters: { ...w.counters, signal: 0, instrument: 0 }, ledger: { ...w.ledger, exchange: 0 }, encounters: [], signals: [], instruments: [], trace: {} });
 }
 /** Миры прежних выпусков: группы параметров, которых в них нет целиком. Сами механики были бы выключены. */
-const missing = (w) => (w && typeof w === 'object' && w.params && typeof w.params === 'object' && Object.hasOwn(PROFILES, String(w.profile)) ? [ADDED_IN_4, ...ADDED_IN_5, ...ADDED_IN_6, ...ADDED_IN_7].filter((g) => PROFILES[w.profile].params.includes(g[0]) && g.every((k) => !(k in w.params))).flat() : []);
-const lacks = (w) => missing(w).length > 0 || ((w?.cosmos?.domains ?? []).some?.((d) => lacks(d?.world)) ?? false);
+const missing = (w) => (w && typeof w === 'object' && w.params && typeof w.params === 'object' && Object.hasOwn(PROFILES, String(w.profile)) ? [ADDED_IN_4, ...ADDED_IN_5, ...ADDED_IN_6, ...ADDED_IN_7, ...ADDED_IN_8].filter((g) => PROFILES[w.profile].params.includes(g[0]) && g.every((k) => !(k in w.params))).flat() : []);
+/** Миры внутри мира: области космоса, вложенные миры групп и их копии. */
+const innerOf = (w) => [w?.cosmos?.domains, w?.nested?.sims, w?.nested?.copies].flatMap((list) => (Array.isArray(list) ? list.map((q) => q?.world).filter(Boolean) : []));
+const lacks = (w) => missing(w).length > 0 || innerOf(w).some(lacks);
 function renew(w) {
-  return { ...w, engine: ENGINE_VERSION, params: { ...w.params, ...Object.fromEntries(missing(w).map((k) => [k, defaultsOf(w.profile)[k]])) }, ...(w.cosmos ? { cosmos: { ...w.cosmos, domains: w.cosmos.domains.map((d) => ({ ...d, world: lacks(d.world) ? renew(d.world) : d.world })) } } : {}) };
+  const within = (q) => (lacks(q.world) ? { ...q, world: renew(q.world) } : q);
+  return { ...w, engine: ENGINE_VERSION, params: { ...w.params, ...Object.fromEntries(missing(w).map((k) => [k, legacyOf(w.profile, k)])) }, ...(w.cosmos ? { cosmos: { ...w.cosmos, domains: w.cosmos.domains.map(within) } } : {}), ...(w.nested ? { nested: { ...w.nested, sims: w.nested.sims.map(within), copies: w.nested.copies.map(within) } } : {}) };
 }
 function migrate(data) {
   const r = migrateR1(data), d = r.data, one = d.format === 'architect.universe', worlds = one ? [d.world] : Array.isArray(d.branches) ? d.branches.flatMap((b) => [b?.root, b?.head?.world]).filter(Boolean) : [];

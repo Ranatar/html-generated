@@ -1,4 +1,5 @@
 // Встречи галактик: газ при перекрытии гасит относительную скорость и сдувается в общее облако.
+// Приливный обмен: пока пара перекрывается, каждая отдаёт другой часть звёзд и газа — тем больше, чем та тяжелее.
 // Слияние — не пересечение центров, а условие: пара связана и перекрывается дольше заданного времени.
 import { add, addScaled, sub, scale, dot, cross, norm } from '../core/vec.js';
 import { cmpId } from '../core/ids.js';
@@ -21,6 +22,16 @@ function pour(cloud, b, d) {
   const before = add(scale(cross(cloud.x, cloud.v), cloud.m), scale(cross(b.x, b.v), d)), after = scale(cross(x, v), M);
   return { ...cloud, m: M, x, v, spin: add(cloud.spin, sub(before, after)) };
 }
+
+/** Звёзды и газ, которые прилив за время h переносит от a к b; доля растёт с перекрытием и с массой притягивающей. */
+const pulled = (a, b, o, rate, h) => { const k = -Math.expm1(-rate * o * b.m / (a.m + b.m) * h); return { stars: a.galaxy.stars * k, gas: a.galaxy.gas * k }; };
+/** Галактика to приняла q от from: центр масс, импульс и момент сохраняются, разница скоростей уходит в тепло. */
+function take(to, from, q) {
+  const d = q.stars + q.gas; if (!(d > 0)) return to; const M = to.m + d, g = { ...to.galaxy, stars: to.galaxy.stars + q.stars, gas: to.galaxy.gas + q.gas }, rel = sub(from.v, to.v);
+  const x = scale(addScaled(scale(to.x, to.m), from.x, d), 1 / M), v = scale(addScaled(scale(to.v, to.m), from.v, d), 1 / M), L = add(scale(cross(to.x, to.v), to.m), scale(cross(from.x, from.v), d));
+  return { ...to, x, v, m: g.stars + g.gas + g.halo + g.core, galaxy: g, spin: add(to.spin, sub(L, scale(cross(x, v), M))), heat: to.heat + 0.5 * to.m * d / M * dot(rel, rel) };
+}
+const lose = (b, q) => { const g = { ...b.galaxy, stars: b.galaxy.stars - q.stars, gas: b.galaxy.gas - q.gas }; return { ...b, galaxy: g, m: g.stars + g.gas + g.halo + g.core }; };
 
 function unite(a, b, id) {
   const M = a.m + b.m, rel = sub(b.v, a.v), red = a.m * b.m / M, p = a.galaxy, q = b.galaxy;
@@ -49,7 +60,7 @@ export function runGalaxies(bodies, encounters, p, h, tick, newId, before = bodi
     if (!a || !b) continue;
     const o = overlapOf(a, b), rel1 = sub(b.x, a.x), d = norm(rel1), rel0 = old.has(a.id) && old.has(b.id) ? sub(old.get(b.id), old.get(a.id)) : rel1, reach = extent(a) + extent(b);
     if (o === 0) {
-      if (e) events.push({ kind: 'galaxy.flyby', participants: [a.id, b.id, ...(e.cloud ? [e.cloud] : [])], ruleId: 'galaxy.encounter', fraction: 1 - (hitTime(rel1, rel0, reach) ?? 0), facts: { closest: e.closest, gasLost: e.gas - a.galaxy.gas - b.galaxy.gas, gasBefore: e.gas, lasted: (tick - e.since) * h, bound: pairEnergy(a, b, p.G, p.epsilon) < 0 } });
+      if (e) events.push({ kind: 'galaxy.flyby', participants: [a.id, b.id, ...(e.cloud ? [e.cloud] : [])], ruleId: 'galaxy.encounter', fraction: 1 - (hitTime(rel1, rel0, reach) ?? 0), facts: { closest: e.closest, gasLost: e.gas - a.galaxy.gas - b.galaxy.gas, gasBefore: e.gas, lasted: (tick - e.since) * h, bound: pairEnergy(a, b, p.G, p.epsilon) < 0, ...(e.tide ? { tide: e.tide } : {}) } });
       continue;
     }
     let inside = h; // сколько времени этого такта пара перекрывалась
@@ -70,8 +81,13 @@ export function runGalaxies(bodies, encounters, p, h, tick, newId, before = bodi
       a = { ...a, v: addScaled(a.v, rel, damp * b.m / M), heat: a.heat + lost * b.m / M, spin: addScaled(a.spin, twist, b.m / M) };
       b = { ...b, v: addScaled(b.v, rel, -damp * a.m / M), heat: b.heat + lost * a.m / M, spin: addScaled(b.spin, twist, a.m / M) };
     }
+    // приливный обмен: обе заявки считаются по одному состоянию, поэтому порядок пары не важен
+    if (p.galaxyTide > 0) {
+      const out = pulled(a, b, o, p.galaxyTide, h), back = pulled(b, a, o, p.galaxyTide, h), a0 = a, b0 = b, [x, y] = e.tide ?? [0, 0];
+      a = take(lose(a0, out), b0, back); b = take(lose(b0, back), a0, out); e = { ...e, tide: [x + out.stars + out.gas, y + back.stars + back.gas] };
+    }
     // сдувание газа в общее облако
-    const share = -Math.expm1(-p.galaxyStrip * o * h), da = ga * share, db = gb * share;
+    const share = -Math.expm1(-p.galaxyStrip * o * h), gasA = a.galaxy.gas, gasB = b.galaxy.gas, da = gasA * share, db = gasB * share;
     if (da + db > 0) {
       let c = e.cloud && (live.get(e.cloud) ?? born.get(e.cloud));
       if (!c) {
@@ -79,8 +95,8 @@ export function runGalaxies(bodies, encounters, p, h, tick, newId, before = bodi
         c = { id, line: id, kind: 'cloud', name: 'Сдутый газ', m: 0, r: 0, x: a.x, v: a.v, spin: [0, 0, 0], heat: 0, parents: [a.id, b.id], tracer: false, cloud: { scale: Math.max(a.galaxy.gasScale, b.galaxy.gasScale), temperature: 1e6, speed: 0, metal: 0.02, glow: 0, dense: 0, settled: true } };
         e = { ...e, cloud: id }; born.set(id, c);
       }
-      if (da > 0) { c = pour(c, a, da); a = rebuilt(a, ga - da); }
-      if (db > 0) { c = pour(c, b, db); b = rebuilt(b, gb - db); }
+      if (da > 0) { c = pour(c, a, da); a = rebuilt(a, gasA - da); }
+      if (db > 0) { c = pour(c, b, db); b = rebuilt(b, gasB - db); }
       if (born.has(c.id)) born.set(c.id, c); else live.set(c.id, c);
     }
     const bound = pairEnergy(a, b, p.G, p.epsilon) < 0;
@@ -88,7 +104,7 @@ export function runGalaxies(bodies, encounters, p, h, tick, newId, before = bodi
     if (bound && e.held >= p.mergeTime) {
       const id = newId(), one = unite(a, b, id);
       live.delete(a.id); live.delete(b.id); live.set(id, one);
-      events.push({ kind: 'galaxy.merged', participants: [a.id, b.id, id, ...(e.cloud ? [e.cloud] : [])], ruleId: 'galaxy.merge', fraction: Math.max(0, Math.min(1, 1 - (e.held - p.mergeTime) / h)), facts: { closest: e.closest, gasBefore: e.gas, gasLost: e.gas - one.galaxy.gas, lasted: (tick - e.since) * h, held: e.held, mass: one.m, parents: [a, b].map((x) => ({ id: x.id, name: x.name, m: x.m })) } });
+      events.push({ kind: 'galaxy.merged', participants: [a.id, b.id, id, ...(e.cloud ? [e.cloud] : [])], ruleId: 'galaxy.merge', fraction: Math.max(0, Math.min(1, 1 - (e.held - p.mergeTime) / h)), facts: { closest: e.closest, gasBefore: e.gas, gasLost: e.gas - one.galaxy.gas, lasted: (tick - e.since) * h, held: e.held, mass: one.m, ...(e.tide ? { tide: e.tide } : {}), parents: [a, b].map((x) => ({ id: x.id, name: x.name, m: x.m })) } });
       continue;
     }
     live.set(a.id, a); live.set(b.id, b); next.push(e);

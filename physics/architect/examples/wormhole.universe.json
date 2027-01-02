@@ -1,7 +1,7 @@
 {
  "format": "architect.universe",
  "schemaVersion": "2.0",
- "engineVersion": "0.7.0",
+ "engineVersion": "0.8.0",
  "coefficients": {
   "stars": {
    "massLeast": 0.5,
@@ -55,11 +55,11 @@
    "dead": 0.05
   }
  },
- "worldHash": "a8760d79b634d253a3deaa079e698432b776703544723af9a6eaab69a3652102",
+ "worldHash": "16c582774dd3d0b60d3ded14e552aaa2a8c7d0af9a4e4f13678a8d018dc91bca",
  "world": {
   "format": "architect.world",
   "schema": "2.0",
-  "engine": "0.7.0",
+  "engine": "0.8.0",
   "rules": {
    "gravity.parts": 1,
    "gravity.tree": 1,
@@ -74,7 +74,7 @@
    "climate.hemispheres": 1,
    "signal.front": 1
   },
-  "worldId": "wd41bcb5b3d56",
+  "worldId": "w3ad4ed780275",
   "branchId": "main",
   "profile": "orbital.dimensionless.v1",
   "seed": "wormhole-0001",
@@ -145,7 +145,12 @@
    "exoticCopy": 2,
    "networkReach": 3,
    "swarmMemory": 0.5,
-   "probeRange": 1000000
+   "probeRange": 1000000,
+   "chaseSpeed": 1.5,
+   "groupWatch": "off",
+   "watchAt": 0.2,
+   "watchTime": 2,
+   "watchFlow": 10
   },
   "tick": 300,
   "revision": 0,
@@ -391,6 +396,6 @@
    "zones": []
   }
  },
- "contentHash": "409a27e40074a80ad3ca258216ea36e95189bd08a3638b0aeb4c5a8e8e082370",
+ "contentHash": "7b2dee469cf0d10a365f0a5731af89a818a341fccb95f39f10f5914d33cffd1b",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

@@ -21,7 +21,9 @@ export const AXES = {
   source: { label: 'Источник опыта', options: { given: 'есть начальный поток', rule: 'есть правило возникновения', none: 'нет ни того, ни другого' } },
 };
 const base = { primary: ['matter'], count: 'one', space: 'graph', time: 'global', causation: 'strict', status: 'none', recall: 'none', mind: 'none', emergence: 'none', identity: 'body', laws: 'fixed', cosmology: 'none', solver: 'links', balance: 'closed', arrows: 'none', source: 'given' };
-/** Где на осях стоят рабочие модели. open — куда ведёт: лаборатория конечных миров или событийный мир. */
+/** Физические миры: тела в метрике, без сознания и памяти. */
+const bodies = { ...base, space: 'metric', solver: 'newton' }, cosmos = { ...base, space: 'metric', cosmology: 'own' };
+/** Где на осях стоят рабочие модели. open — куда ведёт: лаборатория конечных миров, событийный мир или мир каталога scenario. */
 export const MODELS = {
   materialism: { label: 'Материализм', open: 'lab', axes: { ...base, mind: 'derived', recall: 'body' } },
   idealism: { label: 'Идеализм', open: 'net', axes: { ...base, primary: ['experience'], causation: 'chance', status: 'world', recall: 'stream', mind: 'basic', identity: 'memory' } },
@@ -33,6 +35,13 @@ export const MODELS = {
   holography: { label: 'Голографический принцип', open: 'net', axes: { ...base, primary: ['states'], space: 'lattice', identity: 'form', causation: 'chance', status: 'world', recall: 'record' } },
   neutral: { label: 'Нейтральный монизм', open: 'lab', axes: { ...base, primary: ['neutral'], mind: 'derived' } },
   pluralism: { label: 'Плюрализм', open: 'lab', axes: { ...base, primary: ['matter', 'neutral', 'events'], count: 'many' } },
+  newton: { label: 'Тела и тяготение', open: 'world', scenario: 'solar', axes: bodies },
+  statelaw: { label: 'Закон, зависящий от состояния', open: 'world', scenario: 'comet', axes: { ...bodies, laws: 'state', balance: 'external' } },
+  locallaw: { label: 'Местные законы', open: 'world', scenario: 'current', axes: { ...bodies, laws: 'local', balance: 'external' } },
+  society: { label: 'Материализм: группы и коллективы', open: 'world', scenario: 'observatories', axes: { ...bodies, recall: 'record', mind: 'derived', emergence: 'described', causation: 'chance', status: 'world' } },
+  periodic: { label: 'Циклический мир', open: 'world', scenario: 'cyclic', axes: { ...cosmos, time: 'periodic' } },
+  epochs: { label: 'Мир сменяющихся эпох', open: 'world', scenario: 'ages', axes: { ...cosmos, laws: 'epochs' } },
+  domains: { label: 'Области со своими часами и законами', open: 'world', scenario: 'multiverse', axes: { ...cosmos, time: 'local', laws: 'local' } },
   agent: { label: 'Агент с целью', open: 'net', axes: { ...base, causation: 'goal', space: 'cost', recall: 'body', mind: 'derived' } },
 };
 
@@ -58,11 +67,11 @@ export function checkAxes(a) {
   return ds;
 }
 /** Ближайшие рабочие модели: [{key, label, open, miss: [оси, где отличие]}]. */
-export function nearest(a) { const same = (x, y) => (Array.isArray(x) ? [...x].sort().join() === [...y].sort().join() : x === y); return Object.entries(MODELS).map(([key, m]) => ({ key, label: m.label, open: m.open, miss: Object.keys(AXES).filter((k) => !same(a[k], m.axes[k])) })).sort((x, y) => x.miss.length - y.miss.length || (x.key < y.key ? -1 : 1)); }
+export function nearest(a) { const same = (x, y) => (Array.isArray(x) ? [...x].sort().join() === [...y].sort().join() : x === y); return Object.entries(MODELS).map(([key, m]) => ({ key, label: m.label, open: m.open, scenario: m.scenario, miss: Object.keys(AXES).filter((k) => !same(a[k], m.axes[k])) })).sort((x, y) => x.miss.length - y.miss.length || (x.key < y.key ? -1 : 1)); }
 
 /** Три уровня изменения (§8.1): что затронет смена параметра или модели. */
 export const LEVELS = { meaning: 'смысл', course: 'ход', access: 'доступ' };
-const MEANING = new Set(['identityBy', 'detectAt', 'detectTime', 'detector']), ACCESS = new Set(['copies', 'sampleTime', 'instrumentNoise', 'orbitSurvey', 'foldAt', 'method', 'theta']);
+const MEANING = new Set(['identityBy', 'detectAt', 'detectTime', 'detector', 'groupWatch', 'watchAt', 'watchTime', 'watchFlow']), ACCESS = new Set(['copies', 'sampleTime', 'instrumentNoise', 'orbitSurvey', 'foldAt', 'method', 'theta']);
 /** params нужны там, где уровень зависит от другого выбора: ёмкость ячейки либо не даёт добавить метку, либо лишь прячет её. */
 export const levelOf = (name, params) => (name === 'cellBits' ? (params?.holoOverflow === 'block' ? 'course' : 'access') : MEANING.has(name) ? 'meaning' : ACCESS.has(name) ? 'access' : 'course');
 export const LEVEL_TEXT = { meaning: 'Меняется только истолкование: вычисления те же, состояния мира совпадут.', course: 'Меняется то, что происходит за такт.', access: 'Меняется то, что можно узнать или с какой точностью считать; законы прежние.' };

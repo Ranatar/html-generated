@@ -14,7 +14,7 @@ const WORDS = { trials: 'Доступные опыты', dynamics: 'Как ме�
 export const passportOf = (p) => h('dl', { class: 'passport' }, Object.entries(WORDS).filter(([k]) => p[k]).flatMap(([k, t]) => [h('dt', {}, t), h('dd', {}, p[k])]));
 const note = h('p', { class: 'dim' }, 'Пресет — одна авторская формализация. Он не исчерпывает школу и не решает спор в её пользу.');
 
-const go = (d, m, key) => { d().close(); if (m.open === 'net') startScenario(key); else openLab(); };
+const go = (d, m, key) => { d().close(); if (m.open === 'world') startScenario(m.scenario); else if (m.open === 'net') startScenario(key); else openLab(); };
 /** Паспорта всех пресетов: космологии и парадигмы. */
 export function passportsDialog() {
   const list = [...Object.entries(PRESETS).map(([k, p]) => ['Космология', p.label, k, p.passport, p.scenario]), ...Object.entries(MODELS).map(([k, m]) => ['Парадигма', m.label, k, (PARADIGMS[k] ?? ONTOLOGIES[k] ?? ONTOLOGIES[m.ontology])?.passport, m.open === 'net' ? k : null])].filter((x) => x[3]);

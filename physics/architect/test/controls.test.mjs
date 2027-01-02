@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONTROLS } from '../dev/controls.mjs';
 import { PARAMS, PROFILES, isActive } from '../src/laws/params.js';
-import { createWorld } from '../src/core/world.js';
+import { createWorld, physicalHash } from '../src/core/world.js';
 import { apply } from '../src/core/commands.js';
 import { step } from '../src/core/step.js';
 import { hashOf } from '../src/core/canon.js';
@@ -23,6 +23,7 @@ for (const [name, q] of Object.entries(CONTROLS)) {
   test(`T31 ${name}: ${a} и ${b}`, () => {
     assert.ok(isActive(PARAMS[name], { ...createWorld({ ...config, scenario: undefined }).world.params, [name]: a }), 'параметр должен действовать'); const x = play(q, name, a), y = play(q, name, b);
     if (what === 'micro') { assert.deepEqual(micro(x.net), micro(y.net)); assert.notEqual(JSON.stringify(x.net.groups) + x.counters.event, JSON.stringify(y.net.groups) + y.counters.event); return; }
+    if (what === 'aside') { assert.equal(physicalHash({ ...x, params: {} }), physicalHash({ ...y, params: {} }), 'наблюдение меняет мир'); assert.notEqual(JSON.stringify(x.watch ?? null), JSON.stringify(y.watch ?? null)); return; }
     if (what === 'view') { assert.equal(JSON.stringify(x.net), JSON.stringify(y.net)); assert.notDeepEqual(x.net.chains.map((c) => identityOf(x.net, c.id, x.params).same), y.net.chains.map((c) => identityOf(y.net, c.id, y.params).same)); return; }
     if (what === 'ancestry') { const last = (w) => { const c = w.net.chains[0]; return [...ancestry(w.net, `${c.id}.${c.n}`)].sort(); }; assert.ok(last(x).length > 30); assert.deepEqual(last(x), last(y)); assert.ok(y.net.events.length < x.net.events.length); return; }
     assert.notEqual(hashOf(state(x)), hashOf(state(y)), `${PARAMS[name].consumer} не заметил разницы`);

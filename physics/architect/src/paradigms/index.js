@@ -59,7 +59,8 @@ export const netMeasures = (w) => paradigmOf(w).measures(w.net, w.params, timeIn
 
 /** Имена причинной силы не имеют и в хеш не входят. */
 const nameless = (v) => (Array.isArray(v) ? v.map(nameless) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'name').map(([k, x]) => [k, nameless(x)])) : v);
-export const canonNet = nameless;
+/** Наблюдение за коллективами — описание, а не часть мира: в хеш оно тоже не входит. */
+export const canonNet = ({ watch, ...net }) => nameless(net); // eslint-disable-line no-unused-vars
 /** Проверка из файла: путь и причина либо null. */
 export function checkNet(w) {
   const P = paradigmOf(w), { rules, ...net } = w.net ?? {}; if (rules !== NET_RULES['net.' + w.params.paradigm]) return 'net.rules';

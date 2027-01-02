@@ -91,7 +91,7 @@ export function viewDialog() {
   const d = frameOf('Вид', field('Тема', '', theme), h('p', { class: 'dim' }, 'Палитры первой версии. Тема красит только страницу: ни законов, ни парадигмы она не меняет.'), field('Качество картинки', '', level), h('p', { class: 'dim' }, `Сейчас «${LEVELS[q.level].label.toLowerCase()}», кадр рисуется ${num(q.cost, 2)} мс. На расчёт мира качество не влияет.`),
     q.log.length ? h('details', {}, h('summary', {}, 'Журнал смены качества'), h('ul', { class: 'log' }, [...q.log].reverse().map((x) => h('li', {}, `${new Date(x.at).toLocaleTimeString('ru-RU')}: ${LEVELS[x.from].label.toLowerCase()} → ${LEVELS[x.to].label.toLowerCase()}, ${x.why}`)))) : null,
     h('label', { class: 'check' }, calm, 'Спокойный режим: без ярких вспышек'), h('label', { class: 'check' }, wave, 'Рисовать фронты волн (приборы работают и без них)'), h('label', { class: 'check' }, diag_, 'Диагностика расчёта (M)'),
-    h('h3', {}, 'Камера'), h('div', { class: 'row' }, ...[['follow', 'Следить за выбранным'], ['free', 'Свободная'], ['top', 'Сверху'], ['reset', 'Показать всё'], ['chrome', 'Скрыть панели']].map(([k, l]) => h('button', { onclick: () => { d.close(); act(k); } }, l)))); openDialog(d);
+    h('h3', {}, 'Камера'), h('div', { class: 'row' }, ...[['follow', 'Следить за выбранным'], ['orbit', 'Орбитальная'], ['free', 'Свободная, полётом'], ['top', 'Сверху'], ['reset', 'Показать всё'], ['chrome', 'Скрыть панели']].map(([k, l]) => h('button', { onclick: () => { d.close(); act(k); } }, l)))); openDialog(d);
 }
 
 /** Выбор задания. Тела подставляются по смыслу: сначала выбранное, затем самые тяжёлые. */

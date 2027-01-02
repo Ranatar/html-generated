@@ -21,6 +21,7 @@ import { runStars } from '../systems/stars.js';
 import { runQuasars } from '../systems/quasars.js';
 import { runClouds, shed } from '../systems/clouds.js';
 import { runGalaxies } from '../systems/galaxies.js';
+import { watch } from '../paradigms/collective.js';
 import { cull, liveStep, sense } from '../systems/life.js';
 import { runMinds } from '../systems/minds.js';
 import { evict } from '../systems/evict.js';
@@ -53,6 +54,13 @@ function substep(stiffness, h, at) {
   let size = MAX_SUB;
   while (size > 1 && (MAX_SUB / size < need || at % size)) size /= 2;
   return size;
+}
+/** Коллективы среди групп (§8.4: материализм со слабой эмерджентностью): обмен — дошедшее сообщение или переданный запас. */
+function watchGroups(w, happened, h, tell) {
+  const { watch: seen, ...rest } = w, p = w.params; if (p.groupWatch !== 'on') return seen ? rest : w; // ход мира не меняется ни в том, ни в другом случае
+  const hits = happened.flatMap((e) => (e.kind === 'message.received' ? [[e.facts.from, e.participants[0]]] : e.kind === 'group.shared' ? [[e.participants[0], e.participants[1]]] : [])), by = new Map(w.society.groups.map((g) => [g.id, g]));
+  const memory = (members) => new Set(members.flatMap((id) => by.get(id).archive.map((r) => r.id))).size;
+  return { ...w, watch: watch(seen, { ids: [...by.keys()], hits, memory, at: p.watchAt, time: p.watchTime, tau: p.watchFlow, h, t: w.tick * h, emit: (kind, participants, facts) => tell('society', { kind, participants, ruleId: 'group.watch', facts }) }) };
 }
 const kineticOf = (bodies) => { let k = 0; for (const b of bodies) if (b.m > 0) k += 0.5 * b.m * (b.v[0] * b.v[0] + b.v[1] * b.v[1] + b.v[2] * b.v[2]); return k; };
 
@@ -224,6 +232,7 @@ function advance(w0) {
     const lights = lightSources(bodies, params).sort((p, q) => q.L - p.L || (p.b.id < q.b.id ? -1 : 1)), before = new Map(start.map((b) => [b.id, b.x]));
     const r = runSociety(w.society, { p: params, h, t: w.tick * h, seed: w.seed, before, bodies: here, lights, signals: [...w.signals, ...fresh(events, bodies, w)], heirs, habitats: w.life ?? null, hold: w.party.role === 'inner' ? w.party.group : null, trace: w.trace, away: new Set((w.structures?.transit ?? []).map((q) => q.body.id)), nested: w.nested, level: w.outer?.level ?? 0, depth: w.outer?.depth ?? params.nestDepth });
     w = { ...w, society: r.society, ...(r.habitats ? { life: r.habitats } : {}) }; for (const f of r.events) tell('society', f);
+    w = watchGroups(w, r.events, h, tell);
     for (const a of r.asks) { const x = askNested(w, a); if (x.w) w = x.w; tell('nested', x.event); }
   }
   if (w.outer) { const r = listen(w, w.tick * h); w = r.w; for (const f of r.events) tell('nested', f); }

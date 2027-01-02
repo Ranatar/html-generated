@@ -36,10 +36,12 @@ export const ACTIONS = {
   pan: { label: 'Сдвинуть вид', keys: [], show: 'Shift + стрелки' },
   zoomIn: { label: 'Приблизить', keys: ['Equal', 'NumpadAdd'], show: '+', run: () => { app.fitSpace = false; cam.zoom(0.85); } },
   zoomOut: { label: 'Отдалить', keys: ['Minus', 'NumpadSubtract'], show: '−', run: () => { app.fitSpace = false; cam.zoom(1 / 0.85); } },
-  follow: { label: 'Следить за выбранным телом', keys: ['KeyF'], show: 'F', run: () => { const c = cam.state; if (!app.selected) { say('Сначала выберите тело.'); return; } c.follow = c.follow === app.selected ? null : app.selected; say(c.follow ? `Камера следит: ${body(c.follow)?.name}` : 'Слежение выключено'); } },
-  top: { label: 'Вид сверху', keys: ['KeyO'], show: 'O', run: () => cam.top() },
+  follow: { label: 'Следить за выбранным телом', keys: ['KeyF'], show: 'F', run: () => { const c = cam.state; if (!app.selected) { say('Сначала выберите тело.'); return; } c.follow = c.follow === app.selected ? null : app.selected; c.fly = false; say(c.follow ? `Камера следит: ${body(c.follow)?.name}` : 'Слежение выключено'); } },
+  orbit: { label: 'Орбитальная камера: вокруг выбранного тела или середины мира', keys: ['KeyO'], show: 'O', run: () => { const f = app.frame, b = body(app.selected); cam.fly(false); cam.state.follow = null; cam.lookAt(b ? b.x : f.cosmos && !f.domain ? [0, 0, 0] : f.balance.center); say(b ? `Камера обращается вокруг тела «${b.name}».` : 'Камера обращается вокруг середины мира.'); refresh(true); } },
+  top: { label: 'Вид сверху', keys: ['KeyT'], show: 'T', run: () => { cam.fly(false); cam.top(); refresh(true); } },
   reset: { label: 'Показать всё', keys: ['KeyR'], show: 'R', run: () => frameAll() },
-  free: { label: 'Свободная камера', keys: ['KeyP'], show: 'P', run: () => { cam.state.follow = null; app.origin = 'inertial'; say('Камера свободна: слежение и подвижный отсчёт выключены.'); } },
+  free: { label: 'Свободная камера', keys: ['KeyP'], show: 'P', run: () => { if (cam.state.fly) { cam.fly(false); say('Полёт окончен: камера снова вращается вокруг точки перед собой.'); } else { cam.fly(true); app.origin = 'inertial'; app.fitSpace = false; say('Свободная камера. W, S, A, D — лететь, Q и X — вверх и вниз, мышь или стрелки — осмотреться, колесо — вперёд и назад.'); } refresh(true); } },
+  flight: { label: 'Полёт свободной камеры: вперёд, назад, влево, вправо, вверх, вниз; с Shift быстрее', keys: [], show: 'W S A D Q X' },
   monitor: { label: 'Диагностика расчёта', keys: ['KeyM'], show: 'M', run: () => { app.diagnostics = !app.diagnostics; refresh(true); } },
   grid: { label: 'Сетка', keys: ['KeyG'], show: 'G', run: () => toggle('grid') },
   chrome: { label: 'Скрыть и вернуть панели', keys: ['KeyH'], show: 'H', run: () => { document.body.classList.toggle('bare'); window.dispatchEvent(new Event('resize')); } },
@@ -78,10 +80,16 @@ async function undo() {
 
 export function act(id, e) { const a = ACTIONS[id]; if (a?.run && (a.always || id === 'open' || live())) a.run(e); }
 
+/** Клавиши полёта держат нажатыми, поэтому они идут мимо списка действий: [вперёд, вправо, вверх]. */
+const FLIGHT = { KeyW: [1, 0, 0], KeyS: [-1, 0, 0], KeyD: [0, 1, 0], KeyA: [0, -1, 0], KeyQ: [0, 0, 1], KeyX: [0, 0, -1] }, held = new Set(); let fast = false;
+/** Сдвиг за кадр; dt — секунды. Скорость соразмерна расстоянию, на которое смотрит камера. */
+export function flyStep(dt) { if (!held.size) return; if (!cam.state.fly) { held.clear(); return; } const k = Math.min(0.1, dt) * (fast ? 2.8 : 0.7), d = [0, 0, 0]; for (const c of held) FLIGHT[c].forEach((x, i) => { d[i] += x * k; }); cam.move(...d); }
 export function bindKeys() {
+  document.addEventListener('keyup', (e) => { held.delete(e.code); fast = e.shiftKey; }); window.addEventListener('blur', () => held.clear());
   document.addEventListener('keydown', (e) => {
     const t = e.target, typing = t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
     const dialog = document.querySelector('dialog[open]');
+    if (cam.state.fly && FLIGHT[e.code] && !typing && !dialog && !e.ctrlKey && !e.metaKey && !e.altKey && live()) { e.preventDefault(); held.add(e.code); fast = e.shiftKey; return; }
     for (const [id, a] of Object.entries(ACTIONS)) {
       if (!a.keys.includes(e.code) || !!a.ctrl !== (e.ctrlKey || e.metaKey) || e.altKey) continue;
       if (dialog || (typing && !a.ctrl && !a.always) || (typing && id === 'undo')) return;

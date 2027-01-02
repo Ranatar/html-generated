@@ -51,4 +51,4 @@ export function buildBeside() {
   canvas.addEventListener('keydown', (e) => { const d = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[e.code], z = { Equal: 0.85, NumpadAdd: 0.85, Minus: 1 / 0.85, NumpadSubtract: 1 / 0.85 }[e.code]; if (!d && !z) return; e.preventDefault(); e.stopPropagation(); if (z) to().zoom(z); else if (e.shiftKey) to().pan(-d[0], -d[1]); else to().rotate(...d); });
 }
 /** Своя камера начинает с того, что видно сейчас. */
-const sameView = () => { Object.assign(cam.state, { ...app.camera.state, follow: null }); cam.lookAt(app.camera.state.target); };
+const sameView = () => { Object.assign(cam.state, { ...app.camera.state, follow: null, fly: false }); cam.lookAt(app.camera.state.target); };

@@ -9,6 +9,7 @@ import { hashOf } from '../src/core/canon.js';
 import { suite5 } from './e2e5.mjs';
 import { suite6 } from './e2e6.mjs';
 import { suite7 } from './e2e7.mjs';
+import { suite8 } from './e2e8.mjs';
 import { spawnSync } from 'node:child_process';
 const file = 'file://' + path.resolve('../architect.html');
 const useFox = !!process.env.FIREFOX;
@@ -178,7 +179,7 @@ await check('просмотр прошлого и правка в нём соз�
   await p.click('#stage', { position: { x: 30, y: 60 } }); await p.keyboard.press('Control+z'); await until(p, '(f) => f.branches.length === 3');
   assert.ok(await F(p, (f) => Math.abs(f.orbit.e) < 1e-3)); assert.deepEqual(p.errors, []); await p.close();
 });
-const SCENES = ['orbit', 'sandbox', 'solar', 'binary', 'binarystart', 'wormhole', 'string', 'nova', 'collapse', 'cloud', 'merger', 'galaxies', 'flyby', 'rotation', 'cluster', 'bigbang', 'starless', 'steady', 'cyclic', 'inflation', 'lambda', 'ages', 'multiverse', 'branes', 'quantum', 'genesis', 'waste', 'ladder', 'lastlight', 'observatories', 'question', 'theseus', 'splitmind', 'nested', 'carriers', 'trace', 'hidden', 'inner', 'idealism', 'panpsychism', 'process', 'information', 'emergentism', 'holography', 'twolevel', 'agent'];
+const SCENES = ['orbit', 'sandbox', 'solar', 'binary', 'binarystart', 'comet', 'current', 'wormhole', 'string', 'nova', 'collapse', 'cloud', 'merger', 'galaxies', 'flyby', 'rotation', 'cluster', 'bigbang', 'starless', 'steady', 'cyclic', 'inflation', 'lambda', 'ages', 'multiverse', 'branes', 'quantum', 'genesis', 'waste', 'ladder', 'lastlight', 'observatories', 'question', 'theseus', 'splitmind', 'nested', 'carriers', 'trace', 'hidden', 'inner', 'idealism', 'panpsychism', 'process', 'information', 'emergentism', 'holography', 'twolevel', 'agent'];
 await check('§6, §7 все начала открываются, считаются и рисуются; качество и слои мир не меняют', async () => {
   const p = await open();
   assert.deepEqual(await p.$$eval('[data-scenario]', (x) => x.map((e) => e.dataset.scenario)), SCENES);
@@ -282,6 +283,7 @@ for (const [w, hh] of [[360, 740], [740, 360], [768, 1024], [1366, 768]]) {
 await suite5({ open, begin, until, F, hash, check, shot, tmp });
 await suite6({ open, begin, until, F, hash, check, shot, tmp });
 await suite7({ open, begin, until, F, hash, check, shot, tmp });
+await suite8({ open, begin, until, F, hash, check, shot, tmp });
 // сценарии пяти проверяющих: у каждого свой браузер, результаты идут в общий список
 for (const k of ['a', 'b', 'c', 'd', 'e']) { const r = spawnSync(process.execPath, [`dev/sweep-${k}.mjs`], { encoding: 'utf8', timeout: 300000, env: process.env }), lines = r.stdout.split('\n').filter((l) => /^[✓✗] /.test(l)); for (const l of lines) { const ok = l[0] === '✓'; checks.push({ name: l.slice(2), ok }); console.log(l); } if (!lines.length && !process.env.ONLY) checks.push({ name: `§16 сценарии sweep-${k} запускаются`, ok: false }); }
 await b.close(); fs.rmSync(tmp, { recursive: true });

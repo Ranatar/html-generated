@@ -1,7 +1,7 @@
 // Исполнитель: держит историю, продвигает её порциями и отвечает интерфейсу. Один и тот же код работает
 // в рабочем потоке и в основном. Реальное время влияет только на то, сколько тактов сделать, но не на сами такты.
 import { translateWorld } from '../laws/translate.js';
-import { createWorld, timeOf, bodyOf, physicalHash } from '../core/world.js';
+import { timeOf, bodyOf, physicalHash } from '../core/world.js';
 import { apply } from '../core/commands.js';
 import { createTimeline, activeBranch, advance, issue, fork, worldAt, removeBranch, MAX_BRANCHES } from '../history/timeline.js';
 import { drift, watchedPair } from '../history/recorder.js';
@@ -20,6 +20,7 @@ import { perturbation } from '../systems/strings.js';
 import { spectrum } from '../systems/structure.js';
 import { netFrame } from '../paradigms/frame.js';
 import { PARADIGMS } from '../paradigms/index.js';
+import { beginWorld, firstTick, startOf } from '../scenarios/begin.js';
 import { runTrial, TRIAL_KINDS, trialOf, verify } from '../scenarios/editor.js';
 import { seriesCsv } from '../io/tables.js';
 import { createLab, ACTIONS as LAB, projectLab, labFile, isLabFile, readLab } from '../observation/lab.js';
@@ -128,13 +129,13 @@ export function createHost({ post, now }) {
     const el = pair && elements(bodyOf(w, pair[0]), bodyOf(w, pair[1]), w.params.G);
     return {
       type: 'frame', gen, running, speed, seeking: !!goal, rate: meter.rate, dirty, notice, stopOnEvents,
-      branch: b.id, tick: root.tick, t: timeOf(root), revision: root.revision, domain: w === root ? null : domain, local: { tick: w.tick, t: timeOf(w), step: w.step }, cosmos: root.cosmos ? space(root) : null, headTick: b.head.tick, headTime: timeOf(b.head), past: viewTick !== null,
+      branch: b.id, tick: root.tick, t: timeOf(root), revision: root.revision, domain: w === root ? null : domain, local: { tick: w.tick, t: timeOf(w), step: w.step }, cosmos: root.cosmos ? space(root) : null, headTick: b.head.tick, rootTick: [...tl.branches.values()][0].root.tick, headTime: timeOf(b.head), past: viewTick !== null,
       halted: root.halted ?? w.halted, profile: w.profile, units: PROFILES[w.profile].units, scenario: root.party.scenario, role: root.party.role, party: { ...root.party, left: root.party.role === 'demiurge' ? leftOf(root) : null }, study: root.study ? studyOpen(root) : null, trace: w.society && w.params.orbitSurvey === 'on' ? detect(w.society) : null, net: w.net ? netFrame(w) : null, structures: w.structures ? { ...w.structures, transit: w.structures.transit.map((q) => ({ ...q, body: { id: q.body.id, name: q.body.name, m: q.body.m } })) } : null, seed: w.seed, step: root.step, params: w.params,
 bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.entities.slice(0, 64)), dust: dust > 64 || !listed.length ? points : null, dustSpeed: dust > 64 || !listed.length ? speeds : null, dustCount: dust,
       total: w.entities.length, encounters: w.encounters, instruments: w.instruments, signals: w.signals.map((q) => ({ id: q.id, kind: q.kind, x: q.x, t: q.t })),
       pulses: w.entities.filter((x) => x.pulsar).map((x) => ({ id: x.id, seenBy: w.entities.filter((o) => o !== x && !o.tracer).filter((o) => { const z = sees(x, o.x); return z.near || z.far; }).map((o) => o.id) })),
       pair, orbit: el && { distance: el.distance, speed: el.speed, e: Number.isFinite(el.e) ? el.e : null, bound: el.bound, energy: el.energy, circular: circularSpeed(w.params.G, bodyOf(w, pair[0]).m + bodyOf(w, pair[1]).m, el.distance, w.params.epsilon), eVec: el.eVec, normal: el.normal, periapsis: el.periapsis, apoapsis: el.apoapsis, period: el.period },
-      life: w.life ? w.life.list.map((q) => ({ ...q, past: q.past.slice(-200) })) : null, minds: w.minds ?? null, society: w.society ? people(w.society) : null, batch: batch && batchFrame(),
+      life: w.life ? w.life.list.map((q) => ({ ...q, past: q.past.slice(-200) })) : null, minds: w.minds ?? null, society: w.society ? people(w.society) : null, watch: w.watch ?? null, batch: batch && batchFrame(),
       balance: { energy: d.energyError, momentum: d.momentumError, angular: d.angularError, center: d.center, drift: d.mass > 0 ? scale(d.momentum, 1 / d.mass) : [0, 0, 0], heat: d.heat, mass: d.mass, external: w.ledger.external.energy, exchange: w.ledger.exchange },
       tasks: w.tasks.map((t) => ({ attempt: t.attempt, kind: t.kind, ...(TASKS[t.kind].describe?.(t) ?? { label: TASKS[t.kind].label, goal: TASKS[t.kind].goal, hints: TASKS[t.kind].hints }), status: t.status, reason: t.reason, args: t.args, fraction: TASKS[t.kind].fraction(t), text: TASKS[t.kind].status(t), prepared: t.status === 'active' && w.tick === t.startTick })),
       branches: [...tl.branches.values()].map((x) => ({ id: x.id, name: x.name, parent: x.parent, forkTick: x.forkTick, tick: x.head.tick, t: timeOf(x.head), changes: describeChange(x), edits: nameEdits(x), change: x.change, done: [x.head, ...(x.head.cosmos?.domains.map((d) => d.world) ?? [])].some((q) => q.tasks.some((k) => k.status === 'done')) })),
@@ -184,15 +185,15 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
 
   const HANDLERS = {
     new({ config, task }) {
-      const r = createWorld(config);
+      const r = beginWorld(config);
       if (!r.world) return { ok: false, diagnostics: r.diagnostics };
       adopt(createTimeline(r.world));
       if (task) { const c = command('task.start', task); if (c.diagnostics.length) return { ok: true, diagnostics: c.diagnostics }; dirty = false; }
       return { ok: true, diagnostics: r.diagnostics };
     },
     /** Таблица перевода мира в другой профиль и описание нового мира; сам мир не меняется. */
-    translate({ to }) { need(); const w = scene(), r = translateWorld(w, to), made = r.config && createWorld(r.config); return { ok: !!made?.world, config: made?.world ? r.config : null, table: r.table, lost: r.lost, diagnostics: [...r.ds, ...(made?.diagnostics ?? [])] }; },
-    validate: ({ config }) => ({ ok: true, diagnostics: createWorld(config).diagnostics }),
+    translate({ to }) { need(); const w = scene(), r = translateWorld(w, to), made = r.config && beginWorld(r.config); return { ok: !!made?.world, config: made?.world ? r.config : null, table: r.table, lost: r.lost, notes: r.notes, diagnostics: [...r.ds, ...(made?.diagnostics ?? [])] }; },
+    validate: ({ config }) => ({ ok: true, diagnostics: beginWorld(config).diagnostics }),
     play({ on }) { need(); if (on) { closeView(); notice = null; last = now(); } running = !!on; goal = null; credit = 0; meter = { at: now(), ticks: 0, rate: 0 }; return { ok: true }; },
     speed({ value }) { if (Number.isFinite(value) && value > 0) speed = Math.min(value, 1000); return { ok: true }; },
     stops({ on }) { stopOnEvents = !!on; return { ok: true }; },
@@ -203,7 +204,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
       const limit = limited(kind, payload); if (limit) return { ok: false, diagnostics: [limit] };
       let branched = null;
       // архитектор правит только начало: правка после старта — это другая ветвь, с нуля
-      const late = viewTick === null && head().party.role === 'architect' && head().tick > 0 && !kind.startsWith('task.');
+      const late = viewTick === null && head().party.role === 'architect' && head().tick > firstTick(head()) && !kind.startsWith('task.');
       if (late) { const root = [...tl.branches.values()][0], r = HANDLERS.fork({ from: root.id, tick: root.root.tick, name: `Другое начало ${tl.counter + 1}`, commands: [{ kind, payload }] }); return { ...r, restarted: r.ok }; }
       const back = tl.active, past = [viewTick, viewWorld];
       if (viewTick !== null) { branched = fork(tl, { tick: viewTick }); if (!branched) return { ok: false, diagnostics: [diag('branch.limit', '', `Ветвей в опыте не больше ${MAX_BRANCHES}.`, 'Удалите ненужные.')] }; closeView(); }
@@ -228,7 +229,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     pairSpeed({ factor, inCopy, from, tick, name }) {
       need(); halt();
       if (!Number.isFinite(factor) || factor < 0 || factor > 100) return { ok: false, diagnostics: [diag('pair.factor', 'factor', 'Нужно число от 0 до 100.')] };
-      const src0 = inCopy ? worldAt(tl, from ?? tl.active, tick ?? 0) : shown(), src = src0 && scene(src0), pair = src && watchedPair(src);
+      const src0 = inCopy ? worldAt(tl, from ?? tl.active, tick ?? [...tl.branches.values()][0].root.tick) : shown(), src = src0 && scene(src0), pair = src && watchedPair(src);
       if (!pair) return { ok: false, diagnostics: [diag('pair.none', '', 'В мире нет пары тел.')] };
       const a = bodyOf(src, pair[0]), b = bodyOf(src, pair[1]), { G, epsilon } = src.params, M = a.m + b.m;
       if (!(G > 0)) return { ok: false, diagnostics: [diag('pair.free', 'G', 'Без тяготения круговой скорости нет: тела летят по прямой.', 'Задайте G больше нуля.')] };
@@ -238,7 +239,7 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
       const center = scale(add(scale(a.v, a.m), scale(b.v, b.m)), 1 / M);
       const commands = [{ kind: 'body.edit', payload: { id: a.id, set: { v: addScaled(center, rel, -b.m / M) } } }, { kind: 'body.edit', payload: { id: b.id, set: { v: addScaled(center, rel, a.m / M) } } }];
       const change = { what: 'relativeSpeed', label: 'скорость', value: factor };
-      if (inCopy) return HANDLERS.fork({ from, tick: tick ?? 0, name: name ?? `Скорость × ${String(factor).replace('.', ',')}`, change, commands });
+      if (inCopy) return HANDLERS.fork({ from, tick: tick ?? [...tl.branches.values()][0].root.tick, name: name ?? `Скорость × ${String(factor).replace('.', ',')}`, change, commands });
       return HANDLERS.command({ kind: 'batch', payload: { commands } });
     },
     /** Сколько будет стоить вмешательство и кого оно затронет — до того, как его сделать. */
@@ -261,7 +262,9 @@ bodies: (listed.length ? w.entities.filter((x) => !x.tracer || dust <= 64) : w.e
     /** Смена парадигмы: новая ветвь из показанного места и отчёт о том, что перенеслось. */
     reform({ paradigm, name }) { need(); if (!shown().net) return { ok: false, diagnostics: [diag('net.none', '', 'Это не событийный мир.')] }; const r = HANDLERS.fork({ tick: viewTick ?? undefined, name: name ?? PARADIGMS[paradigm]?.label ?? 'Другая парадигма', change: null, commands: null }); if (!r.ok) return r; const c = issue(tl, { id: 'reform-' + r.branch, tick: head().tick, seq: head().applied.length + head().pending.length + 1, kind: 'net.reform', payload: { paradigm } }); if (!c.accepted.length) { const b = tl.branches.get(r.branch); tl.active = b.parent; removeBranch(tl, r.branch); return { ok: false, diagnostics: c.diagnostics }; } return { ok: true, branch: r.branch, report: c.events.find((e) => e.kind === 'net.reformed').facts }; },
     // ---------- редактор сценариев ----------
-    'scenario.capture'() { need(); const b = activeBranch(tl); if (head().study || b.parent && worldAt(tl, b.id, 0) === null) return { ok: false, diagnostics: [diag('scenario.capture', '', 'Из этой ветви пробу не записать.')] }; let log = [], id = b.id, until = Infinity, rev = Infinity; while (id) { const q = tl.branches.get(id); log = [...q.log.filter((l) => l.tick < until || l.tick === until && l.revision < rev), ...log]; until = q.forkTick; rev = q.forkRevision; id = q.parent; } return { ok: true, trial: trialOf(log, b.head.tick) }; },
+    'scenario.capture'() { need(); const b = activeBranch(tl); if (head().study || b.parent && worldAt(tl, b.id, [...tl.branches.values()][0].root.tick) === null) return { ok: false, diagnostics: [diag('scenario.capture', '', 'Из этой ветви пробу не записать.')] }; let log = [], id = b.id, until = Infinity, rev = Infinity; while (id) { const q = tl.branches.get(id); log = [...q.log.filter((l) => l.tick < until || l.tick === until && l.revision < rev), ...log]; until = q.forkTick; rev = q.forkRevision; id = q.parent; } return { ok: true, trial: trialOf(log, b.head.tick) }; },
+    /** Начало сценария из открытого мира: его исходное состояние, откуда бы он ни взялся. */
+    'scenario.base'() { need(); const w = [...tl.branches.values()][0].root; return sealed(head()) || head().study ? { ok: false, diagnostics: [diag('scenario.base', '', 'У закрытых ролей задание задаёт сама роль.')] } : { ok: true, config: startOf(w) }; },
     'scenario.verify'({ scenario }) { const r = verify(scenario); return { ok: r.ok, diagnostics: r.diagnostics, trials: r.trials.map((t) => ({ ...t, label: TRIAL_KINDS[t.kind] })) }; },
     'scenario.trial'({ scenario, kind }) { return { ok: true, trial: runTrial(scenario, kind) }; },
     /** Открыть область на экране; null — весь космос. */

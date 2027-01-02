@@ -1,5 +1,5 @@
 // Окна: родословная жизни, занос, группа и её архив, носители, серия опытов.
-import { h, num, parseNum, plural } from './dom.js';
+import { h, num, parseNum, plural, text } from './dom.js';
 import { app, ask, body, command, nameOf, units } from './app.js';
 import { frameOf, openDialog } from './dialogs.js';
 import { choice, field } from './forms.js';
@@ -76,12 +76,18 @@ export function goalDialog(s) {
   const pick = choice([['', 'без цели'], ...Object.entries(MIND_GOALS)], () => {}, { 'aria-label': 'Цель' }); pick.value = s.goal?.kind ?? '';
   const d = frameOf(`Цель: ${nameOf(s.id)}`, h('p', { class: 'dim' }, 'Цель проверяется по модели: по составу носителей и записям, считая с этого момента. Силы она не придаёт и поступков не совершает.'), s.goal ? h('p', {}, goalHolds(s) ? 'Сейчас цель выполняется.' : 'Сейчас цель не выполняется.') : null, field('Чего добивается', '', pick), end(() => d, 'Задать', () => command('mind.goal', { subject: s.id, goal: pick.value || null }))); openDialog(d);
 }
+/** Когда быстрый корабль из точки from встретит того, кто летит к to: наименьшее время либо null. Планеты движутся, поэтому это оценка. */
+function meeting(from, q, to, p) {
+  const d = q.x.map((c, i) => c - from[i]), way = to.map((c, i) => c - q.x[i]), l = Math.hypot(...way), v = p.probeSpeed, V = v * p.chaseSpeed; if (!(l > 0)) return null; const u = way.map((c) => c * v / l), A = u.reduce((s, c) => s + c * c, 0) - V * V, B = d.reduce((s, c, i) => s + c * u[i], 0), C = d.reduce((s, c) => s + c * c, 0);
+  const t = A < 0 ? (B + Math.sqrt(B * B - A * C)) / -A : B < 0 ? -C / (2 * B) : Infinity; return t < l / v ? t : null;
+}
 /** Корабль в пути: что везёт, сколько ещё пролетит; перехват и удаление. */
 export function probeDialog(id) {
-  const f = app.frame, q = f.society?.probes.find((x) => x.id === id); if (!q) return; const u = units(), to = body(q.target), able = f.society.groups.filter((g) => g.tech.includes('flight') && g.id !== q.take), free = ['sandbox', 'architect'].includes(f.role), by = choice(able.map((g) => [g.id, g.name]), () => {}, { 'aria-label': 'Кто перехватывает' });
-  const d = frameOf(`Корабль ${Number(q.id.slice(1))}`, h('dl', { class: 'facts' }, [['Везёт', `${CARGO[q.cargo]}${q.people ? `, людей ${q.people}` : ''}`], ['Отправила', nameOf(q.from)], ['Летит к', nameOf(q.target)], ['До цели', to ? `${num(Math.hypot(...to.x.map((c, i) => c - q.x[i])), 4)} ${u.L}` : 'цель исчезла'], ['Запас хода', q.range === undefined ? 'не ограничен' : `${num(q.range, 4)} ${u.L}`], ['В пути с', `t = ${num(q.t, 4)} ${u.T}`]].map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
-    free ? able.length ? [field('Кто перехватывает', '', by), h('p', { class: 'dim' }, 'Перехватить может группа, умеющая летать: корабль повернёт к ней, и груз достанется ей. Буксир стоит ей 5 единиц энергии.')] : h('p', { class: 'dim' }, 'Перехватить некому: ни одна другая группа не умеет летать.') : null,
-    free ? h('div', { class: 'row end' }, h('button', { class: 'danger', onclick: async () => { const r = await command('probe.remove', { id }); if (r.ok) d.close(); } }, 'Убрать корабль'), able.length ? h('button', { class: 'primary', onclick: async () => { const r = await command('probe.intercept', { id, by: by.value }); if (r.ok) d.close(); } }, 'Перехватить') : null) : null); openDialog(d);
+  const f = app.frame, q = f.society?.probes.find((x) => x.id === id); if (!q) return; const u = units(), prey = f.society.probes.find((x) => x.id === q.target), to = prey ?? body(q.target), hunters = new Set(f.society.probes.filter((x) => x.target === q.id).map((x) => x.from)), able = q.cargo === 'catch' ? [] : f.society.groups.filter((g) => g.tech.includes('flight') && g.id !== q.take && !hunters.has(g.id)), free = ['sandbox', 'architect'].includes(f.role), by = choice(able.map((g) => [g.id, g.name]), () => tell(), { 'aria-label': 'Кто перехватывает' }), odds = h('p');
+  const tell = () => { const g = able.find((x) => x.id === by.value), home = g && body(g.body), t = home && to && meeting(home.x, q, to.x, f.params); if (g) text(odds, t === null ? 'По нынешним местам он не успеет: корабль долетит раньше.' : `По нынешним местам догонит через ${num(t, 3)} ${u.T}.`); };
+  const d = frameOf(`Корабль ${Number(q.id.slice(1))}`, h('dl', { class: 'facts' }, [['Везёт', `${CARGO[q.cargo]}${q.people ? `, людей ${q.people}` : ''}`], ['Отправила', nameOf(q.from)], ['Летит к', prey ? `кораблю ${Number(prey.id.slice(1))}` : nameOf(q.target)], ['До цели', to ? `${num(Math.hypot(...to.x.map((c, i) => c - q.x[i])), 4)} ${u.L}` : 'цель исчезла'], ['Запас хода', q.range === undefined ? 'не ограничен' : `${num(q.range, 4)} ${u.L}`], ['В пути с', `t = ${num(q.t, 4)} ${u.T}`]].map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
+    free ? able.length ? [field('Кто перехватывает', '', by), odds, h('p', { class: 'dim' }, `Группа пошлёт быстрый корабль: он догонит этот и приведёт к себе, груз достанется ей. Запуск стоит 5 единиц энергии, скорость больше в ${num(f.params.chaseSpeed, 3)} раза. Можно и не успеть.`)] : h('p', { class: 'dim' }, q.cargo === 'catch' ? 'Это перехватчик: он догоняет другой корабль.' : hunters.size ? 'Погоня уже идёт.' : 'Перехватить некому: ни одна другая группа не умеет летать.') : null,
+    free ? h('div', { class: 'row end' }, h('button', { class: 'danger', onclick: async () => { const r = await command('probe.remove', { id }); if (r.ok) d.close(); } }, 'Убрать корабль'), able.length ? h('button', { class: 'primary', onclick: async () => { const r = await command('probe.intercept', { id, by: by.value }); if (r.ok) d.close(); } }, 'Послать перехватчик') : null) : null); openDialog(d); if (free && able.length) tell();
 }
 
 export const countText = (n, one, few, many) => `${n} ${plural(n, one, few, many)}`;

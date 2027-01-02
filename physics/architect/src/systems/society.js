@@ -107,11 +107,25 @@ export function runSociety(s0, ctx) {
   s.messages = flying;
   // зонды: летят к цели с постоянной скоростью; груз у них один и настоящий
   s.probes = s.probes.map((q) => {
+    if (q.cargo.kind === 'catch') return q;
     const b = at.get(q.target); if (b && away.has(b.id)) return q; if (!b) { emit('probe.lost', [q.from], { probe: q.id, cargo: q.cargo.kind, why: 'цель исчезла', ...(q.cargo.kind === 'people' ? { people: q.cargo.people } : {}) }, { causes: [q.event] }); return null; }
     const d = sub(b.x, q.x), l = norm(d), way = p.probeSpeed * h, range = q.range === undefined ? undefined : q.range - Math.min(way, l); if (range < 0) { emit('probe.lost', [q.from], { probe: q.id, cargo: q.cargo.kind, why: 'кончился запас хода', ...(q.cargo.kind === 'people' ? { people: q.cargo.people } : {}) }, { causes: [q.event] }); return null; }
     if (l > way + b.r) return { ...q, ...(range === undefined ? {} : { range }), x: add(q.x, scale(d, way / l)) };
     land(q, b); return null;
   }).filter(Boolean);
+  if (s.probes.some((q) => q.cargo.kind === 'catch')) chase();
+  /** Перехватчик гонится за кораблём по его нынешнему месту. Догнал — ведёт к себе на своём запасе хода; не успел — возвращается ни с чем. */
+  function chase() {
+    const fleet = new Map(s.probes.map((q) => [q.id, q])), way = p.probeSpeed * p.chaseSpeed * h;
+    for (const q of s.probes) {
+      if (q.cargo.kind !== 'catch') continue; const prey = fleet.get(q.target), home = group(q.from), miss = (why) => { fleet.delete(q.id); emit('probe.missed', [q.from], { probe: q.id, prey: q.target, name: home?.name ?? q.from, why, took: t - q.t }, { causes: [q.event] }); };
+      if (!prey) { miss('корабль уже не в пути'); continue; } if (!home) { miss('вести некуда: группы больше нет'); continue; }
+      const d = sub(prey.x, q.x), l = norm(d), range = q.range - Math.min(way, l); if (range < 0) { miss('кончился запас хода'); continue; }
+      if (l > way) { fleet.set(q.id, { ...q, range, x: add(q.x, scale(d, way / l)) }); continue; }
+      fleet.delete(q.id); fleet.set(prey.id, { ...prey, target: home.body, take: home.id, range }); emit('probe.caught', [home.id, prey.from, home.body], { probe: prey.id, name: home.name, cargo: prey.cargo.kind, was: prey.target, took: t - q.t, distance: norm(sub(at.get(home.body)?.x ?? prey.x, prey.x)) }, { causes: [q.event, prey.event] });
+    }
+    s.probes = [...fleet.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
+  }
   function land(q, b) {
     const k = q.cargo, there = s.groups.filter((g) => g.body === b.id).sort((x, y) => (y.id === q.take) - (x.id === q.take)), facts = { probe: q.id, cargo: k.kind, body: b.id, bodyName: b.name, took: t - q.t }, done = (more, who = [q.from]) => emit('probe.arrived', [...who, b.id], { ...facts, ...more }, { causes: [q.event] });
     if (k.kind === 'people') {

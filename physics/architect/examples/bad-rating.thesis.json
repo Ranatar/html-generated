@@ -1,7 +1,7 @@
 {
  "format": "architect.thesis",
  "schemaVersion": "1.0",
- "engineVersion": "0.7.0",
+ "engineVersion": "0.8.0",
  "dossier": {
   "source": {
    "system": "philosynth",
@@ -177,7 +177,7 @@
     "form": "f1",
     "rule": "circle",
     "ruleVersion": 1,
-    "engine": "0.7.0",
+    "engine": "0.8.0",
     "rules": {
      "gravity.parts": 1,
      "gravity.tree": 1,
@@ -193,8 +193,8 @@
      "signal.front": 1
     },
     "seed": "orbit-0001",
-    "startHash": "fa3c0a0b97986088fa4401563e35dc0ee2fd447aae49968e3b1e0cb59493043d",
-    "worldHash": "b33d223bf7173c17e4ec0e5f276995a0b4b05c9dd12d81769281676bba6a7b40",
+    "startHash": "36fb1d5f35f57d63de0e96479dfea03dc8ba41f57b737f02cd1cba9481d75bdd",
+    "worldHash": "27d0d3935ab70dbeab3e9b8a29563c07605f53c2f55268d6dc75d533c9889bd8",
     "tick": 960,
     "t": 4,
     "observed": {
@@ -223,7 +223,7 @@
     "form": "f2",
     "rule": "fast",
     "ruleVersion": 1,
-    "engine": "0.7.0",
+    "engine": "0.8.0",
     "rules": {
      "gravity.parts": 1,
      "gravity.tree": 1,
@@ -239,8 +239,8 @@
      "signal.front": 1
     },
     "seed": "orbit-0001",
-    "startHash": "640c0a6a814f764218aca5e9137c781a192d6d911f248ffd95e897ae94aaa584",
-    "worldHash": "8af0e029f12b2b6dbbbe616896c1066852e9d415d493460821b280a9dd50ccb4",
+    "startHash": "1012f4edbf98b612db231c812e5bdecdc5a4b37ad2d9fb05d79d9c827554f3c7",
+    "worldHash": "c64b87be1b626f7e97efe8f0c888835d00eb1f54bd682546b16bc702b7e4d1b8",
     "tick": 960,
     "t": 4,
     "observed": {
@@ -279,6 +279,6 @@
    }
   ]
  },
- "contentHash": "79bba8d5f5c99bea8ecde86808843f815c12d1ecc5419c838ea518007ad72994",
+ "contentHash": "a576f28fbcd865a2b2a7cbfbf6ff0c95c488e491df37afeba750dd241794819c",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

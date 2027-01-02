@@ -2,6 +2,7 @@
 // Порог распознавания (detectAt) меняет только название происходящего. Действует на носители другой закон со своим порогом
 // (actAt) и силой (feedback): при нулевой силе коллектив — чистое описание и траекторий не меняет.
 import { hazard } from '../core/philox.js';
+import { recognise } from './collective.js';
 import { NET_LIMITS, chance, clamp, groupsOf, isName, next, no, pairKey, unique } from './base.js';
 
 const MAX_NODES = 100, FACTS = 64;
@@ -46,14 +47,8 @@ export const emergentism = {
     for (const n of net0.nodes) { const own = facts.get(n.id); if (own.length > 1 && chance(ctx, n.id, 'forget')[0] < hazard(p.forgetRate, h)) { const k = Math.floor(chance(ctx, n.id, 'forget', 1)[0] * own.length); facts.set(n.id, own.filter((_, i) => i !== k)); } }
     let net = { ...net0, edges, nodes: net0.nodes.map((n) => (facts.get(n.id) === n.facts ? n : { ...n, facts: facts.get(n.id) })) };
     // распознавание: только имена и события, на обмен оно не влияет
-    const found = p.detector === 'on' ? groupsOf(net.nodes.map((n) => n.id), edges.filter((e) => e.hold >= p.detectTime - 1e-9)).filter((g) => g.length > 1) : [], rest = [...net.groups], out = []; let { counters } = net;
-    for (const members of found.sort((a, b) => b.length - a.length || (a[0] < b[0] ? -1 : 1))) {
-      const i = rest.findIndex((g) => g.members.filter((m) => members.includes(m)).length * 2 > Math.max(g.members.length, members.length)), old = i >= 0 ? rest.splice(i, 1)[0] : null, memory = union(net, members);
-      if (old) { out.push({ ...old, members, memory }); continue; }
-      let id; [counters, id] = next({ counters }, 'group', 'g'); out.push({ id, members, born: t, memory }); emit('group.noticed', [id, ...members.slice(0, 12)], { members: members.length, memory });
-    }
-    for (const g of rest) emit('group.faded', [g.id], { members: g.members.length, lasted: t - g.born });
-    return { ...net, counters, groups: out.sort((a, b) => (a.id < b.id ? -1 : 1)) };
+    const found = p.detector === 'on' ? groupsOf(net.nodes.map((n) => n.id), edges.filter((e) => e.hold >= p.detectTime - 1e-9)).filter((g) => g.length > 1) : [];
+    return { ...net, ...recognise(net.groups, net.counters, found, { memory: (members) => union(net, members), t, emit }) };
   },
   measures: (net, p) => { const act = acting(net, p); return { collectives: net.groups.length, macroMemory: Math.max(0, ...act.map((g) => g.macro)), exchanges: net.edges.reduce((s, e) => s + e.count, 0), meanFlow: net.edges.length ? net.edges.reduce((s, e) => s + e.flow, 0) / net.edges.length : 0, knowledge: net.nodes.length ? net.nodes.reduce((s, n) => s + n.facts.length, 0) / net.nodes.length : 0 }; },
   warnings: (net) => (net.edges.length ? [] : ['net.void', 'Между носителями нет связей: обмена не будет, и возникать нечему.']),

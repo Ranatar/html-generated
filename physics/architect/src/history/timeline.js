@@ -65,7 +65,7 @@ export function issue(tl, source) {
   // смена парадигмы — всегда новая ветвь: прежняя история остаётся такой, какой была
   const kinds = kindsIn(command), reform = kinds.includes('net.reform'), later = Number.isFinite(command?.tick) && command.tick > b.head.tick;
   // закон из файла — до старта либо в начале новой ветви: прежняя история остаётся при своих законах
-  if (kinds.some((k) => k === 'law.install' || k === 'law.remove') && (later || !(b.parent ? b.head.tick === b.forkTick : b.head.tick === 0))) return { world: b.head, events: [], accepted: [], diagnostics: [{ code: 'law.branch', path: 'kind', severity: 'error', message: 'Закон ставится до старта или в начале новой ветви.', fix: 'Создайте копию и поставьте закон в ней.', command: command.id ?? null }] };
+  if (kinds.some((k) => k === 'law.install' || k === 'law.remove') && (later || !(b.parent ? b.head.tick === b.forkTick : b.head.tick === b.root.tick))) return { world: b.head, events: [], accepted: [], diagnostics: [{ code: 'law.branch', path: 'kind', severity: 'error', message: 'Закон ставится до старта или в начале новой ветви.', fix: 'Создайте копию и поставьте закон в ней.', command: command.id ?? null }] };
   if (reform && (later || !b.parent || b.log.length || b.head.tick !== b.forkTick)) return { world: b.head, events: [], accepted: [], diagnostics: [{ code: 'net.branch', path: 'kind', severity: 'error', message: 'Парадигма меняется только в начале новой ветви.', fix: 'Создайте копию и смените парадигму в ней.', command: command.id ?? null }] };
   const before = b.head, r = apply(before, [{ ...command, branchId: b.id }]);
   if (r.accepted.length) {

@@ -1,6 +1,7 @@
 // Процессуальная философия (§8.3): первичны события. Вещь — устойчивая цепь событий, каждое из которых продолжает прошлое.
 // Части меняются, цепь остаётся; копия по описанию повторяет строй, но не продолжает причин. Старые события свёртываются,
 // их причины и следствия сохраняются ссылками.
+import { soundWatch, watch, watchSpec } from './collective.js';
 import { NET_LIMITS, chance, isName, next, no, oneOf, optional, pairKey, unique } from './base.js';
 
 export const CRITERIA = { structure: 'сходство строя', cause: 'непрерывность причин', matter: 'те же части' };
@@ -82,7 +83,7 @@ export const process = {
     }
   },
   step(net0, { p, t, h, tick, seed, emit }) {
-    let net = net0;
+    const { watch: seen, ...bare } = net0, hits = []; let net = bare; // hits — кто чьё событие унаследовал
     for (const id of net0.chains.map((c) => c.id)) {
       const c = find(net, id); if (!c.running || t < c.beat + p.beatTime - 1e-9 * h) continue;
       // правило продолжения: новое событие наследует прошлое своей цепи и последнее событие каждой связанной
@@ -90,10 +91,11 @@ export const process = {
       let { counters } = net, parts = c.parts, changed = null, turn = c.turn + p.turnover;
       while (turn >= 1 - 1e-12) { turn = Math.max(0, turn - 1); const old = parts.reduce((a, b) => (b.since < a.since || (b.since === a.since && chance({ seed, tick: 0 }, b.id, 'order')[0] < chance({ seed, tick: 0 }, a.id, 'order')[0]) ? b : a)); let k; [counters, k] = next({ counters }, 'part', 'p'); parts = parts.map((x) => (x === old ? { ...x, id: k, since: t } : x)); changed = old.role; }
       const n = { ...c, n: c.n + 1, beat: c.beat + p.beatTime, turn, parts }, whole = gone(c, { parts });
-      net = { ...put(net, c, n), counters, events: [...net.events, { id: occ(id, n.n), chain: id, n: n.n, t, causes: [occ(id, c.n), ...kin], rule: 'continue', changed }] };
+      net = { ...put(net, c, n), counters, events: [...net.events, { id: occ(id, n.n), chain: id, n: n.n, t, causes: [occ(id, c.n), ...kin], rule: 'continue', changed }] }; for (const k of kin) hits.push([id, k.slice(0, k.lastIndexOf('.'))]);
       if (whole) emit('chain.renewed', [id], renewed(net, c, p));
     }
-    return fold(net, p.foldAt);
+    const out = fold(net, p.foldAt); if (p.detector !== 'on') return out;
+    return { ...out, watch: watch(seen, { ids: out.chains.filter((c) => c.running).map((c) => c.id), hits, memory: (m) => m.reduce((s, id) => s + find(out, id).n, 0), at: p.detectAt, time: p.detectTime, tau: p.flowTime, h, t, emit }) };
   },
   measures(net, p) { const q = net.chains.map((c) => identityOf(net, c.id, p)), m = (f) => (q.length ? q.reduce((s, x) => s + f(x), 0) / q.length : null); return { chains: net.chains.filter((c) => c.running).length, occasions: net.chains.reduce((s, c) => s + c.n, 0), unfolded: net.events.length, sameForm: m((x) => x.structure), sameMatter: m((x) => x.matter), sameLine: q.filter((x) => x.cause).length }; },
   warnings: (net) => (net.chains.length ? [] : ['net.void', 'Нет ни одной цепи событий: продолжаться нечему.']),
@@ -101,9 +103,9 @@ export const process = {
     counters: { node: 'nat', part: 'nat' }, links: [{ a: 'id:n', b: 'id:n' }],
     chains: [{ id: 'id:n', name: 'text', parts: [{ id: 'id:p', role: 'text', since: 'num' }, MAX_PARTS], form: ['text', MAX_PARTS], first: ['id:p', MAX_PARTS], born: 'num', beat: 'num', n: 'nat', turn: 'num', running: 'bool', broken: null, copyOf: 'id?:n', model: optional({ form: ['text', MAX_PARTS], first: ['id:p', MAX_PARTS] }) }, MAX_CHAINS],
     events: [{ id: 'text', chain: 'id:n', n: 'nat', t: 'num', causes: ['text', 64], rule: oneOf('start', 'copy', 'continue', 'replace'), changed: 'text?' }, 20000],
-    folds: [{ chain: 'id:n', from: 'nat', to: 'nat', changes: 'nat', causes: ['text', 64], refs: [{ n: 'nat', cause: 'text' }, 200000], start: 'num', end: 'num' }, 4000],
+    folds: [{ chain: 'id:n', from: 'nat', to: 'nat', changes: 'nat', causes: ['text', 64], refs: [{ n: 'nat', cause: 'text' }, 200000], start: 'num', end: 'num' }, 4000], watch: watchSpec('n'),
   }),
-  check: (n) => unique(n.chains.map((c) => c.id)) && unique(n.events.map((e) => e.id)) && n.chains.every((c) => Number(c.id.slice(1)) <= n.counters.node && c.parts.length === c.form.length && c.parts.every((x) => Number(x.id.slice(1)) <= n.counters.part) && c.turn >= 0 && (c.broken === null ? c.running : Number.isFinite(c.broken?.from) && (c.broken.to === null ? !c.running : Number.isFinite(c.broken.to))) && n.events.some((e) => e.id === occ(c.id, c.n))) && n.events.every((e) => e.id === occ(e.chain, e.n)) && n.links.every((q) => q.a < q.b && find(n, q.a) && find(n, q.b)),
+  check: (n) => soundWatch(n.watch) && unique(n.chains.map((c) => c.id)) && unique(n.events.map((e) => e.id)) && n.chains.every((c) => Number(c.id.slice(1)) <= n.counters.node && c.parts.length === c.form.length && c.parts.every((x) => Number(x.id.slice(1)) <= n.counters.part) && c.turn >= 0 && (c.broken === null ? c.running : Number.isFinite(c.broken?.from) && (c.broken.to === null ? !c.running : Number.isFinite(c.broken.to))) && n.events.some((e) => e.id === occ(c.id, c.n))) && n.events.every((e) => e.id === occ(e.chain, e.n)) && n.links.every((q) => q.a < q.b && find(n, q.a) && find(n, q.b)),
   toCommon: (net) => ({
     nodes: net.chains.map((c) => ({ key: c.id, name: c.name, level: c.running ? 1 : 0 })), links: net.links.map((q) => ({ ...q, strength: 1 })), records: net.events.filter((e) => e.changed && find(net, e.chain)).map((e) => ({ node: e.chain, t: e.t, text: `Заменена часть: ${e.changed}` })),
     lost: [`Граф событий (${net.chains.reduce((s, c) => s + c.n, 0)}) и причинные ссылки: в новом мире их роль играют записи.`, 'Состав частей и происхождение копий.'],

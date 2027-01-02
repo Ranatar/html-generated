@@ -2,8 +2,9 @@
 import { NET_PARAMS } from './params-net.js';
 import { EXOTIC, NEST, PARAMS_R6 } from './params-r6.js';
 import { AFTER_INFLATION, PARAMS_R7, PROBES } from './params-r7.js';
+import { BEFORE_8, CHASE, PARAMS_R8, TIDE, WATCH } from './params-r8.js';
 
-export const ENGINE_VERSION = '0.7.0';
+export const ENGINE_VERSION = '0.8.0';
 
 const COMMON = ['G', 'epsilon', 'method', 'theta', 'contact', 'ejectFraction', 'horizon', 'c', 'noiseSigma'];
 const STELLAR = ['evolution', 'tau0', 'starRadius', 'collapse', 'climate', 'eclipses'];
@@ -22,6 +23,8 @@ export const ADDED_IN_5 = [SPECULATIVE, SURVEY];
 export const ADDED_IN_6 = [NEST, EXOTIC];
 /** То же для 0.7: прежние миры после инфляции расширяются как раньше, запас хода зондов велик. */
 export const ADDED_IN_7 = [AFTER_INFLATION, PROBES];
+/** То же для 0.8: галактики прежних миров обмена не знают. */
+export const ADDED_IN_8 = [TIDE, CHASE, WATCH];
 const GAS = ['gasCooling', 'gasCold', 'gasDense', 'formTime', 'formShare'];
 
 /**
@@ -31,13 +34,13 @@ const GAS = ['gasCooling', 'gasCold', 'gasDense', 'formTime', 'formShare'];
 export const PROFILES = {
   'orbital.dimensionless.v1': {
     label: 'Орбитальный', units: { length: 'L', mass: 'M', time: 'T' },
-    step: { num: 1, den: 240 }, params: [...COMMON, ...STELLAR, ...GAS, ...LIFE, ...SOCIETY, ...SURVEY, ...MINDS, ...NEST, ...EXOTIC, ...PROBES], defaults: {},
+    step: { num: 1, den: 240 }, params: [...COMMON, ...STELLAR, ...GAS, ...LIFE, ...SOCIETY, ...SURVEY, ...MINDS, ...NEST, ...EXOTIC, ...PROBES, ...CHASE, ...WATCH], defaults: {},
     status: 'расчётная модель',
     note: 'Условные единицы, ньютоново тяготение. Эволюция звёзд и климат включаются отдельно.',
   },
   'planetary.v1': {
     label: 'Планетный', units: { length: 'а. е.', mass: 'M☉', time: 'год' },
-    step: { num: 1, den: 2000 }, params: [...COMMON, ...STELLAR, ...GAS, ...LIFE, ...SOCIETY, ...SURVEY, ...MINDS, ...NEST, ...EXOTIC, ...PROBES],
+    step: { num: 1, den: 2000 }, params: [...COMMON, ...STELLAR, ...GAS, ...LIFE, ...SOCIETY, ...SURVEY, ...MINDS, ...NEST, ...EXOTIC, ...PROBES, ...CHASE, ...WATCH],
     // G = 4π² в этих единицах; c — световой путь за год; horizon — 2G/c²
     defaults: { G: 39.47841760435743, c: 63241.077, horizon: 1.974e-8, starRadius: 0.00465047, tau0: 10000, climate: 'on' },
     status: 'игровое приближение',
@@ -45,7 +48,7 @@ export const PROFILES = {
   },
   'galactic.v1': {
     label: 'Галактический', units: { length: 'L', mass: 'M', time: 'T' },
-    step: { num: 1, den: 120 }, params: [...COMMON, 'galaxyDrag', 'galaxyStrip', 'mergeTime', ...GAS],
+    step: { num: 1, den: 120 }, params: [...COMMON, 'galaxyDrag', 'galaxyStrip', 'mergeTime', ...TIDE, ...GAS],
     defaults: {},
     status: 'игровое приближение',
     note: 'Галактика — агрегат с профилем плотности. Трассеры показывают поле и массы не добавляют.',
@@ -78,7 +81,7 @@ export const PARAMS = {
   quantumTime: { group: 'speculative', label: 'Промежуток переходов', unit: 'T', def: 0.5, min: 0.02, max: 1e6, needs: ['quantum', 'on'], consumer: 'systems/geometry.js', effect: 'Как часто разыгрывается переход.', control: 'Вдвое чаще — вдвое больше шагов цепи' },
   quantumCopies: { group: 'speculative', label: 'Копий в ансамбле', unit: '', def: 200, min: 1, max: 2000, int: true, needs: ['quantum', 'on'], consumer: 'systems/geometry.js', effect: 'Сколько таких же миров идёт рядом, чтобы было видно распределение.', control: 'Больше копий — ближе к ожиданию' },
   ...NET_PARAMS,
-  ...PARAMS_R6, ...PARAMS_R7,
+  ...PARAMS_R6, ...PARAMS_R7, ...PARAMS_R8,
   G: { group: 'gravity', label: 'Гравитационная постоянная', unit: 'L³/(M·T²)', def: 1, min: 0, max: 100, consumer: 'systems/gravity.js', effect: 'Сила притяжения каждой пары тел. При G = 0 тела летят прямо.', control: 'T13, «нулевое G — прямолинейно»' },
   epsilon: { group: 'gravity', label: 'Смягчение ε', unit: 'L', def: 0, min: 0, max: 10, consumer: 'systems/gravity.js', effect: 'Ослабляет притяжение на расстояниях меньше ε. В эталонах ноль.', control: '«смягчённая сила согласована с потенциалом»' },
   method: { group: 'gravity', label: 'Расчёт сил', unit: '', def: 'direct', values: { direct: 'все пары, точно', tree: 'дерево Барнса — Хата, приближённо' }, consumer: 'systems/tree.js', effect: 'Дерево быстрее при сотнях тел, но импульс сохраняется лишь приближённо.', control: '«импульс и энергия в пределах ошибки приближения»' },
@@ -161,14 +164,16 @@ export const PARAMS = {
 
 /** Шаг ввода: круглая доля обычного значения; у целых — единица. Стрелки в поле меняют число на него. */
 const niceStep = (p) => { if (p.int) return 1; const x = Math.abs(p.def) || Math.min(1, p.max); return Number((10 ** Math.floor(Math.log10(x) - 0.3)).toPrecision(1)); };
-const LEGACY = { 1: 'есть с первого выпуска', 2: 'в файлах до 0.2 нет: берётся обычное значение', 3: 'в файлах до 0.3 нет: мир остаётся без космоса', 4: 'в файлах до 0.4 нет: механика остаётся выключенной', 5: 'в файлах до 0.5 нет: механика остаётся выключенной', 6: 'в файлах до 0.6 нет: механика остаётся выключенной', 7: 'в файлах до 0.7 нет: берётся значение, при котором прежний мир идёт по-старому' };
+const LEGACY = { 1: 'есть с первого выпуска', 2: 'в файлах до 0.2 нет: берётся обычное значение', 3: 'в файлах до 0.3 нет: мир остаётся без космоса', 4: 'в файлах до 0.4 нет: механика остаётся выключенной', 5: 'в файлах до 0.5 нет: механика остаётся выключенной', 6: 'в файлах до 0.6 нет: механика остаётся выключенной', 7: 'в файлах до 0.7 нет: берётся значение, при котором прежний мир идёт по-старому', 8: 'в файлах до 0.8 нет: берётся значение, при котором прежний мир идёт по-старому' };
 /** since — в каком выпуске появился; legacy — что будет со старым миром. */
 {
-  const first = ['G', 'epsilon', 'contact', 'noiseSigma'], sets = [[7, ADDED_IN_7.flat()], [6, ADDED_IN_6.flat()], [5, [...ADDED_IN_5.flat(), ...Object.keys(NET_PARAMS)]], [4, ADDED_IN_4], [3, [...COSMIC.filter((k) => k !== 'G' && k !== 'c'), ...STRUCTURE]], [1, first]];
+  const first = ['G', 'epsilon', 'contact', 'noiseSigma'], sets = [[8, ADDED_IN_8.flat()], [7, ADDED_IN_7.flat()], [6, ADDED_IN_6.flat()], [5, [...ADDED_IN_5.flat(), ...Object.keys(NET_PARAMS)]], [4, ADDED_IN_4], [3, [...COSMIC.filter((k) => k !== 'G' && k !== 'c'), ...STRUCTURE]], [1, first]];
   for (const [k, p] of Object.entries(PARAMS)) { p.since = sets.find(([, list]) => list.includes(k))?.[0] ?? 2; p.legacy = LEGACY[p.since]; if (!p.values) p.step = niceStep(p); }
 }
 
 export const defaultsOf = (profile) => Object.fromEntries(PROFILES[profile].params.map((id) => [id, PROFILES[profile].defaults[id] ?? PARAMS[id].def]));
+/** Значение для мира прежнего выпуска, в котором параметра ещё не было. */
+export const legacyOf = (profile, id) => BEFORE_8[id] ?? defaultsOf(profile)[id];
 /** Действует ли параметр при нынешних значениях остальных. */
 export const isActive = (def, params) => (!def.needs || [def.needs[1]].flat().includes(params[def.needs[0]]) || !!def.also && params[def.also[0]] === def.also[1] && isActive(PARAMS[def.also[0]], params)) && (def.group !== 'minds' || params.paradigm === undefined || params.paradigm === 'panpsychism');
 /** Единица параметра в обозначениях профиля: L, M, T заменяются его единицами. */

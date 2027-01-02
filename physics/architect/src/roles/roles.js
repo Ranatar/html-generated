@@ -39,7 +39,7 @@ function byRole(w, cmd, outer) {
   const host = outer ?? w, { role } = host.party, { kind } = cmd;
   if (!Object.hasOwn(ROLES, String(role))) return no('command.role', `Неизвестная роль «${role}».`);
   if (role === 'sandbox') return kind.startsWith('study.') ? no('command.role', 'Это действие исследователя.', 'Смените роль партии.') : null;
-  if (role === 'architect') return host.tick === 0 && !kind.startsWith('study.') || kind.startsWith('task.') ? null : no('command.role', 'Эта роль не может вмешиваться после старта.', 'Создайте ветвь или смените роль.');
+  if (role === 'architect') return host.tick === (host.party.start ?? 0) && !kind.startsWith('study.') || kind.startsWith('task.') ? null : no('command.role', 'Эта роль не может вмешиваться после старта.', 'Создайте ветвь или смените роль.');
   if (role === 'demiurge') {
     const cost = costOf(w, cmd, !!outer); if (cost === null) return no('command.role', 'Демиург создаёт тела, даёт импульс и меняет местные законы. Эта правка ему недоступна.', 'Откройте мир в песочнице.');
     const left = leftOf(host); return cost > left ? no('role.budget', `Не хватает запаса: нужно ${cost}, осталось ${left}.`, 'Выберите вмешательство дешевле или вернитесь к более ранней точке.') : null;

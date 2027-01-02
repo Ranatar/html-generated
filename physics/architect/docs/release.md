@@ -1,8 +1,8 @@
-# Отчёт выпуска 0.7.0
+# Отчёт выпуска 0.8.0
 
 Файл собирает `npm run release`. Проверки плана — в `status.md`, замеры — в `bench.md`.
 
-- Страница: хеш `272987edeb6ff8bf40a9c6cad2d94879b948dbb816f1a3bc1a1afc2740311a54`.
+- Страница: хеш `f98c462aaaca8db9f0aba1eada4fa3ffaf51255da81288441ed95b5b8e900bca`.
 - Ядро считалось: Intel(R) Xeon(R) Processor @ 2.80GHz, linux 6.18.44-fc-v5796, Node v22.24.0.
 - Браузер: Chromium 159.0.8154.112; file://, с диска; рисование — canvas 2d; хранилище доступно; расчёт — worker; экран 1366 × 768 пикс, плотность 1.
 - **Не запускалось**: Firefox, настоящая Windows 7, телефон и планшет. Узкие экраны проверялись окном 360 и 768 пикселей с касанием, которое изображает браузер.
@@ -21,19 +21,19 @@
 
 | Мир | Зерно | Тактов | Ожидаемый | Полученный | Итог |
 |---|---|---|---|---|---|
-| orbit | `orbit-0001` | 240 | `dd1ee1f4f54a` | `dd1ee1f4f54a` | совпал |
-| sandbox | `sandbox-0001` | 240 | `140ff2f3acb1` | `140ff2f3acb1` | совпал |
-| solar | `solar-0001` | 240 | `f69139dd5b0c` | `f69139dd5b0c` | совпал |
-| binary | `binary-0001` | 240 | `16ff253bfc57` | `16ff253bfc57` | совпал |
-| binarystart | `binarystart-0001` | 240 | `cdee1214a929` | `cdee1214a929` | совпал |
-| nova | `nova-0001` | 240 | `10bc38460fcf` | `10bc38460fcf` | совпал |
-| collapse | `collapse-0001` | 240 | `48c074fd89b1` | `48c074fd89b1` | совпал |
-| cloud | `cloud-0001` | 240 | `f7c9ef0e7a53` | `f7c9ef0e7a53` | совпал |
-| merger | `merger-0001` | 240 | `30c2be54177e` | `30c2be54177e` | совпал |
-| galaxies | `galaxies-0001` | 240 | `07fd611d6ce8` | `07fd611d6ce8` | совпал |
-| flyby | `flyby-0001` | 240 | `5e9fa03bd623` | `5e9fa03bd623` | совпал |
-| rotation | `rotation-0001` | 240 | `717bdd51b21e` | `717bdd51b21e` | совпал |
-| cluster | `cluster-0001` | 240 | `f67204d784a4` | `f67204d784a4` | совпал |
+| orbit | `orbit-0001` | 240 | `669612b8cb8a` | `669612b8cb8a` | совпал |
+| sandbox | `sandbox-0001` | 240 | `c0f541f8d2a6` | `c0f541f8d2a6` | совпал |
+| solar | `solar-0001` | 240 | `74db4de11bab` | `74db4de11bab` | совпал |
+| binary | `binary-0001` | 240 | `432bd4955818` | `432bd4955818` | совпал |
+| binarystart | `binarystart-0001` | 240 | `f1a5459aabbd` | `f1a5459aabbd` | совпал |
+| nova | `nova-0001` | 240 | `401cd5a5beb4` | `401cd5a5beb4` | совпал |
+| collapse | `collapse-0001` | 240 | `76fdcdda9ae6` | `76fdcdda9ae6` | совпал |
+| cloud | `cloud-0001` | 240 | `de76eebbf1b3` | `de76eebbf1b3` | совпал |
+| merger | `merger-0001` | 240 | `e3d6aa38800f` | `e3d6aa38800f` | совпал |
+| galaxies | `galaxies-0001` | 240 | `488835b74f5c` | `488835b74f5c` | совпал |
+| flyby | `flyby-0001` | 240 | `5cb4b154ca13` | `5cb4b154ca13` | совпал |
+| rotation | `rotation-0001` | 240 | `16817483eb09` | `16817483eb09` | совпал |
+| cluster | `cluster-0001` | 240 | `594e2a77c923` | `594e2a77c923` | совпал |
 | bigbang | `bigbang-0001` | 240 | `a6d95aabf17f` | `a6d95aabf17f` | совпал |
 | starless | `starless-0001` | 240 | `bf11f8d2f141` | `bf11f8d2f141` | совпал |
 | steady | `steady-0001` | 240 | `7402904df2a8` | `7402904df2a8` | совпал |
@@ -41,19 +41,19 @@
 | inflation | `inflation-0001` | 240 | `8ed2b71d2f34` | `8ed2b71d2f34` | совпал |
 | lambda | `lambda-0001` | 240 | `4b4fa4963096` | `4b4fa4963096` | совпал |
 | ages | `ages-0001` | 240 | `af032ccd3d14` | `af032ccd3d14` | совпал |
-| multiverse | `multiverse-0001` | 240 | `81ad0e93f5e6` | `81ad0e93f5e6` | совпал |
-| genesis | `genesis-0001` | 240 | `423a483c4ec4` | `423a483c4ec4` | совпал |
-| waste | `waste-0001` | 240 | `74dd49d4c290` | `74dd49d4c290` | совпал |
-| ladder | `ladder-0001` | 240 | `f8e929532935` | `f8e929532935` | совпал |
-| lastlight | `lastlight-0001` | 240 | `66f6c991a33b` | `66f6c991a33b` | совпал |
-| observatories | `observatories-0001` | 240 | `ef01815b6b4d` | `ef01815b6b4d` | совпал |
-| question | `question-0001` | 240 | `6152892293d5` | `6152892293d5` | совпал |
-| theseus | `theseus-0001` | 240 | `b19a957e8b35` | `b19a957e8b35` | совпал |
-| nested | `nested-0001` | 240 | `16e193a8add7` | `16e193a8add7` | совпал |
-| carriers | `carriers-0001` | 240 | `c1b0e3658208` | `c1b0e3658208` | совпал |
-| trace | `trace-0001` | 240 | `193cd3bf5de1` | `193cd3bf5de1` | совпал |
-| hidden | `hidden-0001` | 240 | `2534baf68e5a` | `2534baf68e5a` | совпал |
-| inner | `inner-0001` | 240 | `6a986ff97944` | `6a986ff97944` | совпал |
+| multiverse | `multiverse-0001` | 240 | `41764de5dd69` | `41764de5dd69` | совпал |
+| genesis | `genesis-0001` | 240 | `8ff93c9d5dbd` | `8ff93c9d5dbd` | совпал |
+| waste | `waste-0001` | 240 | `a2bb06ab07de` | `a2bb06ab07de` | совпал |
+| ladder | `ladder-0001` | 240 | `84126e2dbe1b` | `84126e2dbe1b` | совпал |
+| lastlight | `lastlight-0001` | 240 | `26017b500520` | `26017b500520` | совпал |
+| observatories | `observatories-0001` | 240 | `f85421883700` | `f85421883700` | совпал |
+| question | `question-0001` | 240 | `be1131a125f2` | `be1131a125f2` | совпал |
+| theseus | `theseus-0001` | 240 | `2c64c03447f3` | `2c64c03447f3` | совпал |
+| nested | `nested-0001` | 240 | `c43971772ff5` | `c43971772ff5` | совпал |
+| carriers | `carriers-0001` | 240 | `cf17fa075a06` | `cf17fa075a06` | совпал |
+| trace | `trace-0001` | 240 | `16e38ff24153` | `16e38ff24153` | совпал |
+| hidden | `hidden-0001` | 240 | `f34e0d2553ed` | `f34e0d2553ed` | совпал |
+| inner | `inner-0001` | 240 | `cfe0c6fd6f00` | `cfe0c6fd6f00` | совпал |
 | idealism | `idealism-0001` | 240 | `9acd0088f8e4` | `9acd0088f8e4` | совпал |
 | panpsychism | `panpsychism-0001` | 240 | `498179143479` | `498179143479` | совпал |
 | process | `process-0001` | 240 | `65602b0a5c1e` | `65602b0a5c1e` | совпал |
@@ -62,8 +62,10 @@
 | holography | `holography-0001` | 240 | `507bf9835e5c` | `507bf9835e5c` | совпал |
 | twolevel | `twolevel-0001` | 240 | `6173f4e8b2f2` | `6173f4e8b2f2` | совпал |
 | agent | `agent-0001` | 240 | `d260f667da07` | `d260f667da07` | совпал |
-| wormhole | `wormhole-0001` | 240 | `fa1666a708e4` | `fa1666a708e4` | совпал |
-| string | `string-0001` | 240 | `67e468a9c02a` | `67e468a9c02a` | совпал |
+| comet | `comet-0001` | 240 | `6de3bbf42c75` | `6de3bbf42c75` | совпал |
+| current | `current-0001` | 240 | `7d042342bf90` | `7d042342bf90` | совпал |
+| wormhole | `wormhole-0001` | 240 | `d02a74e71840` | `d02a74e71840` | совпал |
+| string | `string-0001` | 240 | `650d0caed4bd` | `650d0caed4bd` | совпал |
 | branes | `branes-0001` | 240 | `c58406e8847c` | `c58406e8847c` | совпал |
 | quantum | `quantum-0001` | 240 | `48eca9cb1bda` | `48eca9cb1bda` | совпал |
-| splitmind | `splitmind-0001` | 240 | `4a57ba47ddb0` | `4a57ba47ddb0` | совпал |
+| splitmind | `splitmind-0001` | 240 | `0662d313bcbb` | `0662d313bcbb` | совпал |

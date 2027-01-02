@@ -1330,6 +1330,95 @@
       "additionalProperties": false
      },
      "maxItems": 4000
+    },
+    "watch": {
+     "type": "object",
+     "properties": {
+      "counters": {
+       "type": "object",
+       "properties": {
+        "group": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 1000000000000
+        }
+       },
+       "required": [
+        "group"
+       ],
+       "additionalProperties": false
+      },
+      "flows": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "a": {
+          "type": "string",
+          "pattern": "^n\\d{4,}$"
+         },
+         "b": {
+          "type": "string",
+          "pattern": "^n\\d{4,}$"
+         },
+         "flow": {
+          "type": "number"
+         },
+         "hold": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "a",
+         "b",
+         "flow",
+         "hold"
+        ],
+        "additionalProperties": false
+       },
+       "maxItems": 5000
+      },
+      "groups": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string",
+          "pattern": "^k\\d{4,}$"
+         },
+         "members": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "pattern": "^n\\d{4,}$"
+          },
+          "maxItems": 1000
+         },
+         "born": {
+          "type": "number"
+         },
+         "memory": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "id",
+         "members",
+         "born",
+         "memory"
+        ],
+        "additionalProperties": false
+       },
+       "maxItems": 1000
+      }
+     },
+     "required": [
+      "counters",
+      "flows",
+      "groups"
+     ],
+     "additionalProperties": false
     }
    },
    "required": [
@@ -1612,6 +1701,95 @@
      "type": "integer",
      "minimum": 0,
      "maximum": 1000000000000
+    },
+    "watch": {
+     "type": "object",
+     "properties": {
+      "counters": {
+       "type": "object",
+       "properties": {
+        "group": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 1000000000000
+        }
+       },
+       "required": [
+        "group"
+       ],
+       "additionalProperties": false
+      },
+      "flows": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "a": {
+          "type": "string",
+          "pattern": "^n\\d{4,}$"
+         },
+         "b": {
+          "type": "string",
+          "pattern": "^n\\d{4,}$"
+         },
+         "flow": {
+          "type": "number"
+         },
+         "hold": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "a",
+         "b",
+         "flow",
+         "hold"
+        ],
+        "additionalProperties": false
+       },
+       "maxItems": 5000
+      },
+      "groups": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string",
+          "pattern": "^k\\d{4,}$"
+         },
+         "members": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "pattern": "^n\\d{4,}$"
+          },
+          "maxItems": 1000
+         },
+         "born": {
+          "type": "number"
+         },
+         "memory": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "id",
+         "members",
+         "born",
+         "memory"
+        ],
+        "additionalProperties": false
+       },
+       "maxItems": 1000
+      }
+     },
+     "required": [
+      "counters",
+      "flows",
+      "groups"
+     ],
+     "additionalProperties": false
     }
    },
    "required": [
@@ -5474,7 +5652,8 @@
            "people",
            "records",
            "energy",
-           "life"
+           "life",
+           "catch"
           ]
          }
         },
@@ -7139,6 +7318,15 @@
        },
        "closest": {
         "type": "number"
+       },
+       "tide": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "Сколько вещества отдала a и сколько b"
        }
       },
       "required": [
@@ -7494,6 +7682,12 @@
        "minimum": 0,
        "maximum": 1000000000000
       },
+      "start": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000000,
+       "description": "Такт, с которого мир начался, если не с нуля"
+      },
       "budget": {
        "type": "integer",
        "minimum": 0,
@@ -7576,6 +7770,10 @@
     },
     "society": {
      "$ref": "#/$defs/society"
+    },
+    "watch": {
+     "type": "object",
+     "description": "Наблюдение за коллективами; в хеш мира не входит"
     }
    },
    "required": [
@@ -8014,6 +8212,37 @@
           "type": "number",
           "minimum": 0.000001,
           "maximum": 1000000000000
+         },
+         "chaseSpeed": {
+          "description": "Скорость перехватчика, скоростей корабля",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+         },
+         "groupWatch": {
+          "description": "Распознавание коллективов",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "watchAt": {
+          "description": "Порог распознавания, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+         },
+         "watchTime": {
+          "description": "Выдержка распознавания, T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "watchFlow": {
+          "description": "Память об обмене, T",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1000000
          }
         },
         "required": [
@@ -8079,7 +8308,12 @@
          "exoticCopy",
          "networkReach",
          "swarmMemory",
-         "probeRange"
+         "probeRange",
+         "chaseSpeed",
+         "groupWatch",
+         "watchAt",
+         "watchTime",
+         "watchFlow"
         ],
         "additionalProperties": false
        }
@@ -8494,6 +8728,37 @@
           "type": "number",
           "minimum": 0.000001,
           "maximum": 1000000000000
+         },
+         "chaseSpeed": {
+          "description": "Скорость перехватчика, скоростей корабля",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+         },
+         "groupWatch": {
+          "description": "Распознавание коллективов",
+          "enum": [
+           "off",
+           "on"
+          ]
+         },
+         "watchAt": {
+          "description": "Порог распознавания, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+         },
+         "watchTime": {
+          "description": "Выдержка распознавания, T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "watchFlow": {
+          "description": "Память об обмене, T",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1000000
          }
         },
         "required": [
@@ -8559,7 +8824,12 @@
          "exoticCopy",
          "networkReach",
          "swarmMemory",
-         "probeRange"
+         "probeRange",
+         "chaseSpeed",
+         "groupWatch",
+         "watchAt",
+         "watchTime",
+         "watchFlow"
         ],
         "additionalProperties": false
        }
@@ -8656,6 +8926,12 @@
           "minimum": 0,
           "maximum": 1000000
          },
+         "galaxyTide": {
+          "description": "Приливный обмен, 1/T",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+         },
          "gasCooling": {
           "description": "Время остывания газа, T",
           "type": "number",
@@ -8700,6 +8976,7 @@
          "galaxyDrag",
          "galaxyStrip",
          "mergeTime",
+         "galaxyTide",
          "gasCooling",
          "gasCold",
          "gasDense",

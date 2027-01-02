@@ -1,7 +1,7 @@
 {
  "format": "architect.universe",
  "schemaVersion": "2.0",
- "engineVersion": "0.7.0",
+ "engineVersion": "0.8.0",
  "coefficients": {
   "stars": {
    "massLeast": 0.5,
@@ -59,7 +59,7 @@
  "world": {
   "format": "architect.world",
   "schema": "2.0",
-  "engine": "0.7.0",
+  "engine": "0.8.0",
   "rules": {
    "gravity.parts": 1,
    "gravity.tree": 1,
@@ -133,7 +133,7 @@
   "applied": [],
   "counters": {
    "body": 0,
-   "event": 2,
+   "event": 3,
    "attempt": 0,
    "signal": 0,
    "instrument": 0
@@ -1770,9 +1770,33 @@
      "changed": "чертёж"
     }
    ],
-   "folds": []
+   "folds": [],
+   "watch": {
+    "flows": [
+     {
+      "a": "n0001",
+      "b": "n0002",
+      "flow": 4.151262755579042,
+      "hold": 29.60000000000015
+     }
+    ],
+    "counters": {
+     "group": 1
+    },
+    "groups": [
+     {
+      "id": "k0001",
+      "members": [
+       "n0001",
+       "n0002"
+      ],
+      "born": 2.4000000000000004,
+      "memory": 122
+     }
+    ]
+   }
   }
  },
- "contentHash": "a414518eb88cb45ccd7d56b0b1724102be6043d126340d0b04fb6d56a0c837ec",
+ "contentHash": "483daea980c87ecd676928c1329da0ed72ac45d69f4156004a594f1a21a8bec2",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

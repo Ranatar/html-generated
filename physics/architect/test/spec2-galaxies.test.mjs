@@ -72,7 +72,7 @@ test('T19 пересечение центров само по себе не сл
 });
 
 test('T19 без трения о газ относительная энергия не теряется, несвязанная пара не сливается', () => {
-  for (const params of [{ galaxyDrag: 0, galaxyStrip: 0 }, {}]) {
+  for (const params of [{ galaxyDrag: 0, galaxyTide: 0, galaxyStrip: 0 }, { galaxyTide: 0 }]) {
     const w = pair(3, 0.5, params.galaxyDrag === 0 ? 0.3 : 0, params), r = run(w, 1200);
     assert.deepEqual(of(r, 'galaxy.merged', 'galaxy.flyby').map(q => q.kind), ['galaxy.flyby'], JSON.stringify(params));
     const a = invariants(w.entities, 1, 0), b = invariants(r.world.entities, 1, 0); near(b.kinetic + b.potential, a.kinetic + a.potential, 1e-3 * a.kinetic, 'орбитальная энергия');

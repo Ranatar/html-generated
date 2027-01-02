@@ -1,7 +1,7 @@
 {
  "format": "architect.universe",
  "schemaVersion": "2.0",
- "engineVersion": "0.7.0",
+ "engineVersion": "0.8.0",
  "coefficients": {
   "stars": {
    "massLeast": 0.5,
@@ -59,7 +59,7 @@
  "world": {
   "format": "architect.world",
   "schema": "2.0",
-  "engine": "0.7.0",
+  "engine": "0.8.0",
   "rules": {
    "gravity.parts": 1,
    "gravity.tree": 1,
@@ -356,6 +356,6 @@
    "common": []
   }
  },
- "contentHash": "f1e2bf408ebee2a4300bb9429734d2fa7066071cfabf9fdda13544f3f849ff2d",
+ "contentHash": "405b743db5b6e35044db78a21d5fb0212b2e82d3af13b004dab240751b86e282",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

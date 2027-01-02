@@ -1,72 +1,72 @@
 {
- "engine": "0.7.0",
+ "engine": "0.8.0",
  "node": "v22.24.0",
  "arch": "x64",
  "worlds": {
   "orbit": {
    "seed": "orbit-0001",
    "ticks": 240,
-   "hash": "dd1ee1f4f54ac91cbf482efe3c12e68a8591a6500914339268c3ab809502e657"
+   "hash": "669612b8cb8aba138bdaf51f09d1bfa572b158c83f043d6a24276a0a87747507"
   },
   "sandbox": {
    "seed": "sandbox-0001",
    "ticks": 240,
-   "hash": "140ff2f3acb13d436afd619c8a26aa3f45fb8d7e559c74e619de5c96a59faf72"
+   "hash": "c0f541f8d2a66349f1b49e2341850e19855060c748b4c1776aa447e6689b8f96"
   },
   "solar": {
    "seed": "solar-0001",
    "ticks": 240,
-   "hash": "f69139dd5b0cd50449d500936e5d960a7288b3421107767d70b37ef27313c669"
+   "hash": "74db4de11babf55125832328b2830b1cede31c5c4e858d41c746a212302e37f8"
   },
   "binary": {
    "seed": "binary-0001",
    "ticks": 240,
-   "hash": "16ff253bfc57d43335cea0780f27017b939a9fbf32cde6726e0eddcd8739f3a8"
+   "hash": "432bd495581850613ffcee0d6da8d2ba5407f1bf3ec93bfff0b3a508884cb197"
   },
   "binarystart": {
    "seed": "binarystart-0001",
    "ticks": 240,
-   "hash": "cdee1214a92931696b6b706c233f815cab4fef9b68927e1ad6f95fd03afb2de1"
+   "hash": "f1a5459aabbd440349ea7121e57e7a93cdb5606910a09aabed751a641e803d65"
   },
   "nova": {
    "seed": "nova-0001",
    "ticks": 240,
-   "hash": "10bc38460fcf2e609926ddd1661a5126052ac9e01a6687c0ff7ec20f94dfc8a5"
+   "hash": "401cd5a5beb4cf89f92f9368078b0746efee7eab8a0634c983f49f11a2629034"
   },
   "collapse": {
    "seed": "collapse-0001",
    "ticks": 240,
-   "hash": "48c074fd89b1956df4e04dd498aae061029d931adfd0bdd4492ca98f8ccd0710"
+   "hash": "76fdcdda9ae66114a2b3424706e22308013c9460f6c983d1e4ba2edca385060a"
   },
   "cloud": {
    "seed": "cloud-0001",
    "ticks": 240,
-   "hash": "f7c9ef0e7a537c959bb643952b13ed7b622ff20c33ed3f62a80464ba90519eef"
+   "hash": "de76eebbf1b3254ab55a1b3be135a53620674d7fcc74bea286d9a0c07143d234"
   },
   "merger": {
    "seed": "merger-0001",
    "ticks": 240,
-   "hash": "30c2be54177eaf510efcafac3d4f9abc3a255293175e244d4c77f7a3939aa1a6"
+   "hash": "e3d6aa38800fa0377e790f51e0760a4add69957a30b48c8e06ff839ed24bcccf"
   },
   "galaxies": {
    "seed": "galaxies-0001",
    "ticks": 240,
-   "hash": "07fd611d6ce8be9880b2b3a63269b893b3f1de5d9b6e5c11b91d6a35988e7edc"
+   "hash": "488835b74f5c4e2fda3dfa4fe92a59aa595577640069bb198452046ab7cb11f7"
   },
   "flyby": {
    "seed": "flyby-0001",
    "ticks": 240,
-   "hash": "5e9fa03bd62308a7ed0fbe65f328515e0efb628cad275327b17257f526ed08d1"
+   "hash": "5cb4b154ca13a73c7e47acfe8335d25908a21f15599992c096474de49c5d0178"
   },
   "rotation": {
    "seed": "rotation-0001",
    "ticks": 240,
-   "hash": "717bdd51b21e295d54abd78cc79b032d7919ddff2a450dc691a521ba4df8a1f0"
+   "hash": "16817483eb09db1aa2d191011ff91663395112b3f16615d0ca3173e5867ea590"
   },
   "cluster": {
    "seed": "cluster-0001",
    "ticks": 240,
-   "hash": "f67204d784a4fedc5ed33b6fe1465f96654a7e9f876d8b1c6ee0a02aab89f286"
+   "hash": "594e2a77c9235d5fc911a3a48240d4b5120b01ea1c448c53ab4c324c2d81e81b"
   },
   "bigbang": {
    "seed": "bigbang-0001",
@@ -106,67 +106,67 @@
   "multiverse": {
    "seed": "multiverse-0001",
    "ticks": 240,
-   "hash": "81ad0e93f5e688bc72ee9d9db982c0ce461e4cb92db1ad83262f989f19017cf2"
+   "hash": "41764de5dd698f692b7c0d92c7b5340ba3833bac042fa0377437720e9ac0c4cf"
   },
   "genesis": {
    "seed": "genesis-0001",
    "ticks": 240,
-   "hash": "423a483c4ec40c54f2f665f542d1c1142f5ca5b496194224d3cf5623bf396e13"
+   "hash": "8ff93c9d5dbd2744984435345f4904ca77140931b46181c87eb2ecd2358a4916"
   },
   "waste": {
    "seed": "waste-0001",
    "ticks": 240,
-   "hash": "74dd49d4c290ff4b3bdc2efcefdda0a6e1b8538d59b8fba0b6d7e99519891d04"
+   "hash": "a2bb06ab07de75fb5391fe4489a03962f47d889b2a7b64ae0510b4d917ffb373"
   },
   "ladder": {
    "seed": "ladder-0001",
    "ticks": 240,
-   "hash": "f8e929532935a4d1831a53c4d037458f9c3ce02335ccc45d85db4be86fcdefe7"
+   "hash": "84126e2dbe1bfefb4d51f87532578b9a3582fe4fb9137fc91a2ddc1f0437cb14"
   },
   "lastlight": {
    "seed": "lastlight-0001",
    "ticks": 240,
-   "hash": "66f6c991a33bd4505b1ce68882bd06277bfa031aa8e0e2062409ecd6c9a6e6b8"
+   "hash": "26017b500520ab00b36ea7dc180f71f6e47dc6c7da52ada20d718ececa846069"
   },
   "observatories": {
    "seed": "observatories-0001",
    "ticks": 240,
-   "hash": "ef01815b6b4dd9d5c3a40c5484e9b97e37ffa015d117fa50a49c8e3338f9ff10"
+   "hash": "f854218837008d90dd597458023448aed86384b507b4abbb57a2fe3a27a95fbd"
   },
   "question": {
    "seed": "question-0001",
    "ticks": 240,
-   "hash": "6152892293d540d952d2a72d5122fc18ba681b122b76407bf4ec1e2e859e4dee"
+   "hash": "be1131a125f2b8a9d0a9a2eb6d10fdabf07562baba2af71e20f7e6f2771e0ac6"
   },
   "theseus": {
    "seed": "theseus-0001",
    "ticks": 240,
-   "hash": "b19a957e8b352eaa6e039f0ed9a065799a09452c7391ccb2a73006eb84a5f48d"
+   "hash": "2c64c03447f377ce7490dd815a8c084d553738b980d79ca29ebfd8a731c33dc6"
   },
   "nested": {
    "seed": "nested-0001",
    "ticks": 240,
-   "hash": "16e193a8add7107183ebada5567acf5e73966f1cac0fde90678f5539fab52d6b"
+   "hash": "c43971772ff5aed27dc580baf29d707cfce2ed680ad772f9631527fc44d1164b"
   },
   "carriers": {
    "seed": "carriers-0001",
    "ticks": 240,
-   "hash": "c1b0e365820863a1e603f85558da8c97d55047f4eb479378228a8c8be9d28dd8"
+   "hash": "cf17fa075a062ab183404a504dc704a391b7f6aa0e6bf8eb6dcf2ff0a929c712"
   },
   "trace": {
    "seed": "trace-0001",
    "ticks": 240,
-   "hash": "193cd3bf5de1aa9c159e3e8f363ae3561434657441179276f2f54c2599907a46"
+   "hash": "16e38ff241530450c8666f126c8785f13726c669335c7688b13ba6d52fabb03a"
   },
   "hidden": {
    "seed": "hidden-0001",
    "ticks": 240,
-   "hash": "2534baf68e5a8acb601be9648db597036a03197ad71953f289395ea19978bb22"
+   "hash": "f34e0d2553ed10d603a62c29242e4eab8b7ea1877a3b03cbab0c932aab7236a1"
   },
   "inner": {
    "seed": "inner-0001",
    "ticks": 240,
-   "hash": "6a986ff9794474d8510e2c02aa485cd7215b810ffe7bc8e61a97c9516b0a0cfe"
+   "hash": "cfe0c6fd6f00d44556af95cd082d04e58cdf8c11e96b234591c127971ebff6fc"
   },
   "idealism": {
    "seed": "idealism-0001",
@@ -208,15 +208,25 @@
    "ticks": 240,
    "hash": "d260f667da07f1a07707d566857c33caa2fd90d73e4728e1e7d805ba02a01eb4"
   },
+  "comet": {
+   "seed": "comet-0001",
+   "ticks": 240,
+   "hash": "6de3bbf42c756ba3cb0df26723c4b2db1d6f7d8ab7cb988c8ddf468595fe0e27"
+  },
+  "current": {
+   "seed": "current-0001",
+   "ticks": 240,
+   "hash": "7d042342bf90a1e5318f9238c72de4385d791e42cedad163aa5db5d3ddcd5d51"
+  },
   "wormhole": {
    "seed": "wormhole-0001",
    "ticks": 240,
-   "hash": "fa1666a708e43207b7c35ffe158275352aad9d82a142de1392979efd63c722a4"
+   "hash": "d02a74e718407681ee4e2af360634635edda1e44794f9d914718ce388590406e"
   },
   "string": {
    "seed": "string-0001",
    "ticks": 240,
-   "hash": "67e468a9c02ab9191897bb5847b5f3510bb7fbdd9a4e0df4c0b82bede2645cb6"
+   "hash": "650d0caed4bd494cb59c9f3d3682d08b19133bbb77a159d63b592aef730ac63c"
   },
   "branes": {
    "seed": "branes-0001",
@@ -231,7 +241,7 @@
   "splitmind": {
    "seed": "splitmind-0001",
    "ticks": 240,
-   "hash": "4a57ba47ddb0c863d369a1815573580e9231e6e1630578165f152adb185cc67e"
+   "hash": "0662d313bcbba960e20e25dfa351b03c5ff8878588cc505853e038591ff54703"
   }
  }
 }

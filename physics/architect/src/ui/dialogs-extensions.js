@@ -30,7 +30,7 @@ export function extensionsDialog() {
 }
 /** Закон меняет расчёт, поэтому он всегда начинает новую ветвь; до старта — ставится на месте. */
 async function inBranch(d, name, cmd) {
-  const f = app.frame, fresh = f.headTick === 0 && !f.branches.find((b) => b.id === f.branch).parent, r = fresh ? await command(cmd.kind, cmd.payload) : await ask('fork', { tick: 0, name, commands: [cmd] }); if (!r.ok) return; d?.close(); say(fresh ? 'Закон изменён до старта.' : `Создана ветвь «${name}» от начала.`); refresh(true);
+  const f = app.frame, fresh = f.headTick === f.rootTick && !f.branches.find((b) => b.id === f.branch).parent, r = fresh ? await command(cmd.kind, cmd.payload) : await ask('fork', { tick: f.rootTick, name, commands: [cmd] }); if (!r.ok) return; d?.close(); say(fresh ? 'Закон изменён до старта.' : `Создана ветвь «${name}» от начала.`); refresh(true);
 }
 /** Сводка расширения перед установкой. */
 export function extensionCard(info, name = '') {

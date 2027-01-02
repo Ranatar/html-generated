@@ -1,7 +1,7 @@
 {
  "format": "architect.universe",
  "schemaVersion": "2.0",
- "engineVersion": "0.7.0",
+ "engineVersion": "0.8.0",
  "coefficients": {
   "stars": {
    "massLeast": 0.5,
@@ -55,11 +55,11 @@
    "dead": 0.05
   }
  },
- "worldHash": "df76aed8c823c770ac0450cb238e0efa0c570e0151554393621b69b55c9e48e5",
+ "worldHash": "70430f1f52706c815f366843bf67f38c7d6c7db0255b4d6aefa80ea2a2851f9a",
  "world": {
   "format": "architect.world",
   "schema": "2.0",
-  "engine": "0.7.0",
+  "engine": "0.8.0",
   "rules": {
    "gravity.parts": 1,
    "gravity.tree": 1,
@@ -74,7 +74,7 @@
    "climate.hemispheres": 1,
    "signal.front": 1
   },
-  "worldId": "w0e2efb12994c",
+  "worldId": "wf823ea9d889f",
   "branchId": "main",
   "profile": "orbital.dimensionless.v1",
   "seed": "nested-0001",
@@ -145,7 +145,12 @@
    "exoticCopy": 2,
    "networkReach": 3,
    "swarmMemory": 0.5,
-   "probeRange": 1000000
+   "probeRange": 1000000,
+   "chaseSpeed": 1.5,
+   "groupWatch": "off",
+   "watchAt": 0.2,
+   "watchTime": 2,
+   "watchFlow": 10
   },
   "tick": 300,
   "revision": 0,
@@ -1744,7 +1749,7 @@
      "world": {
       "format": "architect.world",
       "schema": "2.0",
-      "engine": "0.7.0",
+      "engine": "0.8.0",
       "rules": {
        "gravity.parts": 1,
        "gravity.tree": 1,
@@ -1759,7 +1764,7 @@
        "climate.hemispheres": 1,
        "signal.front": 1
       },
-      "worldId": "w49ca4cedb5d2",
+      "worldId": "wdb50dba81941",
       "branchId": "main",
       "profile": "orbital.dimensionless.v1",
       "seed": "nested-0001/n0001",
@@ -1830,7 +1835,12 @@
        "exoticCopy": 2,
        "networkReach": 3,
        "swarmMemory": 0.5,
-       "probeRange": 1000000
+       "probeRange": 1000000,
+       "chaseSpeed": 1.5,
+       "groupWatch": "off",
+       "watchAt": 0.2,
+       "watchTime": 2,
+       "watchFlow": 10
       },
       "tick": 75,
       "revision": 0,
@@ -2381,6 +2391,6 @@
    "copies": []
   }
  },
- "contentHash": "8e85ea1545dceabfa3e0e04cd455b77c5436fd526e21ac9ca1af49317418dfe9",
+ "contentHash": "abceed5299688eada39edbf3d96917797fb9857b2b6c3b5b4c1e17435cf904f0",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

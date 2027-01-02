@@ -116,6 +116,19 @@ export const multiverseConfig = () => cosmic('multiverse', { expansion: 'exponen
 
 const pair = { primary: 'b0001', secondary: 'b0002' };
 /** view: {speed — единиц времени в секунду, radius — охват камеры, tab, metric, select} — только вид. */
+/** Закон, который включается состоянием тела: испарение тормозит комету, только пока она тёплая. */
+export const cometConfig = ({ k = 0.03, seed = 'comet-0001' } = {}) => ({
+  profile: 'orbital.dimensionless.v1', seed, scenario: 'comet', params: { climate: 'on', starRadius: 0.01 },
+  bodies: [{ kind: 'star', name: 'Звезда', m: 1, r: 0.02, x: [0, 0, 0], v: [0, 0, 0] }, { kind: 'planet', name: 'Комета', m: 1e-9, r: 0.004, x: [2.4, 0, 0], v: [0, 0.42, 0], climate: { capacity: 2e-5, greenhouse: 0, north: 160, south: 160 } }],
+  laws: [{ format: 'architect.extension', schemaVersion: '1.0', class: 'law', id: 'evaporation', version: 1, title: 'Испарение', note: 'Струи газа бьют вперёд и тормозят тело, пока оно теплее порога.', params: { k: { value: k, unit: '1/T', label: 'темп торможения' }, hot: { value: 290, unit: 'K', label: 'порог испарения' } }, when: ['and', ['gt', 'temperature', '$hot'], ['lt', 'm', { value: 1e-3, unit: 'M' }]], writes: [{ to: 'acceleration', value: ['mul', ['neg', '$k'], 'v'] }] }],
+});
+/** Местный закон: шар с торможением на пути одной из двух планет. */
+export const currentConfig = ({ drag = 0.5, seed = 'current-0001' } = {}) => ({
+  profile: 'orbital.dimensionless.v1', seed, scenario: 'current', params: {},
+  bodies: [{ kind: 'star', name: 'Звезда', m: 1, r: 0.02, x: [0, 0, 0], v: [0, 0, 0] }, { kind: 'planet', name: 'Сквозь облако', m: 1e-6, r: 0.01, x: [1.5, 0, 0], v: [0, 1 / Math.sqrt(1.5), 0] }, { kind: 'planet', name: 'Мимо', m: 1e-6, r: 0.01, x: [-0.8, 0, 0], v: [0, -1 / Math.sqrt(0.8), 0] }],
+  structures: { zones: [{ name: 'Вязкая область', x: [0, 1.5, 0], r: 0.35, drag }] },
+});
+
 export const SCENARIOS = {
   orbit: { group: 'Основы', title: 'Круговая орбита', text: 'Звезда и планета. Подберите скорость, при которой планета дважды обойдёт звезду по кругу, а потом измените одно условие в копии.', config: () => pairConfig({ scenario: 'orbit' }), task: { kind: 'orbit.circular', args: pair } },
   sandbox: { group: 'Основы', title: 'Пустая песочница', text: 'Одна звезда и никаких заданий. Добавляйте тела и задавайте им скорость.', config: () => ({ profile: 'orbital.dimensionless.v1', seed: 'sandbox-0001', scenario: 'sandbox', bodies: [{ kind: 'star', name: 'Звезда', m: 1, r: 0.02, x: [0, 0, 0], v: [0, 0, 0] }] }), task: null },
@@ -158,6 +171,8 @@ export const SCENARIOS = {
   holography: { group: 'Парадигмы', title: 'Запись на границе', text: 'Голографический принцип как модель кодирования: сколько меток в объёме различит граница? Добавьте шестую метку.', config: () => holographyConfig(), task: null, view: { speed: 1, radius: 5, metric: 'neededBits' } },
   twolevel: { group: 'Парадигмы', title: 'Два уровня и ℏ', text: 'Вероятность найти систему на втором уровне колеблется с периодом 2πℏ/ΔE. Измените ℏ в копии.', config: () => twolevelConfig(), task: null, view: { speed: 1, radius: 5, metric: 'upChance' } },
   agent: { group: 'Парадигмы', title: 'Агент с целью', text: 'Агент строит прогноз на несколько ходов и идёт к лучшему из них. С коротким прогнозом он попадёт в тупик. Увеличьте горизонт в копии.', config: () => agentConfig(), task: null, view: { speed: 1, radius: 4, metric: 'goalDistance' } },
+  comet: { group: 'Системы', title: 'Испаряющаяся комета', text: 'Пока комета теплее 290 K, струи газа тормозят её; холодная летит свободно. Закон один, а действует по состоянию тела. Как меняется орбита от оборота к обороту и чем это кончится?', config: () => cometConfig(), task: null, view: { speed: 0.5, radius: 3, metric: 'temperature', select: 'b0002' } },
+  current: { group: 'Системы', title: 'Местный закон', text: 'Внутри шара тела тормозятся, снаружи законы прежние. Одна планета проходит сквозь него, другая нет. Измените границы или срок действия в копии.', config: () => currentConfig(), task: null, view: { speed: 1, radius: 3, metric: 'e', select: 'b0002' } },
   wormhole: { group: 'Системы', title: 'Червоточина', text: 'Планета влетает в тоннель и выходит у чужого солнца. Что станет с ней, если разрушить выход, пока она в пути?', config: () => wormholeConfig(), task: null, view: { speed: 0.5, radius: 3, select: 'b0002', follow: true } },
   string: { group: 'Системы', title: 'Космическая струна', text: 'Тяжёлая нить искажает орбиты. Сделайте её украшением в копии и сравните.', config: () => stringConfig(), task: null, view: { speed: 0.5, radius: 5, select: 'b0002' } },
   branes: { group: 'Космос', title: 'Браны', text: 'Два слоя сближаются, касаются и расходятся. Без касания обмена нет, при касании сумма запасов прежняя.', config: () => branesConfig(), task: null, view: { speed: 2, radius: 6, metric: 'braneA' } },

@@ -1,7 +1,7 @@
 // Сборка страницы: верхняя строка, сцена, цикл рисования, указатель.
 import { h, $, num, text, show } from './dom.js';
 import { app, start, refresh, colorOf, dashOf, body, ask, say, units, namesIn } from './app.js';
-import { act, bindKeys, frameAll, toggle } from './actions.js';
+import { act, bindKeys, flyStep, frameAll, toggle } from './actions.js';
 import { home, candidates } from './dialogs.js';
 import { draftBody, anchorOf } from './draft.js';
 import { openStorage, bindAutosave, crashDialog, saveDiagnostics } from './files.js';
@@ -60,10 +60,10 @@ function buildStageTools() {
   const buttons = LAYERS.map(([k, l]) => h('button', { 'data-layer': k, onclick: () => toggle(k) }, l));
   const coords = h('button', { id: 'comoving', title: 'Сопутствующие координаты не растут вместе с масштабом', onclick: () => { app.comoving = !app.comoving; refresh(true); } }, 'Без расширения');
   const size = h('button', { onclick: () => { app.trueScale = !app.trueScale; refresh(true); } }, 'Размеры 1 : 1');
-  const reset = h('button', { onclick: () => act('reset') }, 'Показать всё'), above = h('button', { onclick: () => act('top') }, 'Сверху');
+  const reset = h('button', { onclick: () => act('reset') }, 'Показать всё'), above = h('button', { onclick: () => act('top') }, 'Сверху'), around = h('button', { id: 'orbitCamera', title: 'Вращение вокруг выбранного тела или середины мира', onclick: () => act('orbit') }, 'Орбита'), flight = h('button', { id: 'flight', title: 'Свободная камера: W, S, A, D, Q, X и мышь', onclick: () => { act('free'); canvas.focus({ preventScroll: true }); } }, 'Полёт');
   const origin = choice([['inertial', 'Отсчёт: неподвижный'], ['center', 'Отсчёт: центр масс']], (v) => { app.origin = v; refresh(true); }, { 'aria-label': 'Система отсчёта', id: 'origin' });
   const heirBtn = h('button', { id: 'heir', onclick: () => { cam.state.follow = app.heir; app.selected = app.heir; app.heir = null; refresh(true); } });
-  $('#viewtools').append(heirBtn, ...buttons, coords, size, origin, reset, above);
+  $('#viewtools').append(heirBtn, ...buttons, coords, size, origin, reset, above, around, flight);
   const legend = $('#legend'), notice = $('#notice'), words = h('div'), monitor = h('div', { id: 'monitor', hidden: true }, words, h('button', { class: 'small', onclick: saveDiagnostics }, 'Сохранить отчёт'));
   $('#stage').append(monitor);
   let noticeKey = '', originKey = '';
@@ -72,7 +72,7 @@ function buildStageTools() {
     if (!f || f.empty) return;
     buttons.forEach((b, i) => { b.setAttribute('aria-pressed', String(app.layers[b.dataset.layer])); show(b, !LAYERS[i][2] || !!LAYERS[i][2](f)); });
     const top = !!f.cosmos && !f.domain;
-    show(size, !top && !flat(f) && !f.sealed); show(origin, !top && !flat(f)); show(reset, !flat(f)); show(above, !flat(f)); show(coords, top && f.params.expansion !== 'static'); coords.setAttribute('aria-pressed', String(app.comoving));
+    show(size, !top && !flat(f) && !f.sealed); show(origin, !top && !flat(f)); show(reset, !flat(f)); show(above, !flat(f)); show(around, !flat(f)); show(flight, !flat(f)); flight.setAttribute('aria-pressed', String(cam.state.fly)); around.setAttribute('aria-pressed', String(!cam.state.fly && !cam.state.follow)); show(coords, top && f.params.expansion !== 'static'); coords.setAttribute('aria-pressed', String(app.comoving));
     if (app.heir && !body(app.heir)) app.heir = null; show(heirBtn, !!app.heir); if (app.heir) text(heirBtn, `Следить: ${body(app.heir).name}`);
     size.setAttribute('aria-pressed', String(app.trueScale));
     if (app.origin !== 'inertial' && app.origin !== 'center' && !body(app.origin)) app.origin = 'inertial';
@@ -188,7 +188,9 @@ function keepInView() {
   const R = shownScale(c, app.comoving) * Math.max(0, ...[...c.markers, ...c.domains.map((d) => d.x)].map((x) => Math.hypot(...x)), c.grid ? c.grid.size * 0.62 : 0), need = R * 2.5;
   if (need > cam.state.distance) cam.zoom(Math.min(1.15, need / cam.state.distance));
 }
+let last_ = 0;
 function loop(time) {
+  flyStep((time - last_) / 1000); last_ = time;
   requestAnimationFrame(loop);
   const t = performance.now();
   keepInView();

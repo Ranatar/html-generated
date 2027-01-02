@@ -1,6 +1,7 @@
 // Информационная онтология (§8.3, 7.4): сеть автоматов. У узла — биты состояния, предел памяти и бюджет операций;
 // у ребра — задержка и пропускная способность. Расстояние — наименьшая задержка. Время вычисления на компьютере игрока
 // в бюджет мира не входит: считаются только операции, которые объявляет закон.
+import { soundWatch, watch, watchSpec } from './collective.js';
 import { NET_LIMITS, isName, next, no, oneOf, pairKey, unique } from './base.js';
 
 export const NODE_RULES = { hold: 'хранить', copy: 'повторять соседа', majority: 'решать большинством', xor: 'складывать по модулю 2' };
@@ -63,7 +64,7 @@ export const information = {
     const [counters, id] = next(net, 'packet', 'm'); return { net: { ...net, counters, packets: [...net.packets, { id, name: q.name ?? `Сообщение ${counters.packet}`, bits: q.bits, from: q.from, to: q.to, path, at: q.from, held: q.bits.length, moving: 0, sent: t, waits: 0 }] }, kind: 'packet.sent', who: [q.from], facts: { packet: id, from: node(net, q.from).name, to: node(net, q.to).name, bits: q.bits.length, least: distances(net, q.from)[q.to].d } };
   },
   step(net0, { p, t, h, tick, emit }) {
-    let { edges, packets, dropped } = net0; const done = [...net0.done], ops = Object.fromEntries(net0.nodes.map((n) => [n.id, p.opsBudget])), name = (id) => node(net0, id)?.name ?? id; let spent = 0;
+    let { edges, packets, dropped } = net0; const done = [...net0.done], ops = Object.fromEntries(net0.nodes.map((n) => [n.id, p.opsBudget])), name = (id) => node(net0, id)?.name ?? id; let spent = 0; const hits = []; // кто с кем обменялся: для распознавания коллективов
     // 1. биты в пути приходят; узлу нужна память, иначе они ждут на ребре либо теряются
     const room = (id) => p.memoryBudget - node(net0, id).bits.length - packets.filter((q) => q.at === id).reduce((s, q) => s + q.held, 0) - edges.reduce((s, e) => s + e.wire.reduce((a, w) => a + (w.to === id && w.landed ? w.bits : 0), 0), 0);
     const arrived = new Map(); edges = edges.map((e) => {
@@ -79,7 +80,7 @@ export const information = {
     // 2. собранное целиком сообщение переходит на следующий узел; на конечном — доставлено
     packets = packets.flatMap((q) => {
       const landed = edges.flatMap((e) => e.wire.filter((w) => w.packet === q.id && w.landed)).reduce((s, w) => s + w.bits, 0); if (q.held || landed < q.bits.length) return [q];
-      const at = q.path[q.path.indexOf(q.at) + 1]; edges = edges.map((e) => ({ ...e, wire: e.wire.filter((w) => w.packet !== q.id) }));
+      const at = q.path[q.path.indexOf(q.at) + 1]; edges = edges.map((e) => ({ ...e, wire: e.wire.filter((w) => w.packet !== q.id) })); hits.push([q.at, at]);
       if (at !== q.to) return [{ ...q, at, held: q.bits.length, moving: 0 }];
       const least = distances(net0, q.from)[q.to]?.d ?? null; done.push({ id: q.id, name: q.name, from: q.from, to: q.to, bits: q.bits.length, sent: q.sent, got: t, waits: q.waits }); emit('packet.delivered', [q.to, q.from], { name: q.name, from: name(q.from), to: name(q.to), bits: q.bits.length, delay: t - q.sent, least: least === null ? null : least * h, waits: q.waits }); return [];
     });
@@ -94,10 +95,11 @@ export const information = {
     const nodes = net0.nodes.map((n) => {
       if (n.rule === 'hold') return n; const near = edges.filter((e) => e.a === n.id || e.b === n.id).map((e) => back(e.a === n.id ? e.b : e.a, e.delay)); if (!near.length) return n;
       if (ops[n.id] < near.length) return n; ops[n.id] -= near.length; spent += near.length; // операций не хватило — переход отложен
-      const bits = [...n.bits].map((own, i) => { const v = near.map((x) => Number(x[i % x.length])), s = v.reduce((a, x) => a + x, 0); return String(n.rule === 'copy' ? v[0] : n.rule === 'xor' ? s % 2 : 2 * s === v.length ? Number(own) : Number(2 * s > v.length)); }).join(''); return bits === n.bits ? n : { ...n, bits };
+      const bits = [...n.bits].map((own, i) => { const v = near.map((x) => Number(x[i % x.length])), s = v.reduce((a, x) => a + x, 0); return String(n.rule === 'copy' ? v[0] : n.rule === 'xor' ? s % 2 : 2 * s === v.length ? Number(own) : Number(2 * s > v.length)); }).join(''); if (bits === n.bits) return n; for (const e of edges) if (e.a === n.id || e.b === n.id) hits.push([e.a, e.b]); return { ...n, bits };
     });
     const past = [...net0.past, Object.fromEntries(net0.nodes.map((n) => [n.id, n.bits]))].slice(-Math.max(PAST, ...edges.map((e) => e.delay)));
-    return { ...net0, nodes, edges, packets, done: done.slice(-NET_LIMITS.records), past, ops: net0.ops + spent, dropped };
+    const { watch: seen, ...rest } = net0, out = { ...rest, nodes, edges, packets, done: done.slice(-NET_LIMITS.records), past, ops: net0.ops + spent, dropped };
+    return p.detector === 'on' ? { ...out, watch: watch(seen, { ids: nodes.map((n) => n.id), hits, memory: (m) => m.reduce((s, id) => s + used(out, id), 0), at: p.detectAt, time: p.detectTime, tau: p.flowTime, h, t, emit }) } : out;
   },
   /** Период узора: 1 — неподвижен, n — повторяется через n тактов, null — повтора пока нет. */
   period(net) { const now = state(net), k = [...net.past].reverse().findIndex((x) => net.nodes.map((n) => x[n.id] ?? '').join('') === now); return k < 0 ? null : k + 1; },
@@ -105,9 +107,9 @@ export const information = {
   warnings: (net) => (net.nodes.length ? [] : ['net.void', 'В сети нет ни одного узла.']),
   spec: () => ({
     counters: { node: 'nat', packet: 'nat' }, nodes: [{ id: 'id:n', name: 'text', bits: 'bits', rule: oneOf(...Object.keys(NODE_RULES)) }, MAX_NODES], edges: [{ a: 'id:n', b: 'id:n', delay: 'nat', capacity: 'nat', wire: [{ packet: 'id:m', to: 'id:n', bits: 'nat', due: 'nat', landed: 'bool' }, 100000] }, NET_LIMITS.links],
-    packets: [{ id: 'id:m', name: 'text', bits: 'bits', from: 'id:n', to: 'id:n', path: ['id:n', MAX_NODES], at: 'id:n', held: 'nat', moving: 'nat', sent: 'num', waits: 'nat' }, 200], done: [{ id: 'id:m', name: 'text', from: 'id:n', to: 'id:n', bits: 'nat', sent: 'num', got: 'num', waits: 'nat' }], past: null, ops: 'nat', dropped: 'nat',
+    packets: [{ id: 'id:m', name: 'text', bits: 'bits', from: 'id:n', to: 'id:n', path: ['id:n', MAX_NODES], at: 'id:n', held: 'nat', moving: 'nat', sent: 'num', waits: 'nat' }, 200], done: [{ id: 'id:m', name: 'text', from: 'id:n', to: 'id:n', bits: 'nat', sent: 'num', got: 'num', waits: 'nat' }], past: null, ops: 'nat', dropped: 'nat', watch: watchSpec('n'),
   }),
-  check: (n, p) => unique(n.nodes.map((x) => x.id)) && n.nodes.every((x) => x.bits.length && Number(x.id.slice(1)) <= n.counters.node && used(n, x.id) <= p.memoryBudget) && n.edges.every((e) => e.a < e.b && node(n, e.a) && node(n, e.b) && e.delay >= 1 && e.capacity >= 1) && n.packets.every((q) => q.bits.length && q.path.includes(q.at) && q.path.every((k) => node(n, k)) && q.held + q.moving === q.bits.length) && Array.isArray(n.past) && n.past.length <= MAX_DELAY && n.past.every((x) => x && typeof x === 'object' && Object.values(x).every((b) => /^[01]*$/.test(b))),
+  check: (n, p) => soundWatch(n.watch) && unique(n.nodes.map((x) => x.id)) && n.nodes.every((x) => x.bits.length && Number(x.id.slice(1)) <= n.counters.node && used(n, x.id) <= p.memoryBudget) && n.edges.every((e) => e.a < e.b && node(n, e.a) && node(n, e.b) && e.delay >= 1 && e.capacity >= 1) && n.packets.every((q) => q.bits.length && q.path.includes(q.at) && q.path.every((k) => node(n, k)) && q.held + q.moving === q.bits.length) && Array.isArray(n.past) && n.past.length <= MAX_DELAY && n.past.every((x) => x && typeof x === 'object' && Object.values(x).every((b) => /^[01]*$/.test(b))),
   toCommon: (net) => ({
     nodes: net.nodes.map((n) => ({ key: n.id, name: n.name, level: [...n.bits].filter((b) => b === '1').length / n.bits.length })), links: net.edges.map((e) => ({ a: e.a, b: e.b, strength: 1 / e.delay })), records: net.done.filter((q) => node(net, q.to)).map((q) => ({ node: q.to, t: q.got, text: `Получено: ${q.name}, ${q.bits} бит` })),
     lost: ['Точные биты узлов: остаётся доля единиц.', 'Законы узлов, пропускная способность рёбер.', ...(net.packets.length ? [`Сообщения в пути (${net.packets.length}).`] : [])],

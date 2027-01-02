@@ -1,7 +1,7 @@
 // Сценарий из редактора (§11.4, 14.1): описание мира, разрешения, цель, подсказки и три пробных прохождения.
 // В файле только данные: условия и команды. Прежде чем попасть в каталог, сценарий проходит все три пробы.
 import { hashOf } from '../core/canon.js';
-import { createWorld } from '../core/world.js';
+import { beginWorld } from './begin.js';
 import { apply } from '../core/commands.js';
 import { step } from '../core/step.js';
 import { checkRules } from '../roles/roles.js';
@@ -19,7 +19,7 @@ export function checkScenario(s) {
   const ds = [], bad = (k, m, fix) => ds.push(diag('scenario.' + k.split(/[.[]/)[0], k, m, fix)); if (!s || typeof s !== 'object' || Array.isArray(s)) return [diag('scenario.shape', '', 'Это не описание сценария.')];
   const odd = Object.keys(s).filter((k) => !FIELDS.includes(k)); odd.forEach((k) => bad(k, `Поля «${k}» у сценария нет.`, `Есть: ${FIELDS.join(', ')}.`));
   if (!text(s.title, 120) || !s.title.trim()) bad('title', 'Название — строка до 120 знаков.'); if (!text(s.text, 2000)) bad('text', 'Описание — строка до 2000 знаков.'); if (s.rules) ds.push(...checkRules(s.rules));
-  const made = s.config && typeof s.config === 'object' ? createWorld({ ...s.config, ...(s.rules ? { rules: s.rules } : {}) }) : { world: null, diagnostics: [diag('scenario.config', '', 'Нет начальных условий.')] }; if (!made.world) ds.push(...made.diagnostics.map((d) => ({ ...d, path: `config.${d.path}` }))); else ds.push(...checkGoal(s.goal, made.world));
+  const made = s.config && typeof s.config === 'object' ? beginWorld({ ...s.config, ...(s.rules ? { rules: s.rules } : {}) }) : { world: null, diagnostics: [diag('scenario.config', '', 'Нет начальных условий.')] }; if (!made.world) ds.push(...made.diagnostics.map((d) => ({ ...d, path: `config.${d.path}` }))); else ds.push(...checkGoal(s.goal, made.world));
   if (!s.trials || typeof s.trials !== 'object') bad('trials', 'Нужны три пробы: успех, близкий неуспех и обход.'); else for (const [k, label] of Object.entries(TRIAL_KINDS)) { const q = s.trials[k]; if (!q) { bad(`trials.${k}`, `Нет пробы «${label}».`, 'Сыграйте её в ветви и запишите оттуда.'); continue; } if (!Number.isInteger(q.ticks) || q.ticks < 1 || q.ticks > MAX_TICKS) bad(`trials.${k}.ticks`, `Длина пробы — от одного до ${MAX_TICKS} тактов.`); if (!Array.isArray(q.steps) || q.steps.length > 500 || !q.steps.every((x) => x && Number.isInteger(x.tick) && x.tick >= 0 && typeof x.kind === 'string' && !x.kind.startsWith('task.'))) bad(`trials.${k}.steps`, 'Шаги пробы — список команд с тактами, без команд заданий.'); }
   ds.push(...checkView(s.view)); return ds;
 }
@@ -33,7 +33,7 @@ function checkView(v) {
 }
 /** Прогнать одну пробу. refused — сколько её команд отклонено: обход может упереться в запрет, и это нормально. */
 export function runTrial(s, kind, stop = () => false) {
-  const made = createWorld({ ...s.config, ...(s.rules ? { rules: s.rules } : {}) }), q = s.trials[kind]; if (!made.world) return { kind, status: 'error', reason: made.diagnostics[0]?.message }; let w = made.world, n = 0, refused = 0;
+  const made = beginWorld({ ...s.config, ...(s.rules ? { rules: s.rules } : {}) }), q = s.trials[kind]; if (!made.world) return { kind, status: 'error', reason: made.diagnostics[0]?.message }; let w = made.world, n = 0, refused = 0;
   const give = (k, payload) => { const r = apply(w, [{ id: 'p' + ++n, tick: w.tick, seq: w.applied.length + n, kind: k, payload }]); if (!r.accepted.length) refused++; w = r.world; return r; }, first = give('task.start', { kind: 'scenario.goal', args: goalArgs(s.goal) }); if (!first.accepted.length) return { kind, status: 'error', reason: first.diagnostics[0]?.message };
   const steps = [...q.steps].sort((a, b) => a.tick - b.tick); let i = 0;
   for (; w.tick < q.ticks; ) { while (i < steps.length && steps[i].tick <= w.tick) { give(steps[i].kind, steps[i].payload); i++; } if (w.tasks[0].status !== 'active') break; const r = step(w); w = r.world; if (!r.ok) return { kind, status: 'halted', reason: w.halted.message, tick: w.tick, refused }; if (stop()) return { kind, status: 'stopped', tick: w.tick, refused }; }

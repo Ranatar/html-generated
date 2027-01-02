@@ -15,7 +15,7 @@ import { buildStructures } from './dialogs-structures.js';
 import { startEditor } from './dialogs-scenario.js';
 
 const hasFactor = (x) => app.frame.branches.some((b) => b.change?.what === 'relativeSpeed' && b.change.value === x && b.t - b.forkTick * app.frame.step.num / app.frame.step.den >= 3);
-async function copy(factor) { const r = await ask('pairSpeed', { factor, inCopy: true, from: 'main', tick: 0 }); if (r.ok) ask('play', { on: true }); }
+async function copy(factor) { const r = await ask('pairSpeed', { factor, inCopy: true, from: 'main' }); if (r.ok) ask('play', { on: true }); }
 const STEPS = [
   { id: 'circle', title: 'Пройдите круг', text: 'Запустите мир и дождитесь двух оборотов. Скорость уже круговая.', done: () => app.frame.branches.some((b) => b.done), do: ['Пуск', () => ask('play', { on: true })] },
   { id: 'ellipse', title: 'Замедлите копию', text: 'В копии от начала умножьте скорость на 0,8. Что станет с орбитой?', done: () => hasFactor(0.8), do: ['Копия × 0,8', () => copy(0.8)] },
@@ -57,7 +57,7 @@ export function buildLeft() {
     const f = app.frame;
     if (!f || f.empty) return;
     const top = !!f.cosmos && !f.domain;
-    show(bodies, !top && !f.net && f.role !== 'inner'); show(serial, !f.sealed); show($('#scenario'), !f.sealed && !!app.config); show(addBody, !f.sealed && !f.outer); show(nodes, !!f.net); show(built, !f.net && !f.sealed && !top);
+    show(bodies, !top && !f.net && f.role !== 'inner'); show(serial, !f.sealed); show($('#scenario'), !f.sealed && !f.study); show(addBody, !f.sealed && !f.outer); show(nodes, !!f.net); show(built, !f.net && !f.sealed && !top);
     show(guide, f.scenario === 'orbit');
     let current = true;
     for (const { s, el, b } of steps) { const d = !!s.done(); el.className = d ? 'done' : current ? 'current' : ''; show(b, !d && current); text($('.mark', el), d ? '✓' : String(STEPS.indexOf(s) + 1)); if (!d) current = false; }

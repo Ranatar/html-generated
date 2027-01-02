@@ -6,7 +6,7 @@ import { CLAIMS, DEEDS } from '../systems/society.js';
 import { TECHS } from '../laws/techs.js';
 
 export const WHY = { age: 'старость', cold: 'холод', heat: 'жара', hunger: 'голод', toxin: 'отходы', extremes: 'перепад температур', eaten: 'хищники', flash: 'вспышка', body: 'гибель планеты' };
-export const CARGO = { people: 'люди', records: 'архив', energy: 'запас', life: 'живое' };
+export const CARGO = { catch: 'перехватчик, пустой', people: 'люди', records: 'архив', energy: 'запас', life: 'живое' };
 export const lineName = (id) => `линия ${Number(id.slice(1))}`;
 const pct = (x) => num(100 * x, 3) + ' %', people = (n) => `${n} ${plural(n, 'человек', 'человека', 'человек')}`, notes = (n) => `${n} ${plural(n, 'запись', 'записи', 'записей')}`;
 /** Приговор каждого критерия отдельно: общего ответа нет. */
@@ -31,6 +31,7 @@ export const LIVING = {
   'claim.disputed': (e, name) => `«${e.facts.name}» не согласна с «${name(e.participants[1])}»: «${CLAIMS[e.facts.mine]}» против «${CLAIMS[e.facts.theirs]}»`,
   'message.sent': (e) => `«${e.facts.name}» передаёт «${e.facts.toName}» ${notes(e.facts.records)}${e.facts.warning ? ' — с предупреждением о вспышке' : ''}`, 'message.received': (e) => `«${e.facts.name}» приняла передачу от «${e.facts.fromName}»: нового ${e.facts.fresh} из ${e.facts.records}, в пути ${num(e.facts.delay, 3)}`, 'message.missed': (e) => `Передача дошла до «${e.facts.name}», но принять её нечем`, 'message.lost': () => 'Передача не застала получателя',
   'probe.sent': (e) => `«${e.facts.name}» отправила к «${e.facts.bodyName}»: ${e.facts.people ? people(e.facts.people) : CARGO[e.facts.cargo]}`, 'probe.arrived': (e) => `К «${e.facts.bodyName}» прибыли: ${e.facts.people ? people(e.facts.people) : CARGO[e.facts.cargo]}, в пути ${num(e.facts.took, 3)}${e.facts.why ? `; ${e.facts.why}` : ''}`, 'probe.lost': (e) => `Корабль потерян: ${e.facts.why}${e.facts.people ? `, погибло ${e.facts.people}` : ''}`,
+  'probe.chasing': (e) => `«${e.facts.name}» послала перехватчик за кораблём: он везёт ${CARGO[e.facts.cargo]}, до него ${num(e.facts.distance)}. Запуск стоил ${num(e.facts.energy)}`, 'probe.caught': (e, name) => `«${e.facts.name}» догнала корабль за ${num(e.facts.took)}: ${CARGO[e.facts.cargo]} летели к «${name(e.facts.was)}», теперь к ней`, 'probe.missed': (e) => `Перехватчик «${e.facts.name}» вернулся ни с чем: ${e.facts.why}`,
   'probe.intercepted': (e, name) => `«${e.facts.name}» перехватила корабль: ${CARGO[e.facts.cargo]} летели к «${name(e.facts.was)}», теперь к ней. Буксир стоил ${num(e.facts.energy)}`, 'probe.removed': (e) => `Убран корабль в пути: ${CARGO[e.facts.cargo]}${e.facts.people ? `, людей ${e.facts.people}` : ''}`,
   'mind.aimed': (e, name) => `${cap(name(e.participants[0]))}: ${e.facts.goal ? `цель — ${MIND_GOALS[e.facts.goal]}` : 'цель снята'}`,
   'front.hit': (e) => `Вещество дошло до «${e.facts.name}»: погибло ${e.facts.lost} из ${e.facts.lost + e.facts.left}${e.facts.sheltered ? ', укрытие выдержало' : ', укрытия не было'}`, 'archive.lost': (e) => `«${e.facts.name}» лишилась архива: ${notes(e.facts.records)}, из них только у неё было ${e.facts.only}`,

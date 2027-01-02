@@ -1,7 +1,7 @@
 {
  "format": "architect.experiment",
  "schemaVersion": "2.0",
- "engineVersion": "0.7.0",
+ "engineVersion": "0.8.0",
  "title": "Круг и эллипс",
  "note": "Вытянется ли орбита?",
  "math": {
@@ -73,18 +73,18 @@
    "parent": null,
    "forkTick": 0,
    "forkRevision": 0,
-   "forkHash": "fa3c0a0b97986088fa4401563e35dc0ee2fd447aae49968e3b1e0cb59493043d",
+   "forkHash": "36fb1d5f35f57d63de0e96479dfea03dc8ba41f57b737f02cd1cba9481d75bdd",
    "change": null,
    "noise": "common",
    "log": [],
    "head": {
     "tick": 240,
     "revision": 0,
-    "hash": "dd1ee1f4f54ac91cbf482efe3c12e68a8591a6500914339268c3ab809502e657",
+    "hash": "669612b8cb8aba138bdaf51f09d1bfa572b158c83f043d6a24276a0a87747507",
     "world": {
      "format": "architect.world",
      "schema": "2.0",
-     "engine": "0.7.0",
+     "engine": "0.8.0",
      "rules": {
       "gravity.parts": 1,
       "gravity.tree": 1,
@@ -99,7 +99,7 @@
       "climate.hemispheres": 1,
       "signal.front": 1
      },
-     "worldId": "w5ed25088e8b9",
+     "worldId": "w305eadd95a34",
      "branchId": "main",
      "profile": "orbital.dimensionless.v1",
      "seed": "orbit-0001",
@@ -170,7 +170,12 @@
       "exoticCopy": 2,
       "networkReach": 3,
       "swarmMemory": 0.5,
-      "probeRange": 1000000
+      "probeRange": 1000000,
+      "chaseSpeed": 1.5,
+      "groupWatch": "off",
+      "watchAt": 0.2,
+      "watchTime": 2,
+      "watchFlow": 10
      },
      "tick": 240,
      "revision": 0,
@@ -329,7 +334,7 @@
    "root": {
     "format": "architect.world",
     "schema": "2.0",
-    "engine": "0.7.0",
+    "engine": "0.8.0",
     "rules": {
      "gravity.parts": 1,
      "gravity.tree": 1,
@@ -344,7 +349,7 @@
      "climate.hemispheres": 1,
      "signal.front": 1
     },
-    "worldId": "w5ed25088e8b9",
+    "worldId": "w305eadd95a34",
     "branchId": "main",
     "profile": "orbital.dimensionless.v1",
     "seed": "orbit-0001",
@@ -415,7 +420,12 @@
      "exoticCopy": 2,
      "networkReach": 3,
      "swarmMemory": 0.5,
-     "probeRange": 1000000
+     "probeRange": 1000000,
+     "chaseSpeed": 1.5,
+     "groupWatch": "off",
+     "watchAt": 0.2,
+     "watchTime": 2,
+     "watchFlow": 10
     },
     "tick": 0,
     "revision": 0,
@@ -579,7 +589,7 @@
    "parent": "main",
    "forkTick": 0,
    "forkRevision": 0,
-   "forkHash": "fa3c0a0b97986088fa4401563e35dc0ee2fd447aae49968e3b1e0cb59493043d",
+   "forkHash": "36fb1d5f35f57d63de0e96479dfea03dc8ba41f57b737f02cd1cba9481d75bdd",
    "change": null,
    "noise": "common",
    "log": [
@@ -608,11 +618,11 @@
    "head": {
     "tick": 240,
     "revision": 1,
-    "hash": "bc01ed11c33f55dbae28e0e011beb6e8c384fdbac98180ead37937fbce3e972b",
+    "hash": "78a95859d1c5ed09da5f4b6639e82ae5ea8854cf9a88e2115e5d394f7cc56d04",
     "world": {
      "format": "architect.world",
      "schema": "2.0",
-     "engine": "0.7.0",
+     "engine": "0.8.0",
      "rules": {
       "gravity.parts": 1,
       "gravity.tree": 1,
@@ -627,7 +637,7 @@
       "climate.hemispheres": 1,
       "signal.front": 1
      },
-     "worldId": "w5ed25088e8b9",
+     "worldId": "w305eadd95a34",
      "branchId": "v01",
      "profile": "orbital.dimensionless.v1",
      "seed": "orbit-0001",
@@ -698,7 +708,12 @@
       "exoticCopy": 2,
       "networkReach": 3,
       "swarmMemory": 0.5,
-      "probeRange": 1000000
+      "probeRange": 1000000,
+      "chaseSpeed": 1.5,
+      "groupWatch": "off",
+      "watchAt": 0.2,
+      "watchTime": 2,
+      "watchFlow": 10
      },
      "tick": 240,
      "revision": 1,
@@ -894,6 +909,6 @@
    "checks": []
   }
  ],
- "contentHash": "558c173e2341e767ac40fbee38333e106c5d7e39840d8e8ab161405e45265366",
+ "contentHash": "414b39e00ea7d0e376f81baf49a21370bd91e78c011a7c61039b0068c8e6447e",
  "createdAt": "2027-01-01T00:00:00.000Z"
 }

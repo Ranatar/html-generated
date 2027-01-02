@@ -98,14 +98,14 @@ export function createStage(canvas, camera) {
       const to = home.get(m.to), R = m.speed * (d.society.now - m.t), way = to && sub(to, m.x), l = way ? norm(way) : 0; if (!(l > 0)) continue; // точка — место фронта на пути к получателю
       const s = camera.project(add(m.x, scale(way, Math.min(1, R / l)))); if (s) { g.fillStyle = 'rgba(160,226,190,.95)'; g.beginPath(); g.arc(s.x, s.y, 2.6, 0, 7); g.fill(); }
     }
-    for (const q of d.society.probes) { const s = camera.project(q.x), to = at.get(q.target)?.x; if (!s) continue; hits.push({ id: q.id, x: s.x, y: s.y, R: 5, z: s.z }); if (to) line([q.x, to], 'rgba(232,214,160,.28)', 1, [3, 5]); g.fillStyle = '#f0dca0'; g.beginPath(); g.moveTo(s.x, s.y - 5); g.lineTo(s.x + 4, s.y + 4); g.lineTo(s.x - 4, s.y + 4); g.closePath(); g.fill(); if (d.layers.labels && q.people) label(`${q.people} чел.`, s.x + 7, s.y + 4, 'rgba(240,226,180,.9)', 11); }
+    for (const q of d.society.probes) { const s = camera.project(q.x), hunt = q.cargo === 'catch', to = (hunt ? d.society.probes.find((x) => x.id === q.target) : at.get(q.target))?.x; if (!s) continue; hits.push({ id: q.id, x: s.x, y: s.y, R: 5, z: s.z }); if (to) line([q.x, to], hunt ? 'rgba(240,150,110,.55)' : 'rgba(232,214,160,.28)', 1, hunt ? [6, 3] : [3, 5]); g.fillStyle = hunt ? '#f0966e' : '#f0dca0'; g.beginPath(); g.moveTo(s.x, s.y - 5); g.lineTo(s.x + 4, s.y + 4); g.lineTo(s.x - 4, s.y + 4); g.closePath(); g.fill(); if (d.layers.labels && q.people) label(`${q.people} чел.`, s.x + 7, s.y + 4, 'rgba(240,226,180,.9)', 11); }
     const seats = new Map(); for (const q of d.society.groups) seats.set(q.body, (seats.get(q.body) ?? 0) + 1);
     for (const [id, n] of seats) { const s = at.get(id) && camera.project(at.get(id).x); if (!s) continue; for (let i = 0; i < Math.min(n, 6); i++) { g.fillStyle = '#a0e2be'; g.fillRect(s.x + 9 + i * 6, s.y - 12, 4, 4); } }
   }
 
-  /** Украшение: свет фоновых звёзд отклоняется у чёрной дыры, θ = (β + √(β² + 4θ²))/2. Размер кольца условный — 26 пикселей; на мир не действует. */
-  const RING = 26;
-  function bend(s, q) { const dx = s.x - q.x, dy = s.y - q.y, l = Math.hypot(dx, dy); if (l > 400) return; const r = (l + Math.sqrt(l * l + 4 * RING * RING)) / 2, k = l > 1e-6 ? r / l : 0; s.x = q.x + (k ? dx * k : RING); s.y = q.y + dy * k; }
+  /** Украшение: свет фоновых звёзд отклоняется у чёрной дыры, θ = (β + √(β² + 4θ²))/2. Кольцо, как у Эйнштейна, растёт как √(M/D), D — расстояние от глаза; сам множитель взят с запасом, чтобы кольцо было видно. На мир не действует. */
+  const ringOf = (m, z) => Math.min(160, Math.max(6, 45 * Math.sqrt(m / z)));
+  function bend(s, q) { const RING = q.ring, dx = s.x - q.x, dy = s.y - q.y, l = Math.hypot(dx, dy); if (l > 400) return; const r = (l + Math.sqrt(l * l + 4 * RING * RING)) / 2, k = l > 1e-6 ? r / l : 0; s.x = q.x + (k ? dx * k : RING); s.y = q.y + dy * k; }
   /** Поле тяготения: направление и сила ускорения пробного тела в плоскости z цели. Длина — по логарифму, цвет — по силе. */
   function field(d) {
     const src = d.bodies.filter((b) => b.m > 0).slice(0, 60), n = 15, c = camera.state.target, half = camera.state.distance * 0.45, rows = []; if (!src.length || !(d.params.G > 0)) return;
@@ -115,13 +115,13 @@ export function createStage(canvas, camera) {
   /** @param d всё, что показать; см. ui/main.js, paint() */
   function draw(d) {
     g.clearRect(0, 0, W, H);
-    const holes = d.layers.lens && d.bodies ? d.bodies.filter((b) => b.kind === 'blackhole' || b.kind === 'quasar').map((b) => camera.project(b.x)).filter(Boolean) : [];
+    const holes = d.layers.lens && d.bodies ? d.bodies.filter((b) => b.kind === 'blackhole' || b.kind === 'quasar').map((b) => { const s = camera.project(b.x); return s && { ...s, ring: ringOf(b.m, s.z) }; }).filter(Boolean) : [];
     if (d.quality.sky) for (const [x, y, z, a] of sky) { const s = camera.project(add(camera.state.target, scale([x, y, z], camera.state.distance * 40))); if (s) { for (const q of holes) bend(s, q); g.fillStyle = `rgba(200,214,240,${a})`; g.fillRect(s.x, s.y, 1.2, 1.2); } }
     if (d.net) { hits = drawNet(g, W, H, d.net, { selected: d.selected, labels: d.layers.labels, pick: d.picked ?? [] }); return { enlarged: false }; }
     const bare = d.cosmos && d.speculative && (d.speculative.branes || d.speculative.quantum) && !d.cosmos.cosmos.grid && !d.cosmos.cosmos.domains.length && !d.cosmos.cosmos.markers.length;
     if (d.layers.grid && !bare) plate(d.unit);
     if (d.structures || d.gateDraft || d.map) drawStructures(g, camera, line, { ...d, labels: d.layers.labels });
-    for (const q of holes) { g.strokeStyle = 'rgba(200,214,240,.35)'; g.lineWidth = 1; g.beginPath(); g.arc(q.x, q.y, RING, 0, 7); g.stroke(); }
+    for (const q of holes) { g.strokeStyle = 'rgba(200,214,240,.35)'; g.lineWidth = 1; g.beginPath(); g.arc(q.x, q.y, q.ring, 0, 7); g.stroke(); }
     if (d.layers.field && d.bodies.length) field(d);
     for (const z of d.zones) band(z);
     if (d.layers.forecast) for (const p of d.forecast) line(p, 'rgba(232,235,242,.55)', 1, [5, 6]);
