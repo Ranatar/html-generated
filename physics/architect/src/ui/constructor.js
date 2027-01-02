@@ -24,9 +24,9 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
 const newSeed = () => 'мир-' + Array.from({ length: 6 }, () => 'абвгдежзиклмнопрстуфхцчшэюя0123456789'[Math.floor(Math.random() * 36)]).join('');
 
 export function constructorDialog() {
-  let key = 'sandbox', config, role = 'sandbox', task = null, step = 0, set = null, inputs = [], timer = 0, verdict = [];
-  const base = () => { const c = clone(SCENARIOS[key].config()); return { ...c, step: c.step ?? { ...PROFILES[c.profile].step }, params: { ...defaultsOf(c.profile), ...c.params } }; };
-  const load = (k) => { key = k; config = base(); task = SCENARIOS[k].task ?? null; role = config.role ?? 'sandbox'; set = roleSettings(config); };
+  let key = 'sandbox', config, role = 'sandbox', task = null, step = 0, set = null, inputs = [], timer = 0, verdict = [], knobs = {};
+  const base = () => { const c = clone(SCENARIOS[key].config(Object.keys(knobs).length ? { ...knobs } : undefined)); return { ...c, step: c.step ?? { ...PROFILES[c.profile].step }, params: { ...defaultsOf(c.profile), ...c.params } }; };
+  const load = (k) => { key = k; knobs = {}; config = base(); task = SCENARIOS[k].task ?? null; role = config.role ?? 'sandbox'; set = roleSettings(config); };
   load(key);
   const tabs = h('div', { class: 'seg steps-nav', role: 'tablist' }, STEPS.map((t, i) => h('button', { role: 'tab', 'data-step-tab': i, onclick: () => { step = i; draw(); } }, `${i + 1}. ${t}`)));
   const pane = h('div', { class: 'scroll build-pane' }), diff = h('ul', { class: 'log' }), problems = h('ul', { class: 'diags' }), facts = h('p', { class: 'dim' }), canvas = h('canvas', { class: 'chart small-chart' }), ahead = h('p', { class: 'dim' });
@@ -43,6 +43,8 @@ export function constructorDialog() {
     if (p.values) input.value = config.params[id]; else inputs.push(input);
     return h('div', { class: 'law' }, field(p.label, unit, input), h('p', { class: 'dim' }, levelTag(id), ' ', p.effect));
   };
+  /** Регуляторы образца: одно число перестраивает все его тела. Законы, изменённые раньше, остаются. */
+  const knobFields = () => { const list = Object.entries(SCENARIOS[key].knobs ?? {}); return list.length ? [h('h3', {}, 'Условия встречи'), h('div', { class: 'two' }, list.map(([k, q]) => number(q.label, unitOf(config.profile, q.unit), () => knobs[k] ?? q.def, (v) => { if (!(v >= q.min && v <= q.max)) { say(`«${q.label}»: от ${num(q.min)} до ${num(q.max)}.`, 'error'); return; } knobs[k] = v; config.bodies = base().bodies; draw(); }))), h('p', { class: 'dim' }, 'Тела расставляются заново; правки масс в таблице ниже при этом пропадут.')] : []; };
   const params = (groups) => groups.map((g) => { const ids = PROFILES[config.profile].params.filter((id) => PARAMS[id].group === g && isActive(PARAMS[id], config.params) && !PARAMS[id].fixed); return ids.length ? h('section', {}, h('h3', {}, GROUPS[g], h('button', { class: 'small plain', onclick: () => { const b = base(); for (const id of PROFILES[config.profile].params) if (PARAMS[id].group === g) config.params[id] = b.params[id]; changed(true); } }, 'Сбросить раздел')), ids.map(paramField)) : null; }).filter(Boolean);
 
   const PANES = [
@@ -62,7 +64,7 @@ export function constructorDialog() {
     ]; },
     () => [
       h('div', { class: 'inline' }, (() => { const i = h('input', { type: 'text', maxlength: 120, value: config.seed, id: 'seed', 'aria-label': 'Зерно', onchange: () => { if (i.value.trim()) config.seed = i.value.trim(); changed(); } }); return field('Зерно случайности', '', i); })(), h('button', { class: 'small', onclick: async () => { try { await navigator.clipboard.writeText(config.seed); say('Зерно скопировано.'); } catch { say('Буфер обмена недоступен: выделите зерно и скопируйте вручную.', 'error'); } } }, 'Скопировать'), h('button', { class: 'small', onclick: () => { config.seed = newSeed(); changed(true); } }, 'Новое'), h('button', { class: 'small', onclick: () => { const b = base(); Object.assign(config, { seed: b.seed, ...(b.bodies ? { bodies: b.bodies } : {}), ...(b.cosmos ? { cosmos: b.cosmos } : {}) }); changed(true); } }, 'Сбросить раздел')),
-      ...(config.profile === COSMIC ? [...space(), ...speculativePane(config, number)] : config.profile === EVENT ? netPane(config, () => changed(true)) : [...bodies(), ...structurePane(config, () => changed(true)), citizens(), ...nestPane(config, () => changed(true)), ...carrierPane(config, () => changed(true)), ...filePane(config, () => changed(true))]),
+      ...(config.profile === COSMIC ? [...space(), ...speculativePane(config, number)] : config.profile === EVENT ? netPane(config, () => changed(true)) : [...knobFields(), ...bodies(), ...structurePane(config, () => changed(true)), citizens(), ...nestPane(config, () => changed(true)), ...carrierPane(config, () => changed(true)), ...filePane(config, () => changed(true))]),
     ],
     () => [
       ...rolePane({ config, role, set, number, pick: (k) => { role = k; changed(true); } }),
@@ -97,6 +99,7 @@ export function constructorDialog() {
     const b = base(), out = [];
     for (const id of PROFILES[config.profile].params) if (config.params[id] !== b.params[id]) { const v = (x) => PARAMS[id].values?.[x] ?? num(x, 5); out.push(`${PARAMS[id].label}: ${v(b.params[id])} → ${v(config.params[id])}`); }
     if (config.step.num * b.step.den !== b.step.num * config.step.den) out.push(`Такт: ${b.step.num}/${b.step.den} → ${config.step.num}/${config.step.den}`);
+    for (const [k, v] of Object.entries(knobs)) { const q = SCENARIOS[key].knobs[k]; if (v !== q.def) out.push(`${q.label}: ${num(q.def)} → ${num(v)}`); }
     if (config.seed !== b.seed) out.push(`Зерно: ${config.seed}`);
     if (b.bodies) { if (b.bodies.length !== config.bodies.length) out.push(`Тел: ${b.bodies.length} → ${config.bodies.length}`); else b.bodies.forEach((x, i) => { if (x.m !== config.bodies[i].m) out.push(`Масса «${x.name}»: ${num(x.m, 4)} → ${num(config.bodies[i].m, 4)}`); }); }
     if (b.cosmos) { const p = b.cosmos.grid ?? {}, q = config.cosmos.grid ?? {}; if (!!b.cosmos.grid !== !!config.cosmos.grid) out.push(config.cosmos.grid ? 'Добавлена сетка газа' : 'Сетка газа убрана'); else for (const [k, t] of [['n', 'Ячеек по стороне'], ['size', 'Сторона сетки'], ['amplitude', 'Размах неоднородностей'], ['slope', 'Наклон спектра'], ['length', 'Корреляционная длина'], ['lump', 'Одно сгущение'], ['temperature', 'Температура газа']]) if (p[k] !== q[k]) out.push(`${t}: ${num(p[k] ?? 0)} → ${num(q[k] ?? 0)}`); if ((b.cosmos.domains?.length ?? 0) !== (config.cosmos.domains?.length ?? 0)) out.push(`Областей: ${b.cosmos.domains?.length ?? 0} → ${config.cosmos.domains?.length ?? 0}`); }

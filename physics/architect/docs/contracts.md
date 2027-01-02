@@ -303,3 +303,23 @@
 `validate` отвечает `ok: true` всегда, смотреть `diagnostics`. Пакет проверяется после каждой команды, поэтому поменять два тела местами одним пакетом нельзя: нужна промежуточная точка.
 
 На каждый приходит `{type:'reply', req, gen, ok, diagnostics, …}` и кадр `{type:'frame', gen, …}`. `gen` растёт при смене мира: сообщения старого мира интерфейс отбрасывает.
+
+## Добавлено в 0.7
+
+Все новые поля состояния необязательны: файл без них открывается и считается как прежде.
+
+| Где | Поле | Смысл |
+|---|---|---|
+| ячейка среды | `calm`, `burn` | привычный свет и пережитая вспышка |
+| гало | `px, py` | импульс, полученный с газом |
+| зонд | `range`, `take` | остаток хода; группа, которая его перехватила |
+| прибор | `range`, `gain`, `broken`, `downs: [[с, по]]` | дальность, показание / отклик, неисправность и её сроки; запись несёт `gain` |
+| субъект | `goal {kind, since, members, records}` | цель и точка отсчёта |
+| ветвь файла | `noise`, `checks` | политика случайности; до восьми контрольных снимков |
+| файл | `math`, `runtime`, `coefficients`, `view` | чем считалось; постоянные законов; камера, слои, вкладки |
+
+Команды: `instrument.edit {id, set: {name?, threshold?, range?, gain?, broken?}}`, `mind.goal {subject, goal}` (`null` — снять), `probe.intercept {id, by}`, `probe.remove {id}`.
+
+Запросы: `peek {branch, tick}` — другая ветвь в тот же момент, сокращённым кадром; `translate {to}` — таблица перевода профиля и описание нового мира; `events {from, limit}` — хроника целиком; `compare {…, align, body}` — с совмещением по виду события; `export {only: 'branch', view}`; `inspect {text, stages}`; `commit {readonly}`. Закрытым ролям `peek`, `translate` и `events` недоступны.
+
+Закон в `laws/modules.js` объявляет `requires, provides, conflicts, reads, writes, phase, parameters, observables, tests, status`; `reads[поле].still` — поле существует и без пишущего закона. Карточку нового закона (`dev/cards.mjs`) требует `npm run release`.

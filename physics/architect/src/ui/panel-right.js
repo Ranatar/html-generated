@@ -2,6 +2,7 @@
 import { h, $, num, parseNum, text, show } from './dom.js';
 import { app, ask, command, refresh, body, say, units, unitFor, nameOf } from './app.js';
 import { act } from './actions.js';
+import { confirmDialog } from './dialogs.js';
 import { draftBody } from './draft.js';
 import { field, numberInput, notNegative, vector, choice } from './forms.js';
 import { traits, originOf } from './traits.js';
@@ -36,7 +37,7 @@ export function buildRight() {
   // ---------- пара ----------
   const pairFacts = facts(), pairTitle = h('p', { class: 'dim' }), factor = h('input', { type: 'text', inputmode: 'decimal', value: '0,8', 'aria-label': 'Доля круговой скорости', id: 'factor' });
   const withFactor = (inCopy) => async () => { const v = parseNum(factor.value); if (Number.isNaN(v)) { say('Нужно число, например 0,8.', 'error'); return; } const r = await ask('pairSpeed', { factor: v, inCopy }); if (r.ok) say(inCopy ? `Копия от начала, скорость × ${num(v)}.` : `Скорость пары теперь ${num(v)} круговой.`); };
-  const pair = h('div', { id: 'pair' }, h('h2', {}, 'Пара'), pairTitle, pairFacts.dl, h('div', { class: 'inline' }, h('span', {}, 'Скорость ×'), factor, h('button', { class: 'small primary', id: 'copyFactor', onclick: withFactor(true) }, 'В копии от начала'), h('button', { class: 'small', onclick: withFactor(false) }, 'Здесь')));
+  const pair = h('div', { id: 'pair' }, h('h2', {}, 'Пара'), pairTitle, pairFacts.dl, h('div', { class: 'inline' }, h('span', {}, 'Скорость ×'), factor, h('button', { class: 'small primary', id: 'copyFactor', onclick: withFactor(true) }, 'В копии от начала'), h('button', { class: 'small', id: 'hereFactor', onclick: withFactor(false) }, 'Здесь')), h('p', { class: 'dim', id: 'noCircle', hidden: true }, 'Без тяготения круговой скорости нет: тела летят по прямой.'));
 
   // ---------- выбранное тело ----------
   const edit = (set, extra) => command('body.edit', { id: app.selected, set, ...extra });
@@ -92,7 +93,15 @@ export function buildRight() {
   let draftKey = '', anchors = '';
 
   // ---------- законы ----------
-  const laws = h('div', { id: 'laws' }), lawRows = []; let lawKey = '';
+  const laws = h('div', { id: 'laws' }), lawRows = [], acting = h('details', { id: 'acting' }); let lawKey = '', actingKey = '';
+  /** Доля Λ — остаток: правка вещества или излучения меняет и её, поэтому итог показан заранее. */
+  const shareText = (id, v) => { const q = { ...app.frame.params, [id]: v }, l = 1 - q.omegaM - q.omegaR; return l < 0 ? `Доли больше единицы на ${num(-l)}: такая правка будет отклонена.` : `Станет: Ωₘ = ${num(q.omegaM)}, Ωᵣ = ${num(q.omegaR)}, ΩΛ = ${num(l)} (было ${num(1 - app.frame.params.omegaM - app.frame.params.omegaR)}).`; };
+  /** Регулятор рядом с числом: у величин с большим размахом шкала логарифмическая, у нуля — от нуля до десяти шагов. */
+  function slider(p, get, set) {
+    const d = Math.abs(p.def), log = d > 0 && p.max / Math.max(p.min, d / 100) > 100, lo = log ? Math.max(p.min, d / 100) : Math.max(p.min, d ? 0 : p.min, -10 * p.step), hi = log ? Math.min(p.max, d * 100) : Math.min(p.max, d ? d * 5 : 10 * p.step), to = (k) => (log ? lo * (hi / lo) ** k : lo + (hi - lo) * k), from = (v) => Math.min(1, Math.max(0, log ? Math.log(Math.max(v, lo) / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo))); let held = false;
+    const el = h('input', { type: 'range', min: 0, max: 1, step: 0.005, 'aria-label': `${p.label}: регулятор` }), val = () => { const v = Number(to(Number(el.value)).toPrecision(2)); return p.int ? Math.round(v) : Math.min(p.max, Math.max(p.min, v)); };
+    el.addEventListener('input', () => { held = true; el.title = num(val()); el.setAttribute('aria-valuetext', num(val())); }); el.addEventListener('change', async () => { await set(val()); held = false; }); el.sync = () => { if (!held) { const k = String(Math.round(from(get()) / 0.005) * 0.005); if (Math.abs(Number(el.value) - Number(k)) > 1e-9) el.value = k; } }; return el;
+  }
   function buildLaws(f) {
     lawRows.length = 0;
     laws.replaceChildren(h('h2', {}, 'Законы мира'), h('p', { class: 'dim' }, `${PROFILES[f.profile].label} профиль, ${PROFILES[f.profile].status}. ${PROFILES[f.profile].note}`), h('button', { class: 'small', id: 'translate', onclick: translateDialog }, 'Перевести в другой профиль'), ...Object.entries(GROUPS).map(([g, title]) => {
@@ -100,10 +109,10 @@ export function buildRight() {
       if (!ids.length) return null;
       return h('details', { open: g === 'gravity' || g === 'space' }, h('summary', {}, title), ids.map((id) => {
         const p = PARAMS[id], set = async (value) => { const r = await command('param.set', { name: id, value }); if (r.ok && levelOf(id, app.frame.params) === 'meaning') say('Сменился только словарь: этот параметр меняет истолкование, а ход мира тот же.'); return r; };
-        if (p.fixed) return null; const input = p.values ? choice(Object.entries(p.values), set) : numberInput(() => app.frame.params[id], set, { inc: p.step });
+        if (p.fixed) return null; const input = p.values ? choice(Object.entries(p.values), set) : numberInput(() => app.frame.params[id], async (v) => { if (['omegaM', 'omegaR'].includes(id) && !await confirmDialog('Изменить доли?', shareText(id, v), 'Изменить')) return; return set(v); }, { inc: p.step, live: ['omegaM', 'omegaR'].includes(id) ? (v) => text(aside, v === null || Number.isNaN(v) ? '' : shareText(id, v)) : undefined }), knob = p.values ? null : slider(p, () => app.frame.params[id], set), aside = h('p', { class: 'preview' });
         if (p.values) input.sync = () => { if (input.value !== app.frame.params[id] && document.activeElement !== input) input.value = app.frame.params[id]; };
-        const el = h('div', { class: 'law' }, field(p.label, unitFor(p.unit), input), h('p', { class: 'dim', title: `Появился в 0.${p.since}: ${p.legacy}.${p.values ? '' : ` Шаг ввода ${num(p.step)}: стрелки вверх и вниз, с Shift — вдесятеро.`}` }, levelTag(id), ' ', p.effect));
-        lawRows.push({ el, input, p });
+        const el = h('div', { class: 'law' }, field(p.label, unitFor(p.unit), input), knob, aside, h('p', { class: 'dim', title: `Появился в 0.${p.since}: ${p.legacy}.${p.values ? '' : ` Шаг ввода ${num(p.step)}: стрелки вверх и вниз, с Shift — вдесятеро.`}` }, levelTag(id), ' ', p.effect));
+        lawRows.push({ el, input, knob, p });
         return el;
       }));
     }).filter(Boolean));
@@ -123,7 +132,7 @@ export function buildRight() {
     if (f.sealed) { [inspector, draft, pair, warn].forEach((el) => show(el, false)); app.draft = null; return; }
     show(warn, true); const notes = [...lawsOf({ ...f, net: undefined, laws: [] }).diagnostics, ...(f.net?.warnings ?? [])].filter((d) => d.severity !== 'info').map((d) => d.message + (d.fix ? ' ' + d.fix : ''));
     if (notes.join() !== warned) { warned = notes.join(); warn.replaceChildren(...notes.map((t) => h('li', { class: 'warning' }, t))); }
-    if (lawKey !== f.gen + f.profile) { lawKey = f.gen + f.profile; buildLaws(f); laws.append(epoch); }
+    if (lawKey !== f.gen + f.profile) { lawKey = f.gen + f.profile; buildLaws(f); laws.append(epoch, acting); } const actors = [...lawsOf({ ...f, net: undefined, laws: [] }).list, ...(f.laws ?? []).map((q) => ({ id: q.id, label: q.title ?? q.id }))], lw = actors.map((m) => m.id).join(); if (lw !== actingKey) { actingKey = lw; acting.replaceChildren(h('summary', {}, `Сейчас действует законов: ${actors.length}`), h('ul', { class: 'log' }, actors.map((m) => h('li', {}, h('strong', {}, m.label), ` — ${m.status ?? 'закон из файла'}`)))); }
     show(inspector, !!b && !app.draft && !app.gateDraft); show(push, !!b && b.m > 0 && ['sandbox', 'demiurge'].includes(f.role)); show(draft, !!app.draft); show(pair, !!o && f.total <= 60 && !f.outer); show(past, f.past);
     if (b) {
       text(title, KIND_INFO[b.kind].title);
@@ -148,7 +157,8 @@ export function buildRight() {
       dM.disabled = app.draft.kind === 'galaxy'; dR.disabled = !!KIND_INFO[app.draft.kind].extended;
     }
     inputs.forEach((i) => i.sync());
-    for (const { el, input, p } of lawRows) { show(el, isActive(p, f.params)); input.sync(); }
+    for (const { el, input, knob, p } of lawRows) { show(el, isActive(p, f.params)); input.sync(); knob?.sync(); }
+    { const free = !(f.params.G > 0); for (const el of [factor, $('#copyFactor'), $('#hereFactor')]) el.disabled = free; show($('#noCircle'), free); const round = [...motion.options].find((x) => x.value === 'circular'); round.disabled = free; if (free && app.draft?.motion === 'circular') app.draft.motion = 'rest'; }
     if (o) {
       text(pairTitle, f.pair.map((id) => body(id)?.name).join(' и '));
       if (!(o.distance > 0)) pairFacts.set([['Состояние', 'тела в одной точке: у орбиты нет размеров']]);

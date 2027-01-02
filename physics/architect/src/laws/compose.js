@@ -34,7 +34,7 @@ export function compose(modules, { merges = {}, path = 'modules' } = {}) {
       if (read.from === 'now' && s !== m && phase(s) > phase(m)) ds.push(diag('module.late', `${at(m)}.reads.${f}`, `Закон ${name(m)} читает «${f}» этого такта, но ${name(s)} считает его позже.`, 'Читайте значение прошлого такта.'));
       edges.push({ from: s.id, to: m.id, field: f, now: read.from === 'now' });
     }
-    if (read.from === 'now' && !writers.has(f)) ds.push(diag('module.source', `${at(m)}.reads.${f}`, `Закон ${name(m)} ждёт «${f}», но его никто не считает.`, 'Подключите закон, который даёт это поле.'));
+    if (read.from === 'now' && !read.still && !writers.has(f)) ds.push(diag('module.source', `${at(m)}.reads.${f}`, `Закон ${name(m)} ждёт «${f}», но его никто не считает.`, 'Подключите закон, который даёт это поле.'));
   }
   // мгновенные зависимости обязаны быть без циклов: порядок строится выбором закона, которому больше нечего ждать
   const now = edges.filter((e) => e.now), left = new Map(modules.map((m) => [m.id, now.filter((e) => e.to === m.id).length])), order = [], ready = modules.filter((m) => !left.get(m.id)).map((m) => m.id);

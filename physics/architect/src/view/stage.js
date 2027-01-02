@@ -103,14 +103,26 @@ export function createStage(canvas, camera) {
     for (const [id, n] of seats) { const s = at.get(id) && camera.project(at.get(id).x); if (!s) continue; for (let i = 0; i < Math.min(n, 6); i++) { g.fillStyle = '#a0e2be'; g.fillRect(s.x + 9 + i * 6, s.y - 12, 4, 4); } }
   }
 
+  /** Украшение: свет фоновых звёзд отклоняется у чёрной дыры, θ = (β + √(β² + 4θ²))/2. Размер кольца условный — 26 пикселей; на мир не действует. */
+  const RING = 26;
+  function bend(s, q) { const dx = s.x - q.x, dy = s.y - q.y, l = Math.hypot(dx, dy); if (l > 400) return; const r = (l + Math.sqrt(l * l + 4 * RING * RING)) / 2, k = l > 1e-6 ? r / l : 0; s.x = q.x + (k ? dx * k : RING); s.y = q.y + dy * k; }
+  /** Поле тяготения: направление и сила ускорения пробного тела в плоскости z цели. Длина — по логарифму, цвет — по силе. */
+  function field(d) {
+    const src = d.bodies.filter((b) => b.m > 0).slice(0, 60), n = 15, c = camera.state.target, half = camera.state.distance * 0.45, rows = []; if (!src.length || !(d.params.G > 0)) return;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = [c[0] + half * (2 * i / (n - 1) - 1), c[1] + half * (2 * j / (n - 1) - 1), c[2]]; let a = [0, 0, 0]; for (const b of src) { const r = sub(b.x, x), R = Math.sqrt(norm(r) ** 2 + d.params.epsilon ** 2 + b.r ** 2); a = add(a, scale(r, d.params.G * b.m / Math.max(R ** 3, 1e-30))); } rows.push([x, a, norm(a)]); }
+    const top = Math.max(...rows.map((q) => q[2])), step = 2 * half / n; for (const [x, a, v] of rows) { if (!(v > 0)) continue; const k = Math.max(0.15, 1 + Math.log10(v / top) / 4), end = add(x, scale(a, step * 0.8 * k / v)); line([x, end], `rgba(150,190,240,${(0.2 + 0.5 * k).toFixed(2)})`, 1.2); const e = camera.project(end); if (e) { g.fillStyle = `rgba(190,215,250,${(0.3 + 0.5 * k).toFixed(2)})`; g.fillRect(e.x - 1.5, e.y - 1.5, 3, 3); } }
+  }
   /** @param d всё, что показать; см. ui/main.js, paint() */
   function draw(d) {
     g.clearRect(0, 0, W, H);
-    if (d.quality.sky) for (const [x, y, z, a] of sky) { const s = camera.project(add(camera.state.target, scale([x, y, z], camera.state.distance * 40))); if (s) { g.fillStyle = `rgba(200,214,240,${a})`; g.fillRect(s.x, s.y, 1.2, 1.2); } }
+    const holes = d.layers.lens && d.bodies ? d.bodies.filter((b) => b.kind === 'blackhole' || b.kind === 'quasar').map((b) => camera.project(b.x)).filter(Boolean) : [];
+    if (d.quality.sky) for (const [x, y, z, a] of sky) { const s = camera.project(add(camera.state.target, scale([x, y, z], camera.state.distance * 40))); if (s) { for (const q of holes) bend(s, q); g.fillStyle = `rgba(200,214,240,${a})`; g.fillRect(s.x, s.y, 1.2, 1.2); } }
     if (d.net) { hits = drawNet(g, W, H, d.net, { selected: d.selected, labels: d.layers.labels, pick: d.picked ?? [] }); return { enlarged: false }; }
     const bare = d.cosmos && d.speculative && (d.speculative.branes || d.speculative.quantum) && !d.cosmos.cosmos.grid && !d.cosmos.cosmos.domains.length && !d.cosmos.cosmos.markers.length;
     if (d.layers.grid && !bare) plate(d.unit);
     if (d.structures || d.gateDraft || d.map) drawStructures(g, camera, line, { ...d, labels: d.layers.labels });
+    for (const q of holes) { g.strokeStyle = 'rgba(200,214,240,.35)'; g.lineWidth = 1; g.beginPath(); g.arc(q.x, q.y, RING, 0, 7); g.stroke(); }
+    if (d.layers.field && d.bodies.length) field(d);
     for (const z of d.zones) band(z);
     if (d.layers.forecast) for (const p of d.forecast) line(p, 'rgba(232,235,242,.55)', 1, [5, 6]);
     if (d.layers.trails) for (const t of d.trails) trail(t.points, t.color, t.width, t.alpha, t.dash);

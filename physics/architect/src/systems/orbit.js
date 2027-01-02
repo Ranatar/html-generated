@@ -42,3 +42,10 @@ export function circularVelocity(a, b, G, epsilon, normal = [0, 0, 1]) {
   if (norm(t) < 1e-12 * d) t = cross([1, 0, 0], r);
   return add(a.v, scale(unit(t), circularSpeed(G, a.m + b.m, d, epsilon)));
 }
+
+/** Вокруг чего обращается тело b: самая тесная связанная орбита вокруг тела тяжелее него; null — ни вокруг чего. */
+export function hostOrbit(list, b, G) {
+  if (!(G > 0) || b.galaxy || b.halo || b.cloud) return null; let best = null;
+  for (const a of list) { if (a === b || !(a.m > b.m) || a.galaxy || a.halo || a.cloud) continue; const el = elements(a, b, G); if (el.bound && el.e < 1 && Number.isFinite(el.period) && (!best || el.period < best.period)) best = { ...el, around: a.name, axis: (el.periapsis + el.apoapsis) / 2 }; }
+  return best;
+}

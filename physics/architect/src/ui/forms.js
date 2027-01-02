@@ -21,7 +21,7 @@ export function numberInput(get, set, { live, check, inc, ...props } = {}) {
   };
   el.addEventListener('input', () => { edited = true; live?.(parseNum(el.value)); });
   el.addEventListener('change', commit);
-  el.addEventListener('keydown', (e) => { if (e.key === 'Enter') commit(); if (inc && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { const v = parseNum(el.value); if (Number.isNaN(v)) return; e.preventDefault(); el.value = num(Number((v + (e.key === 'ArrowUp' ? 1 : -1) * inc * (e.shiftKey ? 10 : 1)).toPrecision(12)), 8); edited = true; live?.(parseNum(el.value)); } if (e.key === 'Escape') { edited = false; el.removeAttribute('aria-invalid'); live?.(null); el.sync(); el.blur(); } });
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } /* иначе тот же Enter нажмёт кнопку в окне подтверждения */ if (inc && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { const v = parseNum(el.value); if (Number.isNaN(v)) return; e.preventDefault(); el.value = num(Number((v + (e.key === 'ArrowUp' ? 1 : -1) * inc * (e.shiftKey ? 10 : 1)).toPrecision(12)), 8); edited = true; live?.(parseNum(el.value)); } if (e.key === 'Escape') { edited = false; el.removeAttribute('aria-invalid'); live?.(null); el.sync(); el.blur(); } });
   el.sync = () => { if (!edited) { const v = get(), s = v === undefined || v === null ? '' : num(v, 6); if (el.value !== s) el.value = s; } };
   return el;
 }

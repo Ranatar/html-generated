@@ -27,12 +27,12 @@ export const genesis = {
     const h = habitat(w, t.args.body), p = t.progress, now = timeOf(w); if (!h) return { status: 'failed', reason: 'Планеты больше нет.' };
     const own = natives(h), need = t.args.generations ?? 3; if (!own.length) return p.since === null ? { progress: p } : { progress: p, status: 'failed', reason: `Жизнь возникла при t = ${say(p.since)} и вымерла через ${say(now - p.since)}.` };
     const top = own.reduce((a, l) => (l.gen > a.gen ? l : a)), next = { ...p, since: p.since ?? Math.min(...own.map((l) => l.born)), gen: top.gen, count: own.reduce((s, l) => s + aliveIn(l), 0), balance: top.balance };
-    if (now - next.since >= t.args.window - 1e-9 && next.gen >= need && next.balance >= 0) return { progress: next, status: 'done', reason: `Жизнь держится ${say(now - next.since)}, сменилось поколений: ${say(next.gen)}, особей: ${next.count}.` };
+    if (now - next.since >= t.args.window - 1e-9 && next.gen >= need && next.balance > 0) return { progress: next, status: 'done', reason: `Жизнь держится ${say(now - next.since)}, сменилось поколений: ${say(next.gen)}, особей: ${next.count}.` };
     return { progress: next };
   },
   involves: (t, ids) => ids.has(t.args.body),
   fraction: (t) => (t.status === 'done' ? 1 : t.progress.since === null ? 0 : Math.min(0.99, t.progress.gen / (t.args.generations ?? 3))),
-  status: (t) => (t.progress.since === null ? 'Жизни пока нет.' : `Возникла при t = ${say(t.progress.since)}; поколений ${say(t.progress.gen)}, особей ${t.progress.count}, баланс ${t.progress.balance >= 0 ? 'положительный' : 'отрицательный'}.`),
+  status: (t) => (t.progress.since === null ? 'Жизни пока нет.' : `Возникла при t = ${say(t.progress.since)}; поколений ${say(t.progress.gen)}, особей ${t.progress.count}, баланс ${t.progress.balance > 0 ? 'положительный' : 'не положительный'}.`),
   valid: (p) => num(p.from, p.gen, p.count, p.balance) && (p.since === null || num(p.since)),
 };
 

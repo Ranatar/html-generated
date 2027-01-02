@@ -1,4 +1,4 @@
-// Проверка §8–10 на экране. Запуск из каталога architect после сборки: node dev/audit-B.mjs
+// Проверка §8–10 на экране. Запуск из каталога architect после сборки: node dev/sweep-B.mjs
 import { chromium } from 'playwright-core';
 import path from 'node:path';
 import assert from 'node:assert/strict';

@@ -1,4 +1,4 @@
-// Независимая проверка C: §4.2, §12, §14, D-реестр на готовой странице. CHROME=путь node dev/audit-C.mjs; ONLY='…' — часть.
+// Независимая проверка C: §4.2, §12, §14, D-реестр на готовой странице. CHROME=путь node dev/sweep-C.mjs; ONLY='…' — часть.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import os from 'node:os';

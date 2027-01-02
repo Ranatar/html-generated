@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { hashOf } from '../src/core/canon.js';
 import { suite5 } from './e2e5.mjs';
 import { suite6 } from './e2e6.mjs';
+import { suite7 } from './e2e7.mjs';
+import { spawnSync } from 'node:child_process';
 const file = 'file://' + path.resolve('../architect.html');
 const useFox = !!process.env.FIREFOX;
 const b = useFox ? await firefox.launch({ executablePath: process.env.FIREFOX }) : await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
@@ -142,12 +144,12 @@ await check('T05 испорченный файл отвергнут, откры�
   assert.equal(await hash(p), a); await p.close();
 });
 await check('T12 тело добавляется и удаляется на ходу; слежение за исчезнувшим телом', async () => {
-  const p = await open(); await begin(p, 'binary'); await p.keyboard.press('Space');
+  const p = await open(); await begin(p, 'binary'); await p.evaluate(() => architect.ask('stops', { on: false })); await p.keyboard.press('Space');
   await p.keyboard.press('n'); await p.waitForSelector('#draft:not([hidden])'); assert.equal(await F(p, (f) => f.bodies.length), 3);
   const box = await p.locator('#view').boundingBox(); await p.mouse.click(box.x + box.width * 0.82, box.y + box.height * 0.5);
   await shot(p, 'draft');
   await p.click('#draft .primary'); await until(p, '(f) => f.bodies.length === 4');
-  await p.evaluate(() => { architect.app.selected = 'b0004'; }); await p.click('.bodies button.on'); await p.click('#inspector >> text=Следить');
+  await p.locator('#left .filters + .bodies button').nth(3).click(); assert.equal(await p.evaluate(() => architect.app.selected), 'b0004'); await p.click('#inspector >> text=Следить');
   await p.click('#inspector .danger'); await p.click('dialog .primary'); await until(p, '(f) => f.bodies.length === 3');
   await p.waitForFunction(() => architect.app.camera.state.follow === null);
   assert.ok(await F(p, (f) => f.running)); assert.deepEqual(p.errors, []); await p.close();
@@ -176,7 +178,7 @@ await check('просмотр прошлого и правка в нём соз�
   await p.click('#stage', { position: { x: 30, y: 60 } }); await p.keyboard.press('Control+z'); await until(p, '(f) => f.branches.length === 3');
   assert.ok(await F(p, (f) => Math.abs(f.orbit.e) < 1e-3)); assert.deepEqual(p.errors, []); await p.close();
 });
-const SCENES = ['orbit', 'sandbox', 'solar', 'binary', 'wormhole', 'string', 'nova', 'collapse', 'cloud', 'merger', 'galaxies', 'flyby', 'rotation', 'cluster', 'bigbang', 'starless', 'steady', 'cyclic', 'inflation', 'lambda', 'ages', 'multiverse', 'branes', 'quantum', 'genesis', 'waste', 'ladder', 'lastlight', 'observatories', 'question', 'theseus', 'splitmind', 'nested', 'carriers', 'trace', 'hidden', 'inner', 'idealism', 'panpsychism', 'process', 'information', 'emergentism', 'holography', 'twolevel', 'agent'];
+const SCENES = ['orbit', 'sandbox', 'solar', 'binary', 'binarystart', 'wormhole', 'string', 'nova', 'collapse', 'cloud', 'merger', 'galaxies', 'flyby', 'rotation', 'cluster', 'bigbang', 'starless', 'steady', 'cyclic', 'inflation', 'lambda', 'ages', 'multiverse', 'branes', 'quantum', 'genesis', 'waste', 'ladder', 'lastlight', 'observatories', 'question', 'theseus', 'splitmind', 'nested', 'carriers', 'trace', 'hidden', 'inner', 'idealism', 'panpsychism', 'process', 'information', 'emergentism', 'holography', 'twolevel', 'agent'];
 await check('§6, §7 все начала открываются, считаются и рисуются; качество и слои мир не меняют', async () => {
   const p = await open();
   assert.deepEqual(await p.$$eval('[data-scenario]', (x) => x.map((e) => e.dataset.scenario)), SCENES);
@@ -248,8 +250,8 @@ await check('T21 область открывается на сцене, прав
   await p.keyboard.press('n'); await shot(p, 'domain-new'); await p.click('dialog .primary'); await until(p, '(f) => f.cosmos.domains.length === 4'); assert.deepEqual(p.errors, []); await p.close();
 });
 await check('§7.4 правка ΩΛ сначала показывает остальные доли, потом меняет их пакетом', async () => {
-  const p = await open(); await begin(p, 'lambda'); await p.fill('#lambda', '0,9'); await p.keyboard.press('Enter'); await p.waitForSelector('#shares >> text=Ωₘ = 0,1'); assert.equal(await F(p, (f) => f.params.omegaM), 0.3);
-  await p.click('#applyLambda'); await until(p, '(f) => f.params.omegaM === 0.1'); assert.deepEqual(p.errors, []); await p.close();
+  const p = await open(); await begin(p, 'lambda'); await p.fill('#lambda', '0,9'); await p.keyboard.press('Enter'); await p.waitForSelector('#shares >> text=Ωₘ = 0,1'); assert.equal(await F(p, (f) => f.params.omegaM), 0.8);
+  await p.click('#applyLambda'); await until(p, '(f) => Math.abs(f.params.omegaM - 0.1) < 1e-12'); assert.deepEqual(p.errors, []); await p.close();
 });
 await check('T24 конструктор: шаги, отличия от образца, несовместимость блокирует создание', async () => {
   const p = await open(); await p.click('#construct'); await p.click('[data-base=lambda]'); await p.click('[data-step-tab="1"]');
@@ -279,6 +281,9 @@ for (const [w, hh] of [[360, 740], [740, 360], [768, 1024], [1366, 768]]) {
 { const p = await open(); Object.assign(environment, await p.evaluate(async () => { const gl = document.createElement('canvas').getContext('webgl'); const store = await new Promise((ok) => { try { const r = indexedDB.open('probe'); r.onsuccess = () => ok('доступно'); r.onerror = () => ok('недоступно'); } catch { ok('недоступно'); } }); return { graphicsMode: 'canvas 2d', webgl: gl ? 'есть, игре не нужен' : 'нет, игре не нужен', storage: store, calcMode: architect.app.mode, screen: `${innerWidth} × ${innerHeight} пикс, плотность ${devicePixelRatio}` }; })); await p.close(); }
 await suite5({ open, begin, until, F, hash, check, shot, tmp });
 await suite6({ open, begin, until, F, hash, check, shot, tmp });
+await suite7({ open, begin, until, F, hash, check, shot, tmp });
+// сценарии пяти проверяющих: у каждого свой браузер, результаты идут в общий список
+for (const k of ['a', 'b', 'c', 'd', 'e']) { const r = spawnSync(process.execPath, [`dev/sweep-${k}.mjs`], { encoding: 'utf8', timeout: 300000, env: process.env }), lines = r.stdout.split('\n').filter((l) => /^[✓✗] /.test(l)); for (const l of lines) { const ok = l[0] === '✓'; checks.push({ name: l.slice(2), ok }); console.log(l); } if (!lines.length && !process.env.ONLY) checks.push({ name: `§16 сценарии sweep-${k} запускаются`, ok: false }); }
 await b.close(); fs.rmSync(tmp, { recursive: true });
 if (process.env.ONLY) process.exit(checks.some((c) => !c.ok) ? 1 : 0); // частичный прогон статус не обновляет
 fs.writeFileSync('docs/e2e.json', JSON.stringify({ ...environment, browser: (useFox ? 'Firefox ' : 'Chromium ') + b.version(), page: hashOf(fs.readFileSync('../architect.html', 'utf8')), checks }, null, 1) + '\n');

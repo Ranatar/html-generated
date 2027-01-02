@@ -18,6 +18,9 @@ export function buildCosmosLeft(root, place) {
   const label = h('h2', {}, 'Область'), inside = h('div', { id: 'inside' }, label, where, back);
   const domains = h('ul', { class: 'bodies', id: 'domains' }), channels = h('ul', { class: 'tools-list', id: 'channels' }), halos = h('ul', { class: 'bodies' }), haloNote = h('p', { class: 'dim' });
   const areas = h('div', {}, h('h2', {}, 'Области'), h('p', { class: 'dim' }, 'У каждой свои законы, тела и часы. Без канала они не влияют друг на друга.'), domains, h('div', { class: 'row' }, h('button', { class: 'small', onclick: domainDialog }, 'Добавить область'), h('button', { class: 'small', id: 'newChannel', onclick: channelDialog }, 'Проложить канал')), channels);
+  const find = h('input', { type: 'text', placeholder: 'Область или тело в ней', 'aria-label': 'Поиск по областям', id: 'findDomain', oninput: () => seekBodies() }), hits = h('ul', { class: 'bodies' }); domains.before(find, hits);
+  /** Поиск по всем областям сразу: имя области или тяжёлого тела внутри неё. */
+  function seekBodies() { const q = find.value.trim().toLowerCase(), c = app.frame?.cosmos; hits.replaceChildren(...(!q || !c ? [] : c.domains.flatMap((d) => [...(d.name.toLowerCase().includes(q) ? [[d, null]] : []), ...d.list.filter((b) => b.name.toLowerCase().includes(q)).map((b) => [d, b])]).slice(0, 30).map(([d, b]) => h('li', {}, h('button', { onclick: async () => { if (!b) { app.selected = d.id; refresh(true); return; } await enter(d.id); app.selected = b.id; refresh(true); } }, h('b', {}, b ? b.name : d.name), h('span', {}, b ? d.name : 'область')))))); if (q && !hits.children.length) hits.replaceChildren(h('li', { class: 'dim' }, 'Ничего не найдено.')); }
   const halo = h('div', {}, h('h2', {}, 'Гало'), halos, haloNote);
   root.prepend(inside); place.before(areas, halo);
   let key = '';

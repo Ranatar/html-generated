@@ -1,6 +1,6 @@
 // Ряды для графиков. Записываются такты, кратные шагу прореживания, поэтому ряд не зависит от частоты кадров.
 import { detect } from '../roles/detect.js';
-import { elements } from '../systems/orbit.js';
+import { elements, hostOrbit } from '../systems/orbit.js';
 import { knownPotential, knownSubsteps } from '../core/step.js';
 import { luminosity } from '../laws/stellar.js';
 import { bodyOf, quantities, timeOf } from '../core/world.js';
@@ -40,6 +40,7 @@ export const METRICS = {
   lifeEnergy: { label: 'Доступная энергия среды', unit: 'энергии', span: 0, own: 'E' },
   waste: { label: 'Отходы', unit: 'сырья', span: 0, own: 'W' },
   people: { label: 'Людей на планете', unit: 'человек', span: 1, own: 'H' },
+  axis: { label: 'Большая полуось орбиты', unit: 'L', span: 0, own: 'A' },
   // величины обществ и субъектов: относятся ко всему миру
   records: { label: 'Записей сделано: измерения и прогнозы', unit: '', span: 1, whole: true },
   claimsTested: { label: 'Подтверждённых гипотез', unit: '', span: 1, whole: true },
@@ -130,6 +131,7 @@ function own(w) {
     const s = { M: b.m }, L = luminosity(b, w.params);
     if (L > 0) s.L = L;
     if (b.climate && w.params.climate === 'on') { s.T = (b.climate.north + b.climate.south) / 2; s.S = b.climate.north - b.climate.south; s.F = b.climate.flux; }
+    if (w.entities.length <= 16) { const way = hostOrbit(w.entities, b, w.params.G); if (way) s.A = way.axis; } // меняется только от возмущений: у одинокой пары постоянна
     if (b.star) s.Q = b.star.fuel;
     if (b.galaxy || b.quasar) s.G = (b.galaxy ?? b.quasar).gas;
     const h = w.life?.list.find((q) => q.body === b.id);

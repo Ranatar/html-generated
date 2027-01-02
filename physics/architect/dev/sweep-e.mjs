@@ -1,4 +1,4 @@
-// Сценарии браузера проверки E: чего не хватало T06 и T14. Запуск из корня: node dev/audit-E.mjs
+// Сценарии браузера проверки E: чего не хватало T06 и T14. Запуск из корня: node dev/sweep-E.mjs
 import { chromium } from 'playwright-core';
 import path from 'node:path';
 import assert from 'node:assert/strict';

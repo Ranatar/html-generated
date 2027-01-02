@@ -181,3 +181,5 @@ details > summary > h2 { display: inline; margin: 0; }
 @media (max-width: 860px) { .tray-head .seg { flex-wrap: wrap; } .tray-head select { max-width: 100%; min-width: 0; } .tray { min-width: 0; } }
 @media (max-width: 860px) { #viewtools { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; pointer-events: auto; } #viewtools > * { flex: none; } }
 .dot.probe { background: #f0dca0; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+#viewtools, #notice { z-index: 1; }
+#outcome { margin-top: 10px; } #outcome .row { margin-top: 8px; flex-wrap: wrap; }

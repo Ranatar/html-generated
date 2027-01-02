@@ -1,5 +1,5 @@
 // Независимая проверка D в браузере: §11.1, 11.2, 11.4, 13, 16.2. Падающие строки — расхождения с планом.
-// Запуск: node dev/audit-D.mjs; часть — ONLY='регулярное выражение'.
+// Запуск: node dev/sweep-D.mjs; часть — ONLY='регулярное выражение'.
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { launch, open, begin, F, until, step } from './sweep-kit.mjs';

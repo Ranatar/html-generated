@@ -49,17 +49,21 @@ function buildTop() {
   });
 }
 
+/** Сколько места занято в браузере: спрашивается раз в полминуты. */
+let roomText = '', roomAt = -1e9;
+function room() { if (performance.now() - roomAt > 30000) { roomAt = performance.now(); navigator.storage?.estimate?.().then((e) => { roomText = `Хранилище: занято ${num(e.usage / 1048576, 3)} из ${num(e.quota / 1048576, 4)} МиБ`; }).catch(() => {}); } return roomText || 'Хранилище: размер неизвестен'; }
 /** Плоская сцена: событийный мир или небо группы. Камера и слои к ней не относятся. */
 const flat = (f) => !!f.net || !!f.inner;
 function buildStageTools() {
   $('#stage').append(h('button', { id: 'unhide', onclick: () => act('chrome') }, 'Вернуть панели'));
-  const LAYERS = [['trails', 'Следы', (f) => f.bodies.length > 0], ['forecast', 'Прогноз', (f) => foreseen(f) || !!f.sealed && !!f.study && !!app.modelShown], ['vectors', 'Скорости', (f) => f.bodies.length > 0 && !f.sealed], ['grid', 'Сетка', (f) => !flat(f)], ['zones', 'Зона тепла', (f) => f.params.climate === 'on'], ['halo', 'Тёмная материя', (f) => f.bodies.some((b) => b.galaxy || b.halo)], ['signals', 'Сигналы', (f) => f.instruments.length > 0 || app.waves.length > 0 || !!f.society], ['ghosts', 'Другие ветви', (f) => f.branches.length > 1], ['causes', 'Причины', (f) => !!app.card && f.bodies.length > 0], ['relations', 'Связи', (f) => !!f.society?.links.length || !!f.minds?.links.length], ['hidden', 'Скрытое', (f) => !!f.study?.hidden?.length]];
+  const LAYERS = [['trails', 'Следы', (f) => f.bodies.length > 0], ['forecast', 'Прогноз', (f) => foreseen(f) || !!f.sealed && !!f.study && !!app.modelShown], ['vectors', 'Скорости', (f) => f.bodies.length > 0 && !f.sealed], ['grid', 'Сетка', (f) => !flat(f)], ['zones', 'Зона тепла', (f) => f.params.climate === 'on'], ['halo', 'Тёмная материя', (f) => f.bodies.some((b) => b.galaxy || b.halo)], ['field', 'Поле', (f) => f.params.G > 0 && f.bodies.some((b) => b.m > 0) && !f.sealed], ['lens', 'Линзы (украшение)', (f) => f.bodies.some((b) => b.kind === 'blackhole' || b.kind === 'quasar')], ['signals', 'Сигналы', (f) => f.instruments.length > 0 || app.waves.length > 0 || !!f.society], ['ghosts', 'Другие ветви', (f) => f.branches.length > 1], ['causes', 'Причины', (f) => !!app.card && f.bodies.length > 0], ['relations', 'Связи', (f) => !!f.society?.links.length || !!f.minds?.links.length], ['hidden', 'Скрытое', (f) => !!f.study?.hidden?.length]];
   const buttons = LAYERS.map(([k, l]) => h('button', { 'data-layer': k, onclick: () => toggle(k) }, l));
   const coords = h('button', { id: 'comoving', title: 'Сопутствующие координаты не растут вместе с масштабом', onclick: () => { app.comoving = !app.comoving; refresh(true); } }, 'Без расширения');
   const size = h('button', { onclick: () => { app.trueScale = !app.trueScale; refresh(true); } }, 'Размеры 1 : 1');
   const reset = h('button', { onclick: () => act('reset') }, 'Показать всё'), above = h('button', { onclick: () => act('top') }, 'Сверху');
   const origin = choice([['inertial', 'Отсчёт: неподвижный'], ['center', 'Отсчёт: центр масс']], (v) => { app.origin = v; refresh(true); }, { 'aria-label': 'Система отсчёта', id: 'origin' });
-  $('#viewtools').append(...buttons, coords, size, origin, reset, above);
+  const heirBtn = h('button', { id: 'heir', onclick: () => { cam.state.follow = app.heir; app.selected = app.heir; app.heir = null; refresh(true); } });
+  $('#viewtools').append(heirBtn, ...buttons, coords, size, origin, reset, above);
   const legend = $('#legend'), notice = $('#notice'), words = h('div'), monitor = h('div', { id: 'monitor', hidden: true }, words, h('button', { class: 'small', onclick: saveDiagnostics }, 'Сохранить отчёт'));
   $('#stage').append(monitor);
   let noticeKey = '', originKey = '';
@@ -69,6 +73,7 @@ function buildStageTools() {
     buttons.forEach((b, i) => { b.setAttribute('aria-pressed', String(app.layers[b.dataset.layer])); show(b, !LAYERS[i][2] || !!LAYERS[i][2](f)); });
     const top = !!f.cosmos && !f.domain;
     show(size, !top && !flat(f) && !f.sealed); show(origin, !top && !flat(f)); show(reset, !flat(f)); show(above, !flat(f)); show(coords, top && f.params.expansion !== 'static'); coords.setAttribute('aria-pressed', String(app.comoving));
+    if (app.heir && !body(app.heir)) app.heir = null; show(heirBtn, !!app.heir); if (app.heir) text(heirBtn, `Следить: ${body(app.heir).name}`);
     size.setAttribute('aria-pressed', String(app.trueScale));
     if (app.origin !== 'inertial' && app.origin !== 'center' && !body(app.origin)) app.origin = 'inertial';
     const ok = app.origin + (body(app.origin)?.name ?? '');
@@ -76,7 +81,7 @@ function buildStageTools() {
     if (origin.value !== app.origin) origin.value = app.origin;
     text(legend, f.net ? '' : f.inner ? 'Что известно группе. Места условные: расстояний она не знает' : f.sealed ? 'Показаны последние измерения, а не настоящие положения' : top ? legendOf(f.cosmos, app.comoving) : app.enlarged && !app.trueScale ? 'Тела увеличены' : '');
     show(monitor, app.diagnostics);
-    if (app.diagnostics) text(words, [`Картинка: ${app.quality.fps} кадров/с, ${num(app.quality.cost, 2)} мс на кадр, качество «${LEVELS[app.quality.level].label.toLowerCase()}»${app.quality.auto ? ' (автоматически)' : ''}`, `Расчёт: ${app.mode === 'worker' ? 'отдельный поток' : app.mode === 'main' ? 'основной поток — ' + (app.modeWhy ?? '') : 'сбой'}, ${num(f.rate, 3)} ${units().T} в секунду`, `Тел: ${f.total}, такт ${f.step.num}/${f.step.den} ${units().T}, зерно ${f.seed}`, `Дрейф энергии ${num(f.balance.energy, 2)}`].join('\n'));
+    if (app.diagnostics) text(words, [`Картинка: ${app.quality.fps} кадров/с, ${num(app.quality.cost, 2)} мс на кадр, качество «${LEVELS[app.quality.level].label.toLowerCase()}»${app.quality.auto ? ' (автоматически)' : ''}`, `Расчёт: ${app.mode === 'worker' ? 'отдельный поток' : app.mode === 'main' ? 'основной поток — ' + (app.modeWhy ?? '') : 'сбой'}, ${num(f.rate, 3)} ${units().T} в секунду`, `Тел: ${f.total}, такт ${f.step.num}/${f.step.den} ${units().T}, зерно ${f.seed}`, `Дрейф энергии ${num(f.balance.energy, 2)}`, room()].join('\n'));
     const n = app.toast ? { key: app.toast.message, text: app.toast.message, level: app.toast.level } : f.halted ? { key: f.halted.code, text: `Мир остановлен. ${f.halted.message}`, level: 'error' }
       : f.notice?.level === 'event' && !f.running ? { key: f.notice.event.id + f.branch, text: describe(f.notice.event, namesIn(f.notice.event)), level: ['task.done', 'life.origin'].includes(f.notice.event.kind) ? 'good' : 'event', event: f.notice.event.id } : f.notice?.level === 'limit' ? { key: 'limit', text: f.notice.message, level: 'event' } : f.notice?.level === 'error' ? { key: f.notice.code, text: f.notice.message, level: 'error' } : null;
     if ((n?.key ?? '') !== noticeKey) { noticeKey = n?.key ?? ''; notice.className = n ? n.level : ''; notice.replaceChildren(...(n ? [n.text, n.event ? h('button', { class: 'small', onclick: () => { app.dockTab = 'log'; app.panel = 'dock'; app.openCard(n.event); } }, 'Почему?') : null].filter(Boolean) : [])); }
@@ -121,7 +126,7 @@ function paint() {
   const f = app.frame;
   if (!f || f.empty || $('#work').hidden) return;
   const c = cam.state, q = app.quality.now;
-  if (c.follow) { const b = body(c.follow), way = f.structures?.transit.some((q) => q.body.id === c.follow); if (b) cam.lookAt(b.x); else if (!way) { const heir = f.bodies.find((x) => x.parents.includes(c.follow)); c.follow = heir?.id ?? null; if (heir) app.selected = heir.id; } }
+  if (c.follow) { const b = body(c.follow), way = f.structures?.transit.some((q) => q.body.id === c.follow); if (b) cam.lookAt(b.x); else if (!way) { const heir = f.bodies.find((x) => x.parents.includes(c.follow)); c.follow = null; app.heir = heir?.id ?? null; say(heir ? `Тело, за которым следила камера, исчезло. Его преемник — ${heir.name}: следить за ним можно кнопкой под сценой.` : 'Тело, за которым следила камера, исчезло. Преемника у него нет, камера остановлена.'); } }
   if (flat(f)) { stage.draw({ net: f.net ?? innerSky(f.inner), selected: app.selected, layers: app.layers, calm: app.calm, quality: q }); app.enlarged = false; return; }
   const own = app.series.get(f.branch), trails = [], ghosts = [], color = colorOf(f.branch), span = trailSpan(f), ids = f.bodies.filter((b) => b.m > 0 || f.bodies.length <= 24).map((b) => b.id);
   const shift = own && originAt(f, own.list), now = shift && (app.origin === 'center' ? f.balance.center : body(app.origin).x);
@@ -238,6 +243,6 @@ buildTop(); buildStageTools(); buildLeft(); buildRight(); buildDock(); buildTabs
 app.onCrash = crashDialog; window.addEventListener('error', (e) => { app.errors.push(`${e.message} (${e.lineno}:${e.colno})`); app.errors.splice(0, Math.max(0, app.errors.length - 20)); });
 app.onQuality = () => stage.setRatio(app.quality.now.ratio);
 stage.setRatio(app.quality.now.ratio);
-new ResizeObserver(() => { if (!$('#work').hidden) stage.resize(); }).observe($('#stage'));
+{ const seen = new ResizeObserver(() => { if (!$('#work').hidden) stage.resize(); }); seen.observe($('#stage')); seen.observe(canvas); } // сам холст тоже: рядом со второй сценой он вдвое уже
 start(); home(); refresh(true); requestAnimationFrame(loop);
 window.architect = { app, ask }; // для проверок из консоли

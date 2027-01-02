@@ -27,7 +27,7 @@ export function translateWorld(w, to) {
     const d = PARAMS[id]; if (!Object.hasOwn(goal, id)) { if (v !== d.def) lost.push(`параметр «${d.label}»: в новом профиле его нет`); continue; }
     const next = id === 'G' ? (G > 0 ? goal.G : 0) : d.values ? v : scale(v, timePower(d.unit)), bad = checkParam(to, id, next);
     if (bad) { lost.push(`параметр «${d.label}»: ${bad.message}`); continue; }
-    params[id] = next; if (next !== v) table.push({ what: d.label, from: v, to: next, rule: id === 'G' ? 'закон нового профиля' : `время в степени ${timePower(d.unit)}` });
+    params[id] = next; if (next !== v) table.push({ what: d.label, from: v, to: next, rule: id === 'G' ? 'закон нового профиля' : `время в степени ${String(timePower(d.unit)).replace('-', '−').replace('.', ',')}` });
   }
   const bodies = w.entities.map((b) => {
     const out = { kind: b.kind, name: b.name, m: b.m, r: b.r, x: [...b.x], v: b.v.map((c) => scale(c, -1) + 0), tracer: b.tracer };

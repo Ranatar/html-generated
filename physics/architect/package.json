@@ -17,7 +17,8 @@
     "verify:offline": "node dev/offline.mjs",
     "status": "node dev/status.mjs",
     "spec": "node dev/spec.mjs",
-    "check": "npm test && npm run compat && npm run build && npm run verify:offline && npm run e2e && npm run status"
+    "check": "npm test && npm run compat && npm run build && npm run verify:offline && npm run e2e && npm run status",
+    "release": "node dev/release.mjs"
   },
   "devDependencies": {
     "ajv": "^8.21.0",
