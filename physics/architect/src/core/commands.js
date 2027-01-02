@@ -8,21 +8,25 @@ import { KIND_INFO, COMPONENTS, derive, buildParts, plain } from '../laws/compon
 import { INSTRUMENTS } from '../observation/signals.js';
 import { isVec3 } from './vec.js';
 import { bodyId, cmpId } from './ids.js';
-import { checkParam, diag } from '../laws/params.js';
+import { checkParam, diag, PARAMS } from '../laws/params.js';
+import { checkMatrix } from '../systems/geometry.js';
+import { checkBranes } from '../systems/branes.js';
+import { disturb } from '../systems/structure.js';
 import { addChannel, addDomain, relaw, send, shares, stampSent, tagEvent } from './cosmos.js';
+import { charge, costOf, permit } from '../roles/roles.js';
+import { studyCommands } from '../roles/study.js';
+import { step } from './step.js';
+import { STRUCTURE_COMMANDS } from '../systems/structures.js';
+import { NET_COMMANDS, PARADIGMS } from '../paradigms/index.js';
 import { TASKS, touchTasks } from '../scenarios/tasks.js';
 
-/** Что разрешено роли. Полный набор ролей — R5; правка законов и тел после старта архитектору запрещена. */
-const ROLES = {
-  sandbox: () => true,
-  architect: (w, kind) => w.tick === 0 || kind.startsWith('task.'),
-};
 const EDITABLE = ['name', 'kind', 'm', 'r', 'x', 'v'];
 const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, o[k]]));
 
 const HANDLERS = {
   'body.add'(w, p) {
     if (w.cosmos) return { ds: [inDomains('payload')] };
+    if (w.net) return { ds: [noBodies()] };
     const id = bodyId(w.counters.body + 1);
     const b = makeBody(p ?? {}, id, w.params);
     const ds = [...unknownFields(p, 'payload'), ...checkBody(b, w.entities, w.params, 'payload')];
@@ -71,7 +75,14 @@ const HANDLERS = {
       facts: { before: pick(b, shown.filter((k) => b[k] !== undefined)), after: pick(next, shown), ...(fuelAdded ? { fuelAdded, fuelPolicy: p.fuel ?? 'fraction' } : {}) },
     };
   },
+  /** Импульс j, [масса·скорость]: скорость тела меняется на j/m. */
+  'body.impulse'(w, p) {
+    const b = bodyOf(w, p?.id); if (!b) return { ds: [diag('body.missing', 'payload.id', `Тела «${p?.id}» нет в мире.`)] }; if (!isVec3(p.j) || p.j.every((c) => c === 0)) return { ds: [diag('body.impulse', 'payload.j', 'Импульс — три конечных числа, не все нули.')] }; if (!(b.m > 0)) return { ds: [diag('body.massless', 'payload.id', 'Трассеру импульс не передать: у него нет массы.')] };
+    const next = { ...b, v: b.v.map((c, i) => c + p.j[i] / b.m) }, ds = checkBody(next, w.entities, w.params, 'payload', false); if (ds.length) return { ds };
+    return { w: { ...w, entities: w.entities.map((o) => (o === b ? next : o)) }, kind: 'body.pushed', who: [b.id], facts: { name: b.name, impulse: p.j, before: b.v, after: next.v }, touched: [b.id] };
+  },
   'instrument.add'(w, p) {
+    if (w.net) return { ds: [noBodies()] };
     if (!p || !Object.hasOwn(INSTRUMENTS, String(p.kind))) return { ds: [diag('instrument.kind', 'payload.kind', 'Неизвестный прибор.', `Есть: ${Object.keys(INSTRUMENTS).join(', ')}.`)] };
     if (p.body ? !bodyOf(w, p.body) : !isVec3(p.x)) return { ds: [diag('instrument.place', 'payload', 'Прибору нужно тело или точка.')] };
     if (p.threshold !== undefined && !(Number.isFinite(p.threshold) && p.threshold >= 0)) return { ds: [diag('instrument.threshold', 'payload.threshold', 'Порог — неотрицательное число.')] };
@@ -88,14 +99,17 @@ const HANDLERS = {
     const bad = checkParam(w.profile, p?.name, p?.value, 'payload.value');
     if (bad) return { ds: [bad] };
     const params = { ...w.params, [p.name]: typeof p.value === 'number' ? p.value + 0 : p.value };
+    if (w.cosmos?.branes && p.name === 'braneTouch' && params.branes === 'on' && !(w.cosmos.branes.gap >= p.value)) return { ds: [diag('brane.gap', 'payload.value', `Слои сейчас на расстоянии ${Number(w.cosmos.branes.gap.toPrecision(4))}: порог должен быть меньше.`)] };
     if (w.cosmos && params.omegaM + params.omegaR > 1 + 1e-12) return { ds: [shares()] };
     if (params.partAt > params.joinAt) return { ds: [crossed('payload.value')] };
+    if (PARAMS[p.name].fixed) return { ds: [diag('param.fixed', 'payload.name', `«${PARAMS[p.name].label}» нельзя сменить посреди истории.`, 'Создайте ветвь со сменой парадигмы: она покажет, что при этом теряется.')] };
+    const fit = w.net ? PARADIGMS[params.paradigm].refit?.(w.net, params) : null; if (fit?.ds) return fit;
     const entities = w.entities.map((b) => derive(b, params));
     if (p.name === 'evolution' && p.value === 'on') {
       const ds = entities.flatMap((b) => checkBody(b, entities, params, `entities.${b.id}`));
       if (ds.length) return { ds: [{ ...ds[0], message: `Эволюцию нельзя включить: «${bodyOf(w, ds[0].path.split('.')[1])?.name}». ${ds[0].message}` }] };
     }
-    return { w: { ...w, params, entities, ...(w.cosmos ? { cosmos: relaw(w.cosmos, timeOf(w), params, params.expansion !== w.params.expansion) } : {}) }, kind: 'param.changed', who: [], facts: { name: p.name, before: w.params[p.name], after: p.value }, touched: 'all' };
+    return { w: { ...w, params, entities, ...(fit ? { net: fit.net } : {}), ...(w.cosmos ? { cosmos: steer(relaw(w.cosmos, timeOf(w), params, params.expansion !== w.params.expansion), p) } : {}) }, kind: 'param.changed', who: [], facts: { name: p.name, before: w.params[p.name], after: p.value }, touched: 'all' };
   },
   'domain.add'(w, p, { create }) {
     if (!w.cosmos) return { ds: [noCosmos()] };
@@ -123,7 +137,23 @@ const HANDLERS = {
     const r = send(w.cosmos, p?.channel, p?.amount, { tick: w.tick, t: timeOf(w), settle, source: p?.source });
     return r.cosmos ? { w: { ...w, cosmos: r.cosmos }, kind: 'channel.sent', who: [r.facts.from], facts: r.facts, touched: [], after: (x, e) => ({ ...x, cosmos: stampSent(x.cosmos, r, e) }) } : { ds: r.ds };
   },
-  ...Object.fromEntries(Object.entries({ ...MIND_COMMANDS, ...SOCIETY_COMMANDS }).map(([k, run]) => [k, (w, p) => (w.cosmos ? { ds: [inDomains('payload')] } : run(w, p, timeOf(w)))])),
+  /** Возмутить газ сетки: amplitude — размах, length — корреляционная длина; amplitude 0 сглаживает. Масса не меняется. */
+  'grid.disturb'(w, p) {
+    const g = w.cosmos?.grid; if (!g) return { ds: [w.cosmos ? diag('grid.none', 'kind', 'В этом мире нет сетки газа.') : noCosmos()] }; const q = { amplitude: p?.amplitude ?? 0.3, length: p?.length ?? 0, slope: p?.slope ?? 0 };
+    for (const [k, lo, hi, m] of [['amplitude', 0, 10, 'Размах — от 0 до 10.'], ['length', 0, 1e6, 'Корреляционная длина — неотрицательное число.'], ['slope', -6, 6, 'Наклон спектра — от −6 до 6.']]) if (!(Number.isFinite(q[k]) && q[k] >= lo && q[k] <= hi)) return { ds: [diag('grid.disturb', `payload.${k}`, m)] };
+    return { w: { ...w, cosmos: { ...w.cosmos, grid: disturb(g, { ...q, tick: w.tick + '.' + w.revision }, w.seed) } }, kind: q.amplitude > 0 ? 'grid.disturbed' : 'grid.smoothed', who: [], facts: q, touched: [] };
+  },
+  'brane.edit'(w, p) {
+    const b = w.cosmos?.branes; if (!b || w.params.branes !== 'on') return { ds: [diag('brane.none', 'kind', 'Браны в этом мире выключены.', 'Включите их в законах.')] }; const next = { gap: p?.gap ?? b.gap, speed: p?.speed ?? b.speed, layers: p?.layers ?? b.layers }, ds = Object.keys(p ?? {}).some((k) => !(k in next)) ? [diag('brane.shape', 'payload', 'Менять можно расстояние, скорость и слои.')] : checkBranes(next, w.params, 'payload');
+    return ds.length ? { ds } : { w: { ...w, cosmos: { ...w.cosmos, branes: { ...b, ...next, layers: next.layers.map((x) => ({ name: x.name, stock: x.stock + 0 })) } } }, kind: 'brane.edited', who: [], facts: { before: { gap: b.gap, speed: b.speed, stocks: b.layers.map((x) => x.stock) }, after: { gap: next.gap, speed: next.speed, stocks: next.layers.map((x) => x.stock) } }, touched: [] };
+  },
+  'quantum.edit'(w, p) {
+    const g = w.cosmos?.quantum; if (!g || w.params.quantum !== 'on') return { ds: [diag('quantum.none', 'kind', 'Квантовая геометрия в этом мире выключена.', 'Включите её в законах.')] }; if (Object.keys(p ?? {}).join() !== 'matrix') return { ds: [diag('quantum.shape', 'payload', 'Менять можно только матрицу переходов: состояния заданы при создании мира.')] }; const ds = checkMatrix(g.states, p.matrix, 'payload');
+    // ожидание дальше считается по новой матрице от нынешнего распределения
+    return ds.length ? { ds } : { w: { ...w, cosmos: { ...w.cosmos, quantum: { ...g, matrix: p.matrix.map((r) => r.map((x) => x + 0)) } } }, kind: 'quantum.edited', who: [], facts: { before: g.matrix, after: p.matrix }, touched: [] };
+  },
+  ...Object.fromEntries(Object.entries({ ...MIND_COMMANDS, ...SOCIETY_COMMANDS, ...STRUCTURE_COMMANDS }).map(([k, run]) => [k, (w, p) => (w.cosmos ? { ds: [inDomains('payload')] } : w.net ? { ds: [noBodies()] } : run(w, p, timeOf(w)))])),
+  ...NET_COMMANDS,
   /** Занос жизни рукой игрока: заселение, а не зарождение. */
   'life.implant'(w, p) {
     const r = implant(withHabitats(w), p, timeOf(w), 'implant', 'payload'); if (r.ds) return r;
@@ -136,6 +166,7 @@ const HANDLERS = {
     const sum = (k) => h.cells.reduce((s, c) => s + c[k], 0), before = Object.fromEntries(Object.keys(set).map((k) => [k, k === 'made' ? h.made : sum(k)])), next = { ...h, ...(set.made !== undefined ? { made: set.made + 0 } : {}), cells: h.cells.map((c) => ({ ...c, ...(set.material !== undefined ? { material: set.material * c.area } : {}), ...(set.waste !== undefined ? { waste: set.waste * c.area } : {}) })) };
     return { w: { ...w, life: { ...w.life, list: w.life.list.map((x) => (x === h ? next : x)) } }, kind: 'habitat.edited', who: [p.body], facts: { before, after: set }, touched: [p.body] };
   },
+  ...studyCommands({ step: (w) => step(w), timeOf, add: (w, q) => { const x = HANDLERS['body.add'](w, q); return x.ds ? x : { w: x.w, id: x.who[0] }; } }),
   'task.start'(w, p) {
     const def = Object.hasOwn(TASKS, p?.kind) ? TASKS[p.kind] : null;
     if (!def) return { ds: [diag('task.unknown', 'payload.kind', `Нет задания «${p?.kind}».`)] };
@@ -154,6 +185,9 @@ const HANDLERS = {
   },
 };
 
+const noBodies = () => diag('net.bodies', 'payload', 'В событийном мире нет тел.', 'Добавляйте узлы и связи командами net.*.');
+/** Новая скорость сближения действует на слои сразу. */
+const steer = (c, p) => (p.name === 'braneSpeed' && c.branes ? { ...c, branes: { ...c.branes, speed: p.value + 0 } } : c);
 const noCosmos = () => diag('cosmos.none', 'kind', 'В этом мире нет областей.', 'Они есть у космологического профиля.');
 
 export const byOrder = (a, b) => a.tick - b.tick || a.seq - b.seq || cmpId(a.id, b.id);
@@ -170,29 +204,31 @@ export function pushEvent(w, { because, fraction, ...e }) {
   return [{ ...w, counters: { ...w.counters, event: n }, trace: quiet ? w.trace : { ...w.trace, ...Object.fromEntries(who.map((b) => [b, id])) } }, event];
 }
 
-function one(w, cmd) {
+function one(w, cmd, inner = false) {
   const h = Object.hasOwn(HANDLERS, cmd.kind) ? HANDLERS[cmd.kind] : null;
   if (!h) return { ds: [diag('command.kind', 'kind', `Неизвестная команда «${cmd.kind}».`)] };
-  if (!(ROLES[w.party.role] ?? (() => false))(w, cmd.kind)) return { ds: [diag('command.role', 'kind', 'Эта роль не может вмешиваться после старта.', 'Создайте ветвь или смените роль.')] };
-  const odd = shapeOf(cmd.kind, cmd.payload);
-  return odd.length ? { ds: odd } : h(w, cmd.payload, { create: createWorld });
+  const refused = inner ? null : permit(w, cmd); if (refused) return { ds: [refused] };
+  const odd = shapeOf(cmd.kind, cmd.payload); if (odd.length) return { ds: odd };
+  const r = h(w, cmd.payload, { create: createWorld }), cost = r.ds || inner || w.party.role !== 'demiurge' ? 0 : costOf(w, cmd);
+  return cost ? { ...r, w: charge(r.w, cost), facts: { ...r.facts, cost } } : r;
 }
 
 /** Команда внутрь области: там она исполняется как обычная, а события попадают в общую хронику. */
 function inside(w0, cmd) {
   const c = w0.cosmos, d = c?.domains.find((x) => x.id === cmd.payload?.domain), k = cmd.payload?.command;
   if (!d) return { w: w0, events: [], ds: [c ? diag('domain.missing', 'payload.domain', `Области «${cmd.payload?.domain}» нет.`) : noCosmos()] };
-  if (!(ROLES[w0.party.role] ?? (() => false))(w0, String(k?.kind))) return { w: w0, events: [], ds: [diag('command.role', 'kind', 'Эта роль не может вмешиваться после старта.', 'Создайте ветвь или смените роль.')] };
-  const r = execute(d.world, { id: cmd.id, kind: k?.kind, payload: k?.payload });
+  const parts = k?.kind === 'batch' && Array.isArray(k.payload?.commands) ? k.payload.commands : [k]; let host = w0;
+  for (const q of parts) { const q1 = { kind: String(q?.kind), payload: q?.payload }, bad = permit(d.world, q1, host); if (bad) return { w: w0, events: [], ds: [bad] }; if (host.party.role === 'demiurge') host = charge(host, costOf(d.world, q1, true)); }
+  const r = execute(d.world, { id: cmd.id, kind: k?.kind, payload: k?.payload }, true);
   if (r.ds.length) return { w: w0, events: [], ds: r.ds.map((x) => ({ ...x, path: `payload.command.${x.path}` })) };
   const list = r.events.map((e) => tagEvent(d, e, { entities: [...d.world.entities, ...r.w.entities] }, { tick: w0.tick, t: timeOf(w0) }));
   // остановленная область после правки идёт дальше: её часы отсчитываются заново
   const base = d.world.halted ? { tick: w0.tick, own: r.w.tick } : d.base;
-  return { w: { ...w0, revision: w0.revision + 1, halted: null, applied: [...w0.applied, cmd.id], counters: { ...w0.counters, event: w0.counters.event + list.length }, cosmos: { ...c, domains: c.domains.map((x) => (x === d ? { ...d, base, world: r.w } : x)) } }, events: list, ds: [] };
+  return { w: { ...host, revision: w0.revision + 1, halted: null, applied: [...w0.applied, cmd.id], counters: { ...w0.counters, event: w0.counters.event + list.length }, cosmos: { ...c, domains: c.domains.map((x) => (x === d ? { ...d, base, world: r.w } : x)) } }, events: list, ds: [] };
 }
 
 /** Применить одну команду к текущему такту. При отказе мир возвращается тем же объектом. */
-function execute(w0, cmd) {
+function execute(w0, cmd, nested = false) {
   if (cmd.kind === 'domain.command') return inside(w0, cmd);
   const list = cmd.kind === 'batch' ? cmd.payload?.commands : [cmd];
   if (!Array.isArray(list) || !list.length) return { w: w0, events: [], ds: [diag('command.batch', 'payload.commands', 'Пакет пуст.')] };
@@ -201,7 +237,7 @@ function execute(w0, cmd) {
   let all = false;
   for (let i = 0; i < list.length; i++) {
     if (list[i]?.kind === 'batch') return { w: w0, events: [], ds: [diag('command.batch', `payload.commands[${i}]`, 'Пакеты не вкладываются.')] };
-    const r = one(w, list[i] ?? {});
+    const r = one(w, list[i] ?? {}, nested);
     if (r.ds) return { w: w0, events: [], ds: r.ds.map((d) => (cmd.kind === 'batch' ? { ...d, path: `payload.commands[${i}].${d.path}` } : d)) };
     w = r.w;
     if (r.touched === 'all') all = true; else r.touched.forEach((id) => touched.add(id));
@@ -209,6 +245,7 @@ function execute(w0, cmd) {
     for (const f of r.before ?? []) { [w, e] = pushEvent(w, { phase: 'commands', ruleId: 'command.' + list[i].kind, origin: 'author', ...f }); events.push(e); }
     [w, e] = pushEvent(w, { phase: 'commands', kind: r.kind, participants: r.who, ruleId: 'command.' + list[i].kind, origin: 'author', facts: { ...r.facts, command: cmd.id } });
     events.push(e);
+    for (const f of r.follow ?? []) { const near = e.id; let x; [w, x] = pushEvent(w, { phase: 'commands', origin: 'law', ...f, causes: [near] }); events.push(x); }
     if (r.after) w = r.after(w, e);
     // тела не стало — его жители уходят вместе с ним в той же правке, а не тактом позже
     const gone = evict(w, timeOf(w)); w = gone.w;

@@ -9,10 +9,10 @@ import { hitTime } from './contacts.js';
 export const sourcesOf = (from, to) => from.flatMap((b, i) => (b.m > 0 ? [{ id: b.id, m: b.m, r: b.r, a: b.x, d: sub(to[i].x, b.x), parts: massParts(b), wide: !!KIND_INFO[b.kind].extended }] : []));
 
 /**
- * @param b трассер в начале подшага, @param dt длина подшага, @param parts на сколько частей его можно делить
+ * @param b трассер в начале подшага, @param dt длина подшага, @param parts на сколько частей его можно делить, outer — внешнее поле (струны)
  * @returns {{body, hit: null|{t, by}}} t — доля подшага
  */
-export function refine(b, sources, { dt, parts, G, epsilon, ratio }) {
+export function refine(b, sources, { dt, parts, G, epsilon, ratio, outer }) {
   const e2 = epsilon * epsilon;
   let x = b.x, v = b.v;
   const field = (p, u) => {
@@ -24,7 +24,8 @@ export function refine(b, sources, { dt, parts, G, epsilon, ratio }) {
       ax += dx * f; ay += dy * f; az += dz * f;
       if (f > stiff) stiff = f;
     }
-    return { a: [ax * G, ay * G, az * G], stiff: stiff * G };
+    if (!outer) return { a: [ax * G, ay * G, az * G], stiff: stiff * G };
+    const o = outer(p); return { a: [ax * G + o.a[0], ay * G + o.a[1], az * G + o.a[2]], stiff: Math.max(stiff * G, o.stiff) };
   };
   let now = field(x, 0);
   for (let at = 0; at < parts;) {

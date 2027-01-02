@@ -1,15 +1,21 @@
 // Реестр параметров. У каждого — единицы, границы, потребитель и контрольный опыт; без потребителя параметра нет.
-export const ENGINE_VERSION = '0.4.0';
+import { NET_PARAMS } from './params-net.js';
+
+export const ENGINE_VERSION = '0.5.0';
 
 const COMMON = ['G', 'epsilon', 'method', 'theta', 'contact', 'ejectFraction', 'horizon', 'c', 'noiseSigma'];
 const STELLAR = ['evolution', 'tau0', 'starRadius', 'collapse', 'climate', 'eclipses'];
 const COSMIC = ['expansion', 'expP', 't0', 'hubble', 'cycB', 'cycP', 'cycPhase', 'inflH', 'inflN', 'omegaM', 'omegaR', 'source', 'rho0', 'temp0', 'G', 'c'];
 const STRUCTURE = ['structure', 'coolRate', 'haloDense', 'haloCold', 'haloTime', 'haloShare', 'cloudTime', 'cloudMass', 'starPart', 'planetTime', 'planetShare', 'starLife', 'starEject'];
+const SPECULATIVE = ['branes', 'braneSpeed', 'braneTouch', 'braneShare', 'braneBounce', 'branePull', 'quantum', 'quantumTime', 'quantumCopies'];
 const LIFE = ['life', 'ecoStep', 'originMode', 'lambda0', 'originTime', 'lifeCapacity', 'mutation', 'wasteRate', 'wasteLimit', 'recycle', 'airFeedback', 'flashLimit', 'divisionTime', 'mindLevel', 'mindRate'];
 const SOCIETY = ['society', 'planStep', 'instrumentNoise', 'probeSpeed', 'shelterTime', 'frontLimit', 'groupCapacity'];
+const SURVEY = ['orbitSurvey'];
 const MINDS = ['joinAt', 'joinTime', 'partAt', 'partTime', 'memoryPolicy'];
 /** Параметры, которых не было в файлах до 0.4: при переносе получают значения по умолчанию, механики остаются выключены. */
 export const ADDED_IN_4 = [...LIFE, ...SOCIETY, ...MINDS];
+/** Параметры, которых не было в файлах до 0.5: браны и квантовая космология выключены. */
+export const ADDED_IN_5 = [SPECULATIVE, SURVEY];
 const GAS = ['gasCooling', 'gasCold', 'gasDense', 'formTime', 'formShare'];
 
 /**
@@ -19,13 +25,13 @@ const GAS = ['gasCooling', 'gasCold', 'gasDense', 'formTime', 'formShare'];
 export const PROFILES = {
   'orbital.dimensionless.v1': {
     label: 'Орбитальный', units: { length: 'L', mass: 'M', time: 'T' },
-    step: { num: 1, den: 240 }, params: [...COMMON, ...STELLAR, ...GAS, ...LIFE, ...SOCIETY, ...MINDS], defaults: {},
+    step: { num: 1, den: 240 }, params: [...COMMON, ...STELLAR, ...GAS, ...LIFE, ...SOCIETY, ...SURVEY, ...MINDS], defaults: {},
     status: 'расчётная модель',
     note: 'Условные единицы, ньютоново тяготение. Эволюция звёзд и климат включаются отдельно.',
   },
   'planetary.v1': {
     label: 'Планетный', units: { length: 'а. е.', mass: 'M☉', time: 'год' },
-    step: { num: 1, den: 2000 }, params: [...COMMON, ...STELLAR, ...GAS, ...LIFE, ...SOCIETY, ...MINDS],
+    step: { num: 1, den: 2000 }, params: [...COMMON, ...STELLAR, ...GAS, ...LIFE, ...SOCIETY, ...SURVEY, ...MINDS],
     // G = 4π² в этих единицах; c — световой путь за год; horizon — 2G/c²
     defaults: { G: 39.47841760435743, c: 63241.077, horizon: 1.974e-8, starRadius: 0.00465047, tau0: 10000, climate: 'on' },
     status: 'игровое приближение',
@@ -38,18 +44,34 @@ export const PROFILES = {
     status: 'игровое приближение',
     note: 'Галактика — агрегат с профилем плотности. Трассеры показывают поле и массы не добавляют.',
   },
+  'event.network.v1': {
+    label: 'Событийный', units: { length: 'шаг', mass: 'единица', time: 'T' },
+    step: { num: 1, den: 10 }, params: [...Object.keys(NET_PARAMS), ...MINDS], defaults: {},
+    status: 'авторская формализация',
+    note: 'Мир без тел и координат: узлы, связи и записи. Законы задаёт парадигма. Пресет не исчерпывает философскую школу.',
+  },
   'cosmic.v1': {
     label: 'Космологический', units: { length: 'L', mass: 'M', time: 'T' },
-    step: { num: 1, den: 60 }, params: [...COSMIC, ...STRUCTURE], defaults: { c: 5, G: 0.1 },
+    step: { num: 1, den: 60 }, params: [...COSMIC, ...STRUCTURE, ...SPECULATIVE], defaults: { c: 5, G: 0.1 },
     status: 'игровое приближение',
     note: 'Расширение действует на расстояния между областями и на газ в сетке. Внутри области — свой мир со своими законами; связанные системы расширение не растягивает.',
   },
 };
 
 /** Группы — только для интерфейса. */
-export const GROUPS = { gravity: 'Тяготение', contact: 'Столкновения', stars: 'Звёзды', light: 'Свет и климат', gas: 'Газ и галактики', space: 'Пространство', matter: 'Вещество', structure: 'Возникновение структуры', life: 'Жизнь', society: 'Общества', minds: 'Субъекты', noise: 'Случайность' };
+export const GROUPS = { net: 'Парадигма', gravity: 'Тяготение', contact: 'Столкновения', stars: 'Звёзды', light: 'Свет и климат', gas: 'Газ и галактики', space: 'Пространство', speculative: 'Умозрительные модели', matter: 'Вещество', structure: 'Возникновение структуры', life: 'Жизнь', society: 'Общества', minds: 'Субъекты', noise: 'Случайность' };
 
 export const PARAMS = {
+  branes: { group: 'speculative', label: 'Браны', unit: '', def: 'off', values: { off: 'нет', on: 'пара слоёв' }, consumer: 'systems/branes.js', effect: 'Два слоя со своими запасами сближаются, касаются и расходятся. Игровая модель.', control: 'Без касания обмен нулевой, при касании сумма запасов прежняя' },
+  braneSpeed: { group: 'speculative', label: 'Скорость сближения', unit: 'L/T', def: 0.2, min: -1e6, max: 1e6, needs: ['branes', 'on'], consumer: 'systems/branes.js', effect: 'С ней слои идут навстречу в начале. Изменение задаёт скорость заново.', control: 'Отрицательная скорость без притяжения: касания нет' },
+  braneTouch: { group: 'speculative', label: 'Порог касания', unit: 'L', def: 0.05, min: 0, max: 1e6, needs: ['branes', 'on'], consumer: 'systems/branes.js', effect: 'При таком расстоянии слои обмениваются.', control: 'Больший порог — касание раньше' },
+  braneShare: { group: 'speculative', label: 'Доля обмена', unit: 'доля', def: 0.25, min: 0, max: 1, needs: ['branes', 'on'], consumer: 'systems/branes.js', effect: 'Какую часть своего запаса отдаёт каждый слой при касании.', control: 'При нуле запасы не меняются' },
+  braneBounce: { group: 'speculative', label: 'Отскок', unit: 'доля скорости', def: 1, min: 0, max: 1, needs: ['branes', 'on'], consumer: 'systems/branes.js', effect: 'С какой частью скорости слои расходятся после касания.', control: 'При нуле слои остаются вместе' },
+  branePull: { group: 'speculative', label: 'Притяжение слоёв', unit: 'L/T²', def: 0, min: 0, max: 1e6, needs: ['branes', 'on'], consumer: 'systems/branes.js', effect: 'Возвращает разошедшиеся слои: касания повторяются.', control: 'При нуле касание одно' },
+  quantum: { group: 'speculative', label: 'Квантовая геометрия', unit: '', def: 'off', values: { off: 'нет', on: 'переходы между состояниями' }, consumer: 'systems/geometry.js', effect: 'Геометрия мира скачет между конечным числом состояний по матрице вероятностей. Стохастическая аналогия.', control: 'Доли ансамбля следуют степеням матрицы' },
+  quantumTime: { group: 'speculative', label: 'Промежуток переходов', unit: 'T', def: 0.5, min: 0.02, max: 1e6, needs: ['quantum', 'on'], consumer: 'systems/geometry.js', effect: 'Как часто разыгрывается переход.', control: 'Вдвое чаще — вдвое больше шагов цепи' },
+  quantumCopies: { group: 'speculative', label: 'Копий в ансамбле', unit: '', def: 200, min: 1, max: 2000, int: true, needs: ['quantum', 'on'], consumer: 'systems/geometry.js', effect: 'Сколько таких же миров идёт рядом, чтобы было видно распределение.', control: 'Больше копий — ближе к ожиданию' },
+  ...NET_PARAMS,
   G: { group: 'gravity', label: 'Гравитационная постоянная', unit: 'L³/(M·T²)', def: 1, min: 0, max: 100, consumer: 'systems/gravity.js', effect: 'Сила притяжения каждой пары тел. При G = 0 тела летят прямо.', control: 'T13, «G = 0 — прямые»' },
   epsilon: { group: 'gravity', label: 'Смягчение ε', unit: 'L', def: 0, min: 0, max: 10, consumer: 'systems/gravity.js', effect: 'Ослабляет притяжение на расстояниях меньше ε. В эталонах ноль.', control: '«смягчённая энергия соответствует силе»' },
   method: { group: 'gravity', label: 'Расчёт сил', unit: '', def: 'direct', values: { direct: 'все пары, точно', tree: 'дерево Барнса — Хата, приближённо' }, consumer: 'systems/tree.js', effect: 'Дерево быстрее при сотнях тел, но импульс сохраняется лишь приближённо.', control: '«дерево: ошибка на 2000 тел»' },
@@ -110,6 +132,7 @@ export const PARAMS = {
   divisionTime: { group: 'life', label: 'Срок разделения функций', unit: 'T', def: 3, min: 0, max: 1e9, needs: ['life', 'on'], consumer: 'systems/life.js', effect: 'Сколько времени разные роли должны сосуществовать, прежде чем линии смогут усложняться.', control: '«сложность требует разделения функций»' },
   mindLevel: { group: 'life', label: 'Порог сложности для общества', unit: '', def: 3, min: 1, max: 20, needs: ['life', 'on'], consumer: 'systems/life.js', effect: 'Порог лишь открывает возможность: общество возникает случайно с темпом ниже.', control: '«порог сложности сам по себе разума не даёт»' },
   mindRate: { group: 'life', label: 'Темп возникновения общества', unit: '1/T', def: 0.1, min: 0, max: 1e3, needs: ['life', 'on'], consumer: 'systems/life.js', effect: 'Интенсивность для линии, перешедшей порог. При нуле обществ не будет.', control: '«порог сложности сам по себе разума не даёт»' },
+  orbitSurvey: { group: 'society', label: 'Измерение своей орбиты', unit: '', def: 'off', values: { off: 'не ведётся', on: 'ведут обсерватории' }, needs: ['society', 'on'], consumer: 'systems/society.js', effect: 'Группа с телескопом измеряет размер своей орбиты. По скачку в этих записях можно заметить чужое вмешательство.', control: 'Без измерений в архивах нет записей об орбите' },
   society: { group: 'society', label: 'Общества', unit: '', def: 'off', values: { off: 'выключены', on: 'действуют' }, consumer: 'systems/society.js', effect: 'Группы живут на планетах, измеряют, хранят записи, строят и общаются.', control: 'T27' },
   planStep: { group: 'society', label: 'Стратегический шаг', unit: 'T', def: 0.1, min: 1e-3, max: 1e3, needs: ['society', 'on'], consumer: 'systems/society.js', effect: 'Как часто группы выбирают действие.', control: 'T27' },
   instrumentNoise: { group: 'society', label: 'Погрешность приборов', unit: 'доля', def: 0.05, min: 0, max: 1, needs: ['society', 'on'], consumer: 'systems/society.js', effect: 'Без оптики; с оптикой вдесятеро меньше. Большая погрешность ведёт к ложным гипотезам.', control: '«погрешность порождает ложные гипотезы»' },
@@ -131,7 +154,7 @@ export const PARAMS = {
 
 export const defaultsOf = (profile) => Object.fromEntries(PROFILES[profile].params.map((id) => [id, PROFILES[profile].defaults[id] ?? PARAMS[id].def]));
 /** Действует ли параметр при нынешних значениях остальных. */
-export const isActive = (def, params) => !def.needs || [def.needs[1]].flat().includes(params[def.needs[0]]);
+export const isActive = (def, params) => (!def.needs || [def.needs[1]].flat().includes(params[def.needs[0]])) && (def.group !== 'minds' || params.paradigm === undefined || params.paradigm === 'panpsychism');
 /** Единица параметра в обозначениях профиля: L, M, T заменяются его единицами. */
 export function unitOf(profile, unit) {
   const u = PROFILES[profile].units;
@@ -146,6 +169,7 @@ export function checkParam(profile, name, value, path = `params.${name}`) {
   if (!def || !PROFILES[profile]?.params.includes(name)) return diag('param.unknown', path, `В этом профиле нет параметра «${name}».`, 'Уберите поле или выберите другой профиль.');
   if (def.values) return Object.hasOwn(def.values, value) ? null : diag('param.value', path, `«${def.label}»: недопустимое значение ${JSON.stringify(value)}.`, `Допустимо: ${Object.keys(def.values).join(', ')}.`);
   if (!Number.isFinite(value)) return diag('param.number', path, `«${def.label}»: нужно конечное число.`);
+  if (def.int && !Number.isInteger(value)) return diag('param.integer', path, `«${def.label}»: нужно целое число.`);
   if (value < def.min || value > def.max) return diag('param.range', path, `«${def.label}»: ${value} вне границ ${def.min}…${def.max}.`, `Введите число от ${def.min} до ${def.max}.`);
   return null;
 }

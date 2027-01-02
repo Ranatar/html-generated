@@ -1,6 +1,9 @@
 // Каталог законов физических профилей: то, что действительно считает такт (§4.2, §8.4). Включённость следует из параметров.
 import { PROFILES, diag } from './params.js';
 import { compose } from './compose.js';
+import { NET_PARAMS } from './params-net.js';
+import { PARADIGMS, warningsOf } from '../paradigms/index.js';
+import { NET_METRICS } from '../history/metrics-net.js';
 
 const now = (unit) => ({ unit, from: 'now' });
 const has = (...names) => (w) => names.every((n) => PROFILES[w.profile].params.includes(n));
@@ -18,11 +21,17 @@ export const MODULES = [
   { id: 'climate', label: 'Климат планет', phase: 'climate', active: on('climate'), reads: { 'положение': now('L'), 'светимость': 'L☉' }, writes: { 'температура': 'K' }, parameters: ['eclipses'], observables: ['temperature', 'spread', 'flux'], tests: ['T17'] },
   { id: 'life', label: 'Жизнь', phase: 'life', active: (w) => has('life')(w) && w.params.life !== 'off', reads: { 'температура': now('K'), 'светимость': 'L☉' }, writes: { 'особи': 'особей', 'сырьё': 'сырья', 'отходы': 'сырья' }, provides: ['среда'], parameters: ['life', 'ecoStep', 'originMode', 'lambda0', 'originTime', 'lifeCapacity', 'mutation', 'wasteRate', 'wasteLimit', 'recycle', 'airFeedback', 'flashLimit', 'divisionTime', 'mindLevel', 'mindRate'], observables: ['population', 'lines', 'diversity', 'births', 'vanished', 'lifeEnergy', 'waste'], tests: ['T25'] },
   { id: 'minds', label: 'Субъекты', phase: 'minds', active: (w) => has('joinAt')(w) && !!w.minds, writes: { 'субъекты': 'субъектов' }, parameters: ['joinAt', 'joinTime', 'partAt', 'partTime', 'memoryPolicy'], observables: ['subjects', 'sameBody', 'sameCause', 'sameMemory', 'mindChanges'], tests: ['T26'] },
-  { id: 'society', label: 'Общества', phase: 'society', active: on('society'), reads: { 'температура': now('K'), 'положение': now('L') }, writes: { 'люди': 'человек', 'записи': 'записей' }, parameters: ['society', 'planStep', 'instrumentNoise', 'probeSpeed', 'shelterTime', 'frontLimit', 'groupCapacity'], observables: ['people', 'records', 'claimsTested', 'missPrediction', 'knowledgeDelay'], tests: ['T27'] },
+  { id: 'society', label: 'Общества', phase: 'society', active: on('society'), reads: { 'температура': now('K'), 'положение': now('L') }, writes: { 'люди': 'человек', 'записи': 'записей' }, parameters: ['society', 'planStep', 'instrumentNoise', 'probeSpeed', 'shelterTime', 'frontLimit', 'groupCapacity', 'orbitSurvey'], observables: ['people', 'records', 'claimsTested', 'missPrediction', 'knowledgeDelay'], tests: ['T27'] },
   { id: 'signals', label: 'Сигналы и приборы', phase: 'signals', active: has('c', 'epsilon'), reads: { 'положение': now('L') }, writes: { 'показания': 'отклик' }, parameters: ['c'], observables: [], tests: ['сигнал приходит через d/c'] },
   { id: 'scale', label: 'Расширение', phase: 'space', active: has('expansion'), provides: ['масштаб'], writes: { 'масштаб': 'доля' }, parameters: ['expansion', 'expP', 't0', 'hubble', 'cycB', 'cycP', 'cycPhase', 'inflH', 'inflN', 'omegaM', 'omegaR'], observables: ['lnScale', 'hubble', 'separation'], tests: ['T20'] },
   { id: 'background', label: 'Фон вещества', phase: 'space', active: has('rho0'), requires: ['масштаб'], reads: { 'масштаб': now('доля') }, writes: { 'вещество': 'M', 'фон': 'K' }, parameters: ['source', 'rho0', 'temp0'], observables: ['density', 'background', 'comoving'], tests: ['стационарный мир: плотность и источник'] },
+  { id: 'branes', label: 'Пара слоёв', phase: 'space', active: on('branes'), writes: { 'слои': 'M' }, parameters: ['branes', 'braneSpeed', 'braneTouch', 'braneShare', 'braneBounce', 'branePull'], observables: ['braneGap', 'braneA', 'braneB', 'braneTouches'], tests: ['T28: браны'] },
+  { id: 'quantum', label: 'Квантовая геометрия', phase: 'space', active: on('quantum'), writes: { 'геометрия': 'состояний' }, parameters: ['quantum', 'quantumTime', 'quantumCopies'], observables: ['quantumState', 'quantumSpread', 'quantumJumps'], tests: ['T28: квантовая космология'] },
+  { id: 'portals', label: 'Червоточины', phase: 'portals', active: (w) => !!w.structures?.gates.length, reads: { 'положение': now('L') }, writes: { 'груз в пути': 'M', 'скорость': 'L/T' }, parameters: [], observables: [], tests: ['T29'] },
+  { id: 'zones', label: 'Местные законы', phase: 'dynamics', active: (w) => !!w.structures?.zones.length, reads: { 'положение': 'L' }, writes: { 'скорость': 'L/T', 'внешний счёт': 'M·L²/T²' }, parameters: [], observables: ['drift'], tests: ['местный закон: вклад во внешний счёт'] },
+  { id: 'strings', label: 'Космические струны', phase: 'dynamics', active: (w) => !!w.structures?.strings.some((s) => s.mode === 'active'), reads: { 'положение': 'L' }, writes: { 'ускорение': 'L/T²' }, parameters: ['G'], observables: ['drift'], tests: ['§6.3 струна'] },
   { id: 'structure', label: 'Возникновение структуры', phase: 'matter', active: on('structure'), requires: ['масштаб', 'background'], reads: { 'масштаб': now('доля'), 'фон': now('K') }, writes: { 'вещество': 'M', 'гало': 'M' }, parameters: ['coolRate', 'haloDense', 'haloCold', 'haloTime', 'haloShare', 'cloudTime', 'cloudMass', 'starPart', 'planetTime', 'planetShare', 'starLife', 'starEject'], observables: ['haloes', 'starsBorn', 'contrast', 'entropy'], tests: ['одно сгущение порождает гало'] },
+  ...Object.entries(PARADIGMS).map(([id, P]) => ({ id: 'net.' + id, label: P.label, phase: 'net', active: (w) => w.params.paradigm === id, reads: { 'узлы': 'состояний' }, writes: { 'узлы': 'состояний', 'записи': 'записей' }, parameters: ['paradigm', ...Object.keys(NET_PARAMS).filter((k) => [NET_PARAMS[k].needs?.[1]].flat().includes(id)), ...(id === 'panpsychism' ? ['joinAt', 'joinTime', 'partAt', 'partTime', 'memoryPolicy'] : [])], observables: Object.keys(NET_METRICS).filter((k) => NET_METRICS[k].net === id), tests: [`T28: ${P.label.toLowerCase()}`] })),
   { id: 'channels', label: 'Каналы между областями', phase: 'channels', active: has('expansion'), requires: ['масштаб'], reads: { 'масштаб': now('доля') }, writes: { 'посылки': 'M' }, parameters: ['c'], observables: [], tests: ['T21'] },
 ];
 /** Как складываются вклады нескольких законов в одно поле. */
@@ -38,5 +47,6 @@ export function lawsOf(w, extra = []) {
   if (w.params.partAt > w.params.joinAt) ds.push(diag('pair.minds', 'params.partAt', 'Порог распада выше порога объединения: связь между ними будет и соединять, и разделять.', 'Сделайте порог распада не выше порога объединения.'));
   if (w.params.structure === 'on' && w.params.G === 0) ds.push(diag('pair.gravity', 'params.G', 'При G = 0 сгущения не растут.', 'Задайте G больше нуля.', 'warning'));
   if (w.params.structure === 'on' && w.params.coolRate === 0) ds.push(diag('pair.cooling', 'params.coolRate', 'Без охлаждения газ не свяжется в гало.', undefined, 'warning'));
+  if (w.net) ds.push(...warningsOf(w));
   return { list, order: r.order, edges: r.edges, diagnostics: ds, ok: r.ok };
 }

@@ -3,10 +3,14 @@ import { hashOf } from '../core/canon.js';
 import { physicalHash, checkBody, RULES, LIMITS, withReference } from '../core/world.js';
 import { INSTRUMENTS } from '../observation/signals.js';
 import { KIND_INFO, buildParts } from '../laws/components.js';
-import { ADDED_IN_4, PROFILES, ENGINE_VERSION, checkParam, defaultsOf, diag } from '../laws/params.js';
+import { ADDED_IN_4, ADDED_IN_5, PROFILES, ENGINE_VERSION, checkParam, defaultsOf, diag } from '../laws/params.js';
 import { isVec3 } from '../core/vec.js';
 import { cmpId } from '../core/ids.js';
 import { checkCosmos, COSMIC } from '../core/cosmos.js';
+import { ROLES } from '../roles/roles.js';
+import { validStudy } from '../roles/study.js';
+import { validStructures, present } from '../systems/structures.js';
+import { checkNet, EVENT } from '../paradigms/index.js';
 import { TASKS } from '../scenarios/tasks.js';
 import { validHabitat, LIFE_RULES, LIFE_LIMITS } from '../systems/life.js';
 import { validMinds } from '../systems/minds.js';
@@ -79,11 +83,15 @@ export function checkWorld(w, path = 'world') {
   }
   if (w.profile === COSMIC ? w.entities.length : w.cosmos !== undefined) ds.push(...bad('world.cosmos', 'cosmos', 'Области и тела перепутаны.'));
   if (w.profile === COSMIC && !ds.length) ds.push(...checkCosmos(w.cosmos, w, `${path}.cosmos`, checkWorld));
+  if (w.profile === EVENT ? w.entities.length || !w.net : w.net !== undefined) ds.push(...bad('world.net', 'net', 'Узлы и тела перепутаны.'));
+  if (w.structures !== undefined && (w.cosmos || w.net || !(() => { try { return validStructures(w.structures, w, (b) => b && typeof b.id === 'string' && /^b\d{4,}$/.test(b.id) && Number(b.id.slice(1)) <= w.counters?.body && isVec3(b.spin) && Number.isFinite(b.heat) && Array.isArray(b.parents) && typeof b.tracer === 'boolean' && !checkBody(b, [], w.params ?? {}, `${path}.structures`, false).length); } catch { return false; } })())) ds.push(...bad('world.structures', 'structures', 'Повреждены данные червоточин или струн.'));
   const sound = (f) => { try { return f(); } catch { return false; } }; // повреждённая часть может оказаться любой формы
+  const whole = ds.length ? w : { ...w, entities: present(w) }; // жители могут быть и на теле, которое сейчас внутри червоточины
   if (w.cosmos && (w.life || w.minds || w.society)) ds.push(...bad('world.life', 'life', 'Жизнь и общества бывают только внутри областей.'));
-  if (!ds.length && w.life !== undefined && !sound(() => JSON.stringify(w.life.rules) === JSON.stringify(LIFE_RULES) && nat(w.life.counters.line) && nat(w.life.counters.step) && Number.isFinite(w.life.acc) && w.life.acc >= 0 && Array.isArray(w.life.list) && w.life.list.length <= LIFE_LIMITS.habitats && new Set(w.life.list.map((h) => h.body)).size === w.life.list.length && w.life.list.every((h) => validHabitat(h) && w.entities.find((b) => b.id === h.body)?.climate && h.lines.every((l) => Number(l.id.slice(1)) <= w.life.counters.line)))) ds.push(...bad('world.life', 'life', 'Повреждены данные жизни.'));
-  if (!ds.length && w.minds !== undefined && !sound(() => validMinds(w.minds, w))) ds.push(...bad('world.minds', 'minds', 'Повреждены данные субъектов.'));
-  if (!ds.length && w.society !== undefined && !sound(() => validSociety(w.society, w))) ds.push(...bad('world.society', 'society', 'Повреждены данные обществ.'));
+  if (!ds.length && w.life !== undefined && !sound(() => JSON.stringify(w.life.rules) === JSON.stringify(LIFE_RULES) && nat(w.life.counters.line) && nat(w.life.counters.step) && Number.isFinite(w.life.acc) && w.life.acc >= 0 && Array.isArray(w.life.list) && w.life.list.length <= LIFE_LIMITS.habitats && new Set(w.life.list.map((h) => h.body)).size === w.life.list.length && w.life.list.every((h) => validHabitat(h) && whole.entities.find((b) => b.id === h.body)?.climate && h.lines.every((l) => Number(l.id.slice(1)) <= w.life.counters.line)))) ds.push(...bad('world.life', 'life', 'Повреждены данные жизни.'));
+  if (!ds.length && w.minds !== undefined && !sound(() => validMinds(w.minds, whole))) ds.push(...bad('world.minds', 'minds', 'Повреждены данные субъектов.'));
+  if (!ds.length && w.society !== undefined && !sound(() => validSociety(w.society, whole))) ds.push(...bad('world.society', 'society', 'Повреждены данные обществ.'));
+  if (w.net && !ds.length) { const at = sound(() => checkNet(w) ?? 'ok') || 'net'; if (at !== 'ok') ds.push(...bad('world.net', at, 'Повреждены данные событийного мира.')); if (w.life || w.society || w.minds || w.instruments?.length) ds.push(...bad('world.net', 'net', 'В событийном мире нет тел, жизни и приборов.')); }
   const ext = w.ledger?.external;
   if (!ext || !isVec3(ext.momentum) || !isVec3(ext.angular) || !Number.isFinite(ext.energy) || !Number.isFinite(ext.mass) || !Number.isFinite(w.ledger.exchange)) ds.push(...bad('world.ledger', 'ledger', 'Повреждён счёт внешних воздействий.'));
   const ref = w.reference;
@@ -92,7 +100,11 @@ export function checkWorld(w, path = 'world') {
   if (!Array.isArray(w.pending) || !w.pending.every((c) => isCommand(c) && c.tick >= w.tick)) ds.push(...bad('world.pending', 'pending', 'Повреждена очередь команд.'));
   if (!Array.isArray(w.applied) || !w.applied.every((x) => typeof x === 'string')) ds.push(...bad('world.applied', 'applied', 'Повреждён список команд.'));
   if (w.halted !== null && (typeof w.halted?.code !== 'string' || typeof w.halted.message !== 'string')) ds.push(...bad('world.halted', 'halted', 'Повреждён признак остановки.'));
-  if (!w.party || typeof w.party.role !== 'string') ds.push(...bad('world.party', 'party', 'Нет роли.'));
+  const P = w.party, allowed = P && { sandbox: [], architect: [], demiurge: ['budget', 'spent'], researcher: ['disclosed'], inner: ['group', 'known', 'disclosed'] }[P.role];
+  if (!P || !Object.hasOwn(ROLES, String(P.role)) || !(P.scenario === null || typeof P.scenario === 'string') || Object.keys(P).some((k) => !['role', 'scenario', ...allowed].includes(k)) || P.disclosed !== undefined && typeof P.disclosed !== 'boolean') ds.push(...bad('world.party', 'party', 'Роль партии описана неверно.'));
+  else if (P.role === 'demiurge' && !(nat(P.budget, 1000) && nat(P.spent, 1000) && P.spent <= P.budget)) ds.push(...bad('world.party', 'party.spent', 'Потрачено больше, чем было.'));
+  else if (P.role === 'inner' && !(typeof P.group === 'string' && Array.isArray(P.known) && P.known.length <= 400 && P.known.every((q) => q && typeof q.id === 'string' && ['planet', 'star', 'flash', 'group'].includes(q.kind)))) ds.push(...bad('world.party', 'party', 'Повреждены знания наблюдателя.'));
+  if ((P?.role === 'researcher') !== (w.study !== undefined) || w.study !== undefined && !(() => { try { return validStudy(w.study, w); } catch { return false; } })()) ds.push(...bad('world.study', 'study', 'Повреждены данные исследователя.'));
   if (!Array.isArray(w.tasks) || !w.tasks.every((t) => t && Object.hasOwn(TASKS, String(t.kind)) && typeof t.attempt === 'string' && ['active', 'done', 'failed', 'cancelled', 'open'].includes(t.status) && t.args && typeof t.args === 'object' && t.progress && typeof t.progress === 'object' && TASKS[t.kind].valid(t.progress))) ds.push(...bad('world.tasks', 'tasks', 'Повреждены задания.'));
   const text = (x) => typeof x === 'string' && x.length <= 120, list = (x, ok) => Array.isArray(x) && x.length <= 100000 && x.every((e) => e && typeof e === 'object' && ok(e)), fin = (o, ks) => ks.every((k) => Number.isFinite(o[k]));
   if (!list(w.encounters, (e) => text(e.a) && text(e.b) && nat(e.since) && fin(e, ['held', 'gas', 'closest']) && (e.cloud === null || text(e.cloud)) && [e.a, e.b].every((id) => w.entities.find((b) => b?.id === id)?.galaxy))) ds.push(...bad('world.encounters', 'encounters', 'Повреждён список встреч галактик.'));
@@ -113,19 +125,19 @@ function fromR1(w) {
   const entities = w.entities.map((b) => ({ ...b, ...buildParts(b.kind, {}, b) }));
   return withReference({ ...w, engine: ENGINE_VERSION, rules: RULES, params, entities, counters: { ...w.counters, signal: 0, instrument: 0 }, ledger: { ...w.ledger, exchange: 0 }, encounters: [], signals: [], instruments: [], trace: {} });
 }
-/** Миры до 0.4: новых параметров в них нет, сами механики были бы выключены. Хеш прежнего вида проверяется до переноса. */
-const lacks = (w) => !!w && typeof w === 'object' && !!w.params && typeof w.params === 'object' && Object.hasOwn(PROFILES, String(w.profile)) && (PROFILES[w.profile].params.includes('life') && ADDED_IN_4.every((k) => !(k in w.params)) || (w.cosmos?.domains ?? []).some?.((d) => lacks(d?.world)));
-function fromR3(w) {
-  const own = PROFILES[w.profile].params.includes('life') && !('life' in w.params);
-  return { ...w, engine: ENGINE_VERSION, ...(own ? { params: { ...w.params, ...Object.fromEntries(ADDED_IN_4.map((k) => [k, defaultsOf(w.profile)[k]])) } } : {}), ...(w.cosmos ? { cosmos: { ...w.cosmos, domains: w.cosmos.domains.map((d) => ({ ...d, world: lacks(d.world) ? fromR3(d.world) : d.world })) } } : {}) };
+/** Миры прежних выпусков: группы параметров, которых в них нет целиком. Сами механики были бы выключены. */
+const missing = (w) => (w && typeof w === 'object' && w.params && typeof w.params === 'object' && Object.hasOwn(PROFILES, String(w.profile)) ? [ADDED_IN_4, ...ADDED_IN_5].filter((g) => PROFILES[w.profile].params.includes(g[0]) && g.every((k) => !(k in w.params))).flat() : []);
+const lacks = (w) => missing(w).length > 0 || ((w?.cosmos?.domains ?? []).some?.((d) => lacks(d?.world)) ?? false);
+function renew(w) {
+  return { ...w, engine: ENGINE_VERSION, params: { ...w.params, ...Object.fromEntries(missing(w).map((k) => [k, defaultsOf(w.profile)[k]])) }, ...(w.cosmos ? { cosmos: { ...w.cosmos, domains: w.cosmos.domains.map((d) => ({ ...d, world: lacks(d.world) ? renew(d.world) : d.world })) } } : {}) };
 }
 function migrate(data) {
   const r = migrateR1(data), d = r.data, one = d.format === 'architect.universe', worlds = one ? [d.world] : Array.isArray(d.branches) ? d.branches.flatMap((b) => [b?.root, b?.head?.world]).filter(Boolean) : [];
   if (r.moved || !worlds.some(lacks)) return r;
-  const note = 'Файл прежнего выпуска: жизнь, субъекты и общества в нём выключены, остальное без изменений.';
+  const note = 'Файл прежнего выпуска: механики, которых в нём не было, выключены, остальное без изменений.';
   const sealed = one ? physicalHash(d.world) === d.worldHash : d.branches.every((b) => physicalHash(b.head.world) === b.head.hash); if (!sealed) return { data: d, moved: null };
-  if (one) { const world = fromR3(d.world); return { data: { ...d, world, worldHash: physicalHash(world) }, moved: note }; }
-  return { moved: note, data: { ...d, branches: d.branches.map((b) => { const world = fromR3(b.head.world); return { ...b, forkHash: null, ...(b.root ? { root: fromR3(b.root) } : {}), head: { ...b.head, world, hash: physicalHash(world) } }; }) } };
+  if (one) { const world = renew(d.world); return { data: { ...d, world, worldHash: physicalHash(world) }, moved: note }; }
+  return { moved: note, data: { ...d, branches: d.branches.map((b) => { const world = renew(b.head.world); return { ...b, forkHash: null, ...(b.root ? { root: renew(b.root) } : {}), head: { ...b.head, world, hash: physicalHash(world) } }; }) } };
 }
 /** @returns файл в нынешнем виде и список переносов; чужие и нынешние файлы возвращаются как есть */
 function migrateR1(data) {

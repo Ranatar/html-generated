@@ -4,6 +4,7 @@ import { normal2, uniform2 } from '../core/philox.js';
 import { add, addScaled, norm, scale, sub } from '../core/vec.js';
 import { arrival } from '../observation/signals.js';
 import { outlook, inRange } from '../laws/stellar.js';
+import { elements } from './orbit.js';
 import { TECHS, upkeepOf } from '../laws/techs.js';
 import { CELLS, settleLine, population } from './life.js';
 
@@ -208,6 +209,7 @@ export function runSociety(s0, ctx) {
     const measure = (k) => { const q = sunOf(g); if (!q) return null; const d = q.d, f = q.L / (4 * Math.PI * Math.max(1e-12, d * d)), rel = (has(g, 'optics') ? 0.1 : 1) * p.instrumentNoise / Math.sqrt(k), [z] = normal2({ seed: ctx.seed, system: 'society', lineage: g.id, kind: 'measure', tick: s.counters.step, sample: k }), limit = 1e-6 * (has(g, 'optics') ? 0.01 : 1); return record(s, g, { topic: 'flux', about: q.id, value: f < limit ? 0 : Math.max(0, f * d * d * (1 + z * rel)), error: f * d * d * Math.max(rel, 1e-4), limit, missed: f < limit, unit: 'L☉/4π', event: q.event, span: p.planStep, received: t, repeats: k, ...device(g) }); };
     switch (a.deed) {
       case 'observe': case 'repeat': { const own = g.archive.filter((r) => r.topic === 'flux' && r.by === g.id), k = a.deed === 'repeat' ? Math.min(4, (own[own.length - 1]?.repeats ?? 1) + 3) : 1, r = measure(k); if (r) { set(g.id, (y) => append(y, r)); emit('group.observed', [g.id], { name: g.name, record: r.id, value: r.value, error: r.error, repeats: k, missed: r.missed }); digest(g.id, t); foresee(g.id); }
+        if (p.orbitSurvey === 'on' && has(g, 'optics')) { const q = sunOf(g), sun = q && at.get(q.id), el = sun && elements(sun, at.get(g.body), p.G); if (el?.bound) { const rel = device(g).noise, [z] = normal2({ seed: ctx.seed, system: 'society', lineage: g.id, kind: 'orbit', tick: s.counters.step }), w = record(s, g, { topic: 'orbit', about: q.id, value: el.semiMajor * (1 + z * rel), error: el.semiMajor * rel, unit: 'L', event: t, span: p.planStep, received: t, ...device(g) }); set(g.id, (y) => append(y, w)); } }
         // с оптикой по очереди осматриваются соседние планеты: без таких записей переселяться некуда
         if (has(g, 'optics')) { const other = bodies.filter((b) => b.climate && b.id !== g.body), b = other[s.counters.step % Math.max(1, other.length)]; const seen = b && view(b.id, x); if (seen) { const T = seen.L, err = 50 * p.instrumentNoise, [z] = normal2({ seed: ctx.seed, system: 'society', lineage: g.id, kind: 'place', tick: s.counters.step }), q = record(s, g, { topic: 'place', about: b.id, value: Math.max(0, T + z * err), error: err, unit: 'K', event: seen.event, span: p.planStep, received: t }); set(g.id, (y) => append(y, q)); } } break; }
       case 'learn': set(g.id, (y) => ({ ...y, tech: [...y.tech, a.tech] })); emit('tech.gained', [g.id], { name: g.name, tech: a.tech }); break;

@@ -10,7 +10,12 @@ import { LIFE_RULES, CELLS, makeHabitat, settleLine, checkTraits } from '../syst
 import { MIND_COMMANDS, settledMinds } from '../systems/minds.js';
 import { shapeOf } from '../systems/shapes.js';
 import { SOCIETY_COMMANDS } from '../systems/society-commands.js';
+import { DEMIURGE_BUDGET, ROLES } from '../roles/roles.js';
+import { makeStudy } from '../roles/study.js';
+import { active, stringEnergy } from '../systems/strings.js';
+import { canonStructures, cargo, STRUCTURE_COMMANDS } from '../systems/structures.js';
 import { makeCosmos, canonCosmos, COSMIC } from './cosmos.js';
+import { EVENT, makeNet, canonNet } from '../paradigms/index.js';
 
 export const LIMITS = { bodies: 4096, coord: 1e12, mass: 1e12, speed: 1e9, name: 120 };
 export const KINDS = Object.fromEntries(Object.entries(KIND_INFO).map(([k, v]) => [k, v.label]));
@@ -69,9 +74,14 @@ const FIELDS = new Set(['kind', 'name', 'm', 'r', 'x', 'v', 'tracer', 'line', ..
 /** Поля описания, которых у тела не бывает: опечатку лучше показать, чем молча потерять. */
 export const unknownFields = (src, path) => Object.keys(src ?? {}).filter((k) => !FIELDS.has(k) && src[k] !== undefined).map((k) => diag('body.field', `${path}.${k}`, `У тела нет поля «${k}».`));
 
+/** Энергия, импульс, момент и масса мира: вместе с полем струн и грузом, который сейчас внутри червоточин. */
+export function quantities(w, known) {
+  const q = invariants(w.entities, w.params.G, w.params.epsilon, known), list = known === undefined ? active(w.structures?.strings) : [], u = list.length ? stringEnergy(w.entities, w.params.G, list) : 0;
+  return { ...q, potential: q.potential + u, energy: q.energy + u, mass: cargo(w).reduce((s, b) => s + b.m, q.mass) };
+}
 /** Опорные значения законов сохранения: дрейф считается от них; обновляются при правке и слиянии. */
 export function withReference(w) {
-  const q = invariants(w.entities, w.params.G, w.params.epsilon);
+  const q = quantities(w);
   return { ...w, reference: { tick: w.tick, energy: q.energy, scale: q.kinetic - q.potential, momentum: q.momentum, angular: q.angular, center: q.center, external: w.ledger.external, exchange: w.ledger.exchange } };
 }
 
@@ -91,7 +101,7 @@ export function implant(w, q, t, origin, path) {
 }
 /** Вмешательство меняет законы сохранения: разность уходит во внешний счёт, опорные значения берутся заново. */
 export function settle(w0, w) {
-  const q0 = invariants(w0.entities, w0.params.G, w0.params.epsilon), q1 = invariants(w.entities, w.params.G, w.params.epsilon), ext = w.ledger.external;
+  const q0 = quantities(w0), q1 = quantities(w), ext = w.ledger.external;
   return withReference({ ...w, ledger: { ...w.ledger, external: {
     energy: ext.energy + q1.energy + q1.heat - q0.energy - q0.heat, mass: ext.mass + q1.mass - q0.mass,
     momentum: add(ext.momentum, sub(q1.momentum, q0.momentum)), angular: add(ext.angular, sub(q1.angular, q0.angular)),
@@ -119,10 +129,17 @@ export function createWorld(config) {
   if (params.partAt > params.joinAt) ds.push(crossed('params.partAt'));
   const src = Array.isArray(config.bodies) ? config.bodies : [];
   const cosmic = config.profile === COSMIC;
-  if (!Array.isArray(config.bodies) && !(cosmic && config.bodies === undefined)) ds.push(diag('config.bodies', 'bodies', 'Нужен список тел.'));
+  const netted = config.profile === EVENT, bodiless = cosmic || netted;
+  if (!Array.isArray(config.bodies) && !(bodiless && config.bodies === undefined)) ds.push(diag('config.bodies', 'bodies', 'Нужен список тел.'));
   if (cosmic && src.length) ds.push(inDomains('bodies'));
+  if (netted && src.length) ds.push(diag('net.bodies', 'bodies', 'В событийном мире нет тел: только узлы и связи.', 'Опишите узлы в поле net или выберите профиль с телами.'));
+  if (netted) for (const k of ['instruments', 'life', 'society', 'minds']) if (config[k] !== undefined) ds.push(diag('net.bodies', k, 'В событийном мире этого нет: для этого нужны тела.'));
+  if (bodiless && config.structures !== undefined) ds.push(diag('config.structures', 'structures', 'Червоточины и струны бывают только в мирах с телами.'));
+  if (!netted && config.net !== undefined) ds.push(diag('config.net', 'net', 'Узлы и связи есть только у событийного профиля.'));
   if (!cosmic && config.cosmos !== undefined) ds.push(diag('config.cosmos', 'cosmos', 'Области и расширение есть только у космологического профиля.'));
   if (src.length > LIMITS.bodies) return { world: null, diagnostics: [...ds, diag('config.bodies', 'bodies', `Тел больше ${LIMITS.bodies}.`)] };
+  if (config.role !== undefined && !Object.hasOwn(ROLES, String(config.role))) ds.push(diag('config.role', 'role', `Неизвестная роль «${config.role}».`, `Есть: ${Object.keys(ROLES).join(', ')}.`));
+  if (config.budget !== undefined && !(Number.isInteger(config.budget) && config.budget >= 0 && config.budget <= 1000 && config.role === 'demiurge')) ds.push(diag('config.budget', 'budget', 'Запас есть только у демиурга: целое число от 0 до 1000.'));
   const entities = [];
   src.forEach((s, i) => {
     const b = makeBody(s ?? {}, bodyId(i + 1), params);
@@ -139,15 +156,19 @@ export function createWorld(config) {
     entities, pending: [], applied: [], counters: { body: entities.length, event: 0, attempt: 0, signal: 0, instrument: 0 },
     ledger: { external: { energy: 0, momentum: vec(0, 0, 0), angular: vec(0, 0, 0), mass: 0 }, exchange: 0 }, reference: null,
     encounters: [], signals: [], instruments: [], trace: {},
-    tasks: [], party: { role: config.role ?? 'sandbox', scenario: config.scenario ?? null },
+    tasks: [], party: { role: config.role ?? 'sandbox', scenario: config.scenario ?? null, ...(config.role === 'demiurge' ? { budget: config.budget ?? DEMIURGE_BUDGET, spent: 0 } : {}) },
     ...(space ? { cosmos: space.cosmos } : {}),
   };
   let made = world; const late = [];
+  if (netted) { const r = makeNet(config.net ?? {}, world); if (!r.net) return { world: null, diagnostics: [...ds, ...r.ds] }; ds.push(...r.ds); made = { ...world, worldId: config.worldId ?? 'w' + hashOf([world.worldId, canonNet(r.net)]).slice(0, 12), net: r.net }; }
   if (config.life !== undefined && !Array.isArray(config.life)) ds.push(diag('config.life', 'life', 'Описание сред — список.'));
   for (const q of config.instruments ?? []) world.instruments.push(makeInstrument(q, 'i' + String(++world.counters.instrument).padStart(3, '0')));
   made = withHabitats(made, Array.isArray(config.life) ? config.life : []);
   for (const [i, q] of (Array.isArray(config.life) ? config.life : []).entries()) { const at = `life[${i}]`, odd = Object.keys(q ?? {}).find((k) => !['body', 'water', 'material', 'lines'].includes(k)); if (!made.life?.list.some((h) => h.body === q?.body)) { late.push(diag('life.body', `${at}.body`, 'Здесь нет среды для жизни.', 'Нужна планета с климатом и параметр life.')); continue; } if (odd) late.push(diag('life.field', `${at}.${odd}`, `Поля «${odd}» здесь не бывает.`)); if (q.water !== undefined && !num(q.water, 0, 1) || q.material !== undefined && !num(q.material, 0, 1e9)) late.push(diag('life.stock', at, 'Вода — доля от 0 до 1, сырьё — неотрицательное число.')); for (const l of q.lines ?? []) { const r = implant(made, { body: q.body, ...l }, 0, 'implant', `${at}.lines`); if (r.ds) late.push(...r.ds); else made = r.w; } }
-  for (const [key, run] of [['minds', seedMinds], ['society', seedSociety]]) if (config[key] !== undefined && !late.length) { const r = run(made, config[key]); if (r.ds) late.push(...r.ds); else made = r.w; }
+  for (const [key, run] of [['minds', seedMinds], ['society', seedSociety], ['structures', seedStructures]]) if (config[key] !== undefined && !late.length) { const r = run(made, config[key]); if (r.ds) late.push(...r.ds); else made = r.w; }
+  if (!late.length && config.role === 'inner') { const id = config.group ?? made.society?.groups[0]?.id; if (!made.society?.groups.some((g) => g.id === id)) late.push(diag('config.group', 'group', 'Внутреннему наблюдателю нужна группа из этого мира.', 'Добавьте общество или выберите другую роль.')); else made = { ...made, party: { ...made.party, group: id, known: [] } }; } else if (config.group !== undefined) late.push(diag('config.group', 'group', 'Группа выбирается только для внутреннего наблюдателя.'));
+  if (!late.length && (config.role === 'researcher') !== (config.study !== undefined)) late.push(diag('config.study', 'study', config.study ? 'Скрытый опыт есть только у исследователя.' : 'Исследователю нужен скрытый опыт: что измеряют и чего не видно.'));
+  if (!late.length && config.study !== undefined) { const r = makeStudy(config.study, made, 'study'); if (r.ds) late.push(...r.ds); else made = { ...made, study: r.study }; }
   if (late.length) return { world: null, diagnostics: [...ds, ...late] };
   return { world: withReference(made), diagnostics: ds };
 }
@@ -162,6 +183,8 @@ const shape = (path, o, keys) => (!o || typeof o !== 'object' || Array.isArray(o
 const seedMinds = (w, q) => { const bad = shape('minds', q, ['carriers', 'links', 'records']); if (bad.length) return { ds: bad }; const r = seed(w, 'minds', MIND_COMMANDS, [...(q.carriers ?? []).map((x, i) => ['mind.add', x, `carriers[${i}]`]), ...(q.links ?? []).map((x, i) => ['mind.link', x, `links[${i}]`]), ...(q.records ?? []).map((x, i) => ['mind.record', x, `records[${i}]`])]); return r.ds || !r.w.minds ? r : { w: { ...r.w, minds: settledMinds(r.w.minds, r.w.params) } }; };
 /** society: {groups: [{name, body, people, energy, goal, tech}], links: [{a, b}]} — ID групп g0001, g0002… по порядку. */
 const seedSociety = (w, q) => { const bad = shape('society', q, ['groups', 'links']); return bad.length ? { ds: bad } : w.params.society !== 'on' ? { ds: [diag('society.off', 'params.society', 'Общества выключены.', 'Включите параметр society.')] } : seed(w, 'society', SOCIETY_COMMANDS, [...(q.groups ?? []).map((x, i) => ['group.add', x, `groups[${i}]`]), ...(q.links ?? []).map((x, i) => ['group.link', x, `links[${i}]`])]); };
+/** structures: {gates: [{a, b, delay, …}], strings: [{a, b, tension, …}], zones: [{x, r, drag, push, …}]}. */
+const seedStructures = (w, q) => { const bad = shape('structures', q, ['gates', 'strings', 'zones']); return bad.length ? { ds: bad } : seed(w, 'structures', STRUCTURE_COMMANDS, [...(q.gates ?? []).map((x, i) => ['gate.add', x, `gates[${i}]`]), ...(q.strings ?? []).map((x, i) => ['string.add', x, `strings[${i}]`]), ...(q.zones ?? []).map((x, i) => ['zone.add', x, `zones[${i}]`])]); };
 /** Прибор стоит на теле (body) либо в точке (x). log — показания, passed — уже прошедшие фронты. */
 export const makeInstrument = (q, id) => ({ id, kind: q.kind, name: q.name ?? id, body: q.body ?? null, x: q.body ? null : vec(...(q.x ?? [0, 0, 0])), threshold: zero(q.threshold ?? 0), log: [], passed: [] });
 
@@ -183,8 +206,8 @@ export function physicalHash(w) {
     counters: { body: w.counters.body, signal: w.counters.signal, instrument: w.counters.instrument }, ledger: w.ledger, encounters: w.encounters,
     signals: w.signals.map(({ event, ...s }) => s), instruments: w.instruments.map(({ name, log, ...q }) => ({ ...q, log: log.map(({ event, ...r }) => r) })), // eslint-disable-line no-unused-vars
     entities: sortedBodies(w.entities).map(({ name, ...b }) => b), // eslint-disable-line no-unused-vars
-    pending: w.pending, ...(w.life ? { life: w.life } : {}), ...(w.minds ? { minds: canonMinds(w.minds) } : {}), ...(w.society ? { society: canonSociety(w.society) } : {}), ...(w.cosmos ? { cosmos: canonCosmos(w.cosmos, physicalHash) } : {}),
+    pending: w.pending, ...(w.life ? { life: w.life } : {}), ...(w.minds ? { minds: canonMinds(w.minds) } : {}), ...(w.society ? { society: canonSociety(w.society) } : {}), ...(w.cosmos ? { cosmos: canonCosmos(w.cosmos, physicalHash) } : {}), ...(w.structures && Object.values(w.structures.counters).some(Boolean) ? { structures: canonStructures(w.structures) } : {}), ...(w.net ? { net: canonNet(w.net) } : {}),
   });
 }
 /** Хеш прогресса заданий — отдельно. */
-export const progressHash = (w) => hashOf(w.tasks);
+export const progressHash = (w) => hashOf(w.study || w.party.spent ? [w.tasks, w.party, w.study ?? null] : w.tasks);

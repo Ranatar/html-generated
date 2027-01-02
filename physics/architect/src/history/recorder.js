@@ -1,13 +1,14 @@
 // Ряды для графиков. Записываются такты, кратные шагу прореживания, поэтому ряд не зависит от частоты кадров.
 import { elements } from '../systems/orbit.js';
-import { invariants } from '../systems/gravity.js';
 import { knownPotential } from '../core/step.js';
 import { luminosity } from '../laws/stellar.js';
-import { bodyOf, timeOf } from '../core/world.js';
+import { bodyOf, quantities, timeOf } from '../core/world.js';
 import { norm, sub } from '../core/vec.js';
 import { aliveIn, population } from '../systems/life.js';
 import { sameAsBefore } from '../systems/minds.js';
 import { measures } from '../core/cosmos.js';
+import { netMeasures } from '../paradigms/index.js';
+import { NET_METRICS } from './metrics-net.js';
 
 const CAPACITY = 2048, TAIL = 1500, TAIL_STRIDE = 4, MAX_TRACKED = 24;
 /** span — наименьший размах шкалы графика: иначе ошибка счёта рисуется как событие. */
@@ -43,7 +44,15 @@ export const METRICS = {
   sameCause: { label: 'Тех же по процессу', unit: '', span: 1, whole: true },
   sameMemory: { label: 'Тех же по памяти', unit: '', span: 1, whole: true },
   mindChanges: { label: 'Слияний и распадов', unit: '', span: 1, whole: true },
+  ...NET_METRICS,
   // величины космоса: есть только у космологического профиля
+  braneGap: { label: 'Расстояние между слоями', unit: 'L', span: 0, cosmic: true },
+  braneA: { label: 'Запас слоя A', unit: 'M', span: 0.01, cosmic: true },
+  braneB: { label: 'Запас слоя B', unit: 'M', span: 0.01, cosmic: true },
+  braneTouches: { label: 'Касаний слоёв', unit: '', span: 1, cosmic: true },
+  quantumState: { label: 'Состояние геометрии', unit: 'номер', span: 1, cosmic: true },
+  quantumSpread: { label: 'Разброс ансамбля геометрий', unit: 'доля', span: 0.01, cosmic: true },
+  quantumJumps: { label: 'Переходов геометрии', unit: '', span: 1, cosmic: true },
   lnScale: { label: 'Логарифм масштаба ln a', unit: '', span: 0.1, cosmic: true },
   hubble: { label: 'Темп расширения H', unit: '1/T', span: 0, cosmic: true },
   separation: { label: 'Расстояние между областями или метками', unit: 'L', span: 0, cosmic: true },
@@ -71,7 +80,7 @@ export const valueOf = (s, metric, body) => { const m = METRICS[metric]; return 
 
 /** Отклонение от опорных значений законов сохранения за вычетом внесённого извне. */
 export function drift(w) {
-  const q = invariants(w.entities, w.params.G, w.params.epsilon, knownPotential(w)), ref = w.reference, ext = w.ledger.external, e0 = ref.external;
+  const q = quantities(w, knownPotential(w)), ref = w.reference, ext = w.ledger.external, e0 = ref.external;
   const back = (a, b, c, d) => norm(sub(sub(a, b), sub(c, d)));
   const scaleE = Math.max(Math.abs(ref.energy), ref.scale * 1e-3, 1e-12);
   return {
@@ -101,6 +110,7 @@ function own(w) {
 }
 
 export function measure(w) {
+  if (w.net) return { tick: w.tick, t: timeOf(w), distance: null, e: null, speed: null, orbitEnergy: null, drift: null, at: {}, own: {}, ...netMeasures(w) };
   if (w.cosmos) return { tick: w.tick, t: timeOf(w), distance: null, e: null, speed: null, orbitEnergy: null, drift: null, at: {}, own: {}, ...measures(w), dom: Object.fromEntries(w.cosmos.domains.map((d) => [d.id, measure(d.world)])) };
   const s = { tick: w.tick, t: timeOf(w), distance: null, e: null, speed: null, orbitEnergy: null, drift: drift(w).energyError, at: places(w), own: own(w) };
   const pair = watchedPair(w);

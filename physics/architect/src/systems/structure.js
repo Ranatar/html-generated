@@ -7,19 +7,39 @@ const GAMMA = 2 / 3; // нагрев сжатием: T ~ ρ^(2/3)
 const KEEP = 8;      // сколько поколений звёзд гало помнит по отдельности
 const idx = (n, i, j) => ((i + n) % n) * n + (j + n) % n;
 
-/** Начальное поле: средняя плотность 1, возмущения со спектром P(k) ~ k^slope либо одно сгущение. */
-export function makeGrid({ n = 24, size = 10, mass = 1, amplitude = 0, slope = -2, lump = 0, width = 1, temperature = 1000, metal = 0 }, seed) {
+/** Флуктуация (§6.3): случайное поле со средним 0 и размахом amplitude. Спектр P(k) ~ k^slope·exp(−k²ℓ²/2): length — корреляционная длина ℓ. */
+export function fluctuation({ n, size, amplitude, slope = -2, length = 0 }, seed, lineage = '') {
   const N = n * n, field = new Float64Array(N);
   if (amplitude > 0) {
     const top = Math.floor(n / 3);
     for (let a = 0; a <= top; a++) for (let b = -top; b <= top; b++) {
       if (a === 0 && b <= 0) continue;
-      const k = Math.hypot(a, b), [u, v] = normal2({ seed, system: 'setup', lineage: `${a},${b}`, kind: 'spectrum', tick: 0 }), w = Math.pow(k, slope / 2);
+      const k = Math.hypot(a, b), [u, v] = normal2({ seed, system: 'setup', lineage: `${lineage}${a},${b}`, kind: 'spectrum', tick: 0 }), q = 2 * Math.PI * k * length / size, w = Math.pow(k, slope / 2) * Math.exp(-q * q / 4);
       for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const f = 2 * Math.PI * (((a * i + b * j) % n + n) % n) / n; field[i * n + j] += w * (u * Math.cos(f) + v * Math.sin(f)); }
     }
     let s2 = 0; for (const x of field) s2 += x * x;
-    const k = amplitude / Math.sqrt(s2 / N); for (let i = 0; i < N; i++) field[i] *= k;
+    const k = s2 > 0 ? amplitude / Math.sqrt(s2 / N) : 0; for (let i = 0; i < N; i++) field[i] *= k;
   }
+  return field;
+}
+/** Мощность неоднородностей по волновым числам: [{k, power}], k — волн на размер области. */
+export function spectrum(g) {
+  const { n } = g, mean = g.gas.reduce((s, x) => s + x, 0) / (n * n), top = Math.floor(n / 2), sum = new Array(top + 1).fill(0), count = new Array(top + 1).fill(0);
+  for (let a = 0; a <= top; a++) for (let b = -top + 1; b <= top; b++) {
+    const k = Math.round(Math.hypot(a, b)); if (!k || k > top || a === 0 && b < 0) continue; let re = 0, im = 0;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const f = 2 * Math.PI * (((a * i + b * j) % n + n) % n) / n, x = g.gas[i * n + j] / mean - 1; re += x * Math.cos(f); im += x * Math.sin(f); }
+    sum[k] += (re * re + im * im) / n ** 4; count[k]++;
+  }
+  return sum.flatMap((s, k) => (count[k] ? [{ k, power: s / count[k] }] : []));
+}
+/** Возмутить газ уже идущего мира: масса прежняя, меняется её распределение. amplitude = 0 — сгладить до ровного. */
+export function disturb(g, q, seed) {
+  const field = fluctuation({ ...g, ...q }, seed, `правка ${q.tick}:`), total = g.gas.reduce((s, x) => s + x, 0), raw = q.amplitude > 0 ? g.gas.map((x, i) => x * Math.max(0.01, 1 + field[i])) : g.gas.map(() => total / g.gas.length), sum = raw.reduce((s, x) => s + x, 0);
+  return { ...g, gas: q.amplitude > 0 ? raw.map((x) => x * total / sum) : raw };
+}
+/** Начальное поле: средняя плотность 1, возмущения по спектру либо одно сгущение. */
+export function makeGrid({ n = 24, size = 10, mass = 1, amplitude = 0, slope = -2, length = 0, lump = 0, width = 1, temperature = 1000, metal = 0 }, seed) {
+  const N = n * n, field = fluctuation({ n, size, amplitude, slope, length }, seed);
   if (lump > 0) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const c = Math.floor(n / 2), dx = (i - c) * size / n, dy = (j - c) * size / n; field[i * n + j] += lump * Math.exp(-(dx * dx + dy * dy) / (2 * width * width)); }
   const gas = Array.from(field, (x) => Math.max(0.01, 1 + x)), sum = gas.reduce((s, x) => s + x, 0);
   const flat = gas.every((x) => x === gas[0]);

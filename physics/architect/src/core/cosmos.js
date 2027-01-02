@@ -2,6 +2,8 @@
 // Область — полноценный мир. Без канала области не влияют друг на друга: у каждой свои счётчики, зерно и баланс.
 import { PHASES, EXPANSIONS, advanceScale, hubble, lightPath, logScale, phaseOf, shiftFor, inflationEnd } from '../laws/cosmology.js';
 import { makeGrid, named, runGrid, gridMass, entropy, contrast, haloMass } from '../systems/structure.js';
+import { checkBranes, makeBranes, runBranes, validBranes } from '../systems/branes.js';
+import { checkGeometry, makeGeometry, runGeometry, spreadOf, validGeometry } from '../systems/geometry.js';
 import { SimError } from '../systems/gravity.js';
 import { derive } from '../laws/components.js';
 import { diag, PROFILES } from '../laws/params.js';
@@ -20,7 +22,7 @@ const strange = (o, known, path) => Object.keys(o ?? {}).filter((k) => !known.in
 /** @param make создать мир области по описанию (createWorld) */
 export function makeCosmos(src = {}, params, seed, make) {
   if (!src || typeof src !== 'object' || Array.isArray(src)) return { cosmos: null, ds: [diag('cosmos.shape', 'cosmos', 'Описание космоса — набор полей.')] };
-  const odd = [...strange(src, ['volume', 'markers', 'grid', 'domains', 'channels'], 'cosmos'), ...strange(src.grid, ['n', 'size', 'amplitude', 'slope', 'lump', 'width', 'temperature', 'metal'], 'cosmos.grid')];
+  const odd = [...strange(src, ['volume', 'markers', 'grid', 'domains', 'channels', 'branes', 'quantum'], 'cosmos'), ...strange(src.grid, ['n', 'size', 'amplitude', 'slope', 'length', 'lump', 'width', 'temperature', 'metal'], 'cosmos.grid')];
   for (const k of Object.keys(src.grid ?? {})) if (!Number.isFinite(src.grid[k])) odd.push(diag('cosmos.grid', `cosmos.grid.${k}`, 'Нужно конечное число.'));
   if (odd.length) return { cosmos: null, ds: odd };
   const ds = [], s = logScale(0, params) ?? 0, volume = src.volume ?? 1, g = src.grid;
@@ -28,13 +30,15 @@ export function makeCosmos(src = {}, params, seed, make) {
   if (params.omegaM + params.omegaR > 1 + 1e-12) ds.push(shares());
   const markers = src.markers ?? [];
   if (!Array.isArray(markers) || markers.length > COSMIC_LIMITS.markers || !markers.every(isVec3)) ds.push(diag('cosmos.markers', 'cosmos.markers', `Метки — не больше ${COSMIC_LIMITS.markers} точек.`));
-  if (g && !(Number.isInteger(g.n ?? 24) && num(g.n ?? 24, 4, COSMIC_LIMITS.grid) && num(g.size ?? 10, 1e-3, 1e6) && num(g.amplitude ?? 0, 0, 10) && num(g.slope ?? -2, -6, 6) && num(g.lump ?? 0, 0, 1000) && num(g.width ?? 1, 1e-3, 1e6) && num(g.metal ?? 0, 0, 1) && num(g.temperature ?? 1000, 0, 1e12))) ds.push(diag('cosmos.grid', 'cosmos.grid', `Сетка: сторона от 4 до ${COSMIC_LIMITS.grid} ячеек, размеры и размахи — неотрицательные числа.`));
+  if (g && !(Number.isInteger(g.n ?? 24) && num(g.n ?? 24, 4, COSMIC_LIMITS.grid) && num(g.size ?? 10, 1e-3, 1e6) && num(g.amplitude ?? 0, 0, 10) && num(g.slope ?? -2, -6, 6) && num(g.length ?? 0, 0, 1e6) && num(g.lump ?? 0, 0, 1000) && num(g.width ?? 1, 1e-3, 1e6) && num(g.metal ?? 0, 0, 1) && num(g.temperature ?? 1000, 0, 1e12))) ds.push(diag('cosmos.grid', 'cosmos.grid', `Сетка: сторона от 4 до ${COSMIC_LIMITS.grid} ячеек, размеры и размахи — неотрицательные числа.`));
+  ds.push(...checkBranes(src.branes, params, 'cosmos.branes'), ...checkGeometry(src.quantum, 'cosmos.quantum'));
   if (ds.length) return { cosmos: null, ds };
   const size = g?.size ?? 10, room = g ? size * size : volume; // сетка — слой единичной толщины
   let c = {
     rules: COSMIC_RULES, s, shift: 0, since: 0, volume: room, mass: params.rho0 * room * Math.exp(3 * s), made: 0, lost: 0, temp: params.temp0, phase: phaseOf(0, s, params),
     markers: markers.map((x) => vec(...x)), grid: g ? makeGrid({ ...g, size, mass: params.rho0 * room * Math.exp(3 * s), temperature: g.temperature ?? 1000 }, seed) : null,
     domains: [], channels: [], parcels: [], counters: { domain: 0, channel: 0, parcel: 0 },
+    ...(params.branes === 'on' ? { branes: makeBranes(src.branes, params) } : {}), ...(params.quantum === 'on' ? { quantum: makeGeometry(src.quantum, params) } : {}),
   };
   (src.domains ?? []).forEach((d, i) => { const r = addDomain(c, d, 0, make, `cosmos.domains[${i}]`); ds.push(...r.ds); if (r.cosmos) c = r.cosmos; });
   (src.channels ?? []).forEach((q, i) => { const r = addChannel(c, q, `cosmos.channels[${i}]`); ds.push(...r.ds); if (r.cosmos) c = r.cosmos; });
@@ -49,6 +53,7 @@ export function addDomain(c, d, tick, make, path) {
   const odd = strange(d, ['name', 'x', 'per', 'config'], path); if (odd.length) return { ds: odd };
   if (d.per !== undefined && !ratio(d.per)) return { ds: [diag('domain.clock', `${path}.per`, 'Ход часов — дробь из двух положительных целых.', 'Например, 4/1: четыре своих такта на такт космоса.')] };
   if (d.config?.profile === COSMIC) return { ds: [diag('domain.nested', `${path}.config.profile`, 'Область не может сама делиться на области.', 'Вложенные миры появятся в R6.')] };
+  if (d.config?.profile === 'event.network.v1') return { ds: [diag('domain.nested', `${path}.config.profile`, 'Событийный мир не помещается в область: у него нет ни места, ни вещества.')] };
   const r = make(d.config);
   if (!r.world) return { ds: r.diagnostics.map((x) => ({ ...x, path: `${path}.config.${x.path}` })) };
   const n = c.counters.domain + 1, id = 'd' + n;
@@ -114,7 +119,7 @@ export const tagEvent = (d, e, w, at) => ({ ...e, at, id: `${d.id}:${e.id}`, cau
  * Такт космоса. emit — записать событие и вернуть его; advance — такт мира области.
  * @returns {{cosmos, external: number}} external — вещество, внесённое источником
  */
-export function stepCosmos(c0, { params: p, tick, h, emit, record, advance, settle }) {
+export function stepCosmos(c0, { params: p, tick, h, emit, record, advance, settle, seed }) {
   const t0 = tick * h - c0.since, t1 = (tick + 1) * h - c0.since, now = (tick + 1) * h, s0 = c0.s, s1 = advanceScale(s0, t0, h, p, c0.shift);
   if (!(Math.abs(s1) <= COSMIC_LIMITS.scale)) throw new SimError('space.range', 'Масштаб вышел за пределы счёта.', { lnA: s1 });
   let c = { ...c0, s: s1 };
@@ -137,6 +142,8 @@ export function stepCosmos(c0, { params: p, tick, h, emit, record, advance, sett
     for (const k of ['temp', 'px', 'py', 'gas']) for (const x of r.grid[k]) if (!(Math.abs(x) <= 1e15)) throw new SimError('structure.range', 'Газ в сетке вышел за пределы счёта.', { field: k });
     for (const f of r.events) { const e = emit({ phase: 'structure', ...f, causes: (f.causes ?? []).filter(Boolean) }); if (f.kind === 'structure.halo' || f.kind === 'structure.star') c.grid = named(c.grid, e); }
   }
+  if (c.branes && p.branes === 'on') { const r = runBranes(c.branes, p, h); c.branes = r.branes; for (const f of r.events) emit({ phase: 'space', ...f }); }
+  if (c.quantum && p.quantum === 'on') { const r = runGeometry(c.quantum, p, h, seed); c.quantum = r.geometry; for (const f of r.events) emit({ phase: 'space', ...f }); }
   // области идут по своим часам
   c.domains = c.domains.map((d) => {
     const target = d.base.own + Math.floor((tick + 1 - d.base.tick) * d.per.num / d.per.den);
@@ -192,7 +199,7 @@ function deliver(c, x, u, { emit, settle, t }) {
 export function relaw(c, t, params, fresh) {
   // новый закон отсчитывает время от своего начала: инфляция, включённая посреди истории, проходит целиком
   const since = fresh ? t : c.since;
-  return { ...c, since, shift: shiftFor(c.s, t - since, params), phase: phaseOf(t - since, c.s, params) };
+  return { ...c, since, shift: shiftFor(c.s, t - since, params), phase: phaseOf(t - since, c.s, params), ...(params.branes === 'on' && !c.branes ? { branes: makeBranes({}, params) } : {}), ...(params.quantum === 'on' && !c.quantum ? { quantum: makeGeometry({}, params) } : {}) };
 }
 
 /** Величины космоса для графиков и панелей. */
@@ -200,11 +207,13 @@ export function measures(w) {
   const c = w.cosmos, t = w.tick * w.step.num / w.step.den - c.since, a = Math.exp(c.s), g = c.grid, mass = g ? gridMass(g) : c.mass, [A, B] = c.domains;
   const out = { lnScale: c.s, scale: a, hubble: hubble(t, c.s, w.params), density: mass / (c.volume * a ** 3), background: c.temp, comoving: mass, separation: A && B ? a * norm(sub(B.x, A.x)) : c.markers.length > 1 ? a * norm(sub(c.markers[1], c.markers[0])) : null };
   if (g) Object.assign(out, { haloes: g.halos.length, starsBorn: g.halos.reduce((s, q) => s + q.past.count + q.stars.length, 0), planetMass: g.halos.reduce((s, q) => s + q.past.planets + q.stars.reduce((m, x) => m + x.planets, 0), 0), bound: g.halos.reduce((s, q) => s + haloMass(q), 0) / mass, entropy: entropy(g), contrast: contrast(g) });
+  if (c.branes) Object.assign(out, { braneGap: c.branes.gap, braneA: c.branes.layers[0].stock, braneB: c.branes.layers[1].stock, braneTouches: c.branes.touches });
+  if (c.quantum) Object.assign(out, { quantumState: c.quantum.now + 1, quantumSpread: spreadOf(c.quantum), quantumJumps: c.quantum.jumps });
   return out;
 }
 
 /** Для хеша: имена не в счёт, миры областей входят своими хешами. */
-export const canonCosmos = (c, hash) => ({ ...c, domains: c.domains.map(({ name, world, ...d }) => ({ ...d, hash: hash(world) })), channels: c.channels.map(({ name, ...q }) => q), parcels: c.parcels.map(({ event, name, ...x }) => x), grid: c.grid && { ...c.grid, halos: c.grid.halos.map(({ event, ...q }) => ({ ...q, stars: q.stars.map(({ event: e, ...s }) => s) })) } }); // eslint-disable-line no-unused-vars
+export const canonCosmos = (c, hash) => ({ ...c, ...(c.branes ? { branes: { ...c.branes, layers: c.branes.layers.map((x) => x.stock) } } : {}), domains: c.domains.map(({ name, world, ...d }) => ({ ...d, hash: hash(world) })), channels: c.channels.map(({ name, ...q }) => q), parcels: c.parcels.map(({ event, name, ...x }) => x), grid: c.grid && { ...c.grid, halos: c.grid.halos.map(({ event, ...q }) => ({ ...q, stars: q.stars.map(({ event: e, ...s }) => s) })) } }); // eslint-disable-line no-unused-vars
 
 /** Проверка космоса из файла. checkWorld — проверка мира области. */
 export function checkCosmos(c, w, path, checkWorld) {
@@ -214,6 +223,8 @@ export function checkCosmos(c, w, path, checkWorld) {
   if (!fin(c, ['s', 'shift', 'since', 'volume', 'mass', 'made', 'lost', 'temp']) || !(c.volume > 0) || Math.abs(c.s) > COSMIC_LIMITS.scale || Math.min(c.mass, c.made, c.lost, c.temp, c.since) < 0 || c.since > w.tick * w.step.num / w.step.den || !Object.hasOwn(PHASES, String(c.phase))) return bad('state', 'Повреждено состояние расширения.');
   if (!Array.isArray(c.markers) || c.markers.length > COSMIC_LIMITS.markers || !c.markers.every(isVec3)) return bad('markers', 'Повреждены метки.');
   if (!c.counters || !['domain', 'channel', 'parcel'].every((k) => nat(c.counters[k]))) return bad('counters', 'Повреждены счётчики космоса.');
+  if (w.params?.branes === 'on' ? !validBranes(c.branes) : c.branes !== undefined && !validBranes(c.branes)) return bad('branes', 'Повреждены данные слоёв.');
+  if (w.params?.quantum === 'on' ? !validGeometry(c.quantum) : c.quantum !== undefined && !validGeometry(c.quantum)) return bad('quantum', 'Повреждены данные квантовой геометрии.');
   const g = c.grid;
   if (g !== null) {
     const N = g?.n * g?.n, arr = (a, lo) => Array.isArray(a) && a.length === N && a.every((x) => Number.isFinite(x) && x >= lo);
